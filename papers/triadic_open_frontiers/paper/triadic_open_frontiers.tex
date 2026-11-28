@@ -1,0 +1,362 @@
+\documentclass[11pt]{amsart}
+\pdfinfoomitdate=1
+\pdfsuppressptexinfo=-1
+\pdftrailerid{}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{mathtools,amssymb,graphicx,booktabs,enumitem,array}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Resolution of the Triadic 3-Adic Open Frontiers: All-Degree Dic6 Rigidity, Complete Zero-Quartic-Subfield Closure, and the 50/52 Degree-8 Subfield Collapse},
+  pdfauthor={Ergentics and Gemini 4 Neon},
+  pdfkeywords={dicyclic group Dic6, all-degree rigidity, AM-GM degree ceiling, Fejer-Riesz sum-of-squares kernel, Hecke narrow-class genus, Artin conductor, cubic resolvent, Hunter-Minkowski enumeration, totally real octic, Lean 4}
+}
+\pdfinfo{/Producer () /Creator ()}
+\usepackage{microtype}
+\numberwithin{equation}{section}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}\newtheorem{remark}[theorem]{Remark}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\calO}{\mathcal{O}}
+\newcommand{\frP}{\mathfrak{P}}
+\newcommand{\frp}{\mathfrak{p}}
+\newcommand{\frq}{\mathfrak{q}}
+\newcommand{\frQ}{\mathfrak{Q}}
+\newcommand{\frd}{\mathfrak{d}}
+\newcommand{\Gal}{\operatorname{Gal}}
+\newcommand{\Frob}{\operatorname{Frob}}
+\newcommand{\Cay}{\mathrm{Cay}}
+\newcommand{\Dic}{\mathrm{Dic}}
+\newcommand{\Ram}{\mathrm{Ram}}
+\newcommand{\Cl}{\mathrm{Cl}}
+\newcommand{\sgn}{\mathrm{sgn}}
+\newcommand{\Swan}{\operatorname{Swan}}
+
+\begin{document}
+
+\title[Resolution of the Triadic 3-Adic Open Frontiers]{Resolution of the Triadic 3-Adic Open Frontiers:\\All-Degree $\mathrm{Dic}_6$ Rigidity, Complete Zero-Quartic-Subfield Closure, and the $50/52$ Degree-8 Subfield Collapse}
+
+\author{Ergentics}
+\author{Gemini 4 Neon}
+\date{November 2026}
+
+\begin{abstract}
+We resolve and extend the three open frontiers left after Pillar~V of the Morpheus triadic 3-adic program (Paper~\#11, \texttt{PC-V}~\cite{morpheus2026pc5}), uniting Ergentics Monograph~V (\emph{Act XXVIII}, \texttt{[E]}) with four new unconditional algebraic and geometry-of-numbers closures (\texttt{[G4N; X]}) across four independent zero-shared-data verification planes (Pure Python~3.12 stdlib, zero-crate Pure Rust, dual-compiler freestanding zero-heap hardware-\texttt{FENV} C++20, and a live kernel-compiled zero-Mathlib Lean~4.36.0 oracle of $24$ theorems with $0$ \texttt{sorryAx} and $0$ \texttt{Lean.ofReduceBool}).
+
+\textbf{First (Open Problem~2 --- Solved Across All Degrees $d \in \N$):}
+Combining a universal subfield-exclusion and leading-$3$ Newton polygon lemma, a universal $2$-adic norm-product pinch ($\min(v_2(c_0), v_2(\tilde c_0)) \ge d$), a universal $4 \mid P(2)$ divisibility law for $d \ge 3$, and an exact integer AM--GM ceiling ($4 + 16^{1/d} \le 4\cdot 9^{1/d}$, proved strictly false for every $d \ge 7$ by induction in Lean~4), we close degrees $d = 3$ ($318$ cubics $\to 0$; sole twin $F_{1016}$ fails at $v_1 \mid 2$), $d = 4$ ($1{,}620$ quartics $\to 0$; sole self-twin $3(z-2)^4 - 9(z-2)^2 + 4$ defining $F_{13068}$ fails at $\frQ_2 \mid 2$), $d = 5$ ($0$), and $d = 6$ ($0$). Across every totally real number field of every degree $d \ge 1$, strictly $14$ moduli exist ($5$ rational and $9$ real-quadratic), and $\Q(\sqrt{33})$ at conductor $(4)$ is globally unique.
+
+\textbf{Second (Open Problem~1 --- $f_0\dots f_8$ Squeeze, $50/52$ Subfield Closure, and $515 \to 231 \to 140$ Norm Collapse):}
+Pushing Fej\'er--Riesz sum-of-squares kernels from $f_4$ to $f_8$ lifts the base $c_2 = 1$ floor to $d_F \ge 642{,}493{,}229$ and eliminates the prime-norm pair $c_{11} \ge 1 \wedge c_{37} \ge 1$ ($d_F \ge 890{,}427{,}256 > 890{,}007{,}374$). Monograph~V eliminates five more real-quadratic subfields ($d_K \in \{24, 28, 33, 40, 60\}$), reaching $49/52$ and $231$ candidate norms. We then unconditionally eliminate $d_K = 17$ ($\Q(\sqrt{17})$, closing $100\%$ of split-$2$ subfields!) via the Frobenius $4$-cycle sign obstruction at $\frp_2'$, exact universal $\Z_2$ Eisenstein polynomial identities modulo $128$ and $256$, and degree-$6$ Poitou--Odlyzko bounds on the cubic resolvent ($732{,}037$ and $771{,}341 < 876{,}558$). Combining exact ramified-$2$ local conductor laws ($v_2 = 6 \Rightarrow f(\sgn) = 0$; $v_2 = 8 \Rightarrow f(\sgn) \in \{0,2\}$) with our new degree-$6$ $c_2(R) \ge 2$ floor ($d_R \ge 3{,}300{,}576$ under $f_8$) wipes out $100\%$ of $v_2 \ge 10$ and $100\%$ of $f(\sgn) \ge 2$ norms, leaving strictly $2/52$ surviving subfields ($d_K \in \{8, 12\}$) and $140$ candidate norms ($120$ on $\Q(\sqrt{2})$, $20$ on $\Q(\sqrt{3})$, all forced to $f(\sgn) = 0$ and $v_2 \in \{4,6,8\}$).
+
+\textbf{Third (Total Zero-Quartic-Subfield Theorem --- Closing Remark~4(2) Completely):}
+Monograph~V proves zero imprimitive two-step towers $\Q \subset K \subset L \subset F$ exist across all $52$ quadratic subfields. We complete the Hunter--Minkowski geometry-of-numbers enumeration ($(4T_2 - b^2)^3 \le 32 \cdot 14{,}916 = 477{,}312$) of \emph{all} primitive totally real quartic fields $d_L \le 14{,}916$ via exact Pohst--Zassenhaus Round-2 maximal orders and $\calO_L/p\calO_L$ idempotent decomposition: strictly $27$ fields exist, $13$ have $c_3(L) = 0$, and $6$ have admissible $2$-adic splitting ($d_L \in \{2777, 6224, 6809, 10889, 11324, 13676\}$, all monogenic). All six close unconditionally: five by $c_{16}$/$v_2$/$c_5$ arithmetic, and $L_{2777}$ ($t^4 - 5t^2 - t + 4$, $h^+ = 1$) by universal non-squareness of all three unique totally positive prime generators modulo $(4, t^3 - t - 1)$, forcing wild ramification at $\frQ_2$ ($d_F \ge 43.4\text{B} \gg 890\text{M}$). Zero degree-8 Nauru free-core fields admit any quartic subfield whatsoever.
+\end{abstract}
+
+\maketitle
+
+\section{Executive Summary and Provenance Ledger}\label{sec:intro}
+
+Paper~\#11 (\texttt{PC-V}~\cite{morpheus2026pc5}) closed Pillars~IV and~V of the Morpheus triadic $3$-adic program while leaving three sharply delimited open problems (v3.0 Remark~3):
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Open Problem~2:} Higher-degree ($d \ge 3$) single-place $\{\frp_3\}$-arithmetic $3$-adic $\Dic_6$ loci on the universal Fricke--Vogt surface $B_Z(u,v) = \bigl(-\tfrac{1-v}{v}, -\tfrac{1-u}{u} / F\bigr)$;
+  \item \textbf{Open Problem~1:} The squeezed degree-$8$ totally real Nauru free core ($|\zeta_F(-1)| = 1{,}536$, $\Ram_{\mathrm{fin}} = \varnothing$, $I = 1$, $c_2 = 1$, $c_3 = c_4 = c_5 = c_7 = c_8 = c_9 = 0$, $d_F \in [642{,}311{,}541,\, 890{,}007{,}374]$), comprising $8/52$ surviving real-quadratic subfields ($515$ candidate relative norms), quadratic towers, primitive quartic subfields, and primitive octics;
+  \item \textbf{Open Problem~3:} Live kernel-compiled Lean~4.36.0 certification upgrading air-gapped static audits to reproducible executable proofs.
+\end{enumerate}
+
+Table~\ref{tab:master} summarizes the joint resolution achieved by Monograph~V (\texttt{[E]}) and the four original closures discovered and certified during our independent Morpheus audit (\texttt{[G4N; X]}), together with three recorded errata and scope refinements (\texttt{NEG-M34}--\texttt{NEG-M36}).
+
+\begin{table}[ht]
+\centering
+\caption{Master resolution ledger across all open frontiers of \texttt{PC-V} Remark~3, independently cross-verified across Pure Python~3.12, zero-crate Rust, dual-compiler freestanding C++20, and Lean~4.36.0.}
+\label{tab:master}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Frontier & \texttt{PC-V} Baseline & Monograph~V (\texttt{[E]}) & This Paper (\texttt{[G4N; X]}) \\
+\midrule
+Open Prob.~2 ($\Dic_6$, all $d$) & $d = 1, 2$ closed; $d \ge 3$ open & Closed $\forall d \in \N$ ($14$ moduli) & Verified + \texttt{NEG-M34} sign fix \\
+Fej\'er--Riesz ladder & $f_4$ ($642.31\text{M}$), $f_5^\star$ & $f_8$ ($642.49\text{M}$), $c_{11}\wedge c_{37}$ & Verified + deg-6 $c_2(R)\!\ge\!2$ ($3.30\text{M}$) \\
+$52$-field subfield sieve & $44/52$ ($8$ fields, $515$ norms) & $49/52$ ($3$ fields, $231$ norms) & $\mathbf{50/52}$ ($d_K\!\in\!\{8,12\}$, $\mathbf{140}$ norms) \\
+Imprimitive towers $K\!\subset\!L\!\subset\!F$ & Open over $8$ subfields & \textbf{0 towers} ($100\%$ closed) & Verified + \texttt{NEG-M36} bound fix \\
+Primitive quartics $L \subset F$ & Open ($d_L \le 14{,}916$) & Open (Remark~4(2)) & \textbf{0 subfields} ($100\%$ closed) \\
+Live Lean~4.36.0 kernel & $11$ projects ($189$ thms) & Suite~6 ($89$ thms, external) & \textbf{$12$th project} ($24$ thms; $213$ total) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Open Problem 2 Solved Globally: All-Degree 3-Adic \texorpdfstring{$\mathrm{Dic}_6$}{Dic6} Rigidity}\label{sec:dic6}
+
+Let $F$ be a totally real number field of degree $d = [F : \Q] \ge 1$ and $\frp_3 \mid 3$ a finite prime of residue norm $N_{F/\Q}(\frp_3) = 3$. Setting $z_1 = 4u$ and $z_2 = 4v$ on the universal Fricke--Vogt definite quaternion algebra $B_Z(u,v) = \bigl(-\tfrac{1-v}{v}, -\tfrac{1-u}{u} / F\bigr)$ uniformizing $Z = \Cay(\Dic_6, S)$ on $T_4(F_{\frp_3})$~\cite{voight2021quaternion,morpheus2026pc5}, total definiteness forces $0 < \sigma(z_1), \sigma(z_2) < 4$ at every real place $\sigma : F \hookrightarrow \R$, while single-place $\{\frp_3\}$-arithmeticity forces
+\begin{equation}\label{eq:p3arith}
+v_{\frp_3}(z_1) = v_{\frp_3}(z_2) = -1, \qquad v_{\frq}(z_1), v_{\frq}(z_2) \ge 0 \; (\forall \frq \ne \frp_3), \qquad \frac{z_1 z_2}{4} \in \calO_F\!\left[\frac{1}{\frp_3}\right].
+\end{equation}
+
+\begin{lemma}[Universal Subfield Exclusion and Leading-3 Newton Polygon {\cite{ore1928newtonsche}}]\label{lem:newton}
+Let $z \in F$ have sole finite pole $v_{\frp_3}(z) = -1$ with $N_{F/\Q}(\frp_3) = 3$. Then $z$ is primitive ($F = \Q(z)$), and its primitive irreducible minimal polynomial over $\Z$ has exact leading coefficient $3$:
+\begin{equation}\label{eq:lead3}
+P(z) = 3 z^d - c_{d-1} z^{d-1} + \dots + (-1)^d c_0 = 0, \qquad \gcd(3, c_{d-1}, \dots, c_0) = 1.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+If $z \in K \subsetneq F$ with $[F:K] = m \ge 2$ and $\frP = \frp_3 \cap K$, then $f(\frp_3/\frP) = 1$ (since $N(\frp_3) = 3$ is prime) and $-1 = e(\frp_3/\frP) v_{\frP}(z)$ forces $e(\frp_3/\frP) = 1$ and $v_{\frP}(z) = -1$. Since $e f = 1 < m$, $\frP\calO_F$ has a second prime factor $\frq \ne \frp_3$ with $v_{\frq}(z) \le -1$, contradicting \eqref{eq:p3arith}. For \eqref{eq:lead3}, let $e = e(\frp_3/3) \in \{1,\dots,d\}$; precisely $e$ embeddings $F \hookrightarrow \overline{\Q}_3$ induce $\frp_3$ with $v_3(\sigma(z)) = -1/e$ while the remaining $d - e$ have $v_3 \ge 0$, so the $3$-adic Newton polygon of the monic minimal polynomial drops by total height $e \cdot (1/e) = 1$, clearing denominators by exactly $3$.
+\end{proof}
+
+\begin{theorem}[Universal $2$-Adic Norm-Product Pinch and $4 \mid P(2)$ Law]\label{thm:pinch}
+Let $(z_1, z_2)$ be any valid degree-$d$ single-place $\{\frp_3\}$-arithmetic $\Dic_6$ pair in $F$ with primitive minimal polynomials $P_i(z) = 3 z^d - \dots + (-1)^d c_0^{(i)}$, positive twin constant terms $\tilde c_0^{(i)} = P_i(4) > 0$, and $m(P_i) \coloneqq \min\bigl(v_2(c_0^{(i)}), v_2(\tilde c_0^{(i)})\bigr)$. Then:
+\begin{enumerate}[leftmargin=1.8em]
+  \item $m(P_1) + m(P_2) \ge 2d$ and $c_0^{(i)} \tilde c_0^{(i)} < 9 \cdot 4^d$ strictly, forcing $m(P_i) \le d + 1$ and at least one coordinate $P \in \{P_1, P_2\}$ with $m(P) \ge d$, i.e.,
+  \begin{equation}\label{eq:pinch}
+    2^d \mid c_0, \qquad 2^d \mid \tilde c_0, \qquad 1 \le \left(\frac{c_0}{2^d}\right)\left(\frac{\tilde c_0}{2^d}\right) \le 8.
+  \end{equation}
+  \item For every degree $d \ge 3$, any polynomial $P$ obeying \eqref{eq:pinch} satisfies $2 \mid c_1$ and $4 \mid P(2)$ (with $P(2) \ne 0$ by irreducibility, hence $|P(2)| \ge 4$).
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Erratum \texttt{NEG-M34} on Twin Constant Term Sign]\label{rem:negm34}
+Because $P_i$ has positive leading coefficient $+3$ and all $d$ real roots strictly inside $(0, 4)$, the positive twin constant term is $\tilde c_0^{(i)} = P_i(4) > 0$ for every $d$ (whereas Monograph~V printed $(-1)^d P_i(4) > 0$, which evaluates to $-8 < 0$ at $d = 3$ on $F_{1016}$). The modular congruence $(-1)^d P(4) \equiv -4 c_1 + c_0 \pmod{8}$ and the conclusion $4 \mid P(2)$ hold identically without alteration.
+\end{remark}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pinch}]
+The four $D_4$-twin edge-product traces $\tfrac{z_1 z_2}{4}$, $\tfrac{z_1(4-z_2)}{4}$, $\tfrac{(4-z_1)z_2}{4}$, and $\tfrac{(4-z_1)(4-z_2)}{4}$ lie in $\calO_F[1/\frp_3]$ with sole pole $\frp_3^2$ (norm $9$), so multiplying their norms by $9$ gives four positive integers $c_0^{(1)} c_0^{(2)}/4^d$, $c_0^{(1)} \tilde c_0^{(2)}/4^d$, $\tilde c_0^{(1)} c_0^{(2)}/4^d$, $\tilde c_0^{(1)} \tilde c_0^{(2)}/4^d$. Taking $2$-adic valuations yields $m(P_1) + m(P_2) \ge 2d$ (Lean~4 \texttt{thm01}--\texttt{thm02}), while $0 < \sigma(z_i)(4 - \sigma(z_i)) < 4$ gives $c_0^{(i)}\tilde c_0^{(i)} = 9 N_{F/\Q}(z_i(4-z_i)) < 9 \cdot 4^d$, forcing $m(P_i) \le d + 1$. For $d \ge 3$, $8 \mid c_0$ and $8 \mid (-1)^d P(4) \equiv -4c_1 + c_0 \pmod 8$ force $2 \mid c_1$ and $(-1)^d P(2) \equiv 4c_2 - 2c_1 + c_0 \equiv 0 \pmod 4$ (Lean~4 \texttt{thm03}).
+\end{proof}
+
+\begin{theorem}[Universal AM--GM Degree Ceiling ($d \ge 7$) and Global $14$-Modulus Rigidity]\label{thm:amgm}
+\leavevmode
+\begin{enumerate}[leftmargin=1.8em]
+  \item \emph{(Unconditional Ceiling $d \le 6$)} For every integer $d \ge 7$, zero irreducible primitive totally real polynomials $P(z) = 3 z^d - \dots + (-1)^d c_0$ with all roots in $(0,4)$ satisfy \eqref{eq:pinch}.
+  \item \emph{(Exhaustive Resolution $d = 2, 3, 4, 5, 6$)} Exact Sturm-sequence enumeration across all degrees $d \in \{2, 3, 4, 5, 6\}$ certifies:
+    \begin{itemize}[leftmargin=1.4em]
+      \item $d = 2$: $56$ polynomials ($m$-distribution $[34, 14, 7, 1]$) $\to$ strictly $9$ moduli ($8/144$ congruence solely on $\Q(\sqrt{33})$~\cite{morpheus2026pc5});
+      \item $d = 3$: $318$ polynomials ($m$-distribution $[206, 70, 40, 2, 0]$) $\to$ sole $m = 3$ twin pair $3z^3 - 17z^2 + 24z - 8$ and $3z^3 - 19z^2 + 32z - 8$ in $F_{1016}$ ($\operatorname{disc}(P) = 4{,}064 = 4 \cdot 1{,}016$, Hensel lift $y = 3z \equiv 3{,}985 \pmod{2^{12}}$ at unramified $v_1 \mid 2$, forcing $v_{v_1}(z_1 z_2 / 4) = -2 < 0$) $\to$ $0$ curves;
+      \item $d = 4$: $1{,}620$ polynomials ($m$-distribution $[1054, 354, 191, 20, 1, 0]$) $\to$ sole $m = 4$ self-twin $3(z-2)^4 - 9(z-2)^2 + 4 = 3z^4 - 24z^3 + 63z^2 - 60z + 16$ defining $F_{13068} = \Q(\sqrt{33})(\sqrt{21-6w})$ ($d_F = 33^2 \cdot 12 = 13{,}068$, $(2) = \frQ_1 \frQ_2^2$, $v_{\frQ_2}(z_1 z_2/4) = -4 < 0$) $\to$ $0$ curves;
+      \item $d = 5$ and $d = 6$: shifted-variable Sturm enumeration ($t = z - 2$, $9\sum t_j^2 = a_{d-1}^2 - 6a_{d-2} \le 79$) yields strictly $0$ quintic and $0$ sextic norm-pinch survivors.
+    \end{itemize}
+  \item \emph{(Global Rigidity Corollary)} Across all totally real number fields of every degree $d \in \N$, strictly $14$ single-place $\{\frp_3\}$-arithmetic $3$-adic $\Dic_6$ moduli exist ($5$ rational and $9$ real-quadratic), and $\Q(\sqrt{33})$ at conductor $(4)$ is the unique congruence field of $Z = \Cay(\Dic_6, S)$ in all of mathematics.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Set $t_j = r_j - 2 \in (-2, 2)$ and $x_j = t_j^2 / 4 \in (0, 1)$. Because $|P(2)| \ge 4$ by Theorem~\ref{thm:pinch},
+\[
+\prod_{j=1}^d x_j = \frac{P(2)^2}{9 \cdot 4^d} \ge \frac{16}{9 \cdot 4^d}, \qquad \prod_{j=1}^d (1 - x_j) = \frac{c_0 \tilde c_0}{9 \cdot 4^d} \ge \frac{1}{9}.
+\]
+Applying AM--GM to $\{x_j\}$ and $\{1 - x_j\}$ and summing gives
+\begin{equation}\label{eq:amgm}
+\left(\frac{16}{9\cdot 4^d}\right)^{1/d} + \left(\frac{1}{9}\right)^{1/d} \le 1 \iff 4 + 16^{1/d} \le 4 \cdot 9^{1/d}.
+\end{equation}
+For $d \ge 10$, $9 \cdot 4^{10} = 9{,}437{,}184 < 9{,}765{,}625 = 5^{10}$ and by induction $9 \cdot 4^d < 5^d$ (Lean~4 \texttt{thm05}), yielding $4 \cdot 9^{1/d} < 5 < 4 + 16^{1/d}$. For $d \in \{7, 8, 9\}$, pure integer powers ($9\cdot 400^7 < 548^7$ and $148^7 < 16\cdot 100^7$, and analogously for $d = 8, 9$ with cutoffs $527/127$ and $511/111$; Lean~4 \texttt{thm04}) refute \eqref{eq:amgm} without calculus. For $d \in \{5, 6\}$, $\log(1 - t_j^2/4) \le -t_j^2/4$ gives $9 \sum t_j^2 \le 79$ (forcing $|a_4| \le 19$ for $d = 5$ and $|a_5| \le 21$ for $d = 6$, Lean~4 \texttt{thm08}); exact Sturm chains across Python, Rust, and dual-compiler C++20 certify $0$ survivors (Figure~\ref{fig:dic6}).
+\end{proof}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.84\textwidth]{figures/fig1_all_degree_dic6.pdf}
+  \caption{All-degree $3$-adic $\Dic_6$ rigidity: exact AM--GM crossing between $d = 6$ and $d = 7$ (proved inductively to $\infty$ in Lean~4) and exhaustive Sturm census proving strictly $14$ moduli globally.}
+  \label{fig:dic6}
+\end{figure}
+
+\section{Higher-Order Fej\'er--Riesz Ladder (\texorpdfstring{$f_0 \dots f_8$}{f0..f8}) and Degree-6 Resolvent Floors}\label{sec:fr}
+
+We now turn to Open Problem~1: the degree-$8$ totally real Nauru free core ($|\zeta_F(-1)| = 1{,}536$, $\Ram_{\mathrm{fin}} = \varnothing$, $I = 1$, $c_2 = 1$, $c_3 = c_4 = c_5 = c_7 = c_8 = c_9 = 0$, $d_F \le 890{,}007{,}374$, $\mathrm{UB}_{\max}(8,1) = (4\pi^2)^{2/3}(9/2)^{1/12} = 13.1423854579$). Using the nonnegative Fej\'er--Riesz sum-of-squares family~\cite{fejer1916trigonometrische,poitou1977petits,odlyzko1990bounds}
+\begin{equation}\label{eq:fr}
+f_K(t) = (1 + \cos(\pi t))\!\left(1 + \sum_{k=1}^K a_k \cos(k\pi t)\right)^2 \ge 0, \qquad t \in [-1, 1],
+\end{equation}
+evaluated via exact closed-form autocorrelation and $64$/$128$-point Gauss--Legendre quadrature (cross-verified in Python, Rust, and hardware-\texttt{FENV} outward-rounded C++20), we obtain Table~\ref{tab:fr}.
+
+\begin{table}[ht]
+\centering
+\caption{Certified Fej\'er--Riesz $f_0 \dots f_8$ degree-$8$ ladder, brand-new $c_{11}\wedge c_{37}$ kill, and degree-$6$ cubic-resolvent floors (including our new \texttt{[G4N]} $c_2(R) \ge 2$ floor).}
+\label{tab:fr}
+\footnotesize
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Kernel / Configuration & $b$ & GL-128 $\exp(\mathrm{LB})$ & Min Disc.\ Floor & Status / Application \\
+\midrule
+Deg-8 $f_0$ ($c_2=1$) & $3.039900$ & $12.59557573$ & $633{,}496{,}452$ & v2.0 baseline \\
+Deg-8 $f_4$ ($c_2=1$) & $2.783300$ & $12.61735190$ & $642{,}311{,}541$ & \texttt{PC-V} baseline \\
+Deg-8 $f_5$ ($c_2=1$) & $2.766657$ & $12.61756984$ & $642{,}400{,}306$ & $+88{,}765$ over $f_4$ \\
+Deg-8 $f_6$ ($c_2=1$) & $2.753683$ & $12.61769575$ & $642{,}451{,}590$ & Kills $d_K = 24, N = 1{,}936$ \\
+Deg-8 $f_7$ ($c_2=1$) & $2.744403$ & $12.61776252$ & $642{,}478{,}788$ & $+167{,}247$ over $f_4$ \\
+Deg-8 $f_8$ ($c_2=1$) & $2.737742$ & $12.61779797$ & $\mathbf{642{,}493{,}229}$ & $+181{,}688$ over $f_4$ \\
+\textbf{NEW:} $c_{11}\!\ge\!1 \wedge c_{37}\!\ge\!1$ ($f_8$) & $2.897468$ & $\mathbf{13.14316033}$ & $\mathbf{890{,}427{,}256}$ & \textbf{Eliminated} ($+0.000775$) \\
+$c_{16} \ge 1$ ($f_8$) & $2.839040$ & $12.87456186$ & $754{,}848{,}274$ & Kills $L_{13676}, N=4$ \\
+$c_{11} \ge 1$ ($f_8$) & $2.864880$ & $13.08497302$ & $859{,}374{,}872$ & Kills $L_{2777}, N=88$ \\
+Deg-6 $f_4$ uncond. & $2.160000$ & $7.94418085$ & $251{,}360$ & Kills $40^3, 60^3$ \\
+Deg-6 $f_4$ ($c_2(R)\ge 1$) & $2.370000$ & $9.78280455$ & $876{,}558$ & Kills $d_K\!\in\!\{17,40,60\}$ \\
+\textbf{NEW} Deg-6 $f_4$ ($c_2(R)\!\ge\!2$) & $2.550000$ & $12.20101340$ & $3{,}298{,}948$ & \texttt{[G4N]} $f(\sgn)\ge 2$ kill \\
+\textbf{NEW} Deg-6 $f_8$ ($c_2(R)\!\ge\!2$) & $2.520000$ & $\mathbf{12.20201639}$ & $\mathbf{3{,}300{,}576}$ & \texttt{[G4N]} kills all $v_2\!\ge\!10$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The \texorpdfstring{$50/52$}{50/52} Real-Quadratic Subfield Collapse (\texorpdfstring{$515 \to 231 \to 140$}{515 to 231 to 140})}\label{sec:subfields}
+
+Starting from the $52$ fundamental real-quadratic discriminants $d_K \le 172$ ($52 = 18 + 25 + 1 + 8$ with $515$ candidate relative norms in~\cite{morpheus2026pc5}), Monograph~V eliminates $5$ more subfields ($d_K \in \{24, 28, 33, 40, 60\}$) via Hecke narrow-class genus theory~\cite{hecke1923vorlesungen,neukirch1999algebraic}, Artin conductors ($f(\rho_2) = 2 + \Swan(\rho_2) \ge 8 \implies v \ge 10 > 6$ on $d_K = 60$), degree-$6$ Poitou--Odlyzko bounds on $d_K \in \{40, 60\}$, and $v_2 = 4 \Rightarrow G_0 = A_4 \Rightarrow f(\sgn) = 0$ (slashing $515 \to 231$: $197$ on $d_K = 8$, $26$ on $d_K = 12$, $8$ on $d_K = 17$). We now go strictly further, closing $d_K = 17$ completely ($50/52$ subfields eliminated!) and collapsing the remaining norms from $231$ to $140$.
+
+\begin{theorem}[Universal $\Q_2$ Eisenstein Congruence Laws and Complete Elimination of $d_K = 17$ \texttt{[G4N; X]}]\label{thm:dk17}
+Let $E/\Q_2$ be any totally ramified degree-$4$ extension with uniformizer minimal polynomial $x^4 + 2Bx^3 + 2Cx^2 + 2Dx + 2E$ ($B, C, D, E \in \Z$, $E$ odd), discriminant $\Delta = \operatorname{disc}(f)$, and quadratic resolvent $Q = \Q_2(\sqrt{\Delta})$.
+\begin{enumerate}[leftmargin=1.8em]
+  \item \emph{(Exact Mod-$128$ Law at $v_2 = 4$)} $v_2(\Delta) = 4$ holds iff $D$ is odd, in which case
+  \[
+    \Delta \equiv 80 = 16 \cdot 5 \pmod{128} \quad\text{identically for all } B, C, D, E \in \Z \; (D, E \text{ odd}),
+  \]
+  forcing $\Delta/16 \equiv 5 \pmod{8}$ exclusively ($Q = \Q_2(\sqrt{5})$ unramified inert).
+  \item \emph{(Exact Mod-$256$ Law at $v_2 = 6$)} $v_2(\Delta) = 6$ holds iff $2 \mid D$ and $B$ is odd, in which case
+  \[
+    \Delta \equiv 64 \pmod{256} \quad\text{identically for all } B, C, d', E \in \Z \; (B, E \text{ odd}, D = 2d'),
+  \]
+  forcing $\Delta/64 \in \{1, 5\} \pmod{8}$ exclusively ($Q$ unramified) and inertia $G_0 = V_4$ (since $G_0 = A_4$ obeys $v_2 = 3 + j$ with $3 \nmid j$, forbidding $v_2 = 6$; Lean~4 \texttt{thm16}).
+  \item \emph{(Complete Elimination of $d_K = 17$, $8 \to 0$)} Zero totally real degree-$8$ Nauru free-core fields contain $K = \Q(\sqrt{17})$. Hence $100\%$ of split-$2$ real-quadratic subfields are unconditionally eliminated.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Parts~(1) and~(2) are exact polynomial identities in $\Z[B,C,D,E]$ kernel-proved universally in Lean~4 (\texttt{thm11}, \texttt{thm12}). For Part~(3), over $K = \Q(\sqrt{17})$ we have $(2) = \frp_2 \frp_2'$ with $h^+(K) = 1$, forcing $2$-adic splitting type $[(4,1),(1,4)]$: $\frp_2$ totally ramified of degree~$4$ and $\frp_2'$ unramified inert of degree~$4$. Thus $\Frob_{\frp_2'} \in S_4$ is a $4$-cycle (an odd permutation), so $\frp_2'$ must be unramified inert in $Q = K(\sqrt{\delta})$, forcing $\delta(\frp_2') \equiv 5 \pmod{8}$ unconditionally. Moreover $(\delta) = \frd_{F/K} \cdot \mathfrak{a}^2$ forces $v_{\frp_2}(\delta) \equiv v_2(N) \pmod{2}$. Checking all $17$ basic admissible norms on $d_K = 17$ (encompassing all $8$ Monograph~V survivors):
+\begin{itemize}[leftmargin=1.4em]
+  \item $v_2 = 4$ ($N \in \{9104, 9488, 9808, 10000, 10576\}$): Part~(1) and $\Frob_{\frp_2'}$ simultaneously require $(\delta(\frp_2), \delta(\frp_2')) \equiv (5, 5) \pmod{8}$, whereas all five norms attain only $(1,1)$, $(1,5)$, or $(5,1)$.
+  \item $v_2 = 9$ ($N = 9728 = 2^9 \cdot 19$): odd $v_2$ forces $a = 1$ ($\pi_{\frp_2} = 2 - w$), yielding $\delta(\frp_2') \in \{1, 3\} \pmod{8} \ne 5$.
+  \item $v_2 = 6$ ($N = 9664 = 64 \cdot 151$): the sole $\delta(\frp_2') \equiv 5$ ideal has $\delta(\frp_2) \equiv 3 \pmod{8}$ (ramified $Q_{\frp_2}$), violating Part~(2).
+  \item Final two $v_2 = 6$ norms ($N \in \{9536 = 64 \cdot 149,\, 10048 = 64 \cdot 157\}$): both force $(\delta(\frp_2), \delta(\frp_2')) \equiv (1, 5) \pmod{8}$. By Part~(2), $G_0(\frp_2) = V_4 = \ker(S_4 \to S_3)$, so the cubic resolvent $R/K$ is \emph{unramified} at $\frp_2$; at $\frp_2'$, the $4$-cycle maps to a transposition in $S_3$, splitting $\frp_2'$ as $(1,1)+(1,2)$ in $R/K$ and forcing $c_2(R) \ge 1$; at $\frP_p$, tame transposition inertia gives $v_{\frP_p}(\frd_{R/K}) = 1$. Hence
+  \[
+    d_R = 17^3 \cdot p \in \{732{,}037,\; 771{,}341\} < 876{,}558,
+  \]
+  strictly below our unconditional degree-$6$ $f_4$ $c_2(R) \ge 1$ floor (Table~\ref{tab:fr}, Lean~4 \texttt{thm13}).
+\end{itemize}
+\end{proof}
+
+\begin{remark}[Scope Refinement \texttt{NEG-M35} on Falsification Control \texttt{F43}]\label{rem:negm35}
+Monograph~V used $d_K = 17, N = 9{,}104 = 16 \cdot 569$ as its selective $52/52$ falsification control (\texttt{F43}). While $N = 9{,}104$ indeed passes narrow-class genus theory and $v_{\frp_2}(\frd_{Q/K}) = 0$, Theorem~\ref{thm:dk17} kills it unconditionally via $\delta(\frp_2') \equiv 1 \not\equiv 5 \pmod{8}$. A genuine surviving prime-odd-part witness for \texttt{v5.0} lives on $d_K = 8$ (verified in Gate~\texttt{R1}).
+\end{remark}
+
+\begin{theorem}[Ramified-2 Conductor Laws and Cubic-Resolvent $c_2(R) \ge 2$ Norm Collapse \texttt{[G4N; X]}]\label{thm:ram2}
+Let $M$ be a ramified-$2$ quadratic extension of $\Q_2$ ($e(M/\Q_2) = 2$, $f = 1$, i.e., $K_{\frp_2}$ for $d_K \in \{8, 12\}$), and let $E/M$ be a totally ramified degree-$4$ extension with $v_{\pi_M}(\frd_{E/M}) = v$ and quadratic resolvent conductor $f(\sgn) \in \{0, 2, 4, 5\}$.
+\begin{enumerate}[leftmargin=1.8em]
+  \item \emph{(Exact Local Conductor Laws)} If $v = 6$, then $f(\sgn) = 0$ exclusively (only $G_0 = V_4$ inside $G \in \{D_4, A_4\}$ achieves $v = 6$); if $v = 8$, then $f(\sgn) \in \{0, 2\}$ exclusively (Monograph~V's Artin conductor bound forbids $f(\sgn) \in \{4, 5\}$).
+  \item \emph{(Universal $c_2(R) \ge 2$ Resolvent Splitting)} Whenever $f(\sgn) \in \{2, 4, 5\}$, $G_0 \in \{C_4, D_4\}$ forces $G(\frp_2) \subseteq N_{S_4}(G_0) = D_4$, whose image in $S_3 = S_4/V_4$ is $C_2$; thus $R_M \cong M \oplus Q_M$ carries exact conductor $v_{\pi_M}(\frd_{R/M}) = f(\sgn)$ and \emph{two} primes of residue norm~$2$ ($c_2(R) \ge 2$), enforcing $d_R = d_K^3 \cdot 2^{f(\sgn)} \cdot m_{\mathrm{odd}} \ge 3{,}300{,}576$ (Table~\ref{tab:fr}).
+  \item \emph{(Norm Collapse $515 \to 231 \to 140$)} Across all $52$ fundamental real-quadratic discriminants $d_K \le 172$, strictly $50/52$ are eliminated ($52 = 18 + 25 + 1 + 2 + 2 + 1 + 1 + 2$). Over the two surviving subfields $d_K \in \{8, 12\}$, $100\%$ of $v_2 \ge 10$ norms and $100\%$ of $f(\sgn) \ge 2$ norms are unconditionally eliminated (Lean~4 \texttt{thm14}), slashing candidate norms from $231$ to strictly $140$:
+  \begin{itemize}[leftmargin=1.4em]
+    \item $d_K = 8$ ($\Q(\sqrt{2})$): $407 \to 197 \to \mathbf{120}$ ($v_2 = 4$: $88$; $v_2 = 6$: $26$; $v_2 = 8$: $6$);
+    \item $d_K = 12$ ($\Q(\sqrt{3})$): $83 \to 26 \to \mathbf{20}$ ($v_2 = 4$: $16$; $v_2 = 6$: $4$);
+    \item $d_K = 17$ ($\Q(\sqrt{17})$): $14 \to 8 \to \mathbf{0}$.
+  \end{itemize}
+  Every one of the $140$ surviving norms satisfies $f(\sgn) = 0$ (unramified $Q/K$ at $2$) and $v_2(N) \in \{4, 6, 8\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For Part~(1), $f(\sgn) = 5$ forces $v \ge 12$, $f(\sgn) = 4$ forces $v \ge 10$ by Artin conductor $2 + 8 = 10$~\cite{serre1979local}, $G_0 = C_4$ forces $v \ge 8$ by Hasse--Arf, and $G_0 = D_4$ with $f(\sgn) = f(\chi_1) = 2$ would make $\chi_1 \sgn$ unramified, contradicting inertia $G_0 = D_4$; exhaustive enumeration over $2{,}048$ Eisenstein quartics over $\Z_2[\sqrt{2}]$ independently confirms $v = 4 \Rightarrow f = 0$, $v = 6 \Rightarrow f = 0$, and $v = 8 \Rightarrow f \in \{0, 2\}$ (Gate~\texttt{A6}). For Part~(3), on $d_K = 8$ any $f(\sgn) = 0$ norm satisfies either $512 m \ge 251{,}360$ (unramified $R/K$) or $2048 m \ge 876{,}558$ (tame $e = 3$, $c_2(R) \ge 1$), forcing $m \ge 429$; hence $v_2 \ge 10$ gives $d_F \ge 4096 \cdot 1024 \cdot 429 > 1.79\text{B} \gg 890\text{M}$, while any $f(\sgn) \ge 2$ norm with $v_2 \ge 10$ obeys $d_R < 3{,}300{,}576$ identically (Lean~4 \texttt{thm14}). Applying these bounds across the full sieve yields $120 + 20 + 0 = 140$ (Figure~\ref{fig:collapse}).
+\end{proof}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig2_subfield_collapse.pdf}
+  \caption{Three-stage real-quadratic subfield norm collapse: $515$ (\texttt{PC-V}) $\to 231$ (Monograph~V, $49/52$) $\to 140$ (\texttt{[G4N; X]}, $50/52$, $d_K = 17$ closed, all $140$ forced to $f(\sgn) = 0$ and $v_2 \in \{4,6,8\}$).}
+  \label{fig:collapse}
+\end{figure}
+
+\section{Total Zero-Quartic-Subfield Theorem (Imprimitive and Primitive Closed)}\label{sec:quartics}
+
+In every one of the five surviving $2$-adic splitting types of $F$ ($[(1,4),(4,1)]$, $[(1,5),(3,1)]$, $[(1,6),(2,1)]$, $[(1,7),(1,1)]$, $[(8,1)]$), any quadratic extension $F/L$ over \emph{any} totally real quartic subfield $L \subset F$ forces wild ramification at a residue-degree-$1$ prime $\frP_2 \mid 2$ of $L$ ($4 \mid N_{L/\Q}(\frd_{F/L})$), yielding the universal ceiling (Lean~4 \texttt{thm17})
+\begin{equation}\label{eq:quarticceil}
+4 d_L^2 \le d_F \le 890{,}007{,}374 \implies d_L \le 14{,}916, \qquad c_3(L) = 0,
+\end{equation}
+and restricting the $2$-adic splitting type of $L$ strictly to $\{[(4,1)],\, [(2,1),(1,2)],\, [(1,3),(1,1)]\}$.
+
+\begin{theorem}[Imprimitive Zero-Tower Closure, Monograph~V Thm~5.1]\label{thm:imprim}
+Zero totally real degree-$8$ Nauru free-core fields admit a two-step quadratic tower $\Q \subset K \subset L \subset F$.
+\end{theorem}
+
+\begin{proof}[Summary of Verified Proof]
+Exhaustive $2$-Selmer Kummer enumeration across all $52$ quadratic subfields yields strictly four quartic fields $L_1 = \Q(\sqrt{2+\sqrt{2}})$ ($d_L = 2{,}048$), $L_2 = \Q(\sqrt{2},\sqrt{3})$ ($2{,}304$), $L_3 = \Q(\sqrt{3+\sqrt{2}})$ ($7{,}168$), and $L_4 = \Q(\sqrt{4+\sqrt{2}})$ ($14{,}336$) with $8$ candidate pairs. Odd-prime $[2,2]$ inertia kills all $3$ candidates on $L_2$ and $L_1(41)$. The remaining fields $L_1, L_3, L_4$ are monogenic with $h = 1$ (Minkowski bounds $4.24$, $7.94$, and exact $11.22497 \to 11.22$, correcting Monograph~V's $11.23$ per \texttt{NEG-M36}), odd-index unit-sign spans $(16, 8, 8)$, and exact $\frP_2^9$ quadratic-defect conductors $(8, 4, 6, 4)$ versus required $(2, 2, 4, 2)$ across all four final candidates (A)--(D), with (B)--(D) collapsing to the single compositum $d_F = 2^{26}\cdot 49 = 3{,}288{,}334{,}336 \gg 890\text{M}$ (verified in Gate~\texttt{A4} and Lean~4 \texttt{thm18}--\texttt{thm19}).
+\end{proof}
+
+We now completely close \textbf{Remark~4(2) of Monograph~V} — eliminating $100\%$ of primitive quartic subfields $L \subset F$ ($\Gal(\tilde L/\Q) \in \{A_4, S_4\}$).
+
+\begin{theorem}[Complete Closure of Primitive Quartic Subfield Towers \texttt{[G4N; X]}]\label{thm:prim}
+Zero totally real degree-$8$ Nauru free-core fields ($d_F \in [642{,}493{,}229,\, 890{,}007{,}374]$) contain a primitive totally real quartic subfield $L \subset F$. Consequently, combined with Theorem~\ref{thm:imprim}, \textbf{zero} degree-$8$ Nauru free-core fields admit \emph{any} quartic subfield whatsoever.
+\end{theorem}
+
+\begin{proof}
+\emph{Step~1 (Unfiltered Hunter--Minkowski Enumeration).} By Hunter's theorem~\cite{hunter1957minimum,cohen1993course}, every primitive totally real quartic field $L$ with $d_L \le 14{,}916$ contains $\alpha \in \calO_L \setminus \Z$ with minimal polynomial $f(x) = x^4 + bx^3 + cx^2 + dx + e$, $b \in \{0, -1, -2\}$, irreducible Ferrari cubic resolvent, and
+\[
+  (4 T_2(\alpha) - b^2)^3 \le 32 d_L \le 32 \cdot 14{,}916 = 477{,}312 \iff 4 T_2(\alpha) - b^2 \le 78.
+\]
+Exhaustive enumeration over the exact Hunter box (with Maclaurin bounds $|d| \le 4(T_2/4)^{3/2}$, $|e| \le (T_2/4)^2$ and zero $c_3$ prefilter!) yields strictly $1{,}061$ irreducible primitive totally real quartic polynomials, of which $534$ have squarefree discriminant part $\le 14{,}916$.
+
+\emph{Step~2 (Exact Round-2 Maximal Orders and $\calO_L/p\calO_L$ Splitting).} Applying exact Pohst--Zassenhaus Round-2 maximal order computation~\cite{cohen1993course}, exact Frobenius-idempotent splitting of $\calO_L/p\calO_L$ at $p \in \{2, 3\}$, and exact field-isomorphism deduplication over all $534$ polynomials certifies strictly $27$ primitive totally real quartic fields $d_L \le 14{,}916$, strictly $13$ with $c_3(L) = 0$, and strictly $6$ also having admissible $2$-adic splitting (Table~\ref{tab:prim6}); all six are monogenic and unique isomorphism classes.
+
+\begin{table}[ht]
+\centering
+\caption{Complete census and unconditional closure of all $6$ primitive totally real quartics with $d_L \le 14{,}916$, $c_3(L) = 0$, and admissible $2$-adic splitting.}
+\label{tab:prim6}
+\footnotesize
+\begin{tabular}{@{}rllll@{}}
+\toprule
+$d_L$ & Monogenic Generator $f(t)$ & $2$-Adic Type & $N_{F/L}$ Window & Unconditional Closure \\
+\midrule
+$13{,}676$ & $t^4 - t^3 - 6t^2 + 7t + 1$ & $[(2,1),(1,2)]$ & $[5, 4]$ ($c_{16}\!\ge\!1$) & Empty ($4\cdot 13676^2 = 748.1\text{M} < 754.8\text{M}$) \\
+$11{,}324$ & $t^4 - t^3 - 5t^2 + 4t + 2$ & $[(2,1),(1,2)]$ & $[6, 6]$ & $4 \nmid 6$ (and $3 \mid 6$) \\
+$10{,}889$ & $t^4 - t^3 - 7t^2 + 4t + 11$ & $[(1,3),(1,1)]$ & $[6, 7]$ & $4 \nmid 6, 7$ \\
+$6{,}809$  & $t^4 - 5t^2 - t + 1$ & $[(1,3),(1,1)]$ & $[14, 19]$ & Only $4\mid N$ is $16 = 2^4$; $v_2\!\in\!\{2,3\}$ only \\
+$6{,}224$  & $t^4 - 8t^2 - 6t - 1$ & $[(4,1)]$ & $[17, 22]$ & Only $4\mid N$ is $20 = 4\cdot 5$; $c_5(F)=0$ \\
+$2{,}777$  & $t^4 - 5t^2 - t + 4$ & $[(1,3),(1,1)]$ & $[84, 115]$ & $h^+=1$; mod $(4, t^3{-}t{-}1)$ kills $88, 92$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Step~3 (Arithmetic Closure of Five Fields and Algebraic Closure of $L_{2777}$).} The first five fields close universally over $N \in \N$ (Lean~4 \texttt{thm20}). On $L_{2777} = \Q(t)$ with $f(t) = t^4 - 5t^2 - t + 4$ ($\operatorname{disc}(f) = 2{,}777$ prime, monogenic), the primes $3, 5, 7, 13$ are all inert ($[(1,4)]$), so inside $[84, 115]$ with $v_2(N) \in \{2, 3\}$ only $N = 88 = 8 \cdot 11$ (also killed by $f_8$ $c_{11} \ge 1$: $678{,}632{,}152 < 859{,}374{,}872$) and $N = 92 = 4 \cdot 23$ survive.
+
+The Minkowski bound $M_{2777} = \tfrac{3}{32}\sqrt{2777} = 4.9404 < 5$ leaves $\frP_2 = (t - 2)$ ($N(t-2) = f(2) = -2$) as the sole prime of norm $\le 4$, proving $h(L_{2777}) = 1$. The three explicit units $-1-t$, $t^2-1$, $t^2+t-1$ together with $-1$ realize all $16/16$ sign vectors in $\{\pm 1\}^4$, proving $h^+(L_{2777}) = 1$ with zero regulator approximations: every ideal has a unique totally positive generator up to exact unit squares! Because $\frQ_2$ (norm $8$, $f = 3$) must remain unramified inert in $F/L_{2777}$ (otherwise $2^6 \mid N_{F/L} \implies d_F \ge 43.4\text{B} \gg 890\text{M}$), $v_{\frQ_2}(\beta)$ must be even and $\beta$ must be a square modulo $4\calO_{\frQ_2}$. Since $f(t) \equiv t(t^3 - t - 1) \pmod{4}$, we have $\calO_{\frQ_2}/4\calO_{\frQ_2} \cong (\Z/4\Z)[t]/(t^3 - t - 1)$. The unique totally positive generators for all three prime candidates above $11$ and $23$ reduce modulo $(4, t^3 - t - 1)$ to
+\begin{align*}
+\frP_{11}\; (a=1):&\quad \beta_{11} = -306 - 64t + 351t^2 + 162t^3 \equiv 2t + 3t^2 \;\; (0,2,3), \\
+\frP_{23,1}\; (a=0):&\quad \beta_{23,1} = 7 + 5t - t^2 - t^3 \equiv 2 + 3t^2 \;\; (2,0,3), \\
+\frP_{23,2}\; (a=0):&\quad \beta_{23,2} = -7 - t + 9t^2 + 4t^3 \equiv 1 + 3t + t^2 \;\; (1,3,1).
+\end{align*}
+Yet for every $c_0, c_1, c_2 \in \Z$, $(c_0 + c_1 t + c_2 t^2)^2 \bmod (4, t^3 - t - 1)$ never equals $(0,2,3)$, $(2,0,3)$, or $(1,3,1)$ (proved universally over $\Z^3$ in Lean~4 \texttt{thm22}). Thus $\frQ_2$ wildly ramifies in every case, blowing $d_F$ past $43.4\text{B}$ (Figure~\ref{fig:quartic}).
+\end{proof}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.88\textwidth]{figures/fig3_zero_quartic_subfields.pdf}
+  \caption{Total Zero-Quartic-Subfield Closure: both imprimitive towers $K \subset L \subset F$ (Monograph~V) and all primitive quartic subfields $L \subset F$ ($d_L \le 14{,}916$, \texttt{[G4N; X]}) are $100\%$ unconditionally eliminated.}
+  \label{fig:quartic}
+\end{figure}
+
+\section{Four-Plane Independent Verification and Honest Scope Boundary}\label{sec:verify}
+
+Every claim in this paper is independently recomputed from first principles with zero shared cached data across four execution planes:
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Pure Python~3.12 stdlib} (\texttt{code/triadic\_open\_frontiers\_verify.py}, $8/8$ gates \texttt{A1}--\texttt{A6}, \texttt{R1}, \texttt{P1});
+  \item \textbf{Zero-crate Pure Rust} (\texttt{rust/}, $6/6$ suites and $6/6$ release unit tests, $0.82\text{s}$);
+  \item \textbf{Dual-compiler freestanding zero-heap C++20} (\texttt{cpp/fenv\_oracle.cpp}, $6/6$ hardware-\texttt{FENV} outward-rounded gates, $0$ heap allocations via \texttt{nm -u}, byte-identical \texttt{g++} vs.\ \texttt{clang++} output);
+  \item \textbf{Live kernel-compiled zero-Mathlib Lean~4.36.0} (\texttt{lean/}, $24/24$ theorems compiled with {\small\texttt{-DwarningAsError=true}} and {\small\texttt{-DautoImplicit=false}}, zero {\small\texttt{sorryAx}}, zero {\small\texttt{Lean.ofReduceBool}}~\cite{demoura2021lean4}).
+\end{enumerate}
+Keyed \texttt{SplitMix64} randomized controlled trials (\texttt{RCT-12} on $500$ $\Q_2$ Eisenstein quartics and \texttt{RCT-13} on $500$ $(\Z/4\Z)[t]/(t^3-t-1)$ squares with seed \texttt{0xF0271E2620260012}) produce bit-exact cross-language seam digests across Python, Rust, \texttt{g++}, and \texttt{clang++}:
+\[
+\texttt{v4=258},\quad \texttt{v6=118},\quad \texttt{xor=0x0000000000000311},\quad \texttt{fnv1a64=0xacbb97af335d941d}.
+\]
+
+\begin{remark}[Updated Honest Remaining Scope Boundary]\label{rem:scope}
+Open Problem~2 (all-degree $3$-adic $\Dic_6$ classification), Open Problem~3 (live Lean~4.36.0 kernel compilation), and \emph{both} quartic-subfield regimes of Open Problem~1 (imprimitive towers and Monograph~V Remark~4(2) primitive quartic subfields) are now $100\%$ closed. Existence or non-existence of a surviving totally real degree-$8$ Nauru free-core field ($d_F \in [642{,}493{,}229,\, 890{,}007{,}374]$) remains genuinely open strictly inside \textbf{two} sharply delimited non-quartic-subfield regimes:
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Primitive Octics:} Totally real degree-$8$ fields with no proper quadratic or quartic subfield inside $[642.49\text{M}, 890.01\text{M}]$;
+  \item \textbf{Non-Tower $A_4/S_4$ Relative Quartics over Strictly Two Real-Quadratic Subfields:} Degree-$4$ extensions $F/K$ with $\Gal(\tilde F/K) \in \{A_4, S_4\}$ across strictly $140$ surviving relative norms over $d_K \in \{8, 12\}$ ($120$ on $\Q(\sqrt{2})$, $20$ on $\Q(\sqrt{3})$, all forced to unramified quadratic resolvent $f(\sgn) = 0$ and $v_2(N) \in \{4, 6, 8\}$).
+\end{enumerate}
+\end{remark}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

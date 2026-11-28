@@ -88,6 +88,7 @@ jobs:
             "papers/triadic_3adic_frontier/paper/triadic_3adic_frontier.pdf"
             "papers/arithmetic_frontiers_closure/paper/arithmetic_frontiers_closure.pdf"
             "papers/realquad_x02116_deg8/paper/realquad_x02116_deg8.pdf"
+            "papers/triadic_open_frontiers/paper/triadic_open_frontiers.pdf"
           )
           TARS=(
             "arxiv/prime-cadences-arxiv.tar.gz"
@@ -98,6 +99,7 @@ jobs:
             "papers/triadic_3adic_frontier/arxiv/triadic-3adic-frontier-arxiv.tar.gz"
             "papers/arithmetic_frontiers_closure/arxiv/arithmetic-frontiers-closure-arxiv.tar.gz"
             "papers/realquad_x02116_deg8/arxiv/realquad-x02116-deg8-arxiv.tar.gz"
+            "papers/triadic_open_frontiers/arxiv/triadic-open-frontiers-arxiv.tar.gz"
           )
 
           for f in "${PDFS[@]}" "${TARS[@]}"; do
@@ -116,6 +118,7 @@ jobs:
               "papers/triadic_3adic_frontier/paper/triadic_3adic_frontier.pdf",
               "papers/arithmetic_frontiers_closure/paper/arithmetic_frontiers_closure.pdf",
               "papers/realquad_x02116_deg8/paper/realquad_x02116_deg8.pdf",
+              "papers/triadic_open_frontiers/paper/triadic_open_frontiers.pdf",
           ]
           tars = [
               "arxiv/prime-cadences-arxiv.tar.gz",
@@ -126,6 +129,7 @@ jobs:
               "papers/triadic_3adic_frontier/arxiv/triadic-3adic-frontier-arxiv.tar.gz",
               "papers/arithmetic_frontiers_closure/arxiv/arithmetic-frontiers-closure-arxiv.tar.gz",
               "papers/realquad_x02116_deg8/arxiv/realquad-x02116-deg8-arxiv.tar.gz",
+              "papers/triadic_open_frontiers/arxiv/triadic-open-frontiers-arxiv.tar.gz",
           ]
 
           rx = re.compile(rb"(/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\|" + b"file:" + b"///)")

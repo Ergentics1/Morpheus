@@ -1,0 +1,75 @@
+\begin{thebibliography}{10}
+
+\bibitem{cohen1993course}
+Henri Cohen.
+\newblock {\em A Course in Computational Algebraic Number Theory}, volume 138
+  of {\em Graduate Texts in Mathematics}.
+\newblock Springer-Verlag, Berlin, 1993.
+
+\bibitem{demoura2021lean4}
+Leonardo de~Moura and Sebastian Ullrich.
+\newblock The {L}ean 4 theorem prover and programming language.
+\newblock In {\em Automated Deduction -- CADE 28}, volume 12699 of {\em Lecture
+  Notes in Computer Science}, pages 625--635. Springer, 2021.
+
+\bibitem{morpheus2026pc5}
+{Ergentics} and {Gemini 4 Neon}.
+\newblock Complete real-quadratic 3-adic $\mathrm{Dic}_6$ atlas,
+  ultra-{R}amanujan ${X}_0^{21}(16)$ anatomy, and degree-8 {F}ej{\'e}r--{R}iesz
+  squeeze ({M}orpheus {P}aper \#11, {PC-V}, v1.0.0), 2026.
+\newblock Repository package \texttt{papers/realquad\_x02116\_deg8/}.
+
+\bibitem{fejer1916trigonometrische}
+Lip{\'o}t Fej{\'e}r.
+\newblock {\"U}ber trigonometrische {P}olynome.
+\newblock {\em Journal f{\"u}r die reine und angewandte Mathematik},
+  146:53--82, 1916.
+
+\bibitem{hecke1923vorlesungen}
+Erich Hecke.
+\newblock {\em Vorlesungen {\"u}ber die {T}heorie der algebraischen {Z}ahlen}.
+\newblock Akademische Verlagsgesellschaft, Leipzig, 1923.
+
+\bibitem{hunter1957minimum}
+John Hunter.
+\newblock The minimum discriminants of quintic fields.
+\newblock {\em Proceedings of the Glasgow Mathematical Association},
+  3(2):57--67, 1957.
+
+\bibitem{neukirch1999algebraic}
+J{\"u}rgen Neukirch.
+\newblock {\em Algebraic Number Theory}, volume 322 of {\em Grundlehren der
+  mathematischen Wissenschaften}.
+\newblock Springer-Verlag, Berlin, 1999.
+
+\bibitem{odlyzko1990bounds}
+Andrew~M. Odlyzko.
+\newblock Bounds for discriminants and related estimates for class numbers,
+  regulators and zeros of zeta functions: a survey of recent results.
+\newblock {\em Journal de Th{\'e}orie des Nombres de Bordeaux}, 2(1):119--141,
+  1990.
+
+\bibitem{ore1928newtonsche}
+{\O}ystein Ore.
+\newblock Newtonsche {P}olygone in der {T}heorie der algebraischen
+  {K}{\"o}rper.
+\newblock {\em Mathematische Annalen}, 99:84--117, 1928.
+
+\bibitem{poitou1977petits}
+Georges Poitou.
+\newblock Sur les petits discriminants.
+\newblock In {\em S{\'e}minaire {D}elange--{P}isot--{P}oitou (Th{\'e}orie des
+  nombres)}, pages Exp.\ 6, 1--18, 1977.
+
+\bibitem{serre1979local}
+Jean-Pierre Serre.
+\newblock {\em Local Fields}, volume~67 of {\em Graduate Texts in Mathematics}.
+\newblock Springer-Verlag, New York, 1979.
+
+\bibitem{voight2021quaternion}
+John Voight.
+\newblock {\em Quaternion Algebras}, volume 288 of {\em Graduate Texts in
+  Mathematics}.
+\newblock Springer, Cham, 2021.
+
+\end{thebibliography}

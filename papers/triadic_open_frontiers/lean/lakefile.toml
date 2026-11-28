@@ -1,0 +1,11 @@
+name = "triadic_open_frontiers"
+version = "0.1.0"
+defaultTargets = ["TriadicOpenFrontiers", "triadic-open-frontiers-lean"]
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "TriadicOpenFrontiers"
+
+[[lean_exe]]
+name = "triadic-open-frontiers-lean"
+root = "Main"

@@ -1,0 +1,8 @@
+[package]
+name = "triadic-open-frontiers-rust"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Zero-crate independent Rust verifier for Paper #12 (PC-VI): All-Degree 3-Adic Dic_6 Rigidity, Complete Zero-Quartic-Subfield Closure, and the 50/52 Degree-8 Subfield Collapse."
+
+[dependencies]
