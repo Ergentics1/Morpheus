@@ -1,0 +1,6 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages": [],
+ "name": "realquad_x02116_deg8",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

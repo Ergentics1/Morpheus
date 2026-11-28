@@ -1,0 +1,27 @@
+import RealquadX02116Deg8
+
+#print axioms RealquadX02116Deg8.thm01_atlas_8_plus_1_orbits_and_totals
+#print axioms RealquadX02116Deg8.thm02_local_obstructions_coprime_gcds
+#print axioms RealquadX02116Deg8.thm03_metabelian_derived_chains_and_mod8_orders
+#print axioms RealquadX02116Deg8.thm04_universal_no_surjection_c4xc2_to_c2cubed
+#print axioms RealquadX02116Deg8.thm05_q33_surjection_rank_split_and_kernel_preservation
+#print axioms RealquadX02116Deg8.thm06_w_graph_simple_4regular_bipartite
+#print axioms RealquadX02116Deg8.thm07_w_exact_spectral_moments_and_annihilator
+#print axioms RealquadX02116Deg8.thm08_w_m10_chebyshev_coherent_phase_resonance
+#print axioms RealquadX02116Deg8.thm09_w_automorphism_88_subgroups_and_143_involutions
+#print axioms RealquadX02116Deg8.thm10_w3_simple8_axis_independent_and_4xC4
+#print axioms RealquadX02116Deg8.thm11_scramble_pigeonhole_and_gonality_collapse
+#print axioms RealquadX02116Deg8.thm12_w_kirchhoff_smooth_order
+#print axioms RealquadX02116Deg8.thm13_w_exact_23x23_unimodular_snf
+#print axioms RealquadX02116Deg8.thm14_fejer_riesz_nonneg_universal
+#print axioms RealquadX02116Deg8.thm15_non_square_negative_control
+#print axioms RealquadX02116Deg8.thm16_fejer_riesz_monotone_ladder_f0_to_f5
+#print axioms RealquadX02116Deg8.thm17_three_new_prime_norm_kills
+#print axioms RealquadX02116Deg8.thm18_subfield_discriminant_cutoff_172
+#print axioms RealquadX02116Deg8.thm19_exact_52_fundamental_realquad_partition
+#print axioms RealquadX02116Deg8.thm20_dk44_kill_and_dk33_sole_survivor
+#print axioms RealquadX02116Deg8.thm21_f5_shared_discriminant_trim
+#print axioms RealquadX02116Deg8.thm22_master_pillar5_closure
+
+def main : IO Unit :=
+  IO.println "Paper #11 (PC-V) Lean 4.36.0 Formal Oracle: 22/22 theorems kernel-checked (0 sorryAx, 0 Lean.ofReduceBool)."

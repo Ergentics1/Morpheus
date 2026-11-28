@@ -1,0 +1,11 @@
+name = "realquad_x02116_deg8"
+version = "0.1.0"
+defaultTargets = ["RealquadX02116Deg8", "realquad-x02116-deg8-lean"]
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "RealquadX02116Deg8"
+
+[[lean_exe]]
+name = "realquad-x02116-deg8-lean"
+root = "Main"
