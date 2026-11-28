@@ -2,12 +2,13 @@
 """Morpheus Repository-Wide Content-Integrity Audit Harness (MIT License).
 
 Zero external dependencies (Python 3.12+ standard library only). Enforces
-12 deterministic repository-wide integrity gates covering Data Model manifests,
+13 deterministic repository-wide integrity gates covering Data Model manifests,
 PROVENANCE.md SHA-256 inventories, arXiv bundle hygiene & byte parity, binary
 metadata privacy, LaTeX/BibTeX cross-reference integrity, Markdown links,
 Lean 4 static trust boundaries, governance ledgers, Code-vs-Data separation,
-frozen baseline immutability locks, cross-paper mathematical seam parity, and
-three-tier Universal Lexicon / readability compliance.
+frozen baseline immutability locks, cross-paper mathematical seam parity,
+three-tier Universal Lexicon / readability compliance, and GitHub Actions
+workflow & release-asset synchronization.
 
 Usage:
     python3 tests/content_integrity_audit.py
@@ -130,8 +131,8 @@ def git_tracked_files() -> List[str]:
 def gate_ci1_manifests() -> Tuple[bool, str]:
     """CI-1: Verify all MANIFEST.sha256 files using repo-root-relative paths."""
     manifests = sorted(ROOT.rglob("MANIFEST.sha256"))
-    if len(manifests) < 16:
-        return False, f"Expected >= 16 MANIFEST.sha256 files, found {len(manifests)}"
+    if len(manifests) < 17:
+        return False, f"Expected >= 17 MANIFEST.sha256 files, found {len(manifests)}"
     checked_entries = 0
     errors: List[str] = []
     for mf in manifests:
@@ -372,10 +373,10 @@ def strip_lean_comments(src: str) -> str:
 
 
 def gate_ci7_lean_static_trust() -> Tuple[bool, str]:
-    """CI-7: Verify all 12 Lean 4.36.0 projects contain zero sorry/admit/native_decide/unsafe/axiom."""
+    """CI-7: Verify all 13 Lean 4.36.0 projects contain zero sorry/admit/native_decide/unsafe/axiom."""
     lakefiles = sorted(ROOT.rglob("lakefile.toml"))
-    if len(lakefiles) < 12:
-        return False, f"Expected >= 12 Lean projects, found {len(lakefiles)}"
+    if len(lakefiles) < 13:
+        return False, f"Expected >= 13 Lean projects, found {len(lakefiles)}"
     forbidden = re.compile(r"\b(sorry|admit|native_decide|unsafe|axiom)\b")
     lean_files_checked = 0
     theorem_count = 0
@@ -456,7 +457,7 @@ def gate_ci9_code_data_separation() -> Tuple[bool, str]:
     scanned = 0
     for rel in git_tracked_files():
         is_maintained_code = rel.startswith(code_roots) or bool(
-            re.match(r"^papers/.+/(code|cpp|lean|rust)/", rel)
+            re.match(r"^(papers|reconciliation)/.+/(code|cpp|lean|rust)/", rel)
         )
         if not is_maintained_code:
             continue
@@ -505,6 +506,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
     p4 = load_json("papers/arithmetic_frontiers_closure/data/arithmetic_frontiers_calibration.json")
     p5 = load_json("papers/realquad_x02116_deg8/data/realquad_x02116_deg8_calibration.json")
     p6 = load_json("papers/triadic_open_frontiers/data/triadic_open_frontiers_calibration.json")
+    d8 = load_json("reconciliation/deg8_imprimitive_solvable_closure/data/deg8_closure_calibration.json")
     w30 = load_json("papers/wp030_shape_propulsion/data/wp030_g4n_cycle1_calibration.json")
     w33 = load_json("papers/wp033_halo_tag_guidance/data/wp033_g4n_cycle1_calibration.json")
     w35 = load_json("papers/wp035_tuft_hagedorn_repair/data/wp035_g4n_cycle1_calibration.json")
@@ -811,6 +813,77 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("PC-VI R1/P1 cross-language SplitMix64 seam contract failed")
     checks += 1
 
+    # 6b. Deg8Closure <-> PC-VI 52/52 imprimitive & 8T25/8T36 solvable primitive closure seams
+    d8_g = d8.get("gates", {})
+    d8_b1 = d8_g.get("B1_local_eisenstein_split_inert", {})
+    d8_b2 = d8_g.get("B2_fejer_riesz_deg7_and_pairs", {})
+    d8_b3 = d8_g.get("B3_52of52_bucket1_and_bucket2", {})
+    d8_b4 = d8_g.get("B4_52of52_bucket3_and_bucket4", {})
+    d8_b5 = d8_g.get("B5_solvable_prim_8T25_8T36", {})
+    d8_r1 = d8_g.get("R1_runtime_guards", {})
+    d8_p1 = d8_g.get("P1_keyed_rcts_and_seams", {})
+
+    if not (
+        d8.get("all_gates_passed") is True
+        and d8_b1.get("cases_per_ring") == 32768
+        and d8_b1.get("rings", {}).get("Z2_sqrt2", {}).get("4") == {"f0_INERT": 16384}
+        and d8_b1.get("rings", {}).get("Z2_sqrt2", {}).get("8") == {"f0_INERT": 2048, "f2": 2048}
+        and d8_b1.get("rings", {}).get("Z2_sqrt3", {}).get("4") == {"f0_INERT": 16384}
+        and d8_b1.get("rings", {}).get("Z2_sqrt3", {}).get("8") == {"f0_INERT": 2048, "f2": 2048}
+        and d8_b1.get("v8_excluded_from_v4") is True
+    ):
+        errors.append("Deg8Closure local ramified-2 Eisenstein split/inert seam mismatch")
+    checks += 1
+
+    if not (
+        d8_b2.get("deg7_f4_min_dM") == 6018727
+        and d8_b2.get("deg8_f8_base_min_dF") == p6_a2.get("ladder", {}).get("f_8", {}).get("min_dF") == 642493229
+        and d8_b2.get("deg6_f4_uncond_min_dR") == p6_a2.get("deg6_f4_uncond_min_dR") == 251360
+        and d8_b2.get("deg6_f4_c2_1_min_dR") == p6_a2.get("deg6_f4_c2_1_min_dR") == 876558
+        and d8_b2.get("forbidden_deg8_pair_count") == 17
+    ):
+        errors.append("Deg8Closure<->PC-VI Fejer-Riesz deg-6/7/8 floor seam mismatch")
+    checks += 1
+
+    if not (
+        d8_b3.get("pc6_input_norms") == p6_a3.get("v5_total_norms") == 140
+        and d8_b3.get("bucket1_split_inert_killed", {}).get("total") == 52
+        and d8_b3.get("bucket2_unit_surjection_killed", {}).get("total") == 54
+        and d8_b3.get("v2_eq_8_remaining") == 0
+        and d8_b4.get("bucket3_v6_killed") == 30
+        and d8_b4.get("bucket4_final4_killed") == 4
+        and d8_b4.get("total_norms_eliminated") == 140
+        and d8_b4.get("total_norms_surviving") == 0
+        and d8_b4.get("real_quadratic_subfields_closed") == 52
+        and d8_b4.get("imprimitive_degree8_fields_surviving") == 0
+    ):
+        errors.append("Deg8Closure<->PC-VI 52/52 real-quadratic closure (140->88->34->0) seam mismatch")
+    checks += 1
+
+    if not (
+        d8_b5.get("8T25_AGL1_8", {}).get("closed") is True
+        and d8_b5.get("8T36_AGammaL1_8", {}).get("closed") is True
+        and d8_b5.get("8T36_AGammaL1_8", {}).get("unramified_7_nmid_h_killed") == 22
+        and d8_b5.get("total_transitive_groups_eliminated") == 45
+        and d8_b5.get("remaining_nonsolvable_primitive_groups") == ["PSL_2(7)", "PGL_2(7)", "AGL_3(2)", "A_8", "S_8"]
+    ):
+        errors.append("Deg8Closure 8T25/8T36 solvable primitive 45/50 closure seam mismatch")
+    checks += 1
+
+    if not (
+        d8_r1.get("pass") is True
+        and d8_r1.get("guards_passed") == 6
+        and d8_r1.get("F52_h3_positive_control_Q_sqrt2_sqrt229", {}).get("f3_cokernel_dim") == 1
+        and d8_p1.get("pass") is True
+        and d8_p1.get("rct14_v4_hits") == 245
+        and d8_p1.get("rct14_v8_f0_hits") == 30
+        and d8_p1.get("rct14_violations") == 0
+        and d8_p1.get("seam_xor_hex") == "0x00000003ffffbed6"
+        and d8_p1.get("seam_fnv1a64_hex") == "0xdb8c99539baea164"
+    ):
+        errors.append("Deg8Closure R1/P1 positive-control & SplitMix64 seam contract failed")
+    checks += 1
+
     # 7. WP 030-035 <-> Horizon Synthesis headline invariant seams
     wp_hs_pairs = [
         (
@@ -841,7 +914,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
             errors.append(f"{label} mismatch: {a_val} vs {b_val}")
         checks += 1
 
-    # 8. Lean 4.36.0 #print axioms coverage guard across all 12 projects
+    # 8. Lean 4.36.0 #print axioms coverage guard across all 13 projects
     lakefiles = sorted(ROOT.rglob("lakefile.toml"))
     ax_total = 0
     for lf in lakefiles:
@@ -855,13 +928,13 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         if c < 7:
             errors.append(f"Lean project {proj.relative_to(ROOT)} has only {c} #print axioms audits")
         ax_total += c
-    if ax_total < 213:
-        errors.append(f"Expected >= 213 total #print axioms audits across 12 Lean projects, found {ax_total}")
+    if ax_total < 233:
+        errors.append(f"Expected >= 233 total #print axioms audits across 13 Lean projects, found {ax_total}")
     checks += 1
 
     if errors:
         return False, "; ".join(errors[:5])
-    return True, f"{checks} cross-paper seams verified (Paper#01<->PC-II<->PC-III<->PC-IV<->PC-V<->PC-VI, WP030-035<->HS, {ax_total} Lean #print axioms)"
+    return True, f"{checks} cross-paper seams verified (Paper#01<->PC-II..PC-VI<->Deg8Closure, WP030-035<->HS, {ax_total} Lean #print axioms)"
 
 
 def gate_ci12_universal_lexicon() -> Tuple[bool, str]:
@@ -874,6 +947,71 @@ def gate_ci12_universal_lexicon() -> Tuple[bool, str]:
             sys.path.pop(0)
     ok, summary, _ = lexicon_audit.run_self_test(check_md_file=True)
     return ok, summary
+
+
+def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
+    """CI-13: Verify GitHub Actions SHA pinning, least-privilege permissions, Lean/Rust CI coverage, & release-assets.yml parity."""
+    errors: List[str] = []
+    wf_dir = ROOT / ".github" / "workflows"
+    workflows = sorted(wf_dir.glob("*.yml"))
+    if len(workflows) < 3:
+        return False, f"Expected >= 3 workflows in .github/workflows, found {len(workflows)}"
+
+    sha_uses_rx = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)")
+    pin_rx = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}$")
+    uses_checked = 0
+    for wf in workflows:
+        text = wf.read_text(encoding="utf-8")
+        if not re.search(r"^permissions:", text, flags=re.M):
+            errors.append(f"{wf.name}: missing top-level permissions declaration")
+        for lineno, line in enumerate(text.splitlines(), 1):
+            m = sha_uses_rx.match(line)
+            if m:
+                uses_checked += 1
+                ref = m.group(1)
+                if not pin_rx.match(ref):
+                    errors.append(f"{wf.name}:{lineno}: unpinned GitHub Action '{ref}' (must pin 40-hex commit SHA)")
+
+    # 1. release-assets.yml parity against CANONICAL_PAPERS (both Bash and Python arrays!)
+    rel_text = (wf_dir / "release-assets.yml").read_text(encoding="utf-8")
+    for label, tex_rel, _bib_rel, tar_rel in CANONICAL_PAPERS:
+        pdf_rel = tex_rel[:-4] + ".pdf"
+        if rel_text.count(f'"{pdf_rel}"') < 2:
+            errors.append(f"release-assets.yml missing PDF '{pdf_rel}' in Bash/Python arrays ({label})")
+        if rel_text.count(f'"{tar_rel}"') < 2:
+            errors.append(f"release-assets.yml missing tarball '{tar_rel}' in Bash/Python arrays ({label})")
+
+    # 2. Every Lean lakefile.toml project is wired into continuous-testing.yml PROJECTS=(...)
+    ct_text = (wf_dir / "continuous-testing.yml").read_text(encoding="utf-8")
+    lakefiles = sorted(ROOT.rglob("lakefile.toml"))
+    for lf in lakefiles:
+        proj_rel = lf.parent.relative_to(ROOT).as_posix()
+        if f'"{proj_rel}:' not in ct_text:
+            errors.append(f"continuous-testing.yml missing Lean project '{proj_rel}'")
+
+    # 3. Every Rust Cargo.toml crate is matched by the manifest glob in continuous-testing.yml
+    cargos = sorted(p.relative_to(ROOT).as_posix() for p in ROOT.rglob("Cargo.toml") if "target" not in p.parts)
+    m_glob = re.search(r"for manifest in ([^;]+);", ct_text)
+    if not m_glob:
+        errors.append("continuous-testing.yml missing Rust manifest glob loop")
+    else:
+        globs = m_glob.group(1).split()
+        matched: Set[str] = set()
+        for g in globs:
+            for p in ROOT.glob(g):
+                if p.is_file():
+                    matched.add(p.relative_to(ROOT).as_posix())
+        for c in cargos:
+            if c not in matched:
+                errors.append(f"continuous-testing.yml Rust glob misses crate '{c}'")
+
+    if errors:
+        return False, "; ".join(errors[:5])
+    return (
+        True,
+        f"{len(workflows)} workflows ({uses_checked} SHA-pinned actions), {len(CANONICAL_PAPERS)}/9 release-asset pairs, "
+        f"{len(lakefiles)} Lean projects & {len(cargos)} Rust crates synchronized",
+    )
 
 
 def main() -> int:
@@ -890,9 +1028,10 @@ def main() -> int:
         ("CI-10", "Frozen baseline SHA-256 locks", gate_ci10_frozen_baselines),
         ("CI-11", "Cross-paper mathematical seam parity", gate_ci11_cross_paper_seam_parity),
         ("CI-12", "Universal Lexicon & readability alignment", gate_ci12_universal_lexicon),
+        ("CI-13", "Workflow & release-asset synchronization", gate_ci13_workflow_release_sync),
     ]
     passed = 0
-    print("Running Morpheus 12-gate repository-wide content-integrity audit...")
+    print("Running Morpheus 13-gate repository-wide content-integrity audit...")
     for gid, title, fn in gates:
         ok, detail = fn()
         tag = "PASS" if ok else "FAIL"
