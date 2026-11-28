@@ -1,0 +1,8 @@
+[package]
+name = "deg8-closure-verify"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Zero-crate Pure Rust verifier for 52/52 imprimitive and 8T25/8T36 solvable primitive degree-8 Nauru free-core closure."
+
+[dependencies]

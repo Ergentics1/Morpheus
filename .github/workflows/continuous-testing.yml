@@ -9,31 +9,37 @@ on:
     - cron: "0 9 * * 1"
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 permissions:
   contents: read
 
 jobs:
   content-integrity:
-    name: Content Integrity (12 Gates)
+    name: Content Integrity (13 Gates)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Run 12-gate repository-wide content-integrity, cross-paper seam & Universal Lexicon audit
+      - name: Run 13-gate repository-wide content-integrity, cross-paper seam, Universal Lexicon & workflow-sync audit
         run: |
           set -euo pipefail
           python3 tests/content_integrity_audit.py
           python3 tests/lexicon_audit.py --self-test
 
   python-verifiers:
-    name: Pure-Python Verifiers (104 Gates)
+    name: Pure-Python Verifiers (112 Gates)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Run zero-dependency Python verification suites (PC-II, PC-III, PC-IV, PC-V, PC-VI, Horizon Round 1, WP030-035)
+      - name: Run zero-dependency Python verification suites (PC-II..PC-VI, Deg8Closure, Horizon Round 1, WP030-035)
         run: |
           set -euo pipefail
           python3 papers/triadic_wreath_nauru/code/triadic_nauru_verify.py --check-only
@@ -41,6 +47,7 @@ jobs:
           python3 papers/arithmetic_frontiers_closure/code/arithmetic_frontiers_verify.py --check-only --no-figs
           python3 papers/realquad_x02116_deg8/code/realquad_x02116_deg8_verify.py --check-only --no-figs
           python3 papers/triadic_open_frontiers/code/triadic_open_frontiers_verify.py --check-only --no-figs
+          python3 reconciliation/deg8_imprimitive_solvable_closure/code/deg8_closure_verify.py --check-only
           python3 reconciliation/horizon_round1/code/g4n_r1_xcheck.py
           for script in papers/wp03*/code/wp03*_audit.py; do
             echo "=== Running $script ==="
@@ -93,16 +100,17 @@ jobs:
           git diff --exit-code
 
   rust-and-cpp-verifiers:
-    name: Rust (13 Crates / 84 Tests) & Dual-Compiler C++20 (g++ & clang++)
+    name: Rust (14 Crates / 90 Tests) & Dual-Compiler C++20 (g++ & clang++)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Build and test all 13 zero-crate Rust verifiers
+      - name: Build and test all 14 zero-crate Rust verifiers
         run: |
           set -euo pipefail
-          for manifest in Cargo.toml rust/Cargo.toml tests/*/Cargo.toml papers/*/rust/Cargo.toml; do
+          for manifest in Cargo.toml rust/Cargo.toml tests/*/Cargo.toml papers/*/rust/Cargo.toml reconciliation/*/rust/Cargo.toml; do
             if [[ -f "$manifest" ]]; then
               echo "=== cargo test --release --manifest-path $manifest ==="
               cargo test --release --manifest-path "$manifest"
@@ -111,17 +119,19 @@ jobs:
           echo "=== cargo run --release (PC-II 11 core suites) ==="
           cargo run --release --manifest-path papers/triadic_wreath_nauru/rust/Cargo.toml
           echo "=== cargo run --release (PC-III 9 core suites) ==="
-          cargo run --release --manifest-path papers/triadic_3adic_frontier/rust/Cargo.toml
+          cargo run --release --manifest-path papers/triadic_3adic_frontier/rust/Cargo.toml | tee /tmp/pc3_rust.out
           echo "=== cargo run --release (PC-IV 6 core suites) ==="
-          cargo run --release --manifest-path papers/arithmetic_frontiers_closure/rust/Cargo.toml
+          cargo run --release --manifest-path papers/arithmetic_frontiers_closure/rust/Cargo.toml | tee /tmp/pc4_rust.out
           echo "=== cargo run --release (PC-V 6 core suites) ==="
-          cargo run --release --manifest-path papers/realquad_x02116_deg8/rust/Cargo.toml
+          cargo run --release --manifest-path papers/realquad_x02116_deg8/rust/Cargo.toml | tee /tmp/pc5_rust.out
           echo "=== cargo run --release (PC-VI 6 core suites) ==="
-          cargo run --release --manifest-path papers/triadic_open_frontiers/rust/Cargo.toml
+          cargo run --release --manifest-path papers/triadic_open_frontiers/rust/Cargo.toml | tee /tmp/pc6_rust.out
+          echo "=== cargo run --release (Deg8Closure 6 core suites) ==="
+          cargo run --release --manifest-path reconciliation/deg8_imprimitive_solvable_closure/rust/Cargo.toml | tee /tmp/d8_rust.out
           echo "=== cargo run --release (CI-12 Universal Lexicon 6 gates) ==="
-          cargo run --release --manifest-path tests/lexicon_rust/Cargo.toml
+          cargo run --release --manifest-path tests/lexicon_rust/Cargo.toml | tee /tmp/lex_rust.out
 
-      - name: Build and test C++20 ErgenticsCXX, PC-III, PC-IV, PC-V & PC-VI Hardware FENV under BOTH g++ and clang++ (-Wall -Wextra -Werror)
+      - name: Build, test, zero-heap audit & live cross-plane seam verify C++20 (g++ & clang++, -Wall -Wextra -Werror)
         run: |
           set -euo pipefail
           echo "=== ErgenticsCXX (g++) ==="
@@ -132,47 +142,89 @@ jobs:
           cmake -S swiftpp -B /tmp/ergentics-cxx-clang -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++
           cmake --build /tmp/ergentics-cxx-clang --parallel
           ctest --test-dir /tmp/ergentics-cxx-clang --output-on-failure
-          echo "=== PC-III C++20 Hardware FENV Oracle (g++) ==="
+          echo "=== PC-III C++20 Hardware FENV Oracle (g++ & clang++) ==="
           g++ -O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror \
-            papers/triadic_3adic_frontier/cpp/fenv_oracle.cpp -o /tmp/pc3_fenv_gxx
+            papers/triadic_3adic_frontier/cpp/fenv_oracle.cpp -o /tmp/pc3_fenv_gxx -lm
           /tmp/pc3_fenv_gxx | tee /tmp/pc3_gxx.out
-          echo "=== PC-III C++20 Hardware FENV Oracle (clang++) ==="
           clang++ -O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror \
-            papers/triadic_3adic_frontier/cpp/fenv_oracle.cpp -o /tmp/pc3_fenv_clang
+            papers/triadic_3adic_frontier/cpp/fenv_oracle.cpp -o /tmp/pc3_fenv_clang -lm
           /tmp/pc3_fenv_clang | tee /tmp/pc3_clang.out
           diff -u <(grep -v 'Jacobi res' /tmp/pc3_gxx.out) <(grep -v 'Jacobi res' /tmp/pc3_clang.out)
-          echo "=== PC-IV C++20 Hardware FENV Oracle (g++) ==="
-          g++ -O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror \
-            papers/arithmetic_frontiers_closure/cpp/fenv_oracle.cpp -o /tmp/pc4_fenv_gxx -lm
-          /tmp/pc4_fenv_gxx | tee /tmp/pc4_gxx.out
-          echo "=== PC-IV C++20 Hardware FENV Oracle (clang++) ==="
-          clang++ -O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror \
-            papers/arithmetic_frontiers_closure/cpp/fenv_oracle.cpp -o /tmp/pc4_fenv_clang -lm
-          /tmp/pc4_fenv_clang | tee /tmp/pc4_clang.out
-          diff -u /tmp/pc4_gxx.out /tmp/pc4_clang.out
-          echo "=== PC-V C++20 Hardware FENV Oracle (g++) ==="
-          g++ -O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror \
-            papers/realquad_x02116_deg8/cpp/fenv_oracle.cpp -o /tmp/pc5_fenv_gxx -lm
-          /tmp/pc5_fenv_gxx | tee /tmp/pc5_gxx.out
-          echo "=== PC-V C++20 Hardware FENV Oracle (clang++) ==="
-          clang++ -O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror \
-            papers/realquad_x02116_deg8/cpp/fenv_oracle.cpp -o /tmp/pc5_fenv_clang -lm
-          /tmp/pc5_fenv_clang | tee /tmp/pc5_clang.out
-          diff -u /tmp/pc5_gxx.out /tmp/pc5_clang.out
-          echo "=== PC-VI C++20 Hardware FENV Oracle (g++) ==="
-          g++ -O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror \
-            papers/triadic_open_frontiers/cpp/fenv_oracle.cpp -o /tmp/pc6_fenv_gxx -lm
-          /tmp/pc6_fenv_gxx | tee /tmp/pc6_gxx.out
-          echo "=== PC-VI C++20 Hardware FENV Oracle (clang++) ==="
-          clang++ -O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror \
-            papers/triadic_open_frontiers/cpp/fenv_oracle.cpp -o /tmp/pc6_fenv_clang -lm
-          /tmp/pc6_fenv_clang | tee /tmp/pc6_clang.out
-          diff -u /tmp/pc6_gxx.out /tmp/pc6_clang.out
-          rm -rf /tmp/ergentics-cxx-gxx /tmp/ergentics-cxx-clang /tmp/pc3_fenv_gxx /tmp/pc3_fenv_clang /tmp/pc3_gxx.out /tmp/pc3_clang.out /tmp/pc4_fenv_gxx /tmp/pc4_fenv_clang /tmp/pc4_gxx.out /tmp/pc4_clang.out /tmp/pc5_fenv_gxx /tmp/pc5_fenv_clang /tmp/pc5_gxx.out /tmp/pc5_clang.out /tmp/pc6_fenv_gxx /tmp/pc6_fenv_clang /tmp/pc6_gxx.out /tmp/pc6_clang.out
+          if nm -u /tmp/pc3_fenv_gxx /tmp/pc3_fenv_clang | grep -E '\b(malloc|calloc|realloc|free|_Znwm|_Znam)\b'; then
+            echo "::error::Unexpected heap allocation symbol detected in freestanding pc3 FENV binary"
+            exit 1
+          fi
+
+          for spec in \
+            "pc4:papers/arithmetic_frontiers_closure/cpp/fenv_oracle.cpp" \
+            "pc5:papers/realquad_x02116_deg8/cpp/fenv_oracle.cpp" \
+            "pc6:papers/triadic_open_frontiers/cpp/fenv_oracle.cpp" \
+            "d8:reconciliation/deg8_imprimitive_solvable_closure/cpp/fenv_oracle.cpp"; do
+            name="${spec%%:*}"
+            src="${spec#*:}"
+            echo "=== ${name} Freestanding C++20 Hardware FENV Oracle (g++ & clang++) ==="
+            g++ -O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror "$src" -o "/tmp/${name}_fenv_gxx" -lm
+            clang++ -O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror "$src" -o "/tmp/${name}_fenv_clang" -lm
+            "/tmp/${name}_fenv_gxx" | tee "/tmp/${name}_gxx.out"
+            "/tmp/${name}_fenv_clang" | tee "/tmp/${name}_clang.out"
+            diff -u "/tmp/${name}_gxx.out" "/tmp/${name}_clang.out"
+            if nm -u "/tmp/${name}_fenv_gxx" "/tmp/${name}_fenv_clang" | grep -E '\b(malloc|calloc|realloc|free|_Znwm|_Znam)\b'; then
+              echo "::error::Unexpected heap allocation symbol detected in freestanding ${name} FENV binary"
+              exit 1
+            fi
+          done
+
+          echo "=== Live D <-> R <-> P Cross-Plane SplitMix64 Seam Parity (Python JSON vs Rust vs C++20) ==="
+          python3 - <<'PY'
+          import json, pathlib, re
+
+          def extract_digests(path):
+              txt = pathlib.Path(path).read_text(encoding="utf-8")
+              mx = re.search(r"xor=(0x[0-9a-fA-F]{16})", txt)
+              mf = re.search(r"(?:rct_)?fnv=(0x[0-9a-fA-F]{16})", txt)
+              assert mx and mf, f"Missing xor/fnv digest in {path}"
+              return mx.group(1).lower(), mf.group(1).lower()
+
+          checks = [
+              ("PC-III", "papers/triadic_3adic_frontier/data/triadic_3adic_calibration.json",
+               ("P1_keyed_prng_rct_and_seam_replay", "xor_order_invariant_digest", "rct_splitmix64_digest"),
+               "/tmp/pc3_rust.out", "/tmp/pc3_gxx.out"),
+              ("PC-IV", "papers/arithmetic_frontiers_closure/data/arithmetic_frontiers_calibration.json",
+               ("P1_keyed_prng_rct_and_seam_replay", "xor_order_invariant_digest", "rct_splitmix64_digest"),
+               "/tmp/pc4_rust.out", "/tmp/pc4_gxx.out"),
+              ("PC-V", "papers/realquad_x02116_deg8/data/realquad_x02116_deg8_calibration.json",
+               ("P1_keyed_prng_rct_and_seam_replay", "xor_order_invariant_digest", "rct_splitmix64_digest"),
+               "/tmp/pc5_rust.out", "/tmp/pc5_gxx.out"),
+              ("PC-VI", "papers/triadic_open_frontiers/data/triadic_open_frontiers_calibration.json",
+               ("gates", "P1_keyed_rcts_and_seams", "seam_xor_hex", "seam_fnv1a64_hex"),
+               "/tmp/pc6_rust.out", "/tmp/pc6_gxx.out"),
+              ("Deg8Closure", "reconciliation/deg8_imprimitive_solvable_closure/data/deg8_closure_calibration.json",
+               ("gates", "P1_keyed_rcts_and_seams", "seam_xor_hex", "seam_fnv1a64_hex"),
+               "/tmp/d8_rust.out", "/tmp/d8_gxx.out"),
+          ]
+          for label, jpath, keys, rust_out, cpp_out in checks:
+              obj = json.loads(pathlib.Path(jpath).read_text(encoding="utf-8"))
+              if len(keys) == 3:
+                  px, pf = obj[keys[0]][keys[1]].lower(), obj[keys[0]][keys[2]].lower()
+              else:
+                  px, pf = obj[keys[0]][keys[1]][keys[2]].lower(), obj[keys[0]][keys[1]][keys[3]].lower()
+              rx, rf = extract_digests(rust_out)
+              cx, cf = extract_digests(cpp_out)
+              assert (px, pf) == (rx, rf) == (cx, cf), f"{label} seam mismatch: py={(px,pf)} rust={(rx,rf)} cpp={(cx,cf)}"
+              print(f"  [PASS] {label} live 3-plane SplitMix64 seam exact: xor={px} fnv={pf}")
+
+          lx, lf = extract_digests("/tmp/lex_rust.out")
+          assert (lx, lf) == ("0x9f615b24f0dfd1d2", "0x0345e6803850197e"), f"Lexicon seam mismatch: {(lx, lf)}"
+          print(f"  [PASS] CI-12 Lexicon live Rust seam exact: xor={lx} fnv={lf}")
+          PY
+
+          rm -rf /tmp/ergentics-cxx-gxx /tmp/ergentics-cxx-clang \
+            /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/d8_* /tmp/lex_rust.out
 
   lean-formal-oracles:
-    name: Lean 4.36.0 Formal Oracles (12 Projects / 213 Theorems)
+    name: Lean 4.36.0 Formal Oracles (13 Projects / 233 Theorems)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -194,7 +246,7 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
           "$HOME/.elan/bin/lean" --version
 
-      - name: Build and execute all 12 Lean 4.36.0 formal oracle projects
+      - name: Build and execute all 13 Lean 4.36.0 formal oracle projects
         run: |
           set -euo pipefail
           PROJECTS=(
@@ -204,6 +256,7 @@ jobs:
             "papers/arithmetic_frontiers_closure/lean:arithmetic-frontiers-lean"
             "papers/realquad_x02116_deg8/lean:realquad-x02116-deg8-lean"
             "papers/triadic_open_frontiers/lean:triadic-open-frontiers-lean"
+            "reconciliation/deg8_imprimitive_solvable_closure/lean:deg8-closure-lean"
             "papers/wp030_shape_propulsion/lean:wp030-lean"
             "papers/wp031_3d_j2_hil/lean:wp031-lean"
             "papers/wp032_bennu_3body/lean:wp032-lean"

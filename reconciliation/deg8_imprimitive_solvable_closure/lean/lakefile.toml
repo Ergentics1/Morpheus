@@ -1,0 +1,11 @@
+name = "deg8_closure"
+version = "0.1.0"
+defaultTargets = ["Deg8Closure", "deg8-closure-lean"]
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "Deg8Closure"
+
+[[lean_exe]]
+name = "deg8-closure-lean"
+root = "Main"

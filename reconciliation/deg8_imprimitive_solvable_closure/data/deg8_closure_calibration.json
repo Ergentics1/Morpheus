@@ -1,0 +1,510 @@
+{
+  "all_gates_passed": true,
+  "gate_count": 8,
+  "gates": {
+    "B1_local_eisenstein_split_inert": {
+      "cases_per_ring": 32768,
+      "pass": true,
+      "rings": {
+        "Z2_sqrt2": {
+          "10": {
+            "f0_INERT": 1280,
+            "f0_SPLIT": 256,
+            "f2": 512
+          },
+          "4": {
+            "f0_INERT": 16384
+          },
+          "6": {
+            "f0_INERT": 4096,
+            "f0_SPLIT": 4096
+          },
+          "8": {
+            "f0_INERT": 2048,
+            "f2": 2048
+          }
+        },
+        "Z2_sqrt3": {
+          "10": {
+            "f0_INERT": 1280,
+            "f0_SPLIT": 256,
+            "f2": 512
+          },
+          "4": {
+            "f0_INERT": 16384
+          },
+          "6": {
+            "f0_INERT": 4096,
+            "f0_SPLIT": 4096
+          },
+          "8": {
+            "f0_INERT": 2048,
+            "f2": 2048
+          }
+        }
+      },
+      "v4_ultrametric_sums": [
+        6,
+        10,
+        12,
+        14,
+        15
+      ],
+      "v8_excluded_from_v4": true
+    },
+    "B2_fejer_riesz_deg7_and_pairs": {
+      "c11_f8_min_dF": 859374872,
+      "c23_f8_min_dF": 696581496,
+      "deg6_f4_c2_1_min_dR": 876558,
+      "deg6_f4_uncond_min_dR": 251360,
+      "deg7_f4_b": 2.4,
+      "deg7_f4_exp_lb": 9.3003793239,
+      "deg7_f4_gl_delta": 4.440892098500626e-16,
+      "deg7_f4_min_dM": 6018727,
+      "deg7_sqrt_cutoff": 2454,
+      "deg8_f8_base_min_dF": 642493229,
+      "forbidden_deg8_pair_count": 17,
+      "forbidden_deg8_pairs": [
+        [
+          11,
+          11
+        ],
+        [
+          11,
+          13
+        ],
+        [
+          11,
+          16
+        ],
+        [
+          11,
+          17
+        ],
+        [
+          11,
+          19
+        ],
+        [
+          11,
+          23
+        ],
+        [
+          11,
+          25
+        ],
+        [
+          11,
+          27
+        ],
+        [
+          11,
+          29
+        ],
+        [
+          11,
+          31
+        ],
+        [
+          11,
+          32
+        ],
+        [
+          11,
+          37
+        ],
+        [
+          13,
+          13
+        ],
+        [
+          13,
+          16
+        ],
+        [
+          13,
+          17
+        ],
+        [
+          13,
+          19
+        ],
+        [
+          16,
+          16
+        ]
+      ],
+      "n189584_actual_dF": 776536064,
+      "n189584_c17_2_c41_1_min_dF": 898243488,
+      "neg_m37_opt_13_23_exp_lb": 13.13737343,
+      "neg_m37_opt_13_23_min_dF": 887295663,
+      "neg_m37_opt_16_17_exp_lb": 13.13867441,
+      "neg_m37_opt_16_17_min_dF": 887998851,
+      "pass": true
+    },
+    "B3_52of52_bucket1_and_bucket2": {
+      "after_bucket1_remaining": 88,
+      "bucket1_split_inert_killed": {
+        "dK12": 6,
+        "dK8": 46,
+        "total": 52
+      },
+      "bucket2_unit_surjection_killed": {
+        "dK12": 8,
+        "dK8": 46,
+        "total": 54
+      },
+      "final4_queue_norms": [
+        [
+          12,
+          35344
+        ],
+        [
+          12,
+          39568
+        ],
+        [
+          8,
+          163216
+        ],
+        [
+          8,
+          201616
+        ]
+      ],
+      "n211600_c3xc3_surjection": {
+        "sr_18": {
+          "det_mod_3": 1,
+          "img1": [
+            1,
+            0
+          ],
+          "img2": [
+            1,
+            1
+          ],
+          "u1": [
+            -24,
+            17,
+            17,
+            -12
+          ],
+          "u2": [
+            -14,
+            10,
+            7,
+            -5
+          ]
+        },
+        "sr_5": {
+          "det_mod_3": 2,
+          "img1": [
+            1,
+            2
+          ],
+          "img2": [
+            1,
+            1
+          ],
+          "u1": [
+            -24,
+            17,
+            17,
+            -12
+          ],
+          "u2": [
+            -14,
+            10,
+            7,
+            -5
+          ]
+        }
+      },
+      "pass": true,
+      "pc6_input_norms": 140,
+      "sample_unit_witnesses": {
+        "dK12_N31888": [
+          4,
+          3,
+          -2,
+          -1
+        ],
+        "dK8_N157072": [
+          3,
+          -11,
+          3,
+          0
+        ],
+        "dK8_N170128": [
+          8,
+          3,
+          -1,
+          -1
+        ],
+        "dK8_N177552": [
+          4,
+          5,
+          -1,
+          -1
+        ],
+        "dK8_N182672": [
+          3,
+          5,
+          -1,
+          -1
+        ],
+        "dK8_N189584": [
+          5,
+          6,
+          -1,
+          -1
+        ],
+        "dK8_N211600": [
+          39,
+          14,
+          -7,
+          -3
+        ]
+      },
+      "v2_eq_8_remaining": 0,
+      "v6_queue_count": 30
+    },
+    "B4_52of52_bucket3_and_bucket4": {
+      "bucket3_a4_kills": {
+        "dK12_N33856_p23sq": "delta=(2-3sqrt(3))^2 => A_4, gcd(|F_23^*|=22, 3)=1",
+        "dK12_N40000_5sq": "delta=5^2 => A_4, ord_{F_25^*}(2+sqrt(3))=3 => Cl_(5)(K)~=C_4"
+      },
+      "bucket3_max_minkowski_bound": 43.4806,
+      "bucket3_v6_killed": 30,
+      "bucket4_final4_certificates": {
+        "dK12_N35344": {
+          "M_bound": 52.875,
+          "contradictions": 0,
+          "dQ": 318096,
+          "delta": [
+            47,
+            0
+          ],
+          "f3_rank": 8,
+          "forced_F_primes": {
+            "11": 2,
+            "23": 2,
+            "25": 1,
+            "37": 2,
+            "49": 1
+          },
+          "kill": "Artin(p_11)!=0 => c_11(F)>=2 => f_8 floor 859374872 > 732893184",
+          "relations": 119,
+          "split_generators": 8
+        },
+        "dK12_N39568": {
+          "M_bound": 55.9454,
+          "contradictions": 0,
+          "dQ": 356112,
+          "delta": [
+            91,
+            -44
+          ],
+          "f3_rank": 8,
+          "forced_F_primes": {
+            "11": 1,
+            "23": 2,
+            "3": 1,
+            "37": 1,
+            "49": 1
+          },
+          "kill": "Artin(p_3)!=0 => c_3(F)>=1 (contradicts c_3=0)",
+          "relations": 166,
+          "split_generators": 8
+        },
+        "dK8_N163216": {
+          "M_bound": 75.75,
+          "contradictions": 0,
+          "dQ": 652864,
+          "delta": [
+            101,
+            0
+          ],
+          "f3_rank": 12,
+          "forced_F_primes": {
+            "17": 2,
+            "23": 2,
+            "25": 1,
+            "31": 2,
+            "47": 2,
+            "71": 2
+          },
+          "kill": "Artin(p_23)!=0 => c_23(F)>=2 => f_8 floor 696581496 > 668532736",
+          "relations": 241,
+          "split_generators": 12
+        },
+        "dK8_N201616": {
+          "M_bound": 84.1906,
+          "contradictions": 0,
+          "dQ": 806464,
+          "delta": [
+            127,
+            -42
+          ],
+          "f3_rank": 12,
+          "forced_F_primes": {
+            "23": 1,
+            "25": 1,
+            "31": 1,
+            "47": 1,
+            "7": 1,
+            "71": 1,
+            "73": 1,
+            "79": 1,
+            "9": 1
+          },
+          "kill": "Artin(p_7)!=0 & Artin(p_9)!=0 => c_7(F)>=1, c_9(F)>=1 (contradicts c_7=c_9=0)",
+          "relations": 260,
+          "split_generators": 12
+        }
+      },
+      "bucket4_final4_killed": 4,
+      "imprimitive_degree8_fields_surviving": 0,
+      "neg_m39_n212544_maximal_order": {
+        "M_bound": 4.8023,
+        "artin": {},
+        "contradictions": 0,
+        "dQ": 2624,
+        "k": 0,
+        "proved_3_nmid_hQ": true,
+        "rank": 0
+      },
+      "pass": true,
+      "real_quadratic_subfields_closed": 52,
+      "total_norms_eliminated": 140,
+      "total_norms_surviving": 0
+    },
+    "B5_solvable_prim_8T25_8T36": {
+      "8T25_AGL1_8": {
+        "closed": true,
+        "d29": 594823321,
+        "d43": 6321363049
+      },
+      "8T36_AGammaL1_8": {
+        "closed": true,
+        "conductors_count": 24,
+        "f3_7_t6_mod_P7_4": [
+          3,
+          2,
+          4
+        ],
+        "p2_inert_or_split_certs": {
+          "19": {
+            "b": 1,
+            "p2_status": "INERT_UNIT_SURJECTS",
+            "unit": [
+              -23,
+              -1,
+              4
+            ]
+          },
+          "31": {
+            "b": 2,
+            "p2_status": "SPLITS"
+          },
+          "37": {
+            "b": 1,
+            "p2_status": "INERT_UNIT_SURJECTS",
+            "unit": [
+              -19,
+              13,
+              4
+            ]
+          },
+          "43": {
+            "b": 2,
+            "p2_status": "SPLITS"
+          },
+          "61": {
+            "b": 3,
+            "p2_status": "INERT_UNIT_SURJECTS",
+            "unit": [
+              -4,
+              -9,
+              0
+            ]
+          }
+        },
+        "unramified_7_nmid_h_killed": 22,
+        "unramified_fields_checked": 22
+      },
+      "imprimitive_closed": 43,
+      "pass": true,
+      "remaining_nonsolvable_primitive_groups": [
+        "PSL_2(7)",
+        "PGL_2(7)",
+        "AGL_3(2)",
+        "A_8",
+        "S_8"
+      ],
+      "solvable_primitive_closed": 2,
+      "total_transitive_groups_eliminated": 45,
+      "transitive_deg8_total": 50
+    },
+    "B6_non_squarefree_branch_audit": {
+      "all_branches_closed": true,
+      "dK12_non_squarefree_norms": [
+        33856,
+        35344,
+        38416,
+        40000
+      ],
+      "dK8_non_squarefree_norms": [
+        160000,
+        169744,
+        170128,
+        177552,
+        182672,
+        188944,
+        189584,
+        201488,
+        204304,
+        211600,
+        212544,
+        213248
+      ],
+      "pass": true,
+      "total_non_squarefree_norms": 16
+    },
+    "P1_keyed_rcts_and_seams": {
+      "pass": true,
+      "rct14_trials": 500,
+      "rct14_v4_hits": 245,
+      "rct14_v8_f0_hits": 30,
+      "rct14_violations": 0,
+      "rct15_hom_violations": 0,
+      "rct15_nontriv_p2_hits": 249,
+      "rct15_trials": 500,
+      "seam_fnv1a64_hex": "0xdb8c99539baea164",
+      "seam_stream_len": 1000,
+      "seam_xor_hex": "0x00000003ffffbed6",
+      "seed_hex": "0xd852450020260013"
+    },
+    "R1_runtime_guards": {
+      "F47_v6_both_split_and_inert": true,
+      "F48_neg_m37_pair_saturation": true,
+      "F49_neg_m38_hasse_even_gcd": true,
+      "F50_neg_m39_n212544_maximal_order": true,
+      "F51_n35344_no_mod_P2_unit_control": {
+        "passed": true,
+        "units_checked": 177
+      },
+      "F52_h3_positive_control_Q_sqrt2_sqrt229": {
+        "dQ": 3356224,
+        "f3_cokernel_dim": 1,
+        "k": 16,
+        "passed": true,
+        "rank": 15
+      },
+      "guards_passed": 6,
+      "pass": true
+    }
+  },
+  "module": "reconciliation/deg8_imprimitive_solvable_closure",
+  "schema": "morpheus.deg8_imprimitive_solvable_closure.v1.0.0"
+}
