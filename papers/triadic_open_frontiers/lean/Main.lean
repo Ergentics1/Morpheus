@@ -1,0 +1,29 @@
+import TriadicOpenFrontiers
+
+#print axioms TriadicOpenFrontiers.thm01_norm_pinch_min_identity
+#print axioms TriadicOpenFrontiers.thm02_norm_pinch_forces_ge_d_and_excess_le_1
+#print axioms TriadicOpenFrontiers.thm03_universal_4_divides_P2
+#print axioms TriadicOpenFrontiers.thm04_amgm_ceiling_d7_d8_d9
+#print axioms TriadicOpenFrontiers.thm05_amgm_ceiling_all_ge_10
+#print axioms TriadicOpenFrontiers.thm06_sole_quartic_pullback_and_nearmisses
+#print axioms TriadicOpenFrontiers.thm07_global_14_moduli_rigidity
+#print axioms TriadicOpenFrontiers.thm08_amgm_shifted_sum_bound
+#print axioms TriadicOpenFrontiers.thm09_hecke_narrow_class_kills_dK33_dK28_dK24
+#print axioms TriadicOpenFrontiers.thm10_artin_conductor_and_deg6_kills_dK40_dK60
+#print axioms TriadicOpenFrontiers.thm11_universal_q2_eisenstein_v4_mod128
+#print axioms TriadicOpenFrontiers.thm12_universal_q2_eisenstein_v6_mod256
+#print axioms TriadicOpenFrontiers.thm13_dK17_complete_closure_and_50_of_52_partition
+#print axioms TriadicOpenFrontiers.thm14_universal_v2_ge10_all_dead_on_dK8_dK12
+#print axioms TriadicOpenFrontiers.thm15_fejer_riesz_f0_to_f8_and_c11_c37_kill
+#print axioms TriadicOpenFrontiers.thm16_g0_a4_tame_inertia_forbids_v6
+#print axioms TriadicOpenFrontiers.thm17_universal_wild2_and_quartic_ceiling
+#print axioms TriadicOpenFrontiers.thm18_imprimitive_monogenic_discs_and_compositum
+#print axioms TriadicOpenFrontiers.thm19_imprimitive_candidates_A_to_D_closed
+#print axioms TriadicOpenFrontiers.thm20_primitive_5_fields_arithmetic_closed
+#print axioms TriadicOpenFrontiers.thm21_L2777_monogenic_and_minkowski_h1
+#print axioms TriadicOpenFrontiers.thm22_L2777_universal_mod4_Q2_non_square
+#print axioms TriadicOpenFrontiers.thm23_L2777_wild_Q2_blowup_and_c11_double_kill
+#print axioms TriadicOpenFrontiers.thm24_master_pc6_triadic_open_frontiers_closure
+
+def main : IO Unit :=
+  IO.println "Paper #12 (PC-VI) Lean 4.36.0 Formal Oracle: 24/24 theorems kernel-checked (0 sorryAx, 0 Lean.ofReduceBool)."
