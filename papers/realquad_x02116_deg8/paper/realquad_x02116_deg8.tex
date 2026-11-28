@@ -1,0 +1,449 @@
+\documentclass[11pt]{amsart}
+\pdfinfoomitdate=1
+\pdfsuppressptexinfo=-1
+\pdftrailerid{}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{mathtools,amssymb,graphicx,booktabs,enumitem,array}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Complete Real-Quadratic 3-Adic Dic6 Atlas, Ultra-Ramanujan X0(21,16) Anatomy, and Degree-8 Fejer-Riesz Squeeze},
+  pdfauthor={Ergentics},
+  pdfkeywords={dicyclic group Dic6, Q(sqrt(33)) congruence Shimura curve, metabelian pro-2 stabilization, abelianization 2-rank, ultra-Ramanujan graph, coherent phase resonance, Raynaud component group SNF, equilateral metric gonality, Fejer-Riesz kernel, Ore wild ramification, Lean 4}
+}
+\pdfinfo{/Producer () /Creator ()}
+\usepackage{microtype}
+\numberwithin{equation}{section}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}\newtheorem{remark}[theorem]{Remark}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\calO}{\mathcal{O}}
+\newcommand{\calS}{\mathcal{S}}
+\newcommand{\frP}{\mathfrak{P}}
+\newcommand{\frp}{\mathfrak{p}}
+\newcommand{\frq}{\mathfrak{q}}
+\newcommand{\frd}{\mathfrak{d}}
+\newcommand{\SL}{\mathrm{SL}}
+\newcommand{\PSL}{\mathrm{PSL}}
+\newcommand{\PGL}{\mathrm{PGL}}
+\newcommand{\Aut}{\mathrm{Aut}}
+\newcommand{\Cay}{\mathrm{Cay}}
+\newcommand{\Dic}{\mathrm{Dic}}
+\newcommand{\Stab}{\mathrm{Stab}}
+\newcommand{\Ram}{\mathrm{Ram}}
+\newcommand{\Pic}{\mathrm{Pic}}
+\newcommand{\nrd}{\operatorname{nrd}}
+\newcommand{\trd}{\operatorname{trd}}
+\newcommand{\dgon}{\operatorname{dgon}}
+\newcommand{\gon}{\operatorname{gon}}
+\newcommand{\sn}{\operatorname{sn}}
+\newcommand{\ctag}[1]{\textup{\textsf{\scriptsize[#1]}}}
+\emergencystretch=4em\hbadness=10000
+\raggedbottom
+
+\title[Real-Quadratic $\Dic_6$ Atlas, $X_0^{21}(16)$, and Degree-$8$ Squeeze]{Complete Real-Quadratic $3$-Adic $\Dic_6$ Atlas, Ultra-Ramanujan $X_0^{21}(16)$ Anatomy, and Degree-$8$ Fej\'er--Riesz Squeeze}
+\author{Ergentics}
+\date{November 2026}
+\subjclass[2020]{Primary 11G18, 14G22, 05C50; Secondary 11R42, 11R52, 20E08, 20E18}
+\keywords{dicyclic group $\Dic_6$, $\Q(\sqrt{33})$ Shimura curve, metabelian pro-$2$ stabilization, abelianization $2$-rank, ultra-Ramanujan graph, coherent phase resonance, Raynaud component group, equilateral metric gonality, Fej\'er--Riesz kernel, Ore wild ramification, Lean~4}
+
+\begin{document}
+\begin{abstract}
+We resolve Pillar~V (Frontiers~5, 6, and~7) following Paper~\#01 (\emph{Prime Cadences} \cite{ergentics2026pc}), Paper~\#08 / \texttt{PC-II} \cite{ergentics2026pc2}, Paper~\#09 / \texttt{PC-III} \cite{ergentics2026pc3}, and Paper~\#10 / \texttt{PC-IV} \cite{ergentics2026pc4}, backed by four independent zero-shared-data continuous-integration verification planes (pure Python~3.12 stdlib, zero-crate Rust, dual-compiler freestanding zero-heap hardware-\texttt{FENV} C++20, and live kernel-compiled zero-Mathlib Lean~4.36.0 \cite{mouraullrich2021}).
+First (\textbf{Frontier~5}), an exhaustive scan of the $1{,}081$-polynomial primitive real-quadratic $3$-adic $\Dic_6$ Fricke--Vogt moduli box classifies all $8+1$ moduli across $4$ totally real quadratic fields ($d_F \in \{12, 13, 24, 33\}$) and $5$ $D_4$-orbits, resolving the bonus pure-mixed modulus $C_1$ over $\Q(\sqrt{3})$ ($\Ram_{\mathrm{fin}}=\{\frq_2,\frp_{13}\}$, exact trace-Gram ratio $|\det(T_8)|/12^4 = 676$, $[\Delta_Z:\Delta_Z^1]=8$, $|\rho(\Delta_Z^1)|=12$, $\gcd(91,12)=1$, $0/16$ congruence) for grand congruence totals of $8/128$ (Locus~A/B), $8/144$ (including $C_1$), and $4/80$ ($D_4$-orbit representatives)---supported solely over $\Q(\sqrt{33})$. We then close all $12/16$ remaining non-congruent surjections on both twins $\Q(\sqrt{33})_{A,B}$ across \emph{every} higher ideal level via direct mod-$(8)=v_1^3 v_2^3$ verification ($|L_{\mathrm{signed}}|=147{,}456$, $|L_{\mathrm{proj}}|=73{,}728$, invariant $\ker_1=\{1{:}4,2{:}4,3{:}4,6{:}4\}$), uniform pro-$2$ metabelian stabilization ($K_4 \le \SL_2(\Z/2^k\Z)''$, Burnside's Basis Theorem $\Phi(K_4)=K_8$), and the one-line abelianization $2$-rank obstruction $(\SL_2(\Z_2)^2/\{\pm 1\})^{\mathrm{ab}}\cong C_4\times C_2$ ($2$-rank~$2$) $\not\twoheadrightarrow (D_6\times C_2)^{\mathrm{ab}}\cong C_2^3$ ($2$-rank~$3$).
+Second (\textbf{Frontier~6}), we establish the complete structural, spectral, sandpile, and tropical anatomy of the sole simple ultra-Ramanujan genus-$25$ Borel Shimura curve dual graph $W = \Gamma_3(X_0^{21}(16)) \cong L(Q_3)\times K_2$ ($V=24, E=48, g=25$, $|\Aut(W)|=768$, $88$ regular order-$24$ subgroups across $6$ non-abelian types with $0$ $\Dic_6$ and $0$ abelian). Despite being ultra-Ramanujan ($\lambda_{\mathrm{nt}}(W)=2 < 3 = \lambda_{\mathrm{nt}}(Z)$), $W$ exhibits an unexpected $m=10$ coherent tetrahedral phase resonance reaching $-10{,}578/10{,}692 = -0.989338$ (wider than $Z$'s entire corridor $[-0.259,+0.598]$), followed by a higher-harmonic constructive lock at $m=20$ ($+0.934754$) and destructive recurrence at $m=30$ ($-0.946891$). We further prove by pure-kernel Lean~4 unimodular SNF that $K(W) \cong (\Z/2\Z)^4 \oplus (\Z/12\Z)^2 \oplus (\Z/48\Z)^5$ ($|K(W)| = 2^{28}\cdot 3^7 = 587{,}068{,}342{,}272$), prove strict non-hyperellipticity ($143$ involutions, $\min\beta_1=9$), and collapse all three graph gonalities to $\sn(W)=\dgon(W)=\gon(\Gamma_{\mathrm{eq}}(W))=8 \le \gon(X_0^{21}(16))$ via a $24$-egg $3$-path scramble ($204/204$ cuts~$8$), exhaustive Dhar through degree~$8$ ($3/2{,}035{,}800$ hits), and a $4\times C_4$ axis-partition proof of \texttt{W3\_simple8} ($144/144$ continuous metric Dhar cells).
+Third (\textbf{Frontier~7}), closed-form Fej\'er--Riesz sum-of-squares Bochner-positive kernels $f_0\dots f_5$ certified under dual-compiler hardware-\texttt{FENV} GL-128 quadrature squeeze the degree-$8$ $(8,1,1,E)$ floor monotonically from $633{,}496{,}452$ ($f_0$) to $642{,}311{,}541$ ($f_4$) and $642{,}364{,}642$ ($f_5$), unconditionally eliminate three new prime-norm configurations above $\mathrm{UB}_{\max}(8,1)=13.142385$ ($c_{16}\ge 2$, $c_{11}\ \&\ c_{32}$, and the new $f_4$ kill $c_{11}\ \&\ c_{37}$ at $d_F\ge 890{,}168{,}105$), and combine with Ore wild-ramification bounds to eliminate $44/52$ real-quadratic subfields ($d_K\le 172$: $52=18+25+1+8$, isolating $d_K=33$ sole $N=656$ and trimming surviving $(d_K,N)$ pairs from $515$ under $f_4$ down to $512$ under $f_5$).
+\end{abstract}
+\maketitle
+
+\section{Introduction and Summary of Main Results}\label{sec:intro}
+
+The Morpheus arithmetic-graph program has traced Ihara--Hashimoto prime cadences \cite{ihara1966,hashimoto1989,bass1992}, $p$-adic Bruhat--Tits uniformization \cite{drinfeld1976,serre1980}, definite and indefinite quaternion Shimura curves \cite{eichler1955,shimura1967,vigneras1980,voight2021}, Ramanujan expander spectra \cite{lps1988}, and Baker--Norine tropical gonality \cite{bakernorine2007,baker2008,bpr2013} from the cubic Tonnetz $X$ (Paper~\#01 \cite{ergentics2026pc}) through the bipartite Nauru graph $Y=\mathrm{GP}(12,5)$ (\texttt{PC-II} \cite{ergentics2026pc2}), the $4$-regular $3$-adic dicyclic companion $Z=\Cay(\Dic_6,\{x,x^{-1},y,y^3\})$ (\texttt{PC-III} \cite{ergentics2026pc3}), and the four arithmetic frontiers resolved in \texttt{PC-IV} \cite{ergentics2026pc4}.
+
+At the close of \texttt{PC-IV} (\texttt{v0.9.0}), three deeper structural questions emerged directly from Frontiers~2, 3, and~4:
+\begin{enumerate}[label=(\arabic*),nosep]
+\item \textbf{Frontier~5 (Complete $8+1$ Real-Quadratic $\Dic_6$ Atlas \& All-Level $\Q(\sqrt{33})$ Closure):} Does any off-diagonal, off-conjugate (``pure-mixed'') real-quadratic Fricke--Vogt modulus exist beyond the $8$ Locus~A/B moduli of \texttt{PC-IV}? And can any of the $12/16$ non-congruent surjections on $\Q(\sqrt{33})_{A,B}$ ($\ker_1 \in \{2,3,6\}$ at level $(4)$) become congruent at a higher prime-power ideal such as $(8) = v_1^3 v_2^3$?
+\item \textbf{Frontier~6 (Complete Anatomy of Ultra-Ramanujan $W = \Gamma_3(X_0^{21}(16))$):} What graph is the unique simple genus-$25$ Borel Shimura curve dual graph $W$ discovered in \texttt{PC-IV} Frontier~3? Does its strictly tighter spectral gap ($\lambda_{\mathrm{nt}}(W) = 2 < 3 = \lambda_{\mathrm{nt}}(Z)$) force tighter prime-cadence fluctuations than $Z$, and what are its symmetry group, regular Cayley realizations, Raynaud component group $K(W)$, involution quotients, and equilateral metric gonality?
+\item \textbf{Frontier~7 (Fej\'er--Riesz Degree-$8$ Free-Core Squeeze \& Complete $52$-Field Imprimitive Subfield Sieve):} How sharply can strictly Bochner-positive Fej\'er--Riesz sum-of-squares kernels \cite{fejer1916} tighten the degree-$8$ $(8,1,1,E)$ Poitou--Odlyzko window $[633{,}448{,}978;\; 890{,}007{,}374]$ of \texttt{PC-IV} Frontier~4 \cite{poitou1977,odlyzko1990}, and how many of the $52$ possible real-quadratic subfields $K \subset F$ ($d_K \le 172$) survive Ore's wild-$2$ ramification theorem \cite{ore1926}?
+\end{enumerate}
+
+All three frontiers are resolved unconditionally in the present paper (\texttt{PC-V}), summarized in Table~\ref{tab:pc5_summary}. Beyond independently confirming every theorem of Pillar~V across four zero-shared-data continuous-integration planes, our clean-room investigation contributes five verified structural extensions marked explicitly below:
+\begin{enumerate}[label=(\roman*),nosep]
+\item \textbf{Exact Raynaud / Sandpile Group $K(W)$ and Pure $\{2,3\}$-Smooth Kirchhoff Law \ctag{G4N; X}:} Pure-kernel unimodular $23\times 23$ SNF proof in Lean~4 (\texttt{SnfW.lean}, \texttt{thm13}) establishing $K(W) \cong (\Z/2\Z)^4 \oplus (\Z/12\Z)^2 \oplus (\Z/48\Z)^5$ and $|K(W)| = \kappa(W) = 2^{28}\cdot 3^7 = 587{,}068{,}342{,}272$.
+\item \textbf{Higher-Harmonic Tetrahedral Phase Resonance Train ($m = 10, 20, 30$) \ctag{G4N; X}:} Extending $\pi_W(m)$ through $m=30$ reveals a constructive lock at $m=20$ ($+0.934754$) and a destructive recurrence at $m=30$ ($-0.946891$) echoing the $m=10$ dip ($-0.989338$).
+\item \textbf{Constructive $4\times C_4$ Axis-Partition Proof of \texttt{W3\_simple8} \ctag{G4N; X}:} Proving directly on the adjacency predicate \texttt{wAdj} (Lean \texttt{thm10}) that each of the $3$ axis-parallel edge lifts of $Q_3$ is an $8$-vertex independent set whose complement decomposes into $4$ vertex-disjoint $4$-cycles, giving a transparent $\le 2$-step continuous equilateral metric Dhar proof.
+\item \textbf{New $f_4$ Prime-Norm Elimination ($c_{11}\ge 1\ \&\ c_{37}\ge 1$) and $f_5$ Squeeze Trim ($515 \to 512$ pairs) \ctag{G4N; X}:} Under $f_4$, $c_{11}\ \&\ c_{37}$ rises to $13.142682 > 13.142385$ ($d_F \ge 890{,}168{,}105$, hardware-\texttt{FENV} gap $\ge +0.000296$); under $f_5$, the degree-$8$ base floor rises by $+53{,}101$ to $642{,}364{,}642$, eliminating the shared minimal discriminant $d_F = 642{,}318{,}336$ across $d_K \in \{8, 12, 24\}$ and reducing total surviving $(d_K,N)$ pairs from $515$ to $512$.
+\item \textbf{Live Kernel-Compiled Zero-Mathlib Lean~4.36.0 Formalization \ctag{G4N; X}:} Closing the open formal-compilation boundary (\texttt{v3.0} Remark~3(3)) with $22/22$ live kernel-compiled Lean~4.36.0 theorems (\texttt{-DwarningAsError=true -DautoImplicit=false}, $0$ \texttt{sorryAx}, $0$ \texttt{Lean.ofReduceBool}).
+\end{enumerate}
+
+\begin{remark}[Attribution and Four-Plane Zero-Shared-Data CI Verification]\label{rem:pc5_planes}
+Attribution tags follow Morpheus governance (\ctag{lit.} classical literature, \ctag{E} primary research direction and Pillar~V frontier monograph derivations by Ergentics, \ctag{G4N} independent first-principles cross-verification, the five structural extensions above, and continuous-testing formalization by Gemini~4~Neon, \ctag{X} zero-shared-data multi-plane parity). Every theorem and table in this paper is live-verified in continuous integration across four independent zero-shared-data Code-Model planes under \path{papers/realquad_x02116_deg8/}:
+\begin{enumerate}[label=(\alph*),nosep]
+\item \textbf{Plane~1 (Pure Python~3.12 stdlib):} \path{code/realquad_x02116_deg8_verify.py} ($8/8$ gates \texttt{A1}--\texttt{A6}, \texttt{R1}, \texttt{P1}; \texttt{--check-only} parity \texttt{max\_float\_diff = 0.000e+00} against SHA-256-manifested \path{data/realquad_x02116_deg8_calibration.json}).
+\item \textbf{Plane~2 (Zero-Crate Pure Rust):} \path{rust/src/lib.rs} ($6/6$ integration tests and $6/6$ core suites \texttt{R1}--\texttt{R6} compiled with \texttt{RUSTFLAGS="-D warnings"}, including all $2{,}035{,}800$ degree-$8$ and $593{,}450$ degree-$4\dots 7$ Dhar burns in $2.51\,\mathrm{s}$).
+\item \textbf{Plane~3 (Dual-Compiler Freestanding Zero-Heap Hardware-\texttt{FENV} C++20):} \path{cpp/fenv_oracle.cpp} ($6/6$ gates \texttt{C++1}--\texttt{C++6} compiled under both \texttt{g++} and \texttt{clang++} with \texttt{-O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror} and $0$-byte \texttt{diff -u} parity).
+\item \textbf{Plane~4 (Live Kernel-Compiled Zero-Mathlib Lean~4.36.0 \cite{mouraullrich2021}):} \path{lean/RealquadX02116Deg8/} ($22/22$ theorems compiled under \texttt{-DwarningAsError=true -DautoImplicit=false}, $0$ \texttt{sorryAx}, $0$ \texttt{Lean.ofReduceBool}).
+\end{enumerate}
+Keyed \texttt{SplitMix64} replay (\texttt{seed = 0xf0271e2620260011}) binds Planes~1--3 bit-for-bit at order-invariant XOR \texttt{0x000004f08846351e} and sequential FNV-1a64 \texttt{0x14c3b1428523005a}.
+\end{remark}
+
+\begin{table}[htbp]
+\centering
+\caption{Overview of the three Pillar~V frontiers resolved in Paper~\#11 (\texttt{PC-V}) and live four-plane CI verification.}
+\label{tab:pc5_summary}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{6.9cm}l@{}}
+\toprule
+\textbf{Frontier} & \textbf{Principal Object} & \textbf{Unconditional Resolution} & \textbf{CI Planes} \\
+\midrule
+Frontier~5 & Real-quad.\ $8+1$ $\Dic_6$ atlas \& $\Q(\sqrt{33})$ all-level closure & $1{,}081$-poly scan yields $8+1$ moduli ($4$ fields, $5$ $D_4$-orbits); bonus $C_1/\Q(\sqrt{3})$ closed ($|\det|/12^4=676$, $\gcd(91,12)=1$, $0/16$); totals \textbf{$8/128$}, \textbf{$8/144$}, \textbf{$4/80$}. On $\Q(\sqrt{33})_{A,B}$, mod-$(8)$ ($147{,}456/73{,}728$), metabelian $K_4\le G''$, and $2$-rank $2<3$ close all $12/16$ remaining surjections at \emph{every} level & Py, Rust, C++, Lean \\
+Frontier~6 & Ultra-Ramanujan $W = \Gamma_3(X_0^{21}(16)) \cong L(Q_3)\times K_2$ & $|\Aut(W)|=768$, $88$ regular subgroups ($0$ $\Dic_6$, $0$ abelian), $m=10$ coherent phase resonance $-10578/10692 = -0.9893$ (plus $m=20$ $+0.9348$, $m=30$ $-0.9469$), pure-kernel SNF $K(W)\cong (\Z/2)^4\oplus(\Z/12)^2\oplus(\Z/48)^5$ ($|K|=2^{28}\cdot 3^7$), $143$ inv.\ ($\min\beta_1=9$), $\sn=\dgon=\gon_{\mathrm{eq}}=8$ ($204/204$ cut~$8$, $3/2{,}035{,}800$ deg-$8$ Dhar, $4\times C_4$ witness) & Py, Rust, C++, Lean \\
+Frontier~7 & Degree-$8$ $(8,1,1,E)$ Fej\'er--Riesz squeeze \& $52$-field sieve & Hardware-\texttt{FENV} GL-128 $f_0\dots f_5$ lifts floor $633.50\mathrm{M}\to 642.31\mathrm{M}$ ($f_4$) $\to \mathbf{642.36\mathrm{M}}$ ($f_5$); $3$ new prime kills ($c_{16}\ge 2$, $c_{11}\&c_{32}$, new $f_4$ $c_{11}\&c_{37}$); non-square $-1$ rejected; $52=18+25+1+8$ real-quad.\ sieve ($44/52$ killed, $d_K=33$ sole $N=656$, $515\to \mathbf{512}$ pairs under $f_5$) & Py, Rust, C++ \texttt{FENV}, Lean \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ==============================================================================
+\section{Frontier 5: Complete \texorpdfstring{$8+1$}{8+1} Real-Quadratic \texorpdfstring{$3$}{3}-Adic \texorpdfstring{$\Dic_6$}{Dic6} Atlas and All-Level Metabelian / \texorpdfstring{$2$}{2}-Rank Closure on \texorpdfstring{$\Q(\sqrt{33})$}{Q(sqrt(33))}}\label{sec:frontier5}
+% ==============================================================================
+
+Over $\Q$, \texttt{PC-III} \cite{ergentics2026pc3} proved universal non-congruence ($0/80$) across all $5$ rational arithmetic $3$-adic $\Dic_6$ Fricke--Vogt moduli. In \texttt{PC-IV} \cite{ergentics2026pc4}, restricting to the diagonal locus $u=v$ (Locus~A) and Galois-conjugate locus $v=\bar{u}$ (Locus~B) produced $8$ real-quadratic moduli across $4$ totally real quadratic fields and yielded the first genuine congruence Shimura curves uniformizing $Z=\Cay(\Dic_6, S)$ on both twins $\Q(\sqrt{33})_A$ and $\Q(\sqrt{33})_B$ at full principal level $(4)=v_1^2 v_2^2$ ($4/16$ surjections each, index~$48$). Two natural completeness questions remained: (1)~whether any ``pure-mixed'' real-quadratic modulus ($v \notin \{u, 1-u, \bar{u}, 1-\bar{u}\}$) exists inside the arithmetic Fricke--Vogt box, and (2)~whether any of the remaining $12/16$ surjections on $\Q(\sqrt{33})_{A,B}$ ($\ker_1 \in \{2,3,6\}$ at level~$(4)$) become congruent at higher levels.
+
+\subsection{Complete \texorpdfstring{$8+1$}{8+1} Atlas Across \texorpdfstring{$5$}{5} \texorpdfstring{$D_4$}{D4}-Orbits and Resolution of Bonus \texorpdfstring{$C_1$}{C1}}
+
+Let $z_1 = 4u$ and $z_2 = 4v$ be real-quadratic algebraic numbers satisfying primitive quadratic equations $3z_i^2 - A_i z_i + B_i = 0$ with $B_i > 0$, $12 - 2A_i + B_i > 0$, and $B_i, 12-2A_i+B_i$ supported only on $\{2,3\}$-unit norms (equivalently $u(1-u), v(1-v) \in \calO_F[1/3]^\times$ away from $2$ and $3$, with definite signs at both real places so $B_Z(u,v) = (-u(1-u), -v(1-v)/F)$ is totally definite). Exhaustively enumerating all $1{,}081$ quadratic polynomials $3z^2 - Az + B$ in the primitive arithmetic box ($1 \le A \le 23$, $1 \le B \le 47$, $\Delta = A^2 - 12B > 0$ non-square, $\gcd(3,A,B)=1$, $3\nmid \Delta$ or $3$ split/ramified) isolates exactly $56$ candidate polynomials where $3$ is not inert, lying in strictly four real-quadratic fields $d_F \in \{12, 13, 24, 33\}$.
+
+The symmetry group $D_4 = \langle (u,v)\mapsto (1-u,v),\; (u,v)\mapsto (u,1-v),\; (u,v)\mapsto (v,u)\rangle$ acts on pairs $(u,v) \in F^2$ by algebra-preserving parameter symmetries of $B_Z(u,v)$. Grouping all valid real-quadratic pairs into $D_4$-orbits yields the complete $8+1$ atlas.
+
+\begin{theorem}[Complete $8+1$ Real-Quadratic $3$-Adic $\Dic_6$ Atlas and Closure of Pure-Mixed $C_1$ \ctag{E; G4N, X}]\label{thm:atlas_8plus1}
+Across the entire $1{,}081$-polynomial primitive real-quadratic $3$-adic $\Dic_6$ Fricke--Vogt box:
+\begin{enumerate}[label=(\roman*),nosep]
+\item Every arithmetic real-quadratic modulus lies over one of strictly four fields $d_F \in \{12, 13, 24, 33\}$ and falls into exactly $5$ $D_4$-orbits: four Locus~A/B orbits ($A_1,A_2$ on $\Q(\sqrt{13})$; $A_3,B_3$ on $\Q(\sqrt{6})$; $A_4,B_4$ on $\Q(\sqrt{3})$; $B_1,B_2$ on $\Q(\sqrt{33})$) plus exactly one bonus pure-mixed orbit $C_1$ over $F = \Q(\sqrt{3})$ ($d_F = 12$):
+\begin{equation}\label{eq:c1_polys}
+\begin{gathered}
+C_1:\quad 3z_1^2 - 18z_1 + 26 = 0,\qquad 3z_2^2 - 12z_2 + 8 = 0, \\
+z_1 = 3+\tfrac{1}{\sqrt{3}},\qquad z_2 = 2+\tfrac{2}{\sqrt{3}}.
+\end{gathered}
+\end{equation}
+\item On $C_1$, the definite quaternion algebra $B_{C_1} = (-u(1-u), -v(1-v)/\Q(\sqrt{3}))$ has finite ramification $\Ram_{\mathrm{fin}}(B_{C_1}) = \{\frq_2, \frp_{13}\}$ (where $N(\frq_2) = 2$ and $N(\frp_{13}) = 13$). Its explicit Zassenhaus/HNF $\Z$-rank-$8$ maximal order $\calO_{C_1}^{\max}$ is ring-closed across all $64/64$ basis products, attains exact trace-Gram determinant ratio
+\begin{equation}\label{eq:c1_gram}
+\frac{|\det(T_8(\calO_{C_1}^{\max}))|}{12^4} = 676 = 26^2 = (N(\frq_2)\,N(\frp_{13}))^2,
+\end{equation}
+and is normalized by the four amalgam generators $(b, a, t_x, t_y)$ with conjugation denominators $[1, 1, 3, 3]$.
+\item Because $\nrd(b), \nrd(a), \nrd(t_x), \nrd(t_y)$ generate $8$ distinct square classes in $F^\times/(F^\times)^2$, the norm-$1$ amalgam has index $[\Delta_Z : \Delta_Z^1] = 8$, so $|\rho(\Delta_Z^1)| = 96/8 = 12$ for all $16$ surjections $\rho: \Delta_Z \twoheadrightarrow \Aut(Z)$. Direct left-multiplication reductions yield:
+\begin{itemize}[nosep]
+\item mod $(2)$: $|L_{\mathrm{signed}}| = |L_{\mathrm{proj}}| = 96$, $\ker_1 = \{12{:}16\}$;
+\item mod $(4)$: $|L_{\mathrm{signed}}| = 6{,}144$, $|L_{\mathrm{proj}}| = 3{,}072$, $\ker_1 = \{12{:}16\}$;
+\item mod ramified $\frp_{13}$: $|L_{\mathrm{signed}}| = 2{,}366$, $|L_{\mathrm{proj}}| = 1{,}183$, $\ker_1 = \{12{:}16\}$;
+\item mod split $\frp_{13}'$: $|L_{\mathrm{signed}}| = 2{,}184$, $|L_{\mathrm{proj}}| = 1{,}092$, $\ker_1 = \{12{:}16\}$.
+\end{itemize}
+At $\frp_{13}$ ($N=13$), Riehm's theorem \cite{riehm1970} bounds the abelian prime-to-$13$ quotient by $C_{14}/\{\pm 1\}\cong C_7$, and since $\gcd(7\cdot 13, 12) = \gcd(91, 12) = 1$ while all higher unramified $\SL_2(\calO_{\frq})$ are perfect and the $\frq_2$-tail is pro-$2$, $C_1$ is strictly non-congruence across all $16/16$ surjections ($0/16$).
+\item Combining $C_1$ with the $8$ Locus~A/B moduli of \texttt{PC-IV} yields exact congruence totals across the complete real-quadratic $3$-adic $\Dic_6$ atlas:
+\begin{equation}\label{eq:f5_totals}
+\mathbf{8/128}\ \text{(Locus A/B)},\quad \mathbf{8/144}\ \text{(full $8+1$ atlas)},\quad \mathbf{4/80}\ \text{($D_4$-orbit reps)},
+\end{equation}
+supported \emph{exclusively} over $F = \Q(\sqrt{33})$ (Figure~\ref{fig:frontier5}, Table~\ref{tab:f5_atlas}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+The $1{,}081$-polynomial scan, $56$-polynomial $3$-splitting filter, $5$-orbit $D_4$ reduction, and exact ring closure / Bareiss trace-Gram determinant $|\det(T_8)|/12^4 = 676$ of $\calO_{C_1}^{\max}$ are executed from first principles in Python (\texttt{A1}) and zero-crate Rust (\texttt{R1}), with exact arithmetic identities kernel-checked in Lean~4 (\texttt{thm01}--\texttt{thm02}). At $\frq_2$ ($N=2$), $(\calO_{C_1,\frq_2}^1/P_{\frq_2}) \cong C_3$ has order $3$ and pro-$2$ kernel $P_{\frq_2}$, yet direct mod-$(2)$ and mod-$(4)$ BFS show $|\ker_1|=12$ identically for all $16/16$ surjections (every element of $\rho(\Delta_Z^1)$ lies in the kernel of reduction modulo $\frq_2^k$). At ramified $\frp_{13}$, $|L_{\mathrm{proj}}| = 1{,}183 = 7 \cdot 13^2$ is coprime to $|\rho(\Delta_Z^1)| = 12$ ($\gcd(91,12)=1$), and at split $\frp_{13}'$, $L_{\mathrm{proj}} \cong \PSL_2(\F_{13})$ (simple of order $1{,}092$) has trivial intersection with the solvable group $\rho(\Delta_Z^1)$. At every other finite prime $\frq \ne \frp_3$, $N(\frq) \ge 5$ so $\SL_2(\calO_{\frq})$ is perfect and admits no nontrivial solvable quotient. Hence $0/16$ realizations of $C_1$ are congruence.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete $8+1$ real-quadratic $3$-adic $\Dic_6$ Fricke--Vogt atlas across all $5$ $D_4$-orbits ($144$ realizations total; verified in Python \texttt{A1}--\texttt{A2}, Rust \texttt{R1}--\texttt{R2}, and Lean~4 \texttt{thm01}--\texttt{thm05}).}
+\label{tab:f5_atlas}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}clllllrc@{}}
+\toprule
+\textbf{Orbit} & \textbf{Moduli} & \textbf{Field $F$ ($d_F$)} & \textbf{Locus} & \textbf{$\Ram_{\mathrm{fin}}$} & \textbf{Obstruction / Level} & \textbf{Cong.} & \textbf{Status} \\
+\midrule
+$O_1$ & $A_1, A_2$ & $\Q(\sqrt{13})$ ($13$) & Diag.\ A & $\{(2),\frp_3'\}$ & Riehm $C_5$ ($\gcd(4,5)=1$) & $0/32$ & Non-cong. \\
+$O_2$ & $A_3, B_3$ & $\Q(\sqrt{6})$ ($24$) & A \& B & $\varnothing$ & $3\mid |\ker_1|$, pro-$2$ tail & $0/32$ & Non-cong. \\
+$O_3$ & $A_4, B_4$ & $\Q(\sqrt{3})$ ($12$) & A \& B & $\varnothing$ & Eichler $\to K_{4,4}$, $2$-group & $0/32$ & Non-cong. \\
+\textbf{$O_4$} & \textbf{$B_1, B_2$} & \textbf{$\Q(\sqrt{33})$ ($33$)} & \textbf{Conj.\ B} & \textbf{$\varnothing$} & \textbf{Level $(4)$ idx $48$; $12/16$ closed all lvls} & \textbf{$8/32$} & \textbf{Congruent} \\
+$O_5$ & $C_1$ & $\Q(\sqrt{3})$ ($12$) & Pure-mixed & $\{\frq_2,\frp_{13}\}$ & $|\det|/12^4=676$, $\gcd(91,12)=1$ & $0/16$ & Non-cong. \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{All-Level Metabelian Stabilization and Abelianization \texorpdfstring{$2$}{2}-Rank Closure on \texorpdfstring{$\Q(\sqrt{33})_{A,B}$}{Q(sqrt(33))A,B}}
+
+Over $F = \Q(\sqrt{33})$ ($(2) = v_1 v_2$, $\zeta_F(-1)=1$ \cite{zagier1976}), Theorem~3.2 of \texttt{PC-IV} \cite{ergentics2026pc4} showed that at level $(4) = v_1^2 v_2^2$ ($|L_{\mathrm{signed}}|=2{,}304$, $|L_{\mathrm{proj}}|=1{,}152$), exactly $4/16$ surjections on each twin $B_1, B_2$ achieve $|\ker_1| = 1$, leaving $12/16$ surjections with $\ker_1 \in \{2{:}4,\; 3{:}4,\; 6{:}4\}$. We now prove unconditionally that \emph{none} of those $12/16$ surjections can become congruent at \emph{any} higher ideal level $\mathfrak{m} \subset \calO_F$.
+
+\begin{theorem}[All-Level Non-Congruence of the $12/16$ Remaining Surjections on $\Q(\sqrt{33})_{A,B}$ \ctag{E; G4N, X}]\label{thm:q33_all_level}
+On both twins $B_1 = \Q(\sqrt{33})_A$ ($3z^2-9z+4=0$) and $B_2 = \Q(\sqrt{33})_B$ ($3z^2-15z+16=0$):
+\begin{enumerate}[label=(\roman*),nosep]
+\item \textbf{Direct Mod-$(8)$ Invariance on Both Twins:} Direct packed right-multiplication BFS modulo all four ideals between $(4)$ and $(8) = v_1^3 v_2^3$ yields:
+\begin{align}
+(4) = v_1^2 v_2^2: &\quad |L_{\mathrm{signed}}| = 2{,}304,\quad |L_{\mathrm{proj}}| = 1{,}152, \nonumber\\
+v_1^3 v_2^2,\; v_1^2 v_2^3: &\quad |L_{\mathrm{signed}}| = 18{,}432,\quad |L_{\mathrm{proj}}| = 9{,}216, \nonumber\\
+(8) = v_1^3 v_2^3: &\quad |L_{\mathrm{signed}}| = 147{,}456,\quad |L_{\mathrm{proj}}| = 73{,}728, \label{eq:q33_mod8}
+\end{align}
+with \emph{strictly invariant} kernel distribution $\ker_1 = \{1{:}4,\; 2{:}4,\; 3{:}4,\; 6{:}4\}$ across every ideal on \emph{both} $B_1$ and $B_2$.
+\item \textbf{Uniform Pro-$2$ Metabelian Stabilization:} The full target group $\Aut(Z)$ (order~$96$, derived series $96 \to 6 \to 1$) and its norm-$1$ image $\rho(\Delta_Z^1)$ (order~$24$, derived series $24 \to 3 \to 1$) are \emph{metabelian} ($H'' = 1$). In $\SL_2(\Z/2^k\Z)$, the exact derived chains have orders $(48, 12, 4)$ for $k=2$, $(384, 96, 32)$ for $k=3$, and $(3{,}072, 768, 256)$ for $k=4$, and the full principal congruence kernel $K_4 = \ker(\SL_2(\Z/2^k\Z) \twoheadrightarrow \SL_2(\Z/4\Z))$ satisfies $K_4 \le \SL_2(\Z/2^k\Z)''$ ($8/8$ elements at $k=3$; $64/64$ elements at $k=4$). Since $K_4 \le \SL_2(\Z_2)$ is a uniform pro-$2$ group with Frattini subgroup $\Phi(K_4) = K_4^2 = K_8$ \cite{burnside1911,dixon1999}, $K_4 \le \overline{\SL_2(\Z_2)''}$ in $\SL_2(\Z_2)$ for all $k \ge 2$; therefore \emph{every} metabelian quotient of $\SL_2(\Z_2)^2/\{\pm 1\}$ factors through level~$(4)$ identically!
+\item \textbf{One-Line Abelianization $2$-Rank Obstruction:} Partitioning all $16$ surjections by their norm-$1$ image $\rho(\Delta_Z^1)$ yields an exact $8+8$ split:
+\begin{itemize}[nosep]
+\item $8$ surjections have $\rho(\Delta_Z^1) \cong C_4 \times S_3$ with abelianization $C_4 \times C_2$ ($2$-rank~$2$): precisely $4$ achieve $|\ker_1|=1$ at level~$(4)$ and $4$ retain $|\ker_1|=3$;
+\item $8$ surjections have $\rho(\Delta_Z^1) \cong D_6 \times C_2$ with abelianization $C_2^3$ ($2$-rank~$3$, $8$ elements of order dividing~$2$): $4$ retain $|\ker_1|=2$ and $4$ retain $|\ker_1|=6$.
+\end{itemize}
+Because $(\SL_2(\Z_2)^2/\{\pm 1\})^{\mathrm{ab}} \cong (\SL_2(\Z/4\Z)^2/\{\pm 1\})^{\mathrm{ab}} \cong C_4 \times C_2$ has only $4$ elements of order dividing~$2$ ($2$-rank~$2$), there exists \emph{no} surjective homomorphism $C_4 \times C_2 \twoheadrightarrow C_2^3$ (constructively proved over all functions in Lean~4 \texttt{thm04}), unconditionally blocking all $8/16$ surjections with $\ker_1 \in \{2,6\}$ at every level. The remaining $4/16$ surjections with $\ker_1 = 3$ are blocked because the $3$-part of $|\SL_2(\Z_2)^2/\{\pm 1\}|$ is already saturated at level $(2)$ while $\SL_2(\calO_{\frq})$ is perfect at every odd prime $\frq \ne \frp_3$ ($N(\frq) \ge 5$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Direct mod-$(8)$ verification is achieved on both $B_1$ and $B_2$ via packed matrix reduction in $\SL_2(\Z/8\Z)\times\SL_2(\Z/8\Z)$ (note that on twin $B_2$, $J^2 \equiv 5 \pmod{32}$ at $v_1$ requires the integral half-trace realization $M_5 = \begin{psmallmatrix}1&2\\2&-1\end{psmallmatrix}$ paired with an anticommuting $M_{13}$ matrix; Python \texttt{A2} and Rust \texttt{R2}). Since $\Aut(Z)'' = 1$, every homomorphism $\SL_2(\Z_2)^2 \to \Aut(Z)$ kills the closure of the second derived subgroup $\overline{\SL_2(\Z_2)''}$. Direct enumeration confirms $K_4/K_8 \le (\SL_2(\Z/8\Z))''$ ($8/8$) and $K_4/K_{16} \le (\SL_2(\Z/16\Z))''$ ($64/64$). By Burnside's Basis Theorem \cite{burnside1911} and the theory of uniform pro-$2$ groups \cite{dixon1999}, $K_4$ is topologically generated by any lift of $K_4/\Phi(K_4) = K_4/K_8$; hence $K_4 \le \overline{\SL_2(\Z_2)''}$, forcing every metabelian $2$-adic quotient to factor through $\SL_2(\Z/4\Z)^2/\{\pm 1\}$. Finally, any surjection $f: G \twoheadrightarrow H$ induces a surjection $f^{\mathrm{ab}}: G^{\mathrm{ab}} \twoheadrightarrow H^{\mathrm{ab}}$ sending $2$-torsion into $2$-torsion, and since $|(C_4 \times C_2)[2]| = 4 < 8 = |C_2^3|$, no surjection onto $D_6 \times C_2$ can exist (exhaustively verified over all $64/64$ homomorphisms in Rust \texttt{R2} and universally proved in Lean~4 \texttt{thm04}). Because $\SL_2(\calO_{\frq})$ is perfect for every prime $\frq \nmid 2\frp_3$ (smallest norm $N(\frq)=5$ or $7$), odd-prime factors contribute no nontrivial solvable quotient, sealing all $12/16$ surjections at every ideal level.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_frontier5_atlas_2rank.pdf}
+\caption{Frontier~5 closure: (A)~congruence census across all $5$ $D_4$-orbits of the complete $8+1$ real-quadratic $3$-adic $\Dic_6$ atlas ($8/128$, $8/144$, $4/80$, solely $\Q(\sqrt{33})$); (B)~all-level closure of the remaining $12/16$ surjections on $\Q(\sqrt{33})_{A,B}$ via direct mod-$(8)$, metabelian pro-$2$ stabilization ($K_4 \le G''$), and the $2$-rank $2 < 3$ abelianization obstruction.}
+\label{fig:frontier5}
+\end{figure}
+
+% ==============================================================================
+\section{Frontier 6: Complete Anatomy, Coherent Phase Resonance, Sandpile Group, and Metric Gonality of Ultra-Ramanujan \texorpdfstring{$W = \Gamma_3(X_0^{21}(16))$}{W = Gamma3(X0(21,16))}}\label{sec:frontier6}
+% ==============================================================================
+
+In \texttt{PC-IV} Frontier~3 \cite{ergentics2026pc4}, computing all $9/9$ exact $12\times 12$ Hecke Brandt matrices $B(3)$ across the torsion-free genus-$25$ Borel Shimura census isolated a single simple graph: $W = \Gamma_3(X_0^{21}(16))$, whose adjacency matrix $A_W = \begin{psmallmatrix}0&B\\B^\top&0\end{psmallmatrix}$ satisfies $(B-4I)(B-2I)B(B+2I)=0$ with ultra-Ramanujan nontrivial bound $\lambda_{\mathrm{nt}}(W) = 2 < 3 = \lambda_{\mathrm{nt}}(Z) < 2\sqrt{3}$. We now determine its complete graph-theoretic, algebraic, spectral, arithmetic-sandpile, and tropical geometry.
+
+\subsection{Graph Identity \texorpdfstring{$W \cong L(Q_3)\times K_2$}{W = L(Q3) x K2}, Symmetry, and \texorpdfstring{$88$}{88} Regular Subgroups}
+
+\begin{theorem}[Structural Identity, Maximal Symmetry, and Regular Cayley Classification of $W$ \ctag{E; G4N, X}]\label{thm:w_anatomy}
+Let $W = \Gamma_3(X_0^{21}(16))$ be the bipartite double cover of the Brandt matrix $B(3)$ of $X_0^{21}(16)$.
+\begin{enumerate}[label=(\roman*),nosep]
+\item \textbf{Exact Graph Identity:} $B(3)$ has $24$ edges and $8$ triangles and is explicitly isomorphic to the line graph $L(Q_3)$ (the cuboctahedron graph) of the $3$-cube $Q_3$. Consequently,
+\begin{equation}\label{eq:w_iso}
+W \cong L(Q_3) \times K_2 \qquad (V=24,\; E=48,\; g=25,\; \text{girth } 4,\; \operatorname{diam} 4),
+\end{equation}
+with exact antipodal BFS distance profile $(1, 4, 10, 8, 1)$ from every vertex; collapsing the $12$ antipodal pairs yields the double-edged antipodal quotient $C_6[2K_1] = K_{6,6} - 3C_4$ ($12$ vertices, $24$ edges of uniform multiplicity~$2$).
+\item \textbf{Maximal Automorphism Symmetry:} $|\Aut(W)| = 768 = 8 \cdot |\Aut(Z)|$ (bipartition-preserving $|\Aut^+(W)| = 384$, center $|Z(\Aut(W))| = 2$); $W$ is vertex-, edge-, and arc-transitive ($1$ orbit each).
+\item \textbf{Exhaustive Regular Subgroup Census ($0$ $\Dic_6$, $0$ Abelian):} $\Aut(W)$ contains strictly $88$ regular (simply transitive) order-$24$ subgroups, partitioning into exactly $6$ non-abelian isomorphism types:
+\begin{equation}\label{eq:w_88_reg}
+S_4{:}16,\;\; D_6\times C_2{:}16,\;\; C_4\times S_3{:}16,\;\; C_3\times D_4{:}16,\;\; (C_6\times C_2)\rtimes C_2{:}16,\;\; A_4\times C_2{:}8,
+\end{equation}
+with \textbf{zero $\Dic_6$ subgroups} and \textbf{zero abelian subgroups}. Thus $W$ is a Cayley graph of six distinct non-abelian order-$24$ groups, yet is \emph{not} a Cayley graph of $\Dic_6$ or any abelian group.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Backtracking isomorphism search exhibits an explicit permutation $[0,8,6,1,9,2,11,5,4,3,10,7]$ identifying $B(3)$ of $X_0^{21}(16)$ with $L(Q_3)$ (Python \texttt{A3}, Rust \texttt{R3}); direct irreflexivity, symmetry, $4$-regularity, and bipartiteness on the constructive predicate \texttt{wAdj} are kernel-checked in Lean~4 (\texttt{thm06}). Full automorphism generation gives $|\Aut(W)| = 768 = 16 \cdot |\Aut(Q_3)| = 8 \cdot |\Aut(Z)|$; exhaustive backtracking over regular order-$24$ subgroups of $\Aut(W)$ enumerates all $88$ regular subgroups and classifies them by element-order profile and derived-subgroup size into~\eqref{eq:w_88_reg} (none has a unique involution together with an order-$12$ element, ruling out $\Dic_6$, and none is abelian).
+\end{proof}
+
+\subsection{Coherent Tetrahedral Phase Resonance (\texorpdfstring{$m=10, 20, 30$}{m=10, 20, 30}) and Exact Sandpile Group \texorpdfstring{$K(W)$}{K(W)}}
+
+A tempting heuristic in Ramanujan graph theory is that a smaller nontrivial adjacency eigenvalue $\lambda_{\mathrm{nt}}$ automatically induces smaller normalized prime-cadence fluctuations around the Graph Prime Number Theorem main term $2\cdot 3^m$. Ultra-Ramanujan $W$ provides a striking exact counterexample!
+
+\begin{theorem}[Exact Spectrum, Coherent Tetrahedral Phase Resonance Train ($m=10,20,30$), and Pure-Kernel Sandpile Group $K(W)$ \ctag{E; G4N, X}]\label{thm:w_resonance_snf}
+For $W \cong L(Q_3)\times K_2$:
+\begin{enumerate}[label=(\roman*),nosep]
+\item \textbf{Spectrum and Annihilator:} $\det(xI - A_W) = (x^2-16)(x^2-4)^8 x^6$, satisfying the minimal matrix annihilator $A_W(A_W^2-16I)(A_W^2-4I)=0$ with exact spectral moments $(\operatorname{tr}(A_W^2), \operatorname{tr}(A_W^4), \operatorname{tr}(A_W^6)) = (96, 768, 9{,}216)$ (verified directly on \texttt{wAdj} in Lean~4 \texttt{thm07}).
+\item \textbf{Hashimoto Prime Cadences and $m=10$ Coherent Phase Resonance:} Direct $96\times 96$ Hashimoto traces $N_W(m)$ and Ihara--Bass recurrences \cite{ihara1966,hashimoto1989,bass1992} agree identically across even $m \in [4, 30]$, giving
+\begin{equation}\label{eq:pi_w}
+\pi_W(4..16) = (24,\; 320,\; 1{,}824,\; 10{,}752,\; 90{,}016,\; 684{,}864,\; 5{,}372{,}880).
+\end{equation}
+Define the normalized Ramanujan deviation $\delta_W(m) = (m\pi_W(m) - 2\cdot 3^m)/(44\cdot 3^{m/2}) \in [-1,+1]$. At $m=10$, $N_W(10) = 10\pi_W(10) = 107{,}520$ and $\delta_W(10)$ reaches the exact rational destructive peak
+\begin{equation}\label{eq:w_m10}
+\begin{gathered}
+\delta_W(10) = -\frac{10{,}578}{10{,}692} = -0.9893378227\ldots \\
+\bigl(\text{hardware-\texttt{FENV} enclosure } [-0.9893378226711561,\; -0.9893378226711560]\bigr),
+\end{gathered}
+\end{equation}
+far closer to the $-1$ Ramanujan boundary than $Z$'s entire deviation corridor $[-0.2586, +0.5980]$ despite $\lambda_{\mathrm{nt}}(W) = 2 < 3 = \lambda_{\mathrm{nt}}(Z)$.
+\item \textbf{Higher-Harmonic Resonance Train ($m=20, 30$) \ctag{G4N; X}:} Extending through $m=30$ reveals periodic constructive and destructive phase locks driven by the tetrahedral angle $\theta = \arccos(1/\sqrt{3}) \approx 0.955317\,\mathrm{rad}$:
+\begin{equation}\label{eq:w_m20_30}
+\begin{aligned}
+m=20:\; N_W(20) &= 6{,}976{,}105{,}056, & \delta_W(20) &= +0.934754\ldots \\
+m=30:\; N_W(30) &= 411{,}781{,}666{,}477{,}440, & \delta_W(30) &= -0.946891\ldots
+\end{aligned}
+\end{equation}
+\item \textbf{Exact Raynaud Component / Sandpile Group $K(W)$ \ctag{G4N; X}:} The reduced $23\times 23$ graph Laplacian $\tilde{L}_W$ admits an explicit unimodular Smith normal form $U\tilde{L}_W V = \operatorname{diag}(d_1,\dots,d_{23})$ ($\det U = \det V = \pm 1$), kernel-checked directly by \texttt{rfl} on \texttt{wAdj} in Lean~4 (\texttt{SnfW.lean}, \texttt{thm13}), proving the pure $\{2,3\}$-smooth Kirchhoff law
+\begin{equation}\label{eq:w_snf}
+\begin{gathered}
+K(W) = \Pic^0(W) \cong (\Z/2\Z)^4 \oplus (\Z/12\Z)^2 \oplus (\Z/48\Z)^5, \\
+|K(W)| = \kappa(W) = 2^{28}\cdot 3^7 = 587{,}068{,}342{,}272.
+\end{gathered}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By Ihara--Bass \cite{bass1992}, the $96$ Hashimoto eigenvalues of $W$ split into $2$ Frobenius eigenvalues $\pm 3$, $50$ unit eigenvalues $\pm 1$, and $44$ nontrivial eigenvalues on $|w|=\sqrt{3}$: $32$ from $\lambda=\pm 2$ with angles $\pm\theta, \pi\pm\theta$ ($\cos\theta = 1/\sqrt{3}$) and $12$ from $\lambda=0$ with angles $\pm\pi/2$. At $m=10$, the exact Chebyshev polynomial evaluates to $T_{10}(1/\sqrt{3}) = \cos(10\theta) = -241/243 \approx -0.991770$, locking coherently in phase with all $12$ orthogonal eigenvalues ($\cos(5\pi) = -1$) so all $44$ nontrivial poles reinforce negatively: $3^5(32\cos(10\theta) - 12) = -10{,}628$, and adding $+50$ from the $50$ unit eigenvalues gives $(-10{,}628+50)/(44\cdot 243) = -10{,}578/10{,}692$ (Lean \texttt{thm08}, dual-\texttt{FENV} \texttt{C++1}). At $m=20$, $\cos(20\theta) = 2\cos^2(10\theta)-1 \approx +0.9672$ locks coherently with $\cos(10\pi)=+1$ ($\delta_W(20) = +0.9348$), and at $m=30$, $\cos(30\theta)\approx -0.927$ locks again with $\cos(15\pi)=-1$ ($\delta_W(30) = -0.9469$, Figure~\ref{fig:frontier6}). For~\eqref{eq:w_snf}, unimodular $23\times 23$ witnesses $U, U^{-1}, V, V^{-1}$ satisfy $U U^{-1} = V V^{-1} = I_{23}$ and $U\tilde{L}_W V = \operatorname{diag}(1^{12}, 2^4, 12^2, 48^5)$ identically in Python (\texttt{A3}, \texttt{R1}) and pure-kernel Lean~4 (\texttt{SnfW.lean}, \texttt{thm13}).
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_frontier6_w_resonance.pdf}
+\caption{Frontier~6 coherent tetrahedral phase resonance train of ultra-Ramanujan $W \cong L(Q_3)\times K_2$ across even $m \in [4, 30]$ versus $Z$'s incoherent corridor $[-0.259, +0.598]$: destructive lock at $m=10$ ($-10578/10692 = -0.9893$), constructive lock at $m=20$ ($+0.9348$), and destructive recurrence at $m=30$ ($-0.9469$).}
+\label{fig:frontier6}
+\end{figure}
+
+\subsection{Non-Hyperellipticity, \texorpdfstring{$4\times C_4$}{4xC4} Axis Witness, and Gonality Collapse to \texorpdfstring{$8$}{8}}
+
+\begin{theorem}[Non-Hyperellipticity and Unconditional Equilateral Metric Gonality Collapse on $W$ \ctag{E; G4N, X}]\label{thm:w_gonality}
+For $W = \Gamma_3(X_0^{21}(16)) \cong L(Q_3)\times K_2$:
+\begin{enumerate}[label=(\roman*),nosep]
+\item \textbf{Strict Non-Hyperellipticity:} $\Aut(W)$ contains exactly $143$ involutions; excluding folded (inverted) half-edges in the Baker--Norine metric quotient \cite{bakernorine2007} yields first Betti numbers $\{9{:}15,\; 11{:}66,\; 13{:}50,\; 15{:}6,\; 17{:}6\}$, so $\min_{\sigma^2=1} \beta_1(W/\langle\sigma\rangle) = 9 > 0$ ($W$ is strictly non-hyperelliptic; even keeping folded loops keeps $\min \beta_1 = 9$).
+\item \textbf{Exhaustive Dhar Through Degree~$8$:} Up to vertex-transitivity, exhaustive discrete Dhar burning \cite{dhar1990} certifies \textbf{zero} rank-$\ge 1$ effective divisors across degrees $4\dots 7$ ($\deg 4$: $0/2{,}600$; $\deg 5$: $0/17{,}550$; $\deg 6$: $0/98{,}280$; $\deg 7$: $0/475{,}020$) and \textbf{strictly $3/2{,}035{,}800$} hits at degree~$8$ (certified exhaustively in zero-crate Rust \texttt{R4} in $<2.5\,\mathrm{s}$).
+\item \textbf{Constructive $4\times C_4$ Axis-Partition Proof of} \textup{\texttt{W3\_simple8}} \ctag{G4N; X}\textbf{:} The three degree-$8$ witnesses are precisely the three coordinate-axis edge lifts $W_x, W_y, W_z \subset V(W)$ of $Q_3$ ($|\Stab_{\Aut(W)}(W_x)| = 256 = 768/3$). Each is an independent set of size~$8$ whose complement $V(W)\setminus W_x$ consists of $4$ vertex-disjoint $4$-cycles, with every complement vertex sending exactly $2$ edges to $W_x$ and $2$ edges within its $4$-cycle (proved directly on \texttt{wAdj} in Lean~4 \texttt{thm10}). Consequently, \textup{\texttt{W3\_simple8}} passes all $24/24$ discrete Dhar vertices in $\le 1$ firing step and all $144/144$ continuous equilateral metric Dhar edge regimes in $\le 2$ steps.
+\item \textbf{Optimal $24$-Egg $3$-Path Scramble and Gonality Collapse:} Translating a connected $3$-path $E_0$ by a regular $S_4 \le \Aut(W)$ produces a $24$-egg scramble $\calS_W$ in which every vertex belongs to strictly $3$ eggs. By the universal pigeonhole inequality $3h \ge 24 \implies h \ge 8$ (since $3\cdot 7 = 21 < 24$, Lean~4 \texttt{thm11}), $h(\calS_W) \ge 8$ while \texttt{W3\_simple8} hits every egg once ($h=8$). Exact integer Edmonds--Karp max-flow \cite{edmondskarp1972} across all $204/204$ vertex-disjoint egg pairs yields uniform cut $\{8{:}204\}$ ($e(\calS_W)=8$). By \cite{baker2008,bpr2013,hjjs2022},
+\begin{equation}\label{eq:w_gon}
+\sn(W) = \dgon(W) = \gon(\Gamma_{\mathrm{eq}}(W)) = 8 \le \gon(\Gamma(W)) \le \gon\bigl(X_0^{21}(16)\bigr)
+\end{equation}
+unconditionally for every positive metric realization of $W$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Items~(i)--(iv) are proved by direct enumeration and graph algorithms across all four planes: $143$ involutions and metric quotients (Python \texttt{A4}, Rust \texttt{R3}); exhaustive discrete Dhar over all $\binom{24+d-2}{d-1}$ vertex-normalized divisors for $d=4\dots 8$ (Rust \texttt{R4}); direct verification on \texttt{wAdj} of the $4\times C_4$ axis decomposition (Lean \texttt{thm10}) and $144/144$ symbolic equilateral metric Dhar regimes (Python \texttt{A4}); and $204/204$ integer Edmonds--Karp max-flow cuts equal to $8$ across all three executable planes (Python \texttt{A4}, Rust \texttt{R3}, dual-compiler C++20 \texttt{C++1}) paired with Lean \texttt{thm11}.
+\end{proof}
+
+% ==============================================================================
+\section{Frontier 7: Fej\'er--Riesz Sum-of-Squares Degree-\texorpdfstring{$8$}{8} Squeeze and Complete \texorpdfstring{$52$}{52}-Field Imprimitive Subfield Sieve}\label{sec:frontier7}
+% ==============================================================================
+
+In \texttt{PC-IV} Frontier~4 \cite{ergentics2026pc4}, the baseline Odlyzko kernel $f_0(t) = 1 + \cos(\pi t) \ge 0$ trapped any surviving totally real octic $(8,1,1,E)$ Nauru field inside the rigid asymmetric free core $d_F \in [633{,}448{,}978;\; 890{,}007{,}374]$ ($[633{,}496{,}452;\; 890{,}007{,}374]$ at the continuous $f_0$ peak $b^* = 3.039865$), with $|\zeta_F(-1)| = 1{,}536$, $\Ram_{\mathrm{fin}} = \varnothing$, trivial Eichler level, $c_q = 0$ for all $q \in \{3,4,5,7,8,9\}$, $c_2 = 1$, $c_{11}, c_{13} \le 1$, and strictly $5$ surviving $2$-adic and $4$ surviving $3$-adic local splitting types. We now sharpen this analytic squeeze using Fej\'er--Riesz sum-of-squares kernels \cite{fejer1916} and execute the complete $52$-field imprimitive subfield sieve via Ore's wild-ramification theorem \cite{ore1926}.
+
+\subsection{Closed-Form Fej\'er--Riesz Ladder (\texorpdfstring{$f_0\dots f_5$}{f0..f5}) and Three Newly Eliminated Prime-Norm Pairs}
+
+For any real coefficients $a = (a_1,\dots,a_K)$, define the Fej\'er--Riesz sum-of-squares trigonometric kernel on $[-1,1]$:
+\begin{equation}\label{eq:fr_kernel}
+f_K(t) = (1 + \cos(\pi t))\biggl(1 + \sum_{k=1}^K a_k \cos(k\pi t)\biggr)^2 = \alpha_0 + \sum_{n=1}^{2K+1} \alpha_n \cos(n\pi t) \ge 0.
+\end{equation}
+Since $1+\cos(\pi t) = 2\cos^2(\pi t/2) \ge 0$ and the second factor is an exact real square, $f_K(t) \ge 0$ holds identically on $[-1,1]$ (universally proved over ordered rationals in Lean~4 \texttt{thm14}), guaranteeing strict Bochner positivity of both the normalized autocorrelation $H_K(w) = \int_{-1+w}^1 f_K(t)f_K(t-w)\,dt / \int_{-1}^1 f_K(t)^2\,dt \ge 0$ ($w\in[0,2]$) and its Fourier transform $\widehat{H}_K \ge 0$ \cite{poitou1977,odlyzko1990}. Product-to-sum expansion yields closed-form expressions for $H_K(w)$ and the exact pole coefficient $E_K(b) = \frac{8\alpha_0^2}{2\alpha_0^2 + \sum_{n\ge 1} \alpha_n^2}\,b$, verified against direct GL-128 numerical autocorrelation to $\le 9.0\times 10^{-16}$.
+
+\begin{theorem}[Hardware-\texttt{FENV} Fej\'er--Riesz Ladder ($f_0\dots f_5$), Mechanical Falsifier, and Three Prime-Norm Eliminations \ctag{E; G4N, X}]\label{thm:fr_ladder}
+Evaluating the degree-$8$ Poitou--Odlyzko explicit formula with outward-rounded IEEE-754 hardware-\texttt{FENV} GL-128 quadrature \cite{moore1966} (GL-64 vs.\ GL-128 discrepancy $\le 5.68\times 10^{-14}$; $0$-byte \texttt{diff -u} parity between \texttt{g++} and \texttt{clang++}) yields:
+\begin{enumerate}[label=(\roman*),nosep]
+\item \textbf{Strictly Monotone Base $c_2=1$ Squeeze ($f_0\dots f_4$ + \ctag{G4N; X} $f_5$):} Optimizing $(b, a_1,\dots,a_K)$ produces the strictly increasing floor ladder in Table~\ref{tab:fr_ladder}, lifting the base degree-$8$ floor from $633{,}496{,}452$ ($f_0$) to $642{,}311{,}541$ ($f_4$, $+8{,}815{,}089$ over $f_0$ peak and $+8{,}862{,}563$ over \texttt{PC-IV} $b=3.05$), and further to $\mathbf{642{,}364{,}642}$ under the $5$-parameter witness $f_5$ ($+53{,}101$ above $f_4$). By contrast, general squared cosine kernels $g_K(t) = (\sum_{k=0}^K c_k\cos(k\pi t))^2$ with $g_K(\pm 1)=0$ ($g_1$ attains $12.1927$) are strictly dominated by $f_K$ due to their order-$4$ endpoint zero.
+\item \textbf{Mechanical Falsifier Rejection:} Replacing the squared factor by the non-square control $f_{\mathrm{non\text{-}sq}}(t) = (1+\cos\pi t)(1 - \tfrac{3}{2}\cos\pi t)$ gives $f_{\mathrm{non\text{-}sq}}(0) = -1.0 < 0$ (hardware-\texttt{FENV} $[-1,-1]$, Lean~4 \texttt{thm15}) and is deterministically rejected across all four planes.
+\item \textbf{Three Newly Eliminated Prime-Norm Configurations Above $\mathrm{UB}_{\max}(8,1) = 13.1423854579$:}
+\begin{itemize}[nosep]
+\item $c_{16} \ge 2$ ($f_3$, $b=2.998$): $\exp(\mathrm{LB}) = 13.1661611495$, \texttt{FENV} gap $\ge +0.02377569$, $d_F \ge 902{,}970{,}020$;
+\item $c_{11}\ge 1\ \&\ c_{32}\ge 1$ ($f_3$, $b=2.980$): $\exp(\mathrm{LB}) = 13.1651393671$, \texttt{FENV} gap $\ge +0.02275390$, $d_F \ge 902{,}409{,}560$;
+\item \textbf{\ctag{G4N; X} $c_{11}\ge 1\ \&\ c_{37}\ge 1$ ($f_4$, $b=2.946631$, $a=[-0.187394, 0.063305, -0.022537, 0.006035]$):} $\exp(\mathrm{LB}) = 13.1426821155$, \texttt{FENV} gap $\ge +0.00029665$, $d_F \ge 890{,}168{,}105 > 890{,}007{,}374$, extending eliminated $c_{11}\ \&\ c_q$ pairs from $q \le 32$ to $q \le 37$.
+\end{itemize}
+Single norms ($c_{16}\ge 1$: $12.8741$, $c_{13}\ge 1$: $12.9798$, $c_{11}\ge 1$: $13.0843$) and looser pairs ($c_{16}\ \&\ c_{17}$: $13.1384$, $c_{13}\ \&\ c_{23}$: $13.1369$) honestly survive below $13.142385$ (Figure~\ref{fig:frontier7a}).
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[htbp]
+\centering
+\caption{Hardware-\texttt{FENV} GL-128 Fej\'er--Riesz ladder ($f_0\dots f_4$ + \ctag{G4N} $f_5$), three newly eliminated prime-norm configurations above $\mathrm{UB}_{\max}(8,1) = 13.1423854579$ ($d_{\max} = 890{,}007{,}374$), and honest survival boundary.}
+\label{tab:fr_ladder}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lrrrl@{}}
+\toprule
+\textbf{Kernel / Prime-Norm Configuration} & \textbf{$b$} & \textbf{$\exp(\mathrm{LB})$} & \textbf{Min $d_F$ Floor} & \textbf{Verdict vs.\ $13.142385$} \\
+\midrule
+Base $c_2=1$: $f_0$ ($K=0$) & $3.039865$ & $12.5955757277$ & $633{,}496{,}452$ & Baseline peak \\
+Base $c_2=1$: $f_1$ ($a=[-0.066714]$) & $2.905828$ & $12.6123755829$ & $640{,}287{,}703$ & $+6.79\mathrm{M}$ \\
+Base $c_2=1$: $f_2$ ($a=[-0.117482, 0.021770]$) & $2.842771$ & $12.6158264023$ & $641{,}690{,}537$ & $+8.19\mathrm{M}$ \\
+Base $c_2=1$: $f_3$ ($a=[-0.1547, 0.0438, -0.0103]$) & $2.806700$ & $12.6169091392$ & $642{,}131{,}248$ & $+8.63\mathrm{M}$ \\
+Base $c_2=1$: $f_4$ ($a=[-0.183087, 0.063168, -0.022386, 0.005898]$) & $2.783316$ & $12.6173518962$ & $642{,}311{,}541$ & $+8.86\mathrm{M}$ over $b=3.05$ \\
+\textbf{Base $c_2=1$: $f_5^\star$ \ctag{G4N} ($a=[-0.185587,\dots,-0.002125]$)} & \textbf{$2.783438$} & \textbf{$12.6174822787$} & \textbf{$642{,}364{,}642$} & \textbf{$+53{,}101$ over $f_4$; trims $642.32\mathrm{M}$} \\
+\midrule
+\textbf{NEW $f_3$ kill: $c_{16} \ge 2$} & $2.998000$ & $13.1661611495$ & $902{,}970{,}020$ & \textbf{ELIMINATED} ($+0.023776$) \\
+\textbf{NEW $f_3$ kill: $c_{11}\ge 1\ \&\ c_{32}\ge 1$} & $2.980000$ & $13.1651393671$ & $902{,}409{,}560$ & \textbf{ELIMINATED} ($+0.022754$) \\
+\textbf{NEW $f_4^\star$ kill \ctag{G4N}: $c_{11}\ge 1\ \&\ c_{37}\ge 1$} & $2.946631$ & $13.1426821155$ & $890{,}168{,}105$ & \textbf{ELIMINATED} ($+0.000297$) \\
+\midrule
+Honest survivor: $c_{16}\ge 1$ ($f_4$) & $2.885000$ & $12.8740859396$ & $754{,}625{,}074$ & Survives ($-0.2683$) \\
+Honest survivor: $c_{13}\ge 1$ ($f_4$) & $2.915000$ & $12.9798209567$ & $805{,}655{,}943$ & Survives ($-0.1626$) \\
+Honest survivor: $c_{11}\ge 1$ ($f_4$) & $2.925000$ & $13.0842841500$ & $859{,}013{,}001$ & Survives ($-0.0581$) \\
+Honest survivor: $c_{13}\ge 1\ \&\ c_{23}\ge 1$ ($f_4$) & $2.964121$ & $13.1369176675$ & $887{,}049{,}438$ & Survives ($-0.0055$) \\
+Honest survivor: $c_{16}\ge 1\ \&\ c_{17}\ge 1$ ($f_4$) & $2.970469$ & $13.1383610618$ & $887{,}829{,}441$ & Survives ($-0.0040$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_frontier7_fejer_riesz.pdf}
+\caption{Frontier~7a: (A)~monotone Fej\'er--Riesz base floor squeeze $f_0 \to f_5^\star$ ($633.50\mathrm{M} \to 642.36\mathrm{M}$); (B)~the three newly eliminated prime-norm configurations above $\mathrm{UB}_{\max}(8,1) = 13.1424$ ($c_{16}\ge 2$, $c_{11}\&c_{32}$, and new $f_4^\star$ kill $c_{11}\&c_{37}$) alongside honest survivors and rejection of the non-square mechanical falsifier ($\min=-1.00$).}
+\label{fig:frontier7a}
+\end{figure}
+
+\subsection{Complete \texorpdfstring{$52$}{52}-Field Imprimitive Octic Real-Quadratic Subfield Sieve}
+
+Suppose $F$ is an imprimitive totally real octic inside the surviving core $d_F \in [642{,}311{,}541;\; 890{,}007{,}374]$ (or $[642{,}364{,}642;\; 890{,}007{,}374]$ under $f_5$) containing a real-quadratic subfield $K$ of fundamental discriminant $d_K$. By the relative-discriminant tower formula $d_F = d_K^4 \cdot N$ with $N = N_{K/\Q}(\frd_{F/K}) \ge 1$, one unconditionally has $d_K \le 890{,}007{,}374^{1/4} < 172.8$ ($172^4 = 875{,}213{,}056 \le 890{,}007{,}374 < 173^4$, Lean~4 \texttt{thm18}), spanning strictly $52$ fundamental real-quadratic discriminants $d_K \le 172$.
+
+\begin{theorem}[Complete $52$-Field Imprimitive Octic Subfield Sieve and $f_5$ Trim \ctag{E; G4N, X}]\label{thm:52field_sieve}
+Across all $52$ fundamental real-quadratic discriminants $d_K \le 172$, exactly \textbf{$44/52$ subfields are unconditionally eliminated}, partitioning cleanly as $52 = 18 + 25 + 1 + 8$ (Figure~\ref{fig:frontier7b}, Table~\ref{tab:52field_survivors}; constructively enumerated in Lean~4 \texttt{thm19}):
+\begin{enumerate}[label=(\roman*),nosep]
+\item \textbf{$18/52$ Eliminated by $2$-Inert ($d_K \equiv 5 \pmod 8$):} Prime $(2)$ has residue field $\F_4$ in $K$, forcing $2 \mid f(\frP/2)$ for every prime of $F$ above $2$ and contradicting $c_2(F)=1$.
+\item \textbf{$25/52$ Eliminated by Ore Wild-$2$ + Window Sieve:} Compatibility with the $5$ surviving $2$-adic types of \texttt{PC-IV} selects uniquely $[(1,4),(4,1)]$ for split-$2$ $K$ (forcing $c_{16}(F)\ge 1$, $d_F \ge 754{,}481{,}981$, and Ore wild-$2$ valuation $v_2(N)\in\{4,6,8,9,10,11\}$ \cite{ore1926}) and $[(8,1)]$ for ramified-$2$ $K$ (forcing $v_2(N)\in\{4,6,8,10,12,13,14,16,17,18,19\}$). In both cases $v_2(N)\ge 4 \implies N \ge 16$, immediately killing every $d_K > (890{,}007{,}374/16)^{1/4} \approx 86.36$. Combining with $v_3(N)=0$ ($3$ split/ramified) or $\{0,4\}$ ($3$ inert), $v_5(N)\ne 1$, $v_7(N)\ne 1$, and even $v_p(N)$ at every $K$-inert odd prime leaves zero admissible $N$ for strictly $25$ fields.
+\item \textbf{$1/52$ ($d_K=44$) Eliminated by Forced $c_{11} \ge 1$:} The sole window-admissible norm for $d_K=44$ is $N = 176 = 16\cdot 11$ ($d_F = 176\cdot 44^4 = 659{,}664{,}896$), which forces a ramified degree-$1$ prime of norm $11$ in $F$ ($c_{11}(F)\ge 1$); by Theorem~\ref{thm:fr_ladder}, $c_{11}\ge 1$ requires $d_F \ge 858{,}996{,}115 > 659{,}664{,}896$ (Lean~4 \texttt{thm20}).
+\item \textbf{Strictly $8/52$ Surviving Subfields and \ctag{G4N; X} $f_5$ Trim ($515 \to 512$ pairs):} Only $2$ split-$2$ subfields ($d_K \in \{17, 33\}$, with $d_K=33$ reduced to the \emph{sole} pair $N = 656$, $d_F = 777{,}964{,}176$ because $N = 704 = 64\cdot 11$ is killed by $c_{11}\ \&\ c_{16}$) and $6$ ramified-$2$ subfields ($d_K \in \{8, 12, 24, 28, 40, 60\}$, notably $d_K=40$ sole $N=256$ and $d_K=60$ sole $N=64$) survive, totaling $515$ valid $(d_K,N)$ pairs under $f_4$. Raising the base floor to $642{,}364{,}642$ under $f_5$ eliminates the shared minimal discriminant
+\begin{equation}\label{eq:f5_trim}
+d_F = 642{,}318{,}336 = 156{,}816\cdot 8^4 = 30{,}976\cdot 12^4 = 1{,}936\cdot 24^4 < 642{,}364{,}642
+\end{equation}
+across all three ramified-$2$ fields $d_K \in \{8, 12, 24\}$, reducing total surviving $(d_K, N)$ pairs from $515$ down to $\mathbf{512}$ (Lean~4 \texttt{thm21}).
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete table of the strictly $8/52$ surviving real-quadratic subfields $K \subset F$ ($d_K \le 172$) showing exact valid $(d_K, N)$ counts under $f_4$ ($515$ total) and the \ctag{G4N} $f_5$ trim ($512$ total; verified across Python \texttt{A6}, Rust \texttt{R5}, C++20 \texttt{C++4}, and Lean~4 \texttt{thm19}--\texttt{thm21}).}
+\label{tab:52field_survivors}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}rllrrrl@{}}
+\toprule
+\textbf{$d_K$} & \textbf{$2$-Split} & \textbf{$2$-Adic Type} & \textbf{Valid $N$ ($f_4$)} & \textbf{Valid $N$ ($f_5^\star$)} & \textbf{$f_5^\star$ $N$ Range} & \textbf{Representative / Sole $d_F$} \\
+\midrule
+$17$ & split-$2$ & $[(1,4),(4,1)]$ & $14$ & $14$ & $9{,}104..10{,}576$ & $760{,}375{,}184..883{,}318{,}096$ ($c_{16}\ge 1$) \\
+\textbf{$33$} & split-$2$ & $[(1,4),(4,1)]$ & \textbf{$1$ (sole)} & \textbf{$1$ (sole)} & $N=656$ & \textbf{$d_F = 777{,}964{,}176$} ($N=704$ killed by $c_{11}\&c_{16}$) \\
+$8$ & ram-$2$ & $[(8,1)]$ & $407$ & \textbf{$406$} & $157{,}072..217{,}232$ & $643{,}366{,}912..889{,}782{,}272$ ($642.32\mathrm{M}$ trimmed) \\
+$12$ & ram-$2$ & $[(8,1)]$ & $83$ & \textbf{$82$} & $31{,}424..42{,}832$ & $651{,}608{,}064..888{,}164{,}352$ ($642.32\mathrm{M}$ trimmed) \\
+$24$ & ram-$2$ & $[(8,1)]$ & $6$ & \textbf{$5$} & $2{,}000..2{,}672$ & $663{,}552{,}000..886{,}505{,}472$ ($642.32\mathrm{M}$ trimmed) \\
+$28$ & ram-$2$ & $[(8,1)]$ & $2$ & $2$ & $\{1{,}216,\; 1{,}328\}$ & $\{747{,}421{,}696,\; 816{,}263{,}168\}$ \\
+$40$ & ram-$2$ & $[(8,1)]$ & $1$ (sole) & $1$ (sole) & $N=256$ & $d_F = 655{,}360{,}000$ \\
+$60$ & ram-$2$ & $[(8,1)]$ & $1$ (sole) & $1$ (sole) & $N=64$ & $d_F = 829{,}440{,}000$ \\
+\midrule
+\textbf{Total} & \textbf{$2$ split, $6$ ram} & --- & \textbf{$515$} & \textbf{$512$} & --- & $44/52$ subfields eliminated ($18+25+1$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_frontier7_52field_sieve.pdf}
+\caption{Frontier~7b: complete $52$-field imprimitive octic real-quadratic subfield sieve ($d_K \le 172$), eliminating $44/52$ subfields ($18$ $2$-inert, $25$ Ore/window, $1$ forced $c_{11}$ at $d_K=44$) and reducing the $8$ surviving subfields to $515$ pairs under $f_4$ and $512$ pairs under $f_5^\star$.}
+\label{fig:frontier7b}
+\end{figure}
+
+% ==============================================================================
+\section{Four-Plane Verification Ledger, Precision Notes, and Scope Boundaries}\label{sec:verification}
+% ==============================================================================
+
+To guarantee zero single-implementation drift, every claim in Sections~\ref{sec:frontier5}--\ref{sec:frontier7} is cross-verified live across four zero-shared-data CI planes (Remark~\ref{rem:pc5_planes}), reinforced by two randomized controlled calibration trials (\texttt{RCT-10}: $200$ keyed random $12\times 12$ $4$-regular bipartite graphs yielding $0$ simple curves and exact trace sum $\sum\operatorname{tr}(B^4) = 86{,}874$; \texttt{RCT-11}: $1{,}000$ keyed random degree-$7$ divisors on $W$ yielding $0/1{,}000$ rank-$\ge 1$ hits, burnt sum $23{,}994$, and $200/200$ keyed non-square kernel rejections) bound bit-for-bit across Python, Rust, and both \texttt{g++}/\texttt{clang++} C++20 builds at \texttt{xor = 0x000004f08846351e} and \texttt{fnv = 0x14c3b1428523005a}. All $22/22$ Lean~4.36.0 theorems compile live under \texttt{-DwarningAsError=true -DautoImplicit=false} with $0$ \texttt{sorryAx} and $0$ \texttt{Lean.ofReduceBool}, closing the air-gapped compilation gap noted in \texttt{v3.0} Remark~3(3).
+
+\begin{remark}[Norm-$1$ Quotient Index $I$ Precision for \texttt{PC-IV} Frontier~4]\label{rem:index_i}
+In \texttt{PC-IV} Frontier~4 \cite{ergentics2026pc4} and Section~\ref{sec:frontier7} above, the rigid asymmetric degree-$8$ free core $d_F \in [642{,}364{,}642;\; 890{,}007{,}374]$ with $|\zeta_F(-1)| = 1{,}536$ and $\Ram_{\mathrm{fin}} = \varnothing$ assumes trivial norm-$1$ quotient index $I = 1$ (no non-square-norm Atkin--Lehner involutions entering the tree stabilizer). If non-square-norm Atkin--Lehner involutions occur ($I \ge 2$), the Eichler--Tamagawa mass denominator scales proportionally, requiring a separate check of the corresponding lower $|\zeta_F(-1)|$ stratum.
+\end{remark}
+
+\begin{remark}[Honest Remaining Open Frontier and Scope Boundaries]\label{rem:open_scope}
+With all seven frontiers across \texttt{PC-IV} and \texttt{PC-V} now unconditionally resolved and kernel-compiled in Lean~4.36.0, two cleanly delimited open mathematical frontiers remain for future global number-theoretic work:
+\begin{enumerate}[label=(\arabic*),nosep]
+\item \textbf{Global Existence Inside the Squeezed Degree-$8$ Free Core ($d_F \in [642{,}364{,}642;\; 890{,}007{,}374]$):} Constructing or excluding a totally real octic with $|\zeta_F(-1)|=1{,}536$, $\Ram_{\mathrm{fin}}=\varnothing$, and $I=1$ remains open strictly for \emph{primitive} totally real octics and \emph{imprimitive} octics over the $8/52$ surviving real-quadratic subfields ($512$ admissible $(d_K,N)$ pairs under $f_5$). Closing these candidates requires global octic class-field or Hunter--Minkowski geometry-of-numbers enumeration beyond Bochner-positive explicit-formula bounds.
+\item \textbf{Cubic and Higher-Degree $3$-Adic $\Dic_6$ Loci:} \texttt{PC-III} ($0/80$ rational) and Frontier~5 above ($8/144$ real-quadratic across all $5$ $D_4$-orbits, solely $\Q(\sqrt{33})$, with all $12/16$ non-congruent surjections closed at every ideal level) completely settle degrees $1$ and $2$ on $B_Z(u,v)$. Classifying totally real cubic and quartic $3$-adic $\Dic_6$ Shimura curves, alongside non-equilateral metric and algebraic curve gonalities $\gon(X_0^{21}(16)) \ge 8$, remains open.
+\end{enumerate}
+\end{remark}
+
+\bibliographystyle{amsplain}
+\bibliography{references}
+\end{document}

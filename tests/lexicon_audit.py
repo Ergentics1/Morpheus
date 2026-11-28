@@ -35,6 +35,8 @@ DEFAULT_LEXICON_MD = ROOT / "LEXICON.md"
 
 PC4_TEX = ROOT / "papers" / "arithmetic_frontiers_closure" / "paper" / "arithmetic_frontiers_closure.tex"
 PC4_MD = ROOT / "papers" / "arithmetic_frontiers_closure" / "arithmetic_frontiers_closure.md"
+PC5_TEX = ROOT / "papers" / "realquad_x02116_deg8" / "paper" / "realquad_x02116_deg8.tex"
+PC5_MD = ROOT / "papers" / "realquad_x02116_deg8" / "realquad_x02116_deg8.md"
 
 TIER3_BENCHMARK = (
     "Across totally real cubic Fricke-Vogt quaternion algebras, exact Shimura congruence "
@@ -366,8 +368,8 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY, check_md_file:
         if actual_md != expected_md:
             return False, "L1 FAIL: LEXICON.md drifted from morpheus_universal_lexicon.json", {}
 
-    # Gate L2: Live PC-IV canonical manuscript & GFM mirror compliance (0 deprecated aliases).
-    for target in (PC4_TEX, PC4_MD):
+    # Gate L2: Live PC-IV & PC-V canonical manuscripts & GFM mirrors compliance (0 deprecated aliases).
+    for target in (PC4_TEX, PC4_MD, PC5_TEX, PC5_MD):
         rep = audit_text(target.read_text(encoding="utf-8"), reg, register="research")
         if rep.deprecated_hits != 0:
             return False, f"L2 FAIL: {target.name} has {rep.deprecated_hits} deprecated aliases: {rep.matched_aliases[:3]}", {}
@@ -431,7 +433,7 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY, check_md_file:
     }
     summary = (
         f"6/6 gates PASS ({len(concepts)} concepts, {len(seen_aliases)} alias traps, "
-        f"PC-IV 0 aliases, JWR {t3.jwr_pct:.1f}%->{t2.jwr_pct:.1f}%->{t1.jwr_pct:.1f}%, "
+        f"PC-IV & PC-V 0 aliases, JWR {t3.jwr_pct:.1f}%->{t2.jwr_pct:.1f}%->{t1.jwr_pct:.1f}%, "
         f"FK={t1.fk_grade:.2f}, xor=0x{xor_digest:016x}, fnv=0x{seq_fnv:016x})"
     )
     return True, summary, metrics

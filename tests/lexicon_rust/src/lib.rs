@@ -594,10 +594,12 @@ pub fn verify_all_six_gates() -> Result<String, String> {
         return Err("L1 alias collides with Tier-2 canonical term".into());
     }
 
-    // Gate L2: Live PC-IV manuscript & GFM mirror compliance (0 deprecated aliases).
+    // Gate L2: Live PC-IV & PC-V manuscripts & GFM mirrors compliance (0 deprecated aliases).
     for rel in [
         "papers/arithmetic_frontiers_closure/paper/arithmetic_frontiers_closure.tex",
         "papers/arithmetic_frontiers_closure/arithmetic_frontiers_closure.md",
+        "papers/realquad_x02116_deg8/paper/realquad_x02116_deg8.tex",
+        "papers/realquad_x02116_deg8/realquad_x02116_deg8.md",
     ] {
         let txt = fs::read_to_string(root.join(rel)).map_err(|e| format!("read {}: {}", rel, e))?;
         let rep = audit_text(&txt, &reg, "research")?;
@@ -661,7 +663,7 @@ pub fn verify_all_six_gates() -> Result<String, String> {
     }
 
     Ok(format!(
-        "Rust Lexicon Audit: 6/6 gates PASS ({} concepts, {} alias traps, PC-IV 0 aliases, JWR {:.1}%->{:.1}%->{:.1}%, FK={:.2}, xor=0x{:016x}, fnv=0x{:016x})",
+        "Rust Lexicon Audit: 6/6 gates PASS ({} concepts, {} alias traps, PC-IV & PC-V 0 aliases, JWR {:.1}%->{:.1}%->{:.1}%, FK={:.2}, xor=0x{:016x}, fnv=0x{:016x})",
         reg.concepts.len(),
         aliases.len(),
         t3.jwr_pct,

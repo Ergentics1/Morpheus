@@ -72,6 +72,12 @@ CANONICAL_PAPERS: List[Tuple[str, str, str, str]] = [
         "papers/arithmetic_frontiers_closure/paper/references.bib",
         "papers/arithmetic_frontiers_closure/arxiv/arithmetic-frontiers-closure-arxiv.tar.gz",
     ),
+    (
+        "Paper PC-V (Real-Quadratic Dic6 Atlas, X0^21(16), & Degree-8 Squeeze)",
+        "papers/realquad_x02116_deg8/paper/realquad_x02116_deg8.tex",
+        "papers/realquad_x02116_deg8/paper/references.bib",
+        "papers/realquad_x02116_deg8/arxiv/realquad-x02116-deg8-arxiv.tar.gz",
+    ),
 ]
 
 # Rule 5 frozen-baseline waiver for Horizon Synthesis Piece II (v0.4.0 immutable).
@@ -118,8 +124,8 @@ def git_tracked_files() -> List[str]:
 def gate_ci1_manifests() -> Tuple[bool, str]:
     """CI-1: Verify all MANIFEST.sha256 files using repo-root-relative paths."""
     manifests = sorted(ROOT.rglob("MANIFEST.sha256"))
-    if len(manifests) < 14:
-        return False, f"Expected >= 14 MANIFEST.sha256 files, found {len(manifests)}"
+    if len(manifests) < 15:
+        return False, f"Expected >= 15 MANIFEST.sha256 files, found {len(manifests)}"
     checked_entries = 0
     errors: List[str] = []
     for mf in manifests:
@@ -360,10 +366,10 @@ def strip_lean_comments(src: str) -> str:
 
 
 def gate_ci7_lean_static_trust() -> Tuple[bool, str]:
-    """CI-7: Verify all 10 Lean 4.36.0 projects contain zero sorry/admit/native_decide/unsafe/axiom."""
+    """CI-7: Verify all 11 Lean 4.36.0 projects contain zero sorry/admit/native_decide/unsafe/axiom."""
     lakefiles = sorted(ROOT.rglob("lakefile.toml"))
-    if len(lakefiles) < 10:
-        return False, f"Expected >= 10 Lean projects, found {len(lakefiles)}"
+    if len(lakefiles) < 11:
+        return False, f"Expected >= 11 Lean projects, found {len(lakefiles)}"
     forbidden = re.compile(r"\b(sorry|admit|native_decide|unsafe|axiom)\b")
     lean_files_checked = 0
     theorem_count = 0
@@ -491,6 +497,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
     p2 = load_json("papers/triadic_wreath_nauru/data/triadic_nauru_calibration.json")
     p3 = load_json("papers/triadic_3adic_frontier/data/triadic_3adic_calibration.json")
     p4 = load_json("papers/arithmetic_frontiers_closure/data/arithmetic_frontiers_calibration.json")
+    p5 = load_json("papers/realquad_x02116_deg8/data/realquad_x02116_deg8_calibration.json")
     w30 = load_json("papers/wp030_shape_propulsion/data/wp030_g4n_cycle1_calibration.json")
     w33 = load_json("papers/wp033_halo_tag_guidance/data/wp033_g4n_cycle1_calibration.json")
     w35 = load_json("papers/wp035_tuft_hagedorn_repair/data/wp035_g4n_cycle1_calibration.json")
@@ -631,7 +638,92 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("PC-IV R1/P1 cross-language SplitMix64 seam contract failed")
     checks += 1
 
-    # 5. WP 030-035 <-> Horizon Synthesis headline invariant seams
+    # 5. PC-V <-> PC-IV Pillar V closure, X_0^21(16) anatomy, degree-8 Fejer-Riesz & SplitMix64 seams
+    p5_a1 = p5.get("A1_realquad_atlas_and_c1", {})
+    p5_a2 = p5.get("A2_q33_metabelian_all_level_closure", {})
+    p5_a3 = p5.get("A3_w_anatomy_subgroups_snf_resonance", {})
+    p5_a4 = p5.get("A4_w_involutions_dhar_and_scramble", {})
+    p5_a5 = p5.get("A5_fejer_riesz_ladder_and_kills", {})
+    p5_a6 = p5.get("A6_52field_subfield_sieve", {})
+    p5_r1 = p5.get("R1_runtime_guards_and_fault_injection", {})
+    p5_p1 = p5.get("P1_keyed_prng_rct_and_seam_replay", {})
+
+    p4_q33_lvl4 = p4_a2.get("Q33_A", {}).get("ideal_ladder", [{}])[-1]
+    p5_q33_lvl4 = p5_a2.get("direct_levels_B1", {}).get("4_v1sq_v2sq", {})
+    p5_q33_lvl8_b1 = p5_a2.get("direct_levels_B1", {}).get("8_v1cu_v2cu", {})
+    p5_q33_lvl8_b2 = p5_a2.get("direct_level_8_B2_twin", {})
+    expected_ker1 = {"1": 4, "2": 4, "3": 4, "6": 4}
+    if not (
+        p5_a1.get("total_moduli_atlas_8_plus_1") == 9
+        and p5_a1.get("congruence_totals", {}).get("atlas_8_locus_AB") == "8/128"
+        and p5_a1.get("congruence_totals", {}).get("atlas_9_incl_C1") == "8/144"
+        and p4_q33_lvl4.get("L_signed") == p5_q33_lvl4.get("L_signed") == 2304
+        and p4_q33_lvl4.get("L_proj") == p5_q33_lvl4.get("L_proj") == 1152
+        and p4_q33_lvl4.get("ker_1_dist") == p5_q33_lvl4.get("ker_1_dist") == expected_ker1
+        and p5_q33_lvl8_b1.get("L_signed") == p5_q33_lvl8_b2.get("L_signed") == 147456
+        and p5_q33_lvl8_b1.get("L_proj") == p5_q33_lvl8_b2.get("L_proj") == 73728
+        and p5_q33_lvl8_b1.get("ker_1_dist") == p5_q33_lvl8_b2.get("ker_1_dist") == expected_ker1
+    ):
+        errors.append("PC-V<->PC-IV Frontier 5 atlas & Q(sqrt(33)) all-level closure seam mismatch")
+    checks += 1
+
+    x21_matches = [c for c in p4_a4.get("curves", []) if c.get("D") == 21 and c.get("N") == 16]
+    x21 = x21_matches[0] if x21_matches else {}
+    if not (
+        x21.get("is_simple") is True
+        and p5_a3.get("spectral_moments") == [2 * x21.get("tr_B2", -1), 2 * x21.get("tr_B4", -1), 9216]
+        and math.isclose(p5_a3.get("lambda_nt", 0.0), x21.get("lambda_nt", -1.0), rel_tol=0.0, abs_tol=1e-12)
+        and p5_a3.get("aut_order") == 768
+        and p5_a3.get("regular_order24_total") == 88
+        and p5_a3.get("dic6_regular_count") == 0
+        and p5_a3.get("jacobian_order_kappa_W") == 587068342272
+        and p5_a4.get("involutions_count") == 143
+        and p5_a4.get("min_quotient_beta1") == 9
+        and p5_a4.get("scramble_h") == 8
+        and p5_a4.get("W3_axis_witnesses_count") == 3
+    ):
+        errors.append("PC-V<->PC-IV Frontier 6 X_0^21(16) W-graph anatomy & gonality seam mismatch")
+    checks += 1
+
+    p5_ladder = p5_a5.get("ladder", [])
+    p5_kills = p5_a5.get("new_prime_kills", [])
+    if not (
+        len(p5_ladder) == 6
+        and len(p5_kills) == 3
+        and math.isclose(p5_a5.get("ub_max_deg8", 0.0), p4_a5.get("UB_max_8_1", -1.0), rel_tol=0.0, abs_tol=1e-10)
+        and p5_a5.get("d_max_deg8") == int(p4_a5.get("surviving_free_core_dF_max_exact", 0)) == 890007374
+        and math.isclose(p5_ladder[0].get("exp_lb", 0.0), p4_a5.get("baseline_c2_1_peak_exp_LB", -1.0), rel_tol=0.0, abs_tol=1e-10)
+        and p5_ladder[0].get("min_dF_floor") == math.ceil(p4_a5.get("surviving_free_core_dF_min_exact", 0)) == 633496452
+        and p5_ladder[4].get("min_dF_floor") == 642311541
+        and p5_ladder[5].get("min_dF_floor") == 642364642
+        and p5_kills[2].get("min_dF_floor") == 890168105 > p5_a5.get("d_max_deg8", 0)
+    ):
+        errors.append("PC-V<->PC-IV Frontier 7 degree-8 Fejer-Riesz ladder & prime-kill seam mismatch")
+    checks += 1
+
+    if not (
+        p5_a6.get("total_fundamental_dK_le_172") == 52
+        and p5_a6.get("partition") == {"two_inert": 18, "ore_and_window": 25, "forced_c11_dK44": 1, "survivors": 8}
+        and p5_a6.get("total_valid_pairs_f4") == 515
+        and p5_a6.get("total_valid_pairs_f5_g4n") == 512
+        and p5_a6.get("f5_eliminated_shared_dF") == 642318336
+        and p5_a6.get("survivors", {}).get("33", {}).get("N_min_f5") == 656
+    ):
+        errors.append("PC-V Frontier 7 52-field subfield sieve & f_5 trim seam mismatch")
+    checks += 1
+
+    if not (
+        p5_r1.get("pass") is True
+        and p5_r1.get("snf_unimodular_verified") is True
+        and p5_r1.get("adversarial_faults_rejected") == "6/6"
+        and p5_p1.get("pass") is True
+        and p5_p1.get("xor_order_invariant_digest") == "0x000004f08846351e"
+        and p5_p1.get("rct_splitmix64_digest") == "0x14c3b1428523005a"
+    ):
+        errors.append("PC-V R1/P1 cross-language SplitMix64 seam contract failed")
+    checks += 1
+
+    # 6. WP 030-035 <-> Horizon Synthesis headline invariant seams
     wp_hs_pairs = [
         (
             "Thm G1 (WP030<->HS1)",
@@ -661,7 +753,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
             errors.append(f"{label} mismatch: {a_val} vs {b_val}")
         checks += 1
 
-    # 6. Lean 4.36.0 #print axioms coverage guard across all 10 projects
+    # 7. Lean 4.36.0 #print axioms coverage guard across all 11 projects
     lakefiles = sorted(ROOT.rglob("lakefile.toml"))
     ax_total = 0
     for lf in lakefiles:
@@ -675,13 +767,13 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         if c < 7:
             errors.append(f"Lean project {proj.relative_to(ROOT)} has only {c} #print axioms audits")
         ax_total += c
-    if ax_total < 167:
-        errors.append(f"Expected >= 167 total #print axioms audits across 10 Lean projects, found {ax_total}")
+    if ax_total < 189:
+        errors.append(f"Expected >= 189 total #print axioms audits across 11 Lean projects, found {ax_total}")
     checks += 1
 
     if errors:
         return False, "; ".join(errors[:5])
-    return True, f"{checks} cross-paper seams verified (Paper#01<->PC-II<->PC-III<->PC-IV, WP030-035<->HS, {ax_total} Lean #print axioms)"
+    return True, f"{checks} cross-paper seams verified (Paper#01<->PC-II<->PC-III<->PC-IV<->PC-V, WP030-035<->HS, {ax_total} Lean #print axioms)"
 
 
 def gate_ci12_universal_lexicon() -> Tuple[bool, str]:
