@@ -4,7 +4,9 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
-- *(Clean after `v1.2.0` release; ready for incoming research batch.)*
+### Added — Automated Hexagon (`hexagonmath.org`) Release ZIP Builder & `NEG-E12` Guard
+- **Deterministic Zero-Metadata Hexagon ZIP Builder (`tests/build_hexagon_bundles.py`, MIT):** Encodes the empirically verified A/B packaging split (`NEG-E12`): keeps `<main>.bbl` untouched inside all `9/9` `*-arxiv.tar.gz` bundles while deterministically generating zero-metadata (`ZipInfo.extra = b""`, fixed Unix timestamps, zero `.DS_Store` / `__MACOSX/`) `*-hexagon.zip` bundles directly from each canonical `paper/` directory (`<main>.tex`, `references.bib`, and exact referenced `figures/*.pdf`, strictly forbidding `.bbl`, build artifacts, and any data/script files outside `anc/`).
+- **CI & Release Pipeline Integration (`.github/workflows/release-assets.yml`, `.github/workflows/continuous-testing.yml`, Gate `CI-13`):** Wired `--self-test` (`9/9` deterministic build + `8` adversarial negative controls + `1` `anc/` positive control) into `continuous-testing.yml`, wired `--out-dir release-assets --verify` + `SHA256SUMS.txt` (`28` total release assets on future tags: `9` PDFs, `9` arXiv `.tar.gz`, `9` Hexagon `.zip`, `SHA256SUMS.txt`) into `release-assets.yml`, and extended Gate `CI-13` to enforce full workflow sync.
 
 ## [1.2.0] - 2026-11-28
 

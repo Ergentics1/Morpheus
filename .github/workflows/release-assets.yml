@@ -152,12 +152,14 @@ jobs:
           for f in "${PDFS[@]}" "${TARS[@]}"; do
             cp "$f" "release-assets/$(basename "$f")"
           done
-          (cd release-assets && sha256sum *.pdf *.tar.gz > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+          python3 tests/build_hexagon_bundles.py --out-dir release-assets --verify
+          (cd release-assets && sha256sum *.pdf *.tar.gz *.zip > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
 
           if [[ "$MODE" == "draft" ]]; then
             gh release upload "$TAG" -R "$GITHUB_REPOSITORY" \
               release-assets/*.pdf \
               release-assets/*.tar.gz \
+              release-assets/*.zip \
               release-assets/SHA256SUMS.txt \
               --clobber
             gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false
@@ -177,6 +179,7 @@ jobs:
             gh release create "$TAG" -R "$GITHUB_REPOSITORY" \
               release-assets/*.pdf \
               release-assets/*.tar.gz \
+              release-assets/*.zip \
               release-assets/SHA256SUMS.txt \
               --verify-tag \
               --title "$TITLE" \
