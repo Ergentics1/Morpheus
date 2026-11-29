@@ -16,7 +16,7 @@ python3 tests/content_integrity_audit.py
 | **CI-2** | Every `Current SHA-256` inventory row in [`PROVENANCE.md`](../PROVENANCE.md) verified against disk (`0` stale hashes) |
 | **CI-3** | All `9/9` canonical arXiv tarballs checked for strictly neutral `0/0` ownership headers and byte-for-byte parity vs. `paper/` |
 | **CI-4** | All tracked `.png` and `.pdf` assets scanned for PNG text metadata chunks and local filesystem path leaks |
-| **CI-5** | All `9/9` canonical AMS `LaTeX`/BibTeX papers checked for `0` duplicate/unresolved `\ref`/`\eqref`, `0` undefined `\cite`, and `0` unused `.bib` entries (with Rule 5 waiver on frozen `v0.4.0` Horizon Piece II `farquhar1973`) |
+| **CI-5** | All `9/9` canonical AMS `LaTeX`/BibTeX papers checked for `0` duplicate/unresolved `\ref`/`\eqref`, `0` undefined `\cite`, `0` unused `.bib` entries (with Rule 5 waiver on frozen `v0.4.0` Horizon Piece II `farquhar1973`), `0` AI assistants in `\author`/`pdfauthor`, and mandatory `\subjclass[2020]` & `\keywords` |
 | **CI-6** | Every relative link across all tracked Markdown files verified to resolve on disk (`0` broken links) |
 | **CI-7** | All `13/13` Lean 4.36.0 projects (`lean-toolchain` pinned, static scan asserting `0` `sorry`/`admit`/`native_decide`/`unsafe`/`axiom` in code) |
 | **CI-8** | Governance ledger consistency (`NEGATIVES.md` unique IDs, `CHANGELOG.md` strictly descending SemVer, `CITATION.cff` required fields) |

@@ -312,9 +312,22 @@ def gate_ci5_latex_bibtex() -> Tuple[bool, str]:
         if unused:
             errors.append(f"{label}: unused bib entries {unused}")
 
+        # Preprint & POLICY.md authorship/metadata invariants (zero AI co-authors, MSC 2020 & keywords).
+        ai_rx = re.compile(r"\b(Gemini|Grok|Claude|ChatGPT|GPT-?\d|Copilot)\b", re.I)
+        for auth in re.findall(r"\\author(?:\[[^\]]*\])?\{([^}]*)\}", tex_src):
+            if ai_rx.search(auth):
+                errors.append(f"{label}: AI assistant listed in \\author{{{auth}}}")
+        for pauth in re.findall(r"pdfauthor=\{([^}]*)\}", tex_src):
+            if ai_rx.search(pauth):
+                errors.append(f"{label}: AI assistant listed in pdfauthor={{{pauth}}}")
+        if "\\subjclass[2020]" not in tex_src:
+            errors.append(f"{label}: missing \\subjclass[2020]")
+        if "\\keywords{" not in tex_src:
+            errors.append(f"{label}: missing \\keywords{{...}}")
+
     if errors:
         return False, "; ".join(errors[:5])
-    return True, f"{len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} LaTeX/BibTeX papers clean ({total_labels} labels, {total_cites} cited bib keys, 0 unresolved/unused)"
+    return True, f"{len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} LaTeX/BibTeX papers clean ({total_labels} labels, {total_cites} cited bib keys, 0 unresolved/unused, MSC/keywords/sole-author OK)"
 
 
 def strip_md_code(src: str) -> str:
