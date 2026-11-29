@@ -994,8 +994,18 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
         if rel_text.count(f'"{tar_rel}"') < 2:
             errors.append(f"release-assets.yml missing tarball '{tar_rel}' in Bash/Python arrays ({label})")
 
+    # 1b. Hexagon ZIP builder & checksum wiring in release-assets.yml and continuous-testing.yml (NEG-E12)
+    if "python3 tests/build_hexagon_bundles.py --out-dir release-assets --verify" not in rel_text:
+        errors.append("release-assets.yml missing Hexagon ZIP builder invocation")
+    if "sha256sum *.pdf *.tar.gz *.zip > SHA256SUMS.txt" not in rel_text:
+        errors.append("release-assets.yml missing *.zip in SHA256SUMS.txt command")
+    if rel_text.count("release-assets/*.zip") < 2:
+        errors.append("release-assets.yml missing release-assets/*.zip upload in draft/create modes")
+
     # 2. Every Lean lakefile.toml project is wired into continuous-testing.yml PROJECTS=(...)
     ct_text = (wf_dir / "continuous-testing.yml").read_text(encoding="utf-8")
+    if "python3 tests/build_hexagon_bundles.py --self-test" not in ct_text:
+        errors.append("continuous-testing.yml missing Hexagon ZIP --self-test")
     lakefiles = sorted(ROOT.rglob("lakefile.toml"))
     for lf in lakefiles:
         proj_rel = lf.parent.relative_to(ROOT).as_posix()
@@ -1022,7 +1032,7 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
         return False, "; ".join(errors[:5])
     return (
         True,
-        f"{len(workflows)} workflows ({uses_checked} SHA-pinned actions), {len(CANONICAL_PAPERS)}/9 release-asset pairs, "
+        f"{len(workflows)} workflows ({uses_checked} SHA-pinned actions), {len(CANONICAL_PAPERS)}/9 release-asset triplets (PDF+arXiv+Hexagon), "
         f"{len(lakefiles)} Lean projects & {len(cargos)} Rust crates synchronized",
     )
 

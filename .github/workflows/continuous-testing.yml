@@ -30,6 +30,7 @@ jobs:
           set -euo pipefail
           python3 tests/content_integrity_audit.py
           python3 tests/lexicon_audit.py --self-test
+          python3 tests/build_hexagon_bundles.py --self-test
 
   python-verifiers:
     name: Pure-Python Verifiers (112 Gates)
