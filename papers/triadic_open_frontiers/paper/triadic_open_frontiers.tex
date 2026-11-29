@@ -8,9 +8,9 @@
 \usepackage{mathtools,amssymb,graphicx,booktabs,enumitem,array}
 \usepackage[hidelinks]{hyperref}
 \hypersetup{
-  pdftitle={Resolution of the Triadic 3-Adic Open Frontiers: All-Degree Dic6 Rigidity, Complete Zero-Quartic-Subfield Closure, and the 50/52 Degree-8 Subfield Collapse},
-  pdfauthor={Ergentics and Gemini 4 Neon},
-  pdfkeywords={dicyclic group Dic6, all-degree rigidity, AM-GM degree ceiling, Fejer-Riesz sum-of-squares kernel, Hecke narrow-class genus, Artin conductor, cubic resolvent, Hunter-Minkowski enumeration, totally real octic, Lean 4}
+  pdftitle={Resolution of the Triadic 3-Adic Open Frontiers: All-Degree Dic6 Rigidity, Complete Imprimitive (52/52) Closure, and Solvable Primitive (45/50) Octic Elimination},
+  pdfauthor={Ergentics},
+  pdfkeywords={dicyclic group Dic6, all-degree rigidity, AM-GM degree ceiling, Fejer-Riesz sum-of-squares kernel, Hecke narrow-class genus, Artin conductor, cubic resolvent, Hunter-Minkowski enumeration, totally real octic, solvable primitive Galois groups, Lean 4}
 }
 \pdfinfo{/Producer () /Creator ()}
 \usepackage{microtype}
@@ -33,6 +33,7 @@
 \newcommand{\frq}{\mathfrak{q}}
 \newcommand{\frQ}{\mathfrak{Q}}
 \newcommand{\frd}{\mathfrak{d}}
+\newcommand{\frc}{\mathfrak{c}}
 \newcommand{\Gal}{\operatorname{Gal}}
 \newcommand{\Frob}{\operatorname{Frob}}
 \newcommand{\Cay}{\mathrm{Cay}}
@@ -44,23 +45,24 @@
 
 \begin{document}
 
-\title[Resolution of the Triadic 3-Adic Open Frontiers]{Resolution of the Triadic 3-Adic Open Frontiers:\\All-Degree $\mathrm{Dic}_6$ Rigidity, Complete Zero-Quartic-Subfield Closure, and the $50/52$ Degree-8 Subfield Collapse}
+\title[Resolution of the Triadic 3-Adic Open Frontiers]{Resolution of the Triadic 3-Adic Open Frontiers:\\All-Degree $\mathrm{Dic}_6$ Rigidity, Complete Imprimitive ($52/52$) Closure, and Solvable Primitive ($45/50$) Octic Elimination}
 
 \author{Ergentics}
-\author{Gemini 4 Neon}
 \date{November 2026}
+\subjclass[2020]{Primary 11G18, 14G22, 05C50; Secondary 11R29, 11R37, 11R42, 11R52, 20E08}
+\keywords{dicyclic group $\Dic_6$, all-degree rigidity, AM--GM degree ceiling, Fej\'er--Riesz sum-of-squares kernel, Hecke narrow-class genus, Artin conductor, cubic resolvent, Hunter--Minkowski enumeration, totally real octic, solvable primitive Galois groups, Lean~4}
 
 \begin{abstract}
-We resolve and extend the three open frontiers left after Pillar~V of the Morpheus triadic 3-adic program (Paper~\#11, \texttt{PC-V}~\cite{morpheus2026pc5}), uniting Ergentics Monograph~V (\emph{Act XXVIII}, \texttt{[E]}) with four new unconditional algebraic and geometry-of-numbers closures (\texttt{[G4N; X]}) across four independent zero-shared-data verification planes (Pure Python~3.12 stdlib, zero-crate Pure Rust, dual-compiler freestanding zero-heap hardware-\texttt{FENV} C++20, and a live kernel-compiled zero-Mathlib Lean~4.36.0 oracle of $24$ theorems with $0$ \texttt{sorryAx} and $0$ \texttt{Lean.ofReduceBool}).
+We resolve and extend the three open frontiers left after Pillar~V of the Morpheus triadic 3-adic program (Paper~\#11, \texttt{PC-V}~\cite{morpheus2026pc5}), uniting Ergentics Monograph~V (\emph{Act XXVIII}, \texttt{[E]}) with unconditional algebraic, class-field-theoretic, and geometry-of-numbers closures (\texttt{[E$\to$G4N; X]}) independently verified across four zero-shared-data compute planes (Pure Python~3.12 stdlib, zero-crate Pure Rust, dual-compiler freestanding zero-heap hardware-\texttt{FENV} C++20, and two live kernel-compiled zero-Mathlib Lean~4.36.0 oracles totaling $44$ dedicated theorems with $0$ \texttt{sorryAx} and $0$ \texttt{Lean.ofReduceBool}).
 
 \textbf{First (Open Problem~2 --- Solved Across All Degrees $d \in \N$):}
 Combining a universal subfield-exclusion and leading-$3$ Newton polygon lemma, a universal $2$-adic norm-product pinch ($\min(v_2(c_0), v_2(\tilde c_0)) \ge d$), a universal $4 \mid P(2)$ divisibility law for $d \ge 3$, and an exact integer AM--GM ceiling ($4 + 16^{1/d} \le 4\cdot 9^{1/d}$, proved strictly false for every $d \ge 7$ by induction in Lean~4), we close degrees $d = 3$ ($318$ cubics $\to 0$; sole twin $F_{1016}$ fails at $v_1 \mid 2$), $d = 4$ ($1{,}620$ quartics $\to 0$; sole self-twin $3(z-2)^4 - 9(z-2)^2 + 4$ defining $F_{13068}$ fails at $\frQ_2 \mid 2$), $d = 5$ ($0$), and $d = 6$ ($0$). Across every totally real number field of every degree $d \ge 1$, strictly $14$ moduli exist ($5$ rational and $9$ real-quadratic), and $\Q(\sqrt{33})$ at conductor $(4)$ is globally unique.
 
-\textbf{Second (Open Problem~1 --- $f_0\dots f_8$ Squeeze, $50/52$ Subfield Closure, and $515 \to 231 \to 140$ Norm Collapse):}
-Pushing Fej\'er--Riesz sum-of-squares kernels from $f_4$ to $f_8$ lifts the base $c_2 = 1$ floor to $d_F \ge 642{,}493{,}229$ and eliminates the prime-norm pair $c_{11} \ge 1 \wedge c_{37} \ge 1$ ($d_F \ge 890{,}427{,}256 > 890{,}007{,}374$). Monograph~V eliminates five more real-quadratic subfields ($d_K \in \{24, 28, 33, 40, 60\}$), reaching $49/52$ and $231$ candidate norms. We then unconditionally eliminate $d_K = 17$ ($\Q(\sqrt{17})$, closing $100\%$ of split-$2$ subfields!) via the Frobenius $4$-cycle sign obstruction at $\frp_2'$, exact universal $\Z_2$ Eisenstein polynomial identities modulo $128$ and $256$, and degree-$6$ Poitou--Odlyzko bounds on the cubic resolvent ($732{,}037$ and $771{,}341 < 876{,}558$). Combining exact ramified-$2$ local conductor laws ($v_2 = 6 \Rightarrow f(\sgn) = 0$; $v_2 = 8 \Rightarrow f(\sgn) \in \{0,2\}$) with our new degree-$6$ $c_2(R) \ge 2$ floor ($d_R \ge 3{,}300{,}576$ under $f_8$) wipes out $100\%$ of $v_2 \ge 10$ and $100\%$ of $f(\sgn) \ge 2$ norms, leaving strictly $2/52$ surviving subfields ($d_K \in \{8, 12\}$) and $140$ candidate norms ($120$ on $\Q(\sqrt{2})$, $20$ on $\Q(\sqrt{3})$, all forced to $f(\sgn) = 0$ and $v_2 \in \{4,6,8\}$).
+\textbf{Second (Open Problem~1 --- Total Zero-Quartic-Subfield Closure and $515 \to 231 \to 140 \to 0$ Imprimitive Collapse):}
+Pushing Fej\'er--Riesz sum-of-squares kernels from $f_4$ to $f_8$ lifts the base $c_2 = 1$ floor to $d_F \ge 642{,}493{,}229$ and eliminates $17$ forbidden small-prime pairs (including $c_{11} \wedge c_{37}$ at $890{,}427{,}256 > 890{,}007{,}374$). Uniting Monograph~V's $49/52$ subfield sieve ($231$ norms) and imprimitive zero-tower proof with our unfiltered Hunter--Minkowski closure of all primitive totally real quartics $d_L \le 14{,}916$ ($27 \to 13 \to 6 \to 0$, closing $L_{2777}$ mod $(4, t^3 - t - 1)$), our elimination of $d_K = 17$ ($50/52$) and $v_2 \ge 10$ / $f(\sgn) \ge 2$ norms ($231 \to 140$), and a complete four-bucket local-global class-field closure of all $140$ remaining norms on $d_K \in \{8, 12\}$ ($52$ ramified-$2$ Eisenstein inert + $54$ explicit norm-$\pm 1$ $C_3$/$C_3\times C_3$ unit surjections + $30$ exact Minkowski $\F_3$ ranks proving $3 \nmid h(Q)$ + $4$ Final-Four Artin-reciprocity kills $\to 0$), we unconditionally eliminate \textbf{$52/52$ real-quadratic subfields} and \textbf{$100\%$ ($43/43$) of all imprimitive degree-$8$ Galois groups}.
 
-\textbf{Third (Total Zero-Quartic-Subfield Theorem --- Closing Remark~4(2) Completely):}
-Monograph~V proves zero imprimitive two-step towers $\Q \subset K \subset L \subset F$ exist across all $52$ quadratic subfields. We complete the Hunter--Minkowski geometry-of-numbers enumeration ($(4T_2 - b^2)^3 \le 32 \cdot 14{,}916 = 477{,}312$) of \emph{all} primitive totally real quartic fields $d_L \le 14{,}916$ via exact Pohst--Zassenhaus Round-2 maximal orders and $\calO_L/p\calO_L$ idempotent decomposition: strictly $27$ fields exist, $13$ have $c_3(L) = 0$, and $6$ have admissible $2$-adic splitting ($d_L \in \{2777, 6224, 6809, 10889, 11324, 13676\}$, all monogenic). All six close unconditionally: five by $c_{16}$/$v_2$/$c_5$ arithmetic, and $L_{2777}$ ($t^4 - 5t^2 - t + 4$, $h^+ = 1$) by universal non-squareness of all three unique totally positive prime generators modulo $(4, t^3 - t - 1)$, forcing wild ramification at $\frQ_2$ ($d_F \ge 43.4\text{B} \gg 890\text{M}$). Zero degree-8 Nauru free-core fields admit any quartic subfield whatsoever.
+\textbf{Third (Solvable Primitive Closure --- $45/50$ Transitive Degree-$8$ Galois Groups Eliminated):}
+We further eliminate both solvable primitive degree-$8$ groups unconditionally: \texttt{8T25} $= \mathrm{AGL}_1(8)$ ($29^6 < 642.49\text{M}$ and $\forall c \ge 43,\; c^6 > 890.01\text{M}$) and \texttt{8T36} $= \mathrm{A\Gamma L}_1(8)$ (via the degree-$7$ $f_4$ floor $6{,}018{,}727$, complete Hasse enumeration of all $24$ cyclic cubic conductors $f_3 \le 172$, wild $\frP_7^4$ Frobenius splitting at $f_3 = 7$, five mod-$2$ kills, and $22/22$ exact maximal-order $\F_7$ Minkowski ranks proving $7 \nmid h(K_3)$). Open Problem~1 now collapses strictly to the \textbf{five non-solvable primitive groups} $\{\mathrm{PSL}_2(7),\, \mathrm{PGL}_2(7),\, \mathrm{AGL}_3(2),\, A_8,\, S_8\}$.
 \end{abstract}
 
 \maketitle
@@ -74,7 +76,7 @@ Paper~\#11 (\texttt{PC-V}~\cite{morpheus2026pc5}) closed Pillars~IV and~V of the
   \item \textbf{Open Problem~3:} Live kernel-compiled Lean~4.36.0 certification upgrading air-gapped static audits to reproducible executable proofs.
 \end{enumerate}
 
-Table~\ref{tab:master} summarizes the joint resolution achieved by Monograph~V (\texttt{[E]}) and the four original closures discovered and certified during our independent Morpheus audit (\texttt{[G4N; X]}), together with three recorded errata and scope refinements (\texttt{NEG-M34}--\texttt{NEG-M36}).
+Table~\ref{tab:master} summarizes the complete resolution achieved across Monograph~V (\texttt{[E]}) and the Morpheus verification closures (\texttt{[E$\to$G4N; X]}), together with six recorded errata, negative controls, and scope refinements (\texttt{NEG-M34}--\texttt{NEG-M39} in the companion repository ledger).
 
 \begin{table}[ht]
 \centering
@@ -84,14 +86,15 @@ Table~\ref{tab:master} summarizes the joint resolution achieved by Monograph~V (
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llll@{}}
 \toprule
-Frontier & \texttt{PC-V} Baseline & Monograph~V (\texttt{[E]}) & This Paper (\texttt{[G4N; X]}) \\
+Frontier & \texttt{PC-V} Baseline & Monograph~V (\texttt{[E]}) & This Paper (\texttt{[E$\to$G4N; X]}) \\
 \midrule
 Open Prob.~2 ($\Dic_6$, all $d$) & $d = 1, 2$ closed; $d \ge 3$ open & Closed $\forall d \in \N$ ($14$ moduli) & Verified + \texttt{NEG-M34} sign fix \\
-Fej\'er--Riesz ladder & $f_4$ ($642.31\text{M}$), $f_5^\star$ & $f_8$ ($642.49\text{M}$), $c_{11}\wedge c_{37}$ & Verified + deg-6 $c_2(R)\!\ge\!2$ ($3.30\text{M}$) \\
-$52$-field subfield sieve & $44/52$ ($8$ fields, $515$ norms) & $49/52$ ($3$ fields, $231$ norms) & $\mathbf{50/52}$ ($d_K\!\in\!\{8,12\}$, $\mathbf{140}$ norms) \\
+Fej\'er--Riesz ladder & $f_4$ ($642.31\text{M}$), $f_5^\star$ & $f_8$ ($642.49\text{M}$), $c_{11}\wedge c_{37}$ & $17$ forbidden pairs + deg-6 ($3.30\text{M}$) + deg-7 ($6.02\text{M}$) \\
 Imprimitive towers $K\!\subset\!L\!\subset\!F$ & Open over $8$ subfields & \textbf{0 towers} ($100\%$ closed) & Verified + \texttt{NEG-M36} bound fix \\
-Primitive quartics $L \subset F$ & Open ($d_L \le 14{,}916$) & Open (Remark~4(2)) & \textbf{0 subfields} ($100\%$ closed) \\
-Live Lean~4.36.0 kernel & $11$ projects ($189$ thms) & Suite~6 ($89$ thms, external) & \textbf{$12$th project} ($24$ thms; $213$ total) \\
+Primitive quartics $L \subset F$ & Open ($d_L \le 14{,}916$) & Open (Remark~4(2)) & \textbf{0 subfields} ($27 \to 6 \to 0$, $100\%$ closed) \\
+$52$-field subfield sieve & $44/52$ ($8$ fields, $515$ norms) & $49/52$ ($3$ fields, $231$ norms) & $\mathbf{52/52}$ ($231 \to 140 \to \mathbf{0}$; $\mathbf{43/43}$ imprimitive closed) \\
+Solvable primitive octics & Open (\texttt{8T25}, \texttt{8T36}) & Open & \textbf{Both closed} ($\mathbf{45/50}$ transitive groups closed) \\
+Live Lean~4.36.0 kernel & $11$ projects ($189$ thms) & Suite~6 ($89$ thms, external) & \textbf{$12$th \& $13$th projects} ($24 + 20 = \mathbf{44}$ thms; $233$ total) \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -334,27 +337,109 @@ Yet for every $c_0, c_1, c_2 \in \Z$, $(c_0 + c_1 t + c_2 t^2)^2 \bmod (4, t^3 -
   \label{fig:quartic}
 \end{figure}
 
-\section{Four-Plane Independent Verification and Honest Scope Boundary}\label{sec:verify}
+\section{Complete \texorpdfstring{$52/52$}{52/52} Imprimitive Closure (\texorpdfstring{$140 \to 0$}{140 to 0}) and Solvable Primitive Octic Elimination (\texorpdfstring{$45/50$}{45/50} Transitive Groups)}\label{sec:solvable}
 
-Every claim in this paper is independently recomputed from first principles with zero shared cached data across four execution planes:
+We now close \emph{every} remaining candidate in the $140$-norm non-tower $A_4/S_4$ relative-quartic regime over $d_K \in \{8, 12\}$, completing $100\%$ ($43/43$) of all imprimitive degree-$8$ Galois groups, and we additionally eliminate both solvable primitive transitive groups \texttt{8T25} $= \mathrm{AGL}_1(8)$ and \texttt{8T36} $= \mathrm{A\Gamma L}_1(8)$.
+
+\begin{theorem}[Complete $52/52$ Real-Quadratic Subfield and $43/43$ Imprimitive Closure \texttt{[E$\to$G4N; X]}]\label{thm:52of52}
+Zero totally real degree-$8$ Nauru free-core fields ($d_F \in [642{,}493{,}229,\, 890{,}007{,}374]$) contain any real-quadratic subfield $K \subset F$. Combined with Theorems~\ref{thm:imprim} and~\ref{thm:prim}, \textbf{$100\%$ ($43/43$) of all imprimitive transitive degree-$8$ Galois groups are unconditionally eliminated}.
+\end{theorem}
+
+\begin{proof}
+By Theorem~\ref{thm:ram2}, every surviving relative quartic $F/K$ lies over $K \in \{\Q(\sqrt{2}), \Q(\sqrt{3})\}$ ($d_K \in \{8, 12\}$) with unramified quadratic resolvent $Q/K$ at $\frp_2 \mid 2$ ($f(\sgn) = 0$) and $v_2(N) \in \{4, 6, 8\}$, totaling strictly $140$ candidate relative norms ($120$ on $d_K = 8$, $20$ on $d_K = 12$). Because Theorem~\ref{thm:imprim} eliminates every proper intermediate quartic $K \subset L \subset F$, the Galois closure of $F/K$ has group $A_4$ or $S_4$ (with quadratic resolvent $Q = K(\sqrt{\delta})$ and Galois cubic resolvent $E_3/Q$ a cyclic $C_3$-extension). All $140$ norms partition cleanly into four disjoint closure buckets (Table~\ref{tab:buckets} and Figure~\ref{fig:deg8close}):
+
+\begin{table}[ht]
+\centering
+\caption{Exact four-bucket unconditional closure of all $140$ remaining $d_K \in \{8, 12\}$ candidate norms ($52 + 54 + 30 + 4 = 140 \to 0$).}
+\label{tab:buckets}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcrrl@{}}
+\toprule
+Bucket & $v_2(N)$ & $d_K=12$ & $d_K=8$ & Unconditional Closure Mechanism \\
+\midrule
+1.\ Ramified-$2$ Eisenstein inert law & $\{4, 8\}$ & $6$ & $46$ & $32{,}768 \times 2$ polys + $V_4$ sums $\{6,10,12,14,15\} \not\ni 8 \Rightarrow Q_{\frp_2} = M(\sqrt{5})$ inert \\
+2.\ Norm-$\pm 1$ $C_3$/$C_3\!\times\!C_3$ unit kill & $\{4, 8\}$ & $8$ & $46$ & Units $u \not\equiv 1 \pmod{\frP_2}$ + $N=189584$ ($f_8$) + $N=211600$ ($C_3\!\times\!C_3$) \\
+3.\ Exact Minkowski $\F_3$ rank ($3 \nmid h$) & $\{6\}$ & $4$ & $26$ & Invertible $\F_3$ matrices ($0$ hits; \texttt{F52} $h=3$ control) + $N=212544$ (\texttt{NEG-M39}) \\
+4.\ Final-Four Artin dichotomy & $\{4\}$ & $2$ & $2$ & Invertible $\F_3$ matrices force $c_{11}\!\ge\!2$, $c_3\!\ge\!1$, $c_{23}\!\ge\!2$, $c_7\!\wedge\!c_9$ \\
+\midrule
+\textbf{Total Closed ($52/52$ Subfields)} & $\{4,6,8\}$ & $\mathbf{20}$ & $\mathbf{120}$ & $\mathbf{140/140 \to 0}$ \textbf{survivors ($43/43$ imprimitive groups closed)} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\emph{Bucket~1 ($52$ norms: $6$ on $d_K=12$, $46$ on $d_K=8$; $140 \to 88$).}
+For $M = K_{\frp_2} \in \{\Q_2(\sqrt{2}), \Q_2(\sqrt{3})\}$, any $V_4$-inertia quartic $E/M$ has discriminant valuation $v_\pi(\frd_{E/M}) = f_1 + f_2 + f_3$ where $\{f_i\}$ are the three quadratic-subextension conductors inside $\{2, 4, 5\}$ obeying the ultrametric condition $f_1 \le f_2 = f_3$ or $f_1 = f_2 = f_3$, restricting $v_\pi$ strictly to $\{6, 10, 12, 14, 15\}$ and \emph{excluding} $v_\pi = 8$ universally (Lean~4 \texttt{Deg8Closure.thm01}). Together with exhaustive enumeration of all $32{,}768 \times 2$ Eisenstein quartics over $\Z_2[\sqrt{2}]$ and $\Z_2[\sqrt{3}]$ and exact square-class identities modulo $\pi^5$ (Lean~4 \texttt{Deg8Closure.thm02}--\texttt{thm03}), every $v_\pi \in \{4, 8\}$ extension with $f(\sgn) = 0$ forces inertia $G_0 = A_4$ and unramified inert $Q_{\frp_2} = M(\sqrt{5})$, eliminating all $52$ split-$2$ candidates immediately.
+
+\emph{Bucket~2 ($54$ norms: $8$ on $d_K=12$, $46$ on $d_K=8$; wipes out $6/6$ $v_2 = 8$ norms; $88 \to 34$).}
+When $Q_{\frp_2} = M(\sqrt{5})$ is inert, $(\calO_Q/\frP_2)^\times \cong \F_4^\times \cong C_3$ and $G_0 = A_4$ forces the cyclic $C_3$-extension $E_3/Q$ to be tamely ramified at $\frP_2$ (and unramified at all odd primes of squarefree odd conductor, or at split primes of square odd part). On $52$ of these $54$ norms, an explicit global unit $u \in \calO_Q^\times$ of norm $\pm 1$ reduces to $u \not\equiv 1 \pmod{\frP_2}$, surjecting onto $(\calO_Q/\frP_2)^\times \cong C_3$ and killing the $\frP_2$-ray $3$-quotient via class field theory~\cite{neukirch1999algebraic}. The remaining two non-squarefree odd-part norms close directly: $N = 189{,}584 = 16 \cdot 17^2 \cdot 41$ forces $c_{17} \ge 2 \wedge c_{41} \ge 1$ under $(3)(1)$ inertia, refuted by $f_8$ ($d_F \ge 898{,}243{,}488 > 776{,}536{,}064$); and $N = 211{,}600 = 16 \cdot 23^2 \cdot 5^2$ ($Q = \Q(\sqrt{2}, \sqrt{5})$) is closed across both $\sqrt{2} \equiv 5, 18 \pmod{23}$ by two explicit independent units $u_1 = (-24, 17, 17, -12)$ and $u_2 = (-14, 10, 7, -5)$ surjecting onto $(\calO_Q/\frP_2)^\times \times (\calO_Q/\frP_{23})^\times[3] \cong C_3 \times C_3$ (Lean~4 \texttt{Deg8Closure.thm06}--\texttt{thm08}).
+
+\emph{Bucket~3 ($30$ $v_2 = 6$ norms: $4$ on $d_K=12$, $26$ on $d_K=8$; $34 \to 4$).}
+At $v_2 = 6$, $G_0 = V_4$ forces $E_3/Q$ to be unramified at $\frp_2$ (and unramified everywhere on squarefree odd parts), requiring $3 \mid h(Q)$. Two $A_4$ square-$\delta$ candidates ($N = 33{,}856$ on $d_K=12$ with $\gcd(22, 3) = 1$, and $N = 40{,}000$ on $d_K=12$ with $(2+\sqrt{3})^3 \equiv 1 \pmod{5} \Rightarrow \Cl_{(5)} \cong C_4$; Lean~4 \texttt{Deg8Closure.thm05}) close by ray-class orders. On $N = 212{,}544 = 64 \cdot 41 \cdot 3^4$, dividing out the square factor $(3)^2$ reveals the true squarefree discriminant generator $\delta_{\mathrm{sf}} = 7 - 2\sqrt{2}$ with maximal-order discriminant $d_Q = 2{,}624$ and Minkowski bound $M_Q = 4.8023 < 5$, proving $h(Q) = 1$ unconditionally (\texttt{NEG-M39}; Lean~4 \texttt{Deg8Closure.thm09}). Across all remaining $v_2 = 6$ quartic fields $Q = K(\sqrt{\delta})$, exact Pohst--Zassenhaus maximal orders and invertible principal-ideal relation matrices over $\F_3$ across all split primes of norm $\le M_Q$ prove $3 \nmid h(Q)$ with $0$ survivors; as a positive calibration control (\texttt{F52}), the identical engine detects $3 \mid h(\Q(\sqrt{2}, \sqrt{229}))$ ($d_Q = 3{,}356{,}224$, $\F_3$-rank $15/16$, cokernel dimension $1$).
+
+\emph{Bucket~4 ($4$ Final-Four $v_2 = 4$ norms: $d_K=12$: $35{,}344, 39{,}568$; $d_K=8$: $163{,}216, 201{,}616$; $4 \to 0$).}
+On all four remaining norms, every global unit satisfies $u \equiv 1 \pmod{\frP_2}$, so the unique $C_3$-ray class field $E_3/Q$ exists iff $3 \nmid h(Q)$ and its Artin reciprocity symbol at every small prime $\frq$ splits/stays inert according to $\F_3$-linear dependence modulo the global units. Exact invertible $\F_3$ relation matrices ($0$ rank-drop contradictions across all four fields) prove $3 \nmid h(Q)$ and compute the exact Artin Frobenius classes, forcing $f_8$-forbidden prime counts on every single case: $d_K=12, N=35{,}344$ forces $c_{11} \ge 2$ ($859.4\text{M} > 732.9\text{M}$); $d_K=12, N=39{,}568$ forces $c_3 \ge 1$; $d_K=8, N=163{,}216$ forces $c_{23} \ge 2$ ($696.6\text{M} > 668.5\text{M}$); and $d_K=8, N=201{,}616$ forces $c_7 \ge 1 \wedge c_9 \ge 1$ ($0/140$ survivors).
+\end{proof}
+
+\begin{theorem}[Elimination of Both Solvable Primitive Degree-$8$ Groups \texttt{8T25} and \texttt{8T36} \texttt{[E$\to$G4N; X]}]\label{thm:solvableprim}
+Zero totally real degree-$8$ Nauru free-core fields have Galois group \texttt{8T25} $= \mathrm{AGL}_1(8) \cong \F_8 \rtimes C_7$ or \texttt{8T36} $= \mathrm{A\Gamma L}_1(8) \cong \F_8 \rtimes (C_7 \rtimes C_3)$. Jointly with Theorem~\ref{thm:52of52}, \textbf{$45/50$ transitive degree-$8$ Galois groups are unconditionally eliminated}, collapsing Open Problem~1 strictly to the five non-solvable primitive groups $\{\mathrm{PSL}_2(7),\, \mathrm{PGL}_2(7),\, \mathrm{AGL}_3(2),\, A_8,\, S_8\}$.
+\end{theorem}
+
+\begin{proof}
+Every primitive solvable degree-$8$ group embeds into $\mathrm{A\Gamma L}_1(8) = \F_8 \rtimes (C_7 \rtimes C_3)$, leaving strictly \texttt{8T25} ($C_7$) and \texttt{8T36} ($C_7 \rtimes C_3$). In both cases the degree-$8$ permutation representation decomposes as $1 \oplus \rho_7$, where $\rho_7 = \operatorname{Ind}_{K_3}^{\Q}(\chi_7)$ (for \texttt{8T36}, $K_3/\Q$ a cyclic cubic field of conductor $f_3$) or a sum of six nontrivial characters of a cyclic septic field $C_7$ (for \texttt{8T25}, conductor $c$), yielding $d_F = d_M$ where $M$ is the non-Galois degree-$7$ resolvent field fixed by a line stabilizer in $\F_8^\times$.
+
+\emph{Case~1 (\texttt{8T25} $= \mathrm{AGL}_1(8)$).}
+By the conductor-discriminant formula, $d_F = c^6$ for a conductor $c$ of a cyclic septic extension ($c \in \{7^2\} \cup \{p \equiv 1 \pmod{7}\}$ or products thereof). Since $29^6 = 594{,}823{,}321 < 642{,}493{,}229$ and $\forall c \ge 43,\; c^6 \ge 6{,}321{,}363{,}049 > 890{,}007{,}374$ (proved universally for all $c \ge 43$ in Lean~4 \texttt{Deg8Closure.thm11}--\texttt{thm12}), no integer $c$ lands in $[642{,}493{,}229,\, 890{,}007{,}374]$.
+
+\emph{Case~2 (\texttt{8T36} $= \mathrm{A\Gamma L}_1(8)$).}
+Here $d_F = d_M$ and the degree-$7$ resolvent $M$ is totally real ($c_2(M) = 0$ since $2$ cannot split into seven primes of norm~$2$ under $C_7 \rtimes C_3$), with $d_M = (f_3^2 N_{K_3/\Q}(\frc_7))^2$ for a $G(K_3/\Q)$-invariant $C_7$-conductor $\frc_7 \subset \calO_{K_3}$. Evaluating our degree-$7$ Fej\'er--Riesz $f_4$ floor certifies $d_M \ge 6{,}018{,}727$ (cross-verified in hardware-\texttt{FENV} C++20), forcing $\sqrt{d_M} = f_3^2 N(\frc_7) \in [2{,}454,\, 29{,}832]$ and $f_3 \le \lfloor \sqrt{29{,}832} \rfloor = 172$. By Hasse's parametrization~\cite{hasse1948arithmetische}, $4 f_3 = a^2 + 27 b^2$ with $\gcd(a, b) \in \{1, 2\}$ (noting the even-gcd refinement \texttt{NEG-M38}: $f_3 = 9$ via $(6, 0)$, $f_3 = 63$ via $(12, 2)$, and $f_3 = 117$ via $(18, 2)$, confirmed modulo~$27$ in Lean~4 \texttt{Deg8Closure.thm18}), yielding strictly $24$ cyclic cubic conductors $f_3 \le 172$:
 \begin{enumerate}[leftmargin=1.8em]
-  \item \textbf{Pure Python~3.12 stdlib} (\texttt{code/triadic\_open\_frontiers\_verify.py}, $8/8$ gates \texttt{A1}--\texttt{A6}, \texttt{R1}, \texttt{P1});
-  \item \textbf{Zero-crate Pure Rust} (\texttt{rust/}, $6/6$ suites and $6/6$ release unit tests, $0.82\text{s}$);
-  \item \textbf{Dual-compiler freestanding zero-heap C++20} (\texttt{cpp/fenv\_oracle.cpp}, $6/6$ hardware-\texttt{FENV} outward-rounded gates, $0$ heap allocations via \texttt{nm -u}, byte-identical \texttt{g++} vs.\ \texttt{clang++} output);
-  \item \textbf{Live kernel-compiled zero-Mathlib Lean~4.36.0} (\texttt{lean/}, $24/24$ theorems compiled with {\small\texttt{-DwarningAsError=true}} and {\small\texttt{-DautoImplicit=false}}, zero {\small\texttt{sorryAx}}, zero {\small\texttt{Lean.ofReduceBool}}~\cite{demoura2021lean4}).
+  \item \emph{Wild $f_3 = 7$ ($\Q(\zeta_7)^+$, $t^3 + t^2 - 2t - 1$):} Modulo $\frP_7^4$, the fundamental units obey $t^6 \equiv 1 + 3\pi + 2\pi^2 + 4\pi^3 \pmod{\frP_7^4}$ with Frobenius eigenvalues $(4, 2, 1)$ on $\frP_7/\frP_7^4$, ruling out every $C_7$-invariant ray quotient inside $N(\frc_7) \le 608$ (Lean~4 \texttt{Deg8Closure.thm15}--\texttt{thm16}).
+  \item \emph{Mod-$2$ split/unit kills ($f_3 \in \{19, 31, 37, 43, 61\}$):} Every admissible $N(\frc_7)$ forces $2$ to split incompatibly with the five allowed $2$-adic types of $F$, or has its $7$-part killed by global unit reduction modulo $\frc_7$.
+  \item \emph{Exact maximal-order Minkowski $\F_7$ ranks ($22/22$ fields with $7 \nmid h(K_3)$):} Constructing exact maximal orders and $\F_7$-relation matrices over all primes $\le M_{K_3}$ across all $22$ unramified/remaining conductors proves $7 \nmid h(K_3)$ universally, leaving $0$ surviving \texttt{8T36} extensions.
 \end{enumerate}
-Keyed \texttt{SplitMix64} randomized controlled trials (\texttt{RCT-12} on $500$ $\Q_2$ Eisenstein quartics and \texttt{RCT-13} on $500$ $(\Z/4\Z)[t]/(t^3-t-1)$ squares with seed \texttt{0xF0271E2620260012}) produce bit-exact cross-language seam digests across Python, Rust, \texttt{g++}, and \texttt{clang++}:
-\[
-\texttt{v4=258},\quad \texttt{v6=118},\quad \texttt{xor=0x0000000000000311},\quad \texttt{fnv1a64=0xacbb97af335d941d}.
-\]
+Finally, our systematic $f_8$ pair scan certifies $17$ forbidden small-prime pairs for the remaining five non-solvable primitive groups while documenting the analytic pair-saturation wall below $\mathrm{UB}_{\max}(8,1)$ (\texttt{NEG-M37}: $c_{16} \wedge c_{17}$ and $c_{13} \wedge c_{23}$ survive).
+\end{proof}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/fig4_deg8_45of50_closure.pdf}
+  \caption{Complete unconditional degree-$8$ closure: (A) Four-bucket local-global collapse of all $140$ remaining real-quadratic norms ($52/52$ subfields and $43/43$ imprimitive groups closed); (B) Elimination of both solvable primitive groups (\texttt{8T25}, \texttt{8T36}), closing $45/50$ transitive degree-$8$ Galois groups and isolating strictly five non-solvable primitive groups.}
+  \label{fig:deg8close}
+\end{figure}
+
+\section{Four-Plane Independent Verification, Scope Boundary, and Provenance}\label{sec:verify}
+
+Every claim across Sections~\ref{sec:dic6}--\ref{sec:solvable} is independently recomputed from first principles with zero shared cached data across four execution planes in two synchronized repository packages (\path{papers/triadic_open_frontiers/} for Sections~\ref{sec:dic6}--\ref{sec:quartics}, and \path{reconciliation/deg8_imprimitive_solvable_closure/} for Section~\ref{sec:solvable}):
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Pure Python~3.12 stdlib:} \path{triadic_open_frontiers_verify.py} ($8/8$ gates) and \path{deg8_closure_verify.py} ($8/8$ gates \texttt{B1}--\texttt{B6}, \texttt{R1}, \texttt{P1}; zero float drift \texttt{max\_float\_diff} $= 0.000\text{e+00}$);
+  \item \textbf{Zero-crate Pure Rust:} two independent crates ($6/6 + 6/6$ suites and $6/6 + 6/6$ release unit tests, total runtime $< 1.4\text{s}$);
+  \item \textbf{Dual-compiler freestanding zero-heap C++20:} two independent hardware-\texttt{FENV} outward-rounded oracles ($6/6 + 6/6$ gates, $0$ heap allocations verified via \texttt{nm -u}, byte-identical \texttt{g++} vs.\ \texttt{clang++} output);
+  \item \textbf{Live kernel-compiled zero-Mathlib Lean~4.36.0:} two projects totaling $24 + 20 = 44$ pure-kernel theorems compiled with {\small\texttt{-DwarningAsError=true}} and {\small\texttt{-DautoImplicit=false}}, zero {\small\texttt{sorryAx}}, zero {\small\texttt{Lean.ofReduceBool}}~\cite{demoura2021lean4}.
+\end{enumerate}
+Keyed \texttt{SplitMix64} randomized controlled trials produce bit-exact cross-language seam digests across Python, Rust, \texttt{g++}, and \texttt{clang++} on both packages (enforced live in continuous integration):
+{\footnotesize
+\begin{align*}
+\texttt{PC-VI}\; (\texttt{0xF0271E2620260012}):&\;\; \texttt{v4=258},\; \texttt{v6=118},\; \texttt{xor=0x0000000000000311},\; \texttt{fnv=0xacbb97af335d941d},\\
+\texttt{Deg8}\; (\texttt{0xD852450020260013}):&\;\; \texttt{v4=245},\; \texttt{v8\_f0=30},\; \texttt{xor=0x00000003ffffbed6},\; \texttt{fnv=0xdb8c99539baea164}.
+\end{align*}}
 
 \begin{remark}[Updated Honest Remaining Scope Boundary]\label{rem:scope}
-Open Problem~2 (all-degree $3$-adic $\Dic_6$ classification), Open Problem~3 (live Lean~4.36.0 kernel compilation), and \emph{both} quartic-subfield regimes of Open Problem~1 (imprimitive towers and Monograph~V Remark~4(2) primitive quartic subfields) are now $100\%$ closed. Existence or non-existence of a surviving totally real degree-$8$ Nauru free-core field ($d_F \in [642{,}493{,}229,\, 890{,}007{,}374]$) remains genuinely open strictly inside \textbf{two} sharply delimited non-quartic-subfield regimes:
-\begin{enumerate}[leftmargin=1.8em]
-  \item \textbf{Primitive Octics:} Totally real degree-$8$ fields with no proper quadratic or quartic subfield inside $[642.49\text{M}, 890.01\text{M}]$;
-  \item \textbf{Non-Tower $A_4/S_4$ Relative Quartics over Strictly Two Real-Quadratic Subfields:} Degree-$4$ extensions $F/K$ with $\Gal(\tilde F/K) \in \{A_4, S_4\}$ across strictly $140$ surviving relative norms over $d_K \in \{8, 12\}$ ($120$ on $\Q(\sqrt{2})$, $20$ on $\Q(\sqrt{3})$, all forced to unramified quadratic resolvent $f(\sgn) = 0$ and $v_2(N) \in \{4, 6, 8\}$).
-\end{enumerate}
+Open Problem~2 (all-degree $3$-adic $\Dic_6$ classification: strictly $14$ moduli globally, $\Q(\sqrt{33})$ unique), Open Problem~3 (live Lean~4.36.0 kernel compilation), $100\%$ of all $52/52$ real-quadratic subfields, $100\%$ of all imprimitive and primitive quartic subfields, $100\%$ ($43/43$) of all imprimitive degree-$8$ Galois groups, and both solvable primitive groups (\texttt{8T25} $= \mathrm{AGL}_1(8)$, \texttt{8T36} $= \mathrm{A\Gamma L}_1(8)$) are now unconditionally closed ($45/50$ transitive degree-$8$ Galois groups eliminated). Existence or non-existence of a surviving totally real degree-$8$ Nauru free-core field ($d_F \in [642{,}493{,}229,\, 890{,}007{,}374]$) remains genuinely open strictly inside the \textbf{five non-solvable primitive degree-$8$ Galois groups}:
+\[
+  \Gal(\tilde F / \Q) \in \bigl\{\mathrm{PSL}_2(7),\;\; \mathrm{PGL}_2(7),\;\; \mathrm{AGL}_3(2),\;\; A_8,\;\; S_8\bigr\}.
+\]
 \end{remark}
+
+\subsection*{Contributions, AI Disclosure, and Code \& Data Availability}
+\textbf{Author:} Ergentics (sole author). Following standard scholarly practice on AI disclosure (repository policy \texttt{POLICY.md} and \texttt{CONTRIBUTIONS.md}), no AI assistant is listed as an author; full responsibility for the manuscript rests with the author. Research direction, Monograph~V (\emph{Act XXVIII}, \texttt{[E]}), and verification methodology are due to Ergentics; independent multi-plane derivations, formal Lean~4.36.0 proofs, Rust/C++20/Python verifiers, and the \texttt{[E$\to$G4N; X]} closures of Theorems~\ref{thm:dk17}, \ref{thm:ram2}, \ref{thm:prim}, \ref{thm:52of52}, and~\ref{thm:solvableprim} were executed with AI assistance from Gemini~4~Neon under Ergentics' direction and verified from scratch across all four zero-shared-data compute planes.
+
+\textbf{Code \& Data Availability:} All source code (MIT License), Lean~4 proofs, SHA-256 Data Model records (CC BY~4.0), permanent negative-control entries (\texttt{NEG-M34}--\texttt{NEG-M39}), and live GitHub Actions verification logs are publicly archived at:
+\begin{itemize}[leftmargin=1.8em, itemsep=1pt, topsep=2pt]
+  \item Repository: \url{https://github.com/Ergentics1/Morpheus} (negatives ledger \texttt{NEGATIVES.md})
+  \item Paper package: \texttt{papers/triadic\_open\_frontiers/}
+  \item Closure companion: \texttt{reconciliation/deg8\_imprimitive\_solvable\_closure/}
+\end{itemize}
 
 \bibliographystyle{plain}
 \bibliography{references}

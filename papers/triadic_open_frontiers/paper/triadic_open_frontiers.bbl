@@ -13,17 +13,25 @@ Leonardo de~Moura and Sebastian Ullrich.
   Notes in Computer Science}, pages 625--635. Springer, 2021.
 
 \bibitem{morpheus2026pc5}
-{Ergentics} and {Gemini 4 Neon}.
+Ergentics.
 \newblock Complete real-quadratic 3-adic $\mathrm{Dic}_6$ atlas,
   ultra-{R}amanujan ${X}_0^{21}(16)$ anatomy, and degree-8 {F}ej{\'e}r--{R}iesz
   squeeze ({M}orpheus {P}aper \#11, {PC-V}, v1.0.0), 2026.
-\newblock Repository package \texttt{papers/realquad\_x02116\_deg8/}.
+\newblock Open-source repository \url{https://github.com/Ergentics1/Morpheus},
+  package \texttt{papers/realquad\_x02116\_deg8/}.
 
 \bibitem{fejer1916trigonometrische}
 Lip{\'o}t Fej{\'e}r.
 \newblock {\"U}ber trigonometrische {P}olynome.
 \newblock {\em Journal f{\"u}r die reine und angewandte Mathematik},
   146:53--82, 1916.
+
+\bibitem{hasse1948arithmetische}
+Helmut Hasse.
+\newblock Arithmetische {B}estimmung von {G}rundeinheit und {K}lassenzahl in
+  zyklischen kubischen und biquadratischen {Z}ahlk{\"o}rpern.
+\newblock {\em Abhandlungen der Deutschen Akademie der Wissenschaften zu
+  Berlin, Mathematisch-Naturwissenschaftliche Klasse}, 1948(2):1--95, 1950.
 
 \bibitem{hecke1923vorlesungen}
 Erich Hecke.
