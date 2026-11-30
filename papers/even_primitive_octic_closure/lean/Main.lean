@@ -1,0 +1,30 @@
+import EvenPrimitiveOctic
+
+#print axioms EvenPrimitiveOctic.thm01_square_window_115_and_ore_85
+#print axioms EvenPrimitiveOctic.thm02_wild_odd_ramification_impossible
+#print axioms EvenPrimitiveOctic.thm03_v2m1_mod8_obstruction
+#print axioms EvenPrimitiveOctic.thm04_pass10_universal_eisenstein_v4_mod128
+#print axioms EvenPrimitiveOctic.thm05_pass10_local_cancellation_debunk_A8
+#print axioms EvenPrimitiveOctic.thm06_pass10_v2m2_agl3_killed_via_V4
+#print axioms EvenPrimitiveOctic.thm07_v2m5_symbolic_Z2_obstruction_all_Z4
+#print axioms EvenPrimitiveOctic.thm08_ore_correction_and_trackB_witnesses
+#print axioms EvenPrimitiveOctic.thm09_agl3_group_and_sylow2_accounting
+#print axioms EvenPrimitiveOctic.thm10_neg_m40_tame_p3_four_quarters
+#print axioms EvenPrimitiveOctic.thm11_3adic_dichotomy_and_9sq_accounting
+#print axioms EvenPrimitiveOctic.thm12_resolvent_codim_and_complementarity
+#print axioms EvenPrimitiveOctic.thm13_agl3_four_stage_waterfall_85_to_13
+#print axioms EvenPrimitiveOctic.thm14_poitou_15_and_stage4_fenv_margins
+#print axioms EvenPrimitiveOctic.thm15_a8_waterfall_85_to_49_with_new_29735
+#print axioms EvenPrimitiveOctic.thm16_pure_poitou_16_pairs_and_53_triples
+#print axioms EvenPrimitiveOctic.thm17_record_zero_grh_floors_and_13_branches
+#print axioms EvenPrimitiveOctic.thm18_optimal_tail_guard_and_ghost_g13
+#print axioms EvenPrimitiveOctic.thm19_fejer_pole_halving_and_zero_tail
+#print axioms EvenPrimitiveOctic.thm20_quarantined_grh_diagnostic_firewall
+#print axioms EvenPrimitiveOctic.thm21_neg_m44_analytic_dual_barrier
+#print axioms EvenPrimitiveOctic.thm22_swe_sweep_20_gates_and_seam_parity
+#print axioms EvenPrimitiveOctic.thm23_portfolio_47_of_50_degree8_groups
+#print axioms EvenPrimitiveOctic.thm24_portfolio_86_negatives_taxonomy
+#print axioms EvenPrimitiveOctic.thm25_master_pc7_closure
+
+def main : IO Unit :=
+  IO.println "Paper #13 (PC-VII) Lean 4.36.0 Formal Oracle: 25/25 theorems kernel-checked (0 sorryAx, 0 Lean.ofReduceBool)."

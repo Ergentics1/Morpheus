@@ -85,6 +85,12 @@ CANONICAL_PAPERS: List[Tuple[str, str, str, str]] = [
         "papers/triadic_open_frontiers/paper/references.bib",
         "papers/triadic_open_frontiers/arxiv/triadic-open-frontiers-arxiv.tar.gz",
     ),
+    (
+        "Paper PC-VII (Even-Primitive Octic Closure & Portfolio Synthesis)",
+        "papers/even_primitive_octic_closure/paper/even_primitive_octic_closure.tex",
+        "papers/even_primitive_octic_closure/paper/references.bib",
+        "papers/even_primitive_octic_closure/arxiv/even-primitive-octic-closure-arxiv.tar.gz",
+    ),
 ]
 
 # Rule 5 frozen-baseline waiver for Horizon Synthesis Piece II (v0.4.0 immutable).
@@ -519,6 +525,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
     p4 = load_json("papers/arithmetic_frontiers_closure/data/arithmetic_frontiers_calibration.json")
     p5 = load_json("papers/realquad_x02116_deg8/data/realquad_x02116_deg8_calibration.json")
     p6 = load_json("papers/triadic_open_frontiers/data/triadic_open_frontiers_calibration.json")
+    p7 = load_json("papers/even_primitive_octic_closure/data/even_primitive_octic_calibration.json")
     d8 = load_json("reconciliation/deg8_imprimitive_solvable_closure/data/deg8_closure_calibration.json")
     w30 = load_json("papers/wp030_shape_propulsion/data/wp030_g4n_cycle1_calibration.json")
     w33 = load_json("papers/wp033_halo_tag_guidance/data/wp033_g4n_cycle1_calibration.json")
@@ -897,6 +904,82 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("Deg8Closure R1/P1 positive-control & SplitMix64 seam contract failed")
     checks += 1
 
+    # 6c. PC-VII <-> Deg8Closure / PC-VI even-primitive octic closure, record floors & SplitMix64 seams
+    p7_g = p7.get("gates", {})
+    p7_e1 = p7_g.get("E1_local_census_and_pass10", {})
+    p7_e2 = p7_g.get("E2_agl3_structure", {})
+    p7_e3 = p7_g.get("E3_agl3_waterfall", {})
+    p7_e4 = p7_g.get("E4_a8_waterfall", {})
+    p7_e5 = p7_g.get("E5_pairs_triples_and_record_floors", {})
+    p7_e6 = p7_g.get("E6_g13_grh_and_addendum_b", {})
+    p7_e7 = p7_g.get("E7_portfolio_meta", {})
+    p7_r1 = p7_g.get("R1_adversarial_swe_sweep_20", {})
+    p7_p1 = p7_g.get("P1_keyed_rcts_and_seams", {})
+
+    if not (
+        p7.get("all_gates_passed") is True
+        and p7_e1.get("total_squares") == 115
+        and p7_e1.get("ore_valid_squares") == 85
+        and p7_e1.get("thm1_v2m1_killed") == 22
+        and p7_e1.get("pass10_k4_unr_disc") == 229
+        and p7_e1.get("pass10_local_cancellation_mod8") == 1
+        and p7_e1.get("ore_x8_2x_2_odd_part") == 7565065
+    ):
+        errors.append("PC-VII local 85-square census & Pass #10 NEG-M41 seam mismatch")
+    checks += 1
+
+    if not (
+        p7_e2.get("agl3_order") == 1344
+        and p7_e2.get("affine_planes_v4") == 14
+        and p7_e2.get("tame3_pairs") == 672
+        and p7_e2.get("c01_ramified_patterns") == 10
+        and p7_e2.get("complementarity_all_hold") is True
+        and p7_e3.get("killed") == 72
+        and p7_e3.get("survivors_count") == 13
+        and p7_e3.get("poitou_15_passed") == 15
+        and p7_e3.get("neg_m44_dual_barrier_verified") is True
+    ):
+        errors.append("PC-VII AGL_3(2) structure, 72/85 waterfall, & NEG-M44 barrier seam mismatch")
+    checks += 1
+
+    if not (
+        p7_e4.get("total_killed") == 36
+        and p7_e4.get("survivors_count") == 49
+        and p7_e4.get("new_36th_kill_m") == 29735
+        and p7_e4.get("strict_nesting_13_subset_49_subset_85") is True
+        and p7_e5.get("record_floor_general") == 883130516
+        and p7_e5.get("record_floor_a8") == 883133187
+        and p7_e5.get("record_floor_agl3") == 883136904
+        and p7_e5.get("pure_poitou_pairs") == 16
+        and p7_e5.get("pure_poitou_triples") == 53
+        and p7_e5.get("triple_11_41_103_killed") is True
+    ):
+        errors.append("PC-VII A_8 36/85 closure (m=29735) & world-record Zero-GRH floor seam mismatch")
+    checks += 1
+
+    if not (
+        p7_e6.get("addendum_b_consensus_fnv") == "0x4d9d11e73f0943f9"
+        and p7_e6.get("quarantined_grh_above_dmax") is True
+        and p7_e7.get("canonical_papers_total") == 13
+        and p7_e7.get("degree8_groups_closed") == 47
+        and p7_e7.get("total_logged_negatives") == 86
+        and p7_e7.get("paper01_hexagon_id") == "hexagon:2611.01373v1"
+        and p7_r1.get("guards_passed") == 20
+        and p7_r1.get("misses") == 0
+    ):
+        errors.append("PC-VII portfolio synthesis, Addendum B FNV, & 20/20 SWE-sweep seam mismatch")
+    checks += 1
+
+    if not (
+        p7_p1.get("pass") is True
+        and p7_p1.get("order_invariant_replay") is True
+        and p7_p1.get("violations") == 0
+        and p7_p1.get("seam_xor_hex") == "0x0a442c9181a7757d"
+        and p7_p1.get("seam_fnv1a64_hex") == "0x70c5948db4506d68"
+    ):
+        errors.append("PC-VII P1 cross-language SplitMix64 seam contract failed")
+    checks += 1
+
     # 7. WP 030-035 <-> Horizon Synthesis headline invariant seams
     wp_hs_pairs = [
         (
@@ -927,7 +1010,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
             errors.append(f"{label} mismatch: {a_val} vs {b_val}")
         checks += 1
 
-    # 8. Lean 4.36.0 #print axioms coverage guard across all 13 projects
+    # 8. Lean 4.36.0 #print axioms coverage guard across all 14 projects
     lakefiles = sorted(ROOT.rglob("lakefile.toml"))
     ax_total = 0
     for lf in lakefiles:
@@ -941,13 +1024,13 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         if c < 7:
             errors.append(f"Lean project {proj.relative_to(ROOT)} has only {c} #print axioms audits")
         ax_total += c
-    if ax_total < 233:
-        errors.append(f"Expected >= 233 total #print axioms audits across 13 Lean projects, found {ax_total}")
+    if ax_total < 258:
+        errors.append(f"Expected >= 258 total #print axioms audits across 14 Lean projects, found {ax_total}")
     checks += 1
 
     if errors:
         return False, "; ".join(errors[:5])
-    return True, f"{checks} cross-paper seams verified (Paper#01<->PC-II..PC-VI<->Deg8Closure, WP030-035<->HS, {ax_total} Lean #print axioms)"
+    return True, f"{checks} cross-paper seams verified (Paper#01<->PC-II..PC-VII<->Deg8Closure, WP030-035<->HS, {ax_total} Lean #print axioms)"
 
 
 def gate_ci12_universal_lexicon() -> Tuple[bool, str]:
@@ -1032,7 +1115,7 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
         return False, "; ".join(errors[:5])
     return (
         True,
-        f"{len(workflows)} workflows ({uses_checked} SHA-pinned actions), {len(CANONICAL_PAPERS)}/9 release-asset triplets (PDF+arXiv+Hexagon), "
+        f"{len(workflows)} workflows ({uses_checked} SHA-pinned actions), {len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} release-asset triplets (PDF+arXiv+Hexagon), "
         f"{len(lakefiles)} Lean projects & {len(cargos)} Rust crates synchronized",
     )
 
