@@ -1,0 +1,11 @@
+name = "even_primitive_octic"
+version = "0.1.0"
+defaultTargets = ["EvenPrimitiveOctic", "even-primitive-octic-lean"]
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "EvenPrimitiveOctic"
+
+[[lean_exe]]
+name = "even-primitive-octic-lean"
+root = "Main"

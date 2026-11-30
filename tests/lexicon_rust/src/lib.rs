@@ -594,7 +594,7 @@ pub fn verify_all_six_gates() -> Result<String, String> {
         return Err("L1 alias collides with Tier-2 canonical term".into());
     }
 
-    // Gate L2: Live PC-IV, PC-V, PC-VI & Deg8Closure manuscripts/dossiers compliance (0 deprecated aliases).
+    // Gate L2: Live PC-IV..PC-VII & Deg8Closure manuscripts/dossiers compliance (0 deprecated aliases).
     for rel in [
         "papers/arithmetic_frontiers_closure/paper/arithmetic_frontiers_closure.tex",
         "papers/arithmetic_frontiers_closure/arithmetic_frontiers_closure.md",
@@ -602,6 +602,8 @@ pub fn verify_all_six_gates() -> Result<String, String> {
         "papers/realquad_x02116_deg8/realquad_x02116_deg8.md",
         "papers/triadic_open_frontiers/paper/triadic_open_frontiers.tex",
         "papers/triadic_open_frontiers/triadic_open_frontiers.md",
+        "papers/even_primitive_octic_closure/paper/even_primitive_octic_closure.tex",
+        "papers/even_primitive_octic_closure/even_primitive_octic_closure.md",
         "reconciliation/deg8_imprimitive_solvable_closure/README.md",
     ] {
         let txt = fs::read_to_string(root.join(rel)).map_err(|e| format!("read {}: {}", rel, e))?;

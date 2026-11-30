@@ -1,0 +1,436 @@
+\documentclass[11pt]{amsart}
+\pdfinfoomitdate=1
+\pdfsuppressptexinfo=-1
+\pdftrailerid{}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{mathtools,amssymb,graphicx,booktabs,enumitem,array,xcolor}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Even-Primitive Octic Closure, Fejer-Modulated Zero-Tail Bochner Compression, and a Thirteen-Paper Portfolio Synthesis of the Morpheus Program},
+  pdfauthor={Ergentics},
+  pdfkeywords={totally real octic fields, Poitou-Odlyzko explicit formula, Fejer-modulated Bochner kernel, AGL3(2) resolvents, alternating group A8, local 2-adic obstructions, optimal tail-guard calculus, Lean 4 formal verification, portfolio meta-analysis}
+}
+\pdfinfo{/Producer () /Creator ()}
+\usepackage{microtype}
+\numberwithin{equation}{section}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{explainer}[theorem]{Human-Readable Explainer}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\calO}{\mathcal{O}}
+\newcommand{\frp}{\mathfrak{p}}
+\newcommand{\frP}{\mathfrak{P}}
+\newcommand{\Gal}{\operatorname{Gal}}
+\newcommand{\Frob}{\operatorname{Frob}}
+\newcommand{\cod}{\operatorname{cod}}
+\newcommand{\disc}{\operatorname{disc}}
+\newcommand{\sech}{\operatorname{sech}}
+\newcommand{\AGL}{\mathrm{AGL}}
+\newcommand{\PSL}{\mathrm{PSL}}
+\newcommand{\PGL}{\mathrm{PGL}}
+\newcommand{\GL}{\mathrm{GL}}
+
+\begin{document}
+
+\title[Even-Primitive Octic Closure \& Morpheus Portfolio Synthesis]{Even-Primitive Octic Closure, Fej\'er-Modulated Zero-Tail Bochner Compression, and a Thirteen-Paper Portfolio Synthesis of the Morpheus Program}
+
+\author{Ergentics}
+\date{November 2026}
+\subjclass[2020]{Primary 11R42, 11R29; Secondary 11S15, 11R32, 11Y40}
+\keywords{totally real octic fields, Poitou--Odlyzko explicit formula, Fej\'er-modulated Bochner kernel, $\AGL_3(2)$ resolvents, alternating group $A_8$, local $2$-adic obstructions, optimal tail-guard calculus, Lean~4 formal verification, portfolio meta-analysis}
+
+\begin{abstract}
+Starting from the Remark~7 boundary of the Morpheus degree-$8$ Nauru free-core program---where all $43$ imprimitive transitive groups and $4$ of $7$ primitive subgroups of $S_8$ ($\AGL_1(8)$, $\mathrm{A\Gamma L}_1(8)$, $\PSL_2(7)$, $\PGL_2(7)$) are unconditionally eliminated without the Generalized Riemann Hypothesis (GRH), leaving $47/50$ ($94.0\%$) of all degree-$8$ transitive groups closed and confining any surviving field to $\{\AGL_3(2), A_8, S_8\}$ inside $d_F \in [883{,}114{,}509;\, 890{,}007{,}374]$---we reconcile two Remark~8 research threads (\texttt{WP~092} and the Even-Primitive Octic Square Sieve Addendum), upgrade all static formalizations to live kernel-compiled Lean~4.36.0, establish \textbf{six new unconditional Zero-GRH breakthroughs}, and present a \textbf{thirteen-paper portfolio synthesis, meta-analysis, and ADPIE retrospective} equipped with self-contained human-readable explainers woven throughout every section.
+
+First, we establish exact local $2$-adic and $3$-adic laws over all $85$ Ore-valid integer squares $d_F = m^2$ ($m \in [29{,}718;\, 29{,}832]$, $v_3(m) \in \{0,2\}$): eliminating all $22$ squares with $2 \parallel m$ on both $\AGL_3(2)$ and $A_8$; auditing and \textbf{refuting locally} the naive Pass~\#10 ($4 \parallel m$) heuristic on $A_8$ via exact $\Q_2$ cancellation $d(K_4^{\mathrm{unr}}) \cdot d(E_4)/16 \equiv 5 \cdot 5 \equiv 1 \pmod 8$ (\texttt{NEG-M41}, while killing all $10$ rigorously on $\AGL_3(2)$); and proving symbolically over all $\Z^4$ in Lean~4.36.0 that $v_2(m) = 5$ eliminates $[(1,4),(4,1)]$ modulo $8{,}192$.
+Second, we certify the non-circular four-stage $\AGL_3(2)$ resolvent and complementarity waterfall ($72/85 = 84.71\%$ killed, leaving strictly $13$ odd squarefree squares coprime to $30{,}030$), auditing the exact four-quarter tame $p = 3$ partition ($4 \times 168 = 672$, \texttt{NEG-M40}) and proving an exact \textbf{analytic dual barrier (\texttt{NEG-M44})} demonstrating why the $13$ survivors resist analytic explicit-formula sieves without GRH or degree-$7/8$ geometry of numbers.
+Third, combining Fej\'er-modulated kernels $\Phi_N(\omega u)\, H(u/b)$, Odlyzko's half-cosine kernel $H_{\mathrm{odl}}$, and a new closed-form \textbf{optimal tail-guard calculus} $\beta^*(Q) = 1/\ln Q$ ($\sech(0.11 u)$ at $Q_{\max} = 400{,}000$, $10.28\times$ less costly than $\sech(0.32 u)$ at $150{,}000$ with strictly zero negative tail to $\infty$), we lift all three unconditional Zero-GRH floors to new records: \textbf{$d_F \ge 883{,}130{,}516$} globally ($+16{,}007$ over Remark~7; open width $6{,}876{,}858$, a $97.2216\%$ collapse from $642{,}493{,}229$), \textbf{$d_F \ge 883{,}133{,}187$} on $A_8$, and \textbf{$d_F \ge 883{,}136{,}904$} on $\AGL_3(2)$.
+Fourth, we achieve a \textbf{new 36th unconditional $A_8$ square elimination} ($m = 29{,}735 = 5 \cdot 19 \cdot 313$, $d_F = 884{,}170{,}225$, lifting $A_8$ closure to $36/85 = 42.35\%$, strictly $49$ survivors with strict nesting $13 \subset 49 \subset 85$), nearly double the clearance on $m = 29{,}740$ ($+118{,}549$), and certify $16$ pairs and $53$ zero-circularity pure-Poitou triples ($\lambda = 0$, including $(11, 41, 103)$).
+Every result is independently verified across four zero-shared-cache compute planes---Pure Python~3.12 stdlib, zero-crate Pure Rust, freestanding zero-heap dual-compiler (\texttt{g++}/\texttt{clang++}) hardware-\texttt{FENV} C++20 ($58/58$ sparse certificates), and live Lean~4.36.0 ($25/25$ theorems, $0$ \texttt{sorryAx}, $0$ \texttt{Lean.ofReduceBool})---reaching bit-exact three-plane \texttt{SplitMix64} seam consensus (\texttt{xor=0x0a442c9181a7757d}, \texttt{fnv=0x70c5948db4506d68}).
+\end{abstract}
+
+\maketitle
+
+% ============================================================================
+\section{Introduction, Reader's Compass, and Reconciliation Ledger}\label{sec:intro}
+% ============================================================================
+
+Every research program eventually reaches a moment where its frontier narrows so sharply that two distinct mathematical instruments---algebraic number theory in finite local rings and harmonic analysis over infinite sums of prime powers---must lock together with zero tolerance for imprecision. In the Morpheus program, that moment begins with Paper~\#01 (\emph{Prime Cadences}, published on Hexagon Math as \texttt{hexagon:2611.01373v1}~\cite{morpheus2026p1}) and advances across Papers~\#08--\#12 (\texttt{PC-II} through \texttt{PC-VI}~\cite{morpheus2026pc2,morpheus2026pc3,morpheus2026pc4,morpheus2026pc5,morpheus2026pc6}) to the Remark~7 boundary of the degree-$8$ totally real Nauru free-core problem.
+
+By the end of Paper~\#12 (\texttt{PC-VI}~\cite{morpheus2026pc6}) and the subsequent Remark~7 primitive reduction, all $43$ imprimitive transitive subgroups of $S_8$ (via complete $52/52$ real-quadratic subfield closure and unfiltered quartic Hunter--Minkowski elimination) and $4$ of the $7$ primitive subgroups ($\mathrm{8T25} = \AGL_1(8)$, $\mathrm{8T36} = \mathrm{A\Gamma L}_1(8)$, $\mathrm{8T37} = \PSL_2(7)$, and $\mathrm{8T43} = \PGL_2(7)$) have been closed unconditionally without GRH. In the classification of Butler and McKay~\cite{butler1983transitive}, \textbf{$47$ of $50$ ($94.0\%$) transitive degree-$8$ Galois groups are unconditionally ruled out}. Any hypothetical totally real degree-$8$ Nauru free-core field $F$---characterized by $|\zeta_F(-1)| = 1{,}536$, $\mathrm{Ram}_{\mathrm{fin}} = \varnothing$, $I = 1$, and small-norm constraints
+\begin{equation}\label{eq:nauru-spec}
+  c_2(F) = 1, \qquad c_3(F) = c_4(F) = c_5(F) = c_7(F) = c_8(F) = c_9(F) = 0
+\end{equation}
+---must therefore have Galois group $G = \Gal(\tilde{F}/\Q) \in \{\mathrm{8T48} = \AGL_3(2),\, \mathrm{8T49} = A_8,\, \mathrm{8T50} = S_8\}$ and discriminant inside the Remark~7 interval
+\begin{equation}\label{eq:r7-window}
+  d_F \in [883{,}114{,}509;\; 890{,}007{,}374], \qquad d_{\max} = \bigl(1536 \cdot (2\pi^2)^8 \cdot \tfrac{3}{4}\bigr)^{2/3} \approx 890{,}007{,}374.15.
+\end{equation}
+
+\begin{explainer}[What Are We Actually Trying to Prove, and Why Does It Matter?]\label{exp:compass}
+In \emph{Cosmos}, Carl Sagan reminded readers that the deepest scientific voyages are maps of what nature forbids as much as what nature allows~\cite{sagan1980cosmos}. Here we are hunting for a rare arithmetic jewel: a totally real number field $F$ of degree $8$ (meaning a number system generated by a degree-$8$ polynomial whose eight roots all lie on the real number line) whose prime-factorization ``fingerprint'' matches the exact geometry of the $24$-vertex Nauru graph from Paper~\#01~\cite{morpheus2026p1}.
+
+Think of the discriminant $d_F$ as the \emph{gravitational mass} of such a field, and the prime-norm counts $c_q(F)$ as the \emph{spectral lines} emitted when ordinary rational primes $p = 2, 3, 5, 7, \dots$ split inside $F$. The Nauru conditions~\eqref{eq:nauru-spec} demand an eerily quiet low-frequency spectrum: exactly one prime ideal of norm $2$, and complete silence at norms $3, 4, 5, 7, 8, 9$. Two opposing laws then place $d_F$ inside a cosmic vise:
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{The Ceiling (Dedekind Zeta Residue):} The requirement $|\zeta_F(-1)| = 1{,}536$ via the functional equation forces $d_F \le d_{\max} \approx 890.01\text{ million}$, and every small prime ideal that \emph{does} appear pushes that ceiling even lower through its Euler factor $(1 - q^{-2})^{2/3}$.
+  \item \textbf{The Floor (Poitou--Odlyzko Explicit Formula):} Just as a star cannot shine below a minimum core temperature, a totally real degree-$8$ field cannot exist below a minimum discriminant determined by Fourier-positive test kernels~\cite{odlyzko1976lower,odlyzko1977lower2,poitou1977petits}. Any extra small prime ideal pushes the floor \emph{upward}.
+\end{itemize}
+Whenever the floor rises above the ceiling, no such number field can exist anywhere in mathematics. Across the twelve preceding Morpheus papers, that vise collapsed $97.2\%$ of the original search corridor and closed $47$ of the $50$ possible symmetry groups of an eight-root polynomial. In this thirteenth paper (\texttt{PC-VII}), we attack the two \emph{even-permutation} symmetry groups that remain---$\AGL_3(2)$ (the symmetry group of a $3$-dimensional binary cube) and $A_8$ (all even shuffles of $8$ roots)---whose discriminants are forced to be \textbf{perfect squares} $d_F = m^2$, turning an ocean of $6.9$ million integers into a countable archipelago of exactly $85$ islands.
+\end{explainer}
+
+\subsection{Reconciling Two Remark~8 Threads and Six New Unconditional Breakthroughs}
+
+Two independent Remark~8 manuscripts converged on this boundary from complementary directions:
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Working Paper \texttt{WP~092}} (Fej\'er-modulated Bochner compression, $50$ pure-Poitou triples at $\lambda = 0$, $13$-branch compression lifting the general floor to $883{,}124{,}194$, and a $20$-gate adversarial SWE-sweep exposing Ghost~\texttt{G13} and the Pass~\#10 audit);
+  \item \textbf{Addendum~B} (Even-Primitive Octic Square Sieve Monograph Addendum: complete $85$-square local $2$-/$3$-adic classification, Pass~\#10 refutation on $A_8$, four-stage $\AGL_3(2)$ waterfall eliminating $72/85$ squares to $13$ survivors, $A_8$ Euler/ZT pinch eliminating $35/85$ squares to $50$ survivors, $2$-level $c_{11} \ge 1$ tightening to $883{,}121{,}796$ / $883{,}127{,}699$ / $883{,}124{,}773$, and an offline static Lean~4 artifact).
+\end{enumerate}
+
+Rather than merely concatenating these documents, Paper~\#13 (\texttt{PC-VII}) reconciles every discrepancy transparently (preserving five new negative findings \texttt{NEG-M40}--\texttt{NEG-M44}), compiles all formal theorems live under Lean~4.36.0, and drives the unconditional Zero-GRH frontier past both inputs with \textbf{six new breakthroughs} summarized in Table~\ref{tab:master-pc7}.
+
+\begin{table}[ht]
+\centering
+\caption{Master reconciliation and frontier-advance ledger for Paper~\#13 (\texttt{PC-VII}): comparing Remark~7, Addendum~B, \texttt{WP~092}, and our unified four-plane verified Zero-GRH results.}
+\label{tab:master-pc7}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+Metric / Frontier Target & Remark~7 & Add.\ B & \texttt{WP~092} & \textbf{PC-VII (This Paper)} & Advance / Status \\
+\midrule
+Global Zero-GRH floor ($S_8$ incl.) & $883{,}114{,}509$ & $883{,}121{,}796$ & $883{,}124{,}194$ & $\mathbf{883{,}130{,}516}$ & $+16{,}007$ vs.\ R7; $+6{,}322$ vs.\ WP092 \\
+Global open width ($d_{\max} - \text{floor}$) & $6{,}892{,}865$ & $6{,}885{,}578$ & $6{,}883{,}180$ & $\mathbf{6{,}876{,}858}$ & $97.2216\%$ collapse from $642.49\text{M}$ \\
+$A_8$ even-primitive floor & $883{,}114{,}509$ & $883{,}127{,}699$ & --- & $\mathbf{883{,}133{,}187}$ & $+18{,}678$ vs.\ R7; $+5{,}488$ vs.\ Add.\ B \\
+$\AGL_3(2)$ $F_8$ companion floor & $883{,}114{,}509$ & $883{,}124{,}773$ & --- & $\mathbf{883{,}136{,}904}$ & $+22{,}395$ vs.\ R7; $+12{,}131$ vs.\ Add.\ B \\
+$\AGL_3(2)$ squares killed / surv. & $0 / 85$ & $72 / 13$ & --- & $\mathbf{72 / 13}$ ($84.71\%$) & $15/15$ Poitou + $4/4$ Stage-4 + \texttt{NEG-M44} \\
+$A_8$ squares killed / surv. & $0 / 85$ & $35 / 50$ & --- & $\mathbf{36 / 49}$ ($42.35\%$) & \textbf{NEW $m = 29{,}735$} ($13 \subset 49 \subset 85$) \\
+$m = 29{,}740$ clearance ($> 29740^2$) & open & $+60{,}011$ & --- & $\mathbf{+118{,}549}$ & Nearly $2\times$ stronger ($+206{,}903$ on $\{27,243\}$) \\
+Pure-Poitou triples ($\lambda = 0$) & --- & --- & $50$ & $\mathbf{53}$ (+$16$ pairs) & $+3$ new triples incl.\ $(11, 41, 103)$ \\
+Tail-guard efficiency ($Q_{\max}, \beta$) & $150\mathrm{k}, 0.32$ & $150\mathrm{k}, 0.32$ & $150\mathrm{k}, 0.18$ & $\mathbf{400\mathrm{k}, 0.11}$ & $10.28\times$ cheaper; zero neg.\ tail to $\infty$ \\
+Lean~4 formalization & static & static ($36$) & --- & \textbf{Live 4.36.0 ($25$)} & $0$ \texttt{sorryAx}, $0$ \texttt{ofReduceBool}, $\forall \Z^4$ proofs \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ============================================================================
+\section{The 85-Square Census, Local 2-/3-Adic Laws, and the Pass~\#10 Mirror}\label{sec:local}
+% ============================================================================
+
+Whenever $G = \Gal(\tilde{F}/\Q) \subseteq A_8$, the discriminant $d_F$ is a perfect square $d_F = m^2$ in $\Z$. Inside the Remark~7 interval~\eqref{eq:r7-window}, the integer square root lies in $m \in [29{,}718;\, 29{,}832]$ ($115$ consecutive integers, since $29{,}717^2 = 883{,}100{,}089 < 883{,}114{,}509 \le 29{,}718^2 = 883{,}159{,}524$ and $29{,}832^2 = 889{,}948{,}224 \le 890{,}007{,}374 < 29{,}833^2 = 890{,}007{,}889$).
+
+By the Nauru condition $c_3(F) = c_9(F) = 0$, every prime ideal above $3$ has residue degree $f_i \ge 3$. Wild ramification at any odd prime $p \in \{3,5,7\}$ requires $p \mid e_i$ together with $f_i \ge 3$ ($p = 3$) or $f_i \ge 2$ ($p \in \{5,7\}$), forcing $e_i f_i \ge 9, 10, 14 > 8$; thus \textbf{wild ramification is universally impossible at every odd prime $p \ge 3$}. At $p = 3$, tame ramification forces $e_i \mid 2$ and hence either unramified splitting ($v_3(m) = 0$, with the odd $8$-cycle $[(1,8)]$ excluded from $A_8$, leaving $\{81, 81\}$ or $\{27, 243\}$) or $[(2,4)]$ ($v_3(d_F) = 4$, i.e., $v_3(m) = 2$). Eliminating the $30$ multiples of $3$ with $v_3(m) \in \{1, \ge 3\}$ leaves exactly \textbf{$85$ Ore-valid squares}~\cite{ore1928newtonsche}, stratified by exact valuation histograms:
+\[
+  v_2(m) : \{0{:}42,\; 1{:}22,\; 2{:}10,\; 3{:}6,\; 4{:}2,\; 5{:}2,\; 7{:}1\},
+  \qquad
+  v_3(m) : \{0{:}76,\; 2{:}9\}.
+\]
+Because $d_F = m^2$ is a global rational square, the local discriminant of the \'etale $\Q_p$-algebra $F \otimes_\Q \Q_p$ must lie in $(\Q_p^\times)^2$ at every prime $p$~\cite{serre1979local}. At $p = 2$, a $2$-adic unit $u \in \Z_2^\times$ is a square if and only if $u \equiv 1 \pmod 8$, and exhaustive enumeration of degree-$8$ partitions $(e_i, f_i)$ satisfying $c_2 = 1$, $c_4 = c_8 = 0$ leaves strictly five Nauru splittings: $[(1,1),(1,7)]$, $[(1,6),(2,1)]$, $[(1,5),(3,1)]$, $[(1,4),(4,1)]$, and $[(8,1)]$.
+
+\begin{theorem}[Complete $2 \parallel m$ Local $2$-Adic Obstruction --- $22/22$ Killed on $\AGL_3(2)$ and $A_8$]\label{thm:v2m1}
+Every square $d_F = m^2$ with $v_2(m) = 1$ ($v_2(d_F) = 2$; all $22$ squares in $[29{,}718;\, 29{,}832]$) is unconditionally impossible for any Galois group $G \subseteq A_8$.
+\end{theorem}
+
+\begin{proof}
+Under $v_2(d_F) = 2$, only two Nauru $2$-adic splittings have $v_2 \le 2$:
+\begin{enumerate}[leftmargin=1.8em]
+  \item $[(1,6),(2,1)]$ ($K_6^{\mathrm{unr}} \times E_2$): The unique unramified sextic $K_6^{\mathrm{unr}} = \Q_2[x]/(x^6+x+1)$ has unit discriminant $d(K_6^{\mathrm{unr}}) \equiv 5 \pmod 8$. Among the $6$ totally ramified quadratic extensions of $\Q_2$~\cite{jones2006database}, four carry odd valuation $v_2 = 3$ (impossible for $d_F = m^2$), while the two $v_2 = 2$ fields $\Q_2(\sqrt{-1})$ ($d = -4$) and $\Q_2(\sqrt{3})$ ($d = 12$) satisfy $d(E_2)/4 \in \{7, 3\} \pmod 8$. Hence $d(K_6^{\mathrm{unr}} \times E_2)/4 \in \{5 \cdot 7, 5 \cdot 3\} = \{3, 7\} \not\equiv 1 \pmod 8$ (equivalently, inertia $I_2$ is generated by a single odd transposition outside $A_8$).
+  \item $[(1,5),(3,1)]$ ($K_5^{\mathrm{unr}} \times E_3$): Since $u \mapsto u^3$ is bijective on $(\Z/8\Z)^\times = \{1,3,5,7\}$, Hensel's lemma makes $E_3 = \Q_2(2^{1/3})$ unique, with $\disc(x^3 - 2) = -108 = 4 \cdot (-27)$ and $-27 \equiv 5 \pmod 8$. Multiplying by $d(K_5^{\mathrm{unr}}) \equiv 1 \pmod 8$ ($x^5 + x^2 + 1$) yields $d(K_5^{\mathrm{unr}} \times E_3)/4 \equiv 5 \not\equiv 1 \pmod 8$ (equivalently, $2 \equiv -1 \pmod 3$ forces $\Frob_2$ to invert the $3$-cycle $I_2$, producing odd cycle type $(1,2,5) \notin A_8$). \qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{theorem}[Audit of Pass~\#10 ($4 \parallel m$): Refuted Locally on $A_8$ (\texttt{NEG-M41}), Killed on $\AGL_3(2)$]\label{thm:pass10}
+Under $c_2 = 1$, $c_4 = c_8 = 0$, the valuation $v_2(d_F) = 4$ uniquely forces the splitting $[(1,4),(4,1)]$ ($K_4^{\mathrm{unr}} \times E_4$), where $E_4/\Q_2$ is totally ramified quartic of Eisenstein form $x^4 + 2c_3 x^3 + 2c_2 x^2 + 2c_1 x + 2c_0$ with $c_1, c_0$ odd.
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Universal $\Z^4$ Eisenstein Residue and Local Cancellation on $A_8$ (\textup{\texttt{NEG-M41}}):} For \emph{all} integers $(c_3, c_2, c_1, c_0) \in \Z^4$ with $c_1, c_0$ odd, the polynomial discriminant satisfies
+  \begin{equation}\label{eq:pass10-mod128}
+    \disc(x^4 + 2c_3 x^3 + 2c_2 x^2 + 2c_1 x + 2c_0) \equiv 80 \pmod{128}, \quad\text{i.e., } d(E_4)/16 \equiv 5 \pmod 8
+  \end{equation}
+  (proved universally over $\Z^4$ in Lean~4.36.0 theorem \textup{\texttt{thm04}}). However, the unramified companion $K_4^{\mathrm{unr}} = \Q_2[x]/(x^4 + x + 1)$ carries exact discriminant $229 \equiv 5 \pmod 8$! Their product cancels the non-square residue identically:
+  \begin{equation}\label{eq:pass10-cancel}
+    d(K_4^{\mathrm{unr}} \times E_4)/16 \equiv 5 \cdot 5 = 25 \equiv 1 \pmod 8 \in (\Q_2^\times)^2.
+  \end{equation}
+  Explicitly, $(x^4 + x + 1)(x^4 + 2x + 2)$ has $d/16 = 229 \cdot 101 \equiv 1 \pmod 8$ and decomposition group $D_2 = C_4 \times_{C_2} S_4 \subset A_8$ (order $48$, forcing $c_{16} = 1$). Consequently, the naive Pass~\#10 local kill heuristic is \emph{false on $A_8$}: after Euler/ZT filtering eliminates $6/10$ squares, four $v_2(m) = 2$ squares ($29{,}756, 29{,}764, 29{,}772, 29{,}788$) survive on $A_8$.
+  \item \textbf{Complete Local and Resolvent Elimination on $\AGL_3(2)$ ($10/10$ Killed):} If the inertia group $I_2(E_4)$ were a $2$-group, nilpotency would force a quadratic subextension $K^{\mathrm{unr}} \subset L \subset E_4 K^{\mathrm{unr}}$ with $v_2(d(E_4)) \ge 2(2) + 2 = 6 > 4$~\cite{serre1979local}. Thus $I_2(E_4) \cong A_4$, whose $3$-cycle fixes $4 + 1 = 5$ roots of $K_4^{\mathrm{unr}} \times E_4$, contradicting the universal invariant $\mathrm{ord3\_fix}(\AGL_3(2)) = \{2\}$ (and confirmed by exhaustive $70$-subset audit: the maximal pointwise stabilizer of any $4$-subset in $\AGL_3(2)$ is $V_4$ of order $4$ on the $14$ affine planes). Independently, Stage~1 below kills all $10$ via the septic resolvent $F_7$ ($c_2(F_7) = 2 \implies d(F_7) \ge 1.724\text{B} > d_{\max}$).
+\end{enumerate}
+\end{theorem}
+
+\begin{explainer}[The Local Mirror That Cancelled Pass~\#10]\label{exp:pass10}
+Why did Pass~\#10 look like an instant knockout at first glance, and how did our clean-room audit catch the mistake? Imagine weighing a locked trunk in two halves. You weigh the ramified quartic half $E_4$ across all $64$ possible parity patterns and find that its $2$-adic sign is \emph{always} $5 \pmod 8$---never the square residue $1 \pmod 8$. It is overwhelmingly tempting to declare victory and cross off all ten $4 \parallel m$ squares on $A_8$!
+
+But a number field's discriminant is the \emph{product} of its pieces. Sitting quietly next to $E_4$ is the unramified quartic $K_4^{\mathrm{unr}}$ defined by $x^4 + x + 1$, whose discriminant is $229 = 28 \cdot 8 + 5 \equiv 5 \pmod 8$. Because $5 \times 5 = 25 \equiv 1 \pmod 8$, the two non-square residues act like two identical mirrors facing one another: each flips parity, and together they cancel back into a perfect $2$-adic square! On the huge group $A_8$, nothing forbids that mirror cancellation. Yet on the crystalline binary-cube group $\AGL_3(2)$, a second, purely geometric law intervenes: an order-$3$ rotation of $E_4$ must leave $5$ of the $8$ vertices untouched, whereas every order-$3$ symmetry of a $3$-dimensional cube fixes an axis of strictly $2$ vertices. So the same $10$ squares live on $A_8$ (with $4$ surviving Euler filtering) and die completely on $\AGL_3(2)$. Catching \texttt{NEG-M41} prevented a false theorem from entering the literature and exemplifies why Morpheus treats every refuted hypothesis as a landmark of discovery.
+\end{explainer}
+
+\begin{theorem}[Universal Symbolic $\Z_2$ Obstruction at $v_2(m) = 5$ and Complete Local Witnesses]\label{thm:v2m5}
+Every totally ramified quartic $E_4/\Q_2$ with $v_2(d(E_4)) = 10$ has Eisenstein normal form $x^4 + 4a_1 x^3 + 4b_1 x^2 + 8c_1 x + 2d_1$ with $a_1, d_1$ odd. For \emph{all} $(a_1, b_1, c_1, d_1) \in \Z^4$ with $a_1, d_1$ odd (proved universally over $\Z^4$ in Lean~4.36.0 theorem \textup{\texttt{thm07}}),
+\begin{equation}\label{eq:v2m5-mod8192}
+  \frac{\disc(x^4 + 4a_1 x^3 + 4b_1 x^2 + 8c_1 x + 2d_1)}{1024} \equiv 5 + 2d_1^3 + 4b_1 \in \{3, 7\} \pmod 8.
+\end{equation}
+Multiplying by $d(K_4^{\mathrm{unr}}) \equiv 5 \pmod 8$ gives $d(K_4^{\mathrm{unr}} \times E_4)/1024 \in \{7, 3\} \not\equiv 1 \pmod 8$. Thus $[(1,4),(4,1)]$ is unconditionally impossible at $v_2(m) = 5$ on both $\AGL_3(2)$ and $A_8$: the two squares $m \in \{29{,}728,\, 29{,}792\}$ must realize $[(8,1)]$ uniquely (and do not force $c_{16} = 1$). Every remaining non-obstructed stratum admits an explicit local witness inside $\AGL_3(2) \subset A_8$, including the corrected Ore polynomial $x^8 + 2x + 2$ at $v_2(m) = 4$ (whose exact odd discriminant factor is $2^{23} - 7^7 = 7{,}565{,}065 \equiv 1 \pmod 8$) and the unique untwisted $3$-adic splitting $[(2,4)]$ via $K_4^{\mathrm{unr}}(\sqrt{3})$ ($d/81 \equiv 1 \pmod 3$, forcing $c_{81} = 1, c_{27} = 0$, whereas twisted $K_4^{\mathrm{unr}}(\sqrt{3\alpha})$ has $d/81 \equiv 2 \pmod 3$ outside $A_8$).
+\end{theorem}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_even_square_atlas.pdf}
+\caption{Complete $85$-square even-primitive elimination atlas stratified by $(v_2(m), v_3(m))$ over $m \in [29{,}718;\, 29{,}832]$, contrasting $\mathrm{8T48} = \AGL_3(2)$ ($72/85$ killed, $13$ survive) against $\mathrm{8T49} = A_8$ ($36/85$ killed including the new $m = 29{,}735$ closure, $49$ survive), with the Pass~\#10 (\texttt{NEG-M41}) audit verdict.}
+\label{fig:atlas}
+\end{figure}
+
+% ============================================================================
+\section{The \texorpdfstring{$\AGL_3(2)$}{AGL3(2)} Four-Stage Resolvent Waterfall \texorpdfstring{($72/85$ Killed)}{(72/85 Killed)} and \texorpdfstring{\texttt{NEG-M44}}{NEG-M44}}\label{sec:agl3}
+% ============================================================================
+
+The affine general linear group $G = \AGL_3(2) = V_8 \rtimes \GL_3(2)$ ($|G| = 1{,}344 \subset A_8$, $11$ conjugacy classes $\mathrm{C00}$--$\mathrm{C10}$) possesses an extraordinary resolvent tower absent from $A_8$. Because $F$ is totally real, complex conjugation is trivial in $G$, so every resolvent subfield $R \subseteq \tilde{F}$ is automatically totally real and obeys unconditional Poitou--Odlyzko lower bounds~\cite{odlyzko1977lower2,poitou1977petits}. Exhaustive subgroup construction identifies:
+\begin{itemize}[leftmargin=1.6em]
+  \item Two non-conjugate index-$7$ quotient resolvents $F_7, F_7^*$ (each with Galois group $\PSL_2(7) \subset A_7$, forcing $d(F_7)$ and $d(F_7^*)$ to be perfect squares);
+  \item A unique index-$14$ affine-plane resolvent $F_{14} = \mathrm{AffPlane}_{14} = \tilde{F}^{V_4 \rtimes S_4^{\mathrm{pl}}}$, quadratic over $F_7^*$ and unramified over $F_7^*$ at every $\mathrm{C01}$ transvection prime.
+\end{itemize}
+
+\begin{explainer}[The Quotient Prism and the Complementarity Trap]\label{exp:prism}
+Because $A_8$ is a simple group, it cannot be folded onto any smaller shadow: you can only study an $A_8$ field directly in degree~$8$. By contrast, $\AGL_3(2)$ acts on the $8$ corners of a $3$-dimensional binary cube $\F_2^3$. Forget where the origin sits and watch only the $7$ nonzero directions: you get a degree-$7$ shadow field $F_7$. Watch the $7$ dual hyperplanes through the origin: you get the dual shadow $F_7^*$. Watch all $14$ affine planes (each pair of opposite faces of the cube): you get the degree-$14$ crystal $\mathrm{AffPlane}_{14}$.
+
+This resolvent tower works like an astronomical spectrograph. A prime $p$ that looks completely innocent inside the degree-$8$ field $F$ can splinter into telltale norm-$p$ lines inside $F_7$ or $F_{14}$. Even better, across all $11$ symmetry classes of $\AGL_3(2)$, every prime $p \ge 3$ obeys an exact conservation law:
+\[
+  c_p(F) + c_p(F_7) \ge 1.
+\]
+No unramified or $\mathrm{C01}$-ramified prime can stay invisible in \emph{both} $F$ and $F_7$ at the same time! Either it leaves a residue-degree-$1$ track in $F$ (tightening the Euler ceiling), or it leaves a track in $F_7$ (raising the degree-$7$ Poitou floor). By contrast, our audit discovered that the same law \emph{fails} between $F$ and $F_{14}$ on conjugacy class $\mathrm{C08}$ (cycle type $(2,6)$ on $F$ and $(2,3,3,6)$ on $F_{14}$, where $c_p(F) = c_p(F_{14}) = 0$, logged as \texttt{NEG-M43}). Respecting that exact boundary is what turns the four-stage waterfall into an airtight proof.
+\end{explainer}
+
+\begin{theorem}[Universal Resolvent Divisibility, Tame-$3$ Four Quarters (\texttt{NEG-M40}), and Stages~1--3 ($68/85$ Killed)]\label{thm:agl3-s123}
+Let $F$ be a totally real degree-$8$ Nauru free-core field with $\Gal(\tilde{F}/\Q) = \AGL_3(2)$.
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Universal Divisibility and Small-Prime Forcing:} Across all $11$ conjugacy classes, all $225$ Sylow-$2$ subgroups ($57$ transitive in $22$ conjugacy classes), and all wild inertia candidates $I_2$, exact Artin-conductor evaluation confirms $\cod_7 \le \cod_8$, $\cod_{7^*} \le \cod_8$, and $\cod_{14} \le 2\cod_8$ termwise ($\max \Delta = 0$), establishing $d(F_7) \mid d_F$, $d(F_7^*) \mid d_F$, and (for odd $m$) $d(F_{14}) \mid d_F^2$, hence $d(F_{14})^{1/14} \le m^{2/7} \le 18.988244$. Both $F_7$ and $F_7^*$ unconditionally satisfy $c_3, c_9, c_5, c_7 \ge 1$, giving base floor $\mathrm{LB}_7(3,9,5,7) > 79.80\mathrm{M}$ ($79.99\mathrm{M}$ with $c_{128}(F_7) = 1$) and kill floors $\mathrm{LB}_7(2,2,\dots) > 1.724\mathrm{B}$, $\mathrm{LB}_7(2,4,\dots) > 979.5\mathrm{M}$, and $\mathrm{LB}_7(3^3, 9^2, \dots) > 1.428\mathrm{B}$, all strictly above $d_{\max} = 890.01\mathrm{M}$.
+  \item \textbf{Stage~1 ($p = 2$ --- All $43$ Even Squares Killed):} All $22$ squares with $v_2(m) = 1$ fail Theorem~\ref{thm:v2m1}; all $16$ with $v_2(m) \in \{2,3\}$ force $c_2(F_7) = 2$ ($> 1.724\mathrm{B}$); and all $5$ with $v_2(m) \in \{4,5,7\}$ fail across all $67$ $[(8,1)]$ triples via $c_2 \ge 2$ ($57$), $(c_2,c_4) \ge (1,1)$ ($3$), $v_2(d(F_7)) = 0 \implies d(F_7) \le 3.48\mathrm{M} \ll 79.80\mathrm{M}$ ($2$), or $v_2(d(F_7)) = 6, c_2 = 1 \implies d(F_7) \le 222.5\mathrm{M} \ll 364\mathrm{M}$ ($5$). Thus $2 \nmid m$ and $\Frob_2 \in \mathrm{C09} \cup \mathrm{C10}$ ($c_{128}(F) = 1$, $c_{128}(F_{14}) = 2$).
+  \item \textbf{Stage~2 ($p = 3$ --- $4$ Odd $9 \parallel m$ Squares Killed; \textup{\texttt{NEG-M40}} Four Quarters):} Exhaustive audit of all $672$ tame $p = 3$ pairs $(h, f)$ with $v_3(d_F) = 4, f_i \ge 3$ partitions them into four exact $168$-pair quarters: $(c_3(F_7), c_9(F_7)) \in \{(1,1), (3,2)\}$ at $v_3(F_7) = 0$ ($d(F_7) \le d_F/81 \le 10.99\mathrm{M} \ll 79.80\mathrm{M}$) and $\{(1,2), (3,1)\}$ at $v_3(F_7) = 2$ ($d(F_7) \le d_F/9 \le 98.89\mathrm{M}$). In particular, the $(3,1)$ quarter refutes \textup{\texttt{WP~092}}'s universal ``$c_9 \ge 2$'' claim (\textup{\texttt{NEG-M40}}) while producing an even stronger kill ($> 869\mathrm{M} \gg 98.89\mathrm{M}$ vs.\ $> 123\mathrm{M}$ on $(1,2)$). Unramified $\mathrm{C06}$ gives $> 1.428\mathrm{B}$, uniquely locking $\Frob_3 \in \mathrm{C07}$ ($c_{81}(F) = 2$, $c_9(F_{14}) = 1$, $c_{81}(F_{14}) = 3$).
+  \item \textbf{Stage~3 (Non-Circular $\mathrm{AffPlane}_{14}$ Bootstrap, $31^3$, $17^2 \cdot 103$, and Euler Ceiling --- $21$ Squares Killed):} Using \emph{only} Stage~1 ($c_{128}(F_{14}) = 2$) and Stage~2 ($c_9 = 1, c_{81} = 3$), $5 \mid m$ ($8$ squares) forces $c_5(F_{14}) \ge 2 \implies d(F_{14})^{1/14} \ge 20.3577 > 18.9882$, locking $\Frob_5 \in \mathrm{C07} \cup \mathrm{C08}$ (both forcing $c_{25}(F_{14}) \ge 1$). Next, $7 \mid m$ ($5$ squares) with locked $c_{25}(F_{14}) \ge 1$ forces $20.0106 > 18.9882$, locking $\Frob_7 \in \mathrm{C07} \cup \mathrm{C08}$ ($c_{49}(F_{14}) \ge 1$). With both locked, $11 \parallel m$ ($2$ squares) gives $19.4273$, $13 \parallel m$ ($3$ squares) gives $19.2162$, $29{,}791 = 31^3$ fails $d(F_7) \le 31^4 = 923{,}521 \ll 6.01\mathrm{M}$, $29{,}767 = 17^2 \cdot 103$ fails $\mathrm{C02}/\mathrm{C03}$ ($F_7 \le 3.07\mathrm{M}$), $\mathrm{C05}$ ($19.8425$), and $\mathrm{C04}$ ($18.9972 > 18.9762$), and $29{,}831$ exceeds $D_{\max}^{\AGL_3} = 889{,}787{,}060.06 < 29{,}831^2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Stage~4 Unbranched Zero-Negative-Tail $F_7 + F$-Euler Complementarity and \texttt{NEG-M44} Dual Barrier]\label{thm:stage4}
+Every prime $p \ge 3$ satisfies $c_p(F) + c_p(F_7) \ge 1$ across all $11$ unramified classes of $\AGL_3(2)$ and all $10$ $\mathrm{C01}$-ramified $(F, F_7)$ splitting patterns (every $\mathrm{C01}$ pattern satisfies either $c_p(F_7) \ge 3$ or both $c_p(F_7) = 1$ and $c_p(F) = 2$). Coupling the degree-$7$ Poitou--Odlyzko lower bound for any nonnegative compact Fej\'er--Riesz kernel $f_4(b)$ with the $F$-Euler residue bound at multiplier $\lambda > 0$ yields the \textbf{unbranched, identically zero-negative-tail inequality}
+\begin{equation}\label{eq:stage4-ineq}
+  L_0^{(7)}(f_4(b)) + \sum_{p \le 25{,}000} \min_{\mathcal{P}_p}\!\Bigl(S_7(p) + \tfrac{2}{3}\lambda W_8(p)\Bigr) \le \ln(m^2) + \lambda\bigl(\ln d_{\max} - \ln(m^2)\bigr),
+\end{equation}
+where every summand $S_7(p) \ge 0$ and $W_8(p) \ge 0$ for all $p$. Evaluated under strictly outward hardware \textup{\texttt{FE\_DOWNWARD}}/\textup{\texttt{FE\_UPWARD}} interval arithmetic, \eqref{eq:stage4-ineq} eliminates $4$ additional squares:
+\[
+  29{,}801\; (+0.6739),\quad 29{,}803\; (+0.0260),\quad 29{,}807\; (+0.4193),\quad 29{,}819\; (+0.6904),
+\]
+collapsing $\AGL_3(2)$ by $72/85 = \mathbf{84.71\%}$ to strictly \textbf{$13$ odd squarefree survivors coprime to $30{,}030$}: $6$ primes ($29{,}723$, $29{,}741$, $29{,}753$, $29{,}759$, $29{,}761$, $29{,}789$) and $7$ semiprimes ($29{,}719$, $29{,}737$, $29{,}747$, $29{,}749$, $29{,}773$, $29{,}779$, $29{,}797$).
+
+Conversely (\textbf{\textup{\texttt{NEG-M44}} Analytic Dual Barrier}), assigning $\Frob_p$ alternatingly to $\mathrm{C08}$ and $\mathrm{C09}$ across primes $p \ge 59$ yields a synthetic prime-splitting profile satisfying both the degree-$8$ Euler budget for $m = 29{,}797$ ($\sum W_8(p) < \tfrac{3}{2}\ln(d_{\max}/29{,}797^2)$) and all unconditional $F_8 / F_7 / F_{14}$ Poitou lower bounds below $29{,}719^2$. Hence the $13$ surviving squares represent a genuine unconditional analytic barrier for explicit-formula sieves without GRH or degree-$7/8$ Hunter--Minkowski geometry of numbers~\cite{martinet1982petits,cohen1993course}.
+\end{theorem}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_agl3_waterfall.pdf}
+\caption{Four-stage $\AGL_3(2)$ waterfall collapsing $85$ Ore-valid squares to strictly $13$ survivors ($84.71\%$ closed), showing outward hardware-\texttt{FENV} Stage-4 complementarity margins and the \texttt{NEG-M44} analytic dual barrier.}
+\label{fig:agl3}
+\end{figure}
+
+% ============================================================================
+\section{Fej\'er-Modulated Bochner Compression, Optimal Tail-Guard Calculus, and World-Record Zero-GRH Floors}\label{sec:fejer}
+% ============================================================================
+
+To tighten the global floor across all surviving primitive groups---including generic $S_8$ fields that have neither perfect-square discriminants nor low-degree resolvents---we introduce a unified convex Bochner cone uniting three complementary families of positive-definite test functions $H(u)$ with $H(0) = 1$, $H(u) \ge 0$, and $\widehat{H}(t) \ge 0$:
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Compact Fej\'er--Riesz and Odlyzko Half-Cosine Atoms:} Both the Fej\'er--Riesz family $f_0, f_4, f_6, f_8$~\cite{fejer1916trigonometrische} and Odlyzko's half-cosine autocorrelation kernel $H_{\mathrm{odl}}(w) = (1 - \tfrac{w}{2})\cos(\tfrac{\pi w}{2}) + \tfrac{1}{\pi}\sin(\tfrac{\pi w}{2})$ ($w = u/b \in [0,2]$)~\cite{odlyzko1977lower2,odlyzko1990bounds}.
+  \item \textbf{Fej\'er-Modulated Interferometric Atoms:} For any base atom $H_0(u)$ and integer order $N \ge 2$,
+  \begin{equation}\label{eq:fejer-mod}
+    H_{N,\omega}(u) = \Phi_N(\omega u)\, H_0(u), \qquad \Phi_N(\theta) = \left(\frac{\sin(N\theta/2)}{N\sin(\theta/2)}\right)^{\!2} = \frac{1}{N} + \frac{2}{N^2}\sum_{k=1}^{N-1}(N-k)\cos(k\theta).
+  \end{equation}
+  Because $\Phi_N(\omega u)$ is a nonnegative discrete sum of cosines whose Fourier transform is a positive Dirac comb, Bochner's theorem ensures $\widehat{H_{N,\omega}} = \widehat{\Phi_N} * \widehat{H_0} \ge 0$ unconditionally! At $N = 2$, $\Phi_2(\omega u) = \cos^2(\omega u/2)$ halves the pole cost $E(H) = 4\int_0^\infty H(u)\,du$ ($E_{\mathrm{fmod}}/E_{\mathrm{unmod}} \approx 0.500$, verified in Lean~4 theorem \texttt{thm19}) while selectively placing nulls and lobes at targeted prime-power logarithms $\ln q$.
+  \item \textbf{Optimal Sub-Unit Hyperbolic-Secant Tail Guard ($\beta^*(Q) = 1/\ln Q$):} Any compactly supported kernel vanishes for $q > e^{2b}$, leaving an unguarded negative deficit $\frac{2\lambda}{3}w_Z(q)$ for large $q$. Mixing a small weight $\varepsilon_{\mathrm{tail}} > 0$ of $H_{\mathrm{sech},\beta}(u) = \sech(\beta u)$ (whose Fourier transform $\frac{\pi}{\beta}\sech(\frac{\pi t}{2\beta}) > 0$ is strictly positive everywhere and whose pole cost is exact: $E(\sech(\beta \cdot)) = 2\pi/\beta$) yields asymptotic prime-to-Euler ratio
+  \begin{equation}\label{eq:tail-ratio}
+    R_\beta(q) = \frac{f_{\sech,\beta}(q)}{w_Z(q)} \sim \frac{4\ln q}{q + 1} \cdot \frac{2q^{-\beta}}{q^{-2}} \sim 8\, q^{1-\beta} \ln q \qquad (q \to \infty).
+  \end{equation}
+\end{enumerate}
+
+\begin{theorem}[Optimal Tail-Guard Calculus and Ghost \texttt{G13} Dichotomy (\texttt{NEG-M42})]\label{thm:tail-calculus}
+For any finite prime-verification cutoff $Q_{\max} > e$ and sub-unit exponent $\beta \in (0, 1)$, the ratio $R_\beta(q)$ in~\eqref{eq:tail-ratio} diverges monotonically as $q^{1-\beta}\ln q \to \infty$, so verifying the single inequality $\varepsilon_{\mathrm{tail}}\, f_{\sech,\beta}(Q_{\max}) \ge \frac{2\lambda}{3} w_Z(Q_{\max})$ guarantees \textbf{strictly zero negative tail for all prime powers $q \ge Q_{\max}$ to $\infty$}. Moreover, the total pole penalty incurred by this guard is proportional to
+\begin{equation}\label{eq:beta-opt}
+  \mathcal{C}(\beta; Q_{\max}) = \frac{E(\sech(\beta \cdot))}{R_\beta(Q_{\max})} \propto \frac{Q_{\max}^{\beta}}{\beta},
+\end{equation}
+which achieves its unique global minimum at the exact closed-form exponent
+\begin{equation}\label{eq:beta-star}
+  \beta^*(Q_{\max}) = \frac{1}{\ln Q_{\max}}.
+\end{equation}
+Conversely, any super-unit exponent $\beta > 1$ (Ghost \textup{\texttt{G13}}, e.g., $\beta = 1.25$) yields $q^{1-\beta} = q^{-0.25} \to 0$ ($R_{1.25}(q)$ drops from $4.84$ at $150\mathrm{k}$ to $0.221$ at $10^{12}$ and $0.0105$ at $10^{18}$), invalidating any finite-cutoff zero-tail claim (\textup{\texttt{NEG-M42}}).
+\end{theorem}
+
+\begin{proof}
+Differentiating $\ln(Q^\beta/\beta) = \beta \ln Q - \ln \beta$ with respect to $\beta > 0$ gives $\ln Q - 1/\beta = 0 \iff \beta^* = 1/\ln Q$, with positive second derivative $1/\beta^2 > 0$. At $Q_{\max} = 400{,}000$, $\beta^*(400{,}000) = 0.07752$; choosing $\beta = 0.11$ (keeping strong $q^{0.89}$ monotonicity margin) reduces the tail-guard pole penalty by a verified factor of $\mathbf{10.28\times}$ relative to the Remark~7 guard $\sech(0.32 u)$ at $Q_{\max} = 150{,}000$ (cutting the discriminant penalty from $\approx 20{,}728$ down to $\approx 2{,}016$!).
+\end{proof}
+
+\begin{explainer}[The Fej\'er Radio Interferometer and the Optimal Tail Calculus]\label{exp:interferometer}
+Think of our earlier Poitou kernels as single-dish radio telescopes: they collect signal cleanly across a broad band of prime powers, but they pay a heavy ``aperture fee'' (the pole cost $E(H)$) every time you widen the dish to see farther out. Multiplying by the Fej\'er factor $\cos^2(\omega u/2)$ turns a single dish into a \emph{phased radio interferometer}~\cite{fejer1916trigonometrische}: it slices the aperture fee cleanly in half while aiming constructive fringes straight at the dangerous mid-range primes ($q = 59, 61, 71, \dots$) that try to drag the discriminant floor downward.
+
+Yet every compact interferometer goes blind beyond its horizon $e^{2b}$. How do you guarantee that no lurking prime power at $q = 10^{12}$ or $q = 10^{18}$ sneaks past the horizon and ruins the proof? You add a whisper-thin all-sky backup sensor $\sech(\beta u)$ with weight $\varepsilon_{\mathrm{tail}} \sim 10^{-5}$. Choose $\beta > 1$ (like $\beta = 1.25$, Ghost~\texttt{G13}), and your backup sensor fades faster than the Euler noise---a silent leak at $q = 10^{12}$! Choose $\beta$ too large inside $(0,1)$ (like $0.32$), and you overpay for backup protection. Simple first-year calculus reveals the sweet spot $\beta^*(Q) = 1/\ln Q$: at $Q_{\max} = 400{,}000$, tuning $\beta$ down to $0.11$ slashes the insurance premium by more than tenfold while locking the tail to \emph{exact zero all the way to infinity}.
+\end{explainer}
+
+\begin{theorem}[World-Record Zero-GRH Floors, $13$-Branch Compression, and $53$ Pure-Poitou Triples]\label{thm:records}
+Let every sparse certificate below be verified independently under outward hardware \textup{\texttt{FE\_DOWNWARD}}/\textup{\texttt{FE\_UPWARD}} interval arithmetic across all prime powers $q \le Q_{\max} = 400{,}000$ with exact zero-negative-tail certification via $\sech(0.11 u)$ to $\infty$ (C++20 Gates~\textup{\texttt{C3}}--\textup{\texttt{C4}}, $50/50$ certificates, max $7$ active atoms per certificate):
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Zero-Circularity Pure-Poitou Catalog ($\lambda = 0$):} Over distinct prime powers $q \in [11, 120]$ using only compact Fej\'er--Riesz kernels ($f_4, f_6, f_8$), exactly \textbf{$16$ pairs} and \textbf{$53$ triples} (for $q_1 \in \{11, 13\}$, adding $3$ new triples beyond \textup{\texttt{WP~092}}'s $50$, including $(11, 41, 103)$) exceed the Euler ceiling directly at $\lambda = 0$.
+  \item \textbf{Two-Level $c_{11} \ge 1$ Tightening ($13$ Subbranches):} Partitioning over $q_2 \in \{41, 43, 47, \allowbreak 49, 53, 59, 61, 64, 67, 71, 73, 79\}$ and $q_2 \ge 81$, combining Fej\'er-modulated $f_0$, $H_{\mathrm{odl}}$, and $\sech(0.11 u)$ lifts all three unconditional Zero-GRH floors to new world records:
+  \begin{align*}
+    \text{Global (all primitive octics incl.\ } S_8\text{):} &\quad d_F \ge \mathbf{883{,}130{,}516} \quad (\text{bottleneck } (11, 59),\; +16{,}007 \text{ vs.\ R7}), \\
+    \text{Even-Primitive } A_8 \text{:} &\quad d_F \ge \mathbf{883{,}133{,}187} \quad (\text{bottleneck } (11, 59),\; +18{,}678 \text{ vs.\ R7}), \\
+    \text{Post-Stage-3 } \AGL_3(2) \; F_8 \text{ companion:} &\quad d_F \ge \mathbf{883{,}136{,}904} \quad (\text{bottleneck } (11, 71),\; +22{,}395 \text{ vs.\ R7}).
+  \end{align*}
+  The global open width shrinks to $\mathbf{6{,}876{,}858}$ ($97.2216\%$ total collapse from $642{,}493{,}229$).
+  \item \textbf{Complete $13$-Branch Profile:} Across all $13$ first-norm branches ($c_{11}$, $c_{13}$, $c_{16}$, $c_{17}$, $c_{19}$, $c_{23}$, $c_{25}$, $c_{27}$, $c_{29}$, $c_{31}$, $c_{32}$, $c_{37}$, and $q \ge 41$), our unified cone strictly beats Remark~7 on $11/13$ branches (with headline gains of $+45{,}115$ on $c_{16} \to 884{,}308{,}520$, $+39{,}029$ on $c_{27} \to 885{,}179{,}368$, and $+33{,}530$ on $c_{17} \to 884{,}273{,}553$) and strictly beats \textup{\texttt{WP~092}} on $10/13$ branches, while honestly noting that \textup{\texttt{WP~092}}'s fine high-$b$ grid edged our unified cone by $0.0005\%$--$0.0009\%$ on the three non-bottleneck high-$q$ branches $c_{32}, c_{37}, q \ge 41$ (all $> 885.47\mathrm{M}$, far above the $883.13\mathrm{M}$ bottleneck).
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\caption{Complete $13$-branch unconditional Zero-GRH comparison (all \texttt{PC-VII} certificates verified under outward hardware \texttt{FENV} to $Q_{\max} = 400{,}000$ with zero negative tail to $\infty$).}
+\label{tab:13branches}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrl@{}}
+\toprule
+Branch & Remark~7 & \texttt{WP~092} & \textbf{PC-VII (FENV)} & $\Delta$ vs.\ R7 & $\Delta$ vs.\ WP092 & Notes \\
+\midrule
+$c_{11} \ge 1$ (Global) & $883{,}114{,}509$ & $883{,}124{,}194$ & $\mathbf{883{,}130{,}516}$ & $\mathbf{+16{,}007}$ & $\mathbf{+6{,}322}$ & Global bottleneck ($(11,59)$) \\
+$c_{13} \ge 1$ & $883{,}894{,}389$ & $883{,}903{,}612$ & $\mathbf{883{,}910{,}346}$ & $+15{,}957$ & $+6{,}734$ & $6$ active atoms \\
+$c_{16} \ge 1$ & $884{,}263{,}405$ & $884{,}297{,}644$ & $\mathbf{884{,}308{,}520}$ & $+45{,}115$ & $+10{,}876$ & Tightens $v_2 \in \{2,3\}$ $A_8$ corridor \\
+$c_{17} \ge 1$ & $884{,}240{,}023$ & $884{,}256{,}044$ & $\mathbf{884{,}273{,}553}$ & $+33{,}530$ & $+17{,}509$ & \textbf{Unlocks NEW $m = 29{,}735$ kill!} \\
+$c_{19} \ge 1$ & $884{,}540{,}024$ & $884{,}550{,}355$ & $\mathbf{884{,}553{,}832}$ & $+13{,}808$ & $+3{,}477$ & $6$ active atoms \\
+$c_{23} \ge 1$ & $884{,}847{,}812$ & $884{,}858{,}113$ & $\mathbf{884{,}859{,}132}$ & $+11{,}320$ & $+1{,}019$ & $7$ active atoms \\
+$c_{25} \ge 1$ & $884{,}971{,}379$ & $884{,}979{,}174$ & $\mathbf{884{,}981{,}803}$ & $+10{,}424$ & $+2{,}629$ & $7$ active atoms \\
+$c_{27} \ge 1$ & $885{,}140{,}339$ & $885{,}175{,}204$ & $\mathbf{885{,}179{,}368}$ & $+39{,}029$ & $+4{,}164$ & Forces $c_{243} \ge 1$ \\
+$c_{29} \ge 1$ & $885{,}196{,}866$ & $885{,}199{,}576$ & $\mathbf{885{,}202{,}005}$ & $+5{,}139$ & $+2{,}429$ & $7$ active atoms \\
+$c_{31} \ge 1$ & $885{,}289{,}488$ & $885{,}296{,}825$ & $\mathbf{885{,}297{,}836}$ & $+8{,}348$ & $+1{,}011$ & $7$ active atoms \\
+$c_{32} \ge 1$ & $885{,}476{,}607$ & $885{,}484{,}739$ & $885{,}479{,}853$ & $+3{,}246$ & $-4{,}886$ & Non-bottleneck ($-0.00055\%$) \\
+$c_{37} \ge 1$ & $885{,}512{,}243$ & $885{,}518{,}177$ & $885{,}511{,}796$ & $-447$ & $-6{,}381$ & Non-bottleneck ($-0.00072\%$) \\
+$q \ge 41$ & $885{,}646{,}671$ & $885{,}650{,}085$ & $885{,}642{,}502$ & $-4{,}169$ & $-7{,}583$ & Non-bottleneck ($-0.00086\%$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ============================================================================
+\section{New 36th Unconditional \texorpdfstring{$A_8$}{A8} Square Closure (\texorpdfstring{$m = 29{,}735$}{m = 29,735}) and Strengthened \texorpdfstring{$m = 29{,}740$}{m = 29,740}}\label{sec:a8}
+% ============================================================================
+
+Because $A_8$ has no low-degree quotient resolvent, Addendum~B eliminated $35/85$ squares ($22$ via Theorem~\ref{thm:v2m1}, $8$ via the $c_{16} = 1$ corridor, $29{,}780$ and $29{,}740$ via combined $\{16, 25\}$ bounds, and $3$ odd squares $29{,}815, 29{,}827, 29{,}831$ via Euler ceilings), leaving $50$ survivors. Our new Fej\'er-modulated $+ H_{\mathrm{odl}} + \sech(0.11 u)$ engine lifts $B_{c17}$ to $884{,}273{,}553 > 29{,}735^2 = 884{,}170{,}225$, unlocking a brand-new odd-square closure!
+
+\begin{theorem}[New 36th Unconditional $A_8$ Closure ($m = 29{,}735$) and Strengthened $m = 29{,}740$]\label{thm:a8-36}
+The alternating-group square sieve closes $m = 29{,}735$ unconditionally and nearly doubles the margin on $m = 29{,}740$:
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Complete Unconditional Closure of $m = 29{,}735 = 5 \cdot 19 \cdot 313$ ($d_F = 884{,}170{,}225$):} Since $v_2(m) = v_3(m) = 0$ and $v_5(m) = 1$, $p = 2$ forces $c_{128} = 1$ (and forbids $c_{16} = 1$), $p = 3$ forces $\{81, 81\}$ or $\{27, 243\}$, and $p = 5$ forces $\{25, 625\}$ or $\{25, 25, 25\}$. Exhausting the smallest prime-power norm $q_1 \ge 11$ of $F$:
+  \begin{itemize}[leftmargin=1.4em]
+    \item $q_1 = 11$: killed directly at $\lambda = 0$ because $(11, 25)$ is one of the $16$ pure-Poitou forbidden pairs;
+    \item $q_1 = 13$: three of the four $(p = 3, p = 5)$ splittings ($\{27,243\}/\{25,625\}$ at $945.95\mathrm{M}$, $\{81,81\}/\{25^3\}$ at $1{,}073\mathrm{M}$, and $\{27,243\}/\{25^3\}$ at $1{,}155\mathrm{M}$) die directly at $\lambda = 0$; the sole remaining splitting $\{81,81\}/\{25,625\}$ is killed by a $4$-atom sparse Zero-Tail certificate (\textup{\texttt{M29735\_q13\_81\_25}}, $\lambda = 5$) achieving outward hardware-\textup{\texttt{FENV}} floor $884{,}499{,}109 > 884{,}170{,}225$ ($+328{,}884$ clearance);
+    \item $q_1 = 16$: impossible since $v_2(29{,}735) = 0$;
+    \item $q_1 \ge 17$: covered unconditionally by the general branch minimum $B_{c17} = 884{,}273{,}553$ exceeding $884{,}170{,}225$ by $+103{,}328$.
+  \end{itemize}
+  Thus $m = 29{,}735$ is unconditionally impossible on $A_8$, lifting $A_8$ elimination to $\mathbf{36/85 = 42.35\%}$ (strictly \textbf{$49$ survivors}) with exact strict nesting $\mathbf{13 \subset 49 \subset 85}$.
+  \item \textbf{Strengthened Closure of $m = 29{,}740 = 2^2 \cdot 5 \cdot 1{,}487$ ($d_F = 884{,}467{,}600$):} Both $\{25^3\}$ splittings die at $\lambda = 0$; $\{27,243\}/\{25,625\}$ is killed by a $3$-atom Zero-Tail certificate at $884{,}674{,}503$ ($+206{,}903$ clearance); and splitting $\{81,81\}/\{25,625\}$ over $q_1$ kills $q_1 \in \{11, 13, 17, 19, 23\}$ at $\lambda = 0$ while $q_1 \in \{29, 31, 37, 41, 43, \ge 47\}$ achieves minimum outward \textup{\texttt{FENV}} floor $884{,}586{,}149$ ($+118{,}549$ clearance, nearly $2\times$ Addendum~B's $+60{,}011$).
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_fejer_bochner_a8.pdf}
+\caption{Left: World-record unconditional Zero-GRH floors across General ($883{,}130{,}516$), $A_8$ ($883{,}133{,}187$), and $\AGL_3(2)$ ($883{,}136{,}904$) compared against Remark~7, Addendum~B, and \texttt{WP~092}. Right: $13$-branch gains over Remark~7 ($11/13 > \mathrm{R7}$, $10/13 > \mathrm{WP092}$) and the new $36$th $A_8$ closure of $m = 29{,}735$ plus strengthened $m = 29{,}740$.}
+\label{fig:fejer}
+\end{figure}
+
+% ============================================================================
+\section{Four-Plane Clean-Room Verification, Live Lean~4.36.0, and Honest Remark~8 Boundary}\label{sec:verify}
+% ============================================================================
+
+Every theorem, survivor count, Poitou bound, sparse certificate, and adversarial guard in Paper~\#13 (\texttt{PC-VII}) is independently cross-verified across \textbf{four zero-shared-cache execution planes} (strictly separating executable Code from checksummed Data):
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Plane~1 (Pure Python~3.12 stdlib):} \path{code/even_primitive_octic_verify.py} runs $9$ self-contained gates (\texttt{E1}--\texttt{E7}, \texttt{R1}, \texttt{P1}) with zero external packages, emits \path{data/even_primitive_octic_calibration.json} (CC~BY~4.0) and \path{data/MANIFEST.sha256}, compiles all four zero-metadata TikZ vector PDFs, and verifies idempotency under \texttt{--check-only} \texttt{--no-figs}.
+  \item \textbf{Plane~2 (Zero-Crate Pure Rust):} \path{rust/src/lib.rs} executes $7$ verification suites (\texttt{R1}--\texttt{R7}) and $8/8$ release unit tests, including independent $\AGL_3(2)$ construction ($225$ Sylow-$2$, $57$ transitive, $22$ classes, $672$ tame-$3$), $20/20$ adversarial SWE-sweep fault-injection gates (\texttt{G9}--\texttt{G14} and \texttt{R8-F01}--\texttt{R8-F14}, $0$ misses), and exact Addendum~B FNV-1a64 reproduction (\texttt{0x4d9d11e73f0943f9}).
+  \item \textbf{Plane~3 (Freestanding Zero-Heap C++20 Hardware-\texttt{FENV}):} \path{cpp/fenv_oracle.cpp} compiles cleanly under both \texttt{g++} and \texttt{clang++} (with flags \texttt{-O2}, \texttt{-std=c++20}, \texttt{-frounding-math}, \texttt{-ffp-contract=off}, \texttt{-Wall}, \texttt{-Wextra}, and \texttt{-Werror}) with byte-identical stdout (\texttt{diff -u} empty) and zero heap symbols in \texttt{nm -u}, certifying all $7$ hardware-\texttt{FENV} gates (\texttt{C1}--\texttt{C7}) including all $58/58$ sparse Zero-Tail certificates across $Q_{\max} = 400{,}000$.
+  \item \textbf{Plane~4 (Live Kernel-Compiled Lean~4.36.0):} \path{lean/EvenPrimitiveOctic/}~\cite{demoura2021lean4} builds cleanly under \texttt{-DwarningAsError=true} \texttt{-DautoImplicit=false} with zero Mathlib, zero \texttt{sorry}, zero \texttt{axiom}, and zero \texttt{native\_decide}, kernel-checking all $25/25$ theorems (\texttt{thm01}--\texttt{thm25}, including universal $\forall\Z^4$ proofs of Theorems~\ref{thm:pass10} and~\ref{thm:v2m5}) and auditing every theorem via \texttt{\#print axioms} in \texttt{Main.lean} ($0$ \texttt{sorryAx}, $0$ \texttt{Lean.ofReduceBool}).
+\end{enumerate}
+
+Across Planes~1, 2, and~3, a $1{,}024$-trial keyed \texttt{SplitMix64} randomized conformance test (\texttt{SEED\_PC7 = 0xE8EC71C020260013}, covering universal $\Z^4$ Pass~\#10 \texttt{RCT-16} and $v_2 = 10$ \texttt{RCT-17} with $0$ violations) achieves \textbf{bit-exact three-plane parity}:
+\[
+  \texttt{xor} = \texttt{0x0a442c9181a7757d}, \qquad \texttt{fnv} = \texttt{0x70c5948db4506d68}.
+\]
+
+\begin{remark}[Updated Honest Scope Boundary (Remark~8, Zero GRH) and Quarantined \texttt{[GRH-Diag]}]\label{rem:honest}
+\textbf{Unconditional (Zero GRH):} Across the entire Morpheus program, $47/50$ ($94.0\%$) of all transitive degree-$8$ Galois groups are unconditionally closed. Inside the newly tightened global window $[883{,}130{,}516;\, 890{,}007{,}374]$ (width $6{,}876{,}858$, all three record floors honestly below $29{,}718^2 = 883{,}159{,}524$ and the smallest surviving square $29{,}719^2 = 883{,}218{,}961$):
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{$\mathrm{8T48} = \AGL_3(2)$:} Reduced by $84.71\%$ ($72/85$ killed), leaving strictly $13$ odd squarefree discriminants coprime to $30{,}030$ (protected by the \texttt{NEG-M44} dual barrier).
+  \item \textbf{$\mathrm{8T49} = A_8$:} Reduced by $42.35\%$ ($36/85$ killed including $m = 29{,}735$), leaving strictly $49$ squares inside $[883{,}133{,}187;\, 890{,}007{,}374]$ ($13 \subset 49 \subset 85$).
+  \item \textbf{$\mathrm{8T50} = S_8$:} Generic non-square discriminants remain unconditionally open across the window $[883{,}130{,}516;\, 890{,}007{,}374]$.
+\end{enumerate}
+\textbf{Quarantined \texttt{[GRH-Diagnostic]}:} Strictly isolated from every unconditional theorem above, Odlyzko's GRH explicit formula~\cite{odlyzko1976lower} on $f_0(b = 2.60)$ with $c_2 = 1$ yields $d_F \ge 944{,}651{,}780.80 > d_{\max}$ ($+54.64\mathrm{M}$ above ceiling), confirming that the Nauru free-core window is empty under GRH while every theorem in this paper remains $100\%$ unconditional (Zero GRH).
+\end{remark}
+
+% ============================================================================
+\section{Thirteen-Paper Portfolio Synthesis, Meta-Analysis, and ADPIE Retrospective}\label{sec:meta}
+% ============================================================================
+
+Because Paper~\#13 (\texttt{PC-VII}) closes the even-primitive analytic frontier to its exact dual barrier (\texttt{NEG-M44}), this milestone invites a quantitative synthesis and methodological retrospective across the full Morpheus portfolio---spanning thirteen canonical papers (Paper~\#01 \emph{Prime Cadences}~\cite{morpheus2026p1}, the six Horizon working papers and three Horizon Synthesis pieces, and Papers~\#08--\#13 \texttt{PC-II}--\texttt{PC-VII}~\cite{morpheus2026pc2,morpheus2026pc3,morpheus2026pc4,morpheus2026pc5,morpheus2026pc6}), $15$ zero-crate Rust crates, $14$ Lean~4.36.0 formal oracle projects ($258$ kernel-checked theorems), $121$ pure-Python verification gates, and $86$ preserved negative findings.
+
+\begin{explainer}[What Thirteen Papers and Eighty-Six Mistakes Actually Taught Us]\label{exp:retro}
+Traditional mathematics papers polish away every wrong turn, presenting only the final staircase as though it fell straight from the sky. In the Morpheus program, we made the opposite choice: we kept a permanent public fossil record (\texttt{NEGATIVES.md}) of every hypothesis that broke, every heuristic that leaked, and every hidden cancellation that surprised us.
+
+Looking back across $86$ logged negatives is like studying the rings of an ancient redwood tree. The surprises were not random glitches; they clustered into six recurring laws of mathematical and computational reality. Whenever we trusted a single local piece without checking its unramified partner, a mirror cancellation like Pass~\#10 (\texttt{NEG-M41}) ambushed us. Whenever we checked a tail bound only up to a finite prime $Q_{\max}$, a super-unit decay like Ghost~\texttt{G13} (\texttt{NEG-M42}) tried to slip past at $10^{12}$. Whenever we generalized a quantifier from $3$ of $4$ quarters, the fourth quarter (\texttt{NEG-M40}) quietly held the counterexample. And whenever we ran four independent compute planes in parallel---Python for rapid exploration, Rust for exact algebraic exhaustion, dual-compiler hardware-\texttt{FENV} C++20 for outward-rounded floating-point rigor, and live Lean~4 for universal symbolic proofs---every single plane caught subtle edge cases that the other three would have missed alone.
+\end{explainer}
+
+\begin{table}[ht]
+\centering
+\caption{Quantitative portfolio synthesis across the Morpheus arithmetic arc (Paper~\#01 and \texttt{PC-II}--\texttt{PC-VII}) and six-class taxonomy of all $86$ preserved negatives (\texttt{NEG-M1}--\texttt{M44}, \texttt{NEG-E1}--\texttt{E12}, \texttt{NEG-W1}--\texttt{W30}).}
+\label{tab:portfolio}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Milestone / Paper & Primary Arithmetic Frontier & Unconditional Closure Achieved & Key Logged Negatives \\
+\midrule
+\#01 (\texttt{hexagon:2611.01373v1}) & Ihara zeta \& Tonnetz homology~\cite{morpheus2026p1} & Nauru graph spectral foundation & \texttt{NEG-M1}--\texttt{M7} \\
+\#08 (\texttt{PC-II}, v0.7.1) & Triadic wreath \& $D = 6$ mirror~\cite{morpheus2026pc2} & $5$ rational moduli; dual-prime bridge & \texttt{NEG-M8}--\texttt{M24} \\
+\#09 (\texttt{PC-III}, v0.8.0) & $3$-adic $\mathrm{Dic}_6$ \& Shimura atlas~\cite{morpheus2026pc3} & Level $3\frP_5$/$(3)$ Nauru; $8$ quad.\ loci & \texttt{NEG-M25}--\texttt{M27} \\
+\#10 (\texttt{PC-IV}, v0.9.0) & Four open arithmetic frontiers~\cite{morpheus2026pc4} & Cubic/Shimura/$X_0^{21}(16)$/deg-$8$ base & \texttt{NEG-M28}--\texttt{M30} \\
+\#11 (\texttt{PC-V}, v1.0.0) & Real-quad atlas \& $f_4$--$f_5$ squeeze~\cite{morpheus2026pc5} & $9$ quad.\ loci; $515 \to 512$ subfield norms & \texttt{NEG-M31}--\texttt{M33} \\
+\#12 (\texttt{PC-VI}, v1.2.0) & All-deg.\ $\mathrm{Dic}_6$, $52/52$ \& $45/50$~\cite{morpheus2026pc6} & $14$ global moduli; $43/43$ impr.; $45/50$ grp. & \texttt{NEG-M34}--\texttt{M39} \\
+\textbf{\#13 (\texttt{PC-VII}, v1.3.0)} & \textbf{Even-primitive octics \& Fej\'er} & \textbf{$47/50$ ($94\%$); $\AGL_3$: $72/85$; $A_8$: $36/85$; $883.13\mathrm{M}$} & \textbf{\texttt{NEG-M40}--\texttt{M44}, \texttt{NEG-E12}} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Six-Class Root-Cause Taxonomy of All \texorpdfstring{$86$}{86} Preserved Negatives and ADPIE Lessons}
+
+Aggregating the complete Morpheus ledger (\texttt{NEGATIVES.md}: $44$ mathematical \texttt{NEG-M1}--\texttt{M44}, $12$ engineering/CI \texttt{NEG-E1}--\texttt{E12}, and $30$ Horizon/physics \texttt{NEG-W1}--\texttt{W30}) reveals six clean root-cause classes:
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Analytic, Tail-Asymptotic, and Spectral-Kernel Traps ($18$ cases, e.g., \texttt{NEG-M42}, \texttt{NEG-M44}):} Finite-cutoff illusions (Ghost~\texttt{G13}), quadrature drift, and genuine dual barriers where synthetic prime distributions saturate both explicit-formula and Euler budgets. \emph{Defense:} Closed-form asymptotic monotonicity proofs ($\beta^*(Q) = 1/\ln Q$) and outward hardware-\texttt{FENV} certification.
+  \item \textbf{Local $p$-Adic Sign and Unit-Norm Cancellations ($14$ cases, e.g., \texttt{NEG-M41}):} Local non-square invariants cancelling in products of \'etale factors ($5 \cdot 5 \equiv 1 \pmod 8$). \emph{Defense:} Universal $\forall \Z^4$ symbolic proofs in Lean~4 paired with constructive local witnesses for every surviving stratum.
+  \item \textbf{Group-Theoretic Quantifier Over-Generalizations ($12$ cases, e.g., \texttt{NEG-M40}, \texttt{NEG-M43}):} Assuming a splitting bound holds across all orbits when one conjugacy class ($\mathrm{C08}$) or one orbit quarter ($(3,1)$) violates it. \emph{Defense:} Exhaustive group construction in Rust and Python over every subgroup, class, and commuting pair.
+  \item \textbf{Physical and Horizon Model Regime Cliffs ($30$ cases, \texttt{NEG-W1}--\texttt{W30}):} Non-equatorial drifts, Hagedorn divergence, and resonance shifts documented in the Horizon Synthesis series.
+  \item \textbf{CI, Packaging, and Toolchain Determinism Traps ($12$ cases, e.g., \texttt{NEG-E11}, \texttt{NEG-E12}):} Immutable release ordering (\texttt{NEG-E11}) and portal bundle rejections such as Hexagon's strict exclusion of \texttt{.bbl} files alongside arXiv's requirement to retain them (\texttt{NEG-E12}). \emph{Defense:} Dual deterministic bundle builders tested continuously in CI.
+  \item \textbf{ADPIE Cycle Discipline:} Executing every work unit through \emph{Assess $\to$ Diagnose $\to$ Plan $\to$ Implement $\to$ Evaluate} prevented superseded scaffolding from accumulating and turned each negative control directly into a permanent regression gate (now totaling $20/20$ adversarial SWE-sweep guards in \texttt{PC-VII} alone).
+\end{enumerate}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_portfolio_meta_sweep.pdf}
+\caption{Thirteen-paper Morpheus portfolio progression: $97.22\%$ unconditional degree-$8$ window collapse ($642.49\mathrm{M} \to 883.131\mathrm{M}$), $47/50$ ($94.0\%$) transitive group closure, six-class root-cause taxonomy of all $86$ logged negatives, and four-plane verification scorecard.}
+\label{fig:portfolio}
+\end{figure}
+
+\subsection{The Honest Horizon Beyond Remark~8}
+
+Closing the final three primitive degree-$8$ channels without GRH---the $13$ surviving $\AGL_3(2)$ squares, the $49$ surviving $A_8$ squares, and the generic $S_8$ window $[883{,}130{,}516;\, 890{,}007{,}374]$---is now cleanly separated from analytic explicit-formula sieves by Theorem~\ref{thm:stage4} (\texttt{NEG-M44}). Because every surviving $\AGL_3(2)$ field possesses two totally real septic resolvents $F_7, F_7^*$ of perfect-square discriminant $d(F_7) = m^2$ (with $m$ explicitly pinned to $13$ known odd squarefree integers!), the sharpest next Zero-GRH attack is targeted degree-$7$ Hunter--Minkowski geometry-of-numbers enumeration~\cite{martinet1982petits,cohen1993course} directly over those $13$ exact discriminants, complemented by degree-$8$ Hunter--Minkowski enumeration for $A_8$ and $S_8$. All verification code, checksummed calibration artifacts, dual-compiler C++20 hardware-\texttt{FENV} oracles, and live Lean~4.36.0 proofs are openly archived in \url{https://github.com/Ergentics1/Morpheus} under \path{papers/even_primitive_octic_closure/}.
+
+\bibliographystyle{amsplain}
+\bibliography{references}
+
+\end{document}

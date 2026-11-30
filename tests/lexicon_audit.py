@@ -39,6 +39,8 @@ PC5_TEX = ROOT / "papers" / "realquad_x02116_deg8" / "paper" / "realquad_x02116_
 PC5_MD = ROOT / "papers" / "realquad_x02116_deg8" / "realquad_x02116_deg8.md"
 PC6_TEX = ROOT / "papers" / "triadic_open_frontiers" / "paper" / "triadic_open_frontiers.tex"
 PC6_MD = ROOT / "papers" / "triadic_open_frontiers" / "triadic_open_frontiers.md"
+PC7_TEX = ROOT / "papers" / "even_primitive_octic_closure" / "paper" / "even_primitive_octic_closure.tex"
+PC7_MD = ROOT / "papers" / "even_primitive_octic_closure" / "even_primitive_octic_closure.md"
 DEG8_CLOSURE_MD = ROOT / "reconciliation" / "deg8_imprimitive_solvable_closure" / "README.md"
 
 TIER3_BENCHMARK = (
@@ -371,8 +373,8 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY, check_md_file:
         if actual_md != expected_md:
             return False, "L1 FAIL: LEXICON.md drifted from morpheus_universal_lexicon.json", {}
 
-    # Gate L2: Live PC-IV, PC-V, PC-VI & Deg8Closure manuscripts/dossiers compliance (0 deprecated aliases).
-    for target in (PC4_TEX, PC4_MD, PC5_TEX, PC5_MD, PC6_TEX, PC6_MD, DEG8_CLOSURE_MD):
+    # Gate L2: Live PC-IV..PC-VII & Deg8Closure manuscripts/dossiers compliance (0 deprecated aliases).
+    for target in (PC4_TEX, PC4_MD, PC5_TEX, PC5_MD, PC6_TEX, PC6_MD, PC7_TEX, PC7_MD, DEG8_CLOSURE_MD):
         rep = audit_text(target.read_text(encoding="utf-8"), reg, register="research")
         if rep.deprecated_hits != 0:
             return False, f"L2 FAIL: {target.name} has {rep.deprecated_hits} deprecated aliases: {rep.matched_aliases[:3]}", {}
@@ -436,7 +438,7 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY, check_md_file:
     }
     summary = (
         f"6/6 gates PASS ({len(concepts)} concepts, {len(seen_aliases)} alias traps, "
-        f"PC-IV..PC-VI & Deg8Closure 0 aliases, JWR {t3.jwr_pct:.1f}%->{t2.jwr_pct:.1f}%->{t1.jwr_pct:.1f}%, "
+        f"PC-IV..PC-VII & Deg8Closure 0 aliases, JWR {t3.jwr_pct:.1f}%->{t2.jwr_pct:.1f}%->{t1.jwr_pct:.1f}%, "
         f"FK={t1.fk_grade:.2f}, xor=0x{xor_digest:016x}, fnv=0x{seq_fnv:016x})"
     )
     return True, summary, metrics

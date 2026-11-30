@@ -1,0 +1,8 @@
+[package]
+name = "even_primitive_octic_rust"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Zero-crate Pure Rust independent verifier for Paper #13 (PC-VII): Even-Primitive Octic Closure & Fejer-Modulated Zero-Tail Compression"
+
+[dependencies]

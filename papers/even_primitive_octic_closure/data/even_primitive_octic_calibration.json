@@ -1,0 +1,291 @@
+{
+  "all_gates_passed": true,
+  "gate_count": 9,
+  "gates": {
+    "E1_local_census_and_pass10": {
+      "ore_valid_squares": 85,
+      "ore_x8_2x_2_odd_part": 7565065,
+      "pass": true,
+      "pass10_eisenstein_64_mod8": 5,
+      "pass10_k4_unr_disc": 229,
+      "pass10_local_cancellation_mod8": 1,
+      "thm1_v2m1_killed": 22,
+      "thm3_v2m5_256_mod8": [
+        3,
+        7
+      ],
+      "total_squares": 115,
+      "v2_histogram": {
+        "0": 42,
+        "1": 22,
+        "2": 10,
+        "3": 6,
+        "4": 2,
+        "5": 2,
+        "7": 1
+      },
+      "v3_histogram": {
+        "0": 76,
+        "2": 9
+      }
+    },
+    "E2_agl3_structure": {
+      "affine_planes_v4": 14,
+      "agl3_order": 1344,
+      "c01_ramified_patterns": 10,
+      "complementarity_all_hold": true,
+      "conjugacy_classes": 11,
+      "max_cod14_minus_2cod8": 0,
+      "max_cod7_minus_cod8": 0,
+      "neg_m40_four_quarters": {
+        "1_1": 168,
+        "1_2": 168,
+        "3_1": 168,
+        "3_2": 168
+      },
+      "neg_m43_c08_witness": true,
+      "ord3_fixed_points": [
+        2
+      ],
+      "pass": true,
+      "sylow2_order": 64,
+      "sylow2_subgroups_rust_cross": 225,
+      "tame3_pairs": 672
+    },
+    "E3_agl3_waterfall": {
+      "d_max_agl3": 889787060.06,
+      "f14_bootstrap_roots": {
+        "W10_5div": 20.357688,
+        "W11_7div": 20.01065,
+        "W12_11div": 19.427337,
+        "W13_13div": 19.216245,
+        "W14_17C05": 19.842467,
+        "W15_17C04": 18.997164
+      },
+      "killed": 72,
+      "neg_m44_dual_barrier_verified": true,
+      "pass": true,
+      "poitou_15_passed": 15,
+      "stage4_margins": {
+        "29801": 0.673935,
+        "29803": 0.026043,
+        "29807": 0.419281,
+        "29819": 0.690414
+      },
+      "stage_counts": {
+        "S1_p2": 43,
+        "S2_p3": 4,
+        "S3_F14_ceil": 21,
+        "S4_complementarity": 4
+      },
+      "survivor_split": {
+        "primes": 6,
+        "semiprimes": 7
+      },
+      "survivors": [
+        29719,
+        29723,
+        29737,
+        29741,
+        29747,
+        29749,
+        29753,
+        29759,
+        29761,
+        29773,
+        29779,
+        29789,
+        29797
+      ],
+      "survivors_count": 13
+    },
+    "E4_a8_waterfall": {
+      "killed_pct": 42.35,
+      "local_v2m1_kills": 22,
+      "new_36th_kill_dF": 884170225,
+      "new_36th_kill_m": 29735,
+      "new_36th_kill_q13_floor": 884499109,
+      "new_36th_kill_q17_floor": 884273553,
+      "non_v2m1_kills": 14,
+      "pass": true,
+      "strengthened_29740_27_floor": 884674503,
+      "strengthened_29740_81_min_floor": 884586149,
+      "strengthened_29740_dF": 884467600,
+      "strict_nesting_13_subset_49_subset_85": true,
+      "survivors_count": 49,
+      "total_killed": 36
+    },
+    "E5_pairs_triples_and_record_floors": {
+      "branches_13": [
+        {
+          "branch": "c_11",
+          "pc7": 883130516,
+          "r7": 883114509,
+          "wp092": 883124194
+        },
+        {
+          "branch": "c_13",
+          "pc7": 883910346,
+          "r7": 883894389,
+          "wp092": 883903612
+        },
+        {
+          "branch": "c_16",
+          "pc7": 884308520,
+          "r7": 884263405,
+          "wp092": 884297644
+        },
+        {
+          "branch": "c_17",
+          "pc7": 884273553,
+          "r7": 884240023,
+          "wp092": 884256044
+        },
+        {
+          "branch": "c_19",
+          "pc7": 884553832,
+          "r7": 884540024,
+          "wp092": 884550355
+        },
+        {
+          "branch": "c_23",
+          "pc7": 884859132,
+          "r7": 884847812,
+          "wp092": 884858113
+        },
+        {
+          "branch": "c_25",
+          "pc7": 884981803,
+          "r7": 884971379,
+          "wp092": 884979174
+        },
+        {
+          "branch": "c_27",
+          "pc7": 885179368,
+          "r7": 885140339,
+          "wp092": 885175204
+        },
+        {
+          "branch": "c_29",
+          "pc7": 885202005,
+          "r7": 885196866,
+          "wp092": 885199576
+        },
+        {
+          "branch": "c_31",
+          "pc7": 885297836,
+          "r7": 885289488,
+          "wp092": 885296825
+        },
+        {
+          "branch": "c_32",
+          "pc7": 885479853,
+          "r7": 885476607,
+          "wp092": 885484739
+        },
+        {
+          "branch": "c_37",
+          "pc7": 885511796,
+          "r7": 885512243,
+          "wp092": 885518177
+        },
+        {
+          "branch": "q>=41",
+          "pc7": 885642502,
+          "r7": 885646671,
+          "wp092": 885650085
+        }
+      ],
+      "branches_beat_r7": 11,
+      "branches_beat_wp092": 10,
+      "fejer_pole_cost_ratio": 0.500242,
+      "m29735_q13_py": 884499108.65,
+      "open_width_general": 6876858,
+      "optimal_tail_beta_star_400k": 0.077524,
+      "pass": true,
+      "pure_poitou_pairs": 16,
+      "pure_poitou_triples": 53,
+      "record_floor_a8": 883133187,
+      "record_floor_a8_py": 883133212.04,
+      "record_floor_agl3": 883136904,
+      "record_floor_agl3_py": 883136933.93,
+      "record_floor_general": 883130516,
+      "record_floor_general_py": 883130543.08,
+      "tail_guard_speedup_vs_sech032_150k": 10.28,
+      "triple_11_41_103_killed": true
+    },
+    "E6_g13_grh_and_addendum_b": {
+      "addendum_b_consensus_fnv": "0x4d9d11e73f0943f9",
+      "ghost_g13_ratios": {
+        "Q_150k": 4.8449,
+        "Q_1e12": 0.221,
+        "Q_1e18": 0.0105
+      },
+      "pass": true,
+      "quarantined_grh_above_dmax": true,
+      "quarantined_grh_diag": 944651780.8
+    },
+    "E7_portfolio_meta": {
+      "canonical_papers_total": 13,
+      "degree8_groups_closed": 47,
+      "degree8_groups_closed_pct": 94.0,
+      "degree8_groups_total": 50,
+      "negatives_breakdown": {
+        "engineering_NEG_E": 12,
+        "horizon_NEG_W": 30,
+        "math_NEG_M": 44
+      },
+      "paper01_hexagon_id": "hexagon:2611.01373v1",
+      "paper01_hexagon_url": "https://hexagonmath.org/2611.01373v1",
+      "pass": true,
+      "remaining_primitive_groups": [
+        "AGL_3(2) (13 squares)",
+        "A_8 (49 squares)",
+        "S_8 (window)"
+      ],
+      "total_logged_negatives": 86,
+      "window_collapse_from_f8_pct": 97.2216
+    },
+    "P1_keyed_rcts_and_seams": {
+      "order_invariant_replay": true,
+      "pass": true,
+      "rct16_pass10_trials": 1024,
+      "rct17_v2m5_trials": 1024,
+      "seam_fnv1a64_hex": "0x70c5948db4506d68",
+      "seam_xor_hex": "0x0a442c9181a7757d",
+      "seed_hex": "0xe8ec71c020260013",
+      "violations": 0
+    },
+    "R1_adversarial_swe_sweep_20": {
+      "guard_names": [
+        "G9_no_lam_gt0_in_pairs_triples",
+        "G10_fejer_nonnegativity_and_half_pole",
+        "G11_zero_circularity_f14_order",
+        "G12_optimal_beta_sub_unit_tail",
+        "G13_super_unit_sech125_decay_caught",
+        "G14_grh_strict_quarantine",
+        "R8_F01_neg_m41_pass10_cancellation",
+        "R8_F02_neg_m40_tame3_c9_eq1_quarter",
+        "R8_F03_v2m5_256_symbolic_kill",
+        "R8_F04_ore_x8_2x_2_odd_part",
+        "R8_F05_neg_m43_c08_f8_f14_vanish",
+        "R8_F06_codimension_diff_zero",
+        "R8_F07_universal_complementarity",
+        "R8_F08_c01_ramified_10_patterns",
+        "R8_F09_addendum_b_fnv_reproduction",
+        "R8_F10_a8_new_29735_kill",
+        "R8_F11_record_floor_ordering",
+        "R8_F12_branch_domination_honest",
+        "R8_F13_triple_11_41_103_present",
+        "R8_F14_v2m1_mod8_22_squares"
+      ],
+      "guards_passed": 20,
+      "guards_total": 20,
+      "misses": 0,
+      "pass": true
+    }
+  },
+  "license": "CC-BY-4.0",
+  "paper": "Paper #13 (PC-VII)",
+  "schema": "morpheus.pc7.even_primitive_octic_closure.v1.0.0"
+}
