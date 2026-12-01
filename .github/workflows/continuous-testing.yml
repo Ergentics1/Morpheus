@@ -189,10 +189,9 @@ jobs:
 
           def extract_digests(path):
               txt = pathlib.Path(path).read_text(encoding="utf-8")
-              mx = re.search(r"xor=(0x[0-9a-fA-F]{16})", txt)
-              mf = re.search(r"(?:rct_)?fnv=(0x[0-9a-fA-F]{16})", txt)
-              assert mx and mf, f"Missing xor/fnv digest in {path}"
-              return mx.group(1).lower(), mf.group(1).lower()
+              m = re.search(r"xor=(0x[0-9a-fA-F]{16})[^\n]*?(?:rct_)?fnv=(0x[0-9a-fA-F]{16})", txt)
+              assert m, f"Missing xor/fnv digest pair in {path}"
+              return m.group(1).lower(), m.group(2).lower()
 
           checks = [
               ("PC-III", "papers/triadic_3adic_frontier/data/triadic_3adic_calibration.json",
