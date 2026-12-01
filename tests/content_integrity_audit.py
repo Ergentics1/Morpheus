@@ -91,6 +91,12 @@ CANONICAL_PAPERS: List[Tuple[str, str, str, str]] = [
         "papers/even_primitive_octic_closure/paper/references.bib",
         "papers/even_primitive_octic_closure/arxiv/even-primitive-octic-closure-arxiv.tar.gz",
     ),
+    (
+        "Paper #14 (Euler-Mascheroni Frontier)",
+        "papers/euler_mascheroni_frontier/paper/euler_mascheroni_frontier.tex",
+        "papers/euler_mascheroni_frontier/paper/references.bib",
+        "papers/euler_mascheroni_frontier/arxiv/euler-mascheroni-frontier-arxiv.tar.gz",
+    ),
 ]
 
 # Rule 5 frozen-baseline waiver for Horizon Synthesis Piece II (v0.4.0 immutable).
@@ -137,8 +143,8 @@ def git_tracked_files() -> List[str]:
 def gate_ci1_manifests() -> Tuple[bool, str]:
     """CI-1: Verify all MANIFEST.sha256 files using repo-root-relative paths."""
     manifests = sorted(ROOT.rglob("MANIFEST.sha256"))
-    if len(manifests) < 17:
-        return False, f"Expected >= 17 MANIFEST.sha256 files, found {len(manifests)}"
+    if len(manifests) < 19:
+        return False, f"Expected >= 19 MANIFEST.sha256 files, found {len(manifests)}"
     checked_entries = 0
     errors: List[str] = []
     for mf in manifests:
@@ -392,10 +398,10 @@ def strip_lean_comments(src: str) -> str:
 
 
 def gate_ci7_lean_static_trust() -> Tuple[bool, str]:
-    """CI-7: Verify all 13 Lean 4.36.0 projects contain zero sorry/admit/native_decide/unsafe/axiom."""
+    """CI-7: Verify all 15 Lean 4.36.0 projects contain zero sorry/admit/native_decide/unsafe/axiom."""
     lakefiles = sorted(ROOT.rglob("lakefile.toml"))
-    if len(lakefiles) < 13:
-        return False, f"Expected >= 13 Lean projects, found {len(lakefiles)}"
+    if len(lakefiles) < 15:
+        return False, f"Expected >= 15 Lean projects, found {len(lakefiles)}"
     forbidden = re.compile(r"\b(sorry|admit|native_decide|unsafe|axiom)\b")
     lean_files_checked = 0
     theorem_count = 0
@@ -526,6 +532,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
     p5 = load_json("papers/realquad_x02116_deg8/data/realquad_x02116_deg8_calibration.json")
     p6 = load_json("papers/triadic_open_frontiers/data/triadic_open_frontiers_calibration.json")
     p7 = load_json("papers/even_primitive_octic_closure/data/even_primitive_octic_calibration.json")
+    p14 = load_json("papers/euler_mascheroni_frontier/data/euler_mascheroni_calibration.json")
     d8 = load_json("reconciliation/deg8_imprimitive_solvable_closure/data/deg8_closure_calibration.json")
     w30 = load_json("papers/wp030_shape_propulsion/data/wp030_g4n_cycle1_calibration.json")
     w33 = load_json("papers/wp033_halo_tag_guidance/data/wp033_g4n_cycle1_calibration.json")
@@ -980,6 +987,80 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("PC-VII P1 cross-language SplitMix64 seam contract failed")
     checks += 1
 
+    # 6d. Paper #14 (Euler-Mascheroni Frontier) 5000d Bessel, Theorem EM2b, outward CF, 120 CA, & SplitMix64 seams
+    p14_g = p14.get("gates", {})
+    p14_g1 = p14_g.get("G1_5000d_bessel_and_companions", {})
+    p14_g2 = p14_g.get("G2_diophantine_obstructions_and_sondow", {})
+    p14_g3 = p14_g.get("G3_cf_frontier_and_gauss_kuzmin", {})
+    p14_g4 = p14_g.get("G4_robin_ca_mertens_stieltjes", {})
+    p14_r1 = p14_g.get("R1_falsification_and_runtime_guards", {})
+    p14_p1 = p14_g.get("P1_keyed_rcts_and_seams", {})
+
+    if not (
+        p14.get("all_gates_passed") is True
+        and p14_g1.get("certified_digits") == 5000
+        and p14_g1.get("n2950_terms") == 12766
+        and p14_g1.get("n2980_terms") == 12854
+        and p14_g1.get("n2950_vs_n2980_exact_5000d_match") is True
+        and p14_g1.get("gamma_5000d_sha256") == "9cf1449cf587ee3bfeb585b42f14303f94efc970175261176138da1b066c8cbb"
+    ):
+        errors.append("Paper #14 G1 5000d Bessel algorithmic-diversity seam mismatch")
+    checks += 1
+
+    if not (
+        p14_g2.get("aptekarev_steps") == 150
+        and p14_g2.get("aptekarev_exact_divs") == 149
+        and p14_g2.get("aptekarev_p5") == 10062642
+        and p14_g2.get("aptekarev_q5") == 17254920
+        and p14_g2.get("aptekarev_q150_fnv1a64") == "0x355f74ac4fc90539"
+        and p14_g2.get("gompertz_q150_fnv1a64") == "0x7c14f80c851b7ca8"
+        and p14_g2.get("theorem_em2b_all_positive_and_palindromic") is True
+        and len(p14_g2.get("sondow_n1_to_16", [])) == 16
+    ):
+        errors.append("Paper #14 G2 150-step Aptekarev/Gompertz & Sondow Theorem EM2b seam mismatch")
+    checks += 1
+
+    if not (
+        p14_g3.get("gamma", {}).get("terms") == 4924
+        and p14_g3.get("gamma", {}).get("outward_floor_exp") == 2507
+        and p14_g3.get("e_gamma", {}).get("outward_floor_exp") == 2509
+        and p14_g3.get("e_neg_gamma", {}).get("outward_floor_exp") == 2509
+        and p14_g3.get("delta", {}).get("outward_floor_exp") == 2508
+        and p14_g3.get("ein1", {}).get("outward_floor_exp") == 2509
+        and p14_g3.get("k19_p") == 367504267
+        and p14_g3.get("k19_q") == 636684500
+    ):
+        errors.append("Paper #14 G3 outward CF frontier (>10^2507..10^2509) seam mismatch")
+    checks += 1
+
+    if not (
+        p14_g4.get("robin_exceptions_le_5040_count") == 26
+        and p14_g4.get("robin_post_5040_champion_n") == 10080
+        and p14_g4.get("robin_post_5040_champion_sigma") == 39312
+        and p14_g4.get("ca_count") == 120
+        and p14_g4.get("ca_n120_digits") == 221
+        and p14_g4.get("ca_n120_log10", 0.0) > 220.0
+        and len(p14_g4.get("stieltjes_50d", {})) == 7
+        and p14_r1.get("pass") is True
+        and p14_r1.get("guards_passed") == 12
+        and p14_r1.get("misses") == 0
+    ):
+        errors.append("Paper #14 G4 Robin/120-CA/Stieltjes & R1 12/12 guard seam mismatch")
+    checks += 1
+
+    if not (
+        p14_p1.get("pass") is True
+        and p14_p1.get("order_invariant_replay") is True
+        and p14_p1.get("seed_hex") == "0xe01e296020260014"
+        and p14_p1.get("rct18_trials") == 512
+        and p14_p1.get("rct18_violations") == 0
+        and p14_p1.get("rct19_replicates") == 256
+        and p14_p1.get("seam_xor_hex") == "0x772de0f7f4fc8dfd"
+        and p14_p1.get("seam_fnv1a64_hex") == "0xf82890ca5e4adff2"
+    ):
+        errors.append("Paper #14 P1 cross-language SplitMix64 seam contract failed")
+    checks += 1
+
     # 7. WP 030-035 <-> Horizon Synthesis headline invariant seams
     wp_hs_pairs = [
         (
@@ -1010,7 +1091,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
             errors.append(f"{label} mismatch: {a_val} vs {b_val}")
         checks += 1
 
-    # 8. Lean 4.36.0 #print axioms coverage guard across all 14 projects
+    # 8. Lean 4.36.0 #print axioms coverage guard across all 15 projects
     lakefiles = sorted(ROOT.rglob("lakefile.toml"))
     ax_total = 0
     for lf in lakefiles:
@@ -1024,13 +1105,13 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         if c < 7:
             errors.append(f"Lean project {proj.relative_to(ROOT)} has only {c} #print axioms audits")
         ax_total += c
-    if ax_total < 258:
-        errors.append(f"Expected >= 258 total #print axioms audits across 14 Lean projects, found {ax_total}")
+    if ax_total < 298:
+        errors.append(f"Expected >= 298 total #print axioms audits across 15 Lean projects, found {ax_total}")
     checks += 1
 
     if errors:
         return False, "; ".join(errors[:5])
-    return True, f"{checks} cross-paper seams verified (Paper#01<->PC-II..PC-VII<->Deg8Closure, WP030-035<->HS, {ax_total} Lean #print axioms)"
+    return True, f"{checks} cross-paper seams verified (Paper#01<->PC-II..PC-VII<->Deg8Closure, Paper#14, WP030-035<->HS, {ax_total} Lean #print axioms)"
 
 
 def gate_ci12_universal_lexicon() -> Tuple[bool, str]:

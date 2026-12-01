@@ -1,0 +1,11 @@
+name = "euler_mascheroni_frontier"
+version = "0.1.0"
+defaultTargets = ["EulerMascheroniFrontier", "euler-mascheroni-lean"]
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "EulerMascheroniFrontier"
+
+[[lean_exe]]
+name = "euler-mascheroni-lean"
+root = "Main"

@@ -33,14 +33,14 @@ jobs:
           python3 tests/build_hexagon_bundles.py --self-test
 
   python-verifiers:
-    name: Pure-Python Verifiers (121 Gates)
+    name: Pure-Python Verifiers (127 Gates)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Run zero-dependency Python verification suites (PC-II..PC-VII, Deg8Closure, Horizon Round 1, WP030-035)
+      - name: Run zero-dependency Python verification suites (PC-II..PC-VII, Paper #14, Deg8Closure, Horizon Round 1, WP030-035)
         run: |
           set -euo pipefail
           python3 papers/triadic_wreath_nauru/code/triadic_nauru_verify.py --check-only
@@ -49,6 +49,7 @@ jobs:
           python3 papers/realquad_x02116_deg8/code/realquad_x02116_deg8_verify.py --check-only --no-figs
           python3 papers/triadic_open_frontiers/code/triadic_open_frontiers_verify.py --check-only --no-figs
           python3 papers/even_primitive_octic_closure/code/even_primitive_octic_verify.py --check-only --no-figs
+          python3 papers/euler_mascheroni_frontier/code/euler_mascheroni_verify.py --check-only --no-figs
           python3 reconciliation/deg8_imprimitive_solvable_closure/code/deg8_closure_verify.py --check-only
           python3 reconciliation/horizon_round1/code/g4n_r1_xcheck.py
           for script in papers/wp03*/code/wp03*_audit.py; do
@@ -102,14 +103,14 @@ jobs:
           git diff --exit-code
 
   rust-and-cpp-verifiers:
-    name: Rust (15 Crates / 98 Tests) & Dual-Compiler C++20 (g++ & clang++)
+    name: Rust (16 Crates / 103 Tests) & Dual-Compiler C++20 (g++ & clang++)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Build and test all 15 zero-crate Rust verifiers
+      - name: Build and test all 16 zero-crate Rust verifiers
         run: |
           set -euo pipefail
           for manifest in Cargo.toml rust/Cargo.toml tests/*/Cargo.toml papers/*/rust/Cargo.toml reconciliation/*/rust/Cargo.toml; do
@@ -130,6 +131,8 @@ jobs:
           cargo run --release --manifest-path papers/triadic_open_frontiers/rust/Cargo.toml | tee /tmp/pc6_rust.out
           echo "=== cargo run --release (PC-VII 7 core suites) ==="
           cargo run --release --manifest-path papers/even_primitive_octic_closure/rust/Cargo.toml | tee /tmp/pc7_rust.out
+          echo "=== cargo run --release (Paper #14 5 core suites) ==="
+          cargo run --release --manifest-path papers/euler_mascheroni_frontier/rust/Cargo.toml | tee /tmp/em_rust.out
           echo "=== cargo run --release (Deg8Closure 6 core suites) ==="
           cargo run --release --manifest-path reconciliation/deg8_imprimitive_solvable_closure/rust/Cargo.toml | tee /tmp/d8_rust.out
           echo "=== cargo run --release (CI-12 Universal Lexicon 6 gates) ==="
@@ -164,6 +167,7 @@ jobs:
             "pc5:papers/realquad_x02116_deg8/cpp/fenv_oracle.cpp" \
             "pc6:papers/triadic_open_frontiers/cpp/fenv_oracle.cpp" \
             "pc7:papers/even_primitive_octic_closure/cpp/fenv_oracle.cpp" \
+            "em:papers/euler_mascheroni_frontier/cpp/fenv_oracle.cpp" \
             "d8:reconciliation/deg8_imprimitive_solvable_closure/cpp/fenv_oracle.cpp"; do
             name="${spec%%:*}"
             src="${spec#*:}"
@@ -206,6 +210,9 @@ jobs:
               ("PC-VII", "papers/even_primitive_octic_closure/data/even_primitive_octic_calibration.json",
                ("gates", "P1_keyed_rcts_and_seams", "seam_xor_hex", "seam_fnv1a64_hex"),
                "/tmp/pc7_rust.out", "/tmp/pc7_gxx.out"),
+              ("Paper #14", "papers/euler_mascheroni_frontier/data/euler_mascheroni_calibration.json",
+               ("gates", "P1_keyed_rcts_and_seams", "seam_xor_hex", "seam_fnv1a64_hex"),
+               "/tmp/em_rust.out", "/tmp/em_gxx.out"),
               ("Deg8Closure", "reconciliation/deg8_imprimitive_solvable_closure/data/deg8_closure_calibration.json",
                ("gates", "P1_keyed_rcts_and_seams", "seam_xor_hex", "seam_fnv1a64_hex"),
                "/tmp/d8_rust.out", "/tmp/d8_gxx.out"),
@@ -227,10 +234,10 @@ jobs:
           PY
 
           rm -rf /tmp/ergentics-cxx-gxx /tmp/ergentics-cxx-clang \
-            /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/d8_* /tmp/lex_rust.out
+            /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/d8_* /tmp/lex_rust.out
 
   lean-formal-oracles:
-    name: Lean 4.36.0 Formal Oracles (14 Projects / 258 Theorems)
+    name: Lean 4.36.0 Formal Oracles (15 Projects / 298 Theorems)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -254,7 +261,7 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
           "$HOME/.elan/bin/lean" --version
 
-      - name: Build and execute all 14 Lean 4.36.0 formal oracle projects
+      - name: Build and execute all 15 Lean 4.36.0 formal oracle projects
         run: |
           set -euo pipefail
           PROJECTS=(
@@ -265,6 +272,7 @@ jobs:
             "papers/realquad_x02116_deg8/lean:realquad-x02116-deg8-lean"
             "papers/triadic_open_frontiers/lean:triadic-open-frontiers-lean"
             "papers/even_primitive_octic_closure/lean:even-primitive-octic-lean"
+            "papers/euler_mascheroni_frontier/lean:euler-mascheroni-lean"
             "reconciliation/deg8_imprimitive_solvable_closure/lean:deg8-closure-lean"
             "papers/wp030_shape_propulsion/lean:wp030-lean"
             "papers/wp031_3d_j2_hil/lean:wp031-lean"

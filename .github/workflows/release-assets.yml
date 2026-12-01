@@ -90,6 +90,7 @@ jobs:
             "papers/realquad_x02116_deg8/paper/realquad_x02116_deg8.pdf"
             "papers/triadic_open_frontiers/paper/triadic_open_frontiers.pdf"
             "papers/even_primitive_octic_closure/paper/even_primitive_octic_closure.pdf"
+            "papers/euler_mascheroni_frontier/paper/euler_mascheroni_frontier.pdf"
           )
           TARS=(
             "arxiv/prime-cadences-arxiv.tar.gz"
@@ -102,6 +103,7 @@ jobs:
             "papers/realquad_x02116_deg8/arxiv/realquad-x02116-deg8-arxiv.tar.gz"
             "papers/triadic_open_frontiers/arxiv/triadic-open-frontiers-arxiv.tar.gz"
             "papers/even_primitive_octic_closure/arxiv/even-primitive-octic-closure-arxiv.tar.gz"
+            "papers/euler_mascheroni_frontier/arxiv/euler-mascheroni-frontier-arxiv.tar.gz"
           )
 
           for f in "${PDFS[@]}" "${TARS[@]}"; do
@@ -122,6 +124,7 @@ jobs:
               "papers/realquad_x02116_deg8/paper/realquad_x02116_deg8.pdf",
               "papers/triadic_open_frontiers/paper/triadic_open_frontiers.pdf",
               "papers/even_primitive_octic_closure/paper/even_primitive_octic_closure.pdf",
+              "papers/euler_mascheroni_frontier/paper/euler_mascheroni_frontier.pdf",
           ]
           tars = [
               "arxiv/prime-cadences-arxiv.tar.gz",
@@ -134,6 +137,7 @@ jobs:
               "papers/realquad_x02116_deg8/arxiv/realquad-x02116-deg8-arxiv.tar.gz",
               "papers/triadic_open_frontiers/arxiv/triadic-open-frontiers-arxiv.tar.gz",
               "papers/even_primitive_octic_closure/arxiv/even-primitive-octic-closure-arxiv.tar.gz",
+              "papers/euler_mascheroni_frontier/arxiv/euler-mascheroni-frontier-arxiv.tar.gz",
           ]
 
           rx = re.compile(rb"(/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\|" + b"file:" + b"///)")
