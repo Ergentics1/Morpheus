@@ -347,10 +347,10 @@
       "repo_subpath": "papers/euler_mascheroni_frontier",
       "hexagon_id": "hexagon:2612.00134v1",
       "hexagon_url": "https://hexagonmath.org/2612.00134v1",
-      "zenodo_concept_doi": null,
-      "zenodo_version_doi": null,
+      "zenodo_concept_doi": "10.5281/zenodo.24729151",
+      "zenodo_version_doi": "10.5281/zenodo.24729152",
       "zenodo_deposition_id": 24729152,
-      "zenodo_status": "draft"
+      "zenodo_status": "published"
     }
   ]
 }
