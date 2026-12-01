@@ -147,8 +147,7 @@
         "p-adic Mumford curve",
         "Lame amalgam",
         "Hurwitz quaternion algebra",
-        "SU(2) Wilson loop",
-        "non-congruence subgroup"
+        "SU(2) Wilson loop"
       ],
       "tex_path": "papers/triadic_wreath_nauru/paper/triadic_wreath_nauru.tex",
       "pdf_path": "papers/triadic_wreath_nauru/paper/triadic_wreath_nauru.pdf",
@@ -179,10 +178,7 @@
         "Lame quaternion algebra",
         "Fricke-Vogt moduli",
         "congruence Shimura curve",
-        "Eichler order",
-        "Riehm theorem",
-        "scramble number",
-        "metric gonality",
+        "metric gonality and scramble number",
         "Poitou-Odlyzko explicit formula"
       ],
       "tex_path": "papers/triadic_3adic_frontier/paper/triadic_3adic_frontier.tex",
@@ -241,7 +237,6 @@
         "dicyclic group Dic6",
         "Q(sqrt(33)) Shimura curve",
         "metabelian pro-2 stabilization",
-        "abelianization 2-rank",
         "ultra-Ramanujan graph",
         "coherent phase resonance",
         "Raynaud component group",
@@ -273,7 +268,6 @@
       "keywords": [
         "dicyclic group Dic6",
         "all-degree rigidity",
-        "AM-GM degree ceiling",
         "Fejer-Riesz sum-of-squares kernel",
         "Hecke narrow-class genus",
         "Artin conductor",
@@ -340,8 +334,7 @@
         "Sondow double integral",
         "continued fractions",
         "Gauss-Kuzmin calibration",
-        "Robin inequality",
-        "Lagarias criterion",
+        "Robin-Lagarias RH criteria",
         "Colossally Abundant numbers",
         "Stieltjes constants",
         "exponential periods",
@@ -352,12 +345,12 @@
       "arxiv_tar_path": "papers/euler_mascheroni_frontier/arxiv/euler-mascheroni-frontier-arxiv.tar.gz",
       "hexagon_zip_name": "euler-mascheroni-frontier-hexagon.zip",
       "repo_subpath": "papers/euler_mascheroni_frontier",
-      "hexagon_id": null,
-      "hexagon_url": null,
+      "hexagon_id": "hexagon:2612.00134v1",
+      "hexagon_url": "https://hexagonmath.org/2612.00134v1",
       "zenodo_concept_doi": null,
       "zenodo_version_doi": null,
-      "zenodo_deposition_id": null,
-      "zenodo_status": "pending_mint"
+      "zenodo_deposition_id": 24729152,
+      "zenodo_status": "draft"
     }
   ]
 }

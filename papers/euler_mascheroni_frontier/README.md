@@ -3,7 +3,7 @@
 - **Canonical LaTeX / PDF:** [`paper/euler_mascheroni_frontier.tex`](paper/euler_mascheroni_frontier.tex) · [`paper/euler_mascheroni_frontier.pdf`](paper/euler_mascheroni_frontier.pdf) (`0` warnings, `0` overfull hboxes, `27/27` references cited, `4` metadata-free TikZ vector PDFs)
 - **GitHub-Flavored Markdown Mirror:** [`euler_mascheroni_frontier.md`](euler_mascheroni_frontier.md)
 - **Standalone arXiv Source Bundle:** [`arxiv/euler-mascheroni-frontier-arxiv.tar.gz`](arxiv/euler-mascheroni-frontier-arxiv.tar.gz) (neutral `0/0` headers, includes `.bbl`)
-- **Hexagon Math Source Bundle:** Built deterministically at release time (`euler-mascheroni-frontier-hexagon.zip`, zero `.bbl`, zero macOS metadata, `5` MSC 2020 codes)
+- **Hexagon Math Preprint:** [`hexagon:2612.00134v1`](https://hexagonmath.org/2612.00134v1) *(reserved / under review; built deterministically as `euler-mascheroni-frontier-hexagon.zip`, zero `.bbl`, zero macOS metadata, `5` MSC 2020 codes, `10` tags)* · **Zenodo Draft:** `24729152` (prereserved DOI `10.5281/zenodo.24729152`)
 - **Data Model (`CC BY 4.0`):** [`data/euler_mascheroni_calibration.json`](data/euler_mascheroni_calibration.json) · [`data/MANIFEST.sha256`](data/MANIFEST.sha256)
 
 ## Four-Plane Zero-Shared-Cache Verification (`MIT License`)

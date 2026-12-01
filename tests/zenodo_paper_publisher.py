@@ -313,6 +313,8 @@ def build_zenodo_metadata(entry: Dict[str, Any], repo_meta: Dict[str, Any]) -> D
         raise ValueError(f"{slug}: invalid ISO publication_date: {pub_date!r}")
     if not keywords:
         raise ValueError(f"{slug}: keywords list is empty")
+    if len(keywords) > 10:
+        raise ValueError(f"{slug}: {len(keywords)} keywords exceeds Hexagon's 10-tag maximum")
 
     tex_path = ROOT / entry["tex_path"]
     if not tex_path.is_file():
@@ -452,12 +454,16 @@ class ZenodoClient:
         if existing_dep_id is None:
             _, dep = self._request("POST", f"{self.base}/deposit/depositions", json_body={})
             return dep
-        _, nv = self._request("POST", f"{self.base}/deposit/depositions/{existing_dep_id}/actions/newversion")
-        draft_url = nv.get("links", {}).get("latest_draft")
-        if not draft_url:
-            raise RuntimeError(f"Zenodo newversion for {existing_dep_id} returned no latest_draft link")
-        _, dep = self._request("GET", draft_url)
-        # Clear inherited files so the new version contains strictly the fresh 3-file bundle.
+        _, cur = self._request("GET", f"{self.base}/deposit/depositions/{existing_dep_id}")
+        if cur.get("submitted") is False:
+            dep = cur
+        else:
+            _, nv = self._request("POST", f"{self.base}/deposit/depositions/{existing_dep_id}/actions/newversion")
+            draft_url = nv.get("links", {}).get("latest_draft")
+            if not draft_url:
+                raise RuntimeError(f"Zenodo newversion for {existing_dep_id} returned no latest_draft link")
+            _, dep = self._request("GET", draft_url)
+        # Clear existing/inherited files so the draft contains strictly the fresh 3-file bundle.
         for fobj in dep.get("files", []):
             fid = fobj.get("id")
             if fid:
@@ -544,7 +550,7 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
             if exts != [".pdf", ".gz", ".zip"]:
                 return False, f"Z4 FAIL: unexpected 3-file extensions for {entry['slug']}: {exts}"
 
-    # Z5: 5 adversarial fault-injection negative controls
+    # Z5: 6 adversarial fault-injection negative controls (incl. Hexagon 10-tag cap)
     faults_caught = 0
     bad_ai = copy.deepcopy(papers[0])
     bad_ai["author"] = "Ergentics and Gemini 4 Neon"
@@ -552,6 +558,8 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
     bad_macro["title"] = r"Title with \texorpdfstring{$x$}{x} leak"
     bad_date = copy.deepcopy(papers[0])
     bad_date["publication_date"] = "November 2026"
+    bad_tags = copy.deepcopy(papers[0])
+    bad_tags["keywords"] = [f"tag-{i}" for i in range(11)]
     bad_repo = copy.deepcopy(repo_meta)
     bad_repo["version_doi"] = "not-a-doi"
 
@@ -559,6 +567,7 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
         lambda: build_zenodo_metadata(bad_ai, repo_meta),
         lambda: build_zenodo_metadata(bad_macro, repo_meta),
         lambda: build_zenodo_metadata(bad_date, repo_meta),
+        lambda: build_zenodo_metadata(bad_tags, repo_meta),
         lambda: build_zenodo_metadata(papers[0], bad_repo),
         lambda: ZenodoClient("production", ""),
     ):
@@ -566,8 +575,8 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
             fn()
         except ValueError:
             faults_caught += 1
-    if faults_caught != 5:
-        return False, f"Z5 FAIL: caught only {faults_caught}/5 adversarial faults"
+    if faults_caught != 6:
+        return False, f"Z5 FAIL: caught only {faults_caught}/6 adversarial faults"
 
     xor_digest = 0
     for h in payload_hashes_1:
@@ -578,7 +587,7 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
     return (
         True,
         f"6/6 gates PASS ({len(papers)}/{len(papers)} standalone Preprint payloads & 3-file bundles verified, "
-        f"isSupplementedBy->{repo_meta['version_doi']}, 5/5 negative traps caught, payload_xor=0x{xor_digest:016x})",
+        f"isSupplementedBy->{repo_meta['version_doi']}, 6/6 negative traps caught, payload_xor=0x{xor_digest:016x})",
     )
 
 
@@ -698,6 +707,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             vdoi = prereserved
             cdoi = dep.get("conceptdoi")
             status = f"draft_{args.env}"
+            if args.env == "production":
+                by_slug[slug]["zenodo_deposition_id"] = dep_id
+                by_slug[slug]["zenodo_status"] = "draft"
             print(f"[DRAFT:{args.env}] {slug}: prereserved_doi={prereserved} id={dep_id} (review & publish in Zenodo UI)")
 
         results.append(
