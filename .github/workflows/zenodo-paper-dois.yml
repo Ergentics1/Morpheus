@@ -1,0 +1,86 @@
+name: Publish Per-Paper Zenodo Preprint DOIs
+
+on:
+  workflow_dispatch:
+    inputs:
+      paper:
+        description: "Canonical paper slug to mint/update (or 'all' for all 11 papers)"
+        required: true
+        default: "euler-mascheroni-frontier"
+        type: choice
+        options:
+          - euler-mascheroni-frontier
+          - prime-cadences
+          - piece1-propulsion-hardware
+          - piece2-smallbody-crtbp
+          - piece3-nullcone-tuft-hagedorn
+          - triadic-wreath-nauru
+          - triadic-3adic-frontier
+          - arithmetic-frontiers-closure
+          - realquad-x02116-deg8
+          - triadic-open-frontiers
+          - even-primitive-octic-closure
+          - all
+      environment:
+        description: "Target Zenodo environment ('sandbox' for safe testing, 'production' for real DOIs)"
+        required: true
+        default: "sandbox"
+        type: choice
+        options:
+          - sandbox
+          - production
+      mode:
+        description: "Execution mode ('dry-run' = zero API calls, 'draft' = upload draft for UI review, 'publish' = mint live DOI)"
+        required: true
+        default: "dry-run"
+        type: choice
+        options:
+          - dry-run
+          - draft
+          - publish
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.environment }}-${{ inputs.paper }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  zenodo-paper-dois:
+    name: Per-Paper Zenodo Preprint DOI Publisher
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run 6-gate offline self-test before any API interaction
+        run: |
+          set -euo pipefail
+          python3 tests/zenodo_paper_publisher.py --self-test
+
+      - name: Stage and publish per-paper Zenodo Preprint DOI(s)
+        env:
+          ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+          ZENODO_SANDBOX_TOKEN: ${{ secrets.ZENODO_SANDBOX_TOKEN }}
+          INPUT_PAPER: ${{ inputs.paper }}
+          INPUT_ENV: ${{ inputs.environment }}
+          INPUT_MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          python3 tests/zenodo_paper_publisher.py \
+            --paper "$INPUT_PAPER" \
+            --env "$INPUT_ENV" \
+            --mode "$INPUT_MODE" \
+            --out-dir zenodo-out \
+            --summary-md "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload per-paper Zenodo payloads & updated DOI registry artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: zenodo-paper-dois-${{ inputs.environment }}-${{ inputs.mode }}-${{ inputs.paper }}
+          path: |
+            zenodo-out/paper_dois_updated.json
+            zenodo-out/payloads/
+          retention-days: 30

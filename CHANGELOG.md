@@ -4,7 +4,10 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
-*(No unreleased changes; latest release is `v1.4.0`.)*
+### Added — Gold-Standard Two-Tier DataCite/Zenodo Per-Paper DOI Architecture (`NEG-E13`)
+- **Tier 1 (Repository Archive DOI — Umbrella `CITATION.cff`):** Upgraded root [`CITATION.cff`](CITATION.cff) from Paper #01 (`v0.3.1`) to the umbrella **Morpheus Research Program & Four-Plane Verification Suite** (`type: software`, `v1.4.0`, `doi: 10.5281/zenodo.24727553`, `license: [MIT, CC-BY-4.0]`), added the Zenodo DOI badge to [`README.md`](README.md), and documented the monorepo `CITATION.cff` webhook trap as [`NEG-E13`](NEGATIVES.md) (`93` preserved negatives) & [`POLICY.md`](POLICY.md) §5.6.
+- **Tier 2 (Standalone Independent Per-Paper Preprint DOIs):** Added CC BY 4.0 Data Model registry [`data/zenodo/paper_dois.json`](data/zenodo/paper_dois.json) (`data/zenodo/MANIFEST.sha256` → `20/20` manifests), zero-dependency pure-Python [`tests/zenodo_paper_publisher.py`](tests/zenodo_paper_publisher.py) (`6/6` offline gates `Z1`–`Z6`, fail-fast LaTeX→DataCite cleaner across all `11/11` canonical abstracts, strict 3-file PDF+arXiv+Hexagon bundle staging, `isSupplementedBy → 10.5281/zenodo.24727553`, idempotent Deposits + Bucket API with MD5 round-trip verification), and least-privilege SHA-pinned manual workflow [`.github/workflows/zenodo-paper-dois.yml`](.github/workflows/zenodo-paper-dois.yml) (`dry-run`/`draft`/`publish`, `sandbox`/`production`).
+- **CI Enforcement:** Wired `python3 tests/zenodo_paper_publisher.py --self-test` into [`.github/workflows/continuous-testing.yml`](.github/workflows/continuous-testing.yml) (`content-integrity` job) and expanded `tests/content_integrity_audit.py` (`CI-1` `20/20` manifests, `CI-8` umbrella `CITATION.cff` DOI/software guard, `CI-13` `4` workflows & `11/11` slug parity in `zenodo-paper-dois.yml`). Zero manuscripts modified (`v1.4.0` remains latest release per Rule 11).
 
 ## [1.4.0] - 2026-12-01
 

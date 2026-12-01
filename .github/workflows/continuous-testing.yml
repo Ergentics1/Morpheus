@@ -31,6 +31,7 @@ jobs:
           python3 tests/content_integrity_audit.py
           python3 tests/lexicon_audit.py --self-test
           python3 tests/build_hexagon_bundles.py --self-test
+          python3 tests/zenodo_paper_publisher.py --self-test
 
   python-verifiers:
     name: Pure-Python Verifiers (127 Gates)

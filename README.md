@@ -1,5 +1,7 @@
 # Morpheus
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24727553.svg)](https://doi.org/10.5281/zenodo.24727553)
+
 Open-sourced research repository by **Ergentics** (*Open Sourced Living*), structured to host multiple open-source research papers under a uniform ADPIE, Code-vs-Data, and multi-model verification standard.
 
 ## Research Portfolio ([`papers/`](papers/README.md))
@@ -20,7 +22,7 @@ Open-sourced research repository by **Ergentics** (*Open Sourced Living*), struc
 | **PC-V** | **[Complete Real-Quadratic $3$-Adic $\mathrm{Dic}_6$ Atlas, Ultra-Ramanujan $X_0^{21}(16)$ Anatomy, and Degree-$8$ Fejér–Riesz Squeeze](papers/realquad_x02116_deg8/realquad_x02116_deg8.md)** — *Complete $8+1$ Real-Quadratic Atlas (`8/144`) & All-Level $\mathbb{Q}(\sqrt{33})$ Metabelian / $2$-Rank Closure, $W \cong L(Q_3)\times K_2$ Coherent Phase Resonance ($m=10,20,30$), Pure-Kernel SNF $K(W)$, Metric Gonality `8`, & Fejér–Riesz $f_0\dots f_5$ + `52`-Field Subfield Sieve (`512` pairs)* | [`papers/realquad_x02116_deg8/`](papers/realquad_x02116_deg8/) | **`v1.0.0` Released** — 19 pp AMS `LaTeX` PDF (`0` warnings/hboxes), 7-member neutral `0/0` arXiv bundle, 4 vector PDF figures, GFM mirror (`0` `CI-12` aliases), & **4-plane live CI verification**: pure Python (`8/8` D/R/P/Seam gates `A1`–`A6`, `R1`, `P1` + `--check-only`), zero-crate Rust (`6/6` tests + `6/6` suites incl. `2,035,800` deg-8 Dhar in `2.51s`), dual-compiler `g++`/`clang++` zero-heap hardware-`FENV` C++20 (`6/6` gates, bit-exact `SplitMix64` parity), live kernel-compiled zero-Mathlib Lean 4.36.0 (`22/22` theorems incl. pure-kernel `23×23` `SnfW.lean`, `0 sorryAx`); logs `NEG-M31`–`NEG-M33` |
 | **PC-VI** | **[Resolution of the Triadic 3-Adic Open Frontiers](papers/triadic_open_frontiers/triadic_open_frontiers.md)** — *All-Degree $\mathrm{Dic}_6$ Rigidity (`14` moduli globally), Fejér–Riesz $f_0\dots f_8$, Total Zero-Quartic & Complete `52/52` Imprimitive Closure (`515 → 231 → 140 → 0`), & Solvable Primitive (`8T25`, `8T36` $\implies 45/50$ Groups) Elimination* | [`papers/triadic_open_frontiers/`](papers/triadic_open_frontiers/) | **`v1.2.0` Released** — 13 pp AMS `LaTeX` PDF (`0` warnings/hboxes, sole author + MSC 2020 + repo URL), 7-member neutral `0/0` arXiv bundle, 4 vector PDF figures, GFM mirror (`0` `CI-12` aliases), & **4-plane live CI verification**: pure Python (`8/8 + 8/8`), zero-crate Rust (`6/6 + 6/6`), dual-compiler `g++`/`clang++` zero-heap hardware-`FENV` C++20 (`6/6 + 6/6`), live kernel-compiled zero-Mathlib Lean 4.36.0 (`24 + 20 = 44` theorems, `0 sorryAx`); logs `NEG-M34`–`NEG-M39` |
 | **PC-VII** | **[Even-Primitive Octic Closure, Fejér-Modulated Zero-Tail Bochner Compression, and a Thirteen-Paper Portfolio Synthesis](papers/even_primitive_octic_closure/even_primitive_octic_closure.md)** — *`85`-Square Local `2-/3-Adic` Laws & Pass #10 Audit, `AGL_3(2)` `72/85` Waterfall (`13` surv., `NEG-M44`), Optimal Tail-Guard Calculus ($\beta^* = 1/\ln Q$, `10.28×`), Record Zero-GRH Floors (`883,130,516` Global / `97.22%` collapse), NEW 36th $A_8$ Closure (`m = 29,735 -> 36/85`), & 13-Paper ADPIE Synthesis* | [`papers/even_primitive_octic_closure/`](papers/even_primitive_octic_closure/) | **`v1.3.0` Released** — 14 pp AMS `LaTeX` PDF (`0` warnings/hboxes, sole author `Ergentics`, `5` MSC 2020 codes, woven explainers), 7-member neutral `0/0` arXiv bundle, deterministic Hexagon `.zip`, 4 vector TikZ PDF figures, GFM mirror (`0` `CI-12` aliases), & **4-plane live CI verification**: pure Python (`9/9`), zero-crate Rust (`8/8` tests + `7/7` suites, `20/20` SWE-sweep), dual-compiler `g++`/`clang++` zero-heap hardware-`FENV` C++20 (`7/7` gates, `58/58` certs to `400k`), live kernel-compiled zero-Mathlib Lean 4.36.0 (`25/25` theorems incl. $\forall\mathbb{Z}^4$, `0 sorryAx`); `47/50` deg-8 groups closed; logs `NEG-M40`–`NEG-M44`, `NEG-E12` |
-| **14** | **[The Euler–Mascheroni Frontier: Certified 5,000-Digit Arithmetic, Sondow's Prime-Log Obstruction, the Epistemology of Open Problems, and Proposed Irrationality Frameworks](papers/euler_mascheroni_frontier/euler_mascheroni_frontier.md)** — *Algorithmic-Diversity `5,020`d Bessel B1, Universal Sondow Theorem EM2b (prime-log rank $\ge \pi(2n)-\pi(n)$), `150`-Step Aptekarev/Gompertz, Outward CF ($q > 10^{2,507}$–$10^{2,509}$ across `5` constants), `120` CA Champions ($N_{120} > 10^{220}$), `50`d Stieltjes $\gamma_0\dots\gamma_6$, $10^7$ Robin–Lagarias / $10^8$ Mertens, Open-Problem Epistemology ($\Pi_1^0$ vs. $\Pi_2^0$), & `[G4N]` Frameworks `G4N-1`–`G4N-4`* | [`papers/euler_mascheroni_frontier/`](papers/euler_mascheroni_frontier/) | **`v1.4.0` Released (Zenodo DOI)** — 14 pp AMS `LaTeX` PDF (`0` warnings/hboxes, sole author `Ergentics`, `5` MSC 2020 codes, `27/27` refs), 7-member neutral `0/0` arXiv bundle, deterministic Hexagon `.zip`, 4 vector TikZ PDF figures, GFM mirror (`0` `CI-12` aliases), & **4-plane live CI verification**: pure Python (`6/6` gates + `12/12` `R1` + `RCT-18/19`), zero-crate `#![forbid(unsafe_code)]` Rust (`5/5` tests + `5/5` suites incl. $10^7$ Robin & $10^8$ Mertens), dual-compiler `g++`/`clang++` zero-heap hardware-`FENV` C++20 (`5/5` gates, static BSS `BigU`, bit-exact `SplitMix64` parity), live kernel-compiled zero-Mathlib Lean 4.36.0 (`40/40` theorems incl. universal `t01`/`t02`/`t32`/`t33`, `0 sorryAx`); logs `NEG-M45`–`NEG-M50` |
+| **14** | **[The Euler–Mascheroni Frontier: Certified 5,000-Digit Arithmetic, Sondow's Prime-Log Obstruction, the Epistemology of Open Problems, and Proposed Irrationality Frameworks](papers/euler_mascheroni_frontier/euler_mascheroni_frontier.md)** — *Algorithmic-Diversity `5,020`d Bessel B1, Universal Sondow Theorem EM2b (prime-log rank $\ge \pi(2n)-\pi(n)$), `150`-Step Aptekarev/Gompertz, Outward CF ($q > 10^{2,507}$–$10^{2,509}$ across `5` constants), `120` CA Champions ($N_{120} > 10^{220}$), `50`d Stieltjes $\gamma_0\dots\gamma_6$, $10^7$ Robin–Lagarias / $10^8$ Mertens, Open-Problem Epistemology ($\Pi_1^0$ vs. $\Pi_2^0$), & `[G4N]` Frameworks `G4N-1`–`G4N-4`* | [`papers/euler_mascheroni_frontier/`](papers/euler_mascheroni_frontier/) | **`v1.4.0` Released (Zenodo Archive DOI)** — 14 pp AMS `LaTeX` PDF (`0` warnings/hboxes, sole author `Ergentics`, `5` MSC 2020 codes, `27/27` refs), 7-member neutral `0/0` arXiv bundle, deterministic Hexagon `.zip`, 4 vector TikZ PDF figures, GFM mirror (`0` `CI-12` aliases), & **4-plane live CI verification**: pure Python (`6/6` gates + `12/12` `R1` + `RCT-18/19`), zero-crate `#![forbid(unsafe_code)]` Rust (`5/5` tests + `5/5` suites incl. $10^7$ Robin & $10^8$ Mertens), dual-compiler `g++`/`clang++` zero-heap hardware-`FENV` C++20 (`5/5` gates, static BSS `BigU`, bit-exact `SplitMix64` parity), live kernel-compiled zero-Mathlib Lean 4.36.0 (`40/40` theorems incl. universal `t01`/`t02`/`t32`/`t33`, `0 sorryAx`); logs `NEG-M45`–`NEG-M50` |
 
 ## Paper #01: *Prime Cadences*
 
@@ -41,7 +43,7 @@ Studies the 3-regular neo-Riemannian triad graph $X$ and its Ihara zeta primes (
 | Path | Description |
 | :--- | :--- |
 | [`papers/`](papers/README.md) | Multi-paper research registry, frozen/annotated Horizon workspaces (`wp030`–`wp035`), maintained 3-piece Horizon Synthesis ([`horizon_synthesis/`](papers/horizon_synthesis/README.md)), Papers `PC-II`–`PC-VII` ([`triadic_wreath_nauru/`](papers/triadic_wreath_nauru/README.md) through [`even_primitive_octic_closure/`](papers/even_primitive_octic_closure/README.md)), and Paper #14 ([`euler_mascheroni_frontier/`](papers/euler_mascheroni_frontier/README.md)) |
-| [`tests/`](tests/README.md) | Permanent repo-wide zero-dependency content-integrity audit harness ([`content_integrity_audit.py`](tests/content_integrity_audit.py), `13/13` CI gates incl. `CI-11` `42`-seam cross-paper parity, `CI-12` [`lexicon_audit.py`](tests/lexicon_audit.py) / Rust [`lexicon_rust/`](tests/lexicon_rust/), & `CI-13` `11/11` PDF+arXiv+Hexagon sync via [`build_hexagon_bundles.py`](tests/build_hexagon_bundles.py)) backing [`.github/workflows/continuous-testing.yml`](.github/workflows/continuous-testing.yml) (Python `127/127`, Rust `16/16` crates / `103/103` tests + dual `g++`/`clang++` zero-heap C++20 `ErgenticsCXX`, `PC-III`–`PC-VII`, `Deg8Closure`, & `Paper #14` `FENV` with live 3-plane `SplitMix64` parity, Lean 4.36.0 `15/15` projects / `298/298` theorems) |
+| [`tests/`](tests/README.md) | Permanent repo-wide zero-dependency content-integrity audit harness ([`content_integrity_audit.py`](tests/content_integrity_audit.py), `13/13` CI gates incl. `CI-11` `42`-seam cross-paper parity, `CI-12` [`lexicon_audit.py`](tests/lexicon_audit.py) / Rust [`lexicon_rust/`](tests/lexicon_rust/), & `CI-13` `11/11` PDF+arXiv+Hexagon+Zenodo sync via [`build_hexagon_bundles.py`](tests/build_hexagon_bundles.py) and [`zenodo_paper_publisher.py`](tests/zenodo_paper_publisher.py)) backing [`.github/workflows/continuous-testing.yml`](.github/workflows/continuous-testing.yml) & [`.github/workflows/zenodo-paper-dois.yml`](.github/workflows/zenodo-paper-dois.yml) (Python `127/127`, Rust `16/16` crates / `103/103` tests + dual `g++`/`clang++` zero-heap C++20 `ErgenticsCXX`, `PC-III`–`PC-VII`, `Deg8Closure`, & `Paper #14` `FENV` with live 3-plane `SplitMix64` parity, Lean 4.36.0 `15/15` projects / `298/298` theorems) |
 | [`paper/`](paper/) | Paper #01 (*Prime Cadences*) canonical LaTeX source (`prime-cadences.tex`), `.bbl`, compiled PDF (`v0.3.1`, 35 pp, 0 LaTeX warnings), `references.bib` (56 refs), and 8 vector PDF figures |
 | [`prime_cadences_paper.md`](prime_cadences_paper.md) | GitHub Flavored Markdown mirror reconciled 1-to-1 with `paper/prime-cadences.tex` (`v0.3.1`, 56 refs) |
 | [`figures/`](figures/README.md) | PNG figures 1–5 for `prime_cadences_paper.md` |
@@ -54,7 +56,7 @@ Studies the 3-regular neo-Riemannian triad graph $X$ and its Ihara zeta primes (
 | [`swiftpp/`](swiftpp/) | **Swift++** Triple-Check verification suite (`ErgenticsCXX` C++20 `g++`/`clang++` 33/33 · `ErgenticsSwift` Pure Swift 6.4 16/16 · `ErgenticsInterop` live cross-check 22/22, `0.000e+00` delta) |
 | [`rust/`](rust/) | Fourth-language exact verifier (Rust 1.100.0, zero external crates, 10/10 tests): $\mathbb{Z}[\zeta_{12}]$, Artin–Ihara tower, general $N$-EDO sweeps ($N \le 96$), Theorem C/D, & **zero-PARI Manin modular symbols $T_2$** across all 19 genus-13 curves |
 | [`ergentics/`](ergentics/README.md) | Standalone from-scratch Python/PARI/SymPy verifiers (MIT, zero cached reads): `shimura_brandt_xcheck.py` (19 $X_0^D(N)$, 8/8 Brandt charpolys, quintic `106069`) & `open1_torsion_xcheck.py` ($\sigma(z)=3/z$, combinatorially sharp $M=36$ witness, $\Gamma_5 \subset PGL_2(\mathbb{Q}_4)$ & $\tau(s_4 s_5) = 49/4 > 4$) |
-| [`data/`](data/README.md) | Immutable, SHA-256-checksummed Data Model calibration & lexicon records (`data/MANIFEST.sha256` 3/3 OK, `data/lexicon/MANIFEST.sha256` 1/1 OK, CC BY 4.0) |
+| [`data/`](data/README.md) | Immutable, SHA-256-checksummed Data Model calibration, lexicon, & per-paper Zenodo DOI registry records (`data/MANIFEST.sha256` 3/3, `data/lexicon/MANIFEST.sha256` 1/1, `data/zenodo/MANIFEST.sha256` 1/1 OK, CC BY 4.0) |
 | [`code/`](code/) | Archived Grok Bot Python scripts (`math_audit.py`, `deep/`, `eisenstein2/`, `geometry/`, `open_q/` round 3, from-scratch `xcheck/` 32/32, and `xcheck/round2/` 20/20) |
 | [`audits/`](audits/README.md) | Recorded reports from the six `code/` audit suites (31, 36, 23, 59, 47, and 32 checks = 228/228) |
 | [`Makefile`](Makefile) & [`requirements.txt`](requirements.txt) | Build targets (`pdf`, `arxiv` neutral `0/0` headers, `audit`, `figures`) and pinned Python dependencies |
@@ -64,11 +66,11 @@ Studies the 3-regular neo-Riemannian triad graph $X$ and its Ihara zeta primes (
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Four-plane Code-vs-Data architecture, `D ↔ R ↔ P` seams, and live multi-paper layout |
 | [`CALIBRATIONS.md`](CALIBRATIONS.md) | Correspondence error-bound ledger (`C-1`–`C-16`, `C-2'`, `C-2''`), Rung-1 calibration metrics, RCT protocol (`RCT-1`–`RCT-19`), and output schema |
 | [`ERGENTICS.md`](ERGENTICS.md) | Ergentics core library (`ergentics/`) and **Swift++** Triple-Check spec (`swiftpp/`: Pure C++20 · Pure Swift · Swift↔C++ interop) |
-| [`NEGATIVES.md`](NEGATIVES.md) | Permanent ledger of refuted claims (`NEG-M1`–`NEG-M50`, `NEG-E1`–`NEG-E12`, `NEG-W1`–`NEG-W30`; `92` unique IDs), obstructions, negative controls, and engineering traps |
+| [`NEGATIVES.md`](NEGATIVES.md) | Permanent ledger of refuted claims (`NEG-M1`–`NEG-M50`, `NEG-E1`–`NEG-E13`, `NEG-W1`–`NEG-W30`; `93` unique IDs), obstructions, negative controls, and engineering traps |
 | [`PROVENANCE.md`](PROVENANCE.md) | Origin, AI-assistance disclosure, SHA-256 checksums, and revision log |
 | [`CHANGELOG.md`](CHANGELOG.md) | Versioned release history (`v0.1.0`–`v1.4.0`) and `[Unreleased]` tracking |
-| [`CITATION.cff`](CITATION.cff) | Machine-readable citation metadata (CFF 1.2.0, `v0.3.1`, `2026-11-25`) |
-| [`POLICY.md`](POLICY.md) | Research integrity, symmetric AI attribution, licensing, and automated immutable release workflow |
+| [`CITATION.cff`](CITATION.cff) | Machine-readable umbrella citation metadata (CFF 1.2.0, `type: software`, `v1.4.0`, Zenodo DOI `10.5281/zenodo.24727553`) |
+| [`POLICY.md`](POLICY.md) | Research integrity, symmetric AI attribution, licensing, immutable releases, and Two-Tier DataCite/Zenodo DOI Architecture (§5.6) |
 | [`SECURITY.md`](SECURITY.md) | Vulnerability reporting and secret/path-leak security policy |
 | [`AGENTS.md`](AGENTS.md) | Rules for automated and AI agents working in this repository |
 | [`LICENSE`](LICENSE), [`LICENSE-paper`](LICENSE-paper), [`LICENSES/`](LICENSES/) | Dual license: MIT (Code Model) and CC BY 4.0 (Paper & Data Model) |
@@ -84,22 +86,28 @@ make pdf      # compile paper/prime-cadences.pdf (requires LaTeX + latexmk)
 make arxiv    # build arxiv/prime-cadences-arxiv.tar.gz
 ```
 
-## Citation
+## Citation & Two-Tier Zenodo DOIs
 
-GitHub reads [`CITATION.cff`](CITATION.cff) for the **Cite this repository** menu. BibTeX:
+Morpheus uses a **Two-Tier DataCite/Zenodo DOI Architecture** ([`POLICY.md`](POLICY.md) §5.6):
+
+- **Tier 1 (Umbrella Repository & Verification Suite):** GitHub reads [`CITATION.cff`](CITATION.cff) for the **Cite this repository** menu, backed by Zenodo repository archive DOI [`10.5281/zenodo.24727553`](https://doi.org/10.5281/zenodo.24727553):
 
 ```bibtex
-@article{ergentics2026primecadences,
+@software{ergentics2026morpheus,
   author  = {Ergentics},
-  title   = {Prime cadences: Ihara zeta, graphene, and voice-leading homology on the Tonnetz},
+  title   = {Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers \#01--\#14)},
+  version = {1.4.0},
   year    = {2026},
-  month   = nov,
-  note    = {Preprint}
+  month   = dec,
+  doi     = {10.5281/zenodo.24727553},
+  url     = {https://github.com/Ergentics1/Morpheus}
 }
 ```
 
+- **Tier 2 (Individual Paper Preprint DOIs):** Each of the `11/11` canonical AMS `LaTeX` manuscripts has its own standalone Preprint record definition in [`data/zenodo/paper_dois.json`](data/zenodo/paper_dois.json) (linked via DataCite `isSupplementedBy` → `10.5281/zenodo.24727553` and published via [`.github/workflows/zenodo-paper-dois.yml`](.github/workflows/zenodo-paper-dois.yml) / [`tests/zenodo_paper_publisher.py`](tests/zenodo_paper_publisher.py)).
+
 ## Licensing & Governance
 
-- **Code Model (`code/`, `Makefile`, future `ergentics/`, `swiftpp/`, `lean/`, `rust/`):** [MIT License](LICENSE) ([`LICENSES/MIT.txt`](LICENSES/MIT.txt))
-- **Paper & Data Model (`paper/`, `figures/`, `audits/`, future `data/`, docs):** [CC BY 4.0](LICENSE-paper) ([`LICENSES/CC-BY-4.0.txt`](LICENSES/CC-BY-4.0.txt))
+- **Code Model (`code/`, `Makefile`, `ergentics/`, `swiftpp/`, `lean/`, `rust/`, `tests/`):** [MIT License](LICENSE) ([`LICENSES/MIT.txt`](LICENSES/MIT.txt))
+- **Paper & Data Model (`paper/`, `papers/`, `figures/`, `audits/`, `data/`, docs):** [CC BY 4.0](LICENSE-paper) ([`LICENSES/CC-BY-4.0.txt`](LICENSES/CC-BY-4.0.txt))
 - **Governance & Specs:** [`METHODOLOGY.md`](METHODOLOGY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`CALIBRATIONS.md`](CALIBRATIONS.md) · [`ERGENTICS.md`](ERGENTICS.md) · [`NEGATIVES.md`](NEGATIVES.md) · [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md) · [`PROVENANCE.md`](PROVENANCE.md) · [`POLICY.md`](POLICY.md) · [`SECURITY.md`](SECURITY.md)

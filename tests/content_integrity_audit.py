@@ -143,8 +143,8 @@ def git_tracked_files() -> List[str]:
 def gate_ci1_manifests() -> Tuple[bool, str]:
     """CI-1: Verify all MANIFEST.sha256 files using repo-root-relative paths."""
     manifests = sorted(ROOT.rglob("MANIFEST.sha256"))
-    if len(manifests) < 19:
-        return False, f"Expected >= 19 MANIFEST.sha256 files, found {len(manifests)}"
+    if len(manifests) < 20:
+        return False, f"Expected >= 20 MANIFEST.sha256 files, found {len(manifests)}"
     checked_entries = 0
     errors: List[str] = []
     for mf in manifests:
@@ -462,11 +462,13 @@ def gate_ci8_governance_ledgers() -> Tuple[bool, str]:
     if semver_tuples != sorted(semver_tuples, reverse=True):
         errors.append(f"CHANGELOG.md versions not strictly descending: {[v for v, _ in vers]}")
 
-    # CITATION.cff required keys
+    # CITATION.cff required keys (umbrella software repository metadata, NEG-E13)
     cff = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-    for key in ("cff-version:", "title:", "version:", "date-released:"):
+    for key in ("cff-version:", "type:", "title:", "version:", "date-released:", "doi:"):
         if not re.search(rf"^{re.escape(key)}", cff, flags=re.M):
             errors.append(f"CITATION.cff missing {key}")
+    if not re.search(r"^type:\s*software\b", cff, flags=re.M):
+        errors.append("CITATION.cff must use 'type: software' for the Morpheus monorepo umbrella (NEG-E13)")
 
     if errors:
         return False, "; ".join(errors[:5])
@@ -1127,12 +1129,12 @@ def gate_ci12_universal_lexicon() -> Tuple[bool, str]:
 
 
 def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
-    """CI-13: Verify GitHub Actions SHA pinning, least-privilege permissions, Lean/Rust CI coverage, & release-assets.yml parity."""
+    """CI-13: Verify GitHub Actions SHA pinning, least-privilege permissions, Lean/Rust CI coverage, release-assets.yml & zenodo-paper-dois.yml parity."""
     errors: List[str] = []
     wf_dir = ROOT / ".github" / "workflows"
     workflows = sorted(wf_dir.glob("*.yml"))
-    if len(workflows) < 3:
-        return False, f"Expected >= 3 workflows in .github/workflows, found {len(workflows)}"
+    if len(workflows) < 4:
+        return False, f"Expected >= 4 workflows in .github/workflows, found {len(workflows)}"
 
     sha_uses_rx = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)")
     pin_rx = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}$")
@@ -1166,10 +1168,32 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
     if rel_text.count("release-assets/*.zip") < 2:
         errors.append("release-assets.yml missing release-assets/*.zip upload in draft/create modes")
 
+    # 1c. Per-paper Zenodo Preprint DOI workflow parity against data/zenodo/paper_dois.json (NEG-E13)
+    zen_wf = wf_dir / "zenodo-paper-dois.yml"
+    zen_reg = ROOT / "data" / "zenodo" / "paper_dois.json"
+    if not zen_wf.is_file():
+        errors.append("Missing .github/workflows/zenodo-paper-dois.yml")
+    elif not zen_reg.is_file():
+        errors.append("Missing data/zenodo/paper_dois.json")
+    else:
+        zen_text = zen_wf.read_text(encoding="utf-8")
+        if "python3 tests/zenodo_paper_publisher.py --self-test" not in zen_text:
+            errors.append("zenodo-paper-dois.yml missing zenodo_paper_publisher.py --self-test")
+        reg_obj = json.loads(zen_reg.read_text(encoding="utf-8"))
+        reg_papers = reg_obj.get("papers", [])
+        if len(reg_papers) != len(CANONICAL_PAPERS):
+            errors.append(f"data/zenodo/paper_dois.json has {len(reg_papers)} papers != {len(CANONICAL_PAPERS)} CANONICAL_PAPERS")
+        for entry in reg_papers:
+            slug = entry.get("slug", "")
+            if not re.search(rf"^\s*-\s+{re.escape(slug)}\s*$", zen_text, flags=re.M):
+                errors.append(f"zenodo-paper-dois.yml missing workflow_dispatch option '{slug}'")
+
     # 2. Every Lean lakefile.toml project is wired into continuous-testing.yml PROJECTS=(...)
     ct_text = (wf_dir / "continuous-testing.yml").read_text(encoding="utf-8")
     if "python3 tests/build_hexagon_bundles.py --self-test" not in ct_text:
         errors.append("continuous-testing.yml missing Hexagon ZIP --self-test")
+    if "python3 tests/zenodo_paper_publisher.py --self-test" not in ct_text:
+        errors.append("continuous-testing.yml missing Zenodo per-paper publisher --self-test")
     lakefiles = sorted(ROOT.rglob("lakefile.toml"))
     for lf in lakefiles:
         proj_rel = lf.parent.relative_to(ROOT).as_posix()
@@ -1196,7 +1220,7 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
         return False, "; ".join(errors[:5])
     return (
         True,
-        f"{len(workflows)} workflows ({uses_checked} SHA-pinned actions), {len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} release-asset triplets (PDF+arXiv+Hexagon), "
+        f"{len(workflows)} workflows ({uses_checked} SHA-pinned actions), {len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} release-asset & Zenodo DOI triplets (PDF+arXiv+Hexagon), "
         f"{len(lakefiles)} Lean projects & {len(cargos)} Rust crates synchronized",
     )
 
