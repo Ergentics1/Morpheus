@@ -1,0 +1,131 @@
+\providecommand{\bysame}{\leavevmode\hbox to3em{\hrulefill}\thinspace}
+\providecommand{\MR}{\relax\ifhmode\unskip\space\fi MR }
+% \MRhref is called by the amsart/book/proc definition of \MR.
+\providecommand{\MRhref}[2]{%
+  \href{http://www.ams.org/mathscinet-getitem?mr=#1}{#2}
+}
+\providecommand{\href}[2]{#2}
+\begin{thebibliography}{10}
+
+\bibitem{alaoglu1944}
+Leon Alaoglu and Paul Erd{\H{o}}s, \emph{On highly composite and similar
+  numbers}, Transactions of the American Mathematical Society \textbf{56}
+  (1944), 448--469.
+
+\bibitem{apery1979}
+Roger Ap{\'e}ry, \emph{Irrationalit{\'e} de {$\zeta(2)$} et {$\zeta(3)$}},
+  Ast{\'e}risque \textbf{61} (1979), 11--13.
+
+\bibitem{aptekarev2009}
+A.~I. Aptekarev, \emph{On linear forms containing the {E}uler constant}, arXiv
+  preprint \texttt{arXiv:0902.1768}, 2009.
+
+\bibitem{beukers1979}
+Frits Beukers, \emph{A note on the irrationality of {$\zeta(2)$} and
+  {$\zeta(3)$}}, Bulletin of the London Mathematical Society \textbf{11}
+  (1979), no.~3, 268--272.
+
+\bibitem{brent1977}
+Richard~P. Brent, \emph{Computation of the regular continued fraction for
+  {E}uler's constant}, Mathematics of Computation \textbf{31} (1977), no.~139,
+  771--777.
+
+\bibitem{brent1980}
+Richard~P. Brent and Edwin~M. McMillan, \emph{Some new algorithms for
+  high-precision computation of {E}uler's constant}, Mathematics of Computation
+  \textbf{34} (1980), no.~149, 305--312.
+
+\bibitem{moura2021}
+Leonardo de~Moura and Sebastian Ullrich, \emph{The {L}ean 4 theorem prover and
+  programming language}, Automated Deduction --- CADE 28, Lecture Notes in
+  Computer Science, vol. 12699, Springer, 2021, pp.~625--635.
+
+\bibitem{detemple1993}
+Duane~W. DeTemple, \emph{A quicker convergence to {E}uler's constant}, The
+  American Mathematical Monthly \textbf{100} (1993), no.~5, 468--470.
+
+\bibitem{morpheus2026pc7}
+Ergentics, \emph{Even-primitive octic closure, {F}ej{\'e}r-modulated zero-tail
+  {B}ochner compression, and a thirteen-paper portfolio synthesis of the
+  {M}orpheus program}, Morpheus Research Repository Release \texttt{v1.3.0}
+  (Paper~\#13), 2026.
+
+\bibitem{morpheus2026p1}
+\bysame, \emph{Prime cadences: Unconditional spectral gaps, symplectic torus
+  geometry, and machine-verified bounds}, Hexagon Math
+  \texttt{hexagon:2611.01373v1} (Morpheus Paper~\#01), 2026.
+
+\bibitem{euler1734}
+Leonhard Euler, \emph{De progressionibus harmonicis observationes}, Commentarii
+  academiae scientiarum Petropolitanae \textbf{7} (1740), 150--161, Presented
+  1734; Enestr{\"o}m index E43.
+
+\bibitem{fresan2020}
+Javier Fres{\'a}n and Peter Jossen, \emph{Exponential motives}, Draft Monograph
+  (ETH Z{\"u}rich / {\'E}cole Polytechnique), 2020.
+
+\bibitem{havil2003}
+Julian Havil, \emph{Gamma: Exploring {E}uler's constant}, Princeton University
+  Press, 2003.
+
+\bibitem{khinchin1964}
+A.~Ya. Khinchin, \emph{Continued fractions}, University of Chicago Press, 1964.
+
+\bibitem{knuth1997}
+Donald~E. Knuth, \emph{The art of computer programming, volume 2: Seminumerical
+  algorithms}, 3rd ed., Addison-Wesley, 1997.
+
+\bibitem{kontsevich2001}
+Maxim Kontsevich and Don Zagier, \emph{Periods}, Mathematics Unlimited --- 2001
+  and Beyond, Springer, 2001, pp.~771--808.
+
+\bibitem{lagarias2002}
+Jeffrey~C. Lagarias, \emph{An elementary problem equivalent to the {R}iemann
+  {H}ypothesis}, The American Mathematical Monthly \textbf{109} (2002), no.~6,
+  534--543.
+
+\bibitem{levy1936}
+Paul L{\'e}vy, \emph{Sur le d{\'e}veloppement en fraction continue d'un nombre
+  choisi au hasard}, Compositio Mathematica \textbf{3} (1936), 286--303.
+
+\bibitem{mascheroni1790}
+Lorenzo Mascheroni, \emph{Adnotationes ad calculum integralem euleri}, Pavia,
+  1790.
+
+\bibitem{mertens1874}
+Franz Mertens, \emph{Ein beitrag zur analytischen zahlentheorie}, Journal
+  f{\"u}r die reine und angewandte Mathematik \textbf{78} (1874), 46--62.
+
+\bibitem{moore1966}
+Ramon~E. Moore, \emph{Interval analysis}, Prentice-Hall, Englewood Cliffs, NJ,
+  1966.
+
+\bibitem{papanikolaou1997}
+Thomas Papanikolaou, \emph{Entwurf und {E}ntwicklung einer objektorientierten
+  {B}ibliothek f{\"u}r algorithmische {Z}ahlentheorie}, Ph.D. thesis,
+  Universit{\"a}t des Saarlandes, 1997.
+
+\bibitem{platt2021}
+David Platt and Tim Trudgian, \emph{The {R}iemann hypothesis is true up to {$3
+  \cdot 10^{12}$}}, Bulletin of the London Mathematical Society \textbf{53}
+  (2021), no.~3, 792--797.
+
+\bibitem{rivoal2012}
+Tanguy Rivoal, \emph{On the arithmetic nature of the values of the gamma
+  function, {E}uler's constant, and {G}ompertz's constant}, Michigan
+  Mathematical Journal \textbf{61} (2012), no.~2, 239--254.
+
+\bibitem{robin1984}
+Guy Robin, \emph{Grandes valeurs de la fonction somme des diviseurs et
+  hypoth{\`e}se de {R}iemann}, Journal de Math{\'e}matiques Pures et
+  Appliqu{\'e}es \textbf{63} (1984), no.~2, 187--213.
+
+\bibitem{sagan1980cosmos}
+Carl Sagan, \emph{Cosmos}, Random House, New York, 1980.
+
+\bibitem{sondow2003}
+Jonathan Sondow, \emph{Criteria for irrationality of {E}uler's constant},
+  Proceedings of the American Mathematical Society \textbf{131} (2003), no.~11,
+  3335--3344.
+
+\end{thebibliography}
