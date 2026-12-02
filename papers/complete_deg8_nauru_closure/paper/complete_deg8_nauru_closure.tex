@@ -5,12 +5,12 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[margin=1in]{geometry}
-\usepackage{mathtools,amssymb,graphicx,booktabs,enumitem,array,xcolor}
+\usepackage{mathtools,amssymb,graphicx,booktabs,enumitem,array,xcolor,xurl}
 \usepackage[hidelinks]{hyperref}
 \hypersetup{
   pdftitle={Complete 50/50 Unconditional Zero-GRH Closure of Totally Real Degree-8 Nauru Free-Core Fields via Dual-Track E6/E7 Hunter-Minkowski Geometry of Numbers, Exact Hermite-Sylvester-Bareiss Certification, and Zassenhaus Round-2},
   pdfauthor={Ergentics},
-  pdfkeywords={totally real octic fields, Nauru graph, Hunter-Minkowski geometry of numbers, Hermite-Sylvester-Bareiss, Zassenhaus Round-2, Poitou-Odlyzko explicit formula, AGL3(2) resolvents, alternating group A8, Lean 4 formal verification}
+  pdfkeywords={totally real octic fields, Nauru graph, Hunter-Minkowski geometry of numbers, Hermite-Sylvester-Bareiss, Zassenhaus Round-2, Poitou-Odlyzko explicit formula, AGL3(2) resolvents, alternating group A8, Lean 4 formal verification, Mathlib4}
 }
 \pdfinfo{/Producer () /Creator ()}
 \usepackage{microtype}
@@ -54,7 +54,7 @@
 \author{Ergentics}
 \date{December 2026}
 \subjclass[2020]{Primary 11R42, 11Y40; Secondary 11R29, 11H06, 68V15}
-\keywords{totally real octic fields, Nauru graph, Hunter--Minkowski geometry of numbers, Hermite--Sylvester--Bareiss, Zassenhaus Round-2, Poitou--Odlyzko explicit formula, $\AGL_3(2)$ resolvents, alternating group $A_8$, Lean~4 formal verification}
+\keywords{totally real octic fields, Nauru graph, Hunter--Minkowski geometry of numbers, Hermite--Sylvester--Bareiss, Zassenhaus Round-2, Poitou--Odlyzko explicit formula, $\AGL_3(2)$ resolvents, alternating group $A_8$, Lean~4 formal verification, Mathlib4}
 
 \begin{abstract}
 Starting from the Paper~\#13 (\texttt{PC-VII}) frontier of the Morpheus arithmetic program---where $47$ of $50$ ($94.0\%$) transitive subgroups of $S_8$ were unconditionally eliminated without the Generalized Riemann Hypothesis (GRH), pinning any hypothetical totally real degree-$8$ Nauru free-core number field ($|\zeta_F(-1)| = 1{,}536$, $\mathrm{Ram}_{\mathrm{fin}} = \varnothing$, $I = 1$, $c_2 = 1$, $c_3 = c_4 = c_5 = c_7 = c_8 = c_9 = 0$) strictly to the three remaining primitive groups $\{\mathrm{8T48} = \AGL_3(2),\,\mathrm{8T49} = A_8,\,\mathrm{8T50} = S_8\}$ inside $d_F \in [883{,}114{,}509;\,890{,}007{,}374]$ (and $[883{,}130{,}516;\,890{,}007{,}374]$ under \texttt{PC-VII}) behind the analytic dual barrier \texttt{NEG-M44}---we unite, reconcile, and independently re-verify from zero shared caches \textbf{two complementary Hunter--Minkowski geometry-of-numbers tracks} and achieve \textbf{complete $50/50$ ($100.0\%$) unconditional Zero-GRH closure}: \emph{zero totally real degree-$8$ Nauru free-core fields exist anywhere in mathematics}.
@@ -63,7 +63,7 @@ First (\emph{Track~A}, degree-$7$ $E_6$ septic resolvents of $\AGL_3(2)$), exact
 
 Second (\emph{Track~B}, direct degree-$8$ $E_7$ enumeration covering $\AGL_3(2)$, $A_8$, and $S_8$ simultaneously), exact $7$th-power Hermite slicing ($\gamma_7^7 = 64$, $0 < 7s_1^2 - 16a_2 \le 204$, strictly $62$ slices, $207^7 > 2^{24} D_{\max}$ with $+9.05\%$ integer margin) contracts the search volume $45\times$ relative to degree $7$. Exhaustive hardware-\texttt{FE\_UPWARD} and base-$2^{30}$ \texttt{BigInt}-Sturm enumeration sweeps $12{,}310{,}084$ Rolle leaves to $225{,}035$ certified $8$-real polynomials (exact $s_1 = 0$ symmetry $15{,}082 = 15{,}082$ plus $536$ even, \texttt{uncert=0}, \texttt{ovf=0}). All $3$ irreducible \texttt{SQ115} square hits are even imprimitive $P(x^2)$ while the $4$th factors as $(x^4-2x^3-7x^2+8x+1)(x^4-4x^2+1)$, giving $0/49$ $A_8$. Coupling exact local $p \in \{2,3,5,7\}$ laws with a zero-\texttt{libm} algebraic Euler ceiling $(1-p^{-2})^{2/3} < 1 - 2/(3p^2)$ against the single Remark~7 floor $883{,}114{,}509$ isolates strictly $13$ canonical arithmetic window hits (reconciled alongside all $9$ Track-1 \texttt{WP~095} pure-power-of-$2$ hits); exact Cohen Algorithm~6.1.8 Zassenhaus Round-2 proves $d_F \ge 14{,}165{,}877{,}872 > 15.92\,D_{\max}$ across all $13/13$ Track-2 hits and $d_F \ge 56{,}547{,}121{,}408 > 63.54\,D_{\max}$ across all $9/9$ Track-1 hits ($0$ survivors).
 
-We preserve two critical new degree-$8$ engineering discoveries---\texttt{NEG-M51} (even-signature $(4,2)$ positive-discriminant complex-root octic ghosts eliminated $100\%$ by exact Hermite--Sylvester--Bareiss PSD) and \texttt{NEG-M52} (silent signed $128$-bit Sturm pseudo-remainder overflow producing explicit false-pass $6 \to 8$ and false-reject $8 \to 6$ traps at $|a_k| \le 127$)---synthesizing all $15$ Morpheus papers and $95$ permanently logged negatives. Every theorem is verified independently across four zero-shared-cache compute planes---freestanding zero-heap dual-compiler (\texttt{g++}/\texttt{clang++}) hardware-\texttt{FENV} C++20 ($0$-byte \texttt{diff}), zero-crate Pure Rust ($0$ \texttt{unsafe}, $6/6$ tests), Pure Python~3.12 stdlib ($6/6$ gates), and live zero-Mathlib Lean~4.36.0 ($40/40$ theorems, $0$ \texttt{sorryAx}, $0$ \texttt{Lean.ofReduceBool})---reaching bit-exact three-plane \texttt{SplitMix64} consensus (\texttt{xor=0x7ab693534b346761}, \texttt{fnv=0x216cd4e20628575a}).
+We preserve two critical new degree-$8$ engineering discoveries---\texttt{NEG-M51} (even-signature $(4,2)$ positive-discriminant complex-root octic ghosts eliminated $100\%$ by exact Hermite--Sylvester--Bareiss PSD) and \texttt{NEG-M52} (silent signed $128$-bit Sturm pseudo-remainder overflow producing explicit false-pass $6 \to 8$ and false-reject $8 \to 6$ traps at $|a_k| \le 127$)---synthesizing all $15$ Morpheus papers and $95$ permanently logged negatives. Every theorem is verified independently across four zero-shared-cache compute planes---freestanding zero-heap dual-compiler (\texttt{g++}/\texttt{clang++}) hardware-\texttt{FENV} C++20 ($0$-byte \texttt{diff}), zero-crate Pure Rust ($0$ \texttt{unsafe}, $6/6$ tests), Pure Python~3.12 stdlib ($6/6$ gates), and live Lean~4.36.0 ($40/40$ zero-Mathlib kernel theorems plus $22/22$ isolated Mathlib4 \texttt{v4.36.0} bridges mapped across all $8/8$ statements, kernel-audited with $0$ \texttt{sorryAx} and $0$ \texttt{ofReduceBool})---reaching bit-exact three-plane \texttt{SplitMix64} consensus (\texttt{xor=0x7ab693534b346761}, \texttt{fnv=0x216cd4e20628575a}).
 \end{abstract}
 
 \maketitle
@@ -388,7 +388,8 @@ Compute Plane & Toolchain \& Isolation & Live Scope Verified & Bit-Exact Seal / 
 Plane~1 (C++20) & \texttt{g++} \& \texttt{clang++}, \texttt{FE\_UPWARD}, $0$ heap & \texttt{C1}--\texttt{C6} + \texttt{--full-scan} ($62$/$73$ slices) & $0$-byte \texttt{diff -u}, \texttt{nm -u} clean, \texttt{xor=0x7ab693534b346761} \\
 Plane~2 (Rust) & Zero crates, \texttt{\#![forbid(unsafe\_code)]} & \texttt{R1}--\texttt{R6}, software \texttt{next\_down/up}, Round-2 & $6/6$ suites, $6/6$ tests, \texttt{fnv=0x216cd4e20628575a} \\
 Plane~3 (Python) & Python~3.12 stdlib only & \texttt{G1}--\texttt{G4}, \texttt{R1}, \texttt{P1}, Round-2, $4$ TikZ PDFs & $6/6$ gates, \texttt{--check-only} clean, exact 3-plane parity \\
-Plane~4 (Lean~4) & Live Lean~4.36.0~\cite{demoura2021lean4}, zero Mathlib & \texttt{t01}--\texttt{t40} ($\forall\Z^7/\Z^8$, all $22$ Round-2, \texttt{M51}/\texttt{M52}) & $40/40$ theorems, $0$ \texttt{sorryAx}, $0$ \texttt{Lean.ofReduceBool} \\
+Plane~4a (Lean~4) & Live Lean~4.36.0~\cite{demoura2021lean4}, zero Mathlib & \texttt{t01}--\texttt{t40} ($\forall\Z^7/\Z^8$, all $22$ Round-2, \texttt{M51}/\texttt{M52}) & $40/40$ theorems, $0$ \texttt{sorryAx}, $0$ \texttt{Lean.ofReduceBool} \\
+Plane~4b (Mathlib4) & Isolated Mathlib4~\cite{mathlib2020} (\texttt{v4.36.0}) & \texttt{Paper15PC8.lean} ($8/8$ stmts: \texttt{F1} Euler, $\R^n$, $\Z[X]$, $\Z/13$, Vieta) & $22/22$ bridges + live \texttt{Lean.collectAxioms} ($62/62$) \\
 \bottomrule
 \end{tabular}%
 }
@@ -416,19 +417,28 @@ Without assuming the Generalized Riemann Hypothesis, \emph{zero} totally real de
 \end{theorem}
 
 \begin{explainer}[What Fifteen Papers and Ninety-Five Surprises Actually Taught Us]\label{exp:lessons}
-Finishing the degree-$8$ Nauru program brings Morpheus's permanent public fossil record to \textbf{$95$ preserved negative findings}: $52$ mathematical (\texttt{NEG-M1}--\texttt{M52}), $13$ engineering/CI/portal (\texttt{NEG-E1}--\texttt{E13}), and $30$ physical/Horizon (\texttt{NEG-W1}--\texttt{W30}), organized across five root-cause families ($30$ physical/Horizon regime cliffs, $24$ analytic/kernel/Diophantine traps, $16$ local $p$-adic/sign/lattice cancellations including \texttt{NEG-M41} and \texttt{NEG-M51}--\texttt{M52}, $13$ CI/portal determinism traps including Hexagon's zero-\texttt{.bbl} rule \texttt{NEG-E12} and decoupled Zenodo preprint DOIs \texttt{NEG-E13}, and $12$ group/Galois quantifier leaks). Every single surprise that could have silently corrupted a single-implementation claim---whether an even-signature $(4,2)$ ghost (\texttt{NEG-M51}) or a silent $128$-bit Sturm overflow at $|a_k| \le 127$ (\texttt{NEG-M52})---was exposed by independent zero-shared-cache multi-plane verification and converted into a permanent automated regression guard across $16$ live Lean~4.36.0 projects ($338$ kernel-checked theorems, $0$ \texttt{sorryAx}), $17$ zero-crate Rust crates ($109$ tests), $9$ freestanding dual-compiler C++20 hardware-\texttt{FENV} oracles, and $133$ pure-Python verification gates.
+Finishing the degree-$8$ Nauru program brings Morpheus's permanent public fossil record to \textbf{$95$ preserved negative findings}: $52$ mathematical (\texttt{NEG-M1}--\texttt{M52}), $13$ engineering/CI/portal (\texttt{NEG-E1}--\texttt{E13}), and $30$ physical/Horizon (\texttt{NEG-W1}--\texttt{W30}), organized across five root-cause families ($30$ physical/Horizon regime cliffs, $24$ analytic/kernel/Diophantine traps, $16$ local $p$-adic/sign/lattice cancellations including \texttt{NEG-M41} and \texttt{NEG-M51}--\texttt{M52}, $13$ CI/portal determinism traps including Hexagon's zero-\texttt{.bbl} rule \texttt{NEG-E12} and decoupled Zenodo preprint DOIs \texttt{NEG-E13}, and $12$ group/Galois quantifier leaks). Every single surprise that could have silently corrupted a single-implementation claim---whether an even-signature $(4,2)$ ghost (\texttt{NEG-M51}) or a silent $128$-bit Sturm overflow at $|a_k| \le 127$ (\texttt{NEG-M52})---was exposed by independent zero-shared-cache multi-plane verification and converted into a permanent automated regression guard across $17$ live Lean~4.36.0 projects ($16$ zero-Mathlib core with $338$ theorems plus the isolated Mathlib4~\texttt{v4.36.0} companion with $29$ bridges; $367$ audited, $0$~\texttt{sorryAx}), $17$ zero-crate Rust crates ($109$ tests), $9$ freestanding dual-compiler C++20 hardware-\texttt{FENV} oracles, and $133$ pure-Python verification gates.
 \end{explainer}
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\textwidth]{figures/fig4_50of50_portfolio_closure.pdf}
-\caption{Complete $15$-paper Morpheus portfolio synthesis (\texttt{v1.5.0}): cumulative unconditional Zero-GRH closure ladder ($0/50 \to 45/50 \to 47/50 \to 48/50 \to 50/50$), $95$-negative taxonomy, and complete four-plane CI scorecard.}
+\caption{Complete $15$-paper Morpheus portfolio synthesis (\texttt{v1.5.1}): cumulative unconditional Zero-GRH closure ladder ($0/50 \to 45/50 \to 47/50 \to 48/50 \to 50/50$), $95$-negative taxonomy, and complete four-plane CI scorecard.}
 \label{fig:portfolio}
 \end{figure}
 
 \begin{remark}[Honest Post-Closure Scope Boundary]\label{rem:scope}
-Theorem~\ref{thm:grand} resolves the totally real degree-$8$ Nauru free-core problem (Open Problem~1 of the Morpheus program) completely and unconditionally without GRH. Maintaining strict scope discipline, three distinct frontiers remain open beyond Theorem~\ref{thm:grand}: (1) \emph{higher degrees $n \ge 9$}, where $|\zeta_F(-1)| = 2^{n-1}\cdot 12$ outpaces current unconditional Poitou--Odlyzko floors; (2) \emph{non-free-core levels $I > 1$ or nontrivial finite ramification $\mathrm{Ram}_{\mathrm{fin}} \neq \varnothing$}, which modify the local Eichler--Shimizu mass factors; and (3) \emph{end-to-end search-kernel formalization}, linking the continuous Poitou--Odlyzko explicit formula and the exhaustive C++/Rust outward-interval enumerations inside a single unified Lean~4 proof term.
+Theorem~\ref{thm:grand} resolves the totally real degree-$8$ Nauru free-core problem (Open Problem~1 of the Morpheus program) completely and unconditionally without GRH. Maintaining strict scope discipline, three distinct frontiers remain open beyond Theorem~\ref{thm:grand}: (1) \emph{higher degrees $n \ge 9$}, where $|\zeta_F(-1)| = 2^{n-1}\cdot 12$ outpaces current unconditional Poitou--Odlyzko floors; (2) \emph{non-free-core levels $I > 1$ or nontrivial finite ramification $\mathrm{Ram}_{\mathrm{fin}} \neq \varnothing$}, which modify the local Eichler--Shimizu mass factors; and (3) \emph{end-to-end search-kernel formalization}, linking the continuous Poitou--Odlyzko explicit formula and the exhaustive C++/Rust outward-interval enumerations inside a single unified Lean~4 proof term (all explicit \texttt{NEG-W29} statement-by-statement trust boundaries are machine-tracked in \texttt{FORMALIZATION\_LEDGER.md}).
 \end{remark}
+
+\subsection*{Code, Data, Mathlib4 Formalization, and AI Disclosure}
+All source code, exact calibration data, verbatim clean-room intakes, zero-Mathlib Lean~4.36.0 oracles, and Mathlib4 (\texttt{v4.36.0}) companion proofs are publicly archived under MIT (code and formal proofs) and CC BY~4.0 (manuscript and data) licenses in the Morpheus repository:
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{Repository \& Paper~\#15 Workspace:} \url{https://github.com/Ergentics1/Morpheus} and \url{https://github.com/Ergentics1/Morpheus/tree/main/papers/complete_deg8_nauru_closure}
+  \item \textbf{Mathlib4 (\texttt{v4.36.0}) Companion Module ($22$ bridges across all $8/8$ statements, upgrading Lemma~\ref{lem:euler} to literal real-analytic \texttt{F1\_symbolic\_mathlib}):} \url{https://github.com/Ergentics1/Morpheus/blob/main/formalization/MorpheusMathlib/Paper15PC8.lean}
+  \item \textbf{End-to-End Formalization Ledger (\texttt{CI-14}, live \texttt{Lean.collectAxioms} across all $62/62$ Paper~\#15 theorems):} \url{https://github.com/Ergentics1/Morpheus/blob/main/FORMALIZATION_LEDGER.md}
+\end{itemize}
+Ergentics is the sole human author and principal investigator; AI-assisted cross-verification, formalization, and reconciliation follow Morpheus's symmetric attribution ledger (\texttt{[E; G4N, X]} in \texttt{CONTRIBUTIONS.md} and \texttt{PROVENANCE.md}), with every computational and formal claim independently machine-verified in continuous integration.
 
 \bibliographystyle{amsplain}
 \bibliography{references}

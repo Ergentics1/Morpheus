@@ -4,7 +4,7 @@ message: "To cite the Morpheus repository (code, formal proofs, and multi-paper 
 title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#15)"
 authors:
   - name: "Ergentics"
-version: "1.5.0"
+version: "1.5.1"
 date-released: "2026-12-02"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"
@@ -30,9 +30,10 @@ abstract: >-
   ledgers (95 logged negatives), and independent zero-shared-cache
   cross-verification across Pure Python 3.12 (133 gates), zero-crate Pure
   Rust (17 crates, 109 tests), dual-compiler freestanding hardware-FENV C++20
-  (g++ and clang++), and live kernel-compiled zero-Mathlib Lean 4.36.0
-  (16 projects, 338 audited theorems, 0 sorryAx). Through Release v1.5.0,
-  Morpheus spans 15 papers (12 canonical AMS LaTeX monographs): Prime
+  (g++ and clang++), and live kernel-compiled Lean 4.36.0 (16 zero-Mathlib
+  core projects with 338 theorems plus isolated Mathlib4 v4.36.0 companion
+  formalization with 29 bridges; 367 audited, 0 sorryAx). Through Release
+  v1.5.1, Morpheus spans 15 papers (12 canonical AMS LaTeX monographs): Prime
   Cadences (Paper #01, hexagon:2611.01373v1), Horizon Synthesis Pieces I-III
   (WP 030-WP 035 orbital holonomy, CRTBP manifolds, and null-cone/Hagedorn
   quantum gravity), Paper #14 (The Euler-Mascheroni Frontier,
@@ -46,8 +47,8 @@ identifiers:
     value: "10.5281/zenodo.24727553"
     description: "Morpheus repository archive (Code, Data, and Formal Proofs)"
   - type: url
-    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.5.0"
-    description: "Immutable GitHub Release v1.5.0 (37 verified assets)"
+    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.5.1"
+    description: "Immutable GitHub Release v1.5.1 (37 verified assets)"
   - type: url
     value: "https://hexagonmath.org/2611.01373v1"
     description: "Paper #01 (Prime Cadences) published preprint on Hexagon Math"
