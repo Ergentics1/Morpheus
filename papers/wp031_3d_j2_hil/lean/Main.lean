@@ -1,4 +1,8 @@
-import WP031
+module
+
+public import WP031
+
+@[expose] public section
 
 #print axioms WP031.thm1_rtot_orthogonal_trace_and_true_axis
 #print axioms WP031.thm1_n3_plane_lock_system
@@ -12,3 +16,5 @@ import WP031
 
 def main : IO Unit :=
   IO.println "WP031 Lean 4.36.0 oracle: 9/9 kernel-checked theorems verified (0 sorry, 0 Mathlib)."
+
+end

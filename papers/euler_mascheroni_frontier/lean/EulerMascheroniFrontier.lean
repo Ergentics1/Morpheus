@@ -1,3 +1,5 @@
-import EulerMascheroniFrontier.Core
-import EulerMascheroniFrontier.Errata
-import EulerMascheroniFrontier.Frontier
+module
+
+public import EulerMascheroniFrontier.Core
+public import EulerMascheroniFrontier.Errata
+public import EulerMascheroniFrontier.Frontier

@@ -1,0 +1,817 @@
+#!/usr/bin/env python3
+"""
+Morpheus Palomar Registry & Multi-Kernel Comparator Verifier (`tests/palomar_audit.py`)
+
+Enforces Palomar Registry (https://palomar-registry.org) submission invariants across
+the entire Ergentics1/Morpheus repository and executes sandboxed `lake comparator`
+verification replaying `formalization/Solution.lean` against `formalization/Challenge.lean`
+through Lean 4.36.0's kernel and the toolchain-bundled independent kernels
+(`nanoda_bin` and `con-ron`, or all 5 external kernels with `--paranoid`).
+
+Zero third-party Python dependencies (pure Python 3.12 stdlib).
+License: MIT.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+FORMALIZATION_DIR = ROOT / "formalization"
+COMPARATOR_JSON = FORMALIZATION_DIR / "comparator.json"
+FORMALIZATION_YAML = FORMALIZATION_DIR / "formalization.yaml"
+
+MAX_LEAN_PHYSICAL_LINES = 10_000
+MAX_CHALLENGE_LINES = 1_000
+MAX_CHALLENGE_BYTES = 100 * 1024
+ALLOWED_AXIOMS = {"propext", "Quot.sound", "Classical.choice"}
+ALLOWED_CHALLENGE_IMPORT_PREFIXES = ("Mathlib", "Std", "Lean", "Init", "Batteries", "Aesop", "Qq")
+ALLOWED_SOURCE_RELATIONSHIPS = {"formalizes", "adapts", "independently-proves", "background", "other"}
+ALLOWED_AUTOMATION_METHODS = {"manual", "copilot", "agent", "autonomous", "other"}
+FORBIDDEN_SOLUTION_TOKENS = re.compile(r"\b(sorry|admit|native_decide|unsafe|axiom)\b")
+FORBIDDEN_CHALLENGE_TOKENS = re.compile(r"\b(admit|native_decide|unsafe|axiom)\b")
+TEMPLATE_SENTINEL = re.compile(r"^TEMPLATE(?::|$)")
+MSC2020_RX = re.compile(r"^[0-9]{2}[A-Z][0-9]{2}$")
+ARXIV_CAT_RX = re.compile(r"^[a-z\-]+(\.[A-Za-z\-]+)?$")
+
+# Exact Lean 4 module header lexical rules matching PalomarTemplate/scripts/check-lean-sources.py
+COMMENT_MARKER = re.compile(r"/-|-/")
+ID_FIRST = r"A-Za-z_\u0391-\u03a9\u03b1-\u03c9\u03ca-\u03fb\u1f00-\u1ffe\u2100-\u214f"
+ID_REST = rf"{ID_FIRST}0-9'!?\u2080-\u2089\u2090-\u209c\u1d62-\u1d6a\u2c7c"
+IDENTIFIER_CONTINUATION = re.compile(rf"[{ID_REST}]|\.[{ID_FIRST}«]")
+
+
+def physical_lines(text: str) -> int:
+    """Count LF/CRLF physical lines (an unterminated final line counts; trailing LF adds none)."""
+    return text.count("\n") + int(bool(text) and not text.endswith("\n"))
+
+
+def has_module_header(text: str) -> bool:
+    """Return True iff `text` begins with the Lean 4 `module` header keyword.
+
+    Matches Lean's header parser and PalomarTemplate: only ASCII whitespace, `--`
+    line comments, and plain nested `/- ... -/` block comments may precede `module`
+    (doc comments `/--` and `/-!` are commands and are NOT allowed before `module`).
+    """
+    index = 0
+    n = len(text)
+    while index < n:
+        if text[index] in " \r\n":
+            index += 1
+        elif text.startswith("--", index):
+            end = text.find("\n", index + 2)
+            index = n if end < 0 else end + 1
+        elif text.startswith("/-", index) and not text.startswith(("/--", "/-!"), index):
+            index += 3
+            depth = 1
+            while depth:
+                marker = COMMENT_MARKER.search(text, index)
+                if marker is None:
+                    break
+                depth += 1 if marker.group() == "/-" else -1
+                index = marker.end()
+            if depth:
+                return False
+        else:
+            return text.startswith("module", index) and (
+                IDENTIFIER_CONTINUATION.match(text, index + 6) is None
+            )
+    return False
+
+
+def strip_lean_comments(text: str) -> str:
+    """Strip `--` line comments and nested `/- ... -/` block comments while preserving newlines."""
+    out: List[str] = []
+    i = 0
+    n = len(text)
+    depth = 0
+    while i < n:
+        if depth > 0:
+            if text.startswith("/-", i):
+                depth += 1
+                i += 2
+            elif text.startswith("-/", i):
+                depth -= 1
+                i += 2
+            else:
+                if text[i] == "\n":
+                    out.append("\n")
+                i += 1
+        else:
+            if text.startswith("/-", i):
+                depth = 1
+                i += 2
+            elif text.startswith("--", i):
+                end = text.find("\n", i + 2)
+                if end < 0:
+                    break
+                out.append("\n")
+                i = end + 1
+            else:
+                out.append(text[i])
+                i += 1
+    return "".join(out)
+
+
+def lean_source_files(root: pathlib.Path) -> List[pathlib.Path]:
+    """Enumerate all `.lean` files/symlinks under `root`, skipping `.git` and `.lake`."""
+    files: List[pathlib.Path] = []
+    for directory, subdirectories, names in os.walk(root, followlinks=False):
+        subdirectories[:] = sorted(
+            name
+            for name in subdirectories
+            if name not in {".git", ".lake"} and not (pathlib.Path(directory) / name).is_symlink()
+        )
+        for name in sorted(names):
+            path = pathlib.Path(directory) / name
+            if name.endswith(".lean") and (path.is_symlink() or path.is_file()):
+                files.append(path)
+    return files
+
+
+def check_repo_lean_sources(root: pathlib.Path = ROOT) -> Tuple[bool, str, List[str]]:
+    """Verify every `.lean` file in the repo obeys Palomar's `module` & 10,000-line rules."""
+    files = lean_source_files(root)
+    if not files:
+        return False, "No .lean source files found", ["No .lean source files found"]
+    errors: List[str] = []
+    max_lines = 0
+    for path in files:
+        rel = str(path.relative_to(root))
+        if path.is_symlink():
+            errors.append(f"{rel}: symlink not allowed by Palomar source policy")
+            continue
+        try:
+            text = path.read_bytes().decode("utf-8")
+        except UnicodeDecodeError:
+            errors.append(f"{rel}: invalid UTF-8")
+            continue
+        if path.name != "lakefile.lean" and not has_module_header(text):
+            errors.append(f"{rel}: missing Lean 4 `module` header keyword")
+        lines = physical_lines(text)
+        if lines > max_lines:
+            max_lines = lines
+        if lines > MAX_LEAN_PHYSICAL_LINES:
+            errors.append(f"{rel}: {lines} lines exceeds Palomar {MAX_LEAN_PHYSICAL_LINES}-line limit")
+    if errors:
+        return False, "; ".join(errors[:5]), errors
+    return (
+        True,
+        f"{len(files)}/{len(files)} .lean files use `module` header, 0 symlinks, max {max_lines}/{MAX_LEAN_PHYSICAL_LINES} lines",
+        [],
+    )
+
+
+def extract_lean_declarations(text: str) -> Set[str]:
+    """Extract fully qualified declaration names (`namespace ... theorem/def ...`) from Lean text."""
+    code = strip_lean_comments(text)
+    ns_stack: List[Tuple[str, List[str]]] = []
+    decls: Set[str] = set()
+    for raw in code.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        m_ns = re.match(r"^namespace\s+([A-Za-z0-9_.]+)\b", line)
+        if m_ns:
+            parts = m_ns.group(1).split(".")
+            ns_stack.append((m_ns.group(1), parts))
+            continue
+        m_end = re.match(r"^end(?:\s+([A-Za-z0-9_.]+))?\b", line)
+        if m_end and ns_stack:
+            target = m_end.group(1)
+            if target is not None and ns_stack[-1][0] == target:
+                ns_stack.pop()
+            continue
+        m_decl = re.match(
+            r"^(?:(?:private|protected|public|noncomputable|unsafe)\s+)*"
+            r"(?:theorem|lemma|def|abbrev)\s+([A-Za-z0-9_.]+)\b",
+            line,
+        )
+        if m_decl:
+            name = m_decl.group(1)
+            prefix = [p for _, parts in ns_stack for p in parts]
+            full = ".".join(prefix + [name]) if prefix else name
+            decls.add(full)
+    return decls
+
+
+def check_comparator_config_obj(cfg: Any, label: str = "comparator.json") -> List[str]:
+    """Validate a parsed comparator.json object against Palomar Registry policy."""
+    errors: List[str] = []
+    if not isinstance(cfg, dict):
+        return [f"{label}: top-level value must be a JSON object"]
+    if "external_kernels" in cfg:
+        errors.append(f"{label}: submitter `external_kernels` is forbidden by Palomar policy")
+    if "enable_nanoda" in cfg:
+        errors.append(f"{label}: deprecated submitter `enable_nanoda` must be omitted")
+    for req in ("challenge_module", "solution_module", "theorem_names", "permitted_axioms"):
+        if req not in cfg:
+            errors.append(f"{label}: missing required field `{req}`")
+    if not isinstance(cfg.get("challenge_module"), str) or not cfg["challenge_module"]:
+        errors.append(f"{label}: `challenge_module` must be a nonempty string")
+    if not isinstance(cfg.get("solution_module"), str) or not cfg["solution_module"]:
+        errors.append(f"{label}: `solution_module` must be a nonempty string")
+    theorems = cfg.get("theorem_names")
+    if not isinstance(theorems, list) or not theorems or not all(isinstance(t, str) and t for t in theorems):
+        errors.append(f"{label}: `theorem_names` must be a nonempty list of strings")
+    elif len(set(theorems)) != len(theorems):
+        errors.append(f"{label}: duplicate entries in `theorem_names`")
+    axioms = cfg.get("permitted_axioms")
+    if not isinstance(axioms, list) or not all(isinstance(a, str) for a in axioms):
+        errors.append(f"{label}: `permitted_axioms` must be a list of strings")
+    else:
+        bad_axioms = set(axioms) - ALLOWED_AXIOMS
+        if bad_axioms:
+            errors.append(f"{label}: non-standard permitted_axioms {sorted(bad_axioms)}")
+    defs = cfg.get("definition_names", [])
+    if not isinstance(defs, list) or not all(isinstance(d, str) for d in defs):
+        errors.append(f"{label}: `definition_names` must be a list of strings")
+    return errors
+
+
+def check_challenge_text(text: str, raw_bytes_len: int, expected_theorems: Sequence[str], label: str = "Challenge.lean") -> List[str]:
+    """Validate Challenge.lean size, module header, Mathlib-only imports, and theorem surface."""
+    errors: List[str] = []
+    if not has_module_header(text):
+        errors.append(f"{label}: missing Lean 4 `module` header")
+    lines = physical_lines(text)
+    if lines > MAX_CHALLENGE_LINES:
+        errors.append(f"{label}: {lines} lines exceeds Palomar {MAX_CHALLENGE_LINES}-line challenge limit")
+    if raw_bytes_len > MAX_CHALLENGE_BYTES:
+        errors.append(f"{label}: {raw_bytes_len} bytes exceeds Palomar {MAX_CHALLENGE_BYTES}-byte challenge limit")
+    code = strip_lean_comments(text)
+    imports = re.findall(r"^\s*(?:public\s+|meta\s+)?import\s+([A-Za-z0-9_.]+)", code, flags=re.M)
+    if not imports:
+        errors.append(f"{label}: no imports found")
+    for imp in imports:
+        top = imp.split(".", 1)[0]
+        if top not in ALLOWED_CHALLENGE_IMPORT_PREFIXES:
+            errors.append(f"{label}: non-Mathlib/core import `{imp}` forbidden in Challenge surface")
+    for m in FORBIDDEN_CHALLENGE_TOKENS.finditer(code):
+        errors.append(f"{label}: forbidden token `{m.group(1)}`")
+    decls = extract_lean_declarations(text)
+    missing = [t for t in expected_theorems if t not in decls]
+    if missing:
+        errors.append(f"{label}: missing comparator theorem(s): {missing[:5]}")
+    return errors
+
+
+def check_solution_text(text: str, expected_theorems: Sequence[str], label: str = "Solution.lean") -> List[str]:
+    """Validate Solution.lean has `module` header, 0 forbidden tokens (`sorry` etc.), and all theorems."""
+    errors: List[str] = []
+    if not has_module_header(text):
+        errors.append(f"{label}: missing Lean 4 `module` header")
+    code = strip_lean_comments(text)
+    for m in FORBIDDEN_SOLUTION_TOKENS.finditer(code):
+        errors.append(f"{label}: forbidden token `{m.group(1)}`")
+    decls = extract_lean_declarations(text)
+    missing = [t for t in expected_theorems if t not in decls]
+    if missing:
+        errors.append(f"{label}: missing comparator theorem(s): {missing[:5]}")
+    return errors
+
+
+# ---------------------------------------------------------------------------
+# Pure-stdlib YAML parser for formalization.yaml v0.4 (zero external deps)
+# ---------------------------------------------------------------------------
+
+def _parse_yaml_scalar(token: str) -> Any:
+    s = token.strip()
+    if not s:
+        return ""
+    if s.startswith("[") and s.endswith("]"):
+        inner = s[1:-1].strip()
+        if not inner:
+            return []
+        items: List[Any] = []
+        buf: List[str] = []
+        quote: Optional[str] = None
+        for ch in inner:
+            if quote:
+                buf.append(ch)
+                if ch == quote:
+                    quote = None
+            elif ch in ("'", '"'):
+                quote = ch
+                buf.append(ch)
+            elif ch == ",":
+                items.append(_parse_yaml_scalar("".join(buf)))
+                buf = []
+            else:
+                buf.append(ch)
+        if buf:
+            items.append(_parse_yaml_scalar("".join(buf)))
+        return items
+    if (s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'")):
+        if s.startswith('"'):
+            return json.loads(s)
+        return s[1:-1].replace("''", "'")
+    if s in ("true", "True"):
+        return True
+    if s in ("false", "False"):
+        return False
+    if s in ("null", "~"):
+        return None
+    if re.fullmatch(r"-?[0-9]+", s):
+        return int(s)
+    return s
+
+
+def _strip_yaml_comment(line: str) -> str:
+    quote: Optional[str] = None
+    for i, ch in enumerate(line):
+        if quote:
+            if ch == quote and (i == 0 or line[i - 1] != "\\"):
+                quote = None
+        elif ch in ('"', "'"):
+            quote = ch
+        elif ch == "#" and (i == 0 or line[i - 1] == " "):
+            return line[:i].rstrip()
+    return line.rstrip()
+
+
+def parse_simple_yaml(text: str) -> Any:
+    """Parse standard block/flow YAML (mappings, lists, folded/literal scalars, quotes, ints)."""
+    raw_lines = text.splitlines()
+    # Keep (indent, raw_stripped, comment_stripped) so block scalars preserve literal `#` (e.g. `Paper #15`).
+    lines: List[Tuple[int, str, str]] = []
+    for raw in raw_lines:
+        stripped = raw.rstrip()
+        if not stripped.strip():
+            continue
+        indent = len(stripped) - len(stripped.lstrip(" "))
+        raw_content = stripped.lstrip(" ")
+        clean_content = _strip_yaml_comment(raw_content)
+        lines.append((indent, raw_content, clean_content))
+
+    def skip_comments(idx: int) -> int:
+        while idx < len(lines) and not lines[idx][2]:
+            idx += 1
+        return idx
+
+    def parse_block(idx: int, min_indent: int) -> Tuple[Any, int]:
+        idx = skip_comments(idx)
+        if idx >= len(lines):
+            return None, idx
+        indent, _, content = lines[idx]
+        if indent < min_indent:
+            return None, idx
+        if content.startswith("- ") or content == "-":
+            arr: List[Any] = []
+            while True:
+                idx = skip_comments(idx)
+                if idx >= len(lines) or lines[idx][0] != indent:
+                    break
+                cur = lines[idx][2]
+                if not (cur.startswith("- ") or cur == "-"):
+                    break
+                rest = cur[2:].strip() if cur.startswith("- ") else ""
+                idx += 1
+                if not rest:
+                    val, idx = parse_block(idx, indent + 1)
+                    arr.append(val)
+                elif ":" in rest and not rest.startswith(('"', "'", "[")):
+                    k, _, v = rest.partition(":")
+                    k = k.strip()
+                    v = v.strip()
+                    item: Dict[str, Any] = {}
+                    if v in (">-", ">", "|-", "|"):
+                        text_val, idx = parse_folded(idx, indent + 3, folded=v.startswith(">"))
+                        item[k] = text_val
+                    elif v == "":
+                        val, idx = parse_block(idx, indent + 3)
+                        item[k] = val
+                    else:
+                        item[k] = _parse_yaml_scalar(v)
+                    while True:
+                        idx = skip_comments(idx)
+                        if idx >= len(lines) or lines[idx][0] <= indent:
+                            break
+                        sub_ind = lines[idx][0]
+                        sub_line = lines[idx][2]
+                        if sub_line.startswith("- "):
+                            break
+                        sk, _, sv = sub_line.partition(":")
+                        sk = sk.strip()
+                        sv = sv.strip()
+                        idx += 1
+                        if sv in (">-", ">", "|-", "|"):
+                            item[sk], idx = parse_folded(idx, sub_ind + 1, folded=sv.startswith(">"))
+                        elif sv == "":
+                            item[sk], idx = parse_block(idx, sub_ind + 1)
+                        else:
+                            item[sk] = _parse_yaml_scalar(sv)
+                    arr.append(item)
+                else:
+                    arr.append(_parse_yaml_scalar(rest))
+            return arr, idx
+
+        mapping: Dict[str, Any] = {}
+        while True:
+            idx = skip_comments(idx)
+            if idx >= len(lines) or lines[idx][0] != indent:
+                break
+            cur = lines[idx][2]
+            if cur.startswith("- "):
+                break
+            key, sep, val = cur.partition(":")
+            if not sep:
+                raise ValueError(f"Expected key: value at `{cur}`")
+            key = key.strip()
+            val = val.strip()
+            idx += 1
+            if val in (">-", ">", "|-", "|"):
+                mapping[key], idx = parse_folded(idx, indent + 1, folded=val.startswith(">"))
+            elif val == "":
+                nxt = skip_comments(idx)
+                if nxt < len(lines) and lines[nxt][0] > indent:
+                    mapping[key], idx = parse_block(nxt, indent + 1)
+                else:
+                    mapping[key] = None
+                    idx = nxt
+            else:
+                mapping[key] = _parse_yaml_scalar(val)
+        return mapping, idx
+
+    def parse_folded(idx: int, min_indent: int, folded: bool) -> Tuple[str, int]:
+        parts: List[str] = []
+        while idx < len(lines) and lines[idx][0] >= min_indent:
+            parts.append(lines[idx][1])
+            idx += 1
+        return (" ".join(parts) if folded else "\n".join(parts)), idx
+
+    doc, _ = parse_block(0, 0)
+    return doc
+
+
+def find_template_sentinels(value: Any, path: str = "$") -> List[str]:
+    """Recursively locate any unreplaced `TEMPLATE` sentinel strings."""
+    if isinstance(value, dict):
+        out: List[str] = []
+        for k, v in value.items():
+            out.extend(find_template_sentinels(v, f"{path}.{k}"))
+        return out
+    if isinstance(value, list):
+        out = []
+        for i, v in enumerate(value):
+            out.extend(find_template_sentinels(v, f"{path}[{i}]"))
+        return out
+    if isinstance(value, str) and TEMPLATE_SENTINEL.match(value.lstrip()):
+        return [path]
+    return []
+
+
+def check_formalization_yaml_doc(
+    doc: Any,
+    expected_license: str,
+    comparator_theorems: Optional[Set[str]] = None,
+    label: str = "formalization.yaml",
+) -> List[str]:
+    """Validate parsed `formalization.yaml` against v0.4 schema & Palomar rules."""
+    errors: List[str] = []
+    if not isinstance(doc, dict):
+        return [f"{label}: top-level document must be a mapping"]
+    if doc.get("version") != "v0.4":
+        errors.append(f"{label}: version must be 'v0.4', got {doc.get('version')!r}")
+    sentinels = find_template_sentinels(doc)
+    if sentinels:
+        errors.append(f"{label}: unreplaced TEMPLATE sentinel(s) at {sentinels[:5]}")
+    for sec in ("project", "classification", "sources", "status", "automation", "fidelity", "review", "alignment"):
+        if sec not in doc:
+            errors.append(f"{label}: missing section `{sec}`")
+    proj = doc.get("project")
+    if isinstance(proj, dict):
+        if not isinstance(proj.get("name"), str) or not proj["name"].strip():
+            errors.append(f"{label}: project.name must be nonempty string")
+        desc = proj.get("description")
+        if not isinstance(desc, str) or not desc.strip() or len(desc.strip()) > 10_000:
+            errors.append(f"{label}: project.description must be nonempty text <= 10,000 chars")
+        if proj.get("license") != expected_license:
+            errors.append(f"{label}: project.license must match repo LICENSE ({expected_license!r}), got {proj.get('license')!r}")
+        for field in ("authors", "responsible_maintainers"):
+            val = proj.get(field)
+            if not isinstance(val, list) or not val:
+                errors.append(f"{label}: project.{field} must be a nonempty list")
+    else:
+        errors.append(f"{label}: project must be a mapping")
+
+    cls = doc.get("classification")
+    if isinstance(cls, dict):
+        arx = cls.get("arxiv")
+        if not isinstance(arx, list) or not (1 <= len(arx) <= 2) or not all(isinstance(x, str) and ARXIV_CAT_RX.match(x) for x in arx):
+            errors.append(f"{label}: classification.arxiv must contain 1-2 valid arXiv identifiers")
+        msc = cls.get("msc2020")
+        if not isinstance(msc, list) or not (1 <= len(msc) <= 8) or not all(isinstance(x, str) and MSC2020_RX.match(x) for x in msc):
+            errors.append(f"{label}: classification.msc2020 must contain 1-8 valid 5-char MSC 2020 codes")
+
+    sources = doc.get("sources")
+    if not isinstance(sources, list) or not sources:
+        errors.append(f"{label}: sources must be a nonempty list")
+    else:
+        has_primary = False
+        for i, src in enumerate(sources):
+            if not isinstance(src, dict):
+                errors.append(f"{label}: sources[{i}] must be a mapping")
+                continue
+            if not isinstance(src.get("title"), str) or not src["title"].strip():
+                errors.append(f"{label}: sources[{i}].title must be nonempty")
+            rel = src.get("relationship")
+            if rel not in ALLOWED_SOURCE_RELATIONSHIPS:
+                errors.append(f"{label}: sources[{i}].relationship invalid: {rel!r}")
+            if rel in {"formalizes", "adapts", "independently-proves"}:
+                has_primary = True
+        if not has_primary:
+            errors.append(f"{label}: at least one source must have relationship formalizes/adapts/independently-proves")
+
+    status = doc.get("status")
+    if isinstance(status, dict):
+        if status.get("sorry_count") != 0 or type(status.get("sorry_count")) is not int:
+            errors.append(f"{label}: status.sorry_count must be integer 0, got {status.get('sorry_count')!r}")
+        if status.get("sorry_in_definitions") != 0 or type(status.get("sorry_in_definitions")) is not int:
+            errors.append(f"{label}: status.sorry_in_definitions must be integer 0")
+        ax = status.get("axioms")
+        if not isinstance(ax, list) or (set(ax) - ALLOWED_AXIOMS):
+            errors.append(f"{label}: status.axioms contains disallowed entries: {ax!r}")
+        if comparator_theorems is not None and isinstance(status.get("main_results"), list):
+            for mr in status["main_results"]:
+                if isinstance(mr, dict) and mr.get("declaration") not in comparator_theorems:
+                    errors.append(f"{label}: status.main_results declaration {mr.get('declaration')!r} not in comparator.json")
+
+    auto = doc.get("automation")
+    if isinstance(auto, dict):
+        methods = auto.get("methods")
+        if not isinstance(methods, list) or not methods:
+            errors.append(f"{label}: automation.methods must be a nonempty list")
+        else:
+            for i, m in enumerate(methods):
+                if not isinstance(m, dict) or m.get("method") not in ALLOWED_AUTOMATION_METHODS:
+                    errors.append(f"{label}: automation.methods[{i}].method invalid: {m!r}")
+
+    rev = doc.get("review")
+    if not isinstance(rev, dict) or not isinstance(rev.get("status"), str) or not rev["status"].strip():
+        errors.append(f"{label}: review.status must be a nonempty string")
+
+    align = doc.get("alignment")
+    if isinstance(align, dict) and isinstance(align.get("statements"), list) and align["statements"]:
+        if comparator_theorems is not None:
+            for st in align["statements"]:
+                if isinstance(st, dict) and st.get("lean") not in comparator_theorems:
+                    errors.append(f"{label}: alignment.statements lean decl {st.get('lean')!r} not in comparator.json")
+    else:
+        errors.append(f"{label}: alignment.statements must be a nonempty list")
+
+    return errors
+
+
+def check_palomar_package(root: pathlib.Path = ROOT) -> Tuple[bool, str, List[str]]:
+    """Run all static Palomar checks: repo-wide sources + comparator package + formalization.yaml."""
+    all_errors: List[str] = []
+
+    ok_src, msg_src, err_src = check_repo_lean_sources(root)
+    all_errors.extend(err_src)
+
+    fdir = root / "formalization"
+    cfg_path = fdir / "comparator.json"
+    yaml_path = fdir / "formalization.yaml"
+    manifest_path = fdir / "lake-manifest.json"
+
+    if not manifest_path.is_file():
+        all_errors.append("formalization/lake-manifest.json missing (required by lake comparator sandbox)")
+
+    theorems: List[str] = []
+    if not cfg_path.is_file():
+        all_errors.append("formalization/comparator.json missing")
+    else:
+        try:
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            all_errors.append(f"formalization/comparator.json invalid JSON: {exc}")
+            cfg = None
+        if cfg is not None:
+            all_errors.extend(check_comparator_config_obj(cfg, "formalization/comparator.json"))
+            if isinstance(cfg.get("theorem_names"), list):
+                theorems = [t for t in cfg["theorem_names"] if isinstance(t, str)]
+            ch_mod = cfg.get("challenge_module", "Challenge")
+            sol_mod = cfg.get("solution_module", "Solution")
+            ch_path = fdir / f"{ch_mod.replace('.', '/')}.lean"
+            sol_path = fdir / f"{sol_mod.replace('.', '/')}.lean"
+            if not ch_path.is_file():
+                all_errors.append(f"formalization/{ch_path.name} missing")
+            else:
+                raw_ch = ch_path.read_bytes()
+                all_errors.extend(
+                    check_challenge_text(raw_ch.decode("utf-8"), len(raw_ch), theorems, f"formalization/{ch_path.name}")
+                )
+            if not sol_path.is_file():
+                all_errors.append(f"formalization/{sol_path.name} missing")
+            else:
+                all_errors.extend(
+                    check_solution_text(sol_path.read_text(encoding="utf-8"), theorems, f"formalization/{sol_path.name}")
+                )
+
+    lic_text = (root / "LICENSE").read_text(encoding="utf-8") if (root / "LICENSE").is_file() else ""
+    expected_license = "MIT" if "MIT License" in lic_text else "Apache-2.0"
+
+    if not yaml_path.is_file():
+        all_errors.append("formalization/formalization.yaml missing")
+    else:
+        try:
+            doc = parse_simple_yaml(yaml_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            all_errors.append(f"formalization/formalization.yaml parse failure: {exc}")
+            doc = None
+        if doc is not None:
+            all_errors.extend(
+                check_formalization_yaml_doc(
+                    doc,
+                    expected_license=expected_license,
+                    comparator_theorems=set(theorems) if theorems else None,
+                    label="formalization/formalization.yaml",
+                )
+            )
+
+    if all_errors:
+        return False, "; ".join(all_errors[:5]), all_errors
+    ch_lines = physical_lines((fdir / "Challenge.lean").read_text(encoding="utf-8"))
+    ch_bytes = (fdir / "Challenge.lean").stat().st_size
+    return (
+        True,
+        f"{msg_src}; Palomar Challenge ({ch_lines}L/{ch_bytes}B) vs Solution ({len(theorems)} theorems, 0 sorry) & formalization.yaml v0.4 PASS",
+        [],
+    )
+
+
+def run_live_comparator(formalization_dir: pathlib.Path = FORMALIZATION_DIR, paranoid: bool = False) -> Tuple[bool, str]:
+    """Run sandboxed `lake comparator` with toolchain-bundled `nanoda_bin` and `con-ron`."""
+    env = os.environ.copy()
+    elan_bin = str(pathlib.Path.home() / ".elan" / "bin")
+    if elan_bin not in env.get("PATH", "").split(os.pathsep):
+        env["PATH"] = f"{elan_bin}{os.pathsep}{env.get('PATH', '')}"
+
+    for cmd in ("bwrap", "lake", "lean"):
+        if shutil.which(cmd, path=env["PATH"]) is None:
+            return False, f"Required executable `{cmd}` not found on PATH"
+
+    prefix_proc = subprocess.run(
+        ["lean", "--print-prefix"],
+        cwd=str(formalization_dir),
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if prefix_proc.returncode != 0:
+        return False, f"`lean --print-prefix` failed: {prefix_proc.stderr.strip()}"
+    prefix = pathlib.Path(prefix_proc.stdout.strip())
+
+    required_tools = ["lake", "leanexport", "leanchecker", "nanoda_bin", "con-ron"]
+    if paranoid:
+        required_tools.extend(["leanchecker-paranoid", "lean4lean", "con-leche"])
+    for tool in required_tools:
+        tool_path = prefix / "bin" / tool
+        if not (tool_path.is_file() and os.access(tool_path, os.X_OK)):
+            return False, f"Toolchain missing bundled kernel/tool `{tool}` at {tool_path}"
+
+    cfg_path = formalization_dir / "comparator.json"
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    cfg_errs = check_comparator_config_obj(cfg, str(cfg_path.name))
+    if cfg_errs:
+        return False, "; ".join(cfg_errs)
+
+    if not paranoid:
+        cfg["external_kernels"] = {
+            "nanoda": [str(prefix / "bin" / "nanoda_bin")],
+            "con-ron": [str(prefix / "bin" / "con-ron")],
+        }
+
+    tmp_fd, tmp_name = tempfile.mkstemp(prefix="palomar-comparator-", suffix=".json")
+    try:
+        with os.fdopen(tmp_fd, "w", encoding="utf-8") as fh:
+            json.dump(cfg, fh, indent=2)
+            fh.write("\n")
+
+        cmd = ["lake", "comparator", "--config", tmp_name]
+        if paranoid:
+            cmd.append("--paranoid")
+        proc = subprocess.run(
+            cmd,
+            cwd=str(formalization_dir),
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        combined = (proc.stdout + "\n" + proc.stderr).strip()
+        if proc.returncode != 0:
+            tail = " | ".join(combined.splitlines()[-8:])
+            return False, f"lake comparator exited {proc.returncode}: {tail}"
+        kernels = "lean + leanchecker-paranoid + lean4lean + nanoda + con-leche + con-ron" if paranoid else "lean + nanoda_bin + con-ron"
+        n_thm = len(cfg["theorem_names"])
+        return True, f"lake comparator ACCEPTED {n_thm}/{n_thm} theorems inside bwrap ({kernels})"
+    finally:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+
+
+def run_self_test() -> Tuple[bool, str]:
+    """Run static Palomar package check + 6 adversarial negative controls (P1–P6)."""
+    ok_pkg, msg_pkg, _ = check_palomar_package(ROOT)
+    if not ok_pkg:
+        return False, f"Package audit failed: {msg_pkg}"
+
+    traps_passed = 0
+
+    # Trap P1: module header parser must reject missing module and doc-comment before module
+    assert has_module_header("-- plain\n/- block -/\nmodule\npublic import Mathlib\n"), "P1 positive failed"
+    assert not has_module_header("import Mathlib.Data.Nat.Basic\n"), "P1 failed to reject non-module file"
+    assert not has_module_header("/-! doc comment -/\nmodule\n"), "P1 failed to reject doc comment before module"
+    assert not has_module_header("module_foo\n"), "P1 failed to reject identifier prefix `module_foo`"
+    traps_passed += 1
+
+    # Trap P2: >10,000-line file rejected
+    assert physical_lines("x\n" * 10_001) > MAX_LEAN_PHYSICAL_LINES, "P2 line counter failed"
+    traps_passed += 1
+
+    # Trap P3: submitter external_kernels and sorryAx in comparator.json rejected
+    bad_cfg = {
+        "challenge_module": "Challenge",
+        "solution_module": "Solution",
+        "theorem_names": ["Foo.bar"],
+        "permitted_axioms": ["propext", "sorryAx"],
+        "external_kernels": {"nanoda": ["nanoda_bin"]},
+    }
+    errs_p3 = check_comparator_config_obj(bad_cfg, "trap_p3.json")
+    assert any("external_kernels" in e for e in errs_p3), f"P3 missed external_kernels: {errs_p3}"
+    assert any("sorryAx" in e for e in errs_p3), f"P3 missed sorryAx: {errs_p3}"
+    traps_passed += 1
+
+    # Trap P4: non-Mathlib import in Challenge.lean rejected
+    bad_challenge = "module\npublic import MorpheusMathlib.Paper15PC8\ntheorem Foo.bar : True := by sorry\n"
+    errs_p4 = check_challenge_text(bad_challenge, len(bad_challenge), ["Foo.bar"], "trap_p4.lean")
+    assert any("MorpheusMathlib.Paper15PC8" in e for e in errs_p4), f"P4 missed custom import: {errs_p4}"
+    traps_passed += 1
+
+    # Trap P5: sorry leaked into Solution.lean rejected
+    bad_solution = "module\npublic import MorpheusMathlib.Paper15PC8\ntheorem Foo.bar : True := by sorry\n"
+    errs_p5 = check_solution_text(bad_solution, ["Foo.bar"], "trap_p5.lean")
+    assert any("sorry" in e for e in errs_p5), f"P5 missed sorry in Solution: {errs_p5}"
+    traps_passed += 1
+
+    # Trap P6: TEMPLATE sentinel, mismatched license, and nonzero sorry_count rejected
+    bad_yaml = {
+        "version": "v0.4",
+        "project": {"name": "TEMPLATE: todo", "description": "x", "authors": ["Ergentics"], "license": "Apache-2.0", "responsible_maintainers": ["Ergentics"]},
+        "classification": {"arxiv": ["math.NT"], "msc2020": ["11R42"]},
+        "sources": [{"title": "Paper", "relationship": "formalizes"}],
+        "status": {"scope": "x", "sorry_count": 1, "sorry_in_definitions": 0, "axioms": []},
+        "automation": {"methods": [{"method": "agent"}]},
+        "fidelity": {"divergences": "none"},
+        "review": {"status": "self-assessed"},
+        "alignment": {"statements": [{"lean": "Foo.bar"}]},
+    }
+    errs_p6 = check_formalization_yaml_doc(bad_yaml, expected_license="MIT", label="trap_p6.yaml")
+    assert any("TEMPLATE" in e for e in errs_p6), f"P6 missed TEMPLATE: {errs_p6}"
+    assert any("license" in e for e in errs_p6), f"P6 missed license mismatch: {errs_p6}"
+    assert any("sorry_count" in e for e in errs_p6), f"P6 missed nonzero sorry_count: {errs_p6}"
+    traps_passed += 1
+
+    return True, f"{msg_pkg}; {traps_passed}/6 adversarial Palomar traps PASS"
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description="Morpheus Palomar Registry & Multi-Kernel Comparator Auditor")
+    parser.add_argument("--self-test", action="store_true", help="Run static Palomar checks + 6 adversarial negative controls")
+    parser.add_argument("--run-comparator", action="store_true", help="Run live sandboxed lake comparator (Lean + nanoda_bin + con-ron)")
+    parser.add_argument("--paranoid", action="store_true", help="With --run-comparator, run all 6 bundled Lean kernels (--paranoid)")
+    args = parser.parse_args(argv)
+
+    if args.self_test:
+        ok, msg = run_self_test()
+    else:
+        ok, msg, _ = check_palomar_package(ROOT)
+    print(f"[{'PASS' if ok else 'FAIL'}] Palomar Static Audit: {msg}")
+    if not ok:
+        return 1
+
+    if args.run_comparator:
+        ok_cmp, msg_cmp = run_live_comparator(FORMALIZATION_DIR, paranoid=args.paranoid)
+        print(f"[{'PASS' if ok_cmp else 'FAIL'}] Palomar Live Comparator: {msg_cmp}")
+        if not ok_cmp:
+            return 1
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

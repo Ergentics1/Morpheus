@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
 WP033.Theorems — Zero-Mathlib Lean 4.36.0 Kernel-Checked Algebraic Oracles
 for Ergentics Working Paper 033 (Horizon Monograph ID).
@@ -133,3 +137,5 @@ theorem catch33_4_c151_c152_domain_extrapolation :
   decide
 
 end WP033
+
+end

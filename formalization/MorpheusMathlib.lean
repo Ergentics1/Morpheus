@@ -14,7 +14,7 @@ canonical definitions (`ℝ`, `Real.log`, `QuaternionAlgebra`, `alternatingGroup
 `Equiv.Perm`, `Polynomial`, `NumberField`).
 -/
 
-public section
+@[expose] public section
 
 namespace MorpheusMathlib
 

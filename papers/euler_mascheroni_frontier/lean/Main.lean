@@ -1,4 +1,8 @@
-import EulerMascheroniFrontier
+module
+
+public import EulerMascheroniFrontier
+
+@[expose] public section
 
 #print axioms EulerMascheroniFrontier.t01_cf_unimodular_step
 #print axioms EulerMascheroniFrontier.t02_universal_diophantine_floor
@@ -43,3 +47,5 @@ import EulerMascheroniFrontier
 
 def main : IO Unit :=
   IO.println "Paper #14 (Euler-Mascheroni Frontier) Lean 4.36.0 Formal Oracle: 40/40 theorems kernel-checked (0 sorryAx, 0 Lean.ofReduceBool)."
+
+end

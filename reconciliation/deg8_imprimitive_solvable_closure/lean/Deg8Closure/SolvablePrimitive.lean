@@ -1,10 +1,15 @@
+module
+
+public import Deg8Closure.LocalAndCFT
+
 /-
   Deg8Closure/SolvablePrimitive.lean
   Zero-Mathlib pure-kernel Lean 4.36.0 theorems eliminating BOTH solvable primitive
   degree-8 Galois groups (8T25 = AGL_1(8) and 8T36 = AGammaL_1(8)), proving 45/50
   transitive groups of S_8 are closed unconditionally (Theorems 11-20, MIT License).
 -/
-import Deg8Closure.LocalAndCFT
+
+@[expose] public section
 
 namespace Deg8Closure
 
@@ -46,7 +51,7 @@ theorem thm14_8t36_tame_and_wild_prime_exclusions :
     (49 * (7 ^ 4) > 29832) := by
   decide
 
-private def mul7Mod49 (a b : Nat × Nat × Nat) : Nat × Nat × Nat :=
+def mul7Mod49 (a b : Nat × Nat × Nat) : Nat × Nat × Nat :=
   let (a0, a1, a2) := a
   let (b0, b1, b2) := b
   let r0 := a0 * b0
@@ -60,7 +65,7 @@ private def mul7Mod49 (a b : Nat × Nat × Nat) : Nat × Nat × Nat :=
   let c2 := (r2 + 48 * r3 + 3 * r4) % 49
   (c0, c1, c2)
 
-private def pow7Mod49 (a : Nat × Nat × Nat) : Nat → Nat × Nat × Nat
+def pow7Mod49 (a : Nat × Nat × Nat) : Nat → Nat × Nat × Nat
   | 0 => (1, 0, 0)
   | n + 1 => mul7Mod49 a (pow7Mod49 a n)
 
@@ -86,7 +91,7 @@ theorem thm16_8t36_f3_7_joint_2_and_P7_2 :
     (2 % 7 ≠ 4 % 7) ∧ ((4 - 2) % 7 = 2) ∧ (3 % 7 ≠ 0) := by
   decide
 
-private def cubicPolyNorm (a2 a1 a0 u0 u1 u2 : Int) : Int :=
+def cubicPolyNorm (a2 a1 a0 u0 u1 u2 : Int) : Int :=
   let x0 := -a0 * u2
   let x1 := u0 - a1 * u2
   let x2 := u1 - a2 * u2
@@ -152,3 +157,5 @@ theorem thm20_master_deg8_imprimitive_solvable_closure :
   · omega
 
 end Deg8Closure
+
+end

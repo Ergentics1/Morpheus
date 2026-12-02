@@ -1,4 +1,8 @@
-import WP035
+module
+
+public import WP035
+
+@[expose] public section
 
 #print axioms WP035.ta_l31_spectrum_and_neg_w22_ratio_identity
 #print axioms WP035.ta_lemma8_wyler_scaling_and_f40_witness
@@ -12,3 +16,5 @@ import WP035
 
 def main : IO Unit :=
   IO.println "WP035 Lean 4.36.0 oracle: 9/9 kernel-checked theorems verified (0 sorry, 0 Mathlib)."
+
+end

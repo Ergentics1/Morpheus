@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 namespace TriadicOpenFrontiers
 
 /-- Exact discriminant of monic quartic x^4 + b x^3 + c x^2 + d x + e over Z. -/
@@ -258,3 +262,5 @@ theorem thm16_g0_a4_tame_inertia_forbids_v6 :
   intro j h; omega
 
 end TriadicOpenFrontiers
+
+end

@@ -1,6 +1,11 @@
-import TriadicNauru
+module
+
+public import TriadicNauru
 
 -- Compile-time axiom audit: ensures zero `sorryAx` and zero `Lean.ofReduceBool`.
+
+@[expose] public section
+
 #print axioms TriadicNauru.thm1_utt_parity_hom
 #print axioms TriadicNauru.thm2_T_PLR_even_parity_misses_Q
 #print axioms TriadicNauru.thm3_I0_not_in_UTT
@@ -44,3 +49,5 @@ def main : IO Unit := do
   IO.println "TriadicNauru Lean 4.36.0 Oracle: ALL 38 THEOREMS KERNEL-CHECKED (0 sorryAx, 0 ofReduceBool)."
   IO.println s!"  O3 gamma6 = ({TriadicNauru.o3Gamma6.c0}, {TriadicNauru.o3Gamma6.c1}, {TriadicNauru.o3Gamma6.c2}, {TriadicNauru.o3Gamma6.c3}), trd={TriadicNauru.o3Trd TriadicNauru.o3Gamma6}, nrd={TriadicNauru.o3Nrd TriadicNauru.o3Gamma6}"
   IO.println s!"  O2 Hurwitz w4 = ({TriadicNauru.hbW4.c0}, {TriadicNauru.hbW4.c1}, {TriadicNauru.hbW4.c2}, {TriadicNauru.hbW4.c3}), trd={TriadicNauru.qbTrd TriadicNauru.hbW4}, nrd={TriadicNauru.qbNrd TriadicNauru.hbW4}"
+
+end

@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
 # Original Novelty Theorems (ADPIE Cycle 4)
 
@@ -1825,3 +1829,5 @@ theorem thmC_cumulant_ratios_exact :
   decide
 
 end Morpheus
+
+end

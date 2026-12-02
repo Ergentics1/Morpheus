@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
 # Eisenstein Obstruction & Conductor-2 Order (Proposition 3.7, Theorem 3.8, NEG-M1)
 
@@ -125,3 +129,5 @@ theorem conductor_mod4_root_iff_even (f : Fin 4) :
 
 end O2
 end Morpheus
+
+end

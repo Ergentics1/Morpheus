@@ -1,7 +1,11 @@
+module
+
 -- Paper PC-III Lean 4.36.0 Formal Oracle (Zero Mathlib, 0 sorryAx, 0 ofReduceBool)
 -- Module 1: Dic_6 Group Law, Cayley Graph Z, Optimal 4-Path Scramble S_4,
 -- Degree-8 Witness D_8, and Exact Quotient Graph Morphisms K_{4,4} & Q_3.
 -- License: MIT (Code Model).
+
+@[expose] public section
 
 namespace Triadic3AdicFrontier
 
@@ -211,3 +215,5 @@ theorem thm08_Y_quotient_C3_is_Q3_mult3 :
   decide
 
 end Triadic3AdicFrontier
+
+end

@@ -1,6 +1,10 @@
-import TriadicOpenFrontiers.AllDegreeDic6
-import TriadicOpenFrontiers.SubfieldAndEisenstein
-import TriadicOpenFrontiers.ZeroQuarticSubfields
+module
+
+public import TriadicOpenFrontiers.AllDegreeDic6
+public import TriadicOpenFrontiers.SubfieldAndEisenstein
+public import TriadicOpenFrontiers.ZeroQuarticSubfields
+
+@[expose] public section
 
 namespace TriadicOpenFrontiers
 
@@ -35,3 +39,5 @@ theorem thm24_master_pc6_triadic_open_frontiers_closure :
            thm22_L2777_universal_mod4_Q2_non_square⟩⟩
 
 end TriadicOpenFrontiers
+
+end

@@ -1,3 +1,5 @@
+module
+
 /-
 SPDX-License-Identifier: MIT
 Copyright (c) 2026 Ergentics, LLC
@@ -8,6 +10,8 @@ Zero-Mathlib Lean 4.36.0 formal proofs for:
 All 37 theorems (Core.lean + SnfCertificates.lean) are pure kernel-checked proofs
 (zero `sorryAx`, zero `Lean.ofReduceBool`).
 -/
+
+@[expose] public section
 
 namespace TriadicNauru
 
@@ -911,3 +915,5 @@ theorem thm38_nauru_pi18_ramanujan_and_twin_duality :
     exact h2.symm
 
 end TriadicNauru
+
+end

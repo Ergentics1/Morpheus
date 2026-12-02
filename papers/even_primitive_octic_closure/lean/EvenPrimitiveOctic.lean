@@ -1,10 +1,15 @@
+module
+
+public import EvenPrimitiveOctic.LocalAndGroupTheory
+public import EvenPrimitiveOctic.WaterfallsAndBounds
+
 /-
   Paper #13 (PC-VII) — Master Kernel Theorem Combining All 24 Modules Theorems (thm01..thm24).
   Zero Mathlib, zero sorry, zero axiom, zero native_decide.
   License: MIT.
 -/
-import EvenPrimitiveOctic.LocalAndGroupTheory
-import EvenPrimitiveOctic.WaterfallsAndBounds
+
+@[expose] public section
 
 namespace EvenPrimitiveOctic
 
@@ -37,3 +42,5 @@ theorem thm25_master_pc7_closure :
          ⟨h23.1, h23.2.1, h24.1⟩⟩
 
 end EvenPrimitiveOctic
+
+end

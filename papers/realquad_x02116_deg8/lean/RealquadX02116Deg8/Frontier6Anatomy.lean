@@ -1,3 +1,5 @@
+module
+
 /-
   RealquadX02116Deg8/Frontier6Anatomy.lean — Frontier 6 Formal Certificates
 
@@ -16,6 +18,8 @@
 
   License: MIT
 -/
+
+@[expose] public section
 
 namespace RealquadX02116Deg8
 
@@ -187,3 +191,5 @@ theorem thm12_w_kirchhoff_smooth_order :
   decide
 
 end RealquadX02116Deg8
+
+end

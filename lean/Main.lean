@@ -1,6 +1,11 @@
-import Morpheus
+module
+
+public import Morpheus
 
 -- Compile-time axiom audit: ensures zero `sorryAx` and zero custom axioms on every main theorem.
+
+@[expose] public section
+
 #print axioms Morpheus.prop2_1_simply_transitive
 #print axioms Morpheus.lemma4_1_L1
 #print axioms Morpheus.lemma4_1_L2
@@ -39,3 +44,4 @@ def main : IO Unit := do
   IO.println "Morpheus Lean 4 Formal Verification Oracle: ALL 33 THEOREMS KERNEL-CHECKED (0 sorry)."
   IO.println s!"  gamma0 = [[{Morpheus.gamma0Mat.a}, {Morpheus.gamma0Mat.b}], [{Morpheus.gamma0Mat.c}, {Morpheus.gamma0Mat.d}]], tr={Morpheus.gamma0Mat.tr}, det={Morpheus.gamma0Mat.det}"
 
+end

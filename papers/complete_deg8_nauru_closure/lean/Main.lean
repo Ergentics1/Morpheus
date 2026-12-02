@@ -1,4 +1,8 @@
-import CompleteDeg8NauruClosure
+module
+
+public import CompleteDeg8NauruClosure
+
+@[expose] public section
 
 #print axioms CompleteDeg8NauruClosure.t01_universal_euler_cubic_identity
 #print axioms CompleteDeg8NauruClosure.t02_universal_euler_positivity
@@ -43,3 +47,5 @@ import CompleteDeg8NauruClosure
 
 def main : IO Unit :=
   IO.println "Paper #15 (PC-VIII) Lean 4.36.0 Formal Oracle: 40/40 theorems kernel-checked (0 sorryAx, 0 Lean.ofReduceBool)."
+
+end

@@ -1,6 +1,11 @@
-import ArithmeticFrontiers
+module
+
+public import ArithmeticFrontiers
 
 -- Live axiom audit on all 18 kernel-checked theorems (0 sorryAx, 0 Lean.ofReduceBool)
+
+@[expose] public section
+
 #print axioms ArithmeticFrontiers.thm01_cubic_twin_duality_polys
 #print axioms ArithmeticFrontiers.thm02_cubic_discriminants_and_prime3_inert
 #print axioms ArithmeticFrontiers.thm03_cubic_3adic_sqrt_mod81_and_norms
@@ -23,3 +28,5 @@ import ArithmeticFrontiers
 def main : IO Unit := do
   IO.println "ArithmeticFrontiers Lean 4.36.0 Oracle: ALL 18 THEOREMS KERNEL-CHECKED (0 sorryAx, 0 ofReduceBool)."
   IO.println "  Flags: -DwarningAsError=true -DautoImplicit=false (live kernel compilation)"
+
+end

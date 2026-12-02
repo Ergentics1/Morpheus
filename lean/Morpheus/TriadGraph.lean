@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
 # Triad Graph & PLR Dihedral Action (Proposition 2.1, Corollary 2.2)
 
@@ -135,3 +139,5 @@ theorem cor2_2_betti_rank : (24 * 3) / 2 - 24 + 1 = 13 := by
   decide
 
 end Morpheus
+
+end

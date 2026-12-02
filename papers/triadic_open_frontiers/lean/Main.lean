@@ -1,4 +1,8 @@
-import TriadicOpenFrontiers
+module
+
+public import TriadicOpenFrontiers
+
+@[expose] public section
 
 #print axioms TriadicOpenFrontiers.thm01_norm_pinch_min_identity
 #print axioms TriadicOpenFrontiers.thm02_norm_pinch_forces_ge_d_and_excess_le_1
@@ -27,3 +31,5 @@ import TriadicOpenFrontiers
 
 def main : IO Unit :=
   IO.println "Paper #12 (PC-VI) Lean 4.36.0 Formal Oracle: 24/24 theorems kernel-checked (0 sorryAx, 0 Lean.ofReduceBool)."
+
+end

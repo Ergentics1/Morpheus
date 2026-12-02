@@ -1,7 +1,7 @@
 name = "morpheus_mathlib"
 version = "0.1.0"
 keywords = ["math"]
-defaultTargets = ["MorpheusMathlib", "Audit"]
+defaultTargets = ["MorpheusMathlib", "Audit", "Solution"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -17,4 +17,14 @@ moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
 
 [[lean_lib]]
 name = "Audit"
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "Challenge"
+roots = ["Challenge"]
+moreLeanArgs = ["-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "Solution"
+roots = ["Solution"]
 moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]

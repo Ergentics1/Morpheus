@@ -1,3 +1,5 @@
+module
+
 /-
   Paper #13 (PC-VII) — Even-Primitive Octic Closure, Fejer-Modulated Zero-Tail
   Bochner Compression, and Portfolio Synthesis (Live Lean 4.36.0 Kernel Proofs).
@@ -7,6 +9,8 @@
   Zero Mathlib, zero sorry, zero axiom, zero native_decide.
   License: MIT.
 -/
+
+@[expose] public section
 
 namespace EvenPrimitiveOctic
 
@@ -332,3 +336,5 @@ theorem thm12_resolvent_codim_and_complementarity :
   decide
 
 end EvenPrimitiveOctic
+
+end

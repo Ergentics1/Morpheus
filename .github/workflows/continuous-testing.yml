@@ -33,6 +33,7 @@ jobs:
           python3 tests/build_hexagon_bundles.py --self-test
           python3 tests/zenodo_paper_publisher.py --self-test
           python3 tests/formalization_audit.py --self-test
+          python3 tests/palomar_audit.py --self-test
 
   python-verifiers:
     name: Pure-Python Verifiers (133 Gates)
@@ -306,9 +307,9 @@ jobs:
           done
 
   mathlib-formalization:
-    name: Mathlib4 Companion Formalization (Lean 4.36.0)
+    name: Mathlib4 Companion & Palomar Comparator (Lean 4.36.0)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -325,6 +326,14 @@ jobs:
           path: formalization/.lake/packages
           key: mathlib4-v4.36.0-${{ hashFiles('formalization/lake-manifest.json') }}
 
+      - name: Install bubblewrap sandbox & enable unprivileged user namespaces
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --ro-bind / / /bin/true
+
       - name: Install elan and Lean 4.36.0
         run: |
           set -euo pipefail
@@ -336,7 +345,7 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
           "$HOME/.elan/bin/lean" --version
 
-      - name: Fetch Mathlib4 olean cache, build MorpheusMathlib, and run live Lean.collectAxioms formalization audit
+      - name: Fetch Mathlib4 olean cache, build MorpheusMathlib & Solution, run Lean.collectAxioms & live 3-kernel Palomar Comparator (Lean + nanoda + con-ron)
         run: |
           set -euo pipefail
           (
@@ -353,3 +362,4 @@ jobs:
             lake build
           )
           python3 tests/formalization_audit.py --self-test --live-lean
+          python3 tests/palomar_audit.py --self-test --run-comparator

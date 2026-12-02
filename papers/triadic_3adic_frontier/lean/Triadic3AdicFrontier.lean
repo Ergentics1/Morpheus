@@ -1,5 +1,9 @@
-import Triadic3AdicFrontier.Dic6Scramble
-import Triadic3AdicFrontier.ArithmeticAndTplr
+module
+
+public import Triadic3AdicFrontier.Dic6Scramble
+public import Triadic3AdicFrontier.ArithmeticAndTplr
+
+@[expose] public section
 
 namespace Triadic3AdicFrontier
 
@@ -26,3 +30,5 @@ theorem thm20_master_triadic_3adic_frontier :
            thm17_genus25_borel_omega6_bound.2.2⟩
 
 end Triadic3AdicFrontier
+
+end

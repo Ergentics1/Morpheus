@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
   Paper #14 (Euler-Mascheroni Frontier) — Universal Algebraic & Analytic Core Theorems.
   Pure Lean 4.36.0 `Init` only (zero Mathlib, zero sorry, zero native_decide).
@@ -229,3 +233,5 @@ theorem t33_sondow_universal_prime_noninterference (n p k : Nat)
       omega
 
 end EulerMascheroniFrontier
+
+end

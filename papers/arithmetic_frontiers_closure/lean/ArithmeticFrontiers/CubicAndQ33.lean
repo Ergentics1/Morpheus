@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 namespace ArithmeticFrontiers
 
 /-!
@@ -195,3 +199,5 @@ theorem thm09_real_quadratic_atlas_and_riehm_c5_obstruction :
   decide
 
 end ArithmeticFrontiers
+
+end

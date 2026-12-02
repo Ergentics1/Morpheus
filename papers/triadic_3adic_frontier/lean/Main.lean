@@ -1,6 +1,11 @@
-import Triadic3AdicFrontier
+module
+
+public import Triadic3AdicFrontier
 
 -- Live axiom audit on all 20 kernel-checked theorems (0 sorryAx, 0 Lean.ofReduceBool)
+
+@[expose] public section
+
 #print axioms Triadic3AdicFrontier.thm01_dic6_group_laws
 #print axioms Triadic3AdicFrontier.thm02_z_cayley_regular_bipartite_triangle_free
 #print axioms Triadic3AdicFrontier.thm03_z_trace_A2_eq_96
@@ -25,3 +30,5 @@ import Triadic3AdicFrontier
 def main : IO Unit := do
   IO.println "Triadic3AdicFrontier Lean 4.36.0 Oracle: ALL 20 THEOREMS KERNEL-CHECKED (0 sorryAx, 0 ofReduceBool)."
   IO.println "  Flags: -DwarningAsError=true -DautoImplicit=false (live kernel compilation)"
+
+end
