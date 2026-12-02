@@ -27,7 +27,7 @@ import struct
 import subprocess
 import sys
 import tarfile
-from typing import Dict, List, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -110,6 +110,24 @@ CANONICAL_PAPERS: List[Tuple[str, str, str, str]] = [
 # Rule 5 frozen-baseline waiver for Horizon Synthesis Piece II (v0.4.0 immutable).
 FROZEN_UNUSED_BIB_WAIVERS: Dict[str, Set[str]] = {
     "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/references.bib": {"farquhar1973"},
+}
+
+# Rule 5 grandfather list for POLICY.md §5.7 Title & Abstract Editorial Standard.
+# Strictly frozen to the 12 canonical manuscripts published through v1.5.1; every new
+# paper added to CANONICAL_PAPERS (#16+) automatically enters strict CI-5 enforcement.
+LEGACY_EDITORIAL_WAIVERS: Set[str] = {
+    "paper/prime-cadences.tex",
+    "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.tex",
+    "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.tex",
+    "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.tex",
+    "papers/triadic_wreath_nauru/paper/triadic_wreath_nauru.tex",
+    "papers/triadic_3adic_frontier/paper/triadic_3adic_frontier.tex",
+    "papers/arithmetic_frontiers_closure/paper/arithmetic_frontiers_closure.tex",
+    "papers/realquad_x02116_deg8/paper/realquad_x02116_deg8.tex",
+    "papers/triadic_open_frontiers/paper/triadic_open_frontiers.tex",
+    "papers/even_primitive_octic_closure/paper/even_primitive_octic_closure.tex",
+    "papers/euler_mascheroni_frontier/paper/euler_mascheroni_frontier.tex",
+    "papers/complete_deg8_nauru_closure/paper/complete_deg8_nauru_closure.tex",
 }
 
 # Rule 5 cryptographic immutability locks on frozen archived baselines.
@@ -314,11 +332,312 @@ def strip_tex_comments(src: str) -> str:
     return "\n".join(out_lines)
 
 
+# POLICY.md §5.7 & METHODOLOGY.md §6 Title & Abstract Editorial ceilings (Papers #16+).
+EDITORIAL_MAX_TITLE_WORDS = 16
+EDITORIAL_MAX_TITLE_CHARS = 120
+EDITORIAL_MIN_ABSTRACT_WORDS = 50
+EDITORIAL_MAX_ABSTRACT_WORDS = 250
+EDITORIAL_MAX_ABSTRACT_PARAS = 2
+EDITORIAL_MAX_KEYWORDS = 10
+
+_EDITORIAL_INTERNAL_ID_RX = re.compile(
+    r"\b(?:NEG-[MEW]\d+|WP[\s~]*\d+|PC-[IVX]+|RCT-\d+)\b"
+)
+_EDITORIAL_TITLE_RATIO_RX = re.compile(r"\b\d+/\d+\b")
+_EDITORIAL_TELEMETRY_RX = re.compile(
+    r"(?:\b0x[0-9a-fA-F]{8,}\b|\bSplitMix64\b|\buncert\s*=|\bovf\s*=|\bg\+\+|\bclang\+\+|\bdiff\s+-u\b)"
+)
+_PREAMBLE_MACRO_RX = re.compile(
+    r"\\(?:(?:new|renew|provide)command\*?|DeclareMathOperator\*?)\s*\{\\([A-Za-z]+)\}"
+    r"|\\def\\([A-Za-z]+)(?![A-Za-z])"
+)
+_UNWRAP_CMD_RX = re.compile(
+    r"\\(?:emph|textbf|textit|texttt|mathrm|mathbf|mathcal|mathbb|operatorname|text|mbox|textsc)\{([^{}]*)\}"
+)
+
+
+def _consume_balanced(text: str, pos: int, open_ch: str, close_ch: str) -> Tuple[Optional[str], int]:
+    """Consume a balanced delimiter group starting at text[pos] == open_ch, respecting escapes."""
+    if pos >= len(text) or text[pos] != open_ch:
+        return None, pos
+    depth = 0
+    i = pos
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "\\" and i + 1 < n:
+            i += 2
+            continue
+        if ch == open_ch:
+            depth += 1
+        elif ch == close_ch:
+            depth -= 1
+            if depth == 0:
+                return text[pos + 1 : i], i + 1
+        i += 1
+    return None, pos
+
+
+def _extract_braced_arg(tex_src: str, cmd: str) -> Optional[str]:
+    """Extract the mandatory {...} argument of \\<cmd>[...]{...} with balanced-brace support."""
+    pat = re.compile(rf"(?<![\\A-Za-z])\\{re.escape(cmd)}(?![A-Za-z])")
+    n = len(tex_src)
+    for m in pat.finditer(tex_src):
+        # Skip definitions such as \renewcommand{\title}{...}.
+        prev = m.start() - 1
+        while prev >= 0 and tex_src[prev].isspace():
+            prev -= 1
+        if prev >= 0 and tex_src[prev] == "{":
+            continue
+        i = m.end()
+        while i < n and tex_src[i].isspace():
+            i += 1
+        if i < n and tex_src[i] == "[":
+            opt, i = _consume_balanced(tex_src, i, "[", "]")
+            if opt is None:
+                continue
+            while i < n and tex_src[i].isspace():
+                i += 1
+        if i < n and tex_src[i] == "{":
+            body, _ = _consume_balanced(tex_src, i, "{", "}")
+            if body is not None:
+                return body
+    return None
+
+
+def _extract_preamble_custom_macros(tex_src: str) -> Set[str]:
+    """Return every custom macro name declared in the LaTeX preamble before \\begin{document}."""
+    preamble = tex_src.split("\\begin{document}", 1)[0] if "\\begin{document}" in tex_src else ""
+    macros: Set[str] = set()
+    for m in _PREAMBLE_MACRO_RX.finditer(preamble):
+        name = m.group(1) or m.group(2)
+        if name:
+            macros.add(name)
+    return macros
+
+
+def _tex_to_plain(fragment: str) -> Tuple[List[str], str]:
+    """Convert a LaTeX title/abstract fragment to plain text and whitespace-delimited words."""
+    s = fragment.replace("{,}", ",").replace("~", " ")
+    s = s.replace("---", " — ").replace("--", "–").replace("\\,", " ")
+    for _ in range(5):
+        nxt = _UNWRAP_CMD_RX.sub(r"\1", s)
+        if nxt == s:
+            break
+        s = nxt
+    s = s.replace("$", "")
+    s = re.sub(r"\\[A-Za-z]+\*?", " ", s)
+    s = re.sub(r"[{}]", "", s)
+    plain = " ".join(s.split())
+    words = plain.split() if plain else []
+    return words, plain
+
+
+def check_title_abstract_editorial(label: str, tex_src: str) -> List[str]:
+    """Enforce POLICY.md §5.7 / METHODOLOGY.md §6 editorial bounds on new canonical papers (#16+)."""
+    errs: List[str] = []
+
+    raw_title = _extract_braced_arg(tex_src, "title")
+    if raw_title is None or not raw_title.strip():
+        errs.append(f"{label}: missing \\title{{...}}")
+    else:
+        t_words, t_plain = _tex_to_plain(raw_title)
+        if len(t_words) > EDITORIAL_MAX_TITLE_WORDS:
+            errs.append(
+                f"{label}: title word count {len(t_words)} > {EDITORIAL_MAX_TITLE_WORDS} (POLICY.md §5.7)"
+            )
+        if len(t_plain) > EDITORIAL_MAX_TITLE_CHARS:
+            errs.append(
+                f"{label}: title length {len(t_plain)} chars > {EDITORIAL_MAX_TITLE_CHARS} (POLICY.md §5.7)"
+            )
+        m_tid = _EDITORIAL_INTERNAL_ID_RX.search(t_plain)
+        if m_tid:
+            errs.append(f"{label}: title forbidden internal ID '{m_tid.group(0)}'")
+        m_rat = _EDITORIAL_TITLE_RATIO_RX.search(t_plain)
+        if m_rat:
+            errs.append(f"{label}: title forbidden bookkeeping ratio '{m_rat.group(0)}'")
+
+    m_abs = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex_src, re.S)
+    if not m_abs:
+        errs.append(f"{label}: missing \\begin{{abstract}}...\\end{{abstract}}")
+    else:
+        raw_abs = m_abs.group(1).strip()
+        paras = [p.strip() for p in re.split(r"\n\s*\n", raw_abs) if p.strip()]
+        if len(paras) > EDITORIAL_MAX_ABSTRACT_PARAS:
+            errs.append(
+                f"{label}: abstract paragraphs {len(paras)} > {EDITORIAL_MAX_ABSTRACT_PARAS} (POLICY.md §5.7)"
+            )
+        a_words, a_plain = _tex_to_plain(raw_abs)
+        if len(a_words) < EDITORIAL_MIN_ABSTRACT_WORDS or len(a_words) > EDITORIAL_MAX_ABSTRACT_WORDS:
+            errs.append(
+                f"{label}: abstract word count {len(a_words)} outside "
+                f"[{EDITORIAL_MIN_ABSTRACT_WORDS}, {EDITORIAL_MAX_ABSTRACT_WORDS}] (POLICY.md §5.7)"
+            )
+        m_aid = _EDITORIAL_INTERNAL_ID_RX.search(raw_abs) or _EDITORIAL_INTERNAL_ID_RX.search(a_plain)
+        if m_aid:
+            errs.append(f"{label}: abstract internal ID '{m_aid.group(0)}' belongs in body/ledger")
+        m_tel = _EDITORIAL_TELEMETRY_RX.search(raw_abs) or _EDITORIAL_TELEMETRY_RX.search(a_plain)
+        if m_tel:
+            errs.append(f"{label}: abstract telemetry '{m_tel.group(0)}' belongs in body/ledger")
+        custom_macros = _extract_preamble_custom_macros(tex_src)
+        leaked_macros = sorted(
+            cm for cm in custom_macros if re.search(rf"\\{re.escape(cm)}(?![A-Za-z])", raw_abs)
+        )
+        if leaked_macros:
+            errs.append(
+                f"{label}: custom preamble macro(s) {leaked_macros} used inside \\begin{{abstract}}"
+            )
+
+    raw_kw = _extract_braced_arg(tex_src, "keywords")
+    if raw_kw is not None:
+        kws = [k.strip() for k in raw_kw.split(",") if k.strip()]
+        if len(kws) > EDITORIAL_MAX_KEYWORDS:
+            errs.append(f"{label}: keywords count {len(kws)} > {EDITORIAL_MAX_KEYWORDS} (Hexagon cap)")
+
+    return errs
+
+
+def _self_test_ci5_editorial() -> Tuple[bool, str]:
+    """Run 1 positive gold-standard + 10 adversarial negative controls on CI-5 editorial checks."""
+    good_abs = (
+        "We prove unconditionally, without the Generalized Riemann Hypothesis, that no totally real "
+        "degree-8 number field satisfies the Nauru free-core arithmetic conditions "
+        "($|\\zeta_F(-1)| = 1{,}536$, empty finite ramification, and small-norm counts $c_2 = 1$, "
+        "$c_3 = c_4 = c_5 = c_7 = c_8 = c_9 = 0$). Combined with earlier work ruling out $47$ of "
+        "the $50$ transitive subgroups of $S_8$, this eliminates the final three primitive Galois "
+        "groups---$\\mathrm{AGL}_3(2)$, $A_8$, and $S_8$---and completes the classification through "
+        "degree $8$.\n\n"
+        "Because analytic explicit formulas encounter an exact dual barrier inside the surviving "
+        "discriminant window $[883{,}114{,}509;\\,890{,}007{,}374]$, we close the problem "
+        "geometrically via two independent Hunter--Minkowski lattice enumerations: a degree-$7$ "
+        "$E_6$ septic-resolvent sweep and a direct degree-$8$ $E_7$ sweep whose search volume "
+        "contracts $45\\times$. Exact Hermite--Sylvester--Bareiss positivity, arbitrary-precision "
+        "Sturm certification, and Cohen's Zassenhaus Round-2 algorithm refute every polynomial "
+        "survivor. All bounds and computations are cross-verified across independent C++20, Rust, "
+        "and Python implementations and machine-checked in Lean 4 and Mathlib4 with zero sorry."
+    )
+    good_kw = (
+        "totally real octic fields, Nauru graph, Hunter--Minkowski geometry of numbers, "
+        "Zassenhaus Round-2, Lean 4, Mathlib4"
+    )
+
+    def make_tex(title: str, abstract: str, keywords: str = good_kw) -> str:
+        return (
+            "\\documentclass{amsart}\n"
+            "\\newcommand{\\AGL}{\\mathrm{AGL}}\n"
+            "\\DeclareMathOperator{\\Gal}{Gal}\n"
+            "\\begin{document}\n"
+            f"\\title[Short]{{{title}}}\n"
+            "\\author{Ergentics}\n"
+            "\\subjclass[2020]{Primary 11R42; Secondary 11Y40}\n"
+            f"\\keywords{{{keywords}}}\n"
+            f"\\begin{{abstract}}\n{abstract}\n\\end{{abstract}}\n"
+            "\\end{document}\n"
+        )
+
+    pos_tex = make_tex(
+        "Unconditional Nonexistence of Totally Real Octic Nauru Fields via $E_6$/$E_7$ Geometry",
+        good_abs,
+    )
+    pos_errs = check_title_abstract_editorial("SYNTH-POS", pos_tex)
+    if pos_errs:
+        return False, f"positive editorial control failed: {pos_errs}"
+
+    neg_cases: List[Tuple[str, str, str]] = [
+        (
+            "overlong-title-words",
+            make_tex(
+                "A Very Long Title With Far Too Many Technical Words Stacked Across Multiple "
+                "Methods And Subclauses Exceeding Sixteen Words",
+                good_abs,
+            ),
+            "title word count",
+        ),
+        (
+            "overlong-title-chars",
+            make_tex(
+                "Ultra-Comprehensive Characterization of Multidimensional Hyperelliptic "
+                "Non-Archimedean Cohomological Obstructions in Algebraic Geometry",
+                good_abs,
+            ),
+            "title length",
+        ),
+        (
+            "title-bookkeeping-ratio",
+            make_tex("Complete 50/50 Closure of Totally Real Octic Nauru Fields", good_abs),
+            "title forbidden bookkeeping ratio",
+        ),
+        (
+            "title-internal-id",
+            make_tex("Closure of Octic Fields After PC-VII via Geometry of Numbers", good_abs),
+            "title forbidden internal ID",
+        ),
+        (
+            "overlong-abstract-words",
+            make_tex("Octic Nauru Nonexistence", good_abs + " " + " ".join(["theorem"] * 120)),
+            "abstract word count",
+        ),
+        (
+            "too-many-abstract-paras",
+            make_tex(
+                "Octic Nauru Nonexistence",
+                good_abs + "\n\nThird unnecessary paragraph violating the two-paragraph cap.",
+            ),
+            "abstract paragraphs",
+        ),
+        (
+            "abstract-internal-id",
+            make_tex("Octic Nauru Nonexistence", good_abs + " See NEG-M99 for details."),
+            "abstract internal ID",
+        ),
+        (
+            "abstract-telemetry",
+            make_tex(
+                "Octic Nauru Nonexistence",
+                good_abs + " Consensus SplitMix64 digest 0x7ab693534b346761.",
+            ),
+            "abstract telemetry",
+        ),
+        (
+            "abstract-custom-macro",
+            make_tex("Octic Nauru Nonexistence", good_abs.replace("\\mathrm{AGL}", "\\AGL")),
+            "custom preamble macro",
+        ),
+        (
+            "over-cap-keywords",
+            make_tex(
+                "Octic Nauru Nonexistence",
+                good_abs,
+                keywords=", ".join(f"kw{i}" for i in range(1, 12)),
+            ),
+            "keywords count",
+        ),
+    ]
+    for trap_name, tex_payload, expected_substr in neg_cases:
+        trap_errs = check_title_abstract_editorial(f"TRAP-{trap_name}", tex_payload)
+        if not any(expected_substr in e for e in trap_errs):
+            return (
+                False,
+                f"editorial negative trap '{trap_name}' missed expected '{expected_substr}' (got {trap_errs})",
+            )
+    return True, f"1+{len(neg_cases)} editorial controls OK"
+
+
 def gate_ci5_latex_bibtex() -> Tuple[bool, str]:
-    """CI-5: Verify zero unresolved/duplicate labels and zero broken/unused BibTeX entries across all 5 papers."""
+    """CI-5: Verify zero unresolved/duplicate labels, zero broken/unused BibTeX entries, and POLICY.md §5.7 editorial guard."""
     errors: List[str] = []
     total_labels = 0
     total_cites = 0
+    enforced_editorial = 0
+
+    if len(LEGACY_EDITORIAL_WAIVERS) != 12:
+        errors.append(
+            f"LEGACY_EDITORIAL_WAIVERS must remain frozen at 12 historical papers (got {len(LEGACY_EDITORIAL_WAIVERS)})"
+        )
+    ed_ok, ed_msg = _self_test_ci5_editorial()
+    if not ed_ok:
+        errors.append(f"CI-5 editorial self-test failed: {ed_msg}")
+
     for label, tex_rel, bib_rel, _tar_rel in CANONICAL_PAPERS:
         tex_src = strip_tex_comments((ROOT / tex_rel).read_text(encoding="utf-8"))
         bib_src = (ROOT / bib_rel).read_text(encoding="utf-8")
@@ -367,9 +686,18 @@ def gate_ci5_latex_bibtex() -> Tuple[bool, str]:
         if "\\keywords{" not in tex_src:
             errors.append(f"{label}: missing \\keywords{{...}}")
 
+        if tex_rel not in LEGACY_EDITORIAL_WAIVERS:
+            enforced_editorial += 1
+            errors.extend(check_title_abstract_editorial(label, tex_src))
+
     if errors:
         return False, "; ".join(errors[:5])
-    return True, f"{len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} LaTeX/BibTeX papers clean ({total_labels} labels, {total_cites} cited bib keys, 0 unresolved/unused, MSC/keywords/sole-author OK)"
+    return (
+        True,
+        f"{len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} LaTeX/BibTeX papers clean "
+        f"({total_labels} labels, {total_cites} cited bib keys, 0 unresolved/unused, "
+        f"MSC/keywords/sole-author OK, §5.7 editorial: {enforced_editorial} new + {ed_msg})",
+    )
 
 
 def strip_md_code(src: str) -> str:

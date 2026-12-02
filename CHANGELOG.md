@@ -4,6 +4,10 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+### Added — Title & Abstract Editorial Standard for New Work (`POLICY.md` §5.7, `METHODOLOGY.md` §6, & Gate `CI-5`)
+- **Scholarly Presentation Standard (`POLICY.md` §5.7 & `METHODOLOGY.md` §6):** Codified explicit theorem-level-signal vs. execution-telemetry separation for all new manuscripts (`Papers #16+`, grandfathering published/archived `Papers #01–#15` through `v1.5.1` per Rule 5): title target `6–14` words (hard ceiling `<= 16` words / `<= 120` plain-text characters, zero internal IDs or fractional tallies), abstract target `140–220` words across `1–2` paragraphs following the four-move scholarly arc (hard ceiling `<= 250` words / `<= 2` paragraphs, zero `NEG-*`/`WP *`/`PC-*`/`RCT-*` internal IDs, zero `0x...`/`SplitMix64`/`uncert=`/`ovf=`/`g++`/`clang++`/`diff -u` telemetry, zero custom preamble `\newcommand`/`\DeclareMathOperator` macros inside `\begin{abstract}`), and `<= 10` keywords matching Hexagon Math's tag cap. Synced live `14`-gate / `12`-paper / `37`-asset counts in [`POLICY.md`](POLICY.md) §5.4–5.6.
+- **Automated `CI-5` Enforcement & Adversarial Self-Test ([`tests/content_integrity_audit.py`](tests/content_integrity_audit.py)):** Added brace-balanced TeX extractors, automatic preamble macro discovery, `LEGACY_EDITORIAL_WAIVERS` locking strictly the `12` pre-existing canonical `.tex` paths so every newly added canonical paper (`#16+`) automatically enters enforcement, and an inline `1` positive + `10` adversarial negative trap self-test (`_self_test_ci5_editorial()`) executed live on every CI run.
+
 ## [1.5.1] - 2026-12-02
 
 ### Added & Changed — Paper #15 (`PC-VIII` `v1.5.1`) Mathlib4 (`v4.36.0`) Formalization Links, Companion Workspace, & End-to-End Formalization Ledger (`CI-14`)

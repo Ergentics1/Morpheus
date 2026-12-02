@@ -84,3 +84,22 @@ Concrete gaps identified in the imported baseline `code/` to address in independ
 | **R-Type** | Component-wise checks on `Cov` (`code/deep/audit.py:49`), no fault-injection tests | Global PD/Cholesky on $G$ and $\frac{m}{2}G^{-1}$, PSD nullity-1 on $3I - A$, Hermiticity of $A_\varphi$, exact aggregate conservation, `NaN`/indefinite fault injection |
 | **P-Type + RCT** | Point-only checks (`Var(W)/m` and 3% tolerance at `w = 0`, `code/deep/audit.py:52-54`) | Full distribution calibration (TV, KL, kurtosis, tail bounds across all $w$) + RCT/null controls (random signings vs. voice-parity, non-backtracking null walks, non-fixed 2-adic discs) |
 | **Seam (`D ↔ R ↔ P`)** | Shared global `random.seed(1)` reused across multiple checks (`code/open_q/open_audit.py`) | Independent keyed PRNG per check with order-invariance / bit-exact replay assertions and explicit boundary validators |
+
+## 6. Scholarly Presentation Standard (Titles & Abstracts for New Work)
+
+Just as §2 enforces strict separation between the **Code Model** and the **Data Model**, every new manuscript (`Papers #16+`, while leaving archived/published `Papers #01–#15` untouched per Rule 5) enforces strict editorial separation between **Theorem-Level Signal** (title and abstract) and **Execution Telemetry** (Section 1 roadmap, census tables, `CALIBRATIONS.md`, `NEGATIVES.md`, and [`FORMALIZATION_LEDGER.md`](FORMALIZATION_LEDGER.md)):
+
+| Surface | Target Budget | Hard CI-5 Ceiling (Papers #16+) | Keep Here | Move to Body / Tables / Ledger |
+| :--- | :--- | :--- | :--- | :--- |
+| **Title** | `6–14` words | `<= 16` words & `<= 120` chars | Main mathematical claim or object + optional short mechanism subtitle | Internal IDs (`WP *`, `PC-*`, `NEG-*`), fractional tallies (`50/50`), stacked `via A, B, and C` chains |
+| **Abstract** | `140–220` words, `1–2` paragraphs | `<= 250` words & `<= 2` paragraphs | 4 moves: (1) Context, (2) Main Theorem, (3) Core Proof Mechanism, (4) 1-sentence multi-plane & Lean 4/Mathlib4 verification | Slice/leaf census totals, `NEG-M*`/`WP *`/`PC-*`/`RCT-*` IDs, `0x...` hex hashes, `SplitMix64`/`uncert=`/`ovf=`/`g++`/`clang++` telemetry, custom preamble macros |
+| **Keywords** | `6–10` tags | `<= 10` tags | Standard mathematical subject terms (`Lean 4`, `Mathlib4`, MSC topics) | Redundant sub-phrases exceeding Hexagon Math's 10-tag cap |
+
+### Four-Move Abstract Template (`140–220` Words)
+
+1. **Problem & Context (1–2 sentences):** Name the classical mathematical object and open question in standard literature notation (no custom `\newcommand` macros inside `\begin{abstract}`).
+2. **Main Theorem (1–2 sentences):** State the exact unconditional result plainly in the opening paragraph.
+3. **Core Proof Mechanism (2–3 sentences):** Explain the geometric, algebraic, or analytic insight that breaks the obstruction — without dumping raw search telemetry or intermediate tables.
+4. **Verification One-Liner (1 sentence):** Summarize independent multi-language recomputation and machine-checked Lean 4 / Mathlib4 formalization (`0 sorry`) in a single clean sentence.
+
+All hard bounds and negative traps for Papers `#16+` are enforced automatically on every PR by Gate `CI-5` in [`tests/content_integrity_audit.py`](tests/content_integrity_audit.py) ([`POLICY.md`](POLICY.md) §5.7).
