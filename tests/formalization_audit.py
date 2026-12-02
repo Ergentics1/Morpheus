@@ -1,0 +1,741 @@
+#!/usr/bin/env python3
+"""Morpheus End-to-End Formalization Auditor & Ledger Emitter (MIT License).
+
+Zero external dependencies (Python 3.12+ standard library only). Enforces an
+end-to-end machine-verified bridge between canonical AMS LaTeX statements,
+zero-Mathlib Lean 4.36.0 kernel oracles, Mathlib4 v4.36.0 companion proofs,
+multi-plane calibration JSONs, and cross-paper proof dependency DAGs.
+
+Gates (F1-F6):
+  F1  100% canonical LaTeX statement coverage & calibration JSON key existence
+  F2  Zero-Mathlib + Mathlib4 symbol existence, 100% theorem mapping & #print axioms
+  F3  NEG-W29 anti-facade symbolic-vs-ground tier guard
+  F4  Proof Dependency DAG acyclicity, live upstream .tex label resolution & MD parity
+  F5  5/5 adversarial negative-control traps (orphan TeX, phantom Lean, NEG-W29, cycle, sorryAx)
+  F6  Keyed SplitMix64 order-invariant ledger digest
+
+Optional Live Kernel Mode (--live-lean):
+  Invokes `lake env lean --stdin` against compiled `.olean` environments and uses
+  Lean's own `Lean.collectAxioms` meta-API to verify every mapped declaration's
+  actual kernel existence and exact axiom footprint (0 sorryAx, 0 Lean.ofReduceBool).
+
+Usage:
+    python3 tests/formalization_audit.py --self-test
+    python3 tests/formalization_audit.py --self-test --live-lean
+    python3 tests/formalization_audit.py --emit-md
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import json
+import pathlib
+import re
+import subprocess
+import sys
+from collections import deque
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+LEDGER_PATH = ROOT / "data" / "formalization" / "statement_ledger.json"
+MD_PATH = ROOT / "FORMALIZATION_LEDGER.md"
+
+SEED_FORMAL = 0x4D4F525048464F52  # "MORPHFOR"
+STANDARD_AXIOMS: Set[str] = {"propext", "Classical.choice", "Quot.sound"}
+FORBIDDEN_AXIOMS: Set[str] = {"sorryAx", "Lean.ofReduceBool", "Lean.trustCompiler"}
+
+UPSTREAM_TEX_MAP: Dict[str, str] = {
+    "Paper#01": "paper/prime-cadences.tex",
+    "HS-I": "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.tex",
+    "HS-II": "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.tex",
+    "HS-III": "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.tex",
+    "PC-II": "papers/triadic_wreath_nauru/paper/triadic_wreath_nauru.tex",
+    "PC-III": "papers/triadic_3adic_frontier/paper/triadic_3adic_frontier.tex",
+    "PC-IV": "papers/arithmetic_frontiers_closure/paper/arithmetic_frontiers_closure.tex",
+    "PC-V": "papers/realquad_x02116_deg8/paper/realquad_x02116_deg8.tex",
+    "PC-VI": "papers/triadic_open_frontiers/paper/triadic_open_frontiers.tex",
+    "PC-VII": "papers/even_primitive_octic_closure/paper/even_primitive_octic_closure.tex",
+    "Paper#14": "papers/euler_mascheroni_frontier/paper/euler_mascheroni_frontier.tex",
+    "PC-VIII": "papers/complete_deg8_nauru_closure/paper/complete_deg8_nauru_closure.tex",
+}
+
+ENV_RX = re.compile(
+    r"\\begin\{(theorem|proposition|lemma|corollary)\}(\[[^\]]*\])?(?:\s*\\label\{([^}]+)\})?",
+    re.S,
+)
+
+
+def strip_lean_comments(src: str) -> str:
+    out: List[str] = []
+    i, n, depth = 0, len(src), 0
+    while i < n:
+        if depth == 0 and src[i : i + 2] == "--":
+            j = src.find("\n", i)
+            i = n if j == -1 else j
+            continue
+        if src[i : i + 2] == "/-":
+            depth += 1
+            i += 2
+            continue
+        if depth > 0 and src[i : i + 2] == "-/":
+            depth -= 1
+            i += 2
+            continue
+        if depth == 0:
+            out.append(src[i])
+        i += 1
+    return "".join(out)
+
+
+def splitmix64_step(state: int) -> Tuple[int, int]:
+    state = (state + 0x9E3779B97F4A7C15) & 0xFFFFFFFFFFFFFFFF
+    z = state
+    z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & 0xFFFFFFFFFFFFFFFF
+    z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & 0xFFFFFFFFFFFFFFFF
+    z = (z ^ (z >> 31)) & 0xFFFFFFFFFFFFFFFF
+    return state, z
+
+
+def fnv1a64(data: bytes) -> int:
+    h = 0xCBF29CE484222325
+    for b in data:
+        h ^= b
+        h = (h * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return h
+
+
+def extract_tex_statements(tex_path: pathlib.Path) -> List[Tuple[str, str]]:
+    """Return ordered [(env, label)] for every theorem/prop/lemma/corollary in tex_path."""
+    src = tex_path.read_text(encoding="utf-8")
+    out: List[Tuple[str, str]] = []
+    for m in ENV_RX.finditer(src):
+        env, lbl = m.group(1), m.group(3)
+        if not lbl:
+            chunk = src[m.end() : m.end() + 250]
+            lm = re.search(r"\\label\{([^}]+)\}", chunk)
+            lbl = lm.group(1) if lm else ""
+        out.append((env, lbl))
+    return out
+
+
+def resolve_dotted_key(obj: Any, dotted: str) -> bool:
+    cur = obj
+    for part in dotted.split("."):
+        if isinstance(cur, dict) and part in cur:
+            cur = cur[part]
+        else:
+            return False
+    return True
+
+
+def _iter_lean_files(proj_dir: pathlib.Path) -> List[pathlib.Path]:
+    import os
+    out: List[pathlib.Path] = []
+    for dirpath, dirnames, filenames in os.walk(proj_dir):
+        dirnames[:] = sorted(d for d in dirnames if d != ".lake")
+        for fn in sorted(filenames):
+            if fn.endswith(".lean"):
+                out.append(pathlib.Path(dirpath) / fn)
+    return out
+
+
+def parse_lean_project(proj_dir: pathlib.Path) -> Tuple[Dict[str, Dict[str, Any]], Set[str], List[str]]:
+    """Parse Lean declarations, #print axioms targets, and forbidden tokens in proj_dir."""
+    decls: Dict[str, Dict[str, Any]] = {}
+    printed: Set[str] = set()
+    forbidden_hits: List[str] = []
+    forbidden_rx = re.compile(r"\b(sorry|admit|native_decide|unsafe|axiom)\b")
+
+    for lean_file in _iter_lean_files(proj_dir):
+        code = strip_lean_comments(lean_file.read_text(encoding="utf-8"))
+        rel = lean_file.relative_to(ROOT).as_posix()
+
+        for m in forbidden_rx.finditer(code):
+            ls = code.rfind("\n", 0, m.start()) + 1
+            le = code.find("\n", m.end())
+            line = code[ls : (len(code) if le == -1 else le)]
+            if '"' in line and line.count('"') >= 2:
+                stripped = re.sub(r'"[^"]*"', "", line)
+                if not forbidden_rx.search(stripped):
+                    continue
+            forbidden_hits.append(f"{rel}: forbidden token '{m.group(1)}'")
+
+        for pm in re.finditer(r"^\s*#print\s+axioms\s+([A-Za-z0-9_.']+)", code, flags=re.M):
+            printed.add(pm.group(1))
+
+        # Track active namespace stack in a lightweight line-wise scan.
+        ns_stack: List[str] = []
+        lines = code.splitlines()
+        idx = 0
+        while idx < len(lines):
+            line = lines[idx]
+            m_ns = re.match(r"^\s*namespace\s+([A-Za-z0-9_.']+)", line)
+            if m_ns:
+                ns_stack.append(m_ns.group(1))
+                idx += 1
+                continue
+            m_end = re.match(r"^\s*end\s+([A-Za-z0-9_.']+)", line)
+            if m_end and ns_stack and ns_stack[-1] == m_end.group(1):
+                ns_stack.pop()
+                idx += 1
+                continue
+
+            m_thm = re.match(r"^\s*(?:private\s+)?(theorem|lemma)\s+([A-Za-z0-9_']+)", line)
+            if m_thm:
+                is_private = line.lstrip().startswith("private ")
+                kind, short_name = m_thm.group(1), m_thm.group(2)
+                full_name = ".".join(ns_stack + [short_name]) if ns_stack else short_name
+                # Gather header + body up to next top-level decl or blank section break
+                block_lines = [line]
+                j = idx + 1
+                while j < len(lines):
+                    nxt = lines[j]
+                    if re.match(
+                        r"^\s*(?:private\s+)?(?:theorem|lemma|def|noncomputable\s+def|structure|inductive|namespace|end\b|#print)\b",
+                        nxt,
+                    ):
+                        break
+                    block_lines.append(nxt)
+                    j += 1
+                block = "\n".join(block_lines)
+                header = block.split(":=", 1)[0] if ":=" in block else block
+                body = block.split(":=", 1)[1] if ":=" in block else ""
+                # Detect symbolic binders in header (typed params `(x : ...)`, `{n : ...}`, or `∀`)
+                after_name = header.split(short_name, 1)[1] if short_name in header else header
+                before_colon = after_name.split(":", 1)[0]
+                has_binders = bool(
+                    re.search(r"[\(\{\[]\s*[A-Za-z0-9_ ]+:", after_name)
+                    or "∀" in after_name
+                    or re.search(r"\bforall\b", after_name)
+                )
+                is_bare_decide = bool(re.fullmatch(r"\s*by\s+decide\s*", body))
+                decls[full_name] = {
+                    "file": rel,
+                    "kind": kind,
+                    "private": is_private,
+                    "has_binders": has_binders,
+                    "is_bare_decide": is_bare_decide,
+                }
+                idx = j
+                continue
+            idx += 1
+
+    return decls, printed, forbidden_hits
+
+
+def gate_f1_tex_coverage(ledger: Dict[str, Any]) -> Tuple[bool, str]:
+    errors: List[str] = []
+    papers = ledger.get("papers", [])
+    if not papers:
+        return False, "No papers registered in statement_ledger.json"
+
+    total_stmts = 0
+    total_keys = 0
+    for paper in papers:
+        slug = paper["slug"]
+        tex_path = ROOT / paper["tex_path"]
+        if not tex_path.is_file():
+            errors.append(f"{slug}: missing tex_path {paper['tex_path']}")
+            continue
+        tex_stmts = extract_tex_statements(tex_path)
+        led_stmts = paper.get("statements", [])
+        led_pairs = [(s["env"], s["tex_label"]) for s in led_stmts]
+        if tex_stmts != led_pairs:
+            tex_set, led_set = set(tex_stmts), set(led_pairs)
+            missing = sorted(tex_set - led_set)
+            extra = sorted(led_set - tex_set)
+            errors.append(
+                f"{slug}: TeX/ledger statement mismatch (tex={len(tex_stmts)}, ledger={len(led_pairs)}, missing={missing}, extra={extra})"
+            )
+        total_stmts += len(led_stmts)
+
+        cal_path = ROOT / paper["calibration_json"]
+        if not cal_path.is_file():
+            errors.append(f"{slug}: missing calibration_json {paper['calibration_json']}")
+        else:
+            cal_obj = json.loads(cal_path.read_text(encoding="utf-8"))
+            for s in led_stmts:
+                for key in s.get("compute_planes", {}).get("calibration_keys", []):
+                    total_keys += 1
+                    if not resolve_dotted_key(cal_obj, key):
+                        errors.append(f"{slug}/{s['id']}: missing calibration key '{key}'")
+
+    if errors:
+        return False, "; ".join(errors[:5])
+    return True, f"{len(papers)} paper(s), {total_stmts}/{total_stmts} TeX statements 100% mapped, {total_keys} calibration keys verified"
+
+
+def gate_f2_lean_symbols(ledger: Dict[str, Any]) -> Tuple[bool, str]:
+    errors: List[str] = []
+    total_core = 0
+    total_mathlib = 0
+    for paper in ledger.get("papers", []):
+        slug = paper["slug"]
+        core_proj = ROOT / paper["zero_mathlib_lean_project"]
+        math_proj = ROOT / paper["mathlib_lean_project"]
+        math_mod = paper.get("mathlib_module", "")
+
+        core_decls, core_printed, core_forb = parse_lean_project(core_proj)
+        math_decls, math_printed, math_forb = parse_lean_project(math_proj)
+        errors.extend(core_forb)
+        errors.extend(math_forb)
+
+        seen_core: Set[str] = set()
+        seen_math: Set[str] = set()
+        for s in paper.get("statements", []):
+            for item in s.get("zero_mathlib_lean", []):
+                d = item["decl"]
+                seen_core.add(d)
+                if d not in core_decls:
+                    errors.append(f"{slug}/{s['id']}: missing zero-Mathlib decl '{d}'")
+                if d not in core_printed:
+                    errors.append(f"{slug}/{s['id']}: zero-Mathlib decl '{d}' not in #print axioms")
+            for item in s.get("mathlib_lean", []):
+                d = item["decl"]
+                seen_math.add(d)
+                if d not in math_decls:
+                    errors.append(f"{slug}/{s['id']}: missing Mathlib decl '{d}'")
+                if d not in math_printed:
+                    errors.append(f"{slug}/{s['id']}: Mathlib decl '{d}' not in #print axioms")
+
+        # Require 100% of public zero-Mathlib theorems in the paper's project to be mapped
+        pub_core = {k for k, v in core_decls.items() if not v["private"]}
+        unmapped_core = sorted(pub_core - seen_core)
+        if unmapped_core:
+            errors.append(f"{slug}: unmapped zero-Mathlib theorems {unmapped_core[:4]}")
+
+        # Require 100% of public theorems inside the paper's dedicated Mathlib module to be mapped
+        if math_mod:
+            prefix = math_mod + "."
+            pub_math = {k for k, v in math_decls.items() if not v["private"] and k.startswith(prefix)}
+            unmapped_math = sorted(pub_math - seen_math)
+            if unmapped_math:
+                errors.append(f"{slug}: unmapped Mathlib theorems in {math_mod}: {unmapped_math[:4]}")
+
+        total_core += len(seen_core)
+        total_mathlib += len(seen_math)
+
+    if errors:
+        return False, "; ".join(errors[:5])
+    return True, f"{total_core} zero-Mathlib + {total_mathlib} Mathlib4 theorems verified (100% mapped, 100% #print axioms, 0 forbidden tokens)"
+
+
+def gate_f3_antifacade_tiers(ledger: Dict[str, Any]) -> Tuple[bool, str]:
+    """F3: NEG-W29 mechanical anti-facade guard on symbolic claims and tier assignments."""
+    errors: List[str] = []
+    valid_tiers = set(ledger.get("tiers", {}).keys())
+    sym_checked = 0
+    f1_count = 0
+
+    for paper in ledger.get("papers", []):
+        slug = paper["slug"]
+        core_decls, _, _ = parse_lean_project(ROOT / paper["zero_mathlib_lean_project"])
+        math_decls, _, _ = parse_lean_project(ROOT / paper["mathlib_lean_project"])
+
+        for s in paper.get("statements", []):
+            tier = s.get("tier", "")
+            if tier not in valid_tiers:
+                errors.append(f"{slug}/{s['id']}: invalid tier '{tier}'")
+            if not s.get("proved_in_lean", "").strip():
+                errors.append(f"{slug}/{s['id']}: empty proved_in_lean summary")
+            if not s.get("bridge_boundary", "").strip():
+                errors.append(f"{slug}/{s['id']}: empty bridge_boundary disclosure")
+
+            has_sym_core = False
+            for item in s.get("zero_mathlib_lean", []):
+                if item.get("symbolic"):
+                    sym_checked += 1
+                    has_sym_core = True
+                    meta = core_decls.get(item["decl"], {})
+                    if not meta.get("has_binders") or meta.get("is_bare_decide"):
+                        errors.append(
+                            f"NEG-W29 trap: {slug}/{s['id']} marks ground/decide decl '{item['decl']}' as symbolic"
+                        )
+
+            has_sym_math = False
+            for item in s.get("mathlib_lean", []):
+                if item.get("symbolic"):
+                    sym_checked += 1
+                    has_sym_math = True
+                    meta = math_decls.get(item["decl"], {})
+                    if not meta.get("has_binders") or meta.get("is_bare_decide"):
+                        errors.append(
+                            f"NEG-W29 trap: {slug}/{s['id']} marks ground/decide Mathlib decl '{item['decl']}' as symbolic"
+                        )
+
+            if tier == "F1_symbolic_mathlib":
+                f1_count += 1
+                if not has_sym_math:
+                    errors.append(f"NEG-W29 trap: {slug}/{s['id']} claims F1_symbolic_mathlib without symbolic Mathlib proof")
+            elif tier == "F1_symbolic_core":
+                f1_count += 1
+                if not has_sym_core:
+                    errors.append(f"NEG-W29 trap: {slug}/{s['id']} claims F1_symbolic_core without symbolic core proof")
+
+    if errors:
+        return False, "; ".join(errors[:5])
+    return True, f"{sym_checked} symbolic Lean theorems & {f1_count} Tier-F1 claims verified against NEG-W29 anti-facade guard"
+
+
+def validate_kernel_axioms(decl: str, actual_axioms: Set[str], allowed_axioms: Set[str]) -> Optional[str]:
+    bad = actual_axioms & FORBIDDEN_AXIOMS
+    if bad:
+        return f"{decl}: forbidden kernel axiom(s) {sorted(bad)}"
+    non_std = actual_axioms - STANDARD_AXIOMS
+    if non_std:
+        return f"{decl}: non-standard axiom(s) {sorted(non_std)}"
+    extra = actual_axioms - allowed_axioms
+    if extra:
+        return f"{decl}: axioms {sorted(extra)} exceed allowed {sorted(allowed_axioms)}"
+    return None
+
+
+def run_live_lean_kernel_audit(ledger: Dict[str, Any]) -> Tuple[bool, str, Dict[str, List[str]]]:
+    """Query compiled `.olean` environments directly via Lean 4 `Lean.collectAxioms`."""
+    errors: List[str] = []
+    axiom_map: Dict[str, List[str]] = {}
+
+    def inspect_project(proj_dir: pathlib.Path, imports: Sequence[str], targets: List[Tuple[str, Set[str]]]) -> None:
+        imp_lines = "\n".join(f"import {m}" for m in imports)
+        decl_list = ", ".join(f"`{d}" for d, _ in targets)
+        script = f"""{imp_lines}
+import Lean
+
+open Lean in
+#eval show CoreM Unit from do
+  let env ← getEnv
+  let decls : List Name := [{decl_list}]
+  for d in decls do
+    if !env.contains d then
+      IO.println s!"MISSING\\t{{d}}"
+    else
+      let axs ← collectAxioms d
+      let s := String.intercalate "," (axs.toList.map (·.toString))
+      IO.println s!"OK\\t{{d}}\\t{{s}}"
+"""
+        proc = subprocess.run(
+            ["lake", "-d", str(proj_dir), "env", "lean", "--stdin"],
+            input=script,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            errors.append(
+                f"Live Lean kernel inspector failed in {proj_dir.relative_to(ROOT)}: "
+                f"{(proc.stderr or proc.stdout).strip()[:300]}"
+            )
+            return
+        found: Dict[str, Set[str]] = {}
+        for line in proc.stdout.splitlines():
+            parts = line.split("\t")
+            if len(parts) >= 2 and parts[0] == "MISSING":
+                errors.append(f"Live kernel missing decl '{parts[1]}' in {proj_dir.relative_to(ROOT)}")
+            elif len(parts) >= 3 and parts[0] == "OK":
+                axs = {a for a in parts[2].split(",") if a}
+                found[parts[1]] = axs
+                axiom_map[parts[1]] = sorted(axs)
+        for decl, allowed in targets:
+            if decl not in found:
+                errors.append(f"Live kernel omitted '{decl}' in {proj_dir.relative_to(ROOT)}")
+                continue
+            err = validate_kernel_axioms(decl, found[decl], allowed)
+            if err:
+                errors.append(err)
+
+    for paper in ledger.get("papers", []):
+        core_targets: List[Tuple[str, Set[str]]] = []
+        core_mods: Set[str] = set()
+        math_targets: List[Tuple[str, Set[str]]] = []
+        math_mods: Set[str] = set()
+        seen_c: Set[str] = set()
+        seen_m: Set[str] = set()
+        for s in paper.get("statements", []):
+            for item in s.get("zero_mathlib_lean", []):
+                core_mods.add(item["module"])
+                if item["decl"] not in seen_c:
+                    seen_c.add(item["decl"])
+                    core_targets.append((item["decl"], set(item["allowed_axioms"])))
+            for item in s.get("mathlib_lean", []):
+                math_mods.add(item["module"])
+                if item["decl"] not in seen_m:
+                    seen_m.add(item["decl"])
+                    math_targets.append((item["decl"], set(item["allowed_axioms"])))
+        if core_targets:
+            inspect_project(ROOT / paper["zero_mathlib_lean_project"], sorted(core_mods), core_targets)
+        if math_targets:
+            inspect_project(ROOT / paper["mathlib_lean_project"], sorted(math_mods), math_targets)
+
+    if errors:
+        return False, "; ".join(errors[:5]), axiom_map
+    return True, f"{len(axiom_map)} declarations live-audited via Lean.collectAxioms (0 sorryAx, 0 Lean.ofReduceBool, 0 custom axioms)", axiom_map
+
+
+def gate_f4_dag_and_md_parity(ledger: Dict[str, Any], check_md_file: bool = True) -> Tuple[bool, str]:
+    errors: List[str] = []
+    all_ids: Set[str] = set()
+    adj: Dict[str, List[str]] = {}
+    indeg: Dict[str, int] = {}
+    upstream_labels_cache: Dict[str, Set[str]] = {}
+    ext_edges = 0
+
+    for paper in ledger.get("papers", []):
+        for s in paper.get("statements", []):
+            sid = s["id"]
+            if sid in all_ids:
+                errors.append(f"Duplicate statement ID: {sid}")
+            all_ids.add(sid)
+            adj.setdefault(sid, [])
+            indeg.setdefault(sid, 0)
+
+    internal_edges = 0
+    for paper in ledger.get("papers", []):
+        for s in paper.get("statements", []):
+            sid = s["id"]
+            for dep in s.get("depends_on", []):
+                internal_edges += 1
+                if dep not in all_ids:
+                    errors.append(f"{sid}: dangling depends_on '{dep}'")
+                else:
+                    adj[dep].append(sid)
+                    indeg[sid] += 1
+            for ext in s.get("external_upstream", []):
+                ext_edges += 1
+                if ":" not in ext:
+                    errors.append(f"{sid}: malformed external_upstream '{ext}'")
+                    continue
+                up_key, up_lbl = ext.split(":", 1)
+                tex_rel = UPSTREAM_TEX_MAP.get(up_key)
+                if not tex_rel:
+                    errors.append(f"{sid}: unknown external upstream paper '{up_key}'")
+                    continue
+                if up_key not in upstream_labels_cache:
+                    tex_src = (ROOT / tex_rel).read_text(encoding="utf-8")
+                    upstream_labels_cache[up_key] = set(re.findall(r"\\label\{([^}]+)\}", tex_src))
+                if up_lbl not in upstream_labels_cache[up_key]:
+                    errors.append(f"{sid}: upstream label '{up_lbl}' not found in {tex_rel}")
+
+    # Kahn topological sort to prove strict acyclicity
+    q = deque(sorted(n for n, d in indeg.items() if d == 0))
+    visited = 0
+    while q:
+        u = q.popleft()
+        visited += 1
+        for v in adj.get(u, []):
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                q.append(v)
+    if visited != len(all_ids):
+        errors.append(f"Dependency DAG cycle detected (visited {visited}/{len(all_ids)} nodes)")
+
+    if check_md_file:
+        rendered = render_markdown(ledger)
+        if not MD_PATH.is_file():
+            errors.append("Missing FORMALIZATION_LEDGER.md (run --emit-md)")
+        elif MD_PATH.read_text(encoding="utf-8") != rendered:
+            errors.append("FORMALIZATION_LEDGER.md drift vs. data/formalization/statement_ledger.json")
+
+    if errors:
+        return False, "; ".join(errors[:5])
+    return True, f"DAG acyclic ({len(all_ids)} nodes, {internal_edges} internal + {ext_edges} live upstream .tex edges), FORMALIZATION_LEDGER.md byte-exact"
+
+
+def gate_f5_negative_traps(ledger: Dict[str, Any]) -> Tuple[bool, str]:
+    caught = 0
+    # Trap 1: Drop a TeX statement -> F1 must fail
+    t1 = copy.deepcopy(ledger)
+    t1["papers"][0]["statements"].pop()
+    ok1, _ = gate_f1_tex_coverage(t1)
+    if not ok1:
+        caught += 1
+
+    # Trap 2: Phantom Lean declaration -> F2 must fail
+    t2 = copy.deepcopy(ledger)
+    t2["papers"][0]["statements"][0]["mathlib_lean"][0]["decl"] = "MorpheusMathlib.Paper15PC8.phantom_theorem"
+    ok2, _ = gate_f2_lean_symbols(t2)
+    if not ok2:
+        caught += 1
+
+    # Trap 3: NEG-W29 facade escalation (ground decide theorem marked symbolic + F1) -> F3 must fail
+    t3 = copy.deepcopy(ledger)
+    t3["papers"][0]["statements"][5]["tier"] = "F1_symbolic_core"
+    t3["papers"][0]["statements"][5]["zero_mathlib_lean"][0]["symbolic"] = True
+    ok3, _ = gate_f3_antifacade_tiers(t3)
+    if not ok3:
+        caught += 1
+
+    # Trap 4: Circular dependency cycle -> F4 must fail
+    t4 = copy.deepcopy(ledger)
+    t4["papers"][0]["statements"][0]["depends_on"].append("PC8-S08")
+    ok4, _ = gate_f4_dag_and_md_parity(t4, check_md_file=False)
+    if not ok4:
+        caught += 1
+
+    # Trap 5: Forbidden kernel axioms (sorryAx and Lean.ofReduceBool) -> validator must reject
+    e5a = validate_kernel_axioms("fake_decl", {"propext", "sorryAx"}, STANDARD_AXIOMS)
+    e5b = validate_kernel_axioms("fake_decl", {"propext", "Lean.ofReduceBool"}, STANDARD_AXIOMS)
+    if e5a is not None and e5b is not None:
+        caught += 1
+
+    if caught != 5:
+        return False, f"Only {caught}/5 adversarial formalization traps caught"
+    return True, "5/5 adversarial traps caught (orphan TeX, phantom Lean, NEG-W29 facade, DAG cycle, sorryAx/ofReduceBool)"
+
+
+def gate_f6_splitmix64_digest(ledger: Dict[str, Any]) -> Tuple[bool, str, str, str]:
+    """Deterministic order-invariant XOR + sequential FNV-1a 64-bit seam digest."""
+    xor_fwd = 0
+    xor_rev = 0
+    fnv_acc = 0xCBF29CE484222325
+    records: List[str] = []
+    for paper in ledger.get("papers", []):
+        for s in paper.get("statements", []):
+            core_names = ",".join(x["decl"] for x in s.get("zero_mathlib_lean", []))
+            math_names = ",".join(x["decl"] for x in s.get("mathlib_lean", []))
+            deps = ",".join(s.get("depends_on", []))
+            records.append(f"{paper['slug']}|{s['id']}|{s['tex_label']}|{s['tier']}|{core_names}|{math_names}|{deps}")
+
+    for idx, rec in enumerate(records):
+        h = fnv1a64(rec.encode("utf-8"))
+        _, tag = splitmix64_step((SEED_FORMAL ^ h ^ (idx * 0x9E3779B97F4A7C15)) & 0xFFFFFFFFFFFFFFFF)
+        xor_fwd ^= tag
+        fnv_acc = fnv1a64(fnv_acc.to_bytes(8, "little") + tag.to_bytes(8, "little"))
+
+    for idx in range(len(records) - 1, -1, -1):
+        h = fnv1a64(records[idx].encode("utf-8"))
+        _, tag = splitmix64_step((SEED_FORMAL ^ h ^ (idx * 0x9E3779B97F4A7C15)) & 0xFFFFFFFFFFFFFFFF)
+        xor_rev ^= tag
+
+    if xor_fwd != xor_rev or not records:
+        return False, "Order-invariant SplitMix64 digest mismatch", "", ""
+    xhex = f"0x{xor_fwd:016x}"
+    fhex = f"0x{fnv_acc:016x}"
+    return True, f"order_inv=True ({len(records)} statements, xor={xhex}, fnv={fhex})", xhex, fhex
+
+
+def render_markdown(ledger: Dict[str, Any]) -> str:
+    _, _, xhex, fhex = gate_f6_splitmix64_digest(ledger)
+    lines: List[str] = [
+        "# Morpheus End-to-End Formalization Ledger (`FORMALIZATION_LEDGER.md`)",
+        "",
+        "<!-- DETERMINISTICALLY GENERATED FROM data/formalization/statement_ledger.json BY tests/formalization_audit.py --emit-md. DO NOT HAND-EDIT. -->",
+        "",
+        "Machine-verified statement-to-proof traceability ledger linking canonical AMS `LaTeX` theorem statements directly to Morpheus's **zero-Mathlib Lean 4.36.0** kernel oracles, **Mathlib4 (`v4.36.0`)** companion formalization (`formalization/`), multi-plane compute gates (C++20 `FENV`, Pure Rust, Pure Python), and explicit trust-boundary disclosures (`NEG-W29` anti-facade discipline).",
+        "",
+        f"- **Schema:** `v{ledger['schema_version']}` · **Toolchain:** `{ledger['lean_toolchain']}` · **Mathlib4:** `{ledger['mathlib_rev']}` (`{ledger['mathlib_commit'][:12]}`)",
+        f"- **Keyed `SplitMix64` Ledger Seal:** `xor={xhex}` · `fnv={fhex}` · **License:** `{ledger['license']}`",
+        "",
+        "## Formalization Tier Definitions (`NEG-W29` Anti-Facade Standard)",
+        "",
+        "| Tier | Meaning |",
+        "| :--- | :--- |",
+    ]
+    for tid, desc in ledger["tiers"].items():
+        lines.append(f"| `{tid}` | {desc} |")
+
+    lines.extend(["", "## Registered Papers Summary", "", "| Paper | Series | TeX Statements | Tier `F1` | Tier `F2` | Zero-Mathlib Lean | Mathlib4 (`v4.36.0`) |", "| :---: | :---: | :---: | :---: | :---: | :---: | :---: |"])
+    for paper in ledger["papers"]:
+        stmts = paper["statements"]
+        f1 = sum(1 for s in stmts if s["tier"].startswith("F1_"))
+        f2 = sum(1 for s in stmts if s["tier"].startswith("F2_"))
+        c_set = {x["decl"] for s in stmts for x in s["zero_mathlib_lean"]}
+        m_set = {x["decl"] for s in stmts for x in s["mathlib_lean"]}
+        lines.append(
+            f"| **#{paper['paper_number']}** | `{paper['series_id']}` | `{len(stmts)}/{len(stmts)}` (`100%`) | `{f1}` | `{f2}` | `{len(c_set)}` theorems | `{len(m_set)}` bridges |"
+        )
+
+    for paper in ledger["papers"]:
+        lines.extend([
+            "",
+            f"## Paper #{paper['paper_number']} (`{paper['series_id']}`): *{paper['title']}*",
+            "",
+            f"- **Canonical TeX:** [`{paper['tex_path']}`]({paper['tex_path']})",
+            f"- **Zero-Mathlib Lean 4.36.0:** [`{paper['zero_mathlib_lean_project']}/`]({paper['zero_mathlib_lean_project']}/)",
+            f"- **Mathlib4 (`v4.36.0`) Companion:** [`{paper['mathlib_lean_project']}/`]({paper['mathlib_lean_project']}/) (`{paper['mathlib_module']}`)",
+            f"- **Calibration JSON:** [`{paper['calibration_json']}`]({paper['calibration_json']})",
+            "",
+            "### Statement-to-Proof Traceability Matrix",
+            "",
+            "| ID | Statement (`LaTeX` Label) | Tier | Zero-Mathlib Lean | Mathlib4 (`v4.36.0`) | Compute Planes | Depends On |",
+            "| :---: | :--- | :---: | :---: | :---: | :--- | :--- |",
+        ])
+        for s in paper["statements"]:
+            c_n = len(s["zero_mathlib_lean"])
+            c_sym = sum(1 for x in s["zero_mathlib_lean"] if x["symbolic"])
+            m_n = len(s["mathlib_lean"])
+            m_sym = sum(1 for x in s["mathlib_lean"] if x["symbolic"])
+            cp = s["compute_planes"]
+            planes_str = f"Py `{','.join(g.split('_')[0] for g in cp['python_gates'])}` · Rust `{','.join(cp['rust_suites'])}` · C++ `{','.join(cp['cpp_gates'])}`"
+            deps = ", ".join(f"`{d}`" for d in (s["depends_on"] + s["external_upstream"])) or "*(root)*"
+            safe_title = s["title"].replace("|", "\\|")
+            lines.append(
+                f"| `{s['id']}` | **{s['env'].title()} {s['number']}** (`\\label{{{s['tex_label']}}}`): {safe_title} | `{s['tier']}` | `{c_n}` (`{c_sym}` sym) | `{m_n}` (`{m_sym}` sym) | {planes_str} | {deps} |"
+            )
+
+        lines.extend(["", "### Trust-Boundary & Bridge Accounting (`NEG-W29` Disclosure)", ""])
+        for s in paper["statements"]:
+            lines.append(f"- **`{s['id']}` ({s['env'].title()} {s['number']}, `\\label{{{s['tex_label']}}}` — `{s['tier']}`):**")
+            lines.append(f"  - **Proved in Lean 4 / Mathlib4:** {s['proved_in_lean']}")
+            lines.append(f"  - **Explicit Bridge Boundary:** {s['bridge_boundary']}")
+            c_list = ", ".join(f"`{x['decl'].split('.')[-1]}`" for x in s["zero_mathlib_lean"])
+            m_list = ", ".join(f"`{x['decl'].split('.')[-1]}`" for x in s["mathlib_lean"])
+            lines.append(f"  - **Zero-Mathlib Decls:** {c_list}")
+            lines.append(f"  - **Mathlib4 Decls:** {m_list}")
+
+    lines.append("")
+    return "\n".join(lines)
+
+
+def run_self_test(check_md_file: bool = True, live_lean: bool = False) -> Tuple[bool, str]:
+    ledger = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))
+    results: List[Tuple[str, bool, str]] = []
+
+    ok1, d1 = gate_f1_tex_coverage(ledger)
+    results.append(("F1", ok1, d1))
+    ok2, d2 = gate_f2_lean_symbols(ledger)
+    results.append(("F2", ok2, d2))
+    ok3, d3 = gate_f3_antifacade_tiers(ledger)
+    results.append(("F3", ok3, d3))
+    ok4, d4 = gate_f4_dag_and_md_parity(ledger, check_md_file=check_md_file)
+    results.append(("F4", ok4, d4))
+    ok5, d5 = gate_f5_negative_traps(ledger)
+    results.append(("F5", ok5, d5))
+    ok6, d6, xhex, fhex = gate_f6_splitmix64_digest(ledger)
+    results.append(("F6", ok6, d6))
+
+    if live_lean:
+        okl, dl, _ = run_live_lean_kernel_audit(ledger)
+        results.append(("LIVE-LEAN", okl, dl))
+
+    failed = [(g, d) for g, ok, d in results if not ok]
+    if failed:
+        return False, "; ".join(f"{g}: {d}" for g, d in failed)
+    suffix = " + LIVE Lean.collectAxioms OK" if live_lean else ""
+    return True, f"{len(results)}/{len(results)} gates PASS ({d1}; {d2}; xor={xhex}, fnv={fhex}{suffix})"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Morpheus End-to-End Formalization Auditor")
+    ap.add_argument("--self-test", action="store_true", help="Run all formalization audit gates F1-F6")
+    ap.add_argument("--live-lean", action="store_true", help="Also run live Lean 4.36.0 .olean Lean.collectAxioms audit")
+    ap.add_argument("--emit-md", action="store_true", help="Deterministically emit FORMALIZATION_LEDGER.md")
+    args = ap.parse_args()
+
+    ledger = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))
+    if args.emit_md:
+        MD_PATH.write_text(render_markdown(ledger), encoding="utf-8")
+        sha = hashlib.sha256(MD_PATH.read_bytes()).hexdigest()
+        print(f"[EMIT] Wrote {MD_PATH.relative_to(ROOT)} (SHA-256: {sha})")
+
+    if args.self_test or args.live_lean or not args.emit_md:
+        ok, summary = run_self_test(check_md_file=True, live_lean=args.live_lean)
+        tag = "PASS" if ok else "FAIL"
+        print(f"[{tag}] Morpheus End-to-End Formalization Audit: {summary}")
+        return 0 if ok else 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

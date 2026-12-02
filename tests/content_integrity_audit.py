@@ -2,13 +2,14 @@
 """Morpheus Repository-Wide Content-Integrity Audit Harness (MIT License).
 
 Zero external dependencies (Python 3.12+ standard library only). Enforces
-13 deterministic repository-wide integrity gates covering Data Model manifests,
+14 deterministic repository-wide integrity gates covering Data Model manifests,
 PROVENANCE.md SHA-256 inventories, arXiv bundle hygiene & byte parity, binary
 metadata privacy, LaTeX/BibTeX cross-reference integrity, Markdown links,
 Lean 4 static trust boundaries, governance ledgers, Code-vs-Data separation,
 frozen baseline immutability locks, cross-paper mathematical seam parity,
-three-tier Universal Lexicon / readability compliance, and GitHub Actions
-workflow & release-asset synchronization.
+three-tier Universal Lexicon / readability compliance, GitHub Actions workflow &
+release-asset synchronization, and end-to-end formalization statement-to-proof
+traceability (zero-Mathlib Lean 4.36.0 + Mathlib4 v4.36.0 + NEG-W29 anti-facade).
 
 Usage:
     python3 tests/content_integrity_audit.py
@@ -19,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import pathlib
 import re
 import struct
@@ -146,11 +148,33 @@ def git_tracked_files() -> List[str]:
     return sorted(tracked)
 
 
+PRUNE_DIRS: Set[str] = {".lake", ".git", "target", "__pycache__", ".build", ".swiftpm"}
+
+
+def find_files_pruned(root_dir: pathlib.Path, filename: str) -> List[pathlib.Path]:
+    out: List[pathlib.Path] = []
+    for dirpath, dirnames, filenames in os.walk(root_dir):
+        dirnames[:] = sorted(d for d in dirnames if d not in PRUNE_DIRS)
+        if filename in filenames:
+            out.append(pathlib.Path(dirpath) / filename)
+    return sorted(out)
+
+
+def iter_lean_files(proj_dir: pathlib.Path) -> List[pathlib.Path]:
+    out: List[pathlib.Path] = []
+    for dirpath, dirnames, filenames in os.walk(proj_dir):
+        dirnames[:] = sorted(d for d in dirnames if d not in PRUNE_DIRS)
+        for fn in sorted(filenames):
+            if fn.endswith(".lean"):
+                out.append(pathlib.Path(dirpath) / fn)
+    return out
+
+
 def gate_ci1_manifests() -> Tuple[bool, str]:
     """CI-1: Verify all MANIFEST.sha256 files using repo-root-relative paths."""
-    manifests = sorted(ROOT.rglob("MANIFEST.sha256"))
-    if len(manifests) < 21:
-        return False, f"Expected >= 21 MANIFEST.sha256 files, found {len(manifests)}"
+    manifests = find_files_pruned(ROOT, "MANIFEST.sha256")
+    if len(manifests) < 22:
+        return False, f"Expected >= 22 MANIFEST.sha256 files, found {len(manifests)}"
     checked_entries = 0
     errors: List[str] = []
     for mf in manifests:
@@ -404,10 +428,10 @@ def strip_lean_comments(src: str) -> str:
 
 
 def gate_ci7_lean_static_trust() -> Tuple[bool, str]:
-    """CI-7: Verify all 16 Lean 4.36.0 projects contain zero sorry/admit/native_decide/unsafe/axiom."""
-    lakefiles = sorted(ROOT.rglob("lakefile.toml"))
-    if len(lakefiles) < 16:
-        return False, f"Expected >= 16 Lean projects, found {len(lakefiles)}"
+    """CI-7: Verify all 17 Lean 4.36.0 projects (16 core + Mathlib companion) contain zero forbidden tokens."""
+    lakefiles = find_files_pruned(ROOT, "lakefile.toml")
+    if len(lakefiles) < 17:
+        return False, f"Expected >= 17 Lean projects, found {len(lakefiles)}"
     forbidden = re.compile(r"\b(sorry|admit|native_decide|unsafe|axiom)\b")
     lean_files_checked = 0
     theorem_count = 0
@@ -421,9 +445,7 @@ def gate_ci7_lean_static_trust() -> Tuple[bool, str]:
             tc = tc_path.read_text(encoding="utf-8").strip()
             if tc != "leanprover/lean4:v4.36.0":
                 errors.append(f"Toolchain drift in {proj.relative_to(ROOT)}: {tc}")
-        for lean_file in sorted(proj.rglob("*.lean")):
-            if ".lake" in lean_file.parts:
-                continue
+        for lean_file in iter_lean_files(proj):
             lean_files_checked += 1
             code = strip_lean_comments(lean_file.read_text(encoding="utf-8"))
             theorem_count += len(re.findall(r"^\s*theorem\s+", code, flags=re.M))
@@ -485,7 +507,7 @@ def gate_ci9_code_data_separation() -> Tuple[bool, str]:
     """CI-9: Verify zero data blobs live inside maintained Code Model directories (Rule 2)."""
     data_exts = {".json", ".csv", ".tsv", ".parquet", ".pkl", ".npy", ".npz"}
     build_config_allowlist = {"lake-manifest.json"}
-    code_roots = ("lean/", "rust/", "swiftpp/", "ergentics/", "tests/")
+    code_roots = ("lean/", "formalization/", "rust/", "swiftpp/", "ergentics/", "tests/")
     errors: List[str] = []
     scanned = 0
     for rel in git_tracked_files():
@@ -1183,22 +1205,20 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
             errors.append(f"{label} mismatch: {a_val} vs {b_val}")
         checks += 1
 
-    # 8. Lean 4.36.0 #print axioms coverage guard across all 16 projects
-    lakefiles = sorted(ROOT.rglob("lakefile.toml"))
+    # 8. Lean 4.36.0 #print axioms coverage guard across all 17 Lean projects (16 core + Mathlib companion)
+    lakefiles = find_files_pruned(ROOT, "lakefile.toml")
     ax_total = 0
     for lf in lakefiles:
         proj = lf.parent
         c = 0
-        for lean_file in sorted(proj.rglob("*.lean")):
-            if ".lake" in lean_file.parts:
-                continue
+        for lean_file in iter_lean_files(proj):
             code = strip_lean_comments(lean_file.read_text(encoding="utf-8"))
             c += len(re.findall(r"^\s*#print\s+axioms\b", code, flags=re.M))
         if c < 7:
             errors.append(f"Lean project {proj.relative_to(ROOT)} has only {c} #print axioms audits")
         ax_total += c
-    if ax_total < 338:
-        errors.append(f"Expected >= 338 total #print axioms audits across 16 Lean projects, found {ax_total}")
+    if ax_total < 367:
+        errors.append(f"Expected >= 367 total #print axioms audits across 17 Lean projects, found {ax_total}")
     checks += 1
 
     if errors:
@@ -1278,20 +1298,25 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
             if not re.search(rf"^\s*-\s+{re.escape(slug)}\s*$", zen_text, flags=re.M):
                 errors.append(f"zenodo-paper-dois.yml missing workflow_dispatch option '{slug}'")
 
-    # 2. Every Lean lakefile.toml project is wired into continuous-testing.yml PROJECTS=(...)
+    # 2. Every Lean lakefile.toml project is wired into continuous-testing.yml PROJECTS=(...) or mathlib-formalization
     ct_text = (wf_dir / "continuous-testing.yml").read_text(encoding="utf-8")
     if "python3 tests/build_hexagon_bundles.py --self-test" not in ct_text:
         errors.append("continuous-testing.yml missing Hexagon ZIP --self-test")
     if "python3 tests/zenodo_paper_publisher.py --self-test" not in ct_text:
         errors.append("continuous-testing.yml missing Zenodo per-paper publisher --self-test")
-    lakefiles = sorted(ROOT.rglob("lakefile.toml"))
+    if "python3 tests/formalization_audit.py --self-test" not in ct_text:
+        errors.append("continuous-testing.yml missing formalization_audit.py --self-test")
+    lakefiles = find_files_pruned(ROOT, "lakefile.toml")
     for lf in lakefiles:
         proj_rel = lf.parent.relative_to(ROOT).as_posix()
-        if f'"{proj_rel}:' not in ct_text:
+        if proj_rel == "formalization":
+            if "mathlib-formalization:" not in ct_text or "cd formalization" not in ct_text:
+                errors.append("continuous-testing.yml missing dedicated mathlib-formalization job for 'formalization'")
+        elif f'"{proj_rel}:' not in ct_text:
             errors.append(f"continuous-testing.yml missing Lean project '{proj_rel}'")
 
     # 3. Every Rust Cargo.toml crate is matched by the manifest glob in continuous-testing.yml
-    cargos = sorted(p.relative_to(ROOT).as_posix() for p in ROOT.rglob("Cargo.toml") if "target" not in p.parts)
+    cargos = [p.relative_to(ROOT).as_posix() for p in find_files_pruned(ROOT, "Cargo.toml")]
     m_glob = re.search(r"for manifest in ([^;]+);", ct_text)
     if not m_glob:
         errors.append("continuous-testing.yml missing Rust manifest glob loop")
@@ -1315,6 +1340,17 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
     )
 
 
+def gate_ci14_end_to_end_formalization() -> Tuple[bool, str]:
+    """CI-14: End-to-end statement-to-proof formalization ledger, NEG-W29 guard & DAG audit."""
+    sys.path.insert(0, str(ROOT / "tests"))
+    try:
+        import formalization_audit  # type: ignore[import-not-found]
+    finally:
+        if sys.path and sys.path[0] == str(ROOT / "tests"):
+            sys.path.pop(0)
+    return formalization_audit.run_self_test(check_md_file=True, live_lean=False)
+
+
 def main() -> int:
     gates = [
         ("CI-1", "Data Model MANIFEST.sha256", gate_ci1_manifests),
@@ -1330,9 +1366,10 @@ def main() -> int:
         ("CI-11", "Cross-paper mathematical seam parity", gate_ci11_cross_paper_seam_parity),
         ("CI-12", "Universal Lexicon & readability alignment", gate_ci12_universal_lexicon),
         ("CI-13", "Workflow & release-asset synchronization", gate_ci13_workflow_release_sync),
+        ("CI-14", "End-to-end formalization ledger & DAG", gate_ci14_end_to_end_formalization),
     ]
     passed = 0
-    print("Running Morpheus 13-gate repository-wide content-integrity audit...")
+    print(f"Running Morpheus {len(gates)}-gate repository-wide content-integrity audit...")
     for gid, title, fn in gates:
         ok, detail = fn()
         tag = "PASS" if ok else "FAIL"
