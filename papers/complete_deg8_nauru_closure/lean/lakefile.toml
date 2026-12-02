@@ -1,0 +1,11 @@
+name = "complete_deg8_nauru_closure"
+version = "0.1.0"
+defaultTargets = ["CompleteDeg8NauruClosure", "complete-deg8-lean"]
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "CompleteDeg8NauruClosure"
+
+[[lean_exe]]
+name = "complete-deg8-lean"
+root = "Main"
