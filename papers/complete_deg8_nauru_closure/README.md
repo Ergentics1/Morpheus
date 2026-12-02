@@ -1,6 +1,6 @@
 # Paper #15 (`PC-VIII`): Complete `50/50` (`100.0%`) Unconditional Zero-GRH Closure of Totally Real Degree-8 Nauru Free-Core Fields
 
-**Author:** Ergentics · **Release:** `v1.5.1` · **License:** MIT (code & formal proofs) / CC BY 4.0 (manuscript & data)
+**Author:** Ergentics · **Release:** `v1.5.1` · **Hexagon Math:** [`hexagon:2612.00249`](https://hexagonmath.org/2612.00249) · **License:** MIT (code & formal proofs) / CC BY 4.0 (manuscript & data)
 
 Unites, reconciles, and independently re-verifies from zero shared caches both clean-room Hunter–Minkowski geometry-of-numbers tracks (`Track A`: `73`-slice degree-7 $E_6$ septic resolvents closing `8T48 = AGL_3(2) -> 48/50`; `Track B`: `62`-slice degree-8 $E_7$ direct enumeration + exact Cohen Algorithm 6.1.8 Zassenhaus Round-2 closing `AGL_3(2), A_8, S_8 -> 50/50 = 100.0%`), proving unconditionally without GRH that **zero totally real degree-8 Nauru free-core fields exist anywhere in mathematics**.
 

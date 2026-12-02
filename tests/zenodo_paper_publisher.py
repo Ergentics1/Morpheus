@@ -6,7 +6,7 @@ Tier-2 half of Morpheus's Two-Tier DataCite/Zenodo DOI architecture (NEG-E13):
 
   - Tier 1 (Repository Archive DOI): Root CITATION.cff + GitHub<->Zenodo switch
     archives the full Morpheus multi-paper repository (software/data/proofs).
-  - Tier 2 (Standalone Per-Paper Preprint DOIs): Each of the 11 canonical AMS
+  - Tier 2 (Standalone Per-Paper Preprint DOIs): Each of the 12 canonical AMS
     LaTeX monographs receives its own independent Zenodo Preprint Concept DOI +
     Version DOI with its own title, clean HTML abstract, keywords, CC-BY-4.0
     license, 3-file asset bundle (PDF + arXiv .tar.gz + zero-.bbl Hexagon .zip),
@@ -63,9 +63,7 @@ ZENODO_ENDPOINTS: Dict[str, str] = {
 AI_AUTHOR_RX = re.compile(r"\b(Gemini|Grok|Claude|ChatGPT|GPT-?\d|Copilot)\b", re.I)
 DOI_RX = re.compile(r"^10\.\d{4,9}/[-._;()/:A-Za-z0-9]+$")
 ISO_DATE_RX = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-LEAKED_MACRO_RX = re.compile(
-    r"\\(?:texorpdfstring|cite|ref|eqref|label|begin|end)\b"
-)
+LEAKED_MACRO_RX = re.compile(r"\\")
 LOCAL_PATH_RX = re.compile(
     rb"(/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\|"
     + b"file:"
@@ -211,7 +209,8 @@ def clean_latex_to_plain(raw: str) -> str:
         (r"\\geq(?![A-Za-z])", "≥"), (r"\\ne(?![A-Za-z])", "≠"), (r"\\neq(?![A-Za-z])", "≠"),
         (r"\\lesssim(?![A-Za-z])", "≲"), (r"\\gtrsim(?![A-Za-z])", "≳"),
         (r"\\approx(?![A-Za-z])", "≈"), (r"\\sim(?![A-Za-z])", "~"), (r"\\simeq(?![A-Za-z])", "≃"),
-        (r"\\not\s*\\cong(?![A-Za-z])", "≇"), (r"\\cong(?![A-Za-z])", "≅"), (r"\\equiv(?![A-Za-z])", "≡"),
+        (r"\\not\s*\\cong(?![A-Za-z])", "≇"), (r"\\cong(?![A-Za-z])", "≅"),
+        (r"\\not\s*\\equiv(?![A-Za-z])", "≢"), (r"\\equiv(?![A-Za-z])", "≡"),
         (r"\\to(?![A-Za-z])", "→"), (r"\\rightarrow(?![A-Za-z])", "→"), (r"\\Rightarrow(?![A-Za-z])", "⇒"),
         (r"\\leftrightarrow(?![A-Za-z])", "↔"), (r"\\mapsto(?![A-Za-z])", "↦"),
         (r"\\not\s*\\subset(?![A-Za-z])", "⊄"), (r"\\subset(?![A-Za-z])", "⊂"), (r"\\subseteq(?![A-Za-z])", "⊆"),
@@ -219,6 +218,9 @@ def clean_latex_to_plain(raw: str) -> str:
         (r"\\forall(?![A-Za-z])", "∀"), (r"\\exists(?![A-Za-z])", "∃"),
         (r"\\not\s*\\mid(?![A-Za-z])", "∤"), (r"\\mid(?![A-Za-z])", "|"), (r"\\nmid(?![A-Za-z])", "∤"),
         (r"\\parallel(?![A-Za-z])", "∥"), (r"\\cap(?![A-Za-z])", "∩"), (r"\\cup(?![A-Za-z])", "∪"),
+        (r"\\varnothing(?![A-Za-z])", "∅"), (r"\\oplus(?![A-Za-z])", " ⊕ "), (r"\\wedge(?![A-Za-z])", "∧"),
+        (r"\\langle(?![A-Za-z])", "⟨"), (r"\\rangle(?![A-Za-z])", "⟩"),
+        (r"\\not\s*\\twoheadrightarrow(?![A-Za-z])", "↛"), (r"\\twoheadrightarrow(?![A-Za-z])", "↠"),
         (r"\\circ(?![A-Za-z])", "°"), (r"\\dagger(?![A-Za-z])", "†"),
         (r"\\rtimes(?![A-Za-z])", "⋊"), (r"\\ltimes(?![A-Za-z])", "⋉"), (r"\\wr(?![A-Za-z])", " ≀ "),
         (r"\\ldots(?![A-Za-z])", "..."), (r"\\dots(?![A-Za-z])", "..."), (r"\\cdots(?![A-Za-z])", "···"),
@@ -230,34 +232,40 @@ def clean_latex_to_plain(raw: str) -> str:
         (r"\\Ein(?![A-Za-z])", "Ein"), (r"\\TV(?![A-Za-z])", "TV"), (r"\\JS(?![A-Za-z])", "JS"),
         (r"\\frP(?![A-Za-z])", "P"), (r"\\frQ(?![A-Za-z])", "Q"), (r"\\frp(?![A-Za-z])", "p"),
         (r"\\frq(?![A-Za-z])", "q"), (r"\\Ocal(?![A-Za-z])", "O"), (r"\\calO(?![A-Za-z])", "O"),
-        (r"\\calC(?![A-Za-z])", "C"), (r"\\calE(?![A-Za-z])", "E"), (r"\\calS(?![A-Za-z])", "S"),
+        (r"\\calC(?![A-Za-z])", "C"), (r"\\calE(?![A-Za-z])", "E"), (r"\\calM(?![A-Za-z])", "M"),
+        (r"\\calS(?![A-Za-z])", "S"), (r"\\Gal(?![A-Za-z])", "Gal"),
         (r"\\Ad(?![A-Za-z])", "Ad"), (r"\\Cay(?![A-Za-z])", "Cay"), (r"\\Ram(?![A-Za-z])", "Ram"),
         (r"\\dgon(?![A-Za-z])", "dgon"), (r"\\gon(?![A-Za-z])", "gon"), (r"\\sn(?![A-Za-z])", "sn"),
         (r"\\ker(?![A-Za-z])", "ker"), (r"\\sgn(?![A-Za-z])", "sgn"),
-        (r"\\varnothing(?![A-Za-z])", "∅"), (r"\\oplus(?![A-Za-z])", "⊕"), (r"\\wedge(?![A-Za-z])", "∧"),
-        (r"\\langle(?![A-Za-z])", "⟨"), (r"\\rangle(?![A-Za-z])", "⟩"),
-        (r"\\not\s*\\twoheadrightarrow(?![A-Za-z])", "↛"), (r"\\twoheadrightarrow(?![A-Za-z])", "↠"),
         (r"\\lim(?![A-Za-z])", "lim"),
         (r"\\sum(?![A-Za-z])", "∑"), (r"\\prod(?![A-Za-z])", "∏"), (r"\\int(?![A-Za-z])", "∫"),
-        (r"\\sqrt\{([^}]+)\}", r"sqrt(\1)"),
+        (r"\\sqrt\s*([0-9])", r"sqrt(\1)"),
+        (r"\\sqrt\{([^{}]+)\}", r"sqrt(\1)"),
+        (r"\\sqrt\{([^{}]+)\}", r"sqrt(\1)"),
         (r"\\binom\{([^}]+)\}\{([^}]+)\}", r"C(\1,\2)"),
         (r"\\[td]?frac\{([^}]+)\}\{([^}]+)\}", r"(\1)/(\2)"),
+        (r"\\[td]?frac\s*([0-9])([0-9])", r"\1/\2"),
+        (r"\\tilde\s*([A-Za-z])", r"\1"),
         (r"\\ln(?![A-Za-z])", "ln"), (r"\\log(?![A-Za-z])", "log"), (r"\\exp(?![A-Za-z])", "exp"),
         (r"\\cos(?![A-Za-z])", "cos"), (r"\\sin(?![A-Za-z])", "sin"), (r"\\sech(?![A-Za-z])", "sech"),
         (r"\\max(?![A-Za-z])", "max"), (r"\\min(?![A-Za-z])", "min"),
         (r"\\det(?![A-Za-z])", "det"), (r"\\tr(?![A-Za-z])", "tr"),
         (r"\\gcd(?![A-Za-z])", "gcd"), (r"\\lcm(?![A-Za-z])", "lcm"),
-        (r"\\bmod(?![A-Za-z])", "mod"), (r"\\pmod\{([^}]+)\}", r"(mod \1)"),
+        (r"\\bmod(?![A-Za-z])", " mod "),
+        (r"\\pmod\s*\{([^}]+)\}", r" (mod \1)"),
+        (r"\\pmod\s+([A-Za-z0-9^_()]+)", r" (mod \1)"),
         (r"\\left|\\right|\\,|\\;|\\:|\\!|\\quad|\\qquad", " "),
+        (r"\\\{", "\x00LB\x00"), (r"\\\}", "\x00RB\x00"),
         (r"\\_", "_"), (r"\\%", "%"), (r"\\&", "&"), (r"\\#", "#"),
         (r"\\\s+", " "),
     ]
     for pat, rep in macros:
         s = re.sub(pat, rep, s)
 
-    # Strip math/grouping delimiters cleanly; do NOT silently strip unknown \macros (fail fast).
+    # Strip math/grouping delimiters cleanly; restore literal set braces; do NOT strip unknown \macros.
     s = s.replace("$", "").replace("``", '"').replace("''", '"')
     s = s.replace("{", "").replace("}", "")
+    s = s.replace("\x00LB\x00", "{").replace("\x00RB\x00", "}")
     paragraphs = []
     for para in re.split(r"\n\s*\n", s.strip()):
         cleaned = re.sub(r"\s+", " ", para).strip()
@@ -550,12 +558,14 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
             if exts != [".pdf", ".gz", ".zip"]:
                 return False, f"Z4 FAIL: unexpected 3-file extensions for {entry['slug']}: {exts}"
 
-    # Z5: 6 adversarial fault-injection negative controls (incl. Hexagon 10-tag cap)
+    # Z5: 7 adversarial fault-injection negative controls (incl. Hexagon 10-tag cap & unmapped \macro)
     faults_caught = 0
     bad_ai = copy.deepcopy(papers[0])
     bad_ai["author"] = "Ergentics and Gemini 4 Neon"
     bad_macro = copy.deepcopy(papers[0])
     bad_macro["title"] = r"Title with \texorpdfstring{$x$}{x} leak"
+    bad_unmapped = copy.deepcopy(papers[0])
+    bad_unmapped["title"] = r"Title with unmapped \calX custom macro"
     bad_date = copy.deepcopy(papers[0])
     bad_date["publication_date"] = "November 2026"
     bad_tags = copy.deepcopy(papers[0])
@@ -566,6 +576,7 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
     for fn in (
         lambda: build_zenodo_metadata(bad_ai, repo_meta),
         lambda: build_zenodo_metadata(bad_macro, repo_meta),
+        lambda: build_zenodo_metadata(bad_unmapped, repo_meta),
         lambda: build_zenodo_metadata(bad_date, repo_meta),
         lambda: build_zenodo_metadata(bad_tags, repo_meta),
         lambda: build_zenodo_metadata(papers[0], bad_repo),
@@ -575,8 +586,8 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
             fn()
         except ValueError:
             faults_caught += 1
-    if faults_caught != 6:
-        return False, f"Z5 FAIL: caught only {faults_caught}/6 adversarial faults"
+    if faults_caught != 7:
+        return False, f"Z5 FAIL: caught only {faults_caught}/7 adversarial faults"
 
     xor_digest = 0
     for h in payload_hashes_1:
@@ -587,7 +598,7 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
     return (
         True,
         f"6/6 gates PASS ({len(papers)}/{len(papers)} standalone Preprint payloads & 3-file bundles verified, "
-        f"isSupplementedBy->{repo_meta['version_doi']}, 6/6 negative traps caught, payload_xor=0x{xor_digest:016x})",
+        f"isSupplementedBy->{repo_meta['version_doi']}, 7/7 negative traps caught, payload_xor=0x{xor_digest:016x})",
     )
 
 
