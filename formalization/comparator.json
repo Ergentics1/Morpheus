@@ -1,0 +1,34 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "MorpheusPaper15.t2Cent_eq_sum_sq_sub",
+    "MorpheusPaper15.t2Cent_translate_invariant",
+    "MorpheusPaper15.t2Cent_neg_invariant",
+    "MorpheusPaper15.universal_laguerre_samuelson_real",
+    "MorpheusPaper15.universal_hankel_psd_real",
+    "MorpheusPaper15.deg8_amgm_constant_term_real",
+    "MorpheusPaper15.e6_e7_real_hunter_ceilings",
+    "MorpheusPaper15.two_inert_scaling_real",
+    "MorpheusPaper15.no_int_div_of_no_zmod_root",
+    "MorpheusPaper15.algebraic_euler_bound_real",
+    "MorpheusPaper15.not_irreducible_of_mul_pos_deg",
+    "MorpheusPaper15.deg7_hit2_not_irreducible",
+    "MorpheusPaper15.deg7_hit6_not_irreducible",
+    "MorpheusPaper15.deg7_f29737_mod13_and_a7_obstruction",
+    "MorpheusPaper15.m13_nat_prime_and_semiprime_rigidity",
+    "MorpheusPaper15.sq115_hit4_not_irreducible",
+    "MorpheusPaper15.even_octic_comp_symm",
+    "MorpheusPaper15.track1_and_track2_round2_gap_ratios",
+    "MorpheusPaper15.neg_m51_ghostA8_shadow_pos_le_three_halves",
+    "MorpheusPaper15.neg_m51_ghostA8_shadow_at_most_two_real_roots",
+    "MorpheusPaper15.neg_m51_ghostA8_not_five_distinct_real_roots",
+    "MorpheusPaper15.grand_50of50_partition_and_group_orders"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

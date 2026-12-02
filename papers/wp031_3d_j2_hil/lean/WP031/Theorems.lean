@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
 WP031.Theorems — Zero-Mathlib Lean 4.36.0 Kernel-Checked Algebraic Oracles
 for Ergentics Working Paper 031 (Horizon Monograph IB).
@@ -144,3 +148,5 @@ theorem theorem_g4_hopf_spin_energy_and_heat_floor
   grind
 
 end WP031
+
+end

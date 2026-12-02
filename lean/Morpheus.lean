@@ -1,6 +1,8 @@
-import Morpheus.TriadGraph
-import Morpheus.TuneTheorem
-import Morpheus.ConductorTwo
-import Morpheus.WindingAndSchottky
-import Morpheus.NoveltyTheorems
-import Morpheus.Section7Obstructions
+module
+
+public import Morpheus.TriadGraph
+public import Morpheus.TuneTheorem
+public import Morpheus.ConductorTwo
+public import Morpheus.WindingAndSchottky
+public import Morpheus.NoveltyTheorems
+public import Morpheus.Section7Obstructions

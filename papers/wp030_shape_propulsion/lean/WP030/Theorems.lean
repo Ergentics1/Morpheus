@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
 WP030.Theorems — Zero-Mathlib Lean 4.36.0 Kernel-Checked Algebraic Oracles
 for Ergentics Working Paper 030 ("Shape-Controlled Gravitational Propulsion Resolved").
@@ -185,3 +189,5 @@ theorem catch6_regime_c_coupling_ratio :
   decide
 
 end WP030
+
+end

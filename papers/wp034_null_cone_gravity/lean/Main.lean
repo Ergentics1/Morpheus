@@ -1,4 +1,8 @@
-import WP034
+module
+
+public import WP034
+
+@[expose] public section
 
 #print axioms WP034.p1_bernoulli_re_dilog_and_cancel_free_identity
 #print axioms WP034.p1_k12_sign_change_bracket_monotone
@@ -12,3 +16,5 @@ import WP034
 
 def main : IO Unit :=
   IO.println "WP034 Lean 4.36.0 oracle: 9/9 kernel-checked theorems verified (0 sorry, 0 Mathlib)."
+
+end

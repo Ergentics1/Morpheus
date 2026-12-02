@@ -1,3 +1,7 @@
+module
+
+public import RealquadX02116Deg8.Frontier6Anatomy
+
 /-
   RealquadX02116Deg8/SnfW.lean — Pure-Kernel Exact 23x23 Unimodular SNF Certificate for K(W)
 
@@ -10,7 +14,8 @@
 
   License: MIT
 -/
-import RealquadX02116Deg8.Frontier6Anatomy
+
+@[expose] public section
 
 namespace RealquadX02116Deg8
 
@@ -177,3 +182,5 @@ theorem thm13_w_exact_23x23_unimodular_snf :
   refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 end RealquadX02116Deg8
+
+end

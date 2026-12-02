@@ -1,3 +1,7 @@
+module
+
+public import TriadicNauru.Core
+
 /-
   TriadicNauru/SnfCertificates.lean — Exact Unimodular 23x23 Smith Normal Form Certificates
 
@@ -13,7 +17,8 @@
 
   License: MIT
 -/
-import TriadicNauru.Core
+
+@[expose] public section
 
 namespace TriadicNauru
 
@@ -720,3 +725,4 @@ theorem thm35_dic6_exact_unimodular_snf :
 
 end TriadicNauru
 
+end

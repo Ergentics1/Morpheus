@@ -37,7 +37,7 @@ Covers all 8 numbered statements of `complete_deg8_nauru_closure.tex`:
 - `thm:grand` (`50/50` disjoint partition & canonical group orders `|AGL_3(2)|, |A_8|, |S_8|`)
 -/
 
-public section
+@[expose] public section
 
 namespace MorpheusMathlib.Paper15PC8
 

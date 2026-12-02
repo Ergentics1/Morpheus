@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 namespace TriadicOpenFrontiers
 
 /-- Theorem 1 (Universal 2-Adic Norm-Product Pinch Min-Identity, Monograph V Thm 2.2):
@@ -120,3 +124,5 @@ theorem thm08_amgm_shifted_sum_bound :
       · omega
 
 end TriadicOpenFrontiers
+
+end

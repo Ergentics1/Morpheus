@@ -1,4 +1,8 @@
-import Morpheus.WindingAndSchottky
+module
+
+public import Morpheus.WindingAndSchottky
+
+@[expose] public section
 
 /-!
 # Section 7 Obstructions & Theorem D Algebraic Core (ADPIE Cycle 5)
@@ -253,3 +257,5 @@ theorem neg_E10_genus13_D690_witness :
   decide
 
 end Morpheus
+
+end

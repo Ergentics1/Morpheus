@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
 WP034.Theorems — Zero-Mathlib Lean 4.36.0 Kernel-Checked Algebraic Oracles
 for Ergentics Working Paper 034 (Horizon Monograph IE).
@@ -193,3 +197,5 @@ theorem p5_c156_domain_catch_and_amgm_exact (x : Int) :
   exact Int.mul_nonneg h1 h2
 
 end WP034
+
+end

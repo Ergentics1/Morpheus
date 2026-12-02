@@ -1,5 +1,9 @@
-import EulerMascheroniFrontier.Core
-import EulerMascheroniFrontier.Errata
+module
+
+public import EulerMascheroniFrontier.Core
+public import EulerMascheroniFrontier.Errata
+
+@[expose] public section
 
 /-!
   Paper #14 (Euler-Mascheroni Frontier) — Pillar 1-4 Frontier Certificates (t15..t30, t34..t40).
@@ -294,3 +298,5 @@ theorem t40_master_paper14_closure :
   decide
 
 end EulerMascheroniFrontier
+
+end

@@ -1,3 +1,5 @@
+module
+
 /-
   Paper #13 (PC-VII) — Even-Primitive Octic Closure, Fejer-Modulated Zero-Tail
   Bochner Compression, and Portfolio Synthesis (Live Lean 4.36.0 Kernel Proofs).
@@ -8,6 +10,8 @@
   License: MIT.
 -/
 
+@[expose] public section
+
 namespace EvenPrimitiveOctic
 
 def agl3Survivors13 : List Nat :=
@@ -16,10 +20,10 @@ def agl3Survivors13 : List Nat :=
 def a8NonV2m1Kills14 : List Nat :=
   [29720, 29732, 29735, 29736, 29740, 29780, 29800, 29804, 29812, 29815, 29816, 29827, 29828, 29831]
 
-private def oreValid85 : List Nat :=
+def oreValid85 : List Nat :=
   (List.range 115).map (· + 29718) |>.filter (fun m => m % 3 ≠ 0 || (m % 9 == 0 && m % 27 ≠ 0))
 
-private def a8Survivors49 : List Nat :=
+def a8Survivors49 : List Nat :=
   oreValid85.filter (fun m => !(m % 2 == 0 && m % 4 ≠ 0) && !(a8NonV2m1Kills14.contains m))
 
 /-- Theorem 13 (AGL_3(2) Four-Stage Waterfall: 85 -> 13 Survivors, 84.71% Killed):
@@ -194,3 +198,5 @@ theorem thm24_portfolio_86_negatives_taxonomy :
   decide
 
 end EvenPrimitiveOctic
+
+end

@@ -1,4 +1,8 @@
-import WP032.Theorems
+module
+
+public import WP032.Theorems
+
+@[expose] public section
 
 #print axioms WP032.c145_r4_contrast_numerator
 #print axioms WP032.catch32_1_bennu_j2_cancels_half_c22
@@ -12,3 +16,5 @@ import WP032.Theorems
 
 def main : IO Unit :=
   IO.println "WP032 Lean 4.36.0 oracle: 9/9 kernel-checked theorems verified (0 sorry, 0 Mathlib)."
+
+end

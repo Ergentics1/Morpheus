@@ -1,9 +1,13 @@
+module
+
 /-
   Deg8Closure/LocalAndCFT.lean
   Zero-Mathlib pure-kernel Lean 4.36.0 theorems for local ramified-2 Eisenstein
   split/inert laws, V_4 ultrametric exclusion of v_pi = 8, and 52/52 real-quadratic
   subfield CFT/unit/Artin closure (Theorems 01-10, MIT License).
 -/
+
+@[expose] public section
 
 namespace Deg8Closure
 
@@ -138,10 +142,10 @@ theorem thm06_bucket2_sample_unit_norms :
     (quarticNorm 2 1 1 (-33) 13 39 14 (-7) (-3) = -1 ∧ (-7 : Int) % 2 ≠ 0) := by
   decide
 
-private def f529Mul (a b : Nat × Nat) : Nat × Nat :=
+def f529Mul (a b : Nat × Nat) : Nat × Nat :=
   ((a.1 * b.1 + a.2 * b.2) % 23, (a.1 * b.2 + a.2 * b.1 + a.2 * b.2) % 23)
 
-private def f529PowAux : Nat → Nat × Nat → Nat × Nat → Nat → Nat × Nat
+def f529PowAux : Nat → Nat × Nat → Nat × Nat → Nat → Nat × Nat
   | 0, _, acc, _ => acc
   | fuel + 1, base, acc, e =>
       if e == 0 then acc
@@ -149,16 +153,16 @@ private def f529PowAux : Nat → Nat × Nat → Nat × Nat → Nat → Nat × Na
         let acc' := if e % 2 == 1 then f529Mul acc base else acc
         f529PowAux fuel (f529Mul base base) acc' (e / 2)
 
-private def f529Pow (a : Nat × Nat) (e : Nat) : Nat × Nat :=
+def f529Pow (a : Nat × Nat) (e : Nat) : Nat × Nat :=
   f529PowAux 12 a (1, 0) e
 
-private def f529Coord (g3 : Nat × Nat) (u0 u1 u2 u3 sr : Int) : Nat :=
+def f529Coord (g3 : Nat × Nat) (u0 u1 u2 u3 sr : Int) : Nat :=
   let e0 := Int.toNat ((u0 + u1 * sr) % 23)
   let e1 := Int.toNat ((u2 + u3 * sr) % 23)
   let p := f529Pow (e0, e1) 176
   if p == (1, 0) then 0 else if p == g3 then 1 else 2
 
-private def f4Coord (u0 u2 : Int) : Nat :=
+def f4Coord (u0 u2 : Int) : Nat :=
   let xm := Int.toNat (u0 % 2)
   let ym := Int.toNat (u2 % 2)
   if ym == 0 then 0 else if xm == 0 then 1 else 2
@@ -214,3 +218,5 @@ theorem thm10_f4_c3_quotient_surjection_lemma :
   · exact ⟨1, by omega, by omega⟩
 
 end Deg8Closure
+
+end

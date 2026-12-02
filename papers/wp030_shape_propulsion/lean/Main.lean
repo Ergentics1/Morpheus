@@ -1,4 +1,8 @@
-import WP030.Theorems
+module
+
+public import WP030.Theorems
+
+@[expose] public section
 
 #print axioms WP030.h1_collinear_factorization_int
 #print axioms WP030.thm1_noether_central_torque_cancel
@@ -18,3 +22,5 @@ import WP030.Theorems
 
 def main : IO Unit :=
   IO.println "WP030 Lean 4.36.0 oracle: 15/15 kernel-checked theorems verified (0 sorry, 0 Mathlib)."
+
+end

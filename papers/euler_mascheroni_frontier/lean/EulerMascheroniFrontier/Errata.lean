@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
   Paper #14 (Euler-Mascheroni Frontier) — Kernel Proofs of All Six WP 096 v1.0 Errata
   (ERR-96-01 through ERR-96-06, logged as NEG-M45 through NEG-M50).
@@ -121,3 +125,5 @@ theorem t14_err96_06_detemple_positive_sign :
   decide
 
 end EulerMascheroniFrontier
+
+end

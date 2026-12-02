@@ -1,0 +1,244 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "Morpheus Paper #15 (PC-VIII): Degree-8 Nauru Free-Core Mathlib4 Formalization"
+  description: >-
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 22 real-analytic,
+    polynomial-ring, prime-number, and group-theoretic theorems backing Morpheus
+    Paper #15 (PC-VIII: Complete 50/50 Unconditional Zero-GRH Closure of Totally
+    Real Degree-8 Nauru Free-Core Fields, hexagon:2612.00249). Includes a
+    complete end-to-end real-analytic proof of the zero-transcendental Euler
+    bound (1 - 1/p^2)^(2/3) < 1 - 2/(3p^2) for all p >= 2, universal all-degree
+    R^n Laguerre-Samuelson and shifted Hankel PSD inequalities, real Hunter-Schur
+    ceilings, canonical Polynomial Z irreducibility refutations, ZMod 13
+    factorization with |A_7| vs |PSL_2(7)| obstruction, Nat.Prime certification
+    of the 13 surviving AGL_3(2) conductors, and a real-analytic Vieta proof
+    refuting the NEG-M51 non-totally-real octic ghost.
+  authors:
+    - "Ergentics"
+  license: "MIT"
+  responsible_maintainers:
+    - "Ergentics"
+
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11R42", "11Y40", "11R29", "11H06", "68V15"]
+
+sources:
+  - title: >-
+      Complete 50/50 Unconditional Zero-GRH Closure of Totally Real Degree-8
+      Nauru Free-Core Fields via Dual-Track E6/E7 Hunter-Minkowski Geometry of
+      Numbers, Exact Hermite-Sylvester-Bareiss Certification, and Zassenhaus
+      Round-2
+    authors:
+      - "Ergentics"
+    id: "hexagon:2612.00249"
+    type: "preprint"
+    location: "https://hexagonmath.org/abs/2612.00249"
+    relationship: "formalizes"
+    note: >-
+      Canonical manuscript published at GitHub Release v1.5.1
+      (https://github.com/Ergentics1/Morpheus/releases/tag/v1.5.1) with Zenodo
+      record 10.5281/zenodo.24761753. Formalizes 1/8 numbered statements
+      completely end-to-end (lem:euler, Tier F1) and all 7/8 remaining
+      statements via 21 symbolic/real/polynomial/prime/group bridges (Tier F2)
+      with explicit NEG-W29 trust-boundary accounting.
+    license: "CC-BY-4.0"
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/Ergentics1/Morpheus/tree/main/papers/complete_deg8_nauru_closure/lean"
+    relationship: "builds-on"
+    note: >-
+      Zero-Mathlib Lean 4.36.0 companion project (40 audited theorems, 0 sorry,
+      0 native_decide) certifying all 22 Track-1/Track-2 Zassenhaus Round-2
+      candidate polynomials via exact Bareiss-Hermite witnesses; this Mathlib4
+      project elevates the symbolic, real-analytic, Polynomial Z, ZMod p,
+      Nat.Prime, and alternatingGroup theorems onto canonical Mathlib4 types.
+
+status:
+  scope: >-
+    Formalizes 22 theorems spanning all 8 numbered statements of Paper #15
+    (hexagon:2612.00249) directly over Mathlib4 v4.36.0 canonical types (R,
+    Real.rpow, Polynomial Z, ZMod p, Nat.Prime, Irreducible, Equiv.Perm,
+    alternatingGroup). Lemma 3.3 (lem:euler) is formalized completely end-to-end
+    (Tier F1). For the remaining 7 statements (Tier F2), this formalization
+    proves the underlying real-analytic inequalities, polynomial reducibility
+    and modular factorization witnesses, prime/semiprime rigidity of M_13,
+    NEG-M51 real-root Vieta refutation, and transitive-group order/partition
+    identities, while explicitly leaving classical literature theorems
+    (Hunter-Hermite lattice constants, Schur discriminant extremum,
+    Butler-McKay 50-group classification, Hermite signature equivalence) and
+    the exhaustive outward-rounded C++20/Rust/Python search kernels outside the
+    Lean proof term (per Paper #15 Remark rem:scope and FORMALIZATION_LEDGER.md).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "MorpheusPaper15.algebraic_euler_bound_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.universal_laguerre_samuelson_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.universal_hankel_psd_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.deg8_amgm_constant_term_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.deg7_f29737_mod13_and_a7_obstruction"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.m13_nat_prime_and_semiprime_rigidity"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.neg_m51_ghostA8_not_five_distinct_real_roots"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.grand_50of50_partition_and_group_orders"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini 4 Neon"]
+      framework: "Antigravity"
+      tool_setup: >-
+        Human-directed iterative Lean 4.36.0 + Mathlib4 v4.36.0 proof
+        engineering with live lake build (-DwarningAsError=true
+        -DautoImplicit=false), Lean.collectAxioms olean introspection, and
+        sandboxed lake comparator replay across Lean, nanoda_bin, and con-ron.
+      cost:
+        wall_time: "4 hours"
+        spend_usd: "not tracked"
+        hardware: "Ubuntu 24.04 cloud VM"
+      prompting_notes: >-
+        Directed to bridge all 8 numbered statements of Paper #15 onto canonical
+        Mathlib4 types under strict NEG-W29 anti-facade rules (zero sorry, zero
+        native_decide, zero custom axioms, explicit trust-boundary disclosures).
+  spend_usd: "not tracked"
+  notes: >-
+    Ergentics directed scope, theorem selection, NEG-W29 anti-facade grading,
+    and publication governance; AI agent authored Lean 4 proof terms and
+    verification harnesses checked mechanically by Lean 4.36.0, nanoda_bin,
+    and con-ron.
+
+fidelity:
+  divergences: >-
+    Honest NEG-W29 scope separation: Lemma 3.3 (lem:euler) matches Paper #15
+    literally over R. For the remaining 7 numbered statements, classical
+    background theorems (Hunter 1957, Martinet 1982, Schur 1918, Hermite 1856,
+    Butler-McKay 1983) and exhaustive C++20/Rust/Python outward-rounded search
+    kernels are NOT re-proved inside Mathlib4; instead, all 21 symbolic,
+    real-analytic, polynomial-ring, modular-factorization, prime-rigidity,
+    Vieta ghost-refutation, and group-order bridges are proved verbatim and
+    mapped 1-to-1 in FORMALIZATION_LEDGER.md.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Ergentics"
+  notes: >-
+    Every Challenge.lean statement audited line-by-line against Paper #15
+    (hexagon:2612.00249) and FORMALIZATION_LEDGER.md; continuously verified in
+    GitHub Actions via CI-7 (static trust & repo-wide module policy), CI-14
+    (statement ledger + live Lean.collectAxioms), and sandboxed lake comparator
+    replaying Solution against Challenge across Lean's kernel, nanoda_bin, and
+    con-ron.
+
+alignment:
+  namespace: "MorpheusPaper15"
+  statements:
+    - source: "Theorem 3.1 (thm:slicing)"
+      lean: "MorpheusPaper15.universal_laguerre_samuelson_real"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Together with t2Cent_eq_sum_sq_sub, t2Cent_translate_invariant,
+        t2Cent_neg_invariant, universal_hankel_psd_real,
+        deg8_amgm_constant_term_real, and e6_e7_real_hunter_ceilings (7 bridges);
+        classical Hermite E6/E7 constants cited from literature.
+    - source: "Proposition 3.2 (prop:luts)"
+      lean: "MorpheusPaper15.two_inert_scaling_real"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Paired with no_int_div_of_no_zmod_root (2 bridges); exhaustive 6-table
+        finite-field LUT enumeration verified identically across C++20, Rust,
+        and Python.
+    - source: "Lemma 3.3 (lem:euler)"
+      lean: "MorpheusPaper15.algebraic_euler_bound_real"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        Complete literal real-analytic proof of (1 - 1/p^2)^(2/3) < 1 - 2/(3p^2)
+        over R for every integer p >= 2 (Tier F1).
+    - source: "Theorem 4.1 (thm:agl3)"
+      lean: "MorpheusPaper15.deg7_f29737_mod13_and_a7_obstruction"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Paired with not_irreducible_of_mul_pos_deg, deg7_hit2_not_irreducible,
+        deg7_hit6_not_irreducible, and m13_nat_prime_and_semiprime_rigidity
+        (5 bridges); 73-slice degree-7 search verified across C++20/Rust/Python.
+    - source: "Theorem 5.1 (thm:complete-50of50)"
+      lean: "MorpheusPaper15.sq115_hit4_not_irreducible"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Paired with even_octic_comp_symm and track1_and_track2_round2_gap_ratios
+        (3 bridges); 62-slice degree-8 search and Round-2 maximal-order
+        completeness verified across C++20/Rust/Python plus 13 zero-Mathlib
+        Lean Bareiss witnesses.
+    - source: "Corollary 5.2 (cor:pure-arith)"
+      lean: "MorpheusPaper15.track1_and_track2_round2_gap_ratios"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Certifies > 63.53 * D_MAX Track-1 margin; all 9/9 Track-1 polynomials
+        individually Bareiss-certified in zero-Mathlib Lean 4.36.0.
+    - source: "Theorem 6.1 (thm:neg-m51-m52)"
+      lean: "MorpheusPaper15.neg_m51_ghostA8_not_five_distinct_real_roots"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Paired with neg_m51_ghostA8_shadow_pos_le_three_halves and
+        neg_m51_ghostA8_shadow_at_most_two_real_roots (3 real-analytic bridges
+        over R); NEG-M52 128-bit overflow reproduction verified across
+        C++20/Rust/Python and zero-Mathlib Lean.
+    - source: "Theorem 7.1 (thm:grand)"
+      lean: "MorpheusPaper15.grand_50of50_partition_and_group_orders"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Proves exact 43+2+2+1+2=50 partition, canonical Mathlib group orders
+        |A_8|=20160, |S_8|=40320, |AGL_3(2)|=1344, and corridor ordering;
+        full synthesis relies on the explicit Tier-F2 bridge boundaries above.
+
+acknowledgements: >-
+  Lean 4.36.0 (leanprover/lean4), Mathlib4 v4.36.0 (leanprover-community/mathlib4),
+  lake comparator and independent kernels nanoda and con-ron, and classical
+  geometry-of-numbers foundations by Hunter (1957), Martinet (1982), Schur
+  (1918), Hermite (1856), Pohst (1982), Butler & McKay (1983), and Cohen (1993).

@@ -1,5 +1,9 @@
-import ArithmeticFrontiers.CubicAndQ33
-import ArithmeticFrontiers.BrandtAndDegree8
+module
+
+public import ArithmeticFrontiers.CubicAndQ33
+public import ArithmeticFrontiers.BrandtAndDegree8
+
+@[expose] public section
 
 namespace ArithmeticFrontiers
 
@@ -34,3 +38,5 @@ theorem thm18_master_arithmetic_frontiers_closure :
            thm16_degree8_symmetry_ram_eichler_and_core_window.2.2.2.2⟩
 
 end ArithmeticFrontiers
+
+end

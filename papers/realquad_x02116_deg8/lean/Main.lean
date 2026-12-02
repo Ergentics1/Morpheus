@@ -1,4 +1,8 @@
-import RealquadX02116Deg8
+module
+
+public import RealquadX02116Deg8
+
+@[expose] public section
 
 #print axioms RealquadX02116Deg8.thm01_atlas_8_plus_1_orbits_and_totals
 #print axioms RealquadX02116Deg8.thm02_local_obstructions_coprime_gcds
@@ -25,3 +29,5 @@ import RealquadX02116Deg8
 
 def main : IO Unit :=
   IO.println "Paper #11 (PC-V) Lean 4.36.0 Formal Oracle: 22/22 theorems kernel-checked (0 sorryAx, 0 Lean.ofReduceBool)."
+
+end

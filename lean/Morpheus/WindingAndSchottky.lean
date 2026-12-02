@@ -1,4 +1,8 @@
-import Morpheus.TriadGraph
+module
+
+public import Morpheus.TriadGraph
+
+@[expose] public section
 
 /-!
 # Voice Winding Integrality, Tonnetz Gram, and Schottky Trace Obstruction
@@ -478,3 +482,5 @@ theorem thm7_13_gamma0_all_powers_obstructed :
   Mat2Z.trace_obstruction_all_powers gamma0Mat (by decide) (by decide)
 
 end Morpheus
+
+end

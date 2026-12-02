@@ -1,10 +1,15 @@
+module
+
+public import Deg8Closure.LocalAndCFT
+public import Deg8Closure.SolvablePrimitive
+
 /-
   Deg8Closure.lean
   Root module and mandatory #print axioms audit across all 20 pure-kernel theorems
   (zero sorryAx, zero Lean.ofReduceBool, zero Mathlib).
 -/
-import Deg8Closure.LocalAndCFT
-import Deg8Closure.SolvablePrimitive
+
+@[expose] public section
 
 #print axioms Deg8Closure.thm01_v4_ultrametric_excludes_v8
 #print axioms Deg8Closure.thm02_z2sqrt2_square_class_universal
@@ -26,3 +31,5 @@ import Deg8Closure.SolvablePrimitive
 #print axioms Deg8Closure.thm18_hasse_mod27_universal_identity
 #print axioms Deg8Closure.thm19_transitive_deg8_45_of_50_closed
 #print axioms Deg8Closure.thm20_master_deg8_imprimitive_solvable_closure
+
+end

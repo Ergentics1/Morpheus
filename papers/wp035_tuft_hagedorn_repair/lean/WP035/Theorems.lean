@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
 WP035.Theorems — Zero-Mathlib Lean 4.36.0 Kernel-Checked Algebraic Oracles
 for Ergentics Working Paper 035 (Horizon Monograph IF).
@@ -177,3 +181,5 @@ theorem tb_c160_remark4_o_s2_sign_identity (a : Int) :
   exact ⟨by grind, by decide⟩
 
 end WP035
+
+end

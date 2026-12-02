@@ -1,3 +1,5 @@
+module
+
 /-
   RealquadX02116Deg8/Frontier5Atlas.lean — Frontier 5 Formal Certificates
 
@@ -13,6 +15,8 @@
 
   License: MIT
 -/
+
+@[expose] public section
 
 namespace RealquadX02116Deg8
 
@@ -231,3 +235,5 @@ theorem thm05_q33_surjection_rank_split_and_kernel_preservation :
   omega
 
 end RealquadX02116Deg8
+
+end

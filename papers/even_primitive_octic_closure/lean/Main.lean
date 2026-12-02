@@ -1,4 +1,8 @@
-import EvenPrimitiveOctic
+module
+
+public import EvenPrimitiveOctic
+
+@[expose] public section
 
 #print axioms EvenPrimitiveOctic.thm01_square_window_115_and_ore_85
 #print axioms EvenPrimitiveOctic.thm02_wild_odd_ramification_impossible
@@ -28,3 +32,5 @@ import EvenPrimitiveOctic
 
 def main : IO Unit :=
   IO.println "Paper #13 (PC-VII) Lean 4.36.0 Formal Oracle: 25/25 theorems kernel-checked (0 sorryAx, 0 Lean.ofReduceBool)."
+
+end

@@ -1,3 +1,5 @@
+module
+
 /-
   RealquadX02116Deg8/Frontier7SqueezeAndSieve.lean — Frontier 7 Formal Certificates
 
@@ -16,6 +18,8 @@
 
   License: MIT
 -/
+
+@[expose] public section
 
 namespace RealquadX02116Deg8
 
@@ -139,3 +143,5 @@ theorem thm21_f5_shared_discriminant_trim :
   decide
 
 end RealquadX02116Deg8
+
+end

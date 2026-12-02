@@ -146,21 +146,37 @@ def parse_lean_project(proj_dir: pathlib.Path) -> Tuple[Dict[str, Dict[str, Any]
     decls: Dict[str, Dict[str, Any]] = {}
     printed: Set[str] = set()
     forbidden_hits: List[str] = []
-    forbidden_rx = re.compile(r"\b(sorry|admit|native_decide|unsafe|axiom)\b")
+    forbidden_all = re.compile(r"\b(sorry|admit|native_decide|unsafe|axiom)\b")
+    forbidden_challenge = re.compile(r"\b(admit|native_decide|unsafe|axiom)\b")
+    challenge_paths: Set[pathlib.Path] = set()
+    cmp_cfg_path = proj_dir / "comparator.json"
+    if cmp_cfg_path.is_file():
+        try:
+            cmp_cfg = json.loads(cmp_cfg_path.read_text(encoding="utf-8"))
+            ch_mod = cmp_cfg.get("challenge_module")
+            if isinstance(ch_mod, str) and ch_mod:
+                challenge_paths.add((proj_dir / f"{ch_mod.replace('.', '/')}.lean").resolve())
+        except Exception as exc:
+            forbidden_hits.append(f"{cmp_cfg_path.relative_to(ROOT).as_posix()}: invalid JSON ({exc})")
 
     for lean_file in _iter_lean_files(proj_dir):
         code = strip_lean_comments(lean_file.read_text(encoding="utf-8"))
         rel = lean_file.relative_to(ROOT).as_posix()
+        is_challenge = lean_file.resolve() in challenge_paths
+        token_rx = forbidden_challenge if is_challenge else forbidden_all
 
-        for m in forbidden_rx.finditer(code):
+        for m in token_rx.finditer(code):
             ls = code.rfind("\n", 0, m.start()) + 1
             le = code.find("\n", m.end())
             line = code[ls : (len(code) if le == -1 else le)]
             if '"' in line and line.count('"') >= 2:
                 stripped = re.sub(r'"[^"]*"', "", line)
-                if not forbidden_rx.search(stripped):
+                if not token_rx.search(stripped):
                     continue
             forbidden_hits.append(f"{rel}: forbidden token '{m.group(1)}'")
+
+        if is_challenge:
+            continue
 
         for pm in re.finditer(r"^\s*#print\s+axioms\s+([A-Za-z0-9_.']+)", code, flags=re.M):
             printed.add(pm.group(1))

@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 namespace ArithmeticFrontiers
 
 /-!
@@ -198,3 +202,5 @@ theorem thm17_anti_facade_negative_kernel_witness :
   omega
 
 end ArithmeticFrontiers
+
+end

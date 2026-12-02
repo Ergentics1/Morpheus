@@ -1,4 +1,8 @@
-import WP033.Theorems
+module
+
+public import WP033.Theorems
+
+@[expose] public section
 
 #print axioms WP033.k11_earth_moon_l2_quintic_bracket
 #print axioms WP033.c149_halo_rationalization_identity
@@ -10,3 +14,5 @@ import WP033.Theorems
 
 def main : IO Unit :=
   IO.println "WP033 Lean 4.36.0 oracle: 7/7 kernel-checked theorems verified (0 sorry, 0 Mathlib)."
+
+end

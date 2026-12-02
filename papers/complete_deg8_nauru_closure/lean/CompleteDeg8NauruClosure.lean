@@ -1,3 +1,5 @@
+module
+
 /-
   Paper #15 (PC-VIII): Complete 50/50 Unconditional Zero-GRH Closure of
   Totally Real Degree-8 Nauru Free-Core Fields via Dual-Track E6/E7
@@ -10,6 +12,8 @@
     * Strict compiler flags: -DwarningAsError=true -DautoImplicit=false
     * Pure 7-bit ASCII; every theorem audited via #print axioms in Main.lean
 -/
+
+@[expose] public section
 
 namespace CompleteDeg8NauruClosure
 
@@ -564,3 +568,5 @@ theorem t40_master_50of50_unconditional_closure :
   decide
 
 end CompleteDeg8NauruClosure
+
+end

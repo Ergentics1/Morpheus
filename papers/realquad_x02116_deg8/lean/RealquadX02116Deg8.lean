@@ -1,7 +1,11 @@
-import RealquadX02116Deg8.Frontier5Atlas
-import RealquadX02116Deg8.Frontier6Anatomy
-import RealquadX02116Deg8.SnfW
-import RealquadX02116Deg8.Frontier7SqueezeAndSieve
+module
+
+public import RealquadX02116Deg8.Frontier5Atlas
+public import RealquadX02116Deg8.Frontier6Anatomy
+public import RealquadX02116Deg8.SnfW
+public import RealquadX02116Deg8.Frontier7SqueezeAndSieve
+
+@[expose] public section
 
 namespace RealquadX02116Deg8
 
@@ -37,3 +41,5 @@ theorem thm22_master_pillar5_closure :
            thm21_f5_shared_discriminant_trim.2.2.2.1⟩
 
 end RealquadX02116Deg8
+
+end

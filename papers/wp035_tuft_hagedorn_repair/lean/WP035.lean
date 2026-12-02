@@ -1,1 +1,3 @@
-import WP035.Theorems
+module
+
+public import WP035.Theorems

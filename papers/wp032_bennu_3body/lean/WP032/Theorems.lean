@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
 WP032.Theorems — Zero-Mathlib Lean 4.36.0 Kernel-Checked Algebraic Oracles
 for Ergentics Working Paper 032 (Horizon Monograph IC).
@@ -103,3 +107,5 @@ theorem prop5_gascheau_equal_mass_modulus :
   decide
 
 end WP032
+
+end

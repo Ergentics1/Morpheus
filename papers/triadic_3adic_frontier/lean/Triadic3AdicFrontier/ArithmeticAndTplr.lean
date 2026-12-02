@@ -1,8 +1,12 @@
+module
+
 -- Paper PC-III Lean 4.36.0 Formal Oracle (Zero Mathlib, 0 sorryAx, 0 ofReduceBool)
 -- Module 2: Universal Twin Duality, Fricke-Vogt 4 | mn, Sylow-5 & Level 3P_5,
 -- Nauru m=18 Ramanujan Corridor, Real-Quadratic Eichler Obstructions,
 -- Riehm Mod-8 & Hurwitz Reconciliation, and Full Group Structure of <T, P, L, R>.
 -- License: MIT (Code Model).
+
+@[expose] public section
 
 namespace Triadic3AdicFrontier
 
@@ -269,3 +273,5 @@ theorem thm19_tplr_commutator_order_6_abelianization_24 :
   rcases hs1' with rfl | rfl <;> simp <;> omega
 
 end Triadic3AdicFrontier
+
+end

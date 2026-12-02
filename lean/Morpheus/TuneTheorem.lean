@@ -1,4 +1,8 @@
-import Morpheus.TriadGraph
+module
+
+public import Morpheus.TriadGraph
+
+@[expose] public section
 
 /-!
 # Tune Theorem Local Lemmas & NEG-M4 Counterexample (Lemma 4.1, Theorem 4.2)
@@ -62,3 +66,5 @@ theorem neg_M4_backtracking_counterexample :
   decide
 
 end Morpheus
+
+end

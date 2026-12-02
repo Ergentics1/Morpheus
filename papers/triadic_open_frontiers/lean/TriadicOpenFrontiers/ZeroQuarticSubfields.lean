@@ -1,4 +1,8 @@
-import TriadicOpenFrontiers.SubfieldAndEisenstein
+module
+
+public import TriadicOpenFrontiers.SubfieldAndEisenstein
+
+@[expose] public section
 
 namespace TriadicOpenFrontiers
 
@@ -132,3 +136,5 @@ theorem thm23_L2777_wild_Q2_blowup_and_c11_double_kill :
   decide
 
 end TriadicOpenFrontiers
+
+end
