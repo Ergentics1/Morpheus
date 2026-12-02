@@ -165,6 +165,11 @@ Jonathan Sorenson and Jonathan Webster, \emph{Strong pseudoprimes to twelve
   prime bases}, Mathematics of Computation \textbf{86} (2017), no.~304,
   985--1003.
 
+\bibitem{mathlib2020}
+{The mathlib Community}, \emph{The {L}ean mathematical library}, Proceedings of
+  the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs
+  (CPP 2020), ACM, 2020, pp.~367--381.
+
 \bibitem{zassenhaus1975hensel}
 Hans Zassenhaus, \emph{On {H}ensel factorization {II}}, Symposia Mathematica,
   Vol.\ XV (London), Academic Press, 1975, pp.~499--513.
