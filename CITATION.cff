@@ -1,11 +1,11 @@
 cff-version: 1.2.0
 type: software
 message: "To cite the Morpheus repository (code, formal proofs, and multi-paper data archive), use this record. Individual papers carry their own standalone Preprint DOIs tracked in data/zenodo/paper_dois.json."
-title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#14)"
+title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#15)"
 authors:
   - name: "Ergentics"
-version: "1.4.0"
-date-released: "2026-12-01"
+version: "1.5.0"
+date-released: "2026-12-02"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"
 url: "https://github.com/Ergentics1/Morpheus"
@@ -18,7 +18,7 @@ keywords:
   - "Lean 4"
   - "Shimura curves"
   - "Ramanujan graphs"
-  - "Ihara zeta function"
+  - "Hunter-Minkowski geometry of numbers"
   - "Euler-Mascheroni constant"
   - "Poitou-Odlyzko explicit formula"
   - "orbital mechanics"
@@ -27,27 +27,33 @@ abstract: >-
   Morpheus is an open-sourced multi-paper research program and four-plane
   verification suite by Ergentics (Open Sourced Living), enforcing strict
   Code-vs-Data separation, ADPIE verification, preserved negative-result
-  ledgers (93 logged negatives), and independent zero-shared-cache
-  cross-verification across Pure Python 3.12, zero-crate Pure Rust (16 crates),
-  dual-compiler freestanding hardware-FENV C++20 (g++ and clang++), and live
-  kernel-compiled zero-Mathlib Lean 4.36.0 (15 projects, 298 audited theorems,
-  0 sorryAx). Through Release v1.4.0, Morpheus spans 14 papers (11 canonical
-  AMS LaTeX monographs): Prime Cadences (Paper #01, hexagon:2611.01373v1),
-  Horizon Synthesis Pieces I-III (WP 030-WP 035 orbital holonomy, CRTBP
-  manifolds, and null-cone/Hagedorn quantum gravity), the arithmetic Shimura
-  and degree-8 octic closure sequence (Papers PC-II through PC-VII), and
-  Paper #14 (The Euler-Mascheroni Constant gamma: 5,020-digit certification,
-  universal Sondow prime-log obstructions, 10^220 Colossally Abundant RH
-  envelopes, and open-problem epistemology). Individual papers carry their own
-  standalone Preprint DOIs via the Morpheus two-tier DataCite/Zenodo workflow
-  (data/zenodo/paper_dois.json).
+  ledgers (95 logged negatives), and independent zero-shared-cache
+  cross-verification across Pure Python 3.12 (133 gates), zero-crate Pure
+  Rust (17 crates, 109 tests), dual-compiler freestanding hardware-FENV C++20
+  (g++ and clang++), and live kernel-compiled zero-Mathlib Lean 4.36.0
+  (16 projects, 338 audited theorems, 0 sorryAx). Through Release v1.5.0,
+  Morpheus spans 15 papers (12 canonical AMS LaTeX monographs): Prime
+  Cadences (Paper #01, hexagon:2611.01373v1), Horizon Synthesis Pieces I-III
+  (WP 030-WP 035 orbital holonomy, CRTBP manifolds, and null-cone/Hagedorn
+  quantum gravity), Paper #14 (The Euler-Mascheroni Frontier,
+  hexagon:2612.00134v2, 10.5281/zenodo.24729152), and the complete arithmetic
+  Shimura and degree-8 Nauru free-core closure sequence (Papers PC-II through
+  PC-VIII, sealing all 50/50 transitive degree-8 Galois groups unconditionally
+  without GRH). Individual papers carry their own standalone Preprint DOIs
+  via the Morpheus two-tier DataCite/Zenodo workflow (data/zenodo/paper_dois.json).
 identifiers:
   - type: doi
     value: "10.5281/zenodo.24727553"
-    description: "Morpheus v1.4.0 repository archive (Code, Data, and Formal Proofs)"
+    description: "Morpheus repository archive (Code, Data, and Formal Proofs)"
   - type: url
-    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.4.0"
-    description: "Immutable GitHub Release v1.4.0 (34 verified assets)"
+    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.5.0"
+    description: "Immutable GitHub Release v1.5.0 (37 verified assets)"
   - type: url
     value: "https://hexagonmath.org/2611.01373v1"
     description: "Paper #01 (Prime Cadences) published preprint on Hexagon Math"
+  - type: url
+    value: "https://hexagonmath.org/2612.00134v2"
+    description: "Paper #14 (Euler-Mascheroni Frontier) published preprint on Hexagon Math"
+  - type: doi
+    value: "10.5281/zenodo.24729152"
+    description: "Paper #14 (Euler-Mascheroni Frontier) standalone Zenodo Preprint DOI"

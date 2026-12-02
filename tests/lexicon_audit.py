@@ -43,6 +43,8 @@ PC7_TEX = ROOT / "papers" / "even_primitive_octic_closure" / "paper" / "even_pri
 PC7_MD = ROOT / "papers" / "even_primitive_octic_closure" / "even_primitive_octic_closure.md"
 P14_TEX = ROOT / "papers" / "euler_mascheroni_frontier" / "paper" / "euler_mascheroni_frontier.tex"
 P14_MD = ROOT / "papers" / "euler_mascheroni_frontier" / "euler_mascheroni_frontier.md"
+PC8_TEX = ROOT / "papers" / "complete_deg8_nauru_closure" / "paper" / "complete_deg8_nauru_closure.tex"
+PC8_MD = ROOT / "papers" / "complete_deg8_nauru_closure" / "complete_deg8_nauru_closure.md"
 DEG8_CLOSURE_MD = ROOT / "reconciliation" / "deg8_imprimitive_solvable_closure" / "README.md"
 
 TIER3_BENCHMARK = (
@@ -375,8 +377,8 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY, check_md_file:
         if actual_md != expected_md:
             return False, "L1 FAIL: LEXICON.md drifted from morpheus_universal_lexicon.json", {}
 
-    # Gate L2: Live PC-IV..PC-VII, Paper #14 & Deg8Closure manuscripts/dossiers compliance (0 deprecated aliases).
-    for target in (PC4_TEX, PC4_MD, PC5_TEX, PC5_MD, PC6_TEX, PC6_MD, PC7_TEX, PC7_MD, P14_TEX, P14_MD, DEG8_CLOSURE_MD):
+    # Gate L2: Live PC-IV..PC-VIII, Paper #14 & Deg8Closure manuscripts/dossiers compliance (0 deprecated aliases).
+    for target in (PC4_TEX, PC4_MD, PC5_TEX, PC5_MD, PC6_TEX, PC6_MD, PC7_TEX, PC7_MD, P14_TEX, P14_MD, PC8_TEX, PC8_MD, DEG8_CLOSURE_MD):
         rep = audit_text(target.read_text(encoding="utf-8"), reg, register="research")
         if rep.deprecated_hits != 0:
             return False, f"L2 FAIL: {target.name} has {rep.deprecated_hits} deprecated aliases: {rep.matched_aliases[:3]}", {}
@@ -440,7 +442,7 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY, check_md_file:
     }
     summary = (
         f"6/6 gates PASS ({len(concepts)} concepts, {len(seen_aliases)} alias traps, "
-        f"PC-IV..PC-VII, Paper#14 & Deg8Closure 0 aliases, JWR {t3.jwr_pct:.1f}%->{t2.jwr_pct:.1f}%->{t1.jwr_pct:.1f}%, "
+        f"PC-IV..PC-VIII, Paper#14 & Deg8Closure 0 aliases, JWR {t3.jwr_pct:.1f}%->{t2.jwr_pct:.1f}%->{t1.jwr_pct:.1f}%, "
         f"FK={t1.fk_grade:.2f}, xor=0x{xor_digest:016x}, fnv=0x{seq_fnv:016x})"
     )
     return True, summary, metrics

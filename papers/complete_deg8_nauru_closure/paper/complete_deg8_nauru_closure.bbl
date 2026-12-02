@@ -1,0 +1,172 @@
+\providecommand{\bysame}{\leavevmode\hbox to3em{\hrulefill}\thinspace}
+\providecommand{\MR}{\relax\ifhmode\unskip\space\fi MR }
+% \MRhref is called by the amsart/book/proc definition of \MR.
+\providecommand{\MRhref}[2]{%
+  \href{http://www.ams.org/mathscinet-getitem?mr=#1}{#2}
+}
+\providecommand{\href}[2]{#2}
+\begin{thebibliography}{10}
+
+\bibitem{baker2015nonarchimedean}
+Matthew Baker, Sam Payne, and Joseph Rabinoff, \emph{Nonarchimedean geometry,
+  tropicalization, and metrics on curves}, Algebraic Geometry \textbf{3}
+  (2016), no.~1, 63--105.
+
+\bibitem{bareiss1968sylvester}
+Erwin~H. Bareiss, \emph{Sylvester's identity and multistep integer-preserving
+  {G}aussian elimination}, Mathematics of Computation \textbf{22} (1968),
+  no.~103, 565--578.
+
+\bibitem{butler1983transitive}
+Gregory Butler and John McKay, \emph{The transitive groups of degree up to
+  eleven}, Communications in Algebra \textbf{11} (1983), no.~8, 863--911.
+
+\bibitem{cohen1993course}
+Henri Cohen, \emph{A course in computational algebraic number theory}, Graduate
+  Texts in Mathematics, vol. 138, Springer-Verlag, Berlin, 1993.
+
+\bibitem{demoura2021lean4}
+Leonardo de~Moura and Sebastian Ullrich, \emph{The {L}ean 4 theorem prover and
+  programming language}, Automated Deduction -- CADE 28, Lecture Notes in
+  Computer Science, vol. 12699, Springer, 2021, pp.~625--635.
+
+\bibitem{dedekind1878zusammenhang}
+Richard Dedekind, \emph{{\"U}ber den {Z}usammenhang zwischen der {T}heorie der
+  {I}deale und der {T}heorie der h{\"o}heren {K}ongruenzen}, Abhandlungen der
+  K{\"o}niglichen Gesellschaft der Wissenschaften zu G{\"o}ttingen \textbf{23}
+  (1878), 1--23.
+
+\bibitem{morpheus2026pc3}
+Ergentics, \emph{The 3-adic dicyclic companion, exact level $3\mathfrak{P}_5$
+  and level $(3)$ congruence on {N}auru, and the real-quadratic {L}am{\'e}
+  {S}himura curve atlas ({M}orpheus {P}aper \#09, {PC-III}, v0.8.0)}, 2026,
+  Open-source repository \url{https://github.com/Ergentics1/Morpheus}, package
+  \texttt{papers/triadic\_3adic\_frontier/}.
+
+\bibitem{morpheus2026pc4}
+\bysame, \emph{Closing all four open arithmetic frontiers ({M}orpheus {P}aper
+  \#10, {PC-IV}, v0.9.0)}, 2026, Open-source repository
+  \url{https://github.com/Ergentics1/Morpheus}, package
+  \texttt{papers/arithmetic\_frontiers\_closure/}.
+
+\bibitem{morpheus2026pc5}
+\bysame, \emph{Complete real-quadratic 3-adic $\mathrm{Dic}_6$ atlas,
+  ultra-{R}amanujan ${X}_0^{21}(16)$ anatomy, and degree-8 {F}ej{\'e}r--{R}iesz
+  squeeze ({M}orpheus {P}aper \#11, {PC-V}, v1.0.0)}, 2026, Open-source
+  repository \url{https://github.com/Ergentics1/Morpheus}, package
+  \texttt{papers/realquad\_x02116\_deg8/}.
+
+\bibitem{morpheus2026p14}
+\bysame, \emph{The {E}uler--{M}ascheroni constant $\gamma$: Four-plane
+  5,020-digit certification, universal {S}ondow prime-log obstructions,
+  $10^{220}$ {C}olossally {A}bundant {RH} envelopes, open-problem epistemology,
+  and theoretical frameworks ({M}orpheus {P}aper \#14, v1.4.0)}, 2026, Hexagon
+  Math \texttt{hexagon:2612.00134v2},
+  \url{https://hexagonmath.org/2612.00134v2}; Zenodo DOI
+  \texttt{10.5281/zenodo.24729152}.
+
+\bibitem{morpheus2026pc7}
+\bysame, \emph{Even-primitive octic closure, {F}ej{\'e}r-modulated zero-tail
+  {B}ochner compression, and a thirteen-paper portfolio synthesis of the
+  {M}orpheus program ({M}orpheus {P}aper \#13, {PC-VII}, v1.3.0)}, 2026,
+  Open-source repository \url{https://github.com/Ergentics1/Morpheus}, package
+  \texttt{papers/even\_primitive\_octic\_closure/}.
+
+\bibitem{morpheus2026p1}
+\bysame, \emph{Prime cadences: {I}hara zeta, graphene, and voice-leading
+  homology on the {T}onnetz ({M}orpheus {P}aper \#01, v0.3.1)}, 2026, Hexagon
+  Math \texttt{hexagon:2611.01373v1},
+  \url{https://hexagonmath.org/2611.01373v1}; repository
+  \url{https://github.com/Ergentics1/Morpheus}.
+
+\bibitem{morpheus2026pc6}
+\bysame, \emph{Resolution of the triadic 3-adic open frontiers: All-degree
+  $\mathrm{Dic}_6$ rigidity, complete imprimitive ($52/52$) closure, and
+  solvable primitive ($45/50$) octic elimination ({M}orpheus {P}aper \#12,
+  {PC-VI}, v1.2.0)}, 2026, Open-source repository
+  \url{https://github.com/Ergentics1/Morpheus}, package
+  \texttt{papers/triadic\_open\_frontiers/}.
+
+\bibitem{morpheus2026pc2}
+\bysame, \emph{Uniform triadic wreath products, the {N}auru graph, and
+  dual-prime ${D} = 6$ arithmeticity ({M}orpheus {P}aper \#08, {PC-II},
+  v0.7.1)}, 2026, Open-source repository
+  \url{https://github.com/Ergentics1/Morpheus}, package
+  \texttt{papers/triadic\_wreath\_nauru/}.
+
+\bibitem{fejer1916trigonometrische}
+Lip{\'o}t Fej{\'e}r, \emph{{\"U}ber trigonometrische {P}olynome}, Journal
+  f{\"u}r die reine und angewandte Mathematik \textbf{146} (1916), 53--82.
+
+\bibitem{hermite1856nombre}
+Charles Hermite, \emph{Sur le nombre des racines d'une {\'e}quation
+  alg{\'e}brique comprises entre des limites donn{\'e}es}, Journal f{\"u}r die
+  reine und angewandte Mathematik \textbf{52} (1856), 39--51.
+
+\bibitem{hunter1957minimum}
+John Hunter, \emph{The minimum discriminants of quintic fields}, Proceedings of
+  the Glasgow Mathematical Association \textbf{3} (1957), no.~2, 57--67.
+
+\bibitem{jones2006database}
+John~W. Jones and David~P. Roberts, \emph{A database of local fields}, Journal
+  of Symbolic Computation \textbf{41} (2006), no.~1, 80--97.
+
+\bibitem{martinet1982petits}
+Jacques Martinet, \emph{Petits discriminants des corps de nombres},
+  Journ{\'e}es {A}rithm{\'e}tiques 1980, London Mathematical Society Lecture
+  Note Series, vol.~56, Cambridge University Press, 1982, pp.~151--193.
+
+\bibitem{odlyzko1976lower}
+Andrew~M. Odlyzko, \emph{Lower bounds for discriminants of number fields}, Acta
+  Arithmetica \textbf{29} (1976), no.~3, 275--297.
+
+\bibitem{odlyzko1977lower2}
+\bysame, \emph{Lower bounds for discriminants of number fields. {II}}, Tohoku
+  Mathematical Journal \textbf{29} (1977), no.~2, 209--216.
+
+\bibitem{odlyzko1990bounds}
+\bysame, \emph{Bounds for discriminants and related estimates for class
+  numbers, regulators and zeros of zeta functions: a survey of recent results},
+  Journal de Th{\'e}orie des Nombres de Bordeaux \textbf{2} (1990), no.~1,
+  119--141.
+
+\bibitem{ore1928newtonsche}
+{\O}ystein Ore, \emph{Newtonsche {P}olygone in der {T}heorie der algebraischen
+  {K}{\"o}rper}, Mathematische Annalen \textbf{99} (1928), 84--117.
+
+\bibitem{pohst1977minimum}
+Michael Pohst, \emph{The minimum discriminant of seventh degree totally real
+  algebraic number fields}, Number Theory and Algebra (1977), 235--240.
+
+\bibitem{pohst1982computation}
+\bysame, \emph{On the computation of number fields of small discriminants
+  including the minimum discriminants of sixth degree fields}, Journal of
+  Number Theory \textbf{14} (1982), no.~1, 99--117.
+
+\bibitem{poitou1977petits}
+Georges Poitou, \emph{Sur les petits discriminants}, S{\'e}minaire
+  {D}elange--{P}isot--{P}oitou (Th{\'e}orie des nombres), 1977, pp.~Exp.\ 6,
+  1--18.
+
+\bibitem{sagan1980cosmos}
+Carl Sagan, \emph{Cosmos}, Random House, New York, 1980.
+
+\bibitem{schur1918verteilung}
+Issai Schur, \emph{{\"U}ber die {V}erteilung der {W}urzeln bei gewissen
+  algebraischen {G}leichungen mit ganzzahligen {K}oeffizienten}, Mathematische
+  Zeitschrift \textbf{1} (1918), no.~4, 377--402.
+
+\bibitem{serre1979local}
+Jean-Pierre Serre, \emph{Local fields}, Graduate Texts in Mathematics, vol.~67,
+  Springer-Verlag, New York, 1979.
+
+\bibitem{sorenson2017strong}
+Jonathan Sorenson and Jonathan Webster, \emph{Strong pseudoprimes to twelve
+  prime bases}, Mathematics of Computation \textbf{86} (2017), no.~304,
+  985--1003.
+
+\bibitem{zassenhaus1975hensel}
+Hans Zassenhaus, \emph{On {H}ensel factorization {II}}, Symposia Mathematica,
+  Vol.\ XV (London), Academic Press, 1975, pp.~499--513.
+
+\end{thebibliography}

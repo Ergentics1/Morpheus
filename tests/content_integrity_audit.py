@@ -97,6 +97,12 @@ CANONICAL_PAPERS: List[Tuple[str, str, str, str]] = [
         "papers/euler_mascheroni_frontier/paper/references.bib",
         "papers/euler_mascheroni_frontier/arxiv/euler-mascheroni-frontier-arxiv.tar.gz",
     ),
+    (
+        "Paper #15 (PC-VIII: Complete 50/50 Degree-8 Closure)",
+        "papers/complete_deg8_nauru_closure/paper/complete_deg8_nauru_closure.tex",
+        "papers/complete_deg8_nauru_closure/paper/references.bib",
+        "papers/complete_deg8_nauru_closure/arxiv/complete-deg8-nauru-closure-arxiv.tar.gz",
+    ),
 ]
 
 # Rule 5 frozen-baseline waiver for Horizon Synthesis Piece II (v0.4.0 immutable).
@@ -143,8 +149,8 @@ def git_tracked_files() -> List[str]:
 def gate_ci1_manifests() -> Tuple[bool, str]:
     """CI-1: Verify all MANIFEST.sha256 files using repo-root-relative paths."""
     manifests = sorted(ROOT.rglob("MANIFEST.sha256"))
-    if len(manifests) < 20:
-        return False, f"Expected >= 20 MANIFEST.sha256 files, found {len(manifests)}"
+    if len(manifests) < 21:
+        return False, f"Expected >= 21 MANIFEST.sha256 files, found {len(manifests)}"
     checked_entries = 0
     errors: List[str] = []
     for mf in manifests:
@@ -398,10 +404,10 @@ def strip_lean_comments(src: str) -> str:
 
 
 def gate_ci7_lean_static_trust() -> Tuple[bool, str]:
-    """CI-7: Verify all 15 Lean 4.36.0 projects contain zero sorry/admit/native_decide/unsafe/axiom."""
+    """CI-7: Verify all 16 Lean 4.36.0 projects contain zero sorry/admit/native_decide/unsafe/axiom."""
     lakefiles = sorted(ROOT.rglob("lakefile.toml"))
-    if len(lakefiles) < 15:
-        return False, f"Expected >= 15 Lean projects, found {len(lakefiles)}"
+    if len(lakefiles) < 16:
+        return False, f"Expected >= 16 Lean projects, found {len(lakefiles)}"
     forbidden = re.compile(r"\b(sorry|admit|native_decide|unsafe|axiom)\b")
     lean_files_checked = 0
     theorem_count = 0
@@ -535,6 +541,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
     p6 = load_json("papers/triadic_open_frontiers/data/triadic_open_frontiers_calibration.json")
     p7 = load_json("papers/even_primitive_octic_closure/data/even_primitive_octic_calibration.json")
     p14 = load_json("papers/euler_mascheroni_frontier/data/euler_mascheroni_calibration.json")
+    p15 = load_json("papers/complete_deg8_nauru_closure/data/complete_deg8_calibration.json")
     d8 = load_json("reconciliation/deg8_imprimitive_solvable_closure/data/deg8_closure_calibration.json")
     w30 = load_json("papers/wp030_shape_propulsion/data/wp030_g4n_cycle1_calibration.json")
     w33 = load_json("papers/wp033_halo_tag_guidance/data/wp033_g4n_cycle1_calibration.json")
@@ -1063,6 +1070,89 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("Paper #14 P1 cross-language SplitMix64 seam contract failed")
     checks += 1
 
+    # 6e. Paper #15 (PC-VIII: Complete 50/50 Degree-8 Closure) <-> PC-VII / Deg8Closure / PC-VI seams
+    p15_g = p15.get("gates", {})
+    p15_g1 = p15_g.get("G1_e6_e7_ceilings_luts_and_m13_rigidity", {})
+    p15_g2 = p15_g.get("G2_track1_deg7_and_wp095_round2", {})
+    p15_g3 = p15_g.get("G3_track2_deg8_round2_and_controls", {})
+    p15_g4 = p15_g.get("G4_preserved_negatives_m51_m52_and_portfolio", {})
+    p15_r1 = p15_g.get("R1_mechanical_falsifiers_12", {})
+    p15_p1 = p15_g.get("P1_keyed_rcts_and_seams", {})
+
+    if not (
+        p15.get("all_gates_passed") is True
+        and p15_g1.get("deg7_slices") == 73
+        and p15_g1.get("deg8_slices") == 62
+        and p15_g1.get("lut_counts") == {
+            "d8_p2": 89,
+            "d8_p3": 1668,
+            "d7_p2": 18,
+            "d7_p3": 432,
+            "d7_p5": 17505,
+            "d7_p7": 170625,
+        }
+        and p15_g1.get("m13_primes_count", 0) + p15_g1.get("m13_semiprimes_count", 0) == p7_e3.get("survivors_count") == 13
+        and p15_g1.get("euler_primes_verified") == 303
+    ):
+        errors.append("Paper #15 (PC-VIII) <-> PC-VII G1 E6/E7 ceilings, LUTs & M_13 seam mismatch")
+    checks += 1
+
+    if not (
+        p15_g2.get("deg7_hits_verified") == 6
+        and p15_g2.get("f29737_exact_dF") == 43330169281
+        and p15_g2.get("f29737_round2_index") == 1
+        and p15_g2.get("wp095_hits_verified") == 9
+        and p15_g2.get("wp095_min_dF") == 56547121408
+    ):
+        errors.append("Paper #15 (PC-VIII) G2 Track-1 deg-7 & WP 095 Round-2 seam mismatch")
+    checks += 1
+
+    if not (
+        p15_g3.get("ctrl_2q17_index") == 268435456
+        and p15_g3.get("ctrl_2q17_dF") == 410338673
+        and p15_g3.get("live_d8_s0_sweep", {}).get("tr") == 0
+        and p15_g3.get("live_d8_s0_sweep", {}).get("uncert") == 0
+        and len(p15_g3.get("track2_hits", [])) == 13
+        and p15_g3.get("track2_min_dF") == 14165877872
+        and p15_g3.get("sq115_even_imprimitive") == 3
+        and p15_g3.get("sq115_reducible_factored") == 1
+    ):
+        errors.append("Paper #15 (PC-VIII) G3 Track-2 deg-8 Round-2 & 2*Q(z17)+ control seam mismatch")
+    checks += 1
+
+    if not (
+        p15_g4.get("neg_m51_ghosts_blocked") == 3
+        and p15_g4.get("neg_m52_fp", {}).get("exact") == 6
+        and p15_g4.get("neg_m52_fp", {}).get("wrapped_i128") == 8
+        and p15_g4.get("neg_m52_fp", {}).get("checked_i128") == -1
+        and p15_g4.get("neg_m52_fr", {}).get("exact") == 8
+        and p15_g4.get("neg_m52_fr", {}).get("wrapped_i128") == 6
+        and p15_g4.get("neg_m52_fr", {}).get("checked_i128") == -1
+        and p15_g4.get("degree8_groups_closed") == 50
+        and p15_g4.get("degree8_groups_total") == 50
+        and p15_g4.get("canonical_papers_total") == 15
+        and p15_g4.get("canonical_ams_latex_papers") == len(CANONICAL_PAPERS) == 12
+        and p15_g4.get("total_logged_negatives") == 95
+        and p15_r1.get("pass") is True
+        and p15_r1.get("guards_passed") == 12
+        and p15_r1.get("misses") == 0
+    ):
+        errors.append("Paper #15 (PC-VIII) G4 NEG-M51/M52, 50/50 closure & R1 12/12 guard seam mismatch")
+    checks += 1
+
+    if not (
+        p15_p1.get("pass") is True
+        and p15_p1.get("order_invariant_replay") is True
+        and p15_p1.get("seed_hex") == "0x8750c10520260015"
+        and p15_p1.get("rct20_trials") == 512
+        and p15_p1.get("rct20_violations") == 0
+        and p15_p1.get("anchor_count") == 18
+        and p15_p1.get("seam_xor_hex") == "0x7ab693534b346761"
+        and p15_p1.get("seam_fnv1a64_hex") == "0x216cd4e20628575a"
+    ):
+        errors.append("Paper #15 (PC-VIII) P1 cross-language SplitMix64 seam contract failed")
+    checks += 1
+
     # 7. WP 030-035 <-> Horizon Synthesis headline invariant seams
     wp_hs_pairs = [
         (
@@ -1093,7 +1183,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
             errors.append(f"{label} mismatch: {a_val} vs {b_val}")
         checks += 1
 
-    # 8. Lean 4.36.0 #print axioms coverage guard across all 15 projects
+    # 8. Lean 4.36.0 #print axioms coverage guard across all 16 projects
     lakefiles = sorted(ROOT.rglob("lakefile.toml"))
     ax_total = 0
     for lf in lakefiles:
@@ -1107,13 +1197,13 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         if c < 7:
             errors.append(f"Lean project {proj.relative_to(ROOT)} has only {c} #print axioms audits")
         ax_total += c
-    if ax_total < 298:
-        errors.append(f"Expected >= 298 total #print axioms audits across 15 Lean projects, found {ax_total}")
+    if ax_total < 338:
+        errors.append(f"Expected >= 338 total #print axioms audits across 16 Lean projects, found {ax_total}")
     checks += 1
 
     if errors:
         return False, "; ".join(errors[:5])
-    return True, f"{checks} cross-paper seams verified (Paper#01<->PC-II..PC-VII<->Deg8Closure, Paper#14, WP030-035<->HS, {ax_total} Lean #print axioms)"
+    return True, f"{checks} cross-paper seams verified (Paper#01<->PC-II..PC-VIII<->Deg8Closure, Paper#14, WP030-035<->HS, {ax_total} Lean #print axioms)"
 
 
 def gate_ci12_universal_lexicon() -> Tuple[bool, str]:

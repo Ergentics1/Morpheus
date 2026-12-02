@@ -1,0 +1,20 @@
+# Clean-Room Archives for Paper #15 (`PC-VIII`: Complete 50/50 Unconditional Zero-GRH Degree-8 Nauru Closure)
+
+Per [`AGENTS.md`](../../../AGENTS.md) Rule 5 and [`POLICY.md`](../../../POLICY.md), all three clean-room intake manuscripts authored by **Ergentics** (`[E]`) are preserved verbatim and unmodified in this directory:
+
+| File | Description | SHA-256 |
+| :--- | :--- | :--- |
+| [`WP095_Horizon19_Deg8_Hunter_A8_S8_Total_Closure.typ`](WP095_Horizon19_Deg8_Hunter_A8_S8_Total_Closure.typ) | Working Paper `WP 095` (Horizon 19 / `Swift++ v19.0`): Degree-8 $E_7$ Hunter–Minkowski closure of `8T49 = A_8` and `8T50 = S_8`, `9` pure-power-of-2 Zassenhaus Round-2 hits ($d_F \ge 56.55\text{B}$), and discovery of the even-signature `(4, 2)` positive-discriminant ghost trap | `430cc718a37a9748238a30d70cee8a9718d1709983e4e42b9d8799a057679de6` |
+| [`complete_deg8_nauru_closure.typ`](complete_deg8_nauru_closure.typ) | Post-Hoc Synthesis Monograph (Horizons 18–19 / `Swift++ v19.0` track): unified synthesis of Papers `#01`–`#13` (`PC-I`–`PC-VII`) + degree-7 $E_6$ (`AGL_3(2)`, `6` unfiltered hits) + degree-8 $E_7$ (`A_8` & `S_8`, `9` Round-2 hits) | `d4253457ff425c894c1916c9e6831e61105cc3a65d174934c9ec66fad2d413be` |
+| [`dual_track_hunter_minkowski_paper.typ`](dual_track_hunter_minkowski_paper.typ) | Independent Dual-Track Hunter–Minkowski Monograph (`hunter_minkowski_octic_closure` track): 73-slice degree-7 $E_6$ (`p=2,3,5,7` & `p=2`-only `f_29737`) + 62-slice degree-8 $E_7$ (`AGL_3(2) + A_8 + S_8`, zero-`libm` algebraic Euler ceiling, `13` arithmetic-window Round-2 hits $d_F \ge 14.17\text{B}$), and discovery of the silent `__int128` Sturm pseudo-remainder overflow trap | `1ffbfdbc56a540502cb6fc1f9426ec97c1b1373dacb747c87f5c6038f9a4e58c` |
+
+## Reconciliation Notes (`[E; G4N, X]`)
+
+1. **Paper Numbering (`#14 → #15`):** Both clean-room monographs were drafted as Paper `#14` (`PC-VIII`) prior to the release of Paper `#14` (*The Euler–Mascheroni Frontier*, `v1.4.0`). On Morpheus `main`, the reconciled canonical manuscript is **Paper `#15` (`PC-VIII`, `v1.5.0`)**.
+2. **Dual Negative Split (`NEG-M51` & `NEG-M52`):** Both clean-room tracks independently discovered a distinct degree-8 verification trap and labeled it `NEG-M45` (now occupied by Paper `#14`'s `NEG-M45`–`NEG-M50`). Both traps are preserved independently and verified by permanent regression gates as:
+   - **`NEG-M51`** *(from Track 1)*: Even-signature `(4, 2)` positive-discriminant complex-root octic ghosts (`ghost8`, `ghost15`, `ghostA8` have $\operatorname{disc}(P) > 0$ yet $\Delta_7 < 0$), eliminated 100% by exact fraction-free Hermite–Sylvester–Bareiss PSD.
+   - **`NEG-M52`** *(from Track 2)*: Silent `__int128` Sturm pseudo-remainder overflow on degree-8 polynomials, eliminated 100% by arbitrary-precision `BigInt` Sturm and exact Hermite–Sylvester–Bareiss PSD.
+3. **Minor Clean-Room Typos Reconciled (Without Modifying Frozen `.typ` Files):**
+   - `WP095` line 89 & `complete_deg8_nauru_closure.typ` line 329 print $(8 D_{\max})^{1/7} \approx 25.554642$; the exact value at $D_{\max} = 890{,}007{,}374$ is $25.556281076\dots$ (as reported in `dual_track_hunter_minkowski_paper.typ` Theorem 2.1; the exact integer slice bound $8 S_0 \le 204 \iff T_2 \le (24,25,26,25,26)$ is unaffected and identical in both tracks).
+   - `complete_deg8_nauru_closure.typ` line 229 contains a stray colon on `@ergentics2026pc7:`; canonical LaTeX (`paper/complete_deg8_nauru_closure.tex`) passes `CI-5` with zero citation errors.
+4. **Zero-Shared-Cache Independent Rediscovery:** Because `hm_octic_master_cert.json` was not included in the clean-room upload, our four independent live CI planes (`cpp/`, `rust/`, `code/`, `lean/`) execute the full degree-7 $E_6$ (`73`-slice) and degree-8 $E_7$ (`62`-slice) Hunter–Minkowski enumerations and exact Zassenhaus Round-2 computations directly from first principles, independently rediscovering every candidate, polynomial, Round-2 index, and exact field discriminant across both tracks.

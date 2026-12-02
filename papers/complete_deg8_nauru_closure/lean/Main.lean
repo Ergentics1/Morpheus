@@ -1,0 +1,45 @@
+import CompleteDeg8NauruClosure
+
+#print axioms CompleteDeg8NauruClosure.t01_universal_euler_cubic_identity
+#print axioms CompleteDeg8NauruClosure.t02_universal_euler_positivity
+#print axioms CompleteDeg8NauruClosure.t03_universal_deg8_laguerre_samuelson
+#print axioms CompleteDeg8NauruClosure.t04_universal_deg8_hankel_psd
+#print axioms CompleteDeg8NauruClosure.t05_universal_deg7_hankel_psd
+#print axioms CompleteDeg8NauruClosure.t06_universal_2inert_scaling
+#print axioms CompleteDeg8NauruClosure.t07_deg7_e6_hunter_ceiling
+#print axioms CompleteDeg8NauruClosure.t08_deg8_e7_hunter_ceiling
+#print axioms CompleteDeg8NauruClosure.t09_exact_slice_counts
+#print axioms CompleteDeg8NauruClosure.t10_deg8_schur_and_amgm_bounds
+#print axioms CompleteDeg8NauruClosure.t11_m13_proper_divisor_rigidity
+#print axioms CompleteDeg8NauruClosure.t12_neg_m51_signature42_ghosts_refuted
+#print axioms CompleteDeg8NauruClosure.t13_positive_controls_bareiss_tr
+#print axioms CompleteDeg8NauruClosure.t14_deg7_hits_2_and_6_reducible
+#print axioms CompleteDeg8NauruClosure.t15_deg7_f29737_a7_galois_obstruction
+#print axioms CompleteDeg8NauruClosure.t16_deg7_hits_1_3_5_exact
+#print axioms CompleteDeg8NauruClosure.t17_wp095_r2_hit1
+#print axioms CompleteDeg8NauruClosure.t18_wp095_r2_hit2
+#print axioms CompleteDeg8NauruClosure.t19_wp095_r2_hit3
+#print axioms CompleteDeg8NauruClosure.t20_wp095_r2_hit4
+#print axioms CompleteDeg8NauruClosure.t21_wp095_r2_hit5
+#print axioms CompleteDeg8NauruClosure.t22_wp095_r2_hit6
+#print axioms CompleteDeg8NauruClosure.t23_wp095_r2_hit7
+#print axioms CompleteDeg8NauruClosure.t24_wp095_r2_hit8
+#print axioms CompleteDeg8NauruClosure.t25_wp095_r2_hit9
+#print axioms CompleteDeg8NauruClosure.t26_track2_r2_hit01
+#print axioms CompleteDeg8NauruClosure.t27_track2_r2_hit02
+#print axioms CompleteDeg8NauruClosure.t28_track2_r2_hit03
+#print axioms CompleteDeg8NauruClosure.t29_track2_r2_hit04
+#print axioms CompleteDeg8NauruClosure.t30_track2_r2_hit05
+#print axioms CompleteDeg8NauruClosure.t31_track2_r2_hit06
+#print axioms CompleteDeg8NauruClosure.t32_track2_r2_hit07
+#print axioms CompleteDeg8NauruClosure.t33_track2_r2_hit08
+#print axioms CompleteDeg8NauruClosure.t34_track2_r2_hit09_global_min
+#print axioms CompleteDeg8NauruClosure.t35_track2_r2_hit10
+#print axioms CompleteDeg8NauruClosure.t36_track2_r2_hit11_even
+#print axioms CompleteDeg8NauruClosure.t37_track2_r2_hit12
+#print axioms CompleteDeg8NauruClosure.t38_track2_r2_hit13_even_and_sq115_red
+#print axioms CompleteDeg8NauruClosure.t39_neg_m52_traps_and_cyclotomic_controls
+#print axioms CompleteDeg8NauruClosure.t40_master_50of50_unconditional_closure
+
+def main : IO Unit :=
+  IO.println "Paper #15 (PC-VIII) Lean 4.36.0 Formal Oracle: 40/40 theorems kernel-checked (0 sorryAx, 0 Lean.ofReduceBool)."
