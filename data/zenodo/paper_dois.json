@@ -379,10 +379,10 @@
       "repo_subpath": "papers/complete_deg8_nauru_closure",
       "hexagon_id": "hexagon:2612.00249",
       "hexagon_url": "https://hexagonmath.org/2612.00249",
-      "zenodo_concept_doi": null,
-      "zenodo_version_doi": null,
-      "zenodo_deposition_id": null,
-      "zenodo_status": "pending_mint"
+      "zenodo_concept_doi": "10.5281/zenodo.24761752",
+      "zenodo_version_doi": "10.5281/zenodo.24761753",
+      "zenodo_deposition_id": 24761753,
+      "zenodo_status": "published"
     }
   ]
 }
