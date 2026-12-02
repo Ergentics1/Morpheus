@@ -1,0 +1,20 @@
+name = "morpheus_mathlib"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["MorpheusMathlib", "Audit"]
+
+[leanOptions]
+pp.unicode.fun = true
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "MorpheusMathlib"
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "Audit"
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]

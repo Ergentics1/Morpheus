@@ -11,7 +11,7 @@
 [![Security Hygiene](https://github.com/Ergentics1/Morpheus/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/Ergentics1/Morpheus/actions/workflows/security.yml)
 <br>
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24727553.svg)](https://doi.org/10.5281/zenodo.24727553)
-[![Lean 4.36.0](https://img.shields.io/badge/Lean%204.36.0-16%20projects%20%C2%B7%200%20sorryAx-238636?style=flat)](lean/)
+[![Lean 4.36.0](https://img.shields.io/badge/Lean%204.36.0-17%20projects%20%C2%B7%20Mathlib4%20%C2%B7%200%20sorryAx-238636?style=flat)](FORMALIZATION_LEDGER.md)
 [![License](https://img.shields.io/badge/License-MIT%20%2F%20CC%20BY%204.0-8957e5?style=flat)](LICENSE)
 
 <sub>[Portfolio](#research-portfolio) · [Paper #01](#paper-01-prime-cadences) · [Repository Layout](#repository-layout) · [Reproduce](#reproducing-audits-and-figures) · [Citation & DOIs](#citation--two-tier-zenodo-dois) · [Licensing & Governance](#licensing--governance)</sub>
@@ -24,7 +24,7 @@ Open-sourced research repository by **Ergentics** (*Open Sourced Living*), struc
 
 | Canonical Papers | Live CI Gates | Verification Planes | Lean 4.36.0 | Preserved Negatives | Data Manifests |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **12** AMS `LaTeX` PDFs<br><sub>+ 6 WP intakes</sub> | **13/13** Integrity<br><sub>133/133 Python</sub> | **4 Independent**<br><sub>Py · Rust · C++20 · Lean</sub> | **16/16** Projects<br><sub>338 audited · `0 sorryAx`</sub> | **95** Logged<br><sub>`NEG-M / E / W`</sub> | **21/21** SHA-256<br><sub>CC BY 4.0</sub> |
+| **12** AMS `LaTeX` PDFs<br><sub>+ 6 WP intakes</sub> | **14/14** Integrity<br><sub>133/133 Python</sub> | **4 Independent**<br><sub>Py · Rust · C++20 · Lean</sub> | **17/17** Projects<br><sub>338 core + 29 Mathlib4 · `0 sorryAx`</sub> | **95** Logged<br><sub>`NEG-M / E / W`</sub> | **22/22** SHA-256<br><sub>CC BY 4.0</sub> |
 
 ---
 
@@ -125,12 +125,13 @@ Studies the 3-regular neo-Riemannian triad graph $X$ and its Ihara zeta primes (
 
 | Path | Description |
 | :--- | :--- |
-| [`tests/`](tests/README.md) | Permanent repo-wide zero-dependency content-integrity audit harness ([`content_integrity_audit.py`](tests/content_integrity_audit.py), `13/13` CI gates incl. `CI-11` `47`-seam cross-paper parity, `CI-12` [`lexicon_audit.py`](tests/lexicon_audit.py) / Rust [`lexicon_rust/`](tests/lexicon_rust/), & `CI-13` `12/12` PDF+arXiv+Hexagon+Zenodo sync via [`build_hexagon_bundles.py`](tests/build_hexagon_bundles.py) and [`zenodo_paper_publisher.py`](tests/zenodo_paper_publisher.py)) backing [`.github/workflows/continuous-testing.yml`](.github/workflows/continuous-testing.yml) & [`.github/workflows/zenodo-paper-dois.yml`](.github/workflows/zenodo-paper-dois.yml) (Python `133/133`, Rust `17/17` crates / `109/109` tests + dual `g++`/`clang++` zero-heap C++20 `ErgenticsCXX`, `PC-III`–`PC-VIII`, `Deg8Closure`, & `Paper #14` `FENV` with live 3-plane `SplitMix64` parity, Lean 4.36.0 `16/16` projects / `338/338` theorems) |
+| [`tests/`](tests/README.md) | Permanent repo-wide zero-dependency content-integrity audit harness ([`content_integrity_audit.py`](tests/content_integrity_audit.py), `14/14` CI gates incl. `CI-11` `47`-seam cross-paper parity, `CI-12` [`lexicon_audit.py`](tests/lexicon_audit.py) / Rust [`lexicon_rust/`](tests/lexicon_rust/), `CI-13` `12/12` PDF+arXiv+Hexagon+Zenodo sync via [`build_hexagon_bundles.py`](tests/build_hexagon_bundles.py) and [`zenodo_paper_publisher.py`](tests/zenodo_paper_publisher.py), & `CI-14` [`formalization_audit.py`](tests/formalization_audit.py) end-to-end statement-to-proof ledger + live `Lean.collectAxioms`) backing [`.github/workflows/continuous-testing.yml`](.github/workflows/continuous-testing.yml) & [`.github/workflows/zenodo-paper-dois.yml`](.github/workflows/zenodo-paper-dois.yml) |
+| [`formalization/`](formalization/README.md) | Isolated **Mathlib4 (`v4.36.0`)** companion formalization workspace (`MorpheusMathlib` + `Paper15PC8` + `Audit`: **`29/29` theorems**, `0 sorryAx`, `0 ofReduceBool`) bridging real-analytic, polynomial-ring, prime, and group-theoretic proofs directly to [`FORMALIZATION_LEDGER.md`](FORMALIZATION_LEDGER.md) |
 | [`lean/`](lean/) | Machine-checked Lean 4.36.0 formal proofs (**33/33 theorems**, zero Mathlib, 0 `sorryAx`, 0 `ofReduceBool`): `TriadGraph`, `TuneTheorem`, `ConductorTwo`, `WindingAndSchottky`, `NoveltyTheorems`, `Section7Obstructions` |
 | [`swiftpp/`](swiftpp/) | **Swift++** Triple-Check verification suite (`ErgenticsCXX` C++20 `g++`/`clang++` 33/33 · `ErgenticsSwift` Pure Swift 6.4 16/16 · `ErgenticsInterop` live cross-check 22/22, `0.000e+00` delta) |
 | [`rust/`](rust/) | Fourth-language exact verifier (Rust 1.100.0, zero external crates, 10/10 tests): $\mathbb{Z}[\zeta_{12}]$, Artin–Ihara tower, general $N$-EDO sweeps ($N \le 96$), Theorem C/D, & **zero-PARI Manin modular symbols $T_2$** across all 19 genus-13 curves |
 | [`ergentics/`](ergentics/README.md) | Standalone from-scratch Python/PARI/SymPy verifiers (MIT, zero cached reads): `shimura_brandt_xcheck.py` (19 $X_0^D(N)$, 8/8 Brandt charpolys, quintic `106069`) & `open1_torsion_xcheck.py` ($\sigma(z)=3/z$, combinatorially sharp $M=36$ witness, $\Gamma_5 \subset PGL_2(\mathbb{Q}_4)$ & $\tau(s_4 s_5) = 49/4 > 4$) |
-| [`data/`](data/README.md) | Immutable, SHA-256-checksummed Data Model calibration, lexicon, & per-paper Zenodo DOI registry records (`data/MANIFEST.sha256` 3/3, `data/lexicon/MANIFEST.sha256` 1/1, `data/zenodo/MANIFEST.sha256` 1/1 OK, CC BY 4.0) |
+| [`data/`](data/README.md) | Immutable, SHA-256-checksummed Data Model calibration, lexicon, formalization ledger, & per-paper Zenodo DOI registry records (`22/22` manifests OK, CC BY 4.0) |
 | [`code/`](code/) | Archived Grok Bot Python scripts (`math_audit.py`, `deep/`, `eisenstein2/`, `geometry/`, `open_q/` round 3, from-scratch `xcheck/` 32/32, and `xcheck/round2/` 20/20) |
 | [`audits/`](audits/README.md) | Recorded reports from the six `code/` audit suites (31, 36, 23, 59, 47, and 32 checks = 228/228) |
 | [`Makefile`](Makefile) & [`requirements.txt`](requirements.txt) | Build targets (`pdf`, `arxiv` neutral `0/0` headers, `audit`, `figures`) and pinned Python dependencies |
@@ -139,6 +140,7 @@ Studies the 3-regular neo-Riemannian triad graph $X$ and its Ihara zeta primes (
 
 | Document | Scope |
 | :--- | :--- |
+| [`FORMALIZATION_LEDGER.md`](FORMALIZATION_LEDGER.md) | Auto-generated End-to-End Formalization Ledger mapping canonical AMS `LaTeX` statements to zero-Mathlib Lean 4.36.0, Mathlib4 `v4.36.0`, compute planes, `NEG-W29` trust boundaries, & Dependency DAG (byte-verified by `CI-14`) |
 | [`LEXICON.md`](LEXICON.md) | Auto-generated Morpheus Standardized Universal Lexicon (`60` ISO 704 three-tier concepts, `120` deprecated-alias traps, `6` scoped symbols; byte-verified by `CI-12`) |
 | [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md) | Uniform symmetric contribution tags (`[E]`, `[GB]`, `[E→GB]`, `[G4N]`, `[E→G4N]`, `[lit.]`, `[X]`) and complete 3-way verification ledger |
 | [`METHODOLOGY.md`](METHODOLOGY.md) | Core Thesis (Correspondence Principle), Code-vs-Data non-conflation, ADPIE, and D/R/P/Seam SWE-sweep standard |
@@ -167,8 +169,9 @@ make figures  # regenerate vector PDFs in paper/figures/
 make pdf      # compile paper/prime-cadences.pdf (requires LaTeX + latexmk)
 make arxiv    # build arxiv/prime-cadences-arxiv.tar.gz
 
-# Repository-wide 13-gate integrity, Hexagon bundle & Zenodo DOI self-tests (stdlib only)
+# Repository-wide 14-gate integrity, formalization, Hexagon & Zenodo self-tests (stdlib only)
 python3 tests/content_integrity_audit.py
+python3 tests/formalization_audit.py --self-test
 python3 tests/build_hexagon_bundles.py --self-test
 python3 tests/zenodo_paper_publisher.py --self-test
 ```
@@ -201,7 +204,7 @@ Morpheus uses a **Two-Tier DataCite/Zenodo DOI Architecture** ([`POLICY.md`](POL
 
 | Model | Scope | License |
 | :--- | :--- | :--- |
-| **Code Model** | `code/`, `Makefile`, `ergentics/`, `swiftpp/`, `lean/`, `rust/`, `tests/` | [MIT License](LICENSE) ([`LICENSES/MIT.txt`](LICENSES/MIT.txt)) |
+| **Code Model** | `code/`, `Makefile`, `ergentics/`, `swiftpp/`, `lean/`, `formalization/`, `rust/`, `tests/` | [MIT License](LICENSE) ([`LICENSES/MIT.txt`](LICENSES/MIT.txt)) |
 | **Paper & Data Model** | `paper/`, `papers/`, `figures/`, `audits/`, `data/`, docs | [CC BY 4.0](LICENSE-paper) ([`LICENSES/CC-BY-4.0.txt`](LICENSES/CC-BY-4.0.txt)) |
 
 **Governance & Specs:** [`METHODOLOGY.md`](METHODOLOGY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`CALIBRATIONS.md`](CALIBRATIONS.md) · [`ERGENTICS.md`](ERGENTICS.md) · [`NEGATIVES.md`](NEGATIVES.md) · [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md) · [`PROVENANCE.md`](PROVENANCE.md) · [`POLICY.md`](POLICY.md) · [`SECURITY.md`](SECURITY.md)

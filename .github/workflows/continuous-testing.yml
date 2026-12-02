@@ -18,20 +18,21 @@ permissions:
 
 jobs:
   content-integrity:
-    name: Content Integrity (13 Gates)
+    name: Content Integrity (14 Gates)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Run 13-gate repository-wide content-integrity, cross-paper seam, Universal Lexicon & workflow-sync audit
+      - name: Run 14-gate repository-wide content-integrity, cross-paper seam, Universal Lexicon, workflow-sync & formalization audit
         run: |
           set -euo pipefail
           python3 tests/content_integrity_audit.py
           python3 tests/lexicon_audit.py --self-test
           python3 tests/build_hexagon_bundles.py --self-test
           python3 tests/zenodo_paper_publisher.py --self-test
+          python3 tests/formalization_audit.py --self-test
 
   python-verifiers:
     name: Pure-Python Verifiers (133 Gates)
@@ -303,3 +304,52 @@ jobs:
               ".lake/build/bin/$bin"
             )
           done
+
+  mathlib-formalization:
+    name: Mathlib4 Companion Formalization (Lean 4.36.0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Cache elan Lean 4.36.0 toolchain
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.elan
+          key: elan-linux-v4.36.0
+
+      - name: Cache Mathlib4 v4.36.0 Lake packages & prebuilt oleans
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: formalization/.lake/packages
+          key: mathlib4-v4.36.0-${{ hashFiles('formalization/lake-manifest.json') }}
+
+      - name: Install elan and Lean 4.36.0
+        run: |
+          set -euo pipefail
+          if [[ ! -x "$HOME/.elan/bin/elan" ]]; then
+            curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+              | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0 --no-modify-path
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
+          "$HOME/.elan/bin/lean" --version
+
+      - name: Fetch Mathlib4 olean cache, build MorpheusMathlib, and run live Lean.collectAxioms formalization audit
+        run: |
+          set -euo pipefail
+          (
+            cd formalization
+            lake exe cache get
+            lake build 2>&1 | tee /tmp/mathlib_build.log
+            if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/mathlib_build.log; then
+              echo "::error::Forbidden axiom detected during lake build of formalization"
+              exit 1
+            fi
+          )
+          (
+            cd papers/complete_deg8_nauru_closure/lean
+            lake build
+          )
+          python3 tests/formalization_audit.py --self-test --live-lean
