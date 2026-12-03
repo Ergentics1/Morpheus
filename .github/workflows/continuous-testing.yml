@@ -309,7 +309,7 @@ jobs:
   mathlib-formalization:
     name: Mathlib4 Companion & Palomar Comparator (Lean 4.36.0)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -345,20 +345,36 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
           "$HOME/.elan/bin/lean" --version
 
-      - name: Fetch Mathlib4 olean cache, build MorpheusMathlib & Solution, run Lean.collectAxioms & live 3-kernel Palomar Comparator (Lean + nanoda + con-ron)
+      - name: Fetch Mathlib4 olean cache, build Mathlib4 companions & Solutions, run Lean.collectAxioms & live 3-kernel Palomar Comparator (Lean + nanoda + con-ron)
         run: |
           set -euo pipefail
           (
             cd formalization
             lake exe cache get
-            lake build 2>&1 | tee /tmp/mathlib_build.log
-            if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/mathlib_build.log; then
+            lake build 2>&1 | tee /tmp/mathlib_build_p15.log
+            if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/mathlib_build_p15.log; then
               echo "::error::Forbidden axiom detected during lake build of formalization"
+              exit 1
+            fi
+          )
+          cmp -s formalization/lake-manifest.json papers/triadic_wreath_nauru/formalization/lake-manifest.json
+          mkdir -p papers/triadic_wreath_nauru/formalization/.lake
+          rm -rf papers/triadic_wreath_nauru/formalization/.lake/packages
+          cp -al formalization/.lake/packages papers/triadic_wreath_nauru/formalization/.lake/packages
+          (
+            cd papers/triadic_wreath_nauru/formalization
+            lake build 2>&1 | tee /tmp/mathlib_build_pc2.log
+            if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/mathlib_build_pc2.log; then
+              echo "::error::Forbidden axiom detected during lake build of papers/triadic_wreath_nauru/formalization"
               exit 1
             fi
           )
           (
             cd papers/complete_deg8_nauru_closure/lean
+            lake build
+          )
+          (
+            cd papers/triadic_wreath_nauru/lean
             lake build
           )
           python3 tests/formalization_audit.py --self-test --live-lean

@@ -681,13 +681,13 @@ def hasImgLine (m : Fin 4) (M : Mat2F3) : Bool :=
 /-- Key finite step lemma: multiplying ANY matrix with image line `m` on the left by `e_n`
     (`n ≠ m`) produces a NONZERO matrix with image line `n` (all `4×4×3^4 = 1,296` cases
     kernel-checked natively with zero Mathlib). -/
-theorem hurwitz_mod3_step_all :
+private theorem hurwitz_mod3_step_all :
     ∀ m n : Fin 4, ∀ a b c d : Fin 3,
       let M : Mat2F3 := ⟨a, b, c, d⟩
       (n != m) → hasImgLine m M = true → hasImgLine n (m3Mul (hurwitzE3 n) M) = true := by
   decide
 
-theorem hurwitz_mod3_step (m n : Fin 4) (M : Mat2F3)
+private theorem hurwitz_mod3_step (m n : Fin 4) (M : Mat2F3)
     (hne : n ≠ m) (hM : hasImgLine m M = true) :
     hasImgLine n (m3Mul (hurwitzE3 n) M) = true := by
   cases M with | mk a b c d =>
@@ -703,10 +703,10 @@ def IsReducedWord : List (Fin 4) → Prop
   | [_] => True
   | n :: m :: rest => n ≠ m ∧ IsReducedWord (m :: rest)
 
-theorem hurwitz_base_img : ∀ m : Fin 4, hasImgLine m (hurwitzE3 m) = true := by
+private theorem hurwitz_base_img : ∀ m : Fin 4, hasImgLine m (hurwitzE3 m) = true := by
   decide
 
-theorem hurwitz_reduced_word_has_img :
+private theorem hurwitz_reduced_word_has_img :
     ∀ (m : Fin 4) (rest : List (Fin 4)),
       IsReducedWord (m :: rest) → hasImgLine m (evalHurwitzWord (m :: rest)) = true
   | m, [], _ => hurwitz_base_img m

@@ -1,0 +1,431 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "Morpheus Paper #08 (PC-II): Uniform Triadic Wreath Products, the Nauru Graph, and Dual-Prime D=6 Arithmeticity Mathlib4 Formalization"
+  description: >-
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 48 standalone theorems in
+    Challenge.lean / Solution.lean (backed by 65 #print axioms-audited theorems
+    in MorpheusPC2) covering all 15/15 canonical AMS LaTeX statements of
+    Morpheus Paper #08 (PC-II: Uniform Triadic Wreath Products, the Nauru Graph,
+    and Dual-Prime D=6 Arithmeticity, GitHub Release v1.6.0). Proves universal
+    Tier F1 algebraic, group-theoretic, spectral, quaternionic, and 2-adic/3-adic
+    arithmetic theorems natively on Mathlib4 types: (0) universal unimodular
+    Smith normal form cokernel isomorphism and scaled-similarity invariance of
+    Matrix.charpoly and Bass-Ihara determinants over Polynomial Z; (1) exact
+    subgroup structure of Hook's UTT = Z_12 wr Z_2 <= Sym(24), even-parity
+    obstruction <T, PLR> = ker(eps) (order 144, missing order-24 Q), Lewin I_0
+    normalizer vs. Hook QUTT I_maj non-normalizer, Crans-Fiore-Satyendra mutual
+    commutation and exponent 12, MulEquiv impossibility IsEmpty (UTT ≃* <T/I, PLR>),
+    and complete existsUnique classification of all 24 simply transitive
+    subgroups of UTT; (2) Nauru graph Y = GP(12, 5) as a canonical SimpleGraph
+    (Fin 24), exact 24x24 Matrix.charpoly and Equation (4.1) Bass-Ihara Weil
+    splitting into all 5/5 F_2 elliptic isogeny classes, real Ramanujan gap
+    2 < sqrt(5) < 2*sqrt(2) (+30.90% gain), literal AddEquiv Raynaud cokernel
+    K(Y) ≃+ Z/5^3 x Z/30 x Z/120 x Z/360 (Nat.card = 162,000,000), constructive
+    Dhar gonality witness gon(Y) <= 6, and exact SimpleGraph.Iso {6,3}_{(2,2)}
+    ≃g GP(12, 5); (3) padicValInt 2 (q^2 - p^2) != 1 split-involution
+    obstruction, universal 2x2 Lame family over any CommRing R, universal
+    Fricke-Vogt trace laws directly inside QuaternionAlgebra K (-3) 0 D_b,
+    definite window 0 < x < 3 on R, full rational arithmetic classification
+    x in {1/2, 3/2, 5/2} on Q, B_3/B_5 witnesses, SU(2) membership via
+    Matrix.specialUnitaryGroup (Fin 2) C, and exact Wilson plaquette actions
+    {5/16, 7/16, 19/32, 4/9}; (4) universal algebraic twin duality
+    tau((jt)a) + tau(ta) = 3 on QuaternionAlgebra, universal finite-field
+    |SL_2(F)| = q(q^2 - 1) Strong Approximation theorem, B_5 4x4 maximal-order
+    Gram determinants (det = 25) and ZMod 5 ideal/unit-norm counts (25, 150),
+    and Truncated Tetrahedron G_12 = Y / <g_2> exact 12x12 charpoly and matrix
+    minimal polynomial; and (5) dicyclic Dic_6 <= Sym(24) unique involution x^6,
+    4-regular bipartite Ramanujan companion Z with K_{4,4} quotient, exact
+    24x24 charpoly with (X^2 - 3)^4 and 3-adic Bass-Ihara determinant with
+    (1 + 3 X^2 + 9 X^4)^4, literal AddEquiv Raynaud cokernel K(Z) ≃+ Z/4 x
+    Z/52^2 x Z/1820 x Z/21840 (Nat.card = 429,923,020,800), constructive Dhar
+    gonality witness gon(Z) <= 8, Hurwitz B_2 = Quaternion Q amalgam and
+    corrected length-4 relator w_4 = 5 + 6i - 2j + 4k, genuine RingHom
+    hurwitzMod3Hom, and universal all-lengths Bruhat-Tits T_4 freeness on
+    Quaternion Z.
+  authors:
+    - "Ergentics"
+  license: "MIT"
+  responsible_maintainers:
+    - "Ergentics"
+
+classification:
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11G18", "14G22", "05C50", "11R52", "20E22", "68V15"]
+
+sources:
+  - title: >-
+      Uniform Triadic Wreath Products, the Nauru Graph, and Dual-Prime D=6
+      Arithmeticity
+    authors:
+      - "Ergentics"
+    id: "morpheus:v1.6.0-paper08-pc2"
+    type: "preprint"
+    location: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.6.0"
+    relationship: "formalizes"
+    note: >-
+      Canonical manuscript published at GitHub Release v1.6.0
+      (papers/triadic_wreath_nauru/paper/triadic_wreath_nauru.pdf; Hexagon and
+      Zenodo Preprint DOI registration pending release). Formalizes all 6 core
+      mathematical pillars across all 15/15 canonical AMS LaTeX statements with
+      explicit NEG-W29 trust-boundary accounting separating universal Mathlib4
+      Tier F1 proofs from external finite-enumeration compute planes (157,166-
+      divisor Dhar lower bounds, 32-surjection Hurwitz congruence enumeration,
+      and 19+19 Manin modular-symbol T_2/T_3 sweeps).
+    license: "CC-BY-4.0"
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/Ergentics1/Morpheus/tree/main/papers/triadic_wreath_nauru/lean"
+    relationship: "builds-on"
+    note: >-
+      Zero-Mathlib Lean 4.36.0 companion project (38 audited theorems, 0 sorry,
+      0 native_decide) providing pure-Init witnesses and 23x23 SNF certificates;
+      this Mathlib4 package proves the full underlying universal group theory
+      (Sym(24) subgroups, MulEquiv impossibility, existsUnique 24-subgroup
+      classification), graph spectral theory (SimpleGraph, SimpleGraph.Iso,
+      Matrix.charpoly, Bass-Ihara over Polynomial Z, literal AddEquiv Raynaud
+      cokernels), quaternion algebra Fricke-Vogt & twin duality, rational
+      arithmetic classification on Q, SU(2) Matrix.specialUnitaryGroup, universal
+      finite-field |SL_2(F)|, and Hurwitz RingHom all-lengths T_4 freeness
+      natively on Mathlib4 types.
+
+status:
+  scope: >-
+    Formalizes 48 theorems in Challenge.lean / Solution.lean (backed by 65
+    #print axioms-audited theorems in MorpheusPC2) directly over Mathlib4
+    v4.36.0 canonical types (Equiv.Perm, Subgroup, MulEquiv, SimpleGraph,
+    SimpleGraph.Iso, SimpleGraph.adjMatrix, Matrix.charpoly, Matrix.det,
+    Polynomial Z, LinearMap.range, AddEquiv, ZMod, padicValInt,
+    QuaternionAlgebra, Quaternion, Matrix.specialUnitaryGroup,
+    Matrix.SpecialLinearGroup, Real.sqrt, Q, R, C, Z). Explicitly separates
+    finite-enumeration / modular-symbol compute gates verified independently in
+    pure Python (15/15 gates) and zero-crate Rust (12/12 tests): exhaustive
+    3-involution Coxeter / cubic Cayley census across all 24 UTT subgroups,
+    exhaustive Dhar lower bounds (157,166 canonical divisors for gon(Z) >= 8),
+    all 32 Hurwitz surjections mod 4/8/16/5, and zero-PARI Manin modular-symbol
+    T_2 / T_3 sweeps across all 19 genus-13 and 19 genus-25 Borel Shimura pairs
+    (per FORMALIZATION_LEDGER.md and NEGATIVES.md).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "MorpheusPC2Challenge.cokernel_equiv_pi_zmod_of_unimodular"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.charpoly_eq_of_scaled_similarity"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.ihara_det_eq_of_scaled_similarity"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.subTPLR_eq_even_parity_and_card"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.not_mulEquiv_utt_subTIPLR"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.utt_simplyTrans_classification_and_count"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.nauruGraph_charpoly"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.nauruGraph_ihara_weil_splitting"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.nauru_raynaud_cokernel_iso_and_card"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.eisenstein_nauru_iso_and_F31"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.split_involution_obstruction_padicVal"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.fricke_vogt_universal_law"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.rational_arithmetic_classification"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.quatToMat2C_mem_specialUnitaryGroup"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.su2_wilson_action_bounds"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.universal_twin_duality"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.card_SL2_fin_field"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.truncTetGraph_charpoly_and_minpoly"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.dic6Graph_charpoly"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.dic6Graph_ihara_3adic"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.dic6_raynaud_cokernel_iso_and_card"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.hurwitz_amalgam_corrected_w4_and_F33"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPC2Challenge.hurwitz_T4_all_lengths_freeness"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini 4 Neon"]
+      framework: "Antigravity"
+      tool_setup: >-
+        Human-directed iterative Lean 4.36.0 + Mathlib4 v4.36.0 proof
+        engineering with live lake build (-DwarningAsError=true
+        -DautoImplicit=false), Lean.collectAxioms olean introspection, and
+        sandboxed lake comparator replay across Lean, nanoda_bin, and con-ron.
+      cost:
+        wall_time: "6 hours"
+        spend_usd: "not tracked"
+        hardware: "Ubuntu 24.04 cloud VM"
+      prompting_notes: >-
+        Directed to build a self-contained Tier F1 Mathlib4 + 3-kernel Palomar
+        formalization covering all 15/15 canonical statements of Paper #08
+        (PC-II) under strict NEG-W29 anti-overclaim standards (zero sorry, zero
+        native_decide, zero custom axioms, canonical Mathlib4 types only in
+        Challenge.lean).
+  spend_usd: "not tracked"
+  notes: >-
+    Ergentics directed scope, theorem selection, NEG-W29 anti-overclaim grading,
+    and publication governance; AI agent authored Lean 4 proof terms and
+    verification harnesses checked mechanically by Lean 4.36.0, nanoda_bin,
+    and con-ron.
+
+fidelity:
+  divergences: >-
+    Strict NEG-W29 scope honesty: all universal algebraic, group-theoretic,
+    spectral, quaternionic, SU(2), finite-field SL_2(F), Raynaud cokernel
+    AddEquiv, Eisenstein SimpleGraph.Iso, and all-lengths Hurwitz T_4 freeness
+    theorems are proved end-to-end directly on canonical Mathlib4 types.
+    Exhaustive finite-combinatorial lower bounds and modular-symbol sweeps
+    (3-involution Coxeter & cubic Cayley census across all 24 UTT subgroups,
+    exhaustive 157,166-divisor Dhar burning for gon(Z) >= 8 and deg <= 5
+    Dhar burning for gon(Y) >= 6, all 32 Hurwitz surjections mod 4/8/16/5,
+    and zero-PARI Manin modular-symbol T_2/T_3 sweeps across 19 genus-13 and
+    19 genus-25 Borel Shimura pairs) remain explicitly separated in pure Python
+    (15/15 gates) and zero-crate Rust (12/12 tests) and accounted for in
+    FORMALIZATION_LEDGER.md.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Ergentics"
+  notes: >-
+    Every Challenge.lean statement audited line-by-line against Paper #08
+    (PC-II, GitHub Release v1.6.0) and FORMALIZATION_LEDGER.md; continuously
+    verified in GitHub Actions via CI-7, CI-14 (live Lean.collectAxioms), and
+    sandboxed lake comparator across Lean 4.36.0, nanoda_bin, and con-ron.
+
+alignment:
+  namespace: "MorpheusPC2Challenge"
+  statements:
+    - source: "Theorem 2.1 (thm:parity)"
+      lean: "MorpheusPC2Challenge.subTPLR_eq_even_parity_and_card"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        Proves |UTT| = 288, <T, PLR> <= UTT of exact order 144 equal to the
+        even-parity kernel, and Q in UTT \ <T, PLR> of exact order 24 directly
+        on Subgroup (Equiv.Perm (Fin 24)).
+    - source: "Theorem 2.2 (thm:nonfusion)"
+      lean: "MorpheusPC2Challenge.not_mulEquiv_utt_subTIPLR"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Proves Crans-Fiore-Satyendra mutual commutation, exponent 12 on
+        <T/I, PLR>, MulEquiv impossibility IsEmpty (uttSubgroup ≃* subTIPLR),
+        I_0 notin UTT normalizing UTT, and QUTT I_maj failing to normalize UTT;
+        full order-1152/2304 involution census is verified in Python D1 and Rust.
+    - source: "Theorem 3.1 (thm:census)"
+      lean: "MorpheusPC2Challenge.utt_simplyTrans_classification_and_count"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Proves the complete existsUnique classification and exact count 24 of
+        all simply transitive order-24 subgroups of UTT <= Sym(24), plus Nauru
+        S_Nauru membership in simplyTransSubgroupPerm 5 0 and <T, PLR>;
+        exhaustive 192-triple Coxeter and cubic Cayley Ramanujan census across
+        all 8 isomorphism classes is verified in Python D2 and Rust.
+    - source: "Theorem 4.1 (thm:nauru_weil)"
+      lean: "MorpheusPC2Challenge.nauruGraph_ihara_weil_splitting"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        Proves nauruGraph combinatorics (3-regular, bipartite, zero 4-cycles,
+        girth 6), exact 24x24 Matrix.charpoly, exact Eq. (4.1) Bass-Ihara Weil
+        splitting in Polynomial Z, all 5/5 ZMod 2 elliptic curve point counts,
+        three free involutions g_2/g_6/g_10, and real Ramanujan gap inequalities.
+    - source: "Theorem 4.2 (thm:tropical)"
+      lean: "MorpheusPC2Challenge.nauru_raynaud_cokernel_iso_and_card"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Proves the literal AddEquiv cokernel isomorphism K(Y) ≃+ ZMod 5^3 x
+        ZMod 30 x ZMod 120 x ZMod 360 (Nat.card = 162,000,000) and constructive
+        Dhar upper bound gon(Y) <= 6; exhaustive degree <= 5 Dhar lower bound
+        and 39-involution genus check are verified in Python D4/D5 and Rust.
+    - source: "Theorem 4.3 (thm:eisenstein_nauru)"
+      lean: "MorpheusPC2Challenge.eisenstein_nauru_iso_and_F31"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Proves exact Mathlib4 SimpleGraph.Iso {6,3}_{(2,2)} ≃g GP(12, 5),
+        falsifier F31, S_Nauru decomposition inside <T, PLR>, and exact real
+        +30.90% spectral-gap gain (3 + sqrt 5)/4 > 1309/1000; 12-momentum Bloch
+        band diagonalization is verified in Python D10 and Rust.
+    - source: "Proposition 5.1 (prop:lame_amalgam)"
+      lean: "MorpheusPC2Challenge.split_involution_obstruction_padicVal"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        Proves padicValInt 2 (q^2 - p^2) != 1 for all odd integers p, q and the
+        universal 2x2 Lame amalgam identities over every commutative ring R.
+    - source: "Theorem 5.2 (thm:fricke_vogt)"
+      lean: "MorpheusPC2Challenge.fricke_vogt_universal_law"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        Proves traceless anticommutation equivalence and all universal Fricke-
+        Vogt trace laws directly inside QuaternionAlgebra K (-3) 0 D_b for any
+        field K (char != 2, 3), including sextic tau((ta)^6) = (x^3-6x^2+9x-2)^2.
+    - source: "Theorem 5.3 (thm:rat_arith)"
+      lean: "MorpheusPC2Challenge.rational_arithmetic_classification"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        Proves definite window 0 < x < 3 on R, full rational uniqueness
+        x in {1/2, 3/2, 5/2} on Q, explicit B_3 / B_5 arithmetic witnesses,
+        non-arithmetic x = 9/2, and 2-adic Hensel witness q = 38 (mod 64).
+    - source: "Corollary 5.4 (cor:su2_wilson)"
+      lean: "MorpheusPC2Challenge.quatToMat2C_mem_specialUnitaryGroup"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        Proves every nonzero q in Quaternion R embeds via quatToMat2C into
+        Matrix.specialUnitaryGroup (Fin 2) C (SU(2)), with universal bounds
+        0 <= tau <= 4, 0 <= S_W <= 1, exact values {5/16, 7/16, 19/32, 4/9},
+        and strict separation from all four non-arithmetic walls (tau > 4).
+    - source: "Theorem 6.1 (thm:noncongruence)"
+      lean: "MorpheusPC2Challenge.universal_twin_duality"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Proves universal algebraic twin duality tau((jt)a) + tau(ta) = 3,
+        universal finite-field |SL_2(F)| = q(q^2 - 1) Strong Approximation
+        bounds for all primes p >= 5 / p >= 7, and B_5 4x4 maximal-order Gram
+        det = 25 & ZMod 5 ideal/unit-norm counts (25, 150); Schreier generator
+        mod-3/mod-5/mod-P_5 image computation is verified in Python D7 and Rust.
+    - source: "Theorem 6.2 (thm:noborel)"
+      lean: "MorpheusPC2Challenge.truncTetGraph_charpoly_and_minpoly"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Proves exact g_2-quotient projection Y -> G_12, exact 12x12 charpoly,
+        and matrix minimal polynomial A(A-3I)(A+I)(A^2-4I) = 0; zero-PARI Manin
+        T_2 sweep across all 19 genus-13 Borel pairs is verified in Python D8
+        and Rust.
+    - source: "Proposition 7.1 (prop:dic6)"
+      lean: "MorpheusPC2Challenge.dic6_raynaud_cokernel_iso_and_card"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Proves Dic_6 unique involution x^6, 4-regular bipartite dic6Graph with
+        K_{4,4} quotient, exact 24x24 charpoly with (X^2-3)^4, 3-adic Bass-Ihara
+        with (1+3X^2+9X^4)^4, real 3 < 2*sqrt 3 and NEG-M21 tau(w_4)=1156/81>4,
+        literal AddEquiv K(Z) (Nat.card = 429,923,020,800), and constructive
+        Dhar gon(Z) <= 8; 157,166-divisor Dhar lower bound gon(Z) >= 8 and
+        43-involution beta_1 distribution are verified in Python D9 and Rust.
+    - source: "Theorem 7.2 (thm:hurwitz_dic6)"
+      lean: "MorpheusPC2Challenge.hurwitz_T4_all_lengths_freeness"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Proves Hurwitz B_2 = Quaternion Q amalgam, corrected w_4 = 5+6i-2j+4k
+        (S_W = 4/9) & falsifier F33, genuine RingHom hurwitzMod3Hom, universal
+        all-lengths Bruhat-Tits T_4 freeness on Quaternion Z, Hensel 356989,
+        and universal p >= 5 |SL_2(F_p)| >= 120 Strong Approximation; all 32
+        surjections mod 4/8/16/5 and K_{4,4} double-cosets are verified in
+        Python D11 and Rust.
+    - source: "Theorem 7.3 (thm:noborel_3adic)"
+      lean: "MorpheusPC2Challenge.hurwitz_hensel_tower_and_3adic_strong_approx"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Proves the exact 3-adic spectrum of Z (eigenvalues +/- sqrt 3^4, +/- 3^2
+        via dic6Graph_charpoly) and 9 + 10 = 19 genus-25 pair arithmetic; zero-
+        PARI Manin T_3 sweep across all 19 genus-25 Borel Shimura pairs (0/19
+        survivors) is verified independently in Python D12 and Rust test_d12.
+
+acknowledgements: >-
+  Lean 4.36.0 (leanprover/lean4), Mathlib4 v4.36.0 (leanprover-community/mathlib4),
+  lake comparator and independent kernels nanoda and con-ron, and classical
+  foundations by Ihara (1966), Mumford (1972), Cerednik (1976), Drinfeld (1976),
+  Gerritzen & van der Put (1980), Sunada (1986), Lewin (1987), Lubotzky-Phillips-
+  Sarnak (1988), Ribet (1990), Bass (1992), Merel (1994), Hook (2002), Stein
+  (2007), and Crans-Fiore-Satyendra (2009).

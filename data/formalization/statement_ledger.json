@@ -1913,6 +1913,1628 @@
           "bridge_boundary": "Per Remark rem:scope and NEG-E15, end-to-end formalization of Butler-McKay's 50-group classification of S_8, the continuous Poitou-Odlyzko explicit formula, Cohen Algorithm 6.1.8 Round-2 on the remaining 20/22 surviving octics (beyond the 5 headline NumberField.discr fields now proved inside Lean), and the exhaustive C++/Rust search kernel remains explicitly separated outside Lean and verified across independent zero-shared-cache C++20/Rust/Python compute planes."
         }
       ]
+    },
+    {
+      "paper_number": 8,
+      "series_id": "PC-II",
+      "slug": "triadic-wreath-nauru",
+      "title": "Uniform Triadic Wreath Products, the Nauru Graph, and Dual-Prime D=6 Arithmeticity",
+      "tex_path": "papers/triadic_wreath_nauru/paper/triadic_wreath_nauru.tex",
+      "zero_mathlib_lean_project": "papers/triadic_wreath_nauru/lean",
+      "mathlib_lean_project": "papers/triadic_wreath_nauru/formalization",
+      "mathlib_module": "MorpheusPC2",
+      "calibration_json": "papers/triadic_wreath_nauru/data/triadic_nauru_calibration.json",
+      "statements": [
+        {
+          "id": "PC2-S01",
+          "tex_label": "thm:parity",
+          "env": "theorem",
+          "number": "2.1",
+          "title": "Even-Parity Obstruction of <T, PLR> inside UTT (NEG-M16)",
+          "tier": "F2_kernel_cert_plus_3plane",
+          "zero_mathlib_lean": [
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm1_utt_parity_hom",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm2_T_PLR_even_parity_misses_Q",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.card_UTT",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.uttToPerm_injective",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.parityHom_surjective",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.card_ker_parityHom",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.T_PLR_eq_ker_parityHom",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.card_subTPLR",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.genQ_not_mem_subTPLR",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.orderOf_genQ",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D1_non_fusion"
+            ],
+            "rust_suites": [
+              "test_d1_non_fusion_and_normalizer_tower"
+            ],
+            "cpp_gates": [],
+            "calibration_keys": [
+              "D1_non_fusion.T_PLR",
+              "D1_non_fusion.UTT"
+            ]
+          },
+          "depends_on": [],
+          "external_upstream": [],
+          "proved_in_lean": "Full Mathlib4 proofs of |UTT| = 288, injective Sym(24) representation, surjective parity homomorphism UTT ->* ZMod 2, exact subgroup equality <T, PLR> = ker(parityHom) of order 144, and Q notin <T, PLR> with orderOf Q = 24.",
+          "bridge_boundary": "Commutator subgroup order |[G,G]| = 6 and abelianization order 24 are verified independently in pure Python (D1) and zero-crate Rust (test_d1)."
+        },
+        {
+          "id": "PC2-S02",
+          "tex_label": "thm:nonfusion",
+          "env": "theorem",
+          "number": "2.2",
+          "title": "CFS Fusion into (D12 x D12)/Z2, Non-Fusion into UTT, and Order-1,152 Bifurcation (NEG-M15, NEG-M19)",
+          "tier": "F2_kernel_cert_plus_3plane",
+          "zero_mathlib_lean": [
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm3_I0_not_in_UTT",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm4_I0_normalizes_UTT",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm21_cfs_duality_commute_and_T6",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm22_qutt_Imaj_not_normalizing_UTT",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.permI0_inv",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.permI0_conj_utt",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.permI0_not_mem_uttRange",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.permI0_mem_normalizer_uttRange",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.permImaj_not_mem_normalizer_uttRange",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.cfs_commute",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.subTI_pow_twelve",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.subPLR_pow_twelve",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.subTIPLR_pow_twelve",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.not_mulEquiv_UTT_subTIPLR",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D1_non_fusion"
+            ],
+            "rust_suites": [
+              "test_d1_non_fusion_and_normalizer_tower"
+            ],
+            "cpp_gates": [],
+            "calibration_keys": [
+              "D1_non_fusion.CFS_duality_verified",
+              "D1_non_fusion.N_Sym24_T",
+              "D1_non_fusion.Hook_QUTT_D12_wr_Z2",
+              "D1_non_fusion.QUTT_join_NT_order"
+            ]
+          },
+          "depends_on": [
+            "PC2-S01"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Full Mathlib4 proofs of I_0 notin UTT normalizing UTT by explicit conjugation, Hook QUTT I_maj failing to normalize UTT, Crans-Fiore-Satyendra mutual commutation of T/I and PLR, exponent 12 on <T/I, PLR>, and literal MulEquiv impossibility IsEmpty (UTT ≃* <T/I, PLR>).",
+          "bridge_boundary": "Exhaustive 6-row invariant table (center, involution, order-24, commutator counts) and order-1,152/2,304 join enumerations inside Aff(Z_12) wr Z_2 are verified independently in Python (D1) and Rust (test_d1)."
+        },
+        {
+          "id": "PC2-S03",
+          "tex_label": "thm:census",
+          "env": "theorem",
+          "number": "3.1",
+          "title": "Complete 24-Subgroup Simply Transitive UTT Census and Nauru Realization",
+          "tier": "F2_kernel_cert_plus_3plane",
+          "zero_mathlib_lean": [
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm24_nauru_T_PLR_even_parity_decomp",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.simplyTransSet_mul_closed_iff",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.simplyTransSubgroup_isSimplyTransitive",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.existsUnique_simplyTransSubgroup",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.card_simplyTrans_params",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.nauru_generators_decomp_and_M5",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D2_utt_census",
+              "P1_rct_null_control"
+            ],
+            "rust_suites": [
+              "test_d2_nauru_aut_order_144_and_involutions",
+              "test_seam_splitmix64_bit_exact_replay"
+            ],
+            "cpp_gates": [],
+            "calibration_keys": [
+              "D2_utt_census.total_subgroups",
+              "D2_utt_census.isomorphism_classes"
+            ]
+          },
+          "depends_on": [
+            "PC2-S01"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Full Mathlib4 existsUnique classification of all 24 simply transitive order-24 subgroups H(u, b) of UTT with exact closure criterion (u - 1) * b = 0, plus Nauru S_Nauru generator decomposition inside <T, PLR> and H(5, 0).",
+          "bridge_boundary": "Exhaustive enumeration of all 192 Coxeter triples and mixed cubic Cayley Ramanujan radii across all 8 isomorphism classes (incl. 168/192 PLR Ramanujan and Z_24 failure) is verified independently in Python (D2) and Rust."
+        },
+        {
+          "id": "PC2-S04",
+          "tex_label": "thm:nauru_weil",
+          "env": "theorem",
+          "number": "4.1",
+          "title": "Nauru Graph Exact Spectrum, 5/5 F2-Elliptic Weil Splitting, and Prime Cadences",
+          "tier": "F2_kernel_cert_plus_3plane",
+          "zero_mathlib_lean": [
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm5_nauru_symmetric_bipartite",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm6_nauru_3_regular",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm7_nauru_no_4cycles",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm8_nauru_prime_hexagon",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm9_nauru_exact_spectral_traces",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm10_all_five_F2_elliptic_curves",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm20_ramanujan_gaps_exact",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm38_nauru_pi18_ramanujan_and_twin_duality",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusPC2.SpectralSNF",
+              "decl": "MorpheusPC2.SpectralSNF.charpoly_eq_of_scaled_similarity",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.SpectralSNF",
+              "decl": "MorpheusPC2.SpectralSNF.ihara_det_eq_of_scaled_similarity",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.SpectralSNF",
+              "decl": "MorpheusPC2.SpectralSNF.ihara_det_diagonal",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.SpectralSNF",
+              "decl": "MorpheusPC2.SpectralSNF.ofListMat_mkListMat",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.SpectralSNF",
+              "decl": "MorpheusPC2.SpectralSNF.ofListMat_mul_eq_of_listMulT",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.NauruSpectral",
+              "decl": "MorpheusPC2.NauruSpectral.nauruGraph_combinatorial_invariants",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.NauruSpectral",
+              "decl": "MorpheusPC2.NauruSpectral.nauruGraph_charpoly",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.NauruSpectral",
+              "decl": "MorpheusPC2.NauruSpectral.nauruGraph_ihara_weil_splitting",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.NauruSpectral",
+              "decl": "MorpheusPC2.NauruSpectral.f2_elliptic_five_isogeny_classes",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.NauruSpectral",
+              "decl": "MorpheusPC2.NauruSpectral.nauru_three_free_involutions",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.NauruSpectral",
+              "decl": "MorpheusPC2.NauruSpectral.nauru_real_ramanujan_gap_and_corridor",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D3_nauru_weil",
+              "P1_rct_null_control"
+            ],
+            "rust_suites": [
+              "test_d3_nauru_hashimoto_prime_cadences_neg_m24"
+            ],
+            "cpp_gates": [],
+            "calibration_keys": [
+              "D3_nauru_weil.spectrum",
+              "D3_nauru_weil.prime_cadences_even",
+              "D3_nauru_weil.f2_elliptic_atlas"
+            ]
+          },
+          "depends_on": [
+            "PC2-S03"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Full Mathlib4 proofs of 3-regularity, bipartiteness, zero 4-cycles, girth 6, exact 24x24 Matrix.charpoly and Eq. (4.1) Bass-Ihara Weil factorization in Polynomial Z, all 5/5 ZMod 2 elliptic Weierstrass counts, 3 free involutions g_2/g_6/g_10, real Ramanujan gap 2 < sqrt(5) < 2*sqrt(2), and m=18 Ramanujan corridor (NEG-M24).",
+          "bridge_boundary": "Full even directed prime-cadence table pi_Y(6..24) via direct 72x72 Hashimoto operator powers and 200-trial SplitMix64 RCT null control are verified independently in Python (D3, P1) and Rust (test_d3)."
+        },
+        {
+          "id": "PC2-S05",
+          "tex_label": "thm:tropical",
+          "env": "theorem",
+          "number": "4.2",
+          "title": "Nauru Raynaud Component Group K(Y) and Exact Divisorial Gonality gon(Y) = 6",
+          "tier": "F2_kernel_cert_plus_3plane",
+          "zero_mathlib_lean": [
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm11_raynaud_orders_exact",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.SnfCertificates",
+              "decl": "TriadicNauru.thm34_nauru_exact_unimodular_snf",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusPC2.SpectralSNF",
+              "decl": "MorpheusPC2.SpectralSNF.cokernel_equiv_pi_zmod_of_unimodular",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.SpectralSNF",
+              "decl": "MorpheusPC2.SpectralSNF.natCard_cokernel_of_unimodular",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.NauruSpectral",
+              "decl": "MorpheusPC2.NauruSpectral.nauru_raynaud_cokernel_iso_and_card",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.NauruSpectral",
+              "decl": "MorpheusPC2.NauruSpectral.nauru_prime_hexagon_dhar_witness",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D4_tropical",
+              "D5_lame_fricke_vogt"
+            ],
+            "rust_suites": [
+              "test_d4_exhaustive_dhar_gonality_six"
+            ],
+            "cpp_gates": [],
+            "calibration_keys": [
+              "D4_tropical.sandpile_invariants",
+              "D4_tropical.sandpile_order",
+              "D4_tropical.gonality"
+            ]
+          },
+          "depends_on": [
+            "PC2-S04"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Universal Mathlib4 unimodular SNF cokernel isomorphism & cardinality theorems instantiated directly on nauruReducedLaplacian, proving K(Y) ≃+ ZMod 5^3 x ZMod 30 x ZMod 120 x ZMod 360 with Nat.card = 162,000,000 = 2^7 * 3^4 * 5^6, plus constructive Dhar burning witness D_hex proving gon(Y) <= 6.",
+          "bridge_boundary": "Exhaustive Dhar burning lower bound across all 20,474 effective divisors of degrees 2..5 (gon(Y) >= 6) and all 39 involutions of Aut(Y) (non-hyperellipticity) are verified independently in Python (D4, D5) and Rust (test_d4, test_d2)."
+        },
+        {
+          "id": "PC2-S06",
+          "tex_label": "thm:eisenstein_nauru",
+          "env": "theorem",
+          "number": "4.3",
+          "title": "Exact Eisenstein Honeycomb {6,3}_{(2,2)} ≃g GP(12,5) Recovery, Bloch Dirac Cones, and +30.90% Gap Transfer",
+          "tier": "F2_kernel_cert_plus_3plane",
+          "zero_mathlib_lean": [
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm23_eisenstein_nauru_exact_isomorphism",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm24_nauru_T_PLR_even_parity_decomp",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm20_ramanujan_gaps_exact",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusPC2.NauruSpectral",
+              "decl": "MorpheusPC2.NauruSpectral.eisenstein_ideal_norm_and_F31",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.NauruSpectral",
+              "decl": "MorpheusPC2.NauruSpectral.nauru_real_ramanujan_gap_and_corridor",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.nauru_generators_decomp_and_M5",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D10_eisenstein_nauru"
+            ],
+            "rust_suites": [
+              "test_d10_eisenstein_nauru_and_su2"
+            ],
+            "cpp_gates": [],
+            "calibration_keys": [
+              "D10_eisenstein_nauru.iso_edges_preserved",
+              "D10_eisenstein_nauru.spectral_gap_ratio_Y_over_X",
+              "D10_eisenstein_nauru.f31_corrupt_ideal_norm"
+            ]
+          },
+          "depends_on": [
+            "PC2-S03",
+            "PC2-S04"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Explicit Mathlib4 SimpleGraph.Iso eisensteinNauruIso : eisensteinHoneycombGraph ≃g nauruGraph (36/36 edges), falsifier F31 (N(2(1-w))=12 vs N(2(1+w))=4), S_Nauru decomposition inside <T, PLR>, and exact real gap transfer 1/(3-sqrt(5)) = (3+sqrt(5))/4 > 1309/1000.",
+          "bridge_boundary": "12-momentum Bloch band diagonalization over the reciprocal lattice of Lambda_{(2,2)} hitting Dirac cones K, K' and Van Hove M-points is verified independently in Python (D10) and Rust (test_d10)."
+        },
+        {
+          "id": "PC2-S07",
+          "tex_label": "prop:lame_amalgam",
+          "env": "proposition",
+          "number": "5.1",
+          "title": "Lame Amalgam S3 *_Z2 V4 and 2-Adic Split-Involution Obstruction (NEG-M17)",
+          "tier": "F2_kernel_cert_plus_3plane",
+          "zero_mathlib_lean": [
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm12_lame_amalgam_euler_char",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm13_lame_family_universal_identities",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm14_split_involution_obstruction",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusPC2.FrickeVogtQuaternion",
+              "decl": "MorpheusPC2.FrickeVogtQuaternion.split_involution_obstruction_padicVal",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.FrickeVogtQuaternion",
+              "decl": "MorpheusPC2.FrickeVogtQuaternion.lame_family_universal_identities",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D5_lame_fricke_vogt"
+            ],
+            "rust_suites": [
+              "test_d2_nauru_aut_order_144_and_involutions"
+            ],
+            "cpp_gates": [],
+            "calibration_keys": [
+              "D5_lame_fricke_vogt.amalgam_euler_char",
+              "D5_lame_fricke_vogt.aut_order"
+            ]
+          },
+          "depends_on": [
+            "PC2-S04"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Universal Mathlib4 proof that 8 | q^2 - p^2 and padicValInt 2 (q^2 - p^2) != 1 for all odd integers p, q (NEG-M17), plus universal 2x2 Lame amalgam identities over every CommRing R.",
+          "bridge_boundary": "Full Aut(Y) order 144 and Bass-Serre quotient verification (chi = -1/12) are verified in Python (D5) and Rust (test_d2), with the Herrlich-Cornelissen-Kato tree-amalgam correspondence cited from literature."
+        },
+        {
+          "id": "PC2-S08",
+          "tex_label": "thm:fricke_vogt",
+          "env": "theorem",
+          "number": "5.2",
+          "title": "Universal Fricke-Vogt Trace Laws and Ambient Quaternion Algebra B(x)",
+          "tier": "F1_symbolic_mathlib",
+          "zero_mathlib_lean": [
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm18_fricke_vogt_arithmetic_vs_nonarithmetic",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusPC2.FrickeVogtQuaternion",
+              "decl": "MorpheusPC2.FrickeVogtQuaternion.qNrd_mul",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.FrickeVogtQuaternion",
+              "decl": "MorpheusPC2.FrickeVogtQuaternion.fricke_vogt_traceless_anticomm",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.FrickeVogtQuaternion",
+              "decl": "MorpheusPC2.FrickeVogtQuaternion.fricke_vogt_universal_law",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D5_lame_fricke_vogt"
+            ],
+            "rust_suites": [
+              "test_d6_d7_b3_arithmetic_non_congruence_tower"
+            ],
+            "cpp_gates": [],
+            "calibration_keys": [
+              "D5_lame_fricke_vogt.fricke_vogt_samples"
+            ]
+          },
+          "depends_on": [
+            "PC2-S07"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Complete universal Tier F1 Mathlib4 proof directly inside QuaternionAlgebra K (-3) 0 D_b for any field K (char != 2, 3): reduced-norm multiplicativity, traceless anticommutation iff beta = 0, ambient Hilbert symbol relation D_b (gamma/alpha)^2 = (x - 3)/x, and all four exact Fricke-Vogt word trace laws through sextic tau((ta)^6) = (x^3 - 6x^2 + 9x - 2)^2.",
+          "bridge_boundary": "Closed end-to-end symbolically in Mathlib4 over arbitrary fields K (char != 2, 3); independent numerical sampling cross-checked in Python (D5) and Rust (test_d6_d7)."
+        },
+        {
+          "id": "PC2-S09",
+          "tex_label": "thm:rat_arith",
+          "env": "theorem",
+          "number": "5.3",
+          "title": "Complete Rational Arithmetic Classification x in {1/2, 3/2, 5/2} inside B_3 and B_5",
+          "tier": "F1_symbolic_mathlib",
+          "zero_mathlib_lean": [
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm15_rational_arithmetic_uniqueness",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm16_O3_amalgam_exact",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm17_O3_gamma6_arithmetic_and_mod3",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm19_hensel_q2_mod64",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusPC2.FrickeVogtQuaternion",
+              "decl": "MorpheusPC2.FrickeVogtQuaternion.definite_window_of_fricke_vogt",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.FrickeVogtQuaternion",
+              "decl": "MorpheusPC2.FrickeVogtQuaternion.rational_arithmetic_classification",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.FrickeVogtQuaternion",
+              "decl": "MorpheusPC2.FrickeVogtQuaternion.b3_and_b5_rational_arithmetic_witnesses",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D6_rational_arithmetic"
+            ],
+            "rust_suites": [
+              "test_d6_d7_b3_arithmetic_non_congruence_tower",
+              "test_d7b_b5_congruence_x52_and_noncongruence_x12"
+            ],
+            "cpp_gates": [],
+            "calibration_keys": [
+              "D6_rational_arithmetic.rational_arithmetic_points",
+              "D6_rational_arithmetic.hensel_q_mod_64"
+            ]
+          },
+          "depends_on": [
+            "PC2-S08"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Complete universal Tier F1 Mathlib4 proof of the real definite window 0 < x < 3 (D_b < 0), full rational uniqueness x in {1/2, 3/2, 5/2} over Q (eliminating all odd denominators by exact prime divisibility), explicit quaternion witnesses in B_3 and B_5 for all three arithmetic points, non-arithmetic witness x = 9/2, and 2-adic Hensel root q = 38 (mod 64).",
+          "bridge_boundary": "Closed end-to-end in Mathlib4 for rational uniqueness and explicit amalgam witnesses; 200-bit 2-adic Hensel precision cross-checked in Python (D6) and Rust."
+        },
+        {
+          "id": "PC2-S10",
+          "tex_label": "cor:su2_wilson",
+          "env": "corollary",
+          "number": "5.4",
+          "title": "Intrinsic Compact SU(2) Wilson-Loop Holonomy and Separation from Non-Arithmetic Walls",
+          "tier": "F1_symbolic_mathlib",
+          "zero_mathlib_lean": [
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm25_definite_quat_su2_unitarity_and_walls",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusPC2.FrickeVogtQuaternion",
+              "decl": "MorpheusPC2.FrickeVogtQuaternion.quatToMat2C_mem_specialUnitaryGroup",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.FrickeVogtQuaternion",
+              "decl": "MorpheusPC2.FrickeVogtQuaternion.su2_wilson_action_bounds",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D11_su2_and_hurwitz_dic6"
+            ],
+            "rust_suites": [
+              "test_d10_eisenstein_nauru_and_su2"
+            ],
+            "cpp_gates": [],
+            "calibration_keys": [
+              "D11_su2_and_hurwitz_dic6.hurwitz_tau_w4"
+            ]
+          },
+          "depends_on": [
+            "PC2-S09"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Complete universal Tier F1 Mathlib4 proof of the ring embedding quatToMat2C : Quaternion R ->+* M_2(C), exact SU(2) membership in Matrix.specialUnitaryGroup (Fin 2) C for every nonzero q in Quaternion R, universal bounds 0 <= tau(q) <= 4 and 0 <= S_W(q) <= 1, exact values {5/16, 7/16, 19/32, 4/9}, and strict separation from all four walls (tau > 4).",
+          "bridge_boundary": "Closed end-to-end in Mathlib4 directly on Matrix.specialUnitaryGroup (Fin 2) C and R; independently cross-checked in Python (D11) and Rust (test_d10)."
+        },
+        {
+          "id": "PC2-S11",
+          "tex_label": "thm:noncongruence",
+          "env": "theorem",
+          "number": "6.1",
+          "title": "Complete All-Primes Congruence vs. Non-Congruence Classification of B_3 and B_5 Nauru Curves (NEG-M23, NEG-M24)",
+          "tier": "F2_kernel_cert_plus_3plane",
+          "zero_mathlib_lean": [
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm36_b5_congruence_and_noncongruence_arithmetic",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm38_nauru_pi18_ramanujan_and_twin_duality",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusPC2.CongruenceTwinDuality",
+              "decl": "MorpheusPC2.CongruenceTwinDuality.universal_twin_duality",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.CongruenceTwinDuality",
+              "decl": "MorpheusPC2.CongruenceTwinDuality.card_SL2_fin_field",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.CongruenceTwinDuality",
+              "decl": "MorpheusPC2.CongruenceTwinDuality.strong_approx_SL2_prime_bounds",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.CongruenceTwinDuality",
+              "decl": "MorpheusPC2.CongruenceTwinDuality.b5_ramified_ideal_and_congruence_indices",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D7_non_congruence_towers"
+            ],
+            "rust_suites": [
+              "test_d6_d7_b3_arithmetic_non_congruence_tower",
+              "test_d7b_b5_congruence_x52_and_noncongruence_x12"
+            ],
+            "cpp_gates": [],
+            "calibration_keys": [
+              "D7_non_congruence_towers.B3_x32_is_congruence",
+              "D7_non_congruence_towers.B5_x52",
+              "D7_non_congruence_towers.B5_x12"
+            ]
+          },
+          "depends_on": [
+            "PC2-S09"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Universal Mathlib4 proofs of algebraic twin duality tau((jt)a) + tau(ta) = 3 on QuaternionAlgebra, universal finite-field |SL_2(F)| = q(q^2 - 1) Strong Approximation bounds for all primes p >= 5 and p >= 7, and B_5 maximal-order 4x4 Gram determinants (det = 25) & ZMod 5 ideal/unit-norm counts (25, 150).",
+          "bridge_boundary": "Schreier generator reduction images mod 3, 5, 7, 9, 25 and Strong Approximation theorem for SL_1(B_p) are verified in Python (D7) and Rust (test_d6_d7, test_d7b) alongside classical literature."
+        },
+        {
+          "id": "PC2-S12",
+          "tex_label": "thm:noborel",
+          "env": "theorem",
+          "number": "6.2",
+          "title": "Zero Genus-13 2-Adic Borel Shimura Curve Realizations over Q (NEG-M18)",
+          "tier": "F2_kernel_cert_plus_3plane",
+          "zero_mathlib_lean": [
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm9_nauru_exact_spectral_traces",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusPC2.CongruenceTwinDuality",
+              "decl": "MorpheusPC2.CongruenceTwinDuality.nauru_bipartite_double_of_G12",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.CongruenceTwinDuality",
+              "decl": "MorpheusPC2.CongruenceTwinDuality.truncTetGraph_charpoly_and_minpoly",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D8_manin_shimura_audit"
+            ],
+            "rust_suites": [
+              "test_d8_zero_pari_manin_t2_all_18_levels_excluded"
+            ],
+            "cpp_gates": [],
+            "calibration_keys": [
+              "D8_manin_shimura_audit.total_genus13_pairs",
+              "D8_manin_shimura_audit.survivors"
+            ]
+          },
+          "depends_on": [
+            "PC2-S04"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Full Mathlib4 proofs of the exact g_2 bipartite-double quotient projection Y -> G_12 (Truncated Tetrahedron), exact 12x12 Matrix.charpoly (X-3)(X-2)^3 X^2 (X+1)^3 (X+2)^3, and exact degree-5 matrix minimal polynomial A(A-3I)(A+I)(A^2-4I) = 0.",
+          "bridge_boundary": "Zero-PARI Manin modular-symbol T_2 Hecke sweep across all 18 distinct levels (19 genus-13 pairs, 0/19 survivors) and 22 Brandt graphs are verified independently in Python (D8) and Rust (test_d8), invoking Cerednik-Drinfeld and Ribet."
+        },
+        {
+          "id": "PC2-S13",
+          "tex_label": "prop:dic6",
+          "env": "proposition",
+          "number": "7.1",
+          "title": "3-Adic Dic6 Companion Z, Exact Raynaud K(Z), Gonality 8, and Canonical Obstruction (NEG-M21)",
+          "tier": "F2_kernel_cert_plus_3plane",
+          "zero_mathlib_lean": [
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm26_dic6_Z_moments_and_K44_quotient",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm27_canonical_3adic_dic6_non_arithmetic",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm37_dic6_gonality_witness_and_six_ring",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.SnfCertificates",
+              "decl": "TriadicNauru.thm35_dic6_exact_unimodular_snf",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusPC2.HurwitzDic6",
+              "decl": "MorpheusPC2.HurwitzDic6.dic6_group_presentation_and_unique_involution",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.HurwitzDic6",
+              "decl": "MorpheusPC2.HurwitzDic6.dic6Graph_regular_bipartite_K44",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.HurwitzDic6",
+              "decl": "MorpheusPC2.HurwitzDic6.dic6Graph_charpoly",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.HurwitzDic6",
+              "decl": "MorpheusPC2.HurwitzDic6.dic6Graph_ihara_3adic",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.HurwitzDic6",
+              "decl": "MorpheusPC2.HurwitzDic6.dic6_ramanujan_and_canonical_schottky_obstruction",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.HurwitzDic6",
+              "decl": "MorpheusPC2.HurwitzDic6.dic6_raynaud_cokernel_iso_and_card",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.HurwitzDic6",
+              "decl": "MorpheusPC2.HurwitzDic6.dic6_gonality_witness_and_six_ring",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D9_dic6_3adic"
+            ],
+            "rust_suites": [
+              "test_d9b_dic6_tropical_43_involutions_and_exact_gonality_eight"
+            ],
+            "cpp_gates": [],
+            "calibration_keys": [
+              "D9_dic6_3adic.connected_4reg_cayley",
+              "D9_dic6_3adic.divisorial_gonality",
+              "D9_dic6_3adic.involution_quotient_b1_dist"
+            ]
+          },
+          "depends_on": [
+            "PC2-S03",
+            "PC2-S05"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Full Mathlib4 proofs of |Dic6|=24 & unique involution x^6, 4-regular bipartite Z with K_{4,4} quotient, exact 24x24 charpoly with (X^2-3)^4 & 3-adic Bass-Ihara with (1+3X^2+9X^4)^4, real Ramanujan 3 < 2*sqrt(3) & NEG-M21 tau(w_4)=1156/81 > 4, literal AddEquiv K(Z) (Nat.card = 429,923,020,800), and constructive Dhar gon(Z) <= 8 & C_6 projection.",
+          "bridge_boundary": "Exhaustive 18-graph 4-regular Dic6 enumeration, 43-involution beta_1 distribution, and exhaustive 157,166-divisor Dhar burning lower bound (gon(Z) >= 8) are verified independently in Python (D9) and Rust (test_d9b)."
+        },
+        {
+          "id": "PC2-S14",
+          "tex_label": "thm:hurwitz_dic6",
+          "env": "theorem",
+          "number": "7.2",
+          "title": "Explicit 3-Adic Arithmetic Resolution of Dic6 in Hurwitz B_2 (D=6, p=3; F33, NEG-M22)",
+          "tier": "F2_kernel_cert_plus_3plane",
+          "zero_mathlib_lean": [
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm28_hurwitz_amalgam_and_corrected_w4",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm29_hensel_sqrt_minus2_mod_3pow12",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm30_hurwitz_T4_all_lengths_freeness",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm31_hurwitz_euler_char_and_congruence_index",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm32_psl2_order_gt_s3_for_all_ge_5",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm33_hurwitz_normalizer_and_F3_quaternion",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusPC2.HurwitzDic6",
+              "decl": "MorpheusPC2.HurwitzDic6.hurwitz_amalgam_corrected_w4_and_F33",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.HurwitzDic6",
+              "decl": "MorpheusPC2.HurwitzDic6.hurwitz_T4_all_lengths_freeness",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.HurwitzDic6",
+              "decl": "MorpheusPC2.HurwitzDic6.hurwitz_hensel_tower_and_3adic_strong_approx",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D11_su2_and_hurwitz_dic6"
+            ],
+            "rust_suites": [
+              "test_d11_hurwitz_b2_dic6_32homs_and_k44"
+            ],
+            "cpp_gates": [],
+            "calibration_keys": [
+              "D11_su2_and_hurwitz_dic6.hurwitz_w4",
+              "D11_su2_and_hurwitz_dic6.congruence_closure_index",
+              "D11_su2_and_hurwitz_dic6.double_coset_quotient_K44_all_32"
+            ]
+          },
+          "depends_on": [
+            "PC2-S10",
+            "PC2-S11",
+            "PC2-S13"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Full Mathlib4 proofs of Hurwitz B_2 = Quaternion Q amalgam, corrected length-4 relator w_4 = 5+6i-2j+4k (S_W = 4/9) & falsifier F33, genuine RingHom hurwitzMod3Hom, universal all-lengths Bruhat-Tits T_4 freeness on Quaternion Z, Hensel 356989^2 + 2 = 0 (mod 3^12), tower index 576 (NEG-M22), and universal p >= 5 |SL_2(F_p)| >= 120 Strong Approximation.",
+          "bridge_boundary": "Exhaustive enumeration of all 32 surjections Gamma_3 ->> Aut(Z), mod-4/8/16/5 congruence closures, constructive normality q_{x^4} in H_8, and universal K_{4,4} double-coset quotient across all 32/32 surjections are verified independently in Python (D11) and Rust (test_d11)."
+        },
+        {
+          "id": "PC2-S15",
+          "tex_label": "thm:noborel_3adic",
+          "env": "theorem",
+          "number": "7.3",
+          "title": "Zero Genus-25 3-Adic Borel Shimura Realizations over Q (NEG-M20)",
+          "tier": "F2_kernel_cert_plus_3plane",
+          "zero_mathlib_lean": [
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm26_dic6_Z_moments_and_K44_quotient",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "TriadicNauru.Core",
+              "decl": "TriadicNauru.thm31_hurwitz_euler_char_and_congruence_index",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusPC2.HurwitzDic6",
+              "decl": "MorpheusPC2.HurwitzDic6.dic6Graph_charpoly",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.HurwitzDic6",
+              "decl": "MorpheusPC2.HurwitzDic6.hurwitz_hensel_tower_and_3adic_strong_approx",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D12_3adic_shimura_manin"
+            ],
+            "rust_suites": [
+              "test_d12_zero_pari_manin_t3_all_19_genus25_excluded"
+            ],
+            "cpp_gates": [],
+            "calibration_keys": [
+              "D12_3adic_shimura_manin.total_genus25_pairs",
+              "D12_3adic_shimura_manin.survivors"
+            ]
+          },
+          "depends_on": [
+            "PC2-S13"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Full Mathlib4 proof of the exact 24x24 characteristic polynomial of Z showing eigenvalues +/-sqrt(3)^4 and +/-3^2, plus genus-25 pair count arithmetic 9 + 10 = 19.",
+          "bridge_boundary": "Zero-PARI Manin modular-symbol T_3 Hecke sweep over F_1000003 across all 19 genus-25 pairs (0/19 survivors; sole +/-sqrt(3) survivor (1122, 1) fails null(T_3^2-9I)=0) is verified independently in Python (D12) and Rust (test_d12), invoking Cerednik-Drinfeld and Ribet."
+        }
+      ]
     }
   ]
 }
