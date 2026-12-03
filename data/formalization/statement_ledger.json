@@ -611,6 +611,176 @@
                 "Classical.choice",
                 "Quot.sound"
               ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.dvd_of_pow_sub_one_dvd_pow_sub_one",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.natDegree_dvd_of_pow_eq_self",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.exists_gal_dvd_orderOf_of_irreducible_dvd_mod",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.natDegree_dvd_card_gal_of_irreducible_dvd_mod",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.not_injective_gal_of_irreducible_dvd_mod",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.irreducible_of_rabin_witness",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.irreducible_of_checkRabinChainZMod",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.irreducible_map_rat_of_irreducible_map_zmod",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.q5_mod13_irreducible",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.f29737_irreducible_rat",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.f29737_mod13_dvd_q5",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.f29737_exists_gal_five_dvd_orderOf",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.f29737_five_dvd_card_gal",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.f29737_gal_not_injective_GL3_ZMod2",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.f29737_gal_not_injective_AGL3_2",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.pohst7_irreducible_rat",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.q17_irreducible_rat",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
             }
           ],
           "compute_planes": {
@@ -639,7 +809,7 @@
             "PC-VII:thm:agl3-s123",
             "PC-VII:thm:stage4"
           ],
-          "proved_in_lean": "Genuine Mathlib Nat.Prime certification of all 6 primes & 7 semiprimes of M_13 (max proper divisor 1567, 1567^2 < 20,134,393); canonical Polynomial Z reducibility proofs (~Irreducible) for Hits #2 & #6; canonical Mathlib group orders |GL_3(F_2)| = 168 and |AGL_3(2)| = 1,344 with 5 not dividing either vs 5 | |A_7| = 2,520; exact Polynomial (ZMod 13) factorization and Mathlib4 Hermite-Sylvester total-reality (Splits & Separable) certification of f_29737 and all 5 cyclotomic/Pohst positive controls.",
+          "proved_in_lean": "Universal Dedekind-Frobenius Mod-p Galois Divisibility (1880), Rabin Irreducibility (1980) + Gauss Lift, Q-irreducibility of f_29737, Pohst7 & Q(zeta_17)+, irreducibility of q5_mod13, 5 | |Gal(f_29737/Q)|, and exact non-embeddability of Gal(f_29737/Q) into GL_3(F_2) and AGL_3(2) (no injective homomorphism); genuine Mathlib Nat.Prime certification of all 6 primes & 7 semiprimes of M_13 (1567^2 < 20,134,393); canonical Polynomial Z reducibility proofs for Hits #2 & #6; canonical group orders |GL_3(F_2)| = 168 and |AGL_3(2)| = 1,344; and Mathlib4 Hermite-Sylvester total-reality (Splits & Separable) certification of f_29737 and all 5 positive controls.",
           "bridge_boundary": "Exhaustive 73-slice degree-7 outward-rounded Rolle-Sturm search (72,224,904 p=2-inert leaves, 632,227 certified TR, 0/13 hits) and Cohen Algorithm 6.1.8 Round-2 index k=1 for f_29737 are verified across dual-compiler C++20 FE_UPWARD, Pure Rust, and Pure Python (Remark rem:scope)."
         },
         {
@@ -941,6 +1111,46 @@
                 "Classical.choice",
                 "Quot.sound"
               ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.track2Hit09_irreducible_rat",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.track2Hit10_irreducible_rat",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.even_poly_proper_subfield",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.even_octic_proper_quartic_subfield",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
             }
           ],
           "compute_planes": {
@@ -971,7 +1181,7 @@
             "PC-VI:thm:solvableprim",
             "PC-VII:thm:records"
           ],
-          "proved_in_lean": "Canonical Polynomial Z reducibility proof (~Irreducible) of SQ115 Hit #4; universal even-octic composition symmetry q(x^2) over any CommRing R; exact Mathlib4 Hermite-Sylvester total-reality (Splits & Separable over R) and exact polynomial discriminant certification of all 13/13 Track-2 window hits with min d_F = 14,165,877,872 > 15.91 * D_MAX.",
+          "proved_in_lean": "Universal even-polynomial imprimitivity (even_poly_proper_subfield & even_octic_proper_quartic_subfield: every irreducible even octic q(X^2) generates an imprimitive field with strict proper quartic subfield E = Q(alpha^2)); Q-irreducibility of Track-2 Hits #9 & #10; canonical Polynomial Z reducibility of SQ115 Hit #4; universal even-octic composition symmetry q(x^2) over any CommRing R; exact Mathlib4 Hermite-Sylvester total-reality (Splits & Separable over R) and exact polynomial discriminant certification of all 13/13 Track-2 window hits with min d_F = 14,165,877,872 > 15.91 * D_MAX.",
           "bridge_boundary": "Exhaustive 62-slice degree-8 outward-rounded Rolle-Sturm search (12,310,084 leaves -> 225,035 certified TR -> 13 window hits) and Cohen Algorithm 6.1.8 Round-2 maximal-order completeness for all 13/13 hits are independently verified across C++20 FE_UPWARD, Pure Rust, and Pure Python (Remark rem:scope)."
         },
         {
@@ -1173,6 +1383,16 @@
                 "Classical.choice",
                 "Quot.sound"
               ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindGalois",
+              "decl": "MorpheusMathlib.DedekindGalois.track1Hit1_irreducible_rat",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
             }
           ],
           "compute_planes": {
@@ -1196,7 +1416,7 @@
           "external_upstream": [
             "PC-VII:thm:records"
           ],
-          "proved_in_lean": "All 9/9 Track-1 (WP 095) pure-power-of-2 Lane A Round-2 candidates individually certified totally real (Splits & Separable over R) with exact discriminants in Mathlib4 via our universal Hermite-Sylvester theorem (and independently in zero-Mathlib Lean 4.36.0), with d_F >= 56,547,121,408 > 63.53 * D_MAX.",
+          "proved_in_lean": "Q-irreducibility of Track-1 Hit #1 via Rabin mod-p + Gauss Lift; all 9/9 Track-1 (WP 095) pure-power-of-2 Lane A Round-2 candidates individually certified totally real (Splits & Separable over R) with exact discriminants in Mathlib4 via our universal Hermite-Sylvester theorem (and independently in zero-Mathlib Lean 4.36.0), with d_F >= 56,547,121,408 > 63.53 * D_MAX.",
           "bridge_boundary": "Exhaustive zero-Euler 32,589,797-octic Track-1 enumeration and Cohen Algorithm 6.1.8 Round-2 maximal-order completeness for all 9/9 candidates are verified independently in Pure Rust and Pure Python."
         },
         {

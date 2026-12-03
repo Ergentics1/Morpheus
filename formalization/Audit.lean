@@ -7,9 +7,9 @@ public import MorpheusMathlib
 
 Verifies that every theorem across `MorpheusMathlib`, `MorpheusMathlib.GroupOrders`,
 `MorpheusMathlib.HermiteSylvester`, `MorpheusMathlib.HunterMinkowski`,
-`MorpheusMathlib.Paper15HermiteCerts`, and `MorpheusMathlib.Paper15PC8` uses only
-standard Lean kernel axioms (`propext`, `Classical.choice`, `Quot.sound`) with zero
-`sorryAx` and zero `Lean.ofReduceBool`.
+`MorpheusMathlib.DedekindGalois`, `MorpheusMathlib.Paper15HermiteCerts`, and
+`MorpheusMathlib.Paper15PC8` uses only standard Lean kernel axioms (`propext`,
+`Classical.choice`, `Quot.sound`) with zero `sorryAx` and zero `Lean.ofReduceBool`.
 -/
 
 -- Root companion bridges (7)
@@ -51,6 +51,30 @@ standard Lean kernel axioms (`propext`, `Classical.choice`, `Quot.sound`) with z
 #print axioms MorpheusMathlib.HunterMinkowski.hunter_minkowski_totallyReal
 #print axioms MorpheusMathlib.HunterMinkowski.paper15_deg7_e6_hunter_ceiling
 #print axioms MorpheusMathlib.HunterMinkowski.paper15_deg8_e7_hunter_ceiling
+
+-- Dedekind-Frobenius Galois Divisibility, Rabin Irreducibility & Even-Octic Imprimitivity (22)
+#print axioms MorpheusMathlib.DedekindGalois.dvd_of_pow_sub_one_dvd_pow_sub_one
+#print axioms MorpheusMathlib.DedekindGalois.natDegree_dvd_of_pow_eq_self
+#print axioms MorpheusMathlib.DedekindGalois.exists_gal_dvd_orderOf_of_irreducible_dvd_mod
+#print axioms MorpheusMathlib.DedekindGalois.natDegree_dvd_card_gal_of_irreducible_dvd_mod
+#print axioms MorpheusMathlib.DedekindGalois.not_injective_gal_of_irreducible_dvd_mod
+#print axioms MorpheusMathlib.DedekindGalois.irreducible_of_rabin_witness
+#print axioms MorpheusMathlib.DedekindGalois.irreducible_of_checkRabinChainZMod
+#print axioms MorpheusMathlib.DedekindGalois.irreducible_map_rat_of_irreducible_map_zmod
+#print axioms MorpheusMathlib.DedekindGalois.q5_mod13_irreducible
+#print axioms MorpheusMathlib.DedekindGalois.f29737_irreducible_rat
+#print axioms MorpheusMathlib.DedekindGalois.f29737_mod13_dvd_q5
+#print axioms MorpheusMathlib.DedekindGalois.f29737_exists_gal_five_dvd_orderOf
+#print axioms MorpheusMathlib.DedekindGalois.f29737_five_dvd_card_gal
+#print axioms MorpheusMathlib.DedekindGalois.f29737_gal_not_injective_GL3_ZMod2
+#print axioms MorpheusMathlib.DedekindGalois.f29737_gal_not_injective_AGL3_2
+#print axioms MorpheusMathlib.DedekindGalois.pohst7_irreducible_rat
+#print axioms MorpheusMathlib.DedekindGalois.q17_irreducible_rat
+#print axioms MorpheusMathlib.DedekindGalois.track2Hit09_irreducible_rat
+#print axioms MorpheusMathlib.DedekindGalois.track2Hit10_irreducible_rat
+#print axioms MorpheusMathlib.DedekindGalois.track1Hit1_irreducible_rat
+#print axioms MorpheusMathlib.DedekindGalois.even_poly_proper_subfield
+#print axioms MorpheusMathlib.DedekindGalois.even_octic_proper_quartic_subfield
 
 -- Paper #15 (PC-VIII) Hermite-Sylvester total-reality & ghost certificates (33)
 #print axioms MorpheusMathlib.Paper15HermiteCerts.ghost8_not_totallyReal_and_disc

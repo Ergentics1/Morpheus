@@ -1,5 +1,6 @@
 module
 
+public import MorpheusMathlib.DedekindGalois
 public import MorpheusMathlib.GroupOrders
 public import MorpheusMathlib.HermiteSylvester
 public import MorpheusMathlib.HunterMinkowski
@@ -9,11 +10,12 @@ public import MorpheusMathlib.Paper15PC8
 /-!
 # Palomar Proved Solution — Paper #15 (`PC-VIII`, `hexagon:2612.00249v1`)
 
-Discharges all `49/49` theorems advertised in `Challenge.lean` by delegating to
+Discharges all `60/60` theorems advertised in `Challenge.lean` by delegating to
 `MorpheusMathlib.HermiteSylvester`, `MorpheusMathlib.HunterMinkowski`,
-`MorpheusMathlib.GroupOrders`, `MorpheusMathlib.Paper15HermiteCerts`, and
-`MorpheusMathlib.Paper15PC8`, using only `[propext, Quot.sound, Classical.choice]`
-with zero `sorry`, zero `sorryAx`, and zero `Lean.ofReduceBool`.
+`MorpheusMathlib.DedekindGalois`, `MorpheusMathlib.GroupOrders`,
+`MorpheusMathlib.Paper15HermiteCerts`, and `MorpheusMathlib.Paper15PC8`, using only
+`[propext, Quot.sound, Classical.choice]` with zero `sorry`, zero `sorryAx`, and
+zero `Lean.ofReduceBool`.
 -/
 
 @[expose] public section
@@ -212,6 +214,92 @@ theorem paper15_deg8_e7_hunter_ceiling (K : Type*) [Field K] [NumberField K] [Is
       Algebra.trace ℤ (𝓞 K) α ≤ 4 ∧
       t2CentField K (α : K) < (205 : ℝ) / 8 :=
   MorpheusMathlib.HunterMinkowski.paper15_deg8_e7_hunter_ceiling K hdeg hdiscr hE7
+
+-- ============================================================================
+-- A3. Dedekind–Frobenius Galois Divisibility, Rabin Irreducibility & Even-Octic Imprimitivity (`Tier F1`)
+-- ============================================================================
+
+noncomputable def f29737Poly : Polynomial ℤ :=
+  X ^ 7 - C 2 * X ^ 6 - C 15 * X ^ 5 + C 18 * X ^ 4 + C 49 * X ^ 3 +
+    C 2 * X ^ 2 - C 29 * X - C 11
+
+theorem exists_gal_dvd_orderOf_of_irreducible_dvd_mod
+    {f : Polynomial ℤ} (hf : f.Monic) {p : ℕ} [Fact p.Prime]
+    {g : Polynomial (ZMod p)} (hg : Irreducible g)
+    (hdvd : g ∣ f.map (Int.castRingHom (ZMod p))) :
+    ∃ σ : (f.map (Int.castRingHom ℚ)).Gal, g.natDegree ∣ orderOf σ :=
+  MorpheusMathlib.DedekindGalois.exists_gal_dvd_orderOf_of_irreducible_dvd_mod hf hg hdvd
+
+theorem natDegree_dvd_card_gal_of_irreducible_dvd_mod
+    {f : Polynomial ℤ} (hf : f.Monic) {p : ℕ} [Fact p.Prime]
+    {g : Polynomial (ZMod p)} (hg : Irreducible g)
+    (hdvd : g ∣ f.map (Int.castRingHom (ZMod p))) :
+    g.natDegree ∣ Nat.card (f.map (Int.castRingHom ℚ)).Gal :=
+  MorpheusMathlib.DedekindGalois.natDegree_dvd_card_gal_of_irreducible_dvd_mod hf hg hdvd
+
+theorem not_injective_gal_of_irreducible_dvd_mod
+    {f : Polynomial ℤ} (hf : f.Monic) {p : ℕ} [Fact p.Prime]
+    {g : Polynomial (ZMod p)} (hg : Irreducible g)
+    (hdvd : g ∣ f.map (Int.castRingHom (ZMod p)))
+    {H : Type*} [Group H] (hH : ¬ (g.natDegree ∣ Nat.card H))
+    (φ : (f.map (Int.castRingHom ℚ)).Gal →* H) :
+    ¬ Function.Injective φ :=
+  MorpheusMathlib.DedekindGalois.not_injective_gal_of_irreducible_dvd_mod hf hg hdvd hH φ
+
+theorem irreducible_of_rabin_witness {p : ℕ} [Fact p.Prime]
+    {f : Polynomial (ZMod p)} (hf_monic : f.Monic) (hf_deg : 1 ≤ f.natDegree)
+    (hfull : f ∣ X ^ (p ^ f.natDegree) - X)
+    (hcop : ∀ q : ℕ, q.Prime → q ∣ f.natDegree →
+      IsCoprime f (X ^ (p ^ (f.natDegree / q)) - X)) :
+    Irreducible f :=
+  MorpheusMathlib.DedekindGalois.irreducible_of_rabin_witness hf_monic hf_deg hfull hcop
+
+theorem irreducible_map_rat_of_irreducible_map_zmod
+    {f : Polynomial ℤ} (hf : f.Monic) {p : ℕ} [Fact p.Prime]
+    (hirred : Irreducible (f.map (Int.castRingHom (ZMod p)))) :
+    Irreducible (f.map (Int.castRingHom ℚ)) :=
+  MorpheusMathlib.DedekindGalois.irreducible_map_rat_of_irreducible_map_zmod hf hirred
+
+theorem f29737_irreducible_rat :
+    Irreducible (f29737Poly.map (Int.castRingHom ℚ)) :=
+  MorpheusMathlib.DedekindGalois.f29737_irreducible_rat
+
+theorem f29737_five_dvd_card_gal :
+    5 ∣ Nat.card (f29737Poly.map (Int.castRingHom ℚ)).Gal :=
+  MorpheusMathlib.DedekindGalois.f29737_five_dvd_card_gal
+
+theorem f29737_gal_not_injective_GL3_ZMod2
+    (φ : (f29737Poly.map (Int.castRingHom ℚ)).Gal →* GL (Fin 3) (ZMod 2)) :
+    ¬ Function.Injective φ :=
+  MorpheusMathlib.DedekindGalois.f29737_gal_not_injective_GL3_ZMod2 φ
+
+theorem f29737_gal_not_injective_AGL3_2
+    (φ : (f29737Poly.map (Int.castRingHom ℚ)).Gal →*
+      ((Fin 3 → ZMod 2) ≃ᵃ[ZMod 2] (Fin 3 → ZMod 2))) :
+    ¬ Function.Injective φ :=
+  MorpheusMathlib.DedekindGalois.f29737_gal_not_injective_AGL3_2 φ
+
+theorem even_poly_proper_subfield (q : Polynomial ℚ) (hq_deg : 2 ≤ q.natDegree)
+    [Fact (Irreducible (q.comp (X ^ 2)))] :
+    let K := AdjoinRoot (q.comp (X ^ 2))
+    let E : IntermediateField ℚ K :=
+      IntermediateField.adjoin ℚ {(AdjoinRoot.root (q.comp (X ^ 2))) ^ 2}
+    Module.finrank ℚ E = q.natDegree ∧
+    Module.finrank E K = 2 ∧
+    (⊥ : IntermediateField ℚ K) < E ∧
+    E < ⊤ :=
+  MorpheusMathlib.DedekindGalois.even_poly_proper_subfield q hq_deg
+
+theorem even_octic_proper_quartic_subfield (q : Polynomial ℚ) (hq_deg : q.natDegree = 4)
+    [Fact (Irreducible (q.comp (X ^ 2)))] :
+    let K := AdjoinRoot (q.comp (X ^ 2))
+    let E : IntermediateField ℚ K :=
+      IntermediateField.adjoin ℚ {(AdjoinRoot.root (q.comp (X ^ 2))) ^ 2}
+    Module.finrank ℚ E = 4 ∧
+    Module.finrank E K = 2 ∧
+    (⊥ : IntermediateField ℚ K) < E ∧
+    E < ⊤ :=
+  MorpheusMathlib.DedekindGalois.even_octic_proper_quartic_subfield q hq_deg
 
 -- ============================================================================
 -- B. Canonical Mathlib4 Finite Group Orders (`GL_3(𝔽_2)`, `AGL_3(2)`)
