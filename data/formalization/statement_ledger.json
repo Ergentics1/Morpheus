@@ -411,6 +411,116 @@
                 "Classical.choice",
                 "Quot.sound"
               ]
+            },
+            {
+              "module": "MorpheusMathlib.GroupOrders",
+              "decl": "MorpheusMathlib.GroupOrders.card_GL3_ZMod2",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.GroupOrders",
+              "decl": "MorpheusMathlib.GroupOrders.card_AGL3_2",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.GroupOrders",
+              "decl": "MorpheusMathlib.GroupOrders.not_five_dvd_card_GL3_ZMod2",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.GroupOrders",
+              "decl": "MorpheusMathlib.GroupOrders.not_five_dvd_card_AGL3_2",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.GroupOrders",
+              "decl": "MorpheusMathlib.GroupOrders.card_A7_and_five_dvd",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.pohst7_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.q17_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.q32_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.q60_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.q29Deg7_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.f29737_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
             }
           ],
           "compute_planes": {
@@ -439,7 +549,7 @@
             "PC-VII:thm:agl3-s123",
             "PC-VII:thm:stage4"
           ],
-          "proved_in_lean": "Genuine Mathlib Nat.Prime certification of all 6 primes & 7 semiprimes of M_13 (max proper divisor 1567, 1567^2 < 20,134,393); canonical Polynomial Z reducibility proofs (~Irreducible) for Hits #2 & #6; exact Polynomial (ZMod 13) factorization of f_29737 + 5 does not divide 168 vs 5 | |A_7| = 2520; exact Bareiss discriminants & 2-adic slopes of all 6 unfiltered hits and Pohst/Q(zeta_17)+ positive controls.",
+          "proved_in_lean": "Genuine Mathlib Nat.Prime certification of all 6 primes & 7 semiprimes of M_13 (max proper divisor 1567, 1567^2 < 20,134,393); canonical Polynomial Z reducibility proofs (~Irreducible) for Hits #2 & #6; canonical Mathlib group orders |GL_3(F_2)| = 168 and |AGL_3(2)| = 1,344 with 5 not dividing either vs 5 | |A_7| = 2,520; exact Polynomial (ZMod 13) factorization and Mathlib4 Hermite-Sylvester total-reality (Splits & Separable) certification of f_29737 and all 5 cyclotomic/Pohst positive controls.",
           "bridge_boundary": "Exhaustive 73-slice degree-7 outward-rounded Rolle-Sturm search (72,224,904 p=2-inert leaves, 632,227 certified TR, 0/13 hits) and Cohen Algorithm 6.1.8 Round-2 index k=1 for f_29737 are verified across dual-compiler C++20 FE_UPWARD, Pure Rust, and Pure Python (Remark rem:scope)."
         },
         {
@@ -611,6 +721,136 @@
                 "Classical.choice",
                 "Quot.sound"
               ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track2Hit01_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track2Hit02_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track2Hit03_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track2Hit04_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track2Hit05_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track2Hit06_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track2Hit07_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track2Hit08_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track2Hit09_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track2Hit10_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track2Hit11_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track2Hit12_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track2Hit13_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
             }
           ],
           "compute_planes": {
@@ -641,7 +881,7 @@
             "PC-VI:thm:solvableprim",
             "PC-VII:thm:records"
           ],
-          "proved_in_lean": "Canonical Polynomial Z reducibility proof (~Irreducible) of SQ115 Hit #4; universal even-octic composition symmetry q(x^2) over any CommRing R; exact Bareiss-TR & exact polynomial/field discriminant certification of all 13/13 Track-2 window hits with min d_F = 14,165,877,872 > 15.91 * D_MAX.",
+          "proved_in_lean": "Canonical Polynomial Z reducibility proof (~Irreducible) of SQ115 Hit #4; universal even-octic composition symmetry q(x^2) over any CommRing R; exact Mathlib4 Hermite-Sylvester total-reality (Splits & Separable over R) and exact polynomial discriminant certification of all 13/13 Track-2 window hits with min d_F = 14,165,877,872 > 15.91 * D_MAX.",
           "bridge_boundary": "Exhaustive 62-slice degree-8 outward-rounded Rolle-Sturm search (12,310,084 leaves -> 225,035 certified TR -> 13 window hits) and Cohen Algorithm 6.1.8 Round-2 maximal-order completeness for all 13/13 hits are independently verified across C++20 FE_UPWARD, Pure Rust, and Pure Python (Remark rem:scope)."
         },
         {
@@ -753,6 +993,96 @@
                 "Classical.choice",
                 "Quot.sound"
               ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track1Hit1_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track1Hit2_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track1Hit3_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track1Hit4_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track1Hit5_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track1Hit6_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track1Hit7_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track1Hit8_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.track1Hit9_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
             }
           ],
           "compute_planes": {
@@ -776,7 +1106,7 @@
           "external_upstream": [
             "PC-VII:thm:records"
           ],
-          "proved_in_lean": "All 9/9 Track-1 (WP 095) pure-power-of-2 Lane A Round-2 candidates individually kernel-certified Bareiss-TR with exact discriminants and d_F >= 56,547,121,408 > 63.53 * D_MAX.",
+          "proved_in_lean": "All 9/9 Track-1 (WP 095) pure-power-of-2 Lane A Round-2 candidates individually certified totally real (Splits & Separable over R) with exact discriminants in Mathlib4 via our universal Hermite-Sylvester theorem (and independently in zero-Mathlib Lean 4.36.0), with d_F >= 56,547,121,408 > 63.53 * D_MAX.",
           "bridge_boundary": "Exhaustive zero-Euler 32,589,797-octic Track-1 enumeration and Cohen Algorithm 6.1.8 Round-2 maximal-order completeness for all 9/9 candidates are verified independently in Pure Rust and Pure Python."
         },
         {
@@ -838,6 +1168,156 @@
                 "Classical.choice",
                 "Quot.sound"
               ]
+            },
+            {
+              "module": "MorpheusMathlib.HermiteSylvester",
+              "decl": "MorpheusMathlib.HermiteSylvester.posDef_iff_leadingPrincipalMinors_pos",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.HermiteSylvester",
+              "decl": "MorpheusMathlib.HermiteSylvester.posDef_iff_of_ldlt",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.HermiteSylvester",
+              "decl": "MorpheusMathlib.HermiteSylvester.posDef_and_det_of_rat_ldlt",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.HermiteSylvester",
+              "decl": "MorpheusMathlib.HermiteSylvester.newtonPowerSum_eq_sum_pow",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.HermiteSylvester",
+              "decl": "MorpheusMathlib.HermiteSylvester.polyHermiteMatrix_map_eq_vandermonde",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.HermiteSylvester",
+              "decl": "MorpheusMathlib.HermiteSylvester.polyHermiteMatrix_det_eq_vandermonde_sq",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.HermiteSylvester",
+              "decl": "MorpheusMathlib.HermiteSylvester.splits_real_and_separable_iff_hermiteMatrix_posDef",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.HermiteSylvester",
+              "decl": "MorpheusMathlib.HermiteSylvester.splits_real_and_separable_iff_leadingPrincipalMinors_pos",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.HermiteSylvester",
+              "decl": "MorpheusMathlib.HermiteSylvester.splits_real_and_separable_iff_of_rat_ldlt",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.HermiteSylvester",
+              "decl": "MorpheusMathlib.HermiteSylvester.splits_real_and_separable_and_det_of_checkCongruenceList",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.ghost8_not_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.ghost15_not_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.ghostA8_not_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.negM52TrapFP_not_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.Paper15HermiteCerts",
+              "decl": "MorpheusMathlib.Paper15HermiteCerts.negM52TrapFR_totallyReal_and_disc",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
             }
           ],
           "compute_planes": {
@@ -863,8 +1343,8 @@
             "PC8-S01"
           ],
           "external_upstream": [],
-          "proved_in_lean": "Real-analytic Mathlib4 proof over R that NEG-M51 ghostA8 = x^8 - 12x^6 + 18x^4 + 1 has strictly at most 4 real roots (cannot have 5 distinct real roots) despite positive discriminant; zero-Mathlib Hermite-Sylvester-Bareiss refutation of all 3 NEG-M51 ghosts plus NEG-M52 dual witnesses trapFP/trapFR and cyclotomic controls.",
-          "bridge_boundary": "General equivalence between Hermite quadratic form signature and real root multiplicity (Hermite 1856) and reproduction of signed 128-bit wrapping overflow (6->8, 8->6) are verified live across dual-compiler C++20, Pure Rust, and Pure Python."
+          "proved_in_lean": "Complete universal Tier-F1 Mathlib4 proofs of Sylvester's Criterion, the Newton-Girard power-sum / Vandermonde bridge, and Hermite's Real-Root Theorem (1856) over R and C (Splits & Separable <-> H(f).PosDef <-> all leading principal minors > 0); native Mathlib4 refutations (~(Splits & Separable) despite disc > 0) for ALL 3/3 NEG-M51 ghosts (ghost8, ghost15, ghostA8) and BOTH NEG-M52 dual traps (trapFP non-TR, trapFR certified TR), plus direct Vieta real-analytic proof on ghostA8.",
+          "bridge_boundary": "Hermite (1856) + Sylvester Criterion total-reality equivalence is now proved 100% end-to-end inside Lean 4 + Mathlib4; reproduction of hardware signed 128-bit wrapping overflow (6->8 false positive, 8->6 false rejection in unchecked C/Rust Sturm kernels) remains verified live across dual-compiler C++20, Pure Rust, and Pure Python."
         },
         {
           "id": "PC8-S08",
@@ -884,7 +1364,17 @@
           "mathlib_lean": [
             {
               "module": "MorpheusMathlib.Paper15PC8",
-              "decl": "MorpheusMathlib.Paper15PC8.grand_50of50_partition_and_group_orders",
+              "decl": "MorpheusMathlib.Paper15PC8.canonical_group_orders_and_corridor_bounds",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.GroupOrders",
+              "decl": "MorpheusMathlib.GroupOrders.card_A8_and_S8",
               "symbolic": false,
               "allowed_axioms": [
                 "propext",
@@ -929,8 +1419,8 @@
             "PC-VII:thm:records",
             "PC-VII:thm:a8-36"
           ],
-          "proved_in_lean": "Exact disjoint 50/50 transitive-group partition (43 + 2 + 2 + 1 + 2 = 50), canonical Mathlib group orders |AGL_3(2)| = 1344, |A_8| = 20160, |S_8| = 40320, and strict corridor-to-Round-2 inequalities across both tracks.",
-          "bridge_boundary": "Per Remark rem:scope, end-to-end formalization of Butler-McKay's 50-group classification of S_8, the continuous Poitou-Odlyzko explicit formula, and the exhaustive C++/Rust search kernel inside a single Lean 4 proof term remains explicitly separated and verified across independent zero-shared-cache C++20/Rust/Python compute planes."
+          "proved_in_lean": "Genuine canonical Mathlib4 finite-group orders |GL_3(F_2)| = 168, |AGL_3(2)| = 1,344 (via Matrix.card_GL_field and AffineEquiv), |A_8| = 20,160, and |S_8| = 40,320, together with strict corridor-to-Round-2 inequalities across both tracks.",
+          "bridge_boundary": "Per Remark rem:scope and NEG-E15, end-to-end formalization of Butler-McKay's 50-group classification of S_8, the continuous Poitou-Odlyzko explicit formula, Zassenhaus Round-2 maximal-order completeness on NumberField.discr, and the exhaustive C++/Rust search kernel remains explicitly separated outside Lean and verified across independent zero-shared-cache C++20/Rust/Python compute planes."
         }
       ]
     }
