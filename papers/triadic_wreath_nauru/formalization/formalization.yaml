@@ -60,19 +60,19 @@ sources:
       Arithmeticity
     authors:
       - "Ergentics"
-    id: "morpheus:v1.6.0-paper08-pc2"
+    id: "hexagon:2612.00371"
     type: "preprint"
-    location: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.6.0"
+    location: "https://hexagonmath.org/2612.00371"
     relationship: "formalizes"
     note: >-
       Canonical manuscript published at GitHub Release v1.6.0
-      (papers/triadic_wreath_nauru/paper/triadic_wreath_nauru.pdf; Hexagon and
-      Zenodo Preprint DOI registration pending release). Formalizes all 6 core
-      mathematical pillars across all 15/15 canonical AMS LaTeX statements with
-      explicit NEG-W29 trust-boundary accounting separating universal Mathlib4
-      Tier F1 proofs from external finite-enumeration compute planes (157,166-
-      divisor Dhar lower bounds, 32-surjection Hurwitz congruence enumeration,
-      and 19+19 Manin modular-symbol T_2/T_3 sweeps).
+      (https://github.com/Ergentics1/Morpheus/releases/tag/v1.6.0; Hexagon Math
+      hexagon:2612.00371). Formalizes all 6 core mathematical pillars across all
+      15/15 canonical AMS LaTeX statements with explicit NEG-W29 trust-boundary
+      accounting separating universal Mathlib4 Tier F1 proofs from external
+      finite-enumeration compute planes (157,166-divisor Dhar lower bounds,
+      32-surjection Hurwitz congruence enumeration, and 19+19 Manin
+      modular-symbol T_2/T_3 sweeps).
     license: "CC-BY-4.0"
     author_endorsement: "participated"
 

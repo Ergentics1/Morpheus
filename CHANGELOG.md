@@ -4,6 +4,9 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+### Metadata & Preprint Registry — Paper #08 (`PC-II`, `v1.6.0`) Live Hexagon Math Lock ([`hexagon:2612.00371`](https://hexagonmath.org/2612.00371))
+- **Hexagon Preprint ID Locked (`data/zenodo/paper_dois.json`, `papers/triadic_wreath_nauru/formalization/formalization.yaml`):** Locked live Hexagon Math preprint [`hexagon:2612.00371`](https://hexagonmath.org/2612.00371) for Paper #08 (`PC-II`, Release `v1.6.0`) across the Zenodo DataCite registry (`+ MANIFEST.sha256`), Paper #08's Palomar `formalization.yaml` `v0.4` (`sources[0].id` / `location`), [`papers/triadic_wreath_nauru/formalization/README.md`](papers/triadic_wreath_nauru/formalization/README.md), [`papers/triadic_wreath_nauru/README.md`](papers/triadic_wreath_nauru/README.md), [`papers/README.md`](papers/README.md), [`README.md`](README.md), and [`PROVENANCE.md`](PROVENANCE.md), preparing [`papers/triadic_wreath_nauru/formalization/`](papers/triadic_wreath_nauru/formalization/) for immediate Palomar Registry submission and standalone Zenodo Preprint DOI minting. Zero manuscript or Lean source edits (`v1.6.0` remains latest release per Rule 11).
+
 ## [1.6.0] - 2026-12-03
 
 ### Added & Changed — Paper #08 (`PC-II` `v1.6.0`) Self-Contained Mathlib4 (`v4.36.0`) + 3-Kernel Palomar Formalization Companion & `POLICY.md §5.7` Editorial Graduation
