@@ -190,7 +190,7 @@ theorem minkowski_isHermiteBound (d : ℕ) (hd : 1 ≤ d) :
 
 theorem exists_integralBasis_zero_eq_one (K : Type*) [Field K] [NumberField K]
     (hn : 1 ≤ Module.finrank ℚ K) :
-    ∃ b : Module.Basis (Fin (Module.finrank ℚ K)) ℤ (𝓞 K), b ⟨0, by omega⟩ = 1 := by
+    ∃ b : Module.Basis (Fin (Module.finrank ℚ K)) ℤ (𝓞 K), b ⟨0, hn⟩ = 1 := by
   sorry
 
 theorem hunter_theorem_of_hermiteBound (K : Type*) [Field K] [NumberField K] [IsTotallyReal K]

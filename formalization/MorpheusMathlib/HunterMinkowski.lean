@@ -327,7 +327,7 @@ variable (K : Type*) [Field K] [NumberField K]
 /-- Every number field `K` of degree `n` admits an integral `ℤ`-basis
 `b : Basis (Fin n) ℤ (𝓞 K)` with `b ⟨0, _⟩ = 1`. -/
 theorem exists_integralBasis_zero_eq_one (hn : 1 ≤ finrank ℚ K) :
-    ∃ b : Basis (Fin (finrank ℚ K)) ℤ (𝓞 K), b ⟨0, by omega⟩ = 1 := by
+    ∃ b : Basis (Fin (finrank ℚ K)) ℤ (𝓞 K), b ⟨0, hn⟩ = 1 := by
   let Z1 : Submodule ℤ (𝓞 K) := Submodule.span ℤ {(1 : 𝓞 K)}
   have htf : Module.IsTorsionFree ℤ (𝓞 K ⧸ Z1) := by
     rw [Module.isTorsionFree_iff_smul_eq_zero]
