@@ -1,20 +1,25 @@
 module
 
+public import MorpheusMathlib.GroupOrders
+public import MorpheusMathlib.HermiteSylvester
+public import MorpheusMathlib.Paper15HermiteCerts
 public import MorpheusMathlib.Paper15PC8
 
 /-!
-# Palomar Proved Solution — Paper #15 (`PC-VIII`, `hexagon:2612.00249`)
+# Palomar Proved Solution — Paper #15 (`PC-VIII`, `hexagon:2612.00249v1`)
 
-Discharges all `22/22` theorems advertised in `Challenge.lean` by delegating to
-`MorpheusMathlib.Paper15PC8`, using only `[propext, Quot.sound, Classical.choice]`
-with zero `sorry`, zero `sorryAx`, and zero `Lean.ofReduceBool`.
+Discharges all `42/42` theorems advertised in `Challenge.lean` by delegating to
+`MorpheusMathlib.HermiteSylvester`, `MorpheusMathlib.GroupOrders`,
+`MorpheusMathlib.Paper15HermiteCerts`, and `MorpheusMathlib.Paper15PC8`, using
+only `[propext, Quot.sound, Classical.choice]` with zero `sorry`, zero `sorryAx`,
+and zero `Lean.ofReduceBool`.
 -/
 
 @[expose] public section
 
 namespace MorpheusPaper15
 
-open Polynomial
+open Matrix Polynomial
 
 def D_MAX : ℕ := 890007374
 
@@ -26,6 +31,217 @@ noncomputable def t2Cent {n : ℕ} (x : Fin n → ℝ) : ℝ :=
   ∑ i : Fin n, (x i - (∑ j : Fin n, x j) / (n : ℝ)) ^ 2
 
 def ghostA8Shadow (u : ℝ) : ℝ := u ^ 4 - 12 * u ^ 3 + 18 * u ^ 2 + 1
+
+def polyEsymmCoeff (f : Polynomial ℤ) (n j : ℕ) : ℤ :=
+  if j ≤ n then (-1 : ℤ) ^ j * f.coeff (n - j) else 0
+
+def newtonPowerSum (f : Polynomial ℤ) (n : ℕ) : ℕ → ℤ
+  | 0 => (n : ℤ)
+  | k + 1 =>
+    (-1 : ℤ) ^ (k + 2) * (k + 1 : ℤ) * polyEsymmCoeff f n (k + 1) -
+      ∑ j ∈ Finset.range k,
+        (-1 : ℤ) ^ (j + 1) * polyEsymmCoeff f n (j + 1) * newtonPowerSum f n (k - j)
+
+def polyHermiteMatrix (f : Polynomial ℤ) (n : ℕ) : Matrix (Fin n) (Fin n) ℤ :=
+  Matrix.of fun i j => newtonPowerSum f n (i.1 + j.1)
+
+private lemma polyEsymmCoeff_eq (f : Polynomial ℤ) (n j : ℕ) :
+    polyEsymmCoeff f n j = MorpheusMathlib.HermiteSylvester.polyEsymmCoeff f n j :=
+  rfl
+
+private lemma newtonPowerSum_eq (f : Polynomial ℤ) (n : ℕ) :
+    ∀ m : ℕ, newtonPowerSum f n m = MorpheusMathlib.HermiteSylvester.newtonPowerSum f n m := by
+  intro m
+  induction m using Nat.strong_induction_on with
+  | ind m ih =>
+    cases m with
+    | zero =>
+      simp [newtonPowerSum, MorpheusMathlib.HermiteSylvester.newtonPowerSum]
+    | succ k =>
+      simp only [newtonPowerSum, MorpheusMathlib.HermiteSylvester.newtonPowerSum,
+        polyEsymmCoeff_eq]
+      congr 1
+      refine Finset.sum_congr rfl fun j hj => ?_
+      simp only [Finset.mem_range] at hj
+      rw [ih (k - j) (by omega)]
+
+private lemma polyHermiteMatrix_eq (f : Polynomial ℤ) (n : ℕ) :
+    polyHermiteMatrix f n = MorpheusMathlib.HermiteSylvester.polyHermiteMatrix f n := by
+  ext i j
+  exact newtonPowerSum_eq f n (i.1 + j.1)
+
+-- ============================================================================
+-- A. Sylvester's Criterion & Hermite's Real-Root Theorem (1856) (`Tier F1`)
+-- ============================================================================
+
+theorem posDef_iff_leadingPrincipalMinors_pos {n : ℕ}
+    (M : Matrix (Fin n) (Fin n) ℝ) (hM : M.IsHermitian) :
+    M.PosDef ↔
+      ∀ (m : ℕ) (hm : m ≤ n),
+        0 < (M.submatrix (Fin.castLE hm) (Fin.castLE hm)).det :=
+  MorpheusMathlib.HermiteSylvester.posDef_iff_leadingPrincipalMinors_pos M hM
+
+theorem newtonPowerSum_eq_sum_pow {R : Type*} [CommRing R] {n : ℕ}
+    {f : Polynomial ℤ} {x : Fin n → R}
+    (hsplit : f.map (Int.castRingHom R) = ∏ k : Fin n, (X - C (x k))) :
+    ∀ m : ℕ, (newtonPowerSum f n m : R) = ∑ k : Fin n, (x k) ^ m := fun m => by
+  rw [newtonPowerSum_eq]
+  exact MorpheusMathlib.HermiteSylvester.newtonPowerSum_eq_sum_pow hsplit m
+
+theorem polyHermiteMatrix_map_eq_vandermonde {R : Type*} [CommRing R] {n : ℕ}
+    {f : Polynomial ℤ} {x : Fin n → R}
+    (hsplit : f.map (Int.castRingHom R) = ∏ k : Fin n, (X - C (x k))) :
+    (polyHermiteMatrix f n).map (Int.castRingHom R) =
+      (Matrix.vandermonde x)ᵀ * Matrix.vandermonde x := by
+  rw [polyHermiteMatrix_eq]
+  exact MorpheusMathlib.HermiteSylvester.polyHermiteMatrix_map_eq_vandermonde hsplit
+
+theorem polyHermiteMatrix_det_eq_vandermonde_sq {R : Type*} [CommRing R] {n : ℕ}
+    {f : Polynomial ℤ} {x : Fin n → R}
+    (hsplit : f.map (Int.castRingHom R) = ∏ k : Fin n, (X - C (x k))) :
+    ((polyHermiteMatrix f n).det : R) = (Matrix.vandermonde x).det ^ 2 := by
+  rw [polyHermiteMatrix_eq]
+  exact MorpheusMathlib.HermiteSylvester.polyHermiteMatrix_det_eq_vandermonde_sq hsplit
+
+theorem splits_real_and_separable_iff_hermiteMatrix_posDef {n : ℕ}
+    {f : Polynomial ℤ} (hf_monic : f.Monic) (hf_deg : f.natDegree = n) :
+    ((f.map (Int.castRingHom ℝ)).Splits ∧ (f.map (Int.castRingHom ℝ)).Separable) ↔
+      ((polyHermiteMatrix f n).map (Int.castRingHom ℝ)).PosDef := by
+  rw [polyHermiteMatrix_eq]
+  exact MorpheusMathlib.HermiteSylvester.splits_real_and_separable_iff_hermiteMatrix_posDef
+    hf_monic hf_deg
+
+theorem splits_real_and_separable_iff_leadingPrincipalMinors_pos {n : ℕ}
+    {f : Polynomial ℤ} (hf_monic : f.Monic) (hf_deg : f.natDegree = n) :
+    ((f.map (Int.castRingHom ℝ)).Splits ∧ (f.map (Int.castRingHom ℝ)).Separable) ↔
+      ∀ (m : ℕ) (hm : m ≤ n),
+        0 < ((polyHermiteMatrix f n).submatrix (Fin.castLE hm) (Fin.castLE hm)).det := by
+  rw [polyHermiteMatrix_eq]
+  exact MorpheusMathlib.HermiteSylvester.splits_real_and_separable_iff_leadingPrincipalMinors_pos
+    hf_monic hf_deg
+
+-- ============================================================================
+-- B. Canonical Mathlib4 Finite Group Orders (`GL_3(𝔽_2)`, `AGL_3(2)`)
+-- ============================================================================
+
+theorem card_GL3_ZMod2 : Nat.card (GL (Fin 3) (ZMod 2)) = 168 :=
+  MorpheusMathlib.GroupOrders.card_GL3_ZMod2
+
+theorem card_AGL3_2 :
+    Nat.card ((Fin 3 → ZMod 2) ≃ᵃ[ZMod 2] (Fin 3 → ZMod 2)) = 1344 :=
+  MorpheusMathlib.GroupOrders.card_AGL3_2
+
+theorem not_five_dvd_card_GL3_ZMod2 : ¬ (5 ∣ Nat.card (GL (Fin 3) (ZMod 2))) :=
+  MorpheusMathlib.GroupOrders.not_five_dvd_card_GL3_ZMod2
+
+theorem not_five_dvd_card_AGL3_2 :
+    ¬ (5 ∣ Nat.card ((Fin 3 → ZMod 2) ≃ᵃ[ZMod 2] (Fin 3 → ZMod 2))) :=
+  MorpheusMathlib.GroupOrders.not_five_dvd_card_AGL3_2
+
+-- ============================================================================
+-- C. Paper #15 (`PC-VIII`) Hermite–Sylvester Total-Reality & Ghost Certifications
+-- ============================================================================
+
+theorem neg_m51_ghost8_not_totallyReal :
+    let f : Polynomial ℤ :=
+      X ^ 8 - X ^ 7 - C 11 * X ^ 6 + C 8 * X ^ 5 + C 36 * X ^ 4 -
+        C 5 * X ^ 3 - C 43 * X ^ 2 - C 20 * X - C 2
+    ¬ ((f.map (Int.castRingHom ℝ)).Splits ∧ (f.map (Int.castRingHom ℝ)).Separable) ∧
+    (polyHermiteMatrix f 8).det = 883515116 := by
+  dsimp only
+  rw [polyHermiteMatrix_eq]
+  exact MorpheusMathlib.Paper15HermiteCerts.ghost8_not_totallyReal_and_disc
+
+theorem neg_m51_ghost15_not_totallyReal :
+    let f : Polynomial ℤ :=
+      X ^ 8 - C 2 * X ^ 7 - C 9 * X ^ 6 + C 7 * X ^ 5 + C 23 * X ^ 4 -
+        C 11 * X ^ 2 - C 4 * X - C 1
+    ¬ ((f.map (Int.castRingHom ℝ)).Splits ∧ (f.map (Int.castRingHom ℝ)).Separable) ∧
+    (polyHermiteMatrix f 8).det = 470096045201 := by
+  dsimp only
+  rw [polyHermiteMatrix_eq]
+  exact MorpheusMathlib.Paper15HermiteCerts.ghost15_not_totallyReal_and_disc
+
+theorem neg_m51_ghostA8_not_totallyReal :
+    let f : Polynomial ℤ := X ^ 8 - C 12 * X ^ 6 + C 18 * X ^ 4 + C 1
+    ¬ ((f.map (Int.castRingHom ℝ)).Splits ∧ (f.map (Int.castRingHom ℝ)).Separable) ∧
+    (polyHermiteMatrix f 8).det = 931427428335616 := by
+  dsimp only
+  rw [polyHermiteMatrix_eq]
+  exact MorpheusMathlib.Paper15HermiteCerts.ghostA8_not_totallyReal_and_disc
+
+theorem neg_m52_trapFP_not_totallyReal :
+    let f : Polynomial ℤ :=
+      X ^ 8 - C 4 * X ^ 7 - C 8 * X ^ 6 + C 42 * X ^ 5 + C 3 * X ^ 4 -
+        C 127 * X ^ 3 + C 73 * X ^ 2 + C 91 * X - C 70
+    ¬ ((f.map (Int.castRingHom ℝ)).Splits ∧ (f.map (Int.castRingHom ℝ)).Separable) ∧
+    (polyHermiteMatrix f 8).det = -12133916763248063 := by
+  dsimp only
+  rw [polyHermiteMatrix_eq]
+  exact MorpheusMathlib.Paper15HermiteCerts.negM52TrapFP_not_totallyReal_and_disc
+
+theorem neg_m52_trapFR_totallyReal :
+    let f : Polynomial ℤ :=
+      X ^ 8 + X ^ 7 - C 14 * X ^ 6 - C 10 * X ^ 5 + C 45 * X ^ 4 +
+        C 21 * X ^ 3 - C 46 * X ^ 2 - C 8 * X + C 11
+    ((f.map (Int.castRingHom ℝ)).Splits ∧ (f.map (Int.castRingHom ℝ)).Separable) ∧
+    (polyHermiteMatrix f 8).det = 13929177795947729 := by
+  dsimp only
+  rw [polyHermiteMatrix_eq]
+  exact MorpheusMathlib.Paper15HermiteCerts.negM52TrapFR_totallyReal_and_disc
+
+theorem pohst7_totallyReal :
+    let f : Polynomial ℤ :=
+      X ^ 7 - X ^ 6 - C 6 * X ^ 5 + C 4 * X ^ 4 + C 10 * X ^ 3 - C 4 * X ^ 2 - C 4 * X + C 1
+    ((f.map (Int.castRingHom ℝ)).Splits ∧ (f.map (Int.castRingHom ℝ)).Separable) ∧
+    (polyHermiteMatrix f 7).det = 20134393 := by
+  dsimp only
+  rw [polyHermiteMatrix_eq]
+  exact MorpheusMathlib.Paper15HermiteCerts.pohst7_totallyReal_and_disc
+
+theorem q17_totallyReal :
+    let f : Polynomial ℤ :=
+      X ^ 8 + X ^ 7 - C 7 * X ^ 6 - C 6 * X ^ 5 + C 15 * X ^ 4 +
+        C 10 * X ^ 3 - C 10 * X ^ 2 - C 4 * X + C 1
+    ((f.map (Int.castRingHom ℝ)).Splits ∧ (f.map (Int.castRingHom ℝ)).Separable) ∧
+    (polyHermiteMatrix f 8).det = 410338673 := by
+  dsimp only
+  rw [polyHermiteMatrix_eq]
+  exact MorpheusMathlib.Paper15HermiteCerts.q17_totallyReal_and_disc
+
+theorem f29737_totallyReal :
+    let f : Polynomial ℤ :=
+      X ^ 7 - C 2 * X ^ 6 - C 15 * X ^ 5 + C 18 * X ^ 4 + C 49 * X ^ 3 +
+        C 2 * X ^ 2 - C 29 * X - C 11
+    ((f.map (Int.castRingHom ℝ)).Splits ∧ (f.map (Int.castRingHom ℝ)).Separable) ∧
+    (polyHermiteMatrix f 7).det = 43330169281 := by
+  dsimp only
+  rw [polyHermiteMatrix_eq]
+  exact MorpheusMathlib.Paper15HermiteCerts.f29737_totallyReal_and_disc
+
+theorem track1_hit1_totallyReal :
+    let f : Polynomial ℤ :=
+      X ^ 8 - X ^ 7 - C 11 * X ^ 6 + C 4 * X ^ 5 + C 28 * X ^ 4 -
+        C 7 * X ^ 3 - C 13 * X ^ 2 + C 2 * X + C 1
+    ((f.map (Int.castRingHom ℝ)).Splits ∧ (f.map (Int.castRingHom ℝ)).Separable) ∧
+    (polyHermiteMatrix f 8).det = 227062598912 := by
+  dsimp only
+  rw [polyHermiteMatrix_eq]
+  exact MorpheusMathlib.Paper15HermiteCerts.track1Hit1_totallyReal_and_disc
+
+theorem track2_hit09_global_min_totallyReal :
+    let f : Polynomial ℤ :=
+      X ^ 8 - X ^ 7 - C 12 * X ^ 6 + C 12 * X ^ 5 + C 37 * X ^ 4 -
+        C 27 * X ^ 3 - C 38 * X ^ 2 + C 16 * X + C 8
+    ((f.map (Int.castRingHom ℝ)).Splits ∧ (f.map (Int.castRingHom ℝ)).Separable) ∧
+    (polyHermiteMatrix f 8).det = 14505858940928 := by
+  dsimp only
+  rw [polyHermiteMatrix_eq]
+  exact MorpheusMathlib.Paper15HermiteCerts.track2Hit09_totallyReal_and_disc
+
+-- ============================================================================
+-- D. Paper #15 (`PC-VIII`) Real-Analytic, Polynomial, Prime & Corridor Theorems
+-- ============================================================================
 
 -- 1. Centered Minkowski Energy & Real-Analytic Hunter–Schur Laws (`thm:slicing`)
 
@@ -104,7 +320,7 @@ theorem deg7_f29737_mod13_and_a7_obstruction :
     ((X ^ 7 - 2 * X ^ 6 - 15 * X ^ 5 + 18 * X ^ 4 + 49 * X ^ 3 + 2 * X ^ 2 - 29 * X - C 11 :
         Polynomial ℤ).map (Int.castRingHom (ZMod 13))) =
       (X - C 1) * (X - C 4) * (X ^ 5 + 3 * X ^ 4 + 9 * X ^ 3 + 12 * X ^ 2 + 8 * X + C 7) ∧
-    ¬ (5 ∣ 168) ∧
+    ¬ (5 ∣ Nat.card (GL (Fin 3) (ZMod 2))) ∧
     (5 ∣ Fintype.card (alternatingGroup (Fin 7))) :=
   MorpheusMathlib.Paper15PC8.deg7_f29737_mod13_and_a7_obstruction
 
@@ -121,7 +337,7 @@ theorem m13_nat_prime_and_semiprime_rigidity :
     1567 ^ 2 < 20134393 :=
   MorpheusMathlib.Paper15PC8.m13_nat_prime_and_semiprime_rigidity
 
--- 5. Track B Degree-8 `E_7` Closure & Even-Octic Imprimitivity (`thm:complete-50of50`, `cor:pure-arith`)
+-- 5. Track B Degree-8 `E_7` Closure & Even-Octic Symmetry (`thm:complete-50of50`, `cor:pure-arith`)
 
 theorem sq115_hit4_not_irreducible :
     ¬ Irreducible
@@ -139,7 +355,7 @@ theorem track1_and_track2_round2_gap_ratios :
     (43330169281 : ℝ) / (D_MAX : ℝ) > 48.68 :=
   MorpheusMathlib.Paper15PC8.track1_and_track2_round2_gap_ratios
 
--- 6. Preserved Negatives `NEG-M51` & `NEG-M52` over `ℝ` (`thm:neg-m51-m52`)
+-- 6. Direct Real-Analytic Vieta Refutation of `ghostA8` (`thm:neg-m51-m52`)
 
 theorem neg_m51_ghostA8_shadow_pos_le_three_halves (u : ℝ) (hu : u ≤ 3 / 2) :
     1 ≤ ghostA8Shadow u :=
@@ -157,14 +373,14 @@ theorem neg_m51_ghostA8_not_five_distinct_real_roots (x1 x2 x3 x4 x5 : ℝ)
     (hz3 : ghostA8Shadow (x3 ^ 2) = 0) (hz4 : ghostA8Shadow (x4 ^ 2) = 0)
     (hz5 : ghostA8Shadow (x5 ^ 2) = 0) :
     False :=
-  MorpheusMathlib.Paper15PC8.neg_m51_ghostA8_not_five_distinct_real_roots x1 x2 x3 x4 x5
-    h12 h23 h34 h45 hz1 hz2 hz3 hz4 hz5
+  MorpheusMathlib.Paper15PC8.neg_m51_ghostA8_not_five_distinct_real_roots
+    x1 x2 x3 x4 x5 h12 h23 h34 h45 hz1 hz2 hz3 hz4 hz5
 
--- 7. Grand `50/50` Closure Partition & Canonical Group Orders (`thm:grand`)
+-- 7. Canonical Mathlib4 Group Orders & Corridor Inequalities (`thm:grand`)
 
-theorem grand_50of50_partition_and_group_orders :
-    (43 + 2 + 2 + 1 + 2 : ℕ) = 50 ∧
-    8 * 168 = 1344 ∧
+theorem canonical_group_orders_and_corridor_bounds :
+    Nat.card (GL (Fin 3) (ZMod 2)) = 168 ∧
+    Nat.card ((Fin 3 → ZMod 2) ≃ᵃ[ZMod 2] (Fin 3 → ZMod 2)) = 1344 ∧
     Fintype.card (alternatingGroup (Fin 8)) = 20160 ∧
     Fintype.card (Equiv.Perm (Fin 8)) = 40320 ∧
     D_MIN_R7 < D_MIN_PC7 ∧
@@ -172,7 +388,7 @@ theorem grand_50of50_partition_and_group_orders :
     D_MAX < 14165877872 ∧
     (14165877872 : ℕ) < 43330169281 ∧
     (43330169281 : ℕ) < 56547121408 :=
-  MorpheusMathlib.Paper15PC8.grand_50of50_partition_and_group_orders
+  MorpheusMathlib.Paper15PC8.canonical_group_orders_and_corridor_bounds
 
 end MorpheusPaper15
 

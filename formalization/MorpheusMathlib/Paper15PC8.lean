@@ -12,15 +12,17 @@ public import Mathlib.Tactic.NormNum.Prime
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.FieldSimp
+public import MorpheusMathlib.GroupOrders
 
 /-!
 # Paper #15 (`PC-VIII`): Mathlib4 End-to-End Formalization Bridges
 
 Upgrades the symbolic, real-analytic, polynomial-ring, prime-number, and
-group-theoretic bridges of Paper #15 (*Complete 50/50 Unconditional Zero-GRH
+group-theoretic theorems of Paper #15 (*Complete 50/50 Unconditional Zero-GRH
 Closure of Totally Real Degree-8 Nauru Free-Core Fields*) directly onto
 Mathlib4's canonical definitions (`ℝ`, `Real.rpow`, `Polynomial ℤ`, `ZMod p`,
-`Nat.Prime`, `Irreducible`, `Equiv.Perm`, `alternatingGroup`).
+`Nat.Prime`, `Irreducible`, `GL (Fin 3) (ZMod 2)`, `AffineEquiv`, `Equiv.Perm`,
+`alternatingGroup`).
 
 Covers all 8 numbered statements of `complete_deg8_nauru_closure.tex`:
 - `thm:slicing` (real `T_2^cent` invariance, all-degree `ℝ^n` Laguerre–Samuelson
@@ -28,13 +30,15 @@ Covers all 8 numbered statements of `complete_deg8_nauru_closure.tex`:
 - `prop:luts` (exact real `2`-inert `T_2^cent` `1/4`-scaling, `Polynomial ℤ → ZMod p` root barrier)
 - `lem:euler` (literal real-analytic `(1 - 1/p^2)^(2/3) < 1 - 2/(3p^2)` for every `p ≥ 2`)
 - `thm:agl3` (`M_13` `Nat.Prime` rigidity, `¬ Irreducible` for Hits #2 & #6 in `Polynomial ℤ`,
-  `f_29737 mod 13` factorization in `Polynomial (ZMod 13)`, `5 ∤ 168` vs `5 ∣ |A_7|`)
+  `f_29737 mod 13` factorization in `Polynomial (ZMod 13)`, `5 ∤ |GL_3(𝔽_2)|` vs `5 ∣ |A_7|`)
 - `thm:complete-50of50` (`¬ Irreducible` for `SQ115` Hit #4 in `Polynomial ℤ`, universal
   even-octic `q.comp (X^2)` symmetry, Round-2 discriminant gap)
 - `cor:pure-arith` (Track-1 `9/9` Round-2 margin `> 63 * D_MAX`)
 - `thm:neg-m51-m52` (real-analytic proof over `ℝ` that `ghostA8 = x^8 - 12x^6 + 18x^4 + 1`
-  has strictly at most `4` real roots, plus `NEG-M52` `2^127` overflow ceiling)
-- `thm:grand` (`50/50` disjoint partition & canonical group orders `|AGL_3(2)|, |A_8|, |S_8|`)
+  has strictly at most `4` real roots; paired with universal Hermite–Sylvester certification
+  of all 3 `NEG-M51` ghosts and both `NEG-M52` traps in `MorpheusMathlib.Paper15HermiteCerts`)
+- `thm:grand` (canonical Mathlib4 group orders `|GL_3(𝔽_2)| = 168`, `|AGL_3(2)| = 1,344`,
+  `|A_8| = 20,160`, `|S_8| = 40,320`, and strict corridor-to-Round-2 ordering)
 -/
 
 @[expose] public section
@@ -423,27 +427,26 @@ theorem deg7_hit6_not_irreducible :
     omega
 
 /-- `thm:agl3` (Table 2, Hit #4 `f_29737`): Exact factorization in `Polynomial (ZMod 13)`
-plus Galois-order obstruction `5 ∤ 168 = |PSL_2(7)|` vs. `5 ∣ |A_7| = 2,520`. -/
+plus canonical Mathlib4 Galois-order obstruction `5 ∤ |GL_3(𝔽_2)| = 168` vs. `5 ∣ |A_7| = 2,520`. -/
 theorem deg7_f29737_mod13_and_a7_obstruction :
     ((X ^ 7 - 2 * X ^ 6 - 15 * X ^ 5 + 18 * X ^ 4 + 49 * X ^ 3 + 2 * X ^ 2 - 29 * X - C 11 :
         Polynomial ℤ).map (Int.castRingHom (ZMod 13))) =
       (X - C 1) * (X - C 4) * (X ^ 5 + 3 * X ^ 4 + 9 * X ^ 3 + 12 * X ^ 2 + 8 * X + C 7) ∧
-    ¬ (5 ∣ 168) ∧
+    ¬ (5 ∣ Nat.card (GL (Fin 3) (ZMod 2))) ∧
     (5 ∣ Fintype.card (alternatingGroup (Fin 7))) := by
-  refine ⟨?_, by decide, ?_⟩
-  · simp only [map_ofNat, map_one, Polynomial.map_sub, Polynomial.map_add, Polynomial.map_mul,
-      Polynomial.map_pow, Polynomial.map_X, Polynomial.map_ofNat]
-    have h13 : (13 : Polynomial (ZMod 13)) = 0 := by
-      rw [← map_ofNat (C : ZMod 13 →+* Polynomial (ZMod 13)) 13,
-        show (13 : ZMod 13) = 0 by decide, map_zero]
-    calc (X ^ 7 - 2 * X ^ 6 - 15 * X ^ 5 + 18 * X ^ 4 + 49 * X ^ 3 + 2 * X ^ 2 - 29 * X - 11 :
-            Polynomial (ZMod 13))
-        = (X - 1) * (X - 4) * (X ^ 5 + 3 * X ^ 4 + 9 * X ^ 3 + 12 * X ^ 2 + 8 * X + 7)
-          + 13 * (-X ^ 5 + 3 * X ^ 4 + 5 * X ^ 3 - X ^ 2 - 2 * X - 3) := by ring
-      _ = (X - 1) * (X - 4) * (X ^ 5 + 3 * X ^ 4 + 9 * X ^ 3 + 12 * X ^ 2 + 8 * X + 7) := by
-          rw [h13]; ring
-  · rw [card_alternatingGroup, Fintype.card_fin]
-    decide
+  refine ⟨?_, MorpheusMathlib.GroupOrders.not_five_dvd_card_GL3_ZMod2,
+    MorpheusMathlib.GroupOrders.card_A7_and_five_dvd.2⟩
+  simp only [map_ofNat, map_one, Polynomial.map_sub, Polynomial.map_add, Polynomial.map_mul,
+    Polynomial.map_pow, Polynomial.map_X, Polynomial.map_ofNat]
+  have h13 : (13 : Polynomial (ZMod 13)) = 0 := by
+    rw [← map_ofNat (C : ZMod 13 →+* Polynomial (ZMod 13)) 13,
+      show (13 : ZMod 13) = 0 by decide, map_zero]
+  calc (X ^ 7 - 2 * X ^ 6 - 15 * X ^ 5 + 18 * X ^ 4 + 49 * X ^ 3 + 2 * X ^ 2 - 29 * X - 11 :
+          Polynomial (ZMod 13))
+      = (X - 1) * (X - 4) * (X ^ 5 + 3 * X ^ 4 + 9 * X ^ 3 + 12 * X ^ 2 + 8 * X + 7)
+        + 13 * (-X ^ 5 + 3 * X ^ 4 + 5 * X ^ 3 - X ^ 2 - 2 * X - 3) := by ring
+    _ = (X - 1) * (X - 4) * (X ^ 5 + 3 * X ^ 4 + 9 * X ^ 3 + 12 * X ^ 2 + 8 * X + 7) := by
+        rw [h13]; ring
 
 /-- `thm:agl3`: Genuine Mathlib `Nat.Prime` certification of all `6` primes and all `7`
 semiprimes of `M_13`, establishing `max proper divisor = 1,567` and `1,567^2 < 20,134,393`. -/
@@ -663,15 +666,16 @@ theorem neg_m51_ghostA8_not_five_distinct_real_roots (x1 x2 x3 x4 x5 : ℝ)
       (sq_lt_sq_of_pos_lt hgt h34) (sq_lt_sq_of_pos_lt (lt_trans hgt h34) h45) hz3 hz4 hz5
 
 -- ============================================================================
--- 7. Grand `50/50` Closure Partition & Canonical Group Orders (`thm:grand`)
+-- 7. Canonical Mathlib4 Group Orders & Corridor Inequalities (`thm:grand`)
 -- ============================================================================
 
-/-- `thm:grand`: Complete `50/50` transitive degree-8 partition, exact Mathlib canonical
-group orders (`|A_8| = 20,160`, `|S_8| = 40,320`, `|AGL_3(2)| = 8 * 168 = 1,344`), and
-strict corridor-to-Round-2 ordering. -/
-theorem grand_50of50_partition_and_group_orders :
-    (43 + 2 + 2 + 1 + 2 : ℕ) = 50 ∧
-    8 * 168 = 1344 ∧
+/-- `thm:grand`: Exact canonical Mathlib4 finite-group orders (`|GL_3(𝔽_2)| = 168`,
+`|AGL_3(2)| = 1,344`, `|A_8| = 20,160`, `|S_8| = 40,320`) and strict ordering
+between the degree-8 Nauru Zero-GRH corridor `[D_MIN_R7, D_MAX]` and the
+Round-2 field-discriminant floors (`14.17B`, `43.33B`, `56.55B`). -/
+theorem canonical_group_orders_and_corridor_bounds :
+    Nat.card (GL (Fin 3) (ZMod 2)) = 168 ∧
+    Nat.card ((Fin 3 → ZMod 2) ≃ᵃ[ZMod 2] (Fin 3 → ZMod 2)) = 1344 ∧
     Fintype.card (alternatingGroup (Fin 8)) = 20160 ∧
     Fintype.card (Equiv.Perm (Fin 8)) = 40320 ∧
     D_MIN_R7 < D_MIN_PC7 ∧
@@ -679,9 +683,11 @@ theorem grand_50of50_partition_and_group_orders :
     D_MAX < 14165877872 ∧
     (14165877872 : ℕ) < 43330169281 ∧
     (43330169281 : ℕ) < 56547121408 := by
-  refine ⟨by decide, by decide, ?_, ?_, by decide, by decide, by decide, by decide, by decide⟩
-  · rw [card_alternatingGroup, Fintype.card_fin]; decide
-  · rw [Fintype.card_perm, Fintype.card_fin]; decide
+  exact ⟨MorpheusMathlib.GroupOrders.card_GL3_ZMod2,
+    MorpheusMathlib.GroupOrders.card_AGL3_2,
+    MorpheusMathlib.GroupOrders.card_A8_and_S8.1,
+    MorpheusMathlib.GroupOrders.card_A8_and_S8.2,
+    by decide, by decide, by decide, by decide, by decide⟩
 
 end MorpheusMathlib.Paper15PC8
 

@@ -4,14 +4,18 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Algebra.Quaternion
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import MorpheusMathlib.GroupOrders
+public import MorpheusMathlib.HermiteSylvester
+public import MorpheusMathlib.Paper15HermiteCerts
 public import MorpheusMathlib.Paper15PC8
 
 /-!
 # Morpheus Mathlib4 Companion Formalization (`MorpheusMathlib`)
 
-Bridges Morpheus's 16 zero-Mathlib Lean 4.36.0 kernel oracles to Mathlib4's
-canonical definitions (`ℝ`, `Real.log`, `QuaternionAlgebra`, `alternatingGroup`,
-`Equiv.Perm`, `Polynomial`, `NumberField`).
+Establishes end-to-end Mathlib4 (`v4.36.0`) research theorems and bridges across
+Morpheus's canonical types (`ℝ`, `ℂ`, `Real.log`, `QuaternionAlgebra`, `GL (Fin 3) (ZMod 2)`,
+`AffineEquiv`, `alternatingGroup`, `Equiv.Perm`, `Matrix.PosDef`, `Polynomial.Splits`,
+`Polynomial.Separable`, `NumberField`).
 -/
 
 @[expose] public section

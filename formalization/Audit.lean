@@ -5,9 +5,11 @@ public import MorpheusMathlib
 /-!
 # Compile-Time Axiom Audit (`Audit`)
 
-Verifies that every bridge theorem in `MorpheusMathlib` and `MorpheusMathlib.Paper15PC8`
-uses only standard Lean kernel axioms (`propext`, `Classical.choice`, `Quot.sound`) with
-zero `sorryAx` and zero `Lean.ofReduceBool`.
+Verifies that every theorem across `MorpheusMathlib`, `MorpheusMathlib.GroupOrders`,
+`MorpheusMathlib.HermiteSylvester`, `MorpheusMathlib.Paper15HermiteCerts`, and
+`MorpheusMathlib.Paper15PC8` uses only standard Lean kernel axioms
+(`propext`, `Classical.choice`, `Quot.sound`) with zero `sorryAx` and zero
+`Lean.ofReduceBool`.
 -/
 
 -- Root companion bridges (7)
@@ -19,7 +21,62 @@ zero `sorryAx` and zero `Lean.ofReduceBool`.
 #print axioms MorpheusMathlib.deg8_card_A8
 #print axioms MorpheusMathlib.deg7_card_A7
 
--- Paper #15 (PC-VIII) end-to-end Mathlib4 bridges (22)
+-- Canonical finite group orders (6)
+#print axioms MorpheusMathlib.GroupOrders.card_GL3_ZMod2
+#print axioms MorpheusMathlib.GroupOrders.card_AGL3_2
+#print axioms MorpheusMathlib.GroupOrders.not_five_dvd_card_GL3_ZMod2
+#print axioms MorpheusMathlib.GroupOrders.not_five_dvd_card_AGL3_2
+#print axioms MorpheusMathlib.GroupOrders.card_A7_and_five_dvd
+#print axioms MorpheusMathlib.GroupOrders.card_A8_and_S8
+
+-- Universal Sylvester Criterion & Hermite Real-Root Theorem (1856) (10)
+#print axioms MorpheusMathlib.HermiteSylvester.posDef_iff_leadingPrincipalMinors_pos
+#print axioms MorpheusMathlib.HermiteSylvester.posDef_iff_of_ldlt
+#print axioms MorpheusMathlib.HermiteSylvester.posDef_and_det_of_rat_ldlt
+#print axioms MorpheusMathlib.HermiteSylvester.newtonPowerSum_eq_sum_pow
+#print axioms MorpheusMathlib.HermiteSylvester.polyHermiteMatrix_map_eq_vandermonde
+#print axioms MorpheusMathlib.HermiteSylvester.polyHermiteMatrix_det_eq_vandermonde_sq
+#print axioms MorpheusMathlib.HermiteSylvester.splits_real_and_separable_iff_hermiteMatrix_posDef
+#print axioms MorpheusMathlib.HermiteSylvester.splits_real_and_separable_iff_leadingPrincipalMinors_pos
+#print axioms MorpheusMathlib.HermiteSylvester.splits_real_and_separable_iff_of_rat_ldlt
+#print axioms MorpheusMathlib.HermiteSylvester.splits_real_and_separable_and_det_of_checkCongruenceList
+
+-- Paper #15 (PC-VIII) Hermite-Sylvester total-reality & ghost certificates (33)
+#print axioms MorpheusMathlib.Paper15HermiteCerts.ghost8_not_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.ghost15_not_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.ghostA8_not_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.negM52TrapFP_not_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.negM52TrapFR_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.pohst7_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.q17_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.q32_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.q60_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.q29Deg7_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.f29737_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track1Hit1_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track1Hit2_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track1Hit3_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track1Hit4_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track1Hit5_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track1Hit6_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track1Hit7_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track1Hit8_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track1Hit9_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track2Hit01_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track2Hit02_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track2Hit03_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track2Hit04_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track2Hit05_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track2Hit06_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track2Hit07_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track2Hit08_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track2Hit09_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track2Hit10_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track2Hit11_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track2Hit12_totallyReal_and_disc
+#print axioms MorpheusMathlib.Paper15HermiteCerts.track2Hit13_totallyReal_and_disc
+
+-- Paper #15 (PC-VIII) real-analytic, polynomial, prime & group-order theorems (22)
 #print axioms MorpheusMathlib.Paper15PC8.t2Cent_eq_sum_sq_sub
 #print axioms MorpheusMathlib.Paper15PC8.t2Cent_translate_invariant
 #print axioms MorpheusMathlib.Paper15PC8.t2Cent_neg_invariant
@@ -41,4 +98,4 @@ zero `sorryAx` and zero `Lean.ofReduceBool`.
 #print axioms MorpheusMathlib.Paper15PC8.neg_m51_ghostA8_shadow_pos_le_three_halves
 #print axioms MorpheusMathlib.Paper15PC8.neg_m51_ghostA8_shadow_at_most_two_real_roots
 #print axioms MorpheusMathlib.Paper15PC8.neg_m51_ghostA8_not_five_distinct_real_roots
-#print axioms MorpheusMathlib.Paper15PC8.grand_50of50_partition_and_group_orders
+#print axioms MorpheusMathlib.Paper15PC8.canonical_group_orders_and_corridor_bounds
