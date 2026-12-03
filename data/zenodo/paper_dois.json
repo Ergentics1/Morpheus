@@ -134,12 +134,11 @@
       "paper_id": "Paper #08 (PC-II)",
       "title": "Uniform Triadic Wreath Products, the Nauru Graph, and Dual-Prime D=6 Arithmeticity",
       "author": "Ergentics",
-      "version": "0.7.1",
-      "publication_date": "2026-11-27",
+      "version": "1.6.0",
+      "publication_date": "2026-12-03",
       "msc_2020": "Primary 11G18, 14G22, 05C50; Secondary 00A65, 11R52, 20E22",
       "keywords": [
         "uniform triadic transformations",
-        "wreath product",
         "Nauru graph",
         "Eisenstein honeycomb",
         "Ramanujan graph",
@@ -147,7 +146,8 @@
         "p-adic Mumford curve",
         "Lame amalgam",
         "Hurwitz quaternion algebra",
-        "SU(2) Wilson loop"
+        "non-congruence subgroup",
+        "Mathlib4"
       ],
       "tex_path": "papers/triadic_wreath_nauru/paper/triadic_wreath_nauru.tex",
       "pdf_path": "papers/triadic_wreath_nauru/paper/triadic_wreath_nauru.pdf",

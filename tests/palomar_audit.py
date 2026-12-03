@@ -572,32 +572,49 @@ def check_formalization_yaml_doc(
     return errors
 
 
-def check_palomar_package(root: pathlib.Path = ROOT) -> Tuple[bool, str, List[str]]:
-    """Run all static Palomar checks: repo-wide sources + comparator package + formalization.yaml."""
-    all_errors: List[str] = []
+def find_palomar_packages(root: pathlib.Path = ROOT) -> List[pathlib.Path]:
+    """Discover all Palomar comparator packages (directories with `comparator.json`), skipping `.git`/`.lake`."""
+    pkgs: List[pathlib.Path] = []
+    for directory, subdirectories, names in os.walk(root, followlinks=False):
+        subdirectories[:] = sorted(
+            name
+            for name in subdirectories
+            if name not in {".git", ".lake"} and not (pathlib.Path(directory) / name).is_symlink()
+        )
+        if "comparator.json" in names:
+            pkgs.append(pathlib.Path(directory))
+    # Deterministic order: top-level `formalization` first, then papers/* sorted by relative path
+    pkgs.sort(key=lambda p: (0 if p == root / "formalization" else 1, p.relative_to(root).as_posix()))
+    return pkgs
 
-    ok_src, msg_src, err_src = check_repo_lean_sources(root)
-    all_errors.extend(err_src)
 
-    fdir = root / "formalization"
+def check_single_palomar_package(
+    fdir: pathlib.Path,
+    root: pathlib.Path,
+    expected_license: str,
+) -> Tuple[List[str], str]:
+    """Validate one Palomar package directory (`comparator.json`, Challenge, Solution, `formalization.yaml`)."""
+    rel = fdir.relative_to(root).as_posix()
+    errors: List[str] = []
     cfg_path = fdir / "comparator.json"
     yaml_path = fdir / "formalization.yaml"
     manifest_path = fdir / "lake-manifest.json"
 
     if not manifest_path.is_file():
-        all_errors.append("formalization/lake-manifest.json missing (required by lake comparator sandbox)")
+        errors.append(f"{rel}/lake-manifest.json missing (required by lake comparator sandbox)")
 
     theorems: List[str] = []
+    ch_path = fdir / "Challenge.lean"
     if not cfg_path.is_file():
-        all_errors.append("formalization/comparator.json missing")
+        errors.append(f"{rel}/comparator.json missing")
     else:
         try:
             cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-            all_errors.append(f"formalization/comparator.json invalid JSON: {exc}")
+            errors.append(f"{rel}/comparator.json invalid JSON: {exc}")
             cfg = None
         if cfg is not None:
-            all_errors.extend(check_comparator_config_obj(cfg, "formalization/comparator.json"))
+            errors.extend(check_comparator_config_obj(cfg, f"{rel}/comparator.json"))
             if isinstance(cfg.get("theorem_names"), list):
                 theorems = [t for t in cfg["theorem_names"] if isinstance(t, str)]
             ch_mod = cfg.get("challenge_module", "Challenge")
@@ -605,47 +622,69 @@ def check_palomar_package(root: pathlib.Path = ROOT) -> Tuple[bool, str, List[st
             ch_path = fdir / f"{ch_mod.replace('.', '/')}.lean"
             sol_path = fdir / f"{sol_mod.replace('.', '/')}.lean"
             if not ch_path.is_file():
-                all_errors.append(f"formalization/{ch_path.name} missing")
+                errors.append(f"{rel}/{ch_path.name} missing")
             else:
                 raw_ch = ch_path.read_bytes()
-                all_errors.extend(
-                    check_challenge_text(raw_ch.decode("utf-8"), len(raw_ch), theorems, f"formalization/{ch_path.name}")
+                errors.extend(
+                    check_challenge_text(raw_ch.decode("utf-8"), len(raw_ch), theorems, f"{rel}/{ch_path.name}")
                 )
             if not sol_path.is_file():
-                all_errors.append(f"formalization/{sol_path.name} missing")
+                errors.append(f"{rel}/{sol_path.name} missing")
             else:
-                all_errors.extend(
-                    check_solution_text(sol_path.read_text(encoding="utf-8"), theorems, f"formalization/{sol_path.name}")
+                errors.extend(
+                    check_solution_text(sol_path.read_text(encoding="utf-8"), theorems, f"{rel}/{sol_path.name}")
                 )
 
-    lic_text = (root / "LICENSE").read_text(encoding="utf-8") if (root / "LICENSE").is_file() else ""
-    expected_license = "MIT" if "MIT License" in lic_text else "Apache-2.0"
-
     if not yaml_path.is_file():
-        all_errors.append("formalization/formalization.yaml missing")
+        errors.append(f"{rel}/formalization.yaml missing")
     else:
         try:
             doc = parse_simple_yaml(yaml_path.read_text(encoding="utf-8"))
         except Exception as exc:
-            all_errors.append(f"formalization/formalization.yaml parse failure: {exc}")
+            errors.append(f"{rel}/formalization.yaml parse failure: {exc}")
             doc = None
         if doc is not None:
-            all_errors.extend(
+            errors.extend(
                 check_formalization_yaml_doc(
                     doc,
                     expected_license=expected_license,
                     comparator_theorems=set(theorems) if theorems else None,
-                    label="formalization/formalization.yaml",
+                    label=f"{rel}/formalization.yaml",
                 )
             )
 
+    if errors or not ch_path.is_file():
+        return errors, f"{rel} FAIL"
+    ch_lines = physical_lines(ch_path.read_text(encoding="utf-8"))
+    ch_bytes = ch_path.stat().st_size
+    return [], f"{rel} ({ch_lines}L/{ch_bytes}B, {len(theorems)} theorems, 0 sorry)"
+
+
+def check_palomar_package(root: pathlib.Path = ROOT) -> Tuple[bool, str, List[str]]:
+    """Run all static Palomar checks: repo-wide sources + all discovered comparator packages."""
+    all_errors: List[str] = []
+
+    ok_src, msg_src, err_src = check_repo_lean_sources(root)
+    all_errors.extend(err_src)
+
+    pkgs = find_palomar_packages(root)
+    if not pkgs:
+        all_errors.append("No Palomar package (comparator.json) found in repository")
+
+    lic_text = (root / "LICENSE").read_text(encoding="utf-8") if (root / "LICENSE").is_file() else ""
+    expected_license = "MIT" if "MIT License" in lic_text else "Apache-2.0"
+
+    pkg_summaries: List[str] = []
+    for fdir in pkgs:
+        errs, summary = check_single_palomar_package(fdir, root, expected_license)
+        all_errors.extend(errs)
+        pkg_summaries.append(summary)
+
     if all_errors:
         return False, "; ".join(all_errors[:5]), all_errors
-    ch_lines = physical_lines((fdir / "Challenge.lean").read_text(encoding="utf-8"))
-    ch_bytes = (fdir / "Challenge.lean").stat().st_size
     return (
         True,
-        f"{msg_src}; Palomar Challenge ({ch_lines}L/{ch_bytes}B) vs Solution ({len(theorems)} theorems, 0 sorry) & formalization.yaml v0.4 PASS",
+        f"{msg_src}; {len(pkgs)} Palomar package(s) PASS: {' | '.join(pkg_summaries)}",
         [],
     )
 
@@ -792,7 +831,8 @@ def run_self_test() -> Tuple[bool, str]:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Morpheus Palomar Registry & Multi-Kernel Comparator Auditor")
     parser.add_argument("--self-test", action="store_true", help="Run static Palomar checks + 6 adversarial negative controls")
-    parser.add_argument("--run-comparator", action="store_true", help="Run live sandboxed lake comparator (Lean + nanoda_bin + con-ron)")
+    parser.add_argument("--run-comparator", action="store_true", help="Run live sandboxed lake comparator (Lean + nanoda_bin + con-ron) on all Palomar packages")
+    parser.add_argument("--package", default=None, help="Optional repo-relative Palomar package path to restrict --run-comparator")
     parser.add_argument("--paranoid", action="store_true", help="With --run-comparator, run all 6 bundled Lean kernels (--paranoid)")
     args = parser.parse_args(argv)
 
@@ -805,10 +845,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 1
 
     if args.run_comparator:
-        ok_cmp, msg_cmp = run_live_comparator(FORMALIZATION_DIR, paranoid=args.paranoid)
-        print(f"[{'PASS' if ok_cmp else 'FAIL'}] Palomar Live Comparator: {msg_cmp}")
-        if not ok_cmp:
-            return 1
+        if args.package:
+            targets = [ROOT / args.package]
+        else:
+            targets = find_palomar_packages(ROOT)
+        for pkg_dir in targets:
+            rel = pkg_dir.relative_to(ROOT).as_posix()
+            ok_cmp, msg_cmp = run_live_comparator(pkg_dir, paranoid=args.paranoid)
+            print(f"[{'PASS' if ok_cmp else 'FAIL'}] Palomar Live Comparator ({rel}): {msg_cmp}")
+            if not ok_cmp:
+                return 1
 
     return 0
 

@@ -638,7 +638,7 @@ def render_markdown(ledger: Dict[str, Any]) -> str:
         "",
         "<!-- DETERMINISTICALLY GENERATED FROM data/formalization/statement_ledger.json BY tests/formalization_audit.py --emit-md. DO NOT HAND-EDIT. -->",
         "",
-        "Machine-verified statement-to-proof traceability ledger linking canonical AMS `LaTeX` theorem statements directly to Morpheus's **zero-Mathlib Lean 4.36.0** kernel oracles, **Mathlib4 (`v4.36.0`)** companion formalization (`formalization/`), multi-plane compute gates (C++20 `FENV`, Pure Rust, Pure Python), and explicit trust-boundary disclosures (`NEG-W29` anti-facade discipline).",
+        "Machine-verified statement-to-proof traceability ledger linking canonical AMS `LaTeX` theorem statements directly to Morpheus's **zero-Mathlib Lean 4.36.0** kernel oracles, **Mathlib4 (`v4.36.0`)** companion formalizations (`formalization/`, `papers/*/formalization/`), multi-plane compute gates (C++20 `FENV`, Pure Rust, Pure Python), and explicit trust-boundary disclosures (`NEG-W29` anti-facade discipline).",
         "",
         f"- **Schema:** `v{ledger['schema_version']}` · **Toolchain:** `{ledger['lean_toolchain']}` · **Mathlib4:** `{ledger['mathlib_rev']}` (`{ledger['mathlib_commit'][:12]}`)",
         f"- **Keyed `SplitMix64` Ledger Seal:** `xor={xhex}` · `fnv={fhex}` · **License:** `{ledger['license']}`",
@@ -659,7 +659,7 @@ def render_markdown(ledger: Dict[str, Any]) -> str:
         c_set = {x["decl"] for s in stmts for x in s["zero_mathlib_lean"]}
         m_set = {x["decl"] for s in stmts for x in s["mathlib_lean"]}
         lines.append(
-            f"| **#{paper['paper_number']}** | `{paper['series_id']}` | `{len(stmts)}/{len(stmts)}` (`100%`) | `{f1}` | `{f2}` | `{len(c_set)}` theorems | `{len(m_set)}` bridges |"
+            f"| **#{paper['paper_number']}** | `{paper['series_id']}` | `{len(stmts)}/{len(stmts)}` (`100%`) | `{f1}` | `{f2}` | `{len(c_set)}` theorems | `{len(m_set)}` theorems |"
         )
 
     for paper in ledger["papers"]:
@@ -683,7 +683,13 @@ def render_markdown(ledger: Dict[str, Any]) -> str:
             m_n = len(s["mathlib_lean"])
             m_sym = sum(1 for x in s["mathlib_lean"] if x["symbolic"])
             cp = s["compute_planes"]
-            planes_str = f"Py `{','.join(g.split('_')[0] for g in cp['python_gates'])}` · Rust `{','.join(cp['rust_suites'])}` · C++ `{','.join(cp['cpp_gates'])}`"
+            plane_parts = [
+                f"Py `{','.join(g.split('_')[0] for g in cp['python_gates'])}`",
+                f"Rust `{','.join(cp['rust_suites'])}`",
+            ]
+            if cp.get("cpp_gates"):
+                plane_parts.append(f"C++ `{','.join(cp['cpp_gates'])}`")
+            planes_str = " · ".join(plane_parts)
             deps = ", ".join(f"`{d}`" for d in (s["depends_on"] + s["external_upstream"])) or "*(root)*"
             safe_title = s["title"].replace("|", "\\|")
             lines.append(

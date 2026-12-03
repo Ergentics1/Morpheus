@@ -103,6 +103,11 @@ William Stein, \emph{Modular forms, a computational approach}, Graduate Studies
 Toshikazu Sunada, \emph{$l$-functions in geometry and some applications},
   Lecture Notes in Mathematics \textbf{1201} (1986), 266--284.
 
+\bibitem{mathlib2020}
+{The mathlib Community}, \emph{The {L}ean mathematical library}, Proceedings of
+  the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs
+  (CPP 2020), ACM, 2020, pp.~367--381.
+
 \bibitem{cerednik1976}
 I.~V. \v{C}erednik, \emph{Uniformization of algebraic curves by discrete
   arithmetic subgroups of $\mathrm{PGL}_2(k_w)$ with compact quotient spaces},

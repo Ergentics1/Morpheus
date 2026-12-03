@@ -113,14 +113,13 @@ FROZEN_UNUSED_BIB_WAIVERS: Dict[str, Set[str]] = {
 }
 
 # Rule 5 grandfather list for POLICY.md §5.7 Title & Abstract Editorial Standard.
-# Strictly frozen to the 12 canonical manuscripts published through v1.5.1; every new
-# paper added to CANONICAL_PAPERS (#16+) automatically enters strict CI-5 enforcement.
+# Strictly non-expanding (graduated Paper #08 in v1.6.0: 12 -> 11 remaining legacy papers);
+# Paper #08 and every new paper added to CANONICAL_PAPERS (#16+) undergo strict CI-5 enforcement.
 LEGACY_EDITORIAL_WAIVERS: Set[str] = {
     "paper/prime-cadences.tex",
     "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.tex",
     "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.tex",
     "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.tex",
-    "papers/triadic_wreath_nauru/paper/triadic_wreath_nauru.tex",
     "papers/triadic_3adic_frontier/paper/triadic_3adic_frontier.tex",
     "papers/arithmetic_frontiers_closure/paper/arithmetic_frontiers_closure.tex",
     "papers/realquad_x02116_deg8/paper/realquad_x02116_deg8.tex",
@@ -630,9 +629,9 @@ def gate_ci5_latex_bibtex() -> Tuple[bool, str]:
     total_cites = 0
     enforced_editorial = 0
 
-    if len(LEGACY_EDITORIAL_WAIVERS) != 12:
+    if len(LEGACY_EDITORIAL_WAIVERS) != 11:
         errors.append(
-            f"LEGACY_EDITORIAL_WAIVERS must remain frozen at 12 historical papers (got {len(LEGACY_EDITORIAL_WAIVERS)})"
+            f"LEGACY_EDITORIAL_WAIVERS must remain frozen at 11 remaining legacy papers (got {len(LEGACY_EDITORIAL_WAIVERS)})"
         )
     ed_ok, ed_msg = _self_test_ci5_editorial()
     if not ed_ok:
@@ -872,7 +871,7 @@ def gate_ci9_code_data_separation() -> Tuple[bool, str]:
     scanned = 0
     for rel in git_tracked_files():
         is_maintained_code = rel.startswith(code_roots) or bool(
-            re.match(r"^(papers|reconciliation)/.+/(code|cpp|lean|rust)/", rel)
+            re.match(r"^(papers|reconciliation)/.+/(code|cpp|formalization|lean|rust)/", rel)
         )
         if not is_maintained_code:
             continue
@@ -1565,7 +1564,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
             errors.append(f"{label} mismatch: {a_val} vs {b_val}")
         checks += 1
 
-    # 8. Lean 4.36.0 #print axioms coverage guard across all 17 Lean projects (16 core + Mathlib companion)
+    # 8. Lean 4.36.0 #print axioms coverage guard across all 18 Lean projects (16 core + 2 Mathlib4 companions)
     lakefiles = find_files_pruned(ROOT, "lakefile.toml")
     ax_total = 0
     for lf in lakefiles:
@@ -1577,8 +1576,8 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         if c < 7:
             errors.append(f"Lean project {proj.relative_to(ROOT)} has only {c} #print axioms audits")
         ax_total += c
-    if ax_total < 367:
-        errors.append(f"Expected >= 367 total #print axioms audits across 17 Lean projects, found {ax_total}")
+    if ax_total < 530:
+        errors.append(f"Expected >= 530 total #print axioms audits across 18 Lean projects, found {ax_total}")
     checks += 1
 
     if errors:
@@ -1673,9 +1672,11 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
     lakefiles = find_files_pruned(ROOT, "lakefile.toml")
     for lf in lakefiles:
         proj_rel = lf.parent.relative_to(ROOT).as_posix()
-        if proj_rel == "formalization":
-            if "mathlib-formalization:" not in ct_text or "cd formalization" not in ct_text:
-                errors.append("continuous-testing.yml missing dedicated mathlib-formalization job for 'formalization'")
+        if proj_rel == "formalization" or (lf.parent / "comparator.json").is_file():
+            if "mathlib-formalization:" not in ct_text or f"cd {proj_rel}" not in ct_text:
+                errors.append(
+                    f"continuous-testing.yml missing mathlib-formalization build for '{proj_rel}'"
+                )
         elif f'"{proj_rel}:' not in ct_text:
             errors.append(f"continuous-testing.yml missing Lean project '{proj_rel}'")
 
