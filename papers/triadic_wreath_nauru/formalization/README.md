@@ -1,6 +1,6 @@
 # Morpheus Paper #08 (`PC-II`) — Mathlib4 (`v4.36.0`) & Palomar Formalization
 
-Self-contained **Lean 4.36.0 + Mathlib4 (`v4.36.0`)** formalization and **Palomar Registry** 3-kernel comparator package backing Morpheus Paper #08 (*Uniform Triadic Wreath Products, the Nauru Graph, and Dual-Prime $D = 6$ Arithmeticity*, GitHub Release `v1.6.0`).
+Self-contained **Lean 4.36.0 + Mathlib4 (`v4.36.0`)** formalization and **Palomar Registry** 3-kernel comparator package backing Morpheus Paper #08 (*Uniform Triadic Wreath Products, the Nauru Graph, and Dual-Prime $D = 6$ Arithmeticity*, [`hexagon:2612.00371`](https://hexagonmath.org/2612.00371), GitHub Release `v1.6.0`).
 
 - **Toolchain:** `leanprover/lean4:v4.36.0` · **Mathlib4:** `v4.36.0` (manifest byte-identical to [`formalization/lake-manifest.json`](../../../formalization/lake-manifest.json))
 - **Trust Standard:** `0 sorry`, `0 sorryAx`, `0 Lean.ofReduceBool`, `0` custom axioms (`[propext, Quot.sound, Classical.choice]` only), `-DwarningAsError=true -DautoImplicit=false`, repo-wide `module` headers.

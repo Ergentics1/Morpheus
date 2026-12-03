@@ -2,6 +2,7 @@
 
 **Companion & Sequel to Paper #01 ([*Prime Cadences*](../../prime_cadences_paper.md))**
 
+- **Hexagon Math Preprint:** [`hexagon:2612.00371`](https://hexagonmath.org/2612.00371) (`v1.6.0` · `22 pp` · zero-`.bbl` Hexagon ZIP)
 - **Read on GitHub (GFM mirror):** [`triadic_wreath_nauru.md`](triadic_wreath_nauru.md)
 - **Canonical PDF (22 pp, 0 LaTeX warnings/hboxes, `v1.6.0` Mathlib4/Palomar Companion & `POLICY.md §5.7` Polish):** [`paper/triadic_wreath_nauru.pdf`](paper/triadic_wreath_nauru.pdf)
 - **AMS LaTeX & BibTeX source:** [`paper/triadic_wreath_nauru.tex`](paper/triadic_wreath_nauru.tex), [`paper/references.bib`](paper/references.bib), [`paper/triadic_wreath_nauru.bbl`](paper/triadic_wreath_nauru.bbl)
