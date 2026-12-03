@@ -1,5 +1,7 @@
 # Morpheus Mathlib4 Companion Formalization & Palomar Package (`formalization/`)
 
+> **Official Palomar Registry Entry:** [**`PALOMAR-2026-12-03-000102`** (`version=1`)](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-03-000102&version=1) — registered on commit `b027c25985a343ebd4beab528d3deeb9821c088d` (`PalomarSubmission` mechanical verification run `47158820533`, `81/81` theorems, `codex:gpt-6-sol` editorial review: *"No problems were identified"*).
+
 Isolated **Mathlib4 (`v4.36.0`)** formalization workspace and **Palomar Registry (`https://palomar-registry.org`)** submission package for **Morpheus** (MIT License; external Lake dependency `leanprover-community/mathlib4 @ v4.36.0` is Apache 2.0 and materialized into gitignored `.lake/` at build time — zero Mathlib source is vendored into this repository).
 
 ## Architecture & Separation from Zero-Mathlib Core Oracles
