@@ -310,6 +310,76 @@
                 "Classical.choice",
                 "Quot.sound"
               ]
+            },
+            {
+              "module": "MorpheusMathlib.GradedCharpoly",
+              "decl": "MorpheusMathlib.GradedCharpoly.charpoly_eq_mul_of_invariant",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.GradedCharpoly",
+              "decl": "MorpheusMathlib.GradedCharpoly.charpoly_lmul_eq_minpoly_pow",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.GradedCharpoly",
+              "decl": "MorpheusMathlib.GradedCharpoly.charpoly_map_zmod_eq_prod_prime_factors",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.GradedCharpoly",
+              "decl": "MorpheusMathlib.GradedCharpoly.charpoly_map_zmod_of_inert_prime",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.GradedCharpoly",
+              "decl": "MorpheusMathlib.GradedCharpoly.irreducible_charpoly_mod_of_inert_prime_deg",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.GradedCharpoly",
+              "decl": "MorpheusMathlib.GradedCharpoly.no_simple_root_charpoly_mod_of_no_unramified_deg_one",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.GradedCharpoly",
+              "decl": "MorpheusMathlib.GradedCharpoly.pow_min_inertiaDeg_dvd_charpoly_eval",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
             }
           ],
           "compute_planes": {
@@ -332,8 +402,8 @@
           "external_upstream": [
             "PC-VII:thm:agl3-s123"
           ],
-          "proved_in_lean": "Exact 2-inert sublattice contraction directly on RingOfIntegers K (two_inert_sublattice_contraction: alpha = c + 2*beta in O_K => T2^cent(beta) = (1/4) * T2^cent(alpha), beta notin Z); exact R^n 2-inert scaling; universal Polynomial Z -> ZMod p root-free divisibility barrier.",
-          "bridge_boundary": "Graded O_F / p O_F module Jordan-Holder decomposition for arbitrary non-maximal Z[alpha] and exhaustive enumeration of the 6 finite-field lookup tables (18/128, 432/2187, 17505/78125, 170625/823543, 89/256, 1668/6561) are cross-verified identically across C++20, Rust, and Python."
+          "proved_in_lean": "Equation (eq:graded-charpoly) proved completely end-to-end on [NumberField K] with zero index assumption (charpoly_map_zmod_eq_prod_prime_factors: f_alpha mod p = prod_{p_i | p O_K} q_i^(e_i * (f_i / d_i)) with q_i monic irreducible of degree d_i | f_i and q_i(c) = 0 <-> alpha - c in p_i); inert prime specialization & Track A prime-degree irreducibility when alpha notin Z + p O_K (charpoly_map_zmod_of_inert_prime & irreducible_charpoly_mod_of_inert_prime_deg); Track B no-simple-root law when 2 <= e_i * f_i (no_simple_root_charpoly_mod_of_no_unramified_deg_one); universal zero-index norm-valuation barrier p | f_alpha(m) -> p^k | f_alpha(m) when k <= f_i (pow_min_inertiaDeg_dvd_charpoly_eval); and exact 2-inert sublattice contraction directly on RingOfIntegers K (two_inert_sublattice_contraction).",
+          "bridge_boundary": "Exhaustive enumeration of the 6 concrete finite-field lookup-table cardinalities (18/128, 432/2187, 17505/78125, 170625/823543, 89/256, 1668/6561) is cross-verified identically across C++20, Rust, and Python."
         },
         {
           "id": "PC8-S03",

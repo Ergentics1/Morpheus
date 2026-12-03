@@ -2,14 +2,14 @@
 version: "v0.4"
 
 project:
-  name: "Morpheus Paper #15 (PC-VIII): Hermite-Sylvester, Hunter-Minkowski, Dedekind Galois & p-Maximality, Stickelberger & Degree-8 Nauru Mathlib4 Formalization"
+  name: "Morpheus Paper #15 (PC-VIII): Hermite-Sylvester, Hunter-Minkowski, Dedekind Galois & p-Maximality, Stickelberger, Graded Charpoly & Degree-8 Nauru Mathlib4 Formalization"
   description: >-
-    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 74 theorems (backed by
-    120 #print axioms-audited theorems in MorpheusMathlib, including all 33/33
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 81 theorems (backed by
+    127 #print axioms-audited theorems in MorpheusMathlib, including all 33/33
     polynomial Hermite-Sylvester certifications) backing Morpheus Paper #15
     (PC-VIII: Complete 50/50 Unconditional Zero-GRH Closure of Totally Real
     Degree-8 Nauru Free-Core Fields, hexagon:2612.00249v1). Establishes
-    completely general Tier F1 proofs across all four algebraic-number-theory
+    completely general Tier F1 proofs across all five algebraic-number-theory
     pillars: (1) Sylvester's Criterion (posDef_iff_leadingPrincipalMinors_pos),
     Universal Newton-Girard & Hermite-Vandermonde bridges, and Hermite's
     Real-Root Theorem (1856) over R and C; (2) Minkowski's Ball Theorem
@@ -23,12 +23,17 @@ project:
     AdjoinRoot <-> Sylvester bridge, Cramer's Discriminant-Index Theorem
     (polyHermiteMatrix_det_eq_sq_mul_discr), full bidirectional Dedekind 1878
     p-Maximality Criterion (not_dvd_exponent_iff_dedekind), Stickelberger's
-    Theorem (1897) (stickelberger_discr_mod_four), and exact Mathlib4
-    NumberField.discr / IsTotallyReal / monogenicity certifications for
-    Pohst7 (20,134,393), Q(zeta_17)+ (410,338,673), f_29737 (43,330,169,281 +
-    non-embeddability into AGL_3(2)), Track-2 global minimum Hit #09
-    (>= 3,541,469,468 > D_MAX + non-maximal at p = 2), and Track-2 Hit #10
-    (16,601,259,179,648 > D_MAX, monogenic), alongside canonical |GL_3(F_2)| =
+    Theorem (1897) (stickelberger_discr_mod_four), and manifest-witness
+    (exists theta : O_K) NumberField.discr / IsTotallyReal / monogenicity
+    certifications for Pohst7 (20,134,393), Q(zeta_17)+ (410,338,673), f_29737
+    (43,330,169,281 + non-embeddability into AGL_3(2)), Track-2 global minimum
+    Hit #09 (>= 3,541,469,468 > 3.97 * D_MAX + 2 | exponent theta), and Track-2
+    Hit #10 (16,601,259,179,648 > D_MAX, monogenic); and (5) Proposition 3.2
+    Universal Graded Characteristic Polynomial Law with Zero Index Assumption
+    (charpoly_map_zmod_eq_prod_prime_factors, charpoly_map_zmod_of_inert_prime,
+    irreducible_charpoly_mod_of_inert_prime_deg,
+    no_simple_root_charpoly_mod_of_no_unramified_deg_one,
+    pow_min_inertiaDeg_dvd_charpoly_eval), alongside canonical |GL_3(F_2)| =
     168, |AGL_3(2)| = 1,344, the literal Euler bound (1 - 1/p^2)^(2/3) <
     1 - 2/(3p^2), and all 33/33 Paper #15 polynomial certifications.
   authors:
@@ -57,19 +62,23 @@ sources:
       Canonical manuscript published at GitHub Release v1.5.1
       (https://github.com/Ergentics1/Morpheus/releases/tag/v1.5.1) with Zenodo
       Preprint DOI 10.5281/zenodo.24761753 (Concept DOI 10.5281/zenodo.24761752).
-      Formalizes all four core mathematical pillars completely end-to-end
+      Formalizes all five core mathematical pillars completely end-to-end
       (Tier F1): Sylvester's Criterion & Hermite's Real-Root Theorem (1856),
       Minkowski's Ball Theorem & Hunter's Theorem (1957) on totally real number
       fields, Dedekind-Frobenius Mod-p Galois Divisibility (1880), Rabin's
       Irreducibility Criterion (1980) + Gauss Lift, exact non-embeddability of
       Gal(f_29737 / Q) into GL_3(F_2) and AGL_3(2), universal even-octic
       imprimitivity, Cramer's Discriminant-Index Theorem, Dedekind's 1878
-      p-Maximality Criterion (full <->), Stickelberger's Theorem (1897), exact
-      NumberField.discr certifications for 5 headline Paper #15 fields (Pohst7,
-      Q(zeta_17)+, f_29737, Track-2 Hit #09, Track-2 Hit #10), canonical
-      |GL_3(F_2)| and |AGL_3(2)| orders, and Lemma 3.3 (lem:euler), plus all
-      33/33 Paper #15 polynomial Splits/Separable certifications and explicit
-      NEG-W29 / NEG-E15 trust-boundary accounting across all 8 numbered statements.
+      p-Maximality Criterion (full <->), Stickelberger's Theorem (1897),
+      manifest-witness NumberField.discr certifications for 5 headline Paper #15
+      fields (Pohst7, Q(zeta_17)+, f_29737, Track-2 Hit #09, Track-2 Hit #10),
+      Proposition 3.2 Universal Graded Characteristic Polynomial Law with zero
+      index assumption (f_alpha mod p = prod q_p^(e_p * (f_p / d_p)), inert
+      irreducibility, no-simple-root law, and p | f_alpha(m) -> p^k | f_alpha(m)),
+      canonical |GL_3(F_2)| and |AGL_3(2)| orders, and Lemma 3.3 (lem:euler),
+      plus all 33/33 Paper #15 polynomial Splits/Separable certifications and
+      explicit NEG-W29 / NEG-E15 trust-boundary accounting across all 8 numbered
+      statements.
     license: "CC-BY-4.0"
     author_endorsement: "participated"
 
@@ -83,45 +92,54 @@ related_formalizations:
       Hunter-Minkowski geometry of numbers on NumberField / IsTotallyReal,
       Dedekind-Frobenius mod-p Galois divisibility, Rabin irreducibility,
       even-octic imprimitivity, Cramer Discriminant-Index, Dedekind's 1878
-      p-maximality criterion, Stickelberger's theorem (1897), exact
-      NumberField.discr / monogenicity certifications, canonical
+      p-maximality criterion, Stickelberger's theorem (1897), Proposition 3.2
+      zero-index-assumption graded characteristic polynomial factorization,
+      exact NumberField.discr / monogenicity certifications, canonical
       GL_3(2)/AGL_3(2) group orders, and Splits/Separable theorems natively on
       Mathlib4 types.
 
 status:
   scope: >-
-    Formalizes 74 theorems in Challenge.lean / Solution.lean (backed by 120
+    Formalizes 81 theorems in Challenge.lean / Solution.lean (backed by 127
     #print axioms-audited theorems in MorpheusMathlib, including all 33/33
     Paper #15 polynomials in MorpheusMathlib.Paper15HermiteCerts) directly over
     Mathlib4 v4.36.0 canonical types (R, C, Real.rpow, Matrix.PosDef,
-    Matrix.det, Polynomial.Splits, Polynomial.Separable, Polynomial.Gal,
-    AdjoinRoot, IntermediateField, Polynomial Z, ZMod p, Nat.Prime,
-    Irreducible, Squarefree, NumberField, NumberField.IsTotallyReal,
+    Matrix.det, LinearMap.charpoly, Polynomial.Splits, Polynomial.Separable,
+    Polynomial.Gal, AdjoinRoot, IntermediateField, Polynomial Z, ZMod p,
+    Nat.Prime, Irreducible, Squarefree, NumberField, NumberField.IsTotallyReal,
     NumberField.RingOfIntegers, NumberField.RingOfIntegers.exponent,
-    NumberField.discr, Algebra.adjoin, GL (Fin 3) (ZMod 2), AffineEquiv,
-    Equiv.Perm, alternatingGroup). Proves all four core Tier F1 pillars
-    completely end-to-end: (1) Sylvester's Criterion, Universal Newton-Girard,
-    and Hermite's Real-Root Theorem (1856); (2) Minkowski's Ball Theorem,
-    Hunter's Theorem (1957), unconditional Minkowski-Hunter on totally real
-    number fields, and exact 2-inert contraction on RingOfIntegers;
+    NumberField.discr, Ideal.ramificationIdx, Ideal.inertiaDeg, Ideal.absNorm,
+    Algebra.adjoin, GL (Fin 3) (ZMod 2), AffineEquiv, Equiv.Perm,
+    alternatingGroup). Proves all five core Tier F1 pillars completely
+    end-to-end: (1) Sylvester's Criterion, Universal Newton-Girard, and
+    Hermite's Real-Root Theorem (1856); (2) Minkowski's Ball Theorem, Hunter's
+    Theorem (1957), unconditional Minkowski-Hunter on totally real number
+    fields, and exact 2-inert contraction on RingOfIntegers;
     (3) Dedekind-Frobenius Mod-p Galois Divisibility (1880), Rabin's
     Irreducibility Criterion (1980) + Gauss Lift, exact non-embeddability of
     Gal(f_29737 / Q) into GL_3(F_2) and AGL_3(2), and universal even-octic
     imprimitivity; (4) Totally Real AdjoinRoot <-> Sylvester bridge, Cramer's
     Discriminant-Index Theorem, full bidirectional Dedekind 1878 p-Maximality
-    Criterion, Stickelberger's Theorem (1897), and exact NumberField.discr /
-    IsTotallyReal / monogenicity certifications for Pohst7 (20,134,393),
-    Q(zeta_17)+ (410,338,673), f_29737 (43,330,169,281 + non-embeddability into
-    AGL_3(2)), Track-2 global minimum Hit #09 (>= 3,541,469,468 > D_MAX +
-    2 | exponent), and Track-2 Hit #10 (16,601,259,179,648 > D_MAX, monogenic),
-    plus canonical |GL_3(F_2)| = 168, |AGL_3(2)| = 1,344, and Lemma 3.3
-    (lem:euler). Explicitly separates the remaining components outside Lean:
-    classical Hermite E_6/E_7 sharp lattice constants (gamma_6^6 = 64/3 and
-    gamma_7^7 = 64, passed as explicit IsHermiteBound hypotheses), Schur's
-    discriminant extremum, Butler-McKay's 50-group classification of S_8,
-    Cohen Algorithm 6.1.8 Round-2 on the remaining 20/22 surviving octics, and
-    the exhaustive outward-rounded C++20/Rust/Python search kernels (per Paper
-    #15 Remark rem:scope, NEG-E15, and FORMALIZATION_LEDGER.md).
+    Criterion, Stickelberger's Theorem (1897), and manifest-witness (exists
+    theta : O_K) NumberField.discr / IsTotallyReal / monogenicity certifications
+    for Pohst7 (20,134,393), Q(zeta_17)+ (410,338,673), f_29737 (43,330,169,281
+    + non-embeddability into AGL_3(2)), Track-2 global minimum Hit #09
+    (>= 3,541,469,468 > 3.97 * D_MAX + 2 | exponent theta), and Track-2 Hit #10
+    (16,601,259,179,648 > D_MAX, monogenic); and (5) Proposition 3.2 Universal
+    Graded Characteristic Polynomial Law with zero index assumption
+    (charpoly_map_zmod_eq_prod_prime_factors, charpoly_map_zmod_of_inert_prime,
+    irreducible_charpoly_mod_of_inert_prime_deg,
+    no_simple_root_charpoly_mod_of_no_unramified_deg_one,
+    pow_min_inertiaDeg_dvd_charpoly_eval), plus canonical |GL_3(F_2)| = 168,
+    |AGL_3(2)| = 1,344, and Lemma 3.3 (lem:euler). Explicitly separates the
+    remaining components outside Lean: classical Hermite E_6/E_7 sharp lattice
+    constants (gamma_6^6 = 64/3 and gamma_7^7 = 64, passed as explicit
+    IsHermiteBound hypotheses), Schur's discriminant extremum, Butler-McKay's
+    50-group classification of S_8, exact 2-adic index k = 32 on Hit #09
+    (d_F = 14,165,877,872) plus Cohen Algorithm 6.1.8 Round-2 on the remaining
+    20/22 surviving octics, and the exhaustive outward-rounded C++20/Rust/Python
+    search kernels and 6-table finite-field LUT counts (per Paper #15 Remark
+    rem:scope, NEG-E15, and FORMALIZATION_LEDGER.md).
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -264,6 +282,31 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.charpoly_map_zmod_eq_prod_prime_factors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.charpoly_map_zmod_of_inert_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.irreducible_charpoly_mod_of_inert_prime_deg"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.no_simple_root_charpoly_mod_of_no_unramified_deg_one"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.pow_min_inertiaDeg_dvd_charpoly_eval"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
     - declaration: "MorpheusPaper15.card_GL3_ZMod2"
       file: "Solution.lean"
       sorry_count: 0
@@ -299,11 +342,6 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
-    - declaration: "MorpheusPaper15.canonical_group_orders_and_corridor_bounds"
-      file: "Solution.lean"
-      sorry_count: 0
-      axioms: ["propext", "Classical.choice", "Quot.sound"]
-      comparator_config: "comparator.json"
 
 automation:
   methods:
@@ -316,23 +354,24 @@ automation:
         -DautoImplicit=false), Lean.collectAxioms olean introspection, and
         sandboxed lake comparator replay across Lean, nanoda_bin, and con-ron.
       cost:
-        wall_time: "14 hours"
+        wall_time: "16 hours"
         spend_usd: "not tracked"
         hardware: "Ubuntu 24.04 cloud VM"
       prompting_notes: >-
-        Directed to build end-to-end Tier F1 Mathlib4 theorems across all four
+        Directed to build end-to-end Tier F1 Mathlib4 theorems across all five
         pillars (Sylvester's Criterion, Hermite's 1856 Real-Root Theorem,
         Minkowski's Ball Theorem and Hunter's 1957 Theorem on NumberField /
         IsTotallyReal, Dedekind-Frobenius Mod-p Galois Divisibility, Rabin's
         Irreducibility Criterion + Gauss lift, exact non-embeddability of
         Gal(f_29737 / Q) into GL_3(F_2) and AGL_3(2), universal even-octic
         imprimitivity, Cramer Discriminant-Index Theorem, Dedekind's 1878
-        p-Maximality Criterion, Stickelberger's Theorem 1897, exact
-        NumberField.discr certs for 5 Paper #15 headline fields, canonical
-        GL_3(2)/AGL_3(2) group orders, and pure-kernel Splits/Separable
-        certifications of all 33 Paper #15 polynomials) under strict NEG-W29
-        and NEG-E15 anti-overclaim standards (zero sorry, zero native_decide,
-        zero custom axioms).
+        p-Maximality Criterion, Stickelberger's Theorem 1897, manifest-witness
+        NumberField.discr certs for 5 Paper #15 headline fields, Proposition 3.2
+        zero-index-assumption graded characteristic polynomial factorization &
+        norm-valuation barrier, canonical GL_3(2)/AGL_3(2) group orders, and
+        pure-kernel Splits/Separable certifications of all 33 Paper #15
+        polynomials) under strict NEG-W29 and NEG-E15 anti-overclaim standards
+        (zero sorry, zero native_decide, zero custom axioms).
   spend_usd: "not tracked"
   notes: >-
     Ergentics directed scope, theorem selection, NEG-W29 / NEG-E15 anti-overclaim
@@ -342,25 +381,28 @@ automation:
 
 fidelity:
   divergences: >-
-    Strict NEG-W29 / NEG-E15 scope honesty: all four core algebraic number
+    Strict NEG-W29 / NEG-E15 scope honesty: all five core algebraic number
     theory pillars — Sylvester's Criterion & Hermite's Real-Root Theorem
     (1856), Minkowski's Ball Theorem & Hunter's Theorem (1957) on totally real
     number fields, Dedekind-Frobenius Mod-p Galois Divisibility (1880) + Rabin
     Irreducibility (1980) + exact non-embeddability of Gal(f_29737 / Q) into
-    GL_3(F_2)/AGL_3(2) + universal even-octic imprimitivity, and Cramer's
+    GL_3(F_2)/AGL_3(2) + universal even-octic imprimitivity, Cramer's
     Discriminant-Index Theorem + bidirectional Dedekind 1878 p-Maximality
-    Criterion + Stickelberger's Theorem (1897) + exact NumberField.discr
-    certifications for 5 headline Paper #15 fields (Pohst7, Q(zeta_17)+,
-    f_29737, Track-2 global min Hit #09, Track-2 Hit #10) — plus canonical
-    |GL_3(F_2)| / |AGL_3(2)| orders and Lemma 3.3 (lem:euler) are proved
-    end-to-end in Mathlib4 (Tier F1). For Paper #15's remaining classification
-    components, the sharp Hermite constants gamma_6^6 = 64/3 (E_6) and
-    gamma_7^7 = 64 (E_7) (passed as explicit IsHermiteBound hypotheses into
-    hunter_theorem_of_hermiteBound), Schur's discriminant extremum (1918),
-    Butler-McKay's 50-group classification of S_8, Cohen Algorithm 6.1.8
-    Round-2 on the remaining 20/22 surviving octics, and the exhaustive
-    outward-rounded C++20/Rust/Python search kernels remain explicitly
-    accounted for in FORMALIZATION_LEDGER.md.
+    Criterion + Stickelberger's Theorem (1897) + manifest-witness
+    NumberField.discr certifications for 5 headline Paper #15 fields (Pohst7,
+    Q(zeta_17)+, f_29737, Track-2 global min Hit #09, Track-2 Hit #10), and
+    Proposition 3.2 Universal Graded Characteristic Polynomial Law with zero
+    index assumption — plus canonical |GL_3(F_2)| / |AGL_3(2)| orders and Lemma
+    3.3 (lem:euler) are proved end-to-end in Mathlib4 (Tier F1). For Paper #15's
+    remaining classification components, the sharp Hermite constants
+    gamma_6^6 = 64/3 (E_6) and gamma_7^7 = 64 (E_7) (passed as explicit
+    IsHermiteBound hypotheses into hunter_theorem_of_hermiteBound), Schur's
+    discriminant extremum (1918), Butler-McKay's 50-group classification of S_8,
+    the exact 2-adic index k = 32 on Hit #09 (d_F = 14,165,877,872) plus Cohen
+    Algorithm 6.1.8 Round-2 on the remaining 20/22 surviving octics, and the
+    exhaustive outward-rounded C++20/Rust/Python search kernels and 6-table
+    finite-field LUT counts remain explicitly accounted for in
+    FORMALIZATION_LEDGER.md.
 
 review:
   status: "self-assessed"
@@ -392,14 +434,22 @@ alignment:
         are passed as explicit IsHermiteBound hypotheses, and Schur's discriminant
         extremum remains cited from literature.
     - source: "Proposition 3.2 (prop:luts)"
-      lean: "MorpheusPaper15.two_inert_sublattice_contraction"
+      lean: "MorpheusPaper15.charpoly_map_zmod_eq_prod_prime_factors"
       module: "Solution"
       status: "partial"
       note: >-
-        Proves exact 2-inert sublattice contraction directly on RingOfIntegers K
-        (two_inert_sublattice_contraction), paired with two_inert_scaling_real and
-        no_int_div_of_no_zmod_root; exhaustive 6-table finite-field LUT enumeration
-        is verified identically across C++20, Rust, and Python.
+        Proves Equation (eq:graded-charpoly) completely end-to-end on
+        [NumberField K] with zero index assumption
+        (charpoly_map_zmod_eq_prod_prime_factors), inert prime specialization &
+        Track A prime-degree irreducibility when alpha notin Z + p O_K
+        (charpoly_map_zmod_of_inert_prime, irreducible_charpoly_mod_of_inert_prime_deg),
+        Track B no-simple-root law (no_simple_root_charpoly_mod_of_no_unramified_deg_one),
+        universal norm-valuation barrier p | f_alpha(m) -> p^k | f_alpha(m)
+        (pow_min_inertiaDeg_dvd_charpoly_eval), and exact 2-inert sublattice
+        contraction on RingOfIntegers K (two_inert_sublattice_contraction);
+        concrete finite-field LUT cardinalities (18/128, 432/2187, 17505/78125,
+        170625/823543, 89/256, 1668/6561) are verified identically across C++20,
+        Rust, and Python.
     - source: "Lemma 3.3 (lem:euler)"
       lean: "MorpheusPaper15.algebraic_euler_bound_real"
       module: "Solution"
@@ -416,30 +466,31 @@ alignment:
         Rabin's Irreducibility Criterion (1980) + Gauss Lift, Cramer's
         Discriminant-Index Theorem, bidirectional Dedekind 1878 p-Maximality
         Criterion, and Stickelberger's Theorem (1897), culminating in complete
-        Mathlib4 NumberField certifications for f_29737 (f29737_numberField_cert:
-        Irreducible over Q, IsTotallyReal, monogenic O_K = Z[theta], exact
-        NumberField.discr = 43,330,169,281, and no injective homomorphism
-        Gal(f_29737/Q) ->* AGL_3(2)), Pohst7 (pohst7_numberField_cert: exact
-        discr = 20,134,393), and Q(zeta_17)+ (q17_numberField_cert: exact
-        discr = 410,338,673), paired with card_GL3_ZMod2, card_AGL3_2,
-        deg7_hit2/6_not_irreducible, and M_13 prime rigidity; the exhaustive
-        73-slice degree-7 search remains outside Lean.
+        manifest-witness Mathlib4 NumberField certifications for f_29737
+        (f29737_numberField_cert: Irreducible over Q, IsTotallyReal, monogenic
+        O_K = Z[theta], exact NumberField.discr = 43,330,169,281, and no
+        injective homomorphism Gal(f_29737/Q) ->* AGL_3(2)), Pohst7
+        (pohst7_numberField_cert: exact discr = 20,134,393), and Q(zeta_17)+
+        (q17_numberField_cert: exact discr = 410,338,673), paired with
+        card_GL3_ZMod2, card_AGL3_2, deg7_hit2/6_not_irreducible, and M_13 prime
+        rigidity; the exhaustive 73-slice degree-7 search remains outside Lean.
     - source: "Theorem 5.1 (thm:complete-50of50)"
       lean: "MorpheusPaper15.track2Hit09_numberField_cert"
       module: "Solution"
       status: "partial"
       note: >-
         Proves universal even-octic imprimitivity (even_poly_proper_subfield,
-        even_octic_proper_quartic_subfield), exact Mathlib4 NumberField certs
-        for Track-2 global minimum Hit #09 (track2Hit09_numberField_cert:
-        Irreducible over Q, IsTotallyReal, non-maximal 2 | exponent theta via
-        converse Dedekind 1878 at p = 2, and NumberField.discr >= 3,541,469,468 >
-        D_MAX via Stickelberger 1897) and Track-2 Hit #10
-        (track2Hit10_numberField_cert: IsTotallyReal, monogenic, exact
-        NumberField.discr = 16,601,259,179,648 > D_MAX), paired with
-        sq115_hit4_not_irreducible and all 13/13 Track-2 Splits/Separable
-        certifications; the 62-slice search and Round-2 on the remaining 11/13
-        Track-2 hits remain external.
+        even_octic_proper_quartic_subfield), manifest-witness Mathlib4
+        NumberField certs for Track-2 global minimum Hit #09
+        (track2Hit09_numberField_cert: Irreducible over Q, IsTotallyReal,
+        non-maximal 2 | exponent theta via converse Dedekind 1878 at p = 2, and
+        NumberField.discr >= 3,541,469,468 > 3.97 * D_MAX via Stickelberger
+        1897) and Track-2 Hit #10 (track2Hit10_numberField_cert: IsTotallyReal,
+        monogenic, exact NumberField.discr = 16,601,259,179,648 > D_MAX), paired
+        with sq115_hit4_not_irreducible and all 13/13 Track-2 Splits/Separable
+        certifications; the 62-slice search, exact 2-adic index k = 32 on Hit
+        #09 (d_F = 14,165,877,872), and Round-2 on the remaining 11/13 Track-2
+        hits remain external.
     - source: "Corollary 5.2 (cor:pure-arith)"
       lean: "MorpheusPaper15.track1_hit1_totallyReal"
       module: "Solution"

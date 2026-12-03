@@ -2,6 +2,7 @@ module
 
 public import MorpheusMathlib.DedekindCriterion
 public import MorpheusMathlib.DedekindGalois
+public import MorpheusMathlib.GradedCharpoly
 public import MorpheusMathlib.GroupOrders
 public import MorpheusMathlib.HermiteSylvester
 public import MorpheusMathlib.HunterMinkowski
@@ -11,12 +12,13 @@ public import MorpheusMathlib.Paper15PC8
 /-!
 # Palomar Proved Solution — Paper #15 (`PC-VIII`, `hexagon:2612.00249v1`)
 
-Discharges all `74/74` theorems advertised in `Challenge.lean` by delegating to
+Discharges all `81/81` theorems advertised in `Challenge.lean` by delegating to
 `MorpheusMathlib.HermiteSylvester`, `MorpheusMathlib.HunterMinkowski`,
 `MorpheusMathlib.DedekindGalois`, `MorpheusMathlib.DedekindCriterion`,
-`MorpheusMathlib.GroupOrders`, `MorpheusMathlib.Paper15HermiteCerts`, and
-`MorpheusMathlib.Paper15PC8`, using only `[propext, Quot.sound, Classical.choice]`
-with zero `sorry`, zero `sorryAx`, and zero `Lean.ofReduceBool`.
+`MorpheusMathlib.GradedCharpoly`, `MorpheusMathlib.GroupOrders`,
+`MorpheusMathlib.Paper15HermiteCerts`, and `MorpheusMathlib.Paper15PC8`, using only
+`[propext, Quot.sound, Classical.choice]` with zero `sorry`, zero `sorryAx`, and zero
+`Lean.ofReduceBool`.
 -/
 
 @[expose] public section
@@ -395,7 +397,7 @@ theorem pohst7_numberField_cert :
     ∀ [Fact (Irreducible (f.map (Int.castRingHom ℚ)))],
       NumberField.IsTotallyReal K ∧
       NumberField.discr K = 20134393 ∧
-      ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+      ∃ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) ∧
         Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤ :=
   ⟨MorpheusMathlib.DedekindGalois.pohst7_irreducible_rat,
     fun [_] => MorpheusMathlib.DedekindCriterion.pohst7_numberField_cert⟩
@@ -407,7 +409,7 @@ theorem q17_numberField_cert :
     ∀ [Fact (Irreducible (f.map (Int.castRingHom ℚ)))],
       NumberField.IsTotallyReal K ∧
       NumberField.discr K = 410338673 ∧
-      ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+      ∃ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) ∧
         Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤ :=
   ⟨MorpheusMathlib.DedekindGalois.q17_irreducible_rat,
     fun [_] => MorpheusMathlib.DedekindCriterion.q17_numberField_cert⟩
@@ -419,7 +421,7 @@ theorem f29737_numberField_cert :
     ∀ [Fact (Irreducible (f.map (Int.castRingHom ℚ)))],
       NumberField.IsTotallyReal K ∧
       NumberField.discr K = 43330169281 ∧
-      (∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+      (∃ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) ∧
         Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤) ∧
       (∀ φ : (f.map (Int.castRingHom ℚ)).Gal →*
         ((Fin 3 → ZMod 2) ≃ᵃ[ZMod 2] (Fin 3 → ZMod 2)), ¬ Function.Injective φ) :=
@@ -434,7 +436,7 @@ theorem track2Hit09_numberField_cert :
       NumberField.IsTotallyReal K ∧
       3541469468 ≤ NumberField.discr K ∧
       890007374 < NumberField.discr K ∧
-      ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+      ∃ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) ∧
         2 ∣ NumberField.RingOfIntegers.exponent θ :=
   ⟨MorpheusMathlib.DedekindGalois.track2Hit09_irreducible_rat,
     fun [_] => MorpheusMathlib.DedekindCriterion.track2Hit09_numberField_cert⟩
@@ -447,10 +449,94 @@ theorem track2Hit10_numberField_cert :
       NumberField.IsTotallyReal K ∧
       NumberField.discr K = 16601259179648 ∧
       890007374 < NumberField.discr K ∧
-      ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+      ∃ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) ∧
         Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤ :=
   ⟨MorpheusMathlib.DedekindGalois.track2Hit10_irreducible_rat,
     fun [_] => MorpheusMathlib.DedekindCriterion.track2Hit10_numberField_cert⟩
+
+-- ============================================================================
+-- A5. Universal Graded Characteristic Polynomial Law — Zero Index Assumption
+--     (Paper #15, Proposition 3.2 `prop:luts`)
+-- ============================================================================
+
+theorem charpoly_eq_mul_of_invariant {R V : Type*} [CommRing R] [AddCommGroup V]
+    [Module R V] [Module.Finite R V] [Module.Free R V]
+    (W : Submodule R V) [Module.Free R W] [Module.Finite R W] [Module.Free R (V ⧸ W)]
+    (e : V →ₗ[R] V) (he : W ≤ W.comap e) :
+    e.charpoly = (e.restrict he).charpoly * (W.mapQ W e he).charpoly :=
+  MorpheusMathlib.GradedCharpoly.charpoly_eq_mul_of_invariant W e he
+
+theorem charpoly_lmul_eq_minpoly_pow {F L : Type*} [Field F] [Field L]
+    [Algebra F L] [FiniteDimensional F L] (a : L) :
+    (minpoly F a).Monic ∧
+    Irreducible (minpoly F a) ∧
+    (minpoly F a).natDegree ∣ Module.finrank F L ∧
+    (Algebra.lmul F L a).charpoly =
+      (minpoly F a) ^ (Module.finrank F L / (minpoly F a).natDegree) :=
+  MorpheusMathlib.GradedCharpoly.charpoly_lmul_eq_minpoly_pow a
+
+theorem charpoly_map_zmod_eq_prod_prime_factors
+    (K : Type*) [Field K] [NumberField K]
+    (p : ℕ) [Fact p.Prime] (α : 𝓞 K) :
+    let P : Finset (Ideal (𝓞 K)) :=
+      (UniqueFactorizationMonoid.normalizedFactors (Ideal.span {(p : 𝓞 K)})).toFinset
+    ∃ q : Ideal (𝓞 K) → Polynomial (ZMod p),
+      (∀ 𝔭 ∈ P,
+        (q 𝔭).Monic ∧
+        Irreducible (q 𝔭) ∧
+        (q 𝔭).natDegree ∣ 𝔭.inertiaDeg ℤ ∧
+        (∀ c : ℤ, (q 𝔭).eval (c : ZMod p) = 0 ↔ α - (c : 𝓞 K) ∈ 𝔭)) ∧
+      ((Algebra.lmul ℤ (𝓞 K) α).charpoly).map (Int.castRingHom (ZMod p)) =
+        ∏ 𝔭 ∈ P, (q 𝔭) ^ (𝔭.ramificationIdx ℤ * (𝔭.inertiaDeg ℤ / (q 𝔭).natDegree)) :=
+  MorpheusMathlib.GradedCharpoly.charpoly_map_zmod_eq_prod_prime_factors K p α
+
+theorem charpoly_map_zmod_of_inert_prime
+    (K : Type*) [Field K] [NumberField K]
+    (p : ℕ) [Fact p.Prime]
+    (hinert : (Ideal.span {(p : 𝓞 K)}).IsPrime) (α : 𝓞 K) :
+    ∃ q : Polynomial (ZMod p),
+      q.Monic ∧
+      Irreducible q ∧
+      q.natDegree ∣ Module.finrank ℚ K ∧
+      (∀ c : ℤ, q.eval (c : ZMod p) = 0 ↔ (p : 𝓞 K) ∣ α - (c : 𝓞 K)) ∧
+      ((Algebra.lmul ℤ (𝓞 K) α).charpoly).map (Int.castRingHom (ZMod p)) =
+        q ^ (Module.finrank ℚ K / q.natDegree) :=
+  MorpheusMathlib.GradedCharpoly.charpoly_map_zmod_of_inert_prime K p hinert α
+
+theorem irreducible_charpoly_mod_of_inert_prime_deg
+    (K : Type*) [Field K] [NumberField K]
+    (p : ℕ) [Fact p.Prime]
+    (hinert : (Ideal.span {(p : 𝓞 K)}).IsPrime)
+    (hdeg_prime : (Module.finrank ℚ K).Prime)
+    (α : 𝓞 K) (hndvd : ∀ c : ℤ, ¬ ((p : 𝓞 K) ∣ α - (c : 𝓞 K))) :
+    Irreducible (((Algebra.lmul ℤ (𝓞 K) α).charpoly).map (Int.castRingHom (ZMod p))) :=
+  MorpheusMathlib.GradedCharpoly.irreducible_charpoly_mod_of_inert_prime_deg
+    K p hinert hdeg_prime α hndvd
+
+theorem no_simple_root_charpoly_mod_of_no_unramified_deg_one
+    (K : Type*) [Field K] [NumberField K]
+    (p : ℕ) [Fact p.Prime]
+    (hno_deg1 : ∀ 𝔭 ∈ (UniqueFactorizationMonoid.normalizedFactors
+        (Ideal.span {(p : 𝓞 K)})).toFinset,
+      2 ≤ 𝔭.ramificationIdx ℤ * 𝔭.inertiaDeg ℤ)
+    (α : 𝓞 K) (r : ZMod p)
+    (hroot : (X - C r) ∣
+      ((Algebra.lmul ℤ (𝓞 K) α).charpoly).map (Int.castRingHom (ZMod p))) :
+    (X - C r) ^ 2 ∣
+      ((Algebra.lmul ℤ (𝓞 K) α).charpoly).map (Int.castRingHom (ZMod p)) :=
+  MorpheusMathlib.GradedCharpoly.no_simple_root_charpoly_mod_of_no_unramified_deg_one
+    K p hno_deg1 α r hroot
+
+theorem pow_min_inertiaDeg_dvd_charpoly_eval
+    (K : Type*) [Field K] [NumberField K]
+    (p : ℕ) [Fact p.Prime] (k : ℕ)
+    (hk : ∀ 𝔭 ∈ (UniqueFactorizationMonoid.normalizedFactors
+        (Ideal.span {(p : 𝓞 K)})).toFinset,
+      k ≤ 𝔭.inertiaDeg ℤ)
+    (α : 𝓞 K) (m : ℤ)
+    (hdvd : (p : ℤ) ∣ ((Algebra.lmul ℤ (𝓞 K) α).charpoly).eval m) :
+    (p : ℤ) ^ k ∣ ((Algebra.lmul ℤ (𝓞 K) α).charpoly).eval m :=
+  MorpheusMathlib.GradedCharpoly.pow_min_inertiaDeg_dvd_charpoly_eval K p k hk α m hdvd
 
 -- ============================================================================
 -- B. Canonical Mathlib4 Finite Group Orders (`GL_3(𝔽_2)`, `AGL_3(2)`)
