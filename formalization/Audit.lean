@@ -7,9 +7,10 @@ public import MorpheusMathlib
 
 Verifies that every theorem across `MorpheusMathlib`, `MorpheusMathlib.GroupOrders`,
 `MorpheusMathlib.HermiteSylvester`, `MorpheusMathlib.HunterMinkowski`,
-`MorpheusMathlib.DedekindGalois`, `MorpheusMathlib.Paper15HermiteCerts`, and
-`MorpheusMathlib.Paper15PC8` uses only standard Lean kernel axioms (`propext`,
-`Classical.choice`, `Quot.sound`) with zero `sorryAx` and zero `Lean.ofReduceBool`.
+`MorpheusMathlib.DedekindGalois`, `MorpheusMathlib.DedekindCriterion`,
+`MorpheusMathlib.Paper15HermiteCerts`, and `MorpheusMathlib.Paper15PC8` uses only
+standard Lean kernel axioms (`propext`, `Classical.choice`, `Quot.sound`) with zero
+`sorryAx` and zero `Lean.ofReduceBool`.
 -/
 
 -- Root companion bridges (7)
@@ -75,6 +76,19 @@ Verifies that every theorem across `MorpheusMathlib`, `MorpheusMathlib.GroupOrde
 #print axioms MorpheusMathlib.DedekindGalois.track1Hit1_irreducible_rat
 #print axioms MorpheusMathlib.DedekindGalois.even_poly_proper_subfield
 #print axioms MorpheusMathlib.DedekindGalois.even_octic_proper_quartic_subfield
+
+-- Dedekind's 1878 p-Maximality Criterion, Cramer Discriminant-Index, Stickelberger & Paper #15 NumberField Discriminants (11)
+#print axioms MorpheusMathlib.DedekindCriterion.isTotallyReal_adjoinRoot_iff_splits_real
+#print axioms MorpheusMathlib.DedekindCriterion.isTotallyReal_adjoinRoot_iff_leadingPrincipalMinors_pos
+#print axioms MorpheusMathlib.DedekindCriterion.polyHermiteMatrix_det_eq_sq_mul_discr
+#print axioms MorpheusMathlib.DedekindCriterion.not_dvd_exponent_iff_dedekind
+#print axioms MorpheusMathlib.DedekindCriterion.stickelberger_discr_mod_four
+#print axioms MorpheusMathlib.DedekindCriterion.not_dvd_exponent_of_checkDedekind
+#print axioms MorpheusMathlib.DedekindCriterion.pohst7_numberField_cert
+#print axioms MorpheusMathlib.DedekindCriterion.q17_numberField_cert
+#print axioms MorpheusMathlib.DedekindCriterion.f29737_numberField_cert
+#print axioms MorpheusMathlib.DedekindCriterion.track2Hit09_numberField_cert
+#print axioms MorpheusMathlib.DedekindCriterion.track2Hit10_numberField_cert
 
 -- Paper #15 (PC-VIII) Hermite-Sylvester total-reality & ghost certificates (33)
 #print axioms MorpheusMathlib.Paper15HermiteCerts.ghost8_not_totallyReal_and_disc
