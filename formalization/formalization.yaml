@@ -2,34 +2,35 @@
 version: "v0.4"
 
 project:
-  name: "Morpheus Paper #15 (PC-VIII): Hermite-Sylvester, Hunter-Minkowski, Dedekind-Frobenius Galois & Degree-8 Nauru Mathlib4 Formalization"
+  name: "Morpheus Paper #15 (PC-VIII): Hermite-Sylvester, Hunter-Minkowski, Dedekind Galois & p-Maximality, Stickelberger & Degree-8 Nauru Mathlib4 Formalization"
   description: >-
-    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 60 theorems (backed by
-    109 #print axioms-audited theorems in MorpheusMathlib, including all 33/33
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 74 theorems (backed by
+    120 #print axioms-audited theorems in MorpheusMathlib, including all 33/33
     polynomial Hermite-Sylvester certifications) backing Morpheus Paper #15
     (PC-VIII: Complete 50/50 Unconditional Zero-GRH Closure of Totally Real
     Degree-8 Nauru Free-Core Fields, hexagon:2612.00249v1). Establishes
-    completely general Tier F1 proofs of Sylvester's Criterion
-    (posDef_iff_leadingPrincipalMinors_pos), the Universal Newton-Girard
-    Power-Sum and Hermite-Vandermonde bridges, Hermite's Real-Root Theorem
-    (1856) over R and C (splits_real_and_separable_iff_hermiteMatrix_posDef
-    and splits_real_and_separable_iff_leadingPrincipalMinors_pos), Minkowski's
-    Ball Theorem (minkowski_isHermiteBound), Hunter's Theorem (1957) and the
-    unconditional Minkowski-Hunter Theorem directly on Mathlib4's canonical
-    NumberField / IsTotallyReal / RingOfIntegers / NumberField.discr types,
-    Dedekind-Frobenius Mod-p Galois Divisibility (1880)
-    (exists_gal_dvd_orderOf_of_irreducible_dvd_mod,
-    natDegree_dvd_card_gal_of_irreducible_dvd_mod,
-    not_injective_gal_of_irreducible_dvd_mod), Rabin's Irreducibility Criterion
-    (1980) and Gauss Lift over ZMod p -> Q, exact non-embeddability of
-    Gal(f_29737 / Q) into GL_3(F_2) and AGL_3(2)
-    (f29737_gal_not_injective_GL3_ZMod2, f29737_gal_not_injective_AGL3_2),
-    universal even-polynomial imprimitivity (even_poly_proper_subfield,
-    even_octic_proper_quartic_subfield), canonical finite group orders
-    |GL_3(F_2)| = 168 and |AGL_3(2)| = 1,344, the literal zero-transcendental
-    Euler bound (1 - 1/p^2)^(2/3) < 1 - 2/(3p^2) for all p >= 2, and exact
-    Mathlib4 Splits/Separable certifications of Paper #15's NEG-M51 ghosts,
-    NEG-M52 dual traps, cyclotomic controls, and Round-2 surviving octics.
+    completely general Tier F1 proofs across all four algebraic-number-theory
+    pillars: (1) Sylvester's Criterion (posDef_iff_leadingPrincipalMinors_pos),
+    Universal Newton-Girard & Hermite-Vandermonde bridges, and Hermite's
+    Real-Root Theorem (1856) over R and C; (2) Minkowski's Ball Theorem
+    (minkowski_isHermiteBound), primitive-unit integral basis of O_K, Hunter's
+    Theorem (1957), and unconditional Minkowski-Hunter directly on Mathlib4's
+    NumberField / IsTotallyReal / RingOfIntegers / NumberField.discr types;
+    (3) Dedekind-Frobenius Mod-p Galois Divisibility (1880), Rabin's
+    Irreducibility Criterion (1980) + Gauss Lift, exact non-embeddability of
+    Gal(f_29737 / Q) into GL_3(F_2) and AGL_3(2), and universal even-octic
+    imprimitivity (even_octic_proper_quartic_subfield); (4) Totally Real
+    AdjoinRoot <-> Sylvester bridge, Cramer's Discriminant-Index Theorem
+    (polyHermiteMatrix_det_eq_sq_mul_discr), full bidirectional Dedekind 1878
+    p-Maximality Criterion (not_dvd_exponent_iff_dedekind), Stickelberger's
+    Theorem (1897) (stickelberger_discr_mod_four), and exact Mathlib4
+    NumberField.discr / IsTotallyReal / monogenicity certifications for
+    Pohst7 (20,134,393), Q(zeta_17)+ (410,338,673), f_29737 (43,330,169,281 +
+    non-embeddability into AGL_3(2)), Track-2 global minimum Hit #09
+    (>= 3,541,469,468 > D_MAX + non-maximal at p = 2), and Track-2 Hit #10
+    (16,601,259,179,648 > D_MAX, monogenic), alongside canonical |GL_3(F_2)| =
+    168, |AGL_3(2)| = 1,344, the literal Euler bound (1 - 1/p^2)^(2/3) <
+    1 - 2/(3p^2), and all 33/33 Paper #15 polynomial certifications.
   authors:
     - "Ergentics"
   license: "MIT"
@@ -56,17 +57,19 @@ sources:
       Canonical manuscript published at GitHub Release v1.5.1
       (https://github.com/Ergentics1/Morpheus/releases/tag/v1.5.1) with Zenodo
       Preprint DOI 10.5281/zenodo.24761753 (Concept DOI 10.5281/zenodo.24761752).
-      Formalizes Sylvester's Criterion, Hermite's Real-Root Theorem (1856),
-      Minkowski's Ball Theorem, Hunter's Theorem (1957) on totally real number
+      Formalizes all four core mathematical pillars completely end-to-end
+      (Tier F1): Sylvester's Criterion & Hermite's Real-Root Theorem (1856),
+      Minkowski's Ball Theorem & Hunter's Theorem (1957) on totally real number
       fields, Dedekind-Frobenius Mod-p Galois Divisibility (1880), Rabin's
-      Irreducibility Criterion (1980) + Gauss lift, exact non-embeddability of
+      Irreducibility Criterion (1980) + Gauss Lift, exact non-embeddability of
       Gal(f_29737 / Q) into GL_3(F_2) and AGL_3(2), universal even-octic
-      imprimitivity, canonical |GL_3(F_2)| and |AGL_3(2)| orders, and Lemma 3.3
-      (lem:euler) completely end-to-end (Tier F1), and certifies all 33/33
-      Paper #15 polynomials (NEG-M51, NEG-M52, controls, f_29737, and all 22
-      Track-1 / Track-2 Round-2 octics) alongside real-analytic, polynomial-ring,
-      and prime-rigidity bridges across all 8 numbered statements with explicit
-      NEG-W29 / NEG-E15 trust-boundary accounting.
+      imprimitivity, Cramer's Discriminant-Index Theorem, Dedekind's 1878
+      p-Maximality Criterion (full <->), Stickelberger's Theorem (1897), exact
+      NumberField.discr certifications for 5 headline Paper #15 fields (Pohst7,
+      Q(zeta_17)+, f_29737, Track-2 Hit #09, Track-2 Hit #10), canonical
+      |GL_3(F_2)| and |AGL_3(2)| orders, and Lemma 3.3 (lem:euler), plus all
+      33/33 Paper #15 polynomial Splits/Separable certifications and explicit
+      NEG-W29 / NEG-E15 trust-boundary accounting across all 8 numbered statements.
     license: "CC-BY-4.0"
     author_endorsement: "participated"
 
@@ -79,36 +82,46 @@ related_formalizations:
       project proves the underlying general Hermite-Sylvester (1856) theorem,
       Hunter-Minkowski geometry of numbers on NumberField / IsTotallyReal,
       Dedekind-Frobenius mod-p Galois divisibility, Rabin irreducibility,
-      even-octic imprimitivity, canonical GL_3(2)/AGL_3(2) group orders, and
-      Splits/Separable theorems natively on Mathlib4 types.
+      even-octic imprimitivity, Cramer Discriminant-Index, Dedekind's 1878
+      p-maximality criterion, Stickelberger's theorem (1897), exact
+      NumberField.discr / monogenicity certifications, canonical
+      GL_3(2)/AGL_3(2) group orders, and Splits/Separable theorems natively on
+      Mathlib4 types.
 
 status:
   scope: >-
-    Formalizes 60 theorems in Challenge.lean / Solution.lean (backed by 109
+    Formalizes 74 theorems in Challenge.lean / Solution.lean (backed by 120
     #print axioms-audited theorems in MorpheusMathlib, including all 33/33
     Paper #15 polynomials in MorpheusMathlib.Paper15HermiteCerts) directly over
     Mathlib4 v4.36.0 canonical types (R, C, Real.rpow, Matrix.PosDef,
     Matrix.det, Polynomial.Splits, Polynomial.Separable, Polynomial.Gal,
     AdjoinRoot, IntermediateField, Polynomial Z, ZMod p, Nat.Prime,
-    Irreducible, NumberField, NumberField.IsTotallyReal,
-    NumberField.RingOfIntegers, NumberField.discr, GL (Fin 3) (ZMod 2),
-    AffineEquiv, Equiv.Perm, alternatingGroup). Proves Sylvester's Criterion,
-    Universal Newton-Girard, Hermite's Real-Root Theorem (1856), Minkowski's
-    Ball Theorem, Hunter's Theorem (1957) and the unconditional
-    Minkowski-Hunter Theorem on totally real number fields, exact 2-inert
-    contraction on RingOfIntegers, Dedekind-Frobenius Mod-p Galois Divisibility
-    (1880), Rabin's Irreducibility Criterion (1980) + Gauss Lift, exact
-    non-embeddability of Gal(f_29737 / Q) into GL_3(F_2) and AGL_3(2),
-    universal even-octic proper quartic subfield imprimitivity, canonical
-    |GL_3(F_2)| = 168 and |AGL_3(2)| = 1,344 orders, and Lemma 3.3 (lem:euler)
-    completely end-to-end (Tier F1). Explicitly separates the remaining
-    components not yet inside Lean: classical Hermite E_6/E_7 sharp lattice
-    constants (gamma_6^6 = 64/3 and gamma_7^7 = 64, passed as explicit
-    IsHermiteBound hypotheses), Schur's discriminant extremum, Dedekind
-    p-maximality and exact NumberField.discr certificates on AdjoinRoot fields,
-    Butler-McKay's 50-group classification of S_8, and the exhaustive
-    outward-rounded C++20/Rust/Python search kernels (per Paper #15 Remark
-    rem:scope, NEG-E15, and FORMALIZATION_LEDGER.md).
+    Irreducible, Squarefree, NumberField, NumberField.IsTotallyReal,
+    NumberField.RingOfIntegers, NumberField.RingOfIntegers.exponent,
+    NumberField.discr, Algebra.adjoin, GL (Fin 3) (ZMod 2), AffineEquiv,
+    Equiv.Perm, alternatingGroup). Proves all four core Tier F1 pillars
+    completely end-to-end: (1) Sylvester's Criterion, Universal Newton-Girard,
+    and Hermite's Real-Root Theorem (1856); (2) Minkowski's Ball Theorem,
+    Hunter's Theorem (1957), unconditional Minkowski-Hunter on totally real
+    number fields, and exact 2-inert contraction on RingOfIntegers;
+    (3) Dedekind-Frobenius Mod-p Galois Divisibility (1880), Rabin's
+    Irreducibility Criterion (1980) + Gauss Lift, exact non-embeddability of
+    Gal(f_29737 / Q) into GL_3(F_2) and AGL_3(2), and universal even-octic
+    imprimitivity; (4) Totally Real AdjoinRoot <-> Sylvester bridge, Cramer's
+    Discriminant-Index Theorem, full bidirectional Dedekind 1878 p-Maximality
+    Criterion, Stickelberger's Theorem (1897), and exact NumberField.discr /
+    IsTotallyReal / monogenicity certifications for Pohst7 (20,134,393),
+    Q(zeta_17)+ (410,338,673), f_29737 (43,330,169,281 + non-embeddability into
+    AGL_3(2)), Track-2 global minimum Hit #09 (>= 3,541,469,468 > D_MAX +
+    2 | exponent), and Track-2 Hit #10 (16,601,259,179,648 > D_MAX, monogenic),
+    plus canonical |GL_3(F_2)| = 168, |AGL_3(2)| = 1,344, and Lemma 3.3
+    (lem:euler). Explicitly separates the remaining components outside Lean:
+    classical Hermite E_6/E_7 sharp lattice constants (gamma_6^6 = 64/3 and
+    gamma_7^7 = 64, passed as explicit IsHermiteBound hypotheses), Schur's
+    discriminant extremum, Butler-McKay's 50-group classification of S_8,
+    Cohen Algorithm 6.1.8 Round-2 on the remaining 20/22 surviving octics, and
+    the exhaustive outward-rounded C++20/Rust/Python search kernels (per Paper
+    #15 Remark rem:scope, NEG-E15, and FORMALIZATION_LEDGER.md).
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -201,6 +214,56 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.isTotallyReal_adjoinRoot_iff_splits_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.isTotallyReal_adjoinRoot_iff_leadingPrincipalMinors_pos"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.polyHermiteMatrix_det_eq_sq_mul_discr"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.not_dvd_exponent_iff_dedekind"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.stickelberger_discr_mod_four"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.pohst7_numberField_cert"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.q17_numberField_cert"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.f29737_numberField_cert"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.track2Hit09_numberField_cert"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.track2Hit10_numberField_cert"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
     - declaration: "MorpheusPaper15.card_GL3_ZMod2"
       file: "Solution.lean"
       sorry_count: 0
@@ -253,21 +316,23 @@ automation:
         -DautoImplicit=false), Lean.collectAxioms olean introspection, and
         sandboxed lake comparator replay across Lean, nanoda_bin, and con-ron.
       cost:
-        wall_time: "10 hours"
+        wall_time: "14 hours"
         spend_usd: "not tracked"
         hardware: "Ubuntu 24.04 cloud VM"
       prompting_notes: >-
-        Directed to build end-to-end Tier F1 Mathlib4 theorems (Sylvester's
-        Criterion, Hermite's 1856 Real-Root Theorem, Minkowski's Ball Theorem
-        and Hunter's 1957 Theorem on NumberField / IsTotallyReal,
-        Dedekind-Frobenius Mod-p Galois Divisibility, Rabin's Irreducibility
-        Criterion + pure-kernel witnessed addition-chain certifier + Gauss
-        lift, exact non-embeddability of Gal(f_29737 / Q) into GL_3(F_2) and
-        AGL_3(2), universal even-octic proper quartic subfield imprimitivity,
-        canonical GL_3(2)/AGL_3(2) group orders, and pure-kernel
-        Splits/Separable certifications of all 33 Paper #15 polynomials) under
-        strict NEG-W29 and NEG-E15 anti-overclaim standards (zero sorry, zero
-        native_decide, zero custom axioms).
+        Directed to build end-to-end Tier F1 Mathlib4 theorems across all four
+        pillars (Sylvester's Criterion, Hermite's 1856 Real-Root Theorem,
+        Minkowski's Ball Theorem and Hunter's 1957 Theorem on NumberField /
+        IsTotallyReal, Dedekind-Frobenius Mod-p Galois Divisibility, Rabin's
+        Irreducibility Criterion + Gauss lift, exact non-embeddability of
+        Gal(f_29737 / Q) into GL_3(F_2) and AGL_3(2), universal even-octic
+        imprimitivity, Cramer Discriminant-Index Theorem, Dedekind's 1878
+        p-Maximality Criterion, Stickelberger's Theorem 1897, exact
+        NumberField.discr certs for 5 Paper #15 headline fields, canonical
+        GL_3(2)/AGL_3(2) group orders, and pure-kernel Splits/Separable
+        certifications of all 33 Paper #15 polynomials) under strict NEG-W29
+        and NEG-E15 anti-overclaim standards (zero sorry, zero native_decide,
+        zero custom axioms).
   spend_usd: "not tracked"
   notes: >-
     Ergentics directed scope, theorem selection, NEG-W29 / NEG-E15 anti-overclaim
@@ -277,23 +342,25 @@ automation:
 
 fidelity:
   divergences: >-
-    Strict NEG-W29 / NEG-E15 scope honesty: Sylvester's Criterion, Universal
-    Newton-Girard, Hermite's Real-Root Theorem (1856), Minkowski's Ball Theorem
-    (minkowski_isHermiteBound), Hunter's Theorem (1957) and the unconditional
-    Minkowski-Hunter Theorem on totally real number fields, exact 2-inert
-    contraction on RingOfIntegers, Dedekind-Frobenius Mod-p Galois Divisibility
-    (1880), Rabin's Irreducibility Criterion (1980) + Gauss Lift, exact
-    non-embeddability of Gal(f_29737 / Q) into GL_3(F_2) and AGL_3(2),
-    universal even-octic proper quartic subfield imprimitivity, canonical
-    |GL_3(F_2)| and |AGL_3(2)| orders, and Lemma 3.3 (lem:euler) are proved
+    Strict NEG-W29 / NEG-E15 scope honesty: all four core algebraic number
+    theory pillars — Sylvester's Criterion & Hermite's Real-Root Theorem
+    (1856), Minkowski's Ball Theorem & Hunter's Theorem (1957) on totally real
+    number fields, Dedekind-Frobenius Mod-p Galois Divisibility (1880) + Rabin
+    Irreducibility (1980) + exact non-embeddability of Gal(f_29737 / Q) into
+    GL_3(F_2)/AGL_3(2) + universal even-octic imprimitivity, and Cramer's
+    Discriminant-Index Theorem + bidirectional Dedekind 1878 p-Maximality
+    Criterion + Stickelberger's Theorem (1897) + exact NumberField.discr
+    certifications for 5 headline Paper #15 fields (Pohst7, Q(zeta_17)+,
+    f_29737, Track-2 global min Hit #09, Track-2 Hit #10) — plus canonical
+    |GL_3(F_2)| / |AGL_3(2)| orders and Lemma 3.3 (lem:euler) are proved
     end-to-end in Mathlib4 (Tier F1). For Paper #15's remaining classification
     components, the sharp Hermite constants gamma_6^6 = 64/3 (E_6) and
     gamma_7^7 = 64 (E_7) (passed as explicit IsHermiteBound hypotheses into
     hunter_theorem_of_hermiteBound), Schur's discriminant extremum (1918),
-    Dedekind p-maximality and exact NumberField.discr certificates on
-    AdjoinRoot fields, Butler-McKay's 50-group classification of S_8, and the
-    exhaustive outward-rounded C++20/Rust/Python search kernels remain
-    explicitly accounted for in FORMALIZATION_LEDGER.md.
+    Butler-McKay's 50-group classification of S_8, Cohen Algorithm 6.1.8
+    Round-2 on the remaining 20/22 surviving octics, and the exhaustive
+    outward-rounded C++20/Rust/Python search kernels remain explicitly
+    accounted for in FORMALIZATION_LEDGER.md.
 
 review:
   status: "self-assessed"
@@ -341,31 +408,38 @@ alignment:
         Complete literal real-analytic proof of (1 - 1/p^2)^(2/3) < 1 - 2/(3p^2)
         over R for every integer p >= 2 (Tier F1).
     - source: "Theorem 4.1 (thm:agl3)"
-      lean: "MorpheusPaper15.f29737_gal_not_injective_AGL3_2"
+      lean: "MorpheusPaper15.f29737_numberField_cert"
       module: "Solution"
       status: "partial"
       note: >-
         Proves universal Dedekind-Frobenius Mod-p Galois Divisibility (1880),
-        Rabin's Irreducibility Criterion (1980) + Gauss Lift, Irreducible
-        (f_29737 mod Q), 5 | |Gal(f_29737 / Q)|, and non-existence of any
-        injective homomorphism Gal(f_29737 / Q) ->* GL_3(F_2) or ->* AGL_3(2)
-        (f29737_gal_not_injective_GL3_ZMod2, f29737_gal_not_injective_AGL3_2),
-        paired with card_GL3_ZMod2, card_AGL3_2, f29737_totallyReal,
-        pohst7_totallyReal, deg7_hit2/6_not_irreducible, and M_13 prime
-        rigidity; 73-slice degree-7 search and Round-2 k=1 on NumberField.discr
-        remain outside this theorem.
+        Rabin's Irreducibility Criterion (1980) + Gauss Lift, Cramer's
+        Discriminant-Index Theorem, bidirectional Dedekind 1878 p-Maximality
+        Criterion, and Stickelberger's Theorem (1897), culminating in complete
+        Mathlib4 NumberField certifications for f_29737 (f29737_numberField_cert:
+        Irreducible over Q, IsTotallyReal, monogenic O_K = Z[theta], exact
+        NumberField.discr = 43,330,169,281, and no injective homomorphism
+        Gal(f_29737/Q) ->* AGL_3(2)), Pohst7 (pohst7_numberField_cert: exact
+        discr = 20,134,393), and Q(zeta_17)+ (q17_numberField_cert: exact
+        discr = 410,338,673), paired with card_GL3_ZMod2, card_AGL3_2,
+        deg7_hit2/6_not_irreducible, and M_13 prime rigidity; the exhaustive
+        73-slice degree-7 search remains outside Lean.
     - source: "Theorem 5.1 (thm:complete-50of50)"
-      lean: "MorpheusPaper15.even_octic_proper_quartic_subfield"
+      lean: "MorpheusPaper15.track2Hit09_numberField_cert"
       module: "Solution"
       status: "partial"
       note: >-
         Proves universal even-octic imprimitivity (even_poly_proper_subfield,
-        even_octic_proper_quartic_subfield: every irreducible even octic
-        generates a field with strict proper quartic subfield E = Q(alpha^2)),
-        paired with sq115_hit4_not_irreducible, track2_hit09_global_min_totallyReal,
-        and all 13/13 Track-2 Splits/Separable certifications (plus Q-irreducibility
-        of track2Hit09 & track2Hit10 in MorpheusMathlib.DedekindGalois); 62-slice
-        search and Round-2 maximal-order completeness remain external.
+        even_octic_proper_quartic_subfield), exact Mathlib4 NumberField certs
+        for Track-2 global minimum Hit #09 (track2Hit09_numberField_cert:
+        Irreducible over Q, IsTotallyReal, non-maximal 2 | exponent theta via
+        converse Dedekind 1878 at p = 2, and NumberField.discr >= 3,541,469,468 >
+        D_MAX via Stickelberger 1897) and Track-2 Hit #10
+        (track2Hit10_numberField_cert: IsTotallyReal, monogenic, exact
+        NumberField.discr = 16,601,259,179,648 > D_MAX), paired with
+        sq115_hit4_not_irreducible and all 13/13 Track-2 Splits/Separable
+        certifications; the 62-slice search and Round-2 on the remaining 11/13
+        Track-2 hits remain external.
     - source: "Corollary 5.2 (cor:pure-arith)"
       lean: "MorpheusPaper15.track1_hit1_totallyReal"
       module: "Solution"
@@ -374,17 +448,19 @@ alignment:
         Paired with track1_and_track2_round2_gap_ratios (> 63.53 * D_MAX),
         Q-irreducibility of track1Hit1 (DedekindGalois), and all 9/9 Track-1
         Splits/Separable certifications in MorpheusMathlib.Paper15HermiteCerts;
-        zero-Euler search and Round-2 maximal-order completeness remain external.
+        zero-Euler search and Round-2 maximal-order completeness on Track-1 hits
+        remain external.
     - source: "Theorem 6.1 (thm:neg-m51-m52)"
       lean: "MorpheusPaper15.splits_real_and_separable_iff_leadingPrincipalMinors_pos"
       module: "Solution"
       status: "partial"
       note: >-
-        Closes the Hermite (1856) + Sylvester Criterion equivalence completely
-        end-to-end in Mathlib4 (Tier F1) and certifies all 3/3 NEG-M51 ghosts
-        (ghost8, ghost15, ghostA8) and both NEG-M52 dual traps (trapFP, trapFR)
-        over R Splits/Separable; 128-bit wrapping overflow reproduction remains
-        verified live across C++20/Rust/Python.
+        Closes the Hermite (1856) + Sylvester Criterion equivalence and its
+        AdjoinRoot IsTotallyReal bridge (isTotallyReal_adjoinRoot_iff_leadingPrincipalMinors_pos)
+        completely end-to-end in Mathlib4 (Tier F1) and certifies all 3/3 NEG-M51
+        ghosts (ghost8, ghost15, ghostA8) and both NEG-M52 dual traps (trapFP,
+        trapFR) over R Splits/Separable; 128-bit wrapping overflow reproduction
+        remains verified live across C++20/Rust/Python.
     - source: "Theorem 7.1 (thm:grand)"
       lean: "MorpheusPaper15.canonical_group_orders_and_corridor_bounds"
       module: "Solution"
@@ -398,6 +474,6 @@ alignment:
 acknowledgements: >-
   Lean 4.36.0 (leanprover/lean4), Mathlib4 v4.36.0 (leanprover-community/mathlib4),
   lake comparator and independent kernels nanoda and con-ron, and classical
-  foundations by Sylvester (1852), Hermite (1856), Dedekind (1880), Schur (1918),
-  Hunter (1957), Rabin (1980), Martinet (1982), Pohst (1982), Butler & McKay
-  (1983), and Cohen (1993).
+  foundations by Sylvester (1852), Hermite (1856), Dedekind (1878, 1880),
+  Stickelberger (1897), Schur (1918), Hunter (1957), Rabin (1980), Martinet
+  (1982), Pohst (1982), Butler & McKay (1983), and Cohen (1993).

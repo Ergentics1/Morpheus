@@ -1,5 +1,6 @@
 module
 
+public import MorpheusMathlib.DedekindCriterion
 public import MorpheusMathlib.DedekindGalois
 public import MorpheusMathlib.GroupOrders
 public import MorpheusMathlib.HermiteSylvester
@@ -10,12 +11,12 @@ public import MorpheusMathlib.Paper15PC8
 /-!
 # Palomar Proved Solution — Paper #15 (`PC-VIII`, `hexagon:2612.00249v1`)
 
-Discharges all `60/60` theorems advertised in `Challenge.lean` by delegating to
+Discharges all `74/74` theorems advertised in `Challenge.lean` by delegating to
 `MorpheusMathlib.HermiteSylvester`, `MorpheusMathlib.HunterMinkowski`,
-`MorpheusMathlib.DedekindGalois`, `MorpheusMathlib.GroupOrders`,
-`MorpheusMathlib.Paper15HermiteCerts`, and `MorpheusMathlib.Paper15PC8`, using only
-`[propext, Quot.sound, Classical.choice]` with zero `sorry`, zero `sorryAx`, and
-zero `Lean.ofReduceBool`.
+`MorpheusMathlib.DedekindGalois`, `MorpheusMathlib.DedekindCriterion`,
+`MorpheusMathlib.GroupOrders`, `MorpheusMathlib.Paper15HermiteCerts`, and
+`MorpheusMathlib.Paper15PC8`, using only `[propext, Quot.sound, Classical.choice]`
+with zero `sorry`, zero `sorryAx`, and zero `Lean.ofReduceBool`.
 -/
 
 @[expose] public section
@@ -223,6 +224,18 @@ noncomputable def f29737Poly : Polynomial ℤ :=
   X ^ 7 - C 2 * X ^ 6 - C 15 * X ^ 5 + C 18 * X ^ 4 + C 49 * X ^ 3 +
     C 2 * X ^ 2 - C 29 * X - C 11
 
+noncomputable def pohst7Poly : Polynomial ℤ :=
+  X ^ 7 - X ^ 6 - C 6 * X ^ 5 + C 4 * X ^ 4 + C 10 * X ^ 3 - C 4 * X ^ 2 - C 4 * X + C 1
+
+noncomputable def q17Poly : Polynomial ℤ :=
+  X ^ 8 + X ^ 7 - C 7 * X ^ 6 - C 6 * X ^ 5 + C 15 * X ^ 4 + C 10 * X ^ 3 - C 10 * X ^ 2 - C 4 * X + C 1
+
+noncomputable def track2Hit09Poly : Polynomial ℤ :=
+  X ^ 8 - X ^ 7 - C 12 * X ^ 6 + C 12 * X ^ 5 + C 37 * X ^ 4 - C 27 * X ^ 3 - C 38 * X ^ 2 + C 16 * X + C 8
+
+noncomputable def track2Hit10Poly : Polynomial ℤ :=
+  X ^ 8 - X ^ 7 - C 11 * X ^ 6 + C 4 * X ^ 5 + C 34 * X ^ 4 + C 2 * X ^ 3 - C 23 * X ^ 2 - C 5 * X + C 1
+
 theorem exists_gal_dvd_orderOf_of_irreducible_dvd_mod
     {f : Polynomial ℤ} (hf : f.Monic) {p : ℕ} [Fact p.Prime]
     {g : Polynomial (ZMod p)} (hg : Irreducible g)
@@ -264,6 +277,22 @@ theorem f29737_irreducible_rat :
     Irreducible (f29737Poly.map (Int.castRingHom ℚ)) :=
   MorpheusMathlib.DedekindGalois.f29737_irreducible_rat
 
+theorem pohst7_irreducible_rat :
+    Irreducible (pohst7Poly.map (Int.castRingHom ℚ)) :=
+  MorpheusMathlib.DedekindGalois.pohst7_irreducible_rat
+
+theorem q17_irreducible_rat :
+    Irreducible (q17Poly.map (Int.castRingHom ℚ)) :=
+  MorpheusMathlib.DedekindGalois.q17_irreducible_rat
+
+theorem track2Hit09_irreducible_rat :
+    Irreducible (track2Hit09Poly.map (Int.castRingHom ℚ)) :=
+  MorpheusMathlib.DedekindGalois.track2Hit09_irreducible_rat
+
+theorem track2Hit10_irreducible_rat :
+    Irreducible (track2Hit10Poly.map (Int.castRingHom ℚ)) :=
+  MorpheusMathlib.DedekindGalois.track2Hit10_irreducible_rat
+
 theorem f29737_five_dvd_card_gal :
     5 ∣ Nat.card (f29737Poly.map (Int.castRingHom ℚ)).Gal :=
   MorpheusMathlib.DedekindGalois.f29737_five_dvd_card_gal
@@ -300,6 +329,128 @@ theorem even_octic_proper_quartic_subfield (q : Polynomial ℚ) (hq_deg : q.natD
     (⊥ : IntermediateField ℚ K) < E ∧
     E < ⊤ :=
   MorpheusMathlib.DedekindGalois.even_octic_proper_quartic_subfield q hq_deg
+
+-- ============================================================================
+-- A4. Dedekind's 1878 `p`-Maximality, Cramer Discriminant–Index, Stickelberger & `NumberField.discr` (`Tier F1`)
+-- ============================================================================
+
+theorem isTotallyReal_adjoinRoot_iff_splits_real
+    {f : Polynomial ℤ} (hf_monic : f.Monic)
+    [hf_irred : Fact (Irreducible (f.map (Int.castRingHom ℚ)))] :
+    NumberField.IsTotallyReal (AdjoinRoot (f.map (Int.castRingHom ℚ))) ↔
+      (f.map (Int.castRingHom ℝ)).Splits :=
+  MorpheusMathlib.DedekindCriterion.isTotallyReal_adjoinRoot_iff_splits_real hf_monic
+
+theorem isTotallyReal_adjoinRoot_iff_leadingPrincipalMinors_pos {n : ℕ}
+    {f : Polynomial ℤ} (hf_monic : f.Monic) (hf_deg : f.natDegree = n)
+    [hf_irred : Fact (Irreducible (f.map (Int.castRingHom ℚ)))] :
+    NumberField.IsTotallyReal (AdjoinRoot (f.map (Int.castRingHom ℚ))) ↔
+      ∀ (m : ℕ) (hm : m ≤ n),
+        0 < ((polyHermiteMatrix f n).submatrix (Fin.castLE hm) (Fin.castLE hm)).det := by
+  rw [polyHermiteMatrix_eq]
+  exact MorpheusMathlib.DedekindCriterion.isTotallyReal_adjoinRoot_iff_leadingPrincipalMinors_pos
+    hf_monic hf_deg
+
+theorem polyHermiteMatrix_det_eq_sq_mul_discr {n : ℕ}
+    {f : Polynomial ℤ} (hf_monic : f.Monic) (hf_deg : f.natDegree = n)
+    [hf_irred : Fact (Irreducible (f.map (Int.castRingHom ℚ)))]
+    (θ : 𝓞 (AdjoinRoot (f.map (Int.castRingHom ℚ))))
+    (hθ : (θ : AdjoinRoot (f.map (Int.castRingHom ℚ))) =
+      AdjoinRoot.root (f.map (Int.castRingHom ℚ))) :
+    ∃ k : ℕ,
+      0 < k ∧
+      (polyHermiteMatrix f n).det =
+        (k : ℤ) ^ 2 * NumberField.discr (AdjoinRoot (f.map (Int.castRingHom ℚ))) ∧
+      NumberField.RingOfIntegers.exponent θ ∣ k ∧
+      k ∣ (NumberField.RingOfIntegers.exponent θ) ^ n ∧
+      (∀ p : ℕ, p.Prime → (p ∣ k ↔ p ∣ NumberField.RingOfIntegers.exponent θ)) ∧
+      (k = 1 ↔ Algebra.adjoin ℤ ({θ} : Set (𝓞 (AdjoinRoot (f.map (Int.castRingHom ℚ))))) = ⊤) := by
+  rw [polyHermiteMatrix_eq]
+  exact MorpheusMathlib.DedekindCriterion.polyHermiteMatrix_det_eq_sq_mul_discr
+    hf_monic hf_deg θ hθ
+
+theorem not_dvd_exponent_iff_dedekind
+    {K : Type*} [Field K] [NumberField K]
+    (θ : 𝓞 K) (hprim : (minpoly ℤ θ).natDegree = Module.finrank ℚ K)
+    {p : ℕ} [hp : Fact p.Prime] {g h m : Polynomial ℤ}
+    (hsplit : minpoly ℤ θ = g * h + C (p : ℤ) * m)
+    (hg_sqf : Squarefree (g.map (Int.castRingHom (ZMod p))))
+    (hh_rad : ∀ π : Polynomial (ZMod p), Irreducible π →
+      π ∣ h.map (Int.castRingHom (ZMod p)) → π ∣ g.map (Int.castRingHom (ZMod p))) :
+    ¬ p ∣ NumberField.RingOfIntegers.exponent θ ↔
+      ∃ u v w : Polynomial (ZMod p),
+        u * g.map (Int.castRingHom (ZMod p)) +
+          v * h.map (Int.castRingHom (ZMod p)) +
+          w * m.map (Int.castRingHom (ZMod p)) = 1 :=
+  MorpheusMathlib.DedekindCriterion.not_dvd_exponent_iff_dedekind θ hprim hsplit hg_sqf hh_rad
+
+theorem stickelberger_discr_mod_four (K : Type*) [Field K] [NumberField K] :
+    NumberField.discr K % 4 = 0 ∨ NumberField.discr K % 4 = 1 :=
+  MorpheusMathlib.DedekindCriterion.stickelberger_discr_mod_four K
+
+theorem pohst7_numberField_cert :
+    let f := pohst7Poly
+    let K := AdjoinRoot (f.map (Int.castRingHom ℚ))
+    Irreducible (f.map (Int.castRingHom ℚ)) ∧
+    ∀ [Fact (Irreducible (f.map (Int.castRingHom ℚ)))],
+      NumberField.IsTotallyReal K ∧
+      NumberField.discr K = 20134393 ∧
+      ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+        Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤ :=
+  ⟨MorpheusMathlib.DedekindGalois.pohst7_irreducible_rat,
+    fun [_] => MorpheusMathlib.DedekindCriterion.pohst7_numberField_cert⟩
+
+theorem q17_numberField_cert :
+    let f := q17Poly
+    let K := AdjoinRoot (f.map (Int.castRingHom ℚ))
+    Irreducible (f.map (Int.castRingHom ℚ)) ∧
+    ∀ [Fact (Irreducible (f.map (Int.castRingHom ℚ)))],
+      NumberField.IsTotallyReal K ∧
+      NumberField.discr K = 410338673 ∧
+      ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+        Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤ :=
+  ⟨MorpheusMathlib.DedekindGalois.q17_irreducible_rat,
+    fun [_] => MorpheusMathlib.DedekindCriterion.q17_numberField_cert⟩
+
+theorem f29737_numberField_cert :
+    let f := f29737Poly
+    let K := AdjoinRoot (f.map (Int.castRingHom ℚ))
+    Irreducible (f.map (Int.castRingHom ℚ)) ∧
+    ∀ [Fact (Irreducible (f.map (Int.castRingHom ℚ)))],
+      NumberField.IsTotallyReal K ∧
+      NumberField.discr K = 43330169281 ∧
+      (∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+        Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤) ∧
+      (∀ φ : (f.map (Int.castRingHom ℚ)).Gal →*
+        ((Fin 3 → ZMod 2) ≃ᵃ[ZMod 2] (Fin 3 → ZMod 2)), ¬ Function.Injective φ) :=
+  ⟨MorpheusMathlib.DedekindGalois.f29737_irreducible_rat,
+    fun [_] => MorpheusMathlib.DedekindCriterion.f29737_numberField_cert⟩
+
+theorem track2Hit09_numberField_cert :
+    let f := track2Hit09Poly
+    let K := AdjoinRoot (f.map (Int.castRingHom ℚ))
+    Irreducible (f.map (Int.castRingHom ℚ)) ∧
+    ∀ [Fact (Irreducible (f.map (Int.castRingHom ℚ)))],
+      NumberField.IsTotallyReal K ∧
+      3541469468 ≤ NumberField.discr K ∧
+      890007374 < NumberField.discr K ∧
+      ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+        2 ∣ NumberField.RingOfIntegers.exponent θ :=
+  ⟨MorpheusMathlib.DedekindGalois.track2Hit09_irreducible_rat,
+    fun [_] => MorpheusMathlib.DedekindCriterion.track2Hit09_numberField_cert⟩
+
+theorem track2Hit10_numberField_cert :
+    let f := track2Hit10Poly
+    let K := AdjoinRoot (f.map (Int.castRingHom ℚ))
+    Irreducible (f.map (Int.castRingHom ℚ)) ∧
+    ∀ [Fact (Irreducible (f.map (Int.castRingHom ℚ)))],
+      NumberField.IsTotallyReal K ∧
+      NumberField.discr K = 16601259179648 ∧
+      890007374 < NumberField.discr K ∧
+      ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+        Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤ :=
+  ⟨MorpheusMathlib.DedekindGalois.track2Hit10_irreducible_rat,
+    fun [_] => MorpheusMathlib.DedekindCriterion.track2Hit10_numberField_cert⟩
 
 -- ============================================================================
 -- B. Canonical Mathlib4 Finite Group Orders (`GL_3(𝔽_2)`, `AGL_3(2)`)

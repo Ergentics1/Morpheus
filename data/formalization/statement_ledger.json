@@ -781,6 +781,96 @@
                 "Classical.choice",
                 "Quot.sound"
               ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindCriterion",
+              "decl": "MorpheusMathlib.DedekindCriterion.isTotallyReal_adjoinRoot_iff_splits_real",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindCriterion",
+              "decl": "MorpheusMathlib.DedekindCriterion.isTotallyReal_adjoinRoot_iff_leadingPrincipalMinors_pos",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindCriterion",
+              "decl": "MorpheusMathlib.DedekindCriterion.polyHermiteMatrix_det_eq_sq_mul_discr",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindCriterion",
+              "decl": "MorpheusMathlib.DedekindCriterion.not_dvd_exponent_iff_dedekind",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindCriterion",
+              "decl": "MorpheusMathlib.DedekindCriterion.stickelberger_discr_mod_four",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindCriterion",
+              "decl": "MorpheusMathlib.DedekindCriterion.not_dvd_exponent_of_checkDedekind",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindCriterion",
+              "decl": "MorpheusMathlib.DedekindCriterion.pohst7_numberField_cert",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindCriterion",
+              "decl": "MorpheusMathlib.DedekindCriterion.q17_numberField_cert",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindCriterion",
+              "decl": "MorpheusMathlib.DedekindCriterion.f29737_numberField_cert",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
             }
           ],
           "compute_planes": {
@@ -809,8 +899,8 @@
             "PC-VII:thm:agl3-s123",
             "PC-VII:thm:stage4"
           ],
-          "proved_in_lean": "Universal Dedekind-Frobenius Mod-p Galois Divisibility (1880), Rabin Irreducibility (1980) + Gauss Lift, Q-irreducibility of f_29737, Pohst7 & Q(zeta_17)+, irreducibility of q5_mod13, 5 | |Gal(f_29737/Q)|, and exact non-embeddability of Gal(f_29737/Q) into GL_3(F_2) and AGL_3(2) (no injective homomorphism); genuine Mathlib Nat.Prime certification of all 6 primes & 7 semiprimes of M_13 (1567^2 < 20,134,393); canonical Polynomial Z reducibility proofs for Hits #2 & #6; canonical group orders |GL_3(F_2)| = 168 and |AGL_3(2)| = 1,344; and Mathlib4 Hermite-Sylvester total-reality (Splits & Separable) certification of f_29737 and all 5 positive controls.",
-          "bridge_boundary": "Exhaustive 73-slice degree-7 outward-rounded Rolle-Sturm search (72,224,904 p=2-inert leaves, 632,227 certified TR, 0/13 hits) and Cohen Algorithm 6.1.8 Round-2 index k=1 for f_29737 are verified across dual-compiler C++20 FE_UPWARD, Pure Rust, and Pure Python (Remark rem:scope)."
+          "proved_in_lean": "Universal Dedekind-Frobenius Mod-p Galois Divisibility (1880), Rabin Irreducibility (1980) + Gauss Lift, Totally Real AdjoinRoot <-> Sylvester bridge, Cramer's Discriminant-Index Theorem, full bidirectional Dedekind 1878 p-Maximality Criterion, and Stickelberger's Theorem (1897); complete Mathlib4 NumberField certifications (Irreducible over Q, IsTotallyReal, monogenic O_K = Z[theta], exact NumberField.discr) for f_29737 (discr = 43,330,169,281 + non-embeddability of Gal into GL_3(F_2) & AGL_3(2)), Pohst7 (discr = 20,134,393), and Q(zeta_17)+ (discr = 410,338,673); genuine Mathlib Nat.Prime certification of all 6 primes & 7 semiprimes of M_13 (1567^2 < 20,134,393); canonical Polynomial Z reducibility proofs for Hits #2 & #6; canonical group orders |GL_3(F_2)| = 168 and |AGL_3(2)| = 1,344; and Mathlib4 Hermite-Sylvester total-reality certifications of f_29737 and all 5 positive controls.",
+          "bridge_boundary": "Exhaustive 73-slice degree-7 outward-rounded Rolle-Sturm search (72,224,904 p=2-inert leaves, 632,227 certified TR, 0/13 hits) is verified independently across dual-compiler C++20 FE_UPWARD, Pure Rust, and Pure Python (Remark rem:scope); f_29737's monogenicity (k=1), exact NumberField.discr = 43,330,169,281, IsTotallyReal, and Galois non-embeddability into AGL_3(2) are now proved 100% end-to-end inside Lean 4 + Mathlib4."
         },
         {
           "id": "PC8-S05",
@@ -1151,6 +1241,26 @@
                 "Classical.choice",
                 "Quot.sound"
               ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindCriterion",
+              "decl": "MorpheusMathlib.DedekindCriterion.track2Hit09_numberField_cert",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.DedekindCriterion",
+              "decl": "MorpheusMathlib.DedekindCriterion.track2Hit10_numberField_cert",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
             }
           ],
           "compute_planes": {
@@ -1181,8 +1291,8 @@
             "PC-VI:thm:solvableprim",
             "PC-VII:thm:records"
           ],
-          "proved_in_lean": "Universal even-polynomial imprimitivity (even_poly_proper_subfield & even_octic_proper_quartic_subfield: every irreducible even octic q(X^2) generates an imprimitive field with strict proper quartic subfield E = Q(alpha^2)); Q-irreducibility of Track-2 Hits #9 & #10; canonical Polynomial Z reducibility of SQ115 Hit #4; universal even-octic composition symmetry q(x^2) over any CommRing R; exact Mathlib4 Hermite-Sylvester total-reality (Splits & Separable over R) and exact polynomial discriminant certification of all 13/13 Track-2 window hits with min d_F = 14,165,877,872 > 15.91 * D_MAX.",
-          "bridge_boundary": "Exhaustive 62-slice degree-8 outward-rounded Rolle-Sturm search (12,310,084 leaves -> 225,035 certified TR -> 13 window hits) and Cohen Algorithm 6.1.8 Round-2 maximal-order completeness for all 13/13 hits are independently verified across C++20 FE_UPWARD, Pure Rust, and Pure Python (Remark rem:scope)."
+          "proved_in_lean": "Universal even-polynomial imprimitivity (even_poly_proper_subfield & even_octic_proper_quartic_subfield: every irreducible even octic q(X^2) generates an imprimitive field with strict proper quartic subfield E = Q(alpha^2)); complete Mathlib4 NumberField certifications for Track-2 global minimum Hit #09 (track2Hit09_numberField_cert: Q-irreducible, IsTotallyReal, non-maximal 2 | exponent theta via converse Dedekind 1878 at p = 2, and NumberField.discr >= 3,541,469,468 > D_MAX via Stickelberger 1897) and Track-2 Hit #10 (track2Hit10_numberField_cert: Q-irreducible, IsTotallyReal, monogenic O_K = Z[theta], exact NumberField.discr = 16,601,259,179,648 > D_MAX); canonical Polynomial Z reducibility of SQ115 Hit #4; universal even-octic composition symmetry q(x^2) over any CommRing R; and exact Mathlib4 Hermite-Sylvester total-reality (Splits & Separable over R) and exact polynomial discriminant certification of all 13/13 Track-2 window hits.",
+          "bridge_boundary": "Exhaustive 62-slice degree-8 outward-rounded Rolle-Sturm search (12,310,084 leaves -> 225,035 certified TR -> 13 window hits) and Cohen Algorithm 6.1.8 Round-2 maximal-order completeness for the remaining 11/13 Track-2 hits (plus exact 2-adic index k = 2^5 on Hit #09 yielding d_F = 14,165,877,872) are independently verified across C++20 FE_UPWARD, Pure Rust, and Pure Python (Remark rem:scope)."
         },
         {
           "id": "PC8-S06",
@@ -1730,7 +1840,7 @@
             "PC-VII:thm:a8-36"
           ],
           "proved_in_lean": "Genuine canonical Mathlib4 finite-group orders |GL_3(F_2)| = 168, |AGL_3(2)| = 1,344 (via Matrix.card_GL_field and AffineEquiv), |A_8| = 20,160, and |S_8| = 40,320, together with strict corridor-to-Round-2 inequalities across both tracks.",
-          "bridge_boundary": "Per Remark rem:scope and NEG-E15, end-to-end formalization of Butler-McKay's 50-group classification of S_8, the continuous Poitou-Odlyzko explicit formula, Zassenhaus Round-2 maximal-order completeness on NumberField.discr, and the exhaustive C++/Rust search kernel remains explicitly separated outside Lean and verified across independent zero-shared-cache C++20/Rust/Python compute planes."
+          "bridge_boundary": "Per Remark rem:scope and NEG-E15, end-to-end formalization of Butler-McKay's 50-group classification of S_8, the continuous Poitou-Odlyzko explicit formula, Cohen Algorithm 6.1.8 Round-2 on the remaining 20/22 surviving octics (beyond the 5 headline NumberField.discr fields now proved inside Lean), and the exhaustive C++/Rust search kernel remains explicitly separated outside Lean and verified across independent zero-shared-cache C++20/Rust/Python compute planes."
         }
       ]
     }

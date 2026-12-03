@@ -21,19 +21,21 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
+public import Mathlib.NumberTheory.NumberField.Ideal.KummerDedekind
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
+public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # Palomar Challenge Surface — Paper #15 (`PC-VIII`, `hexagon:2612.00249v1`)
 
-Trusted standalone statement surface for `60` Mathlib4 (`v4.36.0`) theorems
+Trusted standalone statement surface for `74` Mathlib4 (`v4.36.0`) theorems
 backing Paper #15 (*Complete 50/50 Unconditional Zero-GRH Closure of Totally Real
 Degree-8 Nauru Free-Core Fields*, `hexagon:2612.00249v1`, Zenodo `10.5281/zenodo.24761753`).
 
 ## Scope & `NEG-W29` Trust Boundary
 - **Imports:** Lean core + pinned Mathlib4 (`v4.36.0`) only; zero custom library imports.
-- **Universal `Tier F1` algebraic, Galois, geometry-of-numbers & real-analytic theorems:**
+- **Universal `Tier F1` algebraic, Galois, algebraic number theory, geometry-of-numbers & real-analytic theorems:**
   - **Sylvester's Criterion** (`posDef_iff_leadingPrincipalMinors_pos`): every real symmetric
     `n × n` matrix is positive definite iff all `n` leading principal minors are positive.
   - **Universal Newton–Girard & Hermite–Vandermonde Bridges** (`newtonPowerSum_eq_sum_pow`,
@@ -56,13 +58,29 @@ Degree-8 Nauru Free-Core Fields*, `hexagon:2612.00249v1`, Zenodo `10.5281/zenodo
     Gauss Lift & Even-Octic Imprimitivity** (`exists_gal_dvd_orderOf_of_irreducible_dvd_mod`,
     `natDegree_dvd_card_gal_of_irreducible_dvd_mod`, `not_injective_gal_of_irreducible_dvd_mod`,
     `irreducible_of_rabin_witness`, `irreducible_map_rat_of_irreducible_map_zmod`,
-    `f29737_irreducible_rat`, `f29737_five_dvd_card_gal`,
+    `f29737_irreducible_rat`, `pohst7_irreducible_rat`, `q17_irreducible_rat`,
+    `track2Hit09_irreducible_rat`, `track2Hit10_irreducible_rat`, `f29737_five_dvd_card_gal`,
     `f29737_gal_not_injective_GL3_ZMod2`, `f29737_gal_not_injective_AGL3_2`,
     `even_poly_proper_subfield`, `even_octic_proper_quartic_subfield`):
     proves that any irreducible factor `g ∣ f mod p` produces `σ ∈ f_Q.Gal` with
     `deg(g) ∣ orderOf σ`, blocking any injective homomorphism `Gal(f_29737/ℚ) →* GL_3(𝔽_2)`
     or `→* AGL_3(2)`, alongside Rabin's irreducibility criterion, Gauss's lift to `ℚ`, and
     the universal proper quartic subfield theorem for every irreducible even octic.
+  - **Totally Real `AdjoinRoot` ↔ Sylvester Bridge, Cramer Discriminant–Index Theorem,
+    Dedekind's 1878 `p`-Maximality Criterion (`↔`), Stickelberger's Theorem (1897), &
+    Exact Paper #15 `NumberField.discr` Certifications** (`isTotallyReal_adjoinRoot_iff_splits_real`,
+    `isTotallyReal_adjoinRoot_iff_leadingPrincipalMinors_pos`,
+    `polyHermiteMatrix_det_eq_sq_mul_discr`, `not_dvd_exponent_iff_dedekind`,
+    `stickelberger_discr_mod_four`, `pohst7_numberField_cert`, `q17_numberField_cert`,
+    `f29737_numberField_cert`, `track2Hit09_numberField_cert`, `track2Hit10_numberField_cert`):
+    connects Hermite–Sylvester directly to `NumberField.IsTotallyReal (AdjoinRoot fQ)`,
+    proves `(polyHermiteMatrix f n).det = k^2 * NumberField.discr K` with `exponent θ ∣ k ∣ (exponent θ)^n`,
+    proves both directions of Dedekind's 1878 `p`-maximality criterion on `NumberField.RingOfIntegers.exponent`,
+    proves `NumberField.discr K % 4 ∈ {0, 1}` for every number field `K`, and certifies
+    exact `IsTotallyReal`, monogenicity / non-maximality, and `NumberField.discr` for
+    `Pohst7` (`20,134,393`), `ℚ(ζ_17)^+` (`410,338,673`), `f_29737` (`43,330,169,281` +
+    no embedding into `AGL_3(2)`), Track-2 global min Hit #09 (`≥ 3,541,469,468 > D_MAX` +
+    `2 ∣ exponent θ`), and Track-2 Hit #10 (`16,601,259,179,648 > D_MAX`, monogenic).
   - **Zero-Transcendental Euler Bound** (`algebraic_euler_bound_real`, `lem:euler`):
     `(1 - 1/p^2)^(2/3) < 1 - 2/(3 p^2)` over `ℝ` for every integer `p ≥ 2`.
   - **Canonical Finite Group Orders** (`card_GL3_ZMod2`, `card_AGL3_2`,
@@ -80,9 +98,9 @@ Degree-8 Nauru Free-Core Fields*, `hexagon:2612.00249v1`, Zenodo `10.5281/zenodo
     `Polynomial ℤ` / `ZMod 13` factorizations (`thm:agl3`), `SQ115` reducibility & even-octic
     symmetry (`thm:complete-50of50`), and canonical group-order / corridor inequalities.
   - Classical Blichfeldt `E_6`/`E_7` lattice packing constants, Schur's discriminant extremum,
-    Butler–McKay's 50-group classification of `S_8`, Zassenhaus Round-2 maximal-order
-    completeness on `NumberField.discr`, and exhaustive C++20/Rust/Python outward-rounded
-    search kernels remain explicitly outside this challenge surface (documented in
+    Butler–McKay's 50-group classification of `S_8`, general Cohen Alg. 6.1.8 Round-2 on the
+    remaining 20/22 surviving octics, and exhaustive C++20/Rust/Python outward-rounded search
+    kernels remain explicitly outside this challenge surface (documented in
     `formalization.yaml` and `FORMALIZATION_LEDGER.md`).
 -/
 
@@ -277,6 +295,22 @@ noncomputable def f29737Poly : Polynomial ℤ :=
   X ^ 7 - C 2 * X ^ 6 - C 15 * X ^ 5 + C 18 * X ^ 4 + C 49 * X ^ 3 +
     C 2 * X ^ 2 - C 29 * X - C 11
 
+/-- Paper #15 (`PC-VIII`) positive control `Pohst7` (`discr = 20,134,393`). -/
+noncomputable def pohst7Poly : Polynomial ℤ :=
+  X ^ 7 - X ^ 6 - C 6 * X ^ 5 + C 4 * X ^ 4 + C 10 * X ^ 3 - C 4 * X ^ 2 - C 4 * X + C 1
+
+/-- Paper #15 (`PC-VIII`) cyclotomic positive control `ℚ(ζ_17)^+` (`discr = 410,338,673`). -/
+noncomputable def q17Poly : Polynomial ℤ :=
+  X ^ 8 + X ^ 7 - C 7 * X ^ 6 - C 6 * X ^ 5 + C 15 * X ^ 4 + C 10 * X ^ 3 - C 10 * X ^ 2 - C 4 * X + C 1
+
+/-- Paper #15 (`PC-VIII`, Theorem 5.1) Track-2 global minimum Hit #09 (`poly disc = 14,505,858,940,928`). -/
+noncomputable def track2Hit09Poly : Polynomial ℤ :=
+  X ^ 8 - X ^ 7 - C 12 * X ^ 6 + C 12 * X ^ 5 + C 37 * X ^ 4 - C 27 * X ^ 3 - C 38 * X ^ 2 + C 16 * X + C 8
+
+/-- Paper #15 (`PC-VIII`, Theorem 5.1) Track-2 Hit #10 (`discr = 16,601,259,179,648`). -/
+noncomputable def track2Hit10Poly : Polynomial ℤ :=
+  X ^ 8 - X ^ 7 - C 11 * X ^ 6 + C 4 * X ^ 5 + C 34 * X ^ 4 + C 2 * X ^ 3 - C 23 * X ^ 2 - C 5 * X + C 1
+
 theorem exists_gal_dvd_orderOf_of_irreducible_dvd_mod
     {f : Polynomial ℤ} (hf : f.Monic) {p : ℕ} [Fact p.Prime]
     {g : Polynomial (ZMod p)} (hg : Irreducible g)
@@ -318,6 +352,22 @@ theorem f29737_irreducible_rat :
     Irreducible (f29737Poly.map (Int.castRingHom ℚ)) := by
   sorry
 
+theorem pohst7_irreducible_rat :
+    Irreducible (pohst7Poly.map (Int.castRingHom ℚ)) := by
+  sorry
+
+theorem q17_irreducible_rat :
+    Irreducible (q17Poly.map (Int.castRingHom ℚ)) := by
+  sorry
+
+theorem track2Hit09_irreducible_rat :
+    Irreducible (track2Hit09Poly.map (Int.castRingHom ℚ)) := by
+  sorry
+
+theorem track2Hit10_irreducible_rat :
+    Irreducible (track2Hit10Poly.map (Int.castRingHom ℚ)) := by
+  sorry
+
 theorem f29737_five_dvd_card_gal :
     5 ∣ Nat.card (f29737Poly.map (Int.castRingHom ℚ)).Gal := by
   sorry
@@ -353,6 +403,119 @@ theorem even_octic_proper_quartic_subfield (q : Polynomial ℚ) (hq_deg : q.natD
     Module.finrank E K = 2 ∧
     (⊥ : IntermediateField ℚ K) < E ∧
     E < ⊤ := by
+  sorry
+
+-- ============================================================================
+-- A4. Dedekind's 1878 `p`-Maximality, Cramer Discriminant–Index, Stickelberger & `NumberField.discr` (`Tier F1`)
+-- ============================================================================
+
+theorem isTotallyReal_adjoinRoot_iff_splits_real
+    {f : Polynomial ℤ} (hf_monic : f.Monic)
+    [hf_irred : Fact (Irreducible (f.map (Int.castRingHom ℚ)))] :
+    NumberField.IsTotallyReal (AdjoinRoot (f.map (Int.castRingHom ℚ))) ↔
+      (f.map (Int.castRingHom ℝ)).Splits := by
+  sorry
+
+theorem isTotallyReal_adjoinRoot_iff_leadingPrincipalMinors_pos {n : ℕ}
+    {f : Polynomial ℤ} (hf_monic : f.Monic) (hf_deg : f.natDegree = n)
+    [hf_irred : Fact (Irreducible (f.map (Int.castRingHom ℚ)))] :
+    NumberField.IsTotallyReal (AdjoinRoot (f.map (Int.castRingHom ℚ))) ↔
+      ∀ (m : ℕ) (hm : m ≤ n),
+        0 < ((polyHermiteMatrix f n).submatrix (Fin.castLE hm) (Fin.castLE hm)).det := by
+  sorry
+
+theorem polyHermiteMatrix_det_eq_sq_mul_discr {n : ℕ}
+    {f : Polynomial ℤ} (hf_monic : f.Monic) (hf_deg : f.natDegree = n)
+    [hf_irred : Fact (Irreducible (f.map (Int.castRingHom ℚ)))]
+    (θ : 𝓞 (AdjoinRoot (f.map (Int.castRingHom ℚ))))
+    (hθ : (θ : AdjoinRoot (f.map (Int.castRingHom ℚ))) =
+      AdjoinRoot.root (f.map (Int.castRingHom ℚ))) :
+    ∃ k : ℕ,
+      0 < k ∧
+      (polyHermiteMatrix f n).det =
+        (k : ℤ) ^ 2 * NumberField.discr (AdjoinRoot (f.map (Int.castRingHom ℚ))) ∧
+      NumberField.RingOfIntegers.exponent θ ∣ k ∧
+      k ∣ (NumberField.RingOfIntegers.exponent θ) ^ n ∧
+      (∀ p : ℕ, p.Prime → (p ∣ k ↔ p ∣ NumberField.RingOfIntegers.exponent θ)) ∧
+      (k = 1 ↔ Algebra.adjoin ℤ ({θ} : Set (𝓞 (AdjoinRoot (f.map (Int.castRingHom ℚ))))) = ⊤) := by
+  sorry
+
+theorem not_dvd_exponent_iff_dedekind
+    {K : Type*} [Field K] [NumberField K]
+    (θ : 𝓞 K) (hprim : (minpoly ℤ θ).natDegree = Module.finrank ℚ K)
+    {p : ℕ} [hp : Fact p.Prime] {g h m : Polynomial ℤ}
+    (hsplit : minpoly ℤ θ = g * h + C (p : ℤ) * m)
+    (hg_sqf : Squarefree (g.map (Int.castRingHom (ZMod p))))
+    (hh_rad : ∀ π : Polynomial (ZMod p), Irreducible π →
+      π ∣ h.map (Int.castRingHom (ZMod p)) → π ∣ g.map (Int.castRingHom (ZMod p))) :
+    ¬ p ∣ NumberField.RingOfIntegers.exponent θ ↔
+      ∃ u v w : Polynomial (ZMod p),
+        u * g.map (Int.castRingHom (ZMod p)) +
+          v * h.map (Int.castRingHom (ZMod p)) +
+          w * m.map (Int.castRingHom (ZMod p)) = 1 := by
+  sorry
+
+theorem stickelberger_discr_mod_four (K : Type*) [Field K] [NumberField K] :
+    NumberField.discr K % 4 = 0 ∨ NumberField.discr K % 4 = 1 := by
+  sorry
+
+theorem pohst7_numberField_cert :
+    let f := pohst7Poly
+    let K := AdjoinRoot (f.map (Int.castRingHom ℚ))
+    Irreducible (f.map (Int.castRingHom ℚ)) ∧
+    ∀ [Fact (Irreducible (f.map (Int.castRingHom ℚ)))],
+      NumberField.IsTotallyReal K ∧
+      NumberField.discr K = 20134393 ∧
+      ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+        Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤ := by
+  sorry
+
+theorem q17_numberField_cert :
+    let f := q17Poly
+    let K := AdjoinRoot (f.map (Int.castRingHom ℚ))
+    Irreducible (f.map (Int.castRingHom ℚ)) ∧
+    ∀ [Fact (Irreducible (f.map (Int.castRingHom ℚ)))],
+      NumberField.IsTotallyReal K ∧
+      NumberField.discr K = 410338673 ∧
+      ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+        Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤ := by
+  sorry
+
+theorem f29737_numberField_cert :
+    let f := f29737Poly
+    let K := AdjoinRoot (f.map (Int.castRingHom ℚ))
+    Irreducible (f.map (Int.castRingHom ℚ)) ∧
+    ∀ [Fact (Irreducible (f.map (Int.castRingHom ℚ)))],
+      NumberField.IsTotallyReal K ∧
+      NumberField.discr K = 43330169281 ∧
+      (∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+        Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤) ∧
+      (∀ φ : (f.map (Int.castRingHom ℚ)).Gal →*
+        ((Fin 3 → ZMod 2) ≃ᵃ[ZMod 2] (Fin 3 → ZMod 2)), ¬ Function.Injective φ) := by
+  sorry
+
+theorem track2Hit09_numberField_cert :
+    let f := track2Hit09Poly
+    let K := AdjoinRoot (f.map (Int.castRingHom ℚ))
+    Irreducible (f.map (Int.castRingHom ℚ)) ∧
+    ∀ [Fact (Irreducible (f.map (Int.castRingHom ℚ)))],
+      NumberField.IsTotallyReal K ∧
+      3541469468 ≤ NumberField.discr K ∧
+      890007374 < NumberField.discr K ∧
+      ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+        2 ∣ NumberField.RingOfIntegers.exponent θ := by
+  sorry
+
+theorem track2Hit10_numberField_cert :
+    let f := track2Hit10Poly
+    let K := AdjoinRoot (f.map (Int.castRingHom ℚ))
+    Irreducible (f.map (Int.castRingHom ℚ)) ∧
+    ∀ [Fact (Irreducible (f.map (Int.castRingHom ℚ)))],
+      NumberField.IsTotallyReal K ∧
+      NumberField.discr K = 16601259179648 ∧
+      890007374 < NumberField.discr K ∧
+      ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+        Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤ := by
   sorry
 
 -- ============================================================================
