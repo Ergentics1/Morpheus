@@ -6,10 +6,10 @@ public import MorpheusMathlib
 # Compile-Time Axiom Audit (`Audit`)
 
 Verifies that every theorem across `MorpheusMathlib`, `MorpheusMathlib.GroupOrders`,
-`MorpheusMathlib.HermiteSylvester`, `MorpheusMathlib.Paper15HermiteCerts`, and
-`MorpheusMathlib.Paper15PC8` uses only standard Lean kernel axioms
-(`propext`, `Classical.choice`, `Quot.sound`) with zero `sorryAx` and zero
-`Lean.ofReduceBool`.
+`MorpheusMathlib.HermiteSylvester`, `MorpheusMathlib.HunterMinkowski`,
+`MorpheusMathlib.Paper15HermiteCerts`, and `MorpheusMathlib.Paper15PC8` uses only
+standard Lean kernel axioms (`propext`, `Classical.choice`, `Quot.sound`) with zero
+`sorryAx` and zero `Lean.ofReduceBool`.
 -/
 
 -- Root companion bridges (7)
@@ -40,6 +40,17 @@ Verifies that every theorem across `MorpheusMathlib`, `MorpheusMathlib.GroupOrde
 #print axioms MorpheusMathlib.HermiteSylvester.splits_real_and_separable_iff_leadingPrincipalMinors_pos
 #print axioms MorpheusMathlib.HermiteSylvester.splits_real_and_separable_iff_of_rat_ldlt
 #print axioms MorpheusMathlib.HermiteSylvester.splits_real_and_separable_and_det_of_checkCongruenceList
+
+-- Hunter-Minkowski Geometry of Numbers on Totally Real Number Fields (9)
+#print axioms MorpheusMathlib.HunterMinkowski.sum_realEmbedding_eq_trace
+#print axioms MorpheusMathlib.HunterMinkowski.t2CentField_eq_t2NormField_sub
+#print axioms MorpheusMathlib.HunterMinkowski.two_inert_sublattice_contraction
+#print axioms MorpheusMathlib.HunterMinkowski.minkowski_isHermiteBound
+#print axioms MorpheusMathlib.HunterMinkowski.exists_integralBasis_zero_eq_one
+#print axioms MorpheusMathlib.HunterMinkowski.hunter_theorem_of_hermiteBound
+#print axioms MorpheusMathlib.HunterMinkowski.hunter_minkowski_totallyReal
+#print axioms MorpheusMathlib.HunterMinkowski.paper15_deg7_e6_hunter_ceiling
+#print axioms MorpheusMathlib.HunterMinkowski.paper15_deg8_e7_hunter_ceiling
 
 -- Paper #15 (PC-VIII) Hermite-Sylvester total-reality & ghost certificates (33)
 #print axioms MorpheusMathlib.Paper15HermiteCerts.ghost8_not_totallyReal_and_disc

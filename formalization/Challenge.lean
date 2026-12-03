@@ -15,17 +15,22 @@ public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 public import Mathlib.LinearAlgebra.AffineSpace.Combination
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.Separable
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Algebra.Module.ZLattice.Covolume
+public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # Palomar Challenge Surface — Paper #15 (`PC-VIII`, `hexagon:2612.00249v1`)
 
-Trusted standalone statement surface for `42` Mathlib4 (`v4.36.0`) theorems
+Trusted standalone statement surface for `49` Mathlib4 (`v4.36.0`) theorems
 backing Paper #15 (*Complete 50/50 Unconditional Zero-GRH Closure of Totally Real
 Degree-8 Nauru Free-Core Fields*, `hexagon:2612.00249v1`, Zenodo `10.5281/zenodo.24761753`).
 
 ## Scope & `NEG-W29` Trust Boundary
 - **Imports:** Lean core + pinned Mathlib4 (`v4.36.0`) only; zero custom library imports.
-- **Universal `Tier F1` algebraic & real-analytic theorems:**
+- **Universal `Tier F1` algebraic, geometry-of-numbers & real-analytic theorems:**
   - **Sylvester's Criterion** (`posDef_iff_leadingPrincipalMinors_pos`): every real symmetric
     `n × n` matrix is positive definite iff all `n` leading principal minors are positive.
   - **Universal Newton–Girard & Hermite–Vandermonde Bridges** (`newtonPowerSum_eq_sum_pow`,
@@ -34,6 +39,16 @@ Degree-8 Nauru Free-Core Fields*, `hexagon:2612.00249v1`, Zenodo `10.5281/zenodo
     `splits_real_and_separable_iff_leadingPrincipalMinors_pos`): every monic degree-`n`
     `f ∈ ℤ[X]` splits into `n` distinct real roots over `ℝ` (`Splits ∧ Separable`) iff its
     Hermite matrix is positive definite iff all `n` leading principal minors are positive.
+  - **Minkowski's Ball Hermite Bound & Hunter's Theorem (1957)** (`minkowski_isHermiteBound`,
+    `exists_integralBasis_zero_eq_one`, `hunter_theorem_of_hermiteBound`,
+    `hunter_minkowski_totallyReal`, `two_inert_sublattice_contraction`,
+    `paper15_deg7_e6_hunter_ceiling`, `paper15_deg8_e7_hunter_ceiling`):
+    proves Minkowski's ball bound for every `ℤ`-lattice in `EuclideanSpace ℝ (Fin d)`,
+    the primitive-unit integral basis `(1, ω_1, ..., ω_{n-1})` of `𝓞 K`, Hunter's 1957
+    theorem and the unconditional Minkowski–Hunter theorem on every totally real
+    `NumberField K` (`IsTotallyReal K`, `NumberField.discr K`), exact `2`-inert
+    sublattice `1/4`-contraction on `𝓞 K`, and Paper #15's degree-7 (`E_6`) & degree-8
+    (`E_7`) ceilings directly on `NumberField K`.
   - **Zero-Transcendental Euler Bound** (`algebraic_euler_bound_real`, `lem:euler`):
     `(1 - 1/p^2)^(2/3) < 1 - 2/(3 p^2)` over `ℝ` for every integer `p ≥ 2`.
   - **Canonical Finite Group Orders** (`card_GL3_ZMod2`, `card_AGL3_2`,
@@ -50,17 +65,19 @@ Degree-8 Nauru Free-Core Fields*, `hexagon:2612.00249v1`, Zenodo `10.5281/zenodo
     `Polynomial ℤ → ZMod p` root barriers (`prop:luts`), `Nat.Prime` rigidity of `M_13` &
     `Polynomial ℤ` / `ZMod 13` factorizations (`thm:agl3`), `SQ115` reducibility & even-octic
     symmetry (`thm:complete-50of50`), and canonical group-order / corridor inequalities.
-  - Classical geometry-of-numbers constants (Hunter–Hermite `E_6`/`E_7`, Schur extremum,
-    Butler–McKay 50-group classification), Zassenhaus Round-2 maximal-order completeness,
-    and exhaustive C++20/Rust/Python outward-rounded search kernels remain explicitly outside
-    this challenge surface (documented in `formalization.yaml` and `FORMALIZATION_LEDGER.md`).
+  - Classical Blichfeldt `E_6`/`E_7` lattice packing constants, Schur's discriminant extremum,
+    Butler–McKay's 50-group classification of `S_8`, Zassenhaus Round-2 maximal-order
+    completeness on `NumberField.discr`, and exhaustive C++20/Rust/Python outward-rounded
+    search kernels remain explicitly outside this challenge surface (documented in
+    `formalization.yaml` and `FORMALIZATION_LEDGER.md`).
 -/
 
 @[expose] public section
 
 namespace MorpheusPaper15
 
-open Matrix Polynomial
+open Matrix Polynomial NumberField NumberField.InfinitePlace NumberField.mixedEmbedding
+open scoped Classical
 
 /-- Global Zero-GRH degree-8 Nauru discriminant ceiling `D_MAX = 890,007,374`. -/
 def D_MAX : ℕ := 890007374
@@ -96,6 +113,29 @@ def newtonPowerSum (f : Polynomial ℤ) (n : ℕ) : ℕ → ℤ
 /-- `n × n` integer Hermite–Hankel matrix `H(f)_{i,j} = S_{i+j}(f)`. -/
 def polyHermiteMatrix (f : Polynomial ℤ) (n : ℕ) : Matrix (Fin n) (Fin n) ℤ :=
   Matrix.of fun i j => newtonPowerSum f n (i.1 + j.1)
+
+/-- Euclidean `T_2` norm squared `∑_σ σ(x)^2` across all real infinite places of `K`. -/
+noncomputable def t2NormField (K : Type*) [Field K] [NumberField K] (x : K) : ℝ :=
+  ∑ w : {w : InfinitePlace K // IsReal w}, ((mixedEmbedding K x).1 w) ^ 2
+
+/-- Centered Minkowski energy `T_2^cent(x) = ∑_σ (σ(x) - Tr_{K/ℚ}(x) / n)^2` on `K`. -/
+noncomputable def t2CentField (K : Type*) [Field K] [NumberField K] (x : K) : ℝ :=
+  ∑ w : {w : InfinitePlace K // IsReal w},
+    ((mixedEmbedding K x).1 w - (Algebra.trace ℚ K x : ℝ) / (Module.finrank ℚ K : ℝ)) ^ 2
+
+/-- Unit `d`-dimensional Euclidean ball volume `ω_d = π^(d/2) / Γ(d/2 + 1)`. -/
+noncomputable def unitBallVolume (d : ℕ) : ℝ :=
+  Real.sqrt Real.pi ^ d / Real.Gamma ((d : ℝ) / 2 + 1)
+
+/-- Unconditional Minkowski-ball Hermite constant `γ_Mink(d) = 4 / ω_d^(2/d)`. -/
+noncomputable def minkowskiHermiteConst (d : ℕ) : ℝ :=
+  (4 : ℝ) / (unitBallVolume d) ^ ((2 : ℝ) / (d : ℝ))
+
+/-- Canonical Hermite constant bound for `d`-dimensional discrete full-rank `ℤ`-lattices in
+`EuclideanSpace ℝ (Fin d)`. -/
+def IsHermiteBound (d : ℕ) (γ : ℝ) : Prop :=
+  ∀ (Λ : Submodule ℤ (EuclideanSpace ℝ (Fin d))) [DiscreteTopology Λ] [IsZLattice ℝ Λ],
+    ∃ v ∈ Λ, v ≠ 0 ∧ ‖v‖ ^ 2 ≤ γ * (ZLattice.covolume Λ) ^ ((2 : ℝ) / (d : ℝ))
 
 -- ============================================================================
 -- A. Sylvester's Criterion & Hermite's Real-Root Theorem (1856) (`Tier F1`)
@@ -138,6 +178,80 @@ theorem splits_real_and_separable_iff_leadingPrincipalMinors_pos {n : ℕ}
     ((f.map (Int.castRingHom ℝ)).Splits ∧ (f.map (Int.castRingHom ℝ)).Separable) ↔
       ∀ (m : ℕ) (hm : m ≤ n),
         0 < ((polyHermiteMatrix f n).submatrix (Fin.castLE hm) (Fin.castLE hm)).det := by
+  sorry
+
+-- ============================================================================
+-- A2. Hunter–Minkowski Geometry of Numbers on Totally Real `NumberField`s (`Tier F1`)
+-- ============================================================================
+
+theorem minkowski_isHermiteBound (d : ℕ) (hd : 1 ≤ d) :
+    IsHermiteBound d (minkowskiHermiteConst d) := by
+  sorry
+
+theorem exists_integralBasis_zero_eq_one (K : Type*) [Field K] [NumberField K]
+    (hn : 1 ≤ Module.finrank ℚ K) :
+    ∃ b : Module.Basis (Fin (Module.finrank ℚ K)) ℤ (𝓞 K), b ⟨0, by omega⟩ = 1 := by
+  sorry
+
+theorem hunter_theorem_of_hermiteBound (K : Type*) [Field K] [NumberField K] [IsTotallyReal K]
+    (hn : 2 ≤ Module.finrank ℚ K) {γ : ℝ}
+    (hγ : IsHermiteBound (Module.finrank ℚ K - 1) γ) :
+    ∃ α : 𝓞 K,
+      (∀ m : ℤ, α ≠ (m : 𝓞 K)) ∧
+      0 ≤ Algebra.trace ℤ (𝓞 K) α ∧
+      Algebra.trace ℤ (𝓞 K) α ≤ ((Module.finrank ℚ K / 2 : ℕ) : ℤ) ∧
+      t2CentField K (α : K) ≤
+        γ * ((|NumberField.discr K| : ℝ) / (Module.finrank ℚ K : ℝ)) ^
+          ((1 : ℝ) / ((Module.finrank ℚ K - 1 : ℕ) : ℝ)) ∧
+      t2NormField K (α : K) ≤
+        ((Algebra.trace ℤ (𝓞 K) α : ℝ) ^ 2) / (Module.finrank ℚ K : ℝ) +
+          γ * ((|NumberField.discr K| : ℝ) / (Module.finrank ℚ K : ℝ)) ^
+            ((1 : ℝ) / ((Module.finrank ℚ K - 1 : ℕ) : ℝ)) := by
+  sorry
+
+theorem hunter_minkowski_totallyReal (K : Type*) [Field K] [NumberField K] [IsTotallyReal K]
+    (hn : 2 ≤ Module.finrank ℚ K) :
+    ∃ α : 𝓞 K,
+      (∀ m : ℤ, α ≠ (m : 𝓞 K)) ∧
+      0 ≤ Algebra.trace ℤ (𝓞 K) α ∧
+      Algebra.trace ℤ (𝓞 K) α ≤ ((Module.finrank ℚ K / 2 : ℕ) : ℤ) ∧
+      t2CentField K (α : K) ≤
+        minkowskiHermiteConst (Module.finrank ℚ K - 1) *
+          ((|NumberField.discr K| : ℝ) / (Module.finrank ℚ K : ℝ)) ^
+            ((1 : ℝ) / ((Module.finrank ℚ K - 1 : ℕ) : ℝ)) ∧
+      t2NormField K (α : K) ≤
+        ((Algebra.trace ℤ (𝓞 K) α : ℝ) ^ 2) / (Module.finrank ℚ K : ℝ) +
+          minkowskiHermiteConst (Module.finrank ℚ K - 1) *
+            ((|NumberField.discr K| : ℝ) / (Module.finrank ℚ K : ℝ)) ^
+              ((1 : ℝ) / ((Module.finrank ℚ K - 1 : ℕ) : ℝ)) := by
+  sorry
+
+theorem two_inert_sublattice_contraction (K : Type*) [Field K] [NumberField K]
+    (c : ℤ) (β : 𝓞 K) :
+    t2CentField K (((c : 𝓞 K) + 2 * β : 𝓞 K) : K) = 4 * t2CentField K (β : K) ∧
+    ((∀ m : ℤ, ((c : 𝓞 K) + 2 * β) ≠ (m : 𝓞 K)) → ∀ m : ℤ, β ≠ (m : 𝓞 K)) := by
+  sorry
+
+theorem paper15_deg7_e6_hunter_ceiling (K : Type*) [Field K] [NumberField K] [IsTotallyReal K]
+    (hdeg : Module.finrank ℚ K = 7)
+    (hdiscr : |NumberField.discr K| ≤ 890007374)
+    (hE6 : IsHermiteBound 6 (((64 : ℝ) / 3) ^ ((1 : ℝ) / 6))) :
+    ∃ α : 𝓞 K,
+      (∀ m : ℤ, α ≠ (m : 𝓞 K)) ∧
+      0 ≤ Algebra.trace ℤ (𝓞 K) α ∧
+      Algebra.trace ℤ (𝓞 K) α ≤ 3 ∧
+      t2CentField K (α : K) < (262 : ℝ) / 7 := by
+  sorry
+
+theorem paper15_deg8_e7_hunter_ceiling (K : Type*) [Field K] [NumberField K] [IsTotallyReal K]
+    (hdeg : Module.finrank ℚ K = 8)
+    (hdiscr : |NumberField.discr K| ≤ 890007374)
+    (hE7 : IsHermiteBound 7 ((64 : ℝ) ^ ((1 : ℝ) / 7))) :
+    ∃ α : 𝓞 K,
+      (∀ m : ℤ, α ≠ (m : 𝓞 K)) ∧
+      0 ≤ Algebra.trace ℤ (𝓞 K) α ∧
+      Algebra.trace ℤ (𝓞 K) α ≤ 4 ∧
+      t2CentField K (α : K) < (205 : ℝ) / 8 := by
   sorry
 
 -- ============================================================================

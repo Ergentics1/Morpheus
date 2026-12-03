@@ -2,24 +2,26 @@ module
 
 public import MorpheusMathlib.GroupOrders
 public import MorpheusMathlib.HermiteSylvester
+public import MorpheusMathlib.HunterMinkowski
 public import MorpheusMathlib.Paper15HermiteCerts
 public import MorpheusMathlib.Paper15PC8
 
 /-!
 # Palomar Proved Solution — Paper #15 (`PC-VIII`, `hexagon:2612.00249v1`)
 
-Discharges all `42/42` theorems advertised in `Challenge.lean` by delegating to
-`MorpheusMathlib.HermiteSylvester`, `MorpheusMathlib.GroupOrders`,
-`MorpheusMathlib.Paper15HermiteCerts`, and `MorpheusMathlib.Paper15PC8`, using
-only `[propext, Quot.sound, Classical.choice]` with zero `sorry`, zero `sorryAx`,
-and zero `Lean.ofReduceBool`.
+Discharges all `49/49` theorems advertised in `Challenge.lean` by delegating to
+`MorpheusMathlib.HermiteSylvester`, `MorpheusMathlib.HunterMinkowski`,
+`MorpheusMathlib.GroupOrders`, `MorpheusMathlib.Paper15HermiteCerts`, and
+`MorpheusMathlib.Paper15PC8`, using only `[propext, Quot.sound, Classical.choice]`
+with zero `sorry`, zero `sorryAx`, and zero `Lean.ofReduceBool`.
 -/
 
 @[expose] public section
 
 namespace MorpheusPaper15
 
-open Matrix Polynomial
+open Matrix Polynomial NumberField NumberField.InfinitePlace NumberField.mixedEmbedding
+open scoped Classical
 
 def D_MAX : ℕ := 890007374
 
@@ -44,6 +46,23 @@ def newtonPowerSum (f : Polynomial ℤ) (n : ℕ) : ℕ → ℤ
 
 def polyHermiteMatrix (f : Polynomial ℤ) (n : ℕ) : Matrix (Fin n) (Fin n) ℤ :=
   Matrix.of fun i j => newtonPowerSum f n (i.1 + j.1)
+
+noncomputable def t2NormField (K : Type*) [Field K] [NumberField K] (x : K) : ℝ :=
+  ∑ w : {w : InfinitePlace K // IsReal w}, ((mixedEmbedding K x).1 w) ^ 2
+
+noncomputable def t2CentField (K : Type*) [Field K] [NumberField K] (x : K) : ℝ :=
+  ∑ w : {w : InfinitePlace K // IsReal w},
+    ((mixedEmbedding K x).1 w - (Algebra.trace ℚ K x : ℝ) / (Module.finrank ℚ K : ℝ)) ^ 2
+
+noncomputable def unitBallVolume (d : ℕ) : ℝ :=
+  Real.sqrt Real.pi ^ d / Real.Gamma ((d : ℝ) / 2 + 1)
+
+noncomputable def minkowskiHermiteConst (d : ℕ) : ℝ :=
+  (4 : ℝ) / (unitBallVolume d) ^ ((2 : ℝ) / (d : ℝ))
+
+def IsHermiteBound (d : ℕ) (γ : ℝ) : Prop :=
+  ∀ (Λ : Submodule ℤ (EuclideanSpace ℝ (Fin d))) [DiscreteTopology Λ] [IsZLattice ℝ Λ],
+    ∃ v ∈ Λ, v ≠ 0 ∧ ‖v‖ ^ 2 ≤ γ * (ZLattice.covolume Λ) ^ ((2 : ℝ) / (d : ℝ))
 
 private lemma polyEsymmCoeff_eq (f : Polynomial ℤ) (n j : ℕ) :
     polyEsymmCoeff f n j = MorpheusMathlib.HermiteSylvester.polyEsymmCoeff f n j :=
@@ -119,6 +138,80 @@ theorem splits_real_and_separable_iff_leadingPrincipalMinors_pos {n : ℕ}
   rw [polyHermiteMatrix_eq]
   exact MorpheusMathlib.HermiteSylvester.splits_real_and_separable_iff_leadingPrincipalMinors_pos
     hf_monic hf_deg
+
+-- ============================================================================
+-- A2. Hunter–Minkowski Geometry of Numbers on Totally Real `NumberField`s (`Tier F1`)
+-- ============================================================================
+
+theorem minkowski_isHermiteBound (d : ℕ) (hd : 1 ≤ d) :
+    IsHermiteBound d (minkowskiHermiteConst d) :=
+  MorpheusMathlib.HunterMinkowski.minkowski_isHermiteBound d hd
+
+theorem exists_integralBasis_zero_eq_one (K : Type*) [Field K] [NumberField K]
+    (hn : 1 ≤ Module.finrank ℚ K) :
+    ∃ b : Module.Basis (Fin (Module.finrank ℚ K)) ℤ (𝓞 K), b ⟨0, by omega⟩ = 1 :=
+  MorpheusMathlib.HunterMinkowski.exists_integralBasis_zero_eq_one K hn
+
+theorem hunter_theorem_of_hermiteBound (K : Type*) [Field K] [NumberField K] [IsTotallyReal K]
+    (hn : 2 ≤ Module.finrank ℚ K) {γ : ℝ}
+    (hγ : IsHermiteBound (Module.finrank ℚ K - 1) γ) :
+    ∃ α : 𝓞 K,
+      (∀ m : ℤ, α ≠ (m : 𝓞 K)) ∧
+      0 ≤ Algebra.trace ℤ (𝓞 K) α ∧
+      Algebra.trace ℤ (𝓞 K) α ≤ ((Module.finrank ℚ K / 2 : ℕ) : ℤ) ∧
+      t2CentField K (α : K) ≤
+        γ * ((|NumberField.discr K| : ℝ) / (Module.finrank ℚ K : ℝ)) ^
+          ((1 : ℝ) / ((Module.finrank ℚ K - 1 : ℕ) : ℝ)) ∧
+      t2NormField K (α : K) ≤
+        ((Algebra.trace ℤ (𝓞 K) α : ℝ) ^ 2) / (Module.finrank ℚ K : ℝ) +
+          γ * ((|NumberField.discr K| : ℝ) / (Module.finrank ℚ K : ℝ)) ^
+            ((1 : ℝ) / ((Module.finrank ℚ K - 1 : ℕ) : ℝ)) :=
+  MorpheusMathlib.HunterMinkowski.hunter_theorem_of_hermiteBound K hn hγ
+
+theorem hunter_minkowski_totallyReal (K : Type*) [Field K] [NumberField K] [IsTotallyReal K]
+    (hn : 2 ≤ Module.finrank ℚ K) :
+    ∃ α : 𝓞 K,
+      (∀ m : ℤ, α ≠ (m : 𝓞 K)) ∧
+      0 ≤ Algebra.trace ℤ (𝓞 K) α ∧
+      Algebra.trace ℤ (𝓞 K) α ≤ ((Module.finrank ℚ K / 2 : ℕ) : ℤ) ∧
+      t2CentField K (α : K) ≤
+        minkowskiHermiteConst (Module.finrank ℚ K - 1) *
+          ((|NumberField.discr K| : ℝ) / (Module.finrank ℚ K : ℝ)) ^
+            ((1 : ℝ) / ((Module.finrank ℚ K - 1 : ℕ) : ℝ)) ∧
+      t2NormField K (α : K) ≤
+        ((Algebra.trace ℤ (𝓞 K) α : ℝ) ^ 2) / (Module.finrank ℚ K : ℝ) +
+          minkowskiHermiteConst (Module.finrank ℚ K - 1) *
+            ((|NumberField.discr K| : ℝ) / (Module.finrank ℚ K : ℝ)) ^
+              ((1 : ℝ) / ((Module.finrank ℚ K - 1 : ℕ) : ℝ)) :=
+  MorpheusMathlib.HunterMinkowski.hunter_minkowski_totallyReal K hn
+
+theorem two_inert_sublattice_contraction (K : Type*) [Field K] [NumberField K]
+    (c : ℤ) (β : 𝓞 K) :
+    t2CentField K (((c : 𝓞 K) + 2 * β : 𝓞 K) : K) = 4 * t2CentField K (β : K) ∧
+    ((∀ m : ℤ, ((c : 𝓞 K) + 2 * β) ≠ (m : 𝓞 K)) → ∀ m : ℤ, β ≠ (m : 𝓞 K)) :=
+  MorpheusMathlib.HunterMinkowski.two_inert_sublattice_contraction K c β
+
+theorem paper15_deg7_e6_hunter_ceiling (K : Type*) [Field K] [NumberField K] [IsTotallyReal K]
+    (hdeg : Module.finrank ℚ K = 7)
+    (hdiscr : |NumberField.discr K| ≤ 890007374)
+    (hE6 : IsHermiteBound 6 (((64 : ℝ) / 3) ^ ((1 : ℝ) / 6))) :
+    ∃ α : 𝓞 K,
+      (∀ m : ℤ, α ≠ (m : 𝓞 K)) ∧
+      0 ≤ Algebra.trace ℤ (𝓞 K) α ∧
+      Algebra.trace ℤ (𝓞 K) α ≤ 3 ∧
+      t2CentField K (α : K) < (262 : ℝ) / 7 :=
+  MorpheusMathlib.HunterMinkowski.paper15_deg7_e6_hunter_ceiling K hdeg hdiscr hE6
+
+theorem paper15_deg8_e7_hunter_ceiling (K : Type*) [Field K] [NumberField K] [IsTotallyReal K]
+    (hdeg : Module.finrank ℚ K = 8)
+    (hdiscr : |NumberField.discr K| ≤ 890007374)
+    (hE7 : IsHermiteBound 7 ((64 : ℝ) ^ ((1 : ℝ) / 7))) :
+    ∃ α : 𝓞 K,
+      (∀ m : ℤ, α ≠ (m : 𝓞 K)) ∧
+      0 ≤ Algebra.trace ℤ (𝓞 K) α ∧
+      Algebra.trace ℤ (𝓞 K) α ≤ 4 ∧
+      t2CentField K (α : K) < (205 : ℝ) / 8 :=
+  MorpheusMathlib.HunterMinkowski.paper15_deg8_e7_hunter_ceiling K hdeg hdiscr hE7
 
 -- ============================================================================
 -- B. Canonical Mathlib4 Finite Group Orders (`GL_3(𝔽_2)`, `AGL_3(2)`)
