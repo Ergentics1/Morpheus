@@ -15,6 +15,9 @@ public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 public import Mathlib.LinearAlgebra.AffineSpace.Combination
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.Separable
+public import Mathlib.FieldTheory.PolynomialGaloisGroup
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
@@ -24,13 +27,13 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 /-!
 # Palomar Challenge Surface — Paper #15 (`PC-VIII`, `hexagon:2612.00249v1`)
 
-Trusted standalone statement surface for `49` Mathlib4 (`v4.36.0`) theorems
+Trusted standalone statement surface for `60` Mathlib4 (`v4.36.0`) theorems
 backing Paper #15 (*Complete 50/50 Unconditional Zero-GRH Closure of Totally Real
 Degree-8 Nauru Free-Core Fields*, `hexagon:2612.00249v1`, Zenodo `10.5281/zenodo.24761753`).
 
 ## Scope & `NEG-W29` Trust Boundary
 - **Imports:** Lean core + pinned Mathlib4 (`v4.36.0`) only; zero custom library imports.
-- **Universal `Tier F1` algebraic, geometry-of-numbers & real-analytic theorems:**
+- **Universal `Tier F1` algebraic, Galois, geometry-of-numbers & real-analytic theorems:**
   - **Sylvester's Criterion** (`posDef_iff_leadingPrincipalMinors_pos`): every real symmetric
     `n × n` matrix is positive definite iff all `n` leading principal minors are positive.
   - **Universal Newton–Girard & Hermite–Vandermonde Bridges** (`newtonPowerSum_eq_sum_pow`,
@@ -49,6 +52,17 @@ Degree-8 Nauru Free-Core Fields*, `hexagon:2612.00249v1`, Zenodo `10.5281/zenodo
     `NumberField K` (`IsTotallyReal K`, `NumberField.discr K`), exact `2`-inert
     sublattice `1/4`-contraction on `𝓞 K`, and Paper #15's degree-7 (`E_6`) & degree-8
     (`E_7`) ceilings directly on `NumberField K`.
+  - **Dedekind–Frobenius Mod-`p` Galois Divisibility (1880), Rabin Irreducibility (1980),
+    Gauss Lift & Even-Octic Imprimitivity** (`exists_gal_dvd_orderOf_of_irreducible_dvd_mod`,
+    `natDegree_dvd_card_gal_of_irreducible_dvd_mod`, `not_injective_gal_of_irreducible_dvd_mod`,
+    `irreducible_of_rabin_witness`, `irreducible_map_rat_of_irreducible_map_zmod`,
+    `f29737_irreducible_rat`, `f29737_five_dvd_card_gal`,
+    `f29737_gal_not_injective_GL3_ZMod2`, `f29737_gal_not_injective_AGL3_2`,
+    `even_poly_proper_subfield`, `even_octic_proper_quartic_subfield`):
+    proves that any irreducible factor `g ∣ f mod p` produces `σ ∈ f_Q.Gal` with
+    `deg(g) ∣ orderOf σ`, blocking any injective homomorphism `Gal(f_29737/ℚ) →* GL_3(𝔽_2)`
+    or `→* AGL_3(2)`, alongside Rabin's irreducibility criterion, Gauss's lift to `ℚ`, and
+    the universal proper quartic subfield theorem for every irreducible even octic.
   - **Zero-Transcendental Euler Bound** (`algebraic_euler_bound_real`, `lem:euler`):
     `(1 - 1/p^2)^(2/3) < 1 - 2/(3 p^2)` over `ℝ` for every integer `p ≥ 2`.
   - **Canonical Finite Group Orders** (`card_GL3_ZMod2`, `card_AGL3_2`,
@@ -252,6 +266,93 @@ theorem paper15_deg8_e7_hunter_ceiling (K : Type*) [Field K] [NumberField K] [Is
       0 ≤ Algebra.trace ℤ (𝓞 K) α ∧
       Algebra.trace ℤ (𝓞 K) α ≤ 4 ∧
       t2CentField K (α : K) < (205 : ℝ) / 8 := by
+  sorry
+
+-- ============================================================================
+-- A3. Dedekind–Frobenius Galois Divisibility, Rabin Irreducibility & Even-Octic Imprimitivity (`Tier F1`)
+-- ============================================================================
+
+/-- Paper #15 (`PC-VIII`, Theorem 4.1) sole degree-7 `M_13`-admissible survivor `f_29737`. -/
+noncomputable def f29737Poly : Polynomial ℤ :=
+  X ^ 7 - C 2 * X ^ 6 - C 15 * X ^ 5 + C 18 * X ^ 4 + C 49 * X ^ 3 +
+    C 2 * X ^ 2 - C 29 * X - C 11
+
+theorem exists_gal_dvd_orderOf_of_irreducible_dvd_mod
+    {f : Polynomial ℤ} (hf : f.Monic) {p : ℕ} [Fact p.Prime]
+    {g : Polynomial (ZMod p)} (hg : Irreducible g)
+    (hdvd : g ∣ f.map (Int.castRingHom (ZMod p))) :
+    ∃ σ : (f.map (Int.castRingHom ℚ)).Gal, g.natDegree ∣ orderOf σ := by
+  sorry
+
+theorem natDegree_dvd_card_gal_of_irreducible_dvd_mod
+    {f : Polynomial ℤ} (hf : f.Monic) {p : ℕ} [Fact p.Prime]
+    {g : Polynomial (ZMod p)} (hg : Irreducible g)
+    (hdvd : g ∣ f.map (Int.castRingHom (ZMod p))) :
+    g.natDegree ∣ Nat.card (f.map (Int.castRingHom ℚ)).Gal := by
+  sorry
+
+theorem not_injective_gal_of_irreducible_dvd_mod
+    {f : Polynomial ℤ} (hf : f.Monic) {p : ℕ} [Fact p.Prime]
+    {g : Polynomial (ZMod p)} (hg : Irreducible g)
+    (hdvd : g ∣ f.map (Int.castRingHom (ZMod p)))
+    {H : Type*} [Group H] (hH : ¬ (g.natDegree ∣ Nat.card H))
+    (φ : (f.map (Int.castRingHom ℚ)).Gal →* H) :
+    ¬ Function.Injective φ := by
+  sorry
+
+theorem irreducible_of_rabin_witness {p : ℕ} [Fact p.Prime]
+    {f : Polynomial (ZMod p)} (hf_monic : f.Monic) (hf_deg : 1 ≤ f.natDegree)
+    (hfull : f ∣ X ^ (p ^ f.natDegree) - X)
+    (hcop : ∀ q : ℕ, q.Prime → q ∣ f.natDegree →
+      IsCoprime f (X ^ (p ^ (f.natDegree / q)) - X)) :
+    Irreducible f := by
+  sorry
+
+theorem irreducible_map_rat_of_irreducible_map_zmod
+    {f : Polynomial ℤ} (hf : f.Monic) {p : ℕ} [Fact p.Prime]
+    (hirred : Irreducible (f.map (Int.castRingHom (ZMod p)))) :
+    Irreducible (f.map (Int.castRingHom ℚ)) := by
+  sorry
+
+theorem f29737_irreducible_rat :
+    Irreducible (f29737Poly.map (Int.castRingHom ℚ)) := by
+  sorry
+
+theorem f29737_five_dvd_card_gal :
+    5 ∣ Nat.card (f29737Poly.map (Int.castRingHom ℚ)).Gal := by
+  sorry
+
+theorem f29737_gal_not_injective_GL3_ZMod2
+    (φ : (f29737Poly.map (Int.castRingHom ℚ)).Gal →* GL (Fin 3) (ZMod 2)) :
+    ¬ Function.Injective φ := by
+  sorry
+
+theorem f29737_gal_not_injective_AGL3_2
+    (φ : (f29737Poly.map (Int.castRingHom ℚ)).Gal →*
+      ((Fin 3 → ZMod 2) ≃ᵃ[ZMod 2] (Fin 3 → ZMod 2))) :
+    ¬ Function.Injective φ := by
+  sorry
+
+theorem even_poly_proper_subfield (q : Polynomial ℚ) (hq_deg : 2 ≤ q.natDegree)
+    [Fact (Irreducible (q.comp (X ^ 2)))] :
+    let K := AdjoinRoot (q.comp (X ^ 2))
+    let E : IntermediateField ℚ K :=
+      IntermediateField.adjoin ℚ {(AdjoinRoot.root (q.comp (X ^ 2))) ^ 2}
+    Module.finrank ℚ E = q.natDegree ∧
+    Module.finrank E K = 2 ∧
+    (⊥ : IntermediateField ℚ K) < E ∧
+    E < ⊤ := by
+  sorry
+
+theorem even_octic_proper_quartic_subfield (q : Polynomial ℚ) (hq_deg : q.natDegree = 4)
+    [Fact (Irreducible (q.comp (X ^ 2)))] :
+    let K := AdjoinRoot (q.comp (X ^ 2))
+    let E : IntermediateField ℚ K :=
+      IntermediateField.adjoin ℚ {(AdjoinRoot.root (q.comp (X ^ 2))) ^ 2}
+    Module.finrank ℚ E = 4 ∧
+    Module.finrank E K = 2 ∧
+    (⊥ : IntermediateField ℚ K) < E ∧
+    E < ⊤ := by
   sorry
 
 -- ============================================================================
