@@ -6,6 +6,7 @@ public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import MorpheusMathlib.DedekindCriterion
 public import MorpheusMathlib.DedekindGalois
+public import MorpheusMathlib.GradedCharpoly
 public import MorpheusMathlib.GroupOrders
 public import MorpheusMathlib.HermiteSylvester
 public import MorpheusMathlib.HunterMinkowski
@@ -20,7 +21,7 @@ Morpheus's canonical types (`ℝ`, `ℂ`, `Real.log`, `QuaternionAlgebra`, `GL (
 `AffineEquiv`, `alternatingGroup`, `Equiv.Perm`, `Matrix.PosDef`, `Polynomial.Splits`,
 `Polynomial.Separable`, `Polynomial.Gal`, `AdjoinRoot`, `IntermediateField`,
 `NumberField`, `IsTotallyReal`, `NumberField.discr`, `NumberField.RingOfIntegers.exponent`,
-`ZLattice`).
+`LinearMap.charpoly`, `Ideal.ramificationIdx`, `Ideal.inertiaDeg`, `Ideal.absNorm`, `ZLattice`).
 -/
 
 @[expose] public section

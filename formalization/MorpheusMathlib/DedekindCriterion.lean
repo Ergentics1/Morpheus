@@ -1736,8 +1736,8 @@ private lemma discr_eq_of_prime_sq_check {n : ℕ}
       (θ : AdjoinRoot (f.map (Int.castRingHom ℚ))) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
       ∀ p : ℕ, p.Prime → (p : ℤ) ^ 2 ∣ D → ¬ p ∣ NumberField.RingOfIntegers.exponent θ) :
     NumberField.discr (AdjoinRoot (f.map (Int.castRingHom ℚ))) = D ∧
-    ∀ (θ : 𝓞 (AdjoinRoot (f.map (Int.castRingHom ℚ)))),
-      (θ : AdjoinRoot (f.map (Int.castRingHom ℚ))) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+    ∃ (θ : 𝓞 (AdjoinRoot (f.map (Int.castRingHom ℚ)))),
+      (θ : AdjoinRoot (f.map (Int.castRingHom ℚ))) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) ∧
       Algebra.adjoin ℤ ({θ} : Set (𝓞 (AdjoinRoot (f.map (Int.castRingHom ℚ))))) = ⊤ := by
   set fQ := f.map (Int.castRingHom ℚ)
   set K := AdjoinRoot fQ
@@ -1766,7 +1766,7 @@ private lemma discr_eq_of_prime_sq_check {n : ℕ}
     rw [hk1] at hD_eq hk1_iff
     simp only [Nat.cast_one, one_pow, one_mul, hdet] at hD_eq
     exact ⟨hD_eq.symm, hk1_iff.mp rfl⟩
-  exact ⟨(hmain θ0 rfl).1, fun θ hθ => (hmain θ hθ).2⟩
+  exact ⟨(hmain θ0 rfl).1, ⟨θ0, rfl, (hmain θ0 rfl).2⟩⟩
 
 private lemma monic_of_deg_and_lc {f : Polynomial ℤ} {d : ℕ}
     (hdeg : f.natDegree = d) (hlc : f.coeff d = 1) : f.Monic := by
@@ -1800,7 +1800,7 @@ theorem pohst7_numberField_cert :
     let K := AdjoinRoot (f.map (Int.castRingHom ℚ))
     NumberField.IsTotallyReal K ∧
     NumberField.discr K = 20134393 ∧
-    ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+    ∃ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) ∧
       Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤ := by
   have hdeg : MorpheusMathlib.Paper15HermiteCerts.pohst7Poly.natDegree = 7 := by
     unfold MorpheusMathlib.Paper15HermiteCerts.pohst7Poly; compute_degree!
@@ -1833,7 +1833,7 @@ theorem q17_numberField_cert :
     let K := AdjoinRoot (f.map (Int.castRingHom ℚ))
     NumberField.IsTotallyReal K ∧
     NumberField.discr K = 410338673 ∧
-    ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+    ∃ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) ∧
       Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤ := by
   have hdeg : MorpheusMathlib.Paper15HermiteCerts.q17Poly.natDegree = 8 := by
     unfold MorpheusMathlib.Paper15HermiteCerts.q17Poly; compute_degree!
@@ -1882,7 +1882,7 @@ theorem f29737_numberField_cert :
     let K := AdjoinRoot (f.map (Int.castRingHom ℚ))
     NumberField.IsTotallyReal K ∧
     NumberField.discr K = 43330169281 ∧
-    (∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+    (∃ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) ∧
       Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤) ∧
     (∀ φ : (f.map (Int.castRingHom ℚ)).Gal →*
       ((Fin 3 → ZMod 2) ≃ᵃ[ZMod 2] (Fin 3 → ZMod 2)), ¬ Function.Injective φ) := by
@@ -1951,7 +1951,7 @@ theorem track2Hit09_numberField_cert :
     NumberField.IsTotallyReal K ∧
     3541469468 ≤ NumberField.discr K ∧
     890007374 < NumberField.discr K ∧
-    ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+    ∃ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) ∧
       2 ∣ NumberField.RingOfIntegers.exponent θ := by
   have hdeg : MorpheusMathlib.Paper15HermiteCerts.track2Hit09Poly.natDegree = 8 := by
     unfold MorpheusMathlib.Paper15HermiteCerts.track2Hit09Poly; compute_degree!
@@ -2100,7 +2100,7 @@ theorem track2Hit09_numberField_cert :
       simp [m, listToIntPoly, h4]
     rw [hg0, hh0, hm0] at hev0
     simp at hev0
-  exact ⟨hTR, hdiscr_lb, by dsimp only [K, fQ] at hdiscr_lb; omega, h2_dvd⟩
+  exact ⟨hTR, hdiscr_lb, by dsimp only [K, fQ] at hdiscr_lb; omega, ⟨θ0, rfl, h2_dvd θ0 rfl⟩⟩
 
 /-- **Paper #15 (`PC-VIII`, Theorem 5.1) Track-2 Hit #10 Exact `NumberField` Certification:**
 `K = ℚ[X]/(track2Hit10)` is totally real, monogenic (`𝓞 K = ℤ[θ]`, certified via Dedekind at all
@@ -2112,7 +2112,7 @@ theorem track2Hit10_numberField_cert :
     NumberField.IsTotallyReal K ∧
     NumberField.discr K = 16601259179648 ∧
     890007374 < NumberField.discr K ∧
-    ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+    ∃ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) ∧
       Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤ := by
   have hdeg : MorpheusMathlib.Paper15HermiteCerts.track2Hit10Poly.natDegree = 8 := by
     unfold MorpheusMathlib.Paper15HermiteCerts.track2Hit10Poly; compute_degree!

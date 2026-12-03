@@ -8,9 +8,9 @@ public import MorpheusMathlib
 Verifies that every theorem across `MorpheusMathlib`, `MorpheusMathlib.GroupOrders`,
 `MorpheusMathlib.HermiteSylvester`, `MorpheusMathlib.HunterMinkowski`,
 `MorpheusMathlib.DedekindGalois`, `MorpheusMathlib.DedekindCriterion`,
-`MorpheusMathlib.Paper15HermiteCerts`, and `MorpheusMathlib.Paper15PC8` uses only
-standard Lean kernel axioms (`propext`, `Classical.choice`, `Quot.sound`) with zero
-`sorryAx` and zero `Lean.ofReduceBool`.
+`MorpheusMathlib.GradedCharpoly`, `MorpheusMathlib.Paper15HermiteCerts`, and
+`MorpheusMathlib.Paper15PC8` uses only standard Lean kernel axioms (`propext`,
+`Classical.choice`, `Quot.sound`) with zero `sorryAx` and zero `Lean.ofReduceBool`.
 -/
 
 -- Root companion bridges (7)
@@ -89,6 +89,15 @@ standard Lean kernel axioms (`propext`, `Classical.choice`, `Quot.sound`) with z
 #print axioms MorpheusMathlib.DedekindCriterion.f29737_numberField_cert
 #print axioms MorpheusMathlib.DedekindCriterion.track2Hit09_numberField_cert
 #print axioms MorpheusMathlib.DedekindCriterion.track2Hit10_numberField_cert
+
+-- Universal Graded Characteristic Polynomial Law (Zero Index Assumption) (7)
+#print axioms MorpheusMathlib.GradedCharpoly.charpoly_eq_mul_of_invariant
+#print axioms MorpheusMathlib.GradedCharpoly.charpoly_lmul_eq_minpoly_pow
+#print axioms MorpheusMathlib.GradedCharpoly.charpoly_map_zmod_eq_prod_prime_factors
+#print axioms MorpheusMathlib.GradedCharpoly.charpoly_map_zmod_of_inert_prime
+#print axioms MorpheusMathlib.GradedCharpoly.irreducible_charpoly_mod_of_inert_prime_deg
+#print axioms MorpheusMathlib.GradedCharpoly.no_simple_root_charpoly_mod_of_no_unramified_deg_one
+#print axioms MorpheusMathlib.GradedCharpoly.pow_min_inertiaDeg_dvd_charpoly_eval
 
 -- Paper #15 (PC-VIII) Hermite-Sylvester total-reality & ghost certificates (33)
 #print axioms MorpheusMathlib.Paper15HermiteCerts.ghost8_not_totallyReal_and_disc

@@ -25,26 +25,30 @@ public import Mathlib.NumberTheory.NumberField.Ideal.KummerDedekind
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
+public import Mathlib.RingTheory.RamificationInertia.Basic
+public import Mathlib.RingTheory.RamificationInertia.Inertia
+public import Mathlib.RingTheory.RamificationInertia.Ramification
 
 /-!
 # Palomar Challenge Surface — Paper #15 (`PC-VIII`, `hexagon:2612.00249v1`)
 
-Trusted standalone statement surface for `74` Mathlib4 (`v4.36.0`) theorems
+Trusted standalone statement surface for `81` Mathlib4 (`v4.36.0`) theorems
 backing Paper #15 (*Complete 50/50 Unconditional Zero-GRH Closure of Totally Real
 Degree-8 Nauru Free-Core Fields*, `hexagon:2612.00249v1`, Zenodo `10.5281/zenodo.24761753`).
 
 ## Scope & `NEG-W29` Trust Boundary
 - **Imports:** Lean core + pinned Mathlib4 (`v4.36.0`) only; zero custom library imports.
-- **Universal `Tier F1` algebraic, Galois, algebraic number theory, geometry-of-numbers & real-analytic theorems:**
-  - **Sylvester's Criterion** (`posDef_iff_leadingPrincipalMinors_pos`): every real symmetric
-    `n × n` matrix is positive definite iff all `n` leading principal minors are positive.
-  - **Universal Newton–Girard & Hermite–Vandermonde Bridges** (`newtonPowerSum_eq_sum_pow`,
-    `polyHermiteMatrix_map_eq_vandermonde`, `polyHermiteMatrix_det_eq_vandermonde_sq`).
-  - **Hermite's Real-Root Theorem (1856)** (`splits_real_and_separable_iff_hermiteMatrix_posDef`,
+- **Universal `Tier F1` algebraic, Galois, algebraic number theory, geometry-of-numbers & real-analytic theorems across all `5` Paper #15 pillars:**
+  - **Pillar 1 — Sylvester's Criterion & Hermite's Real-Root Theorem (1856)** (`posDef_iff_leadingPrincipalMinors_pos`,
+    `newtonPowerSum_eq_sum_pow`, `polyHermiteMatrix_map_eq_vandermonde`,
+    `polyHermiteMatrix_det_eq_vandermonde_sq`,
+    `splits_real_and_separable_iff_hermiteMatrix_posDef`,
     `splits_real_and_separable_iff_leadingPrincipalMinors_pos`): every monic degree-`n`
     `f ∈ ℤ[X]` splits into `n` distinct real roots over `ℝ` (`Splits ∧ Separable`) iff its
     Hermite matrix is positive definite iff all `n` leading principal minors are positive.
-  - **Minkowski's Ball Hermite Bound & Hunter's Theorem (1957)** (`minkowski_isHermiteBound`,
+  - **Pillar 2 — Minkowski's Ball Hermite Bound & Hunter's Theorem (1957)** (`minkowski_isHermiteBound`,
     `exists_integralBasis_zero_eq_one`, `hunter_theorem_of_hermiteBound`,
     `hunter_minkowski_totallyReal`, `two_inert_sublattice_contraction`,
     `paper15_deg7_e6_hunter_ceiling`, `paper15_deg8_e7_hunter_ceiling`):
@@ -54,7 +58,7 @@ Degree-8 Nauru Free-Core Fields*, `hexagon:2612.00249v1`, Zenodo `10.5281/zenodo
     `NumberField K` (`IsTotallyReal K`, `NumberField.discr K`), exact `2`-inert
     sublattice `1/4`-contraction on `𝓞 K`, and Paper #15's degree-7 (`E_6`) & degree-8
     (`E_7`) ceilings directly on `NumberField K`.
-  - **Dedekind–Frobenius Mod-`p` Galois Divisibility (1880), Rabin Irreducibility (1980),
+  - **Pillar 3 — Dedekind–Frobenius Mod-`p` Galois Divisibility (1880), Rabin Irreducibility (1980),
     Gauss Lift & Even-Octic Imprimitivity** (`exists_gal_dvd_orderOf_of_irreducible_dvd_mod`,
     `natDegree_dvd_card_gal_of_irreducible_dvd_mod`, `not_injective_gal_of_irreducible_dvd_mod`,
     `irreducible_of_rabin_witness`, `irreducible_map_rat_of_irreducible_map_zmod`,
@@ -66,7 +70,7 @@ Degree-8 Nauru Free-Core Fields*, `hexagon:2612.00249v1`, Zenodo `10.5281/zenodo
     `deg(g) ∣ orderOf σ`, blocking any injective homomorphism `Gal(f_29737/ℚ) →* GL_3(𝔽_2)`
     or `→* AGL_3(2)`, alongside Rabin's irreducibility criterion, Gauss's lift to `ℚ`, and
     the universal proper quartic subfield theorem for every irreducible even octic.
-  - **Totally Real `AdjoinRoot` ↔ Sylvester Bridge, Cramer Discriminant–Index Theorem,
+  - **Pillar 4 — Totally Real `AdjoinRoot` ↔ Sylvester Bridge, Cramer Discriminant–Index Theorem,
     Dedekind's 1878 `p`-Maximality Criterion (`↔`), Stickelberger's Theorem (1897), &
     Exact Paper #15 `NumberField.discr` Certifications** (`isTotallyReal_adjoinRoot_iff_splits_real`,
     `isTotallyReal_adjoinRoot_iff_leadingPrincipalMinors_pos`,
@@ -77,10 +81,21 @@ Degree-8 Nauru Free-Core Fields*, `hexagon:2612.00249v1`, Zenodo `10.5281/zenodo
     proves `(polyHermiteMatrix f n).det = k^2 * NumberField.discr K` with `exponent θ ∣ k ∣ (exponent θ)^n`,
     proves both directions of Dedekind's 1878 `p`-maximality criterion on `NumberField.RingOfIntegers.exponent`,
     proves `NumberField.discr K % 4 ∈ {0, 1}` for every number field `K`, and certifies
-    exact `IsTotallyReal`, monogenicity / non-maximality, and `NumberField.discr` for
-    `Pohst7` (`20,134,393`), `ℚ(ζ_17)^+` (`410,338,673`), `f_29737` (`43,330,169,281` +
-    no embedding into `AGL_3(2)`), Track-2 global min Hit #09 (`≥ 3,541,469,468 > D_MAX` +
-    `2 ∣ exponent θ`), and Track-2 Hit #10 (`16,601,259,179,648 > D_MAX`, monogenic).
+    exact `IsTotallyReal`, monogenicity / non-maximality (`∃ θ : 𝓞 K` witness), and
+    `NumberField.discr` for `Pohst7` (`20,134,393`), `ℚ(ζ_17)^+` (`410,338,673`), `f_29737`
+    (`43,330,169,281` + no embedding into `AGL_3(2)`), Track-2 global min Hit #09
+    (`≥ 3,541,469,468 > D_MAX` + `2 ∣ exponent θ`), and Track-2 Hit #10 (`16,601,259,179,648 > D_MAX`,
+    monogenic).
+  - **Pillar 5 — Universal Graded Characteristic Polynomial Law — Zero Index Assumption
+    (Proposition 3.2, `prop:luts`)** (`charpoly_eq_mul_of_invariant`,
+    `charpoly_lmul_eq_minpoly_pow`, `charpoly_map_zmod_eq_prod_prime_factors`,
+    `charpoly_map_zmod_of_inert_prime`, `irreducible_charpoly_mod_of_inert_prime_deg`,
+    `no_simple_root_charpoly_mod_of_no_unramified_deg_one`, `pow_min_inertiaDeg_dvd_charpoly_eval`):
+    proves for every `[NumberField K]`, every prime `p`, and every `α : 𝓞 K` (even when
+    `p ∣ [𝓞 K : ℤ[α]]`!) the exact graded factorization
+    `f_α mod p = ∏ 𝔭, (q 𝔭) ^ (e_𝔭 * (f_𝔭 / d_𝔭))`, prime-degree inert irreducibility
+    (`Track A` septic resolvents when `α ∉ ℤ + p 𝓞 K`), the Track B no-simple-root law,
+    and the universal norm-valuation barrier `p ∣ f_α(m) → p^k ∣ f_α(m)`.
   - **Zero-Transcendental Euler Bound** (`algebraic_euler_bound_real`, `lem:euler`):
     `(1 - 1/p^2)^(2/3) < 1 - 2/(3 p^2)` over `ℝ` for every integer `p ≥ 2`.
   - **Canonical Finite Group Orders** (`card_GL3_ZMod2`, `card_AGL3_2`,
@@ -98,10 +113,10 @@ Degree-8 Nauru Free-Core Fields*, `hexagon:2612.00249v1`, Zenodo `10.5281/zenodo
     `Polynomial ℤ` / `ZMod 13` factorizations (`thm:agl3`), `SQ115` reducibility & even-octic
     symmetry (`thm:complete-50of50`), and canonical group-order / corridor inequalities.
   - Classical Blichfeldt `E_6`/`E_7` lattice packing constants, Schur's discriminant extremum,
-    Butler–McKay's 50-group classification of `S_8`, general Cohen Alg. 6.1.8 Round-2 on the
-    remaining 20/22 surviving octics, and exhaustive C++20/Rust/Python outward-rounded search
-    kernels remain explicitly outside this challenge surface (documented in
-    `formalization.yaml` and `FORMALIZATION_LEDGER.md`).
+    Butler–McKay's 50-group classification of `S_8`, exact 2-adic index `k = 32` on Hit #09
+    plus Cohen Alg. 6.1.8 Round-2 on the remaining 20/22 surviving octics, and exhaustive
+    C++20/Rust/Python outward-rounded search kernels remain explicitly outside this challenge
+    surface (documented in `formalization.yaml` and `FORMALIZATION_LEDGER.md`).
 -/
 
 @[expose] public section
@@ -466,7 +481,7 @@ theorem pohst7_numberField_cert :
     ∀ [Fact (Irreducible (f.map (Int.castRingHom ℚ)))],
       NumberField.IsTotallyReal K ∧
       NumberField.discr K = 20134393 ∧
-      ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+      ∃ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) ∧
         Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤ := by
   sorry
 
@@ -477,7 +492,7 @@ theorem q17_numberField_cert :
     ∀ [Fact (Irreducible (f.map (Int.castRingHom ℚ)))],
       NumberField.IsTotallyReal K ∧
       NumberField.discr K = 410338673 ∧
-      ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+      ∃ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) ∧
         Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤ := by
   sorry
 
@@ -488,7 +503,7 @@ theorem f29737_numberField_cert :
     ∀ [Fact (Irreducible (f.map (Int.castRingHom ℚ)))],
       NumberField.IsTotallyReal K ∧
       NumberField.discr K = 43330169281 ∧
-      (∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+      (∃ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) ∧
         Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤) ∧
       (∀ φ : (f.map (Int.castRingHom ℚ)).Gal →*
         ((Fin 3 → ZMod 2) ≃ᵃ[ZMod 2] (Fin 3 → ZMod 2)), ¬ Function.Injective φ) := by
@@ -502,7 +517,7 @@ theorem track2Hit09_numberField_cert :
       NumberField.IsTotallyReal K ∧
       3541469468 ≤ NumberField.discr K ∧
       890007374 < NumberField.discr K ∧
-      ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+      ∃ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) ∧
         2 ∣ NumberField.RingOfIntegers.exponent θ := by
   sorry
 
@@ -514,8 +529,90 @@ theorem track2Hit10_numberField_cert :
       NumberField.IsTotallyReal K ∧
       NumberField.discr K = 16601259179648 ∧
       890007374 < NumberField.discr K ∧
-      ∀ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) →
+      ∃ θ : 𝓞 K, (θ : K) = AdjoinRoot.root (f.map (Int.castRingHom ℚ)) ∧
         Algebra.adjoin ℤ ({θ} : Set (𝓞 K)) = ⊤ := by
+  sorry
+
+-- ============================================================================
+-- A5. Universal Graded Characteristic Polynomial Law — Zero Index Assumption
+--     (Paper #15, Proposition 3.2 `prop:luts`)
+-- ============================================================================
+
+theorem charpoly_eq_mul_of_invariant {R V : Type*} [CommRing R] [AddCommGroup V]
+    [Module R V] [Module.Finite R V] [Module.Free R V]
+    (W : Submodule R V) [Module.Free R W] [Module.Finite R W] [Module.Free R (V ⧸ W)]
+    (e : V →ₗ[R] V) (he : W ≤ W.comap e) :
+    e.charpoly = (e.restrict he).charpoly * (W.mapQ W e he).charpoly := by
+  sorry
+
+theorem charpoly_lmul_eq_minpoly_pow {F L : Type*} [Field F] [Field L]
+    [Algebra F L] [FiniteDimensional F L] (a : L) :
+    (minpoly F a).Monic ∧
+    Irreducible (minpoly F a) ∧
+    (minpoly F a).natDegree ∣ Module.finrank F L ∧
+    (Algebra.lmul F L a).charpoly =
+      (minpoly F a) ^ (Module.finrank F L / (minpoly F a).natDegree) := by
+  sorry
+
+theorem charpoly_map_zmod_eq_prod_prime_factors
+    (K : Type*) [Field K] [NumberField K]
+    (p : ℕ) [Fact p.Prime] (α : 𝓞 K) :
+    let P : Finset (Ideal (𝓞 K)) :=
+      (UniqueFactorizationMonoid.normalizedFactors (Ideal.span {(p : 𝓞 K)})).toFinset
+    ∃ q : Ideal (𝓞 K) → Polynomial (ZMod p),
+      (∀ 𝔭 ∈ P,
+        (q 𝔭).Monic ∧
+        Irreducible (q 𝔭) ∧
+        (q 𝔭).natDegree ∣ 𝔭.inertiaDeg ℤ ∧
+        (∀ c : ℤ, (q 𝔭).eval (c : ZMod p) = 0 ↔ α - (c : 𝓞 K) ∈ 𝔭)) ∧
+      ((Algebra.lmul ℤ (𝓞 K) α).charpoly).map (Int.castRingHom (ZMod p)) =
+        ∏ 𝔭 ∈ P, (q 𝔭) ^ (𝔭.ramificationIdx ℤ * (𝔭.inertiaDeg ℤ / (q 𝔭).natDegree)) := by
+  sorry
+
+theorem charpoly_map_zmod_of_inert_prime
+    (K : Type*) [Field K] [NumberField K]
+    (p : ℕ) [Fact p.Prime]
+    (hinert : (Ideal.span {(p : 𝓞 K)}).IsPrime) (α : 𝓞 K) :
+    ∃ q : Polynomial (ZMod p),
+      q.Monic ∧
+      Irreducible q ∧
+      q.natDegree ∣ Module.finrank ℚ K ∧
+      (∀ c : ℤ, q.eval (c : ZMod p) = 0 ↔ (p : 𝓞 K) ∣ α - (c : 𝓞 K)) ∧
+      ((Algebra.lmul ℤ (𝓞 K) α).charpoly).map (Int.castRingHom (ZMod p)) =
+        q ^ (Module.finrank ℚ K / q.natDegree) := by
+  sorry
+
+theorem irreducible_charpoly_mod_of_inert_prime_deg
+    (K : Type*) [Field K] [NumberField K]
+    (p : ℕ) [Fact p.Prime]
+    (hinert : (Ideal.span {(p : 𝓞 K)}).IsPrime)
+    (hdeg_prime : (Module.finrank ℚ K).Prime)
+    (α : 𝓞 K) (hndvd : ∀ c : ℤ, ¬ ((p : 𝓞 K) ∣ α - (c : 𝓞 K))) :
+    Irreducible (((Algebra.lmul ℤ (𝓞 K) α).charpoly).map (Int.castRingHom (ZMod p))) := by
+  sorry
+
+theorem no_simple_root_charpoly_mod_of_no_unramified_deg_one
+    (K : Type*) [Field K] [NumberField K]
+    (p : ℕ) [Fact p.Prime]
+    (hno_deg1 : ∀ 𝔭 ∈ (UniqueFactorizationMonoid.normalizedFactors
+        (Ideal.span {(p : 𝓞 K)})).toFinset,
+      2 ≤ 𝔭.ramificationIdx ℤ * 𝔭.inertiaDeg ℤ)
+    (α : 𝓞 K) (r : ZMod p)
+    (hroot : (X - C r) ∣
+      ((Algebra.lmul ℤ (𝓞 K) α).charpoly).map (Int.castRingHom (ZMod p))) :
+    (X - C r) ^ 2 ∣
+      ((Algebra.lmul ℤ (𝓞 K) α).charpoly).map (Int.castRingHom (ZMod p)) := by
+  sorry
+
+theorem pow_min_inertiaDeg_dvd_charpoly_eval
+    (K : Type*) [Field K] [NumberField K]
+    (p : ℕ) [Fact p.Prime] (k : ℕ)
+    (hk : ∀ 𝔭 ∈ (UniqueFactorizationMonoid.normalizedFactors
+        (Ideal.span {(p : 𝓞 K)})).toFinset,
+      k ≤ 𝔭.inertiaDeg ℤ)
+    (α : 𝓞 K) (m : ℤ)
+    (hdvd : (p : ℤ) ∣ ((Algebra.lmul ℤ (𝓞 K) α).charpoly).eval m) :
+    (p : ℤ) ^ k ∣ ((Algebra.lmul ℤ (𝓞 K) α).charpoly).eval m := by
   sorry
 
 -- ============================================================================
