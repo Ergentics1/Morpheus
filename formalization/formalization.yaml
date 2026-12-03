@@ -2,22 +2,30 @@
 version: "v0.4"
 
 project:
-  name: "Morpheus Paper #15 (PC-VIII): Hermite-Sylvester, Group Orders & Degree-8 Nauru Mathlib4 Formalization"
+  name: "Morpheus Paper #15 (PC-VIII): Hermite-Sylvester, Hunter-Minkowski, Group Orders & Degree-8 Nauru Mathlib4 Formalization"
   description: >-
-    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 42 theorems (plus 33/33
-    polynomial Hermite-Sylvester certifications in MorpheusMathlib) backing
-    Morpheus Paper #15 (PC-VIII: Complete 50/50 Unconditional Zero-GRH Closure
-    of Totally Real Degree-8 Nauru Free-Core Fields, hexagon:2612.00249v1).
-    Establishes completely general Tier F1 proofs of Sylvester's Criterion
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 49 theorems (backed by 87
+    #print axioms-audited theorems in MorpheusMathlib, including all 33/33
+    polynomial Hermite-Sylvester certifications) backing Morpheus Paper #15
+    (PC-VIII: Complete 50/50 Unconditional Zero-GRH Closure of Totally Real
+    Degree-8 Nauru Free-Core Fields, hexagon:2612.00249v1). Establishes
+    completely general Tier F1 proofs of Sylvester's Criterion
     (posDef_iff_leadingPrincipalMinors_pos), the Universal Newton-Girard
     Power-Sum and Hermite-Vandermonde bridges, Hermite's Real-Root Theorem
     (1856) over R and C (splits_real_and_separable_iff_hermiteMatrix_posDef
-    and splits_real_and_separable_iff_leadingPrincipalMinors_pos), canonical
-    finite group orders |GL_3(F_2)| = 168 and |AGL_3(2)| = 1,344 (via
-    Matrix.card_GL_field and AffineEquiv), the literal zero-transcendental
-    Euler bound (1 - 1/p^2)^(2/3) < 1 - 2/(3p^2) for all p >= 2, and exact
-    Mathlib4 Splits/Separable certifications of Paper #15's NEG-M51 ghosts,
-    NEG-M52 dual traps, cyclotomic controls, and Round-2 surviving octics.
+    and splits_real_and_separable_iff_leadingPrincipalMinors_pos), Minkowski's
+    Ball Theorem (minkowski_isHermiteBound), Hunter's Theorem (1957) and the
+    unconditional Minkowski-Hunter Theorem directly on Mathlib4's canonical
+    NumberField / IsTotallyReal / RingOfIntegers / NumberField.discr types
+    (exists_integralBasis_zero_eq_one, hunter_theorem_of_hermiteBound,
+    hunter_minkowski_totallyReal, two_inert_sublattice_contraction, and the
+    Paper #15 E_6/E_7 ceilings directly on totally real degree-7 and degree-8
+    number fields), canonical finite group orders |GL_3(F_2)| = 168 and
+    |AGL_3(2)| = 1,344 (via Matrix.card_GL_field and AffineEquiv), the literal
+    zero-transcendental Euler bound (1 - 1/p^2)^(2/3) < 1 - 2/(3p^2) for all
+    p >= 2, and exact Mathlib4 Splits/Separable certifications of Paper #15's
+    NEG-M51 ghosts, NEG-M52 dual traps, cyclotomic controls, and Round-2
+    surviving octics.
   authors:
     - "Ergentics"
   license: "MIT"
@@ -45,11 +53,12 @@ sources:
       (https://github.com/Ergentics1/Morpheus/releases/tag/v1.5.1) with Zenodo
       Preprint DOI 10.5281/zenodo.24761753 (Concept DOI 10.5281/zenodo.24761752).
       Formalizes Sylvester's Criterion, Hermite's Real-Root Theorem (1856),
-      canonical |GL_3(F_2)| and |AGL_3(2)| orders, and Lemma 3.3 (lem:euler)
-      completely end-to-end (Tier F1), and certifies all 33/33 Paper #15
-      polynomials (NEG-M51, NEG-M52, controls, f_29737, and all 22 Track-1 /
-      Track-2 Round-2 octics) alongside real-analytic, polynomial-ring, and
-      prime-rigidity bridges across all 8 numbered statements with explicit
+      Minkowski's Ball Theorem, Hunter's Theorem (1957) on totally real number
+      fields, canonical |GL_3(F_2)| and |AGL_3(2)| orders, and Lemma 3.3
+      (lem:euler) completely end-to-end (Tier F1), and certifies all 33/33
+      Paper #15 polynomials (NEG-M51, NEG-M52, controls, f_29737, and all 22
+      Track-1 / Track-2 Round-2 octics) alongside real-analytic, polynomial-ring,
+      and prime-rigidity bridges across all 8 numbered statements with explicit
       NEG-W29 / NEG-E15 trust-boundary accounting.
     license: "CC-BY-4.0"
     author_endorsement: "participated"
@@ -61,26 +70,32 @@ related_formalizations:
       Zero-Mathlib Lean 4.36.0 companion project (40 audited theorems, 0 sorry,
       0 native_decide) providing pure-Init Bareiss certificates; this Mathlib4
       project proves the underlying general Hermite-Sylvester (1856) theorem,
+      Hunter-Minkowski geometry of numbers on NumberField / IsTotallyReal,
       canonical GL_3(2)/AGL_3(2) group orders, and Splits/Separable theorems
       natively on Mathlib4 types.
 
 status:
   scope: >-
-    Formalizes 42 theorems in Challenge.lean / Solution.lean (backed by 78
+    Formalizes 49 theorems in Challenge.lean / Solution.lean (backed by 87
     #print axioms-audited theorems in MorpheusMathlib, including all 33/33
     Paper #15 polynomials in MorpheusMathlib.Paper15HermiteCerts) directly over
     Mathlib4 v4.36.0 canonical types (R, C, Real.rpow, Matrix.PosDef,
     Matrix.det, Polynomial.Splits, Polynomial.Separable, Polynomial Z, ZMod p,
-    Nat.Prime, Irreducible, GL (Fin 3) (ZMod 2), AffineEquiv, Equiv.Perm,
-    alternatingGroup). Proves Sylvester's Criterion, Universal Newton-Girard,
-    Hermite's Real-Root Theorem (1856), canonical |GL_3(F_2)| = 168 and
+    Nat.Prime, Irreducible, NumberField, NumberField.IsTotallyReal,
+    NumberField.RingOfIntegers, NumberField.discr, GL (Fin 3) (ZMod 2),
+    AffineEquiv, Equiv.Perm, alternatingGroup). Proves Sylvester's Criterion,
+    Universal Newton-Girard, Hermite's Real-Root Theorem (1856), Minkowski's
+    Ball Theorem, Hunter's Theorem (1957) and the unconditional
+    Minkowski-Hunter Theorem on totally real number fields, exact 2-inert
+    contraction on RingOfIntegers, canonical |GL_3(F_2)| = 168 and
     |AGL_3(2)| = 1,344 orders, and Lemma 3.3 (lem:euler) completely end-to-end
     (Tier F1). Explicitly separates the remaining components not yet inside
-    Lean: classical Hermite E_6/E_7 lattice constants, Schur's discriminant
-    extremum, Butler-McKay's 50-group classification of S_8, Zassenhaus Round-2
-    maximal-order completeness on NumberField.discr, and the exhaustive
-    outward-rounded C++20/Rust/Python search kernels (per Paper #15 Remark
-    rem:scope, NEG-E15, and FORMALIZATION_LEDGER.md).
+    Lean: classical Hermite E_6/E_7 sharp lattice constants (gamma_6^6 = 64/3
+    and gamma_7^7 = 64, passed as explicit IsHermiteBound hypotheses), Schur's
+    discriminant extremum, Dedekind-Frobenius Galois divisibility and Dedekind
+    p-maximality on NumberField.discr, Butler-McKay's 50-group classification
+    of S_8, and the exhaustive outward-rounded C++20/Rust/Python search kernels
+    (per Paper #15 Remark rem:scope, NEG-E15, and FORMALIZATION_LEDGER.md).
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -99,6 +114,36 @@ status:
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
     - declaration: "MorpheusPaper15.splits_real_and_separable_iff_leadingPrincipalMinors_pos"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.minkowski_isHermiteBound"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.exists_integralBasis_zero_eq_one"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.hunter_theorem_of_hermiteBound"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.hunter_minkowski_totallyReal"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.paper15_deg7_e6_hunter_ceiling"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusPaper15.paper15_deg8_e7_hunter_ceiling"
       file: "Solution.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -155,15 +200,17 @@ automation:
         -DautoImplicit=false), Lean.collectAxioms olean introspection, and
         sandboxed lake comparator replay across Lean, nanoda_bin, and con-ron.
       cost:
-        wall_time: "6 hours"
+        wall_time: "8 hours"
         spend_usd: "not tracked"
         hardware: "Ubuntu 24.04 cloud VM"
       prompting_notes: >-
         Directed to build end-to-end Tier F1 Mathlib4 theorems (Sylvester's
-        Criterion, Hermite's 1856 Real-Root Theorem, canonical GL_3(2)/AGL_3(2)
-        group orders, and pure-kernel Splits/Separable certifications of all 33
-        Paper #15 polynomials) under strict NEG-W29 and NEG-E15 anti-overclaim
-        standards (zero sorry, zero native_decide, zero custom axioms).
+        Criterion, Hermite's 1856 Real-Root Theorem, Minkowski's Ball Theorem
+        and Hunter's 1957 Theorem on NumberField / IsTotallyReal, canonical
+        GL_3(2)/AGL_3(2) group orders, and pure-kernel Splits/Separable
+        certifications of all 33 Paper #15 polynomials) under strict NEG-W29
+        and NEG-E15 anti-overclaim standards (zero sorry, zero native_decide,
+        zero custom axioms).
   spend_usd: "not tracked"
   notes: >-
     Ergentics directed scope, theorem selection, NEG-W29 / NEG-E15 anti-overclaim
@@ -174,14 +221,18 @@ automation:
 fidelity:
   divergences: >-
     Strict NEG-W29 / NEG-E15 scope honesty: Sylvester's Criterion, Universal
-    Newton-Girard, Hermite's Real-Root Theorem (1856), canonical |GL_3(F_2)|
-    and |AGL_3(2)| orders, and Lemma 3.3 (lem:euler) are proved end-to-end
-    in Mathlib4 (Tier F1). For Paper #15's remaining classification theorems,
-    classical geometry-of-numbers bounds (Hunter 1957, Martinet 1982, Schur
-    1918), Butler-McKay's 50-group classification of S_8, Zassenhaus Round-2
-    maximal-order completeness on NumberField.discr, and the exhaustive
-    outward-rounded C++20/Rust/Python search kernels are NOT yet formalized
-    inside Lean and are mapped explicitly in FORMALIZATION_LEDGER.md.
+    Newton-Girard, Hermite's Real-Root Theorem (1856), Minkowski's Ball Theorem
+    (minkowski_isHermiteBound), Hunter's Theorem (1957) and the unconditional
+    Minkowski-Hunter Theorem on totally real number fields, exact 2-inert
+    contraction on RingOfIntegers, canonical |GL_3(F_2)| and |AGL_3(2)| orders,
+    and Lemma 3.3 (lem:euler) are proved end-to-end in Mathlib4 (Tier F1). For
+    Paper #15's remaining classification components, the sharp Hermite constants
+    gamma_6^6 = 64/3 (E_6) and gamma_7^7 = 64 (E_7) (passed as explicit
+    IsHermiteBound hypotheses into hunter_theorem_of_hermiteBound), Schur's
+    discriminant extremum (1918), Dedekind-Frobenius Galois divisibility and
+    Dedekind p-maximality on NumberField.discr, Butler-McKay's 50-group
+    classification of S_8, and the exhaustive outward-rounded C++20/Rust/Python
+    search kernels remain explicitly accounted for in FORMALIZATION_LEDGER.md.
 
 review:
   status: "self-assessed"
@@ -199,22 +250,28 @@ alignment:
   namespace: "MorpheusPaper15"
   statements:
     - source: "Theorem 3.1 (thm:slicing)"
-      lean: "MorpheusPaper15.universal_laguerre_samuelson_real"
+      lean: "MorpheusPaper15.hunter_theorem_of_hermiteBound"
       module: "Solution"
       status: "partial"
       note: >-
-        Together with t2Cent_eq_sum_sq_sub, t2Cent_translate_invariant,
-        t2Cent_neg_invariant, universal_hankel_psd_real,
-        deg8_amgm_constant_term_real, and e6_e7_real_hunter_ceilings (7 bridges);
-        classical Hermite E6/E7 constants cited from literature.
+        Proves Minkowski's Ball Theorem (minkowski_isHermiteBound), primitive-unit
+        integral Z-basis (exists_integralBasis_zero_eq_one), Hunter's Theorem (1957)
+        (hunter_theorem_of_hermiteBound), unconditional Minkowski-Hunter
+        (hunter_minkowski_totallyReal), and the degree-7 E_6 (< 262/7) & degree-8
+        E_7 (< 205/8) ceilings directly on [NumberField K] [IsTotallyReal K],
+        alongside universal R^n Laguerre-Samuelson, Hankel PSD, and AM-GM laws;
+        the sharp classical Hermite constants gamma_6^6 = 64/3 and gamma_7^7 = 64
+        are passed as explicit IsHermiteBound hypotheses, and Schur's discriminant
+        extremum remains cited from literature.
     - source: "Proposition 3.2 (prop:luts)"
-      lean: "MorpheusPaper15.two_inert_scaling_real"
+      lean: "MorpheusPaper15.two_inert_sublattice_contraction"
       module: "Solution"
       status: "partial"
       note: >-
-        Paired with no_int_div_of_no_zmod_root (2 bridges); exhaustive 6-table
-        finite-field LUT enumeration verified identically across C++20, Rust,
-        and Python.
+        Proves exact 2-inert sublattice contraction directly on RingOfIntegers K
+        (two_inert_sublattice_contraction), paired with two_inert_scaling_real and
+        no_int_div_of_no_zmod_root; exhaustive 6-table finite-field LUT enumeration
+        is verified identically across C++20, Rust, and Python.
     - source: "Lemma 3.3 (lem:euler)"
       lean: "MorpheusPaper15.algebraic_euler_bound_real"
       module: "Solution"

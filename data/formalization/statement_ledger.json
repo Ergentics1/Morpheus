@@ -155,6 +155,86 @@
                 "Classical.choice",
                 "Quot.sound"
               ]
+            },
+            {
+              "module": "MorpheusMathlib.HunterMinkowski",
+              "decl": "MorpheusMathlib.HunterMinkowski.sum_realEmbedding_eq_trace",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.HunterMinkowski",
+              "decl": "MorpheusMathlib.HunterMinkowski.t2CentField_eq_t2NormField_sub",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.HunterMinkowski",
+              "decl": "MorpheusMathlib.HunterMinkowski.minkowski_isHermiteBound",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.HunterMinkowski",
+              "decl": "MorpheusMathlib.HunterMinkowski.exists_integralBasis_zero_eq_one",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.HunterMinkowski",
+              "decl": "MorpheusMathlib.HunterMinkowski.hunter_theorem_of_hermiteBound",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.HunterMinkowski",
+              "decl": "MorpheusMathlib.HunterMinkowski.hunter_minkowski_totallyReal",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.HunterMinkowski",
+              "decl": "MorpheusMathlib.HunterMinkowski.paper15_deg7_e6_hunter_ceiling",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusMathlib.HunterMinkowski",
+              "decl": "MorpheusMathlib.HunterMinkowski.paper15_deg8_e7_hunter_ceiling",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
             }
           ],
           "compute_planes": {
@@ -179,8 +259,8 @@
             "PC-VI:thm:52of52",
             "PC-VI:thm:solvableprim"
           ],
-          "proved_in_lean": "All-degree real-valued T2^cent variance, translation & negation invariance; universal R^n Laguerre-Samuelson (n>=2) and shifted Hankel PSD (all n); real deg-8 AM-GM |a_8| <= (T_2/8)^4; real E6/E7 rpow ceilings and exact integer slice counts (73 and 62); Schur < 2^54.",
-          "bridge_boundary": "Classical Hermite constants gamma_6^6 = 64/3 (E6) and gamma_7^7 = 64 (E7), Minkowski's convex body theorem on O_F / Z, and Schur's polynomial discriminant extremum theorem are cited from Hunter (1957), Martinet (1982), and Schur (1918) rather than re-proved inside Mathlib4."
+          "proved_in_lean": "Minkowski's Ball Theorem (minkowski_isHermiteBound), primitive-unit integral Z-basis (1, omega_1, ..., omega_{n-1}) of O_K, Hunter's Theorem (1957) (hunter_theorem_of_hermiteBound), unconditional Minkowski-Hunter (hunter_minkowski_totallyReal), and the degree-7 E6 (< 262/7) and degree-8 E7 (< 205/8) Hunter ceilings directly on Mathlib4 [NumberField K] [IsTotallyReal K]; plus all-degree R^n T2^cent invariance, Laguerre-Samuelson, shifted Hankel PSD, deg-8 AM-GM, slice counts (73 and 62), and Schur < 2^54.",
+          "bridge_boundary": "The sharp classical Hermite lattice constants gamma_6^6 = 64/3 (E6) and gamma_7^7 = 64 (E7) are passed as explicit IsHermiteBound hypotheses into hunter_theorem_of_hermiteBound (while Minkowski's unconditional ball constant is proved in Lean), and Schur's polynomial discriminant extremum theorem (1918) remains cited from literature."
         },
         {
           "id": "PC8-S02",
@@ -220,6 +300,16 @@
                 "Classical.choice",
                 "Quot.sound"
               ]
+            },
+            {
+              "module": "MorpheusMathlib.HunterMinkowski",
+              "decl": "MorpheusMathlib.HunterMinkowski.two_inert_sublattice_contraction",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
             }
           ],
           "compute_planes": {
@@ -242,7 +332,7 @@
           "external_upstream": [
             "PC-VII:thm:agl3-s123"
           ],
-          "proved_in_lean": "Exact real-valued 2-inert shortest-vector scaling T2^cent(c + 2*y) = 4 * T2^cent(y) over R^n; universal Polynomial Z -> ZMod p root-free divisibility barrier (p does not divide f(n) when f mod p has no root).",
+          "proved_in_lean": "Exact 2-inert sublattice contraction directly on RingOfIntegers K (two_inert_sublattice_contraction: alpha = c + 2*beta in O_K => T2^cent(beta) = (1/4) * T2^cent(alpha), beta notin Z); exact R^n 2-inert scaling; universal Polynomial Z -> ZMod p root-free divisibility barrier.",
           "bridge_boundary": "Graded O_F / p O_F module Jordan-Holder decomposition for arbitrary non-maximal Z[alpha] and exhaustive enumeration of the 6 finite-field lookup tables (18/128, 432/2187, 17505/78125, 170625/823543, 89/256, 1668/6561) are cross-verified identically across C++20, Rust, and Python."
         },
         {

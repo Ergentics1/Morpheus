@@ -6,6 +6,7 @@ public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import MorpheusMathlib.GroupOrders
 public import MorpheusMathlib.HermiteSylvester
+public import MorpheusMathlib.HunterMinkowski
 public import MorpheusMathlib.Paper15HermiteCerts
 public import MorpheusMathlib.Paper15PC8
 
@@ -15,7 +16,7 @@ public import MorpheusMathlib.Paper15PC8
 Establishes end-to-end Mathlib4 (`v4.36.0`) research theorems and bridges across
 Morpheus's canonical types (`ℝ`, `ℂ`, `Real.log`, `QuaternionAlgebra`, `GL (Fin 3) (ZMod 2)`,
 `AffineEquiv`, `alternatingGroup`, `Equiv.Perm`, `Matrix.PosDef`, `Polynomial.Splits`,
-`Polynomial.Separable`, `NumberField`).
+`Polynomial.Separable`, `NumberField`, `IsTotallyReal`, `NumberField.discr`, `ZLattice`).
 -/
 
 @[expose] public section

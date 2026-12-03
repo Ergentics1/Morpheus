@@ -5,7 +5,7 @@
 Machine-verified statement-to-proof traceability ledger linking canonical AMS `LaTeX` theorem statements directly to Morpheus's **zero-Mathlib Lean 4.36.0** kernel oracles, **Mathlib4 (`v4.36.0`)** companion formalization (`formalization/`), multi-plane compute gates (C++20 `FENV`, Pure Rust, Pure Python), and explicit trust-boundary disclosures (`NEG-W29` anti-facade discipline).
 
 - **Schema:** `v1.0.0` · **Toolchain:** `leanprover/lean4:v4.36.0` · **Mathlib4:** `v4.36.0` (`fc4f59e577fe`)
-- **Keyed `SplitMix64` Ledger Seal:** `xor=0x90f5467357a01dd1` · `fnv=0xdc09e7d95c115db1` · **License:** `CC-BY-4.0`
+- **Keyed `SplitMix64` Ledger Seal:** `xor=0x0717a45df86b1557` · `fnv=0x320305c37e61d680` · **License:** `CC-BY-4.0`
 
 ## Formalization Tier Definitions (`NEG-W29` Anti-Facade Standard)
 
@@ -20,7 +20,7 @@ Machine-verified statement-to-proof traceability ledger linking canonical AMS `L
 
 | Paper | Series | TeX Statements | Tier `F1` | Tier `F2` | Zero-Mathlib Lean | Mathlib4 (`v4.36.0`) |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **#15** | `PC-VIII` | `8/8` (`100%`) | `1` | `7` | `40` theorems | `71` bridges |
+| **#15** | `PC-VIII` | `8/8` (`100%`) | `1` | `7` | `40` theorems | `80` bridges |
 
 ## Paper #15 (`PC-VIII`): *Complete 50/50 Unconditional Zero-GRH Closure of Totally Real Degree-8 Nauru Free-Core Fields via Dual-Track E6/E7 Hunter-Minkowski Geometry of Numbers, Exact Hermite-Sylvester-Bareiss Certification, and Zassenhaus Round-2*
 
@@ -33,8 +33,8 @@ Machine-verified statement-to-proof traceability ledger linking canonical AMS `L
 
 | ID | Statement (`LaTeX` Label) | Tier | Zero-Mathlib Lean | Mathlib4 (`v4.36.0`) | Compute Planes | Depends On |
 | :---: | :--- | :---: | :---: | :---: | :--- | :--- |
-| `PC8-S01` | **Theorem 3.1** (`\label{thm:slicing}`): Exact Integer E6/E7 Hunter-Schur Enclosures & Universal Power-Sum Laws | `F2_kernel_cert_plus_3plane` | `7` (`3` sym) | `7` (`6` sym) | Py `G1` · Rust `R1` · C++ `C1` | `Paper#01:thm:threepincer`, `PC-VI:thm:52of52`, `PC-VI:thm:solvableprim` |
-| `PC8-S02` | **Proposition 3.2** (`\label{prop:luts}`): Universal Graded Characteristic Polynomial Tables -- Zero Index Assumption | `F2_kernel_cert_plus_3plane` | `1` (`1` sym) | `2` (`2` sym) | Py `G1` · Rust `R1` · C++ `C1` | `PC8-S01`, `PC-VII:thm:agl3-s123` |
+| `PC8-S01` | **Theorem 3.1** (`\label{thm:slicing}`): Exact Integer E6/E7 Hunter-Schur Enclosures & Universal Power-Sum Laws | `F2_kernel_cert_plus_3plane` | `7` (`3` sym) | `15` (`14` sym) | Py `G1` · Rust `R1` · C++ `C1` | `Paper#01:thm:threepincer`, `PC-VI:thm:52of52`, `PC-VI:thm:solvableprim` |
+| `PC8-S02` | **Proposition 3.2** (`\label{prop:luts}`): Universal Graded Characteristic Polynomial Tables -- Zero Index Assumption | `F2_kernel_cert_plus_3plane` | `1` (`1` sym) | `3` (`3` sym) | Py `G1` · Rust `R1` · C++ `C1` | `PC8-S01`, `PC-VII:thm:agl3-s123` |
 | `PC8-S03` | **Lemma 3.3** (`\label{lem:euler}`): Universal Zero-Transcendental Algebraic Euler Bound | `F1_symbolic_mathlib` | `2` (`2` sym) | `1` (`1` sym) | Py `G1,P1` · Rust `R1,R6` · C++ `C1,C6` | *(root)* |
 | `PC8-S04` | **Theorem 4.1** (`\label{thm:agl3}`): Complete Unconditional Closure of 8T48 = AGL_3(2) (85/85 -> 48/50) | `F2_kernel_cert_plus_3plane` | `5` (`0` sym) | `16` (`1` sym) | Py `G1,G2` · Rust `R1,R3` · C++ `C1,C3` | `PC8-S01`, `PC8-S02`, `PC-VII:thm:agl3-s123`, `PC-VII:thm:stage4` |
 | `PC8-S05` | **Theorem 5.1** (`\label{thm:complete-50of50}`): Complete 50/50 Unconditional Zero-GRH Closure of Totally Real Degree-8 Nauru Free-Core Fields | `F2_kernel_cert_plus_3plane` | `13` (`0` sym) | `16` (`1` sym) | Py `G3` · Rust `R2,R3` · C++ `C2,C3` | `PC8-S01`, `PC8-S02`, `PC8-S03`, `PC-VI:thm:52of52`, `PC-VI:thm:solvableprim`, `PC-VII:thm:records` |
@@ -45,15 +45,15 @@ Machine-verified statement-to-proof traceability ledger linking canonical AMS `L
 ### Trust-Boundary & Bridge Accounting (`NEG-W29` Disclosure)
 
 - **`PC8-S01` (Theorem 3.1, `\label{thm:slicing}` — `F2_kernel_cert_plus_3plane`):**
-  - **Proved in Lean 4 / Mathlib4:** All-degree real-valued T2^cent variance, translation & negation invariance; universal R^n Laguerre-Samuelson (n>=2) and shifted Hankel PSD (all n); real deg-8 AM-GM |a_8| <= (T_2/8)^4; real E6/E7 rpow ceilings and exact integer slice counts (73 and 62); Schur < 2^54.
-  - **Explicit Bridge Boundary:** Classical Hermite constants gamma_6^6 = 64/3 (E6) and gamma_7^7 = 64 (E7), Minkowski's convex body theorem on O_F / Z, and Schur's polynomial discriminant extremum theorem are cited from Hunter (1957), Martinet (1982), and Schur (1918) rather than re-proved inside Mathlib4.
+  - **Proved in Lean 4 / Mathlib4:** Minkowski's Ball Theorem (minkowski_isHermiteBound), primitive-unit integral Z-basis (1, omega_1, ..., omega_{n-1}) of O_K, Hunter's Theorem (1957) (hunter_theorem_of_hermiteBound), unconditional Minkowski-Hunter (hunter_minkowski_totallyReal), and the degree-7 E6 (< 262/7) and degree-8 E7 (< 205/8) Hunter ceilings directly on Mathlib4 [NumberField K] [IsTotallyReal K]; plus all-degree R^n T2^cent invariance, Laguerre-Samuelson, shifted Hankel PSD, deg-8 AM-GM, slice counts (73 and 62), and Schur < 2^54.
+  - **Explicit Bridge Boundary:** The sharp classical Hermite lattice constants gamma_6^6 = 64/3 (E6) and gamma_7^7 = 64 (E7) are passed as explicit IsHermiteBound hypotheses into hunter_theorem_of_hermiteBound (while Minkowski's unconditional ball constant is proved in Lean), and Schur's polynomial discriminant extremum theorem (1918) remains cited from literature.
   - **Zero-Mathlib Decls:** `t03_universal_deg8_laguerre_samuelson`, `t04_universal_deg8_hankel_psd`, `t05_universal_deg7_hankel_psd`, `t07_deg7_e6_hunter_ceiling`, `t08_deg8_e7_hunter_ceiling`, `t09_exact_slice_counts`, `t10_deg8_schur_and_amgm_bounds`
-  - **Mathlib4 Decls:** `t2Cent_eq_sum_sq_sub`, `t2Cent_translate_invariant`, `t2Cent_neg_invariant`, `universal_laguerre_samuelson_real`, `universal_hankel_psd_real`, `deg8_amgm_constant_term_real`, `e6_e7_real_hunter_ceilings`
+  - **Mathlib4 Decls:** `t2Cent_eq_sum_sq_sub`, `t2Cent_translate_invariant`, `t2Cent_neg_invariant`, `universal_laguerre_samuelson_real`, `universal_hankel_psd_real`, `deg8_amgm_constant_term_real`, `e6_e7_real_hunter_ceilings`, `sum_realEmbedding_eq_trace`, `t2CentField_eq_t2NormField_sub`, `minkowski_isHermiteBound`, `exists_integralBasis_zero_eq_one`, `hunter_theorem_of_hermiteBound`, `hunter_minkowski_totallyReal`, `paper15_deg7_e6_hunter_ceiling`, `paper15_deg8_e7_hunter_ceiling`
 - **`PC8-S02` (Proposition 3.2, `\label{prop:luts}` — `F2_kernel_cert_plus_3plane`):**
-  - **Proved in Lean 4 / Mathlib4:** Exact real-valued 2-inert shortest-vector scaling T2^cent(c + 2*y) = 4 * T2^cent(y) over R^n; universal Polynomial Z -> ZMod p root-free divisibility barrier (p does not divide f(n) when f mod p has no root).
+  - **Proved in Lean 4 / Mathlib4:** Exact 2-inert sublattice contraction directly on RingOfIntegers K (two_inert_sublattice_contraction: alpha = c + 2*beta in O_K => T2^cent(beta) = (1/4) * T2^cent(alpha), beta notin Z); exact R^n 2-inert scaling; universal Polynomial Z -> ZMod p root-free divisibility barrier.
   - **Explicit Bridge Boundary:** Graded O_F / p O_F module Jordan-Holder decomposition for arbitrary non-maximal Z[alpha] and exhaustive enumeration of the 6 finite-field lookup tables (18/128, 432/2187, 17505/78125, 170625/823543, 89/256, 1668/6561) are cross-verified identically across C++20, Rust, and Python.
   - **Zero-Mathlib Decls:** `t06_universal_2inert_scaling`
-  - **Mathlib4 Decls:** `two_inert_scaling_real`, `no_int_div_of_no_zmod_root`
+  - **Mathlib4 Decls:** `two_inert_scaling_real`, `no_int_div_of_no_zmod_root`, `two_inert_sublattice_contraction`
 - **`PC8-S03` (Lemma 3.3, `\label{lem:euler}` — `F1_symbolic_mathlib`):**
   - **Proved in Lean 4 / Mathlib4:** 100% literal real-analytic inequality (1 - 1/p^2)^(2/3) < 1 - 2/(3*p^2) for every integer p >= 2 over R in Mathlib4 (algebraic_euler_bound_real), plus exact integer cubic identity (3u-2)^3 - 27u(u-1)^2 = 9u-8 >= 28 in zero-Mathlib Lean 4.36.0.
   - **Explicit Bridge Boundary:** Core mathematical inequality is closed 100% end-to-end inside Lean 4 + Mathlib4 (Tier F1); IEEE-754 hardware FE_UPWARD outward rounding across all 303 primes p in [11, 2000] is verified live in dual-compiler C++20 and software-rounded Rust.
