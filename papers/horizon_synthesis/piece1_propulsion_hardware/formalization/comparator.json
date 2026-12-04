@@ -7,6 +7,7 @@
     "MorpheusHS1Challenge.tidal_acceleration_exact_cancellation_free",
     "MorpheusHS1Challenge.radial_dumbbell_cancellation_free_and_correspondence",
     "MorpheusHS1Challenge.planar_quadrupole_inertia_duality",
+    "MorpheusHS1Challenge.maccullagh_quadrupole_second_order_expansion",
     "MorpheusHS1Challenge.chiral_hopf_unitary_and_sphere",
     "MorpheusHS1Challenge.hopf_poles_equilateral_and_equator_collinear",
     "MorpheusHS1Challenge.angular_momentum_chiral_invariant",

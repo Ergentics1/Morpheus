@@ -219,6 +219,59 @@ pub fn gate_d1() -> D1Result {
         max_c4 = max_c4.max(rem_c / eps_c.powi(4));
     }
 
+    // NEG-W32: 3D Eq. (2.2) MacCullagh positive-sign verification vs exact Eq. (2.1) at t = 1e-3
+    let r_mag = r2.sqrt();
+    let t_scale = 1.0e-3_f64;
+    let mut q_mat = [[0.0_f64; 3]; 3];
+    for rho in &rhos {
+        for i in 0..3 {
+            for j in 0..3 {
+                q_mat[i][j] += rho[i] * rho[j];
+            }
+        }
+    }
+    let tr_q = q_mat[0][0] + q_mat[1][1] + q_mat[2][2];
+    let rhat = [r_vec[0] / r_mag, r_vec[1] / r_mag, r_vec[2] / r_mag];
+    let mut q_rhat = [0.0_f64; 3];
+    for i in 0..3 {
+        q_rhat[i] = q_mat[i][0] * rhat[0] + q_mat[i][1] * rhat[1] + q_mat[i][2] * rhat[2];
+    }
+    let rhat_q_rhat = rhat[0] * q_rhat[0] + rhat[1] * q_rhat[1] + rhat[2] * q_rhat[2];
+    let mut da_quad_pos = [0.0_f64; 3];
+    for i in 0..3 {
+        da_quad_pos[i] = (3.0 * mu_t) / (2.0 * 3.0 * r_mag.powi(5))
+            * ((tr_q - 5.0 * rhat_q_rhat) * r_vec[i] + 2.0 * r_mag * q_rhat[i]);
+    }
+    let mut da_exact_t = [0.0_f64; 3];
+    for rho in &rhos {
+        let dot = r_vec[0] * (t_scale * rho[0])
+            + r_vec[1] * (t_scale * rho[1])
+            + r_vec[2] * (t_scale * rho[2]);
+        let rho2 = (t_scale * t_scale) * (rho[0] * rho[0] + rho[1] * rho[1] + rho[2] * rho[2]);
+        let s_a = (2.0 * dot + rho2) / r2;
+        let alpha_a = 1.0 / (1.0 + s_a).sqrt();
+        let coeff_rep =
+            -(s_a * (1.0 + alpha_a + alpha_a * alpha_a)) / ((1.0 + s_a) * (1.0 + alpha_a));
+        let inv_1ps32 = 1.0 / ((1.0 + s_a) * (1.0 + s_a).sqrt());
+        for i in 0..3 {
+            da_exact_t[i] += -(mu_t / (3.0 * r3))
+                * (coeff_rep * r_vec[i] + inv_1ps32 * (t_scale * rho[i]));
+        }
+    }
+    let norm_quad = (da_quad_pos[0] * da_quad_pos[0]
+        + da_quad_pos[1] * da_quad_pos[1]
+        + da_quad_pos[2] * da_quad_pos[2])
+        .sqrt();
+    let mut err2_pos = 0.0_f64;
+    let mut err2_neg = 0.0_f64;
+    for i in 0..3 {
+        let scaled = da_exact_t[i] / (t_scale * t_scale);
+        err2_pos += (scaled - da_quad_pos[i]).powi(2);
+        err2_neg += (scaled + da_quad_pos[i]).powi(2);
+    }
+    let neg_w32_relerr = err2_pos.sqrt() / norm_quad;
+    let neg_w32_wrong_sign_relerr = err2_neg.sqrt() / norm_quad;
+
     let pass = (exact - (-3.320_286_896_6e-9)).abs() < 1e-18
         && (err_fact - 5.75e-8).abs() < 2e-9
         && (err_mean - 3.46e-7).abs() < 3e-9
@@ -228,7 +281,9 @@ pub fn gate_d1() -> D1Result {
         && neg_w31_err < 1e-15
         && (lhs_chk - rhs_rep).abs() < 1e-15
         && (lhs_chk - rhs_bug).abs() > 0.4
-        && max_c4 <= 16.0 + 1e-12;
+        && max_c4 <= 16.0 + 1e-12
+        && neg_w32_relerr < 1.0e-3
+        && neg_w32_wrong_sign_relerr > 1.99;
 
     D1Result {
         pass,

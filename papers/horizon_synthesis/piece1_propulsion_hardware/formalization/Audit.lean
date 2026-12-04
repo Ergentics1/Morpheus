@@ -13,12 +13,13 @@ modules (`TidalCancellation`, `HopfHolonomy`, `KineticWallG1`, `SafePerigeeK9And
 License: MIT.
 -/
 
--- Pillar 1: Exact 3D Cancellation-Free Tidal Acceleration (Eq. 2.1, NEG-W31), MacCullagh & NEG-W4
+-- Pillar 1: Exact 3D Cancellation-Free Tidal Acceleration (Eq. 2.1, NEG-W31), 3D MacCullagh Eq. (2.2, NEG-W32) & NEG-W4
 #print axioms MorpheusHS1.TidalCancellation.alpha_cube_sub_one_cancellation
 #print axioms MorpheusHS1.TidalCancellation.normSq3_add_factor
 #print axioms MorpheusHS1.TidalCancellation.tidal_acceleration_exact_cancellation_free
 #print axioms MorpheusHS1.TidalCancellation.radial_dumbbell_cancellation_free_and_correspondence
 #print axioms MorpheusHS1.TidalCancellation.planar_quadrupole_inertia_duality
+#print axioms MorpheusHS1.TidalCancellation.maccullagh_quadrupole_second_order_expansion
 
 -- Pillar 2: Equilateral-Pole Hopf Fibration, Horizontal Lift, -90 deg Holonomy & Collision-Free Bound
 #print axioms MorpheusHS1.HopfHolonomy.chiral_hopf_unitary_and_sphere

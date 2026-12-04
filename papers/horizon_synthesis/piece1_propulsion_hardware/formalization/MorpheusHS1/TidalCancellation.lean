@@ -1,5 +1,11 @@
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Add
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Inv
+public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.Analysis.Calculus.Deriv.Pow
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Fin.VecNotation
@@ -215,6 +221,244 @@ theorem planar_quadrupole_inertia_duality (m : ℝ) (ρ : Fin 3 → ℂ) :
       Complex.neg_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
       Complex.re_ofNat, Complex.im_ofNat, sq]
     ring
+
+/-- Exact 3D MacCullagh quadrupole second-order Taylor expansion (Proposition 2.1, Eq. 2.2,
+    `NEG-W32` repaired sign): for any `μ : ℝ`, `M ≠ 0`, `R ∈ ℝ³ \ {0}`, and any zero-center-of-mass
+    triad `ρ : Fin 3 → Fin 3 → ℝ` (`∑_a ρ_a = 0`), the scaled finite-size tidal acceleration
+    `da_i(t) = -(μ/3) ∑_a (R_i + t ρ_{a,i}) / ‖R + t ρ_a‖³ - (-μ R_i / ‖R‖³)` satisfies at `t = 0`:
+      1. `da_i(0) = 0` (zeroth order cancels identically),
+      2. `HasDerivAt (da_i) (da'_i 0) 0` and `da'_i(0) = 0` (dipole order vanishes by COM = 0),
+      3. `HasDerivAt (da'_i) (2 * Δa_quad_i) 0`, where
+         `Δa_quad_i = +(3 μ) / (2 M R⁵) * ((tr Q - 5 R̂ᵀ Q R̂) R_i + 2 R (Q R̂)_i)`
+         with mass-quadrupole tensor `Q_{jk} = ∑_a (M/3) ρ_{a,j} ρ_{a,k}`. -/
+theorem maccullagh_quadrupole_second_order_expansion
+    (μ M : ℝ) (R : Fin 3 → ℝ) (ρ : Fin 3 → Fin 3 → ℝ)
+    (hM : M ≠ 0) (hR : 0 < normSq3 R) (hcom : ∀ i : Fin 3, ∑ a : Fin 3, ρ a i = 0) :
+    let rMag := Real.sqrt (normSq3 R)
+    let m := M / 3
+    let Q : Fin 3 → Fin 3 → ℝ := fun j k => ∑ a : Fin 3, m * ρ a j * ρ a k
+    let trQ : ℝ := ∑ j : Fin 3, Q j j
+    let RhatQ_Rhat : ℝ := (∑ j : Fin 3, ∑ k : Fin 3, R j * Q j k * R k) / normSq3 R
+    let Q_Rhat : Fin 3 → ℝ := fun i => (∑ k : Fin 3, Q i k * R k) / rMag
+    let da : Fin 3 → ℝ → ℝ := fun i t =>
+      (-(μ / 3) * ∑ a : Fin 3,
+          (R i + t * ρ a i) / (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 3))
+        - (-μ * R i / rMag ^ 3)
+    let da' : Fin 3 → ℝ → ℝ := fun i t =>
+      -(μ / 3) * ∑ a : Fin 3,
+        (ρ a i / (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 3) -
+          3 * (R i + t * ρ a i) * (dot3 R (ρ a) + t * normSq3 (ρ a)) /
+            (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 5))
+    ∀ i : Fin 3,
+      da i 0 = 0 ∧
+      HasDerivAt (da i) (da' i 0) 0 ∧
+      da' i 0 = 0 ∧
+      HasDerivAt (da' i)
+        (2 * ((3 * μ) / (2 * M * rMag ^ 5) *
+          ((trQ - 5 * RhatQ_Rhat) * R i + 2 * rMag * Q_Rhat i))) 0 := by
+  intro rMag m Q trQ RhatQ_Rhat Q_Rhat da da' i
+  have hrMag_pos : 0 < rMag := Real.sqrt_pos.mpr hR
+  have hrMag_ne : rMag ≠ 0 := hrMag_pos.ne'
+  have hrSq : rMag ^ 2 = normSq3 R := Real.sq_sqrt hR.le
+  have hR_ne : normSq3 R ≠ 0 := hR.ne'
+  have hns_eq : ∀ (a : Fin 3) (t : ℝ),
+      normSq3 (fun j => R j + t * ρ a j) =
+        normSq3 R + 2 * dot3 R (ρ a) * t + normSq3 (ρ a) * t ^ 2 := by
+    intro a t
+    simp only [normSq3, dot3, Fin.sum_univ_three]
+    ring
+  have hns_deriv : ∀ a : Fin 3,
+      HasDerivAt (fun t : ℝ => normSq3 (fun j => R j + t * ρ a j)) (2 * dot3 R (ρ a)) 0 := by
+    intro a
+    have hfun : (fun t : ℝ => normSq3 (fun j => R j + t * ρ a j)) =
+        (fun t : ℝ => normSq3 R + 2 * dot3 R (ρ a) * t + normSq3 (ρ a) * t ^ 2) := by
+      ext t; exact hns_eq a t
+    rw [hfun]
+    have h1 : HasDerivAt (fun _ : ℝ => normSq3 R) 0 (0 : ℝ) := hasDerivAt_const (0 : ℝ) _
+    have h2 : HasDerivAt (fun t : ℝ => 2 * dot3 R (ρ a) * t) (2 * dot3 R (ρ a) * 1) (0 : ℝ) :=
+      (hasDerivAt_id (0 : ℝ)).const_mul (2 * dot3 R (ρ a))
+    have h3 : HasDerivAt (fun t : ℝ => normSq3 (ρ a) * t ^ 2) (normSq3 (ρ a) * (2 * (0 : ℝ))) (0 : ℝ) := by
+      simpa using (hasDerivAt_pow 2 (0 : ℝ)).const_mul (normSq3 (ρ a))
+    convert (h1.fun_add h2).fun_add h3 using 1
+    ring
+  have hsqrt_deriv : ∀ a : Fin 3,
+      HasDerivAt (fun t : ℝ => Real.sqrt (normSq3 (fun j => R j + t * ρ a j)))
+        (dot3 R (ρ a) / rMag) 0 := by
+    intro a
+    have h0 : normSq3 (fun j => R j + (0 : ℝ) * ρ a j) = normSq3 R := by
+      simp [normSq3]
+    have hne : normSq3 (fun j => R j + (0 : ℝ) * ρ a j) ≠ 0 := by rw [h0]; exact hR_ne
+    have hsq := (hns_deriv a).sqrt hne
+    convert hsq using 1
+    rw [h0]
+    dsimp only [rMag]
+    field_simp [hrMag_ne]
+  have hsqrt0 : ∀ a : Fin 3, Real.sqrt (normSq3 (fun j => R j + (0 : ℝ) * ρ a j)) = rMag := by
+    intro a
+    simp [normSq3, rMag]
+  have hpow3_deriv : ∀ a : Fin 3,
+      HasDerivAt (fun t : ℝ => (Real.sqrt (normSq3 (fun j => R j + t * ρ a j))) ^ 3)
+        (3 * rMag * dot3 R (ρ a)) 0 := by
+    intro a
+    have hp := (hsqrt_deriv a).fun_pow 3
+    convert hp using 1
+    rw [hsqrt0 a]
+    field_simp [hrMag_ne]
+    ring
+  have hpow5_deriv : ∀ a : Fin 3,
+      HasDerivAt (fun t : ℝ => (Real.sqrt (normSq3 (fun j => R j + t * ρ a j))) ^ 5)
+        (5 * rMag ^ 3 * dot3 R (ρ a)) 0 := by
+    intro a
+    have hp := (hsqrt_deriv a).fun_pow 5
+    convert hp using 1
+    rw [hsqrt0 a]
+    field_simp [hrMag_ne]
+    ring
+  have hda0 : da i 0 = 0 := by
+    dsimp only [da]
+    have hsum3 : (∑ a : Fin 3, (R i + (0 : ℝ) * ρ a i) /
+        (Real.sqrt (normSq3 (fun j => R j + (0 : ℝ) * ρ a j)) ^ 3)) = 3 * (R i / rMag ^ 3) := by
+      have h1 : ∀ a : Fin 3, (R i + (0 : ℝ) * ρ a i) /
+          (Real.sqrt (normSq3 (fun j => R j + (0 : ℝ) * ρ a j)) ^ 3) = R i / rMag ^ 3 := by
+        intro a; rw [hsqrt0 a]; simp
+      simp only [h1, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat]
+    rw [hsum3]
+    ring
+  have hda_deriv : HasDerivAt (da i) (da' i 0) 0 := by
+    have hterm : ∀ a : Fin 3,
+        HasDerivAt
+          (fun t : ℝ => (R i + t * ρ a i) / (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 3))
+          (ρ a i / rMag ^ 3 - 3 * R i * dot3 R (ρ a) / rMag ^ 5) 0 := by
+      intro a
+      have hnum : HasDerivAt (fun t : ℝ => R i + t * ρ a i) (ρ a i) 0 := by
+        have h1 : HasDerivAt (fun _ : ℝ => R i) 0 (0 : ℝ) := hasDerivAt_const (0 : ℝ) _
+        have h2 : HasDerivAt (fun t : ℝ => t * ρ a i) (1 * ρ a i) (0 : ℝ) :=
+          (hasDerivAt_id (0 : ℝ)).mul_const (ρ a i)
+        convert h1.fun_add h2 using 1
+        ring
+      have hden_ne : (Real.sqrt (normSq3 (fun j => R j + (0 : ℝ) * ρ a j))) ^ 3 ≠ 0 := by
+        rw [hsqrt0 a]; exact pow_ne_zero 3 hrMag_ne
+      have hq := hnum.fun_div (hpow3_deriv a) hden_ne
+      convert hq using 1
+      rw [hsqrt0 a]
+      field_simp [hrMag_ne]
+      ring
+    have hsum_d : HasDerivAt
+        (fun t : ℝ => ∑ a : Fin 3,
+          (R i + t * ρ a i) / (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 3))
+        (∑ a : Fin 3, (ρ a i / rMag ^ 3 - 3 * R i * dot3 R (ρ a) / rMag ^ 5)) 0 := by
+      simpa only [Fin.sum_univ_three] using ((hterm 0).fun_add (hterm 1)).fun_add (hterm 2)
+    have hfull := (hsum_d.const_mul (-(μ / 3))).fun_sub (hasDerivAt_const (0 : ℝ) (-μ * R i / rMag ^ 3))
+    convert hfull using 1
+    dsimp only [da']
+    rw [sub_zero]
+    congr 1
+    refine Finset.sum_congr rfl ?_
+    intro a _
+    rw [hsqrt0 a]
+    simp
+  have hda'_zero : da' i 0 = 0 := by
+    dsimp only [da']
+    have hdot_sum : ∑ a : Fin 3, dot3 R (ρ a) = 0 := by
+      simp only [dot3, Fin.sum_univ_three]
+      have h0 := hcom 0; have h1 := hcom 1; have h2 := hcom 2
+      simp only [Fin.sum_univ_three] at h0 h1 h2
+      linear_combination R 0 * h0 + R 1 * h1 + R 2 * h2
+    have hsum_zero :
+        ∑ a : Fin 3, (ρ a i / rMag ^ 3 - 3 * R i * dot3 R (ρ a) / rMag ^ 5) = 0 := by
+      rw [Finset.sum_sub_distrib, ← Finset.sum_div, hcom i, zero_div, zero_sub]
+      have hfac : ∑ a : Fin 3, 3 * R i * dot3 R (ρ a) / rMag ^ 5 =
+          (3 * R i / rMag ^ 5) * ∑ a : Fin 3, dot3 R (ρ a) := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl ?_
+        intro a _; ring
+      rw [hfac, hdot_sum, mul_zero, neg_zero]
+    have hrew : (∑ a : Fin 3,
+        (ρ a i / Real.sqrt (normSq3 fun j => R j + (0 : ℝ) * ρ a j) ^ 3 -
+          3 * (R i + (0 : ℝ) * ρ a i) * (dot3 R (ρ a) + (0 : ℝ) * normSq3 (ρ a)) /
+            Real.sqrt (normSq3 fun j => R j + (0 : ℝ) * ρ a j) ^ 5)) =
+        ∑ a : Fin 3, (ρ a i / rMag ^ 3 - 3 * R i * dot3 R (ρ a) / rMag ^ 5) := by
+      refine Finset.sum_congr rfl ?_
+      intro a _
+      rw [hsqrt0 a]
+      simp
+    rw [hrew, hsum_zero, mul_zero]
+  have hda''_deriv : HasDerivAt (da' i)
+      (2 * ((3 * μ) / (2 * M * rMag ^ 5) *
+        ((trQ - 5 * RhatQ_Rhat) * R i + 2 * rMag * Q_Rhat i))) 0 := by
+    have hterm2 : ∀ a : Fin 3,
+        HasDerivAt
+          (fun t : ℝ =>
+            ρ a i / (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 3) -
+              3 * (R i + t * ρ a i) * (dot3 R (ρ a) + t * normSq3 (ρ a)) /
+                (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 5))
+          (-6 * ρ a i * dot3 R (ρ a) / rMag ^ 5 - 3 * R i * normSq3 (ρ a) / rMag ^ 5 +
+            15 * R i * (dot3 R (ρ a)) ^ 2 / rMag ^ 7) 0 := by
+      intro a
+      have hden3_ne : (Real.sqrt (normSq3 (fun j => R j + (0 : ℝ) * ρ a j))) ^ 3 ≠ 0 := by
+        rw [hsqrt0 a]; exact pow_ne_zero 3 hrMag_ne
+      have hden5_ne : (Real.sqrt (normSq3 (fun j => R j + (0 : ℝ) * ρ a j))) ^ 5 ≠ 0 := by
+        rw [hsqrt0 a]; exact pow_ne_zero 5 hrMag_ne
+      have ht1 : HasDerivAt
+          (fun t : ℝ => ρ a i / (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 3))
+          (-3 * ρ a i * dot3 R (ρ a) / rMag ^ 5) 0 := by
+        have hq := (hasDerivAt_const (0 : ℝ) (ρ a i)).fun_div (hpow3_deriv a) hden3_ne
+        convert hq using 1
+        rw [hsqrt0 a]
+        field_simp [hrMag_ne]
+        ring
+      have hA : HasDerivAt (fun t : ℝ => R i + t * ρ a i) (ρ a i) 0 := by
+        have h1 : HasDerivAt (fun _ : ℝ => R i) 0 (0 : ℝ) := hasDerivAt_const (0 : ℝ) (R i)
+        have h2 : HasDerivAt (fun t : ℝ => t * ρ a i) (1 * ρ a i) (0 : ℝ) :=
+          (hasDerivAt_id (0 : ℝ)).mul_const (ρ a i)
+        convert h1.fun_add h2 using 1; ring
+      have hB : HasDerivAt (fun t : ℝ => dot3 R (ρ a) + t * normSq3 (ρ a)) (normSq3 (ρ a)) 0 := by
+        have h1 : HasDerivAt (fun _ : ℝ => dot3 R (ρ a)) 0 (0 : ℝ) := hasDerivAt_const (0 : ℝ) (dot3 R (ρ a))
+        have h2 : HasDerivAt (fun t : ℝ => t * normSq3 (ρ a)) (1 * normSq3 (ρ a)) (0 : ℝ) :=
+          (hasDerivAt_id (0 : ℝ)).mul_const (normSq3 (ρ a))
+        convert h1.fun_add h2 using 1; ring
+      have hnum2 : HasDerivAt
+          (fun t : ℝ => 3 * (R i + t * ρ a i) * (dot3 R (ρ a) + t * normSq3 (ρ a)))
+          (3 * (ρ a i * dot3 R (ρ a) + R i * normSq3 (ρ a))) 0 := by
+        have hm := (hA.const_mul (3 : ℝ)).fun_mul hB
+        convert hm using 1
+        ring
+      have ht2 : HasDerivAt
+          (fun t : ℝ => 3 * (R i + t * ρ a i) * (dot3 R (ρ a) + t * normSq3 (ρ a)) /
+            (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 5))
+          (3 * ρ a i * dot3 R (ρ a) / rMag ^ 5 + 3 * R i * normSq3 (ρ a) / rMag ^ 5 -
+            15 * R i * (dot3 R (ρ a)) ^ 2 / rMag ^ 7) 0 := by
+        have hq := hnum2.fun_div (hpow5_deriv a) hden5_ne
+        convert hq using 1
+        rw [hsqrt0 a]
+        field_simp [hrMag_ne]
+        ring
+      convert ht1.fun_sub ht2 using 1
+      ring
+    have hsum2 : HasDerivAt
+        (fun t : ℝ => ∑ a : Fin 3,
+          (ρ a i / (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 3) -
+            3 * (R i + t * ρ a i) * (dot3 R (ρ a) + t * normSq3 (ρ a)) /
+              (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 5)))
+        (∑ a : Fin 3, (-6 * ρ a i * dot3 R (ρ a) / rMag ^ 5 - 3 * R i * normSq3 (ρ a) / rMag ^ 5 +
+          15 * R i * (dot3 R (ρ a)) ^ 2 / rMag ^ 7)) 0 := by
+      simpa only [Fin.sum_univ_three] using ((hterm2 0).fun_add (hterm2 1)).fun_add (hterm2 2)
+    have hfull := hsum2.const_mul (-(μ / 3))
+    convert hfull using 1
+    -- Algebraically identify the tensor contraction with the summed derivative:
+    have htrQ : trQ = m * ∑ a : Fin 3, normSq3 (ρ a) := by
+      simp only [trQ, Q, normSq3, Fin.sum_univ_three]; ring
+    have hRQ : ∑ j : Fin 3, ∑ k : Fin 3, R j * Q j k * R k = m * ∑ a : Fin 3, (dot3 R (ρ a)) ^ 2 := by
+      simp only [Q, dot3, Fin.sum_univ_three]; ring
+    have hQR : ∑ k : Fin 3, Q i k * R k = m * ∑ a : Fin 3, ρ a i * dot3 R (ρ a) := by
+      simp only [Q, dot3, Fin.sum_univ_three]; ring
+    dsimp only [RhatQ_Rhat, Q_Rhat]
+    rw [htrQ, hRQ, hQR, ← hrSq]
+    dsimp only [m]
+    simp only [Fin.sum_univ_three]
+    field_simp [hM, hrMag_ne]
+    ring
+  exact ⟨hda0, hda_deriv, hda'_zero, hda''_deriv⟩
 
 end MorpheusHS1.TidalCancellation
 

@@ -50,13 +50,17 @@ theorem theorem_g1_meridian_kinetic_energy_ode
         Complex.exp (Complex.I * ((θ - φ / 2 : ℝ) : ℂ))
     let q : ℝ → ℝ := fun u => Real.sin (ϑ u)
     let q' : ℝ := Real.cos (ϑ t) * ϑ'
+    let z' := chiralToJacobi wp' wm'
+    let ρ' := jacobiToRho z'.1 z'.2
     let K_int : ℝ := (1 / 2 : ℝ) * m * (Complex.normSq wp' + Complex.normSq wm')
     HasDerivAt wp wp' t ∧
     HasDerivAt wm wm' t ∧
     HasDerivAt q q' t ∧
+    Complex.normSq z'.1 + Complex.normSq z'.2 = Complex.normSq wp' + Complex.normSq wm' ∧
+    (∑ a : Fin 3, Complex.normSq (ρ' a)) = Complex.normSq wp' + Complex.normSq wm' ∧
     K_int = (1 / 2 : ℝ) * I0 * (ϑ' / 2) ^ 2 ∧
     K_int / ((1 / 2 : ℝ) * I0 * Ω ^ 2) = q' ^ 2 / (4 * Ω ^ 2 * (1 - (q t) ^ 2)) := by
-  intro m I0 wp wm wp' wm' q q' K_int
+  intro m I0 wp wm wp' wm' q q' z' ρ' K_int
   have hhalf : HasDerivAt (fun u => ϑ u / 2) (ϑ' / 2) t := hϑ.div_const 2
   have hwp : HasDerivAt wp wp' t := by
     have hr : HasDerivAt (fun u => Real.sqrt 2 * L * Real.cos (ϑ u / 2))
@@ -69,6 +73,7 @@ theorem theorem_g1_meridian_kinetic_energy_ode
       (hhalf.sin).const_mul (Real.sqrt 2 * L)
     exact (hr.ofReal_comp).mul_const _
   have hq : HasDerivAt q q' t := hϑ.sin
+  have hunit := chiral_hopf_unitary_and_sphere wp' wm'
   have hK : K_int = (1 / 2 : ℝ) * I0 * (ϑ' / 2) ^ 2 := by
     have hn1 : Complex.normSq wp' = 2 * L ^ 2 * (Real.sin (ϑ t / 2)) ^ 2 * (ϑ' / 2) ^ 2 := by
       dsimp only [wp']
@@ -104,7 +109,7 @@ theorem theorem_g1_meridian_kinetic_energy_ode
     dsimp only [q']
     field_simp [hI0_ne, hΩ, hcos]
     ring
-  exact ⟨hwp, hwm, hq, hK, hrat⟩
+  exact ⟨hwp, hwm, hq, hunit.2.2.1, hunit.2.2.2.1, hK, hrat⟩
 
 /-- Peak Theorem G1 ratio `q² / (1 - q²)`, exact anchors (`q = 1/2, 1/√2, 17/20, 19/20`),
     Core Thesis Correspondence Principle bound (`K4` / `C-6`) `0 ≤ q²/(1 - q²) - q² ≤ (4/3) q⁴`
@@ -183,16 +188,15 @@ theorem theorem_g1_arm_radius_envelope_and_span_cap (L : ℝ) (hL : 0 < L) :
     (∀ θ β : ℝ, 0 ≤ Real.sin β →
       ‖g4nChart L θ β Real.pi 2‖ = L * Real.sqrt ((2 / 3 : ℝ) * (1 + Real.sin β))) ∧
     (∀ q : ℝ, 0 ≤ q → q ≤ 1 →
-      (L * Real.sqrt ((2 / 3 : ℝ) * (1 + q)) ≤ L ↔ q ≤ 1 / 2)) := by
+      (L * Real.sqrt ((2 / 3 : ℝ) * (1 + q)) ≤ L ↔ q ≤ 1 / 2)) ∧
+    ((11401 / 10000 : ℝ) < Real.sqrt ((2 / 3 : ℝ) * (1 + 19 / 20)) ∧
+      Real.sqrt ((2 / 3 : ℝ) * (1 + 19 / 20)) < (11402 / 10000 : ℝ)) := by
   have hrad : ∀ θ β χ : ℝ,
       let ρ := g4nChart L θ β χ
       Complex.normSq (ρ 0) = (2 / 3 : ℝ) * L ^ 2 * (1 - Real.sin β * Real.cos (χ + 2 * Real.pi / 3)) ∧
       Complex.normSq (ρ 1) = (2 / 3 : ℝ) * L ^ 2 * (1 - Real.sin β * Real.cos (χ - 2 * Real.pi / 3)) ∧
       Complex.normSq (ρ 2) = (2 / 3 : ℝ) * L ^ 2 * (1 - Real.sin β * Real.cos χ) := by
     intro θ β χ ρ
-    -- Parallelogram law on a barycentric triple (`ρ 0 + ρ 1 + ρ 2 = 0`):
-    -- `3 ‖ρ a‖² = ‖ρ a - ρ b‖² + ‖ρ a - ρ c‖² - (1/3)(‖ρ 0 - ρ 1‖² + ‖ρ 1 - ρ 2‖² + ‖ρ 2 - ρ 0‖²)`,
-    -- or directly `9 ‖ρ 2‖² = ‖(ρ 2 - ρ 0) + (ρ 2 - ρ 1)‖² = 2 ‖ρ 2 - ρ 0‖² + 2 ‖ρ 2 - ρ 1‖² - ‖ρ 0 - ρ 1‖²`!
     have hsep := g4nChart_pairwise_sq_separations L θ β χ
     have hcom : ρ 0 + ρ 1 + ρ 2 = 0 := by
       have := (chiral_hopf_unitary_and_sphere
@@ -227,7 +231,7 @@ theorem theorem_g1_arm_radius_envelope_and_span_cap (L : ℝ) (hL : 0 < L) :
     · linear_combination (1 / 9 : ℝ) * h0 + (4 / 9 : ℝ) * L ^ 2 * Real.sin β * hcos_sum
     · linear_combination (1 / 9 : ℝ) * h1 + (4 / 9 : ℝ) * L ^ 2 * Real.sin β * hcos_sum
     · linear_combination (1 / 9 : ℝ) * h2 + (4 / 9 : ℝ) * L ^ 2 * Real.sin β * hcos_sum
-  refine ⟨hrad, ?_, ?_, ?_⟩
+  refine ⟨hrad, ?_, ?_, ?_, ?_⟩
   · intro θ β χ hsb a
     have hr := hrad θ β χ
     have hge : ∀ ψ : ℝ, (2 / 3 : ℝ) * L ^ 2 * (1 - Real.sin β * Real.cos ψ) ≤
@@ -275,6 +279,9 @@ theorem theorem_g1_arm_radius_envelope_and_span_cap (L : ℝ) (hL : 0 < L) :
           Real.sqrt ((2 / 3 : ℝ) * (1 + q)) ≤ Real.sqrt 1 := Real.sqrt_le_sqrt hsq
           _ = 1 := Real.sqrt_one
       nlinarith
+  · constructor
+    · rw [Real.lt_sqrt (by norm_num)]; norm_num
+    · rw [Real.sqrt_lt' (by norm_num)]; norm_num
 
 end MorpheusHS1.KineticWallG1
 

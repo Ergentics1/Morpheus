@@ -154,6 +154,32 @@ def gate_d1_cancellation_and_orders() -> Tuple[bool, Dict[str, object]]:
         rem_c = delta_c - 6.0 * eps_c**2
         max_maccullagh_ratio = max(max_maccullagh_ratio, rem_c / (eps_c**4))
 
+    # NEG-W32: 3D Eq. (2.2) MacCullagh positive-sign check vs exact Eq. (2.1) at t = 1e-3
+    t_scale = 1.0e-3
+    m_tri = 1.0  # M = 3.0, m_a = M/3 = 1.0
+    M_tri = 3.0
+    Q_mat = [[sum(m_tri * rho[i] * rho[j] for rho in rhos_3d) for j in range(3)] for i in range(3)]
+    trQ = Q_mat[0][0] + Q_mat[1][1] + Q_mat[2][2]
+    rhat = tuple(c / r_mag for c in r_vec)
+    Q_rhat = [sum(Q_mat[i][j] * rhat[j] for j in range(3)) for i in range(3)]
+    rhat_Q_rhat = sum(rhat[i] * Q_rhat[i] for i in range(3))
+    da_quad_pos = [
+        +(3.0 * mu_t) / (2.0 * M_tri * (r_mag**5)) * ((trQ - 5.0 * rhat_Q_rhat) * r_vec[i] + 2.0 * r_mag * Q_rhat[i])
+        for i in range(3)
+    ]
+    da_exact_t = [0.0, 0.0, 0.0]
+    for rho in rhos_3d:
+        rp = tuple(r_vec[i] + t_scale * rho[i] for i in range(3))
+        s_a = (2.0 * sum(r_vec[i] * (t_scale * rho[i]) for i in range(3)) + (t_scale**2) * sum(c * c for c in rho)) / r2
+        alpha_a = 1.0 / math.sqrt(1.0 + s_a)
+        coeff_rep = -(s_a * (1.0 + alpha_a + alpha_a * alpha_a)) / ((1.0 + s_a) * (1.0 + alpha_a))
+        inv_1ps32 = 1.0 / ((1.0 + s_a) * math.sqrt(1.0 + s_a))
+        for i in range(3):
+            da_exact_t[i] += -(mu_t / (3.0 * r3)) * (coeff_rep * r_vec[i] + inv_1ps32 * (t_scale * rho[i]))
+    norm_quad = math.sqrt(sum(c * c for c in da_quad_pos))
+    neg_w32_relerr = math.sqrt(sum((da_exact_t[i] / (t_scale**2) - da_quad_pos[i]) ** 2 for i in range(3))) / norm_quad
+    neg_w32_wrong_sign_relerr = math.sqrt(sum((da_exact_t[i] / (t_scale**2) + da_quad_pos[i]) ** 2 for i in range(3))) / norm_quad
+
     err_fact = abs(naive_factored - exact) / abs(exact)
     err_mean = abs(naive_meansub - exact) / abs(exact)
     ok = (
@@ -167,6 +193,8 @@ def gate_d1_cancellation_and_orders() -> Tuple[bool, Dict[str, object]]:
         and abs(lhs_chk - rhs_repaired_chk) < 1e-15
         and abs(lhs_chk - rhs_v04_bug_chk) > 0.4
         and max_maccullagh_ratio <= 16.0 + 1e-12
+        and neg_w32_relerr < 1.0e-3
+        and neg_w32_wrong_sign_relerr > 1.99
     )
     return ok, {
         "exact_da_mps2": exact,
@@ -174,6 +202,7 @@ def gate_d1_cancellation_and_orders() -> Tuple[bool, Dict[str, object]]:
         "relerr_mean_sub_order": err_mean,
         "unit_eps_relerr": sweep,
         "neg_w31_3d_repaired_max_err": neg_w31_3d_err,
+        "neg_w32_3d_maccullagh_relerr": neg_w32_relerr,
         "maccullagh_correspondence_max_c4": max_maccullagh_ratio,
     }
 

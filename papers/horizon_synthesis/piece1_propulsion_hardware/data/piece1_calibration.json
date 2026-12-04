@@ -20,6 +20,7 @@
       "exact_da_mps2": -3.3202868965895734e-09,
       "maccullagh_correspondence_max_c4": 15.111111111111114,
       "neg_w31_3d_repaired_max_err": 1.6132928326584306e-16,
+      "neg_w32_3d_maccullagh_relerr": 5.798798672324928e-05,
       "relerr_factored_order": 5.752852515700392e-08,
       "relerr_mean_sub_order": 3.4572808824348784e-07,
       "unit_eps_relerr": {

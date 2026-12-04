@@ -209,10 +209,16 @@ bool gate_c1() {
         iv_mul(iv_pt(2.0), iv_sub(iv_pt(5.0), iv_mul(iv_pt(3.0), eps2))),
         iv_pow(iv_sub(one, eps2), 2));
 
+    // NEG-W32: radial dumbbell Eq. (2.2) +(3/2)*((2/3 - 10/3) + 4/3) = -2 (inward pull)
+    Iv qxx = iv_div_pos(iv_pt(2.0), iv_pt(3.0));
+    Iv neg_brack = iv_sub(iv_mul(iv_pt(5.0), qxx), iv_add(qxx, iv_mul(iv_pt(2.0), qxx))); // +4/3
+    Iv quad_inward = iv_mul(iv_div_pos(iv_pt(3.0), iv_pt(2.0)), neg_brack);                // +2
+
     bool ok = (mag.lo > 3.3202868965e-9 && mag.hi < 3.3202868967e-9)
         && (lhs.lo <= rhs.hi && rhs.lo <= lhs.hi)
         && (lhs.lo > 0.874999999999 && lhs.hi < 0.875000000001)
-        && (c4.hi <= 16.0);
+        && (c4.hi <= 16.0)
+        && (quad_inward.lo > 1.999999999999 && quad_inward.hi < 2.000000000001);
     std::printf("[%s] C1_fenv_neg_w31_maccullagh: |da| in [%.10e, %.10e] c4_max<=%.6f\n",
                 ok ? "PASS" : "FAIL", mag.lo, mag.hi, c4.hi);
     return ok;

@@ -4,7 +4,7 @@ message: "To cite the Morpheus repository (code, formal proofs, and multi-paper 
 title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#15)"
 authors:
   - name: "Ergentics"
-version: "1.7.0"
+version: "1.7.1"
 date-released: "2026-12-04"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"
@@ -27,7 +27,7 @@ abstract: >-
   Morpheus is an open-sourced multi-paper research program and four-plane
   verification suite by Ergentics (Open Sourced Living), enforcing strict
   Code-vs-Data separation, ADPIE verification, preserved negative-result
-  ledgers (101 logged negatives), five-language Correspondence Principle
+  ledgers (102 logged negatives), five-language Correspondence Principle
   error-bound verification (CI-15), five-language forbid-unsafe-code
   enforcement (CI-16), and independent zero-shared-cache cross-verification
   across Pure Python 3.12 (133 gates), zero-crate Pure Rust (21 crates,
@@ -37,26 +37,26 @@ abstract: >-
   v4.36.0 + 3-kernel Palomar companion packages covering Paper #15
   PALOMAR-2026-12-03-000102 with 127 audited declarations, Paper #08 PC-II
   PALOMAR-2026-12-04-000029 with 73 audited declarations, and Horizon
-  Synthesis Piece I with 22 audited declarations; 580 audited, 0 sorryAx).
-  Through Release v1.7.0, Morpheus spans 15 papers (12 canonical AMS LaTeX
+  Synthesis Piece I with 23 audited declarations; 581 audited, 0 sorryAx).
+  Through Release v1.7.1, Morpheus spans 15 papers (12 canonical AMS LaTeX
   monographs): Prime Cadences (Paper #01, hexagon:2611.01373v1), Horizon
   Synthesis Pieces I-III (WP 030-WP 035 orbital holonomy, CRTBP manifolds,
-  and null-cone/Hagedorn quantum gravity, with Piece I graduated at v1.7.0),
-  Paper #14 (The Euler-Mascheroni Frontier, hexagon:2612.00134v2,
-  10.5281/zenodo.24729152), and the complete arithmetic Shimura and degree-8
-  Nauru free-core closure sequence (Papers PC-II through PC-VIII, including
-  Paper #08 hexagon:2612.00371 / 10.5281/zenodo.24835234 and Paper #15
-  hexagon:2612.00249v1 / 10.5281/zenodo.24761753, sealing all 50/50
-  transitive degree-8 Galois groups unconditionally without GRH). Individual
-  papers carry their own standalone Preprint DOIs via the Morpheus two-tier
-  DataCite/Zenodo workflow (data/zenodo/paper_dois.json).
+  and null-cone/Hagedorn quantum gravity, with Piece I graduated at v1.7.0
+  and Palomar-hardened at v1.7.1), Paper #14 (The Euler-Mascheroni Frontier,
+  hexagon:2612.00134v2, 10.5281/zenodo.24729152), and the complete arithmetic
+  Shimura and degree-8 Nauru free-core closure sequence (Papers PC-II through
+  PC-VIII, including Paper #08 hexagon:2612.00371 / 10.5281/zenodo.24835234
+  and Paper #15 hexagon:2612.00249v1 / 10.5281/zenodo.24761753, sealing all
+  50/50 transitive degree-8 Galois groups unconditionally without GRH).
+  Individual papers carry their own standalone Preprint DOIs via the Morpheus
+  two-tier DataCite/Zenodo workflow (data/zenodo/paper_dois.json).
 identifiers:
   - type: doi
     value: "10.5281/zenodo.24727553"
     description: "Morpheus repository archive (Code, Data, and Formal Proofs)"
   - type: url
-    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.0"
-    description: "Immutable GitHub Release v1.7.0 (37 verified assets)"
+    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.1"
+    description: "Immutable GitHub Release v1.7.1 (37 verified assets)"
   - type: url
     value: "https://hexagonmath.org/2611.01373v1"
     description: "Paper #01 (Prime Cadences) published preprint on Hexagon Math"
