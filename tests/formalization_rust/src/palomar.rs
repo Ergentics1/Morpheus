@@ -289,6 +289,139 @@ pub fn check_solution_text(
     errors
 }
 
+fn has_lean_ident(code: &str, ident: &str) -> bool {
+    let bytes = code.as_bytes();
+    let ib = ident.as_bytes();
+    if ib.is_empty() || bytes.len() < ib.len() {
+        return false;
+    }
+    let is_id = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
+    let mut i = 0;
+    while i + ib.len() <= bytes.len() {
+        if &bytes[i..i + ib.len()] == ib {
+            let left_ok = i == 0 || !is_id(bytes[i - 1]);
+            let right_ok = i + ib.len() == bytes.len() || !is_id(bytes[i + ib.len()]);
+            if left_ok && right_ok {
+                return true;
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
+fn parse_theorem_decl_name(line: &str) -> Option<String> {
+    let mut parts = line.split_whitespace();
+    let mut tok = parts.next()?;
+    while matches!(tok, "private" | "protected" | "public" | "noncomputable" | "unsafe") {
+        tok = parts.next()?;
+    }
+    if tok != "theorem" && tok != "lemma" {
+        return None;
+    }
+    let raw = parts.next()?;
+    let name: String = raw
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '.')
+        .collect();
+    if name.is_empty() {
+        None
+    } else {
+        Some(name)
+    }
+}
+
+fn extract_theorem_statements(code: &str) -> Vec<(String, String)> {
+    let lines: Vec<&str> = code.lines().collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < lines.len() {
+        let Some(name) = parse_theorem_decl_name(lines[i]) else {
+            i += 1;
+            continue;
+        };
+        let mut chunks = vec![lines[i]];
+        i += 1;
+        while i < lines.len() && !chunks.last().is_some_and(|l| l.contains(":=")) {
+            if parse_theorem_decl_name(lines[i]).is_some() {
+                break;
+            }
+            chunks.push(lines[i]);
+            i += 1;
+        }
+        let joined = chunks.join("\n");
+        let head = joined.split(":=").next().unwrap_or("");
+        let norm = head.split_whitespace().collect::<Vec<_>>().join(" ");
+        out.push((name, norm));
+    }
+    out
+}
+
+pub fn check_claim_type_consistency(
+    challenge_text: &str,
+    yaml_doc: Option<&JsonVal>,
+    label: &str,
+) -> Vec<String> {
+    let mut errors = Vec::new();
+    let code = strip_lean_comments_preserve_newlines(challenge_text);
+
+    // P7a: reject unanchored `∃ (... : Subring ...) (... →+* ...)` in theorem statements
+    for (thm_name, norm) in extract_theorem_statements(&code) {
+        if !norm.contains("→+*") {
+            continue;
+        }
+        for (idx, _) in norm.match_indices('∃') {
+            let tail = &norm[idx + '∃'.len_utf8()..];
+            let mut slice = String::new();
+            for ch in tail.chars().take(96) {
+                if matches!(ch, ',' | '∧' | '∨' | '→' | '↔') {
+                    break;
+                }
+                slice.push(ch);
+            }
+            if slice.contains(": Subring") {
+                errors.push(format!(
+                    "{}: NEG-E17 unanchored existential Subring + RingHom in `{}` (`∃ ... : Subring ... →+*`); pin the localized order `R := Subring.closure ...` explicitly",
+                    label, thm_name
+                ));
+                break;
+            }
+        }
+    }
+
+    let desc = yaml_doc
+        .and_then(|d| d.get("project"))
+        .and_then(|p| p.get("description"))
+        .and_then(|v| v.as_str().ok())
+        .unwrap_or("");
+    let prose = format!("{}\n{}", desc, challenge_text).to_lowercase();
+
+    // P7b: maximal-order claim requires literal IsIntegral + Subring in Challenge.lean
+    if prose.contains("maximal order") || prose.contains("maximal-order") {
+        if !(has_lean_ident(&code, "IsIntegral") && has_lean_ident(&code, "Subring")) {
+            errors.push(format!(
+                "{}: NEG-E17 claim-vs-type mismatch: claims maximal order(s) without `IsIntegral` + `Subring` maximality in Challenge.lean",
+                label
+            ));
+        }
+    }
+
+    // P7c: elliptic curve / isogeny claim requires WeierstrassCurve + IsElliptic in Challenge.lean
+    if prose.contains("elliptic curve")
+        || (prose.contains("elliptic")
+            && (prose.contains("isogeny") || prose.contains("weierstrass")))
+    {
+        if !(has_lean_ident(&code, "WeierstrassCurve") && has_lean_ident(&code, "IsElliptic")) {
+            errors.push(format!(
+                "{}: NEG-E17 claim-vs-type mismatch: claims elliptic curve/isogeny classification without `WeierstrassCurve` + `IsElliptic` in Challenge.lean",
+                label
+            ));
+        }
+    }
+
+    errors
+}
+
 fn is_valid_arxiv_cat(s: &str) -> bool {
     if s.is_empty() {
         return false;
@@ -656,6 +789,8 @@ fn check_single_palomar_package(
 
     let mut theorems: Vec<String> = Vec::new();
     let mut ch_path = fdir.join("Challenge.lean");
+    let mut ch_text_opt: Option<String> = None;
+    let mut yaml_doc_opt: Option<JsonVal> = None;
 
     if !cfg_path.is_file() {
         errors.push(format!("{}/comparator.json missing", rel));
@@ -694,16 +829,19 @@ fn check_single_palomar_package(
                 } else {
                     match fs::read(&ch_path) {
                         Ok(raw_ch) => match String::from_utf8(raw_ch.clone()) {
-                            Ok(ch_txt) => errors.extend(check_challenge_text(
-                                &ch_txt,
-                                raw_ch.len(),
-                                &theorems,
-                                &format!(
-                                    "{}/{}",
-                                    rel,
-                                    ch_path.file_name().unwrap_or_default().to_string_lossy()
-                                ),
-                            )),
+                            Ok(ch_txt) => {
+                                errors.extend(check_challenge_text(
+                                    &ch_txt,
+                                    raw_ch.len(),
+                                    &theorems,
+                                    &format!(
+                                        "{}/{}",
+                                        rel,
+                                        ch_path.file_name().unwrap_or_default().to_string_lossy()
+                                    ),
+                                ));
+                                ch_text_opt = Some(ch_txt);
+                            }
                             Err(_) => errors.push(format!("{}: invalid UTF-8 in Challenge", rel)),
                         },
                         Err(e) => errors.push(format!("{}: read Challenge failed ({})", rel, e)),
@@ -754,8 +892,22 @@ fn check_single_palomar_package(
                     opt,
                     &format!("{}/formalization.yaml", rel),
                 ));
+                yaml_doc_opt = Some(doc);
             }
         }
+    }
+
+    if let Some(ch_txt) = &ch_text_opt {
+        let ch_label = format!(
+            "{}/{}",
+            rel,
+            ch_path.file_name().unwrap_or_default().to_string_lossy()
+        );
+        errors.extend(check_claim_type_consistency(
+            ch_txt,
+            yaml_doc_opt.as_ref(),
+            &ch_label,
+        ));
     }
 
     if !errors.is_empty() || !ch_path.is_file() {
@@ -822,7 +974,7 @@ pub fn check_palomar_package(root: &Path) -> (bool, String, Vec<String>) {
     )
 }
 
-/// Static Palomar audit + all 6 adversarial negative controls (`P1`–`P6`).
+/// Static Palomar audit + all 7 adversarial negative controls (`P1`–`P7`).
 pub fn run_palomar_self_test(root: &Path) -> (bool, String) {
     let (ok_pkg, msg_pkg, _) = check_palomar_package(root);
     if !ok_pkg {
@@ -907,9 +1059,30 @@ pub fn run_palomar_self_test(root: &Path) -> (bool, String) {
     }
     traps += 1;
 
+    // P7 (NEG-E17): unanchored existential Subring+RingHom, maximal-order & elliptic-curve claim-vs-type mismatches rejected
+    let bad_ch_p7 = "module\npublic import Mathlib.Data.ZMod.Basic\ntheorem bad_red : ∃ (R : Subring ℚ) (φ : R →+* ZMod 3), True := by sorry\n";
+    let bad_yaml_p7 = parse_json(
+        r#"{"project": {"description": "Proves maximal order Subrings and 5/5 F_2 elliptic isogeny classes."}}"#,
+    )
+    .expect("valid trap P7 json");
+    let errs_p7 = check_claim_type_consistency(bad_ch_p7, Some(&bad_yaml_p7), "trap_p7.lean");
+    if !(errs_p7
+        .iter()
+        .any(|e| e.contains("unanchored existential Subring + RingHom"))
+        && errs_p7.iter().any(|e| e.contains("IsIntegral"))
+        && errs_p7.iter().any(|e| e.contains("WeierstrassCurve")))
+    {
+        return (false, format!("Palomar trap P7 failed: {:?}", errs_p7));
+    }
+    let good_ch_p7 = "module\npublic import Mathlib.Data.ZMod.Basic\ntheorem good_all : (∀ W : WeierstrassCurve (ZMod 2), W.IsElliptic → True) ∧ (∀ O : Subring ℚ, ∀ x ∈ O, IsIntegral ℤ x) ∧ (let R : Subring ℚ := Subring.closure {1}; ∃ φ : R →+* ZMod 3, True) := by sorry\n";
+    if !check_claim_type_consistency(good_ch_p7, Some(&bad_yaml_p7), "trap_p7_ok.lean").is_empty() {
+        return (false, "Palomar trap P7 false positive on well-typed Challenge".into());
+    }
+    traps += 1;
+
     (
         true,
-        format!("{}; {}/6 adversarial Palomar traps PASS", msg_pkg, traps),
+        format!("{}; {}/7 adversarial Palomar traps PASS", msg_pkg, traps),
     )
 }
 

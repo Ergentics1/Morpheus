@@ -280,6 +280,100 @@ def check_solution_text(text: str, expected_theorems: Sequence[str], label: str 
     return errors
 
 
+def _has_lean_ident(code: str, ident: str) -> bool:
+    """Return True iff `ident` appears as a standalone Lean identifier token in `code`."""
+    return re.search(rf"(?<![A-Za-z0-9_]){re.escape(ident)}(?![A-Za-z0-9_])", code) is not None
+
+
+def _extract_theorem_statements(code: str) -> List[Tuple[str, str]]:
+    """Return `(name, normalized_statement_before_assign)` pairs for theorem/lemma decls."""
+    out: List[Tuple[str, str]] = []
+    lines = code.splitlines()
+    i = 0
+    n = len(lines)
+    decl_rx = re.compile(
+        r"^\s*(?:(?:private|protected|public|noncomputable|unsafe)\s+)*(?:theorem|lemma)\s+([A-Za-z0-9_.]+)\b"
+    )
+    while i < n:
+        m = decl_rx.match(lines[i])
+        if not m:
+            i += 1
+            continue
+        name = m.group(1)
+        chunks = [lines[i]]
+        i += 1
+        while i < n and ":=" not in chunks[-1]:
+            if decl_rx.match(lines[i]):
+                break
+            chunks.append(lines[i])
+            i += 1
+        joined = "\n".join(chunks)
+        head = joined.split(":=", 1)[0]
+        norm = " ".join(head.split())
+        out.append((name, norm))
+    return out
+
+
+def check_claim_type_consistency(
+    challenge_text: str,
+    yaml_doc: Any,
+    label: str = "Challenge.lean",
+) -> List[str]:
+    """Enforce NEG-E17 Palomar claim-vs-type and unanchored existential Subring+RingHom guards."""
+    errors: List[str] = []
+    code = strip_lean_comments(challenge_text)
+
+    # P7a: reject unanchored `∃ (... : Subring ...) (... →+* ...)` in theorem statements
+    stop_chars = {",", "∧", "∨", "→", "↔"}
+    for thm_name, norm in _extract_theorem_statements(code):
+        if "→+*" not in norm:
+            continue
+        pos = 0
+        flagged = False
+        while not flagged:
+            idx = norm.find("∃", pos)
+            if idx < 0:
+                break
+            tail = norm[idx + 1 :]
+            buf: List[str] = []
+            for ch in tail[:96]:
+                if ch in stop_chars:
+                    break
+                buf.append(ch)
+            if ": Subring" in "".join(buf):
+                errors.append(
+                    f"{label}: NEG-E17 unanchored existential Subring + RingHom in `{thm_name}` "
+                    f"(`∃ ... : Subring ... →+*`); pin the localized order `R := Subring.closure ...` explicitly"
+                )
+                flagged = True
+            pos = idx + 1
+
+    desc = ""
+    if isinstance(yaml_doc, dict) and isinstance(yaml_doc.get("project"), dict):
+        raw_desc = yaml_doc["project"].get("description")
+        if isinstance(raw_desc, str):
+            desc = raw_desc
+    prose = f"{desc}\n{challenge_text}".lower()
+
+    # P7b: maximal-order claim requires literal IsIntegral + Subring in Challenge.lean
+    if "maximal order" in prose or "maximal-order" in prose:
+        if not (_has_lean_ident(code, "IsIntegral") and _has_lean_ident(code, "Subring")):
+            errors.append(
+                f"{label}: NEG-E17 claim-vs-type mismatch: claims maximal order(s) without "
+                f"`IsIntegral` + `Subring` maximality in Challenge.lean"
+            )
+
+    # P7c: elliptic curve / isogeny claim requires WeierstrassCurve + IsElliptic in Challenge.lean
+    if "elliptic curve" in prose or ("elliptic" in prose and ("isogeny" in prose or "weierstrass" in prose)):
+        if not (_has_lean_ident(code, "WeierstrassCurve") and _has_lean_ident(code, "IsElliptic")):
+            errors.append(
+                f"{label}: NEG-E17 claim-vs-type mismatch: claims elliptic curve/isogeny classification "
+                f"without `WeierstrassCurve` + `IsElliptic` in Challenge.lean"
+            )
+
+    return errors
+
+
 # ---------------------------------------------------------------------------
 # Pure-stdlib YAML parser for formalization.yaml v0.4 (zero external deps)
 # ---------------------------------------------------------------------------
@@ -605,6 +699,8 @@ def check_single_palomar_package(
 
     theorems: List[str] = []
     ch_path = fdir / "Challenge.lean"
+    ch_text: Optional[str] = None
+    doc: Any = None
     if not cfg_path.is_file():
         errors.append(f"{rel}/comparator.json missing")
     else:
@@ -625,8 +721,9 @@ def check_single_palomar_package(
                 errors.append(f"{rel}/{ch_path.name} missing")
             else:
                 raw_ch = ch_path.read_bytes()
+                ch_text = raw_ch.decode("utf-8")
                 errors.extend(
-                    check_challenge_text(raw_ch.decode("utf-8"), len(raw_ch), theorems, f"{rel}/{ch_path.name}")
+                    check_challenge_text(ch_text, len(raw_ch), theorems, f"{rel}/{ch_path.name}")
                 )
             if not sol_path.is_file():
                 errors.append(f"{rel}/{sol_path.name} missing")
@@ -652,6 +749,11 @@ def check_single_palomar_package(
                     label=f"{rel}/formalization.yaml",
                 )
             )
+
+    if ch_text is not None:
+        errors.extend(
+            check_claim_type_consistency(ch_text, doc, f"{rel}/{ch_path.name}")
+        )
 
     if errors or not ch_path.is_file():
         return errors, f"{rel} FAIL"
@@ -764,7 +866,7 @@ def run_live_comparator(formalization_dir: pathlib.Path = FORMALIZATION_DIR, par
 
 
 def run_self_test() -> Tuple[bool, str]:
-    """Run static Palomar package check + 6 adversarial negative controls (P1–P6)."""
+    """Run static Palomar package check + 7 adversarial negative controls (P1–P7)."""
     ok_pkg, msg_pkg, _ = check_palomar_package(ROOT)
     if not ok_pkg:
         return False, f"Package audit failed: {msg_pkg}"
@@ -825,12 +927,35 @@ def run_self_test() -> Tuple[bool, str]:
     assert any("sorry_count" in e for e in errs_p6), f"P6 missed nonzero sorry_count: {errs_p6}"
     traps_passed += 1
 
-    return True, f"{msg_pkg}; {traps_passed}/6 adversarial Palomar traps PASS"
+    # Trap P7 (NEG-E17): unanchored existential Subring+RingHom, maximal-order & elliptic-curve claim-vs-type mismatches rejected
+    bad_ch_p7 = (
+        "module\npublic import Mathlib.Data.ZMod.Basic\n"
+        "theorem bad_red : ∃ (R : Subring ℚ) (φ : R →+* ZMod 3), True := by sorry\n"
+    )
+    bad_yaml_p7 = {
+        "project": {
+            "description": "Proves maximal order Subrings and 5/5 F_2 elliptic isogeny classes."
+        }
+    }
+    errs_p7 = check_claim_type_consistency(bad_ch_p7, bad_yaml_p7, "trap_p7.lean")
+    assert any("unanchored existential Subring + RingHom" in e for e in errs_p7), f"P7 missed unanchored Subring+RingHom: {errs_p7}"
+    assert any("IsIntegral" in e for e in errs_p7), f"P7 missed maximal-order IsIntegral check: {errs_p7}"
+    assert any("WeierstrassCurve" in e for e in errs_p7), f"P7 missed elliptic WeierstrassCurve check: {errs_p7}"
+    good_ch_p7 = (
+        "module\npublic import Mathlib.Data.ZMod.Basic\n"
+        "theorem good_all : (∀ W : WeierstrassCurve (ZMod 2), W.IsElliptic → True) ∧ "
+        "(∀ O : Subring ℚ, ∀ x ∈ O, IsIntegral ℤ x) ∧ "
+        "(let R : Subring ℚ := Subring.closure {1}; ∃ φ : R →+* ZMod 3, True) := by sorry\n"
+    )
+    assert not check_claim_type_consistency(good_ch_p7, bad_yaml_p7, "trap_p7_ok.lean"), "P7 false positive on well-typed Challenge"
+    traps_passed += 1
+
+    return True, f"{msg_pkg}; {traps_passed}/7 adversarial Palomar traps PASS"
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Morpheus Palomar Registry & Multi-Kernel Comparator Auditor")
-    parser.add_argument("--self-test", action="store_true", help="Run static Palomar checks + 6 adversarial negative controls")
+    parser.add_argument("--self-test", action="store_true", help="Run static Palomar checks + 7 adversarial negative controls")
     parser.add_argument("--run-comparator", action="store_true", help="Run live sandboxed lake comparator (Lean + nanoda_bin + con-ron) on all Palomar packages")
     parser.add_argument("--package", default=None, help="Optional repo-relative Palomar package path to restrict --run-comparator")
     parser.add_argument("--paranoid", action="store_true", help="With --run-comparator, run all 6 bundled Lean kernels (--paranoid)")

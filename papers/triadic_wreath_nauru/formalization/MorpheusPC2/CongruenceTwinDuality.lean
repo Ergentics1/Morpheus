@@ -8,6 +8,8 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
+public import Mathlib.RingTheory.Polynomial.GaussLemma
 public import Mathlib.Tactic
 public import MorpheusPC2.SpectralSNF
 public import MorpheusPC2.FrickeVogtQuaternion
@@ -820,49 +822,73 @@ def o5Mod3RingHom : O5Loc3Subring52 →+* Matrix (Fin 2) (Fin 2) (ZMod 3) where
 
 /-- **Theorem 6.1(b) Mod-3 Reduction Surjectivity & Prime `|SL₂(𝔽_p)|` Bounds:**
     (1) Universal finite-field lower bounds `|SL₂(𝔽_p)| ≥ 120` (`p ≥ 5`) and `≥ 336` (`p ≥ 7`),
-    (2) Universal Steinberg generation `Subgroup.closure {E₁₂, E₂₁} = ⊤` for every prime `p`, and
-    (3) Explicit `RingHom` reduction `φ : O5Loc3Subring52 →+* M₂(ZMod 3)` (containing `𝒪_5(5/2)[1/2]`)
-        sending the two norm-1 `B_5(5/2)` amalgam elements `a_5 = fvA (-5)` and its edge-inverter
-        conjugate `g₂ = (-1/10) • (t_{5/2} * a_5 * t_{5/2})` (`qNrd = 1`) into `SL₂(ZMod 3)` whose
-        images SURJECT onto the entire group `SL₂(ZMod 3)` (`Subgroup.closure = ⊤`, order `24`). -/
+    (2) Universal Steinberg generation `Subgroup.closure {E₁₂, E₂₁} = ⊤` for every prime `p`,
+    (3) Exact basis expansion `q = ∑ i, b5Coord52 q i • b5Basis52 i`, and
+    (4) Explicit `RingHom` reduction on the exact localized order
+        `R := Subring.closure (Set.range b5Basis52 ∪ {(1 / 2 : ℚ) • 1}) = 𝒪_5(5/2)[1/2]`
+        agreeing pointwise on EVERY `x : R` with mod-3 coordinate reduction `ratToZMod 3 (b5Coord52 x.1 k)`
+        into `M₂(ZMod 3)`, sending the two norm-1 `B_5(5/2)` amalgam elements `a_5 = fvA (-5)` and
+        `g₂ = (-1/10) • (t_{5/2} * a_5 * t_{5/2})` (`qNrd = 1`) surjectively onto `SL₂(ZMod 3)` (`= ⊤`). -/
 theorem sl2_zmod_prime_bounds_and_mod3_surjection (p : ℕ) [Fact (Nat.Prime p)] :
     (p ≥ 5 → Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 120) ∧
     (p ≥ 7 → Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 336) ∧
     Subgroup.closure ({sl2E12 p, sl2E21 p} : Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod p))) = ⊤ ∧
-    (∃ (R : Subring (ℍ[ℚ, -3, -5])) (φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 3)),
-      (∀ i : Fin 4, b5Basis52 i ∈ R) ∧
-      ((1 / 2 : ℚ) • (1 : ℍ[ℚ, -3, -5]) ∈ R) ∧
+    (∀ q : ℍ[ℚ, -3, -5], q = ∑ i : Fin 4, b5Coord52 q i • b5Basis52 i) ∧
+    let R : Subring (ℍ[ℚ, -3, -5]) :=
+      Subring.closure (Set.range b5Basis52 ∪ {(1 / 2 : ℚ) • (1 : ℍ[ℚ, -3, -5])})
+    ∃ φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 3),
+      (∀ x : R,
+        (∀ i : Fin 4, ¬(3 ∣ (b5Coord52 x.1 i).den)) ∧
+        let c0 := ratToZMod 3 (b5Coord52 x.1 0)
+        let c1 := ratToZMod 3 (b5Coord52 x.1 1)
+        let c2 := ratToZMod 3 (b5Coord52 x.1 2)
+        let c3 := ratToZMod 3 (b5Coord52 x.1 3)
+        φ x = !![c0 + 2 * c3, c1 + c2; 2 * c1 + 2 * c2 + c3, c0 + 2 * c1 + 2 * c3]) ∧
       ∃ (g₁ g₂ : R) (hg₁ : (φ g₁).det = 1) (hg₂ : (φ g₂).det = 1),
         g₁.1 = fvA (-5) ∧
         g₂.1 = (-(1 / 10 : ℚ)) • (fvT (-5) (5 / 3) (1 / 3) * fvA (-5) * fvT (-5) (5 / 3) (1 / 3)) ∧
         qNrd g₁.1 = 1 ∧ qNrd g₂.1 = 1 ∧
         Subgroup.closure ({⟨φ g₁, hg₁⟩, ⟨φ g₂, hg₂⟩} :
-          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 3))) = ⊤) := by
+          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 3))) = ⊤ := by
   refine ⟨(card_SL2_zmod_prime_bounds p).1, (card_SL2_zmod_prime_bounds p).2,
-    sl2_eq_closure_elementary p, ?_⟩
-  refine ⟨O5Loc3Subring52, o5Mod3RingHom, ?_, ?_, ?_⟩
-  · intro i j
-    refine not_dvd_den_of_mul (a := if i = j then 1 else 0) (b := 1) (by decide) ?_
-    fin_cases i <;> fin_cases j <;> simp [b5Coord52, b5Basis52, fvA, fvT] <;> norm_num
-  · intro j
-    refine not_dvd_den_of_mul (a := if j = 0 then 1 else 0) (b := 2) (by decide) ?_
-    fin_cases j <;> simp [b5Coord52]
-  · let a5q : ℍ[ℚ, -3, -5] := fvA (-5)
+    sl2_eq_closure_elementary p, ?_, ?_⟩
+  · intro q
+    ext <;> simp [b5Coord52, b5Basis52, fvA, fvT, Fin.sum_univ_four] <;> ring
+  · dsimp only
+    let R : Subring (ℍ[ℚ, -3, -5]) :=
+      Subring.closure (Set.range b5Basis52 ∪ {(1 / 2 : ℚ) • (1 : ℍ[ℚ, -3, -5])})
+    have hle : R ≤ O5Loc3Subring52 := by
+      rw [Subring.closure_le]
+      rintro q (⟨i, rfl⟩ | hq)
+      · intro j
+        refine not_dvd_den_of_mul (a := if i = j then 1 else 0) (b := 1) (by decide) ?_
+        fin_cases i <;> fin_cases j <;> simp [b5Coord52, b5Basis52, fvA, fvT] <;> norm_num
+      · simp only [Set.mem_singleton_iff] at hq
+        subst hq
+        intro j
+        refine not_dvd_den_of_mul (a := if j = 0 then 1 else 0) (b := 2) (by decide) ?_
+        fin_cases j <;> simp [b5Coord52]
+    let φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 3) :=
+      o5Mod3RingHom.comp (Subring.inclusion hle)
+    refine ⟨φ, fun x => ⟨hle x.2, rfl⟩, ?_⟩
+    let a5q : ℍ[ℚ, -3, -5] := fvA (-5)
     let tatq : ℍ[ℚ, -3, -5] :=
       (-(1 / 10 : ℚ)) • (fvT (-5) (5 / 3) (1 / 3) * fvA (-5) * fvT (-5) (5 / 3) (1 / 3))
-    have ha5_mem : a5q ∈ O5Loc3Subring52 := by
-      intro j
-      refine not_dvd_den_of_mul (a := if j = 1 then 1 else 0) (b := 1) (by decide) ?_
-      fin_cases j <;> simp [a5q, b5Coord52, fvA]
-    have htat_mem : tatq ∈ O5Loc3Subring52 := by
-      intro j
-      refine not_dvd_den_of_mul
-        (a := match j with | ⟨0, _⟩ => -2 | ⟨1, _⟩ => -2 | ⟨2, _⟩ => 1 | ⟨3, _⟩ => 0)
-        (b := 2) (by decide) ?_
-      fin_cases j <;> simp [tatq, b5Coord52, fvA, fvT] <;> norm_num
-    let g₁ : O5Loc3Subring52 := ⟨a5q, ha5_mem⟩
-    let g₂ : O5Loc3Subring52 := ⟨tatq, htat_mem⟩
-    have hM1 : o5Mod3RingHom g₁ = !![(0 : ZMod 3), 1; 2, 2] := by
+    have hb_mem : ∀ i : Fin 4, b5Basis52 i ∈ R := fun i =>
+      Subring.subset_closure (Or.inl ⟨i, rfl⟩)
+    have hhalf_mem : (1 / 2 : ℚ) • (1 : ℍ[ℚ, -3, -5]) ∈ R :=
+      Subring.subset_closure (Or.inr rfl)
+    have ha5_mem : a5q ∈ R := hb_mem 1
+    have htat_eq : tatq =
+        -(b5Basis52 0) - b5Basis52 1 + ((1 / 2 : ℚ) • (1 : ℍ[ℚ, -3, -5])) * b5Basis52 2 := by
+      ext <;> simp [tatq, b5Basis52, fvA, fvT] <;> norm_num
+    have htat_mem : tatq ∈ R := by
+      rw [htat_eq]
+      exact R.add_mem (R.sub_mem (R.neg_mem (hb_mem 0)) (hb_mem 1))
+        (R.mul_mem hhalf_mem (hb_mem 2))
+    let g₁ : R := ⟨a5q, ha5_mem⟩
+    let g₂ : R := ⟨tatq, htat_mem⟩
+    have hM1 : φ g₁ = !![(0 : ZMod 3), 1; 2, 2] := by
       have c0 : ratToZMod 3 (b5Coord52 a5q 0) = 0 :=
         ratToZMod_eq_val_of_mul (a := 0) (b := 1) (by decide) (by simp [a5q, b5Coord52, fvA]) (by decide)
       have c1 : ratToZMod 3 (b5Coord52 a5q 1) = 1 :=
@@ -872,8 +898,8 @@ theorem sl2_zmod_prime_bounds_and_mod3_surjection (p : ℕ) [Fact (Nat.Prime p)]
       have c3 : ratToZMod 3 (b5Coord52 a5q 3) = 0 :=
         ratToZMod_eq_val_of_mul (a := 0) (b := 1) (by decide) (by simp [a5q, b5Coord52, fvA]) (by decide)
       ext i j; fin_cases i <;> fin_cases j <;>
-        simp [o5Mod3RingHom, g₁, c0, c1, c2, c3]
-    have hM2 : o5Mod3RingHom g₂ = !![(2 : ZMod 3), 1; 2, 0] := by
+        simp [φ, o5Mod3RingHom, g₁, c0, c1, c2, c3]
+    have hM2 : φ g₂ = !![(2 : ZMod 3), 1; 2, 0] := by
       have c0 : ratToZMod 3 (b5Coord52 tatq 0) = 2 :=
         ratToZMod_eq_val_of_mul (a := -2) (b := 2) (by decide)
           (by simp [tatq, b5Coord52, fvA, fvT]; norm_num) (by decide)
@@ -887,27 +913,26 @@ theorem sl2_zmod_prime_bounds_and_mod3_surjection (p : ℕ) [Fact (Nat.Prime p)]
         ratToZMod_eq_val_of_mul (a := 0) (b := 2) (by decide)
           (by simp [tatq, b5Coord52, fvA, fvT]; norm_num) (by decide)
       ext i j; fin_cases i <;> fin_cases j <;>
-        simp [o5Mod3RingHom, g₂, c0, c1, c2, c3] <;> decide
-    have hd1 : (o5Mod3RingHom g₁).det = 1 := by rw [hM1, Matrix.det_fin_two]; decide
-    have hd2 : (o5Mod3RingHom g₂).det = 1 := by rw [hM2, Matrix.det_fin_two]; decide
+        simp [φ, o5Mod3RingHom, g₂, c0, c1, c2, c3] <;> decide
+    have hd1 : (φ g₁).det = 1 := by rw [hM1, Matrix.det_fin_two]; decide
+    have hd2 : (φ g₂).det = 1 := by rw [hM2, Matrix.det_fin_two]; decide
     refine ⟨g₁, g₂, hd1, hd2, rfl, rfl, ?_, ?_, ?_⟩
     · simp [g₁, a5q, fvA, qNrd]; norm_num
     · simp [g₂, tatq, fvA, fvT, qNrd]; norm_num
-    · set M1 : Matrix.SpecialLinearGroup (Fin 2) (ZMod 3) := ⟨o5Mod3RingHom g₁, hd1⟩
-      set M2 : Matrix.SpecialLinearGroup (Fin 2) (ZMod 3) := ⟨o5Mod3RingHom g₂, hd2⟩
+    · set M1 : Matrix.SpecialLinearGroup (Fin 2) (ZMod 3) := ⟨φ g₁, hd1⟩
+      set M2 : Matrix.SpecialLinearGroup (Fin 2) (ZMod 3) := ⟨φ g₂, hd2⟩
       set K := Subgroup.closure ({M1, M2} : Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 3)))
       have h1 : M1 ∈ K := Subgroup.subset_closure (by simp)
       have h2 : M2 ∈ K := Subgroup.subset_closure (by simp)
       have hE12_eq : M1 * M2 * M1 * M1 = sl2E12 3 := by
         apply Subtype.ext
-        change o5Mod3RingHom g₁ * o5Mod3RingHom g₂ * o5Mod3RingHom g₁ * o5Mod3RingHom g₁ = (sl2E12 3).1
+        change φ g₁ * φ g₂ * φ g₁ * φ g₁ = (sl2E12 3).1
         rw [hM1, hM2]
         ext i j; fin_cases i <;> fin_cases j <;>
           (simp [sl2E12, Matrix.mul_apply, Fin.sum_univ_two]; decide)
       have hE21_eq : M1 * M1 * M2 * M2 * M1 = sl2E21 3 := by
         apply Subtype.ext
-        change o5Mod3RingHom g₁ * o5Mod3RingHom g₁ * o5Mod3RingHom g₂ * o5Mod3RingHom g₂ *
-          o5Mod3RingHom g₁ = (sl2E21 3).1
+        change φ g₁ * φ g₁ * φ g₂ * φ g₂ * φ g₁ = (sl2E21 3).1
         rw [hM1, hM2]
         ext i j; fin_cases i <;> fin_cases j <;>
           (simp [sl2E21, Matrix.mul_apply, Fin.sum_univ_two]; decide)
@@ -1175,18 +1200,275 @@ private lemma o5_mod5_counts :
       · intro h; exact ⟨(o5Nrd12Int (fun i => (v i : ℤ)) - 1) / 5, by exact_mod_cast (show o5Nrd12Int (fun i => (v i : ℤ)) = 1 + 5 * ((o5Nrd12Int (fun i => (v i : ℤ)) - 1) / 5) by omega)⟩
     rw [Nat.card_congr heqv, Nat.card_eq_fintype_card, card_fin5_4_eq]; decide
 
+private lemma quat_b5_quad_ann (x : ℍ[ℚ, -3, -5]) :
+    x ^ 2 - (qTrd x) • x + (qNrd x) • (1 : ℍ[ℚ, -3, -5]) = 0 := by
+  rw [sq]; ext <;> simp [qTrd, qNrd] <;> ring
+
+private lemma monic_quad_poly {R : Type*} [CommRing R] [Nontrivial R] (b c : R) :
+    (X ^ 2 - C b * X + C c : R[X]).Monic := by
+  have hdeg : (X ^ 2 - C b * X + C c : R[X]).natDegree = 2 := by compute_degree!
+  rw [Polynomial.Monic, Polynomial.leadingCoeff, hdeg]
+  simp
+
+private lemma isIntegral_b5_of_int_trd_nrd (x : ℍ[ℚ, -3, -5]) {t n : ℤ}
+    (ht : qTrd x = (t : ℚ)) (hn : qNrd x = (n : ℚ)) : IsIntegral ℤ x := by
+  refine ⟨X ^ 2 - C t * X + C n, monic_quad_poly t n, ?_⟩
+  change Polynomial.aeval x (X ^ 2 - C t * X + C n : ℤ[X]) = 0
+  have hq := quat_b5_quad_ann x
+  rw [ht, hn] at hq
+  simp only [map_add, map_sub, map_mul, map_pow, Polynomial.aeval_C, Polynomial.aeval_X]
+  have h1 : (algebraMap ℤ ℍ[ℚ, -3, -5]) t * x = (t : ℚ) • x := by
+    rw [show (algebraMap ℤ ℍ[ℚ, -3, -5]) t = (t : ℚ) • (1 : ℍ[ℚ, -3, -5]) by
+      ext <;> simp, smul_mul_assoc, one_mul]
+  have h2 : (algebraMap ℤ ℍ[ℚ, -3, -5]) n = (n : ℚ) • (1 : ℍ[ℚ, -3, -5]) := by
+    ext <;> simp
+  rw [h1, h2]
+  exact hq
+
+private lemma int_trd_nrd_b5_of_isIntegral (x : ℍ[ℚ, -3, -5]) (hx : IsIntegral ℤ x) :
+    (∃ t : ℤ, qTrd x = (t : ℚ)) ∧ (∃ n : ℤ, qNrd x = (n : ℚ)) := by
+  rcases hx with ⟨p, hp_monic, hp_eval⟩
+  have hcomp : (algebraMap ℚ (ℍ[ℚ, -3, -5])).comp (Int.castRingHom ℚ) =
+      algebraMap ℤ (ℍ[ℚ, -3, -5]) :=
+    RingHom.ext_int _ _
+  by_cases hsc : x.imI = 0 ∧ x.imJ = 0 ∧ x.imK = 0
+  · rcases hsc with ⟨hi, hj, hk⟩
+    have hx_eq : x = algebraMap ℚ (ℍ[ℚ, -3, -5]) x.re := by
+      ext <;> simp [hi, hj, hk]
+    have hp_re : Polynomial.eval₂ (Int.castRingHom ℚ) x.re p = 0 := by
+      have h0 : algebraMap ℚ (ℍ[ℚ, -3, -5]) (Polynomial.eval₂ (Int.castRingHom ℚ) x.re p) = 0 := by
+        rw [Polynomial.hom_eval₂, hcomp, ← hx_eq]
+        exact hp_eval
+      generalize Polynomial.eval₂ (Int.castRingHom ℚ) x.re p = r at h0 ⊢
+      have hre := congrArg QuaternionAlgebra.re h0
+      simpa using hre
+    have hint_re : IsIntegral ℤ x.re := ⟨p, hp_monic, hp_re⟩
+    obtain ⟨r, hr⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint_re
+    have hreq : (r : ℚ) = x.re := hr
+    exact ⟨⟨2 * r, by simp [qTrd, ← hreq]⟩,
+      ⟨r ^ 2, by simp [qNrd, hi, hj, hk, ← hreq]⟩⟩
+  · let m : ℚ[X] := X ^ 2 - C (qTrd x) * X + C (qNrd x)
+    have hm_monic : m.Monic := monic_quad_poly (qTrd x) (qNrd x)
+    have hm_deg : m.natDegree = 2 := by
+      change (X ^ 2 - C (qTrd x) * X + C (qNrd x)).natDegree = 2
+      compute_degree!
+    have hm_eval : Polynomial.aeval x m = 0 := by
+      have hq := quat_b5_quad_ann x
+      simpa [m, Algebra.smul_def] using hq
+    let q : ℚ[X] := p.map (Int.castRingHom ℚ)
+    have hq_eval : Polynomial.aeval x q = 0 := by
+      rw [Polynomial.aeval_def, Polynomial.eval₂_map, hcomp]
+      exact hp_eval
+    have hdiv := Polynomial.modByMonic_add_div q m
+    let r := q %ₘ m
+    have hr_deg : r.degree < m.degree := Polynomial.degree_modByMonic_lt q hm_monic
+    have hr_nat : r.natDegree < 2 := by
+      by_cases hr0 : r = 0
+      · simp [hr0]
+      · have hm_ne : m ≠ 0 := hm_monic.ne_zero
+        have : r.natDegree < m.natDegree := by
+          rwa [Polynomial.degree_eq_natDegree hr0, Polynomial.degree_eq_natDegree hm_ne,
+            Nat.cast_lt] at hr_deg
+        omega
+    have hr_eq : r = C (r.coeff 1) * X + C (r.coeff 0) := by
+      ext k
+      match k with
+      | 0 => simp
+      | 1 => simp
+      | k + 2 =>
+        have hk : r.natDegree < k + 2 := by omega
+        simp [Polynomial.coeff_eq_zero_of_natDegree_lt hk]
+    have hr_eval : Polynomial.aeval x r = 0 := by
+      have h1 := congrArg (Polynomial.aeval x) hdiv
+      simp only [map_add, map_mul, hm_eval, zero_mul, add_zero, hq_eval] at h1
+      exact h1
+    rw [hr_eq] at hr_eval
+    have hlin : (r.coeff 1) • x + (r.coeff 0) • (1 : ℍ[ℚ, -3, -5]) = 0 := by
+      simpa [Algebra.smul_def] using hr_eval
+    have hb0 : r.coeff 1 = 0 := by
+      have hi := congrArg QuaternionAlgebra.imI hlin
+      have hj := congrArg QuaternionAlgebra.imJ hlin
+      have hk := congrArg QuaternionAlgebra.imK hlin
+      simp at hi hj hk
+      by_contra hne
+      exact hsc ⟨hi.resolve_left hne, hj.resolve_left hne, hk.resolve_left hne⟩
+    have hc0 : r.coeff 0 = 0 := by
+      have hre := congrArg QuaternionAlgebra.re hlin
+      simp [hb0] at hre
+      exact hre
+    have hr_zero : r = 0 := by rw [hr_eq, hb0, hc0]; simp
+    have hdvd : m ∣ p.map (algebraMap ℤ ℚ) := by
+      refine ⟨q /ₘ m, ?_⟩
+      change p.map (Int.castRingHom ℚ) = m * (q /ₘ m)
+      have h2 := hdiv.symm
+      rw [show q %ₘ m = 0 from hr_zero, zero_add] at h2
+      exact h2
+    obtain ⟨g', hg'⟩ := IsIntegrallyClosed.eq_map_mul_C_of_dvd ℚ hp_monic hdvd
+    rw [hm_monic.leadingCoeff, map_one, mul_one] at hg'
+    constructor
+    · refine ⟨-(g'.coeff 1), ?_⟩
+      have h1 := congrArg (fun f : ℚ[X] => f.coeff 1) hg'
+      simp [m] at h1
+      push_cast
+      linarith
+    · refine ⟨g'.coeff 0, ?_⟩
+      have h0 := congrArg (fun f : ℚ[X] => f.coeff 0) hg'
+      simp [m] at h0
+      linarith
+
+private lemma o5Order52_isIntegral : ∀ x ∈ O5Order52, IsIntegral ℤ x := by
+  rintro _ ⟨v, rfl⟩
+  refine isIntegral_b5_of_int_trd_nrd _
+    (t := 2 * v 0 - v 1 - 5 * v 3) (n := o5Nrd52Int v) ?_ (qNrd_b5LinComb52 v)
+  rw [b5LinComb_basis52_eq]
+  simp only [qTrd]; push_cast; ring
+
+private lemma o5Order12_isIntegral : ∀ x ∈ O5Order12, IsIntegral ℤ x := by
+  rintro _ ⟨v, rfl⟩
+  refine isIntegral_b5_of_int_trd_nrd _
+    (t := 2 * v 0 - v 1 - v 3) (n := o5Nrd12Int v) ?_ (qNrd_b5LinComb12 v)
+  rw [b5LinComb_basis12_eq]
+  simp only [qTrd]; push_cast; ring
+
+private lemma o5Order52_maximal :
+    ∀ O' : Subring (ℍ[ℚ, -3, -5]), O5Order52 ≤ O' → (∀ x ∈ O', IsIntegral ℤ x) → O' = O5Order52 := by
+  intro O' hle hint
+  apply le_antisymm _ hle
+  intro x hx
+  have hstar_mem : ∀ j : Fin 4, star (b5Basis52 j) ∈ O5Order52 := by
+    intro j
+    fin_cases j
+    · exact ⟨![1, 0, 0, 0], by rw [b5LinComb_basis52_eq]; ext <;> simp [b5Basis52]⟩
+    · exact ⟨![-1, -1, 0, 0], by rw [b5LinComb_basis52_eq]; ext <;> simp [b5Basis52, fvA] <;> norm_num⟩
+    · exact ⟨![0, 0, -1, 0], by rw [b5LinComb_basis52_eq]; ext <;> simp [b5Basis52, fvT] <;> norm_num⟩
+    · exact ⟨![-5, 0, 0, -1], by rw [b5LinComb_basis52_eq]; ext <;> simp [b5Basis52, fvA, fvT] <;> norm_num⟩
+  have hw_ex : ∀ j : Fin 4, ∃ z : ℤ, qTrd (x * star (b5Basis52 j)) = (z : ℚ) := fun j =>
+    (int_trd_nrd_b5_of_isIntegral _ (hint _ (O'.mul_mem hx (hle (hstar_mem j))))).1
+  choose w hw using hw_ex
+  have h5x_mem : (5 : ℚ) • x ∈ O5Order52 := by
+    refine ⟨![20 * w 0 + 10 * w 1 + 5 * w 3,
+              10 * w 0 + 20 * w 1 - 5 * w 2,
+              -5 * w 1 + 2 * w 2 + w 3,
+              5 * w 0 + w 2 + 2 * w 3], ?_⟩
+    have hw0 : (w 0 : ℚ) = qTrd (x * star (b5Basis52 0)) := (hw 0).symm
+    have hw1 : (w 1 : ℚ) = qTrd (x * star (b5Basis52 1)) := (hw 1).symm
+    have hw2 : (w 2 : ℚ) = qTrd (x * star (b5Basis52 2)) := (hw 2).symm
+    have hw3 : (w 3 : ℚ) = qTrd (x * star (b5Basis52 3)) := (hw 3).symm
+    rw [b5LinComb_basis52_eq]
+    ext <;> simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
+      Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_ofNat,
+      hw0, hw1, hw2, hw3, b5Basis52, fvA, fvT, qTrd,
+      QuaternionAlgebra.re_smul, QuaternionAlgebra.imI_smul,
+      QuaternionAlgebra.imJ_smul, QuaternionAlgebra.imK_smul,
+      QuaternionAlgebra.re_mul, QuaternionAlgebra.imI_mul,
+      QuaternionAlgebra.imJ_mul, QuaternionAlgebra.imK_mul,
+      QuaternionAlgebra.re_star, QuaternionAlgebra.imI_star,
+      QuaternionAlgebra.imJ_star, QuaternionAlgebra.imK_star,
+      QuaternionAlgebra.re_one, QuaternionAlgebra.imI_one,
+      QuaternionAlgebra.imJ_one, QuaternionAlgebra.imK_one, smul_eq_mul] <;> ring
+  obtain ⟨n, hn⟩ := (int_trd_nrd_b5_of_isIntegral x (hint x hx)).2
+  have h5x_nrd : qNrd ((5 : ℚ) • x) = 5 * ((5 * n : ℤ) : ℚ) := by
+    have hscale : qNrd ((5 : ℚ) • x) = 25 * qNrd x := by simp [qNrd]; ring
+    rw [hscale, hn]; push_cast; ring
+  rcases ((o5_p5_52_iff ((5 : ℚ) • x) h5x_mem).mp ⟨5 * n, h5x_nrd⟩).1 with ⟨u, hu, hbu⟩
+  have hu_nrd : qNrd u = 5 * (n : ℚ) := by
+    have hmul : qNrd ((5 : ℚ) • x) = 5 * qNrd u := by
+      rw [hbu, qNrd_mul]
+      have hjb : qNrd (fvJ (-5 : ℚ)) = 5 := by simp [fvJ, qNrd]
+      rw [hjb]
+    rw [h5x_nrd] at hmul
+    push_cast at hmul
+    linarith
+  rcases ((o5_p5_52_iff u hu).mp ⟨n, hu_nrd⟩).1 with ⟨u', hu', hbu'⟩
+  have hx_eq : x = -u' := by
+    have hb_sq : fvJ (-5 : ℚ) * fvJ (-5 : ℚ) = (-5 : ℚ) • (1 : ℍ[ℚ, -3, -5]) := by
+      ext <;> simp [fvJ]
+    have h5eq : (5 : ℚ) • x = (5 : ℚ) • (-u') := by
+      calc (5 : ℚ) • x = fvJ (-5) * (fvJ (-5) * u') := by rw [hbu, hbu']
+        _ = (fvJ (-5) * fvJ (-5)) * u' := by rw [mul_assoc]
+        _ = ((-5 : ℚ) • (1 : ℍ[ℚ, -3, -5])) * u' := by rw [hb_sq]
+        _ = (5 : ℚ) • (-u') := by simp [neg_smul]
+    exact smul_right_injective (ℍ[ℚ, -3, -5]) (by norm_num : (5 : ℚ) ≠ 0) h5eq
+  rw [hx_eq]
+  exact O5Order52.neg_mem hu'
+
+private lemma o5Order12_maximal :
+    ∀ O' : Subring (ℍ[ℚ, -3, -5]), O5Order12 ≤ O' → (∀ x ∈ O', IsIntegral ℤ x) → O' = O5Order12 := by
+  intro O' hle hint
+  apply le_antisymm _ hle
+  intro x hx
+  have hstar_mem : ∀ j : Fin 4, star (b5Basis12 j) ∈ O5Order12 := by
+    intro j
+    fin_cases j
+    · exact ⟨![1, 0, 0, 0], by rw [b5LinComb_basis12_eq]; ext <;> simp [b5Basis12]⟩
+    · exact ⟨![-1, -1, 0, 0], by rw [b5LinComb_basis12_eq]; ext <;> simp [b5Basis12, fvA] <;> norm_num⟩
+    · exact ⟨![0, 0, -1, 0], by rw [b5LinComb_basis12_eq]; ext <;> simp [b5Basis12, fvT] <;> norm_num⟩
+    · exact ⟨![-1, 0, 0, -1], by rw [b5LinComb_basis12_eq]; ext <;> simp [b5Basis12, fvA, fvT] <;> norm_num⟩
+  have hw_ex : ∀ j : Fin 4, ∃ z : ℤ, qTrd (x * star (b5Basis12 j)) = (z : ℚ) := fun j =>
+    (int_trd_nrd_b5_of_isIntegral _ (hint _ (O'.mul_mem hx (hle (hstar_mem j))))).1
+  choose w hw using hw_ex
+  have h5x_mem : (5 : ℚ) • x ∈ O5Order12 := by
+    refine ⟨![4 * w 0 + 2 * w 1 + w 3,
+              2 * w 0 + 4 * w 1 - w 2,
+              -w 1 + 2 * w 2 + w 3,
+              w 0 + w 2 + 2 * w 3], ?_⟩
+    have hw0 : (w 0 : ℚ) = qTrd (x * star (b5Basis12 0)) := (hw 0).symm
+    have hw1 : (w 1 : ℚ) = qTrd (x * star (b5Basis12 1)) := (hw 1).symm
+    have hw2 : (w 2 : ℚ) = qTrd (x * star (b5Basis12 2)) := (hw 2).symm
+    have hw3 : (w 3 : ℚ) = qTrd (x * star (b5Basis12 3)) := (hw 3).symm
+    rw [b5LinComb_basis12_eq]
+    ext <;> simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
+      Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_ofNat,
+      hw0, hw1, hw2, hw3, b5Basis12, fvA, fvT, qTrd,
+      QuaternionAlgebra.re_smul, QuaternionAlgebra.imI_smul,
+      QuaternionAlgebra.imJ_smul, QuaternionAlgebra.imK_smul,
+      QuaternionAlgebra.re_mul, QuaternionAlgebra.imI_mul,
+      QuaternionAlgebra.imJ_mul, QuaternionAlgebra.imK_mul,
+      QuaternionAlgebra.re_star, QuaternionAlgebra.imI_star,
+      QuaternionAlgebra.imJ_star, QuaternionAlgebra.imK_star,
+      QuaternionAlgebra.re_one, QuaternionAlgebra.imI_one,
+      QuaternionAlgebra.imJ_one, QuaternionAlgebra.imK_one, smul_eq_mul] <;> ring
+  obtain ⟨n, hn⟩ := (int_trd_nrd_b5_of_isIntegral x (hint x hx)).2
+  have h5x_nrd : qNrd ((5 : ℚ) • x) = 5 * ((5 * n : ℤ) : ℚ) := by
+    have hscale : qNrd ((5 : ℚ) • x) = 25 * qNrd x := by simp [qNrd]; ring
+    rw [hscale, hn]; push_cast; ring
+  rcases ((o5_p5_12_iff ((5 : ℚ) • x) h5x_mem).mp ⟨5 * n, h5x_nrd⟩).1 with ⟨u, hu, hbu⟩
+  have hu_nrd : qNrd u = 5 * (n : ℚ) := by
+    have hmul : qNrd ((5 : ℚ) • x) = 5 * qNrd u := by
+      rw [hbu, qNrd_mul]
+      have hjb : qNrd (fvJ (-5 : ℚ)) = 5 := by simp [fvJ, qNrd]
+      rw [hjb]
+    rw [h5x_nrd] at hmul
+    push_cast at hmul
+    linarith
+  rcases ((o5_p5_12_iff u hu).mp ⟨n, hu_nrd⟩).1 with ⟨u', hu', hbu'⟩
+  have hx_eq : x = -u' := by
+    have hb_sq : fvJ (-5 : ℚ) * fvJ (-5 : ℚ) = (-5 : ℚ) • (1 : ℍ[ℚ, -3, -5]) := by
+      ext <;> simp [fvJ]
+    have h5eq : (5 : ℚ) • x = (5 : ℚ) • (-u') := by
+      calc (5 : ℚ) • x = fvJ (-5) * (fvJ (-5) * u') := by rw [hbu, hbu']
+        _ = (fvJ (-5) * fvJ (-5)) * u' := by rw [mul_assoc]
+        _ = ((-5 : ℚ) • (1 : ℍ[ℚ, -3, -5])) * u' := by rw [hb_sq]
+        _ = (5 : ℚ) • (-u') := by simp [neg_smul]
+    exact smul_right_injective (ℍ[ℚ, -3, -5]) (by norm_num : (5 : ℚ) ≠ 0) h5eq
+  rw [hx_eq]
+  exact O5Order12.neg_mem hu'
+
 /-- **Theorem 6.1(b)–(c) (`NEG-M23`, Genuine `B_5` Maximal Orders, Actual Gram Matrices &
     Two-Sided Ramified Ideal `𝔓_5`):**
     Directly inside Mathlib4's `QuaternionAlgebra ℚ (-3) 0 (-5)`:
     (1) `O5Order52` and `O5Order12` are genuine rank-4 integral `Subring`s spanned by
-        `b5Basis52` and `b5Basis12` (`Function.Injective` + `qNrd x ∈ ℤ` for all `x`),
-    (2) Their actual `star`-Gram matrices `b5GramMatrix b5Basis52` and `b5GramMatrix b5Basis12`
-        have exact determinant `25 = 5^2` (certifying maximality for reduced discriminant `5`),
-    (3) `b = fvJ (-5)` satisfies `b^2 = -5`, normalizes BOTH orders, and generates the unique
+        `b5Basis52` and `b5Basis12` (`Function.Injective`, `∀ x ∈ O, IsIntegral ℤ x`),
+    (2) **Literal Maximal `ℤ`-Order Theorem:** For EVERY `O' : Subring (ℍ[ℚ, -3, -5])`
+        containing `O5Order52` (resp. `O5Order12`) whose elements are integral over `ℤ`
+        (`∀ x ∈ O', IsIntegral ℤ x`), `O' = O5Order52` (resp. `O' = O5Order12`),
+    (3) Their actual `star`-Gram matrices `b5GramMatrix b5Basis52` and `b5GramMatrix b5Basis12`
+        have exact determinant `25 = 5^2`,
+    (4) `b = fvJ (-5)` satisfies `b^2 = -5`, normalizes BOTH orders, and generates the unique
         two-sided ramified prime ideal `𝔓_5 = {x ∈ 𝒪_5 | 5 ∣ qNrd x} = b · 𝒪_5 = 𝒪_5 · b`
         satisfying `𝔓_5² ⊆ 5 · 𝒪_5` on BOTH `O5Order52` and `O5Order12`,
-    (4) Both edge-inverters `t_{5/2}` and `t_{1/2}` normalize `𝒪_5[1/2]`, and
-    (5) Exact mod-5 counts computed directly from `qNrd (b5LinComb basis v)` give
+    (5) Both edge-inverters `t_{5/2}` and `t_{1/2}` normalize `𝒪_5[1/2]`, and
+    (6) Exact mod-5 counts computed directly from `qNrd (b5LinComb basis v)` give
         `|𝔓_5 / 5 𝒪_5| = 25` (`|𝒪_5 / 𝔓_5| = 25 = |𝔽_25|`) and `|(𝒪_5 / 5 𝒪_5)^1| = 150`
         for BOTH orders, with tower index arithmetic `12 * 3 = 36`, `36 * 4 = 144`, `9 * 4 = 36`. -/
 theorem b5_ramified_ideal_and_congruence_indices :
@@ -1195,6 +1477,10 @@ theorem b5_ramified_ideal_and_congruence_indices :
     (∃ O52 O12 : Subring (ℍ[ℚ, -3, -5]),
       (O52 : Set (ℍ[ℚ, -3, -5])) = Set.range (b5LinComb b5Basis52) ∧
       (O12 : Set (ℍ[ℚ, -3, -5])) = Set.range (b5LinComb b5Basis12) ∧
+      (∀ x ∈ O52, IsIntegral ℤ x) ∧
+      (∀ x ∈ O12, IsIntegral ℤ x) ∧
+      (∀ O' : Subring (ℍ[ℚ, -3, -5]), O52 ≤ O' → (∀ x ∈ O', IsIntegral ℤ x) → O' = O52) ∧
+      (∀ O' : Subring (ℍ[ℚ, -3, -5]), O12 ≤ O' → (∀ x ∈ O', IsIntegral ℤ x) → O' = O12) ∧
       fvJ (-5) ∈ O52 ∧ fvJ (-5) ∈ O12 ∧
       fvJ (-5) * fvJ (-5) = (-5 : ℚ) • (1 : ℍ[ℚ, -3, -5]) ∧
       (∀ x ∈ O52, (∃ k : ℤ, qNrd x = 5 * (k : ℚ)) ↔
@@ -1253,7 +1539,8 @@ theorem b5_ramified_ideal_and_congruence_indices :
           simp only [neg_smul, mul_neg, neg_mul, mul_smul_comm, smul_mul_assoc, mul_one, smul_neg]
   rcases o5_mod5_counts with ⟨hc52_0, hc52_1, hc12_0, hc12_1⟩
   exact ⟨b5LinComb52_injective, b5LinComb12_injective,
-    ⟨O5Order52, O5Order12, rfl, rfl, hb52, hb12, hb_sq, o5_p5_52_iff, o5_p5_12_iff,
+    ⟨O5Order52, O5Order12, rfl, rfl, o5Order52_isIntegral, o5Order12_isIntegral,
+      o5Order52_maximal, o5Order12_maximal, hb52, hb12, hb_sq, o5_p5_52_iff, o5_p5_12_iff,
       hsq52, hsq12, o5_normalizers⟩,
     b5Gram52_det, b5Gram12_det,
     fun v => ⟨o5Nrd52Int v, qNrd_b5LinComb52 v⟩,
