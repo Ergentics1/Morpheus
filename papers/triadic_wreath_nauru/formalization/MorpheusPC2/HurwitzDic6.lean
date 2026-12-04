@@ -1195,57 +1195,68 @@ theorem dic6_raynaud_cokernel_iso_and_card :
       dic6SnfDiag (by decide) hU1 hU2 hV1 hV2 hSNF]
     decide
 
-/-- Constructive Dhar burning & `6`-ring projection `Z → C_6` for `gon(Z) ≤ 8`. -/
-def dic6BurnExpand (fuel : ℕ) (D : List ℤ) (burnt : List Bool) : List Bool :=
-  match fuel with
-  | 0 => burnt
-  | fuel' + 1 =>
-    let next := (List.finRange 24).map fun v =>
-      if burnt.getD v.val false then true
-      else
-        let fires : ℤ := (List.finRange 24).foldl (fun acc u =>
-          if burnt.getD u.val false && dic6AdjBool u v then acc + 1 else acc) 0
-        fires > D.getD v.val 0
-    if next == burnt then burnt else dic6BurnExpand fuel' D next
-
-def dic6FireStep (D : List ℤ) (burnt : List Bool) : List ℤ :=
-  (List.finRange 24).map fun u =>
-    let du := D.getD u.val 0
-    if burnt.getD u.val false then
-      (List.finRange 24).foldl (fun acc v =>
-        if !(burnt.getD v.val false) && dic6AdjBool u v then acc + 1 else acc) du
-    else
-      (List.finRange 24).foldl (fun acc v =>
-        if burnt.getD v.val false && dic6AdjBool u v then acc - 1 else acc) du
-
-def dic6DharReach (fuel : ℕ) (D : List ℤ) (q : Fin 24) : Bool :=
-  if D.getD q.val 0 ≥ 1 then true
-  else
-    match fuel with
-    | 0 => false
-    | fuel' + 1 =>
-      let initBurnt := (List.range 24).map fun v => v == q.val
-      let burnt := dic6BurnExpand 24 D initBurnt
-      if burnt.all id then false
-      else dic6DharReach fuel' (dic6FireStep D burnt) q
-
-def dic6GonDivisor : List ℤ :=
-  (List.range 24).map fun v =>
-    if v == 0 || v == 1 || v == 6 || v == 7 || v == 12 || v == 13 || v == 18 || v == 19 then 1 else 0
+/-- Reduced degree-8 two-coset divisor `D_{Dic_6} = ⟨y⟩ + x⟨y⟩ = {0,1,6,7,12,13,18,19}` on `Fin 24`. -/
+def dic6GonDivisorFn (v : Fin 24) : ℤ :=
+  if v.val == 0 || v.val == 1 || v.val == 6 || v.val == 7 ||
+     v.val == 12 || v.val == 13 || v.val == 18 || v.val == 19 then 1 else 0
 
 def dic6RingProj (u : Fin 24) : ℕ :=
   if u.val < 12 then u.val % 6 else (u.val - 12) % 6
 
+private def dic6FiringScript (q v : Fin 24) : ℤ :=
+  let rq := dic6RingProj q
+  let rv := dic6RingProj v
+  if rq == 0 || rq == 1 then 0
+  else if rq == 2 || rq == 5 then (if rv == 0 || rv == 1 then 1 else 0)
+  else (if rv == 0 || rv == 1 then 2 else if rv == 2 || rv == 5 then 1 else 0)
+
+private lemma dic6LaplacianAction_eq_sum (f : Fin 24 → ℤ) (v : Fin 24) :
+    graphLaplacianAction dic6Graph f v =
+      ∑ w : Fin 24, if dic6AdjBool v w then f v - f w else 0 := by
+  unfold graphLaplacianAction
+  rw [← Finset.sum_filter]
+  refine Finset.sum_congr ?_ (fun _ _ => rfl)
+  ext w
+  rw [SimpleGraph.mem_neighborFinset, Finset.mem_filter]
+  simp only [Finset.mem_univ, true_and, dic6Graph]
+
+/-- Proposition 7.1(a) (`prop:dic6` constructive Baker–Norine upper bound & `6`-ring):
+    The reduced degree-8 two-coset divisor `D_{Dic_6}` is effective of degree `8` and has
+    Baker–Norine rank `r_Z(D_{Dic_6}) ≥ 1`, directly proving `gon(Z) ≤ 8`, and `Z` projects
+    onto the `6`-ring `C_6`. -/
 theorem dic6_gonality_witness_and_six_ring :
-    dic6GonDivisor.foldl (· + ·) 0 = 8 ∧
-    (∀ q : Fin 24, dic6DharReach 12 dic6GonDivisor q = true) ∧
+    IsEffectiveDivisor dic6GonDivisorFn ∧
+    divisorDeg dic6GonDivisorFn = 8 ∧
+    HasPositiveDivisorRank dic6Graph dic6GonDivisorFn ∧
+    HasDivisorialGonalityAtMost dic6Graph 8 ∧
     (∀ u v : Fin 24, dic6Graph.Adj u v →
       let ru := dic6RingProj u
       let rv := dic6RingProj v
       ru = rv ∨ (ru + 1) % 6 = rv ∨ (rv + 1) % 6 = ru) := by
-  decide
+  have heff : IsEffectiveDivisor dic6GonDivisorFn := by intro v; revert v; decide
+  have hdeg : divisorDeg dic6GonDivisorFn = 8 := by unfold divisorDeg; decide
+  have hpos_aux : ∀ q v : Fin 24,
+      0 ≤ dic6GonDivisorFn v -
+        ∑ w : Fin 24, if dic6AdjBool v w then dic6FiringScript q v - dic6FiringScript q w else 0 := by
+    decide
+  have hq_aux : ∀ q : Fin 24,
+      1 ≤ dic6GonDivisorFn q -
+        ∑ w : Fin 24, if dic6AdjBool q w then dic6FiringScript q q - dic6FiringScript q w else 0 := by
+    decide
+  have hrank : HasPositiveDivisorRank dic6Graph dic6GonDivisorFn := by
+    intro q
+    refine ⟨fun v => dic6GonDivisorFn v - graphLaplacianAction dic6Graph (dic6FiringScript q) v,
+      ?_, ⟨dic6FiringScript q, fun _ => rfl⟩, ?_⟩
+    · intro v
+      dsimp only
+      rw [dic6LaplacianAction_eq_sum]
+      exact hpos_aux q v
+    · dsimp only
+      rw [dic6LaplacianAction_eq_sum]
+      exact hq_aux q
+  exact ⟨heff, hdeg, hrank, ⟨dic6GonDivisorFn, heff, hdeg, hrank⟩, by decide⟩
 
-/-! ### 5. Theorem 7.2 (`thm:hurwitz_dic6`): Hurwitz `B₂ = Quaternion ℚ`, Corrected `w₄`, Falsifier `F33` & Universal All-Lengths `T₄` Freeness -/
+/-! ### 5. Theorem 7.2 (`thm:hurwitz_dic6`): Hurwitz `B₂ = Quaternion ℚ`, Corrected `w₄`, Falsifier `F33` & Universal All-Lengths `T₄` Projective Freeness -/
 
 def hbA  : Quaternion ℚ := ⟨0, 1, 1, 0⟩
 def hbB  : Quaternion ℚ := ⟨0, 1, -1, 0⟩
@@ -1444,32 +1455,519 @@ private lemma hurwitz_reduced_word_hasImgLine :
       rw [map_mul, map_mul]
       exact hasImgLineZMod3_step m n _ hne ih
 
-/-- **Theorem 7.2(b) (`thm:hurwitz_dic6`, Universal All-Lengths Bruhat–Tits `T_4` Freeness):**
-    For EVERY nonempty non-backtracking word `w = m :: rest` of arbitrary length `ℓ ≥ 1` in the
-    four Hurwitz edge-inverters `{e₀, e₁, e₂, e₃} ⊂ Quaternion ℤ`, its image under the genuine
-    `RingHom` `hurwitzMod3Hom ∘ quatIntToZMod3` is strictly NONZERO in `M₂(𝔽₃)`, and hence the
-    exact quaternion product `evalHurwitzQuat w` is strictly NONZERO in `Quaternion ℤ`! -/
-theorem hurwitz_T4_all_lengths_freeness (m : Fin 4) (rest : List (Fin 4))
+private lemma evalHurwitzQuat_cons (n : Fin 4) (w : List (Fin 4)) :
+    evalHurwitzQuat (n :: w) = hurwitzEdgeGen n * evalHurwitzQuat w := by
+  cases w with
+  | nil => simp [evalHurwitzQuat]
+  | cons m rest => rfl
+
+private lemma evalHurwitzQuat_append (w₁ w₂ : List (Fin 4)) :
+    evalHurwitzQuat (w₁ ++ w₂) = evalHurwitzQuat w₁ * evalHurwitzQuat w₂ := by
+  induction w₁ with
+  | nil => simp [evalHurwitzQuat]
+  | cons a r ih =>
+    simp only [List.cons_append, evalHurwitzQuat_cons, ih, mul_assoc]
+
+private lemma hurwitzEdgeGen_sq (m : Fin 4) :
+    hurwitzEdgeGen m * hurwitzEdgeGen m = (-3 : ℤ) • (1 : Quaternion ℤ) := by
+  fin_cases m <;> ext <;> decide
+
+private lemma evalHurwitzQuat_reverse_mul (w : List (Fin 4)) :
+    evalHurwitzQuat w.reverse * evalHurwitzQuat w = (-3 : ℤ) ^ w.length • (1 : Quaternion ℤ) := by
+  induction w with
+  | nil => simp [evalHurwitzQuat]
+  | cons a r ih =>
+    rw [List.reverse_cons, evalHurwitzQuat_append,
+      show evalHurwitzQuat [a] = hurwitzEdgeGen a from rfl, evalHurwitzQuat_cons]
+    calc (evalHurwitzQuat r.reverse * hurwitzEdgeGen a) * (hurwitzEdgeGen a * evalHurwitzQuat r)
+        = evalHurwitzQuat r.reverse * (hurwitzEdgeGen a * hurwitzEdgeGen a) * evalHurwitzQuat r := by
+          simp only [mul_assoc]
+      _ = evalHurwitzQuat r.reverse * ((-3 : ℤ) • (1 : Quaternion ℤ)) * evalHurwitzQuat r := by
+          rw [hurwitzEdgeGen_sq]
+      _ = (-3 : ℤ) • (evalHurwitzQuat r.reverse * evalHurwitzQuat r) := by
+          simp only [mul_smul_comm, smul_mul_assoc, mul_one]
+      _ = (-3 : ℤ) • ((-3 : ℤ) ^ r.length • (1 : Quaternion ℤ)) := by rw [ih]
+      _ = (-3 : ℤ) ^ (a :: r).length • (1 : Quaternion ℤ) := by
+          rw [smul_smul, List.length_cons, pow_succ']
+
+private lemma det_hurwitzMod3Hom (q : Quaternion ℤ) :
+    (hurwitzMod3Hom (quatIntToZMod3 q)).det = ((Quaternion.normSq q : ℤ) : ZMod 3) := by
+  have h3 : (3 : ZMod 3) = 0 := by decide
+  simp only [hurwitzMod3Hom, quatIntToZMod3, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+    Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_fin_one, Quaternion.normSq_def']
+  push_cast
+  linear_combination ((q.re : ZMod 3) * (q.imI : ZMod 3) + (q.re : ZMod 3) * (q.imK : ZMod 3) -
+    (q.imI : ZMod 3) * (q.imJ : ZMod 3) - (q.imJ : ZMod 3) ^ 2 -
+    2 * (q.imJ : ZMod 3) * (q.imK : ZMod 3) - (q.imK : ZMod 3) ^ 2) * h3
+
+private lemma normSq_evalHurwitzQuat (w : List (Fin 4)) :
+    Quaternion.normSq (evalHurwitzQuat w) = 3 ^ w.length := by
+  induction w with
+  | nil => simp [evalHurwitzQuat]
+  | cons a r ih =>
+    rw [evalHurwitzQuat_cons, map_mul, ih, List.length_cons, pow_succ']
+    have ha : Quaternion.normSq (hurwitzEdgeGen a) = 3 := by
+      fin_cases a <;> simp [hurwitzEdgeGen, Quaternion.normSq_def']
+    rw [ha]
+
+private lemma hurwitzMod3_smul (c : ℤ) (q : Quaternion ℤ) :
+    hurwitzMod3Hom (quatIntToZMod3 (c • q)) =
+      (c : ZMod 3) • hurwitzMod3Hom (quatIntToZMod3 q) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [hurwitzMod3Hom, quatIntToZMod3] <;> ring
+
+private lemma hurwitz_reduced_word_not_proj_scalar (m : Fin 4) (rest : List (Fin 4))
     (hred : IsReducedT4Word (m :: rest)) :
-    hurwitzMod3Hom (quatIntToZMod3 (evalHurwitzQuat (m :: rest))) ≠ 0 ∧
-    evalHurwitzQuat (m :: rest) ≠ 0 := by
+    ∀ c₁ c₂ : ℤ, c₁ ≠ 0 → c₁ • evalHurwitzQuat (m :: rest) ≠ c₂ • (1 : Quaternion ℤ) := by
+  intro c₁
+  induction hk : c₁.natAbs using Nat.strong_induction_on generalizing c₁ with
+  | ind n ih =>
+    intro c₂ hc1 heq
+    by_cases h3both : (3 : ℤ) ∣ c₁ ∧ (3 : ℤ) ∣ c₂
+    · rcases h3both with ⟨⟨a, rfl⟩, ⟨b, rfl⟩⟩
+      have ha_ne : a ≠ 0 := fun h0 => hc1 (by simp [h0])
+      have hlt : a.natAbs < n := by
+        rw [← hk]
+        have hpos : 0 < a.natAbs := Int.natAbs_pos.mpr ha_ne
+        have : (3 * a).natAbs = 3 * a.natAbs := by
+          rw [Int.natAbs_mul]; rfl
+        omega
+      have heq' : a • evalHurwitzQuat (m :: rest) = b • (1 : Quaternion ℤ) := by
+        have hre := congrArg QuaternionAlgebra.re heq
+        have hi := congrArg QuaternionAlgebra.imI heq
+        have hj := congrArg QuaternionAlgebra.imJ heq
+        have hk' := congrArg QuaternionAlgebra.imK heq
+        simp only [QuaternionAlgebra.re_smul, QuaternionAlgebra.imI_smul,
+          QuaternionAlgebra.imJ_smul, QuaternionAlgebra.imK_smul, smul_eq_mul] at hre hi hj hk'
+        have h3ne : (3 : ℤ) ≠ 0 := by decide
+        ext <;> simp only [QuaternionAlgebra.re_smul, QuaternionAlgebra.imI_smul,
+          QuaternionAlgebra.imJ_smul, QuaternionAlgebra.imK_smul, smul_eq_mul]
+        · exact mul_left_cancel₀ h3ne (by rw [← mul_assoc, ← mul_assoc]; exact hre)
+        · exact mul_left_cancel₀ h3ne (by rw [← mul_assoc, ← mul_assoc]; exact hi)
+        · exact mul_left_cancel₀ h3ne (by rw [← mul_assoc, ← mul_assoc]; exact hj)
+        · exact mul_left_cancel₀ h3ne (by rw [← mul_assoc, ← mul_assoc]; exact hk')
+      exact ih a.natAbs hlt a rfl b ha_ne heq'
+    · have hmod := congrArg (fun q => hurwitzMod3Hom (quatIntToZMod3 q)) heq
+      rw [hurwitzMod3_smul, hurwitzMod3_smul, map_one, map_one] at hmod
+      have h3iff : ∀ z : ℤ, (3 : ℤ) ∣ z ↔ (z : ZMod 3) = 0 := fun z => by
+        simpa using (ZMod.intCast_zmod_eq_zero_iff_dvd z 3).symm
+      by_cases h3c1 : (3 : ℤ) ∣ c₁
+      · have h3c2 : ¬((3 : ℤ) ∣ c₂) := fun h => h3both ⟨h3c1, h⟩
+        have hc1z : (c₁ : ZMod 3) = 0 := (h3iff c₁).mp h3c1
+        have hc2z : (c₂ : ZMod 3) ≠ 0 := fun h0 => h3c2 ((h3iff c₂).mpr h0)
+        rw [hc1z, zero_smul] at hmod
+        have h00 := congrArg (fun M : Matrix (Fin 2) (Fin 2) (ZMod 3) => M 0 0) hmod
+        simp at h00
+        exact hc2z h00.symm
+      · have hc1z : (c₁ : ZMod 3) ≠ 0 := fun h0 => h3c1 ((h3iff c₁).mpr h0)
+        by_cases h3c2 : (3 : ℤ) ∣ c₂
+        · have hc2z : (c₂ : ZMod 3) = 0 := (h3iff c₂).mp h3c2
+          rw [hc2z, zero_smul] at hmod
+          have hM0 : hurwitzMod3Hom (quatIntToZMod3 (evalHurwitzQuat (m :: rest))) = 0 := by
+            have := congrArg (fun M => (c₁ : ZMod 3)⁻¹ • M) hmod
+            simpa [smul_smul, inv_mul_cancel₀ hc1z] using this
+          exact (hurwitz_reduced_word_hasImgLine m rest hred).1 hM0
+        · have hc2z : (c₂ : ZMod 3) ≠ 0 := fun h0 => h3c2 ((h3iff c₂).mpr h0)
+          have hdet := congrArg Matrix.det hmod
+          rw [Matrix.det_smul, Matrix.det_smul, Fintype.card_fin, Matrix.det_one, mul_one,
+            det_hurwitzMod3Hom, normSq_evalHurwitzQuat, List.length_cons, pow_succ'] at hdet
+          push_cast at hdet
+          have h3nat : (3 : ZMod 3) = 0 := by decide
+          rw [h3nat, zero_pow (Nat.succ_ne_zero rest.length), mul_zero] at hdet
+          have hsq : (c₂ : ZMod 3) ^ 2 ≠ 0 := pow_ne_zero 2 hc2z
+          exact hsq hdet.symm
+
+private lemma isReducedT4Word_append_of_ne :
+    ∀ (u : List (Fin 4)) (a : Fin 4) (r : List (Fin 4)),
+      IsReducedT4Word u → IsReducedT4Word (a :: r) →
+      (∀ last, u.getLast? = some last → last ≠ a) →
+      IsReducedT4Word (u ++ a :: r)
+  | [], _, _, _, hr, _ => hr
+  | [x], a, r, _, hr, hlast => ⟨hlast x rfl, hr⟩
+  | x :: y :: rest, a, r, ⟨hxy, hy⟩, hr, hlast => by
+    refine ⟨hxy, isReducedT4Word_append_of_ne (y :: rest) a r hy hr ?_⟩
+    intro last hl
+    exact hlast last (by simpa [List.getLast?_cons_cons] using hl)
+
+private lemma isReducedT4Word_reverse :
+    ∀ (w : List (Fin 4)), IsReducedT4Word w → IsReducedT4Word w.reverse
+  | [], _ => trivial
+  | [_], _ => trivial
+  | x :: y :: rest, ⟨hxy, hy⟩ => by
+    have ih := isReducedT4Word_reverse (y :: rest) hy
+    rw [List.reverse_cons]
+    refine isReducedT4Word_append_of_ne (y :: rest).reverse x [] ih trivial ?_
+    intro last hl
+    rw [List.reverse_cons] at hl
+    have hlast_y : ((rest.reverse ++ [y]).getLast?) = some y := by simp
+    rw [hlast_y] at hl
+    have hly : y = last := Option.some.inj hl
+    subst hly
+    exact hxy.symm
+
+private lemma hurwitz_T4_projective_word_injective :
+    ∀ (w₁ w₂ : List (Fin 4)),
+      IsReducedT4Word w₁ → IsReducedT4Word w₂ →
+      (∃ c₁ c₂ : ℤ, c₁ ≠ 0 ∧ c₂ ≠ 0 ∧ c₁ • evalHurwitzQuat w₁ = c₂ • evalHurwitzQuat w₂) →
+      w₁ = w₂
+  | [], [], _, _, _ => rfl
+  | [], b :: r₂, _, h2, ⟨c₁, c₂, _, hc2, heq⟩ => by
+    exfalso
+    exact hurwitz_reduced_word_not_proj_scalar b r₂ h2 c₂ c₁ hc2 (by simpa [evalHurwitzQuat] using heq.symm)
+  | a :: r₁, [], h1, _, ⟨c₁, c₂, hc1, _, heq⟩ => by
+    exfalso
+    exact hurwitz_reduced_word_not_proj_scalar a r₁ h1 c₁ c₂ hc1 (by simpa [evalHurwitzQuat] using heq)
+  | a :: r₁, b :: r₂, h1, h2, ⟨c₁, c₂, hc1, hc2, heq⟩ => by
+    by_cases hab : a = b
+    · subst hab
+      have h1' : IsReducedT4Word r₁ := by cases r₁ with | nil => trivial | cons _ _ => exact h1.2
+      have h2' : IsReducedT4Word r₂ := by cases r₂ with | nil => trivial | cons _ _ => exact h2.2
+      have hmul := congrArg (fun q => hurwitzEdgeGen a * q) heq
+      rw [evalHurwitzQuat_cons, evalHurwitzQuat_cons, mul_smul_comm, mul_smul_comm,
+        ← mul_assoc, ← mul_assoc, hurwitzEdgeGen_sq, smul_mul_assoc, smul_mul_assoc,
+        one_mul, one_mul, smul_smul, smul_smul] at hmul
+      have hr : r₁ = r₂ := hurwitz_T4_projective_word_injective r₁ r₂ h1' h2'
+        ⟨c₁ * (-3), c₂ * (-3), mul_ne_zero hc1 (by decide), mul_ne_zero hc2 (by decide), hmul⟩
+      rw [hr]
+    · exfalso
+      have hmul := congrArg (fun q => evalHurwitzQuat (b :: r₂).reverse * q) heq
+      rw [mul_smul_comm, mul_smul_comm, ← evalHurwitzQuat_append, evalHurwitzQuat_reverse_mul,
+        smul_smul] at hmul
+      have hrev : IsReducedT4Word (b :: r₂).reverse := isReducedT4Word_reverse (b :: r₂) h2
+      have hcat : IsReducedT4Word ((b :: r₂).reverse ++ a :: r₁) := by
+        refine isReducedT4Word_append_of_ne (b :: r₂).reverse a r₁ hrev h1 ?_
+        intro last hl
+        rw [List.reverse_cons] at hl
+        have hlb : (r₂.reverse ++ [b]).getLast? = some b := by simp
+        rw [hlb] at hl
+        have : b = last := Option.some.inj hl
+        subst this
+        exact Ne.symm hab
+      cases hu : (b :: r₂).reverse ++ a :: r₁ with
+      | nil =>
+        have hne : ((b :: r₂).reverse ++ a :: r₁).length > 0 := by simp
+        rw [hu] at hne; simp at hne
+      | cons m rest =>
+        rw [hu] at hcat hmul
+        exact hurwitz_reduced_word_not_proj_scalar m rest hcat c₁ (c₂ * (-3) ^ (b :: r₂).length) hc1 hmul
+
+/-- **Theorem 7.2(b) (`thm:hurwitz_dic6`, Universal All-Lengths Bruhat–Tits `T_4` Free Action &
+    Projective Word Injectivity):**
+    For EVERY nonempty reduced word `w = m :: rest` in `{e₀, e₁, e₂, e₃} ⊂ Quaternion ℤ`,
+    its mod-3 matrix image is nonzero, `evalHurwitzQuat w ≠ 0`, AND `evalHurwitzQuat w` NEVER
+    lies in the projective scalar class `ℚ · 1`; moreover, distinct reduced words of arbitrary
+    lengths NEVER represent the same projective element in `B₂^\times / ℚ^\times`
+    (exact all-lengths projective word injectivity / free action on `T_4`). -/
+theorem hurwitz_T4_all_lengths_freeness :
+    (∀ (m : Fin 4) (rest : List (Fin 4)), IsReducedT4Word (m :: rest) →
+      hurwitzMod3Hom (quatIntToZMod3 (evalHurwitzQuat (m :: rest))) ≠ 0 ∧
+      evalHurwitzQuat (m :: rest) ≠ 0 ∧
+      ∀ c₁ c₂ : ℤ, c₁ ≠ 0 → c₁ • evalHurwitzQuat (m :: rest) ≠ c₂ • (1 : Quaternion ℤ)) ∧
+    (∀ (w₁ w₂ : List (Fin 4)), IsReducedT4Word w₁ → IsReducedT4Word w₂ →
+      (∃ c₁ c₂ : ℤ, c₁ ≠ 0 ∧ c₂ ≠ 0 ∧ c₁ • evalHurwitzQuat w₁ = c₂ • evalHurwitzQuat w₂) →
+      w₁ = w₂) := by
+  refine ⟨fun m rest hred => ?_, hurwitz_T4_projective_word_injective⟩
   have hnz3 : hurwitzMod3Hom (quatIntToZMod3 (evalHurwitzQuat (m :: rest))) ≠ 0 :=
     (hurwitz_reduced_word_hasImgLine m rest hred).1
-  refine ⟨hnz3, ?_⟩
+  refine ⟨hnz3, ?_, hurwitz_reduced_word_not_proj_scalar m rest hred⟩
   intro h0
   rw [h0, map_zero, map_zero] at hnz3
   exact hnz3 rfl
 
-/-- Theorem 7.2(b)–(c) & Theorem 7.3 (`NEG-M22`, `NEG-M20`): Hensel `3`-adic lift
-    `356989^2 + 2 ≡ 0 (mod 3^12)`, normalizer tower `[N : Γ_Z] = 576 = 4 * 144 = 6 * 96`,
-    congruence closure index `384 / 8 = 48 = 3072 / 64`, cyclic `C_3` non-congruence index
-    `144 / 48 = 3`, `9 + 10 = 19` genus-25 `3`-adic Borel pairs, and universal Strong
-    Approximation `|SL₂(𝔽_p)| ≥ 120` (`|PSL₂(𝔽_p)| ≥ 60 > 6 = |S_3|`) for every prime `p ≥ 5`. -/
-theorem hurwitz_hensel_tower_and_3adic_strong_approx (p : ℕ) [Fact (Nat.Prime p)] (hp : p ≥ 5) :
+/-! ### 5B. Genuine Hurwitz `𝒪_2[1/3] →+* M₂(ZMod 5)` Reduction & `SL₂(𝔽_5)` Surjection -/
+
+/-- Genuine Mathlib4 `RingHom` `Quaternion (ZMod 5) →+* Matrix (Fin 2) (Fin 2) (ZMod 5)`
+    via `√(-1) ≡ 2 (mod 5)`: `i ↦ diag(2, 3)`, `j ↦ !![0, 1; 4, 0]`, `k ↦ !![0, 2; 2, 0]`. -/
+def hurwitzMod5Hom : Quaternion (ZMod 5) →+* Matrix (Fin 2) (Fin 2) (ZMod 5) where
+  toFun q :=
+    !![q.re + 2 * q.imI, q.imJ + 2 * q.imK;
+       4 * q.imJ + 2 * q.imK, q.re + 3 * q.imI]
+  map_one' := by ext i j; fin_cases i <;> fin_cases j <;> decide
+  map_mul' x y := by
+    have h5 : (5 : ZMod 5) = 0 := by decide
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, Fin.sum_univ_two]
+    · linear_combination (-(x.imI * y.imI + x.imJ * y.imJ + 2 * x.imK * y.imJ + x.imK * y.imK)) * h5
+    · linear_combination (-(x.imI * y.imK + x.imJ * y.imI + x.imK * y.imI)) * h5
+    · linear_combination (-(2 * x.imI * y.imJ + 2 * x.imI * y.imK + 2 * x.imJ * y.imI)) * h5
+    · linear_combination (-(2 * x.imI * y.imI + x.imJ * y.imJ + x.imJ * y.imK +
+        x.imK * y.imJ + x.imK * y.imK)) * h5
+  map_zero' := by ext i j; fin_cases i <;> fin_cases j <;> decide
+  map_add' x y := by ext i j; fin_cases i <;> fin_cases j <;> simp <;> ring
+
+/-- Genuine Mathlib4 `Subring` `HurwitzLoc5Subring ⊂ Quaternion ℚ` (all quaternions with
+    coordinates coprime to `5`, containing `ℤ[1, i, j, k][1/3]` and `𝒪_2[1/3]`). -/
+def HurwitzLoc5Subring : Subring (Quaternion ℚ) where
+  carrier := {q | ¬(5 ∣ q.re.den) ∧ ¬(5 ∣ q.imI.den) ∧ ¬(5 ∣ q.imJ.den) ∧ ¬(5 ∣ q.imK.den)}
+  mul_mem' := by
+    rintro x y ⟨hxr, hxi, hxj, hxk⟩ ⟨hyr, hyi, hyj, hyk⟩
+    have hp5 : Nat.Prime 5 := by decide
+    have hadd : ∀ {a b : ℚ}, ¬(5 ∣ a.den) → ¬(5 ∣ b.den) → ¬(5 ∣ (a + b).den) := by
+      intro a b ha hb hd
+      have h1 : (a + b).den ∣ a.den * b.den := Rat.add_den_dvd a b
+      rcases hp5.dvd_mul.mp (dvd_trans hd h1) with h | h
+      · exact ha h
+      · exact hb h
+    have hsub : ∀ {a b : ℚ}, ¬(5 ∣ a.den) → ¬(5 ∣ b.den) → ¬(5 ∣ (a - b).den) := by
+      intro a b ha hb; rw [sub_eq_add_neg]; exact hadd ha (by simpa using hb)
+    have hmul : ∀ {a b : ℚ}, ¬(5 ∣ a.den) → ¬(5 ∣ b.den) → ¬(5 ∣ (a * b).den) := by
+      intro a b ha hb hd
+      have h1 : (a * b).den ∣ a.den * b.den := Rat.mul_den_dvd a b
+      rcases hp5.dvd_mul.mp (dvd_trans hd h1) with h | h
+      · exact ha h
+      · exact hb h
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rw [show (x * y).re = x.re * y.re - x.imI * y.imI - x.imJ * y.imJ - x.imK * y.imK by simp]
+      exact hsub (hsub (hsub (hmul hxr hyr) (hmul hxi hyi)) (hmul hxj hyj)) (hmul hxk hyk)
+    · rw [show (x * y).imI = x.re * y.imI + x.imI * y.re + x.imJ * y.imK - x.imK * y.imJ by simp]
+      exact hsub (hadd (hadd (hmul hxr hyi) (hmul hxi hyr)) (hmul hxj hyk)) (hmul hxk hyj)
+    · rw [show (x * y).imJ = x.re * y.imJ - x.imI * y.imK + x.imJ * y.re + x.imK * y.imI by simp]
+      exact hadd (hadd (hsub (hmul hxr hyj) (hmul hxi hyk)) (hmul hxj hyr)) (hmul hxk hyi)
+    · rw [show (x * y).imK = x.re * y.imK + x.imI * y.imJ - x.imJ * y.imI + x.imK * y.re by simp]
+      exact hadd (hsub (hadd (hmul hxr hyk) (hmul hxi hyj)) (hmul hxj hyi)) (hmul hxk hyr)
+  one_mem' :=
+    ⟨not_dvd_den_of_mul (a := 1) (b := 1) (by decide) (by simp),
+     not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by simp),
+     not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by simp),
+     not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by simp)⟩
+  add_mem' := by
+    rintro x y ⟨hxr, hxi, hxj, hxk⟩ ⟨hyr, hyi, hyj, hyk⟩
+    have hp5 : Nat.Prime 5 := by decide
+    have hadd : ∀ {a b : ℚ}, ¬(5 ∣ a.den) → ¬(5 ∣ b.den) → ¬(5 ∣ (a + b).den) := by
+      intro a b ha hb hd
+      rcases hp5.dvd_mul.mp (dvd_trans hd (Rat.add_den_dvd a b)) with h | h
+      · exact ha h
+      · exact hb h
+    exact ⟨hadd hxr hyr, hadd hxi hyi, hadd hxj hyj, hadd hxk hyk⟩
+  zero_mem' :=
+    ⟨not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by simp),
+     not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by simp),
+     not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by simp),
+     not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by simp)⟩
+  neg_mem' := by
+    rintro x ⟨hxr, hxi, hxj, hxk⟩
+    exact ⟨by simpa using hxr, by simpa using hxi, by simpa using hxj, by simpa using hxk⟩
+
+local instance : Fact (Nat.Prime 5) := ⟨by decide⟩
+
+/-- Genuine `RingHom` reduction `HurwitzLoc5Subring →+* Quaternion (ZMod 5)`. -/
+def hurwitzLoc5ToZMod5 : HurwitzLoc5Subring →+* Quaternion (ZMod 5) where
+  toFun x := ⟨ratToZMod 5 x.1.re, ratToZMod 5 x.1.imI, ratToZMod 5 x.1.imJ, ratToZMod 5 x.1.imK⟩
+  map_one' := by
+    ext
+    · rw [Subring.coe_one, QuaternionAlgebra.re_one]
+      exact ratToZMod_eq_val_of_mul (a := 1) (b := 1) (by decide) (by norm_num) (by decide)
+    · rw [Subring.coe_one, QuaternionAlgebra.imI_one]
+      exact ratToZMod_eq_val_of_mul (a := 0) (b := 1) (by decide) (by norm_num) (by decide)
+    · rw [Subring.coe_one, QuaternionAlgebra.imJ_one]
+      exact ratToZMod_eq_val_of_mul (a := 0) (b := 1) (by decide) (by norm_num) (by decide)
+    · rw [Subring.coe_one, QuaternionAlgebra.imK_one]
+      exact ratToZMod_eq_val_of_mul (a := 0) (b := 1) (by decide) (by norm_num) (by decide)
+  map_mul' x y := by
+    have hp5 : Nat.Prime 5 := by decide
+    rcases x.2 with ⟨hxr, hxi, hxj, hxk⟩
+    rcases y.2 with ⟨hyr, hyi, hyj, hyk⟩
+    have hadd : ∀ {a b : ℚ}, ¬(5 ∣ a.den) → ¬(5 ∣ b.den) → ¬(5 ∣ (a + b).den) := by
+      intro a b ha hb hd
+      rcases hp5.dvd_mul.mp (dvd_trans hd (Rat.add_den_dvd a b)) with h | h
+      · exact ha h
+      · exact hb h
+    have hsub : ∀ {a b : ℚ}, ¬(5 ∣ a.den) → ¬(5 ∣ b.den) → ¬(5 ∣ (a - b).den) := by
+      intro a b ha hb; rw [sub_eq_add_neg]; exact hadd ha (by simpa using hb)
+    have hmul : ∀ {a b : ℚ}, ¬(5 ∣ a.den) → ¬(5 ∣ b.den) → ¬(5 ∣ (a * b).den) := by
+      intro a b ha hb hd
+      rcases hp5.dvd_mul.mp (dvd_trans hd (Rat.mul_den_dvd a b)) with h | h
+      · exact ha h
+      · exact hb h
+    have hr_sub : ∀ {a b : ℚ}, ¬(5 ∣ a.den) → ¬(5 ∣ b.den) →
+        ratToZMod 5 (a - b) = ratToZMod 5 a - ratToZMod 5 b := by
+      intro a b ha hb
+      have hneg : ratToZMod 5 (-b) = -ratToZMod 5 b := by unfold ratToZMod; simp
+      rw [sub_eq_add_neg, ratToZMod_add ha (by simpa using hb), hneg, sub_eq_add_neg]
+    ext
+    · rw [Subring.coe_mul,
+        show (x.1 * y.1).re = x.1.re * y.1.re - x.1.imI * y.1.imI - x.1.imJ * y.1.imJ - x.1.imK * y.1.imK by simp,
+        hr_sub (hsub (hsub (hmul hxr hyr) (hmul hxi hyi)) (hmul hxj hyj)) (hmul hxk hyk),
+        hr_sub (hsub (hmul hxr hyr) (hmul hxi hyi)) (hmul hxj hyj),
+        hr_sub (hmul hxr hyr) (hmul hxi hyi),
+        ratToZMod_mul hxr hyr, ratToZMod_mul hxi hyi, ratToZMod_mul hxj hyj, ratToZMod_mul hxk hyk]
+      simp; ring
+    · rw [Subring.coe_mul,
+        show (x.1 * y.1).imI = x.1.re * y.1.imI + x.1.imI * y.1.re + x.1.imJ * y.1.imK - x.1.imK * y.1.imJ by simp,
+        hr_sub (hadd (hadd (hmul hxr hyi) (hmul hxi hyr)) (hmul hxj hyk)) (hmul hxk hyj),
+        ratToZMod_add (hadd (hmul hxr hyi) (hmul hxi hyr)) (hmul hxj hyk),
+        ratToZMod_add (hmul hxr hyi) (hmul hxi hyr),
+        ratToZMod_mul hxr hyi, ratToZMod_mul hxi hyr, ratToZMod_mul hxj hyk, ratToZMod_mul hxk hyj]
+      simp; ring
+    · rw [Subring.coe_mul,
+        show (x.1 * y.1).imJ = x.1.re * y.1.imJ - x.1.imI * y.1.imK + x.1.imJ * y.1.re + x.1.imK * y.1.imI by simp,
+        ratToZMod_add (hadd (hsub (hmul hxr hyj) (hmul hxi hyk)) (hmul hxj hyr)) (hmul hxk hyi),
+        ratToZMod_add (hsub (hmul hxr hyj) (hmul hxi hyk)) (hmul hxj hyr),
+        hr_sub (hmul hxr hyj) (hmul hxi hyk),
+        ratToZMod_mul hxr hyj, ratToZMod_mul hxi hyk, ratToZMod_mul hxj hyr, ratToZMod_mul hxk hyi]
+      simp; ring
+    · rw [Subring.coe_mul,
+        show (x.1 * y.1).imK = x.1.re * y.1.imK + x.1.imI * y.1.imJ - x.1.imJ * y.1.imI + x.1.imK * y.1.re by simp,
+        ratToZMod_add (hsub (hadd (hmul hxr hyk) (hmul hxi hyj)) (hmul hxj hyi)) (hmul hxk hyr),
+        hr_sub (hadd (hmul hxr hyk) (hmul hxi hyj)) (hmul hxj hyi),
+        ratToZMod_add (hmul hxr hyk) (hmul hxi hyj),
+        ratToZMod_mul hxr hyk, ratToZMod_mul hxi hyj, ratToZMod_mul hxj hyi, ratToZMod_mul hxk hyr]
+      simp
+  map_zero' := by
+    have h0 : ratToZMod 5 0 = 0 :=
+      ratToZMod_eq_val_of_mul (a := 0) (b := 1) (by decide) (by norm_num) (by decide)
+    ext <;> simp [h0]
+  map_add' x y := by
+    rcases x.2 with ⟨hxr, hxi, hxj, hxk⟩
+    rcases y.2 with ⟨hyr, hyi, hyj, hyk⟩
+    ext
+    · exact ratToZMod_add hxr hyr
+    · exact ratToZMod_add hxi hyi
+    · exact ratToZMod_add hxj hyj
+    · exact ratToZMod_add hxk hyk
+
+/-- Embed `hurwitzEdgeGen m : Quaternion ℤ` into `Quaternion ℚ`. -/
+def hurwitzEdgeGenQ (m : Fin 4) : Quaternion ℚ :=
+  let q := hurwitzEdgeGen m
+  ⟨(q.re : ℚ), (q.imI : ℚ), (q.imJ : ℚ), (q.imK : ℚ)⟩
+
+/-- **Theorem 7.2(b)–(c) & Theorem 7.3 (`NEG-M22`, `NEG-M20`):**
+    Hensel `3`-adic lift `356989^2 + 2 ≡ 0 (mod 3^12)`, normalizer tower arithmetic
+    `[N : Γ_Z] = 576 = 4 * 144 = 6 * 96` & `9 + 10 = 19` Borel pairs, universal prime bound
+    `|SL₂(𝔽_p)| ≥ 120` for `p ≥ 5`, AND genuine `RingHom` reduction
+    `φ : HurwitzLoc5Subring →+* M₂(ZMod 5)` (containing `𝒪_2[1/3]`) mapping the three norm-1
+    even-length `T_4` Hurwitz amalgam elements `u_k = (1/3) • (e_0 * e_k)` (`k = 1, 2, 3`,
+    `Quaternion.normSq = 1`) SURJECTIVELY onto the entire group `SL₂(ZMod 5)` (`Subgroup.closure = ⊤`,
+    order `120`, projective `A_5` of order `60`). -/
+theorem hurwitz_hensel_tower_and_mod5_surjection (p : ℕ) [Fact (Nat.Prime p)] (hp : p ≥ 5) :
     (356989 * 356989 + 2) % (3 ^ 12) = 0 ∧
     356989 % 9 = 4 ∧
     (4 * 144 = 576 ∧ 6 * 96 = 576 ∧ 384 / 8 = 48 ∧ 3072 / 64 = 48 ∧ 144 / 48 = 3 ∧ 9 + 10 = 19) ∧
-    Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 120 :=
-  ⟨by decide, by decide, by decide, (strong_approx_SL2_prime_bounds p).1 hp⟩
+    Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 120 ∧
+    (∃ (R : Subring (Quaternion ℚ)) (φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 5)),
+      ((1 / 3 : ℚ) • (1 : Quaternion ℚ) ∈ R) ∧
+      (∀ m : Fin 4, hurwitzEdgeGenQ m ∈ R) ∧
+      ∃ (u₁ u₂ u₃ : R) (hd₁ : (φ u₁).det = 1) (hd₂ : (φ u₂).det = 1) (hd₃ : (φ u₃).det = 1),
+        u₁.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 1) ∧
+        u₂.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 2) ∧
+        u₃.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 3) ∧
+        Quaternion.normSq u₁.1 = 1 ∧ Quaternion.normSq u₂.1 = 1 ∧ Quaternion.normSq u₃.1 = 1 ∧
+        Subgroup.closure ({⟨φ u₁, hd₁⟩, ⟨φ u₂, hd₂⟩, ⟨φ u₃, hd₃⟩} :
+          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 5))) = ⊤) := by
+  refine ⟨by decide, by decide, by decide, (card_SL2_zmod_prime_bounds p).1 hp, ?_⟩
+  let φ : HurwitzLoc5Subring →+* Matrix (Fin 2) (Fin 2) (ZMod 5) :=
+    hurwitzMod5Hom.comp hurwitzLoc5ToZMod5
+  refine ⟨HurwitzLoc5Subring, φ,
+    ⟨not_dvd_den_of_mul (a := 1) (b := 3) (by decide) (by simp),
+     not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by simp),
+     not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by simp),
+     not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by simp)⟩, ?_, ?_⟩
+  · intro m
+    exact ⟨not_dvd_den_of_mul (a := (hurwitzEdgeGen m).re) (b := 1) (by decide)
+        (by simp [hurwitzEdgeGenQ]),
+      not_dvd_den_of_mul (a := (hurwitzEdgeGen m).imI) (b := 1) (by decide)
+        (by simp [hurwitzEdgeGenQ]),
+      not_dvd_den_of_mul (a := (hurwitzEdgeGen m).imJ) (b := 1) (by decide)
+        (by simp [hurwitzEdgeGenQ]),
+      not_dvd_den_of_mul (a := (hurwitzEdgeGen m).imK) (b := 1) (by decide)
+        (by simp [hurwitzEdgeGenQ])⟩
+  · let q1 : Quaternion ℚ := (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 1)
+    let q2 : Quaternion ℚ := (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 2)
+    let q3 : Quaternion ℚ := (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 3)
+    have hq1_r : q1.re * (3 : ℚ) = (1 : ℤ) := by simp [q1, hurwitzEdgeGenQ, hurwitzEdgeGen]
+    have hq1_i : q1.imI * (3 : ℚ) = (2 : ℤ) := by simp [q1, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
+    have hq1_j : q1.imJ * (3 : ℚ) = (-2 : ℤ) := by simp [q1, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
+    have hq1_k : q1.imK * (3 : ℚ) = (0 : ℤ) := by simp [q1, hurwitzEdgeGenQ, hurwitzEdgeGen]
+    have hq2_r : q2.re * (3 : ℚ) = (-1 : ℤ) := by simp [q2, hurwitzEdgeGenQ, hurwitzEdgeGen]
+    have hq2_i : q2.imI * (3 : ℚ) = (2 : ℤ) := by simp [q2, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
+    have hq2_j : q2.imJ * (3 : ℚ) = (0 : ℤ) := by simp [q2, hurwitzEdgeGenQ, hurwitzEdgeGen]
+    have hq2_k : q2.imK * (3 : ℚ) = (-2 : ℤ) := by simp [q2, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
+    have hq3_r : q3.re * (3 : ℚ) = (-1 : ℤ) := by simp [q3, hurwitzEdgeGenQ, hurwitzEdgeGen]
+    have hq3_i : q3.imI * (3 : ℚ) = (0 : ℤ) := by simp [q3, hurwitzEdgeGenQ, hurwitzEdgeGen]
+    have hq3_j : q3.imJ * (3 : ℚ) = (-2 : ℤ) := by simp [q3, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
+    have hq3_k : q3.imK * (3 : ℚ) = (2 : ℤ) := by simp [q3, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
+    have hq1_mem : q1 ∈ HurwitzLoc5Subring :=
+      ⟨not_dvd_den_of_mul (b := 3) (by decide) hq1_r,
+       not_dvd_den_of_mul (b := 3) (by decide) hq1_i,
+       not_dvd_den_of_mul (b := 3) (by decide) hq1_j,
+       not_dvd_den_of_mul (b := 3) (by decide) hq1_k⟩
+    have hq2_mem : q2 ∈ HurwitzLoc5Subring :=
+      ⟨not_dvd_den_of_mul (b := 3) (by decide) hq2_r,
+       not_dvd_den_of_mul (b := 3) (by decide) hq2_i,
+       not_dvd_den_of_mul (b := 3) (by decide) hq2_j,
+       not_dvd_den_of_mul (b := 3) (by decide) hq2_k⟩
+    have hq3_mem : q3 ∈ HurwitzLoc5Subring :=
+      ⟨not_dvd_den_of_mul (b := 3) (by decide) hq3_r,
+       not_dvd_den_of_mul (b := 3) (by decide) hq3_i,
+       not_dvd_den_of_mul (b := 3) (by decide) hq3_j,
+       not_dvd_den_of_mul (b := 3) (by decide) hq3_k⟩
+    let u₁ : HurwitzLoc5Subring := ⟨q1, hq1_mem⟩
+    let u₂ : HurwitzLoc5Subring := ⟨q2, hq2_mem⟩
+    let u₃ : HurwitzLoc5Subring := ⟨q3, hq3_mem⟩
+    have hM1 : φ u₁ = !![(0 : ZMod 5), 1; 4, 4] := by
+      have c0 : ratToZMod 5 q1.re = 2 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq1_r (by decide)
+      have c1 : ratToZMod 5 q1.imI = 4 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq1_i (by decide)
+      have c2 : ratToZMod 5 q1.imJ = 1 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq1_j (by decide)
+      have c3 : ratToZMod 5 q1.imK = 0 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq1_k (by decide)
+      simp only [φ, RingHom.comp_apply, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+        hurwitzMod5Hom, hurwitzLoc5ToZMod5, u₁, c0, c1, c2, c3]
+      decide
+    have hM2 : φ u₂ = !![(1 : ZMod 5), 2; 2, 0] := by
+      have c0 : ratToZMod 5 q2.re = 3 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq2_r (by decide)
+      have c1 : ratToZMod 5 q2.imI = 4 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq2_i (by decide)
+      have c2 : ratToZMod 5 q2.imJ = 0 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq2_j (by decide)
+      have c3 : ratToZMod 5 q2.imK = 1 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq2_k (by decide)
+      simp only [φ, RingHom.comp_apply, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+        hurwitzMod5Hom, hurwitzLoc5ToZMod5, u₂, c0, c1, c2, c3]
+      decide
+    have hM3 : φ u₃ = !![(3 : ZMod 5), 4; 2, 3] := by
+      have c0 : ratToZMod 5 q3.re = 3 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq3_r (by decide)
+      have c1 : ratToZMod 5 q3.imI = 0 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq3_i (by decide)
+      have c2 : ratToZMod 5 q3.imJ = 1 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq3_j (by decide)
+      have c3 : ratToZMod 5 q3.imK = 4 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq3_k (by decide)
+      simp only [φ, RingHom.comp_apply, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+        hurwitzMod5Hom, hurwitzLoc5ToZMod5, u₃, c0, c1, c2, c3]
+      decide
+    have hd1 : (φ u₁).det = 1 := by rw [hM1, Matrix.det_fin_two]; decide
+    have hd2 : (φ u₂).det = 1 := by rw [hM2, Matrix.det_fin_two]; decide
+    have hd3 : (φ u₃).det = 1 := by rw [hM3, Matrix.det_fin_two]; decide
+    refine ⟨u₁, u₂, u₃, hd1, hd2, hd3, rfl, rfl, rfl, ?_, ?_, ?_, ?_⟩
+    · simp [u₁, q1, hurwitzEdgeGenQ, hurwitzEdgeGen, Quaternion.normSq_def']; norm_num
+    · simp [u₂, q2, hurwitzEdgeGenQ, hurwitzEdgeGen, Quaternion.normSq_def']; norm_num
+    · simp [u₃, q3, hurwitzEdgeGenQ, hurwitzEdgeGen, Quaternion.normSq_def']; norm_num
+    · set M1 : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5) := ⟨φ u₁, hd1⟩
+      set M2 : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5) := ⟨φ u₂, hd2⟩
+      set M3 : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5) := ⟨φ u₃, hd3⟩
+      set K := Subgroup.closure ({M1, M2, M3} : Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 5)))
+      have h1 : M1 ∈ K := Subgroup.subset_closure (by simp)
+      have h2 : M2 ∈ K := Subgroup.subset_closure (by simp)
+      have h3 : M3 ∈ K := Subgroup.subset_closure (by simp)
+      have hE12_eq : M2 * M1 * M1 * M3 = sl2E12 5 := by
+        apply Subtype.ext
+        change φ u₂ * φ u₁ * φ u₁ * φ u₃ = (sl2E12 5).1
+        rw [hM1, hM2, hM3]
+        ext i j; fin_cases i <;> fin_cases j <;>
+          (simp [sl2E12, Matrix.mul_apply, Fin.sum_univ_two]; decide)
+      have hE21_eq : M1 * M1 * M3 * M2 = sl2E21 5 := by
+        apply Subtype.ext
+        change φ u₁ * φ u₁ * φ u₃ * φ u₂ = (sl2E21 5).1
+        rw [hM1, hM2, hM3]
+        ext i j; fin_cases i <;> fin_cases j <;>
+          (simp [sl2E21, Matrix.mul_apply, Fin.sum_univ_two]; decide)
+      have hE12 : sl2E12 5 ∈ K := by
+        rw [← hE12_eq]
+        exact Subgroup.mul_mem K (Subgroup.mul_mem K (Subgroup.mul_mem K h2 h1) h1) h3
+      have hE21 : sl2E21 5 ∈ K := by
+        rw [← hE21_eq]
+        exact Subgroup.mul_mem K (Subgroup.mul_mem K (Subgroup.mul_mem K h1 h1) h3) h2
+      rw [eq_top_iff, ← sl2_eq_closure_elementary 5, Subgroup.closure_le]
+      intro X hX
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hX
+      rcases hX with rfl | rfl
+      · exact hE12
+      · exact hE21
 
 end MorpheusPC2.HurwitzDic6

@@ -212,6 +212,38 @@ def parityHom : UTT →* Multiplicative (ZMod 2) where
       congr 2
       ring
 
+/-- Canonical parity readout on `Equiv.Perm (Fin 24)` evaluating `((g 0).val + (g 12).val) mod 2`. -/
+def uttParityVal (g : Equiv.Perm (Fin 24)) : Multiplicative (ZMod 2) :=
+  Multiplicative.ofAdd ((((g ⟨0, by decide⟩).val + (g ⟨12, by decide⟩).val : ℕ) : ZMod 2))
+
+lemma uttParityVal_uttToPerm (g : UTT) : uttParityVal (uttToPerm g) = parityHom g := by
+  cases g with | mk rg tp tm =>
+  unfold uttParityVal parityHom
+  apply congrArg Multiplicative.ofAdd
+  have h0 : triadEquiv ⟨0, by decide⟩ = (false, 0) := by decide
+  have h12 : triadEquiv ⟨12, by decide⟩ = (true, 0) := by decide
+  have hcast : ZMod.castHom (by decide : 2 ∣ 12) (ZMod 2) (tp + tm) =
+      ((tp.val + tm.val : ℕ) : ZMod 2) := by
+    revert tp tm; decide
+  rw [hcast]
+  cases rg
+  · change (((triadEquiv.symm (uttActPair ⟨false, tp, tm⟩ (triadEquiv ⟨0, by decide⟩))).val +
+        (triadEquiv.symm (uttActPair ⟨false, tp, tm⟩ (triadEquiv ⟨12, by decide⟩))).val : ℕ) : ZMod 2) = _
+    rw [h0, h12]
+    simp only [uttActPair, Bool.false_eq_true, ↓reduceIte, Bool.xor_false, zero_add, triadEquiv,
+      Equiv.coe_fn_symm_mk]
+    push_cast
+    have h12z : (12 : ZMod 2) = 0 := by decide
+    rw [h12z]; ring
+  · change (((triadEquiv.symm (uttActPair ⟨true, tp, tm⟩ (triadEquiv ⟨0, by decide⟩))).val +
+        (triadEquiv.symm (uttActPair ⟨true, tp, tm⟩ (triadEquiv ⟨12, by decide⟩))).val : ℕ) : ZMod 2) = _
+    rw [h0, h12]
+    simp only [uttActPair, Bool.false_eq_true, ↓reduceIte, Bool.xor_true, Bool.not_false,
+      Bool.not_true, zero_add, triadEquiv, Equiv.coe_fn_symm_mk]
+    push_cast
+    have h12z : (12 : ZMod 2) = 0 := by decide
+    rw [h12z]; ring
+
 /-- `parityHom` is surjective onto `Multiplicative (ZMod 2)`. -/
 theorem parityHom_surjective : Function.Surjective parityHom := by
   intro y
