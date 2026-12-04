@@ -1,0 +1,1086 @@
+//! Pure-Rust Palomar Registry static verifier, 6/6 adversarial trap suite (`P1`–`P6`),
+//! and live sandboxed `bwrap` 3-kernel / 6-kernel `lake comparator` runner.
+
+use std::collections::BTreeSet;
+use std::env;
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use crate::json::{parse_json, JsonVal};
+use crate::lean_lex::{
+    extract_imports, extract_lean_declarations, find_forbidden_tokens, has_module_header,
+    iter_lean_files, physical_lines, strip_lean_comments_preserve_newlines,
+    MAX_LEAN_PHYSICAL_LINES,
+};
+use crate::ledger::build_elan_path;
+use crate::yaml::{find_template_sentinels, parse_simple_yaml};
+
+pub const MAX_CHALLENGE_LINES: usize = 1_000;
+pub const MAX_CHALLENGE_BYTES: usize = 100 * 1024;
+pub const ALLOWED_AXIOMS: &[&str] = &["propext", "Quot.sound", "Classical.choice"];
+pub const ALLOWED_CHALLENGE_IMPORT_PREFIXES: &[&str] =
+    &["Mathlib", "Std", "Lean", "Init", "Batteries", "Aesop", "Qq"];
+pub const ALLOWED_SOURCE_RELATIONSHIPS: &[&str] = &[
+    "formalizes",
+    "adapts",
+    "independently-proves",
+    "background",
+    "other",
+];
+pub const ALLOWED_AUTOMATION_METHODS: &[&str] =
+    &["manual", "copilot", "agent", "autonomous", "other"];
+
+pub fn check_repo_lean_sources(root: &Path) -> (bool, String, Vec<String>) {
+    let files = match iter_lean_files(root, true) {
+        Ok(f) => f,
+        Err(e) => return (false, e.clone(), vec![e]),
+    };
+    if files.is_empty() {
+        let msg = "No .lean source files found".to_string();
+        return (false, msg.clone(), vec![msg]);
+    }
+
+    let mut errors = Vec::new();
+    let mut max_lines = 0usize;
+
+    for path in &files {
+        let rel = path
+            .strip_prefix(root)
+            .unwrap_or(path)
+            .to_string_lossy()
+            .replace('\\', "/");
+        let meta = match fs::symlink_metadata(path) {
+            Ok(m) => m,
+            Err(e) => {
+                errors.push(format!("{}: stat failed ({})", rel, e));
+                continue;
+            }
+        };
+        if meta.file_type().is_symlink() {
+            errors.push(format!("{}: symlink not allowed by Palomar source policy", rel));
+            continue;
+        }
+        let raw = match fs::read(path) {
+            Ok(b) => b,
+            Err(e) => {
+                errors.push(format!("{}: read failed ({})", rel, e));
+                continue;
+            }
+        };
+        let text = match String::from_utf8(raw) {
+            Ok(s) => s,
+            Err(_) => {
+                errors.push(format!("{}: invalid UTF-8", rel));
+                continue;
+            }
+        };
+        let fname = path.file_name().and_then(|s| s.to_str()).unwrap_or("");
+        if fname != "lakefile.lean" && !has_module_header(&text) {
+            errors.push(format!("{}: missing Lean 4 `module` header keyword", rel));
+        }
+        let lines = physical_lines(&text);
+        if lines > max_lines {
+            max_lines = lines;
+        }
+        if lines > MAX_LEAN_PHYSICAL_LINES {
+            errors.push(format!(
+                "{}: {} lines exceeds Palomar {}-line limit",
+                rel, lines, MAX_LEAN_PHYSICAL_LINES
+            ));
+        }
+    }
+
+    if !errors.is_empty() {
+        let summary = errors.iter().take(5).cloned().collect::<Vec<_>>().join("; ");
+        return (false, summary, errors);
+    }
+    (
+        true,
+        format!(
+            "{}/{} .lean files use `module` header, 0 symlinks, max {}/{} lines",
+            files.len(),
+            files.len(),
+            max_lines,
+            MAX_LEAN_PHYSICAL_LINES
+        ),
+        Vec::new(),
+    )
+}
+
+pub fn check_comparator_config_obj(cfg: &JsonVal, label: &str) -> Vec<String> {
+    let mut errors = Vec::new();
+    if cfg.as_obj().is_err() {
+        return vec![format!("{}: top-level value must be a JSON object", label)];
+    }
+    if cfg.contains_key("external_kernels") {
+        errors.push(format!(
+            "{}: submitter `external_kernels` is forbidden by Palomar policy",
+            label
+        ));
+    }
+    if cfg.contains_key("enable_nanoda") {
+        errors.push(format!(
+            "{}: deprecated submitter `enable_nanoda` must be omitted",
+            label
+        ));
+    }
+    for req in &["challenge_module", "solution_module", "theorem_names", "permitted_axioms"] {
+        if !cfg.contains_key(req) {
+            errors.push(format!("{}: missing required field `{}`", label, req));
+        }
+    }
+    if cfg
+        .get("challenge_module")
+        .and_then(|v| v.as_str().ok())
+        .map(|s| s.is_empty())
+        .unwrap_or(true)
+    {
+        errors.push(format!(
+            "{}: `challenge_module` must be a nonempty string",
+            label
+        ));
+    }
+    if cfg
+        .get("solution_module")
+        .and_then(|v| v.as_str().ok())
+        .map(|s| s.is_empty())
+        .unwrap_or(true)
+    {
+        errors.push(format!(
+            "{}: `solution_module` must be a nonempty string",
+            label
+        ));
+    }
+    match cfg.get("theorem_names").and_then(|v| v.as_arr().ok()) {
+        Some(arr)
+            if !arr.is_empty()
+                && arr
+                    .iter()
+                    .all(|t| t.as_str().map(|s| !s.is_empty()).unwrap_or(false)) =>
+        {
+            let uniq: BTreeSet<&str> = arr.iter().filter_map(|t| t.as_str().ok()).collect();
+            if uniq.len() != arr.len() {
+                errors.push(format!("{}: duplicate entries in `theorem_names`", label));
+            }
+        }
+        _ => errors.push(format!(
+            "{}: `theorem_names` must be a nonempty list of strings",
+            label
+        )),
+    }
+    match cfg.get("permitted_axioms").and_then(|v| v.as_arr().ok()) {
+        Some(arr) if arr.iter().all(|a| a.as_str().is_ok()) => {
+            let bad: Vec<&str> = arr
+                .iter()
+                .filter_map(|a| a.as_str().ok())
+                .filter(|a| !ALLOWED_AXIOMS.contains(a))
+                .collect();
+            if !bad.is_empty() {
+                errors.push(format!(
+                    "{}: non-standard permitted_axioms {:?}",
+                    label, bad
+                ));
+            }
+        }
+        _ => errors.push(format!(
+            "{}: `permitted_axioms` must be a list of strings",
+            label
+        )),
+    }
+    if let Some(defs) = cfg.get("definition_names") {
+        match defs.as_arr() {
+            Ok(arr) if arr.iter().all(|d| d.as_str().is_ok()) => {}
+            _ => errors.push(format!(
+                "{}: `definition_names` must be a list of strings",
+                label
+            )),
+        }
+    }
+    errors
+}
+
+pub fn check_challenge_text(
+    text: &str,
+    raw_bytes_len: usize,
+    expected_theorems: &[String],
+    label: &str,
+) -> Vec<String> {
+    let mut errors = Vec::new();
+    if !has_module_header(text) {
+        errors.push(format!("{}: missing Lean 4 `module` header", label));
+    }
+    let lines = physical_lines(text);
+    if lines > MAX_CHALLENGE_LINES {
+        errors.push(format!(
+            "{}: {} lines exceeds Palomar {}-line challenge limit",
+            label, lines, MAX_CHALLENGE_LINES
+        ));
+    }
+    if raw_bytes_len > MAX_CHALLENGE_BYTES {
+        errors.push(format!(
+            "{}: {} bytes exceeds Palomar {}-byte challenge limit",
+            label, raw_bytes_len, MAX_CHALLENGE_BYTES
+        ));
+    }
+    let code = strip_lean_comments_preserve_newlines(text);
+    let imports = extract_imports(&code);
+    if imports.is_empty() {
+        errors.push(format!("{}: no imports found", label));
+    }
+    for imp in &imports {
+        let top = imp.split('.').next().unwrap_or("");
+        if !ALLOWED_CHALLENGE_IMPORT_PREFIXES.contains(&top) {
+            errors.push(format!(
+                "{}: non-Mathlib/core import `{}` forbidden in Challenge surface",
+                label, imp
+            ));
+        }
+    }
+    for tok in find_forbidden_tokens(&code, &["admit", "native_decide", "unsafe", "axiom"], false) {
+        errors.push(format!("{}: forbidden token `{}`", label, tok));
+    }
+    let decls = extract_lean_declarations(text);
+    let missing: Vec<&String> = expected_theorems
+        .iter()
+        .filter(|t| !decls.contains(*t))
+        .collect();
+    if !missing.is_empty() {
+        errors.push(format!(
+            "{}: missing comparator theorem(s): {:?}",
+            label,
+            &missing[..missing.len().min(5)]
+        ));
+    }
+    errors
+}
+
+pub fn check_solution_text(
+    text: &str,
+    expected_theorems: &[String],
+    label: &str,
+) -> Vec<String> {
+    let mut errors = Vec::new();
+    if !has_module_header(text) {
+        errors.push(format!("{}: missing Lean 4 `module` header", label));
+    }
+    let code = strip_lean_comments_preserve_newlines(text);
+    for tok in find_forbidden_tokens(
+        &code,
+        &["sorry", "admit", "native_decide", "unsafe", "axiom"],
+        false,
+    ) {
+        errors.push(format!("{}: forbidden token `{}`", label, tok));
+    }
+    let decls = extract_lean_declarations(text);
+    let missing: Vec<&String> = expected_theorems
+        .iter()
+        .filter(|t| !decls.contains(*t))
+        .collect();
+    if !missing.is_empty() {
+        errors.push(format!(
+            "{}: missing comparator theorem(s): {:?}",
+            label,
+            &missing[..missing.len().min(5)]
+        ));
+    }
+    errors
+}
+
+fn is_valid_arxiv_cat(s: &str) -> bool {
+    if s.is_empty() {
+        return false;
+    }
+    match s.split_once('.') {
+        None => s.bytes().all(|b| b.is_ascii_lowercase() || b == b'-'),
+        Some((a, b)) => {
+            !a.is_empty()
+                && !b.is_empty()
+                && a.bytes().all(|c| c.is_ascii_lowercase() || c == b'-')
+                && b.bytes().all(|c| c.is_ascii_alphabetic() || c == b'-')
+        }
+    }
+}
+
+fn is_valid_msc2020(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() == 5
+        && b[0].is_ascii_digit()
+        && b[1].is_ascii_digit()
+        && b[2].is_ascii_uppercase()
+        && b[3].is_ascii_digit()
+        && b[4].is_ascii_digit()
+}
+
+pub fn check_formalization_yaml_doc(
+    doc: &JsonVal,
+    expected_license: &str,
+    comparator_theorems: Option<&BTreeSet<String>>,
+    label: &str,
+) -> Vec<String> {
+    let mut errors = Vec::new();
+    if doc.as_obj().is_err() {
+        return vec![format!("{}: top-level document must be a mapping", label)];
+    }
+    if doc.get("version").and_then(|v| v.as_str().ok()) != Some("v0.4") {
+        errors.push(format!(
+            "{}: version must be 'v0.4', got {:?}",
+            label,
+            doc.get("version")
+        ));
+    }
+    let mut sentinels = Vec::new();
+    find_template_sentinels(doc, "$", &mut sentinels);
+    if !sentinels.is_empty() {
+        errors.push(format!(
+            "{}: unreplaced TEMPLATE sentinel(s) at {:?}",
+            label,
+            &sentinels[..sentinels.len().min(5)]
+        ));
+    }
+    for sec in &[
+        "project",
+        "classification",
+        "sources",
+        "status",
+        "automation",
+        "fidelity",
+        "review",
+        "alignment",
+    ] {
+        if !doc.contains_key(sec) {
+            errors.push(format!("{}: missing section `{}`", label, sec));
+        }
+    }
+
+    if let Some(proj) = doc.get("project") {
+        if proj.as_obj().is_ok() {
+            if proj
+                .get("name")
+                .and_then(|v| v.as_str().ok())
+                .map(|s| s.trim().is_empty())
+                .unwrap_or(true)
+            {
+                errors.push(format!("{}: project.name must be nonempty string", label));
+            }
+            let desc_ok = proj
+                .get("description")
+                .and_then(|v| v.as_str().ok())
+                .map(|s| {
+                    let t = s.trim();
+                    !t.is_empty() && t.chars().count() <= 10_000
+                })
+                .unwrap_or(false);
+            if !desc_ok {
+                errors.push(format!(
+                    "{}: project.description must be nonempty text <= 10,000 chars",
+                    label
+                ));
+            }
+            if proj.get("license").and_then(|v| v.as_str().ok()) != Some(expected_license) {
+                errors.push(format!(
+                    "{}: project.license must match repo LICENSE ({:?}), got {:?}",
+                    label,
+                    expected_license,
+                    proj.get("license")
+                ));
+            }
+            for field in &["authors", "responsible_maintainers"] {
+                let ok = proj
+                    .get(field)
+                    .and_then(|v| v.as_arr().ok())
+                    .map(|a| !a.is_empty())
+                    .unwrap_or(false);
+                if !ok {
+                    errors.push(format!("{}: project.{} must be a nonempty list", label, field));
+                }
+            }
+        } else {
+            errors.push(format!("{}: project must be a mapping", label));
+        }
+    }
+
+    if let Some(cls) = doc.get("classification") {
+        if cls.as_obj().is_ok() {
+            let arx_ok = cls
+                .get("arxiv")
+                .and_then(|v| v.as_arr().ok())
+                .map(|a| {
+                    (1..=2).contains(&a.len())
+                        && a.iter()
+                            .all(|x| x.as_str().map(is_valid_arxiv_cat).unwrap_or(false))
+                })
+                .unwrap_or(false);
+            if !arx_ok {
+                errors.push(format!(
+                    "{}: classification.arxiv must contain 1-2 valid arXiv identifiers",
+                    label
+                ));
+            }
+            let msc_ok = cls
+                .get("msc2020")
+                .and_then(|v| v.as_arr().ok())
+                .map(|a| {
+                    (1..=8).contains(&a.len())
+                        && a.iter()
+                            .all(|x| x.as_str().map(is_valid_msc2020).unwrap_or(false))
+                })
+                .unwrap_or(false);
+            if !msc_ok {
+                errors.push(format!(
+                    "{}: classification.msc2020 must contain 1-8 valid 5-char MSC 2020 codes",
+                    label
+                ));
+            }
+        }
+    }
+
+    match doc.get("sources").and_then(|v| v.as_arr().ok()) {
+        Some(sources) if !sources.is_empty() => {
+            let mut has_primary = false;
+            for (i, src) in sources.iter().enumerate() {
+                if src.as_obj().is_err() {
+                    errors.push(format!("{}: sources[{}] must be a mapping", label, i));
+                    continue;
+                }
+                if src
+                    .get("title")
+                    .and_then(|v| v.as_str().ok())
+                    .map(|s| s.trim().is_empty())
+                    .unwrap_or(true)
+                {
+                    errors.push(format!("{}: sources[{}].title must be nonempty", label, i));
+                }
+                let rel = src.get("relationship").and_then(|v| v.as_str().ok());
+                match rel {
+                    Some(r) if ALLOWED_SOURCE_RELATIONSHIPS.contains(&r) => {
+                        if matches!(r, "formalizes" | "adapts" | "independently-proves") {
+                            has_primary = true;
+                        }
+                    }
+                    _ => errors.push(format!(
+                        "{}: sources[{}].relationship invalid: {:?}",
+                        label, i, rel
+                    )),
+                }
+            }
+            if !has_primary {
+                errors.push(format!(
+                    "{}: at least one source must have relationship formalizes/adapts/independently-proves",
+                    label
+                ));
+            }
+        }
+        _ => errors.push(format!("{}: sources must be a nonempty list", label)),
+    }
+
+    if let Some(status) = doc.get("status") {
+        if status.as_obj().is_ok() {
+            if !matches!(status.get("sorry_count"), Some(JsonVal::Int(0))) {
+                errors.push(format!(
+                    "{}: status.sorry_count must be integer 0, got {:?}",
+                    label,
+                    status.get("sorry_count")
+                ));
+            }
+            if !matches!(status.get("sorry_in_definitions"), Some(JsonVal::Int(0))) {
+                errors.push(format!(
+                    "{}: status.sorry_in_definitions must be integer 0",
+                    label
+                ));
+            }
+            let ax_ok = status
+                .get("axioms")
+                .and_then(|v| v.as_arr().ok())
+                .map(|arr| {
+                    arr.iter()
+                        .all(|a| a.as_str().map(|s| ALLOWED_AXIOMS.contains(&s)).unwrap_or(false))
+                })
+                .unwrap_or(false);
+            if !ax_ok {
+                errors.push(format!(
+                    "{}: status.axioms contains disallowed entries: {:?}",
+                    label,
+                    status.get("axioms")
+                ));
+            }
+            if let Some(cmp_thms) = comparator_theorems {
+                if let Some(mrs) = status.get("main_results").and_then(|v| v.as_arr().ok()) {
+                    for mr in mrs {
+                        if mr.as_obj().is_ok() {
+                            let decl = mr.get("declaration").and_then(|v| v.as_str().ok());
+                            if !decl.map(|d| cmp_thms.contains(d)).unwrap_or(false) {
+                                errors.push(format!(
+                                    "{}: status.main_results declaration {:?} not in comparator.json",
+                                    label, decl
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if let Some(auto) = doc.get("automation") {
+        if auto.as_obj().is_ok() {
+            match auto.get("methods").and_then(|v| v.as_arr().ok()) {
+                Some(methods) if !methods.is_empty() => {
+                    for (i, m) in methods.iter().enumerate() {
+                        let ok = m
+                            .get("method")
+                            .and_then(|v| v.as_str().ok())
+                            .map(|s| ALLOWED_AUTOMATION_METHODS.contains(&s))
+                            .unwrap_or(false);
+                        if !ok {
+                            errors.push(format!(
+                                "{}: automation.methods[{}].method invalid",
+                                label, i
+                            ));
+                        }
+                    }
+                }
+                _ => errors.push(format!(
+                    "{}: automation.methods must be a nonempty list",
+                    label
+                )),
+            }
+        }
+    }
+
+    let rev_ok = doc
+        .get("review")
+        .and_then(|r| r.get("status"))
+        .and_then(|v| v.as_str().ok())
+        .map(|s| !s.trim().is_empty())
+        .unwrap_or(false);
+    if !rev_ok {
+        errors.push(format!("{}: review.status must be a nonempty string", label));
+    }
+
+    match doc
+        .get("alignment")
+        .and_then(|a| a.get("statements"))
+        .and_then(|v| v.as_arr().ok())
+    {
+        Some(stmts) if !stmts.is_empty() => {
+            if let Some(cmp_thms) = comparator_theorems {
+                for st in stmts {
+                    if st.as_obj().is_ok() {
+                        let lean_decl = st.get("lean").and_then(|v| v.as_str().ok());
+                        if !lean_decl.map(|d| cmp_thms.contains(d)).unwrap_or(false) {
+                            errors.push(format!(
+                                "{}: alignment.statements lean decl {:?} not in comparator.json",
+                                label, lean_decl
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        _ => errors.push(format!(
+            "{}: alignment.statements must be a nonempty list",
+            label
+        )),
+    }
+
+    errors
+}
+
+pub fn find_palomar_packages(root: &Path) -> Result<Vec<PathBuf>, String> {
+    let mut pkgs = Vec::new();
+    fn walk(cur: &Path, pkgs: &mut Vec<PathBuf>) -> Result<(), String> {
+        let mut entries: Vec<PathBuf> = fs::read_dir(cur)
+            .map_err(|e| format!("read_dir {}: {}", cur.display(), e))?
+            .filter_map(|e| e.ok().map(|de| de.path()))
+            .collect();
+        entries.sort();
+        let mut subdirs = Vec::new();
+        for path in entries {
+            let name = path.file_name().and_then(|s| s.to_str()).unwrap_or("");
+            let Ok(meta) = fs::symlink_metadata(&path) else {
+                continue;
+            };
+            if meta.file_type().is_symlink() {
+                continue;
+            }
+            if meta.is_dir() {
+                if name == ".git" || name == ".lake" {
+                    continue;
+                }
+                subdirs.push(path);
+            } else if meta.is_file() && name == "comparator.json" {
+                pkgs.push(cur.to_path_buf());
+            }
+        }
+        for sd in subdirs {
+            walk(&sd, pkgs)?;
+        }
+        Ok(())
+    }
+    walk(root, &mut pkgs)?;
+    let top_form = root.join("formalization");
+    pkgs.sort_by(|a, b| {
+        let pa = if *a == top_form { 0 } else { 1 };
+        let pb = if *b == top_form { 0 } else { 1 };
+        let ra = a.strip_prefix(root).unwrap_or(a).to_string_lossy().replace('\\', "/");
+        let rb = b.strip_prefix(root).unwrap_or(b).to_string_lossy().replace('\\', "/");
+        (pa, ra).cmp(&(pb, rb))
+    });
+    Ok(pkgs)
+}
+
+fn check_single_palomar_package(
+    fdir: &Path,
+    root: &Path,
+    expected_license: &str,
+) -> (Vec<String>, String) {
+    let rel = fdir
+        .strip_prefix(root)
+        .unwrap_or(fdir)
+        .to_string_lossy()
+        .replace('\\', "/");
+    let mut errors = Vec::new();
+    let cfg_path = fdir.join("comparator.json");
+    let yaml_path = fdir.join("formalization.yaml");
+    let manifest_path = fdir.join("lake-manifest.json");
+
+    if !manifest_path.is_file() {
+        errors.push(format!(
+            "{}/lake-manifest.json missing (required by lake comparator sandbox)",
+            rel
+        ));
+    }
+
+    let mut theorems: Vec<String> = Vec::new();
+    let mut ch_path = fdir.join("Challenge.lean");
+
+    if !cfg_path.is_file() {
+        errors.push(format!("{}/comparator.json missing", rel));
+    } else {
+        match fs::read_to_string(&cfg_path).and_then(|s| {
+            parse_json(&s).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
+        }) {
+            Err(e) => errors.push(format!("{}/comparator.json invalid JSON: {}", rel, e)),
+            Ok(cfg) => {
+                errors.extend(check_comparator_config_obj(
+                    &cfg,
+                    &format!("{}/comparator.json", rel),
+                ));
+                if let Some(arr) = cfg.get("theorem_names").and_then(|v| v.as_arr().ok()) {
+                    theorems = arr
+                        .iter()
+                        .filter_map(|t| t.as_str().ok().map(|s| s.to_string()))
+                        .collect();
+                }
+                let ch_mod = cfg
+                    .get("challenge_module")
+                    .and_then(|v| v.as_str().ok())
+                    .unwrap_or("Challenge");
+                let sol_mod = cfg
+                    .get("solution_module")
+                    .and_then(|v| v.as_str().ok())
+                    .unwrap_or("Solution");
+                ch_path = fdir.join(format!("{}.lean", ch_mod.replace('.', "/")));
+                let sol_path = fdir.join(format!("{}.lean", sol_mod.replace('.', "/")));
+                if !ch_path.is_file() {
+                    errors.push(format!(
+                        "{}/{} missing",
+                        rel,
+                        ch_path.file_name().unwrap_or_default().to_string_lossy()
+                    ));
+                } else {
+                    match fs::read(&ch_path) {
+                        Ok(raw_ch) => match String::from_utf8(raw_ch.clone()) {
+                            Ok(ch_txt) => errors.extend(check_challenge_text(
+                                &ch_txt,
+                                raw_ch.len(),
+                                &theorems,
+                                &format!(
+                                    "{}/{}",
+                                    rel,
+                                    ch_path.file_name().unwrap_or_default().to_string_lossy()
+                                ),
+                            )),
+                            Err(_) => errors.push(format!("{}: invalid UTF-8 in Challenge", rel)),
+                        },
+                        Err(e) => errors.push(format!("{}: read Challenge failed ({})", rel, e)),
+                    }
+                }
+                if !sol_path.is_file() {
+                    errors.push(format!(
+                        "{}/{} missing",
+                        rel,
+                        sol_path.file_name().unwrap_or_default().to_string_lossy()
+                    ));
+                } else {
+                    match fs::read_to_string(&sol_path) {
+                        Ok(sol_txt) => errors.extend(check_solution_text(
+                            &sol_txt,
+                            &theorems,
+                            &format!(
+                                "{}/{}",
+                                rel,
+                                sol_path.file_name().unwrap_or_default().to_string_lossy()
+                            ),
+                        )),
+                        Err(e) => errors.push(format!("{}: read Solution failed ({})", rel, e)),
+                    }
+                }
+            }
+        }
+    }
+
+    if !yaml_path.is_file() {
+        errors.push(format!("{}/formalization.yaml missing", rel));
+    } else {
+        match fs::read_to_string(&yaml_path).and_then(|s| {
+            parse_simple_yaml(&s)
+                .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
+        }) {
+            Err(e) => errors.push(format!("{}/formalization.yaml parse failure: {}", rel, e)),
+            Ok(doc) => {
+                let thm_set: BTreeSet<String> = theorems.iter().cloned().collect();
+                let opt = if thm_set.is_empty() {
+                    None
+                } else {
+                    Some(&thm_set)
+                };
+                errors.extend(check_formalization_yaml_doc(
+                    &doc,
+                    expected_license,
+                    opt,
+                    &format!("{}/formalization.yaml", rel),
+                ));
+            }
+        }
+    }
+
+    if !errors.is_empty() || !ch_path.is_file() {
+        return (errors, format!("{} FAIL", rel));
+    }
+    let ch_raw = fs::read(&ch_path).unwrap_or_default();
+    let ch_txt = String::from_utf8_lossy(&ch_raw);
+    let ch_lines = physical_lines(&ch_txt);
+    (
+        Vec::new(),
+        format!(
+            "{} ({}L/{}B, {} theorems, 0 sorry)",
+            rel,
+            ch_lines,
+            ch_raw.len(),
+            theorems.len()
+        ),
+    )
+}
+
+pub fn check_palomar_package(root: &Path) -> (bool, String, Vec<String>) {
+    let mut all_errors = Vec::new();
+    let (_, msg_src, err_src) = check_repo_lean_sources(root);
+    all_errors.extend(err_src);
+
+    let pkgs = match find_palomar_packages(root) {
+        Ok(p) => p,
+        Err(e) => {
+            all_errors.push(e);
+            Vec::new()
+        }
+    };
+    if pkgs.is_empty() {
+        all_errors.push("No Palomar package (comparator.json) found in repository".into());
+    }
+
+    let lic_text = fs::read_to_string(root.join("LICENSE")).unwrap_or_default();
+    let expected_license = if lic_text.contains("MIT License") {
+        "MIT"
+    } else {
+        "Apache-2.0"
+    };
+
+    let mut pkg_summaries = Vec::new();
+    for fdir in &pkgs {
+        let (errs, summary) = check_single_palomar_package(fdir, root, expected_license);
+        all_errors.extend(errs);
+        pkg_summaries.push(summary);
+    }
+
+    if !all_errors.is_empty() {
+        let brief = all_errors.iter().take(5).cloned().collect::<Vec<_>>().join("; ");
+        return (false, brief, all_errors);
+    }
+    (
+        true,
+        format!(
+            "{}; {} Palomar package(s) PASS: {}",
+            msg_src,
+            pkgs.len(),
+            pkg_summaries.join(" | ")
+        ),
+        Vec::new(),
+    )
+}
+
+/// Static Palomar audit + all 6 adversarial negative controls (`P1`–`P6`).
+pub fn run_palomar_self_test(root: &Path) -> (bool, String) {
+    let (ok_pkg, msg_pkg, _) = check_palomar_package(root);
+    if !ok_pkg {
+        return (false, format!("Package audit failed: {}", msg_pkg));
+    }
+
+    let mut traps = 0usize;
+
+    // P1: module header parser must reject missing module, doc-comment before module, and `module_foo`
+    let p1_ok = has_module_header("-- plain\n/- block -/\nmodule\npublic import Mathlib\n")
+        && !has_module_header("import Mathlib.Data.Nat.Basic\n")
+        && !has_module_header("/-! doc comment -/\nmodule\n")
+        && !has_module_header("module_foo\n");
+    if !p1_ok {
+        return (false, "Palomar trap P1 (module header) failed".into());
+    }
+    traps += 1;
+
+    // P2: >10,000-line file rejected
+    let long_file = "x\n".repeat(10_001);
+    if physical_lines(&long_file) <= MAX_LEAN_PHYSICAL_LINES {
+        return (false, "Palomar trap P2 (10,000-line cap) failed".into());
+    }
+    traps += 1;
+
+    // P3: submitter external_kernels and sorryAx in comparator.json rejected
+    let bad_cfg = parse_json(
+        r#"{
+          "challenge_module": "Challenge",
+          "solution_module": "Solution",
+          "theorem_names": ["Foo.bar"],
+          "permitted_axioms": ["propext", "sorryAx"],
+          "external_kernels": {"nanoda": ["nanoda_bin"]}
+        }"#,
+    )
+    .expect("valid trap P3 json");
+    let errs_p3 = check_comparator_config_obj(&bad_cfg, "trap_p3.json");
+    if !(errs_p3.iter().any(|e| e.contains("external_kernels"))
+        && errs_p3.iter().any(|e| e.contains("sorryAx")))
+    {
+        return (false, format!("Palomar trap P3 failed: {:?}", errs_p3));
+    }
+    traps += 1;
+
+    // P4: non-Mathlib import in Challenge.lean rejected
+    let bad_ch = "module\npublic import MorpheusMathlib.Paper15PC8\ntheorem Foo.bar : True := by sorry\n";
+    let errs_p4 = check_challenge_text(bad_ch, bad_ch.len(), &["Foo.bar".into()], "trap_p4.lean");
+    if !errs_p4.iter().any(|e| e.contains("MorpheusMathlib.Paper15PC8")) {
+        return (false, format!("Palomar trap P4 failed: {:?}", errs_p4));
+    }
+    traps += 1;
+
+    // P5: sorry leaked into Solution.lean rejected
+    let bad_sol = "module\npublic import MorpheusMathlib.Paper15PC8\ntheorem Foo.bar : True := by sorry\n";
+    let errs_p5 = check_solution_text(bad_sol, &["Foo.bar".into()], "trap_p5.lean");
+    if !errs_p5.iter().any(|e| e.contains("sorry")) {
+        return (false, format!("Palomar trap P5 failed: {:?}", errs_p5));
+    }
+    traps += 1;
+
+    // P6: TEMPLATE sentinel, mismatched license, and nonzero sorry_count rejected
+    let bad_yaml = parse_json(
+        r#"{
+          "version": "v0.4",
+          "project": {"name": "TEMPLATE: todo", "description": "x", "authors": ["Ergentics"], "license": "Apache-2.0", "responsible_maintainers": ["Ergentics"]},
+          "classification": {"arxiv": ["math.NT"], "msc2020": ["11R42"]},
+          "sources": [{"title": "Paper", "relationship": "formalizes"}],
+          "status": {"scope": "x", "sorry_count": 1, "sorry_in_definitions": 0, "axioms": []},
+          "automation": {"methods": [{"method": "agent"}]},
+          "fidelity": {"divergences": "none"},
+          "review": {"status": "self-assessed"},
+          "alignment": {"statements": [{"lean": "Foo.bar"}]}
+        }"#,
+    )
+    .expect("valid trap P6 json");
+    let errs_p6 = check_formalization_yaml_doc(&bad_yaml, "MIT", None, "trap_p6.yaml");
+    if !(errs_p6.iter().any(|e| e.contains("TEMPLATE"))
+        && errs_p6.iter().any(|e| e.contains("license"))
+        && errs_p6.iter().any(|e| e.contains("sorry_count")))
+    {
+        return (false, format!("Palomar trap P6 failed: {:?}", errs_p6));
+    }
+    traps += 1;
+
+    (
+        true,
+        format!("{}; {}/6 adversarial Palomar traps PASS", msg_pkg, traps),
+    )
+}
+
+fn find_in_path(cmd: &str, path_env: &str) -> Option<PathBuf> {
+    for dir in path_env.split(':') {
+        if dir.is_empty() {
+            continue;
+        }
+        let cand = Path::new(dir).join(cmd);
+        if let Ok(meta) = fs::metadata(&cand) {
+            if meta.is_file() && (meta.permissions().mode() & 0o111 != 0) {
+                return Some(cand);
+            }
+        }
+    }
+    None
+}
+
+struct TempFileGuard(PathBuf);
+impl Drop for TempFileGuard {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
+    }
+}
+
+/// Execute live sandboxed `lake comparator` inside `bwrap` with toolchain-bundled
+/// `nanoda_bin` and `con-ron` (or all 6 kernels with `paranoid = true`).
+pub fn run_live_comparator(formalization_dir: &Path, paranoid: bool) -> (bool, String) {
+    let path_env = build_elan_path();
+    for cmd in &["bwrap", "lake", "lean"] {
+        if find_in_path(cmd, &path_env).is_none() {
+            return (
+                false,
+                format!("Required executable `{}` not found on PATH", cmd),
+            );
+        }
+    }
+
+    let prefix_out = match Command::new("lean")
+        .arg("--print-prefix")
+        .current_dir(formalization_dir)
+        .env("PATH", &path_env)
+        .output()
+    {
+        Ok(o) => o,
+        Err(e) => return (false, format!("failed running `lean --print-prefix`: {}", e)),
+    };
+    if !prefix_out.status.success() {
+        return (
+            false,
+            format!(
+                "`lean --print-prefix` failed: {}",
+                String::from_utf8_lossy(&prefix_out.stderr).trim()
+            ),
+        );
+    }
+    let prefix = PathBuf::from(String::from_utf8_lossy(&prefix_out.stdout).trim());
+
+    let mut required_tools = vec!["lake", "leanexport", "leanchecker", "nanoda_bin", "con-ron"];
+    if paranoid {
+        required_tools.extend(["leanchecker-paranoid", "lean4lean", "con-leche"]);
+    }
+    for tool in &required_tools {
+        let tool_path = prefix.join("bin").join(tool);
+        let ok = fs::metadata(&tool_path)
+            .map(|m| m.is_file() && (m.permissions().mode() & 0o111 != 0))
+            .unwrap_or(false);
+        if !ok {
+            return (
+                false,
+                format!(
+                    "Toolchain missing bundled kernel/tool `{}` at {}",
+                    tool,
+                    tool_path.display()
+                ),
+            );
+        }
+    }
+
+    let cfg_path = formalization_dir.join("comparator.json");
+    let cfg_txt = match fs::read_to_string(&cfg_path) {
+        Ok(s) => s,
+        Err(e) => return (false, format!("read comparator.json failed: {}", e)),
+    };
+    let mut cfg = match parse_json(&cfg_txt) {
+        Ok(v) => v,
+        Err(e) => return (false, format!("invalid comparator.json: {}", e)),
+    };
+    let cfg_errs = check_comparator_config_obj(&cfg, "comparator.json");
+    if !cfg_errs.is_empty() {
+        return (false, cfg_errs.join("; "));
+    }
+
+    let n_thm = cfg
+        .get("theorem_names")
+        .and_then(|v| v.as_arr().ok())
+        .map(|a| a.len())
+        .unwrap_or(0);
+
+    if !paranoid {
+        let mut ext = JsonVal::Obj(Vec::new());
+        let _ = ext.set(
+            "nanoda",
+            JsonVal::Arr(vec![JsonVal::Str(
+                prefix.join("bin/nanoda_bin").to_string_lossy().into_owned(),
+            )]),
+        );
+        let _ = ext.set(
+            "con-ron",
+            JsonVal::Arr(vec![JsonVal::Str(
+                prefix.join("bin/con-ron").to_string_lossy().into_owned(),
+            )]),
+        );
+        let _ = cfg.set("external_kernels", ext);
+    }
+
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let tmp_path = env::temp_dir().join(format!(
+        "palomar-comparator-rs-{}-{}.json",
+        std::process::id(),
+        nanos
+    ));
+    let _guard = TempFileGuard(tmp_path.clone());
+    let mut serialized = cfg.to_pretty_json();
+    serialized.push('\n');
+    if let Err(e) = fs::write(&tmp_path, serialized) {
+        return (false, format!("failed writing temp comparator config: {}", e));
+    }
+
+    let mut cmd = Command::new("lake");
+    cmd.args(["comparator", "--config", &tmp_path.to_string_lossy()])
+        .current_dir(formalization_dir)
+        .env("PATH", &path_env);
+    if paranoid {
+        cmd.arg("--paranoid");
+    }
+    let output = match cmd.output() {
+        Ok(o) => o,
+        Err(e) => return (false, format!("failed executing lake comparator: {}", e)),
+    };
+    if !output.status.success() {
+        let combined = format!(
+            "{}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let lines: Vec<&str> = combined.trim().lines().collect();
+        let tail = lines[lines.len().saturating_sub(8)..].join(" | ");
+        return (
+            false,
+            format!(
+                "lake comparator exited {:?}: {}",
+                output.status.code(),
+                tail
+            ),
+        );
+    }
+
+    let kernels = if paranoid {
+        "lean + leanchecker-paranoid + lean4lean + nanoda + con-leche + con-ron"
+    } else {
+        "lean + nanoda_bin + con-ron"
+    };
+    (
+        true,
+        format!(
+            "lake comparator ACCEPTED {}/{} theorems inside bwrap ({})",
+            n_thm, n_thm, kernels
+        ),
+    )
+}
