@@ -4184,7 +4184,7 @@
             "HS1-S01"
           ],
           "external_upstream": [],
-          "proved_in_lean": "Full Mathlib4 complex-calculus proofs of the unitary equilateral-pole basis w_+/- = (z_1 +/- i z_2)/sqrt(2) with exact rhoToJacobi round-trip, S^3 norm & angular-momentum invariance, exact HasDerivAt horizontal-lift ODE for arbitrary time-varying differentiable curves t |-> (vartheta(t), phi(t)) + exact g4nChart gauge bridge + intervalIntegral physical rotation -pi/2 (-90 deg) at beta = pi/3, exact pairwise separation bound d_ij^2 >= (2 - sqrt(3))*L^2 for all chi, equilateral poles vs. collinear equator + 3 exact 120-deg equatorial pairwise collisions, and exact WP 030 chart collision & +90 deg sign-reversal witness (NEG-W2, NEG-W25).",
+          "proved_in_lean": "Full Mathlib4 complex-calculus proofs of the unitary equilateral-pole basis w_+/- = (z_1 +/- i z_2)/sqrt(2) with exact rhoToJacobi round-trip, S^3 norm & angular-momentum invariance, explicit C^1 horizontal-lift construction thetaLift(t) = theta_0 + integral_a^t -(1-cos(vartheta(s)))/2 * phi'(s) ds with horizontality everywhere, uniqueness, FTC phase-holonomy identity, exact g4nChart gauge bridge, and direct evaluation -pi*(1-cos vartheta_0) and -pi/2 (-90 deg) on the constructed latitude lift (NEG-E19), exact pairwise separation bound d_ij^2 >= (2 - sqrt(3))*L^2 for all chi, equilateral poles vs. collinear equator + 3 exact 120-deg equatorial pairwise collisions, and exact WP 030 chart collision & +90 deg sign-reversal witness (NEG-W2, NEG-W25).",
           "bridge_boundary": "Classical Stokes' theorem on S^2 equating the general-loop connection integral to -(1/2)*Omega for arbitrary non-latitude closed loops is classical differential geometry (honestly scoped as partial in formalization.yaml); discretized numerical phase-quadrature integration along the closed Hopf loop and comparison against the original WP 030 colliding chart are cross-checked across Python (D2), Rust (test_d2), and hardware-FENV C++20 (C2).",
           "correspondence": {
             "correspondence_ids": [
@@ -4204,7 +4204,7 @@
           "tex_label": "thm:G1",
           "env": "theorem",
           "number": "3.3",
-          "title": "Theorem G1: Iso-Inertial Hopf Kinetic-Energy Wall & Hard-Span Envelope (NEG-W3)",
+          "title": "Theorem G1: Iso-Inertial Hopf Kinetic-Energy Wall & Hard-Span Envelope (NEG-W3, NEG-E19)",
           "tier": "F1_symbolic_mathlib",
           "zero_mathlib_lean": [
             {
@@ -4258,6 +4258,16 @@
                 "Classical.choice",
                 "Quot.sound"
               ]
+            },
+            {
+              "module": "MorpheusHS1.KineticWallG1",
+              "decl": "MorpheusHS1.KineticWallG1.theorem_g1_zero_spin_rotational_wall",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
             }
           ],
           "compute_planes": {
@@ -4281,7 +4291,7 @@
             "HS1-S02"
           ],
           "external_upstream": [],
-          "proved_in_lean": "Full Mathlib4 real-calculus proofs of the exact meridian zero-spin kinetic energy K_int = (1/8)*I_0*(q_dot^2/(1-q^2) + 4*q^2*Omega^2/(1-q^2)) linked directly to |z_1'|^2 + |z_2'|^2 = sum |rho_a'|^2, exact peak ratio q^2/(1-q^2) with small-q correspondence 0 <= q^2/(1-q^2) - q^2 <= (4/3)*q^4 on (0, 1/2] and unbounded divergence as q -> 1-, plus the exact hard-span arm envelope max |rho_i| = L*sqrt(2*(1+q)/3) with certified r_max(0.95) in (1.1401, 1.1402)*L and r_max <= L iff q <= 1/2.",
+          "proved_in_lean": "Full Mathlib4 real-calculus proofs of the general zero-angular-momentum Hopf kinetic-energy law K_int = (1/2)*I_0*(q_dot^2/(4*(1-q^2)) + theta_dot^2*q^2/(1-q^2)) linked directly to |z_1'|^2 + |z_2'|^2 = sum |rho_a'|^2 (deriving q^2/(1-q^2) unconditionally at constant shape beta'=0, theta'=Omega and as a universal lower bound for |theta'| >= |Omega|, NEG-E19), pure meridian ODE (conditional on |q'| = 2*|Omega*q|), small-q correspondence 0 <= q^2/(1-q^2) - q^2 <= (4/3)*q^4 on (0, 1/2] and unbounded divergence as q -> 1-, plus the exact hard-span arm envelope max |rho_i| = L*sqrt(2*(1+q)/3) with certified r_max(0.95) in (1.1401, 1.1402)*L and r_max <= L iff q <= 1/2.",
           "bridge_boundary": "Time-domain finite-difference verification of kinetic energy along a meridian switching cycle is cross-verified across Python (D2, max err 9.38e-11), Rust (test_d2), and hardware-FENV C++20 (C2).",
           "correspondence": {
             "correspondence_ids": [
@@ -4301,7 +4311,7 @@
           "tex_label": "prop:K9",
           "env": "proposition",
           "number": "4.1",
-          "title": "Safe-Perigee Optimal Eccentricity K9, K8 Retention Root, & SO(3)/Noether Plane-Lock (NEG-W1, NEG-W5, NEG-W6, NEG-W16, NEG-W17, NEG-W18)",
+          "title": "Safe-Perigee Optimal Eccentricity K9, K8 Retention Root, & SO(3)/Dynamical Noether Plane-Lock (NEG-W1, NEG-W5, NEG-W6, NEG-W16, NEG-W17, NEG-W18, NEG-E19)",
           "tier": "F2_kernel_cert_plus_3plane",
           "zero_mathlib_lean": [
             {
@@ -4415,6 +4425,16 @@
                 "Classical.choice",
                 "Quot.sound"
               ]
+            },
+            {
+              "module": "MorpheusHS1.SafePerigeeK9AndSO3",
+              "decl": "MorpheusHS1.SafePerigeeK9AndSO3.dynamical_noether_and_plane_lock",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
             }
           ],
           "compute_planes": {
@@ -4444,7 +4464,7 @@
             "HS1-S03"
           ],
           "external_upstream": [],
-          "proved_in_lean": "Full Mathlib4 calculus & SO(3) matrix proofs of the K9 derivative f'(e) = (1-e)^(3/2)*(1+e)^(-5/2)*(-e^4-11*e^3-18*e^2-8*e+4)/(2*e^(1/2)), existence & uniqueness of the global maximizer e* in (0.281701, 0.281702) with f(e*) > 0.369324, existence & uniqueness of the K8 root e50* in (0.115013, 0.115014) + F35 exact witness (389/411)^3 > 0.8478, exact R_x(+90 deg)*R_z(-90 deg) = R_tot factorization, R_tot^3 = I, repaired forward 3-cycle (1,0,0) -> (0,0,-1) -> (0,1,0) -> (1,0,0) (NEG-W32), SO(3) membership, trace 0 (120 deg), universal right-handed +2*pi/3 Rodrigues formula about (1,1,-1)/sqrt(3) vs. (-1,1,-1) and (1,1,1) refutations (NEG-W18), and central-field Noether plane lock.",
+          "proved_in_lean": "Full Mathlib4 calculus & SO(3) matrix proofs of the K9 derivative g_K9'(e) = p_K9(e)/(1+e)^4, existence & uniqueness of the global maximizer e* in (0.281701, 0.281702) bracketed to 16 digits, existence & uniqueness of the K8 root e50* in (0.115013, 0.115014) + F35 exact witness (389/411)^3 in (0.8478, 0.8479), exact R_x(+90 deg)*R_z(-90 deg) = R_tot factorization, R_tot^3 = I, repaired forward 3-cycle (1,0,0) -> (0,0,-1) -> (0,1,0) -> (1,0,0) (NEG-W32), SO(3) membership, trace 0 (120 deg), universal right-handed +2*pi/3 Rodrigues formula about (1,1,-1)/sqrt(3) vs. (-1,1,-1) and (1,1,1) refutations (NEG-W18), and full dynamical König decomposition, Newton-EOM Noether conservation dJ/dt = 0 & J(t) = J(0), zero-spin orbital plane-lock R(t).J(0) = V(t).J(0) = 0, and global Grönwall 3-mass zero-momentum plane-lock (r_a(t)_2 = v_a(t)_2 = acc_a(t)_2 = 0 for all t in R, NEG-E19).",
           "bridge_boundary": "Open 5-orbit planar 4-body RK4 (R1) and 3D oblate J_2 control-subtracted integration (R2, NEG-W17) plus dimensional Earth/Bennu mission sizing tables (D3) are verified independently in Python (D3/R1/R2), Rust (test_d3/test_r1/test_r2), and hardware-FENV C++20 (C3/C5).",
           "correspondence": {
             "correspondence_ids": [

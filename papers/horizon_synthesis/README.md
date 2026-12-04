@@ -12,7 +12,7 @@ The six frozen clean-room Horizon working papers (`WP 030`–`WP 035`, preserved
 
 | Piece | Synthesized Parts | Canonical Monograph | Open Verifier & Live Gates | arXiv Source Bundle | GFM Mirror |
 |---|---|---|---|---|---|
-| **Piece I** (`v1.7.1`) | `WP 030` + `WP 031` | [`piece1_propulsion_hardware.pdf`](piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf) ([`.tex`](piece1_propulsion_hardware/paper/piece1_propulsion_hardware.tex)) | 4-Plane + Mathlib4: [`piece1_sim.py`](piece1_propulsion_hardware/code/piece1_sim.py) (`7/7`), [`rust/`](piece1_propulsion_hardware/rust/) (`8/8` + `7/7`), [`cpp/fenv_oracle.cpp`](piece1_propulsion_hardware/cpp/fenv_oracle.cpp) (`6/6`), [`formalization/`](piece1_propulsion_hardware/formalization/) (`23/23` Mathlib4 / 3-kernel Palomar) | [`piece1-...-arxiv.tar.gz`](piece1_propulsion_hardware/arxiv/piece1-propulsion-hardware-arxiv.tar.gz) | [`piece1_propulsion_hardware.md`](piece1_propulsion_hardware/piece1_propulsion_hardware.md) |
+| **Piece I** (`v1.7.2`) | `WP 030` + `WP 031` | [`piece1_propulsion_hardware.pdf`](piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf) ([`.tex`](piece1_propulsion_hardware/paper/piece1_propulsion_hardware.tex)) | 4-Plane + Mathlib4: [`piece1_sim.py`](piece1_propulsion_hardware/code/piece1_sim.py) (`7/7`), [`rust/`](piece1_propulsion_hardware/rust/) (`8/8` + `7/7`), [`cpp/fenv_oracle.cpp`](piece1_propulsion_hardware/cpp/fenv_oracle.cpp) (`6/6`), [`formalization/`](piece1_propulsion_hardware/formalization/) (`25/25` Mathlib4 / 3-kernel Palomar: `3/6` complete, `3/6` partial) | [`piece1-...-arxiv.tar.gz`](piece1_propulsion_hardware/arxiv/piece1-propulsion-hardware-arxiv.tar.gz) | [`piece1_propulsion_hardware.md`](piece1_propulsion_hardware/piece1_propulsion_hardware.md) |
 | **Piece II** (`v0.4.0`) | `WP 032` + `WP 033` | [`piece2_smallbody_crtbp.pdf`](piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf) ([`.tex`](piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.tex)) | [`piece2_sim.py`](piece2_smallbody_crtbp/code/piece2_sim.py) (`6/6 PASS`) | [`piece2-...-arxiv.tar.gz`](piece2_smallbody_crtbp/arxiv/piece2-smallbody-crtbp-arxiv.tar.gz) | [`piece2_smallbody_crtbp.md`](piece2_smallbody_crtbp/piece2_smallbody_crtbp.md) |
 | **Piece III** (`v0.4.0`) | `WP 034` + `WP 035` | [`piece3_nullcone_tuft_hagedorn.pdf`](piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf) ([`.tex`](piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.tex)) | [`piece3_sim.py`](piece3_nullcone_tuft_hagedorn/code/piece3_sim.py) (`5/5 PASS`) | [`piece3-...-arxiv.tar.gz`](piece3_nullcone_tuft_hagedorn/arxiv/piece3-nullcone-tuft-hagedorn-arxiv.tar.gz) | [`piece3_nullcone_tuft_hagedorn.md`](piece3_nullcone_tuft_hagedorn/piece3_nullcone_tuft_hagedorn.md) |
 
@@ -29,7 +29,7 @@ Every cross-paper inconsistency surfaced during Round-1 reconciliation is locked
 | **Triad Polar Inertia $I_0$** | Canonical collinear $I_0 = \frac23 M L^2$ ($r_{\mathrm{eq}} = \sqrt{2/3}\,L = 16.330\text{ km}$, $P_{\mathrm{orb}} = 41.19\text{ W}$, $P_{\mathrm{heat}}^{\mathrm{elec}} = 312.2\text{ W}$ at $q=0.50$), with $I_0 = M L^2$ sensitivity (`61.78 W` / `468.3 W`) tabulated transparently alongside; Theorem G4 floor strictly $(I_0, \mu, r_p, \pi)$-invariant at **`9.85×`** ($e=0.25$) and **`> 9.3215×`** (`> 9.32×`) universally across all orbits (`Corollary 6.2`, $e^*_{G4} \approx 0.181083$) | `NEG-W15`, `NEG-W18`, `NEG-W27` |
 | **Piece I Flight Baseline** | Spin-tensioned Hopf triad with **coupled mechanical differential / spring-drum hub** (`1.5%` friction loss → `13.92 W` waste heat, `740/33 ≈ 22.4×` reduction; `45.43 kg` hardware vs. `100.52 kg` wet 5-yr Hall) | `NEG-W15`, `NEG-W18` |
 | **Sen (2013) Entropy Split** | `106/45` = fixed-$s_b$ trace $\operatorname{Tr}(C^\dagger C)$ (`WP 034`, `77/90` singlet); `167/90` = measure-weighted microcanonical density after $(4\pi s_b)^{-1/2}$ giving Hagedorn pole $\alpha = 257/90$ (`WP 035`); direct fixed-mass Sen requires $\alpha = 151/45$ | `NEG-W23`, `NEG-W30` |
-| **Bibliographic & Proof Hygiene** | Chandrasekaran `arXiv:2611.34924v1` dated **25 Nov 2026**; Landis NASA NTRS `19910012850` retained; Piece I upgraded to **23 `Tier F1` Mathlib4 `v4.36.0` + 3-kernel Palomar** real/complex/calculus/matrix proofs (`piece1_propulsion_hardware/formalization/`); zero-Mathlib WP 030–035 Lean files labeled honestly as integer/rational-bracket algebraic certificates; non-public Nielsen manuscript & `Swift++` *Epsilon* ledgers (`INT-030`–`INT-035`) isolated in Appendices | `NEG-W6`, `NEG-W24`, `NEG-W28`, `NEG-W29`, `NEG-W31`, `NEG-W32` |
+| **Bibliographic & Proof Hygiene** | Chandrasekaran `arXiv:2611.34924v1` dated **25 Nov 2026**; Landis NASA NTRS `19910012850` retained; Piece I upgraded to **25 `Tier F1` Mathlib4 `v4.36.0` + 3-kernel Palomar** real/complex/calculus/matrix proofs (`piece1_propulsion_hardware/formalization/`: `3/6` complete, `3/6` partial); zero-Mathlib WP 030–035 Lean files labeled honestly as integer/rational-bracket algebraic certificates; non-public Nielsen manuscript & `Swift++` *Epsilon* ledgers (`INT-030`–`INT-035`) isolated in Appendices | `NEG-W6`, `NEG-W24`, `NEG-W28`, `NEG-W29`, `NEG-W31`, `NEG-W32`, `NEG-E19` |
 
 ---
 
@@ -37,7 +37,7 @@ Every cross-paper inconsistency surfaced during Round-1 reconciliation is locked
 
 | Theorem / Finding | Piece | Core Mathematical & Physical Result | Live Numerical Verification |
 |---|---|---|---|
-| **Theorem G1** `[G4N]` | Piece I | Exact iso-inertial Hopf kinetic-energy wall $K_{\mathrm{int}}^{\mathrm{peak}}/(\frac12 I_0\Omega^2) = q^2/(1-q^2)$, $r_{\max}(q) = L\sqrt{\frac23(1+q)}$ | `0.3333` ($q=0.50$), `2.6036` ($q=0.85$), `9.2564` ($q=0.95$, $r_{\max}=1.1402\,L$); err `9.38e-11` · Mathlib4 `Tier F1` |
+| **Theorem G1** `[G4N]` | Piece I | Exact iso-inertial Hopf kinetic-energy wall $K_{\mathrm{int}} = \frac12 I_0(\dot q^2/[4(1-q^2)] + \dot\theta^2 q^2/(1-q^2))$ (`q²/(1-q²)` unconditional at $\dot\beta=0, \dot\theta=\Omega$ & universal lower bound for $|\dot\theta|\ge|\Omega|$), $r_{\max}(q) = L\sqrt{\frac23(1+q)}$ | `0.3333` ($q=0.50$), `2.6036` ($q=0.85$), `9.2564` ($q=0.95$, $r_{\max}=1.1402\,L$); err `9.38e-11` · Mathlib4 `Tier F1` |
 | **Theorem G2** `[G4N]` | Piece II | Exact 3-arm+hub barycentric post-jam FDIR inertia $I_{\mathrm{cm}}(d)/I_0 = 1 - \frac43 d + \frac7{12}d^2$ reverses tension sign | Retract $10\%$: jammed `+28.1%` overload; **extend $10\%$**: jammed **`-21.0%`** relief; poly err `2.22e-16` |
 | **Theorem G3** `[G4N, X]` | Piece II | Laplace-coupled 3D $L_2$ multipole tensor; $y$-aligned triad is the unique optimal Halo gap-closing axis | EM $L_2$ $\Delta\text{gap} = -2.3748\,\epsilon^2$; Didymos $L_y^* = 40.44\text{ m}$ at **`107.0 m`** altitude (vs. `52.5 m` $x$-boom) |
 | **Theorem G4 & Cor. 6.2** `[G4N, X]` | Piece I | Universal $(I_0, \mu, r_p, \pi)$-invariant electrical heat wall: `9.85×` at $e=0.25$, all-orbit cubic minimum **`> 9.3215×`** at $e^*_{G4} \approx 0.181083$; coupled mechanical hub bypass `740/33` | `9.85×` ($e=0.25$), `9.321583×` (all-orbit min), `15.16×` ($q=0.50$), `45.59×` ($q=0.80$), `118.90×` ($q=0.90$); mechanical hub **`13.92 W`** · Mathlib4 `Tier F1` |
@@ -48,7 +48,7 @@ Every cross-paper inconsistency surfaced during Round-1 reconciliation is locked
 
 ---
 
-## 4. Complete 32-Item Audit Resolution Matrix (`NEG-W1`–`NEG-W32`)
+## 4. Complete 33-Item Audit Resolution Matrix (`NEG-W1`–`NEG-W32` & `NEG-E19`)
 
 Every single confirmed item from `NEGATIVES.md` is resolved in place across the three synthesized monographs:
 
@@ -82,10 +82,11 @@ Every single confirmed item from `NEGATIVES.md` is resolved in place across the 
 | `NEG-W26` | `WP 030` | Piece I (§2) | Named summation orders (`5.75e-8` factored / `3.46e-7` mean-sub) and exact wipeout cliff (`48.0%` at $10^{-8}$, `100%` at $5\times 10^{-9}$) |
 | `NEG-W27` | `WP 030/031` | Piece I (§4, §6) | Unified WGS84 $R_\oplus = 6{,}378.137\text{ km}$, canonical $I_0 = \frac23 ML^2$ (+ $ML^2$ sensitivity), and $I_0$-invariant `9.85×` G4 floor |
 | `NEG-W28` | `WP 034/035` | Piece III (§1, Bib) | Corrected `arXiv:2611.34924v1` submission date to **25 November 2026** |
-| `NEG-W29` | All WPs | Pieces I–III (App. A) | Relabeled zero-Mathlib Lean 4.36.0 proofs as integer/rational certificates; upgraded Piece I to 23 `Tier F1` Mathlib4 real/complex/calculus/matrix proofs (`v1.7.0`–`v1.7.1`) |
+| `NEG-W29` | All WPs | Pieces I–III (App. A) | Relabeled zero-Mathlib Lean 4.36.0 proofs as integer/rational certificates; upgraded Piece I to 25 `Tier F1` Mathlib4 real/complex/calculus/matrix proofs (`v1.7.0`–`v1.7.2`) |
 | `NEG-W30` | `WP 034/035` | Piece III (§4) | Explicitly separated `106/45` fixed-$s_b$ trace (`WP 034`) from `167/90` measure-weighted density / $\alpha = 257/90$ (`WP 035`) |
 | `NEG-W31` | `HS-I v0.4.0` | Piece I (§2, Eq. 2.1) | Repaired Lean-discovered denominator-exponent erratum ($(1+s_a)^{3/2}(1+\alpha_a) \to (1+s_a)(1+\alpha_a)$) universally over $\mathbb{R}^3$ across Lean 4 + Mathlib4, C++20 `FENV`, Rust, and Python |
 | `NEG-W32` | `HS-I v1.7.0` | Piece I (§2, §3, §5, §6) | Pre-Palomar audit repaired Eq. (2.2) 3D MacCullagh positive sign ($+3\mu/(2MR^5)$ proved via `HasDerivAt` Theorem #23), Section 5.1 forward $\mathrm{SO}(3)$ 3-cycle & universal $+2\pi/3$ Rodrigues formula, Corollary 6.2 proof derivative factor $H'(e)/H(e)$, and Eq. (3.1) Jacobi alignment |
+| `NEG-E19` | `HS-I v1.7.1` | Piece I (§3, §5, §7, App. A) | Palomar Round-1 editorial closure (`v1.7.2`): explicit `3/6` complete / `3/6` partial scoping, general dynamical zero-spin Hopf kinetic wall (`theorem_g1_zero_spin_rotational_wall`), dynamical König/Noether + Grönwall out-of-plane uniqueness (`dynamical_noether_and_plane_lock`), and constructive `C¹` `intervalIntegral` horizontal lift + FTC holonomy (`25/25` 3-kernel ACCEPTED) |
 
 ---
 
@@ -101,4 +102,4 @@ python3 papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/code/piece3_sim.p
 sha256sum -c papers/horizon_synthesis/piece*/data/MANIFEST.sha256
 ```
 
-All `18/18` open deterministic, runtime, and keyed stochastic Python gates (`7 + 6 + 5`) pass from standard Python 3.12 with zero third-party packages, and Piece I is additionally cross-verified across zero-crate `#![forbid(unsafe_code)]` Rust (`8/8` + `7/7`), freestanding zero-heap hardware-`FENV` C++20 UBSan (`6/6`), and isolated Mathlib4 `v4.36.0` + 3-kernel Palomar (`23/23` theorems, `0 sorryAx`).
+All `18/18` open deterministic, runtime, and keyed stochastic Python gates (`7 + 6 + 5`) pass from standard Python 3.12 with zero third-party packages, and Piece I is additionally cross-verified across zero-crate `#![forbid(unsafe_code)]` Rust (`8/8` + `7/7`), freestanding zero-heap hardware-`FENV` C++20 UBSan (`6/6`), and isolated Mathlib4 `v4.36.0` + 3-kernel Palomar (`25/25` theorems — `3/6` complete, `3/6` partial — `0 sorryAx`).

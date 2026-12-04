@@ -18,10 +18,12 @@
     "MorpheusHS1Challenge.theorem_g1_meridian_kinetic_energy_ode",
     "MorpheusHS1Challenge.theorem_g1_peak_ratio_correspondence_and_divergence",
     "MorpheusHS1Challenge.theorem_g1_arm_radius_envelope_and_span_cap",
+    "MorpheusHS1Challenge.theorem_g1_zero_spin_rotational_wall",
     "MorpheusHS1Challenge.k9_objective_deriv_and_strict_anti_quartic",
     "MorpheusHS1Challenge.k9_unique_global_maximizer_and_bracket",
     "MorpheusHS1Challenge.k8_retention_scale_unique_root_and_f35_bounds",
     "MorpheusHS1Challenge.so3_rodrigues_axis_and_noether_plane_lock",
+    "MorpheusHS1Challenge.dynamical_noether_and_plane_lock",
     "MorpheusHS1Challenge.theorem_g4_universal_dimensional_cancellation",
     "MorpheusHS1Challenge.theorem_g4_exact_floor_and_mechanical_bypass",
     "MorpheusHS1Challenge.theorem_g4_universal_all_orbit_minimum"

@@ -30,16 +30,18 @@ License: MIT.
 #print axioms MorpheusHS1.HopfHolonomy.hopf_equilateral_pole_collision_free_minsep
 #print axioms MorpheusHS1.HopfHolonomy.wp030_chart_binary_collision_and_sign_reversal
 
--- Pillar 3: Theorem G1 Meridian ODE, Correspondence K4 Bound, q -> 1- Blowup & Boom-Span Cap
+-- Pillar 3: Theorem G1 Meridian & Dynamical Zero-Spin Rotational Wall, Correspondence K4, q -> 1- Blowup & Boom-Span Cap
 #print axioms MorpheusHS1.KineticWallG1.theorem_g1_meridian_kinetic_energy_ode
 #print axioms MorpheusHS1.KineticWallG1.theorem_g1_peak_ratio_correspondence_and_divergence
 #print axioms MorpheusHS1.KineticWallG1.theorem_g1_arm_radius_envelope_and_span_cap
+#print axioms MorpheusHS1.KineticWallG1.theorem_g1_zero_spin_rotational_wall
 
--- Pillar 4: Safe-Perigee K9/K8 Unique Extrema & 3D SO(3) Rodrigues / Noether Plane-Lock
+-- Pillar 4: Safe-Perigee K9/K8 Unique Extrema, 3D SO(3) Rodrigues & Dynamical Noether/Grönwall Plane-Lock
 #print axioms MorpheusHS1.SafePerigeeK9AndSO3.k9_objective_deriv_and_strict_anti_quartic
 #print axioms MorpheusHS1.SafePerigeeK9AndSO3.k9_unique_global_maximizer_and_bracket
 #print axioms MorpheusHS1.SafePerigeeK9AndSO3.k8_retention_scale_unique_root_and_f35_bounds
 #print axioms MorpheusHS1.SafePerigeeK9AndSO3.so3_rodrigues_axis_and_noether_plane_lock
+#print axioms MorpheusHS1.SafePerigeeK9AndSO3.dynamical_noether_and_plane_lock
 
 -- Pillar 5: Theorem G4 Universal Dimensional Cancellation, Exact Algebraic Floor & All-Orbit Cubic Min
 #print axioms MorpheusHS1.MechanicalHubG4.theorem_g4_universal_dimensional_cancellation
