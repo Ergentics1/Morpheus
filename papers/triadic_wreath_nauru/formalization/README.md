@@ -2,6 +2,7 @@
 
 Self-contained **Lean 4.36.0 + Mathlib4 (`v4.36.0`)** formalization and **Palomar Registry** 3-kernel comparator package backing Morpheus Paper #08 (*Uniform Triadic Wreath Products, the Nauru Graph, and Dual-Prime $D = 6$ Arithmeticity*, [`hexagon:2612.00371`](https://hexagonmath.org/2612.00371), GitHub Release `v1.6.0`).
 
+- **Palomar Registry Entry:** [**`PALOMAR-2026-12-04-000029`**](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-04-000029&version=1) (`version=1`, verified commit `09ddfe3ee7b237c75e49f8a9cbe8901ac324bc85`, `48/48` 3-kernel `lake comparator` ACCEPTED)
 - **Toolchain:** `leanprover/lean4:v4.36.0` · **Mathlib4:** `v4.36.0` (manifest byte-identical to [`formalization/lake-manifest.json`](../../../formalization/lake-manifest.json))
 - **Trust Standard:** `0 sorry`, `0 sorryAx`, `0 Lean.ofReduceBool`, `0` custom axioms (`[propext, Quot.sound, Classical.choice]` only), `-DwarningAsError=true -DautoImplicit=false`, repo-wide `module` headers.
 - **Palomar Surface:** `48` standalone theorems in [`Challenge.lean`](Challenge.lean) (Mathlib4/core imports only, canonical Mathlib4 types only) discharged by [`Solution.lean`](Solution.lean) and verified inside a `bwrap` sandbox across **3 independent kernels** (`Lean 4.36.0`, `nanoda_bin`, `con-ron`).
