@@ -5,8 +5,11 @@ public import MorpheusHS1
 /-!
 # Palomar Proved Solution — Horizon Synthesis Piece I (`HS-I`)
 
-Discharges all `23/23` theorems advertised in `Challenge.lean` by delegating to
-`MorpheusHS1.TidalCancellation`, `MorpheusHS1.HopfHolonomy`,
+Discharges all `25/25` theorems advertised in `Challenge.lean` (covering `3/6`
+canonical AMS statements completely — `Proposition 2.1`, `Theorem 3.3`,
+`Corollary 6.2` — and the analytic/symbolic core of `3/6` partial statements —
+`Proposition 3.1`, `Proposition 4.1` + Section 5, `Theorem 6.1`) by delegating
+to `MorpheusHS1.TidalCancellation`, `MorpheusHS1.HopfHolonomy`,
 `MorpheusHS1.KineticWallG1`, `MorpheusHS1.SafePerigeeK9AndSO3`, and
 `MorpheusHS1.MechanicalHubG4`, using only `[propext, Quot.sound, Classical.choice]`
 with zero `sorry`, zero `sorryAx`, and zero `Lean.ofReduceBool`.
@@ -219,14 +222,37 @@ theorem hopf_horizontal_lift_and_holonomy (L ϑ0 : ℝ) :
       HasDerivAt wp wp' t ∧ HasDerivAt wm wm' t ∧
       (starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 ∧
       θ' = -(1 - Real.cos (ϑ t)) / 2 * φ') ∧
+    (∀ (ϑ ϑ' φ φ' : ℝ → ℝ) (a θ0 : ℝ),
+      (∀ t, HasDerivAt ϑ (ϑ' t) t) →
+      (∀ t, HasDerivAt φ (φ' t) t) →
+      Continuous φ' →
+      let θLift : ℝ → ℝ := fun t => θ0 + ∫ s in a..t, -(1 - Real.cos (ϑ s)) / 2 * φ' s
+      let wp : ℝ → ℂ := fun u =>
+        ((Real.sqrt 2 * L * Real.cos (ϑ u / 2) : ℝ) : ℂ) * Complex.exp (Complex.I * (θLift u : ℂ))
+      let wm : ℝ → ℂ := fun u =>
+        ((Real.sqrt 2 * L * Real.sin (ϑ u / 2) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θLift u + φ u : ℝ) : ℂ))
+      θLift a = θ0 ∧
+      (∀ t : ℝ, HasDerivAt θLift (-(Real.sin (ϑ t / 2)) ^ 2 * φ' t) t) ∧
+      (∀ t : ℝ, ∃ wp' wm' : ℂ,
+        HasDerivAt wp wp' t ∧ HasDerivAt wm wm' t ∧
+        (starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0) ∧
+      (∀ θAlt : ℝ → ℝ, θAlt a = θ0 →
+        (∀ t : ℝ, HasDerivAt θAlt (-(Real.sin (ϑ t / 2)) ^ 2 * φ' t) t) →
+        ∀ t : ℝ, θAlt t = θLift t) ∧
+      (∀ b : ℝ, θLift b - θLift a = ∫ s in a..b, -(1 - Real.cos (ϑ s)) / 2 * φ' s)) ∧
     (∀ (θ φ : ℝ),
       let wp : ℂ := ((Real.sqrt 2 * L * Real.cos (ϑ0 / 2) : ℝ) : ℂ) * Complex.exp (Complex.I * (θ : ℂ))
       let wm : ℂ := ((Real.sqrt 2 * L * Real.sin (ϑ0 / 2) : ℝ) : ℂ) *
         Complex.exp (Complex.I * ((θ + φ : ℝ) : ℂ))
       jacobiToRho (chiralToJacobi wp wm).1 (chiralToJacobi wp wm).2 =
         g4nChart L (θ + φ / 2) ϑ0 (-φ)) ∧
-    (∫ _φ in (0 : ℝ)..(2 * Real.pi), -(1 - Real.cos ϑ0) / 2 = -Real.pi * (1 - Real.cos ϑ0)) ∧
-    (-Real.pi * (1 - Real.cos (Real.pi / 3)) = -(Real.pi / 2)) :=
+    (∀ θinit : ℝ,
+      let θLat : ℝ → ℝ := fun t => θinit + ∫ _s in (0 : ℝ)..t, -(1 - Real.cos ϑ0) / 2 * (1 : ℝ)
+      θLat (2 * Real.pi) - θLat 0 = -Real.pi * (1 - Real.cos ϑ0)) ∧
+    (∀ θinit : ℝ,
+      let θLat3 : ℝ → ℝ := fun t => θinit + ∫ _s in (0 : ℝ)..t, -(1 - Real.cos (Real.pi / 3)) / 2 * (1 : ℝ)
+      θLat3 (2 * Real.pi) - θLat3 0 = -(Real.pi / 2)) :=
   MorpheusHS1.HopfHolonomy.hopf_horizontal_lift_and_holonomy L ϑ0
 
 theorem g4nChart_pairwise_sq_separations (L θ β χ : ℝ) :
@@ -315,7 +341,53 @@ theorem theorem_g1_arm_radius_envelope_and_span_cap (L : ℝ) (hL : 0 < L) :
       Real.sqrt ((2 / 3 : ℝ) * (1 + 19 / 20)) < (11402 / 10000 : ℝ)) :=
   MorpheusHS1.KineticWallG1.theorem_g1_arm_radius_envelope_and_span_cap L hL
 
-/-! ### Pillar 4: Safe-Perigee `K9`/`K8` Calculus & 3D `SO(3)` / Noether Plane-Lock -/
+theorem theorem_g1_zero_spin_rotational_wall
+    (M L : ℝ) (θ β χ : ℝ → ℝ) (t θ' β' χ' : ℝ)
+    (hθ : HasDerivAt θ θ' t) (hβ : HasDerivAt β β' t) (hχ : HasDerivAt χ χ' t)
+    (hM : 0 < M) (hL : L ≠ 0) (hcos : Real.cos (β t) ≠ 0) :
+    let m := M / 3
+    let I0 := (2 / 3 : ℝ) * M * L ^ 2
+    let wp : ℝ → ℂ := fun u =>
+      ((Real.sqrt 2 * L * Real.cos (β u / 2) : ℝ) : ℂ) *
+        Complex.exp (Complex.I * ((θ u + χ u / 2 : ℝ) : ℂ))
+    let wm : ℝ → ℂ := fun u =>
+      ((Real.sqrt 2 * L * Real.sin (β u / 2) : ℝ) : ℂ) *
+        Complex.exp (Complex.I * ((θ u - χ u / 2 : ℝ) : ℂ))
+    let wp' : ℂ :=
+      ((Real.sqrt 2 * L * (-Real.sin (β t / 2) * (β' / 2)) : ℝ) : ℂ) *
+        Complex.exp (Complex.I * ((θ t + χ t / 2 : ℝ) : ℂ)) +
+        wp t * (Complex.I * ((θ' + χ' / 2 : ℝ) : ℂ))
+    let wm' : ℂ :=
+      ((Real.sqrt 2 * L * (Real.cos (β t / 2) * (β' / 2)) : ℝ) : ℂ) *
+        Complex.exp (Complex.I * ((θ t - χ t / 2 : ℝ) : ℂ)) +
+        wm t * (Complex.I * ((θ' - χ' / 2 : ℝ) : ℂ))
+    let q : ℝ → ℝ := fun u => Real.sin (β u)
+    let q' : ℝ := Real.cos (β t) * β'
+    let z' := chiralToJacobi wp' wm'
+    let ρ' := jacobiToRho z'.1 z'.2
+    let K_int : ℝ := (1 / 2 : ℝ) * m * (Complex.normSq wp' + Complex.normSq wm')
+    HasDerivAt wp wp' t ∧
+    HasDerivAt wm wm' t ∧
+    HasDerivAt q q' t ∧
+    Complex.normSq z'.1 + Complex.normSq z'.2 = Complex.normSq wp' + Complex.normSq wm' ∧
+    (∑ a : Fin 3, Complex.normSq (ρ' a)) = Complex.normSq wp' + Complex.normSq wm' ∧
+    ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 ↔
+      θ' + (1 / 2 : ℝ) * Real.cos (β t) * χ' = 0) ∧
+    ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 ↔
+      χ' = -(2 * θ') / Real.cos (β t)) ∧
+    ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
+      K_int = (1 / 2 : ℝ) * I0 *
+        (q' ^ 2 / (4 * (1 - (q t) ^ 2)) + θ' ^ 2 * ((q t) ^ 2 / (1 - (q t) ^ 2)))) ∧
+    ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
+      β' = 0 → ∀ Ω : ℝ, Ω ≠ 0 → θ' = Ω →
+      K_int / ((1 / 2 : ℝ) * I0 * Ω ^ 2) = (q t) ^ 2 / (1 - (q t) ^ 2)) ∧
+    ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
+      ∀ Ω : ℝ, Ω ≠ 0 → |Ω| ≤ |θ'| →
+      (q t) ^ 2 / (1 - (q t) ^ 2) ≤ K_int / ((1 / 2 : ℝ) * I0 * Ω ^ 2)) :=
+  MorpheusHS1.KineticWallG1.theorem_g1_zero_spin_rotational_wall
+    M L θ β χ t θ' β' χ' hθ hβ hχ hM hL hcos
+
+/-! ### Pillar 4: Safe-Perigee `K9`/`K8` Calculus, 3D `SO(3)` & Dynamical Noether Plane-Lock -/
 
 theorem k9_objective_deriv_and_strict_anti_quartic :
     (∀ e : ℝ, -1 < e → HasDerivAt gK9 (pK9 e / (1 + e) ^ 4) e) ∧
@@ -369,6 +441,39 @@ theorem so3_rodrigues_axis_and_noether_plane_lock :
       (x 0 - x 2) * (y 1 - y 2) - (x 1 - x 2) * (y 0 - y 2) ≠ 0 →
       z 0 = 0 ∧ z 1 = 0 ∧ z 2 = 0) :=
   MorpheusHS1.SafePerigeeK9AndSO3.so3_rodrigues_axis_and_noether_plane_lock
+
+theorem dynamical_noether_and_plane_lock :
+    (∀ (m : ℝ) (r v : Fin 3 → Fin 3 → ℝ),
+      let M := 3 * m
+      let R : Fin 3 → ℝ := (1 / 3 : ℝ) • (r 0 + r 1 + r 2)
+      let V : Fin 3 → ℝ := (1 / 3 : ℝ) • (v 0 + v 1 + v 2)
+      ∑ a : Fin 3, m • crossProduct (r a) (v a) =
+        M • crossProduct R V + ∑ a : Fin 3, m • crossProduct (r a - R) (v a - V)) ∧
+    (∀ (m : ℝ) (r v acc : Fin 3 → ℝ → Fin 3 → ℝ)
+      (lam : Fin 3 → ℝ → ℝ) (c : Fin 3 → Fin 3 → ℝ → ℝ),
+      0 < m →
+      (∀ a b t, c a b t = c b a t) →
+      (∀ a t i, HasDerivAt (fun u => r a u i) (v a t i) t) →
+      (∀ a t i, HasDerivAt (fun u => v a u i) (acc a t i) t) →
+      (∀ a t, m • acc a t = lam a t • r a t + ∑ b : Fin 3, c a b t • (r a t - r b t)) →
+      let J : ℝ → Fin 3 → ℝ := fun t => ∑ a : Fin 3, m • crossProduct (r a t) (v a t)
+      let R : ℝ → Fin 3 → ℝ := fun t => (1 / 3 : ℝ) • (r 0 t + r 1 t + r 2 t)
+      let V : ℝ → Fin 3 → ℝ := fun t => (1 / 3 : ℝ) • (v 0 t + v 1 t + v 2 t)
+      let Lorb : ℝ → Fin 3 → ℝ := fun t => (3 * m) • crossProduct (R t) (V t)
+      let Sint : ℝ → Fin 3 → ℝ := fun t => ∑ a : Fin 3, m • crossProduct (r a t - R t) (v a t - V t)
+      (∀ t i, HasDerivAt (fun u => J u i) 0 t) ∧
+      (∀ t : ℝ, J t = J 0) ∧
+      (∀ t : ℝ, Sint t = 0 →
+        Lorb t = J 0 ∧ dotProduct (R t) (J 0) = 0 ∧ dotProduct (V t) (J 0) = 0) ∧
+      (J 0 = 0 →
+        r 0 0 + r 1 0 + r 2 0 = 0 →
+        v 0 0 + v 1 0 + v 2 0 = 0 →
+        (r 0 0 2 = 0 ∧ r 1 0 2 = 0 ∧ r 2 0 2 = 0) →
+        (r 0 0 0 - r 2 0 0) * (r 1 0 1 - r 2 0 1) - (r 1 0 0 - r 2 0 0) * (r 0 0 1 - r 2 0 1) ≠ 0 →
+        (v 0 0 2 = 0 ∧ v 1 0 2 = 0 ∧ v 2 0 2 = 0) ∧
+        ((∃ B : ℝ, 0 ≤ B ∧ (∀ a t, |lam a t| ≤ B) ∧ (∀ a b t, |c a b t| ≤ B)) →
+          ∀ t : ℝ, ∀ a : Fin 3, r a t 2 = 0 ∧ v a t 2 = 0 ∧ acc a t 2 = 0))) :=
+  MorpheusHS1.SafePerigeeK9AndSO3.dynamical_noether_and_plane_lock
 
 /-! ### Pillar 5: Theorem G4 Universal Dimensional Cancellation & All-Orbit Cubic Minimum -/
 

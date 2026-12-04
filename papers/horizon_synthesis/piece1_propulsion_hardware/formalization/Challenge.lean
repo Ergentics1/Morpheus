@@ -21,49 +21,65 @@ public import Mathlib.Tactic
 /-!
 # Palomar Challenge Surface — Horizon Synthesis Piece I (`HS-I`)
 
-Trusted standalone statement surface for `23` Mathlib4 (`v4.36.0`) theorems backing
+Trusted standalone statement surface for `25` Mathlib4 (`v4.36.0`) theorems backing
 Morpheus Horizon Synthesis Piece I (*Shape-Controlled Gravitational Propulsion:
 Hopf Holonomy, $J_2$ Symmetry Breaking, and Mechanical-Hub Sizing*, GitHub Release
-`v1.7.1`).
+`v1.7.2`).
 
-## Scope & `NEG-W29` / `NEG-W31` / `NEG-W32` / `NEG-E17` Trust Boundary
+## Qualified Statement Scope (`3/6` Completely Proved, `3/6` Partial)
+- **Completely proved in Lean (`3/6`):** `Proposition 2.1` (`prop:cancelfree`),
+  `Theorem 3.3` (`thm:G1`), and `Corollary 6.2` (`cor:G4_universal`).
+- **Partially formalized in Lean (`3/6`, analytic/symbolic core proved in Lean,
+  classical literature & numerical compute tables explicitly separated):**
+  - `Proposition 3.1` (`prop:hopf`): unitary chiral Hopf chart, `S²` projection,
+    equilateral poles, collinear equator + `120°` pairwise collisions, constructive
+    `C¹` horizontal lift via `intervalIntegral`, uniqueness, FTC holonomy, exact
+    `-π(1 - cos ϑ₀)` and `-π/2` phase changes on the constructed latitude lift,
+    sharp `√(2 - √3) L` minimum separation, and `NEG-W2`/`NEG-W25` counterexample
+    are proved in Lean; classical Stokes' theorem on `S²` equating
+    `∮ (1 - cos ϑ) dφ = Ω_solid` for arbitrary non-latitude smooth closed loops is
+    cited as classical literature.
+  - `Proposition 4.1` (`prop:K9`) + Section 5: exact `K9` derivative & unique global
+    maximizer `e_opt*`, unique `K8` root `e_50*`, `F35`/subsurface/Bennu bounds,
+    `SO(3)` `R_x(+90°) R_z(-90°)` factorization, 3-cycle, universal `+2π/3` Rodrigues
+    formula, dynamical König decomposition, Newton-EOM Noether conservation `J(t) = J(0)`,
+    zero-spin orbital plane-lock, and global 3-mass zero-momentum Grönwall plane-lock
+    are proved in Lean; dimensional WGS84 `m/s/yr` mission tables, tidal tensions,
+    and 5-orbit planar (`R1`) / 3D oblate `J_2` (`R2`) RK4 runs live in the Python,
+    `#![forbid(unsafe_code)]` Pure Rust, and hardware-`FENV` C++20 UBSan compute suite.
+  - `Theorem 6.1` (`thm:G4`): universal dimensional cancellation, exact `I_0`-invariant
+    algebraic irrationals `37000√15/14553` (`9.85×`) & `296000√5/43659` (`15.16×`),
+    certified `q = 0.80`/`0.90` brackets, exact `740/33` mechanical-hub reduction,
+    and centrifugal energy invariance are proved in Lean; dimensional Watt dissipation
+    (`13.92 W`), Zylon tether mass (`3.93 kg`), and 5-year Hall thruster mass tables
+    live in Python, Rust, and C++20.
+
+## Trust Boundary (`NEG-W29`, `NEG-W31`, `NEG-W32`, `NEG-E17`, `NEG-E19`)
 - **Imports:** Lean core + pinned Mathlib4 (`v4.36.0`) only; zero custom library imports.
 - **Canonical Mathlib4 types only** (zero custom `structure` or `inductive` encodings):
-  - **Pillar 1 (Exact 3D Cancellation-Free Tidal Acceleration, 3D MacCullagh Eq. 2.2 & Quadrupole Duality):**
-    repaired Eq. (2.1) (`NEG-W31`) over `Fin 3 → ℝ`, exact 3D MacCullagh second-order Taylor
-    expansion Eq. (2.2) (`NEG-W32` repaired positive sign via 0th/1st/2nd `HasDerivAt`),
-    exact 1D radial dumbbell identity with smooth MacCullagh $O(\epsilon^4)$ correspondence bound
-    `0 ≤ Δ(ε) - 6ε² ≤ 16ε⁴` on `|ε| ≤ 1/2`, and exact planar quadrupole-inertia duality (`NEG-W4`).
-  - **Pillar 2 (Equilateral-Pole Hopf Fibration, General Horizontal Lift & `-90°` Holonomy):**
-    unitary chiral map `(w_+, w_-) ↔ (z_1, z_2)` + forward-inverse Jacobi round-trip `rhoToJacobi`,
-    `π(w_+, w_-) ∈ S²`, equilateral poles, collinear equator, and exact `120°`-spaced equatorial
-    pairwise collisions, chiral invariance of angular momentum, `HasDerivAt` zero-spin horizontal
-    lift for arbitrary time-varying differentiable curves `t ↦ (ϑ(t), φ(t))` + `g4nChart` gauge
-    bridge + `intervalIntegral` `-π/2` holonomy, sharp collision-free lower bound `√(2 - √3) L`
-    with attainment, and exact `NEG-W2`/`NEG-W25` counterexample on the unrotated chart.
-  - **Pillar 3 (Theorem G1 Kinetic-Energy Wall & Correspondence `K4`):**
-    exact `HasDerivAt` meridian kinetic energy ODE directly linked to `|z₁'|² + |z₂'|² = ∑ |ρ'_a|²`,
-    exact `q² / (1 - q²)` wall with correspondence bound `0 ≤ q²/(1 - q²) - q² ≤ (4/3) q⁴` on
-    `[0, 1/2]` and `Filter.Tendsto ... atTop` divergence as `q → 1⁻`, sharp arm-radius envelope
-    `L √((2/3)(1 + q))` with `r_max(0.95) ∈ (1.1401, 1.1402) L`, and boom-span cap `q ≤ 1/2`.
-  - **Pillar 4 (Safe-Perigee `K9`/`K8` Calculus & 3D `SO(3)` / Noether Plane-Lock):**
-    exact derivative and strict global maximizer `∃! e_opt ∈ (0, 1)` of `g_K9(e)` bracketed to
-    16 digits, unique `K8` retention root `e_50*`, `Matrix.specialOrthogonalGroup (Fin 3) ℝ`
-    factorization `R_x(+90°) R_z(-90°)`, exact 3-cycle `(1,0,0) ↦ (0,0,-1) ↦ (0,1,0) ↦ (1,0,0)`
-    (`NEG-W32`), universal right-handed `+2π/3` Rodrigues formula about `(+1, +1, -1) / √3`
-    (`NEG-W18`), exact central-force `crossProduct` torque cancellation, and 3-mass zero-momentum
-    plane-lock over `ℝ³`.
-  - **Pillar 5 (Theorem G4 Universal Dimensional Cancellation & All-Orbit Cubic Minimum):**
-    exact cancellation of ALL dimensional parameters `(I_0, μ, r_p)` and `π` yielding
-    `(2 k³ f / 3) h_G4(e) (1 - q²)^(-3/2)`, exact algebraic irrationals `37000√15/14553` (`9.85×`)
-    and `296000√5/43659` (`15.16×`) plus certified `q = 0.80` (`45.59×`) and `q = 0.90` (`118.90×`)
-    brackets, exact `740/33` mechanical-hub bypass, and Corollary 6.2 proving the unique all-orbit
-    cubic minimizer `e_G4* ∈ [0.1810828736, 0.1810828737]` of `2e³ - 3e² + 6e - 1 = 0` and
-    universal lower bound `> 9.3215` (`> 9.32`) across all `(e, q) ∈ (0, 1)²`.
-- **External numerical ODE / RCT compute planes** (`R1` 5-orbit planar 4-body RK4, `R2` 5-orbit
-  3D oblate $J_2$ RK4 with $L = 0$ control, `P1` keyed `SplitMix64` RCT) and classical Stokes'
-  theorem on $S^2$ identifying closed-loop $\oint (1-\cos\vartheta)\,d\varphi = \Omega_{\mathrm{solid}}$
-  are explicitly separated in `formalization.yaml` and `FORMALIZATION_LEDGER.md`.
+  - **Pillar 1 (`6` theorems):** repaired Eq. (2.1) (`NEG-W31`) over `Fin 3 → ℝ`, exact
+    3D MacCullagh second-order Taylor expansion Eq. (2.2) (`NEG-W32`), exact 1D radial
+    dumbbell identity with smooth `O(ε⁴)` correspondence bound `≤ 16 ε⁴` on `|ε| ≤ 1/2`,
+    and planar quadrupole-inertia duality (`NEG-W4`).
+  - **Pillar 2 (`7` theorems):** unitary chiral map + `rhoToJacobi` round-trip, `S²`
+    projection, equilateral poles / collinear equator / `120°` collisions, chiral
+    angular-momentum invariance, explicit `intervalIntegral` `C¹` horizontal lift
+    construction + uniqueness + FTC phase change + `-π(1 - cos ϑ₀)` / `-π/2` evaluation
+    on the constructed lift, sharp `√(2 - √3) L` separation, and `WP 030` counterexample.
+  - **Pillar 3 (`4` theorems):** pure meridian `HasDerivAt` ODE (where `q²/(1 - q²)` is
+    conditional on `|q'| = 2|Ω q|`), general zero-angular-momentum Hopf kinetic-energy law
+    `K_int = (1/2) I₀ (q'²/(4(1 - q²)) + θ'² q²/(1 - q²))` deriving `q²/(1 - q²)`
+    unconditionally at constant shape (`β' = 0, θ' = Ω`) and as a universal lower bound
+    for `|θ'| ≥ |Ω|`, Correspondence Kernel `K4` bound `≤ (4/3) q⁴` + `Filter.Tendsto`
+    blowup as `q → 1⁻`, and sharp arm-radius envelope `L √((2/3)(1 + q))` / cap `q ≤ 1/2`.
+  - **Pillar 4 (`5` theorems):** `K9` derivative & unique 16-digit maximizer `e_opt*`,
+    unique `K8` root `e_50*`, `SO(3)` `R_tot` factorization / 3-cycle / Rodrigues formula /
+    static 3-mass coplanarity lemma, plus full dynamical König decomposition, Newton-EOM
+    Noether conservation `J(t) = J(0)`, zero-spin orbital plane-lock, and global Grönwall
+    3-mass zero-momentum plane-lock (`r_a(t)_2 = v_a(t)_2 = acc_a(t)_2 = 0` for all `t ∈ ℝ`).
+  - **Pillar 5 (`3` theorems):** universal dimensional cancellation of `(I₀, μ, r_p, π)`,
+    exact algebraic floors & `740/33` mechanical-hub bypass, and Corollary 6.2 unique
+    all-orbit cubic minimizer `e_G4* ∈ [0.1810828736, 0.1810828737]` certifying `> 9.3215×`.
 -/
 
 @[expose] public section
@@ -265,6 +281,10 @@ theorem angular_momentum_chiral_invariant (wp wm wp' wm' : ℂ) :
     (starRingEnd ℂ wp * wp' + starRingEnd ℂ wm * wm').im := by
   sorry
 
+/-- Exact `HasDerivAt` zero-angular-momentum horizontal lift construction, uniqueness, and
+    FTC phase-holonomy identity for EVERY `C¹` shape-sphere curve `t ↦ (ϑ(t), φ(t))` on `S²`,
+    exact phase-gauge equivalence to `g4nChart`, and direct evaluation of the constructed
+    constant-latitude horizontal lift holonomy (`-π(1 - cos ϑ₀)` and `-π/2` at `ϑ₀ = π/3`). -/
 theorem hopf_horizontal_lift_and_holonomy (L ϑ0 : ℝ) :
     (∀ (ϑ φ θ : ℝ → ℝ) (t ϑ' φ' : ℝ),
       HasDerivAt ϑ ϑ' t →
@@ -285,14 +305,37 @@ theorem hopf_horizontal_lift_and_holonomy (L ϑ0 : ℝ) :
       HasDerivAt wp wp' t ∧ HasDerivAt wm wm' t ∧
       (starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 ∧
       θ' = -(1 - Real.cos (ϑ t)) / 2 * φ') ∧
+    (∀ (ϑ ϑ' φ φ' : ℝ → ℝ) (a θ0 : ℝ),
+      (∀ t, HasDerivAt ϑ (ϑ' t) t) →
+      (∀ t, HasDerivAt φ (φ' t) t) →
+      Continuous φ' →
+      let θLift : ℝ → ℝ := fun t => θ0 + ∫ s in a..t, -(1 - Real.cos (ϑ s)) / 2 * φ' s
+      let wp : ℝ → ℂ := fun u =>
+        ((Real.sqrt 2 * L * Real.cos (ϑ u / 2) : ℝ) : ℂ) * Complex.exp (Complex.I * (θLift u : ℂ))
+      let wm : ℝ → ℂ := fun u =>
+        ((Real.sqrt 2 * L * Real.sin (ϑ u / 2) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θLift u + φ u : ℝ) : ℂ))
+      θLift a = θ0 ∧
+      (∀ t : ℝ, HasDerivAt θLift (-(Real.sin (ϑ t / 2)) ^ 2 * φ' t) t) ∧
+      (∀ t : ℝ, ∃ wp' wm' : ℂ,
+        HasDerivAt wp wp' t ∧ HasDerivAt wm wm' t ∧
+        (starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0) ∧
+      (∀ θAlt : ℝ → ℝ, θAlt a = θ0 →
+        (∀ t : ℝ, HasDerivAt θAlt (-(Real.sin (ϑ t / 2)) ^ 2 * φ' t) t) →
+        ∀ t : ℝ, θAlt t = θLift t) ∧
+      (∀ b : ℝ, θLift b - θLift a = ∫ s in a..b, -(1 - Real.cos (ϑ s)) / 2 * φ' s)) ∧
     (∀ (θ φ : ℝ),
       let wp : ℂ := ((Real.sqrt 2 * L * Real.cos (ϑ0 / 2) : ℝ) : ℂ) * Complex.exp (Complex.I * (θ : ℂ))
       let wm : ℂ := ((Real.sqrt 2 * L * Real.sin (ϑ0 / 2) : ℝ) : ℂ) *
         Complex.exp (Complex.I * ((θ + φ : ℝ) : ℂ))
       jacobiToRho (chiralToJacobi wp wm).1 (chiralToJacobi wp wm).2 =
         g4nChart L (θ + φ / 2) ϑ0 (-φ)) ∧
-    (∫ _φ in (0 : ℝ)..(2 * Real.pi), -(1 - Real.cos ϑ0) / 2 = -Real.pi * (1 - Real.cos ϑ0)) ∧
-    (-Real.pi * (1 - Real.cos (Real.pi / 3)) = -(Real.pi / 2)) := by
+    (∀ θinit : ℝ,
+      let θLat : ℝ → ℝ := fun t => θinit + ∫ _s in (0 : ℝ)..t, -(1 - Real.cos ϑ0) / 2 * (1 : ℝ)
+      θLat (2 * Real.pi) - θLat 0 = -Real.pi * (1 - Real.cos ϑ0)) ∧
+    (∀ θinit : ℝ,
+      let θLat3 : ℝ → ℝ := fun t => θinit + ∫ _s in (0 : ℝ)..t, -(1 - Real.cos (Real.pi / 3)) / 2 * (1 : ℝ)
+      θLat3 (2 * Real.pi) - θLat3 0 = -(Real.pi / 2)) := by
   sorry
 
 theorem g4nChart_pairwise_sq_separations (L θ β χ : ℝ) :
@@ -321,6 +364,10 @@ theorem wp030_chart_binary_collision_and_sign_reversal (L θ : ℝ) :
 
 /-! ### Pillar 3: Theorem G1 Kinetic-Energy Wall & Correspondence `K4` -/
 
+/-- Pure meridian pumping stroke (`θ' = 0, φ' = 0`): exact `HasDerivAt` kinetic-energy ODE
+    `K_int / ((1/2) I₀ Ω²) = q'² / (4 Ω² (1 - q²))`, which specializes to `q² / (1 - q²)`
+    when driven at meridian speed `|q'| = 2 |Ω q|` (contrasted with the unconditional
+    zero-spin rotational derivation in `theorem_g1_zero_spin_rotational_wall`). -/
 theorem theorem_g1_meridian_kinetic_energy_ode
     (M L θ φ Ω : ℝ) (ϑ : ℝ → ℝ) (t ϑ' : ℝ)
     (hϑ : HasDerivAt ϑ ϑ' t) (hM : M ≠ 0) (hL : L ≠ 0) (hΩ : Ω ≠ 0)
@@ -353,6 +400,9 @@ theorem theorem_g1_meridian_kinetic_energy_ode
     K_int / ((1 / 2 : ℝ) * I0 * Ω ^ 2) = q' ^ 2 / (4 * Ω ^ 2 * (1 - (q t) ^ 2)) := by
   sorry
 
+/-- Analytic properties of the Theorem G1 wall `q² / (1 - q²)` (exact meridian specialization
+    under `|q'| = 2 |Ω q|`, exact anchors, small-`q` Correspondence Kernel `K4` bound
+    `≤ (4/3) q⁴` on `[0, 1/2]`, and `Filter.Tendsto ... atTop` divergence as `q → 1⁻`). -/
 theorem theorem_g1_peak_ratio_correspondence_and_divergence :
     (∀ q Ω : ℝ, Ω ≠ 0 → 1 - q ^ 2 ≠ 0 →
       (2 * Ω * q) ^ 2 / (4 * Ω ^ 2 * (1 - q ^ 2)) = q ^ 2 / (1 - q ^ 2)) ∧
@@ -381,7 +431,59 @@ theorem theorem_g1_arm_radius_envelope_and_span_cap (L : ℝ) (hL : 0 < L) :
       Real.sqrt ((2 / 3 : ℝ) * (1 + 19 / 20)) < (11402 / 10000 : ℝ)) := by
   sorry
 
-/-! ### Pillar 4: Safe-Perigee `K9`/`K8` Calculus & 3D `SO(3)` / Noether Plane-Lock -/
+/-- Dynamical Theorem G1 (general zero-angular-momentum Hopf kinetic-energy law):
+    for ANY differentiable shape-sphere trajectory `t ↦ (θ(t), β(t), χ(t))` in `g4nChart`,
+    zero internal angular momentum `Im(w_+^* w_+' + w_-^* w_-') = 0` is equivalent to
+    `χ' = -2 θ' / cos β`, unconditionally yielding
+    `K_int = (1/2) I₀ (q'² / (4(1 - q²)) + θ'² q² / (1 - q²))`.
+    Hence at constant shape (`β' = 0`, `θ' = Ω`), `K_int / ((1/2) I₀ Ω²) = q² / (1 - q²)`
+    identically, and for any trajectory with `|θ'| ≥ |Ω| > 0`, `K_int / ((1/2) I₀ Ω²) ≥ q² / (1 - q²)`. -/
+theorem theorem_g1_zero_spin_rotational_wall
+    (M L : ℝ) (θ β χ : ℝ → ℝ) (t θ' β' χ' : ℝ)
+    (hθ : HasDerivAt θ θ' t) (hβ : HasDerivAt β β' t) (hχ : HasDerivAt χ χ' t)
+    (hM : 0 < M) (hL : L ≠ 0) (hcos : Real.cos (β t) ≠ 0) :
+    let m := M / 3
+    let I0 := (2 / 3 : ℝ) * M * L ^ 2
+    let wp : ℝ → ℂ := fun u =>
+      ((Real.sqrt 2 * L * Real.cos (β u / 2) : ℝ) : ℂ) *
+        Complex.exp (Complex.I * ((θ u + χ u / 2 : ℝ) : ℂ))
+    let wm : ℝ → ℂ := fun u =>
+      ((Real.sqrt 2 * L * Real.sin (β u / 2) : ℝ) : ℂ) *
+        Complex.exp (Complex.I * ((θ u - χ u / 2 : ℝ) : ℂ))
+    let wp' : ℂ :=
+      ((Real.sqrt 2 * L * (-Real.sin (β t / 2) * (β' / 2)) : ℝ) : ℂ) *
+        Complex.exp (Complex.I * ((θ t + χ t / 2 : ℝ) : ℂ)) +
+        wp t * (Complex.I * ((θ' + χ' / 2 : ℝ) : ℂ))
+    let wm' : ℂ :=
+      ((Real.sqrt 2 * L * (Real.cos (β t / 2) * (β' / 2)) : ℝ) : ℂ) *
+        Complex.exp (Complex.I * ((θ t - χ t / 2 : ℝ) : ℂ)) +
+        wm t * (Complex.I * ((θ' - χ' / 2 : ℝ) : ℂ))
+    let q : ℝ → ℝ := fun u => Real.sin (β u)
+    let q' : ℝ := Real.cos (β t) * β'
+    let z' := chiralToJacobi wp' wm'
+    let ρ' := jacobiToRho z'.1 z'.2
+    let K_int : ℝ := (1 / 2 : ℝ) * m * (Complex.normSq wp' + Complex.normSq wm')
+    HasDerivAt wp wp' t ∧
+    HasDerivAt wm wm' t ∧
+    HasDerivAt q q' t ∧
+    Complex.normSq z'.1 + Complex.normSq z'.2 = Complex.normSq wp' + Complex.normSq wm' ∧
+    (∑ a : Fin 3, Complex.normSq (ρ' a)) = Complex.normSq wp' + Complex.normSq wm' ∧
+    ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 ↔
+      θ' + (1 / 2 : ℝ) * Real.cos (β t) * χ' = 0) ∧
+    ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 ↔
+      χ' = -(2 * θ') / Real.cos (β t)) ∧
+    ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
+      K_int = (1 / 2 : ℝ) * I0 *
+        (q' ^ 2 / (4 * (1 - (q t) ^ 2)) + θ' ^ 2 * ((q t) ^ 2 / (1 - (q t) ^ 2)))) ∧
+    ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
+      β' = 0 → ∀ Ω : ℝ, Ω ≠ 0 → θ' = Ω →
+      K_int / ((1 / 2 : ℝ) * I0 * Ω ^ 2) = (q t) ^ 2 / (1 - (q t) ^ 2)) ∧
+    ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
+      ∀ Ω : ℝ, Ω ≠ 0 → |Ω| ≤ |θ'| →
+      (q t) ^ 2 / (1 - (q t) ^ 2) ≤ K_int / ((1 / 2 : ℝ) * I0 * Ω ^ 2)) := by
+  sorry
+
+/-! ### Pillar 4: Safe-Perigee `K9`/`K8` Calculus, 3D `SO(3)` & Dynamical Noether Plane-Lock -/
 
 theorem k9_objective_deriv_and_strict_anti_quartic :
     (∀ e : ℝ, -1 < e → HasDerivAt gK9 (pK9 e / (1 + e) ^ 4) e) ∧
@@ -411,6 +513,10 @@ theorem k8_retention_scale_unique_root_and_f35_bounds :
     (((7000000 / 2500 : ℝ) ^ 2) = 7840000) := by
   sorry
 
+/-- Algebraic `SO(3)` Rodrigues axis (`R_x(+90°) R_z(-90°)` factorization, 3-cycle, universal
+    `+2π/3` Rodrigues formula), central-force cross-product cancellation, and the static
+    3-mass coplanarity lemma (upgraded to full Newton-EOM Noether conservation and global
+    Grönwall plane-lock in `dynamical_noether_and_plane_lock`). -/
 theorem so3_rodrigues_axis_and_noether_plane_lock :
     (!![(1 : ℝ), 0, 0; 0, 0, -1; 0, 1, 0] * !![0, 1, 0; -1, 0, 0; 0, 0, 1] = rTotMat) ∧
     (rTotMat ∈ Matrix.specialOrthogonalGroup (Fin 3) ℝ) ∧
@@ -434,6 +540,46 @@ theorem so3_rodrigues_axis_and_noether_plane_lock :
       y 0 * z 0 + y 1 * z 1 + y 2 * z 2 = 0 →
       (x 0 - x 2) * (y 1 - y 2) - (x 1 - x 2) * (y 0 - y 2) ≠ 0 →
       z 0 = 0 ∧ z 1 = 0 ∧ z 2 = 0) := by
+  sorry
+
+/-- Dynamical Section 5 Noether Conservation & Plane-Lock Theorem:
+    proves König decomposition `J = L_orb + S_int`, Newton-EOM angular-momentum conservation
+    `dJ/dt = 0` and `J(t) = J(0)` under any central spherical field plus Newton-3rd-law
+    collinear pairwise internal forces (`c_ab = c_ba`), zero-spin orbital plane-lock
+    (`R(t) · J(0) = 0 ∧ V(t) · J(0) = 0`), and global 3-mass zero-momentum plane-lock
+    (`r_a(t)_2 = 0 ∧ v_a(t)_2 = 0 ∧ acc_a(t)_2 = 0` for ALL `t ∈ ℝ`) via Grönwall
+    out-of-plane energy uniqueness. -/
+theorem dynamical_noether_and_plane_lock :
+    (∀ (m : ℝ) (r v : Fin 3 → Fin 3 → ℝ),
+      let M := 3 * m
+      let R : Fin 3 → ℝ := (1 / 3 : ℝ) • (r 0 + r 1 + r 2)
+      let V : Fin 3 → ℝ := (1 / 3 : ℝ) • (v 0 + v 1 + v 2)
+      ∑ a : Fin 3, m • crossProduct (r a) (v a) =
+        M • crossProduct R V + ∑ a : Fin 3, m • crossProduct (r a - R) (v a - V)) ∧
+    (∀ (m : ℝ) (r v acc : Fin 3 → ℝ → Fin 3 → ℝ)
+      (lam : Fin 3 → ℝ → ℝ) (c : Fin 3 → Fin 3 → ℝ → ℝ),
+      0 < m →
+      (∀ a b t, c a b t = c b a t) →
+      (∀ a t i, HasDerivAt (fun u => r a u i) (v a t i) t) →
+      (∀ a t i, HasDerivAt (fun u => v a u i) (acc a t i) t) →
+      (∀ a t, m • acc a t = lam a t • r a t + ∑ b : Fin 3, c a b t • (r a t - r b t)) →
+      let J : ℝ → Fin 3 → ℝ := fun t => ∑ a : Fin 3, m • crossProduct (r a t) (v a t)
+      let R : ℝ → Fin 3 → ℝ := fun t => (1 / 3 : ℝ) • (r 0 t + r 1 t + r 2 t)
+      let V : ℝ → Fin 3 → ℝ := fun t => (1 / 3 : ℝ) • (v 0 t + v 1 t + v 2 t)
+      let Lorb : ℝ → Fin 3 → ℝ := fun t => (3 * m) • crossProduct (R t) (V t)
+      let Sint : ℝ → Fin 3 → ℝ := fun t => ∑ a : Fin 3, m • crossProduct (r a t - R t) (v a t - V t)
+      (∀ t i, HasDerivAt (fun u => J u i) 0 t) ∧
+      (∀ t : ℝ, J t = J 0) ∧
+      (∀ t : ℝ, Sint t = 0 →
+        Lorb t = J 0 ∧ dotProduct (R t) (J 0) = 0 ∧ dotProduct (V t) (J 0) = 0) ∧
+      (J 0 = 0 →
+        r 0 0 + r 1 0 + r 2 0 = 0 →
+        v 0 0 + v 1 0 + v 2 0 = 0 →
+        (r 0 0 2 = 0 ∧ r 1 0 2 = 0 ∧ r 2 0 2 = 0) →
+        (r 0 0 0 - r 2 0 0) * (r 1 0 1 - r 2 0 1) - (r 1 0 0 - r 2 0 0) * (r 0 0 1 - r 2 0 1) ≠ 0 →
+        (v 0 0 2 = 0 ∧ v 1 0 2 = 0 ∧ v 2 0 2 = 0) ∧
+        ((∃ B : ℝ, 0 ≤ B ∧ (∀ a t, |lam a t| ≤ B) ∧ (∀ a b t, |c a b t| ≤ B)) →
+          ∀ t : ℝ, ∀ a : Fin 3, r a t 2 = 0 ∧ v a t 2 = 0 ∧ acc a t 2 = 0))) := by
   sorry
 
 /-! ### Pillar 5: Theorem G4 Universal Dimensional Cancellation & All-Orbit Cubic Minimum -/

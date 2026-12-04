@@ -5,6 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Tactic
@@ -401,9 +402,10 @@ theorem angular_momentum_chiral_invariant (wp wm wp' wm' : ℂ) :
   ring_nf
   rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
 
-/-- Exact `HasDerivAt` zero-angular-momentum horizontal lift for ARBITRARY time-varying
-    differentiable curves `t ↦ (ϑ(t), φ(t))` on `S²`, exact phase-gauge equivalence to `g4nChart`,
-    and exact `intervalIntegral` latitude holonomy (`-π/2` at `ϑ = π/3`). -/
+/-- Exact `HasDerivAt` zero-angular-momentum horizontal lift construction, uniqueness, and
+    FTC phase-holonomy identity for EVERY `C¹` shape-sphere curve `t ↦ (ϑ(t), φ(t))` on `S²`,
+    exact phase-gauge equivalence to `g4nChart`, and direct evaluation of the constructed
+    constant-latitude horizontal lift holonomy (`-π(1 - cos ϑ₀)` and `-π/2` at `ϑ₀ = π/3`). -/
 theorem hopf_horizontal_lift_and_holonomy (L ϑ0 : ℝ) :
     (∀ (ϑ φ θ : ℝ → ℝ) (t ϑ' φ' : ℝ),
       HasDerivAt ϑ ϑ' t →
@@ -424,16 +426,58 @@ theorem hopf_horizontal_lift_and_holonomy (L ϑ0 : ℝ) :
       HasDerivAt wp wp' t ∧ HasDerivAt wm wm' t ∧
       (starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 ∧
       θ' = -(1 - Real.cos (ϑ t)) / 2 * φ') ∧
+    (∀ (ϑ ϑ' φ φ' : ℝ → ℝ) (a θ0 : ℝ),
+      (∀ t, HasDerivAt ϑ (ϑ' t) t) →
+      (∀ t, HasDerivAt φ (φ' t) t) →
+      Continuous φ' →
+      let θLift : ℝ → ℝ := fun t => θ0 + ∫ s in a..t, -(1 - Real.cos (ϑ s)) / 2 * φ' s
+      let wp : ℝ → ℂ := fun u =>
+        ((Real.sqrt 2 * L * Real.cos (ϑ u / 2) : ℝ) : ℂ) * Complex.exp (Complex.I * (θLift u : ℂ))
+      let wm : ℝ → ℂ := fun u =>
+        ((Real.sqrt 2 * L * Real.sin (ϑ u / 2) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θLift u + φ u : ℝ) : ℂ))
+      θLift a = θ0 ∧
+      (∀ t : ℝ, HasDerivAt θLift (-(Real.sin (ϑ t / 2)) ^ 2 * φ' t) t) ∧
+      (∀ t : ℝ, ∃ wp' wm' : ℂ,
+        HasDerivAt wp wp' t ∧ HasDerivAt wm wm' t ∧
+        (starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0) ∧
+      (∀ θAlt : ℝ → ℝ, θAlt a = θ0 →
+        (∀ t : ℝ, HasDerivAt θAlt (-(Real.sin (ϑ t / 2)) ^ 2 * φ' t) t) →
+        ∀ t : ℝ, θAlt t = θLift t) ∧
+      (∀ b : ℝ, θLift b - θLift a = ∫ s in a..b, -(1 - Real.cos (ϑ s)) / 2 * φ' s)) ∧
     (∀ (θ φ : ℝ),
       let wp : ℂ := ((Real.sqrt 2 * L * Real.cos (ϑ0 / 2) : ℝ) : ℂ) * Complex.exp (Complex.I * (θ : ℂ))
       let wm : ℂ := ((Real.sqrt 2 * L * Real.sin (ϑ0 / 2) : ℝ) : ℂ) *
         Complex.exp (Complex.I * ((θ + φ : ℝ) : ℂ))
       jacobiToRho (chiralToJacobi wp wm).1 (chiralToJacobi wp wm).2 =
         g4nChart L (θ + φ / 2) ϑ0 (-φ)) ∧
-    (∫ _φ in (0 : ℝ)..(2 * Real.pi), -(1 - Real.cos ϑ0) / 2 = -Real.pi * (1 - Real.cos ϑ0)) ∧
-    (-Real.pi * (1 - Real.cos (Real.pi / 3)) = -(Real.pi / 2)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro ϑ φ θ t ϑ' φ' hϑ hφ hθ wp wm θ' wp' wm'
+    (∀ θinit : ℝ,
+      let θLat : ℝ → ℝ := fun t => θinit + ∫ _s in (0 : ℝ)..t, -(1 - Real.cos ϑ0) / 2 * (1 : ℝ)
+      θLat (2 * Real.pi) - θLat 0 = -Real.pi * (1 - Real.cos ϑ0)) ∧
+    (∀ θinit : ℝ,
+      let θLat3 : ℝ → ℝ := fun t => θinit + ∫ _s in (0 : ℝ)..t, -(1 - Real.cos (Real.pi / 3)) / 2 * (1 : ℝ)
+      θLat3 (2 * Real.pi) - θLat3 0 = -(Real.pi / 2)) := by
+  have hpointwise :
+      ∀ (ϑ φ θ : ℝ → ℝ) (t ϑ' φ' : ℝ),
+        HasDerivAt ϑ ϑ' t →
+        HasDerivAt φ φ' t →
+        HasDerivAt θ (-(Real.sin (ϑ t / 2)) ^ 2 * φ') t →
+        let wp : ℝ → ℂ := fun u =>
+          ((Real.sqrt 2 * L * Real.cos (ϑ u / 2) : ℝ) : ℂ) * Complex.exp (Complex.I * (θ u : ℂ))
+        let wm : ℝ → ℂ := fun u =>
+          ((Real.sqrt 2 * L * Real.sin (ϑ u / 2) : ℝ) : ℂ) *
+            Complex.exp (Complex.I * ((θ u + φ u : ℝ) : ℂ))
+        let θ' : ℝ := -(Real.sin (ϑ t / 2)) ^ 2 * φ'
+        let wp' : ℂ :=
+          ((Real.sqrt 2 * L * (-Real.sin (ϑ t / 2) * (ϑ' / 2)) : ℝ) : ℂ) *
+            Complex.exp (Complex.I * (θ t : ℂ)) + wp t * (Complex.I * (θ' : ℂ))
+        let wm' : ℂ :=
+          ((Real.sqrt 2 * L * (Real.cos (ϑ t / 2) * (ϑ' / 2)) : ℝ) : ℂ) *
+            Complex.exp (Complex.I * ((θ t + φ t : ℝ) : ℂ)) + wm t * (Complex.I * ((θ' + φ' : ℝ) : ℂ))
+        HasDerivAt wp wp' t ∧ HasDerivAt wm wm' t ∧
+        (starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 ∧
+        θ' = -(1 - Real.cos (ϑ t)) / 2 * φ' := by
+    intro ϑ φ θ t ϑ' φ' hϑ hφ hθ wp wm θ' wp' wm'
     have hhalf : HasDerivAt (fun u => ϑ u / 2) (ϑ' / 2) t := hϑ.div_const 2
     have hθc : HasDerivAt (fun u => (θ u : ℂ)) (θ' : ℂ) t := hθ.ofReal_comp
     have hsum : HasDerivAt (fun u => ((θ u + φ u : ℝ) : ℂ)) ((θ' + φ' : ℝ) : ℂ) t :=
@@ -554,14 +598,61 @@ theorem hopf_horizontal_lift_and_holonomy (L ϑ0 : ℝ) :
         linarith
       rw [hcos2]; ring
     exact ⟨hwp, hwm, hzero, hhalf_id⟩
+  refine ⟨hpointwise, ?_, ?_, ?_, ?_⟩
+  · intro ϑ ϑ' φ φ' a θ0 hϑ hφ hcontφ' θLift wp wm
+    have hcontϑ : Continuous ϑ := continuous_iff_continuousAt.mpr (fun t => (hϑ t).continuousAt)
+    have hcont_g : Continuous (fun s : ℝ => -(1 - Real.cos (ϑ s)) / 2 * φ' s) :=
+      (((continuous_const.sub (Real.continuous_cos.comp hcontϑ)).neg).div_const 2).mul hcontφ'
+    have hinit : θLift a = θ0 := by
+      dsimp only [θLift]
+      rw [intervalIntegral.integral_same, add_zero]
+    have hsin_eq : ∀ t : ℝ, -(1 - Real.cos (ϑ t)) / 2 * φ' t = -(Real.sin (ϑ t / 2)) ^ 2 * φ' t := by
+      intro t
+      have hcos2 : Real.cos (ϑ t) = 1 - 2 * (Real.sin (ϑ t / 2)) ^ 2 := by
+        have := Real.cos_two_mul' (ϑ t / 2)
+        have hsc := Real.cos_sq_add_sin_sq (ϑ t / 2)
+        rw [show 2 * (ϑ t / 2) = ϑ t by ring] at this
+        linarith
+      rw [hcos2]; ring
+    have hdLift : ∀ t : ℝ, HasDerivAt θLift (-(Real.sin (ϑ t / 2)) ^ 2 * φ' t) t := by
+      intro t
+      have hint : HasDerivAt (fun u : ℝ => ∫ s in a..u, -(1 - Real.cos (ϑ s)) / 2 * φ' s)
+          (-(1 - Real.cos (ϑ t)) / 2 * φ' t) t :=
+        intervalIntegral.integral_hasDerivAt_right
+          (hcont_g.intervalIntegrable a t)
+          (hcont_g.stronglyMeasurableAtFilter _ _)
+          hcont_g.continuousAt
+      have hadd := (hasDerivAt_const t θ0).fun_add hint
+      rw [zero_add, hsin_eq t] at hadd
+      exact hadd
+    refine ⟨hinit, hdLift, ?_, ?_, ?_⟩
+    · intro t
+      have hp := hpointwise ϑ φ θLift t (ϑ' t) (φ' t) (hϑ t) (hφ t) (hdLift t)
+      exact ⟨_, _, hp.1, hp.2.1, hp.2.2.1⟩
+    · intro θAlt hAlt_a hAlt_d t
+      have hdiff_d : ∀ u : ℝ, HasDerivAt (fun x => θAlt x - θLift x) 0 u := by
+        intro u
+        simpa using (hAlt_d u).fun_sub (hdLift u)
+      have hconst := is_const_of_deriv_eq_zero
+        (fun u => (hdiff_d u).differentiableAt) (fun u => (hdiff_d u).deriv) t a
+      linarith [hAlt_a, hinit]
+    · intro b
+      dsimp only [θLift]
+      rw [intervalIntegral.integral_same]
+      ring
   · intro θ φ wp wm
     dsimp only [g4nChart, wp, wm]
     have h1 : θ + φ / 2 + -φ / 2 = θ := by ring
     have h2 : θ + φ / 2 - -φ / 2 = θ + φ := by ring
     rw [h1, h2]
-  · rw [intervalIntegral.integral_const, smul_eq_mul]
+  · intro θinit θLat
+    dsimp only [θLat]
+    rw [intervalIntegral.integral_same, intervalIntegral.integral_const, smul_eq_mul]
     ring
-  · rw [Real.cos_pi_div_three]
+  · intro θinit θLat3
+    dsimp only [θLat3]
+    rw [intervalIntegral.integral_same, intervalIntegral.integral_const, smul_eq_mul,
+      Real.cos_pi_div_three]
     ring
 
 /-- Exact pairwise squared separations for `g4nChart`. -/

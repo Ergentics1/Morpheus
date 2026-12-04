@@ -4,49 +4,56 @@ version: "v0.4"
 project:
   name: "Morpheus Horizon Synthesis Piece I (HS-I): Shape-Controlled Gravitational Propulsion Mathlib4 Formalization"
   description: >-
-    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 23 standalone theorems in
-    Challenge.lean / Solution.lean (all 23 audited via #print axioms in
-    Audit.lean) covering all 6/6 canonical AMS LaTeX statements plus Section 5
-    SO(3)/Noether plane-lock of Morpheus Horizon Synthesis Piece I
-    (Shape-Controlled Gravitational Propulsion: Hopf Holonomy, J_2 Symmetry
-    Breaking, and Mechanical-Hub Sizing, GitHub Release v1.7.1). Proves
-    universal Tier F1 real, complex, calculus, integral, topology, and
-    linear-algebra theorems natively on canonical Mathlib4 types: (1) repaired
-    exact 3D cancellation-free barycentric tidal acceleration (Eq. 2.1,
-    NEG-W31), exact 3D MacCullagh quadrupole second-order Taylor expansion via
-    HasDerivAt (Eq. 2.2, NEG-W32 repaired positive sign), exact 1D radial
-    dumbbell cancellation-free form with smooth MacCullagh O(epsilon^4)
-    correspondence bound 0 <= Delta(epsilon) - 6*epsilon^2 <= 16*epsilon^4 on
-    |epsilon| <= 1/2, and planar mass-quadrupole vs. inertia tensor duality
-    (NEG-W4); (2) unitary chiral equilateral-pole Hopf basis
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 25 standalone theorems in
+    Challenge.lean / Solution.lean (all 25 audited via #print axioms in
+    Audit.lean) backing Morpheus Horizon Synthesis Piece I (Shape-Controlled
+    Gravitational Propulsion: Hopf Holonomy, J_2 Symmetry Breaking, and
+    Mechanical-Hub Sizing, GitHub Release v1.7.2). Scope qualification: 3/6
+    canonical AMS LaTeX statements are completely proved in Lean (Proposition
+    2.1, Theorem 3.3, Corollary 6.2), and 3/6 are partially formalized with
+    their analytic/symbolic cores proved in Lean while classical Stokes'
+    theorem on S^2 for arbitrary non-latitude loops (Proposition 3.1) and
+    numerical ODE / dimensional mission / hardware sizing tables (Proposition
+    4.1 + Section 5, Theorem 6.1) remain explicitly separated in literature and
+    the Python / Pure Rust / hardware-FENV C++20 suite. Proves universal Tier
+    F1 real, complex, calculus, integral, topology, and linear-algebra theorems
+    natively on canonical Mathlib4 types: (1) repaired exact 3D
+    cancellation-free barycentric tidal acceleration (Eq. 2.1, NEG-W31), exact
+    3D MacCullagh quadrupole second-order Taylor expansion via HasDerivAt (Eq.
+    2.2, NEG-W32), exact 1D radial dumbbell identity with smooth MacCullagh
+    O(epsilon^4) correspondence bound 0 <= Delta(epsilon) - 6*epsilon^2 <=
+    16*epsilon^4 on |epsilon| <= 1/2, and planar mass-quadrupole vs. inertia
+    tensor duality (NEG-W4); (2) unitary chiral equilateral-pole Hopf basis
     w_+/- = (z_1 +/- i*z_2)/sqrt(2) with exact forward-inverse Jacobi
     round-trip rhoToJacobi, Hopf projection onto S^2, equilateral poles,
     collinear equator, and exact 120-degree equatorial pairwise collisions,
-    chiral invariance of angular momentum, HasDerivAt zero-spin horizontal lift
-    for arbitrary time-varying differentiable curves t |-> (vartheta(t), phi(t))
-    with g4nChart phase-gauge equivalence and intervalIntegral -pi/2 holonomy,
-    sharp collision-free lower bound sqrt(2 - sqrt(3))*L with attainment, and
-    exact NEG-W2/NEG-W25 counterexample on the unrotated chart; (3) Theorem G1
-    HasDerivAt meridian kinetic-energy ODE linked directly to Jacobi and
-    barycentric velocity norms, exact q^2/(1 - q^2) wall with Correspondence
-    Kernel K4 bound 0 <= q^2/(1 - q^2) - q^2 <= (4/3)*q^4 on [0, 1/2] and
-    Filter.Tendsto ... atTop blowup as q -> 1-, plus sharp arm-radius envelope
-    L*sqrt((2/3)*(1 + q)) with r_max(0.95) in (1.1401, 1.1402)*L and boom-span
-    cap q <= 1/2; (4) safe-perigee K9 derivative and strict global maximizer
-    existsUnique e_opt in (0, 1) bracketed to 16 digits, unique K8 retention
-    root e_50*, Matrix.specialOrthogonalGroup (Fin 3) R factorization
-    R_x(+90)*R_z(-90), exact 3-cycle (1,0,0) -> (0,0,-1) -> (0,1,0) -> (1,0,0)
-    (NEG-W32), universal right-handed +2*pi/3 Rodrigues formula about
-    (+1, +1, -1)/sqrt(3) (NEG-W18), central-force crossProduct torque
-    cancellation, and 3-mass zero-momentum plane-lock; and (5) Theorem G4
-    universal dimensional cancellation proving that ALL dimensional parameters
-    (I_0, mu, r_p) and pi cancel identically from P_heat/P_orb =
-    (2*k^3*f/3)*h_G4(e)/(1-q^2)^(3/2), exact algebraic irrationals
-    37000*sqrt(15)/14553 and 296000*sqrt(5)/43659 plus certified q=0.80
-    (45.59x) and q=0.90 (118.90x) brackets, exact 740/33 mechanical-hub bypass,
-    and Corollary 6.2 proving the unique all-orbit cubic global minimizer
-    e_G4* in [0.1810828736, 0.1810828737] of 2*e^3 - 3*e^2 + 6*e - 1 = 0 with
-    universal lower bound > 9.3215 (> 9.32) across all (e, q) in (0, 1)^2.
+    chiral invariance of angular momentum, explicit intervalIntegral C^1
+    horizontal lift construction + uniqueness + FTC phase holonomy for every
+    C^1 curve t |-> (vartheta(t), phi(t)) with direct phase evaluation
+    -pi*(1 - cos vartheta_0) and -pi/2 on the constructed latitude lift,
+    g4nChart phase-gauge bridge, sharp collision-free lower bound
+    sqrt(2 - sqrt(3))*L with attainment, and exact NEG-W2/NEG-W25
+    counterexample on the unrotated chart; (3) dynamical Theorem G1 general
+    zero-angular-momentum Hopf kinetic-energy law K_int = (1/2)*I_0*(q'^2/
+    (4*(1-q^2)) + theta'^2*q^2/(1-q^2)) deriving q^2/(1-q^2) unconditionally at
+    constant shape (beta' = 0, theta' = Omega) and as a universal lower bound
+    for |theta'| >= |Omega|, paired with the pure meridian ODE (conditional on
+    |q'| = 2*|Omega*q|), Correspondence Kernel K4 bound <= (4/3)*q^4 on
+    [0, 1/2], Filter.Tendsto ... atTop blowup as q -> 1-, and sharp arm-radius
+    envelope L*sqrt((2/3)*(1 + q)) with boom-span cap q <= 1/2; (4) safe-perigee
+    K9 derivative and strict global maximizer existsUnique e_opt in (0, 1)
+    bracketed to 16 digits, unique K8 retention root e_50*, SO(3) factorization
+    R_x(+90)*R_z(-90), exact 3-cycle, universal +2*pi/3 Rodrigues formula about
+    (+1, +1, -1)/sqrt(3), and full dynamical Section 5 König decomposition,
+    Newton-EOM Noether conservation dJ/dt = 0 & J(t) = J(0), zero-spin orbital
+    plane-lock R(t).J(0) = V(t).J(0) = 0, and global Grönwall 3-mass
+    zero-momentum plane-lock (r_a(t)_2 = v_a(t)_2 = acc_a(t)_2 = 0 for all t);
+    and (5) Theorem G4 universal dimensional cancellation of ALL dimensional
+    parameters (I_0, mu, r_p) and pi, exact algebraic irrationals
+    37000*sqrt(15)/14553 and 296000*sqrt(5)/43659 plus certified q=0.80/0.90
+    brackets, exact 740/33 mechanical-hub bypass, and Corollary 6.2 unique
+    all-orbit cubic global minimizer e_G4* in [0.1810828736, 0.1810828737]
+    proving > 9.3215x (> 9.32x) across all (e, q) in (0, 1)^2.
   authors:
     - "Ergentics"
   license: "MIT"
@@ -63,25 +70,30 @@ sources:
       Breaking, and Mechanical-Hub Sizing
     authors:
       - "Ergentics"
-    id: "morpheus:v1.7.1-hs1"
+    id: "morpheus:v1.7.2-hs1"
     type: "preprint"
-    location: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.1"
+    location: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.2"
     relationship: "formalizes"
     note: >-
-      Canonical manuscript published at GitHub Release v1.7.1
-      (https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.1). Formalizes
-      all 6/6 canonical AMS LaTeX statements plus Section 5 SO(3)/Noether
-      plane-lock directly over canonical Mathlib4 types, catching and repairing
-      the Eq. (2.1) denominator-exponent erratum (NEG-W31), the Eq. (2.2)
-      MacCullagh quadrupole sign flip, Section 5 R_tot 3-cycle orientation, and
-      Corollary 6.2 proof derivative factor (NEG-W32), and proving the
-      universal all-orbit cubic global minimum of Theorem G4 (> 9.3215x for all
-      (e, q) in (0, 1)^2). Explicitly separates classical Stokes' theorem on
-      S^2 for arbitrary smooth closed loops and numerical ODE / RCT compute
-      planes (5-orbit planar 4-body RK4, 5-orbit 3D oblate J_2 RK4 with L=0
-      control, WGS84 mission tables, Zylon tether sizing, and 1,600-trial keyed
-      SplitMix64 RCT) verified independently in Python, #![forbid(unsafe_code)]
-      Pure Rust, and freestanding hardware-FENV C++20 UBSan.
+      Canonical manuscript published at GitHub Release v1.7.2
+      (https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.2). Completely
+      proves 3/6 canonical AMS LaTeX statements in Lean 4 + Mathlib4
+      (Proposition 2.1, Theorem 3.3, Corollary 6.2) and proves the analytic /
+      dynamical cores of the remaining 3/6 statements (Proposition 3.1,
+      Proposition 4.1 + Section 5, Theorem 6.1), catching and repairing the
+      Eq. (2.1) denominator-exponent erratum (NEG-W31), the Eq. (2.2) MacCullagh
+      sign flip, Section 5 R_tot 3-cycle orientation, and Corollary 6.2 proof
+      derivative factor (NEG-W32), and closing all 4 Palomar Round-1 editorial
+      findings (NEG-E19: constructive C^1 horizontal lift & FTC holonomy,
+      general zero-angular-momentum Theorem G1 rotational wall, dynamical
+      Newton-EOM Noether conservation & Grönwall plane-lock, and qualified
+      3/6-complete / 3/6-partial scope reporting). Classical Stokes' theorem on
+      S^2 for arbitrary non-latitude smooth closed loops and numerical ODE /
+      hardware / RCT compute planes (5-orbit planar 4-body RK4, 5-orbit 3D
+      oblate J_2 RK4 with L=0 control, WGS84 mission tables, Zylon tether
+      sizing, and 1,600-trial keyed SplitMix64 RCT) remain explicitly separated
+      and cross-verified in Python, #![forbid(unsafe_code)] Pure Rust, and
+      freestanding hardware-FENV C++20 UBSan.
     license: "CC-BY-4.0"
     author_endorsement: "participated"
 
@@ -97,21 +109,25 @@ related_formalizations:
 
 status:
   scope: >-
-    Formalizes all 23 theorems in Challenge.lean / Solution.lean (backed by 23
-    #print axioms-audited theorems in MorpheusHS1) directly over Mathlib4
+    Proves all 25 standalone theorems in Challenge.lean / Solution.lean (backed
+    by 25 #print axioms-audited theorems in MorpheusHS1) directly over Mathlib4
     v4.36.0 canonical types (R, C, Fin 3 -> R, Fin 3 -> C, Matrix (Fin 3) (Fin
-    3) R, Matrix.specialOrthogonalGroup, crossProduct, HasDerivAt, StrictMono,
-    StrictAntiOn, intervalIntegral, Filter.Tendsto, Real.sqrt, Real.sin,
-    Real.cos, Complex.exp, Complex.normSq). Explicitly separates classical
-    Stokes' theorem on S^2 identifying closed-loop int (1 - cos vartheta) dphi
-    with enclosed solid angle Omega_solid for arbitrary smooth loops (while
-    proving the general time-varying horizontal lift HasDerivAt ODE and exact
-    constant-colatitude intervalIntegral holonomy including -pi/2) and external
-    numerical ODE / RCT compute planes (5-orbit planar 4-body RK4, 5-orbit 3D
-    oblate J_2 RK4 with L=0 control, WGS84 physical mission sizing, Zylon
-    tether mass budget, and 1,600-trial keyed SplitMix64 RCT) verified across
-    Python, zero-crate #![forbid(unsafe_code)] Pure Rust, and freestanding
-    hardware-FENV C++20 UBSan (per FORMALIZATION_LEDGER.md and NEGATIVES.md).
+    3) R, Matrix.specialOrthogonalGroup, crossProduct, HasDerivAt, Continuous,
+    StrictMono, StrictAntiOn, intervalIntegral, Filter.Tendsto, Real.sqrt,
+    Real.sin, Real.cos, Complex.exp, Complex.normSq). Statement-level coverage
+    is 3/6 completely proved (Proposition 2.1, Theorem 3.3, Corollary 6.2) and
+    3/6 partial (Proposition 3.1, Proposition 4.1 + Section 5, Theorem 6.1):
+    classical Stokes' theorem on S^2 equating closed-loop int (1 - cos vartheta)
+    dphi with enclosed solid angle Omega_solid for arbitrary non-latitude loops
+    is cited as classical literature (while explicit C^1 horizontal lift
+    construction, uniqueness, FTC phase change, and direct -pi*(1 - cos vartheta_0)
+    / -pi/2 latitude-lift evaluation are proved in Lean), and external numerical
+    ODE / dimensional mission / hardware / RCT compute planes (5-orbit planar
+    4-body RK4, 5-orbit 3D oblate J_2 RK4 with L=0 control, WGS84 mission
+    tables, Zylon tether mass budget, and 1,600-trial keyed SplitMix64 RCT) are
+    verified independently across Python, #![forbid(unsafe_code)] Pure Rust, and
+    freestanding hardware-FENV C++20 UBSan (per FORMALIZATION_LEDGER.md and
+    NEGATIVES.md).
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -199,6 +215,11 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.theorem_g1_zero_spin_rotational_wall"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
     - declaration: "MorpheusHS1Challenge.k9_objective_deriv_and_strict_anti_quartic"
       file: "Solution.lean"
       sorry_count: 0
@@ -215,6 +236,11 @@ status:
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
     - declaration: "MorpheusHS1Challenge.so3_rodrigues_axis_and_noether_plane_lock"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.dynamical_noether_and_plane_lock"
       file: "Solution.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -246,42 +272,59 @@ automation:
         -DautoImplicit=false), Lean.collectAxioms olean introspection, and
         sandboxed lake comparator replay across Lean, nanoda_bin, and con-ron.
       cost:
-        wall_time: "3 hours"
+        wall_time: "4 hours"
         spend_usd: "not tracked"
         hardware: "Ubuntu 24.04 cloud VM"
       prompting_notes: >-
         Directed to build a self-contained Tier F1 Mathlib4 + 3-kernel Palomar
-        formalization covering all 6/6 canonical AMS statements plus Section 5
-        SO(3)/Noether plane-lock of Horizon Synthesis Piece I under strict
-        NEG-W29, NEG-W31, NEG-W32, and NEG-E17 claim-to-type honesty standards.
+        formalization of Horizon Synthesis Piece I (3/6 canonical AMS
+        statements completely proved; 3/6 partial with exact Lean-vs-external
+        boundaries) under strict NEG-W29, NEG-W31, NEG-W32, NEG-E17, and
+        NEG-E19 claim-to-type honesty standards.
   spend_usd: "not tracked"
   notes: >-
     Ergentics directed scope, theorem selection, NEG-W29 / NEG-W31 / NEG-W32 /
-    NEG-E17 auditing, and publication governance; AI agent authored Lean 4 proof
-    terms and verification harnesses checked mechanically by Lean 4.36.0,
-    nanoda_bin, and con-ron.
+    NEG-E17 / NEG-E19 auditing, and publication governance; AI agent authored
+    Lean 4 proof terms and verification harnesses checked mechanically by Lean
+    4.36.0, nanoda_bin, and con-ron.
 
 fidelity:
   divergences: >-
-    Strict NEG-W29 / NEG-W31 / NEG-W32 / NEG-E17 scope honesty: all analytic
-    algebraic, complex-Hopf, calculus (HasDerivAt / intervalIntegral / MeanValue
-    / IVT), topological blowup (Filter.Tendsto), and 3D SO(3)/Noether theorems
-    are proved end-to-end directly on canonical Mathlib4 types. Notably,
-    formalizing Proposition 2.1 caught both the v0.4.0 Eq. (2.1) denominator-
-    exponent erratum (NEG-W31) and the Eq. (2.2) MacCullagh quadrupole overall
-    sign flip (NEG-W32, along with the Section 5 R_tot 3-cycle orientation and
-    Corollary 6.2 proof derivative factor), all repaired in v1.7.1 and proved
-    in Lean 4. In Proposition 3.1, the general time-varying (vartheta(t), phi(t))
-    zero-spin horizontal lift HasDerivAt ODE, equatorial 120-degree collisions,
-    constant-colatitude intervalIntegral holonomy (-pi/2 at vartheta = pi/3),
-    and sharp sqrt(2 - sqrt(3))*L min-sep are proved in Lean 4, while Stokes'
-    theorem on S^2 identifying closed-loop int (1 - cos vartheta) dphi with
-    enclosed solid angle Omega_solid for arbitrary smooth loops is cited as
-    classical. Time-stepped 4-body planar RK4 (R1), 3D oblate J_2 RK4 with L=0
-    control (R2), WGS84 mission tables / Zylon tether budgets (D3/D4), and the
-    1,600-trial keyed SplitMix64 RCT (P1) remain explicitly separated in the
-    3-language numerical compute suite (Python, #![forbid(unsafe_code)] Pure
-    Rust, and freestanding hardware-FENV C++20 UBSan).
+    Strict NEG-W29 / NEG-W31 / NEG-W32 / NEG-E17 / NEG-E19 scope honesty
+    (3/6 canonical statements completely proved in Lean, 3/6 partial):
+    (1) Proposition 2.1, Theorem 3.3, and Corollary 6.2 are proved completely
+    in Lean 4 on canonical Mathlib4 types. Formalizing Proposition 2.1 caught
+    both the v0.4.0 Eq. (2.1) denominator-exponent erratum (NEG-W31) and the
+    Eq. (2.2) MacCullagh quadrupole sign flip (NEG-W32, alongside Section 5
+    R_tot 3-cycle orientation and Corollary 6.2 proof derivative factor).
+    Following Palomar Round-1 review (NEG-E19), Theorem 3.3 now proves both
+    the general zero-angular-momentum Hopf kinetic-energy law K_int =
+    (1/2)*I_0*(q'^2/(4*(1-q^2)) + theta'^2*q^2/(1-q^2)) — deriving q^2/(1-q^2)
+    unconditionally at constant shape (beta' = 0, theta' = Omega) and as a
+    universal lower bound for |theta'| >= |Omega| — and the pure meridian
+    stroke (theta' = 0, where q^2/(1-q^2) holds conditionally at |q'| = 2|Omega*q|).
+    (2) Proposition 3.1 (partial): the unitary chiral basis, rhoToJacobi
+    round-trip, S^2 projection, equilateral poles, collinear equator + 120-deg
+    collisions, constructive C^1 horizontal lift via intervalIntegral,
+    uniqueness, FTC phase change, direct evaluation -pi*(1 - cos vartheta_0)
+    and -pi/2 on the constructed constant-latitude lift, sharp sqrt(2-sqrt(3))*L
+    min-sep, and WP 030 counterexample are proved in Lean 4; classical Stokes'
+    theorem on S^2 equating closed-loop int (1 - cos vartheta) dphi with
+    enclosed solid angle Omega_solid for arbitrary non-latitude smooth loops is
+    cited as classical differential geometry.
+    (3) Proposition 4.1 + Section 5 (partial): K9/K8 unique extrema & 16-digit
+    brackets, F35/subsurface/Bennu bounds, SO(3) R_tot factorization/3-cycle/
+    Rodrigues formula, dynamical König decomposition, Newton-EOM Noether
+    conservation J(t) = J(0), zero-spin orbital plane-lock, and global Grönwall
+    3-mass zero-momentum plane-lock are proved in Lean 4; dimensional WGS84
+    m/s/yr tables, tidal tensions, and 5-orbit planar (R1) / 3D oblate J_2 (R2)
+    RK4 runs remain in Python, #![forbid(unsafe_code)] Pure Rust, and
+    freestanding hardware-FENV C++20 UBSan.
+    (4) Theorem 6.1 (partial): universal dimensional cancellation, exact
+    I_0-invariant algebraic irrationals (9.8468x, 15.1601x, 45.59x, 118.90x),
+    exact 740/33 mechanical-hub reduction, and centrifugal invariance are
+    proved in Lean 4; dimensional Watt budgets, Zylon tether mass, and 5-year
+    Hall thruster mass tables remain in Python, Pure Rust, and C++20.
 
 review:
   status: "self-assessed"
@@ -289,11 +332,12 @@ review:
     - "Ergentics"
   notes: >-
     Every Challenge.lean statement audited line-by-line against Horizon Synthesis
-    Piece I (GitHub Release v1.7.1) and FORMALIZATION_LEDGER.md; continuously
-    verified in GitHub Actions via CI-7, CI-14 (live Lean.collectAxioms +
-    automated NEG-E17 P7 claim-vs-type guard in Python and Pure Rust), CI-15
-    (Correspondence), CI-16 (Forbid-Unsafe), and sandboxed lake comparator
-    across Lean 4.36.0, nanoda_bin, and con-ron.
+    Piece I (GitHub Release v1.7.2), Palomar Round-1 automated editorial review
+    (NEG-E19), and FORMALIZATION_LEDGER.md; continuously verified in GitHub
+    Actions via CI-7, CI-14 (live Lean.collectAxioms + automated NEG-E17 P7
+    claim-vs-type guard in Python and Pure Rust), CI-15 (Correspondence),
+    CI-16 (Forbid-Unsafe), and sandboxed lake comparator across Lean 4.36.0,
+    nanoda_bin, and con-ron.
 
 alignment:
   namespace: "MorpheusHS1Challenge"
@@ -303,8 +347,8 @@ alignment:
       module: "Solution"
       status: "proved"
       note: >-
-        Proves all three parts of Proposition 2.1 over canonical R^3 and C:
-        (1) repaired exact 3D cancellation-free Eq. (2.1) (NEG-W31,
+        Completely proved in Lean over canonical R^3 and C: (1) repaired exact
+        3D cancellation-free Eq. (2.1) (NEG-W31,
         tidal_acceleration_exact_cancellation_free); (2) repaired exact 3D
         MacCullagh quadrupole second-order Taylor expansion Eq. (2.2) via
         0th/1st/2nd HasDerivAt (NEG-W32, maccullagh_quadrupole_second_order_expansion);
@@ -313,71 +357,88 @@ alignment:
         (radial_dumbbell_cancellation_free_and_correspondence), plus exact planar
         quadrupole-inertia duality (planar_quadrupole_inertia_duality, NEG-W4).
     - source: "Proposition 3.1 (prop:hopf)"
-      lean: "MorpheusHS1Challenge.hopf_equilateral_pole_collision_free_minsep"
+      lean: "MorpheusHS1Challenge.hopf_horizontal_lift_and_holonomy"
       module: "Solution"
       status: "partial"
       note: >-
-        Proves unitary chiral map & forward-inverse Jacobi round-trip
+        Proves in Lean: unitary chiral map & forward-inverse Jacobi round-trip
         (chiral_hopf_unitary_and_sphere), Hopf projection onto S^2, equilateral
         poles, collinear equator, and exact 120-degree equatorial pairwise
         collisions (hopf_poles_equilateral_and_equator_collinear), chiral
         invariance of angular momentum (angular_momentum_chiral_invariant),
-        HasDerivAt zero-spin horizontal lift for arbitrary time-varying
-        differentiable curves (vartheta(t), phi(t)), exact g4nChart phase-gauge
-        bridge, and constant-colatitude intervalIntegral holonomy -pi*(1-cos vartheta)
-        giving -pi/2 at vartheta = pi/3 (hopf_horizontal_lift_and_holonomy),
-        sharp collision-free lower bound sqrt(2 - sqrt(3))*L with attainment
+        explicit C^1 horizontal lift construction via intervalIntegral,
+        uniqueness, FTC phase change, exact g4nChart phase-gauge bridge, and
+        direct phase evaluation -pi*(1 - cos vartheta_0) and -pi/2 at
+        vartheta_0 = pi/3 on the constructed constant-latitude horizontal lift
+        (hopf_horizontal_lift_and_holonomy, NEG-E19), sharp collision-free lower
+        bound sqrt(2 - sqrt(3))*L with attainment
         (hopf_equilateral_pole_collision_free_minsep), and exact NEG-W2/NEG-W25
         counterexample on the unrotated WP 030 chart. Marked partial solely
-        because Stokes' theorem on S^2 identifying int (1 - cos vartheta) dphi
-        with enclosed signed solid angle Omega_solid for arbitrary non-latitude
-        smooth closed loops is classical literature.
+        because classical Stokes' theorem on S^2 identifying closed-loop
+        int (1 - cos vartheta) dphi with enclosed signed solid angle Omega_solid
+        for arbitrary non-latitude smooth closed loops is classical literature.
     - source: "Theorem 3.3 (thm:G1)"
-      lean: "MorpheusHS1Challenge.theorem_g1_peak_ratio_correspondence_and_divergence"
+      lean: "MorpheusHS1Challenge.theorem_g1_zero_spin_rotational_wall"
       module: "Solution"
       status: "proved"
       note: >-
-        Proves HasDerivAt meridian kinetic-energy ODE linked directly to Jacobi
-        and barycentric velocity norms (theorem_g1_meridian_kinetic_energy_ode),
-        exact q^2/(1 - q^2) wall with Correspondence Kernel K4 bound
-        0 <= q^2/(1 - q^2) - q^2 <= (4/3)*q^4 on [0, 1/2], exact anchors at
-        q in {1/2, 1/sqrt(2), 17/20, 19/20}, and Filter.Tendsto ... atTop
-        blowup as q -> 1-, plus sharp arm-radius envelope L*sqrt((2/3)*(1 + q))
-        with attainment, r_max(0.95) in (1.1401, 1.1402)*L, and boom-span cap
-        q <= 1/2 (theorem_g1_arm_radius_envelope_and_span_cap).
-    - source: "Proposition 4.1 (prop:K9)"
-      lean: "MorpheusHS1Challenge.k9_unique_global_maximizer_and_bracket"
+        Completely proved in Lean: (1) general zero-angular-momentum Hopf
+        kinetic-energy law K_int = (1/2)*I_0*(q'^2/(4*(1-q^2)) +
+        theta'^2*q^2/(1-q^2)) linked directly to |z_1'|^2 + |z_2'|^2 =
+        sum |rho_a'|^2, deriving q^2/(1 - q^2) unconditionally at constant shape
+        (beta' = 0, theta' = Omega) and as a universal dynamical lower bound for
+        |theta'| >= |Omega| (theorem_g1_zero_spin_rotational_wall, NEG-E19);
+        (2) pure meridian stroke ODE (theta' = 0, where q^2/(1 - q^2) holds
+        conditionally at |q'| = 2*|Omega*q|, theorem_g1_meridian_kinetic_energy_ode);
+        (3) exact anchors at q in {1/2, 1/sqrt(2), 17/20, 19/20}, Correspondence
+        Kernel K4 bound 0 <= q^2/(1 - q^2) - q^2 <= (4/3)*q^4 on [0, 1/2], and
+        Filter.Tendsto ... atTop blowup as q -> 1-
+        (theorem_g1_peak_ratio_correspondence_and_divergence); and (4) sharp
+        arm-radius envelope L*sqrt((2/3)*(1 + q)) with attainment,
+        r_max(0.95) in (1.1401, 1.1402)*L, and boom-span cap q <= 1/2
+        (theorem_g1_arm_radius_envelope_and_span_cap).
+    - source: "Proposition 4.1 (prop:K9) and Section 5 SO(3)/Noether Plane-Lock"
+      lean: "MorpheusHS1Challenge.dynamical_noether_and_plane_lock"
       module: "Solution"
       status: "partial"
       note: >-
-        Proves exact derivative of g_K9(e), strict decrease of quartic p_K9 on
-        [0, infty), literal existsUnique global maximizer e_opt in (0, 1)
-        bracketed to 16 digits, unique K8 retention root e_50*, F35 bound
-        (389/411)^3 in (0.8478, 0.8479), subsurface NEG-W1 check, Bennu
-        7,840,000 coupling ratio, and Section 5 SO(3) R_x(+90)*R_z(-90)
-        factorization, exact 3-cycle, universal right-handed +2*pi/3 Rodrigues
-        formula about (+1, +1, -1)/sqrt(3) (NEG-W18/NEG-W32), central-force
-        Noether torque cancellation, and 3-mass plane-lock; dimensional WGS84
-        m/s/yr tables, tidal tensions, and R1/R2 5-orbit RK4 runs live in the
-        Python, Pure Rust, and C++20 FENV compute suite.
+        Proves in Lean: exact derivative of g_K9(e), strict decrease of quartic
+        p_K9 on [0, infty), literal existsUnique global maximizer e_opt in (0, 1)
+        bracketed to 16 digits (k9_unique_global_maximizer_and_bracket), unique
+        K8 retention root e_50*, F35 bound (389/411)^3 in (0.8478, 0.8479),
+        subsurface NEG-W1 check, Bennu 7,840,000 coupling ratio
+        (k8_retention_scale_unique_root_and_f35_bounds), Section 5 SO(3)
+        R_x(+90)*R_z(-90) factorization, exact 3-cycle, universal right-handed
+        +2*pi/3 Rodrigues formula about (+1, +1, -1)/sqrt(3) (NEG-W18/NEG-W32,
+        so3_rodrigues_axis_and_noether_plane_lock), and full dynamical König
+        decomposition, Newton-EOM Noether conservation dJ/dt = 0 & J(t) = J(0),
+        zero-spin orbital plane-lock R(t).J(0) = V(t).J(0) = 0, and global
+        Grönwall 3-mass zero-momentum plane-lock (r_a(t)_2 = v_a(t)_2 =
+        acc_a(t)_2 = 0 for all t in R) (dynamical_noether_and_plane_lock,
+        NEG-E19). Marked partial because dimensional WGS84 m/s/yr mission
+        tables, tidal tensions, and 5-orbit planar (R1) / 3D oblate J_2 (R2)
+        RK4 integrations live in the Python, Pure Rust, and C++20 FENV compute
+        suite.
     - source: "Theorem 6.1 (thm:G4)"
       lean: "MorpheusHS1Challenge.theorem_g4_exact_floor_and_mechanical_bypass"
       module: "Solution"
       status: "partial"
       note: >-
-        Proves exact I_0-invariant algebraic irrationals 37000*sqrt(15)/14553
-        (9.8468x) and 296000*sqrt(5)/43659 (15.1601x), certified q=0.80 (45.59x)
-        and q=0.90 (118.90x) brackets, exact 740/33 mechanical-hub reduction,
-        and centrifugal energy invariance; dimensional Watt dissipation (13.92 W,
-        0.338 P_orb), Zylon tapered tether mass (3.93 kg), and 5-year Hall
-        thruster budgets live in Python, Pure Rust, and C++20.
+        Proves in Lean: exact I_0-invariant algebraic irrationals
+        37000*sqrt(15)/14553 (9.8468x) and 296000*sqrt(5)/43659 (15.1601x),
+        certified q=0.80 (45.59x) and q=0.90 (118.90x) brackets, exact 740/33
+        mechanical-hub reduction, and centrifugal energy invariance. Marked
+        partial because dimensional Watt dissipation (13.92 W, 0.338 P_orb),
+        Zylon tapered tether mass (3.93 kg), and 5-year Hall thruster mass
+        budgets live in Python, Pure Rust, and C++20.
     - source: "Corollary 6.2 (cor:G4_universal)"
       lean: "MorpheusHS1Challenge.theorem_g4_universal_all_orbit_minimum"
       module: "Solution"
       status: "proved"
       note: >-
-        Proves universal cancellation of ALL dimensional parameters (I_0, mu,
-        r_p) and pi in P_heat/P_orb = (2*k^3*f/3)*h_G4(e)/(1 - q^2)^(3/2)
+        Completely proved in Lean: universal cancellation of ALL dimensional
+        parameters (I_0, mu, r_p) and pi in P_heat/P_orb =
+        (2*k^3*f/3)*h_G4(e)/(1 - q^2)^(3/2)
         (theorem_g4_universal_dimensional_cancellation), strict monotonicity of
         q_G4(e) = 2*e^3 - 3*e^2 + 6*e - 1 via HasDerivAt, literal existsUnique
         all-orbit global minimizer e_G4* in [0.1810828736, 0.1810828737], and

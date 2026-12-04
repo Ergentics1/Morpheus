@@ -1,9 +1,12 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Add
+public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Topology.Order.IntermediateValue
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.LinearAlgebra.Matrix.Trace
@@ -292,6 +295,393 @@ theorem so3_rodrigues_axis_and_noether_plane_lock :
     have h1 : z 1 = 0 := (mul_eq_zero.mp hz1).resolve_left hdet
     have h2 : z 2 = 0 := by linarith
     exact ⟨h0, h1, h2⟩
+
+private lemma crossProduct_zero_apply (a b : Fin 3 → ℝ) :
+    crossProduct a b 0 = a 1 * b 2 - a 2 * b 1 := by
+  simp [crossProduct]
+
+private lemma crossProduct_one_apply (a b : Fin 3 → ℝ) :
+    crossProduct a b 1 = a 2 * b 0 - a 0 * b 2 := by
+  simp [crossProduct]
+
+private lemma crossProduct_two_apply (a b : Fin 3 → ℝ) :
+    crossProduct a b 2 = a 0 * b 1 - a 1 * b 0 := by
+  simp [crossProduct]
+
+private lemma konig_angmom_decomp (m : ℝ) (r v : Fin 3 → Fin 3 → ℝ) :
+    let M := 3 * m
+    let R : Fin 3 → ℝ := (1 / 3 : ℝ) • (r 0 + r 1 + r 2)
+    let V : Fin 3 → ℝ := (1 / 3 : ℝ) • (v 0 + v 1 + v 2)
+    ∑ a : Fin 3, m • crossProduct (r a) (v a) =
+      M • crossProduct R V + ∑ a : Fin 3, m • crossProduct (r a - R) (v a - V) := by
+  intro M R V
+  ext i
+  fin_cases i
+  · simp [M, R, V, Fin.sum_univ_three, crossProduct_zero_apply]; ring
+  · simp [M, R, V, Fin.sum_univ_three, crossProduct_one_apply]; ring
+  · simp [M, R, V, Fin.sum_univ_three, crossProduct_two_apply]; ring
+
+private lemma noether_J_deriv_zero
+    (m : ℝ) (r v acc : Fin 3 → ℝ → Fin 3 → ℝ)
+    (lam : Fin 3 → ℝ → ℝ) (c : Fin 3 → Fin 3 → ℝ → ℝ)
+    (hcsym : ∀ a b t, c a b t = c b a t)
+    (hr : ∀ a t i, HasDerivAt (fun u => r a u i) (v a t i) t)
+    (hv : ∀ a t i, HasDerivAt (fun u => v a u i) (acc a t i) t)
+    (heom : ∀ a t, m • acc a t = lam a t • r a t + ∑ b : Fin 3, c a b t • (r a t - r b t))
+    (t : ℝ) (i : Fin 3) :
+    HasDerivAt (fun u => (∑ a : Fin 3, m • crossProduct (r a u) (v a u)) i) 0 t := by
+  have heom_i : ∀ a k, m * acc a t k =
+      lam a t * r a t k +
+      (c a 0 t * (r a t k - r 0 t k) + c a 1 t * (r a t k - r 1 t k) +
+        c a 2 t * (r a t k - r 2 t k)) := by
+    intro a k
+    have h := congrFun (heom a t) k
+    simpa [Fin.sum_univ_three] using h
+  have hterm : ∀ a : Fin 3,
+      HasDerivAt (fun u => (m • crossProduct (r a u) (v a u)) i)
+        ((m • crossProduct (r a t) (acc a t)) i) t := by
+    intro a
+    match i with
+    | 0 =>
+      have hsub := (((hr a t 1).fun_mul (hv a t 2)).fun_sub ((hr a t 2).fun_mul (hv a t 1))).const_mul m
+      have hfun : (fun u => (m • crossProduct (r a u) (v a u)) 0) =
+          (fun u => m * (r a u 1 * v a u 2 - r a u 2 * v a u 1)) := by
+        funext u; simp only [Pi.smul_apply, smul_eq_mul, crossProduct_zero_apply]
+      have hval : m * (v a t 1 * v a t 2 + r a t 1 * acc a t 2 - (v a t 2 * v a t 1 + r a t 2 * acc a t 1)) =
+          (m • crossProduct (r a t) (acc a t)) 0 := by
+        simp only [Pi.smul_apply, smul_eq_mul, crossProduct_zero_apply]; ring
+      rw [hfun]; exact hval ▸ hsub
+    | 1 =>
+      have hsub := (((hr a t 2).fun_mul (hv a t 0)).fun_sub ((hr a t 0).fun_mul (hv a t 2))).const_mul m
+      have hfun : (fun u => (m • crossProduct (r a u) (v a u)) 1) =
+          (fun u => m * (r a u 2 * v a u 0 - r a u 0 * v a u 2)) := by
+        funext u; simp only [Pi.smul_apply, smul_eq_mul, crossProduct_one_apply]
+      have hval : m * (v a t 2 * v a t 0 + r a t 2 * acc a t 0 - (v a t 0 * v a t 2 + r a t 0 * acc a t 2)) =
+          (m • crossProduct (r a t) (acc a t)) 1 := by
+        simp only [Pi.smul_apply, smul_eq_mul, crossProduct_one_apply]; ring
+      rw [hfun]; exact hval ▸ hsub
+    | 2 =>
+      have hsub := (((hr a t 0).fun_mul (hv a t 1)).fun_sub ((hr a t 1).fun_mul (hv a t 0))).const_mul m
+      have hfun : (fun u => (m • crossProduct (r a u) (v a u)) 2) =
+          (fun u => m * (r a u 0 * v a u 1 - r a u 1 * v a u 0)) := by
+        funext u; simp only [Pi.smul_apply, smul_eq_mul, crossProduct_two_apply]
+      have hval : m * (v a t 0 * v a t 1 + r a t 0 * acc a t 1 - (v a t 1 * v a t 0 + r a t 1 * acc a t 0)) =
+          (m • crossProduct (r a t) (acc a t)) 2 := by
+        simp only [Pi.smul_apply, smul_eq_mul, crossProduct_two_apply]; ring
+      rw [hfun]; exact hval ▸ hsub
+  have hsum_d : HasDerivAt (fun u => (∑ a : Fin 3, m • crossProduct (r a u) (v a u)) i)
+      ((m • crossProduct (r 0 t) (acc 0 t)) i + (m • crossProduct (r 1 t) (acc 1 t)) i +
+        (m • crossProduct (r 2 t) (acc 2 t)) i) t := by
+    have hfun : (fun u => (∑ a : Fin 3, m • crossProduct (r a u) (v a u)) i) =
+        (fun u => (m • crossProduct (r 0 u) (v 0 u)) i + (m • crossProduct (r 1 u) (v 1 u)) i +
+          (m • crossProduct (r 2 u) (v 2 u)) i) := by
+      funext u; simp [Fin.sum_univ_three]
+    rw [hfun]
+    exact ((hterm 0).fun_add (hterm 1)).fun_add (hterm 2)
+  have hzero : (m • crossProduct (r 0 t) (acc 0 t)) i +
+      (m • crossProduct (r 1 t) (acc 1 t)) i +
+      (m • crossProduct (r 2 t) (acc 2 t)) i = 0 := by
+    have hc10 := (hcsym 0 1 t).symm
+    have hc20 := (hcsym 0 2 t).symm
+    have hc21 := (hcsym 1 2 t).symm
+    match i with
+    | 0 =>
+      have h01 := heom_i 0 1; have h02 := heom_i 0 2
+      have h11 := heom_i 1 1; have h12 := heom_i 1 2
+      have h21 := heom_i 2 1; have h22 := heom_i 2 2
+      rw [hc10] at h11 h12; rw [hc20, hc21] at h21 h22
+      simp only [Pi.smul_apply, smul_eq_mul, crossProduct_zero_apply]
+      linear_combination
+        r 0 t 1 * h02 - r 0 t 2 * h01 +
+        r 1 t 1 * h12 - r 1 t 2 * h11 +
+        r 2 t 1 * h22 - r 2 t 2 * h21
+    | 1 =>
+      have h00 := heom_i 0 0; have h02 := heom_i 0 2
+      have h10 := heom_i 1 0; have h12 := heom_i 1 2
+      have h20 := heom_i 2 0; have h22 := heom_i 2 2
+      rw [hc10] at h10 h12; rw [hc20, hc21] at h20 h22
+      simp only [Pi.smul_apply, smul_eq_mul, crossProduct_one_apply]
+      linear_combination
+        r 0 t 2 * h00 - r 0 t 0 * h02 +
+        r 1 t 2 * h10 - r 1 t 0 * h12 +
+        r 2 t 2 * h20 - r 2 t 0 * h22
+    | 2 =>
+      have h00 := heom_i 0 0; have h01 := heom_i 0 1
+      have h10 := heom_i 1 0; have h11 := heom_i 1 1
+      have h20 := heom_i 2 0; have h21 := heom_i 2 1
+      rw [hc10] at h10 h11; rw [hc20, hc21] at h20 h21
+      simp only [Pi.smul_apply, smul_eq_mul, crossProduct_two_apply]
+      linear_combination
+        r 0 t 0 * h01 - r 0 t 1 * h00 +
+        r 1 t 0 * h11 - r 1 t 1 * h10 +
+        r 2 t 0 * h21 - r 2 t 1 * h20
+  exact hzero ▸ hsum_d
+
+private lemma gronwall_out_of_plane_lock
+    (m B : ℝ) (r v acc : Fin 3 → ℝ → Fin 3 → ℝ)
+    (lam : Fin 3 → ℝ → ℝ) (c : Fin 3 → Fin 3 → ℝ → ℝ)
+    (hm : 0 < m) (hB0 : 0 ≤ B)
+    (hlamB : ∀ a t, |lam a t| ≤ B) (hcB : ∀ a b t, |c a b t| ≤ B)
+    (hr : ∀ a t i, HasDerivAt (fun u => r a u i) (v a t i) t)
+    (hv : ∀ a t i, HasDerivAt (fun u => v a u i) (acc a t i) t)
+    (heom : ∀ a t, m • acc a t = lam a t • r a t + ∑ b : Fin 3, c a b t • (r a t - r b t))
+    (hrz0 : r 0 0 2 = 0 ∧ r 1 0 2 = 0 ∧ r 2 0 2 = 0)
+    (hvz0 : v 0 0 2 = 0 ∧ v 1 0 2 = 0 ∧ v 2 0 2 = 0) :
+    ∀ t : ℝ, ∀ a : Fin 3, r a t 2 = 0 ∧ v a t 2 = 0 ∧ acc a t 2 = 0 := by
+  let Ez : ℝ → ℝ := fun t =>
+    ((r 0 t 2) ^ 2 + (v 0 t 2) ^ 2) + ((r 1 t 2) ^ 2 + (v 1 t 2) ^ 2) +
+    ((r 2 t 2) ^ 2 + (v 2 t 2) ^ 2)
+  let Ez' : ℝ → ℝ := fun t =>
+    (2 * r 0 t 2 * v 0 t 2 + 2 * v 0 t 2 * acc 0 t 2) +
+    (2 * r 1 t 2 * v 1 t 2 + 2 * v 1 t 2 * acc 1 t 2) +
+    (2 * r 2 t 2 * v 2 t 2 + 2 * v 2 t 2 * acc 2 t 2)
+  let K : ℝ := 1 + 7 * B / m
+  have hEz_nn : ∀ t, 0 ≤ Ez t := fun t => by dsimp only [Ez]; positivity
+  have hEz0 : Ez 0 = 0 := by
+    dsimp only [Ez]
+    rw [hrz0.1, hrz0.2.1, hrz0.2.2, hvz0.1, hvz0.2.1, hvz0.2.2]; ring
+  have hdEz : ∀ t, HasDerivAt Ez (Ez' t) t := by
+    intro t
+    have ha_d : ∀ a : Fin 3, HasDerivAt (fun u => (r a u 2) ^ 2 + (v a u 2) ^ 2)
+        (2 * r a t 2 * v a t 2 + 2 * v a t 2 * acc a t 2) t := by
+      intro a
+      have h1 : HasDerivAt (fun u => (r a u 2) ^ 2) (2 * (r a t 2) ^ 1 * v a t 2) t :=
+        (hr a t 2).fun_pow 2
+      have h2 : HasDerivAt (fun u => (v a u 2) ^ 2) (2 * (v a t 2) ^ 1 * acc a t 2) t :=
+        (hv a t 2).fun_pow 2
+      convert h1.fun_add h2 using 1
+      ring
+    exact ((ha_d 0).fun_add (ha_d 1)).fun_add (ha_d 2)
+  have htwo_bnd : ∀ (w1 w2 coeff : ℝ), |coeff| ≤ B →
+      -(B * (w1 ^ 2 + w2 ^ 2)) ≤ 2 * coeff * w1 * w2 ∧
+      2 * coeff * w1 * w2 ≤ B * (w1 ^ 2 + w2 ^ 2) := by
+    intro w1 w2 coeff hcb
+    rw [← abs_le]
+    calc
+      |2 * coeff * w1 * w2| = |coeff| * |2 * w1 * w2| := by
+        rw [show 2 * coeff * w1 * w2 = coeff * (2 * w1 * w2) by ring, abs_mul]
+      _ ≤ B * (w1 ^ 2 + w2 ^ 2) := by
+        have h2 : |2 * w1 * w2| ≤ w1 ^ 2 + w2 ^ 2 := by
+          rw [abs_le]
+          exact ⟨by linarith [sq_nonneg (w1 + w2)], by linarith [sq_nonneg (w1 - w2)]⟩
+        exact mul_le_mul hcb h2 (abs_nonneg _) hB0
+  have hEz_bnds : ∀ t, -(K * Ez t) ≤ Ez' t ∧ Ez' t ≤ K * Ez t := by
+    intro t
+    have hterm_b : ∀ a : Fin 3,
+        -(B * (7 * (v a t 2) ^ 2 + 4 * (r a t 2) ^ 2 +
+          ((r 0 t 2) ^ 2 + (r 1 t 2) ^ 2 + (r 2 t 2) ^ 2))) ≤
+          m * (2 * v a t 2 * acc a t 2) ∧
+        m * (2 * v a t 2 * acc a t 2) ≤
+          B * (7 * (v a t 2) ^ 2 + 4 * (r a t 2) ^ 2 +
+            ((r 0 t 2) ^ 2 + (r 1 t 2) ^ 2 + (r 2 t 2) ^ 2)) := by
+      intro a
+      have heom2 : m * acc a t 2 =
+          lam a t * r a t 2 +
+          (c a 0 t * (r a t 2 - r 0 t 2) + c a 1 t * (r a t 2 - r 1 t 2) +
+            c a 2 t * (r a t 2 - r 2 t 2)) := by
+        have h := congrFun (heom a t) 2
+        simpa [Fin.sum_univ_three] using h
+      have hrew : m * (2 * v a t 2 * acc a t 2) =
+          2 * lam a t * v a t 2 * r a t 2 +
+          (2 * c a 0 t * v a t 2 * r a t 2 - 2 * c a 0 t * v a t 2 * r 0 t 2) +
+          (2 * c a 1 t * v a t 2 * r a t 2 - 2 * c a 1 t * v a t 2 * r 1 t 2) +
+          (2 * c a 2 t * v a t 2 * r a t 2 - 2 * c a 2 t * v a t 2 * r 2 t 2) := by
+        linear_combination 2 * v a t 2 * heom2
+      rw [hrew]
+      have hL := htwo_bnd (v a t 2) (r a t 2) (lam a t) (hlamB a t)
+      have h0a := htwo_bnd (v a t 2) (r a t 2) (c a 0 t) (hcB a 0 t)
+      have h0b := htwo_bnd (v a t 2) (r 0 t 2) (c a 0 t) (hcB a 0 t)
+      have h1a := htwo_bnd (v a t 2) (r a t 2) (c a 1 t) (hcB a 1 t)
+      have h1b := htwo_bnd (v a t 2) (r 1 t 2) (c a 1 t) (hcB a 1 t)
+      have h2a := htwo_bnd (v a t 2) (r a t 2) (c a 2 t) (hcB a 2 t)
+      have h2b := htwo_bnd (v a t 2) (r 2 t 2) (c a 2 t) (hcB a 2 t)
+      constructor <;> linarith
+    have ht0 := hterm_b 0; have ht1 := hterm_b 1; have ht2 := hterm_b 2
+    have hm_rv : ∀ a : Fin 3,
+        m * (-((r a t 2) ^ 2 + (v a t 2) ^ 2)) ≤ m * (2 * r a t 2 * v a t 2) ∧
+        m * (2 * r a t 2 * v a t 2) ≤ m * ((r a t 2) ^ 2 + (v a t 2) ^ 2) := fun a =>
+      ⟨mul_le_mul_of_nonneg_left (by linarith [sq_nonneg (r a t 2 + v a t 2)]) hm.le,
+       mul_le_mul_of_nonneg_left (by linarith [sq_nonneg (r a t 2 - v a t 2)]) hm.le⟩
+    have hm_rv0 := hm_rv 0; have hm_rv1 := hm_rv 1; have hm_rv2 := hm_rv 2
+    have hm_lo : -(m * (K * Ez t)) ≤ m * Ez' t := by
+      have hmK : m * (K * Ez t) = (m + 7 * B) * Ez t := by
+        dsimp only [K]; field_simp [hm.ne']
+      rw [hmK]
+      dsimp only [Ez, Ez']
+      linarith [ht0.1, ht1.1, ht2.1, hm_rv0.1, hm_rv1.1, hm_rv2.1]
+    have hm_hi : m * Ez' t ≤ m * (K * Ez t) := by
+      have hmK : m * (K * Ez t) = (m + 7 * B) * Ez t := by
+        dsimp only [K]; field_simp [hm.ne']
+      rw [hmK]
+      dsimp only [Ez, Ez']
+      linarith [ht0.2, ht1.2, ht2.2, hm_rv0.2, hm_rv1.2, hm_rv2.2]
+    exact ⟨le_of_mul_le_mul_left (by linarith : m * (-(K * Ez t)) ≤ m * Ez' t) hm,
+      le_of_mul_le_mul_left hm_hi hm⟩
+  have hEz_zero : ∀ t : ℝ, Ez t = 0 := by
+    intro t
+    by_cases ht : 0 ≤ t
+    · let F : ℝ → ℝ := fun u => Real.exp (-K * u) * Ez u
+      have hdF : ∀ u, HasDerivAt F (Real.exp (-K * u) * (Ez' u - K * Ez u)) u := by
+        intro u
+        have hexp : HasDerivAt (fun x => Real.exp (-K * x)) (Real.exp (-K * u) * (-K)) u :=
+          (by simpa using (hasDerivAt_id u).const_mul (-K) : HasDerivAt (fun x => -K * x) (-K) u).exp
+        convert hexp.fun_mul (hdEz u) using 1
+        ring
+      have hanti : Antitone F := antitone_of_deriv_nonpos
+        (fun u => (hdF u).differentiableAt)
+        (fun u => by
+          rw [(hdF u).deriv]
+          exact mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le (by linarith [(hEz_bnds u).2]))
+      have hF_le : F t ≤ F 0 := hanti ht
+      have hF0 : F 0 = 0 := by dsimp only [F]; rw [hEz0, mul_zero]
+      have hF_nn : 0 ≤ F t := mul_nonneg (Real.exp_pos _).le (hEz_nn t)
+      have hFt0 : Real.exp (-K * t) * Ez t = 0 := by dsimp only [F] at hF_le hF_nn; linarith
+      exact (mul_eq_zero.mp hFt0).resolve_left (Real.exp_pos _).ne'
+    · have hlt : t < 0 := lt_of_not_ge ht
+      let G : ℝ → ℝ := fun u => Real.exp (K * u) * Ez u
+      have hdG : ∀ u, HasDerivAt G (Real.exp (K * u) * (Ez' u + K * Ez u)) u := by
+        intro u
+        have hexp : HasDerivAt (fun x => Real.exp (K * x)) (Real.exp (K * u) * K) u :=
+          (by simpa using (hasDerivAt_id u).const_mul K : HasDerivAt (fun x => K * x) K u).exp
+        convert hexp.fun_mul (hdEz u) using 1
+        ring
+      have hmono : Monotone G := monotone_of_deriv_nonneg
+        (fun u => (hdG u).differentiableAt)
+        (fun u => by
+          rw [(hdG u).deriv]
+          exact mul_nonneg (Real.exp_pos _).le (by linarith [(hEz_bnds u).1]))
+      have hG_le : G t ≤ G 0 := hmono hlt.le
+      have hG0 : G 0 = 0 := by dsimp only [G]; rw [hEz0, mul_zero]
+      have hG_nn : 0 ≤ G t := mul_nonneg (Real.exp_pos _).le (hEz_nn t)
+      have hGt0 : Real.exp (K * t) * Ez t = 0 := by dsimp only [G] at hG_le hG_nn; linarith
+      exact (mul_eq_zero.mp hGt0).resolve_left (Real.exp_pos _).ne'
+  intro t a
+  have h0 := hEz_zero t
+  dsimp only [Ez] at h0
+  have hsq_zero : ∀ x : ℝ, x ^ 2 ≤ 0 → x = 0 := fun x hx =>
+    sq_eq_zero_iff.mp (le_antisymm hx (sq_nonneg x))
+  have hr0 : r 0 t 2 = 0 := hsq_zero _ (by
+    linarith [sq_nonneg (v 0 t 2), sq_nonneg (r 1 t 2), sq_nonneg (v 1 t 2),
+      sq_nonneg (r 2 t 2), sq_nonneg (v 2 t 2)])
+  have hv0 : v 0 t 2 = 0 := hsq_zero _ (by
+    linarith [sq_nonneg (r 0 t 2), sq_nonneg (r 1 t 2), sq_nonneg (v 1 t 2),
+      sq_nonneg (r 2 t 2), sq_nonneg (v 2 t 2)])
+  have hr1 : r 1 t 2 = 0 := hsq_zero _ (by
+    linarith [sq_nonneg (r 0 t 2), sq_nonneg (v 0 t 2), sq_nonneg (v 1 t 2),
+      sq_nonneg (r 2 t 2), sq_nonneg (v 2 t 2)])
+  have hv1 : v 1 t 2 = 0 := hsq_zero _ (by
+    linarith [sq_nonneg (r 0 t 2), sq_nonneg (v 0 t 2), sq_nonneg (r 1 t 2),
+      sq_nonneg (r 2 t 2), sq_nonneg (v 2 t 2)])
+  have hr2 : r 2 t 2 = 0 := hsq_zero _ (by
+    linarith [sq_nonneg (r 0 t 2), sq_nonneg (v 0 t 2), sq_nonneg (r 1 t 2),
+      sq_nonneg (v 1 t 2), sq_nonneg (v 2 t 2)])
+  have hv2 : v 2 t 2 = 0 := hsq_zero _ (by
+    linarith [sq_nonneg (r 0 t 2), sq_nonneg (v 0 t 2), sq_nonneg (r 1 t 2),
+      sq_nonneg (v 1 t 2), sq_nonneg (r 2 t 2)])
+  have hacc_z : acc a t 2 = 0 := by
+    have h := congrFun (heom a t) 2
+    simp only [Fin.sum_univ_three, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at h
+    have hra : r a t 2 = 0 := by fin_cases a <;> assumption
+    rw [hra, hr0, hr1, hr2] at h
+    have hm0 : m * acc a t 2 = 0 := by linarith
+    exact (mul_eq_zero.mp hm0).resolve_left hm.ne'
+  fin_cases a
+  · exact ⟨hr0, hv0, hacc_z⟩
+  · exact ⟨hr1, hv1, hacc_z⟩
+  · exact ⟨hr2, hv2, hacc_z⟩
+
+/-- Dynamical Section 5 Noether Conservation & Plane-Lock Theorem:
+    1. Exact König orbital + internal angular-momentum decomposition `J = L_orb + S_int`.
+    2. For ANY 3-body trajectories obeying Newton's equations of motion in a central spherical
+       field plus pairwise collinear Newton-3rd-law internal forces (`c_ab = c_ba`),
+       `dJ/dt = 0` and hence `J(t) = J(0)` for ALL `t ∈ ℝ`.
+    3. Whenever internal spin vanishes (`S_int(t) = 0`), orbital angular momentum is preserved
+       (`L_orb(t) = J(0)`) and the center-of-mass orbit is locked orthogonal to `J(0)`:
+       `R(t) · J(0) = 0 ∧ V(t) · J(0) = 0`.
+    4. Starting barycentric (`∑ r_a(0) = 0`, `∑ v_a(0) = 0`), coplanar (`r_a(0)_2 = 0`),
+       non-collinear, and with zero angular momentum (`J(0) = 0`), `J(0) = 0` forces
+       `v_a(0)_2 = 0`, and under bounded central + 3rd-law force coefficients the equations
+       of motion preserve `r_a(t)_2 = 0 ∧ v_a(t)_2 = 0 ∧ acc_a(t)_2 = 0` for ALL `t ∈ ℝ`
+       via Grönwall out-of-plane energy uniqueness. -/
+theorem dynamical_noether_and_plane_lock :
+    (∀ (m : ℝ) (r v : Fin 3 → Fin 3 → ℝ),
+      let M := 3 * m
+      let R : Fin 3 → ℝ := (1 / 3 : ℝ) • (r 0 + r 1 + r 2)
+      let V : Fin 3 → ℝ := (1 / 3 : ℝ) • (v 0 + v 1 + v 2)
+      ∑ a : Fin 3, m • crossProduct (r a) (v a) =
+        M • crossProduct R V + ∑ a : Fin 3, m • crossProduct (r a - R) (v a - V)) ∧
+    (∀ (m : ℝ) (r v acc : Fin 3 → ℝ → Fin 3 → ℝ)
+      (lam : Fin 3 → ℝ → ℝ) (c : Fin 3 → Fin 3 → ℝ → ℝ),
+      0 < m →
+      (∀ a b t, c a b t = c b a t) →
+      (∀ a t i, HasDerivAt (fun u => r a u i) (v a t i) t) →
+      (∀ a t i, HasDerivAt (fun u => v a u i) (acc a t i) t) →
+      (∀ a t, m • acc a t = lam a t • r a t + ∑ b : Fin 3, c a b t • (r a t - r b t)) →
+      let J : ℝ → Fin 3 → ℝ := fun t => ∑ a : Fin 3, m • crossProduct (r a t) (v a t)
+      let R : ℝ → Fin 3 → ℝ := fun t => (1 / 3 : ℝ) • (r 0 t + r 1 t + r 2 t)
+      let V : ℝ → Fin 3 → ℝ := fun t => (1 / 3 : ℝ) • (v 0 t + v 1 t + v 2 t)
+      let Lorb : ℝ → Fin 3 → ℝ := fun t => (3 * m) • crossProduct (R t) (V t)
+      let Sint : ℝ → Fin 3 → ℝ := fun t => ∑ a : Fin 3, m • crossProduct (r a t - R t) (v a t - V t)
+      (∀ t i, HasDerivAt (fun u => J u i) 0 t) ∧
+      (∀ t : ℝ, J t = J 0) ∧
+      (∀ t : ℝ, Sint t = 0 →
+        Lorb t = J 0 ∧ dotProduct (R t) (J 0) = 0 ∧ dotProduct (V t) (J 0) = 0) ∧
+      (J 0 = 0 →
+        r 0 0 + r 1 0 + r 2 0 = 0 →
+        v 0 0 + v 1 0 + v 2 0 = 0 →
+        (r 0 0 2 = 0 ∧ r 1 0 2 = 0 ∧ r 2 0 2 = 0) →
+        (r 0 0 0 - r 2 0 0) * (r 1 0 1 - r 2 0 1) - (r 1 0 0 - r 2 0 0) * (r 0 0 1 - r 2 0 1) ≠ 0 →
+        (v 0 0 2 = 0 ∧ v 1 0 2 = 0 ∧ v 2 0 2 = 0) ∧
+        ((∃ B : ℝ, 0 ≤ B ∧ (∀ a t, |lam a t| ≤ B) ∧ (∀ a b t, |c a b t| ≤ B)) →
+          ∀ t : ℝ, ∀ a : Fin 3, r a t 2 = 0 ∧ v a t 2 = 0 ∧ acc a t 2 = 0))) := by
+  refine ⟨konig_angmom_decomp, ?_⟩
+  intro m r v acc lam c hm hcsym hr hv heom J R V Lorb Sint
+  have hdJ : ∀ t i, HasDerivAt (fun u => J u i) 0 t :=
+    noether_J_deriv_zero m r v acc lam c hcsym hr hv heom
+  have hJconst : ∀ t : ℝ, J t = J 0 := by
+    intro t
+    ext i
+    exact is_const_of_deriv_eq_zero
+      (fun u => (hdJ u i).differentiableAt) (fun u => (hdJ u i).deriv) t 0
+  refine ⟨hdJ, hJconst, ?_, ?_⟩
+  · intro t hSint0
+    have hL : Lorb t = J 0 := by
+      have hk := konig_angmom_decomp m (fun a => r a t) (fun a => v a t)
+      change J t = Lorb t + Sint t at hk
+      rw [hSint0, add_zero, hJconst t] at hk
+      exact hk.symm
+    refine ⟨hL, ?_, ?_⟩
+    · rw [← hL]
+      dsimp only [Lorb]
+      simp [dotProduct, Fin.sum_univ_three, crossProduct_zero_apply, crossProduct_one_apply,
+        crossProduct_two_apply]; ring
+    · rw [← hL]
+      dsimp only [Lorb]
+      simp [dotProduct, Fin.sum_univ_three, crossProduct_zero_apply, crossProduct_one_apply,
+        crossProduct_two_apply]; ring
+  · intro hJ0 _hr0 hv0 hcopl hdet
+    have hvz0_sum : v 0 0 2 + v 1 0 2 + v 2 0 2 = 0 := by
+      simpa [Pi.add_apply] using congrFun hv0 2
+    have hJ0_x : r 0 0 1 * v 0 0 2 + r 1 0 1 * v 1 0 2 + r 2 0 1 * v 2 0 2 = 0 := by
+      have hx := congrFun hJ0 0
+      simp only [J, Fin.sum_univ_three, Pi.add_apply, Pi.smul_apply, Pi.zero_apply,
+        smul_eq_mul, Fin.isValue, crossProduct_zero_apply] at hx
+      rw [hcopl.1, hcopl.2.1, hcopl.2.2] at hx
+      have : m * (r 0 0 1 * v 0 0 2 + r 1 0 1 * v 1 0 2 + r 2 0 1 * v 2 0 2) = 0 := by linarith
+      exact (mul_eq_zero.mp this).resolve_left hm.ne'
+    have hJ0_y : r 0 0 0 * v 0 0 2 + r 1 0 0 * v 1 0 2 + r 2 0 0 * v 2 0 2 = 0 := by
+      have hy := congrFun hJ0 1
+      simp only [J, Fin.sum_univ_three, Pi.add_apply, Pi.smul_apply, Pi.zero_apply,
+        smul_eq_mul, Fin.isValue, crossProduct_one_apply] at hy
+      rw [hcopl.1, hcopl.2.1, hcopl.2.2] at hy
+      have : m * (r 0 0 0 * v 0 0 2 + r 1 0 0 * v 1 0 2 + r 2 0 0 * v 2 0 2) = 0 := by linarith
+      exact (mul_eq_zero.mp this).resolve_left hm.ne'
+    have hvz0 : v 0 0 2 = 0 ∧ v 1 0 2 = 0 ∧ v 2 0 2 = 0 :=
+      so3_rodrigues_axis_and_noether_plane_lock.2.2.2.2.2.2.2.2.2.2
+        (fun a => r a 0 0) (fun a => r a 0 1) (fun a => v a 0 2) hvz0_sum hJ0_y hJ0_x hdet
+    refine ⟨hvz0, ?_⟩
+    rintro ⟨B, hB0, hlamB, hcB⟩
+    exact gronwall_out_of_plane_lock m B r v acc lam c hm hB0 hlamB hcB hr hv heom hcopl hvz0
 
 end MorpheusHS1.SafePerigeeK9AndSO3
 
