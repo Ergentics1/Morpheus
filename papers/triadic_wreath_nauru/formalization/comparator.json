@@ -22,7 +22,7 @@
     "MorpheusPC2Challenge.nauru_three_free_involutions",
     "MorpheusPC2Challenge.nauru_real_ramanujan_gap_and_corridor",
     "MorpheusPC2Challenge.nauru_raynaud_cokernel_iso_and_card",
-    "MorpheusPC2Challenge.nauru_prime_hexagon_dhar_witness",
+    "MorpheusPC2Challenge.nauru_divisorial_gonality_le_six",
     "MorpheusPC2Challenge.eisenstein_nauru_iso_and_F31",
     "MorpheusPC2Challenge.split_involution_obstruction_padicVal",
     "MorpheusPC2Challenge.lame_family_universal_identities",
@@ -36,7 +36,7 @@
     "MorpheusPC2Challenge.su2_wilson_action_bounds",
     "MorpheusPC2Challenge.universal_twin_duality",
     "MorpheusPC2Challenge.card_SL2_fin_field",
-    "MorpheusPC2Challenge.strong_approx_SL2_prime_bounds",
+    "MorpheusPC2Challenge.sl2_zmod_prime_bounds_and_mod3_surjection",
     "MorpheusPC2Challenge.b5_ramified_ideal_and_congruence_indices",
     "MorpheusPC2Challenge.nauru_bipartite_double_of_G12",
     "MorpheusPC2Challenge.truncTetGraph_charpoly_and_minpoly",
@@ -49,7 +49,7 @@
     "MorpheusPC2Challenge.dic6_gonality_witness_and_six_ring",
     "MorpheusPC2Challenge.hurwitz_amalgam_corrected_w4_and_F33",
     "MorpheusPC2Challenge.hurwitz_T4_all_lengths_freeness",
-    "MorpheusPC2Challenge.hurwitz_hensel_tower_and_3adic_strong_approx"
+    "MorpheusPC2Challenge.hurwitz_hensel_tower_and_mod5_surjection"
   ],
   "definition_names": [],
   "permitted_axioms": [

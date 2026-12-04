@@ -239,26 +239,15 @@ theorem definite_window_of_fricke_vogt (Db α γ : ℝ) (hDb : Db < 0) (hα : α
   · rw [div_lt_iff₀ hden]
     linarith
 
-/-- Theorem 5.3 (`thm:rat_arith` uniqueness core): Any rational modulus `x : ℚ` inside the
-    definite window `0 < x < 3` with `v_2(x) = -1` (i.e. `2 ∣ x.den ∧ ¬(4 ∣ x.den)`) whose
-    length-6 cadence trace `τ(γ_6) = (x^3 - 6 x^2 + 9 x - 2)^2` lies in `ℤ[1/2]` MUST satisfy
-    `x = 1/2 ∨ x = 3/2 ∨ x = 5/2`. -/
-theorem rational_arithmetic_classification (x : ℚ) (hpos : 0 < x) (hlt : x < 3)
-    (hden2 : 2 ∣ x.den) (hden4 : ¬(4 ∣ x.den))
+/-- Unconditional `ℤ[1/2]`-integrality denominator theorem: if `x : ℚ` has
+    `τ(γ_6) = (x^3 - 6 x^2 + 9 x - 2)^2 ∈ ℤ[1/2]`, then NO odd prime divides `x.den`,
+    i.e., `∃ k : ℕ, x.den = 2 ^ k`. -/
+private lemma rat_den_eq_two_pow_of_tau6_int2 (x : ℚ)
     (hint : ∃ (m : ℤ) (e : ℕ), (x ^ 3 - 6 * x ^ 2 + 9 * x - 2) ^ 2 = (m : ℚ) / (2 : ℚ) ^ e) :
-    x = 1 / 2 ∨ x = 3 / 2 ∨ x = 5 / 2 := by
-  have hden_eq_two : x.den = 2 := by
-    by_contra hne
-    rcases hden2 with ⟨r, hr⟩
-    have hr_ne1 : r ≠ 1 := by omega
-    have hr_pos : 0 < r := by have := x.pos; omega
-    have hr_odd : ¬(2 ∣ r) := by
-      rintro ⟨k, rfl⟩; apply hden4; exact ⟨k, by omega⟩
-    have hp_ex : ∃ p, Nat.Prime p ∧ p ∣ r := Nat.exists_prime_and_dvd hr_ne1
-    rcases hp_ex with ⟨p, hp, hpr⟩
-    have hp_ne2 : p ≠ 2 := by
-      rintro rfl; exact hr_odd hpr
-    have hp_dvd_den : p ∣ x.den := dvd_trans hpr ⟨2, by omega⟩
+    ∃ k : ℕ, x.den = 2 ^ k := by
+  have hno_odd : ∀ p : ℕ, Nat.Prime p → p ∣ x.den → p = 2 := by
+    intro p hp hp_dvd_den
+    by_contra hp_ne2
     rcases hint with ⟨m, e, hme⟩
     have hxq : x = (x.num : ℚ) / (x.den : ℚ) := (Rat.num_div_den x).symm
     have hden_ne : (x.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x.den_nz
@@ -289,8 +278,7 @@ theorem rational_arithmetic_classification (x : ℚ) (hpos : 0 < x) (hlt : x < 3
       intro hd
       have hd2 : (p : ℤ) ∣ 2 := hpz_prime.dvd_of_dvd_pow hd
       have hnat : p ∣ 2 := Int.ofNat_dvd.mp hd2
-      have := (Nat.dvd_prime Nat.prime_two).mp hnat
-      rcases this with h1 | h2
+      rcases (Nat.dvd_prime Nat.prime_two).mp hnat with h1 | h2
       · exact hp.ne_one h1
       · exact hp_ne2 h2
     have hp_dvd_sq := (hpz_prime.dvd_or_dvd hp_dvd_rhs).resolve_left hp_ndvd_2e
@@ -313,31 +301,175 @@ theorem rational_arithmetic_classification (x : ℚ) (hpos : 0 < x) (hlt : x < 3
       rw [← hcop]
       exact Nat.dvd_gcd hp_dvd_natAbs hp_dvd_den
     exact hp.not_dvd_one hp_dvd_1
-  have hxq : x = (x.num : ℚ) / 2 := by
-    have := (Rat.num_div_den x).symm
-    rw [hden_eq_two] at this
-    simpa using this
-  have hpos_z : 0 < x.num := by
-    rw [hxq] at hpos
-    have : (0 : ℚ) < (x.num : ℚ) := by linarith
-    exact_mod_cast this
-  have hlt_z : x.num < 6 := by
-    rw [hxq] at hlt
-    have : (x.num : ℚ) < 6 := by linarith
-    exact_mod_cast this
-  have hodd : x.num % 2 = 1 := by
-    have hcop : Nat.Coprime x.num.natAbs 2 := by rw [← hden_eq_two]; exact x.reduced
-    have hndvd : ¬(2 ∣ x.num.natAbs) := by
-      intro h2
-      have : 2 ∣ 1 := by rw [← hcop]; exact Nat.dvd_gcd h2 dvd_rfl
+  -- Every positive natural whose prime factors are all 2 is a power of 2.
+  suffices hpow : ∀ n : ℕ, 0 < n → (∀ p : ℕ, Nat.Prime p → p ∣ n → p = 2) → ∃ k : ℕ, n = 2 ^ k from
+    hpow x.den x.pos hno_odd
+  intro n
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    intro hpos hpf
+    by_cases h1 : n = 1
+    · exact ⟨0, by omega⟩
+    · rcases Nat.exists_prime_and_dvd h1 with ⟨p, hp, hpn⟩
+      have hp2 : p = 2 := hpf p hp hpn
+      subst hp2
+      rcases hpn with ⟨m, rfl⟩
+      have hm_lt : m < 2 * m := by omega
+      have hm_pos : 0 < m := by omega
+      have hm_pf : ∀ q : ℕ, Nat.Prime q → q ∣ m → q = 2 := fun q hq hqm =>
+        hpf q hq (dvd_mul_of_dvd_right hqm 2)
+      rcases ih m hm_lt hm_pos hm_pf with ⟨k, rfl⟩
+      exact ⟨k + 1, by ring⟩
+
+/-- Theorem 5.3 (`thm:rat_arith` algebraic classification core):
+    (1) Unconditionally over all `x : ℚ`, `τ(γ_6) = (x^3 - 6x^2 + 9x - 2)^2 ∈ ℤ[1/2]`
+        forces `x.den = 2^k` (no odd primes divide `x.den`);
+    (2) On the `2`-adic Lamé edge-inverter family `M = lameMatT p u * lameMatA ℚ`
+        (`p ≡ 1 (mod 4), 2 ∣ u`), the trace modulus `x = tr(M)^2 / det(M)` automatically
+        satisfies `v_2(x) = -1` (`2 ∣ x.den ∧ ¬(4 ∣ x.den)`);
+    (3) Inside the definite window `0 < x < 3`, a rational `x : ℚ` satisfies
+        `v_2(x) ≥ -1` (`¬(4 ∣ x.den)`), non-degenerate hyperbolic words
+        `τ(ta · ta²) = (x - 1)^2 ≠ 0` and `τ(ta² · ta²) = x (x - 2)^2 ≠ 0`
+        (ruling out elliptic `x = 1, 2`), and `τ(γ_6) ∈ ℤ[1/2]` IF AND ONLY IF
+        `x ∈ {1/2, 3/2, 5/2}`. -/
+theorem rational_arithmetic_classification :
+    (∀ x : ℚ,
+      (∃ (m : ℤ) (e : ℕ), (x ^ 3 - 6 * x ^ 2 + 9 * x - 2) ^ 2 = (m : ℚ) / (2 : ℚ) ^ e) →
+      ∃ k : ℕ, x.den = 2 ^ k) ∧
+    (∀ p u : ℤ, p % 4 = 1 → (2 : ℤ) ∣ u →
+      let M := lameMatT (p : ℚ) (u : ℚ) * lameMatA ℚ
+      M.det ≠ 0 →
+      let x : ℚ := M.trace ^ 2 / M.det
+      2 ∣ x.den ∧ ¬(4 ∣ x.den)) ∧
+    (∀ x : ℚ,
+      (0 < x ∧ x < 3 ∧ ¬(4 ∣ x.den) ∧
+       (x - 1) ^ 2 ≠ 0 ∧ x * (x - 2) ^ 2 ≠ 0 ∧
+       (∃ (m : ℤ) (e : ℕ), (x ^ 3 - 6 * x ^ 2 + 9 * x - 2) ^ 2 = (m : ℚ) / (2 : ℚ) ^ e)) ↔
+      (x = 1 / 2 ∨ x = 3 / 2 ∨ x = 5 / 2)) := by
+  refine ⟨rat_den_eq_two_pow_of_tau6_int2, ?_, ?_⟩
+  · intro p u hp hu M hdet x
+    have htr_z : M.trace = ((2 + p + (2 * p + 1) * u : ℤ) : ℚ) := by
+      simp only [M, lameMatT, lameMatA, Matrix.trace, Matrix.diag, Matrix.mul_apply,
+        Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val_fin_one]
+      push_cast; ring
+    have hdet_z : M.det = (((p + 1) + 2 * p * u - u ^ 2 : ℤ) : ℚ) := by
+      simp only [M, lameMatT, lameMatA, Matrix.det_fin_two, Matrix.mul_apply,
+        Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val_fin_one]
+      push_cast; ring
+    set A : ℤ := 2 + p + (2 * p + 1) * u
+    set B : ℤ := (p + 1) + 2 * p * u - u ^ 2
+    have hA_odd : A % 2 = 1 := by
+      rcases hu with ⟨v, rfl⟩
+      have hA_eq : A = 2 + p + 2 * ((2 * p + 1) * v) := by dsimp [A]; ring
       omega
-    have h1 : x.num.natAbs % 2 = 1 := by omega
-    omega
-  have hk : x.num = 1 ∨ x.num = 3 ∨ x.num = 5 := by omega
-  rcases hk with h | h | h
-  · left; rw [hxq, h]; norm_num
-  · right; left; rw [hxq, h]; norm_num
-  · right; right; rw [hxq, h]; norm_num
+    have hB_mod4 : B % 4 = 2 := by
+      rcases hu with ⟨v, rfl⟩
+      have hB_eq : B = (p + 1) + 4 * (p * v - v * v) := by dsimp [B]; ring
+      omega
+    have hB_ne : B ≠ 0 := by
+      intro h0; rw [h0] at hB_mod4; omega
+    have hx_eq : x = ((A ^ 2 : ℤ) : ℚ) / (B : ℚ) := by
+      change M.trace ^ 2 / M.det = _
+      rw [htr_z, hdet_z]; push_cast; rfl
+    have hcross_q : (x.num : ℚ) * (B : ℚ) = ((A ^ 2 : ℤ) : ℚ) * (x.den : ℚ) := by
+      have hden_ne : (x.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x.den_nz
+      have hBq_ne : (B : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hB_ne
+      have h1 : (x.num : ℚ) / (x.den : ℚ) = ((A ^ 2 : ℤ) : ℚ) / (B : ℚ) := by
+        rw [Rat.num_div_den, hx_eq]
+      field_simp at h1
+      linarith
+    have hcross : x.num * B = A ^ 2 * (x.den : ℤ) := by
+      exact_mod_cast hcross_q
+    obtain ⟨kA, hkA⟩ : ∃ k : ℤ, A = 2 * k + 1 := ⟨A / 2, by omega⟩
+    have hA2_form : A ^ 2 = 2 * (2 * kA ^ 2 + 2 * kA) + 1 := by rw [hkA]; ring
+    have h2_dvd_B : (2 : ℤ) ∣ B := ⟨B / 2, by omega⟩
+    have h2_dvd_den_z : (2 : ℤ) ∣ (x.den : ℤ) := by
+      rcases h2_dvd_B with ⟨b2, hb2⟩
+      have heq : 2 * (x.num * b2) = 2 * ((2 * kA ^ 2 + 2 * kA) * (x.den : ℤ)) + (x.den : ℤ) := by
+        calc 2 * (x.num * b2) = x.num * (2 * b2) := by ring
+          _ = x.num * B := by rw [← hb2]
+          _ = A ^ 2 * (x.den : ℤ) := hcross
+          _ = (2 * (2 * kA ^ 2 + 2 * kA) + 1) * (x.den : ℤ) := by rw [hA2_form]
+          _ = 2 * ((2 * kA ^ 2 + 2 * kA) * (x.den : ℤ)) + (x.den : ℤ) := by ring
+      exact ⟨x.num * b2 - (2 * kA ^ 2 + 2 * kA) * (x.den : ℤ), by linarith⟩
+    have h2_dvd_den : 2 ∣ x.den := Int.ofNat_dvd.mp h2_dvd_den_z
+    have hnum_odd : x.num % 2 = 1 := by
+      have hcop : Nat.Coprime x.num.natAbs x.den := x.reduced
+      have hndvd : ¬(2 ∣ x.num.natAbs) := by
+        intro h2
+        have : 2 ∣ 1 := by rw [← hcop]; exact Nat.dvd_gcd h2 h2_dvd_den
+        omega
+      omega
+    have h4_ndvd_den : ¬(4 ∣ x.den) := by
+      intro h4
+      have h4z : (4 : ℤ) ∣ (x.den : ℤ) := Int.ofNat_dvd.mpr h4
+      rcases h4z with ⟨d4, hd4⟩
+      obtain ⟨kn, hkn⟩ : ∃ k : ℤ, x.num = 2 * k + 1 := ⟨x.num / 2, by omega⟩
+      obtain ⟨kB, hkB⟩ : ∃ k : ℤ, B = 4 * k + 2 := ⟨B / 4, by omega⟩
+      have hprod : x.num * B = 4 * (2 * kn * kB + kn + kB) + 2 := by
+        rw [hkn, hkB]; ring
+      have hrhs : x.num * B = 4 * (A ^ 2 * d4) := by
+        rw [hcross, hd4]; ring
+      omega
+    exact ⟨h2_dvd_den, h4_ndvd_den⟩
+  · intro x
+    constructor
+    · rintro ⟨hpos, hlt, hden4, hne1, hne2, hint⟩
+      rcases rat_den_eq_two_pow_of_tau6_int2 x hint with ⟨k, hk⟩
+      have hk_lt : k < 2 := by
+        by_contra hge
+        push Not at hge
+        have h4 : 4 ∣ x.den := by
+          rw [hk]
+          exact ⟨2 ^ (k - 2), by
+            have : k = 2 + (k - 2) := by omega
+            conv_lhs => rw [this, pow_add]
+            norm_num⟩
+        exact hden4 h4
+      have hden12 : x.den = 1 ∨ x.den = 2 := by
+        interval_cases k
+        · left; simpa using hk
+        · right; simpa using hk
+      rcases hden12 with hden1 | hden2
+      · have hxq : x = (x.num : ℚ) := by
+          have := (Rat.num_div_den x).symm
+          rw [hden1] at this; simpa using this
+        have hpos_z : 0 < x.num := by rw [hxq] at hpos; exact_mod_cast hpos
+        have hlt_z : x.num < 3 := by rw [hxq] at hlt; exact_mod_cast hlt
+        have h12 : x.num = 1 ∨ x.num = 2 := by omega
+        rcases h12 with h1 | h2
+        · exfalso; apply hne1; rw [hxq, h1]; norm_num
+        · exfalso; apply hne2; rw [hxq, h2]; norm_num
+      · have hxq : x = (x.num : ℚ) / 2 := by
+          have := (Rat.num_div_den x).symm
+          rw [hden2] at this; simpa using this
+        have hpos_z : 0 < x.num := by
+          rw [hxq] at hpos
+          have : (0 : ℚ) < (x.num : ℚ) := by linarith
+          exact_mod_cast this
+        have hlt_z : x.num < 6 := by
+          rw [hxq] at hlt
+          have : (x.num : ℚ) < 6 := by linarith
+          exact_mod_cast this
+        have hodd : x.num % 2 = 1 := by
+          have hcop : Nat.Coprime x.num.natAbs 2 := by rw [← hden2]; exact x.reduced
+          have hndvd : ¬(2 ∣ x.num.natAbs) := by
+            intro h2
+            have : 2 ∣ 1 := by rw [← hcop]; exact Nat.dvd_gcd h2 dvd_rfl
+            omega
+          have h1 : x.num.natAbs % 2 = 1 := by omega
+          omega
+        have hk_val : x.num = 1 ∨ x.num = 3 ∨ x.num = 5 := by omega
+        rcases hk_val with h | h | h
+        · left; rw [hxq, h]; norm_num
+        · right; left; rw [hxq, h]; norm_num
+        · right; right; rw [hxq, h]; norm_num
+    · rintro (rfl | rfl | rfl)
+      · refine ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨81, 6, by norm_num⟩⟩
+      · refine ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨121, 6, by norm_num⟩⟩
+      · refine ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ⟨121, 6, by norm_num⟩⟩
 
 /-- Explicit witnesses in `B_3 = QuaternionAlgebra ℚ (-3) 0 (-1)` (`x = 3/2`) and
     `B_5 = QuaternionAlgebra ℚ (-3) 0 (-5)` (`x = 5/2` and `x = 1/2`), plus non-arithmetic

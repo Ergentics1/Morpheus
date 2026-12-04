@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Block
@@ -385,5 +386,40 @@ theorem ofListMat_mul_eq_of_listMulT (n : ℕ) (A B Bt C : List (List ℤ))
   have hAi : A.getD i.val [] = A[i.val]'hi := list_getD_eq_getElem _ _ _ hi
   have hBj : Bt.getD j.val [] = Bt[j.val]'hj := list_getD_eq_getElem _ _ _ hj
   rw [hAi, ← hBj, hBt_eq k j]
+
+/-! ### 4. Textbook Baker–Norine Divisorial Rank & Graph Gonality on `SimpleGraph V` -/
+
+/-- An effective divisor `D : V → ℤ` has nonnegative chip count at every vertex. -/
+def IsEffectiveDivisor {V : Type*} (D : V → ℤ) : Prop :=
+  ∀ v : V, 0 ≤ D v
+
+/-- Total degree of a divisor `D : V → ℤ` on a finite graph: `deg(D) = ∑ v, D v`. -/
+def divisorDeg {V : Type*} [Fintype V] (D : V → ℤ) : ℤ :=
+  ∑ v : V, D v
+
+/-- Discrete graph Laplacian action `(L_G f)(v) = ∑ w ∈ N_G(v), (f v - f w)`.
+    Firing vertex `u` once (`f = 1_u`) transfers 1 chip from `u` to each neighbor `w ∈ N_G(u)`,
+    sending `D ↦ D - L_G f`. -/
+def graphLaplacianAction {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (f : V → ℤ) (v : V) : ℤ :=
+  ∑ w ∈ G.neighborFinset v, (f v - f w)
+
+/-- Baker–Norine linear equivalence `D₁ ∼ D₂`: `D₂ = D₁ - L_G f` for some integer firing script `f : V → ℤ`. -/
+def DivisorLinearlyEquiv {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (D₁ D₂ : V → ℤ) : Prop :=
+  ∃ f : V → ℤ, ∀ v : V, D₂ v = D₁ v - graphLaplacianAction G f v
+
+/-- Baker–Norine rank `r_G(D) ≥ 1`: for every vertex `q : V`, `D` is linearly equivalent
+    to an effective divisor `E` with `E q ≥ 1` (equivalently `D - (q)` is linearly equivalent
+    to an effective divisor). -/
+def HasPositiveDivisorRank {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (D : V → ℤ) : Prop :=
+  ∀ q : V, ∃ E : V → ℤ, IsEffectiveDivisor E ∧ DivisorLinearlyEquiv G D E ∧ 1 ≤ E q
+
+/-- Baker–Norine divisorial graph gonality upper bound `gon(G) ≤ k`:
+    existence of an effective divisor `D` of degree `k` and rank `r_G(D) ≥ 1`. -/
+def HasDivisorialGonalityAtMost {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (k : ℤ) : Prop :=
+  ∃ D : V → ℤ, IsEffectiveDivisor D ∧ divisorDeg D = k ∧ HasPositiveDivisorRank G D
 
 end MorpheusPC2.SpectralSNF

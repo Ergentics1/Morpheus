@@ -935,51 +935,64 @@ theorem nauru_raynaud_cokernel_iso_and_card :
       nauruSnfDiag (by decide) hU1 hU2 hV1 hV2 hSNF]
     decide
 
-/-- Constructive Dhar's burning algorithm directly on `nauruAdjBool` (`Y = GP(12, 5)`). -/
-def nauruBurnExpand (fuel : ℕ) (D : List ℤ) (burnt : List Bool) : List Bool :=
-  match fuel with
-  | 0 => burnt
-  | fuel' + 1 =>
-    let next := (List.finRange 24).map fun v =>
-      if burnt.getD v.val false then true
-      else
-        let fires : ℤ := (List.finRange 24).foldl (fun acc u =>
-          if burnt.getD u.val false && nauruAdjBool u v then acc + 1 else acc) 0
-        fires > D.getD v.val 0
-    if next == burnt then burnt else nauruBurnExpand fuel' D next
+/-- Reduced degree-6 prime-hexagon divisor `D_hex = u_0 + u_1 + u_2 + v_0 + v_2 + v_7` on `Fin 24`. -/
+def nauruHexDivisorFn (v : Fin 24) : ℤ :=
+  if v.val == 0 || v.val == 1 || v.val == 2 || v.val == 12 || v.val == 14 || v.val == 19 then 1 else 0
 
-def nauruFireStep (D : List ℤ) (burnt : List Bool) : List ℤ :=
-  (List.finRange 24).map fun u =>
-    let du := D.getD u.val 0
-    if burnt.getD u.val false then
-      (List.finRange 24).foldl (fun acc v =>
-        if !(burnt.getD v.val false) && nauruAdjBool u v then acc + 1 else acc) du
-    else
-      (List.finRange 24).foldl (fun acc v =>
-        if burnt.getD v.val false && nauruAdjBool u v then acc - 1 else acc) du
+private def nauruFiringScript (q v : Fin 24) : ℤ :=
+  let inH0 (u : Fin 24) : Bool :=
+    u.val == 0 || u.val == 1 || u.val == 2 || u.val == 12 || u.val == 14 || u.val == 19
+  let inH2A (u : Fin 24) : Bool :=
+    u.val == 4 || u.val == 5 || u.val == 6 || u.val == 16 || u.val == 18 || u.val == 23
+  let inH2B (u : Fin 24) : Bool :=
+    u.val == 8 || u.val == 9 || u.val == 10 || u.val == 15 || u.val == 20 || u.val == 22
+  if inH0 q then 0
+  else if inH2A q then (if inH0 v then 2 else if inH2A v then 0 else 1)
+  else if inH2B q then (if inH0 v then 2 else if inH2B v then 0 else 1)
+  else (if inH0 v then 1 else 0)
 
-def nauruDharReach (fuel : ℕ) (D : List ℤ) (q : Fin 24) : Bool :=
-  if D.getD q.val 0 ≥ 1 then true
-  else
-    match fuel with
-    | 0 => false
-    | fuel' + 1 =>
-      let initBurnt := (List.range 24).map fun v => v == q.val
-      let burnt := nauruBurnExpand 24 D initBurnt
-      if burnt.all id then false
-      else nauruDharReach fuel' (nauruFireStep D burnt) q
+private lemma nauruLaplacianAction_eq_sum (f : Fin 24 → ℤ) (v : Fin 24) :
+    graphLaplacianAction nauruGraph f v =
+      ∑ w : Fin 24, if nauruAdjBool v w then f v - f w else 0 := by
+  unfold graphLaplacianAction
+  rw [← Finset.sum_filter]
+  refine Finset.sum_congr ?_ (fun _ _ => rfl)
+  ext w
+  rw [SimpleGraph.mem_neighborFinset, Finset.mem_filter]
+  simp only [Finset.mem_univ, true_and, nauruGraph]
 
-/-- Reduced degree-6 prime-hexagon divisor `D_hex = u_0 + u_1 + u_2 + v_0 + v_2 + v_7`. -/
-def nauruHexDivisor : List ℤ :=
-  (List.range 24).map fun v =>
-    if v == 0 || v == 1 || v == 2 || v == 12 || v == 14 || v == 19 then 1 else 0
-
-/-- Theorem 4.2(b) (`thm:tropical` constructive upper bound): `D_hex` has degree `6` and
-    passes Dhar's burning at all `24` vertices (`r(D_hex) ≥ 1 ⇒ gon(Y) ≤ 6`). -/
-theorem nauru_prime_hexagon_dhar_witness :
-    nauruHexDivisor.foldl (· + ·) 0 = 6 ∧
-    (∀ q : Fin 24, nauruDharReach 12 nauruHexDivisor q = true) := by
-  decide
+/-- Theorem 4.2(b) (`thm:tropical` constructive Baker–Norine upper bound):
+    The reduced degree-6 prime-hexagon divisor `D_hex` is effective of degree `6` and has
+    Baker–Norine rank `r_Y(D_hex) ≥ 1`, directly proving `gon(Y) ≤ 6`. -/
+theorem nauru_divisorial_gonality_le_six :
+    IsEffectiveDivisor nauruHexDivisorFn ∧
+    divisorDeg nauruHexDivisorFn = 6 ∧
+    HasPositiveDivisorRank nauruGraph nauruHexDivisorFn ∧
+    HasDivisorialGonalityAtMost nauruGraph 6 := by
+  have heff : IsEffectiveDivisor nauruHexDivisorFn := by
+    intro v; revert v; decide
+  have hdeg : divisorDeg nauruHexDivisorFn = 6 := by
+    unfold divisorDeg; decide
+  have hpos_aux : ∀ q v : Fin 24,
+      0 ≤ nauruHexDivisorFn v -
+        ∑ w : Fin 24, if nauruAdjBool v w then nauruFiringScript q v - nauruFiringScript q w else 0 := by
+    decide
+  have hq_aux : ∀ q : Fin 24,
+      1 ≤ nauruHexDivisorFn q -
+        ∑ w : Fin 24, if nauruAdjBool q w then nauruFiringScript q q - nauruFiringScript q w else 0 := by
+    decide
+  have hrank : HasPositiveDivisorRank nauruGraph nauruHexDivisorFn := by
+    intro q
+    refine ⟨fun v => nauruHexDivisorFn v - graphLaplacianAction nauruGraph (nauruFiringScript q) v,
+      ?_, ⟨nauruFiringScript q, fun _ => rfl⟩, ?_⟩
+    · intro v
+      dsimp only
+      rw [nauruLaplacianAction_eq_sum]
+      exact hpos_aux q v
+    · dsimp only
+      rw [nauruLaplacianAction_eq_sum]
+      exact hq_aux q
+  exact ⟨heff, hdeg, hrank, ⟨nauruHexDivisorFn, heff, hdeg, hrank⟩⟩
 
 /-! ### 4. Theorem 4.3 (`thm:eisenstein_nauru`): Exact `SimpleGraph.Iso` `{6,3}_{(2,2)} ≃g Y` & Falsifier `F31` -/
 

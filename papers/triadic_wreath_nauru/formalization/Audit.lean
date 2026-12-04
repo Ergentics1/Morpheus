@@ -25,6 +25,7 @@ License: MIT.
 -- Pillar 1: Triadic Wreath Product UTT, Parity Obstruction, CFS Non-Fusion & 24-Subgroup Census
 #print axioms MorpheusPC2.TriadicWreath.card_UTT
 #print axioms MorpheusPC2.TriadicWreath.uttToPerm_injective
+#print axioms MorpheusPC2.TriadicWreath.uttParityVal_uttToPerm
 #print axioms MorpheusPC2.TriadicWreath.parityHom_surjective
 #print axioms MorpheusPC2.TriadicWreath.card_ker_parityHom
 #print axioms MorpheusPC2.TriadicWreath.T_PLR_eq_ker_parityHom
@@ -55,7 +56,7 @@ License: MIT.
 #print axioms MorpheusPC2.NauruSpectral.nauru_three_free_involutions
 #print axioms MorpheusPC2.NauruSpectral.nauru_real_ramanujan_gap_and_corridor
 #print axioms MorpheusPC2.NauruSpectral.nauru_raynaud_cokernel_iso_and_card
-#print axioms MorpheusPC2.NauruSpectral.nauru_prime_hexagon_dhar_witness
+#print axioms MorpheusPC2.NauruSpectral.nauru_divisorial_gonality_le_six
 #print axioms MorpheusPC2.NauruSpectral.eisenstein_ideal_norm_and_F31
 
 -- Pillar 3: Lame Amalgam, Universal Fricke-Vogt Law, Rational Classification & Compact SU(2) Wilson Action
@@ -70,15 +71,22 @@ License: MIT.
 #print axioms MorpheusPC2.FrickeVogtQuaternion.quatToMat2C_mem_specialUnitaryGroup
 #print axioms MorpheusPC2.FrickeVogtQuaternion.su2_wilson_action_bounds
 
--- Pillar 4: Universal Twin Duality, All-Primes |SL2(F)| Strong Approximation, B5 Ideal & G12 Spectrum
+-- Pillar 4: Universal Twin Duality, Finite-Field |SL2(F)| & Mod-3 Surjection, B5 Orders/Ideal & G12 Spectrum
 #print axioms MorpheusPC2.CongruenceTwinDuality.universal_twin_duality
 #print axioms MorpheusPC2.CongruenceTwinDuality.card_SL2_fin_field
-#print axioms MorpheusPC2.CongruenceTwinDuality.strong_approx_SL2_prime_bounds
+#print axioms MorpheusPC2.CongruenceTwinDuality.card_SL2_zmod_prime_bounds
+#print axioms MorpheusPC2.CongruenceTwinDuality.sl2_eq_closure_elementary
+#print axioms MorpheusPC2.CongruenceTwinDuality.ratToZMod_add
+#print axioms MorpheusPC2.CongruenceTwinDuality.ratToZMod_mul
+#print axioms MorpheusPC2.CongruenceTwinDuality.not_dvd_den_of_mul
+#print axioms MorpheusPC2.CongruenceTwinDuality.ratToZMod_eq_of_mul
+#print axioms MorpheusPC2.CongruenceTwinDuality.ratToZMod_eq_val_of_mul
+#print axioms MorpheusPC2.CongruenceTwinDuality.sl2_zmod_prime_bounds_and_mod3_surjection
 #print axioms MorpheusPC2.CongruenceTwinDuality.b5_ramified_ideal_and_congruence_indices
 #print axioms MorpheusPC2.CongruenceTwinDuality.nauru_bipartite_double_of_G12
 #print axioms MorpheusPC2.CongruenceTwinDuality.truncTetGraph_charpoly_and_minpoly
 
--- Pillar 5: Dic6 Companion Z, 3-Adic Bass-Ihara, Raynaud K(Z), Hurwitz B2 & Universal All-Lengths T4 Freeness
+-- Pillar 5: Dic6 Companion Z, 3-Adic Bass-Ihara, Raynaud K(Z), Hurwitz B2, T4 Projective Freeness & Mod-5 Surjection
 #print axioms MorpheusPC2.HurwitzDic6.dic6_group_presentation_and_unique_involution
 #print axioms MorpheusPC2.HurwitzDic6.dic6Graph_regular_bipartite_K44
 #print axioms MorpheusPC2.HurwitzDic6.dic6Graph_charpoly
@@ -88,4 +96,4 @@ License: MIT.
 #print axioms MorpheusPC2.HurwitzDic6.dic6_gonality_witness_and_six_ring
 #print axioms MorpheusPC2.HurwitzDic6.hurwitz_amalgam_corrected_w4_and_F33
 #print axioms MorpheusPC2.HurwitzDic6.hurwitz_T4_all_lengths_freeness
-#print axioms MorpheusPC2.HurwitzDic6.hurwitz_hensel_tower_and_3adic_strong_approx
+#print axioms MorpheusPC2.HurwitzDic6.hurwitz_hensel_tower_and_mod5_surjection

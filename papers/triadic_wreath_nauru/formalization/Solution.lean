@@ -29,6 +29,28 @@ noncomputable def iharaMatrix {n : ℕ} {R : Type*} [CommRing R] (q : R)
     (Polynomial.X : Polynomial R) • (Polynomial.C : R →+* Polynomial R).mapMatrix A +
     (Polynomial.C q * Polynomial.X ^ 2) • (1 : Matrix (Fin n) (Fin n) (Polynomial R))
 
+def IsEffectiveDivisor {V : Type*} (D : V → ℤ) : Prop :=
+  ∀ v : V, 0 ≤ D v
+
+def divisorDeg {V : Type*} [Fintype V] (D : V → ℤ) : ℤ :=
+  ∑ v : V, D v
+
+def graphLaplacianAction {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (f : V → ℤ) (v : V) : ℤ :=
+  ∑ w ∈ G.neighborFinset v, (f v - f w)
+
+def DivisorLinearlyEquiv {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (D₁ D₂ : V → ℤ) : Prop :=
+  ∃ f : V → ℤ, ∀ v : V, D₂ v = D₁ v - graphLaplacianAction G f v
+
+def HasPositiveDivisorRank {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (D : V → ℤ) : Prop :=
+  ∀ q : V, ∃ E : V → ℤ, IsEffectiveDivisor E ∧ DivisorLinearlyEquiv G D E ∧ 1 ≤ E q
+
+def HasDivisorialGonalityAtMost {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (k : ℤ) : Prop :=
+  ∃ D : V → ℤ, IsEffectiveDivisor D ∧ divisorDeg D = k ∧ HasPositiveDivisorRank G D
+
 def triadEquiv : Fin 24 ≃ Bool × ZMod 12 where
   toFun v :=
     if v.val < 12 then (false, (v.val : ZMod 12))
@@ -76,6 +98,9 @@ def permImaj : Equiv.Perm (Fin 24) :=
        left_inv := fun ⟨m, r⟩ => by cases m <;> simp
        right_inv := fun ⟨m, r⟩ => by cases m <;> simp } :
       Equiv.Perm (Bool × ZMod 12))).trans triadEquiv.symm
+
+def uttParityVal (g : Equiv.Perm (Fin 24)) : Multiplicative (ZMod 2) :=
+  Multiplicative.ofAdd ((((g ⟨0, by decide⟩).val + (g ⟨12, by decide⟩).val : ℕ) : ZMod 2))
 
 def uttSubgroup : Subgroup (Equiv.Perm (Fin 24)) :=
   Subgroup.closure {permT1, permP, permL, permR, permQ}
@@ -132,42 +157,8 @@ def nauruReducedLaplacian : Matrix (Fin 23) (Fin 23) ℤ :=
       ⟨i.val + 1, Nat.add_lt_add_right i.isLt 1⟩
       ⟨j.val + 1, Nat.add_lt_add_right j.isLt 1⟩)
 
-def nauruBurnExpand (fuel : ℕ) (D : List ℤ) (burnt : List Bool) : List Bool :=
-  match fuel with
-  | 0 => burnt
-  | fuel' + 1 =>
-    let next := (List.finRange 24).map fun v =>
-      if burnt.getD v.val false then true
-      else
-        let fires : ℤ := (List.finRange 24).foldl (fun acc u =>
-          if burnt.getD u.val false && nauruAdjBool u v then acc + 1 else acc) 0
-        fires > D.getD v.val 0
-    if next == burnt then burnt else nauruBurnExpand fuel' D next
-
-def nauruFireStep (D : List ℤ) (burnt : List Bool) : List ℤ :=
-  (List.finRange 24).map fun u =>
-    let du := D.getD u.val 0
-    if burnt.getD u.val false then
-      (List.finRange 24).foldl (fun acc v =>
-        if !(burnt.getD v.val false) && nauruAdjBool u v then acc + 1 else acc) du
-    else
-      (List.finRange 24).foldl (fun acc v =>
-        if burnt.getD v.val false && nauruAdjBool u v then acc - 1 else acc) du
-
-def nauruDharReach (fuel : ℕ) (D : List ℤ) (q : Fin 24) : Bool :=
-  if D.getD q.val 0 ≥ 1 then true
-  else
-    match fuel with
-    | 0 => false
-    | fuel' + 1 =>
-      let initBurnt := (List.range 24).map fun v => v == q.val
-      let burnt := nauruBurnExpand 24 D initBurnt
-      if burnt.all id then false
-      else nauruDharReach fuel' (nauruFireStep D burnt) q
-
-def nauruHexDivisor : List ℤ :=
-  (List.range 24).map fun v =>
-    if v == 0 || v == 1 || v == 2 || v == 12 || v == 14 || v == 19 then 1 else 0
+def nauruHexDivisorFn (v : Fin 24) : ℤ :=
+  if v.val == 0 || v.val == 1 || v.val == 2 || v.val == 12 || v.val == 14 || v.val == 19 then 1 else 0
 
 def eisNormLat (x y : ℕ) : Fin 6 × Fin 2 :=
   let q := y / 2
@@ -218,15 +209,29 @@ def quatToMat2C : Quaternion ℝ →+* Matrix (Fin 2) (Fin 2) ℂ where
 noncomputable def tauReal (q : Quaternion ℝ) : ℝ := (2 * q.re) ^ 2 / Quaternion.normSq q
 noncomputable def wilsonAction (q : Quaternion ℝ) : ℝ := 1 - (1 / 2) * Real.sqrt (tauReal q)
 
-def o5Gram52 : Matrix (Fin 4) (Fin 4) ℤ :=
-  !![2, -1, 0, -5; -1, 2, 5, 0; 0, 5, 20, -10; -5, 0, -10, 20]
-def o5Gram12 : Matrix (Fin 4) (Fin 4) ℤ :=
-  !![2, -1, 0, -1; -1, 2, 1, 0; 0, 1, 4, -2; -1, 0, -2, 4]
-def o5Nrd52ZMod5 (v : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) : ZMod 5 :=
-  let (c0, c1, _, _) := v; c0 ^ 2 - c0 * c1 + c1 ^ 2
-def o5Nrd12ZMod5 (v : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) : ZMod 5 :=
-  let (c0, c1, c2, c3) := v
-  c0 ^ 2 - c0 * c1 + c1 ^ 2 - c0 * c3 + c1 * c2 + 2 * c2 ^ 2 + 3 * c2 * c3 + 2 * c3 ^ 2
+def sl2E12 (p : ℕ) : Matrix.SpecialLinearGroup (Fin 2) (ZMod p) :=
+  ⟨!![1, 1; 0, 1], by simp [Matrix.det_fin_two]⟩
+
+def sl2E21 (p : ℕ) : Matrix.SpecialLinearGroup (Fin 2) (ZMod p) :=
+  ⟨!![1, 0; 1, 1], by simp [Matrix.det_fin_two]⟩
+
+def b5Basis52 : Fin 4 → ℍ[ℚ, -3, -5]
+  | ⟨0, _⟩ => 1
+  | ⟨1, _⟩ => fvA (-5)
+  | ⟨2, _⟩ => fvT (-5) (5 / 3) (1 / 3)
+  | ⟨3, _⟩ => fvA (-5) * fvT (-5) (5 / 3) (1 / 3)
+
+def b5Basis12 : Fin 4 → ℍ[ℚ, -3, -5]
+  | ⟨0, _⟩ => 1
+  | ⟨1, _⟩ => fvA (-5)
+  | ⟨2, _⟩ => fvT (-5) (1 / 3) (1 / 3)
+  | ⟨3, _⟩ => fvA (-5) * fvT (-5) (1 / 3) (1 / 3)
+
+def b5GramMatrix (basis : Fin 4 → ℍ[ℚ, -3, -5]) : Matrix (Fin 4) (Fin 4) ℚ :=
+  Matrix.of fun r c => qTrd (basis r * star (basis c))
+
+def b5LinComb (basis : Fin 4 → ℍ[ℚ, -3, -5]) (v : Fin 4 → ℤ) : ℍ[ℚ, -3, -5] :=
+  ∑ i : Fin 4, (v i : ℚ) • basis i
 
 def g12AdjBool (u v : Fin 12) : Bool :=
   ((u.val + 1) % 12 == v.val) || ((v.val + 1) % 12 == u.val) || ((5 * (u.val + 10)) % 12 == v.val)
@@ -300,42 +305,9 @@ def dic6ReducedLaplacian : Matrix (Fin 23) (Fin 23) ℤ :=
       ⟨i.val + 1, Nat.add_lt_add_right i.isLt 1⟩
       ⟨j.val + 1, Nat.add_lt_add_right j.isLt 1⟩)
 
-def dic6BurnExpand (fuel : ℕ) (D : List ℤ) (burnt : List Bool) : List Bool :=
-  match fuel with
-  | 0 => burnt
-  | fuel' + 1 =>
-    let next := (List.finRange 24).map fun v =>
-      if burnt.getD v.val false then true
-      else
-        let fires : ℤ := (List.finRange 24).foldl (fun acc u =>
-          if burnt.getD u.val false && dic6AdjBool u v then acc + 1 else acc) 0
-        fires > D.getD v.val 0
-    if next == burnt then burnt else dic6BurnExpand fuel' D next
-
-def dic6FireStep (D : List ℤ) (burnt : List Bool) : List ℤ :=
-  (List.finRange 24).map fun u =>
-    let du := D.getD u.val 0
-    if burnt.getD u.val false then
-      (List.finRange 24).foldl (fun acc v =>
-        if !(burnt.getD v.val false) && dic6AdjBool u v then acc + 1 else acc) du
-    else
-      (List.finRange 24).foldl (fun acc v =>
-        if burnt.getD v.val false && dic6AdjBool u v then acc - 1 else acc) du
-
-def dic6DharReach (fuel : ℕ) (D : List ℤ) (q : Fin 24) : Bool :=
-  if D.getD q.val 0 ≥ 1 then true
-  else
-    match fuel with
-    | 0 => false
-    | fuel' + 1 =>
-      let initBurnt := (List.range 24).map fun v => v == q.val
-      let burnt := dic6BurnExpand 24 D initBurnt
-      if burnt.all id then false
-      else dic6DharReach fuel' (dic6FireStep D burnt) q
-
-def dic6GonDivisor : List ℤ :=
-  (List.range 24).map fun v =>
-    if v == 0 || v == 1 || v == 6 || v == 7 || v == 12 || v == 13 || v == 18 || v == 19 then 1 else 0
+def dic6GonDivisorFn (v : Fin 24) : ℤ :=
+  if v.val == 0 || v.val == 1 || v.val == 6 || v.val == 7 ||
+     v.val == 12 || v.val == 13 || v.val == 18 || v.val == 19 then 1 else 0
 
 def dic6RingProj (u : Fin 24) : ℕ :=
   if u.val < 12 then u.val % 6 else (u.val - 12) % 6
@@ -382,6 +354,10 @@ def hurwitzEdgeGen : Fin 4 → Quaternion ℤ
   | ⟨1, _⟩ => ⟨0, -1, -1, 1⟩
   | ⟨2, _⟩ => ⟨0, 1, -1, 1⟩
   | ⟨3, _⟩ => ⟨0, -1, 1, 1⟩
+
+def hurwitzEdgeGenQ (m : Fin 4) : Quaternion ℚ :=
+  let q := hurwitzEdgeGen m
+  ⟨(q.re : ℚ), (q.imI : ℚ), (q.imJ : ℚ), (q.imK : ℚ)⟩
 
 def evalHurwitzQuat : List (Fin 4) → Quaternion ℤ
   | [] => 1
@@ -747,15 +723,54 @@ theorem card_uttSubgroup : Nat.card uttSubgroup = 288 := by
   exact MorpheusPC2.TriadicWreath.card_UTT
 
 theorem subTPLR_eq_even_parity_and_card :
-    subTPLR ≤ uttSubgroup ∧
+    (∃ ε : uttSubgroup →* Multiplicative (ZMod 2),
+      Function.Surjective ε ∧
+      (∀ g : uttSubgroup, ε g = uttParityVal g.1) ∧
+      subTPLR ≤ uttSubgroup ∧
+      subTPLR.subgroupOf uttSubgroup = ε.ker) ∧
     Nat.card subTPLR = 144 ∧
     permQ ∈ uttSubgroup ∧
     permQ ∉ subTPLR ∧
     orderOf permQ = 24 := by
+  have hsub : subTPLR ≤ uttSubgroup :=
+    Subgroup.closure_mono (by intro x hx; rcases hx with rfl | rfl | rfl | rfl <;> simp)
   have hQeq : permQ = MorpheusPC2.TriadicWreath.uttToPerm MorpheusPC2.TriadicWreath.genQ :=
     uttPerm_eq true 1 0
-  refine ⟨Subgroup.closure_mono (by intro x hx; rcases hx with rfl | rfl | rfl | rfl <;> simp),
+  let eUTT : MorpheusPC2.TriadicWreath.UTT ≃* uttSubgroup :=
+    (MulEquiv.ofBijective MorpheusPC2.TriadicWreath.uttToPerm.rangeRestrict
+      ⟨fun a b h => MorpheusPC2.TriadicWreath.uttToPerm_injective (congrArg Subtype.val h),
+       MorpheusPC2.TriadicWreath.uttToPerm.rangeRestrict_surjective⟩).trans
+    (MulEquiv.subgroupCongr uttSubgroup_eq_range.symm)
+  let ε : uttSubgroup →* Multiplicative (ZMod 2) :=
+    MorpheusPC2.TriadicWreath.parityHom.comp eUTT.symm.toMonoidHom
+  have heUTT_val : ∀ u : MorpheusPC2.TriadicWreath.UTT,
+      (eUTT u).1 = MorpheusPC2.TriadicWreath.uttToPerm u := fun _ => rfl
+  refine ⟨⟨ε, MorpheusPC2.TriadicWreath.parityHom_surjective.comp eUTT.symm.surjective, ?_, hsub, ?_⟩,
     ?_, Subgroup.subset_closure (by simp), ?_, ?_⟩
+  · intro g
+    have hgu : MorpheusPC2.TriadicWreath.uttToPerm (eUTT.symm g) = g.1 := by
+      rw [← heUTT_val (eUTT.symm g), eUTT.apply_symm_apply]
+    change MorpheusPC2.TriadicWreath.parityHom (eUTT.symm g) = uttParityVal g.1
+    rw [← hgu]
+    exact (MorpheusPC2.TriadicWreath.uttParityVal_uttToPerm (eUTT.symm g)).symm
+  · ext g
+    simp only [Subgroup.mem_subgroupOf, MonoidHom.mem_ker]
+    have hgu : MorpheusPC2.TriadicWreath.uttToPerm (eUTT.symm g) = g.1 := by
+      rw [← heUTT_val (eUTT.symm g), eUTT.apply_symm_apply]
+    rw [← hgu, subTPLR_eq_map]
+    change (MorpheusPC2.TriadicWreath.uttToPerm (eUTT.symm g) ∈
+      MorpheusPC2.TriadicWreath.subTPLR.map MorpheusPC2.TriadicWreath.uttToPerm) ↔
+      MorpheusPC2.TriadicWreath.parityHom (eUTT.symm g) = 1
+    constructor
+    · rintro ⟨u, hu, heq⟩
+      have := MorpheusPC2.TriadicWreath.uttToPerm_injective heq
+      subst this
+      rw [MorpheusPC2.TriadicWreath.T_PLR_eq_ker_parityHom, SetLike.mem_coe, MonoidHom.mem_ker] at hu
+      exact hu
+    · intro hker
+      refine ⟨eUTT.symm g, ?_, rfl⟩
+      rw [MorpheusPC2.TriadicWreath.T_PLR_eq_ker_parityHom, SetLike.mem_coe, MonoidHom.mem_ker]
+      exact hker
   · rw [subTPLR_eq_map]
     have e := Subgroup.equivMapOfInjective MorpheusPC2.TriadicWreath.subTPLR
       MorpheusPC2.TriadicWreath.uttToPerm MorpheusPC2.TriadicWreath.uttToPerm_injective
@@ -967,10 +982,12 @@ theorem nauru_raynaud_cokernel_iso_and_card :
     (162000000 = 2 ^ 7 * 3 ^ 4 * 5 ^ 6) :=
   MorpheusPC2.NauruSpectral.nauru_raynaud_cokernel_iso_and_card
 
-theorem nauru_prime_hexagon_dhar_witness :
-    nauruHexDivisor.foldl (· + ·) 0 = 6 ∧
-    (∀ q : Fin 24, nauruDharReach 12 nauruHexDivisor q = true) :=
-  MorpheusPC2.NauruSpectral.nauru_prime_hexagon_dhar_witness
+theorem nauru_divisorial_gonality_le_six :
+    IsEffectiveDivisor nauruHexDivisorFn ∧
+    divisorDeg nauruHexDivisorFn = 6 ∧
+    HasPositiveDivisorRank nauruGraph nauruHexDivisorFn ∧
+    HasDivisorialGonalityAtMost nauruGraph 6 :=
+  MorpheusPC2.NauruSpectral.nauru_divisorial_gonality_le_six
 
 theorem eisenstein_nauru_iso_and_F31 :
     Nonempty (eisensteinHoneycombGraph ≃g nauruGraph) ∧
@@ -1025,11 +1042,21 @@ theorem definite_window_of_fricke_vogt (Db α γ : ℝ) (hDb : Db < 0) (hα : α
     0 < x ∧ x < 3 :=
   MorpheusPC2.FrickeVogtQuaternion.definite_window_of_fricke_vogt Db α γ hDb hα hγ
 
-theorem rational_arithmetic_classification (x : ℚ) (hpos : 0 < x) (hlt : x < 3)
-    (hden2 : 2 ∣ x.den) (hden4 : ¬(4 ∣ x.den))
-    (hint : ∃ (m : ℤ) (e : ℕ), (x ^ 3 - 6 * x ^ 2 + 9 * x - 2) ^ 2 = (m : ℚ) / (2 : ℚ) ^ e) :
-    x = 1 / 2 ∨ x = 3 / 2 ∨ x = 5 / 2 :=
-  MorpheusPC2.FrickeVogtQuaternion.rational_arithmetic_classification x hpos hlt hden2 hden4 hint
+theorem rational_arithmetic_classification :
+    (∀ x : ℚ,
+      (∃ (m : ℤ) (e : ℕ), (x ^ 3 - 6 * x ^ 2 + 9 * x - 2) ^ 2 = (m : ℚ) / (2 : ℚ) ^ e) →
+      ∃ k : ℕ, x.den = 2 ^ k) ∧
+    (∀ p u : ℤ, p % 4 = 1 → (2 : ℤ) ∣ u →
+      let M := lameMatT (p : ℚ) (u : ℚ) * lameMatA ℚ
+      M.det ≠ 0 →
+      let x : ℚ := M.trace ^ 2 / M.det
+      2 ∣ x.den ∧ ¬(4 ∣ x.den)) ∧
+    (∀ x : ℚ,
+      (0 < x ∧ x < 3 ∧ ¬(4 ∣ x.den) ∧
+       (x - 1) ^ 2 ≠ 0 ∧ x * (x - 2) ^ 2 ≠ 0 ∧
+       (∃ (m : ℤ) (e : ℕ), (x ^ 3 - 6 * x ^ 2 + 9 * x - 2) ^ 2 = (m : ℚ) / (2 : ℚ) ^ e)) ↔
+      (x = 1 / 2 ∨ x = 3 / 2 ∨ x = 5 / 2)) :=
+  MorpheusPC2.FrickeVogtQuaternion.rational_arithmetic_classification
 
 theorem b3_and_b5_rational_arithmetic_witnesses :
     let a3 : ℍ[ℚ, -3, -1] := fvA (-1)
@@ -1082,18 +1109,52 @@ theorem card_SL2_fin_field (F : Type*) [Field F] [Fintype F] [DecidableEq F] :
       Fintype.card F * (Fintype.card F ^ 2 - 1) :=
   MorpheusPC2.CongruenceTwinDuality.card_SL2_fin_field F
 
-theorem strong_approx_SL2_prime_bounds (p : ℕ) [Fact (Nat.Prime p)] :
+theorem sl2_zmod_prime_bounds_and_mod3_surjection (p : ℕ) [Fact (Nat.Prime p)] :
     (p ≥ 5 → Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 120) ∧
-    (p ≥ 7 → Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 336) :=
-  MorpheusPC2.CongruenceTwinDuality.strong_approx_SL2_prime_bounds p
+    (p ≥ 7 → Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 336) ∧
+    Subgroup.closure ({sl2E12 p, sl2E21 p} : Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod p))) = ⊤ ∧
+    (∃ (R : Subring (ℍ[ℚ, -3, -5])) (φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 3)),
+      (∀ i : Fin 4, b5Basis52 i ∈ R) ∧
+      ((1 / 2 : ℚ) • (1 : ℍ[ℚ, -3, -5]) ∈ R) ∧
+      ∃ (g₁ g₂ : R) (hg₁ : (φ g₁).det = 1) (hg₂ : (φ g₂).det = 1),
+        g₁.1 = fvA (-5) ∧
+        g₂.1 = (-(1 / 10 : ℚ)) • (fvT (-5) (5 / 3) (1 / 3) * fvA (-5) * fvT (-5) (5 / 3) (1 / 3)) ∧
+        qNrd g₁.1 = 1 ∧ qNrd g₂.1 = 1 ∧
+        Subgroup.closure ({⟨φ g₁, hg₁⟩, ⟨φ g₂, hg₂⟩} :
+          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 3))) = ⊤) :=
+  MorpheusPC2.CongruenceTwinDuality.sl2_zmod_prime_bounds_and_mod3_surjection p
 
 theorem b5_ramified_ideal_and_congruence_indices :
-    o5Gram52.det = 25 ∧
-    o5Gram12.det = 25 ∧
-    Fintype.card {v : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 // o5Nrd52ZMod5 v = 0} = 25 ∧
-    Fintype.card {v : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 // o5Nrd52ZMod5 v = 1} = 150 ∧
-    Fintype.card {v : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 // o5Nrd12ZMod5 v = 0} = 25 ∧
-    Fintype.card {v : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 // o5Nrd12ZMod5 v = 1} = 150 ∧
+    Function.Injective (b5LinComb b5Basis52) ∧
+    Function.Injective (b5LinComb b5Basis12) ∧
+    (∃ O52 O12 : Subring (ℍ[ℚ, -3, -5]),
+      (O52 : Set (ℍ[ℚ, -3, -5])) = Set.range (b5LinComb b5Basis52) ∧
+      (O12 : Set (ℍ[ℚ, -3, -5])) = Set.range (b5LinComb b5Basis12) ∧
+      fvJ (-5) ∈ O52 ∧ fvJ (-5) ∈ O12 ∧
+      fvJ (-5) * fvJ (-5) = (-5 : ℚ) • (1 : ℍ[ℚ, -3, -5]) ∧
+      (∀ x ∈ O52, (∃ k : ℤ, qNrd x = 5 * (k : ℚ)) ↔
+        ((∃ y ∈ O52, x = fvJ (-5) * y) ∧ (∃ y ∈ O52, x = y * fvJ (-5)))) ∧
+      (∀ x ∈ O12, (∃ k : ℤ, qNrd x = 5 * (k : ℚ)) ↔
+        ((∃ y ∈ O12, x = fvJ (-5) * y) ∧ (∃ y ∈ O12, x = y * fvJ (-5)))) ∧
+      (∀ x ∈ O52, ∀ y ∈ O52, (∃ k : ℤ, qNrd x = 5 * (k : ℚ)) → (∃ l : ℤ, qNrd y = 5 * (l : ℚ)) →
+        ∃ z ∈ O52, x * y = (5 : ℚ) • z) ∧
+      (∀ x ∈ O12, ∀ y ∈ O12, (∃ k : ℤ, qNrd x = 5 * (k : ℚ)) → (∃ l : ℤ, qNrd y = 5 * (l : ℚ)) →
+        ∃ z ∈ O12, x * y = (5 : ℚ) • z) ∧
+      (∀ i : Fin 4,
+        (∃ v : Fin 4 → ℤ, fvJ (-5) * b5Basis52 i = b5LinComb b5Basis52 v * fvJ (-5)) ∧
+        (∃ v : Fin 4 → ℤ, (2 : ℚ) • (fvT (-5) (5 / 3) (1 / 3) * b5Basis52 i) =
+          b5LinComb b5Basis52 v * fvT (-5) (5 / 3) (1 / 3)) ∧
+        (∃ v : Fin 4 → ℤ, fvJ (-5) * b5Basis12 i = b5LinComb b5Basis12 v * fvJ (-5)) ∧
+        (∃ v : Fin 4 → ℤ, (2 : ℚ) • (fvT (-5) (1 / 3) (1 / 3) * b5Basis12 i) =
+          b5LinComb b5Basis12 v * fvT (-5) (1 / 3) (1 / 3)))) ∧
+    (b5GramMatrix b5Basis52).det = 25 ∧
+    (b5GramMatrix b5Basis12).det = 25 ∧
+    (∀ v : Fin 4 → ℤ, ∃ n : ℤ, qNrd (b5LinComb b5Basis52 v) = (n : ℚ)) ∧
+    (∀ v : Fin 4 → ℤ, ∃ n : ℤ, qNrd (b5LinComb b5Basis12 v) = (n : ℚ)) ∧
+    Nat.card {v : Fin 4 → Fin 5 // ∃ k : ℤ, qNrd (b5LinComb b5Basis52 (fun i => (v i : ℤ))) = 5 * (k : ℚ)} = 25 ∧
+    Nat.card {v : Fin 4 → Fin 5 // ∃ k : ℤ, qNrd (b5LinComb b5Basis52 (fun i => (v i : ℤ))) = 1 + 5 * (k : ℚ)} = 150 ∧
+    Nat.card {v : Fin 4 → Fin 5 // ∃ k : ℤ, qNrd (b5LinComb b5Basis12 (fun i => (v i : ℤ))) = 5 * (k : ℚ)} = 25 ∧
+    Nat.card {v : Fin 4 → Fin 5 // ∃ k : ℤ, qNrd (b5LinComb b5Basis12 (fun i => (v i : ℤ))) = 1 + 5 * (k : ℚ)} = 150 ∧
     (12 * 3 = 36 ∧ 36 * 4 = 144 ∧ 3 * 3 = 9 ∧ 9 * 4 = 36 ∧ 150 / 2 / 25 = 3) :=
   MorpheusPC2.CongruenceTwinDuality.b5_ramified_ideal_and_congruence_indices
 
@@ -1186,46 +1247,16 @@ theorem dic6_raynaud_cokernel_iso_and_card :
     (429923020800 = 2 ^ 12 * 3 * 5 ^ 2 * 7 ^ 2 * 13 ^ 4) :=
   MorpheusPC2.HurwitzDic6.dic6_raynaud_cokernel_iso_and_card
 
-private lemma dic6AdjBool_eq : dic6AdjBool = MorpheusPC2.HurwitzDic6.dic6AdjBool := by
-  funext u v; rfl
-
-private lemma dic6BurnExpand_eq :
-    ∀ (fuel : ℕ) (D : List ℤ) (burnt : List Bool),
-      dic6BurnExpand fuel D burnt = MorpheusPC2.HurwitzDic6.dic6BurnExpand fuel D burnt
-  | 0, _, _ => rfl
-  | fuel' + 1, D, burnt => by
-      simp only [dic6BurnExpand, MorpheusPC2.HurwitzDic6.dic6BurnExpand, dic6AdjBool_eq]
-      split_ifs
-      · rfl
-      · exact dic6BurnExpand_eq fuel' D _
-
-private lemma dic6FireStep_eq (D : List ℤ) (burnt : List Bool) :
-    dic6FireStep D burnt = MorpheusPC2.HurwitzDic6.dic6FireStep D burnt := by
-  simp only [dic6FireStep, MorpheusPC2.HurwitzDic6.dic6FireStep, dic6AdjBool_eq]
-
-private lemma dic6DharReach_eq :
-    ∀ (fuel : ℕ) (D : List ℤ) (q : Fin 24),
-      dic6DharReach fuel D q = MorpheusPC2.HurwitzDic6.dic6DharReach fuel D q
-  | 0, _, _ => rfl
-  | fuel' + 1, D, q => by
-      unfold dic6DharReach MorpheusPC2.HurwitzDic6.dic6DharReach
-      simp only [dic6BurnExpand_eq, dic6FireStep_eq]
-      split_ifs
-      · rfl
-      · rfl
-      · exact dic6DharReach_eq fuel' _ q
-
 theorem dic6_gonality_witness_and_six_ring :
-    dic6GonDivisor.foldl (· + ·) 0 = 8 ∧
-    (∀ q : Fin 24, dic6DharReach 12 dic6GonDivisor q = true) ∧
+    IsEffectiveDivisor dic6GonDivisorFn ∧
+    divisorDeg dic6GonDivisorFn = 8 ∧
+    HasPositiveDivisorRank dic6Graph dic6GonDivisorFn ∧
+    HasDivisorialGonalityAtMost dic6Graph 8 ∧
     (∀ u v : Fin 24, dic6Graph.Adj u v →
       let ru := dic6RingProj u
       let rv := dic6RingProj v
-      ru = rv ∨ (ru + 1) % 6 = rv ∨ (rv + 1) % 6 = ru) := by
-  rcases MorpheusPC2.HurwitzDic6.dic6_gonality_witness_and_six_ring with ⟨h1, h2, h3⟩
-  refine ⟨h1, fun q => ?_, h3⟩
-  rw [dic6DharReach_eq]
-  exact h2 q
+      ru = rv ∨ (ru + 1) % 6 = rv ∨ (rv + 1) % 6 = ru) :=
+  MorpheusPC2.HurwitzDic6.dic6_gonality_witness_and_six_ring
 
 theorem hurwitz_amalgam_corrected_w4_and_F33 :
     Quaternion.normSq hbA = 2 ∧ Quaternion.normSq hbB = 2 ∧
@@ -1240,19 +1271,38 @@ theorem hurwitz_amalgam_corrected_w4_and_F33 :
     Quaternion.normSq hbTxPert = 3 ∧ 2 * hbTxPert.re = 2 ∧ hbTxPert * hbB ≠ -(hbB * hbTxPert) :=
   MorpheusPC2.HurwitzDic6.hurwitz_amalgam_corrected_w4_and_F33
 
-theorem hurwitz_T4_all_lengths_freeness (m : Fin 4) (rest : List (Fin 4))
-    (hred : IsReducedT4Word (m :: rest)) :
-    hurwitzMod3Hom (quatIntToZMod3 (evalHurwitzQuat (m :: rest))) ≠ 0 ∧
-    evalHurwitzQuat (m :: rest) ≠ 0 := by
-  rw [hurwitzMod3Hom_eq, quatIntToZMod3_eq, evalHurwitzQuat_eq]
-  exact MorpheusPC2.HurwitzDic6.hurwitz_T4_all_lengths_freeness m rest
-    ((isReducedT4Word_iff _).mp hred)
+theorem hurwitz_T4_all_lengths_freeness :
+    (∀ (m : Fin 4) (rest : List (Fin 4)), IsReducedT4Word (m :: rest) →
+      hurwitzMod3Hom (quatIntToZMod3 (evalHurwitzQuat (m :: rest))) ≠ 0 ∧
+      evalHurwitzQuat (m :: rest) ≠ 0 ∧
+      ∀ c₁ c₂ : ℤ, c₁ ≠ 0 → c₁ • evalHurwitzQuat (m :: rest) ≠ c₂ • (1 : Quaternion ℤ)) ∧
+    (∀ (w₁ w₂ : List (Fin 4)), IsReducedT4Word w₁ → IsReducedT4Word w₂ →
+      (∃ c₁ c₂ : ℤ, c₁ ≠ 0 ∧ c₂ ≠ 0 ∧ c₁ • evalHurwitzQuat w₁ = c₂ • evalHurwitzQuat w₂) →
+      w₁ = w₂) := by
+  rcases MorpheusPC2.HurwitzDic6.hurwitz_T4_all_lengths_freeness with ⟨h1, h2⟩
+  refine ⟨fun m rest hred => ?_, fun w₁ w₂ hw₁ hw₂ hex => ?_⟩
+  · rw [hurwitzMod3Hom_eq, quatIntToZMod3_eq, evalHurwitzQuat_eq]
+    exact h1 m rest ((isReducedT4Word_iff _).mp hred)
+  · rcases hex with ⟨c₁, c₂, hc₁, hc₂, heq⟩
+    rw [evalHurwitzQuat_eq, evalHurwitzQuat_eq] at heq
+    exact h2 w₁ w₂ ((isReducedT4Word_iff _).mp hw₁) ((isReducedT4Word_iff _).mp hw₂)
+      ⟨c₁, c₂, hc₁, hc₂, heq⟩
 
-theorem hurwitz_hensel_tower_and_3adic_strong_approx (p : ℕ) [Fact (Nat.Prime p)] (hp : p ≥ 5) :
+theorem hurwitz_hensel_tower_and_mod5_surjection (p : ℕ) [Fact (Nat.Prime p)] (hp : p ≥ 5) :
     (356989 * 356989 + 2) % (3 ^ 12) = 0 ∧
     356989 % 9 = 4 ∧
     (4 * 144 = 576 ∧ 6 * 96 = 576 ∧ 384 / 8 = 48 ∧ 3072 / 64 = 48 ∧ 144 / 48 = 3 ∧ 9 + 10 = 19) ∧
-    Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 120 :=
-  MorpheusPC2.HurwitzDic6.hurwitz_hensel_tower_and_3adic_strong_approx p hp
+    Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 120 ∧
+    (∃ (R : Subring (Quaternion ℚ)) (φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 5)),
+      ((1 / 3 : ℚ) • (1 : Quaternion ℚ) ∈ R) ∧
+      (∀ m : Fin 4, hurwitzEdgeGenQ m ∈ R) ∧
+      ∃ (u₁ u₂ u₃ : R) (hd₁ : (φ u₁).det = 1) (hd₂ : (φ u₂).det = 1) (hd₃ : (φ u₃).det = 1),
+        u₁.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 1) ∧
+        u₂.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 2) ∧
+        u₃.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 3) ∧
+        Quaternion.normSq u₁.1 = 1 ∧ Quaternion.normSq u₂.1 = 1 ∧ Quaternion.normSq u₃.1 = 1 ∧
+        Subgroup.closure ({⟨φ u₁, hd₁⟩, ⟨φ u₂, hd₂⟩, ⟨φ u₃, hd₃⟩} :
+          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 5))) = ⊤) :=
+  MorpheusPC2.HurwitzDic6.hurwitz_hensel_tower_and_mod5_surjection p hp
 
 end MorpheusPC2Challenge

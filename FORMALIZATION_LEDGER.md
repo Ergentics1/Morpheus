@@ -5,7 +5,7 @@
 Machine-verified statement-to-proof traceability ledger linking canonical AMS `LaTeX` theorem statements directly to Morpheus's **zero-Mathlib Lean 4.36.0** kernel oracles, **Mathlib4 (`v4.36.0`)** companion formalizations (`formalization/`, `papers/*/formalization/`), multi-plane compute gates (C++20 `FENV`, Pure Rust, Pure Python), and explicit trust-boundary disclosures (`NEG-W29` anti-facade discipline).
 
 - **Schema:** `v1.0.0` · **Toolchain:** `leanprover/lean4:v4.36.0` · **Mathlib4:** `v4.36.0` (`fc4f59e577fe`)
-- **Keyed `SplitMix64` Ledger Seal:** `xor=0x932ed5dd0dcc205c` · `fnv=0x21422fce969e4fac` · **License:** `CC-BY-4.0`
+- **Keyed `SplitMix64` Ledger Seal:** `xor=0x13ac46841913232b` · `fnv=0x9b4737218be7a581` · **License:** `CC-BY-4.0`
 
 ## Formalization Tier Definitions (`NEG-W29` Anti-Facade Standard)
 
@@ -21,7 +21,7 @@ Machine-verified statement-to-proof traceability ledger linking canonical AMS `L
 | Paper | Series | TeX Statements | Tier `F1` | Tier `F2` | Zero-Mathlib Lean | Mathlib4 (`v4.36.0`) |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **#15** | `PC-VIII` | `8/8` (`100%`) | `1` | `7` | `40` theorems | `120` theorems |
-| **#8** | `PC-II` | `15/15` (`100%`) | `3` | `12` | `38` theorems | `65` theorems |
+| **#8** | `PC-II` | `15/15` (`100%`) | `2` | `13` | `38` theorems | `73` theorems |
 
 ## Paper #15 (`PC-VIII`): *Complete 50/50 Unconditional Zero-GRH Closure of Totally Real Degree-8 Nauru Free-Core Fields via Dual-Track E6/E7 Hunter-Minkowski Geometry of Numbers, Exact Hermite-Sylvester-Bareiss Certification, and Zassenhaus Round-2*
 
@@ -97,7 +97,7 @@ Machine-verified statement-to-proof traceability ledger linking canonical AMS `L
 
 | ID | Statement (`LaTeX` Label) | Tier | Zero-Mathlib Lean | Mathlib4 (`v4.36.0`) | Compute Planes | Depends On |
 | :---: | :--- | :---: | :---: | :---: | :--- | :--- |
-| `PC2-S01` | **Theorem 2.1** (`\label{thm:parity}`): Even-Parity Obstruction of <T, PLR> inside UTT (NEG-M16) | `F2_kernel_cert_plus_3plane` | `2` (`1` sym) | `8` (`0` sym) | Py `D1` · Rust `test_d1_non_fusion_and_normalizer_tower` | *(root)* |
+| `PC2-S01` | **Theorem 2.1** (`\label{thm:parity}`): Even-Parity Obstruction of <T, PLR> inside UTT (NEG-M16) | `F2_kernel_cert_plus_3plane` | `2` (`1` sym) | `9` (`1` sym) | Py `D1` · Rust `test_d1_non_fusion_and_normalizer_tower` | *(root)* |
 | `PC2-S02` | **Theorem 2.2** (`\label{thm:nonfusion}`): CFS Fusion into (D12 x D12)/Z2, Non-Fusion into UTT, and Order-1,152 Bifurcation (NEG-M15, NEG-M19) | `F2_kernel_cert_plus_3plane` | `4` (`3` sym) | `10` (`5` sym) | Py `D1` · Rust `test_d1_non_fusion_and_normalizer_tower` | `PC2-S01` |
 | `PC2-S03` | **Theorem 3.1** (`\label{thm:census}`): Complete 24-Subgroup Simply Transitive UTT Census and Nauru Realization | `F2_kernel_cert_plus_3plane` | `1` (`0` sym) | `5` (`3` sym) | Py `D2,P1` · Rust `test_d2_nauru_aut_order_144_and_involutions,test_seam_splitmix64_bit_exact_replay` | `PC2-S01` |
 | `PC2-S04` | **Theorem 4.1** (`\label{thm:nauru_weil}`): Nauru Graph Exact Spectrum, 5/5 F2-Elliptic Weil Splitting, and Prime Cadences | `F2_kernel_cert_plus_3plane` | `8` (`1` sym) | `11` (`8` sym) | Py `D3,P1` · Rust `test_d3_nauru_hashimoto_prime_cadences_neg_m24` | `PC2-S03` |
@@ -105,9 +105,9 @@ Machine-verified statement-to-proof traceability ledger linking canonical AMS `L
 | `PC2-S06` | **Theorem 4.3** (`\label{thm:eisenstein_nauru}`): Exact Eisenstein Honeycomb {6,3}_{(2,2)} ≃g GP(12,5) Recovery, Bloch Dirac Cones, and +30.90% Gap Transfer | `F2_kernel_cert_plus_3plane` | `3` (`1` sym) | `3` (`1` sym) | Py `D10` · Rust `test_d10_eisenstein_nauru_and_su2` | `PC2-S03`, `PC2-S04` |
 | `PC2-S07` | **Proposition 5.1** (`\label{prop:lame_amalgam}`): Lame Amalgam S3 *_Z2 V4 and 2-Adic Split-Involution Obstruction (NEG-M17) | `F2_kernel_cert_plus_3plane` | `3` (`2` sym) | `2` (`2` sym) | Py `D5` · Rust `test_d2_nauru_aut_order_144_and_involutions` | `PC2-S04` |
 | `PC2-S08` | **Theorem 5.2** (`\label{thm:fricke_vogt}`): Universal Fricke-Vogt Trace Laws and Ambient Quaternion Algebra B(x) | `F1_symbolic_mathlib` | `1` (`0` sym) | `3` (`3` sym) | Py `D5` · Rust `test_d6_d7_b3_arithmetic_non_congruence_tower` | `PC2-S07` |
-| `PC2-S09` | **Theorem 5.3** (`\label{thm:rat_arith}`): Complete Rational Arithmetic Classification x in {1/2, 3/2, 5/2} inside B_3 and B_5 | `F1_symbolic_mathlib` | `4` (`1` sym) | `3` (`2` sym) | Py `D6` · Rust `test_d6_d7_b3_arithmetic_non_congruence_tower,test_d7b_b5_congruence_x52_and_noncongruence_x12` | `PC2-S08` |
+| `PC2-S09` | **Theorem 5.3** (`\label{thm:rat_arith}`): Complete Rational Arithmetic Classification x in {1/2, 3/2, 5/2} inside B_3 and B_5 | `F2_kernel_cert_plus_3plane` | `4` (`1` sym) | `3` (`2` sym) | Py `D6` · Rust `test_d6_d7_b3_arithmetic_non_congruence_tower,test_d7b_b5_congruence_x52_and_noncongruence_x12` | `PC2-S08` |
 | `PC2-S10` | **Corollary 5.4** (`\label{cor:su2_wilson}`): Intrinsic Compact SU(2) Wilson-Loop Holonomy and Separation from Non-Arithmetic Walls | `F1_symbolic_mathlib` | `1` (`1` sym) | `2` (`2` sym) | Py `D11` · Rust `test_d10_eisenstein_nauru_and_su2` | `PC2-S09` |
-| `PC2-S11` | **Theorem 6.1** (`\label{thm:noncongruence}`): Complete All-Primes Congruence vs. Non-Congruence Classification of B_3 and B_5 Nauru Curves (NEG-M23, NEG-M24) | `F2_kernel_cert_plus_3plane` | `2` (`2` sym) | `4` (`4` sym) | Py `D7` · Rust `test_d6_d7_b3_arithmetic_non_congruence_tower,test_d7b_b5_congruence_x52_and_noncongruence_x12` | `PC2-S09` |
+| `PC2-S11` | **Theorem 6.1** (`\label{thm:noncongruence}`): Complete All-Primes Congruence vs. Non-Congruence Classification of B_3 and B_5 Nauru Curves (NEG-M23, NEG-M24) | `F2_kernel_cert_plus_3plane` | `2` (`2` sym) | `11` (`11` sym) | Py `D7` · Rust `test_d6_d7_b3_arithmetic_non_congruence_tower,test_d7b_b5_congruence_x52_and_noncongruence_x12` | `PC2-S09` |
 | `PC2-S12` | **Theorem 6.2** (`\label{thm:noborel}`): Zero Genus-13 2-Adic Borel Shimura Curve Realizations over Q (NEG-M18) | `F2_kernel_cert_plus_3plane` | `1` (`0` sym) | `2` (`1` sym) | Py `D8` · Rust `test_d8_zero_pari_manin_t2_all_18_levels_excluded` | `PC2-S04` |
 | `PC2-S13` | **Proposition 7.1** (`\label{prop:dic6}`): 3-Adic Dic6 Companion Z, Exact Raynaud K(Z), Gonality 8, and Canonical Obstruction (NEG-M21) | `F2_kernel_cert_plus_3plane` | `4` (`1` sym) | `7` (`5` sym) | Py `D9` · Rust `test_d9b_dic6_tropical_43_involutions_and_exact_gonality_eight` | `PC2-S03`, `PC2-S05` |
 | `PC2-S14` | **Theorem 7.2** (`\label{thm:hurwitz_dic6}`): Explicit 3-Adic Arithmetic Resolution of Dic6 in Hurwitz B_2 (D=6, p=3; F33, NEG-M22) | `F2_kernel_cert_plus_3plane` | `6` (`2` sym) | `3` (`3` sym) | Py `D11` · Rust `test_d11_hurwitz_b2_dic6_32homs_and_k44` | `PC2-S10`, `PC2-S11`, `PC2-S13` |
@@ -119,7 +119,7 @@ Machine-verified statement-to-proof traceability ledger linking canonical AMS `L
   - **Proved in Lean 4 / Mathlib4:** Full Mathlib4 proofs of |UTT| = 288, injective Sym(24) representation, surjective parity homomorphism UTT ->* ZMod 2, exact subgroup equality <T, PLR> = ker(parityHom) of order 144, and Q notin <T, PLR> with orderOf Q = 24.
   - **Explicit Bridge Boundary:** Commutator subgroup order |[G,G]| = 6 and abelianization order 24 are verified independently in pure Python (D1) and zero-crate Rust (test_d1).
   - **Zero-Mathlib Decls:** `thm1_utt_parity_hom`, `thm2_T_PLR_even_parity_misses_Q`
-  - **Mathlib4 Decls:** `card_UTT`, `uttToPerm_injective`, `parityHom_surjective`, `card_ker_parityHom`, `T_PLR_eq_ker_parityHom`, `card_subTPLR`, `genQ_not_mem_subTPLR`, `orderOf_genQ`
+  - **Mathlib4 Decls:** `card_UTT`, `uttToPerm_injective`, `uttParityVal_uttToPerm`, `parityHom_surjective`, `card_ker_parityHom`, `T_PLR_eq_ker_parityHom`, `card_subTPLR`, `genQ_not_mem_subTPLR`, `orderOf_genQ`
 - **`PC2-S02` (Theorem 2.2, `\label{thm:nonfusion}` — `F2_kernel_cert_plus_3plane`):**
   - **Proved in Lean 4 / Mathlib4:** Full Mathlib4 proofs of I_0 notin UTT normalizing UTT by explicit conjugation, Hook QUTT I_maj failing to normalize UTT, Crans-Fiore-Satyendra mutual commutation of T/I and PLR, exponent 12 on <T/I, PLR>, and literal MulEquiv impossibility IsEmpty (UTT ≃* <T/I, PLR>).
   - **Explicit Bridge Boundary:** Exhaustive 6-row invariant table (center, involution, order-24, commutator counts) and order-1,152/2,304 join enumerations inside Aff(Z_12) wr Z_2 are verified independently in Python (D1) and Rust (test_d1).
@@ -136,10 +136,10 @@ Machine-verified statement-to-proof traceability ledger linking canonical AMS `L
   - **Zero-Mathlib Decls:** `thm5_nauru_symmetric_bipartite`, `thm6_nauru_3_regular`, `thm7_nauru_no_4cycles`, `thm8_nauru_prime_hexagon`, `thm9_nauru_exact_spectral_traces`, `thm10_all_five_F2_elliptic_curves`, `thm20_ramanujan_gaps_exact`, `thm38_nauru_pi18_ramanujan_and_twin_duality`
   - **Mathlib4 Decls:** `charpoly_eq_of_scaled_similarity`, `ihara_det_eq_of_scaled_similarity`, `ihara_det_diagonal`, `ofListMat_mkListMat`, `ofListMat_mul_eq_of_listMulT`, `nauruGraph_combinatorial_invariants`, `nauruGraph_charpoly`, `nauruGraph_ihara_weil_splitting`, `f2_elliptic_five_isogeny_classes`, `nauru_three_free_involutions`, `nauru_real_ramanujan_gap_and_corridor`
 - **`PC2-S05` (Theorem 4.2, `\label{thm:tropical}` — `F2_kernel_cert_plus_3plane`):**
-  - **Proved in Lean 4 / Mathlib4:** Universal Mathlib4 unimodular SNF cokernel isomorphism & cardinality theorems instantiated directly on nauruReducedLaplacian, proving K(Y) ≃+ ZMod 5^3 x ZMod 30 x ZMod 120 x ZMod 360 with Nat.card = 162,000,000 = 2^7 * 3^4 * 5^6, plus constructive Dhar burning witness D_hex proving gon(Y) <= 6.
+  - **Proved in Lean 4 / Mathlib4:** Universal Mathlib4 unimodular SNF cokernel isomorphism & cardinality theorems instantiated directly on nauruReducedLaplacian, proving K(Y) ≃+ ZMod 5^3 x ZMod 30 x ZMod 120 x ZMod 360 with Nat.card = 162,000,000 = 2^7 * 3^4 * 5^6, plus textbook Baker-Norine divisorial gonality upper bound HasDivisorialGonalityAtMost nauruGraph 6 via explicit Laplacian chip-firing certificates.
   - **Explicit Bridge Boundary:** Exhaustive Dhar burning lower bound across all 20,474 effective divisors of degrees 2..5 (gon(Y) >= 6) and all 39 involutions of Aut(Y) (non-hyperellipticity) are verified independently in Python (D4, D5) and Rust (test_d4, test_d2).
   - **Zero-Mathlib Decls:** `thm11_raynaud_orders_exact`, `thm34_nauru_exact_unimodular_snf`
-  - **Mathlib4 Decls:** `cokernel_equiv_pi_zmod_of_unimodular`, `natCard_cokernel_of_unimodular`, `nauru_raynaud_cokernel_iso_and_card`, `nauru_prime_hexagon_dhar_witness`
+  - **Mathlib4 Decls:** `cokernel_equiv_pi_zmod_of_unimodular`, `natCard_cokernel_of_unimodular`, `nauru_raynaud_cokernel_iso_and_card`, `nauru_divisorial_gonality_le_six`
 - **`PC2-S06` (Theorem 4.3, `\label{thm:eisenstein_nauru}` — `F2_kernel_cert_plus_3plane`):**
   - **Proved in Lean 4 / Mathlib4:** Explicit Mathlib4 SimpleGraph.Iso eisensteinNauruIso : eisensteinHoneycombGraph ≃g nauruGraph (36/36 edges), falsifier F31 (N(2(1-w))=12 vs N(2(1+w))=4), S_Nauru decomposition inside <T, PLR>, and exact real gap transfer 1/(3-sqrt(5)) = (3+sqrt(5))/4 > 1309/1000.
   - **Explicit Bridge Boundary:** 12-momentum Bloch band diagonalization over the reciprocal lattice of Lambda_{(2,2)} hitting Dirac cones K, K' and Van Hove M-points is verified independently in Python (D10) and Rust (test_d10).
@@ -155,9 +155,9 @@ Machine-verified statement-to-proof traceability ledger linking canonical AMS `L
   - **Explicit Bridge Boundary:** Closed end-to-end symbolically in Mathlib4 over arbitrary fields K (char != 2, 3); independent numerical sampling cross-checked in Python (D5) and Rust (test_d6_d7).
   - **Zero-Mathlib Decls:** `thm18_fricke_vogt_arithmetic_vs_nonarithmetic`
   - **Mathlib4 Decls:** `qNrd_mul`, `fricke_vogt_traceless_anticomm`, `fricke_vogt_universal_law`
-- **`PC2-S09` (Theorem 5.3, `\label{thm:rat_arith}` — `F1_symbolic_mathlib`):**
-  - **Proved in Lean 4 / Mathlib4:** Complete universal Tier F1 Mathlib4 proof of the real definite window 0 < x < 3 (D_b < 0), full rational uniqueness x in {1/2, 3/2, 5/2} over Q (eliminating all odd denominators by exact prime divisibility), explicit quaternion witnesses in B_3 and B_5 for all three arithmetic points, non-arithmetic witness x = 9/2, and 2-adic Hensel root q = 38 (mod 64).
-  - **Explicit Bridge Boundary:** Closed end-to-end in Mathlib4 for rational uniqueness and explicit amalgam witnesses; 200-bit 2-adic Hensel precision cross-checked in Python (D6) and Rust.
+- **`PC2-S09` (Theorem 5.3, `\label{thm:rat_arith}` — `F2_kernel_cert_plus_3plane`):**
+  - **Proved in Lean 4 / Mathlib4:** Universal Tier F1 Mathlib4 proof of the real definite window 0 < x < 3 (D_b < 0), 3-part rational arithmetic classification on Q (unconditional tau(gamma_6) in Z[1/2] => x.den = 2^k, derived 2 | x.den and not (4 | x.den) directly from the 2-adic Lame family lameMatT p u * lameMatA Q, and bidirectional iff characterization x in {1/2, 3/2, 5/2}), explicit B_3/B_5 quaternion witnesses, non-arithmetic x = 9/2, and 2-adic Hensel root q = 38 (mod 64).
+  - **Explicit Bridge Boundary:** Takeuchi / Borel-Harish-Chandra arithmeticity of discrete lattices in PGL_2(Q_2) is cited from classical literature; 200-bit 2-adic Hensel precision is cross-checked in Python (D6) and Rust.
   - **Zero-Mathlib Decls:** `thm15_rational_arithmetic_uniqueness`, `thm16_O3_amalgam_exact`, `thm17_O3_gamma6_arithmetic_and_mod3`, `thm19_hensel_q2_mod64`
   - **Mathlib4 Decls:** `definite_window_of_fricke_vogt`, `rational_arithmetic_classification`, `b3_and_b5_rational_arithmetic_witnesses`
 - **`PC2-S10` (Corollary 5.4, `\label{cor:su2_wilson}` — `F1_symbolic_mathlib`):**
@@ -166,27 +166,27 @@ Machine-verified statement-to-proof traceability ledger linking canonical AMS `L
   - **Zero-Mathlib Decls:** `thm25_definite_quat_su2_unitarity_and_walls`
   - **Mathlib4 Decls:** `quatToMat2C_mem_specialUnitaryGroup`, `su2_wilson_action_bounds`
 - **`PC2-S11` (Theorem 6.1, `\label{thm:noncongruence}` — `F2_kernel_cert_plus_3plane`):**
-  - **Proved in Lean 4 / Mathlib4:** Universal Mathlib4 proofs of algebraic twin duality tau((jt)a) + tau(ta) = 3 on QuaternionAlgebra, universal finite-field |SL_2(F)| = q(q^2 - 1) Strong Approximation bounds for all primes p >= 5 and p >= 7, and B_5 maximal-order 4x4 Gram determinants (det = 25) & ZMod 5 ideal/unit-norm counts (25, 150).
-  - **Explicit Bridge Boundary:** Schreier generator reduction images mod 3, 5, 7, 9, 25 and Strong Approximation theorem for SL_1(B_p) are verified in Python (D7) and Rust (test_d6_d7, test_d7b) alongside classical literature.
+  - **Proved in Lean 4 / Mathlib4:** Universal Mathlib4 proofs of algebraic twin duality tau((jt)a) + tau(ta) = 3 on QuaternionAlgebra, universal finite-field |SL_2(F)| = q(q^2 - 1) & Steinberg generation SL_2(ZMod p) = <E_12, E_21>, genuine RingHom mod-3 reduction mapping B_5(5/2) norm-1 elements surjectively onto SL_2(ZMod 3), and genuine rank-4 B_5 maximal-order Subrings O_52, O_12 <= H[Q, -3, -5] with actual star-Gram det = 25, genuine two-sided ramified ideal P_5 = b*O_5 = O_5*b with P_5^2 <= 5*O_5, normalizers, and mod-5 counts (25, 150) computed directly from qNrd.
+  - **Explicit Bridge Boundary:** Adelic Strong Approximation for SL_1(B_p) is cited from classical literature; Schreier generator reduction images mod 5, 7, 9, 25, and P_5 are verified independently in Python (D7) and Rust (test_d6_d7, test_d7b).
   - **Zero-Mathlib Decls:** `thm36_b5_congruence_and_noncongruence_arithmetic`, `thm38_nauru_pi18_ramanujan_and_twin_duality`
-  - **Mathlib4 Decls:** `universal_twin_duality`, `card_SL2_fin_field`, `strong_approx_SL2_prime_bounds`, `b5_ramified_ideal_and_congruence_indices`
+  - **Mathlib4 Decls:** `universal_twin_duality`, `card_SL2_fin_field`, `card_SL2_zmod_prime_bounds`, `sl2_eq_closure_elementary`, `ratToZMod_add`, `ratToZMod_mul`, `not_dvd_den_of_mul`, `ratToZMod_eq_of_mul`, `ratToZMod_eq_val_of_mul`, `sl2_zmod_prime_bounds_and_mod3_surjection`, `b5_ramified_ideal_and_congruence_indices`
 - **`PC2-S12` (Theorem 6.2, `\label{thm:noborel}` — `F2_kernel_cert_plus_3plane`):**
   - **Proved in Lean 4 / Mathlib4:** Full Mathlib4 proofs of the exact g_2 bipartite-double quotient projection Y -> G_12 (Truncated Tetrahedron), exact 12x12 Matrix.charpoly (X-3)(X-2)^3 X^2 (X+1)^3 (X+2)^3, and exact degree-5 matrix minimal polynomial A(A-3I)(A+I)(A^2-4I) = 0.
   - **Explicit Bridge Boundary:** Zero-PARI Manin modular-symbol T_2 Hecke sweep across all 18 distinct levels (19 genus-13 pairs, 0/19 survivors) and 22 Brandt graphs are verified independently in Python (D8) and Rust (test_d8), invoking Cerednik-Drinfeld and Ribet.
   - **Zero-Mathlib Decls:** `thm9_nauru_exact_spectral_traces`
   - **Mathlib4 Decls:** `nauru_bipartite_double_of_G12`, `truncTetGraph_charpoly_and_minpoly`
 - **`PC2-S13` (Proposition 7.1, `\label{prop:dic6}` — `F2_kernel_cert_plus_3plane`):**
-  - **Proved in Lean 4 / Mathlib4:** Full Mathlib4 proofs of |Dic6|=24 & unique involution x^6, 4-regular bipartite Z with K_{4,4} quotient, exact 24x24 charpoly with (X^2-3)^4 & 3-adic Bass-Ihara with (1+3X^2+9X^4)^4, real Ramanujan 3 < 2*sqrt(3) & NEG-M21 tau(w_4)=1156/81 > 4, literal AddEquiv K(Z) (Nat.card = 429,923,020,800), and constructive Dhar gon(Z) <= 8 & C_6 projection.
+  - **Proved in Lean 4 / Mathlib4:** Full Mathlib4 proofs of |Dic6|=24 & unique involution x^6, 4-regular bipartite Z with K_{4,4} quotient, exact 24x24 charpoly with (X^2-3)^4 & 3-adic Bass-Ihara with (1+3X^2+9X^4)^4, real Ramanujan 3 < 2*sqrt(3) & NEG-M21 tau(w_4)=1156/81 > 4, literal AddEquiv K(Z) (Nat.card = 429,923,020,800), and textbook Baker-Norine divisorial gonality upper bound HasDivisorialGonalityAtMost dic6Graph 8 & C_6 projection.
   - **Explicit Bridge Boundary:** Exhaustive 18-graph 4-regular Dic6 enumeration, 43-involution beta_1 distribution, and exhaustive 157,166-divisor Dhar burning lower bound (gon(Z) >= 8) are verified independently in Python (D9) and Rust (test_d9b).
   - **Zero-Mathlib Decls:** `thm26_dic6_Z_moments_and_K44_quotient`, `thm27_canonical_3adic_dic6_non_arithmetic`, `thm37_dic6_gonality_witness_and_six_ring`, `thm35_dic6_exact_unimodular_snf`
   - **Mathlib4 Decls:** `dic6_group_presentation_and_unique_involution`, `dic6Graph_regular_bipartite_K44`, `dic6Graph_charpoly`, `dic6Graph_ihara_3adic`, `dic6_ramanujan_and_canonical_schottky_obstruction`, `dic6_raynaud_cokernel_iso_and_card`, `dic6_gonality_witness_and_six_ring`
 - **`PC2-S14` (Theorem 7.2, `\label{thm:hurwitz_dic6}` — `F2_kernel_cert_plus_3plane`):**
-  - **Proved in Lean 4 / Mathlib4:** Full Mathlib4 proofs of Hurwitz B_2 = Quaternion Q amalgam, corrected length-4 relator w_4 = 5+6i-2j+4k (S_W = 4/9) & falsifier F33, genuine RingHom hurwitzMod3Hom, universal all-lengths Bruhat-Tits T_4 freeness on Quaternion Z, Hensel 356989^2 + 2 = 0 (mod 3^12), tower index 576 (NEG-M22), and universal p >= 5 |SL_2(F_p)| >= 120 Strong Approximation.
-  - **Explicit Bridge Boundary:** Exhaustive enumeration of all 32 surjections Gamma_3 ->> Aut(Z), mod-4/8/16/5 congruence closures, constructive normality q_{x^4} in H_8, and universal K_{4,4} double-coset quotient across all 32/32 surjections are verified independently in Python (D11) and Rust (test_d11).
+  - **Proved in Lean 4 / Mathlib4:** Full Mathlib4 proofs of Hurwitz B_2 = Quaternion Q amalgam, corrected length-4 relator w_4 = 5+6i-2j+4k (S_W = 4/9) & falsifier F33, genuine RingHom hurwitzMod3Hom, universal all-lengths Bruhat-Tits T_4 projective non-scalarity and projective word injectivity on Quaternion Z, Hensel 356989^2 + 2 = 0 (mod 3^12), tower index 576 (NEG-M22), universal p >= 5 |SL_2(F_p)| >= 120, and genuine RingHom mod-5 surjection mapping three norm-1 even-length T_4 elements onto SL_2(ZMod 5).
+  - **Explicit Bridge Boundary:** Adelic Strong Approximation is cited from classical literature; exhaustive enumeration of all 32 surjections Gamma_3 ->> Aut(Z), mod-4/8/16/5 congruence closures, constructive normality q_{x^4} in H_8, and universal K_{4,4} double-coset quotient across all 32/32 surjections are verified independently in Python (D11) and Rust (test_d11).
   - **Zero-Mathlib Decls:** `thm28_hurwitz_amalgam_and_corrected_w4`, `thm29_hensel_sqrt_minus2_mod_3pow12`, `thm30_hurwitz_T4_all_lengths_freeness`, `thm31_hurwitz_euler_char_and_congruence_index`, `thm32_psl2_order_gt_s3_for_all_ge_5`, `thm33_hurwitz_normalizer_and_F3_quaternion`
-  - **Mathlib4 Decls:** `hurwitz_amalgam_corrected_w4_and_F33`, `hurwitz_T4_all_lengths_freeness`, `hurwitz_hensel_tower_and_3adic_strong_approx`
+  - **Mathlib4 Decls:** `hurwitz_amalgam_corrected_w4_and_F33`, `hurwitz_T4_all_lengths_freeness`, `hurwitz_hensel_tower_and_mod5_surjection`
 - **`PC2-S15` (Theorem 7.3, `\label{thm:noborel_3adic}` — `F2_kernel_cert_plus_3plane`):**
   - **Proved in Lean 4 / Mathlib4:** Full Mathlib4 proof of the exact 24x24 characteristic polynomial of Z showing eigenvalues +/-sqrt(3)^4 and +/-3^2, plus genus-25 pair count arithmetic 9 + 10 = 19.
   - **Explicit Bridge Boundary:** Zero-PARI Manin modular-symbol T_3 Hecke sweep over F_1000003 across all 19 genus-25 pairs (0/19 survivors; sole +/-sqrt(3) survivor (1122, 1) fails null(T_3^2-9I)=0) is verified independently in Python (D12) and Rust (test_d12), invoking Cerednik-Drinfeld and Ribet.
   - **Zero-Mathlib Decls:** `thm26_dic6_Z_moments_and_K44_quotient`, `thm31_hurwitz_euler_char_and_congruence_index`
-  - **Mathlib4 Decls:** `dic6Graph_charpoly`, `hurwitz_hensel_tower_and_3adic_strong_approx`
+  - **Mathlib4 Decls:** `dic6Graph_charpoly`, `hurwitz_hensel_tower_and_mod5_surjection`

@@ -33,49 +33,57 @@ Arithmeticity*, GitHub Release `v1.6.0`).
 ## Scope & `NEG-W29` Trust Boundary
 - **Imports:** Lean core + pinned Mathlib4 (`v4.36.0`) only; zero custom library imports.
 - **Canonical Mathlib4 types only** (zero custom `structure` or `inductive` encodings):
-  - **Pillar 0 — Universal Spectral Similarity & Unimodular SNF Cokernel Framework:**
+  - **Pillar 0 — Universal Spectral Similarity, Unimodular SNF Cokernel & Baker–Norine Gonality:**
     unimodular Smith normal form cokernel isomorphism `((Fin n → ℤ) ⧸ im(L)) ≃+ Π_i ZMod (d i)`
-    and `Nat.card = ∏ i, d i`, plus scaled-similarity invariance of `Matrix.charpoly` and
-    Bass–Ihara determinants over `Polynomial ℤ`.
-  - **Pillar 1 — Triadic Wreath Product `UTT`, Parity Obstruction, CFS Non-Fusion & 24-Subgroup
+    and `Nat.card = ∏ i, d i`, scaled-similarity invariance of `Matrix.charpoly` and Bass–Ihara
+    determinants over `Polynomial ℤ`, and textbook Baker–Norine divisor rank & graph gonality
+    definitions directly on `SimpleGraph V`.
+  - **Pillar 1 — Triadic Wreath Product `UTT`, Parity Character Kernel, CFS Non-Fusion & 24-Subgroup
     Census (`thm:parity`, `thm:nonfusion`, `thm:census`):** directly on `Subgroup (Equiv.Perm (Fin 24))`,
-    proving `|UTT| = 288`, `|⟨T, PLR⟩| = 144`, `Q ∉ ⟨T, PLR⟩`, `orderOf Q = 24`, `I_0 ∉ UTT`
-    normalizing `UTT`, `I_maj` failing to normalize `UTT`, Crans–Fiore–Satyendra mutual
+    proving `|UTT| = 288`, an explicit surjective parity homomorphism `ε : uttSubgroup →* Multiplicative (ZMod 2)`
+    with `subTPLR.subgroupOf uttSubgroup = ε.ker`, `|⟨T, PLR⟩| = 144`, `Q ∉ ⟨T, PLR⟩`, `orderOf Q = 24`,
+    `I_0 ∉ UTT` normalizing `UTT`, `I_maj` failing to normalize `UTT`, Crans–Fiore–Satyendra mutual
     commutation & exponent `12`, `IsEmpty (uttSubgroup ≃* subTIPLR)`, and the complete `∃!`
     classification of all `24` simply transitive order-`24` subgroups of `UTT`.
   - **Pillar 2 — Nauru Graph `Y = GP(12, 5)`, Exact Spectrum, `5/5` `𝔽₂`-Elliptic Weil Splitting,
-    Raynaud Cokernel `K(Y)` & Eisenstein Honeycomb `SimpleGraph.Iso` (`thm:nauru_weil`,
+    Raynaud Cokernel `K(Y)`, Baker–Norine `gon(Y) ≤ 6` & Eisenstein `SimpleGraph.Iso` (`thm:nauru_weil`,
     `thm:tropical`, `thm:eisenstein_nauru`):** `3`-regular bipartite girth-`6` `SimpleGraph (Fin 24)`,
     exact `24 × 24` `charpoly` and Equation (4.1) Bass–Ihara Weil factorization in `Polynomial ℤ`,
     all `5/5` `ZMod 2` elliptic curve counts, real Ramanujan gap `2 < √5 < 2√2` & `+30.90%` gain,
     literal `AddEquiv` `K(Y) ≃+ ZMod 5 × ZMod 5 × ZMod 5 × ZMod 30 × ZMod 120 × ZMod 360`
-    (`Nat.card = 162,000,000`), constructive Dhar witness `gon(Y) ≤ 6`, and exact
-    `SimpleGraph.Iso` `{6,3}_{(2,2)} ≃g GP(12, 5)`.
-  - **Pillar 3 — Lamé Amalgam, Universal Fricke–Vogt Law, Rational Arithmetic Uniqueness &
+    (`Nat.card = 162,000,000`), textbook Baker–Norine `HasDivisorialGonalityAtMost nauruGraph 6`
+    (`r_Y(D_hex) ≥ 1`), and exact `SimpleGraph.Iso` `{6,3}_{(2,2)} ≃g GP(12, 5)`.
+  - **Pillar 3 — Lamé Amalgam, Universal Fricke–Vogt Law, Rational Arithmetic Classification &
     Compact `SU(2)` Wilson Holonomy (`prop:lame_amalgam`, `thm:fricke_vogt`, `thm:rat_arith`,
     `cor:su2_wilson`):** `padicValInt 2 (q^2 - p^2) ≠ 1`, universal `2 × 2` Lamé family over any
     `CommRing R`, all universal Fricke–Vogt trace identities on `QuaternionAlgebra K (-3) 0 D_b`,
-    definite window `0 < x < 3` on `ℝ`, full rational classification `x ∈ {1/2, 3/2, 5/2}` on `ℚ`,
-    `B_3`/`B_5` witnesses, `SU(2)` membership (`Matrix.specialUnitaryGroup (Fin 2) ℂ`), and exact
-    Wilson plaquette actions `{5/16, 7/16, 19/32, 4/9}`.
-  - **Pillar 4 — Universal Twin Duality, All-Primes `|SL₂(F)|` Strong Approximation, `B_5`
-    Ramified Ideal & `G_12` Spectrum (`thm:noncongruence`, `thm:noborel`):**
-    `τ((jt)a) + τ(ta) = 3` on `QuaternionAlgebra`, universal `|SL₂(F)| = q(q^2 - 1)` for every
-    finite field `F`, `B_5` `4 × 4` Gram determinants `25` & `ZMod 5` counts `25`/`150`, and
-    Truncated Tetrahedron `G_12 = Y / ⟨g_2⟩` exact `12 × 12` `charpoly` & minimal polynomial.
-  - **Pillar 5 — `Dic₆` Companion `Z`, `3`-Adic Bass–Ihara, Raynaud Cokernel `K(Z)`, Hurwitz `B₂`
-    & Universal All-Lengths `T₄` Freeness (`prop:dic6`, `thm:hurwitz_dic6`, `thm:noborel_3adic`):**
+    definite window `0 < x < 3` on `ℝ`, unconditional `τ(γ_6) ∈ ℤ[1/2] → ∃ k, x.den = 2^k`,
+    derived `2`-adic Lamé edge-inverter valuation `2 ∣ x.den ∧ ¬(4 ∣ x.den)`, bidirectional
+    classification `x ∈ {1/2, 3/2, 5/2}` inside `(0, 3)`, `B_3`/`B_5` witnesses, `SU(2)` membership
+    (`Matrix.specialUnitaryGroup (Fin 2) ℂ`), and exact Wilson plaquette actions `{5/16, 7/16, 19/32, 4/9}`.
+  - **Pillar 4 — Universal Twin Duality, Universal `|SL₂(F)|` & Steinberg Generation, `B_5` Maximal
+    Orders (`Subring`), Two-Sided Ramified Ideal `𝔓_5`, Mod-3 `SL₂(𝔽_3)` Surjection & `G_12` Spectrum
+    (`thm:noncongruence`, `thm:noborel`):** `τ((jt)a) + τ(ta) = 3` on `QuaternionAlgebra`, universal
+    `|SL₂(F)| = q(q^2 - 1)` & Steinberg generation `SL₂(𝔽_p) = ⟨E₁₂, E₂₁⟩`, genuine `RingHom`
+    reduction of `𝒪_5(5/2)[1/2]` surjecting onto `SL₂(𝔽_3)`, genuine rank-4 `Subring` maximal orders
+    `𝒪_5(5/2), 𝒪_5(1/2) ⊂ ℍ[ℚ, -3, -5]` with actual `star`-Gram `det = 25`, genuine two-sided
+    ramified ideal `𝔓_5 = b · 𝒪_5 = 𝒪_5 · b = {x ∈ 𝒪_5 | 5 ∣ qNrd x}` (`𝔓_5² ⊆ 5 𝒪_5`, mod-5 counts
+    `25` and `150` directly from `qNrd`), and `G_12 = Y / ⟨g_2⟩` exact `12 × 12` `charpoly` & minimal polynomial.
+  - **Pillar 5 — `Dic₆` Companion `Z`, `3`-Adic Bass–Ihara, Raynaud Cokernel `K(Z)`, Baker–Norine
+    `gon(Z) ≤ 8`, Hurwitz `B₂`, Universal All-Lengths `T₄` Projective Word Injectivity & Mod-5
+    `SL₂(𝔽_5)` Surjection (`prop:dic6`, `thm:hurwitz_dic6`, `thm:noborel_3adic`):**
     `Dic₆ ≤ Sym(24)` unique involution `x^6`, `4`-regular bipartite `dic6Graph` with `K_{4,4}`
     quotient, exact `24 × 24` `charpoly` with `(X^2 - 3)^4` and `3`-adic Bass–Ihara with
     `(1 + 3 X^2 + 9 X^4)^4`, literal `AddEquiv` `K(Z) ≃+ ZMod 4 × ZMod 52 × ZMod 52 × ZMod 1820 × ZMod 21840`
-    (`Nat.card = 429,923,020,800`), constructive Dhar witness `gon(Z) ≤ 8`, Hurwitz `B_2`
-    amalgam & corrected `w_4 = 5 + 6i - 2j + 4k`, genuine `RingHom` `hurwitzMod3Hom`, and
-    **universal all-lengths `T_4` freeness** on `Quaternion ℤ`.
-- **Remaining finite-enumeration / external components** (exhaustive `157,166`-divisor Dhar lower
-  bounds for `gon(Y) ≥ 6` / `gon(Z) ≥ 8`, `32`-surjection Hurwitz congruence enumeration, and
-  zero-PARI Manin modular-symbol `T_2`/`T_3` sweeps across `19` genus-13 and `19` genus-25
-  Borel Shimura pairs) remain explicitly documented in `formalization.yaml` and
-  `FORMALIZATION_LEDGER.md`.
+    (`Nat.card = 429,923,020,800`), textbook Baker–Norine `HasDivisorialGonalityAtMost dic6Graph 8`,
+    Hurwitz `B_2` amalgam & corrected `w_4 = 5 + 6i - 2j + 4k`, genuine `RingHom` `hurwitzMod3Hom`,
+    universal all-lengths `T_4` projective non-scalarity and word injectivity in `B_2^× / ℚ^×`, and
+    genuine `RingHom` reduction of `𝒪_2[1/3]` surjecting onto `SL₂(𝔽_5)` (order `120`).
+- **Remaining finite-enumeration / external literature components** (exhaustive `157,166`-divisor Dhar
+  lower bounds for `gon(Y) ≥ 6` / `gon(Z) ≥ 8`, `32`-surjection Hurwitz congruence enumeration,
+  zero-PARI Manin modular-symbol `T_2`/`T_3` sweeps across `19` genus-13 and `19` genus-25 Borel
+  Shimura pairs, and literature adelic Strong Approximation / Takeuchi arithmeticity theorems) remain
+  explicitly documented in `formalization.yaml` and `FORMALIZATION_LEDGER.md`.
 -/
 
 @[expose] public section
@@ -93,6 +101,34 @@ noncomputable def iharaMatrix {n : ℕ} {R : Type*} [CommRing R] (q : R)
   (1 : Matrix (Fin n) (Fin n) (Polynomial R)) -
     (Polynomial.X : Polynomial R) • (Polynomial.C : R →+* Polynomial R).mapMatrix A +
     (Polynomial.C q * Polynomial.X ^ 2) • (1 : Matrix (Fin n) (Fin n) (Polynomial R))
+
+/-- Textbook Baker–Norine effective divisor `D : V → ℤ` (`∀ v, 0 ≤ D v`). -/
+def IsEffectiveDivisor {V : Type*} (D : V → ℤ) : Prop :=
+  ∀ v : V, 0 ≤ D v
+
+/-- Total degree of a divisor `D : V → ℤ` on a finite graph: `deg(D) = ∑ v, D v`. -/
+def divisorDeg {V : Type*} [Fintype V] (D : V → ℤ) : ℤ :=
+  ∑ v : V, D v
+
+/-- Discrete graph Laplacian action `(L_G f)(v) = ∑ w ∈ N_G(v), (f v - f w)`. -/
+def graphLaplacianAction {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (f : V → ℤ) (v : V) : ℤ :=
+  ∑ w ∈ G.neighborFinset v, (f v - f w)
+
+/-- Baker–Norine linear equivalence `D₁ ∼ D₂`: `D₂ = D₁ - L_G f` for some firing script `f : V → ℤ`. -/
+def DivisorLinearlyEquiv {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (D₁ D₂ : V → ℤ) : Prop :=
+  ∃ f : V → ℤ, ∀ v : V, D₂ v = D₁ v - graphLaplacianAction G f v
+
+/-- Baker–Norine positive rank `r_G(D) ≥ 1`: for every vertex `q`, `D ∼ E` for some effective `E` with `E q ≥ 1`. -/
+def HasPositiveDivisorRank {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (D : V → ℤ) : Prop :=
+  ∀ q : V, ∃ E : V → ℤ, IsEffectiveDivisor E ∧ DivisorLinearlyEquiv G D E ∧ 1 ≤ E q
+
+/-- Baker–Norine divisorial graph gonality bound `gon(G) ≤ k`: effective divisor of degree `k` and rank `≥ 1`. -/
+def HasDivisorialGonalityAtMost {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (k : ℤ) : Prop :=
+  ∃ D : V → ℤ, IsEffectiveDivisor D ∧ divisorDeg D = k ∧ HasPositiveDivisorRank G D
 
 /-- Bijection between `Fin 24` and the 24 major/minor triads `Bool × ZMod 12`. -/
 def triadEquiv : Fin 24 ≃ Bool × ZMod 12 where
@@ -146,6 +182,9 @@ def permImaj : Equiv.Perm (Fin 24) :=
        left_inv := fun ⟨m, r⟩ => by cases m <;> simp
        right_inv := fun ⟨m, r⟩ => by cases m <;> simp } :
       Equiv.Perm (Bool × ZMod 12))).trans triadEquiv.symm
+
+def uttParityVal (g : Equiv.Perm (Fin 24)) : Multiplicative (ZMod 2) :=
+  Multiplicative.ofAdd ((((g ⟨0, by decide⟩).val + (g ⟨12, by decide⟩).val : ℕ) : ZMod 2))
 
 def uttSubgroup : Subgroup (Equiv.Perm (Fin 24)) :=
   Subgroup.closure {permT1, permP, permL, permR, permQ}
@@ -203,42 +242,8 @@ def nauruReducedLaplacian : Matrix (Fin 23) (Fin 23) ℤ :=
       ⟨i.val + 1, Nat.add_lt_add_right i.isLt 1⟩
       ⟨j.val + 1, Nat.add_lt_add_right j.isLt 1⟩)
 
-def nauruBurnExpand (fuel : ℕ) (D : List ℤ) (burnt : List Bool) : List Bool :=
-  match fuel with
-  | 0 => burnt
-  | fuel' + 1 =>
-    let next := (List.finRange 24).map fun v =>
-      if burnt.getD v.val false then true
-      else
-        let fires : ℤ := (List.finRange 24).foldl (fun acc u =>
-          if burnt.getD u.val false && nauruAdjBool u v then acc + 1 else acc) 0
-        fires > D.getD v.val 0
-    if next == burnt then burnt else nauruBurnExpand fuel' D next
-
-def nauruFireStep (D : List ℤ) (burnt : List Bool) : List ℤ :=
-  (List.finRange 24).map fun u =>
-    let du := D.getD u.val 0
-    if burnt.getD u.val false then
-      (List.finRange 24).foldl (fun acc v =>
-        if !(burnt.getD v.val false) && nauruAdjBool u v then acc + 1 else acc) du
-    else
-      (List.finRange 24).foldl (fun acc v =>
-        if burnt.getD v.val false && nauruAdjBool u v then acc - 1 else acc) du
-
-def nauruDharReach (fuel : ℕ) (D : List ℤ) (q : Fin 24) : Bool :=
-  if D.getD q.val 0 ≥ 1 then true
-  else
-    match fuel with
-    | 0 => false
-    | fuel' + 1 =>
-      let initBurnt := (List.range 24).map fun v => v == q.val
-      let burnt := nauruBurnExpand 24 D initBurnt
-      if burnt.all id then false
-      else nauruDharReach fuel' (nauruFireStep D burnt) q
-
-def nauruHexDivisor : List ℤ :=
-  (List.range 24).map fun v =>
-    if v == 0 || v == 1 || v == 2 || v == 12 || v == 14 || v == 19 then 1 else 0
+def nauruHexDivisorFn (v : Fin 24) : ℤ :=
+  if v.val == 0 || v.val == 1 || v.val == 2 || v.val == 12 || v.val == 14 || v.val == 19 then 1 else 0
 
 def eisNormLat (x y : ℕ) : Fin 6 × Fin 2 :=
   let q := y / 2
@@ -289,15 +294,29 @@ def quatToMat2C : Quaternion ℝ →+* Matrix (Fin 2) (Fin 2) ℂ where
 noncomputable def tauReal (q : Quaternion ℝ) : ℝ := (2 * q.re) ^ 2 / Quaternion.normSq q
 noncomputable def wilsonAction (q : Quaternion ℝ) : ℝ := 1 - (1 / 2) * Real.sqrt (tauReal q)
 
-def o5Gram52 : Matrix (Fin 4) (Fin 4) ℤ :=
-  !![2, -1, 0, -5; -1, 2, 5, 0; 0, 5, 20, -10; -5, 0, -10, 20]
-def o5Gram12 : Matrix (Fin 4) (Fin 4) ℤ :=
-  !![2, -1, 0, -1; -1, 2, 1, 0; 0, 1, 4, -2; -1, 0, -2, 4]
-def o5Nrd52ZMod5 (v : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) : ZMod 5 :=
-  let (c0, c1, _, _) := v; c0 ^ 2 - c0 * c1 + c1 ^ 2
-def o5Nrd12ZMod5 (v : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5) : ZMod 5 :=
-  let (c0, c1, c2, c3) := v
-  c0 ^ 2 - c0 * c1 + c1 ^ 2 - c0 * c3 + c1 * c2 + 2 * c2 ^ 2 + 3 * c2 * c3 + 2 * c3 ^ 2
+def sl2E12 (p : ℕ) : Matrix.SpecialLinearGroup (Fin 2) (ZMod p) :=
+  ⟨!![1, 1; 0, 1], by simp [Matrix.det_fin_two]⟩
+
+def sl2E21 (p : ℕ) : Matrix.SpecialLinearGroup (Fin 2) (ZMod p) :=
+  ⟨!![1, 0; 1, 1], by simp [Matrix.det_fin_two]⟩
+
+def b5Basis52 : Fin 4 → ℍ[ℚ, -3, -5]
+  | ⟨0, _⟩ => 1
+  | ⟨1, _⟩ => fvA (-5)
+  | ⟨2, _⟩ => fvT (-5) (5 / 3) (1 / 3)
+  | ⟨3, _⟩ => fvA (-5) * fvT (-5) (5 / 3) (1 / 3)
+
+def b5Basis12 : Fin 4 → ℍ[ℚ, -3, -5]
+  | ⟨0, _⟩ => 1
+  | ⟨1, _⟩ => fvA (-5)
+  | ⟨2, _⟩ => fvT (-5) (1 / 3) (1 / 3)
+  | ⟨3, _⟩ => fvA (-5) * fvT (-5) (1 / 3) (1 / 3)
+
+def b5GramMatrix (basis : Fin 4 → ℍ[ℚ, -3, -5]) : Matrix (Fin 4) (Fin 4) ℚ :=
+  Matrix.of fun r c => qTrd (basis r * star (basis c))
+
+def b5LinComb (basis : Fin 4 → ℍ[ℚ, -3, -5]) (v : Fin 4 → ℤ) : ℍ[ℚ, -3, -5] :=
+  ∑ i : Fin 4, (v i : ℚ) • basis i
 
 def g12AdjBool (u v : Fin 12) : Bool :=
   ((u.val + 1) % 12 == v.val) || ((v.val + 1) % 12 == u.val) || ((5 * (u.val + 10)) % 12 == v.val)
@@ -372,42 +391,9 @@ def dic6ReducedLaplacian : Matrix (Fin 23) (Fin 23) ℤ :=
       ⟨i.val + 1, Nat.add_lt_add_right i.isLt 1⟩
       ⟨j.val + 1, Nat.add_lt_add_right j.isLt 1⟩)
 
-def dic6BurnExpand (fuel : ℕ) (D : List ℤ) (burnt : List Bool) : List Bool :=
-  match fuel with
-  | 0 => burnt
-  | fuel' + 1 =>
-    let next := (List.finRange 24).map fun v =>
-      if burnt.getD v.val false then true
-      else
-        let fires : ℤ := (List.finRange 24).foldl (fun acc u =>
-          if burnt.getD u.val false && dic6AdjBool u v then acc + 1 else acc) 0
-        fires > D.getD v.val 0
-    if next == burnt then burnt else dic6BurnExpand fuel' D next
-
-def dic6FireStep (D : List ℤ) (burnt : List Bool) : List ℤ :=
-  (List.finRange 24).map fun u =>
-    let du := D.getD u.val 0
-    if burnt.getD u.val false then
-      (List.finRange 24).foldl (fun acc v =>
-        if !(burnt.getD v.val false) && dic6AdjBool u v then acc + 1 else acc) du
-    else
-      (List.finRange 24).foldl (fun acc v =>
-        if burnt.getD v.val false && dic6AdjBool u v then acc - 1 else acc) du
-
-def dic6DharReach (fuel : ℕ) (D : List ℤ) (q : Fin 24) : Bool :=
-  if D.getD q.val 0 ≥ 1 then true
-  else
-    match fuel with
-    | 0 => false
-    | fuel' + 1 =>
-      let initBurnt := (List.range 24).map fun v => v == q.val
-      let burnt := dic6BurnExpand 24 D initBurnt
-      if burnt.all id then false
-      else dic6DharReach fuel' (dic6FireStep D burnt) q
-
-def dic6GonDivisor : List ℤ :=
-  (List.range 24).map fun v =>
-    if v == 0 || v == 1 || v == 6 || v == 7 || v == 12 || v == 13 || v == 18 || v == 19 then 1 else 0
+def dic6GonDivisorFn (v : Fin 24) : ℤ :=
+  if v.val == 0 || v.val == 1 || v.val == 6 || v.val == 7 ||
+     v.val == 12 || v.val == 13 || v.val == 18 || v.val == 19 then 1 else 0
 
 def dic6RingProj (u : Fin 24) : ℕ :=
   if u.val < 12 then u.val % 6 else (u.val - 12) % 6
@@ -454,6 +440,10 @@ def hurwitzEdgeGen : Fin 4 → Quaternion ℤ
   | ⟨1, _⟩ => ⟨0, -1, -1, 1⟩
   | ⟨2, _⟩ => ⟨0, 1, -1, 1⟩
   | ⟨3, _⟩ => ⟨0, -1, 1, 1⟩
+
+def hurwitzEdgeGenQ (m : Fin 4) : Quaternion ℚ :=
+  let q := hurwitzEdgeGen m
+  ⟨(q.re : ℚ), (q.imI : ℚ), (q.imJ : ℚ), (q.imK : ℚ)⟩
 
 def evalHurwitzQuat : List (Fin 4) → Quaternion ℤ
   | [] => 1
@@ -512,7 +502,11 @@ theorem ihara_det_diagonal {n : ℕ} {R : Type*} [CommRing R] (q : R) (lam : Fin
 theorem card_uttSubgroup : Nat.card uttSubgroup = 288 := by sorry
 
 theorem subTPLR_eq_even_parity_and_card :
-    subTPLR ≤ uttSubgroup ∧
+    (∃ ε : uttSubgroup →* Multiplicative (ZMod 2),
+      Function.Surjective ε ∧
+      (∀ g : uttSubgroup, ε g = uttParityVal g.1) ∧
+      subTPLR ≤ uttSubgroup ∧
+      subTPLR.subgroupOf uttSubgroup = ε.ker) ∧
     Nat.card subTPLR = 144 ∧
     permQ ∈ uttSubgroup ∧
     permQ ∉ subTPLR ∧
@@ -618,9 +612,11 @@ theorem nauru_raynaud_cokernel_iso_and_card :
     (162000000 = 2 ^ 7 * 3 ^ 4 * 5 ^ 6) := by
   sorry
 
-theorem nauru_prime_hexagon_dhar_witness :
-    nauruHexDivisor.foldl (· + ·) 0 = 6 ∧
-    (∀ q : Fin 24, nauruDharReach 12 nauruHexDivisor q = true) := by
+theorem nauru_divisorial_gonality_le_six :
+    IsEffectiveDivisor nauruHexDivisorFn ∧
+    divisorDeg nauruHexDivisorFn = 6 ∧
+    HasPositiveDivisorRank nauruGraph nauruHexDivisorFn ∧
+    HasDivisorialGonalityAtMost nauruGraph 6 := by
   sorry
 
 theorem eisenstein_nauru_iso_and_F31 :
@@ -675,10 +671,20 @@ theorem definite_window_of_fricke_vogt (Db α γ : ℝ) (hDb : Db < 0) (hα : α
     0 < x ∧ x < 3 := by
   sorry
 
-theorem rational_arithmetic_classification (x : ℚ) (hpos : 0 < x) (hlt : x < 3)
-    (hden2 : 2 ∣ x.den) (hden4 : ¬(4 ∣ x.den))
-    (hint : ∃ (m : ℤ) (e : ℕ), (x ^ 3 - 6 * x ^ 2 + 9 * x - 2) ^ 2 = (m : ℚ) / (2 : ℚ) ^ e) :
-    x = 1 / 2 ∨ x = 3 / 2 ∨ x = 5 / 2 := by
+theorem rational_arithmetic_classification :
+    (∀ x : ℚ,
+      (∃ (m : ℤ) (e : ℕ), (x ^ 3 - 6 * x ^ 2 + 9 * x - 2) ^ 2 = (m : ℚ) / (2 : ℚ) ^ e) →
+      ∃ k : ℕ, x.den = 2 ^ k) ∧
+    (∀ p u : ℤ, p % 4 = 1 → (2 : ℤ) ∣ u →
+      let M := lameMatT (p : ℚ) (u : ℚ) * lameMatA ℚ
+      M.det ≠ 0 →
+      let x : ℚ := M.trace ^ 2 / M.det
+      2 ∣ x.den ∧ ¬(4 ∣ x.den)) ∧
+    (∀ x : ℚ,
+      (0 < x ∧ x < 3 ∧ ¬(4 ∣ x.den) ∧
+       (x - 1) ^ 2 ≠ 0 ∧ x * (x - 2) ^ 2 ≠ 0 ∧
+       (∃ (m : ℤ) (e : ℕ), (x ^ 3 - 6 * x ^ 2 + 9 * x - 2) ^ 2 = (m : ℚ) / (2 : ℚ) ^ e)) ↔
+      (x = 1 / 2 ∨ x = 3 / 2 ∨ x = 5 / 2)) := by
   sorry
 
 theorem b3_and_b5_rational_arithmetic_witnesses :
@@ -731,18 +737,52 @@ theorem card_SL2_fin_field (F : Type*) [Field F] [Fintype F] [DecidableEq F] :
       Fintype.card F * (Fintype.card F ^ 2 - 1) := by
   sorry
 
-theorem strong_approx_SL2_prime_bounds (p : ℕ) [Fact (Nat.Prime p)] :
+theorem sl2_zmod_prime_bounds_and_mod3_surjection (p : ℕ) [Fact (Nat.Prime p)] :
     (p ≥ 5 → Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 120) ∧
-    (p ≥ 7 → Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 336) := by
+    (p ≥ 7 → Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 336) ∧
+    Subgroup.closure ({sl2E12 p, sl2E21 p} : Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod p))) = ⊤ ∧
+    (∃ (R : Subring (ℍ[ℚ, -3, -5])) (φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 3)),
+      (∀ i : Fin 4, b5Basis52 i ∈ R) ∧
+      ((1 / 2 : ℚ) • (1 : ℍ[ℚ, -3, -5]) ∈ R) ∧
+      ∃ (g₁ g₂ : R) (hg₁ : (φ g₁).det = 1) (hg₂ : (φ g₂).det = 1),
+        g₁.1 = fvA (-5) ∧
+        g₂.1 = (-(1 / 10 : ℚ)) • (fvT (-5) (5 / 3) (1 / 3) * fvA (-5) * fvT (-5) (5 / 3) (1 / 3)) ∧
+        qNrd g₁.1 = 1 ∧ qNrd g₂.1 = 1 ∧
+        Subgroup.closure ({⟨φ g₁, hg₁⟩, ⟨φ g₂, hg₂⟩} :
+          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 3))) = ⊤) := by
   sorry
 
 theorem b5_ramified_ideal_and_congruence_indices :
-    o5Gram52.det = 25 ∧
-    o5Gram12.det = 25 ∧
-    Fintype.card {v : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 // o5Nrd52ZMod5 v = 0} = 25 ∧
-    Fintype.card {v : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 // o5Nrd52ZMod5 v = 1} = 150 ∧
-    Fintype.card {v : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 // o5Nrd12ZMod5 v = 0} = 25 ∧
-    Fintype.card {v : ZMod 5 × ZMod 5 × ZMod 5 × ZMod 5 // o5Nrd12ZMod5 v = 1} = 150 ∧
+    Function.Injective (b5LinComb b5Basis52) ∧
+    Function.Injective (b5LinComb b5Basis12) ∧
+    (∃ O52 O12 : Subring (ℍ[ℚ, -3, -5]),
+      (O52 : Set (ℍ[ℚ, -3, -5])) = Set.range (b5LinComb b5Basis52) ∧
+      (O12 : Set (ℍ[ℚ, -3, -5])) = Set.range (b5LinComb b5Basis12) ∧
+      fvJ (-5) ∈ O52 ∧ fvJ (-5) ∈ O12 ∧
+      fvJ (-5) * fvJ (-5) = (-5 : ℚ) • (1 : ℍ[ℚ, -3, -5]) ∧
+      (∀ x ∈ O52, (∃ k : ℤ, qNrd x = 5 * (k : ℚ)) ↔
+        ((∃ y ∈ O52, x = fvJ (-5) * y) ∧ (∃ y ∈ O52, x = y * fvJ (-5)))) ∧
+      (∀ x ∈ O12, (∃ k : ℤ, qNrd x = 5 * (k : ℚ)) ↔
+        ((∃ y ∈ O12, x = fvJ (-5) * y) ∧ (∃ y ∈ O12, x = y * fvJ (-5)))) ∧
+      (∀ x ∈ O52, ∀ y ∈ O52, (∃ k : ℤ, qNrd x = 5 * (k : ℚ)) → (∃ l : ℤ, qNrd y = 5 * (l : ℚ)) →
+        ∃ z ∈ O52, x * y = (5 : ℚ) • z) ∧
+      (∀ x ∈ O12, ∀ y ∈ O12, (∃ k : ℤ, qNrd x = 5 * (k : ℚ)) → (∃ l : ℤ, qNrd y = 5 * (l : ℚ)) →
+        ∃ z ∈ O12, x * y = (5 : ℚ) • z) ∧
+      (∀ i : Fin 4,
+        (∃ v : Fin 4 → ℤ, fvJ (-5) * b5Basis52 i = b5LinComb b5Basis52 v * fvJ (-5)) ∧
+        (∃ v : Fin 4 → ℤ, (2 : ℚ) • (fvT (-5) (5 / 3) (1 / 3) * b5Basis52 i) =
+          b5LinComb b5Basis52 v * fvT (-5) (5 / 3) (1 / 3)) ∧
+        (∃ v : Fin 4 → ℤ, fvJ (-5) * b5Basis12 i = b5LinComb b5Basis12 v * fvJ (-5)) ∧
+        (∃ v : Fin 4 → ℤ, (2 : ℚ) • (fvT (-5) (1 / 3) (1 / 3) * b5Basis12 i) =
+          b5LinComb b5Basis12 v * fvT (-5) (1 / 3) (1 / 3)))) ∧
+    (b5GramMatrix b5Basis52).det = 25 ∧
+    (b5GramMatrix b5Basis12).det = 25 ∧
+    (∀ v : Fin 4 → ℤ, ∃ n : ℤ, qNrd (b5LinComb b5Basis52 v) = (n : ℚ)) ∧
+    (∀ v : Fin 4 → ℤ, ∃ n : ℤ, qNrd (b5LinComb b5Basis12 v) = (n : ℚ)) ∧
+    Nat.card {v : Fin 4 → Fin 5 // ∃ k : ℤ, qNrd (b5LinComb b5Basis52 (fun i => (v i : ℤ))) = 5 * (k : ℚ)} = 25 ∧
+    Nat.card {v : Fin 4 → Fin 5 // ∃ k : ℤ, qNrd (b5LinComb b5Basis52 (fun i => (v i : ℤ))) = 1 + 5 * (k : ℚ)} = 150 ∧
+    Nat.card {v : Fin 4 → Fin 5 // ∃ k : ℤ, qNrd (b5LinComb b5Basis12 (fun i => (v i : ℤ))) = 5 * (k : ℚ)} = 25 ∧
+    Nat.card {v : Fin 4 → Fin 5 // ∃ k : ℤ, qNrd (b5LinComb b5Basis12 (fun i => (v i : ℤ))) = 1 + 5 * (k : ℚ)} = 150 ∧
     (12 * 3 = 36 ∧ 36 * 4 = 144 ∧ 3 * 3 = 9 ∧ 9 * 4 = 36 ∧ 150 / 2 / 25 = 3) := by
   sorry
 
@@ -813,8 +853,10 @@ theorem dic6_raynaud_cokernel_iso_and_card :
   sorry
 
 theorem dic6_gonality_witness_and_six_ring :
-    dic6GonDivisor.foldl (· + ·) 0 = 8 ∧
-    (∀ q : Fin 24, dic6DharReach 12 dic6GonDivisor q = true) ∧
+    IsEffectiveDivisor dic6GonDivisorFn ∧
+    divisorDeg dic6GonDivisorFn = 8 ∧
+    HasPositiveDivisorRank dic6Graph dic6GonDivisorFn ∧
+    HasDivisorialGonalityAtMost dic6Graph 8 ∧
     (∀ u v : Fin 24, dic6Graph.Adj u v →
       let ru := dic6RingProj u
       let rv := dic6RingProj v
@@ -834,17 +876,31 @@ theorem hurwitz_amalgam_corrected_w4_and_F33 :
     Quaternion.normSq hbTxPert = 3 ∧ 2 * hbTxPert.re = 2 ∧ hbTxPert * hbB ≠ -(hbB * hbTxPert) := by
   sorry
 
-theorem hurwitz_T4_all_lengths_freeness (m : Fin 4) (rest : List (Fin 4))
-    (hred : IsReducedT4Word (m :: rest)) :
-    hurwitzMod3Hom (quatIntToZMod3 (evalHurwitzQuat (m :: rest))) ≠ 0 ∧
-    evalHurwitzQuat (m :: rest) ≠ 0 := by
+theorem hurwitz_T4_all_lengths_freeness :
+    (∀ (m : Fin 4) (rest : List (Fin 4)), IsReducedT4Word (m :: rest) →
+      hurwitzMod3Hom (quatIntToZMod3 (evalHurwitzQuat (m :: rest))) ≠ 0 ∧
+      evalHurwitzQuat (m :: rest) ≠ 0 ∧
+      ∀ c₁ c₂ : ℤ, c₁ ≠ 0 → c₁ • evalHurwitzQuat (m :: rest) ≠ c₂ • (1 : Quaternion ℤ)) ∧
+    (∀ (w₁ w₂ : List (Fin 4)), IsReducedT4Word w₁ → IsReducedT4Word w₂ →
+      (∃ c₁ c₂ : ℤ, c₁ ≠ 0 ∧ c₂ ≠ 0 ∧ c₁ • evalHurwitzQuat w₁ = c₂ • evalHurwitzQuat w₂) →
+      w₁ = w₂) := by
   sorry
 
-theorem hurwitz_hensel_tower_and_3adic_strong_approx (p : ℕ) [Fact (Nat.Prime p)] (hp : p ≥ 5) :
+theorem hurwitz_hensel_tower_and_mod5_surjection (p : ℕ) [Fact (Nat.Prime p)] (hp : p ≥ 5) :
     (356989 * 356989 + 2) % (3 ^ 12) = 0 ∧
     356989 % 9 = 4 ∧
     (4 * 144 = 576 ∧ 6 * 96 = 576 ∧ 384 / 8 = 48 ∧ 3072 / 64 = 48 ∧ 144 / 48 = 3 ∧ 9 + 10 = 19) ∧
-    Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 120 := by
+    Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 120 ∧
+    (∃ (R : Subring (Quaternion ℚ)) (φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 5)),
+      ((1 / 3 : ℚ) • (1 : Quaternion ℚ) ∈ R) ∧
+      (∀ m : Fin 4, hurwitzEdgeGenQ m ∈ R) ∧
+      ∃ (u₁ u₂ u₃ : R) (hd₁ : (φ u₁).det = 1) (hd₂ : (φ u₂).det = 1) (hd₃ : (φ u₃).det = 1),
+        u₁.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 1) ∧
+        u₂.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 2) ∧
+        u₃.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 3) ∧
+        Quaternion.normSq u₁.1 = 1 ∧ Quaternion.normSq u₂.1 = 1 ∧ Quaternion.normSq u₃.1 = 1 ∧
+        Subgroup.closure ({⟨φ u₁, hd₁⟩, ⟨φ u₂, hd₂⟩, ⟨φ u₃, hd₃⟩} :
+          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 5))) = ⊤) := by
   sorry
 
 end MorpheusPC2Challenge

@@ -1977,6 +1977,16 @@
             },
             {
               "module": "MorpheusPC2.TriadicWreath",
+              "decl": "MorpheusPC2.TriadicWreath.uttParityVal_uttToPerm",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.TriadicWreath",
               "decl": "MorpheusPC2.TriadicWreath.parityHom_surjective",
               "symbolic": false,
               "allowed_axioms": [
@@ -2605,7 +2615,7 @@
             },
             {
               "module": "MorpheusPC2.NauruSpectral",
-              "decl": "MorpheusPC2.NauruSpectral.nauru_prime_hexagon_dhar_witness",
+              "decl": "MorpheusPC2.NauruSpectral.nauru_divisorial_gonality_le_six",
               "symbolic": false,
               "allowed_axioms": [
                 "propext",
@@ -2633,7 +2643,7 @@
             "PC2-S04"
           ],
           "external_upstream": [],
-          "proved_in_lean": "Universal Mathlib4 unimodular SNF cokernel isomorphism & cardinality theorems instantiated directly on nauruReducedLaplacian, proving K(Y) ≃+ ZMod 5^3 x ZMod 30 x ZMod 120 x ZMod 360 with Nat.card = 162,000,000 = 2^7 * 3^4 * 5^6, plus constructive Dhar burning witness D_hex proving gon(Y) <= 6.",
+          "proved_in_lean": "Universal Mathlib4 unimodular SNF cokernel isomorphism & cardinality theorems instantiated directly on nauruReducedLaplacian, proving K(Y) ≃+ ZMod 5^3 x ZMod 30 x ZMod 120 x ZMod 360 with Nat.card = 162,000,000 = 2^7 * 3^4 * 5^6, plus textbook Baker-Norine divisorial gonality upper bound HasDivisorialGonalityAtMost nauruGraph 6 via explicit Laplacian chip-firing certificates.",
           "bridge_boundary": "Exhaustive Dhar burning lower bound across all 20,474 effective divisors of degrees 2..5 (gon(Y) >= 6) and all 39 involutions of Aut(Y) (non-hyperellipticity) are verified independently in Python (D4, D5) and Rust (test_d4, test_d2)."
         },
         {
@@ -2886,7 +2896,7 @@
           "env": "theorem",
           "number": "5.3",
           "title": "Complete Rational Arithmetic Classification x in {1/2, 3/2, 5/2} inside B_3 and B_5",
-          "tier": "F1_symbolic_mathlib",
+          "tier": "F2_kernel_cert_plus_3plane",
           "zero_mathlib_lean": [
             {
               "module": "TriadicNauru.Core",
@@ -2979,8 +2989,8 @@
             "PC2-S08"
           ],
           "external_upstream": [],
-          "proved_in_lean": "Complete universal Tier F1 Mathlib4 proof of the real definite window 0 < x < 3 (D_b < 0), full rational uniqueness x in {1/2, 3/2, 5/2} over Q (eliminating all odd denominators by exact prime divisibility), explicit quaternion witnesses in B_3 and B_5 for all three arithmetic points, non-arithmetic witness x = 9/2, and 2-adic Hensel root q = 38 (mod 64).",
-          "bridge_boundary": "Closed end-to-end in Mathlib4 for rational uniqueness and explicit amalgam witnesses; 200-bit 2-adic Hensel precision cross-checked in Python (D6) and Rust."
+          "proved_in_lean": "Universal Tier F1 Mathlib4 proof of the real definite window 0 < x < 3 (D_b < 0), 3-part rational arithmetic classification on Q (unconditional tau(gamma_6) in Z[1/2] => x.den = 2^k, derived 2 | x.den and not (4 | x.den) directly from the 2-adic Lame family lameMatT p u * lameMatA Q, and bidirectional iff characterization x in {1/2, 3/2, 5/2}), explicit B_3/B_5 quaternion witnesses, non-arithmetic x = 9/2, and 2-adic Hensel root q = 38 (mod 64).",
+          "bridge_boundary": "Takeuchi / Borel-Harish-Chandra arithmeticity of discrete lattices in PGL_2(Q_2) is cited from classical literature; 200-bit 2-adic Hensel precision is cross-checked in Python (D6) and Rust."
         },
         {
           "id": "PC2-S10",
@@ -3094,7 +3104,77 @@
             },
             {
               "module": "MorpheusPC2.CongruenceTwinDuality",
-              "decl": "MorpheusPC2.CongruenceTwinDuality.strong_approx_SL2_prime_bounds",
+              "decl": "MorpheusPC2.CongruenceTwinDuality.card_SL2_zmod_prime_bounds",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.CongruenceTwinDuality",
+              "decl": "MorpheusPC2.CongruenceTwinDuality.sl2_eq_closure_elementary",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.CongruenceTwinDuality",
+              "decl": "MorpheusPC2.CongruenceTwinDuality.ratToZMod_add",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.CongruenceTwinDuality",
+              "decl": "MorpheusPC2.CongruenceTwinDuality.ratToZMod_mul",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.CongruenceTwinDuality",
+              "decl": "MorpheusPC2.CongruenceTwinDuality.not_dvd_den_of_mul",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.CongruenceTwinDuality",
+              "decl": "MorpheusPC2.CongruenceTwinDuality.ratToZMod_eq_of_mul",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.CongruenceTwinDuality",
+              "decl": "MorpheusPC2.CongruenceTwinDuality.ratToZMod_eq_val_of_mul",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusPC2.CongruenceTwinDuality",
+              "decl": "MorpheusPC2.CongruenceTwinDuality.sl2_zmod_prime_bounds_and_mod3_surjection",
               "symbolic": true,
               "allowed_axioms": [
                 "propext",
@@ -3132,8 +3212,8 @@
             "PC2-S09"
           ],
           "external_upstream": [],
-          "proved_in_lean": "Universal Mathlib4 proofs of algebraic twin duality tau((jt)a) + tau(ta) = 3 on QuaternionAlgebra, universal finite-field |SL_2(F)| = q(q^2 - 1) Strong Approximation bounds for all primes p >= 5 and p >= 7, and B_5 maximal-order 4x4 Gram determinants (det = 25) & ZMod 5 ideal/unit-norm counts (25, 150).",
-          "bridge_boundary": "Schreier generator reduction images mod 3, 5, 7, 9, 25 and Strong Approximation theorem for SL_1(B_p) are verified in Python (D7) and Rust (test_d6_d7, test_d7b) alongside classical literature."
+          "proved_in_lean": "Universal Mathlib4 proofs of algebraic twin duality tau((jt)a) + tau(ta) = 3 on QuaternionAlgebra, universal finite-field |SL_2(F)| = q(q^2 - 1) & Steinberg generation SL_2(ZMod p) = <E_12, E_21>, genuine RingHom mod-3 reduction mapping B_5(5/2) norm-1 elements surjectively onto SL_2(ZMod 3), and genuine rank-4 B_5 maximal-order Subrings O_52, O_12 <= H[Q, -3, -5] with actual star-Gram det = 25, genuine two-sided ramified ideal P_5 = b*O_5 = O_5*b with P_5^2 <= 5*O_5, normalizers, and mod-5 counts (25, 150) computed directly from qNrd.",
+          "bridge_boundary": "Adelic Strong Approximation for SL_1(B_p) is cited from classical literature; Schreier generator reduction images mod 5, 7, 9, 25, and P_5 are verified independently in Python (D7) and Rust (test_d6_d7, test_d7b)."
         },
         {
           "id": "PC2-S12",
@@ -3336,7 +3416,7 @@
             "PC2-S05"
           ],
           "external_upstream": [],
-          "proved_in_lean": "Full Mathlib4 proofs of |Dic6|=24 & unique involution x^6, 4-regular bipartite Z with K_{4,4} quotient, exact 24x24 charpoly with (X^2-3)^4 & 3-adic Bass-Ihara with (1+3X^2+9X^4)^4, real Ramanujan 3 < 2*sqrt(3) & NEG-M21 tau(w_4)=1156/81 > 4, literal AddEquiv K(Z) (Nat.card = 429,923,020,800), and constructive Dhar gon(Z) <= 8 & C_6 projection.",
+          "proved_in_lean": "Full Mathlib4 proofs of |Dic6|=24 & unique involution x^6, 4-regular bipartite Z with K_{4,4} quotient, exact 24x24 charpoly with (X^2-3)^4 & 3-adic Bass-Ihara with (1+3X^2+9X^4)^4, real Ramanujan 3 < 2*sqrt(3) & NEG-M21 tau(w_4)=1156/81 > 4, literal AddEquiv K(Z) (Nat.card = 429,923,020,800), and textbook Baker-Norine divisorial gonality upper bound HasDivisorialGonalityAtMost dic6Graph 8 & C_6 projection.",
           "bridge_boundary": "Exhaustive 18-graph 4-regular Dic6 enumeration, 43-involution beta_1 distribution, and exhaustive 157,166-divisor Dhar burning lower bound (gon(Z) >= 8) are verified independently in Python (D9) and Rust (test_d9b)."
         },
         {
@@ -3431,7 +3511,7 @@
             },
             {
               "module": "MorpheusPC2.HurwitzDic6",
-              "decl": "MorpheusPC2.HurwitzDic6.hurwitz_hensel_tower_and_3adic_strong_approx",
+              "decl": "MorpheusPC2.HurwitzDic6.hurwitz_hensel_tower_and_mod5_surjection",
               "symbolic": true,
               "allowed_axioms": [
                 "propext",
@@ -3460,8 +3540,8 @@
             "PC2-S13"
           ],
           "external_upstream": [],
-          "proved_in_lean": "Full Mathlib4 proofs of Hurwitz B_2 = Quaternion Q amalgam, corrected length-4 relator w_4 = 5+6i-2j+4k (S_W = 4/9) & falsifier F33, genuine RingHom hurwitzMod3Hom, universal all-lengths Bruhat-Tits T_4 freeness on Quaternion Z, Hensel 356989^2 + 2 = 0 (mod 3^12), tower index 576 (NEG-M22), and universal p >= 5 |SL_2(F_p)| >= 120 Strong Approximation.",
-          "bridge_boundary": "Exhaustive enumeration of all 32 surjections Gamma_3 ->> Aut(Z), mod-4/8/16/5 congruence closures, constructive normality q_{x^4} in H_8, and universal K_{4,4} double-coset quotient across all 32/32 surjections are verified independently in Python (D11) and Rust (test_d11)."
+          "proved_in_lean": "Full Mathlib4 proofs of Hurwitz B_2 = Quaternion Q amalgam, corrected length-4 relator w_4 = 5+6i-2j+4k (S_W = 4/9) & falsifier F33, genuine RingHom hurwitzMod3Hom, universal all-lengths Bruhat-Tits T_4 projective non-scalarity and projective word injectivity on Quaternion Z, Hensel 356989^2 + 2 = 0 (mod 3^12), tower index 576 (NEG-M22), universal p >= 5 |SL_2(F_p)| >= 120, and genuine RingHom mod-5 surjection mapping three norm-1 even-length T_4 elements onto SL_2(ZMod 5).",
+          "bridge_boundary": "Adelic Strong Approximation is cited from classical literature; exhaustive enumeration of all 32 surjections Gamma_3 ->> Aut(Z), mod-4/8/16/5 congruence closures, constructive normality q_{x^4} in H_8, and universal K_{4,4} double-coset quotient across all 32/32 surjections are verified independently in Python (D11) and Rust (test_d11)."
         },
         {
           "id": "PC2-S15",
@@ -3505,7 +3585,7 @@
             },
             {
               "module": "MorpheusPC2.HurwitzDic6",
-              "decl": "MorpheusPC2.HurwitzDic6.hurwitz_hensel_tower_and_3adic_strong_approx",
+              "decl": "MorpheusPC2.HurwitzDic6.hurwitz_hensel_tower_and_mod5_surjection",
               "symbolic": true,
               "allowed_axioms": [
                 "propext",
