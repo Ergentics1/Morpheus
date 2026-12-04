@@ -6,6 +6,8 @@
 //! (JWR) gate, and keyed `SplitMix64` / `FNV-1a64` seam cross-checked bit-for-bit
 //! against `tests/lexicon_audit.py`.
 
+#![forbid(unsafe_code)]
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};

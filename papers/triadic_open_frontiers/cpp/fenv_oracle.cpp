@@ -219,6 +219,260 @@ Poly7 trim_poly(const Poly7& p) {
     return out;
 }
 
+struct SturmBigI {
+    static constexpr int MAXL = 32;
+    uint32_t d[MAXL]{};
+    int len = 0;
+    bool neg = false;
+
+    void trim() {
+        while (len > 0 && d[len - 1] == 0U) --len;
+        if (len == 0) neg = false;
+    }
+    bool is_zero() const { return len == 0; }
+    static SturmBigI from_i128(i128 v) {
+        SturmBigI r{};
+        if (v == 0) return r;
+        unsigned __int128 u = 0;
+        if (v < 0) {
+            r.neg = true;
+            u = static_cast<unsigned __int128>(-(v + 1)) + 1U;
+        } else {
+            u = static_cast<unsigned __int128>(v);
+        }
+        while (u != 0U && r.len < MAXL) {
+            r.d[r.len++] = static_cast<uint32_t>(u & 0xFFFFFFFFU);
+            u >>= 32;
+        }
+        r.trim();
+        return r;
+    }
+    static int cmp_abs(const SturmBigI& a, const SturmBigI& b) {
+        if (a.len != b.len) return a.len < b.len ? -1 : 1;
+        for (int i = a.len - 1; i >= 0; --i) {
+            if (a.d[i] != b.d[i]) return a.d[i] < b.d[i] ? -1 : 1;
+        }
+        return 0;
+    }
+    static SturmBigI add_abs(const SturmBigI& a, const SturmBigI& b) {
+        SturmBigI r{};
+        int n = a.len > b.len ? a.len : b.len;
+        uint64_t carry = 0;
+        for (int i = 0; i < n && i < MAXL; ++i) {
+            uint64_t av = i < a.len ? a.d[i] : 0U;
+            uint64_t bv = i < b.len ? b.d[i] : 0U;
+            uint64_t s = av + bv + carry;
+            r.d[i] = static_cast<uint32_t>(s & 0xFFFFFFFFULL);
+            carry = s >> 32;
+        }
+        r.len = n;
+        if (carry != 0ULL && r.len < MAXL) r.d[r.len++] = static_cast<uint32_t>(carry);
+        r.trim();
+        return r;
+    }
+    static SturmBigI sub_abs(const SturmBigI& a, const SturmBigI& b) {
+        SturmBigI r{};
+        uint64_t borrow = 0;
+        for (int i = 0; i < a.len; ++i) {
+            uint64_t av = a.d[i];
+            uint64_t bv = (i < b.len ? static_cast<uint64_t>(b.d[i]) : 0ULL) + borrow;
+            if (av >= bv) {
+                r.d[i] = static_cast<uint32_t>(av - bv);
+                borrow = 0;
+            } else {
+                r.d[i] = static_cast<uint32_t>((1ULL << 32) + av - bv);
+                borrow = 1;
+            }
+        }
+        r.len = a.len;
+        r.trim();
+        return r;
+    }
+    static SturmBigI add(const SturmBigI& a, const SturmBigI& b) {
+        if (a.is_zero()) return b;
+        if (b.is_zero()) return a;
+        if (a.neg == b.neg) {
+            SturmBigI r = add_abs(a, b);
+            r.neg = a.neg;
+            r.trim();
+            return r;
+        }
+        int c = cmp_abs(a, b);
+        if (c == 0) return SturmBigI{};
+        if (c > 0) {
+            SturmBigI r = sub_abs(a, b);
+            r.neg = a.neg;
+            r.trim();
+            return r;
+        }
+        SturmBigI r = sub_abs(b, a);
+        r.neg = b.neg;
+        r.trim();
+        return r;
+    }
+    static SturmBigI sub(const SturmBigI& a, const SturmBigI& b) {
+        SturmBigI nb = b;
+        if (!nb.is_zero()) nb.neg = !nb.neg;
+        return add(a, nb);
+    }
+    static SturmBigI mul(const SturmBigI& a, const SturmBigI& b) {
+        SturmBigI r{};
+        if (a.is_zero() || b.is_zero()) return r;
+        for (int i = 0; i < a.len; ++i) {
+            uint64_t carry = 0;
+            for (int j = 0; j < b.len && i + j < MAXL; ++j) {
+                uint64_t cur = r.d[i + j] + static_cast<uint64_t>(a.d[i]) * b.d[j] + carry;
+                r.d[i + j] = static_cast<uint32_t>(cur & 0xFFFFFFFFULL);
+                carry = cur >> 32;
+            }
+            if (carry != 0ULL && i + b.len < MAXL) {
+                uint64_t cur = r.d[i + b.len] + carry;
+                r.d[i + b.len] = static_cast<uint32_t>(cur & 0xFFFFFFFFULL);
+            }
+        }
+        r.len = (a.len + b.len < MAXL) ? (a.len + b.len) : MAXL;
+        r.neg = (a.neg != b.neg);
+        r.trim();
+        return r;
+    }
+    int bit_len() const {
+        if (len == 0) return 0;
+        uint32_t top = d[len - 1];
+        int b = 0;
+        while (top != 0U) { top >>= 1; ++b; }
+        return (len - 1) * 32 + b;
+    }
+    bool get_bit(int pos) const {
+        int li = pos / 32, bi = pos % 32;
+        if (li >= len) return false;
+        return ((d[li] >> bi) & 1U) != 0U;
+    }
+    void set_bit(int pos) {
+        int li = pos / 32, bi = pos % 32;
+        if (li >= MAXL) return;
+        d[li] |= (1U << bi);
+        if (li + 1 > len) len = li + 1;
+    }
+    void shl1_add_bit(bool bit) {
+        uint64_t carry = bit ? 1ULL : 0ULL;
+        for (int i = 0; i < len; ++i) {
+            uint64_t v = (static_cast<uint64_t>(d[i]) << 1) | carry;
+            d[i] = static_cast<uint32_t>(v & 0xFFFFFFFFULL);
+            carry = v >> 32;
+        }
+        if (carry != 0ULL && len < MAXL) d[len++] = static_cast<uint32_t>(carry);
+        trim();
+    }
+    static void div_rem_abs(const SturmBigI& a, const SturmBigI& b, SturmBigI& q, SturmBigI& r) {
+        q = SturmBigI{};
+        r = SturmBigI{};
+        SturmBigI bp = b;
+        bp.neg = false;
+        int bl = a.bit_len();
+        for (int i = bl - 1; i >= 0; --i) {
+            r.shl1_add_bit(a.get_bit(i));
+            if (cmp_abs(r, bp) >= 0) {
+                r = sub_abs(r, bp);
+                q.set_bit(i);
+            }
+        }
+        q.trim();
+        r.trim();
+    }
+    static SturmBigI gcd_abs(SturmBigI a, SturmBigI b) {
+        a.neg = false;
+        b.neg = false;
+        while (!b.is_zero()) {
+            SturmBigI q{}, r{};
+            div_rem_abs(a, b, q, r);
+            a = b;
+            b = r;
+        }
+        return a;
+    }
+    static SturmBigI div_exact_pos(const SturmBigI& a, const SturmBigI& g) {
+        SturmBigI q{}, r{};
+        div_rem_abs(a, g, q, r);
+        q.neg = a.neg;
+        q.trim();
+        return q;
+    }
+};
+
+struct BigPoly7 {
+    SturmBigI c[8];
+    int len = 0;
+};
+
+BigPoly7 trim_big_poly(const BigPoly7& p) {
+    int i = 0;
+    while (i < p.len && p.c[i].is_zero()) ++i;
+    BigPoly7 out{};
+    out.len = p.len - i;
+    for (int j = 0; j < out.len; ++j) out.c[j] = p.c[i + j];
+    return out;
+}
+
+SturmBigI big_poly_eval(const BigPoly7& p, const SturmBigI& x) {
+    SturmBigI v{};
+    for (int i = 0; i < p.len; ++i) v = SturmBigI::add(SturmBigI::mul(v, x), p.c[i]);
+    return v;
+}
+
+int sturm_count_open_big(const Poly7& p_in, i128 lo, i128 hi) {
+    BigPoly7 chain[8];
+    int clen = 0;
+    BigPoly7 p0{};
+    p0.len = p_in.len;
+    for (int i = 0; i < p_in.len; ++i) p0.c[i] = SturmBigI::from_i128(p_in.c[i]);
+    chain[clen++] = p0;
+    BigPoly7 dp{};
+    dp.len = p_in.len - 1;
+    for (int i = 0; i < dp.len; ++i) dp.c[i] = SturmBigI::from_i128(p_in.c[i] * (dp.len - i));
+    chain[clen++] = dp;
+    while (chain[clen - 1].len > 1) {
+        const BigPoly7& a = chain[clen - 2];
+        const BigPoly7& b = chain[clen - 1];
+        BigPoly7 rem = a;
+        SturmBigI lb = b.c[0];
+        int db = b.len - 1;
+        while (rem.len >= db + 1) {
+            SturmBigI lr = rem.c[0];
+            SturmBigI g_step = SturmBigI::gcd_abs(lr, lb);
+            SturmBigI abs_lb = lb;
+            abs_lb.neg = false;
+            SturmBigI mult = SturmBigI::div_exact_pos(abs_lb, g_step);
+            SturmBigI qmul_raw = lr;
+            if (lb.neg && !qmul_raw.is_zero()) qmul_raw.neg = !qmul_raw.neg;
+            SturmBigI qmul = SturmBigI::div_exact_pos(qmul_raw, g_step);
+            for (int i = 0; i < rem.len; ++i) rem.c[i] = SturmBigI::mul(rem.c[i], mult);
+            for (int j = 0; j < b.len; ++j) rem.c[j] = SturmBigI::sub(rem.c[j], SturmBigI::mul(qmul, b.c[j]));
+            rem = trim_big_poly(rem);
+        }
+        if (rem.len == 0) return -1;
+        SturmBigI g{};
+        for (int i = 0; i < rem.len; ++i) g = SturmBigI::gcd_abs(g, rem.c[i]);
+        for (int i = 0; i < rem.len; ++i) {
+            rem.c[i] = SturmBigI::div_exact_pos(rem.c[i], g);
+            if (!rem.c[i].is_zero()) rem.c[i].neg = !rem.c[i].neg;
+        }
+        chain[clen++] = rem;
+    }
+    auto sign_changes = [&](i128 x_val) {
+        SturmBigI x = SturmBigI::from_i128(x_val);
+        int prev = 0, ch = 0;
+        for (int k = 0; k < clen; ++k) {
+            SturmBigI v = big_poly_eval(chain[k], x);
+            if (v.is_zero()) continue;
+            int s = v.neg ? -1 : 1;
+            if (prev != 0 && s != prev) ++ch;
+            prev = s;
+        }
+        return ch;
+    };
+    return sign_changes(lo) - sign_changes(hi);
+}
+
 int sturm_count_open(const Poly7& p_in, i128 lo, i128 hi) {
     if (poly_eval(p_in, lo) == 0 || poly_eval(p_in, hi) == 0) return -1;
     Poly7 chain[8];
@@ -236,11 +490,29 @@ int sturm_count_open(const Poly7& p_in, i128 lo, i128 hi) {
         int db = b.len - 1;
         while (rem.len >= db + 1) {
             i128 lr = rem.c[0];
-            i128 mult = lb < 0 ? -lb : lb;
-            for (int i = 0; i < rem.len; ++i) rem.c[i] *= mult;
-            i128 qmul = lb > 0 ? lr : -lr;
-            for (int j = 0; j < b.len; ++j) rem.c[j] -= qmul * b.c[j];
+            i128 g_step = gcd128(lr, lb);
+            i128 mult = (lb < 0 ? -lb : lb) / g_step;
+            i128 qmul = (lb > 0 ? lr : -lr) / g_step;
+            for (int i = 0; i < rem.len; ++i) {
+                i128 prod = 0;
+                if (__builtin_mul_overflow(rem.c[i], mult, &prod)) return sturm_count_open_big(p_in, lo, hi);
+                rem.c[i] = prod;
+            }
+            for (int j = 0; j < b.len; ++j) {
+                i128 term = 0, diff = 0;
+                if (__builtin_mul_overflow(qmul, b.c[j], &term) || __builtin_sub_overflow(rem.c[j], term, &diff)) {
+                    return sturm_count_open_big(p_in, lo, hi);
+                }
+                rem.c[j] = diff;
+            }
             rem = trim_poly(rem);
+            if (rem.len > 0) {
+                i128 g_rem = 0;
+                for (int i = 0; i < rem.len; ++i) g_rem = gcd128(g_rem, rem.c[i]);
+                if (g_rem > 1) {
+                    for (int i = 0; i < rem.len; ++i) rem.c[i] /= g_rem;
+                }
+            }
         }
         if (rem.len == 0) return -1;
         i128 g = 0;
@@ -251,7 +523,14 @@ int sturm_count_open(const Poly7& p_in, i128 lo, i128 hi) {
     auto sign_changes = [&](i128 x) {
         int prev = 0, ch = 0;
         for (int k = 0; k < clen; ++k) {
-            i128 v = poly_eval(chain[k], x);
+            i128 v = 0;
+            for (int i = 0; i < chain[k].len; ++i) {
+                i128 prod = 0, sum = 0;
+                if (__builtin_mul_overflow(v, x, &prod) || __builtin_add_overflow(prod, chain[k].c[i], &sum)) {
+                    return -999;
+                }
+                v = sum;
+            }
             if (v == 0) continue;
             int s = v > 0 ? 1 : -1;
             if (prev != 0 && s != prev) ++ch;
@@ -259,7 +538,10 @@ int sturm_count_open(const Poly7& p_in, i128 lo, i128 hi) {
         }
         return ch;
     };
-    return sign_changes(lo) - sign_changes(hi);
+    int slo = sign_changes(lo);
+    int shi = sign_changes(hi);
+    if (slo == -999 || shi == -999) return sturm_count_open_big(p_in, lo, hi);
+    return slo - shi;
 }
 
 bool is_irred_lead3(const int64_t* p, int d) {

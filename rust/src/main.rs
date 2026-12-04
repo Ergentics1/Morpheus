@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use morpheus_rust::{
     cyclotomic::verify_theorem_3_4,
     swe_sweep::run_fourth_language_cross_oracle,

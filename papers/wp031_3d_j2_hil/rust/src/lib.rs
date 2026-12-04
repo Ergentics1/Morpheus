@@ -1,5 +1,7 @@
 //! Independent zero-crate Rust 1.100.0 verification library for Working Paper 031 (Horizon IB).
 
+#![forbid(unsafe_code)]
+
 pub const MU_E: f64 = 3.986004418e14;
 pub const R_E: f64 = 6_378_137.0;
 pub const J2_E: f64 = 1.08262668e-3;

@@ -1673,6 +1673,12 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
         errors.append("continuous-testing.yml missing correspondence_audit.py --self-test")
     if "tests/correspondence_cpp/correspondence_fenv.cpp" not in ct_text:
         errors.append("continuous-testing.yml missing freestanding C++20 correspondence_fenv.cpp check")
+    if "python3 tests/unsafe_audit.py --self-test" not in ct_text:
+        errors.append("continuous-testing.yml missing unsafe_audit.py --self-test")
+    if 'RUSTFLAGS="-F unsafe_code -D warnings"' not in ct_text:
+        errors.append('continuous-testing.yml missing RUSTFLAGS="-F unsafe_code -D warnings" lock')
+    if "-fsanitize=undefined -fno-sanitize-recover=all" not in ct_text:
+        errors.append("continuous-testing.yml missing C++20 UBSan (-fsanitize=undefined -fno-sanitize-recover=all) lock")
     lakefiles = find_files_pruned(ROOT, "lakefile.toml")
     for lf in lakefiles:
         proj_rel = lf.parent.relative_to(ROOT).as_posix()
@@ -1738,6 +1744,17 @@ def gate_ci15_correspondence_principle() -> Tuple[bool, str]:
     return correspondence_audit.run_self_test(check_md_file=True)
 
 
+def gate_ci16_forbid_unsafe_code() -> Tuple[bool, str]:
+    """CI-16: Five-language Forbid-Unsafe-Code audit (Rust, Lean 4, Python, C++20, Swift 6.4, CI locks & 6/6 traps)."""
+    sys.path.insert(0, str(ROOT / "tests"))
+    try:
+        import unsafe_audit  # type: ignore[import-not-found]
+    finally:
+        if sys.path and sys.path[0] == str(ROOT / "tests"):
+            sys.path.pop(0)
+    return unsafe_audit.run_self_test(check_md_file=True)
+
+
 def main() -> int:
     gates = [
         ("CI-1", "Data Model MANIFEST.sha256", gate_ci1_manifests),
@@ -1755,6 +1772,7 @@ def main() -> int:
         ("CI-13", "Workflow & release-asset synchronization", gate_ci13_workflow_release_sync),
         ("CI-14", "End-to-end formalization ledger & DAG", gate_ci14_end_to_end_formalization),
         ("CI-15", "End-to-end Correspondence Principle & error bounds", gate_ci15_correspondence_principle),
+        ("CI-16", "Five-language Forbid-Unsafe-Code enforcement", gate_ci16_forbid_unsafe_code),
     ]
     passed = 0
     print(f"Running Morpheus {len(gates)}-gate repository-wide content-integrity audit...")

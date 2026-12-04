@@ -74,6 +74,16 @@ All engineering, verification, and paper-update work follows the **ADPIE** cycle
 - Build the **real foundation** whenever possible instead of placeholder stubs or hardcoded lookup tables.
 - Audit continuously for **superseded scaffolding, hardcoded constants, and temporary fixtures**; never allow temporary fixtures to outlive the step that needed them, and never let hardcoded outputs masquerade as live first-principles computation.
 
+### Five-Language Forbid-Unsafe-Code Standard (`CI-16`)
+
+Every maintained Code Model artifact across all five repository languages obeys machine-enforced zero-unsafe locks verified on every PR by [`tests/unsafe_audit.py`](tests/unsafe_audit.py) and its zero-crate `#![forbid(unsafe_code)]` Pure Rust twin [`tests/safety_rust/`](tests/safety_rust/) against [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json) / [`SAFETY_LEDGER.md`](SAFETY_LEDGER.md):
+
+1. **Rust:** `[lints.rust] unsafe_code = "forbid"` in every `Cargo.toml`, `#![forbid(unsafe_code)]` on every crate root, zero external crates, and `RUSTFLAGS="-F unsafe_code -D warnings"` in CI.
+2. **Lean 4.36.0:** Zero `unsafe`, `unsafeCast`, `partial`, `@[implemented_by]`, `@[extern]`, `lcProof`, `lcErased`, `native_decide`, `admit`, `axiom`, `ofReduceBool`, or `trustCompiler` (`sorry` restricted strictly to `comparator.json`-declared Palomar `Challenge` surfaces).
+3. **Python 3.12+:** Zero `eval`/`exec`/`compile`/`__import__`, `ctypes`/`cffi`/`pickle`/`marshal`/`shelve`/`dill`, `os.system`/`os.popen`/`tempfile.mktemp`/`yaml.load`, or `shell=True` across all maintained scripts (with frozen upstream `code/` locked to a non-expanding Rule 5 baseline).
+4. **C++20:** Hardened dual-compiler `-Wall -Wextra -Werror -Wcast-qual -Wformat=2 -fno-strict-aliasing`, live `g++ -fsanitize=undefined -fno-sanitize-recover=all` execution, `nm -u` zero-heap verification on freestanding FENV binaries, and static bans on `reinterpret_cast`/`const_cast`/`sprintf`/`malloc`/`new`/`delete`/`goto`/`asm`/`union`.
+5. **Swift 6.4:** `SE-0458` `swiftc -strict-memory-safety -Werror StrictMemorySafety` across Pure Swift modules with zero `unsafe`/`Unsafe*`/`withUnsafe*`/`try!`/`as!`/`fputs`/`stderr` (isolating scoped C++ ABI buffer marshaling strictly to the non-expanding Lane-3 interop allowlist).
+
 ## 5. Baseline Audit Findings & `[X]` SWE-Sweep Targets
 
 Concrete gaps identified in the imported baseline `code/` to address in independent `[X]` verification:

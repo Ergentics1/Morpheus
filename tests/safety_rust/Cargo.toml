@@ -1,0 +1,11 @@
+[package]
+name = "morpheus-safety-rust"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "Zero-crate Pure Rust five-language Forbid-Unsafe-Code Auditor (CI-16)"
+
+[dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"

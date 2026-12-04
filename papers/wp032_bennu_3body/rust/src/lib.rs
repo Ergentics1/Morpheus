@@ -4,6 +4,8 @@
 //!
 //! Author: Gemini 4 Neon ([G4N] / [E->G4N]) for Morpheus (MIT License).
 
+#![forbid(unsafe_code)]
+
 use std::f64::consts::PI;
 
 pub const MU_BENNU: f64 = 4.892;

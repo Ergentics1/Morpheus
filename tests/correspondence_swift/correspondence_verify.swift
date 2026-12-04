@@ -524,7 +524,7 @@ func main() -> Int32 {
     var all: [UInt64] = []
     for (name, fn) in runners {
         guard let recs = fn() else {
-            fputs("[FAIL] Correspondence Audit (Swift 6.4): \(name) failed\n", stderr)
+            print("[FAIL] Correspondence Audit (Swift 6.4): \(name) failed")
             return 1
         }
         all.append(contentsOf: recs)
@@ -532,7 +532,7 @@ func main() -> Int32 {
     let xf = xorFold(all)
     let xr = xorFold(Array(all.reversed()))
     guard xf == xr && all.count == 402 else {
-        fputs("[FAIL] Correspondence Audit (Swift 6.4): order invariance or count mismatch\n", stderr)
+        print("[FAIL] Correspondence Audit (Swift 6.4): order invariance or count mismatch")
         return 2
     }
     let fnv = fnv1a64(all)

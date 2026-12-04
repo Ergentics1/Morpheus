@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use triadic_open_frontiers_rust::*;
 
 fn main() {

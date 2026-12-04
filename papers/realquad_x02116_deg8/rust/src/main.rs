@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use realquad_x02116_deg8_rust::{
     run_r1_frontier5_atlas_and_metabelian,
     run_r2_q33_mod8_packed_closure,

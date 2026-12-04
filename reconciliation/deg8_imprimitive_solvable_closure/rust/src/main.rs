@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use deg8_closure_verify::{
     run_r1_local_eisenstein, run_r2_fejer_riesz_bounds, run_r3_r4_full_52of52_closure,
     run_r5_solvable_primitive_8t25_8t36, run_r6_keyed_seams,

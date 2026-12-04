@@ -9,6 +9,8 @@
 //!     Original Theorem G6 (`[G4N]`) Gamma(alpha, alpha) dispersion & tail-leakage quadrature
 //!   - Keyed `SplitMix64` PRNG for bit-exact Python <-> Rust RCT seam replay.
 
+#![forbid(unsafe_code)]
+
 use std::f64::consts::PI;
 
 pub const SEED_WP035: u64 = 0x5750_3033_355F_4734; // ASCII "WP035_G4"

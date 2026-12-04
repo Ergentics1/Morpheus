@@ -1,0 +1,231 @@
+{
+  "schema_version": "1.0.0",
+  "policy_id": "MORPHEUS-FORBID-UNSAFE-5LANG",
+  "license": "CC-BY-4.0",
+  "title": "Morpheus Five-Language Forbid-Unsafe-Code Policy & Enforcement Contract (CI-16)",
+  "seed_hex": "0x8750c10520260016",
+  "languages": {
+    "rust": {
+      "gate_id": "S1_RUST",
+      "label": "Rust (Zero-Crate Pure Rust)",
+      "extensions": [".rs"],
+      "min_crates": 20,
+      "min_files": 62,
+      "zero_external_crates": true,
+      "require_manifest_forbid_unsafe": true,
+      "require_crate_root_forbid_unsafe": true,
+      "compiler_flags": "RUSTFLAGS=\"-F unsafe_code -D warnings\"",
+      "forbidden_tokens": [
+        "unsafe",
+        "transmute",
+        "transmute_copy",
+        "no_mangle"
+      ],
+      "forbidden_substrings_in_code": [
+        "std::ptr",
+        "core::ptr",
+        "std::ffi",
+        "core::ffi",
+        "allow(unsafe_code)",
+        "export_name"
+      ],
+      "forbidden_attributes": [
+        "link",
+        "export_name",
+        "no_mangle"
+      ]
+    },
+    "lean4": {
+      "gate_id": "S2_LEAN",
+      "label": "Lean 4.36.0 (Core Oracles & Mathlib4 Companions)",
+      "extensions": [".lean"],
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "min_projects": 19,
+      "min_files": 88,
+      "sorry_allowed_only_in_palomar_challenge": true,
+      "forbidden_tokens": [
+        "unsafe",
+        "unsafeCast",
+        "partial",
+        "implemented_by",
+        "lcProof",
+        "lcErased",
+        "native_decide",
+        "admit",
+        "axiom",
+        "ofReduceBool",
+        "trustCompiler"
+      ],
+      "forbidden_attributes": [
+        "extern",
+        "implemented_by"
+      ]
+    },
+    "python": {
+      "gate_id": "S3_PYTHON",
+      "label": "Python 3.12+ (Zero-Dependency Verification & Audit Suites)",
+      "extensions": [".py"],
+      "min_maintained_files": 38,
+      "forbidden_imports": [
+        "ctypes",
+        "cffi",
+        "pickle",
+        "_pickle",
+        "marshal",
+        "shelve",
+        "dill"
+      ],
+      "forbidden_calls": [
+        "eval",
+        "exec",
+        "compile",
+        "__import__"
+      ],
+      "forbidden_attr_calls": [
+        "os.system",
+        "os.popen",
+        "tempfile.mktemp",
+        "yaml.load",
+        "pickle.load",
+        "pickle.loads",
+        "marshal.load",
+        "marshal.loads"
+      ],
+      "forbid_subprocess_shell_true": true,
+      "legacy_baseline": {
+        "prefix": "code/",
+        "rule_ref": "AGENTS.md Rule 5 / METHODOLOGY.md §2.3 (immutable upstream baseline, strictly non-expanding)",
+        "max_files": 76,
+        "max_legacy_hits": 10
+      }
+    },
+    "cpp20": {
+      "gate_id": "S4_CPP",
+      "label": "C++20 (Freestanding Zero-Heap Hardware-FENV & ErgenticsCXX)",
+      "extensions": [".cpp", ".hpp", ".h", ".c"],
+      "min_files": 24,
+      "required_compiler_flags": [
+        "-std=c++20",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wcast-qual",
+        "-Wformat=2",
+        "-fno-strict-aliasing"
+      ],
+      "required_sanitizer_flags": [
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all"
+      ],
+      "zero_heap_symbol_ban": [
+        "malloc",
+        "calloc",
+        "realloc",
+        "free",
+        "_Znwm",
+        "_Znam"
+      ],
+      "forbidden_tokens": [
+        "reinterpret_cast",
+        "const_cast",
+        "gets",
+        "strcpy",
+        "strcat",
+        "sprintf",
+        "vsprintf",
+        "scanf",
+        "sscanf",
+        "fscanf",
+        "strtok",
+        "atoi",
+        "atol",
+        "atof",
+        "tmpnam",
+        "mktemp",
+        "malloc",
+        "calloc",
+        "realloc",
+        "free",
+        "alloca",
+        "system",
+        "popen",
+        "longjmp",
+        "setjmp",
+        "goto",
+        "asm",
+        "__asm__",
+        "union",
+        "launder",
+        "new",
+        "delete"
+      ]
+    },
+    "swift6": {
+      "gate_id": "S5_SWIFT",
+      "label": "Swift 6.4 (SE-0458 Strict Memory Safety + Isolated C++ ABI Boundary)",
+      "extensions": [".swift"],
+      "min_files": 17,
+      "min_pure_files": 13,
+      "compiler_flags": [
+        "-strict-memory-safety",
+        "-Werror",
+        "StrictMemorySafety"
+      ],
+      "pure_forbidden_tokens": [
+        "unsafe",
+        "UnsafePointer",
+        "UnsafeMutablePointer",
+        "UnsafeRawPointer",
+        "UnsafeMutableRawPointer",
+        "UnsafeBufferPointer",
+        "UnsafeMutableBufferPointer",
+        "UnsafeRawBufferPointer",
+        "UnsafeMutableRawBufferPointer",
+        "unsafeBitCast",
+        "Unmanaged",
+        "OpaquePointer",
+        "withoutActuallyEscaping",
+        "fputs",
+        "stderr",
+        "stdout"
+      ],
+      "pure_forbidden_prefixes": [
+        "withUnsafe"
+      ],
+      "forbidden_operators": [
+        "try!",
+        "as!"
+      ],
+      "forbidden_annotations": [
+        "nonisolated(unsafe)",
+        "@unchecked Sendable"
+      ],
+      "ffi_allowed_tokens": [
+        "withUnsafeBufferPointer",
+        "withUnsafeMutableBufferPointer"
+      ],
+      "ffi_interop_allowlist": {
+        "swiftpp/Sources/ErgenticsInterop/TripleCheck.swift": 15,
+        "swiftpp/Tests/DeterministicTests/DeterministicTests.swift": 1,
+        "swiftpp/Tests/RuntimeTests/RuntimeTests.swift": 5,
+        "swiftpp/Tests/SeamTests/SeamTests.swift": 1
+      }
+    }
+  },
+  "ci_enforcement": {
+    "workflow_file": ".github/workflows/continuous-testing.yml",
+    "cmake_file": "swiftpp/CMakeLists.txt",
+    "required_workflow_snippets": [
+      "RUSTFLAGS=\"-F unsafe_code -D warnings\"",
+      "-Wcast-qual -Wformat=2 -fno-strict-aliasing",
+      "-fsanitize=undefined -fno-sanitize-recover=all",
+      "-strict-memory-safety -Werror StrictMemorySafety",
+      "python3 tests/unsafe_audit.py --self-test",
+      "tests/safety_rust/Cargo.toml",
+      "sorryAx|Lean\\.ofReduceBool"
+    ],
+    "required_cmake_snippets": [
+      "-Wall -Wextra -Werror -Wcast-qual -Wformat=2 -fno-strict-aliasing"
+    ]
+  }
+}

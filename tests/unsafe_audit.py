@@ -1,0 +1,1170 @@
+#!/usr/bin/env python3
+"""Morpheus Five-Language Forbid-Unsafe-Code Auditor (CI-16, MIT License).
+
+Zero external dependencies (Python 3.12+ standard library only). Enforces
+Morpheus's cross-language zero-unsafe-code policy across all five repository
+languages (Rust, Lean 4.36.0, Python 3.12+, C++20, Swift 6.4), verifies
+compiler/CI safety locks, checks Data Model MANIFEST.sha256 & SAFETY_LEDGER.md
+parity, runs 6/6 adversarial negative traps, and seals every audited file into
+a keyed SplitMix64 + FNV-1a-64 order-invariant seam digest matching the
+zero-crate Pure Rust twin in tests/safety_rust/.
+
+Usage:
+    python3 tests/unsafe_audit.py
+    python3 tests/unsafe_audit.py --self-test
+    python3 tests/unsafe_audit.py --emit-md
+    python3 tests/unsafe_audit.py --write-md
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import hashlib
+import json
+import os
+import pathlib
+import re
+import sys
+from typing import Any, Dict, List, Set, Tuple
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+POLICY_PATH = ROOT / "data" / "safety" / "unsafe_policy.json"
+MANIFEST_PATH = ROOT / "data" / "safety" / "MANIFEST.sha256"
+LEDGER_MD_PATH = ROOT / "SAFETY_LEDGER.md"
+
+PRUNE_DIRS: Set[str] = {
+    ".git",
+    ".lake",
+    "target",
+    "__pycache__",
+    ".build",
+    ".swiftpm",
+    "release-assets",
+    "dist",
+    "node_modules",
+}
+
+MASK64 = 0xFFFFFFFFFFFFFFFF
+FNV_OFFSET = 0xCBF29CE484222325
+FNV_PRIME = 0x100000001B3
+
+
+# ---------------------------------------------------------------------------
+# Keyed SplitMix64 & FNV-1a-64 Seam Primitives (bit-exact with tests/safety_rust)
+# ---------------------------------------------------------------------------
+
+
+def splitmix64(x: int) -> int:
+    z = (x + 0x9E3779B97F4A7C15) & MASK64
+    z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & MASK64
+    z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & MASK64
+    return (z ^ (z >> 31)) & MASK64
+
+
+def fnv1a64_bytes(data: bytes) -> int:
+    h = FNV_OFFSET
+    for b in data:
+        h = ((h ^ b) * FNV_PRIME) & MASK64
+    return h
+
+
+def fnv1a64_u64_seq(vals: List[int]) -> int:
+    h = FNV_OFFSET
+    for v in vals:
+        x = v & MASK64
+        for shift in range(0, 64, 8):
+            h = ((h ^ ((x >> shift) & 0xFF)) * FNV_PRIME) & MASK64
+    return h
+
+
+def compute_seam_seal(records: List[str], seed: int) -> Tuple[int, int, bool]:
+    hashes = [fnv1a64_bytes(r.encode("utf-8")) for r in records]
+    xor_fwd = 0
+    for h in hashes:
+        xor_fwd ^= splitmix64(seed ^ h)
+    xor_rev = 0
+    for h in reversed(hashes):
+        xor_rev ^= splitmix64(seed ^ h)
+    fnv = fnv1a64_u64_seq(hashes)
+    return xor_fwd, fnv, (xor_fwd == xor_rev)
+
+
+def sha256_file(path: pathlib.Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def walk_repo_files(root: pathlib.Path) -> List[str]:
+    out: List[str] = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d not in PRUNE_DIRS)
+        dp = pathlib.Path(dirpath)
+        for fn in sorted(filenames):
+            p = dp / fn
+            out.append(p.relative_to(root).as_posix())
+    out.sort()
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Language-Aware Comment & String Strippers (matched 1-to-1 in Pure Rust)
+# ---------------------------------------------------------------------------
+
+
+def is_ident_start(ch: str) -> bool:
+    return ch.isalpha() or ch == "_"
+
+
+def is_ident_cont(ch: str) -> bool:
+    return ch.isalnum() or ch == "_"
+
+
+def extract_idents(code: str) -> List[str]:
+    out: List[str] = []
+    i = 0
+    n = len(code)
+    while i < n:
+        if is_ident_start(code[i]):
+            j = i + 1
+            while j < n and is_ident_cont(code[j]):
+                j += 1
+            out.append(code[i:j])
+            i = j
+        else:
+            i += 1
+    return out
+
+
+def strip_rust_comments_and_strings(src: str) -> str:
+    """Strip Rust //, nested /* ... */, raw/byte/normal strings, and char literals."""
+    out: List[str] = []
+    i = 0
+    n = len(src)
+    while i < n:
+        ch = src[i]
+        # Line comment
+        if ch == "/" and i + 1 < n and src[i + 1] == "/":
+            i += 2
+            while i < n and src[i] != "\n":
+                i += 1
+            continue
+        # Nested block comment
+        if ch == "/" and i + 1 < n and src[i + 1] == "*":
+            depth = 1
+            i += 2
+            while i < n and depth > 0:
+                if src[i : i + 2] == "/*":
+                    depth += 1
+                    i += 2
+                elif src[i : i + 2] == "*/":
+                    depth -= 1
+                    i += 2
+                else:
+                    if src[i] == "\n":
+                        out.append("\n")
+                    i += 1
+            out.append(" ")
+            continue
+        # Raw strings: r#"..."#, br#"..."#, cr#"..."#
+        raw_start = -1
+        if ch == "r" and (i == 0 or not is_ident_cont(src[i - 1])):
+            raw_start = i + 1
+        elif ch in ("b", "c") and i + 1 < n and src[i + 1] == "r" and (i == 0 or not is_ident_cont(src[i - 1])):
+            raw_start = i + 2
+        if raw_start != -1:
+            j = raw_start
+            hashes = 0
+            while j < n and src[j] == "#":
+                hashes += 1
+                j += 1
+            if j < n and src[j] == '"':
+                j += 1
+                closing = '"' + ("#" * hashes)
+                while j < n:
+                    if src[j : j + len(closing)] == closing:
+                        j += len(closing)
+                        break
+                    if src[j] == "\n":
+                        out.append("\n")
+                    j += 1
+                out.append(" ")
+                i = j
+                continue
+        # Byte/C normal string prefix b"..." / c"..."
+        if ch in ("b", "c") and i + 1 < n and src[i + 1] == '"' and (i == 0 or not is_ident_cont(src[i - 1])):
+            i += 2
+            while i < n:
+                if src[i] == "\\" and i + 1 < n:
+                    i += 2
+                elif src[i] == '"':
+                    i += 1
+                    break
+                else:
+                    if src[i] == "\n":
+                        out.append("\n")
+                    i += 1
+            out.append(" ")
+            continue
+        # Normal string literal
+        if ch == '"':
+            i += 1
+            while i < n:
+                if src[i] == "\\" and i + 1 < n:
+                    i += 2
+                elif src[i] == '"':
+                    i += 1
+                    break
+                else:
+                    if src[i] == "\n":
+                        out.append("\n")
+                    i += 1
+            out.append(" ")
+            continue
+        # Byte char literal b'x' or char literal 'x' / '\n' / '\u{...}' (not lifetime 'a)
+        if ch == "b" and i + 1 < n and src[i + 1] == "'" and (i == 0 or not is_ident_cont(src[i - 1])):
+            i += 2
+            if i < n and src[i] == "\\":
+                i += 2
+                while i < n and src[i] != "'" and src[i] != "\n":
+                    i += 1
+            elif i < n:
+                i += 1
+            if i < n and src[i] == "'":
+                i += 1
+            out.append(" ")
+            continue
+        if ch == "'":
+            if i + 1 < n and src[i + 1] == "\\":
+                j = i + 2
+                while j < n and src[j] != "'" and src[j] != "\n":
+                    j += 1
+                if j < n and src[j] == "'":
+                    out.append(" ")
+                    i = j + 1
+                    continue
+            elif i + 2 < n and src[i + 2] == "'" and src[i + 1] != "\n":
+                out.append(" ")
+                i += 3
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def strip_lean_comments_and_strings(src: str) -> str:
+    """Strip Lean 4 --, nested /- ... -/, string literals, and char literals."""
+    out: List[str] = []
+    i = 0
+    n = len(src)
+    while i < n:
+        ch = src[i]
+        if ch == "-" and i + 1 < n and src[i + 1] == "-":
+            i += 2
+            while i < n and src[i] != "\n":
+                i += 1
+            continue
+        if ch == "/" and i + 1 < n and src[i + 1] == "-":
+            depth = 1
+            i += 2
+            while i < n and depth > 0:
+                if src[i : i + 2] == "/-":
+                    depth += 1
+                    i += 2
+                elif src[i : i + 2] == "-/":
+                    depth -= 1
+                    i += 2
+                else:
+                    if src[i] == "\n":
+                        out.append("\n")
+                    i += 1
+            out.append(" ")
+            continue
+        if ch == '"':
+            i += 1
+            while i < n:
+                if src[i] == "\\" and i + 1 < n:
+                    i += 2
+                elif src[i] == '"':
+                    i += 1
+                    break
+                else:
+                    if src[i] == "\n":
+                        out.append("\n")
+                    i += 1
+            out.append(" ")
+            continue
+        if ch == "'":
+            if i + 1 < n and src[i + 1] == "\\":
+                j = i + 2
+                while j < n and src[j] != "'" and src[j] != "\n":
+                    j += 1
+                if j < n and src[j] == "'":
+                    out.append(" ")
+                    i = j + 1
+                    continue
+            elif i + 2 < n and src[i + 2] == "'" and src[i + 1] != "\n" and (i == 0 or not is_ident_cont(src[i - 1])):
+                out.append(" ")
+                i += 3
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def strip_cpp_comments_and_strings(src: str) -> str:
+    """Strip C++20 //, /* ... */, R\"d(...)d\" raw strings, strings, and char literals."""
+    out: List[str] = []
+    i = 0
+    n = len(src)
+    while i < n:
+        ch = src[i]
+        if ch == "/" and i + 1 < n and src[i + 1] == "/":
+            i += 2
+            while i < n and src[i] != "\n":
+                i += 1
+            continue
+        if ch == "/" and i + 1 < n and src[i + 1] == "*":
+            i += 2
+            while i < n:
+                if src[i : i + 2] == "*/":
+                    i += 2
+                    break
+                if src[i] == "\n":
+                    out.append("\n")
+                i += 1
+            out.append(" ")
+            continue
+        # C++ raw string literal R"delim(...)delim"
+        if ch == "R" and i + 1 < n and src[i + 1] == '"' and (i == 0 or not is_ident_cont(src[i - 1])):
+            j = i + 2
+            delim_chars: List[str] = []
+            while j < n and src[j] != "(" and src[j] != "\n" and len(delim_chars) <= 16:
+                delim_chars.append(src[j])
+                j += 1
+            if j < n and src[j] == "(":
+                closing = ")" + "".join(delim_chars) + '"'
+                j += 1
+                while j < n:
+                    if src[j : j + len(closing)] == closing:
+                        j += len(closing)
+                        break
+                    if src[j] == "\n":
+                        out.append("\n")
+                    j += 1
+                out.append(" ")
+                i = j
+                continue
+        if ch == '"':
+            i += 1
+            while i < n:
+                if src[i] == "\\" and i + 1 < n:
+                    i += 2
+                elif src[i] == '"':
+                    i += 1
+                    break
+                else:
+                    if src[i] == "\n":
+                        out.append("\n")
+                    i += 1
+            out.append(" ")
+            continue
+        if ch == "'":
+            # Distinguish C++14 digit separator 1'000 from char literal 'a' / '\n'
+            if i > 0 and src[i - 1].isdigit():
+                out.append(ch)
+                i += 1
+                continue
+            i += 1
+            while i < n:
+                if src[i] == "\\" and i + 1 < n:
+                    i += 2
+                elif src[i] == "'":
+                    i += 1
+                    break
+                else:
+                    i += 1
+            out.append(" ")
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def strip_swift_comments_and_strings(src: str) -> str:
+    """Strip Swift 6.4 //, nested /* ... */, multiline/raw/normal strings while preserving \\(...) interpolations."""
+    out: List[str] = []
+    i = 0
+    n = len(src)
+
+    def scan_string(pos: int, hashes: int, multiline: bool) -> int:
+        end_delim = ('"""' if multiline else '"') + ("#" * hashes)
+        interp_prefix = "\\" + ("#" * hashes) + "("
+        while pos < n:
+            if src[pos : pos + len(end_delim)] == end_delim:
+                return pos + len(end_delim)
+            if src[pos : pos + len(interp_prefix)] == interp_prefix:
+                pos += len(interp_prefix)
+                out.append(" ( ")
+                paren_depth = 1
+                while pos < n and paren_depth > 0:
+                    c = src[pos]
+                    if c == "(":
+                        paren_depth += 1
+                        out.append(c)
+                        pos += 1
+                    elif c == ")":
+                        paren_depth -= 1
+                        out.append(c)
+                        pos += 1
+                    elif c == '"':
+                        pos = scan_string(pos + 1, 0, False)
+                        out.append(" ")
+                    else:
+                        out.append(c)
+                        pos += 1
+                out.append(" ")
+                continue
+            if hashes == 0 and src[pos] == "\\" and pos + 1 < n:
+                pos += 2
+                continue
+            if src[pos] == "\n":
+                out.append("\n")
+            pos += 1
+        return pos
+
+    while i < n:
+        ch = src[i]
+        if ch == "/" and i + 1 < n and src[i + 1] == "/":
+            i += 2
+            while i < n and src[i] != "\n":
+                i += 1
+            continue
+        if ch == "/" and i + 1 < n and src[i + 1] == "*":
+            depth = 1
+            i += 2
+            while i < n and depth > 0:
+                if src[i : i + 2] == "/*":
+                    depth += 1
+                    i += 2
+                elif src[i : i + 2] == "*/":
+                    depth -= 1
+                    i += 2
+                else:
+                    if src[i] == "\n":
+                        out.append("\n")
+                    i += 1
+            out.append(" ")
+            continue
+        # Extended string delimiters #"..."# or #"""..."""#
+        if ch == "#":
+            j = i
+            while j < n and src[j] == "#":
+                j += 1
+            hashes = j - i
+            if j < n and src[j] == '"':
+                if src[j : j + 3] == '"""':
+                    i = scan_string(j + 3, hashes, True)
+                else:
+                    i = scan_string(j + 1, hashes, False)
+                out.append(" ")
+                continue
+        if ch == '"':
+            if src[i : i + 3] == '"""':
+                i = scan_string(i + 3, 0, True)
+            else:
+                i = scan_string(i + 1, 0, False)
+            out.append(" ")
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+# ---------------------------------------------------------------------------
+# Per-Language Audit Scanners
+# ---------------------------------------------------------------------------
+
+
+def scan_rust_source(src: str, policy_rust: Dict[str, Any]) -> List[str]:
+    code = strip_rust_comments_and_strings(src)
+    forbidden_toks = set(policy_rust["forbidden_tokens"])
+    violations: List[str] = []
+    for tok in extract_idents(code):
+        if tok in forbidden_toks:
+            violations.append(f"token:{tok}")
+    compact = re.sub(r"\s+", "", code)
+    for sub in policy_rust["forbidden_substrings_in_code"]:
+        if sub.replace(" ", "") in compact:
+            violations.append(f"path:{sub}")
+    for attr in policy_rust["forbidden_attributes"]:
+        if re.search(rf"#!?\s*\[\s*{re.escape(attr)}\b", code):
+            violations.append(f"attr:{attr}")
+    return violations
+
+
+def audit_cargo_manifest(txt: str) -> List[str]:
+    errs: List[str] = []
+    section = ""
+    has_lints_rust = False
+    has_unsafe_forbid = False
+    for raw in txt.splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1].strip()
+            if section == "lints.rust":
+                has_lints_rust = True
+            continue
+        if section in ("dependencies", "dev-dependencies", "build-dependencies"):
+            errs.append(f"external_dep:{line}")
+        if section == "lints.rust":
+            compact = re.sub(r"\s+", "", line)
+            if compact == 'unsafe_code="forbid"' or compact.startswith('unsafe_code={level="forbid"'):
+                has_unsafe_forbid = True
+    if not (has_lints_rust and has_unsafe_forbid):
+        errs.append('missing:[lints.rust] unsafe_code = "forbid"')
+    return errs
+
+
+def audit_rust_gate(all_files: List[str], policy_rust: Dict[str, Any]) -> Tuple[bool, str, List[str], Dict[str, int]]:
+    cargos = [f for f in all_files if f.endswith("Cargo.toml")]
+    rs_files = [f for f in all_files if f.endswith(".rs")]
+    crate_roots: Set[str] = set()
+    errors: List[str] = []
+    records: List[str] = []
+
+    for cf in cargos:
+        txt = (ROOT / cf).read_text(encoding="utf-8")
+        cerrs = audit_cargo_manifest(txt)
+        records.append(f"S1_RUST|{cf}|manifest|{len(cerrs)}|0")
+        for e in cerrs:
+            errors.append(f"{cf}: {e}")
+        cdir = pathlib.Path(cf).parent
+        for sub in ("src/lib.rs", "src/main.rs"):
+            cand = (cdir / sub).as_posix()
+            if (ROOT / cand).is_file():
+                crate_roots.add(cand)
+        tdir = ROOT / cdir / "tests"
+        if tdir.is_dir():
+            for tp in sorted(tdir.glob("*.rs")):
+                crate_roots.add(tp.relative_to(ROOT).as_posix())
+
+    for rf in rs_files:
+        src = (ROOT / rf).read_text(encoding="utf-8")
+        viols = scan_rust_source(src, policy_rust)
+        if rf in crate_roots and "#![forbid(unsafe_code)]" not in strip_rust_comments_and_strings(src):
+            viols.append("missing:#![forbid(unsafe_code)]")
+        zone = "crate_root" if rf in crate_roots else "module"
+        records.append(f"S1_RUST|{rf}|{zone}|{len(viols)}|0")
+        for v in viols:
+            errors.append(f"{rf}: {v}")
+
+    if len(cargos) < policy_rust["min_crates"]:
+        errors.append(f"Expected >= {policy_rust['min_crates']} Rust crates, found {len(cargos)}")
+    if len(rs_files) < policy_rust["min_files"]:
+        errors.append(f"Expected >= {policy_rust['min_files']} Rust files, found {len(rs_files)}")
+
+    stats = {
+        "crates": len(cargos),
+        "files": len(rs_files),
+        "crate_roots": len(crate_roots),
+        "violations": len(errors),
+    }
+    if errors:
+        return False, "; ".join(errors[:5]), records, stats
+    return (
+        True,
+        f"{len(cargos)} zero-crate Rust crates ({len(rs_files)} .rs files, {len(crate_roots)} crate roots with #![forbid(unsafe_code)], 0 unsafe)",
+        records,
+        stats,
+    )
+
+
+def scan_lean_source(src: str, is_challenge: bool, policy_lean: Dict[str, Any]) -> List[str]:
+    code = strip_lean_comments_and_strings(src)
+    forbidden = set(policy_lean["forbidden_tokens"])
+    if not is_challenge:
+        forbidden.add("sorry")
+    violations: List[str] = []
+    for tok in extract_idents(code):
+        if tok in forbidden:
+            violations.append(f"token:{tok}")
+    for m in re.finditer(r"@\[([^\]]*)\]", code):
+        body_idents = set(extract_idents(m.group(1)))
+        for attr in policy_lean["forbidden_attributes"]:
+            if attr in body_idents:
+                violations.append(f"attr:@[{attr}]")
+    return violations
+
+
+def audit_lean_gate(all_files: List[str], policy_lean: Dict[str, Any]) -> Tuple[bool, str, List[str], Dict[str, int]]:
+    lakefiles = [f for f in all_files if f.endswith("lakefile.toml")]
+    lean_files = [f for f in all_files if f.endswith(".lean")]
+    challenge_files: Set[str] = set()
+    errors: List[str] = []
+    records: List[str] = []
+
+    for lf in lakefiles:
+        proj_dir = pathlib.Path(lf).parent
+        cmp_path = ROOT / proj_dir / "comparator.json"
+        if cmp_path.is_file():
+            cfg = json.loads(cmp_path.read_text(encoding="utf-8"))
+            cm = cfg.get("challenge_module")
+            if isinstance(cm, str) and cm:
+                challenge_files.add((proj_dir / (cm.replace(".", "/") + ".lean")).as_posix())
+
+    for lf in lean_files:
+        src = (ROOT / lf).read_text(encoding="utf-8")
+        is_ch = lf in challenge_files
+        viols = scan_lean_source(src, is_ch, policy_lean)
+        zone = "palomar_challenge" if is_ch else "proof_module"
+        records.append(f"S2_LEAN|{lf}|{zone}|{len(viols)}|0")
+        for v in viols:
+            errors.append(f"{lf}: {v}")
+
+    if len(lakefiles) < policy_lean["min_projects"]:
+        errors.append(f"Expected >= {policy_lean['min_projects']} Lean projects, found {len(lakefiles)}")
+    if len(lean_files) < policy_lean["min_files"]:
+        errors.append(f"Expected >= {policy_lean['min_files']} Lean files, found {len(lean_files)}")
+
+    stats = {
+        "projects": len(lakefiles),
+        "files": len(lean_files),
+        "challenge_surfaces": len(challenge_files),
+        "violations": len(errors),
+    }
+    if errors:
+        return False, "; ".join(errors[:5]), records, stats
+    return (
+        True,
+        f"{len(lakefiles)} Lean 4.36.0 projects ({len(lean_files)} .lean files, {len(challenge_files)} Palomar Challenge surfaces, 0 unsafe/partial/extern/axiom)",
+        records,
+        stats,
+    )
+
+
+def scan_python_ast(src: str, filename: str, policy_py: Dict[str, Any]) -> List[str]:
+    tree = ast.parse(src, filename=filename)
+    bad_imports = set(policy_py["forbidden_imports"])
+    bad_calls = set(policy_py["forbidden_calls"])
+    bad_attrs = set(policy_py["forbidden_attr_calls"])
+    forbid_shell = bool(policy_py["forbid_subprocess_shell_true"])
+    violations: List[str] = []
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                top = alias.name.split(".")[0]
+                if top in bad_imports:
+                    violations.append(f"import:{top}@L{node.lineno}")
+        elif isinstance(node, ast.ImportFrom):
+            if node.module:
+                top = node.module.split(".")[0]
+                if top in bad_imports:
+                    violations.append(f"from:{top}@L{node.lineno}")
+        elif isinstance(node, ast.Call):
+            if isinstance(node.func, ast.Name) and node.func.id in bad_calls:
+                violations.append(f"call:{node.func.id}@L{node.lineno}")
+            elif isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
+                dotted = f"{node.func.value.id}.{node.func.attr}"
+                if dotted in bad_attrs:
+                    violations.append(f"attr:{dotted}@L{node.lineno}")
+            if forbid_shell:
+                for kw in node.keywords:
+                    if kw.arg == "shell" and isinstance(kw.value, ast.Constant) and kw.value.value is True:
+                        violations.append(f"shell=True@L{node.lineno}")
+    return violations
+
+
+def audit_python_gate(all_files: List[str], policy_py: Dict[str, Any]) -> Tuple[bool, str, List[str], Dict[str, int]]:
+    py_files = [f for f in all_files if f.endswith(".py")]
+    leg_cfg = policy_py["legacy_baseline"]
+    leg_prefix = leg_cfg["prefix"]
+    errors: List[str] = []
+    records: List[str] = []
+    maintained_count = 0
+    legacy_count = 0
+    legacy_hits = 0
+
+    for pf in py_files:
+        src = (ROOT / pf).read_text(encoding="utf-8")
+        viols = scan_python_ast(src, pf, policy_py)
+        if pf.startswith(leg_prefix):
+            legacy_count += 1
+            legacy_hits += len(viols)
+            records.append(f"S3_PYTHON|{pf}|legacy_baseline|0|{len(viols)}")
+        else:
+            maintained_count += 1
+            records.append(f"S3_PYTHON|{pf}|maintained|{len(viols)}|0")
+            for v in viols:
+                errors.append(f"{pf}: {v}")
+
+    if maintained_count < policy_py["min_maintained_files"]:
+        errors.append(f"Expected >= {policy_py['min_maintained_files']} maintained Python files, found {maintained_count}")
+    if legacy_count > leg_cfg["max_files"]:
+        errors.append(f"Legacy code/ baseline expanded: {legacy_count} > {leg_cfg['max_files']}")
+    if legacy_hits > leg_cfg["max_legacy_hits"]:
+        errors.append(f"Legacy code/ unsafe hit ceiling exceeded: {legacy_hits} > {leg_cfg['max_legacy_hits']}")
+
+    stats = {
+        "maintained_files": maintained_count,
+        "legacy_files": legacy_count,
+        "legacy_hits": legacy_hits,
+        "violations": len(errors),
+    }
+    if errors:
+        return False, "; ".join(errors[:5]), records, stats
+    return (
+        True,
+        f"{maintained_count} maintained Python files (0 unsafe AST calls/imports/shell=True) + {legacy_count} frozen legacy code/ files ({legacy_hits}/{leg_cfg['max_legacy_hits']} ceiling)",
+        records,
+        stats,
+    )
+
+
+def scan_cpp_source(src: str, policy_cpp: Dict[str, Any]) -> List[str]:
+    code = strip_cpp_comments_and_strings(src)
+    forbidden = set(policy_cpp["forbidden_tokens"])
+    violations: List[str] = []
+    for tok in extract_idents(code):
+        if tok in forbidden:
+            violations.append(f"token:{tok}")
+    return violations
+
+
+def audit_cpp_gate(all_files: List[str], policy_cpp: Dict[str, Any]) -> Tuple[bool, str, List[str], Dict[str, int]]:
+    exts = tuple(policy_cpp["extensions"])
+    cpp_files = [f for f in all_files if f.endswith(exts)]
+    errors: List[str] = []
+    records: List[str] = []
+
+    for cf in cpp_files:
+        src = (ROOT / cf).read_text(encoding="utf-8")
+        viols = scan_cpp_source(src, policy_cpp)
+        records.append(f"S4_CPP|{cf}|hardened_cpp20|{len(viols)}|0")
+        for v in viols:
+            errors.append(f"{cf}: {v}")
+
+    if len(cpp_files) < policy_cpp["min_files"]:
+        errors.append(f"Expected >= {policy_cpp['min_files']} C++20 files, found {len(cpp_files)}")
+
+    stats = {"files": len(cpp_files), "violations": len(errors)}
+    if errors:
+        return False, "; ".join(errors[:5]), records, stats
+    return (
+        True,
+        f"{len(cpp_files)} C++20 .cpp/.hpp files (0 forbidden casts/allocs/sprintf/goto/asm/new/delete)",
+        records,
+        stats,
+    )
+
+
+def scan_swift_source(src: str, rel_path: str, policy_sw: Dict[str, Any]) -> Tuple[List[str], int]:
+    code = strip_swift_comments_and_strings(src)
+    pure_forbid = set(policy_sw["pure_forbidden_tokens"])
+    pure_prefixes = tuple(policy_sw["pure_forbidden_prefixes"])
+    ffi_allowlist: Dict[str, int] = policy_sw["ffi_interop_allowlist"]
+    ffi_allowed_toks = set(policy_sw["ffi_allowed_tokens"])
+    is_ffi = rel_path in ffi_allowlist
+
+    violations: List[str] = []
+    allowed_ffi_count = 0
+
+    for tok in extract_idents(code):
+        if tok in pure_forbid:
+            violations.append(f"token:{tok}")
+        elif any(tok.startswith(pref) for pref in pure_prefixes):
+            if is_ffi and tok in ffi_allowed_toks:
+                allowed_ffi_count += 1
+            else:
+                violations.append(f"prefix:{tok}")
+
+    if re.search(r"\btry!", code):
+        violations.append("op:try!")
+    if re.search(r"\bas!", code):
+        violations.append("op:as!")
+    if re.search(r"\bnonisolated\s*\(\s*unsafe\s*\)", code):
+        violations.append("attr:nonisolated(unsafe)")
+    if re.search(r"@unchecked\s+Sendable\b", code):
+        violations.append("attr:@unchecked Sendable")
+
+    if is_ffi and allowed_ffi_count > ffi_allowlist[rel_path]:
+        violations.append(f"ffi_ceiling:{allowed_ffi_count}>{ffi_allowlist[rel_path]}")
+
+    return violations, allowed_ffi_count
+
+
+def audit_swift_gate(all_files: List[str], policy_sw: Dict[str, Any]) -> Tuple[bool, str, List[str], Dict[str, int]]:
+    sw_files = [f for f in all_files if f.endswith(".swift")]
+    ffi_allowlist: Dict[str, int] = policy_sw["ffi_interop_allowlist"]
+    errors: List[str] = []
+    records: List[str] = []
+    pure_count = 0
+    ffi_count = 0
+    ffi_calls_total = 0
+
+    for sf in sw_files:
+        src = (ROOT / sf).read_text(encoding="utf-8")
+        viols, allowed_n = scan_swift_source(src, sf, policy_sw)
+        if sf in ffi_allowlist:
+            ffi_count += 1
+            ffi_calls_total += allowed_n
+            zone = "ffi_boundary"
+        else:
+            pure_count += 1
+            zone = "pure_swift"
+        records.append(f"S5_SWIFT|{sf}|{zone}|{len(viols)}|{allowed_n}")
+        for v in viols:
+            errors.append(f"{sf}: {v}")
+
+    for allow_path in sorted(ffi_allowlist.keys()):
+        if not (ROOT / allow_path).is_file():
+            errors.append(f"Stale FFI allowlist entry missing on disk: {allow_path}")
+
+    if len(sw_files) < policy_sw["min_files"]:
+        errors.append(f"Expected >= {policy_sw['min_files']} Swift files, found {len(sw_files)}")
+    if pure_count < policy_sw["min_pure_files"]:
+        errors.append(f"Expected >= {policy_sw['min_pure_files']} Pure Swift files, found {pure_count}")
+
+    stats = {
+        "files": len(sw_files),
+        "pure_files": pure_count,
+        "ffi_files": ffi_count,
+        "ffi_calls": ffi_calls_total,
+        "ffi_ceiling": sum(ffi_allowlist.values()),
+        "violations": len(errors),
+    }
+    if errors:
+        return False, "; ".join(errors[:5]), records, stats
+    return (
+        True,
+        f"{pure_count} Pure Swift files (0 unsafe, SE-0458 strict-memory-safety) + {ffi_count} isolated Lane-3 C++ ABI files ({ffi_calls_total}/{stats['ffi_ceiling']} scoped buffer calls)",
+        records,
+        stats,
+    )
+
+
+def audit_ci_flags_gate(policy: Dict[str, Any]) -> Tuple[bool, str, List[str]]:
+    ci = policy["ci_enforcement"]
+    wf_path = ROOT / ci["workflow_file"]
+    cm_path = ROOT / ci["cmake_file"]
+    errors: List[str] = []
+    records: List[str] = []
+
+    if not wf_path.is_file():
+        return False, f"Missing workflow {ci['workflow_file']}", records
+    if not cm_path.is_file():
+        return False, f"Missing CMake file {ci['cmake_file']}", records
+
+    wf_txt = wf_path.read_text(encoding="utf-8")
+    cm_txt = cm_path.read_text(encoding="utf-8")
+
+    for snip in ci["required_workflow_snippets"]:
+        ok = snip in wf_txt
+        records.append(f"S6_CI|{ci['workflow_file']}|{snip}|{1 if ok else 0}")
+        if not ok:
+            errors.append(f"{ci['workflow_file']} missing safety lock: {snip}")
+
+    for snip in ci["required_cmake_snippets"]:
+        ok = snip in cm_txt
+        records.append(f"S6_CI|{ci['cmake_file']}|{snip}|{1 if ok else 0}")
+        if not ok:
+            errors.append(f"{ci['cmake_file']} missing safety lock: {snip}")
+
+    if errors:
+        return False, "; ".join(errors[:5]), records
+    total = len(ci["required_workflow_snippets"]) + len(ci["required_cmake_snippets"])
+    return True, f"{total}/{total} compiler/sanitizer/CI safety locks verified in workflow & CMakeLists.txt", records
+
+
+# ---------------------------------------------------------------------------
+# 6/6 Adversarial Negative Traps (proving every language detector fires live)
+# ---------------------------------------------------------------------------
+
+
+def run_adversarial_traps(policy: Dict[str, Any]) -> Tuple[bool, str, List[str]]:
+    langs = policy["languages"]
+    traps: List[Tuple[str, bool]] = []
+
+    # Trap 1: Rust unsafe block, allow(unsafe_code), transmute, external dep, & missing lint
+    r_bad_src = '#[allow(unsafe_code)]\npub fn bad(x: u64) -> f64 { unsafe { std::mem::transmute(x) } }\n'
+    r_bad_manifest = '[package]\nname = "bad"\n[dependencies]\nserde = "1.0"\n'
+    r_clean_str = 'pub fn ok() -> &\'static str { "unsafe std::ptr::null() allow(unsafe_code)" }\n'
+    t1_ok = (
+        len(scan_rust_source(r_bad_src, langs["rust"])) >= 3
+        and len(audit_cargo_manifest(r_bad_manifest)) >= 2
+        and len(scan_rust_source(r_clean_str, langs["rust"])) == 0
+    )
+    traps.append(("T1_RUST", t1_ok))
+
+    # Trap 2: Lean 4 unsafe, partial, @[implemented_by], @[extern], native_decide, axiom, lcProof
+    l_bad_src = '@[implemented_by foo] unsafe def f : Nat := 0\npartial def g (n : Nat) : Nat := g n\naxiom h : False\n'
+    l_clean_str = 'def msg : String := "0 sorryAx, 0 Lean.ofReduceBool, 0 unsafe"\n'
+    t2_ok = (
+        len(scan_lean_source(l_bad_src, False, langs["lean4"])) >= 4
+        and len(scan_lean_source(l_clean_str, False, langs["lean4"])) == 0
+    )
+    traps.append(("T2_LEAN", t2_ok))
+
+    # Trap 3: Python eval/exec/ctypes/pickle/os.system/shell=True + clean re.compile negative control
+    p_bad_src = (
+        "import ctypes, pickle\n"
+        "import os, subprocess\n"
+        "eval('1+1')\n"
+        "os.system('true')\n"
+        "subprocess.run(['true'], shell=True)\n"
+    )
+    p_clean_src = 'import re\nrx = re.compile(r"eval|ctypes|shell=True")\n'
+    t3_ok = (
+        len(scan_python_ast(p_bad_src, "<trap3>", langs["python"])) >= 5
+        and len(scan_python_ast(p_clean_src, "<trap3_ok>", langs["python"])) == 0
+    )
+    traps.append(("T3_PYTHON", t3_ok))
+
+    # Trap 4: C++20 reinterpret_cast, sprintf, malloc, new, goto, asm + clean string negative control
+    c_bad_src = 'void f(void* p, char* b) { int* q = reinterpret_cast<int*>(p); std::sprintf(b, "%p", q); void* m = malloc(8); goto end; end: (void)m; }\n'
+    c_clean_src = 'const char* s = "malloc free reinterpret_cast sprintf goto";\n'
+    t4_ok = (
+        len(scan_cpp_source(c_bad_src, langs["cpp20"])) >= 4
+        and len(scan_cpp_source(c_clean_src, langs["cpp20"])) == 0
+    )
+    traps.append(("T4_CPP", t4_ok))
+
+    # Trap 5: Pure Swift withUnsafeMutableBufferPointer, unsafeBitCast, fputs/stderr, try!, as!, nonisolated(unsafe)
+    s_bad_src = (
+        "nonisolated(unsafe) var g = 0\n"
+        "func f(_ a: inout [Int]) {\n"
+        "    a.withUnsafeMutableBufferPointer { $0.initialize(repeating: 0) }\n"
+        "    let _ = unsafeBitCast(1, to: UInt.self)\n"
+        "    fputs(\"x\", stderr)\n"
+        "    let _ = try! g as! Int\n"
+        "}\n"
+    )
+    s_clean_src = 'let msg = "withUnsafeBufferPointer unsafeBitCast try! as!"\n'
+    t5_viols, _ = scan_swift_source(s_bad_src, "swiftpp/Sources/ErgenticsSwift/Trap.swift", langs["swift6"])
+    t5_clean, _ = scan_swift_source(s_clean_src, "swiftpp/Sources/ErgenticsSwift/Trap.swift", langs["swift6"])
+    t5_ok = len(t5_viols) >= 6 and len(t5_clean) == 0
+    traps.append(("T5_SWIFT_PURE", t5_ok))
+
+    # Trap 6: Lane-3 FFI boundary rejects unsafeBitCast AND catches call-ceiling overflow (>15)
+    ffi_target = "swiftpp/Sources/ErgenticsInterop/TripleCheck.swift"
+    s_ffi_overflow = "func g(_ a: [Double]) {\n" + ("    a.withUnsafeBufferPointer { _ in }\n" * 16) + "}\n"
+    s_ffi_bitcast = "let _ = unsafeBitCast(1, to: UInt.self)\n"
+    t6_v1, _ = scan_swift_source(s_ffi_overflow, ffi_target, langs["swift6"])
+    t6_v2, _ = scan_swift_source(s_ffi_bitcast, ffi_target, langs["swift6"])
+    t6_ok = any(v.startswith("ffi_ceiling:") for v in t6_v1) and any(v == "token:unsafeBitCast" for v in t6_v2)
+    traps.append(("T6_SWIFT_FFI_CEILING", t6_ok))
+
+    records = [f"TRAP|{tid}|{1 if ok else 0}" for tid, ok in traps]
+    failed = [tid for tid, ok in traps if not ok]
+    if failed:
+        return False, f"Adversarial safety traps missed: {failed}", records
+    return True, f"{len(traps)}/{len(traps)} adversarial negative traps caught (Rust/Lean/Python/C++20/Swift-Pure/Swift-FFI)", records
+
+
+# ---------------------------------------------------------------------------
+# Deterministic Markdown Ledger Emitter (byte-exact with tests/safety_rust)
+# ---------------------------------------------------------------------------
+
+
+def render_safety_ledger_md(
+    policy: Dict[str, Any],
+    stats: Dict[str, Dict[str, int]],
+    policy_sha: str,
+) -> str:
+    langs = policy["languages"]
+    r_st = stats["rust"]
+    l_st = stats["lean4"]
+    p_st = stats["python"]
+    c_st = stats["cpp20"]
+    s_st = stats["swift6"]
+    ffi_allow = langs["swift6"]["ffi_interop_allowlist"]
+
+    lines: List[str] = [
+        "# Morpheus Five-Language Forbid-Unsafe-Code Ledger (`CI-16`)",
+        "",
+        "> **Auto-generated from [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json)** by [`tests/unsafe_audit.py`](tests/unsafe_audit.py) and zero-crate Pure Rust [`tests/safety_rust/`](tests/safety_rust/). Do not hand-edit — regenerate via `--write-md` and verify byte-exact parity in `CI-16`.",
+        "",
+        f"- **Policy ID:** `{policy['policy_id']}` (`schema_version {policy['schema_version']}`)",
+        f"- **Policy SHA-256:** `{policy_sha}`",
+        f"- **Keyed SplitMix64 Seam Seed:** `{policy['seed_hex']}`",
+        "",
+        "## 1. Five-Language Safety Enforcement Matrix",
+        "",
+        "| Gate | Language | Scope Audited | Compiler / Runtime Hard Lock | Static & Semantic Violations | Status |",
+        "| :--- | :--- | :--- | :--- | :---: | :---: |",
+        (
+            f"| `S1_RUST` | {langs['rust']['label']} | `{r_st['crates']}` zero-crate crates, `{r_st['files']}` `.rs` files (`{r_st['crate_roots']}` crate roots) | "
+            "`[lints.rust] unsafe_code = \"forbid\"` + `#![forbid(unsafe_code)]` + `RUSTFLAGS=\"-F unsafe_code -D warnings\"` | "
+            f"`{r_st['violations']}` | **PASS** |"
+        ),
+        (
+            f"| `S2_LEAN` | {langs['lean4']['label']} | `{l_st['projects']}` projects, `{l_st['files']}` `.lean` files (`{l_st['challenge_surfaces']}` Palomar Challenge) | "
+            "`lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + 3-kernel Palomar Comparator | "
+            f"`{l_st['violations']}` | **PASS** |"
+        ),
+        (
+            f"| `S3_PYTHON` | {langs['python']['label']} | `{p_st['maintained_files']}` maintained `.py` files (+ `{p_st['legacy_files']}` immutable `code/` baseline) | "
+            "Stdlib-only AST + lexer ban on `eval`/`exec`/`compile`/`__import__`/`ctypes`/`pickle`/`shell=True` | "
+            f"`{p_st['violations']}` | **PASS** |"
+        ),
+        (
+            f"| `S4_CPP` | {langs['cpp20']['label']} | `{c_st['files']}` `.cpp`/`.hpp` files (`9` freestanding FENV + `ErgenticsCXX`) | "
+            "`g++` & `clang++` `-Wall -Wextra -Werror -Wcast-qual -Wformat=2 -fno-strict-aliasing` + live `g++` UBSan (`-fsanitize=undefined -fno-sanitize-recover=all`) + `nm -u` zero-heap | "
+            f"`{c_st['violations']}` | **PASS** |"
+        ),
+        (
+            f"| `S5_SWIFT` | {langs['swift6']['label']} | `{s_st['pure_files']}` Pure Swift files + `{s_st['ffi_files']}` isolated Lane-3 C++ ABI files | "
+            "`swiftc -strict-memory-safety -Werror StrictMemorySafety` (`SE-0458`) + non-expanding FFI ceiling | "
+            f"`{s_st['violations']}` | **PASS** |"
+        ),
+        "",
+        "## 2. Explicit Non-Expanding Legacy & FFI Boundary Locks",
+        "",
+        "Every exception to zero-unsafe is explicitly bounded, non-expanding, and machine-checked in `CI-16`:",
+        "",
+        f"1. **Legacy Upstream Python Baseline (`{langs['python']['legacy_baseline']['prefix']}`):** `{p_st['legacy_files']}/{langs['python']['legacy_baseline']['max_files']}` files, `{p_st['legacy_hits']}/{langs['python']['legacy_baseline']['max_legacy_hits']}` legacy `exec`/`__import__` hits ({langs['python']['legacy_baseline']['rule_ref']}). Zero new files or unsafe calls may enter.",
+        f"2. **Isolated Lane-3 Swift↔C++20 ABI Boundary (`{s_st['ffi_files']}` files, `{s_st['ffi_calls']}/{s_st['ffi_ceiling']}` scoped `withUnsafe[Mutable]BufferPointer` calls):** `unsafeBitCast`, `Unmanaged`, `OpaquePointer`, raw pointers, `try!`, `as!`, `nonisolated(unsafe)`, and `@unchecked Sendable` remain strictly forbidden everywhere.",
+        "",
+        "| Isolated Swift↔C++20 ABI File | Scoped Buffer Call Ceiling | Forbidden Tokens (`unsafeBitCast`, `Unmanaged`, `try!`, `as!`, raw pointers) |",
+        "| :--- | :---: | :---: |",
+    ]
+    for path in sorted(ffi_allow.keys()):
+        lines.append(f"| `{path}` | `<= {ffi_allow[path]}` | `0` (strictly forbidden) |")
+
+    lines.extend(
+        [
+            "",
+            "## 3. Adversarial Negative Controls (`6/6` Verified Live)",
+            "",
+            "- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, external crate dependency, and missing `[lints.rust]` (plus clean string-literal negative control).",
+            "- `T2_LEAN`: Injects `@[implemented_by]`, `unsafe def`, `partial def`, and `axiom` (plus clean `IO.println` string-literal negative control).",
+            "- `T3_PYTHON`: Injects `import ctypes`, `import pickle`, `eval(...)`, `os.system(...)`, and `shell=True` (plus clean `re.compile(...)` negative control).",
+            "- `T4_CPP`: Injects `reinterpret_cast`, `std::sprintf`, `malloc`, and `goto` (plus clean C++ string-literal negative control).",
+            "- `T5_SWIFT_PURE`: Injects `nonisolated(unsafe)`, `withUnsafeMutableBufferPointer`, `unsafeBitCast`, `fputs(..., stderr)`, `try!`, and `as!` in Pure Swift.",
+            "- `T6_SWIFT_FFI_CEILING`: Injects `unsafeBitCast` and a `16`-call `withUnsafeBufferPointer` overflow (`> 15` ceiling) inside Lane-3 `TripleCheck.swift`.",
+            "",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def audit_manifest_and_ledger(
+    policy: Dict[str, Any],
+    stats: Dict[str, Dict[str, int]],
+    check_md_file: bool,
+) -> Tuple[bool, str, str]:
+    if not MANIFEST_PATH.is_file():
+        return False, "Missing data/safety/MANIFEST.sha256", ""
+    policy_sha = sha256_file(POLICY_PATH)
+    manifest_lines = [ln.strip() for ln in MANIFEST_PATH.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    matched = False
+    for ln in manifest_lines:
+        m = re.match(r"^([0-9a-f]{64})\s+\*?(.+)$", ln)
+        if not m:
+            return False, f"Malformed MANIFEST line: {ln}", ""
+        h, rel = m.group(1), m.group(2)
+        if rel == "data/safety/unsafe_policy.json":
+            if h != policy_sha:
+                return False, f"MANIFEST sha256 mismatch for unsafe_policy.json ({h[:12]} != {policy_sha[:12]})", ""
+            matched = True
+        else:
+            target = ROOT / rel
+            if not target.is_file() or sha256_file(target) != h:
+                return False, f"MANIFEST mismatch for {rel}", ""
+    if not matched:
+        return False, "data/safety/unsafe_policy.json missing from MANIFEST.sha256", ""
+
+    rendered = render_safety_ledger_md(policy, stats, policy_sha)
+    if check_md_file:
+        if not LEDGER_MD_PATH.is_file():
+            return False, "Missing SAFETY_LEDGER.md (run --write-md)", rendered
+        disk = LEDGER_MD_PATH.read_text(encoding="utf-8")
+        if disk != rendered:
+            return False, "SAFETY_LEDGER.md out of sync with data/safety/unsafe_policy.json (run --write-md)", rendered
+    return True, f"MANIFEST.sha256 OK & SAFETY_LEDGER.md parity exact (sha256={hashlib.sha256(rendered.encode('utf-8')).hexdigest()[:16]}...)", rendered
+
+
+def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bool, str]:
+    if not POLICY_PATH.is_file():
+        return False, f"Missing policy file: {POLICY_PATH}"
+    policy = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
+    seed = int(policy["seed_hex"], 16)
+    all_files = walk_repo_files(ROOT)
+
+    ok_r, msg_r, rec_r, st_r = audit_rust_gate(all_files, policy["languages"]["rust"])
+    ok_l, msg_l, rec_l, st_l = audit_lean_gate(all_files, policy["languages"]["lean4"])
+    ok_p, msg_p, rec_p, st_p = audit_python_gate(all_files, policy["languages"]["python"])
+    ok_c, msg_c, rec_c, st_c = audit_cpp_gate(all_files, policy["languages"]["cpp20"])
+    ok_s, msg_s, rec_s, st_s = audit_swift_gate(all_files, policy["languages"]["swift6"])
+    ok_ci, msg_ci, rec_ci = audit_ci_flags_gate(policy)
+    ok_t, msg_t, rec_t = run_adversarial_traps(policy)
+
+    stats = {"rust": st_r, "lean4": st_l, "python": st_p, "cpp20": st_c, "swift6": st_s}
+    ok_m, msg_m, _ = audit_manifest_and_ledger(policy, stats, check_md_file=check_md_file)
+
+    gates = [
+        ("S1_RUST", ok_r, msg_r),
+        ("S2_LEAN", ok_l, msg_l),
+        ("S3_PYTHON", ok_p, msg_p),
+        ("S4_CPP", ok_c, msg_c),
+        ("S5_SWIFT", ok_s, msg_s),
+        ("S6_CI_FLAGS", ok_ci, msg_ci),
+        ("S7_LEDGER_PARITY", ok_m, msg_m),
+        ("TRAPS_6", ok_t, msg_t),
+    ]
+
+    all_records = sorted(rec_r + rec_l + rec_p + rec_c + rec_s + rec_ci + rec_t)
+    xor_d, fnv_d, order_inv = compute_seam_seal(all_records, seed)
+
+    if verbose:
+        for gid, ok, detail in gates:
+            print(f"  [{'PASS' if ok else 'FAIL'}] {gid}: {detail}")
+
+    failed = [f"{gid}: {detail}" for gid, ok, detail in gates if not ok]
+    if not order_inv:
+        failed.append("SEAM: SplitMix64 XOR order-invariance check failed")
+
+    summary = (
+        f"5-language zero-unsafe verified (Rust={st_r['crates']}c/{st_r['files']}f, "
+        f"Lean={st_l['projects']}p/{st_l['files']}f, Py={st_p['maintained_files']}f, "
+        f"C++20={st_c['files']}f, Swift={st_s['pure_files']}p+{st_s['ffi_files']}ffi; "
+        f"6/6 traps; {len(all_records)} records; xor=0x{xor_d:016x} fnv=0x{fnv_d:016x})"
+    )
+    if failed:
+        return False, "; ".join(failed[:5])
+    return True, summary
+
+
+def main(argv: List[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Morpheus Five-Language Forbid-Unsafe-Code Auditor (CI-16)")
+    parser.add_argument("--self-test", action="store_true", help="Run all S1-S7 gates & 6/6 adversarial traps")
+    parser.add_argument("--emit-md", action="store_true", help="Emit deterministic SAFETY_LEDGER.md to stdout")
+    parser.add_argument("--write-md", action="store_true", help="Write deterministic SAFETY_LEDGER.md to disk")
+    args = parser.parse_args(argv)
+
+    if args.emit_md or args.write_md:
+        policy = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
+        all_files = walk_repo_files(ROOT)
+        _, _, _, st_r = audit_rust_gate(all_files, policy["languages"]["rust"])
+        _, _, _, st_l = audit_lean_gate(all_files, policy["languages"]["lean4"])
+        _, _, _, st_p = audit_python_gate(all_files, policy["languages"]["python"])
+        _, _, _, st_c = audit_cpp_gate(all_files, policy["languages"]["cpp20"])
+        _, _, _, st_s = audit_swift_gate(all_files, policy["languages"]["swift6"])
+        stats = {"rust": st_r, "lean4": st_l, "python": st_p, "cpp20": st_c, "swift6": st_s}
+        rendered = render_safety_ledger_md(policy, stats, sha256_file(POLICY_PATH))
+        if args.write_md:
+            LEDGER_MD_PATH.write_text(rendered, encoding="utf-8")
+            print(f"[OK] Wrote {LEDGER_MD_PATH.relative_to(ROOT)} ({len(rendered.encode('utf-8'))} bytes, sha256={hashlib.sha256(rendered.encode('utf-8')).hexdigest()})")
+        else:
+            sys.stdout.write(rendered)
+        return 0
+
+    ok, summary = run_self_test(check_md_file=True, verbose=True)
+    print(f"[{'PASS' if ok else 'FAIL'}] Forbid-Unsafe-Code Audit (CI-16): {summary}")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -6,3 +6,6 @@ license = "MIT"
 description = "Zero-crate freestanding Pure Rust cross-verifier for the Morpheus Standardized Universal Lexicon (CI-12)"
 
 [dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"

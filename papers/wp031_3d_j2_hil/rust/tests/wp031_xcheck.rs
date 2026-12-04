@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use wp031_rust::*;
 
 #[test]

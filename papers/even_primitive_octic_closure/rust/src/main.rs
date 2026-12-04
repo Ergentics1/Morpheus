@@ -1,6 +1,8 @@
 //! Paper #13 (PC-VII) — Zero-Crate Pure Rust Verification Runner (Plane 2)
 //! License: MIT
 
+#![forbid(unsafe_code)]
+
 use even_primitive_octic_rust::*;
 
 fn main() {
