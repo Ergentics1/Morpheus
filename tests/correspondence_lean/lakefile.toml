@@ -1,0 +1,11 @@
+name = "morpheus_correspondence_lean"
+version = "0.1.0"
+defaultTargets = ["MorpheusCorrespondence", "morpheus-correspondence-lean"]
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "MorpheusCorrespondence"
+
+[[lean_exe]]
+name = "morpheus-correspondence-lean"
+root = "Main"

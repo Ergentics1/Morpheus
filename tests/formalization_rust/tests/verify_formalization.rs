@@ -16,8 +16,8 @@ use morpheus_formalization_audit::lean_lex::{
 };
 use morpheus_formalization_audit::ledger::{
     gate_f1_tex_coverage, gate_f2_lean_symbols, gate_f3_antifacade_tiers,
-    gate_f4_dag_and_md_parity, gate_f5_negative_traps, gate_f6_splitmix64_digest, load_ledger,
-    render_markdown, verify_ledger_manifest,
+    gate_f4_dag_and_md_parity, gate_f5_negative_traps, gate_f6_splitmix64_digest,
+    gate_f7_correspondence_contract, load_ledger, render_markdown, verify_ledger_manifest,
 };
 use morpheus_formalization_audit::palomar::{
     check_palomar_package, find_palomar_packages, run_palomar_self_test,
@@ -123,7 +123,7 @@ fn lean_lexer_edge_cases() {
 }
 
 #[test]
-fn ledger_manifest_and_gates_f1_to_f6_pass() {
+fn ledger_manifest_and_gates_f1_to_f7_pass() {
     let root = find_repo_root(None).expect("repo root");
     let manifest_msg = verify_ledger_manifest(&root).expect("MANIFEST.sha256 must verify");
     assert!(manifest_msg.contains("OK"));
@@ -149,6 +149,9 @@ fn ledger_manifest_and_gates_f1_to_f6_pass() {
     assert!(ok6, "F6 failed: {}", d6);
     assert!(xhex.starts_with("0x") && xhex.len() == 18);
     assert!(fhex.starts_with("0x") && fhex.len() == 18);
+
+    let (ok7, d7) = gate_f7_correspondence_contract(&root, &ledger);
+    assert!(ok7, "F7 failed: {}", d7);
 }
 
 #[test]

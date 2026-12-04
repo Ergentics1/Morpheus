@@ -6,13 +6,14 @@ end-to-end machine-verified bridge between canonical AMS LaTeX statements,
 zero-Mathlib Lean 4.36.0 kernel oracles, Mathlib4 v4.36.0 companion proofs,
 multi-plane calibration JSONs, and cross-paper proof dependency DAGs.
 
-Gates (F1-F6):
+Gates (F1-F7):
   F1  100% canonical LaTeX statement coverage & calibration JSON key existence
   F2  Zero-Mathlib + Mathlib4 symbol existence, 100% theorem mapping & #print axioms
   F3  NEG-W29 anti-facade symbolic-vs-ground tier guard
   F4  Proof Dependency DAG acyclicity, live upstream .tex label resolution & MD parity
-  F5  5/5 adversarial negative-control traps (orphan TeX, phantom Lean, NEG-W29, cycle, sorryAx)
+  F5  6/6 adversarial negative-control traps (orphan TeX, phantom Lean, NEG-W29, cycle, sorryAx, correspondence)
   F6  Keyed SplitMix64 order-invariant ledger digest
+  F7  Core Thesis Correspondence Principle contract on every formalized statement (older theory, dimensionless regime, quantifiable error bound & kernel linkage)
 
 Optional Live Kernel Mode (--live-lean):
   Invokes `lake env lean --stdin` against compiled `.olean` environments and uses
@@ -40,6 +41,7 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LEDGER_PATH = ROOT / "data" / "formalization" / "statement_ledger.json"
+CORR_LEDGER_PATH = ROOT / "data" / "correspondence" / "correspondence_ledger.json"
 MD_PATH = ROOT / "FORMALIZATION_LEDGER.md"
 
 SEED_FORMAL = 0x4D4F525048464F52  # "MORPHFOR"
@@ -558,6 +560,76 @@ def gate_f4_dag_and_md_parity(ledger: Dict[str, Any], check_md_file: bool = True
     return True, f"DAG acyclic ({len(all_ids)} nodes, {internal_edges} internal + {ext_edges} live upstream .tex edges), FORMALIZATION_LEDGER.md byte-exact"
 
 
+def gate_f7_correspondence_contract(ledger: Dict[str, Any]) -> Tuple[bool, str]:
+    """F7: Enforce Core Thesis correspondence contract on every formalized statement."""
+    if not CORR_LEDGER_PATH.is_file():
+        return False, f"missing {CORR_LEDGER_PATH.relative_to(ROOT)}"
+    corr_doc = json.loads(CORR_LEDGER_PATH.read_text(encoding="utf-8"))
+    valid_c = {c["id"] for c in corr_doc.get("calibrations_coverage", [])}
+    valid_k = {k["id"] for k in corr_doc.get("kernels", [])}
+
+    errors: List[str] = []
+    total_stmts = 0
+    non_exact_cnt = 0
+    all_kernels_used: Set[str] = set()
+
+    for paper in ledger.get("papers", []):
+        slug = paper["slug"]
+        paper_kernels: Set[str] = set()
+        for s in paper.get("statements", []):
+            total_stmts += 1
+            sid = s["id"]
+            cobj = s.get("correspondence")
+            if not isinstance(cobj, dict):
+                errors.append(f"{slug}/{sid}: missing correspondence contract")
+                continue
+            for fld in ("older_theory", "dimensionless_regime", "error_bound"):
+                if not str(cobj.get(fld, "")).strip():
+                    errors.append(f"{slug}/{sid}: empty correspondence.{fld}")
+            err_bnd = str(cobj.get("error_bound", ""))
+            if not any(ch.isdigit() for ch in err_bnd):
+                errors.append(f"{slug}/{sid}: unquantified error_bound (no numeric bound): '{err_bnd}'")
+            exact_limit = cobj.get("exact_limit")
+            if not isinstance(exact_limit, bool):
+                errors.append(f"{slug}/{sid}: missing boolean exact_limit")
+                exact_limit = True
+            cids = cobj.get("correspondence_ids", [])
+            if not isinstance(cids, list) or not cids:
+                errors.append(f"{slug}/{sid}: empty correspondence_ids")
+            else:
+                for cid in cids:
+                    if cid not in valid_c:
+                        errors.append(f"{slug}/{sid}: unknown correspondence_id '{cid}'")
+            kids = cobj.get("kernel_ids", [])
+            if not isinstance(kids, list):
+                errors.append(f"{slug}/{sid}: kernel_ids must be a list")
+                kids = []
+            for kid in kids:
+                if kid not in valid_k:
+                    errors.append(f"{slug}/{sid}: unknown kernel_id '{kid}'")
+                else:
+                    paper_kernels.add(kid)
+                    all_kernels_used.add(kid)
+            if not exact_limit:
+                non_exact_cnt += 1
+                if not kids:
+                    errors.append(
+                        f"{slug}/{sid}: non-exact asymptotic statement must bind >= 1 executable kernel K1..K8"
+                    )
+                if not any(tok in err_bnd for tok in ("<=", "<", "O(", "eps", "/", "^")):
+                    errors.append(f"{slug}/{sid}: non-exact error_bound lacks quantitative rate/inequality")
+        if not paper_kernels:
+            errors.append(f"{slug}: paper must link >= 1 executable correspondence kernel")
+
+    if errors:
+        return False, "; ".join(errors[:5])
+    return (
+        True,
+        f"{total_stmts}/{total_stmts} statements carry verified Correspondence contracts "
+        f"({non_exact_cnt} asymptotic + {total_stmts - non_exact_cnt} exact, {len(all_kernels_used)} executable kernels linked)",
+    )
+
+
 def gate_f5_negative_traps(ledger: Dict[str, Any]) -> Tuple[bool, str]:
     caught = 0
     # Trap 1: Drop a TeX statement -> F1 must fail
@@ -595,9 +667,17 @@ def gate_f5_negative_traps(ledger: Dict[str, Any]) -> Tuple[bool, str]:
     if e5a is not None and e5b is not None:
         caught += 1
 
-    if caught != 5:
-        return False, f"Only {caught}/5 adversarial formalization traps caught"
-    return True, "5/5 adversarial traps caught (orphan TeX, phantom Lean, NEG-W29 facade, DAG cycle, sorryAx/ofReduceBool)"
+    # Trap 6: Unquantified / unlinked correspondence contract -> F7 must fail
+    t6 = copy.deepcopy(ledger)
+    t6["papers"][0]["statements"][2]["correspondence"]["error_bound"] = "approximately small"
+    t6["papers"][0]["statements"][2]["correspondence"]["kernel_ids"] = []
+    ok6, _ = gate_f7_correspondence_contract(t6)
+    if not ok6:
+        caught += 1
+
+    if caught != 6:
+        return False, f"Only {caught}/6 adversarial formalization traps caught"
+    return True, "6/6 adversarial traps caught (orphan TeX, phantom Lean, NEG-W29 facade, DAG cycle, sorryAx/ofReduceBool, correspondence)"
 
 
 def gate_f6_splitmix64_digest(ledger: Dict[str, Any]) -> Tuple[bool, str, str, str]:
@@ -611,7 +691,10 @@ def gate_f6_splitmix64_digest(ledger: Dict[str, Any]) -> Tuple[bool, str, str, s
             core_names = ",".join(x["decl"] for x in s.get("zero_mathlib_lean", []))
             math_names = ",".join(x["decl"] for x in s.get("mathlib_lean", []))
             deps = ",".join(s.get("depends_on", []))
-            records.append(f"{paper['slug']}|{s['id']}|{s['tex_label']}|{s['tier']}|{core_names}|{math_names}|{deps}")
+            cobj = s.get("correspondence", {})
+            c_ids = ",".join(cobj.get("correspondence_ids", []))
+            k_ids = ",".join(cobj.get("kernel_ids", []))
+            records.append(f"{paper['slug']}|{s['id']}|{s['tex_label']}|{s['tier']}|{core_names}|{math_names}|{deps}|{c_ids}|{k_ids}")
 
     for idx, rec in enumerate(records):
         h = fnv1a64(rec.encode("utf-8"))
@@ -701,6 +784,13 @@ def render_markdown(ledger: Dict[str, Any]) -> str:
             lines.append(f"- **`{s['id']}` ({s['env'].title()} {s['number']}, `\\label{{{s['tex_label']}}}` — `{s['tier']}`):**")
             lines.append(f"  - **Proved in Lean 4 / Mathlib4:** {s['proved_in_lean']}")
             lines.append(f"  - **Explicit Bridge Boundary:** {s['bridge_boundary']}")
+            cobj = s.get("correspondence")
+            if isinstance(cobj, dict):
+                c_tag = ", ".join(f"`{x}`" for x in cobj.get("correspondence_ids", []))
+                k_tag = ", ".join(f"`{x}`" for x in cobj.get("kernel_ids", []))
+                lines.append(
+                    f"  - **Correspondence Contract:** {c_tag} ({k_tag}) — *Older:* {cobj['older_theory']} | *Regime:* {cobj['dimensionless_regime']} | *Error Bound:* `{cobj['error_bound']}`"
+                )
             c_list = ", ".join(f"`{x['decl'].split('.')[-1]}`" for x in s["zero_mathlib_lean"])
             m_list = ", ".join(f"`{x['decl'].split('.')[-1]}`" for x in s["mathlib_lean"])
             lines.append(f"  - **Zero-Mathlib Decls:** {c_list}")
@@ -726,6 +816,8 @@ def run_self_test(check_md_file: bool = True, live_lean: bool = False) -> Tuple[
     results.append(("F5", ok5, d5))
     ok6, d6, xhex, fhex = gate_f6_splitmix64_digest(ledger)
     results.append(("F6", ok6, d6))
+    ok7, d7 = gate_f7_correspondence_contract(ledger)
+    results.append(("F7", ok7, d7))
 
     if live_lean:
         okl, dl, _ = run_live_lean_kernel_audit(ledger)
@@ -740,7 +832,7 @@ def run_self_test(check_md_file: bool = True, live_lean: bool = False) -> Tuple[
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Morpheus End-to-End Formalization Auditor")
-    ap.add_argument("--self-test", action="store_true", help="Run all formalization audit gates F1-F6")
+    ap.add_argument("--self-test", action="store_true", help="Run all formalization audit gates F1-F7")
     ap.add_argument("--live-lean", action="store_true", help="Also run live Lean 4.36.0 .olean Lean.collectAxioms audit")
     ap.add_argument("--emit-md", action="store_true", help="Deterministically emit FORMALIZATION_LEDGER.md")
     args = ap.parse_args()

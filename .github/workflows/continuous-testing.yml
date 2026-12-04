@@ -18,14 +18,14 @@ permissions:
 
 jobs:
   content-integrity:
-    name: Content Integrity (14 Gates)
+    name: Content Integrity (15 Gates)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Run 14-gate repository-wide content-integrity, cross-paper seam, Universal Lexicon, workflow-sync & formalization audit
+      - name: Run 15-gate repository-wide content-integrity, cross-paper seam, Universal Lexicon, workflow-sync, formalization & correspondence audit
         run: |
           set -euo pipefail
           python3 tests/content_integrity_audit.py
@@ -34,6 +34,7 @@ jobs:
           python3 tests/zenodo_paper_publisher.py --self-test
           python3 tests/formalization_audit.py --self-test
           python3 tests/palomar_audit.py --self-test
+          python3 tests/correspondence_audit.py --self-test
 
   python-verifiers:
     name: Pure-Python Verifiers (133 Gates)
@@ -107,14 +108,14 @@ jobs:
           git diff --exit-code
 
   rust-and-cpp-verifiers:
-    name: Rust (18 Crates / 117 Tests) & Dual-Compiler C++20 (g++ & clang++)
+    name: Rust (19 Crates / 120 Tests) & Dual-Compiler C++20 (g++ & clang++)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Build and test all 18 zero-crate Rust verifiers
+      - name: Build and test all 19 zero-crate Rust verifiers
         run: |
           set -euo pipefail
           for manifest in Cargo.toml rust/Cargo.toml tests/*/Cargo.toml papers/*/rust/Cargo.toml reconciliation/*/rust/Cargo.toml; do
@@ -145,6 +146,8 @@ jobs:
           cargo run --release --manifest-path tests/lexicon_rust/Cargo.toml | tee /tmp/lex_rust.out
           echo "=== cargo run --release (CI-14 Formalization & Palomar Pure-Rust Pipeline) ==="
           cargo run --release --manifest-path tests/formalization_rust/Cargo.toml -- --self-test | tee /tmp/for_rust.out
+          echo "=== cargo run --release (CI-15 Correspondence Principle Pure-Rust Engine) ==="
+          cargo run --release --manifest-path tests/correspondence_rust/Cargo.toml -- --self-test | tee /tmp/corr_rust.out
 
       - name: Build, test, zero-heap audit & live cross-plane seam verify C++20 (g++ & clang++, -Wall -Wextra -Werror)
         run: |
@@ -177,7 +180,8 @@ jobs:
             "pc7:papers/even_primitive_octic_closure/cpp/fenv_oracle.cpp" \
             "em:papers/euler_mascheroni_frontier/cpp/fenv_oracle.cpp" \
             "pc8:papers/complete_deg8_nauru_closure/cpp/fenv_oracle.cpp" \
-            "d8:reconciliation/deg8_imprimitive_solvable_closure/cpp/fenv_oracle.cpp"; do
+            "d8:reconciliation/deg8_imprimitive_solvable_closure/cpp/fenv_oracle.cpp" \
+            "corr:tests/correspondence_cpp/correspondence_fenv.cpp"; do
             name="${spec%%:*}"
             src="${spec#*:}"
             echo "=== ${name} Freestanding C++20 Hardware FENV Oracle (g++ & clang++) ==="
@@ -192,9 +196,16 @@ jobs:
             fi
           done
 
-          echo "=== Live D <-> R <-> P Cross-Plane SplitMix64 Seam Parity (Python JSON vs Rust vs C++20) ==="
+          rm -f /tmp/corr_swift.out /tmp/corr_swift
+          if command -v swiftc >/dev/null 2>&1; then
+            echo "=== CI-15 Pure Swift Correspondence Oracle (swiftc -O) ==="
+            swiftc -O tests/correspondence_swift/correspondence_verify.swift -o /tmp/corr_swift
+            /tmp/corr_swift | tee /tmp/corr_swift.out
+          fi
+
+          echo "=== Live D <-> R <-> P Cross-Plane SplitMix64 Seam Parity (Python JSON vs Rust vs C++20 [vs Swift]) ==="
           python3 - <<'PY'
-          import json, pathlib, re
+          import json, pathlib, re, subprocess
 
           def extract_digests(path):
               txt = pathlib.Path(path).read_text(encoding="utf-8")
@@ -243,7 +254,6 @@ jobs:
           assert (lx, lf) == ("0x9f615b24f0dfd1d2", "0x0345e6803850197e"), f"Lexicon seam mismatch: {(lx, lf)}"
           print(f"  [PASS] CI-12 Lexicon live Rust seam exact: xor={lx} fnv={lf}")
 
-          import subprocess
           py_for = subprocess.check_output(["python3", "tests/formalization_audit.py", "--self-test"], text=True)
           m_py = re.search(r"xor=(0x[0-9a-fA-F]{16})[^\n]*?fnv=(0x[0-9a-fA-F]{16})", py_for)
           assert m_py, "Missing xor/fnv digest pair in Python formalization_audit.py output"
@@ -251,13 +261,30 @@ jobs:
           fx_rs, ff_rs = extract_digests("/tmp/for_rust.out")
           assert (fx_py, ff_py) == (fx_rs, ff_rs), f"CI-14 Formalization seam mismatch: py={(fx_py, ff_py)} rust={(fx_rs, ff_rs)}"
           print(f"  [PASS] CI-14 Formalization live Python <-> Rust SplitMix64 seam exact: xor={fx_rs} fnv={ff_rs}")
+
+          py_corr = subprocess.check_output(["python3", "tests/correspondence_audit.py", "--self-test"], text=True)
+          m_cp = re.search(r"xor=(0x[0-9a-fA-F]{16})[^\n]*?fnv=(0x[0-9a-fA-F]{16})", py_corr)
+          assert m_cp, "Missing xor/fnv digest pair in Python correspondence_audit.py output"
+          cx_py, cf_py = m_cp.group(1).lower(), m_cp.group(2).lower()
+          cx_rs, cf_rs = extract_digests("/tmp/corr_rust.out")
+          cx_cpp, cf_cpp = extract_digests("/tmp/corr_gxx.out")
+          assert (cx_py, cf_py) == (cx_rs, cf_rs) == (cx_cpp, cf_cpp), (
+              f"CI-15 Correspondence seam mismatch: py={(cx_py, cf_py)} rust={(cx_rs, cf_rs)} cpp={(cx_cpp, cf_cpp)}"
+          )
+          planes = "Python <-> Rust <-> C++20(g++ & clang++ FENV)"
+          swift_out = pathlib.Path("/tmp/corr_swift.out")
+          if swift_out.is_file():
+              cx_sw, cf_sw = extract_digests(swift_out)
+              assert (cx_sw, cf_sw) == (cx_py, cf_py), f"CI-15 Swift seam mismatch: swift={(cx_sw, cf_sw)} vs {(cx_py, cf_py)}"
+              planes += " <-> Swift"
+          print(f"  [PASS] CI-15 Correspondence live {planes} SplitMix64 seam exact: xor={cx_rs} fnv={cf_rs}")
           PY
 
           rm -rf /tmp/ergentics-cxx-gxx /tmp/ergentics-cxx-clang \
-            /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/d8_* /tmp/lex_rust.out /tmp/for_rust.out
+            /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/d8_* /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_*
 
   lean-formal-oracles:
-    name: Lean 4.36.0 Formal Oracles (16 Projects / 338 Theorems)
+    name: Lean 4.36.0 Formal Oracles (17 Projects / 358 Theorems)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -281,7 +308,7 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
           "$HOME/.elan/bin/lean" --version
 
-      - name: Build and execute all 16 Lean 4.36.0 formal oracle projects
+      - name: Build and execute all 17 Lean 4.36.0 formal oracle projects
         run: |
           set -euo pipefail
           PROJECTS=(
@@ -301,6 +328,7 @@ jobs:
             "papers/wp033_halo_tag_guidance/lean:wp033-lean"
             "papers/wp034_null_cone_gravity/lean:wp034-lean"
             "papers/wp035_tuft_hagedorn_repair/lean:wp035-lean"
+            "tests/correspondence_lean:morpheus-correspondence-lean"
           )
           for spec in "${PROJECTS[@]}"; do
             dir="${spec%%:*}"
