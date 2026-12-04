@@ -155,17 +155,17 @@ def sha256_file(path: pathlib.Path) -> str:
     return sha256_bytes(path.read_bytes())
 
 
+PRUNE_DIRS: Set[str] = {".lake", ".git", "target", "__pycache__", ".build", ".swiftpm"}
+
+
 def git_tracked_files() -> List[str]:
     out = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode("utf-8")
     tracked = {p for p in out.split("\0") if p}
     # Include untracked non-ignored files in tests/ during pre-commit local runs.
     for p in (ROOT / "tests").rglob("*"):
-        if p.is_file() and "__pycache__" not in p.parts and "target" not in p.parts:
+        if p.is_file() and not (PRUNE_DIRS & set(p.parts)):
             tracked.add(p.relative_to(ROOT).as_posix())
     return sorted(tracked)
-
-
-PRUNE_DIRS: Set[str] = {".lake", ".git", "target", "__pycache__", ".build", ".swiftpm"}
 
 
 def find_files_pruned(root_dir: pathlib.Path, filename: str) -> List[pathlib.Path]:
@@ -1669,6 +1669,10 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
         errors.append("continuous-testing.yml missing palomar_audit.py --self-test")
     if "python3 tests/palomar_audit.py --self-test --run-comparator" not in ct_text:
         errors.append("continuous-testing.yml missing live palomar_audit.py --run-comparator check")
+    if "python3 tests/correspondence_audit.py --self-test" not in ct_text:
+        errors.append("continuous-testing.yml missing correspondence_audit.py --self-test")
+    if "tests/correspondence_cpp/correspondence_fenv.cpp" not in ct_text:
+        errors.append("continuous-testing.yml missing freestanding C++20 correspondence_fenv.cpp check")
     lakefiles = find_files_pruned(ROOT, "lakefile.toml")
     for lf in lakefiles:
         proj_rel = lf.parent.relative_to(ROOT).as_posix()
@@ -1706,7 +1710,7 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
 
 
 def gate_ci14_end_to_end_formalization() -> Tuple[bool, str]:
-    """CI-14: End-to-end statement-to-proof formalization ledger, NEG-W29 guard, DAG & Palomar package audit."""
+    """CI-14: End-to-end statement-to-proof formalization ledger, NEG-W29 guard, DAG, F7 correspondence & Palomar audit."""
     sys.path.insert(0, str(ROOT / "tests"))
     try:
         import formalization_audit  # type: ignore[import-not-found]
@@ -1721,6 +1725,17 @@ def gate_ci14_end_to_end_formalization() -> Tuple[bool, str]:
     if not ok_p:
         return False, f"Palomar audit failed: {msg_p}"
     return True, f"{msg_f} | {msg_p}"
+
+
+def gate_ci15_correspondence_principle() -> Tuple[bool, str]:
+    """CI-15: End-to-end Core Thesis correspondence engine (K1-K8, CP1-CP6, Lean 4 symbols, & bit-exact seam)."""
+    sys.path.insert(0, str(ROOT / "tests"))
+    try:
+        import correspondence_audit  # type: ignore[import-not-found]
+    finally:
+        if sys.path and sys.path[0] == str(ROOT / "tests"):
+            sys.path.pop(0)
+    return correspondence_audit.run_self_test(check_md_file=True)
 
 
 def main() -> int:
@@ -1739,6 +1754,7 @@ def main() -> int:
         ("CI-12", "Universal Lexicon & readability alignment", gate_ci12_universal_lexicon),
         ("CI-13", "Workflow & release-asset synchronization", gate_ci13_workflow_release_sync),
         ("CI-14", "End-to-end formalization ledger & DAG", gate_ci14_end_to_end_formalization),
+        ("CI-15", "End-to-end Correspondence Principle & error bounds", gate_ci15_correspondence_principle),
     ]
     passed = 0
     print(f"Running Morpheus {len(gates)}-gate repository-wide content-integrity audit...")

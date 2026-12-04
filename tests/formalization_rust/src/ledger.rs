@@ -605,15 +605,33 @@ pub fn gate_f6_splitmix64_digest(ledger: &JsonVal) -> (bool, String, String, Str
                 .iter()
                 .filter_map(|x| x.as_str().ok())
                 .collect();
+            let c_ids: Vec<&str> = s
+                .get("correspondence")
+                .and_then(|c| c.get("correspondence_ids"))
+                .and_then(|v| v.as_arr().ok())
+                .unwrap_or(&[])
+                .iter()
+                .filter_map(|x| x.as_str().ok())
+                .collect();
+            let k_ids: Vec<&str> = s
+                .get("correspondence")
+                .and_then(|c| c.get("kernel_ids"))
+                .and_then(|v| v.as_arr().ok())
+                .unwrap_or(&[])
+                .iter()
+                .filter_map(|x| x.as_str().ok())
+                .collect();
             records.push(format!(
-                "{}|{}|{}|{}|{}|{}|{}",
+                "{}|{}|{}|{}|{}|{}|{}|{}|{}",
                 slug,
                 req_str(s, "id"),
                 req_str(s, "tex_label"),
                 req_str(s, "tier"),
                 core_names.join(","),
                 math_names.join(","),
-                deps.join(",")
+                deps.join(","),
+                c_ids.join(","),
+                k_ids.join(",")
             ));
         }
     }
@@ -949,6 +967,40 @@ pub fn render_markdown(ledger: &JsonVal) -> String {
                     format!("`{}`", d.rsplit('.').next().unwrap_or(d))
                 })
                 .collect();
+    if let Some(c_obj) = s.get("correspondence") {
+                let c_ids: Vec<&str> = c_obj
+                    .get("correspondence_ids")
+                    .and_then(|v| v.as_arr().ok())
+                    .unwrap_or(&[])
+                    .iter()
+                    .filter_map(|x| x.as_str().ok())
+                    .collect();
+                let k_ids: Vec<&str> = c_obj
+                    .get("kernel_ids")
+                    .and_then(|v| v.as_arr().ok())
+                    .unwrap_or(&[])
+                    .iter()
+                    .filter_map(|x| x.as_str().ok())
+                    .collect();
+                let c_tag = c_ids
+                    .iter()
+                    .map(|x| format!("`{}`", x))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let k_tag = k_ids
+                    .iter()
+                    .map(|x| format!("`{}`", x))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                lines.push(format!(
+                    "  - **Correspondence Contract:** {} ({}) — *Older:* {} | *Regime:* {} | *Error Bound:* `{}`",
+                    c_tag,
+                    k_tag,
+                    req_str(c_obj, "older_theory"),
+                    req_str(c_obj, "dimensionless_regime"),
+                    req_str(c_obj, "error_bound")
+                ));
+            }
             lines.push(format!("  - **Zero-Mathlib Decls:** {}", c_list.join(", ")));
             lines.push(format!("  - **Mathlib4 Decls:** {}", m_list.join(", ")));
         }
@@ -956,6 +1008,146 @@ pub fn render_markdown(ledger: &JsonVal) -> String {
 
     lines.push("".into());
     lines.join("\n")
+}
+
+pub fn gate_f7_correspondence_contract(root: &Path, ledger: &JsonVal) -> (bool, String) {
+    let corr_path = root.join("data/correspondence/correspondence_ledger.json");
+    let raw = match fs::read_to_string(&corr_path) {
+        Ok(s) => s,
+        Err(e) => return (false, format!("missing correspondence_ledger.json: {}", e)),
+    };
+    let corr_doc = match parse_json(&raw) {
+        Ok(v) => v,
+        Err(e) => return (false, format!("invalid correspondence_ledger.json: {}", e)),
+    };
+    let valid_c: BTreeSet<String> = corr_doc
+        .get("calibrations_coverage")
+        .and_then(|v| v.as_arr().ok())
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|x| x.get("id").and_then(|v| v.as_str().ok()).map(String::from))
+        .collect();
+    let valid_k: BTreeSet<String> = corr_doc
+        .get("kernels")
+        .and_then(|v| v.as_arr().ok())
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|x| x.get("id").and_then(|v| v.as_str().ok()).map(String::from))
+        .collect();
+
+    let mut errors: Vec<String> = Vec::new();
+    let mut total_stmts = 0usize;
+    let mut non_exact_cnt = 0usize;
+    let mut all_kernels_used: BTreeSet<String> = BTreeSet::new();
+
+    for paper in ledger
+        .get("papers")
+        .and_then(|v| v.as_arr().ok())
+        .unwrap_or(&[])
+    {
+        let slug = req_str(paper, "slug");
+        let mut paper_kernels: BTreeSet<String> = BTreeSet::new();
+        for s in paper
+            .get("statements")
+            .and_then(|v| v.as_arr().ok())
+            .unwrap_or(&[])
+        {
+            total_stmts += 1;
+            let sid = req_str(s, "id");
+            let Some(cobj) = s.get("correspondence") else {
+                errors.push(format!("{}/{}: missing correspondence contract", slug, sid));
+                continue;
+            };
+            if cobj.as_obj().is_err() {
+                errors.push(format!("{}/{}: correspondence must be an object", slug, sid));
+                continue;
+            }
+            for fld in ["older_theory", "dimensionless_regime", "error_bound"] {
+                if req_str(cobj, fld).trim().is_empty() {
+                    errors.push(format!("{}/{}: empty correspondence.{}", slug, sid, fld));
+                }
+            }
+            let err_bnd = req_str(cobj, "error_bound");
+            if !err_bnd.bytes().any(|b| b.is_ascii_digit()) {
+                errors.push(format!(
+                    "{}/{}: unquantified error_bound (no numeric bound): '{}'",
+                    slug, sid, err_bnd
+                ));
+            }
+            let exact_limit = match cobj.get("exact_limit").and_then(|v| v.as_bool().ok()) {
+                Some(b) => b,
+                None => {
+                    errors.push(format!("{}/{}: missing boolean exact_limit", slug, sid));
+                    true
+                }
+            };
+            let cids = cobj
+                .get("correspondence_ids")
+                .and_then(|v| v.as_arr().ok())
+                .unwrap_or(&[]);
+            if cids.is_empty() {
+                errors.push(format!("{}/{}: empty correspondence_ids", slug, sid));
+            }
+            for cv in cids {
+                let cid = cv.as_str().unwrap_or("");
+                if !valid_c.contains(cid) {
+                    errors.push(format!("{}/{}: unknown correspondence_id '{}'", slug, sid, cid));
+                }
+            }
+            let kids = cobj
+                .get("kernel_ids")
+                .and_then(|v| v.as_arr().ok())
+                .unwrap_or(&[]);
+            for kv in kids {
+                let kid = kv.as_str().unwrap_or("");
+                if !valid_k.contains(kid) {
+                    errors.push(format!("{}/{}: unknown kernel_id '{}'", slug, sid, kid));
+                } else {
+                    paper_kernels.insert(kid.to_string());
+                    all_kernels_used.insert(kid.to_string());
+                }
+            }
+            if !exact_limit {
+                non_exact_cnt += 1;
+                if kids.is_empty() {
+                    errors.push(format!(
+                        "{}/{}: non-exact asymptotic statement must bind >= 1 executable kernel K1..K8",
+                        slug, sid
+                    ));
+                }
+                let has_rate = err_bnd.contains("<=")
+                    || err_bnd.contains('<')
+                    || err_bnd.contains("O(")
+                    || err_bnd.contains("eps")
+                    || err_bnd.contains('/')
+                    || err_bnd.contains('^');
+                if !has_rate {
+                    errors.push(format!(
+                        "{}/{}: non-exact error_bound lacks quantitative rate/inequality",
+                        slug, sid
+                    ));
+                }
+            }
+        }
+        if paper_kernels.is_empty() {
+            errors.push(format!("{}: paper must link >= 1 executable correspondence kernel", slug));
+        }
+    }
+
+    if !errors.is_empty() {
+        return (false, errors.into_iter().take(5).collect::<Vec<_>>().join("; "));
+    }
+    (
+        true,
+        format!(
+            "{}/{} statements carry verified Correspondence contracts ({} asymptotic + {} exact, {} executable kernels linked)",
+            total_stmts,
+            total_stmts,
+            non_exact_cnt,
+            total_stmts - non_exact_cnt,
+            all_kernels_used.len()
+        ),
+    )
 }
 
 pub fn gate_f4_dag_and_md_parity(
@@ -1206,15 +1398,33 @@ pub fn gate_f5_negative_traps(root: &Path, ledger: &JsonVal) -> (bool, String) {
         caught += 1;
     }
 
-    if caught != 5 {
+    // Trap 6: Unquantified / unlinked correspondence contract -> F7 must fail
+    let mut t6 = ledger.clone();
+    if let Some(cobj) = t6
+        .get_mut("papers")
+        .and_then(|p| p.as_arr_mut().ok())
+        .and_then(|a| a.get_mut(0))
+        .and_then(|p| p.get_mut("statements"))
+        .and_then(|s| s.as_arr_mut().ok())
+        .and_then(|a| a.get_mut(2))
+        .and_then(|s| s.get_mut("correspondence"))
+    {
+        let _ = cobj.set("error_bound", JsonVal::Str("approximately small".into()));
+        let _ = cobj.set("kernel_ids", JsonVal::Arr(Vec::new()));
+    }
+    if !gate_f7_correspondence_contract(root, &t6).0 {
+        caught += 1;
+    }
+
+    if caught != 6 {
         return (
             false,
-            format!("Only {}/5 adversarial formalization traps caught", caught),
+            format!("Only {}/6 adversarial formalization traps caught", caught),
         );
     }
     (
         true,
-        "5/5 adversarial traps caught (orphan TeX, phantom Lean, NEG-W29 facade, DAG cycle, sorryAx/ofReduceBool)".into(),
+        "6/6 adversarial traps caught (orphan TeX, phantom Lean, NEG-W29 facade, DAG cycle, sorryAx/ofReduceBool, correspondence)".into(),
     )
 }
 
@@ -1443,6 +1653,8 @@ pub fn run_formalization_self_test(
     results.push(("F5", ok5, d5));
     let (ok6, d6, xhex, fhex) = gate_f6_splitmix64_digest(&ledger);
     results.push(("F6", ok6, d6));
+    let (ok7, d7) = gate_f7_correspondence_contract(root, &ledger);
+    results.push(("F7", ok7, d7));
 
     if live_lean {
         let (okl, dl) = run_live_lean_kernel_audit(root, &ledger);

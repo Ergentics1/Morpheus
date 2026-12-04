@@ -9,8 +9,10 @@ Core thesis, model separation rules, and SWE-sweep verification protocol for **M
 Every theorem, model refinement, asymptotic limit, or numerical implementation in this repository must specify:
 
 1. The **older / limiting theory** being recovered.
-2. The **dimensionless regime** where recovery holds (e.g. $2^{-m/2} \ll 1$, $w/\sqrt{m} = O(1)$, $\varphi \to 0$).
-3. A **quantifiable error bound** on the mismatch, verified across regimes rather than at a single nominal point.
+2. The **dimensionless regime** where recovery holds (e.g. $2^{-m/2} \ll 1$, $w/\sqrt{m} = O(1)$, $\varphi \to 0$, $1/N \ll 1$, $1/p^2 \ll 1$).
+3. A **quantifiable error bound** on the mismatch, verified across multi-point regimes (with explicit out-of-regime negative controls) rather than at a single nominal point.
+
+> **Automated multi-language & formalization enforcement (`CI-15` + `F7`):** The Core Thesis is enforced end-to-end across **5 independent languages** (`Lean 4.36.0` [`tests/correspondence_lean/`](tests/correspondence_lean/), Pure Python [`tests/correspondence_audit.py`](tests/correspondence_audit.py), zero-crate Pure Rust [`tests/correspondence_rust/`](tests/correspondence_rust/), freestanding zero-heap hardware-`FENV` C++20 `g++`/`clang++` [`tests/correspondence_cpp/correspondence_fenv.cpp`](tests/correspondence_cpp/correspondence_fenv.cpp), and Pure Swift 6.4 [`tests/correspondence_swift/correspondence_verify.swift`](tests/correspondence_swift/correspondence_verify.swift)) via [`data/correspondence/correspondence_ledger.json`](data/correspondence/correspondence_ledger.json) / [`CORRESPONDENCE_LEDGER.md`](CORRESPONDENCE_LEDGER.md) (`CI-15`) AND on every formalized theorem in [`data/formalization/statement_ledger.json`](data/formalization/statement_ledger.json) / [`FORMALIZATION_LEDGER.md`](FORMALIZATION_LEDGER.md) (`F7`).
 
 ## 2. Non-Conflation Principle: Code Model vs. Data Model
 
