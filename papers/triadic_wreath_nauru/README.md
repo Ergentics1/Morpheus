@@ -1,7 +1,10 @@
 # Paper #08 (`PC-II`): Uniform Triadic Wreath Products, the Nauru Graph, and Dual-Prime $D = 6$ Arithmeticity
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24835234.svg)](https://doi.org/10.5281/zenodo.24835234)
+
 **Companion & Sequel to Paper #01 ([*Prime Cadences*](../../prime_cadences_paper.md))**
 
+- **Zenodo Preprint DOI (Standalone):** Version `v1.6.0`: [`10.5281/zenodo.24835234`](https://doi.org/10.5281/zenodo.24835234) · Concept DOI (all versions): [`10.5281/zenodo.24835232`](https://doi.org/10.5281/zenodo.24835232) (`isSupplementedBy` → Morpheus Repo Archive [`10.5281/zenodo.24727553`](https://doi.org/10.5281/zenodo.24727553) & [`PALOMAR-2026-12-04-000029`](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-04-000029&version=1))
 - **Hexagon Math Preprint:** [`hexagon:2612.00371`](https://hexagonmath.org/2612.00371) (`v1.6.0` · `22 pp` · zero-`.bbl` Hexagon ZIP)
 - **Palomar Registry Entry:** [**`PALOMAR-2026-12-04-000029`**](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-04-000029&version=1) (`version=1`, commit `09ddfe3`, `48/48` 3-kernel `lake comparator` ACCEPTED)
 - **Read on GitHub (GFM mirror):** [`triadic_wreath_nauru.md`](triadic_wreath_nauru.md)

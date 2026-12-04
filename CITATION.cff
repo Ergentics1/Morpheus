@@ -56,6 +56,15 @@ identifiers:
     value: "https://hexagonmath.org/2611.01373v1"
     description: "Paper #01 (Prime Cadences) published preprint on Hexagon Math"
   - type: url
+    value: "https://hexagonmath.org/2612.00371"
+    description: "Paper #08 (PC-II Uniform Triadic Wreath Products & Nauru) published preprint on Hexagon Math"
+  - type: doi
+    value: "10.5281/zenodo.24835234"
+    description: "Paper #08 (PC-II Uniform Triadic Wreath Products & Nauru) standalone Zenodo Preprint DOI"
+  - type: url
+    value: "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-04-000029&version=1"
+    description: "Paper #08 (PC-II) registered Mathlib4 formalization on the Palomar Registry"
+  - type: url
     value: "https://hexagonmath.org/2612.00134v2"
     description: "Paper #14 (Euler-Mascheroni Frontier) published preprint on Hexagon Math"
   - type: doi
