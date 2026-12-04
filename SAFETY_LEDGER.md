@@ -3,17 +3,17 @@
 > **Auto-generated from [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json)** by [`tests/unsafe_audit.py`](tests/unsafe_audit.py) and zero-crate Pure Rust [`tests/safety_rust/`](tests/safety_rust/). Do not hand-edit — regenerate via `--write-md` and verify byte-exact parity in `CI-16`.
 
 - **Policy ID:** `MORPHEUS-FORBID-UNSAFE-5LANG` (`schema_version 1.0.0`)
-- **Policy SHA-256:** `9e34644230e7aaf240982943bbdfb54396b31bbe02f60af522c2b0021def7eba`
+- **Policy SHA-256:** `0dcdc7f5aafd5ce438cdf148eba815c5fa8e58f3920f915f8c6d1f447b775e44`
 - **Keyed SplitMix64 Seam Seed:** `0x8750c10520260016`
 
 ## 1. Five-Language Safety Enforcement Matrix
 
 | Gate | Language | Scope Audited | Compiler / Runtime Hard Lock | Static & Semantic Violations | Status |
 | :--- | :--- | :--- | :--- | :---: | :---: |
-| `S1_RUST` | Rust (Zero-Crate Pure Rust) | `20` zero-crate crates, `62` `.rs` files (`49` crate roots) | `[lints.rust] unsafe_code = "forbid"` + `#![forbid(unsafe_code)]` + `RUSTFLAGS="-F unsafe_code -D warnings"` | `0` | **PASS** |
-| `S2_LEAN` | Lean 4.36.0 (Core Oracles & Mathlib4 Companions) | `19` projects, `88` `.lean` files (`2` Palomar Challenge) | `lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + 3-kernel Palomar Comparator | `0` | **PASS** |
+| `S1_RUST` | Rust (Zero-Crate Pure Rust) | `21` zero-crate crates, `65` `.rs` files (`52` crate roots) | `[lints.rust] unsafe_code = "forbid"` + `#![forbid(unsafe_code)]` + `RUSTFLAGS="-F unsafe_code -D warnings"` | `0` | **PASS** |
+| `S2_LEAN` | Lean 4.36.0 (Core Oracles & Mathlib4 Companions) | `20` projects, `97` `.lean` files (`3` Palomar Challenge) | `lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + 3-kernel Palomar Comparator | `0` | **PASS** |
 | `S3_PYTHON` | Python 3.12+ (Zero-Dependency Verification & Audit Suites) | `38` maintained `.py` files (+ `76` immutable `code/` baseline) | Stdlib-only AST + lexer ban on `eval`/`exec`/`compile`/`__import__`/`ctypes`/`pickle`/`shell=True` | `0` | **PASS** |
-| `S4_CPP` | C++20 (Freestanding Zero-Heap Hardware-FENV & ErgenticsCXX) | `24` `.cpp`/`.hpp` files (`9` freestanding FENV + `ErgenticsCXX`) | `g++` & `clang++` `-Wall -Wextra -Werror -Wcast-qual -Wformat=2 -fno-strict-aliasing` + live `g++` UBSan (`-fsanitize=undefined -fno-sanitize-recover=all`) + `nm -u` zero-heap | `0` | **PASS** |
+| `S4_CPP` | C++20 (Freestanding Zero-Heap Hardware-FENV & ErgenticsCXX) | `25` `.cpp`/`.hpp` files (`9` freestanding FENV + `ErgenticsCXX`) | `g++` & `clang++` `-Wall -Wextra -Werror -Wcast-qual -Wformat=2 -fno-strict-aliasing` + live `g++` UBSan (`-fsanitize=undefined -fno-sanitize-recover=all`) + `nm -u` zero-heap | `0` | **PASS** |
 | `S5_SWIFT` | Swift 6.4 (SE-0458 Strict Memory Safety + Isolated C++ ABI Boundary) | `13` Pure Swift files + `4` isolated Lane-3 C++ ABI files | `swiftc -strict-memory-safety -Werror StrictMemorySafety` (`SE-0458`) + non-expanding FFI ceiling | `0` | **PASS** |
 
 ## 2. Explicit Non-Expanding Legacy & FFI Boundary Locks

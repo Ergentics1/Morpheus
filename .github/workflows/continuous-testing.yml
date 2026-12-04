@@ -109,23 +109,25 @@ jobs:
           git diff --exit-code
 
   rust-and-cpp-verifiers:
-    name: Rust (20 Crates / 123 Tests) & Dual-Compiler C++20 (g++ UBSan & clang++)
+    name: Rust (21 Crates / 131 Tests) & Dual-Compiler C++20 (g++ UBSan & clang++)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Build and test all 20 zero-crate Rust verifiers (forbid unsafe_code)
+      - name: Build and test all 21 zero-crate Rust verifiers (forbid unsafe_code)
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -D warnings"
-          for manifest in Cargo.toml rust/Cargo.toml tests/*/Cargo.toml papers/*/rust/Cargo.toml reconciliation/*/rust/Cargo.toml; do
+          for manifest in Cargo.toml rust/Cargo.toml tests/*/Cargo.toml papers/*/rust/Cargo.toml papers/horizon_synthesis/*/rust/Cargo.toml reconciliation/*/rust/Cargo.toml; do
             if [[ -f "$manifest" ]]; then
               echo "=== cargo test --release --manifest-path $manifest ==="
               cargo test --release --manifest-path "$manifest"
             fi
           done
+          echo "=== cargo run --release (HS-I 7 core suites) ==="
+          cargo run --release --manifest-path papers/horizon_synthesis/piece1_propulsion_hardware/rust/Cargo.toml | tee /tmp/hs1_rust.out
           echo "=== cargo run --release (PC-II 11 core suites) ==="
           cargo run --release --manifest-path papers/triadic_wreath_nauru/rust/Cargo.toml
           echo "=== cargo run --release (PC-III 9 core suites) ==="
@@ -187,6 +189,7 @@ jobs:
           /tmp/pc3_fenv_ubsan >/dev/null
 
           for spec in \
+            "hs1:papers/horizon_synthesis/piece1_propulsion_hardware/cpp/fenv_oracle.cpp" \
             "pc4:papers/arithmetic_frontiers_closure/cpp/fenv_oracle.cpp" \
             "pc5:papers/realquad_x02116_deg8/cpp/fenv_oracle.cpp" \
             "pc6:papers/triadic_open_frontiers/cpp/fenv_oracle.cpp" \
@@ -233,6 +236,9 @@ jobs:
               return m.group(1).lower(), m.group(2).lower()
 
           checks = [
+              ("HS-I", "papers/horizon_synthesis/piece1_propulsion_hardware/data/piece1_calibration.json",
+               ("results", "P1", "seam_xor_hex", "seam_fnv1a64_hex"),
+               "/tmp/hs1_rust.out", "/tmp/hs1_gxx.out"),
               ("PC-III", "papers/triadic_3adic_frontier/data/triadic_3adic_calibration.json",
                ("P1_keyed_prng_rct_and_seam_replay", "xor_order_invariant_digest", "rct_splitmix64_digest"),
                "/tmp/pc3_rust.out", "/tmp/pc3_gxx.out"),
@@ -308,7 +314,7 @@ jobs:
           PY
 
           rm -rf /tmp/ergentics-cxx-gxx /tmp/ergentics-cxx-clang /tmp/ergentics-cxx-ubsan \
-            /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/d8_* /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_* /tmp/safe_rust.out
+            /tmp/hs1_* /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/d8_* /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_* /tmp/safe_rust.out
 
   lean-formal-oracles:
     name: Lean 4.36.0 Formal Oracles (17 Projects / 358 Theorems)
@@ -435,12 +441,28 @@ jobs:
               exit 1
             fi
           )
+          cmp -s formalization/lake-manifest.json papers/horizon_synthesis/piece1_propulsion_hardware/formalization/lake-manifest.json
+          mkdir -p papers/horizon_synthesis/piece1_propulsion_hardware/formalization/.lake
+          rm -rf papers/horizon_synthesis/piece1_propulsion_hardware/formalization/.lake/packages
+          cp -al formalization/.lake/packages papers/horizon_synthesis/piece1_propulsion_hardware/formalization/.lake/packages
+          (
+            cd papers/horizon_synthesis/piece1_propulsion_hardware/formalization
+            lake build 2>&1 | tee /tmp/mathlib_build_hs1.log
+            if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/mathlib_build_hs1.log; then
+              echo "::error::Forbidden axiom detected during lake build of papers/horizon_synthesis/piece1_propulsion_hardware/formalization"
+              exit 1
+            fi
+          )
           (
             cd papers/complete_deg8_nauru_closure/lean
             lake build
           )
           (
             cd papers/triadic_wreath_nauru/lean
+            lake build
+          )
+          (
+            cd papers/wp030_shape_propulsion/lean
             lake build
           )
           python3 tests/formalization_audit.py --self-test --live-lean
