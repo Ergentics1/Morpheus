@@ -63,6 +63,11 @@ ZENODO_ENDPOINTS: Dict[str, str] = {
 AI_AUTHOR_RX = re.compile(r"\b(Gemini|Grok|Claude|ChatGPT|GPT-?\d|Copilot)\b", re.I)
 DOI_RX = re.compile(r"^10\.\d{4,9}/[-._;()/:A-Za-z0-9]+$")
 ISO_DATE_RX = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+SEMVER_TAG_RX = re.compile(r"^v\d+\.\d+\.\d+$")
+PALOMAR_ID_RX = re.compile(r"^PALOMAR-\d{4}-\d{2}-\d{2}-\d{6}$")
+PALOMAR_URL_RX = re.compile(
+    r"^https://palomar-registry\.org/entry\.html\?id=(PALOMAR-\d{4}-\d{2}-\d{2}-\d{6})(?:&version=\d+)?$"
+)
 LEAKED_MACRO_RX = re.compile(r"\\")
 LOCAL_PATH_RX = re.compile(
     rb"(/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\|"
@@ -334,7 +339,23 @@ def build_zenodo_metadata(entry: Dict[str, Any], repo_meta: Dict[str, Any]) -> D
         raise ValueError(f"Invalid Morpheus repository archive DOI: {repo_doi!r}")
     gh_url = str(repo_meta["github_url"]).rstrip("/")
     rel_tag = str(repo_meta["latest_release_tag"]).strip()
+    if not SEMVER_TAG_RX.match(rel_tag):
+        raise ValueError(f"Invalid Morpheus latest_release_tag: {rel_tag!r}")
     subpath = str(entry["repo_subpath"]).strip("/")
+
+    palomar_id = entry.get("palomar_id")
+    palomar_url = entry.get("palomar_url")
+    if (palomar_id is None) != (palomar_url is None):
+        raise ValueError(f"{slug}: palomar_id and palomar_url must both be set or both null")
+    if palomar_id is not None and palomar_url is not None:
+        pid = str(palomar_id).strip()
+        purl = str(palomar_url).strip()
+        if not PALOMAR_ID_RX.match(pid):
+            raise ValueError(f"{slug}: invalid palomar_id: {pid!r}")
+        m_purl = PALOMAR_URL_RX.match(purl)
+        if not m_purl or m_purl.group(1) != pid:
+            raise ValueError(f"{slug}: invalid or mismatched palomar_url {purl!r} for {pid!r}")
+        palomar_id, palomar_url = pid, purl
 
     related: List[Dict[str, str]] = [
         {
@@ -360,12 +381,27 @@ def build_zenodo_metadata(entry: Dict[str, Any], repo_meta: Dict[str, Any]) -> D
                 "scheme": "url",
             }
         )
+    if palomar_url:
+        related.append(
+            {
+                "identifier": str(palomar_url),
+                "relation": "isSupplementedBy",
+                "resource_type": "software",
+                "scheme": "url",
+            }
+        )
 
+    palomar_note = (
+        f" Palomar Registry Mathlib4 formalization: {palomar_id} ({palomar_url})."
+        if palomar_id and palomar_url
+        else ""
+    )
     notes = (
         f"Part of the open-source Morpheus research program ({entry['paper_id']}, {gh_url}). "
         f"MSC 2020: {msc}. "
         f"Code, formal proofs, calibration data, and SHA-256 provenance archive: "
         f"https://doi.org/{repo_doi} (Code Model: MIT; Paper & Data Model: CC BY 4.0)."
+        f"{palomar_note}"
     )
 
     payload = {
@@ -550,6 +586,8 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
             rel_ids = {(r["relation"], r["identifier"]) for r in md["related_identifiers"]}
             if ("isSupplementedBy", repo_meta["version_doi"]) not in rel_ids:
                 return False, f"Z2 FAIL: {entry['slug']} missing isSupplementedBy repo DOI"
+            if entry.get("palomar_url") and ("isSupplementedBy", entry["palomar_url"]) not in rel_ids:
+                return False, f"Z2 FAIL: {entry['slug']} missing isSupplementedBy Palomar URL"
 
             files = stage_paper_assets(entry, stage_dir)
             if len(files) != 3:
@@ -558,7 +596,7 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
             if exts != [".pdf", ".gz", ".zip"]:
                 return False, f"Z4 FAIL: unexpected 3-file extensions for {entry['slug']}: {exts}"
 
-    # Z5: 7 adversarial fault-injection negative controls (incl. Hexagon 10-tag cap & unmapped \macro)
+    # Z5: 8 adversarial fault-injection negative controls (incl. Hexagon 10-tag cap, unmapped \macro, & Palomar mismatch)
     faults_caught = 0
     bad_ai = copy.deepcopy(papers[0])
     bad_ai["author"] = "Ergentics and Gemini 4 Neon"
@@ -570,6 +608,9 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
     bad_date["publication_date"] = "November 2026"
     bad_tags = copy.deepcopy(papers[0])
     bad_tags["keywords"] = [f"tag-{i}" for i in range(11)]
+    bad_palomar = copy.deepcopy(papers[0])
+    bad_palomar["palomar_id"] = "PALOMAR-2026-12-04-000029"
+    bad_palomar["palomar_url"] = "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-03-000102&version=1"
     bad_repo = copy.deepcopy(repo_meta)
     bad_repo["version_doi"] = "not-a-doi"
 
@@ -579,6 +620,7 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
         lambda: build_zenodo_metadata(bad_unmapped, repo_meta),
         lambda: build_zenodo_metadata(bad_date, repo_meta),
         lambda: build_zenodo_metadata(bad_tags, repo_meta),
+        lambda: build_zenodo_metadata(bad_palomar, repo_meta),
         lambda: build_zenodo_metadata(papers[0], bad_repo),
         lambda: ZenodoClient("production", ""),
     ):
@@ -586,8 +628,8 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
             fn()
         except ValueError:
             faults_caught += 1
-    if faults_caught != 7:
-        return False, f"Z5 FAIL: caught only {faults_caught}/7 adversarial faults"
+    if faults_caught != 8:
+        return False, f"Z5 FAIL: caught only {faults_caught}/8 adversarial faults"
 
     xor_digest = 0
     for h in payload_hashes_1:
@@ -598,7 +640,7 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
     return (
         True,
         f"6/6 gates PASS ({len(papers)}/{len(papers)} standalone Preprint payloads & 3-file bundles verified, "
-        f"isSupplementedBy->{repo_meta['version_doi']}, 7/7 negative traps caught, payload_xor=0x{xor_digest:016x})",
+        f"isSupplementedBy->{repo_meta['version_doi']}, 8/8 negative traps caught, payload_xor=0x{xor_digest:016x})",
     )
 
 
