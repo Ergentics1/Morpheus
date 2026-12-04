@@ -15,6 +15,7 @@ and compiles metadata-free vector PDF figures via standalone PGFPlots/pdflatex.
 
 from __future__ import annotations
 
+import argparse
 import cmath
 import hashlib
 import json
@@ -45,12 +46,15 @@ MU_BENNU = 4.892               # m^3 / s^2
 SRP_1AU = 4.56e-6              # N / m^2
 
 SEED_PIECE1 = 0x484F52495A5F5031  # ASCII "HORIZ_P1"
+MASK64 = (1 << 64) - 1
+FNV_OFFSET = 0xCBF29CE484222325
+FNV_PRIME = 0x00000100000001B3
 
 
 class SplitMix64:
     """Keyed 64-bit deterministic PRNG for bit-exact reproducible RCT replay."""
 
-    MASK = (1 << 64) - 1
+    MASK = MASK64
 
     def __init__(self, seed: int) -> None:
         self.state = seed & self.MASK
@@ -64,6 +68,18 @@ class SplitMix64:
 
     def next_f64(self) -> float:
         return (self.next_u64() >> 11) * (1.0 / (1 << 53))
+
+
+def mix64_tag(tag: int, val: int) -> int:
+    rng = SplitMix64((tag ^ val) & MASK64)
+    return rng.next_u64()
+
+
+def fnv1a64_u64(h: int, val: int) -> int:
+    for shift in range(0, 64, 8):
+        h ^= (val >> shift) & 0xFF
+        h = (h * FNV_PRIME) & MASK64
+    return h
 
 
 def jacobi_to_rho(z1: complex, z2: complex) -> Tuple[complex, complex, complex]:
@@ -86,7 +102,7 @@ def g4n_chart(th0: float, beta: float, chi: float, r_j: float = math.sqrt(2.0)) 
 
 
 def gate_d1_cancellation_and_orders() -> Tuple[bool, Dict[str, object]]:
-    """Gate D1: C137 cancellation-free contrast and named evaluation-order rounding (NEG-W26)."""
+    """Gate D1: C137 cancellation-free contrast, NEG-W31 3D Eq. (2.1), & MacCullagh correspondence."""
     r0, span = 7.0e6, 100.0
     exact = -(MU_E / 3.0) * 2.0 * span**2 * (3.0 * r0**2 - span**2) / (
         r0**2 * (r0**2 - span**2) ** 2
@@ -102,6 +118,42 @@ def gate_d1_cancellation_and_orders() -> Tuple[bool, Dict[str, object]]:
         nv_u = -(1.0 / 3.0) * (1.0 / (1.0 + eps) ** 2 + 1.0 / (1.0 - eps) ** 2 - 2.0)
         sweep[f"{eps:.0e}"] = abs(nv_u - ex_u) / abs(ex_u)
 
+    # NEG-W31 exact 3D vector Eq. (2.1) verification (repaired (1+s_a)(1+alpha_a) denominator)
+    r_vec = (1.2, -0.5, 0.7)
+    rhos_3d = ((0.11, -0.07, 0.05), (-0.08, 0.09, -0.02), (-0.03, -0.02, -0.03))
+    r2 = sum(c * c for c in r_vec)
+    r_mag = math.sqrt(r2)
+    r3 = r2 * r_mag
+    mu_t = 1.7
+    da_direct = [0.0, 0.0, 0.0]
+    da_repaired = [0.0, 0.0, 0.0]
+    for rho in rhos_3d:
+        rp = tuple(r_vec[i] + rho[i] for i in range(3))
+        d2 = sum(c * c for c in rp)
+        d3 = d2 * math.sqrt(d2)
+        s_a = (2.0 * sum(r_vec[i] * rho[i] for i in range(3)) + sum(c * c for c in rho)) / r2
+        alpha_a = 1.0 / math.sqrt(1.0 + s_a)
+        coeff_rep = -(s_a * (1.0 + alpha_a + alpha_a * alpha_a)) / ((1.0 + s_a) * (1.0 + alpha_a))
+        inv_1ps32 = 1.0 / ((1.0 + s_a) * math.sqrt(1.0 + s_a))
+        for i in range(3):
+            da_direct[i] += -(mu_t / 3.0) * (rp[i] / d3)
+            da_repaired[i] += -(mu_t / (3.0 * r3)) * (coeff_rep * r_vec[i] + inv_1ps32 * rho[i])
+    for i in range(3):
+        da_direct[i] -= -mu_t * r_vec[i] / r3
+    neg_w31_3d_err = max(abs(da_direct[i] - da_repaired[i]) for i in range(3))
+    # Verify s = 3 counterexample catching the v0.4.0 (1+s)^(3/2) misprint
+    s_chk, a_chk = 3.0, 0.5
+    lhs_chk = a_chk**3 - 1.0
+    rhs_repaired_chk = -s_chk * (1.0 + a_chk + a_chk**2) / ((1.0 + s_chk) * (1.0 + a_chk))
+    rhs_v04_bug_chk = -s_chk * (1.0 + a_chk + a_chk**2) / (((1.0 + s_chk) ** 1.5) * (1.0 + a_chk))
+
+    # MacCullagh correspondence bound 0 <= Delta(eps) - 6 eps^2 <= 16 eps^4 on |eps| <= 1/2
+    max_maccullagh_ratio = 0.0
+    for eps_c in (1e-5, 1e-3, 1e-2, 0.1, 0.25, 0.5):
+        delta_c = 2.0 * eps_c**2 * (3.0 - eps_c**2) / ((1.0 - eps_c**2) ** 2)
+        rem_c = delta_c - 6.0 * eps_c**2
+        max_maccullagh_ratio = max(max_maccullagh_ratio, rem_c / (eps_c**4))
+
     err_fact = abs(naive_factored - exact) / abs(exact)
     err_mean = abs(naive_meansub - exact) / abs(exact)
     ok = (
@@ -111,12 +163,18 @@ def gate_d1_cancellation_and_orders() -> Tuple[bool, Dict[str, object]]:
         and abs(sweep["1e-07"] - 8.20e-3) < 2e-5
         and abs(sweep["1e-08"] - 0.4803) < 1e-3
         and sweep["5e-09"] == 1.0
+        and neg_w31_3d_err < 1e-15
+        and abs(lhs_chk - rhs_repaired_chk) < 1e-15
+        and abs(lhs_chk - rhs_v04_bug_chk) > 0.4
+        and max_maccullagh_ratio <= 16.0 + 1e-12
     )
     return ok, {
         "exact_da_mps2": exact,
         "relerr_factored_order": err_fact,
         "relerr_mean_sub_order": err_mean,
         "unit_eps_relerr": sweep,
+        "neg_w31_3d_repaired_max_err": neg_w31_3d_err,
+        "maccullagh_correspondence_max_c4": max_maccullagh_ratio,
     }
 
 
@@ -642,10 +700,26 @@ def gate_d4_theorem_g4_and_hardware() -> Tuple[bool, Dict[str, object], List[Tup
     p_heat_50_3arm = 1.5 * p_heat_50_canon
     p_mech_50_canon = loss_mech * p_circ_50_canon
 
+    # Universal Theorem G4 dimensional cancellation & Corollary 6.2 all-orbit cubic minimum
+    c0_exact = 37_000.0 * math.sqrt(15.0) / 14_553.0
+    q50_exact = 296_000.0 * math.sqrt(5.0) / 43_659.0
+    mech_bypass_exact = 740.0 / 33.0
+    e_g4_min = 0.18
+    for _ in range(15):
+        qg = 2.0 * e_g4_min**3 - 3.0 * e_g4_min**2 + 6.0 * e_g4_min - 1.0
+        qgp = 6.0 * e_g4_min**2 - 6.0 * e_g4_min + 6.0
+        e_g4_min -= qg / qgp
+    h_g4_min = ((1.0 + e_g4_min) ** 4.5) / ((3.0 * e_g4_min + e_g4_min**3) * ((1.0 - e_g4_min) ** 1.5))
+    universal_all_orbit_floor = (2.0 * 8.0 * (37.0 / 110.0) / 3.0) * h_g4_min
+
     ok = (
         abs(p_orb_canon - 41.1877) < 1e-3
         and abs(p_orb_3arm - 61.7815) < 1e-3
-        and abs(ratio_floor - 9.8468) < 1e-3
+        and abs(ratio_floor - c0_exact) < 1e-13
+        and abs(ratio_floor / (0.75**1.5) - q50_exact) < 1e-13
+        and abs(loss_elec / loss_mech - mech_bypass_exact) < 1e-12
+        and abs(e_g4_min - 0.1810828736277521) < 1e-14
+        and universal_all_orbit_floor > 9.32
         and abs(p_heat_50_canon - 312.17) < 0.1
         and abs(p_heat_50_3arm - 468.25) < 0.1
         and abs(t_pk_3arm_exact - 54.74) < 0.02
@@ -659,6 +733,11 @@ def gate_d4_theorem_g4_and_hardware() -> Tuple[bool, Dict[str, object], List[Tup
         "p_orb_full_canon_W": p_orb_canon,
         "p_orb_full_3arm_W": p_orb_3arm,
         "i0_invariant_floor_ratio": ratio_floor,
+        "c0_exact_algebraic": c0_exact,
+        "q50_exact_algebraic": q50_exact,
+        "mech_bypass_exact_ratio": mech_bypass_exact,
+        "corollary_6_2_e_g4_min": e_g4_min,
+        "corollary_6_2_universal_all_orbit_floor": universal_all_orbit_floor,
         "q50_ratio_consistent": ratio_floor / (0.75**1.5),
         "q80_ratio_consistent": ratio_floor / (0.36**1.5),
         "q90_ratio_consistent": ratio_floor / (0.19**1.5),
@@ -678,28 +757,68 @@ def gate_d4_theorem_g4_and_hardware() -> Tuple[bool, Dict[str, object], List[Tup
 
 
 def gate_p1_keyed_rct() -> Tuple[bool, Dict[str, object]]:
-    """Gate P1: Keyed SplitMix64 N=1,600 blinded RCT on safe-perigee eccentric orbits."""
+    """Gate P1: Keyed SplitMix64 N=1,600 blinded RCT with 3-plane order-invariant seam."""
     rng = SplitMix64(SEED_PIECE1)
     n_trials = 1_600
     f_peak = ((3.0 * 0.2817015579087740 + 0.2817015579087740**3) * (1.0 - 0.2817015579087740)) / (
         (1.0 + 0.2817015579087740) ** 3
     )
     ok_count = 0
-    for _ in range(n_trials):
-        e = 0.01 + 0.88 * rng.next_f64()
-        q = 0.05 + 0.85 * rng.next_f64()
+    trials_raw: List[Tuple[int, int, int, int]] = []
+    seam_xor = 0
+    seam_fnv = FNV_OFFSET
+    g4_coeff = 2.0 * 8.0 * (37.0 / 110.0) / 3.0
+    for idx in range(n_trials):
+        u1 = rng.next_u64()
+        u2 = rng.next_u64()
+        e = 0.01 + 0.88 * ((u1 >> 11) * (1.0 / (1 << 53)))
+        q = 0.05 + 0.85 * ((u2 >> 11) * (1.0 / (1 << 53)))
         f_val = (3.0 * e + e**3) * (1.0 - e) / ((1.0 + e) ** 3)
-        # Check K9 global dominance, F36 positive slack deficit, and Theorem G1 exact span envelope
         slack_def = (1.0 - e) ** (-3.0) - 1.0
         rmax = math.sqrt(2.0 * (1.0 + q) / 3.0)
-        if f_val <= f_peak + 1e-15 and slack_def > 0.0 and ((q <= 0.5) == (rmax <= 1.0 + 1e-15)):
+        h_g4 = ((1.0 + e) ** 4.5) / ((3.0 * e + e**3) * ((1.0 - e) ** 1.5))
+        g4_ratio = g4_coeff * h_g4 / ((1.0 - q * q) ** 1.5)
+        k4_ok = True
+        if q <= 0.5:
+            rem_k4 = (q * q) / (1.0 - q * q) - (q * q)
+            k4_ok = (0.0 <= rem_k4 <= (4.0 / 3.0) * (q**4) + 1e-15)
+        trial_ok = (
+            f_val <= f_peak + 1e-15
+            and slack_def > 0.0
+            and ((q <= 0.5) == (rmax <= 1.0 + 1e-15))
+            and g4_ratio > 9.32
+            and k4_ok
+        )
+        if trial_ok:
             ok_count += 1
-    digest = f"0x{rng.next_u64():016x}"
-    return ok_count == n_trials, {
+        pass_bit = 1 if trial_ok else 0
+        tag = mix64_tag(idx, u1 ^ u2 ^ (pass_bit << 63))
+        seam_xor ^= tag
+        seam_fnv = fnv1a64_u64(seam_fnv, tag)
+        trials_raw.append((idx, u1, u2, pass_bit))
+
+    final_u64 = rng.next_u64()
+    seam_xor ^= final_u64
+    seam_fnv = fnv1a64_u64(seam_fnv, final_u64)
+
+    # Order-invariance replay check (reverse trial evaluation)
+    rev_xor = 0
+    for idx, u1, u2, pass_bit in reversed(trials_raw):
+        rev_xor ^= mix64_tag(idx, u1 ^ u2 ^ (pass_bit << 63))
+    rev_xor ^= final_u64
+    order_inv = (rev_xor == seam_xor)
+
+    digest = f"0x{final_u64:016x}"
+    xor_hex = f"0x{seam_xor:016x}"
+    fnv_hex = f"0x{seam_fnv:016x}"
+    return (ok_count == n_trials and order_inv), {
         "seed": f"0x{SEED_PIECE1:016x}",
         "trials": n_trials,
         "passed": ok_count,
         "final_digest": digest,
+        "order_invariant_replay": order_inv,
+        "seam_xor_hex": xor_hex,
+        "seam_fnv1a64_hex": fnv_hex,
     }
 
 
@@ -849,14 +968,16 @@ def build_figures(
   ylabel={{$P_{{\mathrm{{heat,elec}}}}/P_{{\mathrm{{orb}}}}$ ($I_0$-invariant)}},
   xmin=0.05, xmax=0.90, ymin=5, ymax=200,
   grid=both, grid style={{gray!20}},
-  title={{\textbf{{(B) $I_0$-Invariant Heat Ratio}}}},
+  title={{\textbf{{(B) Universal Heat Ratio}}}},
   title style={{font=\small}}, label style={{font=\footnotesize}}, tick label style={{font=\scriptsize}},
   legend pos=north west, legend style={{font=\scriptsize, draw=gray!50}}
 ]
 \addplot[purple!80!black, thick] coordinates {{{coords_rat}}};
 \addlegendentry{{$9.85/(1-q^2)^{{3/2}}$}}
 \addplot[gray!70!black, dashed] coordinates {{(0.05,9.85) (0.90,9.85)}};
-\addlegendentry{{Floor $9.85\times$}}
+\addlegendentry{{$e=0.25$ floor ($9.85\times$)}}
+\addplot[orange!80!black, dotted, thick] coordinates {{(0.05,9.32) (0.90,9.32)}};
+\addlegendentry{{All-orbit min ($9.32\times$)}}
 \end{{axis}}
 \end{{tikzpicture}}
 \end{{document}}
@@ -865,10 +986,14 @@ def build_figures(
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Horizon Synthesis Piece I open reproducible verifier & figure generator")
+    parser.add_argument("--check-only", action="store_true", help="Run all 7 gates without overwriting JSON/MANIFEST/figures")
+    parser.add_argument("--no-figs", action="store_true", help="Skip TikZ/PGFPlots PDF figure regeneration")
+    args = parser.parse_args()
+
     piece_dir = pathlib.Path(__file__).resolve().parent.parent
     data_dir = piece_dir / "data"
     fig_dir = piece_dir / "paper" / "figures"
-    data_dir.mkdir(parents=True, exist_ok=True)
 
     ok_d1, res_d1 = gate_d1_cancellation_and_orders()
     ok_d2, res_d2, g1_curve = gate_d2_hopf_holonomy_and_g1()
@@ -878,7 +1003,8 @@ def main() -> int:
     ok_d4, res_d4, g4_curve = gate_d4_theorem_g4_and_hardware()
     ok_p1, res_p1 = gate_p1_keyed_rct()
 
-    build_figures(fig_dir, g1_curve, k9_curve, j2_trace, g4_curve)
+    if not args.check_only and not args.no_figs:
+        build_figures(fig_dir, g1_curve, k9_curve, j2_trace, g4_curve)
 
     gates = {
         "D1_cancellation_and_orders": ok_d1,
@@ -890,7 +1016,7 @@ def main() -> int:
         "P1_keyed_SplitMix64_RCT": ok_p1,
     }
     payload = {
-        "schema_version": "1.0.0",
+        "schema_version": "1.1.0",
         "piece": "Horizon Synthesis Piece I (WP030 + WP031)",
         "conventions": {
             "R_E_m": R_E,
@@ -909,12 +1035,14 @@ def main() -> int:
             "P1": res_p1,
         },
     }
-    json_path = data_dir / "piece1_calibration.json"
     json_bytes = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
-    json_path.write_bytes(json_bytes)
     sha = hashlib.sha256(json_bytes).hexdigest()
-    rel_json = "papers/horizon_synthesis/piece1_propulsion_hardware/data/piece1_calibration.json"
-    (data_dir / "MANIFEST.sha256").write_text(f"{sha}  {rel_json}\n", encoding="utf-8")
+    if not args.check_only:
+        data_dir.mkdir(parents=True, exist_ok=True)
+        json_path = data_dir / "piece1_calibration.json"
+        json_path.write_bytes(json_bytes)
+        rel_json = "papers/horizon_synthesis/piece1_propulsion_hardware/data/piece1_calibration.json"
+        (data_dir / "MANIFEST.sha256").write_text(f"{sha}  {rel_json}\n", encoding="utf-8")
 
     passed = sum(gates.values())
     for k, v in gates.items():
@@ -922,8 +1050,8 @@ def main() -> int:
     print(f"Summary: {passed}/{len(gates)} Piece I gates PASS | JSON SHA-256: {sha[:16]}...")
     print(f"  R1 triad dE_osc={res_r1['triad_ecc_e020']['dE_osc']:.6f} (a_osc={res_r1['triad_ecc_e020']['a_osc']:.5f}, e_osc={res_r1['triad_ecc_e020']['e_osc']:.5f}, a_tot={res_r1['triad_ecc_e020']['a_tot']:.5f}, e_tot={res_r1['triad_ecc_e020']['e_tot']:.5f}), Landis max_tumble={res_r1['landis_2mass_unassisted']['max_tumble_deg']:.1f} deg")
     print(f"  R2 J2 L=0 i_end={res_r2['oblate_L0_control']['i_end_deg']:.4f} deg vs L=0.04 i_end={res_r2['oblate_L04_triad']['i_end_deg']:.4f} deg (subtracted di_shape={res_r2['subtracted_di_shape_deg']*1e3:+.3f} mdeg, dp_shape={res_r2['subtracted_dp_shape']:+.6f})")
-    print(f"  D4 canon r_eq={res_d4['r_eq_canon_km']:.3f} km, P_orb={res_d4['p_orb_full_canon_W']:.2f} W, P_heat_elec(q=0.5)={res_d4['q50_p_heat_elec_canon_W']:.2f} W vs mech_hub={res_d4['q50_p_heat_mech_hub_canon_W']:.2f} W (floor={res_d4['i0_invariant_floor_ratio']:.2f}x, T_pk_canon={res_d4['t_pk_canon_exact_N']:.2f} N, M_hw_mech={res_d4['m_hw_mech_hub_canon_kg']:.2f} kg)")
-    print(f"  P1 RCT: {res_p1['passed']}/{res_p1['trials']} digest={res_p1['final_digest']}")
+    print(f"  D4 canon r_eq={res_d4['r_eq_canon_km']:.3f} km, P_orb={res_d4['p_orb_full_canon_W']:.2f} W, P_heat_elec(q=0.5)={res_d4['q50_p_heat_elec_canon_W']:.2f} W vs mech_hub={res_d4['q50_p_heat_mech_hub_canon_W']:.2f} W (floor={res_d4['i0_invariant_floor_ratio']:.4f}x, all_orbit_min={res_d4['corollary_6_2_universal_all_orbit_floor']:.4f}x at e*={res_d4['corollary_6_2_e_g4_min']:.6f})")
+    print(f"  P1 RCT: {res_p1['passed']}/{res_p1['trials']} digest={res_p1['final_digest']} xor={res_p1['seam_xor_hex']} fnv={res_p1['seam_fnv1a64_hex']}")
     return 0 if all(gates.values()) else 1
 
 

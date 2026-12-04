@@ -3906,6 +3906,685 @@
           }
         }
       ]
+    },
+    {
+      "paper_number": "HS-I",
+      "series_id": "Horizon-I",
+      "slug": "piece1-propulsion-hardware",
+      "title": "Shape-Controlled Gravitational Propulsion: Hopf Holonomy, J_2 Symmetry Breaking, and Mechanical-Hub Sizing",
+      "tex_path": "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.tex",
+      "zero_mathlib_lean_project": "papers/wp030_shape_propulsion/lean",
+      "mathlib_lean_project": "papers/horizon_synthesis/piece1_propulsion_hardware/formalization",
+      "mathlib_module": "MorpheusHS1",
+      "calibration_json": "papers/horizon_synthesis/piece1_propulsion_hardware/data/piece1_calibration.json",
+      "statements": [
+        {
+          "id": "HS1-S01",
+          "tex_label": "prop:cancelfree",
+          "env": "proposition",
+          "number": "2.1",
+          "title": "Cancellation-Free Finite-Size Tidal Acceleration & O(eps^4) MacCullagh Correspondence (NEG-W4, NEG-W26, NEG-W31)",
+          "tier": "F1_symbolic_mathlib",
+          "zero_mathlib_lean": [
+            {
+              "module": "WP030.Theorems",
+              "decl": "WP030.h1_collinear_factorization_int",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "WP030.Theorems",
+              "decl": "WP030.catch4_inertia_vs_mass_quadrupole_sign",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusHS1.TidalCancellation",
+              "decl": "MorpheusHS1.TidalCancellation.normSq3_add_factor",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.TidalCancellation",
+              "decl": "MorpheusHS1.TidalCancellation.alpha_cube_sub_one_cancellation",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.TidalCancellation",
+              "decl": "MorpheusHS1.TidalCancellation.tidal_acceleration_exact_cancellation_free",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.TidalCancellation",
+              "decl": "MorpheusHS1.TidalCancellation.radial_dumbbell_cancellation_free_and_correspondence",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.TidalCancellation",
+              "decl": "MorpheusHS1.TidalCancellation.planar_quadrupole_inertia_duality",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D1_cancellation_and_orders"
+            ],
+            "rust_suites": [
+              "test_d1_cancellation_and_neg_w31"
+            ],
+            "cpp_gates": [
+              "C1_neg_w31_and_maccullagh_fenv"
+            ],
+            "calibration_keys": [
+              "results.D1.exact_da_mps2",
+              "results.D1.neg_w31_3d_repaired_max_err",
+              "results.D1.maccullagh_correspondence_max_c4"
+            ]
+          },
+          "depends_on": [],
+          "external_upstream": [],
+          "proved_in_lean": "Full universal Mathlib4 real-analytic proofs of the 3D cancellation-free tidal identity Eq. (2.1) with repaired shared denominator (1+s_a)(1+alpha_a) (resolving NEG-W31), exact radial dumbbell MacCullagh correspondence 0 <= Delta(eps) - 6*eps^2 = 2*eps^4*(5-3*eps^2)/(1-eps^2)^2 <= 16*eps^4 on |eps| <= 1/2, and planar mass-quadrupole vs. rigid-body inertia duality (NEG-W4).",
+          "bridge_boundary": "IEEE-754 binary64 summation-order catastrophic cancellation benchmarks (NEG-W26) and LEO numerical telemetry are cross-verified across Python (D1), Rust (test_d1), and hardware-FENV C++20 (C1).",
+          "correspondence": {
+            "correspondence_ids": [
+              "C-6"
+            ],
+            "kernel_ids": [
+              "K4"
+            ],
+            "older_theory": "Leading-order MacCullagh quadrupole approximation 6*eps^2 & point-mass gravity",
+            "dimensionless_regime": "|eps| = L/R in (0, 1/2]",
+            "error_bound": "0 <= Delta(eps) - 6*eps^2 = 2*eps^4*(5 - 3*eps^2)/(1 - eps^2)^2 <= 16*eps^4",
+            "exact_limit": false
+          }
+        },
+        {
+          "id": "HS1-S02",
+          "tex_label": "prop:hopf",
+          "env": "proposition",
+          "number": "3.1",
+          "title": "Collision-Free Equilateral-Pole Hopf Chart & Exact -90 deg Holonomy (NEG-W2, NEG-W25)",
+          "tier": "F1_symbolic_mathlib",
+          "zero_mathlib_lean": [
+            {
+              "module": "WP030.Theorems",
+              "decl": "WP030.unitary_hopf_quadrupole_identity",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "WP030.Theorems",
+              "decl": "WP030.unitary_hopf_norm_preservation",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "WP030.Theorems",
+              "decl": "WP030.catch2_paper_holonomy_exact_collisions",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "WP030.Theorems",
+              "decl": "WP030.catch2_paper_north_pole_collinear",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusHS1.HopfHolonomy",
+              "decl": "MorpheusHS1.HopfHolonomy.chiral_hopf_unitary_and_sphere",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.HopfHolonomy",
+              "decl": "MorpheusHS1.HopfHolonomy.angular_momentum_chiral_invariant",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.HopfHolonomy",
+              "decl": "MorpheusHS1.HopfHolonomy.hopf_horizontal_lift_and_holonomy",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.HopfHolonomy",
+              "decl": "MorpheusHS1.HopfHolonomy.g4nChart_pairwise_sq_separations",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.HopfHolonomy",
+              "decl": "MorpheusHS1.HopfHolonomy.hopf_equilateral_pole_collision_free_minsep",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.HopfHolonomy",
+              "decl": "MorpheusHS1.HopfHolonomy.hopf_poles_equilateral_and_equator_collinear",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.HopfHolonomy",
+              "decl": "MorpheusHS1.HopfHolonomy.wp030_chart_binary_collision_and_sign_reversal",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D2_hopf_holonomy_and_G1"
+            ],
+            "rust_suites": [
+              "test_d2_hopf_holonomy_and_g1"
+            ],
+            "cpp_gates": [
+              "C2_hopf_minsep_and_g1_fenv"
+            ],
+            "calibration_keys": [
+              "results.D2.g4n_basis_physical_rot_deg",
+              "results.D2.g4n_basis_min_sep_over_L",
+              "results.D2.neg_w4_q_inertia_plus_q_mass_err"
+            ]
+          },
+          "depends_on": [
+            "HS1-S01"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Full Mathlib4 complex-calculus proofs of the unitary equilateral-pole basis w_+/- = (z_1 +/- i z_2)/sqrt(2), S^3 norm & angular-momentum invariance, exact horizontal-lift ODE d(theta_0)/d(chi) = (1/2)*cos(beta) yielding exact physical rotation -pi/2 (-90 deg) at beta = pi/3, exact pairwise separation bound d_ij^2 >= (2 - sqrt(3))*L^2 for all chi, equilateral poles vs. collinear equator, and exact WP 030 chart collision & +90 deg sign-reversal witness (NEG-W2, NEG-W25).",
+          "bridge_boundary": "Discretized numerical phase-quadrature integration along the closed Hopf loop and comparison against the original WP 030 colliding chart are cross-checked across Python (D2), Rust (test_d2), and hardware-FENV C++20 (C2).",
+          "correspondence": {
+            "correspondence_ids": [
+              "C-6"
+            ],
+            "kernel_ids": [
+              "K4"
+            ],
+            "older_theory": "Colliding (z_1, z_2) chart with +90 deg holonomy sign ambiguity (NEG-W2, NEG-W25)",
+            "dimensionless_regime": "Iso-inertial shape sphere S^2 at beta = pi/3, chi in [0, -2*pi]",
+            "error_bound": "0 (exact holonomy Delta_theta_phys = -pi/2 & universal min d_ij^2 >= (2 - sqrt(3))*L^2)",
+            "exact_limit": true
+          }
+        },
+        {
+          "id": "HS1-S03",
+          "tex_label": "thm:G1",
+          "env": "theorem",
+          "number": "3.3",
+          "title": "Theorem G1: Iso-Inertial Hopf Kinetic-Energy Wall & Hard-Span Envelope (NEG-W3)",
+          "tier": "F1_symbolic_mathlib",
+          "zero_mathlib_lean": [
+            {
+              "module": "WP030.Theorems",
+              "decl": "WP030.catch3_kinetic_divergence_q95",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "WP030.Theorems",
+              "decl": "WP030.catch3_span_cap_threshold",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusHS1.KineticWallG1",
+              "decl": "MorpheusHS1.KineticWallG1.theorem_g1_meridian_kinetic_energy_ode",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.KineticWallG1",
+              "decl": "MorpheusHS1.KineticWallG1.theorem_g1_peak_ratio_correspondence_and_divergence",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.KineticWallG1",
+              "decl": "MorpheusHS1.KineticWallG1.theorem_g1_arm_radius_envelope_and_span_cap",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D2_hopf_holonomy_and_G1"
+            ],
+            "rust_suites": [
+              "test_d2_hopf_holonomy_and_g1"
+            ],
+            "cpp_gates": [
+              "C2_hopf_minsep_and_g1_fenv"
+            ],
+            "calibration_keys": [
+              "results.D2.g1_ke_q50",
+              "results.D2.g1_ke_q85",
+              "results.D2.g1_ke_q95",
+              "results.D2.g1_rmax_q95"
+            ]
+          },
+          "depends_on": [
+            "HS1-S02"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Full Mathlib4 real-calculus proofs of the exact meridian zero-spin kinetic energy K_int = (1/8)*I_0*(q_dot^2/(1-q^2) + 4*q^2*Omega^2/(1-q^2)), exact peak ratio q^2/(1-q^2) with small-q correspondence 0 <= q^2/(1-q^2) - q^2 <= (4/3)*q^4 on (0, 1/2] and unbounded divergence as q -> 1-, plus the exact hard-span arm envelope max |rho_i| = L*sqrt(2*(1+q)/3) proving r_max <= L iff q <= 1/2.",
+          "bridge_boundary": "Time-domain finite-difference verification of kinetic energy along a meridian switching cycle is cross-verified across Python (D2, max err 9.38e-11), Rust (test_d2), and hardware-FENV C++20 (C2).",
+          "correspondence": {
+            "correspondence_ids": [
+              "C-6"
+            ],
+            "kernel_ids": [
+              "K4"
+            ],
+            "older_theory": "Small-amplitude linearized point-mass quadrupole kinetic ratio q^2 (NEG-W3)",
+            "dimensionless_regime": "Quadrupole amplitude q in (0, 1/2]",
+            "error_bound": "0 <= q^2/(1 - q^2) - q^2 = q^4/(1 - q^2) <= (4/3)*q^4",
+            "exact_limit": false
+          }
+        },
+        {
+          "id": "HS1-S04",
+          "tex_label": "prop:K9",
+          "env": "proposition",
+          "number": "4.1",
+          "title": "Safe-Perigee Optimal Eccentricity K9, K8 Retention Root, & SO(3)/Noether Plane-Lock (NEG-W1, NEG-W5, NEG-W6, NEG-W16, NEG-W17, NEG-W18)",
+          "tier": "F2_kernel_cert_plus_3plane",
+          "zero_mathlib_lean": [
+            {
+              "module": "WP030.Theorems",
+              "decl": "WP030.thm1_noether_central_torque_cancel",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "WP030.Theorems",
+              "decl": "WP030.prop3_pumping_polynomial",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "WP030.Theorems",
+              "decl": "WP030.k8_cubic_equivalence",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "WP030.Theorems",
+              "decl": "WP030.k8_root_bracket_certified",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "WP030.Theorems",
+              "decl": "WP030.f35_exact_heat_loss_witness",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "WP030.Theorems",
+              "decl": "WP030.catch1_underground_earth_perigees",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "WP030.Theorems",
+              "decl": "WP030.catch6_regime_c_coupling_ratio",
+              "symbolic": false,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusHS1.SafePerigeeK9AndSO3",
+              "decl": "MorpheusHS1.SafePerigeeK9AndSO3.k9_objective_deriv_and_strict_anti_quartic",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.SafePerigeeK9AndSO3",
+              "decl": "MorpheusHS1.SafePerigeeK9AndSO3.k9_unique_global_maximizer_and_bracket",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.SafePerigeeK9AndSO3",
+              "decl": "MorpheusHS1.SafePerigeeK9AndSO3.k8_retention_scale_unique_root_and_f35_bounds",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.SafePerigeeK9AndSO3",
+              "decl": "MorpheusHS1.SafePerigeeK9AndSO3.so3_rodrigues_axis_and_noether_plane_lock",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D3_safe_perigee_K9_missions",
+              "R1_open_planar_4body",
+              "R2_3d_j2_with_L0_control"
+            ],
+            "rust_suites": [
+              "test_d3_safe_perigee_k9_and_missions",
+              "test_r1_open_planar_4body_noether_and_landis",
+              "test_r2_3d_j2_with_l0_control"
+            ],
+            "cpp_gates": [
+              "C3_k9_k8_f35_fenv",
+              "C5_rodrigues_so3_fenv"
+            ],
+            "calibration_keys": [
+              "results.D3.k9_e_opt",
+              "results.D3.dv_yr_opt_20km_mps",
+              "results.D3.k8_e50_star",
+              "results.R2.subtracted_di_shape_deg"
+            ]
+          },
+          "depends_on": [
+            "HS1-S01",
+            "HS1-S03"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Full Mathlib4 calculus & SO(3) matrix proofs of the K9 derivative f'(e) = (1-e)^(3/2)*(1+e)^(-5/2)*(-e^4-11*e^3-18*e^2-8*e+4)/(2*e^(1/2)), existence & uniqueness of the global maximizer e* in (0.281701, 0.281702) with f(e*) > 0.369324, existence & uniqueness of the K8 root e50* in (0.115013, 0.115014) + F35 exact witness (389/411)^3 > 0.8478, and exact SO(3) membership, trace 0 (120 deg), true Rodrigues axis (1,1,-1) vs. WP 031 (-1,1,-1) refutation (NEG-W18), and central-field Noether plane lock.",
+          "bridge_boundary": "Open 5-orbit planar 4-body RK4 (R1) and 3D oblate J_2 control-subtracted integration (R2, NEG-W17) plus dimensional Earth/Bennu mission sizing tables (D3) are verified independently in Python (D3/R1/R2), Rust (test_d3/test_r1/test_r2), and hardware-FENV C++20 (C3/C5).",
+          "correspondence": {
+            "correspondence_ids": [
+              "C-6"
+            ],
+            "kernel_ids": [
+              "K4"
+            ],
+            "older_theory": "Subsurface fixed-a WP 030 orbits & dimensionally broken WP 031 prefactor (NEG-W1, NEG-W16)",
+            "dimensionless_regime": "Eccentricity e in (0, 1) at fixed safe perigee r_p = R_E + h_p",
+            "error_bound": "0 (unique global maximizer e* in (0.281701, 0.281702) with K9 quartic residual < 10^(-6) and J_z conservation < 10^(-12))",
+            "exact_limit": true
+          }
+        },
+        {
+          "id": "HS1-S05",
+          "tex_label": "thm:G4",
+          "env": "theorem",
+          "number": "6.1",
+          "title": "Theorem G4: Consistent-I_0 Electrical Heat Wall & Coupled Mechanical-Hub Bypass (NEG-W15, NEG-W18, NEG-W27)",
+          "tier": "F2_kernel_cert_plus_3plane",
+          "zero_mathlib_lean": [],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusHS1.MechanicalHubG4",
+              "decl": "MorpheusHS1.MechanicalHubG4.theorem_g4_universal_dimensional_cancellation",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.MechanicalHubG4",
+              "decl": "MorpheusHS1.MechanicalHubG4.theorem_g4_exact_floor_and_mechanical_bypass",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D4_theorem_G4_mechanical_hub"
+            ],
+            "rust_suites": [
+              "test_d4_theorem_g4_and_cor6_2"
+            ],
+            "cpp_gates": [
+              "C4_theorem_g4_and_cor6_2_fenv"
+            ],
+            "calibration_keys": [
+              "results.D4.i0_invariant_floor_ratio",
+              "results.D4.q50_p_heat_elec_canon_W",
+              "results.D4.q50_p_heat_mech_hub_canon_W",
+              "results.D4.mech_bypass_exact_ratio"
+            ]
+          },
+          "depends_on": [
+            "HS1-S03",
+            "HS1-S04"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Full Mathlib4 real-analytic proof that (I_0, mu, r_p, pi) cancel identically from P_heat^elec(q)/P_orb(q) for every positive (I_0, mu, r_p, eta_act, eta_reg), proving exact e = 0.25 floor C_0(0.25) = (37/110)*8*(1+1/4)^(3/2)/(1/4*(1-1/4)^(3/2)) in (9.8467, 9.8469), strict > 15.16x at q = 0.50, > 118.89x at q = 0.90, and exact 740/33 > 22.42x coupled mechanical spring-drum bypass factor.",
+          "bridge_boundary": "Hardware sizing tables (Zylon mass 3.93 kg, total mechanical-hub mass 45.43 kg, exact peak tension 44.70 N vs. 54.74 N, and 5-year Hall wet/dry trade 100.52 / 105.12 kg) are cross-verified across Python (D4), Rust (test_d4), and hardware-FENV C++20 (C4).",
+          "correspondence": {
+            "correspondence_ids": [
+              "C-6"
+            ],
+            "kernel_ids": [
+              "K4"
+            ],
+            "older_theory": "Mixed-I_0 WP 031 5.33 W independent motor-winch heat budget (NEG-W15, NEG-W27)",
+            "dimensionless_regime": "Spin-tensioned quadrupole amplitude q in (0, 1) at e = 0.25",
+            "error_bound": "0 (exact I_0-invariant floor ratio C_0(0.25) in (9.8467, 9.8469) & mechanical bypass 740/33)",
+            "exact_limit": true
+          }
+        },
+        {
+          "id": "HS1-S06",
+          "tex_label": "cor:G4_universal",
+          "env": "corollary",
+          "number": "6.2",
+          "title": "Universal Dimensional Cancellation & All-Orbit Minimum of Theorem G4",
+          "tier": "F1_symbolic_mathlib",
+          "zero_mathlib_lean": [],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusHS1.MechanicalHubG4",
+              "decl": "MorpheusHS1.MechanicalHubG4.theorem_g4_universal_dimensional_cancellation",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.MechanicalHubG4",
+              "decl": "MorpheusHS1.MechanicalHubG4.theorem_g4_universal_all_orbit_minimum",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "D4_theorem_G4_mechanical_hub",
+              "P1_keyed_SplitMix64_RCT"
+            ],
+            "rust_suites": [
+              "test_d4_theorem_g4_and_cor6_2",
+              "test_p1_keyed_splitmix64_seam"
+            ],
+            "cpp_gates": [
+              "C4_theorem_g4_and_cor6_2_fenv",
+              "C6_splitmix64_seam_parity"
+            ],
+            "calibration_keys": [
+              "results.D4.corollary_6_2_e_g4_min",
+              "results.D4.corollary_6_2_universal_all_orbit_floor",
+              "results.P1.seam_xor_hex",
+              "results.P1.seam_fnv1a64_hex"
+            ]
+          },
+          "depends_on": [
+            "HS1-S05"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Full universal Mathlib4 real-calculus proof that for every eccentricity e in (0, 1) and every q in (0, 1), P_heat^elec / P_orb depends solely on (eta_act, eta_reg, e, q) and obeys the strict all-orbit lower bound > 9.32x (unique global minimum at the root e_G4* in (0.181082, 0.181084) of 2*e^3 + 9*e^2 + 6*e - 1 = 0, where g(e_G4*) > 27.7107 and (37/110)*8*(1+e)^(3/2)/(e*(1-e)^(3/2)) > 9.32).",
+          "bridge_boundary": "Hardware-FENV outward bracket of e_G4* and C_0(e_G4*) in (9.32158, 9.32159) and 3-plane SplitMix64 seam parity (xor=0x9d460e1367514351, fnv=0x47b7cea848629049) are independently verified in Python (D4/P1), Rust (test_d4/test_p1), and C++20 FENV (C4/C6).",
+          "correspondence": {
+            "correspondence_ids": [
+              "C-6"
+            ],
+            "kernel_ids": [
+              "K4"
+            ],
+            "older_theory": "Fixed-eccentricity e = 0.25 floor C_0(0.25) = 9.8468x without global orbital optimization",
+            "dimensionless_regime": "All Keplerian elliptic orbits e in (0, 1) and quadrupole amplitudes q in (0, 1)",
+            "error_bound": "0 (strict universal global floor > 9.32x attained uniquely at e_G4* in (0.181082, 0.181084))",
+            "exact_limit": true
+          }
+        }
+      ]
     }
   ]
 }

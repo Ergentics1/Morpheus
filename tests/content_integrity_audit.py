@@ -113,11 +113,10 @@ FROZEN_UNUSED_BIB_WAIVERS: Dict[str, Set[str]] = {
 }
 
 # Rule 5 grandfather list for POLICY.md §5.7 Title & Abstract Editorial Standard.
-# Strictly non-expanding (graduated Paper #08 in v1.6.0: 12 -> 11 remaining legacy papers);
-# Paper #08 and every new paper added to CANONICAL_PAPERS (#16+) undergo strict CI-5 enforcement.
+# Strictly non-expanding (graduated Paper #08 in v1.6.0: 12 -> 11; graduated HS-I in v1.7.0: 11 -> 10);
+# Paper #08, HS-I, and every new paper added to CANONICAL_PAPERS (#16+) undergo strict CI-5 enforcement.
 LEGACY_EDITORIAL_WAIVERS: Set[str] = {
     "paper/prime-cadences.tex",
-    "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.tex",
     "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.tex",
     "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.tex",
     "papers/triadic_3adic_frontier/paper/triadic_3adic_frontier.tex",
@@ -141,7 +140,7 @@ FROZEN_BASELINE_SHA256: Dict[str, str] = {
     "papers/wp033_halo_tag_guidance/cleanroom/paper.typ": "0f659f079a459dff2926ce8a81101ecec911a78dc0d302d632e34f6346eb8a47",
     "papers/wp034_null_cone_gravity/cleanroom/paper.typ": "113cf012a95cc52bc2c9565d92d2888e6d1fb8cbb9958df35eb447c6ff7872b3",
     "papers/wp035_tuft_hagedorn_repair/cleanroom/paper.typ": "56152791320c286ff118a0ab6f357b7baf51970015f5c499aca47b8d1ca29fd8",
-    "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf": "a2326e8f7b4e6ef09ce6422493ad81221e4c1c4f4d5103caf8eb53df9c3b177b",
+    "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf": "3cc9f90662c7bb330989548480d7ee94c4b5d94199ae56ff5418324f57ee317c",
     "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf": "c604527415860980630e446644e728ebdea3c1b0dcb99fb183b4a658613f66c8",
     "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf": "51cde9d6a7165237fce25565cacfeeb1bbb895782b980a8748a37a5cef8cff64",
 }
@@ -629,9 +628,9 @@ def gate_ci5_latex_bibtex() -> Tuple[bool, str]:
     total_cites = 0
     enforced_editorial = 0
 
-    if len(LEGACY_EDITORIAL_WAIVERS) != 11:
+    if len(LEGACY_EDITORIAL_WAIVERS) != 10:
         errors.append(
-            f"LEGACY_EDITORIAL_WAIVERS must remain frozen at 11 remaining legacy papers (got {len(LEGACY_EDITORIAL_WAIVERS)})"
+            f"LEGACY_EDITORIAL_WAIVERS must remain frozen at 10 remaining legacy papers (got {len(LEGACY_EDITORIAL_WAIVERS)})"
         )
     ed_ok, ed_msg = _self_test_ci5_editorial()
     if not ed_ok:
@@ -1564,7 +1563,25 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
             errors.append(f"{label} mismatch: {a_val} vs {b_val}")
         checks += 1
 
-    # 8. Lean 4.36.0 #print axioms coverage guard across all 18 Lean projects (16 core + 2 Mathlib4 companions)
+    # 7b. Horizon Synthesis Piece I (v1.7.0) NEG-W31, Corollary 6.2 & 3-plane SplitMix64 seam contract
+    hs1_d1 = hs1.get("results", {}).get("D1", {})
+    hs1_d4 = hs1.get("results", {}).get("D4", {})
+    hs1_p1 = hs1.get("results", {}).get("P1", {})
+    if not (
+        hs1.get("schema_version") == "1.1.0"
+        and hs1_d1.get("neg_w31_3d_repaired_max_err", 1.0) < 1e-14
+        and hs1_d1.get("maccullagh_correspondence_max_c4", 17.0) <= 16.0
+        and 0.181082 <= hs1_d4.get("corollary_6_2_e_g4_min", 0.0) <= 0.181084
+        and hs1_d4.get("corollary_6_2_universal_all_orbit_floor", 0.0) > 9.32
+        and hs1_p1.get("final_digest") == "0x1156b7558c78243a"
+        and hs1_p1.get("order_invariant_replay") is True
+        and hs1_p1.get("seam_xor_hex") == "0x9d460e1367514351"
+        and hs1_p1.get("seam_fnv1a64_hex") == "0x47b7cea848629049"
+    ):
+        errors.append("HS-I (v1.7.0) NEG-W31 / Corollary 6.2 / 3-plane SplitMix64 seam contract failed")
+    checks += 1
+
+    # 8. Lean 4.36.0 #print axioms coverage guard across all 20 Lean projects (17 core + 3 Mathlib4 companions)
     lakefiles = find_files_pruned(ROOT, "lakefile.toml")
     ax_total = 0
     for lf in lakefiles:
@@ -1576,8 +1593,8 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         if c < 7:
             errors.append(f"Lean project {proj.relative_to(ROOT)} has only {c} #print axioms audits")
         ax_total += c
-    if ax_total < 530:
-        errors.append(f"Expected >= 530 total #print axioms audits across 18 Lean projects, found {ax_total}")
+    if ax_total < 570:
+        errors.append(f"Expected >= 570 total #print axioms audits across 20 Lean projects, found {ax_total}")
     checks += 1
 
     if errors:

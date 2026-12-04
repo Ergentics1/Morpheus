@@ -5,7 +5,7 @@
 Machine-verified statement-to-proof traceability ledger linking canonical AMS `LaTeX` theorem statements directly to Morpheus's **zero-Mathlib Lean 4.36.0** kernel oracles, **Mathlib4 (`v4.36.0`)** companion formalizations (`formalization/`, `papers/*/formalization/`), multi-plane compute gates (C++20 `FENV`, Pure Rust, Pure Python), and explicit trust-boundary disclosures (`NEG-W29` anti-facade discipline).
 
 - **Schema:** `v1.1.0` · **Toolchain:** `leanprover/lean4:v4.36.0` · **Mathlib4:** `v4.36.0` (`fc4f59e577fe`)
-- **Keyed `SplitMix64` Ledger Seal:** `xor=0xd172e71edb4a4da9` · `fnv=0xa1e507af0284fa91` · **License:** `CC-BY-4.0`
+- **Keyed `SplitMix64` Ledger Seal:** `xor=0xca1a81b7856a984d` · `fnv=0x09b1df398aa5fa29` · **License:** `CC-BY-4.0`
 
 ## Formalization Tier Definitions (`NEG-W29` Anti-Facade Standard)
 
@@ -22,6 +22,7 @@ Machine-verified statement-to-proof traceability ledger linking canonical AMS `L
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **#15** | `PC-VIII` | `8/8` (`100%`) | `1` | `7` | `40` theorems | `120` theorems |
 | **#8** | `PC-II` | `15/15` (`100%`) | `2` | `13` | `38` theorems | `73` theorems |
+| **#HS-I** | `Horizon-I` | `6/6` (`100%`) | `4` | `2` | `15` theorems | `22` theorems |
 
 ## Paper #15 (`PC-VIII`): *Complete 50/50 Unconditional Zero-GRH Closure of Totally Real Degree-8 Nauru Free-Core Fields via Dual-Track E6/E7 Hunter-Minkowski Geometry of Numbers, Exact Hermite-Sylvester-Bareiss Certification, and Zassenhaus Round-2*
 
@@ -213,3 +214,60 @@ Machine-verified statement-to-proof traceability ledger linking canonical AMS `L
   - **Correspondence Contract:** `C-9`, `C-10`, `C-11` (`K1`) — *Older:* Candidate genus-25 3-adic Borel Shimura curve realizations over Q (NEG-M20) | *Regime:* All 19 genus-25 3-adic Borel pairs (9 torsion-free) over Q | *Error Bound:* `0 (exact 0/19 survivor exhaustion via Manin T_3 & Brandt B(3) obstruction)`
   - **Zero-Mathlib Decls:** `thm26_dic6_Z_moments_and_K44_quotient`, `thm31_hurwitz_euler_char_and_congruence_index`
   - **Mathlib4 Decls:** `dic6Graph_charpoly`, `hurwitz_hensel_tower_and_mod5_surjection`
+
+## Paper #HS-I (`Horizon-I`): *Shape-Controlled Gravitational Propulsion: Hopf Holonomy, J_2 Symmetry Breaking, and Mechanical-Hub Sizing*
+
+- **Canonical TeX:** [`papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.tex`](papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.tex)
+- **Zero-Mathlib Lean 4.36.0:** [`papers/wp030_shape_propulsion/lean/`](papers/wp030_shape_propulsion/lean/)
+- **Mathlib4 (`v4.36.0`) Companion:** [`papers/horizon_synthesis/piece1_propulsion_hardware/formalization/`](papers/horizon_synthesis/piece1_propulsion_hardware/formalization/) (`MorpheusHS1`)
+- **Calibration JSON:** [`papers/horizon_synthesis/piece1_propulsion_hardware/data/piece1_calibration.json`](papers/horizon_synthesis/piece1_propulsion_hardware/data/piece1_calibration.json)
+
+### Statement-to-Proof Traceability Matrix
+
+| ID | Statement (`LaTeX` Label) | Tier | Zero-Mathlib Lean | Mathlib4 (`v4.36.0`) | Compute Planes | Depends On |
+| :---: | :--- | :---: | :---: | :---: | :--- | :--- |
+| `HS1-S01` | **Proposition 2.1** (`\label{prop:cancelfree}`): Cancellation-Free Finite-Size Tidal Acceleration & O(eps^4) MacCullagh Correspondence (NEG-W4, NEG-W26, NEG-W31) | `F1_symbolic_mathlib` | `2` (`2` sym) | `5` (`4` sym) | Py `D1` · Rust `test_d1_cancellation_and_neg_w31` · C++ `C1_neg_w31_and_maccullagh_fenv` | *(root)* |
+| `HS1-S02` | **Proposition 3.1** (`\label{prop:hopf}`): Collision-Free Equilateral-Pole Hopf Chart & Exact -90 deg Holonomy (NEG-W2, NEG-W25) | `F1_symbolic_mathlib` | `4` (`2` sym) | `7` (`5` sym) | Py `D2` · Rust `test_d2_hopf_holonomy_and_g1` · C++ `C2_hopf_minsep_and_g1_fenv` | `HS1-S01` |
+| `HS1-S03` | **Theorem 3.3** (`\label{thm:G1}`): Theorem G1: Iso-Inertial Hopf Kinetic-Energy Wall & Hard-Span Envelope (NEG-W3) | `F1_symbolic_mathlib` | `2` (`0` sym) | `3` (`3` sym) | Py `D2` · Rust `test_d2_hopf_holonomy_and_g1` · C++ `C2_hopf_minsep_and_g1_fenv` | `HS1-S02` |
+| `HS1-S04` | **Proposition 4.1** (`\label{prop:K9}`): Safe-Perigee Optimal Eccentricity K9, K8 Retention Root, & SO(3)/Noether Plane-Lock (NEG-W1, NEG-W5, NEG-W6, NEG-W16, NEG-W17, NEG-W18) | `F2_kernel_cert_plus_3plane` | `7` (`3` sym) | `4` (`4` sym) | Py `D3,R1,R2` · Rust `test_d3_safe_perigee_k9_and_missions,test_r1_open_planar_4body_noether_and_landis,test_r2_3d_j2_with_l0_control` · C++ `C3_k9_k8_f35_fenv,C5_rodrigues_so3_fenv` | `HS1-S01`, `HS1-S03` |
+| `HS1-S05` | **Theorem 6.1** (`\label{thm:G4}`): Theorem G4: Consistent-I_0 Electrical Heat Wall & Coupled Mechanical-Hub Bypass (NEG-W15, NEG-W18, NEG-W27) | `F2_kernel_cert_plus_3plane` | `0` (`0` sym) | `2` (`2` sym) | Py `D4` · Rust `test_d4_theorem_g4_and_cor6_2` · C++ `C4_theorem_g4_and_cor6_2_fenv` | `HS1-S03`, `HS1-S04` |
+| `HS1-S06` | **Corollary 6.2** (`\label{cor:G4_universal}`): Universal Dimensional Cancellation & All-Orbit Minimum of Theorem G4 | `F1_symbolic_mathlib` | `0` (`0` sym) | `2` (`2` sym) | Py `D4,P1` · Rust `test_d4_theorem_g4_and_cor6_2,test_p1_keyed_splitmix64_seam` · C++ `C4_theorem_g4_and_cor6_2_fenv,C6_splitmix64_seam_parity` | `HS1-S05` |
+
+### Trust-Boundary & Bridge Accounting (`NEG-W29` Disclosure)
+
+- **`HS1-S01` (Proposition 2.1, `\label{prop:cancelfree}` — `F1_symbolic_mathlib`):**
+  - **Proved in Lean 4 / Mathlib4:** Full universal Mathlib4 real-analytic proofs of the 3D cancellation-free tidal identity Eq. (2.1) with repaired shared denominator (1+s_a)(1+alpha_a) (resolving NEG-W31), exact radial dumbbell MacCullagh correspondence 0 <= Delta(eps) - 6*eps^2 = 2*eps^4*(5-3*eps^2)/(1-eps^2)^2 <= 16*eps^4 on |eps| <= 1/2, and planar mass-quadrupole vs. rigid-body inertia duality (NEG-W4).
+  - **Explicit Bridge Boundary:** IEEE-754 binary64 summation-order catastrophic cancellation benchmarks (NEG-W26) and LEO numerical telemetry are cross-verified across Python (D1), Rust (test_d1), and hardware-FENV C++20 (C1).
+  - **Correspondence Contract:** `C-6` (`K4`) — *Older:* Leading-order MacCullagh quadrupole approximation 6*eps^2 & point-mass gravity | *Regime:* |eps| = L/R in (0, 1/2] | *Error Bound:* `0 <= Delta(eps) - 6*eps^2 = 2*eps^4*(5 - 3*eps^2)/(1 - eps^2)^2 <= 16*eps^4`
+  - **Zero-Mathlib Decls:** `h1_collinear_factorization_int`, `catch4_inertia_vs_mass_quadrupole_sign`
+  - **Mathlib4 Decls:** `normSq3_add_factor`, `alpha_cube_sub_one_cancellation`, `tidal_acceleration_exact_cancellation_free`, `radial_dumbbell_cancellation_free_and_correspondence`, `planar_quadrupole_inertia_duality`
+- **`HS1-S02` (Proposition 3.1, `\label{prop:hopf}` — `F1_symbolic_mathlib`):**
+  - **Proved in Lean 4 / Mathlib4:** Full Mathlib4 complex-calculus proofs of the unitary equilateral-pole basis w_+/- = (z_1 +/- i z_2)/sqrt(2), S^3 norm & angular-momentum invariance, exact horizontal-lift ODE d(theta_0)/d(chi) = (1/2)*cos(beta) yielding exact physical rotation -pi/2 (-90 deg) at beta = pi/3, exact pairwise separation bound d_ij^2 >= (2 - sqrt(3))*L^2 for all chi, equilateral poles vs. collinear equator, and exact WP 030 chart collision & +90 deg sign-reversal witness (NEG-W2, NEG-W25).
+  - **Explicit Bridge Boundary:** Discretized numerical phase-quadrature integration along the closed Hopf loop and comparison against the original WP 030 colliding chart are cross-checked across Python (D2), Rust (test_d2), and hardware-FENV C++20 (C2).
+  - **Correspondence Contract:** `C-6` (`K4`) — *Older:* Colliding (z_1, z_2) chart with +90 deg holonomy sign ambiguity (NEG-W2, NEG-W25) | *Regime:* Iso-inertial shape sphere S^2 at beta = pi/3, chi in [0, -2*pi] | *Error Bound:* `0 (exact holonomy Delta_theta_phys = -pi/2 & universal min d_ij^2 >= (2 - sqrt(3))*L^2)`
+  - **Zero-Mathlib Decls:** `unitary_hopf_quadrupole_identity`, `unitary_hopf_norm_preservation`, `catch2_paper_holonomy_exact_collisions`, `catch2_paper_north_pole_collinear`
+  - **Mathlib4 Decls:** `chiral_hopf_unitary_and_sphere`, `angular_momentum_chiral_invariant`, `hopf_horizontal_lift_and_holonomy`, `g4nChart_pairwise_sq_separations`, `hopf_equilateral_pole_collision_free_minsep`, `hopf_poles_equilateral_and_equator_collinear`, `wp030_chart_binary_collision_and_sign_reversal`
+- **`HS1-S03` (Theorem 3.3, `\label{thm:G1}` — `F1_symbolic_mathlib`):**
+  - **Proved in Lean 4 / Mathlib4:** Full Mathlib4 real-calculus proofs of the exact meridian zero-spin kinetic energy K_int = (1/8)*I_0*(q_dot^2/(1-q^2) + 4*q^2*Omega^2/(1-q^2)), exact peak ratio q^2/(1-q^2) with small-q correspondence 0 <= q^2/(1-q^2) - q^2 <= (4/3)*q^4 on (0, 1/2] and unbounded divergence as q -> 1-, plus the exact hard-span arm envelope max |rho_i| = L*sqrt(2*(1+q)/3) proving r_max <= L iff q <= 1/2.
+  - **Explicit Bridge Boundary:** Time-domain finite-difference verification of kinetic energy along a meridian switching cycle is cross-verified across Python (D2, max err 9.38e-11), Rust (test_d2), and hardware-FENV C++20 (C2).
+  - **Correspondence Contract:** `C-6` (`K4`) — *Older:* Small-amplitude linearized point-mass quadrupole kinetic ratio q^2 (NEG-W3) | *Regime:* Quadrupole amplitude q in (0, 1/2] | *Error Bound:* `0 <= q^2/(1 - q^2) - q^2 = q^4/(1 - q^2) <= (4/3)*q^4`
+  - **Zero-Mathlib Decls:** `catch3_kinetic_divergence_q95`, `catch3_span_cap_threshold`
+  - **Mathlib4 Decls:** `theorem_g1_meridian_kinetic_energy_ode`, `theorem_g1_peak_ratio_correspondence_and_divergence`, `theorem_g1_arm_radius_envelope_and_span_cap`
+- **`HS1-S04` (Proposition 4.1, `\label{prop:K9}` — `F2_kernel_cert_plus_3plane`):**
+  - **Proved in Lean 4 / Mathlib4:** Full Mathlib4 calculus & SO(3) matrix proofs of the K9 derivative f'(e) = (1-e)^(3/2)*(1+e)^(-5/2)*(-e^4-11*e^3-18*e^2-8*e+4)/(2*e^(1/2)), existence & uniqueness of the global maximizer e* in (0.281701, 0.281702) with f(e*) > 0.369324, existence & uniqueness of the K8 root e50* in (0.115013, 0.115014) + F35 exact witness (389/411)^3 > 0.8478, and exact SO(3) membership, trace 0 (120 deg), true Rodrigues axis (1,1,-1) vs. WP 031 (-1,1,-1) refutation (NEG-W18), and central-field Noether plane lock.
+  - **Explicit Bridge Boundary:** Open 5-orbit planar 4-body RK4 (R1) and 3D oblate J_2 control-subtracted integration (R2, NEG-W17) plus dimensional Earth/Bennu mission sizing tables (D3) are verified independently in Python (D3/R1/R2), Rust (test_d3/test_r1/test_r2), and hardware-FENV C++20 (C3/C5).
+  - **Correspondence Contract:** `C-6` (`K4`) — *Older:* Subsurface fixed-a WP 030 orbits & dimensionally broken WP 031 prefactor (NEG-W1, NEG-W16) | *Regime:* Eccentricity e in (0, 1) at fixed safe perigee r_p = R_E + h_p | *Error Bound:* `0 (unique global maximizer e* in (0.281701, 0.281702) with K9 quartic residual < 10^(-6) and J_z conservation < 10^(-12))`
+  - **Zero-Mathlib Decls:** `thm1_noether_central_torque_cancel`, `prop3_pumping_polynomial`, `k8_cubic_equivalence`, `k8_root_bracket_certified`, `f35_exact_heat_loss_witness`, `catch1_underground_earth_perigees`, `catch6_regime_c_coupling_ratio`
+  - **Mathlib4 Decls:** `k9_objective_deriv_and_strict_anti_quartic`, `k9_unique_global_maximizer_and_bracket`, `k8_retention_scale_unique_root_and_f35_bounds`, `so3_rodrigues_axis_and_noether_plane_lock`
+- **`HS1-S05` (Theorem 6.1, `\label{thm:G4}` — `F2_kernel_cert_plus_3plane`):**
+  - **Proved in Lean 4 / Mathlib4:** Full Mathlib4 real-analytic proof that (I_0, mu, r_p, pi) cancel identically from P_heat^elec(q)/P_orb(q) for every positive (I_0, mu, r_p, eta_act, eta_reg), proving exact e = 0.25 floor C_0(0.25) = (37/110)*8*(1+1/4)^(3/2)/(1/4*(1-1/4)^(3/2)) in (9.8467, 9.8469), strict > 15.16x at q = 0.50, > 118.89x at q = 0.90, and exact 740/33 > 22.42x coupled mechanical spring-drum bypass factor.
+  - **Explicit Bridge Boundary:** Hardware sizing tables (Zylon mass 3.93 kg, total mechanical-hub mass 45.43 kg, exact peak tension 44.70 N vs. 54.74 N, and 5-year Hall wet/dry trade 100.52 / 105.12 kg) are cross-verified across Python (D4), Rust (test_d4), and hardware-FENV C++20 (C4).
+  - **Correspondence Contract:** `C-6` (`K4`) — *Older:* Mixed-I_0 WP 031 5.33 W independent motor-winch heat budget (NEG-W15, NEG-W27) | *Regime:* Spin-tensioned quadrupole amplitude q in (0, 1) at e = 0.25 | *Error Bound:* `0 (exact I_0-invariant floor ratio C_0(0.25) in (9.8467, 9.8469) & mechanical bypass 740/33)`
+  - **Zero-Mathlib Decls:** 
+  - **Mathlib4 Decls:** `theorem_g4_universal_dimensional_cancellation`, `theorem_g4_exact_floor_and_mechanical_bypass`
+- **`HS1-S06` (Corollary 6.2, `\label{cor:G4_universal}` — `F1_symbolic_mathlib`):**
+  - **Proved in Lean 4 / Mathlib4:** Full universal Mathlib4 real-calculus proof that for every eccentricity e in (0, 1) and every q in (0, 1), P_heat^elec / P_orb depends solely on (eta_act, eta_reg, e, q) and obeys the strict all-orbit lower bound > 9.32x (unique global minimum at the root e_G4* in (0.181082, 0.181084) of 2*e^3 + 9*e^2 + 6*e - 1 = 0, where g(e_G4*) > 27.7107 and (37/110)*8*(1+e)^(3/2)/(e*(1-e)^(3/2)) > 9.32).
+  - **Explicit Bridge Boundary:** Hardware-FENV outward bracket of e_G4* and C_0(e_G4*) in (9.32158, 9.32159) and 3-plane SplitMix64 seam parity (xor=0x9d460e1367514351, fnv=0x47b7cea848629049) are independently verified in Python (D4/P1), Rust (test_d4/test_p1), and C++20 FENV (C4/C6).
+  - **Correspondence Contract:** `C-6` (`K4`) — *Older:* Fixed-eccentricity e = 0.25 floor C_0(0.25) = 9.8468x without global orbital optimization | *Regime:* All Keplerian elliptic orbits e in (0, 1) and quadrupole amplitudes q in (0, 1) | *Error Bound:* `0 (strict universal global floor > 9.32x attained uniquely at e_G4* in (0.181082, 0.181084))`
+  - **Zero-Mathlib Decls:** 
+  - **Mathlib4 Decls:** `theorem_g4_universal_dimensional_cancellation`, `theorem_g4_universal_all_orbit_minimum`

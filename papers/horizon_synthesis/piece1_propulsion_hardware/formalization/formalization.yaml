@@ -1,0 +1,309 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "Morpheus Horizon Synthesis Piece I (HS-I): Shape-Controlled Gravitational Propulsion Mathlib4 Formalization"
+  description: >-
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 22 standalone theorems in
+    Challenge.lean / Solution.lean (all 22 audited via #print axioms in
+    Audit.lean) covering all 5/5 canonical AMS LaTeX statements plus Section 5
+    SO(3)/Noether plane-lock and Corollary 6.2 of Morpheus Horizon Synthesis
+    Piece I (Shape-Controlled Gravitational Propulsion: Hopf Holonomy, J_2
+    Symmetry Breaking, and Mechanical-Hub Sizing, GitHub Release v1.7.0).
+    Proves universal Tier F1 real, complex, calculus, integral, topology, and
+    linear-algebra theorems natively on canonical Mathlib4 types: (1) repaired
+    exact 3D cancellation-free barycentric tidal acceleration (Eq. 2.1,
+    NEG-W31), exact 1D radial dumbbell cancellation-free form with smooth
+    MacCullagh O(epsilon^4) correspondence bound 0 <= Delta(epsilon) -
+    6*epsilon^2 <= 16*epsilon^4 on |epsilon| <= 1/2, and planar mass-quadrupole
+    vs. inertia tensor duality (NEG-W4); (2) unitary chiral equilateral-pole
+    Hopf basis w_+/- = (z_1 +/- i*z_2)/sqrt(2), Hopf projection onto S^2,
+    equilateral poles and collinear equator, chiral invariance of angular
+    momentum, HasDerivAt zero-spin horizontal lift and intervalIntegral -pi/2
+    holonomy, sharp collision-free lower bound sqrt(2 - sqrt(3))*L with
+    attainment, and exact NEG-W2/NEG-W25 counterexample on the unrotated chart;
+    (3) Theorem G1 HasDerivAt meridian kinetic-energy ODE, exact q^2/(1 - q^2)
+    wall with Correspondence Kernel K4 bound 0 <= q^2/(1 - q^2) - q^2 <=
+    (4/3)*q^4 on [0, 1/2] and Filter.Tendsto ... atTop blowup as q -> 1-, plus
+    sharp arm-radius envelope L*sqrt((2/3)*(1 + q)) and boom-span cap q <= 1/2;
+    (4) safe-perigee K9 derivative and strict global maximizer existsUnique
+    e_opt in (0, 1) bracketed to 16 digits, unique K8 retention root e_50*,
+    Matrix.specialOrthogonalGroup (Fin 3) R Rodrigues axis [1, 1, -1]
+    (NEG-W18), central-force crossProduct torque cancellation, and 3-mass
+    zero-momentum plane-lock; and (5) Theorem G4 universal dimensional
+    cancellation proving that ALL dimensional parameters (I_0, mu, r_p) and pi
+    cancel identically from P_heat/P_orb = (2*k^3*f/3)*h_G4(e)/(1-q^2)^(3/2),
+    exact algebraic irrationals 37000*sqrt(15)/14553 and 296000*sqrt(5)/43659,
+    exact 740/33 mechanical-hub bypass, and Corollary 6.2 proving the unique
+    all-orbit cubic global minimizer e_G4* in [0.1810828736, 0.1810828737] of
+    2*e^3 - 3*e^2 + 6*e - 1 = 0 with universal lower bound > 9.32 across all
+    Keplerian eccentricities e in (0, 1) and amplitudes q in (0, 1).
+  authors:
+    - "Ergentics"
+  license: "MIT"
+  responsible_maintainers:
+    - "Ergentics"
+
+classification:
+  arxiv: ["math-ph", "math.DS"]
+  msc2020: ["70F15", "70E15", "70G45", "70K65", "70Q05", "68V15"]
+
+sources:
+  - title: >-
+      Shape-Controlled Gravitational Propulsion: Hopf Holonomy, J_2 Symmetry
+      Breaking, and Mechanical-Hub Sizing
+    authors:
+      - "Ergentics"
+    id: "morpheus:v1.7.0-hs1"
+    type: "preprint"
+    location: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.0"
+    relationship: "formalizes"
+    note: >-
+      Canonical manuscript published at GitHub Release v1.7.0
+      (https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.0). Formalizes
+      all 5/5 canonical AMS LaTeX statements plus Section 5 SO(3)/Noether
+      plane-lock and Corollary 6.2 directly over canonical Mathlib4 types,
+      catching and repairing the Eq. (2.1) denominator exponent erratum
+      (NEG-W31) and proving the universal all-orbit cubic global minimum of
+      Theorem G4 (> 9.32x for all (e, q) in (0, 1)^2). Explicitly separates
+      numerical ODE / RCT compute planes (5-orbit planar 4-body RK4, 5-orbit 3D
+      oblate J_2 RK4 with L=0 control, and 1,600-trial keyed SplitMix64 RCT)
+      verified independently in Python, #![forbid(unsafe_code)] Pure Rust, and
+      freestanding hardware-FENV C++20 UBSan.
+    license: "CC-BY-4.0"
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/Ergentics1/Morpheus/tree/main/papers/wp030_shape_propulsion/lean"
+    relationship: "builds-on"
+    note: >-
+      Builds on the zero-Mathlib Lean 4.36.0 companion projects
+      (papers/wp030_shape_propulsion/lean and papers/wp031_3d_j2_hil/lean, 20
+      audited integer/rational-bracket algebraic theorems); this Mathlib4
+      package upgrades every theorem natively onto R, C, Matrix, HasDerivAt,
+      intervalIntegral, and Filter.Tendsto.
+
+status:
+  scope: >-
+    Formalizes all 22 theorems in Challenge.lean / Solution.lean (backed by 22
+    #print axioms-audited theorems in MorpheusHS1) directly over Mathlib4
+    v4.36.0 canonical types (R, C, Fin 3 -> R, Fin 3 -> C, Matrix (Fin 3) (Fin
+    3) R, Matrix.specialOrthogonalGroup, crossProduct, HasDerivAt, StrictMono,
+    StrictAntiOn, intervalIntegral, Filter.Tendsto, Real.sqrt, Real.sin,
+    Real.cos, Complex.exp, Complex.normSq). Explicitly separates numerical ODE
+    and RCT compute planes (5-orbit planar 4-body RK4, 5-orbit 3D oblate J_2
+    RK4 with L=0 control, WGS84 physical mission sizing, Zylon tether mass
+    budget, and 1,600-trial keyed SplitMix64 RCT) verified across Python,
+    zero-crate #![forbid(unsafe_code)] Pure Rust, and freestanding hardware-FENV
+    C++20 UBSan (per FORMALIZATION_LEDGER.md and NEGATIVES.md).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "MorpheusHS1Challenge.tidal_acceleration_exact_cancellation_free"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.radial_dumbbell_cancellation_free_and_correspondence"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.planar_quadrupole_inertia_duality"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.chiral_hopf_unitary_and_sphere"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.hopf_horizontal_lift_and_holonomy"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.hopf_equilateral_pole_collision_free_minsep"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.wp030_chart_binary_collision_and_sign_reversal"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.theorem_g1_meridian_kinetic_energy_ode"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.theorem_g1_peak_ratio_correspondence_and_divergence"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.theorem_g1_arm_radius_envelope_and_span_cap"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.k9_unique_global_maximizer_and_bracket"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.k8_retention_scale_unique_root_and_f35_bounds"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.so3_rodrigues_axis_and_noether_plane_lock"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.theorem_g4_universal_dimensional_cancellation"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.theorem_g4_exact_floor_and_mechanical_bypass"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS1Challenge.theorem_g4_universal_all_orbit_minimum"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini 4 Neon"]
+      framework: "Antigravity"
+      tool_setup: >-
+        Human-directed iterative Lean 4.36.0 + Mathlib4 v4.36.0 proof
+        engineering with live lake build (-DwarningAsError=true
+        -DautoImplicit=false), Lean.collectAxioms olean introspection, and
+        sandboxed lake comparator replay across Lean, nanoda_bin, and con-ron.
+      cost:
+        wall_time: "2 hours"
+        spend_usd: "not tracked"
+        hardware: "Ubuntu 24.04 cloud VM"
+      prompting_notes: >-
+        Directed to build a self-contained Tier F1 Mathlib4 + 3-kernel Palomar
+        formalization covering all 5/5 canonical statements plus Section 5
+        SO(3)/Noether plane-lock and Corollary 6.2 of Horizon Synthesis Piece I
+        under strict NEG-W29, NEG-W31, and NEG-E17 claim-to-type honesty
+        standards.
+  spend_usd: "not tracked"
+  notes: >-
+    Ergentics directed scope, theorem selection, NEG-W29 / NEG-W31 / NEG-E17
+    auditing, and publication governance; AI agent authored Lean 4 proof terms
+    and verification harnesses checked mechanically by Lean 4.36.0, nanoda_bin,
+    and con-ron.
+
+fidelity:
+  divergences: >-
+    Strict NEG-W29 / NEG-W31 / NEG-E17 scope honesty: all analytic algebraic,
+    complex-Hopf, calculus (HasDerivAt / intervalIntegral / MeanValue / IVT),
+    topological blowup (Filter.Tendsto), and 3D SO(3)/Noether theorems are
+    proved end-to-end directly on canonical Mathlib4 types. Notably, formalizing
+    Proposition 2.1 caught a genuine denominator-exponent erratum in v0.4.0 Eq.
+    (2.1) (logged as NEG-W31 and repaired in v1.7.0), and formalizing Theorem G4
+    yielded a stronger universal all-orbit theorem proving cancellation of ALL
+    dimensional parameters (I_0, mu, r_p) and pi together with a unique cubic
+    global minimum e_G4* = 0.1810828736... (> 9.32x across all orbits). Time-
+    stepped 4-body planar RK4 (R1), 3D oblate J_2 RK4 with L=0 control (R2),
+    WGS84 mission tables / Zylon tether budgets (D3/D4), and the 1,600-trial
+    keyed SplitMix64 RCT (P1) remain explicitly separated in the 3-language
+    numerical compute suite (Python, #![forbid(unsafe_code)] Pure Rust, and
+    freestanding hardware-FENV C++20 UBSan).
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Ergentics"
+  notes: >-
+    Every Challenge.lean statement audited line-by-line against Horizon Synthesis
+    Piece I (GitHub Release v1.7.0) and FORMALIZATION_LEDGER.md; continuously
+    verified in GitHub Actions via CI-7, CI-14 (live Lean.collectAxioms +
+    automated NEG-E17 P7 claim-vs-type guard in Python and Pure Rust), CI-15
+    (Correspondence), CI-16 (Forbid-Unsafe), and sandboxed lake comparator
+    across Lean 4.36.0, nanoda_bin, and con-ron.
+
+alignment:
+  namespace: "MorpheusHS1Challenge"
+  statements:
+    - source: "Proposition 2.1 (prop:cancelfree)"
+      lean: "MorpheusHS1Challenge.tidal_acceleration_exact_cancellation_free"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        Proves repaired Eq. (2.1) (NEG-W31) over arbitrary R, rho_a in R^3,
+        exact 1D radial dumbbell identity with smooth MacCullagh O(epsilon^4)
+        correspondence bound <= 16*epsilon^4 on |epsilon| <= 1/2
+        (radial_dumbbell_cancellation_free_and_correspondence), and exact planar
+        quadrupole-inertia duality (planar_quadrupole_inertia_duality, NEG-W4).
+    - source: "Proposition 3.1 (prop:hopf)"
+      lean: "MorpheusHS1Challenge.hopf_equilateral_pole_collision_free_minsep"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        Proves chiral unitary map, Hopf projection onto S^2, equilateral poles
+        and collinear equator, chiral invariance of angular momentum, HasDerivAt
+        zero-spin horizontal lift and intervalIntegral -pi/2 holonomy, sharp
+        collision-free lower bound sqrt(2 - sqrt(3))*L with attainment, and the
+        exact NEG-W2/NEG-W25 counterexample on the unrotated WP 030 chart.
+    - source: "Theorem 3.3 (thm:G1)"
+      lean: "MorpheusHS1Challenge.theorem_g1_peak_ratio_correspondence_and_divergence"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        Proves HasDerivAt meridian kinetic-energy ODE, exact q^2/(1 - q^2) wall
+        with Correspondence Kernel K4 bound 0 <= q^2/(1 - q^2) - q^2 <=
+        (4/3)*q^4 on [0, 1/2] and Filter.Tendsto ... atTop blowup as q -> 1-,
+        sharp arm-radius envelope L*sqrt((2/3)*(1 + q)) with attainment, and
+        boom-span cap q <= 1/2.
+    - source: "Proposition 4.1 (prop:K9)"
+      lean: "MorpheusHS1Challenge.k9_unique_global_maximizer_and_bracket"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Proves exact derivative of g_K9(e), strict decrease of quartic p_K9 on
+        [0, infty), literal existsUnique global maximizer e_opt in (0, 1)
+        bracketed to 16 digits, unique K8 retention root e_50*, F35 bound
+        (389/411)^3 in (0.8478, 0.8479), subsurface NEG-W1 check, Bennu
+        7,840,000 coupling ratio, and Section 5 SO(3) Rodrigues axis [1, 1, -1]
+        plus Noether central-force torque cancellation and 3-mass plane-lock;
+        dimensional WGS84 m/s/yr tables and R1/R2 5-orbit RK4 runs live in the
+        Python, Pure Rust, and C++20 FENV compute suite.
+    - source: "Theorem 6.1 (thm:G4)"
+      lean: "MorpheusHS1Challenge.theorem_g4_universal_all_orbit_minimum"
+      module: "Solution"
+      status: "partial"
+      note: >-
+        Proves universal cancellation of ALL dimensional parameters (I_0, mu,
+        r_p) and pi in P_heat/P_orb = (2*k^3*f/3)*h_G4(e)/(1 - q^2)^(3/2),
+        exact algebraic irrationals 37000*sqrt(15)/14553 (9.8468x) and
+        296000*sqrt(5)/43659 (15.1601x), exact 740/33 mechanical-hub reduction,
+        centrifugal energy invariance, and Corollary 6.2 unique all-orbit cubic
+        minimizer e_G4* in [0.1810828736, 0.1810828737] with universal lower
+        bound > 9.32x across all (e, q) in (0, 1)^2; Zylon tapered tether mass
+        and 5-year Hall thruster budgets live in Python, Pure Rust, and C++20.
+
+acknowledgements: >-
+  Lean 4.36.0 (leanprover/lean4), Mathlib4 v4.36.0 (leanprover-community/mathlib4),
+  lake comparator and independent kernels nanoda and con-ron, and classical
+  foundations by Brouwer (1959), Kaula (1966), Guichardet (1984), Iwai (1987),
+  Martinez-Sanchez & Gavit (1987), Shapere & Wilczek (1989), Landis (1990, 1992),
+  Beletsky & Levin (1993), Montgomery (1993), Wisdom (2003), and Gueron-Maia-Matsas
+  (2006).

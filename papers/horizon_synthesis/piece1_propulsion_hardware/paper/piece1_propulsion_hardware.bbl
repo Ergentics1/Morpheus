@@ -80,6 +80,11 @@ Alfred Shapere and Frank Wilczek, \emph{Gauge kinematics of deformable bodies},
 \bysame, \emph{Geometry of self-propulsion at low {R}eynolds number}, Journal
   of Fluid Mechanics \textbf{198} (1989), 557--585.
 
+\bibitem{mathlib2020}
+{The mathlib Community}, \emph{The {L}ean mathematical library}, Proceedings of
+  the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs
+  (CPP 2020), ACM, 2020, pp.~367--381.
+
 \bibitem{wisdom2003}
 Jack Wisdom, \emph{Swimming in spacetime: Motion by cyclic changes in body
   shape}, Science \textbf{299} (2003), no.~5614, 1865--1869.
