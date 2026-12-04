@@ -99,6 +99,10 @@ theorem theorem_g4_exact_floor_and_mechanical_bypass :
       296000 * Real.sqrt 5 / 43659) ∧
     ((151601 / 10000 : ℝ) < 296000 * Real.sqrt 5 / 43659 ∧
       296000 * Real.sqrt 5 / 43659 < 151602 / 10000) ∧
+    ((4558 / 100 : ℝ) < (37000 * Real.sqrt 15 / 14553) / (Real.sqrt (1 - (4 / 5 : ℝ) ^ 2)) ^ 3 ∧
+      (37000 * Real.sqrt 15 / 14553) / (Real.sqrt (1 - (4 / 5 : ℝ) ^ 2)) ^ 3 < (4559 / 100 : ℝ)) ∧
+    ((11889 / 100 : ℝ) < (37000 * Real.sqrt 15 / 14553) / (Real.sqrt (1 - (9 / 10 : ℝ) ^ 2)) ^ 3 ∧
+      (37000 * Real.sqrt 15 / 14553) / (Real.sqrt (1 - (9 / 10 : ℝ) ^ 2)) ^ 3 < (11890 / 100 : ℝ)) ∧
     (∀ (m ω I0 : ℝ) (r : Fin 3 → ℝ),
       m * (∑ a : Fin 3, (r a) ^ 2) = I0 →
       ∑ a : Fin 3, (1 / 2 : ℝ) * m * ω ^ 2 * (r a) ^ 2 = (1 / 2 : ℝ) * I0 * ω ^ 2) := by
@@ -152,8 +156,34 @@ theorem theorem_g4_exact_floor_and_mechanical_bypass :
     have hs : Real.sqrt 5 < (151602 * 43659 / (10000 * 296000) : ℝ) := by
       rw [Real.sqrt_lt' (by norm_num)]; norm_num
     linarith
+  have hq80 : (4558 / 100 : ℝ) < (37000 * Real.sqrt 15 / 14553) / (Real.sqrt (1 - (4 / 5 : ℝ) ^ 2)) ^ 3 ∧
+      (37000 * Real.sqrt 15 / 14553) / (Real.sqrt (1 - (4 / 5 : ℝ) ^ 2)) ^ 3 < (4559 / 100 : ℝ) := by
+    have hsq : Real.sqrt (1 - (4 / 5 : ℝ) ^ 2) = 3 / 5 := by
+      rw [show (1 - (4 / 5 : ℝ) ^ 2) = (3 / 5) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+    rw [hsq, show (3 / 5 : ℝ) ^ 3 = 27 / 125 by norm_num]
+    constructor <;> linarith [h15_lo, h15_hi]
+  have hq90 : (11889 / 100 : ℝ) < (37000 * Real.sqrt 15 / 14553) / (Real.sqrt (1 - (9 / 10 : ℝ) ^ 2)) ^ 3 ∧
+      (37000 * Real.sqrt 15 / 14553) / (Real.sqrt (1 - (9 / 10 : ℝ) ^ 2)) ^ 3 < (11890 / 100 : ℝ) := by
+    have hsq19 : Real.sqrt (1 - (9 / 10 : ℝ) ^ 2) = Real.sqrt 19 / 10 := by
+      rw [show (1 - (9 / 10 : ℝ) ^ 2) = 19 / 100 by norm_num, Real.sqrt_div (by norm_num),
+        show (100 : ℝ) = 10 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+    have h19_sq : (Real.sqrt 19) ^ 2 = 19 := Real.sq_sqrt (by norm_num)
+    have h19_pos : 0 < Real.sqrt 19 := Real.sqrt_pos.mpr (by norm_num)
+    have hden_pos : 0 < (Real.sqrt 19 / 10) ^ 3 := by positivity
+    rw [hsq19, lt_div_iff₀ hden_pos, div_lt_iff₀ hden_pos]
+    have h19_3 : (Real.sqrt 19 / 10) ^ 3 = 19 * Real.sqrt 19 / 1000 := by
+      rw [div_pow, show (Real.sqrt 19) ^ 3 = (Real.sqrt 19) ^ 2 * Real.sqrt 19 by ring, h19_sq]
+      ring
+    rw [h19_3]
+    have hlhs_pos : (0 : ℝ) ≤ (11889 / 100) * (19 * Real.sqrt 19 / 1000) := by positivity
+    have hmid_pos : (0 : ℝ) ≤ 37000 * Real.sqrt 15 / 14553 := by positivity
+    have hrhs_pos : (0 : ℝ) ≤ (11890 / 100) * (19 * Real.sqrt 19 / 1000) := by positivity
+    have h15_sq : (Real.sqrt 15) ^ 2 = 15 := Real.sq_sqrt (by norm_num)
+    constructor
+    · nlinarith [h19_sq, h15_sq, hlhs_pos, hmid_pos]
+    · nlinarith [h19_sq, h15_sq, hmid_pos, hrhs_pos]
   refine ⟨by norm_num, by norm_num, ⟨by norm_num, by norm_num⟩, hc0, ⟨h15_lo, h15_hi⟩,
-    hq50, ⟨h5_lo, h5_hi⟩, ?_⟩
+    hq50, ⟨h5_lo, h5_hi⟩, hq80, hq90, ?_⟩
   intro m ω I0 r hsum
   calc
     ∑ a : Fin 3, (1 / 2 : ℝ) * m * ω ^ 2 * (r a) ^ 2
@@ -175,7 +205,7 @@ theorem theorem_g4_universal_all_orbit_minimum :
       e_min ≤ (1810828737 / 10 ^ 10 : ℝ) ∧
       (∀ e ∈ Set.Ioo (0 : ℝ) 1, hG4 e_min ≤ hG4 e)) ∧
     (∀ e ∈ Set.Ioo (0 : ℝ) 1, ∀ q ∈ Set.Ioo (0 : ℝ) 1,
-      (932 / 100 : ℝ) < (2 * (2 : ℝ) ^ 3 * (37 / 110) / 3) * hG4 e / (Real.sqrt (1 - q ^ 2)) ^ 3) := by
+      (93215 / 10000 : ℝ) < (2 * (2 : ℝ) ^ 3 * (37 / 110) / 3) * hG4 e / (Real.sqrt (1 - q ^ 2)) ^ 3) := by
   have hdq : ∀ e : ℝ, HasDerivAt qG4 (6 * (e - 1 / 2) ^ 2 + 9 / 2) e := by
     intro e
     have h1 : HasDerivAt (fun x : ℝ => 2 * x ^ 3) (2 * (3 * e ^ 2)) e := by
@@ -294,7 +324,7 @@ theorem theorem_g4_universal_all_orbit_minimum :
     have h1 := hmin_H e he
     rw [hH_eq e_min he_ioo, hH_eq e he] at h1
     nlinarith [hhG4_pos e_min he_ioo, hhG4_pos e he]
-  have hH_emin_sharp : (932 / 100 : ℝ) ^ 2 < (2 * (2 : ℝ) ^ 3 * (37 / 110) / 3) ^ 2 * H e_min := by
+  have hH_emin_sharp : (93215 / 10000 : ℝ) ^ 2 < (2 * (2 : ℝ) ^ 3 * (37 / 110) / 3) ^ 2 * H e_min := by
     have hnum_ge : (1 + lo) ^ 9 ≤ (1 + e_min) ^ 9 :=
       pow_le_pow_left₀ (by dsimp only [lo]; norm_num) (by linarith [he_mem.1]) 9
     have hden_le : (3 * e_min + e_min ^ 3) ^ 2 * (1 - e_min) ^ 3 ≤
@@ -319,7 +349,7 @@ theorem theorem_g4_universal_all_orbit_minimum :
             div_le_div_of_nonneg_left (by dsimp only [lo]; positivity) hden_pos hden_le
         _ ≤ (1 + e_min) ^ 9 / ((3 * e_min + e_min ^ 3) ^ 2 * (1 - e_min) ^ 3) :=
             div_le_div_of_nonneg_right hnum_ge hden_pos.le
-    have hnum_check : (932 / 100 : ℝ) ^ 2 <
+    have hnum_check : (93215 / 10000 : ℝ) ^ 2 <
         (2 * (2 : ℝ) ^ 3 * (37 / 110) / 3) ^ 2 *
           ((1 + lo) ^ 9 / ((3 * hi + hi ^ 3) ^ 2 * (1 - lo) ^ 3)) := by
       dsimp only [lo, hi]; norm_num
@@ -343,7 +373,7 @@ theorem theorem_g4_universal_all_orbit_minimum :
     have hsq_pos : 0 < (Real.sqrt (1 - q ^ 2)) ^ 3 :=
       pow_pos (Real.sqrt_pos.mpr (by nlinarith [hq.1, hq.2])) 3
     have hc_pos : (0 : ℝ) < 2 * (2 : ℝ) ^ 3 * (37 / 110) / 3 := by norm_num
-    have hbase : (932 / 100 : ℝ) < (2 * (2 : ℝ) ^ 3 * (37 / 110) / 3) * hG4 e_min := by
+    have hbase : (93215 / 10000 : ℝ) < (2 * (2 : ℝ) ^ 3 * (37 / 110) / 3) * hG4 e_min := by
       rw [hH_eq e_min he_ioo] at hH_emin_sharp
       have hpos : 0 < (2 * (2 : ℝ) ^ 3 * (37 / 110) / 3) * hG4 e_min :=
         mul_pos hc_pos (hhG4_pos e_min he_ioo)

@@ -25,6 +25,10 @@ noncomputable def jacobiToRho (z1 z2 : ℂ) : Fin 3 → ℂ
   | ⟨1, _⟩ => -z1 / (Real.sqrt 2 : ℂ) + z2 / (Real.sqrt 6 : ℂ)
   | ⟨2, _⟩ => -(2 : ℂ) * z2 / (Real.sqrt 6 : ℂ)
 
+/-- Forward complex Jacobi map `ρ ↦ (z_1, z_2)` matching Eq. (3.1). -/
+noncomputable def rhoToJacobi (ρ : Fin 3 → ℂ) : ℂ × ℂ :=
+  ((ρ 0 - ρ 1) / (Real.sqrt 2 : ℂ), (ρ 0 + ρ 1 - 2 * ρ 2) / (Real.sqrt 6 : ℂ))
+
 /-- Unitary equilateral-pole basis `w_± = (z_1 ± i z_2) / √2`. -/
 noncomputable def jacobiToChiral (z1 z2 : ℂ) : ℂ × ℂ :=
   ((z1 + Complex.I * z2) / (Real.sqrt 2 : ℂ), (z1 - Complex.I * z2) / (Real.sqrt 2 : ℂ))
@@ -93,10 +97,6 @@ private lemma pairwise_diff_normSq_chiral (wp wm : ℂ) :
   have h6m : Real.sqrt 6 * Real.sqrt 6 = 6 := Real.mul_self_sqrt (by norm_num)
   have h12 : Real.sqrt 2 * Real.sqrt 6 = 2 * Real.sqrt 3 := sqrt2_mul_sqrt6
   have h3m : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
-  -- Express differences linearly in `wp` and `wm` using `z.1 = (wp+wm)/√2`, `z.2 = -i(wp-wm)/√2`:
-  -- `ρ 0 - ρ 1 = √2 z.1 = wp + wm`
-  -- `ρ 1 - ρ 2 = -z.1/√2 + 3 z.2/√6 = -(wp+wm)/2 - i √3 (wp-wm)/2`
-  -- `ρ 2 - ρ 0 = -z.1/√2 - 3 z.2/√6 = -(wp+wm)/2 + i √3 (wp-wm)/2`
   have hd01 : ρ 0 - ρ 1 = wp + wm := by
     dsimp only [ρ, z, jacobiToRho, chiralToJacobi]
     field_simp [sqrt2_c_ne]
@@ -148,7 +148,8 @@ private lemma pairwise_diff_normSq_chiral (wp wm : ℂ) :
     ring
 
 /-- Unitary round-trip, center-of-mass zero, norm/inertia preservation, complex quadrupole
-    factorization `∑ ρ_a^2 = 2 w_+ w_-`, and exact Hopf sphere `π(w_+, w_-) ∈ S^2`. -/
+    factorization `∑ ρ_a^2 = 2 w_+ w_-`, exact Hopf sphere `π(w_+, w_-) ∈ S^2`, and
+    exact forward-inverse Jacobi round-trip `rhoToJacobi ρ = z`. -/
 theorem chiral_hopf_unitary_and_sphere (wp wm : ℂ) :
     let z := chiralToJacobi wp wm
     let ρ := jacobiToRho z.1 z.2
@@ -158,7 +159,8 @@ theorem chiral_hopf_unitary_and_sphere (wp wm : ℂ) :
     (∑ a : Fin 3, Complex.normSq (ρ a) = Complex.normSq wp + Complex.normSq wm) ∧
     (∑ a : Fin 3, (ρ a) ^ 2 = 2 * wp * wm) ∧
     (∀ L : ℝ, L ≠ 0 → Complex.normSq wp + Complex.normSq wm = 2 * L ^ 2 →
-      ∑ i : Fin 3, (hopfProj L wp wm i) ^ 2 = 1) := by
+      ∑ i : Fin 3, (hopfProj L wp wm i) ^ 2 = 1) ∧
+    (rhoToJacobi ρ = z) := by
   intro z ρ
   have hrt : jacobiToChiral z.1 z.2 = (wp, wm) := by
     dsimp only [jacobiToChiral, chiralToJacobi, z]
@@ -214,11 +216,17 @@ theorem chiral_hopf_unitary_and_sphere (wp wm : ℂ) :
         (Complex.normSq wp - Complex.normSq wm) ^ 2 = (2 * L ^ 2) ^ 2 := by
       linear_combination hmul + (Complex.normSq wp + Complex.normSq wm + 2 * L ^ 2) * hsum
     rw [div_pow, div_pow, div_pow, ← add_div, ← add_div, hnum, div_self (pow_ne_zero 2 h2L2)]
-  exact ⟨hrt, hcom, hnormZ, hnormRho, hquad, hsphere⟩
+  have hjac_inv : rhoToJacobi ρ = z := by
+    dsimp only [rhoToJacobi, ρ, jacobiToRho]
+    ext
+    · field_simp [sqrt2_c_ne]; rw [sqrt2_c_sq]; ring
+    · field_simp [sqrt6_c_ne]; rw [sqrt6_c_sq]; ring
+  exact ⟨hrt, hcom, hnormZ, hnormRho, hquad, hsphere, hjac_inv⟩
 
 /-- At the poles (`wm = 0` or `wp = 0`), all three pairwise squared distances equal `‖w‖²`
     (`= 2 L²` on `S³(√2 L)`, i.e. a rigid equilateral triangle); on the equator (`‖wp‖ = ‖wm‖`),
-    the signed triangle area vanishes (collinear configuration). -/
+    the signed triangle area vanishes (collinear configuration) and the three pairwise collisions
+    occur on the equator `β = π/2` at equispaced `120°`-separated longitudes `χ ∈ {π, π/3, -π/3}`. -/
 theorem hopf_poles_equilateral_and_equator_collinear (wp wm : ℂ) :
     let z := chiralToJacobi wp wm
     let ρ := jacobiToRho z.1 z.2
@@ -231,10 +239,14 @@ theorem hopf_poles_equilateral_and_equator_collinear (wp wm : ℂ) :
       Complex.normSq (ρ 1 - ρ 2) = Complex.normSq wm ∧
       Complex.normSq (ρ 2 - ρ 0) = Complex.normSq wm) ∧
     (Complex.normSq wp = Complex.normSq wm →
-      ((ρ 1 - ρ 0) * starRingEnd ℂ (ρ 2 - ρ 0)).im = 0) := by
+      ((ρ 1 - ρ 0) * starRingEnd ℂ (ρ 2 - ρ 0)).im = 0) ∧
+    (∀ L θ : ℝ,
+      g4nChart L θ (Real.pi / 2) Real.pi 0 = g4nChart L θ (Real.pi / 2) Real.pi 1 ∧
+      g4nChart L θ (Real.pi / 2) (Real.pi / 3) 1 = g4nChart L θ (Real.pi / 2) (Real.pi / 3) 2 ∧
+      g4nChart L θ (Real.pi / 2) (-(Real.pi / 3)) 2 = g4nChart L θ (Real.pi / 2) (-(Real.pi / 3)) 0) := by
   intro z ρ
   have hsep := pairwise_diff_normSq_chiral wp wm
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro h0
     subst h0
     simpa only [map_zero, mul_zero, Complex.zero_re, Complex.zero_im, add_zero, sub_zero,
@@ -267,6 +279,112 @@ theorem hopf_poles_equilateral_and_equator_collinear (wp wm : ℂ) :
       Complex.conj_re, Complex.conj_im, Complex.sub_re, Complex.sub_im, Complex.mul_re,
       Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
     linear_combination (Real.sqrt 3 / 2) * hnorm
+  · intro L θ
+    have hcos_pi4 : Real.cos (Real.pi / 2 / 2) = Real.sqrt 2 / 2 := by
+      rw [show (Real.pi / 2 / 2 : ℝ) = Real.pi / 4 by ring, Real.cos_pi_div_four]
+    have hsin_pi4 : Real.sin (Real.pi / 2 / 2) = Real.sqrt 2 / 2 := by
+      rw [show (Real.pi / 2 / 2 : ℝ) = Real.pi / 4 by ring, Real.sin_pi_div_four]
+    have hcol : ∀ (χ : ℝ),
+        let wpE : ℂ := ((Real.sqrt 2 * L * Real.cos (Real.pi / 2 / 2) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θ + χ / 2 : ℝ) : ℂ))
+        let wmE : ℂ := ((Real.sqrt 2 * L * Real.sin (Real.pi / 2 / 2) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θ - χ / 2 : ℝ) : ℂ))
+        Complex.normSq wpE = L ^ 2 ∧ Complex.normSq wmE = L ^ 2 ∧
+        wpE * starRingEnd ℂ wmE = ((L ^ 2 : ℝ) : ℂ) * Complex.exp (Complex.I * (χ : ℂ)) := by
+      intro χ wpE wmE
+      have he1 : Complex.normSq (Complex.exp (Complex.I * ((θ + χ / 2 : ℝ) : ℂ))) = 1 := by
+        rw [mul_comm, Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I]; norm_num
+      have he2 : Complex.normSq (Complex.exp (Complex.I * ((θ - χ / 2 : ℝ) : ℂ))) = 1 := by
+        rw [mul_comm, Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I]; norm_num
+      have hamp : Real.sqrt 2 * L * (Real.sqrt 2 / 2) = L := by
+        have h2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
+        linear_combination (L / 2) * h2
+      have hwpE : wpE = (L : ℂ) * Complex.exp (Complex.I * ((θ + χ / 2 : ℝ) : ℂ)) := by
+        dsimp only [wpE]; rw [hcos_pi4, hamp]
+      have hwmE : wmE = (L : ℂ) * Complex.exp (Complex.I * ((θ - χ / 2 : ℝ) : ℂ)) := by
+        dsimp only [wmE]; rw [hsin_pi4, hamp]
+      refine ⟨?_, ?_, ?_⟩
+      · rw [hwpE, map_mul, Complex.normSq_ofReal, he1, mul_one, sq]
+      · rw [hwmE, map_mul, Complex.normSq_ofReal, he2, mul_one, sq]
+      · rw [hwpE, hwmE, map_mul, Complex.conj_ofReal]
+        have hconj : starRingEnd ℂ (Complex.exp (Complex.I * ((θ - χ / 2 : ℝ) : ℂ))) =
+            Complex.exp (-(Complex.I * ((θ - χ / 2 : ℝ) : ℂ))) := by
+          rw [← Complex.exp_conj, map_mul, Complex.conj_I, Complex.conj_ofReal]; ring_nf
+        rw [hconj]
+        have hexp : Complex.exp (Complex.I * ((θ + χ / 2 : ℝ) : ℂ)) *
+            Complex.exp (-(Complex.I * ((θ - χ / 2 : ℝ) : ℂ))) =
+            Complex.exp (Complex.I * (χ : ℂ)) := by
+          rw [← Complex.exp_add]; congr 1; push_cast; ring
+        calc
+          (L : ℂ) * Complex.exp (Complex.I * ((θ + χ / 2 : ℝ) : ℂ)) *
+              ((L : ℂ) * Complex.exp (-(Complex.I * ((θ - χ / 2 : ℝ) : ℂ))))
+            = ((L : ℂ) * (L : ℂ)) * (Complex.exp (Complex.I * ((θ + χ / 2 : ℝ) : ℂ)) *
+                Complex.exp (-(Complex.I * ((θ - χ / 2 : ℝ) : ℂ)))) := by ring
+          _ = ((L ^ 2 : ℝ) : ℂ) * Complex.exp (Complex.I * (χ : ℂ)) := by
+                rw [hexp]; push_cast; ring
+    refine ⟨?_, ?_, ?_⟩
+    · apply sub_eq_zero.mp
+      apply Complex.normSq_eq_zero.mp
+      have hp := (pairwise_diff_normSq_chiral
+        (((Real.sqrt 2 * L * Real.cos (Real.pi / 2 / 2) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θ + Real.pi / 2 : ℝ) : ℂ)))
+        (((Real.sqrt 2 * L * Real.sin (Real.pi / 2 / 2) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θ - Real.pi / 2 : ℝ) : ℂ)))).1
+      have hc := hcol Real.pi
+      change Complex.normSq (g4nChart L θ (Real.pi / 2) Real.pi 0 -
+          g4nChart L θ (Real.pi / 2) Real.pi 1) = 0
+      dsimp only [g4nChart]
+      rw [hp, hc.1, hc.2.1, hc.2.2]
+      have hre : (((L ^ 2 : ℝ) : ℂ) * Complex.exp (Complex.I * (Real.pi : ℂ))).re = -L ^ 2 := by
+        rw [mul_comm Complex.I, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+          Complex.exp_ofReal_mul_I_re, Real.cos_pi]; ring
+      rw [hre]; ring
+    · apply sub_eq_zero.mp
+      apply Complex.normSq_eq_zero.mp
+      have hp := (pairwise_diff_normSq_chiral
+        (((Real.sqrt 2 * L * Real.cos (Real.pi / 2 / 2) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θ + (Real.pi / 3) / 2 : ℝ) : ℂ)))
+        (((Real.sqrt 2 * L * Real.sin (Real.pi / 2 / 2) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θ - (Real.pi / 3) / 2 : ℝ) : ℂ)))).2.1
+      have hc := hcol (Real.pi / 3)
+      change Complex.normSq (g4nChart L θ (Real.pi / 2) (Real.pi / 3) 1 -
+          g4nChart L θ (Real.pi / 2) (Real.pi / 3) 2) = 0
+      dsimp only [g4nChart]
+      rw [hp, hc.1, hc.2.1, hc.2.2]
+      have hre : (((L ^ 2 : ℝ) : ℂ) * Complex.exp (Complex.I * ((Real.pi / 3 : ℝ) : ℂ))).re =
+          L ^ 2 * (1 / 2) := by
+        rw [mul_comm Complex.I, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+          Complex.exp_ofReal_mul_I_re, Real.cos_pi_div_three]; ring
+      have him : (((L ^ 2 : ℝ) : ℂ) * Complex.exp (Complex.I * ((Real.pi / 3 : ℝ) : ℂ))).im =
+          L ^ 2 * (Real.sqrt 3 / 2) := by
+        rw [mul_comm Complex.I, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+          Complex.exp_ofReal_mul_I_im, Real.sin_pi_div_three]; ring
+      rw [hre, him]
+      have h3 : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
+      linear_combination -(L ^ 2 / 2) * h3
+    · apply sub_eq_zero.mp
+      apply Complex.normSq_eq_zero.mp
+      have hp := (pairwise_diff_normSq_chiral
+        (((Real.sqrt 2 * L * Real.cos (Real.pi / 2 / 2) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θ + (-(Real.pi / 3)) / 2 : ℝ) : ℂ)))
+        (((Real.sqrt 2 * L * Real.sin (Real.pi / 2 / 2) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θ - (-(Real.pi / 3)) / 2 : ℝ) : ℂ)))).2.2
+      have hc := hcol (-(Real.pi / 3))
+      change Complex.normSq (g4nChart L θ (Real.pi / 2) (-(Real.pi / 3)) 2 -
+          g4nChart L θ (Real.pi / 2) (-(Real.pi / 3)) 0) = 0
+      dsimp only [g4nChart]
+      rw [hp, hc.1, hc.2.1, hc.2.2]
+      have hre : (((L ^ 2 : ℝ) : ℂ) * Complex.exp (Complex.I * ((-(Real.pi / 3) : ℝ) : ℂ))).re =
+          L ^ 2 * (1 / 2) := by
+        rw [mul_comm Complex.I, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+          Complex.exp_ofReal_mul_I_re, Real.cos_neg, Real.cos_pi_div_three]; ring
+      have him : (((L ^ 2 : ℝ) : ℂ) * Complex.exp (Complex.I * ((-(Real.pi / 3) : ℝ) : ℂ))).im =
+          -L ^ 2 * (Real.sqrt 3 / 2) := by
+        rw [mul_comm Complex.I, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+          Complex.exp_ofReal_mul_I_im, Real.sin_neg, Real.sin_pi_div_three]; ring
+      rw [hre, him]
+      have h3 : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
+      linear_combination -(L ^ 2 / 2) * h3
 
 /-- Exact angular-momentum invariance under the unitary chiral map `(w_+, w_-) ↦ (z_1, z_2)`. -/
 theorem angular_momentum_chiral_invariant (wp wm wp' wm' : ℂ) :
@@ -283,88 +401,164 @@ theorem angular_momentum_chiral_invariant (wp wm wp' wm' : ℂ) :
   ring_nf
   rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
 
-/-- Exact `HasDerivAt` zero-angular-momentum horizontal lift and `intervalIntegral` holonomy. -/
-theorem hopf_horizontal_lift_and_holonomy (L ϑ : ℝ) :
-    (∀ (φ : ℝ → ℝ) (t φ' : ℝ), HasDerivAt φ φ' t →
-      let θ : ℝ → ℝ := fun u => -(Real.sin (ϑ / 2)) ^ 2 * φ u
+/-- Exact `HasDerivAt` zero-angular-momentum horizontal lift for ARBITRARY time-varying
+    differentiable curves `t ↦ (ϑ(t), φ(t))` on `S²`, exact phase-gauge equivalence to `g4nChart`,
+    and exact `intervalIntegral` latitude holonomy (`-π/2` at `ϑ = π/3`). -/
+theorem hopf_horizontal_lift_and_holonomy (L ϑ0 : ℝ) :
+    (∀ (ϑ φ θ : ℝ → ℝ) (t ϑ' φ' : ℝ),
+      HasDerivAt ϑ ϑ' t →
+      HasDerivAt φ φ' t →
+      HasDerivAt θ (-(Real.sin (ϑ t / 2)) ^ 2 * φ') t →
       let wp : ℝ → ℂ := fun u =>
-        ((Real.sqrt 2 * L * Real.cos (ϑ / 2) : ℝ) : ℂ) * Complex.exp (Complex.I * (θ u : ℂ))
+        ((Real.sqrt 2 * L * Real.cos (ϑ u / 2) : ℝ) : ℂ) * Complex.exp (Complex.I * (θ u : ℂ))
       let wm : ℝ → ℂ := fun u =>
-        ((Real.sqrt 2 * L * Real.sin (ϑ / 2) : ℝ) : ℂ) *
+        ((Real.sqrt 2 * L * Real.sin (ϑ u / 2) : ℝ) : ℂ) *
           Complex.exp (Complex.I * ((θ u + φ u : ℝ) : ℂ))
-      let θ' : ℝ := -(Real.sin (ϑ / 2)) ^ 2 * φ'
-      let wp' : ℂ := wp t * (Complex.I * (θ' : ℂ))
-      let wm' : ℂ := wm t * (Complex.I * ((θ' + φ' : ℝ) : ℂ))
+      let θ' : ℝ := -(Real.sin (ϑ t / 2)) ^ 2 * φ'
+      let wp' : ℂ :=
+        ((Real.sqrt 2 * L * (-Real.sin (ϑ t / 2) * (ϑ' / 2)) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * (θ t : ℂ)) + wp t * (Complex.I * (θ' : ℂ))
+      let wm' : ℂ :=
+        ((Real.sqrt 2 * L * (Real.cos (ϑ t / 2) * (ϑ' / 2)) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θ t + φ t : ℝ) : ℂ)) + wm t * (Complex.I * ((θ' + φ' : ℝ) : ℂ))
       HasDerivAt wp wp' t ∧ HasDerivAt wm wm' t ∧
-      (starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0) ∧
-    (∫ _φ in (0 : ℝ)..(2 * Real.pi), -(1 - Real.cos ϑ) / 2 = -Real.pi * (1 - Real.cos ϑ)) ∧
+      (starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 ∧
+      θ' = -(1 - Real.cos (ϑ t)) / 2 * φ') ∧
+    (∀ (θ φ : ℝ),
+      let wp : ℂ := ((Real.sqrt 2 * L * Real.cos (ϑ0 / 2) : ℝ) : ℂ) * Complex.exp (Complex.I * (θ : ℂ))
+      let wm : ℂ := ((Real.sqrt 2 * L * Real.sin (ϑ0 / 2) : ℝ) : ℂ) *
+        Complex.exp (Complex.I * ((θ + φ : ℝ) : ℂ))
+      jacobiToRho (chiralToJacobi wp wm).1 (chiralToJacobi wp wm).2 =
+        g4nChart L (θ + φ / 2) ϑ0 (-φ)) ∧
+    (∫ _φ in (0 : ℝ)..(2 * Real.pi), -(1 - Real.cos ϑ0) / 2 = -Real.pi * (1 - Real.cos ϑ0)) ∧
     (-Real.pi * (1 - Real.cos (Real.pi / 3)) = -(Real.pi / 2)) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro φ t φ' hφ θ wp wm θ' wp' wm'
-    have hθ : HasDerivAt θ θ' t := hφ.const_mul (-(Real.sin (ϑ / 2)) ^ 2)
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro ϑ φ θ t ϑ' φ' hϑ hφ hθ wp wm θ' wp' wm'
+    have hhalf : HasDerivAt (fun u => ϑ u / 2) (ϑ' / 2) t := hϑ.div_const 2
     have hθc : HasDerivAt (fun u => (θ u : ℂ)) (θ' : ℂ) t := hθ.ofReal_comp
     have hsum : HasDerivAt (fun u => ((θ u + φ u : ℝ) : ℂ)) ((θ' + φ' : ℝ) : ℂ) t :=
       (hθ.fun_add hφ).ofReal_comp
     have hwp : HasDerivAt wp wp' t := by
-      have hexp : HasDerivAt (fun u => Complex.exp (Complex.I * (θ u : ℂ)))
+      have ha : HasDerivAt (fun u => ((Real.sqrt 2 * L * Real.cos (ϑ u / 2) : ℝ) : ℂ))
+          ((Real.sqrt 2 * L * (-Real.sin (ϑ t / 2) * (ϑ' / 2)) : ℝ) : ℂ) t :=
+        ((hhalf.cos).const_mul (Real.sqrt 2 * L)).ofReal_comp
+      have hb : HasDerivAt (fun u => Complex.exp (Complex.I * (θ u : ℂ)))
           (Complex.exp (Complex.I * (θ t : ℂ)) * (Complex.I * (θ' : ℂ))) t := by
         simpa [mul_comm] using (hθc.const_mul Complex.I).cexp
-      have hmul := hexp.const_mul ((Real.sqrt 2 * L * Real.cos (ϑ / 2) : ℝ) : ℂ)
-      convert hmul using 1
-      dsimp only [wp', wp]
-      ring
+      convert ha.fun_mul hb using 1
+      dsimp only [wp', wp]; ring
     have hwm : HasDerivAt wm wm' t := by
-      have hexp : HasDerivAt (fun u => Complex.exp (Complex.I * ((θ u + φ u : ℝ) : ℂ)))
+      have ha : HasDerivAt (fun u => ((Real.sqrt 2 * L * Real.sin (ϑ u / 2) : ℝ) : ℂ))
+          ((Real.sqrt 2 * L * (Real.cos (ϑ t / 2) * (ϑ' / 2)) : ℝ) : ℂ) t :=
+        ((hhalf.sin).const_mul (Real.sqrt 2 * L)).ofReal_comp
+      have hb : HasDerivAt (fun u => Complex.exp (Complex.I * ((θ u + φ u : ℝ) : ℂ)))
           (Complex.exp (Complex.I * ((θ t + φ t : ℝ) : ℂ)) * (Complex.I * ((θ' + φ' : ℝ) : ℂ))) t := by
         simpa [mul_comm] using (hsum.const_mul Complex.I).cexp
-      have hmul := hexp.const_mul ((Real.sqrt 2 * L * Real.sin (ϑ / 2) : ℝ) : ℂ)
-      convert hmul using 1
-      dsimp only [wm', wm]
-      ring
+      convert ha.fun_mul hb using 1
+      dsimp only [wm', wm]; ring
     have hzero : (starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 := by
+      have he1 : starRingEnd ℂ (Complex.exp (Complex.I * (θ t : ℂ))) *
+          Complex.exp (Complex.I * (θ t : ℂ)) = 1 := by
+        rw [mul_comm, Complex.mul_conj, mul_comm Complex.I, Complex.normSq_eq_norm_sq,
+          Complex.norm_exp_ofReal_mul_I]; norm_num
+      have he2 : starRingEnd ℂ (Complex.exp (Complex.I * ((θ t + φ t : ℝ) : ℂ))) *
+          Complex.exp (Complex.I * ((θ t + φ t : ℝ) : ℂ)) = 1 := by
+        rw [mul_comm, Complex.mul_conj, mul_comm Complex.I, Complex.normSq_eq_norm_sq,
+          Complex.norm_exp_ofReal_mul_I]; norm_num
       have hc1 : starRingEnd ℂ (wp t) * wp t = ((Complex.normSq (wp t) : ℝ) : ℂ) := by
         rw [mul_comm, Complex.mul_conj]
       have hc2 : starRingEnd ℂ (wm t) * wm t = ((Complex.normSq (wm t) : ℝ) : ℂ) := by
         rw [mul_comm, Complex.mul_conj]
+      have hreal1 : starRingEnd ℂ (wp t) *
+          (((Real.sqrt 2 * L * (-Real.sin (ϑ t / 2) * (ϑ' / 2)) : ℝ) : ℂ) *
+            Complex.exp (Complex.I * (θ t : ℂ))) =
+          ((Real.sqrt 2 * L * Real.cos (ϑ t / 2) *
+            (Real.sqrt 2 * L * (-Real.sin (ϑ t / 2) * (ϑ' / 2))) : ℝ) : ℂ) := by
+        dsimp only [wp]
+        rw [map_mul, Complex.conj_ofReal]
+        calc
+          ((Real.sqrt 2 * L * Real.cos (ϑ t / 2) : ℝ) : ℂ) *
+              starRingEnd ℂ (Complex.exp (Complex.I * (θ t : ℂ))) *
+              (((Real.sqrt 2 * L * (-Real.sin (ϑ t / 2) * (ϑ' / 2)) : ℝ) : ℂ) *
+                Complex.exp (Complex.I * (θ t : ℂ)))
+            = ((Real.sqrt 2 * L * Real.cos (ϑ t / 2) : ℝ) : ℂ) *
+                ((Real.sqrt 2 * L * (-Real.sin (ϑ t / 2) * (ϑ' / 2)) : ℝ) : ℂ) *
+                (starRingEnd ℂ (Complex.exp (Complex.I * (θ t : ℂ))) *
+                  Complex.exp (Complex.I * (θ t : ℂ))) := by ring
+          _ = ((Real.sqrt 2 * L * Real.cos (ϑ t / 2) *
+                (Real.sqrt 2 * L * (-Real.sin (ϑ t / 2) * (ϑ' / 2))) : ℝ) : ℂ) := by
+                rw [he1, mul_one]; push_cast; ring
+      have hreal2 : starRingEnd ℂ (wm t) *
+          (((Real.sqrt 2 * L * (Real.cos (ϑ t / 2) * (ϑ' / 2)) : ℝ) : ℂ) *
+            Complex.exp (Complex.I * ((θ t + φ t : ℝ) : ℂ))) =
+          ((Real.sqrt 2 * L * Real.sin (ϑ t / 2) *
+            (Real.sqrt 2 * L * (Real.cos (ϑ t / 2) * (ϑ' / 2))) : ℝ) : ℂ) := by
+        dsimp only [wm]
+        rw [map_mul, Complex.conj_ofReal]
+        calc
+          ((Real.sqrt 2 * L * Real.sin (ϑ t / 2) : ℝ) : ℂ) *
+              starRingEnd ℂ (Complex.exp (Complex.I * ((θ t + φ t : ℝ) : ℂ))) *
+              (((Real.sqrt 2 * L * (Real.cos (ϑ t / 2) * (ϑ' / 2)) : ℝ) : ℂ) *
+                Complex.exp (Complex.I * ((θ t + φ t : ℝ) : ℂ)))
+            = ((Real.sqrt 2 * L * Real.sin (ϑ t / 2) : ℝ) : ℂ) *
+                ((Real.sqrt 2 * L * (Real.cos (ϑ t / 2) * (ϑ' / 2)) : ℝ) : ℂ) *
+                (starRingEnd ℂ (Complex.exp (Complex.I * ((θ t + φ t : ℝ) : ℂ))) *
+                  Complex.exp (Complex.I * ((θ t + φ t : ℝ) : ℂ))) := by ring
+          _ = ((Real.sqrt 2 * L * Real.sin (ϑ t / 2) *
+                (Real.sqrt 2 * L * (Real.cos (ϑ t / 2) * (ϑ' / 2))) : ℝ) : ℂ) := by
+                rw [he2, mul_one]; push_cast; ring
       have hrew : starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm' =
           ((Complex.normSq (wp t) : ℝ) : ℂ) * (Complex.I * (θ' : ℂ)) +
           ((Complex.normSq (wm t) : ℝ) : ℂ) * (Complex.I * ((θ' + φ' : ℝ) : ℂ)) := by
         dsimp only [wp', wm']
-        rw [show starRingEnd ℂ (wp t) * (wp t * (Complex.I * (θ' : ℂ))) =
-              (starRingEnd ℂ (wp t) * wp t) * (Complex.I * (θ' : ℂ)) by ring,
-            show starRingEnd ℂ (wm t) * (wm t * (Complex.I * ((θ' + φ' : ℝ) : ℂ))) =
-              (starRingEnd ℂ (wm t) * wm t) * (Complex.I * ((θ' + φ' : ℝ) : ℂ)) by ring,
-            hc1, hc2]
+        rw [mul_add, mul_add, hreal1, hreal2,
+          show starRingEnd ℂ (wp t) * (wp t * (Complex.I * (θ' : ℂ))) =
+            (starRingEnd ℂ (wp t) * wp t) * (Complex.I * (θ' : ℂ)) by ring,
+          show starRingEnd ℂ (wm t) * (wm t * (Complex.I * ((θ' + φ' : ℝ) : ℂ))) =
+            (starRingEnd ℂ (wm t) * wm t) * (Complex.I * ((θ' + φ' : ℝ) : ℂ)) by ring,
+          hc1, hc2]
+        have hcancel :
+            ((Real.sqrt 2 * L * Real.cos (ϑ t / 2) *
+              (Real.sqrt 2 * L * (-Real.sin (ϑ t / 2) * (ϑ' / 2))) : ℝ) : ℂ) +
+            ((Real.sqrt 2 * L * Real.sin (ϑ t / 2) *
+              (Real.sqrt 2 * L * (Real.cos (ϑ t / 2) * (ϑ' / 2))) : ℝ) : ℂ) = 0 := by
+          norm_cast; ring
+        linear_combination hcancel
       rw [hrew]
-      have hn_wp : Complex.normSq (wp t) = 2 * L ^ 2 * (Real.cos (ϑ / 2)) ^ 2 := by
+      have hn_wp : Complex.normSq (wp t) = 2 * L ^ 2 * (Real.cos (ϑ t / 2)) ^ 2 := by
         dsimp only [wp]
         rw [map_mul, Complex.normSq_ofReal]
         have hexp1 : Complex.normSq (Complex.exp (Complex.I * (θ t : ℂ))) = 1 := by
-          rw [mul_comm, Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I]
-          norm_num
-        rw [hexp1, mul_one]
-        ring_nf
-        rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-        ring
-      have hn_wm : Complex.normSq (wm t) = 2 * L ^ 2 * (Real.sin (ϑ / 2)) ^ 2 := by
+          rw [mul_comm, Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I]; norm_num
+        rw [hexp1, mul_one]; ring_nf; rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]; ring
+      have hn_wm : Complex.normSq (wm t) = 2 * L ^ 2 * (Real.sin (ϑ t / 2)) ^ 2 := by
         dsimp only [wm]
         rw [map_mul, Complex.normSq_ofReal]
         have hexp1 : Complex.normSq (Complex.exp (Complex.I * ((θ t + φ t : ℝ) : ℂ))) = 1 := by
-          rw [mul_comm, Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I]
-          norm_num
-        rw [hexp1, mul_one]
-        ring_nf
-        rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-        ring
+          rw [mul_comm, Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I]; norm_num
+        rw [hexp1, mul_one]; ring_nf; rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]; ring
       rw [hn_wp, hn_wm]
       simp only [Complex.add_im, Complex.mul_im, Complex.mul_re, Complex.ofReal_re,
         Complex.ofReal_im, Complex.I_re, Complex.I_im, zero_mul, sub_zero, add_zero, one_mul,
         mul_zero]
       dsimp only [θ']
-      have hsc : (Real.cos (ϑ / 2)) ^ 2 + (Real.sin (ϑ / 2)) ^ 2 = 1 :=
-        Real.cos_sq_add_sin_sq (ϑ / 2)
-      linear_combination -2 * L ^ 2 * (Real.sin (ϑ / 2)) ^ 2 * φ' * hsc
-    exact ⟨hwp, hwm, hzero⟩
+      have hsc : (Real.cos (ϑ t / 2)) ^ 2 + (Real.sin (ϑ t / 2)) ^ 2 = 1 :=
+        Real.cos_sq_add_sin_sq (ϑ t / 2)
+      linear_combination -2 * L ^ 2 * (Real.sin (ϑ t / 2)) ^ 2 * φ' * hsc
+    have hhalf_id : θ' = -(1 - Real.cos (ϑ t)) / 2 * φ' := by
+      dsimp only [θ']
+      have hcos2 : Real.cos (ϑ t) = 1 - 2 * (Real.sin (ϑ t / 2)) ^ 2 := by
+        have := Real.cos_two_mul' (ϑ t / 2)
+        have hsc := Real.cos_sq_add_sin_sq (ϑ t / 2)
+        rw [show 2 * (ϑ t / 2) = ϑ t by ring] at this
+        linarith
+      rw [hcos2]; ring
+    exact ⟨hwp, hwm, hzero, hhalf_id⟩
+  · intro θ φ wp wm
+    dsimp only [g4nChart, wp, wm]
+    have h1 : θ + φ / 2 + -φ / 2 = θ := by ring
+    have h2 : θ + φ / 2 - -φ / 2 = θ + φ := by ring
+    rw [h1, h2]
   · rw [intervalIntegral.integral_const, smul_eq_mul]
     ring
   · rw [Real.cos_pi_div_three]

@@ -5,7 +5,7 @@ public import MorpheusHS1
 /-!
 # Palomar Proved Solution — Horizon Synthesis Piece I (`HS-I`)
 
-Discharges all `22/22` theorems advertised in `Challenge.lean` by delegating to
+Discharges all `23/23` theorems advertised in `Challenge.lean` by delegating to
 `MorpheusHS1.TidalCancellation`, `MorpheusHS1.HopfHolonomy`,
 `MorpheusHS1.KineticWallG1`, `MorpheusHS1.SafePerigeeK9AndSO3`, and
 `MorpheusHS1.MechanicalHubG4`, using only `[propext, Quot.sound, Classical.choice]`
@@ -32,6 +32,9 @@ noncomputable def jacobiToRho (z1 z2 : ℂ) : Fin 3 → ℂ
   | ⟨0, _⟩ => z1 / (Real.sqrt 2 : ℂ) + z2 / (Real.sqrt 6 : ℂ)
   | ⟨1, _⟩ => -z1 / (Real.sqrt 2 : ℂ) + z2 / (Real.sqrt 6 : ℂ)
   | ⟨2, _⟩ => -(2 : ℂ) * z2 / (Real.sqrt 6 : ℂ)
+
+noncomputable def rhoToJacobi (ρ : Fin 3 → ℂ) : ℂ × ℂ :=
+  ((ρ 0 - ρ 1) / (Real.sqrt 2 : ℂ), (ρ 0 + ρ 1 - 2 * ρ 2) / (Real.sqrt 6 : ℂ))
 
 noncomputable def jacobiToChiral (z1 z2 : ℂ) : ℂ × ℂ :=
   ((z1 + Complex.I * z2) / (Real.sqrt 2 : ℂ), (z1 - Complex.I * z2) / (Real.sqrt 2 : ℂ))
@@ -76,7 +79,7 @@ noncomputable def hG4 (e : ℝ) : ℝ :=
 noncomputable def qG4 (e : ℝ) : ℝ :=
   2 * e ^ 3 - 3 * e ^ 2 + 6 * e - 1
 
-/-! ### Pillar 1: Exact 3D Cancellation-Free Tidal Acceleration & Quadrupole Duality -/
+/-! ### Pillar 1: Exact 3D Cancellation-Free Tidal Acceleration, 3D MacCullagh & Quadrupole Duality -/
 
 theorem alpha_cube_sub_one_cancellation (s : ℝ) (hs : 0 < 1 + s) :
     let α := (Real.sqrt (1 + s))⁻¹
@@ -128,7 +131,34 @@ theorem planar_quadrupole_inertia_duality (m : ℝ) (ρ : Fin 3 → ℂ) :
       -∑ a : Fin 3, (m : ℂ) * (ρ a) ^ 2) :=
   MorpheusHS1.TidalCancellation.planar_quadrupole_inertia_duality m ρ
 
-/-! ### Pillar 2: Equilateral-Pole Hopf Fibration, Horizontal Lift & `-90°` Holonomy -/
+theorem maccullagh_quadrupole_second_order_expansion
+    (μ M : ℝ) (R : Fin 3 → ℝ) (ρ : Fin 3 → Fin 3 → ℝ)
+    (hM : M ≠ 0) (hR : 0 < normSq3 R) (hcom : ∀ i : Fin 3, ∑ a : Fin 3, ρ a i = 0) :
+    let rMag := Real.sqrt (normSq3 R)
+    let m := M / 3
+    let Q : Fin 3 → Fin 3 → ℝ := fun j k => ∑ a : Fin 3, m * ρ a j * ρ a k
+    let trQ : ℝ := ∑ j : Fin 3, Q j j
+    let RhatQ_Rhat : ℝ := (∑ j : Fin 3, ∑ k : Fin 3, R j * Q j k * R k) / normSq3 R
+    let Q_Rhat : Fin 3 → ℝ := fun i => (∑ k : Fin 3, Q i k * R k) / rMag
+    let da : Fin 3 → ℝ → ℝ := fun i t =>
+      (-(μ / 3) * ∑ a : Fin 3,
+          (R i + t * ρ a i) / (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 3))
+        - (-μ * R i / rMag ^ 3)
+    let da' : Fin 3 → ℝ → ℝ := fun i t =>
+      -(μ / 3) * ∑ a : Fin 3,
+        (ρ a i / (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 3) -
+          3 * (R i + t * ρ a i) * (dot3 R (ρ a) + t * normSq3 (ρ a)) /
+            (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 5))
+    ∀ i : Fin 3,
+      da i 0 = 0 ∧
+      HasDerivAt (da i) (da' i 0) 0 ∧
+      da' i 0 = 0 ∧
+      HasDerivAt (da' i)
+        (2 * ((3 * μ) / (2 * M * rMag ^ 5) *
+          ((trQ - 5 * RhatQ_Rhat) * R i + 2 * rMag * Q_Rhat i))) 0 :=
+  MorpheusHS1.TidalCancellation.maccullagh_quadrupole_second_order_expansion μ M R ρ hM hR hcom
+
+/-! ### Pillar 2: Equilateral-Pole Hopf Fibration, General Horizontal Lift & `-90°` Holonomy -/
 
 theorem chiral_hopf_unitary_and_sphere (wp wm : ℂ) :
     let z := chiralToJacobi wp wm
@@ -139,7 +169,8 @@ theorem chiral_hopf_unitary_and_sphere (wp wm : ℂ) :
     (∑ a : Fin 3, Complex.normSq (ρ a) = Complex.normSq wp + Complex.normSq wm) ∧
     (∑ a : Fin 3, (ρ a) ^ 2 = 2 * wp * wm) ∧
     (∀ L : ℝ, L ≠ 0 → Complex.normSq wp + Complex.normSq wm = 2 * L ^ 2 →
-      ∑ i : Fin 3, (hopfProj L wp wm i) ^ 2 = 1) :=
+      ∑ i : Fin 3, (hopfProj L wp wm i) ^ 2 = 1) ∧
+    (rhoToJacobi ρ = z) :=
   MorpheusHS1.HopfHolonomy.chiral_hopf_unitary_and_sphere wp wm
 
 theorem hopf_poles_equilateral_and_equator_collinear (wp wm : ℂ) :
@@ -154,7 +185,11 @@ theorem hopf_poles_equilateral_and_equator_collinear (wp wm : ℂ) :
       Complex.normSq (ρ 1 - ρ 2) = Complex.normSq wm ∧
       Complex.normSq (ρ 2 - ρ 0) = Complex.normSq wm) ∧
     (Complex.normSq wp = Complex.normSq wm →
-      ((ρ 1 - ρ 0) * starRingEnd ℂ (ρ 2 - ρ 0)).im = 0) :=
+      ((ρ 1 - ρ 0) * starRingEnd ℂ (ρ 2 - ρ 0)).im = 0) ∧
+    (∀ L θ : ℝ,
+      g4nChart L θ (Real.pi / 2) Real.pi 0 = g4nChart L θ (Real.pi / 2) Real.pi 1 ∧
+      g4nChart L θ (Real.pi / 2) (Real.pi / 3) 1 = g4nChart L θ (Real.pi / 2) (Real.pi / 3) 2 ∧
+      g4nChart L θ (Real.pi / 2) (-(Real.pi / 3)) 2 = g4nChart L θ (Real.pi / 2) (-(Real.pi / 3)) 0) :=
   MorpheusHS1.HopfHolonomy.hopf_poles_equilateral_and_equator_collinear wp wm
 
 theorem angular_momentum_chiral_invariant (wp wm wp' wm' : ℂ) :
@@ -164,22 +199,35 @@ theorem angular_momentum_chiral_invariant (wp wm wp' wm' : ℂ) :
     (starRingEnd ℂ wp * wp' + starRingEnd ℂ wm * wm').im :=
   MorpheusHS1.HopfHolonomy.angular_momentum_chiral_invariant wp wm wp' wm'
 
-theorem hopf_horizontal_lift_and_holonomy (L ϑ : ℝ) :
-    (∀ (φ : ℝ → ℝ) (t φ' : ℝ), HasDerivAt φ φ' t →
-      let θ : ℝ → ℝ := fun u => -(Real.sin (ϑ / 2)) ^ 2 * φ u
+theorem hopf_horizontal_lift_and_holonomy (L ϑ0 : ℝ) :
+    (∀ (ϑ φ θ : ℝ → ℝ) (t ϑ' φ' : ℝ),
+      HasDerivAt ϑ ϑ' t →
+      HasDerivAt φ φ' t →
+      HasDerivAt θ (-(Real.sin (ϑ t / 2)) ^ 2 * φ') t →
       let wp : ℝ → ℂ := fun u =>
-        ((Real.sqrt 2 * L * Real.cos (ϑ / 2) : ℝ) : ℂ) * Complex.exp (Complex.I * (θ u : ℂ))
+        ((Real.sqrt 2 * L * Real.cos (ϑ u / 2) : ℝ) : ℂ) * Complex.exp (Complex.I * (θ u : ℂ))
       let wm : ℝ → ℂ := fun u =>
-        ((Real.sqrt 2 * L * Real.sin (ϑ / 2) : ℝ) : ℂ) *
+        ((Real.sqrt 2 * L * Real.sin (ϑ u / 2) : ℝ) : ℂ) *
           Complex.exp (Complex.I * ((θ u + φ u : ℝ) : ℂ))
-      let θ' : ℝ := -(Real.sin (ϑ / 2)) ^ 2 * φ'
-      let wp' : ℂ := wp t * (Complex.I * (θ' : ℂ))
-      let wm' : ℂ := wm t * (Complex.I * ((θ' + φ' : ℝ) : ℂ))
+      let θ' : ℝ := -(Real.sin (ϑ t / 2)) ^ 2 * φ'
+      let wp' : ℂ :=
+        ((Real.sqrt 2 * L * (-Real.sin (ϑ t / 2) * (ϑ' / 2)) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * (θ t : ℂ)) + wp t * (Complex.I * (θ' : ℂ))
+      let wm' : ℂ :=
+        ((Real.sqrt 2 * L * (Real.cos (ϑ t / 2) * (ϑ' / 2)) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θ t + φ t : ℝ) : ℂ)) + wm t * (Complex.I * ((θ' + φ' : ℝ) : ℂ))
       HasDerivAt wp wp' t ∧ HasDerivAt wm wm' t ∧
-      (starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0) ∧
-    (∫ _φ in (0 : ℝ)..(2 * Real.pi), -(1 - Real.cos ϑ) / 2 = -Real.pi * (1 - Real.cos ϑ)) ∧
+      (starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 ∧
+      θ' = -(1 - Real.cos (ϑ t)) / 2 * φ') ∧
+    (∀ (θ φ : ℝ),
+      let wp : ℂ := ((Real.sqrt 2 * L * Real.cos (ϑ0 / 2) : ℝ) : ℂ) * Complex.exp (Complex.I * (θ : ℂ))
+      let wm : ℂ := ((Real.sqrt 2 * L * Real.sin (ϑ0 / 2) : ℝ) : ℂ) *
+        Complex.exp (Complex.I * ((θ + φ : ℝ) : ℂ))
+      jacobiToRho (chiralToJacobi wp wm).1 (chiralToJacobi wp wm).2 =
+        g4nChart L (θ + φ / 2) ϑ0 (-φ)) ∧
+    (∫ _φ in (0 : ℝ)..(2 * Real.pi), -(1 - Real.cos ϑ0) / 2 = -Real.pi * (1 - Real.cos ϑ0)) ∧
     (-Real.pi * (1 - Real.cos (Real.pi / 3)) = -(Real.pi / 2)) :=
-  MorpheusHS1.HopfHolonomy.hopf_horizontal_lift_and_holonomy L ϑ
+  MorpheusHS1.HopfHolonomy.hopf_horizontal_lift_and_holonomy L ϑ0
 
 theorem g4nChart_pairwise_sq_separations (L θ β χ : ℝ) :
     let ρ := g4nChart L θ β χ
@@ -227,10 +275,14 @@ theorem theorem_g1_meridian_kinetic_energy_ode
         Complex.exp (Complex.I * ((θ - φ / 2 : ℝ) : ℂ))
     let q : ℝ → ℝ := fun u => Real.sin (ϑ u)
     let q' : ℝ := Real.cos (ϑ t) * ϑ'
+    let z' := chiralToJacobi wp' wm'
+    let ρ' := jacobiToRho z'.1 z'.2
     let K_int : ℝ := (1 / 2 : ℝ) * m * (Complex.normSq wp' + Complex.normSq wm')
     HasDerivAt wp wp' t ∧
     HasDerivAt wm wm' t ∧
     HasDerivAt q q' t ∧
+    Complex.normSq z'.1 + Complex.normSq z'.2 = Complex.normSq wp' + Complex.normSq wm' ∧
+    (∑ a : Fin 3, Complex.normSq (ρ' a)) = Complex.normSq wp' + Complex.normSq wm' ∧
     K_int = (1 / 2 : ℝ) * I0 * (ϑ' / 2) ^ 2 ∧
     K_int / ((1 / 2 : ℝ) * I0 * Ω ^ 2) = q' ^ 2 / (4 * Ω ^ 2 * (1 - (q t) ^ 2)) :=
   MorpheusHS1.KineticWallG1.theorem_g1_meridian_kinetic_energy_ode M L θ φ Ω ϑ t ϑ' hϑ hM hL hΩ hcos
@@ -258,7 +310,9 @@ theorem theorem_g1_arm_radius_envelope_and_span_cap (L : ℝ) (hL : 0 < L) :
     (∀ θ β : ℝ, 0 ≤ Real.sin β →
       ‖g4nChart L θ β Real.pi 2‖ = L * Real.sqrt ((2 / 3 : ℝ) * (1 + Real.sin β))) ∧
     (∀ q : ℝ, 0 ≤ q → q ≤ 1 →
-      (L * Real.sqrt ((2 / 3 : ℝ) * (1 + q)) ≤ L ↔ q ≤ 1 / 2)) :=
+      (L * Real.sqrt ((2 / 3 : ℝ) * (1 + q)) ≤ L ↔ q ≤ 1 / 2)) ∧
+    ((11401 / 10000 : ℝ) < Real.sqrt ((2 / 3 : ℝ) * (1 + 19 / 20)) ∧
+      Real.sqrt ((2 / 3 : ℝ) * (1 + 19 / 20)) < (11402 / 10000 : ℝ)) :=
   MorpheusHS1.KineticWallG1.theorem_g1_arm_radius_envelope_and_span_cap L hL
 
 /-! ### Pillar 4: Safe-Perigee `K9`/`K8` Calculus & 3D `SO(3)` / Noether Plane-Lock -/
@@ -292,10 +346,20 @@ theorem k8_retention_scale_unique_root_and_f35_bounds :
   MorpheusHS1.SafePerigeeK9AndSO3.k8_retention_scale_unique_root_and_f35_bounds
 
 theorem so3_rodrigues_axis_and_noether_plane_lock :
+    (!![(1 : ℝ), 0, 0; 0, 0, -1; 0, 1, 0] * !![0, 1, 0; -1, 0, 0; 0, 0, 1] = rTotMat) ∧
     (rTotMat ∈ Matrix.specialOrthogonalGroup (Fin 3) ℝ) ∧
     (Matrix.trace rTotMat = 0) ∧
+    (rTotMat ^ 3 = 1) ∧
+    (rTotMat.mulVec ![1, 0, 0] = ![0, 0, -1] ∧
+     rTotMat.mulVec ![0, 0, -1] = ![0, 1, 0] ∧
+     rTotMat.mulVec ![0, 1, 0] = ![1, 0, 0]) ∧
     (rTotMat.mulVec ![1, 1, -1] = ![1, 1, -1]) ∧
     (rTotMat.mulVec ![-1, 1, -1] ≠ ![-1, 1, -1]) ∧
+    (rTotMat.mulVec ![1, 1, 1] ≠ ![1, 1, 1]) ∧
+    (∀ v : Fin 3 → ℝ,
+      rTotMat.mulVec v =
+        (-(1 / 2 : ℝ)) • v + (1 / 2 : ℝ) • crossProduct ![1, 1, -1] v +
+          (1 / 2 : ℝ) • (dotProduct ![1, 1, -1] v) • ![1, 1, -1]) ∧
     (∀ (R ρ : Fin 3 → ℝ) (lam : ℝ),
       crossProduct ρ (lam • (R + ρ)) + crossProduct R (lam • (R + ρ)) = 0) ∧
     (∀ (x y z : Fin 3 → ℝ),
@@ -335,6 +399,10 @@ theorem theorem_g4_exact_floor_and_mechanical_bypass :
       296000 * Real.sqrt 5 / 43659) ∧
     ((151601 / 10000 : ℝ) < 296000 * Real.sqrt 5 / 43659 ∧
       296000 * Real.sqrt 5 / 43659 < 151602 / 10000) ∧
+    ((4558 / 100 : ℝ) < (37000 * Real.sqrt 15 / 14553) / (Real.sqrt (1 - (4 / 5 : ℝ) ^ 2)) ^ 3 ∧
+      (37000 * Real.sqrt 15 / 14553) / (Real.sqrt (1 - (4 / 5 : ℝ) ^ 2)) ^ 3 < (4559 / 100 : ℝ)) ∧
+    ((11889 / 100 : ℝ) < (37000 * Real.sqrt 15 / 14553) / (Real.sqrt (1 - (9 / 10 : ℝ) ^ 2)) ^ 3 ∧
+      (37000 * Real.sqrt 15 / 14553) / (Real.sqrt (1 - (9 / 10 : ℝ) ^ 2)) ^ 3 < (11890 / 100 : ℝ)) ∧
     (∀ (m ω I0 : ℝ) (r : Fin 3 → ℝ),
       m * (∑ a : Fin 3, (r a) ^ 2) = I0 →
       ∑ a : Fin 3, (1 / 2 : ℝ) * m * ω ^ 2 * (r a) ^ 2 = (1 / 2 : ℝ) * I0 * ω ^ 2) :=
@@ -350,7 +418,7 @@ theorem theorem_g4_universal_all_orbit_minimum :
       e_min ≤ (1810828737 / 10 ^ 10 : ℝ) ∧
       (∀ e ∈ Set.Ioo (0 : ℝ) 1, hG4 e_min ≤ hG4 e)) ∧
     (∀ e ∈ Set.Ioo (0 : ℝ) 1, ∀ q ∈ Set.Ioo (0 : ℝ) 1,
-      (932 / 100 : ℝ) < (2 * (2 : ℝ) ^ 3 * (37 / 110) / 3) * hG4 e / (Real.sqrt (1 - q ^ 2)) ^ 3) :=
+      (93215 / 10000 : ℝ) < (2 * (2 : ℝ) ^ 3 * (37 / 110) / 3) * hG4 e / (Real.sqrt (1 - q ^ 2)) ^ 3) :=
   MorpheusHS1.MechanicalHubG4.theorem_g4_universal_all_orbit_minimum
 
 end MorpheusHS1Challenge

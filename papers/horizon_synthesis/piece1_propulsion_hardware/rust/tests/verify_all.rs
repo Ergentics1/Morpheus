@@ -74,4 +74,9 @@ fn test_negative_controls_neg_w2_and_neg_w31() {
     let lhs = 0.5_f64.powi(3) - 1.0;
     let buggy = -3.0 * 1.75 / (8.0 * 1.5);
     assert!((lhs - buggy).abs() > 0.43);
+    // NEG-W32: radial dumbbell Eq. (2.2) requires +3*mu/(2*M*R^5) to match inward -2*mu*L^2/R^4
+    let q_xx = 2.0_f64 / 3.0; // M = 1, L = 1, R = 1, mu = 1
+    let bracket = (q_xx - 5.0 * q_xx) + 2.0 * q_xx; // -4/3
+    assert!(((1.5 * bracket) - (-2.0)).abs() < 1e-15);
+    assert!(((-1.5 * bracket) - (-2.0)).abs() > 3.9);
 }

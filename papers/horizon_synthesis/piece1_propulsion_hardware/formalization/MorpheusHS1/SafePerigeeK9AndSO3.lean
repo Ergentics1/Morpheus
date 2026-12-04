@@ -212,13 +212,25 @@ def rTotMat : Matrix (Fin 3) (Fin 3) ℝ :=
       0, 0, -1;
      -1, 0,  0 ]
 
-/-- Section 5 `SO(3)` Rodrigues axis (`NEG-W18`), exact central-force Noether torque cancellation,
-    and 3-mass out-of-plane zero-momentum plane-lock over `ℝ³`. -/
+/-- Section 5 `SO(3)` Rodrigues axis (`NEG-W18` / `NEG-W32`), exact `R_x(+90°) R_z(-90°)`
+    factorization, exact 3-cycle `(1,0,0) ↦ (0,0,-1) ↦ (0,1,0) ↦ (1,0,0)`, universal right-handed
+    `+2π/3` Rodrigues rotation formula about `(+1, +1, -1) / √3`, exact central-force Noether
+    torque cancellation, and 3-mass out-of-plane zero-momentum plane-lock over `ℝ³`. -/
 theorem so3_rodrigues_axis_and_noether_plane_lock :
+    (!![(1 : ℝ), 0, 0; 0, 0, -1; 0, 1, 0] * !![0, 1, 0; -1, 0, 0; 0, 0, 1] = rTotMat) ∧
     (rTotMat ∈ Matrix.specialOrthogonalGroup (Fin 3) ℝ) ∧
     (Matrix.trace rTotMat = 0) ∧
+    (rTotMat ^ 3 = 1) ∧
+    (rTotMat.mulVec ![1, 0, 0] = ![0, 0, -1] ∧
+     rTotMat.mulVec ![0, 0, -1] = ![0, 1, 0] ∧
+     rTotMat.mulVec ![0, 1, 0] = ![1, 0, 0]) ∧
     (rTotMat.mulVec ![1, 1, -1] = ![1, 1, -1]) ∧
     (rTotMat.mulVec ![-1, 1, -1] ≠ ![-1, 1, -1]) ∧
+    (rTotMat.mulVec ![1, 1, 1] ≠ ![1, 1, 1]) ∧
+    (∀ v : Fin 3 → ℝ,
+      rTotMat.mulVec v =
+        (-(1 / 2 : ℝ)) • v + (1 / 2 : ℝ) • crossProduct ![1, 1, -1] v +
+          (1 / 2 : ℝ) • (dotProduct ![1, 1, -1] v) • ![1, 1, -1]) ∧
     (∀ (R ρ : Fin 3 → ℝ) (lam : ℝ),
       crossProduct ρ (lam • (R + ρ)) + crossProduct R (lam • (R + ρ)) = 0) ∧
     (∀ (x y z : Fin 3 → ℝ),
@@ -227,7 +239,9 @@ theorem so3_rodrigues_axis_and_noether_plane_lock :
       y 0 * z 0 + y 1 * z 1 + y 2 * z 2 = 0 →
       (x 0 - x 2) * (y 1 - y 2) - (x 1 - x 2) * (y 0 - y 2) ≠ 0 →
       z 0 = 0 ∧ z 1 = 0 ∧ z 2 = 0) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · ext i j
+    fin_cases i <;> fin_cases j <;> simp [rTotMat, Matrix.mul_apply, Fin.sum_univ_three]
   · rw [Matrix.mem_specialOrthogonalGroup_iff]
     refine ⟨?_, ?_⟩
     · rw [Matrix.mem_unitaryGroup_iff']
@@ -236,12 +250,27 @@ theorem so3_rodrigues_axis_and_noether_plane_lock :
         simp [rTotMat, Matrix.mul_apply, Fin.sum_univ_three]
     · simp [rTotMat, Matrix.det_fin_three]
   · simp [rTotMat, Matrix.trace, Fin.sum_univ_three]
+  · rw [pow_succ, pow_two]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [rTotMat, Matrix.mul_apply, Fin.sum_univ_three]
+  · ext i; fin_cases i <;> simp [rTotMat, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  · ext i; fin_cases i <;> simp [rTotMat, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  · ext i; fin_cases i <;> simp [rTotMat, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
   · ext i
     fin_cases i <;> simp [rTotMat, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
   · intro h
     have h0 := congrFun h 0
     simp [rTotMat, Matrix.mulVec, dotProduct, Fin.sum_univ_three] at h0
     norm_num at h0
+  · intro h
+    have h1 := congrFun h 1
+    simp [rTotMat, Matrix.mulVec, dotProduct, Fin.sum_univ_three] at h1
+    norm_num at h1
+  · intro v
+    ext i
+    fin_cases i <;>
+      simp [rTotMat, Matrix.mulVec, dotProduct, crossProduct, Fin.sum_univ_three,
+        Pi.add_apply, smul_eq_mul, Matrix.vecHead, Matrix.vecTail] <;> ring
   · intro R ρ lam
     ext i
     fin_cases i <;> simp [crossProduct, Pi.add_apply, Pi.smul_apply, smul_eq_mul] <;> ring
