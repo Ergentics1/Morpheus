@@ -1837,137 +1837,187 @@ def hurwitzEdgeGenQ (m : Fin 4) : Quaternion ℚ :=
 /-- **Theorem 7.2(b)–(c) & Theorem 7.3 (`NEG-M22`, `NEG-M20`):**
     Hensel `3`-adic lift `356989^2 + 2 ≡ 0 (mod 3^12)`, normalizer tower arithmetic
     `[N : Γ_Z] = 576 = 4 * 144 = 6 * 96` & `9 + 10 = 19` Borel pairs, universal prime bound
-    `|SL₂(𝔽_p)| ≥ 120` for `p ≥ 5`, AND genuine `RingHom` reduction
-    `φ : HurwitzLoc5Subring →+* M₂(ZMod 5)` (containing `𝒪_2[1/3]`) mapping the three norm-1
-    even-length `T_4` Hurwitz amalgam elements `u_k = (1/3) • (e_0 * e_k)` (`k = 1, 2, 3`,
-    `Quaternion.normSq = 1`) SURJECTIVELY onto the entire group `SL₂(ZMod 5)` (`Subgroup.closure = ⊤`,
-    order `120`, projective `A_5` of order `60`). -/
+    `|SL₂(𝔽_p)| ≥ 120` for `p ≥ 5`, AND genuine `RingHom` reduction on the exact localized Hurwitz
+    maximal order `R := Subring.closure {i, j, k, (1+i+j+k)/2, 1/3} = 𝒪_2[1/3]`, agreeing pointwise
+    on EVERY `x : R` with mod-5 coordinate reduction `ratToZMod 5` into `M₂(ZMod 5)` via
+    `√(-1) ≡ 2 (mod 5)`, mapping the three norm-1 even-length `T_4` elements `u_k = (1/3) • (e_0 * e_k)`
+    (`k = 1, 2, 3`, `Quaternion.normSq = 1`) SURJECTIVELY onto `SL₂(ZMod 5)` (`= ⊤`, order `120`). -/
 theorem hurwitz_hensel_tower_and_mod5_surjection (p : ℕ) [Fact (Nat.Prime p)] (hp : p ≥ 5) :
     (356989 * 356989 + 2) % (3 ^ 12) = 0 ∧
     356989 % 9 = 4 ∧
     (4 * 144 = 576 ∧ 6 * 96 = 576 ∧ 384 / 8 = 48 ∧ 3072 / 64 = 48 ∧ 144 / 48 = 3 ∧ 9 + 10 = 19) ∧
     Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 120 ∧
-    (∃ (R : Subring (Quaternion ℚ)) (φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 5)),
-      ((1 / 3 : ℚ) • (1 : Quaternion ℚ) ∈ R) ∧
-      (∀ m : Fin 4, hurwitzEdgeGenQ m ∈ R) ∧
+    let R : Subring (Quaternion ℚ) :=
+      Subring.closure
+        ({⟨0, 1, 0, 0⟩, ⟨0, 0, 1, 0⟩, ⟨0, 0, 0, 1⟩, ⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩,
+          (1 / 3 : ℚ) • (1 : Quaternion ℚ)} : Set (Quaternion ℚ))
+    ∃ φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 5),
+      (∀ x : R,
+        (¬(5 ∣ x.1.re.den) ∧ ¬(5 ∣ x.1.imI.den) ∧ ¬(5 ∣ x.1.imJ.den) ∧ ¬(5 ∣ x.1.imK.den)) ∧
+        let r := ratToZMod 5 x.1.re
+        let i := ratToZMod 5 x.1.imI
+        let j := ratToZMod 5 x.1.imJ
+        let k := ratToZMod 5 x.1.imK
+        φ x = !![r + 2 * i, j + 2 * k; 4 * j + 2 * k, r + 3 * i]) ∧
       ∃ (u₁ u₂ u₃ : R) (hd₁ : (φ u₁).det = 1) (hd₂ : (φ u₂).det = 1) (hd₃ : (φ u₃).det = 1),
         u₁.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 1) ∧
         u₂.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 2) ∧
         u₃.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 3) ∧
         Quaternion.normSq u₁.1 = 1 ∧ Quaternion.normSq u₂.1 = 1 ∧ Quaternion.normSq u₃.1 = 1 ∧
         Subgroup.closure ({⟨φ u₁, hd₁⟩, ⟨φ u₂, hd₂⟩, ⟨φ u₃, hd₃⟩} :
-          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 5))) = ⊤) := by
+          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 5))) = ⊤ := by
   refine ⟨by decide, by decide, by decide, (card_SL2_zmod_prime_bounds p).1 hp, ?_⟩
-  let φ : HurwitzLoc5Subring →+* Matrix (Fin 2) (Fin 2) (ZMod 5) :=
-    hurwitzMod5Hom.comp hurwitzLoc5ToZMod5
-  refine ⟨HurwitzLoc5Subring, φ,
-    ⟨not_dvd_den_of_mul (a := 1) (b := 3) (by decide) (by simp),
-     not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by simp),
-     not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by simp),
-     not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by simp)⟩, ?_, ?_⟩
-  · intro m
-    exact ⟨not_dvd_den_of_mul (a := (hurwitzEdgeGen m).re) (b := 1) (by decide)
-        (by simp [hurwitzEdgeGenQ]),
-      not_dvd_den_of_mul (a := (hurwitzEdgeGen m).imI) (b := 1) (by decide)
-        (by simp [hurwitzEdgeGenQ]),
-      not_dvd_den_of_mul (a := (hurwitzEdgeGen m).imJ) (b := 1) (by decide)
-        (by simp [hurwitzEdgeGenQ]),
-      not_dvd_den_of_mul (a := (hurwitzEdgeGen m).imK) (b := 1) (by decide)
-        (by simp [hurwitzEdgeGenQ])⟩
-  · let q1 : Quaternion ℚ := (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 1)
-    let q2 : Quaternion ℚ := (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 2)
-    let q3 : Quaternion ℚ := (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 3)
-    have hq1_r : q1.re * (3 : ℚ) = (1 : ℤ) := by simp [q1, hurwitzEdgeGenQ, hurwitzEdgeGen]
-    have hq1_i : q1.imI * (3 : ℚ) = (2 : ℤ) := by simp [q1, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
-    have hq1_j : q1.imJ * (3 : ℚ) = (-2 : ℤ) := by simp [q1, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
-    have hq1_k : q1.imK * (3 : ℚ) = (0 : ℤ) := by simp [q1, hurwitzEdgeGenQ, hurwitzEdgeGen]
-    have hq2_r : q2.re * (3 : ℚ) = (-1 : ℤ) := by simp [q2, hurwitzEdgeGenQ, hurwitzEdgeGen]
-    have hq2_i : q2.imI * (3 : ℚ) = (2 : ℤ) := by simp [q2, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
-    have hq2_j : q2.imJ * (3 : ℚ) = (0 : ℤ) := by simp [q2, hurwitzEdgeGenQ, hurwitzEdgeGen]
-    have hq2_k : q2.imK * (3 : ℚ) = (-2 : ℤ) := by simp [q2, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
-    have hq3_r : q3.re * (3 : ℚ) = (-1 : ℤ) := by simp [q3, hurwitzEdgeGenQ, hurwitzEdgeGen]
-    have hq3_i : q3.imI * (3 : ℚ) = (0 : ℤ) := by simp [q3, hurwitzEdgeGenQ, hurwitzEdgeGen]
-    have hq3_j : q3.imJ * (3 : ℚ) = (-2 : ℤ) := by simp [q3, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
-    have hq3_k : q3.imK * (3 : ℚ) = (2 : ℤ) := by simp [q3, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
-    have hq1_mem : q1 ∈ HurwitzLoc5Subring :=
-      ⟨not_dvd_den_of_mul (b := 3) (by decide) hq1_r,
-       not_dvd_den_of_mul (b := 3) (by decide) hq1_i,
-       not_dvd_den_of_mul (b := 3) (by decide) hq1_j,
-       not_dvd_den_of_mul (b := 3) (by decide) hq1_k⟩
-    have hq2_mem : q2 ∈ HurwitzLoc5Subring :=
-      ⟨not_dvd_den_of_mul (b := 3) (by decide) hq2_r,
-       not_dvd_den_of_mul (b := 3) (by decide) hq2_i,
-       not_dvd_den_of_mul (b := 3) (by decide) hq2_j,
-       not_dvd_den_of_mul (b := 3) (by decide) hq2_k⟩
-    have hq3_mem : q3 ∈ HurwitzLoc5Subring :=
-      ⟨not_dvd_den_of_mul (b := 3) (by decide) hq3_r,
-       not_dvd_den_of_mul (b := 3) (by decide) hq3_i,
-       not_dvd_den_of_mul (b := 3) (by decide) hq3_j,
-       not_dvd_den_of_mul (b := 3) (by decide) hq3_k⟩
-    let u₁ : HurwitzLoc5Subring := ⟨q1, hq1_mem⟩
-    let u₂ : HurwitzLoc5Subring := ⟨q2, hq2_mem⟩
-    let u₃ : HurwitzLoc5Subring := ⟨q3, hq3_mem⟩
-    have hM1 : φ u₁ = !![(0 : ZMod 5), 1; 4, 4] := by
-      have c0 : ratToZMod 5 q1.re = 2 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq1_r (by decide)
-      have c1 : ratToZMod 5 q1.imI = 4 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq1_i (by decide)
-      have c2 : ratToZMod 5 q1.imJ = 1 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq1_j (by decide)
-      have c3 : ratToZMod 5 q1.imK = 0 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq1_k (by decide)
-      simp only [φ, RingHom.comp_apply, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
-        hurwitzMod5Hom, hurwitzLoc5ToZMod5, u₁, c0, c1, c2, c3]
-      decide
-    have hM2 : φ u₂ = !![(1 : ZMod 5), 2; 2, 0] := by
-      have c0 : ratToZMod 5 q2.re = 3 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq2_r (by decide)
-      have c1 : ratToZMod 5 q2.imI = 4 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq2_i (by decide)
-      have c2 : ratToZMod 5 q2.imJ = 0 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq2_j (by decide)
-      have c3 : ratToZMod 5 q2.imK = 1 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq2_k (by decide)
-      simp only [φ, RingHom.comp_apply, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
-        hurwitzMod5Hom, hurwitzLoc5ToZMod5, u₂, c0, c1, c2, c3]
-      decide
-    have hM3 : φ u₃ = !![(3 : ZMod 5), 4; 2, 3] := by
-      have c0 : ratToZMod 5 q3.re = 3 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq3_r (by decide)
-      have c1 : ratToZMod 5 q3.imI = 0 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq3_i (by decide)
-      have c2 : ratToZMod 5 q3.imJ = 1 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq3_j (by decide)
-      have c3 : ratToZMod 5 q3.imK = 4 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq3_k (by decide)
-      simp only [φ, RingHom.comp_apply, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
-        hurwitzMod5Hom, hurwitzLoc5ToZMod5, u₃, c0, c1, c2, c3]
-      decide
-    have hd1 : (φ u₁).det = 1 := by rw [hM1, Matrix.det_fin_two]; decide
-    have hd2 : (φ u₂).det = 1 := by rw [hM2, Matrix.det_fin_two]; decide
-    have hd3 : (φ u₃).det = 1 := by rw [hM3, Matrix.det_fin_two]; decide
-    refine ⟨u₁, u₂, u₃, hd1, hd2, hd3, rfl, rfl, rfl, ?_, ?_, ?_, ?_⟩
-    · simp [u₁, q1, hurwitzEdgeGenQ, hurwitzEdgeGen, Quaternion.normSq_def']; norm_num
-    · simp [u₂, q2, hurwitzEdgeGenQ, hurwitzEdgeGen, Quaternion.normSq_def']; norm_num
-    · simp [u₃, q3, hurwitzEdgeGenQ, hurwitzEdgeGen, Quaternion.normSq_def']; norm_num
-    · set M1 : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5) := ⟨φ u₁, hd1⟩
-      set M2 : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5) := ⟨φ u₂, hd2⟩
-      set M3 : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5) := ⟨φ u₃, hd3⟩
-      set K := Subgroup.closure ({M1, M2, M3} : Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 5)))
-      have h1 : M1 ∈ K := Subgroup.subset_closure (by simp)
-      have h2 : M2 ∈ K := Subgroup.subset_closure (by simp)
-      have h3 : M3 ∈ K := Subgroup.subset_closure (by simp)
-      have hE12_eq : M2 * M1 * M1 * M3 = sl2E12 5 := by
-        apply Subtype.ext
-        change φ u₂ * φ u₁ * φ u₁ * φ u₃ = (sl2E12 5).1
-        rw [hM1, hM2, hM3]
-        ext i j; fin_cases i <;> fin_cases j <;>
-          (simp [sl2E12, Matrix.mul_apply, Fin.sum_univ_two]; decide)
-      have hE21_eq : M1 * M1 * M3 * M2 = sl2E21 5 := by
-        apply Subtype.ext
-        change φ u₁ * φ u₁ * φ u₃ * φ u₂ = (sl2E21 5).1
-        rw [hM1, hM2, hM3]
-        ext i j; fin_cases i <;> fin_cases j <;>
-          (simp [sl2E21, Matrix.mul_apply, Fin.sum_univ_two]; decide)
-      have hE12 : sl2E12 5 ∈ K := by
-        rw [← hE12_eq]
-        exact Subgroup.mul_mem K (Subgroup.mul_mem K (Subgroup.mul_mem K h2 h1) h1) h3
-      have hE21 : sl2E21 5 ∈ K := by
-        rw [← hE21_eq]
-        exact Subgroup.mul_mem K (Subgroup.mul_mem K (Subgroup.mul_mem K h1 h1) h3) h2
-      rw [eq_top_iff, ← sl2_eq_closure_elementary 5, Subgroup.closure_le]
-      intro X hX
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hX
-      rcases hX with rfl | rfl
-      · exact hE12
-      · exact hE21
+  dsimp only
+  let R : Subring (Quaternion ℚ) :=
+    Subring.closure
+      ({⟨0, 1, 0, 0⟩, ⟨0, 0, 1, 0⟩, ⟨0, 0, 0, 1⟩, ⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩,
+        (1 / 3 : ℚ) • (1 : Quaternion ℚ)} : Set (Quaternion ℚ))
+  have hle : R ≤ HurwitzLoc5Subring := by
+    rw [Subring.closure_le]
+    rintro q (rfl | rfl | rfl | rfl | rfl)
+    · exact ⟨not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by norm_num),
+        not_dvd_den_of_mul (a := 1) (b := 1) (by decide) (by norm_num),
+        not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by norm_num),
+        not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by norm_num)⟩
+    · exact ⟨not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by norm_num),
+        not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by norm_num),
+        not_dvd_den_of_mul (a := 1) (b := 1) (by decide) (by norm_num),
+        not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by norm_num)⟩
+    · exact ⟨not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by norm_num),
+        not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by norm_num),
+        not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by norm_num),
+        not_dvd_den_of_mul (a := 1) (b := 1) (by decide) (by norm_num)⟩
+    · exact ⟨not_dvd_den_of_mul (a := 1) (b := 2) (by decide) (by norm_num),
+        not_dvd_den_of_mul (a := 1) (b := 2) (by decide) (by norm_num),
+        not_dvd_den_of_mul (a := 1) (b := 2) (by decide) (by norm_num),
+        not_dvd_den_of_mul (a := 1) (b := 2) (by decide) (by norm_num)⟩
+    · exact ⟨not_dvd_den_of_mul (a := 1) (b := 3) (by decide) (by simp),
+        not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by simp),
+        not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by simp),
+        not_dvd_den_of_mul (a := 0) (b := 1) (by decide) (by simp)⟩
+  let φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 5) :=
+    (hurwitzMod5Hom.comp hurwitzLoc5ToZMod5).comp (Subring.inclusion hle)
+  refine ⟨φ, fun x => ⟨hle x.2, rfl⟩, ?_⟩
+  have hi_mem : (⟨0, 1, 0, 0⟩ : Quaternion ℚ) ∈ R := Subring.subset_closure (by simp)
+  have hj_mem : (⟨0, 0, 1, 0⟩ : Quaternion ℚ) ∈ R := Subring.subset_closure (by simp)
+  have hk_mem : (⟨0, 0, 0, 1⟩ : Quaternion ℚ) ∈ R := Subring.subset_closure (by simp)
+  have h13_mem : (1 / 3 : ℚ) • (1 : Quaternion ℚ) ∈ R := Subring.subset_closure (by simp)
+  have hgen_mem : ∀ m : Fin 4, hurwitzEdgeGenQ m ∈ R := by
+    rintro ⟨m, hm⟩
+    match m, hm with
+    | 0, _ =>
+      rw [show hurwitzEdgeGenQ ⟨0, by decide⟩ = ⟨0, 1, 0, 0⟩ + ⟨0, 0, 1, 0⟩ + ⟨0, 0, 0, 1⟩ by
+        ext <;> simp [hurwitzEdgeGenQ, hurwitzEdgeGen]]
+      exact R.add_mem (R.add_mem hi_mem hj_mem) hk_mem
+    | 1, _ =>
+      rw [show hurwitzEdgeGenQ ⟨1, by decide⟩ = -⟨0, 1, 0, 0⟩ - ⟨0, 0, 1, 0⟩ + ⟨0, 0, 0, 1⟩ by
+        ext <;> simp [hurwitzEdgeGenQ, hurwitzEdgeGen]]
+      exact R.add_mem (R.sub_mem (R.neg_mem hi_mem) hj_mem) hk_mem
+    | 2, _ =>
+      rw [show hurwitzEdgeGenQ ⟨2, by decide⟩ = ⟨0, 1, 0, 0⟩ - ⟨0, 0, 1, 0⟩ + ⟨0, 0, 0, 1⟩ by
+        ext <;> simp [hurwitzEdgeGenQ, hurwitzEdgeGen]]
+      exact R.add_mem (R.sub_mem hi_mem hj_mem) hk_mem
+    | 3, _ =>
+      rw [show hurwitzEdgeGenQ ⟨3, by decide⟩ = -⟨0, 1, 0, 0⟩ + ⟨0, 0, 1, 0⟩ + ⟨0, 0, 0, 1⟩ by
+        ext <;> simp [hurwitzEdgeGenQ, hurwitzEdgeGen]]
+      exact R.add_mem (R.add_mem (R.neg_mem hi_mem) hj_mem) hk_mem
+  let q1 : Quaternion ℚ := (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 1)
+  let q2 : Quaternion ℚ := (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 2)
+  let q3 : Quaternion ℚ := (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 3)
+  have hq1_mem : q1 ∈ R := by
+    rw [show q1 = ((1 / 3 : ℚ) • (1 : Quaternion ℚ)) * (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 1) by
+      dsimp only [q1]; rw [smul_mul_assoc, one_mul]]
+    exact R.mul_mem h13_mem (R.mul_mem (hgen_mem 0) (hgen_mem 1))
+  have hq2_mem : q2 ∈ R := by
+    rw [show q2 = ((1 / 3 : ℚ) • (1 : Quaternion ℚ)) * (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 2) by
+      dsimp only [q2]; rw [smul_mul_assoc, one_mul]]
+    exact R.mul_mem h13_mem (R.mul_mem (hgen_mem 0) (hgen_mem 2))
+  have hq3_mem : q3 ∈ R := by
+    rw [show q3 = ((1 / 3 : ℚ) • (1 : Quaternion ℚ)) * (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 3) by
+      dsimp only [q3]; rw [smul_mul_assoc, one_mul]]
+    exact R.mul_mem h13_mem (R.mul_mem (hgen_mem 0) (hgen_mem 3))
+  have hq1_r : q1.re * (3 : ℚ) = (1 : ℤ) := by simp [q1, hurwitzEdgeGenQ, hurwitzEdgeGen]
+  have hq1_i : q1.imI * (3 : ℚ) = (2 : ℤ) := by simp [q1, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
+  have hq1_j : q1.imJ * (3 : ℚ) = (-2 : ℤ) := by simp [q1, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
+  have hq1_k : q1.imK * (3 : ℚ) = (0 : ℤ) := by simp [q1, hurwitzEdgeGenQ, hurwitzEdgeGen]
+  have hq2_r : q2.re * (3 : ℚ) = (-1 : ℤ) := by simp [q2, hurwitzEdgeGenQ, hurwitzEdgeGen]
+  have hq2_i : q2.imI * (3 : ℚ) = (2 : ℤ) := by simp [q2, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
+  have hq2_j : q2.imJ * (3 : ℚ) = (0 : ℤ) := by simp [q2, hurwitzEdgeGenQ, hurwitzEdgeGen]
+  have hq2_k : q2.imK * (3 : ℚ) = (-2 : ℤ) := by simp [q2, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
+  have hq3_r : q3.re * (3 : ℚ) = (-1 : ℤ) := by simp [q3, hurwitzEdgeGenQ, hurwitzEdgeGen]
+  have hq3_i : q3.imI * (3 : ℚ) = (0 : ℤ) := by simp [q3, hurwitzEdgeGenQ, hurwitzEdgeGen]
+  have hq3_j : q3.imJ * (3 : ℚ) = (-2 : ℤ) := by simp [q3, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
+  have hq3_k : q3.imK * (3 : ℚ) = (2 : ℤ) := by simp [q3, hurwitzEdgeGenQ, hurwitzEdgeGen]; norm_num
+  let u₁ : R := ⟨q1, hq1_mem⟩
+  let u₂ : R := ⟨q2, hq2_mem⟩
+  let u₃ : R := ⟨q3, hq3_mem⟩
+  have hM1 : φ u₁ = !![(0 : ZMod 5), 1; 4, 4] := by
+    have c0 : ratToZMod 5 q1.re = 2 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq1_r (by decide)
+    have c1 : ratToZMod 5 q1.imI = 4 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq1_i (by decide)
+    have c2 : ratToZMod 5 q1.imJ = 1 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq1_j (by decide)
+    have c3 : ratToZMod 5 q1.imK = 0 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq1_k (by decide)
+    change !![ratToZMod 5 q1.re + 2 * ratToZMod 5 q1.imI,
+              ratToZMod 5 q1.imJ + 2 * ratToZMod 5 q1.imK;
+              4 * ratToZMod 5 q1.imJ + 2 * ratToZMod 5 q1.imK,
+              ratToZMod 5 q1.re + 3 * ratToZMod 5 q1.imI] = !![(0 : ZMod 5), 1; 4, 4]
+    rw [c0, c1, c2, c3]; decide
+  have hM2 : φ u₂ = !![(1 : ZMod 5), 2; 2, 0] := by
+    have c0 : ratToZMod 5 q2.re = 3 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq2_r (by decide)
+    have c1 : ratToZMod 5 q2.imI = 4 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq2_i (by decide)
+    have c2 : ratToZMod 5 q2.imJ = 0 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq2_j (by decide)
+    have c3 : ratToZMod 5 q2.imK = 1 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq2_k (by decide)
+    change !![ratToZMod 5 q2.re + 2 * ratToZMod 5 q2.imI,
+              ratToZMod 5 q2.imJ + 2 * ratToZMod 5 q2.imK;
+              4 * ratToZMod 5 q2.imJ + 2 * ratToZMod 5 q2.imK,
+              ratToZMod 5 q2.re + 3 * ratToZMod 5 q2.imI] = !![(1 : ZMod 5), 2; 2, 0]
+    rw [c0, c1, c2, c3]; decide
+  have hM3 : φ u₃ = !![(3 : ZMod 5), 4; 2, 3] := by
+    have c0 : ratToZMod 5 q3.re = 3 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq3_r (by decide)
+    have c1 : ratToZMod 5 q3.imI = 0 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq3_i (by decide)
+    have c2 : ratToZMod 5 q3.imJ = 1 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq3_j (by decide)
+    have c3 : ratToZMod 5 q3.imK = 4 := ratToZMod_eq_val_of_mul (b := 3) (by decide) hq3_k (by decide)
+    change !![ratToZMod 5 q3.re + 2 * ratToZMod 5 q3.imI,
+              ratToZMod 5 q3.imJ + 2 * ratToZMod 5 q3.imK;
+              4 * ratToZMod 5 q3.imJ + 2 * ratToZMod 5 q3.imK,
+              ratToZMod 5 q3.re + 3 * ratToZMod 5 q3.imI] = !![(3 : ZMod 5), 4; 2, 3]
+    rw [c0, c1, c2, c3]; decide
+  have hd1 : (φ u₁).det = 1 := by rw [hM1, Matrix.det_fin_two]; decide
+  have hd2 : (φ u₂).det = 1 := by rw [hM2, Matrix.det_fin_two]; decide
+  have hd3 : (φ u₃).det = 1 := by rw [hM3, Matrix.det_fin_two]; decide
+  refine ⟨u₁, u₂, u₃, hd1, hd2, hd3, rfl, rfl, rfl, ?_, ?_, ?_, ?_⟩
+  · simp [u₁, q1, hurwitzEdgeGenQ, hurwitzEdgeGen, Quaternion.normSq_def']; norm_num
+  · simp [u₂, q2, hurwitzEdgeGenQ, hurwitzEdgeGen, Quaternion.normSq_def']; norm_num
+  · simp [u₃, q3, hurwitzEdgeGenQ, hurwitzEdgeGen, Quaternion.normSq_def']; norm_num
+  · set M1 : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5) := ⟨φ u₁, hd1⟩
+    set M2 : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5) := ⟨φ u₂, hd2⟩
+    set M3 : Matrix.SpecialLinearGroup (Fin 2) (ZMod 5) := ⟨φ u₃, hd3⟩
+    set K := Subgroup.closure ({M1, M2, M3} : Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 5)))
+    have h1 : M1 ∈ K := Subgroup.subset_closure (by simp)
+    have h2 : M2 ∈ K := Subgroup.subset_closure (by simp)
+    have h3 : M3 ∈ K := Subgroup.subset_closure (by simp)
+    have hE12_eq : M2 * M1 * M1 * M3 = sl2E12 5 := by
+      apply Subtype.ext
+      change φ u₂ * φ u₁ * φ u₁ * φ u₃ = (sl2E12 5).1
+      rw [hM1, hM2, hM3]
+      ext i j; fin_cases i <;> fin_cases j <;>
+        (simp [sl2E12, Matrix.mul_apply, Fin.sum_univ_two]; decide)
+    have hE21_eq : M1 * M1 * M3 * M2 = sl2E21 5 := by
+      apply Subtype.ext
+      change φ u₁ * φ u₁ * φ u₃ * φ u₂ = (sl2E21 5).1
+      rw [hM1, hM2, hM3]
+      ext i j; fin_cases i <;> fin_cases j <;>
+        (simp [sl2E21, Matrix.mul_apply, Fin.sum_univ_two]; decide)
+    have hE12 : sl2E12 5 ∈ K := by
+      rw [← hE12_eq]
+      exact Subgroup.mul_mem K (Subgroup.mul_mem K (Subgroup.mul_mem K h2 h1) h1) h3
+    have hE21 : sl2E21 5 ∈ K := by
+      rw [← hE21_eq]
+      exact Subgroup.mul_mem K (Subgroup.mul_mem K (Subgroup.mul_mem K h1 h1) h3) h2
+    rw [eq_top_iff, ← sl2_eq_closure_elementary 5, Subgroup.closure_le]
+    intro X hX
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hX
+    rcases hX with rfl | rfl
+    · exact hE12
+    · exact hE21
 
 end MorpheusPC2.HurwitzDic6

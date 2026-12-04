@@ -23,38 +23,47 @@ project:
     <T/I, PLR>), and complete existsUnique classification of all 24 simply
     transitive subgroups of UTT; (2) Nauru graph Y = GP(12, 5) as a canonical
     SimpleGraph (Fin 24), exact 24x24 Matrix.charpoly and Eq. (4.1) Bass-Ihara
-    Weil splitting into all 5/5 F_2 elliptic isogeny classes, real Ramanujan gap
-    2 < sqrt(5) < 2*sqrt(2) (+30.90% gain), literal AddEquiv Raynaud cokernel
-    K(Y) ≃+ Z/5^3 x Z/30 x Z/120 x Z/360 (Nat.card = 162,000,000), textbook
-    Baker-Norine divisorial gonality upper bound gon(Y) <= 6 via explicit
-    Laplacian chip-firing certificates, and exact SimpleGraph.Iso {6,3}_{(2,2)}
-    ≃g GP(12, 5); (3) padicValInt 2 (q^2 - p^2) != 1 split-involution
-    obstruction, universal 2x2 Lame family over any CommRing R, universal
-    Fricke-Vogt trace laws directly inside QuaternionAlgebra K (-3) 0 D_b,
-    definite window 0 < x < 3 on R, 3-part rational arithmetic classification on
-    Q (unconditional tau(gamma_6) in Z[1/2] => x.den = 2^k, derived 2 | x.den
-    and not (4 | x.den) from the 2-adic Lame family, and bidirectional iff
-    characterization x in {1/2, 3/2, 5/2}), explicit B_3/B_5 witnesses, SU(2)
-    membership via Matrix.specialUnitaryGroup (Fin 2) C, and exact Wilson
-    plaquette actions {5/16, 7/16, 19/32, 4/9}; (4) universal algebraic twin
-    duality tau((jt)a) + tau(ta) = 3, universal finite-field |SL_2(F)| =
-    q(q^2 - 1) and universal Steinberg generation SL_2(ZMod p) = <E_12, E_21>,
-    genuine RingHom mod-3 reduction on B_5(5/2) mapping norm-1 amalgam elements
-    surjectively onto SL_2(ZMod 3), genuine rank-4 B_5 maximal-order Subrings
-    O_52, O_12 <= H[Q, -3, -5] with actual star-Gram matrix det = 25, genuine
-    two-sided ramified ideal P_5 = {x in O_5 | 5 | qNrd x} = b*O_5 = O_5*b with
-    P_5^2 <= 5*O_5, normalizer relations, and mod-5 counts (25, 150) computed
-    directly from qNrd, plus Truncated Tetrahedron G_12 = Y / <g_2> exact 12x12
-    charpoly and matrix minimal polynomial; and (5) dicyclic Dic_6 <= Sym(24)
-    unique involution x^6, 4-regular bipartite Ramanujan companion Z with
-    K_{4,4} quotient, exact 24x24 charpoly with (X^2 - 3)^4 and 3-adic
+    Weil splitting, complete F_2 elliptic curve classification directly on
+    Mathlib4 WeierstrassCurve (ZMod 2) (IsElliptic, exact toAffine.Point
+    cardinalities 1..5, complete VariableChange exhaustion of all smooth curves
+    over ZMod 2 into 5 pairwise non-isomorphic classes, and 1 <= #E(F_2) <= 5),
+    real Ramanujan gap 2 < sqrt(5) < 2*sqrt(2) (+30.90% gain), literal AddEquiv
+    Raynaud cokernel K(Y) ≃+ Z/5^3 x Z/30 x Z/120 x Z/360 (Nat.card =
+    162,000,000), textbook Baker-Norine divisorial gonality upper bound
+    gon(Y) <= 6 via explicit Laplacian chip-firing certificates, and exact
+    SimpleGraph.Iso {6,3}_{(2,2)} ≃g GP(12, 5); (3) padicValInt 2 (q^2 - p^2)
+    != 1 split-involution obstruction, universal 2x2 Lame family over any
+    CommRing R, universal Fricke-Vogt trace laws directly inside
+    QuaternionAlgebra K (-3) 0 D_b, definite window 0 < x < 3 on R, 3-part
+    rational arithmetic classification on Q (unconditional tau(gamma_6) in
+    Z[1/2] => x.den = 2^k, derived 2 | x.den and not (4 | x.den) from the
+    2-adic Lame family, and bidirectional iff characterization x in {1/2, 3/2,
+    5/2}), explicit B_3/B_5 witnesses, SU(2) membership via
+    Matrix.specialUnitaryGroup (Fin 2) C, and exact Wilson plaquette actions
+    {5/16, 7/16, 19/32, 4/9}; (4) universal algebraic twin duality
+    tau((jt)a) + tau(ta) = 3, universal finite-field |SL_2(F)| = q(q^2 - 1) and
+    universal Steinberg generation SL_2(ZMod p) = <E_12, E_21>, genuine RingHom
+    mod-3 coordinate reduction pinned pointwise via ratToZMod 3 on the explicit
+    localized order O_5(5/2)[1/2] = Subring.closure (range b5Basis52 union
+    {1/2}) mapping norm-1 amalgam elements surjectively onto SL_2(ZMod 3),
+    genuine rank-4 B_5 maximal-order Subrings O_52, O_12 <= H[Q, -3, -5] proved
+    literally maximal among IsIntegral Z subrings (for every O' >= O whose
+    elements are IsIntegral Z, O' = O) with actual star-Gram matrix det = 25,
+    genuine two-sided ramified ideal P_5 = {x in O_5 | 5 | qNrd x} = b*O_5 =
+    O_5*b with P_5^2 <= 5*O_5, normalizer relations, and mod-5 counts (25, 150)
+    computed directly from qNrd, plus Truncated Tetrahedron G_12 = Y / <g_2>
+    exact 12x12 charpoly and matrix minimal polynomial; and (5) dicyclic Dic_6
+    <= Sym(24) unique involution x^6, 4-regular bipartite Ramanujan companion Z
+    with K_{4,4} quotient, exact 24x24 charpoly with (X^2 - 3)^4 and 3-adic
     Bass-Ihara determinant with (1 + 3 X^2 + 9 X^4)^4, literal AddEquiv Raynaud
     cokernel K(Z) ≃+ Z/4 x Z/52^2 x Z/1820 x Z/21840 (Nat.card =
     429,923,020,800), textbook Baker-Norine gon(Z) <= 8 via explicit Laplacian
     chip-firing certificates, Hurwitz B_2 = Quaternion Q amalgam and corrected
     w_4 = 5 + 6i - 2j + 4k, genuine RingHom hurwitzMod3Hom proving all-lengths
     Bruhat-Tits T_4 projective non-scalarity and projective word injectivity on
-    Quaternion Z, and genuine RingHom mod-5 reduction mapping three norm-1
+    Quaternion Z, and genuine RingHom mod-5 coordinate reduction pinned
+    pointwise via ratToZMod 5 on the explicit localized Hurwitz maximal order
+    O_2[1/3] = Subring.closure {i, j, k, (1+i+j+k)/2, 1/3} mapping three norm-1
     even-length T_4 elements surjectively onto SL_2(ZMod 5).
   authors:
     - "Ergentics"
@@ -80,13 +89,14 @@ sources:
       Canonical manuscript published at GitHub Release v1.6.0
       (https://github.com/Ergentics1/Morpheus/releases/tag/v1.6.0; Hexagon Math
       hexagon:2612.00371). Formalizes all 6 core mathematical pillars across all
-      15/15 canonical AMS LaTeX statements with explicit NEG-W29 / NEG-E16
-      trust-boundary accounting separating Lean 4 / Mathlib4 Tier F1 theorems
-      from classical literature theorems (Takeuchi/Borel-Harish-Chandra
-      arithmeticity, adelic Strong Approximation, Cerednik-Drinfeld, Ribet,
-      Herrlich-Cornelissen-Kato) and external finite-enumeration compute planes
-      (157,166-divisor Dhar lower bounds, 32-surjection Hurwitz congruence
-      enumeration, and 19+19 Manin modular-symbol T_2/T_3 sweeps).
+      15/15 canonical AMS LaTeX statements with explicit NEG-W29 / NEG-E16 /
+      NEG-E17 trust-boundary accounting separating Lean 4 / Mathlib4 Tier F1
+      theorems from classical literature theorems (Tate's isogeny theorem over
+      finite fields, Takeuchi/Borel-Harish-Chandra arithmeticity, adelic Strong
+      Approximation, Cerednik-Drinfeld, Ribet, Herrlich-Cornelissen-Kato) and
+      external finite-enumeration compute planes (even prime-cadence table
+      pi_Y(6..24), 157,166-divisor Dhar lower bounds, 32-surjection Hurwitz
+      congruence enumeration, and 19+19 Manin modular-symbol T_2/T_3 sweeps).
     license: "CC-BY-4.0"
     author_endorsement: "participated"
 
@@ -94,20 +104,20 @@ related_formalizations:
   - id: "https://github.com/Ergentics1/Morpheus/tree/main/papers/triadic_wreath_nauru/lean"
     relationship: "builds-on"
     note: >-
-      Zero-Mathlib Lean 4.36.0 companion project (38 audited theorems, 0 sorry,
-      0 native_decide) providing pure-Init witnesses and 23x23 SNF certificates;
+      Builds on the zero-Mathlib Lean 4.36.0 companion project
+      (papers/triadic_wreath_nauru/lean, 38 audited theorems, 0 sorry, 0
+      native_decide) providing pure-Init witnesses and 23x23 SNF certificates;
       this Mathlib4 package proves the full underlying universal group theory
       (Sym(24) subgroups, explicit parity MonoidHom kernel, MulEquiv
-      impossibility, existsUnique 24-subgroup classification), graph spectral
-      and Baker-Norine gonality theory (SimpleGraph, SimpleGraph.Iso,
-      Matrix.charpoly, Bass-Ihara over Polynomial Z, literal AddEquiv Raynaud
-      cokernels, Laplacian chip-firing rank >= 1), quaternion algebra
-      Fricke-Vogt & twin duality, 3-part rational arithmetic classification on Q,
-      SU(2) Matrix.specialUnitaryGroup, universal finite-field |SL_2(F)| &
-      Steinberg generation, genuine RingHom mod-3/mod-5 surjections onto
-      SL_2(ZMod 3) and SL_2(ZMod 5), genuine B_5 maximal-order Subrings and
-      two-sided ramified ideal P_5, and Hurwitz all-lengths T_4 projective
-      non-scalarity and word injectivity natively on Mathlib4 types.
+      impossibility, existsUnique 24-subgroup classification), graph spectral,
+      WeierstrassCurve (ZMod 2) IsElliptic classification, and Baker-Norine
+      gonality theory, quaternion algebra Fricke-Vogt & twin duality, 3-part
+      rational arithmetic classification on Q, SU(2) Matrix.specialUnitaryGroup,
+      universal finite-field |SL_2(F)| & Steinberg generation, explicit
+      localized-order RingHom mod-3/mod-5 surjections on O_5(5/2)[1/2] and
+      O_2[1/3], literally maximal IsIntegral Z B_5 orders and two-sided ramified
+      ideal P_5, and Hurwitz all-lengths T_4 projective non-scalarity and word
+      injectivity natively on Mathlib4 types.
 
 status:
   scope: >-
@@ -115,21 +125,24 @@ status:
     #print axioms-audited theorems in MorpheusPC2) directly over Mathlib4
     v4.36.0 canonical types (Equiv.Perm, Subgroup, MonoidHom, Multiplicative,
     MulEquiv, SimpleGraph, SimpleGraph.Iso, SimpleGraph.adjMatrix,
-    Matrix.charpoly, Matrix.det, Polynomial Z, LinearMap.range, AddEquiv, ZMod,
-    padicValInt, QuaternionAlgebra, Quaternion, Subring, RingHom,
-    Matrix.specialUnitaryGroup, Matrix.SpecialLinearGroup, Real.sqrt, Q, R, C,
-    Z). Explicitly separates both classical theorems cited from literature
-    (Takeuchi/Borel-Harish-Chandra arithmeticity, adelic Strong Approximation
-    for SL_1(B_p), Herrlich-Cornelissen-Kato tree-amalgam correspondence,
-    Cerednik-Drinfeld, Ribet) and external finite-enumeration / modular-symbol
-    compute planes verified independently in pure Python (15/15 gates) and
-    zero-crate Rust (12/12 tests): exhaustive 3-involution Coxeter / cubic
-    Cayley census across all 24 UTT subgroups, exhaustive Dhar lower bounds
-    (20,474 deg <= 5 divisors for gon(Y) >= 6 and 157,166 canonical divisors
-    for gon(Z) >= 8), all 32 Hurwitz surjections mod 4/8/16/5, Schreier
-    generator mod-5/7/9/25/P_5 reductions, and zero-PARI Manin modular-symbol
-    T_2 / T_3 sweeps across all 19 genus-13 and 19 genus-25 Borel Shimura pairs
-    (per FORMALIZATION_LEDGER.md and NEGATIVES.md).
+    Matrix.charpoly, Matrix.det, Polynomial Z, WeierstrassCurve,
+    WeierstrassCurve.IsElliptic, WeierstrassCurve.VariableChange,
+    LinearMap.range, AddEquiv, ZMod, padicValInt, QuaternionAlgebra,
+    Quaternion, Subring, IsIntegral, RingHom, Matrix.specialUnitaryGroup,
+    Matrix.SpecialLinearGroup, Real.sqrt, Q, R, C, Z). Explicitly separates
+    both classical theorems cited from literature (Tate's theorem identifying
+    F_2 elliptic isogeny classes by point count, Takeuchi/Borel-Harish-Chandra
+    arithmeticity, adelic Strong Approximation for SL_1(B_p),
+    Herrlich-Cornelissen-Kato tree-amalgam correspondence, Cerednik-Drinfeld,
+    Ribet) and external finite-enumeration / modular-symbol compute planes
+    verified independently in pure Python (15/15 gates) and zero-crate Rust
+    (12/12 tests): exhaustive 3-involution Coxeter / cubic Cayley census across
+    all 24 UTT subgroups, even directed prime-cadence table pi_Y(6..24),
+    exhaustive Dhar lower bounds (20,474 deg <= 5 divisors for gon(Y) >= 6 and
+    157,166 canonical divisors for gon(Z) >= 8), all 32 Hurwitz surjections mod
+    4/8/16/5, Schreier generator mod-5/7/9/25/P_5 reductions, and zero-PARI
+    Manin modular-symbol T_2 / T_3 sweeps across all 19 genus-13 and 19
+    genus-25 Borel Shimura pairs (per FORMALIZATION_LEDGER.md and NEGATIVES.md).
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -295,34 +308,39 @@ automation:
       prompting_notes: >-
         Directed to build and refine a self-contained Tier F1 Mathlib4 +
         3-kernel Palomar formalization covering all 15/15 canonical statements
-        of Paper #08 (PC-II) under strict NEG-W29 and NEG-E16 claim-to-type
-        honesty standards (zero sorry, zero native_decide, zero custom axioms,
-        canonical Mathlib4 types only in Challenge.lean).
+        of Paper #08 (PC-II) under strict NEG-W29, NEG-E16, and NEG-E17
+        claim-to-type honesty standards (zero sorry, zero native_decide, zero
+        custom axioms, canonical Mathlib4 types only in Challenge.lean).
   spend_usd: "not tracked"
   notes: >-
-    Ergentics directed scope, theorem selection, NEG-W29 / NEG-E16
+    Ergentics directed scope, theorem selection, NEG-W29 / NEG-E16 / NEG-E17
     claim-to-type auditing, and publication governance; AI agent authored
     Lean 4 proof terms and verification harnesses checked mechanically by
     Lean 4.36.0, nanoda_bin, and con-ron.
 
 fidelity:
   divergences: >-
-    Strict NEG-W29 and NEG-E16 scope honesty: all universal algebraic,
-    group-theoretic (incl. explicit parity MonoidHom kernel), spectral,
-    textbook Baker-Norine divisorial gonality upper bounds, quaternionic
-    Fricke-Vogt & twin duality, 3-part rational arithmetic characterization on
-    Q, SU(2), finite-field SL_2(F) cardinality & Steinberg generation, genuine
-    RingHom mod-3 and mod-5 surjections onto SL_2(ZMod 3) and SL_2(ZMod 5),
-    genuine B_5 maximal-order Subrings and two-sided ramified ideal P_5,
-    Raynaud cokernel AddEquiv, Eisenstein SimpleGraph.Iso, and all-lengths
-    Hurwitz T_4 projective non-scalarity and word injectivity theorems are
-    proved end-to-end directly on canonical Mathlib4 types. Classical theorems
-    not yet in Mathlib4 (Takeuchi/Borel-Harish-Chandra arithmeticity of
-    discrete lattices, adelic Strong Approximation for SL_1(B_p),
-    Herrlich-Cornelissen-Kato tree-amalgam correspondence, Cerednik-Drinfeld,
-    and Ribet's level-lowering) are explicitly scoped as literature bridges,
-    and exhaustive finite-combinatorial lower bounds and modular-symbol sweeps
-    (3-involution Coxeter & cubic Cayley census across all 24 UTT subgroups,
+    Strict NEG-W29, NEG-E16, and NEG-E17 scope honesty: all universal
+    algebraic, group-theoretic (incl. explicit parity MonoidHom kernel),
+    spectral, complete WeierstrassCurve (ZMod 2) IsElliptic / VariableChange
+    5-class classification, textbook Baker-Norine divisorial gonality upper
+    bounds, quaternionic Fricke-Vogt & twin duality, 3-part rational arithmetic
+    characterization on Q, SU(2), finite-field SL_2(F) cardinality & Steinberg
+    generation, genuine RingHom mod-3 and mod-5 coordinate reductions pinned
+    pointwise via ratToZMod on the explicit localized orders O_5(5/2)[1/2] and
+    O_2[1/3] surjecting onto SL_2(ZMod 3) and SL_2(ZMod 5), genuine rank-4 B_5
+    maximal-order Subrings proved literally maximal among IsIntegral Z subrings
+    together with the two-sided ramified ideal P_5, Raynaud cokernel AddEquiv,
+    Eisenstein SimpleGraph.Iso, and all-lengths Hurwitz T_4 projective
+    non-scalarity and word injectivity theorems are proved end-to-end directly
+    on canonical Mathlib4 types. Classical theorems not yet in Mathlib4 (Tate's
+    isogeny theorem over finite fields, Takeuchi/Borel-Harish-Chandra
+    arithmeticity of discrete lattices, adelic Strong Approximation for
+    SL_1(B_p), Herrlich-Cornelissen-Kato tree-amalgam correspondence,
+    Cerednik-Drinfeld, and Ribet's level-lowering) are explicitly scoped as
+    literature bridges, and exhaustive finite-combinatorial lower bounds and
+    modular-symbol sweeps (3-involution Coxeter & cubic Cayley census across
+    all 24 UTT subgroups, even directed prime-cadence table pi_Y(6..24),
     exhaustive 20,474 deg <= 5 and 157,166 deg <= 7 Dhar burning lower bounds
     for gon(Y) >= 6 and gon(Z) >= 8, all 32 Hurwitz surjections mod 4/8/16/5,
     Schreier generator mod-5/7/9/25/P_5 images, and zero-PARI Manin
@@ -338,9 +356,11 @@ review:
   notes: >-
     Every Challenge.lean statement audited line-by-line against Paper #08
     (PC-II, GitHub Release v1.6.0, hexagon:2612.00371), FORMALIZATION_LEDGER.md,
-    and Palomar Round-1 editorial feedback (NEG-E16); continuously verified in
-    GitHub Actions via CI-7, CI-14 (live Lean.collectAxioms), and sandboxed
-    lake comparator across Lean 4.36.0, nanoda_bin, and con-ron.
+    Palomar Round-1 editorial feedback (NEG-E16), and Palomar Round-2 editorial
+    feedback (NEG-E17); continuously verified in GitHub Actions via CI-7, CI-14
+    (live Lean.collectAxioms + automated NEG-E17 P7 claim-vs-type guard in both
+    Python and zero-crate Pure Rust), and sandboxed lake comparator across Lean
+    4.36.0, nanoda_bin, and con-ron.
 
 alignment:
   namespace: "MorpheusPC2Challenge"
@@ -377,12 +397,19 @@ alignment:
     - source: "Theorem 4.1 (thm:nauru_weil)"
       lean: "MorpheusPC2Challenge.nauruGraph_ihara_weil_splitting"
       module: "Solution"
-      status: "proved"
+      status: "partial"
       note: >-
         Proves nauruGraph combinatorics (3-regular, bipartite, zero 4-cycles,
         girth 6), exact 24x24 Matrix.charpoly, exact Eq. (4.1) Bass-Ihara Weil
-        splitting in Polynomial Z, all 5/5 ZMod 2 elliptic curve point counts,
-        three free involutions g_2/g_6/g_10, and real Ramanujan gap inequalities.
+        splitting in Polynomial Z, complete classification of smooth
+        WeierstrassCurve (ZMod 2) elliptic curves (f2_elliptic_five_isogeny_classes:
+        IsElliptic, exact toAffine.Point cardinalities 1..5, complete
+        VariableChange exhaustion of all smooth models into 5 pairwise
+        non-isomorphic F_2 classes, and 1 <= #E(F_2) <= 5), three free
+        involutions g_2/g_6/g_10, and real Ramanujan gap inequalities; Tate's
+        theorem identifying F_2 isogeny classes by point count is cited from
+        literature, and the even directed prime-cadence table pi_Y(6..24) is
+        verified in Python D3 and Rust.
     - source: "Theorem 4.2 (thm:tropical)"
       lean: "MorpheusPC2Challenge.nauru_raynaud_cokernel_iso_and_card"
       module: "Solution"
@@ -451,14 +478,17 @@ alignment:
       note: >-
         Proves universal algebraic twin duality tau((jt)a) + tau(ta) = 3,
         universal finite-field |SL_2(F)| = q(q^2 - 1) & Steinberg generation
-        SL_2(ZMod p) = <E_12, E_21>, genuine RingHom mod-3 surjection from
-        B_5(5/2) onto SL_2(ZMod 3) (sl2_zmod_prime_bounds_and_mod3_surjection),
-        and genuine rank-4 B_5 maximal-order Subrings O_52, O_12 <= H[Q, -3, -5]
-        with star-Gram det = 25, genuine two-sided ramified ideal P_5 = b*O_5 =
-        O_5*b with P_5^2 <= 5*O_5, normalizers, and mod-5 counts (25, 150)
-        computed directly from qNrd; adelic Strong Approximation for SL_1(B_p)
-        is cited from literature and Schreier mod-5/7/9/25/P_5 computations are
-        verified in Python D7 and Rust.
+        SL_2(ZMod p) = <E_12, E_21>, genuine RingHom mod-3 coordinate reduction
+        pinned pointwise via ratToZMod 3 on the explicit localized order
+        O_5(5/2)[1/2] = Subring.closure (range b5Basis52 union {1/2}) surjecting
+        onto SL_2(ZMod 3) (sl2_zmod_prime_bounds_and_mod3_surjection), and
+        genuine rank-4 B_5 maximal-order Subrings O_52, O_12 <= H[Q, -3, -5]
+        proved literally maximal among IsIntegral Z subrings with star-Gram
+        det = 25, genuine two-sided ramified ideal P_5 = b*O_5 = O_5*b with
+        P_5^2 <= 5*O_5, normalizers, and mod-5 counts (25, 150) computed
+        directly from qNrd; adelic Strong Approximation for SL_1(B_p) is cited
+        from literature and Schreier mod-5/7/9/25/P_5 computations are verified
+        in Python D7 and Rust.
     - source: "Theorem 6.2 (thm:noborel)"
       lean: "MorpheusPC2Challenge.truncTetGraph_charpoly_and_minpoly"
       module: "Solution"
@@ -491,10 +521,13 @@ alignment:
         all-lengths Bruhat-Tits T_4 projective non-scalarity and projective word
         injectivity on Quaternion Z, Hensel 356989^2 + 2 = 0 (mod 3^12),
         universal p >= 5 |SL_2(F_p)| >= 120, and genuine RingHom mod-5
-        surjection mapping three norm-1 even-length T_4 elements onto
-        SL_2(ZMod 5) (hurwitz_hensel_tower_and_mod5_surjection); adelic Strong
-        Approximation is cited from literature and all 32 surjections mod
-        4/8/16/5 and K_{4,4} double-cosets are verified in Python D11 and Rust.
+        coordinate reduction pinned pointwise via ratToZMod 5 on the explicit
+        localized Hurwitz maximal order O_2[1/3] = Subring.closure {i, j, k,
+        (1+i+j+k)/2, 1/3} mapping three norm-1 even-length T_4 elements
+        surjectively onto SL_2(ZMod 5) (hurwitz_hensel_tower_and_mod5_surjection);
+        adelic Strong Approximation is cited from literature and all 32
+        surjections mod 4/8/16/5 and K_{4,4} double-cosets are verified in
+        Python D11 and Rust.
     - source: "Theorem 7.3 (thm:noborel_3adic)"
       lean: "MorpheusPC2Challenge.hurwitz_hensel_tower_and_mod5_surjection"
       module: "Solution"

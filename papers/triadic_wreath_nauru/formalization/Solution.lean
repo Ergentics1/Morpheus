@@ -160,6 +160,13 @@ def nauruReducedLaplacian : Matrix (Fin 23) (Fin 23) ℤ :=
 def nauruHexDivisorFn (v : Fin 24) : ℤ :=
   if v.val == 0 || v.val == 1 || v.val == 2 || v.val == 12 || v.val == 14 || v.val == 19 then 1 else 0
 
+def f2EllipticCurve : Fin 5 → WeierstrassCurve (ZMod 2)
+  | ⟨0, _⟩ => ⟨0, 0, 1, 1, 1⟩
+  | ⟨1, _⟩ => ⟨1, 1, 0, 0, 1⟩
+  | ⟨2, _⟩ => ⟨0, 0, 1, 0, 0⟩
+  | ⟨3, _⟩ => ⟨1, 0, 0, 0, 1⟩
+  | ⟨4, _⟩ => ⟨0, 0, 1, 1, 0⟩
+
 def eisNormLat (x y : ℕ) : Fin 6 × Fin 2 :=
   let q := y / 2
   (⟨(x + 4 * q) % 6, Nat.mod_lt _ (by decide)⟩, ⟨y % 2, Nat.mod_lt _ (by decide)⟩)
@@ -215,6 +222,9 @@ def sl2E12 (p : ℕ) : Matrix.SpecialLinearGroup (Fin 2) (ZMod p) :=
 def sl2E21 (p : ℕ) : Matrix.SpecialLinearGroup (Fin 2) (ZMod p) :=
   ⟨!![1, 0; 1, 1], by simp [Matrix.det_fin_two]⟩
 
+def ratToZMod (p : ℕ) (r : ℚ) : ZMod p :=
+  (r.num : ZMod p) * ((r.den : ZMod p)⁻¹)
+
 def b5Basis52 : Fin 4 → ℍ[ℚ, -3, -5]
   | ⟨0, _⟩ => 1
   | ⟨1, _⟩ => fvA (-5)
@@ -232,6 +242,12 @@ def b5GramMatrix (basis : Fin 4 → ℍ[ℚ, -3, -5]) : Matrix (Fin 4) (Fin 4) �
 
 def b5LinComb (basis : Fin 4 → ℍ[ℚ, -3, -5]) (v : Fin 4 → ℤ) : ℍ[ℚ, -3, -5] :=
   ∑ i : Fin 4, (v i : ℚ) • basis i
+
+def b5Coord52 (q : ℍ[ℚ, -3, -5]) : Fin 4 → ℚ
+  | ⟨0, _⟩ => q.re + q.imI - 5 * q.imJ - 5 * q.imK
+  | ⟨1, _⟩ => 2 * q.imI - 10 * q.imK
+  | ⟨2, _⟩ => -q.imJ + 3 * q.imK
+  | ⟨3, _⟩ => -2 * q.imJ
 
 def g12AdjBool (u v : Fin 12) : Bool :=
   ((u.val + 1) % 12 == v.val) || ((v.val + 1) % 12 == u.val) || ((5 * (u.val + 10)) % 12 == v.val)
@@ -949,11 +965,15 @@ theorem nauruGraph_ihara_weil_splitting :
   MorpheusPC2.NauruSpectral.nauruGraph_ihara_weil_splitting
 
 theorem f2_elliptic_five_isogeny_classes :
-    1 + Fintype.card {p : ZMod 2 × ZMod 2 // p.2 ^ 2 + p.2 = p.1 ^ 3 + p.1 + 1} = 1 ∧
-    1 + Fintype.card {p : ZMod 2 × ZMod 2 // p.2 ^ 2 + p.1 * p.2 = p.1 ^ 3 + p.1 ^ 2 + 1} = 2 ∧
-    1 + Fintype.card {p : ZMod 2 × ZMod 2 // p.2 ^ 2 + p.2 = p.1 ^ 3} = 3 ∧
-    1 + Fintype.card {p : ZMod 2 × ZMod 2 // p.2 ^ 2 + p.1 * p.2 = p.1 ^ 3 + 1} = 4 ∧
-    1 + Fintype.card {p : ZMod 2 × ZMod 2 // p.2 ^ 2 + p.2 = p.1 ^ 3 + p.1} = 5 :=
+    (∀ k : Fin 5, (f2EllipticCurve k).IsElliptic) ∧
+    (∀ k : Fin 5, Nat.card (f2EllipticCurve k).toAffine.Point = k.val + 1) ∧
+    (∀ W : WeierstrassCurve (ZMod 2), W.IsElliptic →
+      ∃ (k : Fin 5) (C : WeierstrassCurve.VariableChange (ZMod 2)),
+        C • W = f2EllipticCurve k) ∧
+    (∀ (j k : Fin 5) (C : WeierstrassCurve.VariableChange (ZMod 2)),
+      C • f2EllipticCurve j = f2EllipticCurve k → j = k) ∧
+    (∀ W : WeierstrassCurve (ZMod 2), W.IsElliptic →
+      1 ≤ Nat.card W.toAffine.Point ∧ Nat.card W.toAffine.Point ≤ 5) :=
   MorpheusPC2.NauruSpectral.f2_elliptic_five_isogeny_classes
 
 theorem nauru_three_free_involutions :
@@ -1113,15 +1133,23 @@ theorem sl2_zmod_prime_bounds_and_mod3_surjection (p : ℕ) [Fact (Nat.Prime p)]
     (p ≥ 5 → Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 120) ∧
     (p ≥ 7 → Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 336) ∧
     Subgroup.closure ({sl2E12 p, sl2E21 p} : Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod p))) = ⊤ ∧
-    (∃ (R : Subring (ℍ[ℚ, -3, -5])) (φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 3)),
-      (∀ i : Fin 4, b5Basis52 i ∈ R) ∧
-      ((1 / 2 : ℚ) • (1 : ℍ[ℚ, -3, -5]) ∈ R) ∧
+    (∀ q : ℍ[ℚ, -3, -5], q = ∑ i : Fin 4, b5Coord52 q i • b5Basis52 i) ∧
+    let R : Subring (ℍ[ℚ, -3, -5]) :=
+      Subring.closure (Set.range b5Basis52 ∪ {(1 / 2 : ℚ) • (1 : ℍ[ℚ, -3, -5])})
+    ∃ φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 3),
+      (∀ x : R,
+        (∀ i : Fin 4, ¬(3 ∣ (b5Coord52 x.1 i).den)) ∧
+        let c0 := ratToZMod 3 (b5Coord52 x.1 0)
+        let c1 := ratToZMod 3 (b5Coord52 x.1 1)
+        let c2 := ratToZMod 3 (b5Coord52 x.1 2)
+        let c3 := ratToZMod 3 (b5Coord52 x.1 3)
+        φ x = !![c0 + 2 * c3, c1 + c2; 2 * c1 + 2 * c2 + c3, c0 + 2 * c1 + 2 * c3]) ∧
       ∃ (g₁ g₂ : R) (hg₁ : (φ g₁).det = 1) (hg₂ : (φ g₂).det = 1),
         g₁.1 = fvA (-5) ∧
         g₂.1 = (-(1 / 10 : ℚ)) • (fvT (-5) (5 / 3) (1 / 3) * fvA (-5) * fvT (-5) (5 / 3) (1 / 3)) ∧
         qNrd g₁.1 = 1 ∧ qNrd g₂.1 = 1 ∧
         Subgroup.closure ({⟨φ g₁, hg₁⟩, ⟨φ g₂, hg₂⟩} :
-          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 3))) = ⊤) :=
+          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 3))) = ⊤ :=
   MorpheusPC2.CongruenceTwinDuality.sl2_zmod_prime_bounds_and_mod3_surjection p
 
 theorem b5_ramified_ideal_and_congruence_indices :
@@ -1130,6 +1158,10 @@ theorem b5_ramified_ideal_and_congruence_indices :
     (∃ O52 O12 : Subring (ℍ[ℚ, -3, -5]),
       (O52 : Set (ℍ[ℚ, -3, -5])) = Set.range (b5LinComb b5Basis52) ∧
       (O12 : Set (ℍ[ℚ, -3, -5])) = Set.range (b5LinComb b5Basis12) ∧
+      (∀ x ∈ O52, IsIntegral ℤ x) ∧
+      (∀ x ∈ O12, IsIntegral ℤ x) ∧
+      (∀ O' : Subring (ℍ[ℚ, -3, -5]), O52 ≤ O' → (∀ x ∈ O', IsIntegral ℤ x) → O' = O52) ∧
+      (∀ O' : Subring (ℍ[ℚ, -3, -5]), O12 ≤ O' → (∀ x ∈ O', IsIntegral ℤ x) → O' = O12) ∧
       fvJ (-5) ∈ O52 ∧ fvJ (-5) ∈ O12 ∧
       fvJ (-5) * fvJ (-5) = (-5 : ℚ) • (1 : ℍ[ℚ, -3, -5]) ∧
       (∀ x ∈ O52, (∃ k : ℤ, qNrd x = 5 * (k : ℚ)) ↔
@@ -1293,16 +1325,25 @@ theorem hurwitz_hensel_tower_and_mod5_surjection (p : ℕ) [Fact (Nat.Prime p)] 
     356989 % 9 = 4 ∧
     (4 * 144 = 576 ∧ 6 * 96 = 576 ∧ 384 / 8 = 48 ∧ 3072 / 64 = 48 ∧ 144 / 48 = 3 ∧ 9 + 10 = 19) ∧
     Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 120 ∧
-    (∃ (R : Subring (Quaternion ℚ)) (φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 5)),
-      ((1 / 3 : ℚ) • (1 : Quaternion ℚ) ∈ R) ∧
-      (∀ m : Fin 4, hurwitzEdgeGenQ m ∈ R) ∧
+    let R : Subring (Quaternion ℚ) :=
+      Subring.closure
+        ({⟨0, 1, 0, 0⟩, ⟨0, 0, 1, 0⟩, ⟨0, 0, 0, 1⟩, ⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩,
+          (1 / 3 : ℚ) • (1 : Quaternion ℚ)} : Set (Quaternion ℚ))
+    ∃ φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 5),
+      (∀ x : R,
+        (¬(5 ∣ x.1.re.den) ∧ ¬(5 ∣ x.1.imI.den) ∧ ¬(5 ∣ x.1.imJ.den) ∧ ¬(5 ∣ x.1.imK.den)) ∧
+        let r := ratToZMod 5 x.1.re
+        let i := ratToZMod 5 x.1.imI
+        let j := ratToZMod 5 x.1.imJ
+        let k := ratToZMod 5 x.1.imK
+        φ x = !![r + 2 * i, j + 2 * k; 4 * j + 2 * k, r + 3 * i]) ∧
       ∃ (u₁ u₂ u₃ : R) (hd₁ : (φ u₁).det = 1) (hd₂ : (φ u₂).det = 1) (hd₃ : (φ u₃).det = 1),
         u₁.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 1) ∧
         u₂.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 2) ∧
         u₃.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 3) ∧
         Quaternion.normSq u₁.1 = 1 ∧ Quaternion.normSq u₂.1 = 1 ∧ Quaternion.normSq u₃.1 = 1 ∧
         Subgroup.closure ({⟨φ u₁, hd₁⟩, ⟨φ u₂, hd₂⟩, ⟨φ u₃, hd₃⟩} :
-          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 5))) = ⊤) :=
+          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 5))) = ⊤ :=
   MorpheusPC2.HurwitzDic6.hurwitz_hensel_tower_and_mod5_surjection p hp
 
 end MorpheusPC2Challenge

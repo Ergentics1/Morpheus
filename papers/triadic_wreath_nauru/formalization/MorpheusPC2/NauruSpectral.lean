@@ -1,5 +1,7 @@
 module
 
+public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
+public import Mathlib.AlgebraicGeometry.EllipticCurve.VariableChange
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Basic
@@ -445,15 +447,119 @@ theorem nauruGraph_ihara_weil_splitting :
   generalize (1 + 2 * X + 2 * X ^ 2 : ℤ[X]) = q2p
   ring
 
-/-- Table 1 of Paper #08: Exact projective Weierstrass point counts `#E(𝔽₂) = 3 - a_2`
-    across all `5/5` elliptic curve isogeny classes over `ZMod 2`. -/
-theorem f2_elliptic_five_isogeny_classes :
-    1 + Fintype.card {p : ZMod 2 × ZMod 2 // p.2 ^ 2 + p.2 = p.1 ^ 3 + p.1 + 1} = 1 ∧
-    1 + Fintype.card {p : ZMod 2 × ZMod 2 // p.2 ^ 2 + p.1 * p.2 = p.1 ^ 3 + p.1 ^ 2 + 1} = 2 ∧
-    1 + Fintype.card {p : ZMod 2 × ZMod 2 // p.2 ^ 2 + p.2 = p.1 ^ 3} = 3 ∧
-    1 + Fintype.card {p : ZMod 2 × ZMod 2 // p.2 ^ 2 + p.1 * p.2 = p.1 ^ 3 + 1} = 4 ∧
-    1 + Fintype.card {p : ZMod 2 × ZMod 2 // p.2 ^ 2 + p.2 = p.1 ^ 3 + p.1} = 5 := by
+/-- The five canonical smooth Weierstrass elliptic curves over `𝔽₂ = ZMod 2`
+    (Paper #08 Table 1, `#E(𝔽₂) ∈ {1, 2, 3, 4, 5}`, Frobenius traces `a₂ = 3 - #E(𝔽₂)`). -/
+def f2EllipticCurve : Fin 5 → WeierstrassCurve (ZMod 2)
+  | ⟨0, _⟩ => ⟨0, 0, 1, 1, 1⟩
+  | ⟨1, _⟩ => ⟨1, 1, 0, 0, 1⟩
+  | ⟨2, _⟩ => ⟨0, 0, 1, 0, 0⟩
+  | ⟨3, _⟩ => ⟨1, 0, 0, 0, 1⟩
+  | ⟨4, _⟩ => ⟨0, 0, 1, 1, 0⟩
+
+private lemma zmod2_isUnit_iff (x : ZMod 2) : IsUnit x ↔ x = 1 := by
+  rw [isUnit_iff_ne_zero]
+  revert x; decide
+
+private lemma zmod2_units_eq_one (u : (ZMod 2)ˣ) : u = 1 := by
+  apply Units.ext
+  have hu : IsUnit (u : ZMod 2) := u.isUnit
+  exact (zmod2_isUnit_iff _).mp hu
+
+private lemma natCard_affine_point_eq_of_isElliptic
+    (W : WeierstrassCurve (ZMod 2)) [W.IsElliptic] :
+    Nat.card W.toAffine.Point =
+      1 + Fintype.card {p : ZMod 2 × ZMod 2 //
+        p.2 ^ 2 + W.a₁ * p.1 * p.2 + W.a₃ * p.2 =
+          p.1 ^ 3 + W.a₂ * p.1 ^ 2 + W.a₄ * p.1 + W.a₆} := by
+  let e : W.toAffine.Point ≃
+      Option {p : ZMod 2 × ZMod 2 //
+        p.2 ^ 2 + W.a₁ * p.1 * p.2 + W.a₃ * p.2 =
+          p.1 ^ 3 + W.a₂ * p.1 ^ 2 + W.a₄ * p.1 + W.a₆} :=
+    { toFun := fun P => match P with
+        | .zero => none
+        | .some x y h =>
+            some ⟨(x, y), (W.toAffine.equation_iff x y).mp
+              ((W.toAffine.equation_iff_nonsingular).mpr h)⟩
+      invFun := fun o => match o with
+        | none => .zero
+        | some ⟨⟨x, y⟩, h⟩ =>
+            .some x y ((W.toAffine.equation_iff_nonsingular).mp
+              ((W.toAffine.equation_iff x y).mpr h))
+      left_inv := fun P => by cases P <;> rfl
+      right_inv := fun o => by cases o <;> rfl }
+  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_option, add_comm]
+
+private abbrev wcEq5 (W₁ W₂ : WeierstrassCurve (ZMod 2)) : Prop :=
+  W₁.a₁ = W₂.a₁ ∧ W₁.a₂ = W₂.a₂ ∧ W₁.a₃ = W₂.a₃ ∧ W₁.a₄ = W₂.a₄ ∧ W₁.a₆ = W₂.a₆
+
+private lemma wcEq5_iff (W₁ W₂ : WeierstrassCurve (ZMod 2)) : wcEq5 W₁ W₂ ↔ W₁ = W₂ := by
+  cases W₁; cases W₂; simp [wcEq5]
+
+private lemma f2_weierstrass_exhaust_tuple :
+    ∀ a₁ a₂ a₃ a₄ a₆ : ZMod 2,
+      (WeierstrassCurve.mk a₁ a₂ a₃ a₄ a₆).Δ = 1 →
+      ∃ (k : Fin 5) (r s t : ZMod 2),
+        wcEq5 ((WeierstrassCurve.VariableChange.mk (1 : (ZMod 2)ˣ) r s t) •
+          (WeierstrassCurve.mk a₁ a₂ a₃ a₄ a₆)) (f2EllipticCurve k) := by
   decide
+
+private lemma f2_weierstrass_distinct_tuple :
+    ∀ (j k : Fin 5) (r s t : ZMod 2),
+      wcEq5 ((WeierstrassCurve.VariableChange.mk (1 : (ZMod 2)ˣ) r s t) •
+        f2EllipticCurve j) (f2EllipticCurve k) → j = k := by
+  decide
+
+/-- Table 1 of Paper #08 — Complete classification of smooth Weierstrass elliptic curves over `𝔽₂`:
+    (1) All five explicit `WeierstrassCurve (ZMod 2)` equations satisfy `IsElliptic` (`IsUnit Δ`),
+    (2) Their Mathlib4 affine+infinity `Point` groups have exact cardinalities `1, 2, 3, 4, 5`
+        (Frobenius traces `a₂ = 3 - #E(𝔽₂) ∈ {+2, +1, 0, -1, -2}` matching the 5 Weil factors),
+    (3) Every smooth `W : WeierstrassCurve (ZMod 2)` (`W.IsElliptic`) is `𝔽₂`-isomorphic via a
+        `WeierstrassCurve.VariableChange (ZMod 2)` to one of these exact five models,
+    (4) The five models are pairwise non-isomorphic over `𝔽₂`, and
+    (5) Every smooth Weierstrass elliptic curve over `𝔽₂` satisfies `1 ≤ #E(𝔽₂) ≤ 5`. -/
+theorem f2_elliptic_five_isogeny_classes :
+    (∀ k : Fin 5, (f2EllipticCurve k).IsElliptic) ∧
+    (∀ k : Fin 5, Nat.card (f2EllipticCurve k).toAffine.Point = k.val + 1) ∧
+    (∀ W : WeierstrassCurve (ZMod 2), W.IsElliptic →
+      ∃ (k : Fin 5) (C : WeierstrassCurve.VariableChange (ZMod 2)),
+        C • W = f2EllipticCurve k) ∧
+    (∀ (j k : Fin 5) (C : WeierstrassCurve.VariableChange (ZMod 2)),
+      C • f2EllipticCurve j = f2EllipticCurve k → j = k) ∧
+    (∀ W : WeierstrassCurve (ZMod 2), W.IsElliptic →
+      1 ≤ Nat.card W.toAffine.Point ∧ Nat.card W.toAffine.Point ≤ 5) := by
+  have hell : ∀ k : Fin 5, (f2EllipticCurve k).IsElliptic := by
+    intro k
+    refine ⟨(zmod2_isUnit_iff _).mpr ?_⟩
+    revert k; decide
+  have hcard : ∀ k : Fin 5, Nat.card (f2EllipticCurve k).toAffine.Point = k.val + 1 := by
+    intro k
+    rw [@natCard_affine_point_eq_of_isElliptic (f2EllipticCurve k) (hell k)]
+    revert k; decide
+  have hexh : ∀ W : WeierstrassCurve (ZMod 2), W.IsElliptic →
+      ∃ (k : Fin 5) (C : WeierstrassCurve.VariableChange (ZMod 2)),
+        C • W = f2EllipticCurve k := by
+    rintro ⟨a₁, a₂, a₃, a₄, a₆⟩ hW
+    have hΔ : (WeierstrassCurve.mk a₁ a₂ a₃ a₄ a₆).Δ = 1 :=
+      (zmod2_isUnit_iff _).mp hW.isUnit
+    rcases f2_weierstrass_exhaust_tuple a₁ a₂ a₃ a₄ a₆ hΔ with ⟨k, r, s, t, hEq⟩
+    exact ⟨k, ⟨1, r, s, t⟩, (wcEq5_iff _ _).mp hEq⟩
+  have hdist : ∀ (j k : Fin 5) (C : WeierstrassCurve.VariableChange (ZMod 2)),
+      C • f2EllipticCurve j = f2EllipticCurve k → j = k := by
+    rintro j k ⟨u, r, s, t⟩ hEq
+    rw [zmod2_units_eq_one u] at hEq
+    exact f2_weierstrass_distinct_tuple j k r s t ((wcEq5_iff _ _).mpr hEq)
+  have hbound : ∀ W : WeierstrassCurve (ZMod 2), W.IsElliptic →
+      1 ≤ Nat.card W.toAffine.Point ∧ Nat.card W.toAffine.Point ≤ 5 := by
+    intro W hW
+    rw [@natCard_affine_point_eq_of_isElliptic W hW]
+    have hle : Fintype.card {p : ZMod 2 × ZMod 2 //
+        p.2 ^ 2 + W.a₁ * p.1 * p.2 + W.a₃ * p.2 =
+          p.1 ^ 3 + W.a₂ * p.1 ^ 2 + W.a₄ * p.1 + W.a₆} ≤ 4 := by
+      calc Fintype.card {p : ZMod 2 × ZMod 2 // _}
+          ≤ Fintype.card (ZMod 2 × ZMod 2) := Fintype.card_subtype_le _
+        _ = 4 := by decide
+    omega
+  exact ⟨hell, hcard, hexh, hdist, hbound⟩
 
 /-- The three free bipartition-swapping involutions `g_c : u_r ↔ v_{(5r + c) mod 12}`
     (`c ∈ {2, 6, 10}`) identifying `Y = GP(12, 5)` as the bipartite double of `G_12`. -/

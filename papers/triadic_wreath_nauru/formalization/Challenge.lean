@@ -3,6 +3,8 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Finite
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Algebra.Quaternion
+public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
+public import Mathlib.AlgebraicGeometry.EllipticCurve.VariableChange
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
@@ -21,6 +23,7 @@ public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 public import Mathlib.Tactic
 
 /-!
@@ -28,62 +31,43 @@ public import Mathlib.Tactic
 
 Trusted standalone statement surface for `48` Mathlib4 (`v4.36.0`) theorems backing
 Paper #08 (*Uniform Triadic Wreath Products, the Nauru Graph, and Dual-Prime $D=6$
-Arithmeticity*, GitHub Release `v1.6.0`).
+Arithmeticity*, GitHub Release `v1.6.0`, `hexagon:2612.00371`).
 
-## Scope & `NEG-W29` Trust Boundary
+## Scope & `NEG-W29` / `NEG-E16` / `NEG-E17` Trust Boundary
 - **Imports:** Lean core + pinned Mathlib4 (`v4.36.0`) only; zero custom library imports.
 - **Canonical Mathlib4 types only** (zero custom `structure` or `inductive` encodings):
-  - **Pillar 0 — Universal Spectral Similarity, Unimodular SNF Cokernel & Baker–Norine Gonality:**
-    unimodular Smith normal form cokernel isomorphism `((Fin n → ℤ) ⧸ im(L)) ≃+ Π_i ZMod (d i)`
-    and `Nat.card = ∏ i, d i`, scaled-similarity invariance of `Matrix.charpoly` and Bass–Ihara
-    determinants over `Polynomial ℤ`, and textbook Baker–Norine divisor rank & graph gonality
-    definitions directly on `SimpleGraph V`.
-  - **Pillar 1 — Triadic Wreath Product `UTT`, Parity Character Kernel, CFS Non-Fusion & 24-Subgroup
-    Census (`thm:parity`, `thm:nonfusion`, `thm:census`):** directly on `Subgroup (Equiv.Perm (Fin 24))`,
-    proving `|UTT| = 288`, an explicit surjective parity homomorphism `ε : uttSubgroup →* Multiplicative (ZMod 2)`
-    with `subTPLR.subgroupOf uttSubgroup = ε.ker`, `|⟨T, PLR⟩| = 144`, `Q ∉ ⟨T, PLR⟩`, `orderOf Q = 24`,
-    `I_0 ∉ UTT` normalizing `UTT`, `I_maj` failing to normalize `UTT`, Crans–Fiore–Satyendra mutual
-    commutation & exponent `12`, `IsEmpty (uttSubgroup ≃* subTIPLR)`, and the complete `∃!`
-    classification of all `24` simply transitive order-`24` subgroups of `UTT`.
-  - **Pillar 2 — Nauru Graph `Y = GP(12, 5)`, Exact Spectrum, `5/5` `𝔽₂`-Elliptic Weil Splitting,
-    Raynaud Cokernel `K(Y)`, Baker–Norine `gon(Y) ≤ 6` & Eisenstein `SimpleGraph.Iso` (`thm:nauru_weil`,
-    `thm:tropical`, `thm:eisenstein_nauru`):** `3`-regular bipartite girth-`6` `SimpleGraph (Fin 24)`,
-    exact `24 × 24` `charpoly` and Equation (4.1) Bass–Ihara Weil factorization in `Polynomial ℤ`,
-    all `5/5` `ZMod 2` elliptic curve counts, real Ramanujan gap `2 < √5 < 2√2` & `+30.90%` gain,
-    literal `AddEquiv` `K(Y) ≃+ ZMod 5 × ZMod 5 × ZMod 5 × ZMod 30 × ZMod 120 × ZMod 360`
-    (`Nat.card = 162,000,000`), textbook Baker–Norine `HasDivisorialGonalityAtMost nauruGraph 6`
-    (`r_Y(D_hex) ≥ 1`), and exact `SimpleGraph.Iso` `{6,3}_{(2,2)} ≃g GP(12, 5)`.
-  - **Pillar 3 — Lamé Amalgam, Universal Fricke–Vogt Law, Rational Arithmetic Classification &
-    Compact `SU(2)` Wilson Holonomy (`prop:lame_amalgam`, `thm:fricke_vogt`, `thm:rat_arith`,
-    `cor:su2_wilson`):** `padicValInt 2 (q^2 - p^2) ≠ 1`, universal `2 × 2` Lamé family over any
-    `CommRing R`, all universal Fricke–Vogt trace identities on `QuaternionAlgebra K (-3) 0 D_b`,
-    definite window `0 < x < 3` on `ℝ`, unconditional `τ(γ_6) ∈ ℤ[1/2] → ∃ k, x.den = 2^k`,
-    derived `2`-adic Lamé edge-inverter valuation `2 ∣ x.den ∧ ¬(4 ∣ x.den)`, bidirectional
-    classification `x ∈ {1/2, 3/2, 5/2}` inside `(0, 3)`, `B_3`/`B_5` witnesses, `SU(2)` membership
-    (`Matrix.specialUnitaryGroup (Fin 2) ℂ`), and exact Wilson plaquette actions `{5/16, 7/16, 19/32, 4/9}`.
-  - **Pillar 4 — Universal Twin Duality, Universal `|SL₂(F)|` & Steinberg Generation, `B_5` Maximal
-    Orders (`Subring`), Two-Sided Ramified Ideal `𝔓_5`, Mod-3 `SL₂(𝔽_3)` Surjection & `G_12` Spectrum
-    (`thm:noncongruence`, `thm:noborel`):** `τ((jt)a) + τ(ta) = 3` on `QuaternionAlgebra`, universal
-    `|SL₂(F)| = q(q^2 - 1)` & Steinberg generation `SL₂(𝔽_p) = ⟨E₁₂, E₂₁⟩`, genuine `RingHom`
-    reduction of `𝒪_5(5/2)[1/2]` surjecting onto `SL₂(𝔽_3)`, genuine rank-4 `Subring` maximal orders
-    `𝒪_5(5/2), 𝒪_5(1/2) ⊂ ℍ[ℚ, -3, -5]` with actual `star`-Gram `det = 25`, genuine two-sided
-    ramified ideal `𝔓_5 = b · 𝒪_5 = 𝒪_5 · b = {x ∈ 𝒪_5 | 5 ∣ qNrd x}` (`𝔓_5² ⊆ 5 𝒪_5`, mod-5 counts
-    `25` and `150` directly from `qNrd`), and `G_12 = Y / ⟨g_2⟩` exact `12 × 12` `charpoly` & minimal polynomial.
-  - **Pillar 5 — `Dic₆` Companion `Z`, `3`-Adic Bass–Ihara, Raynaud Cokernel `K(Z)`, Baker–Norine
-    `gon(Z) ≤ 8`, Hurwitz `B₂`, Universal All-Lengths `T₄` Projective Word Injectivity & Mod-5
-    `SL₂(𝔽_5)` Surjection (`prop:dic6`, `thm:hurwitz_dic6`, `thm:noborel_3adic`):**
-    `Dic₆ ≤ Sym(24)` unique involution `x^6`, `4`-regular bipartite `dic6Graph` with `K_{4,4}`
-    quotient, exact `24 × 24` `charpoly` with `(X^2 - 3)^4` and `3`-adic Bass–Ihara with
-    `(1 + 3 X^2 + 9 X^4)^4`, literal `AddEquiv` `K(Z) ≃+ ZMod 4 × ZMod 52 × ZMod 52 × ZMod 1820 × ZMod 21840`
-    (`Nat.card = 429,923,020,800`), textbook Baker–Norine `HasDivisorialGonalityAtMost dic6Graph 8`,
-    Hurwitz `B_2` amalgam & corrected `w_4 = 5 + 6i - 2j + 4k`, genuine `RingHom` `hurwitzMod3Hom`,
-    universal all-lengths `T_4` projective non-scalarity and word injectivity in `B_2^× / ℚ^×`, and
-    genuine `RingHom` reduction of `𝒪_2[1/3]` surjecting onto `SL₂(𝔽_5)` (order `120`).
-- **Remaining finite-enumeration / external literature components** (exhaustive `157,166`-divisor Dhar
-  lower bounds for `gon(Y) ≥ 6` / `gon(Z) ≥ 8`, `32`-surjection Hurwitz congruence enumeration,
-  zero-PARI Manin modular-symbol `T_2`/`T_3` sweeps across `19` genus-13 and `19` genus-25 Borel
-  Shimura pairs, and literature adelic Strong Approximation / Takeuchi arithmeticity theorems) remain
-  explicitly documented in `formalization.yaml` and `FORMALIZATION_LEDGER.md`.
+  - **Pillar 0 (Universal Spectral & Baker–Norine):** unimodular SNF cokernel `AddEquiv` &
+    `Nat.card`, scaled-similarity invariance of `Matrix.charpoly` and Bass–Ihara determinants over
+    `Polynomial ℤ`, and textbook Baker–Norine divisor rank & gonality on `SimpleGraph V`.
+  - **Pillar 1 (`UTT`, Parity Kernel, CFS Non-Fusion & 24-Subgroup Census):** directly on
+    `Subgroup (Equiv.Perm (Fin 24))`, explicit surjective `ε : uttSubgroup →* Multiplicative (ZMod 2)`
+    with `subTPLR.subgroupOf uttSubgroup = ε.ker`, `I_0` vs `I_maj` normalizers, CFS exponent `12`,
+    `IsEmpty (uttSubgroup ≃* subTIPLR)`, and complete `∃!` census of all `24` simply transitive subgroups.
+  - **Pillar 2 (Nauru `Y = GP(12, 5)`, `5/5` Smooth `𝔽₂` Elliptic Classification, `K(Y)` & `gon(Y) ≤ 6`):**
+    `3`-regular bipartite girth-`6` `SimpleGraph (Fin 24)`, exact `24×24` `charpoly` & Eq. (4.1)
+    Bass–Ihara Weil splitting, complete `WeierstrassCurve (ZMod 2)` classification (`IsElliptic`,
+    exact `toAffine.Point` counts `1..5`, complete `VariableChange` exhaustion & pairwise distinctness),
+    real Ramanujan gap `2 < √5 < 2√2`, literal `AddEquiv` `K(Y)` (`Nat.card = 162,000,000`),
+    textbook Baker–Norine `HasDivisorialGonalityAtMost nauruGraph 6`, and `{6,3}_{(2,2)} ≃g GP(12, 5)`.
+  - **Pillar 3 (Lamé Amalgam, Fricke–Vogt, Rational Classification & `SU(2)` Wilson):**
+    `padicValInt 2 (q^2 - p^2) ≠ 1`, universal `2×2` Lamé family, Fricke–Vogt trace laws on
+    `QuaternionAlgebra K (-3) 0 D_b`, definite window `0 < x < 3`, 3-part rational classification
+    `x ∈ {1/2, 3/2, 5/2}`, `B_3`/`B_5` witnesses, `SU(2)` embedding, and Wilson actions `{5/16, 7/16, 19/32, 4/9}`.
+  - **Pillar 4 (Twin Duality, `B_5` Literal Maximal Orders, `𝔓_5`, Explicit `𝒪_5(5/2)[1/2]` Mod-3 `SL₂` & `G_12`):**
+    universal twin duality, universal `|SL₂(F)|` & Steinberg generation, explicit localized order
+    `R := Subring.closure (range b5Basis52 ∪ {1/2})` with pointwise `ratToZMod 3` `RingHom` surjecting
+    onto `SL₂(ZMod 3)`, genuine rank-4 `Subring` orders `O52, O12` proved literally maximal among
+    `IsIntegral ℤ` subrings (`∀ O' ≥ O, (∀ x ∈ O', IsIntegral ℤ x) → O' = O`) with `star`-Gram `det = 25`
+    and two-sided ramified ideal `𝔓_5 = b·𝒪_5 = 𝒪_5·b` (`𝔓_5² ⊆ 5𝒪_5`), plus `G_12` exact `charpoly` & minpoly.
+  - **Pillar 5 (`Dic₆` Companion `Z`, `K(Z)`, `gon(Z) ≤ 8`, Hurwitz `B₂`, All-Lengths `T₄` & Explicit `𝒪_2[1/3]` Mod-5 `SL₂`):**
+    `Dic₆ ≤ Sym(24)`, `dic6Graph` (`K_{4,4}` quotient, `charpoly`, `3`-adic Bass–Ihara), literal
+    `AddEquiv` `K(Z)` (`Nat.card = 429,923,020,800`), `HasDivisorialGonalityAtMost dic6Graph 8`, Hurwitz
+    `B_2` & `w_4`, universal all-lengths `T_4` projective non-scalarity & word injectivity, and explicit
+    localized Hurwitz order `R := Subring.closure {i, j, k, (1+i+j+k)/2, 1/3}` with pointwise `ratToZMod 5`
+    `RingHom` surjecting onto `SL₂(ZMod 5)`.
+- **External compute / classical literature bridges** (`π_Y(m)` table, Dhar lower bounds `gon(Y) ≥ 6`/`gon(Z) ≥ 8`,
+  `32` Hurwitz surjections, `19+19` Manin `T_2`/`T_3` sweeps, Tate's theorem, Takeuchi, Strong Approximation,
+  Cerednik–Drinfeld, Ribet) are explicitly scoped in `formalization.yaml` and `FORMALIZATION_LEDGER.md`.
 -/
 
 @[expose] public section
@@ -245,6 +229,13 @@ def nauruReducedLaplacian : Matrix (Fin 23) (Fin 23) ℤ :=
 def nauruHexDivisorFn (v : Fin 24) : ℤ :=
   if v.val == 0 || v.val == 1 || v.val == 2 || v.val == 12 || v.val == 14 || v.val == 19 then 1 else 0
 
+def f2EllipticCurve : Fin 5 → WeierstrassCurve (ZMod 2)
+  | ⟨0, _⟩ => ⟨0, 0, 1, 1, 1⟩
+  | ⟨1, _⟩ => ⟨1, 1, 0, 0, 1⟩
+  | ⟨2, _⟩ => ⟨0, 0, 1, 0, 0⟩
+  | ⟨3, _⟩ => ⟨1, 0, 0, 0, 1⟩
+  | ⟨4, _⟩ => ⟨0, 0, 1, 1, 0⟩
+
 def eisNormLat (x y : ℕ) : Fin 6 × Fin 2 :=
   let q := y / 2
   (⟨(x + 4 * q) % 6, Nat.mod_lt _ (by decide)⟩, ⟨y % 2, Nat.mod_lt _ (by decide)⟩)
@@ -300,6 +291,9 @@ def sl2E12 (p : ℕ) : Matrix.SpecialLinearGroup (Fin 2) (ZMod p) :=
 def sl2E21 (p : ℕ) : Matrix.SpecialLinearGroup (Fin 2) (ZMod p) :=
   ⟨!![1, 0; 1, 1], by simp [Matrix.det_fin_two]⟩
 
+def ratToZMod (p : ℕ) (r : ℚ) : ZMod p :=
+  (r.num : ZMod p) * ((r.den : ZMod p)⁻¹)
+
 def b5Basis52 : Fin 4 → ℍ[ℚ, -3, -5]
   | ⟨0, _⟩ => 1
   | ⟨1, _⟩ => fvA (-5)
@@ -317,6 +311,12 @@ def b5GramMatrix (basis : Fin 4 → ℍ[ℚ, -3, -5]) : Matrix (Fin 4) (Fin 4) �
 
 def b5LinComb (basis : Fin 4 → ℍ[ℚ, -3, -5]) (v : Fin 4 → ℤ) : ℍ[ℚ, -3, -5] :=
   ∑ i : Fin 4, (v i : ℚ) • basis i
+
+def b5Coord52 (q : ℍ[ℚ, -3, -5]) : Fin 4 → ℚ
+  | ⟨0, _⟩ => q.re + q.imI - 5 * q.imJ - 5 * q.imK
+  | ⟨1, _⟩ => 2 * q.imI - 10 * q.imK
+  | ⟨2, _⟩ => -q.imJ + 3 * q.imK
+  | ⟨3, _⟩ => -2 * q.imJ
 
 def g12AdjBool (u v : Fin 12) : Bool :=
   ((u.val + 1) % 12 == v.val) || ((v.val + 1) % 12 == u.val) || ((5 * (u.val + 10)) % 12 == v.val)
@@ -579,11 +579,15 @@ theorem nauruGraph_ihara_weil_splitting :
   sorry
 
 theorem f2_elliptic_five_isogeny_classes :
-    1 + Fintype.card {p : ZMod 2 × ZMod 2 // p.2 ^ 2 + p.2 = p.1 ^ 3 + p.1 + 1} = 1 ∧
-    1 + Fintype.card {p : ZMod 2 × ZMod 2 // p.2 ^ 2 + p.1 * p.2 = p.1 ^ 3 + p.1 ^ 2 + 1} = 2 ∧
-    1 + Fintype.card {p : ZMod 2 × ZMod 2 // p.2 ^ 2 + p.2 = p.1 ^ 3} = 3 ∧
-    1 + Fintype.card {p : ZMod 2 × ZMod 2 // p.2 ^ 2 + p.1 * p.2 = p.1 ^ 3 + 1} = 4 ∧
-    1 + Fintype.card {p : ZMod 2 × ZMod 2 // p.2 ^ 2 + p.2 = p.1 ^ 3 + p.1} = 5 := by
+    (∀ k : Fin 5, (f2EllipticCurve k).IsElliptic) ∧
+    (∀ k : Fin 5, Nat.card (f2EllipticCurve k).toAffine.Point = k.val + 1) ∧
+    (∀ W : WeierstrassCurve (ZMod 2), W.IsElliptic →
+      ∃ (k : Fin 5) (C : WeierstrassCurve.VariableChange (ZMod 2)),
+        C • W = f2EllipticCurve k) ∧
+    (∀ (j k : Fin 5) (C : WeierstrassCurve.VariableChange (ZMod 2)),
+      C • f2EllipticCurve j = f2EllipticCurve k → j = k) ∧
+    (∀ W : WeierstrassCurve (ZMod 2), W.IsElliptic →
+      1 ≤ Nat.card W.toAffine.Point ∧ Nat.card W.toAffine.Point ≤ 5) := by
   sorry
 
 theorem nauru_three_free_involutions :
@@ -741,15 +745,23 @@ theorem sl2_zmod_prime_bounds_and_mod3_surjection (p : ℕ) [Fact (Nat.Prime p)]
     (p ≥ 5 → Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 120) ∧
     (p ≥ 7 → Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 336) ∧
     Subgroup.closure ({sl2E12 p, sl2E21 p} : Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod p))) = ⊤ ∧
-    (∃ (R : Subring (ℍ[ℚ, -3, -5])) (φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 3)),
-      (∀ i : Fin 4, b5Basis52 i ∈ R) ∧
-      ((1 / 2 : ℚ) • (1 : ℍ[ℚ, -3, -5]) ∈ R) ∧
+    (∀ q : ℍ[ℚ, -3, -5], q = ∑ i : Fin 4, b5Coord52 q i • b5Basis52 i) ∧
+    let R : Subring (ℍ[ℚ, -3, -5]) :=
+      Subring.closure (Set.range b5Basis52 ∪ {(1 / 2 : ℚ) • (1 : ℍ[ℚ, -3, -5])})
+    ∃ φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 3),
+      (∀ x : R,
+        (∀ i : Fin 4, ¬(3 ∣ (b5Coord52 x.1 i).den)) ∧
+        let c0 := ratToZMod 3 (b5Coord52 x.1 0)
+        let c1 := ratToZMod 3 (b5Coord52 x.1 1)
+        let c2 := ratToZMod 3 (b5Coord52 x.1 2)
+        let c3 := ratToZMod 3 (b5Coord52 x.1 3)
+        φ x = !![c0 + 2 * c3, c1 + c2; 2 * c1 + 2 * c2 + c3, c0 + 2 * c1 + 2 * c3]) ∧
       ∃ (g₁ g₂ : R) (hg₁ : (φ g₁).det = 1) (hg₂ : (φ g₂).det = 1),
         g₁.1 = fvA (-5) ∧
         g₂.1 = (-(1 / 10 : ℚ)) • (fvT (-5) (5 / 3) (1 / 3) * fvA (-5) * fvT (-5) (5 / 3) (1 / 3)) ∧
         qNrd g₁.1 = 1 ∧ qNrd g₂.1 = 1 ∧
         Subgroup.closure ({⟨φ g₁, hg₁⟩, ⟨φ g₂, hg₂⟩} :
-          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 3))) = ⊤) := by
+          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 3))) = ⊤ := by
   sorry
 
 theorem b5_ramified_ideal_and_congruence_indices :
@@ -758,6 +770,10 @@ theorem b5_ramified_ideal_and_congruence_indices :
     (∃ O52 O12 : Subring (ℍ[ℚ, -3, -5]),
       (O52 : Set (ℍ[ℚ, -3, -5])) = Set.range (b5LinComb b5Basis52) ∧
       (O12 : Set (ℍ[ℚ, -3, -5])) = Set.range (b5LinComb b5Basis12) ∧
+      (∀ x ∈ O52, IsIntegral ℤ x) ∧
+      (∀ x ∈ O12, IsIntegral ℤ x) ∧
+      (∀ O' : Subring (ℍ[ℚ, -3, -5]), O52 ≤ O' → (∀ x ∈ O', IsIntegral ℤ x) → O' = O52) ∧
+      (∀ O' : Subring (ℍ[ℚ, -3, -5]), O12 ≤ O' → (∀ x ∈ O', IsIntegral ℤ x) → O' = O12) ∧
       fvJ (-5) ∈ O52 ∧ fvJ (-5) ∈ O12 ∧
       fvJ (-5) * fvJ (-5) = (-5 : ℚ) • (1 : ℍ[ℚ, -3, -5]) ∧
       (∀ x ∈ O52, (∃ k : ℤ, qNrd x = 5 * (k : ℚ)) ↔
@@ -891,16 +907,25 @@ theorem hurwitz_hensel_tower_and_mod5_surjection (p : ℕ) [Fact (Nat.Prime p)] 
     356989 % 9 = 4 ∧
     (4 * 144 = 576 ∧ 6 * 96 = 576 ∧ 384 / 8 = 48 ∧ 3072 / 64 = 48 ∧ 144 / 48 = 3 ∧ 9 + 10 = 19) ∧
     Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod p)) ≥ 120 ∧
-    (∃ (R : Subring (Quaternion ℚ)) (φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 5)),
-      ((1 / 3 : ℚ) • (1 : Quaternion ℚ) ∈ R) ∧
-      (∀ m : Fin 4, hurwitzEdgeGenQ m ∈ R) ∧
+    let R : Subring (Quaternion ℚ) :=
+      Subring.closure
+        ({⟨0, 1, 0, 0⟩, ⟨0, 0, 1, 0⟩, ⟨0, 0, 0, 1⟩, ⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩,
+          (1 / 3 : ℚ) • (1 : Quaternion ℚ)} : Set (Quaternion ℚ))
+    ∃ φ : R →+* Matrix (Fin 2) (Fin 2) (ZMod 5),
+      (∀ x : R,
+        (¬(5 ∣ x.1.re.den) ∧ ¬(5 ∣ x.1.imI.den) ∧ ¬(5 ∣ x.1.imJ.den) ∧ ¬(5 ∣ x.1.imK.den)) ∧
+        let r := ratToZMod 5 x.1.re
+        let i := ratToZMod 5 x.1.imI
+        let j := ratToZMod 5 x.1.imJ
+        let k := ratToZMod 5 x.1.imK
+        φ x = !![r + 2 * i, j + 2 * k; 4 * j + 2 * k, r + 3 * i]) ∧
       ∃ (u₁ u₂ u₃ : R) (hd₁ : (φ u₁).det = 1) (hd₂ : (φ u₂).det = 1) (hd₃ : (φ u₃).det = 1),
         u₁.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 1) ∧
         u₂.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 2) ∧
         u₃.1 = (1 / 3 : ℚ) • (hurwitzEdgeGenQ 0 * hurwitzEdgeGenQ 3) ∧
         Quaternion.normSq u₁.1 = 1 ∧ Quaternion.normSq u₂.1 = 1 ∧ Quaternion.normSq u₃.1 = 1 ∧
         Subgroup.closure ({⟨φ u₁, hd₁⟩, ⟨φ u₂, hd₂⟩, ⟨φ u₃, hd₃⟩} :
-          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 5))) = ⊤) := by
+          Set (Matrix.SpecialLinearGroup (Fin 2) (ZMod 5))) = ⊤ := by
   sorry
 
 end MorpheusPC2Challenge
