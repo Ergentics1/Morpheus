@@ -9,6 +9,8 @@
 //!     and Appendix D.3 localized-patch bound (`C156` + `NEG-W21`) & optimal `beta*`
 //!   - Keyed `SplitMix64` PRNG for bit-exact Python <-> Rust RCT seam replay.
 
+#![forbid(unsafe_code)]
+
 use std::f64::consts::PI;
 
 pub const SEED_WP034: u64 = 0x5750_3033_345F_4734; // ASCII "WP034_G4"

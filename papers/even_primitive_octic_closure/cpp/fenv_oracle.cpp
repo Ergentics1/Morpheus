@@ -143,7 +143,7 @@ inline Iv iv_log(Iv x) {
     return iv_widen_ulp(std::log(x.lo), std::log(x.hi), 4);
 }
 
-inline Iv iv_w_z(int q) {
+inline Iv iv_w_z(int64_t q) {
     // w_Z(q) = -log(1 - 1/q^2)
     set_round(FE_TONEAREST);
     double dq = static_cast<double>(q);
@@ -955,7 +955,7 @@ void gate_c2_stage4_and_neg_m44() {
                 Iv fp2 = eval_atom_fprime_iv(a, p2);
                 Iv wp = iv_w_z(p);
                 Iv wp2 = iv_w_z(p2);
-                Iv wp4 = (p <= 1000) ? iv_w_z(p2 * p2) : iv_pt(0.0);
+                Iv wp4 = (p <= 1000) ? iv_w_z(static_cast<int64_t>(p2) * static_cast<int64_t>(p2)) : iv_pt(0.0);
                 Iv pat_c3 = iv_add(iv_add(iv_mul(iv_pt(3.0), fp), fp2), iv_mul(lam23, iv_add(wp2, wp4)));
                 Iv pat_c1 = iv_add(iv_add(fp, iv_mul(iv_pt(2.0), fp2)), iv_mul(lam23, iv_add(iv_mul(iv_pt(2.0), wp), wp4)));
                 c = (pat_c3.lo < pat_c1.lo) ? pat_c3 : pat_c1;
@@ -963,7 +963,7 @@ void gate_c2_stage4_and_neg_m44() {
                 // Unramified p >= 11: exact minimum over C08 (F7=(1,3,3), F8=(2,6)) & C09/C10 (F7=(7), F8=(1,7))
                 Iv s7_c08 = eval_atom_fprime_iv(a, p);
                 if (p <= 300) s7_c08 = iv_add(s7_c08, iv_mul(iv_pt(2.0), eval_atom_fprime_iv(a, p * p * p)));
-                Iv c08 = iv_add(s7_c08, iv_mul(lam23, iv_w_z(p * p)));
+                Iv c08 = iv_add(s7_c08, iv_mul(lam23, iv_w_z(static_cast<int64_t>(p) * static_cast<int64_t>(p))));
                 Iv c09 = iv_mul(lam23, iv_w_z(p));
                 c = (c08.lo < c09.lo) ? c08 : c09;
             }

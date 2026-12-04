@@ -5,6 +5,8 @@
 //! Recomputes all three pillars and Section 5 from first principles with zero external
 //! crates and zero cached data reads.
 
+#![forbid(unsafe_code)]
+
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
 pub type Perm24 = [u8; 24];

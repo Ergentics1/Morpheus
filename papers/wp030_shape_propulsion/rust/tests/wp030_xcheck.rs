@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use std::f64::consts::PI;
 use wp030_rust::*;
 

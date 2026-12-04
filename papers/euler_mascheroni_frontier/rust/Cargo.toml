@@ -6,3 +6,6 @@ license = "MIT"
 description = "Zero-crate Pure Rust independent verifier for Paper #14: Euler-Mascheroni 5,000-Digit Frontier, Sondow Theorem EM2b, 10^7 Robin-Lagarias, & 10^8 Mertens"
 
 [dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"

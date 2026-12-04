@@ -14,6 +14,8 @@
 //!       f_3 in {19,31,37,43,61} mod-2 split/unit kills, 22/22 cyclic cubic F_7 Minkowski ranks)
 //!   R6: Keyed SplitMix64 RCT-14 & RCT-15 bit-exact cross-language seam digests
 
+#![forbid(unsafe_code)]
+
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const EULER_GAMMA: f64 = 0.577215664901532860606512090082402431;

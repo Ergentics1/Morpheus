@@ -6,3 +6,6 @@ license = "MIT"
 description = "Zero-crate independent Rust cross-verifier for Working Paper 035 (Horizon IF)"
 
 [dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"

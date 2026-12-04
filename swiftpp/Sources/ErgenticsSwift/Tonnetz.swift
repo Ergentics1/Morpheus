@@ -283,15 +283,11 @@ public func computeExactWindingDistribution(m: Int32) -> WindingDistribution {
     var nxt = [Int64](repeating: 0, count: 72 * strideLen)
 
     for e0 in 0..<72 {
-        cur.withUnsafeMutableBufferPointer { buf in
-            buf.initialize(repeating: 0)
-        }
+        for idx in cur.indices { cur[idx] = 0 }
         cur[e0 * strideLen + (offset + stepS[e0])] = 1
 
         for d in 2...mInt {
-            nxt.withUnsafeMutableBufferPointer { buf in
-                buf.initialize(repeating: 0)
-            }
+            for idx in nxt.indices { nxt[idx] = 0 }
             let sLim = 2 * (d - 1)
             for e in 0..<72 {
                 let base = e * strideLen

@@ -12,3 +12,6 @@ path = "src/lib.rs"
 [[bin]]
 name = "morpheus-correspondence-audit"
 path = "src/main.rs"
+
+[lints.rust]
+unsafe_code = "forbid"

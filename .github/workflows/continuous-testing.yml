@@ -18,14 +18,14 @@ permissions:
 
 jobs:
   content-integrity:
-    name: Content Integrity (15 Gates)
+    name: Content Integrity (16 Gates)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Run 15-gate repository-wide content-integrity, cross-paper seam, Universal Lexicon, workflow-sync, formalization & correspondence audit
+      - name: Run 16-gate repository-wide content-integrity, cross-paper seam, Universal Lexicon, workflow-sync, formalization, correspondence & forbid-unsafe audit
         run: |
           set -euo pipefail
           python3 tests/content_integrity_audit.py
@@ -35,6 +35,7 @@ jobs:
           python3 tests/formalization_audit.py --self-test
           python3 tests/palomar_audit.py --self-test
           python3 tests/correspondence_audit.py --self-test
+          python3 tests/unsafe_audit.py --self-test
 
   python-verifiers:
     name: Pure-Python Verifiers (133 Gates)
@@ -108,16 +109,17 @@ jobs:
           git diff --exit-code
 
   rust-and-cpp-verifiers:
-    name: Rust (19 Crates / 120 Tests) & Dual-Compiler C++20 (g++ & clang++)
+    name: Rust (20 Crates / 123 Tests) & Dual-Compiler C++20 (g++ UBSan & clang++)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Build and test all 19 zero-crate Rust verifiers
+      - name: Build and test all 20 zero-crate Rust verifiers (forbid unsafe_code)
         run: |
           set -euo pipefail
+          export RUSTFLAGS="-F unsafe_code -D warnings"
           for manifest in Cargo.toml rust/Cargo.toml tests/*/Cargo.toml papers/*/rust/Cargo.toml reconciliation/*/rust/Cargo.toml; do
             if [[ -f "$manifest" ]]; then
               echo "=== cargo test --release --manifest-path $manifest ==="
@@ -148,10 +150,13 @@ jobs:
           cargo run --release --manifest-path tests/formalization_rust/Cargo.toml -- --self-test | tee /tmp/for_rust.out
           echo "=== cargo run --release (CI-15 Correspondence Principle Pure-Rust Engine) ==="
           cargo run --release --manifest-path tests/correspondence_rust/Cargo.toml -- --self-test | tee /tmp/corr_rust.out
+          echo "=== cargo run --release (CI-16 Five-Language Forbid-Unsafe-Code Pure-Rust Auditor) ==="
+          cargo run --release --manifest-path tests/safety_rust/Cargo.toml -- --self-test | tee /tmp/safe_rust.out
 
-      - name: Build, test, zero-heap audit & live cross-plane seam verify C++20 (g++ & clang++, -Wall -Wextra -Werror)
+      - name: Build, test, zero-heap audit, live UBSan & cross-plane seam verify C++20 (g++ & clang++, hardened flags)
         run: |
           set -euo pipefail
+          CXX_SAFE_FLAGS="-O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror -Wcast-qual -Wformat=2 -fno-strict-aliasing"
           echo "=== ErgenticsCXX (g++) ==="
           cmake -S swiftpp -B /tmp/ergentics-cxx-gxx -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++
           cmake --build /tmp/ergentics-cxx-gxx --parallel
@@ -160,18 +165,26 @@ jobs:
           cmake -S swiftpp -B /tmp/ergentics-cxx-clang -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++
           cmake --build /tmp/ergentics-cxx-clang --parallel
           ctest --test-dir /tmp/ergentics-cxx-clang --output-on-failure
-          echo "=== PC-III C++20 Hardware FENV Oracle (g++ & clang++) ==="
-          g++ -O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror \
-            papers/triadic_3adic_frontier/cpp/fenv_oracle.cpp -o /tmp/pc3_fenv_gxx -lm
+          echo "=== ErgenticsCXX (g++ live UBSan) ==="
+          cmake -S swiftpp -B /tmp/ergentics-cxx-ubsan -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++ \
+            -DCMAKE_CXX_FLAGS="-fsanitize=undefined -fno-sanitize-recover=all" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=undefined"
+          cmake --build /tmp/ergentics-cxx-ubsan --parallel
+          ctest --test-dir /tmp/ergentics-cxx-ubsan --output-on-failure
+
+          echo "=== PC-III C++20 Hardware FENV Oracle (g++ & clang++ & live UBSan) ==="
+          g++ $CXX_SAFE_FLAGS papers/triadic_3adic_frontier/cpp/fenv_oracle.cpp -o /tmp/pc3_fenv_gxx -lm
           /tmp/pc3_fenv_gxx | tee /tmp/pc3_gxx.out
-          clang++ -O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror \
-            papers/triadic_3adic_frontier/cpp/fenv_oracle.cpp -o /tmp/pc3_fenv_clang -lm
+          clang++ $CXX_SAFE_FLAGS papers/triadic_3adic_frontier/cpp/fenv_oracle.cpp -o /tmp/pc3_fenv_clang -lm
           /tmp/pc3_fenv_clang | tee /tmp/pc3_clang.out
           diff -u <(grep -v 'Jacobi res' /tmp/pc3_gxx.out) <(grep -v 'Jacobi res' /tmp/pc3_clang.out)
           if nm -u /tmp/pc3_fenv_gxx /tmp/pc3_fenv_clang | grep -E '\b(malloc|calloc|realloc|free|_Znwm|_Znam)\b'; then
             echo "::error::Unexpected heap allocation symbol detected in freestanding pc3 FENV binary"
             exit 1
           fi
+          g++ $CXX_SAFE_FLAGS -fsanitize=undefined -fno-sanitize-recover=all \
+            papers/triadic_3adic_frontier/cpp/fenv_oracle.cpp -o /tmp/pc3_fenv_ubsan -lm
+          /tmp/pc3_fenv_ubsan >/dev/null
 
           for spec in \
             "pc4:papers/arithmetic_frontiers_closure/cpp/fenv_oracle.cpp" \
@@ -184,9 +197,9 @@ jobs:
             "corr:tests/correspondence_cpp/correspondence_fenv.cpp"; do
             name="${spec%%:*}"
             src="${spec#*:}"
-            echo "=== ${name} Freestanding C++20 Hardware FENV Oracle (g++ & clang++) ==="
-            g++ -O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror "$src" -o "/tmp/${name}_fenv_gxx" -lm
-            clang++ -O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror "$src" -o "/tmp/${name}_fenv_clang" -lm
+            echo "=== ${name} Freestanding C++20 Hardware FENV Oracle (g++ & clang++ & live UBSan) ==="
+            g++ $CXX_SAFE_FLAGS "$src" -o "/tmp/${name}_fenv_gxx" -lm
+            clang++ $CXX_SAFE_FLAGS "$src" -o "/tmp/${name}_fenv_clang" -lm
             "/tmp/${name}_fenv_gxx" | tee "/tmp/${name}_gxx.out"
             "/tmp/${name}_fenv_clang" | tee "/tmp/${name}_clang.out"
             diff -u "/tmp/${name}_gxx.out" "/tmp/${name}_clang.out"
@@ -194,13 +207,19 @@ jobs:
               echo "::error::Unexpected heap allocation symbol detected in freestanding ${name} FENV binary"
               exit 1
             fi
+            g++ $CXX_SAFE_FLAGS -fsanitize=undefined -fno-sanitize-recover=all "$src" -o "/tmp/${name}_fenv_ubsan" -lm
+            "/tmp/${name}_fenv_ubsan" > "/tmp/${name}_ubsan.out"
+            diff -u "/tmp/${name}_gxx.out" "/tmp/${name}_ubsan.out"
           done
 
           rm -f /tmp/corr_swift.out /tmp/corr_swift
           if command -v swiftc >/dev/null 2>&1; then
-            echo "=== CI-15 Pure Swift Correspondence Oracle (swiftc -O) ==="
-            swiftc -O tests/correspondence_swift/correspondence_verify.swift -o /tmp/corr_swift
+            echo "=== CI-15/CI-16 Pure Swift Strict Memory Safety (SE-0458) ==="
+            swiftc -O -strict-memory-safety -Werror StrictMemorySafety \
+              tests/correspondence_swift/correspondence_verify.swift -o /tmp/corr_swift
             /tmp/corr_swift | tee /tmp/corr_swift.out
+            swiftc -strict-memory-safety -Werror StrictMemorySafety -typecheck \
+              swiftpp/Sources/ErgenticsSwift/*.swift
           fi
 
           echo "=== Live D <-> R <-> P Cross-Plane SplitMix64 Seam Parity (Python JSON vs Rust vs C++20 [vs Swift]) ==="
@@ -278,10 +297,18 @@ jobs:
               assert (cx_sw, cf_sw) == (cx_py, cf_py), f"CI-15 Swift seam mismatch: swift={(cx_sw, cf_sw)} vs {(cx_py, cf_py)}"
               planes += " <-> Swift"
           print(f"  [PASS] CI-15 Correspondence live {planes} SplitMix64 seam exact: xor={cx_rs} fnv={cf_rs}")
+
+          py_safe = subprocess.check_output(["python3", "tests/unsafe_audit.py", "--self-test"], text=True)
+          m_sp = re.search(r"xor=(0x[0-9a-fA-F]{16})[^\n]*?fnv=(0x[0-9a-fA-F]{16})", py_safe)
+          assert m_sp, "Missing xor/fnv digest pair in Python unsafe_audit.py output"
+          sx_py, sf_py = m_sp.group(1).lower(), m_sp.group(2).lower()
+          sx_rs, sf_rs = extract_digests("/tmp/safe_rust.out")
+          assert (sx_py, sf_py) == (sx_rs, sf_rs), f"CI-16 Forbid-Unsafe seam mismatch: py={(sx_py, sf_py)} rust={(sx_rs, sf_rs)}"
+          print(f"  [PASS] CI-16 Forbid-Unsafe-Code live Python <-> Rust SplitMix64 seam exact: xor={sx_rs} fnv={sf_rs}")
           PY
 
-          rm -rf /tmp/ergentics-cxx-gxx /tmp/ergentics-cxx-clang \
-            /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/d8_* /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_*
+          rm -rf /tmp/ergentics-cxx-gxx /tmp/ergentics-cxx-clang /tmp/ergentics-cxx-ubsan \
+            /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/d8_* /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_* /tmp/safe_rust.out
 
   lean-formal-oracles:
     name: Lean 4.36.0 Formal Oracles (17 Projects / 358 Theorems)

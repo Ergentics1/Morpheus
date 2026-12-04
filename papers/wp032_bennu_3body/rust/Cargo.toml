@@ -8,3 +8,6 @@ description = "Zero-crate independent cross-verifier for Ergentics Working Paper
 [lib]
 name = "wp032_rust"
 path = "src/lib.rs"
+
+[lints.rust]
+unsafe_code = "forbid"

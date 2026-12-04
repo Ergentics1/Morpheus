@@ -423,15 +423,20 @@ void bigu_div_rem(BigU& q, BigU& r, const BigU& u, const BigU& v) {
     q.trim();
 }
 
-size_t bigu_to_dec(const BigU& a, char* buf) {
+size_t bigu_to_dec(const BigU& a, char* buf, size_t buf_cap) {
     if (a.is_zero()) {
-        buf[0] = '0';
-        buf[1] = '\0';
+        if (buf_cap >= 2) {
+            buf[0] = '0';
+            buf[1] = '\0';
+        }
         return 1;
     }
-    size_t pos = static_cast<size_t>(std::sprintf(buf, "%u", a.d[a.len - 1]));
+    int n0 = std::snprintf(buf, buf_cap, "%u", a.d[a.len - 1]);
+    size_t pos = (n0 > 0) ? static_cast<size_t>(n0) : 0;
     for (int i = a.len - 2; i >= 0; --i) {
-        pos += static_cast<size_t>(std::sprintf(buf + pos, "%09u", a.d[i]));
+        size_t rem = (pos < buf_cap) ? (buf_cap - pos) : 0;
+        int ni = std::snprintf(buf + pos, rem, "%09u", a.d[i]);
+        if (ni > 0) pos += static_cast<size_t>(ni);
     }
     return pos;
 }
@@ -694,7 +699,7 @@ size_t format_fixed_limbs(char* out_str, const BigU& val, int n_limbs, int out_d
     static BigU trunc;
     static char raw[17000];
     truncate_to_digits(trunc, val, n_limbs, out_digits);
-    size_t rlen = bigu_to_dec(trunc, raw);
+    size_t rlen = bigu_to_dec(trunc, raw, sizeof(raw));
     if (static_cast<int>(rlen) <= out_digits) {
         size_t pad = static_cast<size_t>(out_digits + 1) - rlen;
         out_str[0] = '0';
@@ -986,7 +991,7 @@ int main() {
             q5 = aq2.to_u64_exact();
         }
         if (n == 149) {
-            size_t len_q = bigu_to_dec(aq2, q150_str);
+            size_t len_q = bigu_to_dec(aq2, q150_str, sizeof(q150_str));
             q150_fnv = fnv1a64_bytes(q150_str, len_q);
         }
     }
@@ -1000,7 +1005,7 @@ int main() {
         bigu_sub(gq2, t1, t2);
         gq0 = gq1; gq1 = gq2;
     }
-    size_t len_gq = bigu_to_dec(gq1, gq150_str);
+    size_t len_gq = bigu_to_dec(gq1, gq150_str, sizeof(gq150_str));
     uint64_t gq150_fnv = fnv1a64_bytes(gq150_str, len_gq);
 
     // 4. Pillar 3: Synchronous outward-bracketed CF extraction from 5,020 certified digits
@@ -1087,8 +1092,10 @@ int main() {
 
     size_t csv_pos = 0;
     for (int i = 0; i < 4000; ++i) {
-        if (i > 0) g_pqs_csv[csv_pos++] = ',';
-        csv_pos += static_cast<size_t>(std::sprintf(g_pqs_csv + csv_pos, "%llu", static_cast<unsigned long long>(g_pqs_buf[i])));
+        if (i > 0 && csv_pos + 1 < sizeof(g_pqs_csv)) g_pqs_csv[csv_pos++] = ',';
+        size_t rem = (csv_pos < sizeof(g_pqs_csv)) ? (sizeof(g_pqs_csv) - csv_pos) : 0;
+        int n = std::snprintf(g_pqs_csv + csv_pos, rem, "%llu", static_cast<unsigned long long>(g_pqs_buf[i]));
+        if (n > 0) csv_pos += static_cast<size_t>(n);
     }
 
     uint64_t g_fnv = fnv1a64_bytes(s_g, lg);

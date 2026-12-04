@@ -3,6 +3,8 @@
 //! and the 50/52 Degree-8 Subfield Collapse.
 //! License: MIT. Zero external dependencies; zero cached JSON reads.
 
+#![forbid(unsafe_code)]
+
 use std::f64::consts::PI;
 
 pub const EULER_GAMMA: f64 = 0.577215664901532860606512090082402431;

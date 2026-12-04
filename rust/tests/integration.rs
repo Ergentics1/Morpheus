@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use morpheus_rust::{
     cyclotomic::verify_theorem_3_4,
     keyed_prng::{KeyedPrng, PrngKey},

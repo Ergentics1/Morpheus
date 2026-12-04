@@ -6,3 +6,6 @@ license = "MIT"
 description = "Self-contained zero-crate Pure Rust end-to-end formalization auditor, ledger emitter, and 3-kernel Palomar comparator runner (CI-14)"
 
 [dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"

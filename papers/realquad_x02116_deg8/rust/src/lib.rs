@@ -4,6 +4,8 @@
 //!
 //! License: MIT (zero external crates, compiles cleanly under `RUSTFLAGS="-D warnings"`).
 
+#![forbid(unsafe_code)]
+
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::f64::consts::PI;
 

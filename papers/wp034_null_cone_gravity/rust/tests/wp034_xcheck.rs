@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use std::f64::consts::{E, PI};
 use wp034_rust::{
     cauchy_schlomilch, clausen2, erepr_mellin, eval_delta_re_three_ways, holder_ratio, jt_clock,

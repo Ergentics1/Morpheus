@@ -7,6 +7,8 @@
 //! 4-body RK4, unassisted 2-mass Landis tether tumbling, Table 1 mission budgets,
 //! and bit-exact SplitMix64 keyed-PRNG N=1,600 RCT from first principles.
 
+#![forbid(unsafe_code)]
+
 use std::f64::consts::PI;
 
 pub const MU_EARTH: f64 = 3.986_004_418e14;

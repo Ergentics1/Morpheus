@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use triadic_3adic_frontier_rust::{
     verify_r1_nauru_hashimoto_tplr_gonality,
     verify_r2_rational_b3_b5_level_3p5,

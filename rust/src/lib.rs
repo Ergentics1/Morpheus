@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 pub mod cyclotomic;
 pub mod keyed_prng;
 pub mod swe_sweep;

@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use morpheus_lexicon_audit::{
     audit_text, compute_splitmix_seam, load_registry, repo_root, verify_all_six_gates,
     EXPECTED_SEQ_FNV, EXPECTED_XOR_DIGEST, NEGATIVE_TRAP1_TEXT, TIER1_BENCHMARK, TIER2_BENCHMARK,

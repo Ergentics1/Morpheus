@@ -16,6 +16,8 @@
 //!   R6: 20-Gate Adversarial SWE-Sweep (G9..G14 + R8-F01..R8-F14, 20/20 CAUGHT, 0 misses)
 //!   R7: Keyed SplitMix64 (SEED_PC7 = 0xE8EC71C020260013) RCT & bit-exact XOR / FNV-1a64 seam
 
+#![forbid(unsafe_code)]
+
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::f64::consts::PI;
 

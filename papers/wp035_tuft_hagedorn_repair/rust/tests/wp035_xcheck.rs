@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use std::f64::consts::PI;
 use wp035_rust::{
     delta_stirling, digamma_pos, gamma_cdf_at_mean, l_p_1_mult, lgamma_pos, riemann_zeta_int,

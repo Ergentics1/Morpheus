@@ -12,3 +12,6 @@ path = "src/lib.rs"
 [[bin]]
 name = "morpheus-rust"
 path = "src/main.rs"
+
+[lints.rust]
+unsafe_code = "forbid"

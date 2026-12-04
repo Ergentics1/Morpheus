@@ -6,6 +6,8 @@
 //! License: MIT (Code Model). Zero external crates (Rust `std` only).
 //! Strictly separates Code from Data (never reads cached JSON files).
 
+#![forbid(unsafe_code)]
+
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::ops::{Add, Div, Mul, Neg, Sub};
 

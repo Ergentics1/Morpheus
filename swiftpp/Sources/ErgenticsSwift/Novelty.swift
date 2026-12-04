@@ -470,10 +470,10 @@ private func computeTonnetzAxisExact(_ s0: Int32, _ s1: Int32, _ s2: Int32, _ di
     var nxt = [Int64](repeating: 0, count: 72 * stride)
 
     for e0 in 0..<72 {
-        cur.withUnsafeMutableBufferPointer { $0.initialize(repeating: 0) }
+        for idx in cur.indices { cur[idx] = 0 }
         cur[e0 * stride + off + stepS[e0]] = 1
         for d in 2...mi {
-            nxt.withUnsafeMutableBufferPointer { $0.initialize(repeating: 0) }
+            for idx in nxt.indices { nxt[idx] = 0 }
             let slim = maxStep * (d - 1)
             for e in 0..<72 {
                 let base = e * stride

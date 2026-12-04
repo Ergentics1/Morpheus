@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use arithmetic_frontiers_closure_rust as af;
 
 #[test]

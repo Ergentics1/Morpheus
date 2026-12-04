@@ -6,3 +6,6 @@ license = "MIT"
 description = "Zero-crate Pure Rust verifier for 52/52 imprimitive and 8T25/8T36 solvable primitive degree-8 Nauru free-core closure."
 
 [dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"
