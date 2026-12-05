@@ -24,7 +24,7 @@ public import Mathlib.Tactic
 Trusted standalone statement surface for `25` Mathlib4 (`v4.36.0`) theorems backing
 Morpheus Horizon Synthesis Piece I (*Shape-Controlled Gravitational Propulsion:
 Hopf Holonomy, $J_2$ Symmetry Breaking, and Mechanical-Hub Sizing*, GitHub Release
-`v1.7.2`).
+`v1.7.3`).
 
 ## Qualified Statement Scope (`3/6` Completely Proved, `3/6` Partial)
 - **Completely proved in Lean (`3/6`):** `Proposition 2.1` (`prop:cancelfree`),
@@ -54,13 +54,15 @@ Hopf Holonomy, $J_2$ Symmetry Breaking, and Mechanical-Hub Sizing*, GitHub Relea
     (`13.92 W`), Zylon tether mass (`3.93 kg`), and 5-year Hall thruster mass tables
     live in Python, Rust, and C++20.
 
-## Trust Boundary (`NEG-W29`, `NEG-W31`, `NEG-W32`, `NEG-E17`, `NEG-E19`)
+## Trust Boundary (`NEG-W29`, `NEG-W31`, `NEG-W32`, `NEG-E17`, `NEG-E19`, `NEG-E20`)
 - **Imports:** Lean core + pinned Mathlib4 (`v4.36.0`) only; zero custom library imports.
 - **Canonical Mathlib4 types only** (zero custom `structure` or `inductive` encodings):
   - **Pillar 1 (`6` theorems):** repaired Eq. (2.1) (`NEG-W31`) over `Fin 3 → ℝ`, exact
-    3D MacCullagh second-order Taylor expansion Eq. (2.2) (`NEG-W32`), exact 1D radial
-    dumbbell identity with smooth `O(ε⁴)` correspondence bound `≤ 16 ε⁴` on `|ε| ≤ 1/2`,
-    and planar quadrupole-inertia duality (`NEG-W4`).
+    3D MacCullagh second-order Taylor expansion Eq. (2.2) (`NEG-W32`, `NEG-E20`) with
+    local derivative link `HasDerivAt (da i) (da' i t) t` on `(-δ, δ)`, Peano remainder
+    `(da i t - t² Δa_quad_i) =o[nhds 0] t²`, and `Tendsto` limit `(da i t - t² Δa_quad_i)/t² → 0`,
+    exact 1D radial dumbbell identity with smooth `O(ε⁴)` correspondence bound `≤ 16 ε⁴`
+    on `|ε| ≤ 1/2`, and planar quadrupole-inertia duality (`NEG-W4`).
   - **Pillar 2 (`7` theorems):** unitary chiral map + `rhoToJacobi` round-trip, `S²`
     projection, equilateral poles / collinear equator / `120°` collisions, chiral
     angular-momentum invariance, explicit `intervalIntegral` `C¹` horizontal lift
@@ -68,10 +70,13 @@ Hopf Holonomy, $J_2$ Symmetry Breaking, and Mechanical-Hub Sizing*, GitHub Relea
     on the constructed lift, sharp `√(2 - √3) L` separation, and `WP 030` counterexample.
   - **Pillar 3 (`4` theorems):** pure meridian `HasDerivAt` ODE (where `q²/(1 - q²)` is
     conditional on `|q'| = 2|Ω q|`), general zero-angular-momentum Hopf kinetic-energy law
-    `K_int = (1/2) I₀ (q'²/(4(1 - q²)) + θ'² q²/(1 - q²))` deriving `q²/(1 - q²)`
-    unconditionally at constant shape (`β' = 0, θ' = Ω`) and as a universal lower bound
-    for `|θ'| ≥ |Ω|`, Correspondence Kernel `K4` bound `≤ (4/3) q⁴` + `Filter.Tendsto`
-    blowup as `q → 1⁻`, and sharp arm-radius envelope `L √((2/3)(1 + q))` / cap `q ≤ 1/2`.
+    `K_int = (1/2) I₀ (q'²/(4(1 - q²)) + θ'² q²/(1 - q²))` with exact complex quadrupole
+    `χ`-invariance (`∑ m ρ_a² = I₀ q exp(2 i θ)`), zero-spin fixed-shape rigidity
+    (`β' = 0 → χ' = 0 → θ' = 0`), forced constant-latitude longitude circulation
+    (`β' = 0, θ' = Ω ≠ 0 → χ' = -2 Ω / cos β ≠ 0` and `K_int / ((1/2) I₀ Ω²) = q²/(1 - q²)`),
+    and universal lower bound `≥ q²/(1 - q²)` for `|θ'| ≥ |Ω|` (`NEG-E19`, `NEG-E20`),
+    plus Correspondence Kernel `K4` bound `≤ (4/3) q⁴` + `Filter.Tendsto` blowup as
+    `q → 1⁻`, and sharp arm-radius envelope `L √((2/3)(1 + q))` / cap `q ≤ 1/2`.
   - **Pillar 4 (`5` theorems):** `K9` derivative & unique 16-digit maximizer `e_opt*`,
     unique `K8` root `e_50*`, `SO(3)` `R_tot` factorization / 3-cycle / Rodrigues formula /
     static 3-mass coplanarity lemma, plus full dynamical König decomposition, Newton-EOM
@@ -213,6 +218,11 @@ theorem planar_quadrupole_inertia_duality (m : ℝ) (ρ : Fin 3 → ℂ) :
       -∑ a : Fin 3, (m : ℂ) * (ρ a) ^ 2) := by
   sorry
 
+/-- Exact 3D MacCullagh quadrupole second-order Taylor expansion (Proposition 2.1, Eq. 2.2,
+    `NEG-W32`, `NEG-E20`): proves the local derivative link `HasDerivAt (da i) (da' i t) t`
+    on `(-δ, δ)`, exact 0th/1st/2nd derivatives at `t = 0`, and the literal second-order
+    Taylor expansion `(da i t - t² Δa_quad_i) =o[nhds 0] t²` and
+    `(da i t - t² Δa_quad_i) / t² → 0` as `t → 0` (`t ≠ 0`). -/
 theorem maccullagh_quadrupole_second_order_expansion
     (μ M : ℝ) (R : Fin 3 → ℝ) (ρ : Fin 3 → Fin 3 → ℝ)
     (hM : M ≠ 0) (hR : 0 < normSq3 R) (hcom : ∀ i : Fin 3, ∑ a : Fin 3, ρ a i = 0) :
@@ -222,6 +232,9 @@ theorem maccullagh_quadrupole_second_order_expansion
     let trQ : ℝ := ∑ j : Fin 3, Q j j
     let RhatQ_Rhat : ℝ := (∑ j : Fin 3, ∑ k : Fin 3, R j * Q j k * R k) / normSq3 R
     let Q_Rhat : Fin 3 → ℝ := fun i => (∑ k : Fin 3, Q i k * R k) / rMag
+    let mac : Fin 3 → ℝ := fun i =>
+      (3 * μ) / (2 * M * rMag ^ 5) *
+        ((trQ - 5 * RhatQ_Rhat) * R i + 2 * rMag * Q_Rhat i)
     let da : Fin 3 → ℝ → ℝ := fun i t =>
       (-(μ / 3) * ∑ a : Fin 3,
           (R i + t * ρ a i) / (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 3))
@@ -232,12 +245,16 @@ theorem maccullagh_quadrupole_second_order_expansion
           3 * (R i + t * ρ a i) * (dot3 R (ρ a) + t * normSq3 (ρ a)) /
             (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 5))
     ∀ i : Fin 3,
+      (∃ δ : ℝ, 0 < δ ∧ ∀ t : ℝ, |t| < δ →
+        (∀ a : Fin 3, 0 < normSq3 (fun j => R j + t * ρ a j)) ∧
+        HasDerivAt (da i) (da' i t) t) ∧
       da i 0 = 0 ∧
       HasDerivAt (da i) (da' i 0) 0 ∧
       da' i 0 = 0 ∧
-      HasDerivAt (da' i)
-        (2 * ((3 * μ) / (2 * M * rMag ^ 5) *
-          ((trQ - 5 * RhatQ_Rhat) * R i + 2 * rMag * Q_Rhat i))) 0 := by
+      HasDerivAt (da' i) (2 * mac i) 0 ∧
+      (fun t : ℝ => da i t - t ^ 2 * mac i) =o[nhds 0] (fun t : ℝ => t ^ 2) ∧
+      Filter.Tendsto (fun t : ℝ => (da i t - t ^ 2 * mac i) / t ^ 2)
+        (nhdsWithin 0 {0}ᶜ) (nhds 0) := by
   sorry
 
 /-! ### Pillar 2: Equilateral-Pole Hopf Fibration, General Horizontal Lift & `-90°` Holonomy -/
@@ -431,13 +448,22 @@ theorem theorem_g1_arm_radius_envelope_and_span_cap (L : ℝ) (hL : 0 < L) :
       Real.sqrt ((2 / 3 : ℝ) * (1 + 19 / 20)) < (11402 / 10000 : ℝ)) := by
   sorry
 
-/-- Dynamical Theorem G1 (general zero-angular-momentum Hopf kinetic-energy law):
-    for ANY differentiable shape-sphere trajectory `t ↦ (θ(t), β(t), χ(t))` in `g4nChart`,
-    zero internal angular momentum `Im(w_+^* w_+' + w_-^* w_-') = 0` is equivalent to
-    `χ' = -2 θ' / cos β`, unconditionally yielding
-    `K_int = (1/2) I₀ (q'² / (4(1 - q²)) + θ'² q² / (1 - q²))`.
-    Hence at constant shape (`β' = 0`, `θ' = Ω`), `K_int / ((1/2) I₀ Ω²) = q² / (1 - q²)`
-    identically, and for any trajectory with `|θ'| ≥ |Ω| > 0`, `K_int / ((1/2) I₀ Ω²) ≥ q² / (1 - q²)`. -/
+/-- Dynamical Theorem G1 (general zero-angular-momentum Hopf kinetic-energy law,
+    `NEG-E19`, `NEG-E20`): for ANY differentiable shape-sphere trajectory
+    `t ↦ (θ(t), β(t), χ(t))` in `g4nChart`:
+      1. The planar complex mass-quadrupole moment `∑_a m ρ_a² = I₀ q exp(2 i θ)` depends
+         solely on quadrupole amplitude `q = sin β` and principal-axis orientation `θ`
+         (independent of shape-sphere longitude `χ`).
+      2. Zero internal angular momentum `Im(w_+^* w_+' + w_-^* w_-') = 0` is equivalent to
+         `χ' = -2 θ' / cos β`. In particular, a truly fixed shape-sphere position
+         (`β' = 0, χ' = 0`) forces `θ' = 0` (zero-spin rigidity).
+      3. Under zero spin, `K_int = (1/2) I₀ (q'² / (4(1 - q²)) + θ'² q² / (1 - q²))`.
+      4. Rotating the quadrupole principal axis at rate `θ' = Ω ≠ 0` at **constant
+         shape-sphere latitude / fixed quadrupole amplitude** (`β' = 0`, `q' = 0`) under
+         zero spin necessarily drives internal longitude circulation
+         `χ' = -2 Ω / cos β ≠ 0` (moving along the latitude circle `β = const`, not a
+         fixed shape) and incurs exact kinetic energy `K_int / ((1/2) I₀ Ω²) = q² / (1 - q²)`,
+         while any zero-spin trajectory with `|θ'| ≥ |Ω|` obeys `≥ q² / (1 - q²)`. -/
 theorem theorem_g1_zero_spin_rotational_wall
     (M L : ℝ) (θ β χ : ℝ → ℝ) (t θ' β' χ' : ℝ)
     (hθ : HasDerivAt θ θ' t) (hβ : HasDerivAt β β' t) (hχ : HasDerivAt χ χ' t)
@@ -460,12 +486,16 @@ theorem theorem_g1_zero_spin_rotational_wall
         wm t * (Complex.I * ((θ' - χ' / 2 : ℝ) : ℂ))
     let q : ℝ → ℝ := fun u => Real.sin (β u)
     let q' : ℝ := Real.cos (β t) * β'
+    let z := chiralToJacobi (wp t) (wm t)
+    let ρ := jacobiToRho z.1 z.2
     let z' := chiralToJacobi wp' wm'
     let ρ' := jacobiToRho z'.1 z'.2
     let K_int : ℝ := (1 / 2 : ℝ) * m * (Complex.normSq wp' + Complex.normSq wm')
     HasDerivAt wp wp' t ∧
     HasDerivAt wm wm' t ∧
     HasDerivAt q q' t ∧
+    (∑ a : Fin 3, (m : ℂ) * (ρ a) ^ 2) =
+      ((I0 * q t : ℝ) : ℂ) * Complex.exp (Complex.I * ((2 * θ t : ℝ) : ℂ)) ∧
     Complex.normSq z'.1 + Complex.normSq z'.2 = Complex.normSq wp' + Complex.normSq wm' ∧
     (∑ a : Fin 3, Complex.normSq (ρ' a)) = Complex.normSq wp' + Complex.normSq wm' ∧
     ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 ↔
@@ -473,10 +503,13 @@ theorem theorem_g1_zero_spin_rotational_wall
     ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 ↔
       χ' = -(2 * θ') / Real.cos (β t)) ∧
     ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
+      β' = 0 → χ' = 0 → θ' = 0) ∧
+    ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
       K_int = (1 / 2 : ℝ) * I0 *
         (q' ^ 2 / (4 * (1 - (q t) ^ 2)) + θ' ^ 2 * ((q t) ^ 2 / (1 - (q t) ^ 2)))) ∧
     ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
       β' = 0 → ∀ Ω : ℝ, Ω ≠ 0 → θ' = Ω →
+      χ' = -(2 * Ω) / Real.cos (β t) ∧ χ' ≠ 0 ∧
       K_int / ((1 / 2 : ℝ) * I0 * Ω ^ 2) = (q t) ^ 2 / (1 - (q t) ^ 2)) ∧
     ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
       ∀ Ω : ℝ, Ω ≠ 0 → |Ω| ≤ |θ'| →

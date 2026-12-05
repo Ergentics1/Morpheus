@@ -283,13 +283,21 @@ theorem theorem_g1_arm_radius_envelope_and_span_cap (L : ℝ) (hL : 0 < L) :
     · rw [Real.lt_sqrt (by norm_num)]; norm_num
     · rw [Real.sqrt_lt' (by norm_num)]; norm_num
 
-/-- Dynamical Theorem G1 (general zero-angular-momentum Hopf kinetic-energy law):
-    for ANY differentiable shape-sphere trajectory `t ↦ (θ(t), β(t), χ(t))` in `g4nChart`,
-    zero internal angular momentum `Im(w_+^* w_+' + w_-^* w_-') = 0` is equivalent to
-    `χ' = -2 θ' / cos β`, which unconditionally yields
-    `K_int = (1/2) I_0 (q'² / (4(1 - q²)) + θ'² q² / (1 - q²))`.
-    Hence at constant shape (`β' = 0`, `θ' = Ω`), `K_int / ((1/2) I_0 Ω²) = q² / (1 - q²)`
-    identically, and for any trajectory with `|θ'| ≥ |Ω| > 0`, `K_int / ((1/2) I_0 Ω²) ≥ q² / (1 - q²)`. -/
+/-- Dynamical Theorem G1 (general zero-angular-momentum Hopf kinetic-energy law, `NEG-E19`/`NEG-E20`):
+    for ANY differentiable shape-sphere trajectory `t ↦ (θ(t), β(t), χ(t))` in `g4nChart`:
+      1. The planar complex mass-quadrupole moment `∑_a m ρ_a² = I₀ q exp(2 i θ)` depends ONLY
+         on quadrupole amplitude `q = sin β` and principal-axis angle `θ` (completely independent
+         of shape-sphere longitude `χ`).
+      2. Zero internal angular momentum `Im(w_+^* w_+' + w_-^* w_-') = 0` is equivalent to
+         `χ' = -2 θ' / cos β`. In particular, a truly fixed shape-sphere position (`β' = 0` and
+         `χ' = 0`) forces `θ' = 0` (zero-spin rigidity: a rigid triangle cannot rotate).
+      3. Unconditionally under zero internal angular momentum,
+         `K_int = (1/2) I₀ (q'² / (4(1 - q²)) + θ'² q² / (1 - q²))`.
+      4. Rotating the quadrupole principal axis at rate `θ' = Ω ≠ 0` at fixed quadrupole amplitude
+         / constant shape-sphere latitude (`β' = 0`, `q' = 0`) under zero spin NECESSARILY drives
+         internal constant-latitude circulation `χ' = -2 Ω / cos β ≠ 0` and incurs exact kinetic
+         energy `K_int / ((1/2) I₀ Ω²) = q² / (1 - q²)`, while every zero-spin trajectory with
+         `|θ'| ≥ |Ω| > 0` obeys `K_int / ((1/2) I₀ Ω²) ≥ q² / (1 - q²)`. -/
 theorem theorem_g1_zero_spin_rotational_wall
     (M L : ℝ) (θ β χ : ℝ → ℝ) (t θ' β' χ' : ℝ)
     (hθ : HasDerivAt θ θ' t) (hβ : HasDerivAt β β' t) (hχ : HasDerivAt χ χ' t)
@@ -312,12 +320,16 @@ theorem theorem_g1_zero_spin_rotational_wall
         wm t * (Complex.I * ((θ' - χ' / 2 : ℝ) : ℂ))
     let q : ℝ → ℝ := fun u => Real.sin (β u)
     let q' : ℝ := Real.cos (β t) * β'
+    let z := chiralToJacobi (wp t) (wm t)
+    let ρ := jacobiToRho z.1 z.2
     let z' := chiralToJacobi wp' wm'
     let ρ' := jacobiToRho z'.1 z'.2
     let K_int : ℝ := (1 / 2 : ℝ) * m * (Complex.normSq wp' + Complex.normSq wm')
     HasDerivAt wp wp' t ∧
     HasDerivAt wm wm' t ∧
     HasDerivAt q q' t ∧
+    (∑ a : Fin 3, (m : ℂ) * (ρ a) ^ 2) =
+      ((I0 * q t : ℝ) : ℂ) * Complex.exp (Complex.I * ((2 * θ t : ℝ) : ℂ)) ∧
     Complex.normSq z'.1 + Complex.normSq z'.2 = Complex.normSq wp' + Complex.normSq wm' ∧
     (∑ a : Fin 3, Complex.normSq (ρ' a)) = Complex.normSq wp' + Complex.normSq wm' ∧
     ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 ↔
@@ -325,15 +337,18 @@ theorem theorem_g1_zero_spin_rotational_wall
     ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 ↔
       χ' = -(2 * θ') / Real.cos (β t)) ∧
     ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
+      β' = 0 → χ' = 0 → θ' = 0) ∧
+    ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
       K_int = (1 / 2 : ℝ) * I0 *
         (q' ^ 2 / (4 * (1 - (q t) ^ 2)) + θ' ^ 2 * ((q t) ^ 2 / (1 - (q t) ^ 2)))) ∧
     ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
       β' = 0 → ∀ Ω : ℝ, Ω ≠ 0 → θ' = Ω →
+      χ' = -(2 * Ω) / Real.cos (β t) ∧ χ' ≠ 0 ∧
       K_int / ((1 / 2 : ℝ) * I0 * Ω ^ 2) = (q t) ^ 2 / (1 - (q t) ^ 2)) ∧
     ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
       ∀ Ω : ℝ, Ω ≠ 0 → |Ω| ≤ |θ'| →
       (q t) ^ 2 / (1 - (q t) ^ 2) ≤ K_int / ((1 / 2 : ℝ) * I0 * Ω ^ 2)) := by
-  intro m I0 wp wm wp' wm' q q' z' ρ' K_int
+  intro m I0 wp wm wp' wm' q q' z ρ z' ρ' K_int
   have hhalf : HasDerivAt (fun u => β u / 2) (β' / 2) t := hβ.div_const 2
   have hph1 : HasDerivAt (fun u => ((θ u + χ u / 2 : ℝ) : ℂ)) ((θ' + χ' / 2 : ℝ) : ℂ) t :=
     (hθ.fun_add (hχ.div_const 2)).ofReal_comp
@@ -358,6 +373,41 @@ theorem theorem_g1_zero_spin_rotational_wall
     convert ha.fun_mul hb using 1
     dsimp only [wm', wm]; ring
   have hq : HasDerivAt q q' t := hβ.sin
+  have hsqrt2_sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
+  have hquad : (∑ a : Fin 3, (m : ℂ) * (ρ a) ^ 2) =
+      ((I0 * q t : ℝ) : ℂ) * Complex.exp (Complex.I * ((2 * θ t : ℝ) : ℂ)) := by
+    have hsum_rho : (∑ a : Fin 3, (ρ a) ^ 2) = 2 * wp t * wm t :=
+      (chiral_hopf_unitary_and_sphere (wp t) (wm t)).2.2.2.2.1
+    have hsum_m : (∑ a : Fin 3, (m : ℂ) * (ρ a) ^ 2) = (m : ℂ) * (2 * wp t * wm t) := by
+      rw [← Finset.mul_sum, hsum_rho]
+    rw [hsum_m]
+    have hexp_mul :
+        Complex.exp (Complex.I * ((θ t + χ t / 2 : ℝ) : ℂ)) *
+          Complex.exp (Complex.I * ((θ t - χ t / 2 : ℝ) : ℂ)) =
+        Complex.exp (Complex.I * ((2 * θ t : ℝ) : ℂ)) := by
+      rw [← Complex.exp_add]
+      congr 1
+      push_cast
+      ring
+    have hsin_double : 2 * Real.sin (β t / 2) * Real.cos (β t / 2) = Real.sin (β t) := by
+      have := Real.sin_two_mul (β t / 2)
+      rw [show 2 * (β t / 2) = β t by ring] at this
+      linarith
+    dsimp only [wp, wm, m, I0, q]
+    calc
+      (((M / 3 : ℝ) : ℂ) *
+        (2 * (((Real.sqrt 2 * L * Real.cos (β t / 2) : ℝ) : ℂ) *
+          Complex.exp (Complex.I * ((θ t + χ t / 2 : ℝ) : ℂ))) *
+          (((Real.sqrt 2 * L * Real.sin (β t / 2) : ℝ) : ℂ) *
+            Complex.exp (Complex.I * ((θ t - χ t / 2 : ℝ) : ℂ)))))
+        = (((M / 3 : ℝ) * (Real.sqrt 2) ^ 2 * L ^ 2 *
+            (2 * Real.sin (β t / 2) * Real.cos (β t / 2)) : ℝ) : ℂ) *
+          (Complex.exp (Complex.I * ((θ t + χ t / 2 : ℝ) : ℂ)) *
+            Complex.exp (Complex.I * ((θ t - χ t / 2 : ℝ) : ℂ))) := by
+            push_cast; ring
+      _ = (((2 / 3 : ℝ) * M * L ^ 2 * Real.sin (β t) : ℝ) : ℂ) *
+            Complex.exp (Complex.I * ((2 * θ t : ℝ) : ℂ)) := by
+            rw [hsqrt2_sq, hsin_double, hexp_mul]; push_cast; ring
   have hunit := chiral_hopf_unitary_and_sphere wp' wm'
   have he1 : Complex.normSq (Complex.exp (Complex.I * ((θ t + χ t / 2 : ℝ) : ℂ))) = 1 := by
     rw [mul_comm, Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I]; norm_num
@@ -369,7 +419,6 @@ theorem theorem_g1_zero_spin_rotational_wall
   have he2c : starRingEnd ℂ (Complex.exp (Complex.I * ((θ t - χ t / 2 : ℝ) : ℂ))) *
       Complex.exp (Complex.I * ((θ t - χ t / 2 : ℝ) : ℂ)) = 1 := by
     rw [mul_comm, Complex.mul_conj, he2]; norm_num
-  have hsqrt2_sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
   have hcos_half : (Real.cos (β t / 2)) ^ 2 - (Real.sin (β t / 2)) ^ 2 = Real.cos (β t) := by
     have := Real.cos_two_mul (β t / 2)
     have hsc := Real.cos_sq_add_sin_sq (β t / 2)
@@ -467,6 +516,12 @@ theorem theorem_g1_zero_spin_rotational_wall
       χ' = -(2 * θ') / Real.cos (β t) := by
     rw [hiff1, eq_div_iff hcos]
     constructor <;> intro h <;> linarith
+  have hrigidity : (starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
+      β' = 0 → χ' = 0 → θ' = 0 := by
+    intro hzero _ hχ0
+    have h1 := hiff1.mp hzero
+    rw [hχ0] at h1
+    linarith
   have hnorm_sum : Complex.normSq wp' + Complex.normSq wm' =
       2 * L ^ 2 * (β' ^ 2 / 4 + θ' ^ 2 + χ' ^ 2 / 4 + Real.cos (β t) * θ' * χ') := by
     have hwp_fac : wp' =
@@ -516,8 +571,15 @@ theorem theorem_g1_zero_spin_rotational_wall
     field_simp [hcos]
     ring
   have hI0_pos : 0 < I0 := by dsimp only [I0]; positivity
-  refine ⟨hwp, hwm, hq, hunit.2.2.1, hunit.2.2.2.1, hiff1, hiff2, hK_general, ?_, ?_⟩
+  refine ⟨hwp, hwm, hq, hquad, hunit.2.2.1, hunit.2.2.2.1, hiff1, hiff2, hrigidity, hK_general, ?_, ?_⟩
   · intro hzero hβ0 Ω hΩ hθΩ
+    have hχ_eq : χ' = -(2 * Ω) / Real.cos (β t) := by
+      have h := hiff2.mp hzero
+      rwa [hθΩ] at h
+    have hχ_ne : χ' ≠ 0 := by
+      rw [hχ_eq]
+      exact div_ne_zero (neg_ne_zero.mpr (mul_ne_zero two_ne_zero hΩ)) hcos
+    refine ⟨hχ_eq, hχ_ne, ?_⟩
     rw [hK_general hzero]
     dsimp only [q']
     rw [hβ0, hθΩ]

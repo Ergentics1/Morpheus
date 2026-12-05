@@ -143,6 +143,9 @@ theorem maccullagh_quadrupole_second_order_expansion
     let trQ : ℝ := ∑ j : Fin 3, Q j j
     let RhatQ_Rhat : ℝ := (∑ j : Fin 3, ∑ k : Fin 3, R j * Q j k * R k) / normSq3 R
     let Q_Rhat : Fin 3 → ℝ := fun i => (∑ k : Fin 3, Q i k * R k) / rMag
+    let mac : Fin 3 → ℝ := fun i =>
+      (3 * μ) / (2 * M * rMag ^ 5) *
+        ((trQ - 5 * RhatQ_Rhat) * R i + 2 * rMag * Q_Rhat i)
     let da : Fin 3 → ℝ → ℝ := fun i t =>
       (-(μ / 3) * ∑ a : Fin 3,
           (R i + t * ρ a i) / (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 3))
@@ -153,12 +156,16 @@ theorem maccullagh_quadrupole_second_order_expansion
           3 * (R i + t * ρ a i) * (dot3 R (ρ a) + t * normSq3 (ρ a)) /
             (Real.sqrt (normSq3 (fun j => R j + t * ρ a j)) ^ 5))
     ∀ i : Fin 3,
+      (∃ δ : ℝ, 0 < δ ∧ ∀ t : ℝ, |t| < δ →
+        (∀ a : Fin 3, 0 < normSq3 (fun j => R j + t * ρ a j)) ∧
+        HasDerivAt (da i) (da' i t) t) ∧
       da i 0 = 0 ∧
       HasDerivAt (da i) (da' i 0) 0 ∧
       da' i 0 = 0 ∧
-      HasDerivAt (da' i)
-        (2 * ((3 * μ) / (2 * M * rMag ^ 5) *
-          ((trQ - 5 * RhatQ_Rhat) * R i + 2 * rMag * Q_Rhat i))) 0 :=
+      HasDerivAt (da' i) (2 * mac i) 0 ∧
+      (fun t : ℝ => da i t - t ^ 2 * mac i) =o[nhds 0] (fun t : ℝ => t ^ 2) ∧
+      Filter.Tendsto (fun t : ℝ => (da i t - t ^ 2 * mac i) / t ^ 2)
+        (nhdsWithin 0 {0}ᶜ) (nhds 0) :=
   MorpheusHS1.TidalCancellation.maccullagh_quadrupole_second_order_expansion μ M R ρ hM hR hcom
 
 /-! ### Pillar 2: Equilateral-Pole Hopf Fibration, General Horizontal Lift & `-90°` Holonomy -/
@@ -363,12 +370,16 @@ theorem theorem_g1_zero_spin_rotational_wall
         wm t * (Complex.I * ((θ' - χ' / 2 : ℝ) : ℂ))
     let q : ℝ → ℝ := fun u => Real.sin (β u)
     let q' : ℝ := Real.cos (β t) * β'
+    let z := chiralToJacobi (wp t) (wm t)
+    let ρ := jacobiToRho z.1 z.2
     let z' := chiralToJacobi wp' wm'
     let ρ' := jacobiToRho z'.1 z'.2
     let K_int : ℝ := (1 / 2 : ℝ) * m * (Complex.normSq wp' + Complex.normSq wm')
     HasDerivAt wp wp' t ∧
     HasDerivAt wm wm' t ∧
     HasDerivAt q q' t ∧
+    (∑ a : Fin 3, (m : ℂ) * (ρ a) ^ 2) =
+      ((I0 * q t : ℝ) : ℂ) * Complex.exp (Complex.I * ((2 * θ t : ℝ) : ℂ)) ∧
     Complex.normSq z'.1 + Complex.normSq z'.2 = Complex.normSq wp' + Complex.normSq wm' ∧
     (∑ a : Fin 3, Complex.normSq (ρ' a)) = Complex.normSq wp' + Complex.normSq wm' ∧
     ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 ↔
@@ -376,10 +387,13 @@ theorem theorem_g1_zero_spin_rotational_wall
     ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 ↔
       χ' = -(2 * θ') / Real.cos (β t)) ∧
     ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
+      β' = 0 → χ' = 0 → θ' = 0) ∧
+    ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
       K_int = (1 / 2 : ℝ) * I0 *
         (q' ^ 2 / (4 * (1 - (q t) ^ 2)) + θ' ^ 2 * ((q t) ^ 2 / (1 - (q t) ^ 2)))) ∧
     ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
       β' = 0 → ∀ Ω : ℝ, Ω ≠ 0 → θ' = Ω →
+      χ' = -(2 * Ω) / Real.cos (β t) ∧ χ' ≠ 0 ∧
       K_int / ((1 / 2 : ℝ) * I0 * Ω ^ 2) = (q t) ^ 2 / (1 - (q t) ^ 2)) ∧
     ((starRingEnd ℂ (wp t) * wp' + starRingEnd ℂ (wm t) * wm').im = 0 →
       ∀ Ω : ℝ, Ω ≠ 0 → |Ω| ≤ |θ'| →

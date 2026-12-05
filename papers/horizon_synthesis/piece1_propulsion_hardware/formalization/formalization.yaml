@@ -8,7 +8,7 @@ project:
     Challenge.lean / Solution.lean (all 25 audited via #print axioms in
     Audit.lean) backing Morpheus Horizon Synthesis Piece I (Shape-Controlled
     Gravitational Propulsion: Hopf Holonomy, J_2 Symmetry Breaking, and
-    Mechanical-Hub Sizing, GitHub Release v1.7.2). Scope qualification: 3/6
+    Mechanical-Hub Sizing, GitHub Release v1.7.3). Scope qualification: 3/6
     canonical AMS LaTeX statements are completely proved in Lean (Proposition
     2.1, Theorem 3.3, Corollary 6.2), and 3/6 are partially formalized with
     their analytic/symbolic cores proved in Lean while classical Stokes'
@@ -19,25 +19,31 @@ project:
     F1 real, complex, calculus, integral, topology, and linear-algebra theorems
     natively on canonical Mathlib4 types: (1) repaired exact 3D
     cancellation-free barycentric tidal acceleration (Eq. 2.1, NEG-W31), exact
-    3D MacCullagh quadrupole second-order Taylor expansion via HasDerivAt (Eq.
-    2.2, NEG-W32), exact 1D radial dumbbell identity with smooth MacCullagh
-    O(epsilon^4) correspondence bound 0 <= Delta(epsilon) - 6*epsilon^2 <=
-    16*epsilon^4 on |epsilon| <= 1/2, and planar mass-quadrupole vs. inertia
-    tensor duality (NEG-W4); (2) unitary chiral equilateral-pole Hopf basis
-    w_+/- = (z_1 +/- i*z_2)/sqrt(2) with exact forward-inverse Jacobi
-    round-trip rhoToJacobi, Hopf projection onto S^2, equilateral poles,
-    collinear equator, and exact 120-degree equatorial pairwise collisions,
-    chiral invariance of angular momentum, explicit intervalIntegral C^1
-    horizontal lift construction + uniqueness + FTC phase holonomy for every
-    C^1 curve t |-> (vartheta(t), phi(t)) with direct phase evaluation
-    -pi*(1 - cos vartheta_0) and -pi/2 on the constructed latitude lift,
-    g4nChart phase-gauge bridge, sharp collision-free lower bound
+    3D MacCullagh quadrupole second-order Taylor expansion (Eq. 2.2, NEG-W32,
+    NEG-E20) with explicit local derivative link HasDerivAt (da i) (da' i t) t
+    on (-delta, delta), Peano remainder (da i t - t^2 * mac i) =o[nhds 0] t^2,
+    and Filter.Tendsto limit (da i t - t^2 * mac i)/t^2 -> 0, exact 1D radial
+    dumbbell identity with smooth MacCullagh O(epsilon^4) correspondence bound
+    0 <= Delta(epsilon) - 6*epsilon^2 <= 16*epsilon^4 on |epsilon| <= 1/2, and
+    planar mass-quadrupole vs. inertia tensor duality (NEG-W4); (2) unitary
+    chiral equilateral-pole Hopf basis w_+/- = (z_1 +/- i*z_2)/sqrt(2) with
+    exact forward-inverse Jacobi round-trip rhoToJacobi, Hopf projection onto
+    S^2, equilateral poles, collinear equator, and exact 120-degree equatorial
+    pairwise collisions, chiral invariance of angular momentum, explicit
+    intervalIntegral C^1 horizontal lift construction + uniqueness + FTC phase
+    holonomy for every C^1 curve t |-> (vartheta(t), phi(t)) with direct phase
+    evaluation -pi*(1 - cos vartheta_0) and -pi/2 on the constructed latitude
+    lift, g4nChart phase-gauge bridge, sharp collision-free lower bound
     sqrt(2 - sqrt(3))*L with attainment, and exact NEG-W2/NEG-W25
     counterexample on the unrotated chart; (3) dynamical Theorem G1 general
     zero-angular-momentum Hopf kinetic-energy law K_int = (1/2)*I_0*(q'^2/
-    (4*(1-q^2)) + theta'^2*q^2/(1-q^2)) deriving q^2/(1-q^2) unconditionally at
-    constant shape (beta' = 0, theta' = Omega) and as a universal lower bound
-    for |theta'| >= |Omega|, paired with the pure meridian ODE (conditional on
+    (4*(1-q^2)) + theta'^2*q^2/(1-q^2)) with exact chi-independent complex
+    quadrupole moment sum m*rho_a^2 = I_0*q*exp(2*i*theta), zero-spin
+    fixed-shape rigidity (beta' = 0 -> chi' = 0 -> theta' = 0), forced
+    constant-latitude longitude circulation (beta' = 0, theta' = Omega != 0 ->
+    chi' = -2*Omega/cos(beta) != 0 and K_int/((1/2)*I_0*Omega^2) = q^2/(1-q^2)),
+    and universal lower bound >= q^2/(1-q^2) for |theta'| >= |Omega| (NEG-E19,
+    NEG-E20), paired with the pure meridian ODE (conditional on
     |q'| = 2*|Omega*q|), Correspondence Kernel K4 bound <= (4/3)*q^4 on
     [0, 1/2], Filter.Tendsto ... atTop blowup as q -> 1-, and sharp arm-radius
     envelope L*sqrt((2/3)*(1 + q)) with boom-span cap q <= 1/2; (4) safe-perigee
@@ -70,30 +76,31 @@ sources:
       Breaking, and Mechanical-Hub Sizing
     authors:
       - "Ergentics"
-    id: "morpheus:v1.7.2-hs1"
+    id: "morpheus:v1.7.3-hs1"
     type: "preprint"
-    location: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.2"
+    location: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.3"
     relationship: "formalizes"
     note: >-
-      Canonical manuscript published at GitHub Release v1.7.2
-      (https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.2). Completely
+      Canonical manuscript published at GitHub Release v1.7.3
+      (https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.3). Completely
       proves 3/6 canonical AMS LaTeX statements in Lean 4 + Mathlib4
       (Proposition 2.1, Theorem 3.3, Corollary 6.2) and proves the analytic /
       dynamical cores of the remaining 3/6 statements (Proposition 3.1,
       Proposition 4.1 + Section 5, Theorem 6.1), catching and repairing the
       Eq. (2.1) denominator-exponent erratum (NEG-W31), the Eq. (2.2) MacCullagh
       sign flip, Section 5 R_tot 3-cycle orientation, and Corollary 6.2 proof
-      derivative factor (NEG-W32), and closing all 4 Palomar Round-1 editorial
-      findings (NEG-E19: constructive C^1 horizontal lift & FTC holonomy,
-      general zero-angular-momentum Theorem G1 rotational wall, dynamical
-      Newton-EOM Noether conservation & Grönwall plane-lock, and qualified
-      3/6-complete / 3/6-partial scope reporting). Classical Stokes' theorem on
-      S^2 for arbitrary non-latitude smooth closed loops and numerical ODE /
-      hardware / RCT compute planes (5-orbit planar 4-body RK4, 5-orbit 3D
-      oblate J_2 RK4 with L=0 control, WGS84 mission tables, Zylon tether
-      sizing, and 1,600-trial keyed SplitMix64 RCT) remain explicitly separated
-      and cross-verified in Python, #![forbid(unsafe_code)] Pure Rust, and
-      freestanding hardware-FENV C++20 UBSan.
+      derivative factor (NEG-W32), closing all 4 Palomar Round-1 editorial
+      findings (NEG-E19), and closing both Palomar Round-2 editorial findings
+      (NEG-E20: explicit local derivative link & literal Peano/Tendsto
+      second-order Taylor expansion in Proposition 2.1, and exact constant-latitude
+      / fixed-quadrupole-amplitude kinematics with forced longitude circulation
+      chi' = -2*Omega/cos(beta) != 0 and zero-spin fixed-shape rigidity in
+      Theorem 3.3). Classical Stokes' theorem on S^2 for arbitrary non-latitude
+      smooth closed loops and numerical ODE / hardware / RCT compute planes
+      (5-orbit planar 4-body RK4, 5-orbit 3D oblate J_2 RK4 with L=0 control,
+      WGS84 mission tables, Zylon tether sizing, and 1,600-trial keyed
+      SplitMix64 RCT) remain explicitly separated and cross-verified in Python,
+      #![forbid(unsafe_code)] Pure Rust, and freestanding hardware-FENV C++20 UBSan.
     license: "CC-BY-4.0"
     author_endorsement: "participated"
 
@@ -279,30 +286,38 @@ automation:
         Directed to build a self-contained Tier F1 Mathlib4 + 3-kernel Palomar
         formalization of Horizon Synthesis Piece I (3/6 canonical AMS
         statements completely proved; 3/6 partial with exact Lean-vs-external
-        boundaries) under strict NEG-W29, NEG-W31, NEG-W32, NEG-E17, and
-        NEG-E19 claim-to-type honesty standards.
+        boundaries) under strict NEG-W29, NEG-W31, NEG-W32, NEG-E17, NEG-E19,
+        and NEG-E20 claim-to-type honesty standards.
   spend_usd: "not tracked"
   notes: >-
     Ergentics directed scope, theorem selection, NEG-W29 / NEG-W31 / NEG-W32 /
-    NEG-E17 / NEG-E19 auditing, and publication governance; AI agent authored
-    Lean 4 proof terms and verification harnesses checked mechanically by Lean
-    4.36.0, nanoda_bin, and con-ron.
+    NEG-E17 / NEG-E19 / NEG-E20 auditing, and publication governance; AI agent
+    authored Lean 4 proof terms and verification harnesses checked mechanically
+    by Lean 4.36.0, nanoda_bin, and con-ron.
 
 fidelity:
   divergences: >-
-    Strict NEG-W29 / NEG-W31 / NEG-W32 / NEG-E17 / NEG-E19 scope honesty
-    (3/6 canonical statements completely proved in Lean, 3/6 partial):
+    Strict NEG-W29 / NEG-W31 / NEG-W32 / NEG-E17 / NEG-E19 / NEG-E20 scope
+    honesty (3/6 canonical statements completely proved in Lean, 3/6 partial):
     (1) Proposition 2.1, Theorem 3.3, and Corollary 6.2 are proved completely
     in Lean 4 on canonical Mathlib4 types. Formalizing Proposition 2.1 caught
     both the v0.4.0 Eq. (2.1) denominator-exponent erratum (NEG-W31) and the
     Eq. (2.2) MacCullagh quadrupole sign flip (NEG-W32, alongside Section 5
-    R_tot 3-cycle orientation and Corollary 6.2 proof derivative factor).
-    Following Palomar Round-1 review (NEG-E19), Theorem 3.3 now proves both
-    the general zero-angular-momentum Hopf kinetic-energy law K_int =
-    (1/2)*I_0*(q'^2/(4*(1-q^2)) + theta'^2*q^2/(1-q^2)) — deriving q^2/(1-q^2)
-    unconditionally at constant shape (beta' = 0, theta' = Omega) and as a
-    universal lower bound for |theta'| >= |Omega| — and the pure meridian
-    stroke (theta' = 0, where q^2/(1-q^2) holds conditionally at |q'| = 2|Omega*q|).
+    R_tot 3-cycle orientation and Corollary 6.2 proof derivative factor);
+    following Palomar Round-2 review (NEG-E20), Proposition 2.1 now explicitly
+    proves the local derivative link HasDerivAt (da i) (da' i t) t on (-delta,
+    delta), exact 0th/1st/2nd derivatives at t = 0, and the literal second-order
+    Taylor expansion (da i t - t^2 * mac i) =o[nhds 0] t^2 and Filter.Tendsto
+    limit -> 0. Following Palomar Round-1 and Round-2 reviews (NEG-E19,
+    NEG-E20), Theorem 3.3 proves both the general zero-angular-momentum Hopf
+    kinetic-energy law K_int = (1/2)*I_0*(q'^2/(4*(1-q^2)) +
+    theta'^2*q^2/(1-q^2)) — together with chi-independent complex quadrupole
+    sum m*rho_a^2 = I_0*q*exp(2*i*theta), zero-spin fixed-shape rigidity
+    (beta' = 0 -> chi' = 0 -> theta' = 0), forced constant-latitude longitude
+    circulation (beta' = 0, theta' = Omega != 0 -> chi' = -2*Omega/cos(beta)
+    != 0 and K_int/((1/2)*I_0*Omega^2) = q^2/(1-q^2)), and the universal lower
+    bound >= q^2/(1-q^2) for |theta'| >= |Omega| — and the pure meridian stroke
+    (theta' = 0, where q^2/(1-q^2) holds conditionally at |q'| = 2|Omega*q|).
     (2) Proposition 3.1 (partial): the unitary chiral basis, rhoToJacobi
     round-trip, S^2 projection, equilateral poles, collinear equator + 120-deg
     collisions, constructive C^1 horizontal lift via intervalIntegral,
@@ -332,12 +347,12 @@ review:
     - "Ergentics"
   notes: >-
     Every Challenge.lean statement audited line-by-line against Horizon Synthesis
-    Piece I (GitHub Release v1.7.2), Palomar Round-1 automated editorial review
-    (NEG-E19), and FORMALIZATION_LEDGER.md; continuously verified in GitHub
-    Actions via CI-7, CI-14 (live Lean.collectAxioms + automated NEG-E17 P7
-    claim-vs-type guard in Python and Pure Rust), CI-15 (Correspondence),
-    CI-16 (Forbid-Unsafe), and sandboxed lake comparator across Lean 4.36.0,
-    nanoda_bin, and con-ron.
+    Piece I (GitHub Release v1.7.3), Palomar Round-1 and Round-2 automated
+    editorial reviews (NEG-E19, NEG-E20), and FORMALIZATION_LEDGER.md;
+    continuously verified in GitHub Actions via CI-7, CI-14 (live
+    Lean.collectAxioms + automated NEG-E17 P7 claim-vs-type guard in Python and
+    Pure Rust), CI-15 (Correspondence), CI-16 (Forbid-Unsafe), and sandboxed
+    lake comparator across Lean 4.36.0, nanoda_bin, and con-ron.
 
 alignment:
   namespace: "MorpheusHS1Challenge"
@@ -350,10 +365,14 @@ alignment:
         Completely proved in Lean over canonical R^3 and C: (1) repaired exact
         3D cancellation-free Eq. (2.1) (NEG-W31,
         tidal_acceleration_exact_cancellation_free); (2) repaired exact 3D
-        MacCullagh quadrupole second-order Taylor expansion Eq. (2.2) via
-        0th/1st/2nd HasDerivAt (NEG-W32, maccullagh_quadrupole_second_order_expansion);
-        (3) exact 1D radial dumbbell Eq. (2.3) with smooth MacCullagh O(epsilon^4)
-        correspondence bound <= 16*epsilon^4 on |epsilon| <= 1/2
+        MacCullagh quadrupole second-order Taylor expansion Eq. (2.2) (NEG-W32,
+        NEG-E20, maccullagh_quadrupole_second_order_expansion), proving the
+        local derivative link HasDerivAt (da i) (da' i t) t on (-delta, delta),
+        exact 0th/1st/2nd derivatives at t = 0, and literal Peano/Tendsto
+        second-order Taylor remainder (da i t - t^2 * mac i) =o[nhds 0] t^2 and
+        (da i t - t^2 * mac i)/t^2 -> 0 as t -> 0; (3) exact 1D radial dumbbell
+        Eq. (2.3) with smooth MacCullagh O(epsilon^4) correspondence bound <=
+        16*epsilon^4 on |epsilon| <= 1/2
         (radial_dumbbell_cancellation_free_and_correspondence), plus exact planar
         quadrupole-inertia duality (planar_quadrupole_inertia_duality, NEG-W4).
     - source: "Proposition 3.1 (prop:hopf)"
@@ -385,13 +404,18 @@ alignment:
         Completely proved in Lean: (1) general zero-angular-momentum Hopf
         kinetic-energy law K_int = (1/2)*I_0*(q'^2/(4*(1-q^2)) +
         theta'^2*q^2/(1-q^2)) linked directly to |z_1'|^2 + |z_2'|^2 =
-        sum |rho_a'|^2, deriving q^2/(1 - q^2) unconditionally at constant shape
-        (beta' = 0, theta' = Omega) and as a universal dynamical lower bound for
-        |theta'| >= |Omega| (theorem_g1_zero_spin_rotational_wall, NEG-E19);
-        (2) pure meridian stroke ODE (theta' = 0, where q^2/(1 - q^2) holds
-        conditionally at |q'| = 2*|Omega*q|, theorem_g1_meridian_kinetic_energy_ode);
-        (3) exact anchors at q in {1/2, 1/sqrt(2), 17/20, 19/20}, Correspondence
-        Kernel K4 bound 0 <= q^2/(1 - q^2) - q^2 <= (4/3)*q^4 on [0, 1/2], and
+        sum |rho_a'|^2, exact chi-independent planar complex quadrupole
+        sum m*rho_a^2 = I_0*q*exp(2*i*theta), zero-spin fixed-shape rigidity
+        (beta' = 0 -> chi' = 0 -> theta' = 0), forced constant-latitude
+        longitude circulation (beta' = 0, theta' = Omega != 0 ->
+        chi' = -2*Omega/cos(beta) != 0 and K_int/((1/2)*I_0*Omega^2) =
+        q^2/(1 - q^2)), and universal dynamical lower bound >= q^2/(1 - q^2)
+        for |theta'| >= |Omega| (theorem_g1_zero_spin_rotational_wall, NEG-E19,
+        NEG-E20); (2) pure meridian stroke ODE (theta' = 0, where q^2/(1 - q^2)
+        holds conditionally at |q'| = 2*|Omega*q|,
+        theorem_g1_meridian_kinetic_energy_ode); (3) exact anchors at q in
+        {1/2, 1/sqrt(2), 17/20, 19/20}, Correspondence Kernel K4 bound
+        0 <= q^2/(1 - q^2) - q^2 <= (4/3)*q^4 on [0, 1/2], and
         Filter.Tendsto ... atTop blowup as q -> 1-
         (theorem_g1_peak_ratio_correspondence_and_divergence); and (4) sharp
         arm-radius envelope L*sqrt((2/3)*(1 + q)) with attainment,
