@@ -111,6 +111,126 @@ PDF_FORBIDDEN_TOKENS: Tuple[bytes, ...] = (
 PDF_VERSION_RX = re.compile(rb"^%PDF-(\d+\.\d+)")
 INCLUDEGRAPHICS_RX = re.compile(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}")
 
+# Zero-waiver dangerous TeX primitives forbidden across ALL 12/12 papers (mirrors lattice/src/lib.rs).
+TEX_FORBIDDEN_PRIMITIVES: Tuple[str, ...] = (
+    "\\write18",
+    "\\input{|",
+    "\\openin",
+    "\\openout",
+    "\\immediate\\write",
+    "\\includesvg",
+    "\\ShellEscape",
+)
+
+# Strictly non-expanding legacy server-compatibility waiver ceilings (11 older papers).
+# piece1-propulsion-hardware (HS-I v1.7.7+) and EVERY new or updated paper MUST carry ZERO waivers:
+#   0 unguarded \pdfinfo, 0 xurl, 0 \nolinkurl, 0 non-ASCII, 0 figure/compiled /ObjStm (PDF-1.4),
+#   0 /OpenAction, 0 overfull/underfull/LaTeX warnings, and rc=0 under both pdflatex+bibtex & lualatex.
+LEGACY_PAPER_FORMAT_WAIVERS: Dict[str, Dict[str, object]] = {
+    "prime-cadences-hexagon.zip": {
+        "unguarded_pdfinfo": False, "xurl": False, "nolinkurl": False,
+        "non_ascii": 0, "fig_objstm": 0, "compiled_objstm": True, "compiled_warns": 1,
+        "overfull": 0, "underfull": 0, "lualatex_fail": False,
+    },
+    "piece2-smallbody-crtbp-hexagon.zip": {
+        "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
+        "non_ascii": 0, "fig_objstm": 3, "compiled_objstm": True, "compiled_warns": 0,
+        "overfull": 0, "underfull": 2, "lualatex_fail": True,
+    },
+    "piece3-nullcone-tuft-hagedorn-hexagon.zip": {
+        "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
+        "non_ascii": 0, "fig_objstm": 3, "compiled_objstm": True, "compiled_warns": 0,
+        "overfull": 0, "underfull": 8, "lualatex_fail": True,
+    },
+    "triadic-wreath-nauru-hexagon.zip": {
+        "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
+        "non_ascii": 0, "fig_objstm": 5, "compiled_objstm": True, "compiled_warns": 0,
+        "overfull": 0, "underfull": 0, "lualatex_fail": True,
+    },
+    "triadic-3adic-frontier-hexagon.zip": {
+        "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
+        "non_ascii": 0, "fig_objstm": 4, "compiled_objstm": True, "compiled_warns": 0,
+        "overfull": 0, "underfull": 0, "lualatex_fail": True,
+    },
+    "arithmetic-frontiers-closure-hexagon.zip": {
+        "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
+        "non_ascii": 0, "fig_objstm": 4, "compiled_objstm": True, "compiled_warns": 0,
+        "overfull": 0, "underfull": 0, "lualatex_fail": True,
+    },
+    "realquad-x02116-deg8-hexagon.zip": {
+        "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
+        "non_ascii": 0, "fig_objstm": 4, "compiled_objstm": True, "compiled_warns": 0,
+        "overfull": 0, "underfull": 0, "lualatex_fail": True,
+    },
+    "triadic-open-frontiers-hexagon.zip": {
+        "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
+        "non_ascii": 1, "fig_objstm": 4, "compiled_objstm": True, "compiled_warns": 0,
+        "overfull": 0, "underfull": 0, "lualatex_fail": True,
+    },
+    "even-primitive-octic-closure-hexagon.zip": {
+        "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
+        "non_ascii": 0, "fig_objstm": 4, "compiled_objstm": True, "compiled_warns": 0,
+        "overfull": 0, "underfull": 0, "lualatex_fail": True,
+    },
+    "euler-mascheroni-frontier-hexagon.zip": {
+        "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
+        "non_ascii": 0, "fig_objstm": 4, "compiled_objstm": True, "compiled_warns": 0,
+        "overfull": 0, "underfull": 0, "lualatex_fail": True,
+    },
+    "complete-deg8-nauru-closure-hexagon.zip": {
+        "unguarded_pdfinfo": True, "xurl": True, "nolinkurl": False,
+        "non_ascii": 0, "fig_objstm": 4, "compiled_objstm": True, "compiled_warns": 0,
+        "overfull": 0, "underfull": 0, "lualatex_fail": True,
+    },
+}
+
+STRICT_FORMAT_CEILING: Dict[str, object] = {
+    "unguarded_pdfinfo": False,
+    "xurl": False,
+    "nolinkurl": False,
+    "non_ascii": 0,
+    "fig_objstm": 0,
+    "compiled_objstm": False,
+    "compiled_warns": 0,
+    "overfull": 0,
+    "underfull": 0,
+    "lualatex_fail": False,
+}
+
+
+def inspect_tex_cleanliness(
+    tex_text: str, name: str, ceiling: Optional[Dict[str, object]] = None
+) -> Tuple[List[str], Dict[str, object]]:
+    """Enforce zero-unsafe TeX formatting rules (strict by default; non-expanding ceiling for legacy)."""
+    lim = STRICT_FORMAT_CEILING if ceiling is None else ceiling
+    errs: List[str] = []
+    stripped = _strip_tex_comments(tex_text)
+    for prim in TEX_FORBIDDEN_PRIMITIVES:
+        if prim in stripped:
+            errs.append(f"Forbidden dangerous TeX primitive {prim!r} in {name}")
+
+    unguarded_pdfinfo = ("\\pdfinfo" in stripped) and ("\\ifdefined\\pdfinfo" not in stripped)
+    uses_xurl = ("\\usepackage{xurl}" in stripped) or (",xurl" in stripped) or ("xurl," in stripped)
+    uses_nolinkurl = "\\nolinkurl" in stripped
+    non_ascii = sum(1 for c in tex_text if ord(c) > 127)
+
+    if unguarded_pdfinfo and not bool(lim["unguarded_pdfinfo"]):
+        errs.append(f"Unguarded \\pdfinfo (fails LuaLaTeX/XeLaTeX) in {name}")
+    if uses_xurl and not bool(lim["xurl"]):
+        errs.append(f"Unsafe/fragile xurl package usage in {name}")
+    if uses_nolinkurl and not bool(lim["nolinkurl"]):
+        errs.append(f"Unsafe/fragile \\nolinkurl macro in {name}")
+    if non_ascii > int(lim["non_ascii"]):
+        errs.append(f"Non-ASCII character count {non_ascii} exceeds ceiling {lim['non_ascii']} in {name}")
+
+    telemetry: Dict[str, object] = {
+        "unguarded_pdfinfo": unguarded_pdfinfo,
+        "xurl": uses_xurl,
+        "nolinkurl": uses_nolinkurl,
+        "non_ascii": non_ascii,
+    }
+    return errs, telemetry
+
 
 def inspect_pdf_cleanliness(payload: bytes, name: str) -> Tuple[List[str], Dict[str, object]]:
     """Inspect a PDF payload for active-content/SVG/local-path cleanliness and structural telemetry."""
@@ -261,7 +381,7 @@ def write_deterministic_zip(out_path: pathlib.Path, files: Dict[str, bytes]) -> 
 
 
 def validate_hexagon_zip(zip_path: pathlib.Path) -> Tuple[bool, List[str]]:
-    """Strictly validate a Hexagon ZIP against every empirical rule (NEG-E12)."""
+    """Strictly validate a Hexagon ZIP against every empirical & zero-unsafe formatting rule (NEG-E12)."""
     errors: List[str] = []
     if not zip_path.is_file():
         return False, [f"ZIP file not found: {zip_path}"]
@@ -270,11 +390,13 @@ def validate_hexagon_zip(zip_path: pathlib.Path) -> Tuple[bool, List[str]]:
     if zip_size > MAX_ZIP_BYTES:
         errors.append(f"ZIP exceeds 100 MiB limit: {zip_size} bytes")
 
+    ceiling = LEGACY_PAPER_FORMAT_WAIVERS.get(zip_path.name, STRICT_FORMAT_CEILING)
     expanded_size = 0
     tex_files: List[str] = []
     bib_files: List[str] = []
     all_names: Set[str] = set()
     tex_contents: Dict[str, str] = {}
+    fig_objstm_count = 0
 
     try:
         zf_ctx = zipfile.ZipFile(zip_path, "r")
@@ -323,8 +445,10 @@ def validate_hexagon_zip(zip_path: pathlib.Path) -> Tuple[bool, List[str]]:
 
             payload = zf.read(zi)
             if ext == ".pdf":
-                pdf_errs, _ = inspect_pdf_cleanliness(payload, name)
+                pdf_errs, pdf_tel = inspect_pdf_cleanliness(payload, name)
                 errors.extend(pdf_errs)
+                if pdf_tel["has_objstm"]:
+                    fig_objstm_count += 1
             elif ext in {".tex", ".bib"} and LOCAL_PATH_RX.search(payload):
                 errors.append(f"Local filesystem path metadata leak in {name}")
 
@@ -340,8 +464,15 @@ def validate_hexagon_zip(zip_path: pathlib.Path) -> Tuple[bool, List[str]]:
         errors.append(f"Expected exactly 1 root .tex main file, found {tex_files}")
     if not bib_files:
         errors.append("Missing .bib bibliography file (Hexagon runs BibTeX from .bib, not .bbl)")
+    if fig_objstm_count > int(ceiling["fig_objstm"]):
+        errors.append(
+            f"Figure PDF /ObjStm count {fig_objstm_count} exceeds ceiling {ceiling['fig_objstm']} "
+            f"(strict PDF-1.4 uncompressed streams required)"
+        )
 
     for tname, ttext in tex_contents.items():
+        tex_errs, _ = inspect_tex_cleanliness(ttext, tname, ceiling=ceiling)
+        errors.extend(tex_errs)
         for fig_rel in _referenced_figures(ttext):
             if fig_rel not in all_names:
                 errors.append(f"Missing figure {fig_rel} referenced by {tname}")
@@ -484,7 +615,12 @@ def diagnose_bundles(slug_filter: Optional[str] = None) -> Tuple[bool, str]:
 
 
 def run_self_test() -> Tuple[bool, str]:
-    """D/R/Seam self-test: 12/12 build, bit-exact determinism, & 10 adversarial validator controls."""
+    """D/R/Seam self-test: 12/12 build, non-expanding legacy lock, determinism, & 14 adversarial traps."""
+    if len(LEGACY_PAPER_FORMAT_WAIVERS) > 11:
+        return False, f"LEGACY_PAPER_FORMAT_WAIVERS expanded past 11: {len(LEGACY_PAPER_FORMAT_WAIVERS)}"
+    if "piece1-propulsion-hardware-hexagon.zip" in LEGACY_PAPER_FORMAT_WAIVERS:
+        return False, "HS-I must remain strictly 0-waiver (never in LEGACY_PAPER_FORMAT_WAIVERS)"
+
     with tempfile.TemporaryDirectory(prefix="morpheus_hex_selftest_") as td:
         tdir = pathlib.Path(td)
         dir_a = tdir / "run_a"
@@ -517,6 +653,10 @@ def run_self_test() -> Tuple[bool, str]:
             (".aux build artifact rejected", {**base_files, "main.aux": b"aux\n"}, b""),
             ("dirty .svg rejected", {**base_files, "figures/fig1.svg": b"<svg xmlns='http://www.w3.org/2000/svg'/>\n"}, b""),
             ("PDF /JavaScript rejected", {**base_files, "figures/fig1.pdf": b"%PDF-1.5\n1 0 obj<</JavaScript (alert(1))>>endobj\n"}, b""),
+            ("unsafe TeX \\write18 rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\begin{document}\\immediate\\write18{id}\\bibliography{references}\\end{document}\n"}, b""),
+            ("unguarded \\pdfinfo rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\pdfinfo{/Title (x)}\\begin{document}Hi\\bibliography{references}\\end{document}\n"}, b""),
+            ("fragile xurl/\\nolinkurl rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\usepackage{xurl}\\begin{document}\\nolinkurl{a/b}\\bibliography{references}\\end{document}\n"}, b""),
+            ("strict PDF-1.5 /ObjStm figure rejected", {**base_files, "figures/fig1.pdf": b"%PDF-1.5\n1 0 obj<</Type/ObjStm>>endobj\n"}, b""),
         ]
         for idx, (desc, payload_map, extra_bytes) in enumerate(neg_cases):
             nz = tdir / f"neg_{idx}.zip"
@@ -546,20 +686,24 @@ def run_self_test() -> Tuple[bool, str]:
     return (
         True,
         f"{len(res_a)}/{len(CANONICAL_PAPERS)} Hexagon ZIPs built & verified (bit-exact deterministic, "
-        f"0 .bbl, 0 .svg, 0 active PDF objects, 0 OS metadata, {len(neg_cases)}/{len(neg_cases)} negative + 1/1 anc/ controls PASS)",
+        f"0 .bbl, 0 .svg, 0 active PDF objects, 0-waiver HS-I + {len(LEGACY_PAPER_FORMAT_WAIVERS)} locked legacy ceilings, "
+        f"{len(neg_cases)}/{len(neg_cases)} negative + 1/1 anc/ controls PASS)",
     )
 
 
 def run_compile_check() -> Tuple[bool, str]:
-    """Extract all canonical *-hexagon.zip bundles and compile from scratch via pdflatex+bibtex (0 .bbl)."""
+    """Extract all canonical *-hexagon.zip bundles and compile from scratch via pdflatex+bibtex (plus lualatex on strict)."""
     if shutil.which("pdflatex") is None or shutil.which("bibtex") is None:
         return False, "pdflatex and bibtex must be installed for --compile-check"
 
+    has_lualatex = shutil.which("lualatex") is not None
     compiled = 0
+    strict_dual = 0
     with tempfile.TemporaryDirectory(prefix="morpheus_hex_compile_") as td:
         tdir = pathlib.Path(td)
         zips = build_all_hexagon_zips(tdir / "zips", verify=True)
         for label, zpath, _ in zips:
+            ceiling = LEGACY_PAPER_FORMAT_WAIVERS.get(zpath.name, STRICT_FORMAT_CEILING)
             work = tdir / zpath.stem
             try:
                 _safe_extract_zip(zpath, work)
@@ -594,9 +738,45 @@ def run_compile_check() -> Tuple[bool, str]:
                 return False, f"{zpath.name} has undefined citations after BibTeX pass"
             if "Reference `" in log_text and "undefined" in log_text:
                 return False, f"{zpath.name} has undefined references after BibTeX pass"
+
+            overfull = log_text.count("Overfull \\hbox")
+            underfull = log_text.count("Underfull \\hbox")
+            warns = len(re.findall(r"^LaTeX Warning:", log_text, flags=re.M))
+            if overfull > int(ceiling["overfull"]):
+                return False, f"{zpath.name} overfull hbox count {overfull} > ceiling {ceiling['overfull']}"
+            if underfull > int(ceiling["underfull"]):
+                return False, f"{zpath.name} underfull hbox count {underfull} > ceiling {ceiling['underfull']}"
+            if warns > int(ceiling["compiled_warns"]):
+                return False, f"{zpath.name} LaTeX Warning count {warns} > ceiling {ceiling['compiled_warns']}"
+
+            pdf_bytes = (work / f"{stem}.pdf").read_bytes()
+            pdf_errs, pdf_tel = inspect_pdf_cleanliness(pdf_bytes, f"{stem}.pdf")
+            if pdf_errs:
+                return False, f"{zpath.name} compiled PDF cleanliness failed: {'; '.join(pdf_errs)}"
+            if pdf_tel["has_objstm"] and not bool(ceiling["compiled_objstm"]):
+                return False, f"{zpath.name} compiled PDF contains forbidden /ObjStm (strict PDF-1.4 required)"
+
+            if has_lualatex and not bool(ceiling["lualatex_fail"]):
+                work_lua = tdir / f"lua_{zpath.stem}"
+                _safe_extract_zip(zpath, work_lua)
+                proc_lua = subprocess.run(
+                    ["lualatex", "-interaction=nonstopmode", "-halt-on-error", f"{stem}.tex"],
+                    cwd=work_lua,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                )
+                if proc_lua.returncode != 0:
+                    tail = "\n".join(proc_lua.stdout.splitlines()[-20:])
+                    return False, f"{zpath.name} failed strict lualatex portability check:\n{tail}"
+                strict_dual += 1
             compiled += 1
 
-    return True, f"{compiled}/{len(CANONICAL_PAPERS)} Hexagon ZIPs compiled cleanly via pdflatex+bibtex (0 .bbl)"
+    return (
+        True,
+        f"{compiled}/{len(CANONICAL_PAPERS)} Hexagon ZIPs compiled cleanly via pdflatex+bibtex (0 .bbl, "
+        f"zero-unsafe formatting ceilings enforced, {strict_dual} dual-engine lualatex PASS)",
+    )
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

@@ -21,6 +21,7 @@ import hashlib
 import json
 import math
 import pathlib
+import struct
 import subprocess
 import tempfile
 from typing import Dict, List, Tuple
@@ -851,6 +852,321 @@ def gate_p1_keyed_rct() -> Tuple[bool, Dict[str, object]]:
     }
 
 
+def _f32(x: float) -> float:
+    """Round a Python float strictly to IEEE-754 binary32 (FP32)."""
+    return struct.unpack("<f", struct.pack("<f", float(x)))[0]
+
+
+def gate_d5_differential_fp32_and_controls(
+    res_r1: Dict[str, object],
+    res_r2: Dict[str, object],
+) -> Tuple[bool, Dict[str, object]]:
+    """Gate D5: Differential integrators, 1,024-triad FP32 factored kernel, control matrix, & Thm 4.2 scaling."""
+    # 1. 4th-order Forest-Ruth symplectic integrator on free Kepler orbit (q = 0)
+    cbrt2 = 2.0 ** (1.0 / 3.0)
+    th_fr = 1.0 / (2.0 - cbrt2)
+    c_fr = (0.5 * th_fr, 0.5 * (1.0 - th_fr), 0.5 * (1.0 - th_fr), 0.5 * th_fr)
+    d_fr = (th_fr, 1.0 - 2.0 * th_fr, th_fr, 0.0)
+
+    e0 = 0.20
+    mu = 1.0
+    x, y = 1.0 - e0, 0.0
+    vx, vy = 0.0, math.sqrt((1.0 + e0) / (1.0 - e0))
+    e_init = 0.5 * (vx * vx + vy * vy) - mu / math.hypot(x, y)
+    lz_init = x * vy - y * vx
+    steps_orb = 2000
+    dt = 2.0 * math.pi / steps_orb
+    fr_max_de = 0.0
+    fr_max_dlz = 0.0
+    for _ in range(5 * steps_orb):
+        for j in range(4):
+            x += c_fr[j] * dt * vx
+            y += c_fr[j] * dt * vy
+            if d_fr[j] != 0.0:
+                r2 = x * x + y * y
+                inv_r3 = 1.0 / (r2 * math.sqrt(r2))
+                vx += d_fr[j] * dt * (-mu * x * inv_r3)
+                vy += d_fr[j] * dt * (-mu * y * inv_r3)
+        ev = 0.5 * (vx * vx + vy * vy) - mu / math.hypot(x, y)
+        lv = x * vy - y * vx
+        fr_max_de = max(fr_max_de, abs(ev - e_init))
+        fr_max_dlz = max(fr_max_dlz, abs(lv - lz_init))
+    fr_end_de = abs((0.5 * (vx * vx + vy * vy) - mu / math.hypot(x, y)) - e_init)
+    fr_kepler_ok = (fr_max_de < 1e-8) and (fr_end_de < 1e-11) and (fr_max_dlz < 1e-12)
+
+    # 2. 1,024-triad IEEE-754 FP32 naive subtraction vs 2nd-order factored multiplicative kernel
+    #    Exact identity eliminating BOTH O(1) and O(eps) sum(u_a)=0 cancellation:
+    #      g(s) = s*(1+a+a^2)/((1+s)*(1+a)), a=(1+s)^(-1/2)
+    #      g(s) - 3/2*s = -s^2*(2*a + 1 + 3*(1+s)*(1+a)^2)/(2*(1+s)^2*(1+a)^2)
+    beta_q50 = math.asin(0.5)
+    c_b50 = math.cos(0.5 * beta_q50)
+    s_b50 = math.sin(0.5 * beta_q50)
+    rt2 = math.sqrt(2.0)
+    rt6 = math.sqrt(6.0)
+    fp32_wipeouts = 0
+    fp32_max_naive_relerr = 0.0
+    fp32_max_factored_relerr = 0.0
+    for k in range(1024):
+        eps = 10.0 ** (-5.0 + 4.0 * k / 1023.0)
+        th = 2.0 * math.pi * k / 1024.0
+        z1x = rt2 * c_b50 * math.cos(th)
+        z1y = rt2 * c_b50 * math.sin(th)
+        z2x = rt2 * s_b50 * math.cos(-th)
+        z2y = rt2 * s_b50 * math.sin(-th)
+        c1x, c1y = z1x / rt2, z1y / rt2
+        c2x, c2y = z2x / rt6, z2y / rt6
+        rhos = (
+            (eps * (c1x + c2x), eps * (c1y + c2y)),
+            (eps * (-c1x + c2x), eps * (-c1y + c2y)),
+            (eps * (-2.0 * c2x), eps * (-2.0 * c2y)),
+        )
+        # FP64 exact oracle
+        ex = ey = 0.0
+        for rx0, ry0 in rhos:
+            s64 = 2.0 * rx0 + (rx0 * rx0 + ry0 * ry0)
+            al64 = 1.0 / math.sqrt(1.0 + s64)
+            g64 = s64 * (1.0 + al64 + al64 * al64) / ((1.0 + s64) * (1.0 + al64))
+            ex += -(-g64 + ((1.0 + s64) ** -1.5) * rx0) / 3.0
+            ey += -(((1.0 + s64) ** -1.5) * ry0) / 3.0
+        en = math.hypot(ex, ey)
+
+        # FP32 naive subtraction
+        nx = _f32(0.0)
+        ny = _f32(0.0)
+        for rx0, ry0 in rhos:
+            rx = _f32(_f32(1.0) + _f32(rx0))
+            ry = _f32(ry0)
+            r2 = _f32(_f32(rx * rx) + _f32(ry * ry))
+            inv_r = _f32(1.0 / math.sqrt(r2))
+            inv_r3 = _f32(_f32(inv_r * inv_r) * inv_r)
+            nx = _f32(nx - _f32(rx * inv_r3))
+            ny = _f32(ny - _f32(ry * inv_r3))
+        nx = _f32(_f32(nx / _f32(3.0)) - _f32(-1.0))
+        ny = _f32(ny / _f32(3.0))
+
+        # FP32 2nd-order factored multiplicative cancellation-free kernel
+        fx = _f32(0.0)
+        fy = _f32(0.0)
+        for rx0, ry0 in rhos:
+            rx = _f32(rx0)
+            ry = _f32(ry0)
+            v = _f32(_f32(rx * rx) + _f32(ry * ry))
+            s = _f32(_f32(_f32(2.0) * rx) + v)
+            one_s = _f32(_f32(1.0) + s)
+            al = _f32(1.0 / math.sqrt(one_s))
+            one_a = _f32(_f32(1.0) + al)
+            denom = _f32(one_s * one_a)
+            g = _f32(_f32(s * _f32(_f32(1.0) + _f32(al + _f32(al * al)))) / denom)
+            num2 = _f32(
+                _f32(_f32(2.0) * al + _f32(1.0))
+                + _f32(_f32(3.0) * _f32(one_s * _f32(one_a * one_a)))
+            )
+            g_rem = _f32(-_f32(_f32(s * s) * num2) / _f32(_f32(2.0) * _f32(denom * denom)))
+            fx = _f32(fx + _f32(_f32(_f32(1.5) * v + g_rem) + _f32(g * rx)))
+            fy = _f32(fy + _f32(g * ry))
+        fx = _f32(fx / _f32(3.0))
+        fy = _f32(fy / _f32(3.0))
+
+        rn = math.hypot(nx - ex, ny - ey) / en
+        rf = math.hypot(fx - ex, fy - ey) / en
+        if rn >= 0.5:
+            fp32_wipeouts += 1
+        fp32_max_naive_relerr = max(fp32_max_naive_relerr, rn)
+        fp32_max_factored_relerr = max(fp32_max_factored_relerr, rf)
+    fp32_ok = (
+        fp32_wipeouts >= 250
+        and fp32_max_naive_relerr > 10.0
+        and fp32_max_factored_relerr < 5e-4
+    )
+
+    # 3. Naive autonomous separable Forest-Ruth vs non-autonomous RK4 on active R1 shape pumping
+    span = 0.04
+    m_tot = 3.0
+    r_j_r1 = math.sqrt(2.0) * span
+
+    def r1_accel(px: float, py: float, pvx: float, pvy: float) -> Tuple[float, float]:
+        rm = math.hypot(px, py)
+        th_orb = math.atan2(py, px)
+        v_rad = (px * pvx + py * pvy) / rm
+        q_signed = -0.85 * math.tanh(8.0 * v_rad)
+        q_abs = abs(q_signed)
+        beta = math.pi - math.asin(max(1e-12, q_abs))
+        if q_signed >= 0.0:
+            th0, chi = th_orb, math.pi
+        else:
+            th0, chi = th_orb + 0.5 * math.pi, 0.0
+        rhos = g4n_chart(th0, beta, chi, r_j=r_j_r1)
+        ax = ay = 0.0
+        for rk in rhos:
+            rx = px + rk.real
+            ry = py + rk.imag
+            d2 = rx * rx + ry * ry
+            inv3 = 1.0 / (d2 * math.sqrt(d2))
+            ax += -mu * rx * inv3 / 3.0
+            ay += -mu * ry * inv3 / 3.0
+        return ax, ay
+
+    def run_r1_de(use_forest_ruth: bool, steps_per_orb: int) -> float:
+        hx, hy = 1.0 - e0, 0.0
+        hvx, hvy = 0.0, math.sqrt((1.0 + e0) / (1.0 - e0))
+        hdt = 2.0 * math.pi / steps_per_orb
+        for _ in range(5 * steps_per_orb):
+            if use_forest_ruth:
+                for j in range(4):
+                    hx += c_fr[j] * hdt * hvx
+                    hy += c_fr[j] * hdt * hvy
+                    if d_fr[j] != 0.0:
+                        ax, ay = r1_accel(hx, hy, hvx, hvy)
+                        hvx += d_fr[j] * hdt * ax
+                        hvy += d_fr[j] * hdt * ay
+            else:
+                ax1, ay1 = r1_accel(hx, hy, hvx, hvy)
+                vx2, vy2 = hvx + 0.5 * hdt * ax1, hvy + 0.5 * hdt * ay1
+                ax2, ay2 = r1_accel(hx + 0.5 * hdt * hvx, hy + 0.5 * hdt * hvy, vx2, vy2)
+                vx3, vy3 = hvx + 0.5 * hdt * ax2, hvy + 0.5 * hdt * ay2
+                ax3, ay3 = r1_accel(hx + 0.5 * hdt * vx2, hy + 0.5 * hdt * vy2, vx3, vy3)
+                vx4, vy4 = hvx + hdt * ax3, hvy + hdt * ay3
+                ax4, ay4 = r1_accel(hx + hdt * vx3, hy + hdt * vy3, vx4, vy4)
+                hx += (hdt / 6.0) * (hvx + 2.0 * vx2 + 2.0 * vx3 + vx4)
+                hy += (hdt / 6.0) * (hvy + 2.0 * vy2 + 2.0 * vy3 + vy4)
+                hvx += (hdt / 6.0) * (ax1 + 2.0 * ax2 + 2.0 * ax3 + ax4)
+                hvy += (hdt / 6.0) * (ay1 + 2.0 * ay2 + 2.0 * ay3 + ay4)
+        return (0.5 * (hvx * hvx + hvy * hvy) - mu / math.hypot(hx, hy) - e_init) * m_tot
+
+    de_rk4_ref = float(res_r1["triad_ecc_e020"]["dE_osc"])  # type: ignore[index]
+    de_rk4_coarse = run_r1_de(False, 400)
+    de_fr_coarse = run_r1_de(True, 400)
+    rk4_coarse_err = abs(de_rk4_coarse - de_rk4_ref)
+    fr_coarse_err = abs(de_fr_coarse - de_rk4_ref)
+    fr_degradation_ratio = fr_coarse_err / max(1e-15, rk4_coarse_err)
+    splitting_classified_ok = (rk4_coarse_err < 1e-6) and (fr_coarse_err > 5e-5) and (fr_degradation_ratio > 1000.0)
+
+    # 4 & 5. Control matrix: 2-mass Landis tumble vs 3-mass stability & raw vs L=0 J2 control subtraction
+    landis_tumble_deg = float(res_r1["landis_2mass_unassisted"]["max_tumble_deg"])  # type: ignore[index]
+    triad_max_dj = float(res_r1["triad_ecc_e020"]["max_dJ_tot"])  # type: ignore[index]
+    raw_di_deg = float(res_r2["oblate_L04_triad"]["i_end_deg"]) - 45.0  # type: ignore[index]
+    sub_di_mdeg = float(res_r2["subtracted_di_shape_deg"]) * 1e3
+    oblateness_bias_frac = abs(raw_di_deg - sub_di_mdeg * 1e-3) / max(1e-12, abs(raw_di_deg))
+    controls_ok = (
+        landis_tumble_deg > 1000.0
+        and triad_max_dj < 1e-11
+        and oblateness_bias_frac > 0.95
+        and (-21.11 < sub_di_mdeg < -21.09)
+    )
+
+    # 6. Empirical Theorem 4.2 perturbed-orbit positive-gain & O(delta_p^2)/O(delta_p^3) scaling check
+    def run_thm42(l_val: float) -> Tuple[float, float, float, float]:
+        ec = 0.25
+        q0 = 0.50
+        r_p = 1.0 - ec
+        r_j_l = math.sqrt(2.0) * l_val
+        xr, yr = r_p, 0.0
+        vxr, vyr = 0.0, math.sqrt((1.0 + ec) / (1.0 - ec))
+        xa, ya, vxa, vya = xr, yr, vxr, vyr
+        e_start = 0.5 * (vxr * vxr + vyr * vyr) - mu / math.hypot(xr, yr)
+        n_steps = 2000
+        h = 2.0 * math.pi / n_steps
+
+        def rhs(st: Tuple[float, ...]) -> Tuple[float, ...]:
+            x0, y0, vx0, vy0, x1, y1, vx1, vy1 = st
+            r2_0 = x0 * x0 + y0 * y0
+            inv3_0 = 1.0 / (r2_0 * math.sqrt(r2_0))
+            a0x, a0y = -mu * x0 * inv3_0, -mu * y0 * inv3_0
+            nu0 = math.atan2(y0, x0)
+            q_signed = -q0 * math.sin(nu0)
+            beta = math.pi - math.asin(max(1e-12, abs(q_signed)))
+            th0, chi = (nu0, math.pi) if q_signed >= 0.0 else (nu0 + 0.5 * math.pi, 0.0)
+            rhos = g4n_chart(th0, beta, chi, r_j=r_j_l)
+            a1x = a1y = 0.0
+            for rk in rhos:
+                px, py = x1 + rk.real, y1 + rk.imag
+                d2 = px * px + py * py
+                inv3 = 1.0 / (d2 * math.sqrt(d2))
+                a1x += -mu * px * inv3 / 3.0
+                a1y += -mu * py * inv3 / 3.0
+            return (vx0, vy0, a0x, a0y, vx1, vy1, a1x, a1y)
+
+        max_dr = 0.0
+        for _ in range(n_steps):
+            st = (xr, yr, vxr, vyr, xa, ya, vxa, vya)
+            k1 = rhs(st)
+            k2 = rhs(tuple(st[i] + 0.5 * h * k1[i] for i in range(8)))
+            k3 = rhs(tuple(st[i] + 0.5 * h * k2[i] for i in range(8)))
+            k4 = rhs(tuple(st[i] + h * k3[i] for i in range(8)))
+            xr, yr, vxr, vyr, xa, ya, vxa, vya = tuple(
+                st[i] + (h / 6.0) * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]) for i in range(8)
+            )
+            max_dr = max(max_dr, math.hypot(xa - xr, ya - yr))
+        e_end = 0.5 * (vxa * vxa + vya * vya) - mu / math.hypot(xa, ya)
+        de_act = e_end - e_start
+        kappa_sm = 3.0 * math.pi * q0 * ec * (4.0 + ec * ec) / (16.0 * ((1.0 + ec) ** 3))
+        delta_p = math.sqrt(2.0) * l_val / r_p
+        de_pred = kappa_sm * (delta_p ** 2) * (mu / r_p)
+        return de_act, de_pred, -0.5 / e_end, max_dr
+
+    de_act_1, de_pred_1, a_end_1, max_dr_1 = run_thm42(0.01)
+    de_act_2, de_pred_2, a_end_2, max_dr_2 = run_thm42(0.005)
+    rel_1 = abs(de_act_1 - de_pred_1) / de_pred_1
+    rel_2 = abs(de_act_2 - de_pred_2) / de_pred_2
+    dr_scale_ratio = max_dr_1 / max_dr_2
+    rel_halving_ratio = rel_1 / rel_2
+    thm42_ok = (
+        de_act_1 >= 0.5 * de_pred_1 > 0.0
+        and de_act_2 >= 0.5 * de_pred_2 > 0.0
+        and a_end_1 > 1.0
+        and a_end_2 > 1.0
+        and (3.8 <= dr_scale_ratio <= 4.2)
+        and (1.9 <= rel_halving_ratio <= 2.2)
+    )
+
+    ok = fr_kepler_ok and fp32_ok and splitting_classified_ok and controls_ok and thm42_ok
+    return ok, {
+        "forest_ruth_kepler_q0": {
+            "status": "AGREES" if fr_kepler_ok else "DISAGREES",
+            "max_dE": fr_max_de,
+            "end_dE": fr_end_de,
+            "max_dLz": fr_max_dlz,
+        },
+        "fp32_1024_triads_cancellation": {
+            "triads": 1024,
+            "eps_range": [1e-5, 1e-1],
+            "naive_status": "DISAGREES" if fp32_wipeouts >= 250 else "UNEXPECTED",
+            "factored_status": "FIXED" if fp32_max_factored_relerr < 5e-4 else "FAIL",
+            "naive_wipeout_count": fp32_wipeouts,
+            "max_naive_relerr": fp32_max_naive_relerr,
+            "max_factored_f32_relerr": fp32_max_factored_relerr,
+        },
+        "forest_ruth_vs_rk4_r1_splitting": {
+            "status": "DISAGREES_AND_CLASSIFIED" if splitting_classified_ok else "UNEXPECTED",
+            "steps_per_orb_coarse": 400,
+            "rk4_coarse_err": rk4_coarse_err,
+            "forest_ruth_coarse_err": fr_coarse_err,
+            "degradation_factor": fr_degradation_ratio,
+        },
+        "control_matrix": {
+            "two_mass_landis_max_tumble_deg": landis_tumble_deg,
+            "three_mass_triad_max_dJ_tot": triad_max_dj,
+            "j2_raw_di_deg": raw_di_deg,
+            "j2_subtracted_di_mdeg": sub_di_mdeg,
+            "j2_oblateness_bias_fraction": oblateness_bias_frac,
+        },
+        "theorem_4_2_empirical_scaling": {
+            "L1": 0.01,
+            "L2": 0.005,
+            "L1_dE_act": de_act_1,
+            "L1_dE_pred": de_pred_1,
+            "L1_a_end": a_end_1,
+            "L1_max_dR": max_dr_1,
+            "L2_dE_act": de_act_2,
+            "L2_dE_pred": de_pred_2,
+            "L2_a_end": a_end_2,
+            "L2_max_dR": max_dr_2,
+            "max_dR_scaling_ratio_L1_over_L2": dr_scale_ratio,
+            "gain_relerr_halving_ratio_L1_over_L2": rel_halving_ratio,
+        },
+    }
+
+
 def compile_standalone_tikz(tex_body: str, out_pdf: pathlib.Path) -> None:
     """Compile a standalone TikZ/PGFPlots PDF with zero local path metadata."""
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
@@ -875,14 +1191,16 @@ def build_figures(
     j2_trace: List[Tuple[float, float, float, float]],
     g4_curve: List[Tuple[float, float, float, float, float]],
 ) -> None:
-    """Compile all 3 publication vector PDF figures directly from live computed data."""
-    preamble = r"""\documentclass[border=3pt]{standalone}
+    """Compile all 3 publication vector PDF-1.4 figures (0 ObjStm, 0 metadata leaks) from live data."""
+    preamble = r"""\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[border=3pt]{standalone}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{amsmath,amssymb}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
-\pdfinfo{/Producer () /Creator ()}
+\ifdefined\pdfinfo\pdfinfo{/Producer () /Creator ()}\fi
 \begin{document}
 """
 
@@ -1016,7 +1334,7 @@ def build_figures(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Horizon Synthesis Piece I open reproducible verifier & figure generator")
-    parser.add_argument("--check-only", action="store_true", help="Run all 7 gates without overwriting JSON/MANIFEST/figures")
+    parser.add_argument("--check-only", action="store_true", help="Run all 8 gates without overwriting JSON/MANIFEST/figures")
     parser.add_argument("--no-figs", action="store_true", help="Skip TikZ/PGFPlots PDF figure regeneration")
     args = parser.parse_args()
 
@@ -1031,6 +1349,7 @@ def main() -> int:
     ok_r2, res_r2, j2_trace = gate_r2_3d_j2_with_l0_control()
     ok_d4, res_d4, g4_curve = gate_d4_theorem_g4_and_hardware()
     ok_p1, res_p1 = gate_p1_keyed_rct()
+    ok_d5, res_d5 = gate_d5_differential_fp32_and_controls(res_r1, res_r2)
 
     if not args.check_only and not args.no_figs:
         build_figures(fig_dir, g1_curve, k9_curve, j2_trace, g4_curve)
@@ -1043,9 +1362,10 @@ def main() -> int:
         "R2_3d_j2_with_L0_control": ok_r2,
         "D4_theorem_G4_mechanical_hub": ok_d4,
         "P1_keyed_SplitMix64_RCT": ok_p1,
+        "D5_differential_fp32_and_controls": ok_d5,
     }
     payload = {
-        "schema_version": "1.1.0",
+        "schema_version": "1.2.0",
         "piece": "Horizon Synthesis Piece I (WP030 + WP031)",
         "conventions": {
             "R_E_m": R_E,
@@ -1062,6 +1382,7 @@ def main() -> int:
             "R2": res_r2,
             "D4": res_d4,
             "P1": res_p1,
+            "D5": res_d5,
         },
     }
     json_bytes = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
@@ -1081,6 +1402,10 @@ def main() -> int:
     print(f"  R2 J2 L=0 i_end={res_r2['oblate_L0_control']['i_end_deg']:.4f} deg vs L=0.04 i_end={res_r2['oblate_L04_triad']['i_end_deg']:.4f} deg (subtracted di_shape={res_r2['subtracted_di_shape_deg']*1e3:+.3f} mdeg, dp_shape={res_r2['subtracted_dp_shape']:+.6f})")
     print(f"  D4 canon r_eq={res_d4['r_eq_canon_km']:.3f} km, P_orb={res_d4['p_orb_full_canon_W']:.2f} W, P_heat_elec(q=0.5)={res_d4['q50_p_heat_elec_canon_W']:.2f} W vs mech_hub={res_d4['q50_p_heat_mech_hub_canon_W']:.2f} W (floor={res_d4['i0_invariant_floor_ratio']:.4f}x, all_orbit_min={res_d4['corollary_6_2_universal_all_orbit_floor']:.4f}x at e*={res_d4['corollary_6_2_e_g4_min']:.6f})")
     print(f"  P1 RCT: {res_p1['passed']}/{res_p1['trials']} digest={res_p1['final_digest']} xor={res_p1['seam_xor_hex']} fnv={res_p1['seam_fnv1a64_hex']}")
+    fp32 = res_d5["fp32_1024_triads_cancellation"]
+    spl = res_d5["forest_ruth_vs_rk4_r1_splitting"]
+    t42 = res_d5["theorem_4_2_empirical_scaling"]
+    print(f"  D5 Differential: FR(q=0) max_dE={res_d5['forest_ruth_kepler_q0']['max_dE']:.2e}, FP32(1024) naive_wipeouts={fp32['naive_wipeout_count']}/1024 factored_max_relerr={fp32['max_factored_f32_relerr']:.3e}, FR/RK4 splitting={spl['degradation_factor']:.1f}x, Thm4.2 dR_ratio={t42['max_dR_scaling_ratio_L1_over_L2']:.3f} relerr_ratio={t42['gain_relerr_halving_ratio_L1_over_L2']:.3f}")
     return 0 if all(gates.values()) else 1
 
 

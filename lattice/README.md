@@ -18,14 +18,16 @@ Every verification artifact and execution cell carries a monotonic security labe
 
 ## Guarantees
 
-1. **No skip-promotion or downgrade:** Compile-time Rust typestate + runtime policy enforce `dst.rank ∈ {src.rank, src.rank + 1}` (`L0 -> L3`, `L0 -> L4`, and `L4 -> L1` are rejected).
-2. **Immutable SHA-256 Content-Addressed Store (CAS):** Pure-Rust FIPS 180-4 SHA-256 seals inputs and outputs into Merkle receipts before and after execution, detecting any tampering or drift.
-3. **Zero credential leakage into child verifiers:** Every cell executes via `Command::env_clear()` with a minimal allowlist (`PATH`, `HOME`, `TMPDIR`), plus `bwrap --unshare-net --clearenv` where available.
-4. **4-Plane Bit-Exact Seam Parity:** `SplitMix64` + `FNV-1a64` digest over all `25` lattice pairs + `11` adversarial traps matches Lean 4, Dual-Compiler C++20, Pure Rust, and Python (`xor=0xf0347f820963301c`, `fnv=0x79da1ec063e2de76`).
+1. **No skip-promotion or downgrade:** Compile-time Rust typestate + runtime policy enforce `dst.rank ∈ {src.rank, src.rank + 1}` (`L0 -> L3`, `L0 -> L4`, and `L4 -> L1` are rejected; `6/6` adversarial traps).
+2. **Zero-Copy Streaming SHA-256 CAS (`0 B` hash-copy heap):** Fixed 64-byte stack-block streaming FIPS 180-4 `Sha256Hasher` eliminates whole-buffer `to_vec()` heap copies (`4.0 MiB` saved per `4 MiB` artifact; `~140–200 MB/s` in release builds, bit-exact NIST test vectors across chunk sizes `{1, 7, 13, 63, 64, 65}`) and seals workspace artifacts into an immutable Merkle receipt.
+3. **Native Zero-Unsafe Paper Formatting Safety Gate (`L0 -> L1`):** `audit_tex_safety` + `audit_pdf_safety` + `CasStore::promote_paper_l0_to_l1` reject `\write18`, `\input{|`, `\openin`/`\openout`, `\immediate\write`, `\includesvg`, unguarded `\pdfinfo`, `xurl`/`\nolinkurl`, non-ASCII, active PDF objects (`/JavaScript`, `/JS`, `/OpenAction`, `/AA`, `/Launch`, `/RichMedia`, `/EmbeddedFile`, `/XFA`, `/SubmitForm`, `/GoToR`), local paths, Trojan-Source Unicode, and strict `/ObjStm` streams before promotion.
+4. **Zero credential leakage into child verifiers:** Every cell executes via `Command::env_clear()` with a minimal allowlist (`PATH`, `HOME`, `TMPDIR`), escalating to capability-scoped `bwrap --clearenv --unshare-net` sandboxing wherever `bubblewrap` is available.
+5. **4-Plane Bit-Exact Seam Parity:** `SplitMix64` + `FNV-1a64` digest over all `25` lattice pairs + `11` adversarial traps matches Lean 4, Dual-Compiler C++20, Pure Rust, and Python (`xor=0xf0347f820963301c`, `fnv=0x79da1ec063e2de76`).
 
 ## Usage
 
 ```bash
 RUSTFLAGS="-F unsafe_code -D warnings" cargo test --release --manifest-path lattice/Cargo.toml
-RUSTFLAGS="-F unsafe_code -D warnings" cargo run --release --manifest-path lattice/Cargo.toml -- --self-test
+RUSTFLAGS="-F unsafe_code -D warnings" cargo run --release --manifest-path lattice/Cargo.toml -- \
+  --self-test --benchmark --attest-paper papers/horizon_synthesis/piece1_propulsion_hardware
 ```

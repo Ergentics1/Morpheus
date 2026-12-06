@@ -921,3 +921,275 @@ pub fn gate_p1() -> P1Result {
         seam_fnv,
     }
 }
+
+#[derive(Debug)]
+pub struct D5Result {
+    pub pass: bool,
+    pub fr_kepler_max_de: f64,
+    pub fr_kepler_max_dlz: f64,
+    pub fp32_naive_wipeouts: usize,
+    pub fp32_max_naive_relerr: f64,
+    pub fp32_max_factored_relerr: f64,
+    pub r1_rk4_coarse_err: f64,
+    pub r1_fr_coarse_err: f64,
+    pub r1_fr_degradation: f64,
+    pub thm42_dr_scale_ratio: f64,
+    pub thm42_relerr_halving_ratio: f64,
+}
+
+pub fn gate_d5() -> D5Result {
+    let cbrt2 = 2.0_f64.cbrt();
+    let th_fr = 1.0 / (2.0 - cbrt2);
+    let c_fr = [0.5 * th_fr, 0.5 * (1.0 - th_fr), 0.5 * (1.0 - th_fr), 0.5 * th_fr];
+    let d_fr = [th_fr, 1.0 - 2.0 * th_fr, th_fr, 0.0];
+
+    // 1. Forest-Ruth 4th-order symplectic on free Kepler (q = 0)
+    let e0 = 0.20_f64;
+    let mu = 1.0_f64;
+    let (mut x, mut y) = (1.0 - e0, 0.0_f64);
+    let (mut vx, mut vy) = (0.0_f64, ((1.0 + e0) / (1.0 - e0)).sqrt());
+    let e_init = 0.5 * (vx * vx + vy * vy) - mu / x.hypot(y);
+    let lz_init = x * vy - y * vx;
+    let steps_orb = 2000usize;
+    let dt = 2.0 * PI / (steps_orb as f64);
+    let (mut fr_max_de, mut fr_max_dlz) = (0.0_f64, 0.0_f64);
+    for _ in 0..(5 * steps_orb) {
+        for j in 0..4 {
+            x += c_fr[j] * dt * vx;
+            y += c_fr[j] * dt * vy;
+            if d_fr[j] != 0.0 {
+                let r2 = x * x + y * y;
+                let inv3 = 1.0 / (r2 * r2.sqrt());
+                vx += d_fr[j] * dt * (-mu * x * inv3);
+                vy += d_fr[j] * dt * (-mu * y * inv3);
+            }
+        }
+        let ev = 0.5 * (vx * vx + vy * vy) - mu / x.hypot(y);
+        let lv = x * vy - y * vx;
+        fr_max_de = fr_max_de.max((ev - e_init).abs());
+        fr_max_dlz = fr_max_dlz.max((lv - lz_init).abs());
+    }
+    let fr_end_de = ((0.5 * (vx * vx + vy * vy) - mu / x.hypot(y)) - e_init).abs();
+    let fr_kepler_ok = fr_max_de < 1e-8 && fr_end_de < 1e-11 && fr_max_dlz < 1e-12;
+
+    // 2. 1,024-triad native f32 naive subtraction vs 2nd-order factored multiplicative kernel
+    let beta_q50 = 0.5_f64.asin();
+    let c_b50 = (0.5 * beta_q50).cos();
+    let s_b50 = (0.5 * beta_q50).sin();
+    let rt2 = 2.0_f64.sqrt();
+    let rt6 = 6.0_f64.sqrt();
+    let mut fp32_wipeouts = 0usize;
+    let mut fp32_max_naive = 0.0_f64;
+    let mut fp32_max_fact = 0.0_f64;
+    for k in 0..1024usize {
+        let eps = 10.0_f64.powf(-5.0 + 4.0 * (k as f64) / 1023.0);
+        let th = 2.0 * PI * (k as f64) / 1024.0;
+        let (z1x, z1y) = (rt2 * c_b50 * th.cos(), rt2 * c_b50 * th.sin());
+        let (z2x, z2y) = (rt2 * s_b50 * (-th).cos(), rt2 * s_b50 * (-th).sin());
+        let (c1x, c1y) = (z1x / rt2, z1y / rt2);
+        let (c2x, c2y) = (z2x / rt6, z2y / rt6);
+        let rhos = [
+            (eps * (c1x + c2x), eps * (c1y + c2y)),
+            (eps * (-c1x + c2x), eps * (-c1y + c2y)),
+            (eps * (-2.0 * c2x), eps * (-2.0 * c2y)),
+        ];
+        let (mut ex, mut ey) = (0.0_f64, 0.0_f64);
+        for &(rx0, ry0) in &rhos {
+            let s64 = 2.0 * rx0 + (rx0 * rx0 + ry0 * ry0);
+            let al64 = 1.0 / (1.0 + s64).sqrt();
+            let g64 = s64 * (1.0 + al64 + al64 * al64) / ((1.0 + s64) * (1.0 + al64));
+            let inv3 = (1.0 + s64).powf(-1.5);
+            ex += -(-g64 + inv3 * rx0) / 3.0;
+            ey += -(inv3 * ry0) / 3.0;
+        }
+        let en = ex.hypot(ey);
+
+        // Native f32 naive subtraction
+        let (mut nx, mut ny) = (0.0_f32, 0.0_f32);
+        for &(rx0, ry0) in &rhos {
+            let rx = 1.0_f32 + (rx0 as f32);
+            let ry = ry0 as f32;
+            let r2 = rx * rx + ry * ry;
+            let inv_r = 1.0_f32 / r2.sqrt();
+            let inv_r3 = inv_r * inv_r * inv_r;
+            nx -= rx * inv_r3;
+            ny -= ry * inv_r3;
+        }
+        nx = nx / 3.0_f32 - (-1.0_f32);
+        ny /= 3.0_f32;
+
+        // Native f32 2nd-order factored multiplicative kernel
+        let (mut fx, mut fy) = (0.0_f32, 0.0_f32);
+        for &(rx0, ry0) in &rhos {
+            let rx = rx0 as f32;
+            let ry = ry0 as f32;
+            let v = rx * rx + ry * ry;
+            let s = 2.0_f32 * rx + v;
+            let one_s = 1.0_f32 + s;
+            let al = 1.0_f32 / one_s.sqrt();
+            let one_a = 1.0_f32 + al;
+            let denom = one_s * one_a;
+            let g = s * (1.0_f32 + al + al * al) / denom;
+            let num2 = (2.0_f32 * al + 1.0_f32) + 3.0_f32 * one_s * one_a * one_a;
+            let g_rem = -(s * s * num2) / (2.0_f32 * denom * denom);
+            fx += (1.5_f32 * v + g_rem) + g * rx;
+            fy += g * ry;
+        }
+        fx /= 3.0_f32;
+        fy /= 3.0_f32;
+
+        let rn = ((nx as f64) - ex).hypot((ny as f64) - ey) / en;
+        let rf = ((fx as f64) - ex).hypot((fy as f64) - ey) / en;
+        if rn >= 0.5 {
+            fp32_wipeouts += 1;
+        }
+        fp32_max_naive = fp32_max_naive.max(rn);
+        fp32_max_fact = fp32_max_fact.max(rf);
+    }
+    let fp32_ok = fp32_wipeouts >= 250 && fp32_max_naive > 10.0 && fp32_max_fact < 5e-4;
+
+    // 3. Separable Forest-Ruth vs non-autonomous RK4 on active R1 shape pumping
+    let r_j_r1 = rt2 * 0.04;
+    let r1_accel = |px: f64, py: f64, pvx: f64, pvy: f64| -> (f64, f64) {
+        let rm = px.hypot(py);
+        let th_orb = py.atan2(px);
+        let v_rad = (px * pvx + py * pvy) / rm;
+        let q_signed = -0.85 * (8.0 * v_rad).tanh();
+        let beta = PI - q_signed.abs().max(1e-12).asin();
+        let (th0, chi) = if q_signed >= 0.0 {
+            (th_orb, PI)
+        } else {
+            (th_orb + 0.5 * PI, 0.0)
+        };
+        let rhos = g4n_chart(th0, beta, chi, r_j_r1);
+        let (mut ax, mut ay) = (0.0_f64, 0.0_f64);
+        for rk in &rhos {
+            let rx = px + rk.re;
+            let ry = py + rk.im;
+            let d2 = rx * rx + ry * ry;
+            let inv3 = 1.0 / (d2 * d2.sqrt());
+            ax += -mu * rx * inv3 / 3.0;
+            ay += -mu * ry * inv3 / 3.0;
+        }
+        (ax, ay)
+    };
+    let run_r1_de = |use_fr: bool, steps_per_orb: usize| -> f64 {
+        let (mut hx, mut hy) = (1.0 - e0, 0.0_f64);
+        let (mut hvx, mut hvy) = (0.0_f64, ((1.0 + e0) / (1.0 - e0)).sqrt());
+        let hdt = 2.0 * PI / (steps_per_orb as f64);
+        for _ in 0..(5 * steps_per_orb) {
+            if use_fr {
+                for j in 0..4 {
+                    hx += c_fr[j] * hdt * hvx;
+                    hy += c_fr[j] * hdt * hvy;
+                    if d_fr[j] != 0.0 {
+                        let (ax, ay) = r1_accel(hx, hy, hvx, hvy);
+                        hvx += d_fr[j] * hdt * ax;
+                        hvy += d_fr[j] * hdt * ay;
+                    }
+                }
+            } else {
+                let (ax1, ay1) = r1_accel(hx, hy, hvx, hvy);
+                let (vx2, vy2) = (hvx + 0.5 * hdt * ax1, hvy + 0.5 * hdt * ay1);
+                let (ax2, ay2) = r1_accel(hx + 0.5 * hdt * hvx, hy + 0.5 * hdt * hvy, vx2, vy2);
+                let (vx3, vy3) = (hvx + 0.5 * hdt * ax2, hvy + 0.5 * hdt * ay2);
+                let (ax3, ay3) = r1_accel(hx + 0.5 * hdt * vx2, hy + 0.5 * hdt * vy2, vx3, vy3);
+                let (vx4, vy4) = (hvx + hdt * ax3, hvy + hdt * ay3);
+                let (ax4, ay4) = r1_accel(hx + hdt * vx3, hy + hdt * vy3, vx4, vy4);
+                hx += (hdt / 6.0) * (hvx + 2.0 * vx2 + 2.0 * vx3 + vx4);
+                hy += (hdt / 6.0) * (hvy + 2.0 * vy2 + 2.0 * vy3 + vy4);
+                hvx += (hdt / 6.0) * (ax1 + 2.0 * ax2 + 2.0 * ax3 + ax4);
+                hvy += (hdt / 6.0) * (ay1 + 2.0 * ay2 + 2.0 * ay3 + ay4);
+            }
+        }
+        (0.5 * (hvx * hvx + hvy * hvy) - mu / hx.hypot(hy) - e_init) * 3.0
+    };
+    let de_rk4_ref = run_r1_de(false, 2000);
+    let r1_rk4_coarse_err = (run_r1_de(false, 400) - de_rk4_ref).abs();
+    let r1_fr_coarse_err = (run_r1_de(true, 400) - de_rk4_ref).abs();
+    let r1_fr_degradation = r1_fr_coarse_err / r1_rk4_coarse_err.max(1e-15);
+    let split_ok = r1_rk4_coarse_err < 1e-6 && r1_fr_coarse_err > 5e-5 && r1_fr_degradation > 1000.0;
+
+    // 4. Empirical Theorem 4.2 perturbed-orbit positive-gain & O(delta_p^2)/O(delta_p^3) scaling
+    let run_thm42 = |l_val: f64| -> (f64, f64, f64, f64) {
+        let ec = 0.25_f64;
+        let q0 = 0.50_f64;
+        let r_p = 1.0 - ec;
+        let r_j_l = rt2 * l_val;
+        let mut st = [r_p, 0.0, 0.0, ((1.0 + ec) / (1.0 - ec)).sqrt(), r_p, 0.0, 0.0, ((1.0 + ec) / (1.0 - ec)).sqrt()];
+        let e_start = 0.5 * (st[2] * st[2] + st[3] * st[3]) - mu / st[0].hypot(st[1]);
+        let n_steps = 2000usize;
+        let h = 2.0 * PI / (n_steps as f64);
+        let rhs = |s: &[f64; 8]| -> [f64; 8] {
+            let r2_0 = s[0] * s[0] + s[1] * s[1];
+            let inv3_0 = 1.0 / (r2_0 * r2_0.sqrt());
+            let (a0x, a0y) = (-mu * s[0] * inv3_0, -mu * s[1] * inv3_0);
+            let nu0 = s[1].atan2(s[0]);
+            let q_signed = -q0 * nu0.sin();
+            let beta = PI - q_signed.abs().max(1e-12).asin();
+            let (th0, chi) = if q_signed >= 0.0 { (nu0, PI) } else { (nu0 + 0.5 * PI, 0.0) };
+            let rhos = g4n_chart(th0, beta, chi, r_j_l);
+            let (mut a1x, mut a1y) = (0.0_f64, 0.0_f64);
+            for rk in &rhos {
+                let px = s[4] + rk.re;
+                let py = s[5] + rk.im;
+                let d2 = px * px + py * py;
+                let inv3 = 1.0 / (d2 * d2.sqrt());
+                a1x += -mu * px * inv3 / 3.0;
+                a1y += -mu * py * inv3 / 3.0;
+            }
+            [s[2], s[3], a0x, a0y, s[6], s[7], a1x, a1y]
+        };
+        let mut max_dr = 0.0_f64;
+        for _ in 0..n_steps {
+            let k1 = rhs(&st);
+            let mut s2 = [0.0; 8];
+            for i in 0..8 { s2[i] = st[i] + 0.5 * h * k1[i]; }
+            let k2 = rhs(&s2);
+            let mut s3 = [0.0; 8];
+            for i in 0..8 { s3[i] = st[i] + 0.5 * h * k2[i]; }
+            let k3 = rhs(&s3);
+            let mut s4 = [0.0; 8];
+            for i in 0..8 { s4[i] = st[i] + h * k3[i]; }
+            let k4 = rhs(&s4);
+            for i in 0..8 {
+                st[i] += (h / 6.0) * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]);
+            }
+            max_dr = max_dr.max((st[4] - st[0]).hypot(st[5] - st[1]));
+        }
+        let e_end = 0.5 * (st[6] * st[6] + st[7] * st[7]) - mu / st[4].hypot(st[5]);
+        let de_act = e_end - e_start;
+        let kappa_sm = 3.0 * PI * q0 * ec * (4.0 + ec * ec) / (16.0 * (1.0 + ec).powi(3));
+        let delta_p = rt2 * l_val / r_p;
+        let de_pred = kappa_sm * delta_p * delta_p * (mu / r_p);
+        (de_act, de_pred, -0.5 / e_end, max_dr)
+    };
+    let (da1, dp1, a1, dr1) = run_thm42(0.01);
+    let (da2, dp2, a2, dr2) = run_thm42(0.005);
+    let rel1 = (da1 - dp1).abs() / dp1;
+    let rel2 = (da2 - dp2).abs() / dp2;
+    let dr_ratio = dr1 / dr2;
+    let rel_ratio = rel1 / rel2;
+    let thm42_ok = da1 >= 0.5 * dp1
+        && dp1 > 0.0
+        && da2 >= 0.5 * dp2
+        && dp2 > 0.0
+        && a1 > 1.0
+        && a2 > 1.0
+        && (3.8..=4.2).contains(&dr_ratio)
+        && (1.9..=2.2).contains(&rel_ratio);
+
+    D5Result {
+        pass: fr_kepler_ok && fp32_ok && split_ok && thm42_ok,
+        fr_kepler_max_de: fr_max_de,
+        fr_kepler_max_dlz: fr_max_dlz,
+        fp32_naive_wipeouts: fp32_wipeouts,
+        fp32_max_naive_relerr: fp32_max_naive,
+        fp32_max_factored_relerr: fp32_max_fact,
+        r1_rk4_coarse_err,
+        r1_fr_coarse_err,
+        r1_fr_degradation,
+        thm42_dr_scale_ratio: dr_ratio,
+        thm42_relerr_halving_ratio: rel_ratio,
+    }
+}
