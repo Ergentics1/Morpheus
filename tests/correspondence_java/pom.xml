@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.ergentics.morpheus</groupId>
+  <artifactId>morpheus-correspondence-java</artifactId>
+  <version>1.7.3</version>
+  <packaging>jar</packaging>
+
+  <name>Morpheus Correspondence Principle Pure Java 21 Verifier (CI-15 / CI-16)</name>
+  <description>Zero-dependency Pure Java 21 (StrictMath + BigInteger) sixth-language independent Correspondence Principle oracle (K1-K8, 402 witnesses) with bit-exact SplitMix64 + FNV-1a-64 seam parity against Python, Rust, C++20 FENV, and Swift.</description>
+  <url>https://github.com/Ergentics1/Morpheus</url>
+
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/licenses/MIT</url>
+    </license>
+    <license>
+      <name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+    </license>
+  </licenses>
+
+  <scm>
+    <url>https://github.com/Ergentics1/Morpheus</url>
+    <connection>scm:git:https://github.com/Ergentics1/Morpheus.git</connection>
+  </scm>
+
+  <distributionManagement>
+    <repository>
+      <id>github</id>
+      <name>GitHub Packages (Ergentics1/Morpheus)</name>
+      <url>https://maven.pkg.github.com/Ergentics1/Morpheus</url>
+    </repository>
+  </distributionManagement>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>21</maven.compiler.release>
+  </properties>
+
+  <!-- Strictly zero external dependencies (JDK 21 stdlib only) -->
+  <dependencies/>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+        <configuration>
+          <release>21</release>
+          <compilerArgs>
+            <arg>-Xlint:all</arg>
+            <arg>-Werror</arg>
+          </compilerArgs>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.4.2</version>
+        <configuration>
+          <archive>
+            <manifest>
+              <mainClass>com.ergentics.morpheus.CorrespondenceVerify</mainClass>
+            </manifest>
+          </archive>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

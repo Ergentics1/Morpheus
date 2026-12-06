@@ -1691,6 +1691,8 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
         errors.append("continuous-testing.yml missing correspondence_audit.py --self-test")
     if "tests/correspondence_cpp/correspondence_fenv.cpp" not in ct_text:
         errors.append("continuous-testing.yml missing freestanding C++20 correspondence_fenv.cpp check")
+    if "javac --release 21 -Xlint:all -Werror" not in ct_text or "CorrespondenceVerify.java" not in ct_text:
+        errors.append("continuous-testing.yml missing Pure Java 21 / Apache Maven CorrespondenceVerify.java check")
     if "python3 tests/unsafe_audit.py --self-test" not in ct_text:
         errors.append("continuous-testing.yml missing unsafe_audit.py --self-test")
     if 'RUSTFLAGS="-F unsafe_code -D warnings"' not in ct_text:
@@ -1763,7 +1765,7 @@ def gate_ci15_correspondence_principle() -> Tuple[bool, str]:
 
 
 def gate_ci16_forbid_unsafe_code() -> Tuple[bool, str]:
-    """CI-16: Five-language Forbid-Unsafe-Code audit (Rust, Lean 4, Python, C++20, Swift 6.4, CI locks & 6/6 traps)."""
+    """CI-16: Six-language Forbid-Unsafe-Code audit (Rust, Lean 4, Python, C++20, Swift 6.4, Java 21, CI locks & 7/7 traps)."""
     sys.path.insert(0, str(ROOT / "tests"))
     try:
         import unsafe_audit  # type: ignore[import-not-found]
@@ -1790,7 +1792,7 @@ def main() -> int:
         ("CI-13", "Workflow & release-asset synchronization", gate_ci13_workflow_release_sync),
         ("CI-14", "End-to-end formalization ledger & DAG", gate_ci14_end_to_end_formalization),
         ("CI-15", "End-to-end Correspondence Principle & error bounds", gate_ci15_correspondence_principle),
-        ("CI-16", "Five-language Forbid-Unsafe-Code enforcement", gate_ci16_forbid_unsafe_code),
+        ("CI-16", "Six-language Forbid-Unsafe-Code enforcement", gate_ci16_forbid_unsafe_code),
     ]
     passed = 0
     print(f"Running Morpheus {len(gates)}-gate repository-wide content-integrity audit...")

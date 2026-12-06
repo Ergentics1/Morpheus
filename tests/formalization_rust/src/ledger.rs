@@ -1627,6 +1627,245 @@ pub fn run_live_lean_kernel_audit(root: &Path, ledger: &JsonVal) -> (bool, Strin
     )
 }
 
+pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
+    let packages: [(&str, &[&str]); 3] = [
+        (
+            "formalization",
+            &[
+                "NumberField.RingOfIntegers",
+                "Polynomial.Gal",
+                "Matrix.det",
+                "Algebra.trace",
+            ],
+        ),
+        (
+            "papers/horizon_synthesis/piece1_propulsion_hardware/formalization",
+            &[
+                "HasDerivAt",
+                "Asymptotics.IsLittleO",
+                "Filter.Tendsto",
+                "intervalIntegral",
+                "Complex.exp",
+                "Real.cos",
+            ],
+        ),
+        (
+            "papers/triadic_wreath_nauru/formalization",
+            &["WeierstrassCurve", "IsIntegral", "Subring", "RingHom", "ZMod"],
+        ),
+    ];
+
+    let mut errors: Vec<String> = Vec::new();
+    let mut total_checked: usize = 0;
+    let mut total_anchors: usize = 0;
+    let mut traps_verified: usize = 0;
+
+    for (rel, required_anchors) in packages {
+        let pkg_dir = root.join(rel);
+        let cfg_path = pkg_dir.join("comparator.json");
+        let cfg_txt = match fs::read_to_string(&cfg_path) {
+            Ok(t) => t,
+            Err(e) => {
+                errors.push(format!("{}/comparator.json read failed: {}", rel, e));
+                continue;
+            }
+        };
+        let cfg = match parse_json(&cfg_txt) {
+            Ok(v) => v,
+            Err(e) => {
+                errors.push(format!("{}/comparator.json parse failed: {}", rel, e));
+                continue;
+            }
+        };
+        let sol_mod = req_str(&cfg, "solution_module");
+        let thms: Vec<&str> = cfg
+            .get("theorem_names")
+            .and_then(|v| v.as_arr().ok())
+            .unwrap_or(&[])
+            .iter()
+            .filter_map(|x| x.as_str().ok())
+            .collect();
+        let decl_list = thms
+            .iter()
+            .map(|t| format!("`{}", t))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let anchor_list = required_anchors
+            .iter()
+            .map(|a| format!("\"{}\"", a))
+            .collect::<Vec<_>>()
+            .join(", ");
+
+        let script = r#"import __SOL_MOD__
+import Lean
+
+open Lean
+
+private partial def morpheusUnusedPropHyps (ty val : Expr) : Meta.MetaM (List Name) := do
+  match ty, val with
+  | .forallE n d b bi, .lam _ _ body _ =>
+    let isP ← Meta.isProp d
+    let hit := if isP && bi != .instImplicit && !body.hasLooseBVar 0 then [n] else []
+    Meta.withLocalDecl n bi d fun fvar => do
+      let rest ← morpheusUnusedPropHyps (b.instantiate1 fvar) (body.instantiate1 fvar)
+      return hit ++ rest
+  | _, _ => return []
+
+theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
+
+#eval show Meta.MetaM Unit from do
+  let env ← getEnv
+  match env.find? `morpheusMetaTrapUnused with
+  | some (.thmInfo trapTi) =>
+    let trapUnused ← morpheusUnusedPropHyps trapTi.type trapTi.value
+    if trapUnused.length == 1 then
+      IO.println "TRAP_OK"
+    else
+      IO.println s!"TRAP_FAIL\t{trapUnused}"
+  | _ => IO.println "TRAP_MISSING"
+
+  let decls : List Name := [__DECLS__]
+  let mut checked := 0
+  let mut allConsts : Std.HashSet String := {}
+  for d in decls do
+    match env.find? d with
+    | some (.thmInfo ti) =>
+      checked := checked + 1
+      let unused ← morpheusUnusedPropHyps ti.type ti.value
+      let isTrivial := ti.type == mkConst ``True
+      if !unused.isEmpty then
+        IO.println s!"UNUSED_PROP\t{d}\t{unused}"
+      if isTrivial then
+        IO.println s!"TRIVIAL_TRUE\t{d}"
+      for c in ti.type.getUsedConstants do
+        allConsts := allConsts.insert c.toString
+    | _ =>
+      IO.println s!"MISSING\t{d}"
+
+  let anchors : List String := [__ANCHORS__]
+  let mut anchorsOk := 0
+  for a in anchors do
+    let found := allConsts.toList.any (fun s => s == a || s.startsWith (a ++ "."))
+    if found then
+      anchorsOk := anchorsOk + 1
+    else
+      IO.println s!"MISSING_ANCHOR\t{a}"
+  IO.println s!"META_SUMMARY\t{checked}\t{decls.length}\t{anchorsOk}\t{anchors.length}"
+"#
+        .replace("__SOL_MOD__", sol_mod)
+        .replace("__DECLS__", &decl_list)
+        .replace("__ANCHORS__", &anchor_list);
+
+        let mut child = match Command::new("lake")
+            .arg("-d")
+            .arg(&pkg_dir)
+            .arg("env")
+            .arg("lean")
+            .arg("--stdin")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+        {
+            Ok(c) => c,
+            Err(e) => {
+                errors.push(format!("Failed to spawn lake in {}: {}", rel, e));
+                continue;
+            }
+        };
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(script.as_bytes());
+        }
+        let output = match child.wait_with_output() {
+            Ok(o) => o,
+            Err(e) => {
+                errors.push(format!("Wait failed for lake in {}: {}", rel, e));
+                continue;
+            }
+        };
+        if !output.status.success() {
+            let err_txt = String::from_utf8_lossy(&output.stderr);
+            errors.push(format!(
+                "Live Lean.Meta auditor failed in {}: {}",
+                rel,
+                err_txt.trim().chars().take(240).collect::<String>()
+            ));
+            continue;
+        }
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let mut saw_trap = false;
+        let mut saw_summary = false;
+        for line in stdout.lines() {
+            let parts: Vec<&str> = line.split('\t').collect();
+            match parts.first().copied().unwrap_or("") {
+                "TRAP_OK" => {
+                    saw_trap = true;
+                    traps_verified += 1;
+                }
+                "TRAP_FAIL" | "TRAP_MISSING" => {
+                    errors.push(format!("{}: live MetaM trap failed ({})", rel, line));
+                }
+                "UNUSED_PROP" if parts.len() >= 3 => {
+                    errors.push(format!(
+                        "{}: unused Prop hypothesis in {}: {}",
+                        rel, parts[1], parts[2]
+                    ));
+                }
+                "TRIVIAL_TRUE" if parts.len() >= 2 => {
+                    errors.push(format!("{}: trivial True theorem {}", rel, parts[1]));
+                }
+                "MISSING" if parts.len() >= 2 => {
+                    errors.push(format!("{}: missing theorem in Solution.olean: {}", rel, parts[1]));
+                }
+                "MISSING_ANCHOR" if parts.len() >= 2 => {
+                    errors.push(format!(
+                        "{}: missing required kernel-type Mathlib anchor `{}`",
+                        rel, parts[1]
+                    ));
+                }
+                "META_SUMMARY" if parts.len() == 5 => {
+                    saw_summary = true;
+                    let c_n: usize = parts[1].parse().unwrap_or(0);
+                    let c_tot: usize = parts[2].parse().unwrap_or(0);
+                    let a_n: usize = parts[3].parse().unwrap_or(0);
+                    let a_tot: usize = parts[4].parse().unwrap_or(0);
+                    if c_n != c_tot {
+                        errors.push(format!("{}: checked {}/{} theorems", rel, c_n, c_tot));
+                    }
+                    if a_n != a_tot {
+                        errors.push(format!("{}: verified {}/{} kernel-type anchors", rel, a_n, a_tot));
+                    }
+                    total_checked += c_n;
+                    total_anchors += a_n;
+                }
+                _ => {}
+            }
+        }
+        if !saw_trap {
+            errors.push(format!("{}: live MetaM adversarial trap did not emit TRAP_OK", rel));
+        }
+        if !saw_summary {
+            errors.push(format!("{}: live MetaM auditor did not emit META_SUMMARY", rel));
+        }
+    }
+
+    if !errors.is_empty() {
+        return (false, errors.into_iter().take(5).collect::<Vec<_>>().join("; "));
+    }
+    (
+        true,
+        format!(
+            "{}/{} Palomar theorems MetaM-audited (0 unused Prop hyps, 0 trivial True, {}/{} kernel-type anchors, {}/{} live MetaM traps PASS)",
+            total_checked,
+            total_checked,
+            total_anchors,
+            total_anchors,
+            traps_verified,
+            packages.len()
+        ),
+    )
+}
+
 pub fn run_formalization_self_test(
     root: &Path,
     check_md_file: bool,
@@ -1659,6 +1898,8 @@ pub fn run_formalization_self_test(
     if live_lean {
         let (okl, dl) = run_live_lean_kernel_audit(root, &ledger);
         results.push(("LIVE-LEAN", okl, dl));
+        let (ok8, d8) = run_live_lean_meta_semantic_audit(root);
+        results.push(("F8-LEAN-META", ok8, d8));
     }
 
     let failed: Vec<String> = results
@@ -1670,7 +1911,7 @@ pub fn run_formalization_self_test(
         return (false, failed.join("; "));
     }
     let suffix = if live_lean {
-        " + LIVE Lean.collectAxioms OK"
+        " + LIVE Lean.collectAxioms + F8 Lean.Meta Anti-Vacuity OK"
     } else {
         ""
     };
