@@ -38,7 +38,7 @@ jobs:
           python3 tests/unsafe_audit.py --self-test
 
   python-verifiers:
-    name: Pure-Python Verifiers (133 Gates)
+    name: Pure-Python Verifiers (134 Gates)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -64,7 +64,7 @@ jobs:
           done
           git diff --exit-code
 
-      - name: Run Horizon Synthesis simulators (18 gates) in isolated temp workspace & verify JSON parity
+      - name: Run Horizon Synthesis simulators (19 gates) in isolated temp workspace & verify JSON parity
         run: |
           set -euo pipefail
           rm -rf /tmp/hs-ci /tmp/hs-fakebin
@@ -126,7 +126,7 @@ jobs:
               cargo test --release --manifest-path "$manifest"
             fi
           done
-          echo "=== cargo run --release (HS-I 7 core suites) ==="
+          echo "=== cargo run --release (HS-I 8 core suites) ==="
           cargo run --release --manifest-path papers/horizon_synthesis/piece1_propulsion_hardware/rust/Cargo.toml | tee /tmp/hs1_rust.out
           echo "=== cargo run --release (PC-II 11 core suites) ==="
           cargo run --release --manifest-path papers/triadic_wreath_nauru/rust/Cargo.toml
@@ -154,8 +154,8 @@ jobs:
           cargo run --release --manifest-path tests/correspondence_rust/Cargo.toml -- --self-test | tee /tmp/corr_rust.out
           echo "=== cargo run --release (CI-16 Seven-Plane Forbid-Unsafe-Code Pure-Rust Auditor) ==="
           cargo run --release --manifest-path tests/safety_rust/Cargo.toml -- --self-test | tee /tmp/safe_rust.out
-          echo "=== cargo run --release (Apache-2.0 CI Security Lattice) ==="
-          cargo run --release --manifest-path lattice/Cargo.toml -- --self-test | tee /tmp/lattice_rust.out
+          echo "=== cargo run --release (Apache-2.0 Morpheus Proof OS: CI Lattice + Strict HS-I Paper Attestation + Zero-Copy Benchmark) ==="
+          cargo run --release --manifest-path lattice/Cargo.toml -- --self-test --benchmark --attest-paper papers/horizon_synthesis/piece1_propulsion_hardware | tee /tmp/lattice_rust.out
 
       - name: Build, test, zero-heap audit, live ASan+UBSan & cross-plane seam verify C++20 (g++ & clang++, hardened flags)
         run: |

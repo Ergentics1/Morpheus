@@ -140,7 +140,7 @@ FROZEN_BASELINE_SHA256: Dict[str, str] = {
     "papers/wp033_halo_tag_guidance/cleanroom/paper.typ": "0f659f079a459dff2926ce8a81101ecec911a78dc0d302d632e34f6346eb8a47",
     "papers/wp034_null_cone_gravity/cleanroom/paper.typ": "113cf012a95cc52bc2c9565d92d2888e6d1fb8cbb9958df35eb447c6ff7872b3",
     "papers/wp035_tuft_hagedorn_repair/cleanroom/paper.typ": "56152791320c286ff118a0ab6f357b7baf51970015f5c499aca47b8d1ca29fd8",
-    "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf": "e51841a59a1ed80b18598f820c8618ac1415b2881aecd668d4d7b049d1f5b96a",
+    "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf": "1981f87e62b0695643dae68264581b166fa3926ac40dcfa91acc0abd340dc8d5",
     "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf": "c604527415860980630e446644e728ebdea3c1b0dcb99fb183b4a658613f66c8",
     "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf": "51cde9d6a7165237fce25565cacfeeb1bbb895782b980a8748a37a5cef8cff64",
 }
@@ -1563,23 +1563,32 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
             errors.append(f"{label} mismatch: {a_val} vs {b_val}")
         checks += 1
 
-    # 7b. Horizon Synthesis Piece I (v1.7.5) NEG-W31, NEG-W32, NEG-E19, NEG-E20, NEG-E21, NEG-E22, Corollary 6.2 & 3-plane SplitMix64 seam contract
+    # 7b. Horizon Synthesis Piece I (v1.7.7) NEG-W31..NEG-E23, Corollary 6.2, Gate D5 differential controls & 3-plane SplitMix64 seam contract
     hs1_d1 = hs1.get("results", {}).get("D1", {})
     hs1_d4 = hs1.get("results", {}).get("D4", {})
+    hs1_d5 = hs1.get("results", {}).get("D5", {})
     hs1_p1 = hs1.get("results", {}).get("P1", {})
     if not (
-        hs1.get("schema_version") == "1.1.0"
+        hs1.get("schema_version") == "1.2.0"
         and hs1_d1.get("neg_w31_3d_repaired_max_err", 1.0) < 1e-14
         and 0.0 < hs1_d1.get("neg_w32_3d_maccullagh_relerr", 1.0) < 1e-3
         and hs1_d1.get("maccullagh_correspondence_max_c4", 17.0) <= 16.0
         and 0.181082 <= hs1_d4.get("corollary_6_2_e_g4_min", 0.0) <= 0.181084
         and hs1_d4.get("corollary_6_2_universal_all_orbit_floor", 0.0) > 9.3215
+        and hs1_d5.get("forest_ruth_kepler_q0", {}).get("status") == "AGREES"
+        and hs1_d5.get("forest_ruth_kepler_q0", {}).get("max_dE", 1.0) < 1e-9
+        and hs1_d5.get("fp32_1024_triads_cancellation", {}).get("factored_status") == "FIXED"
+        and hs1_d5.get("fp32_1024_triads_cancellation", {}).get("naive_wipeout_count", 0) >= 300
+        and hs1_d5.get("fp32_1024_triads_cancellation", {}).get("max_factored_f32_relerr", 1.0) < 1e-5
+        and hs1_d5.get("forest_ruth_vs_rk4_r1_splitting", {}).get("status") == "DISAGREES_AND_CLASSIFIED"
+        and hs1_d5.get("forest_ruth_vs_rk4_r1_splitting", {}).get("degradation_factor", 0.0) > 1000.0
+        and 3.7 <= hs1_d5.get("theorem_4_2_empirical_scaling", {}).get("max_dR_scaling_ratio_L1_over_L2", 0.0) <= 4.3
         and hs1_p1.get("final_digest") == "0x1156b7558c78243a"
         and hs1_p1.get("order_invariant_replay") is True
         and hs1_p1.get("seam_xor_hex") == "0x9d460e1367514351"
         and hs1_p1.get("seam_fnv1a64_hex") == "0x47b7cea848629049"
     ):
-        errors.append("HS-I (v1.7.5) NEG-W31 / NEG-W32 / NEG-E19 / NEG-E20 / NEG-E21 / NEG-E22 / Corollary 6.2 / 3-plane SplitMix64 seam contract failed")
+        errors.append("HS-I (v1.7.7) NEG-W31..E23 / Corollary 6.2 / Gate D5 / 3-plane SplitMix64 seam contract failed")
     checks += 1
 
     # 8. Lean 4.36.0 #print axioms coverage guard across all 20 Lean projects (17 core + 3 Mathlib4 companions)

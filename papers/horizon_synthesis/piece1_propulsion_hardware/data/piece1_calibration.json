@@ -10,6 +10,7 @@
     "D2_hopf_holonomy_and_G1": true,
     "D3_safe_perigee_K9_missions": true,
     "D4_theorem_G4_mechanical_hub": true,
+    "D5_differential_fp32_and_controls": true,
     "P1_keyed_SplitMix64_RCT": true,
     "R1_open_planar_4body": true,
     "R2_3d_j2_with_L0_control": true
@@ -86,6 +87,54 @@
       "t_pk_3arm_exact_N": 54.74268338621337,
       "t_pk_canon_exact_N": 44.69721381565226,
       "t_pk_wp031_printed_N": 62.563066727100995
+    },
+    "D5": {
+      "control_matrix": {
+        "j2_oblateness_bias_fraction": 0.9662048816147533,
+        "j2_raw_di_deg": -0.6242987041839001,
+        "j2_subtracted_di_mdeg": -21.098248615651016,
+        "three_mass_triad_max_dJ_tot": 8.206768598029157e-13,
+        "two_mass_landis_max_tumble_deg": 16215.01761433772
+      },
+      "forest_ruth_kepler_q0": {
+        "end_dE": 1.2101430968414206e-14,
+        "max_dE": 2.1197155142260726e-11,
+        "max_dLz": 1.199040866595169e-14,
+        "status": "AGREES"
+      },
+      "forest_ruth_vs_rk4_r1_splitting": {
+        "degradation_factor": 8993.124574916968,
+        "forest_ruth_coarse_err": 9.004997638251133e-05,
+        "rk4_coarse_err": 1.0013202378367225e-08,
+        "status": "DISAGREES_AND_CLASSIFIED",
+        "steps_per_orb_coarse": 400
+      },
+      "fp32_1024_triads_cancellation": {
+        "eps_range": [
+          1e-05,
+          0.1
+        ],
+        "factored_status": "FIXED",
+        "max_factored_f32_relerr": 5.293148391511465e-07,
+        "max_naive_relerr": 584.4377971081886,
+        "naive_status": "DISAGREES",
+        "naive_wipeout_count": 349,
+        "triads": 1024
+      },
+      "theorem_4_2_empirical_scaling": {
+        "L1": 0.01,
+        "L1_a_end": 1.0001489455171866,
+        "L1_dE_act": 7.4461667861625e-05,
+        "L1_dE_pred": 7.260569688296412e-05,
+        "L1_max_dR": 0.00036844240019061304,
+        "L2": 0.005,
+        "L2_a_end": 1.000036760722631,
+        "L2_dE_act": 1.837968566498205e-05,
+        "L2_dE_pred": 1.815142422074103e-05,
+        "L2_max_dR": 9.387738435151666e-05,
+        "gain_relerr_halving_ratio_L1_over_L2": 2.032725001841736,
+        "max_dR_scaling_ratio_L1_over_L2": 3.9247194916616843
+      }
     },
     "P1": {
       "final_digest": "0x1156b7558c78243a",
@@ -176,5 +225,5 @@
       "subtracted_dp_shape": -0.0028149539564119586
     }
   },
-  "schema_version": "1.1.0"
+  "schema_version": "1.2.0"
 }

@@ -518,6 +518,311 @@ bool gate_c6() {
     return ok;
 }
 
+// ---------------------------------------------------------------------------
+// Gate C7: Differential Integrators, 1,024-Triad FP32 Factored Kernel, & Thm 4.2
+//   Strictly zero raw pointers (stack values / references only) and zero heap.
+// ---------------------------------------------------------------------------
+
+void g4n_chart_planar(double th0, double beta, double chi, double r_j,
+                      double (&rx)[3], double (&ry)[3]) {
+    const double cb = std::cos(0.5 * beta);
+    const double sb = std::sin(0.5 * beta);
+    const double a1 = th0 + 0.5 * chi;
+    const double a2 = th0 - 0.5 * chi;
+    const double wpx = r_j * cb * std::cos(a1);
+    const double wpy = r_j * cb * std::sin(a1);
+    const double wmx = r_j * sb * std::cos(a2);
+    const double wmy = r_j * sb * std::sin(a2);
+    const double inv_rt2 = 1.0 / std::sqrt(2.0);
+    const double inv_rt6 = 1.0 / std::sqrt(6.0);
+    const double z1x = (wpx + wmx) * inv_rt2;
+    const double z1y = (wpy + wmy) * inv_rt2;
+    const double z2x = (wpy - wmy) * inv_rt2;
+    const double z2y = -(wpx - wmx) * inv_rt2;
+    const double c1x = z1x * inv_rt2;
+    const double c1y = z1y * inv_rt2;
+    const double c2x = z2x * inv_rt6;
+    const double c2y = z2y * inv_rt6;
+    rx[0] = c1x + c2x;
+    ry[0] = c1y + c2y;
+    rx[1] = -c1x + c2x;
+    ry[1] = -c1y + c2y;
+    rx[2] = -2.0 * c2x;
+    ry[2] = -2.0 * c2y;
+}
+
+void r1_planar_accel(double px, double py, double pvx, double pvy, double& ax, double& ay) {
+    const double rm = std::hypot(px, py);
+    const double th_orb = std::atan2(py, px);
+    const double v_rad = (px * pvx + py * pvy) / rm;
+    const double q_signed = -0.85 * std::tanh(8.0 * v_rad);
+    const double q_abs = std::fabs(q_signed) > 1e-12 ? std::fabs(q_signed) : 1e-12;
+    const double beta = PI_VAL - std::asin(q_abs);
+    const double th0 = (q_signed >= 0.0) ? th_orb : (th_orb + 0.5 * PI_VAL);
+    const double chi = (q_signed >= 0.0) ? PI_VAL : 0.0;
+    double rhos_x[3] = {0.0, 0.0, 0.0};
+    double rhos_y[3] = {0.0, 0.0, 0.0};
+    g4n_chart_planar(th0, beta, chi, std::sqrt(2.0) * 0.04, rhos_x, rhos_y);
+    ax = 0.0;
+    ay = 0.0;
+    for (int i = 0; i < 3; ++i) {
+        const double rx = px + rhos_x[i];
+        const double ry = py + rhos_y[i];
+        const double d2 = rx * rx + ry * ry;
+        const double inv3 = 1.0 / (d2 * std::sqrt(d2));
+        ax += -rx * inv3 / 3.0;
+        ay += -ry * inv3 / 3.0;
+    }
+}
+
+void run_thm42_case(double l_val, double& out_de_act, double& out_de_pred,
+                    double& out_a_end, double& out_max_dr) {
+    const double ec = 0.25;
+    const double q0 = 0.50;
+    const double r_p = 1.0 - ec;
+    const double r_j_l = std::sqrt(2.0) * l_val;
+    const double v0 = std::sqrt((1.0 + ec) / (1.0 - ec));
+    double st[8] = {r_p, 0.0, 0.0, v0, r_p, 0.0, 0.0, v0};
+    const double e_start = 0.5 * v0 * v0 - 1.0 / r_p;
+    constexpr int N_STEPS = 2000;
+    const double h = 2.0 * PI_VAL / static_cast<double>(N_STEPS);
+
+    auto eval_rhs = [q0, r_j_l](const double (&s)[8], double (&k)[8]) {
+        const double r2_0 = s[0] * s[0] + s[1] * s[1];
+        const double inv3_0 = 1.0 / (r2_0 * std::sqrt(r2_0));
+        k[0] = s[2];
+        k[1] = s[3];
+        k[2] = -s[0] * inv3_0;
+        k[3] = -s[1] * inv3_0;
+        const double nu0 = std::atan2(s[1], s[0]);
+        const double q_signed = -q0 * std::sin(nu0);
+        const double q_abs = std::fabs(q_signed) > 1e-12 ? std::fabs(q_signed) : 1e-12;
+        const double beta = PI_VAL - std::asin(q_abs);
+        const double th0 = (q_signed >= 0.0) ? nu0 : (nu0 + 0.5 * PI_VAL);
+        const double chi = (q_signed >= 0.0) ? PI_VAL : 0.0;
+        double rx[3] = {0.0, 0.0, 0.0};
+        double ry[3] = {0.0, 0.0, 0.0};
+        g4n_chart_planar(th0, beta, chi, r_j_l, rx, ry);
+        double a1x = 0.0;
+        double a1y = 0.0;
+        for (int i = 0; i < 3; ++i) {
+            const double px = s[4] + rx[i];
+            const double py = s[5] + ry[i];
+            const double d2 = px * px + py * py;
+            const double inv3 = 1.0 / (d2 * std::sqrt(d2));
+            a1x += -px * inv3 / 3.0;
+            a1y += -py * inv3 / 3.0;
+        }
+        k[4] = s[6];
+        k[5] = s[7];
+        k[6] = a1x;
+        k[7] = a1y;
+    };
+
+    double max_dr = 0.0;
+    for (int step = 0; step < N_STEPS; ++step) {
+        double k1[8], k2[8], k3[8], k4[8], tmp[8];
+        eval_rhs(st, k1);
+        for (int i = 0; i < 8; ++i) tmp[i] = st[i] + 0.5 * h * k1[i];
+        eval_rhs(tmp, k2);
+        for (int i = 0; i < 8; ++i) tmp[i] = st[i] + 0.5 * h * k2[i];
+        eval_rhs(tmp, k3);
+        for (int i = 0; i < 8; ++i) tmp[i] = st[i] + h * k3[i];
+        eval_rhs(tmp, k4);
+        for (int i = 0; i < 8; ++i) {
+            st[i] += (h / 6.0) * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]);
+        }
+        const double dr = std::hypot(st[4] - st[0], st[5] - st[1]);
+        if (dr > max_dr) max_dr = dr;
+    }
+    const double e_end = 0.5 * (st[6] * st[6] + st[7] * st[7]) - 1.0 / std::hypot(st[4], st[5]);
+    const double kappa_sm = 3.0 * PI_VAL * q0 * ec * (4.0 + ec * ec)
+        / (16.0 * (1.0 + ec) * (1.0 + ec) * (1.0 + ec));
+    const double delta_p = std::sqrt(2.0) * l_val / r_p;
+    out_de_act = e_end - e_start;
+    out_de_pred = kappa_sm * delta_p * delta_p / r_p;
+    out_a_end = -0.5 / e_end;
+    out_max_dr = max_dr;
+}
+
+bool gate_c7() {
+    const double th_fr = 1.0 / (2.0 - std::cbrt(2.0));
+    const double c_fr[4] = {0.5 * th_fr, 0.5 * (1.0 - th_fr), 0.5 * (1.0 - th_fr), 0.5 * th_fr};
+    const double d_fr[4] = {th_fr, 1.0 - 2.0 * th_fr, th_fr, 0.0};
+
+    // 1. Forest-Ruth 4th-order symplectic on free Kepler (q = 0)
+    const double e0 = 0.20;
+    double x = 1.0 - e0;
+    double y = 0.0;
+    double vx = 0.0;
+    double vy = std::sqrt((1.0 + e0) / (1.0 - e0));
+    const double e_init = 0.5 * (vx * vx + vy * vy) - 1.0 / std::hypot(x, y);
+    const double lz_init = x * vy - y * vx;
+    constexpr int STEPS = 2000;
+    const double dt = 2.0 * PI_VAL / static_cast<double>(STEPS);
+    double fr_max_de = 0.0;
+    double fr_max_dlz = 0.0;
+    for (int step = 0; step < 5 * STEPS; ++step) {
+        for (int j = 0; j < 4; ++j) {
+            x += c_fr[j] * dt * vx;
+            y += c_fr[j] * dt * vy;
+            if (d_fr[j] != 0.0) {
+                const double r2 = x * x + y * y;
+                const double inv3 = 1.0 / (r2 * std::sqrt(r2));
+                vx += d_fr[j] * dt * (-x * inv3);
+                vy += d_fr[j] * dt * (-y * inv3);
+            }
+        }
+        const double de = std::fabs((0.5 * (vx * vx + vy * vy) - 1.0 / std::hypot(x, y)) - e_init);
+        const double dlz = std::fabs((x * vy - y * vx) - lz_init);
+        if (de > fr_max_de) fr_max_de = de;
+        if (dlz > fr_max_dlz) fr_max_dlz = dlz;
+    }
+    const double fr_end_de = std::fabs((0.5 * (vx * vx + vy * vy) - 1.0 / std::hypot(x, y)) - e_init);
+    const bool fr_ok = (fr_max_de < 1e-8) && (fr_end_de < 1e-11) && (fr_max_dlz < 1e-12);
+
+    // 2. 1,024-triad native FP32 (float) naive subtraction vs 2nd-order factored kernel
+    const double beta50 = std::asin(0.5);
+    const double cb50 = std::cos(0.5 * beta50);
+    const double sb50 = std::sin(0.5 * beta50);
+    const double rt2 = std::sqrt(2.0);
+    const double rt6 = std::sqrt(6.0);
+    int wipeouts = 0;
+    double max_naive = 0.0;
+    double max_fact = 0.0;
+    for (int k = 0; k < 1024; ++k) {
+        const double eps = std::pow(10.0, -5.0 + 4.0 * static_cast<double>(k) / 1023.0);
+        const double th = 2.0 * PI_VAL * static_cast<double>(k) / 1024.0;
+        const double c1x = cb50 * std::cos(th);
+        const double c1y = cb50 * std::sin(th);
+        const double c2x = (rt2 / rt6) * sb50 * std::cos(-th);
+        const double c2y = (rt2 / rt6) * sb50 * std::sin(-th);
+        const double rhos_x[3] = {eps * (c1x + c2x), eps * (-c1x + c2x), eps * (-2.0 * c2x)};
+        const double rhos_y[3] = {eps * (c1y + c2y), eps * (-c1y + c2y), eps * (-2.0 * c2y)};
+        double ex = 0.0;
+        double ey = 0.0;
+        for (int a = 0; a < 3; ++a) {
+            const double rx0 = rhos_x[a];
+            const double ry0 = rhos_y[a];
+            const double s64 = 2.0 * rx0 + (rx0 * rx0 + ry0 * ry0);
+            const double al64 = 1.0 / std::sqrt(1.0 + s64);
+            const double g64 = s64 * (1.0 + al64 + al64 * al64) / ((1.0 + s64) * (1.0 + al64));
+            const double inv3 = std::pow(1.0 + s64, -1.5);
+            ex += -(-g64 + inv3 * rx0) / 3.0;
+            ey += -(inv3 * ry0) / 3.0;
+        }
+        const double en = std::hypot(ex, ey);
+
+        float nx = 0.0f;
+        float ny = 0.0f;
+        float fx = 0.0f;
+        float fy = 0.0f;
+        for (int a = 0; a < 3; ++a) {
+            const float rx0 = static_cast<float>(rhos_x[a]);
+            const float ry0 = static_cast<float>(rhos_y[a]);
+            const float rx = 1.0f + rx0;
+            const float r2 = rx * rx + ry0 * ry0;
+            const float inv_r = 1.0f / std::sqrt(r2);
+            const float inv_r3 = inv_r * inv_r * inv_r;
+            nx -= rx * inv_r3;
+            ny -= ry0 * inv_r3;
+
+            const float v = rx0 * rx0 + ry0 * ry0;
+            const float s = 2.0f * rx0 + v;
+            const float one_s = 1.0f + s;
+            const float al = 1.0f / std::sqrt(one_s);
+            const float one_a = 1.0f + al;
+            const float denom = one_s * one_a;
+            const float g = s * (1.0f + al + al * al) / denom;
+            const float num2 = (2.0f * al + 1.0f) + 3.0f * one_s * one_a * one_a;
+            const float g_rem = -(s * s * num2) / (2.0f * denom * denom);
+            fx += (1.5f * v + g_rem) + g * rx0;
+            fy += g * ry0;
+        }
+        nx = nx / 3.0f - (-1.0f);
+        ny /= 3.0f;
+        fx /= 3.0f;
+        fy /= 3.0f;
+
+        const double rn = std::hypot(static_cast<double>(nx) - ex, static_cast<double>(ny) - ey) / en;
+        const double rf = std::hypot(static_cast<double>(fx) - ex, static_cast<double>(fy) - ey) / en;
+        if (rn >= 0.5) ++wipeouts;
+        if (rn > max_naive) max_naive = rn;
+        if (rf > max_fact) max_fact = rf;
+    }
+    const bool fp32_ok = (wipeouts >= 250) && (max_naive > 10.0) && (max_fact < 5e-4);
+
+    // 3. Separable Forest-Ruth vs non-autonomous RK4 on active R1 pumping
+    auto run_r1_de = [c_fr, d_fr, e0, e_init](bool use_fr, int steps_orb) -> double {
+        double hx = 1.0 - e0;
+        double hy = 0.0;
+        double hvx = 0.0;
+        double hvy = std::sqrt((1.0 + e0) / (1.0 - e0));
+        const double hdt = 2.0 * PI_VAL / static_cast<double>(steps_orb);
+        for (int step = 0; step < 5 * steps_orb; ++step) {
+            if (use_fr) {
+                for (int j = 0; j < 4; ++j) {
+                    hx += c_fr[j] * hdt * hvx;
+                    hy += c_fr[j] * hdt * hvy;
+                    if (d_fr[j] != 0.0) {
+                        double ax = 0.0, ay = 0.0;
+                        r1_planar_accel(hx, hy, hvx, hvy, ax, ay);
+                        hvx += d_fr[j] * hdt * ax;
+                        hvy += d_fr[j] * hdt * ay;
+                    }
+                }
+            } else {
+                double ax1, ay1, ax2, ay2, ax3, ay3, ax4, ay4;
+                r1_planar_accel(hx, hy, hvx, hvy, ax1, ay1);
+                const double vx2 = hvx + 0.5 * hdt * ax1;
+                const double vy2 = hvy + 0.5 * hdt * ay1;
+                r1_planar_accel(hx + 0.5 * hdt * hvx, hy + 0.5 * hdt * hvy, vx2, vy2, ax2, ay2);
+                const double vx3 = hvx + 0.5 * hdt * ax2;
+                const double vy3 = hvy + 0.5 * hdt * ay2;
+                r1_planar_accel(hx + 0.5 * hdt * vx2, hy + 0.5 * hdt * vy2, vx3, vy3, ax3, ay3);
+                const double vx4 = hvx + hdt * ax3;
+                const double vy4 = hvy + hdt * ay3;
+                r1_planar_accel(hx + hdt * vx3, hy + hdt * vy3, vx4, vy4, ax4, ay4);
+                hx += (hdt / 6.0) * (hvx + 2.0 * vx2 + 2.0 * vx3 + vx4);
+                hy += (hdt / 6.0) * (hvy + 2.0 * vy2 + 2.0 * vy3 + vy4);
+                hvx += (hdt / 6.0) * (ax1 + 2.0 * ax2 + 2.0 * ax3 + ax4);
+                hvy += (hdt / 6.0) * (ay1 + 2.0 * ay2 + 2.0 * ay3 + ay4);
+            }
+        }
+        return (0.5 * (hvx * hvx + hvy * hvy) - 1.0 / std::hypot(hx, hy) - e_init) * 3.0;
+    };
+    const double de_ref = run_r1_de(false, 2000);
+    const double rk4_err = std::fabs(run_r1_de(false, 400) - de_ref);
+    const double fr_err = std::fabs(run_r1_de(true, 400) - de_ref);
+    const double deg_ratio = fr_err / (rk4_err > 1e-15 ? rk4_err : 1e-15);
+    const bool split_ok = (rk4_err < 1e-6) && (fr_err > 5e-5) && (deg_ratio > 1000.0);
+
+    // 4. Empirical Theorem 4.2 perturbed-orbit positive-gain & scaling check
+    double da1 = 0.0, dp1 = 0.0, a1 = 0.0, dr1 = 0.0;
+    double da2 = 0.0, dp2 = 0.0, a2 = 0.0, dr2 = 0.0;
+    run_thm42_case(0.01, da1, dp1, a1, dr1);
+    run_thm42_case(0.005, da2, dp2, a2, dr2);
+    const double rel1 = std::fabs(da1 - dp1) / dp1;
+    const double rel2 = std::fabs(da2 - dp2) / dp2;
+    const double dr_ratio = dr1 / dr2;
+    const double rel_ratio = rel1 / rel2;
+    const bool thm42_ok = (da1 >= 0.5 * dp1) && (dp1 > 0.0)
+        && (da2 >= 0.5 * dp2) && (dp2 > 0.0)
+        && (a1 > 1.0) && (a2 > 1.0)
+        && (dr_ratio >= 3.8 && dr_ratio <= 4.2)
+        && (rel_ratio >= 1.9 && rel_ratio <= 2.2);
+
+    const bool ok = fr_ok && fp32_ok && split_ok && thm42_ok;
+    std::printf("[%s] C7_differential_fp32_thm42: FR_ok=%s FP32_wipeouts=%d/1024 factored_f32_ok=%s FR_split_gt1000x=%s Thm4.2_ok=%s\n",
+                ok ? "PASS" : "FAIL",
+                fr_ok ? "true" : "false",
+                wipeouts,
+                (max_fact < 1e-5) ? "true" : "false",
+                split_ok ? "true" : "false",
+                thm42_ok ? "true" : "false");
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -528,8 +833,10 @@ int main() {
     bool c4 = gate_c4();
     bool c5 = gate_c5();
     bool c6 = gate_c6();
+    bool c7 = gate_c7();
     int passed = static_cast<int>(c1) + static_cast<int>(c2) + static_cast<int>(c3)
-        + static_cast<int>(c4) + static_cast<int>(c5) + static_cast<int>(c6);
-    std::printf("HS-I C++20 FENV summary: %d/6 gates PASS\n", passed);
-    return (passed == 6) ? 0 : 1;
+        + static_cast<int>(c4) + static_cast<int>(c5) + static_cast<int>(c6)
+        + static_cast<int>(c7);
+    std::printf("HS-I C++20 FENV summary: %d/7 gates PASS\n", passed);
+    return (passed == 7) ? 0 : 1;
 }

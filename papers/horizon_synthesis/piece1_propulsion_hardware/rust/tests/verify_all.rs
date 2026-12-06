@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 
 use morpheus_hs1_verify::{
-    gate_d1, gate_d2, gate_d3, gate_d4, gate_p1, gate_r1, gate_r2, wp030_chart,
+    gate_d1, gate_d2, gate_d3, gate_d4, gate_d5, gate_p1, gate_r1, gate_r2, wp030_chart,
     EXPECTED_FINAL_DIGEST, EXPECTED_SEAM_FNV, EXPECTED_SEAM_XOR,
 };
 use std::f64::consts::PI;
@@ -79,4 +79,17 @@ fn test_negative_controls_neg_w2_and_neg_w31() {
     let bracket = (q_xx - 5.0 * q_xx) + 2.0 * q_xx; // -4/3
     assert!(((1.5 * bracket) - (-2.0)).abs() < 1e-15);
     assert!(((-1.5 * bracket) - (-2.0)).abs() > 3.9);
+}
+
+#[test]
+fn test_d5_differential_fp32_and_thm42() {
+    let r = gate_d5();
+    assert!(r.pass, "D5 failed: {:?}", r);
+    assert!(r.fr_kepler_max_de < 1e-8);
+    assert!(r.fr_kepler_max_dlz < 1e-12);
+    assert!(r.fp32_naive_wipeouts >= 250);
+    assert!(r.fp32_max_factored_relerr < 1e-5);
+    assert!(r.r1_fr_degradation > 1000.0);
+    assert!((3.8..=4.2).contains(&r.thm42_dr_scale_ratio));
+    assert!((1.9..=2.2).contains(&r.thm42_relerr_halving_ratio));
 }
