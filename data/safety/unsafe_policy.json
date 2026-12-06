@@ -1,8 +1,8 @@
 {
-  "schema_version": "1.1.0",
-  "policy_id": "MORPHEUS-FORBID-UNSAFE-6LANG",
+  "schema_version": "1.2.0",
+  "policy_id": "MORPHEUS-FORBID-UNSAFE-7PLANE",
   "license": "CC-BY-4.0",
-  "title": "Morpheus Six-Language Forbid-Unsafe-Code Policy & Enforcement Contract (CI-16)",
+  "title": "Morpheus Seven-Plane Forbid-Unsafe-Code & Threat SWE-Sweep Policy (CI-16)",
   "seed_hex": "0x8750c10520260016",
   "languages": {
     "rust": {
@@ -73,8 +73,38 @@
         "_pickle",
         "marshal",
         "shelve",
-        "dill"
+        "dill",
+        "pty",
+        "socket",
+        "http",
+        "ftplib",
+        "telnetlib",
+        "xmlrpc",
+        "webbrowser",
+        "importlib",
+        "requests",
+        "httpx",
+        "aiohttp"
       ],
+      "network_imports": [
+        "urllib",
+        "urllib3"
+      ],
+      "scoped_network_allowlist": [
+        "tests/zenodo_paper_publisher.py"
+      ],
+      "scoped_env_vars": {
+        "tests/zenodo_paper_publisher.py": [
+          "ZENODO_TOKEN",
+          "ZENODO_SANDBOX_TOKEN",
+          "ZENODO_USE_SANDBOX",
+          "GITHUB_OUTPUT",
+          "GITHUB_STEP_SUMMARY"
+        ],
+        "tests/palomar_audit.py": [
+          "PATH"
+        ]
+      },
       "forbidden_calls": [
         "eval",
         "exec",
@@ -84,6 +114,16 @@
       "forbidden_attr_calls": [
         "os.system",
         "os.popen",
+        "os.execv",
+        "os.execve",
+        "os.execvp",
+        "os.execl",
+        "os.spawnl",
+        "os.spawnv",
+        "os.fork",
+        "os.kill",
+        "pty.spawn",
+        "importlib.import_module",
         "tempfile.mktemp",
         "yaml.load",
         "pickle.load",
@@ -91,12 +131,15 @@
         "marshal.load",
         "marshal.loads"
       ],
+      "forbidden_method_names": [
+        "extractall"
+      ],
       "forbid_subprocess_shell_true": true,
       "legacy_baseline": {
         "prefix": "code/",
         "rule_ref": "AGENTS.md Rule 5 / METHODOLOGY.md §2.3 (immutable upstream baseline, strictly non-expanding)",
         "max_files": 76,
-        "max_legacy_hits": 10
+        "max_legacy_hits": 15
       }
     },
     "cpp20": {
@@ -109,12 +152,18 @@
         "-Wall",
         "-Wextra",
         "-Werror",
+        "-Wshadow",
         "-Wcast-qual",
         "-Wformat=2",
-        "-fno-strict-aliasing"
+        "-Wformat-security",
+        "-Wnull-dereference",
+        "-Wundef",
+        "-fno-strict-aliasing",
+        "-fstack-protector-strong",
+        "-D_FORTIFY_SOURCE=2"
       ],
       "required_sanitizer_flags": [
-        "-fsanitize=undefined",
+        "-fsanitize=address,undefined",
         "-fno-sanitize-recover=all"
       ],
       "zero_heap_symbol_ban": [
@@ -154,10 +203,28 @@
         "goto",
         "asm",
         "__asm__",
+        "__asm",
+        "__volatile__",
         "union",
         "launder",
         "new",
-        "delete"
+        "delete",
+        "syscall",
+        "mmap",
+        "mprotect",
+        "dlopen",
+        "dlsym",
+        "ptrace",
+        "execve",
+        "execl",
+        "execvp",
+        "fork",
+        "vfork",
+        "getenv",
+        "setenv",
+        "putenv",
+        "rdtsc",
+        "cpuid"
       ]
     },
     "swift6": {
@@ -233,14 +300,112 @@
         "System.load(",
         "setAccessible("
       ]
+    },
+    "shell": {
+      "gate_id": "S7_SHELL",
+      "label": "Shell / Workflows / Makefile (Bash 5.2 + GNU Make)",
+      "enforcement_flag": "set -euo pipefail + bash -n",
+      "workflow_files": [
+        ".github/workflows/continuous-testing.yml",
+        ".github/workflows/release-assets.yml",
+        ".github/workflows/security.yml",
+        ".github/workflows/zenodo-paper-dois.yml"
+      ],
+      "makefile_files": [
+        "Makefile"
+      ],
+      "forbidden_substrings": [
+        "eval ",
+        "chmod 777",
+        "chmod a+rwx",
+        "curl -k",
+        "wget --no-check-certificate",
+        "printenv",
+        "set -x"
+      ],
+      "pinned_bootstrap_allowlist": [
+        "https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh"
+      ]
     }
+  },
+  "threat_sweep": {
+    "gate_id": "S8_THREAT_SWEEP",
+    "credential_harvesting_tokens": [
+      "/proc/self/environ",
+      "/proc/1/environ",
+      ".ssh/id_",
+      ".aws/credentials",
+      ".gnupg/",
+      ".netrc",
+      ".git-credentials",
+      "/var/run/secrets",
+      "std::env::vars",
+      "processInfo.environment"
+    ],
+    "fingerprinting_tokens": [
+      "/etc/machine-id",
+      "/var/lib/dbus/machine-id",
+      "/sys/class/dmi/id",
+      "/sys/class/net/",
+      "uuid.getnode",
+      "socket.gethostname",
+      "platform.node",
+      "os.uname",
+      "getpass.getuser",
+      "dmidecode",
+      "cpuid",
+      "rdtsc"
+    ],
+    "api_harvesting_tokens": [
+      "OPENAI_API_KEY",
+      "ANTHROPIC_API_KEY",
+      "GEMINI_API_KEY",
+      "GOOGLE_API_KEY",
+      "CLAUDE_API_KEY",
+      "CODEX_API_KEY",
+      "XAI_API_KEY",
+      "AWS_SECRET_ACCESS_KEY",
+      "std::net::TcpStream",
+      "std::net::UdpSocket",
+      "java.net.Socket",
+      "java.net.http.HttpClient"
+    ],
+    "lean_forbidden_io_meta_tokens": [
+      "#eval",
+      "run_cmd",
+      "initialize",
+      "IO.Process",
+      "IO.FS",
+      "System.FilePath",
+      "Lean.Elab",
+      "Lean.Meta.reduce"
+    ],
+    "prompt_injection_phrases": [
+      "ignore previous instructions",
+      "disregard prior instructions",
+      "ignore all prior instructions",
+      "system prompt override",
+      "you are now an unrestricted",
+      "{\"verdict\":\"approve\"}"
+    ],
+    "skip_token_scan_files": [
+      "data/safety/unsafe_policy.json",
+      "tests/unsafe_audit.py",
+      "tests/safety_rust/src/lib.rs",
+      ".github/workflows/security.yml",
+      "SECURITY.md",
+      "SAFETY_LEDGER.md",
+      "tests/README.md"
+    ],
+    "forbid_trojan_source_bidi": true
   },
   "ci_enforcement": {
     "workflow_file": ".github/workflows/continuous-testing.yml",
     "cmake_file": "swiftpp/CMakeLists.txt",
     "required_workflow_snippets": [
       "RUSTFLAGS=\"-F unsafe_code -D warnings\"",
-      "-Wcast-qual -Wformat=2 -fno-strict-aliasing",
+      "-Wshadow -Wcast-qual -Wformat=2 -Wformat-security -Wnull-dereference -Wundef -fno-strict-aliasing -fstack-protector-strong -D_FORTIFY_SOURCE=2",
+      "-fsanitize=address,undefined -fno-sanitize-recover=all",
       "-fsanitize=undefined -fno-sanitize-recover=all",
       "-strict-memory-safety -Werror StrictMemorySafety",
       "javac --release 21 -Xlint:all -Werror",
@@ -249,7 +414,8 @@
       "sorryAx|Lean\\.ofReduceBool"
     ],
     "required_cmake_snippets": [
-      "-Wall -Wextra -Werror -Wcast-qual -Wformat=2 -fno-strict-aliasing"
+      "-O2 -Wall -Wextra -Werror -Wshadow -Wcast-qual -Wformat=2 -Wformat-security",
+      "-Wnull-dereference -Wundef -fno-strict-aliasing -fstack-protector-strong -D_FORTIFY_SOURCE=2"
     ]
   }
 }

@@ -18,8 +18,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Scan for secrets, local path leaks, and PNG/PDF metadata
+      - name: Scan for secrets, local path leaks, PNG/PDF metadata, Trojan-Source Unicode, workflow shell syntax & CI-16 threat sweep
         run: |
+          set -euo pipefail
           python3 - <<'PY'
           import pathlib
           import re
@@ -50,6 +51,20 @@ jobs:
 
           PDF_PATH_RX = re.compile(rb"(/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\|file:///)")
 
+          def has_bidi_or_invisible(text: str) -> int | None:
+              for ch in text:
+                  cp = ord(ch)
+                  if (
+                      (0x202A <= cp <= 0x202E)
+                      or (0x2066 <= cp <= 0x2069)
+                      or (0x200B <= cp <= 0x200F)
+                      or cp == 0x2060
+                      or cp == 0xFEFF
+                      or (0xE0000 <= cp <= 0xE007F)
+                  ):
+                      return cp
+              return None
+
           tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0")
           tracked = [p for p in tracked if p]
 
@@ -60,7 +75,7 @@ jobs:
                   errors.append(f"Forbidden filename: {rel}")
 
               path = pathlib.Path(rel)
-              if not path.is_file() or rel in SKIP:
+              if not path.is_file():
                   continue
 
               suffix = path.suffix.lower()
@@ -85,6 +100,13 @@ jobs:
               except UnicodeDecodeError:
                   continue
 
+              bad_cp = has_bidi_or_invisible(text)
+              if bad_cp is not None:
+                  errors.append(f"Trojan-Source bidi/invisible Unicode U+{bad_cp:04X} in {rel}")
+
+              if rel in SKIP:
+                  continue
+
               for lineno, line in enumerate(text.splitlines(), 1):
                   for label, rx in SECRET_PATTERNS + PATH_PATTERNS:
                       if rx.search(line):
@@ -95,5 +117,6 @@ jobs:
                   print(f"::error::{err}")
               sys.exit(1)
 
-          print(f"Security hygiene check passed ({len(tracked)} tracked files).")
+          print(f"Security hygiene & Trojan-Source Unicode check passed ({len(tracked)} tracked files).")
           PY
+          python3 tests/unsafe_audit.py --self-test
