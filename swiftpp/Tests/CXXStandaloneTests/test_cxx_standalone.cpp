@@ -1,8 +1,10 @@
 #include "ergentics_cxx.hpp"
 
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 #include <vector>
 
 using namespace ergentics;
@@ -207,6 +209,174 @@ int main() {
     expect(ar5.passed && ar5.quad_hplus1_solutions == 3 && ar5.pgl2_f8_order == 504 &&
            ar5.pgl2_f8_order3_free_count == 56 && ar5.gamma0_powers_obstructed == 12,
            "Props 7.3, 7.17(b), 7.18(a): Siegel D<=1200 h+=1 -> {41x2, 137x1}, |PGL2(F8)|=504 (56/56 ord3 free), g0^k obstructed");
+
+    // 12. Deterministic Keyed-PRNG (SplitMix64) C++20 Adversarial Fuzz & Boundary SWE-Sweep (2,500 trials).
+    uint64_t fuzz_state = 0x4D4F525048455553ULL;
+    auto fuzz_unit = [&]() -> double {
+        constexpr double inv_2_53 = 1.0 / 9007199254740992.0;
+        return static_cast<double>(splitmix64_next(fuzz_state) >> 11) * inv_2_53;
+    };
+    auto fuzz_signed = [&]() -> double {
+        return 2.0 * fuzz_unit() - 1.0;
+    };
+
+    // 12a. Null, zero-length, subnormal, NaN, and +-Inf boundary rejections.
+    bool boundary_ok = true;
+    SummationSweepResult sw_empty = run_summation_sweep(nullptr, 0);
+    if (!sw_empty.all_finite || sw_empty.neumaier != 0.0) boundary_ok = false;
+    const double qnan = std::numeric_limits<double>::quiet_NaN();
+    const double pinf = std::numeric_limits<double>::infinity();
+    const double ninf = -std::numeric_limits<double>::infinity();
+    const double subn = std::numeric_limits<double>::denorm_min();
+    const double nan_buf[3] = {1.0, qnan, -1.0};
+    const double inf_buf[3] = {1.0, pinf, ninf};
+    const double sub_buf[3] = {subn, -subn, subn};
+    if (all_finite_f64(nan_buf, 3) || all_finite_f64(inf_buf, 3) || !all_finite_f64(sub_buf, 3)) {
+        boundary_ok = false;
+    }
+    if (run_summation_sweep(nan_buf, 3).all_finite || run_summation_sweep(inf_buf, 3).all_finite) {
+        boundary_ok = false;
+    }
+    if (check_symmetric_pd(nullptr, 0, 1e-12, 1e-12).code != INV_EMPTY_INPUT) boundary_ok = false;
+    if (check_symmetric_psd_nullity(nullptr, 0, 0, 1e-12, 1e-9).code != INV_EMPTY_INPUT) boundary_ok = false;
+    double herm_err_fuzz = 0.0;
+    if (check_hermitian_complex(nullptr, 0, 1e-12, &herm_err_fuzz) || !std::isnan(herm_err_fuzz)) {
+        boundary_ok = false;
+    }
+    if (check_probability_simplex(nullptr, 0, 1e-12).code != INV_EMPTY_INPUT) boundary_ok = false;
+    if (check_exact_integer_conservation(nullptr, 0, 0).code != INV_EMPTY_INPUT) boundary_ok = false;
+    const int64_t int_neg[2] = {5, -1};
+    if (check_exact_integer_conservation(int_neg, 2, 4).code != INV_NEGATIVE_PROBABILITY) boundary_ok = false;
+    const double inf_mat[4] = {1.0, pinf, pinf, 1.0};
+    if (check_symmetric_pd(inf_mat, 2, 1e-12, 1e-12).code != INV_NON_FINITE) boundary_ok = false;
+    if (evaluate_discrete_gaussian_calibration(nullptr, 0, -2, 1.0).code != INV_EMPTY_INPUT) boundary_ok = false;
+    if (evaluate_discrete_gaussian_calibration(sub_buf, 3, -1, 0.0).code != INV_OUT_OF_DOMAIN) boundary_ok = false;
+    if (evaluate_discrete_gaussian_calibration(sub_buf, 3, -1, -1.0).code != INV_OUT_OF_DOMAIN) boundary_ok = false;
+    expect(boundary_ok, "CI-16 Fuzz 12a: null/empty/NaN/+-Inf/subnormal/overflow-free boundaries return safe rejections");
+
+    // 12b. Arithmetic & PLR involution fuzz (1,000 trials).
+    bool arith_fuzz_ok = true;
+    const int64_t max_safe_i64 = std::numeric_limits<int64_t>::max();
+    if (gcd_i64(0, 0) != 0 || gcd_i64(max_safe_i64, 1) != 1 || gcd_i64(max_safe_i64, max_safe_i64) != max_safe_i64) {
+        arith_fuzz_ok = false;
+    }
+    if (mobius_mu(0) != 0 || mobius_mu(-12) != 0 || mobius_mu(std::numeric_limits<int32_t>::min()) != 0) {
+        arith_fuzz_ok = false;
+    }
+    for (int trial = 0; trial < 1000; ++trial) {
+        const uint64_t r_a = splitmix64_next(fuzz_state);
+        const uint64_t r_b = splitmix64_next(fuzz_state);
+        const int64_t a_val = static_cast<int64_t>(r_a % 2000000001ULL) - 1000000000LL;
+        const int64_t b_val = static_cast<int64_t>(r_b % 2000000001ULL) - 1000000000LL;
+        const int64_t g_val = gcd_i64(a_val, b_val);
+        if (g_val < 0 || (g_val > 0 && ((a_val % g_val) != 0 || (b_val % g_val) != 0))) {
+            arith_fuzz_ok = false;
+        }
+        const int32_t n_val = static_cast<int32_t>(splitmix64_next(fuzz_state) % 100000ULL) + 1;
+        const int32_t mu_v = mobius_mu(n_val);
+        if (mu_v < -1 || mu_v > 1) arith_fuzz_ok = false;
+        const int32_t vtx = static_cast<int32_t>(splitmix64_next(fuzz_state) % 24ULL);
+        const int32_t mv_id = static_cast<int32_t>(splitmix64_next(fuzz_state) % 3ULL);
+        const TriadMoveResult fwd = apply_plr_move(vtx, mv_id);
+        const TriadMoveResult back = apply_plr_move(fwd.target_vertex, mv_id);
+        if (fwd.target_vertex < 0 || fwd.target_vertex >= 24 || back.target_vertex != vtx ||
+            fwd.voice_step + back.voice_step != 0 ||
+            fwd.arriving_pitch != back.departing_pitch || fwd.departing_pitch != back.arriving_pitch) {
+            arith_fuzz_ok = false;
+        }
+    }
+    expect(arith_fuzz_ok, "CI-16 Fuzz 12b: 1,000-trial gcd/Mobius/PLR involution fuzz passes with exact reversibility");
+
+    // 12c. Randomized Matrix & Simplex invariant fuzz (1,000 trials).
+    bool matrix_fuzz_ok = true;
+    for (int trial = 0; trial < 1000; ++trial) {
+        const std::size_t n = static_cast<std::size_t>(splitmix64_next(fuzz_state) % 5ULL) + 1ULL;
+        std::vector<double> basis(n * n, 0.0);
+        std::vector<double> mat(n * n, 0.0);
+        for (std::size_t i = 0; i < n * n; ++i) basis[i] = fuzz_signed();
+        for (std::size_t i = 0; i < n; ++i) {
+            for (std::size_t j = 0; j < n; ++j) {
+                double dot = 0.0;
+                for (std::size_t kk = 0; kk < n; ++kk) dot += basis[kk * n + i] * basis[kk * n + j];
+                mat[i * n + j] = dot + ((i == j) ? 0.25 : 0.0);
+            }
+        }
+        const MatrixInvariantReport pd_ok = check_symmetric_pd(mat.data(), n, 1e-11, 1e-11);
+        if (pd_ok.code != INV_OK || !pd_ok.cholesky_ok || pd_ok.lambda_min <= 0.0) {
+            matrix_fuzz_ok = false;
+        }
+        if (n >= 2) {
+            std::vector<double> asym = mat;
+            asym[1] += 1e-4;
+            if (check_symmetric_pd(asym.data(), n, 1e-11, 1e-11).code != INV_NOT_SYMMETRIC) {
+                matrix_fuzz_ok = false;
+            }
+        }
+        std::vector<double> herm(2 * n * n, 0.0);
+        for (std::size_t i = 0; i < n; ++i) {
+            herm[2 * (i * n + i)] = fuzz_signed();
+            for (std::size_t j = i + 1; j < n; ++j) {
+                const double re = fuzz_signed();
+                const double im = fuzz_signed();
+                herm[2 * (i * n + j)] = re;
+                herm[2 * (i * n + j) + 1] = im;
+                herm[2 * (j * n + i)] = re;
+                herm[2 * (j * n + i) + 1] = -im;
+            }
+        }
+        if (!check_hermitian_complex(herm.data(), n, 1e-12, &herm_err_fuzz) || herm_err_fuzz > 1e-12) {
+            matrix_fuzz_ok = false;
+        }
+        herm[1] = 0.05; // nonzero imaginary diagonal breaks Hermitian invariant
+        if (check_hermitian_complex(herm.data(), n, 1e-12, &herm_err_fuzz)) {
+            matrix_fuzz_ok = false;
+        }
+
+        std::vector<double> probs(n, 0.0);
+        double psum = 0.0;
+        for (std::size_t i = 0; i < n; ++i) {
+            probs[i] = 0.01 + fuzz_unit();
+            psum += probs[i];
+        }
+        for (std::size_t i = 0; i < n; ++i) probs[i] /= psum;
+        if (check_probability_simplex(probs.data(), n, 1e-12).code != INV_OK) {
+            matrix_fuzz_ok = false;
+        }
+        probs[0] = -probs[0] - 1e-3;
+        if (check_probability_simplex(probs.data(), n, 1e-12).code != INV_NEGATIVE_PROBABILITY) {
+            matrix_fuzz_ok = false;
+        }
+    }
+    expect(matrix_fuzz_ok, "CI-16 Fuzz 12c: 1,000-trial random PD/asymmetric/Hermitian/simplex invariant sweep");
+
+    // 12d. Correspondence, Calibration, & Guarded Flux Kernel Handoff fuzz (500 trials).
+    bool seam_fuzz_ok = true;
+    for (int trial = 0; trial < 500; ++trial) {
+        const double dv = fuzz_signed() * 10.0;
+        const double ov = fuzz_signed() * 10.0;
+        const double rp = 0.01 + fuzz_unit();
+        const CorrespondenceCheck neg_bnd = evaluate_correspondence(dv, ov, rp, -0.5);
+        const CorrespondenceCheck inf_chk = evaluate_correspondence(dv, qnan, rp, 1.0);
+        const CorrespondenceCheck ok_chk = evaluate_correspondence(dv, ov, rp, std::abs(dv - ov) + 1e-9);
+        if (neg_bnd.finite || neg_bnd.within_bound || inf_chk.finite || !ok_chk.finite || !ok_chk.within_bound) {
+            seam_fuzz_ok = false;
+        }
+        const double bad_flux = (trial % 2 == 0) ? -0.1 - fuzz_unit() : 6.4 + fuzz_unit();
+        const SeamDecision bad_fdec = guarded_flux_kernel_handoff(cal40, cov, bad_flux, pol);
+        if (bad_fdec.allowed || bad_fdec.code != SEAM_REJECT_OOD_FLUX || bad_fdec.deterministic_output != 0.0) {
+            seam_fuzz_ok = false;
+        }
+        const SeamDecision nan_fdec = guarded_flux_kernel_handoff(cal40, cov, (trial % 2 == 0) ? qnan : pinf, pol);
+        if (nan_fdec.allowed || nan_fdec.code != SEAM_REJECT_NON_FINITE) {
+            seam_fuzz_ok = false;
+        }
+        const double phi_in = pol.flux_min + fuzz_unit() * (pol.flux_max - pol.flux_min);
+        const SeamDecision ok_fdec = guarded_flux_kernel_handoff(cal40, cov, phi_in, pol);
+        if (!ok_fdec.allowed || ok_fdec.code != SEAM_OK || !std::isfinite(ok_fdec.deterministic_output)) {
+            seam_fuzz_ok = false;
+        }
+    }
+    expect(seam_fuzz_ok, "CI-16 Fuzz 12d: 500-trial Correspondence & P->R->D Seam OOD/NaN fuzz sweep");
 
     std::printf("=== Lane 1 C++20 Result: %s ===\n", g_failed == 0 ? "ALL PASS" : "FAILURES");
     return g_failed == 0 ? 0 : 1;
