@@ -1,6 +1,7 @@
 #pragma once
-#include <cstdint>
 #include <cstddef>
+#include <cstdint>
+#include <span>
 #include "keyed_prng.hpp"
 
 namespace ergentics {
@@ -74,7 +75,7 @@ CorrespondenceCheck evaluate_correspondence(
 // Evaluate full Rung-1 calibration of discrete probabilities P on integer support [w_min..w_max]
 // against Gaussian N(0, sigma2) discretized via normalized density Q(w) proportional to exp(-w^2/(2*sigma2)).
 Rung1CalibrationReport evaluate_discrete_gaussian_calibration(
-    const double* probs, std::size_t n, int32_t w_min, double sigma2
+    std::span<const double> probs, int32_t w_min, double sigma2
 );
 
 // Keyed-PRNG RCT for 2-adic slope doubling on fixed discs (|2c|<r) vs non-fixed control discs (|2c|>r).

@@ -1658,6 +1658,7 @@ pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
     let mut errors: Vec<String> = Vec::new();
     let mut total_checked: usize = 0;
     let mut total_anchors: usize = 0;
+    let mut total_cone_consts: usize = 0;
     let mut traps_verified: usize = 0;
 
     for (rel, required_anchors) in packages {
@@ -1711,6 +1712,14 @@ private partial def morpheusUnusedPropHyps (ty val : Expr) : Meta.MetaM (List Na
       return hit ++ rest
   | _, _ => return []
 
+private def morpheusIsForbiddenDep (s : String) : Bool :=
+  let badPrefixes : List String := [
+    "sorryAx", "Lean.ofReduceBool", "Lean.trustCompiler",
+    "IO.Process", "IO.FS", "IO.println", "System.FilePath",
+    "Lean.Elab", "Lean.Meta"
+  ]
+  badPrefixes.any (fun p => s == p || s.startsWith (p ++ "."))
+
 theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
 
 #eval show Meta.MetaM Unit from do
@@ -1724,9 +1733,19 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
       IO.println s!"TRAP_FAIL\t{trapUnused}"
   | _ => IO.println "TRAP_MISSING"
 
+  if morpheusIsForbiddenDep "IO.Process.run"
+     && morpheusIsForbiddenDep "sorryAx"
+     && morpheusIsForbiddenDep "Lean.Elab.Command.liftIO"
+     && !morpheusIsForbiddenDep "Nat.add" then
+    IO.println "PURITY_TRAP_OK"
+  else
+    IO.println "PURITY_TRAP_FAIL"
+
   let decls : List Name := [__DECLS__]
   let mut checked := 0
   let mut allConsts : Std.HashSet String := {}
+  let mut visited : Std.HashSet Name := {}
+  let mut stack : Array Name := #[]
   for d in decls do
     match env.find? d with
     | some (.thmInfo ti) =>
@@ -1739,8 +1758,37 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
         IO.println s!"TRIVIAL_TRUE\t{d}"
       for c in ti.type.getUsedConstants do
         allConsts := allConsts.insert c.toString
+        if !visited.contains c then
+          visited := visited.insert c
+          stack := stack.push c
+      for c in ti.value.getUsedConstants do
+        if !visited.contains c then
+          visited := visited.insert c
+          stack := stack.push c
     | _ =>
       IO.println s!"MISSING\t{d}"
+
+  let mut impureCount := 0
+  while !stack.isEmpty do
+    let c := stack.back!
+    stack := stack.pop
+    let cs := c.toString
+    if morpheusIsForbiddenDep cs then
+      impureCount := impureCount + 1
+      IO.println s!"FORBIDDEN_DEP\t{cs}"
+    if let some ci := env.find? c then
+      if ci.isUnsafe then
+        impureCount := impureCount + 1
+        IO.println s!"UNSAFE_CONST\t{cs}"
+      for u in ci.type.getUsedConstants do
+        if !visited.contains u then
+          visited := visited.insert u
+          stack := stack.push u
+      if let some v := ci.value? then
+        for u in v.getUsedConstants do
+          if !visited.contains u then
+            visited := visited.insert u
+            stack := stack.push u
 
   let anchors : List String := [__ANCHORS__]
   let mut anchorsOk := 0
@@ -1750,6 +1798,7 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
       anchorsOk := anchorsOk + 1
     else
       IO.println s!"MISSING_ANCHOR\t{a}"
+  IO.println s!"PURITY_SUMMARY\t{visited.size}\t{impureCount}"
   IO.println s!"META_SUMMARY\t{checked}\t{decls.length}\t{anchorsOk}\t{anchors.length}"
 "#
         .replace("__SOL_MOD__", sol_mod)
@@ -1794,6 +1843,8 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
         }
         let stdout = String::from_utf8_lossy(&output.stdout);
         let mut saw_trap = false;
+        let mut saw_purity_trap = false;
+        let mut saw_purity_summary = false;
         let mut saw_summary = false;
         for line in stdout.lines() {
             let parts: Vec<&str> = line.split('\t').collect();
@@ -1802,7 +1853,11 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
                     saw_trap = true;
                     traps_verified += 1;
                 }
-                "TRAP_FAIL" | "TRAP_MISSING" => {
+                "PURITY_TRAP_OK" => {
+                    saw_purity_trap = true;
+                    traps_verified += 1;
+                }
+                "TRAP_FAIL" | "TRAP_MISSING" | "PURITY_TRAP_FAIL" => {
                     errors.push(format!("{}: live MetaM trap failed ({})", rel, line));
                 }
                 "UNUSED_PROP" if parts.len() >= 3 => {
@@ -1817,11 +1872,29 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
                 "MISSING" if parts.len() >= 2 => {
                     errors.push(format!("{}: missing theorem in Solution.olean: {}", rel, parts[1]));
                 }
+                "FORBIDDEN_DEP" if parts.len() >= 2 => {
+                    errors.push(format!("{}: forbidden transitive dependency `{}`", rel, parts[1]));
+                }
+                "UNSAFE_CONST" if parts.len() >= 2 => {
+                    errors.push(format!("{}: unsafe transitive constant `{}`", rel, parts[1]));
+                }
                 "MISSING_ANCHOR" if parts.len() >= 2 => {
                     errors.push(format!(
                         "{}: missing required kernel-type Mathlib anchor `{}`",
                         rel, parts[1]
                     ));
+                }
+                "PURITY_SUMMARY" if parts.len() == 3 => {
+                    saw_purity_summary = true;
+                    let cone_n: usize = parts[1].parse().unwrap_or(0);
+                    let impure_n: usize = parts[2].parse().unwrap_or(1);
+                    if cone_n == 0 || impure_n != 0 {
+                        errors.push(format!(
+                            "{}: transitive purity cone failed (visited={}, impure={})",
+                            rel, cone_n, impure_n
+                        ));
+                    }
+                    total_cone_consts += cone_n;
                 }
                 "META_SUMMARY" if parts.len() == 5 => {
                     saw_summary = true;
@@ -1844,6 +1917,12 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
         if !saw_trap {
             errors.push(format!("{}: live MetaM adversarial trap did not emit TRAP_OK", rel));
         }
+        if !saw_purity_trap {
+            errors.push(format!("{}: live MetaM purity trap did not emit PURITY_TRAP_OK", rel));
+        }
+        if !saw_purity_summary {
+            errors.push(format!("{}: live MetaM purity scan did not emit PURITY_SUMMARY", rel));
+        }
         if !saw_summary {
             errors.push(format!("{}: live MetaM auditor did not emit META_SUMMARY", rel));
         }
@@ -1855,13 +1934,14 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
     (
         true,
         format!(
-            "{}/{} Palomar theorems MetaM-audited (0 unused Prop hyps, 0 trivial True, {}/{} kernel-type anchors, {}/{} live MetaM traps PASS)",
+            "{}/{} Palomar theorems MetaM-audited (0 unused Prop hyps, 0 trivial True, {} transitive cone constants 0 unsafe/IO/Elab, {}/{} kernel-type anchors, {}/{} live MetaM traps PASS)",
             total_checked,
             total_checked,
+            total_cone_consts,
             total_anchors,
             total_anchors,
             traps_verified,
-            packages.len()
+            2 * packages.len()
         ),
     )
 }

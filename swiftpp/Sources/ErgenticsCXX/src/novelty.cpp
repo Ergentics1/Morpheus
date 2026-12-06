@@ -252,9 +252,9 @@ AxisStats compute_tonnetz_axis_exact(int32_t s0, int32_t s1, int32_t s2, int32_t
         t4[idx] = p * w2 * w2;
         t6[idx] = p * w2 * w2 * w2;
     }
-    double m2 = sum_neumaier(t2.data(), t2.size());
-    double m4 = sum_neumaier(t4.data(), t4.size());
-    double m6 = sum_neumaier(t6.data(), t6.size());
+    double m2 = sum_neumaier(t2);
+    double m4 = sum_neumaier(t4);
+    double m6 = sum_neumaier(t6);
     double k2 = m2;
     double k4 = m4 - 3.0 * m2 * m2;
     double k6 = m6 - 15.0 * m4 * m2 + 30.0 * m2 * m2 * m2;
@@ -403,8 +403,8 @@ EdgeworthWindingReport evaluate_edgeworth_winding_calibration(int32_t m) {
         t2[i] = p[i] * w2;
         t4[i] = p[i] * w2 * w2;
     }
-    double m2 = sum_neumaier(t2, 17);
-    double m4 = sum_neumaier(t4, 17);
+    double m2 = sum_neumaier(std::span<const double>(t2, 17));
+    double m4 = sum_neumaier(std::span<const double>(t4, 17));
     double dm = static_cast<double>(m);
     double sig2 = dm / 24.0;
     double sig = std::sqrt(sig2);
@@ -418,7 +418,7 @@ EdgeworthWindingReport evaluate_edgeworth_winding_calibration(int32_t m) {
     const double c6 = 1469.0 / (2880.0 * dm * dm);
     const double c8 = 289.0 / (4608.0 * dm * dm);
 
-    auto eval_order = [&](int order, double& out_tv, double& out_jsd, double* out_kl) {
+    auto eval_order = [&](int order, double& out_tv, double& out_jsd, bool compute_kl, double& out_kl) {
         auto weight = [&](int wi) {
             double z = static_cast<double>(wi) / sig;
             double z2 = z * z;
@@ -435,34 +435,36 @@ EdgeworthWindingReport evaluate_edgeworth_winding_calibration(int32_t m) {
         };
         double znorm = 0.0;
         for (int w = -24; w <= 24; ++w) znorm += weight(w);
-        double q[17];
-        for (int i = 0; i < 17; ++i) q[i] = weight(wd.w_min + i) / znorm;
-        double q_in = sum_neumaier(q, 17);
+        std::array<double, 17> q{};
+        for (int i = 0; i < 17; ++i) q[static_cast<std::size_t>(i)] = weight(wd.w_min + i) / znorm;
+        double q_in = sum_neumaier(q);
         double q_out = std::max(0.0, 1.0 - q_in);
         double tv_sum = q_out;
         double kl = 0.0;
         double jsd = 0.5 * std::log(2.0) * q_out;
         for (int i = 0; i < 17; ++i) {
-            tv_sum += std::fabs(p[i] - q[i]);
-            double mid = 0.5 * (p[i] + q[i]);
+            const std::size_t idx = static_cast<std::size_t>(i);
+            tv_sum += std::fabs(p[i] - q[idx]);
+            double mid = 0.5 * (p[i] + q[idx]);
             if (p[i] > 0.0) {
                 jsd += 0.5 * p[i] * std::log(p[i] / mid);
-                if (out_kl != nullptr && q[i] > 0.0) {
-                    kl += p[i] * std::log(p[i] / q[i]);
+                if (compute_kl && q[idx] > 0.0) {
+                    kl += p[i] * std::log(p[i] / q[idx]);
                 }
             }
-            if (q[i] > 0.0) {
-                jsd += 0.5 * q[i] * std::log(q[i] / mid);
+            if (q[idx] > 0.0) {
+                jsd += 0.5 * q[idx] * std::log(q[idx] / mid);
             }
         }
         out_tv = 0.5 * tv_sum;
         out_jsd = jsd;
-        if (out_kl != nullptr) *out_kl = kl;
+        if (compute_kl) out_kl = kl;
     };
 
-    eval_order(0, rep.tv_gaussian, rep.jsd_gaussian, &rep.kl_gaussian);
-    eval_order(4, rep.tv_edgeworth4, rep.jsd_edgeworth4, nullptr);
-    eval_order(6, rep.tv_edgeworth6, rep.jsd_edgeworth6, nullptr);
+    double unused_kl = 0.0;
+    eval_order(0, rep.tv_gaussian, rep.jsd_gaussian, true, rep.kl_gaussian);
+    eval_order(4, rep.tv_edgeworth4, rep.jsd_edgeworth4, false, unused_kl);
+    eval_order(6, rep.tv_edgeworth6, rep.jsd_edgeworth6, false, unused_kl);
     rep.tv_gain_4 = (rep.tv_edgeworth4 > 0.0) ? (rep.tv_gaussian / rep.tv_edgeworth4) : 0.0;
     rep.tv_gain_6 = (rep.tv_edgeworth6 > 0.0) ? (rep.tv_gaussian / rep.tv_edgeworth6) : 0.0;
 

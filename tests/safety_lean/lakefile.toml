@@ -1,0 +1,11 @@
+name = "morpheus_safety_lean"
+version = "0.1.0"
+defaultTargets = ["MorpheusSafety", "morpheus-safety-lean"]
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "MorpheusSafety"
+
+[[lean_exe]]
+name = "morpheus-safety-lean"
+root = "Main"

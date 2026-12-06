@@ -1,6 +1,7 @@
 #pragma once
-#include <cstdint>
 #include <cstddef>
+#include <cstdint>
+#include <span>
 
 namespace ergentics {
 
@@ -14,13 +15,13 @@ struct SummationSweepResult {
     bool all_finite;
 };
 
-// Exact integer arithmetic & anti-cancellation summation primitives.
+// Exact integer arithmetic & anti-cancellation summation primitives (zero raw pointers).
 int32_t mobius_mu(int32_t n);
 int64_t gcd_i64(int64_t a, int64_t b);
-double sum_naive_forward(const double* xs, std::size_t n);
-double sum_naive_reverse(const double* xs, std::size_t n);
-double sum_kahan(const double* xs, std::size_t n);
-double sum_neumaier(const double* xs, std::size_t n);
-SummationSweepResult run_summation_sweep(const double* xs, std::size_t n);
+double sum_naive_forward(std::span<const double> xs);
+double sum_naive_reverse(std::span<const double> xs);
+double sum_kahan(std::span<const double> xs);
+double sum_neumaier(std::span<const double> xs);
+SummationSweepResult run_summation_sweep(std::span<const double> xs);
 
 } // namespace ergentics

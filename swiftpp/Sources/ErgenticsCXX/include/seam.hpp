@@ -1,6 +1,7 @@
 #pragma once
-#include <cstdint>
 #include <cstddef>
+#include <cstdint>
+#include <span>
 #include "invariants.hpp"
 #include "calibration.hpp"
 
@@ -34,10 +35,10 @@ struct SeamDecision {
 };
 
 // Gate a probabilistic calibration + 2x2 covariance estimate + flux parameter before invoking
-// the deterministic twisted spectral radius kernel.
+// the deterministic twisted spectral radius kernel (zero raw pointers).
 SeamDecision guarded_flux_kernel_handoff(
     Rung1CalibrationReport cal,
-    const double* cov_2x2_row_major,
+    std::span<const double, 4> cov_2x2_row_major,
     double flux_phi,
     SeamPolicy policy
 );

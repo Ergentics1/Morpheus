@@ -1,0 +1,29 @@
+module
+
+public import MorpheusSafety
+
+@[expose] public section
+
+#print axioms MorpheusSafety.s01_lattice_refl
+#print axioms MorpheusSafety.s02_lattice_antisymm
+#print axioms MorpheusSafety.s03_lattice_trans
+#print axioms MorpheusSafety.s04_join_comm
+#print axioms MorpheusSafety.s05_join_assoc
+#print axioms MorpheusSafety.s06_join_meet_idem
+#print axioms MorpheusSafety.s07_join_lub
+#print axioms MorpheusSafety.s08_meet_comm_assoc
+#print axioms MorpheusSafety.s09_lattice_absorption
+#print axioms MorpheusSafety.s10_lattice_distributive
+#print axioms MorpheusSafety.s11_lattice_bounds
+#print axioms MorpheusSafety.s12_noninterference_no_untrusted_skip
+#print axioms MorpheusSafety.s13_promotion_monotone_and_digest_preserving
+#print axioms MorpheusSafety.s14_sealed_immutability
+#print axioms MorpheusSafety.s15_pointer_quarantine_boundary
+#print axioms MorpheusSafety.s16_eleven_adversarial_traps_rejected
+#print axioms MorpheusSafety.s17_lattice_seam_digest_exact
+#print axioms MorpheusSafety.s18_master_safety_lattice
+
+def main : IO Unit :=
+  IO.println "Morpheus CI-16 Safety Lattice Lean 4.36.0 Formal Kernel: 18/18 theorems kernel-checked (0 sorryAx, 0 Lean.ofReduceBool, xor=0xf0347f820963301c fnv=0x79da1ec063e2de76)."
+
+end

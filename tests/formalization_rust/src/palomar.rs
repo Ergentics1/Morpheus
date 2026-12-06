@@ -1,7 +1,7 @@
 //! Pure-Rust Palomar Registry static verifier, 6/6 adversarial trap suite (`P1`–`P6`),
 //! and live sandboxed `bwrap` 3-kernel / 6-kernel `lake comparator` runner.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -21,6 +21,22 @@ use crate::yaml::{find_template_sentinels, parse_simple_yaml};
 pub const MAX_CHALLENGE_LINES: usize = 1_000;
 pub const MAX_CHALLENGE_BYTES: usize = 100 * 1024;
 pub const TAUCETI_MAX_NEW_FILE_LINES: usize = 1_250;
+pub const REGISTERED_PALOMAR_SNAPSHOTS: &[&str] = &[
+    "formalization",
+    "papers/triadic_wreath_nauru/formalization",
+];
+pub const SANDBOX_ENV_ALLOWLIST: &[&str] = &[
+    "PATH",
+    "HOME",
+    "USER",
+    "LOGNAME",
+    "TMPDIR",
+    "ELAN_HOME",
+    "LAKE_HOME",
+    "XDG_CACHE_HOME",
+    "LANG",
+    "LC_ALL",
+];
 pub const TAUCETI_FORBIDDEN_IO_META_TOKENS: &[&str] = &[
     "#eval",
     "run_cmd",
@@ -1134,6 +1150,62 @@ pub fn scan_tauceti_lean_text(text: &str, is_main_driver: bool, label: &str) -> 
     errors
 }
 
+pub fn check_unregistered_tauceti_file_cap(
+    pkg_rel: &str,
+    file_rel: &str,
+    nlines: usize,
+) -> Option<String> {
+    if !REGISTERED_PALOMAR_SNAPSHOTS.contains(&pkg_rel) && nlines > TAUCETI_MAX_NEW_FILE_LINES {
+        return Some(format!(
+            "{file_rel}: {nlines} lines exceeds hard TauCeti {TAUCETI_MAX_NEW_FILE_LINES}-line cap for unregistered Mathlib4 package `{pkg_rel}`"
+        ));
+    }
+    None
+}
+
+pub fn build_sandboxed_env_from_map(
+    base: &BTreeMap<String, String>,
+    home_dir: &str,
+) -> BTreeMap<String, String> {
+    let mut clean = BTreeMap::new();
+    for &key in SANDBOX_ENV_ALLOWLIST {
+        if let Some(val) = base.get(key) {
+            if !val.is_empty() {
+                clean.insert(key.to_string(), val.clone());
+            }
+        }
+    }
+    clean.insert("HOME".into(), home_dir.to_string());
+    clean.insert("LC_ALL".into(), "C.UTF-8".into());
+    let elan_bin = format!("{home_dir}/.elan/bin");
+    let cur_path = clean.get("PATH").cloned().unwrap_or_default();
+    let has_elan = cur_path.split(':').any(|p| p == elan_bin);
+    if !has_elan {
+        let new_path = if cur_path.is_empty() {
+            elan_bin
+        } else {
+            format!("{elan_bin}:{cur_path}")
+        };
+        clean.insert("PATH".into(), new_path);
+    }
+    clean
+}
+
+fn build_sandboxed_env_process() -> BTreeMap<String, String> {
+    let mut base = BTreeMap::new();
+    for &key in SANDBOX_ENV_ALLOWLIST {
+        if let Ok(val) = env::var(key) {
+            if !val.is_empty() {
+                base.insert(key.to_string(), val);
+            }
+        }
+    }
+    let home = env::var("HOME").unwrap_or_else(|_| "/tmp".into());
+    let mut clean = build_sandboxed_env_from_map(&base, &home);
+    clean.insert("PATH".into(), build_elan_path());
+    clean
+}
+
 pub fn check_tauceti_integrity(root: &Path) -> (bool, String, Vec<String>) {
     let files = match iter_lean_files(root, false) {
         Ok(f) => f,
@@ -1156,6 +1228,8 @@ pub fn check_tauceti_integrity(root: &Path) -> (bool, String, Vec<String>) {
     let mut within_1250 = 0usize;
     let mut mathlib4_total = 0usize;
     let mut mathlib4_within_1250 = 0usize;
+    let mut unreg_mathlib4_total = 0usize;
+    let mut unreg_mathlib4_within_1250 = 0usize;
     let mut max_lines = 0usize;
 
     for path in &files {
@@ -1176,10 +1250,22 @@ pub fn check_tauceti_integrity(root: &Path) -> (bool, String, Vec<String>) {
         if nlines <= TAUCETI_MAX_NEW_FILE_LINES {
             within_1250 += 1;
         }
-        if pkg_rels.iter().any(|pr| rel.starts_with(&format!("{pr}/"))) {
-            mathlib4_total += 1;
-            if nlines <= TAUCETI_MAX_NEW_FILE_LINES {
-                mathlib4_within_1250 += 1;
+        for pr in &pkg_rels {
+            if rel.starts_with(&format!("{pr}/")) {
+                mathlib4_total += 1;
+                if nlines <= TAUCETI_MAX_NEW_FILE_LINES {
+                    mathlib4_within_1250 += 1;
+                }
+                if !REGISTERED_PALOMAR_SNAPSHOTS.contains(&pr.as_str()) {
+                    unreg_mathlib4_total += 1;
+                    if nlines <= TAUCETI_MAX_NEW_FILE_LINES {
+                        unreg_mathlib4_within_1250 += 1;
+                    }
+                    if let Some(cap_err) = check_unregistered_tauceti_file_cap(pr, &rel, nlines) {
+                        errors.push(cap_err);
+                    }
+                }
+                break;
             }
         }
     }
@@ -1253,7 +1339,7 @@ pub fn check_tauceti_integrity(root: &Path) -> (bool, String, Vec<String>) {
     (
         true,
         format!(
-            "TauCeti parity PASS ({}/{} .lean 0 IO/meta/bidi/injection; {}/{} -DwarningAsError --iofail pkgs; {}/{} pinned manifests; {}/{} <=1250L [Mathlib4: {}/{} <=1250L, max {}L])",
+            "TauCeti parity PASS ({}/{} .lean 0 IO/meta/bidi/injection; {}/{} -DwarningAsError --iofail pkgs; {}/{} pinned manifests; {}/{} <=1250L [Mathlib4: {}/{}, unregistered hard-enforced: {}/{}, max {}L])",
             files.len(),
             files.len(),
             iofail_pkgs,
@@ -1264,13 +1350,15 @@ pub fn check_tauceti_integrity(root: &Path) -> (bool, String, Vec<String>) {
             files.len(),
             mathlib4_within_1250,
             mathlib4_total,
+            unreg_mathlib4_within_1250,
+            unreg_mathlib4_total,
             max_lines
         ),
         Vec::new(),
     )
 }
 
-/// Static Palomar + TauCeti audit + all 10 adversarial negative controls (`P1`–`P10`).
+/// Static Palomar + TauCeti audit + all 11 adversarial negative controls (`P1`–`P11`).
 pub fn run_palomar_self_test(root: &Path) -> (bool, String) {
     let (ok_pkg, msg_pkg, _) = check_palomar_package(root);
     if !ok_pkg {
@@ -1426,9 +1514,57 @@ pub fn run_palomar_self_test(root: &Path) -> (bool, String) {
     }
     traps += 1;
 
+    // P11: Hard <=1,250L unregistered TauCeti cap + credential-stripped sandbox environment verification
+    let err_p11_cap = check_unregistered_tauceti_file_cap(
+        "papers/horizon_synthesis/piece1_propulsion_hardware/formalization",
+        "papers/horizon_synthesis/piece1_propulsion_hardware/formalization/MorpheusHS1/TooBig.lean",
+        1_251,
+    );
+    if !err_p11_cap.as_deref().is_some_and(|e| e.contains("1250")) {
+        return (false, format!("Palomar/TauCeti trap P11 missed >1250L cap: {:?}", err_p11_cap));
+    }
+    if check_unregistered_tauceti_file_cap(
+        "papers/horizon_synthesis/piece1_propulsion_hardware/formalization",
+        "papers/horizon_synthesis/piece1_propulsion_hardware/formalization/MorpheusHS1/Exact.lean",
+        1_250,
+    )
+    .is_some()
+    {
+        return (false, "Palomar/TauCeti trap P11 false positive at 1250L".into());
+    }
+    if check_unregistered_tauceti_file_cap(
+        "formalization",
+        "formalization/MorpheusMathlib/Paper15PC8.lean",
+        2_000,
+    )
+    .is_some()
+    {
+        return (false, "Palomar/TauCeti trap P11 failed to grandfather registered snapshot".into());
+    }
+    let k1 = format!("{}_{}", "GITHUB", "TOKEN");
+    let k2 = format!("{}_{}", "ZENODO", "TOKEN");
+    let k3 = format!("{}_{}", "AWS_SECRET", "ACCESS_KEY");
+    let mut dirty_env = BTreeMap::new();
+    dirty_env.insert("PATH".into(), "/usr/bin:/bin".into());
+    dirty_env.insert(k1.clone(), "ghp_synthetic_trap".into());
+    dirty_env.insert(k2.clone(), "zen_synthetic_trap".into());
+    dirty_env.insert(k3.clone(), "aws_synthetic_trap".into());
+    dirty_env.insert("CUSTOM_LEAK".into(), "nope".into());
+    let clean_env = build_sandboxed_env_from_map(&dirty_env, "/tmp/morpheus-sandbox-home");
+    if clean_env.contains_key(&k1)
+        || clean_env.contains_key(&k2)
+        || clean_env.contains_key(&k3)
+        || clean_env.contains_key("CUSTOM_LEAK")
+        || clean_env.get("LC_ALL").map(String::as_str) != Some("C.UTF-8")
+        || !clean_env.get("PATH").is_some_and(|p| p.contains(".elan/bin"))
+    {
+        return (false, format!("Palomar/TauCeti trap P11 sandbox env failed: {:?}", clean_env));
+    }
+    traps += 1;
+
     (
         true,
-        format!("{}; {}; {}/10 adversarial Palomar/TauCeti traps PASS", msg_pkg, msg_tau, traps),
+        format!("{}; {}; {}/11 adversarial Palomar/TauCeti traps PASS", msg_pkg, msg_tau, traps),
     )
 }
 
@@ -1454,10 +1590,12 @@ impl Drop for TempFileGuard {
     }
 }
 
-/// Execute live sandboxed `lake comparator` inside `bwrap` with toolchain-bundled
-/// `nanoda_bin` and `con-ron` (or all 6 kernels with `paranoid = true`).
+/// Execute live sandboxed `lake comparator` inside `bwrap --clearenv --unshare-net`
+/// with credential-stripped env and toolchain-bundled `nanoda_bin` and `con-ron`
+/// (or all 6 kernels with `paranoid = true`).
 pub fn run_live_comparator(formalization_dir: &Path, paranoid: bool) -> (bool, String) {
-    let path_env = build_elan_path();
+    let clean_env = build_sandboxed_env_process();
+    let path_env = clean_env.get("PATH").cloned().unwrap_or_default();
     for cmd in &["bwrap", "lake", "lean"] {
         if find_in_path(cmd, &path_env).is_none() {
             return (
@@ -1467,10 +1605,30 @@ pub fn run_live_comparator(formalization_dir: &Path, paranoid: bool) -> (bool, S
         }
     }
 
+    let bwrap_probe = Command::new("bwrap")
+        .args(["--clearenv", "--unshare-net", "--ro-bind", "/", "/", "/bin/true"])
+        .env_clear()
+        .envs(&clean_env)
+        .output();
+    match bwrap_probe {
+        Ok(o) if o.status.success() => {}
+        Ok(o) => {
+            return (
+                false,
+                format!(
+                    "bwrap --clearenv --unshare-net sandbox probe failed: {}",
+                    String::from_utf8_lossy(&o.stderr).trim()
+                ),
+            );
+        }
+        Err(e) => return (false, format!("failed running bwrap probe: {}", e)),
+    }
+
     let prefix_out = match Command::new("lean")
         .arg("--print-prefix")
         .current_dir(formalization_dir)
-        .env("PATH", &path_env)
+        .env_clear()
+        .envs(&clean_env)
         .output()
     {
         Ok(o) => o,
@@ -1564,7 +1722,8 @@ pub fn run_live_comparator(formalization_dir: &Path, paranoid: bool) -> (bool, S
     let mut cmd = Command::new("lake");
     cmd.args(["comparator", "--config", &tmp_path.to_string_lossy()])
         .current_dir(formalization_dir)
-        .env("PATH", &path_env);
+        .env_clear()
+        .envs(&clean_env);
     if paranoid {
         cmd.arg("--paranoid");
     }
@@ -1598,7 +1757,7 @@ pub fn run_live_comparator(formalization_dir: &Path, paranoid: bool) -> (bool, S
     (
         true,
         format!(
-            "lake comparator ACCEPTED {}/{} theorems inside bwrap ({})",
+            "lake comparator ACCEPTED {}/{} theorems inside bwrap --clearenv --unshare-net ({})",
             n_thm, n_thm, kernels
         ),
     )

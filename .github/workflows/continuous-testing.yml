@@ -109,18 +109,18 @@ jobs:
           git diff --exit-code
 
   rust-and-cpp-verifiers:
-    name: Rust (21 Crates / 131 Tests) & Dual-Compiler C++20 (g++ UBSan & clang++)
+    name: Rust (22 Crates) & Dual-Compiler C++20 (g++ ASan+UBSan & clang++)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Build and test all 21 zero-crate Rust verifiers (forbid unsafe_code)
+      - name: Build and test all 22 zero-crate Rust verifiers & Apache-2.0 CI Lattice (forbid unsafe_code)
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -D warnings"
-          for manifest in Cargo.toml rust/Cargo.toml tests/*/Cargo.toml papers/*/rust/Cargo.toml papers/horizon_synthesis/*/rust/Cargo.toml reconciliation/*/rust/Cargo.toml; do
+          for manifest in Cargo.toml rust/Cargo.toml lattice/Cargo.toml tests/*/Cargo.toml papers/*/rust/Cargo.toml papers/horizon_synthesis/*/rust/Cargo.toml reconciliation/*/rust/Cargo.toml; do
             if [[ -f "$manifest" ]]; then
               echo "=== cargo test --release --manifest-path $manifest ==="
               cargo test --release --manifest-path "$manifest"
@@ -152,8 +152,10 @@ jobs:
           cargo run --release --manifest-path tests/formalization_rust/Cargo.toml -- --self-test | tee /tmp/for_rust.out
           echo "=== cargo run --release (CI-15 Correspondence Principle Pure-Rust Engine) ==="
           cargo run --release --manifest-path tests/correspondence_rust/Cargo.toml -- --self-test | tee /tmp/corr_rust.out
-          echo "=== cargo run --release (CI-16 Five-Language Forbid-Unsafe-Code Pure-Rust Auditor) ==="
+          echo "=== cargo run --release (CI-16 Seven-Plane Forbid-Unsafe-Code Pure-Rust Auditor) ==="
           cargo run --release --manifest-path tests/safety_rust/Cargo.toml -- --self-test | tee /tmp/safe_rust.out
+          echo "=== cargo run --release (Apache-2.0 CI Security Lattice) ==="
+          cargo run --release --manifest-path lattice/Cargo.toml -- --self-test | tee /tmp/lattice_rust.out
 
       - name: Build, test, zero-heap audit, live ASan+UBSan & cross-plane seam verify C++20 (g++ & clang++, hardened flags)
         run: |
@@ -197,21 +199,22 @@ jobs:
             "em:papers/euler_mascheroni_frontier/cpp/fenv_oracle.cpp" \
             "pc8:papers/complete_deg8_nauru_closure/cpp/fenv_oracle.cpp" \
             "d8:reconciliation/deg8_imprimitive_solvable_closure/cpp/fenv_oracle.cpp" \
-            "corr:tests/correspondence_cpp/correspondence_fenv.cpp"; do
+            "corr:tests/correspondence_cpp/correspondence_fenv.cpp" \
+            "safety:tests/safety_cpp/safety_oracle.cpp"; do
             name="${spec%%:*}"
             src="${spec#*:}"
-            echo "=== ${name} Freestanding C++20 Hardware FENV Oracle (g++ & clang++ & live Sanitizer) ==="
+            echo "=== ${name} Freestanding C++20 Zero-Heap Oracle (g++ & clang++ & live Sanitizer) ==="
             g++ $CXX_SAFE_FLAGS "$src" -o "/tmp/${name}_fenv_gxx" -lm
             clang++ $CXX_SAFE_FLAGS "$src" -o "/tmp/${name}_fenv_clang" -lm
             "/tmp/${name}_fenv_gxx" | tee "/tmp/${name}_gxx.out"
             "/tmp/${name}_fenv_clang" | tee "/tmp/${name}_clang.out"
             diff -u "/tmp/${name}_gxx.out" "/tmp/${name}_clang.out"
             if nm -u "/tmp/${name}_fenv_gxx" "/tmp/${name}_fenv_clang" | grep -E '\b(malloc|calloc|realloc|free|_Znwm|_Znam)\b'; then
-              echo "::error::Unexpected heap allocation symbol detected in freestanding ${name} FENV binary"
+              echo "::error::Unexpected heap allocation symbol detected in freestanding ${name} binary"
               exit 1
             fi
             san_flags="-fsanitize=undefined -fno-sanitize-recover=all"
-            if [[ "$name" == "hs1" || "$name" == "corr" ]]; then
+            if [[ "$name" == "hs1" || "$name" == "corr" || "$name" == "safety" ]]; then
               san_flags="-fsanitize=address,undefined -fno-sanitize-recover=all"
             fi
             g++ $CXX_SAFE_FLAGS $san_flags "$src" -o "/tmp/${name}_fenv_ubsan" -lm
@@ -317,19 +320,31 @@ jobs:
           print(f"  [PASS] CI-15 Correspondence live {planes} SplitMix64 seam exact: xor={cx_rs} fnv={cf_rs}")
 
           py_safe = subprocess.check_output(["python3", "tests/unsafe_audit.py", "--self-test"], text=True)
-          m_sp = re.search(r"xor=(0x[0-9a-fA-F]{16})[^\n]*?fnv=(0x[0-9a-fA-F]{16})", py_safe)
-          assert m_sp, "Missing xor/fnv digest pair in Python unsafe_audit.py output"
+          m_sp = re.search(r"Forbid-Unsafe-Code[^\n]*?xor=(0x[0-9a-fA-F]{16})[^\n]*?fnv=(0x[0-9a-fA-F]{16})", py_safe)
+          assert m_sp, "Missing final xor/fnv digest pair in Python unsafe_audit.py output"
           sx_py, sf_py = m_sp.group(1).lower(), m_sp.group(2).lower()
-          sx_rs, sf_rs = extract_digests("/tmp/safe_rust.out")
+          safe_rs_txt = pathlib.Path("/tmp/safe_rust.out").read_text(encoding="utf-8")
+          m_sr = re.search(r"Forbid-Unsafe-Code[^\n]*?xor=(0x[0-9a-fA-F]{16})[^\n]*?fnv=(0x[0-9a-fA-F]{16})", safe_rs_txt)
+          assert m_sr, "Missing final xor/fnv digest pair in Rust safety_rust output"
+          sx_rs, sf_rs = m_sr.group(1).lower(), m_sr.group(2).lower()
           assert (sx_py, sf_py) == (sx_rs, sf_rs), f"CI-16 Forbid-Unsafe seam mismatch: py={(sx_py, sf_py)} rust={(sx_rs, sf_rs)}"
           print(f"  [PASS] CI-16 Forbid-Unsafe-Code live Python <-> Rust SplitMix64 seam exact: xor={sx_rs} fnv={sf_rs}")
+
+          lat_rs_x, lat_rs_f = extract_digests("/tmp/lattice_rust.out")
+          lat_cpp_x, lat_cpp_f = extract_digests("/tmp/safety_gxx.out")
+          lat_exp = ("0xf0347f820963301c", "0x79da1ec063e2de76")
+          assert (lat_rs_x, lat_rs_f) == (lat_cpp_x, lat_cpp_f) == lat_exp, (
+              f"CI-16 4-plane Security Lattice mismatch: rust={(lat_rs_x, lat_rs_f)} cpp={(lat_cpp_x, lat_cpp_f)} exp={lat_exp}"
+          )
+          print(f"  [PASS] CI-16 4-Plane Security Lattice live Apache-2.0 Rust <-> C++20(g++/clang++) <-> Lean4 <-> Python exact: xor={lat_rs_x} fnv={lat_rs_f}")
           PY
 
           rm -rf /tmp/ergentics-cxx-gxx /tmp/ergentics-cxx-clang /tmp/ergentics-cxx-ubsan /tmp/morpheus-java-build \
-            /tmp/hs1_* /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/d8_* /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_* /tmp/safe_rust.out
+            /tmp/hs1_* /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/d8_* \
+            /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_* /tmp/safe_rust.out /tmp/lattice_rust.out /tmp/safety_*
 
   lean-formal-oracles:
-    name: Lean 4.36.0 Formal Oracles (17 Projects / 358 Theorems)
+    name: Lean 4.36.0 Formal Oracles (18 Projects / 376 Theorems)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -353,7 +368,7 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
           "$HOME/.elan/bin/lean" --version
 
-      - name: Build and execute all 17 Lean 4.36.0 formal oracle projects
+      - name: Build and execute all 18 Lean 4.36.0 formal oracle projects
         run: |
           set -euo pipefail
           PROJECTS=(
@@ -374,6 +389,7 @@ jobs:
             "papers/wp034_null_cone_gravity/lean:wp034-lean"
             "papers/wp035_tuft_hagedorn_repair/lean:wp035-lean"
             "tests/correspondence_lean:morpheus-correspondence-lean"
+            "tests/safety_lean:morpheus-safety-lean"
           )
           for spec in "${PROJECTS[@]}"; do
             dir="${spec%%:*}"

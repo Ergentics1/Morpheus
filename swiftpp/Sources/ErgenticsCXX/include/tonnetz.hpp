@@ -1,6 +1,7 @@
 #pragma once
-#include <cstdint>
 #include <cstddef>
+#include <cstdint>
+#include <span>
 #include "calibration.hpp"
 
 namespace ergentics {
@@ -56,15 +57,15 @@ struct EDOComparisonReport {
 };
 
 TriadMoveResult apply_plr_move(int32_t vertex, int32_t move_id);
-// Fill 24x24 adjacency matrix A (row-major, 576 doubles).
-void build_adjacency_matrix(double* out_24x24);
+// Fill 24x24 adjacency matrix A (row-major, 576 doubles; zero raw pointers).
+void build_adjacency_matrix(std::span<double, 576> out_24x24);
 // Fill 24x24 Laplacian L = 3I - A (row-major, 576 doubles).
-void build_laplacian_matrix(double* out_24x24);
+void build_laplacian_matrix(std::span<double, 576> out_24x24);
 // Fill 2x2 Tonnetz Gram matrix G and exact covariance (1/2) G^{-1}.
-void build_tonnetz_gram(double* out_2x2);
-void build_tonnetz_covariance_per_step(double* out_2x2);
+void build_tonnetz_gram(std::span<double, 4> out_2x2);
+void build_tonnetz_covariance_per_step(std::span<double, 4> out_2x2);
 // Fill 24x24 twisted Hermitian adjacency A_phi (interleaved re, im: 2*576 doubles).
-void build_twisted_adjacency_complex(double phi, double* out_interleaved_24x24);
+void build_twisted_adjacency_complex(double phi, std::span<double, 1152> out_interleaved_24x24);
 // Exact max |lambda_k(phi)| from Theorem 5.2 closed form.
 double twisted_max_eigenvalue(double phi);
 // Evaluate Theorem 5.3 Riemann window and cyclic covers n = 1..12.

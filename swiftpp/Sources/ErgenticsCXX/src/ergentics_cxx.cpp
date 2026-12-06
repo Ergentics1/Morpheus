@@ -73,7 +73,7 @@ bool jacobi_eigenvalues(std::vector<double> a, std::size_t n, std::vector<double
     return true;
 }
 
-bool cholesky_pd_check(const double* a, std::size_t n, double pd_tol) {
+bool cholesky_pd_check(std::span<const double> a, std::size_t n, double pd_tol) {
     std::vector<double> L(n * n, 0.0);
     for (std::size_t i = 0; i < n; ++i) {
         for (std::size_t j = 0; j <= i; ++j) {
@@ -189,23 +189,23 @@ int64_t gcd_i64(int64_t a, int64_t b) {
     return a;
 }
 
-double sum_naive_forward(const double* xs, std::size_t n) {
+double sum_naive_forward(std::span<const double> xs) {
     double s = 0.0;
-    for (std::size_t i = 0; i < n; ++i) s += xs[i];
+    for (double x : xs) s += x;
     return s;
 }
 
-double sum_naive_reverse(const double* xs, std::size_t n) {
+double sum_naive_reverse(std::span<const double> xs) {
     double s = 0.0;
-    for (std::size_t i = n; i > 0; --i) s += xs[i - 1];
+    for (std::size_t i = xs.size(); i > 0; --i) s += xs[i - 1];
     return s;
 }
 
-double sum_kahan(const double* xs, std::size_t n) {
+double sum_kahan(std::span<const double> xs) {
     double sum = 0.0;
     double c = 0.0;
-    for (std::size_t i = 0; i < n; ++i) {
-        double y = xs[i] - c;
+    for (double x : xs) {
+        double y = x - c;
         double t = sum + y;
         c = (t - sum) - y;
         sum = t;
@@ -213,11 +213,10 @@ double sum_kahan(const double* xs, std::size_t n) {
     return sum;
 }
 
-double sum_neumaier(const double* xs, std::size_t n) {
+double sum_neumaier(std::span<const double> xs) {
     double sum = 0.0;
     double c = 0.0;
-    for (std::size_t i = 0; i < n; ++i) {
-        double x = xs[i];
+    for (double x : xs) {
         double t = sum + x;
         if (std::abs(sum) >= std::abs(x)) {
             c += (sum - t) + x;
@@ -229,13 +228,13 @@ double sum_neumaier(const double* xs, std::size_t n) {
     return sum + c;
 }
 
-SummationSweepResult run_summation_sweep(const double* xs, std::size_t n) {
+SummationSweepResult run_summation_sweep(std::span<const double> xs) {
     SummationSweepResult res{};
-    res.all_finite = all_finite_f64(xs, n);
-    res.naive_forward = sum_naive_forward(xs, n);
-    res.naive_reverse = sum_naive_reverse(xs, n);
-    res.kahan = sum_kahan(xs, n);
-    res.neumaier = sum_neumaier(xs, n);
+    res.all_finite = all_finite_f64(xs);
+    res.naive_forward = sum_naive_forward(xs);
+    res.naive_reverse = sum_naive_reverse(xs);
+    res.kahan = sum_kahan(xs);
+    res.neumaier = sum_neumaier(xs);
     double vals[4] = {res.naive_forward, res.naive_reverse, res.kahan, res.neumaier};
     double lo = vals[0], hi = vals[0];
     for (int i = 1; i < 4; ++i) {
@@ -248,21 +247,20 @@ SummationSweepResult run_summation_sweep(const double* xs, std::size_t n) {
 
 // --- Runtime Global Invariants (R-Type) ---
 
-bool all_finite_f64(const double* xs, std::size_t n) {
-    if (!xs && n > 0) return false;
-    for (std::size_t i = 0; i < n; ++i) {
-        if (!std::isfinite(xs[i])) return false;
+bool all_finite_f64(std::span<const double> xs) {
+    for (double x : xs) {
+        if (!std::isfinite(x)) return false;
     }
     return true;
 }
 
-MatrixInvariantReport check_symmetric_pd(const double* a, std::size_t n, double sym_tol, double pd_tol) {
+MatrixInvariantReport check_symmetric_pd(std::span<const double> a, std::size_t n, double sym_tol, double pd_tol) {
     MatrixInvariantReport rep{};
-    if (!a || n == 0) {
+    if (n == 0 || a.size() < n * n) {
         rep.code = INV_EMPTY_INPUT;
         return rep;
     }
-    rep.all_finite = all_finite_f64(a, n * n);
+    rep.all_finite = all_finite_f64(a.first(n * n));
     if (!rep.all_finite) {
         rep.code = INV_NON_FINITE;
         return rep;
@@ -303,7 +301,7 @@ MatrixInvariantReport check_symmetric_pd(const double* a, std::size_t n, double 
         if (std::abs(ev) <= pd_tol) ++zcnt;
     }
     rep.zero_eigenvalue_count = zcnt;
-    rep.cholesky_ok = cholesky_pd_check(sym.data(), n, pd_tol);
+    rep.cholesky_ok = cholesky_pd_check(sym, n, pd_tol);
 
     if (rep.lambda_min <= pd_tol) {
         rep.code = INV_NOT_POSITIVE_DEFINITE;
@@ -316,14 +314,14 @@ MatrixInvariantReport check_symmetric_pd(const double* a, std::size_t n, double 
 }
 
 MatrixInvariantReport check_symmetric_psd_nullity(
-    const double* a, std::size_t n, int32_t expected_nullity, double sym_tol, double zero_tol
+    std::span<const double> a, std::size_t n, int32_t expected_nullity, double sym_tol, double zero_tol
 ) {
     MatrixInvariantReport rep{};
-    if (!a || n == 0) {
+    if (n == 0 || a.size() < n * n) {
         rep.code = INV_EMPTY_INPUT;
         return rep;
     }
-    rep.all_finite = all_finite_f64(a, n * n);
+    rep.all_finite = all_finite_f64(a.first(n * n));
     if (!rep.all_finite) {
         rep.code = INV_NON_FINITE;
         return rep;
@@ -376,9 +374,9 @@ MatrixInvariantReport check_symmetric_psd_nullity(
     return rep;
 }
 
-bool check_hermitian_complex(const double* interleaved, std::size_t n, double tol, double* out_max_err) {
-    if (!interleaved || n == 0 || !all_finite_f64(interleaved, 2 * n * n)) {
-        if (out_max_err) *out_max_err = std::numeric_limits<double>::quiet_NaN();
+bool check_hermitian_complex(std::span<const double> interleaved, std::size_t n, double tol, double& out_max_err) {
+    if (n == 0 || interleaved.size() < 2 * n * n || !all_finite_f64(interleaved.first(2 * n * n))) {
+        out_max_err = std::numeric_limits<double>::quiet_NaN();
         return false;
     }
     double max_err = 0.0;
@@ -396,26 +394,26 @@ bool check_hermitian_complex(const double* interleaved, std::size_t n, double to
             if (ei > max_err) max_err = ei;
         }
     }
-    if (out_max_err) *out_max_err = max_err;
+    out_max_err = max_err;
     return max_err <= tol;
 }
 
-ConservationReport check_probability_simplex(const double* probs, std::size_t n, double sum_tol) {
+ConservationReport check_probability_simplex(std::span<const double> probs, double sum_tol) {
     ConservationReport rep{};
-    if (!probs || n == 0) {
+    if (probs.empty()) {
         rep.code = INV_EMPTY_INPUT;
         return rep;
     }
-    rep.all_finite = all_finite_f64(probs, n);
+    rep.all_finite = all_finite_f64(probs);
     if (!rep.all_finite) {
         rep.code = INV_NON_FINITE;
         return rep;
     }
     rep.all_non_negative = true;
-    for (std::size_t i = 0; i < n; ++i) {
-        if (probs[i] < 0.0) rep.all_non_negative = false;
+    for (double p : probs) {
+        if (p < 0.0) rep.all_non_negative = false;
     }
-    rep.sum_value = sum_neumaier(probs, n);
+    rep.sum_value = sum_neumaier(probs);
     rep.abs_error = std::abs(rep.sum_value - 1.0);
     if (!rep.all_non_negative) {
         rep.code = INV_NEGATIVE_PROBABILITY;
@@ -427,18 +425,18 @@ ConservationReport check_probability_simplex(const double* probs, std::size_t n,
     return rep;
 }
 
-ExactConservationReport check_exact_integer_conservation(const int64_t* counts, std::size_t n, int64_t expected_total) {
+ExactConservationReport check_exact_integer_conservation(std::span<const int64_t> counts, int64_t expected_total) {
     ExactConservationReport rep{};
     rep.expected_sum = expected_total;
-    if (!counts || n == 0) {
+    if (counts.empty()) {
         rep.code = INV_EMPTY_INPUT;
         return rep;
     }
     rep.all_non_negative = true;
     int64_t acc = 0;
-    for (std::size_t i = 0; i < n; ++i) {
-        if (counts[i] < 0) rep.all_non_negative = false;
-        acc += counts[i];
+    for (int64_t c : counts) {
+        if (c < 0) rep.all_non_negative = false;
+        acc += c;
     }
     rep.sum_value = acc;
     if (!rep.all_non_negative) {
@@ -477,14 +475,15 @@ CorrespondenceCheck evaluate_correspondence(
 }
 
 Rung1CalibrationReport evaluate_discrete_gaussian_calibration(
-    const double* probs, std::size_t n, int32_t w_min, double sigma2
+    std::span<const double> probs, int32_t w_min, double sigma2
 ) {
+    const std::size_t n = probs.size();
     Rung1CalibrationReport rep{};
     if (!std::isfinite(sigma2) || sigma2 <= 0.0) {
         rep.code = INV_OUT_OF_DOMAIN;
         return rep;
     }
-    ConservationReport sim = check_probability_simplex(probs, n, 1e-12);
+    ConservationReport sim = check_probability_simplex(probs, 1e-12);
     rep.simplex_error = sim.abs_error;
     if (sim.code != INV_OK) {
         rep.code = sim.code;
@@ -505,7 +504,7 @@ Rung1CalibrationReport evaluate_discrete_gaussian_calibration(
         double w = static_cast<double>(w_min + static_cast<int32_t>(i));
         q[i] = std::exp(-0.5 * w * w / sigma2) / z_norm;
     }
-    double q_mass_inside = sum_neumaier(q.data(), n);
+    double q_mass_inside = sum_neumaier(q);
     double q_tail_outside = std::max(0.0, 1.0 - q_mass_inside);
 
     // Total variation, KL, KS, and Wasserstein-1.
@@ -621,7 +620,7 @@ TwoAdicRCTReport run_two_adic_slope_rct(PRNGKey treatment_key, PRNGKey control_k
 
 SeamDecision guarded_flux_kernel_handoff(
     Rung1CalibrationReport cal,
-    const double* cov_2x2_row_major,
+    std::span<const double, 4> cov_2x2_row_major,
     double flux_phi,
     SeamPolicy policy
 ) {
@@ -687,23 +686,23 @@ TriadMoveResult apply_plr_move(int32_t vertex, int32_t move_id) {
     }
 }
 
-void build_adjacency_matrix(double* out_24x24) {
-    std::fill(out_24x24, out_24x24 + 576, 0.0);
+void build_adjacency_matrix(std::span<double, 576> out_24x24) {
+    std::fill(out_24x24.begin(), out_24x24.end(), 0.0);
     for (int32_t v = 0; v < 24; ++v) {
         for (int32_t m = 0; m < 3; ++m) {
             int32_t u = apply_plr_move(v, m).target_vertex;
-            out_24x24[v * 24 + u] = 1.0;
+            out_24x24[static_cast<std::size_t>(v * 24 + u)] = 1.0;
         }
     }
 }
 
-void build_laplacian_matrix(double* out_24x24) {
+void build_laplacian_matrix(std::span<double, 576> out_24x24) {
     build_adjacency_matrix(out_24x24);
-    for (std::size_t i = 0; i < 576; ++i) out_24x24[i] = -out_24x24[i];
+    for (double& x : out_24x24) x = -x;
     for (std::size_t i = 0; i < 24; ++i) out_24x24[i * 24 + i] += 3.0;
 }
 
-void build_tonnetz_gram(double* out_2x2) {
+void build_tonnetz_gram(std::span<double, 4> out_2x2) {
     // Basis P_u = (4, -4), P_v = (0, 3) on 60-degree unit lattice: <x, y> = x1*y1 + x2*y2 + 0.5*(x1*y2 + x2*y1).
     auto dot60 = [](double a1, double b1, double a2, double b2) {
         return a1 * a2 + b1 * b2 + 0.5 * (a1 * b2 + b1 * a2);
@@ -714,8 +713,8 @@ void build_tonnetz_gram(double* out_2x2) {
     out_2x2[3] = dot60(0.0,  3.0, 0.0,  3.0); // 9
 }
 
-void build_tonnetz_covariance_per_step(double* out_2x2) {
-    double g[4];
+void build_tonnetz_covariance_per_step(std::span<double, 4> out_2x2) {
+    std::array<double, 4> g{};
     build_tonnetz_gram(g);
     double det = g[0] * g[3] - g[1] * g[2]; // 108
     out_2x2[0] =  0.5 * g[3] / det; // 1/24
@@ -724,8 +723,8 @@ void build_tonnetz_covariance_per_step(double* out_2x2) {
     out_2x2[3] =  0.5 * g[0] / det; // 2/27
 }
 
-void build_twisted_adjacency_complex(double phi, double* out_interleaved_24x24) {
-    std::fill(out_interleaved_24x24, out_interleaved_24x24 + 2 * 576, 0.0);
+void build_twisted_adjacency_complex(double phi, std::span<double, 1152> out_interleaved_24x24) {
+    std::fill(out_interleaved_24x24.begin(), out_interleaved_24x24.end(), 0.0);
     double theta = phi / 12.0;
     for (int32_t v = 0; v < 24; ++v) {
         for (int32_t m = 0; m < 3; ++m) {
@@ -799,7 +798,7 @@ double ihara_bass_residual(double u) {
     }
     double lhs = det_lu(ib, 72);
 
-    double adj[576];
+    std::array<double, 576> adj{};
     build_adjacency_matrix(adj);
     std::vector<double> bass(24 * 24, 0.0);
     for (std::size_t i = 0; i < 24; ++i) {
