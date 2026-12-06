@@ -5,10 +5,10 @@ public import MorpheusHS1
 /-!
 # Morpheus Horizon Synthesis Piece I (`HS-I`) — Kernel Axiom Audit (`Audit.lean`)
 
-Runs `#print axioms` on every exported theorem across all six `MorpheusHS1` Mathlib4
+Runs `#print axioms` on every exported theorem across all eight `MorpheusHS1` Mathlib4
 modules (`TidalCancellation`, `HopfHolonomy`, `KineticWallG1`, `SafePerigeeK9AndSO3`,
-`MechanicalHubG4`, `OrbitalWorkBridge`) so `lake build` and CI confirm zero `sorryAx`,
-zero `Lean.ofReduceBool`, and zero custom axioms.
+`MechanicalHubG4`, `OrbitalWorkBridge`, `TrajectoryErrorBound`, `PerturbedOrbitGain`) so
+`lake build` and CI confirm zero `sorryAx`, zero `Lean.ofReduceBool`, and zero custom axioms.
 
 License: MIT.
 -/
@@ -52,3 +52,7 @@ License: MIT.
 #print axioms MorpheusHS1.OrbitalWorkBridge.orbital_work_energy_and_angmom_rates
 #print axioms MorpheusHS1.OrbitalWorkBridge.maccullagh_planar_components_and_stroke_orbital_change
 #print axioms MorpheusHS1.OrbitalWorkBridge.dynamical_power_ratio_from_work_integrals
+
+-- Pillar 7: Perturbed 3-Body Trajectory Error Bound & Guaranteed Actual-Orbit Gain (Theorem 4.2, NEG-E22)
+#print axioms MorpheusHS1.TrajectoryErrorBound.exact_tidal_and_octupole_remainder_bounds
+#print axioms MorpheusHS1.PerturbedOrbitGain.actual_perturbed_orbit_trajectory_and_gain_bound

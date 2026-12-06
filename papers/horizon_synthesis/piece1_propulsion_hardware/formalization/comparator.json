@@ -29,7 +29,9 @@
     "MorpheusHS1Challenge.theorem_g4_universal_all_orbit_minimum",
     "MorpheusHS1Challenge.orbital_work_energy_and_angmom_rates",
     "MorpheusHS1Challenge.maccullagh_planar_components_and_stroke_orbital_change",
-    "MorpheusHS1Challenge.dynamical_power_ratio_from_work_integrals"
+    "MorpheusHS1Challenge.dynamical_power_ratio_from_work_integrals",
+    "MorpheusHS1Challenge.exact_tidal_and_octupole_remainder_bounds",
+    "MorpheusHS1Challenge.actual_perturbed_orbit_trajectory_and_gain_bound"
   ],
   "definition_names": [],
   "permitted_axioms": [
