@@ -21,10 +21,13 @@ public import Mathlib.Tactic
 /-!
 # Palomar Challenge Surface — Horizon Synthesis Piece I (`HS-I`)
 
-Trusted standalone statement surface for `25` Mathlib4 (`v4.36.0`) theorems backing
+Trusted standalone statement surface for `28` Mathlib4 (`v4.36.0`) theorems backing
 Morpheus Horizon Synthesis Piece I (*Shape-Controlled Gravitational Propulsion:
 Hopf Holonomy, $J_2$ Symmetry Breaking, and Mechanical-Hub Sizing*, GitHub Release
-`v1.7.3`).
+`v1.7.4`), including the end-to-end dynamical orbital-work and power-ratio bridge
+(`NEG-E21`) linking Proposition 2.1's 3D MacCullagh quadrupole acceleration and
+perturbed Newtonian orbital EOM directly to secular orbital change, `Eq. (4.1)`,
+`Eq. (4.2)` / `K9`, and Theorem 6.1 / Corollary 6.2's power ratio.
 
 ## Qualified Statement Scope (`3/6` Completely Proved, `3/6` Partial)
 - **Completely proved in Lean (`3/6`):** `Proposition 2.1` (`prop:cancelfree`),
@@ -663,6 +666,119 @@ theorem theorem_g4_universal_all_orbit_minimum :
       (∀ e ∈ Set.Ioo (0 : ℝ) 1, hG4 e_min ≤ hG4 e)) ∧
     (∀ e ∈ Set.Ioo (0 : ℝ) 1, ∀ q ∈ Set.Ioo (0 : ℝ) 1,
       (93215 / 10000 : ℝ) < (2 * (2 : ℝ) ^ 3 * (37 / 110) / 3) * hG4 e / (Real.sqrt (1 - q ^ 2)) ^ 3) := by
+  sorry
+
+/-! ### Pillar 6: End-to-End Dynamical Orbital-Work Bridge & Power-Model Derivation (`NEG-E21`) -/
+
+theorem orbital_work_energy_and_angmom_rates
+    (μ T : ℝ) (R V a_pert : ℝ → Fin 3 → ℝ)
+    (hR_pos : ∀ t ∈ Set.uIcc (0 : ℝ) T, 0 < normSq3 (R t))
+    (hR_deriv : ∀ t ∈ Set.uIcc (0 : ℝ) T, ∀ i : Fin 3, HasDerivAt (fun s => R s i) (V t i) t)
+    (hV_deriv : ∀ t ∈ Set.uIcc (0 : ℝ) T, ∀ i : Fin 3,
+      HasDerivAt (fun s => V s i)
+        (-μ * R t i / (Real.sqrt (normSq3 (R t))) ^ 3 + a_pert t i) t)
+    (hP_int : IntervalIntegrable (fun t => dot3 (a_pert t) (V t)) MeasureTheory.volume 0 T)
+    (hτ_int : IntervalIntegrable
+      (fun t => R t 0 * a_pert t 1 - R t 1 * a_pert t 0) MeasureTheory.volume 0 T) :
+    let E : ℝ → ℝ := fun t => (1 / 2 : ℝ) * normSq3 (V t) - μ / Real.sqrt (normSq3 (R t))
+    let hz : ℝ → ℝ := fun t => R t 0 * V t 1 - R t 1 * V t 0
+    (∀ t ∈ Set.uIcc (0 : ℝ) T, HasDerivAt E (dot3 (a_pert t) (V t)) t) ∧
+    (E T - E 0 = ∫ t in (0 : ℝ)..T, dot3 (a_pert t) (V t)) ∧
+    (∀ t ∈ Set.uIcc (0 : ℝ) T, HasDerivAt hz (R t 0 * a_pert t 1 - R t 1 * a_pert t 0) t) ∧
+    (hz T - hz 0 = ∫ t in (0 : ℝ)..T, (R t 0 * a_pert t 1 - R t 1 * a_pert t 0)) := by
+  sorry
+
+theorem maccullagh_planar_components_and_stroke_orbital_change
+    (μ M I0 r_p e q0 : ℝ)
+    (hμ : 0 < μ) (hM : 0 < M) (hI0 : 0 < I0)
+    (hrp : 0 < r_p) (he0 : 0 < e) (he1 : e < 1) (hq0 : 0 < q0) :
+    let a := r_p / (1 - e)
+    let p := r_p * (1 + e)
+    let r_a := a * (1 + e)
+    let h := Real.sqrt (μ * p)
+    let T_orb := 2 * Real.pi * Real.sqrt (a ^ 3 / μ)
+    let W_rate : (ℝ → ℝ) → (ℝ → ℝ) → ℝ → ℝ := fun qf ψf ν =>
+      (3 * μ * I0) / (4 * M * p ^ 3) *
+        (-(1 + 3 * qf ν * Real.cos (2 * ψf ν)) * (1 + e * Real.cos ν) ^ 2 * (e * Real.sin ν) +
+          2 * qf ν * Real.sin (2 * ψf ν) * (1 + e * Real.cos ν) ^ 3)
+    (∀ (r ν θ q : ℝ) (ρ : Fin 3 → Fin 3 → ℝ),
+      0 < r →
+      (∀ k : Fin 3, ρ k 2 = 0) →
+      (let m := M / 3
+       (∑ k : Fin 3, m * (ρ k 0) ^ 2) + (∑ k : Fin 3, m * (ρ k 1) ^ 2) = I0 ∧
+       (∑ k : Fin 3, m * (ρ k 0) ^ 2) - (∑ k : Fin 3, m * (ρ k 1) ^ 2) = I0 * q * Real.cos (2 * θ) ∧
+       2 * (∑ k : Fin 3, m * ρ k 0 * ρ k 1) = I0 * q * Real.sin (2 * θ)) →
+      let R : Fin 3 → ℝ := ![r * Real.cos ν, r * Real.sin ν, 0]
+      let rhat : Fin 3 → ℝ := ![Real.cos ν, Real.sin ν, 0]
+      let νhat : Fin 3 → ℝ := ![-Real.sin ν, Real.cos ν, 0]
+      let rMag := Real.sqrt (normSq3 R)
+      let m := M / 3
+      let Q : Fin 3 → Fin 3 → ℝ := fun j k => ∑ k0 : Fin 3, m * ρ k0 j * ρ k0 k
+      let trQ : ℝ := ∑ j : Fin 3, Q j j
+      let RhatQ_Rhat : ℝ := (∑ j : Fin 3, ∑ k : Fin 3, R j * Q j k * R k) / normSq3 R
+      let Q_Rhat : Fin 3 → ℝ := fun i => (∑ k : Fin 3, Q i k * R k) / rMag
+      let mac : Fin 3 → ℝ := fun i =>
+        (3 * μ) / (2 * M * rMag ^ 5) *
+          ((trQ - 5 * RhatQ_Rhat) * R i + 2 * rMag * Q_Rhat i)
+      dot3 mac rhat = -(3 * μ * I0) / (4 * M * r ^ 4) * (1 + 3 * q * Real.cos (2 * (θ - ν))) ∧
+      dot3 mac νhat = (3 * μ * I0) / (2 * M * r ^ 4) * (q * Real.sin (2 * (θ - ν))) ∧
+      mac 2 = 0) ∧
+    ((∫ ν in (0 : ℝ)..(2 * Real.pi), W_rate (fun _ => q0) (fun _ => 0) ν) = 0 ∧
+     (∫ ν in (0 : ℝ)..(2 * Real.pi), W_rate (fun _ => q0) (fun _ => Real.pi / 2) ν) = 0) ∧
+    (let ΔE_smooth := ∫ ν in (0 : ℝ)..(2 * Real.pi),
+        W_rate (fun ν => -q0 * Real.sin ν) (fun _ => 0) ν
+     ΔE_smooth = 9 * Real.pi * μ * q0 * I0 * e * (4 + e ^ 2) / (16 * M * p ^ 3) ∧
+     0 < ΔE_smooth ∧
+     0 < (2 * a ^ 2 / μ) * ΔE_smooth) ∧
+    (let ΔE_sw :=
+        (∫ ν in (0 : ℝ)..Real.pi, W_rate (fun _ => q0) (fun _ => Real.pi / 2) ν) +
+        (∫ ν in Real.pi..(2 * Real.pi), W_rate (fun _ => q0) (fun _ => 0) ν)
+     ΔE_sw = 3 * μ * q0 * I0 * (3 * e + e ^ 3) / (M * p ^ 3) ∧
+     0 < ΔE_sw ∧
+     M * ΔE_sw = (3 * μ / 2) * q0 * I0 * (r_p ^ 3)⁻¹ * (1 - ((1 - e) / (1 + e)) ^ 3) ∧
+     M * ΔE_sw = (3 * μ / 2) * q0 * I0 * ((r_p ^ 3)⁻¹ - (r_a ^ 3)⁻¹) ∧
+     M * ΔE_sw / T_orb = q0 * (3 * μ * I0 * (3 * e + e ^ 3) / (p ^ 3 * T_orb)) ∧
+     ΔE_sw / (T_orb * Real.sqrt (μ / a)) =
+       (3 * μ * q0 * I0) / (2 * Real.pi * M * r_p ^ 4) * ((3 * e + e ^ 3) * (1 - e) / (1 + e) ^ 3)) ∧
+    (let ΔE_tan := ∫ ν in (0 : ℝ)..(2 * Real.pi),
+        W_rate (fun _ => q0) (fun _ => Real.pi / 4) ν
+     let Δh_tan := ∫ ν in (0 : ℝ)..(2 * Real.pi),
+        (3 * μ * q0 * I0) / (2 * M * h * p) * (1 + e * Real.cos ν)
+     ΔE_tan = 3 * Real.pi * μ * q0 * I0 * (2 + 3 * e ^ 2) / (2 * M * p ^ 3) ∧
+     0 < ΔE_tan ∧
+     Δh_tan = 3 * Real.pi * μ * q0 * I0 / (M * h * p) ∧
+     0 < Δh_tan) := by
+  sorry
+
+theorem dynamical_power_ratio_from_work_integrals
+    (M I0 μ r_p k f e q : ℝ)
+    (hM : 0 < M) (hI0 : 0 < I0) (hμ : 0 < μ) (hrp : 0 < r_p)
+    (hk : 0 < k) (hf : 0 < f) (he0 : 0 < e) (he1 : e < 1) (hq0 : 0 < q) (hq1 : q < 1) :
+    let m := M / 3
+    let a := r_p / (1 - e)
+    let p := r_p * (1 + e)
+    let T_orb := 2 * Real.pi * Real.sqrt (a ^ 3 / μ)
+    let Ω_max := Real.sqrt (μ * p) / r_p ^ 2
+    let ω_spin := k * Ω_max
+    let ω_eff := ω_spin / Real.sqrt (1 - q ^ 2)
+    let T_w := 2 * Real.pi / (2 * ω_eff)
+    let rSq : Fin 3 → ℝ → ℝ := fun j φ =>
+      (I0 / (3 * m)) * (1 + q * Real.cos (φ + (j : ℝ) * (2 * Real.pi / 3)))
+    let W_arm : ℝ :=
+      ∫ φ in Real.pi..(2 * Real.pi), ((1 / 2 : ℝ) * m * ω_eff ^ 2) * (-(I0 / (3 * m)) * q * Real.sin φ)
+    let P_circ_dyn : ℝ := (3 * W_arm) / T_w
+    let W_rate : (ℝ → ℝ) → (ℝ → ℝ) → ℝ → ℝ := fun qf ψf ν =>
+      (3 * μ * I0) / (4 * M * p ^ 3) *
+        (-(1 + 3 * qf ν * Real.cos (2 * ψf ν)) * (1 + e * Real.cos ν) ^ 2 * (e * Real.sin ν) +
+          2 * qf ν * Real.sin (2 * ψf ν) * (1 + e * Real.cos ν) ^ 3)
+    let P_orb_dyn : ℝ :=
+      M * ((∫ ν in (0 : ℝ)..Real.pi, W_rate (fun _ => q) (fun _ => Real.pi / 2) ν) +
+           (∫ ν in Real.pi..(2 * Real.pi), W_rate (fun _ => q) (fun _ => 0) ν)) / T_orb
+    (∀ φ : ℝ, ∑ j : Fin 3, (1 / 2 : ℝ) * m * ω_eff ^ 2 * rSq j φ = (1 / 2 : ℝ) * I0 * ω_eff ^ 2) ∧
+    (W_arm = (1 / 3 : ℝ) * q * I0 * ω_eff ^ 2) ∧
+    (P_circ_dyn = (q / (Real.pi * (Real.sqrt (1 - q ^ 2)) ^ 3)) * I0 * ω_spin ^ 3) ∧
+    ((f * P_circ_dyn) / P_orb_dyn = (2 * k ^ 3 * f / 3) * hG4 e / (Real.sqrt (1 - q ^ 2)) ^ 3) ∧
+    (k = 2 → f = 37 / 110 → (93215 / 10000 : ℝ) < (f * P_circ_dyn) / P_orb_dyn) := by
   sorry
 
 end MorpheusHS1Challenge

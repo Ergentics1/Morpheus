@@ -4435,6 +4435,26 @@
                 "Classical.choice",
                 "Quot.sound"
               ]
+            },
+            {
+              "module": "MorpheusHS1.OrbitalWorkBridge",
+              "decl": "MorpheusHS1.OrbitalWorkBridge.orbital_work_energy_and_angmom_rates",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.OrbitalWorkBridge",
+              "decl": "MorpheusHS1.OrbitalWorkBridge.maccullagh_planar_components_and_stroke_orbital_change",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
             }
           ],
           "compute_planes": {
@@ -4464,7 +4484,7 @@
             "HS1-S03"
           ],
           "external_upstream": [],
-          "proved_in_lean": "Full Mathlib4 calculus & SO(3) matrix proofs of the K9 derivative g_K9'(e) = p_K9(e)/(1+e)^4, existence & uniqueness of the global maximizer e* in (0.281701, 0.281702) bracketed to 16 digits, existence & uniqueness of the K8 root e50* in (0.115013, 0.115014) + F35 exact witness (389/411)^3 in (0.8478, 0.8479), exact R_x(+90 deg)*R_z(-90 deg) = R_tot factorization, R_tot^3 = I, repaired forward 3-cycle (1,0,0) -> (0,0,-1) -> (0,1,0) -> (1,0,0) (NEG-W32), SO(3) membership, trace 0 (120 deg), universal right-handed +2*pi/3 Rodrigues formula about (1,1,-1)/sqrt(3) vs. (-1,1,-1) and (1,1,1) refutations (NEG-W18), and full dynamical König decomposition, Newton-EOM Noether conservation dJ/dt = 0 & J(t) = J(0), zero-spin orbital plane-lock R(t).J(0) = V(t).J(0) = 0, and global Grönwall 3-mass zero-momentum plane-lock (r_a(t)_2 = v_a(t)_2 = acc_a(t)_2 = 0 for all t in R, NEG-E19).",
+          "proved_in_lean": "Full Mathlib4 dynamical & calculus proofs: (1) end-to-end dynamical orbital-work bridge (NEG-E21, MorpheusHS1.OrbitalWorkBridge) proving perturbed Newtonian work-energy/angular-momentum FTC rates, exact planar orbital-frame projection of Prop. 2.1's 3D MacCullagh quadrupole tensor, static-shape null control, smooth C^infty zero-torque meridian pumping Delta E > 0 & Delta a > 0, ideal radial-switching orbital work deriving Eq. (4.1), Eq. (4.2) K9 g_K9(e), and P_orb, and smooth constant-latitude tangential-torque Delta E > 0 & Delta h > 0; (2) K9 derivative g_K9'(e) = p_K9(e)/(1+e)^4, existence & uniqueness of the global maximizer e* in (0.281701, 0.281702) bracketed to 16 digits, unique K8 root e50* + F35 exact witness; and (3) exact R_x(+90 deg)*R_z(-90 deg) = R_tot factorization, repaired forward 3-cycle (NEG-W32), universal right-handed +2*pi/3 Rodrigues formula about (1,1,-1)/sqrt(3) (NEG-W18), and full dynamical König decomposition, Newton-EOM Noether conservation dJ/dt = 0 & J(t) = J(0), zero-spin orbital plane-lock, and global Grönwall 3-mass zero-momentum plane-lock (NEG-E19).",
           "bridge_boundary": "Open 5-orbit planar 4-body RK4 (R1) and 3D oblate J_2 control-subtracted integration (R2, NEG-W17) plus dimensional Earth/Bennu mission sizing tables (D3) are verified independently in Python (D3/R1/R2), Rust (test_d3/test_r1/test_r2), and hardware-FENV C++20 (C3/C5).",
           "correspondence": {
             "correspondence_ids": [
@@ -4484,7 +4504,7 @@
           "tex_label": "thm:G4",
           "env": "theorem",
           "number": "6.1",
-          "title": "Theorem G4: Consistent-I_0 Electrical Heat Wall & Coupled Mechanical-Hub Bypass (NEG-W15, NEG-W18, NEG-W27)",
+          "title": "Theorem G4: Consistent-I_0 Electrical Heat Wall & Coupled Mechanical-Hub Bypass (NEG-W15, NEG-W18, NEG-W27, NEG-E21)",
           "tier": "F2_kernel_cert_plus_3plane",
           "zero_mathlib_lean": [],
           "mathlib_lean": [
@@ -4501,6 +4521,16 @@
             {
               "module": "MorpheusHS1.MechanicalHubG4",
               "decl": "MorpheusHS1.MechanicalHubG4.theorem_g4_exact_floor_and_mechanical_bypass",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.OrbitalWorkBridge",
+              "decl": "MorpheusHS1.OrbitalWorkBridge.dynamical_power_ratio_from_work_integrals",
               "symbolic": true,
               "allowed_axioms": [
                 "propext",
@@ -4531,7 +4561,7 @@
             "HS1-S04"
           ],
           "external_upstream": [],
-          "proved_in_lean": "Full Mathlib4 real-analytic proof that (I_0, mu, r_p, pi) cancel identically from P_heat^elec(q)/P_orb(q) for every positive (I_0, mu, r_p, eta_act, eta_reg), proving exact e = 0.25 floor C_0(0.25) = (16/3)*(37/110)*hG4(1/4) = 37000*sqrt(15)/14553 in (9.8467, 9.8469), exact q = 0.50 value 296000*sqrt(5)/43659 in (15.1601, 15.1602), certified brackets (45.58, 45.59) at q = 0.80 and (118.89, 118.90) at q = 0.90, and exact 740/33 > 22.42x coupled mechanical spring-drum bypass factor.",
+          "proved_in_lean": "Full Mathlib4 real-analytic & integral proof deriving both P_circ (from the exact 3-arm Hopf centrifugal work intervalIntegral alongside exact 3-arm centrifugal energy conservation) and P_orb (from the orbital tidal work intervalIntegral) in MorpheusHS1.OrbitalWorkBridge (NEG-E21), proving (I_0, mu, r_p, pi) cancel identically from P_heat^elec(q)/P_orb(q), exact e = 0.25 floor C_0(0.25) = (16/3)*(37/110)*hG4(1/4) = 37000*sqrt(15)/14553 in (9.8467, 9.8469), exact q = 0.50 value 296000*sqrt(5)/43659 in (15.1601, 15.1602), certified brackets (45.58, 45.59) at q = 0.80 and (118.89, 118.90) at q = 0.90, and exact 740/33 > 22.42x coupled mechanical spring-drum bypass factor.",
           "bridge_boundary": "Hardware sizing tables (Zylon mass 3.93 kg, total mechanical-hub mass 45.43 kg, exact peak tension 44.70 N vs. 54.74 N, and 5-year Hall wet/dry trade 100.52 / 105.12 kg) are cross-verified across Python (D4), Rust (test_d4), and hardware-FENV C++20 (C4).",
           "correspondence": {
             "correspondence_ids": [
@@ -4574,6 +4604,16 @@
                 "Classical.choice",
                 "Quot.sound"
               ]
+            },
+            {
+              "module": "MorpheusHS1.OrbitalWorkBridge",
+              "decl": "MorpheusHS1.OrbitalWorkBridge.dynamical_power_ratio_from_work_integrals",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
             }
           ],
           "compute_planes": {
@@ -4600,7 +4640,7 @@
             "HS1-S05"
           ],
           "external_upstream": [],
-          "proved_in_lean": "Full universal Mathlib4 real-calculus proof that for every eccentricity e in (0, 1) and every q in (0, 1), P_heat^elec / P_orb depends solely on (eta_act, eta_reg, e, q) and obeys the strict all-orbit lower bound > 9.3215x (93215/10000, > 9.32x) attained uniquely at the root e_G4* in [0.1810828736, 0.1810828737] of the strictly increasing cubic qG4(e) = 2*e^3 - 3*e^2 + 6*e - 1 = 0, via HasDerivAt of H(e) = hG4(e)^2 = (1+e)^9 / ((3*e + e^3)^2 * (1-e)^3) (NEG-W32).",
+          "proved_in_lean": "Full universal Mathlib4 real-calculus & work-integral proof that for every eccentricity e in (0, 1) and every q in (0, 1), P_heat^elec / P_orb (derived directly from 3-arm centrifugal and orbital tidal work integrals via MorpheusHS1.OrbitalWorkBridge, NEG-E21) depends solely on (eta_act, eta_reg, e, q) and obeys the strict all-orbit lower bound > 9.3215x (93215/10000, > 9.32x) attained uniquely at the root e_G4* in [0.1810828736, 0.1810828737] of the strictly increasing cubic qG4(e) = 2*e^3 - 3*e^2 + 6*e - 1 = 0, via HasDerivAt of H(e) = hG4(e)^2 = (1+e)^9 / ((3*e + e^3)^2 * (1-e)^3) (NEG-W32).",
           "bridge_boundary": "Hardware-FENV outward bracket of e_G4* and C_0(e_G4*) in (9.32158, 9.32159) and 3-plane SplitMix64 seam parity (xor=0x9d460e1367514351, fnv=0x47b7cea848629049) are independently verified in Python (D4/P1), Rust (test_d4/test_p1), and C++20 FENV (C4/C6).",
           "correspondence": {
             "correspondence_ids": [
