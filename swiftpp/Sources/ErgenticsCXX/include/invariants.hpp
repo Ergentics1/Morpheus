@@ -1,6 +1,7 @@
 #pragma once
-#include <cstdint>
 #include <cstddef>
+#include <cstdint>
+#include <span>
 
 namespace ergentics {
 
@@ -46,15 +47,15 @@ struct ExactConservationReport {
     int64_t expected_sum;
 };
 
-// R-Type global checks: reject NaN/Inf, check symmetry, run Cholesky and Jacobi eigensolve.
-bool all_finite_f64(const double* xs, std::size_t n);
-MatrixInvariantReport check_symmetric_pd(const double* a_row_major, std::size_t n, double sym_tol, double pd_tol);
+// R-Type global checks: reject NaN/Inf, check symmetry, run Cholesky and Jacobi eigensolve (zero raw pointers).
+bool all_finite_f64(std::span<const double> xs);
+MatrixInvariantReport check_symmetric_pd(std::span<const double> a_row_major, std::size_t n, double sym_tol, double pd_tol);
 MatrixInvariantReport check_symmetric_psd_nullity(
-    const double* a_row_major, std::size_t n, int32_t expected_nullity, double sym_tol, double zero_tol
+    std::span<const double> a_row_major, std::size_t n, int32_t expected_nullity, double sym_tol, double zero_tol
 );
 // Hermitian complex matrix check on interleaved (re, im) row-major entries (2*n*n doubles).
-bool check_hermitian_complex(const double* interleaved, std::size_t n, double tol, double* out_max_err);
-ConservationReport check_probability_simplex(const double* probs, std::size_t n, double sum_tol);
-ExactConservationReport check_exact_integer_conservation(const int64_t* counts, std::size_t n, int64_t expected_total);
+bool check_hermitian_complex(std::span<const double> interleaved, std::size_t n, double tol, double& out_max_err);
+ConservationReport check_probability_simplex(std::span<const double> probs, double sum_tol);
+ExactConservationReport check_exact_integer_conservation(std::span<const int64_t> counts, int64_t expected_total);
 
 } // namespace ergentics

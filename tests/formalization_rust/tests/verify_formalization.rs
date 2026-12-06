@@ -170,7 +170,7 @@ fn emitted_markdown_matches_disk_byte_for_byte() {
 }
 
 #[test]
-fn palomar_static_audit_and_ten_traps_pass() {
+fn palomar_static_audit_and_eleven_traps_pass() {
     let root = find_repo_root(None).expect("repo root");
     let pkgs = find_palomar_packages(&root).expect("discover Palomar packages");
     assert!(
@@ -186,5 +186,5 @@ fn palomar_static_audit_and_ten_traps_pass() {
 
     let (ok_self, msg_self) = run_palomar_self_test(&root);
     assert!(ok_self, "Palomar self-test failed: {}", msg_self);
-    assert!(msg_self.contains("10/10 adversarial Palomar/TauCeti traps PASS"));
+    assert!(msg_self.contains("11/11 adversarial Palomar/TauCeti traps PASS"));
 }

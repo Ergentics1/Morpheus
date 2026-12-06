@@ -34,6 +34,22 @@ MAX_LEAN_PHYSICAL_LINES = 10_000
 MAX_CHALLENGE_LINES = 1_000
 MAX_CHALLENGE_BYTES = 100 * 1024
 TAUCETI_MAX_NEW_FILE_LINES = 1_250
+REGISTERED_PALOMAR_SNAPSHOTS = frozenset({
+    "formalization",
+    "papers/triadic_wreath_nauru/formalization",
+})
+SANDBOX_ENV_ALLOWLIST = (
+    "PATH",
+    "HOME",
+    "USER",
+    "LOGNAME",
+    "TMPDIR",
+    "ELAN_HOME",
+    "LAKE_HOME",
+    "XDG_CACHE_HOME",
+    "LANG",
+    "LC_ALL",
+)
 TAUCETI_FORBIDDEN_IO_META_TOKENS = (
     "#eval",
     "run_cmd",
@@ -839,16 +855,47 @@ def check_palomar_package(root: pathlib.Path = ROOT) -> Tuple[bool, str, List[st
     )
 
 
+def build_sandboxed_env(
+    base_env: Optional[Dict[str, str]] = None,
+    home_dir: Optional[pathlib.Path] = None,
+) -> Dict[str, str]:
+    """Build a credential-stripped minimal environment for sandboxed Lean/comparator runs."""
+    src = os.environ if base_env is None else base_env
+    home = pathlib.Path.home() if home_dir is None else home_dir
+    clean: Dict[str, str] = {}
+    for key in SANDBOX_ENV_ALLOWLIST:
+        val = src.get(key)
+        if val:
+            clean[key] = val
+    clean["HOME"] = str(home)
+    clean["LC_ALL"] = "C.UTF-8"
+    elan_bin = str(home / ".elan" / "bin")
+    cur_path = clean.get("PATH", "")
+    if elan_bin not in cur_path.split(os.pathsep):
+        clean["PATH"] = f"{elan_bin}{os.pathsep}{cur_path}" if cur_path else elan_bin
+    return clean
+
+
 def run_live_comparator(formalization_dir: pathlib.Path = FORMALIZATION_DIR, paranoid: bool = False) -> Tuple[bool, str]:
     """Run sandboxed `lake comparator` with toolchain-bundled `nanoda_bin` and `con-ron`."""
-    env = os.environ.copy()
-    elan_bin = str(pathlib.Path.home() / ".elan" / "bin")
-    if elan_bin not in env.get("PATH", "").split(os.pathsep):
-        env["PATH"] = f"{elan_bin}{os.pathsep}{env.get('PATH', '')}"
+    env = build_sandboxed_env()
 
     for cmd in ("bwrap", "lake", "lean"):
         if shutil.which(cmd, path=env["PATH"]) is None:
             return False, f"Required executable `{cmd}` not found on PATH"
+
+    bwrap_probe = subprocess.run(
+        ["bwrap", "--clearenv", "--unshare-net", "--ro-bind", "/", "/", "/bin/true"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if bwrap_probe.returncode != 0:
+        return (
+            False,
+            f"bwrap --clearenv --unshare-net sandbox probe failed: {bwrap_probe.stderr.strip()}",
+        )
 
     prefix_proc = subprocess.run(
         ["lean", "--print-prefix"],
@@ -905,7 +952,7 @@ def run_live_comparator(formalization_dir: pathlib.Path = FORMALIZATION_DIR, par
             return False, f"lake comparator exited {proc.returncode}: {tail}"
         kernels = "lean + leanchecker-paranoid + lean4lean + nanoda + con-leche + con-ron" if paranoid else "lean + nanoda_bin + con-ron"
         n_thm = len(cfg["theorem_names"])
-        return True, f"lake comparator ACCEPTED {n_thm}/{n_thm} theorems inside bwrap ({kernels})"
+        return True, f"lake comparator ACCEPTED {n_thm}/{n_thm} theorems inside bwrap --clearenv --unshare-net ({kernels})"
     finally:
         try:
             os.unlink(tmp_name)
@@ -989,6 +1036,20 @@ def scan_tauceti_lean_text(
     return errors
 
 
+def check_unregistered_tauceti_file_cap(pkg_rel: str, file_rel: str, nlines: int) -> Optional[str]:
+    """Enforce TauCeti <= 1,250-line cap on all unregistered/active Mathlib4 packages.
+
+    The two already-registered Palomar snapshots (`formalization`,
+    `papers/triadic_wreath_nauru/formalization`) remain immutable and grandfathered.
+    """
+    if pkg_rel not in REGISTERED_PALOMAR_SNAPSHOTS and nlines > TAUCETI_MAX_NEW_FILE_LINES:
+        return (
+            f"{file_rel}: {nlines} lines exceeds hard TauCeti {TAUCETI_MAX_NEW_FILE_LINES}-line "
+            f"cap for unregistered Mathlib4 package `{pkg_rel}`"
+        )
+    return None
+
+
 def check_tauceti_integrity(root: pathlib.Path = ROOT) -> Tuple[bool, str, Dict[str, Any]]:
     """Audit Morpheus against TauCeti (TauCetiProject/TauCeti & TauCetiReview) platform integrity rules."""
     errors: List[str] = []
@@ -999,10 +1060,12 @@ def check_tauceti_integrity(root: pathlib.Path = ROOT) -> Tuple[bool, str, Dict[
     pkgs = find_palomar_packages(root)
     pkg_rels = {p.relative_to(root).as_posix() for p in pkgs}
 
-    # TC-1 & TC-4: 0 IO/meta/bidi/prompt-injection across all 100 .lean files & metadata configs
+    # TC-1 & TC-4: 0 IO/meta/bidi/prompt-injection across all .lean files & metadata configs
     within_1250 = 0
     mathlib4_total = 0
     mathlib4_within_1250 = 0
+    unreg_mathlib4_total = 0
+    unreg_mathlib4_within_1250 = 0
     max_lines = 0
     exceeding_1250: List[Tuple[str, int]] = []
     main_drivers = 0
@@ -1021,10 +1084,19 @@ def check_tauceti_integrity(root: pathlib.Path = ROOT) -> Tuple[bool, str, Dict[
             within_1250 += 1
         else:
             exceeding_1250.append((rel, nlines))
-        if any(rel.startswith(pr + "/") for pr in pkg_rels):
-            mathlib4_total += 1
-            if nlines <= TAUCETI_MAX_NEW_FILE_LINES:
-                mathlib4_within_1250 += 1
+        for pr in sorted(pkg_rels):
+            if rel.startswith(pr + "/"):
+                mathlib4_total += 1
+                if nlines <= TAUCETI_MAX_NEW_FILE_LINES:
+                    mathlib4_within_1250 += 1
+                if pr not in REGISTERED_PALOMAR_SNAPSHOTS:
+                    unreg_mathlib4_total += 1
+                    if nlines <= TAUCETI_MAX_NEW_FILE_LINES:
+                        unreg_mathlib4_within_1250 += 1
+                    cap_err = check_unregistered_tauceti_file_cap(pr, rel, nlines)
+                    if cap_err is not None:
+                        errors.append(cap_err)
+                break
 
     # TC-2 & TC-4 across all comparator/lakefile/yaml manifests (untrusted lakefile / rubric injection defense)
     iofail_pkgs = 0
@@ -1074,6 +1146,8 @@ def check_tauceti_integrity(root: pathlib.Path = ROOT) -> Tuple[bool, str, Dict[
         "exceeding_1250": exceeding_1250,
         "mathlib4_total": mathlib4_total,
         "mathlib4_within_1250": mathlib4_within_1250,
+        "unreg_mathlib4_total": unreg_mathlib4_total,
+        "unreg_mathlib4_within_1250": unreg_mathlib4_within_1250,
         "max_lines": max_lines,
         "main_drivers": main_drivers,
         "palomar_pkgs": len(pkgs),
@@ -1087,7 +1161,8 @@ def check_tauceti_integrity(root: pathlib.Path = ROOT) -> Tuple[bool, str, Dict[
         True,
         f"TauCeti parity PASS ({len(lean_files)}/{len(lean_files)} .lean 0 IO/meta/bidi/injection; "
         f"{iofail_pkgs}/{len(pkgs)} -DwarningAsError --iofail pkgs; {pinned_manifests}/{len(pkgs)} pinned manifests; "
-        f"{within_1250}/{len(lean_files)} <=1250L [Mathlib4: {mathlib4_within_1250}/{mathlib4_total} <=1250L, max {max_lines}L])",
+        f"{within_1250}/{len(lean_files)} <=1250L [Mathlib4: {mathlib4_within_1250}/{mathlib4_total}, "
+        f"unregistered hard-enforced: {unreg_mathlib4_within_1250}/{unreg_mathlib4_total}, max {max_lines}L])",
         metrics,
     )
 
@@ -1102,9 +1177,9 @@ def format_platform_comparison_report(root: pathlib.Path = ROOT) -> Tuple[bool, 
         f"  [TauCeti] {'PASS' if ok_tau else 'FAIL'}: {msg_tau}",
         "  Comparative Matrix:",
         f"    - Granularity       : Palomar = Per-paper Challenge/Solution snapshot ({m.get('palomar_pkgs', 0)} pkgs) | TauCeti = Shared roadmap PR modules",
-        f"    - Sandboxed Build   : Palomar = bwrap + 3-kernel lake comparator | TauCeti = landrun + --iofail (-DwarningAsError=true -DautoImplicit=false: {m.get('iofail_pkgs', 0)}/{m.get('palomar_pkgs', 0)})",
-        f"    - Lean IO / Meta    : Palomar = 0 unsafe/native_decide | TauCeti = 0 #eval/run_cmd/initialize/IO.Process/Lean.Elab ({m.get('total_lean_files', 0)}/{m.get('total_lean_files', 0)} files clean)",
-        f"    - Module & File Cap : Palomar <= {MAX_LEAN_PHYSICAL_LINES}L ({m.get('total_lean_files', 0)}/{m.get('total_lean_files', 0)}, max {m.get('max_lines', 0)}L) | TauCeti <= {TAUCETI_MAX_NEW_FILE_LINES}L ({m.get('within_1250', 0)}/{m.get('total_lean_files', 0)} repo-wide, {m.get('mathlib4_within_1250', 0)}/{m.get('mathlib4_total', 0)} Mathlib4)",
+        f"    - Sandboxed Build   : Palomar = bwrap --clearenv --unshare-net + 3-kernel lake comparator | TauCeti = landrun + --iofail (-DwarningAsError=true -DautoImplicit=false: {m.get('iofail_pkgs', 0)}/{m.get('palomar_pkgs', 0)})",
+        f"    - Lean IO / Meta    : Palomar = 0 unsafe/native_decide + F8 transitive cone purity | TauCeti = 0 #eval/run_cmd/initialize/IO.Process/Lean.Elab ({m.get('total_lean_files', 0)}/{m.get('total_lean_files', 0)} files clean)",
+        f"    - Module & File Cap : Palomar <= {MAX_LEAN_PHYSICAL_LINES}L ({m.get('total_lean_files', 0)}/{m.get('total_lean_files', 0)}, max {m.get('max_lines', 0)}L) | TauCeti <= {TAUCETI_MAX_NEW_FILE_LINES}L ({m.get('within_1250', 0)}/{m.get('total_lean_files', 0)} repo-wide, {m.get('mathlib4_within_1250', 0)}/{m.get('mathlib4_total', 0)} Mathlib4, unregistered active: {m.get('unreg_mathlib4_within_1250', 0)}/{m.get('unreg_mathlib4_total', 0)} hard-enforced)",
         f"    - License & Pinning : MIT OR Apache-2.0 (LICENSE-APACHE={m.get('license_apache', False)}, {m.get('pinned_manifests', 0)}/{m.get('palomar_pkgs', 0)} 40-hex pinned lake-manifest.json)",
         "    - Prompt Inj / Bidi : Zero U+202A..202E/U+2066..2069/zero-width/tag Unicode and zero rubric forgery across all Lean & config files",
     ]
@@ -1112,7 +1187,7 @@ def format_platform_comparison_report(root: pathlib.Path = ROOT) -> Tuple[bool, 
 
 
 def run_self_test() -> Tuple[bool, str]:
-    """Run static Palomar + TauCeti checks + 10 adversarial negative controls (P1–P10)."""
+    """Run static Palomar + TauCeti checks + 11 adversarial negative controls (P1–P11)."""
     ok_pkg, msg_pkg, _ = check_palomar_package(ROOT)
     if not ok_pkg:
         return False, f"Package audit failed: {msg_pkg}"
@@ -1237,12 +1312,50 @@ def run_self_test() -> Tuple[bool, str]:
     assert not scan_tauceti_lean_text(good_ch_p10, is_main_driver=False, label="trap_p10_ok.lean"), "P10 false positive"
     traps_passed += 1
 
-    return True, f"{msg_pkg}; {msg_tau}; {traps_passed}/10 adversarial Palomar/TauCeti traps PASS"
+    # Trap P11: Hard <=1,250L unregistered TauCeti cap + credential-stripped sandbox environment verification
+    err_p11_cap = check_unregistered_tauceti_file_cap(
+        "papers/horizon_synthesis/piece1_propulsion_hardware/formalization",
+        "papers/horizon_synthesis/piece1_propulsion_hardware/formalization/MorpheusHS1/TooBig.lean",
+        1_251,
+    )
+    assert err_p11_cap is not None and "1250" in err_p11_cap, f"P11 missed unregistered >1250L cap: {err_p11_cap}"
+    assert check_unregistered_tauceti_file_cap(
+        "papers/horizon_synthesis/piece1_propulsion_hardware/formalization",
+        "papers/horizon_synthesis/piece1_propulsion_hardware/formalization/MorpheusHS1/Exact.lean",
+        1_250,
+    ) is None, "P11 false positive at exact 1250L boundary"
+    assert check_unregistered_tauceti_file_cap(
+        "formalization",
+        "formalization/MorpheusMathlib/Paper15PC8.lean",
+        2_000,
+    ) is None, "P11 failed to grandfather registered Palomar snapshot"
+    secret_k1 = "GITHUB_" + "TOKEN"
+    secret_k2 = "ZENODO_" + "TOKEN"
+    secret_k3 = "AWS_SECRET_" + "ACCESS_KEY"
+    clean_env = build_sandboxed_env(
+        base_env={
+            "PATH": "/usr/bin:/bin",
+            secret_k1: "ghp_synthetic_trap",
+            secret_k2: "zen_synthetic_trap",
+            secret_k3: "aws_synthetic_trap",
+            "CUSTOM_LEAK": "nope",
+        },
+        home_dir=pathlib.Path("/tmp/morpheus-sandbox-home"),
+    )
+    assert secret_k1 not in clean_env and secret_k2 not in clean_env and secret_k3 not in clean_env and "CUSTOM_LEAK" not in clean_env, (
+        f"P11 sandbox env leaked secret keys: {sorted(clean_env.keys())}"
+    )
+    assert clean_env.get("LC_ALL") == "C.UTF-8" and ".elan/bin" in clean_env.get("PATH", ""), (
+        f"P11 sandbox env missing LC_ALL or .elan/bin: {clean_env}"
+    )
+    traps_passed += 1
+
+    return True, f"{msg_pkg}; {msg_tau}; {traps_passed}/11 adversarial Palomar/TauCeti traps PASS"
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Morpheus Palomar Registry & TauCeti Platform Integrity Auditor")
-    parser.add_argument("--self-test", action="store_true", help="Run static Palomar + TauCeti checks & 10 adversarial negative controls")
+    parser.add_argument("--self-test", action="store_true", help="Run static Palomar + TauCeti checks & 11 adversarial negative controls")
     parser.add_argument("--compare-platforms", action="store_true", help="Print side-by-side Palomar Registry vs. TauCeti platform integrity comparison")
     parser.add_argument("--run-comparator", action="store_true", help="Run live sandboxed lake comparator (Lean + nanoda_bin + con-ron) on all Palomar packages")
     parser.add_argument("--package", default=None, help="Optional repo-relative Palomar package path to restrict --run-comparator")

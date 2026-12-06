@@ -1,7 +1,9 @@
 #pragma once
-#include <cstdint>
-#include <cstddef>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <string_view>
 
 namespace ergentics {
 
@@ -14,20 +16,19 @@ struct PRNGKey {
     uint64_t seed;
 };
 
-inline uint64_t fnv1a_64_bytes(const uint8_t* data, std::size_t len) {
+inline uint64_t fnv1a_64_bytes(std::span<const uint8_t> data) {
     uint64_t h = 14695981039346656037ULL;
-    for (std::size_t i = 0; i < len; ++i) {
-        h ^= static_cast<uint64_t>(data[i]);
+    for (uint8_t b : data) {
+        h ^= static_cast<uint64_t>(b);
         h *= 1099511628211ULL;
     }
     return h;
 }
 
-inline uint64_t fnv1a_64_cstr(const char* s) {
+inline uint64_t fnv1a_64_view(std::string_view s) {
     uint64_t h = 14695981039346656037ULL;
-    if (!s) return h;
-    while (*s) {
-        h ^= static_cast<uint8_t>(*s++);
+    for (char c : s) {
+        h ^= static_cast<uint8_t>(c);
         h *= 1099511628211ULL;
     }
     return h;
@@ -68,8 +69,8 @@ struct KeyedPRNG {
         return rng;
     }
 
-    static KeyedPRNG make(const char* suite, const char* experiment, uint64_t trial, uint64_t seed) {
-        PRNGKey k{fnv1a_64_cstr(suite), fnv1a_64_cstr(experiment), trial, seed};
+    static KeyedPRNG make(std::string_view suite, std::string_view experiment, uint64_t trial, uint64_t seed) {
+        PRNGKey k{fnv1a_64_view(suite), fnv1a_64_view(experiment), trial, seed};
         return from_key(k);
     }
 
@@ -111,14 +112,9 @@ struct KeyedPRNG {
     }
 };
 
-// Free C++-interop helper functions for Swift ergonomics.
+// Free C++-interop helper functions for Swift ergonomics (zero raw pointers).
 inline KeyedPRNG cxx_make_prng(uint64_t suite_h, uint64_t exp_h, uint64_t trial, uint64_t seed) {
     return KeyedPRNG::from_key(PRNGKey{suite_h, exp_h, trial, seed});
 }
-
-inline uint64_t cxx_prng_next_u64(KeyedPRNG* rng) { return rng->next_u64(); }
-inline double cxx_prng_next_unit(KeyedPRNG* rng) { return rng->next_unit_f64(); }
-inline uint64_t cxx_prng_next_bounded(KeyedPRNG* rng, uint64_t bound) { return rng->next_bounded(bound); }
-inline double cxx_prng_next_normal(KeyedPRNG* rng) { return rng->next_normal_f64(); }
 
 } // namespace ergentics

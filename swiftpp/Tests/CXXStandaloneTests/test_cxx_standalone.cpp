@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <limits>
+#include <string_view>
 #include <vector>
 
 using namespace ergentics;
@@ -13,11 +14,11 @@ namespace {
 
 int g_failed = 0;
 
-void expect(bool cond, const char* msg) {
+void expect(bool cond, std::string_view msg) {
     if (cond) {
-        std::printf("  [PASS] %s\n", msg);
+        std::printf("  [PASS] %.*s\n", static_cast<int>(msg.size()), msg.data());
     } else {
-        std::printf("  [FAIL] %s\n", msg);
+        std::printf("  [FAIL] %.*s\n", static_cast<int>(msg.size()), msg.data());
         ++g_failed;
     }
 }

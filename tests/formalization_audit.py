@@ -506,17 +506,20 @@ PALOMAR_KERNEL_ANCHORS: Dict[str, List[str]] = {
 
 
 def run_live_lean_meta_semantic_audit(root: pathlib.Path = ROOT) -> Tuple[bool, str]:
-    """F8 (--live-lean): Live Lean.Meta proof-term audit over all Palomar Solution.olean environments.
+    """F8 (--live-lean): Live Lean.Meta proof-term & transitive-cone audit over Palomar Solution.olean environments.
 
     Verifies across every comparator theorem:
       1. Zero unused non-instance Prop hypotheses in elaborated kernel proof terms;
       2. Zero trivial `True` conclusions;
       3. Unspoofable `ConstantInfo.type.getUsedConstants` Mathlib semantic anchors;
-      4. Live MetaM adversarial negative trap catching a synthetic unused Prop hypothesis.
+      4. Full transitive constant dependency-cone purity scan (0 `isUnsafe`, 0 `sorryAx`/
+         `Lean.ofReduceBool`/`Lean.trustCompiler`/`IO.Process`/`IO.FS`/`Lean.Elab`/`Lean.Meta`);
+      5. Two live MetaM adversarial negative traps (unused Prop hypothesis + impure dep predicate).
     """
     errors: List[str] = []
     total_checked = 0
     total_anchors = 0
+    total_cone_consts = 0
     traps_verified = 0
 
     for rel, required_anchors in sorted(PALOMAR_KERNEL_ANCHORS.items()):
@@ -546,11 +549,19 @@ private partial def morpheusUnusedPropHyps (ty val : Expr) : Meta.MetaM (List Na
       return hit ++ rest
   | _, _ => return []
 
+private def morpheusIsForbiddenDep (s : String) : Bool :=
+  let badPrefixes : List String := [
+    "sorryAx", "Lean.ofReduceBool", "Lean.trustCompiler",
+    "IO.Process", "IO.FS", "IO.println", "System.FilePath",
+    "Lean.Elab", "Lean.Meta"
+  ]
+  badPrefixes.any (fun p => s == p || s.startsWith (p ++ "."))
+
 theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
 
 #eval show Meta.MetaM Unit from do
   let env ← getEnv
-  -- Live adversarial trap: verify unused Prop hypothesis detector fires on morpheusMetaTrapUnused
+  -- Live adversarial trap 1: verify unused Prop hypothesis detector fires on morpheusMetaTrapUnused
   match env.find? `morpheusMetaTrapUnused with
   | some (.thmInfo trapTi) =>
     let trapUnused ← morpheusUnusedPropHyps trapTi.type trapTi.value
@@ -560,9 +571,20 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
       IO.println s!"TRAP_FAIL\\t{{trapUnused}}"
   | _ => IO.println "TRAP_MISSING"
 
+  -- Live adversarial trap 2: verify transitive dependency-cone purity predicate fires on IO/Elab/sorryAx
+  if morpheusIsForbiddenDep "IO.Process.run"
+     && morpheusIsForbiddenDep "sorryAx"
+     && morpheusIsForbiddenDep "Lean.Elab.Command.liftIO"
+     && !morpheusIsForbiddenDep "Nat.add" then
+    IO.println "PURITY_TRAP_OK"
+  else
+    IO.println "PURITY_TRAP_FAIL"
+
   let decls : List Name := [{decl_list}]
   let mut checked := 0
   let mut allConsts : Std.HashSet String := {{}}
+  let mut visited : Std.HashSet Name := {{}}
+  let mut stack : Array Name := #[]
   for d in decls do
     match env.find? d with
     | some (.thmInfo ti) =>
@@ -575,8 +597,37 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
         IO.println s!"TRIVIAL_TRUE\\t{{d}}"
       for c in ti.type.getUsedConstants do
         allConsts := allConsts.insert c.toString
+        if !visited.contains c then
+          visited := visited.insert c
+          stack := stack.push c
+      for c in ti.value.getUsedConstants do
+        if !visited.contains c then
+          visited := visited.insert c
+          stack := stack.push c
     | _ =>
       IO.println s!"MISSING\\t{{d}}"
+
+  let mut impureCount := 0
+  while !stack.isEmpty do
+    let c := stack.back!
+    stack := stack.pop
+    let cs := c.toString
+    if morpheusIsForbiddenDep cs then
+      impureCount := impureCount + 1
+      IO.println s!"FORBIDDEN_DEP\\t{{cs}}"
+    if let some ci := env.find? c then
+      if ci.isUnsafe then
+        impureCount := impureCount + 1
+        IO.println s!"UNSAFE_CONST\\t{{cs}}"
+      for u in ci.type.getUsedConstants do
+        if !visited.contains u then
+          visited := visited.insert u
+          stack := stack.push u
+      if let some v := ci.value? then
+        for u in v.getUsedConstants do
+          if !visited.contains u then
+            visited := visited.insert u
+            stack := stack.push u
 
   let anchors : List String := [{anchor_list}]
   let mut anchorsOk := 0
@@ -586,6 +637,7 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
       anchorsOk := anchorsOk + 1
     else
       IO.println s!"MISSING_ANCHOR\\t{{a}}"
+  IO.println s!"PURITY_SUMMARY\\t{{visited.size}}\\t{{impureCount}}"
   IO.println s!"META_SUMMARY\\t{{checked}}\\t{{decls.length}}\\t{{anchorsOk}}\\t{{anchors.length}}"
 """
         proc = subprocess.run(
@@ -601,6 +653,8 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
             )
             continue
         saw_trap = False
+        saw_purity_trap = False
+        saw_purity_summary = False
         saw_summary = False
         for line in proc.stdout.splitlines():
             parts = line.split("\t")
@@ -608,7 +662,10 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
             if tag == "TRAP_OK":
                 saw_trap = True
                 traps_verified += 1
-            elif tag in ("TRAP_FAIL", "TRAP_MISSING"):
+            elif tag == "PURITY_TRAP_OK":
+                saw_purity_trap = True
+                traps_verified += 1
+            elif tag in ("TRAP_FAIL", "TRAP_MISSING", "PURITY_TRAP_FAIL"):
                 errors.append(f"{rel}: live MetaM adversarial trap failed ({line})")
             elif tag == "UNUSED_PROP":
                 errors.append(f"{rel}: unused Prop hypothesis in {parts[1]}: {parts[2]}")
@@ -616,8 +673,18 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
                 errors.append(f"{rel}: trivial `True` theorem {parts[1]}")
             elif tag == "MISSING":
                 errors.append(f"{rel}: missing theorem in Solution.olean: {parts[1]}")
+            elif tag == "FORBIDDEN_DEP":
+                errors.append(f"{rel}: forbidden transitive dependency `{parts[1]}`")
+            elif tag == "UNSAFE_CONST":
+                errors.append(f"{rel}: unsafe transitive constant `{parts[1]}`")
             elif tag == "MISSING_ANCHOR":
                 errors.append(f"{rel}: missing required kernel-type Mathlib anchor `{parts[1]}`")
+            elif tag == "PURITY_SUMMARY" and len(parts) == 3:
+                saw_purity_summary = True
+                cone_n, impure_n = int(parts[1]), int(parts[2])
+                if cone_n == 0 or impure_n != 0:
+                    errors.append(f"{rel}: transitive purity cone failed (visited={cone_n}, impure={impure_n})")
+                total_cone_consts += cone_n
             elif tag == "META_SUMMARY" and len(parts) == 5:
                 saw_summary = True
                 c_n, c_tot, a_n, a_tot = int(parts[1]), int(parts[2]), int(parts[3]), int(parts[4])
@@ -629,6 +696,10 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
                 total_anchors += a_n
         if not saw_trap:
             errors.append(f"{rel}: live MetaM adversarial trap did not emit TRAP_OK")
+        if not saw_purity_trap:
+            errors.append(f"{rel}: live MetaM purity trap did not emit PURITY_TRAP_OK")
+        if not saw_purity_summary:
+            errors.append(f"{rel}: live MetaM purity scan did not emit PURITY_SUMMARY")
         if not saw_summary:
             errors.append(f"{rel}: live MetaM auditor did not emit META_SUMMARY")
 
@@ -637,7 +708,8 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
     return (
         True,
         f"{total_checked}/{total_checked} Palomar theorems MetaM-audited (0 unused Prop hyps, 0 trivial True, "
-        f"{total_anchors}/{total_anchors} kernel-type anchors, {traps_verified}/{len(PALOMAR_KERNEL_ANCHORS)} live MetaM traps PASS)",
+        f"{total_cone_consts} transitive cone constants 0 unsafe/IO/Elab, {total_anchors}/{total_anchors} "
+        f"kernel-type anchors, {traps_verified}/{2 * len(PALOMAR_KERNEL_ANCHORS)} live MetaM traps PASS)",
     )
 
 

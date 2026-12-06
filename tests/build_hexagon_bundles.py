@@ -80,6 +80,7 @@ HEXAGON_FORBIDDEN_EXTS: Set[str] = {
     ".gz",
     ".tar",
     ".zip",
+    ".svg",
 }
 
 MAX_ZIP_BYTES = 100 * 1024 * 1024
@@ -91,7 +92,49 @@ LOCAL_PATH_RX = re.compile(
     + b"file:"
     + b"///)"
 )
+PDF_FORBIDDEN_TOKENS: Tuple[bytes, ...] = (
+    b"/JavaScript",
+    b"/JS ",
+    b"/JS(",
+    b"/JS<",
+    b"/OpenAction",
+    b"/AA ",
+    b"/AA<<",
+    b"/Launch",
+    b"/RichMedia",
+    b"/EmbeddedFile",
+    b"/XFA",
+    b"/SubmitForm",
+    b"/ImportData",
+    b"/GoToR",
+)
+PDF_VERSION_RX = re.compile(rb"^%PDF-(\d+\.\d+)")
 INCLUDEGRAPHICS_RX = re.compile(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}")
+
+
+def inspect_pdf_cleanliness(payload: bytes, name: str) -> Tuple[List[str], Dict[str, object]]:
+    """Inspect a PDF payload for active-content/SVG/local-path cleanliness and structural telemetry."""
+    errs: List[str] = []
+    m_ver = PDF_VERSION_RX.match(payload[:32])
+    version = m_ver.group(1).decode("ascii") if m_ver else "invalid"
+    if not m_ver:
+        errs.append(f"Invalid PDF header in {name}")
+    if LOCAL_PATH_RX.search(payload):
+        errs.append(f"Local filesystem path metadata leak in {name}")
+    for tok in PDF_FORBIDDEN_TOKENS:
+        if tok in payload:
+            errs.append(f"Forbidden active/unsafe PDF token {tok.decode('ascii', errors='replace')} in {name}")
+    if b"<svg" in payload.lower():
+        errs.append(f"Embedded SVG markup detected inside PDF {name}")
+    telemetry: Dict[str, object] = {
+        "name": name,
+        "bytes": len(payload),
+        "pdf_version": version,
+        "has_objstm": b"/ObjStm" in payload,
+        "has_smask": b"/SMask" in payload,
+        "has_transparency": (b"/CA " in payload or b"/ca " in payload or b"/SMask" in payload),
+    }
+    return errs, telemetry
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -279,7 +322,10 @@ def validate_hexagon_zip(zip_path: pathlib.Path) -> Tuple[bool, List[str]]:
                     errors.append(f"Unaccepted file type in Hexagon ZIP: {name}")
 
             payload = zf.read(zi)
-            if ext in {".tex", ".bib", ".pdf"} and LOCAL_PATH_RX.search(payload):
+            if ext == ".pdf":
+                pdf_errs, _ = inspect_pdf_cleanliness(payload, name)
+                errors.extend(pdf_errs)
+            elif ext in {".tex", ".bib"} and LOCAL_PATH_RX.search(payload):
                 errors.append(f"Local filesystem path metadata leak in {name}")
 
             if not in_anc and ext == ".tex":
@@ -304,7 +350,7 @@ def validate_hexagon_zip(zip_path: pathlib.Path) -> Tuple[bool, List[str]]:
 
 
 def build_all_hexagon_zips(out_dir: pathlib.Path, verify: bool = True) -> List[Tuple[str, pathlib.Path, str]]:
-    """Build all 9 canonical *-hexagon.zip bundles into out_dir."""
+    """Build all canonical *-hexagon.zip bundles into out_dir."""
     results: List[Tuple[str, pathlib.Path, str]] = []
     out_dir.mkdir(parents=True, exist_ok=True)
     for label, tex_rel, bib_rel, tar_rel in CANONICAL_PAPERS:
@@ -320,8 +366,125 @@ def build_all_hexagon_zips(out_dir: pathlib.Path, verify: bool = True) -> List[T
     return results
 
 
+def _safe_extract_zip(zpath: pathlib.Path, work: pathlib.Path) -> None:
+    work.mkdir(parents=True, exist_ok=True)
+    work_resolved = work.resolve()
+    with zipfile.ZipFile(zpath, "r") as zf:
+        for member in zf.infolist():
+            if member.is_dir():
+                continue
+            rel_member = pathlib.Path(member.filename)
+            if rel_member.is_absolute() or ".." in rel_member.parts:
+                raise ValueError(f"{zpath.name} contains unsafe member path {member.filename}")
+            dest = (work / rel_member).resolve()
+            if not dest.is_relative_to(work_resolved):
+                raise ValueError(f"{zpath.name} member escapes work directory: {member.filename}")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(zf.read(member.filename))
+
+
+def diagnose_bundles(slug_filter: Optional[str] = None) -> Tuple[bool, str]:
+    """Run deep clean-bundle & multi-engine LaTeX/PDF diagnostics comparing bundles."""
+    lines: List[str] = ["=== Hexagon & Zenodo Clean-Bundle Diagnostics ==="]
+    all_ok = True
+    has_pdflatex = shutil.which("pdflatex") is not None and shutil.which("bibtex") is not None
+    has_lualatex = shutil.which("lualatex") is not None
+
+    with tempfile.TemporaryDirectory(prefix="morpheus_hex_diag_") as td:
+        tdir = pathlib.Path(td)
+        for label, tex_rel, bib_rel, tar_rel in CANONICAL_PAPERS:
+            zname = hexagon_zip_name_from_tar(tar_rel)
+            if slug_filter and slug_filter != "all" and slug_filter not in zname and slug_filter not in tex_rel:
+                continue
+            zpath = tdir / zname
+            files = collect_hexagon_sources(tex_rel, bib_rel, tar_rel)
+            write_deterministic_zip(zpath, files)
+            ok, errs = validate_hexagon_zip(zpath)
+            if not ok:
+                all_ok = False
+            pdf_vers: List[str] = []
+            objstm_n = 0
+            transp_n = 0
+            for k, v in files.items():
+                if k.lower().endswith(".pdf"):
+                    pe, tel = inspect_pdf_cleanliness(v, k)
+                    if pe:
+                        all_ok = False
+                        errs.extend(pe)
+                    pdf_vers.append(str(tel["pdf_version"]))
+                    if tel["has_objstm"]:
+                        objstm_n += 1
+                    if tel["has_transparency"]:
+                        transp_n += 1
+
+            tex_name = next(k for k in files if k.endswith(".tex"))
+            tex_text = files[tex_name].decode("utf-8")
+            unguarded_pdfinfo = ("\\pdfinfo" in tex_text) and ("\\ifdefined\\pdfinfo" not in tex_text)
+            uses_xurl = "\\usepackage{xurl}" in tex_text or ",xurl" in tex_text or "xurl," in tex_text
+            uses_nolinkurl = "\\nolinkurl" in tex_text
+            non_ascii = sum(1 for c in tex_text if ord(c) > 127)
+
+            pdflatex_stat = "skipped"
+            lualatex_stat = "skipped"
+            if has_pdflatex:
+                work = tdir / f"pdf_{zpath.stem}"
+                _safe_extract_zip(zpath, work)
+                stem = pathlib.Path(tex_name).stem
+                rc = 0
+                for cmd in (
+                    ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{stem}.tex"],
+                    ["bibtex", stem],
+                    ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{stem}.tex"],
+                    ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{stem}.tex"],
+                ):
+                    p = subprocess.run(cmd, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                    if p.returncode != 0:
+                        rc = p.returncode
+                        break
+                log = (work / f"{stem}.log").read_text(encoding="utf-8", errors="replace") if (work / f"{stem}.log").exists() else ""
+                overfull = log.count("Overfull \\hbox")
+                underfull = log.count("Underfull \\hbox")
+                badnesses = [int(m) for m in re.findall(r"Underfull \\hbox \(badness (\d+)\)", log)]
+                max_bad = max(badnesses) if badnesses else 0
+                warns = len(re.findall(r"^LaTeX Warning:", log, flags=re.M))
+                pdflatex_stat = f"rc={rc} overfull={overfull} underfull={underfull}(max={max_bad}) warns={warns}"
+                if rc != 0:
+                    all_ok = False
+            if has_lualatex:
+                work_lua = tdir / f"lua_{zpath.stem}"
+                _safe_extract_zip(zpath, work_lua)
+                p = subprocess.run(
+                    ["lualatex", "-interaction=nonstopmode", "-halt-on-error", tex_name],
+                    cwd=work_lua,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                )
+                err_hint = ""
+                if p.returncode != 0:
+                    for ln in p.stdout.splitlines():
+                        if ln.startswith("!"):
+                            err_hint = f" ({ln.strip()[:60]})"
+                            break
+                lualatex_stat = f"rc={p.returncode}{err_hint}"
+
+            lines.append(
+                f"  - {zname} ({zpath.stat().st_size}B, {len(files)} files, 0 SVG, 0 active PDF objs, "
+                f"PDFs={sorted(set(pdf_vers))}, ObjStm={objstm_n}/{len(pdf_vers)}, transp={transp_n}):"
+            )
+            lines.append(
+                f"      TeX: non_ascii={non_ascii}, unguarded_pdfinfo={unguarded_pdfinfo}, "
+                f"xurl={uses_xurl}, nolinkurl={uses_nolinkurl}"
+            )
+            lines.append(f"      pdflatex+bibtex: {pdflatex_stat} | lualatex pass1: {lualatex_stat}")
+            if errs:
+                lines.append(f"      ERRORS: {'; '.join(errs)}")
+
+    return all_ok, "\n".join(lines)
+
+
 def run_self_test() -> Tuple[bool, str]:
-    """D/R/Seam self-test: 9/9 build, bit-exact determinism, & 7 adversarial validator controls."""
+    """D/R/Seam self-test: 12/12 build, bit-exact determinism, & 10 adversarial validator controls."""
     with tempfile.TemporaryDirectory(prefix="morpheus_hex_selftest_") as td:
         tdir = pathlib.Path(td)
         dir_a = tdir / "run_a"
@@ -352,6 +515,8 @@ def run_self_test() -> Tuple[bool, str]:
             (".json outside anc/ rejected", {**base_files, "data.json": b"{}\n"}, b""),
             (".log outside anc/ rejected", {**base_files, "main.log": b"log\n"}, b""),
             (".aux build artifact rejected", {**base_files, "main.aux": b"aux\n"}, b""),
+            ("dirty .svg rejected", {**base_files, "figures/fig1.svg": b"<svg xmlns='http://www.w3.org/2000/svg'/>\n"}, b""),
+            ("PDF /JavaScript rejected", {**base_files, "figures/fig1.pdf": b"%PDF-1.5\n1 0 obj<</JavaScript (alert(1))>>endobj\n"}, b""),
         ]
         for idx, (desc, payload_map, extra_bytes) in enumerate(neg_cases):
             nz = tdir / f"neg_{idx}.zip"
@@ -381,12 +546,12 @@ def run_self_test() -> Tuple[bool, str]:
     return (
         True,
         f"{len(res_a)}/{len(CANONICAL_PAPERS)} Hexagon ZIPs built & verified (bit-exact deterministic, "
-        f"0 .bbl, 0 OS metadata, {len(neg_cases)}/{len(neg_cases)} negative + 1/1 anc/ controls PASS)",
+        f"0 .bbl, 0 .svg, 0 active PDF objects, 0 OS metadata, {len(neg_cases)}/{len(neg_cases)} negative + 1/1 anc/ controls PASS)",
     )
 
 
 def run_compile_check() -> Tuple[bool, str]:
-    """Extract all 9 *-hexagon.zip bundles and compile from scratch via pdflatex+bibtex (0 .bbl)."""
+    """Extract all canonical *-hexagon.zip bundles and compile from scratch via pdflatex+bibtex (0 .bbl)."""
     if shutil.which("pdflatex") is None or shutil.which("bibtex") is None:
         return False, "pdflatex and bibtex must be installed for --compile-check"
 
@@ -396,20 +561,10 @@ def run_compile_check() -> Tuple[bool, str]:
         zips = build_all_hexagon_zips(tdir / "zips", verify=True)
         for label, zpath, _ in zips:
             work = tdir / zpath.stem
-            work.mkdir(parents=True, exist_ok=True)
-            work_resolved = work.resolve()
-            with zipfile.ZipFile(zpath, "r") as zf:
-                for member in zf.infolist():
-                    if member.is_dir():
-                        continue
-                    rel_member = pathlib.Path(member.filename)
-                    if rel_member.is_absolute() or ".." in rel_member.parts:
-                        return False, f"{zpath.name} contains unsafe member path {member.filename}"
-                    dest = (work / rel_member).resolve()
-                    if not dest.is_relative_to(work_resolved):
-                        return False, f"{zpath.name} member escapes work directory: {member.filename}"
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    dest.write_bytes(zf.read(member.filename))
+            try:
+                _safe_extract_zip(zpath, work)
+            except ValueError as exc:
+                return False, str(exc)
             texs = list(work.glob("*.tex"))
             assert len(texs) == 1
             stem = texs[0].stem
@@ -449,7 +604,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--out-dir", type=pathlib.Path, help="Output directory for *-hexagon.zip bundles")
     ap.add_argument("--verify", action="store_true", help="Strictly validate every generated ZIP")
     ap.add_argument("--self-test", action="store_true", help="Run deterministic build & adversarial validator self-test")
-    ap.add_argument("--compile-check", action="store_true", help="Compile all 9 extracted Hexagon ZIPs via pdflatex+bibtex")
+    ap.add_argument("--compile-check", action="store_true", help="Compile all extracted Hexagon ZIPs via pdflatex+bibtex")
+    ap.add_argument("--diagnose", nargs="?", const="all", default=None, help="Run PDF/SVG/multi-engine LaTeX diagnostics for 'all' or a slug substring")
     args = ap.parse_args(argv)
 
     if args.self_test:
@@ -464,12 +620,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if not ok:
             return 1
 
+    if args.diagnose is not None:
+        ok, report = diagnose_bundles(args.diagnose)
+        print(report)
+        if not ok:
+            return 1
+
     if args.out_dir is not None:
         built = build_all_hexagon_zips(args.out_dir, verify=args.verify)
         for label, zpath, digest in built:
             print(f"[PASS] {zpath.name} ({zpath.stat().st_size} bytes, sha256={digest[:16]}...) — {label}")
 
-    if not (args.self_test or args.compile_check or args.out_dir is not None):
+    if not (args.self_test or args.compile_check or args.diagnose is not None or args.out_dir is not None):
         ap.print_help()
         return 2
     return 0

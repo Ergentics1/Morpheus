@@ -763,38 +763,98 @@ def audit_python_gate(all_files: List[str], policy_py: Dict[str, Any]) -> Tuple[
     )
 
 
-def scan_cpp_source(src: str, policy_cpp: Dict[str, Any]) -> List[str]:
+def count_cpp_raw_pointers(src: str, raw_ptr_types: Set[str]) -> int:
+    """Count raw pointer type occurrences (`<type> *`) in comment/string-stripped C++20 code."""
+    code = strip_cpp_comments_and_strings(src)
+    n = len(code)
+    i = 0
+    hits = 0
+    while i < n:
+        if is_ident_start(code[i]):
+            j = i + 1
+            while j < n and is_ident_cont(code[j]):
+                j += 1
+            tok = code[i:j]
+            i = j
+            if tok in raw_ptr_types:
+                k = i
+                while k < n and code[k].isspace():
+                    k += 1
+                if k < n and code[k] == "*":
+                    hits += 1
+        else:
+            i += 1
+    return hits
+
+
+def scan_cpp_source(
+    src: str,
+    policy_cpp: Dict[str, Any],
+    rel_path: str = "",
+) -> Tuple[List[str], int]:
     code = strip_cpp_comments_and_strings(src)
     forbidden = set(policy_cpp["forbidden_tokens"])
     violations: List[str] = []
     for tok in extract_idents(code):
         if tok in forbidden:
             violations.append(f"token:{tok}")
-    return violations
+    raw_ptr_types = set(policy_cpp["raw_pointer_types"])
+    ptr_count = count_cpp_raw_pointers(src, raw_ptr_types)
+    if rel_path:
+        quarantine: Dict[str, int] = policy_cpp["pointer_quarantine_allowlist"]
+        if rel_path in quarantine:
+            if ptr_count > quarantine[rel_path]:
+                violations.append(f"ptr_ceiling:{ptr_count}>{quarantine[rel_path]}")
+        elif ptr_count > 0:
+            violations.append(f"raw_ptr:{ptr_count}")
+    return violations, ptr_count
 
 
 def audit_cpp_gate(all_files: List[str], policy_cpp: Dict[str, Any]) -> Tuple[bool, str, List[str], Dict[str, int]]:
     exts = tuple(policy_cpp["extensions"])
     cpp_files = [f for f in all_files if f.endswith(exts)]
+    quarantine: Dict[str, int] = policy_cpp["pointer_quarantine_allowlist"]
     errors: List[str] = []
     records: List[str] = []
+    zero_ptr_files = 0
+    quarantined_files = 0
+    quarantined_ptrs = 0
 
     for cf in cpp_files:
         src = (ROOT / cf).read_text(encoding="utf-8")
-        viols = scan_cpp_source(src, policy_cpp)
-        records.append(f"S4_CPP|{cf}|hardened_cpp20|{len(viols)}|0")
+        viols, ptr_n = scan_cpp_source(src, policy_cpp, rel_path=cf)
+        if cf in quarantine:
+            quarantined_files += 1
+            quarantined_ptrs += ptr_n
+            zone = "pointer_quarantine"
+        else:
+            zero_ptr_files += 1
+            zone = "zero_pointer_cpp20"
+        records.append(f"S4_CPP|{cf}|{zone}|{len(viols)}|{ptr_n}")
         for v in viols:
             errors.append(f"{cf}: {v}")
+
+    for qpath in sorted(quarantine.keys()):
+        if not (ROOT / qpath).is_file():
+            errors.append(f"Stale C++ pointer quarantine entry missing on disk: {qpath}")
 
     if len(cpp_files) < policy_cpp["min_files"]:
         errors.append(f"Expected >= {policy_cpp['min_files']} C++20 files, found {len(cpp_files)}")
 
-    stats = {"files": len(cpp_files), "violations": len(errors)}
+    q_ceiling = sum(quarantine.values())
+    stats = {
+        "files": len(cpp_files),
+        "zero_ptr_files": zero_ptr_files,
+        "quarantined_files": quarantined_files,
+        "quarantined_ptrs": quarantined_ptrs,
+        "quarantined_ceiling": q_ceiling,
+        "violations": len(errors),
+    }
     if errors:
         return False, "; ".join(errors[:5]), records, stats
     return (
         True,
-        f"{len(cpp_files)} C++20 .cpp/.hpp files (0 forbidden casts/allocs/syscalls/asm/rdtsc/new/delete)",
+        f"{len(cpp_files)} C++20 .cpp/.hpp files ({zero_ptr_files} zero-pointer + {quarantined_files} quarantined [{quarantined_ptrs}/{q_ceiling} raw ptrs], 0 forbidden casts/allocs/syscalls/asm/rdtsc/new/delete)",
         records,
         stats,
     )
@@ -1209,7 +1269,79 @@ def audit_threat_sweep_gate(
 
 
 # ---------------------------------------------------------------------------
-# 11/11 Adversarial Negative Traps (proving every detector fires live)
+# Gate S10_LATTICE_SEAM: 4-Plane Security Lattice Digest Parity
+#   (Lean 4.36.0 kernel rfl <-> C++20 g++/clang++ <-> Apache-2.0 Rust <-> Python)
+# ---------------------------------------------------------------------------
+
+
+def compute_lattice_seam_digest(seed: int) -> Tuple[int, int, bool]:
+    """Compute the 36-record 5-level security lattice + 11-trap SplitMix64/FNV-1a-64 digest."""
+    state = seed & MASK64
+    mixed: List[int] = []
+    for a in range(5):
+        for b in range(5):
+            prom = 1 if (b == a or b == a + 1) else 0
+            le_v = 1 if a <= b else 0
+            join = a if a >= b else b
+            meet = a if a <= b else b
+            w = (prom << 20) | (a << 16) | (b << 12) | (le_v << 8) | (join << 4) | meet
+            state = (state + 0x9E3779B97F4A7C15) & MASK64
+            z = ((state ^ (state >> 30)) * 0xBF58476D1CE4E5B9) & MASK64
+            z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & MASK64
+            z = (z ^ (z >> 31)) & MASK64
+            mixed.append((z ^ w) & MASK64)
+    for t in range(11):
+        w = 0x5452415000000000 | (t << 8) | 1
+        state = (state + 0x9E3779B97F4A7C15) & MASK64
+        z = ((state ^ (state >> 30)) * 0xBF58476D1CE4E5B9) & MASK64
+        z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & MASK64
+        z = (z ^ (z >> 31)) & MASK64
+        mixed.append((z ^ w) & MASK64)
+    xor_fwd = 0
+    for m in mixed:
+        xor_fwd ^= m
+    xor_rev = 0
+    for m in reversed(mixed):
+        xor_rev ^= m
+    fnv = fnv1a64_u64_seq(mixed)
+    return xor_fwd, fnv, (xor_fwd == xor_rev)
+
+
+def audit_lattice_seam_gate(policy: Dict[str, Any]) -> Tuple[bool, str, List[str], Dict[str, int]]:
+    lat_cfg = policy["lattice_seam"]
+    seed = int(lat_cfg["seed_hex"], 16)
+    exp_xor = int(lat_cfg["expected_xor_hex"], 16)
+    exp_fnv = int(lat_cfg["expected_fnv_hex"], 16)
+    xor_d, fnv_d, order_inv = compute_lattice_seam_digest(seed)
+    errors: List[str] = []
+    if not order_inv:
+        errors.append("lattice_seam: XOR order-invariance failed")
+    if xor_d != exp_xor:
+        errors.append(f"lattice_seam: xor 0x{xor_d:016x} != expected 0x{exp_xor:016x}")
+    if fnv_d != exp_fnv:
+        errors.append(f"lattice_seam: fnv 0x{fnv_d:016x} != expected 0x{exp_fnv:016x}")
+    planes = lat_cfg["planes"]
+    for rel in planes:
+        if not (ROOT / rel).is_file():
+            errors.append(f"lattice_seam: missing cross-plane oracle {rel}")
+    ok = len(errors) == 0
+    records = [f"S10_LATTICE_SEAM|0x{xor_d:016x}|0x{fnv_d:016x}|{1 if ok else 0}"]
+    stats = {
+        "planes": len(planes),
+        "violations": len(errors),
+    }
+    if not ok:
+        return False, "; ".join(errors[:5]), records, stats
+    return (
+        True,
+        f"{len(planes)} cross-plane lattice oracle files locked (Lean4 <-> C++20 <-> Apache-2.0 Rust <-> Python; xor=0x{xor_d:016x} fnv=0x{fnv_d:016x})",
+        records,
+        stats,
+    )
+
+
+# ---------------------------------------------------------------------------
+# 12/12 Adversarial Negative Traps (proving every detector fires live)
 # ---------------------------------------------------------------------------
 
 
@@ -1256,11 +1388,10 @@ def run_adversarial_traps(policy: Dict[str, Any]) -> Tuple[bool, str, List[str]]
 
     # Trap 4: C++20 reinterpret_cast, sprintf, malloc, new, goto, syscall, rdtsc + clean string negative control
     c_bad_src = 'void f(void* p, char* b) { int* q = reinterpret_cast<int*>(p); std::sprintf(b, "%p", q); void* m = malloc(8); syscall(1); goto end; end: (void)m; }\n'
-    c_clean_src = 'const char* s = "malloc free reinterpret_cast sprintf goto syscall rdtsc";\n'
-    t4_ok = (
-        len(scan_cpp_source(c_bad_src, langs["cpp20"])) >= 5
-        and len(scan_cpp_source(c_clean_src, langs["cpp20"])) == 0
-    )
+    c_clean_src = 'constexpr std::string_view s = "malloc free reinterpret_cast sprintf goto syscall rdtsc";\n'
+    c_v_bad, _ = scan_cpp_source(c_bad_src, langs["cpp20"])
+    c_v_ok, _ = scan_cpp_source(c_clean_src, langs["cpp20"])
+    t4_ok = len(c_v_bad) >= 5 and len(c_v_ok) == 0
     traps.append(("T4_CPP", t4_ok))
 
     # Trap 5: Pure Swift withUnsafeMutableBufferPointer, unsafeBitCast, fputs/stderr, try!, as!, nonisolated(unsafe)
@@ -1342,13 +1473,27 @@ def run_adversarial_traps(policy: Dict[str, Any]) -> Tuple[bool, str, List[str]]
     )
     traps.append(("T11_PROMPT_INJECTION_BIDI", t11_ok))
 
+    # Trap 12: C++20 raw-pointer quarantine (rejects raw ptr outside shim & ceiling overflow inside shim)
+    cpp_ptr_leak = "double sum_bad(const double* xs, size_t n) { return xs[0] + static_cast<double>(n); }\n"
+    cpp_span_ok = "double sum_ok(std::span<const double> xs) { return xs.empty() ? 0.0 : xs[0]; }\n"
+    cpp_shim_over = "".join(f"void f{i}(const double* p);\n" for i in range(26))
+    t12_v_leak, _ = scan_cpp_source(cpp_ptr_leak, langs["cpp20"], rel_path="swiftpp/Sources/ErgenticsCXX/include/deterministic.hpp")
+    t12_v_ok, _ = scan_cpp_source(cpp_span_ok, langs["cpp20"], rel_path="swiftpp/Sources/ErgenticsCXX/include/deterministic.hpp")
+    t12_v_over, _ = scan_cpp_source(cpp_shim_over, langs["cpp20"], rel_path="swiftpp/Sources/ErgenticsCXX/include/c_abi_shim.hpp")
+    t12_ok = (
+        any(v.startswith("raw_ptr:") for v in t12_v_leak)
+        and len(t12_v_ok) == 0
+        and any(v.startswith("ptr_ceiling:") for v in t12_v_over)
+    )
+    traps.append(("T12_CPP_POINTER_QUARANTINE", t12_ok))
+
     records = [f"TRAP|{tid}|{1 if ok else 0}" for tid, ok in traps]
     failed = [tid for tid, ok in traps if not ok]
     if failed:
         return False, f"Adversarial safety traps missed: {failed}", records
     return (
         True,
-        f"{len(traps)}/{len(traps)} adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi)",
+        f"{len(traps)}/{len(traps)} adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine)",
         records,
     )
 
@@ -1364,6 +1509,7 @@ def render_safety_ledger_md(
     policy_sha: str,
 ) -> str:
     langs = policy["languages"]
+    lat_cfg = policy["lattice_seam"]
     r_st = stats["rust"]
     l_st = stats["lean4"]
     p_st = stats["python"]
@@ -1372,18 +1518,21 @@ def render_safety_ledger_md(
     j_st = stats["java21"]
     sh_st = stats["shell"]
     th_st = stats["threat"]
+    lat_st = stats["lattice"]
     ffi_allow = langs["swift6"]["ffi_interop_allowlist"]
+    cpp_quar = langs["cpp20"]["pointer_quarantine_allowlist"]
 
     lines: List[str] = [
-        "# Morpheus Seven-Plane Forbid-Unsafe-Code & Threat SWE-Sweep Ledger (`CI-16`)",
+        "# Morpheus Seven-Plane Forbid-Unsafe-Code, Security Lattice & Threat SWE-Sweep Ledger (`CI-16`)",
         "",
-        "> **Auto-generated from [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json)** by [`tests/unsafe_audit.py`](tests/unsafe_audit.py) and zero-crate Pure Rust [`tests/safety_rust/`](tests/safety_rust/). Do not hand-edit — regenerate via `--write-md` and verify byte-exact parity in `CI-16`.",
+        "> **Auto-generated from [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json)** by [`tests/unsafe_audit.py`](tests/unsafe_audit.py) and zero-crate Pure Rust [`tests/safety_rust/`](tests/safety_rust/), cross-checked against Lean 4.36.0 [`tests/safety_lean/`](tests/safety_lean/), dual-compiler C++20 [`tests/safety_cpp/safety_oracle.cpp`](tests/safety_cpp/safety_oracle.cpp), and Apache-2.0 [`lattice/`](lattice/). Do not hand-edit — regenerate via `--write-md` and verify byte-exact parity in `CI-16`.",
         "",
         f"- **Policy ID:** `{policy['policy_id']}` (`schema_version {policy['schema_version']}`)",
         f"- **Policy SHA-256:** `{policy_sha}`",
         f"- **Keyed SplitMix64 Seam Seed:** `{policy['seed_hex']}`",
+        f"- **4-Plane Security Lattice Digest:** `xor={lat_cfg['expected_xor_hex']}`, `fnv={lat_cfg['expected_fnv_hex']}` (seed `{lat_cfg['seed_hex']}`)",
         "",
-        "## 1. Seven-Plane Safety & Threat Enforcement Matrix",
+        "## 1. Seven-Plane Safety, Security Lattice & Threat Enforcement Matrix",
         "",
         "| Gate | Plane / Scope | Scope Audited | Compiler / Runtime Hard Lock | Static & Semantic Violations | Status |",
         "| :--- | :--- | :--- | :--- | :---: | :---: |",
@@ -1394,7 +1543,7 @@ def render_safety_ledger_md(
         ),
         (
             f"| `S2_LEAN` | {langs['lean4']['label']} | `{l_st['projects']}` projects, `{l_st['files']}` `.lean` files (`{l_st['challenge_surfaces']}` Palomar Challenge) | "
-            "`lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + `Lean.Meta` anti-vacuity + 3-kernel Palomar Comparator | "
+            "`lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + `Lean.Meta` anti-vacuity & transitive cone purity + 3-kernel Palomar Comparator | "
             f"`{l_st['violations']}` | **PASS** |"
         ),
         (
@@ -1403,8 +1552,8 @@ def render_safety_ledger_md(
             f"`{p_st['violations']}` | **PASS** |"
         ),
         (
-            f"| `S4_CPP` | {langs['cpp20']['label']} | `{c_st['files']}` `.cpp`/`.hpp` files (`10` freestanding FENV + `ErgenticsCXX`) | "
-            "`g++` & `clang++` `-Wall -Wextra -Werror -Wshadow -Wformat-security -Wnull-dereference -Wundef -fstack-protector-strong` + live `ASan + UBSan` + `clang-tidy` + 2,500-trial `SplitMix64` fuzz | "
+            f"| `S4_CPP` | {langs['cpp20']['label']} | `{c_st['files']}` `.cpp`/`.hpp` files (`{c_st['zero_ptr_files']}` zero-pointer + `{c_st['quarantined_files']}` quarantined) | "
+            "`g++` & `clang++` `-Wall -Wextra -Werror -Wshadow -Wformat-security -Wnull-dereference -Wundef -fstack-protector-strong` + live `ASan + UBSan` + `clang-tidy` + `nm -u` zero-heap + pointer quarantine | "
             f"`{c_st['violations']}` | **PASS** |"
         ),
         (
@@ -1427,25 +1576,47 @@ def render_safety_ledger_md(
             "Zero credential harvesting, host fingerprinting, API key harvesting, Lean `#eval`/`run_cmd`/`IO` meta escapes, Trojan-Source bidi Unicode, or prompt injections | "
             f"`{th_st['violations']}` | **PASS** |"
         ),
+        (
+            f"| `S10_LATTICE_SEAM` | 4-Plane Security Lattice Digest Parity (`L0`–`L4` + `11` Traps) | `{lat_st['planes']}` cross-plane oracle files (Lean 4.36.0, C++20, Apache-2.0 Rust, Python) | "
+            f"Bit-exact 36-record SplitMix64 + FNV-1a-64 lattice seal (`xor={lat_cfg['expected_xor_hex']}`, `fnv={lat_cfg['expected_fnv_hex']}`) | "
+            f"`{lat_st['violations']}` | **PASS** |"
+        ),
         "",
-        "## 2. Explicit Non-Expanding Legacy, Network/Env, & FFI Boundary Locks",
+        "## 2. Pointer-Origin & Quarantine Provenance (Why Every Remaining Boundary Exists & How Leakage Is Prevented)",
         "",
-        "Every exception to zero-unsafe is explicitly bounded, non-expanding, and machine-checked in `CI-16`:",
+        "Every exception to zero-unsafe or zero-raw-pointer is explicitly bounded, non-expanding, and machine-checked in `CI-16`:",
         "",
-        f"1. **Legacy Upstream Python Baseline (`{langs['python']['legacy_baseline']['prefix']}`):** `{p_st['legacy_files']}/{langs['python']['legacy_baseline']['max_files']}` files, `{p_st['legacy_hits']}/{langs['python']['legacy_baseline']['max_legacy_hits']}` legacy hits ({langs['python']['legacy_baseline']['rule_ref']}). Zero new files or unsafe calls may enter.",
-        f"2. **Scoped Network & Environment Allowlist:** `{p_st['net_allowlist']}` HTTPS Zenodo publisher ([`tests/zenodo_paper_publisher.py`](tests/zenodo_paper_publisher.py)) and `{p_st['env_allowlist']}` `os.environ`/`os.getenv` allowlisted toolkits (`tests/zenodo_paper_publisher.py`, `tests/palomar_audit.py`). All verifier engines remain 100% offline with zero environment harvesting.",
-        f"3. **Isolated Lane-3 Swift↔C++20 ABI Boundary (`{s_st['ffi_files']}` files, `{s_st['ffi_calls']}/{s_st['ffi_ceiling']}` scoped `withUnsafe[Mutable]BufferPointer` calls):** `unsafeBitCast`, `Unmanaged`, `OpaquePointer`, raw pointers, `try!`, `as!`, `nonisolated(unsafe)`, and `@unchecked Sendable` remain strictly forbidden everywhere.",
+        f"1. **C++20 Zero-Pointer Core & Quarantined Boundary (`{c_st['zero_ptr_files']}` zero-pointer files + `{c_st['quarantined_files']}` quarantined files, `{c_st['quarantined_ptrs']}/{c_st['quarantined_ceiling']}` raw pointers):** `ErgenticsCXX` math core (`12/12` files), `test_cxx_standalone.cpp`, `tests/safety_cpp/safety_oracle.cpp`, `tests/correspondence_cpp/correspondence_fenv.cpp`, `HS-I`, and `PC-III` use `std::span`/`std::array`/`std::string_view` with `0` raw pointers. All Swift↔C++20 C-ABI pointer parameters are quarantined in [`swiftpp/Sources/ErgenticsCXX/include/c_abi_shim.hpp`](swiftpp/Sources/ErgenticsCXX/include/c_abi_shim.hpp) (null/bounds-checked before constructing `std::span`); `7` frozen published-paper stack-only freestanding FENV oracles carry non-expanding ceilings (`0` heap allocs verified by `nm -u`).",
+        f"2. **Isolated Lane-3 Swift↔C++20 ABI Boundary (`{s_st['ffi_files']}` files, `{s_st['ffi_calls']}/{s_st['ffi_ceiling']}` scoped `withUnsafe[Mutable]BufferPointer` calls):** Bridges Swift `Array` contiguous storage to `c_abi_shim.hpp`. `unsafeBitCast`, `Unmanaged`, `OpaquePointer`, raw pointers, `try!`, `as!`, `nonisolated(unsafe)`, and `@unchecked Sendable` remain strictly forbidden everywhere.",
+        f"3. **Legacy Upstream Python Baseline (`{langs['python']['legacy_baseline']['prefix']}`):** `{p_st['legacy_files']}/{langs['python']['legacy_baseline']['max_files']}` files, `{p_st['legacy_hits']}/{langs['python']['legacy_baseline']['max_legacy_hits']}` legacy hits ({langs['python']['legacy_baseline']['rule_ref']}). Zero new files or unsafe calls may enter.",
+        f"4. **Scoped Network & Environment Allowlist:** `{p_st['net_allowlist']}` HTTPS Zenodo publisher ([`tests/zenodo_paper_publisher.py`](tests/zenodo_paper_publisher.py)) and `{p_st['env_allowlist']}` `os.environ`/`os.getenv` allowlisted toolkits (`tests/zenodo_paper_publisher.py`, `tests/palomar_audit.py` credential-stripped sandbox builder). All verifier engines remain 100% offline with zero environment harvesting.",
         "",
-        "| Isolated Swift↔C++20 ABI File | Scoped Buffer Call Ceiling | Forbidden Tokens (`unsafeBitCast`, `Unmanaged`, `try!`, `as!`, raw pointers) |",
-        "| :--- | :---: | :---: |",
+        "| Quarantined C++20 Raw-Pointer File | Pointer Ceiling | Origin / Justification | Prevention Lock |",
+        "| :--- | :---: | :--- | :--- |",
     ]
+    for qpath in sorted(cpp_quar.keys()):
+        if qpath.endswith("c_abi_shim.hpp"):
+            reason = "Swift 6.4 C-ABI interop boundary (`ptr`+`len` -> `std::span`)"
+            lock = "Immediate null/bounds check; `0` raw ptrs in `ErgenticsCXX` core"
+        else:
+            reason = "Published-paper freestanding stack-only FENV helper"
+            lock = "`nm -u` zero-heap + dual `g++`/`clang++` + non-expanding cap"
+        lines.append(f"| `{qpath}` | `<= {cpp_quar[qpath]}` | {reason} | {lock} |")
+
+    lines.extend(
+        [
+            "",
+            "| Isolated Swift↔C++20 ABI File | Scoped Buffer Call Ceiling | Forbidden Tokens (`unsafeBitCast`, `Unmanaged`, `try!`, `as!`, raw pointers) |",
+            "| :--- | :---: | :---: |",
+        ]
+    )
     for path in sorted(ffi_allow.keys()):
         lines.append(f"| `{path}` | `<= {ffi_allow[path]}` | `0` (strictly forbidden) |")
 
     lines.extend(
         [
             "",
-            "## 3. Adversarial Negative Controls (`11/11` Verified Live)",
+            "## 3. Adversarial Negative Controls (`12/12` Verified Live)",
             "",
             "- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, external crate dependency, and missing `[lints.rust]` (plus clean string-literal negative control).",
             "- `T2_LEAN`: Injects `@[implemented_by]`, `unsafe def`, `partial def`, and `axiom` (plus clean string-literal negative control).",
@@ -1458,6 +1629,7 @@ def render_safety_ledger_md(
             "- `T9_CRED_FINGERPRINT_API`: Injects `/proc/self/environ`, `/etc/machine-id`, `OPENAI_API_KEY`, `std::net::TcpStream`, and unauthorized `urllib`/`os.environ` access.",
             "- `T10_LEAN_IO_META`: Injects `#eval`, `run_cmd`, `Lean.Elab`, `IO.Process.run`, and `IO.println` inside a proof module.",
             "- `T11_PROMPT_INJECTION_BIDI`: Injects Trojan-Source bidi override `U+202E`, prompt-injection phrasing, and rubric-forgery JSON.",
+            "- `T12_CPP_POINTER_QUARANTINE`: Injects raw pointer parameters into zero-pointer `deterministic.hpp` and a `26`-pointer overflow (`> 25` ceiling) into `c_abi_shim.hpp` (plus clean `std::span` negative control).",
             "",
         ]
     )
@@ -1515,6 +1687,7 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
     ok_j, msg_j, rec_j, st_j = audit_java_gate(all_files, policy["languages"]["java21"])
     ok_sh, msg_sh, rec_sh, st_sh = audit_shell_gate(policy)
     ok_th, msg_th, rec_th, st_th = audit_threat_sweep_gate(all_files, policy["threat_sweep"])
+    ok_lat, msg_lat, rec_lat, st_lat = audit_lattice_seam_gate(policy)
     ok_t, msg_t, rec_t = run_adversarial_traps(policy)
 
     stats = {
@@ -1526,6 +1699,7 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
         "java21": st_j,
         "shell": st_sh,
         "threat": st_th,
+        "lattice": st_lat,
     }
     ok_m, msg_m, _ = audit_manifest_and_ledger(policy, stats, check_md_file=check_md_file)
 
@@ -1539,10 +1713,11 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
         ("S7_SHELL", ok_sh, msg_sh),
         ("S8_THREAT_SWEEP", ok_th, msg_th),
         ("S9_LEDGER_PARITY", ok_m, msg_m),
-        ("TRAPS_11", ok_t, msg_t),
+        ("S10_LATTICE_SEAM", ok_lat, msg_lat),
+        ("TRAPS_12", ok_t, msg_t),
     ]
 
-    all_records = sorted(rec_r + rec_l + rec_p + rec_c + rec_s + rec_j + rec_sh + rec_th + rec_t)
+    all_records = sorted(rec_r + rec_l + rec_p + rec_c + rec_s + rec_j + rec_sh + rec_th + rec_lat + rec_t)
     xor_d, fnv_d, order_inv = compute_seam_seal(all_records, seed)
 
     if verbose:
@@ -1554,11 +1729,11 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
         failed.append("SEAM: SplitMix64 XOR order-invariance check failed")
 
     summary = (
-        f"7-plane zero-unsafe + threat sweep verified (Rust={st_r['crates']}c/{st_r['files']}f, "
+        f"7-plane zero-unsafe + security lattice + threat sweep verified (Rust={st_r['crates']}c/{st_r['files']}f, "
         f"Lean={st_l['projects']}p/{st_l['files']}f, Py={st_p['maintained_files']}f, "
-        f"C++20={st_c['files']}f, Swift={st_s['pure_files']}p+{st_s['ffi_files']}ffi, "
+        f"C++20={st_c['zero_ptr_files']}zp+{st_c['quarantined_files']}q, Swift={st_s['pure_files']}p+{st_s['ffi_files']}ffi, "
         f"Java21={st_j['files']}f, Shell={st_sh['files']}f/{st_sh['blocks']}b, Sweep={st_th['files_scanned']}f; "
-        f"11/11 traps; {len(all_records)} records; xor=0x{xor_d:016x} fnv=0x{fnv_d:016x})"
+        f"12/12 traps; {len(all_records)} records; xor=0x{xor_d:016x} fnv=0x{fnv_d:016x})"
     )
     if failed:
         return False, "; ".join(failed[:5])
@@ -1566,8 +1741,8 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
 
 
 def main(argv: List[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Morpheus Seven-Plane Forbid-Unsafe-Code & Threat SWE-Sweep Auditor (CI-16)")
-    parser.add_argument("--self-test", action="store_true", help="Run all S1-S9 gates & 11/11 adversarial traps")
+    parser = argparse.ArgumentParser(description="Morpheus Seven-Plane Forbid-Unsafe-Code, Security Lattice & Threat SWE-Sweep Auditor (CI-16)")
+    parser.add_argument("--self-test", action="store_true", help="Run all S1-S10 gates & 12/12 adversarial traps")
     parser.add_argument("--emit-md", action="store_true", help="Emit deterministic SAFETY_LEDGER.md to stdout")
     parser.add_argument("--write-md", action="store_true", help="Write deterministic SAFETY_LEDGER.md to disk")
     args = parser.parse_args(argv)
@@ -1583,6 +1758,7 @@ def main(argv: List[str] | None = None) -> int:
         _, _, _, st_j = audit_java_gate(all_files, policy["languages"]["java21"])
         _, _, _, st_sh = audit_shell_gate(policy)
         _, _, _, st_th = audit_threat_sweep_gate(all_files, policy["threat_sweep"])
+        _, _, _, st_lat = audit_lattice_seam_gate(policy)
         stats = {
             "rust": st_r,
             "lean4": st_l,
@@ -1592,6 +1768,7 @@ def main(argv: List[str] | None = None) -> int:
             "java21": st_j,
             "shell": st_sh,
             "threat": st_th,
+            "lattice": st_lat,
         }
         rendered = render_safety_ledger_md(policy, stats, sha256_file(POLICY_PATH))
         if args.write_md:

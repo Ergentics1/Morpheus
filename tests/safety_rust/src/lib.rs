@@ -1061,7 +1061,19 @@ struct PythonPolicy {
 struct CppPolicy {
     min_files: usize,
     extensions: Vec<String>,
+    raw_pointer_types: BTreeSet<String>,
+    pointer_quarantine_allowlist: BTreeMap<String, usize>,
     forbidden_tokens: BTreeSet<String>,
+}
+
+struct LatticeSeamPolicy {
+    seed_hex: String,
+    seed: u64,
+    expected_xor_hex: String,
+    expected_xor: u64,
+    expected_fnv_hex: String,
+    expected_fnv: u64,
+    planes: Vec<String>,
 }
 
 struct SwiftPolicy {
@@ -1117,6 +1129,7 @@ struct Policy {
     java: JavaPolicy,
     shell: ShellPolicy,
     threat: ThreatPolicy,
+    lattice_seam: LatticeSeamPolicy,
     ci_workflow: String,
     ci_cmake: String,
     ci_workflow_snippets: Vec<String>,
@@ -1137,6 +1150,7 @@ fn load_policy(root: &Path) -> Result<(Policy, String), String> {
     let jj = langs.get("java21")?;
     let jsh = langs.get("shell")?;
     let jth = j.get("threat_sweep")?;
+    let jlat = j.get("lattice_seam")?;
     let jleg = jp.get("legacy_baseline")?;
     let jci = j.get("ci_enforcement")?;
 
@@ -1149,11 +1163,26 @@ fn load_policy(root: &Path) -> Result<(Policy, String), String> {
         ffi_allow.insert(k.clone(), v.as_i64()? as usize);
     }
 
+    let mut cpp_quar = BTreeMap::new();
+    for (k, v) in jc.get("pointer_quarantine_allowlist")?.as_obj()? {
+        cpp_quar.insert(k.clone(), v.as_i64()? as usize);
+    }
+
     let mut env_allow = BTreeSet::new();
     for (k, v) in jp.get("scoped_env_vars")?.as_obj()? {
         let _ = v.as_str_vec()?;
         env_allow.insert(k.clone());
     }
+
+    let lat_seed_hex = jlat.get("seed_hex")?.as_str()?.to_string();
+    let lat_seed = u64::from_str_radix(lat_seed_hex.trim_start_matches("0x"), 16)
+        .map_err(|_| format!("invalid lattice seed_hex '{lat_seed_hex}'"))?;
+    let lat_xor_hex = jlat.get("expected_xor_hex")?.as_str()?.to_string();
+    let lat_xor = u64::from_str_radix(lat_xor_hex.trim_start_matches("0x"), 16)
+        .map_err(|_| format!("invalid lattice expected_xor_hex '{lat_xor_hex}'"))?;
+    let lat_fnv_hex = jlat.get("expected_fnv_hex")?.as_str()?.to_string();
+    let lat_fnv = u64::from_str_radix(lat_fnv_hex.trim_start_matches("0x"), 16)
+        .map_err(|_| format!("invalid lattice expected_fnv_hex '{lat_fnv_hex}'"))?;
 
     Ok((
         Policy {
@@ -1207,6 +1236,8 @@ fn load_policy(root: &Path) -> Result<(Policy, String), String> {
             cpp: CppPolicy {
                 min_files: jc.get("min_files")?.as_i64()? as usize,
                 extensions: jc.get("extensions")?.as_str_vec()?,
+                raw_pointer_types: jc.get("raw_pointer_types")?.as_str_vec()?.into_iter().collect(),
+                pointer_quarantine_allowlist: cpp_quar,
                 forbidden_tokens: jc.get("forbidden_tokens")?.as_str_vec()?.into_iter().collect(),
             },
             swift: SwiftPolicy {
@@ -1245,6 +1276,15 @@ fn load_policy(root: &Path) -> Result<(Policy, String), String> {
                     .into_iter()
                     .collect(),
                 forbid_trojan_source_bidi: jth.get("forbid_trojan_source_bidi")?.as_bool()?,
+            },
+            lattice_seam: LatticeSeamPolicy {
+                seed_hex: lat_seed_hex,
+                seed: lat_seed,
+                expected_xor_hex: lat_xor_hex,
+                expected_xor: lat_xor,
+                expected_fnv_hex: lat_fnv_hex,
+                expected_fnv: lat_fnv,
+                planes: jlat.get("planes")?.as_str_vec()?,
             },
             ci_workflow: jci.get("workflow_file")?.as_str()?.to_string(),
             ci_cmake: jci.get("cmake_file")?.as_str()?.to_string(),
@@ -1470,7 +1510,37 @@ fn scan_python_source(src: &str, rel_path: &str, pol: &PythonPolicy, is_legacy: 
     viols
 }
 
-fn scan_cpp_source(src: &str, pol: &CppPolicy) -> Vec<String> {
+fn count_cpp_raw_pointers(src: &str, raw_ptr_types: &BTreeSet<String>) -> usize {
+    let code = strip_cpp_comments_and_strings(src);
+    let chars: Vec<char> = code.chars().collect();
+    let n = chars.len();
+    let mut i = 0usize;
+    let mut hits = 0usize;
+    while i < n {
+        if is_ident_start(chars[i]) {
+            let mut j = i + 1;
+            while j < n && is_ident_cont(chars[j]) {
+                j += 1;
+            }
+            let tok: String = chars[i..j].iter().collect();
+            i = j;
+            if raw_ptr_types.contains(&tok) {
+                let mut k = i;
+                while k < n && chars[k].is_whitespace() {
+                    k += 1;
+                }
+                if k < n && chars[k] == '*' {
+                    hits += 1;
+                }
+            }
+        } else {
+            i += 1;
+        }
+    }
+    hits
+}
+
+fn scan_cpp_source(src: &str, pol: &CppPolicy, rel_path: &str) -> (Vec<String>, usize) {
     let code = strip_cpp_comments_and_strings(src);
     let mut viols = Vec::new();
     for tok in extract_idents(&code) {
@@ -1478,7 +1548,54 @@ fn scan_cpp_source(src: &str, pol: &CppPolicy) -> Vec<String> {
             viols.push(format!("token:{tok}"));
         }
     }
-    viols
+    let ptr_count = count_cpp_raw_pointers(src, &pol.raw_pointer_types);
+    if !rel_path.is_empty() {
+        if let Some(&lim) = pol.pointer_quarantine_allowlist.get(rel_path) {
+            if ptr_count > lim {
+                viols.push(format!("ptr_ceiling:{ptr_count}>{lim}"));
+            }
+        } else if ptr_count > 0 {
+            viols.push(format!("raw_ptr:{ptr_count}"));
+        }
+    }
+    (viols, ptr_count)
+}
+
+pub fn compute_lattice_seam_digest(seed: u64) -> (u64, u64, bool) {
+    let mut state = seed;
+    let mut mixed: Vec<u64> = Vec::with_capacity(36);
+    for a in 0u64..5 {
+        for b in 0u64..5 {
+            let prom = if b == a || b == a + 1 { 1u64 } else { 0u64 };
+            let le_v = if a <= b { 1u64 } else { 0u64 };
+            let join = if a >= b { a } else { b };
+            let meet = if a <= b { a } else { b };
+            let w = (prom << 20) | (a << 16) | (b << 12) | (le_v << 8) | (join << 4) | meet;
+            state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+            let mut z = (state ^ (state >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            z ^= z >> 31;
+            mixed.push(z ^ w);
+        }
+    }
+    for t in 0u64..11 {
+        let w = 0x5452_4150_0000_0000 | (t << 8) | 1;
+        state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = (state ^ (state >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^= z >> 31;
+        mixed.push(z ^ w);
+    }
+    let mut xor_fwd: u64 = 0;
+    for &m in &mixed {
+        xor_fwd ^= m;
+    }
+    let mut xor_rev: u64 = 0;
+    for &m in mixed.iter().rev() {
+        xor_rev ^= m;
+    }
+    let fnv = fnv1a64_u64_seq(&mixed);
+    (xor_fwd, fnv, xor_fwd == xor_rev)
 }
 
 fn scan_swift_source(src: &str, rel_path: &str, pol: &SwiftPolicy) -> (Vec<String>, usize) {
@@ -1894,6 +2011,10 @@ struct AuditStats {
     p_env_allowlist: usize,
     p_viols: usize,
     c_files: usize,
+    c_zero_ptr_files: usize,
+    c_quarantined_files: usize,
+    c_quarantined_ptrs: usize,
+    c_quarantined_ceiling: usize,
     c_viols: usize,
     s_pure: usize,
     s_ffi: usize,
@@ -1908,19 +2029,27 @@ struct AuditStats {
     sh_viols: usize,
     th_files: usize,
     th_viols: usize,
+    lat_planes: usize,
+    lat_viols: usize,
 }
 
 fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> String {
     let mut lines: Vec<String> = vec![
-        "# Morpheus Seven-Plane Forbid-Unsafe-Code & Threat SWE-Sweep Ledger (`CI-16`)".into(),
+        "# Morpheus Seven-Plane Forbid-Unsafe-Code, Security Lattice & Threat SWE-Sweep Ledger (`CI-16`)".into(),
         "".into(),
-        "> **Auto-generated from [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json)** by [`tests/unsafe_audit.py`](tests/unsafe_audit.py) and zero-crate Pure Rust [`tests/safety_rust/`](tests/safety_rust/). Do not hand-edit — regenerate via `--write-md` and verify byte-exact parity in `CI-16`.".into(),
+        "> **Auto-generated from [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json)** by [`tests/unsafe_audit.py`](tests/unsafe_audit.py) and zero-crate Pure Rust [`tests/safety_rust/`](tests/safety_rust/), cross-checked against Lean 4.36.0 [`tests/safety_lean/`](tests/safety_lean/), dual-compiler C++20 [`tests/safety_cpp/safety_oracle.cpp`](tests/safety_cpp/safety_oracle.cpp), and Apache-2.0 [`lattice/`](lattice/). Do not hand-edit — regenerate via `--write-md` and verify byte-exact parity in `CI-16`.".into(),
         "".into(),
         format!("- **Policy ID:** `{}` (`schema_version {}`)", pol.policy_id, pol.schema_version),
         format!("- **Policy SHA-256:** `{policy_sha}`"),
         format!("- **Keyed SplitMix64 Seam Seed:** `{}`", pol.seed_hex),
+        format!(
+            "- **4-Plane Security Lattice Digest:** `xor={}`, `fnv={}` (seed `{}`)",
+            pol.lattice_seam.expected_xor_hex,
+            pol.lattice_seam.expected_fnv_hex,
+            pol.lattice_seam.seed_hex
+        ),
         "".into(),
-        "## 1. Seven-Plane Safety & Threat Enforcement Matrix".into(),
+        "## 1. Seven-Plane Safety, Security Lattice & Threat Enforcement Matrix".into(),
         "".into(),
         "| Gate | Plane / Scope | Scope Audited | Compiler / Runtime Hard Lock | Static & Semantic Violations | Status |".into(),
         "| :--- | :--- | :--- | :--- | :---: | :---: |".into(),
@@ -1929,7 +2058,7 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
             pol.rust_label, st.r_crates, st.r_files, st.r_roots, st.r_viols
         ),
         format!(
-            "| `S2_LEAN` | {} | `{}` projects, `{}` `.lean` files (`{}` Palomar Challenge) | `lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + `Lean.Meta` anti-vacuity + 3-kernel Palomar Comparator | `{}` | **PASS** |",
+            "| `S2_LEAN` | {} | `{}` projects, `{}` `.lean` files (`{}` Palomar Challenge) | `lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + `Lean.Meta` anti-vacuity & transitive cone purity + 3-kernel Palomar Comparator | `{}` | **PASS** |",
             pol.lean_label, st.l_projects, st.l_files, st.l_challenges, st.l_viols
         ),
         format!(
@@ -1937,8 +2066,8 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
             pol.python_label, st.p_maintained, st.p_legacy_files, st.p_viols
         ),
         format!(
-            "| `S4_CPP` | {} | `{}` `.cpp`/`.hpp` files (`10` freestanding FENV + `ErgenticsCXX`) | `g++` & `clang++` `-Wall -Wextra -Werror -Wshadow -Wformat-security -Wnull-dereference -Wundef -fstack-protector-strong` + live `ASan + UBSan` + `clang-tidy` + 2,500-trial `SplitMix64` fuzz | `{}` | **PASS** |",
-            pol.cpp_label, st.c_files, st.c_viols
+            "| `S4_CPP` | {} | `{}` `.cpp`/`.hpp` files (`{}` zero-pointer + `{}` quarantined) | `g++` & `clang++` `-Wall -Wextra -Werror -Wshadow -Wformat-security -Wnull-dereference -Wundef -fstack-protector-strong` + live `ASan + UBSan` + `clang-tidy` + `nm -u` zero-heap + pointer quarantine | `{}` | **PASS** |",
+            pol.cpp_label, st.c_files, st.c_zero_ptr_files, st.c_quarantined_files, st.c_viols
         ),
         format!(
             "| `S5_SWIFT` | {} | `{}` Pure Swift files + `{}` isolated Lane-3 C++ ABI files | `swiftc -strict-memory-safety -Werror StrictMemorySafety` (`SE-0458`) + non-expanding FFI ceiling | `{}` | **PASS** |",
@@ -1956,33 +2085,60 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
             "| `S8_THREAT_SWEEP` | Credential, Fingerprint, API, Instruction & Prompt-Injection Sweep | `{}` repo-wide text/code/LaTeX/workflow files | Zero credential harvesting, host fingerprinting, API key harvesting, Lean `#eval`/`run_cmd`/`IO` meta escapes, Trojan-Source bidi Unicode, or prompt injections | `{}` | **PASS** |",
             st.th_files, st.th_viols
         ),
+        format!(
+            "| `S10_LATTICE_SEAM` | 4-Plane Security Lattice Digest Parity (`L0`–`L4` + `11` Traps) | `{}` cross-plane oracle files (Lean 4.36.0, C++20, Apache-2.0 Rust, Python) | Bit-exact 36-record SplitMix64 + FNV-1a-64 lattice seal (`xor={}`, `fnv={}`) | `{}` | **PASS** |",
+            st.lat_planes, pol.lattice_seam.expected_xor_hex, pol.lattice_seam.expected_fnv_hex, st.lat_viols
+        ),
         "".into(),
-        "## 2. Explicit Non-Expanding Legacy, Network/Env, & FFI Boundary Locks".into(),
+        "## 2. Pointer-Origin & Quarantine Provenance (Why Every Remaining Boundary Exists & How Leakage Is Prevented)".into(),
         "".into(),
-        "Every exception to zero-unsafe is explicitly bounded, non-expanding, and machine-checked in `CI-16`:".into(),
+        "Every exception to zero-unsafe or zero-raw-pointer is explicitly bounded, non-expanding, and machine-checked in `CI-16`:".into(),
         "".into(),
         format!(
-            "1. **Legacy Upstream Python Baseline (`{}`):** `{}/{}` files, `{}/{}` legacy hits ({}). Zero new files or unsafe calls may enter.",
+            "1. **C++20 Zero-Pointer Core & Quarantined Boundary (`{}` zero-pointer files + `{}` quarantined files, `{}/{}` raw pointers):** `ErgenticsCXX` math core (`12/12` files), `test_cxx_standalone.cpp`, `tests/safety_cpp/safety_oracle.cpp`, `tests/correspondence_cpp/correspondence_fenv.cpp`, `HS-I`, and `PC-III` use `std::span`/`std::array`/`std::string_view` with `0` raw pointers. All Swift↔C++20 C-ABI pointer parameters are quarantined in [`swiftpp/Sources/ErgenticsCXX/include/c_abi_shim.hpp`](swiftpp/Sources/ErgenticsCXX/include/c_abi_shim.hpp) (null/bounds-checked before constructing `std::span`); `7` frozen published-paper stack-only freestanding FENV oracles carry non-expanding ceilings (`0` heap allocs verified by `nm -u`).",
+            st.c_zero_ptr_files, st.c_quarantined_files, st.c_quarantined_ptrs, st.c_quarantined_ceiling
+        ),
+        format!(
+            "2. **Isolated Lane-3 Swift↔C++20 ABI Boundary (`{}` files, `{}/{}` scoped `withUnsafe[Mutable]BufferPointer` calls):** Bridges Swift `Array` contiguous storage to `c_abi_shim.hpp`. `unsafeBitCast`, `Unmanaged`, `OpaquePointer`, raw pointers, `try!`, `as!`, `nonisolated(unsafe)`, and `@unchecked Sendable` remain strictly forbidden everywhere.",
+            st.s_ffi, st.s_ffi_calls, st.s_ffi_ceiling
+        ),
+        format!(
+            "3. **Legacy Upstream Python Baseline (`{}`):** `{}/{}` files, `{}/{}` legacy hits ({}). Zero new files or unsafe calls may enter.",
             pol.python.legacy_prefix, st.p_legacy_files, pol.python.legacy_max_files, st.p_legacy_hits, pol.python.legacy_max_hits, pol.python.legacy_rule_ref
         ),
         format!(
-            "2. **Scoped Network & Environment Allowlist:** `{}` HTTPS Zenodo publisher ([`tests/zenodo_paper_publisher.py`](tests/zenodo_paper_publisher.py)) and `{}` `os.environ`/`os.getenv` allowlisted toolkits (`tests/zenodo_paper_publisher.py`, `tests/palomar_audit.py`). All verifier engines remain 100% offline with zero environment harvesting.",
+            "4. **Scoped Network & Environment Allowlist:** `{}` HTTPS Zenodo publisher ([`tests/zenodo_paper_publisher.py`](tests/zenodo_paper_publisher.py)) and `{}` `os.environ`/`os.getenv` allowlisted toolkits (`tests/zenodo_paper_publisher.py`, `tests/palomar_audit.py` credential-stripped sandbox builder). All verifier engines remain 100% offline with zero environment harvesting.",
             st.p_net_allowlist, st.p_env_allowlist
         ),
-        format!(
-            "3. **Isolated Lane-3 Swift↔C++20 ABI Boundary (`{}` files, `{}/{}` scoped `withUnsafe[Mutable]BufferPointer` calls):** `unsafeBitCast`, `Unmanaged`, `OpaquePointer`, raw pointers, `try!`, `as!`, `nonisolated(unsafe)`, and `@unchecked Sendable` remain strictly forbidden everywhere.",
-            st.s_ffi, st.s_ffi_calls, st.s_ffi_ceiling
-        ),
+        "".into(),
+        "| Quarantined C++20 Raw-Pointer File | Pointer Ceiling | Origin / Justification | Prevention Lock |".into(),
+        "| :--- | :---: | :--- | :--- |".into(),
+    ];
+    for (qpath, ceiling) in &pol.cpp.pointer_quarantine_allowlist {
+        let (reason, lock) = if qpath.ends_with("c_abi_shim.hpp") {
+            (
+                "Swift 6.4 C-ABI interop boundary (`ptr`+`len` -> `std::span`)",
+                "Immediate null/bounds check; `0` raw ptrs in `ErgenticsCXX` core",
+            )
+        } else {
+            (
+                "Published-paper freestanding stack-only FENV helper",
+                "`nm -u` zero-heap + dual `g++`/`clang++` + non-expanding cap",
+            )
+        };
+        lines.push(format!("| `{qpath}` | `<= {ceiling}` | {reason} | {lock} |"));
+    }
+    lines.extend([
         "".into(),
         "| Isolated Swift↔C++20 ABI File | Scoped Buffer Call Ceiling | Forbidden Tokens (`unsafeBitCast`, `Unmanaged`, `try!`, `as!`, raw pointers) |".into(),
         "| :--- | :---: | :---: |".into(),
-    ];
+    ]);
     for (path, ceiling) in &pol.swift.ffi_allowlist {
         lines.push(format!("| `{path}` | `<= {ceiling}` | `0` (strictly forbidden) |"));
     }
     lines.extend([
         "".into(),
-        "## 3. Adversarial Negative Controls (`11/11` Verified Live)".into(),
+        "## 3. Adversarial Negative Controls (`12/12` Verified Live)".into(),
         "".into(),
         "- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, external crate dependency, and missing `[lints.rust]` (plus clean string-literal negative control).".into(),
         "- `T2_LEAN`: Injects `@[implemented_by]`, `unsafe def`, `partial def`, and `axiom` (plus clean string-literal negative control).".into(),
@@ -1995,6 +2151,7 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
         "- `T9_CRED_FINGERPRINT_API`: Injects `/proc/self/environ`, `/etc/machine-id`, `OPENAI_API_KEY`, `std::net::TcpStream`, and unauthorized `urllib`/`os.environ` access.".into(),
         "- `T10_LEAN_IO_META`: Injects `#eval`, `run_cmd`, `Lean.Elab`, `IO.Process.run`, and `IO.println` inside a proof module.".into(),
         "- `T11_PROMPT_INJECTION_BIDI`: Injects Trojan-Source bidi override `U+202E`, prompt-injection phrasing, and rubric-forgery JSON.".into(),
+        "- `T12_CPP_POINTER_QUARANTINE`: Injects raw pointer parameters into zero-pointer `deterministic.hpp` and a `26`-pointer overflow (`> 25` ceiling) into `c_abi_shim.hpp` (plus clean `std::span` negative control).".into(),
         "".into(),
     ]);
     lines.join("\n")
@@ -2179,28 +2336,49 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         p_errs.iter().take(5).cloned().collect::<Vec<_>>().join("; ")
     };
 
-    // S4_CPP
+    // S4_CPP (with raw-pointer quarantine provenance)
     let cpp_files: Vec<&String> = all_files
         .iter()
         .filter(|f| pol.cpp.extensions.iter().any(|ext| f.ends_with(ext)))
         .collect();
     let mut c_errs: Vec<String> = Vec::new();
+    let mut c_zero_ptr_files = 0usize;
+    let mut c_quarantined_files = 0usize;
+    let mut c_quarantined_ptrs = 0usize;
     for cf in &cpp_files {
         let src = fs::read_to_string(root.join(cf)).map_err(|e| format!("read {cf}: {e}"))?;
-        let viols = scan_cpp_source(&src, &pol.cpp);
-        records.push(format!("S4_CPP|{cf}|hardened_cpp20|{}|0", viols.len()));
+        let (viols, ptr_n) = scan_cpp_source(&src, &pol.cpp, cf);
+        let zone = if pol.cpp.pointer_quarantine_allowlist.contains_key(cf.as_str()) {
+            c_quarantined_files += 1;
+            c_quarantined_ptrs += ptr_n;
+            "pointer_quarantine"
+        } else {
+            c_zero_ptr_files += 1;
+            "zero_pointer_cpp20"
+        };
+        records.push(format!("S4_CPP|{cf}|{zone}|{}|{ptr_n}", viols.len()));
         for v in viols {
             c_errs.push(format!("{cf}: {v}"));
+        }
+    }
+    for qpath in pol.cpp.pointer_quarantine_allowlist.keys() {
+        if !root.join(qpath).is_file() {
+            c_errs.push(format!("Stale C++ pointer quarantine entry missing on disk: {qpath}"));
         }
     }
     if cpp_files.len() < pol.cpp.min_files {
         c_errs.push(format!("Expected >= {} C++20 files, found {}", pol.cpp.min_files, cpp_files.len()));
     }
+    let c_quarantined_ceiling: usize = pol.cpp.pointer_quarantine_allowlist.values().sum();
     let ok_c = c_errs.is_empty();
     let msg_c = if ok_c {
         format!(
-            "{} C++20 .cpp/.hpp files (0 forbidden casts/allocs/syscalls/asm/rdtsc/new/delete)",
-            cpp_files.len()
+            "{} C++20 .cpp/.hpp files ({} zero-pointer + {} quarantined [{}/{} raw ptrs], 0 forbidden casts/allocs/syscalls/asm/rdtsc/new/delete)",
+            cpp_files.len(),
+            c_zero_ptr_files,
+            c_quarantined_files,
+            c_quarantined_ptrs,
+            c_quarantined_ceiling
         )
     } else {
         c_errs.iter().take(5).cloned().collect::<Vec<_>>().join("; ")
@@ -2388,7 +2566,48 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         th_errs.iter().take(5).cloned().collect::<Vec<_>>().join("; ")
     };
 
-    // TRAPS_11 (identical 11/11 adversarial negative controls)
+    // S10_LATTICE_SEAM (4-plane Lean4 <-> C++20 <-> Apache-2.0 Rust <-> Python digest parity)
+    let (lat_xor, lat_fnv, lat_order) = compute_lattice_seam_digest(pol.lattice_seam.seed);
+    let mut lat_errs: Vec<String> = Vec::new();
+    if !lat_order {
+        lat_errs.push("lattice_seam: XOR order-invariance failed".into());
+    }
+    if lat_xor != pol.lattice_seam.expected_xor {
+        lat_errs.push(format!(
+            "lattice_seam: xor 0x{:016x} != expected 0x{:016x}",
+            lat_xor, pol.lattice_seam.expected_xor
+        ));
+    }
+    if lat_fnv != pol.lattice_seam.expected_fnv {
+        lat_errs.push(format!(
+            "lattice_seam: fnv 0x{:016x} != expected 0x{:016x}",
+            lat_fnv, pol.lattice_seam.expected_fnv
+        ));
+    }
+    for rel in &pol.lattice_seam.planes {
+        if !root.join(rel).is_file() {
+            lat_errs.push(format!("lattice_seam: missing cross-plane oracle {rel}"));
+        }
+    }
+    let ok_lat = lat_errs.is_empty();
+    records.push(format!(
+        "S10_LATTICE_SEAM|0x{:016x}|0x{:016x}|{}",
+        lat_xor,
+        lat_fnv,
+        if ok_lat { 1 } else { 0 }
+    ));
+    let msg_lat = if ok_lat {
+        format!(
+            "{} cross-plane lattice oracle files locked (Lean4 <-> C++20 <-> Apache-2.0 Rust <-> Python; xor=0x{:016x} fnv=0x{:016x})",
+            pol.lattice_seam.planes.len(),
+            lat_xor,
+            lat_fnv
+        )
+    } else {
+        lat_errs.iter().take(5).cloned().collect::<Vec<_>>().join("; ")
+    };
+
+    // TRAPS_12 (identical 12/12 adversarial negative controls)
     let t1_ok = {
         let r_bad_src = "#[allow(unsafe_code)]\npub fn bad(x: u64) -> f64 { unsafe { std::mem::transmute(x) } }\n";
         let r_bad_man = "[package]\nname = \"bad\"\n[dependencies]\nserde = \"1.0\"\n";
@@ -2411,9 +2630,9 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
     };
     let t4_ok = {
         let c_bad = "void f(void* p, char* b) { int* q = reinterpret_cast<int*>(p); std::sprintf(b, \"%p\", q); void* m = malloc(8); syscall(1); goto end; end: (void)m; }\n";
-        let c_clean = "const char* s = \"malloc free reinterpret_cast sprintf goto syscall rdtsc\";\n";
-        scan_cpp_source(c_bad, &pol.cpp).len() >= 5
-            && scan_cpp_source(c_clean, &pol.cpp).is_empty()
+        let c_clean = "constexpr std::string_view s = \"malloc free reinterpret_cast sprintf goto syscall rdtsc\";\n";
+        scan_cpp_source(c_bad, &pol.cpp, "").0.len() >= 5
+            && scan_cpp_source(c_clean, &pol.cpp, "").0.is_empty()
     };
     let t5_ok = {
         let s_bad = "nonisolated(unsafe) var g = 0\nfunc f(_ a: inout [Int]) {\n    a.withUnsafeMutableBufferPointer { $0.initialize(repeating: 0) }\n    let _ = unsafeBitCast(1, to: UInt.self)\n    fputs(\"x\", stderr)\n    let _ = try! g as! Int\n}\n";
@@ -2463,6 +2682,20 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         scan_threat_text("tests/trap11.txt", pi_bad, &pol.threat, false).len() >= 3
             && scan_threat_text("tests/trap11_ok.txt", "clean math proof notes\n", &pol.threat, false).is_empty()
     };
+    let t12_ok = {
+        let cpp_leak = "double sum_bad(const double* xs, size_t n) { return xs[0] + static_cast<double>(n); }\n";
+        let cpp_ok = "double sum_ok(std::span<const double> xs) { return xs.empty() ? 0.0 : xs[0]; }\n";
+        let mut cpp_over = String::new();
+        for i in 0..26 {
+            cpp_over.push_str(&format!("void f{i}(const double* p);\n"));
+        }
+        let (v_leak, _) = scan_cpp_source(cpp_leak, &pol.cpp, "swiftpp/Sources/ErgenticsCXX/include/deterministic.hpp");
+        let (v_ok, _) = scan_cpp_source(cpp_ok, &pol.cpp, "swiftpp/Sources/ErgenticsCXX/include/deterministic.hpp");
+        let (v_over, _) = scan_cpp_source(&cpp_over, &pol.cpp, "swiftpp/Sources/ErgenticsCXX/include/c_abi_shim.hpp");
+        v_leak.iter().any(|v| v.starts_with("raw_ptr:"))
+            && v_ok.is_empty()
+            && v_over.iter().any(|v| v.starts_with("ptr_ceiling:"))
+    };
     let traps = [
         ("T1_RUST", t1_ok),
         ("T2_LEAN", t2_ok),
@@ -2475,6 +2708,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         ("T9_CRED_FINGERPRINT_API", t9_ok),
         ("T10_LEAN_IO_META", t10_ok),
         ("T11_PROMPT_INJECTION_BIDI", t11_ok),
+        ("T12_CPP_POINTER_QUARANTINE", t12_ok),
     ];
     let mut missed_traps = Vec::new();
     for (tid, ok) in traps {
@@ -2485,7 +2719,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
     }
     let ok_t = missed_traps.is_empty();
     let msg_t = if ok_t {
-        "11/11 adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi)".into()
+        "12/12 adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine)".into()
     } else {
         format!("Adversarial safety traps missed: {missed_traps:?}")
     };
@@ -2506,6 +2740,10 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         p_env_allowlist: pol.python.scoped_env_allowlist.len(),
         p_viols: p_errs.len(),
         c_files: cpp_files.len(),
+        c_zero_ptr_files,
+        c_quarantined_files,
+        c_quarantined_ptrs,
+        c_quarantined_ceiling,
         c_viols: c_errs.len(),
         s_pure,
         s_ffi,
@@ -2520,6 +2758,8 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         sh_viols: sh_errs.len(),
         th_files,
         th_viols: th_errs.len(),
+        lat_planes: pol.lattice_seam.planes.len(),
+        lat_viols: lat_errs.len(),
     };
 
     let gates = vec![
@@ -2531,7 +2771,8 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         ("S6_JAVA".into(), ok_j, msg_j),
         ("S7_SHELL".into(), ok_sh, msg_sh),
         ("S8_THREAT_SWEEP".into(), ok_th, msg_th),
-        ("TRAPS_11".into(), ok_t, msg_t),
+        ("S10_LATTICE_SEAM".into(), ok_lat, msg_lat),
+        ("TRAPS_12".into(), ok_t, msg_t),
     ];
 
     Ok((gates, records, stats))
@@ -2606,9 +2847,11 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
         }
     };
 
-    // Insert S9_LEDGER_PARITY right before TRAPS_11 to match Python gate ordering
-    let traps_entry = gates.pop().expect("TRAPS_11 present");
+    // Insert S9_LEDGER_PARITY right before S10_LATTICE_SEAM and TRAPS_12 to match Python ordering
+    let traps_entry = gates.pop().expect("TRAPS_12 present");
+    let lat_entry = gates.pop().expect("S10_LATTICE_SEAM present");
     gates.push(("S9_LEDGER_PARITY".into(), ok_m, msg_m));
+    gates.push(lat_entry);
     gates.push(traps_entry);
 
     records.sort();
@@ -2622,13 +2865,14 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
     let all_ok = failed.is_empty() && order_inv;
     let summary = if all_ok {
         format!(
-            "7-plane zero-unsafe + threat sweep verified (Rust={}c/{}f, Lean={}p/{}f, Py={}f, C++20={}f, Swift={}p+{}ffi, Java21={}f, Shell={}f/{}b, Sweep={}f; 11/11 traps; {} records; xor=0x{:016x} fnv=0x{:016x})",
+            "7-plane zero-unsafe + security lattice + threat sweep verified (Rust={}c/{}f, Lean={}p/{}f, Py={}f, C++20={}zp+{}q, Swift={}p+{}ffi, Java21={}f, Shell={}f/{}b, Sweep={}f; 12/12 traps; {} records; xor=0x{:016x} fnv=0x{:016x})",
             stats.r_crates,
             stats.r_files,
             stats.l_projects,
             stats.l_files,
             stats.p_maintained,
-            stats.c_files,
+            stats.c_zero_ptr_files,
+            stats.c_quarantined_files,
             stats.s_pure,
             stats.s_ffi,
             stats.j_files,

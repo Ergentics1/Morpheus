@@ -1,16 +1,16 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.3.0",
   "policy_id": "MORPHEUS-FORBID-UNSAFE-7PLANE",
   "license": "CC-BY-4.0",
-  "title": "Morpheus Seven-Plane Forbid-Unsafe-Code & Threat SWE-Sweep Policy (CI-16)",
+  "title": "Morpheus Seven-Plane Forbid-Unsafe-Code, Security Lattice & Threat SWE-Sweep Policy (CI-16)",
   "seed_hex": "0x8750c10520260016",
   "languages": {
     "rust": {
       "gate_id": "S1_RUST",
-      "label": "Rust (Zero-Crate Pure Rust)",
+      "label": "Rust (Zero-Crate Pure Rust + Apache-2.0 CI Lattice)",
       "extensions": [".rs"],
-      "min_crates": 21,
-      "min_files": 65,
+      "min_crates": 22,
+      "min_files": 68,
       "zero_external_crates": true,
       "require_manifest_forbid_unsafe": true,
       "require_crate_root_forbid_unsafe": true,
@@ -37,11 +37,11 @@
     },
     "lean4": {
       "gate_id": "S2_LEAN",
-      "label": "Lean 4.36.0 (Core Oracles & Mathlib4 Companions)",
+      "label": "Lean 4.36.0 (Core Oracles, Safety Lattice Kernel & Mathlib4 Companions)",
       "extensions": [".lean"],
       "toolchain": "leanprover/lean4:v4.36.0",
-      "min_projects": 20,
-      "min_files": 97,
+      "min_projects": 21,
+      "min_files": 104,
       "sorry_allowed_only_in_palomar_challenge": true,
       "forbidden_tokens": [
         "unsafe",
@@ -102,7 +102,16 @@
           "GITHUB_STEP_SUMMARY"
         ],
         "tests/palomar_audit.py": [
-          "PATH"
+          "PATH",
+          "HOME",
+          "USER",
+          "LOGNAME",
+          "TMPDIR",
+          "ELAN_HOME",
+          "LAKE_HOME",
+          "XDG_CACHE_HOME",
+          "LANG",
+          "LC_ALL"
         ]
       },
       "forbidden_calls": [
@@ -144,9 +153,9 @@
     },
     "cpp20": {
       "gate_id": "S4_CPP",
-      "label": "C++20 (Freestanding Zero-Heap Hardware-FENV & ErgenticsCXX)",
+      "label": "C++20 (Freestanding Zero-Heap Oracles & std::span ErgenticsCXX)",
       "extensions": [".cpp", ".hpp", ".h", ".c"],
-      "min_files": 25,
+      "min_files": 27,
       "required_compiler_flags": [
         "-std=c++20",
         "-Wall",
@@ -174,6 +183,33 @@
         "_Znwm",
         "_Znam"
       ],
+      "raw_pointer_types": [
+        "double",
+        "float",
+        "int",
+        "char",
+        "void",
+        "size_t",
+        "int8_t",
+        "int16_t",
+        "int32_t",
+        "int64_t",
+        "uint8_t",
+        "uint16_t",
+        "uint32_t",
+        "uint64_t",
+        "KeyedPRNG"
+      ],
+      "pointer_quarantine_allowlist": {
+        "papers/arithmetic_frontiers_closure/cpp/fenv_oracle.cpp": 3,
+        "papers/complete_deg8_nauru_closure/cpp/fenv_oracle.cpp": 25,
+        "papers/euler_mascheroni_frontier/cpp/fenv_oracle.cpp": 3,
+        "papers/even_primitive_octic_closure/cpp/fenv_oracle.cpp": 8,
+        "papers/realquad_x02116_deg8/cpp/fenv_oracle.cpp": 12,
+        "papers/triadic_open_frontiers/cpp/fenv_oracle.cpp": 12,
+        "reconciliation/deg8_imprimitive_solvable_closure/cpp/fenv_oracle.cpp": 7,
+        "swiftpp/Sources/ErgenticsCXX/include/c_abi_shim.hpp": 25
+      },
       "forbidden_tokens": [
         "reinterpret_cast",
         "const_cast",
@@ -399,6 +435,19 @@
     ],
     "forbid_trojan_source_bidi": true
   },
+  "lattice_seam": {
+    "gate_id": "S10_LATTICE_SEAM",
+    "seed_hex": "0x4d4f52504c415431",
+    "expected_xor_hex": "0xf0347f820963301c",
+    "expected_fnv_hex": "0x79da1ec063e2de76",
+    "planes": [
+      "tests/safety_lean/MorpheusSafety.lean",
+      "tests/safety_cpp/safety_oracle.cpp",
+      "lattice/src/lib.rs",
+      "tests/safety_rust/src/lib.rs",
+      "tests/unsafe_audit.py"
+    ]
+  },
   "ci_enforcement": {
     "workflow_file": ".github/workflows/continuous-testing.yml",
     "cmake_file": "swiftpp/CMakeLists.txt",
@@ -411,6 +460,9 @@
       "javac --release 21 -Xlint:all -Werror",
       "python3 tests/unsafe_audit.py --self-test",
       "tests/safety_rust/Cargo.toml",
+      "tests/safety_lean:morpheus-safety-lean",
+      "tests/safety_cpp/safety_oracle.cpp",
+      "lattice/Cargo.toml",
       "sorryAx|Lean\\.ofReduceBool"
     ],
     "required_cmake_snippets": [

@@ -48,6 +48,7 @@ if str(TESTS_DIR) not in sys.path:
 from build_hexagon_bundles import (  # noqa: E402
     collect_hexagon_sources,
     hexagon_zip_name_from_tar,
+    inspect_pdf_cleanliness,
     validate_hexagon_zip,
     write_deterministic_zip,
 )
@@ -436,8 +437,9 @@ def stage_paper_assets(entry: Dict[str, Any], staging_dir: pathlib.Path) -> List
     for src in (pdf_src, tar_src):
         if not src.is_file():
             raise ValueError(f"{slug}: missing paper artifact {src.relative_to(ROOT)}")
-    if LOCAL_PATH_RX.search(pdf_src.read_bytes()):
-        raise ValueError(f"{slug}: local path metadata leak detected in {entry['pdf_path']}")
+    pdf_errs, _ = inspect_pdf_cleanliness(pdf_src.read_bytes(), str(entry["pdf_path"]))
+    if pdf_errs:
+        raise ValueError(f"{slug}: PDF cleanliness check failed: {'; '.join(pdf_errs)}")
 
     paper_stage = staging_dir / slug
     paper_stage.mkdir(parents=True, exist_ok=True)
@@ -598,7 +600,7 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
             if exts != [".pdf", ".gz", ".zip"]:
                 return False, f"Z4 FAIL: unexpected 3-file extensions for {entry['slug']}: {exts}"
 
-    # Z5: 8 adversarial fault-injection negative controls (incl. Hexagon 10-tag cap, unmapped \macro, & Palomar mismatch)
+    # Z5: 9 adversarial fault-injection negative controls (incl. Hexagon 10-tag cap, unmapped \macro, Palomar mismatch, & active PDF /JavaScript)
     faults_caught = 0
     bad_ai = copy.deepcopy(papers[0])
     bad_ai["author"] = "Ergentics and Gemini 4 Neon"
@@ -616,6 +618,11 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
     bad_repo = copy.deepcopy(repo_meta)
     bad_repo["version_doi"] = "not-a-doi"
 
+    def _trap_dirty_pdf() -> None:
+        errs, _ = inspect_pdf_cleanliness(b"%PDF-1.5\n1 0 obj<</JavaScript (alert(1))>>endobj\n", "trap.pdf")
+        if errs:
+            raise ValueError("; ".join(errs))
+
     for fn in (
         lambda: build_zenodo_metadata(bad_ai, repo_meta),
         lambda: build_zenodo_metadata(bad_macro, repo_meta),
@@ -625,13 +632,14 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
         lambda: build_zenodo_metadata(bad_palomar, repo_meta),
         lambda: build_zenodo_metadata(papers[0], bad_repo),
         lambda: ZenodoClient("production", ""),
+        _trap_dirty_pdf,
     ):
         try:
             fn()
         except ValueError:
             faults_caught += 1
-    if faults_caught != 8:
-        return False, f"Z5 FAIL: caught only {faults_caught}/8 adversarial faults"
+    if faults_caught != 9:
+        return False, f"Z5 FAIL: caught only {faults_caught}/9 adversarial faults"
 
     xor_digest = 0
     for h in payload_hashes_1:
@@ -641,8 +649,8 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
 
     return (
         True,
-        f"6/6 gates PASS ({len(papers)}/{len(papers)} standalone Preprint payloads & 3-file bundles verified, "
-        f"isSupplementedBy->{repo_meta['version_doi']}, 8/8 negative traps caught, payload_xor=0x{xor_digest:016x})",
+        f"6/6 gates PASS ({len(papers)}/{len(papers)} standalone Preprint payloads & 3-file clean bundles verified, "
+        f"0 SVG/active PDF objects, isSupplementedBy->{repo_meta['version_doi']}, 9/9 negative traps caught, payload_xor=0x{xor_digest:016x})",
     )
 
 

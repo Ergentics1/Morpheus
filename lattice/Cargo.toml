@@ -1,0 +1,11 @@
+[package]
+name = "morpheus-ci-lattice"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Lean Apache-2.0 zero-unsafe CI Information-Flow Security Lattice, immutable SHA-256 Content-Addressed Store, and clean-environment sandboxed verifier runner for Morpheus."
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
