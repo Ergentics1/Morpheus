@@ -436,7 +436,188 @@ pub fn audit_tex_safety(text: &str, policy: PaperFormatPolicy) -> Vec<String> {
     errs
 }
 
-/// Audit a PDF byte stream against Zero-Unsafe Paper Formatting rules (0 active objects, 0 leaks, optional PDF-1.4/0-ObjStm).
+/// Scan top-level PDF object dictionaries (`<< ... >>`) for ISO 32000-1 §7.3.7 duplicate keys.
+fn detect_duplicate_pdf_dict_keys(raw: &[u8]) -> Vec<String> {
+    const CHECKED_KEYS: &[&[u8]] = &[
+        b"Producer",
+        b"Creator",
+        b"Author",
+        b"Title",
+        b"Subject",
+        b"Keywords",
+        b"CreationDate",
+        b"ModDate",
+        b"Trapped",
+        b"Type",
+        b"Pages",
+        b"Root",
+        b"Info",
+    ];
+    let mut dups = Vec::new();
+    let mut i = 0usize;
+    while i + 1 < raw.len() {
+        if raw[i] == b'<' && raw[i + 1] == b'<' {
+            let start = i + 2;
+            let mut j = start;
+            let mut nested = false;
+            let mut in_str = false;
+            let mut paren_depth = 0usize;
+            while j + 1 < raw.len() {
+                let b = raw[j];
+                if in_str {
+                    if b == b'\\' && j + 1 < raw.len() {
+                        j += 2;
+                        continue;
+                    }
+                    if b == b'(' {
+                        paren_depth += 1;
+                    } else if b == b')' {
+                        if paren_depth == 0 {
+                            in_str = false;
+                        } else {
+                            paren_depth -= 1;
+                        }
+                    }
+                    j += 1;
+                    continue;
+                }
+                if b == b'(' {
+                    in_str = true;
+                    paren_depth = 0;
+                    j += 1;
+                    continue;
+                }
+                if b == b'<' && raw[j + 1] == b'<' {
+                    nested = true;
+                    break;
+                }
+                if b == b'>' && raw[j + 1] == b'>' {
+                    break;
+                }
+                j += 1;
+            }
+            if !nested && j + 1 < raw.len() && raw[j] == b'>' && raw[j + 1] == b'>' {
+                let dict_slice = &raw[start..j];
+                let mut counts = [0usize; 13];
+                let mut k = 0usize;
+                let mut str_mode = false;
+                let mut pd = 0usize;
+                while k < dict_slice.len() {
+                    let c = dict_slice[k];
+                    if str_mode {
+                        if c == b'\\' && k + 1 < dict_slice.len() {
+                            k += 2;
+                            continue;
+                        }
+                        if c == b'(' {
+                            pd += 1;
+                        } else if c == b')' {
+                            if pd == 0 {
+                                str_mode = false;
+                            } else {
+                                pd -= 1;
+                            }
+                        }
+                        k += 1;
+                        continue;
+                    }
+                    if c == b'(' {
+                        str_mode = true;
+                        pd = 0;
+                        k += 1;
+                        continue;
+                    }
+                    if c == b'/' {
+                        let ks = k + 1;
+                        let mut ke = ks;
+                        while ke < dict_slice.len()
+                            && (dict_slice[ke].is_ascii_alphanumeric()
+                                || matches!(dict_slice[ke], b'_' | b'.' | b'-' | b'+'))
+                        {
+                            ke += 1;
+                        }
+                        let name = &dict_slice[ks..ke];
+                        for (idx, target) in CHECKED_KEYS.iter().enumerate() {
+                            if name == *target {
+                                counts[idx] += 1;
+                            }
+                        }
+                        k = ke;
+                        continue;
+                    }
+                    k += 1;
+                }
+                for (idx, &cnt) in counts.iter().enumerate() {
+                    if cnt > 1 {
+                        dups.push(format!(
+                            "ISO 32000-1 duplicate PDF dict key `/{}` (x{cnt})",
+                            String::from_utf8_lossy(CHECKED_KEYS[idx])
+                        ));
+                    }
+                }
+                i = j + 2;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    dups
+}
+
+/// Audit a deterministic Typst `.typ` document against Zero-Unsafe & Reproducibility rules (`L0 -> L1`).
+pub fn audit_typst_safety(text: &str, policy: PaperFormatPolicy) -> Vec<String> {
+    let mut errs = Vec::new();
+    if let Some(cp) = has_trojan_bidi_unicode(text) {
+        errs.push(format!("Trojan-Source bidi/invisible Unicode U+{cp:04X}"));
+    }
+    if has_local_path_leak_bytes(text.as_bytes()) {
+        errs.push("Local filesystem path leak in Typst source".to_string());
+    }
+    for (idx, raw_line) in text.lines().enumerate() {
+        let lineno = idx + 1;
+        let line = match raw_line.find("//") {
+            Some(pos) => {
+                if pos > 0 && raw_line.as_bytes()[pos - 1] == b':' {
+                    raw_line
+                } else {
+                    &raw_line[..pos]
+                }
+            }
+            None => raw_line,
+        };
+        if line.contains("datetime.today(") {
+            errs.push(format!(
+                "line {lineno}: non-deterministic `datetime.today()` forbidden in deterministic Typst (pin explicit datetime)"
+            ));
+        }
+        if line.contains("plugin(") {
+            errs.push(format!(
+                "line {lineno}: opaque Wasm FFI `plugin(...)` forbidden in zero-unsafe Typst"
+            ));
+        }
+        for abs_io in [
+            "read(\"/",
+            "read(\"\\",
+            "json(\"/",
+            "yaml(\"/",
+            "toml(\"/",
+            "csv(\"/",
+            "image(\"/",
+        ] {
+            if line.contains(abs_io) {
+                errs.push(format!(
+                    "line {lineno}: absolute path I/O `{abs_io}` forbidden in sandboxed Typst"
+                ));
+            }
+        }
+        if policy.forbid_non_ascii && !raw_line.is_ascii() {
+            errs.push(format!("line {lineno}: non-ASCII byte in strict Typst source"));
+        }
+    }
+    errs
+}
+
+/// Audit a PDF byte stream against Zero-Unsafe Paper Formatting rules (0 active objects, 0 leaks, 0 dup keys, optional PDF-1.4/0-ObjStm).
 pub fn audit_pdf_safety(raw: &[u8], policy: PaperFormatPolicy) -> Vec<String> {
     let mut errs = Vec::new();
     if !raw.starts_with(b"%PDF-") {
@@ -473,6 +654,9 @@ pub fn audit_pdf_safety(raw: &[u8], policy: PaperFormatPolicy) -> Vec<String> {
         errs.push(
             "PDF-1.5+ `/ObjStm` compressed object stream forbidden in strict PDF-1.4 mode".to_string(),
         );
+    }
+    if policy.strict_engine_portable {
+        errs.extend(detect_duplicate_pdf_dict_keys(raw));
     }
     errs
 }
@@ -610,6 +794,37 @@ impl CasStore {
                 "zero_unsafe_tex_clean"
             },
         )
+    }
+
+    /// Promote a deterministic Typst `.typ` document from `L0_Untrusted` to `L1_Sanitized`.
+    pub fn promote_typst_l0_to_l1(
+        &self,
+        art: &SealedArtifact,
+        policy: PaperFormatPolicy,
+    ) -> Result<SealedArtifact, String> {
+        self.verify_integrity(art)?;
+        if art.level != Level::L0Untrusted {
+            return Err(format!(
+                "Typst gate requires L0_Untrusted input, got {} on {}",
+                art.level.name(),
+                art.label
+            ));
+        }
+        let bytes = self
+            .blobs
+            .get(&art.sha256)
+            .ok_or_else(|| format!("CAS missing blob for {}", art.label))?;
+        let txt = std::str::from_utf8(bytes)
+            .map_err(|_| format!("Non-UTF8 Typst source: {}", art.label))?;
+        let errs = audit_typst_safety(txt, policy);
+        if !errs.is_empty() {
+            return Err(format!(
+                "Zero-Unsafe Typst Gate REJECTED {}: {}",
+                art.label,
+                errs.join("; ")
+            ));
+        }
+        self.promote(art, Level::L1Sanitized, "zero_unsafe_typst_clean")
     }
 
     /// Deterministic Merkle root over a set of sealed artifacts.
@@ -750,7 +965,7 @@ fn collect_workspace_files(root: &Path, dir: &Path, out: &mut Vec<String>) -> Re
             collect_workspace_files(root, &p, out)?;
         } else if p.is_file() {
             let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
-            if matches!(ext, "tex" | "bib" | "pdf" | "py" | "rs" | "cpp" | "hpp" | "lean") {
+            if matches!(ext, "tex" | "bib" | "typ" | "pdf" | "py" | "rs" | "cpp" | "hpp" | "lean") {
                 let rel = p
                     .strip_prefix(root)
                     .map_err(|e| e.to_string())?
@@ -763,7 +978,7 @@ fn collect_workspace_files(root: &Path, dir: &Path, out: &mut Vec<String>) -> Re
     Ok(())
 }
 
-/// Attest an entire paper workspace (TeX, BibTeX, PDFs, Python, Rust, C++20, Lean) through
+/// Attest an entire paper workspace (TeX, BibTeX, Typst, PDFs, Python, Rust, C++20, Lean) through
 /// `L0 -> L1 (Zero-Unsafe Paper/Code Gate) -> L2 -> L3 -> L4_Sealed` and return a Merkle receipt.
 pub fn attest_paper_workspace(
     repo_root: &Path,
@@ -785,6 +1000,7 @@ pub fn attest_paper_workspace(
     let mut sealed = Vec::with_capacity(files.len());
     let mut total_bytes: usize = 0;
     let mut tex_count = 0usize;
+    let mut typ_count = 0usize;
     let mut pdf_count = 0usize;
     let mut code_count = 0usize;
 
@@ -797,6 +1013,9 @@ pub fn attest_paper_workspace(
         } else if rel.ends_with(".tex") || rel.ends_with(".bib") {
             tex_count += 1;
             cas.promote_paper_l0_to_l1(&a0, false, policy)?
+        } else if rel.ends_with(".typ") {
+            typ_count += 1;
+            cas.promote_typst_l0_to_l1(&a0, policy)?
         } else {
             code_count += 1;
             let bytes = cas
@@ -818,7 +1037,7 @@ pub fn attest_paper_workspace(
     let merkle = cas.merkle_receipt(&sealed)?;
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1e3;
     Ok(format!(
-        "Attested {paper_rel_dir}: {} artifacts ({tex_count} tex/bib, {pdf_count} pdf, {code_count} code/lean, {total_bytes} B, 0 B hash-copy heap) -> L4_Sealed merkle={}... in {:.2} ms",
+        "Attested {paper_rel_dir}: {} artifacts ({tex_count} tex/bib, {typ_count} typ, {pdf_count} pdf, {code_count} code/lean, {total_bytes} B, 0 B hash-copy heap) -> L4_Sealed merkle={}... in {:.2} ms",
         sealed.len(),
         &merkle[..16],
         elapsed_ms
@@ -889,8 +1108,8 @@ pub fn find_repo_root(explicit: Option<&Path>) -> Result<PathBuf, String> {
 }
 
 /// Verify all bounded distributive lattice laws, non-interference, pointer quarantine,
-/// bit-exact 4-plane SplitMix64+FNV digest, CAS tamper-resistance, Zero-Unsafe Paper Formatting
-/// traps (6/6), and credential-stripped clean-env / bwrap isolation.
+/// bit-exact 4-plane SplitMix64+FNV digest, CAS tamper-resistance, Zero-Unsafe Paper/Typst
+/// traps (7/7), and credential-stripped clean-env / bwrap isolation.
 pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
     // 1. Algebraic lattice laws + non-interference + pointer quarantine
     for a in Level::ALL {
@@ -935,7 +1154,7 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
         ));
     }
 
-    // 3. Immutable CAS + monotonic promotion over core safety anchors + 6/6 adversarial traps
+    // 3. Immutable CAS + monotonic promotion over core safety anchors + 7/7 adversarial traps
     let mut cas = CasStore::new();
     let core_files = [
         "data/safety/unsafe_policy.json",
@@ -988,7 +1207,7 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
     );
     cas.promote_paper_l0_to_l1(&good_tex, false, PaperFormatPolicy::STRICT)?;
 
-    // Trap 5: reject active PDF object (/JavaScript) & strict PDF-1.5 (/ObjStm) at L0 -> L1
+    // Trap 5: reject active PDF object (/JavaScript), strict PDF-1.5 (/ObjStm), & ISO 32000-1 dup dict keys
     let bad_pdf_js = cas.ingest_untrusted("trap_js.pdf", b"%PDF-1.4\n1 0 obj << /JavaScript (x) >> endobj\n");
     if cas
         .promote_paper_l0_to_l1(&bad_pdf_js, true, PaperFormatPolicy::STRICT)
@@ -1003,8 +1222,35 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
     {
         return Err("Trap 5b FAIL: PDF-1.5 /ObjStm promoted past strict L0 -> L1".to_string());
     }
-    let good_pdf = cas.ingest_untrusted("trap_clean.pdf", b"%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n");
+    let bad_pdf_dup = cas.ingest_untrusted(
+        "trap_dup.pdf",
+        b"%PDF-1.4\n1 0 obj << /Producer () /Creator () /Producer () >> endobj\n",
+    );
+    if cas
+        .promote_paper_l0_to_l1(&bad_pdf_dup, true, PaperFormatPolicy::STRICT)
+        .is_ok()
+    {
+        return Err("Trap 5c FAIL: ISO 32000-1 duplicate PDF dict key promoted past strict L0 -> L1".to_string());
+    }
+    let good_pdf = cas.ingest_untrusted("trap_clean.pdf", b"%PDF-1.4\n1 0 obj << /Type /Catalog /Producer () >> endobj\n");
     cas.promote_paper_l0_to_l1(&good_pdf, true, PaperFormatPolicy::STRICT)?;
+
+    // Trap 7: reject non-deterministic datetime.today() & Wasm plugin(...) in Typst at L0 -> L1
+    let bad_typ = cas.ingest_untrusted(
+        "trap_bad.typ",
+        b"#let d = datetime.today()\n#let p = plugin(\"evil.wasm\")\n",
+    );
+    if cas
+        .promote_typst_l0_to_l1(&bad_typ, PaperFormatPolicy::STRICT)
+        .is_ok()
+    {
+        return Err("Trap 7 FAIL: unsafe/non-deterministic Typst promoted past L0 -> L1".to_string());
+    }
+    let good_typ = cas.ingest_untrusted(
+        "trap_good.typ",
+        b"#set document(title: \"Clean\", date: datetime(year: 2026, month: 12, day: 6))\n= Clean\n",
+    );
+    cas.promote_typst_l0_to_l1(&good_typ, PaperFormatPolicy::STRICT)?;
 
     let merkle_root = cas.merkle_receipt(&sealed)?;
 
@@ -1021,7 +1267,7 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
     }
 
     Ok(format!(
-        "Apache-2.0 CI Lattice PASS: 5-level distributive lattice + non-interference + zero-copy SHA-256 + 6/6 traps (incl. Zero-Unsafe Paper Gate) + {} CAS-sealed anchors (merkle={}..., {}, xor=0x{:016x} fnv=0x{:016x})",
+        "Apache-2.0 CI Lattice PASS: 5-level distributive lattice + non-interference + zero-copy SHA-256 + 7/7 traps (incl. Zero-Unsafe Paper/Typst & ISO-32000-1 Dup-Key Gate) + {} CAS-sealed anchors (merkle={}..., {}, xor=0x{:016x} fnv=0x{:016x})",
         sealed.len(),
         &merkle_root[..16],
         if used_bwrap {

@@ -21,7 +21,7 @@ jobs:
       - name: Scan for secrets, local path leaks, PNG/PDF metadata, Trojan-Source Unicode, workflow shell syntax & CI-16 threat sweep
         run: |
           set -euo pipefail
-          python3 - <<'PY'
+          python3 -W error - <<'PY'
           import pathlib
           import re
           import struct
@@ -119,4 +119,4 @@ jobs:
 
           print(f"Security hygiene & Trojan-Source Unicode check passed ({len(tracked)} tracked files).")
           PY
-          python3 tests/unsafe_audit.py --self-test
+          python3 -W error tests/unsafe_audit.py --self-test

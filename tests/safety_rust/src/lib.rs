@@ -1870,9 +1870,10 @@ fn extract_http_urls(line: &str) -> Vec<String> {
             }
             urls.push(rem[..end].to_string());
             i += end;
-        } else {
-            let ch = rem.chars().next().unwrap();
+        } else if let Some(ch) = rem.chars().next() {
             i += ch.len_utf8();
+        } else {
+            break;
         }
     }
     urls
@@ -2240,7 +2241,12 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
     let lakefiles: Vec<&String> = all_files.iter().filter(|f| f.ends_with("lakefile.toml")).collect();
     let lean_files: Vec<&String> = all_files.iter().filter(|f| f.ends_with(".lean")).collect();
     let mut challenge_files: BTreeSet<String> = BTreeSet::new();
+    let mut l_errs: Vec<String> = Vec::new();
     for lf in &lakefiles {
+        let lf_txt = fs::read_to_string(root.join(lf)).map_err(|e| format!("read {lf}: {e}"))?;
+        if !lf_txt.contains("-DwarningAsError=true") && !lf_txt.contains("warningAsError = true") {
+            l_errs.push(format!("{lf}: missing warningAsError=true (warnings-as-errors required on all Lean projects)"));
+        }
         let pdir = Path::new(lf).parent().unwrap_or(Path::new(""));
         let cmp_p = root.join(pdir).join("comparator.json");
         if cmp_p.is_file() {
@@ -2257,7 +2263,6 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
             }
         }
     }
-    let mut l_errs: Vec<String> = Vec::new();
     for lf in &lean_files {
         let src = fs::read_to_string(root.join(lf)).map_err(|e| format!("read {lf}: {e}"))?;
         let is_ch = challenge_files.contains(lf.as_str());
@@ -2848,11 +2853,13 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
     };
 
     // Insert S9_LEDGER_PARITY right before S10_LATTICE_SEAM and TRAPS_12 to match Python ordering
-    let traps_entry = gates.pop().expect("TRAPS_12 present");
-    let lat_entry = gates.pop().expect("S10_LATTICE_SEAM present");
-    gates.push(("S9_LEDGER_PARITY".into(), ok_m, msg_m));
-    gates.push(lat_entry);
-    gates.push(traps_entry);
+    if let (Some(traps_entry), Some(lat_entry)) = (gates.pop(), gates.pop()) {
+        gates.push(("S9_LEDGER_PARITY".into(), ok_m, msg_m));
+        gates.push(lat_entry);
+        gates.push(traps_entry);
+    } else {
+        gates.push(("S9_LEDGER_PARITY".into(), ok_m, msg_m));
+    }
 
     records.sort();
     let (xor_d, fnv_d, order_inv) = compute_seam_seal(&records, pol.seed);

@@ -130,57 +130,68 @@ LEGACY_PAPER_FORMAT_WAIVERS: Dict[str, Dict[str, object]] = {
     "prime-cadences-hexagon.zip": {
         "unguarded_pdfinfo": False, "xurl": False, "nolinkurl": False,
         "non_ascii": 0, "fig_objstm": 0, "compiled_objstm": True, "compiled_warns": 1,
-        "overfull": 0, "underfull": 0, "lualatex_fail": False,
+        "pdftex_warns": 1, "pkg_warns": 0, "bibtex_warns": 0, "dup_pdf_keys": 0,
+        "overfull": 0, "underfull": 0, "vbox_bad": 0, "lualatex_fail": False,
     },
     "piece2-smallbody-crtbp-hexagon.zip": {
         "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
         "non_ascii": 0, "fig_objstm": 3, "compiled_objstm": True, "compiled_warns": 0,
-        "overfull": 0, "underfull": 2, "lualatex_fail": True,
+        "pdftex_warns": 1, "pkg_warns": 0, "bibtex_warns": 0, "dup_pdf_keys": 1,
+        "overfull": 0, "underfull": 2, "vbox_bad": 0, "lualatex_fail": True,
     },
     "piece3-nullcone-tuft-hagedorn-hexagon.zip": {
         "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
         "non_ascii": 0, "fig_objstm": 3, "compiled_objstm": True, "compiled_warns": 0,
-        "overfull": 0, "underfull": 8, "lualatex_fail": True,
+        "pdftex_warns": 2, "pkg_warns": 0, "bibtex_warns": 0, "dup_pdf_keys": 1,
+        "overfull": 0, "underfull": 8, "vbox_bad": 0, "lualatex_fail": True,
     },
     "triadic-wreath-nauru-hexagon.zip": {
         "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
         "non_ascii": 0, "fig_objstm": 5, "compiled_objstm": True, "compiled_warns": 0,
-        "overfull": 0, "underfull": 0, "lualatex_fail": True,
+        "pdftex_warns": 1, "pkg_warns": 0, "bibtex_warns": 2, "dup_pdf_keys": 1,
+        "overfull": 0, "underfull": 0, "vbox_bad": 0, "lualatex_fail": True,
     },
     "triadic-3adic-frontier-hexagon.zip": {
         "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
         "non_ascii": 0, "fig_objstm": 4, "compiled_objstm": True, "compiled_warns": 0,
-        "overfull": 0, "underfull": 0, "lualatex_fail": True,
+        "pdftex_warns": 2, "pkg_warns": 0, "bibtex_warns": 0, "dup_pdf_keys": 1,
+        "overfull": 0, "underfull": 0, "vbox_bad": 0, "lualatex_fail": True,
     },
     "arithmetic-frontiers-closure-hexagon.zip": {
         "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
         "non_ascii": 0, "fig_objstm": 4, "compiled_objstm": True, "compiled_warns": 0,
-        "overfull": 0, "underfull": 0, "lualatex_fail": True,
+        "pdftex_warns": 2, "pkg_warns": 0, "bibtex_warns": 1, "dup_pdf_keys": 1,
+        "overfull": 0, "underfull": 0, "vbox_bad": 0, "lualatex_fail": True,
     },
     "realquad-x02116-deg8-hexagon.zip": {
         "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
         "non_ascii": 0, "fig_objstm": 4, "compiled_objstm": True, "compiled_warns": 0,
-        "overfull": 0, "underfull": 0, "lualatex_fail": True,
+        "pdftex_warns": 1, "pkg_warns": 0, "bibtex_warns": 0, "dup_pdf_keys": 1,
+        "overfull": 0, "underfull": 0, "vbox_bad": 0, "lualatex_fail": True,
     },
     "triadic-open-frontiers-hexagon.zip": {
         "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
         "non_ascii": 1, "fig_objstm": 4, "compiled_objstm": True, "compiled_warns": 0,
-        "overfull": 0, "underfull": 0, "lualatex_fail": True,
+        "pdftex_warns": 1, "pkg_warns": 0, "bibtex_warns": 0, "dup_pdf_keys": 1,
+        "overfull": 0, "underfull": 0, "vbox_bad": 1, "lualatex_fail": True,
     },
     "even-primitive-octic-closure-hexagon.zip": {
         "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
         "non_ascii": 0, "fig_objstm": 4, "compiled_objstm": True, "compiled_warns": 0,
-        "overfull": 0, "underfull": 0, "lualatex_fail": True,
+        "pdftex_warns": 1, "pkg_warns": 0, "bibtex_warns": 0, "dup_pdf_keys": 1,
+        "overfull": 0, "underfull": 0, "vbox_bad": 0, "lualatex_fail": True,
     },
     "euler-mascheroni-frontier-hexagon.zip": {
         "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
         "non_ascii": 0, "fig_objstm": 4, "compiled_objstm": True, "compiled_warns": 0,
-        "overfull": 0, "underfull": 0, "lualatex_fail": True,
+        "pdftex_warns": 1, "pkg_warns": 0, "bibtex_warns": 0, "dup_pdf_keys": 1,
+        "overfull": 0, "underfull": 0, "vbox_bad": 0, "lualatex_fail": True,
     },
     "complete-deg8-nauru-closure-hexagon.zip": {
         "unguarded_pdfinfo": True, "xurl": True, "nolinkurl": False,
         "non_ascii": 0, "fig_objstm": 4, "compiled_objstm": True, "compiled_warns": 0,
-        "overfull": 0, "underfull": 0, "lualatex_fail": True,
+        "pdftex_warns": 1, "pkg_warns": 0, "bibtex_warns": 0, "dup_pdf_keys": 1,
+        "overfull": 0, "underfull": 0, "vbox_bad": 1, "lualatex_fail": True,
     },
 }
 
@@ -192,10 +203,44 @@ STRICT_FORMAT_CEILING: Dict[str, object] = {
     "fig_objstm": 0,
     "compiled_objstm": False,
     "compiled_warns": 0,
+    "pdftex_warns": 0,
+    "pkg_warns": 0,
+    "bibtex_warns": 0,
+    "dup_pdf_keys": 0,
     "overfull": 0,
     "underfull": 0,
+    "vbox_bad": 0,
     "lualatex_fail": False,
 }
+
+PDF_CHECKED_UNIQUE_KEYS: Tuple[bytes, ...] = (
+    b"Producer",
+    b"Creator",
+    b"Author",
+    b"Title",
+    b"Subject",
+    b"Keywords",
+    b"CreationDate",
+    b"ModDate",
+    b"Trapped",
+    b"Type",
+    b"Pages",
+    b"Root",
+    b"Info",
+)
+
+
+def detect_duplicate_pdf_dict_keys(payload: bytes) -> List[str]:
+    """Detect ISO 32000-1 §7.3.7 duplicate dictionary keys inside PDF objects."""
+    dups: List[str] = []
+    for m in re.finditer(rb"<<([^<>]*)>>", payload, re.S):
+        cleaned = re.sub(rb"\((?:\\.|[^\\()])*\)", b"()", m.group(1))
+        keys = re.findall(rb"/([A-Za-z0-9_.+-]+)", cleaned)
+        for target in PDF_CHECKED_UNIQUE_KEYS:
+            cnt = keys.count(target)
+            if cnt > 1:
+                dups.append(f"/{target.decode('ascii')} (x{cnt})")
+    return dups
 
 
 def inspect_tex_cleanliness(
@@ -232,8 +277,10 @@ def inspect_tex_cleanliness(
     return errs, telemetry
 
 
-def inspect_pdf_cleanliness(payload: bytes, name: str) -> Tuple[List[str], Dict[str, object]]:
-    """Inspect a PDF payload for active-content/SVG/local-path cleanliness and structural telemetry."""
+def inspect_pdf_cleanliness(
+    payload: bytes, name: str, max_dup_keys: int = 0
+) -> Tuple[List[str], Dict[str, object]]:
+    """Inspect a PDF payload for active-content/SVG/local-path/ISO-32000-1 dup-key cleanliness."""
     errs: List[str] = []
     m_ver = PDF_VERSION_RX.match(payload[:32])
     version = m_ver.group(1).decode("ascii") if m_ver else "invalid"
@@ -246,6 +293,11 @@ def inspect_pdf_cleanliness(payload: bytes, name: str) -> Tuple[List[str], Dict[
             errs.append(f"Forbidden active/unsafe PDF token {tok.decode('ascii', errors='replace')} in {name}")
     if b"<svg" in payload.lower():
         errs.append(f"Embedded SVG markup detected inside PDF {name}")
+    dup_keys = detect_duplicate_pdf_dict_keys(payload)
+    if len(dup_keys) > max_dup_keys:
+        errs.append(
+            f"ISO 32000-1 duplicate PDF dictionary keys in {name}: {', '.join(dup_keys)} (ceiling {max_dup_keys})"
+        )
     telemetry: Dict[str, object] = {
         "name": name,
         "bytes": len(payload),
@@ -253,6 +305,7 @@ def inspect_pdf_cleanliness(payload: bytes, name: str) -> Tuple[List[str], Dict[
         "has_objstm": b"/ObjStm" in payload,
         "has_smask": b"/SMask" in payload,
         "has_transparency": (b"/CA " in payload or b"/ca " in payload or b"/SMask" in payload),
+        "dup_pdf_keys": len(dup_keys),
     }
     return errs, telemetry
 
@@ -589,7 +642,8 @@ def diagnose_bundles(slug_filter: Optional[str] = None) -> Tuple[bool, str]:
                     cwd=work_lua,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,
-                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
                 )
                 err_hint = ""
                 if p.returncode != 0:
@@ -657,6 +711,7 @@ def run_self_test() -> Tuple[bool, str]:
             ("unguarded \\pdfinfo rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\pdfinfo{/Title (x)}\\begin{document}Hi\\bibliography{references}\\end{document}\n"}, b""),
             ("fragile xurl/\\nolinkurl rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\usepackage{xurl}\\begin{document}\\nolinkurl{a/b}\\bibliography{references}\\end{document}\n"}, b""),
             ("strict PDF-1.5 /ObjStm figure rejected", {**base_files, "figures/fig1.pdf": b"%PDF-1.5\n1 0 obj<</Type/ObjStm>>endobj\n"}, b""),
+            ("ISO 32000-1 duplicate PDF dict key rejected", {**base_files, "figures/fig1.pdf": b"%PDF-1.4\n1 0 obj<</Producer () /Creator () /Producer ()>>endobj\n"}, b""),
         ]
         for idx, (desc, payload_map, extra_bytes) in enumerate(neg_cases):
             nz = tdir / f"neg_{idx}.zip"
@@ -686,7 +741,7 @@ def run_self_test() -> Tuple[bool, str]:
     return (
         True,
         f"{len(res_a)}/{len(CANONICAL_PAPERS)} Hexagon ZIPs built & verified (bit-exact deterministic, "
-        f"0 .bbl, 0 .svg, 0 active PDF objects, 0-waiver HS-I + {len(LEGACY_PAPER_FORMAT_WAIVERS)} locked legacy ceilings, "
+        f"0 .bbl, 0 .svg, 0 active PDF objects, 0 dup PDF keys, 0-waiver HS-I + {len(LEGACY_PAPER_FORMAT_WAIVERS)} locked legacy ceilings, "
         f"{len(neg_cases)}/{len(neg_cases)} negative + 1/1 anc/ controls PASS)",
     )
 
@@ -727,13 +782,15 @@ def run_compile_check() -> Tuple[bool, str]:
                     cwd=work,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,
-                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
                 )
                 if proc.returncode != 0:
                     tail = "\n".join(proc.stdout.splitlines()[-20:])
                     return False, f"{zpath.name} failed `{' '.join(cmd)}`:\n{tail}"
 
             log_text = (work / f"{stem}.log").read_text(encoding="utf-8", errors="replace")
+            blg_text = (work / f"{stem}.blg").read_text(encoding="utf-8", errors="replace") if (work / f"{stem}.blg").exists() else ""
             if "Citation `" in log_text and "undefined" in log_text:
                 return False, f"{zpath.name} has undefined citations after BibTeX pass"
             if "Reference `" in log_text and "undefined" in log_text:
@@ -741,16 +798,30 @@ def run_compile_check() -> Tuple[bool, str]:
 
             overfull = log_text.count("Overfull \\hbox")
             underfull = log_text.count("Underfull \\hbox")
+            vbox_bad = log_text.count("Overfull \\vbox") + log_text.count("Underfull \\vbox")
             warns = len(re.findall(r"^LaTeX Warning:", log_text, flags=re.M))
+            pdftex_warns = len(re.findall(r"^pdfTeX warning", log_text, flags=re.M))
+            pkg_warns = len(re.findall(r"^Package [^\n]+ Warning:", log_text, flags=re.M))
+            bibtex_warns = len(re.findall(r"^Warning--", blg_text, flags=re.M))
             if overfull > int(ceiling["overfull"]):
                 return False, f"{zpath.name} overfull hbox count {overfull} > ceiling {ceiling['overfull']}"
             if underfull > int(ceiling["underfull"]):
                 return False, f"{zpath.name} underfull hbox count {underfull} > ceiling {ceiling['underfull']}"
+            if vbox_bad > int(ceiling["vbox_bad"]):
+                return False, f"{zpath.name} overfull/underfull vbox count {vbox_bad} > ceiling {ceiling['vbox_bad']}"
             if warns > int(ceiling["compiled_warns"]):
                 return False, f"{zpath.name} LaTeX Warning count {warns} > ceiling {ceiling['compiled_warns']}"
+            if pdftex_warns > int(ceiling["pdftex_warns"]):
+                return False, f"{zpath.name} pdfTeX warning count {pdftex_warns} > ceiling {ceiling['pdftex_warns']}"
+            if pkg_warns > int(ceiling["pkg_warns"]):
+                return False, f"{zpath.name} Package Warning count {pkg_warns} > ceiling {ceiling['pkg_warns']}"
+            if bibtex_warns > int(ceiling["bibtex_warns"]):
+                return False, f"{zpath.name} BibTeX Warning count {bibtex_warns} > ceiling {ceiling['bibtex_warns']}"
 
             pdf_bytes = (work / f"{stem}.pdf").read_bytes()
-            pdf_errs, pdf_tel = inspect_pdf_cleanliness(pdf_bytes, f"{stem}.pdf")
+            pdf_errs, pdf_tel = inspect_pdf_cleanliness(
+                pdf_bytes, f"{stem}.pdf", max_dup_keys=int(ceiling["dup_pdf_keys"])
+            )
             if pdf_errs:
                 return False, f"{zpath.name} compiled PDF cleanliness failed: {'; '.join(pdf_errs)}"
             if pdf_tel["has_objstm"] and not bool(ceiling["compiled_objstm"]):
@@ -764,7 +835,8 @@ def run_compile_check() -> Tuple[bool, str]:
                     cwd=work_lua,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,
-                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
                 )
                 if proc_lua.returncode != 0:
                     tail = "\n".join(proc_lua.stdout.splitlines()[-20:])
@@ -775,7 +847,7 @@ def run_compile_check() -> Tuple[bool, str]:
     return (
         True,
         f"{compiled}/{len(CANONICAL_PAPERS)} Hexagon ZIPs compiled cleanly via pdflatex+bibtex (0 .bbl, "
-        f"zero-unsafe formatting ceilings enforced, {strict_dual} dual-engine lualatex PASS)",
+        f"warnings-as-errors + ISO 32000-1 dup-key ceilings enforced, {strict_dual} dual-engine lualatex PASS)",
     )
 
 

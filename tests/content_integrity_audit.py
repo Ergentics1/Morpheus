@@ -140,7 +140,7 @@ FROZEN_BASELINE_SHA256: Dict[str, str] = {
     "papers/wp033_halo_tag_guidance/cleanroom/paper.typ": "0f659f079a459dff2926ce8a81101ecec911a78dc0d302d632e34f6346eb8a47",
     "papers/wp034_null_cone_gravity/cleanroom/paper.typ": "113cf012a95cc52bc2c9565d92d2888e6d1fb8cbb9958df35eb447c6ff7872b3",
     "papers/wp035_tuft_hagedorn_repair/cleanroom/paper.typ": "56152791320c286ff118a0ab6f357b7baf51970015f5c499aca47b8d1ca29fd8",
-    "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf": "1981f87e62b0695643dae68264581b166fa3926ac40dcfa91acc0abd340dc8d5",
+    "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf": "09a646cde8cc989aba5ba909dbe2c14f14745a8005e935b8dd4724d6424f0ebc",
     "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf": "c604527415860980630e446644e728ebdea3c1b0dcb99fb183b4a658613f66c8",
     "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf": "51cde9d6a7165237fce25565cacfeeb1bbb895782b980a8748a37a5cef8cff64",
 }
@@ -1657,8 +1657,8 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
             errors.append(f"release-assets.yml missing tarball '{tar_rel}' in Bash/Python arrays ({label})")
 
     # 1b. Hexagon ZIP builder & checksum wiring in release-assets.yml and continuous-testing.yml (NEG-E12)
-    if "python3 tests/build_hexagon_bundles.py --out-dir release-assets --verify" not in rel_text:
-        errors.append("release-assets.yml missing Hexagon ZIP builder invocation")
+    if "python3 -W error tests/build_hexagon_bundles.py --out-dir release-assets --verify" not in rel_text:
+        errors.append("release-assets.yml missing Hexagon ZIP builder invocation (with -W error)")
     if "sha256sum *.pdf *.tar.gz *.zip > SHA256SUMS.txt" not in rel_text:
         errors.append("release-assets.yml missing *.zip in SHA256SUMS.txt command")
     if rel_text.count("release-assets/*.zip") < 2:
@@ -1673,8 +1673,8 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
         errors.append("Missing data/zenodo/paper_dois.json")
     else:
         zen_text = zen_wf.read_text(encoding="utf-8")
-        if "python3 tests/zenodo_paper_publisher.py --self-test" not in zen_text:
-            errors.append("zenodo-paper-dois.yml missing zenodo_paper_publisher.py --self-test")
+        if "python3 -W error tests/zenodo_paper_publisher.py --self-test" not in zen_text:
+            errors.append("zenodo-paper-dois.yml missing zenodo_paper_publisher.py --self-test (with -W error)")
         reg_obj = json.loads(zen_reg.read_text(encoding="utf-8"))
         reg_papers = reg_obj.get("papers", [])
         if len(reg_papers) != len(CANONICAL_PAPERS):
@@ -1686,24 +1686,24 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
 
     # 2. Every Lean lakefile.toml project is wired into continuous-testing.yml PROJECTS=(...) or mathlib-formalization
     ct_text = (wf_dir / "continuous-testing.yml").read_text(encoding="utf-8")
-    if "python3 tests/build_hexagon_bundles.py --self-test" not in ct_text:
-        errors.append("continuous-testing.yml missing Hexagon ZIP --self-test")
-    if "python3 tests/zenodo_paper_publisher.py --self-test" not in ct_text:
-        errors.append("continuous-testing.yml missing Zenodo per-paper publisher --self-test")
-    if "python3 tests/formalization_audit.py --self-test" not in ct_text:
-        errors.append("continuous-testing.yml missing formalization_audit.py --self-test")
-    if "python3 tests/palomar_audit.py --self-test" not in ct_text:
-        errors.append("continuous-testing.yml missing palomar_audit.py --self-test")
-    if "python3 tests/palomar_audit.py --self-test --run-comparator" not in ct_text:
-        errors.append("continuous-testing.yml missing live palomar_audit.py --run-comparator check")
-    if "python3 tests/correspondence_audit.py --self-test" not in ct_text:
-        errors.append("continuous-testing.yml missing correspondence_audit.py --self-test")
+    if "python3 -W error tests/build_hexagon_bundles.py --self-test" not in ct_text:
+        errors.append("continuous-testing.yml missing Hexagon ZIP --self-test (with -W error)")
+    if "python3 -W error tests/zenodo_paper_publisher.py --self-test" not in ct_text:
+        errors.append("continuous-testing.yml missing Zenodo per-paper publisher --self-test (with -W error)")
+    if "python3 -W error tests/formalization_audit.py --self-test" not in ct_text:
+        errors.append("continuous-testing.yml missing formalization_audit.py --self-test (with -W error)")
+    if "python3 -W error tests/palomar_audit.py --self-test" not in ct_text:
+        errors.append("continuous-testing.yml missing palomar_audit.py --self-test (with -W error)")
+    if "python3 -W error tests/palomar_audit.py --self-test --run-comparator" not in ct_text:
+        errors.append("continuous-testing.yml missing live palomar_audit.py --run-comparator check (with -W error)")
+    if "python3 -W error tests/correspondence_audit.py --self-test" not in ct_text:
+        errors.append("continuous-testing.yml missing correspondence_audit.py --self-test (with -W error)")
     if "tests/correspondence_cpp/correspondence_fenv.cpp" not in ct_text:
         errors.append("continuous-testing.yml missing freestanding C++20 correspondence_fenv.cpp check")
     if "javac --release 21 -Xlint:all -Werror" not in ct_text or "CorrespondenceVerify.java" not in ct_text:
         errors.append("continuous-testing.yml missing Pure Java 21 / Apache Maven CorrespondenceVerify.java check")
-    if "python3 tests/unsafe_audit.py --self-test" not in ct_text:
-        errors.append("continuous-testing.yml missing unsafe_audit.py --self-test")
+    if "python3 -W error tests/unsafe_audit.py --self-test" not in ct_text:
+        errors.append("continuous-testing.yml missing unsafe_audit.py --self-test (with -W error)")
     if "tests/safety_cpp/safety_oracle.cpp" not in ct_text:
         errors.append("continuous-testing.yml missing freestanding C++20 safety_oracle.cpp check")
     if "lattice/Cargo.toml" not in ct_text:

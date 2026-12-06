@@ -1,6 +1,7 @@
 name = "triadic_nauru"
 version = "0.1.0"
 defaultTargets = ["TriadicNauru", "triadic-nauru-lean"]
+moreLeanArgs = ["-DwarningAsError=true"]
 
 [[lean_lib]]
 name = "TriadicNauru"

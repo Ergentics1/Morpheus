@@ -1,6 +1,7 @@
 name = "morpheus"
 version = "0.1.0"
 defaultTargets = ["Morpheus", "morpheus-lean"]
+moreLeanArgs = ["-DwarningAsError=true"]
 
 [[lean_lib]]
 name = "Morpheus"

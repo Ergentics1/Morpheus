@@ -59,7 +59,7 @@ jobs:
       - name: Run 6-gate offline self-test before any API interaction
         run: |
           set -euo pipefail
-          python3 tests/zenodo_paper_publisher.py --self-test
+          python3 -W error tests/zenodo_paper_publisher.py --self-test
 
       - name: Stage and publish per-paper Zenodo Preprint DOI(s)
         env:
@@ -70,7 +70,7 @@ jobs:
           INPUT_MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
-          python3 tests/zenodo_paper_publisher.py \
+          python3 -W error tests/zenodo_paper_publisher.py \
             --paper "$INPUT_PAPER" \
             --env "$INPUT_ENV" \
             --mode "$INPUT_MODE" \

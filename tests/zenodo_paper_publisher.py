@@ -46,6 +46,8 @@ if str(TESTS_DIR) not in sys.path:
     sys.path.insert(0, str(TESTS_DIR))
 
 from build_hexagon_bundles import (  # noqa: E402
+    LEGACY_PAPER_FORMAT_WAIVERS,
+    STRICT_FORMAT_CEILING,
     collect_hexagon_sources,
     hexagon_zip_name_from_tar,
     inspect_pdf_cleanliness,
@@ -437,16 +439,19 @@ def stage_paper_assets(entry: Dict[str, Any], staging_dir: pathlib.Path) -> List
     for src in (pdf_src, tar_src):
         if not src.is_file():
             raise ValueError(f"{slug}: missing paper artifact {src.relative_to(ROOT)}")
-    pdf_errs, _ = inspect_pdf_cleanliness(pdf_src.read_bytes(), str(entry["pdf_path"]))
+    expected_hex_name = str(entry["hexagon_zip_name"])
+    if expected_hex_name != hexagon_zip_name_from_tar(tar_rel):
+        raise ValueError(f"{slug}: hexagon_zip_name mismatch ({expected_hex_name})")
+    ceiling = LEGACY_PAPER_FORMAT_WAIVERS.get(expected_hex_name, STRICT_FORMAT_CEILING)
+    pdf_errs, _ = inspect_pdf_cleanliness(
+        pdf_src.read_bytes(), str(entry["pdf_path"]), max_dup_keys=int(ceiling["dup_pdf_keys"])
+    )
     if pdf_errs:
         raise ValueError(f"{slug}: PDF cleanliness check failed: {'; '.join(pdf_errs)}")
 
     paper_stage = staging_dir / slug
     paper_stage.mkdir(parents=True, exist_ok=True)
 
-    expected_hex_name = str(entry["hexagon_zip_name"])
-    if expected_hex_name != hexagon_zip_name_from_tar(tar_rel):
-        raise ValueError(f"{slug}: hexagon_zip_name mismatch ({expected_hex_name})")
     hex_zip = paper_stage / expected_hex_name
     hex_files = collect_hexagon_sources(tex_rel, bib_rel, tar_rel)
     write_deterministic_zip(hex_zip, hex_files)

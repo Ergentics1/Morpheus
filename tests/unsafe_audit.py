@@ -620,6 +620,9 @@ def audit_lean_gate(all_files: List[str], policy_lean: Dict[str, Any]) -> Tuple[
     records: List[str] = []
 
     for lf in lakefiles:
+        lf_txt = (ROOT / lf).read_text(encoding="utf-8")
+        if "-DwarningAsError=true" not in lf_txt and "warningAsError = true" not in lf_txt:
+            errors.append(f"{lf}: missing warningAsError=true (warnings-as-errors required on all Lean projects)")
         proj_dir = pathlib.Path(lf).parent
         cmp_path = ROOT / proj_dir / "comparator.json"
         if cmp_path.is_file():
