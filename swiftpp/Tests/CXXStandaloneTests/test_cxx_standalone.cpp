@@ -308,7 +308,7 @@ int main() {
         }
         if (n >= 2) {
             std::vector<double> asym = mat;
-            asym[1] += 1e-4;
+            asym.at(1) += 1e-4;
             if (check_symmetric_pd(asym.data(), n, 1e-11, 1e-11).code != INV_NOT_SYMMETRIC) {
                 matrix_fuzz_ok = false;
             }
@@ -328,7 +328,7 @@ int main() {
         if (!check_hermitian_complex(herm.data(), n, 1e-12, &herm_err_fuzz) || herm_err_fuzz > 1e-12) {
             matrix_fuzz_ok = false;
         }
-        herm[1] = 0.05; // nonzero imaginary diagonal breaks Hermitian invariant
+        herm.at(1) = 0.05; // nonzero imaginary diagonal breaks Hermitian invariant
         if (check_hermitian_complex(herm.data(), n, 1e-12, &herm_err_fuzz)) {
             matrix_fuzz_ok = false;
         }
