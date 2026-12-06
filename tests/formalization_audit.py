@@ -491,6 +491,156 @@ open Lean in
     return True, f"{len(axiom_map)} declarations live-audited via Lean.collectAxioms (0 sorryAx, 0 Lean.ofReduceBool, 0 custom axioms)", axiom_map
 
 
+PALOMAR_KERNEL_ANCHORS: Dict[str, List[str]] = {
+    "formalization": ["NumberField.RingOfIntegers", "Polynomial.Gal", "Matrix.det", "Algebra.trace"],
+    "papers/triadic_wreath_nauru/formalization": ["WeierstrassCurve", "IsIntegral", "Subring", "RingHom", "ZMod"],
+    "papers/horizon_synthesis/piece1_propulsion_hardware/formalization": [
+        "HasDerivAt",
+        "Asymptotics.IsLittleO",
+        "Filter.Tendsto",
+        "intervalIntegral",
+        "Complex.exp",
+        "Real.cos",
+    ],
+}
+
+
+def run_live_lean_meta_semantic_audit(root: pathlib.Path = ROOT) -> Tuple[bool, str]:
+    """F8 (--live-lean): Live Lean.Meta proof-term audit over all Palomar Solution.olean environments.
+
+    Verifies across every comparator theorem:
+      1. Zero unused non-instance Prop hypotheses in elaborated kernel proof terms;
+      2. Zero trivial `True` conclusions;
+      3. Unspoofable `ConstantInfo.type.getUsedConstants` Mathlib semantic anchors;
+      4. Live MetaM adversarial negative trap catching a synthetic unused Prop hypothesis.
+    """
+    errors: List[str] = []
+    total_checked = 0
+    total_anchors = 0
+    traps_verified = 0
+
+    for rel, required_anchors in sorted(PALOMAR_KERNEL_ANCHORS.items()):
+        pkg_dir = root / rel
+        cfg_path = pkg_dir / "comparator.json"
+        if not cfg_path.is_file():
+            errors.append(f"{rel}/comparator.json missing")
+            continue
+        cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        sol_mod = cfg["solution_module"]
+        thms = cfg["theorem_names"]
+        decl_list = ", ".join(f"`{t}" for t in thms)
+        anchor_list = ", ".join(f'"{a}"' for a in required_anchors)
+
+        script = f"""import {sol_mod}
+import Lean
+
+open Lean
+
+private partial def morpheusUnusedPropHyps (ty val : Expr) : Meta.MetaM (List Name) := do
+  match ty, val with
+  | .forallE n d b bi, .lam _ _ body _ =>
+    let isP ← Meta.isProp d
+    let hit := if isP && bi != .instImplicit && !body.hasLooseBVar 0 then [n] else []
+    Meta.withLocalDecl n bi d fun fvar => do
+      let rest ← morpheusUnusedPropHyps (b.instantiate1 fvar) (body.instantiate1 fvar)
+      return hit ++ rest
+  | _, _ => return []
+
+theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
+
+#eval show Meta.MetaM Unit from do
+  let env ← getEnv
+  -- Live adversarial trap: verify unused Prop hypothesis detector fires on morpheusMetaTrapUnused
+  match env.find? `morpheusMetaTrapUnused with
+  | some (.thmInfo trapTi) =>
+    let trapUnused ← morpheusUnusedPropHyps trapTi.type trapTi.value
+    if trapUnused.length == 1 then
+      IO.println "TRAP_OK"
+    else
+      IO.println s!"TRAP_FAIL\\t{{trapUnused}}"
+  | _ => IO.println "TRAP_MISSING"
+
+  let decls : List Name := [{decl_list}]
+  let mut checked := 0
+  let mut allConsts : Std.HashSet String := {{}}
+  for d in decls do
+    match env.find? d with
+    | some (.thmInfo ti) =>
+      checked := checked + 1
+      let unused ← morpheusUnusedPropHyps ti.type ti.value
+      let isTrivial := ti.type == mkConst ``True
+      if !unused.isEmpty then
+        IO.println s!"UNUSED_PROP\\t{{d}}\\t{{unused}}"
+      if isTrivial then
+        IO.println s!"TRIVIAL_TRUE\\t{{d}}"
+      for c in ti.type.getUsedConstants do
+        allConsts := allConsts.insert c.toString
+    | _ =>
+      IO.println s!"MISSING\\t{{d}}"
+
+  let anchors : List String := [{anchor_list}]
+  let mut anchorsOk := 0
+  for a in anchors do
+    let found := allConsts.toList.any (fun s => s == a || s.startsWith (a ++ "."))
+    if found then
+      anchorsOk := anchorsOk + 1
+    else
+      IO.println s!"MISSING_ANCHOR\\t{{a}}"
+  IO.println s!"META_SUMMARY\\t{{checked}}\\t{{decls.length}}\\t{{anchorsOk}}\\t{{anchors.length}}"
+"""
+        proc = subprocess.run(
+            ["lake", "-d", str(pkg_dir), "env", "lean", "--stdin"],
+            input=script,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            errors.append(
+                f"Live Lean.Meta auditor failed in {rel}: {(proc.stderr or proc.stdout).strip()[:300]}"
+            )
+            continue
+        saw_trap = False
+        saw_summary = False
+        for line in proc.stdout.splitlines():
+            parts = line.split("\t")
+            tag = parts[0]
+            if tag == "TRAP_OK":
+                saw_trap = True
+                traps_verified += 1
+            elif tag in ("TRAP_FAIL", "TRAP_MISSING"):
+                errors.append(f"{rel}: live MetaM adversarial trap failed ({line})")
+            elif tag == "UNUSED_PROP":
+                errors.append(f"{rel}: unused Prop hypothesis in {parts[1]}: {parts[2]}")
+            elif tag == "TRIVIAL_TRUE":
+                errors.append(f"{rel}: trivial `True` theorem {parts[1]}")
+            elif tag == "MISSING":
+                errors.append(f"{rel}: missing theorem in Solution.olean: {parts[1]}")
+            elif tag == "MISSING_ANCHOR":
+                errors.append(f"{rel}: missing required kernel-type Mathlib anchor `{parts[1]}`")
+            elif tag == "META_SUMMARY" and len(parts) == 5:
+                saw_summary = True
+                c_n, c_tot, a_n, a_tot = int(parts[1]), int(parts[2]), int(parts[3]), int(parts[4])
+                if c_n != c_tot:
+                    errors.append(f"{rel}: checked {c_n}/{c_tot} theorems")
+                if a_n != a_tot:
+                    errors.append(f"{rel}: verified {a_n}/{a_tot} kernel-type anchors")
+                total_checked += c_n
+                total_anchors += a_n
+        if not saw_trap:
+            errors.append(f"{rel}: live MetaM adversarial trap did not emit TRAP_OK")
+        if not saw_summary:
+            errors.append(f"{rel}: live MetaM auditor did not emit META_SUMMARY")
+
+    if errors:
+        return False, "; ".join(errors[:5])
+    return (
+        True,
+        f"{total_checked}/{total_checked} Palomar theorems MetaM-audited (0 unused Prop hyps, 0 trivial True, "
+        f"{total_anchors}/{total_anchors} kernel-type anchors, {traps_verified}/{len(PALOMAR_KERNEL_ANCHORS)} live MetaM traps PASS)",
+    )
+
+
 def gate_f4_dag_and_md_parity(ledger: Dict[str, Any], check_md_file: bool = True) -> Tuple[bool, str]:
     errors: List[str] = []
     all_ids: Set[str] = set()
@@ -822,11 +972,13 @@ def run_self_test(check_md_file: bool = True, live_lean: bool = False) -> Tuple[
     if live_lean:
         okl, dl, _ = run_live_lean_kernel_audit(ledger)
         results.append(("LIVE-LEAN", okl, dl))
+        ok8, d8 = run_live_lean_meta_semantic_audit(ROOT)
+        results.append(("F8-LEAN-META", ok8, d8))
 
     failed = [(g, d) for g, ok, d in results if not ok]
     if failed:
         return False, "; ".join(f"{g}: {d}" for g, d in failed)
-    suffix = " + LIVE Lean.collectAxioms OK" if live_lean else ""
+    suffix = " + LIVE Lean.collectAxioms + F8 Lean.Meta Anti-Vacuity OK" if live_lean else ""
     return True, f"{len(results)}/{len(results)} gates PASS ({d1}; {d2}; xor={xhex}, fnv={fhex}{suffix})"
 
 

@@ -1,8 +1,8 @@
 {
-  "schema_version": "1.0.0",
-  "policy_id": "MORPHEUS-FORBID-UNSAFE-5LANG",
+  "schema_version": "1.1.0",
+  "policy_id": "MORPHEUS-FORBID-UNSAFE-6LANG",
   "license": "CC-BY-4.0",
-  "title": "Morpheus Five-Language Forbid-Unsafe-Code Policy & Enforcement Contract (CI-16)",
+  "title": "Morpheus Six-Language Forbid-Unsafe-Code Policy & Enforcement Contract (CI-16)",
   "seed_hex": "0x8750c10520260016",
   "languages": {
     "rust": {
@@ -210,6 +210,29 @@
         "swiftpp/Tests/RuntimeTests/RuntimeTests.swift": 5,
         "swiftpp/Tests/SeamTests/SeamTests.swift": 1
       }
+    },
+    "java21": {
+      "gate_id": "S6_JAVA",
+      "label": "Java 21 / Apache Maven JVM (StrictMath + BigInteger, Zero-Dep)",
+      "extensions": [".java"],
+      "min_files": 1,
+      "compiler_flags": [
+        "--release",
+        "21",
+        "-Xlint:all",
+        "-Werror"
+      ],
+      "forbidden_tokens": [
+        "native"
+      ],
+      "forbidden_substrings_in_code": [
+        "sun.misc.Unsafe",
+        "jdk.internal.misc.Unsafe",
+        "java.lang.foreign",
+        "System.loadLibrary",
+        "System.load(",
+        "setAccessible("
+      ]
     }
   },
   "ci_enforcement": {
@@ -220,6 +243,7 @@
       "-Wcast-qual -Wformat=2 -fno-strict-aliasing",
       "-fsanitize=undefined -fno-sanitize-recover=all",
       "-strict-memory-safety -Werror StrictMemorySafety",
+      "javac --release 21 -Xlint:all -Werror",
       "python3 tests/unsafe_audit.py --self-test",
       "tests/safety_rust/Cargo.toml",
       "sorryAx|Lean\\.ofReduceBool"

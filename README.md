@@ -12,7 +12,7 @@
 <br>
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24727553.svg)](https://doi.org/10.5281/zenodo.24727553)
 [![Lean 4.36.0](https://img.shields.io/badge/Lean%204.36.0-20%20projects%20%C2%B7%20Mathlib4%20%C2%B7%200%20sorryAx-238636?style=flat)](FORMALIZATION_LEDGER.md)
-[![License](https://img.shields.io/badge/License-MIT%20%2F%20CC%20BY%204.0-8957e5?style=flat)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0%20%2F%20CC%20BY%204.0-8957e5?style=flat)](LICENSE)
 
 <sub>[Portfolio](#research-portfolio) · [Paper #01](#paper-01-prime-cadences) · [Repository Layout](#repository-layout) · [Reproduce](#reproducing-audits-and-figures) · [Citation & DOIs](#citation--two-tier-zenodo-dois) · [Licensing & Governance](#licensing--governance)</sub>
 
@@ -157,7 +157,7 @@ Studies the 3-regular neo-Riemannian triad graph $X$ and its Ihara zeta primes (
 | [`POLICY.md`](POLICY.md) | Research integrity, symmetric AI attribution, licensing, immutable releases, and Two-Tier DataCite/Zenodo DOI Architecture (§5.6) |
 | [`SECURITY.md`](SECURITY.md) | Vulnerability reporting and secret/path-leak security policy |
 | [`AGENTS.md`](AGENTS.md) | Rules for automated and AI agents working in this repository |
-| [`LICENSE`](LICENSE), [`LICENSE-paper`](LICENSE-paper), [`LICENSES/`](LICENSES/) | Dual license: MIT (Code Model) and CC BY 4.0 (Paper & Data Model) |
+| [`LICENSE`](LICENSE), [`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE), [`LICENSE-paper`](LICENSE-paper), [`LICENSES/`](LICENSES/) | Dual license: `MIT OR Apache-2.0` (Code Model) and `CC BY 4.0` (Paper & Data Model) |
 
 ---
 
@@ -194,7 +194,7 @@ Morpheus uses a **Two-Tier DataCite/Zenodo DOI Architecture** ([`POLICY.md`](POL
 @software{ergentics2026morpheus,
   author  = {Ergentics},
   title   = {Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers \#01--\#15)},
-  version = {1.7.2},
+  version = {1.7.3},
   year    = {2026},
   month   = dec,
   doi     = {10.5281/zenodo.24727553},
@@ -210,7 +210,7 @@ Morpheus uses a **Two-Tier DataCite/Zenodo DOI Architecture** ([`POLICY.md`](POL
 
 | Model | Scope | License |
 | :--- | :--- | :--- |
-| **Code Model** | `code/`, `Makefile`, `ergentics/`, `swiftpp/`, `lean/`, `formalization/`, `rust/`, `tests/` | [MIT License](LICENSE) ([`LICENSES/MIT.txt`](LICENSES/MIT.txt)) |
+| **Code Model** | `code/`, `Makefile`, `ergentics/`, `swiftpp/`, `lean/`, `formalization/`, `rust/`, `tests/` (incl. Pure Java 21 / Apache Maven `tests/correspondence_java/`) | [MIT OR Apache-2.0](LICENSE) ([`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE)) |
 | **Paper & Data Model** | `paper/`, `papers/`, `figures/`, `audits/`, `data/`, docs | [CC BY 4.0](LICENSE-paper) ([`LICENSES/CC-BY-4.0.txt`](LICENSES/CC-BY-4.0.txt)) |
 
 **Governance & Specs:** [`METHODOLOGY.md`](METHODOLOGY.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`CALIBRATIONS.md`](CALIBRATIONS.md) · [`ERGENTICS.md`](ERGENTICS.md) · [`NEGATIVES.md`](NEGATIVES.md) · [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md) · [`PROVENANCE.md`](PROVENANCE.md) · [`POLICY.md`](POLICY.md) · [`SECURITY.md`](SECURITY.md)

@@ -371,6 +371,37 @@ def check_claim_type_consistency(
                 f"without `WeierstrassCurve` + `IsElliptic` in Challenge.lean"
             )
 
+    # P8 (NEG-E19): calculus / Peano-Taylor / holonomy / dynamical-ODE claim-vs-type guards
+    if "taylor expansion" in prose or "peano" in prose:
+        if not (_has_lean_ident(code, "HasDerivAt") and (_has_lean_ident(code, "IsLittleO") or _has_lean_ident(code, "Tendsto") or "=o[" in code)):
+            errors.append(
+                f"{label}: NEG-E19 claim-vs-type mismatch: claims Peano/Taylor expansion without "
+                f"`HasDerivAt` + `IsLittleO`/`Tendsto` in Challenge.lean"
+            )
+    if "horizontal lift" in prose or ("holonomy" in prose and "integral" in prose):
+        if not (_has_lean_ident(code, "intervalIntegral") or "∫ " in code):
+            errors.append(
+                f"{label}: NEG-E19 claim-vs-type mismatch: claims horizontal lift/holonomy integral "
+                f"without `intervalIntegral` in Challenge.lean"
+            )
+    if "dynamical" in prose and ("noether" in prose or "ode" in prose):
+        if not _has_lean_ident(code, "HasDerivAt"):
+            errors.append(
+                f"{label}: NEG-E19 claim-vs-type mismatch: claims dynamical ODE/Noether theorem "
+                f"without `HasDerivAt` in Challenge.lean"
+            )
+
+    # P9 (NEG-E20): reject imprecise "constant shape" claim alongside zero-spin quadrupole rotation
+    if "quadrupole" in prose and ("zero-spin" in prose or "zero spin" in prose):
+        cleaned = re.sub(r"constant[- ]shape-sphere", "", prose)
+        cleaned = re.sub(r"not\s+(?:a\s+)?constant[- ]shape", "", cleaned)
+        cleaned = re.sub(r"fixed[- ]shape\s+rigidity", "", cleaned)
+        if re.search(r"\bconstant[- ]shape\b", cleaned):
+            errors.append(
+                f"{label}: NEG-E20 imprecise kinematics: claims `constant shape` alongside zero-spin "
+                f"quadrupole rotation; specify `constant shape-sphere latitude` / fixed quadrupole amplitude"
+            )
+
     return errors
 
 
@@ -589,7 +620,8 @@ def check_formalization_yaml_doc(
         desc = proj.get("description")
         if not isinstance(desc, str) or not desc.strip() or len(desc.strip()) > 10_000:
             errors.append(f"{label}: project.description must be nonempty text <= 10,000 chars")
-        if proj.get("license") != expected_license:
+        allowed_licenses = {"MIT", "Apache-2.0", "MIT OR Apache-2.0"} if expected_license == "MIT OR Apache-2.0" else {expected_license}
+        if proj.get("license") not in allowed_licenses:
             errors.append(f"{label}: project.license must match repo LICENSE ({expected_license!r}), got {proj.get('license')!r}")
         for field in ("authors", "responsible_maintainers"):
             val = proj.get(field)
@@ -774,7 +806,12 @@ def check_palomar_package(root: pathlib.Path = ROOT) -> Tuple[bool, str, List[st
         all_errors.append("No Palomar package (comparator.json) found in repository")
 
     lic_text = (root / "LICENSE").read_text(encoding="utf-8") if (root / "LICENSE").is_file() else ""
-    expected_license = "MIT" if "MIT License" in lic_text else "Apache-2.0"
+    if "MIT License" in lic_text and (root / "LICENSE-APACHE").is_file():
+        expected_license = "MIT OR Apache-2.0"
+    elif "MIT License" in lic_text:
+        expected_license = "MIT"
+    else:
+        expected_license = "Apache-2.0"
 
     pkg_summaries: List[str] = []
     for fdir in pkgs:
@@ -912,7 +949,7 @@ def run_self_test() -> Tuple[bool, str]:
     # Trap P6: TEMPLATE sentinel, mismatched license, and nonzero sorry_count rejected
     bad_yaml = {
         "version": "v0.4",
-        "project": {"name": "TEMPLATE: todo", "description": "x", "authors": ["Ergentics"], "license": "Apache-2.0", "responsible_maintainers": ["Ergentics"]},
+        "project": {"name": "TEMPLATE: todo", "description": "x", "authors": ["Ergentics"], "license": "GPL-3.0-only", "responsible_maintainers": ["Ergentics"]},
         "classification": {"arxiv": ["math.NT"], "msc2020": ["11R42"]},
         "sources": [{"title": "Paper", "relationship": "formalizes"}],
         "status": {"scope": "x", "sorry_count": 1, "sorry_in_definitions": 0, "axioms": []},
@@ -921,7 +958,7 @@ def run_self_test() -> Tuple[bool, str]:
         "review": {"status": "self-assessed"},
         "alignment": {"statements": [{"lean": "Foo.bar"}]},
     }
-    errs_p6 = check_formalization_yaml_doc(bad_yaml, expected_license="MIT", label="trap_p6.yaml")
+    errs_p6 = check_formalization_yaml_doc(bad_yaml, expected_license="MIT OR Apache-2.0", label="trap_p6.yaml")
     assert any("TEMPLATE" in e for e in errs_p6), f"P6 missed TEMPLATE: {errs_p6}"
     assert any("license" in e for e in errs_p6), f"P6 missed license mismatch: {errs_p6}"
     assert any("sorry_count" in e for e in errs_p6), f"P6 missed nonzero sorry_count: {errs_p6}"
@@ -950,12 +987,38 @@ def run_self_test() -> Tuple[bool, str]:
     assert not check_claim_type_consistency(good_ch_p7, bad_yaml_p7, "trap_p7_ok.lean"), "P7 false positive on well-typed Challenge"
     traps_passed += 1
 
-    return True, f"{msg_pkg}; {traps_passed}/7 adversarial Palomar traps PASS"
+    # Trap P8 (NEG-E19): calculus / Peano-Taylor / holonomy / dynamical-ODE claim-vs-type mismatches rejected
+    bad_ch_p8 = "module\npublic import Mathlib.Data.Real.Basic\ntheorem algebraic_proxy (x : ℝ) : x + 0 = x := by sorry\n"
+    bad_yaml_p8 = {
+        "project": {
+            "description": "Proves Peano Taylor expansion, horizontal lift holonomy integral, and dynamical Noether ODE."
+        }
+    }
+    errs_p8 = check_claim_type_consistency(bad_ch_p8, bad_yaml_p8, "trap_p8.lean")
+    assert any("Peano/Taylor" in e for e in errs_p8), f"P8 missed Peano/Taylor check: {errs_p8}"
+    assert any("intervalIntegral" in e for e in errs_p8), f"P8 missed intervalIntegral check: {errs_p8}"
+    assert any("dynamical ODE/Noether" in e for e in errs_p8), f"P8 missed dynamical ODE/Noether check: {errs_p8}"
+    good_ch_p8 = (
+        "module\npublic import Mathlib.Analysis.Calculus.Deriv.Basic\n"
+        "theorem good_calc : HasDerivAt id 1 0 ∧ (id =o[nhds 0] id) ∧ intervalIntegral id 0 1 = 0 := by sorry\n"
+    )
+    assert not check_claim_type_consistency(good_ch_p8, bad_yaml_p8, "trap_p8_ok.lean"), "P8 false positive on well-typed Challenge"
+    traps_passed += 1
+
+    # Trap P9 (NEG-E20): imprecise "constant shape" claim alongside zero-spin quadrupole rotation rejected
+    bad_ch_p9 = "module\npublic import Mathlib.Data.Real.Basic\n/-- Constant shape zero-spin quadrupole rotation wall. -/\ntheorem wall : True := by sorry\n"
+    errs_p9 = check_claim_type_consistency(bad_ch_p9, None, "trap_p9.lean")
+    assert any("NEG-E20" in e for e in errs_p9), f"P9 missed constant-shape guard: {errs_p9}"
+    good_ch_p9 = "module\npublic import Mathlib.Data.Real.Basic\n/-- Constant shape-sphere latitude zero-spin quadrupole rotation wall (not constant shape). -/\ntheorem wall : True := by sorry\n"
+    assert not check_claim_type_consistency(good_ch_p9, None, "trap_p9_ok.lean"), "P9 false positive on exact latitude kinematics"
+    traps_passed += 1
+
+    return True, f"{msg_pkg}; {traps_passed}/9 adversarial Palomar traps PASS"
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Morpheus Palomar Registry & Multi-Kernel Comparator Auditor")
-    parser.add_argument("--self-test", action="store_true", help="Run static Palomar checks + 7 adversarial negative controls")
+    parser.add_argument("--self-test", action="store_true", help="Run static Palomar checks + 9 adversarial negative controls")
     parser.add_argument("--run-comparator", action="store_true", help="Run live sandboxed lake comparator (Lean + nanoda_bin + con-ron) on all Palomar packages")
     parser.add_argument("--package", default=None, help="Optional repo-relative Palomar package path to restrict --run-comparator")
     parser.add_argument("--paranoid", action="store_true", help="With --run-comparator, run all 6 bundled Lean kernels (--paranoid)")

@@ -215,6 +215,13 @@ jobs:
             diff -u "/tmp/${name}_gxx.out" "/tmp/${name}_ubsan.out"
           done
 
+          echo "=== CI-15/CI-16 Pure Java 21 / Apache Maven JVM (StrictMath + BigInteger, Zero-Dep) ==="
+          rm -rf /tmp/morpheus-java-build /tmp/corr_java.out
+          mkdir -p /tmp/morpheus-java-build
+          javac --release 21 -Xlint:all -Werror -d /tmp/morpheus-java-build \
+            tests/correspondence_java/src/main/java/com/ergentics/morpheus/CorrespondenceVerify.java
+          java -cp /tmp/morpheus-java-build com.ergentics.morpheus.CorrespondenceVerify | tee /tmp/corr_java.out
+
           rm -f /tmp/corr_swift.out /tmp/corr_swift
           if command -v swiftc >/dev/null 2>&1; then
             echo "=== CI-15/CI-16 Pure Swift Strict Memory Safety (SE-0458) ==="
@@ -225,7 +232,7 @@ jobs:
               swiftpp/Sources/ErgenticsSwift/*.swift
           fi
 
-          echo "=== Live D <-> R <-> P Cross-Plane SplitMix64 Seam Parity (Python JSON vs Rust vs C++20 [vs Swift]) ==="
+          echo "=== Live D <-> R <-> P Cross-Plane SplitMix64 Seam Parity (Python JSON vs Rust vs C++20 vs Java 21 [vs Swift]) ==="
           python3 - <<'PY'
           import json, pathlib, re, subprocess
 
@@ -293,10 +300,11 @@ jobs:
           cx_py, cf_py = m_cp.group(1).lower(), m_cp.group(2).lower()
           cx_rs, cf_rs = extract_digests("/tmp/corr_rust.out")
           cx_cpp, cf_cpp = extract_digests("/tmp/corr_gxx.out")
-          assert (cx_py, cf_py) == (cx_rs, cf_rs) == (cx_cpp, cf_cpp), (
-              f"CI-15 Correspondence seam mismatch: py={(cx_py, cf_py)} rust={(cx_rs, cf_rs)} cpp={(cx_cpp, cf_cpp)}"
+          cx_java, cf_java = extract_digests("/tmp/corr_java.out")
+          assert (cx_py, cf_py) == (cx_rs, cf_rs) == (cx_cpp, cf_cpp) == (cx_java, cf_java), (
+              f"CI-15 Correspondence seam mismatch: py={(cx_py, cf_py)} rust={(cx_rs, cf_rs)} cpp={(cx_cpp, cf_cpp)} java={(cx_java, cf_java)}"
           )
-          planes = "Python <-> Rust <-> C++20(g++ & clang++ FENV)"
+          planes = "Python <-> Rust <-> C++20(g++ & clang++ FENV) <-> Java 21(StrictMath+BigInteger)"
           swift_out = pathlib.Path("/tmp/corr_swift.out")
           if swift_out.is_file():
               cx_sw, cf_sw = extract_digests(swift_out)
@@ -313,7 +321,7 @@ jobs:
           print(f"  [PASS] CI-16 Forbid-Unsafe-Code live Python <-> Rust SplitMix64 seam exact: xor={sx_rs} fnv={sf_rs}")
           PY
 
-          rm -rf /tmp/ergentics-cxx-gxx /tmp/ergentics-cxx-clang /tmp/ergentics-cxx-ubsan \
+          rm -rf /tmp/ergentics-cxx-gxx /tmp/ergentics-cxx-clang /tmp/ergentics-cxx-ubsan /tmp/morpheus-java-build \
             /tmp/hs1_* /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/d8_* /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_* /tmp/safe_rust.out
 
   lean-formal-oracles:

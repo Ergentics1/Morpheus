@@ -19,3 +19,19 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Dual Licensing Notice (MIT OR Apache-2.0):
+
+All Morpheus Code Model artifacts (verifiers, simulators, formal proofs,
+Rust/C++20/Swift/Java/Python/Lean sources, and build scripts) are dual-licensed
+at your option under either:
+
+  - MIT License (above and in LICENSE-MIT), or
+  - Apache License, Version 2.0 (see LICENSE-APACHE).
+
+Manuscripts, figures, and Data Model ledgers under data/ and papers/ remain
+available under CC-BY-4.0 unless otherwise noted in the respective paper or
+frozen baseline provenance record.
+

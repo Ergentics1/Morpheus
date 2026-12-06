@@ -1059,6 +1059,13 @@ struct SwiftPolicy {
     ffi_allowlist: BTreeMap<String, usize>,
 }
 
+struct JavaPolicy {
+    min_files: usize,
+    extensions: Vec<String>,
+    forbidden_tokens: BTreeSet<String>,
+    forbidden_substrings: Vec<String>,
+}
+
 struct Policy {
     schema_version: String,
     policy_id: String,
@@ -1069,11 +1076,13 @@ struct Policy {
     python_label: String,
     cpp_label: String,
     swift_label: String,
+    java_label: String,
     rust: RustPolicy,
     lean: LeanPolicy,
     python: PythonPolicy,
     cpp: CppPolicy,
     swift: SwiftPolicy,
+    java: JavaPolicy,
     ci_workflow: String,
     ci_cmake: String,
     ci_workflow_snippets: Vec<String>,
@@ -1091,6 +1100,7 @@ fn load_policy(root: &Path) -> Result<(Policy, String), String> {
     let jp = langs.get("python")?;
     let jc = langs.get("cpp20")?;
     let js = langs.get("swift6")?;
+    let jj = langs.get("java21")?;
     let jleg = jp.get("legacy_baseline")?;
     let jci = j.get("ci_enforcement")?;
 
@@ -1114,6 +1124,7 @@ fn load_policy(root: &Path) -> Result<(Policy, String), String> {
             python_label: jp.get("label")?.as_str()?.to_string(),
             cpp_label: jc.get("label")?.as_str()?.to_string(),
             swift_label: js.get("label")?.as_str()?.to_string(),
+            java_label: jj.get("label")?.as_str()?.to_string(),
             rust: RustPolicy {
                 min_crates: jr.get("min_crates")?.as_i64()? as usize,
                 min_files: jr.get("min_files")?.as_i64()? as usize,
@@ -1150,6 +1161,12 @@ fn load_policy(root: &Path) -> Result<(Policy, String), String> {
                 pure_forbidden_prefixes: js.get("pure_forbidden_prefixes")?.as_str_vec()?,
                 ffi_allowed_tokens: js.get("ffi_allowed_tokens")?.as_str_vec()?.into_iter().collect(),
                 ffi_allowlist: ffi_allow,
+            },
+            java: JavaPolicy {
+                min_files: jj.get("min_files")?.as_i64()? as usize,
+                extensions: jj.get("extensions")?.as_str_vec()?,
+                forbidden_tokens: jj.get("forbidden_tokens")?.as_str_vec()?.into_iter().collect(),
+                forbidden_substrings: jj.get("forbidden_substrings_in_code")?.as_str_vec()?,
             },
             ci_workflow: jci.get("workflow_file")?.as_str()?.to_string(),
             ci_cmake: jci.get("cmake_file")?.as_str()?.to_string(),
@@ -1438,6 +1455,24 @@ fn scan_swift_source(src: &str, rel_path: &str, pol: &SwiftPolicy) -> (Vec<Strin
     (viols, allowed_ffi_count)
 }
 
+fn scan_java_source(src: &str, pol: &JavaPolicy) -> Vec<String> {
+    let code = strip_cpp_comments_and_strings(src);
+    let mut viols = Vec::new();
+    for tok in extract_idents(&code) {
+        if pol.forbidden_tokens.contains(&tok) {
+            viols.push(format!("token:{tok}"));
+        }
+    }
+    let compact: String = code.chars().filter(|c| !c.is_whitespace()).collect();
+    for sub in &pol.forbidden_substrings {
+        let needle: String = sub.chars().filter(|c| !c.is_whitespace()).collect();
+        if compact.contains(&needle) {
+            viols.push(format!("path:{sub}"));
+        }
+    }
+    viols
+}
+
 // ---------------------------------------------------------------------------
 // Aggregate Stats, Ledger Emitter & Full CI-16 Audit Runner
 // ---------------------------------------------------------------------------
@@ -1462,11 +1497,13 @@ struct AuditStats {
     s_ffi_calls: usize,
     s_ffi_ceiling: usize,
     s_viols: usize,
+    j_files: usize,
+    j_viols: usize,
 }
 
 fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> String {
     let mut lines: Vec<String> = vec![
-        "# Morpheus Five-Language Forbid-Unsafe-Code Ledger (`CI-16`)".into(),
+        "# Morpheus Six-Language Forbid-Unsafe-Code Ledger (`CI-16`)".into(),
         "".into(),
         "> **Auto-generated from [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json)** by [`tests/unsafe_audit.py`](tests/unsafe_audit.py) and zero-crate Pure Rust [`tests/safety_rust/`](tests/safety_rust/). Do not hand-edit — regenerate via `--write-md` and verify byte-exact parity in `CI-16`.".into(),
         "".into(),
@@ -1474,7 +1511,7 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
         format!("- **Policy SHA-256:** `{policy_sha}`"),
         format!("- **Keyed SplitMix64 Seam Seed:** `{}`", pol.seed_hex),
         "".into(),
-        "## 1. Five-Language Safety Enforcement Matrix".into(),
+        "## 1. Six-Language Safety Enforcement Matrix".into(),
         "".into(),
         "| Gate | Language | Scope Audited | Compiler / Runtime Hard Lock | Static & Semantic Violations | Status |".into(),
         "| :--- | :--- | :--- | :--- | :---: | :---: |".into(),
@@ -1483,7 +1520,7 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
             pol.rust_label, st.r_crates, st.r_files, st.r_roots, st.r_viols
         ),
         format!(
-            "| `S2_LEAN` | {} | `{}` projects, `{}` `.lean` files (`{}` Palomar Challenge) | `lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + 3-kernel Palomar Comparator | `{}` | **PASS** |",
+            "| `S2_LEAN` | {} | `{}` projects, `{}` `.lean` files (`{}` Palomar Challenge) | `lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + `Lean.Meta` anti-vacuity + 3-kernel Palomar Comparator | `{}` | **PASS** |",
             pol.lean_label, st.l_projects, st.l_files, st.l_challenges, st.l_viols
         ),
         format!(
@@ -1491,12 +1528,16 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
             pol.python_label, st.p_maintained, st.p_legacy_files, st.p_viols
         ),
         format!(
-            "| `S4_CPP` | {} | `{}` `.cpp`/`.hpp` files (`9` freestanding FENV + `ErgenticsCXX`) | `g++` & `clang++` `-Wall -Wextra -Werror -Wcast-qual -Wformat=2 -fno-strict-aliasing` + live `g++` UBSan (`-fsanitize=undefined -fno-sanitize-recover=all`) + `nm -u` zero-heap | `{}` | **PASS** |",
+            "| `S4_CPP` | {} | `{}` `.cpp`/`.hpp` files (`10` freestanding FENV + `ErgenticsCXX`) | `g++` & `clang++` `-Wall -Wextra -Werror -Wcast-qual -Wformat=2 -fno-strict-aliasing` + live `g++` UBSan (`-fsanitize=undefined -fno-sanitize-recover=all`) + `nm -u` zero-heap | `{}` | **PASS** |",
             pol.cpp_label, st.c_files, st.c_viols
         ),
         format!(
             "| `S5_SWIFT` | {} | `{}` Pure Swift files + `{}` isolated Lane-3 C++ ABI files | `swiftc -strict-memory-safety -Werror StrictMemorySafety` (`SE-0458`) + non-expanding FFI ceiling | `{}` | **PASS** |",
             pol.swift_label, st.s_pure, st.s_ffi, st.s_viols
+        ),
+        format!(
+            "| `S6_JAVA` | {} | `{}` Pure Java 21 `.java` file(s) (`tests/correspondence_java/` Apache Maven POM) | `javac --release 21 -Xlint:all -Werror` + zero `sun.misc.Unsafe`/`java.lang.foreign`/`native`/`loadLibrary`/`setAccessible` | `{}` | **PASS** |",
+            pol.java_label, st.j_files, st.j_viols
         ),
         "".into(),
         "## 2. Explicit Non-Expanding Legacy & FFI Boundary Locks".into(),
@@ -1520,7 +1561,7 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
     }
     lines.extend([
         "".into(),
-        "## 3. Adversarial Negative Controls (`6/6` Verified Live)".into(),
+        "## 3. Adversarial Negative Controls (`7/7` Verified Live)".into(),
         "".into(),
         "- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, external crate dependency, and missing `[lints.rust]` (plus clean string-literal negative control).".into(),
         "- `T2_LEAN`: Injects `@[implemented_by]`, `unsafe def`, `partial def`, and `axiom` (plus clean `IO.println` string-literal negative control).".into(),
@@ -1528,6 +1569,7 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
         "- `T4_CPP`: Injects `reinterpret_cast`, `std::sprintf`, `malloc`, and `goto` (plus clean C++ string-literal negative control).".into(),
         "- `T5_SWIFT_PURE`: Injects `nonisolated(unsafe)`, `withUnsafeMutableBufferPointer`, `unsafeBitCast`, `fputs(..., stderr)`, `try!`, and `as!` in Pure Swift.".into(),
         "- `T6_SWIFT_FFI_CEILING`: Injects `unsafeBitCast` and a `16`-call `withUnsafeBufferPointer` overflow (`> 15` ceiling) inside Lane-3 `TripleCheck.swift`.".into(),
+        "- `T7_JAVA`: Injects `sun.misc.Unsafe`, `native` JNI declaration, and `System.loadLibrary(...)` (plus clean Java string-literal negative control).".into(),
         "".into(),
     ]);
     lines.join("\n")
@@ -1782,7 +1824,38 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         s_errs.iter().take(5).cloned().collect::<Vec<_>>().join("; ")
     };
 
-    // S6_CI_FLAGS
+    // S6_JAVA
+    let java_files: Vec<&String> = all_files
+        .iter()
+        .filter(|f| pol.java.extensions.iter().any(|ext| f.ends_with(ext)))
+        .collect();
+    let mut j_errs: Vec<String> = Vec::new();
+    for jf in &java_files {
+        let src = fs::read_to_string(root.join(jf)).map_err(|e| format!("read {jf}: {e}"))?;
+        let viols = scan_java_source(&src, &pol.java);
+        records.push(format!("S6_JAVA|{jf}|pure_java21|{}|0", viols.len()));
+        for v in viols {
+            j_errs.push(format!("{jf}: {v}"));
+        }
+    }
+    if java_files.len() < pol.java.min_files {
+        j_errs.push(format!(
+            "Expected >= {} Java 21 files, found {}",
+            pol.java.min_files,
+            java_files.len()
+        ));
+    }
+    let ok_j = j_errs.is_empty();
+    let msg_j = if ok_j {
+        format!(
+            "{} Pure Java 21 files (0 sun.misc.Unsafe/java.lang.foreign/native/loadLibrary/setAccessible)",
+            java_files.len()
+        )
+    } else {
+        j_errs.iter().take(5).cloned().collect::<Vec<_>>().join("; ")
+    };
+
+    // S7_CI_FLAGS
     let mut ci_errs: Vec<String> = Vec::new();
     let wf_txt = fs::read_to_string(root.join(&pol.ci_workflow))
         .map_err(|e| format!("read {}: {e}", pol.ci_workflow))?;
@@ -1790,14 +1863,14 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         .map_err(|e| format!("read {}: {e}", pol.ci_cmake))?;
     for snip in &pol.ci_workflow_snippets {
         let ok = wf_txt.contains(snip.as_str());
-        records.push(format!("S6_CI|{}|{snip}|{}", pol.ci_workflow, if ok { 1 } else { 0 }));
+        records.push(format!("S7_CI|{}|{snip}|{}", pol.ci_workflow, if ok { 1 } else { 0 }));
         if !ok {
             ci_errs.push(format!("{} missing safety lock: {snip}", pol.ci_workflow));
         }
     }
     for snip in &pol.ci_cmake_snippets {
         let ok = cm_txt.contains(snip.as_str());
-        records.push(format!("S6_CI|{}|{snip}|{}", pol.ci_cmake, if ok { 1 } else { 0 }));
+        records.push(format!("S7_CI|{}|{snip}|{}", pol.ci_cmake, if ok { 1 } else { 0 }));
         if !ok {
             ci_errs.push(format!("{} missing safety lock: {snip}", pol.ci_cmake));
         }
@@ -1810,7 +1883,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         ci_errs.iter().take(5).cloned().collect::<Vec<_>>().join("; ")
     };
 
-    // TRAPS_6 (identical 6/6 adversarial negative controls)
+    // TRAPS_7 (identical 7/7 adversarial negative controls)
     let t1_ok = {
         let r_bad_src = "#[allow(unsafe_code)]\npub fn bad(x: u64) -> f64 { unsafe { std::mem::transmute(x) } }\n";
         let r_bad_man = "[package]\nname = \"bad\"\n[dependencies]\nserde = \"1.0\"\n";
@@ -1856,6 +1929,11 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         let (v2, _) = scan_swift_source(s_bc, target, &pol.swift);
         v1.iter().any(|v| v.starts_with("ffi_ceiling:")) && v2.iter().any(|v| v == "token:unsafeBitCast")
     };
+    let t7_ok = {
+        let j_bad = "import sun.misc.Unsafe;\nclass Bad { native void f(); void g() { System.loadLibrary(\"x\"); } }\n";
+        let j_clean = "class Ok { String s = \"sun.misc.Unsafe native System.loadLibrary\"; }\n";
+        scan_java_source(j_bad, &pol.java).len() >= 3 && scan_java_source(j_clean, &pol.java).is_empty()
+    };
     let traps = [
         ("T1_RUST", t1_ok),
         ("T2_LEAN", t2_ok),
@@ -1863,6 +1941,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         ("T4_CPP", t4_ok),
         ("T5_SWIFT_PURE", t5_ok),
         ("T6_SWIFT_FFI_CEILING", t6_ok),
+        ("T7_JAVA", t7_ok),
     ];
     let mut missed_traps = Vec::new();
     for (tid, ok) in traps {
@@ -1873,7 +1952,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
     }
     let ok_t = missed_traps.is_empty();
     let msg_t = if ok_t {
-        "6/6 adversarial negative traps caught (Rust/Lean/Python/C++20/Swift-Pure/Swift-FFI)".into()
+        "7/7 adversarial negative traps caught (Rust/Lean/Python/C++20/Swift-Pure/Swift-FFI/Java21)".into()
     } else {
         format!("Adversarial safety traps missed: {missed_traps:?}")
     };
@@ -1898,6 +1977,8 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         s_ffi_calls,
         s_ffi_ceiling,
         s_viols: s_errs.len(),
+        j_files: java_files.len(),
+        j_viols: j_errs.len(),
     };
 
     let gates = vec![
@@ -1906,8 +1987,9 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         ("S3_PYTHON".into(), ok_p, msg_p),
         ("S4_CPP".into(), ok_c, msg_c),
         ("S5_SWIFT".into(), ok_s, msg_s),
-        ("S6_CI_FLAGS".into(), ok_ci, msg_ci),
-        ("TRAPS_6".into(), ok_t, msg_t),
+        ("S6_JAVA".into(), ok_j, msg_j),
+        ("S7_CI_FLAGS".into(), ok_ci, msg_ci),
+        ("TRAPS_7".into(), ok_t, msg_t),
     ];
 
     Ok((gates, records, stats))
@@ -1923,7 +2005,7 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
     let (pol, policy_sha) = load_policy(root)?;
     let (mut gates, mut records, stats) = run_core_scan(root, &pol)?;
 
-    // S7_LEDGER_PARITY
+    // S8_LEDGER_PARITY
     let manifest_p = root.join("data").join("safety").join("MANIFEST.sha256");
     let (ok_m, msg_m) = if !manifest_p.is_file() {
         (false, "Missing data/safety/MANIFEST.sha256".into())
@@ -1982,9 +2064,9 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
         }
     };
 
-    // Insert S7_LEDGER_PARITY right before TRAPS_6 to match Python gate ordering
-    let traps_entry = gates.pop().expect("TRAPS_6 present");
-    gates.push(("S7_LEDGER_PARITY".into(), ok_m, msg_m));
+    // Insert S8_LEDGER_PARITY right before TRAPS_7 to match Python gate ordering
+    let traps_entry = gates.pop().expect("TRAPS_7 present");
+    gates.push(("S8_LEDGER_PARITY".into(), ok_m, msg_m));
     gates.push(traps_entry);
 
     records.sort();
@@ -1998,7 +2080,7 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
     let all_ok = failed.is_empty() && order_inv;
     let summary = if all_ok {
         format!(
-            "5-language zero-unsafe verified (Rust={}c/{}f, Lean={}p/{}f, Py={}f, C++20={}f, Swift={}p+{}ffi; 6/6 traps; {} records; xor=0x{:016x} fnv=0x{:016x})",
+            "6-language zero-unsafe verified (Rust={}c/{}f, Lean={}p/{}f, Py={}f, C++20={}f, Swift={}p+{}ffi, Java21={}f; 7/7 traps; {} records; xor=0x{:016x} fnv=0x{:016x})",
             stats.r_crates,
             stats.r_files,
             stats.l_projects,
@@ -2007,6 +2089,7 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
             stats.c_files,
             stats.s_pure,
             stats.s_ffi,
+            stats.j_files,
             records.len(),
             xor_d,
             fnv_d

@@ -11,6 +11,7 @@ repository-code: "https://github.com/Ergentics1/Morpheus"
 url: "https://github.com/Ergentics1/Morpheus"
 license:
   - MIT
+  - Apache-2.0
   - CC-BY-4.0
 keywords:
   - "open-source mathematics"
@@ -24,20 +25,24 @@ keywords:
   - "Poitou-Odlyzko explicit formula"
   - "reproducible research"
 abstract: >-
-  Morpheus is an open-sourced multi-paper research program and four-plane
-  verification suite by Ergentics (Open Sourced Living), enforcing strict
+  Morpheus is an open-sourced multi-paper research program and multi-plane
+  verification suite by Ergentics (Open Sourced Living), dual-licensed under
+  MIT OR Apache-2.0 (code) and CC-BY-4.0 (papers/data), enforcing strict
   Code-vs-Data separation, ADPIE verification, preserved negative-result
-  ledgers (104 logged negatives), five-language Correspondence Principle
-  error-bound verification (CI-15), five-language forbid-unsafe-code
-  enforcement (CI-16), and independent zero-shared-cache cross-verification
+  ledgers (104 logged negatives), six-language Correspondence Principle
+  error-bound verification (CI-15), six-language forbid-unsafe-code
+  enforcement (CI-16), live Lean.Meta semantic and anti-vacuity proof-term
+  auditing (Gate F8), and independent zero-shared-cache cross-verification
   across Pure Python 3.12 (133 gates), zero-crate Pure Rust (21 crates,
   131 tests), dual-compiler freestanding hardware-FENV C++20 (g++ UBSan and
-  clang++, 10 freestanding oracles), and live kernel-compiled Lean 4.36.0
-  (17 zero-Mathlib core projects with 358 theorems plus 3 isolated Mathlib4
-  v4.36.0 + 3-kernel Palomar companion packages covering Paper #15
-  PALOMAR-2026-12-03-000102 with 127 audited declarations, Paper #08 PC-II
-  PALOMAR-2026-12-04-000029 with 73 audited declarations, and Horizon
-  Synthesis Piece I with 25 audited declarations; 583 audited, 0 sorryAx).
+  clang++, 10 freestanding oracles), zero-dependency Pure Java 21 / Apache
+  Maven JVM (StrictMath + BigInteger), Pure Swift 6.4 strict-memory-safety,
+  and live kernel-compiled Lean 4.36.0 (17 zero-Mathlib core projects with
+  358 theorems plus 3 isolated Mathlib4 v4.36.0 + 3-kernel Palomar companion
+  packages covering Paper #15 PALOMAR-2026-12-03-000102 with 127 audited
+  declarations, Paper #08 PC-II PALOMAR-2026-12-04-000029 with 73 audited
+  declarations, and Horizon Synthesis Piece I with 25 audited declarations;
+  583 audited, 0 sorryAx).
   Through Release v1.7.3, Morpheus spans 15 papers (12 canonical AMS LaTeX
   monographs): Prime Cadences (Paper #01, hexagon:2611.01373v1), Horizon
   Synthesis Pieces I-III (WP 030-WP 035 orbital holonomy, CRTBP manifolds,

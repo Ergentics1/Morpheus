@@ -419,6 +419,71 @@ pub fn check_claim_type_consistency(
         }
     }
 
+    // P8 (NEG-E19): calculus / Peano-Taylor / holonomy / dynamical-ODE claim-vs-type guards
+    if prose.contains("taylor expansion") || prose.contains("peano") {
+        let has_asymp = has_lean_ident(&code, "IsLittleO")
+            || has_lean_ident(&code, "Tendsto")
+            || code.contains("=o[");
+        if !(has_lean_ident(&code, "HasDerivAt") && has_asymp) {
+            errors.push(format!(
+                "{}: NEG-E19 claim-vs-type mismatch: claims Peano/Taylor expansion without `HasDerivAt` + `IsLittleO`/`Tendsto` in Challenge.lean",
+                label
+            ));
+        }
+    }
+    if prose.contains("horizontal lift")
+        || (prose.contains("holonomy") && prose.contains("integral"))
+    {
+        if !(has_lean_ident(&code, "intervalIntegral") || code.contains("∫ ")) {
+            errors.push(format!(
+                "{}: NEG-E19 claim-vs-type mismatch: claims horizontal lift/holonomy integral without `intervalIntegral` in Challenge.lean",
+                label
+            ));
+        }
+    }
+    if prose.contains("dynamical") && (prose.contains("noether") || prose.contains("ode")) {
+        if !has_lean_ident(&code, "HasDerivAt") {
+            errors.push(format!(
+                "{}: NEG-E19 claim-vs-type mismatch: claims dynamical ODE/Noether theorem without `HasDerivAt` in Challenge.lean",
+                label
+            ));
+        }
+    }
+
+    // P9 (NEG-E20): reject imprecise "constant shape" claim alongside zero-spin quadrupole rotation
+    if prose.contains("quadrupole")
+        && (prose.contains("zero-spin") || prose.contains("zero spin"))
+    {
+        let cleaned = prose
+            .replace("constant shape-sphere", "")
+            .replace("constant-shape-sphere", "")
+            .replace("not constant shape", "")
+            .replace("not a constant shape", "")
+            .replace("not constant-shape", "")
+            .replace("not a constant-shape", "");
+        let has_bad_phrase = ["constant shape", "constant-shape"].iter().any(|needle| {
+            cleaned.match_indices(needle).any(|(idx, _)| {
+                let before_ok = idx == 0
+                    || !cleaned[..idx]
+                        .chars()
+                        .next_back()
+                        .map_or(false, |c| c.is_alphanumeric() || c == '_');
+                let after = &cleaned[idx + needle.len()..];
+                let after_ok = after
+                    .chars()
+                    .next()
+                    .map_or(true, |c| !c.is_alphanumeric() && c != '_');
+                before_ok && after_ok
+            })
+        });
+        if has_bad_phrase {
+            errors.push(format!(
+                "{}: NEG-E20 imprecise kinematics: claims `constant shape` alongside zero-spin quadrupole rotation; specify `constant shape-sphere latitude` / fixed quadrupole amplitude",
+                label
+            ));
+        }
+    }
+
     errors
 }
 
@@ -512,7 +577,13 @@ pub fn check_formalization_yaml_doc(
                     label
                 ));
             }
-            if proj.get("license").and_then(|v| v.as_str().ok()) != Some(expected_license) {
+            let got_lic = proj.get("license").and_then(|v| v.as_str().ok());
+            let lic_ok = if expected_license == "MIT OR Apache-2.0" {
+                matches!(got_lic, Some("MIT" | "Apache-2.0" | "MIT OR Apache-2.0"))
+            } else {
+                got_lic == Some(expected_license)
+            };
+            if !lic_ok {
                 errors.push(format!(
                     "{}: project.license must match repo LICENSE ({:?}), got {:?}",
                     label,
@@ -945,7 +1016,9 @@ pub fn check_palomar_package(root: &Path) -> (bool, String, Vec<String>) {
     }
 
     let lic_text = fs::read_to_string(root.join("LICENSE")).unwrap_or_default();
-    let expected_license = if lic_text.contains("MIT License") {
+    let expected_license = if lic_text.contains("MIT License") && root.join("LICENSE-APACHE").is_file() {
+        "MIT OR Apache-2.0"
+    } else if lic_text.contains("MIT License") {
         "MIT"
     } else {
         "Apache-2.0"
@@ -974,7 +1047,7 @@ pub fn check_palomar_package(root: &Path) -> (bool, String, Vec<String>) {
     )
 }
 
-/// Static Palomar audit + all 7 adversarial negative controls (`P1`–`P7`).
+/// Static Palomar audit + all 9 adversarial negative controls (`P1`–`P9`).
 pub fn run_palomar_self_test(root: &Path) -> (bool, String) {
     let (ok_pkg, msg_pkg, _) = check_palomar_package(root);
     if !ok_pkg {
@@ -1039,7 +1112,7 @@ pub fn run_palomar_self_test(root: &Path) -> (bool, String) {
     let bad_yaml = parse_json(
         r#"{
           "version": "v0.4",
-          "project": {"name": "TEMPLATE: todo", "description": "x", "authors": ["Ergentics"], "license": "Apache-2.0", "responsible_maintainers": ["Ergentics"]},
+          "project": {"name": "TEMPLATE: todo", "description": "x", "authors": ["Ergentics"], "license": "GPL-3.0-only", "responsible_maintainers": ["Ergentics"]},
           "classification": {"arxiv": ["math.NT"], "msc2020": ["11R42"]},
           "sources": [{"title": "Paper", "relationship": "formalizes"}],
           "status": {"scope": "x", "sorry_count": 1, "sorry_in_definitions": 0, "axioms": []},
@@ -1050,7 +1123,7 @@ pub fn run_palomar_self_test(root: &Path) -> (bool, String) {
         }"#,
     )
     .expect("valid trap P6 json");
-    let errs_p6 = check_formalization_yaml_doc(&bad_yaml, "MIT", None, "trap_p6.yaml");
+    let errs_p6 = check_formalization_yaml_doc(&bad_yaml, "MIT OR Apache-2.0", None, "trap_p6.yaml");
     if !(errs_p6.iter().any(|e| e.contains("TEMPLATE"))
         && errs_p6.iter().any(|e| e.contains("license"))
         && errs_p6.iter().any(|e| e.contains("sorry_count")))
@@ -1080,9 +1153,40 @@ pub fn run_palomar_self_test(root: &Path) -> (bool, String) {
     }
     traps += 1;
 
+    // P8 (NEG-E19): calculus / Peano-Taylor / holonomy / dynamical-ODE claim-vs-type mismatches rejected
+    let bad_ch_p8 = "module\npublic import Mathlib.Data.Real.Basic\ntheorem algebraic_proxy (x : ℝ) : x + 0 = x := by sorry\n";
+    let bad_yaml_p8 = parse_json(
+        r#"{"project": {"description": "Proves Peano Taylor expansion, horizontal lift holonomy integral, and dynamical Noether ODE."}}"#,
+    )
+    .expect("valid trap P8 json");
+    let errs_p8 = check_claim_type_consistency(bad_ch_p8, Some(&bad_yaml_p8), "trap_p8.lean");
+    if !(errs_p8.iter().any(|e| e.contains("Peano/Taylor"))
+        && errs_p8.iter().any(|e| e.contains("intervalIntegral"))
+        && errs_p8.iter().any(|e| e.contains("dynamical ODE/Noether")))
+    {
+        return (false, format!("Palomar trap P8 failed: {:?}", errs_p8));
+    }
+    let good_ch_p8 = "module\npublic import Mathlib.Analysis.Calculus.Deriv.Basic\ntheorem good_calc : HasDerivAt id 1 0 ∧ (id =o[nhds 0] id) ∧ intervalIntegral id 0 1 = 0 := by sorry\n";
+    if !check_claim_type_consistency(good_ch_p8, Some(&bad_yaml_p8), "trap_p8_ok.lean").is_empty() {
+        return (false, "Palomar trap P8 false positive on well-typed Challenge".into());
+    }
+    traps += 1;
+
+    // P9 (NEG-E20): imprecise "constant shape" claim alongside zero-spin quadrupole rotation rejected
+    let bad_ch_p9 = "module\npublic import Mathlib.Data.Real.Basic\n/-- Constant shape zero-spin quadrupole rotation wall. -/\ntheorem wall : True := by sorry\n";
+    let errs_p9 = check_claim_type_consistency(bad_ch_p9, None, "trap_p9.lean");
+    if !errs_p9.iter().any(|e| e.contains("NEG-E20")) {
+        return (false, format!("Palomar trap P9 failed: {:?}", errs_p9));
+    }
+    let good_ch_p9 = "module\npublic import Mathlib.Data.Real.Basic\n/-- Constant shape-sphere latitude zero-spin quadrupole rotation wall (not constant shape). -/\ntheorem wall : True := by sorry\n";
+    if !check_claim_type_consistency(good_ch_p9, None, "trap_p9_ok.lean").is_empty() {
+        return (false, "Palomar trap P9 false positive on exact latitude kinematics".into());
+    }
+    traps += 1;
+
     (
         true,
-        format!("{}; {}/7 adversarial Palomar traps PASS", msg_pkg, traps),
+        format!("{}; {}/9 adversarial Palomar traps PASS", msg_pkg, traps),
     )
 }
 

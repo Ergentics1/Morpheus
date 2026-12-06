@@ -170,12 +170,12 @@ fn emitted_markdown_matches_disk_byte_for_byte() {
 }
 
 #[test]
-fn palomar_static_audit_and_seven_traps_pass() {
+fn palomar_static_audit_and_nine_traps_pass() {
     let root = find_repo_root(None).expect("repo root");
     let pkgs = find_palomar_packages(&root).expect("discover Palomar packages");
     assert!(
-        pkgs.len() >= 2,
-        "expected >= 2 Palomar packages (Paper #15 + Paper #08), found {}",
+        pkgs.len() >= 3,
+        "expected >= 3 Palomar packages (Paper #15 + Paper #08 + HS-I), found {}",
         pkgs.len()
     );
     let (ok_pkg, msg_pkg, errs) = check_palomar_package(&root);
@@ -183,5 +183,5 @@ fn palomar_static_audit_and_seven_traps_pass() {
 
     let (ok_self, msg_self) = run_palomar_self_test(&root);
     assert!(ok_self, "Palomar self-test failed: {}", msg_self);
-    assert!(msg_self.contains("7/7 adversarial Palomar traps PASS"));
+    assert!(msg_self.contains("9/9 adversarial Palomar traps PASS"));
 }

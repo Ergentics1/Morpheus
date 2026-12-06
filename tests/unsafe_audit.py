@@ -845,6 +845,48 @@ def audit_swift_gate(all_files: List[str], policy_sw: Dict[str, Any]) -> Tuple[b
     )
 
 
+def scan_java_source(src: str, policy_java: Dict[str, Any]) -> List[str]:
+    code = strip_cpp_comments_and_strings(src)
+    forbid_toks = set(policy_java["forbidden_tokens"])
+    violations: List[str] = []
+    for tok in extract_idents(code):
+        if tok in forbid_toks:
+            violations.append(f"token:{tok}")
+    compact = re.sub(r"\s+", "", code)
+    for sub in policy_java["forbidden_substrings_in_code"]:
+        needle = re.sub(r"\s+", "", sub)
+        if needle in compact:
+            violations.append(f"path:{sub}")
+    return violations
+
+
+def audit_java_gate(all_files: List[str], policy_java: Dict[str, Any]) -> Tuple[bool, str, List[str], Dict[str, int]]:
+    exts = tuple(policy_java["extensions"])
+    java_files = [f for f in all_files if any(f.endswith(ext) for ext in exts)]
+    errors: List[str] = []
+    records: List[str] = []
+
+    for jf in java_files:
+        src = (ROOT / jf).read_text(encoding="utf-8")
+        viols = scan_java_source(src, policy_java)
+        records.append(f"S6_JAVA|{jf}|pure_java21|{len(viols)}|0")
+        for v in viols:
+            errors.append(f"{jf}: {v}")
+
+    if len(java_files) < policy_java["min_files"]:
+        errors.append(f"Expected >= {policy_java['min_files']} Java 21 files, found {len(java_files)}")
+
+    stats = {"files": len(java_files), "violations": len(errors)}
+    if errors:
+        return False, "; ".join(errors[:5]), records, stats
+    return (
+        True,
+        f"{len(java_files)} Pure Java 21 files (0 sun.misc.Unsafe/java.lang.foreign/native/loadLibrary/setAccessible)",
+        records,
+        stats,
+    )
+
+
 def audit_ci_flags_gate(policy: Dict[str, Any]) -> Tuple[bool, str, List[str]]:
     ci = policy["ci_enforcement"]
     wf_path = ROOT / ci["workflow_file"]
@@ -862,13 +904,13 @@ def audit_ci_flags_gate(policy: Dict[str, Any]) -> Tuple[bool, str, List[str]]:
 
     for snip in ci["required_workflow_snippets"]:
         ok = snip in wf_txt
-        records.append(f"S6_CI|{ci['workflow_file']}|{snip}|{1 if ok else 0}")
+        records.append(f"S7_CI|{ci['workflow_file']}|{snip}|{1 if ok else 0}")
         if not ok:
             errors.append(f"{ci['workflow_file']} missing safety lock: {snip}")
 
     for snip in ci["required_cmake_snippets"]:
         ok = snip in cm_txt
-        records.append(f"S6_CI|{ci['cmake_file']}|{snip}|{1 if ok else 0}")
+        records.append(f"S7_CI|{ci['cmake_file']}|{snip}|{1 if ok else 0}")
         if not ok:
             errors.append(f"{ci['cmake_file']} missing safety lock: {snip}")
 
@@ -879,7 +921,7 @@ def audit_ci_flags_gate(policy: Dict[str, Any]) -> Tuple[bool, str, List[str]]:
 
 
 # ---------------------------------------------------------------------------
-# 6/6 Adversarial Negative Traps (proving every language detector fires live)
+# 7/7 Adversarial Negative Traps (proving every language detector fires live)
 # ---------------------------------------------------------------------------
 
 
@@ -956,11 +998,20 @@ def run_adversarial_traps(policy: Dict[str, Any]) -> Tuple[bool, str, List[str]]
     t6_ok = any(v.startswith("ffi_ceiling:") for v in t6_v1) and any(v == "token:unsafeBitCast" for v in t6_v2)
     traps.append(("T6_SWIFT_FFI_CEILING", t6_ok))
 
+    # Trap 7: Java 21 sun.misc.Unsafe, native JNI, System.loadLibrary + clean string negative control
+    j_bad_src = 'import sun.misc.Unsafe;\nclass Bad { native void f(); void g() { System.loadLibrary("x"); } }\n'
+    j_clean_src = 'class Ok { String s = "sun.misc.Unsafe native System.loadLibrary"; }\n'
+    t7_ok = (
+        len(scan_java_source(j_bad_src, langs["java21"])) >= 3
+        and len(scan_java_source(j_clean_src, langs["java21"])) == 0
+    )
+    traps.append(("T7_JAVA", t7_ok))
+
     records = [f"TRAP|{tid}|{1 if ok else 0}" for tid, ok in traps]
     failed = [tid for tid, ok in traps if not ok]
     if failed:
         return False, f"Adversarial safety traps missed: {failed}", records
-    return True, f"{len(traps)}/{len(traps)} adversarial negative traps caught (Rust/Lean/Python/C++20/Swift-Pure/Swift-FFI)", records
+    return True, f"{len(traps)}/{len(traps)} adversarial negative traps caught (Rust/Lean/Python/C++20/Swift-Pure/Swift-FFI/Java21)", records
 
 
 # ---------------------------------------------------------------------------
@@ -979,10 +1030,11 @@ def render_safety_ledger_md(
     p_st = stats["python"]
     c_st = stats["cpp20"]
     s_st = stats["swift6"]
+    j_st = stats["java21"]
     ffi_allow = langs["swift6"]["ffi_interop_allowlist"]
 
     lines: List[str] = [
-        "# Morpheus Five-Language Forbid-Unsafe-Code Ledger (`CI-16`)",
+        "# Morpheus Six-Language Forbid-Unsafe-Code Ledger (`CI-16`)",
         "",
         "> **Auto-generated from [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json)** by [`tests/unsafe_audit.py`](tests/unsafe_audit.py) and zero-crate Pure Rust [`tests/safety_rust/`](tests/safety_rust/). Do not hand-edit — regenerate via `--write-md` and verify byte-exact parity in `CI-16`.",
         "",
@@ -990,7 +1042,7 @@ def render_safety_ledger_md(
         f"- **Policy SHA-256:** `{policy_sha}`",
         f"- **Keyed SplitMix64 Seam Seed:** `{policy['seed_hex']}`",
         "",
-        "## 1. Five-Language Safety Enforcement Matrix",
+        "## 1. Six-Language Safety Enforcement Matrix",
         "",
         "| Gate | Language | Scope Audited | Compiler / Runtime Hard Lock | Static & Semantic Violations | Status |",
         "| :--- | :--- | :--- | :--- | :---: | :---: |",
@@ -1001,7 +1053,7 @@ def render_safety_ledger_md(
         ),
         (
             f"| `S2_LEAN` | {langs['lean4']['label']} | `{l_st['projects']}` projects, `{l_st['files']}` `.lean` files (`{l_st['challenge_surfaces']}` Palomar Challenge) | "
-            "`lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + 3-kernel Palomar Comparator | "
+            "`lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + `Lean.Meta` anti-vacuity + 3-kernel Palomar Comparator | "
             f"`{l_st['violations']}` | **PASS** |"
         ),
         (
@@ -1010,7 +1062,7 @@ def render_safety_ledger_md(
             f"`{p_st['violations']}` | **PASS** |"
         ),
         (
-            f"| `S4_CPP` | {langs['cpp20']['label']} | `{c_st['files']}` `.cpp`/`.hpp` files (`9` freestanding FENV + `ErgenticsCXX`) | "
+            f"| `S4_CPP` | {langs['cpp20']['label']} | `{c_st['files']}` `.cpp`/`.hpp` files (`10` freestanding FENV + `ErgenticsCXX`) | "
             "`g++` & `clang++` `-Wall -Wextra -Werror -Wcast-qual -Wformat=2 -fno-strict-aliasing` + live `g++` UBSan (`-fsanitize=undefined -fno-sanitize-recover=all`) + `nm -u` zero-heap | "
             f"`{c_st['violations']}` | **PASS** |"
         ),
@@ -1018,6 +1070,11 @@ def render_safety_ledger_md(
             f"| `S5_SWIFT` | {langs['swift6']['label']} | `{s_st['pure_files']}` Pure Swift files + `{s_st['ffi_files']}` isolated Lane-3 C++ ABI files | "
             "`swiftc -strict-memory-safety -Werror StrictMemorySafety` (`SE-0458`) + non-expanding FFI ceiling | "
             f"`{s_st['violations']}` | **PASS** |"
+        ),
+        (
+            f"| `S6_JAVA` | {langs['java21']['label']} | `{j_st['files']}` Pure Java 21 `.java` file(s) (`tests/correspondence_java/` Apache Maven POM) | "
+            "`javac --release 21 -Xlint:all -Werror` + zero `sun.misc.Unsafe`/`java.lang.foreign`/`native`/`loadLibrary`/`setAccessible` | "
+            f"`{j_st['violations']}` | **PASS** |"
         ),
         "",
         "## 2. Explicit Non-Expanding Legacy & FFI Boundary Locks",
@@ -1036,7 +1093,7 @@ def render_safety_ledger_md(
     lines.extend(
         [
             "",
-            "## 3. Adversarial Negative Controls (`6/6` Verified Live)",
+            "## 3. Adversarial Negative Controls (`7/7` Verified Live)",
             "",
             "- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, external crate dependency, and missing `[lints.rust]` (plus clean string-literal negative control).",
             "- `T2_LEAN`: Injects `@[implemented_by]`, `unsafe def`, `partial def`, and `axiom` (plus clean `IO.println` string-literal negative control).",
@@ -1044,6 +1101,7 @@ def render_safety_ledger_md(
             "- `T4_CPP`: Injects `reinterpret_cast`, `std::sprintf`, `malloc`, and `goto` (plus clean C++ string-literal negative control).",
             "- `T5_SWIFT_PURE`: Injects `nonisolated(unsafe)`, `withUnsafeMutableBufferPointer`, `unsafeBitCast`, `fputs(..., stderr)`, `try!`, and `as!` in Pure Swift.",
             "- `T6_SWIFT_FFI_CEILING`: Injects `unsafeBitCast` and a `16`-call `withUnsafeBufferPointer` overflow (`> 15` ceiling) inside Lane-3 `TripleCheck.swift`.",
+            "- `T7_JAVA`: Injects `sun.misc.Unsafe`, `native` JNI declaration, and `System.loadLibrary(...)` (plus clean Java string-literal negative control).",
             "",
         ]
     )
@@ -1098,10 +1156,11 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
     ok_p, msg_p, rec_p, st_p = audit_python_gate(all_files, policy["languages"]["python"])
     ok_c, msg_c, rec_c, st_c = audit_cpp_gate(all_files, policy["languages"]["cpp20"])
     ok_s, msg_s, rec_s, st_s = audit_swift_gate(all_files, policy["languages"]["swift6"])
+    ok_j, msg_j, rec_j, st_j = audit_java_gate(all_files, policy["languages"]["java21"])
     ok_ci, msg_ci, rec_ci = audit_ci_flags_gate(policy)
     ok_t, msg_t, rec_t = run_adversarial_traps(policy)
 
-    stats = {"rust": st_r, "lean4": st_l, "python": st_p, "cpp20": st_c, "swift6": st_s}
+    stats = {"rust": st_r, "lean4": st_l, "python": st_p, "cpp20": st_c, "swift6": st_s, "java21": st_j}
     ok_m, msg_m, _ = audit_manifest_and_ledger(policy, stats, check_md_file=check_md_file)
 
     gates = [
@@ -1110,12 +1169,13 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
         ("S3_PYTHON", ok_p, msg_p),
         ("S4_CPP", ok_c, msg_c),
         ("S5_SWIFT", ok_s, msg_s),
-        ("S6_CI_FLAGS", ok_ci, msg_ci),
-        ("S7_LEDGER_PARITY", ok_m, msg_m),
-        ("TRAPS_6", ok_t, msg_t),
+        ("S6_JAVA", ok_j, msg_j),
+        ("S7_CI_FLAGS", ok_ci, msg_ci),
+        ("S8_LEDGER_PARITY", ok_m, msg_m),
+        ("TRAPS_7", ok_t, msg_t),
     ]
 
-    all_records = sorted(rec_r + rec_l + rec_p + rec_c + rec_s + rec_ci + rec_t)
+    all_records = sorted(rec_r + rec_l + rec_p + rec_c + rec_s + rec_j + rec_ci + rec_t)
     xor_d, fnv_d, order_inv = compute_seam_seal(all_records, seed)
 
     if verbose:
@@ -1127,10 +1187,10 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
         failed.append("SEAM: SplitMix64 XOR order-invariance check failed")
 
     summary = (
-        f"5-language zero-unsafe verified (Rust={st_r['crates']}c/{st_r['files']}f, "
+        f"6-language zero-unsafe verified (Rust={st_r['crates']}c/{st_r['files']}f, "
         f"Lean={st_l['projects']}p/{st_l['files']}f, Py={st_p['maintained_files']}f, "
-        f"C++20={st_c['files']}f, Swift={st_s['pure_files']}p+{st_s['ffi_files']}ffi; "
-        f"6/6 traps; {len(all_records)} records; xor=0x{xor_d:016x} fnv=0x{fnv_d:016x})"
+        f"C++20={st_c['files']}f, Swift={st_s['pure_files']}p+{st_s['ffi_files']}ffi, "
+        f"Java21={st_j['files']}f; 7/7 traps; {len(all_records)} records; xor=0x{xor_d:016x} fnv=0x{fnv_d:016x})"
     )
     if failed:
         return False, "; ".join(failed[:5])
@@ -1138,8 +1198,8 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
 
 
 def main(argv: List[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Morpheus Five-Language Forbid-Unsafe-Code Auditor (CI-16)")
-    parser.add_argument("--self-test", action="store_true", help="Run all S1-S7 gates & 6/6 adversarial traps")
+    parser = argparse.ArgumentParser(description="Morpheus Six-Language Forbid-Unsafe-Code Auditor (CI-16)")
+    parser.add_argument("--self-test", action="store_true", help="Run all S1-S8 gates & 7/7 adversarial traps")
     parser.add_argument("--emit-md", action="store_true", help="Emit deterministic SAFETY_LEDGER.md to stdout")
     parser.add_argument("--write-md", action="store_true", help="Write deterministic SAFETY_LEDGER.md to disk")
     args = parser.parse_args(argv)
@@ -1152,7 +1212,8 @@ def main(argv: List[str] | None = None) -> int:
         _, _, _, st_p = audit_python_gate(all_files, policy["languages"]["python"])
         _, _, _, st_c = audit_cpp_gate(all_files, policy["languages"]["cpp20"])
         _, _, _, st_s = audit_swift_gate(all_files, policy["languages"]["swift6"])
-        stats = {"rust": st_r, "lean4": st_l, "python": st_p, "cpp20": st_c, "swift6": st_s}
+        _, _, _, st_j = audit_java_gate(all_files, policy["languages"]["java21"])
+        stats = {"rust": st_r, "lean4": st_l, "python": st_p, "cpp20": st_c, "swift6": st_s, "java21": st_j}
         rendered = render_safety_ledger_md(policy, stats, sha256_file(POLICY_PATH))
         if args.write_md:
             LEDGER_MD_PATH.write_text(rendered, encoding="utf-8")
