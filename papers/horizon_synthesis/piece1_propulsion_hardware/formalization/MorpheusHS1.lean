@@ -5,6 +5,7 @@ public import MorpheusHS1.HopfHolonomy
 public import MorpheusHS1.KineticWallG1
 public import MorpheusHS1.SafePerigeeK9AndSO3
 public import MorpheusHS1.MechanicalHubG4
+public import MorpheusHS1.OrbitalWorkBridge
 
 @[expose] public section
 

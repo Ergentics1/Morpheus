@@ -54,6 +54,11 @@ Geoffrey~A. Landis, \emph{Reactionless propulsion using tethers}, Vision-21:
 \bysame, \emph{Reactionless orbital propulsion using tether deployment}, Acta
   Astronautica \textbf{26} (1992), no.~5, 307--312.
 
+\bibitem{littlejohn1997}
+Robert~G. Littlejohn and Matthias Reinsch, \emph{Gauge fields in the separation
+  of rotations and internal motions in the $n$-body problem}, Reviews of Modern
+  Physics \textbf{69} (1997), no.~1, 213--275.
+
 \bibitem{makino2003}
 Kyoko Makino and Martin Berz, \emph{Taylor models and other validated
   functional inclusion methods}, International Journal of Pure and Applied
@@ -68,6 +73,14 @@ Manuel Martinez-Sanchez and Sarah~A. Gavit, \emph{Orbital modifications using
 Richard Montgomery, \emph{Gauge theory of the falling cat}, Dynamics and
   Control of Mechanical Systems, Fields Institute Communications, vol.~1,
   American Mathematical Society, 1993, pp.~193--218.
+
+\bibitem{montgomery1996}
+\bysame, \emph{The geometric phase of the three-body problem}, Nonlinearity
+  \textbf{9} (1996), no.~5, 1341--1360.
+
+\bibitem{montgomery2015}
+\bysame, \emph{The three-body problem and the shape sphere}, The American
+  Mathematical Monthly \textbf{122} (2015), no.~4, 299--321.
 
 \bibitem{moore1966}
 Ramon~E. Moore, \emph{Interval analysis}, Prentice-Hall, 1966.

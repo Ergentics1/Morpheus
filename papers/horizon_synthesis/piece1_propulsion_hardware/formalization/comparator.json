@@ -26,7 +26,10 @@
     "MorpheusHS1Challenge.dynamical_noether_and_plane_lock",
     "MorpheusHS1Challenge.theorem_g4_universal_dimensional_cancellation",
     "MorpheusHS1Challenge.theorem_g4_exact_floor_and_mechanical_bypass",
-    "MorpheusHS1Challenge.theorem_g4_universal_all_orbit_minimum"
+    "MorpheusHS1Challenge.theorem_g4_universal_all_orbit_minimum",
+    "MorpheusHS1Challenge.orbital_work_energy_and_angmom_rates",
+    "MorpheusHS1Challenge.maccullagh_planar_components_and_stroke_orbital_change",
+    "MorpheusHS1Challenge.dynamical_power_ratio_from_work_integrals"
   ],
   "definition_names": [],
   "permitted_axioms": [

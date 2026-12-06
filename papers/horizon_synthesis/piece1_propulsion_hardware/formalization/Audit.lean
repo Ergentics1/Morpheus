@@ -5,10 +5,10 @@ public import MorpheusHS1
 /-!
 # Morpheus Horizon Synthesis Piece I (`HS-I`) — Kernel Axiom Audit (`Audit.lean`)
 
-Runs `#print axioms` on every exported theorem across all five `MorpheusHS1` Mathlib4
+Runs `#print axioms` on every exported theorem across all six `MorpheusHS1` Mathlib4
 modules (`TidalCancellation`, `HopfHolonomy`, `KineticWallG1`, `SafePerigeeK9AndSO3`,
-`MechanicalHubG4`) so `lake build` and CI confirm zero `sorryAx`, zero
-`Lean.ofReduceBool`, and zero custom axioms.
+`MechanicalHubG4`, `OrbitalWorkBridge`) so `lake build` and CI confirm zero `sorryAx`,
+zero `Lean.ofReduceBool`, and zero custom axioms.
 
 License: MIT.
 -/
@@ -47,3 +47,8 @@ License: MIT.
 #print axioms MorpheusHS1.MechanicalHubG4.theorem_g4_universal_dimensional_cancellation
 #print axioms MorpheusHS1.MechanicalHubG4.theorem_g4_exact_floor_and_mechanical_bypass
 #print axioms MorpheusHS1.MechanicalHubG4.theorem_g4_universal_all_orbit_minimum
+
+-- Pillar 6: End-to-End Dynamical Orbital-Work Bridge & Power-Model Derivation (NEG-E21)
+#print axioms MorpheusHS1.OrbitalWorkBridge.orbital_work_energy_and_angmom_rates
+#print axioms MorpheusHS1.OrbitalWorkBridge.maccullagh_planar_components_and_stroke_orbital_change
+#print axioms MorpheusHS1.OrbitalWorkBridge.dynamical_power_ratio_from_work_integrals
