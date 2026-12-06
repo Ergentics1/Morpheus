@@ -379,6 +379,40 @@ int main() {
     }
     expect(seam_fuzz_ok, "CI-16 Fuzz 12d: 500-trial Correspondence & P->R->D Seam OOD/NaN fuzz sweep");
 
+    // 12e. Adversarial FFI Crash-Ceiling, size_t Wraparound, Bounded C-String & INT64_MIN UB Controls.
+    const std::size_t wrap_dim = (std::size_t{1} << 32) + 1U;
+    double dummy_mat[4] = {1.0, 0.0, 0.0, 1.0};
+    double dummy_err = 0.0;
+    const MatrixInvariantReport pd_wrap = check_symmetric_pd(dummy_mat, wrap_dim, 1e-12, 1e-12);
+    const MatrixInvariantReport pd_cap = check_symmetric_pd(dummy_mat, MAX_FFI_MATRIX_DIM + 1U, 1e-12, 1e-12);
+    const MatrixInvariantReport psd_wrap = check_symmetric_psd_nullity(dummy_mat, wrap_dim, 0, 1e-12, 1e-9);
+    const bool herm_wrap = check_hermitian_complex(dummy_mat, wrap_dim, 1e-12, &dummy_err);
+    const ConservationReport simp_cap = check_probability_simplex(dummy_mat, MAX_FFI_ELEMS + 1U, 1e-12);
+    const int64_t dummy_counts[2] = {1, 2};
+    const ExactConservationReport cons_cap = check_exact_integer_conservation(dummy_counts, MAX_FFI_ELEMS + 1U, 3);
+    const Rung1CalibrationReport cal_cap = evaluate_discrete_gaussian_calibration(dummy_mat, MAX_FFI_ELEMS + 1U, 0, 1.0);
+    const SummationSweepResult sum_cap = run_summation_sweep(dummy_mat, MAX_FFI_ELEMS + 1U);
+    const bool fin_cap = all_finite_f64(dummy_mat, MAX_FFI_ELEMS + 1U);
+    const uint64_t cstr_null = fnv1a_64_cstr(nullptr);
+    const uint64_t bytes_cap = fnv1a_64_bytes(nullptr, MAX_FFI_ELEMS + 1U);
+    const int64_t gcd_min = gcd_i64(std::numeric_limits<int64_t>::min(), 4);
+    const int64_t gcd_min2 = gcd_i64(std::numeric_limits<int64_t>::min(), std::numeric_limits<int64_t>::min());
+    const bool ffi_ceilings_ok =
+        (pd_wrap.code == INV_OUT_OF_DOMAIN) &&
+        (pd_cap.code == INV_OUT_OF_DOMAIN) &&
+        (psd_wrap.code == INV_OUT_OF_DOMAIN) &&
+        (!herm_wrap && std::isnan(dummy_err)) &&
+        (simp_cap.code == INV_OUT_OF_DOMAIN) &&
+        (cons_cap.code == INV_OUT_OF_DOMAIN) &&
+        (cal_cap.code == INV_OUT_OF_DOMAIN) &&
+        (!sum_cap.all_finite) &&
+        (!fin_cap) &&
+        (cstr_null == fnv1a_64_view(std::string_view{})) &&
+        (bytes_cap == fnv1a_64_bytes(std::span<const uint8_t>{})) &&
+        (gcd_min == 4) &&
+        (gcd_min2 == std::numeric_limits<int64_t>::max());
+    expect(ffi_ceilings_ok, "CI-16 Fuzz 12e: L1 FFI crash ceilings (size_t wrap, dim/len caps, null/bounded cstr, INT64_MIN UB-free)");
+
     std::printf("=== Lane 1 C++20 Result: %s ===\n", g_failed == 0 ? "ALL PASS" : "FAILURES");
     return g_failed == 0 ? 0 : 1;
 }

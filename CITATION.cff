@@ -4,7 +4,7 @@ message: "To cite the Morpheus repository (code, formal proofs, and multi-paper 
 title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#15)"
 authors:
   - name: "Ergentics"
-version: "1.7.7"
+version: "1.7.8"
 date-released: "2026-12-06"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"
@@ -29,30 +29,35 @@ abstract: >-
   verification suite by Ergentics (Open Sourced Living), dual-licensed under
   MIT OR Apache-2.0 (code) and CC-BY-4.0 (papers/data), enforcing strict
   Code-vs-Data separation, ADPIE verification, preserved negative-result
-  ledgers (107 logged negatives), six-language Correspondence Principle
-  error-bound verification (CI-15), seven-language forbid-unsafe-code &
-  zero-unsafe paper formatting enforcement (CI-16 + Apache-2.0 Proof OS
-  lattice/), live Lean.Meta semantic, anti-vacuity & transitive cone-purity
-  proof-term auditing (Gate F8), and independent zero-shared-cache
-  cross-verification across Pure Python 3.12 (134 gates), zero-crate Pure
-  Rust (22 crates), dual-compiler freestanding hardware-FENV C++20 (g++
-  ASan+UBSan and clang++, 11 freestanding zero-heap oracles),
-  zero-dependency Pure Java 21 / Apache Maven JVM (StrictMath + BigInteger),
-  Pure Swift 6.4 strict-memory-safety, and live kernel-compiled Lean 4.36.0
-  (18 zero-Mathlib core projects with 376 theorems plus 3 isolated Mathlib4
+  ledgers (108 logged negatives), six-language Correspondence Principle
+  error-bound verification (CI-15), seven-language forbid-unsafe-code,
+  crash-hardened FFI ceilings, warnings-as-errors across every compiler/CI
+  plane, and zero-unsafe TeX/PDF/Typst paper formatting enforcement (CI-16 +
+  Apache-2.0 Proof OS lattice/), live Lean.Meta semantic, anti-vacuity &
+  transitive cone-purity proof-term auditing (Gate F8), and independent
+  zero-shared-cache cross-verification across Pure Python 3.12 (-W error,
+  134 gates), zero-crate Pure Rust (22 crates, -F unsafe_code -D warnings),
+  dual-compiler freestanding hardware-FENV C++20 (g++ ASan+UBSan and
+  clang++ -Werror, 11 freestanding zero-heap oracles), zero-dependency Pure
+  Java 21 / Apache Maven JVM (StrictMath + BigInteger, -Xlint:all -Werror),
+  Pure Swift 6.4 (-warnings-as-errors -strict-memory-safety), and live
+  kernel-compiled Lean 4.36.0 (21/21 projects with -DwarningAsError=true:
+  18 zero-Mathlib core projects with 376 theorems plus 3 isolated Mathlib4
   v4.36.0 + 3-kernel Palomar companion packages covering Paper #15
   PALOMAR-2026-12-03-000102 with 127 audited declarations, Paper #08 PC-II
   PALOMAR-2026-12-04-000029 with 73 audited declarations, and Horizon
   Synthesis Piece I with 30 audited declarations across modular <=1,250-line
   files; 606 audited, 0 sorryAx).
-  Through Release v1.7.7, Morpheus spans 15 papers (12 canonical AMS LaTeX
+  Through Release v1.7.8, Morpheus spans 15 papers (12 canonical AMS LaTeX
   monographs): Prime Cadences (Paper #01, hexagon:2611.01373v1), Horizon
   Synthesis Pieces I-III (WP 030-WP 035 orbital holonomy, CRTBP manifolds,
   and null-cone/Hagedorn quantum gravity, with Piece I graduated at v1.7.0,
   pre-Palomar hardened at v1.7.1, Palomar Round-2/3/4/5 upgraded at
-  v1.7.2-v1.7.5, Hexagon Math preprint-finalized at v1.7.6, and hardened at
-  v1.7.7 with zero-unsafe PDF-1.4/dual-engine formatting, Gate D5/C7
-  3-plane differential controls, and Apache-2.0 Proof OS strict attestation),
+  v1.7.2-v1.7.5, Hexagon Math preprint-finalized at v1.7.6, hardened at
+  v1.7.7 with zero-unsafe PDF-1.4/dual-engine formatting and Gate D5/C7
+  differential controls, and finalized at v1.7.8 with zero-warning /
+  zero-ISO-32000-1-duplicate-key PDF output plus a live-JSON-bound
+  deterministic Typst companion attested by Apache-2.0 lattice/),
   Paper #14 (The Euler-Mascheroni Frontier, hexagon:2612.00134v2,
   10.5281/zenodo.24729152), and the complete arithmetic Shimura and degree-8
   Nauru free-core closure sequence (Papers PC-II through PC-VIII, including
@@ -66,8 +71,8 @@ identifiers:
     value: "10.5281/zenodo.24727553"
     description: "Morpheus repository archive (Code, Data, and Formal Proofs)"
   - type: url
-    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.7"
-    description: "Immutable GitHub Release v1.7.7 (37 verified assets)"
+    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.8"
+    description: "Immutable GitHub Release v1.7.8 (37 verified assets)"
   - type: url
     value: "https://hexagonmath.org/2611.01373v1"
     description: "Paper #01 (Prime Cadences) published preprint on Hexagon Math"

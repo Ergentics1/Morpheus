@@ -48,8 +48,8 @@ jobs:
           MODE="create"
           CHECKOUT_REF="refs/tags/$TAG"
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft,targetCommitish > /tmp/rel.json 2>/dev/null; then
-            IS_DRAFT="$(python3 -c 'import json; print(str(json.load(open("/tmp/rel.json"))["isDraft"]).lower())')"
-            TARGET_COMMITISH="$(python3 -c 'import json; print(json.load(open("/tmp/rel.json"))["targetCommitish"])')"
+            IS_DRAFT="$(python3 -W error -c 'import json, pathlib; print(str(json.loads(pathlib.Path("/tmp/rel.json").read_text())["isDraft"]).lower())')"
+            TARGET_COMMITISH="$(python3 -W error -c 'import json, pathlib; print(json.loads(pathlib.Path("/tmp/rel.json").read_text())["targetCommitish"])')"
             if [[ "$IS_DRAFT" == "true" ]]; then
               MODE="draft"
               CHECKOUT_REF="$TARGET_COMMITISH"
@@ -112,7 +112,7 @@ jobs:
             test -f "$f"
           done
 
-          python3 - <<'PY'
+          python3 -W error - <<'PY'
           import pathlib, re, sys, tarfile
 
           pdfs = [
@@ -164,7 +164,7 @@ jobs:
           for f in "${PDFS[@]}" "${TARS[@]}"; do
             cp "$f" "release-assets/$(basename "$f")"
           done
-          python3 tests/build_hexagon_bundles.py --out-dir release-assets --verify
+          python3 -W error tests/build_hexagon_bundles.py --out-dir release-assets --verify
           (cd release-assets && sha256sum *.pdf *.tar.gz *.zip > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
 
           if [[ "$MODE" == "draft" ]]; then
@@ -176,7 +176,7 @@ jobs:
               --clobber
             gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false
           else
-            python3 - <<'PY'
+            python3 -W error - <<'PY'
           import os, pathlib, re
 
           tag = os.environ["TAG"]

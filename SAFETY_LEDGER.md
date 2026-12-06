@@ -3,7 +3,7 @@
 > **Auto-generated from [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json)** by [`tests/unsafe_audit.py`](tests/unsafe_audit.py) and zero-crate Pure Rust [`tests/safety_rust/`](tests/safety_rust/), cross-checked against Lean 4.36.0 [`tests/safety_lean/`](tests/safety_lean/), dual-compiler C++20 [`tests/safety_cpp/safety_oracle.cpp`](tests/safety_cpp/safety_oracle.cpp), and Apache-2.0 [`lattice/`](lattice/). Do not hand-edit — regenerate via `--write-md` and verify byte-exact parity in `CI-16`.
 
 - **Policy ID:** `MORPHEUS-FORBID-UNSAFE-7PLANE` (`schema_version 1.3.0`)
-- **Policy SHA-256:** `9a515162a6fb5deda022088b20ca393861a8117553d91bccee41f3ee5a0b9dbf`
+- **Policy SHA-256:** `3aaaf6c0975324cb8ec0b7da472f6c9af29d900663c07af237a1140eb4ac7c04`
 - **Keyed SplitMix64 Seam Seed:** `0x8750c10520260016`
 - **4-Plane Security Lattice Digest:** `xor=0xf0347f820963301c`, `fnv=0x79da1ec063e2de76` (seed `0x4d4f52504c415431`)
 
@@ -18,7 +18,7 @@
 | `S5_SWIFT` | Swift 6.4 (SE-0458 Strict Memory Safety + Isolated C++ ABI Boundary) | `13` Pure Swift files + `4` isolated Lane-3 C++ ABI files | `swiftc -strict-memory-safety -Werror StrictMemorySafety` (`SE-0458`) + non-expanding FFI ceiling | `0` | **PASS** |
 | `S6_JAVA` | Java 21 / Apache Maven JVM (StrictMath + BigInteger, Zero-Dep) | `1` Pure Java 21 `.java` file(s) (`tests/correspondence_java/` Apache Maven POM) | `javac --release 21 -Xlint:all -Werror` + zero `sun.misc.Unsafe`/`java.lang.foreign`/`native`/`loadLibrary`/`setAccessible` | `0` | **PASS** |
 | `S7_SHELL` | Shell / Workflows / Makefile (Bash 5.2 + GNU Make) | `5` files (`15` workflow `run:` blocks + `Makefile` + `14` CI/CMake locks) | `bash -n` syntax validity + mandatory `set -euo pipefail` + zero `eval`/`chmod 777`/unpinned `curl\|sh` | `0` | **PASS** |
-| `S8_THREAT_SWEEP` | Credential, Fingerprint, API, Instruction & Prompt-Injection Sweep | `770` repo-wide text/code/LaTeX/workflow files | Zero credential harvesting, host fingerprinting, API key harvesting, Lean `#eval`/`run_cmd`/`IO` meta escapes, Trojan-Source bidi Unicode, or prompt injections | `0` | **PASS** |
+| `S8_THREAT_SWEEP` | Credential, Fingerprint, API, Instruction & Prompt-Injection Sweep | `771` repo-wide text/code/LaTeX/workflow files | Zero credential harvesting, host fingerprinting, API key harvesting, Lean `#eval`/`run_cmd`/`IO` meta escapes, Trojan-Source bidi Unicode, or prompt injections | `0` | **PASS** |
 | `S10_LATTICE_SEAM` | 4-Plane Security Lattice Digest Parity (`L0`–`L4` + `11` Traps) | `5` cross-plane oracle files (Lean 4.36.0, C++20, Apache-2.0 Rust, Python) | Bit-exact 36-record SplitMix64 + FNV-1a-64 lattice seal (`xor=0xf0347f820963301c`, `fnv=0x79da1ec063e2de76`) | `0` | **PASS** |
 
 ## 2. Pointer-Origin & Quarantine Provenance (Why Every Remaining Boundary Exists & How Leakage Is Prevented)

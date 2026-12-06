@@ -130,7 +130,7 @@ double det_lu(std::vector<double> m, std::size_t n) {
 
 int32_t v2_i64(int64_t x) {
     if (x == 0) return 1000000;
-    uint64_t u = (x < 0) ? static_cast<uint64_t>(-x) : static_cast<uint64_t>(x);
+    uint64_t u = (x < 0) ? (0ULL - static_cast<uint64_t>(x)) : static_cast<uint64_t>(x);
     int32_t c = 0;
     while ((u & 1ULL) == 0ULL) {
         u >>= 1ULL;
@@ -179,14 +179,17 @@ int32_t mobius_mu(int32_t n) {
 }
 
 int64_t gcd_i64(int64_t a, int64_t b) {
-    a = (a < 0) ? -a : a;
-    b = (b < 0) ? -b : b;
-    while (b != 0) {
-        int64_t t = a % b;
-        a = b;
-        b = t;
+    uint64_t ua = (a < 0) ? (0ULL - static_cast<uint64_t>(a)) : static_cast<uint64_t>(a);
+    uint64_t ub = (b < 0) ? (0ULL - static_cast<uint64_t>(b)) : static_cast<uint64_t>(b);
+    while (ub != 0ULL) {
+        uint64_t t = ua % ub;
+        ua = ub;
+        ub = t;
     }
-    return a;
+    if (ua > static_cast<uint64_t>(std::numeric_limits<int64_t>::max())) {
+        return std::numeric_limits<int64_t>::max();
+    }
+    return static_cast<int64_t>(ua);
 }
 
 double sum_naive_forward(std::span<const double> xs) {
@@ -256,7 +259,15 @@ bool all_finite_f64(std::span<const double> xs) {
 
 MatrixInvariantReport check_symmetric_pd(std::span<const double> a, std::size_t n, double sym_tol, double pd_tol) {
     MatrixInvariantReport rep{};
-    if (n == 0 || a.size() < n * n) {
+    if (n == 0) {
+        rep.code = INV_EMPTY_INPUT;
+        return rep;
+    }
+    if (n > 1024U) {
+        rep.code = INV_OUT_OF_DOMAIN;
+        return rep;
+    }
+    if (a.size() / n < n) {
         rep.code = INV_EMPTY_INPUT;
         return rep;
     }
@@ -317,7 +328,15 @@ MatrixInvariantReport check_symmetric_psd_nullity(
     std::span<const double> a, std::size_t n, int32_t expected_nullity, double sym_tol, double zero_tol
 ) {
     MatrixInvariantReport rep{};
-    if (n == 0 || a.size() < n * n) {
+    if (n == 0) {
+        rep.code = INV_EMPTY_INPUT;
+        return rep;
+    }
+    if (n > 1024U) {
+        rep.code = INV_OUT_OF_DOMAIN;
+        return rep;
+    }
+    if (a.size() / n < n) {
         rep.code = INV_EMPTY_INPUT;
         return rep;
     }
@@ -375,7 +394,7 @@ MatrixInvariantReport check_symmetric_psd_nullity(
 }
 
 bool check_hermitian_complex(std::span<const double> interleaved, std::size_t n, double tol, double& out_max_err) {
-    if (n == 0 || interleaved.size() < 2 * n * n || !all_finite_f64(interleaved.first(2 * n * n))) {
+    if (n == 0 || n > 1024U || interleaved.size() / 2U / n < n || !all_finite_f64(interleaved.first(2 * n * n))) {
         out_max_err = std::numeric_limits<double>::quiet_NaN();
         return false;
     }
