@@ -140,7 +140,7 @@ FROZEN_BASELINE_SHA256: Dict[str, str] = {
     "papers/wp033_halo_tag_guidance/cleanroom/paper.typ": "0f659f079a459dff2926ce8a81101ecec911a78dc0d302d632e34f6346eb8a47",
     "papers/wp034_null_cone_gravity/cleanroom/paper.typ": "113cf012a95cc52bc2c9565d92d2888e6d1fb8cbb9958df35eb447c6ff7872b3",
     "papers/wp035_tuft_hagedorn_repair/cleanroom/paper.typ": "56152791320c286ff118a0ab6f357b7baf51970015f5c499aca47b8d1ca29fd8",
-    "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf": "727979611b4f2acb6c6f263d768328a679205eb705e89d94fe6cb9603943b140",
+    "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf": "e51841a59a1ed80b18598f820c8618ac1415b2881aecd668d4d7b049d1f5b96a",
     "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf": "c604527415860980630e446644e728ebdea3c1b0dcb99fb183b4a658613f66c8",
     "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf": "51cde9d6a7165237fce25565cacfeeb1bbb895782b980a8748a37a5cef8cff64",
 }

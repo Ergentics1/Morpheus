@@ -8,7 +8,7 @@ project:
     Challenge.lean / Solution.lean (all 30 audited via #print axioms in
     Audit.lean) backing Morpheus Horizon Synthesis Piece I (Shape-Controlled
     Gravitational Propulsion: Hopf Holonomy, J_2 Symmetry Breaking, and
-    Mechanical-Hub Sizing, GitHub Release v1.7.5). Scope qualification: 4/7
+    Mechanical-Hub Sizing, GitHub Release v1.7.6). Scope qualification: 4/7
     canonical AMS LaTeX statements are completely proved in Lean (Proposition
     2.1, Theorem 3.3, Theorem 4.2, Corollary 6.2), and 3/7 are partially
     formalized with their analytic/dynamical cores proved in Lean while
@@ -101,13 +101,13 @@ sources:
       Breaking, and Mechanical-Hub Sizing
     authors:
       - "Ergentics"
-    id: "morpheus:v1.7.5-hs1"
+    id: "morpheus:v1.7.6-hs1"
     type: "preprint"
-    location: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.5"
+    location: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.6"
     relationship: "formalizes"
     note: >-
-      Canonical manuscript published at GitHub Release v1.7.5
-      (https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.5). Completely
+      Canonical manuscript published at GitHub Release v1.7.6
+      (https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.6). Completely
       proves 4/7 canonical AMS LaTeX statements in Lean 4 + Mathlib4
       (Proposition 2.1, Theorem 3.3, Theorem 4.2, Corollary 6.2) and proves the
       analytic / dynamical cores of the remaining 3/7 statements (Proposition
@@ -116,7 +116,7 @@ sources:
       MacCullagh sign flip, Section 5 R_tot 3-cycle orientation, and Corollary
       6.2 proof derivative factor (NEG-W32), closing all 4 Palomar Round-1
       editorial findings (NEG-E19), closing both Palomar Round-2 findings
-      (NEG-E20), closing both Palomar Round-3 findings (NEG-E21), and closing
+      (NEG-E20), closing both Palomar Round-3 findings (NEG-E21), closing
       Palomar Round-4's sole remaining mathematical gap (NEG-E22: Theorem 4.2,
       TrajectoryErrorBound.lean, and PerturbedOrbitGain.lean proving global
       exact 3-body Newtonian existence via IsPicardLindelof, universal
@@ -124,8 +124,10 @@ sources:
       O(delta_p^3) energy/angular-momentum gain error bounds, and explicit
       closed-form positive thresholds L_sm, L_tan > 0 guaranteeing actual
       perturbed-orbit positive gain Delta E_act >= (1/2)*Delta E_pred > 0 and
-      strict semi-major axis growth a_act(T_orb) > a). Classical Stokes'
-      theorem on S^2 for arbitrary non-latitude smooth closed loops and
+      strict semi-major axis growth a_act(T_orb) > a), and explicitly scoping
+      Section 6's parameterized round-trip loss model P_heat = f*P_circ in
+      Remark 6.3 (NEG-E23) for Hexagon Math preprint submission. Classical
+      Stokes' theorem on S^2 for arbitrary non-latitude smooth closed loops and
       numerical ODE / hardware / RCT compute planes (5-orbit planar 4-body RK4,
       5-orbit 3D oblate J_2 RK4 with L=0 control, WGS84 mission tables, Zylon
       tether sizing, and 1,600-trial keyed SplitMix64 RCT) remain explicitly
@@ -413,8 +415,8 @@ review:
     - "Ergentics"
   notes: >-
     Every Challenge.lean statement audited line-by-line against Horizon Synthesis
-    Piece I (GitHub Release v1.7.5), Palomar Round-1 through Round-4 automated
-    editorial reviews (NEG-E19, NEG-E20, NEG-E21, NEG-E22), and
+    Piece I (GitHub Release v1.7.6), Palomar Round-1 through Round-5 automated
+    editorial reviews (NEG-E19, NEG-E20, NEG-E21, NEG-E22, NEG-E23), and
     FORMALIZATION_LEDGER.md; continuously verified in GitHub Actions via CI-7,
     CI-14 (live Lean.collectAxioms + Gate F8 Lean.Meta anti-vacuity + automated
     NEG-E17/E19/E20 P7-P9 claim-vs-type guards in Python and Pure Rust), CI-15

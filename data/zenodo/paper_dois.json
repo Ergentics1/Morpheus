@@ -6,7 +6,7 @@
   "morpheus_repo_archive": {
     "github_repo": "Ergentics1/Morpheus",
     "github_url": "https://github.com/Ergentics1/Morpheus",
-    "latest_release_tag": "v1.7.5",
+    "latest_release_tag": "v1.7.6",
     "version_doi": "10.5281/zenodo.24727553",
     "concept_doi": null,
     "resource_type": "software"
@@ -51,8 +51,8 @@
       "paper_id": "Horizon Synthesis Piece I (WP 030 + WP 031)",
       "title": "Shape-Controlled Gravitational Propulsion: Hopf Holonomy, J_2 Symmetry Breaking, and Mechanical-Hub Sizing",
       "author": "Ergentics",
-      "version": "1.7.5",
-      "publication_date": "2026-12-05",
+      "version": "1.7.6",
+      "publication_date": "2026-12-06",
       "msc_2020": "Primary 70F15, 70E15; Secondary 70G45, 70K65, 70Q05, 68V15",
       "keywords": [
         "gravitational swinging",
