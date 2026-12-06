@@ -4,7 +4,13 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
-*(No unreleased changes beyond `v1.7.5`.)*
+*(No unreleased changes beyond `v1.7.6`.)*
+
+## [1.7.6] - 2026-12-06
+
+### Finalized for Hexagon Math Preprint Submission — Horizon Synthesis Piece I (`HS-I`) Code/Formalization Disclosure, Section 6 Scope Boundary, & [`NEG-E23`](NEGATIVES.md)
+- **Preserved Negative [`NEG-E23`](NEGATIVES.md) (`107` Total Negatives) & Transparent Section 6 Scope Qualification:** Logged Palomar Registry Submission #5 automated editorial review (`v1.7.5` commit `0240b594499202eeb2c2e4c9271e1a4407e1acc4`, `2026-12-06`) — which endorsed the celestial-mechanics significance of Theorem 4.2's one-orbit perturbed trajectory and gain bounds while noting that Section 6's Theorem G4 / Corollary 6.2 certify the $> 9.3215\times$ floor under a parameterized round-trip loss model $P_{\mathrm{heat}} = f\,P_{\mathrm{circ}}$ ($f_{\mathrm{elec}} = 37/110$ at $k = 2$) rather than microscopic actuator equations — directly in [`NEGATIVES.md`](NEGATIVES.md), **Remark 6.3 (`\label{rem:G4_scope}`)**, the abstract (*"under a parameterized round-trip loss model"*, strictly `<= 250` words per `POLICY.md §5.7`), and Appendix A, deferring microscopic actuator-dynamics formalization cleanly to post-Hexagon follow-up work.
+- **Hexagon Math Preprint Finalization ([`piece1_propulsion_hardware.tex`](papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.tex), [`references.bib`](papers/horizon_synthesis/piece1_propulsion_hardware/paper/references.bib), [`piece1_propulsion_hardware.md`](papers/horizon_synthesis/piece1_propulsion_hardware/piece1_propulsion_hardware.md)):** Added the clickable **`Code, Data, Mathlib4 Formalization, and AI Disclosure`** subsection matching Hexagon-published Papers #08 & #15 (linking the Morpheus repository, `HS-I` workspace, `30/30`-theorem 3-kernel Mathlib4 companion `formalization/`, `FORMALIZATION_LEDGER.md`, `NEGATIVES.md`, and repository archive DOI `10.5281/zenodo.24727553`, alongside sole-human-author AI disclosure), added `doi = {10.1145/3372885.3373824}` on `mathlib2020`, rebuilt the zero-warning/zero-overfull `20 pp` AMS PDF (`SHA-256: e51841a59a1e...`, preserving `v1.7.5` `727979611b4f...` in `PROVENANCE.md`), neutral `0/0` arXiv bundle (`13c5df3cde76...`), and compile-verified `12/12` deterministic zero-`.bbl` Hexagon `.zip`s (`pdflatex+bibtex` clean). Zero Lean proof files modified (`30/30` 3-kernel Palomar theorems unchanged); all `13/13` frozen baselines and verbatim MIT root `LICENSE` preserved untouched.
 
 ## [1.7.5] - 2026-12-05
 
