@@ -33,7 +33,7 @@ jobs:
           python3 tests/build_hexagon_bundles.py --self-test
           python3 tests/zenodo_paper_publisher.py --self-test
           python3 tests/formalization_audit.py --self-test
-          python3 tests/palomar_audit.py --self-test
+          python3 tests/palomar_audit.py --self-test --compare-platforms
           python3 tests/correspondence_audit.py --self-test
           python3 tests/unsafe_audit.py --self-test
 
@@ -155,10 +155,10 @@ jobs:
           echo "=== cargo run --release (CI-16 Five-Language Forbid-Unsafe-Code Pure-Rust Auditor) ==="
           cargo run --release --manifest-path tests/safety_rust/Cargo.toml -- --self-test | tee /tmp/safe_rust.out
 
-      - name: Build, test, zero-heap audit, live UBSan & cross-plane seam verify C++20 (g++ & clang++, hardened flags)
+      - name: Build, test, zero-heap audit, live ASan+UBSan & cross-plane seam verify C++20 (g++ & clang++, hardened flags)
         run: |
           set -euo pipefail
-          CXX_SAFE_FLAGS="-O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror -Wcast-qual -Wformat=2 -fno-strict-aliasing"
+          CXX_SAFE_FLAGS="-O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror -Wshadow -Wcast-qual -Wformat=2 -Wformat-security -Wnull-dereference -Wundef -fno-strict-aliasing -fstack-protector-strong -D_FORTIFY_SOURCE=2"
           echo "=== ErgenticsCXX (g++) ==="
           cmake -S swiftpp -B /tmp/ergentics-cxx-gxx -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++
           cmake --build /tmp/ergentics-cxx-gxx --parallel
@@ -167,10 +167,10 @@ jobs:
           cmake -S swiftpp -B /tmp/ergentics-cxx-clang -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++
           cmake --build /tmp/ergentics-cxx-clang --parallel
           ctest --test-dir /tmp/ergentics-cxx-clang --output-on-failure
-          echo "=== ErgenticsCXX (g++ live UBSan) ==="
+          echo "=== ErgenticsCXX (g++ live ASan + UBSan + 2,500-trial SplitMix64 fuzz) ==="
           cmake -S swiftpp -B /tmp/ergentics-cxx-ubsan -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++ \
-            -DCMAKE_CXX_FLAGS="-fsanitize=undefined -fno-sanitize-recover=all" \
-            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=undefined"
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
           cmake --build /tmp/ergentics-cxx-ubsan --parallel
           ctest --test-dir /tmp/ergentics-cxx-ubsan --output-on-failure
 
@@ -200,7 +200,7 @@ jobs:
             "corr:tests/correspondence_cpp/correspondence_fenv.cpp"; do
             name="${spec%%:*}"
             src="${spec#*:}"
-            echo "=== ${name} Freestanding C++20 Hardware FENV Oracle (g++ & clang++ & live UBSan) ==="
+            echo "=== ${name} Freestanding C++20 Hardware FENV Oracle (g++ & clang++ & live Sanitizer) ==="
             g++ $CXX_SAFE_FLAGS "$src" -o "/tmp/${name}_fenv_gxx" -lm
             clang++ $CXX_SAFE_FLAGS "$src" -o "/tmp/${name}_fenv_clang" -lm
             "/tmp/${name}_fenv_gxx" | tee "/tmp/${name}_gxx.out"
@@ -210,7 +210,11 @@ jobs:
               echo "::error::Unexpected heap allocation symbol detected in freestanding ${name} FENV binary"
               exit 1
             fi
-            g++ $CXX_SAFE_FLAGS -fsanitize=undefined -fno-sanitize-recover=all "$src" -o "/tmp/${name}_fenv_ubsan" -lm
+            san_flags="-fsanitize=undefined -fno-sanitize-recover=all"
+            if [[ "$name" == "hs1" || "$name" == "corr" ]]; then
+              san_flags="-fsanitize=address,undefined -fno-sanitize-recover=all"
+            fi
+            g++ $CXX_SAFE_FLAGS $san_flags "$src" -o "/tmp/${name}_fenv_ubsan" -lm
             "/tmp/${name}_fenv_ubsan" > "/tmp/${name}_ubsan.out"
             diff -u "/tmp/${name}_gxx.out" "/tmp/${name}_ubsan.out"
           done

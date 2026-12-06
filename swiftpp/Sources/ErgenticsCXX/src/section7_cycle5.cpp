@@ -423,7 +423,7 @@ TheoremDPincerReport verify_theorem_d_pincer() {
                     const double b1 = best_lb_grid(grid, dn * static_cast<double>(u), 0.0, 1.0 / dn, cf4_extra);
                     const double lb_fv1 = std::max({lb_F, b1, sub_h1});
                     // Branch f_v = 2: v splits completely in decomposition field L_v (deg n*u/2) & contributes f4 in H_F^+.
-                    const double b2_lv = best_lb_grid(grid, dn * static_cast<double>(u / 2), 0.0, 1.0 / dn, cf4_extra);
+                    const double b2_lv = best_lb_grid(grid, dn * (0.5 * static_cast<double>(u)), 0.0, 1.0 / dn, cf4_extra);
                     const double b2_h = best_lb_grid(grid, dn * static_cast<double>(u), 0.0, 0.0, (mode == 1 ? 2.0 : 1.0) / (2.0 * dn));
                     const double lb_fv2 = std::max({lb_F, b2_lv, b2_h, sub_h1});
                     lb_h1 = std::min(lb_fv1, lb_fv2);

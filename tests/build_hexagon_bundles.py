@@ -397,8 +397,19 @@ def run_compile_check() -> Tuple[bool, str]:
         for label, zpath, _ in zips:
             work = tdir / zpath.stem
             work.mkdir(parents=True, exist_ok=True)
+            work_resolved = work.resolve()
             with zipfile.ZipFile(zpath, "r") as zf:
-                zf.extractall(work)
+                for member in zf.infolist():
+                    if member.is_dir():
+                        continue
+                    rel_member = pathlib.Path(member.filename)
+                    if rel_member.is_absolute() or ".." in rel_member.parts:
+                        return False, f"{zpath.name} contains unsafe member path {member.filename}"
+                    dest = (work / rel_member).resolve()
+                    if not dest.is_relative_to(work_resolved):
+                        return False, f"{zpath.name} member escapes work directory: {member.filename}"
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(zf.read(member.filename))
             texs = list(work.glob("*.tex"))
             assert len(texs) == 1
             stem = texs[0].stem

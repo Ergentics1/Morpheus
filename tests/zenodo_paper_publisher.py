@@ -93,7 +93,7 @@ def sha256_file(path: pathlib.Path) -> str:
 
 
 def md5_file(path: pathlib.Path) -> str:
-    return hashlib.md5(path.read_bytes()).hexdigest()
+    return hashlib.md5(path.read_bytes(), usedforsecurity=False).hexdigest()
 
 
 def _strip_tex_comments(tex: str) -> str:
@@ -484,9 +484,11 @@ class ZenodoClient:
         elif raw_bytes is not None:
             data = raw_bytes
             headers["Content-Type"] = content_type or "application/octet-stream"
-        req = urllib.request.Request(url, data=data, headers=headers, method=method)
+        if not url.startswith(("https://zenodo.org/", "https://sandbox.zenodo.org/")):
+            raise ValueError(f"Untrusted Zenodo URL: {url}")
+        req = urllib.request.Request(url, data=data, headers=headers, method=method)  # noqa: S310
         try:
-            with urllib.request.urlopen(req, timeout=120) as resp:
+            with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
                 body = resp.read()
                 parsed = json.loads(body.decode("utf-8")) if body else {}
                 return resp.status, parsed
@@ -516,7 +518,7 @@ class ZenodoClient:
 
     def upload_bucket_file(self, bucket_url: str, file_path: pathlib.Path) -> Dict[str, Any]:
         raw = file_path.read_bytes()
-        expected_md5 = hashlib.md5(raw).hexdigest()
+        expected_md5 = hashlib.md5(raw, usedforsecurity=False).hexdigest()
         target_url = f"{bucket_url.rstrip('/')}/{urllib.parse.quote(file_path.name)}"
         _, res = self._request("PUT", target_url, raw_bytes=raw, content_type="application/octet-stream")
         remote_chk = str(res.get("checksum", ""))

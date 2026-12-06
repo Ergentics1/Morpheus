@@ -913,15 +913,15 @@ int main() {
         for (int step = 0; step < 48; ++step) {
             int i1 = static_cast<int>(rng.next_u64() % 48ULL);
             int i2 = static_cast<int>(rng.next_u64() % 48ULL);
-            int u1 = eu[i1], r1 = er[i1];
-            int u2 = eu[i2], r2 = er[i2];
-            if (u1 != u2 && r1 != r2 && !adj[u1][r2] && !adj[u2][r1]) {
-                adj[u1][r1] = false;
-                adj[u2][r2] = false;
-                adj[u1][r2] = true;
-                adj[u2][r1] = true;
-                er[i1] = r2;
-                er[i2] = r1;
+            int u1 = eu[i1], rv1 = er[i1];
+            int u2 = eu[i2], rv2 = er[i2];
+            if (u1 != u2 && rv1 != rv2 && !adj[u1][rv2] && !adj[u2][rv1]) {
+                adj[u1][rv1] = false;
+                adj[u2][rv2] = false;
+                adj[u1][rv2] = true;
+                adj[u2][rv1] = true;
+                er[i1] = rv2;
+                er[i2] = rv1;
             }
         }
         std::array<bool, 24> seen{};

@@ -456,13 +456,13 @@ int main() {
     const int srs[2] = {5, 18};
     for (int si = 0; si < 2; ++si) {
         int sr = srs[si];
-        auto img = [&](const int64_t u[4], int &c1, int &c2) {
+        auto img = [&](const int64_t u[4], int &out_c1, int &out_c2) {
             int xm = static_cast<int>(mod_pos(u[0], 2)), ym = static_cast<int>(mod_pos(u[2], 2));
-            c1 = (ym == 0) ? 0 : (xm == 0 ? 1 : 2);
+            out_c1 = (ym == 0) ? 0 : (xm == 0 ? 1 : 2);
             int e0 = static_cast<int>(mod_pos(u[0] + u[1] * sr, 23));
             int e1 = static_cast<int>(mod_pos(u[2] + u[3] * sr, 23));
             int p0, p1; f529_pow(e0, e1, 176, p0, p1);
-            c2 = (p0 == 1 && p1 == 0) ? 0 : ((p0 == g3_0 && p1 == g3_1) ? 1 : 2);
+            out_c2 = (p0 == 1 && p1 == 0) ? 0 : ((p0 == g3_0 && p1 == g3_1) ? 1 : 2);
         };
         int x1, y1, x2, y2;
         img(u211_1, x1, y1); img(u211_2, x2, y2);

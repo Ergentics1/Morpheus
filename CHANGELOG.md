@@ -4,7 +4,11 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
-*(No unreleased changes beyond `v1.7.6`.)*
+- **CI-16 7-Plane Zero-Unsafe & Threat SWE-Sweep (PR #72)**:
+  - Expanded [`tests/unsafe_audit.py`](tests/unsafe_audit.py), [`tests/safety_rust/`](tests/safety_rust/), [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json) (`v1.2.0`), and [`SAFETY_LEDGER.md`](SAFETY_LEDGER.md) from 5 to 7 languages (`Rust`, `Lean 4.36.0`, `Python 3.12+`, `C++20`, `Swift 6.4`, `Java 21`, and `Shell/CI` `bash -n` + `set -euo pipefail`), added `S8_THREAT_SWEEP` (credential harvesting, host fingerprinting, API harvesting, unsafe OS/asm/Lean IO-meta instructions, Trojan-Source bidi/zero-width/tag Unicode, and prompt injections/rubric forgery) and `TRAPS_11` (`11/11` negative controls with bit-exact Python ↔ Rust `SplitMix64` parity across `1,125` records).
+  - Hardened C++20 build flags (`-Wshadow -Wnull-dereference -Wundef -fstack-protector-strong -D_FORTIFY_SOURCE=2`), cleared `-Wshadow` in FENV oracles and `clang-tidy` `bugprone-integer-division` in `ErgenticsCXX`, added a 2,500-trial `SplitMix64` boundary/fuzz harness in [`swiftpp/Tests/CXXStandaloneTests/test_cxx_standalone.cpp`](swiftpp/Tests/CXXStandaloneTests/test_cxx_standalone.cpp), and enabled live `ASan+UBSan` (`-fsanitize=address,undefined -fno-sanitize-recover=all`) in CI.
+  - Hardened Python tooling ([`tests/build_hexagon_bundles.py`](tests/build_hexagon_bundles.py) ZipSlip-safe member extraction, [`tests/zenodo_paper_publisher.py`](tests/zenodo_paper_publisher.py) `md5(usedforsecurity=False)` + HTTPS Zenodo URL allowlist) to pass `ruff` `E9,F63,F7,F82,S`, and added workflow Trojan-Source Unicode scanning in [`.github/workflows/security.yml`](.github/workflows/security.yml).
+  - Added TauCeti Platform Integrity requirements (`--iofail` `-DwarningAsError=true -DautoImplicit=false`, zero IO/meta/injection in Lean files, pinned 40-hex manifests, and `1,250`-line file cap reporting) and `--compare-platforms` side-by-side comparison vs. Palomar Registry in [`tests/palomar_audit.py`](tests/palomar_audit.py) and Pure Rust [`tests/formalization_rust/src/palomar.rs`](tests/formalization_rust/src/palomar.rs) with adversarial Trap `P10` (`10/10` traps PASS).
 
 ## [1.7.6] - 2026-12-06
 

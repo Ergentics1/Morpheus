@@ -5,12 +5,12 @@
 use morpheus_safety_rust::{discover_repo_root, emit_safety_ledger_md, run_self_test, sha256_hex};
 
 #[test]
-fn test_ci16_all_six_languages_and_traps() {
+fn test_ci16_all_seven_planes_threat_sweep_and_traps() {
     let root = discover_repo_root().expect("discover Morpheus repo root");
     let report = run_self_test(&root, true).expect("run CI-16 self-test");
     assert!(report.ok, "CI-16 failed: {}", report.summary);
     assert!(report.order_invariant, "SplitMix64 XOR seam must be order-invariant");
-    assert_eq!(report.gates.len(), 9, "Expected 9 gates (S1..S8 + TRAPS_7)");
+    assert_eq!(report.gates.len(), 10, "Expected 10 gates (S1..S9 + TRAPS_11)");
 }
 
 #[test]

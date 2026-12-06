@@ -20,7 +20,7 @@ use morpheus_formalization_audit::ledger::{
     gate_f7_correspondence_contract, load_ledger, render_markdown, verify_ledger_manifest,
 };
 use morpheus_formalization_audit::palomar::{
-    check_palomar_package, find_palomar_packages, run_palomar_self_test,
+    check_palomar_package, check_tauceti_integrity, find_palomar_packages, run_palomar_self_test,
 };
 use morpheus_formalization_audit::yaml::{find_template_sentinels, parse_simple_yaml};
 
@@ -170,7 +170,7 @@ fn emitted_markdown_matches_disk_byte_for_byte() {
 }
 
 #[test]
-fn palomar_static_audit_and_nine_traps_pass() {
+fn palomar_static_audit_and_ten_traps_pass() {
     let root = find_repo_root(None).expect("repo root");
     let pkgs = find_palomar_packages(&root).expect("discover Palomar packages");
     assert!(
@@ -181,7 +181,10 @@ fn palomar_static_audit_and_nine_traps_pass() {
     let (ok_pkg, msg_pkg, errs) = check_palomar_package(&root);
     assert!(ok_pkg, "Palomar package check failed: {} ({:?})", msg_pkg, errs);
 
+    let (ok_tau, msg_tau, tau_errs) = check_tauceti_integrity(&root);
+    assert!(ok_tau, "TauCeti check failed: {} ({:?})", msg_tau, tau_errs);
+
     let (ok_self, msg_self) = run_palomar_self_test(&root);
     assert!(ok_self, "Palomar self-test failed: {}", msg_self);
-    assert!(msg_self.contains("9/9 adversarial Palomar traps PASS"));
+    assert!(msg_self.contains("10/10 adversarial Palomar/TauCeti traps PASS"));
 }
