@@ -4291,7 +4291,7 @@
             "HS1-S02"
           ],
           "external_upstream": [],
-          "proved_in_lean": "Full Mathlib4 real-calculus proofs of the general zero-angular-momentum Hopf kinetic-energy law K_int = (1/2)*I_0*(q_dot^2/(4*(1-q^2)) + theta_dot^2*q^2/(1-q^2)) linked directly to |z_1'|^2 + |z_2'|^2 = sum |rho_a'|^2 — together with exact chi-independent planar complex quadrupole sum m*rho_a^2 = I_0*q*exp(2*i*theta), zero-spin fixed-shape rigidity (beta'=0 -> chi'=0 -> theta'=0), forced constant-latitude longitude circulation (beta'=0, theta'=Omega != 0 -> chi' = -2*Omega/cos(beta) != 0 and K_int/((1/2)*I_0*Omega^2) = q^2/(1-q^2)), and the universal lower bound >= q^2/(1-q^2) for |theta'| >= |Omega| (NEG-E19, NEG-E20) — pure meridian ODE (conditional on |q'| = 2*|Omega*q|), small-q correspondence 0 <= q^2/(1-q^2) - q^2 <= (4/3)*q^4 on (0, 1/2] and unbounded divergence as q -> 1-, plus the exact hard-span arm envelope max |rho_i| = L*sqrt(2*(1+q)/3) with certified r_max(0.95) in (1.1401, 1.1402)*L and r_max <= L iff q <= 1/2.",
+          "proved_in_lean": "Full Mathlib4 real-calculus proofs of the general zero-angular-momentum Hopf kinetic-energy law K_int = (1/2)*I_0*(q_dot^2/(4*(1-q^2)) + theta_dot^2*q^2/(1-q^2)) linked directly to |z_1'|^2 + |z_2'|^2 = sum |rho_a'|^2 \u2014 together with exact chi-independent planar complex quadrupole sum m*rho_a^2 = I_0*q*exp(2*i*theta), zero-spin fixed-shape rigidity (beta'=0 -> chi'=0 -> theta'=0), forced constant-latitude longitude circulation (beta'=0, theta'=Omega != 0 -> chi' = -2*Omega/cos(beta) != 0 and K_int/((1/2)*I_0*Omega^2) = q^2/(1-q^2)), and the universal lower bound >= q^2/(1-q^2) for |theta'| >= |Omega| (NEG-E19, NEG-E20) \u2014 pure meridian ODE (conditional on |q'| = 2*|Omega*q|), small-q correspondence 0 <= q^2/(1-q^2) - q^2 <= (4/3)*q^4 on (0, 1/2] and unbounded divergence as q -> 1-, plus the exact hard-span arm envelope max |rho_i| = L*sqrt(2*(1+q)/3) with certified r_max(0.95) in (1.1401, 1.1402)*L and r_max <= L iff q <= 1/2.",
           "bridge_boundary": "Time-domain finite-difference verification of kinetic energy along a meridian switching cycle is cross-verified across Python (D2, max err 9.38e-11), Rust (test_d2), and hardware-FENV C++20 (C2).",
           "correspondence": {
             "correspondence_ids": [
@@ -4484,7 +4484,7 @@
             "HS1-S03"
           ],
           "external_upstream": [],
-          "proved_in_lean": "Full Mathlib4 dynamical & calculus proofs: (1) end-to-end dynamical orbital-work bridge (NEG-E21, MorpheusHS1.OrbitalWorkBridge) proving perturbed Newtonian work-energy/angular-momentum FTC rates, exact planar orbital-frame projection of Prop. 2.1's 3D MacCullagh quadrupole tensor, static-shape null control, smooth C^infty zero-torque meridian pumping Delta E > 0 & Delta a > 0, ideal radial-switching orbital work deriving Eq. (4.1), Eq. (4.2) K9 g_K9(e), and P_orb, and smooth constant-latitude tangential-torque Delta E > 0 & Delta h > 0; (2) K9 derivative g_K9'(e) = p_K9(e)/(1+e)^4, existence & uniqueness of the global maximizer e* in (0.281701, 0.281702) bracketed to 16 digits, unique K8 root e50* + F35 exact witness; and (3) exact R_x(+90 deg)*R_z(-90 deg) = R_tot factorization, repaired forward 3-cycle (NEG-W32), universal right-handed +2*pi/3 Rodrigues formula about (1,1,-1)/sqrt(3) (NEG-W18), and full dynamical König decomposition, Newton-EOM Noether conservation dJ/dt = 0 & J(t) = J(0), zero-spin orbital plane-lock, and global Grönwall 3-mass zero-momentum plane-lock (NEG-E19).",
+          "proved_in_lean": "Full Mathlib4 dynamical & calculus proofs: (1) end-to-end dynamical orbital-work bridge (NEG-E21, MorpheusHS1.OrbitalWorkBridge) proving perturbed Newtonian work-energy/angular-momentum FTC rates, exact planar orbital-frame projection of Prop. 2.1's 3D MacCullagh quadrupole tensor, static-shape null control, smooth C^infty zero-torque meridian pumping Delta E > 0 & Delta a > 0, ideal radial-switching orbital work deriving Eq. (4.1), Eq. (4.2) K9 g_K9(e), and P_orb, and smooth constant-latitude tangential-torque Delta E > 0 & Delta h > 0; (2) K9 derivative g_K9'(e) = p_K9(e)/(1+e)^4, existence & uniqueness of the global maximizer e* in (0.281701, 0.281702) bracketed to 16 digits, unique K8 root e50* + F35 exact witness; and (3) exact R_x(+90 deg)*R_z(-90 deg) = R_tot factorization, repaired forward 3-cycle (NEG-W32), universal right-handed +2*pi/3 Rodrigues formula about (1,1,-1)/sqrt(3) (NEG-W18), and full dynamical K\u00f6nig decomposition, Newton-EOM Noether conservation dJ/dt = 0 & J(t) = J(0), zero-spin orbital plane-lock, and global Gr\u00f6nwall 3-mass zero-momentum plane-lock (NEG-E19).",
           "bridge_boundary": "Open 5-orbit planar 4-body RK4 (R1) and 3D oblate J_2 control-subtracted integration (R2, NEG-W17) plus dimensional Earth/Bennu mission sizing tables (D3) are verified independently in Python (D3/R1/R2), Rust (test_d3/test_r1/test_r2), and hardware-FENV C++20 (C3/C5).",
           "correspondence": {
             "correspondence_ids": [
@@ -4497,6 +4497,76 @@
             "dimensionless_regime": "Eccentricity e in (0, 1) at fixed safe perigee r_p = R_E + h_p",
             "error_bound": "0 (unique global maximizer e* in (0.281701, 0.281702) with K9 quartic residual < 10^(-6) and J_z conservation < 10^(-12))",
             "exact_limit": true
+          }
+        },
+        {
+          "id": "HS1-S07",
+          "tex_label": "thm:perturbed_orbit_gain",
+          "env": "theorem",
+          "number": "4.2",
+          "title": "Perturbed Three-Body Trajectory Error Bound and Actual-Orbit Positive Gain (NEG-E22)",
+          "tier": "F1_symbolic_mathlib",
+          "zero_mathlib_lean": [],
+          "mathlib_lean": [
+            {
+              "module": "MorpheusHS1.TrajectoryErrorBound",
+              "decl": "MorpheusHS1.TrajectoryErrorBound.exact_tidal_and_octupole_remainder_bounds",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            },
+            {
+              "module": "MorpheusHS1.PerturbedOrbitGain",
+              "decl": "MorpheusHS1.PerturbedOrbitGain.actual_perturbed_orbit_trajectory_and_gain_bound",
+              "symbolic": true,
+              "allowed_axioms": [
+                "propext",
+                "Classical.choice",
+                "Quot.sound"
+              ]
+            }
+          ],
+          "compute_planes": {
+            "python_gates": [
+              "R1_open_planar_4body"
+            ],
+            "rust_suites": [
+              "test_r1_open_planar_4body_and_null_control"
+            ],
+            "cpp_gates": [
+              "C1_neg_w31_and_maccullagh_fenv"
+            ],
+            "calibration_keys": [
+              "results.R1.triad_ecc_e020.dE_osc",
+              "results.R1.triad_ecc_e020.dE_tot",
+              "results.R1.triad_ecc_e020.a_tot",
+              "results.R1.triad_circular_null_e0.dE_tot",
+              "results.R1.triad_ideal_5orb_dE"
+            ]
+          },
+          "depends_on": [
+            "HS1-S01",
+            "HS1-S02",
+            "HS1-S03",
+            "HS1-S04"
+          ],
+          "external_upstream": [],
+          "proved_in_lean": "Full end-to-end Mathlib4 real-analytic, ODE, and integral proof closing Palomar Round-4 (NEG-E22): (1) MorpheusHS1.TrajectoryErrorBound.exact_tidal_and_octupole_remainder_bounds proves global Lipschitz constants for central gravity (4*mu/r_min^3) and 3D MacCullagh acceleration (102*mu*rho_max^2/r_min^5), MacCullagh magnitude (12*mu*rho_max^2/r_min^4), exact finite-size tidal magnitude (300*mu*rho_max^2/||R||^4), exact octupole-and-higher remainder (||a_tid - a_mac|| <= 3500*mu*rho_max^3/||R||^5), and strict singularity avoidance 0 < ||R + rho_a||^2 whenever rho_max <= ||R||/4; (2) MorpheusHS1.PerturbedOrbitGain.actual_perturbed_orbit_trajectory_and_gain_bound constructs the exact C^2 Keplerian reference ellipse (R0, V0), proves C^2 zero-spin collision-free equilateral-pole Hopf stroke realizations (hopfStrokeSmooth and hopfStrokeTan), proves global existence via Mathlib4 IsPicardLindelof of an exact unapproximated 3-body Newtonian solution (F_ab = -F_ba), and proves for EVERY actual 3-body solution (with zero stay-in-tube hypothesis) universal continuity-bootstrap Gronwall trajectory error bounds (||R-R0|| <= 1000*E_gron*delta_p^2*r_p, ||V-V0|| <= 1000*E_gron*delta_p^2*sqrt(mu/r_p)), O(delta_p^3) energy and angular-momentum gain error bounds (C_E, C_h), and explicit closed-form positive triad-size thresholds L_sm, L_tan > 0 guaranteeing Delta E_act >= (1/2)*Delta E_pred > 0, bound final energy E_act(T_orb) < 0, strict semi-major axis growth a_act(T_orb) > a, and simultaneously Delta h_act >= (1/2)*Delta h_tan > 0 on hopfStrokeTan.",
+          "bridge_boundary": "Completely proved in Lean 4 + Mathlib4; numerically corroborated at finite L = 0.04 in the open 5-orbit planar 4-body RK4 suite (R1 in Python and Rust).",
+          "correspondence": {
+            "correspondence_ids": [
+              "C-6"
+            ],
+            "kernel_ids": [
+              "K4"
+            ],
+            "older_theory": "Unperturbed first-order Keplerian reference-ellipse MacCullagh work integral (NEG-E21 / NEG-E22)",
+            "dimensionless_regime": "0 < L <= L_sm (meridian pumping) and 0 < L <= L_tan (tangential torque), delta_p = sqrt(2)*L/r_p <= 1/8",
+            "error_bound": "||R-R0|| <= 1000*E_gron*delta_p^2*r_p, |Delta E_act - Delta E_pred| <= C_E*delta_p^3*(mu/r_p), Delta E_act >= (1/2)*Delta E_pred > 0",
+            "exact_limit": false
           }
         },
         {

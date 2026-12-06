@@ -5,9 +5,11 @@ public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.LinearAlgebra.CrossProduct
@@ -21,73 +23,42 @@ public import Mathlib.Tactic
 /-!
 # Palomar Challenge Surface — Horizon Synthesis Piece I (`HS-I`)
 
-Trusted standalone statement surface for `28` Mathlib4 (`v4.36.0`) theorems backing
+Trusted standalone statement surface for `30` Mathlib4 (`v4.36.0`) theorems backing
 Morpheus Horizon Synthesis Piece I (*Shape-Controlled Gravitational Propulsion:
 Hopf Holonomy, $J_2$ Symmetry Breaking, and Mechanical-Hub Sizing*, GitHub Release
-`v1.7.4`), including the end-to-end dynamical orbital-work and power-ratio bridge
-(`NEG-E21`) linking Proposition 2.1's 3D MacCullagh quadrupole acceleration and
-perturbed Newtonian orbital EOM directly to secular orbital change, `Eq. (4.1)`,
-`Eq. (4.2)` / `K9`, and Theorem 6.1 / Corollary 6.2's power ratio.
+`v1.7.5`), including the end-to-end dynamical orbital-work bridge (`NEG-E21`) and
+Theorem 4.2's rigorous actual perturbed-orbit trajectory error & positive-gain bound
+(`NEG-E22`).
 
-## Qualified Statement Scope (`3/6` Completely Proved, `3/6` Partial)
-- **Completely proved in Lean (`3/6`):** `Proposition 2.1` (`prop:cancelfree`),
-  `Theorem 3.3` (`thm:G1`), and `Corollary 6.2` (`cor:G4_universal`).
-- **Partially formalized in Lean (`3/6`, analytic/symbolic core proved in Lean,
-  classical literature & numerical compute tables explicitly separated):**
+## Qualified Statement Scope (`4/7` Completely Proved, `3/7` Partial)
+- **Completely proved in Lean (`4/7`):** `Proposition 2.1` (`prop:cancelfree`),
+  `Theorem 3.3` (`thm:G1`), **`Theorem 4.2` (`thm:perturbed_orbit_gain`, `NEG-E22`)**,
+  and `Corollary 6.2` (`cor:G4_universal`).
+- **Partially formalized in Lean (`3/7`, analytic/dynamical core proved in Lean;
+  classical literature & numerical tables explicitly separated):**
   - `Proposition 3.1` (`prop:hopf`): unitary chiral Hopf chart, `S²` projection,
-    equilateral poles, collinear equator + `120°` pairwise collisions, constructive
-    `C¹` horizontal lift via `intervalIntegral`, uniqueness, FTC holonomy, exact
-    `-π(1 - cos ϑ₀)` and `-π/2` phase changes on the constructed latitude lift,
-    sharp `√(2 - √3) L` minimum separation, and `NEG-W2`/`NEG-W25` counterexample
-    are proved in Lean; classical Stokes' theorem on `S²` equating
-    `∮ (1 - cos ϑ) dφ = Ω_solid` for arbitrary non-latitude smooth closed loops is
-    cited as classical literature.
-  - `Proposition 4.1` (`prop:K9`) + Section 5: exact `K9` derivative & unique global
-    maximizer `e_opt*`, unique `K8` root `e_50*`, `F35`/subsurface/Bennu bounds,
-    `SO(3)` `R_x(+90°) R_z(-90°)` factorization, 3-cycle, universal `+2π/3` Rodrigues
-    formula, dynamical König decomposition, Newton-EOM Noether conservation `J(t) = J(0)`,
-    zero-spin orbital plane-lock, and global 3-mass zero-momentum Grönwall plane-lock
-    are proved in Lean; dimensional WGS84 `m/s/yr` mission tables, tidal tensions,
-    and 5-orbit planar (`R1`) / 3D oblate `J_2` (`R2`) RK4 runs live in the Python,
-    `#![forbid(unsafe_code)]` Pure Rust, and hardware-`FENV` C++20 UBSan compute suite.
-  - `Theorem 6.1` (`thm:G4`): universal dimensional cancellation, exact `I_0`-invariant
-    algebraic irrationals `37000√15/14553` (`9.85×`) & `296000√5/43659` (`15.16×`),
-    certified `q = 0.80`/`0.90` brackets, exact `740/33` mechanical-hub reduction,
-    and centrifugal energy invariance are proved in Lean; dimensional Watt dissipation
-    (`13.92 W`), Zylon tether mass (`3.93 kg`), and 5-year Hall thruster mass tables
-    live in Python, Rust, and C++20.
+    equilateral poles, collinear equator + `120°` collisions, constructive `C¹`
+    horizontal lift via `intervalIntegral`, uniqueness, FTC holonomy, `-π/2` latitude
+    phase change, sharp `√(2 - √3) L` min-sep, and `WP 030` counterexample proved in
+    Lean; Stokes' theorem on `S²` for arbitrary non-latitude loops cited externally.
+  - `Proposition 4.1` (`prop:K9`) + Section 5: dynamical orbital-work bridge (`NEG-E21`),
+    `K9`/`K8` unique extrema, `SO(3)` `R_tot` Rodrigues formula, and dynamical König /
+    Noether / Grönwall plane-lock proved in Lean; WGS84 `m/s/yr` tables & 5-orbit RK4
+    runs (`R1`/`R2`) live in Python, Pure Rust, and C++20 `FENV`.
+  - `Theorem 6.1` (`thm:G4`): dynamical 3-arm centrifugal-work derivation of `P_circ` &
+    `P_heat/P_orb`, exact algebraic floors, and `740/33` bypass proved in Lean; Watt,
+    Zylon tether, and Hall thruster mass tables live in Python, Rust, and C++20.
 
-## Trust Boundary (`NEG-W29`, `NEG-W31`, `NEG-W32`, `NEG-E17`, `NEG-E19`, `NEG-E20`)
+## Trust Boundary (`NEG-W29`, `NEG-W31`, `NEG-W32`, `NEG-E17`, `NEG-E19`–`NEG-E22`)
 - **Imports:** Lean core + pinned Mathlib4 (`v4.36.0`) only; zero custom library imports.
-- **Canonical Mathlib4 types only** (zero custom `structure` or `inductive` encodings):
-  - **Pillar 1 (`6` theorems):** repaired Eq. (2.1) (`NEG-W31`) over `Fin 3 → ℝ`, exact
-    3D MacCullagh second-order Taylor expansion Eq. (2.2) (`NEG-W32`, `NEG-E20`) with
-    local derivative link `HasDerivAt (da i) (da' i t) t` on `(-δ, δ)`, Peano remainder
-    `(da i t - t² Δa_quad_i) =o[nhds 0] t²`, and `Tendsto` limit `(da i t - t² Δa_quad_i)/t² → 0`,
-    exact 1D radial dumbbell identity with smooth `O(ε⁴)` correspondence bound `≤ 16 ε⁴`
-    on `|ε| ≤ 1/2`, and planar quadrupole-inertia duality (`NEG-W4`).
-  - **Pillar 2 (`7` theorems):** unitary chiral map + `rhoToJacobi` round-trip, `S²`
-    projection, equilateral poles / collinear equator / `120°` collisions, chiral
-    angular-momentum invariance, explicit `intervalIntegral` `C¹` horizontal lift
-    construction + uniqueness + FTC phase change + `-π(1 - cos ϑ₀)` / `-π/2` evaluation
-    on the constructed lift, sharp `√(2 - √3) L` separation, and `WP 030` counterexample.
-  - **Pillar 3 (`4` theorems):** pure meridian `HasDerivAt` ODE (where `q²/(1 - q²)` is
-    conditional on `|q'| = 2|Ω q|`), general zero-angular-momentum Hopf kinetic-energy law
-    `K_int = (1/2) I₀ (q'²/(4(1 - q²)) + θ'² q²/(1 - q²))` with exact complex quadrupole
-    `χ`-invariance (`∑ m ρ_a² = I₀ q exp(2 i θ)`), zero-spin fixed-shape rigidity
-    (`β' = 0 → χ' = 0 → θ' = 0`), forced constant-latitude longitude circulation
-    (`β' = 0, θ' = Ω ≠ 0 → χ' = -2 Ω / cos β ≠ 0` and `K_int / ((1/2) I₀ Ω²) = q²/(1 - q²)`),
-    and universal lower bound `≥ q²/(1 - q²)` for `|θ'| ≥ |Ω|` (`NEG-E19`, `NEG-E20`),
-    plus Correspondence Kernel `K4` bound `≤ (4/3) q⁴` + `Filter.Tendsto` blowup as
-    `q → 1⁻`, and sharp arm-radius envelope `L √((2/3)(1 + q))` / cap `q ≤ 1/2`.
-  - **Pillar 4 (`5` theorems):** `K9` derivative & unique 16-digit maximizer `e_opt*`,
-    unique `K8` root `e_50*`, `SO(3)` `R_tot` factorization / 3-cycle / Rodrigues formula /
-    static 3-mass coplanarity lemma, plus full dynamical König decomposition, Newton-EOM
-    Noether conservation `J(t) = J(0)`, zero-spin orbital plane-lock, and global Grönwall
-    3-mass zero-momentum plane-lock (`r_a(t)_2 = v_a(t)_2 = acc_a(t)_2 = 0` for all `t ∈ ℝ`).
-  - **Pillar 5 (`3` theorems):** universal dimensional cancellation of `(I₀, μ, r_p, π)`,
-    exact algebraic floors & `740/33` mechanical-hub bypass, and Corollary 6.2 unique
-    all-orbit cubic minimizer `e_G4* ∈ [0.1810828736, 0.1810828737]` certifying `> 9.3215×`.
+- **Canonical Mathlib4 types only** (zero custom `structure` or `inductive` encodings)
+  across `7` pillars: (1) Eq. (2.1)/(2.2) tidal & Peano Taylor expansion (`6`),
+  (2) chiral Hopf horizontal lift, holonomy & min-sep (`7`), (3) dynamical Theorem G1
+  constant-latitude wall & boom-span cap (`4`), (4) `K9`/`K8` & `SO(3)`/Noether/Grönwall
+  plane-lock (`5`), (5) Theorem G4 universal cancellation & all-orbit floor (`3`),
+  (6) dynamical orbital-work & power-ratio bridge (`3`), and (7) exact 3D gravitational
+  Lipschitz/octupole bounds & actual perturbed 3-body Picard–Lindelöf / Grönwall
+  trajectory-and-gain theorem (`2`).
 -/
 
 @[expose] public section
@@ -168,6 +139,80 @@ noncomputable def hG4 (e : ℝ) : ℝ :=
 /-- Monotone cubic derivative factor `q_G4(e) = 2 e³ - 3 e² + 6 e - 1`. -/
 noncomputable def qG4 (e : ℝ) : ℝ :=
   2 * e ^ 3 - 3 * e ^ 2 + 6 * e - 1
+
+/-- Euclidean 2-norm `‖v‖₂ = √(v₀² + v₁² + v₂²)` on `Fin 3 → ℝ`. -/
+noncomputable def eucNorm (v : Fin 3 → ℝ) : ℝ := Real.sqrt (normSq3 v)
+
+/-- Newtonian point-mass central gravitational acceleration `-μ R / ‖R‖³`. -/
+noncomputable def centralGrav (μ : ℝ) (R : Fin 3 → ℝ) : Fin 3 → ℝ :=
+  fun i => -μ * R i / (eucNorm R) ^ 3
+
+/-- Exact unapproximated 3-body barycentric tidal acceleration `a_body - a_0`. -/
+noncomputable def tidalAccel (μ : ℝ) (R : Fin 3 → ℝ) (ρ : Fin 3 → Fin 3 → ℝ) : Fin 3 → ℝ :=
+  fun i =>
+    (-(μ / 3) * ∑ a : Fin 3,
+      (R i + ρ a i) / (eucNorm (fun j => R j + ρ a j)) ^ 3) - (-μ * R i / (eucNorm R) ^ 3)
+
+/-- Exact 3D MacCullagh quadrupole tidal acceleration (`Eq. 2.2`, `NEG-W32`). -/
+noncomputable def maccullaghAccel (μ M : ℝ) (R : Fin 3 → ℝ) (ρ : Fin 3 → Fin 3 → ℝ) : Fin 3 → ℝ :=
+  let rMag := eucNorm R
+  let m := M / 3
+  let Q : Fin 3 → Fin 3 → ℝ := fun j k => ∑ a : Fin 3, m * ρ a j * ρ a k
+  let trQ : ℝ := ∑ j : Fin 3, Q j j
+  let RhatQ_Rhat : ℝ := (∑ j : Fin 3, ∑ k : Fin 3, R j * Q j k * R k) / normSq3 R
+  let Q_Rhat : Fin 3 → ℝ := fun i => (∑ k : Fin 3, Q i k * R k) / rMag
+  fun i => (3 * μ) / (2 * M * rMag ^ 5) * ((trQ - 5 * RhatQ_Rhat) * R i + 2 * rMag * Q_Rhat i)
+
+/-- Embed `z ∈ ℂ` into `ℝ³` (`z ↦ (Re z, Im z, 0)`). -/
+noncomputable def embed3 (z : ℂ) : Fin 3 → ℝ := ![z.re, z.im, 0]
+
+/-- Kepler's time-of-flight equation `t(E) = √(a³ / μ) (E - e sin E)`. -/
+noncomputable def keplerTime (a μ e E : ℝ) : ℝ := Real.sqrt (a ^ 3 / μ) * (E - e * Real.sin E)
+
+/-- Exact eccentric anomaly `E₀(t) = (keplerTime a μ e)⁻¹(t)`. -/
+noncomputable def keplerE (a μ e : ℝ) : ℝ → ℝ := Function.invFun (keplerTime a μ e)
+
+/-- Exact smooth true anomaly `ν(E) = ∫₀ᴱ √(1 - e²) / (1 - e cos u) du`. -/
+noncomputable def keplerNu (e E : ℝ) : ℝ := ∫ u in (0 : ℝ)..E, Real.sqrt (1 - e ^ 2) / (1 - e * Real.cos u)
+
+/-- Exact reference Keplerian ellipse position `R₀(E)` in `z = 0`. -/
+noncomputable def keplerR (a e E : ℝ) : Fin 3 → ℝ :=
+  ![a * (Real.cos E - e), a * Real.sqrt (1 - e ^ 2) * Real.sin E, 0]
+
+/-- Exact reference Keplerian ellipse velocity `V₀(E) = dR₀/dt`. -/
+noncomputable def keplerV (a μ e E : ℝ) : Fin 3 → ℝ :=
+  ![-(Real.sqrt (μ / a) * Real.sin E) / (1 - e * Real.cos E),
+    (Real.sqrt (μ / a) * Real.sqrt (1 - e ^ 2) * Real.cos E) / (1 - e * Real.cos E), 0]
+
+/-- Smooth zero-torque meridian pumping Hopf stroke in `ℝ³` (`q = -q₀ sin ν₀, θ = ν₀`). -/
+noncomputable def hopfStrokeSmooth (a μ e q0 L : ℝ) : Fin 3 → ℝ → Fin 3 → ℝ :=
+  let ν : ℝ → ℝ := fun t => keplerNu e (keplerE a μ e t)
+  let ν' : ℝ → ℝ := fun t =>
+    Real.sqrt (μ * (1 - e ^ 2) / a ^ 3) / (1 - e * Real.cos (keplerE a μ e t)) ^ 2
+  let β : ℝ → ℝ := fun t => Real.arcsin (-q0 * Real.sin (ν t))
+  let χ : ℝ → ℝ := fun t => ∫ s in (0 : ℝ)..t, -(2 * ν' s) / Real.cos (β s)
+  fun k t => embed3 (g4nChart L (ν t) (β t) (χ t) k)
+
+/-- Smooth constant-latitude tangential-torque Hopf stroke in `ℝ³` (`q = q₀, θ = ν₀ + π/4`). -/
+noncomputable def hopfStrokeTan (a μ e q0 L : ℝ) : Fin 3 → ℝ → Fin 3 → ℝ :=
+  let ν : ℝ → ℝ := fun t => keplerNu e (keplerE a μ e t)
+  let β0 : ℝ := Real.arcsin q0
+  let χ : ℝ → ℝ := fun t => -(2 / Real.sqrt (1 - q0 ^ 2)) * ν t
+  fun k t => embed3 (g4nChart L (ν t + Real.pi / 4) β0 (χ t) k)
+
+/-- Exact unapproximated 3-body Newtonian solution realizing barycentric stroke `ρ` with `F_ab = -F_ba`. -/
+def IsActual3BodySolution (μ M T : ℝ) (ρ : Fin 3 → ℝ → Fin 3 → ℝ) (R0 V0 : ℝ → Fin 3 → ℝ)
+    (r v acc : Fin 3 → ℝ → Fin 3 → ℝ) (F_int : Fin 3 → Fin 3 → ℝ → Fin 3 → ℝ) : Prop :=
+  let R : ℝ → Fin 3 → ℝ := fun t i => (1 / 3 : ℝ) * ∑ a : Fin 3, r a t i
+  let V : ℝ → Fin 3 → ℝ := fun t i => (1 / 3 : ℝ) * ∑ a : Fin 3, v a t i
+  (∀ a b t i, F_int a b t i = -F_int b a t i) ∧
+  (∀ a t i, t ∈ Set.Icc (0 : ℝ) T → r a t i - R t i = ρ a t i) ∧
+  (∀ a t i, t ∈ Set.Icc (0 : ℝ) T → HasDerivAt (fun s => r a s i) (v a t i) t) ∧
+  (∀ a t i, t ∈ Set.Icc (0 : ℝ) T → HasDerivAt (fun s => v a s i) (acc a t i) t) ∧
+  (∀ a t i, t ∈ Set.Icc (0 : ℝ) T →
+    (M / 3) * acc a t i = -(μ * (M / 3)) * r a t i / (eucNorm (r a t)) ^ 3 + ∑ b : Fin 3, F_int a b t i) ∧
+  (∀ i, R 0 i = R0 0 i) ∧
+  (∀ i, V 0 i = V0 0 i)
 
 /-! ### Pillar 1: Exact 3D Cancellation-Free Tidal Acceleration, 3D MacCullagh & Quadrupole Duality -/
 
@@ -779,6 +824,118 @@ theorem dynamical_power_ratio_from_work_integrals
     (P_circ_dyn = (q / (Real.pi * (Real.sqrt (1 - q ^ 2)) ^ 3)) * I0 * ω_spin ^ 3) ∧
     ((f * P_circ_dyn) / P_orb_dyn = (2 * k ^ 3 * f / 3) * hG4 e / (Real.sqrt (1 - q ^ 2)) ^ 3) ∧
     (k = 2 → f = 37 / 110 → (93215 / 10000 : ℝ) < (f * P_circ_dyn) / P_orb_dyn) := by
+  sorry
+
+/-! ### Pillar 7: Perturbed 3-Body Trajectory Error Bound & Guaranteed Actual-Orbit Gain (Theorem 4.2, `NEG-E22`) -/
+
+theorem exact_tidal_and_octupole_remainder_bounds
+    (μ M r_min ρ_max : ℝ) (hμ : 0 < μ) (hM : 0 < M) (hrmin : 0 < r_min) (hρ_nn : 0 ≤ ρ_max) :
+    (∀ R1 R2 : Fin 3 → ℝ, r_min ≤ eucNorm R1 → r_min ≤ eucNorm R2 →
+      eucNorm (fun i => centralGrav μ R1 i - centralGrav μ R2 i) ≤
+        (4 * μ / r_min ^ 3) * eucNorm (fun i => R1 i - R2 i)) ∧
+    (∀ (R1 R2 : Fin 3 → ℝ) (ρ : Fin 3 → Fin 3 → ℝ),
+      r_min ≤ eucNorm R1 → r_min ≤ eucNorm R2 → (∀ a : Fin 3, eucNorm (ρ a) ≤ ρ_max) →
+      eucNorm (maccullaghAccel μ M R1 ρ) ≤ 12 * μ * ρ_max ^ 2 / r_min ^ 4 ∧
+      eucNorm (fun i => maccullaghAccel μ M R1 ρ i - maccullaghAccel μ M R2 ρ i) ≤
+        (102 * μ * ρ_max ^ 2 / r_min ^ 5) * eucNorm (fun i => R1 i - R2 i)) ∧
+    (∀ (R : Fin 3 → ℝ) (ρ : Fin 3 → Fin 3 → ℝ),
+      0 < eucNorm R →
+      (∀ i : Fin 3, ∑ a : Fin 3, ρ a i = 0) →
+      (∀ a : Fin 3, eucNorm (ρ a) ≤ ρ_max) →
+      ρ_max ≤ eucNorm R / 4 →
+      (∀ a : Fin 3, 0 < normSq3 (fun i => R i + ρ a i)) ∧
+      eucNorm (tidalAccel μ R ρ) ≤ 300 * μ * ρ_max ^ 2 / (eucNorm R) ^ 4 ∧
+      eucNorm (fun i => tidalAccel μ R ρ i - maccullaghAccel μ M R ρ i) ≤
+        3500 * μ * ρ_max ^ 3 / (eucNorm R) ^ 5) := by
+  sorry
+
+theorem actual_perturbed_orbit_trajectory_and_gain_bound
+    (μ M r_p e q0 : ℝ)
+    (hμ : 0 < μ) (hM : 0 < M) (hrp : 0 < r_p)
+    (he0 : 0 < e) (he1 : e < 1) (hq0 : 0 < q0) (hq1 : q0 < 1) :
+    let a := r_p / (1 - e)
+    let p := r_p * (1 + e)
+    let T_orb := 2 * Real.pi * Real.sqrt (a ^ 3 / μ)
+    let h_ang := Real.sqrt (μ * p)
+    let R0 : ℝ → Fin 3 → ℝ := fun t => keplerR a e (keplerE a μ e t)
+    let V0 : ℝ → Fin 3 → ℝ := fun t => keplerV a μ e (keplerE a μ e t)
+    let E_gron := Real.exp (12 * Real.pi / Real.sqrt ((1 - e) ^ 3))
+    let C_E := (45000 + 1302000 * E_gron) * (2 * Real.pi / Real.sqrt ((1 - e) ^ 3))
+    let C_h := C_E / (1 - e)
+    let κ_sm := 3 * Real.pi * q0 * e * (4 + e ^ 2) / (16 * (1 + e) ^ 3)
+    let κ_tan_E := Real.pi * q0 * (2 + 3 * e ^ 2) / (2 * (1 + e) ^ 3)
+    let κ_tan_h := Real.pi * q0 / ((1 + e) * Real.sqrt (1 + e))
+    let L_sm := (r_p / Real.sqrt 2) *
+      min (min (1 / 8) (1 / (80 * Real.sqrt E_gron)))
+          (min (κ_sm / (2 * C_E)) (Real.sqrt ((1 - e) / (6 * κ_sm))))
+    let L_tan := (r_p / Real.sqrt 2) *
+      min (min (1 / 8) (1 / (80 * Real.sqrt E_gron)))
+          (min (min (κ_tan_E / (2 * C_E)) (κ_tan_h / (2 * C_h)))
+               (Real.sqrt ((1 - e) / (6 * κ_tan_E))))
+    (0 < a ∧ 0 < T_orb ∧
+     (∀ t i, HasDerivAt (fun s => R0 s i) (V0 t i) t) ∧
+     (∀ t i, HasDerivAt (fun s => V0 s i) (centralGrav μ (R0 t) i) t) ∧
+     (∀ t, r_p ≤ eucNorm (R0 t) ∧ eucNorm (R0 t) ≤ r_p * (1 + e) / (1 - e)) ∧
+     (1 / 2 : ℝ) * normSq3 (V0 0) - μ / eucNorm (R0 0) = -μ / (2 * a)) ∧
+    (0 < L_sm ∧ ∀ L : ℝ, 0 < L → L ≤ L_sm →
+      let ρ := hopfStrokeSmooth a μ e q0 L
+      let I0 := (2 / 3 : ℝ) * M * L ^ 2
+      let δ_p := Real.sqrt 2 * L / r_p
+      let ΔE_sm := 9 * Real.pi * μ * q0 * I0 * e * (4 + e ^ 2) / (16 * M * p ^ 3)
+      (∃ ρ' : Fin 3 → ℝ → Fin 3 → ℝ,
+        (∀ k t i, HasDerivAt (fun s => ρ k s i) (ρ' k t i) t) ∧
+        (∀ t i, ∑ k : Fin 3, ρ k t i = 0) ∧
+        (∀ t, (M / 3) * ∑ k : Fin 3, normSq3 (ρ k t) = I0) ∧
+        (∀ t, ∑ k : Fin 3, (M / 3) * (ρ k t 0 * ρ' k t 1 - ρ k t 1 * ρ' k t 0) = 0) ∧
+        (∀ t, ∀ k j : Fin 3, k ≠ j → 2 * L ^ 2 * (1 - q0) ≤ normSq3 (fun i => ρ k t i - ρ j t i))) ∧
+      (∃ r v acc F_int, IsActual3BodySolution μ M T_orb ρ R0 V0 r v acc F_int) ∧
+      (∀ r v acc F_int, IsActual3BodySolution μ M T_orb ρ R0 V0 r v acc F_int →
+        let R : ℝ → Fin 3 → ℝ := fun t i => (1 / 3 : ℝ) * ∑ k : Fin 3, r k t i
+        let V : ℝ → Fin 3 → ℝ := fun t i => (1 / 3 : ℝ) * ∑ k : Fin 3, v k t i
+        let E_act : ℝ → ℝ := fun t => (1 / 2 : ℝ) * normSq3 (V t) - μ / eucNorm (R t)
+        let hz_act : ℝ → ℝ := fun t => R t 0 * V t 1 - R t 1 * V t 0
+        (∀ t ∈ Set.Icc (0 : ℝ) T_orb,
+          eucNorm (fun i => R t i - R0 t i) ≤ 1000 * E_gron * δ_p ^ 2 * r_p ∧
+          eucNorm (fun i => V t i - V0 t i) ≤ 1000 * E_gron * δ_p ^ 2 * Real.sqrt (μ / r_p) ∧
+          0 < normSq3 (R t) ∧
+          ∀ k : Fin 3, 0 < normSq3 (r k t)) ∧
+        |(E_act T_orb - E_act 0) - ΔE_sm| ≤ C_E * δ_p ^ 3 * (μ / r_p) ∧
+        |hz_act T_orb - hz_act 0| ≤ C_h * δ_p ^ 3 * Real.sqrt (μ * r_p) ∧
+        (1 / 2 : ℝ) * ΔE_sm ≤ E_act T_orb - E_act 0 ∧
+        0 < ΔE_sm ∧
+        E_act T_orb < 0 ∧
+        a < -μ / (2 * E_act T_orb))) ∧
+    (0 < L_tan ∧ ∀ L : ℝ, 0 < L → L ≤ L_tan →
+      let ρ := hopfStrokeTan a μ e q0 L
+      let I0 := (2 / 3 : ℝ) * M * L ^ 2
+      let δ_p := Real.sqrt 2 * L / r_p
+      let ΔE_tan := 3 * Real.pi * μ * q0 * I0 * (2 + 3 * e ^ 2) / (2 * M * p ^ 3)
+      let Δh_tan := 3 * Real.pi * μ * q0 * I0 / (M * h_ang * p)
+      (∃ ρ' : Fin 3 → ℝ → Fin 3 → ℝ,
+        (∀ k t i, HasDerivAt (fun s => ρ k s i) (ρ' k t i) t) ∧
+        (∀ t i, ∑ k : Fin 3, ρ k t i = 0) ∧
+        (∀ t, (M / 3) * ∑ k : Fin 3, normSq3 (ρ k t) = I0) ∧
+        (∀ t, ∑ k : Fin 3, (M / 3) * (ρ k t 0 * ρ' k t 1 - ρ k t 1 * ρ' k t 0) = 0) ∧
+        (∀ t, ∀ k j : Fin 3, k ≠ j → 2 * L ^ 2 * (1 - q0) ≤ normSq3 (fun i => ρ k t i - ρ j t i))) ∧
+      (∃ r v acc F_int, IsActual3BodySolution μ M T_orb ρ R0 V0 r v acc F_int) ∧
+      (∀ r v acc F_int, IsActual3BodySolution μ M T_orb ρ R0 V0 r v acc F_int →
+        let R : ℝ → Fin 3 → ℝ := fun t i => (1 / 3 : ℝ) * ∑ k : Fin 3, r k t i
+        let V : ℝ → Fin 3 → ℝ := fun t i => (1 / 3 : ℝ) * ∑ k : Fin 3, v k t i
+        let E_act : ℝ → ℝ := fun t => (1 / 2 : ℝ) * normSq3 (V t) - μ / eucNorm (R t)
+        let hz_act : ℝ → ℝ := fun t => R t 0 * V t 1 - R t 1 * V t 0
+        (∀ t ∈ Set.Icc (0 : ℝ) T_orb,
+          eucNorm (fun i => R t i - R0 t i) ≤ 1000 * E_gron * δ_p ^ 2 * r_p ∧
+          eucNorm (fun i => V t i - V0 t i) ≤ 1000 * E_gron * δ_p ^ 2 * Real.sqrt (μ / r_p) ∧
+          0 < normSq3 (R t) ∧
+          ∀ k : Fin 3, 0 < normSq3 (r k t)) ∧
+        |(E_act T_orb - E_act 0) - ΔE_tan| ≤ C_E * δ_p ^ 3 * (μ / r_p) ∧
+        |(hz_act T_orb - hz_act 0) - Δh_tan| ≤ C_h * δ_p ^ 3 * Real.sqrt (μ * r_p) ∧
+        (1 / 2 : ℝ) * ΔE_tan ≤ E_act T_orb - E_act 0 ∧
+        0 < ΔE_tan ∧
+        (1 / 2 : ℝ) * Δh_tan ≤ hz_act T_orb - hz_act 0 ∧
+        0 < Δh_tan ∧
+        E_act T_orb < 0 ∧
+        a < -μ / (2 * E_act T_orb))) := by
   sorry
 
 end MorpheusHS1Challenge

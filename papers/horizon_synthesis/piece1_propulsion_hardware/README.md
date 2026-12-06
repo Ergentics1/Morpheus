@@ -1,4 +1,4 @@
-# Horizon Synthesis — Piece I: Shape-Controlled Gravitational Propulsion (`v1.7.4`)
+# Horizon Synthesis — Piece I: Shape-Controlled Gravitational Propulsion (`v1.7.5`)
 
 Synthesizes and reconciles frozen clean-room working papers [`WP 030`](../../wp030_shape_propulsion/) and [`WP 031`](../../wp031_3d_j2_hil/) under unified physical conventions (WGS84 $R_\oplus = 6{,}378.137\text{ km}$, equilateral-pole Hopf basis $w_\pm$, canonical collinear polar inertia $I_0 = \frac23 M L^2$, and mechanical spring-drum hub flight baseline), upgraded to Morpheus's full **4-plane zero-unsafe + Mathlib4 `v4.36.0` / 3-kernel Palomar** gold standard.
 
@@ -6,12 +6,12 @@ Synthesizes and reconciles frozen clean-room working papers [`WP 030`](../../wp0
 
 | Path | Role |
 |---|---|
-| [`paper/piece1_propulsion_hardware.tex`](paper/piece1_propulsion_hardware.tex) | Canonical AMS `LaTeX` source (`v1.7.4`, `POLICY.md §5.7` graduated, `0` warnings, `0` overfull hboxes) |
+| [`paper/piece1_propulsion_hardware.tex`](paper/piece1_propulsion_hardware.tex) | Canonical AMS `LaTeX` source (`v1.7.5`, `POLICY.md §5.7` graduated, `0` warnings, `0` overfull hboxes) |
 | [`paper/references.bib`](paper/references.bib) / [`paper/piece1_propulsion_hardware.bbl`](paper/piece1_propulsion_hardware.bbl) | Verified BibTeX bibliography (incl. Iwai 1987, Montgomery 1993/1996/2015, Littlejohn & Reinsch 1997, NASA NTRS `19910012850`, `mathlib2020`) |
-| [`paper/piece1_propulsion_hardware.pdf`](paper/piece1_propulsion_hardware.pdf) | Compiled monograph PDF (`17 pp`) with 3 embedded vector figures (`0` local path leaks) |
+| [`paper/piece1_propulsion_hardware.pdf`](paper/piece1_propulsion_hardware.pdf) | Compiled monograph PDF (`19 pp`) with 3 embedded vector figures (`0` local path leaks) |
 | [`arxiv/piece1-propulsion-hardware-arxiv.tar.gz`](arxiv/piece1-propulsion-hardware-arxiv.tar.gz) | Neutral `0/0` arXiv source bundle (standalone `pdflatex`-verified) |
 | [`piece1_propulsion_hardware.md`](piece1_propulsion_hardware.md) | 1-to-1 reconciled GitHub Flavored Markdown mirror |
-| [`formalization/`](formalization/) | **Plane 4b:** Lean `4.36.0` + Mathlib4 `v4.36.0` & 3-kernel Palomar package (`28/28` theorems ACCEPTED across `Lean + nanoda + con-ron` — `3/6` complete, `3/6` partial, `0` unused `Prop` hyps via Gate `F8` — `0 sorry`, `0 native_decide`) |
+| [`formalization/`](formalization/) | **Plane 4b:** Lean `4.36.0` + Mathlib4 `v4.36.0` & 3-kernel Palomar package (`30/30` theorems ACCEPTED across `Lean + nanoda + con-ron` — `4/7` complete, `3/7` partial, `0` unused `Prop` hyps via Gate `F8` — `0 sorry`, `0 native_decide`) |
 | [`cpp/fenv_oracle.cpp`](cpp/fenv_oracle.cpp) | **Plane 1:** Freestanding zero-heap hardware-`FENV` (`FE_DOWNWARD`/`FE_UPWARD`) C++20 UBSan oracle (`6/6` PASS, `0`-byte `g++`/`clang++`/`UBSan` diff) |
 | [`rust/`](rust/) | **Plane 2:** Zero-crate `#![forbid(unsafe_code)]` Pure Rust verifier (`8/8` tests & `7/7` CLI gates PASS under `-F unsafe_code -D warnings`) |
 | [`code/piece1_sim.py`](code/piece1_sim.py) | **Plane 3:** Open zero-dependency Python 3.12 simulator (`7/7` D/R/P gates + vector figure generator + `--check-only` / `--no-figs`) |
@@ -38,6 +38,6 @@ python3 tests/palomar_audit.py --self-test --run-comparator \
   --package papers/horizon_synthesis/piece1_propulsion_hardware/formalization
 ```
 
-## Resolved Audit Items & New Results (`v1.7.4`)
+## Resolved Audit Items & New Results (`v1.7.5`)
 
-Resolves `NEG-W1`–`NEG-W6`, `NEG-W15`–`NEG-W18`, `NEG-W25`–`NEG-W27`, `NEG-W29`, **`NEG-W31`** (Eq. 2.1), **`NEG-W32`** (Eq. 2.2 MacCullagh sign, Section 5.1 forward $\mathrm{SO}(3)$ 3-cycle, Cor. 6.2 proof derivative, Eq. 3.1 Jacobi), **`NEG-E19`** (4/4 Palomar Round-1 items), **`NEG-E20`** (2/2 Palomar Round-2 kinematic & Peano-Taylor items), and **`NEG-E21`** (2/2 Palomar Round-3 items: end-to-end dynamical orbital-work & power-ratio bridge `MorpheusHS1.OrbitalWorkBridge` linking perturbed Newtonian central EOM & 3D MacCullagh quadrupole directly to secular orbital change, Eq. 4.1, Eq. 4.2 `K9`, `P_orb`, `P_circ`, and Corollary 6.2's universal `> 9.3215×` floor via exact `intervalIntegral`, plus explicit classical three-body gauge-geometry positioning citing Iwai 1987, Montgomery 1993/1996/2015, Littlejohn & Reinsch 1997, Wisdom 2003, and Landis 1990/1992). Internal `Swift++` (*Epsilon*) ledgers `INT-030` and `INT-031` are preserved in Appendix A.
+Resolves `NEG-W1`–`NEG-W6`, `NEG-W15`–`NEG-W18`, `NEG-W25`–`NEG-W27`, `NEG-W29`, **`NEG-W31`** (Eq. 2.1), **`NEG-W32`** (Eq. 2.2 MacCullagh sign, Section 5.1 forward $\mathrm{SO}(3)$ 3-cycle, Cor. 6.2 proof derivative, Eq. 3.1 Jacobi), **`NEG-E19`** (4/4 Palomar Round-1 items), **`NEG-E20`** (2/2 Palomar Round-2 kinematic & Peano-Taylor items), **`NEG-E21`** (2/2 Palomar Round-3 items: `MorpheusHS1.OrbitalWorkBridge` & classical three-body gauge-geometry positioning citing Iwai 1987, Montgomery 1993/1996/2015, Littlejohn & Reinsch 1997, Wisdom 2003, and Landis 1990/1992), and **`NEG-E22`** (Palomar Round-4 editorial closure: Theorem 4.2 `thm:perturbed_orbit_gain` via `MorpheusHS1.TrajectoryErrorBound` `#29` & `MorpheusHS1.PerturbedOrbitGain` `#30` proving exact octupole remainder `3500 μ ρ_max³ / ‖R‖⁵` & central/MacCullagh Lipschitz bounds, Picard–Lindelöf actual 3-body solution existence, unconditional bootstrap Grönwall trajectory error `1000 E_gron δ_p²` with zero stay-in-tube hypothesis, `O(δ_p³)` gain error `C_E, C_h`, and certified strict positive actual orbital gain `ΔE_act ≥ (1/2) ΔE_pred > 0`, `E_act(T_orb) < 0`, `a_act(T_orb) > a`, and `Δh_act ≥ (1/2) Δh_tan > 0` for all `0 < L ≤ L_sm, L_tan`). Internal `Swift++` (*Epsilon*) ledgers `INT-030` and `INT-031` are preserved in Appendix A.

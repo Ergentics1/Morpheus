@@ -5,14 +5,16 @@ public import MorpheusHS1
 /-!
 # Palomar Proved Solution — Horizon Synthesis Piece I (`HS-I`)
 
-Discharges all `25/25` theorems advertised in `Challenge.lean` (covering `3/6`
+Discharges all `30/30` theorems advertised in `Challenge.lean` (covering `4/7`
 canonical AMS statements completely — `Proposition 2.1`, `Theorem 3.3`,
-`Corollary 6.2` — and the analytic/symbolic core of `3/6` partial statements —
-`Proposition 3.1`, `Proposition 4.1` + Section 5, `Theorem 6.1`) by delegating
-to `MorpheusHS1.TidalCancellation`, `MorpheusHS1.HopfHolonomy`,
-`MorpheusHS1.KineticWallG1`, `MorpheusHS1.SafePerigeeK9AndSO3`, and
-`MorpheusHS1.MechanicalHubG4`, using only `[propext, Quot.sound, Classical.choice]`
-with zero `sorry`, zero `sorryAx`, and zero `Lean.ofReduceBool`.
+`Theorem 4.2` (`NEG-E22`), `Corollary 6.2` — and the analytic/dynamical core of `3/7`
+partial statements — `Proposition 3.1`, `Proposition 4.1` + Section 5, `Theorem 6.1`)
+by delegating to `MorpheusHS1.TidalCancellation`, `MorpheusHS1.HopfHolonomy`,
+`MorpheusHS1.KineticWallG1`, `MorpheusHS1.SafePerigeeK9AndSO3`,
+`MorpheusHS1.MechanicalHubG4`, `MorpheusHS1.OrbitalWorkBridge`,
+`MorpheusHS1.TrajectoryErrorBound`, and `MorpheusHS1.PerturbedOrbitGain`, using only
+`[propext, Quot.sound, Classical.choice]` with zero `sorry`, zero `sorryAx`, and zero
+`Lean.ofReduceBool`.
 
 License: MIT.
 -/
@@ -81,6 +83,67 @@ noncomputable def hG4 (e : ℝ) : ℝ :=
 
 noncomputable def qG4 (e : ℝ) : ℝ :=
   2 * e ^ 3 - 3 * e ^ 2 + 6 * e - 1
+
+noncomputable def eucNorm (v : Fin 3 → ℝ) : ℝ := Real.sqrt (normSq3 v)
+
+noncomputable def centralGrav (μ : ℝ) (R : Fin 3 → ℝ) : Fin 3 → ℝ :=
+  fun i => -μ * R i / (eucNorm R) ^ 3
+
+noncomputable def tidalAccel (μ : ℝ) (R : Fin 3 → ℝ) (ρ : Fin 3 → Fin 3 → ℝ) : Fin 3 → ℝ :=
+  fun i =>
+    (-(μ / 3) * ∑ a : Fin 3,
+      (R i + ρ a i) / (eucNorm (fun j => R j + ρ a j)) ^ 3) - (-μ * R i / (eucNorm R) ^ 3)
+
+noncomputable def maccullaghAccel (μ M : ℝ) (R : Fin 3 → ℝ) (ρ : Fin 3 → Fin 3 → ℝ) : Fin 3 → ℝ :=
+  let rMag := eucNorm R
+  let m := M / 3
+  let Q : Fin 3 → Fin 3 → ℝ := fun j k => ∑ a : Fin 3, m * ρ a j * ρ a k
+  let trQ : ℝ := ∑ j : Fin 3, Q j j
+  let RhatQ_Rhat : ℝ := (∑ j : Fin 3, ∑ k : Fin 3, R j * Q j k * R k) / normSq3 R
+  let Q_Rhat : Fin 3 → ℝ := fun i => (∑ k : Fin 3, Q i k * R k) / rMag
+  fun i => (3 * μ) / (2 * M * rMag ^ 5) * ((trQ - 5 * RhatQ_Rhat) * R i + 2 * rMag * Q_Rhat i)
+
+noncomputable def embed3 (z : ℂ) : Fin 3 → ℝ := ![z.re, z.im, 0]
+
+noncomputable def keplerTime (a μ e E : ℝ) : ℝ := Real.sqrt (a ^ 3 / μ) * (E - e * Real.sin E)
+
+noncomputable def keplerE (a μ e : ℝ) : ℝ → ℝ := Function.invFun (keplerTime a μ e)
+
+noncomputable def keplerNu (e E : ℝ) : ℝ := ∫ u in (0 : ℝ)..E, Real.sqrt (1 - e ^ 2) / (1 - e * Real.cos u)
+
+noncomputable def keplerR (a e E : ℝ) : Fin 3 → ℝ :=
+  ![a * (Real.cos E - e), a * Real.sqrt (1 - e ^ 2) * Real.sin E, 0]
+
+noncomputable def keplerV (a μ e E : ℝ) : Fin 3 → ℝ :=
+  ![-(Real.sqrt (μ / a) * Real.sin E) / (1 - e * Real.cos E),
+    (Real.sqrt (μ / a) * Real.sqrt (1 - e ^ 2) * Real.cos E) / (1 - e * Real.cos E), 0]
+
+noncomputable def hopfStrokeSmooth (a μ e q0 L : ℝ) : Fin 3 → ℝ → Fin 3 → ℝ :=
+  let ν : ℝ → ℝ := fun t => keplerNu e (keplerE a μ e t)
+  let ν' : ℝ → ℝ := fun t =>
+    Real.sqrt (μ * (1 - e ^ 2) / a ^ 3) / (1 - e * Real.cos (keplerE a μ e t)) ^ 2
+  let β : ℝ → ℝ := fun t => Real.arcsin (-q0 * Real.sin (ν t))
+  let χ : ℝ → ℝ := fun t => ∫ s in (0 : ℝ)..t, -(2 * ν' s) / Real.cos (β s)
+  fun k t => embed3 (g4nChart L (ν t) (β t) (χ t) k)
+
+noncomputable def hopfStrokeTan (a μ e q0 L : ℝ) : Fin 3 → ℝ → Fin 3 → ℝ :=
+  let ν : ℝ → ℝ := fun t => keplerNu e (keplerE a μ e t)
+  let β0 : ℝ := Real.arcsin q0
+  let χ : ℝ → ℝ := fun t => -(2 / Real.sqrt (1 - q0 ^ 2)) * ν t
+  fun k t => embed3 (g4nChart L (ν t + Real.pi / 4) β0 (χ t) k)
+
+def IsActual3BodySolution (μ M T : ℝ) (ρ : Fin 3 → ℝ → Fin 3 → ℝ) (R0 V0 : ℝ → Fin 3 → ℝ)
+    (r v acc : Fin 3 → ℝ → Fin 3 → ℝ) (F_int : Fin 3 → Fin 3 → ℝ → Fin 3 → ℝ) : Prop :=
+  let R : ℝ → Fin 3 → ℝ := fun t i => (1 / 3 : ℝ) * ∑ a : Fin 3, r a t i
+  let V : ℝ → Fin 3 → ℝ := fun t i => (1 / 3 : ℝ) * ∑ a : Fin 3, v a t i
+  (∀ a b t i, F_int a b t i = -F_int b a t i) ∧
+  (∀ a t i, t ∈ Set.Icc (0 : ℝ) T → r a t i - R t i = ρ a t i) ∧
+  (∀ a t i, t ∈ Set.Icc (0 : ℝ) T → HasDerivAt (fun s => r a s i) (v a t i) t) ∧
+  (∀ a t i, t ∈ Set.Icc (0 : ℝ) T → HasDerivAt (fun s => v a s i) (acc a t i) t) ∧
+  (∀ a t i, t ∈ Set.Icc (0 : ℝ) T →
+    (M / 3) * acc a t i = -(μ * (M / 3)) * r a t i / (eucNorm (r a t)) ^ 3 + ∑ b : Fin 3, F_int a b t i) ∧
+  (∀ i, R 0 i = R0 0 i) ∧
+  (∀ i, V 0 i = V0 0 i)
 
 /-! ### Pillar 1: Exact 3D Cancellation-Free Tidal Acceleration, 3D MacCullagh & Quadrupole Duality -/
 
@@ -655,6 +718,120 @@ theorem dynamical_power_ratio_from_work_integrals
     (k = 2 → f = 37 / 110 → (93215 / 10000 : ℝ) < (f * P_circ_dyn) / P_orb_dyn) :=
   MorpheusHS1.OrbitalWorkBridge.dynamical_power_ratio_from_work_integrals
     M I0 μ r_p k f e q hM hI0 hμ hrp hk hf he0 he1 hq0 hq1
+
+/-! ### Pillar 7: Perturbed 3-Body Trajectory Error Bound & Guaranteed Actual-Orbit Gain (Theorem 4.2, `NEG-E22`) -/
+
+theorem exact_tidal_and_octupole_remainder_bounds
+    (μ M r_min ρ_max : ℝ) (hμ : 0 < μ) (hM : 0 < M) (hrmin : 0 < r_min) (hρ_nn : 0 ≤ ρ_max) :
+    (∀ R1 R2 : Fin 3 → ℝ, r_min ≤ eucNorm R1 → r_min ≤ eucNorm R2 →
+      eucNorm (fun i => centralGrav μ R1 i - centralGrav μ R2 i) ≤
+        (4 * μ / r_min ^ 3) * eucNorm (fun i => R1 i - R2 i)) ∧
+    (∀ (R1 R2 : Fin 3 → ℝ) (ρ : Fin 3 → Fin 3 → ℝ),
+      r_min ≤ eucNorm R1 → r_min ≤ eucNorm R2 → (∀ a : Fin 3, eucNorm (ρ a) ≤ ρ_max) →
+      eucNorm (maccullaghAccel μ M R1 ρ) ≤ 12 * μ * ρ_max ^ 2 / r_min ^ 4 ∧
+      eucNorm (fun i => maccullaghAccel μ M R1 ρ i - maccullaghAccel μ M R2 ρ i) ≤
+        (102 * μ * ρ_max ^ 2 / r_min ^ 5) * eucNorm (fun i => R1 i - R2 i)) ∧
+    (∀ (R : Fin 3 → ℝ) (ρ : Fin 3 → Fin 3 → ℝ),
+      0 < eucNorm R →
+      (∀ i : Fin 3, ∑ a : Fin 3, ρ a i = 0) →
+      (∀ a : Fin 3, eucNorm (ρ a) ≤ ρ_max) →
+      ρ_max ≤ eucNorm R / 4 →
+      (∀ a : Fin 3, 0 < normSq3 (fun i => R i + ρ a i)) ∧
+      eucNorm (tidalAccel μ R ρ) ≤ 300 * μ * ρ_max ^ 2 / (eucNorm R) ^ 4 ∧
+      eucNorm (fun i => tidalAccel μ R ρ i - maccullaghAccel μ M R ρ i) ≤
+        3500 * μ * ρ_max ^ 3 / (eucNorm R) ^ 5) :=
+  MorpheusHS1.TrajectoryErrorBound.exact_tidal_and_octupole_remainder_bounds
+    μ M r_min ρ_max hμ hM hrmin hρ_nn
+
+theorem actual_perturbed_orbit_trajectory_and_gain_bound
+    (μ M r_p e q0 : ℝ)
+    (hμ : 0 < μ) (hM : 0 < M) (hrp : 0 < r_p)
+    (he0 : 0 < e) (he1 : e < 1) (hq0 : 0 < q0) (hq1 : q0 < 1) :
+    let a := r_p / (1 - e)
+    let p := r_p * (1 + e)
+    let T_orb := 2 * Real.pi * Real.sqrt (a ^ 3 / μ)
+    let h_ang := Real.sqrt (μ * p)
+    let R0 : ℝ → Fin 3 → ℝ := fun t => keplerR a e (keplerE a μ e t)
+    let V0 : ℝ → Fin 3 → ℝ := fun t => keplerV a μ e (keplerE a μ e t)
+    let E_gron := Real.exp (12 * Real.pi / Real.sqrt ((1 - e) ^ 3))
+    let C_E := (45000 + 1302000 * E_gron) * (2 * Real.pi / Real.sqrt ((1 - e) ^ 3))
+    let C_h := C_E / (1 - e)
+    let κ_sm := 3 * Real.pi * q0 * e * (4 + e ^ 2) / (16 * (1 + e) ^ 3)
+    let κ_tan_E := Real.pi * q0 * (2 + 3 * e ^ 2) / (2 * (1 + e) ^ 3)
+    let κ_tan_h := Real.pi * q0 / ((1 + e) * Real.sqrt (1 + e))
+    let L_sm := (r_p / Real.sqrt 2) *
+      min (min (1 / 8) (1 / (80 * Real.sqrt E_gron)))
+          (min (κ_sm / (2 * C_E)) (Real.sqrt ((1 - e) / (6 * κ_sm))))
+    let L_tan := (r_p / Real.sqrt 2) *
+      min (min (1 / 8) (1 / (80 * Real.sqrt E_gron)))
+          (min (min (κ_tan_E / (2 * C_E)) (κ_tan_h / (2 * C_h)))
+               (Real.sqrt ((1 - e) / (6 * κ_tan_E))))
+    (0 < a ∧ 0 < T_orb ∧
+     (∀ t i, HasDerivAt (fun s => R0 s i) (V0 t i) t) ∧
+     (∀ t i, HasDerivAt (fun s => V0 s i) (centralGrav μ (R0 t) i) t) ∧
+     (∀ t, r_p ≤ eucNorm (R0 t) ∧ eucNorm (R0 t) ≤ r_p * (1 + e) / (1 - e)) ∧
+     (1 / 2 : ℝ) * normSq3 (V0 0) - μ / eucNorm (R0 0) = -μ / (2 * a)) ∧
+    (0 < L_sm ∧ ∀ L : ℝ, 0 < L → L ≤ L_sm →
+      let ρ := hopfStrokeSmooth a μ e q0 L
+      let I0 := (2 / 3 : ℝ) * M * L ^ 2
+      let δ_p := Real.sqrt 2 * L / r_p
+      let ΔE_sm := 9 * Real.pi * μ * q0 * I0 * e * (4 + e ^ 2) / (16 * M * p ^ 3)
+      (∃ ρ' : Fin 3 → ℝ → Fin 3 → ℝ,
+        (∀ k t i, HasDerivAt (fun s => ρ k s i) (ρ' k t i) t) ∧
+        (∀ t i, ∑ k : Fin 3, ρ k t i = 0) ∧
+        (∀ t, (M / 3) * ∑ k : Fin 3, normSq3 (ρ k t) = I0) ∧
+        (∀ t, ∑ k : Fin 3, (M / 3) * (ρ k t 0 * ρ' k t 1 - ρ k t 1 * ρ' k t 0) = 0) ∧
+        (∀ t, ∀ k j : Fin 3, k ≠ j → 2 * L ^ 2 * (1 - q0) ≤ normSq3 (fun i => ρ k t i - ρ j t i))) ∧
+      (∃ r v acc F_int, IsActual3BodySolution μ M T_orb ρ R0 V0 r v acc F_int) ∧
+      (∀ r v acc F_int, IsActual3BodySolution μ M T_orb ρ R0 V0 r v acc F_int →
+        let R : ℝ → Fin 3 → ℝ := fun t i => (1 / 3 : ℝ) * ∑ k : Fin 3, r k t i
+        let V : ℝ → Fin 3 → ℝ := fun t i => (1 / 3 : ℝ) * ∑ k : Fin 3, v k t i
+        let E_act : ℝ → ℝ := fun t => (1 / 2 : ℝ) * normSq3 (V t) - μ / eucNorm (R t)
+        let hz_act : ℝ → ℝ := fun t => R t 0 * V t 1 - R t 1 * V t 0
+        (∀ t ∈ Set.Icc (0 : ℝ) T_orb,
+          eucNorm (fun i => R t i - R0 t i) ≤ 1000 * E_gron * δ_p ^ 2 * r_p ∧
+          eucNorm (fun i => V t i - V0 t i) ≤ 1000 * E_gron * δ_p ^ 2 * Real.sqrt (μ / r_p) ∧
+          0 < normSq3 (R t) ∧
+          ∀ k : Fin 3, 0 < normSq3 (r k t)) ∧
+        |(E_act T_orb - E_act 0) - ΔE_sm| ≤ C_E * δ_p ^ 3 * (μ / r_p) ∧
+        |hz_act T_orb - hz_act 0| ≤ C_h * δ_p ^ 3 * Real.sqrt (μ * r_p) ∧
+        (1 / 2 : ℝ) * ΔE_sm ≤ E_act T_orb - E_act 0 ∧
+        0 < ΔE_sm ∧
+        E_act T_orb < 0 ∧
+        a < -μ / (2 * E_act T_orb))) ∧
+    (0 < L_tan ∧ ∀ L : ℝ, 0 < L → L ≤ L_tan →
+      let ρ := hopfStrokeTan a μ e q0 L
+      let I0 := (2 / 3 : ℝ) * M * L ^ 2
+      let δ_p := Real.sqrt 2 * L / r_p
+      let ΔE_tan := 3 * Real.pi * μ * q0 * I0 * (2 + 3 * e ^ 2) / (2 * M * p ^ 3)
+      let Δh_tan := 3 * Real.pi * μ * q0 * I0 / (M * h_ang * p)
+      (∃ ρ' : Fin 3 → ℝ → Fin 3 → ℝ,
+        (∀ k t i, HasDerivAt (fun s => ρ k s i) (ρ' k t i) t) ∧
+        (∀ t i, ∑ k : Fin 3, ρ k t i = 0) ∧
+        (∀ t, (M / 3) * ∑ k : Fin 3, normSq3 (ρ k t) = I0) ∧
+        (∀ t, ∑ k : Fin 3, (M / 3) * (ρ k t 0 * ρ' k t 1 - ρ k t 1 * ρ' k t 0) = 0) ∧
+        (∀ t, ∀ k j : Fin 3, k ≠ j → 2 * L ^ 2 * (1 - q0) ≤ normSq3 (fun i => ρ k t i - ρ j t i))) ∧
+      (∃ r v acc F_int, IsActual3BodySolution μ M T_orb ρ R0 V0 r v acc F_int) ∧
+      (∀ r v acc F_int, IsActual3BodySolution μ M T_orb ρ R0 V0 r v acc F_int →
+        let R : ℝ → Fin 3 → ℝ := fun t i => (1 / 3 : ℝ) * ∑ k : Fin 3, r k t i
+        let V : ℝ → Fin 3 → ℝ := fun t i => (1 / 3 : ℝ) * ∑ k : Fin 3, v k t i
+        let E_act : ℝ → ℝ := fun t => (1 / 2 : ℝ) * normSq3 (V t) - μ / eucNorm (R t)
+        let hz_act : ℝ → ℝ := fun t => R t 0 * V t 1 - R t 1 * V t 0
+        (∀ t ∈ Set.Icc (0 : ℝ) T_orb,
+          eucNorm (fun i => R t i - R0 t i) ≤ 1000 * E_gron * δ_p ^ 2 * r_p ∧
+          eucNorm (fun i => V t i - V0 t i) ≤ 1000 * E_gron * δ_p ^ 2 * Real.sqrt (μ / r_p) ∧
+          0 < normSq3 (R t) ∧
+          ∀ k : Fin 3, 0 < normSq3 (r k t)) ∧
+        |(E_act T_orb - E_act 0) - ΔE_tan| ≤ C_E * δ_p ^ 3 * (μ / r_p) ∧
+        |(hz_act T_orb - hz_act 0) - Δh_tan| ≤ C_h * δ_p ^ 3 * Real.sqrt (μ * r_p) ∧
+        (1 / 2 : ℝ) * ΔE_tan ≤ E_act T_orb - E_act 0 ∧
+        0 < ΔE_tan ∧
+        (1 / 2 : ℝ) * Δh_tan ≤ hz_act T_orb - hz_act 0 ∧
+        0 < Δh_tan ∧
+        E_act T_orb < 0 ∧
+        a < -μ / (2 * E_act T_orb))) :=
+  MorpheusHS1.PerturbedOrbitGain.actual_perturbed_orbit_trajectory_and_gain_bound
+    μ M r_p e q0 hμ hM hrp he0 he1 hq0 hq1
 
 end MorpheusHS1Challenge
 
