@@ -4,7 +4,7 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
-- *(No unreleased changes yet; all `v1.7.4` Horizon Synthesis Piece I dynamical orbital-work bridge, Gate `F8` live `Lean.Meta` anti-vacuity, Java 21 / Apache Maven 6th plane, and `MIT OR Apache-2.0` dual-licensing advances are shipped in `v1.7.4` below.)*
+- **Root [`LICENSE`](LICENSE) Verbatim MIT Restoration (GitHub Licensee & Palomar Preparation Compatibility):** Removed the custom 16-line dual-licensing prose footer appended to root `LICENSE` in PR #67 (which had caused GitHub's Licensee API to return `NOASSERTION` / `Other` and triggered Palomar Registry's automated `Project license` mismatch check). Root `LICENSE` now matches the canonical verbatim MIT template (`spdx_id: "MIT"`), matching `formalization.yaml` (`license: "MIT"`), while Morpheus's Code Model remains dual-licensed `MIT OR Apache-2.0` via [`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE), [`CITATION.cff`](CITATION.cff), and [`README.md`](README.md) (standard Rust/GitHub convention). Zero edits to any manuscript, `.lean` proof, or frozen baseline (`v1.7.4` remains latest release per Rule 11).
 
 ## [1.7.4] - 2026-12-05
 
