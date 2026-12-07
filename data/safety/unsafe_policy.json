@@ -121,7 +121,8 @@
         "urllib3"
       ],
       "scoped_network_allowlist": [
-        "tests/zenodo_paper_publisher.py"
+        "tests/zenodo_paper_publisher.py",
+        "tests/cve_watchdog.py"
       ],
       "scoped_env_vars": {
         "tests/zenodo_paper_publisher.py": [
