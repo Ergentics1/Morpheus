@@ -1360,6 +1360,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--run-comparator", action="store_true", help="Run live sandboxed lake comparator (Lean + nanoda_bin + con-ron) on all Palomar packages")
     parser.add_argument("--package", default=None, help="Optional repo-relative Palomar package path to restrict --run-comparator")
     parser.add_argument("--paranoid", action="store_true", help="With --run-comparator, run all 6 bundled Lean kernels (--paranoid)")
+    parser.add_argument("--jobs", type=int, default=1, help="Parallel worker count for --run-comparator (default: 1)")
     args = parser.parse_args(argv)
 
     if args.self_test:
@@ -1381,9 +1382,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             targets = [ROOT / args.package]
         else:
             targets = find_palomar_packages(ROOT)
-        for pkg_dir in targets:
-            rel = pkg_dir.relative_to(ROOT).as_posix()
-            ok_cmp, msg_cmp = run_live_comparator(pkg_dir, paranoid=args.paranoid)
+        jobs = max(1, min(args.jobs, len(targets))) if targets else 1
+        if jobs == 1:
+            results = [
+                (pkg_dir.relative_to(ROOT).as_posix(), *run_live_comparator(pkg_dir, paranoid=args.paranoid))
+                for pkg_dir in targets
+            ]
+        else:
+            import concurrent.futures
+
+            with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+                futs = [
+                    (pkg_dir.relative_to(ROOT).as_posix(), pool.submit(run_live_comparator, pkg_dir, paranoid=args.paranoid))
+                    for pkg_dir in targets
+                ]
+                results = [(rel, *fut.result()) for rel, fut in futs]
+        for rel, ok_cmp, msg_cmp in results:
             print(f"[{'PASS' if ok_cmp else 'FAIL'}] Palomar Live Comparator ({rel}): {msg_cmp}")
             if not ok_cmp:
                 return 1
