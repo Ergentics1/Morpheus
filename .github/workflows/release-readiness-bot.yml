@@ -1,4 +1,4 @@
-name: Morpheus Release & Hexagon Readiness Bot
+name: Morpheus Release & Hexagon Readiness Bot (C++20)
 
 on:
   pull_request:
@@ -9,7 +9,7 @@ on:
       - "CITATION.cff"
       - "data/zenodo/**"
       - ".github/workflows/release-assets.yml"
-      - "tests/release_bot.py"
+      - "tests/release_bot_cpp/**"
       - ".github/workflows/release-readiness-bot.yml"
 
 concurrency:
@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   release-readiness-bot:
-    name: Release & Hexagon Readiness Bot (Rule 11 & Zenodo DOIs)
+    name: Release & Hexagon Readiness Bot (Freestanding C++20)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -32,15 +32,21 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Run Release & Hexagon Readiness Bot self-test and repo check
+      - name: Compile (g++ & clang++ & ASan+UBSan) and run C++20 Release Readiness Bot
         id: releasebot
         run: |
           set -euo pipefail
-          python3 -W error tests/release_bot.py --self-test
+          CXX_SAFE_FLAGS="-std=c++20 -O2 -Wall -Wextra -Wpedantic -Werror -Wshadow -Wconversion -Wsign-conversion -fno-exceptions -fno-rtti -fstack-protector-strong -D_FORTIFY_SOURCE=2 -fPIE -pie -Wl,-z,relro,-z,now,-z,noexecstack"
+          g++ $CXX_SAFE_FLAGS tests/release_bot_cpp/release_bot.cpp -o /tmp/release_bot_gxx
+          clang++ $CXX_SAFE_FLAGS tests/release_bot_cpp/release_bot.cpp -o /tmp/release_bot_clang
+          g++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Wall -Wextra -Werror tests/release_bot_cpp/release_bot.cpp -o /tmp/release_bot_asan
+          /tmp/release_bot_asan >/dev/null
+          /tmp/release_bot_gxx > /tmp/rb_gxx.out
+          /tmp/release_bot_clang > /tmp/rb_clang.out
+          diff -u /tmp/rb_gxx.out /tmp/rb_clang.out
+          cat /tmp/rb_gxx.out
           set +e
-          python3 -W error tests/release_bot.py \
-            --check-repo \
-            --emit-comment /tmp/release-bot-comment.md
+          /tmp/release_bot_gxx >/dev/null
           rc=$?
           set -e
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
@@ -67,6 +73,6 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ steps.releasebot.outputs.rc }}" != "0" ]; then
-            echo "::error::Morpheus Release & Hexagon Readiness Bot found Rule 11 / Zenodo / Hexagon issues."
+            echo "::error::Morpheus Release & Hexagon Readiness Bot (C++20) found Rule 11 / Zenodo / Hexagon issues."
             exit 1
           fi

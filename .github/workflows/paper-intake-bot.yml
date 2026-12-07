@@ -1,11 +1,11 @@
-name: Morpheus Paper Intake & Reconciliation Bot
+name: Morpheus Paper Intake & Reconciliation Bot (Rust)
 
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
     paths:
       - "papers/**"
-      - "tests/intake_bot.py"
+      - "tests/intake_bot_rust/**"
       - ".github/workflows/paper-intake-bot.yml"
 
 concurrency:
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   paper-intake-bot:
-    name: Paper Intake & Full-Edition Reconciliation Bot (I1-I5)
+    name: Paper Intake & Full-Edition Reconciliation Bot (Rust Ed. 2024)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -28,13 +28,15 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Run Paper Intake Bot self-test and PR reconciliation audit
+      - name: Build, test, and run Rust Edition 2024 Paper Intake Bot
         id: intake
         run: |
           set -euo pipefail
-          python3 -W error tests/intake_bot.py --self-test --audit-all
+          export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
+          cargo test --release --manifest-path tests/intake_bot_rust/Cargo.toml
+          cargo run --release --manifest-path tests/intake_bot_rust/Cargo.toml -- --self-test --audit-all
           set +e
-          python3 -W error tests/intake_bot.py \
+          tests/intake_bot_rust/target/release/morpheus-intake-bot \
             --base "${{ github.event.pull_request.base.sha }}" \
             --head "${{ github.event.pull_request.head.sha }}" \
             --emit-comment /tmp/intake-bot-comment.md
@@ -64,6 +66,6 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ steps.intake.outputs.rc }}" != "0" ]; then
-            echo "::error::Morpheus Paper Intake Bot found cleanroom/reconciliation issues."
+            echo "::error::Morpheus Paper Intake Bot (Rust) found cleanroom/reconciliation issues."
             exit 1
           fi
