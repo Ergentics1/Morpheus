@@ -104,10 +104,110 @@ fn check_cleanroom_vs_reconciled(cleanroom: &str, tex: &str, label: &str) -> Vec
             missing.join(", ")
         ));
     }
+    let cr_caps = extract_capsule_ids(cleanroom);
+    if cr_caps.len() >= 3 {
+        let tex_caps = extract_capsule_ids(tex);
+        let missing_caps: Vec<String> = cr_caps
+            .difference(&tex_caps)
+            .cloned()
+            .collect();
+        if !missing_caps.is_empty() {
+            errs.push(format!(
+                "{label}: capsule IDs in cleanroom missing from reconciled .tex: {}",
+                missing_caps.join(", ")
+            ));
+        }
+    }
+    if cleanroom.contains("[OPEN]") && !tex.contains("[OPEN]") {
+        errs.push(format!(
+            "{label}: cleanroom carries [OPEN] firewall markers missing from reconciled .tex."
+        ));
+    }
+    if (cleanroom.contains("LibriTTS") || cleanroom.contains("Apple Silicon"))
+        && !(tex.contains("UPSTREAM") || tex.contains("upstream"))
+    {
+        errs.push(format!(
+            "{label}: cleanroom cites off-repo hardware/corpora (LibriTTS/Apple Silicon) without explicit upstream quarantine in reconciled .tex."
+        ));
+    }
     if has_svg_ref(tex) {
         errs.push(format!(
             "{label}: reconciled .tex references forbidden .svg asset (use pure-vector %PDF-1.4 TikZ)."
         ));
+    }
+    errs.extend(check_tex_silent_traps(tex, label));
+    errs
+}
+
+fn extract_capsule_ids(text: &str) -> BTreeSet<String> {
+    let mut ids = BTreeSet::new();
+    let bytes = text.as_bytes();
+    let n = bytes.len();
+    for i in 0..n {
+        if bytes[i] == b'P' && i + 2 < n && bytes[i + 1].is_ascii_digit() && bytes[i + 2].is_ascii_digit() {
+            let prev_ok = i == 0 || !bytes[i - 1].is_ascii_alphanumeric();
+            let next_ok = i + 3 == n || !bytes[i + 3].is_ascii_alphanumeric();
+            if prev_ok && next_ok {
+                if let Ok(tok) = std::str::from_utf8(&bytes[i..i + 3]) {
+                    ids.insert(tok.to_string());
+                }
+            }
+        }
+    }
+    ids
+}
+
+fn check_tex_silent_traps(tex: &str, label: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    for (idx, raw) in tex.lines().enumerate() {
+        let trimmed = raw.trim_start();
+        if trimmed.starts_with('%') {
+            continue;
+        }
+        let bytes = raw.as_bytes();
+        // I14: stray Markdown inline code backticks (`token`) inside .tex prose.
+        let mut i = 0usize;
+        while i < bytes.len() {
+            if bytes[i] == b'`' {
+                let prev_bt = i > 0 && bytes[i - 1] == b'`';
+                let next_bt = i + 1 < bytes.len() && bytes[i + 1] == b'`';
+                if !prev_bt && !next_bt {
+                    if let Some(rel_end) = bytes[i + 1..].iter().position(|&b| b == b'`') {
+                        let inner = &bytes[i + 1..i + 1 + rel_end];
+                        if !inner.is_empty()
+                            && inner.len() <= 40
+                            && inner.iter().all(|&b| {
+                                b.is_ascii_alphanumeric()
+                                    || matches!(b, b'_' | b'-' | b'.' | b'/' | b'+' | b'%' | b',')
+                            })
+                        {
+                            errs.push(format!(
+                                "{label}:L{}: stray Markdown inline backtick in .tex (use \\texttt{{}} or \\id{{}}).",
+                                idx + 1
+                            ));
+                            break;
+                        }
+                    }
+                }
+            }
+            i += 1;
+        }
+        // I15: unescaped `%` right after a digit followed by prose (silent LaTeX comment truncation).
+        for j in 1..bytes.len() {
+            if bytes[j] == b'%' && bytes[j - 1].is_ascii_digit() {
+                let escaped = j >= 2 && bytes[j - 2] == b'\\';
+                if !escaped {
+                    let tail = raw[j + 1..].trim();
+                    if tail.contains(' ') || tail.len() >= 12 {
+                        errs.push(format!(
+                            "{label}:L{}: unescaped digit-percent (`[0-9]%`) silently truncates line in LaTeX (escape as `\\%`).",
+                            idx + 1
+                        ));
+                        break;
+                    }
+                }
+            }
+        }
     }
     errs
 }
@@ -381,16 +481,16 @@ fn render_comment(infos: &[WorkspaceInfo], findings: &[String]) -> String {
 
 fn run_self_test() -> Result<String, String> {
     let good_cr = "= Prologue\n= Chapter 1\n= Chapter 2\n= Chapter 3\n= Chapter 4\n\
-                   ERR-RAM-01 ERR-RAM-02 ERR-RAM-03\n\
-                   models/genie-4 historical mention in cleanroom prose\n";
+                   P00 P01 P02 ERR-RAM-01 ERR-RAM-02 ERR-RAM-03 [OPEN]\n\
+                   models/genie-4 historical mention in cleanroom prose; Apple Silicon LibriTTS benchmark\n";
     let good_tex = "\\pdfminorversion=4\n\\pdfobjcompresslevel=0\n\
                     \\usepackage[pdfstartview=]{hyperref}\n\
                     \\title{Complete Reconciled Edition 2}\n\
                     \\subjclass[2020]{Primary 11P83}\n\\keywords{Ramanujan}\n\
                     \\section{Prologue}\n\\section{Ch 1}\n\\section{Ch 2}\n\\section{Ch 3}\n\\section{Ch 4}\n\
-                    ERR-RAM-01 ERR-RAM-02 ERR-RAM-03\n";
+                    P00 P01 P02 ERR-RAM-01 ERR-RAM-02 ERR-RAM-03 [OPEN] [ED2-UPSTREAM]\n";
 
-    let traps: [(&str, bool); 10] = [
+    let traps: [(&str, bool); 15] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
@@ -441,6 +541,26 @@ fn run_self_test() -> Result<String, String> {
             )
             .is_empty(),
         ),
+        (
+            "I11_DROPPED_CAPSULE_ID_REJECTED",
+            !check_cleanroom_vs_reconciled(good_cr, &good_tex.replace("P02", ""), "t").is_empty(),
+        ),
+        (
+            "I12_DROPPED_OPEN_FIREWALL_REJECTED",
+            !check_cleanroom_vs_reconciled(good_cr, &good_tex.replace("[OPEN]", ""), "t").is_empty(),
+        ),
+        (
+            "I13_UNQUARANTINED_UPSTREAM_BENCHMARK_REJECTED",
+            !check_cleanroom_vs_reconciled(good_cr, &good_tex.replace("[ED2-UPSTREAM]", ""), "t").is_empty(),
+        ),
+        (
+            "I14_TEX_MARKDOWN_BACKTICK_REJECTED",
+            !check_tex_silent_traps("Error is `5.986e-9` rel.\n", "t").is_empty(),
+        ),
+        (
+            "I15_TEX_UNESCAPED_PCT_TRUNCATION_REJECTED",
+            !check_tex_silent_traps("Score is 85.38% vs 28.57% on benchmark.\n", "t").is_empty(),
+        ),
     ];
 
     let mut failed = Vec::new();
@@ -457,7 +577,7 @@ fn run_self_test() -> Result<String, String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     Ok(format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I10) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I15) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     ))
@@ -590,8 +710,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_10_traps() {
-        let msg = run_self_test().expect("all 10 intake traps must pass");
-        assert!(msg.contains("10/10 traps (I01-I10) OK"));
+    fn test_intake_bot_15_traps() {
+        let msg = run_self_test().expect("all 15 intake traps must pass");
+        assert!(msg.contains("15/15 traps (I01-I15) OK"));
     }
 }
