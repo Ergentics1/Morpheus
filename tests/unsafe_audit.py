@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
-"""Morpheus Seven-Plane Forbid-Unsafe-Code & Threat SWE-Sweep Auditor (CI-16, MIT License).
+"""Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE & Threat SWE-Sweep Auditor (CI-16, MIT License).
 
 Zero external dependencies (Python 3.12+ standard library only). Enforces
-Morpheus's cross-language zero-unsafe-code policy across all seven repository
-planes (Rust, Lean 4.36.0, Python 3.12+, C++20, Swift 6.4, Java 21, Shell/CI),
-runs a repository-wide Threat SWE-Sweep (S8_THREAT_SWEEP: credential harvesting,
-host fingerprinting, API harvesting/unauthorized sockets, unsafe instructions &
-Lean IO/metaprogramming, Trojan-Source bidi Unicode & prompt injections), checks
-Data Model MANIFEST.sha256 & SAFETY_LEDGER.md parity (S9_LEDGER_PARITY), runs
-11/11 adversarial negative traps, and seals every audited artifact into a keyed
-SplitMix64 + FNV-1a-64 order-invariant seam digest matching tests/safety_rust/.
+Morpheus's cross-language zero-unsafe-code and deprecation-as-CVE policy across
+all seven repository planes (Rust Edition 2024, Lean 4.36.0, Python 3.12+,
+C++20, Swift 6.4, Java 21, Shell/CI), runs a repository-wide Threat SWE-Sweep
+(S8_THREAT_SWEEP: credential harvesting, host fingerprinting, API harvesting /
+unauthorized sockets, unsafe instructions & Lean IO/metaprogramming, deprecation
+/ warning suppression & weak-crypto/OS backdoors, Trojan-Source bidi Unicode &
+prompt injections), checks Data Model MANIFEST.sha256 & SAFETY_LEDGER.md parity
+(S9_LEDGER_PARITY), runs 14/14 adversarial negative traps, and seals every
+audited artifact into a keyed SplitMix64 + FNV-1a-64 order-invariant seam digest
+matching tests/safety_rust/.
 
 Usage:
-    python3 tests/unsafe_audit.py
-    python3 tests/unsafe_audit.py --self-test
-    python3 tests/unsafe_audit.py --emit-md
-    python3 tests/unsafe_audit.py --write-md
+    python3 -W error tests/unsafe_audit.py
+    python3 -W error tests/unsafe_audit.py --self-test
+    python3 -W error tests/unsafe_audit.py --emit-md
+    python3 -W error tests/unsafe_audit.py --write-md
 """
 
 from __future__ import annotations
@@ -519,8 +521,12 @@ def scan_rust_source(src: str, policy_rust: Dict[str, Any]) -> List[str]:
 def audit_cargo_manifest(txt: str) -> List[str]:
     errs: List[str] = []
     section = ""
+    has_edition_2024 = False
     has_lints_rust = False
     has_unsafe_forbid = False
+    has_deprecated_forbid = False
+    has_deprecated_future_forbid = False
+    has_non_ascii_forbid = False
     for raw in txt.splitlines():
         line = raw.split("#", 1)[0].strip()
         if not line:
@@ -530,14 +536,32 @@ def audit_cargo_manifest(txt: str) -> List[str]:
             if section == "lints.rust":
                 has_lints_rust = True
             continue
+        if section == "package":
+            compact = re.sub(r"\s+", "", line)
+            if compact == 'edition="2024"':
+                has_edition_2024 = True
         if section in ("dependencies", "dev-dependencies", "build-dependencies"):
             errs.append(f"external_dep:{line}")
         if section == "lints.rust":
             compact = re.sub(r"\s+", "", line)
             if compact == 'unsafe_code="forbid"' or compact.startswith('unsafe_code={level="forbid"'):
                 has_unsafe_forbid = True
+            if compact == 'deprecated="forbid"' or compact.startswith('deprecated={level="forbid"'):
+                has_deprecated_forbid = True
+            if compact == 'deprecated_in_future="forbid"' or compact.startswith('deprecated_in_future={level="forbid"'):
+                has_deprecated_future_forbid = True
+            if compact == 'non_ascii_idents="forbid"' or compact.startswith('non_ascii_idents={level="forbid"'):
+                has_non_ascii_forbid = True
+    if not has_edition_2024:
+        errs.append('missing:[package] edition = "2024"')
     if not (has_lints_rust and has_unsafe_forbid):
         errs.append('missing:[lints.rust] unsafe_code = "forbid"')
+    if not (has_lints_rust and has_deprecated_forbid):
+        errs.append('missing:[lints.rust] deprecated = "forbid"')
+    if not (has_lints_rust and has_deprecated_future_forbid):
+        errs.append('missing:[lints.rust] deprecated_in_future = "forbid"')
+    if not (has_lints_rust and has_non_ascii_forbid):
+        errs.append('missing:[lints.rust] non_ascii_idents = "forbid"')
     return errs
 
 
@@ -623,6 +647,8 @@ def audit_lean_gate(all_files: List[str], policy_lean: Dict[str, Any]) -> Tuple[
         lf_txt = (ROOT / lf).read_text(encoding="utf-8")
         if "-DwarningAsError=true" not in lf_txt and "warningAsError = true" not in lf_txt:
             errors.append(f"{lf}: missing warningAsError=true (warnings-as-errors required on all Lean projects)")
+        if "-DautoImplicit=false" not in lf_txt and "autoImplicit = false" not in lf_txt:
+            errors.append(f"{lf}: missing autoImplicit=false (strict autoImplicit floor required on all Lean projects)")
         proj_dir = pathlib.Path(lf).parent
         cmp_path = ROOT / proj_dir / "comparator.json"
         if cmp_path.is_file():
@@ -1190,6 +1216,29 @@ def has_trojan_source_unicode(text: str) -> List[str]:
     return hits
 
 
+def is_code_or_config_file(rel_path: str) -> bool:
+    code_exts = (
+        ".rs",
+        ".py",
+        ".cpp",
+        ".hpp",
+        ".h",
+        ".c",
+        ".swift",
+        ".java",
+        ".lean",
+        ".yml",
+        ".yaml",
+        ".toml",
+        ".sh",
+        ".xml",
+    )
+    if rel_path.endswith(code_exts):
+        return True
+    name = pathlib.Path(rel_path).name
+    return name in ("Makefile", "CMakeLists.txt")
+
+
 def scan_threat_text(
     rel_path: str,
     text: str,
@@ -1216,6 +1265,21 @@ def scan_threat_text(
     if rel_path.endswith((".py", ".rs", ".cpp", ".hpp", ".h", ".c", ".swift", ".java", ".lean")):
         if "GH_TOKEN" in text or "GITHUB_TOKEN" in text:
             viols.append("api:github_token_in_code")
+
+    if is_code_or_config_file(rel_path):
+        for tok in threat_cfg["deprecation_suppression_tokens"]:
+            if tok in text:
+                viols.append(f"dep_suppress:{tok}")
+        for tok in threat_cfg["weak_crypto_backdoor_tokens"]:
+            if tok in text:
+                viols.append(f"cve_backdoor:{tok}")
+    if (
+        rel_path.endswith(".py")
+        and rel_path != "tests/zenodo_paper_publisher.py"
+        and not rel_path.startswith("code/")
+        and "hashlib.md5" in text
+    ):
+        viols.append("cve_weak_crypto:hashlib.md5")
 
     low = text.lower()
     for phrase in threat_cfg["prompt_injection_phrases"]:
@@ -1265,7 +1329,7 @@ def audit_threat_sweep_gate(
         return False, "; ".join(errors[:5]), records, stats
     return (
         True,
-        f"{files_scanned} text/code/LaTeX/workflow files audited (0 credential harvesting, 0 fingerprinting, 0 API harvesting, 0 Lean IO/meta, 0 bidi Unicode/prompt injections)",
+        f"{files_scanned} text/code/LaTeX/workflow files audited (0 credential harvesting, 0 fingerprinting, 0 API harvesting, 0 Lean IO/meta, 0 deprecation-as-CVE/backdoor suppressions, 0 bidi Unicode/prompt injections)",
         records,
         stats,
     )
@@ -1278,7 +1342,7 @@ def audit_threat_sweep_gate(
 
 
 def compute_lattice_seam_digest(seed: int) -> Tuple[int, int, bool]:
-    """Compute the 36-record 5-level security lattice + 11-trap SplitMix64/FNV-1a-64 digest."""
+    """Compute the 38-record 5-level security lattice + 13-trap SplitMix64/FNV-1a-64 digest."""
     state = seed & MASK64
     mixed: List[int] = []
     for a in range(5):
@@ -1293,7 +1357,7 @@ def compute_lattice_seam_digest(seed: int) -> Tuple[int, int, bool]:
             z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & MASK64
             z = (z ^ (z >> 31)) & MASK64
             mixed.append((z ^ w) & MASK64)
-    for t in range(11):
+    for t in range(13):
         w = 0x5452415000000000 | (t << 8) | 1
         state = (state + 0x9E3779B97F4A7C15) & MASK64
         z = ((state ^ (state >> 30)) * 0xBF58476D1CE4E5B9) & MASK64
@@ -1344,7 +1408,7 @@ def audit_lattice_seam_gate(policy: Dict[str, Any]) -> Tuple[bool, str, List[str
 
 
 # ---------------------------------------------------------------------------
-# 12/12 Adversarial Negative Traps (proving every detector fires live)
+# 14/14 Adversarial Negative Traps (proving every detector fires live)
 # ---------------------------------------------------------------------------
 
 
@@ -1353,13 +1417,13 @@ def run_adversarial_traps(policy: Dict[str, Any]) -> Tuple[bool, str, List[str]]
     threat = policy["threat_sweep"]
     traps: List[Tuple[str, bool]] = []
 
-    # Trap 1: Rust unsafe block, allow(unsafe_code), transmute, external dep, & missing lint
+    # Trap 1: Rust unsafe block, allow(unsafe_code), transmute, external dep, & missing Edition 2024/forbid lints
     r_bad_src = '#[allow(unsafe_code)]\npub fn bad(x: u64) -> f64 { unsafe { std::mem::transmute(x) } }\n'
-    r_bad_manifest = '[package]\nname = "bad"\n[dependencies]\nserde = "1.0"\n'
+    r_bad_manifest = '[package]\nname = "bad"\nedition = "2021"\n[dependencies]\nserde = "1.0"\n'
     r_clean_str = 'pub fn ok() -> &\'static str { "unsafe std::ptr::null() allow(unsafe_code)" }\n'
     t1_ok = (
         len(scan_rust_source(r_bad_src, langs["rust"])) >= 3
-        and len(audit_cargo_manifest(r_bad_manifest)) >= 2
+        and len(audit_cargo_manifest(r_bad_manifest)) >= 6
         and len(scan_rust_source(r_clean_str, langs["rust"])) == 0
     )
     traps.append(("T1_RUST", t1_ok))
@@ -1490,13 +1554,48 @@ def run_adversarial_traps(policy: Dict[str, Any]) -> Tuple[bool, str, List[str]]
     )
     traps.append(("T12_CPP_POINTER_QUARANTINE", t12_ok))
 
+    # Trap 13: Deprecated APIs & weak cryptography treated as CVE across Python, C++, and Java
+    p_dep_bad = (
+        "import cgi, hashlib\n"
+        "from datetime import datetime\n"
+        "x = datetime.utcnow()\n"
+        "y = hashlib.sha1(b'x')\n"
+        "z = hashlib.md5(b'x')\n"
+    )
+    c_dep_bad = "std::auto_ptr<int> p; std::random_shuffle(a, b);\n"
+    j_dep_bad = "import java.io.ObjectInputStream;\nimport javax.naming.InitialContext;\n"
+    t13_c_v, _ = scan_cpp_source(c_dep_bad, langs["cpp20"])
+    t13_ok = (
+        len(scan_python_ast(p_dep_bad, "tests/trap13.py", langs["python"])) >= 3
+        and len(scan_threat_text("tests/trap13.py", p_dep_bad, threat)) >= 2
+        and len(t13_c_v) >= 2
+        and len(scan_java_source(j_dep_bad, langs["java21"])) >= 2
+        and len(scan_threat_text("tests/trap13_ok.py", "import hashlib\nh = hashlib.sha256(b'ok')\n", threat)) == 0
+        and len(scan_threat_text("tests/zenodo_paper_publisher.py", "import hashlib\nh = hashlib.md5(b'ok', usedforsecurity=False)\n", threat)) == 0
+    )
+    traps.append(("T13_DEPRECATED_AS_CVE", t13_ok))
+
+    # Trap 14: Deprecation/warning suppression pragmas & OS/CI backdoor patterns
+    r_sup_bad = "#[allow(deprecated)]\npub fn f() {}\n"
+    l_sup_bad = "set_option linter.deprecated false\nset_option warningAsError false\n"
+    sh_bkd_bad = "set -euo pipefail\necho '::set-output name=a::b'\nLD_PRELOAD=/tmp/p.so true\nchmod +s /tmp/x\n"
+    t14_ok = (
+        len(scan_rust_source(r_sup_bad, langs["rust"])) >= 1
+        and len(scan_threat_text("tests/trap14.rs", r_sup_bad, threat)) >= 1
+        and len(scan_threat_text("tests/trap14.lean", l_sup_bad, threat)) >= 2
+        and len(scan_shell_block(sh_bkd_bad, True, langs["shell"])) >= 3
+        and len(scan_threat_text(".github/workflows/trap14.yml", sh_bkd_bad, threat)) >= 2
+        and len(scan_threat_text("tests/trap14_ok.rs", "#![forbid(unsafe_code)]\n#![forbid(deprecated)]\n", threat)) == 0
+    )
+    traps.append(("T14_BACKDOOR_SUPPRESSION", t14_ok))
+
     records = [f"TRAP|{tid}|{1 if ok else 0}" for tid, ok in traps]
     failed = [tid for tid, ok in traps if not ok]
     if failed:
         return False, f"Adversarial safety traps missed: {failed}", records
     return (
         True,
-        f"{len(traps)}/{len(traps)} adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine)",
+        f"{len(traps)}/{len(traps)} adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine/deprecation-as-CVE/backdoor-suppression)",
         records,
     )
 
@@ -1526,7 +1625,7 @@ def render_safety_ledger_md(
     cpp_quar = langs["cpp20"]["pointer_quarantine_allowlist"]
 
     lines: List[str] = [
-        "# Morpheus Seven-Plane Forbid-Unsafe-Code, Security Lattice & Threat SWE-Sweep Ledger (`CI-16`)",
+        "# Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Security Lattice & Threat SWE-Sweep Ledger (`CI-16`)",
         "",
         "> **Auto-generated from [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json)** by [`tests/unsafe_audit.py`](tests/unsafe_audit.py) and zero-crate Pure Rust [`tests/safety_rust/`](tests/safety_rust/), cross-checked against Lean 4.36.0 [`tests/safety_lean/`](tests/safety_lean/), dual-compiler C++20 [`tests/safety_cpp/safety_oracle.cpp`](tests/safety_cpp/safety_oracle.cpp), and Apache-2.0 [`lattice/`](lattice/). Do not hand-edit — regenerate via `--write-md` and verify byte-exact parity in `CI-16`.",
         "",
@@ -1535,53 +1634,53 @@ def render_safety_ledger_md(
         f"- **Keyed SplitMix64 Seam Seed:** `{policy['seed_hex']}`",
         f"- **4-Plane Security Lattice Digest:** `xor={lat_cfg['expected_xor_hex']}`, `fnv={lat_cfg['expected_fnv_hex']}` (seed `{lat_cfg['seed_hex']}`)",
         "",
-        "## 1. Seven-Plane Safety, Security Lattice & Threat Enforcement Matrix",
+        "## 1. Seven-Plane Safety, Deprecation-as-CVE, Security Lattice & Threat Enforcement Matrix",
         "",
         "| Gate | Plane / Scope | Scope Audited | Compiler / Runtime Hard Lock | Static & Semantic Violations | Status |",
         "| :--- | :--- | :--- | :--- | :---: | :---: |",
         (
             f"| `S1_RUST` | {langs['rust']['label']} | `{r_st['crates']}` zero-crate crates, `{r_st['files']}` `.rs` files (`{r_st['crate_roots']}` crate roots) | "
-            "`[lints.rust] unsafe_code = \"forbid\"` + `#![forbid(unsafe_code)]` + `RUSTFLAGS=\"-F unsafe_code -D warnings\"` | "
+            "`edition = \"2024\"` (`rust-version = \"1.85\"`) + `[lints.rust]` `unsafe_code`/`deprecated`/`deprecated_in_future`/`non_ascii_idents = \"forbid\"` + `#![forbid(unsafe_code)]` + `RUSTFLAGS=\"-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings\"` | "
             f"`{r_st['violations']}` | **PASS** |"
         ),
         (
             f"| `S2_LEAN` | {langs['lean4']['label']} | `{l_st['projects']}` projects, `{l_st['files']}` `.lean` files (`{l_st['challenge_surfaces']}` Palomar Challenge) | "
-            "`lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + `Lean.Meta` anti-vacuity & transitive cone purity + 3-kernel Palomar Comparator | "
+            "`-DwarningAsError=true` + `-DautoImplicit=false` across `21/21` projects + `lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + `Lean.Meta` anti-vacuity & transitive cone purity + 3-kernel Palomar Comparator | "
             f"`{l_st['violations']}` | **PASS** |"
         ),
         (
             f"| `S3_PYTHON` | {langs['python']['label']} | `{p_st['maintained_files']}` maintained `.py` files (+ `{p_st['legacy_files']}` immutable `code/` baseline) | "
-            "Stdlib-only AST + lexer ban on `eval`/`exec`/`compile`/`__import__`/`ctypes`/`pickle`/`socket`/`pty`/`extractall`/`shell=True` + scoped HTTPS/env allowlist | "
+            "`python3 -W error` + stdlib-only AST/lexer ban on `eval`/`exec`/`ctypes`/`pickle`/`socket`/`extractall`/`shell=True`, PEP 594 deprecated stdlib, deprecated APIs (`datetime.utcnow`, `tempfile.mktemp`), weak crypto (`SHA-1`/`MD5`), and warning suppressions + scoped HTTPS/env allowlist | "
             f"`{p_st['violations']}` | **PASS** |"
         ),
         (
             f"| `S4_CPP` | {langs['cpp20']['label']} | `{c_st['files']}` `.cpp`/`.hpp` files (`{c_st['zero_ptr_files']}` zero-pointer + `{c_st['quarantined_files']}` quarantined) | "
-            "`g++` & `clang++` `-Wall -Wextra -Werror -Wshadow -Wformat-security -Wnull-dereference -Wundef -fstack-protector-strong` + live `ASan + UBSan` + `clang-tidy` + `nm -u` zero-heap + pointer quarantine | "
+            "`g++` & `clang++` `-Wall -Wextra -Werror -Werror=deprecated -Werror=deprecated-declarations -fstack-protector-strong -fstack-clash-protection -fcf-protection=full -D_FORTIFY_SOURCE=3 -fPIE -pie -Wl,-z,relro,-z,now -Wl,-z,noexecstack` + live `ASan + UBSan` on `11/11` oracles + `lattice --audit-elf` PIE/NX/Full-RELRO + `nm -u` zero-heap + pointer quarantine | "
             f"`{c_st['violations']}` | **PASS** |"
         ),
         (
             f"| `S5_SWIFT` | {langs['swift6']['label']} | `{s_st['pure_files']}` Pure Swift files + `{s_st['ffi_files']}` isolated Lane-3 C++ ABI files | "
-            "`swiftc -strict-memory-safety -Werror StrictMemorySafety` (`SE-0458`) + non-expanding FFI ceiling | "
+            "`swiftc -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety` (`SE-0458`) + non-expanding FFI ceiling | "
             f"`{s_st['violations']}` | **PASS** |"
         ),
         (
             f"| `S6_JAVA` | {langs['java21']['label']} | `{j_st['files']}` Pure Java 21 `.java` file(s) (`tests/correspondence_java/` Apache Maven POM) | "
-            "`javac --release 21 -Xlint:all -Werror` + zero `sun.misc.Unsafe`/`java.lang.foreign`/`native`/`loadLibrary`/`setAccessible` | "
+            "`javac --release 21 -Xlint:all -Werror` + zero `sun.misc.Unsafe`/`java.lang.foreign`/`native`/`loadLibrary`/`setAccessible`/`ObjectInputStream`/`ScriptEngineManager`/`InitialContext`/`@SuppressWarnings(\"deprecation\")` | "
             f"`{j_st['violations']}` | **PASS** |"
         ),
         (
             f"| `S7_SHELL` | {langs['shell']['label']} | `{sh_st['files']}` files (`{sh_st['blocks']}` workflow `run:` blocks + `Makefile` + `{sh_st['ci_locks']}` CI/CMake locks) | "
-            "`bash -n` syntax validity + mandatory `set -euo pipefail` + zero `eval`/`chmod 777`/unpinned `curl\\|sh` | "
+            "`bash -n` syntax validity + mandatory `set -euo pipefail` + zero `eval`/`chmod 777`/`chmod +s`/`LD_PRELOAD`/`/dev/tcp`/`::set-output`/`md5sum`/`sha1sum`/unpinned `curl\\|sh` | "
             f"`{sh_st['violations']}` | **PASS** |"
         ),
         (
-            f"| `S8_THREAT_SWEEP` | Credential, Fingerprint, API, Instruction & Prompt-Injection Sweep | `{th_st['files_scanned']}` repo-wide text/code/LaTeX/workflow files | "
-            "Zero credential harvesting, host fingerprinting, API key harvesting, Lean `#eval`/`run_cmd`/`IO` meta escapes, Trojan-Source bidi Unicode, or prompt injections | "
+            f"| `S8_THREAT_SWEEP` | Credential, Fingerprint, API, Deprecation-as-CVE, Backdoor & Prompt-Injection Sweep | `{th_st['files_scanned']}` repo-wide text/code/LaTeX/workflow files | "
+            "Zero credential harvesting, host fingerprinting, API key harvesting, Lean `#eval`/`run_cmd`/`IO` meta escapes, deprecation/warning suppressions, weak crypto/OS backdoors, Trojan-Source bidi Unicode, or prompt injections | "
             f"`{th_st['violations']}` | **PASS** |"
         ),
         (
-            f"| `S10_LATTICE_SEAM` | 4-Plane Security Lattice Digest Parity (`L0`–`L4` + `11` Traps) | `{lat_st['planes']}` cross-plane oracle files (Lean 4.36.0, C++20, Apache-2.0 Rust, Python) | "
-            f"Bit-exact 36-record SplitMix64 + FNV-1a-64 lattice seal (`xor={lat_cfg['expected_xor_hex']}`, `fnv={lat_cfg['expected_fnv_hex']}`) | "
+            f"| `S10_LATTICE_SEAM` | 4-Plane Security Lattice Digest Parity (`L0`–`L4` + `13` Traps) | `{lat_st['planes']}` cross-plane oracle files (Lean 4.36.0, C++20, Apache-2.0 Rust, Python) | "
+            f"Bit-exact 38-record SplitMix64 + FNV-1a-64 lattice seal (`xor={lat_cfg['expected_xor_hex']}`, `fnv={lat_cfg['expected_fnv_hex']}`) | "
             f"`{lat_st['violations']}` | **PASS** |"
         ),
         "",
@@ -1619,9 +1718,9 @@ def render_safety_ledger_md(
     lines.extend(
         [
             "",
-            "## 3. Adversarial Negative Controls (`12/12` Verified Live)",
+            "## 3. Adversarial Negative Controls (`14/14` Verified Live)",
             "",
-            "- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, external crate dependency, and missing `[lints.rust]` (plus clean string-literal negative control).",
+            "- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, Edition 2021 downgrade, external crate dependency, and missing `[lints.rust]` forbid rules (plus clean string-literal negative control).",
             "- `T2_LEAN`: Injects `@[implemented_by]`, `unsafe def`, `partial def`, and `axiom` (plus clean string-literal negative control).",
             "- `T3_PYTHON`: Injects `import ctypes`, `import pickle`, `eval(...)`, `os.system(...)`, `zf.extractall(...)`, and `shell=True` (plus clean `re.compile(...)` negative control).",
             "- `T4_CPP`: Injects `reinterpret_cast`, `std::sprintf`, `malloc`, `syscall`, and `goto` (plus clean C++ string-literal negative control).",
@@ -1633,6 +1732,8 @@ def render_safety_ledger_md(
             "- `T10_LEAN_IO_META`: Injects `#eval`, `run_cmd`, `Lean.Elab`, `IO.Process.run`, and `IO.println` inside a proof module.",
             "- `T11_PROMPT_INJECTION_BIDI`: Injects Trojan-Source bidi override `U+202E`, prompt-injection phrasing, and rubric-forgery JSON.",
             "- `T12_CPP_POINTER_QUARANTINE`: Injects raw pointer parameters into zero-pointer `deterministic.hpp` and a `26`-pointer overflow (`> 25` ceiling) into `c_abi_shim.hpp` (plus clean `std::span` negative control).",
+            "- `T13_DEPRECATED_AS_CVE`: Injects PEP 594 `cgi`, `datetime.utcnow()`, `hashlib.sha1()`, unscoped `hashlib.md5()`, C++ `std::auto_ptr`/`std::random_shuffle`, and Java `ObjectInputStream`/`InitialContext` (plus clean `hashlib.sha256` and scoped Zenodo MD5 negative controls).",
+            "- `T14_BACKDOOR_SUPPRESSION`: Injects Rust `#[allow(deprecated)]`, Lean `set_option linter.deprecated false`/`warningAsError false`, and shell `::set-output`/`LD_PRELOAD`/`chmod +s` (plus clean `#![forbid(deprecated)]` negative control).",
             "",
         ]
     )
@@ -1717,7 +1818,7 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
         ("S8_THREAT_SWEEP", ok_th, msg_th),
         ("S9_LEDGER_PARITY", ok_m, msg_m),
         ("S10_LATTICE_SEAM", ok_lat, msg_lat),
-        ("TRAPS_12", ok_t, msg_t),
+        ("TRAPS_14", ok_t, msg_t),
     ]
 
     all_records = sorted(rec_r + rec_l + rec_p + rec_c + rec_s + rec_j + rec_sh + rec_th + rec_lat + rec_t)
@@ -1732,11 +1833,11 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
         failed.append("SEAM: SplitMix64 XOR order-invariance check failed")
 
     summary = (
-        f"7-plane zero-unsafe + security lattice + threat sweep verified (Rust={st_r['crates']}c/{st_r['files']}f, "
+        f"7-plane zero-unsafe + deprecation-as-CVE + security lattice + threat sweep verified (Rust={st_r['crates']}c/{st_r['files']}f, "
         f"Lean={st_l['projects']}p/{st_l['files']}f, Py={st_p['maintained_files']}f, "
         f"C++20={st_c['zero_ptr_files']}zp+{st_c['quarantined_files']}q, Swift={st_s['pure_files']}p+{st_s['ffi_files']}ffi, "
         f"Java21={st_j['files']}f, Shell={st_sh['files']}f/{st_sh['blocks']}b, Sweep={st_th['files_scanned']}f; "
-        f"12/12 traps; {len(all_records)} records; xor=0x{xor_d:016x} fnv=0x{fnv_d:016x})"
+        f"14/14 traps; {len(all_records)} records; xor=0x{xor_d:016x} fnv=0x{fnv_d:016x})"
     )
     if failed:
         return False, "; ".join(failed[:5])
@@ -1744,8 +1845,8 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
 
 
 def main(argv: List[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Morpheus Seven-Plane Forbid-Unsafe-Code, Security Lattice & Threat SWE-Sweep Auditor (CI-16)")
-    parser.add_argument("--self-test", action="store_true", help="Run all S1-S10 gates & 12/12 adversarial traps")
+    parser = argparse.ArgumentParser(description="Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Security Lattice & Threat SWE-Sweep Auditor (CI-16)")
+    parser.add_argument("--self-test", action="store_true", help="Run all S1-S10 gates & 14/14 adversarial traps")
     parser.add_argument("--emit-md", action="store_true", help="Emit deterministic SAFETY_LEDGER.md to stdout")
     parser.add_argument("--write-md", action="store_true", help="Write deterministic SAFETY_LEDGER.md to disk")
     args = parser.parse_args(argv)

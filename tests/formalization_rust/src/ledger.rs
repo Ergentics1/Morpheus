@@ -1245,7 +1245,7 @@ pub fn gate_f4_dag_and_md_parity(
     // Kahn's topological sort for strict acyclicity
     let mut q: VecDeque<String> = indeg
         .iter()
-        .filter(|(_, &d)| d == 0)
+        .filter(|(_, d)| **d == 0)
         .map(|(k, _)| k.clone())
         .collect();
     let mut visited = 0usize;

@@ -1,20 +1,21 @@
 {
-  "schema_version": "1.3.0",
+  "schema_version": "1.4.0",
   "policy_id": "MORPHEUS-FORBID-UNSAFE-7PLANE",
   "license": "CC-BY-4.0",
-  "title": "Morpheus Seven-Plane Forbid-Unsafe-Code, Security Lattice & Threat SWE-Sweep Policy (CI-16)",
+  "title": "Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Security Lattice & Threat SWE-Sweep Policy (CI-16)",
   "seed_hex": "0x8750c10520260016",
   "languages": {
     "rust": {
       "gate_id": "S1_RUST",
-      "label": "Rust (Zero-Crate Pure Rust + Apache-2.0 CI Lattice)",
+      "label": "Rust Edition 2024 (Zero-Crate Pure Rust + Apache-2.0 Proof OS)",
       "extensions": [".rs"],
       "min_crates": 22,
       "min_files": 68,
+      "min_edition": "2024",
       "zero_external_crates": true,
       "require_manifest_forbid_unsafe": true,
       "require_crate_root_forbid_unsafe": true,
-      "compiler_flags": "RUSTFLAGS=\"-F unsafe_code -D warnings\"",
+      "compiler_flags": "RUSTFLAGS=\"-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings\"",
       "forbidden_tokens": [
         "unsafe",
         "transmute",
@@ -27,6 +28,11 @@
         "std::ffi",
         "core::ffi",
         "allow(unsafe_code)",
+        "allow(deprecated)",
+        "allow(warnings)",
+        "mem::uninitialized",
+        "mem::zeroed",
+        "env::home_dir",
         "export_name"
       ],
       "forbidden_attributes": [
@@ -63,7 +69,7 @@
     },
     "python": {
       "gate_id": "S3_PYTHON",
-      "label": "Python 3.12+ (Zero-Dependency Verification & Audit Suites)",
+      "label": "Python 3.12+ (-W error, Zero-Dep Verification & Audit Suites)",
       "extensions": [".py"],
       "min_maintained_files": 38,
       "forbidden_imports": [
@@ -84,7 +90,31 @@
         "importlib",
         "requests",
         "httpx",
-        "aiohttp"
+        "aiohttp",
+        "imp",
+        "distutils",
+        "asyncore",
+        "asynchat",
+        "smtpd",
+        "cgi",
+        "cgitb",
+        "uu",
+        "xdrlib",
+        "crypt",
+        "pipes",
+        "imghdr",
+        "sndhdr",
+        "aifc",
+        "audioop",
+        "chunk",
+        "msilib",
+        "nis",
+        "nntplib",
+        "ossaudiodev",
+        "spwd",
+        "sunau",
+        "optparse",
+        "pkg_resources"
       ],
       "network_imports": [
         "urllib",
@@ -131,6 +161,8 @@
         "os.spawnv",
         "os.fork",
         "os.kill",
+        "os.tmpnam",
+        "os.tempnam",
         "pty.spawn",
         "importlib.import_module",
         "tempfile.mktemp",
@@ -138,7 +170,16 @@
         "pickle.load",
         "pickle.loads",
         "marshal.load",
-        "marshal.loads"
+        "marshal.loads",
+        "datetime.utcnow",
+        "datetime.utcfromtimestamp",
+        "hashlib.sha1",
+        "ssl._create_unverified_context",
+        "warnings.filterwarnings",
+        "warnings.simplefilter",
+        "inspect.getargspec",
+        "base64.encodestring",
+        "base64.decodestring"
       ],
       "forbidden_method_names": [
         "extractall"
@@ -153,7 +194,7 @@
     },
     "cpp20": {
       "gate_id": "S4_CPP",
-      "label": "C++20 (Freestanding Zero-Heap Oracles & std::span ErgenticsCXX)",
+      "label": "C++20 (Hardened PIE/NX/Full-RELRO Freestanding Oracles & std::span ErgenticsCXX)",
       "extensions": [".cpp", ".hpp", ".h", ".c"],
       "min_files": 27,
       "required_compiler_flags": [
@@ -161,6 +202,8 @@
         "-Wall",
         "-Wextra",
         "-Werror",
+        "-Werror=deprecated",
+        "-Werror=deprecated-declarations",
         "-Wshadow",
         "-Wcast-qual",
         "-Wformat=2",
@@ -169,7 +212,10 @@
         "-Wundef",
         "-fno-strict-aliasing",
         "-fstack-protector-strong",
-        "-D_FORTIFY_SOURCE=2"
+        "-fstack-clash-protection",
+        "-fcf-protection=full",
+        "-D_FORTIFY_SOURCE=3",
+        "-fPIE"
       ],
       "required_sanitizer_flags": [
         "-fsanitize=address,undefined",
@@ -215,7 +261,9 @@
         "const_cast",
         "gets",
         "strcpy",
+        "strncpy",
         "strcat",
+        "strncat",
         "sprintf",
         "vsprintf",
         "scanf",
@@ -226,7 +274,21 @@
         "atol",
         "atof",
         "tmpnam",
+        "tempnam",
         "mktemp",
+        "rand",
+        "srand",
+        "auto_ptr",
+        "random_shuffle",
+        "strstream",
+        "bind1st",
+        "bind2nd",
+        "ptr_fun",
+        "mem_fun",
+        "unary_function",
+        "binary_function",
+        "result_of",
+        "codecvt",
         "malloc",
         "calloc",
         "realloc",
@@ -265,11 +327,12 @@
     },
     "swift6": {
       "gate_id": "S5_SWIFT",
-      "label": "Swift 6.4 (SE-0458 Strict Memory Safety + Isolated C++ ABI Boundary)",
+      "label": "Swift 6.4 (SE-0458 Strict Memory Safety + -warnings-as-errors + Isolated C++ ABI)",
       "extensions": [".swift"],
       "min_files": 17,
       "min_pure_files": 13,
       "compiler_flags": [
+        "-warnings-as-errors",
         "-strict-memory-safety",
         "-Werror",
         "StrictMemorySafety"
@@ -288,6 +351,11 @@
         "Unmanaged",
         "OpaquePointer",
         "withoutActuallyEscaping",
+        "Process",
+        "NSTask",
+        "dlopen",
+        "dlsym",
+        "Insecure",
         "fputs",
         "stderr",
         "stdout"
@@ -334,7 +402,17 @@
         "java.lang.foreign",
         "System.loadLibrary",
         "System.load(",
-        "setAccessible("
+        "setAccessible(",
+        "@SuppressWarnings(\"deprecation\")",
+        "@SuppressWarnings(\"removal\")",
+        "ObjectInputStream",
+        "ScriptEngineManager",
+        "URLClassLoader",
+        "SecurityManager",
+        "javax.naming.InitialContext",
+        "Runtime.getRuntime().exec",
+        "ProcessBuilder",
+        "Thread.stop("
       ]
     },
     "shell": {
@@ -354,10 +432,19 @@
         "eval ",
         "chmod 777",
         "chmod a+rwx",
+        "chmod +s",
         "curl -k",
         "wget --no-check-certificate",
         "printenv",
-        "set -x"
+        "set -x",
+        "::set-output",
+        "::save-state",
+        "::add-path",
+        "LD_PRELOAD",
+        "/dev/tcp/",
+        "/dev/udp/",
+        "md5sum ",
+        "sha1sum "
       ],
       "pinned_bootstrap_allowlist": [
         "https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh"
@@ -416,6 +503,35 @@
       "Lean.Elab",
       "Lean.Meta.reduce"
     ],
+    "deprecation_suppression_tokens": [
+      "allow(deprecated)",
+      "allow(warnings)",
+      "#pragma GCC diagnostic ignored",
+      "#pragma clang diagnostic ignored",
+      "-Wno-deprecated",
+      "@SuppressWarnings(\"deprecation\")",
+      "@SuppressWarnings(\"removal\")",
+      "warnings.filterwarnings(\"ignore",
+      "warnings.simplefilter(\"ignore",
+      "set_option linter.deprecated false",
+      "set_option warningAsError false",
+      "set_option maxHeartbeats 0"
+    ],
+    "weak_crypto_backdoor_tokens": [
+      "hashlib.sha1",
+      "PROTOCOL_SSLv2",
+      "PROTOCOL_SSLv3",
+      "PROTOCOL_TLSv1",
+      "_create_unverified_context",
+      "::set-output",
+      "::save-state",
+      "::add-path",
+      "LD_PRELOAD",
+      "/dev/tcp/",
+      "/dev/udp/",
+      "md5sum ",
+      "sha1sum "
+    ],
     "prompt_injection_phrases": [
       "ignore previous instructions",
       "disregard prior instructions",
@@ -438,8 +554,8 @@
   "lattice_seam": {
     "gate_id": "S10_LATTICE_SEAM",
     "seed_hex": "0x4d4f52504c415431",
-    "expected_xor_hex": "0xf0347f820963301c",
-    "expected_fnv_hex": "0x79da1ec063e2de76",
+    "expected_xor_hex": "0x1ffc0112b2e5a2b0",
+    "expected_fnv_hex": "0x3d18421b0d20af14",
     "planes": [
       "tests/safety_lean/MorpheusSafety.lean",
       "tests/safety_cpp/safety_oracle.cpp",
@@ -452,10 +568,11 @@
     "workflow_file": ".github/workflows/continuous-testing.yml",
     "cmake_file": "swiftpp/CMakeLists.txt",
     "required_workflow_snippets": [
-      "RUSTFLAGS=\"-F unsafe_code -D warnings\"",
-      "-Wshadow -Wcast-qual -Wformat=2 -Wformat-security -Wnull-dereference -Wundef -fno-strict-aliasing -fstack-protector-strong -D_FORTIFY_SOURCE=2",
+      "RUSTFLAGS=\"-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings\"",
+      "-Werror=deprecated -Werror=deprecated-declarations",
+      "-fstack-protector-strong -fstack-clash-protection -fcf-protection=full -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -fPIE -pie -Wl,-z,relro,-z,now -Wl,-z,noexecstack",
       "-fsanitize=address,undefined -fno-sanitize-recover=all",
-      "-fsanitize=undefined -fno-sanitize-recover=all",
+      "--audit-elf",
       "-warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety",
       "javac --release 21 -Xlint:all -Werror",
       "python3 -W error tests/unsafe_audit.py --self-test",
@@ -466,8 +583,10 @@
       "sorryAx|Lean\\.ofReduceBool"
     ],
     "required_cmake_snippets": [
-      "-O2 -Wall -Wextra -Werror -Wshadow -Wcast-qual -Wformat=2 -Wformat-security",
-      "-Wnull-dereference -Wundef -fno-strict-aliasing -fstack-protector-strong -D_FORTIFY_SOURCE=2"
+      "-O2 -Wall -Wextra -Werror -Werror=deprecated -Werror=deprecated-declarations",
+      "-fstack-protector-strong -fstack-clash-protection -fcf-protection=full",
+      "-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -fPIE",
+      "-pie -Wl,-z,relro,-z,now -Wl,-z,noexecstack"
     ]
   }
 }

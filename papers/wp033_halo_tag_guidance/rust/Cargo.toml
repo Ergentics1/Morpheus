@@ -1,7 +1,8 @@
 [package]
 name = "wp033-rust"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
+rust-version = "1.85"
 license = "MIT"
 description = "Zero-crate independent cross-verifier for Ergentics Working Paper 033 (Horizon Monograph ID)."
 
@@ -11,3 +12,6 @@ path = "src/lib.rs"
 
 [lints.rust]
 unsafe_code = "forbid"
+deprecated = "forbid"
+deprecated_in_future = "forbid"
+non_ascii_idents = "forbid"

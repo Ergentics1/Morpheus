@@ -19,11 +19,12 @@ public import MorpheusSafety
 #print axioms MorpheusSafety.s13_promotion_monotone_and_digest_preserving
 #print axioms MorpheusSafety.s14_sealed_immutability
 #print axioms MorpheusSafety.s15_pointer_quarantine_boundary
-#print axioms MorpheusSafety.s16_eleven_adversarial_traps_rejected
+#print axioms MorpheusSafety.s16_thirteen_adversarial_traps_rejected
 #print axioms MorpheusSafety.s17_lattice_seam_digest_exact
 #print axioms MorpheusSafety.s18_master_safety_lattice
+#print axioms MorpheusSafety.s19_deprecated_is_cve_backdoor
 
 def main : IO Unit :=
-  IO.println "Morpheus CI-16 Safety Lattice Lean 4.36.0 Formal Kernel: 18/18 theorems kernel-checked (0 sorryAx, 0 Lean.ofReduceBool, xor=0xf0347f820963301c fnv=0x79da1ec063e2de76)."
+  IO.println "Morpheus CI-16 Safety Lattice Lean 4.36.0 Formal Kernel: 19/19 theorems kernel-checked (0 sorryAx, 0 Lean.ofReduceBool, xor=0x1ffc0112b2e5a2b0 fnv=0x3d18421b0d20af14)."
 
 end

@@ -55,13 +55,13 @@ fn main() {
         t16.periodic_tune_failures
     );
 
-    let gen = verify_general_tune_criterion(n_max);
+    let gen_res = verify_general_tune_criterion(n_max);
     println!(
         "  [{}] Thm 4.3 / C-4 (general N<={} step systems): systems={} failures={}",
-        if gen.passed { "PASS" } else { "FAIL" },
-        gen.n_max,
-        gen.systems_tested,
-        gen.failures
+        if gen_res.passed { "PASS" } else { "FAIL" },
+        gen_res.n_max,
+        gen_res.systems_tested,
+        gen_res.failures
     );
 
     let x4 = run_fourth_language_cross_oracle();
@@ -148,7 +148,7 @@ fn main() {
     let all_ok = t34.passed
         && tow.passed
         && t16.passed
-        && gen.passed
+        && gen_res.passed
         && x4.passed
         && nov_ab.passed
         && nov_c.passed

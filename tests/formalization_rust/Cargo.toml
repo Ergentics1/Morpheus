@@ -1,7 +1,8 @@
 [package]
 name = "morpheus-formalization-audit"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
+rust-version = "1.85"
 license = "MIT"
 description = "Self-contained zero-crate Pure Rust end-to-end formalization auditor, ledger emitter, and 3-kernel Palomar comparator runner (CI-14)"
 
@@ -9,3 +10,6 @@ description = "Self-contained zero-crate Pure Rust end-to-end formalization audi
 
 [lints.rust]
 unsafe_code = "forbid"
+deprecated = "forbid"
+deprecated_in_future = "forbid"
+non_ascii_idents = "forbid"

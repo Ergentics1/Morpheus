@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 #![forbid(unsafe_code)]
+#![forbid(deprecated)]
+#![forbid(non_ascii_idents)]
 
 use morpheus_ci_lattice::{
-    audit_pdf_safety, audit_tex_safety, compute_lattice_seam_digest, find_repo_root, run_benchmark,
-    run_self_test, sha256_hex, CasStore, Level, PaperFormatPolicy, Sha256Hasher,
-    EXPECTED_LATTICE_FNV, EXPECTED_LATTICE_XOR,
+    audit_cve_deprecated_backdoor, audit_elf_hardening, audit_pdf_safety, audit_tex_safety,
+    compute_lattice_seam_digest, find_repo_root, run_benchmark, run_self_test, sha256_hex,
+    CasStore, Level, PaperFormatPolicy, Sha256Hasher, EXPECTED_LATTICE_FNV, EXPECTED_LATTICE_XOR,
 };
 
 #[test]
@@ -49,9 +51,9 @@ fn test_noninterference_and_cas_sealing() {
 
 #[test]
 fn test_zero_unsafe_paper_formatting_gate() {
-    let bad_tex = "\\usepackage{xurl}\n\\pdfinfo{/Producer ()}\n\\write18{ls}\n\\nolinkurl{abc}\n";
+    let bad_tex = "\\usepackage{xurl}\n\\usepackage{times}\n\\pdfinfo{/Producer ()}\n\\write18{ls}\n\\nolinkurl{abc}\n";
     let errs = audit_tex_safety(bad_tex, PaperFormatPolicy::STRICT);
-    assert!(errs.len() >= 4, "expected >=4 strict TeX errors, got {errs:?}");
+    assert!(errs.len() >= 5, "expected >=5 strict TeX errors, got {errs:?}");
 
     let clean_tex = "\\documentclass{amsart}\n\\ifdefined\\pdfinfo\\pdfinfo{/Producer () /Creator ()}\\fi\n\\begin{document}OK\\end{document}\n";
     assert!(audit_tex_safety(clean_tex, PaperFormatPolicy::STRICT).is_empty());
@@ -62,6 +64,31 @@ fn test_zero_unsafe_paper_formatting_gate() {
 
     let clean_pdf = b"%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n";
     assert!(audit_pdf_safety(clean_pdf, PaperFormatPolicy::STRICT).is_empty());
+}
+
+#[test]
+fn test_cve_deprecation_backdoor_and_elf_floor() {
+    let bad_src = format!(
+        "#[{}]\nlet p = {};\nlet c = {};\n",
+        concat!("allow(", "deprecated)"),
+        concat!("tempfile.", "mktemp"),
+        concat!("LD_", "PRELOAD"),
+    );
+    let errs = audit_cve_deprecated_backdoor("probe.rs", &bad_src);
+    assert!(errs.len() >= 3, "expected >=3 CVE/backdoor hits, got {errs:?}");
+    assert!(audit_cve_deprecated_backdoor("ok.rs", "pub fn ok(x: u64) -> u64 { x }\n").is_empty());
+
+    let mut bad_elf = vec![0u8; 128];
+    bad_elf[0..4].copy_from_slice(b"\x7fELF");
+    bad_elf[4] = 2;
+    bad_elf[5] = 1;
+    bad_elf[16..18].copy_from_slice(&2u16.to_le_bytes()); // ET_EXEC
+    bad_elf[32..40].copy_from_slice(&64u64.to_le_bytes());
+    bad_elf[54..56].copy_from_slice(&56u16.to_le_bytes());
+    bad_elf[56..58].copy_from_slice(&1u16.to_le_bytes());
+    bad_elf[64..68].copy_from_slice(&0x6474_e551u32.to_le_bytes()); // PT_GNU_STACK
+    bad_elf[68..72].copy_from_slice(&7u32.to_le_bytes()); // PF_X set
+    assert!(audit_elf_hardening(&bad_elf, "bad.elf").is_err());
 }
 
 #[test]

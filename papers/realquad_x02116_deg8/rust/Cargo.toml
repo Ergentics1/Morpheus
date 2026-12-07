@@ -1,7 +1,8 @@
 [package]
 name = "realquad-x02116-deg8-rust"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
+rust-version = "1.85"
 license = "MIT"
 description = "Zero-crate independent Rust verifier for Paper #11 (PC-V): Complete Real-Quadratic 3-Adic Dic_6 Atlas, Ultra-Ramanujan X_0^21(16) Anatomy, and Degree-8 Fejer-Riesz Squeeze."
 
@@ -9,3 +10,6 @@ description = "Zero-crate independent Rust verifier for Paper #11 (PC-V): Comple
 
 [lints.rust]
 unsafe_code = "forbid"
+deprecated = "forbid"
+deprecated_in_future = "forbid"
+non_ascii_idents = "forbid"

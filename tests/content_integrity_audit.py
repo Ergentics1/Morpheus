@@ -1632,8 +1632,9 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
     if len(workflows) < 4:
         return False, f"Expected >= 4 workflows in .github/workflows, found {len(workflows)}"
 
-    sha_uses_rx = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)")
+    sha_uses_rx = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)(.*)$")
     pin_rx = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}$")
+    dep_action_rx = re.compile(r"#\s*v([1-4])(?:\.|$|\s)")
     uses_checked = 0
     for wf in workflows:
         text = wf.read_text(encoding="utf-8")
@@ -1643,9 +1644,11 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
             m = sha_uses_rx.match(line)
             if m:
                 uses_checked += 1
-                ref = m.group(1)
+                ref, comment = m.group(1), m.group(2)
                 if not pin_rx.match(ref):
                     errors.append(f"{wf.name}:{lineno}: unpinned GitHub Action '{ref}' (must pin 40-hex commit SHA)")
+                if ref.startswith(("actions/checkout@", "actions/cache@", "actions/upload-artifact@")) and dep_action_rx.search(comment):
+                    errors.append(f"{wf.name}:{lineno}: deprecated GitHub Action major version '{ref} {comment.strip()}' (treated as CVE)")
 
     # 1. release-assets.yml parity against CANONICAL_PAPERS (both Bash and Python arrays!)
     rel_text = (wf_dir / "release-assets.yml").read_text(encoding="utf-8")
@@ -1708,10 +1711,12 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
         errors.append("continuous-testing.yml missing freestanding C++20 safety_oracle.cpp check")
     if "lattice/Cargo.toml" not in ct_text:
         errors.append("continuous-testing.yml missing Apache-2.0 lattice/Cargo.toml check")
-    if 'RUSTFLAGS="-F unsafe_code -D warnings"' not in ct_text:
-        errors.append('continuous-testing.yml missing RUSTFLAGS="-F unsafe_code -D warnings" lock')
-    if "-fsanitize=undefined -fno-sanitize-recover=all" not in ct_text:
-        errors.append("continuous-testing.yml missing C++20 UBSan (-fsanitize=undefined -fno-sanitize-recover=all) lock")
+    if 'RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"' not in ct_text:
+        errors.append('continuous-testing.yml missing raised RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" lock')
+    if "-fsanitize=address,undefined -fno-sanitize-recover=all" not in ct_text:
+        errors.append("continuous-testing.yml missing C++20 ASan+UBSan (-fsanitize=address,undefined -fno-sanitize-recover=all) lock")
+    if "--audit-elf" not in ct_text:
+        errors.append("continuous-testing.yml missing lattice --audit-elf ELF64 PIE/NX/Full-RELRO lock")
     lakefiles = find_files_pruned(ROOT, "lakefile.toml")
     for lf in lakefiles:
         proj_rel = lf.parent.relative_to(ROOT).as_posix()

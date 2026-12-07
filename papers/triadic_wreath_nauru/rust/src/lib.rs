@@ -1329,7 +1329,7 @@ pub fn verify_all_19_3adic_shimura_levels_excluded() -> bool {
         let piv_keys: Vec<usize> = pivots.keys().copied().rev().collect();
         for &c0 in &piv_keys {
             let mut row = pivots[&c0].clone();
-            let sub_cols: Vec<(usize, i64)> = row.iter().filter(|(&k, _)| k != c0 && pivots.contains_key(&k)).map(|(&k, &v)| (k, v)).collect();
+            let sub_cols: Vec<(usize, i64)> = row.iter().filter(|(k, _)| **k != c0 && pivots.contains_key(*k)).map(|(&k, &v)| (k, v)).collect();
             for (sc, sv) in sub_cols {
                 row.remove(&sc);
                 for (&pc, &pv) in &pivots[&sc] {
@@ -1606,8 +1606,8 @@ pub fn verify_b5_congruence_and_noncongruence_towers() -> bool {
             for (sp, sq) in [(&a_y, a_o), (&b_y, b_o), (&t_y, t_o)] {
                 let h = comp(&g, sp);
                 let rh = coset[&h];
-                let gen = prim(omul(omul(rg, sq, mt), oconj(rh, cm), mt));
-                let mut nr = onrd(gen, mt, cm);
+                let gen_elem = prim(omul(omul(rg, sq, mt), oconj(rh, cm), mt));
+                let mut nr = onrd(gen_elem, mt, cm);
                 let mut v2 = 0u32;
                 while nr % 2 == 0 {
                     nr /= 2;
@@ -1616,7 +1616,7 @@ pub fn verify_b5_congruence_and_noncongruence_towers() -> bool {
                 if nr != 1 || v2 % 2 != 0 {
                     return false;
                 }
-                sch.push(gen);
+                sch.push(gen_elem);
             }
         }
 

@@ -1,6 +1,8 @@
-//! CLI entry point for Morpheus Five-Language Forbid-Unsafe-Code Auditor (CI-16, MIT License).
+//! CLI entry point for Morpheus Seven-Plane Forbid-Unsafe-Code & Deprecation-as-CVE Auditor (CI-16, MIT License).
 
 #![forbid(unsafe_code)]
+#![forbid(deprecated)]
+#![forbid(non_ascii_idents)]
 
 use std::env;
 use std::fs;

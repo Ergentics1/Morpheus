@@ -1,7 +1,7 @@
 name = "wp032"
 version = "0.1.0"
 defaultTargets = ["WP032", "wp032-lean"]
-moreLeanArgs = ["-DwarningAsError=true"]
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
 
 [[lean_lib]]
 name = "WP032"

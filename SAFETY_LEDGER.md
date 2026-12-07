@@ -1,25 +1,25 @@
-# Morpheus Seven-Plane Forbid-Unsafe-Code, Security Lattice & Threat SWE-Sweep Ledger (`CI-16`)
+# Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Security Lattice & Threat SWE-Sweep Ledger (`CI-16`)
 
 > **Auto-generated from [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json)** by [`tests/unsafe_audit.py`](tests/unsafe_audit.py) and zero-crate Pure Rust [`tests/safety_rust/`](tests/safety_rust/), cross-checked against Lean 4.36.0 [`tests/safety_lean/`](tests/safety_lean/), dual-compiler C++20 [`tests/safety_cpp/safety_oracle.cpp`](tests/safety_cpp/safety_oracle.cpp), and Apache-2.0 [`lattice/`](lattice/). Do not hand-edit — regenerate via `--write-md` and verify byte-exact parity in `CI-16`.
 
-- **Policy ID:** `MORPHEUS-FORBID-UNSAFE-7PLANE` (`schema_version 1.3.0`)
-- **Policy SHA-256:** `3aaaf6c0975324cb8ec0b7da472f6c9af29d900663c07af237a1140eb4ac7c04`
+- **Policy ID:** `MORPHEUS-FORBID-UNSAFE-7PLANE` (`schema_version 1.4.0`)
+- **Policy SHA-256:** `c7ef9c996e0c207312427e8fe3263e43c6a5e1a1f230cdd47fbcdd50ae238308`
 - **Keyed SplitMix64 Seam Seed:** `0x8750c10520260016`
-- **4-Plane Security Lattice Digest:** `xor=0xf0347f820963301c`, `fnv=0x79da1ec063e2de76` (seed `0x4d4f52504c415431`)
+- **4-Plane Security Lattice Digest:** `xor=0x1ffc0112b2e5a2b0`, `fnv=0x3d18421b0d20af14` (seed `0x4d4f52504c415431`)
 
-## 1. Seven-Plane Safety, Security Lattice & Threat Enforcement Matrix
+## 1. Seven-Plane Safety, Deprecation-as-CVE, Security Lattice & Threat Enforcement Matrix
 
 | Gate | Plane / Scope | Scope Audited | Compiler / Runtime Hard Lock | Static & Semantic Violations | Status |
 | :--- | :--- | :--- | :--- | :---: | :---: |
-| `S1_RUST` | Rust (Zero-Crate Pure Rust + Apache-2.0 CI Lattice) | `22` zero-crate crates, `68` `.rs` files (`55` crate roots) | `[lints.rust] unsafe_code = "forbid"` + `#![forbid(unsafe_code)]` + `RUSTFLAGS="-F unsafe_code -D warnings"` | `0` | **PASS** |
-| `S2_LEAN` | Lean 4.36.0 (Core Oracles, Safety Lattice Kernel & Mathlib4 Companions) | `21` projects, `104` `.lean` files (`3` Palomar Challenge) | `lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + `Lean.Meta` anti-vacuity & transitive cone purity + 3-kernel Palomar Comparator | `0` | **PASS** |
-| `S3_PYTHON` | Python 3.12+ (Zero-Dependency Verification & Audit Suites) | `38` maintained `.py` files (+ `76` immutable `code/` baseline) | Stdlib-only AST + lexer ban on `eval`/`exec`/`compile`/`__import__`/`ctypes`/`pickle`/`socket`/`pty`/`extractall`/`shell=True` + scoped HTTPS/env allowlist | `0` | **PASS** |
-| `S4_CPP` | C++20 (Freestanding Zero-Heap Oracles & std::span ErgenticsCXX) | `27` `.cpp`/`.hpp` files (`19` zero-pointer + `8` quarantined) | `g++` & `clang++` `-Wall -Wextra -Werror -Wshadow -Wformat-security -Wnull-dereference -Wundef -fstack-protector-strong` + live `ASan + UBSan` + `clang-tidy` + `nm -u` zero-heap + pointer quarantine | `0` | **PASS** |
-| `S5_SWIFT` | Swift 6.4 (SE-0458 Strict Memory Safety + Isolated C++ ABI Boundary) | `13` Pure Swift files + `4` isolated Lane-3 C++ ABI files | `swiftc -strict-memory-safety -Werror StrictMemorySafety` (`SE-0458`) + non-expanding FFI ceiling | `0` | **PASS** |
-| `S6_JAVA` | Java 21 / Apache Maven JVM (StrictMath + BigInteger, Zero-Dep) | `1` Pure Java 21 `.java` file(s) (`tests/correspondence_java/` Apache Maven POM) | `javac --release 21 -Xlint:all -Werror` + zero `sun.misc.Unsafe`/`java.lang.foreign`/`native`/`loadLibrary`/`setAccessible` | `0` | **PASS** |
-| `S7_SHELL` | Shell / Workflows / Makefile (Bash 5.2 + GNU Make) | `5` files (`15` workflow `run:` blocks + `Makefile` + `14` CI/CMake locks) | `bash -n` syntax validity + mandatory `set -euo pipefail` + zero `eval`/`chmod 777`/unpinned `curl\|sh` | `0` | **PASS** |
-| `S8_THREAT_SWEEP` | Credential, Fingerprint, API, Instruction & Prompt-Injection Sweep | `771` repo-wide text/code/LaTeX/workflow files | Zero credential harvesting, host fingerprinting, API key harvesting, Lean `#eval`/`run_cmd`/`IO` meta escapes, Trojan-Source bidi Unicode, or prompt injections | `0` | **PASS** |
-| `S10_LATTICE_SEAM` | 4-Plane Security Lattice Digest Parity (`L0`–`L4` + `11` Traps) | `5` cross-plane oracle files (Lean 4.36.0, C++20, Apache-2.0 Rust, Python) | Bit-exact 36-record SplitMix64 + FNV-1a-64 lattice seal (`xor=0xf0347f820963301c`, `fnv=0x79da1ec063e2de76`) | `0` | **PASS** |
+| `S1_RUST` | Rust Edition 2024 (Zero-Crate Pure Rust + Apache-2.0 Proof OS) | `22` zero-crate crates, `68` `.rs` files (`55` crate roots) | `edition = "2024"` (`rust-version = "1.85"`) + `[lints.rust]` `unsafe_code`/`deprecated`/`deprecated_in_future`/`non_ascii_idents = "forbid"` + `#![forbid(unsafe_code)]` + `RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"` | `0` | **PASS** |
+| `S2_LEAN` | Lean 4.36.0 (Core Oracles, Safety Lattice Kernel & Mathlib4 Companions) | `21` projects, `104` `.lean` files (`3` Palomar Challenge) | `-DwarningAsError=true` + `-DautoImplicit=false` across `21/21` projects + `lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + `Lean.Meta` anti-vacuity & transitive cone purity + 3-kernel Palomar Comparator | `0` | **PASS** |
+| `S3_PYTHON` | Python 3.12+ (-W error, Zero-Dep Verification & Audit Suites) | `38` maintained `.py` files (+ `76` immutable `code/` baseline) | `python3 -W error` + stdlib-only AST/lexer ban on `eval`/`exec`/`ctypes`/`pickle`/`socket`/`extractall`/`shell=True`, PEP 594 deprecated stdlib, deprecated APIs (`datetime.utcnow`, `tempfile.mktemp`), weak crypto (`SHA-1`/`MD5`), and warning suppressions + scoped HTTPS/env allowlist | `0` | **PASS** |
+| `S4_CPP` | C++20 (Hardened PIE/NX/Full-RELRO Freestanding Oracles & std::span ErgenticsCXX) | `27` `.cpp`/`.hpp` files (`19` zero-pointer + `8` quarantined) | `g++` & `clang++` `-Wall -Wextra -Werror -Werror=deprecated -Werror=deprecated-declarations -fstack-protector-strong -fstack-clash-protection -fcf-protection=full -D_FORTIFY_SOURCE=3 -fPIE -pie -Wl,-z,relro,-z,now -Wl,-z,noexecstack` + live `ASan + UBSan` on `11/11` oracles + `lattice --audit-elf` PIE/NX/Full-RELRO + `nm -u` zero-heap + pointer quarantine | `0` | **PASS** |
+| `S5_SWIFT` | Swift 6.4 (SE-0458 Strict Memory Safety + -warnings-as-errors + Isolated C++ ABI) | `13` Pure Swift files + `4` isolated Lane-3 C++ ABI files | `swiftc -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety` (`SE-0458`) + non-expanding FFI ceiling | `0` | **PASS** |
+| `S6_JAVA` | Java 21 / Apache Maven JVM (StrictMath + BigInteger, Zero-Dep) | `1` Pure Java 21 `.java` file(s) (`tests/correspondence_java/` Apache Maven POM) | `javac --release 21 -Xlint:all -Werror` + zero `sun.misc.Unsafe`/`java.lang.foreign`/`native`/`loadLibrary`/`setAccessible`/`ObjectInputStream`/`ScriptEngineManager`/`InitialContext`/`@SuppressWarnings("deprecation")` | `0` | **PASS** |
+| `S7_SHELL` | Shell / Workflows / Makefile (Bash 5.2 + GNU Make) | `5` files (`15` workflow `run:` blocks + `Makefile` + `17` CI/CMake locks) | `bash -n` syntax validity + mandatory `set -euo pipefail` + zero `eval`/`chmod 777`/`chmod +s`/`LD_PRELOAD`/`/dev/tcp`/`::set-output`/`md5sum`/`sha1sum`/unpinned `curl\|sh` | `0` | **PASS** |
+| `S8_THREAT_SWEEP` | Credential, Fingerprint, API, Deprecation-as-CVE, Backdoor & Prompt-Injection Sweep | `771` repo-wide text/code/LaTeX/workflow files | Zero credential harvesting, host fingerprinting, API key harvesting, Lean `#eval`/`run_cmd`/`IO` meta escapes, deprecation/warning suppressions, weak crypto/OS backdoors, Trojan-Source bidi Unicode, or prompt injections | `0` | **PASS** |
+| `S10_LATTICE_SEAM` | 4-Plane Security Lattice Digest Parity (`L0`–`L4` + `13` Traps) | `5` cross-plane oracle files (Lean 4.36.0, C++20, Apache-2.0 Rust, Python) | Bit-exact 38-record SplitMix64 + FNV-1a-64 lattice seal (`xor=0x1ffc0112b2e5a2b0`, `fnv=0x3d18421b0d20af14`) | `0` | **PASS** |
 
 ## 2. Pointer-Origin & Quarantine Provenance (Why Every Remaining Boundary Exists & How Leakage Is Prevented)
 
@@ -48,9 +48,9 @@ Every exception to zero-unsafe or zero-raw-pointer is explicitly bounded, non-ex
 | `swiftpp/Tests/RuntimeTests/RuntimeTests.swift` | `<= 5` | `0` (strictly forbidden) |
 | `swiftpp/Tests/SeamTests/SeamTests.swift` | `<= 1` | `0` (strictly forbidden) |
 
-## 3. Adversarial Negative Controls (`12/12` Verified Live)
+## 3. Adversarial Negative Controls (`14/14` Verified Live)
 
-- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, external crate dependency, and missing `[lints.rust]` (plus clean string-literal negative control).
+- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, Edition 2021 downgrade, external crate dependency, and missing `[lints.rust]` forbid rules (plus clean string-literal negative control).
 - `T2_LEAN`: Injects `@[implemented_by]`, `unsafe def`, `partial def`, and `axiom` (plus clean string-literal negative control).
 - `T3_PYTHON`: Injects `import ctypes`, `import pickle`, `eval(...)`, `os.system(...)`, `zf.extractall(...)`, and `shell=True` (plus clean `re.compile(...)` negative control).
 - `T4_CPP`: Injects `reinterpret_cast`, `std::sprintf`, `malloc`, `syscall`, and `goto` (plus clean C++ string-literal negative control).
@@ -62,3 +62,5 @@ Every exception to zero-unsafe or zero-raw-pointer is explicitly bounded, non-ex
 - `T10_LEAN_IO_META`: Injects `#eval`, `run_cmd`, `Lean.Elab`, `IO.Process.run`, and `IO.println` inside a proof module.
 - `T11_PROMPT_INJECTION_BIDI`: Injects Trojan-Source bidi override `U+202E`, prompt-injection phrasing, and rubric-forgery JSON.
 - `T12_CPP_POINTER_QUARANTINE`: Injects raw pointer parameters into zero-pointer `deterministic.hpp` and a `26`-pointer overflow (`> 25` ceiling) into `c_abi_shim.hpp` (plus clean `std::span` negative control).
+- `T13_DEPRECATED_AS_CVE`: Injects PEP 594 `cgi`, `datetime.utcnow()`, `hashlib.sha1()`, unscoped `hashlib.md5()`, C++ `std::auto_ptr`/`std::random_shuffle`, and Java `ObjectInputStream`/`InitialContext` (plus clean `hashlib.sha256` and scoped Zenodo MD5 negative controls).
+- `T14_BACKDOOR_SUPPRESSION`: Injects Rust `#[allow(deprecated)]`, Lean `set_option linter.deprecated false`/`warningAsError false`, and shell `::set-output`/`LD_PRELOAD`/`chmod +s` (plus clean `#![forbid(deprecated)]` negative control).

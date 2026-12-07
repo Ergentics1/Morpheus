@@ -1,7 +1,8 @@
 [package]
 name = "morpheus-rust"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
+rust-version = "1.85"
 license = "MIT"
 description = "Zero-dependency exact arithmetic, cyclotomic, N-EDO tune reduction, and SWE-sweep verifier for Morpheus."
 
@@ -15,3 +16,6 @@ path = "src/main.rs"
 
 [lints.rust]
 unsafe_code = "forbid"
+deprecated = "forbid"
+deprecated_in_future = "forbid"
+non_ascii_idents = "forbid"

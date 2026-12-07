@@ -1,18 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 #![forbid(unsafe_code)]
+#![forbid(deprecated)]
+#![forbid(non_ascii_idents)]
 
 use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use morpheus_ci_lattice::{
-    attest_paper_workspace, find_repo_root, run_benchmark, run_self_test, PaperFormatPolicy,
+    attest_paper_workspace, audit_elf_file, find_repo_root, run_benchmark, run_self_test,
+    PaperFormatPolicy,
 };
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().collect();
     let mut root_arg: Option<PathBuf> = None;
     let mut attest_dir: Option<String> = None;
+    let mut audit_elf_paths: Vec<PathBuf> = Vec::new();
     let mut do_bench = false;
     let mut do_self_test = false;
     let mut legacy_paper = false;
@@ -25,6 +29,10 @@ fn main() -> ExitCode {
             }
             "--attest-paper" if i + 1 < args.len() => {
                 attest_dir = Some(args[i + 1].clone());
+                i += 2;
+            }
+            "--audit-elf" if i + 1 < args.len() => {
+                audit_elf_paths.push(PathBuf::from(&args[i + 1]));
                 i += 2;
             }
             "--legacy-paper" => {
@@ -45,8 +53,22 @@ fn main() -> ExitCode {
             }
         }
     }
-    if !do_bench && attest_dir.is_none() {
+    if !do_bench && attest_dir.is_none() && audit_elf_paths.is_empty() {
         do_self_test = true;
+    }
+
+    for elf_path in &audit_elf_paths {
+        match audit_elf_file(elf_path) {
+            Ok(msg) => println!("[PASS] {msg}"),
+            Err(e) => {
+                eprintln!("[FAIL] {e}");
+                return ExitCode::from(1);
+            }
+        }
+    }
+
+    if !do_self_test && attest_dir.is_none() && !do_bench {
+        return ExitCode::SUCCESS;
     }
 
     let root = match find_repo_root(root_arg.as_deref()) {
