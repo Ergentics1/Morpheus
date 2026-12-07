@@ -18,7 +18,7 @@ namespace {
 constexpr std::size_t MAX_PATH = 256;
 constexpr std::size_t MAX_LINE = 2048;
 constexpr std::size_t MAX_ROWS = 1024;
-constexpr std::size_t IO_CHUNK = 16384;
+constexpr std::size_t IO_CHUNK = 65536;
 
 constexpr std::array<std::uint32_t, 64> SHA256_K = {
     0x428a2f98U, 0x71374491U, 0xb5c0fbcfU, 0xe9b5dba5U, 0x3956c25bU, 0x59f111f1U, 0x923f82a4U,
