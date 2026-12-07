@@ -36,7 +36,6 @@ jobs:
           python3 -W error tests/palomar_audit.py --self-test --compare-platforms
           python3 -W error tests/correspondence_audit.py --self-test
           python3 -W error tests/unsafe_audit.py --self-test
-          python3 -W error tests/pr_bot.py --self-test
           python3 -W error tests/new_paper_scaffold.py --self-test
           python3 -W error tests/cve_watchdog.py --self-test
 
@@ -157,6 +156,12 @@ jobs:
           cargo run --release --manifest-path tests/correspondence_rust/Cargo.toml -- --self-test | tee /tmp/corr_rust.out
           echo "=== cargo run --release (CI-16 Seven-Plane Forbid-Unsafe-Code & Deprecation-as-CVE Pure-Rust Auditor) ==="
           cargo run --release --manifest-path tests/safety_rust/Cargo.toml -- --self-test | tee /tmp/safe_rust.out
+          echo "=== cargo test & run --release (Morpheus PR Gatekeeper, Paper Intake & Bot Fleet Health — Rust Ed. 2024) ==="
+          cargo run --release --manifest-path tests/pr_bot_rust/Cargo.toml -- --self-test | tee /tmp/pr_bot_rust.out
+          cargo test --release --manifest-path tests/intake_bot_rust/Cargo.toml
+          cargo run --release --manifest-path tests/intake_bot_rust/Cargo.toml -- --self-test --audit-all | tee /tmp/intake_bot_rust.out
+          cargo test --release --manifest-path tests/bot_health_rust/Cargo.toml
+          cargo run --release --manifest-path tests/bot_health_rust/Cargo.toml -- --self-test --measure | tee /tmp/bot_health_rust.out
           echo "=== cargo run --release (Apache-2.0 Morpheus Proof Language & Morpheus-AutoProver-v0.3: 16/16 traps + 5 proof modules + 5 external benchmark suites = 181 proofs) ==="
           cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-lean /tmp/morpheus-lean --emit-tauceti /tmp/morpheus-tauceti
           rm -rf /tmp/morpheus-lean /tmp/morpheus-tauceti
@@ -211,7 +216,9 @@ jobs:
             "pc8:papers/complete_deg8_nauru_closure/cpp/fenv_oracle.cpp" \
             "d8:reconciliation/deg8_imprimitive_solvable_closure/cpp/fenv_oracle.cpp" \
             "corr:tests/correspondence_cpp/correspondence_fenv.cpp" \
-            "safety:tests/safety_cpp/safety_oracle.cpp"; do
+            "safety:tests/safety_cpp/safety_oracle.cpp" \
+            "relbot:tests/release_bot_cpp/release_bot.cpp" \
+            "integrity:tests/integrity_cpp/integrity_oracle.cpp"; do
             name="${spec%%:*}"
             src="${spec#*:}"
             echo "=== ${name} Freestanding C++20 Zero-Heap Oracle (g++ & clang++ & ELF64 & live ASan+UBSan) ==="
@@ -234,8 +241,10 @@ jobs:
           rm -rf /tmp/morpheus-java-build /tmp/corr_java.out
           mkdir -p /tmp/morpheus-java-build
           javac --release 21 -Xlint:all -Werror -d /tmp/morpheus-java-build \
-            tests/correspondence_java/src/main/java/com/ergentics/morpheus/CorrespondenceVerify.java
+            tests/correspondence_java/src/main/java/com/ergentics/morpheus/CorrespondenceVerify.java \
+            tests/ramanujan_bot_java/src/main/java/com/ergentics/morpheus/RamanujanBotTrainer.java
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.CorrespondenceVerify | tee /tmp/corr_java.out
+          java -cp /tmp/morpheus-java-build com.ergentics.morpheus.RamanujanBotTrainer | tee /tmp/ramanujan_java.out
 
           rm -f /tmp/corr_swift.out /tmp/corr_swift
           if command -v swiftc >/dev/null 2>&1; then

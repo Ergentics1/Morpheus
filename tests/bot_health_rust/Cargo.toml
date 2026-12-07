@@ -1,0 +1,19 @@
+[package]
+name = "morpheus-bot-health"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "Zero-crate Rust Edition 2024 Bot Fleet Health, Rule-Consistency & Performance Telemetry Harness"
+
+[lints.rust]
+unsafe_code = "forbid"
+deprecated = "forbid"
+deprecated_in_future = "forbid"
+non_ascii_idents = "forbid"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
