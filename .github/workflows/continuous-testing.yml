@@ -241,8 +241,10 @@ jobs:
           rm -rf /tmp/morpheus-java-build /tmp/corr_java.out
           mkdir -p /tmp/morpheus-java-build
           javac --release 21 -Xlint:all -Werror -d /tmp/morpheus-java-build \
-            tests/correspondence_java/src/main/java/com/ergentics/morpheus/CorrespondenceVerify.java
+            tests/correspondence_java/src/main/java/com/ergentics/morpheus/CorrespondenceVerify.java \
+            tests/ramanujan_bot_java/src/main/java/com/ergentics/morpheus/RamanujanBotTrainer.java
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.CorrespondenceVerify | tee /tmp/corr_java.out
+          java -cp /tmp/morpheus-java-build com.ergentics.morpheus.RamanujanBotTrainer | tee /tmp/ramanujan_java.out
 
           rm -f /tmp/corr_swift.out /tmp/corr_swift
           if command -v swiftc >/dev/null 2>&1; then

@@ -329,6 +329,25 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
     let pr_bin_s = pr_bin.to_string_lossy().to_string();
     let intake_bin_s = intake_bin.to_string_lossy().to_string();
 
+    let java_dir = "/tmp/morpheus_health_java";
+    let _ = fs::create_dir_all(java_dir);
+    let jst = Command::new("javac")
+        .args([
+            "--release",
+            "21",
+            "-Xlint:all",
+            "-Werror",
+            "-d",
+            java_dir,
+            "tests/ramanujan_bot_java/src/main/java/com/ergentics/morpheus/RamanujanBotTrainer.java",
+        ])
+        .current_dir(root)
+        .status()
+        .map_err(|e| format!("javac failed for RamanujanBotTrainer.java: {e}"))?;
+    if !jst.success() {
+        return Err("javac failed compiling RamanujanBotTrainer.java".to_string());
+    }
+
     let metrics = vec![
         measure_cmd(
             root,
@@ -372,6 +391,16 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         )?,
         measure_cmd(
             root,
+            "ramanujan_java",
+            "Pure Java 21",
+            8,
+            2000,
+            "xor=0xfaabc33fd9d90cd1",
+            "java",
+            &["-cp", java_dir, "com.ergentics.morpheus.RamanujanBotTrainer"],
+        )?,
+        measure_cmd(
+            root,
             "cve_watchdog_py",
             "Python 3.12",
             8,
@@ -384,6 +413,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
 
     let _ = fs::remove_file(rel_bin);
     let _ = fs::remove_file(int_bin);
+    let _ = fs::remove_dir_all(java_dir);
 
     let total_traps: usize = metrics.iter().map(|m| m.traps).sum();
     let mut lines = Vec::new();
@@ -401,7 +431,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         ));
     }
     lines.push(format!(
-        "[PASS] Morpheus Bot Fleet Health: 5/5 engines, {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {}/{} rule-consistency invariants (RC1-RC6), 100% 2-run bit-exact determinism",
+        "[PASS] Morpheus Bot Fleet Health: 6/6 engines (4 languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {}/{} rule-consistency invariants (RC1-RC6), 100% 2-run bit-exact determinism",
         rc_passed.len(),
         rc_passed.len()
     ));
