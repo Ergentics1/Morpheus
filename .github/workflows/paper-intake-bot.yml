@@ -1,0 +1,69 @@
+name: Morpheus Paper Intake & Reconciliation Bot
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    paths:
+      - "papers/**"
+      - "tests/intake_bot.py"
+      - ".github/workflows/paper-intake-bot.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  paper-intake-bot:
+    name: Paper Intake & Full-Edition Reconciliation Bot (I1-I5)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Run Paper Intake Bot self-test and PR reconciliation audit
+        id: intake
+        run: |
+          set -euo pipefail
+          python3 -W error tests/intake_bot.py --self-test --audit-all
+          set +e
+          python3 -W error tests/intake_bot.py \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --head "${{ github.event.pull_request.head.sha }}" \
+            --emit-comment /tmp/intake-bot-comment.md
+          rc=$?
+          set -e
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+
+      - name: Post sticky Paper Intake Bot scoreboard (same-repo PRs)
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ -s /tmp/intake-bot-comment.md ]; then
+            existing_id="$(gh api "repos/${{ github.repository }}/issues/${PR_NUM}/comments" \
+              --jq '.[] | select(.body | contains("<!-- morpheus-intake-bot:v1 -->")) | .id' | head -n 1 || true)"
+            if [ -n "$existing_id" ]; then
+              gh api -X PATCH "repos/${{ github.repository }}/issues/comments/${existing_id}" \
+                -F "body=@/tmp/intake-bot-comment.md" >/dev/null
+            else
+              gh pr comment "$PR_NUM" --body-file /tmp/intake-bot-comment.md >/dev/null
+            fi
+          fi
+
+      - name: Enforce Paper Intake Bot result
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.intake.outputs.rc }}" != "0" ]; then
+            echo "::error::Morpheus Paper Intake Bot found cleanroom/reconciliation issues."
+            exit 1
+          fi

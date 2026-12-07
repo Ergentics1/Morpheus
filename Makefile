@@ -51,6 +51,8 @@ verify-ci:
 	$(PY) -W error tests/content_integrity_audit.py
 	$(PY) -W error tests/unsafe_audit.py --self-test
 	$(PY) -W error tests/pr_bot.py --self-test
+	$(PY) -W error tests/intake_bot.py --self-test --audit-all
+	$(PY) -W error tests/release_bot.py --self-test --check-repo
 	$(PY) -W error tests/new_paper_scaffold.py --self-test
 	$(PY) -W error tests/cve_watchdog.py --self-test
 	$(PY) -W error tests/build_hexagon_bundles.py --self-test

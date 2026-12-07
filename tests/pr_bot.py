@@ -101,11 +101,22 @@ def find_bidi_or_invisible(text: str) -> int | None:
     return None
 
 
+PAPER_CLEANROOM_RX = re.compile(r"^papers/[A-Za-z0-9_.-]+/cleanroom/")
+
+
+def is_paper_cleanroom_path(rel: str) -> bool:
+    return bool(PAPER_CLEANROOM_RX.match(rel))
+
+
 def is_frozen_path(rel: str) -> bool:
     return rel in FROZEN_EXACT or any(rel.startswith(p) for p in FROZEN_PREFIXES)
 
 
-def validate_pr_body(body: str, changed_files: list[str]) -> tuple[list[str], dict[str, str]]:
+def validate_pr_body(
+    body: str,
+    changed_files: list[str],
+    file_statuses: dict[str, str] | None = None,
+) -> tuple[list[str], dict[str, str]]:
     errors: list[str] = []
     meta: dict[str, str] = {}
 
@@ -170,10 +181,16 @@ def validate_pr_body(body: str, changed_files: list[str]) -> tuple[list[str], di
         errors.append("Quality pass `Q3` cannot be `n/a` when code/proof files changed.")
 
     if meta.get("scope_guard") != "explicit-maintainer-override":
-        frozen_hits = [f for f in changed_files if is_frozen_path(f)]
+        frozen_hits: list[str] = []
+        for f in changed_files:
+            st = (file_statuses or {}).get(f, "M")
+            if is_frozen_path(f):
+                frozen_hits.append(f)
+            elif is_paper_cleanroom_path(f) and not st.startswith("A"):
+                frozen_hits.append(f)
         if frozen_hits:
             errors.append(
-                f"Frozen baseline / root LICENSE touched without override: {', '.join(frozen_hits)}"
+                f"Frozen baseline / archived cleanroom / root LICENSE touched without override: {', '.join(frozen_hits)}"
             )
 
     return errors, meta
@@ -416,6 +433,24 @@ def run_self_test() -> tuple[bool, str]:
                 )
             ),
         ),
+        (
+            "B11_MODIFIED_ARCHIVED_CLEANROOM",
+            bool(
+                validate_pr_body(
+                    valid_body,
+                    ["papers/ramanujan_music_in_numbers/cleanroom/ed2.typ"],
+                    {"papers/ramanujan_music_in_numbers/cleanroom/ed2.typ": "M"},
+                )[0]
+            ),
+        ),
+        (
+            "B12_NEW_VERBATIM_CLEANROOM_INTAKE_ALLOWED",
+            not validate_pr_body(
+                valid_body,
+                ["papers/new_paper/cleanroom/intake.typ"],
+                {"papers/new_paper/cleanroom/intake.typ": "A"},
+            )[0],
+        ),
     ]
 
     failed = [name for name, caught in traps if not caught]
@@ -443,7 +478,7 @@ def run_self_test() -> tuple[bool, str]:
         h.update(name.encode("utf-8"))
     summary = (
         f"[PASS] Morpheus PR Gatekeeper self-test: {len(traps)}/{len(traps)} adversarial traps "
-        f"(B01-B10) + CONTRIBUTING.md & PR template OK (xor=0x{acc:016x}, sha256={h.hexdigest()[:16]})"
+        f"(B01-B12) + CONTRIBUTING.md & PR template OK (xor=0x{acc:016x}, sha256={h.hexdigest()[:16]})"
     )
     return True, summary
 
@@ -470,7 +505,8 @@ def main(argv: list[str]) -> int:
         pr = event.get("pull_request") or {}
         body = pr.get("body") or ""
         diff_errs, changed_files, added_lines = audit_diff(ROOT, args.base, args.head)
-        body_errs, meta = validate_pr_body(body, changed_files)
+        file_statuses = {p: s for s, p in git_changed_files(ROOT, args.base, args.head)}
+        body_errs, meta = validate_pr_body(body, changed_files, file_statuses)
         all_errs = body_errs + diff_errs
 
         if args.emit_comment:

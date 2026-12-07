@@ -1,0 +1,72 @@
+name: Morpheus Release & Hexagon Readiness Bot
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    paths:
+      - "papers/**"
+      - "CHANGELOG.md"
+      - "CITATION.cff"
+      - "data/zenodo/**"
+      - ".github/workflows/release-assets.yml"
+      - "tests/release_bot.py"
+      - ".github/workflows/release-readiness-bot.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  release-readiness-bot:
+    name: Release & Hexagon Readiness Bot (Rule 11 & Zenodo DOIs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Run Release & Hexagon Readiness Bot self-test and repo check
+        id: releasebot
+        run: |
+          set -euo pipefail
+          python3 -W error tests/release_bot.py --self-test
+          set +e
+          python3 -W error tests/release_bot.py \
+            --check-repo \
+            --emit-comment /tmp/release-bot-comment.md
+          rc=$?
+          set -e
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+
+      - name: Post sticky Release & Hexagon Readiness scoreboard (same-repo PRs)
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ -s /tmp/release-bot-comment.md ]; then
+            existing_id="$(gh api "repos/${{ github.repository }}/issues/${PR_NUM}/comments" \
+              --jq '.[] | select(.body | contains("<!-- morpheus-release-bot:v1 -->")) | .id' | head -n 1 || true)"
+            if [ -n "$existing_id" ]; then
+              gh api -X PATCH "repos/${{ github.repository }}/issues/comments/${existing_id}" \
+                -F "body=@/tmp/release-bot-comment.md" >/dev/null
+            else
+              gh pr comment "$PR_NUM" --body-file /tmp/release-bot-comment.md >/dev/null
+            fi
+          fi
+
+      - name: Enforce Release & Hexagon Readiness Bot result
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.releasebot.outputs.rc }}" != "0" ]; then
+            echo "::error::Morpheus Release & Hexagon Readiness Bot found Rule 11 / Zenodo / Hexagon issues."
+            exit 1
+          fi
