@@ -411,7 +411,7 @@ jobs:
             )
           done
 
-      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0) emitted certificates (161 theorems: 69 internal + 92 external benchmarks)
+      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0) emitted certificates (161 theorems, 69 internal + 92 external benchmarks)
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
