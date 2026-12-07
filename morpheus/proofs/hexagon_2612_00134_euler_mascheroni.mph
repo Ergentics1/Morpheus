@@ -1,0 +1,49 @@
+-- Paper #14 (Euler-Mascheroni Frontier): Native .mph Exact Proofs
+module Hexagon261200134
+paper "hexagon:2612.00134v2"
+level L3_Kernel
+
+-- Aptekarev 4-term recurrence exact steps (ERR-96-01 / NEG-M45)
+def apt_c1_2 = 128 * 2 ^ 3 + 40 * 2 ^ 2 - 82 * 2 - 45
+def apt_c2_2 = 2 ^ 2 * (256 * 2 ^ 3 - 240 * 2 ^ 2 + 64 * 2 - 7)
+def apt_c3_2 = 2 ^ 2 * (2 - 1) ^ 2 * (16 * 2 + 1)
+def apt_p3_num = apt_c1_2 * 31 - apt_c2_2 * 2 + apt_c3_2 * 0
+def apt_q3_num = apt_c1_2 * 50 - apt_c2_2 * 3 + apt_c3_2 * 1
+
+def apt_c1_4 = 128 * 4 ^ 3 + 40 * 4 ^ 2 - 82 * 4 - 45
+def apt_c2_4 = 4 ^ 2 * (256 * 4 ^ 3 - 240 * 4 ^ 2 + 64 * 4 - 7)
+def apt_c3_4 = 4 ^ 2 * (4 - 1) ^ 2 * (16 * 4 + 1)
+def apt_p5_num = apt_c1_4 * 87510 - apt_c2_4 * 1209 + apt_c3_4 * 31
+def apt_q5_num = apt_c1_4 * 148824 - apt_c2_4 * 2022 + apt_c3_4 * 50
+
+theorem aptekarev_n2_exact_p3 : apt_p3_num / 17 == 1209 by exact_rat_eq
+theorem aptekarev_n2_exact_q3 : apt_q3_num / 17 == 2022 by exact_rat_eq
+theorem aptekarev_n4_div_49 : dvd(49, apt_p5_num) by exact_int_dvd
+theorem aptekarev_n4_exact_p5 : apt_p5_num / 49 == 10062642 by exact_rat_eq
+theorem aptekarev_n4_exact_q5 : apt_q5_num / 49 == 17254920 by exact_rat_eq
+
+-- Refute WP 096 v1.0 printed Aptekarev numerator (NEG-M45)
+refute neg_m45_aptekarev_p5 tag "NEG-M45" : (apt_p5_num / 49) == 7181931 by exact_rat_neq
+
+-- Sondow n = 3 antisymmetric palindrome & exact weight (NEG-M46)
+theorem sondow_n3_palindrome : (-11) + (-27) + 27 + 11 == 0 by exact_rat_eq
+theorem sondow_n3_weight : 0 * (-11) + 1 * (-27) + 2 * 27 + 3 * 11 == 60 by exact_rat_eq
+
+-- Robin criterion exact arithmetic at n = 10080 (NEG-M49)
+def n_robin = 2 ^ 5 * 3 ^ 2 * 5 * 7
+def sigma_10080 = 63 * 13 * 6 * 8
+theorem robin_10080_factorization : n_robin == 10080 by exact_rat_eq
+theorem robin_10080_sigma : sigma_10080 == 39312 by exact_rat_eq
+theorem robin_10080_mod : congruent(sigma_10080, 0, 16) by exact_int_mod
+
+-- DeTemple leading error coefficient (-1/12) - (-1/8) = +1/24 > 0 (NEG-M50)
+def detemple_lead = (-1 / 12) - (-1 / 8)
+theorem detemple_positive_lead : detemple_lead == 1 / 24 by exact_rat_eq
+refute neg_m50_detemple_sign tag "NEG-M50" : detemple_lead <= 0 by exact_rat_ineq
+
+-- Correspondence Principle: exact convergent p_19/q_19 error envelope
+def p19 = 367504267
+def q19 = 636684500
+def gamma_25d = 5772156649015328606065120 / 10000000000000000000000000
+correspondence p19_q19_gamma_correspondence tag "C-EM1" :
+    |(p19 / q19) - gamma_25d| <= 2217 / 10 ^ 21 by correspondence_bound

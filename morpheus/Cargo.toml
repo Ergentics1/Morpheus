@@ -1,0 +1,15 @@
+[package]
+name = "morpheus-lang"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0"
+description = "First-party Apache-2.0 Morpheus mathematical proof language (.mph), zero-crate exact math primitives, small LCF proof kernel, and Lean 4.36.0 certificate emitter."
+
+[lints.rust]
+unsafe_code = "forbid"
+deprecated = "forbid"
+deprecated_in_future = "forbid"
+non_ascii_idents = "forbid"
+
+[dependencies]

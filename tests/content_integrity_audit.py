@@ -865,7 +865,7 @@ def gate_ci9_code_data_separation() -> Tuple[bool, str]:
     """CI-9: Verify zero data blobs live inside maintained Code Model directories (Rule 2)."""
     data_exts = {".json", ".csv", ".tsv", ".parquet", ".pkl", ".npy", ".npz"}
     build_config_allowlist = {"lake-manifest.json", "comparator.json"}
-    code_roots = ("lean/", "formalization/", "rust/", "lattice/", "swiftpp/", "ergentics/", "tests/")
+    code_roots = ("lean/", "formalization/", "rust/", "lattice/", "morpheus/", "swiftpp/", "ergentics/", "tests/")
     errors: List[str] = []
     scanned = 0
     for rel in git_tracked_files():
@@ -1711,6 +1711,8 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
         errors.append("continuous-testing.yml missing freestanding C++20 safety_oracle.cpp check")
     if "lattice/Cargo.toml" not in ct_text:
         errors.append("continuous-testing.yml missing Apache-2.0 lattice/Cargo.toml check")
+    if "morpheus/Cargo.toml" not in ct_text or "--check-dir morpheus/proofs" not in ct_text:
+        errors.append("continuous-testing.yml missing Apache-2.0 morpheus/Cargo.toml & --check-dir morpheus/proofs check")
     if 'RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"' not in ct_text:
         errors.append('continuous-testing.yml missing raised RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" lock')
     if "-fsanitize=address,undefined -fno-sanitize-recover=all" not in ct_text:

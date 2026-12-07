@@ -3,7 +3,7 @@ PAPER   := prime-cadences
 PY      ?= python3
 LATEXMK ?= latexmk
 
-.PHONY: all pdf arxiv audit figures clean distclean
+.PHONY: all pdf arxiv audit figures morpheus lattice verify-ci clean distclean
 
 all: pdf
 
@@ -18,7 +18,7 @@ arxiv: pdf
 	tar --owner=0 --group=0 --numeric-owner -czf arxiv/$(PAPER)-arxiv.tar.gz -C paper $(PAPER).tex $(PAPER).bbl references.bib figures
 	@echo "wrote arxiv/$(PAPER)-arxiv.tar.gz"
 
-# Independent audits (each prints PASS/FAIL lines and a total).
+# Independent Paper #01 audits (each prints PASS/FAIL lines and a total).
 audit:
 	cd code && $(PY) math_audit.py
 	cd code/deep && $(PY) audit.py
@@ -26,6 +26,27 @@ audit:
 	cd code/geometry && $(PY) audit.py
 	cd code/open_q && $(PY) open_audit.py
 	cd code/xcheck && $(PY) audit_xcheck.py
+
+# First-party Apache-2.0 Morpheus proof language (.mph) + Lean 4.36.0 certificate check.
+morpheus:
+	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" \
+	  cargo test --release --manifest-path morpheus/Cargo.toml
+	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" \
+	  cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs
+
+# First-party Apache-2.0 Proof OS / CI Security Lattice + ELF64 floor check.
+lattice:
+	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" \
+	  cargo test --release --manifest-path lattice/Cargo.toml
+	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" \
+	  cargo run --release --manifest-path lattice/Cargo.toml -- --self-test --benchmark --attest-paper papers/horizon_synthesis/piece1_propulsion_hardware --audit-elf lattice/target/release/morpheus-ci-lattice
+
+# Full zero-warning repo-wide 16-gate CI integrity & safety sweep.
+verify-ci:
+	$(PY) -W error tests/content_integrity_audit.py
+	$(PY) -W error tests/unsafe_audit.py --self-test
+	$(PY) -W error tests/build_hexagon_bundles.py --self-test
+	$(PY) -W error tests/zenodo_paper_publisher.py --self-test
 
 # Regenerate the vector figures in paper/figures/.
 figures:

@@ -9,8 +9,8 @@
       "gate_id": "S1_RUST",
       "label": "Rust Edition 2024 (Zero-Crate Pure Rust + Apache-2.0 Proof OS)",
       "extensions": [".rs"],
-      "min_crates": 22,
-      "min_files": 68,
+      "min_crates": 23,
+      "min_files": 84,
       "min_edition": "2024",
       "zero_external_crates": true,
       "require_manifest_forbid_unsafe": true,
@@ -580,6 +580,8 @@
       "tests/safety_lean:morpheus-safety-lean",
       "tests/safety_cpp/safety_oracle.cpp",
       "lattice/Cargo.toml",
+      "morpheus/Cargo.toml",
+      "--check-dir morpheus/proofs",
       "sorryAx|Lean\\.ofReduceBool"
     ],
     "required_cmake_snippets": [
