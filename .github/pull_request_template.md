@@ -1,13 +1,23 @@
-<!-- Keep PR descriptions tight, clean, and to the point (AGENTS.md Rule 1). -->
+<!-- Keep PR descriptions tight, clean, and bulleted (AGENTS.md Rule 1).
+     Morpheus PR Gatekeeper (tests/pr_bot.py) validates Track, Model, Scope-Guard,
+     and the Quality pass (Q1-Q5) block automatically. -->
+
+Track: <morpheus | lattice | formalization | paper | tests | docs | infra>
+Model: <Gemini 4 Neon | Morpheus-AutoProver-v0.3 | human>
+Scope-Guard: no-frozen-baselines-edited
 
 ## Summary
 -
 
-## Changes
--
-
 ## Verification
+- [ ] `python3 -W error tests/pr_bot.py --self-test`
 - [ ] `python3 -W error tests/content_integrity_audit.py`
 - [ ] `python3 -W error tests/unsafe_audit.py --self-test`
 - [ ] All affected Rust / Lean / C++20 / Python suites pass with zero warnings
-- [ ] Zero secrets, local paths, or unrequested edits to frozen baselines
+
+Quality pass:
+- Q1 Duplicates & reuse: …
+- Q2 Hypotheses & scope: …
+- Q3 Zero-unsafe & warnings: …
+- Q4 Correspondence & determinism: …
+- Q5 Proof / file modularity: …

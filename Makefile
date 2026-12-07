@@ -50,6 +50,7 @@ lattice:
 verify-ci:
 	$(PY) -W error tests/content_integrity_audit.py
 	$(PY) -W error tests/unsafe_audit.py --self-test
+	$(PY) -W error tests/pr_bot.py --self-test
 	$(PY) -W error tests/build_hexagon_bundles.py --self-test
 	$(PY) -W error tests/zenodo_paper_publisher.py --self-test
 

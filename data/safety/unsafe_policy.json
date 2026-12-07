@@ -71,7 +71,7 @@
       "gate_id": "S3_PYTHON",
       "label": "Python 3.12+ (-W error, Zero-Dep Verification & Audit Suites)",
       "extensions": [".py"],
-      "min_maintained_files": 38,
+      "min_maintained_files": 39,
       "forbidden_imports": [
         "ctypes",
         "cffi",
@@ -421,6 +421,7 @@
       "enforcement_flag": "set -euo pipefail + bash -n",
       "workflow_files": [
         ".github/workflows/continuous-testing.yml",
+        ".github/workflows/pr-gatekeeper.yml",
         ".github/workflows/release-assets.yml",
         ".github/workflows/security.yml",
         ".github/workflows/zenodo-paper-dois.yml"
