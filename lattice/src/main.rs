@@ -8,15 +8,15 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use morpheus_ci_lattice::{
-    attest_paper_workspace, audit_elf_file, find_repo_root, run_benchmark, run_self_test,
-    PaperFormatPolicy,
+    attest_paper_workspace, audit_elf_file, audit_elf_file_freestanding, find_repo_root,
+    run_benchmark, run_self_test, PaperFormatPolicy,
 };
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().collect();
     let mut root_arg: Option<PathBuf> = None;
     let mut attest_dir: Option<String> = None;
-    let mut audit_elf_paths: Vec<PathBuf> = Vec::new();
+    let mut audit_elf_paths: Vec<(PathBuf, bool)> = Vec::new();
     let mut do_bench = false;
     let mut do_self_test = false;
     let mut legacy_paper = false;
@@ -32,7 +32,11 @@ fn main() -> ExitCode {
                 i += 2;
             }
             "--audit-elf" if i + 1 < args.len() => {
-                audit_elf_paths.push(PathBuf::from(&args[i + 1]));
+                audit_elf_paths.push((PathBuf::from(&args[i + 1]), false));
+                i += 2;
+            }
+            "--audit-elf-freestanding" if i + 1 < args.len() => {
+                audit_elf_paths.push((PathBuf::from(&args[i + 1]), true));
                 i += 2;
             }
             "--legacy-paper" => {
@@ -57,8 +61,13 @@ fn main() -> ExitCode {
         do_self_test = true;
     }
 
-    for elf_path in &audit_elf_paths {
-        match audit_elf_file(elf_path) {
+    for (elf_path, freestanding) in &audit_elf_paths {
+        let res = if *freestanding {
+            audit_elf_file_freestanding(elf_path)
+        } else {
+            audit_elf_file(elf_path)
+        };
+        match res {
             Ok(msg) => println!("[PASS] {msg}"),
             Err(e) => {
                 eprintln!("[FAIL] {e}");

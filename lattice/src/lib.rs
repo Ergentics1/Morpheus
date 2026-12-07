@@ -1028,21 +1028,43 @@ pub fn audit_cve_deprecated_backdoor(rel_label: &str, text: &str) -> Vec<String>
     errs
 }
 
-/// Pure-Rust zero-unsafe ELF64 binary security floor auditor.
+/// Always-banned imported dynamic symbols (network sockets, shell exec, unsafe libc, ptrace, dlopen).
+const ELF_BANNED_ALWAYS_SYMS: &[&str] = &[
+    "socket", "connect", "bind", "listen", "accept", "accept4",
+    "sendto", "recvfrom", "getaddrinfo", "gethostbyname", "gethostbyaddr",
+    "system", "popen", "gets", "strcpy", "strcat", "sprintf", "vsprintf",
+    "mktemp", "tmpnam", "tempnam", "ptrace", "dlopen",
+];
+
+/// Additional banned imported symbols for freestanding zero-heap C++20 oracles.
+const ELF_BANNED_FREESTANDING_SYMS: &[&str] = &[
+    "malloc", "calloc", "realloc", "free", "_Znwm", "_Znam",
+    "getenv", "secure_getenv", "setenv", "unsetenv",
+    "fork", "vfork", "execve", "execl", "execvp", "posix_spawn",
+    "recvmsg", "sendmsg", "dlsym",
+    "rand", "srand", "setjmp", "longjmp",
+];
+
+/// Pure-Rust zero-unsafe ELF64 binary security & symbol-hygiene floor auditor.
 /// Enforces: PIE (`ET_DYN`), non-executable stack (`PT_GNU_STACK` with `PF_X == 0`),
-/// and Full RELRO (`PT_GNU_RELRO` + `BIND_NOW` / `DF_BIND_NOW` / `DF_1_NOW`).
-pub fn audit_elf_hardening(raw: &[u8], label: &str) -> Result<String, String> {
+/// Full RELRO (`PT_GNU_RELRO` + `BIND_NOW` / `DF_BIND_NOW` / `DF_1_NOW`),
+/// zero `DT_RPATH`/`DT_RUNPATH`, and zero forbidden imported `.dynsym` symbols.
+pub fn audit_elf_hardening_mode(raw: &[u8], label: &str, freestanding: bool) -> Result<String, String> {
     const ET_DYN: u16 = 3;
     const PT_DYNAMIC: u32 = 2;
     const PT_GNU_STACK: u32 = 0x6474_e551;
     const PT_GNU_RELRO: u32 = 0x6474_e552;
     const PF_X: u32 = 1;
     const DT_NULL: u64 = 0;
+    const DT_RPATH: u64 = 15;
     const DT_BIND_NOW: u64 = 24;
+    const DT_RUNPATH: u64 = 29;
     const DT_FLAGS: u64 = 30;
     const DT_FLAGS_1: u64 = 0x6fff_fffb;
     const DF_BIND_NOW: u64 = 0x8;
     const DF_1_NOW: u64 = 0x1;
+    const SHT_DYNSYM: u32 = 11;
+    const SHT_STRTAB: u32 = 3;
 
     let read_u16 = |off: usize| -> Option<u16> {
         let s = raw.get(off..off + 2)?;
@@ -1067,8 +1089,11 @@ pub fn audit_elf_hardening(raw: &[u8], label: &str) -> Result<String, String> {
     }
     let e_type = read_u16(16).ok_or_else(|| format!("{label}: truncated e_type"))?;
     let e_phoff = read_u64(32).ok_or_else(|| format!("{label}: truncated e_phoff"))? as usize;
+    let e_shoff = read_u64(40).ok_or_else(|| format!("{label}: truncated e_shoff"))? as usize;
     let e_phentsize = read_u16(54).ok_or_else(|| format!("{label}: truncated e_phentsize"))? as usize;
     let e_phnum = read_u16(56).ok_or_else(|| format!("{label}: truncated e_phnum"))? as usize;
+    let e_shentsize = read_u16(58).ok_or_else(|| format!("{label}: truncated e_shentsize"))? as usize;
+    let e_shnum = read_u16(60).ok_or_else(|| format!("{label}: truncated e_shnum"))? as usize;
 
     let mut errs = Vec::new();
     if e_type != ET_DYN {
@@ -1084,6 +1109,7 @@ pub fn audit_elf_hardening(raw: &[u8], label: &str) -> Result<String, String> {
     let mut stack_nx = false;
     let mut has_relro = false;
     let mut has_bind_now = false;
+    let mut has_rpath_or_runpath = false;
 
     for idx in 0..e_phnum {
         let off = e_phoff
@@ -1117,11 +1143,83 @@ pub fn audit_elf_hardening(raw: &[u8], label: &str) -> Result<String, String> {
                 if d_tag == DT_NULL {
                     break;
                 }
+                if d_tag == DT_RPATH || d_tag == DT_RUNPATH {
+                    has_rpath_or_runpath = true;
+                }
                 if d_tag == DT_BIND_NOW
                     || (d_tag == DT_FLAGS && (d_val & DF_BIND_NOW) != 0)
                     || (d_tag == DT_FLAGS_1 && (d_val & DF_1_NOW) != 0)
                 {
                     has_bind_now = true;
+                }
+            }
+        }
+    }
+
+    // Audit ELF64 `.dynsym` + linked `.dynstr` imported undefined symbols (`st_shndx == 0`).
+    let mut dynsym_checked: usize = 0;
+    let mut bad_syms: Vec<String> = Vec::new();
+    if e_shoff > 0 && e_shentsize >= 64 && e_shnum > 0 && e_shnum <= 4096 {
+        for sidx in 0..e_shnum {
+            let sh_base = match e_shoff.checked_add(sidx.checked_mul(e_shentsize).unwrap_or(usize::MAX)) {
+                Some(v) => v,
+                None => break,
+            };
+            let sh_type = match read_u32(sh_base + 4) {
+                Some(v) => v,
+                None => break,
+            };
+            if sh_type != SHT_DYNSYM {
+                continue;
+            }
+            let sym_off = read_u64(sh_base + 24).unwrap_or(0) as usize;
+            let sym_sz = read_u64(sh_base + 32).unwrap_or(0) as usize;
+            let str_idx = read_u32(sh_base + 40).unwrap_or(0) as usize;
+            let sym_entsize = (read_u64(sh_base + 56).unwrap_or(24) as usize).max(24);
+            if str_idx >= e_shnum {
+                errs.push("invalid SHT_DYNSYM sh_link index".to_string());
+                continue;
+            }
+            let str_sh_base = e_shoff.saturating_add(str_idx.saturating_mul(e_shentsize));
+            if read_u32(str_sh_base + 4) != Some(SHT_STRTAB) {
+                errs.push("SHT_DYNSYM sh_link does not point to SHT_STRTAB".to_string());
+                continue;
+            }
+            let str_off = read_u64(str_sh_base + 24).unwrap_or(0) as usize;
+            let str_sz = read_u64(str_sh_base + 32).unwrap_or(0) as usize;
+            let Some(strtab) = raw.get(str_off..str_off.saturating_add(str_sz)) else {
+                errs.push("truncated .dynstr table".to_string());
+                continue;
+            };
+            let n_syms = (sym_sz / sym_entsize).min(65536);
+            for k in 0..n_syms {
+                let entry_off = sym_off.saturating_add(k * sym_entsize);
+                let Some(st_name) = read_u32(entry_off) else {
+                    break;
+                };
+                let Some(st_shndx) = read_u16(entry_off + 6) else {
+                    break;
+                };
+                if st_shndx != 0 || st_name == 0 {
+                    continue;
+                }
+                let start = st_name as usize;
+                if start >= strtab.len() {
+                    continue;
+                }
+                let end = strtab[start..]
+                    .iter()
+                    .position(|&b| b == 0)
+                    .map(|p| start + p)
+                    .unwrap_or(strtab.len());
+                if let Ok(full_name) = std::str::from_utf8(&strtab[start..end]) {
+                    dynsym_checked += 1;
+                    let base = full_name.split('@').next().unwrap_or(full_name);
+                    let banned = ELF_BANNED_ALWAYS_SYMS.contains(&base)
+                        || (freestanding && ELF_BANNED_FREESTANDING_SYMS.contains(&base));
+                    if banned && !bad_syms.iter().any(|s| s == base) {
+                        bad_syms.push(base.to_string());
+                    }
                 }
             }
         }
@@ -1135,20 +1233,44 @@ pub fn audit_elf_hardening(raw: &[u8], label: &str) -> Result<String, String> {
             "missing Full RELRO (PT_GNU_RELRO={has_relro}, BIND_NOW={has_bind_now})"
         ));
     }
+    if has_rpath_or_runpath {
+        errs.push("forbidden DT_RPATH/DT_RUNPATH dynamic linker search path present".to_string());
+    }
+    if !bad_syms.is_empty() {
+        errs.push(format!("forbidden imported ELF64 symbols: {}", bad_syms.join(", ")));
+    }
     if !errs.is_empty() {
         return Err(format!("ELF Hardening Floor REJECTED {label}: {}", errs.join("; ")));
     }
-    Ok(format!("ELF Hardening OK ({label}): PIE=ET_DYN, NX=GNU_STACK_RW, FullRELRO=RELRO+BIND_NOW"))
+    let mode_tag = if freestanding { "Freestanding" } else { "Standard" };
+    Ok(format!(
+        "ELF Hardening OK ({label}, {mode_tag}): PIE=ET_DYN, NX=GNU_STACK_RW, FullRELRO=RELRO+BIND_NOW, RPATH=none, DynsymImports={dynsym_checked} (0 banned)"
+    ))
 }
 
-/// Read an ELF binary from disk and audit PIE + NX + Full RELRO.
+/// Standard ELF64 security & network/unsafe symbol-hygiene audit.
+pub fn audit_elf_hardening(raw: &[u8], label: &str) -> Result<String, String> {
+    audit_elf_hardening_mode(raw, label, false)
+}
+
+/// Read an ELF binary from disk and audit PIE + NX + Full RELRO + RPATH=none + `.dynsym` symbols.
 pub fn audit_elf_file(path: &Path) -> Result<String, String> {
     let raw = fs::read(path).map_err(|e| format!("read ELF {}: {e}", path.display()))?;
     let label = path
         .file_name()
         .and_then(|s| s.to_str())
         .unwrap_or("binary");
-    audit_elf_hardening(&raw, label)
+    audit_elf_hardening_mode(&raw, label, false)
+}
+
+/// Read a freestanding C++20 ELF binary and enforce zero-heap/zero-env/zero-exec/zero-network symbols.
+pub fn audit_elf_file_freestanding(path: &Path) -> Result<String, String> {
+    let raw = fs::read(path).map_err(|e| format!("read ELF {}: {e}", path.display()))?;
+    let label = path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("binary");
+    audit_elf_hardening_mode(&raw, label, true)
 }
 
 /// Execute a command inside the strongest available kernel-hardened bubblewrap sandbox:
@@ -1612,6 +1734,74 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
         return Err("Trap 10 FAIL: disallowed third-party agent backend promoted past L0 -> L1".to_string());
     }
 
+    // Helper to synthesize a minimal valid PIE + NX + FullRELRO ELF64 with optional DT_RPATH and .dynsym symbol
+    let make_hardened_elf = |add_rpath: bool, import_sym: &str| -> Vec<u8> {
+        // Layout: [0..64] ELF hdr, [64..232] 3 phdrs (STACK, RELRO, DYNAMIC),
+        // [232..296] PT_DYNAMIC entries (4*16B), [296..488] 3 shdrs (NULL, DYNSYM, STRTAB),
+        // [488..536] 2 Elf64_Sym entries (NULL + import_sym), [536..] .dynstr
+        let mut buf = vec![0u8; 600];
+        buf[0..4].copy_from_slice(b"\x7fELF");
+        buf[4] = 2; // 64-bit
+        buf[5] = 1; // LE
+        buf[16..18].copy_from_slice(&3u16.to_le_bytes()); // ET_DYN (PIE)
+        buf[32..40].copy_from_slice(&64u64.to_le_bytes()); // e_phoff
+        buf[40..48].copy_from_slice(&296u64.to_le_bytes()); // e_shoff
+        buf[54..56].copy_from_slice(&56u16.to_le_bytes()); // e_phentsize
+        buf[56..58].copy_from_slice(&3u16.to_le_bytes()); // e_phnum
+        buf[58..60].copy_from_slice(&64u16.to_le_bytes()); // e_shentsize
+        buf[60..62].copy_from_slice(&3u16.to_le_bytes()); // e_shnum
+        // Phdr 0: PT_GNU_STACK (RW, NX)
+        buf[64..68].copy_from_slice(&0x6474_e551u32.to_le_bytes());
+        buf[68..72].copy_from_slice(&6u32.to_le_bytes());
+        // Phdr 1: PT_GNU_RELRO
+        buf[120..124].copy_from_slice(&0x6474_e552u32.to_le_bytes());
+        // Phdr 2: PT_DYNAMIC at 232, size 64
+        buf[176..180].copy_from_slice(&2u32.to_le_bytes());
+        buf[184..192].copy_from_slice(&232u64.to_le_bytes());
+        buf[208..216].copy_from_slice(&64u64.to_le_bytes());
+        // Dynamic entry 0: DT_BIND_NOW = 24
+        buf[232..240].copy_from_slice(&24u64.to_le_bytes());
+        // Dynamic entry 1: optional DT_RPATH = 15
+        if add_rpath {
+            buf[248..256].copy_from_slice(&15u64.to_le_bytes());
+            buf[256..264].copy_from_slice(&1u64.to_le_bytes());
+        }
+        // Shdr 1 (at 360): SHT_DYNSYM = 11, sh_offset = 488, sh_size = 48, sh_link = 2, sh_entsize = 24
+        buf[364..368].copy_from_slice(&11u32.to_le_bytes());
+        buf[384..392].copy_from_slice(&488u64.to_le_bytes());
+        buf[392..400].copy_from_slice(&48u64.to_le_bytes());
+        buf[400..404].copy_from_slice(&2u32.to_le_bytes());
+        buf[416..424].copy_from_slice(&24u64.to_le_bytes());
+        // Shdr 2 (at 424): SHT_STRTAB = 3, sh_offset = 536, sh_size = 64
+        buf[428..432].copy_from_slice(&3u32.to_le_bytes());
+        buf[448..456].copy_from_slice(&536u64.to_le_bytes());
+        buf[456..464].copy_from_slice(&64u64.to_le_bytes());
+        // Sym 1 (at 512): st_name = 1, st_shndx = 0 (SHN_UNDEF)
+        buf[512..516].copy_from_slice(&1u32.to_le_bytes());
+        // .dynstr at 536: \0 + import_sym + \0
+        let sb = import_sym.as_bytes();
+        let copy_len = sb.len().min(60);
+        buf[537..537 + copy_len].copy_from_slice(&sb[..copy_len]);
+        buf
+    };
+
+    // Trap 11: reject DT_RPATH dynamic linker hijacking
+    let rpath_elf = make_hardened_elf(true, "printf");
+    if audit_elf_hardening(&rpath_elf, "trap_rpath.elf").is_ok() {
+        return Err("Trap 11 FAIL: ELF64 with DT_RPATH passed hardening audit".to_string());
+    }
+
+    // Trap 12: reject forbidden network (`connect`) & freestanding heap (`malloc`) `.dynsym` imports
+    let net_elf = make_hardened_elf(false, "connect");
+    if audit_elf_hardening(&net_elf, "trap_net_sym.elf").is_ok() {
+        return Err("Trap 12 FAIL: ELF64 importing `connect` passed symbol-hygiene audit".to_string());
+    }
+    let heap_elf = make_hardened_elf(false, "malloc");
+    audit_elf_hardening(&heap_elf, "trap_std_malloc.elf")?;
+    if audit_elf_hardening_mode(&heap_elf, "trap_freestanding_malloc.elf", true).is_ok() {
+        return Err("Trap 12 FAIL: freestanding ELF64 importing `malloc` passed symbol-hygiene audit".to_string());
+    }
+
     let merkle_root = cas.merkle_receipt(&sealed)?;
 
     // Trap 6: hardened kernel-namespace bwrap & clean-env isolation check (zero leaked secret/token env vars)
@@ -1627,7 +1817,7 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
     }
 
     Ok(format!(
-        "Apache-2.0 CI Lattice PASS: 5-level distributive lattice + non-interference + zero-copy SHA-256 + 10/10 traps (incl. Model Allowlist, Deprecation-as-CVE/Backdoor, ELF64 PIE+NX+FullRELRO, Zero-Unsafe Paper/Typst & ISO-32000-1 Dup-Key Gate) + {} CAS-sealed anchors (merkle={}..., {}, xor=0x{:016x} fnv=0x{:016x})",
+        "Apache-2.0 CI Lattice PASS: 5-level distributive lattice + non-interference + zero-copy SHA-256 + 12/12 traps (incl. Model Allowlist, Deprecation-as-CVE/Backdoor, ELF64 PIE+NX+FullRELRO+RPATH+Dynsym, Zero-Unsafe Paper/Typst & ISO-32000-1 Dup-Key Gate) + {} CAS-sealed anchors (merkle={}..., {}, xor=0x{:016x} fnv=0x{:016x})",
         sealed.len(),
         &merkle_root[..16],
         sandbox_tier,
