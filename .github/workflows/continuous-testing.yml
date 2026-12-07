@@ -166,7 +166,7 @@ jobs:
         run: |
           set -euo pipefail
           CXX_SAFE_FLAGS="-O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror -Werror=deprecated -Werror=deprecated-declarations -Wshadow -Wcast-qual -Wformat=2 -Wformat-security -Wnull-dereference -Wundef -fno-strict-aliasing -fstack-protector-strong -fstack-clash-protection -fcf-protection=full -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -fPIE -pie -Wl,-z,relro,-z,now -Wl,-z,noexecstack"
-          SYM_BAN='\b(malloc|calloc|realloc|free|_Znwm|_Znam|gets|strcpy|strcat|sprintf|vsprintf|scanf|sscanf|mktemp|tmpnam|tempnam|system|popen|dlopen|dlsym|rand|srand|setjmp|longjmp)\b'
+          SYM_BAN='\b(malloc|calloc|realloc|free|_Znwm|_Znam|gets|strcpy|strcat|sprintf|vsprintf|scanf|sscanf|mktemp|tmpnam|tempnam|system|popen|dlopen|dlsym|rand|srand|setjmp|longjmp|socket|connect|bind|listen|accept|accept4|sendto|recvfrom|getaddrinfo|gethostbyname|execve|execl|execvp|fork|vfork|posix_spawn|getenv|secure_getenv|setenv|ptrace)\b'
           LATTICE_BIN="lattice/target/release/morpheus-ci-lattice"
           echo "=== ErgenticsCXX (g++) ==="
           cmake -S swiftpp -B /tmp/ergentics-cxx-gxx -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++
@@ -191,9 +191,9 @@ jobs:
           clang++ $CXX_SAFE_FLAGS papers/triadic_3adic_frontier/cpp/fenv_oracle.cpp -o /tmp/pc3_fenv_clang -lm
           /tmp/pc3_fenv_clang | tee /tmp/pc3_clang.out
           diff -u <(grep -v 'Jacobi res' /tmp/pc3_gxx.out) <(grep -v 'Jacobi res' /tmp/pc3_clang.out)
-          "$LATTICE_BIN" --audit-elf /tmp/pc3_fenv_gxx --audit-elf /tmp/pc3_fenv_clang
+          "$LATTICE_BIN" --audit-elf-freestanding /tmp/pc3_fenv_gxx --audit-elf-freestanding /tmp/pc3_fenv_clang
           if nm -u /tmp/pc3_fenv_gxx /tmp/pc3_fenv_clang | grep -E "$SYM_BAN"; then
-            echo "::error::Forbidden heap or deprecated/unsafe symbol detected in freestanding pc3 FENV binary"
+            echo "::error::Forbidden heap, network, or deprecated/unsafe symbol detected in freestanding pc3 FENV binary"
             exit 1
           fi
           g++ $CXX_SAFE_FLAGS -fsanitize=address,undefined -fno-sanitize-recover=all \
@@ -219,9 +219,9 @@ jobs:
             "/tmp/${name}_fenv_gxx" | tee "/tmp/${name}_gxx.out"
             "/tmp/${name}_fenv_clang" | tee "/tmp/${name}_clang.out"
             diff -u "/tmp/${name}_gxx.out" "/tmp/${name}_clang.out"
-            "$LATTICE_BIN" --audit-elf "/tmp/${name}_fenv_gxx" --audit-elf "/tmp/${name}_fenv_clang"
+            "$LATTICE_BIN" --audit-elf-freestanding "/tmp/${name}_fenv_gxx" --audit-elf-freestanding "/tmp/${name}_fenv_clang"
             if nm -u "/tmp/${name}_fenv_gxx" "/tmp/${name}_fenv_clang" | grep -E "$SYM_BAN"; then
-              echo "::error::Forbidden heap or deprecated/unsafe symbol detected in freestanding ${name} binary"
+              echo "::error::Forbidden heap, network, or deprecated/unsafe symbol detected in freestanding ${name} binary"
               exit 1
             fi
             g++ $CXX_SAFE_FLAGS -fsanitize=address,undefined -fno-sanitize-recover=all "$src" -o "/tmp/${name}_fenv_ubsan" -lm
@@ -368,7 +368,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ ! -x "$HOME/.elan/bin/elan" ]]; then
-            curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
               | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0 --no-modify-path
           fi
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -502,7 +502,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ ! -x "$HOME/.elan/bin/elan" ]]; then
-            curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
               | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0 --no-modify-path
           fi
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -588,7 +588,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ ! -x "$HOME/.elan/bin/elan" ]]; then
-            curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
               | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0 --no-modify-path
           fi
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
