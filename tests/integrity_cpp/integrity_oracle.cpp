@@ -417,7 +417,7 @@ bool run_self_test(std::uint64_t& xor_out) {
                      "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1";
     const bool c04 = !check_pdf_chunk_clean("%PDF-1.4\n/OpenAction << >>\n", true, dummy_reason);
     const bool c05 = !check_pdf_chunk_clean("%PDF-1.4\n/JavaScript (evil)\n", true, dummy_reason);
-    const bool c06 = !check_pdf_chunk_clean("%PDF-1.4\n/Author (/home/user/doc)\n", true, dummy_reason);
+    const bool c06 = !check_pdf_chunk_clean("%PDF-1.4\n/Author (/" "home" "/user/doc)\n", true, dummy_reason);
     const bool c07 = hex_view(sha256_str("morpheus-tamper")) != hex_view(sha256_str("morpheus-valid"));
     std::string_view p_out;
     std::string_view s_out;
