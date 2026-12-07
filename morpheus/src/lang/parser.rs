@@ -1,6 +1,6 @@
 //! Recursive-descent parser for .mph mathematical proof modules.
 
-use super::ast::{BinOp, Decl, Expr, LatticeLevel, Module, PropExpr, RelOp, Tactic};
+use super::ast::{BinOp, Decl, Domain, Expr, LatticeLevel, Module, PropExpr, RelOp, Tactic};
 use super::lexer::{Token, TokenKind, tokenize};
 
 struct Parser {
@@ -213,6 +213,66 @@ impl Parser {
     }
 
     fn parse_prop(&mut self) -> Result<PropExpr, String> {
+        if self.peek().kind == TokenKind::Forall {
+            let line = self.line();
+            self.advance();
+            let mut vars = Vec::new();
+            while let TokenKind::Ident(_) = self.peek().kind {
+                let v = self.expect_ident()?;
+                if vars.contains(&v) {
+                    return Err(format!("line {line}: duplicate quantified variable '{v}'"));
+                }
+                vars.push(v);
+            }
+            if vars.is_empty() {
+                return Err(format!("line {line}: forall requires at least one variable"));
+            }
+            let domain = if self.peek().kind == TokenKind::Colon {
+                self.advance();
+                let dom_name = self.expect_ident()?;
+                match dom_name.as_str() {
+                    "Rat" => Domain::Rat,
+                    "Int" => Domain::Int,
+                    "Nat" => Domain::Nat,
+                    other => {
+                        return Err(format!(
+                            "line {line}: unknown domain '{other}' (expected Rat, Int, or Nat)"
+                        ));
+                    }
+                }
+            } else {
+                Domain::Rat
+            };
+            self.expect(TokenKind::Comma)?;
+            let first = self.parse_atomic_prop()?;
+            if matches!(self.peek().kind, TokenKind::Comma | TokenKind::FatArrow) {
+                let mut hyps = vec![first];
+                while self.peek().kind == TokenKind::Comma {
+                    self.advance();
+                    hyps.push(self.parse_atomic_prop()?);
+                }
+                self.expect(TokenKind::FatArrow)?;
+                let body = self.parse_atomic_prop()?;
+                Ok(PropExpr::Forall {
+                    vars,
+                    domain,
+                    hyps,
+                    body: Box::new(body),
+                })
+            } else {
+                Ok(PropExpr::Forall {
+                    vars,
+                    domain,
+                    hyps: Vec::new(),
+                    body: Box::new(first),
+                })
+            }
+        } else {
+            self.parse_atomic_prop()
+        }
+    }
+
+    fn parse_atomic_prop(&mut self) -> Result<PropExpr, String> {
         match self.peek().kind {
             TokenKind::Dvd => {
                 self.advance();
@@ -233,6 +293,15 @@ impl Parser {
                 let m = self.parse_expr()?;
                 self.expect(TokenKind::RParen)?;
                 Ok(PropExpr::Congruent(a, b, m))
+            }
+            TokenKind::Coprime => {
+                self.advance();
+                self.expect(TokenKind::LParen)?;
+                let a = self.parse_expr()?;
+                self.expect(TokenKind::Comma)?;
+                let b = self.parse_expr()?;
+                self.expect(TokenKind::RParen)?;
+                Ok(PropExpr::Coprime(a, b))
             }
             TokenKind::TotallyReal => {
                 self.advance();
@@ -357,6 +426,24 @@ impl Parser {
             TokenKind::IntLit(n) => {
                 self.advance();
                 Ok(Expr::IntLit(n))
+            }
+            TokenKind::Sum => {
+                self.advance();
+                self.expect(TokenKind::LParen)?;
+                let var = self.expect_ident()?;
+                self.expect(TokenKind::Comma)?;
+                let lo = self.parse_expr()?;
+                self.expect(TokenKind::Comma)?;
+                let hi = self.parse_expr()?;
+                self.expect(TokenKind::Comma)?;
+                let body = self.parse_expr()?;
+                self.expect(TokenKind::RParen)?;
+                Ok(Expr::Sum {
+                    var,
+                    lo: Box::new(lo),
+                    hi: Box::new(hi),
+                    body: Box::new(body),
+                })
             }
             TokenKind::Poly => {
                 self.advance();

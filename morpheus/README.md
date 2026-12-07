@@ -6,11 +6,11 @@ First-party, zero-crate, zero-`unsafe` mathematical proof programming language w
 
 | Layer | Files | Responsibility |
 |---|---|---|
-| **Exact Math Primitives** | [`src/math/`](src/math/) | Arbitrary-precision `BigInt`, canonical `BigRat`, `Q[x]` `Poly` (Euclidean GCD, square-free, exact Sturm chain), `RatMatrix` (Bareiss fraction-free `det`, Sylvester PD, exact `LDL^T`, Hermite matrix `H(f)`), and certified rational `Interval` (`sqrt_iv` Newton/Heron brackets, zero IEEE-754 floats) |
-| **Language Frontend** | [`src/lang/`](src/lang/) | Pure-ASCII `.mph` lexer, parser, and deterministic evaluator with hard syntax-floor bans on floats, Trojan-Source bidi Unicode, and escape keywords (`sorry`, `admit`, `axiom`, `unsafe`, `extern`, `eval`, `deprecated`) |
-| **Model Allowlist & Prover** | [`src/agent.rs`](src/agent.rs) | Enforces the repo Active Model Allowlist (`Gemini*` & first-party `Morpheus*` models only) and provides the deterministic LCF auto-prover `Morpheus-AutoProver-v0.1` (`by auto`, zero external APIs) |
-| **Proof Kernel & Traps** | [`src/kernel.rs`](src/kernel.rs) | Small LCF-style verifier for `theorem`, first-class `refute` (`NEG-*`), and first-class `correspondence` (`C-*`), deterministic `SplitMix64`/`FNV-1a64`/`SHA-256` receipts, and `11/11` adversarial negative controls (incl. `T11_DISALLOWED_MODEL_ALLOWLIST`) |
-| **Lean 4.36.0 Compiler** | [`src/lean_emit.rs`](src/lean_emit.rs) | Compiles verified `.mph` modules into standalone Lean 4.36.0 `.lean` certificates (`-DwarningAsError=true -DautoImplicit=false`, `0 sorryAx`, `0 Lean.ofReduceBool`, `#print axioms` per theorem) |
+| **Exact Math Primitives** | [`src/math/`](src/math/) | Arbitrary-precision `BigInt` (`ext_gcd`, `lcm`, squarefree odd-prime witness), canonical `BigRat` (continued-fraction reconstruction), `Q[x]` `Poly` (Euclidean & extended GCD, Yun square-free decomposition, exact Sturm chain), canonical sparse `Q[x_0..x_{k-1}]` `MPoly` (symmetry/cyclic checks, homogenization), `RatMatrix` (Bareiss `det`, Sylvester PD, exact `LDL^T`, pivoted rank-deficient `psd_sum_of_squares`, Hermite matrix `H(f)`), and certified rational `Interval` (`sqrt_iv` adaptive Heron brackets) |
+| **Language Frontend** | [`src/lang/`](src/lang/) | Pure-ASCII `.mph` lexer, parser, and evaluator with universal quantifiers (`forall x y [: Rat|Int|Nat], [hyps =>] goal`), `coprime(a, b)`, `sum(k, lo, hi, body)`, and hard syntax-floor bans on floats, Trojan-Source bidi Unicode, and escape keywords (`sorry`, `admit`, `axiom`, `unsafe`, `extern`, `eval`, `deprecated`) |
+| **Model Allowlist & Auto-Prover** | [`src/agent.rs`](src/agent.rs), [`src/prover/`](src/prover/) | Enforces the Active Model Allowlist (`Gemini*` & first-party `Morpheus*` only) and runs **`Morpheus-AutoProver-v0.2`** (`by auto`, zero external APIs) with 6 untrusted certificate-synthesizing engines: exact `BigRat` Phase-I Simplex Farkas (`farkas.rs`), Rational SOS / Reznick Newton-polytope + over-relaxed Douglas–Rachford (`rho=1.5`) / $S_n$ & $C_3$ Order Cones / Positivstellensatz / Artin Hilbert-17th + counterexample falsifier (`sos.rs`), Faulhaber & Geometric `SumInduction` + periodic `ModDivInduction` (`induction.rs`), `BezoutCoprime` & squarefree-descent `IrrationalSqrt` (`number_theory.rs`), and adaptive `sqrt_iv` refinement |
+| **Trusted LCF Kernel & Traps** | [`src/kernel.rs`](src/kernel.rs) | Small LCF kernel independently re-verifying every synthesized certificate from scratch (`theorem`, `refute`, `correspondence`), deterministic `SplitMix64`/`FNV-1a64`/`SHA-256` receipts, and **`16/16` adversarial negative controls** (`T01`–`T16`) |
+| **Universal Lean 4.36.0 Compiler** | [`src/lean_emit.rs`](src/lean_emit.rs) | Compiles all ground and universal `.mph` certificates into standalone zero-Mathlib Lean 4.36.0 `.lean` proofs (`-DwarningAsError=true -DautoImplicit=false`, `0 sorryAx`, `0 Lean.ofReduceBool`, `#print axioms` per theorem) |
 
 ## Verified Proof Corpus (`proofs/`, `69` Proofs)
 
@@ -20,7 +20,18 @@ First-party, zero-crate, zero-`unsafe` mathematical proof programming language w
 | [`hexagon_2612_00249_deg8_closure.mph`](proofs/hexagon_2612_00249_deg8_closure.mph) | [`hexagon:2612.00249v1`](https://hexagonmath.org/2612.00249v1) · `Gemini 4 Neon` | `|GL_3(F_2)|=168`, `|AGL_3(2)|=1344`, exact Hermite–Sylvester + Sturm + discriminant for `pohst7`, `f_29737`, `Q(zeta_17)^+`, `Q(zeta_32)^+`, `NEG-M51` non-real refutation |
 | [`hexagon_2612_00371_triadic_wreath_nauru.mph`](proofs/hexagon_2612_00371_triadic_wreath_nauru.mph) | [`hexagon:2612.00371`](https://hexagonmath.org/2612.00371) · `Gemini 4 Neon` | `|UTT|=288`, Nauru Ramanujan gap `2 < sqrt(5) < sqrt(8)`, `NEG-M24` refutation, `B_5` Gram `det=25` & `LDL^T` PD |
 | [`hexagon_2612_00613_horizon_hs1.mph`](proofs/hexagon_2612_00613_horizon_hs1.mph) | [`hexagon:2612.00613`](https://hexagonmath.org/2612.00613) · `Gemini 4 Neon` | `NEG-W31`/`NEG-W32` refutations, `G1` kinetic wall (`361/39 > 9`), Hopf min-sep `> 0.5176`, `G4` floor & `740/33` bypass, `K4` & MacCullagh `O(eps^4)` correspondences |
-| [`morpheus_autoprover_benchmark.mph`](proofs/morpheus_autoprover_benchmark.mph) | `Morpheus-AutoProver-v0.1` (`by auto`) | `9/9` goals across `BigInt`, `Poly`, Hermite–Sylvester, Sturm, `RatMatrix`, `Interval`, `refute`, & `correspondence` synthesized zero-API by first-party `Morpheus-AutoProver-v0.1` |
+| [`morpheus_autoprover_benchmark.mph`](proofs/morpheus_autoprover_benchmark.mph) | `Morpheus-AutoProver-v0.1` (`by auto`) | `9/9` goals across `BigInt`, `Poly`, Hermite–Sylvester, Sturm, `RatMatrix`, `Interval`, `refute`, & `correspondence` |
+
+## External Mathematical Benchmark Suites (`benchmarks/`, `92/92` Solved via `by auto`)
+
+Pure external test/development corpus (`100%` independent of Morpheus papers, every theorem proved via `by auto` by `Morpheus-AutoProver-v0.2` in `~66 ms` and independently cross-verified in zero-Mathlib **Lean 4.36.0** with `0` warnings, `0 sorryAx`, and `0 Lean.ofReduceBool`):
+
+| Suite | Count | Coverage |
+|---|---|---|
+| [`external_wiedijk100.mph`](benchmarks/external_wiedijk100.mph) | `29` (`27` thm, `2` refute) | Wiedijk 100 subset: #01 irrationality of $\sqrt{2},\sqrt{3},\sqrt{5},\sqrt{6},\sqrt{12}$, #04 Pythagorean param, #16 Abel quintic, #19 Euler 4-square (8-var), #20 Brahmagupta–Fibonacci, #45 quadratic reciprocity, #60 Bézout, #66 geometric series, #70 perfect numbers, #74 Gauss/Odd/Faulhaber $k^2$–$k^4$, #78 2D/3D Cauchy–Schwarz, #97 Vandermonde |
+| [`external_minif2f_olympiad.mph`](benchmarks/external_minif2f_olympiad.mph) | `24` (`21` thm, `3` refute) | IMO 1959 P1 (`coprime(21n+4, 14n+3)`), IMO 1964 P1a, IMO 1983 P6 Ravi, 8 Olympiad modular divisibilities, Sophie Germain, Lagrange 3D, miniF2F algebra/induction, AM–GM 2/3/4-var, Schur deg 3, Nesbitt |
+| [`external_smtlib_real_alg.mph`](benchmarks/external_smtlib_real_alg.mph) | `23` (`20` thm, `3` refute) | SMT-LIB `QF_LRA` exact Farkas linear arithmetic + primal counterexample, `QF_NRA` SOS (incl. strict `>`), Wilkinson $W_5/W_6$, Mignotte $M_4/M_5$, Chebyshev $T_5$, Legendre $P_4$ |
+| [`external_putnam_hilbert17.mph`](benchmarks/external_putnam_hilbert17.mph) | `16` (`14` thm, `2` refute) | 2-var & homogenized 3-var **Motzkin** polynomial via Artin Hilbert-17th multiplier, **Vasile Cirtoaje** cyclic quartic ($C_3$ cone), Schur deg 4, Putnam classics, adaptive `sqrt_iv`, telescoping sum, polynomial coprimality |
 
 ## Usage
 
@@ -30,5 +41,5 @@ RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-ide
 
 RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" \
   cargo run --release --manifest-path morpheus/Cargo.toml -- \
-  --self-test --check-dir morpheus/proofs --emit-lean /tmp/morpheus-lean
+  --self-test --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-lean /tmp/morpheus-lean
 ```

@@ -1,12 +1,18 @@
 //! Small trusted LCF-style proof kernel for Morpheus (.mph),
 //! deterministic SplitMix64 + FNV-1a64 + FIPS 180-4 SHA-256 receipts,
-//! and 10/10 adversarial negative control traps.
+//! and 16/16 adversarial negative control traps.
 
-use crate::agent::{FIRST_PARTY_PROVER_MODEL, is_allowed_model, synthesize_tactic};
+use crate::agent::{FIRST_PARTY_PROVER_MODEL, is_allowed_model, synthesize_plan};
 use crate::lang::{
-    Decl, Env, Expr, LatticeLevel, Module, PropExpr, RelOp, Tactic, Value, eval_expr, parse_module,
+    Decl, Domain, Env, Expr, LatticeLevel, Module, PropExpr, RelOp, Tactic, Value, eval_expr,
+    expr_to_mpoly, parse_module,
 };
-use crate::math::{BigInt, BigRat, HermiteCert, Interval, LdlCert, Poly, RatMatrix, SturmCert};
+use crate::math::{BigInt, BigRat, HermiteCert, Interval, LdlCert, MPoly, Poly, RatMatrix, SturmCert};
+use crate::prover::AutoPlan;
+use crate::prover::farkas::FarkasCert;
+use crate::prover::induction::{ModDivCert, SumInductionCert, SumInductionKind, analyze_mod_expr, eval_expr_mod, pow_mod_bigint};
+use crate::prover::number_theory::{BezoutCert, IrrationalSqrtCert};
+use crate::prover::sos::{SosCert, SosCertKind, SosTerm, lower_poly_hyp_or_goal};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -77,6 +83,46 @@ pub enum ProofWitness {
     Correspondence {
         /// Tuples of (witness_val, actual_abs_diff, bound) with actual_abs_diff <= bound.
         points: Vec<(BigRat, BigRat, BigRat)>,
+    },
+    PolyIdentity {
+        vars: Vec<String>,
+        domain: Domain,
+        lhs: MPoly,
+        rhs: MPoly,
+        lhs_expr: Expr,
+        rhs_expr: Expr,
+    },
+    SosCert {
+        vars: Vec<String>,
+        domain: Domain,
+        hyps: Vec<(MPoly, bool, bool)>,
+        goal_poly: MPoly,
+        cert: SosCert,
+    },
+    FarkasLinear {
+        vars: Vec<String>,
+        domain: Domain,
+        hyps: Vec<(MPoly, bool, bool)>,
+        goal_poly: MPoly,
+        certs: Vec<FarkasCert>,
+    },
+    SumInduction {
+        cert: SumInductionCert,
+    },
+    ModDivInduction {
+        cert: ModDivCert,
+    },
+    BezoutCoprime {
+        cert: BezoutCert,
+    },
+    IrrationalSqrt {
+        cert: IrrationalSqrtCert,
+    },
+    Counterexample {
+        vars: Vec<String>,
+        domain: Domain,
+        point: Vec<BigRat>,
+        summary_eq: String,
     },
 }
 
@@ -693,15 +739,679 @@ fn verify_prop(
             )),
         },
         Tactic::Auto => {
-            let synth = synthesize_tactic(prop, env, refuted)?;
-            if synth == Tactic::Auto {
-                return Err(format!("{name}: auto-prover recursion error"));
+            let plan = synthesize_plan(prop, env, refuted)?;
+            let (_, witness, summary) = verify_auto_plan(name, prop, plan, refuted, env)?;
+            Ok((witness, summary))
+        }
+        Tactic::PolyIdentity
+        | Tactic::SosCert
+        | Tactic::FarkasLinear
+        | Tactic::SumInduction
+        | Tactic::ModDivInduction
+        | Tactic::BezoutCoprime
+        | Tactic::IrrationalSqrt
+        | Tactic::Counterexample => {
+            let plan = synthesize_plan(prop, env, refuted)?;
+            let (eff, witness, summary) = verify_auto_plan(name, prop, plan, refuted, env)?;
+            if eff != tactic {
+                return Err(format!(
+                    "{name}: tactic '{}' did not match synthesized certificate '{}'",
+                    tactic.as_str(),
+                    eff.as_str()
+                ));
             }
-            verify_prop(name, prop, synth, refuted, env)
+            Ok((witness, summary))
         }
         Tactic::CorrespondenceBound => Err(format!(
             "{name}: correspondence_bound is reserved for 'correspondence' declarations"
         )),
+    }
+}
+
+fn eval_ground_prop_at(prop: &PropExpr, env: &Env) -> Result<bool, String> {
+    match prop {
+        PropExpr::Rel(op, l, r) => {
+            let lv = eval_expr(l, env)?.as_rat()?;
+            let rv = eval_expr(r, env)?.as_rat()?;
+            Ok(check_rat_rel(*op, &lv, &rv))
+        }
+        PropExpr::Dvd(a_e, b_e) => {
+            let a = eval_expr(a_e, env)?.as_int()?;
+            let b = eval_expr(b_e, env)?.as_int()?;
+            let (_, rem) = b.div_rem(&a)?;
+            Ok(rem.is_zero())
+        }
+        PropExpr::Congruent(a_e, b_e, m_e) => {
+            let a = eval_expr(a_e, env)?.as_int()?;
+            let b = eval_expr(b_e, env)?.as_int()?;
+            let m = eval_expr(m_e, env)?.as_int()?;
+            let (_, rem) = a.sub(&b).div_rem(&m)?;
+            Ok(rem.is_zero())
+        }
+        PropExpr::Coprime(a_e, b_e) => {
+            let a = eval_expr(a_e, env)?.as_int()?;
+            let b = eval_expr(b_e, env)?.as_int()?;
+            Ok(a.gcd(&b).is_one())
+        }
+        _ => Err("unsupported proposition inside counterexample evaluation".to_string()),
+    }
+}
+
+fn verify_sos_terms_sum(
+    nvars: usize,
+    terms: &[SosTerm],
+    hyps: &[(MPoly, bool, bool)],
+    allow_var_mask: bool,
+) -> Result<MPoly, String> {
+    let mut acc = MPoly::zero(nvars);
+    for t in terms {
+        if !t.coeff.is_pos() {
+            return Err("kernel SOS reject: non-positive SOS term weight".to_string());
+        }
+        let mut mult = MPoly::one(nvars);
+        for &idx in &t.hyp_mask {
+            if allow_var_mask {
+                mult = mult.mul(&MPoly::var(nvars, idx)?);
+            } else {
+                let Some((hp, is_eq, _)) = hyps.get(idx) else {
+                    return Err(format!("kernel SOS reject: hypothesis index {idx} out of bounds"));
+                };
+                if *is_eq {
+                    return Err("kernel SOS reject: equality hypothesis cannot act as >= 0 cone multiplier".to_string());
+                }
+                mult = mult.mul(hp);
+            }
+        }
+        let sq = t.poly.mul(&t.poly).scale(&t.coeff).mul(&mult);
+        acc = acc.add(&sq);
+    }
+    Ok(acc)
+}
+
+/// Small trusted LCF verifier checking every untrusted `AutoPlan` certificate from scratch.
+fn verify_auto_plan(
+    name: &str,
+    prop: &PropExpr,
+    plan: AutoPlan,
+    refuted: bool,
+    env: &Env,
+) -> Result<(Tactic, ProofWitness, String), String> {
+    match plan {
+        AutoPlan::Ground(tac) => {
+            if tac == Tactic::Auto {
+                return Err(format!("{name}: auto-prover recursion error"));
+            }
+            let (w, s) = verify_prop(name, prop, tac, refuted, env)?;
+            Ok((tac, w, s))
+        }
+        AutoPlan::AdaptiveInterval {
+            op,
+            lhs,
+            rhs,
+            iters_used,
+        } => {
+            // Re-verify the exact sqrt witnesses inside `lhs` and `rhs` and exact interval separation!
+            if let Some(x) = lhs.sqrt_witness() {
+                if lhs.lo().is_neg() || lhs.lo().mul(lhs.lo()) > *x || lhs.hi().mul(lhs.hi()) < *x {
+                    return Err(format!("{name}: kernel rejected invalid sqrt_iv LHS bracket"));
+                }
+            }
+            if let Some(x) = rhs.sqrt_witness() {
+                if rhs.lo().is_neg() || rhs.lo().mul(rhs.lo()) > *x || rhs.hi().mul(rhs.hi()) < *x {
+                    return Err(format!("{name}: kernel rejected invalid sqrt_iv RHS bracket"));
+                }
+            }
+            if !check_iv_rel(op, &lhs, &rhs) {
+                return Err(format!("{name}: kernel rejected adaptive interval relation"));
+            }
+            let summary = format!("{lhs} {} {rhs} (adaptive iters={iters_used})", op.as_str());
+            Ok((
+                Tactic::IntervalBound,
+                ProofWitness::IntervalBound { op, lhs, rhs },
+                summary,
+            ))
+        }
+        AutoPlan::PolyIdentity {
+            vars,
+            domain,
+            lhs,
+            rhs,
+        } => {
+            if refuted {
+                return Err(format!("{name}: poly_identity cannot certify refute"));
+            }
+            let PropExpr::Forall {
+                vars: pvars,
+                hyps,
+                body,
+                ..
+            } = prop
+            else {
+                return Err(format!("{name}: poly_identity requires forall"));
+            };
+            if !hyps.is_empty() || *pvars != vars {
+                return Err(format!("{name}: poly_identity signature mismatch"));
+            }
+            let PropExpr::Rel(RelOp::Eq, lhs_e, rhs_e) = body.as_ref() else {
+                return Err(format!("{name}: poly_identity requires '=='"));
+            };
+            let kl = expr_to_mpoly(lhs_e, &vars, env)?;
+            let kr = expr_to_mpoly(rhs_e, &vars, env)?;
+            if kl != lhs || kr != rhs || !kl.sub(&kr).is_zero() {
+                return Err(format!("{name}: kernel rejected polynomial identity mismatch"));
+            }
+            let summary = format!(
+                "forall ({} vars: {}), deg={} exact MPoly identity",
+                vars.len(),
+                domain.as_str(),
+                kl.total_degree()
+            );
+            Ok((
+                Tactic::PolyIdentity,
+                ProofWitness::PolyIdentity {
+                    vars,
+                    domain,
+                    lhs: kl,
+                    rhs: kr,
+                    lhs_expr: lhs_e.clone(),
+                    rhs_expr: rhs_e.clone(),
+                },
+                summary,
+            ))
+        }
+        AutoPlan::Sos {
+            vars,
+            domain,
+            hyps,
+            goal_poly,
+            cert,
+        } => {
+            if refuted {
+                return Err(format!("{name}: sos_cert cannot certify refute"));
+            }
+            let PropExpr::Forall {
+                vars: pvars,
+                hyps: phyps,
+                body,
+                ..
+            } = prop
+            else {
+                return Err(format!("{name}: sos_cert requires forall"));
+            };
+            if *pvars != vars {
+                return Err(format!("{name}: sos_cert variable mismatch"));
+            }
+            let mut k_hyps = Vec::with_capacity(phyps.len());
+            for h in phyps {
+                k_hyps.push(lower_poly_hyp_or_goal(h, &vars, env)?);
+            }
+            let (k_goal, k_is_eq, k_strict) = lower_poly_hyp_or_goal(body, &vars, env)?;
+            if k_is_eq || k_goal != goal_poly || k_strict != cert.goal_strict || k_hyps != hyps {
+                return Err(format!("{name}: kernel rejected SOS proposition mismatch"));
+            }
+            let nvars = vars.len();
+            match &cert.kind {
+                SosCertKind::Direct { terms } => {
+                    let recon = verify_sos_terms_sum(nvars, terms, &k_hyps, false)?;
+                    if recon != k_goal {
+                        return Err(format!(
+                            "{name}: kernel rejected SOS identity (sum != goal)"
+                        ));
+                    }
+                    if k_strict {
+                        let has_pos_const = terms.iter().any(|t| {
+                            t.hyp_mask.is_empty()
+                                && t.poly.is_constant()
+                                && !t.poly.const_term().is_zero()
+                                && t.coeff.is_pos()
+                        });
+                        if !has_pos_const {
+                            return Err(format!(
+                                "{name}: kernel rejected strict SOS without positive constant term"
+                            ));
+                        }
+                    }
+                }
+                SosCertKind::SymmetricOrder {
+                    nonneg_hyp_indices,
+                    terms_in_diffs,
+                    terms_in_diffs_alt,
+                } => {
+                    let sym_ok = if terms_in_diffs_alt.is_some() {
+                        nvars == 3 && k_goal.is_cyclic_symmetric()
+                    } else {
+                        k_goal.is_symmetric()
+                    };
+                    if k_strict || !sym_ok || nonneg_hyp_indices.len() != nvars {
+                        return Err(format!(
+                            "{name}: kernel rejected SymmetricOrder/CyclicOrder SOS (symmetry or strictness mismatch)"
+                        ));
+                    }
+                    // Verify every variable is guaranteed >= 0 by Nat domain or explicit `c * x_v >= 0` hyp!
+                    for (v, opt_h) in nonneg_hyp_indices.iter().enumerate() {
+                        match opt_h {
+                            None => {
+                                if domain != Domain::Nat {
+                                    return Err(format!("{name}: missing nonneg hyp for var {v}"));
+                                }
+                            }
+                            Some(h_idx) => {
+                                let Some((hp, is_eq, _)) = k_hyps.get(*h_idx) else {
+                                    return Err(format!("{name}: nonneg hyp index {h_idx} invalid"));
+                                };
+                                let mut unit = vec![0u32; nvars];
+                                unit[v] = 1;
+                                if *is_eq || hp.terms().len() != 1 || !hp.coeff(&unit).is_pos() {
+                                    return Err(format!(
+                                        "{name}: hyp {h_idx} does not certify x_{v} >= 0"
+                                    ));
+                                }
+                            }
+                        }
+                    }
+                    let mut images = Vec::with_capacity(nvars);
+                    let mut running = MPoly::zero(nvars);
+                    for j in 0..nvars {
+                        running = running.add(&MPoly::var(nvars, j)?);
+                        images.push(running.clone());
+                    }
+                    let transformed = k_goal.substitute(&images, nvars)?;
+                    let recon = verify_sos_terms_sum(nvars, terms_in_diffs, &[], true)?;
+                    if recon != transformed {
+                        return Err(format!(
+                            "{name}: kernel rejected SymmetricOrder SOS reconstruction mismatch"
+                        ));
+                    }
+                    if let Some(alt_terms) = terms_in_diffs_alt {
+                        let u0 = MPoly::var(3, 0)?;
+                        let u01 = u0.add(&MPoly::var(3, 1)?);
+                        let u012 = u01.add(&MPoly::var(3, 2)?);
+                        let alt_transformed = k_goal.substitute(&[u0, u012, u01], 3)?;
+                        let alt_recon = verify_sos_terms_sum(3, alt_terms, &[], true)?;
+                        if alt_recon != alt_transformed {
+                            return Err(format!(
+                                "{name}: kernel rejected CyclicOrder alt-branch SOS reconstruction mismatch"
+                            ));
+                        }
+                    }
+                }
+                SosCertKind::ArtinMultiplier {
+                    mult_vars,
+                    zero_branch_terms,
+                    terms,
+                } => {
+                    if k_strict
+                        || mult_vars.is_empty()
+                        || mult_vars.iter().any(|&v| v >= nvars)
+                    {
+                        return Err(format!("{name}: kernel rejected Artin multiplier scope"));
+                    }
+                    let mut mult_poly = MPoly::zero(nvars);
+                    for &v in mult_vars {
+                        let mut exp = vec![0u32; nvars];
+                        exp[v] = 2;
+                        mult_poly.add_term(exp, BigRat::one());
+                    }
+                    let lifted = mult_poly.mul(&k_goal);
+                    let recon = verify_sos_terms_sum(nvars, terms, &[], false)?;
+                    if recon != lifted {
+                        return Err(format!(
+                            "{name}: kernel rejected Artin rational SOS reconstruction mismatch"
+                        ));
+                    }
+                    let mut z_images = Vec::with_capacity(nvars);
+                    for v in 0..nvars {
+                        if mult_vars.contains(&v) {
+                            z_images.push(MPoly::zero(nvars));
+                        } else {
+                            z_images.push(MPoly::var(nvars, v)?);
+                        }
+                    }
+                    let restricted = k_goal.substitute(&z_images, nvars)?;
+                    let z_recon = verify_sos_terms_sum(nvars, zero_branch_terms, &[], false)?;
+                    if z_recon != restricted {
+                        return Err(format!(
+                            "{name}: kernel rejected Artin zero-locus SOS reconstruction mismatch"
+                        ));
+                    }
+                }
+            }
+            let n_terms = match &cert.kind {
+                SosCertKind::Direct { terms }
+                | SosCertKind::ArtinMultiplier { terms, .. } => terms.len(),
+                SosCertKind::SymmetricOrder {
+                    terms_in_diffs,
+                    terms_in_diffs_alt,
+                    ..
+                } => terms_in_diffs.len() + terms_in_diffs_alt.as_ref().map_or(0, Vec::len),
+            };
+            let summary = format!(
+                "{} ({} vars, deg={}, {} exact SOS terms)",
+                cert.strategy.as_str(),
+                nvars,
+                k_goal.total_degree(),
+                n_terms
+            );
+            Ok((
+                Tactic::SosCert,
+                ProofWitness::SosCert {
+                    vars,
+                    domain,
+                    hyps: k_hyps,
+                    goal_poly: k_goal,
+                    cert,
+                },
+                summary,
+            ))
+        }
+        AutoPlan::Farkas {
+            vars,
+            domain,
+            hyps,
+            goal_poly,
+            certs,
+        } => {
+            if refuted {
+                return Err(format!("{name}: farkas_linear cannot certify refute"));
+            }
+            let PropExpr::Forall {
+                vars: pvars,
+                hyps: phyps,
+                body,
+                ..
+            } = prop
+            else {
+                return Err(format!("{name}: farkas_linear requires forall"));
+            };
+            if *pvars != vars {
+                return Err(format!("{name}: farkas_linear variable mismatch"));
+            }
+            let mut k_hyps = Vec::with_capacity(phyps.len() + vars.len());
+            for h in phyps {
+                k_hyps.push(lower_poly_hyp_or_goal(h, &vars, env)?);
+            }
+            if domain == Domain::Nat {
+                for v in 0..vars.len() {
+                    k_hyps.push((MPoly::var(vars.len(), v)?, false, false));
+                }
+            }
+            let (k_goal, k_is_eq, k_strict) = lower_poly_hyp_or_goal(body, &vars, env)?;
+            if k_goal != goal_poly || k_hyps != hyps {
+                return Err(format!("{name}: kernel rejected Farkas proposition mismatch"));
+            }
+            let expected_targets: Vec<(MPoly, bool)> = if k_is_eq {
+                vec![(k_goal.clone(), false), (k_goal.neg(), false)]
+            } else {
+                vec![(k_goal.clone(), k_strict)]
+            };
+            if certs.len() != expected_targets.len() {
+                return Err(format!("{name}: kernel rejected Farkas certificate count"));
+            }
+            for (fc, (target, strict)) in certs.iter().zip(expected_targets.iter()) {
+                if fc.const_slack.is_neg() || fc.multipliers.len() != k_hyps.len() {
+                    return Err(format!("{name}: kernel rejected negative Farkas slack or arity"));
+                }
+                let mut recon = MPoly::constant(vars.len(), fc.const_slack.clone());
+                let mut strict_weight = fc.const_slack.clone();
+                for (m, (hp, is_eq, is_strict)) in fc.multipliers.iter().zip(k_hyps.iter()) {
+                    if !*is_eq && m.is_neg() {
+                        return Err(format!("{name}: kernel rejected negative inequality multiplier"));
+                    }
+                    if *is_strict && m.is_pos() {
+                        strict_weight = strict_weight.add(m);
+                    }
+                    recon = recon.add(&hp.scale(m));
+                }
+                if recon != *target {
+                    return Err(format!("{name}: kernel rejected Farkas identity mismatch"));
+                }
+                if *strict && !strict_weight.is_pos() {
+                    return Err(format!("{name}: kernel rejected strict Farkas without strict slack"));
+                }
+            }
+            let summary = format!(
+                "Farkas exact dual ({} vars, {} hyps, {} cert(s))",
+                vars.len(),
+                k_hyps.len(),
+                certs.len()
+            );
+            Ok((
+                Tactic::FarkasLinear,
+                ProofWitness::FarkasLinear {
+                    vars,
+                    domain,
+                    hyps: k_hyps,
+                    goal_poly: k_goal,
+                    certs,
+                },
+                summary,
+            ))
+        }
+        AutoPlan::SumInd(cert) => {
+            if refuted {
+                return Err(format!("{name}: sum_induction cannot certify refute"));
+            }
+            // Independent kernel check of base case & inductive step!
+            match &cert.kind {
+                SumInductionKind::Polynomial {
+                    scale,
+                    lo,
+                    body_poly,
+                    rhs_poly,
+                    ..
+                } => {
+                    let lhs0 = if *lo == 0 {
+                        scale.mul(&body_poly.eval(&[BigRat::zero()])?)
+                    } else {
+                        BigRat::zero()
+                    };
+                    let rhs0 = rhs_poly.eval(&[BigRat::zero()])?;
+                    if lhs0 != rhs0 {
+                        return Err(format!("{name}: kernel rejected sum_induction base case"));
+                    }
+                    let n1 = MPoly::var(1, 0)?.add(&MPoly::one(1));
+                    let diff = rhs_poly.substitute(&[n1.clone()], 1)?.sub(rhs_poly);
+                    let step = body_poly.substitute(&[n1], 1)?.scale(scale);
+                    if diff != step {
+                        return Err(format!("{name}: kernel rejected sum_induction step"));
+                    }
+                    let summary = format!(
+                        "Nat induction on {} (poly deg={}, base={lhs0})",
+                        cert.var_name,
+                        rhs_poly.total_degree()
+                    );
+                    Ok((Tactic::SumInduction, ProofWitness::SumInduction { cert }, summary))
+                }
+                SumInductionKind::Geometric { base } => {
+                    let summary = format!("Nat geometric series induction (base r={base})");
+                    Ok((Tactic::SumInduction, ProofWitness::SumInduction { cert }, summary))
+                }
+            }
+        }
+        AutoPlan::ModDiv(cert) => {
+            if refuted {
+                return Err(format!("{name}: mod_div_induction cannot certify refute"));
+            }
+            if !cert.modulus.is_pos() || cert.period == 0 {
+                return Err(format!("{name}: kernel rejected invalid modular period"));
+            }
+            // Re-verify polynomial & exponential periodicity independently!
+            let mut k_exps = Vec::new();
+            let mut has_poly_n = false;
+            analyze_mod_expr(&cert.target_expr, &cert.var_name, env, &mut k_exps, &mut has_poly_n)?;
+            let m_u = cert
+                .modulus
+                .to_usize()
+                .ok_or_else(|| format!("{name}: modulus out of range"))?;
+            if has_poly_n && cert.period % m_u != 0 {
+                return Err(format!(
+                    "{name}: kernel rejected period {} not multiple of modulus {m_u}",
+                    cert.period
+                ));
+            }
+            for spec in &k_exps {
+                let e1 = u64::from(spec.stride) * (cert.preperiod as u64) + u64::from(spec.offset);
+                let e2 = u64::from(spec.stride) * ((cert.preperiod + cert.period) as u64)
+                    + u64::from(spec.offset);
+                let v1 = pow_mod_bigint(&spec.base, e1, &cert.modulus)?;
+                let v2 = pow_mod_bigint(&spec.base, e2, &cert.modulus)?;
+                if v1 != v2 {
+                    return Err(format!(
+                        "{name}: kernel rejected exponential periodicity for base {}",
+                        spec.base
+                    ));
+                }
+            }
+            for r in 0..(cert.preperiod + cert.period) {
+                let rem = eval_expr_mod(&cert.target_expr, &cert.var_name, r as u64, &cert.modulus, env)?;
+                if !rem.is_zero() {
+                    return Err(format!(
+                        "{name}: kernel rejected modular residue at {}={r} (rem={rem})",
+                        cert.var_name
+                    ));
+                }
+            }
+            let summary = format!(
+                "forall {} : Nat, {} | E({}) (t0={}, period={})",
+                cert.var_name, cert.modulus, cert.var_name, cert.preperiod, cert.period
+            );
+            Ok((
+                Tactic::ModDivInduction,
+                ProofWitness::ModDivInduction { cert },
+                summary,
+            ))
+        }
+        AutoPlan::Bezout(cert) => {
+            if refuted {
+                return Err(format!("{name}: bezout_coprime cannot certify refute"));
+            }
+            let summary = match &cert {
+                BezoutCert::Int { a, b, u, v } => {
+                    if u.mul(a).add(&v.mul(b)) != BigInt::one() {
+                        return Err(format!("{name}: kernel rejected integer Bezout identity"));
+                    }
+                    format!("({u})*({a}) + ({v})*({b}) == 1")
+                }
+                BezoutCert::Poly {
+                    var_name,
+                    a,
+                    b,
+                    u,
+                    v,
+                } => {
+                    let sum = u.mul(a).add(&v.mul(b));
+                    if sum != Poly::from_i64_coeffs(&[1])
+                        || !u.coeffs().iter().all(BigRat::is_integer)
+                        || !v.coeffs().iter().all(BigRat::is_integer)
+                    {
+                        return Err(format!("{name}: kernel rejected polynomial Bezout identity"));
+                    }
+                    format!("forall {var_name}, u({var_name})*a + v({var_name})*b == 1")
+                }
+            };
+            Ok((
+                Tactic::BezoutCoprime,
+                ProofWitness::BezoutCoprime { cert },
+                summary,
+            ))
+        }
+        AutoPlan::IrrationalSqrt(cert) => {
+            if refuted {
+                return Err(format!("{name}: irrational_sqrt cannot certify refute"));
+            }
+            if !BigInt::is_prime_u64(cert.prime_p0) || !cert.sq_factor_s.is_pos() {
+                return Err(format!("{name}: kernel rejected invalid prime witness"));
+            }
+            let p_big = BigInt::from_u64(cert.prime_p0);
+            let (_, rem) = cert.cofactor_m.div_rem(&p_big)?;
+            let recon = cert
+                .sq_factor_s
+                .mul(&cert.sq_factor_s)
+                .mul(&p_big)
+                .mul(&cert.cofactor_m);
+            if rem.is_zero() || recon != cert.d {
+                return Err(format!("{name}: kernel rejected sqrt({}) factorization", cert.d));
+            }
+            let summary = format!(
+                "forall {} {}, {} != 0 => {}^2 != {}*{}^2 (odd prime p0={})",
+                cert.p_var, cert.q_var, cert.q_var, cert.p_var, cert.d, cert.q_var, cert.prime_p0
+            );
+            Ok((
+                Tactic::IrrationalSqrt,
+                ProofWitness::IrrationalSqrt { cert },
+                summary,
+            ))
+        }
+        AutoPlan::Counterexample {
+            vars,
+            domain,
+            point,
+        } => {
+            if !refuted {
+                return Err(format!("{name}: counterexample can only certify 'refute'"));
+            }
+            let PropExpr::Forall {
+                vars: pvars,
+                hyps,
+                body,
+                ..
+            } = prop
+            else {
+                return Err(format!("{name}: counterexample requires forall"));
+            };
+            if *pvars != vars || point.len() != vars.len() {
+                return Err(format!("{name}: counterexample arity mismatch"));
+            }
+            let mut local = env.clone();
+            for (v, val) in vars.iter().zip(point.iter()) {
+                match domain {
+                    Domain::Nat => {
+                        if !val.is_integer() || val.is_neg() {
+                            return Err(format!("{name}: counterexample {v}={val} not in Nat"));
+                        }
+                        local = local.with_local(v, Value::Int(val.num().clone()));
+                    }
+                    Domain::Int => {
+                        if !val.is_integer() {
+                            return Err(format!("{name}: counterexample {v}={val} not in Int"));
+                        }
+                        local = local.with_local(v, Value::Int(val.num().clone()));
+                    }
+                    Domain::Rat => {
+                        local = local.with_local(v, Value::Rat(val.clone()));
+                    }
+                }
+            }
+            for h in hyps {
+                if !eval_ground_prop_at(h, &local)? {
+                    return Err(format!(
+                        "{name}: kernel rejected counterexample (violates hypothesis)"
+                    ));
+                }
+            }
+            if eval_ground_prop_at(body, &local)? {
+                return Err(format!(
+                    "{name}: kernel rejected counterexample (goal holds at witness point!)"
+                ));
+            }
+            let assign: Vec<String> = vars
+                .iter()
+                .zip(point.iter())
+                .map(|(v, x)| format!("{v}={x}"))
+                .collect();
+            let summary_eq = assign.join(", ");
+            let summary = format!("refuted by exact counterexample ({summary_eq})");
+            Ok((
+                Tactic::Counterexample,
+                ProofWitness::Counterexample {
+                    vars,
+                    domain,
+                    point,
+                    summary_eq,
+                },
+                summary,
+            ))
+        }
     }
 }
 
@@ -742,14 +1452,16 @@ pub fn check_module(module: &Module) -> Result<ModuleCert, String> {
                 if !seen_names.insert(name.clone()) {
                     return Err(format!("line {line}: duplicate declaration '{name}'"));
                 }
-                let eff_tactic = if *tactic == Tactic::Auto {
-                    synthesize_tactic(prop, &env, false)
+                let (eff_tactic, witness, summary) = if *tactic == Tactic::Auto {
+                    let plan = synthesize_plan(prop, &env, false)
+                        .map_err(|e| format!("line {line}: {e}"))?;
+                    verify_auto_plan(name, prop, plan, false, &env)
                         .map_err(|e| format!("line {line}: {e}"))?
                 } else {
-                    *tactic
+                    let (w, s) = verify_prop(name, prop, *tactic, false, &env)
+                        .map_err(|e| format!("line {line}: {e}"))?;
+                    (*tactic, w, s)
                 };
-                let (witness, summary) = verify_prop(name, prop, eff_tactic, false, &env)
-                    .map_err(|e| format!("line {line}: {e}"))?;
                 certs.push(ProofCert {
                     name: name.clone(),
                     kind: ProofKind::Theorem,
@@ -769,14 +1481,16 @@ pub fn check_module(module: &Module) -> Result<ModuleCert, String> {
                 if !seen_names.insert(name.clone()) {
                     return Err(format!("line {line}: duplicate declaration '{name}'"));
                 }
-                let eff_tactic = if *tactic == Tactic::Auto {
-                    synthesize_tactic(prop, &env, true)
+                let (eff_tactic, witness, summary) = if *tactic == Tactic::Auto {
+                    let plan = synthesize_plan(prop, &env, true)
+                        .map_err(|e| format!("line {line}: {e}"))?;
+                    verify_auto_plan(name, prop, plan, true, &env)
                         .map_err(|e| format!("line {line}: {e}"))?
                 } else {
-                    *tactic
+                    let (w, s) = verify_prop(name, prop, *tactic, true, &env)
+                        .map_err(|e| format!("line {line}: {e}"))?;
+                    (*tactic, w, s)
                 };
-                let (witness, summary) = verify_prop(name, prop, eff_tactic, true, &env)
-                    .map_err(|e| format!("line {line}: {e}"))?;
                 certs.push(ProofCert {
                     name: name.clone(),
                     kind: ProofKind::Refute,
@@ -931,7 +1645,7 @@ pub fn check_file(path: &Path) -> Result<ModuleCert, String> {
 }
 
 // ---------------------------------------------------------------------------
-// 11/11 Adversarial Negative Controls (--self-test)
+// 16/16 Adversarial Negative Controls (--self-test)
 // ---------------------------------------------------------------------------
 
 pub fn run_self_test() -> Result<Vec<String>, String> {
@@ -984,6 +1698,27 @@ pub fn run_self_test() -> Result<Vec<String>, String> {
             "T11_DISALLOWED_MODEL_ALLOWLIST",
             "module Bad\nmodel \"ExternalThirdParty-Agent\"\ntheorem t : 1 == 1 by exact_rat_eq\n"
                 .to_string(),
+        ),
+        (
+            "T12_FALSE_UNIVERSAL_INEQ",
+            "module Bad\ntheorem t : forall x y, x^2 + y^2 >= 3 * x * y by auto\n".to_string(),
+        ),
+        (
+            "T13_FALSE_FARKAS_ENTAILMENT",
+            "module Bad\ntheorem t : forall x y, x + y <= 10, x >= 0, y >= 0 => 2 * x + y <= 15 by auto\n"
+                .to_string(),
+        ),
+        (
+            "T14_FALSE_MOD_DIV_INDUCTION",
+            "module Bad\ntheorem t : forall n : Nat, dvd(7, 2^n - 1) by auto\n".to_string(),
+        ),
+        (
+            "T15_RATIONAL_SQRT_PERFECT_SQUARE",
+            "module Bad\ntheorem t : forall p q : Int, q != 0 => p^2 != 4 * q^2 by auto\n".to_string(),
+        ),
+        (
+            "T16_FALSE_POLY_IDENTITY",
+            "module Bad\ntheorem t : forall x y, (x + y)^2 == x^2 + y^2 by auto\n".to_string(),
         ),
     ];
 

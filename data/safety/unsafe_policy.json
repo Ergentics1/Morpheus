@@ -10,7 +10,7 @@
       "label": "Rust Edition 2024 (Zero-Crate Pure Rust + Apache-2.0 Proof OS & Language)",
       "extensions": [".rs"],
       "min_crates": 23,
-      "min_files": 85,
+      "min_files": 91,
       "min_edition": "2024",
       "zero_external_crates": true,
       "require_manifest_forbid_unsafe": true,
@@ -607,6 +607,7 @@
       "lattice/Cargo.toml",
       "morpheus/Cargo.toml",
       "--check-dir morpheus/proofs",
+      "--benchmark-dir morpheus/benchmarks",
       "sorryAx|Lean\\.ofReduceBool"
     ],
     "required_cmake_snippets": [

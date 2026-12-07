@@ -461,6 +461,132 @@ impl BigInt {
         a
     }
 
+    pub fn lcm(&self, other: &Self) -> Self {
+        if self.is_zero() || other.is_zero() {
+            return Self::zero();
+        }
+        let g = self.gcd(other);
+        self.abs()
+            .div_exact(&g)
+            .unwrap_or_else(|_| self.abs())
+            .mul(&other.abs())
+    }
+
+    /// Extended Euclidean algorithm: returns `(g, u, v)` with `g >= 0` and `u*self + v*other == g`.
+    pub fn ext_gcd(&self, other: &Self) -> (Self, Self, Self) {
+        let (mut old_r, mut r) = (self.clone(), other.clone());
+        let (mut old_s, mut s) = (Self::one(), Self::zero());
+        let (mut old_t, mut t) = (Self::zero(), Self::one());
+        while !r.is_zero() {
+            let Ok((q, rem)) = old_r.div_rem(&r) else {
+                break;
+            };
+            old_r = r;
+            r = rem;
+            let ns = old_s.sub(&q.mul(&s));
+            old_s = s;
+            s = ns;
+            let nt = old_t.sub(&q.mul(&t));
+            old_t = t;
+            t = nt;
+        }
+        if old_r.is_neg() {
+            (old_r.neg(), old_s.neg(), old_t.neg())
+        } else {
+            (old_r, old_s, old_t)
+        }
+    }
+
+    /// Exact deterministic primality test for small u64 witnesses (used for odd-prime descent).
+    pub fn is_prime_u64(n: u64) -> bool {
+        if n < 2 {
+            return false;
+        }
+        if n == 2 || n == 3 {
+            return true;
+        }
+        if n % 2 == 0 || n % 3 == 0 {
+            return false;
+        }
+        let mut d = 5u64;
+        while d.saturating_mul(d) <= n {
+            if n % d == 0 || n % (d + 2) == 0 {
+                return false;
+            }
+            d += 6;
+        }
+        true
+    }
+
+    /// For positive non-square `d`, finds `(p0, m, s)` such that `d = s^2 * (p0 * m)` with
+    /// `p0` prime and `p0` not dividing `m`. Returns `None` if `d <= 1` or `d` is a perfect square.
+    pub fn squarefree_odd_prime_factor(&self) -> Option<(u64, Self, Self)> {
+        if !self.is_pos() || self.is_one() {
+            return None;
+        }
+        let root = self.isqrt().ok()?;
+        if root.mul(&root) == *self {
+            return None;
+        }
+        // Trial-divide small primes up to 10_000 to strip square factors and find an odd-exponent prime.
+        let mut rem = self.clone();
+        let mut s = Self::one();
+        let mut odd_p: Option<u64> = None;
+        let mut cand = 2u64;
+        while cand <= 10_000 {
+            if Self::is_prime_u64(cand) {
+                let p_big = Self::from_u64(cand);
+                let mut exp = 0u32;
+                while let Ok((q, r)) = rem.div_rem(&p_big) {
+                    if r.is_zero() {
+                        rem = q;
+                        exp += 1;
+                    } else {
+                        break;
+                    }
+                }
+                if exp >= 2 {
+                    s = s.mul(&p_big.pow_u32(exp / 2));
+                }
+                if exp % 2 == 1 {
+                    if odd_p.is_none() {
+                        odd_p = Some(cand);
+                    } else {
+                        rem = rem.mul(&p_big);
+                    }
+                }
+                if rem.is_one() {
+                    break;
+                }
+            }
+            cand += if cand == 2 { 1 } else { 2 };
+        }
+        if let Some(p0) = odd_p {
+            // Re-verify exact factorization d == s^2 * p0 * rem and p0 ∤ rem
+            let p_big = Self::from_u64(p0);
+            let (_, r) = rem.div_rem(&p_big).ok()?;
+            if !r.is_zero() && s.mul(&s).mul(&p_big).mul(&rem) == *self {
+                return Some((p0, rem, s));
+            }
+        }
+        // Fallback: if remaining `rem` itself is a small prime, use it with m = 1
+        if let Some(u) = rem.to_usize().map(|v| v as u64) {
+            if Self::is_prime_u64(u) && s.mul(&s).mul(&Self::from_u64(u)) == *self {
+                return Some((u, Self::one(), s));
+            }
+        }
+        None
+    }
+
+    /// Approximate conversion to f64 strictly for untrusted search heuristics (never in kernel).
+    pub fn to_f64_approx(&self) -> f64 {
+        let mut acc = 0.0f64;
+        for &limb in self.limbs.iter().rev() {
+            acc = acc * 4_294_967_296.0 + (limb as f64);
+        }
+        if self.neg { -acc } else { acc }
+    }
+
     pub fn isqrt(&self) -> Result<Self, String> {
         if self.is_neg() {
             return Err("isqrt requires non-negative integer".to_string());

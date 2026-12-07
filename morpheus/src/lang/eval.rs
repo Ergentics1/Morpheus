@@ -143,6 +143,99 @@ pub fn eval_expr(expr: &Expr, env: &Env) -> Result<Value, String> {
         }
         Expr::Bin(op, lhs, rhs) => eval_bin(*op, lhs, rhs, env),
         Expr::Call(name, args) => eval_call(name, args, env),
+        Expr::Sum { var, lo, hi, body } => {
+            let lo_v = eval_expr(lo, env)?
+                .as_int()?
+                .to_i64()
+                .ok_or_else(|| "sum lower bound out of i64 range".to_string())?;
+            let hi_v = eval_expr(hi, env)?
+                .as_int()?
+                .to_i64()
+                .ok_or_else(|| "sum upper bound out of i64 range".to_string())?;
+            if hi_v < lo_v {
+                return Ok(Value::Int(BigInt::zero()));
+            }
+            if hi_v - lo_v > 100_000 {
+                return Err("ground sum range capped at 100000 terms".to_string());
+            }
+            let mut acc_int = Some(BigInt::zero());
+            let mut acc_rat = BigRat::zero();
+            for k in lo_v..=hi_v {
+                let local = env.with_local(var, Value::Int(BigInt::from_i64(k)));
+                let v = eval_expr(body, &local)?;
+                match (&mut acc_int, v) {
+                    (Some(ai), Value::Int(n)) => {
+                        *ai = ai.add(&n);
+                        acc_rat = acc_rat.add(&BigRat::from_int(n));
+                    }
+                    (_, other) => {
+                        acc_int = None;
+                        acc_rat = acc_rat.add(&other.as_rat()?);
+                    }
+                }
+            }
+            if let Some(ai) = acc_int {
+                Ok(Value::Int(ai))
+            } else {
+                Ok(Value::Rat(acc_rat))
+            }
+        }
+    }
+}
+
+/// Lowers an AST expression over bound symbolic variables `vars` (plus ground `env` definitions)
+/// into an exact canonical `MPoly` in `Q[vars[0], ..., vars[k-1]]`.
+pub fn expr_to_mpoly(expr: &Expr, vars: &[String], env: &Env) -> Result<crate::math::MPoly, String> {
+    use crate::math::MPoly;
+    let n = vars.len();
+    match expr {
+        Expr::IntLit(k) => Ok(MPoly::constant(n, BigRat::from_int(k.clone()))),
+        Expr::Var(name) => {
+            if let Some(idx) = vars.iter().position(|v| v == name) {
+                MPoly::var(n, idx)
+            } else if let Some(val) = env.get(name) {
+                Ok(MPoly::constant(n, val.as_rat()?))
+            } else {
+                Err(format!("unbound symbolic identifier '{name}'"))
+            }
+        }
+        Expr::Neg(inner) => Ok(expr_to_mpoly(inner, vars, env)?.neg()),
+        Expr::Bin(op, lhs, rhs) => {
+            let l = expr_to_mpoly(lhs, vars, env)?;
+            let r = expr_to_mpoly(rhs, vars, env)?;
+            match op {
+                BinOp::Add => Ok(l.add(&r)),
+                BinOp::Sub => Ok(l.sub(&r)),
+                BinOp::Mul => Ok(l.mul(&r)),
+                BinOp::Div => {
+                    if !r.is_constant() {
+                        return Err("non-constant polynomial division unsupported in MPoly".to_string());
+                    }
+                    let inv = r.const_term().inv()?;
+                    Ok(l.scale(&inv))
+                }
+                BinOp::Pow => {
+                    if !r.is_constant() {
+                        return Err("non-constant exponent unsupported in MPoly".to_string());
+                    }
+                    let c = r.const_term();
+                    if !c.is_integer() || c.is_neg() {
+                        return Err("MPoly exponent must be non-negative integer".to_string());
+                    }
+                    let e = c
+                        .num()
+                        .to_usize()
+                        .and_then(|u| u32::try_from(u).ok())
+                        .ok_or_else(|| "MPoly exponent overflow".to_string())?;
+                    if e > 16 {
+                        return Err("MPoly exponent capped at 16".to_string());
+                    }
+                    Ok(l.pow_u32(e))
+                }
+                BinOp::Mod => Err("modulo (%) unsupported in MPoly".to_string()),
+            }
+        }
+        _ => Err("expression cannot be lowered to MPoly".to_string()),
     }
 }
 

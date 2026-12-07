@@ -2,10 +2,12 @@
 #![forbid(deprecated)]
 #![forbid(non_ascii_idents)]
 
-use morpheus_lang::kernel::{ModuleCert, check_file, run_self_test};
+use morpheus_lang::kernel::{ModuleCert, ProofKind, check_file, run_self_test};
 use morpheus_lang::lean_emit::emit_lean_certificate;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::time::Instant;
 
 fn collect_mph_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
     let entries =
@@ -39,7 +41,7 @@ fn run_cli() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
         return Err(
-            "usage: morpheus-lang [--self-test] [--check <file.mph>] [--check-dir <dir>] [--emit-lean <dir>]"
+            "usage: morpheus-lang [--self-test] [--check <file.mph>] [--check-dir <dir>] [--benchmark-dir <dir>] [--emit-lean <dir>]"
                 .to_string(),
         );
     }
@@ -47,6 +49,7 @@ fn run_cli() -> Result<(), String> {
     let mut do_self_test = false;
     let mut check_files: Vec<PathBuf> = Vec::new();
     let mut check_dirs: Vec<PathBuf> = Vec::new();
+    let mut bench_dirs: Vec<PathBuf> = Vec::new();
     let mut emit_dir: Option<PathBuf> = None;
 
     let mut i = 0usize;
@@ -70,6 +73,13 @@ fn run_cli() -> Result<(), String> {
                 check_dirs.push(PathBuf::from(next));
                 i += 2;
             }
+            "--benchmark-dir" => {
+                let next = args
+                    .get(i + 1)
+                    .ok_or_else(|| "--benchmark-dir requires a directory path".to_string())?;
+                bench_dirs.push(PathBuf::from(next));
+                i += 2;
+            }
             "--emit-lean" => {
                 let next = args
                     .get(i + 1)
@@ -86,7 +96,7 @@ fn run_cli() -> Result<(), String> {
         for line in &report {
             println!("{line}");
         }
-        println!("[PASS] morpheus-lang self-test: 11/11 adversarial traps (incl. Model Allowlist) + NIST SHA-256 OK");
+        println!("[PASS] morpheus-lang self-test: 16/16 adversarial traps (incl. Universal Prover & Model Allowlist) + NIST SHA-256 OK");
     }
 
     let mut all_files = check_files;
@@ -126,6 +136,57 @@ fn run_cli() -> Result<(), String> {
             all_files.len()
         );
     }
+
+    for dir in &bench_dirs {
+        let files = collect_mph_files(dir)?;
+        if files.is_empty() {
+            return Err(format!("no .mph benchmark files found in {}", dir.display()));
+        }
+        let t_total = Instant::now();
+        let mut bench_total = 0usize;
+        let mut bench_theorems = 0usize;
+        let mut bench_refutes = 0usize;
+        let mut bench_xor = 0u64;
+        let mut tactics_hist: BTreeMap<&'static str, usize> = BTreeMap::new();
+        println!("=== Morpheus-AutoProver-v0.2 External Benchmark Scorecard ({}) ===", dir.display());
+        for path in &files {
+            let t0 = Instant::now();
+            let cert = check_file(path)?;
+            let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+            let n_thm = cert.certs.iter().filter(|c| c.kind == ProofKind::Theorem).count();
+            let n_ref = cert.certs.iter().filter(|c| c.kind == ProofKind::Refute).count();
+            bench_total += cert.certs.len();
+            bench_theorems += n_thm;
+            bench_refutes += n_ref;
+            bench_xor ^= cert.seam_xor;
+            for c in &cert.certs {
+                *tactics_hist.entry(c.tactic.as_str()).or_insert(0) += 1;
+            }
+            println!(
+                "  [BENCH PASS] {:<28} | {:>2} solved ({:>2} thm, {:>2} refute) | {:>6.2} ms | model={} | xor=0x{:016x}",
+                cert.module_name,
+                cert.certs.len(),
+                n_thm,
+                n_ref,
+                elapsed_ms,
+                cert.model,
+                cert.seam_xor
+            );
+            emit_if_requested(&cert, emit_dir.as_deref())?;
+        }
+        let total_ms = t_total.elapsed().as_secs_f64() * 1000.0;
+        let strat_parts: Vec<String> = tactics_hist
+            .iter()
+            .map(|(k, v)| format!("{k}={v}"))
+            .collect();
+        println!(
+            "[BENCHMARK SUMMARY] {}/{} external suites | {bench_total}/{bench_total} solved ({bench_theorems} theorems + {bench_refutes} counterexample refutations) | {total_ms:.2} ms | agg_xor=0x{bench_xor:016x}",
+            files.len(),
+            files.len()
+        );
+        println!("  Strategies: {}", strat_parts.join(", "));
+    }
+
     Ok(())
 }
 

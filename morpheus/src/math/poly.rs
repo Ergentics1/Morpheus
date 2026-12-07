@@ -305,6 +305,75 @@ impl Poly {
             var_hi: v_pos,
         })
     }
+
+    /// Extended Euclidean algorithm in Q[x]: returns `(g, u, v)` with monic `g`
+    /// (or zero if both inputs zero) and `u*self + v*other == g`.
+    pub fn ext_gcd(&self, other: &Self) -> Result<(Self, Self, Self), String> {
+        let mut old_r = self.clone();
+        let mut r = other.clone();
+        let mut old_s = Self::from_i64_coeffs(&[1]);
+        let mut s = Self::zero();
+        let mut old_t = Self::zero();
+        let mut t = Self::from_i64_coeffs(&[1]);
+        while !r.is_zero() {
+            let (q, rem) = old_r.div_rem(&r)?;
+            old_r = r;
+            r = rem;
+            let ns = old_s.sub(&q.mul(&s));
+            old_s = s;
+            s = ns;
+            let nt = old_t.sub(&q.mul(&t));
+            old_t = t;
+            t = nt;
+        }
+        if old_r.is_zero() {
+            return Ok((old_r, old_s, old_t));
+        }
+        let inv_lc = old_r.leading_coeff().inv()?;
+        Ok((old_r.scale(&inv_lc), old_s.scale(&inv_lc), old_t.scale(&inv_lc)))
+    }
+
+    /// Exact Yun square-free decomposition over Q[x]:
+    /// returns `(lead_coeff, factors)` where `self == lead_coeff * prod_k (f_k^m_k)`
+    /// and every `f_k` is monic, square-free, pairwise coprime, of degree >= 1.
+    pub fn squarefree_decomp(&self) -> Result<(BigRat, Vec<(Self, usize)>), String> {
+        if self.is_zero() {
+            return Err("squarefree_decomp requires non-zero polynomial".to_string());
+        }
+        let lc = self.leading_coeff();
+        let mut f = self.monic()?;
+        if f.degree() == 0 {
+            return Ok((lc, Vec::new()));
+        }
+        let mut factors = Vec::new();
+        let df = f.deriv();
+        let mut g = f.gcd(&df)?;
+        let (mut w, _) = f.div_rem(&g)?;
+        let mut i = 1usize;
+        while w.degree() > 0 {
+            let y = w.gcd(&g)?;
+            let (z, _) = w.div_rem(&y)?;
+            if z.degree() > 0 {
+                factors.push((z.monic()?, i));
+            }
+            w = y;
+            let (g_next, _) = g.div_rem(&w)?;
+            g = g_next;
+            i += 1;
+        }
+        // Sanity check product equals f
+        let mut prod = Self::from_i64_coeffs(&[1]);
+        for (fac, mult) in &factors {
+            prod = prod.mul(&fac.pow_u32(*mult as u32));
+        }
+        if prod != f {
+            f = self.monic()?;
+            if prod != f {
+                return Err("internal error: squarefree_decomp reconstruction mismatch".to_string());
+            }
+        }
+        Ok((lc, factors))
+    }
 }
 
 impl fmt::Display for Poly {
