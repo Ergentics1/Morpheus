@@ -24,13 +24,15 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Run PR Gatekeeper self-test and PR preflight audit
+      - name: Run PR Gatekeeper (Rust Ed. 2024) self-test and PR preflight audit
         id: gatekeeper
         run: |
           set -euo pipefail
-          python3 -W error tests/pr_bot.py --self-test
+          export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
+          cargo build --release --manifest-path tests/pr_bot_rust/Cargo.toml
+          tests/pr_bot_rust/target/release/morpheus-pr-bot --self-test
           set +e
-          python3 -W error tests/pr_bot.py \
+          tests/pr_bot_rust/target/release/morpheus-pr-bot \
             --check-event "$GITHUB_EVENT_PATH" \
             --base "${{ github.event.pull_request.base.sha }}" \
             --head "${{ github.event.pull_request.head.sha }}" \

@@ -7,7 +7,7 @@ Contributions to **Morpheus** — mathematical proofs, multi-language verifiers,
 - **Code Model:** Dual-licensed **`MIT OR Apache-2.0`** ([`LICENSE`](LICENSE), [`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE)). The Apache-2.0 Proof OS ([`lattice/`](lattice/)) and first-party Morpheus Proof Language ([`morpheus/`](morpheus/)) are licensed **`Apache-2.0`**.
 - **Data Model & Documentation:** Licensed **`CC BY 4.0`** ([`LICENSE-paper`](LICENSE-paper)). Keep Code and Data strictly separated (`CI-9`, [`METHODOLOGY.md`](METHODOLOGY.md)).
 - **Frozen Baselines (`13/13`):** Never modify archived baseline papers, upstream `code/` artifacts, registered Palomar snapshots, or the verbatim root MIT [`LICENSE`](LICENSE) unless explicitly requested by the maintainer (`CI-10`, [`AGENTS.md`](AGENTS.md) Rule 5).
-- **Active Model Allowlist (`AGENTS.md` Rule 12):** Active AI agents, automated workers, and formalization backends operating on this repository must be **Gemini** (`Gemini*`) or **first-party Morpheus** (`Morpheus*`) models only. External third-party agent CLIs/SDKs are mechanically rejected by `CI-16` (`S11_MODEL_ALLOWLIST`), [`lattice/`](lattice/), [`morpheus/`](morpheus/), and [`tests/pr_bot.py`](tests/pr_bot.py).
+- **Active Model Allowlist (`AGENTS.md` Rule 12):** Active AI agents, automated workers, and formalization backends operating on this repository must be **Gemini** (`Gemini*`) or **first-party Morpheus** (`Morpheus*`) models only. External third-party agent CLIs/SDKs are mechanically rejected by `CI-16` (`S11_MODEL_ALLOWLIST`), [`lattice/`](lattice/), [`morpheus/`](morpheus/), and [`tests/pr_bot_rust/`](tests/pr_bot_rust/).
 
 ## 2. File Header & Language Floors
 
@@ -23,7 +23,7 @@ Every newly added or modified source file must satisfy the zero-unsafe, zero-war
 
 ## 3. Pull Request Format & Automated Gatekeeper Bot
 
-Keep PR descriptions **tight, clean, and bulleted** ([`AGENTS.md`](AGENTS.md) Rule 1). Every PR must fill out [`.github/pull_request_template.md`](.github/pull_request_template.md), which is checked automatically by **Morpheus PR Gatekeeper** ([`tests/pr_bot.py`](tests/pr_bot.py), [`.github/workflows/pr-gatekeeper.yml`](.github/workflows/pr-gatekeeper.yml)):
+Keep PR descriptions **tight, clean, and bulleted** ([`AGENTS.md`](AGENTS.md) Rule 1). Every PR must fill out [`.github/pull_request_template.md`](.github/pull_request_template.md), which is checked automatically by **Morpheus PR Gatekeeper** ([`tests/pr_bot_rust/`](tests/pr_bot_rust/), [`.github/workflows/pr-gatekeeper.yml`](.github/workflows/pr-gatekeeper.yml)):
 
 1. **Header Metadata (top of PR body):**
    - `Track:` one of `morpheus`, `lattice`, `formalization`, `paper`, `tests`, `docs`, `infra` (auto-labels `track/<name>`).
@@ -41,9 +41,9 @@ Keep PR descriptions **tight, clean, and bulleted** ([`AGENTS.md`](AGENTS.md) Ru
 Run these before pushing (all must pass with exit code `0`):
 
 ```bash
-# 1. PR Gatekeeper Bot self-test + local diff/header preflight against main
-python3 -W error tests/pr_bot.py --self-test
-python3 -W error tests/pr_bot.py --check-diff --base main
+# 1. PR Gatekeeper Bot (Rust Ed. 2024) self-test + local diff/header preflight against main
+cargo run --release --manifest-path tests/pr_bot_rust/Cargo.toml -- --self-test
+cargo run --release --manifest-path tests/pr_bot_rust/Cargo.toml -- --check-diff --base main
 
 # 2. Full 16-gate content-integrity & 7-plane safety audit
 python3 -W error tests/content_integrity_audit.py

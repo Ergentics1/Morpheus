@@ -50,7 +50,7 @@ lattice:
 verify-ci:
 	$(PY) -W error tests/content_integrity_audit.py
 	$(PY) -W error tests/unsafe_audit.py --self-test
-	$(PY) -W error tests/pr_bot.py --self-test
+	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/pr_bot_rust/Cargo.toml -- --self-test
 	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/intake_bot_rust/Cargo.toml -- --self-test --audit-all
 	$(PY) -W error tests/new_paper_scaffold.py --self-test
 	$(PY) -W error tests/cve_watchdog.py --self-test
