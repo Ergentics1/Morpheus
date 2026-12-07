@@ -1,0 +1,53 @@
+-- Horizon Synthesis Piece I (HS-I): Shape-Controlled Gravitational Propulsion
+module Hexagon261200613
+paper "hexagon:2612.00613"
+level L3_Kernel
+
+-- Refutations of historical errata caught during Lean 4 + Mathlib4 audit (NEG-W31, NEG-W32)
+refute neg_w31_eq21_exponent tag "NEG-W31" : (-7 / 8) == (-7 / 16) by exact_rat_neq
+refute neg_w32_maccullagh_sign tag "NEG-W32" : (3 / 2) == (-3 / 2) by exact_rat_neq
+
+-- Theorem 3.3 (G1): Iso-inertial Hopf kinetic wall K_int / (1/2 I_0 Omega^2) = q^2 / (1 - q^2)
+def q50 = 1 / 2
+def q85 = 17 / 20
+def q95 = 19 / 20
+def k_int_50 = (q50 ^ 2) / (1 - q50 ^ 2)
+def k_int_85 = (q85 ^ 2) / (1 - q85 ^ 2)
+def k_int_95 = (q95 ^ 2) / (1 - q95 ^ 2)
+
+theorem g1_wall_q50 : k_int_50 == 1 / 3 by exact_rat_eq
+theorem g1_wall_q85 : k_int_85 == 289 / 111 by exact_rat_eq
+theorem g1_wall_q95 : k_int_95 == 361 / 39 by exact_rat_eq
+theorem g1_wall_q95_gt_9 : k_int_95 > 9 by exact_rat_ineq
+
+-- Proposition 3.1: Collision-free equilateral-pole Hopf min separation sqrt(2 - sqrt(3)) > 0.5176
+def sqrt3_iv = sqrt_iv(3, 5)
+def min_sep_lo_rad = 2 - hi(sqrt3_iv)
+def min_sep_iv = sqrt_iv(min_sep_lo_rad, 5)
+theorem hopf_min_sep_lower_bound : min_sep_iv > 5176 / 10000 by interval_bound
+
+-- Theorem 6.1 & Corollary 6.2: Universal waste-heat floor at e = 1/4 & 740/33 mechanical-hub bypass
+def f_elec = 37 / 110
+def f_mech = 3 / 200
+theorem mechanical_hub_bypass : f_elec / f_mech == 740 / 33 by exact_rat_eq
+
+def g4_e25_iv = (37000 / 14553) * sqrt_iv(15, 5)
+theorem g4_e25_above_98467 : g4_e25_iv > 98467 / 10000 by interval_bound
+theorem g4_e25_below_98468 : g4_e25_iv < 98468 / 10000 by interval_bound
+theorem g4_e25_above_universal_floor : g4_e25_iv > 93215 / 10000 by interval_bound
+
+-- Section 5.1: SO(3) R_tot 3-cycle matrix determinant == 1
+def r_tot_3cycle = mat [
+    [0, 1, 0],
+    [0, 0, -1],
+    [-1, 0, 0]
+]
+theorem so3_rtot_det_one : det(r_tot_3cycle) == 1 by matrix_det
+
+-- Correspondence Principle K4: |q^2/(1-q^2) - q^2| <= (4/3)*q^4 on q in (0, 1/2]
+correspondence k4_kinetic_wall_bound tag "C-HS1-K4" for q in [1 / 10, 1 / 4, 1 / 2] :
+    |((q ^ 2) / (1 - q ^ 2)) - (q ^ 2)| <= (4 / 3) * (q ^ 4) by correspondence_bound
+
+-- Correspondence Principle Prop 2.1: 1D radial dumbbell MacCullagh O(eps^4) <= 16*eps^4 on |eps| <= 1/2
+correspondence maccullagh_dumbbell_o4 tag "C-HS1-MAC" for eps in [1 / 10, 1 / 4, 1 / 2] :
+    |(((1 / (1 + eps) ^ 2 + 1 / (1 - eps) ^ 2) / 2) - 1) - 3 * (eps ^ 2)| <= 16 * (eps ^ 4) by correspondence_bound

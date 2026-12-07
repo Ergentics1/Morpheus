@@ -1,0 +1,41 @@
+-- Paper #15 (PC-VIII): Degree-8 Closure Exact Hermite-Sylvester & Sturm Proofs
+module Hexagon261200249
+paper "hexagon:2612.00249v1"
+level L3_Kernel
+
+-- Canonical Galois group orders |GL_3(F_2)| = 168 and |AGL_3(2)| = 1344
+def gl3_f2_order = (8 - 1) * (8 - 2) * (8 - 4)
+def agl3_2_order = 8 * gl3_f2_order
+theorem gl3_f2_exact : gl3_f2_order == 168 by exact_rat_eq
+theorem agl3_2_exact : agl3_2_order == 1344 by exact_rat_eq
+theorem gl3_divides_agl3 : dvd(gl3_f2_order, agl3_2_order) by exact_int_dvd
+
+-- Pohst minimal totally real septic (disc = 20,134,393)
+def pohst7 = poly [1, -4, -4, 10, 4, -6, -1, 1]
+theorem pohst7_totally_real : totally_real(pohst7) by hermite_sylvester
+theorem pohst7_sturm_seven : sturm_total_real(pohst7) == 7 by sturm_roots
+theorem pohst7_disc : det(hermite(pohst7)) == 20134393 by matrix_det
+
+-- Track A sole F_2-inert target-13 septic f_29737 (disc = (7 * 29737)^2)
+def f_29737 = poly [-11, -29, 2, 49, 18, -15, -2, 1]
+theorem f29737_totally_real : totally_real(f_29737) by hermite_sylvester
+theorem f29737_sturm_seven : sturm_total_real(f_29737) == 7 by sturm_roots
+theorem f29737_disc : det(hermite(f_29737)) == (7 * 29737) ^ 2 by matrix_det
+theorem f29737_disc_value : (7 * 29737) ^ 2 == 43330169281 by exact_rat_eq
+
+-- Positive control: Q(zeta_17)^+ totally real octic (disc = 17^7)
+def q17_octic = poly [1, -4, -10, 10, 15, -6, -7, 1, 1]
+theorem q17_totally_real : totally_real(q17_octic) by hermite_sylvester
+theorem q17_sturm_eight : sturm_total_real(q17_octic) == 8 by sturm_roots
+theorem q17_disc : det(hermite(q17_octic)) == 17 ^ 7 by matrix_det
+
+-- Positive control: Q(zeta_32)^+ totally real octic (disc = 2^31)
+def q32_octic = poly [2, 0, -16, 0, 20, 0, -8, 0, 1]
+theorem q32_totally_real : totally_real(q32_octic) by hermite_sylvester
+theorem q32_sturm_eight : sturm_total_real(q32_octic) == 8 by sturm_roots
+theorem q32_disc : det(hermite(q32_octic)) == 2 ^ 31 by matrix_det
+
+-- Negative control: cyclotomic x^4 + x^2 + 1 has 0 real roots (refutes total reality)
+def non_real_quartic = poly [1, 0, 1, 0, 1]
+refute neg_m51_non_totally_real tag "NEG-M51" : totally_real(non_real_quartic) by hermite_sylvester
+theorem neg_m51_sturm_zero : sturm_total_real(non_real_quartic) == 0 by sturm_roots

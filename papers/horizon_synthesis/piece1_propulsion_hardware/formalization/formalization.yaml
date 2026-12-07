@@ -8,7 +8,7 @@ project:
     Challenge.lean / Solution.lean (all 30 audited via #print axioms in
     Audit.lean) backing Morpheus Horizon Synthesis Piece I (Shape-Controlled
     Gravitational Propulsion: Hopf Holonomy, J_2 Symmetry Breaking, and
-    Mechanical-Hub Sizing, GitHub Release v1.7.7). Scope qualification: 4/7
+    Mechanical-Hub Sizing, GitHub Release v1.7.8, hexagon:2612.00613). Scope qualification: 4/7
     canonical AMS LaTeX statements are completely proved in Lean (Proposition
     2.1, Theorem 3.3, Theorem 4.2, Corollary 6.2), and 3/7 are partially
     formalized with their analytic/dynamical cores proved in Lean while
@@ -101,13 +101,14 @@ sources:
       Breaking, and Mechanical-Hub Sizing
     authors:
       - "Ergentics"
-    id: "morpheus:v1.7.7-hs1"
+    id: "hexagon:2612.00613"
     type: "preprint"
-    location: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.7"
+    location: "https://hexagonmath.org/2612.00613"
     relationship: "formalizes"
     note: >-
-      Canonical manuscript published at GitHub Release v1.7.7
-      (https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.7). Completely
+      Canonical manuscript published at GitHub Release v1.7.8
+      (https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.8; Hexagon Math
+      hexagon:2612.00613). Completely
       proves 4/7 canonical AMS LaTeX statements in Lean 4 + Mathlib4
       (Proposition 2.1, Theorem 3.3, Theorem 4.2, Corollary 6.2) and proves the
       analytic / dynamical cores of the remaining 3/7 statements (Proposition

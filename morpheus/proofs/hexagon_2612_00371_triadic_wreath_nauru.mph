@@ -1,0 +1,45 @@
+-- Paper #08 (PC-II): Triadic Wreath Products, Nauru Graph & B_5 Arithmeticity
+module Hexagon261200371
+paper "hexagon:2612.00371"
+level L3_Kernel
+
+-- Uniform Triadic Transformation wreath group orders: |UTT| = 288, |ker(eps)| = 144, |T/I| = 24
+def utt_order = 12 * 12 * 2
+def ker_eps_order = 12 * 12
+def lewin_ti_order = 24
+theorem utt_order_exact : utt_order == 288 by exact_rat_eq
+theorem ker_eps_index_two : utt_order / ker_eps_order == 2 by exact_rat_eq
+theorem ti_divides_utt : dvd(lewin_ti_order, utt_order) by exact_int_dvd
+theorem utt_mod_12 : congruent(utt_order, 0, 12) by exact_int_mod
+
+-- Nauru 3-regular Ramanujan spectral gap: 2 < sqrt(5) < 2*sqrt(2) = sqrt(8) (zero floats)
+def ramanujan_nauru = sqrt_iv(5, 5)
+def ramanujan_bound = sqrt_iv(8, 5)
+theorem nauru_gap_above_two : 2 < ramanujan_nauru by interval_bound
+theorem nauru_strictly_ramanujan : ramanujan_nauru < ramanujan_bound by interval_bound
+refute neg_m24_ramanujan_violation tag "NEG-M24" : ramanujan_nauru >= ramanujan_bound by interval_bound
+
+-- Minimal polynomial factor (x^2 - 5) | (x^4 - 6x^2 + 5) & exact Sturm root count = 4
+def nauru_quad = poly [-5, 0, 1]
+def nauru_quartic = poly [5, 0, -6, 0, 1]
+theorem nauru_poly_factor : dvd(nauru_quad, nauru_quartic) by poly_dvd
+theorem nauru_quartic_eq : nauru_quad * poly [-1, 0, 1] == nauru_quartic by poly_eq
+theorem nauru_quartic_real_roots : sturm_total_real(nauru_quartic) == 4 by sturm_roots
+
+-- B_5 = (-3, -5)_Q maximal-order 4x4 star-Gram matrices (det = 25 = 5^2, strictly PD)
+def b5_gram_52 = mat [
+    [2, -1, 0, -5],
+    [-1, 2, 5, 0],
+    [0, 5, 20, -10],
+    [-5, 0, -10, 20]
+]
+def b5_gram_12 = mat [
+    [2, -1, 0, -1],
+    [-1, 2, 1, 0],
+    [0, 1, 4, -2],
+    [-1, 0, -2, 4]
+]
+theorem b5_gram_52_det : det(b5_gram_52) == 25 by matrix_det
+theorem b5_gram_12_det : det(b5_gram_12) == 25 by matrix_det
+theorem b5_gram_52_pd : pos_def(b5_gram_52) by matrix_pd
+theorem b5_gram_12_pd : pos_def(b5_gram_12) by matrix_pd

@@ -1,0 +1,19 @@
+#![forbid(unsafe_code)]
+#![forbid(deprecated)]
+#![forbid(non_ascii_idents)]
+
+//! First-party Apache-2.0 Morpheus mathematical proof language (`.mph`).
+//!
+//! Zero external crates, zero `unsafe`, zero floating-point proof terms:
+//! - `math`: arbitrary-precision `BigInt`, canonical `BigRat`, `Q[x]` `Poly`
+//!   (Euclidean GCD + exact Sturm real-root count), `RatMatrix` (Bareiss det,
+//!   Sylvester PD, `LDL^T`, Hermite `H(f)`), and certified rational `Interval`.
+//! - `lang`: strict pure-ASCII `.mph` lexer/parser/evaluator banning floats,
+//!   Trojan-Source bidi Unicode, and escape keywords at the syntax floor.
+//! - `kernel`: small LCF-style proof verifier, deterministic receipts, `10/10` traps.
+//! - `lean_emit`: standalone zero-`sorry`, zero-Mathlib Lean 4.36.0 exporter.
+
+pub mod kernel;
+pub mod lang;
+pub mod lean_emit;
+pub mod math;
