@@ -91,6 +91,7 @@ pub enum PropExpr {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Tactic {
+    Auto,
     ExactRatEq,
     ExactRatNeq,
     ExactRatIneq,
@@ -109,6 +110,7 @@ pub enum Tactic {
 impl Tactic {
     pub fn parse(s: &str) -> Option<Self> {
         match s {
+            "auto" => Some(Self::Auto),
             "exact_rat_eq" => Some(Self::ExactRatEq),
             "exact_rat_neq" => Some(Self::ExactRatNeq),
             "exact_rat_ineq" => Some(Self::ExactRatIneq),
@@ -128,6 +130,7 @@ impl Tactic {
 
     pub fn as_str(&self) -> &'static str {
         match self {
+            Self::Auto => "auto",
             Self::ExactRatEq => "exact_rat_eq",
             Self::ExactRatNeq => "exact_rat_neq",
             Self::ExactRatIneq => "exact_rat_ineq",
@@ -181,6 +184,7 @@ pub enum Decl {
 pub struct Module {
     pub name: String,
     pub paper: Option<String>,
+    pub model: Option<String>,
     pub level: LatticeLevel,
     pub decls: Vec<Decl>,
 }

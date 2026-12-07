@@ -1,6 +1,7 @@
 -- Horizon Synthesis Piece I (HS-I): Shape-Controlled Gravitational Propulsion
 module Hexagon261200613
 paper "hexagon:2612.00613"
+model "Gemini 4 Neon"
 level L3_Kernel
 
 -- Refutations of historical errata caught during Lean 4 + Mathlib4 audit (NEG-W31, NEG-W32)

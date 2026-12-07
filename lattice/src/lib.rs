@@ -20,8 +20,8 @@ use std::process::Command;
 use std::time::Instant;
 
 pub const LATTICE_SEED: u64 = 0x4D4F_5250_4C41_5431;
-pub const EXPECTED_LATTICE_XOR: u64 = 0x1FFC_0112_B2E5_A2B0;
-pub const EXPECTED_LATTICE_FNV: u64 = 0x3D18_421B_0D20_AF14;
+pub const EXPECTED_LATTICE_XOR: u64 = 0x7595_0C92_EFD3_5AAE;
+pub const EXPECTED_LATTICE_FNV: u64 = 0xBD42_2C36_0C18_531F;
 
 /// Five-level Information-Flow Security Lattice matching `tests/safety_lean/MorpheusSafety.lean`
 /// and `tests/safety_cpp/safety_oracle.cpp`.
@@ -277,7 +277,7 @@ pub const fn lattice_word(a: Level, b: Level) -> u64 {
         | (a.meet(b).rank() as u64)
 }
 
-/// Computes the exact 38-record (`25` lattice pairs + `13` traps) `SplitMix64` + `FNV-1a64`
+/// Computes the exact 39-record (`25` lattice pairs + `14` traps) `SplitMix64` + `FNV-1a64`
 /// seam digest matching Lean 4.36.0 (`MorpheusSafety.s17_lattice_seam_digest_exact`),
 /// Dual-Compiler C++20 (`tests/safety_cpp/safety_oracle.cpp`), `tests/safety_rust/`, & Python.
 pub fn compute_lattice_seam_digest() -> (u64, u64) {
@@ -292,7 +292,7 @@ pub fn compute_lattice_seam_digest() -> (u64, u64) {
             fnv = fnv1a64_mix_u64(fnv, mix);
         }
     }
-    for t in 0u64..13u64 {
+    for t in 0u64..14u64 {
         let w = 0x5452_4150_0000_0000u64 | (t << 8) | 1u64;
         let mix = splitmix64_next(&mut state) ^ w;
         xor_acc ^= mix;
@@ -925,9 +925,25 @@ pub fn run_clean_env_command(
     Ok((code, stdout, stderr))
 }
 
-/// Native OS-level Deprecation-as-CVE & Backdoor Intake Gate (`L0 -> L1`).
-/// Treats deprecated APIs, broken cryptography, warning/deprecation suppression pragmas, and
-/// OS/CI supply-chain backdoors identically as hard CVE rejections.
+/// Active Model Allowlist enforcement: permits only Gemini (`Gemini*`) and
+/// first-party Morpheus-built models (`Morpheus*`, e.g., `Morpheus-AutoProver-v0.1`).
+pub fn audit_model_allowlist(model: &str) -> Result<(), String> {
+    let trimmed = model.trim();
+    if trimmed.is_empty() {
+        return Err("Model Allowlist REJECTED empty model identifier".to_string());
+    }
+    if trimmed.starts_with("Gemini") || trimmed.starts_with("Morpheus") {
+        Ok(())
+    } else {
+        Err(format!(
+            "Model Allowlist REJECTED `{trimmed}` (only Gemini* or first-party Morpheus* allowed)"
+        ))
+    }
+}
+
+/// Native OS-level Deprecation-as-CVE, Disallowed-Agent-Backend & Backdoor Intake Gate (`L0 -> L1`).
+/// Treats deprecated APIs, broken cryptography, warning/deprecation suppression pragmas,
+/// disallowed third-party agent backends, and OS/CI supply-chain backdoors as hard CVE rejections.
 pub fn audit_cve_deprecated_backdoor(rel_label: &str, text: &str) -> Vec<String> {
     let mut errs = Vec::new();
     if let Some(cp) = has_trojan_bidi_unicode(text) {
@@ -993,6 +1009,20 @@ pub fn audit_cve_deprecated_backdoor(rel_label: &str, text: &str) -> Vec<String>
     for (needle, desc) in backdoor_needles {
         if text.contains(needle) {
             errs.push(format!("CVE-Backdoor pattern ({desc}) in {rel_label}"));
+        }
+    }
+    let agent_backend_needles: [(&str, &str); 7] = [
+        (concat!("tauceti", "-fleet"), "Disallowed external TauCeti fleet worker"),
+        (concat!("tauceti ", "work"), "Disallowed external TauCeti work runner"),
+        (concat!("claude", "-code"), "Disallowed third-party agent CLI"),
+        (concat!("codex", "-cli"), "Disallowed third-party agent CLI"),
+        (concat!("anthropic.", "Anthropic"), "Disallowed third-party Anthropic SDK"),
+        (concat!("openai.", "OpenAI"), "Disallowed third-party OpenAI SDK"),
+        (concat!("xai_", "sdk"), "Disallowed third-party xAI SDK"),
+    ];
+    for (needle, desc) in agent_backend_needles {
+        if text.contains(needle) {
+            errs.push(format!("Model-Allowlist violation ({desc}) in {rel_label}"));
         }
     }
     errs
@@ -1562,6 +1592,26 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
         audit_elf_file(&exe)?;
     }
 
+    // Trap 10: Active Model Allowlist (Gemini* & first-party Morpheus* only; reject third-party models/backends)
+    for ok_model in ["Gemini 4 Neon", "Morpheus-AutoProver-v0.1"] {
+        audit_model_allowlist(ok_model)?;
+    }
+    for bad_model in ["Claude Sonnet", "GPT-5", "Grok Bot", "Epsilon", ""] {
+        if audit_model_allowlist(bad_model).is_ok() {
+            return Err(format!("Trap 10 FAIL: disallowed model `{bad_model}` passed allowlist"));
+        }
+    }
+    let bad_agent_payload = format!(
+        "cmd1 = \"{}\"\ncmd2 = \"{}\"\nsdk = \"{}\"\n",
+        concat!("tauceti", "-fleet"),
+        concat!("claude", "-code"),
+        concat!("openai.", "OpenAI"),
+    );
+    let bad_agent_art = cas.ingest_untrusted("trap_model_backend.py", bad_agent_payload.as_bytes());
+    if cas.promote_code_l0_to_l1(&bad_agent_art).is_ok() {
+        return Err("Trap 10 FAIL: disallowed third-party agent backend promoted past L0 -> L1".to_string());
+    }
+
     let merkle_root = cas.merkle_receipt(&sealed)?;
 
     // Trap 6: hardened kernel-namespace bwrap & clean-env isolation check (zero leaked secret/token env vars)
@@ -1577,7 +1627,7 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
     }
 
     Ok(format!(
-        "Apache-2.0 CI Lattice PASS: 5-level distributive lattice + non-interference + zero-copy SHA-256 + 9/9 traps (incl. Deprecation-as-CVE/Backdoor, ELF64 PIE+NX+FullRELRO, Zero-Unsafe Paper/Typst & ISO-32000-1 Dup-Key Gate) + {} CAS-sealed anchors (merkle={}..., {}, xor=0x{:016x} fnv=0x{:016x})",
+        "Apache-2.0 CI Lattice PASS: 5-level distributive lattice + non-interference + zero-copy SHA-256 + 10/10 traps (incl. Model Allowlist, Deprecation-as-CVE/Backdoor, ELF64 PIE+NX+FullRELRO, Zero-Unsafe Paper/Typst & ISO-32000-1 Dup-Key Gate) + {} CAS-sealed anchors (merkle={}..., {}, xor=0x{:016x} fnv=0x{:016x})",
         sealed.len(),
         &merkle_root[..16],
         sandbox_tier,

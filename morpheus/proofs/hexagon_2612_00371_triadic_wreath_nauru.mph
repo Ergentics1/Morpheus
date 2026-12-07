@@ -1,6 +1,7 @@
 -- Paper #08 (PC-II): Triadic Wreath Products, Nauru Graph & B_5 Arithmeticity
 module Hexagon261200371
 paper "hexagon:2612.00371"
+model "Gemini 4 Neon"
 level L3_Kernel
 
 -- Uniform Triadic Transformation wreath group orders: |UTT| = 288, |ker(eps)| = 144, |T/I| = 24

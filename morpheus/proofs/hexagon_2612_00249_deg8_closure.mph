@@ -1,6 +1,7 @@
 -- Paper #15 (PC-VIII): Degree-8 Closure Exact Hermite-Sylvester & Sturm Proofs
 module Hexagon261200249
 paper "hexagon:2612.00249v1"
+model "Gemini 4 Neon"
 level L3_Kernel
 
 -- Canonical Galois group orders |GL_3(F_2)| = 168 and |AGL_3(2)| = 1344

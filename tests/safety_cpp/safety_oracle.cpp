@@ -427,12 +427,29 @@ bool verify_eleven_traps() noexcept {
         }
     }
 
+    // T14: Active Model Allowlist violation (external third-party agent CLI/SDK rejected; only Gemini* & Morpheus* allowed)
+    {
+        StackBuf p;
+        p.append("tauceti ");
+        p.append("work --backend claude-");
+        p.append("code");
+        StackBuf n1;
+        n1.append("tauceti ");
+        n1.append("work");
+        StackBuf n2;
+        n2.append("claude-");
+        n2.append("code");
+        if (contains_ci_substr(p.view(), n1.view()) && contains_ci_substr(p.view(), n2.view())) {
+            ++caught;
+        }
+    }
+
     // Negative control: clean ASCII text must NOT trigger Trojan-Source Unicode
     if (has_trojan_unicode("Morpheus CI-16 clean ASCII verification text 0123456789")) {
         return false;
     }
 
-    return caught == 13;
+    return caught == 14;
 }
 
 }  // namespace
@@ -443,7 +460,7 @@ int main() {
         return 1;
     }
     if (!verify_eleven_traps()) {
-        std::printf("[FAIL] C++20 CI-16 13/13 adversarial traps failed\n");
+        std::printf("[FAIL] C++20 CI-16 14/14 adversarial traps failed\n");
         return 1;
     }
 
@@ -459,15 +476,15 @@ int main() {
             fnv = fnv1a64_mix_u64(fnv, mix);
         }
     }
-    for (uint64_t t = 0; t < 13ULL; ++t) {
+    for (uint64_t t = 0; t < 14ULL; ++t) {
         const uint64_t w = 0x5452415000000000ULL | (t << 8U) | 1ULL;
         const uint64_t mix = splitmix64_next(state) ^ w;
         xor_acc ^= mix;
         fnv = fnv1a64_mix_u64(fnv, mix);
     }
 
-    constexpr uint64_t kExpectedXor = 0x1FFC0112B2E5A2B0ULL;
-    constexpr uint64_t kExpectedFnv = 0x3D18421B0D20AF14ULL;
+    constexpr uint64_t kExpectedXor = 0x75950C92EFD35AAEULL;
+    constexpr uint64_t kExpectedFnv = 0xBD422C360C18531FULL;
     if (xor_acc != kExpectedXor || fnv != kExpectedFnv) {
         std::printf(
             "[FAIL] C++20 Safety Lattice seam mismatch: xor=0x%016" PRIx64 " fnv=0x%016" PRIx64 "\n",
@@ -477,7 +494,7 @@ int main() {
     }
 
     std::printf(
-        "[PASS] Safety Lattice Oracle (C++20 Dual-Compiler Zero-Heap): 5-level lattice + non-interference + 13/13 traps (incl. Deprecation-as-CVE & Backdoor) + 0 heap allocs + 0 raw ptrs (xor=0x%016" PRIx64
+        "[PASS] Safety Lattice Oracle (C++20 Dual-Compiler Zero-Heap): 5-level lattice + non-interference + 14/14 traps (incl. Deprecation-as-CVE, Backdoor & Model Allowlist) + 0 heap allocs + 0 raw ptrs (xor=0x%016" PRIx64
         " fnv=0x%016" PRIx64 ")\n",
         xor_acc,
         fnv);

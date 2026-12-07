@@ -1,0 +1,26 @@
+-- First-Party Morpheus-AutoProver-v0.1 Benchmark (Zero Manual Tactics, Zero External APIs)
+module MorpheusAutoProverBench
+paper "morpheus:first-party-prover"
+model "Morpheus-AutoProver-v0.1"
+level L3_Kernel
+
+-- 1. Exact rational arithmetic & arbitrary-precision divisibility synthesized via `by auto`
+def big_n = 10 ^ 20
+theorem auto_big_div : dvd(2 ^ 20, big_n) by auto
+theorem auto_mod_check : congruent(288, 0, 24) by auto
+
+-- 2. Polynomial factorization & Sturm real-root counting synthesized via `by auto`
+def cheb_cubic = poly [0, -3, 0, 4]
+theorem auto_hermite_totally_real : totally_real(cheb_cubic) by auto
+theorem auto_sturm_three_roots : sturm_total_real(cheb_cubic) == 3 by auto
+
+-- 3. Symmetric positive-definite matrix det & LDL^T synthesized via `by auto`
+def b5_gram = mat [[2, -1, 0, -1], [-1, 2, 1, 0], [0, 1, 4, -2], [-1, 0, -2, 4]]
+theorem auto_matrix_det : det(b5_gram) == 25 by auto
+theorem auto_matrix_pd : pos_def(b5_gram) by auto
+
+-- 4. Certified rational interval bound, negative refutation, & correspondence via `by auto`
+theorem auto_interval_sqrt2 : sqrt_iv(2, 5) > 14142 / 10000 by auto
+refute auto_refute_false_eq tag "NEG-AUTO" : (7 / 8) == (7 / 16) by auto
+correspondence auto_correspondence tag "C-AUTO" for q in [1 / 10, 1 / 4] :
+    |((q ^ 2) / (1 - q ^ 2)) - (q ^ 2)| <= (4 / 3) * (q ^ 4) by auto

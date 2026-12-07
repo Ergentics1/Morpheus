@@ -55,7 +55,20 @@ def pointerAllowedAt : Level → Bool
   | .l1Sanitized => true
   | _            => false
 
-/-- The 13 adversarial `CI-16` threat classes (`T1`..`T13`, incl. Deprecation-as-CVE & Backdoor/Suppression). -/
+/-- Allowed active model families for Morpheus repositories (`Gemini*` and first-party `Morpheus*` only). -/
+inductive ModelFamily where
+  | gemini
+  | morpheusFirstParty
+  | externalThirdParty
+  deriving DecidableEq, Repr
+
+/-- Active Model Allowlist classifier: permits only Gemini and first-party Morpheus models. -/
+def modelAllowed : ModelFamily → Bool
+  | .gemini             => true
+  | .morpheusFirstParty => true
+  | .externalThirdParty => false
+
+/-- The 14 adversarial `CI-16` threat classes (`T1`..`T14`, incl. Deprecation-as-CVE, Backdoor, & Model Allowlist). -/
 inductive ThreatClass where
   | t01RustUnsafe
   | t02LeanUnsafeOrAxiom
@@ -70,6 +83,7 @@ inductive ThreatClass where
   | t11BidiOrPromptInjection
   | t12DeprecatedApiAsCve
   | t13BackdoorOrSuppression
+  | t14DisallowedModelAgent
   deriving DecidableEq, Repr
 
 /-- Audit verdict for a candidate artifact. -/
@@ -78,7 +92,7 @@ inductive Verdict where
   | reject
   deriving DecidableEq, Repr
 
-/-- Deterministic security policy classifier over all 13 threat classes. -/
+/-- Deterministic security policy classifier over all 14 threat classes. -/
 def auditThreat (_t : ThreatClass) : Verdict := Verdict.reject
 
 /-- OS/program floor classifier: any deprecated API, suppression pragma, or backdoor is a CVE rejection. -/
@@ -100,6 +114,15 @@ def promoteUnderFloor (a : Artifact) (target : Level) (hasDeprecated hasSuppress
   if target == .l0Untrusted then
     promoteArtifact a target
   else if floorAllows hasDeprecated hasSuppression hasBackdoor == Verdict.accept then
+    promoteArtifact a target
+  else
+    none
+
+/-- Model-allowlist-gated promotion: rejects any non-L0 target submitted by a disallowed external model. -/
+def promoteWithModel (a : Artifact) (target : Level) (m : ModelFamily) : Option Artifact :=
+  if target == .l0Untrusted then
+    promoteArtifact a target
+  else if modelAllowed m then
     promoteArtifact a target
   else
     none
@@ -214,7 +237,7 @@ theorem s15_pointer_quarantine_boundary :
   intro lvl h
   cases lvl <;> first | rfl | contradiction
 
-/-- Theorem 16: Complete rejection of all 13 adversarial `CI-16` threat classes (incl. Deprecation-as-CVE & Backdoor). -/
+/-- Theorem 16: Complete rejection of all 14 adversarial `CI-16` threat classes (incl. Deprecation-as-CVE, Backdoor & Model Allowlist). -/
 theorem s16_thirteen_adversarial_traps_rejected :
     ∀ t : ThreatClass, auditThreat t = Verdict.reject := by
   intro t; cases t <;> rfl
@@ -230,6 +253,16 @@ theorem s19_deprecated_is_cve_backdoor :
   | l0Untrusted => exact absurd rfl hdst
   | l1Sanitized | l2Deterministic | l3FormalKernel | l4Sealed =>
     cases dep <;> cases sup <;> cases bkd <;> first | rfl | simp at hbad
+
+/-- Theorem 20: Active Model Allowlist non-promotion theorem (`Gemini*` & first-party `Morpheus*` only). -/
+theorem s20_model_allowlist_enforced :
+    ∀ (a : Artifact) (dst : Level),
+      dst ≠ .l0Untrusted →
+      promoteWithModel a dst .externalThirdParty = none := by
+  intro a dst hdst
+  cases dst with
+  | l0Untrusted => exact absurd rfl hdst
+  | l1Sanitized | l2Deterministic | l3FormalKernel | l4Sealed => rfl
 
 /-! ### Bit-Exact 64-bit `SplitMix64` + `FNV-1a64` Multi-Language Lattice Seam Anchor -/
 
@@ -286,7 +319,7 @@ def allLatticeWords : List Nat :=
   allLevels.flatMap fun a => allLevels.map fun b => latticeWord a b
 
 def allTrapWords : List Nat :=
-  (List.range 13).map fun t =>
+  (List.range 14).map fun t =>
     0x5452415000000000 + t * 256 + 1
 
 def computeLatticeSeamDigest : Nat × Nat :=
@@ -301,12 +334,12 @@ def computeLatticeSeamDigest : Nat × Nat :=
   (xorAcc, fnvAcc)
 
 set_option maxRecDepth 8192 in
-/-- Theorem 17: Exact bit-level 64-bit `SplitMix64` + `FNV-1a64` seam digest (`0x1ffc0112b2e5a2b0`, `0x3d18421b0d20af14`). -/
+/-- Theorem 17: Exact bit-level 64-bit `SplitMix64` + `FNV-1a64` seam digest (`0x75950c92efd35aae`, `0xbd422c360c18531f`). -/
 theorem s17_lattice_seam_digest_exact :
-    computeLatticeSeamDigest = (0x1FFC0112B2E5A2B0, 0x3D18421B0D20AF14) := by
+    computeLatticeSeamDigest = (0x75950C92EFD35AAE, 0xBD422C360C18531F) := by
   rfl
 
-/-- Theorem 18: Master Morpheus `CI-16` Security Lattice, Deprecation-as-CVE & Zero-Unsafe Policy Closure. -/
+/-- Theorem 18: Master Morpheus `CI-16` Security Lattice, Deprecation-as-CVE, Model Allowlist & Zero-Unsafe Policy Closure. -/
 theorem s18_master_safety_lattice :
     (∀ a : Level, Level.le a a = true) ∧
     (∀ a b c : Level, Level.meet a (Level.join b c) = Level.join (Level.meet a b) (Level.meet a c)) ∧
@@ -314,11 +347,13 @@ theorem s18_master_safety_lattice :
     (∀ lvl : Level, Level.le .l2Deterministic lvl = true → pointerAllowedAt lvl = false) ∧
     (∀ t : ThreatClass, auditThreat t = Verdict.reject) ∧
     (∀ (a : Artifact) (dst : Level), dst ≠ .l0Untrusted → promoteUnderFloor a dst true false false = none) ∧
-    computeLatticeSeamDigest = (0x1FFC0112B2E5A2B0, 0x3D18421B0D20AF14) := by
+    (∀ (a : Artifact) (dst : Level), dst ≠ .l0Untrusted → promoteWithModel a dst .externalThirdParty = none) ∧
+    computeLatticeSeamDigest = (0x75950C92EFD35AAE, 0xBD422C360C18531F) := by
   refine ⟨s01_lattice_refl, fun a b c => (s10_lattice_distributive a b c).1,
     s12_noninterference_no_untrusted_skip.2.1, s15_pointer_quarantine_boundary,
     s16_thirteen_adversarial_traps_rejected,
     fun a dst hdst => s19_deprecated_is_cve_backdoor a dst true false false hdst (Or.inl rfl),
+    s20_model_allowlist_enforced,
     s17_lattice_seam_digest_exact⟩
 
 end MorpheusSafety

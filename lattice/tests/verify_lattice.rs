@@ -4,9 +4,10 @@
 #![forbid(non_ascii_idents)]
 
 use morpheus_ci_lattice::{
-    audit_cve_deprecated_backdoor, audit_elf_hardening, audit_pdf_safety, audit_tex_safety,
-    compute_lattice_seam_digest, find_repo_root, run_benchmark, run_self_test, sha256_hex,
-    CasStore, Level, PaperFormatPolicy, Sha256Hasher, EXPECTED_LATTICE_FNV, EXPECTED_LATTICE_XOR,
+    audit_cve_deprecated_backdoor, audit_elf_hardening, audit_model_allowlist, audit_pdf_safety,
+    audit_tex_safety, compute_lattice_seam_digest, find_repo_root, run_benchmark, run_self_test,
+    sha256_hex, CasStore, Level, PaperFormatPolicy, Sha256Hasher, EXPECTED_LATTICE_FNV,
+    EXPECTED_LATTICE_XOR,
 };
 
 #[test]
@@ -68,14 +69,20 @@ fn test_zero_unsafe_paper_formatting_gate() {
 
 #[test]
 fn test_cve_deprecation_backdoor_and_elf_floor() {
+    assert!(audit_model_allowlist("Gemini 4 Neon").is_ok());
+    assert!(audit_model_allowlist("Morpheus-AutoProver-v0.1").is_ok());
+    assert!(audit_model_allowlist("Claude 3.7").is_err());
+    assert!(audit_model_allowlist("Grok Bot").is_err());
+
     let bad_src = format!(
-        "#[{}]\nlet p = {};\nlet c = {};\n",
+        "#[{}]\nlet p = {};\nlet c = {};\nlet w = \"{}\";\n",
         concat!("allow(", "deprecated)"),
         concat!("tempfile.", "mktemp"),
         concat!("LD_", "PRELOAD"),
+        concat!("tauceti", "-fleet"),
     );
     let errs = audit_cve_deprecated_backdoor("probe.rs", &bad_src);
-    assert!(errs.len() >= 3, "expected >=3 CVE/backdoor hits, got {errs:?}");
+    assert!(errs.len() >= 4, "expected >=4 CVE/backdoor/model hits, got {errs:?}");
     assert!(audit_cve_deprecated_backdoor("ok.rs", "pub fn ok(x: u64) -> u64 { x }\n").is_empty());
 
     let mut bad_elf = vec![0u8; 128];

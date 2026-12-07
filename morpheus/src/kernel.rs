@@ -2,6 +2,7 @@
 //! deterministic SplitMix64 + FNV-1a64 + FIPS 180-4 SHA-256 receipts,
 //! and 10/10 adversarial negative control traps.
 
+use crate::agent::{FIRST_PARTY_PROVER_MODEL, is_allowed_model, synthesize_tactic};
 use crate::lang::{
     Decl, Env, Expr, LatticeLevel, Module, PropExpr, RelOp, Tactic, Value, eval_expr, parse_module,
 };
@@ -110,6 +111,7 @@ pub struct ProofCert {
 pub struct ModuleCert {
     pub module_name: String,
     pub paper: Option<String>,
+    pub model: String,
     pub level: LatticeLevel,
     pub defs_count: usize,
     pub certs: Vec<ProofCert>,
@@ -690,6 +692,13 @@ fn verify_prop(
                 "{name}: interval_bound requires relational comparison or in_interval(x, I)"
             )),
         },
+        Tactic::Auto => {
+            let synth = synthesize_tactic(prop, env, refuted)?;
+            if synth == Tactic::Auto {
+                return Err(format!("{name}: auto-prover recursion error"));
+            }
+            verify_prop(name, prop, synth, refuted, env)
+        }
         Tactic::CorrespondenceBound => Err(format!(
             "{name}: correspondence_bound is reserved for 'correspondence' declarations"
         )),
@@ -697,6 +706,17 @@ fn verify_prop(
 }
 
 pub fn check_module(module: &Module) -> Result<ModuleCert, String> {
+    let model = module
+        .model
+        .clone()
+        .unwrap_or_else(|| FIRST_PARTY_PROVER_MODEL.to_string());
+    if !is_allowed_model(&model) {
+        return Err(format!(
+            "module '{}': disallowed model '{model}' (active allowlist permits only Gemini* or first-party Morpheus* models)",
+            module.name
+        ));
+    }
+
     let mut env = Env::new();
     let mut seen_names = BTreeSet::new();
     let mut defs_count = 0usize;
@@ -722,13 +742,19 @@ pub fn check_module(module: &Module) -> Result<ModuleCert, String> {
                 if !seen_names.insert(name.clone()) {
                     return Err(format!("line {line}: duplicate declaration '{name}'"));
                 }
-                let (witness, summary) = verify_prop(name, prop, *tactic, false, &env)
+                let eff_tactic = if *tactic == Tactic::Auto {
+                    synthesize_tactic(prop, &env, false)
+                        .map_err(|e| format!("line {line}: {e}"))?
+                } else {
+                    *tactic
+                };
+                let (witness, summary) = verify_prop(name, prop, eff_tactic, false, &env)
                     .map_err(|e| format!("line {line}: {e}"))?;
                 certs.push(ProofCert {
                     name: name.clone(),
                     kind: ProofKind::Theorem,
                     tag: None,
-                    tactic: *tactic,
+                    tactic: eff_tactic,
                     witness,
                     summary,
                 });
@@ -743,13 +769,19 @@ pub fn check_module(module: &Module) -> Result<ModuleCert, String> {
                 if !seen_names.insert(name.clone()) {
                     return Err(format!("line {line}: duplicate declaration '{name}'"));
                 }
-                let (witness, summary) = verify_prop(name, prop, *tactic, true, &env)
+                let eff_tactic = if *tactic == Tactic::Auto {
+                    synthesize_tactic(prop, &env, true)
+                        .map_err(|e| format!("line {line}: {e}"))?
+                } else {
+                    *tactic
+                };
+                let (witness, summary) = verify_prop(name, prop, eff_tactic, true, &env)
                     .map_err(|e| format!("line {line}: {e}"))?;
                 certs.push(ProofCert {
                     name: name.clone(),
                     kind: ProofKind::Refute,
                     tag: tag.clone(),
-                    tactic: *tactic,
+                    tactic: eff_tactic,
                     witness,
                     summary,
                 });
@@ -767,9 +799,14 @@ pub fn check_module(module: &Module) -> Result<ModuleCert, String> {
                 if !seen_names.insert(name.clone()) {
                     return Err(format!("line {line}: duplicate declaration '{name}'"));
                 }
-                if *tactic != Tactic::CorrespondenceBound {
+                let eff_tactic = if *tactic == Tactic::Auto {
+                    Tactic::CorrespondenceBound
+                } else {
+                    *tactic
+                };
+                if eff_tactic != Tactic::CorrespondenceBound {
                     return Err(format!(
-                        "line {line}: correspondence '{name}' must use tactic correspondence_bound"
+                        "line {line}: correspondence '{name}' must use tactic correspondence_bound or auto"
                     ));
                 }
                 let mut points = Vec::new();
@@ -823,7 +860,7 @@ pub fn check_module(module: &Module) -> Result<ModuleCert, String> {
                     name: name.clone(),
                     kind: ProofKind::Correspondence,
                     tag: tag.clone(),
-                    tactic: *tactic,
+                    tactic: eff_tactic,
                     witness: ProofWitness::Correspondence { points },
                     summary,
                 });
@@ -843,9 +880,10 @@ pub fn check_module(module: &Module) -> Result<ModuleCert, String> {
     let mut seam_fnv = FNV_OFFSET;
     let mut hasher = Sha256::new();
     let header = format!(
-        "MODULE|{}|{}|{}\n",
+        "MODULE|{}|{}|{}|{}\n",
         module.name,
         module.paper.as_deref().unwrap_or("-"),
+        model,
         module.level.as_str()
     );
     hasher.update(header.as_bytes());
@@ -871,6 +909,7 @@ pub fn check_module(module: &Module) -> Result<ModuleCert, String> {
     Ok(ModuleCert {
         module_name: module.name.clone(),
         paper: module.paper.clone(),
+        model,
         level: module.level,
         defs_count,
         certs,
@@ -892,7 +931,7 @@ pub fn check_file(path: &Path) -> Result<ModuleCert, String> {
 }
 
 // ---------------------------------------------------------------------------
-// 10/10 Adversarial Negative Controls (--self-test)
+// 11/11 Adversarial Negative Controls (--self-test)
 // ---------------------------------------------------------------------------
 
 pub fn run_self_test() -> Result<Vec<String>, String> {
@@ -941,6 +980,11 @@ pub fn run_self_test() -> Result<Vec<String>, String> {
             "module Bad\ncorrespondence c for e in [1 / 2] : |e - 0| <= 1 / 4 by correspondence_bound\n"
                 .to_string(),
         ),
+        (
+            "T11_DISALLOWED_MODEL_ALLOWLIST",
+            "module Bad\nmodel \"ExternalThirdParty-Agent\"\ntheorem t : 1 == 1 by exact_rat_eq\n"
+                .to_string(),
+        ),
     ];
 
     let mut report = Vec::with_capacity(traps.len() + 1);
@@ -957,10 +1001,16 @@ pub fn run_self_test() -> Result<Vec<String>, String> {
         }
     }
 
-    // Extra check inside T10: false refute must also fail
+    // Extra check inside T10/T11: false refute fails; allowlisted Gemini & Morpheus models pass
     let false_refute = "module Bad\nrefute r tag \"NEG-X\" : 2 + 2 == 4 by exact_rat_neq\n";
     if check_source(false_refute).is_ok() {
         return Err("SELF-TEST FAILURE: false refute unexpectedly passed!".to_string());
+    }
+    for ok_model in ["Gemini 4 Neon", FIRST_PARTY_PROVER_MODEL] {
+        let src = format!(
+            "module OkModel\nmodel \"{ok_model}\"\ntheorem t : 2 + 2 == 4 by auto\n"
+        );
+        check_source(&src).map_err(|e| format!("allowlisted model '{ok_model}' failed: {e}"))?;
     }
 
     // Verify NIST FIPS 180-4 SHA-256("abc")

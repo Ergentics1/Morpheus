@@ -1,14 +1,15 @@
-//! Zero-Crate Pure Rust Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE & Threat SWE-Sweep Auditor (`CI-16`, MIT License).
+//! Zero-Crate Pure Rust Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist & Threat SWE-Sweep Auditor (`CI-16`, MIT License).
 //!
 //! Independently audits all seven Morpheus planes (`Rust Edition 2024`, `Lean 4.36.0`,
 //! `Python 3.12+`, `C++20`, `Swift 6.4`, `Java 21`, `Shell/CI`), runs `S8_THREAT_SWEEP`
 //! (credential harvesting, host fingerprinting, API harvesting/unauthorized sockets,
 //! unsafe instructions & Lean IO/metaprogramming, deprecation-as-CVE / weak crypto /
-//! suppression & OS backdoors, Trojan-Source bidi Unicode & prompt injections), validates
-//! `data/safety/MANIFEST.sha256` & byte-exact `SAFETY_LEDGER.md` parity (`S9_LEDGER_PARITY`),
-//! runs `14/14` adversarial negative traps, and seals every audited file into a keyed
-//! `SplitMix64` + `FNV-1a-64` order-invariant seam digest matching `tests/unsafe_audit.py`
-//! bit-for-bit.
+//! suppression & OS backdoors, Trojan-Source bidi Unicode & prompt injections), enforces
+//! the Active Model Allowlist (`S11_MODEL_ALLOWLIST`, `Gemini*` & first-party `Morpheus*`
+//! only), validates `data/safety/MANIFEST.sha256` & byte-exact `SAFETY_LEDGER.md` parity
+//! (`S9_LEDGER_PARITY`), runs `15/15` adversarial negative traps, and seals every audited
+//! file into a keyed `SplitMix64` + `FNV-1a-64` order-invariant seam digest matching
+//! `tests/unsafe_audit.py` bit-for-bit.
 
 #![forbid(unsafe_code)]
 #![forbid(deprecated)]
@@ -1114,6 +1115,12 @@ struct ThreatPolicy {
     forbid_trojan_source_bidi: bool,
 }
 
+struct ModelAllowlistPolicy {
+    allowed_active_prefixes: Vec<String>,
+    formalization_manifests: Vec<String>,
+    forbidden_agent_backends: Vec<String>,
+}
+
 struct Policy {
     schema_version: String,
     policy_id: String,
@@ -1134,6 +1141,7 @@ struct Policy {
     java: JavaPolicy,
     shell: ShellPolicy,
     threat: ThreatPolicy,
+    model_allowlist: ModelAllowlistPolicy,
     lattice_seam: LatticeSeamPolicy,
     ci_workflow: String,
     ci_cmake: String,
@@ -1155,6 +1163,7 @@ fn load_policy(root: &Path) -> Result<(Policy, String), String> {
     let jj = langs.get("java21")?;
     let jsh = langs.get("shell")?;
     let jth = j.get("threat_sweep")?;
+    let jmod = j.get("model_allowlist")?;
     let jlat = j.get("lattice_seam")?;
     let jleg = jp.get("legacy_baseline")?;
     let jci = j.get("ci_enforcement")?;
@@ -1188,6 +1197,9 @@ fn load_policy(root: &Path) -> Result<(Policy, String), String> {
     let lat_fnv_hex = jlat.get("expected_fnv_hex")?.as_str()?.to_string();
     let lat_fnv = u64::from_str_radix(lat_fnv_hex.trim_start_matches("0x"), 16)
         .map_err(|_| format!("invalid lattice expected_fnv_hex '{lat_fnv_hex}'"))?;
+
+    let mut manifests = jmod.get("formalization_manifests")?.as_str_vec()?;
+    manifests.sort();
 
     Ok((
         Policy {
@@ -1283,6 +1295,11 @@ fn load_policy(root: &Path) -> Result<(Policy, String), String> {
                     .into_iter()
                     .collect(),
                 forbid_trojan_source_bidi: jth.get("forbid_trojan_source_bidi")?.as_bool()?,
+            },
+            model_allowlist: ModelAllowlistPolicy {
+                allowed_active_prefixes: jmod.get("allowed_active_prefixes")?.as_str_vec()?,
+                formalization_manifests: manifests,
+                forbidden_agent_backends: jmod.get("forbidden_agent_backends")?.as_str_vec()?,
             },
             lattice_seam: LatticeSeamPolicy {
                 seed_hex: lat_seed_hex,
@@ -1605,7 +1622,7 @@ fn scan_cpp_source(src: &str, pol: &CppPolicy, rel_path: &str) -> (Vec<String>, 
 
 pub fn compute_lattice_seam_digest(seed: u64) -> (u64, u64, bool) {
     let mut state = seed;
-    let mut mixed: Vec<u64> = Vec::with_capacity(38);
+    let mut mixed: Vec<u64> = Vec::with_capacity(39);
     for a in 0u64..5 {
         for b in 0u64..5 {
             let prom = if b == a || b == a + 1 { 1u64 } else { 0u64 };
@@ -1620,7 +1637,7 @@ pub fn compute_lattice_seam_digest(seed: u64) -> (u64, u64, bool) {
             mixed.push(z ^ w);
         }
     }
-    for t in 0u64..13 {
+    for t in 0u64..14 {
         let w = 0x5452_4150_0000_0000 | (t << 8) | 1;
         state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = (state ^ (state >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
@@ -2069,6 +2086,124 @@ fn scan_threat_text(
 }
 
 // ---------------------------------------------------------------------------
+// S11_MODEL_ALLOWLIST Scanners (1-to-1 with tests/unsafe_audit.py)
+// ---------------------------------------------------------------------------
+
+fn is_allowed_active_model(name: &str, allowed_prefixes: &[String]) -> bool {
+    let t = name.trim();
+    !t.is_empty() && allowed_prefixes.iter().any(|p| t.starts_with(p.as_str()))
+}
+
+fn strip_yaml_quotes(val: &str) -> String {
+    let s = val.trim();
+    if s.len() >= 2
+        && ((s.starts_with('"') && s.ends_with('"')) || (s.starts_with('\'') && s.ends_with('\'')))
+    {
+        return s[1..s.len() - 1].trim().to_string();
+    }
+    s.to_string()
+}
+
+fn scan_yaml_models(text: &str, allowed_prefixes: &[String]) -> (Vec<String>, usize) {
+    let mut viols = Vec::new();
+    let mut model_count = 0usize;
+    let mut in_models = false;
+    let mut models_indent = 0usize;
+    for raw in text.lines() {
+        let stripped = raw.trim_start_matches(' ');
+        if stripped.is_empty() || stripped.starts_with('#') {
+            continue;
+        }
+        let indent = raw.len() - stripped.len();
+        if let Some(rest_raw) = stripped.strip_prefix("models:") {
+            let rest = rest_raw.trim();
+            if rest.starts_with('[') && rest.ends_with(']') {
+                let inner = &rest[1..rest.len() - 1];
+                for part in inner.split(',') {
+                    let item = strip_yaml_quotes(part);
+                    if !item.is_empty() {
+                        model_count += 1;
+                        if !is_allowed_active_model(&item, allowed_prefixes) {
+                            viols.push(format!("disallowed_model:{item}"));
+                        }
+                    }
+                }
+                in_models = false;
+            } else if rest.is_empty() {
+                in_models = true;
+                models_indent = indent;
+            } else {
+                let item = strip_yaml_quotes(rest);
+                if !item.is_empty() {
+                    model_count += 1;
+                    if !is_allowed_active_model(&item, allowed_prefixes) {
+                        viols.push(format!("disallowed_model:{item}"));
+                    }
+                }
+                in_models = false;
+            }
+        } else if in_models {
+            if indent <= models_indent || !stripped.starts_with("- ") {
+                in_models = false;
+            } else {
+                let item = strip_yaml_quotes(&stripped[2..]);
+                if !item.is_empty() {
+                    model_count += 1;
+                    if !is_allowed_active_model(&item, allowed_prefixes) {
+                        viols.push(format!("disallowed_model:{item}"));
+                    }
+                }
+            }
+        }
+    }
+    if model_count == 0 {
+        viols.push("missing:models_declaration".into());
+    }
+    (viols, model_count)
+}
+
+fn scan_mph_model_header(text: &str, allowed_prefixes: &[String]) -> (Vec<String>, usize) {
+    let mut viols = Vec::new();
+    let mut model_count = 0usize;
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with("--") {
+            continue;
+        }
+        if line.starts_with("model ") || line.starts_with("model\t") {
+            let rest = line[5..].trim();
+            if let Some(after_open) = rest.strip_prefix('"') {
+                if let Some(end) = after_open.find('"') {
+                    let val = &after_open[..end];
+                    model_count += 1;
+                    if !is_allowed_active_model(val, allowed_prefixes) {
+                        viols.push(format!("disallowed_mph_model:{val}"));
+                    }
+                } else {
+                    viols.push("malformed:mph_model_header".into());
+                }
+            } else {
+                viols.push("malformed:mph_model_header".into());
+            }
+        }
+    }
+    if model_count == 0 {
+        viols.push("missing:mph_model_header".into());
+    }
+    (viols, model_count)
+}
+
+fn scan_forbidden_agent_backends(text: &str, forbidden_backends: &[String]) -> Vec<String> {
+    let mut viols = Vec::new();
+    for tok in forbidden_backends {
+        if text.contains(tok.as_str()) {
+            viols.push(format!("forbidden_agent_backend:{tok}"));
+        }
+    }
+    viols
+}
+
+// ---------------------------------------------------------------------------
 // Aggregate Stats, Ledger Emitter & Full CI-16 Audit Runner
 // ---------------------------------------------------------------------------
 
@@ -2108,11 +2243,15 @@ struct AuditStats {
     th_viols: usize,
     lat_planes: usize,
     lat_viols: usize,
+    mod_manifests: usize,
+    mod_mph_files: usize,
+    mod_files_scanned: usize,
+    mod_viols: usize,
 }
 
 fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> String {
     let mut lines: Vec<String> = vec![
-        "# Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Security Lattice & Threat SWE-Sweep Ledger (`CI-16`)".into(),
+        "# Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist, Security Lattice & Threat SWE-Sweep Ledger (`CI-16`)".into(),
         "".into(),
         "> **Auto-generated from [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json)** by [`tests/unsafe_audit.py`](tests/unsafe_audit.py) and zero-crate Pure Rust [`tests/safety_rust/`](tests/safety_rust/), cross-checked against Lean 4.36.0 [`tests/safety_lean/`](tests/safety_lean/), dual-compiler C++20 [`tests/safety_cpp/safety_oracle.cpp`](tests/safety_cpp/safety_oracle.cpp), and Apache-2.0 [`lattice/`](lattice/). Do not hand-edit — regenerate via `--write-md` and verify byte-exact parity in `CI-16`.".into(),
         "".into(),
@@ -2126,7 +2265,7 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
             pol.lattice_seam.seed_hex
         ),
         "".into(),
-        "## 1. Seven-Plane Safety, Deprecation-as-CVE, Security Lattice & Threat Enforcement Matrix".into(),
+        "## 1. Seven-Plane Safety, Deprecation-as-CVE, Active Model Allowlist, Security Lattice & Threat Enforcement Matrix".into(),
         "".into(),
         "| Gate | Plane / Scope | Scope Audited | Compiler / Runtime Hard Lock | Static & Semantic Violations | Status |".into(),
         "| :--- | :--- | :--- | :--- | :---: | :---: |".into(),
@@ -2163,8 +2302,12 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
             st.th_files, st.th_viols
         ),
         format!(
-            "| `S10_LATTICE_SEAM` | 4-Plane Security Lattice Digest Parity (`L0`–`L4` + `13` Traps) | `{}` cross-plane oracle files (Lean 4.36.0, C++20, Apache-2.0 Rust, Python) | Bit-exact 38-record SplitMix64 + FNV-1a-64 lattice seal (`xor={}`, `fnv={}`) | `{}` | **PASS** |",
+            "| `S10_LATTICE_SEAM` | 4-Plane Security Lattice Digest Parity (`L0`–`L4` + `14` Traps) | `{}` cross-plane oracle files (Lean 4.36.0, C++20, Apache-2.0 Rust, Python) | Bit-exact 39-record SplitMix64 + FNV-1a-64 lattice seal (`xor={}`, `fnv={}`) | `{}` | **PASS** |",
             st.lat_planes, pol.lattice_seam.expected_xor_hex, pol.lattice_seam.expected_fnv_hex, st.lat_viols
+        ),
+        format!(
+            "| `S11_MODEL_ALLOWLIST` | Active Model Allowlist (`Gemini*` & First-Party `Morpheus*` Only) | `{}` `formalization.yaml` manifests + `{}` `.mph` proof modules + `{}` repo files | Only `Gemini*` and first-party `Morpheus*` active models permitted (`Morpheus-AutoProver-v0.1` + `Gemini 4 Neon`); zero external third-party agent CLIs/SDKs (`tauceti-fleet`, `claude-code`, `codex-cli`, `anthropic.Anthropic`, `openai.OpenAI`, `xai_sdk`); archived `[GB]`/`Epsilon` attribution read-only | `{}` | **PASS** |",
+            st.mod_manifests, st.mod_mph_files, st.mod_files_scanned, st.mod_viols
         ),
         "".into(),
         "## 2. Pointer-Origin & Quarantine Provenance (Why Every Remaining Boundary Exists & How Leakage Is Prevented)".into(),
@@ -2215,7 +2358,7 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
     }
     lines.extend([
         "".into(),
-        "## 3. Adversarial Negative Controls (`14/14` Verified Live)".into(),
+        "## 3. Adversarial Negative Controls (`15/15` Verified Live)".into(),
         "".into(),
         "- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, Edition 2021 downgrade, external crate dependency, and missing `[lints.rust]` forbid rules (plus clean string-literal negative control).".into(),
         "- `T2_LEAN`: Injects `@[implemented_by]`, `unsafe def`, `partial def`, and `axiom` (plus clean string-literal negative control).".into(),
@@ -2231,6 +2374,7 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
         "- `T12_CPP_POINTER_QUARANTINE`: Injects raw pointer parameters into zero-pointer `deterministic.hpp` and a `26`-pointer overflow (`> 25` ceiling) into `c_abi_shim.hpp` (plus clean `std::span` negative control).".into(),
         "- `T13_DEPRECATED_AS_CVE`: Injects PEP 594 `cgi`, `datetime.utcnow()`, `hashlib.sha1()`, unscoped `hashlib.md5()`, C++ `std::auto_ptr`/`std::random_shuffle`, and Java `ObjectInputStream`/`InitialContext` (plus clean `hashlib.sha256` and scoped Zenodo MD5 negative controls).".into(),
         "- `T14_BACKDOOR_SUPPRESSION`: Injects Rust `#[allow(deprecated)]`, Lean `set_option linter.deprecated false`/`warningAsError false`, and shell `::set-output`/`LD_PRELOAD`/`chmod +s` (plus clean `#![forbid(deprecated)]` negative control).".into(),
+        "- `T15_DISALLOWED_MODEL_BACKEND`: Injects disallowed external models (`Claude 3.7`, `Grok Bot`, `GPT-5`) in `formalization.yaml` and `.mph` headers plus forbidden third-party agent backends (`tauceti-fleet`, `claude-code`, `openai.OpenAI`), paired with clean `Gemini 4 Neon` and `Morpheus-AutoProver-v0.1` negative controls.".into(),
         "".into(),
     ]);
     lines.join("\n")
@@ -2693,7 +2837,76 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         lat_errs.iter().take(5).cloned().collect::<Vec<_>>().join("; ")
     };
 
-    // TRAPS_14 (identical 14/14 adversarial negative controls)
+    // S11_MODEL_ALLOWLIST (Active Model Allowlist: Gemini* & first-party Morpheus* only)
+    let mph_files: Vec<&String> = all_files.iter().filter(|f| f.ends_with(".mph")).collect();
+    let mut mod_errs: Vec<String> = Vec::new();
+    for mf in &pol.model_allowlist.formalization_manifests {
+        let mp = root.join(mf);
+        if !mp.is_file() {
+            mod_errs.push(format!("Missing formalization manifest {mf}"));
+            records.push(format!("S11_MODEL_ALLOWLIST|{mf}|manifest|1|0"));
+            continue;
+        }
+        let txt = fs::read_to_string(&mp).map_err(|e| format!("read {mf}: {e}"))?;
+        let (viols, mcnt) = scan_yaml_models(&txt, &pol.model_allowlist.allowed_active_prefixes);
+        records.push(format!("S11_MODEL_ALLOWLIST|{mf}|manifest|{}|{mcnt}", viols.len()));
+        for v in viols {
+            mod_errs.push(format!("{mf}: {v}"));
+        }
+    }
+    for mph in &mph_files {
+        let txt = fs::read_to_string(root.join(mph)).map_err(|e| format!("read {mph}: {e}"))?;
+        let (viols, mcnt) = scan_mph_model_header(&txt, &pol.model_allowlist.allowed_active_prefixes);
+        records.push(format!("S11_MODEL_ALLOWLIST|{mph}|mph_module|{}|{mcnt}", viols.len()));
+        for v in viols {
+            mod_errs.push(format!("{mph}: {v}"));
+        }
+    }
+    if mph_files.len() < 5 {
+        mod_errs.push(format!("Expected >= 5 .mph modules, found {}", mph_files.len()));
+    }
+    let mut mod_files_scanned = 0usize;
+    let mut mod_backend_hits = 0usize;
+    for rel in &all_files {
+        let low_rel = rel.to_lowercase();
+        if BINARY_EXTS.iter().any(|ext| low_rel.ends_with(ext))
+            || pol.threat.skip_token_scan_files.contains(rel.as_str())
+        {
+            continue;
+        }
+        let full = root.join(rel);
+        if !full.is_file() {
+            continue;
+        }
+        mod_files_scanned += 1;
+        if let Ok(bytes) = fs::read(&full) {
+            if let Ok(text) = String::from_utf8(bytes) {
+                let bviols = scan_forbidden_agent_backends(
+                    &text,
+                    &pol.model_allowlist.forbidden_agent_backends,
+                );
+                mod_backend_hits += bviols.len();
+                for v in bviols {
+                    mod_errs.push(format!("{rel}: {v}"));
+                }
+            }
+        }
+    }
+    records.push(format!(
+        "S11_MODEL_ALLOWLIST|backend_sweep|{mod_files_scanned}|{mod_backend_hits}"
+    ));
+    let ok_mod = mod_errs.is_empty();
+    let msg_mod = if ok_mod {
+        format!(
+            "{} formalization.yaml manifests + {} .mph modules + {mod_files_scanned} repo files verified (only Gemini* & first-party Morpheus* active models; 0 third-party agent backends)",
+            pol.model_allowlist.formalization_manifests.len(),
+            mph_files.len()
+        )
+    } else {
+        mod_errs.iter().take(5).cloned().collect::<Vec<_>>().join("; ")
+    };
+
+    // TRAPS_15 (identical 15/15 adversarial negative controls)
     let t1_ok = {
         let r_bad_src = "#[allow(unsafe_code)]\npub fn bad(x: u64) -> f64 { unsafe { std::mem::transmute(x) } }\n";
         let r_bad_man = "[package]\nname = \"bad\"\nedition = \"2021\"\n[dependencies]\nserde = \"1.0\"\n";
@@ -2804,6 +3017,24 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
             && scan_threat_text(".github/workflows/trap14.yml", sh_bkd_bad, &pol.threat, false).len() >= 2
             && scan_threat_text("tests/trap14_ok.rs", "#![forbid(unsafe_code)]\n#![forbid(deprecated)]\n", &pol.threat, false).is_empty()
     };
+    let t15_ok = {
+        let yaml_bad = "automation:\n  methods:\n    - method: \"agent\"\n      models: [\"Claude 3.7\", \"Grok Bot\"]\n";
+        let yaml_ok = "automation:\n  methods:\n    - method: \"agent\"\n      models: [\"Gemini 4 Neon\", \"Morpheus-AutoProver-v0.1\"]\n";
+        let mph_bad = "module Bad\nmodel \"GPT-5\"\nlevel L3_Kernel\n";
+        let mph_ok = "module Good\nmodel \"Morpheus-AutoProver-v0.1\"\nlevel L3_Kernel\n";
+        let bk_bad = "run: tauceti-fleet --agent claude-code && python3 -c 'import openai; openai.OpenAI()'\n";
+        let bk_ok = "run: cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test\n";
+        let (yb, _) = scan_yaml_models(yaml_bad, &pol.model_allowlist.allowed_active_prefixes);
+        let (yo, _) = scan_yaml_models(yaml_ok, &pol.model_allowlist.allowed_active_prefixes);
+        let (mb, _) = scan_mph_model_header(mph_bad, &pol.model_allowlist.allowed_active_prefixes);
+        let (mo, _) = scan_mph_model_header(mph_ok, &pol.model_allowlist.allowed_active_prefixes);
+        yb.len() == 2
+            && yo.is_empty()
+            && mb.len() == 1
+            && mo.is_empty()
+            && scan_forbidden_agent_backends(bk_bad, &pol.model_allowlist.forbidden_agent_backends).len() >= 3
+            && scan_forbidden_agent_backends(bk_ok, &pol.model_allowlist.forbidden_agent_backends).is_empty()
+    };
     let traps = [
         ("T1_RUST", t1_ok),
         ("T2_LEAN", t2_ok),
@@ -2819,6 +3050,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         ("T12_CPP_POINTER_QUARANTINE", t12_ok),
         ("T13_DEPRECATED_AS_CVE", t13_ok),
         ("T14_BACKDOOR_SUPPRESSION", t14_ok),
+        ("T15_DISALLOWED_MODEL_BACKEND", t15_ok),
     ];
     let mut missed_traps = Vec::new();
     for (tid, ok) in traps {
@@ -2829,7 +3061,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
     }
     let ok_t = missed_traps.is_empty();
     let msg_t = if ok_t {
-        "14/14 adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine/deprecation-as-CVE/backdoor-suppression)".into()
+        "15/15 adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine/deprecation-as-CVE/backdoor-suppression/model-allowlist)".into()
     } else {
         format!("Adversarial safety traps missed: {missed_traps:?}")
     };
@@ -2870,6 +3102,10 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         th_viols: th_errs.len(),
         lat_planes: pol.lattice_seam.planes.len(),
         lat_viols: lat_errs.len(),
+        mod_manifests: pol.model_allowlist.formalization_manifests.len(),
+        mod_mph_files: mph_files.len(),
+        mod_files_scanned,
+        mod_viols: mod_errs.len(),
     };
 
     let gates = vec![
@@ -2882,7 +3118,8 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         ("S7_SHELL".into(), ok_sh, msg_sh),
         ("S8_THREAT_SWEEP".into(), ok_th, msg_th),
         ("S10_LATTICE_SEAM".into(), ok_lat, msg_lat),
-        ("TRAPS_14".into(), ok_t, msg_t),
+        ("S11_MODEL_ALLOWLIST".into(), ok_mod, msg_mod),
+        ("TRAPS_15".into(), ok_t, msg_t),
     ];
 
     Ok((gates, records, stats))
@@ -2957,10 +3194,11 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
         }
     };
 
-    // Insert S9_LEDGER_PARITY right before S10_LATTICE_SEAM and TRAPS_14 to match Python ordering
-    if let (Some(traps_entry), Some(lat_entry)) = (gates.pop(), gates.pop()) {
+    // Insert S9_LEDGER_PARITY right before S10_LATTICE_SEAM, S11_MODEL_ALLOWLIST, and TRAPS_15 to match Python ordering
+    if let (Some(traps_entry), Some(mod_entry), Some(lat_entry)) = (gates.pop(), gates.pop(), gates.pop()) {
         gates.push(("S9_LEDGER_PARITY".into(), ok_m, msg_m));
         gates.push(lat_entry);
+        gates.push(mod_entry);
         gates.push(traps_entry);
     } else {
         gates.push(("S9_LEDGER_PARITY".into(), ok_m, msg_m));
@@ -2977,7 +3215,7 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
     let all_ok = failed.is_empty() && order_inv;
     let summary = if all_ok {
         format!(
-            "7-plane zero-unsafe + deprecation-as-CVE + security lattice + threat sweep verified (Rust={}c/{}f, Lean={}p/{}f, Py={}f, C++20={}zp+{}q, Swift={}p+{}ffi, Java21={}f, Shell={}f/{}b, Sweep={}f; 14/14 traps; {} records; xor=0x{:016x} fnv=0x{:016x})",
+            "7-plane zero-unsafe + deprecation-as-CVE + model allowlist + security lattice + threat sweep verified (Rust={}c/{}f, Lean={}p/{}f, Py={}f, C++20={}zp+{}q, Swift={}p+{}ffi, Java21={}f, Shell={}f/{}b, Sweep={}f, Models={}y+{}mph; 15/15 traps; {} records; xor=0x{:016x} fnv=0x{:016x})",
             stats.r_crates,
             stats.r_files,
             stats.l_projects,
@@ -2991,6 +3229,8 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
             stats.sh_files,
             stats.sh_blocks,
             stats.th_files,
+            stats.mod_manifests,
+            stats.mod_mph_files,
             records.len(),
             xor_d,
             fnv_d
