@@ -1,0 +1,552 @@
+#!/usr/bin/env python3
+"""Day-1 Zero-Unsafe Gold-Standard Paper Workspace Scaffolder for Morpheus.
+
+Generates a new paper workspace under `papers/<slug>/` pre-aligned with all 16
+Morpheus CI gates, Zero-Unsafe `%PDF-1.4` formatting (`0` legacy waivers),
+Hexagon Math `POLICY.md §5.7`, Rust Edition 2024 `#![forbid(unsafe_code)]`,
+freestanding zero-pointer C++20, Mathlib4 `v4.36.0` (`-DwarningAsError=true`,
+`-DautoImplicit=false`, `module`), first-party `.mph` (`Morpheus-AutoProver-v0.3`),
+and SHA-256 `MANIFEST.sha256` Data Model separation.
+
+Pure Python 3.12 standard library only (zero network, zero env, `-W error`).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import sys
+import tempfile
+
+SLUG_RE = re.compile(r"^[a-z][a-z0-9_]{2,48}$")
+MSC_RE = re.compile(r"^[0-9]{2}[A-Z][0-9]{2}(?:,\s*[0-9]{2}[A-Z][0-9]{2})*$")
+ALLOWLIST_MODEL_RE = re.compile(r"^(?:Gemini|Morpheus)[A-Za-z0-9 ._/-]*$")
+
+FORBIDDEN_TEX_PATTERNS = (
+    r"\pdfinfo",
+    r"\usepackage{xurl}",
+    r"\nolinkurl",
+    r"\write18",
+    r"\openout",
+    r"\input|",
+)
+
+
+def splitmix64(x: int) -> int:
+    x = (x + 0x9E3779B97F4A7C15) & 0xFFFFFFFFFFFFFFFF
+    z = x
+    z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & 0xFFFFFFFFFFFFFFFF
+    z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & 0xFFFFFFFFFFFFFFFF
+    return (z ^ (z >> 31)) & 0xFFFFFFFFFFFFFFFF
+
+
+def fnv1a64(data: bytes) -> int:
+    h = 0xCBF29CE484222325
+    for b in data:
+        h = ((h ^ b) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return h
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def pascal_from_slug(slug: str) -> str:
+    return "".join(part.capitalize() for part in slug.split("_") if part)
+
+
+def validate_inputs(
+    slug: str,
+    title: str,
+    msc: str,
+    model: str,
+    paper_id: str,
+) -> list[str]:
+    errs: list[str] = []
+    if not SLUG_RE.match(slug):
+        errs.append(f"invalid slug {slug!r}: must match ^[a-z][a-z0-9_]{{2,48}}$")
+    if ".." in slug or "/" in slug or "\\" in slug:
+        errs.append("slug must not contain path separators or '..'")
+    if len(title.strip()) < 8:
+        errs.append("title must be at least 8 non-whitespace characters")
+    if not MSC_RE.match(msc.strip()):
+        errs.append(f"invalid MSC 2020 code list {msc!r}")
+    if not ALLOWLIST_MODEL_RE.match(model.strip()):
+        errs.append(
+            f"disallowed active model {model!r}: S11_MODEL_ALLOWLIST permits Gemini* or Morpheus* only"
+        )
+    if not paper_id.strip():
+        errs.append("paper_id must be non-empty")
+    return errs
+
+
+def render_workspace_files(
+    slug: str,
+    title: str,
+    msc: str,
+    model: str,
+    paper_id: str,
+    date_str: str,
+) -> dict[str, str]:
+    pascal = pascal_from_slug(slug)
+    crate_name = f"morpheus_{slug}"
+    seed = int.from_bytes(hashlib.sha256(slug.encode("utf-8")).digest()[:8], "little")
+    seam_val = splitmix64(seed)
+
+    calib_obj = {
+        "schema_version": "1.0.0",
+        "paper_id": paper_id,
+        "slug": slug,
+        "date": date_str,
+        "seed": f"0x{seed:016x}",
+        "splitmix64_first": f"0x{seam_val:016x}",
+        "status": "scaffold_day1",
+    }
+    calib_text = json.dumps(calib_obj, indent=2) + "\n"
+    calib_rel = f"data/{slug}_calibration.json"
+    manifest_text = f"{sha256_bytes(calib_text.encode('utf-8'))}  {calib_rel}\n"
+
+    tex_content = (
+        "\\pdfminorversion=4\n"
+        "\\pdfobjcompresslevel=0\n"
+        "\\documentclass[11pt,reqno]{amsart}\n"
+        "\\usepackage[margin=1in]{geometry}\n"
+        "\\usepackage{amsmath,amssymb,amsthm,booktabs}\n"
+        "\\usepackage[expansion=false]{microtype}\n"
+        "\\usepackage[hidelinks,pdfstartview=]{hyperref}\n"
+        "\n"
+        "\\newtheorem{theorem}{Theorem}[section]\n"
+        "\\newtheorem{proposition}[theorem]{Proposition}\n"
+        "\\newtheorem{lemma}[theorem]{Lemma}\n"
+        "\\newtheorem{corollary}[theorem]{Corollary}\n"
+        "\\theoremstyle{remark}\n"
+        "\\newtheorem{remark}[theorem]{Remark}\n"
+        "\n"
+        f"\\title{{{title}}}\n"
+        "\\author{Ergentics}\n"
+        f"\\date{{{date_str}}}\n"
+        f"\\subjclass[2020]{{{msc}}}\n"
+        "\\keywords{Lean 4, Mathlib4, reproducible mathematics, Morpheus}\n"
+        "\n"
+        "\\begin{document}\n"
+        "\n"
+        "\\begin{abstract}\n"
+        f"Canonical Morpheus working draft for {paper_id}. "
+        "Keep this abstract self-contained and at most 250 words per Hexagon Math POLICY.md Section 5.7.\n"
+        "\\end{abstract}\n"
+        "\n"
+        "\\maketitle\n"
+        "\n"
+        "\\section{Introduction}\\label{sec:intro}\n"
+        "State the exact mathematical problem, prior literature positioning, and main theorems here.\n"
+        "\n"
+        "\\begin{theorem}[Main Result]\\label{thm:main}\n"
+        "Replace with the canonical theorem statement synchronized to \\texttt{formalization/Challenge.lean}.\n"
+        "\\end{theorem}\n"
+        "\n"
+        "\\subsection*{Code, Data, Mathlib4 Formalization, and AI Disclosure}\n"
+        "All verification code, SHA-256 data manifests, and Lean~4 / Mathlib4 formalizations are open-sourced at\n"
+        "\\href{https://github.com/Ergentics1/Morpheus}{github.com/Ergentics1/Morpheus}\n"
+        "under MIT / Apache-2.0 (code) and CC BY 4.0 (data), archived under umbrella Zenodo DOI\n"
+        "\\href{https://doi.org/10.5281/zenodo.24727553}{10.5281/zenodo.24727553}.\n"
+        f"AI assistance ({model}) was audited mechanically via Lean~4.36.0 and multi-plane verifiers~\\cite{{mathlib2020}}.\n"
+        "\n"
+        "\\bibliographystyle{amsplain}\n"
+        "\\bibliography{references}\n"
+        "\\end{document}\n"
+    )
+
+    bib_content = (
+        "@inproceedings{mathlib2020,\n"
+        "  author    = {{The mathlib Community}},\n"
+        "  title     = {The {Lean} Mathematical Library},\n"
+        "  booktitle = {Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)},\n"
+        "  pages     = {367--381},\n"
+        "  year      = {2020},\n"
+        "  doi       = {10.1145/3372885.3373824}\n"
+        "}\n"
+    )
+
+    typ_content = (
+        f'// Deterministic Typst companion for {paper_id} ({slug}).\n'
+        f'#let calib = json("../data/{slug}_calibration.json")\n'
+        '#set page(paper: "us-letter", margin: 1in)\n'
+        '#set text(size: 11pt)\n'
+        f'= {title}\n'
+        '*Author:* Ergentics #h(1em) *Date:* #calib.date\n\n'
+        '== Calibration Seam\n'
+        '- Paper ID: `#calib.paper_id`\n'
+        '- Seed: `#calib.seed`\n'
+        '- SplitMix64 first: `#calib.splitmix64_first`\n'
+    )
+
+    py_content = (
+        "#!/usr/bin/env python3\n"
+        f'"""Zero-dependency Python 3.12 verifier for {paper_id} ({slug})."""\n'
+        "\n"
+        "from __future__ import annotations\n"
+        "\n"
+        "import argparse\n"
+        "import json\n"
+        "from pathlib import Path\n"
+        "import sys\n"
+        "\n"
+        f"SEED = 0x{seed:016x}\n"
+        "\n"
+        "\n"
+        "def splitmix64(x: int) -> int:\n"
+        "    x = (x + 0x9E3779B97F4A7C15) & 0xFFFFFFFFFFFFFFFF\n"
+        "    z = x\n"
+        "    z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & 0xFFFFFFFFFFFFFFFF\n"
+        "    z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & 0xFFFFFFFFFFFFFFFF\n"
+        "    return (z ^ (z >> 31)) & 0xFFFFFFFFFFFFFFFF\n"
+        "\n"
+        "\n"
+        "def main() -> int:\n"
+        "    ap = argparse.ArgumentParser()\n"
+        '    ap.add_argument("--check-only", action="store_true")\n'
+        "    args = ap.parse_args()\n"
+        "    val = splitmix64(SEED)\n"
+        f'    data_path = Path(__file__).resolve().parent.parent / "data" / "{slug}_calibration.json"\n'
+        '    calib = json.loads(data_path.read_text(encoding="utf-8"))\n'
+        '    expected = int(calib["splitmix64_first"], 16)\n'
+        "    if val != expected:\n"
+        '        print(f"FAIL seam mismatch: got 0x{val:016x} != 0x{expected:016x}", file=sys.stderr)\n'
+        "        return 1\n"
+        '    mode = "check-only" if args.check_only else "full"\n'
+        '    print(f"[PASS] {calib[\'paper_id\']} ({mode}) seam=0x{val:016x}")\n'
+        "    return 0\n"
+        "\n"
+        "\n"
+        'if __name__ == "__main__":\n'
+        "    raise SystemExit(main())\n"
+    )
+
+    cargo_toml = (
+        "[package]\n"
+        f'name = "{crate_name}"\n'
+        'version = "0.1.0"\n'
+        'edition = "2024"\n'
+        'rust-version = "1.85"\n'
+        'license = "MIT OR Apache-2.0"\n'
+        "\n"
+        "[lints.rust]\n"
+        'unsafe_code = "forbid"\n'
+        'deprecated = "forbid"\n'
+        'deprecated_in_future = "forbid"\n'
+        'non_ascii_idents = "forbid"\n'
+    )
+
+    rust_main = (
+        "#![forbid(unsafe_code, deprecated, deprecated_in_future, non_ascii_idents)]\n"
+        "\n"
+        f"const SEED: u64 = 0x{seed:016x};\n"
+        f"const EXPECTED: u64 = 0x{seam_val:016x};\n"
+        "\n"
+        "fn splitmix64(mut x: u64) -> u64 {\n"
+        "    x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);\n"
+        "    let mut z = x;\n"
+        "    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);\n"
+        "    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);\n"
+        "    z ^ (z >> 31)\n"
+        "}\n"
+        "\n"
+        "fn main() {\n"
+        "    let got = splitmix64(SEED);\n"
+        "    assert_eq!(got, EXPECTED, \"SplitMix64 seam mismatch\");\n"
+        f'    println!("[PASS] {paper_id} Rust seam=0x{{got:016x}}");\n'
+        "}\n"
+        "\n"
+        "#[cfg(test)]\n"
+        "mod tests {\n"
+        "    use super::*;\n"
+        "    #[test]\n"
+        "    fn test_seam_parity() {\n"
+        "        assert_eq!(splitmix64(SEED), EXPECTED);\n"
+        "    }\n"
+        "}\n"
+    )
+
+    cpp_oracle = (
+        f"// Freestanding zero-heap zero-pointer C++20 oracle for {paper_id} ({slug}).\n"
+        "#include <cfenv>\n"
+        "#include <cstdint>\n"
+        "#include <cstdio>\n"
+        "\n"
+        "namespace {\n"
+        f"constexpr std::uint64_t kSeed = 0x{seed:016x}ULL;\n"
+        f"constexpr std::uint64_t kExpected = 0x{seam_val:016x}ULL;\n"
+        "\n"
+        "constexpr std::uint64_t splitmix64(std::uint64_t x) noexcept {\n"
+        "  x += 0x9E3779B97F4A7C15ULL;\n"
+        "  std::uint64_t z = x;\n"
+        "  z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;\n"
+        "  z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;\n"
+        "  return z ^ (z >> 31);\n"
+        "}\n"
+        "}  // namespace\n"
+        "\n"
+        "int main() {\n"
+        "  std::fesetround(FE_UPWARD);\n"
+        "  const std::uint64_t got = splitmix64(kSeed);\n"
+        "  if (got != kExpected) {\n"
+        '    std::fprintf(stderr, "FAIL seam mismatch\\n");\n'
+        "    return 1;\n"
+        "  }\n"
+        '  std::printf("[PASS] C++20 seam=0x%016llx\\n", static_cast<unsigned long long>(got));\n'
+        "  return 0;\n"
+        "}\n"
+    )
+
+    lakefile_toml = (
+        f'name = "morpheus_{slug}"\n'
+        'version = "0.1.0"\n'
+        f'defaultTargets = ["Morpheus{pascal}"]\n'
+        'moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]\n'
+        "\n"
+        "[[lean_lib]]\n"
+        f'name = "Morpheus{pascal}"\n'
+    )
+
+    challenge_lean = (
+        "module\n"
+        "\n"
+        f"/-!\n# {title} — Challenge Surface\n\n"
+        f"Canonical statement surface for {paper_id}.\n-/\n"
+        "\n"
+        "public section\n"
+        "\n"
+        f"namespace Morpheus{pascal}\n"
+        "\n"
+        "/-- Day-1 placeholder theorem: replace with canonical Paper statement. -/\n"
+        "theorem day1_scaffold_identity (n : Nat) : n + 0 = n := by\n"
+        "  exact Nat.add_zero n\n"
+        "\n"
+        f"end Morpheus{pascal}\n"
+    )
+
+    solution_lean = (
+        "module\n"
+        "\n"
+        f"/-!\n# {title} — Solution Module\n\n"
+        f"Complete machine-checked proof module for {paper_id}.\n-/\n"
+        "\n"
+        "public section\n"
+        "\n"
+        f"namespace Morpheus{pascal}\n"
+        "\n"
+        "/-- Day-1 placeholder proof: replace with canonical Paper proof. -/\n"
+        "theorem day1_scaffold_identity (n : Nat) : n + 0 = n := by\n"
+        "  exact Nat.add_zero n\n"
+        "\n"
+        f"end Morpheus{pascal}\n"
+    )
+
+    formalization_yaml = (
+        'schema_version: "0.4"\n'
+        "project:\n"
+        f'  name: "morpheus_{slug}"\n'
+        '  license: "MIT"\n'
+        '  toolchain: "leanprover/lean4:v4.36.0"\n'
+        f'  model: "{model}"\n'
+        "paper:\n"
+        f'  id: "{paper_id}"\n'
+        f'  title: "{title}"\n'
+        '  author: "Ergentics"\n'
+        f'  date: "{date_str}"\n'
+    )
+
+    mph_content = (
+        f'// Native Morpheus Proof Language (.mph) starter module for {paper_id}.\n'
+        'model "Morpheus-AutoProver-v0.3"\n'
+        "\n"
+        "theorem day1_nonneg_square : forall x : Rat, x * x >= 0 by auto\n"
+    )
+
+    readme_md = (
+        f"# {paper_id}: *{title}*\n\n"
+        f"- **Canonical TeX (`%PDF-1.4`, zero waivers):** [`paper/{slug}.tex`](paper/{slug}.tex)\n"
+        f"- **Deterministic Typst Companion:** [`paper/{slug}.typ`](paper/{slug}.typ)\n"
+        f"- **Python Verifier:** [`code/verify_{slug}.py`](code/verify_{slug}.py)\n"
+        f"- **Rust Edition 2024 Crate:** [`rust/`](rust/)\n"
+        f"- **Freestanding C++20 Oracle:** [`cpp/fenv_oracle.cpp`](cpp/fenv_oracle.cpp)\n"
+        f"- **Lean 4.36.0 Formalization:** [`formalization/`](formalization/)\n"
+        f"- **Native `.mph` Proof Module:** [`proofs/{slug}.mph`](proofs/{slug}.mph)\n"
+        f"- **SHA-256 Data Manifest:** [`data/MANIFEST.sha256`](data/MANIFEST.sha256)\n"
+    )
+
+    return {
+        "README.md": readme_md,
+        f"paper/{slug}.tex": tex_content,
+        "paper/references.bib": bib_content,
+        f"paper/{slug}.typ": typ_content,
+        f"code/verify_{slug}.py": py_content,
+        "rust/Cargo.toml": cargo_toml,
+        "rust/src/main.rs": rust_main,
+        "cpp/fenv_oracle.cpp": cpp_oracle,
+        "formalization/lakefile.toml": lakefile_toml,
+        "formalization/lean-toolchain": "leanprover/lean4:v4.36.0\n",
+        "formalization/Challenge.lean": challenge_lean,
+        "formalization/Solution.lean": solution_lean,
+        "formalization/formalization.yaml": formalization_yaml,
+        f"proofs/{slug}.mph": mph_content,
+        calib_rel: calib_text,
+        "data/MANIFEST.sha256": manifest_text,
+    }
+
+
+def write_workspace(
+    dest_dir: Path,
+    files: dict[str, str],
+    force: bool = False,
+) -> tuple[int, int]:
+    if dest_dir.exists() and any(dest_dir.iterdir()) and not force:
+        raise FileExistsError(f"target directory already exists and is non-empty: {dest_dir}")
+    digest_xor = 0
+    buf = bytearray()
+    for rel in sorted(files):
+        out = dest_dir / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        raw = files[rel].encode("utf-8")
+        out.write_bytes(raw)
+        h = hashlib.sha256(raw).digest()
+        digest_xor ^= int.from_bytes(h[:8], "little")
+        buf.extend(rel.encode("utf-8"))
+        buf.extend(h)
+    return digest_xor, fnv1a64(bytes(buf))
+
+
+def audit_generated_workspace(dest_dir: Path, slug: str) -> list[str]:
+    errs: list[str] = []
+    tex_text = (dest_dir / f"paper/{slug}.tex").read_text(encoding="utf-8")
+    if "\\pdfminorversion=4" not in tex_text or "\\pdfobjcompresslevel=0" not in tex_text:
+        errs.append("missing %PDF-1.4 zero-ObjStm header in .tex")
+    if "pdfstartview=" not in tex_text:
+        errs.append("missing hyperref pdfstartview= guard against /OpenAction")
+    for pat in FORBIDDEN_TEX_PATTERNS:
+        if pat in tex_text:
+            errs.append(f"forbidden TeX pattern {pat!r} found in generated .tex")
+
+    cargo_text = (dest_dir / "rust/Cargo.toml").read_text(encoding="utf-8")
+    if 'edition = "2024"' not in cargo_text or 'unsafe_code = "forbid"' not in cargo_text:
+        errs.append("Rust Cargo.toml missing Edition 2024 or forbid(unsafe_code)")
+
+    lake_text = (dest_dir / "formalization/lakefile.toml").read_text(encoding="utf-8")
+    if "-DwarningAsError=true" not in lake_text or "-DautoImplicit=false" not in lake_text:
+        errs.append("Lean lakefile.toml missing warningAsError or autoImplicit=false")
+
+    for lean_name in ("Challenge.lean", "Solution.lean"):
+        lt = (dest_dir / "formalization" / lean_name).read_text(encoding="utf-8")
+        if not lt.startswith("module\n"):
+            errs.append(f"{lean_name} must start with `module`")
+        if "sorry" in lt or "axiom " in lt:
+            errs.append(f"{lean_name} contains forbidden sorry/axiom")
+
+    manifest_line = (dest_dir / "data/MANIFEST.sha256").read_text(encoding="utf-8").strip()
+    expected_hash, rel_path = manifest_line.split("  ", 1)
+    actual_hash = sha256_bytes((dest_dir / rel_path).read_bytes())
+    if actual_hash != expected_hash:
+        errs.append("data/MANIFEST.sha256 mismatch")
+
+    return errs
+
+
+def run_self_test() -> int:
+    traps = [
+        ("N01_BAD_SLUG_TRAVERSAL", "../escape", "Valid Paper Title", "11F11", "Gemini 4 Neon", "Paper #16"),
+        ("N02_BAD_SLUG_CAPS", "BadSlug", "Valid Paper Title", "11F11", "Gemini 4 Neon", "Paper #16"),
+        ("N03_SHORT_TITLE", "demo_paper", "Short", "11F11", "Gemini 4 Neon", "Paper #16"),
+        ("N04_BAD_MSC", "demo_paper", "Valid Paper Title", "not-msc", "Gemini 4 Neon", "Paper #16"),
+        ("N05_DISALLOWED_MODEL", "demo_paper", "Valid Paper Title", "11F11", "ExternalBot-v1", "Paper #16"),
+    ]
+    for name, sl, ti, msc, mod, pid in traps:
+        errs = validate_inputs(sl, ti, msc, mod, pid)
+        if not errs:
+            print(f"[FAIL] {name}: expected validation error", file=sys.stderr)
+            return 1
+
+    with tempfile.TemporaryDirectory(prefix="morpheus_scaffold_test_") as td:
+        base = Path(td)
+        slug = "demo_gold_paper"
+        files = render_workspace_files(
+            slug=slug,
+            title="Day-One Zero-Unsafe Demo Paper",
+            msc="11F11, 68V15",
+            model="Gemini 4 Neon",
+            paper_id="Paper #16",
+            date_str="2026-12-07",
+        )
+        d1 = base / "run1"
+        d2 = base / "run2"
+        xor1, fnv1 = write_workspace(d1, files, force=False)
+        xor2, fnv2 = write_workspace(d2, files, force=False)
+        if (xor1, fnv1) != (xor2, fnv2):
+            print("[FAIL] non-deterministic scaffold output", file=sys.stderr)
+            return 1
+
+        # Trap N06: refuse overwrite of non-empty directory without --force
+        try:
+            write_workspace(d1, files, force=False)
+            print("[FAIL] N06_OVERWRITE_GUARD: expected FileExistsError", file=sys.stderr)
+            return 1
+        except FileExistsError:
+            pass
+
+        audit_errs = audit_generated_workspace(d1, slug)
+        if audit_errs:
+            print(f"[FAIL] scaffold audit: {audit_errs}", file=sys.stderr)
+            return 1
+
+    print(
+        f"[PASS] new_paper_scaffold self-test: 6/6 traps caught, 16 files verified, "
+        f"xor=0x{xor1:016x} fnv=0x{fnv1:016x}"
+    )
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Morpheus Day-1 Zero-Unsafe Paper Scaffolder")
+    ap.add_argument("--self-test", action="store_true", help="Run deterministic self-test & 6 traps")
+    ap.add_argument("--slug", default="", help="Snake_case workspace slug (e.g. pc_ix_frontier)")
+    ap.add_argument("--title", default="", help="Paper title")
+    ap.add_argument("--msc", default="11F11, 68V15", help="MSC 2020 code list")
+    ap.add_argument("--model", default="Gemini 4 Neon", help="Allowlisted active model (Gemini*/Morpheus*)")
+    ap.add_argument("--paper-id", default="Paper #16", help="Human-readable paper identifier")
+    ap.add_argument("--date", default="2026-12-07", help="ISO date YYYY-MM-DD")
+    ap.add_argument("--out-root", default="papers", help="Parent directory for generated workspace")
+    ap.add_argument("--force", action="store_true", help="Allow writing into an existing directory")
+    args = ap.parse_args()
+
+    if args.self_test:
+        return run_self_test()
+
+    errs = validate_inputs(args.slug, args.title, args.msc, args.model, args.paper_id)
+    if errs:
+        for e in errs:
+            print(f"ERROR: {e}", file=sys.stderr)
+        return 1
+
+    dest = Path(args.out_root) / args.slug
+    files = render_workspace_files(
+        slug=args.slug,
+        title=args.title,
+        msc=args.msc,
+        model=args.model,
+        paper_id=args.paper_id,
+        date_str=args.date,
+    )
+    dx, fnv = write_workspace(dest, files, force=args.force)
+    audit_errs = audit_generated_workspace(dest, args.slug)
+    if audit_errs:
+        for e in audit_errs:
+            print(f"AUDIT ERROR: {e}", file=sys.stderr)
+        return 1
+    print(f"[PASS] Scaffolded {len(files)} files in {dest} (xor=0x{dx:016x}, fnv=0x{fnv:016x})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

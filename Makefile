@@ -3,7 +3,7 @@ PAPER   := prime-cadences
 PY      ?= python3
 LATEXMK ?= latexmk
 
-.PHONY: all pdf arxiv audit figures morpheus morpheus-bench lattice verify-ci clean distclean
+.PHONY: all pdf arxiv audit figures morpheus morpheus-bench lattice verify-ci paper-preflight clean distclean
 
 all: pdf
 
@@ -51,8 +51,21 @@ verify-ci:
 	$(PY) -W error tests/content_integrity_audit.py
 	$(PY) -W error tests/unsafe_audit.py --self-test
 	$(PY) -W error tests/pr_bot.py --self-test
+	$(PY) -W error tests/new_paper_scaffold.py --self-test
 	$(PY) -W error tests/build_hexagon_bundles.py --self-test
 	$(PY) -W error tests/zenodo_paper_publisher.py --self-test
+
+# Read-only pre-submission preflight for a paper workspace (Code Model only; zero Data Model mutation).
+# Usage: make paper-preflight PAPER_DIR=papers/horizon_synthesis/piece1_propulsion_hardware
+PAPER_DIR ?= papers/horizon_synthesis/piece1_propulsion_hardware
+paper-preflight:
+	$(PY) -W error tests/content_integrity_audit.py
+	$(PY) -W error tests/unsafe_audit.py --self-test
+	$(PY) -W error tests/build_hexagon_bundles.py --self-test
+	$(PY) -W error tests/palomar_audit.py --self-test
+	$(PY) -W error tests/formalization_audit.py --self-test
+	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" \
+	  cargo run --release --manifest-path lattice/Cargo.toml -- --attest-paper $(PAPER_DIR)
 
 # Regenerate the vector figures in paper/figures/.
 figures:
