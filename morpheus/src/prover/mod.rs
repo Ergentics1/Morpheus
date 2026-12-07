@@ -141,7 +141,7 @@ fn negate_rel(op: RelOp) -> RelOp {
     }
 }
 
-/// Primary multi-strategy auto-prover portfolio (`Morpheus-AutoProver-v0.2`).
+/// Primary multi-strategy auto-prover portfolio (`Morpheus-AutoProver-v0.3`).
 pub fn synthesize_plan(prop: &PropExpr, env: &Env, refuted: bool) -> Result<AutoPlan, String> {
     match prop {
         PropExpr::Coprime(a_e, b_e) => {
@@ -184,7 +184,7 @@ pub fn synthesize_plan(prop: &PropExpr, env: &Env, refuted: bool) -> Result<Auto
                 }
                 // Adaptive interval precision refinement when `sqrt_iv` needs tighter brackets!
                 if contains_sqrt_iv(lhs_e) || contains_sqrt_iv(rhs_e) {
-                    for iters in [4usize, 6, 8, 10, 12] {
+                    for iters in [4usize, 6, 8, 10, 12, 14] {
                         let li2 = eval_with_sqrt_iters(lhs_e, env, iters)?.as_iv()?;
                         let ri2 = eval_with_sqrt_iters(rhs_e, env, iters)?.as_iv()?;
                         if check_iv_rel(eff_op, &li2, &ri2) {
@@ -461,6 +461,7 @@ fn synthesize_forall(
             &lowered_hyps,
             &goal_poly,
             goal_is_strict,
+            refuted,
         )? {
             SosOutcome::Proved(cert) => {
                 if refuted {

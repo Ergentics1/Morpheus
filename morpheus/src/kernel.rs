@@ -4,8 +4,8 @@
 
 use crate::agent::{FIRST_PARTY_PROVER_MODEL, is_allowed_model, synthesize_plan};
 use crate::lang::{
-    Decl, Domain, Env, Expr, LatticeLevel, Module, PropExpr, RelOp, Tactic, Value, eval_expr,
-    expr_to_mpoly, parse_module,
+    BinOp, Decl, Domain, Env, Expr, LatticeLevel, Module, PropExpr, RelOp, Tactic, Value,
+    eval_expr, expr_to_mpoly, parse_module,
 };
 use crate::math::{BigInt, BigRat, HermiteCert, Interval, LdlCert, MPoly, Poly, RatMatrix, SturmCert};
 use crate::prover::AutoPlan;
@@ -15,6 +15,33 @@ use crate::prover::number_theory::{BezoutCert, IrrationalSqrtCert};
 use crate::prover::sos::{SosCert, SosCertKind, SosTerm, lower_poly_hyp_or_goal};
 use std::collections::BTreeSet;
 use std::path::Path;
+
+#[derive(Clone, Debug)]
+pub enum CounterexampleProp {
+    /// Polynomial hypotheses `(H_i, op_i)` (`H_i(x) op_i 0`) implying `(G, op_g)` (`G(x) op_g 0`).
+    PolyRel {
+        hyps: Vec<(MPoly, RelOp)>,
+        goal_poly: MPoly,
+        goal_op: RelOp,
+    },
+    /// Universal modular divisibility `forall var_name : Nat, modulus | target_expr`.
+    ModDiv {
+        var_name: String,
+        target_expr: Expr,
+        modulus: BigInt,
+    },
+    /// Universal coprimality `forall var_name, coprime(a_poly, b_poly)` refuted by `common_div > 1`.
+    Coprime {
+        var_name: String,
+        a_poly: Poly,
+        b_poly: Poly,
+        common_div: BigInt,
+    },
+    /// Fallback metadata when proposition does not lower to the structured forms above.
+    Generic {
+        summary: String,
+    },
+}
 
 #[derive(Clone, Debug)]
 pub enum ProofWitness {
@@ -122,6 +149,7 @@ pub enum ProofWitness {
         vars: Vec<String>,
         domain: Domain,
         point: Vec<BigRat>,
+        prop: CounterexampleProp,
         summary_eq: String,
     },
 }
@@ -1400,6 +1428,71 @@ fn verify_auto_plan(
                 .map(|(v, x)| format!("{v}={x}"))
                 .collect();
             let summary_eq = assign.join(", ");
+            let ce_prop = (|| -> Option<CounterexampleProp> {
+                if let PropExpr::Rel(goal_op, gl, gr) = body.as_ref() {
+                    let g_lhs = expr_to_mpoly(gl, &vars, env).ok()?;
+                    let g_rhs = expr_to_mpoly(gr, &vars, env).ok()?;
+                    let goal_poly = g_lhs.sub(&g_rhs);
+                    let mut ce_hyps = Vec::with_capacity(hyps.len());
+                    for h in hyps {
+                        let PropExpr::Rel(hop, hl, hr) = h else {
+                            return None;
+                        };
+                        let h_lhs = expr_to_mpoly(hl, &vars, env).ok()?;
+                        let h_rhs = expr_to_mpoly(hr, &vars, env).ok()?;
+                        ce_hyps.push((h_lhs.sub(&h_rhs), *hop));
+                    }
+                    return Some(CounterexampleProp::PolyRel {
+                        hyps: ce_hyps,
+                        goal_poly,
+                        goal_op: *goal_op,
+                    });
+                }
+                if hyps.is_empty() && vars.len() == 1 {
+                    match body.as_ref() {
+                        PropExpr::Dvd(m_e, t_e) => {
+                            let modulus = eval_expr(m_e, env).ok()?.as_int().ok()?;
+                            return Some(CounterexampleProp::ModDiv {
+                                var_name: vars[0].clone(),
+                                target_expr: t_e.clone(),
+                                modulus,
+                            });
+                        }
+                        PropExpr::Congruent(a_e, b_e, m_e) => {
+                            let modulus = eval_expr(m_e, env).ok()?.as_int().ok()?;
+                            return Some(CounterexampleProp::ModDiv {
+                                var_name: vars[0].clone(),
+                                target_expr: Expr::Bin(
+                                    BinOp::Sub,
+                                    Box::new(a_e.clone()),
+                                    Box::new(b_e.clone()),
+                                ),
+                                modulus,
+                            });
+                        }
+                        PropExpr::Coprime(a_e, b_e) => {
+                            let a_poly = expr_to_mpoly(a_e, &vars, env).ok()?.to_univariate().ok()?;
+                            let b_poly = expr_to_mpoly(b_e, &vars, env).ok()?.to_univariate().ok()?;
+                            let a0 = eval_expr(a_e, &local).ok()?.as_int().ok()?;
+                            let b0 = eval_expr(b_e, &local).ok()?.as_int().ok()?;
+                            let common_div = a0.gcd(&b0);
+                            if common_div > BigInt::one() {
+                                return Some(CounterexampleProp::Coprime {
+                                    var_name: vars[0].clone(),
+                                    a_poly,
+                                    b_poly,
+                                    common_div,
+                                });
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                None
+            })()
+            .unwrap_or_else(|| CounterexampleProp::Generic {
+                summary: summary_eq.clone(),
+            });
             let summary = format!("refuted by exact counterexample ({summary_eq})");
             Ok((
                 Tactic::Counterexample,
@@ -1407,6 +1500,7 @@ fn verify_auto_plan(
                     vars,
                     domain,
                     point,
+                    prop: ce_prop,
                     summary_eq,
                 },
                 summary,

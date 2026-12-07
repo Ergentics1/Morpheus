@@ -2,8 +2,9 @@
 #![forbid(deprecated)]
 #![forbid(non_ascii_idents)]
 
+use morpheus_lang::agent::FIRST_PARTY_PROVER_MODEL;
 use morpheus_lang::kernel::{ModuleCert, ProofKind, check_file, run_self_test};
-use morpheus_lang::lean_emit::emit_lean_certificate;
+use morpheus_lang::lean_emit::{emit_lean_certificate, emit_tauceti_package};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -41,7 +42,7 @@ fn run_cli() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
         return Err(
-            "usage: morpheus-lang [--self-test] [--check <file.mph>] [--check-dir <dir>] [--benchmark-dir <dir>] [--emit-lean <dir>]"
+            "usage: morpheus-lang [--self-test] [--check <file.mph>] [--check-dir <dir>] [--benchmark-dir <dir>] [--emit-lean <dir>] [--emit-tauceti <dir>]"
                 .to_string(),
         );
     }
@@ -51,6 +52,7 @@ fn run_cli() -> Result<(), String> {
     let mut check_dirs: Vec<PathBuf> = Vec::new();
     let mut bench_dirs: Vec<PathBuf> = Vec::new();
     let mut emit_dir: Option<PathBuf> = None;
+    let mut emit_tauceti_dir: Option<PathBuf> = None;
 
     let mut i = 0usize;
     while i < args.len() {
@@ -87,6 +89,13 @@ fn run_cli() -> Result<(), String> {
                 emit_dir = Some(PathBuf::from(next));
                 i += 2;
             }
+            "--emit-tauceti" => {
+                let next = args
+                    .get(i + 1)
+                    .ok_or_else(|| "--emit-tauceti requires an output directory".to_string())?;
+                emit_tauceti_dir = Some(PathBuf::from(next));
+                i += 2;
+            }
             other => return Err(format!("unknown argument '{other}'")),
         }
     }
@@ -108,6 +117,7 @@ fn run_cli() -> Result<(), String> {
         all_files.append(&mut found);
     }
 
+    let mut collected_certs: Vec<ModuleCert> = Vec::new();
     let mut total_certs = 0usize;
     let mut agg_xor = 0u64;
     for path in &all_files {
@@ -127,6 +137,7 @@ fn run_cli() -> Result<(), String> {
             &cert.sha256_hex[..16]
         );
         emit_if_requested(&cert, emit_dir.as_deref())?;
+        collected_certs.push(cert);
     }
 
     if !all_files.is_empty() {
@@ -148,7 +159,10 @@ fn run_cli() -> Result<(), String> {
         let mut bench_refutes = 0usize;
         let mut bench_xor = 0u64;
         let mut tactics_hist: BTreeMap<&'static str, usize> = BTreeMap::new();
-        println!("=== Morpheus-AutoProver-v0.2 External Benchmark Scorecard ({}) ===", dir.display());
+        println!(
+            "=== {FIRST_PARTY_PROVER_MODEL} External Benchmark Scorecard ({}) ===",
+            dir.display()
+        );
         for path in &files {
             let t0 = Instant::now();
             let cert = check_file(path)?;
@@ -173,6 +187,7 @@ fn run_cli() -> Result<(), String> {
                 cert.seam_xor
             );
             emit_if_requested(&cert, emit_dir.as_deref())?;
+            collected_certs.push(cert);
         }
         let total_ms = t_total.elapsed().as_secs_f64() * 1000.0;
         let strat_parts: Vec<String> = tactics_hist
@@ -185,6 +200,19 @@ fn run_cli() -> Result<(), String> {
             files.len()
         );
         println!("  Strategies: {}", strat_parts.join(", "));
+    }
+
+    if let Some(tc_dir) = emit_tauceti_dir.as_deref() {
+        if collected_certs.is_empty() {
+            return Err("--emit-tauceti requires at least one verified .mph module".to_string());
+        }
+        let files = emit_tauceti_package(&collected_certs, tc_dir)?;
+        println!(
+            "[TAUCETI EMIT] {} files written to {} ({} modules, shared MorpheusPrelude + AxiomAudit.lean)",
+            files.len(),
+            tc_dir.display(),
+            collected_certs.len()
+        );
     }
 
     Ok(())

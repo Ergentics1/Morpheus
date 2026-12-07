@@ -3,7 +3,7 @@
 #![forbid(non_ascii_idents)]
 
 use morpheus_lang::kernel::{check_file, check_source, run_self_test};
-use morpheus_lang::lean_emit::emit_lean_certificate;
+use morpheus_lang::lean_emit::{emit_lean_certificate, emit_tauceti_package};
 use morpheus_lang::math::{BigInt, BigRat, Interval, MPoly, Poly, RatMatrix};
 use std::path::Path;
 
@@ -123,6 +123,7 @@ fn test_adversarial_self_test_traps() {
     assert!(morpheus_lang::agent::is_allowed_model("Gemini 4 Neon"));
     assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.1"));
     assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.2"));
+    assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.3"));
     assert!(!morpheus_lang::agent::is_allowed_model("ExternalThirdParty"));
     assert!(!morpheus_lang::agent::is_allowed_model(""));
 }
@@ -143,6 +144,7 @@ fn test_all_five_proof_modules_and_lean_export() {
         assert_eq!(cert.certs.len(), min_certs, "unexpected cert count in {fname}");
         assert!(morpheus_lang::agent::is_allowed_model(&cert.model));
         let lean = emit_lean_certificate(&cert);
+        assert!(lean.contains("\nmodule\n"));
         assert!(lean.contains(&format!("namespace {}", cert.module_name)));
         assert!(lean.contains("#print axioms "));
         assert!(!lean.contains(concat!("sor", "ry")));
@@ -150,7 +152,7 @@ fn test_all_five_proof_modules_and_lean_export() {
     }
 
     // Verify deterministic replay of source check
-    let sample = "module Replay\nmodel \"Morpheus-AutoProver-v0.2\"\ndef x = 361 / 39\ntheorem t : x > 9 by auto\n";
+    let sample = "module Replay\nmodel \"Morpheus-AutoProver-v0.3\"\ndef x = 361 / 39\ntheorem t : x > 9 by auto\n";
     let c1 = check_source(sample).expect("replay 1");
     let c2 = check_source(sample).expect("replay 2");
     assert_eq!(c1.sha256_hex, c2.sha256_hex);
@@ -159,27 +161,79 @@ fn test_all_five_proof_modules_and_lean_export() {
 }
 
 #[test]
-fn test_all_four_external_benchmark_suites_and_lean_export() {
+fn test_all_five_external_benchmark_suites_and_tauceti_export() {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let bench_dir = manifest_dir.join("benchmarks");
     let expected = [
-        ("external_wiedijk100.mph", 29usize),
-        ("external_minif2f_olympiad.mph", 24usize),
-        ("external_smtlib_real_alg.mph", 23usize),
-        ("external_putnam_hilbert17.mph", 16usize),
+        ("external_wiedijk100.mph", 29usize, "Morpheus-AutoProver-v0.2"),
+        ("external_minif2f_olympiad.mph", 24usize, "Morpheus-AutoProver-v0.2"),
+        ("external_smtlib_real_alg.mph", 23usize, "Morpheus-AutoProver-v0.2"),
+        ("external_putnam_hilbert17.mph", 16usize, "Morpheus-AutoProver-v0.2"),
+        ("external_tauceti_stress.mph", 20usize, "Morpheus-AutoProver-v0.3"),
     ];
+    let mut certs = Vec::with_capacity(expected.len());
     let mut total = 0usize;
-    for (fname, count) in expected {
+    for (fname, count, expected_model) in expected {
         let cert = check_file(&bench_dir.join(fname)).expect(fname);
         assert_eq!(cert.certs.len(), count, "unexpected cert count in {fname}");
-        assert_eq!(cert.model, "Morpheus-AutoProver-v0.2");
+        assert_eq!(cert.model, expected_model);
         let lean = emit_lean_certificate(&cert);
+        assert!(lean.contains("\nmodule\n"));
         assert!(lean.contains(&format!("namespace {}", cert.module_name)));
         assert!(lean.contains("namespace MorpheusPrelude"));
         assert!(lean.contains("#print axioms "));
         assert!(!lean.contains(concat!("sor", "ry")));
         assert!(!lean.contains(concat!("native_", "decide")));
         total += cert.certs.len();
+        certs.push(cert);
     }
-    assert_eq!(total, 92);
+    assert_eq!(total, 112);
+
+    // Verify TauCeti `--emit-tauceti` workspace invariants:
+    // shared MorpheusPrelude, `module` header, zero `#print axioms` inside library modules (`--iofail`),
+    // every file <= 1,250L, non-vacuous `¬ (∀` refutations, `symm4_nonneg`, and `prime_of_noDivisorPow2`.
+    let out_dir = std::env::temp_dir().join(format!("morpheus_tauceti_test_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&out_dir);
+    let written = emit_tauceti_package(&certs, &out_dir).expect("emit_tauceti_package");
+    assert!(written.len() >= 10);
+    assert!(out_dir.join("lean-toolchain").is_file());
+    assert!(out_dir.join("lakefile.toml").is_file());
+    assert!(out_dir.join("MorpheusCerts.lean").is_file());
+    assert!(out_dir.join("AxiomAudit.lean").is_file());
+
+    let prelude = std::fs::read_to_string(out_dir.join("MorpheusCerts/MorpheusPrelude.lean"))
+        .expect("read prelude");
+    assert!(prelude.lines().count() <= 1250, "prelude exceeded TauCeti 1,250L cap");
+    assert!(prelude.contains("\nmodule\n"));
+    assert!(prelude.contains("prime_of_noDivisorPow2"));
+    assert!(prelude.contains("symm4_nonneg"));
+    assert!(!prelude.contains(".1"));
+    assert!(!prelude.contains(".2"));
+
+    for cert in &certs {
+        let mod_src = std::fs::read_to_string(
+            out_dir.join(format!("MorpheusCerts/{}.lean", cert.module_name)),
+        )
+        .expect("read module");
+        assert!(
+            mod_src.lines().count() <= 1250,
+            "{} exceeded TauCeti 1,250L cap",
+            cert.module_name
+        );
+        assert!(mod_src.contains("\nmodule\n"));
+        assert!(mod_src.contains("public import MorpheusCerts.MorpheusPrelude"));
+        assert!(!mod_src.contains("#print axioms"), "library module must have zero stdout for --iofail");
+        assert!(mod_src.contains("¬ (∀"), "{} must emit non-vacuous counterexamples", cert.module_name);
+    }
+
+    let stress_src =
+        std::fs::read_to_string(out_dir.join("MorpheusCerts/ExternalTauCetiStress.lean"))
+            .expect("read stress module");
+    assert!(stress_src.contains("MorpheusPrelude.symm4_nonneg"));
+    assert!(stress_src.contains("MorpheusPrelude.prime_of_noDivisorPow2 1000003 10"));
+
+    let audit_src = std::fs::read_to_string(out_dir.join("AxiomAudit.lean")).expect("read audit");
+    assert_eq!(audit_src.matches("#print axioms ").count(), 112);
+
+    let _ = std::fs::remove_dir_all(&out_dir);
 }

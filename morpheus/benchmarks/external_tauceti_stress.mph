@@ -1,0 +1,100 @@
+-- External Benchmark Suite 5: TauCeti Precision, Consistency & Speed Stress Suite
+-- Exercises every Morpheus-AutoProver-v0.3 engine upgrade:
+--   - Artin Hilbert-17th (Robinson 2-var Q-homogenized & 3-var homogeneous)
+--   - 4-variable SymmetricOrder (`symm4_nonneg`) + Schur degree 5 + 8-var 4D Cauchy-Schwarz
+--   - 10-variable Q-homogenized Farkas LP chain
+--   - Extreme dynamic-range scaling (10^100 and 10^-12) + constant-folded big exponents
+--   - Exact Sturm-guided strict positivity at irrational minima (10^-4, 10^-8) & degree-10 SOS
+--   - O(log p)-depth primality for large primes (1000003, 4*1000003) & 19-digit adaptive sqrt_iv
+--   - Non-vacuous off-grid univariate/bivariate/irrational-min/large-square counterexample refutations
+module ExternalTauCetiStress
+paper "external:tauceti-stress-v0.3"
+model "Morpheus-AutoProver-v0.3"
+level L3_Kernel
+
+-- 1. Robinson (1969) 2-variable non-SOS PSD polynomial (exact Q-homogenized Artin Hilbert-17th)
+theorem stress_robinson_2var_hilbert17 :
+    forall x y, x^6 + y^6 + 1 - x^4 * y^2 - x^2 * y^4 - x^4 - y^4 - x^2 - y^2 + 3 * x^2 * y^2 >= 0 by auto
+
+-- 2. Robinson (1969) 3-variable homogeneous non-SOS PSD polynomial (Artin Hilbert-17th)
+theorem stress_robinson_3var_homog_hilbert17 :
+    forall x y z, x^6 + y^6 + z^6 - x^4 * y^2 - x^2 * y^4 - x^4 * z^2 - x^2 * z^4 - y^4 * z^2 - y^2 * z^4 + 3 * x^2 * y^2 * z^2 >= 0 by auto
+
+-- 3. Degree-5 Schur inequality (3-var symmetric order cone via `symm3_nonneg`)
+theorem stress_schur_deg5 :
+    forall a b c, a >= 0, b >= 0, c >= 0 =>
+      a^3 * (a - b) * (a - c) + b^3 * (b - c) * (b - a) + c^3 * (c - a) * (c - b) >= 0 by auto
+
+-- 4. 4-variable cubic Muirhead inequality [3,0,0,0] >= [1,1,1,0] (4-var `symm4_nonneg`!)
+theorem stress_symm4_muirhead_cubic :
+    forall a b c d, a >= 0, b >= 0, c >= 0, d >= 0 =>
+      a^3 + b^3 + c^3 + d^3 >= a * b * c + a * b * d + a * c * d + b * c * d by auto
+
+-- 5. 4-variable cubic Chebyshev sum inequality (4-var `symm4_nonneg`!)
+theorem stress_symm4_chebyshev_cubic :
+    forall a b c d, a >= 0, b >= 0, c >= 0, d >= 0 =>
+      4 * (a^3 + b^3 + c^3 + d^3) >= (a + b + c + d) * (a^2 + b^2 + c^2 + d^2) by auto
+
+-- 6. 8-variable 4D Cauchy-Schwarz inequality (Newton-polytope pruned 16-monomial Gram SOS)
+theorem stress_cauchy_schwarz_4d :
+    forall a b c d e f g h,
+      (a^2 + b^2 + c^2 + d^2) * (e^2 + f^2 + g^2 + h^2) >= (a * e + b * f + c * g + d * h)^2 by auto
+
+-- 7. 10-variable inhomogeneous Q-homogenized Farkas LP transitivity chain
+theorem stress_farkas_10var_chain :
+    forall x1 x2 x3 x4 x5 x6 x7 x8 x9 x10,
+      x1 <= x2, x2 <= x3, x3 <= x4, x4 <= x5, x5 <= x6,
+      x6 <= x7, x7 <= x8, x8 <= x9, x9 <= x10, x1 >= 1 / 3 =>
+      x10 >= 1 / 3 by auto
+
+-- 8. Extreme 10^100-scale dynamic-range SOS (constant-folded 10^100 + normalized Gram SOS)
+theorem stress_extreme_scale_1e100_sos :
+    forall x y, 10^100 * (x^2 + y^2) >= 2 * 10^100 * x * y by auto
+
+-- 9. Extreme 10^-12-scale inhomogeneous Q-homogenized SOS
+theorem stress_extreme_scale_1e_neg12_sos :
+    forall x y, (1 / 10^12) * (x^2 + y^2 + 1) >= (1 / 10^12) * (x * y + x + y) by auto
+
+-- 10. Strict inhomogeneous Q-positivity with 10^-8 gap at off-grid minimum x = 1/3
+theorem stress_strict_tiny_eps_1e_neg8 :
+    forall x, (x - 1 / 3)^2 + 1 / 10^8 > 0 by auto
+
+-- 11. Strict positivity at irrational minimum x = +/- sqrt(2) with gap 10^-4
+theorem stress_strict_irrational_min_1e_neg4 :
+    forall x, (x^2 - 2)^2 + 1 / 10000 > 0 by auto
+
+-- 12. Tight strict positivity at irrational minimum x = +/- sqrt(2) with gap 10^-8
+theorem stress_strict_irrational_min_1e_neg8 :
+    forall x, (x^2 - 2)^2 + 1 / 10^8 > 0 by auto
+
+-- 13. Degree-10 strictly positive univariate polynomial (exercises `varPow` deg 10 + Sturm SOS)
+theorem stress_univariate_deg10_sos :
+    forall x, x^10 - 4 * x^8 + 6 * x^6 - 3 * x^4 - x^2 + 101 / 100 > 0 by auto
+
+-- 14. Large prime p = 1000003 irrationality of sqrt(1000003) (O(log p)-depth `noDivisorPow2`)
+theorem stress_large_prime_sqrt_1000003 :
+    forall p q : Int, q != 0 => p^2 != 1000003 * q^2 by auto
+
+-- 15. Scaled large prime d = 4 * 1000003 = 4000012 irrationality (s = 2, p0 = 1000003)
+theorem stress_scaled_large_prime_sqrt :
+    forall p q : Int, q != 0 => p^2 != 4000012 * q^2 by auto
+
+-- 16. 19-digit ultra-tight adaptive sqrt_iv refinement (exercises ceiling=14 Newton iterations)
+theorem stress_adaptive_sqrt_19digit :
+    sqrt_iv(2, 1) > 1414213562373095048 / 10^18 by auto
+
+-- 17. Off-grid univariate falsification (Stage 0b exact Sturm critical-point bisection)
+refute stress_refute_offgrid_univariate tag "TAU-NEG-UNIV" :
+    forall x, (x - 3 / 7)^2 - 1 / 10000 >= 0 by auto
+
+-- 18. Off-grid bivariate falsification (Stage 0c damped diagonal-Newton + CF rational snap)
+refute stress_refute_offgrid_bivariate tag "TAU-NEG-BIVAR" :
+    forall x y, (x - 3 / 7)^2 + (y - 5 / 11)^2 - 1 / 10000 >= 0 by auto
+
+-- 19. Irrational-minimum falsification (Stage 0b Sturm bisection near sqrt(2))
+refute stress_refute_irrational_min_neg tag "TAU-NEG-IRRAT" :
+    forall x, (x^2 - 2)^2 - 1 / 10000 >= 0 by auto
+
+-- 20. Large perfect-square rational-sqrt refutation (non-vacuous Lean 4 disproof at p=1000, q=1)
+refute stress_refute_large_square_sqrt tag "TAU-NEG-SQRT" :
+    forall p q : Int, q != 0 => p^2 != 1000000 * q^2 by auto

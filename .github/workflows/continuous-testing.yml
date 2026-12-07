@@ -154,9 +154,9 @@ jobs:
           cargo run --release --manifest-path tests/correspondence_rust/Cargo.toml -- --self-test | tee /tmp/corr_rust.out
           echo "=== cargo run --release (CI-16 Seven-Plane Forbid-Unsafe-Code & Deprecation-as-CVE Pure-Rust Auditor) ==="
           cargo run --release --manifest-path tests/safety_rust/Cargo.toml -- --self-test | tee /tmp/safe_rust.out
-          echo "=== cargo run --release (Apache-2.0 Morpheus Proof Language & Morpheus-AutoProver-v0.2: 16/16 traps + 5 proof modules + 4 external benchmark suites = 161 proofs) ==="
-          cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-lean /tmp/morpheus-lean
-          rm -rf /tmp/morpheus-lean
+          echo "=== cargo run --release (Apache-2.0 Morpheus Proof Language & Morpheus-AutoProver-v0.3: 16/16 traps + 5 proof modules + 5 external benchmark suites = 181 proofs) ==="
+          cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-lean /tmp/morpheus-lean --emit-tauceti /tmp/morpheus-tauceti
+          rm -rf /tmp/morpheus-lean /tmp/morpheus-tauceti
           echo "=== cargo run --release (Apache-2.0 Morpheus Proof OS: CI Lattice + ELF64 Floor + Strict HS-I Attestation + Zero-Copy Benchmark) ==="
           cargo run --release --manifest-path lattice/Cargo.toml -- --self-test --benchmark --attest-paper papers/horizon_synthesis/piece1_propulsion_hardware --audit-elf lattice/target/release/morpheus-ci-lattice --audit-elf morpheus/target/release/morpheus-lang | tee /tmp/lattice_rust.out
 
@@ -411,21 +411,34 @@ jobs:
             )
           done
 
-      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0) emitted certificates (161 theorems, 69 internal + 92 external benchmarks)
+      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 181 theorems, 69 internal + 112 external benchmarks)
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
-          rm -rf /tmp/morpheus-lean-ci
-          cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-lean /tmp/morpheus-lean-ci
-          for f in /tmp/morpheus-lean-ci/*.lean; do
-            echo "=== Lean 4.36.0 cross-checking $f ==="
-            lean -DwarningAsError=true -DautoImplicit=false "$f" | tee "${f}.ax"
-            if grep -E "sorryAx|Lean\.ofReduceBool" "${f}.ax"; then
-              echo "::error::Forbidden axiom detected in morpheus-lang emitted certificate $f"
+          rm -rf /tmp/morpheus-tauceti-ci
+          cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-tauceti /tmp/morpheus-tauceti-ci
+          for f in /tmp/morpheus-tauceti-ci/MorpheusCerts/*.lean; do
+            lines=$(wc -l < "$f")
+            echo "=== TauCeti line-cap check $f ($lines lines <= 1250) ==="
+            if (( lines > 1250 )); then
+              echo "::error::Generated TauCeti file $f exceeds 1,250-line cap ($lines lines)"
               exit 1
             fi
           done
-          rm -rf /tmp/morpheus-lean-ci
+          echo "=== Lean 4.36.0 TauCeti lake build --iofail (shared MorpheusPrelude + 10 modules) ==="
+          lake -d /tmp/morpheus-tauceti-ci build --iofail
+          echo "=== Lean 4.36.0 AxiomAudit.lean (181 theorems) ==="
+          lake -d /tmp/morpheus-tauceti-ci env lean -DwarningAsError=true -DautoImplicit=false /tmp/morpheus-tauceti-ci/AxiomAudit.lean | tee /tmp/morpheus-tauceti-ci/axioms.txt
+          ax_count=$(wc -l < /tmp/morpheus-tauceti-ci/axioms.txt)
+          if (( ax_count != 181 )); then
+            echo "::error::Expected 181 audited theorems in AxiomAudit.lean, got $ax_count"
+            exit 1
+          fi
+          if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/morpheus-tauceti-ci/axioms.txt; then
+            echo "::error::Forbidden axiom detected in morpheus-lang TauCeti certificates"
+            exit 1
+          fi
+          rm -rf /tmp/morpheus-tauceti-ci
 
   mathlib-formalization:
     name: Mathlib4 Companion & Palomar Comparator (Lean 4.36.0)

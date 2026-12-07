@@ -9,7 +9,7 @@
 //!   compiled to standalone universal Lean 4.36.0 proofs (`lean_emit.rs`).
 
 use crate::lang::{Domain, Env, PropExpr, RelOp, expr_to_mpoly};
-use crate::math::{BigRat, MPoly, RatMatrix};
+use crate::math::{BigRat, MPoly, Poly, RatMatrix};
 use std::collections::BTreeMap;
 
 /// One term `coeff * (prod_{idx in hyp_mask} hyp_idx(x)) * poly(x)^2` with `coeff > 0`.
@@ -130,7 +130,258 @@ fn is_counterexample(
     }
 }
 
-pub fn find_poly_counterexample(
+/// Returns the exact maximum absolute rational coefficient of `poly` (or `None` if zero).
+fn max_abs_coeff(poly: &MPoly) -> Option<BigRat> {
+    let mut best: Option<BigRat> = None;
+    for c in poly.terms().values() {
+        let a = c.abs();
+        if a.is_zero() {
+            continue;
+        }
+        if best.as_ref().is_none_or(|b| a > *b) {
+            best = Some(a);
+        }
+    }
+    best
+}
+
+/// Exact symbolic partial derivative `d(poly)/d(x_var)` in `Q[x_0..x_{n-1}]`.
+fn partial_deriv(poly: &MPoly, var: usize) -> MPoly {
+    let mut out = MPoly::zero(poly.nvars());
+    for (exp, c) in poly.terms() {
+        let deg = exp[var];
+        if deg > 0 {
+            let mut next_exp = exp.clone();
+            next_exp[var] = deg - 1;
+            out.add_term(next_exp, c.mul(&BigRat::from_i64(i64::from(deg))));
+        }
+    }
+    out
+}
+
+/// Fast untrusted `f64` evaluation of an already-normalized `MPoly` for search heuristics.
+fn eval_mpoly_f64(poly: &MPoly, pt: &[f64]) -> f64 {
+    let mut acc = 0.0f64;
+    for (exp, c) in poly.terms() {
+        let mut term = c.to_f64_approx();
+        for (k, &e) in exp.iter().enumerate() {
+            if e > 0 {
+                term *= pt[k].powi(e as i32);
+            }
+        }
+        acc += term;
+    }
+    acc
+}
+
+/// Exact Cauchy root-radius bound `1 + max |c_i / c_d|` for a non-zero univariate polynomial.
+fn cauchy_root_bound(p: &Poly) -> BigRat {
+    if p.degree() == 0 {
+        return BigRat::one();
+    }
+    let lc = p.leading_coeff().abs();
+    let mut max_r = BigRat::zero();
+    for k in 0..p.degree() {
+        if let Ok(r) = p.coeff(k).abs().div(&lc) {
+            if r > max_r {
+                max_r = r;
+            }
+        }
+    }
+    max_r.add(&BigRat::one())
+}
+
+/// Stage 0b: Exact univariate Sturm critical-point bisection falsifier.
+/// Isolates real roots of `P'(x) = 0` using exact rational midpoints and tests exact `BigRat` evaluation.
+fn find_univariate_critical_counterexample(
+    hyps: &[(MPoly, bool, bool)],
+    goal_poly: &MPoly,
+    goal_strict: bool,
+    domain: Domain,
+) -> Option<Vec<BigRat>> {
+    if domain != Domain::Rat {
+        return None;
+    }
+    let p = goal_poly.to_univariate().ok()?;
+    if p.is_zero() || p.degree() == 0 {
+        return None;
+    }
+    let rad = cauchy_root_bound(&p);
+    let big = rad.add(&BigRat::from_i64(2));
+    for cand in [big.clone(), big.neg()] {
+        let pt = vec![cand];
+        if is_counterexample(hyps, goal_poly, goal_strict, domain, &pt) {
+            return Some(pt);
+        }
+    }
+
+    let dp = p.deriv();
+    if dp.is_zero() {
+        return None;
+    }
+    let dp_sf = dp.square_free().ok()?;
+    if dp_sf.degree() == 1 {
+        // Exact closed-form root `-b / a` of linear derivative!
+        if let Ok(r) = dp_sf.coeff(0).neg().div(&dp_sf.coeff(1)) {
+            let pt = vec![r];
+            if is_counterexample(hyps, goal_poly, goal_strict, domain, &pt) {
+                return Some(pt);
+            }
+        }
+        return None;
+    }
+
+    let dr = cauchy_root_bound(&dp_sf);
+    let lo0 = dr.neg();
+    let hi0 = dr;
+    let total_crit = dp_sf.sturm_count_interval(&lo0, &hi0).ok()?.count;
+    if total_crit == 0 {
+        return None;
+    }
+
+    let two = BigRat::from_i64(2);
+    let mut stack: Vec<(BigRat, BigRat, usize)> = vec![(lo0, hi0, 0)];
+    let mut nodes_visited = 0usize;
+    while let Some((lo, hi, depth)) = stack.pop() {
+        nodes_visited += 1;
+        if nodes_visited > 256 {
+            break;
+        }
+        let Ok(mid) = lo.add(&hi).div(&two) else {
+            continue;
+        };
+        if is_counterexample(hyps, goal_poly, goal_strict, domain, std::slice::from_ref(&mid)) {
+            return Some(vec![mid]);
+        }
+        if depth >= 28 {
+            continue;
+        }
+        // Check exact root at midpoint or split into left/right subintervals containing critical points.
+        let left_cnt = dp_sf
+            .sturm_count_interval(&lo, &mid)
+            .map(|c| c.count)
+            .unwrap_or(0);
+        let right_cnt = dp_sf
+            .sturm_count_interval(&mid, &hi)
+            .map(|c| c.count)
+            .unwrap_or(0);
+        if right_cnt > 0 {
+            stack.push((mid.clone(), hi, depth + 1));
+        }
+        if left_cnt > 0 {
+            stack.push((lo, mid, depth + 1));
+        }
+    }
+    None
+}
+
+/// Stage 0c: Multivariate damped diagonal-Newton / Armijo descent falsifier with exact CF rational snap.
+/// Strictly untrusted heuristic; every candidate is verified in exact `BigRat` arithmetic via `is_counterexample`.
+fn find_multivariate_gradient_counterexample(
+    nvars: usize,
+    domain: Domain,
+    hyps: &[(MPoly, bool, bool)],
+    goal_poly: &MPoly,
+    goal_strict: bool,
+) -> Option<Vec<BigRat>> {
+    if domain != Domain::Rat || nvars < 2 || nvars > 8 {
+        return None;
+    }
+    let scale = max_abs_coeff(goal_poly)?;
+    let p_norm = goal_poly.scale(&scale.inv().ok()?);
+    let grad: Vec<MPoly> = (0..nvars).map(|k| partial_deriv(&p_norm, k)).collect();
+    let hess_diag: Vec<MPoly> = (0..nvars).map(|k| partial_deriv(&grad[k], k)).collect();
+    let nonneg_vars = find_nonneg_var_hyps(nvars, domain, hyps);
+
+    let mut starts: Vec<Vec<f64>> = vec![
+        vec![0.0; nvars],
+        vec![0.5; nvars],
+        vec![1.0; nvars],
+        vec![-1.0; nvars],
+    ];
+    for k in 0..nvars {
+        let mut e = vec![0.0; nvars];
+        e[k] = 1.0;
+        starts.push(e);
+    }
+
+    for mut x in starts {
+        for (k, nn) in nonneg_vars.iter().enumerate() {
+            if nn.is_some() && x[k] < 0.0 {
+                x[k] = 0.0;
+            }
+        }
+        let mut fx = eval_mpoly_f64(&p_norm, &x);
+        if !fx.is_finite() {
+            continue;
+        }
+        for _ in 0..64 {
+            let mut g = vec![0.0f64; nvars];
+            let mut step = vec![0.0f64; nvars];
+            let mut g_norm2 = 0.0f64;
+            for k in 0..nvars {
+                g[k] = eval_mpoly_f64(&grad[k], &x);
+                let hk = eval_mpoly_f64(&hess_diag[k], &x).abs();
+                let denom = if hk > 1e-4 { hk } else { 1.0 };
+                step[k] = -g[k] / denom;
+                if nonneg_vars[k].is_some() && x[k] <= 0.0 && step[k] < 0.0 {
+                    step[k] = 0.0;
+                }
+                g_norm2 += g[k] * g[k];
+            }
+            if !g_norm2.is_finite() || g_norm2 < 1e-24 {
+                break;
+            }
+            let mut alpha = 1.0f64;
+            let mut improved = false;
+            for _ in 0..20 {
+                let mut cand = vec![0.0f64; nvars];
+                for k in 0..nvars {
+                    let mut v = x[k] + alpha * step[k];
+                    if nonneg_vars[k].is_some() && v < 0.0 {
+                        v = 0.0;
+                    }
+                    cand[k] = v;
+                }
+                let fc = eval_mpoly_f64(&p_norm, &cand);
+                if fc.is_finite() && fc < fx {
+                    x = cand;
+                    fx = fc;
+                    improved = true;
+                    break;
+                }
+                alpha *= 0.5;
+            }
+            if !improved {
+                break;
+            }
+            if fx < -1e-14 || (goal_strict && fx <= 1e-14) {
+                for &max_den in &[10i64, 100, 1000, 10000, 1_000_000] {
+                    let pt: Vec<BigRat> = x
+                        .iter()
+                        .map(|&v| BigRat::from_f64_cf(v, max_den))
+                        .collect();
+                    if is_counterexample(hyps, goal_poly, goal_strict, domain, &pt) {
+                        return Some(pt);
+                    }
+                }
+            }
+        }
+        // Final snap check at converged stationary point
+        for &max_den in &[10i64, 100, 1000, 10000, 1_000_000] {
+            let pt: Vec<BigRat> = x
+                .iter()
+                .map(|&v| BigRat::from_f64_cf(v, max_den))
+                .collect();
+            if is_counterexample(hyps, goal_poly, goal_strict, domain, &pt) {
+                return Some(pt);
+            }
+        }
+    }
+    None
+}
+
+fn find_poly_counterexample_grid(
     nvars: usize,
     domain: Domain,
     hyps: &[(MPoly, bool, bool)],
@@ -211,6 +462,43 @@ pub fn find_poly_counterexample(
         }
     }
     None
+}
+
+fn find_poly_counterexample_deep(
+    nvars: usize,
+    domain: Domain,
+    hyps: &[(MPoly, bool, bool)],
+    goal_poly: &MPoly,
+    goal_strict: bool,
+) -> Option<Vec<BigRat>> {
+    // Stage 0b: Univariate exact Sturm critical-point isolation (catches tight off-grid minima)
+    if nvars == 1 {
+        if let Some(pt) =
+            find_univariate_critical_counterexample(hyps, goal_poly, goal_strict, domain)
+        {
+            return Some(pt);
+        }
+    }
+    // Stage 0c: Multivariate damped diagonal-Newton descent + exact CF rational snap
+    if nvars >= 2 {
+        if let Some(pt) =
+            find_multivariate_gradient_counterexample(nvars, domain, hyps, goal_poly, goal_strict)
+        {
+            return Some(pt);
+        }
+    }
+    None
+}
+
+pub fn find_poly_counterexample(
+    nvars: usize,
+    domain: Domain,
+    hyps: &[(MPoly, bool, bool)],
+    goal_poly: &MPoly,
+    goal_strict: bool,
+) -> Option<Vec<BigRat>> {
+    find_poly_counterexample_grid(nvars, domain, hyps, goal_poly, goal_strict)
+        .or_else(|| find_poly_counterexample_deep(nvars, domain, hyps, goal_poly, goal_strict))
 }
 
 // ---------------------------------------------------------------------------
@@ -579,9 +867,9 @@ fn parity_key(exp: &[u32], even_vars: &[bool]) -> u64 {
     mask
 }
 
-/// Exact Gram-matrix SOS synthesizer using parity-block reduction, closed-form Frobenius
-/// affine projection, Jacobi PSD projection (Dykstra alternating projection), exact continued-fraction
-/// rational rounding, and exact `RatMatrix::psd_sum_of_squares` certification!
+/// Exact Gram-matrix SOS synthesizer using exact dynamic-range normalization, parity-block
+/// reduction, closed-form Frobenius affine projection, over-relaxed Douglas–Rachford splitting,
+/// exact continued-fraction rational rounding, and exact `RatMatrix::psd_sum_of_squares` certification.
 pub fn find_gram_sos(poly: &MPoly) -> Result<Option<Vec<SosTerm>>, String> {
     if poly.is_zero() {
         return Ok(Some(Vec::new()));
@@ -600,7 +888,33 @@ pub fn find_gram_sos(poly: &MPoly) -> Result<Option<Vec<SosTerm>>, String> {
     if poly.total_degree() % 2 != 0 {
         return Ok(None);
     }
+    let Some(raw_scale) = max_abs_coeff(poly) else {
+        return Ok(Some(Vec::new()));
+    };
+    let lo_thresh = BigRat::new(crate::math::BigInt::one(), crate::math::BigInt::from_i64(1024))?;
+    let hi_thresh = BigRat::from_i64(1024);
+    let scale = if raw_scale >= lo_thresh && raw_scale <= hi_thresh {
+        BigRat::one()
+    } else {
+        raw_scale
+    };
+    let p_norm = if scale == BigRat::one() {
+        poly.clone()
+    } else {
+        poly.scale(&scale.inv()?)
+    };
+    let Some(mut terms) = find_gram_sos_normalized(&p_norm)? else {
+        return Ok(None);
+    };
+    if scale != BigRat::one() {
+        for t in &mut terms {
+            t.coeff = t.coeff.mul(&scale);
+        }
+    }
+    Ok(Some(terms))
+}
 
+fn find_gram_sos_normalized(poly: &MPoly) -> Result<Option<Vec<SosTerm>>, String> {
     let basis = build_gram_basis(poly);
     let n = basis.len();
     if n == 0 || n > 36 {
@@ -659,7 +973,7 @@ pub fn find_gram_sos(poly: &MPoly) -> Result<Option<Vec<SosTerm>>, String> {
 
     // Helper: try rounding floating-point blocks `gs` to exact `BigRat` and verifying exact PSD!
     let try_round_exact = |gs: &[Vec<Vec<f64>>]| -> Result<Option<Vec<SosTerm>>, String> {
-        for &max_den in &[1i64, 2, 4, 6, 12, 24, 60, 120, 1000] {
+        for &max_den in &[1i64, 2, 4, 6, 12, 24, 60, 120, 1000, 10_000, 1_000_000, 100_000_000] {
             let mut q_blocks: Vec<Vec<Vec<BigRat>>> = blocks
                 .iter()
                 .map(|blk| vec![vec![BigRat::zero(); blk.len()]; blk.len()])
@@ -976,6 +1290,23 @@ fn try_positivstellensatz_linear_hyps(
     poly: &MPoly,
     hyps: &[(MPoly, bool, bool)],
 ) -> Result<Option<Vec<SosTerm>>, String> {
+    let Some(scale) = max_abs_coeff(poly) else {
+        return Ok(Some(Vec::new()));
+    };
+    let p_norm = poly.scale(&scale.inv()?);
+    let Some(mut terms) = try_positivstellensatz_linear_hyps_normalized(&p_norm, hyps)? else {
+        return Ok(None);
+    };
+    for t in &mut terms {
+        t.coeff = t.coeff.mul(&scale);
+    }
+    Ok(Some(terms))
+}
+
+fn try_positivstellensatz_linear_hyps_normalized(
+    poly: &MPoly,
+    hyps: &[(MPoly, bool, bool)],
+) -> Result<Option<Vec<SosTerm>>, String> {
     let nvars = poly.nvars();
     let deg = poly.total_degree();
     if hyps.is_empty() || deg > 6 {
@@ -1261,24 +1592,86 @@ pub fn prove_or_refute_poly_ineq(
     hyps: &[(MPoly, bool, bool)],
     goal_poly: &MPoly,
     goal_strict: bool,
+    prefer_refute: bool,
 ) -> Result<SosOutcome, String> {
     let nvars = vars.len();
 
-    // Stage 0: Fast counterexample falsifier BEFORE spending SOS search budget!
-    if let Some(cex) = find_poly_counterexample(nvars, domain, hyps, goal_poly, goal_strict) {
+    // Stage 0: Fast grid counterexample falsifier BEFORE spending SOS search budget!
+    if let Some(cex) = find_poly_counterexample_grid(nvars, domain, hyps, goal_poly, goal_strict) {
         return Ok(SosOutcome::Counterexample(cex));
+    }
+    if prefer_refute {
+        if let Some(cex) =
+            find_poly_counterexample_deep(nvars, domain, hyps, goal_poly, goal_strict)
+        {
+            return Ok(SosOutcome::Counterexample(cex));
+        }
     }
 
     // Strict inequality `P(x) > 0`: peel off an explicit positive constant `eps > 0`
     // (`P(x) = eps * 1^2 + (P(x) - eps)`) and prove `P(x) - eps >= 0` via the non-strict portfolio!
     if goal_strict {
+        // Univariate exact Sturm-guided epsilon search (handles irrational minima & tiny eps down to ~10^-15!)
+        if nvars == 1 && hyps.is_empty() {
+            if let Ok(up) = goal_poly.to_univariate() {
+                if !up.is_zero()
+                    && up.degree() > 0
+                    && up.degree() % 2 == 0
+                    && up.leading_coeff().is_pos()
+                    && up.sturm_total_real().is_ok_and(|st| st.count == 0)
+                {
+                    let c0 = goal_poly.const_term();
+                    let mut eps = if c0.is_pos() && c0 < BigRat::one() {
+                        c0
+                    } else {
+                        BigRat::one()
+                    };
+                    let four = BigRat::from_i64(4);
+                    for _ in 0..24 {
+                        let shifted_p = up.sub(&Poly::from_coeffs(vec![eps.clone()]));
+                        if shifted_p.sturm_total_real().is_ok_and(|st| st.count == 0) {
+                            let shifted_mp = goal_poly.sub(&MPoly::constant(1, eps.clone()));
+                            if let Some(mut terms) = try_univariate_sos(&shifted_mp)? {
+                                terms.push(SosTerm {
+                                    coeff: eps,
+                                    hyp_mask: Vec::new(),
+                                    poly: MPoly::one(1),
+                                });
+                                return Ok(SosOutcome::Proved(SosCert {
+                                    strategy: SosStrategy::UnivariateSos,
+                                    nvars: 1,
+                                    goal_strict: true,
+                                    kind: SosCertKind::Direct { terms },
+                                }));
+                            }
+                        }
+                        eps = eps.div(&four)?;
+                    }
+                }
+            }
+        }
+
         let c0 = goal_poly.const_term();
         if c0.is_pos() {
-            for &denom in &[2i64, 4, 16, 64, 256] {
+            for &denom in &[
+                2i64,
+                4,
+                16,
+                64,
+                256,
+                1024,
+                16_384,
+                262_144,
+                1_000_000,
+                100_000_000,
+            ] {
                 let eps = c0.div(&BigRat::from_i64(denom))?;
                 let shifted = goal_poly.sub(&MPoly::constant(nvars, eps.clone()));
+                if find_poly_counterexample_grid(nvars, domain, hyps, &shifted, false).is_some() {
+                    continue;
+                }
                 if let Ok(SosOutcome::Proved(mut sub_cert)) =
-                    prove_or_refute_poly_ineq(vars, domain, hyps, &shifted, false)
+                    prove_or_refute_poly_ineq(vars, domain, hyps, &shifted, false, false)
                 {
                     if let SosCertKind::Direct { ref mut terms } = sub_cert.kind {
                         terms.push(SosTerm {
@@ -1343,7 +1736,7 @@ pub fn prove_or_refute_poly_ineq(
         }
     }
 
-    // Stage 4: Symmetric & Cyclic Order Cone (Schur deg 3/4, Nesbitt, 3-var AM-GM, IMO 1983 P6!)
+    // Stage 4: Symmetric & Cyclic Order Cone (Schur deg 3/4/5, Nesbitt, 3/4-var AM-GM, IMO 1983 P6!)
     if !goal_strict {
         if let Some(cert) = try_symmetric_order_cone(goal_poly, &nonneg_vars)? {
             return Ok(SosOutcome::Proved(cert));
@@ -1362,10 +1755,19 @@ pub fn prove_or_refute_poly_ineq(
         }
     }
 
-    // Stage 6: Artin Hilbert's 17th Problem Multiplier `(sum x_i^2) * P(x) == SOS` (Motzkin!)
+    // Stage 6: Artin Hilbert's 17th Problem Multiplier `(sum x_i^2) * P(x) == SOS` (Motzkin, Robinson!)
     if !goal_strict {
         if let Some(cert) = try_artin_hilbert17(goal_poly)? {
             return Ok(SosOutcome::Proved(cert));
+        }
+    }
+
+    // Stage 7: Deep Sturm/Newton falsifier fallback for false off-grid theorems
+    if !prefer_refute {
+        if let Some(cex) =
+            find_poly_counterexample_deep(nvars, domain, hyps, goal_poly, goal_strict)
+        {
+            return Ok(SosOutcome::Counterexample(cex));
         }
     }
 
