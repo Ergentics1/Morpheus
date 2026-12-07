@@ -67,6 +67,23 @@ impl RelOp {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Domain {
+    Rat,
+    Int,
+    Nat,
+}
+
+impl Domain {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Rat => "Rat",
+            Self::Int => "Int",
+            Self::Nat => "Nat",
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub enum Expr {
     IntLit(BigInt),
@@ -77,6 +94,12 @@ pub enum Expr {
     PolyLit(Vec<Expr>),
     MatLit(Vec<Vec<Expr>>),
     Call(String, Vec<Expr>),
+    Sum {
+        var: String,
+        lo: Box<Expr>,
+        hi: Box<Expr>,
+        body: Box<Expr>,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -84,9 +107,16 @@ pub enum PropExpr {
     Rel(RelOp, Expr, Expr),
     Dvd(Expr, Expr),
     Congruent(Expr, Expr, Expr),
+    Coprime(Expr, Expr),
     TotallyReal(Expr),
     PosDef(Expr),
     InInterval(Expr, Expr),
+    Forall {
+        vars: Vec<String>,
+        domain: Domain,
+        hyps: Vec<PropExpr>,
+        body: Box<PropExpr>,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -105,6 +135,14 @@ pub enum Tactic {
     MatrixPd,
     IntervalBound,
     CorrespondenceBound,
+    PolyIdentity,
+    SosCert,
+    FarkasLinear,
+    SumInduction,
+    ModDivInduction,
+    BezoutCoprime,
+    IrrationalSqrt,
+    Counterexample,
 }
 
 impl Tactic {
@@ -124,6 +162,14 @@ impl Tactic {
             "matrix_pd" => Some(Self::MatrixPd),
             "interval_bound" => Some(Self::IntervalBound),
             "correspondence_bound" => Some(Self::CorrespondenceBound),
+            "poly_identity" => Some(Self::PolyIdentity),
+            "sos_cert" => Some(Self::SosCert),
+            "farkas_linear" => Some(Self::FarkasLinear),
+            "sum_induction" => Some(Self::SumInduction),
+            "mod_div_induction" => Some(Self::ModDivInduction),
+            "bezout_coprime" => Some(Self::BezoutCoprime),
+            "irrational_sqrt" => Some(Self::IrrationalSqrt),
+            "counterexample" => Some(Self::Counterexample),
             _ => None,
         }
     }
@@ -144,6 +190,14 @@ impl Tactic {
             Self::MatrixPd => "matrix_pd",
             Self::IntervalBound => "interval_bound",
             Self::CorrespondenceBound => "correspondence_bound",
+            Self::PolyIdentity => "poly_identity",
+            Self::SosCert => "sos_cert",
+            Self::FarkasLinear => "farkas_linear",
+            Self::SumInduction => "sum_induction",
+            Self::ModDivInduction => "mod_div_induction",
+            Self::BezoutCoprime => "bezout_coprime",
+            Self::IrrationalSqrt => "irrational_sqrt",
+            Self::Counterexample => "counterexample",
         }
     }
 }

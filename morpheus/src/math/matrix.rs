@@ -241,6 +241,94 @@ impl RatMatrix {
         })
     }
 
+    /// Exact pivoted symmetric congruent diagonalization `P^T M P = L D L^T` for
+    /// positive-semidefinite (possibly rank-deficient!) symmetric matrices over Q.
+    /// Returns `Ok(Some(rows))` where each entry `(c_k, row_k)` has `c_k > 0` and
+    /// `M == sum_k c_k * row_k * row_k^T`, or `Ok(None)` if `M` is NOT positive semidefinite.
+    pub fn psd_sum_of_squares(&self) -> Result<Option<Vec<(BigRat, Vec<BigRat>)>>, String> {
+        if !self.is_symmetric() {
+            return Ok(None);
+        }
+        let n = self.rows;
+        let mut work = vec![vec![BigRat::zero(); n]; n];
+        for (i, row) in work.iter_mut().enumerate() {
+            for (j, cell) in row.iter_mut().enumerate() {
+                *cell = self.get(i, j);
+            }
+        }
+        let mut terms: Vec<(BigRat, Vec<BigRat>)> = Vec::new();
+        let mut used = vec![false; n];
+
+        for _ in 0..n {
+            // Check if any remaining diagonal entry is negative -> NOT PSD!
+            let mut best_piv: Option<usize> = None;
+            for i in 0..n {
+                if used[i] {
+                    continue;
+                }
+                if work[i][i].is_neg() {
+                    return Ok(None);
+                }
+                if work[i][i].is_pos() {
+                    best_piv = match best_piv {
+                        None => Some(i),
+                        Some(b) => {
+                            if work[i][i] > work[b][b] {
+                                Some(i)
+                            } else {
+                                Some(b)
+                            }
+                        }
+                    };
+                }
+            }
+            let Some(p) = best_piv else {
+                // All remaining diagonal entries are 0; verify off-diagonals are 0 too!
+                for i in 0..n {
+                    for j in 0..n {
+                        if !work[i][j].is_zero() {
+                            return Ok(None);
+                        }
+                    }
+                }
+                break;
+            };
+            used[p] = true;
+            let pivot = work[p][p].clone();
+            let mut v = vec![BigRat::zero(); n];
+            for j in 0..n {
+                v[j] = work[p][j].div(&pivot)?;
+            }
+            // Rank-1 Schur complement update: work <- work - pivot * v * v^T
+            for i in 0..n {
+                if v[i].is_zero() {
+                    continue;
+                }
+                let coeff = pivot.mul(&v[i]);
+                for j in 0..n {
+                    if !v[j].is_zero() {
+                        work[i][j] = work[i][j].sub(&coeff.mul(&v[j]));
+                    }
+                }
+            }
+            terms.push((pivot, v));
+        }
+
+        // Exact self-verification: sum_k c_k * v_k * v_k^T == self
+        for i in 0..n {
+            for j in 0..n {
+                let mut acc = BigRat::zero();
+                for (c, v) in &terms {
+                    acc = acc.add(&c.mul(&v[i]).mul(&v[j]));
+                }
+                if acc != self.get(i, j) {
+                    return Err("internal error: PSD rank-1 reconstruction mismatch".to_string());
+                }
+            }
+        }
+        Ok(Some(terms))
+    }
+
     /// Exact Hermite quadratic form H(f) with Newton power sums and Sylvester total-reality test.
     pub fn hermite_certificate(p: &Poly) -> Result<HermiteCert, String> {
         if p.is_zero() || p.degree() == 0 {

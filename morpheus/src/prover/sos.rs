@@ -1,0 +1,1373 @@
+//! Exact Rational Sum-of-Squares (SOS), Symmetric Order Cone, Positivstellensatz,
+//! Artin Hilbert-17th Multiplier, and Counterexample-Guided Falsifier for Morpheus-AutoProver-v0.2.
+//!
+//! Architecture (strict LCF separation):
+//! - Search heuristics (`f64` Jacobi eigendecomposition + Dykstra alternating projection)
+//!   are strictly UNTRUSTED and live solely in this module.
+//! - Every returned `SosCert` consists exclusively of EXACT `BigRat` / `MPoly` terms and is
+//!   independently re-verified from scratch by the small trusted kernel (`kernel.rs`) and
+//!   compiled to standalone universal Lean 4.36.0 proofs (`lean_emit.rs`).
+
+use crate::lang::{Domain, Env, PropExpr, RelOp, expr_to_mpoly};
+use crate::math::{BigRat, MPoly, RatMatrix};
+use std::collections::BTreeMap;
+
+/// One term `coeff * (prod_{idx in hyp_mask} hyp_idx(x)) * poly(x)^2` with `coeff > 0`.
+#[derive(Clone, Debug)]
+pub struct SosTerm {
+    pub coeff: BigRat,
+    /// Indices into the non-negative hypothesis polynomials (or diff-vars in `SymmetricOrder`).
+    pub hyp_mask: Vec<usize>,
+    pub poly: MPoly,
+}
+
+#[derive(Clone, Debug)]
+pub enum SosStrategy {
+    OrthantCone,
+    UnivariateSos,
+    MultivariateSos,
+    SymmetricOrderCone,
+    CyclicOrderCone,
+    PositivstellensatzCone,
+    ArtinHilbert17,
+}
+
+impl SosStrategy {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::OrthantCone => "orthant_cone",
+            Self::UnivariateSos => "univariate_sos",
+            Self::MultivariateSos => "multivariate_sos",
+            Self::SymmetricOrderCone => "symmetric_order_cone",
+            Self::CyclicOrderCone => "cyclic_order_cone",
+            Self::PositivstellensatzCone => "positivstellensatz_cone",
+            Self::ArtinHilbert17 => "artin_hilbert17",
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub enum SosCertKind {
+    /// `goal_poly == sum_k coeff_k * (prod_{i in hyp_mask_k} hyp_i) * poly_k^2`.
+    Direct {
+        terms: Vec<SosTerm>,
+    },
+    /// `goal_poly` is fully S_n symmetric (when `terms_in_diffs_alt` is `None`) OR
+    /// C_3 cyclic symmetric (when `terms_in_diffs_alt` is `Some`), hypotheses guarantee `x_i >= 0`,
+    /// and under order-difference substitution `x_i = sum_{j=0..=i} u_j` (`u_j >= 0`),
+    /// `goal_poly(x(u))` decomposes as exact non-negative cone SOS.
+    SymmetricOrder {
+        /// For each variable `i in 0..nvars`, the hypothesis index certifying `x_i >= 0` (or `None` if domain is Nat).
+        nonneg_hyp_indices: Vec<Option<usize>>,
+        /// Ordering `0 <= x_0 <= x_1 <= ... <= x_{n-1}`.
+        terms_in_diffs: Vec<SosTerm>,
+        /// For C_3 cyclic symmetry (`nvars == 3`): second branch `0 <= x_0 <= x_2 <= x_1`.
+        terms_in_diffs_alt: Option<Vec<SosTerm>>,
+    },
+    /// Hilbert's 17th Problem / Artin rational SOS:
+    /// `(sum_{v in mult_vars} x_v^2) * goal_poly == sum_k c_k * q_k^2` AND when all `v in mult_vars`
+    /// vanish, the restricted polynomial equals `zero_branch_terms` (exact SOS >= 0).
+    ArtinMultiplier {
+        mult_vars: Vec<usize>,
+        zero_branch_terms: Vec<SosTerm>,
+        terms: Vec<SosTerm>,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub struct SosCert {
+    pub strategy: SosStrategy,
+    pub nvars: usize,
+    pub goal_strict: bool,
+    pub kind: SosCertKind,
+}
+
+#[derive(Clone, Debug)]
+pub enum SosOutcome {
+    Proved(SosCert),
+    Counterexample(Vec<BigRat>),
+}
+
+// ---------------------------------------------------------------------------
+// 1. Fast Deterministic Counterexample-Guided Falsifier
+// ---------------------------------------------------------------------------
+
+/// Evaluates all polynomial hypotheses and tests if a candidate point violates `goal_poly >= 0` (or `> 0`).
+fn is_counterexample(
+    hyps: &[(MPoly, bool, bool)],
+    goal_poly: &MPoly,
+    goal_strict: bool,
+    domain: Domain,
+    pt: &[BigRat],
+) -> bool {
+    if domain == Domain::Nat && pt.iter().any(|x| !x.is_integer() || x.is_neg()) {
+        return false;
+    }
+    if domain == Domain::Int && pt.iter().any(|x| !x.is_integer()) {
+        return false;
+    }
+    for (hp, is_eq, is_strict) in hyps {
+        let Ok(v) = hp.eval(pt) else {
+            return false;
+        };
+        if *is_eq && !v.is_zero() {
+            return false;
+        }
+        if !*is_eq && *is_strict && !v.is_pos() {
+            return false;
+        }
+        if !*is_eq && !*is_strict && v.is_neg() {
+            return false;
+        }
+    }
+    let Ok(gv) = goal_poly.eval(pt) else {
+        return false;
+    };
+    if goal_strict {
+        !gv.is_pos()
+    } else {
+        gv.is_neg()
+    }
+}
+
+pub fn find_poly_counterexample(
+    nvars: usize,
+    domain: Domain,
+    hyps: &[(MPoly, bool, bool)],
+    goal_poly: &MPoly,
+    goal_strict: bool,
+) -> Option<Vec<BigRat>> {
+    let grid: Vec<BigRat> = match domain {
+        Domain::Nat => [0i64, 1, 2, 3, 4, 5]
+            .into_iter()
+            .map(BigRat::from_i64)
+            .collect(),
+        Domain::Int => [0i64, 1, -1, 2, -2, 3, -3]
+            .into_iter()
+            .map(BigRat::from_i64)
+            .collect(),
+        Domain::Rat => vec![
+            BigRat::from_i64(0),
+            BigRat::from_i64(1),
+            BigRat::from_i64(-1),
+            BigRat::from_i64(2),
+            BigRat::from_i64(-2),
+            BigRat::new(crate::math::BigInt::from_i64(1), crate::math::BigInt::from_i64(2))
+                .unwrap_or_else(|_| BigRat::zero()),
+            BigRat::new(crate::math::BigInt::from_i64(-1), crate::math::BigInt::from_i64(2))
+                .unwrap_or_else(|_| BigRat::zero()),
+            BigRat::from_i64(3),
+            BigRat::from_i64(-3),
+        ],
+    };
+
+    // 1. Diagonal & axis rays (fast O(n * |grid|) even for high nvars)
+    for g in &grid {
+        let diag = vec![g.clone(); nvars];
+        if is_counterexample(hyps, goal_poly, goal_strict, domain, &diag) {
+            return Some(diag);
+        }
+        for i in 0..nvars {
+            let mut axis = vec![BigRat::zero(); nvars];
+            axis[i] = g.clone();
+            if is_counterexample(hyps, goal_poly, goal_strict, domain, &axis) {
+                return Some(axis);
+            }
+        }
+    }
+
+    // 2. Full Cartesian grid for small dimensions (bounded to <= 2500 points)
+    let small_grid: Vec<BigRat> = match domain {
+        Domain::Nat => [0i64, 1, 2, 3].into_iter().map(BigRat::from_i64).collect(),
+        Domain::Int => [0i64, 1, -1, 2, -2].into_iter().map(BigRat::from_i64).collect(),
+        Domain::Rat => vec![
+            BigRat::from_i64(0),
+            BigRat::from_i64(1),
+            BigRat::from_i64(-1),
+            BigRat::from_i64(2),
+            BigRat::new(crate::math::BigInt::from_i64(1), crate::math::BigInt::from_i64(2))
+                .unwrap_or_else(|_| BigRat::zero()),
+        ],
+    };
+    let max_pts = 2500usize;
+    let total = small_grid.len().checked_pow(nvars as u32).unwrap_or(usize::MAX);
+    if nvars <= 4 && total <= max_pts {
+        let mut idx = vec![0usize; nvars];
+        let mut pt = vec![BigRat::zero(); nvars];
+        for _ in 0..total {
+            for k in 0..nvars {
+                pt[k] = small_grid[idx[k]].clone();
+            }
+            if is_counterexample(hyps, goal_poly, goal_strict, domain, &pt) {
+                return Some(pt);
+            }
+            for k in (0..nvars).rev() {
+                idx[k] += 1;
+                if idx[k] < small_grid.len() {
+                    break;
+                }
+                idx[k] = 0;
+            }
+        }
+    }
+    None
+}
+
+// ---------------------------------------------------------------------------
+// 2. Orthant Cone Direct Decomposition (all coeffs >= 0 when vars >= 0)
+// ---------------------------------------------------------------------------
+
+/// Identifies for each variable `i` whether some hypothesis directly certifies `x_i >= 0` (or `> 0`),
+/// or if domain is `Nat`.
+fn find_nonneg_var_hyps(
+    nvars: usize,
+    domain: Domain,
+    hyps: &[(MPoly, bool, bool)],
+) -> Vec<Option<Option<usize>>> {
+    // Inner `Some(None)` = guaranteed by Nat domain; `Some(Some(h_idx))` = guaranteed by hyp `h_idx`; `None` = unsigned.
+    let mut out = vec![None; nvars];
+    if domain == Domain::Nat {
+        for slot in &mut out {
+            *slot = Some(None);
+        }
+        return out;
+    }
+    for (h_idx, (hp, is_eq, _)) in hyps.iter().enumerate() {
+        if *is_eq || hp.terms().len() != 1 {
+            continue;
+        }
+        if let Some((exp, coeff)) = hp.terms().iter().next() {
+            let sum_d: u32 = exp.iter().copied().sum();
+            if sum_d == 1 && coeff.is_pos() {
+                if let Some(v) = exp.iter().position(|&e| e == 1) {
+                    if out[v].is_none() {
+                        out[v] = Some(Some(h_idx));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Decomposes a polynomial whose coefficients are all `>= 0` into `SosTerm`s whenever every
+/// odd-exponent variable has a non-negativity certificate (`x_v >= 0`).
+fn try_orthant_cone(
+    poly: &MPoly,
+    nonneg_vars: &[Option<Option<usize>>],
+    hyps: &[(MPoly, bool, bool)],
+) -> Option<Vec<SosTerm>> {
+    if !poly.all_coeffs_nonneg() {
+        return None;
+    }
+    let nvars = poly.nvars();
+    let mut terms = Vec::new();
+    for (exp, coeff) in poly.terms() {
+        if coeff.is_zero() {
+            continue;
+        }
+        let mut hyp_mask = Vec::new();
+        let mut half_exp = vec![0u32; nvars];
+        let mut scale = coeff.clone();
+        for (v, &e) in exp.iter().enumerate() {
+            half_exp[v] = e / 2;
+            if e % 2 == 1 {
+                let cert = nonneg_vars[v]?;
+                if let Some(h_idx) = cert {
+                    // `hyp[h_idx]` is `c_h * x_v` with `c_h > 0`, so divide `scale` by `c_h`
+                    let c_h = hyps[h_idx].0.terms().values().next()?.clone();
+                    scale = scale.div(&c_h).ok()?;
+                    hyp_mask.push(h_idx);
+                } else {
+                    // Nat domain: encode variable index directly in SymmetricOrder/Nat style only when supported;
+                    // for Nat we reject unless explicit hyp_mask exists (or handled separately).
+                    return None;
+                }
+            }
+        }
+        let mut q = MPoly::zero(nvars);
+        q.add_term(half_exp, BigRat::one());
+        terms.push(SosTerm {
+            coeff: scale,
+            hyp_mask,
+            poly: q,
+        });
+    }
+    Some(terms)
+}
+
+/// Orthant decomposition when ALL variables `0..nvars` are known non-negative (`u_j >= 0`),
+/// storing variable indices `j` directly in `hyp_mask`.
+fn decompose_nonneg_orthant_direct(poly: &MPoly) -> Option<Vec<SosTerm>> {
+    if !poly.all_coeffs_nonneg() {
+        return None;
+    }
+    let nvars = poly.nvars();
+    let mut terms = Vec::new();
+    for (exp, coeff) in poly.terms() {
+        if coeff.is_zero() {
+            continue;
+        }
+        let mut mask = Vec::new();
+        let mut half = vec![0u32; nvars];
+        for (v, &e) in exp.iter().enumerate() {
+            half[v] = e / 2;
+            if e % 2 == 1 {
+                mask.push(v);
+            }
+        }
+        let mut q = MPoly::zero(nvars);
+        q.add_term(half, BigRat::one());
+        terms.push(SosTerm {
+            coeff: coeff.clone(),
+            hyp_mask: mask,
+            poly: q,
+        });
+    }
+    Some(terms)
+}
+
+// ---------------------------------------------------------------------------
+// 3. Untrusted Jacobi Symmetric Eigendecomposition + Dykstra Gram SOS Search
+// ---------------------------------------------------------------------------
+
+/// Cyclic Jacobi symmetric eigendecomposition `A = Q * diag(eig) * Q^T` in pure safe Rust.
+fn jacobi_eigh(a_in: &[Vec<f64>]) -> (Vec<f64>, Vec<Vec<f64>>) {
+    let n = a_in.len();
+    let mut a = a_in.to_vec();
+    let mut q = vec![vec![0.0f64; n]; n];
+    for (i, row) in q.iter_mut().enumerate() {
+        row[i] = 1.0;
+    }
+    if n <= 1 {
+        let eig = if n == 1 { vec![a[0][0]] } else { Vec::new() };
+        return (eig, q);
+    }
+    for _sweep in 0..40 {
+        let mut max_off = 0.0f64;
+        for p in 0..n {
+            for r in (p + 1)..n {
+                let apq = a[p][r];
+                if apq.abs() > max_off {
+                    max_off = apq.abs();
+                }
+                if apq.abs() < 1e-14 {
+                    continue;
+                }
+                let app = a[p][p];
+                let arr = a[r][r];
+                let tau = (arr - app) / (2.0 * apq);
+                let t = if tau >= 0.0 {
+                    1.0 / (tau + (1.0 + tau * tau).sqrt())
+                } else {
+                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
+                };
+                let c = 1.0 / (1.0 + t * t).sqrt();
+                let s = t * c;
+                a[p][p] = app - t * apq;
+                a[r][r] = arr + t * apq;
+                a[p][r] = 0.0;
+                a[r][p] = 0.0;
+                for k in 0..n {
+                    if k != p && k != r {
+                        let akp = a[k][p];
+                        let akr = a[k][r];
+                        a[k][p] = c * akp - s * akr;
+                        a[p][k] = a[k][p];
+                        a[k][r] = s * akp + c * akr;
+                        a[r][k] = a[k][r];
+                    }
+                    let qkp = q[k][p];
+                    let qkr = q[k][r];
+                    q[k][p] = c * qkp - s * qkr;
+                    q[k][r] = s * qkp + c * qkr;
+                }
+            }
+        }
+        if max_off < 1e-13 {
+            break;
+        }
+    }
+    let eig = (0..n).map(|i| a[i][i]).collect();
+    (eig, q)
+}
+
+/// Projects symmetric matrix `a` onto the PSD cone (`eig >= min_eig_floor`).
+fn project_psd_f64(a: &[Vec<f64>], min_eig_floor: f64) -> (Vec<Vec<f64>>, f64) {
+    let n = a.len();
+    let (eig, q) = jacobi_eigh(a);
+    let min_ev = eig.iter().copied().fold(f64::INFINITY, f64::min);
+    let mut out = vec![vec![0.0f64; n]; n];
+    for i in 0..n {
+        for j in i..n {
+            let mut s = 0.0f64;
+            for k in 0..n {
+                let ev = eig[k].max(min_eig_floor);
+                if ev > 0.0 {
+                    s += ev * q[i][k] * q[j][k];
+                }
+            }
+            out[i][j] = s;
+            out[j][i] = s;
+        }
+    }
+    (out, min_ev)
+}
+
+/// Enumerates pruned monomial basis `v(x)` for `P(x)` using Newton-polytope bounding box
+/// + homogeneity filter + parity-block detection.
+fn build_gram_basis(poly: &MPoly) -> Vec<Vec<u32>> {
+    let nvars = poly.nvars();
+    let total_deg = poly.total_degree();
+    if total_deg % 2 != 0 {
+        return Vec::new();
+    }
+    let half_deg = total_deg / 2;
+    let homog = poly.is_homogeneous();
+    let mut max_per_var = vec![0u32; nvars];
+    let mut min_per_var = vec![u32::MAX; nvars];
+    for exp in poly.terms().keys() {
+        for v in 0..nvars {
+            max_per_var[v] = max_per_var[v].max(exp[v]);
+            min_per_var[v] = min_per_var[v].min(exp[v]);
+        }
+    }
+    let max_half: Vec<u32> = max_per_var.iter().map(|&m| m / 2).collect();
+    let min_half: Vec<u32> = min_per_var
+        .iter()
+        .map(|&m| if m == u32::MAX { 0 } else { m.div_ceil(2) })
+        .collect();
+
+    let mut basis = Vec::new();
+    let mut cur = vec![0u32; nvars];
+    fn rec(
+        v: usize,
+        nvars: usize,
+        rem_deg: u32,
+        homog: bool,
+        min_half: &[u32],
+        max_half: &[u32],
+        cur: &mut [u32],
+        out: &mut Vec<Vec<u32>>,
+    ) {
+        if out.len() >= 36 {
+            return;
+        }
+        if v == nvars {
+            if !homog || rem_deg == 0 {
+                out.push(cur.to_vec());
+            }
+            return;
+        }
+        let lo = min_half[v];
+        let hi = max_half[v].min(rem_deg);
+        for d in lo..=hi {
+            cur[v] = d;
+            rec(v + 1, nvars, rem_deg - d, homog, min_half, max_half, cur, out);
+        }
+        cur[v] = 0;
+    }
+    rec(0, nvars, half_deg, homog, &min_half, &max_half, &mut cur, &mut basis);
+
+    // Reznick's Newton Polytope Theorem: `m` can only appear in a PSD Gram basis if `2*m` lies in
+    // `conv(supp(poly))`, so for every linear functional `c . e`, `min_{e in supp} c.e <= 2*(c.m) <= max_{e in supp} c.e`!
+    if nvars <= 4 && !poly.terms().is_empty() {
+        let mut dirs: Vec<Vec<i32>> = Vec::new();
+        let mut cur_d = vec![0i32; nvars];
+        fn gen_dirs(v: usize, nvars: usize, cur: &mut [i32], out: &mut Vec<Vec<i32>>) {
+            if v == nvars {
+                if cur.iter().any(|&c| c != 0) {
+                    out.push(cur.to_vec());
+                }
+                return;
+            }
+            let vals: &[i32] = if nvars <= 3 { &[-2, -1, 0, 1, 2] } else { &[-1, 0, 1] };
+            for &c in vals {
+                cur[v] = c;
+                gen_dirs(v + 1, nvars, cur, out);
+            }
+            cur[v] = 0;
+        }
+        gen_dirs(0, nvars, &mut cur_d, &mut dirs);
+
+        let supp: Vec<&Vec<u32>> = poly.terms().keys().collect();
+        let mut bounds: Vec<(i32, i32)> = Vec::with_capacity(dirs.len());
+        for d in &dirs {
+            let mut lo = i32::MAX;
+            let mut hi = i32::MIN;
+            for e in &supp {
+                let mut dot = 0i32;
+                for k in 0..nvars {
+                    dot += d[k] * (e[k] as i32);
+                }
+                lo = lo.min(dot);
+                hi = hi.max(dot);
+            }
+            bounds.push((lo, hi));
+        }
+        basis.retain(|m| {
+            for (d, &(lo, hi)) in dirs.iter().zip(bounds.iter()) {
+                let mut dot2 = 0i32;
+                for k in 0..nvars {
+                    dot2 += 2 * d[k] * (m[k] as i32);
+                }
+                if dot2 < lo || dot2 > hi {
+                    return false;
+                }
+            }
+            true
+        });
+    }
+
+    // Iterative PSD zero-diagonal pruning: if `2*m` has no other pair `m_i + m_j = 2*m` in the
+    // remaining basis (respecting parity blocks) and `poly.coeff(2*m) <= 0`, then `G[m, m] = 0`
+    // is forced, which by PSD forces the entire row & column `m` of `G` to be 0 -> prune `m`!
+    let ev_vars = even_in_vars(poly);
+    loop {
+        let mut counts: BTreeMap<Vec<u32>, usize> = BTreeMap::new();
+        for i in 0..basis.len() {
+            let pk_i = parity_key(&basis[i], &ev_vars);
+            for j in i..basis.len() {
+                if parity_key(&basis[j], &ev_vars) != pk_i {
+                    continue;
+                }
+                let mut sum_m = vec![0u32; nvars];
+                for k in 0..nvars {
+                    sum_m[k] = basis[i][k] + basis[j][k];
+                }
+                *counts.entry(sum_m).or_insert(0) += 1;
+            }
+        }
+        let prev_len = basis.len();
+        basis.retain(|m| {
+            let two_m: Vec<u32> = m.iter().map(|&e| 2 * e).collect();
+            let unique = counts.get(&two_m).copied().unwrap_or(0) <= 1;
+            if unique && !poly.coeff(&two_m).is_pos() {
+                return false;
+            }
+            true
+        });
+        if basis.len() == prev_len {
+            break;
+        }
+    }
+
+    basis
+}
+
+/// Checks if every monomial in `poly` has even exponent in variable `v`.
+fn even_in_vars(poly: &MPoly) -> Vec<bool> {
+    let nvars = poly.nvars();
+    let mut even = vec![true; nvars];
+    for exp in poly.terms().keys() {
+        for v in 0..nvars {
+            if exp[v] % 2 != 0 {
+                even[v] = false;
+            }
+        }
+    }
+    even
+}
+
+fn parity_key(exp: &[u32], even_vars: &[bool]) -> u64 {
+    let mut mask = 0u64;
+    for (v, &is_ev) in even_vars.iter().enumerate() {
+        if is_ev && (exp[v] % 2 == 1) && v < 64 {
+            mask |= 1u64 << v;
+        }
+    }
+    mask
+}
+
+/// Exact Gram-matrix SOS synthesizer using parity-block reduction, closed-form Frobenius
+/// affine projection, Jacobi PSD projection (Dykstra alternating projection), exact continued-fraction
+/// rational rounding, and exact `RatMatrix::psd_sum_of_squares` certification!
+pub fn find_gram_sos(poly: &MPoly) -> Result<Option<Vec<SosTerm>>, String> {
+    if poly.is_zero() {
+        return Ok(Some(Vec::new()));
+    }
+    if poly.is_constant() {
+        let c = poly.const_term();
+        if c.is_pos() {
+            return Ok(Some(vec![SosTerm {
+                coeff: c,
+                hyp_mask: Vec::new(),
+                poly: MPoly::one(poly.nvars()),
+            }]));
+        }
+        return Ok(None);
+    }
+    if poly.total_degree() % 2 != 0 {
+        return Ok(None);
+    }
+
+    let basis = build_gram_basis(poly);
+    let n = basis.len();
+    if n == 0 || n > 36 {
+        return Ok(None);
+    }
+
+    // Group basis indices into independent parity blocks when `poly` is even in some variables!
+    let ev_vars = even_in_vars(poly);
+    let mut block_map: BTreeMap<u64, Vec<usize>> = BTreeMap::new();
+    for (i, m) in basis.iter().enumerate() {
+        block_map.entry(parity_key(m, &ev_vars)).or_default().push(i);
+    }
+    let blocks: Vec<Vec<usize>> = block_map.into_values().collect();
+
+    // Build monomial buckets `(b_idx, local_i, local_j)` (`local_i <= local_j`) summing to each monomial `alpha`.
+    let nvars = poly.nvars();
+    let mut buckets: BTreeMap<Vec<u32>, Vec<(usize, usize, usize)>> = BTreeMap::new();
+    for (b_idx, blk) in blocks.iter().enumerate() {
+        let bn = blk.len();
+        for li in 0..bn {
+            for lj in li..bn {
+                let mut sum_m = vec![0u32; nvars];
+                for k in 0..nvars {
+                    sum_m[k] = basis[blk[li]][k] + basis[blk[lj]][k];
+                }
+                buckets.entry(sum_m).or_default().push((b_idx, li, lj));
+            }
+        }
+    }
+
+    // Check every non-zero term of `poly` is covered by at least one bucket.
+    for exp in poly.terms().keys() {
+        if !buckets.contains_key(exp) {
+            return Ok(None);
+        }
+    }
+
+    // Helper: closed-form Frobenius projection of block Gram matrices onto `A(G) = P`!
+    let project_affine = |gs: &mut [Vec<Vec<f64>>]| {
+        for (alpha, pairs) in &buckets {
+            let target = poly.coeff(alpha).to_f64_approx();
+            let mut cur = 0.0f64;
+            let mut weight_sum = 0.0f64;
+            for &(b, li, lj) in pairs {
+                let w = if li == lj { 1.0 } else { 2.0 };
+                cur += w * gs[b][li][lj];
+                weight_sum += w;
+            }
+            let mu = (target - cur) / weight_sum;
+            for &(b, li, lj) in pairs {
+                gs[b][li][lj] += mu;
+                gs[b][lj][li] = gs[b][li][lj];
+            }
+        }
+    };
+
+    // Helper: try rounding floating-point blocks `gs` to exact `BigRat` and verifying exact PSD!
+    let try_round_exact = |gs: &[Vec<Vec<f64>>]| -> Result<Option<Vec<SosTerm>>, String> {
+        for &max_den in &[1i64, 2, 4, 6, 12, 24, 60, 120, 1000] {
+            let mut q_blocks: Vec<Vec<Vec<BigRat>>> = blocks
+                .iter()
+                .map(|blk| vec![vec![BigRat::zero(); blk.len()]; blk.len()])
+                .collect();
+            for (alpha, pairs) in &buckets {
+                let target = poly.coeff(alpha);
+                if pairs.len() == 1 {
+                    let (b, li, lj) = pairs[0];
+                    let val = if li == lj {
+                        target
+                    } else {
+                        target.div(&BigRat::from_i64(2))?
+                    };
+                    q_blocks[b][li][lj] = val.clone();
+                    q_blocks[b][lj][li] = val;
+                } else {
+                    // Pick diagonal entry as pivot whenever available so off-diagonals stay sparse/clean!
+                    let piv_pos = pairs.iter().position(|&(_, li, lj)| li == lj).unwrap_or(0);
+                    let mut rem = target;
+                    for (idx, &(b, li, lj)) in pairs.iter().enumerate() {
+                        if idx == piv_pos {
+                            continue;
+                        }
+                        let r = BigRat::from_f64_cf(gs[b][li][lj], max_den);
+                        q_blocks[b][li][lj] = r.clone();
+                        q_blocks[b][lj][li] = r.clone();
+                        let contrib = if li == lj {
+                            r
+                        } else {
+                            r.mul(&BigRat::from_i64(2))
+                        };
+                        rem = rem.sub(&contrib);
+                    }
+                    let (pb, pli, plj) = pairs[piv_pos];
+                    let pval = if pli == plj {
+                        rem
+                    } else {
+                        rem.div(&BigRat::from_i64(2))?
+                    };
+                    q_blocks[pb][pli][plj] = pval.clone();
+                    q_blocks[pb][plj][pli] = pval;
+                }
+            }
+
+            // Independently verify every block is exact PSD via pivoted rational LDL^T!
+            let mut all_terms: Vec<SosTerm> = Vec::new();
+            let mut all_ok = true;
+            for (b_idx, qm) in q_blocks.iter().enumerate() {
+                let mat = RatMatrix::from_rows(qm.clone())?;
+                match mat.psd_sum_of_squares()? {
+                    Some(rank1) => {
+                        let blk = &blocks[b_idx];
+                        for (c, vec_row) in rank1 {
+                            let mut q_poly = MPoly::zero(nvars);
+                            for (local_i, coeff) in vec_row.into_iter().enumerate() {
+                                if !coeff.is_zero() {
+                                    q_poly.add_term(basis[blk[local_i]].clone(), coeff);
+                                }
+                            }
+                            if !q_poly.is_zero() {
+                                all_terms.push(SosTerm {
+                                    coeff: c,
+                                    hyp_mask: Vec::new(),
+                                    poly: q_poly,
+                                });
+                            }
+                        }
+                    }
+                    None => {
+                        all_ok = false;
+                        break;
+                    }
+                }
+            }
+            if all_ok {
+                return Ok(Some(all_terms));
+            }
+        }
+        Ok(None)
+    };
+
+    // Fast path 0: unique / canonical zero-initialized affine projection (solves all unique-Gram & many quadratic forms in 1 step!)
+    let mut gs: Vec<Vec<Vec<f64>>> = blocks
+        .iter()
+        .map(|blk| vec![vec![0.0f64; blk.len()]; blk.len()])
+        .collect();
+    project_affine(&mut gs);
+    if let Some(terms) = try_round_exact(&gs)? {
+        return Ok(Some(terms));
+    }
+
+    // Over-relaxed Douglas-Rachford splitting between PSD cone and affine subspace `A(G) = P`:
+    //   Y = P_PSD(Z),   X = P_aff(2*Y - Z),   Z <- Z + rho * (X - Y).
+    // Unlike vanilla Dykstra (which stalls at O(1/sqrt(k)) on tangent/rank-deficient PSD faces
+    // like Motzkin and Vasile Cirtoaje), Douglas-Rachford converges to ~1e-15 in ~150 iterations!
+    for &(init_diag, interior_eps) in &[(1.0f64, 0.0f64), (0.0f64, 0.0f64), (1.0f64, 2e-2f64)] {
+        let mut z: Vec<Vec<Vec<f64>>> = blocks
+            .iter()
+            .map(|blk| {
+                let bn = blk.len();
+                let mut m = vec![vec![0.0f64; bn]; bn];
+                if init_diag != 0.0 {
+                    for (i, row) in m.iter_mut().enumerate() {
+                        row[i] = init_diag;
+                    }
+                }
+                m
+            })
+            .collect();
+        let rho = 1.5f64;
+
+        for iter in 0..500 {
+            let eps = if iter < 120 { interior_eps } else { 0.0 };
+            // 1. Y = P_PSD(Z)
+            let mut y = Vec::with_capacity(blocks.len());
+            for zb in &z {
+                let (yb, _) = project_psd_f64(zb, eps);
+                y.push(yb);
+            }
+            // 2. X = P_aff(2*Y - Z)
+            let mut x: Vec<Vec<Vec<f64>>> = blocks
+                .iter()
+                .enumerate()
+                .map(|(b, blk)| {
+                    let bn = blk.len();
+                    let mut m = vec![vec![0.0f64; bn]; bn];
+                    for i in 0..bn {
+                        for j in 0..bn {
+                            m[i][j] = 2.0 * y[b][i][j] - z[b][i][j];
+                        }
+                    }
+                    m
+                })
+                .collect();
+            project_affine(&mut x);
+            // 3. Z <- Z + rho * (X - Y)
+            for b in 0..blocks.len() {
+                let bn = blocks[b].len();
+                for i in 0..bn {
+                    for j in 0..bn {
+                        z[b][i][j] += rho * (x[b][i][j] - y[b][i][j]);
+                    }
+                }
+            }
+
+            if iter % 15 == 14 || iter == 499 {
+                let mut worst_ev = f64::INFINITY;
+                for xb in &x {
+                    let (ev, _) = jacobi_eigh(xb);
+                    let m = ev.iter().copied().fold(f64::INFINITY, f64::min);
+                    if m < worst_ev {
+                        worst_ev = m;
+                    }
+                }
+                if worst_ev >= -1e-7 {
+                    if let Some(terms) = try_round_exact(&x)? {
+                        return Ok(Some(terms));
+                    }
+                }
+            }
+        }
+    }
+
+    Ok(None)
+}
+
+// ---------------------------------------------------------------------------
+// 4. Univariate Exact SOS (Square-Free Factoring + Degree-2/4/6 Gram SOS)
+// ---------------------------------------------------------------------------
+
+fn try_univariate_sos(poly: &MPoly) -> Result<Option<Vec<SosTerm>>, String> {
+    if poly.nvars() != 1 {
+        return Ok(None);
+    }
+    let uni = poly.to_univariate()?;
+    if uni.is_zero() {
+        return Ok(Some(Vec::new()));
+    }
+    if uni.degree() == 0 {
+        return if uni.coeff(0).is_pos() {
+            Ok(Some(vec![SosTerm {
+                coeff: uni.coeff(0),
+                hyp_mask: Vec::new(),
+                poly: MPoly::one(1),
+            }]))
+        } else {
+            Ok(None)
+        };
+    }
+    if uni.degree() % 2 != 0 || !uni.leading_coeff().is_pos() {
+        return Ok(None);
+    }
+
+    // Exact Yun square-free decomposition: pull out ALL even-multiplicity factors as exact squares!
+    let (lc, factors) = uni.squarefree_decomp()?;
+    let mut sq_factor = crate::math::Poly::from_i64_coeffs(&[1]);
+    let mut odd_rem = crate::math::Poly::from_i64_coeffs(&[1]);
+    for (fac, mult) in &factors {
+        let half = (mult / 2) as u32;
+        if half > 0 {
+            sq_factor = sq_factor.mul(&fac.pow_u32(half));
+        }
+        if mult % 2 == 1 {
+            odd_rem = odd_rem.mul(fac);
+        }
+    }
+    odd_rem = odd_rem.scale(&lc);
+    // If `odd_rem` has ANY real root, `poly` changes sign!
+    if odd_rem.degree() > 0 && odd_rem.sturm_total_real()?.count > 0 {
+        return Ok(None);
+    }
+    let sq_mp = MPoly::from_univariate(&sq_factor);
+    let odd_mp = MPoly::from_univariate(&odd_rem);
+    let Some(odd_terms) = find_gram_sos(&odd_mp)? else {
+        return Ok(None);
+    };
+    let mut out = Vec::with_capacity(odd_terms.len());
+    for t in odd_terms {
+        out.push(SosTerm {
+            coeff: t.coeff,
+            hyp_mask: Vec::new(),
+            poly: t.poly.mul(&sq_mp),
+        });
+    }
+    Ok(Some(out))
+}
+
+// ---------------------------------------------------------------------------
+// 5. Symmetric Order Cone (Schur deg 3/4, Nesbitt, 3-var AM-GM, Symmetric IMO)
+// ---------------------------------------------------------------------------
+
+fn try_symmetric_order_cone(
+    poly: &MPoly,
+    nonneg_vars: &[Option<Option<usize>>],
+) -> Result<Option<SosCert>, String> {
+    let nvars = poly.nvars();
+    let full_sym = (2..=4).contains(&nvars) && poly.is_symmetric();
+    let cyclic3 = !full_sym && nvars == 3 && poly.is_cyclic_symmetric();
+    if !full_sym && !cyclic3 {
+        return Ok(None);
+    }
+    // Every variable must be certified >= 0
+    let mut hyp_indices = Vec::with_capacity(nvars);
+    for slot in nonneg_vars {
+        let Some(opt_h) = slot else {
+            return Ok(None);
+        };
+        hyp_indices.push(*opt_h);
+    }
+
+    // Primary ordering `0 <= x_0 <= x_1 <= ... <= x_{n-1}`:
+    //   x_0 = u_0, x_1 = u_0 + u_1, ..., x_i = u_0 + u_1 + ... + u_i   with all u_j >= 0!
+    let mut images = Vec::with_capacity(nvars);
+    let mut running = MPoly::zero(nvars);
+    for j in 0..nvars {
+        running = running.add(&MPoly::var(nvars, j)?);
+        images.push(running.clone());
+    }
+    let transformed = poly.substitute(&images, nvars)?;
+    let primary_terms = if let Some(terms) = decompose_nonneg_orthant_direct(&transformed) {
+        Some(terms)
+    } else {
+        find_gram_sos(&transformed)?
+    };
+    let Some(terms_in_diffs) = primary_terms else {
+        return Ok(None);
+    };
+
+    if full_sym {
+        return Ok(Some(SosCert {
+            strategy: SosStrategy::SymmetricOrderCone,
+            nvars,
+            goal_strict: false,
+            kind: SosCertKind::SymmetricOrder {
+                nonneg_hyp_indices: hyp_indices,
+                terms_in_diffs,
+                terms_in_diffs_alt: None,
+            },
+        }));
+    }
+
+    // Cyclic C_3 second branch: `0 <= x_0 <= x_2 <= x_1` -> `x_0 = u_0, x_2 = u_0 + u_1, x_1 = u_0 + u_1 + u_2`!
+    let u0 = MPoly::var(3, 0)?;
+    let u01 = u0.add(&MPoly::var(3, 1)?);
+    let u012 = u01.add(&MPoly::var(3, 2)?);
+    let alt_images = vec![u0, u012, u01];
+    let transformed_alt = poly.substitute(&alt_images, 3)?;
+    let alt_terms = if let Some(terms) = decompose_nonneg_orthant_direct(&transformed_alt) {
+        Some(terms)
+    } else {
+        find_gram_sos(&transformed_alt)?
+    };
+    let Some(terms_in_diffs_alt) = alt_terms else {
+        return Ok(None);
+    };
+
+    Ok(Some(SosCert {
+        strategy: SosStrategy::CyclicOrderCone,
+        nvars,
+        goal_strict: false,
+        kind: SosCertKind::SymmetricOrder {
+            nonneg_hyp_indices: hyp_indices,
+            terms_in_diffs,
+            terms_in_diffs_alt: Some(terms_in_diffs_alt),
+        },
+    }))
+}
+
+// ---------------------------------------------------------------------------
+// 6. Positivstellensatz Quadratic Module `s_0 + sum_i h_i * s_i`
+// ---------------------------------------------------------------------------
+
+fn try_positivstellensatz_linear_hyps(
+    poly: &MPoly,
+    hyps: &[(MPoly, bool, bool)],
+) -> Result<Option<Vec<SosTerm>>, String> {
+    let nvars = poly.nvars();
+    let deg = poly.total_degree();
+    if hyps.is_empty() || deg > 6 {
+        return Ok(None);
+    }
+
+    // Collect non-equality hypotheses `h_i >= 0` of degree <= deg.
+    let mut mult_specs: Vec<(Vec<usize>, MPoly, Vec<Vec<u32>>)> = Vec::new();
+    // Base SOS block `s_0` (only if degree is even)
+    if deg % 2 == 0 {
+        let b0 = build_gram_basis(poly);
+        if !b0.is_empty() && b0.len() <= 20 {
+            mult_specs.push((Vec::new(), MPoly::one(nvars), b0));
+        }
+    }
+    // Single-hypothesis blocks `h_i * s_i` where `deg - deg(h_i)` is even and >= 0
+    for (h_idx, (hp, is_eq, _)) in hyps.iter().enumerate() {
+        if *is_eq {
+            continue;
+        }
+        let hd = hp.total_degree();
+        if hd <= deg && (deg - hd) % 2 == 0 {
+            let half = (deg - hd) / 2;
+            let mut basis = Vec::new();
+            let mut cur = vec![0u32; nvars];
+            let homog = poly.is_homogeneous() && hp.is_homogeneous();
+            fn gen_b(
+                v: usize,
+                nvars: usize,
+                rem: u32,
+                homog: bool,
+                cur: &mut [u32],
+                out: &mut Vec<Vec<u32>>,
+            ) {
+                if out.len() >= 15 {
+                    return;
+                }
+                if v == nvars {
+                    if !homog || rem == 0 {
+                        out.push(cur.to_vec());
+                    }
+                    return;
+                }
+                for d in 0..=rem {
+                    cur[v] = d;
+                    gen_b(v + 1, nvars, rem - d, homog, cur, out);
+                }
+                cur[v] = 0;
+            }
+            gen_b(0, nvars, half, homog, &mut cur, &mut basis);
+            if !basis.is_empty() {
+                mult_specs.push((vec![h_idx], hp.clone(), basis));
+            }
+        }
+    }
+    if mult_specs.is_empty() {
+        return Ok(None);
+    }
+
+    // Build exact linear equations matching `sum_b mult_b * v_b^T G_b v_b == poly`!
+    // Each unknown is `(b, li, lj)` (`li <= lj`). Map each monomial `alpha` to `Vec<(b, li, lj, coeff)>`.
+    let mut eqs: BTreeMap<Vec<u32>, Vec<(usize, usize, usize, BigRat)>> = BTreeMap::new();
+    for (b_idx, (_, mult_p, basis)) in mult_specs.iter().enumerate() {
+        let bn = basis.len();
+        for li in 0..bn {
+            for lj in li..bn {
+                let w = if li == lj {
+                    BigRat::one()
+                } else {
+                    BigRat::from_i64(2)
+                };
+                for (m_exp, m_c) in mult_p.terms() {
+                    let mut alpha = vec![0u32; nvars];
+                    for k in 0..nvars {
+                        alpha[k] = m_exp[k] + basis[li][k] + basis[lj][k];
+                    }
+                    eqs.entry(alpha)
+                        .or_default()
+                        .push((b_idx, li, lj, m_c.mul(&w)));
+                }
+            }
+        }
+    }
+    for exp in poly.terms().keys() {
+        if !eqs.contains_key(exp) {
+            return Ok(None);
+        }
+    }
+
+    // Kaczmarz row projection onto affine constraints + Jacobi PSD projection on each block!
+    let eq_list: Vec<(Vec<u32>, f64, Vec<(usize, usize, usize, f64)>)> = eqs
+        .iter()
+        .map(|(alpha, entries)| {
+            let rhs = poly.coeff(alpha).to_f64_approx();
+            let flt: Vec<(usize, usize, usize, f64)> = entries
+                .iter()
+                .map(|(b, i, j, c)| (*b, *i, *j, c.to_f64_approx()))
+                .collect();
+            (alpha.clone(), rhs, flt)
+        })
+        .collect();
+
+    let mut gs: Vec<Vec<Vec<f64>>> = mult_specs
+        .iter()
+        .map(|(_, _, b)| {
+            let bn = b.len();
+            let mut m = vec![vec![0.0f64; bn]; bn];
+            for (i, row) in m.iter_mut().enumerate() {
+                row[i] = 0.5;
+            }
+            m
+        })
+        .collect();
+
+    for iter in 0..250 {
+        // Affine Kaczmarz sweeps
+        for _ in 0..4 {
+            for (_, rhs, entries) in &eq_list {
+                let mut cur = 0.0f64;
+                let mut norm2 = 0.0f64;
+                for &(b, li, lj, c) in entries {
+                    cur += c * gs[b][li][lj];
+                    let sym_w = if li == lj { 1.0 } else { 0.5 };
+                    norm2 += c * c * sym_w;
+                }
+                if norm2 > 1e-18 {
+                    let step = (rhs - cur) / norm2;
+                    for &(b, li, lj, c) in entries {
+                        let sym_w = if li == lj { 1.0 } else { 0.5 };
+                        gs[b][li][lj] += step * c * sym_w;
+                        gs[b][lj][li] = gs[b][li][lj];
+                    }
+                }
+            }
+        }
+        // PSD block projection
+        let mut worst_ev = f64::INFINITY;
+        for gb in &mut gs {
+            let (proj, min_ev) = project_psd_f64(gb, 0.0);
+            if min_ev < worst_ev {
+                worst_ev = min_ev;
+            }
+            *gb = proj;
+        }
+        if iter % 10 == 9 && worst_ev >= -1e-6 {
+            // Try exact continued-fraction rational rounding across all blocks and exact MPoly equality check!
+            for &max_den in &[1i64, 2, 4, 6, 12, 24] {
+                let mut terms = Vec::new();
+                let mut recon = MPoly::zero(nvars);
+                let mut all_psd = true;
+                for (b_idx, (mask, mult_p, basis)) in mult_specs.iter().enumerate() {
+                    let bn = basis.len();
+                    let mut qm = vec![vec![BigRat::zero(); bn]; bn];
+                    for i in 0..bn {
+                        for j in i..bn {
+                            let r = BigRat::from_f64_cf(gs[b_idx][i][j], max_den);
+                            qm[i][j] = r.clone();
+                            qm[j][i] = r;
+                        }
+                    }
+                    let mat = RatMatrix::from_rows(qm)?;
+                    let Some(rank1) = mat.psd_sum_of_squares()? else {
+                        all_psd = false;
+                        break;
+                    };
+                    for (c, vec_row) in rank1 {
+                        let mut q_poly = MPoly::zero(nvars);
+                        for (li, coeff) in vec_row.into_iter().enumerate() {
+                            if !coeff.is_zero() {
+                                q_poly.add_term(basis[li].clone(), coeff);
+                            }
+                        }
+                        if !q_poly.is_zero() {
+                            let sq = q_poly.mul(&q_poly).scale(&c).mul(mult_p);
+                            recon = recon.add(&sq);
+                            terms.push(SosTerm {
+                                coeff: c,
+                                hyp_mask: mask.clone(),
+                                poly: q_poly,
+                            });
+                        }
+                    }
+                }
+                if all_psd && recon == *poly {
+                    return Ok(Some(terms));
+                }
+            }
+        }
+    }
+    Ok(None)
+}
+
+// ---------------------------------------------------------------------------
+// 7. Artin Hilbert-17th Problem Multiplier `(sum x_i^2) * P(x) = SOS`
+// ---------------------------------------------------------------------------
+
+fn restrict_vars_zero(poly: &MPoly, zero_vars: &[usize]) -> Result<MPoly, String> {
+    let nvars = poly.nvars();
+    let mut images = Vec::with_capacity(nvars);
+    for v in 0..nvars {
+        if zero_vars.contains(&v) {
+            images.push(MPoly::zero(nvars));
+        } else {
+            images.push(MPoly::var(nvars, v)?);
+        }
+    }
+    poly.substitute(&images, nvars)
+}
+
+fn try_artin_hilbert17(poly: &MPoly) -> Result<Option<SosCert>, String> {
+    let nvars = poly.nvars();
+    if !(2..=3).contains(&nvars) || poly.total_degree() > 6 || poly.total_degree() % 2 != 0 {
+        return Ok(None);
+    }
+    let zero_pt = vec![BigRat::zero(); nvars];
+    let origin_val = poly.eval(&zero_pt)?;
+    if origin_val.is_neg() {
+        return Ok(None);
+    }
+    // Build multiplier candidates: full sum of squares `x_0^2 + ... + x_{k-1}^2`
+    // AND 2-variable sums of squares `x_i^2 + x_j^2` (e.g., `(x^2 + y^2) * M_hom(x,y,z)`).
+    let mut mult_candidates: Vec<Vec<usize>> = vec![(0..nvars).collect()];
+    if nvars == 3 {
+        mult_candidates.push(vec![0, 1]);
+        mult_candidates.push(vec![1, 2]);
+        mult_candidates.push(vec![0, 2]);
+    }
+    for mult_vars in mult_candidates {
+        let mut mult_poly = MPoly::zero(nvars);
+        for &v in &mult_vars {
+            let mut exp = vec![0u32; nvars];
+            exp[v] = 2;
+            mult_poly.add_term(exp, BigRat::one());
+        }
+        let lifted = mult_poly.mul(poly);
+        if let Some(terms) = find_gram_sos(&lifted)? {
+            // Certify the zero-locus `mult_vars = 0`: the restricted polynomial must itself be SOS!
+            let restricted = restrict_vars_zero(poly, &mult_vars)?;
+            if let Some(zero_branch_terms) = find_gram_sos(&restricted)? {
+                return Ok(Some(SosCert {
+                    strategy: SosStrategy::ArtinHilbert17,
+                    nvars,
+                    goal_strict: false,
+                    kind: SosCertKind::ArtinMultiplier {
+                        mult_vars,
+                        zero_branch_terms,
+                        terms,
+                    },
+                }));
+            }
+        }
+    }
+    Ok(None)
+}
+
+// ---------------------------------------------------------------------------
+// 8. Top-Level Portfolio Orchestrator for Polynomial Inequalities
+// ---------------------------------------------------------------------------
+
+pub fn lower_poly_hyp_or_goal(
+    prop: &PropExpr,
+    vars: &[String],
+    env: &Env,
+) -> Result<(MPoly, bool, bool), String> {
+    let PropExpr::Rel(op, lhs, rhs) = prop else {
+        return Err("expected relational inequality/equality".to_string());
+    };
+    let lp = expr_to_mpoly(lhs, vars, env)?;
+    let rp = expr_to_mpoly(rhs, vars, env)?;
+    match op {
+        RelOp::Ge => Ok((lp.sub(&rp), false, false)),
+        RelOp::Gt => Ok((lp.sub(&rp), false, true)),
+        RelOp::Le => Ok((rp.sub(&lp), false, false)),
+        RelOp::Lt => Ok((rp.sub(&lp), false, true)),
+        RelOp::Eq => Ok((lp.sub(&rp), true, false)),
+        RelOp::Neq => Err("'!=' cannot be lowered to polynomial inequality".to_string()),
+    }
+}
+
+pub fn prove_or_refute_poly_ineq(
+    vars: &[String],
+    domain: Domain,
+    hyps: &[(MPoly, bool, bool)],
+    goal_poly: &MPoly,
+    goal_strict: bool,
+) -> Result<SosOutcome, String> {
+    let nvars = vars.len();
+
+    // Stage 0: Fast counterexample falsifier BEFORE spending SOS search budget!
+    if let Some(cex) = find_poly_counterexample(nvars, domain, hyps, goal_poly, goal_strict) {
+        return Ok(SosOutcome::Counterexample(cex));
+    }
+
+    // Strict inequality `P(x) > 0`: peel off an explicit positive constant `eps > 0`
+    // (`P(x) = eps * 1^2 + (P(x) - eps)`) and prove `P(x) - eps >= 0` via the non-strict portfolio!
+    if goal_strict {
+        let c0 = goal_poly.const_term();
+        if c0.is_pos() {
+            for &denom in &[2i64, 4, 16, 64, 256] {
+                let eps = c0.div(&BigRat::from_i64(denom))?;
+                let shifted = goal_poly.sub(&MPoly::constant(nvars, eps.clone()));
+                if let Ok(SosOutcome::Proved(mut sub_cert)) =
+                    prove_or_refute_poly_ineq(vars, domain, hyps, &shifted, false)
+                {
+                    if let SosCertKind::Direct { ref mut terms } = sub_cert.kind {
+                        terms.push(SosTerm {
+                            coeff: eps,
+                            hyp_mask: Vec::new(),
+                            poly: MPoly::one(nvars),
+                        });
+                        sub_cert.goal_strict = true;
+                        return Ok(SosOutcome::Proved(sub_cert));
+                    }
+                }
+            }
+        }
+    }
+
+    let check_strict_ok = |terms: &[SosTerm]| -> bool {
+        if !goal_strict {
+            return true;
+        }
+        terms.iter().any(|t| {
+            t.hyp_mask.is_empty() && t.poly.is_constant() && !t.poly.const_term().is_zero()
+        })
+    };
+
+    let nonneg_vars = find_nonneg_var_hyps(nvars, domain, hyps);
+
+    // Stage 1: Direct Orthant Cone (`all_coeffs_nonneg`)
+    if let Some(terms) = try_orthant_cone(goal_poly, &nonneg_vars, hyps) {
+        if check_strict_ok(&terms) {
+            return Ok(SosOutcome::Proved(SosCert {
+                strategy: SosStrategy::OrthantCone,
+                nvars,
+                goal_strict,
+                kind: SosCertKind::Direct { terms },
+            }));
+        }
+    }
+
+    // Stage 2: Exact Univariate SOS (Yun square-free + Sturm + Gram SOS)
+    if nvars == 1 {
+        if let Some(terms) = try_univariate_sos(goal_poly)? {
+            if check_strict_ok(&terms) {
+                return Ok(SosOutcome::Proved(SosCert {
+                    strategy: SosStrategy::UnivariateSos,
+                    nvars,
+                    goal_strict,
+                    kind: SosCertKind::Direct { terms },
+                }));
+            }
+        }
+    }
+
+    // Stage 3: Unconstrained Multivariate Gram-Matrix SOS (Cauchy-Schwarz, 4-var AM-GM, Vasile Cirtoaje, Putnam!)
+    if let Some(terms) = find_gram_sos(goal_poly)? {
+        if check_strict_ok(&terms) {
+            return Ok(SosOutcome::Proved(SosCert {
+                strategy: SosStrategy::MultivariateSos,
+                nvars,
+                goal_strict,
+                kind: SosCertKind::Direct { terms },
+            }));
+        }
+    }
+
+    // Stage 4: Symmetric & Cyclic Order Cone (Schur deg 3/4, Nesbitt, 3-var AM-GM, IMO 1983 P6!)
+    if !goal_strict {
+        if let Some(cert) = try_symmetric_order_cone(goal_poly, &nonneg_vars)? {
+            return Ok(SosOutcome::Proved(cert));
+        }
+    }
+
+    // Stage 5: Positivstellensatz Quadratic Module `s_0 + sum_i h_i * s_i`
+    if let Some(terms) = try_positivstellensatz_linear_hyps(goal_poly, hyps)? {
+        if check_strict_ok(&terms) {
+            return Ok(SosOutcome::Proved(SosCert {
+                strategy: SosStrategy::PositivstellensatzCone,
+                nvars,
+                goal_strict,
+                kind: SosCertKind::Direct { terms },
+            }));
+        }
+    }
+
+    // Stage 6: Artin Hilbert's 17th Problem Multiplier `(sum x_i^2) * P(x) == SOS` (Motzkin!)
+    if !goal_strict {
+        if let Some(cert) = try_artin_hilbert17(goal_poly)? {
+            return Ok(SosOutcome::Proved(cert));
+        }
+    }
+
+    Err("SOS / Positivstellensatz / Artin portfolio could not synthesize an exact certificate".to_string())
+}

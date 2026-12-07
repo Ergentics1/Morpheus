@@ -3,7 +3,7 @@ PAPER   := prime-cadences
 PY      ?= python3
 LATEXMK ?= latexmk
 
-.PHONY: all pdf arxiv audit figures morpheus lattice verify-ci clean distclean
+.PHONY: all pdf arxiv audit figures morpheus morpheus-bench lattice verify-ci clean distclean
 
 all: pdf
 
@@ -27,12 +27,17 @@ audit:
 	cd code/open_q && $(PY) open_audit.py
 	cd code/xcheck && $(PY) audit_xcheck.py
 
-# First-party Apache-2.0 Morpheus proof language (.mph) + Lean 4.36.0 certificate check.
+# First-party Apache-2.0 Morpheus proof language (.mph) + external benchmarks + Lean 4.36.0 check.
 morpheus:
 	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" \
 	  cargo test --release --manifest-path morpheus/Cargo.toml
 	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" \
-	  cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs
+	  cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks
+
+# Standalone Morpheus-AutoProver-v0.2 external benchmark scorecard (92 proofs across 4 suites).
+morpheus-bench:
+	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" \
+	  cargo run --release --manifest-path morpheus/Cargo.toml -- --benchmark-dir morpheus/benchmarks
 
 # First-party Apache-2.0 Proof OS / CI Security Lattice + ELF64 floor check.
 lattice:

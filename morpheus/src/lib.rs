@@ -10,7 +10,10 @@
 //!   Sylvester PD, `LDL^T`, Hermite `H(f)`), and certified rational `Interval`.
 //! - `lang`: strict pure-ASCII `.mph` lexer/parser/evaluator banning floats,
 //!   Trojan-Source bidi Unicode, and escape keywords at the syntax floor.
-//! - `kernel`: small LCF-style proof verifier, deterministic receipts, `10/10` traps.
+//! - `prover`: untrusted first-party `Morpheus-AutoProver-v0.2` synthesis portfolio
+//!   (Farkas linear arithmetic, Rational SOS / Positivstellensatz / Artin Hilbert-17th,
+//!   summation & modular periodicity induction, Bezout coprimality, irrational sqrt descent).
+//! - `kernel`: small LCF-style proof verifier, deterministic receipts, `16/16` traps.
 //! - `lean_emit`: standalone zero-`sorry`, zero-Mathlib Lean 4.36.0 exporter.
 
 pub mod agent;
@@ -18,3 +21,4 @@ pub mod kernel;
 pub mod lang;
 pub mod lean_emit;
 pub mod math;
+pub mod prover;

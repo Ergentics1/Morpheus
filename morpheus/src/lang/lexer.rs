@@ -23,9 +23,12 @@ pub enum TokenKind {
     Mat,
     Dvd,
     Congruent,
+    Coprime,
     TotallyReal,
     PosDef,
     InInterval,
+    Forall,
+    Sum,
     // Atoms
     Ident(String),
     IntLit(BigInt),
@@ -39,6 +42,7 @@ pub enum TokenKind {
     Colon,
     Pipe,
     Assign,
+    FatArrow,
     Eq,
     Neq,
     Lt,
@@ -211,9 +215,12 @@ pub fn tokenize(src: &str) -> Result<Vec<Token>, String> {
                 "mat" => TokenKind::Mat,
                 "dvd" => TokenKind::Dvd,
                 "congruent" => TokenKind::Congruent,
+                "coprime" => TokenKind::Coprime,
                 "totally_real" => TokenKind::TotallyReal,
                 "pos_def" => TokenKind::PosDef,
                 "in_interval" => TokenKind::InInterval,
+                "forall" => TokenKind::Forall,
+                "sum" => TokenKind::Sum,
                 _ => TokenKind::Ident(ident.to_string()),
             };
             tokens.push(Token { kind, line });
@@ -224,6 +231,7 @@ pub fn tokenize(src: &str) -> Result<Vec<Token>, String> {
         let next = bytes.get(i + 1).copied();
         let two = match (b, next) {
             (b'=', Some(b'=')) => Some(TokenKind::Eq),
+            (b'=', Some(b'>')) => Some(TokenKind::FatArrow),
             (b'!', Some(b'=')) => Some(TokenKind::Neq),
             (b'<', Some(b'=')) => Some(TokenKind::Le),
             (b'>', Some(b'=')) => Some(TokenKind::Ge),

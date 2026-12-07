@@ -140,6 +140,64 @@ impl BigRat {
             Ok(inv.pow_u32(exp.unsigned_abs()))
         }
     }
+
+    /// Approximate conversion to f64 strictly for untrusted search heuristics (never in kernel).
+    pub fn to_f64_approx(&self) -> f64 {
+        let n = self.num.to_f64_approx();
+        let d = self.den.to_f64_approx();
+        if d == 0.0 { 0.0 } else { n / d }
+    }
+
+    /// Continued-fraction best rational approximation with denominator <= max_den.
+    /// Used strictly by untrusted SOS rounding before exact kernel verification.
+    pub fn from_f64_cf(val: f64, max_den: i64) -> Self {
+        if !val.is_finite() || val.abs() < 1e-12 {
+            return Self::zero();
+        }
+        let neg = val < 0.0;
+        let x0 = val.abs();
+        let mut x = x0;
+        let mut p0: i128 = 0;
+        let mut q0: i128 = 1;
+        let mut p1: i128 = 1;
+        let mut q1: i128 = 0;
+        let lim = i128::from(max_den.max(1));
+        for _ in 0..32 {
+            let a_f = x.floor();
+            if !a_f.is_finite() || a_f > 1e15 {
+                break;
+            }
+            let a = a_f as i128;
+            let p2 = a.saturating_mul(p1).saturating_add(p0);
+            let q2 = a.saturating_mul(q1).saturating_add(q0);
+            if q2 > lim || q2 <= 0 {
+                // Semiconvergent check
+                let k = (lim - q0) / q1.max(1);
+                if k > 0 {
+                    let ps = k.saturating_mul(p1).saturating_add(p0);
+                    let qs = k.saturating_mul(q1).saturating_add(q0);
+                    if qs > 0 && ((ps as f64 / qs as f64) - x0).abs() < ((p1 as f64 / q1.max(1) as f64) - x0).abs() {
+                        p1 = ps;
+                        q1 = qs;
+                    }
+                }
+                break;
+            }
+            p0 = p1;
+            q0 = q1;
+            p1 = p2;
+            q1 = q2;
+            let frac = x - a_f;
+            if frac < 1e-12 {
+                break;
+            }
+            x = 1.0 / frac;
+        }
+        let signed_p = if neg { -p1 } else { p1 };
+        let num = BigInt::parse_dec(&signed_p.to_string()).unwrap_or_else(|_| BigInt::zero());
+        let den = BigInt::parse_dec(&q1.max(1).to_string()).unwrap_or_else(|_| BigInt::one());
+        Self::new(num, den).unwrap_or_else(|_| Self::zero())
+    }
 }
 
 impl Ord for BigRat {

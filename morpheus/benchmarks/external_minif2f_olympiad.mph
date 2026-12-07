@@ -1,0 +1,72 @@
+-- External Benchmark Suite 2: miniF2F / AMC / AIME / IMO Olympiad Suite
+-- Classical Olympiad algebra, inequalities, and number-theory problems solved via `by auto`.
+module ExternalMiniF2FOlympiad
+paper "external:minif2f-imo-olympiad"
+model "Morpheus-AutoProver-v0.2"
+level L3_Kernel
+
+-- IMO 1959 P1: gcd(21n + 4, 14n + 3) = 1 for all n
+theorem imo1959_p1_coprime : forall n : Nat, coprime(21*n + 4, 14*n + 3) by auto
+
+-- IMO 1964 P1a: 7 | 2^(3n) - 1 for all n (and negative control for 2^n - 1)
+theorem imo1964_p1a_div7 : forall n : Nat, dvd(7, 2^(3*n) - 1) by auto
+refute imo1964_p1_neg_all_n tag "EXT-NEG-IMO64" : forall n : Nat, dvd(7, 2^n - 1) by auto
+
+-- Classic miniF2F & Olympiad modular divisibility inductions
+theorem olympiad_fermat_div6 : forall n : Nat, dvd(6, n^3 - n) by auto
+theorem olympiad_fermat_div30 : forall n : Nat, dvd(30, n^5 - n) by auto
+theorem olympiad_ind_div9 : forall n : Nat, dvd(9, 4^n + 15*n - 1) by auto
+theorem olympiad_ind_div133 : forall n : Nat, dvd(133, 11^(n + 2) + 12^(2*n + 1)) by auto
+theorem olympiad_ind_div64 : forall n : Nat, dvd(64, 7^(2*n) + 16*n - 1) by auto
+theorem olympiad_ind_div11 : forall n : Nat, dvd(11, 10^(2*n + 1) + 1) by auto
+theorem olympiad_ind_div8 : forall n : Nat, dvd(8, 3^(2*n) - 1) by auto
+theorem olympiad_ind_div5 : forall n : Nat, dvd(5, 2^(4*n + 2) + 1) by auto
+refute olympiad_neg_div4 tag "EXT-NEG-DIV4" : forall n : Nat, dvd(4, n^2 + 1) by auto
+
+-- Sophie Germain factorization identity (AIME / IMO classic)
+theorem olympiad_sophie_germain :
+    forall x y, x^4 + 4*y^4 == (x^2 + 2*y^2 + 2*x*y) * (x^2 + 2*y^2 - 2*x*y) by auto
+
+-- Lagrange 3D vector identity
+theorem olympiad_lagrange_3d :
+    forall a1 a2 a3 b1 b2 b3,
+    (a1^2 + a2^2 + a3^2) * (b1^2 + b2^2 + b3^2) - (a1*b1 + a2*b2 + a3*b3)^2 ==
+    (a1*b2 - a2*b1)^2 + (a1*b3 - a3*b1)^2 + (a2*b3 - a3*b2)^2 by auto
+
+-- miniF2F algebra_sqineq_at2malt1: a*(2 - a) <= 1
+theorem minif2f_algebra_sqineq_at2malt1 : forall a, a * (2 - a) <= 1 by auto
+
+-- miniF2F algebra_2varlineareq_fp3zeq11_3tfm1m5zeqn68: linear system solved by Farkas!
+theorem minif2f_algebra_2varlineareq :
+    forall f z, f + 3*z == 11, 3*(f - 1) - 5*z == -68 => f == -10 by auto
+
+-- miniF2F induction_sumkexp3eqsumksq: 4 * sum(k^3) = n^2 * (n + 1)^2
+theorem minif2f_induction_sumkexp3 :
+    forall n : Nat, 4 * sum(k, 0, n, k^3) == n^2 * (n + 1)^2 by auto
+
+-- AM-GM 2-var, 3-var (cubic on x,y,z >= 0), and 4-var (quartic, unconstrained!)
+theorem olympiad_amgm_2var : forall x y, x^2 + y^2 >= 2 * x * y by auto
+theorem olympiad_amgm_3var :
+    forall x y z, x >= 0, y >= 0, z >= 0 => x^3 + y^3 + z^3 >= 3 * x * y * z by auto
+theorem olympiad_amgm_4var :
+    forall a b c d, a^4 + b^4 + c^4 + d^4 >= 4 * a * b * c * d by auto
+refute olympiad_neg_amgm3_unsigned tag "EXT-NEG-AMGM3" :
+    forall x y z, x^3 + y^3 + z^3 >= 3 * x * y * z by auto
+
+-- Schur's Inequality (degree 3, symmetric order cone!)
+theorem olympiad_schur_deg3 :
+    forall x y z, x >= 0, y >= 0, z >= 0 =>
+    x*(x - y)*(x - z) + y*(y - z)*(y - x) + z*(z - x)*(z - y) >= 0 by auto
+
+-- Nesbitt's Inequality (cleared denominator: sum a/(b+c) >= 3/2 for a,b,c >= 0)
+theorem olympiad_nesbitt :
+    forall a b c, a >= 0, b >= 0, c >= 0 =>
+    2 * (a*(a + b)*(a + c) + b*(b + c)*(b + a) + c*(c + a)*(c + b)) >=
+    3 * (a + b) * (b + c) * (c + a) by auto
+
+-- IMO 1983 P6 under Ravi substitution (a = y+z, b = z+x, c = x+y, x,y,z >= 0)
+theorem imo1983_p6_ravi :
+    forall x y z, x >= 0, y >= 0, z >= 0 =>
+    (y + z)^2 * (z + x) * (y - x) +
+    (z + x)^2 * (x + y) * (z - y) +
+    (x + y)^2 * (y + z) * (x - z) >= 0 by auto

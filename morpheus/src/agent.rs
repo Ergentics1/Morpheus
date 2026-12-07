@@ -1,14 +1,15 @@
 //! First-party Apache-2.0 Morpheus Model Allowlist & Deterministic Auto-Prover
-//! (`Morpheus-AutoProver-v0.1`).
+//! (`Morpheus-AutoProver-v0.2`).
 //!
 //! Enforces the repository Active Model Allowlist (`Gemini*` and first-party
-//! `Morpheus*` models ONLY) and provides an untrusted, deterministic LCF
-//! tactic synthesizer (`by auto`) whose candidate tactics are always verified
-//! by the small trusted proof kernel.
+//! `Morpheus*` models ONLY) and exposes the untrusted, deterministic multi-strategy
+//! LCF certificate synthesizer (`by auto`) whose candidate proofs are always
+//! independently verified by the small trusted proof kernel.
 
-use crate::lang::{Env, Expr, PropExpr, RelOp, Tactic, Value, eval_expr};
+use crate::lang::{Env, PropExpr};
+use crate::prover::{AutoPlan, synthesize_plan as prover_synthesize_plan};
 
-pub const FIRST_PARTY_PROVER_MODEL: &str = "Morpheus-AutoProver-v0.1";
+pub const FIRST_PARTY_PROVER_MODEL: &str = "Morpheus-AutoProver-v0.2";
 pub const ALLOWED_MODEL_PREFIXES: &[&str] = &["Gemini", "Morpheus"];
 
 /// Strictly enforces the Morpheus Active Model Allowlist:
@@ -32,44 +33,9 @@ pub fn is_allowed_model(model: &str) -> bool {
     })
 }
 
-/// Deterministic first-party LCF tactic synthesizer (`Morpheus-AutoProver-v0.1`).
-/// Produces a concrete tactic for `by auto` goals; soundness rests strictly on
-/// the downstream small trusted kernel (`kernel::verify_prop`).
-pub fn synthesize_tactic(prop: &PropExpr, env: &Env, refuted: bool) -> Result<Tactic, String> {
-    match prop {
-        PropExpr::Dvd(a_e, _) => match eval_expr(a_e, env)? {
-            Value::Poly(_) => Ok(Tactic::PolyDvd),
-            _ => Ok(Tactic::ExactIntDvd),
-        },
-        PropExpr::Congruent(_, _, _) => Ok(Tactic::ExactIntMod),
-        PropExpr::TotallyReal(_) => Ok(Tactic::HermiteSylvester),
-        PropExpr::PosDef(_) => Ok(Tactic::MatrixPd),
-        PropExpr::InInterval(_, _) => Ok(Tactic::IntervalBound),
-        PropExpr::Rel(op, lhs_e, rhs_e) => {
-            if let Expr::Call(fn_name, _) = lhs_e {
-                if fn_name == "sturm_total_real" || fn_name == "sturm_count" {
-                    return Ok(Tactic::SturmRoots);
-                }
-                if fn_name == "det" && !refuted && *op == RelOp::Eq {
-                    return Ok(Tactic::MatrixDet);
-                }
-            }
-            let lv = eval_expr(lhs_e, env)?;
-            let rv = eval_expr(rhs_e, env)?;
-            if matches!(lv, Value::Iv(_)) || matches!(rv, Value::Iv(_)) {
-                return Ok(Tactic::IntervalBound);
-            }
-            if matches!(lv, Value::Poly(_)) || matches!(rv, Value::Poly(_)) {
-                return Ok(Tactic::PolyEq);
-            }
-            match (*op, refuted) {
-                (RelOp::Eq, false) => Ok(Tactic::ExactRatEq),
-                (RelOp::Neq, false) | (RelOp::Eq, true) => Ok(Tactic::ExactRatNeq),
-                (RelOp::Lt | RelOp::Le | RelOp::Gt | RelOp::Ge, _) => Ok(Tactic::ExactRatIneq),
-                (RelOp::Neq, true) => {
-                    Err("auto-prover: refuting '!=' reduces to '==' (write positive theorem)".to_string())
-                }
-            }
-        }
-    }
+/// Deterministic first-party LCF proof synthesizer (`Morpheus-AutoProver-v0.2`).
+/// Produces a concrete, checkable mathematical certificate plan for `by auto` goals;
+/// soundness rests strictly on the downstream small trusted kernel (`kernel.rs`).
+pub fn synthesize_plan(prop: &PropExpr, env: &Env, refuted: bool) -> Result<AutoPlan, String> {
+    prover_synthesize_plan(prop, env, refuted)
 }
