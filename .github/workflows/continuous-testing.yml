@@ -442,9 +442,31 @@ jobs:
           rm -rf /tmp/morpheus-tauceti-ci
 
   mathlib-formalization:
-    name: Mathlib4 Companion & Palomar Comparator (Lean 4.36.0)
+    name: Mathlib4 & Palomar 3-Kernel (${{ matrix.slug }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - slug: paper15-pc8
+            pkg: formalization
+            lean_glob: "formalization/**/*.lean"
+            toml: formalization/lakefile.toml
+            manifest: formalization/lake-manifest.json
+            toolchain: formalization/lean-toolchain
+          - slug: paper08-pc2
+            pkg: papers/triadic_wreath_nauru/formalization
+            lean_glob: "papers/triadic_wreath_nauru/formalization/**/*.lean"
+            toml: papers/triadic_wreath_nauru/formalization/lakefile.toml
+            manifest: papers/triadic_wreath_nauru/formalization/lake-manifest.json
+            toolchain: papers/triadic_wreath_nauru/formalization/lean-toolchain
+          - slug: horizon-hs1
+            pkg: papers/horizon_synthesis/piece1_propulsion_hardware/formalization
+            lean_glob: "papers/horizon_synthesis/piece1_propulsion_hardware/formalization/**/*.lean"
+            toml: papers/horizon_synthesis/piece1_propulsion_hardware/formalization/lakefile.toml
+            manifest: papers/horizon_synthesis/piece1_propulsion_hardware/formalization/lake-manifest.json
+            toolchain: papers/horizon_synthesis/piece1_propulsion_hardware/formalization/lean-toolchain
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -460,6 +482,12 @@ jobs:
         with:
           path: formalization/.lake/packages
           key: mathlib4-v4.36.0-${{ hashFiles('formalization/lake-manifest.json') }}
+
+      - name: Cache ${{ matrix.slug }} .lake/build oleans (invalidated on any .lean/manifest change)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ matrix.pkg }}/.lake/build
+          key: mathlib4-build-v4.36.0-${{ matrix.slug }}-${{ hashFiles(matrix.lean_glob, matrix.toml, matrix.manifest, matrix.toolchain) }}
 
       - name: Install bubblewrap sandbox & enable unprivileged user namespaces
         run: |
@@ -480,54 +508,106 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
           "$HOME/.elan/bin/lean" --version
 
-      - name: Fetch Mathlib4 olean cache, build Mathlib4 companions & Solutions, run Lean.collectAxioms & live 3-kernel Palomar Comparator (Lean + nanoda + con-ron)
+      - name: Build ${{ matrix.slug }} & run sandboxed 3-kernel Palomar Comparator (Lean + nanoda + con-ron)
         run: |
           set -euo pipefail
+          if [[ ! -f formalization/.lake/packages/mathlib/.lake/build/lib/lean/Mathlib.olean ]]; then
+            (
+              cd formalization
+              lake exe cache get
+            )
+          else
+            echo "=== Mathlib4 .olean cache hit — skipping redundant lake exe cache get ==="
+          fi
+          if [[ "${{ matrix.pkg }}" != "formalization" ]]; then
+            cmp -s formalization/lake-manifest.json "${{ matrix.pkg }}/lake-manifest.json"
+            mkdir -p "${{ matrix.pkg }}/.lake"
+            rm -rf "${{ matrix.pkg }}/.lake/packages"
+            cp -al formalization/.lake/packages "${{ matrix.pkg }}/.lake/packages"
+          fi
           (
-            cd formalization
-            lake exe cache get
-            lake build 2>&1 | tee /tmp/mathlib_build_p15.log
-            if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/mathlib_build_p15.log; then
-              echo "::error::Forbidden axiom detected during lake build of formalization"
+            cd "${{ matrix.pkg }}"
+            lake build 2>&1 | tee "/tmp/mathlib_build_${{ matrix.slug }}.log"
+            if grep -E "sorryAx|Lean\.ofReduceBool" "/tmp/mathlib_build_${{ matrix.slug }}.log"; then
+              echo "::error::Forbidden axiom detected during lake build of ${{ matrix.pkg }}"
               exit 1
             fi
           )
-          cmp -s formalization/lake-manifest.json papers/triadic_wreath_nauru/formalization/lake-manifest.json
-          mkdir -p papers/triadic_wreath_nauru/formalization/.lake
-          rm -rf papers/triadic_wreath_nauru/formalization/.lake/packages
-          cp -al formalization/.lake/packages papers/triadic_wreath_nauru/formalization/.lake/packages
-          (
-            cd papers/triadic_wreath_nauru/formalization
-            lake build 2>&1 | tee /tmp/mathlib_build_pc2.log
-            if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/mathlib_build_pc2.log; then
-              echo "::error::Forbidden axiom detected during lake build of papers/triadic_wreath_nauru/formalization"
-              exit 1
-            fi
-          )
-          cmp -s formalization/lake-manifest.json papers/horizon_synthesis/piece1_propulsion_hardware/formalization/lake-manifest.json
-          mkdir -p papers/horizon_synthesis/piece1_propulsion_hardware/formalization/.lake
-          rm -rf papers/horizon_synthesis/piece1_propulsion_hardware/formalization/.lake/packages
-          cp -al formalization/.lake/packages papers/horizon_synthesis/piece1_propulsion_hardware/formalization/.lake/packages
-          (
-            cd papers/horizon_synthesis/piece1_propulsion_hardware/formalization
-            lake build 2>&1 | tee /tmp/mathlib_build_hs1.log
-            if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/mathlib_build_hs1.log; then
-              echo "::error::Forbidden axiom detected during lake build of papers/horizon_synthesis/piece1_propulsion_hardware/formalization"
-              exit 1
-            fi
-          )
-          (
-            cd papers/complete_deg8_nauru_closure/lean
-            lake build
-          )
-          (
-            cd papers/triadic_wreath_nauru/lean
-            lake build
-          )
-          (
-            cd papers/wp030_shape_propulsion/lean
-            lake build
-          )
+          python3 -W error tests/palomar_audit.py --self-test --run-comparator --package "${{ matrix.pkg }}"
+
+  mathlib-live-axioms:
+    name: Dual-Language Live Lean.collectAxioms & Gate F8 Anti-Vacuity
+    needs: [mathlib-formalization]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Cache elan Lean 4.36.0 toolchain
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.elan
+          key: elan-linux-v4.36.0
+
+      - name: Cache Mathlib4 v4.36.0 Lake packages & prebuilt oleans
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: formalization/.lake/packages
+          key: mathlib4-v4.36.0-${{ hashFiles('formalization/lake-manifest.json') }}
+
+      - name: Restore Paper 15 Mathlib4 .lake/build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: formalization/.lake/build
+          key: mathlib4-build-v4.36.0-paper15-pc8-${{ hashFiles('formalization/**/*.lean', 'formalization/lakefile.toml', 'formalization/lake-manifest.json', 'formalization/lean-toolchain') }}
+
+      - name: Restore Paper 08 Mathlib4 .lake/build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: papers/triadic_wreath_nauru/formalization/.lake/build
+          key: mathlib4-build-v4.36.0-paper08-pc2-${{ hashFiles('papers/triadic_wreath_nauru/formalization/**/*.lean', 'papers/triadic_wreath_nauru/formalization/lakefile.toml', 'papers/triadic_wreath_nauru/formalization/lake-manifest.json', 'papers/triadic_wreath_nauru/formalization/lean-toolchain') }}
+
+      - name: Restore HS-I Mathlib4 .lake/build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: papers/horizon_synthesis/piece1_propulsion_hardware/formalization/.lake/build
+          key: mathlib4-build-v4.36.0-horizon-hs1-${{ hashFiles('papers/horizon_synthesis/piece1_propulsion_hardware/formalization/**/*.lean', 'papers/horizon_synthesis/piece1_propulsion_hardware/formalization/lakefile.toml', 'papers/horizon_synthesis/piece1_propulsion_hardware/formalization/lake-manifest.json', 'papers/horizon_synthesis/piece1_propulsion_hardware/formalization/lean-toolchain') }}
+
+      - name: Cache 3 companion core Lean .lake/build dirs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            papers/complete_deg8_nauru_closure/lean/.lake/build
+            papers/triadic_wreath_nauru/lean/.lake/build
+            papers/wp030_shape_propulsion/lean/.lake/build
+          key: core-companion-lean-v4.36.0-${{ hashFiles('papers/complete_deg8_nauru_closure/lean/**/*.lean', 'papers/triadic_wreath_nauru/lean/**/*.lean', 'papers/wp030_shape_propulsion/lean/**/*.lean') }}
+
+      - name: Install elan and Lean 4.36.0
+        run: |
+          set -euo pipefail
+          if [[ ! -x "$HOME/.elan/bin/elan" ]]; then
+            curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+              | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0 --no-modify-path
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
+          "$HOME/.elan/bin/lean" --version
+
+      - name: Run dual-language live Lean.collectAxioms & Gate F8 Anti-Vacuity (Python + Pure Rust)
+        run: |
+          set -euo pipefail
+          for pkg in papers/triadic_wreath_nauru/formalization papers/horizon_synthesis/piece1_propulsion_hardware/formalization; do
+            cmp -s formalization/lake-manifest.json "$pkg/lake-manifest.json"
+            mkdir -p "$pkg/.lake"
+            rm -rf "$pkg/.lake/packages"
+            cp -al formalization/.lake/packages "$pkg/.lake/packages"
+          done
+          for core_proj in papers/complete_deg8_nauru_closure/lean papers/triadic_wreath_nauru/lean papers/wp030_shape_propulsion/lean; do
+            (
+              cd "$core_proj"
+              lake build
+            )
+          done
           python3 -W error tests/formalization_audit.py --self-test --live-lean
           cargo run --release --manifest-path tests/formalization_rust/Cargo.toml -- --self-test --live-lean
-          python3 -W error tests/palomar_audit.py --self-test --run-comparator

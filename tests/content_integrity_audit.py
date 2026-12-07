@@ -1723,7 +1723,9 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
     for lf in lakefiles:
         proj_rel = lf.parent.relative_to(ROOT).as_posix()
         if proj_rel == "formalization" or (lf.parent / "comparator.json").is_file():
-            if "mathlib-formalization:" not in ct_text or f"cd {proj_rel}" not in ct_text:
+            if "mathlib-formalization:" not in ct_text or (
+                f"cd {proj_rel}" not in ct_text and f"pkg: {proj_rel}" not in ct_text
+            ):
                 errors.append(
                     f"continuous-testing.yml missing mathlib-formalization build for '{proj_rel}'"
                 )
