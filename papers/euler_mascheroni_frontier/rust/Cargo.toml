@@ -1,7 +1,8 @@
 [package]
 name = "euler_mascheroni_frontier_rust"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
+rust-version = "1.85"
 license = "MIT"
 description = "Zero-crate Pure Rust independent verifier for Paper #14: Euler-Mascheroni 5,000-Digit Frontier, Sondow Theorem EM2b, 10^7 Robin-Lagarias, & 10^8 Mertens"
 
@@ -9,3 +10,6 @@ description = "Zero-crate Pure Rust independent verifier for Paper #14: Euler-Ma
 
 [lints.rust]
 unsafe_code = "forbid"
+deprecated = "forbid"
+deprecated_in_future = "forbid"
+non_ascii_idents = "forbid"

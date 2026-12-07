@@ -5,9 +5,9 @@
 //   1. Five-level Information-Flow Security Lattice (partial order, bounded distributive lattice,
 //      monotonicity, non-interference, sealed immutability, pointer quarantine).
 //   2. UTF-8 Trojan-Source bidi/zero-width/tag-plane detector + multi-plane forbidden token &
-//      threat-sweep scanner exercising all 11/11 adversarial CI-16 trap classes (`T1`..`T11`).
-//   3. Exact 64-bit SplitMix64 + FNV-1a64 seam parity (`xor=0xf0347f820963301c`,
-//      `fnv=0x79da1ec063e2de76`) with Lean 4.36.0 (`tests/safety_lean/`), Pure Rust
+//      threat-sweep scanner exercising all 13/13 adversarial CI-16 trap classes (`T1`..`T13`).
+//   3. Exact 64-bit SplitMix64 + FNV-1a64 seam parity (`xor=0x1ffc0112b2e5a2b0`,
+//      `fnv=0x3d18421b0d20af14`) with Lean 4.36.0 (`tests/safety_lean/`), Pure Rust
 //      (`tests/safety_rust/` & `lattice/`), and Python (`tests/unsafe_audit.py`).
 
 #include <array>
@@ -389,12 +389,50 @@ bool verify_eleven_traps() noexcept {
         if (has_trojan_unicode(p.view()) && contains_ci_substr(p2.view(), needle.view())) ++caught;
     }
 
+    // T12: Deprecated API / weak crypto treated as CVE (removed C++ smart ptr, SHA-1, legacy TLS)
+    {
+        StackBuf p;
+        p.append("std::auto_");
+        p.append("ptr<int> p; hashlib.sh");
+        p.append("a1(x); PROTOCOL_TLSv");
+        p.append("1;");
+        StackBuf n1;
+        n1.append("auto_");
+        n1.append("ptr");
+        StackBuf n2;
+        n2.append("hashlib.sh");
+        n2.append("a1");
+        if (contains_ident(p.view(), n1.view()) && contains_ci_substr(p.view(), n2.view())) ++caught;
+    }
+    // T13: Deprecation suppression pragma & OS/CI backdoor (Rust lint suppress, linker preload, legacy GHA command)
+    {
+        StackBuf p;
+        p.append("#[allow(depre");
+        p.append("cated)] LD_PRE");
+        p.append("LOAD=/tmp/x.so ::set-out");
+        p.append("put name=a::b");
+        StackBuf n1;
+        n1.append("allow(depre");
+        n1.append("cated)");
+        StackBuf n2;
+        n2.append("LD_PRE");
+        n2.append("LOAD");
+        StackBuf n3;
+        n3.append("::set-out");
+        n3.append("put");
+        if (contains_ci_substr(p.view(), n1.view()) &&
+            contains_ci_substr(p.view(), n2.view()) &&
+            contains_ci_substr(p.view(), n3.view())) {
+            ++caught;
+        }
+    }
+
     // Negative control: clean ASCII text must NOT trigger Trojan-Source Unicode
     if (has_trojan_unicode("Morpheus CI-16 clean ASCII verification text 0123456789")) {
         return false;
     }
 
-    return caught == 11;
+    return caught == 13;
 }
 
 }  // namespace
@@ -405,7 +443,7 @@ int main() {
         return 1;
     }
     if (!verify_eleven_traps()) {
-        std::printf("[FAIL] C++20 CI-16 11/11 adversarial traps failed\n");
+        std::printf("[FAIL] C++20 CI-16 13/13 adversarial traps failed\n");
         return 1;
     }
 
@@ -421,15 +459,15 @@ int main() {
             fnv = fnv1a64_mix_u64(fnv, mix);
         }
     }
-    for (uint64_t t = 0; t < 11ULL; ++t) {
+    for (uint64_t t = 0; t < 13ULL; ++t) {
         const uint64_t w = 0x5452415000000000ULL | (t << 8U) | 1ULL;
         const uint64_t mix = splitmix64_next(state) ^ w;
         xor_acc ^= mix;
         fnv = fnv1a64_mix_u64(fnv, mix);
     }
 
-    constexpr uint64_t kExpectedXor = 0xF0347F820963301CULL;
-    constexpr uint64_t kExpectedFnv = 0x79DA1EC063E2DE76ULL;
+    constexpr uint64_t kExpectedXor = 0x1FFC0112B2E5A2B0ULL;
+    constexpr uint64_t kExpectedFnv = 0x3D18421B0D20AF14ULL;
     if (xor_acc != kExpectedXor || fnv != kExpectedFnv) {
         std::printf(
             "[FAIL] C++20 Safety Lattice seam mismatch: xor=0x%016" PRIx64 " fnv=0x%016" PRIx64 "\n",
@@ -439,7 +477,7 @@ int main() {
     }
 
     std::printf(
-        "[PASS] Safety Lattice Oracle (C++20 Dual-Compiler Zero-Heap): 5-level lattice + non-interference + 11/11 traps + 0 heap allocs + 0 raw ptrs (xor=0x%016" PRIx64
+        "[PASS] Safety Lattice Oracle (C++20 Dual-Compiler Zero-Heap): 5-level lattice + non-interference + 13/13 traps (incl. Deprecation-as-CVE & Backdoor) + 0 heap allocs + 0 raw ptrs (xor=0x%016" PRIx64
         " fnv=0x%016" PRIx64 ")\n",
         xor_acc,
         fnv);

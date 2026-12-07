@@ -1,9 +1,13 @@
 [package]
 name = "morpheus-hs1-verify"
 version = "1.7.0"
-edition = "2021"
+edition = "2024"
+rust-version = "1.85"
 license = "MIT"
 description = "Zero-crate #![forbid(unsafe_code)] independent Rust verifier for Morpheus Horizon Synthesis Piece I (HS-I)"
 
 [lints.rust]
 unsafe_code = "forbid"
+deprecated = "forbid"
+deprecated_in_future = "forbid"
+non_ascii_idents = "forbid"

@@ -10,6 +10,8 @@
 // Zero external crates, `#![forbid(unsafe_code)]`.
 
 #![forbid(unsafe_code)]
+#![forbid(deprecated)]
+#![forbid(non_ascii_idents)]
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -18,8 +20,8 @@ use std::process::Command;
 use std::time::Instant;
 
 pub const LATTICE_SEED: u64 = 0x4D4F_5250_4C41_5431;
-pub const EXPECTED_LATTICE_XOR: u64 = 0xF034_7F82_0963_301C;
-pub const EXPECTED_LATTICE_FNV: u64 = 0x79DA_1EC0_63E2_DE76;
+pub const EXPECTED_LATTICE_XOR: u64 = 0x1FFC_0112_B2E5_A2B0;
+pub const EXPECTED_LATTICE_FNV: u64 = 0x3D18_421B_0D20_AF14;
 
 /// Five-level Information-Flow Security Lattice matching `tests/safety_lean/MorpheusSafety.lean`
 /// and `tests/safety_cpp/safety_oracle.cpp`.
@@ -275,7 +277,7 @@ pub const fn lattice_word(a: Level, b: Level) -> u64 {
         | (a.meet(b).rank() as u64)
 }
 
-/// Computes the exact 36-record (`25` lattice pairs + `11` traps) `SplitMix64` + `FNV-1a64`
+/// Computes the exact 38-record (`25` lattice pairs + `13` traps) `SplitMix64` + `FNV-1a64`
 /// seam digest matching Lean 4.36.0 (`MorpheusSafety.s17_lattice_seam_digest_exact`),
 /// Dual-Compiler C++20 (`tests/safety_cpp/safety_oracle.cpp`), `tests/safety_rust/`, & Python.
 pub fn compute_lattice_seam_digest() -> (u64, u64) {
@@ -290,7 +292,7 @@ pub fn compute_lattice_seam_digest() -> (u64, u64) {
             fnv = fnv1a64_mix_u64(fnv, mix);
         }
     }
-    for t in 0u64..11u64 {
+    for t in 0u64..13u64 {
         let w = 0x5452_4150_0000_0000u64 | (t << 8) | 1u64;
         let mix = splitmix64_next(&mut state) ^ w;
         xor_acc ^= mix;
@@ -427,6 +429,20 @@ pub fn audit_tex_safety(text: &str, policy: PaperFormatPolicy) -> Vec<String> {
                 errs.push(format!(
                     "line {lineno}: `\\nolinkurl` forbidden in strict server-safe TeX (use `\\texttt`)"
                 ));
+            }
+            for dep_tex in [
+                "\\usepackage{times}",
+                "\\usepackage{epsfig}",
+                "\\usepackage{psfig}",
+                "\\usepackage{subfigure}",
+                "\\begin{eqnarray}",
+                "\\centerline{",
+            ] {
+                if line.contains(dep_tex) {
+                    errs.push(format!(
+                        "line {lineno}: deprecated LaTeX2e construct `{dep_tex}` treated as CVE-class floor violation"
+                    ));
+                }
             }
         }
         if policy.forbid_non_ascii && !raw_line.is_ascii() {
@@ -827,6 +843,34 @@ impl CasStore {
         self.promote(art, Level::L1Sanitized, "zero_unsafe_typst_clean")
     }
 
+    /// Promote a source/code artifact from `L0_Untrusted` to `L1_Sanitized` only if it passes
+    /// the OS Deprecation-as-CVE & Backdoor intake gate (`audit_cve_deprecated_backdoor`).
+    pub fn promote_code_l0_to_l1(&self, art: &SealedArtifact) -> Result<SealedArtifact, String> {
+        self.verify_integrity(art)?;
+        if art.level != Level::L0Untrusted {
+            return Err(format!(
+                "Code CVE gate requires L0_Untrusted input, got {} on {}",
+                art.level.name(),
+                art.label
+            ));
+        }
+        let bytes = self
+            .blobs
+            .get(&art.sha256)
+            .ok_or_else(|| format!("CAS missing blob for {}", art.label))?;
+        let txt = std::str::from_utf8(bytes)
+            .map_err(|_| format!("Non-UTF8 code source: {}", art.label))?;
+        let errs = audit_cve_deprecated_backdoor(&art.label, txt);
+        if !errs.is_empty() {
+            return Err(format!(
+                "CVE/Deprecation/Backdoor Gate REJECTED {}: {}",
+                art.label,
+                errs.join("; ")
+            ));
+        }
+        self.promote(art, Level::L1Sanitized, "zero_unsafe_zero_cve_code_sanitized")
+    }
+
     /// Deterministic Merkle root over a set of sealed artifacts.
     pub fn merkle_receipt(&self, artifacts: &[SealedArtifact]) -> Result<String, String> {
         let mut sorted: Vec<&SealedArtifact> = artifacts.iter().collect();
@@ -881,57 +925,287 @@ pub fn run_clean_env_command(
     Ok((code, stdout, stderr))
 }
 
-/// Execute a command inside a capability-scoped `bwrap --clearenv --unshare-net` sandbox when
-/// bubblewrap is available (falling back to `env_clear()` unless `require_bwrap` is set).
-pub fn run_bwrap_sandboxed(
+/// Native OS-level Deprecation-as-CVE & Backdoor Intake Gate (`L0 -> L1`).
+/// Treats deprecated APIs, broken cryptography, warning/deprecation suppression pragmas, and
+/// OS/CI supply-chain backdoors identically as hard CVE rejections.
+pub fn audit_cve_deprecated_backdoor(rel_label: &str, text: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    if let Some(cp) = has_trojan_bidi_unicode(text) {
+        errs.push(format!("CVE-Trojan-Source Unicode U+{cp:04X} in {rel_label}"));
+    }
+    // Dynamically concatenated needles avoid self-triggering static security sweeps on this source.
+    let suppression_needles: [(&str, &str); 12] = [
+        (concat!("allow(", "deprecated)"), "Rust deprecation suppression"),
+        (concat!("allow(", "warnings)"), "Rust warning suppression"),
+        (concat!("#pragma GCC diagnostic ", "ignored"), "GCC diagnostic suppression"),
+        (concat!("#pragma clang diagnostic ", "ignored"), "Clang diagnostic suppression"),
+        (concat!("-Wno-", "deprecated"), "C/C++ deprecation-warning suppression flag"),
+        (concat!("@SuppressWarnings(\"", "deprecation\")"), "Java deprecation suppression"),
+        (concat!("@SuppressWarnings(\"", "removal\")"), "Java removal suppression"),
+        (concat!("warnings.filterwarnings(\"", "ignore"), "Python warning ignore"),
+        (concat!("warnings.simplefilter(\"", "ignore"), "Python simplefilter ignore"),
+        (concat!("set_option linter.", "deprecated false"), "Lean deprecation suppression"),
+        (concat!("set_option warning", "AsError false"), "Lean warningAsError suppression"),
+        (concat!("set_option max", "Heartbeats 0"), "Lean unbounded heartbeats"),
+    ];
+    for (needle, desc) in suppression_needles {
+        if text.contains(needle) {
+            errs.push(format!("CVE-Backdoor suppression ({desc}) in {rel_label}"));
+        }
+    }
+    let deprecated_cve_needles: [(&str, &str); 21] = [
+        (concat!("mem::", "uninitialized"), "Rust deprecated mem::uninitialized"),
+        (concat!("mem::", "zeroed"), "Rust hazardous mem::zeroed"),
+        (concat!("env::", "home_dir"), "Rust deprecated env::home_dir"),
+        (concat!("std::auto_", "ptr"), "C++ removed std::auto_ptr"),
+        (concat!("random_", "shuffle("), "C++ removed random_shuffle"),
+        (concat!("std::code", "cvt"), "C++ deprecated codecvt"),
+        (concat!("datetime.", "utcnow"), "Python deprecated datetime.utcnow"),
+        (concat!("datetime.", "utcfromtimestamp"), "Python deprecated datetime.utcfromtimestamp"),
+        (concat!("tempfile.", "mktemp"), "Python CVE tempfile.mktemp"),
+        (concat!("os.", "popen("), "Python deprecated os.popen"),
+        (concat!("pickle.", "loads("), "Python deserialization CVE pickle.loads"),
+        (concat!("yaml.", "load("), "Python unsafe yaml.load"),
+        (concat!("ObjectInput", "Stream"), "Java deserialization CVE ObjectInputStream"),
+        (concat!("ScriptEngine", "Manager"), "Java dynamic eval ScriptEngineManager"),
+        (concat!("javax.naming.", "InitialContext"), "Java JNDI CVE InitialContext"),
+        (concat!("hashlib.", "sha1("), "Weak deprecated crypto SHA-1"),
+        (concat!("PROTOCOL_", "SSLv2"), "Broken protocol SSLv2"),
+        (concat!("PROTOCOL_", "SSLv3"), "Broken protocol SSLv3"),
+        (concat!("PROTOCOL_", "TLSv1"), "Deprecated protocol TLSv1"),
+        (concat!("_create_unverified_", "context"), "Disabled TLS verification"),
+        (concat!("md5", "sum "), "Weak hash md5sum"),
+    ];
+    for (needle, desc) in deprecated_cve_needles {
+        if text.contains(needle) {
+            errs.push(format!("CVE-Deprecated API ({desc}) in {rel_label}"));
+        }
+    }
+    let backdoor_needles: [(&str, &str); 7] = [
+        (concat!("::set-", "output "), "Deprecated GHA workflow set-output command"),
+        (concat!("::save-", "state "), "Deprecated GHA workflow save-state command"),
+        (concat!("::add-", "path "), "Deprecated GHA workflow add-path command"),
+        (concat!("LD_", "PRELOAD"), "Dynamic linker preload backdoor"),
+        (concat!("/dev/", "tcp/"), "Bash reverse-shell /dev/tcp"),
+        (concat!("/dev/", "udp/"), "Bash reverse-shell /dev/udp"),
+        (concat!("chmod ", "+s"), "Setuid privilege-escalation bit"),
+    ];
+    for (needle, desc) in backdoor_needles {
+        if text.contains(needle) {
+            errs.push(format!("CVE-Backdoor pattern ({desc}) in {rel_label}"));
+        }
+    }
+    errs
+}
+
+/// Pure-Rust zero-unsafe ELF64 binary security floor auditor.
+/// Enforces: PIE (`ET_DYN`), non-executable stack (`PT_GNU_STACK` with `PF_X == 0`),
+/// and Full RELRO (`PT_GNU_RELRO` + `BIND_NOW` / `DF_BIND_NOW` / `DF_1_NOW`).
+pub fn audit_elf_hardening(raw: &[u8], label: &str) -> Result<String, String> {
+    const ET_DYN: u16 = 3;
+    const PT_DYNAMIC: u32 = 2;
+    const PT_GNU_STACK: u32 = 0x6474_e551;
+    const PT_GNU_RELRO: u32 = 0x6474_e552;
+    const PF_X: u32 = 1;
+    const DT_NULL: u64 = 0;
+    const DT_BIND_NOW: u64 = 24;
+    const DT_FLAGS: u64 = 30;
+    const DT_FLAGS_1: u64 = 0x6fff_fffb;
+    const DF_BIND_NOW: u64 = 0x8;
+    const DF_1_NOW: u64 = 0x1;
+
+    let read_u16 = |off: usize| -> Option<u16> {
+        let s = raw.get(off..off + 2)?;
+        Some(u16::from_le_bytes([s[0], s[1]]))
+    };
+    let read_u32 = |off: usize| -> Option<u32> {
+        let s = raw.get(off..off + 4)?;
+        Some(u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+    };
+    let read_u64 = |off: usize| -> Option<u64> {
+        let s = raw.get(off..off + 8)?;
+        Some(u64::from_le_bytes([
+            s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7],
+        ]))
+    };
+
+    if raw.len() < 64 || raw.get(0..4) != Some(b"\x7fELF") {
+        return Err(format!("{label}: not a valid ELF binary"));
+    }
+    if raw.get(4) != Some(&2) || raw.get(5) != Some(&1) {
+        return Err(format!("{label}: expected 64-bit little-endian ELF"));
+    }
+    let e_type = read_u16(16).ok_or_else(|| format!("{label}: truncated e_type"))?;
+    let e_phoff = read_u64(32).ok_or_else(|| format!("{label}: truncated e_phoff"))? as usize;
+    let e_phentsize = read_u16(54).ok_or_else(|| format!("{label}: truncated e_phentsize"))? as usize;
+    let e_phnum = read_u16(56).ok_or_else(|| format!("{label}: truncated e_phnum"))? as usize;
+
+    let mut errs = Vec::new();
+    if e_type != ET_DYN {
+        errs.push(format!("missing PIE (e_type={e_type}, expected ET_DYN=3)"));
+    }
+    if e_phentsize < 56 || e_phnum == 0 || e_phnum > 4096 {
+        return Err(format!(
+            "{label}: invalid ELF program header table (phentsize={e_phentsize}, phnum={e_phnum})"
+        ));
+    }
+
+    let mut has_gnu_stack = false;
+    let mut stack_nx = false;
+    let mut has_relro = false;
+    let mut has_bind_now = false;
+
+    for idx in 0..e_phnum {
+        let off = e_phoff
+            .checked_add(idx.checked_mul(e_phentsize).unwrap_or(usize::MAX))
+            .unwrap_or(usize::MAX);
+        let p_type = match read_u32(off) {
+            Some(v) => v,
+            None => {
+                errs.push("truncated program header table".to_string());
+                break;
+            }
+        };
+        let p_flags = read_u32(off + 4).unwrap_or(0);
+        let p_offset = read_u64(off + 8).unwrap_or(0) as usize;
+        let p_filesz = read_u64(off + 32).unwrap_or(0) as usize;
+
+        if p_type == PT_GNU_STACK {
+            has_gnu_stack = true;
+            stack_nx = (p_flags & PF_X) == 0;
+        } else if p_type == PT_GNU_RELRO {
+            has_relro = true;
+        } else if p_type == PT_DYNAMIC && p_filesz >= 16 {
+            let max_entries = (p_filesz / 16).min(4096);
+            for d in 0..max_entries {
+                let doff = p_offset.saturating_add(d * 16);
+                let d_tag = match read_u64(doff) {
+                    Some(v) => v,
+                    None => break,
+                };
+                let d_val = read_u64(doff + 8).unwrap_or(0);
+                if d_tag == DT_NULL {
+                    break;
+                }
+                if d_tag == DT_BIND_NOW
+                    || (d_tag == DT_FLAGS && (d_val & DF_BIND_NOW) != 0)
+                    || (d_tag == DT_FLAGS_1 && (d_val & DF_1_NOW) != 0)
+                {
+                    has_bind_now = true;
+                }
+            }
+        }
+    }
+
+    if !has_gnu_stack || !stack_nx {
+        errs.push("missing NX stack (PT_GNU_STACK absent or PF_X executable)".to_string());
+    }
+    if !has_relro || !has_bind_now {
+        errs.push(format!(
+            "missing Full RELRO (PT_GNU_RELRO={has_relro}, BIND_NOW={has_bind_now})"
+        ));
+    }
+    if !errs.is_empty() {
+        return Err(format!("ELF Hardening Floor REJECTED {label}: {}", errs.join("; ")));
+    }
+    Ok(format!("ELF Hardening OK ({label}): PIE=ET_DYN, NX=GNU_STACK_RW, FullRELRO=RELRO+BIND_NOW"))
+}
+
+/// Read an ELF binary from disk and audit PIE + NX + Full RELRO.
+pub fn audit_elf_file(path: &Path) -> Result<String, String> {
+    let raw = fs::read(path).map_err(|e| format!("read ELF {}: {e}", path.display()))?;
+    let label = path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("binary");
+    audit_elf_hardening(&raw, label)
+}
+
+/// Execute a command inside the strongest available kernel-hardened bubblewrap sandbox:
+/// Tier 1: `--clearenv --unshare-net --unshare-ipc --unshare-uts --unshare-pid --die-with-parent --new-session --cap-drop ALL`
+/// Tier 2: `--clearenv --unshare-net --unshare-ipc --unshare-uts --die-with-parent --new-session --cap-drop ALL`
+/// Tier 3: `--clearenv --unshare-net`
+/// Fallback: `env_clear()` isolated execution (unless `require_bwrap` is true).
+pub fn run_bwrap_hardened(
     program: &str,
     args: &[&str],
     cwd: &Path,
     require_bwrap: bool,
-) -> Result<(bool, i32, String, String), String> {
-    let probe = Command::new("bwrap")
-        .args([
-            "--clearenv",
-            "--unshare-net",
-            "--ro-bind",
-            "/",
-            "/",
-            "--proc",
-            "/proc",
-            "--dev",
-            "/dev",
-            "--",
-            "/usr/bin/env",
-        ])
-        .output();
-    let bwrap_ok = matches!(probe, Ok(ref out) if out.status.success());
-    if !bwrap_ok {
+) -> Result<(String, i32, String, String), String> {
+    let tiers: [(&str, &[&str]); 3] = [
+        (
+            "bwrap --clearenv --unshare-net --unshare-ipc --unshare-uts --unshare-pid --die-with-parent --new-session --cap-drop ALL",
+            &[
+                "--clearenv",
+                "--unshare-net",
+                "--unshare-ipc",
+                "--unshare-uts",
+                "--unshare-pid",
+                "--die-with-parent",
+                "--new-session",
+                "--cap-drop",
+                "ALL",
+            ],
+        ),
+        (
+            "bwrap --clearenv --unshare-net --unshare-ipc --unshare-uts --die-with-parent --new-session --cap-drop ALL",
+            &[
+                "--clearenv",
+                "--unshare-net",
+                "--unshare-ipc",
+                "--unshare-uts",
+                "--die-with-parent",
+                "--new-session",
+                "--cap-drop",
+                "ALL",
+            ],
+        ),
+        (
+            "bwrap --clearenv --unshare-net",
+            &["--clearenv", "--unshare-net"],
+        ),
+    ];
+
+    let mut chosen: Option<(&str, &[&str])> = None;
+    for (label, flags) in tiers {
+        let mut probe_args: Vec<&str> = flags.to_vec();
+        probe_args.extend_from_slice(&["--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev", "--", "/usr/bin/env"]);
+        let probe = Command::new("bwrap").args(&probe_args).output();
+        if matches!(probe, Ok(ref out) if out.status.success()) {
+            chosen = Some((label, flags));
+            break;
+        }
+    }
+
+    let Some((tier_label, flags)) = chosen else {
         if require_bwrap {
-            return Err("bwrap --clearenv --unshare-net unavailable on host".to_string());
+            return Err("bwrap hardened sandbox unavailable on host".to_string());
         }
         let (code, stdout, stderr) = run_clean_env_command(program, args, cwd)?;
-        return Ok((false, code, stdout, stderr));
-    }
+        return Ok(("env_clear isolated".to_string(), code, stdout, stderr));
+    };
+
     let path_env = std::env::var("PATH").unwrap_or_else(|_| "/usr/bin:/bin".to_string());
-    let mut bwrap_args: Vec<String> = vec![
-        "--clearenv".to_string(),
-        "--unshare-net".to_string(),
-        "--ro-bind".to_string(),
-        "/".to_string(),
-        "/".to_string(),
-        "--proc".to_string(),
-        "/proc".to_string(),
-        "--dev".to_string(),
-        "/dev".to_string(),
-        "--setenv".to_string(),
-        "PATH".to_string(),
-        path_env,
-        "--setenv".to_string(),
-        "LC_ALL".to_string(),
-        "C.UTF-8".to_string(),
-        "--".to_string(),
-        program.to_string(),
-    ];
+    let mut bwrap_args: Vec<String> = flags.iter().map(|s| (*s).to_string()).collect();
+    for a in [
+        "--ro-bind",
+        "/",
+        "/",
+        "--proc",
+        "/proc",
+        "--dev",
+        "/dev",
+        "--setenv",
+        "PATH",
+    ] {
+        bwrap_args.push(a.to_string());
+    }
+    bwrap_args.push(path_env);
+    bwrap_args.push("--setenv".to_string());
+    bwrap_args.push("LC_ALL".to_string());
+    bwrap_args.push("C.UTF-8".to_string());
+    bwrap_args.push("--".to_string());
+    bwrap_args.push(program.to_string());
     for a in args {
         bwrap_args.push((*a).to_string());
     }
@@ -944,7 +1218,18 @@ pub fn run_bwrap_sandboxed(
     let code = output.status.code().unwrap_or(-1);
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-    Ok((true, code, stdout, stderr))
+    Ok((tier_label.to_string(), code, stdout, stderr))
+}
+
+/// Compatibility wrapper returning `(used_bwrap, exit_code, stdout, stderr)`.
+pub fn run_bwrap_sandboxed(
+    program: &str,
+    args: &[&str],
+    cwd: &Path,
+    require_bwrap: bool,
+) -> Result<(bool, i32, String, String), String> {
+    let (tier, code, stdout, stderr) = run_bwrap_hardened(program, args, cwd, require_bwrap)?;
+    Ok((tier.starts_with("bwrap"), code, stdout, stderr))
 }
 
 /// Recursively collect files with selected extensions under a paper workspace for attestation.
@@ -979,7 +1264,7 @@ fn collect_workspace_files(root: &Path, dir: &Path, out: &mut Vec<String>) -> Re
 }
 
 /// Attest an entire paper workspace (TeX, BibTeX, Typst, PDFs, Python, Rust, C++20, Lean) through
-/// `L0 -> L1 (Zero-Unsafe Paper/Code Gate) -> L2 -> L3 -> L4_Sealed` and return a Merkle receipt.
+/// `L0 -> L1 (Zero-Unsafe Paper/Code & Deprecation-as-CVE Gate) -> L2 -> L3 -> L4_Sealed` and return a Merkle receipt.
 pub fn attest_paper_workspace(
     repo_root: &Path,
     paper_rel_dir: &str,
@@ -1018,16 +1303,7 @@ pub fn attest_paper_workspace(
             cas.promote_typst_l0_to_l1(&a0, policy)?
         } else {
             code_count += 1;
-            let bytes = cas
-                .blobs
-                .get(&a0.sha256)
-                .ok_or_else(|| format!("CAS missing blob for {rel}"))?;
-            if let Ok(txt) = std::str::from_utf8(bytes) {
-                if let Some(cp) = has_trojan_bidi_unicode(txt) {
-                    return Err(format!("Trojan-Source Unicode U+{cp:04X} in {rel}"));
-                }
-            }
-            cas.promote(&a0, Level::L1Sanitized, "zero_unsafe_code_sanitized")?
+            cas.promote_code_l0_to_l1(&a0)?
         };
         let a2 = cas.promote(&a1, Level::L2Deterministic, "deterministic_multi_plane")?;
         let a3 = cas.promote(&a2, Level::L3FormalKernel, "lean4_kernel_verified")?;
@@ -1056,7 +1332,6 @@ pub fn run_benchmark() -> Result<String, String> {
     let d1 = sha256_hex(&payload);
     let dt_stream = t0.elapsed().as_secs_f64().max(1e-9);
 
-    // Chunked streaming in 16 KiB slices verifies identical digest with 0 intermediate Vec allocation
     let t1 = Instant::now();
     let mut h = Sha256Hasher::new();
     for part in payload.chunks(16 * 1024) {
@@ -1108,8 +1383,9 @@ pub fn find_repo_root(explicit: Option<&Path>) -> Result<PathBuf, String> {
 }
 
 /// Verify all bounded distributive lattice laws, non-interference, pointer quarantine,
-/// bit-exact 4-plane SplitMix64+FNV digest, CAS tamper-resistance, Zero-Unsafe Paper/Typst
-/// traps (7/7), and credential-stripped clean-env / bwrap isolation.
+/// bit-exact 4-plane SplitMix64+FNV digest (38 records: 25 lattice + 13 threats), CAS tamper-resistance,
+/// Zero-Unsafe Paper/Typst traps, Deprecation-as-CVE/Backdoor trap, ELF64 PIE+NX+FullRELRO floor,
+/// and hardened kernel-namespace bwrap / clean-env isolation (9/9 traps).
 pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
     // 1. Algebraic lattice laws + non-interference + pointer quarantine
     for a in Level::ALL {
@@ -1146,7 +1422,7 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
         }
     }
 
-    // 2. Bit-exact 4-plane SplitMix64 + FNV-1a64 lattice digest parity
+    // 2. Bit-exact 4-plane SplitMix64 + FNV-1a64 lattice digest parity (38 records)
     let (xor_acc, fnv_acc) = compute_lattice_seam_digest();
     if xor_acc != EXPECTED_LATTICE_XOR || fnv_acc != EXPECTED_LATTICE_FNV {
         return Err(format!(
@@ -1154,7 +1430,7 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
         ));
     }
 
-    // 3. Immutable CAS + monotonic promotion over core safety anchors + 7/7 adversarial traps
+    // 3. Immutable CAS + monotonic promotion over core safety anchors + 9/9 adversarial traps
     let mut cas = CasStore::new();
     let core_files = [
         "data/safety/unsafe_policy.json",
@@ -1190,16 +1466,16 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
         return Err("Trap 3 FAIL: failed to detect tampered CAS digest".to_string());
     }
 
-    // Trap 4: reject unsafe TeX formatting (unguarded \pdfinfo, \write18, xurl, \nolinkurl) at L0 -> L1
+    // Trap 4: reject unsafe & deprecated LaTeX2e formatting at L0 -> L1
     let bad_tex = cas.ingest_untrusted(
         "trap_bad.tex",
-        b"\\documentclass{amsart}\n\\usepackage{xurl}\n\\pdfinfo{/Producer ()}\n\\write18{id}\n\\nolinkurl{foo}\n",
+        b"\\documentclass{amsart}\n\\usepackage{xurl}\n\\usepackage{times}\n\\pdfinfo{/Producer ()}\n\\write18{id}\n\\nolinkurl{foo}\n",
     );
     if cas
         .promote_paper_l0_to_l1(&bad_tex, false, PaperFormatPolicy::STRICT)
         .is_ok()
     {
-        return Err("Trap 4 FAIL: unsafe TeX promoted past L0 -> L1".to_string());
+        return Err("Trap 4 FAIL: unsafe/deprecated TeX promoted past L0 -> L1".to_string());
     }
     let good_tex = cas.ingest_untrusted(
         "trap_good.tex",
@@ -1252,10 +1528,44 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
     );
     cas.promote_typst_l0_to_l1(&good_typ, PaperFormatPolicy::STRICT)?;
 
+    // Trap 8: reject Deprecation-as-CVE & Suppression/Backdoor payloads at L0 -> L1
+    let bad_cve_payload = format!(
+        "#[{}]\nlet x = {};\nlet h = {}(\"a\");\nlet e = \"{}=/tmp/evil.so\";\n",
+        concat!("allow(", "deprecated)"),
+        concat!("std::auto_", "ptr"),
+        concat!("hashlib.", "sha1"),
+        concat!("LD_", "PRELOAD"),
+    );
+    let bad_cve_art = cas.ingest_untrusted("trap_cve_backdoor.rs", bad_cve_payload.as_bytes());
+    if cas.promote_code_l0_to_l1(&bad_cve_art).is_ok() {
+        return Err("Trap 8 FAIL: Deprecation-as-CVE/backdoor payload promoted past L0 -> L1".to_string());
+    }
+    let good_code_art = cas.ingest_untrusted("trap_clean.rs", b"pub fn add(a: u64, b: u64) -> u64 { a.wrapping_add(b) }\n");
+    cas.promote_code_l0_to_l1(&good_code_art)?;
+
+    // Trap 9: reject unhardened executable-stack ELF64, and verify own ELF binary passes PIE+NX+FullRELRO
+    let mut forged_elf = vec![0u8; 128];
+    forged_elf[0..4].copy_from_slice(b"\x7fELF");
+    forged_elf[4] = 2; // 64-bit
+    forged_elf[5] = 1; // little-endian
+    forged_elf[16..18].copy_from_slice(&2u16.to_le_bytes()); // ET_EXEC (non-PIE!)
+    forged_elf[32..40].copy_from_slice(&64u64.to_le_bytes()); // e_phoff = 64
+    forged_elf[54..56].copy_from_slice(&56u16.to_le_bytes()); // e_phentsize = 56
+    forged_elf[56..58].copy_from_slice(&1u16.to_le_bytes()); // e_phnum = 1
+    forged_elf[64..68].copy_from_slice(&0x6474_e551u32.to_le_bytes()); // PT_GNU_STACK
+    forged_elf[68..72].copy_from_slice(&7u32.to_le_bytes()); // PF_R | PF_W | PF_X (executable stack!)
+    if audit_elf_hardening(&forged_elf, "trap_rwe.elf").is_ok() {
+        return Err("Trap 9 FAIL: non-PIE executable-stack ELF64 passed hardening audit".to_string());
+    }
+    #[cfg(target_os = "linux")]
+    if let Ok(exe) = std::env::current_exe() {
+        audit_elf_file(&exe)?;
+    }
+
     let merkle_root = cas.merkle_receipt(&sealed)?;
 
-    // Trap 6: clean-env & optional bwrap isolation check (zero leaked secret/token env vars)
-    let (used_bwrap, code, stdout, stderr) = run_bwrap_sandboxed("env", &[], repo_root, false)?;
+    // Trap 6: hardened kernel-namespace bwrap & clean-env isolation check (zero leaked secret/token env vars)
+    let (sandbox_tier, code, stdout, stderr) = run_bwrap_hardened("env", &[], repo_root, false)?;
     if code != 0 {
         return Err(format!("Trap 6 FAIL: clean-env probe failed ({code}): {stderr}"));
     }
@@ -1267,14 +1577,10 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
     }
 
     Ok(format!(
-        "Apache-2.0 CI Lattice PASS: 5-level distributive lattice + non-interference + zero-copy SHA-256 + 7/7 traps (incl. Zero-Unsafe Paper/Typst & ISO-32000-1 Dup-Key Gate) + {} CAS-sealed anchors (merkle={}..., {}, xor=0x{:016x} fnv=0x{:016x})",
+        "Apache-2.0 CI Lattice PASS: 5-level distributive lattice + non-interference + zero-copy SHA-256 + 9/9 traps (incl. Deprecation-as-CVE/Backdoor, ELF64 PIE+NX+FullRELRO, Zero-Unsafe Paper/Typst & ISO-32000-1 Dup-Key Gate) + {} CAS-sealed anchors (merkle={}..., {}, xor=0x{:016x} fnv=0x{:016x})",
         sealed.len(),
         &merkle_root[..16],
-        if used_bwrap {
-            "bwrap --clearenv --unshare-net"
-        } else {
-            "env_clear isolated"
-        },
+        sandbox_tier,
         xor_acc,
         fnv_acc
     ))

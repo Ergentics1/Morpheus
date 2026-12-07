@@ -1,7 +1,8 @@
 [package]
 name = "deg8-closure-verify"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
+rust-version = "1.85"
 license = "MIT"
 description = "Zero-crate Pure Rust verifier for 52/52 imprimitive and 8T25/8T36 solvable primitive degree-8 Nauru free-core closure."
 
@@ -9,3 +10,6 @@ description = "Zero-crate Pure Rust verifier for 52/52 imprimitive and 8T25/8T36
 
 [lints.rust]
 unsafe_code = "forbid"
+deprecated = "forbid"
+deprecated_in_future = "forbid"
+non_ascii_idents = "forbid"

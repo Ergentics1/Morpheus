@@ -116,10 +116,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Build and test all 22 zero-crate Rust verifiers & Apache-2.0 CI Lattice (forbid unsafe_code)
+      - name: Build and test all 22 zero-crate Rust Edition 2024 verifiers & Apache-2.0 Proof OS (forbid unsafe_code + deprecated)
         run: |
           set -euo pipefail
-          export RUSTFLAGS="-F unsafe_code -D warnings"
+          export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
           for manifest in Cargo.toml rust/Cargo.toml lattice/Cargo.toml tests/*/Cargo.toml papers/*/rust/Cargo.toml papers/horizon_synthesis/*/rust/Cargo.toml reconciliation/*/rust/Cargo.toml; do
             if [[ -f "$manifest" ]]; then
               echo "=== cargo test --release --manifest-path $manifest ==="
@@ -152,23 +152,27 @@ jobs:
           cargo run --release --manifest-path tests/formalization_rust/Cargo.toml -- --self-test | tee /tmp/for_rust.out
           echo "=== cargo run --release (CI-15 Correspondence Principle Pure-Rust Engine) ==="
           cargo run --release --manifest-path tests/correspondence_rust/Cargo.toml -- --self-test | tee /tmp/corr_rust.out
-          echo "=== cargo run --release (CI-16 Seven-Plane Forbid-Unsafe-Code Pure-Rust Auditor) ==="
+          echo "=== cargo run --release (CI-16 Seven-Plane Forbid-Unsafe-Code & Deprecation-as-CVE Pure-Rust Auditor) ==="
           cargo run --release --manifest-path tests/safety_rust/Cargo.toml -- --self-test | tee /tmp/safe_rust.out
-          echo "=== cargo run --release (Apache-2.0 Morpheus Proof OS: CI Lattice + Strict HS-I Paper Attestation + Zero-Copy Benchmark) ==="
-          cargo run --release --manifest-path lattice/Cargo.toml -- --self-test --benchmark --attest-paper papers/horizon_synthesis/piece1_propulsion_hardware | tee /tmp/lattice_rust.out
+          echo "=== cargo run --release (Apache-2.0 Morpheus Proof OS: CI Lattice + ELF64 Floor + Strict HS-I Attestation + Zero-Copy Benchmark) ==="
+          cargo run --release --manifest-path lattice/Cargo.toml -- --self-test --benchmark --attest-paper papers/horizon_synthesis/piece1_propulsion_hardware --audit-elf lattice/target/release/morpheus-ci-lattice | tee /tmp/lattice_rust.out
 
-      - name: Build, test, zero-heap audit, live ASan+UBSan & cross-plane seam verify C++20 (g++ & clang++, hardened flags)
+      - name: Build, test, zero-heap + ELF64 PIE/NX/Full-RELRO audit, live ASan+UBSan & cross-plane seam verify C++20 (g++ & clang++)
         run: |
           set -euo pipefail
-          CXX_SAFE_FLAGS="-O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror -Wshadow -Wcast-qual -Wformat=2 -Wformat-security -Wnull-dereference -Wundef -fno-strict-aliasing -fstack-protector-strong -D_FORTIFY_SOURCE=2"
+          CXX_SAFE_FLAGS="-O2 -std=c++20 -frounding-math -ffp-contract=off -Wall -Wextra -Werror -Werror=deprecated -Werror=deprecated-declarations -Wshadow -Wcast-qual -Wformat=2 -Wformat-security -Wnull-dereference -Wundef -fno-strict-aliasing -fstack-protector-strong -fstack-clash-protection -fcf-protection=full -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -fPIE -pie -Wl,-z,relro,-z,now -Wl,-z,noexecstack"
+          SYM_BAN='\b(malloc|calloc|realloc|free|_Znwm|_Znam|gets|strcpy|strcat|sprintf|vsprintf|scanf|sscanf|mktemp|tmpnam|tempnam|system|popen|dlopen|dlsym|rand|srand|setjmp|longjmp)\b'
+          LATTICE_BIN="lattice/target/release/morpheus-ci-lattice"
           echo "=== ErgenticsCXX (g++) ==="
           cmake -S swiftpp -B /tmp/ergentics-cxx-gxx -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++
           cmake --build /tmp/ergentics-cxx-gxx --parallel
           ctest --test-dir /tmp/ergentics-cxx-gxx --output-on-failure
+          "$LATTICE_BIN" --audit-elf /tmp/ergentics-cxx-gxx/test_cxx_standalone
           echo "=== ErgenticsCXX (clang++) ==="
           cmake -S swiftpp -B /tmp/ergentics-cxx-clang -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++
           cmake --build /tmp/ergentics-cxx-clang --parallel
           ctest --test-dir /tmp/ergentics-cxx-clang --output-on-failure
+          "$LATTICE_BIN" --audit-elf /tmp/ergentics-cxx-clang/test_cxx_standalone
           echo "=== ErgenticsCXX (g++ live ASan + UBSan + 2,500-trial SplitMix64 fuzz) ==="
           cmake -S swiftpp -B /tmp/ergentics-cxx-ubsan -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++ \
             -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all" \
@@ -176,17 +180,18 @@ jobs:
           cmake --build /tmp/ergentics-cxx-ubsan --parallel
           ctest --test-dir /tmp/ergentics-cxx-ubsan --output-on-failure
 
-          echo "=== PC-III C++20 Hardware FENV Oracle (g++ & clang++ & live UBSan) ==="
+          echo "=== PC-III C++20 Hardware FENV Oracle (g++ & clang++ & live ASan+UBSan & ELF64 floor) ==="
           g++ $CXX_SAFE_FLAGS papers/triadic_3adic_frontier/cpp/fenv_oracle.cpp -o /tmp/pc3_fenv_gxx -lm
           /tmp/pc3_fenv_gxx | tee /tmp/pc3_gxx.out
           clang++ $CXX_SAFE_FLAGS papers/triadic_3adic_frontier/cpp/fenv_oracle.cpp -o /tmp/pc3_fenv_clang -lm
           /tmp/pc3_fenv_clang | tee /tmp/pc3_clang.out
           diff -u <(grep -v 'Jacobi res' /tmp/pc3_gxx.out) <(grep -v 'Jacobi res' /tmp/pc3_clang.out)
-          if nm -u /tmp/pc3_fenv_gxx /tmp/pc3_fenv_clang | grep -E '\b(malloc|calloc|realloc|free|_Znwm|_Znam)\b'; then
-            echo "::error::Unexpected heap allocation symbol detected in freestanding pc3 FENV binary"
+          "$LATTICE_BIN" --audit-elf /tmp/pc3_fenv_gxx --audit-elf /tmp/pc3_fenv_clang
+          if nm -u /tmp/pc3_fenv_gxx /tmp/pc3_fenv_clang | grep -E "$SYM_BAN"; then
+            echo "::error::Forbidden heap or deprecated/unsafe symbol detected in freestanding pc3 FENV binary"
             exit 1
           fi
-          g++ $CXX_SAFE_FLAGS -fsanitize=undefined -fno-sanitize-recover=all \
+          g++ $CXX_SAFE_FLAGS -fsanitize=address,undefined -fno-sanitize-recover=all \
             papers/triadic_3adic_frontier/cpp/fenv_oracle.cpp -o /tmp/pc3_fenv_ubsan -lm
           /tmp/pc3_fenv_ubsan >/dev/null
 
@@ -203,21 +208,18 @@ jobs:
             "safety:tests/safety_cpp/safety_oracle.cpp"; do
             name="${spec%%:*}"
             src="${spec#*:}"
-            echo "=== ${name} Freestanding C++20 Zero-Heap Oracle (g++ & clang++ & live Sanitizer) ==="
+            echo "=== ${name} Freestanding C++20 Zero-Heap Oracle (g++ & clang++ & ELF64 & live ASan+UBSan) ==="
             g++ $CXX_SAFE_FLAGS "$src" -o "/tmp/${name}_fenv_gxx" -lm
             clang++ $CXX_SAFE_FLAGS "$src" -o "/tmp/${name}_fenv_clang" -lm
             "/tmp/${name}_fenv_gxx" | tee "/tmp/${name}_gxx.out"
             "/tmp/${name}_fenv_clang" | tee "/tmp/${name}_clang.out"
             diff -u "/tmp/${name}_gxx.out" "/tmp/${name}_clang.out"
-            if nm -u "/tmp/${name}_fenv_gxx" "/tmp/${name}_fenv_clang" | grep -E '\b(malloc|calloc|realloc|free|_Znwm|_Znam)\b'; then
-              echo "::error::Unexpected heap allocation symbol detected in freestanding ${name} binary"
+            "$LATTICE_BIN" --audit-elf "/tmp/${name}_fenv_gxx" --audit-elf "/tmp/${name}_fenv_clang"
+            if nm -u "/tmp/${name}_fenv_gxx" "/tmp/${name}_fenv_clang" | grep -E "$SYM_BAN"; then
+              echo "::error::Forbidden heap or deprecated/unsafe symbol detected in freestanding ${name} binary"
               exit 1
             fi
-            san_flags="-fsanitize=undefined -fno-sanitize-recover=all"
-            if [[ "$name" == "hs1" || "$name" == "corr" || "$name" == "safety" ]]; then
-              san_flags="-fsanitize=address,undefined -fno-sanitize-recover=all"
-            fi
-            g++ $CXX_SAFE_FLAGS $san_flags "$src" -o "/tmp/${name}_fenv_ubsan" -lm
+            g++ $CXX_SAFE_FLAGS -fsanitize=address,undefined -fno-sanitize-recover=all "$src" -o "/tmp/${name}_fenv_ubsan" -lm
             "/tmp/${name}_fenv_ubsan" > "/tmp/${name}_ubsan.out"
             diff -u "/tmp/${name}_gxx.out" "/tmp/${name}_ubsan.out"
           done
@@ -332,7 +334,7 @@ jobs:
 
           lat_rs_x, lat_rs_f = extract_digests("/tmp/lattice_rust.out")
           lat_cpp_x, lat_cpp_f = extract_digests("/tmp/safety_gxx.out")
-          lat_exp = ("0xf0347f820963301c", "0x79da1ec063e2de76")
+          lat_exp = ("0x1ffc0112b2e5a2b0", "0x3d18421b0d20af14")
           assert (lat_rs_x, lat_rs_f) == (lat_cpp_x, lat_cpp_f) == lat_exp, (
               f"CI-16 4-plane Security Lattice mismatch: rust={(lat_rs_x, lat_rs_f)} cpp={(lat_cpp_x, lat_cpp_f)} exp={lat_exp}"
           )
@@ -344,7 +346,7 @@ jobs:
             /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_* /tmp/safe_rust.out /tmp/lattice_rust.out /tmp/safety_*
 
   lean-formal-oracles:
-    name: Lean 4.36.0 Formal Oracles (18 Projects / 376 Theorems)
+    name: Lean 4.36.0 Formal Oracles (18 Projects / 377 Theorems)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

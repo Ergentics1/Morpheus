@@ -1614,7 +1614,7 @@ pub fn gate_cp5_negative_traps(repo_root: &Path, ledger: &JsonVal) -> Result<Str
     if let JsonVal::Obj(ref mut entries) = bad_cal {
         for (k, v) in entries.iter_mut() {
             if k == "calibrations_coverage" {
-                if let JsonVal::Arr(ref mut arr) = v {
+                if let JsonVal::Arr(arr) = v {
                     arr.pop();
                 }
             }
@@ -1630,11 +1630,11 @@ pub fn gate_cp5_negative_traps(repo_root: &Path, ledger: &JsonVal) -> Result<Str
     if let JsonVal::Obj(ref mut entries) = bad_lean {
         for (k, v) in entries.iter_mut() {
             if k == "kernels" {
-                if let JsonVal::Arr(ref mut ks) = v {
-                    if let Some(JsonVal::Obj(ref mut k0)) = ks.first_mut() {
+                if let JsonVal::Arr(ks) = v {
+                    if let Some(JsonVal::Obj(k0)) = ks.first_mut() {
                         for (kf, kv) in k0.iter_mut() {
                             if kf == "lean_theorems" {
-                                if let JsonVal::Arr(ref mut thms) = kv {
+                                if let JsonVal::Arr(thms) = kv {
                                     thms.push(JsonVal::Obj(vec![
                                         ("decl".into(), JsonVal::Str("MorpheusCorrespondence.phantom_unproved_bound".into())),
                                         ("symbolic".into(), JsonVal::Bool(true)),
@@ -1657,12 +1657,12 @@ pub fn gate_cp5_negative_traps(repo_root: &Path, ledger: &JsonVal) -> Result<Str
     if let JsonVal::Obj(ref mut entries) = bad_sym {
         for (k, v) in entries.iter_mut() {
             if k == "kernels" {
-                if let JsonVal::Arr(ref mut ks) = v {
-                    if let Some(JsonVal::Obj(ref mut k3)) = ks.get_mut(3) {
+                if let JsonVal::Arr(ks) = v {
+                    if let Some(JsonVal::Obj(k3)) = ks.get_mut(3) {
                         for (kf, kv) in k3.iter_mut() {
                             if kf == "lean_theorems" {
-                                if let JsonVal::Arr(ref mut thms) = kv {
-                                    if let Some(JsonVal::Obj(ref mut t1)) = thms.get_mut(1) {
+                                if let JsonVal::Arr(thms) = kv {
+                                    if let Some(JsonVal::Obj(t1)) = thms.get_mut(1) {
                                         for (tf, tv) in t1.iter_mut() {
                                             if tf == "symbolic" {
                                                 *tv = JsonVal::Bool(true);
@@ -1687,8 +1687,8 @@ pub fn gate_cp5_negative_traps(repo_root: &Path, ledger: &JsonVal) -> Result<Str
     if let JsonVal::Obj(ref mut entries) = bad_nc {
         for (k, v) in entries.iter_mut() {
             if k == "kernels" {
-                if let JsonVal::Arr(ref mut ks) = v {
-                    if let Some(JsonVal::Obj(ref mut k0)) = ks.first_mut() {
+                if let JsonVal::Arr(ks) = v {
+                    if let Some(JsonVal::Obj(k0)) = ks.first_mut() {
                         for (kf, kv) in k0.iter_mut() {
                             if kf == "negative_control" {
                                 *kv = JsonVal::Str(String::new());

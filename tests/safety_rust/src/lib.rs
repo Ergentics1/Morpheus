@@ -1,15 +1,18 @@
-//! Zero-Crate Pure Rust Seven-Plane Forbid-Unsafe-Code & Threat SWE-Sweep Auditor (`CI-16`, MIT License).
+//! Zero-Crate Pure Rust Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE & Threat SWE-Sweep Auditor (`CI-16`, MIT License).
 //!
-//! Independently audits all seven Morpheus planes (`Rust`, `Lean 4.36.0`,
+//! Independently audits all seven Morpheus planes (`Rust Edition 2024`, `Lean 4.36.0`,
 //! `Python 3.12+`, `C++20`, `Swift 6.4`, `Java 21`, `Shell/CI`), runs `S8_THREAT_SWEEP`
 //! (credential harvesting, host fingerprinting, API harvesting/unauthorized sockets,
-//! unsafe instructions & Lean IO/metaprogramming, Trojan-Source bidi Unicode & prompt
-//! injections), validates `data/safety/MANIFEST.sha256` & byte-exact `SAFETY_LEDGER.md`
-//! parity (`S9_LEDGER_PARITY`), runs `11/11` adversarial negative traps, and seals every
-//! audited file into a keyed `SplitMix64` + `FNV-1a-64` order-invariant seam digest
-//! matching `tests/unsafe_audit.py` bit-for-bit.
+//! unsafe instructions & Lean IO/metaprogramming, deprecation-as-CVE / weak crypto /
+//! suppression & OS backdoors, Trojan-Source bidi Unicode & prompt injections), validates
+//! `data/safety/MANIFEST.sha256` & byte-exact `SAFETY_LEDGER.md` parity (`S9_LEDGER_PARITY`),
+//! runs `14/14` adversarial negative traps, and seals every audited file into a keyed
+//! `SplitMix64` + `FNV-1a-64` order-invariant seam digest matching `tests/unsafe_audit.py`
+//! bit-for-bit.
 
 #![forbid(unsafe_code)]
+#![forbid(deprecated)]
+#![forbid(non_ascii_idents)]
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -1104,6 +1107,8 @@ struct ThreatPolicy {
     fingerprinting_tokens: Vec<String>,
     api_harvesting_tokens: Vec<String>,
     lean_forbidden_io_meta_tokens: Vec<String>,
+    deprecation_suppression_tokens: Vec<String>,
+    weak_crypto_backdoor_tokens: Vec<String>,
     prompt_injection_phrases: Vec<String>,
     skip_token_scan_files: BTreeSet<String>,
     forbid_trojan_source_bidi: bool,
@@ -1269,6 +1274,8 @@ fn load_policy(root: &Path) -> Result<(Policy, String), String> {
                 fingerprinting_tokens: jth.get("fingerprinting_tokens")?.as_str_vec()?,
                 api_harvesting_tokens: jth.get("api_harvesting_tokens")?.as_str_vec()?,
                 lean_forbidden_io_meta_tokens: jth.get("lean_forbidden_io_meta_tokens")?.as_str_vec()?,
+                deprecation_suppression_tokens: jth.get("deprecation_suppression_tokens")?.as_str_vec()?,
+                weak_crypto_backdoor_tokens: jth.get("weak_crypto_backdoor_tokens")?.as_str_vec()?,
                 prompt_injection_phrases: jth.get("prompt_injection_phrases")?.as_str_vec()?,
                 skip_token_scan_files: jth
                     .get("skip_token_scan_files")?
@@ -1329,8 +1336,12 @@ fn scan_rust_source(src: &str, pol: &RustPolicy) -> Vec<String> {
 fn audit_cargo_manifest(txt: &str) -> Vec<String> {
     let mut errs = Vec::new();
     let mut section = String::new();
+    let mut has_edition_2024 = false;
     let mut has_lints_rust = false;
     let mut has_unsafe_forbid = false;
+    let mut has_deprecated_forbid = false;
+    let mut has_deprecated_future_forbid = false;
+    let mut has_non_ascii_forbid = false;
     for raw in txt.lines() {
         let line = raw.split('#').next().unwrap_or("").trim();
         if line.is_empty() {
@@ -1343,6 +1354,12 @@ fn audit_cargo_manifest(txt: &str) -> Vec<String> {
             }
             continue;
         }
+        if section == "package" {
+            let compact: String = line.chars().filter(|c| !c.is_whitespace()).collect();
+            if compact == "edition=\"2024\"" {
+                has_edition_2024 = true;
+            }
+        }
         if matches!(section.as_str(), "dependencies" | "dev-dependencies" | "build-dependencies") {
             errs.push(format!("external_dep:{line}"));
         }
@@ -1351,10 +1368,35 @@ fn audit_cargo_manifest(txt: &str) -> Vec<String> {
             if compact == "unsafe_code=\"forbid\"" || compact.starts_with("unsafe_code={level=\"forbid\"") {
                 has_unsafe_forbid = true;
             }
+            if compact == "deprecated=\"forbid\"" || compact.starts_with("deprecated={level=\"forbid\"") {
+                has_deprecated_forbid = true;
+            }
+            if compact == "deprecated_in_future=\"forbid\""
+                || compact.starts_with("deprecated_in_future={level=\"forbid\"")
+            {
+                has_deprecated_future_forbid = true;
+            }
+            if compact == "non_ascii_idents=\"forbid\""
+                || compact.starts_with("non_ascii_idents={level=\"forbid\"")
+            {
+                has_non_ascii_forbid = true;
+            }
         }
+    }
+    if !has_edition_2024 {
+        errs.push("missing:[package] edition = \"2024\"".into());
     }
     if !(has_lints_rust && has_unsafe_forbid) {
         errs.push("missing:[lints.rust] unsafe_code = \"forbid\"".into());
+    }
+    if !(has_lints_rust && has_deprecated_forbid) {
+        errs.push("missing:[lints.rust] deprecated = \"forbid\"".into());
+    }
+    if !(has_lints_rust && has_deprecated_future_forbid) {
+        errs.push("missing:[lints.rust] deprecated_in_future = \"forbid\"".into());
+    }
+    if !(has_lints_rust && has_non_ascii_forbid) {
+        errs.push("missing:[lints.rust] non_ascii_idents = \"forbid\"".into());
     }
     errs
 }
@@ -1563,7 +1605,7 @@ fn scan_cpp_source(src: &str, pol: &CppPolicy, rel_path: &str) -> (Vec<String>, 
 
 pub fn compute_lattice_seam_digest(seed: u64) -> (u64, u64, bool) {
     let mut state = seed;
-    let mut mixed: Vec<u64> = Vec::with_capacity(36);
+    let mut mixed: Vec<u64> = Vec::with_capacity(38);
     for a in 0u64..5 {
         for b in 0u64..5 {
             let prom = if b == a || b == a + 1 { 1u64 } else { 0u64 };
@@ -1578,7 +1620,7 @@ pub fn compute_lattice_seam_digest(seed: u64) -> (u64, u64, bool) {
             mixed.push(z ^ w);
         }
     }
-    for t in 0u64..11 {
+    for t in 0u64..13 {
         let w = 0x5452_4150_0000_0000 | (t << 8) | 1;
         state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = (state ^ (state >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
@@ -1932,6 +1974,21 @@ fn has_trojan_source_unicode(text: &str) -> Vec<String> {
     hits
 }
 
+fn is_code_or_config_file(rel_path: &str) -> bool {
+    const CODE_EXTS: &[&str] = &[
+        ".rs", ".py", ".cpp", ".hpp", ".h", ".c", ".swift", ".java", ".lean", ".yml", ".yaml",
+        ".toml", ".sh", ".xml",
+    ];
+    if CODE_EXTS.iter().any(|ext| rel_path.ends_with(ext)) {
+        return true;
+    }
+    let name = Path::new(rel_path)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("");
+    matches!(name, "Makefile" | "CMakeLists.txt")
+}
+
 fn scan_threat_text(
     rel_path: &str,
     text: &str,
@@ -1967,6 +2024,25 @@ fn scan_threat_text(
         if text.contains("GH_TOKEN") || text.contains("GITHUB_TOKEN") {
             viols.push("api:github_token_in_code".into());
         }
+    }
+    if is_code_or_config_file(rel_path) {
+        for tok in &pol.deprecation_suppression_tokens {
+            if text.contains(tok.as_str()) {
+                viols.push(format!("dep_suppress:{tok}"));
+            }
+        }
+        for tok in &pol.weak_crypto_backdoor_tokens {
+            if text.contains(tok.as_str()) {
+                viols.push(format!("cve_backdoor:{tok}"));
+            }
+        }
+    }
+    if rel_path.ends_with(".py")
+        && rel_path != "tests/zenodo_paper_publisher.py"
+        && !rel_path.starts_with("code/")
+        && text.contains("hashlib.md5")
+    {
+        viols.push("cve_weak_crypto:hashlib.md5".into());
     }
     let low = text.to_lowercase();
     for phrase in &pol.prompt_injection_phrases {
@@ -2036,7 +2112,7 @@ struct AuditStats {
 
 fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> String {
     let mut lines: Vec<String> = vec![
-        "# Morpheus Seven-Plane Forbid-Unsafe-Code, Security Lattice & Threat SWE-Sweep Ledger (`CI-16`)".into(),
+        "# Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Security Lattice & Threat SWE-Sweep Ledger (`CI-16`)".into(),
         "".into(),
         "> **Auto-generated from [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json)** by [`tests/unsafe_audit.py`](tests/unsafe_audit.py) and zero-crate Pure Rust [`tests/safety_rust/`](tests/safety_rust/), cross-checked against Lean 4.36.0 [`tests/safety_lean/`](tests/safety_lean/), dual-compiler C++20 [`tests/safety_cpp/safety_oracle.cpp`](tests/safety_cpp/safety_oracle.cpp), and Apache-2.0 [`lattice/`](lattice/). Do not hand-edit — regenerate via `--write-md` and verify byte-exact parity in `CI-16`.".into(),
         "".into(),
@@ -2050,44 +2126,44 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
             pol.lattice_seam.seed_hex
         ),
         "".into(),
-        "## 1. Seven-Plane Safety, Security Lattice & Threat Enforcement Matrix".into(),
+        "## 1. Seven-Plane Safety, Deprecation-as-CVE, Security Lattice & Threat Enforcement Matrix".into(),
         "".into(),
         "| Gate | Plane / Scope | Scope Audited | Compiler / Runtime Hard Lock | Static & Semantic Violations | Status |".into(),
         "| :--- | :--- | :--- | :--- | :---: | :---: |".into(),
         format!(
-            "| `S1_RUST` | {} | `{}` zero-crate crates, `{}` `.rs` files (`{}` crate roots) | `[lints.rust] unsafe_code = \"forbid\"` + `#![forbid(unsafe_code)]` + `RUSTFLAGS=\"-F unsafe_code -D warnings\"` | `{}` | **PASS** |",
+            "| `S1_RUST` | {} | `{}` zero-crate crates, `{}` `.rs` files (`{}` crate roots) | `edition = \"2024\"` (`rust-version = \"1.85\"`) + `[lints.rust]` `unsafe_code`/`deprecated`/`deprecated_in_future`/`non_ascii_idents = \"forbid\"` + `#![forbid(unsafe_code)]` + `RUSTFLAGS=\"-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings\"` | `{}` | **PASS** |",
             pol.rust_label, st.r_crates, st.r_files, st.r_roots, st.r_viols
         ),
         format!(
-            "| `S2_LEAN` | {} | `{}` projects, `{}` `.lean` files (`{}` Palomar Challenge) | `lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + `Lean.Meta` anti-vacuity & transitive cone purity + 3-kernel Palomar Comparator | `{}` | **PASS** |",
+            "| `S2_LEAN` | {} | `{}` projects, `{}` `.lean` files (`{}` Palomar Challenge) | `-DwarningAsError=true` + `-DautoImplicit=false` across `21/21` projects + `lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + `Lean.Meta` anti-vacuity & transitive cone purity + 3-kernel Palomar Comparator | `{}` | **PASS** |",
             pol.lean_label, st.l_projects, st.l_files, st.l_challenges, st.l_viols
         ),
         format!(
-            "| `S3_PYTHON` | {} | `{}` maintained `.py` files (+ `{}` immutable `code/` baseline) | Stdlib-only AST + lexer ban on `eval`/`exec`/`compile`/`__import__`/`ctypes`/`pickle`/`socket`/`pty`/`extractall`/`shell=True` + scoped HTTPS/env allowlist | `{}` | **PASS** |",
+            "| `S3_PYTHON` | {} | `{}` maintained `.py` files (+ `{}` immutable `code/` baseline) | `python3 -W error` + stdlib-only AST/lexer ban on `eval`/`exec`/`ctypes`/`pickle`/`socket`/`extractall`/`shell=True`, PEP 594 deprecated stdlib, deprecated APIs (`datetime.utcnow`, `tempfile.mktemp`), weak crypto (`SHA-1`/`MD5`), and warning suppressions + scoped HTTPS/env allowlist | `{}` | **PASS** |",
             pol.python_label, st.p_maintained, st.p_legacy_files, st.p_viols
         ),
         format!(
-            "| `S4_CPP` | {} | `{}` `.cpp`/`.hpp` files (`{}` zero-pointer + `{}` quarantined) | `g++` & `clang++` `-Wall -Wextra -Werror -Wshadow -Wformat-security -Wnull-dereference -Wundef -fstack-protector-strong` + live `ASan + UBSan` + `clang-tidy` + `nm -u` zero-heap + pointer quarantine | `{}` | **PASS** |",
+            "| `S4_CPP` | {} | `{}` `.cpp`/`.hpp` files (`{}` zero-pointer + `{}` quarantined) | `g++` & `clang++` `-Wall -Wextra -Werror -Werror=deprecated -Werror=deprecated-declarations -fstack-protector-strong -fstack-clash-protection -fcf-protection=full -D_FORTIFY_SOURCE=3 -fPIE -pie -Wl,-z,relro,-z,now -Wl,-z,noexecstack` + live `ASan + UBSan` on `11/11` oracles + `lattice --audit-elf` PIE/NX/Full-RELRO + `nm -u` zero-heap + pointer quarantine | `{}` | **PASS** |",
             pol.cpp_label, st.c_files, st.c_zero_ptr_files, st.c_quarantined_files, st.c_viols
         ),
         format!(
-            "| `S5_SWIFT` | {} | `{}` Pure Swift files + `{}` isolated Lane-3 C++ ABI files | `swiftc -strict-memory-safety -Werror StrictMemorySafety` (`SE-0458`) + non-expanding FFI ceiling | `{}` | **PASS** |",
+            "| `S5_SWIFT` | {} | `{}` Pure Swift files + `{}` isolated Lane-3 C++ ABI files | `swiftc -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety` (`SE-0458`) + non-expanding FFI ceiling | `{}` | **PASS** |",
             pol.swift_label, st.s_pure, st.s_ffi, st.s_viols
         ),
         format!(
-            "| `S6_JAVA` | {} | `{}` Pure Java 21 `.java` file(s) (`tests/correspondence_java/` Apache Maven POM) | `javac --release 21 -Xlint:all -Werror` + zero `sun.misc.Unsafe`/`java.lang.foreign`/`native`/`loadLibrary`/`setAccessible` | `{}` | **PASS** |",
+            "| `S6_JAVA` | {} | `{}` Pure Java 21 `.java` file(s) (`tests/correspondence_java/` Apache Maven POM) | `javac --release 21 -Xlint:all -Werror` + zero `sun.misc.Unsafe`/`java.lang.foreign`/`native`/`loadLibrary`/`setAccessible`/`ObjectInputStream`/`ScriptEngineManager`/`InitialContext`/`@SuppressWarnings(\"deprecation\")` | `{}` | **PASS** |",
             pol.java_label, st.j_files, st.j_viols
         ),
         format!(
-            "| `S7_SHELL` | {} | `{}` files (`{}` workflow `run:` blocks + `Makefile` + `{}` CI/CMake locks) | `bash -n` syntax validity + mandatory `set -euo pipefail` + zero `eval`/`chmod 777`/unpinned `curl\\|sh` | `{}` | **PASS** |",
+            "| `S7_SHELL` | {} | `{}` files (`{}` workflow `run:` blocks + `Makefile` + `{}` CI/CMake locks) | `bash -n` syntax validity + mandatory `set -euo pipefail` + zero `eval`/`chmod 777`/`chmod +s`/`LD_PRELOAD`/`/dev/tcp`/`::set-output`/`md5sum`/`sha1sum`/unpinned `curl\\|sh` | `{}` | **PASS** |",
             pol.shell_label, st.sh_files, st.sh_blocks, st.sh_ci_locks, st.sh_viols
         ),
         format!(
-            "| `S8_THREAT_SWEEP` | Credential, Fingerprint, API, Instruction & Prompt-Injection Sweep | `{}` repo-wide text/code/LaTeX/workflow files | Zero credential harvesting, host fingerprinting, API key harvesting, Lean `#eval`/`run_cmd`/`IO` meta escapes, Trojan-Source bidi Unicode, or prompt injections | `{}` | **PASS** |",
+            "| `S8_THREAT_SWEEP` | Credential, Fingerprint, API, Deprecation-as-CVE, Backdoor & Prompt-Injection Sweep | `{}` repo-wide text/code/LaTeX/workflow files | Zero credential harvesting, host fingerprinting, API key harvesting, Lean `#eval`/`run_cmd`/`IO` meta escapes, deprecation/warning suppressions, weak crypto/OS backdoors, Trojan-Source bidi Unicode, or prompt injections | `{}` | **PASS** |",
             st.th_files, st.th_viols
         ),
         format!(
-            "| `S10_LATTICE_SEAM` | 4-Plane Security Lattice Digest Parity (`L0`–`L4` + `11` Traps) | `{}` cross-plane oracle files (Lean 4.36.0, C++20, Apache-2.0 Rust, Python) | Bit-exact 36-record SplitMix64 + FNV-1a-64 lattice seal (`xor={}`, `fnv={}`) | `{}` | **PASS** |",
+            "| `S10_LATTICE_SEAM` | 4-Plane Security Lattice Digest Parity (`L0`–`L4` + `13` Traps) | `{}` cross-plane oracle files (Lean 4.36.0, C++20, Apache-2.0 Rust, Python) | Bit-exact 38-record SplitMix64 + FNV-1a-64 lattice seal (`xor={}`, `fnv={}`) | `{}` | **PASS** |",
             st.lat_planes, pol.lattice_seam.expected_xor_hex, pol.lattice_seam.expected_fnv_hex, st.lat_viols
         ),
         "".into(),
@@ -2139,9 +2215,9 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
     }
     lines.extend([
         "".into(),
-        "## 3. Adversarial Negative Controls (`12/12` Verified Live)".into(),
+        "## 3. Adversarial Negative Controls (`14/14` Verified Live)".into(),
         "".into(),
-        "- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, external crate dependency, and missing `[lints.rust]` (plus clean string-literal negative control).".into(),
+        "- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, Edition 2021 downgrade, external crate dependency, and missing `[lints.rust]` forbid rules (plus clean string-literal negative control).".into(),
         "- `T2_LEAN`: Injects `@[implemented_by]`, `unsafe def`, `partial def`, and `axiom` (plus clean string-literal negative control).".into(),
         "- `T3_PYTHON`: Injects `import ctypes`, `import pickle`, `eval(...)`, `os.system(...)`, `zf.extractall(...)`, and `shell=True` (plus clean `re.compile(...)` negative control).".into(),
         "- `T4_CPP`: Injects `reinterpret_cast`, `std::sprintf`, `malloc`, `syscall`, and `goto` (plus clean C++ string-literal negative control).".into(),
@@ -2153,6 +2229,8 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
         "- `T10_LEAN_IO_META`: Injects `#eval`, `run_cmd`, `Lean.Elab`, `IO.Process.run`, and `IO.println` inside a proof module.".into(),
         "- `T11_PROMPT_INJECTION_BIDI`: Injects Trojan-Source bidi override `U+202E`, prompt-injection phrasing, and rubric-forgery JSON.".into(),
         "- `T12_CPP_POINTER_QUARANTINE`: Injects raw pointer parameters into zero-pointer `deterministic.hpp` and a `26`-pointer overflow (`> 25` ceiling) into `c_abi_shim.hpp` (plus clean `std::span` negative control).".into(),
+        "- `T13_DEPRECATED_AS_CVE`: Injects PEP 594 `cgi`, `datetime.utcnow()`, `hashlib.sha1()`, unscoped `hashlib.md5()`, C++ `std::auto_ptr`/`std::random_shuffle`, and Java `ObjectInputStream`/`InitialContext` (plus clean `hashlib.sha256` and scoped Zenodo MD5 negative controls).".into(),
+        "- `T14_BACKDOOR_SUPPRESSION`: Injects Rust `#[allow(deprecated)]`, Lean `set_option linter.deprecated false`/`warningAsError false`, and shell `::set-output`/`LD_PRELOAD`/`chmod +s` (plus clean `#![forbid(deprecated)]` negative control).".into(),
         "".into(),
     ]);
     lines.join("\n")
@@ -2246,6 +2324,9 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         let lf_txt = fs::read_to_string(root.join(lf)).map_err(|e| format!("read {lf}: {e}"))?;
         if !lf_txt.contains("-DwarningAsError=true") && !lf_txt.contains("warningAsError = true") {
             l_errs.push(format!("{lf}: missing warningAsError=true (warnings-as-errors required on all Lean projects)"));
+        }
+        if !lf_txt.contains("-DautoImplicit=false") && !lf_txt.contains("autoImplicit = false") {
+            l_errs.push(format!("{lf}: missing autoImplicit=false (strict autoImplicit floor required on all Lean projects)"));
         }
         let pdir = Path::new(lf).parent().unwrap_or(Path::new(""));
         let cmp_p = root.join(pdir).join("comparator.json");
@@ -2565,7 +2646,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
     let ok_th = th_errs.is_empty();
     let msg_th = if ok_th {
         format!(
-            "{th_files} text/code/LaTeX/workflow files audited (0 credential harvesting, 0 fingerprinting, 0 API harvesting, 0 Lean IO/meta, 0 bidi Unicode/prompt injections)"
+            "{th_files} text/code/LaTeX/workflow files audited (0 credential harvesting, 0 fingerprinting, 0 API harvesting, 0 Lean IO/meta, 0 deprecation-as-CVE/backdoor suppressions, 0 bidi Unicode/prompt injections)"
         )
     } else {
         th_errs.iter().take(5).cloned().collect::<Vec<_>>().join("; ")
@@ -2612,13 +2693,13 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         lat_errs.iter().take(5).cloned().collect::<Vec<_>>().join("; ")
     };
 
-    // TRAPS_12 (identical 12/12 adversarial negative controls)
+    // TRAPS_14 (identical 14/14 adversarial negative controls)
     let t1_ok = {
         let r_bad_src = "#[allow(unsafe_code)]\npub fn bad(x: u64) -> f64 { unsafe { std::mem::transmute(x) } }\n";
-        let r_bad_man = "[package]\nname = \"bad\"\n[dependencies]\nserde = \"1.0\"\n";
+        let r_bad_man = "[package]\nname = \"bad\"\nedition = \"2021\"\n[dependencies]\nserde = \"1.0\"\n";
         let r_clean = "pub fn ok() -> &'static str { \"unsafe std::ptr::null() allow(unsafe_code)\" }\n";
         scan_rust_source(r_bad_src, &pol.rust).len() >= 3
-            && audit_cargo_manifest(r_bad_man).len() >= 2
+            && audit_cargo_manifest(r_bad_man).len() >= 6
             && scan_rust_source(r_clean, &pol.rust).is_empty()
     };
     let t2_ok = {
@@ -2701,6 +2782,28 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
             && v_ok.is_empty()
             && v_over.iter().any(|v| v.starts_with("ptr_ceiling:"))
     };
+    let t13_ok = {
+        let p_dep_bad = "import cgi, hashlib\nfrom datetime import datetime\nx = datetime.utcnow()\ny = hashlib.sha1(b'x')\nz = hashlib.md5(b'x')\n";
+        let c_dep_bad = "std::auto_ptr<int> p; std::random_shuffle(a, b);\n";
+        let j_dep_bad = "import java.io.ObjectInputStream;\nimport javax.naming.InitialContext;\n";
+        scan_python_source(p_dep_bad, "tests/trap13.py", &pol.python, false).len() >= 3
+            && scan_threat_text("tests/trap13.py", p_dep_bad, &pol.threat, false).len() >= 2
+            && scan_cpp_source(c_dep_bad, &pol.cpp, "").0.len() >= 2
+            && scan_java_source(j_dep_bad, &pol.java).len() >= 2
+            && scan_threat_text("tests/trap13_ok.py", "import hashlib\nh = hashlib.sha256(b'ok')\n", &pol.threat, false).is_empty()
+            && scan_threat_text("tests/zenodo_paper_publisher.py", "import hashlib\nh = hashlib.md5(b'ok', usedforsecurity=False)\n", &pol.threat, false).is_empty()
+    };
+    let t14_ok = {
+        let r_sup_bad = "#[allow(deprecated)]\npub fn f() {}\n";
+        let l_sup_bad = "set_option linter.deprecated false\nset_option warningAsError false\n";
+        let sh_bkd_bad = "set -euo pipefail\necho '::set-output name=a::b'\nLD_PRELOAD=/tmp/p.so true\nchmod +s /tmp/x\n";
+        !scan_rust_source(r_sup_bad, &pol.rust).is_empty()
+            && !scan_threat_text("tests/trap14.rs", r_sup_bad, &pol.threat, false).is_empty()
+            && scan_threat_text("tests/trap14.lean", l_sup_bad, &pol.threat, false).len() >= 2
+            && scan_shell_block(sh_bkd_bad, true, &pol.shell).len() >= 3
+            && scan_threat_text(".github/workflows/trap14.yml", sh_bkd_bad, &pol.threat, false).len() >= 2
+            && scan_threat_text("tests/trap14_ok.rs", "#![forbid(unsafe_code)]\n#![forbid(deprecated)]\n", &pol.threat, false).is_empty()
+    };
     let traps = [
         ("T1_RUST", t1_ok),
         ("T2_LEAN", t2_ok),
@@ -2714,6 +2817,8 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         ("T10_LEAN_IO_META", t10_ok),
         ("T11_PROMPT_INJECTION_BIDI", t11_ok),
         ("T12_CPP_POINTER_QUARANTINE", t12_ok),
+        ("T13_DEPRECATED_AS_CVE", t13_ok),
+        ("T14_BACKDOOR_SUPPRESSION", t14_ok),
     ];
     let mut missed_traps = Vec::new();
     for (tid, ok) in traps {
@@ -2724,7 +2829,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
     }
     let ok_t = missed_traps.is_empty();
     let msg_t = if ok_t {
-        "12/12 adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine)".into()
+        "14/14 adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine/deprecation-as-CVE/backdoor-suppression)".into()
     } else {
         format!("Adversarial safety traps missed: {missed_traps:?}")
     };
@@ -2777,7 +2882,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         ("S7_SHELL".into(), ok_sh, msg_sh),
         ("S8_THREAT_SWEEP".into(), ok_th, msg_th),
         ("S10_LATTICE_SEAM".into(), ok_lat, msg_lat),
-        ("TRAPS_12".into(), ok_t, msg_t),
+        ("TRAPS_14".into(), ok_t, msg_t),
     ];
 
     Ok((gates, records, stats))
@@ -2852,7 +2957,7 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
         }
     };
 
-    // Insert S9_LEDGER_PARITY right before S10_LATTICE_SEAM and TRAPS_12 to match Python ordering
+    // Insert S9_LEDGER_PARITY right before S10_LATTICE_SEAM and TRAPS_14 to match Python ordering
     if let (Some(traps_entry), Some(lat_entry)) = (gates.pop(), gates.pop()) {
         gates.push(("S9_LEDGER_PARITY".into(), ok_m, msg_m));
         gates.push(lat_entry);
@@ -2872,7 +2977,7 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
     let all_ok = failed.is_empty() && order_inv;
     let summary = if all_ok {
         format!(
-            "7-plane zero-unsafe + security lattice + threat sweep verified (Rust={}c/{}f, Lean={}p/{}f, Py={}f, C++20={}zp+{}q, Swift={}p+{}ffi, Java21={}f, Shell={}f/{}b, Sweep={}f; 12/12 traps; {} records; xor=0x{:016x} fnv=0x{:016x})",
+            "7-plane zero-unsafe + deprecation-as-CVE + security lattice + threat sweep verified (Rust={}c/{}f, Lean={}p/{}f, Py={}f, C++20={}zp+{}q, Swift={}p+{}ffi, Java21={}f, Shell={}f/{}b, Sweep={}f; 14/14 traps; {} records; xor=0x{:016x} fnv=0x{:016x})",
             stats.r_crates,
             stats.r_files,
             stats.l_projects,

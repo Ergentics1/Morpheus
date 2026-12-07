@@ -1,7 +1,8 @@
 [package]
 name = "arithmetic-frontiers-closure-rust"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
+rust-version = "1.85"
 license = "MIT"
 description = "Zero-dependency independent Rust verifier for Paper #10 (PC-IV): Closing All Four Open Arithmetic Frontiers."
 
@@ -9,3 +10,6 @@ description = "Zero-dependency independent Rust verifier for Paper #10 (PC-IV): 
 
 [lints.rust]
 unsafe_code = "forbid"
+deprecated = "forbid"
+deprecated_in_future = "forbid"
+non_ascii_idents = "forbid"

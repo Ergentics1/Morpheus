@@ -1,7 +1,8 @@
 [package]
 name = "morpheus-correspondence-audit"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
+rust-version = "1.85"
 license = "MIT"
 description = "Self-contained zero-crate Pure Rust end-to-end Correspondence Principle engine and CI-15 auditor for Morpheus"
 
@@ -15,3 +16,6 @@ path = "src/main.rs"
 
 [lints.rust]
 unsafe_code = "forbid"
+deprecated = "forbid"
+deprecated_in_future = "forbid"
+non_ascii_idents = "forbid"

@@ -1,7 +1,8 @@
 [package]
 name = "even_primitive_octic_rust"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
+rust-version = "1.85"
 license = "MIT"
 description = "Zero-crate Pure Rust independent verifier for Paper #13 (PC-VII): Even-Primitive Octic Closure & Fejer-Modulated Zero-Tail Compression"
 
@@ -9,3 +10,6 @@ description = "Zero-crate Pure Rust independent verifier for Paper #13 (PC-VII):
 
 [lints.rust]
 unsafe_code = "forbid"
+deprecated = "forbid"
+deprecated_in_future = "forbid"
+non_ascii_idents = "forbid"
