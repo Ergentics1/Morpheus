@@ -107,8 +107,8 @@ impl Interval {
         if x.is_neg() {
             return Err("sqrt_iv requires non-negative rational input".to_string());
         }
-        if iters > 10 {
-            return Err("sqrt_iv iterations capped at 10 to bound bit-length".to_string());
+        if iters > 14 {
+            return Err("sqrt_iv iterations capped at 14 to bound bit-length".to_string());
         }
         if x.is_zero() {
             return Ok(Self {

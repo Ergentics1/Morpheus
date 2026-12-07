@@ -227,6 +227,12 @@ pub fn expr_to_mpoly(expr: &Expr, vars: &[String], env: &Env) -> Result<crate::m
                         .to_usize()
                         .and_then(|u| u32::try_from(u).ok())
                         .ok_or_else(|| "MPoly exponent overflow".to_string())?;
+                    if l.is_constant() {
+                        if e > 256 {
+                            return Err("MPoly constant exponent capped at 256".to_string());
+                        }
+                        return Ok(MPoly::constant(vars.len(), l.const_term().pow_u32(e)));
+                    }
                     if e > 16 {
                         return Err("MPoly exponent capped at 16".to_string());
                     }

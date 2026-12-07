@@ -34,7 +34,7 @@ morpheus:
 	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" \
 	  cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks
 
-# Standalone Morpheus-AutoProver-v0.2 external benchmark scorecard (92 proofs across 4 suites).
+# Standalone Morpheus-AutoProver-v0.3 external benchmark scorecard (112 proofs across 5 suites).
 morpheus-bench:
 	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" \
 	  cargo run --release --manifest-path morpheus/Cargo.toml -- --benchmark-dir morpheus/benchmarks
