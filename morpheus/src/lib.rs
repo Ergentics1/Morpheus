@@ -13,6 +13,7 @@
 //! - `kernel`: small LCF-style proof verifier, deterministic receipts, `10/10` traps.
 //! - `lean_emit`: standalone zero-`sorry`, zero-Mathlib Lean 4.36.0 exporter.
 
+pub mod agent;
 pub mod kernel;
 pub mod lang;
 pub mod lean_emit;

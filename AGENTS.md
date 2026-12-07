@@ -15,6 +15,7 @@ Instructions for AI coding/research agents and automated tools operating on **Mo
 9. **Keep negatives:** Never discard refuted hypotheses, negative controls, or failed assumptions; log and recheck them in [`NEGATIVES.md`](NEGATIVES.md) with their exact scope boundaries.
 10. **Follow ADPIE & eliminate superseded scaffolding:** Execute every work unit via **Assess → Diagnose → Plan → Implement → Evaluate** ([`METHODOLOGY.md`](METHODOLOGY.md)). Build real foundations directly; audit for and remove hardcoded shortcuts, superseded scaffolding, or temporary fixtures rather than letting them linger.
 11. **Release on paper updates:** Cut a new versioned GitHub release whenever the paper manuscript is updated.
+12. **Active Model Allowlist (`Gemini` + First-Party `Morpheus` Only):** Only **Gemini** models (`Gemini*`) and **first-party Morpheus-built models/provers** (`Morpheus*`, e.g., `Morpheus-AutoProver`) are allowed as active AI agents, automated workers, or formalization backends operating on this repository (enforced mechanically by `S11_MODEL_ALLOWLIST` in `CI-16`, `lattice/`, `morpheus/`, `tests/safety_lean/`, and `tests/safety_cpp/`). Historical read-only attribution for archived `[GB]` / `Epsilon` records remains preserved per Rule 5; external third-party agent CLIs/SDKs are forbidden.
 
 ## Pre-Commit Security Checklist
 
@@ -22,6 +23,7 @@ Before committing or opening a pull request, verify:
 
 - `git status` and `git diff` contain no secrets, tokens, personal info, or local filesystem paths.
 - Code and Data models remain cleanly separated (no stray data blobs dropped into new source directories).
+- Active automation, `.mph` modules, and `formalization.yaml` manifests declare only allowlisted `Gemini*` or `Morpheus*` models (`S11_MODEL_ALLOWLIST`).
 - No superseded scaffolding, hardcoded placeholder fixtures, or dead stubs are left behind.
 - Build artifacts (`.lake/`, `target/`, `.build/`, `build/`, `__pycache__/`) are untracked and ignored via [`.gitignore`](.gitignore).
 - Any newly added PNG/PDF assets contain no local path metadata.

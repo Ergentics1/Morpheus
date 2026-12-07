@@ -86,7 +86,7 @@ fn run_cli() -> Result<(), String> {
         for line in &report {
             println!("{line}");
         }
-        println!("[PASS] morpheus-lang self-test: 10/10 adversarial traps + NIST SHA-256 OK");
+        println!("[PASS] morpheus-lang self-test: 11/11 adversarial traps (incl. Model Allowlist) + NIST SHA-256 OK");
     }
 
     let mut all_files = check_files;
@@ -105,9 +105,10 @@ fn run_cli() -> Result<(), String> {
         total_certs += cert.certs.len();
         agg_xor ^= cert.seam_xor;
         println!(
-            "[PASS] {} ({}, {}, {} defs, {} certs, xor=0x{:016x}, fnv=0x{:016x}, sha256={})",
+            "[PASS] {} ({}, model={}, {}, {} defs, {} certs, xor=0x{:016x}, fnv=0x{:016x}, sha256={})",
             cert.module_name,
             cert.paper.as_deref().unwrap_or("-"),
+            cert.model,
             cert.level.as_str(),
             cert.defs_count,
             cert.certs.len(),

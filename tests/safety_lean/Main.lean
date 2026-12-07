@@ -23,8 +23,9 @@ public import MorpheusSafety
 #print axioms MorpheusSafety.s17_lattice_seam_digest_exact
 #print axioms MorpheusSafety.s18_master_safety_lattice
 #print axioms MorpheusSafety.s19_deprecated_is_cve_backdoor
+#print axioms MorpheusSafety.s20_model_allowlist_enforced
 
 def main : IO Unit :=
-  IO.println "Morpheus CI-16 Safety Lattice Lean 4.36.0 Formal Kernel: 19/19 theorems kernel-checked (0 sorryAx, 0 Lean.ofReduceBool, xor=0x1ffc0112b2e5a2b0 fnv=0x3d18421b0d20af14)."
+  IO.println "Morpheus CI-16 Safety Lattice Lean 4.36.0 Formal Kernel: 20/20 theorems kernel-checked (0 sorryAx, 0 Lean.ofReduceBool, xor=0x75950c92efd35aae fnv=0xbd422c360c18531f)."
 
 end

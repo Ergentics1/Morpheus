@@ -1,6 +1,7 @@
 -- Paper #14 (Euler-Mascheroni Frontier): Native .mph Exact Proofs
 module Hexagon261200134
 paper "hexagon:2612.00134v2"
+model "Gemini 4 Neon"
 level L3_Kernel
 
 -- Aptekarev 4-term recurrence exact steps (ERR-96-01 / NEG-M45)

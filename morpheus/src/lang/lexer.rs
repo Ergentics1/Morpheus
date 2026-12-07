@@ -9,6 +9,7 @@ pub enum TokenKind {
     // Keywords
     Module,
     Paper,
+    Model,
     Level,
     Def,
     Theorem,
@@ -196,6 +197,7 @@ pub fn tokenize(src: &str) -> Result<Vec<Token>, String> {
             let kind = match ident {
                 "module" => TokenKind::Module,
                 "paper" => TokenKind::Paper,
+                "model" => TokenKind::Model,
                 "level" => TokenKind::Level,
                 "def" => TokenKind::Def,
                 "theorem" => TokenKind::Theorem,

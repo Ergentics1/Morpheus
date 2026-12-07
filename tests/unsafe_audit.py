@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE & Threat SWE-Sweep Auditor (CI-16, MIT License).
+"""Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist & Threat SWE-Sweep Auditor (CI-16, MIT License).
 
 Zero external dependencies (Python 3.12+ standard library only). Enforces
-Morpheus's cross-language zero-unsafe-code and deprecation-as-CVE policy across
-all seven repository planes (Rust Edition 2024, Lean 4.36.0, Python 3.12+,
-C++20, Swift 6.4, Java 21, Shell/CI), runs a repository-wide Threat SWE-Sweep
+Morpheus's cross-language zero-unsafe-code, deprecation-as-CVE, and active model
+allowlist (`Gemini*` & first-party `Morpheus*` only) policy across all seven
+repository planes (Rust Edition 2024, Lean 4.36.0, Python 3.12+, C++20, Swift
+6.4, Java 21, Shell/CI), runs a repository-wide Threat SWE-Sweep
 (S8_THREAT_SWEEP: credential harvesting, host fingerprinting, API harvesting /
 unauthorized sockets, unsafe instructions & Lean IO/metaprogramming, deprecation
 / warning suppression & weak-crypto/OS backdoors, Trojan-Source bidi Unicode &
-prompt injections), checks Data Model MANIFEST.sha256 & SAFETY_LEDGER.md parity
-(S9_LEDGER_PARITY), runs 14/14 adversarial negative traps, and seals every
-audited artifact into a keyed SplitMix64 + FNV-1a-64 order-invariant seam digest
-matching tests/safety_rust/.
+prompt injections), verifies Active Model Allowlist (S11_MODEL_ALLOWLIST), checks
+Data Model MANIFEST.sha256 & SAFETY_LEDGER.md parity (S9_LEDGER_PARITY), runs
+15/15 adversarial negative traps, and seals every audited artifact into a keyed
+SplitMix64 + FNV-1a-64 order-invariant seam digest matching tests/safety_rust/.
 
 Usage:
     python3 -W error tests/unsafe_audit.py
@@ -1342,7 +1343,7 @@ def audit_threat_sweep_gate(
 
 
 def compute_lattice_seam_digest(seed: int) -> Tuple[int, int, bool]:
-    """Compute the 38-record 5-level security lattice + 13-trap SplitMix64/FNV-1a-64 digest."""
+    """Compute the 39-record 5-level security lattice + 14-trap SplitMix64/FNV-1a-64 digest."""
     state = seed & MASK64
     mixed: List[int] = []
     for a in range(5):
@@ -1357,7 +1358,7 @@ def compute_lattice_seam_digest(seed: int) -> Tuple[int, int, bool]:
             z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & MASK64
             z = (z ^ (z >> 31)) & MASK64
             mixed.append((z ^ w) & MASK64)
-    for t in range(13):
+    for t in range(14):
         w = 0x5452415000000000 | (t << 8) | 1
         state = (state + 0x9E3779B97F4A7C15) & MASK64
         z = ((state ^ (state >> 30)) * 0xBF58476D1CE4E5B9) & MASK64
@@ -1408,13 +1409,175 @@ def audit_lattice_seam_gate(policy: Dict[str, Any]) -> Tuple[bool, str, List[str
 
 
 # ---------------------------------------------------------------------------
-# 14/14 Adversarial Negative Traps (proving every detector fires live)
+# Gate S11_MODEL_ALLOWLIST: Active Model Allowlist (Gemini* & First-Party Morpheus* Only)
+# ---------------------------------------------------------------------------
+
+
+def is_allowed_active_model(name: str, allowed_prefixes: List[str]) -> bool:
+    t = name.strip()
+    return bool(t) and any(t.startswith(p) for p in allowed_prefixes)
+
+
+def strip_yaml_quotes(val: str) -> str:
+    s = val.strip()
+    if len(s) >= 2 and ((s[0] == '"' and s[-1] == '"') or (s[0] == "'" and s[-1] == "'")):
+        return s[1:-1].strip()
+    return s
+
+
+def scan_yaml_models(text: str, allowed_prefixes: List[str]) -> Tuple[List[str], int]:
+    viols: List[str] = []
+    model_count = 0
+    in_models = False
+    models_indent = 0
+    for raw in text.splitlines():
+        stripped = raw.lstrip(" ")
+        if not stripped or stripped.startswith("#"):
+            continue
+        indent = len(raw) - len(stripped)
+        if stripped.startswith("models:"):
+            rest = stripped[len("models:") :].strip()
+            if rest.startswith("[") and rest.endswith("]"):
+                inner = rest[1:-1]
+                for part in inner.split(","):
+                    item = strip_yaml_quotes(part)
+                    if item:
+                        model_count += 1
+                        if not is_allowed_active_model(item, allowed_prefixes):
+                            viols.append(f"disallowed_model:{item}")
+                in_models = False
+            elif rest == "":
+                in_models = True
+                models_indent = indent
+            else:
+                item = strip_yaml_quotes(rest)
+                if item:
+                    model_count += 1
+                    if not is_allowed_active_model(item, allowed_prefixes):
+                        viols.append(f"disallowed_model:{item}")
+                in_models = False
+        elif in_models:
+            if indent <= models_indent or not stripped.startswith("- "):
+                in_models = False
+            else:
+                item = strip_yaml_quotes(stripped[2:])
+                if item:
+                    model_count += 1
+                    if not is_allowed_active_model(item, allowed_prefixes):
+                        viols.append(f"disallowed_model:{item}")
+    if model_count == 0:
+        viols.append("missing:models_declaration")
+    return viols, model_count
+
+
+def scan_mph_model_header(text: str, allowed_prefixes: List[str]) -> Tuple[List[str], int]:
+    viols: List[str] = []
+    model_count = 0
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("--"):
+            continue
+        if line.startswith("model ") or line.startswith("model\t"):
+            rest = line[5:].strip()
+            if rest.startswith('"'):
+                end = rest.find('"', 1)
+                if end != -1:
+                    val = rest[1:end]
+                    model_count += 1
+                    if not is_allowed_active_model(val, allowed_prefixes):
+                        viols.append(f"disallowed_mph_model:{val}")
+                else:
+                    viols.append("malformed:mph_model_header")
+            else:
+                viols.append("malformed:mph_model_header")
+    if model_count == 0:
+        viols.append("missing:mph_model_header")
+    return viols, model_count
+
+
+def scan_forbidden_agent_backends(text: str, forbidden_backends: List[str]) -> List[str]:
+    viols: List[str] = []
+    for tok in forbidden_backends:
+        if tok in text:
+            viols.append(f"forbidden_agent_backend:{tok}")
+    return viols
+
+
+def audit_model_allowlist_gate(
+    all_files: List[str],
+    model_cfg: Dict[str, Any],
+    skip_docs: Set[str],
+) -> Tuple[bool, str, List[str], Dict[str, int]]:
+    allowed_prefixes: List[str] = model_cfg["allowed_active_prefixes"]
+    manifests: List[str] = sorted(model_cfg["formalization_manifests"])
+    forbidden_backends: List[str] = model_cfg["forbidden_agent_backends"]
+    mph_files = [f for f in all_files if f.endswith(".mph")]
+    errors: List[str] = []
+    records: List[str] = []
+
+    for mf in manifests:
+        mp = ROOT / mf
+        if not mp.is_file():
+            errors.append(f"Missing formalization manifest {mf}")
+            records.append(f"S11_MODEL_ALLOWLIST|{mf}|manifest|1|0")
+            continue
+        txt = mp.read_text(encoding="utf-8")
+        viols, mcnt = scan_yaml_models(txt, allowed_prefixes)
+        records.append(f"S11_MODEL_ALLOWLIST|{mf}|manifest|{len(viols)}|{mcnt}")
+        for v in viols:
+            errors.append(f"{mf}: {v}")
+
+    for mph in mph_files:
+        txt = (ROOT / mph).read_text(encoding="utf-8")
+        viols, mcnt = scan_mph_model_header(txt, allowed_prefixes)
+        records.append(f"S11_MODEL_ALLOWLIST|{mph}|mph_module|{len(viols)}|{mcnt}")
+        for v in viols:
+            errors.append(f"{mph}: {v}")
+    if len(mph_files) < 5:
+        errors.append(f"Expected >= 5 .mph modules, found {len(mph_files)}")
+
+    files_scanned = 0
+    backend_hits = 0
+    for rel in all_files:
+        p = ROOT / rel
+        if p.suffix.lower() in BINARY_EXTS or not p.is_file() or rel in skip_docs:
+            continue
+        files_scanned += 1
+        try:
+            text = p.read_bytes().decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        bviols = scan_forbidden_agent_backends(text, forbidden_backends)
+        backend_hits += len(bviols)
+        for v in bviols:
+            errors.append(f"{rel}: {v}")
+    records.append(f"S11_MODEL_ALLOWLIST|backend_sweep|{files_scanned}|{backend_hits}")
+
+    stats = {
+        "manifests": len(manifests),
+        "mph_files": len(mph_files),
+        "files_scanned": files_scanned,
+        "violations": len(errors),
+    }
+    if errors:
+        return False, "; ".join(errors[:5]), records, stats
+    return (
+        True,
+        f"{len(manifests)} formalization.yaml manifests + {len(mph_files)} .mph modules + {files_scanned} repo files verified (only Gemini* & first-party Morpheus* active models; 0 third-party agent backends)",
+        records,
+        stats,
+    )
+
+
+# ---------------------------------------------------------------------------
+# 15/15 Adversarial Negative Traps (proving every detector fires live)
 # ---------------------------------------------------------------------------
 
 
 def run_adversarial_traps(policy: Dict[str, Any]) -> Tuple[bool, str, List[str]]:
     langs = policy["languages"]
     threat = policy["threat_sweep"]
+    model_cfg = policy["model_allowlist"]
     traps: List[Tuple[str, bool]] = []
 
     # Trap 1: Rust unsafe block, allow(unsafe_code), transmute, external dep, & missing Edition 2024/forbid lints
@@ -1589,13 +1752,36 @@ def run_adversarial_traps(policy: Dict[str, Any]) -> Tuple[bool, str, List[str]]
     )
     traps.append(("T14_BACKDOOR_SUPPRESSION", t14_ok))
 
+    # Trap 15: Active Model Allowlist (only Gemini* & first-party Morpheus*; zero third-party agent CLIs/SDKs)
+    allowed_pref = model_cfg["allowed_active_prefixes"]
+    forbid_bk = model_cfg["forbidden_agent_backends"]
+    yaml_bad = 'automation:\n  methods:\n    - method: "agent"\n      models: ["Claude 3.7", "Grok Bot"]\n'
+    yaml_ok = 'automation:\n  methods:\n    - method: "agent"\n      models: ["Gemini 4 Neon", "Morpheus-AutoProver-v0.1"]\n'
+    mph_bad = 'module Bad\nmodel "GPT-5"\nlevel L3_Kernel\n'
+    mph_ok = 'module Good\nmodel "Morpheus-AutoProver-v0.1"\nlevel L3_Kernel\n'
+    bk_bad = "run: tauceti-fleet --agent claude-code && python3 -c 'import openai; openai.OpenAI()'\n"
+    bk_ok = "run: cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test\n"
+    t15_yb, _ = scan_yaml_models(yaml_bad, allowed_pref)
+    t15_yo, _ = scan_yaml_models(yaml_ok, allowed_pref)
+    t15_mb, _ = scan_mph_model_header(mph_bad, allowed_pref)
+    t15_mo, _ = scan_mph_model_header(mph_ok, allowed_pref)
+    t15_ok = (
+        len(t15_yb) == 2
+        and len(t15_yo) == 0
+        and len(t15_mb) == 1
+        and len(t15_mo) == 0
+        and len(scan_forbidden_agent_backends(bk_bad, forbid_bk)) >= 3
+        and len(scan_forbidden_agent_backends(bk_ok, forbid_bk)) == 0
+    )
+    traps.append(("T15_DISALLOWED_MODEL_BACKEND", t15_ok))
+
     records = [f"TRAP|{tid}|{1 if ok else 0}" for tid, ok in traps]
     failed = [tid for tid, ok in traps if not ok]
     if failed:
         return False, f"Adversarial safety traps missed: {failed}", records
     return (
         True,
-        f"{len(traps)}/{len(traps)} adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine/deprecation-as-CVE/backdoor-suppression)",
+        f"{len(traps)}/{len(traps)} adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine/deprecation-as-CVE/backdoor-suppression/model-allowlist)",
         records,
     )
 
@@ -1621,11 +1807,12 @@ def render_safety_ledger_md(
     sh_st = stats["shell"]
     th_st = stats["threat"]
     lat_st = stats["lattice"]
+    m_st = stats["model"]
     ffi_allow = langs["swift6"]["ffi_interop_allowlist"]
     cpp_quar = langs["cpp20"]["pointer_quarantine_allowlist"]
 
     lines: List[str] = [
-        "# Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Security Lattice & Threat SWE-Sweep Ledger (`CI-16`)",
+        "# Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist, Security Lattice & Threat SWE-Sweep Ledger (`CI-16`)",
         "",
         "> **Auto-generated from [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json)** by [`tests/unsafe_audit.py`](tests/unsafe_audit.py) and zero-crate Pure Rust [`tests/safety_rust/`](tests/safety_rust/), cross-checked against Lean 4.36.0 [`tests/safety_lean/`](tests/safety_lean/), dual-compiler C++20 [`tests/safety_cpp/safety_oracle.cpp`](tests/safety_cpp/safety_oracle.cpp), and Apache-2.0 [`lattice/`](lattice/). Do not hand-edit — regenerate via `--write-md` and verify byte-exact parity in `CI-16`.",
         "",
@@ -1634,7 +1821,7 @@ def render_safety_ledger_md(
         f"- **Keyed SplitMix64 Seam Seed:** `{policy['seed_hex']}`",
         f"- **4-Plane Security Lattice Digest:** `xor={lat_cfg['expected_xor_hex']}`, `fnv={lat_cfg['expected_fnv_hex']}` (seed `{lat_cfg['seed_hex']}`)",
         "",
-        "## 1. Seven-Plane Safety, Deprecation-as-CVE, Security Lattice & Threat Enforcement Matrix",
+        "## 1. Seven-Plane Safety, Deprecation-as-CVE, Active Model Allowlist, Security Lattice & Threat Enforcement Matrix",
         "",
         "| Gate | Plane / Scope | Scope Audited | Compiler / Runtime Hard Lock | Static & Semantic Violations | Status |",
         "| :--- | :--- | :--- | :--- | :---: | :---: |",
@@ -1679,9 +1866,14 @@ def render_safety_ledger_md(
             f"`{th_st['violations']}` | **PASS** |"
         ),
         (
-            f"| `S10_LATTICE_SEAM` | 4-Plane Security Lattice Digest Parity (`L0`–`L4` + `13` Traps) | `{lat_st['planes']}` cross-plane oracle files (Lean 4.36.0, C++20, Apache-2.0 Rust, Python) | "
-            f"Bit-exact 38-record SplitMix64 + FNV-1a-64 lattice seal (`xor={lat_cfg['expected_xor_hex']}`, `fnv={lat_cfg['expected_fnv_hex']}`) | "
+            f"| `S10_LATTICE_SEAM` | 4-Plane Security Lattice Digest Parity (`L0`–`L4` + `14` Traps) | `{lat_st['planes']}` cross-plane oracle files (Lean 4.36.0, C++20, Apache-2.0 Rust, Python) | "
+            f"Bit-exact 39-record SplitMix64 + FNV-1a-64 lattice seal (`xor={lat_cfg['expected_xor_hex']}`, `fnv={lat_cfg['expected_fnv_hex']}`) | "
             f"`{lat_st['violations']}` | **PASS** |"
+        ),
+        (
+            f"| `S11_MODEL_ALLOWLIST` | Active Model Allowlist (`Gemini*` & First-Party `Morpheus*` Only) | `{m_st['manifests']}` `formalization.yaml` manifests + `{m_st['mph_files']}` `.mph` proof modules + `{m_st['files_scanned']}` repo files | "
+            "Only `Gemini*` and first-party `Morpheus*` active models permitted (`Morpheus-AutoProver-v0.1` + `Gemini 4 Neon`); zero external third-party agent CLIs/SDKs (`tauceti-fleet`, `claude-code`, `codex-cli`, `anthropic.Anthropic`, `openai.OpenAI`, `xai_sdk`); archived `[GB]`/`Epsilon` attribution read-only | "
+            f"`{m_st['violations']}` | **PASS** |"
         ),
         "",
         "## 2. Pointer-Origin & Quarantine Provenance (Why Every Remaining Boundary Exists & How Leakage Is Prevented)",
@@ -1718,7 +1910,7 @@ def render_safety_ledger_md(
     lines.extend(
         [
             "",
-            "## 3. Adversarial Negative Controls (`14/14` Verified Live)",
+            "## 3. Adversarial Negative Controls (`15/15` Verified Live)",
             "",
             "- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, Edition 2021 downgrade, external crate dependency, and missing `[lints.rust]` forbid rules (plus clean string-literal negative control).",
             "- `T2_LEAN`: Injects `@[implemented_by]`, `unsafe def`, `partial def`, and `axiom` (plus clean string-literal negative control).",
@@ -1734,6 +1926,7 @@ def render_safety_ledger_md(
             "- `T12_CPP_POINTER_QUARANTINE`: Injects raw pointer parameters into zero-pointer `deterministic.hpp` and a `26`-pointer overflow (`> 25` ceiling) into `c_abi_shim.hpp` (plus clean `std::span` negative control).",
             "- `T13_DEPRECATED_AS_CVE`: Injects PEP 594 `cgi`, `datetime.utcnow()`, `hashlib.sha1()`, unscoped `hashlib.md5()`, C++ `std::auto_ptr`/`std::random_shuffle`, and Java `ObjectInputStream`/`InitialContext` (plus clean `hashlib.sha256` and scoped Zenodo MD5 negative controls).",
             "- `T14_BACKDOOR_SUPPRESSION`: Injects Rust `#[allow(deprecated)]`, Lean `set_option linter.deprecated false`/`warningAsError false`, and shell `::set-output`/`LD_PRELOAD`/`chmod +s` (plus clean `#![forbid(deprecated)]` negative control).",
+            "- `T15_DISALLOWED_MODEL_BACKEND`: Injects disallowed external models (`Claude 3.7`, `Grok Bot`, `GPT-5`) in `formalization.yaml` and `.mph` headers plus forbidden third-party agent backends (`tauceti-fleet`, `claude-code`, `openai.OpenAI`), paired with clean `Gemini 4 Neon` and `Morpheus-AutoProver-v0.1` negative controls.",
             "",
         ]
     )
@@ -1782,6 +1975,7 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
     policy = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
     seed = int(policy["seed_hex"], 16)
     all_files = walk_repo_files(ROOT)
+    skip_docs = set(policy["threat_sweep"]["skip_token_scan_files"])
 
     ok_r, msg_r, rec_r, st_r = audit_rust_gate(all_files, policy["languages"]["rust"])
     ok_l, msg_l, rec_l, st_l = audit_lean_gate(all_files, policy["languages"]["lean4"])
@@ -1792,6 +1986,7 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
     ok_sh, msg_sh, rec_sh, st_sh = audit_shell_gate(policy)
     ok_th, msg_th, rec_th, st_th = audit_threat_sweep_gate(all_files, policy["threat_sweep"])
     ok_lat, msg_lat, rec_lat, st_lat = audit_lattice_seam_gate(policy)
+    ok_mod, msg_mod, rec_mod, st_mod = audit_model_allowlist_gate(all_files, policy["model_allowlist"], skip_docs)
     ok_t, msg_t, rec_t = run_adversarial_traps(policy)
 
     stats = {
@@ -1804,6 +1999,7 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
         "shell": st_sh,
         "threat": st_th,
         "lattice": st_lat,
+        "model": st_mod,
     }
     ok_m, msg_m, _ = audit_manifest_and_ledger(policy, stats, check_md_file=check_md_file)
 
@@ -1818,10 +2014,11 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
         ("S8_THREAT_SWEEP", ok_th, msg_th),
         ("S9_LEDGER_PARITY", ok_m, msg_m),
         ("S10_LATTICE_SEAM", ok_lat, msg_lat),
-        ("TRAPS_14", ok_t, msg_t),
+        ("S11_MODEL_ALLOWLIST", ok_mod, msg_mod),
+        ("TRAPS_15", ok_t, msg_t),
     ]
 
-    all_records = sorted(rec_r + rec_l + rec_p + rec_c + rec_s + rec_j + rec_sh + rec_th + rec_lat + rec_t)
+    all_records = sorted(rec_r + rec_l + rec_p + rec_c + rec_s + rec_j + rec_sh + rec_th + rec_lat + rec_mod + rec_t)
     xor_d, fnv_d, order_inv = compute_seam_seal(all_records, seed)
 
     if verbose:
@@ -1833,11 +2030,11 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
         failed.append("SEAM: SplitMix64 XOR order-invariance check failed")
 
     summary = (
-        f"7-plane zero-unsafe + deprecation-as-CVE + security lattice + threat sweep verified (Rust={st_r['crates']}c/{st_r['files']}f, "
+        f"7-plane zero-unsafe + deprecation-as-CVE + model allowlist + security lattice + threat sweep verified (Rust={st_r['crates']}c/{st_r['files']}f, "
         f"Lean={st_l['projects']}p/{st_l['files']}f, Py={st_p['maintained_files']}f, "
         f"C++20={st_c['zero_ptr_files']}zp+{st_c['quarantined_files']}q, Swift={st_s['pure_files']}p+{st_s['ffi_files']}ffi, "
-        f"Java21={st_j['files']}f, Shell={st_sh['files']}f/{st_sh['blocks']}b, Sweep={st_th['files_scanned']}f; "
-        f"14/14 traps; {len(all_records)} records; xor=0x{xor_d:016x} fnv=0x{fnv_d:016x})"
+        f"Java21={st_j['files']}f, Shell={st_sh['files']}f/{st_sh['blocks']}b, Sweep={st_th['files_scanned']}f, Models={st_mod['manifests']}y+{st_mod['mph_files']}mph; "
+        f"15/15 traps; {len(all_records)} records; xor=0x{xor_d:016x} fnv=0x{fnv_d:016x})"
     )
     if failed:
         return False, "; ".join(failed[:5])
@@ -1845,8 +2042,8 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
 
 
 def main(argv: List[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Security Lattice & Threat SWE-Sweep Auditor (CI-16)")
-    parser.add_argument("--self-test", action="store_true", help="Run all S1-S10 gates & 14/14 adversarial traps")
+    parser = argparse.ArgumentParser(description="Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist, Security Lattice & Threat SWE-Sweep Auditor (CI-16)")
+    parser.add_argument("--self-test", action="store_true", help="Run all S1-S11 gates & 15/15 adversarial traps")
     parser.add_argument("--emit-md", action="store_true", help="Emit deterministic SAFETY_LEDGER.md to stdout")
     parser.add_argument("--write-md", action="store_true", help="Write deterministic SAFETY_LEDGER.md to disk")
     args = parser.parse_args(argv)
@@ -1854,6 +2051,7 @@ def main(argv: List[str] | None = None) -> int:
     if args.emit_md or args.write_md:
         policy = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
         all_files = walk_repo_files(ROOT)
+        skip_docs = set(policy["threat_sweep"]["skip_token_scan_files"])
         _, _, _, st_r = audit_rust_gate(all_files, policy["languages"]["rust"])
         _, _, _, st_l = audit_lean_gate(all_files, policy["languages"]["lean4"])
         _, _, _, st_p = audit_python_gate(all_files, policy["languages"]["python"])
@@ -1863,6 +2061,7 @@ def main(argv: List[str] | None = None) -> int:
         _, _, _, st_sh = audit_shell_gate(policy)
         _, _, _, st_th = audit_threat_sweep_gate(all_files, policy["threat_sweep"])
         _, _, _, st_lat = audit_lattice_seam_gate(policy)
+        _, _, _, st_mod = audit_model_allowlist_gate(all_files, policy["model_allowlist"], skip_docs)
         stats = {
             "rust": st_r,
             "lean4": st_l,
@@ -1873,6 +2072,7 @@ def main(argv: List[str] | None = None) -> int:
             "shell": st_sh,
             "threat": st_th,
             "lattice": st_lat,
+            "model": st_mod,
         }
         rendered = render_safety_ledger_md(policy, stats, sha256_file(POLICY_PATH))
         if args.write_md:

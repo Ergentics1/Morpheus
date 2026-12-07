@@ -15,15 +15,15 @@ fn test_ci16_all_seven_planes_lattice_threat_sweep_and_traps() {
     let report = run_self_test(&root, true).expect("run CI-16 self-test");
     assert!(report.ok, "CI-16 failed: {}", report.summary);
     assert!(report.order_invariant, "SplitMix64 XOR seam must be order-invariant");
-    assert_eq!(report.gates.len(), 11, "Expected 11 gates (S1..S10 + TRAPS_14)");
+    assert_eq!(report.gates.len(), 12, "Expected 12 gates (S1..S11 + TRAPS_15)");
 }
 
 #[test]
 fn test_four_plane_security_lattice_digest_exact() {
     let (xor_d, fnv_d, order_inv) = compute_lattice_seam_digest(0x4D4F_5250_4C41_5431);
     assert!(order_inv, "Lattice XOR digest must be order-invariant");
-    assert_eq!(xor_d, 0x1ffc_0112_b2e5_a2b0);
-    assert_eq!(fnv_d, 0x3d18_421b_0d20_af14);
+    assert_eq!(xor_d, 0x7595_0c92_efd3_5aae);
+    assert_eq!(fnv_d, 0xbd42_2c36_0c18_531f);
 }
 
 #[test]

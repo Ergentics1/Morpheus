@@ -75,6 +75,7 @@ impl Parser {
         self.expect(TokenKind::Module)?;
         let name = self.expect_ident()?;
         let mut paper = None;
+        let mut model = None;
         let mut level = LatticeLevel::L3Kernel;
 
         loop {
@@ -82,6 +83,10 @@ impl Parser {
                 TokenKind::Paper => {
                     self.advance();
                     paper = Some(self.expect_str()?);
+                }
+                TokenKind::Model => {
+                    self.advance();
+                    model = Some(self.expect_str()?);
                 }
                 TokenKind::Level => {
                     self.advance();
@@ -101,6 +106,7 @@ impl Parser {
         Ok(Module {
             name,
             paper,
+            model,
             level,
             decls,
         })

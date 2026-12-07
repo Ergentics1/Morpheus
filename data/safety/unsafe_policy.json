@@ -1,16 +1,16 @@
 {
-  "schema_version": "1.4.0",
+  "schema_version": "1.5.0",
   "policy_id": "MORPHEUS-FORBID-UNSAFE-7PLANE",
   "license": "CC-BY-4.0",
-  "title": "Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Security Lattice & Threat SWE-Sweep Policy (CI-16)",
+  "title": "Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist, Security Lattice & Threat SWE-Sweep Policy (CI-16)",
   "seed_hex": "0x8750c10520260016",
   "languages": {
     "rust": {
       "gate_id": "S1_RUST",
-      "label": "Rust Edition 2024 (Zero-Crate Pure Rust + Apache-2.0 Proof OS)",
+      "label": "Rust Edition 2024 (Zero-Crate Pure Rust + Apache-2.0 Proof OS & Language)",
       "extensions": [".rs"],
       "min_crates": 23,
-      "min_files": 84,
+      "min_files": 85,
       "min_edition": "2024",
       "zero_external_crates": true,
       "require_manifest_forbid_unsafe": true,
@@ -551,11 +551,36 @@
     ],
     "forbid_trojan_source_bidi": true
   },
+  "model_allowlist": {
+    "gate_id": "S11_MODEL_ALLOWLIST",
+    "allowed_active_prefixes": [
+      "Gemini",
+      "Morpheus"
+    ],
+    "archived_readonly_attribution": [
+      "Grok Bot",
+      "Epsilon"
+    ],
+    "formalization_manifests": [
+      "formalization/formalization.yaml",
+      "papers/triadic_wreath_nauru/formalization/formalization.yaml",
+      "papers/horizon_synthesis/piece1_propulsion_hardware/formalization/formalization.yaml"
+    ],
+    "forbidden_agent_backends": [
+      "tauceti-fleet",
+      "tauceti work",
+      "claude-code",
+      "codex-cli",
+      "anthropic.Anthropic",
+      "openai.OpenAI",
+      "xai_sdk"
+    ]
+  },
   "lattice_seam": {
     "gate_id": "S10_LATTICE_SEAM",
     "seed_hex": "0x4d4f52504c415431",
-    "expected_xor_hex": "0x1ffc0112b2e5a2b0",
-    "expected_fnv_hex": "0x3d18421b0d20af14",
+    "expected_xor_hex": "0x75950c92efd35aae",
+    "expected_fnv_hex": "0xbd422c360c18531f",
     "planes": [
       "tests/safety_lean/MorpheusSafety.lean",
       "tests/safety_cpp/safety_oracle.cpp",

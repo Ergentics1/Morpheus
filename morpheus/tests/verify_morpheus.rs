@@ -58,12 +58,16 @@ fn test_interval_sqrt_certified_bounds() {
 
 #[test]
 fn test_adversarial_self_test_traps() {
-    let report = run_self_test().expect("all 10 adversarial traps must pass");
-    assert_eq!(report.len(), 11);
+    let report = run_self_test().expect("all 11 adversarial traps must pass");
+    assert_eq!(report.len(), 12);
+    assert!(morpheus_lang::agent::is_allowed_model("Gemini 4 Neon"));
+    assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.1"));
+    assert!(!morpheus_lang::agent::is_allowed_model("ExternalThirdParty"));
+    assert!(!morpheus_lang::agent::is_allowed_model(""));
 }
 
 #[test]
-fn test_all_four_hexagon_proof_modules_and_lean_export() {
+fn test_all_five_proof_modules_and_lean_export() {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let proofs_dir = manifest_dir.join("proofs");
     let expected = [
@@ -71,10 +75,12 @@ fn test_all_four_hexagon_proof_modules_and_lean_export() {
         ("hexagon_2612_00249_deg8_closure.mph", 18usize),
         ("hexagon_2612_00371_triadic_wreath_nauru.mph", 14usize),
         ("hexagon_2612_00613_horizon_hs1.mph", 14usize),
+        ("morpheus_autoprover_benchmark.mph", 9usize),
     ];
     for (fname, min_certs) in expected {
         let cert = check_file(&proofs_dir.join(fname)).expect(fname);
         assert_eq!(cert.certs.len(), min_certs, "unexpected cert count in {fname}");
+        assert!(morpheus_lang::agent::is_allowed_model(&cert.model));
         let lean = emit_lean_certificate(&cert);
         assert!(lean.contains(&format!("namespace {}", cert.module_name)));
         assert!(lean.contains("#print axioms "));
@@ -83,7 +89,7 @@ fn test_all_four_hexagon_proof_modules_and_lean_export() {
     }
 
     // Verify deterministic replay of source check
-    let sample = "module Replay\ndef x = 361 / 39\ntheorem t : x > 9 by exact_rat_ineq\n";
+    let sample = "module Replay\nmodel \"Morpheus-AutoProver-v0.1\"\ndef x = 361 / 39\ntheorem t : x > 9 by auto\n";
     let c1 = check_source(sample).expect("replay 1");
     let c2 = check_source(sample).expect("replay 2");
     assert_eq!(c1.sha256_hex, c2.sha256_hex);
