@@ -1,0 +1,72 @@
+name: Morpheus PR Gatekeeper
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pr-gatekeeper:
+    name: PR Gatekeeper (Headers, Allowlist, Quality Pass & Diff Preflight)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Run PR Gatekeeper self-test and PR preflight audit
+        id: gatekeeper
+        run: |
+          set -euo pipefail
+          python3 -W error tests/pr_bot.py --self-test
+          set +e
+          python3 -W error tests/pr_bot.py \
+            --check-event "$GITHUB_EVENT_PATH" \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --head "${{ github.event.pull_request.head.sha }}" \
+            --emit-comment /tmp/pr-gatekeeper-comment.md \
+            --emit-label /tmp/pr-gatekeeper-label.txt
+          rc=$?
+          set -e
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+
+      - name: Post sticky gatekeeper scoreboard & track label (same-repo PRs)
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ -s /tmp/pr-gatekeeper-label.txt ]; then
+            label="$(tr -d '\r\n' < /tmp/pr-gatekeeper-label.txt)"
+            gh label create "$label" --color "1d76db" --description "Morpheus PR track: $label" --force >/dev/null 2>&1 || true
+            gh pr edit "$PR_NUM" --add-label "$label" >/dev/null 2>&1 || true
+          fi
+          if [ -s /tmp/pr-gatekeeper-comment.md ]; then
+            existing_id="$(gh api "repos/${{ github.repository }}/issues/${PR_NUM}/comments" \
+              --jq '.[] | select(.body | contains("<!-- morpheus-pr-gatekeeper:v1 -->")) | .id' | head -n 1 || true)"
+            if [ -n "$existing_id" ]; then
+              gh api -X PATCH "repos/${{ github.repository }}/issues/comments/${existing_id}" \
+                -F "body=@/tmp/pr-gatekeeper-comment.md" >/dev/null
+            else
+              gh pr comment "$PR_NUM" --body-file /tmp/pr-gatekeeper-comment.md >/dev/null
+            fi
+          fi
+
+      - name: Enforce PR Gatekeeper result
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.gatekeeper.outputs.rc }}" != "0" ]; then
+            echo "::error::Morpheus PR Gatekeeper found policy/header/quality-pass issues (see annotations above)."
+            exit 1
+          fi

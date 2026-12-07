@@ -36,6 +36,7 @@ jobs:
           python3 -W error tests/palomar_audit.py --self-test --compare-platforms
           python3 -W error tests/correspondence_audit.py --self-test
           python3 -W error tests/unsafe_audit.py --self-test
+          python3 -W error tests/pr_bot.py --self-test
 
   python-verifiers:
     name: Pure-Python Verifiers (134 Gates)
