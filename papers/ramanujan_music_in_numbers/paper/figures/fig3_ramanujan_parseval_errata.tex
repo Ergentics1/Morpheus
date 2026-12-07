@@ -1,0 +1,45 @@
+\pdfminorversion=4
+\pdfobjcompresslevel=0
+\documentclass[border=4pt]{standalone}
+\usepackage{tikz}
+\usepackage{amsmath}
+\begin{document}
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, thick, align=center, minimum height=0.85cm, font=\scriptsize},
+  plane/.style={box, fill=blue!8, draw=blue!65!black, minimum width=2.2cm},
+  seam/.style={box, fill=green!10, draw=green!55!black, minimum width=4.6cm},
+  err/.style={box, fill=red!8, draw=red!65!black, minimum width=2.2cm}
+]
+  % Top title
+  \node[font=\small\bfseries] at (5.6, 3.6) {Paper \#16 Five-Plane Verification \& Errata Quarantine Architecture};
+
+  % 5 Verification Planes
+  \node[plane] (py) at (1.1, 2.4) {\textbf{Python 3.12}\\9/9 Gates\\(\texttt{D1--D7+R1+P1})};
+  \node[plane] (rs) at (3.6, 2.4) {\textbf{Rust Ed.\ 2024}\\0 Crates, 7/7 Suites\\(\texttt{forbid(unsafe)})};
+  \node[plane] (cpp) at (6.1, 2.4) {\textbf{C++20 FENV}\\g++ \& clang++\\0 Banned ELF Syms};
+  \node[plane] (lean) at (8.6, 2.4) {\textbf{Lean 4.36.0}\\Zero-Mathlib\\0 \texttt{sorryAx}};
+  \node[plane] (mph) at (11.1, 2.4) {\textbf{Morpheus \texttt{.mph}}\\L3\_Kernel\\16 Certs};
+
+  % Bit-exact SplitMix64 Seam
+  \node[seam] (sm) at (3.6, 1.0) {\textbf{Bit-Exact \texttt{SplitMix64} Seam Parity}\\ \texttt{xor=0xe79e971501152376} \;|\; \texttt{fnv=0x7bc4ce873268a76f}};
+  \node[seam, fill=purple!8, draw=purple!65!black] (kf) at (9.6, 1.0) {\textbf{Kernel-Checked Proof Certificates}\\ Universal \texttt{Int} + Pentagonal + \texttt{ERR-RAM-02..05}};
+
+  \draw[->, thick, blue!65!black] (py.south) -- (sm.north west);
+  \draw[->, thick, blue!65!black] (rs.south) -- (sm.north);
+  \draw[->, thick, blue!65!black] (cpp.south) -- (sm.north east);
+  \draw[->, thick, purple!65!black] (lean.south) -- (kf.north west);
+  \draw[->, thick, purple!65!black] (mph.south) -- (kf.north east);
+
+  % 5 Quarantined Errata
+  \node[err] (e1) at (1.1, -0.4) {\textbf{ERR-RAM-01}\\$\pi(x)-\operatorname{li}(x)$\\Littlewood 1914};
+  \node[err] (e2) at (3.6, -0.4) {\textbf{ERR-RAM-02}\\$174611=283\cdot 617$\\Composite $B_{20}$};
+  \node[err] (e3) at (6.1, -0.4) {\textbf{ERR-RAM-03}\\$(1,2,5,5)$\\Omits $15$};
+  \node[err] (e4) at (8.6, -0.4) {\textbf{ERR-RAM-04}\\$p(243)\equiv 245$\\$\pmod{343}$};
+  \node[err] (e5) at (11.1, -0.4) {\textbf{ERR-RAM-05}\\Euler $k=4,5$\\Frye \& LPS};
+
+  \draw[->, thick, gray!70!black] (sm.south) -- (e2.north);
+  \draw[->, thick, gray!70!black] (sm.south) -- (e3.north);
+  \draw[->, thick, gray!70!black] (kf.south) -- (e4.north);
+  \draw[->, thick, gray!70!black] (kf.south) -- (e5.north);
+\end{tikzpicture}
+\end{document}

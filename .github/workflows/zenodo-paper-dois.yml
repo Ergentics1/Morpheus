@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       paper:
-        description: "Canonical paper slug to mint/update (or 'all' for all 12 papers)"
+        description: "Canonical paper slug to mint/update (or 'all' for all 13 papers)"
         required: true
-        default: "complete-deg8-nauru-closure"
+        default: "ramanujan-music-in-numbers"
         type: choice
         options:
+          - ramanujan-music-in-numbers
           - complete-deg8-nauru-closure
           - euler-mascheroni-frontier
           - prime-cadences

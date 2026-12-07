@@ -1,0 +1,12 @@
+[package]
+name = "morpheus_ramanujan_music_in_numbers"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+
+[lints.rust]
+unsafe_code = "forbid"
+deprecated = "forbid"
+deprecated_in_future = "forbid"
+non_ascii_idents = "forbid"

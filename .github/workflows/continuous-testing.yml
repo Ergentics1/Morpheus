@@ -58,6 +58,7 @@ jobs:
           python3 -W error papers/even_primitive_octic_closure/code/even_primitive_octic_verify.py --check-only --no-figs
           python3 -W error papers/euler_mascheroni_frontier/code/euler_mascheroni_verify.py --check-only --no-figs
           python3 -W error papers/complete_deg8_nauru_closure/code/complete_deg8_verify.py --check-only --no-figs
+          python3 -W error papers/ramanujan_music_in_numbers/code/verify_ramanujan_music_in_numbers.py --check-only
           python3 -W error reconciliation/deg8_imprimitive_solvable_closure/code/deg8_closure_verify.py --check-only
           python3 -W error reconciliation/horizon_round1/code/g4n_r1_xcheck.py
           for script in papers/wp03*/code/wp03*_audit.py; do
@@ -146,6 +147,8 @@ jobs:
           cargo run --release --manifest-path papers/euler_mascheroni_frontier/rust/Cargo.toml | tee /tmp/em_rust.out
           echo "=== cargo run --release (Paper #15 PC-VIII 6 core suites) ==="
           cargo run --release --manifest-path papers/complete_deg8_nauru_closure/rust/Cargo.toml | tee /tmp/pc8_rust.out
+          echo "=== cargo run --release (Paper #16 Ramanujan Music in Numbers 7 core suites) ==="
+          cargo run --release --manifest-path papers/ramanujan_music_in_numbers/rust/Cargo.toml | tee /tmp/p16_rust.out
           echo "=== cargo run --release (Deg8Closure 6 core suites) ==="
           cargo run --release --manifest-path reconciliation/deg8_imprimitive_solvable_closure/rust/Cargo.toml | tee /tmp/d8_rust.out
           echo "=== cargo run --release (CI-12 Universal Lexicon 6 gates) ==="
@@ -214,6 +217,7 @@ jobs:
             "pc7:papers/even_primitive_octic_closure/cpp/fenv_oracle.cpp" \
             "em:papers/euler_mascheroni_frontier/cpp/fenv_oracle.cpp" \
             "pc8:papers/complete_deg8_nauru_closure/cpp/fenv_oracle.cpp" \
+            "p16:papers/ramanujan_music_in_numbers/cpp/fenv_oracle.cpp" \
             "d8:reconciliation/deg8_imprimitive_solvable_closure/cpp/fenv_oracle.cpp" \
             "corr:tests/correspondence_cpp/correspondence_fenv.cpp" \
             "safety:tests/safety_cpp/safety_oracle.cpp" \
@@ -385,7 +389,7 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
           "$HOME/.elan/bin/lean" --version
 
-      - name: Build and execute all 18 Lean 4.36.0 formal oracle projects
+      - name: Build and execute all 19 Lean 4.36.0 formal oracle projects
         run: |
           set -euo pipefail
           PROJECTS=(
@@ -398,6 +402,7 @@ jobs:
             "papers/even_primitive_octic_closure/lean:even-primitive-octic-lean"
             "papers/euler_mascheroni_frontier/lean:euler-mascheroni-lean"
             "papers/complete_deg8_nauru_closure/lean:complete-deg8-lean"
+            "papers/ramanujan_music_in_numbers/formalization:ramanujan-music-in-numbers-lean"
             "reconciliation/deg8_imprimitive_solvable_closure/lean:deg8-closure-lean"
             "papers/wp030_shape_propulsion/lean:wp030-lean"
             "papers/wp031_3d_j2_hil/lean:wp031-lean"

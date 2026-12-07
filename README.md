@@ -11,7 +11,7 @@
 [![Security Hygiene](https://github.com/Ergentics1/Morpheus/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/Ergentics1/Morpheus/actions/workflows/security.yml)
 <br>
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24727553.svg)](https://doi.org/10.5281/zenodo.24727553)
-[![Lean 4.36.0](https://img.shields.io/badge/Lean%204.36.0-21%20projects%20%C2%B7%20Mathlib4%20%C2%B7%200%20sorryAx-238636?style=flat)](FORMALIZATION_LEDGER.md)
+[![Lean 4.36.0](https://img.shields.io/badge/Lean%204.36.0-22%20projects%20%C2%B7%20Mathlib4%20%C2%B7%200%20sorryAx-238636?style=flat)](FORMALIZATION_LEDGER.md)
 [![License](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0%20%2F%20CC%20BY%204.0-8957e5?style=flat)](LICENSE)
 <br>
 [![TauCeti PR #54991](https://img.shields.io/badge/TauCeti%20PR%20%2354991-Merged%20%C2%B7%20Brauer%20Ovals-238636?style=flat)](https://github.com/TauCetiProject/TauCeti/pull/54991)
@@ -27,7 +27,7 @@ Open-sourced research repository by **Ergentics** (*Open Sourced Living*), struc
 
 | Canonical Papers | Live CI Gates | Verification Planes | Lean 4.36.0 | Preserved Negatives | Data Manifests |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **12** AMS `LaTeX` PDFs<br><sub>+ 6 WP intakes</sub> | **16/16** Integrity<br><sub>134/134 Python · `CI-15`/`16`</sub> | **7 Planes + `.mph`**<br><sub>Py · Rs · C++20 · Swift · Java · Lean · `.mph`</sub> | **21/21** Projects<br><sub>378 core + 230 Mathlib4 · `0 sorryAx`</sub> | **109** Logged<br><sub>`NEG-M / E / W`</sub> | **24/24** SHA-256<br><sub>CC BY 4.0</sub> |
+| **13** AMS `LaTeX` PDFs<br><sub>+ 6 WP intakes</sub> | **16/16** Integrity<br><sub>143/143 Python · `CI-15`/`16`</sub> | **7 Planes + `.mph`**<br><sub>Py · Rs · C++20 · Swift · Java · Lean · `.mph`</sub> | **22/22** Projects<br><sub>393 core + 230 Mathlib4 · `0 sorryAx`</sub> | **109** Logged<br><sub>`NEG-M / E / W`</sub> | **25/25** SHA-256<br><sub>CC BY 4.0</sub> |
 
 ---
 
@@ -48,6 +48,7 @@ Browse the full multi-paper registry in [`papers/README.md`](papers/README.md) o
 | **PC-VII** | **[Even-Primitive Octic Closure, Zero-Tail Bochner Compression & Portfolio Synthesis](papers/even_primitive_octic_closure/even_primitive_octic_closure.md)**<br>*$\mathrm{AGL}_3(2)$ `72/85`, $A_8$ `36/85`, Zero-GRH floor `883,130,516` (`97.22%`), `47/50` groups*<br><sub>[PDF](papers/even_primitive_octic_closure/paper/even_primitive_octic_closure.pdf) · [Workspace](papers/even_primitive_octic_closure/) · [Card](papers/even_primitive_octic_closure/README.md)</sub> | **`v1.3.0`** *(14 pp)* | **4-plane live CI**<br><sub>Py `9/9` · Rs `8/8`<br>C++ `7/7` · Lean `25/25`</sub> |
 | **14** | **[The Euler–Mascheroni Frontier](papers/euler_mascheroni_frontier/euler_mascheroni_frontier.md)**<br>*`5,020`d Bessel, Thm EM2b, outward CF ($> 10^{2,507}$), `120` CA ($> 10^{220}$), $\Pi_1^0/\Pi_2^0$, `G4N-1`–`4`*<br><sub>[PDF](papers/euler_mascheroni_frontier/paper/euler_mascheroni_frontier.pdf) · [Workspace](papers/euler_mascheroni_frontier/) · [Card](papers/euler_mascheroni_frontier/README.md)</sub> | **`v1.4.0`** *(14 pp)*<br>[`hexagon:2612.00134v2`](https://hexagonmath.org/2612.00134v2)<br>[`10.5281/zenodo.24729152`](https://doi.org/10.5281/zenodo.24729152) | **4-plane live CI**<br><sub>Py `6/6` · Rs `5/5`<br>C++ `5/5` · Lean `40/40`</sub> |
 | **PC-VIII** | **[Complete `50/50` Unconditional Zero-GRH Degree-8 Nauru Free-Core Closure](papers/complete_deg8_nauru_closure/complete_deg8_nauru_closure.md)**<br>*Dual-track $E_6$ deg-7 (`73` slices) & $E_7$ deg-8 (`62` slices), Bareiss PSD, Round-2 (`0/13`, `0/9`), **`50/50 = 100.0%`***<br><sub>[PDF](papers/complete_deg8_nauru_closure/paper/complete_deg8_nauru_closure.pdf) · [Workspace](papers/complete_deg8_nauru_closure/) · [Mathlib4](formalization/) · [Ledger](FORMALIZATION_LEDGER.md)</sub> | **`v1.5.1`** *(14 pp)*<br>[`hexagon:2612.00249v1`](https://hexagonmath.org/2612.00249v1)<br>[`10.5281/zenodo.24761753`](https://doi.org/10.5281/zenodo.24761753)<br>[`PALOMAR-2026-12-03-000102`](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-03-000102&version=1) | **4-plane + Mathlib4 CI**<br><sub>Py `6/6` · Rs `6/6` · C++ `6/6`<br>Lean `40` + Mathlib4 `120`</sub> |
+| **16** | **[Music in Numbers: Ramanujan's Core Identities & Five Quarantined Errata](papers/ramanujan_music_in_numbers/paper/ramanujan_music_in_numbers.md)**<br>*HCN staircase (`720720`), $\tau \equiv \sigma_{11} \pmod{691}$, Ramanujan Parseval, $p(200)$, & `ERR-RAM-01`–`05` (`174611=283\cdot 617`, Dickson `15`, Chowla $p(243)$, Frye/LPS)*<br><sub>[PDF](papers/ramanujan_music_in_numbers/paper/ramanujan_music_in_numbers.pdf) · [Workspace](papers/ramanujan_music_in_numbers/) · [Audit](papers/ramanujan_music_in_numbers/AUDIT_ED2_INTAKE.md)</sub> | **`v1.8.0`** *(Zero-Unsafe `%PDF-1.4` · `0` waivers)* | **5-plane live CI**<br><sub>Py `9/9` · Rs `7/7` · C++ `6/6`<br>Lean `15/15` · `.mph` `16/16`</sub> |
 
 ### Orbital Mechanics, Astrodynamics & Quantum Gravity (Horizon Synthesis)
 

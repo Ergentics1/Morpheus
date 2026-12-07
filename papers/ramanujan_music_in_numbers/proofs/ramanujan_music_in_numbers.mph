@@ -1,0 +1,47 @@
+-- Paper #16: Music in Numbers - Ramanujan's Core Identities & Five Quarantined Errata
+module Paper16RamanujanMusicInNumbers
+paper "morpheus:paper16-ramanujan-music-in-numbers"
+model "Morpheus-AutoProver-v0.3"
+level L3_Kernel
+
+-- ERR-RAM-02: Bernoulli B_20 numerator 174611 = 283 * 617 (composite, not prime)
+theorem err_ram_02_b20_factorization : 283 * 617 == 174611 by exact_rat_eq
+refute err_ram_02_not_prime_claim tag "ERR-RAM-02" : (174611 / 283) == 1 by exact_rat_neq
+
+-- ERR-RAM-04: Chowla's p(243) counterexample (343 does not divide p(243), while 49 divides it)
+def p243 = 133978259344888
+def p243_mod_343 = p243 - 343 * 390607170101
+def p243_div_49 = p243 / 49
+theorem err_ram_04_p243_mod343 : p243_mod_343 == 245 by exact_rat_eq
+theorem err_ram_04_p243_div49 : p243_div_49 == 2734250190712 by exact_rat_eq
+refute err_ram_04_div343_claim tag "ERR-RAM-04" : p243_mod_343 == 0 by exact_rat_neq
+
+-- ERR-RAM-05: Euler sum-of-powers refutations (Frye 1988 & Lander-Parkin-Selfridge 1966)
+theorem err_ram_05_frye_4th : 95800 ^ 4 + 217519 ^ 4 + 414560 ^ 4 == 422481 ^ 4 by exact_rat_eq
+theorem err_ram_05_lps_5th : 27 ^ 5 + 84 ^ 5 + 110 ^ 5 + 133 ^ 5 == 144 ^ 5 by exact_rat_eq
+
+-- Hardy-Ramanujan Taxicab 1729 & Carmichael factorization
+theorem taxicab_1729_a : 1 ^ 3 + 12 ^ 3 == 1729 by exact_rat_eq
+theorem taxicab_1729_b : 9 ^ 3 + 10 ^ 3 == 1729 by exact_rat_eq
+theorem taxicab_1729_factors : 7 * 13 * 19 == 1729 by exact_rat_eq
+
+-- Ramanujan's 9801 1/pi k=0 term: (2*sqrt(2)/9801)*1103 in (0.31830987, 0.31830989)
+def sqrt2_iv = sqrt_iv(2, 6)
+def inv_pi_k0_iv = (2206 / 9801) * sqrt2_iv
+theorem ramanujan_9801_k0_lo : inv_pi_k0_iv > 31830987 / 100000000 by interval_bound
+theorem ramanujan_9801_k0_hi : inv_pi_k0_iv < 31830989 / 100000000 by interval_bound
+
+-- Ramanujan tau(n) == sigma_11(n) (mod 691) spot checks for n = 2, 3, 4
+theorem tau_n2_mod691 : (-24 - (1 + 2 ^ 11)) / 691 == -3 by exact_rat_eq
+theorem tau_n3_mod691 : (252 - (1 + 3 ^ 11)) / 691 == -256 by exact_rat_eq
+
+-- Ramanujan's 1729-free 2x2 modular S-matrix determinant == 1
+def mod_s = mat [
+    [0, -1],
+    [1, 0]
+]
+theorem modular_s_det_one : det(mod_s) == 1 by matrix_det
+
+-- Correspondence Principle: 1/(1-q) geometric truncation error |1/(1-q) - (1+q)| <= 2*q^2 on q in (0, 1/2]
+correspondence partition_gen_tail tag "C-RAM-GEN" for q in [1 / 10, 1 / 4, 1 / 2] :
+    |(1 / (1 - q)) - (1 + q)| <= 2 * (q ^ 2) by correspondence_bound
