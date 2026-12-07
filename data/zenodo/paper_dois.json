@@ -73,10 +73,10 @@
       "hexagon_url": "https://hexagonmath.org/2612.00613v1",
       "palomar_id": null,
       "palomar_url": null,
-      "zenodo_concept_doi": null,
-      "zenodo_version_doi": null,
-      "zenodo_deposition_id": null,
-      "zenodo_status": "pending_mint"
+      "zenodo_concept_doi": "10.5281/zenodo.24955000",
+      "zenodo_version_doi": "10.5281/zenodo.24955001",
+      "zenodo_deposition_id": 24955001,
+      "zenodo_status": "published"
     },
     {
       "slug": "piece2-smallbody-crtbp",
