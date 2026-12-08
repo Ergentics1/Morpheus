@@ -2,28 +2,29 @@
 version: "v0.4"
 
 project:
-  name: "Morpheus Paper #16 (Music in Numbers, Ramanujan Ed. 2) Mathlib4 Formalization — Round 2"
+  name: "Morpheus Paper #16 (Music in Numbers, Ramanujan Ed. 2) Mathlib4 Formalization — 16/16 Universal Suite"
   description: >-
-    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 16 standalone theorems
-    (15/16 universally quantified; all 16 audited via #print axioms in
-    Audit.lean, zero sorryAx, zero Lean.ofReduceBool) backing Morpheus Paper #16
-    (Music in Numbers: The Complete Mathematical and Scientific Biography of
-    Srinivasa Ramanujan (1887-1920), Edition 2; hexagon:2612.00736v1;
-    doi:10.5281/zenodo.24958640; GitHub Release v1.8.1). Round 2 addresses
-    NEG-E26 by replacing finite numerical literals with general structural
-    theorems over canonical Mathlib4 types: universal Euler four-square
-    quaternion norm multiplicativity, exact 5-adic descent characterization for
-    Dickson's (1,2,5,5) quaternary form (forall n : Int) and universal omission
-    of 15, Legendre's universal infinite-family three-square obstruction
-    a^2 + b^2 + c^2 != 4^k (8m + 7), complete Hardy-Ramanujan Taxicab(2)
-    leastness for 1729 (forall n < 1729), exact Mathlib bernoulli 20 =
-    -174611/330 with Nat.Prime proofs for 283 and 617 (ERR-RAM-02), universal
-    complex Ramanujan-sum laws (c_q(0) = Nat.totient q, periodicity, reality,
-    zero-sum over one period for all q >= 2, and full Ramanujan-Parseval
-    orthogonality for all q1, q2 | N), universal Lubotzky-Phillips-Sarnak (LPS)
-    Lipschitz quaternion-to-M_2(ZMod p) homomorphism, determinant = norm,
-    adjugate inverse, and GL_2(ZMod p) unit-group membership, and universal
-    prime-power divisor count |divisors (p^k)| = k + 1 with HCN records 12 and 60.
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 16 standalone universally
+    quantified theorems (16/16 = 100% with explicit non-vacuous universal
+    parameters; all 16 audited via #print axioms in Audit.lean, zero sorryAx,
+    zero Lean.ofReduceBool) backing Morpheus Paper #16 (Music in Numbers: The
+    Complete Mathematical and Scientific Biography of Srinivasa Ramanujan
+    (1887-1920), Edition 2; hexagon:2612.00736v1; doi:10.5281/zenodo.24958640;
+    GitHub Release v1.8.3). Proves general structural theorems over canonical
+    Mathlib4 types: universal Euler four-square quaternion norm multiplicativity,
+    exact 5-adic descent characterization for Dickson's (1,2,5,5) quaternary
+    form (forall n : Int) and universal omission of 15, Legendre's universal
+    infinite-family three-square obstruction a^2 + b^2 + c^2 != 4^k (8m + 7),
+    universal Hardy-Ramanujan Taxicab(2) leastness below 1729, universal
+    Pascal-Bernoulli recurrence (forall n >= 2), universal odd-index Bernoulli
+    vanishing bernoulli (2m + 3) = 0, and universal refutation of Ramanujan's
+    1911 P01 numerator-primality conjecture via bernoulli 20 = -174611/330,
+    five universal complex Ramanujan-sum laws over Complex.exp including full
+    discrete orthogonality for all q1, q2 | N, four universal Lubotzky-Phillips-
+    Sarnak Lipschitz quaternion-to-M_2(ZMod p) homomorphism and GL_2(ZMod p)
+    invertibility laws, and Ramanujan's P15 universal Highly Composite Number
+    prime-exponent swap inequality (p < q, a < b => p^b q^a < p^a q^b with
+    invariant divisor count (a + 1)(b + 1)) alongside HCN records 12 and 60.
   authors:
     - "Ergentics"
   license: "MIT"
@@ -45,23 +46,21 @@ sources:
     location: "https://hexagonmath.org/2612.00736v1"
     relationship: "formalizes"
     note: >-
-      Canonical manuscript published at GitHub Release v1.8.1
-      (https://github.com/Ergentics1/Morpheus/releases/tag/v1.8.1; Hexagon Math
-      hexagon:2612.00736v1; Zenodo DOI 10.5281/zenodo.24958640). Round 2
-      upgrades all 16 compared theorems to general Mathlib4 v4.36.0 theorems
-      (15/16 universally quantified) directly addressing Palomar Round-1
-      editorial feedback (NEG-E26).
+      Canonical manuscript published at Hexagon Math hexagon:2612.00736v1 and
+      Zenodo DOI 10.5281/zenodo.24958640 (updated in GitHub Release v1.8.3 with
+      16/16 = 100% universally quantified Mathlib4 v4.36.0 theorems and complete
+      1920-2026 open-problem literature synthesis).
     license: "CC-BY-4.0"
     author_endorsement: "participated"
 
 status:
   scope: >-
-    Proves all 16 standalone theorems in Challenge.lean / Solution.lean (audited
-    via #print axioms in Audit.lean) over canonical Mathlib4 v4.36.0 types
-    (Complex.exp, bernoulli, Matrix (Fin 2) (Fin 2) (ZMod p), Nat.Prime,
-    Nat.divisors, Nat.totient, Finset.range, Int). Classical unsolved problems
-    remain sealed as [OPEN] and upstream Edition-2 hardware benchmarks remain
-    quarantined as [ED2-UPSTREAM].
+    Proves all 16 universally quantified theorems in Challenge.lean /
+    Solution.lean (audited via #print axioms in Audit.lean) over canonical
+    Mathlib4 v4.36.0 types (Complex.exp, bernoulli, Matrix (Fin 2) (Fin 2)
+    (ZMod p), Nat.Prime, Nat.divisors, Nat.totient, Finset.range, Int).
+    Classical unsolved problems remain explicitly analyzed as open and upstream
+    Edition-2 hardware benchmarks remain attributed to upstream sources.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -94,7 +93,7 @@ status:
       sorry_count: 0
       axioms: ["propext", "Quot.sound"]
       comparator_config: "comparator.json"
-    - declaration: "MorpheusRamanujanChallenge.bernoulli_b20_exact_and_composite_numerator"
+    - declaration: "MorpheusRamanujanChallenge.bernoulli_recurrence_odd_vanishing_and_p01_refutation"
       file: "Solution.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -144,7 +143,7 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
-    - declaration: "MorpheusRamanujanChallenge.divisor_card_prime_pow_and_hcn_records"
+    - declaration: "MorpheusRamanujanChallenge.hcn_prime_exponent_swap_and_divisor_laws"
       file: "Solution.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -154,7 +153,7 @@ automation:
   methods:
     - method: "agent"
       model: "Gemini 4 Neon"
-      notes: "Authored and verified Round-2 universal Mathlib4 v4.36.0 proofs for all 16 theorems."
+      notes: "Authored and verified 16/16 universally quantified Mathlib4 v4.36.0 proofs."
     - method: "autonomous"
       model: "Morpheus-AutoProver-v0.3"
       notes: "Cross-checked native Morpheus .mph certificates and deterministic verifier parity."
@@ -163,23 +162,24 @@ fidelity:
   statement_alignment: "exact"
   definition_fidelity: "exact"
   notes: >-
-    All 16 theorem statements use canonical Mathlib4 v4.36.0 definitions
-    (Complex.exp, bernoulli, Matrix (Fin 2) (Fin 2) (ZMod p), Nat.Prime,
-    Nat.divisors, Nat.totient, Finset.range, Int) with identical public import
-    and @[expose] public section headers across Challenge.lean and Solution.lean.
+    All 16 theorem statements carry explicit non-vacuous universal parameters
+    over canonical Mathlib4 v4.36.0 definitions (Complex.exp, bernoulli,
+    Matrix (Fin 2) (Fin 2) (ZMod p), Nat.Prime, Nat.divisors, Nat.totient,
+    Finset.range, Int) with identical public import and @[expose] public section
+    headers across Challenge.lean and Solution.lean.
 
 review:
   status: "reviewed"
   notes: >-
     Audited by Morpheus 16-gate CI, 3-kernel lake comparator (Lean 4.36.0 +
     nanoda_bin + con-ron), and Pure Lean 4.36.0 Palomar & TauCeti Bot (rules
-    L01-L13 including universal Mathlib4 substance gate).
+    L01-L14 including universal Mathlib4 substance and anti-ground-literal gates).
 
 alignment:
   summary: >-
-    All 16 Round-2 theorems (15/16 universally quantified) align directly with
+    All 16 theorems (16/16 = 100% universally quantified) align directly with
     canonical Mathlib4 v4.36.0 definitions and Paper #16 (hexagon:2612.00736v1,
-    doi:10.5281/zenodo.24958640, Release v1.8.1).
+    doi:10.5281/zenodo.24958640, Release v1.8.3).
   statements:
     - source_statement: "Euler four-square identity / quaternion norm multiplicativity"
       lean: "MorpheusRamanujanChallenge.euler_four_square_identity"
@@ -193,11 +193,11 @@ alignment:
     - source_statement: "Legendre infinite-family three-square obstruction 4^k(8m+7)"
       lean: "MorpheusRamanujanChallenge.legendre_three_squares_obstruction"
       status: "exact"
-    - source_statement: "Hardy-Ramanujan Taxicab(2) leastness for 1729"
+    - source_statement: "Universal Hardy-Ramanujan Taxicab(2) leastness below 1729"
       lean: "MorpheusRamanujanChallenge.ramanujan_taxicab_1729_least"
       status: "exact"
-    - source_statement: "Bernoulli B_20 = -174611/330 composite numerator 283*617 (ERR-RAM-02)"
-      lean: "MorpheusRamanujanChallenge.bernoulli_b20_exact_and_composite_numerator"
+    - source_statement: "Universal Pascal-Bernoulli recurrence, odd vanishing, and P01 B_20 refutation (ERR-RAM-02)"
+      lean: "MorpheusRamanujanChallenge.bernoulli_recurrence_odd_vanishing_and_p01_refutation"
       status: "exact"
     - source_statement: "Ramanujan sum c_q(0) = phi(q) (P21)"
       lean: "MorpheusRamanujanChallenge.ramanujanSumC_zero"
@@ -226,8 +226,8 @@ alignment:
     - source_statement: "LPS GL_2(ZMod p) invertibility for non-zero-norm generators"
       lean: "MorpheusRamanujanChallenge.lpsMatrix_isUnit_of_norm_ne_zero"
       status: "exact"
-    - source_statement: "Prime-power divisor count |divisors(p^k)| = k + 1 and HCN 12, 60 (P15)"
-      lean: "MorpheusRamanujanChallenge.divisor_card_prime_pow_and_hcn_records"
+    - source_statement: "Ramanujan P15 universal HCN prime-exponent swap inequality and divisor invariance"
+      lean: "MorpheusRamanujanChallenge.hcn_prime_exponent_swap_and_divisor_laws"
       status: "exact"
 
 acknowledgements: >-

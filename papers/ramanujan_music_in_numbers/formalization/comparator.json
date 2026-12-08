@@ -7,7 +7,7 @@
     "MorpheusRamanujanChallenge.dickson_1_2_5_5_omits_15",
     "MorpheusRamanujanChallenge.legendre_three_squares_obstruction",
     "MorpheusRamanujanChallenge.ramanujan_taxicab_1729_least",
-    "MorpheusRamanujanChallenge.bernoulli_b20_exact_and_composite_numerator",
+    "MorpheusRamanujanChallenge.bernoulli_recurrence_odd_vanishing_and_p01_refutation",
     "MorpheusRamanujanChallenge.ramanujanSumC_zero",
     "MorpheusRamanujanChallenge.ramanujanSumC_periodic",
     "MorpheusRamanujanChallenge.ramanujanSumC_conj_eq_self",
@@ -17,7 +17,7 @@
     "MorpheusRamanujanChallenge.lpsMatrix_det",
     "MorpheusRamanujanChallenge.lpsMatrix_mul_conj",
     "MorpheusRamanujanChallenge.lpsMatrix_isUnit_of_norm_ne_zero",
-    "MorpheusRamanujanChallenge.divisor_card_prime_pow_and_hcn_records"
+    "MorpheusRamanujanChallenge.hcn_prime_exponent_swap_and_divisor_laws"
   ],
   "permitted_axioms": [
     "propext",
