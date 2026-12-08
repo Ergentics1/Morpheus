@@ -4,6 +4,9 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+### Locked — Paper #16 (*Music in Numbers*, Ed. 2) Live Hexagon Math Preprint (`hexagon:2612.00736`, `v1.8.1`)
+- **Live Hexagon Math Lock ([`data/zenodo/paper_dois.json`](data/zenodo/paper_dois.json), [`data/zenodo/MANIFEST.sha256`](data/zenodo/MANIFEST.sha256), [`README.md`](README.md), [`papers/README.md`](papers/README.md), [`papers/ramanujan_music_in_numbers/README.md`](papers/ramanujan_music_in_numbers/README.md), [`PROVENANCE.md`](PROVENANCE.md)):** Locked live Hexagon Math preprint [`hexagon:2612.00736`](https://hexagonmath.org/2612.00736) (`SHA-256: 3d61e42fb7d62aecce21509252f3d877411098977d22f961f54b1d97045f92ec`, immutable release [`v1.8.1`](https://github.com/Ergentics1/Morpheus/releases/tag/v1.8.1)) for **Paper #16**. Zero paper manuscripts, frozen baselines (`13/13`), root verbatim MIT `LICENSE`, or registered Palomar snapshots were modified.
+
 ## [1.8.0] — 2026-12-07
 
 ### Added — Paper #16 (*Music in Numbers: The Complete Mathematical & Scientific Biography of Srinivasa Ramanujan, Edition 2*) + Verbatim Cleanroom Intake
