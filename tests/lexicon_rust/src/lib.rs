@@ -610,6 +610,9 @@ pub fn verify_all_six_gates() -> Result<String, String> {
         "papers/euler_mascheroni_frontier/euler_mascheroni_frontier.md",
         "papers/complete_deg8_nauru_closure/paper/complete_deg8_nauru_closure.tex",
         "papers/complete_deg8_nauru_closure/complete_deg8_nauru_closure.md",
+        "papers/ramanujan_music_in_numbers/paper/ramanujan_music_in_numbers.tex",
+        "papers/ramanujan_music_in_numbers/paper/ramanujan_music_in_numbers.md",
+        "papers/ramanujan_music_in_numbers/README.md",
         "reconciliation/deg8_imprimitive_solvable_closure/README.md",
     ] {
         let txt = fs::read_to_string(root.join(rel)).map_err(|e| format!("read {}: {}", rel, e))?;

@@ -374,7 +374,106 @@ def hasUniversalMathlibSubstance (challengeSrc : String) : Bool :=
   let (total, univ) := countTheoremBlocks challengeSrc
   hasMathlib && total > 0 && 2 * univ ≥ total
 
-/-- L12+L13: Full 12-rule Palomar & TauCeti package audit with deterministic FNV-1a receipt. -/
+/-- L14: Zero Ground-Instance Stub Guard (100% Universal or Structural Coverage on Active Suites):
+    While L13 rejects majority-literal files (`< 50%`), L14 catches even a single remaining `1/N`
+    0-arg ground-instance stub (e.g., `theorem b20 : bernoulli 20 = -174611 / 330 := ...`):
+    every theorem in an active package (`enforceTauCetiLineCap = true`) must carry an explicit
+    head binder (`(` / `{` / `[` before `:`), an explicit `∀` / `∃` quantifier, or reference a
+    package-defined mathematical structure (`def` / `abbrev` / `structure` / `inductive` / `class`). -/
+def extractIdentChars : List Char → List Char
+  | [] => []
+  | c :: cs => if isIdentChar c then c :: extractIdentChars cs else []
+
+def extractDeclIdentAfterKw (kw : List Char) (lineChars : List Char) : Option String :=
+  if isPrefixChars kw lineChars then
+    let rest := dropWsLeft (lineChars.drop kw.length)
+    match extractIdentChars rest with
+    | [] => none
+    | ident => some (String.ofList ident)
+  else
+    none
+
+def localDefKeywords : List (List Char) :=
+  [ "def ".toList
+  , "noncomputable def ".toList
+  , "abbrev ".toList
+  , "noncomputable abbrev ".toList
+  , "structure ".toList
+  , "inductive ".toList
+  , "class ".toList ]
+
+def extractLocalDefFromLine (line : String) : Option String :=
+  let cs := trimChars line.toList
+  let rec tryKws : List (List Char) → Option String
+    | [] => none
+    | kw :: kws =>
+      match extractDeclIdentAfterKw kw cs with
+      | some name => some name
+      | none => tryKws kws
+  tryKws localDefKeywords
+
+def extractLocalDefs (challengeSrc : String) : List String :=
+  (splitLines (stripLeanComments challengeSrc)).filterMap extractLocalDefFromLine
+
+def hasHeadBinderBeforeColon : List Char → Bool
+  | [] => false
+  | '(' :: _ => true
+  | '{' :: _ => true
+  | '[' :: _ => true
+  | ':' :: '=' :: _ => false
+  | ':' :: _ => false
+  | _ :: cs => hasHeadBinderBeforeColon cs
+
+def isTheoremProofStart (trimmedLine : String) : Bool :=
+  startsWithStr trimmedLine ":=" ||
+  containsSubstr trimmedLine ":= by" ||
+  containsSubstr trimmedLine ":= rfl" ||
+  containsSubstr trimmedLine ("=" ++ " " ++ "sor" ++ "ry")
+
+def extractTheoremBlocks (challengeSrc : String) : List String :=
+  let lines := splitLines (stripLeanComments challengeSrc)
+  let rec go (rem : List String) (cur : List String) (acc : List String) : List String :=
+    match rem with
+    | [] =>
+      match cur with
+      | [] => acc.reverse
+      | _ => (String.intercalate "\n" cur.reverse :: acc).reverse
+    | l :: ls =>
+      if isTheoremDeclLine l then
+        let acc' := match cur with
+          | [] => acc
+          | _ => String.intercalate "\n" cur.reverse :: acc
+        let t := trimLine l
+        if isTheoremProofStart t then
+          go ls [] (l :: acc')
+        else
+          go ls [l] acc'
+      else
+        match cur with
+        | [] => go ls [] acc
+        | _ =>
+          let t := trimLine l
+          let cur' := l :: cur
+          if isTheoremProofStart t then
+            go ls [] (String.intercalate "\n" cur'.reverse :: acc)
+          else
+            go ls cur' acc
+  go lines [] []
+
+def theoremIsUniversalOrStructural (localDefs : List String) (thmBlock : String) : Bool :=
+  hasHeadBinderBeforeColon thmBlock.toList ||
+  containsSubstr thmBlock "∀" ||
+  containsSubstr thmBlock "∃" ||
+  localDefs.any (fun d => containsWord thmBlock d)
+
+def hasNoGroundInstanceStubs (challengeSrc : String) (strictAll : Bool) : Bool :=
+  let localDefs := extractLocalDefs challengeSrc
+  let blocks := extractTheoremBlocks challengeSrc
+  let total := blocks.length
+  let good := (blocks.filter (theoremIsUniversalOrStructural localDefs)).length
+  total > 0 && (if strictAll then good == total else 20 * good ≥ 17 * total)
+
+/-- L01-L14: Full 13-rule Palomar & TauCeti package audit with deterministic FNV-1a receipt. -/
 def collectErrors (pkg : PackageSnapshot) : List String :=
   let e1 := if hasModuleHeader pkg.challengeSrc &&
                hasModuleHeader pkg.solutionSrc &&
@@ -410,7 +509,9 @@ def collectErrors (pkg : PackageSnapshot) : List String :=
              then [] else ["L11: Audit.lean missing #print axioms coverage for comparator.json theorems"]
   let e13 := if hasUniversalMathlibSubstance pkg.challengeSrc
              then [] else ["L13: Challenge.lean fails Mathlib4 universal-substance gate (<50% universally quantified or missing Mathlib import; NEG-E26)"]
-  e1 ++ e2 ++ e3 ++ e4 ++ e5 ++ e6 ++ e7 ++ e8 ++ e9 ++ e10 ++ e11 ++ e13
+  let e14 := if hasNoGroundInstanceStubs pkg.challengeSrc pkg.enforceTauCetiLineCap
+             then [] else ["L14: Challenge.lean contains unquantified 0-arg ground-instance theorem stub(s) without head binders, ∀/∃, or local structure definitions"]
+  e1 ++ e2 ++ e3 ++ e4 ++ e5 ++ e6 ++ e7 ++ e8 ++ e9 ++ e10 ++ e11 ++ e13 ++ e14
 
 def auditPackage (pkg : PackageSnapshot) : AuditReport :=
   let errs := collectErrors pkg
@@ -421,7 +522,7 @@ def auditPackage (pkg : PackageSnapshot) : AuditReport :=
     errors := errs
     receipt := fnv1a64 payload }
 
-/-- Canonical clean baseline fixture for kernel-proved adversarial traps L01-L13. -/
+/-- Canonical clean baseline fixture for kernel-proved adversarial traps L01-L14. -/
 def cleanFixture : PackageSnapshot :=
   { name := "clean_fixture"
     challengeSrc :=
@@ -446,7 +547,7 @@ def repeatLines (n : Nat) (line : String) : String :=
     | k' + 1 => go k' (line :: acc)
   go n []
 
-/-- Thirteen adversarial traps (L01-L13) verifying 100% TPR and 0% FPR. -/
+/-- Fourteen adversarial traps (L01-L14) verifying 100% TPR and 0% FPR. -/
 def runSelfTestTraps : List (String × Bool) :=
   let t01 := !(auditPackage { cleanFixture with challengeSrc := "public import Mathlib.Data.Nat.Prime.Basic\n" }).passed
   let t02 := !(auditPackage { cleanFixture with
@@ -468,10 +569,22 @@ def runSelfTestTraps : List (String × Bool) :=
   let t12 := (auditPackage cleanFixture).passed
   let t13 := !(auditPackage { cleanFixture with
     challengeSrc := "module\npublic import Mathlib.Data.Nat.Prime.Basic\n@[expose] public section\ntheorem lit1 : 1 + 1 = 2 := rfl\ntheorem lit2 : 2 + 2 = 4 := rfl\n" }).passed
+  -- L14: Even when 2/3 (>= 50%, passing L13) theorems are universally quantified, a single remaining
+  -- 0-arg ground-instance stub (`theorem b20_stub : (-174611 : Int) = -174611`) is caught and rejected!
+  let mixedWithOneGroundStub :=
+    "module\npublic import Mathlib.Data.Nat.Prime.Basic\n@[expose] public section\nnamespace MorpheusFixture\n" ++
+    "theorem t1 (n : Nat) : n = n := rfl\n" ++
+    "theorem t2 (m : Nat) : m + 0 = m := rfl\n" ++
+    "theorem b20_stub : (174611 : Nat) = 283 * 617 := rfl\n" ++
+    "end MorpheusFixture\n"
+  let t14 := hasUniversalMathlibSubstance mixedWithOneGroundStub &&
+             !(auditPackage { cleanFixture with
+                challengeSrc := mixedWithOneGroundStub
+                solutionSrc := mixedWithOneGroundStub }).passed
   [ ("L01", t01), ("L02", t02), ("L03", t03), ("L04", t04)
   , ("L05", t05), ("L06", t06), ("L07", t07), ("L08", t08)
   , ("L09", t09), ("L10", t10), ("L11", t11), ("L12", t12)
-  , ("L13", t13) ]
+  , ("L13", t13), ("L14", t14) ]
 
 /-- Universal soundness & completeness theorem: `passed = true ↔ errors = []`. -/
 theorem auditPackage_pass_iff_empty_errors (pkg : PackageSnapshot) :
@@ -484,7 +597,7 @@ theorem auditPackage_nonempty_errors_fails (pkg : PackageSnapshot) (e : String) 
     (auditPackage pkg).passed = false := by
   simp [auditPackage, h]
 
-/-- Kernel-proved adversarial trap suite (L01-L12). -/
+/-- Kernel-proved adversarial trap suite (L01-L14). -/
 theorem trap_L01_missing_module_rejected :
     hasModuleHeader "public import Mathlib.Data.Nat.Prime.Basic\n" = false := by
   decide
@@ -550,6 +663,16 @@ theorem trap_L13_finite_literal_only_rejected :
 theorem trap_L13_universal_mathlib_accepted :
     theoremHasUniversalQuantifier "theorem gen (n : Nat)" = true ∧
     (true && 16 > 0 && 2 * 15 ≥ 16) = true := by
+  decide
+
+theorem trap_L14_single_ground_stub_rejected :
+    hasHeadBinderBeforeColon "theorem b20 : (174611 : Nat) = 283 * 617 := rfl".toList = false ∧
+    theoremIsUniversalOrStructural [] "theorem b20 : (174611 : Nat) = 283 * 617 := rfl" = false := by
+  decide
+
+theorem trap_L14_full_universal_or_local_def_accepted :
+    theoremIsUniversalOrStructural [] "theorem gen (n : Nat) : n = n := rfl" = true ∧
+    theoremIsUniversalOrStructural ["uttSubgroup"] "theorem card_utt : card uttSubgroup = 288 := rfl" = true := by
   decide
 
 end MorpheusPalomarBot

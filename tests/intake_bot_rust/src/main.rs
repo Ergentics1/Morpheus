@@ -4,8 +4,9 @@
 //! Morpheus Paper Intake & Full-Edition Reconciliation Bot (Zero-Crate Rust Edition 2024).
 //!
 //! Additive defense-in-depth layer enforcing Rule 5 verbatim cleanroom intake preservation,
-//! full-edition anti-truncation & errata-ID preservation, Zero-Unsafe %PDF-1.4 & Hexagon
-//! readiness, and multi-plane reconciliation ledger hygiene (10/10 traps I01-I10).
+//! full-edition anti-truncation & errata-ID preservation, Zero-Unsafe %PDF-1.4 & page-density
+//! layout hygiene, scholarly lexical consistency, bibliography recency, and [OPEN] frontier
+//! citation coverage (20/20 traps I01-I20).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -124,7 +125,7 @@ fn check_cleanroom_vs_reconciled(cleanroom: &str, tex: &str, label: &str) -> Vec
         ));
     }
     if (cleanroom.contains("LibriTTS") || cleanroom.contains("Apple Silicon"))
-        && !(tex.contains("UPSTREAM") || tex.contains("upstream"))
+        && !tex.to_ascii_lowercase().contains("upstream")
     {
         errs.push(format!(
             "{label}: cleanroom cites off-repo hardware/corpora (LibriTTS/Apple Silicon) without explicit upstream quarantine in reconciled .tex."
@@ -164,7 +165,16 @@ fn check_tex_silent_traps(tex: &str, label: &str) -> Vec<String> {
         if trimmed.starts_with('%') {
             continue;
         }
-        let bytes = raw.as_bytes();
+        // Strip trailing unescaped LaTeX comment before scanning commands on this line.
+        let active = strip_tex_comment(raw);
+        // I16a: mid-body \clearpage or \newpage causes nearly-blank sparse spillover pages.
+        if contains_tex_cmd(active, "\\clearpage") || contains_tex_cmd(active, "\\newpage") {
+            errs.push(format!(
+                "{label}:L{}: hardcoded \\clearpage/\\newpage forbidden in reconciled .tex (causes nearly-blank spillover pages; let TeX float naturally).",
+                idx + 1
+            ));
+        }
+        let bytes = active.as_bytes();
         // I14: stray Markdown inline code backticks (`token`) inside .tex prose.
         let mut i = 0usize;
         while i < bytes.len() {
@@ -193,9 +203,10 @@ fn check_tex_silent_traps(tex: &str, label: &str) -> Vec<String> {
             i += 1;
         }
         // I15: unescaped `%` right after a digit followed by prose (silent LaTeX comment truncation).
-        for j in 1..bytes.len() {
-            if bytes[j] == b'%' && bytes[j - 1].is_ascii_digit() {
-                let escaped = j >= 2 && bytes[j - 2] == b'\\';
+        let raw_bytes = raw.as_bytes();
+        for j in 1..raw_bytes.len() {
+            if raw_bytes[j] == b'%' && raw_bytes[j - 1].is_ascii_digit() {
+                let escaped = j >= 2 && raw_bytes[j - 2] == b'\\';
                 if !escaped {
                     let tail = raw[j + 1..].trim();
                     if tail.contains(' ') || tail.len() >= 12 {
@@ -207,6 +218,396 @@ fn check_tex_silent_traps(tex: &str, label: &str) -> Vec<String> {
                     }
                 }
             }
+        }
+    }
+    errs.extend(check_prose_lexical_cleanliness(tex, true, label));
+    errs.extend(check_open_table_citations(tex, label));
+    errs
+}
+
+fn strip_tex_comment(line: &str) -> &str {
+    let bytes = line.as_bytes();
+    for i in 0..bytes.len() {
+        if bytes[i] == b'%' {
+            let mut backslashes = 0usize;
+            let mut k = i;
+            while k > 0 && bytes[k - 1] == b'\\' {
+                backslashes += 1;
+                k -= 1;
+            }
+            if backslashes % 2 == 0 {
+                return &line[..i];
+            }
+        }
+    }
+    line
+}
+
+fn contains_tex_cmd(haystack: &str, cmd: &str) -> bool {
+    let hb = haystack.as_bytes();
+    let cb = cmd.as_bytes();
+    if cb.is_empty() || hb.len() < cb.len() {
+        return false;
+    }
+    let mut i = 0usize;
+    while i + cb.len() <= hb.len() {
+        if &hb[i..i + cb.len()] == cb {
+            let next_alpha = i + cb.len() < hb.len() && hb[i + cb.len()].is_ascii_alphabetic();
+            if !next_alpha {
+                return true;
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
+fn has_long_hex_literal(text: &str) -> bool {
+    let b = text.as_bytes();
+    let mut i = 0usize;
+    while i + 10 <= b.len() {
+        if b[i] == b'0' && (b[i + 1] == b'x' || b[i + 1] == b'X') {
+            let mut j = i + 2;
+            while j < b.len() && b[j].is_ascii_hexdigit() {
+                j += 1;
+            }
+            if j - (i + 2) >= 8 {
+                return true;
+            }
+            i = j;
+            continue;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// I17: Scholarly Four-Move Abstract must be free of internal repo/CI/PRNG/compiler jargon (POLICY.md §5.7).
+fn check_abstract_editorial_hygiene(tex: &str, label: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    let Some(start) = tex.find("\\begin{abstract}") else {
+        return errs;
+    };
+    let rest = &tex[start + "\\begin{abstract}".len()..];
+    let Some(end) = rest.find("\\end{abstract}") else {
+        return errs;
+    };
+    let mut clean_lines = Vec::new();
+    for raw in rest[..end].lines() {
+        let t = raw.trim_start();
+        if !t.starts_with('%') {
+            clean_lines.push(strip_tex_comment(raw));
+        }
+    }
+    let abstract_body = clean_lines.join("\n");
+    let forbidden_abstract_tokens = [
+        "SplitMix64",
+        "sorryAx",
+        "ofReduceBool",
+        "S11_MODEL_ALLOWLIST",
+        "L3_Kernel",
+        "Morpheus Gate",
+        "[HIST-PRIMARY]",
+        "[MODERN-LIFT]",
+        "[KERNEL-CERT]",
+        "[ED2-UPSTREAM]",
+        "[ERRATA]",
+        "-DwarningAsError",
+        "-DautoImplicit",
+        "ERR-",
+        "NEG-",
+    ];
+    for tok in forbidden_abstract_tokens {
+        if abstract_body.contains(tok) {
+            errs.push(format!(
+                "{label}: scholarly abstract contains self-referential repo/CI jargon `{tok}` (POLICY.md §5.7 requires clean mathematical prose)."
+            ));
+        }
+    }
+    if has_long_hex_literal(&abstract_body) {
+        errs.push(format!(
+            "{label}: scholarly abstract contains raw hexadecimal seed/hash literal (`0x...`); move reproducibility telemetry to Appendix."
+        ));
+    }
+    errs
+}
+
+/// I18: Narrative prose must use clean mathematical/historical lexicon without raw internal bracket tags or CI telemetry flags.
+fn check_prose_lexical_cleanliness(tex: &str, strict_compiler_flags: bool, label: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    let universal_tokens = [
+        "[HIST-PRIMARY]",
+        "[MODERN-LIFT]",
+        "[KERNEL-CERT]",
+        "[ED2-UPSTREAM]",
+        "[ERRATA]",
+        "Morpheus Gate",
+        "S11_MODEL_ALLOWLIST",
+        "0 banned ELF64",
+    ];
+    let compiler_tokens = ["-DwarningAsError=true", "-DautoImplicit=false"];
+    for (idx, raw) in tex.lines().enumerate() {
+        let trimmed = raw.trim_start();
+        if trimmed.starts_with('%') {
+            continue;
+        }
+        let active = strip_tex_comment(raw);
+        for tok in universal_tokens {
+            if active.contains(tok) {
+                errs.push(format!(
+                    "{label}:L{}: self-referential internal tag/CI jargon `{tok}` in manuscript prose (use natural scholarly terminology).",
+                    idx + 1
+                ));
+            }
+        }
+        if strict_compiler_flags {
+            for tok in compiler_tokens {
+                if active.contains(tok) {
+                    errs.push(format!(
+                        "{label}:L{}: self-referential compiler flag `{tok}` in manuscript prose (use natural scholarly terminology).",
+                        idx + 1
+                    ));
+                }
+            }
+        }
+    }
+    errs
+}
+
+/// I20: Every LaTeX table row carrying an `[OPEN]` marker must anchor the open frontier with an explicit `\cite{...}`.
+fn check_open_table_citations(tex: &str, label: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    for (idx, raw) in tex.lines().enumerate() {
+        let trimmed = raw.trim_start();
+        if trimmed.starts_with('%') {
+            continue;
+        }
+        let active = strip_tex_comment(raw);
+        if active.contains('&') && active.contains("[OPEN]") && !active.contains("\\cite{") {
+            errs.push(format!(
+                "{label}:L{}: table row marks problem `[OPEN]` without an explicit `\\cite{{...}}` literature anchor.",
+                idx + 1
+            ));
+        }
+    }
+    errs
+}
+
+/// I19: Parse BibTeX entries and `year = {YYYY}` fields to enforce contemporary literature recency.
+fn check_bib_recency(bib: &str, label: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    let mut entry_count = 0usize;
+    let mut years = Vec::new();
+    for raw in bib.lines() {
+        let t = raw.trim_start();
+        if t.starts_with('%') {
+            continue;
+        }
+        if t.starts_with('@') && t.contains('{') {
+            let lower = t.to_ascii_lowercase();
+            if !lower.starts_with("@comment") && !lower.starts_with("@preamble") && !lower.starts_with("@string") {
+                entry_count += 1;
+            }
+        }
+        let lower = t.to_ascii_lowercase();
+        if let Some(pos) = lower.find("year") {
+            let after = &t[pos + 4..].trim_start();
+            if let Some(eq_rest) = after.strip_prefix('=') {
+                let digits: String = eq_rest
+                    .chars()
+                    .skip_while(|c| !c.is_ascii_digit())
+                    .take_while(|c| c.is_ascii_digit())
+                    .collect();
+                if digits.len() == 4 {
+                    if let Ok(yr) = digits.parse::<u32>() {
+                        if (1500..=2100).contains(&yr) {
+                            years.push(yr);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if entry_count < 10 {
+        errs.push(format!(
+            "{label}: bibliography has only {entry_count} entries (minimum 10 curated references required)."
+        ));
+        return errs;
+    }
+    let max_year = years.iter().copied().max().unwrap_or(0);
+    let modern_2020 = years.iter().filter(|&&y| y >= 2020).count();
+    let min_modern = if entry_count >= 25 { 3 } else { 2 };
+    if max_year < 2022 || modern_2020 < min_modern {
+        errs.push(format!(
+            "{label}: stale bibliography recency (entries={entry_count}, max_year={max_year}, count>=2020 is {modern_2020} < {min_modern}; include contemporary 2020-2026 literature)."
+        ));
+    }
+    errs
+}
+
+fn find_subslice(hay: &[u8], needle: &[u8]) -> Option<usize> {
+    if needle.is_empty() || hay.len() < needle.len() {
+        return None;
+    }
+    hay.windows(needle.len()).position(|w| w == needle)
+}
+
+fn parse_leading_usize(bytes: &[u8]) -> Option<(usize, usize)> {
+    let mut i = 0usize;
+    while i < bytes.len() && matches!(bytes[i], b' ' | b'\t' | b'\r' | b'\n') {
+        i += 1;
+    }
+    let start = i;
+    while i < bytes.len() && bytes[i].is_ascii_digit() {
+        i += 1;
+    }
+    if i == start {
+        return None;
+    }
+    let val = std::str::from_utf8(&bytes[start..i]).ok()?.parse::<usize>().ok()?;
+    Some((val, i))
+}
+
+/// Extract uncompressed `%PDF-1.4` `/Type /Page` content stream byte lengths in pure safe Rust.
+fn extract_pdf_page_stream_lengths(pdf: &[u8]) -> Vec<usize> {
+    let mut objs: BTreeMap<usize, &[u8]> = BTreeMap::new();
+    let mut i = 0usize;
+    while i < pdf.len() {
+        let line_start = i == 0 || matches!(pdf[i - 1], b'\n' | b'\r');
+        if line_start && pdf[i].is_ascii_digit() {
+            if let Some((oid, used1)) = parse_leading_usize(&pdf[i..]) {
+                let after_id = &pdf[i + used1..];
+                if let Some((gen_num, used2)) = parse_leading_usize(after_id) {
+                    let after_gen = &after_id[used2..];
+                    let mut k = 0usize;
+                    while k < after_gen.len() && matches!(after_gen[k], b' ' | b'\t') {
+                        k += 1;
+                    }
+                    if gen_num == 0 && after_gen[k..].starts_with(b"obj") {
+                        let body_start = i + used1 + used2 + k + 3;
+                        if let Some(rel_end) = find_subslice(&pdf[body_start..], b"endobj") {
+                            objs.insert(oid, &pdf[body_start..body_start + rel_end]);
+                            i = body_start + rel_end + 6;
+                            continue;
+                        }
+                    }
+                }
+            }
+        }
+        i += 1;
+    }
+
+    let resolve_stream_len = |cid: usize| -> usize {
+        let Some(cbody) = objs.get(&cid) else {
+            return 0;
+        };
+        let Some(pos) = find_subslice(cbody, b"/Length") else {
+            return 0;
+        };
+        let rest = &cbody[pos + 7..];
+        let Some((first_num, used)) = parse_leading_usize(rest) else {
+            return 0;
+        };
+        if let Some((gen_num, used2)) = parse_leading_usize(&rest[used..]) {
+            let tail = &rest[used + used2..];
+            let mut k = 0usize;
+            while k < tail.len() && matches!(tail[k], b' ' | b'\t') {
+                k += 1;
+            }
+            if gen_num == 0 && tail.get(k) == Some(&b'R') {
+                if let Some(lbody) = objs.get(&first_num) {
+                    return parse_leading_usize(lbody).map(|(v, _)| v).unwrap_or(0);
+                }
+            }
+        }
+        first_num
+    };
+
+    let mut page_lens = Vec::new();
+    for (&_oid, &body) in &objs {
+        // Match `/Type /Page` (and not `/Type /Pages`).
+        let mut is_page = false;
+        let mut search = body;
+        while let Some(p) = find_subslice(search, b"/Type") {
+            let after_type = &search[p + 5..];
+            let mut k = 0usize;
+            while k < after_type.len() && matches!(after_type[k], b' ' | b'\t' | b'\r' | b'\n') {
+                k += 1;
+            }
+            if after_type[k..].starts_with(b"/Page") {
+                let next = after_type.get(k + 5).copied().unwrap_or(b' ');
+                if !next.is_ascii_alphabetic() {
+                    is_page = true;
+                    break;
+                }
+            }
+            search = &after_type[k..];
+        }
+        if !is_page {
+            continue;
+        }
+        if let Some(cpos) = find_subslice(body, b"/Contents") {
+            let mut rest = &body[cpos + 9..];
+            while !rest.is_empty() && matches!(rest[0], b' ' | b'\t' | b'\r' | b'\n') {
+                rest = &rest[1..];
+            }
+            if rest.first() == Some(&b'[') {
+                if let Some(close) = find_subslice(&rest[1..], b"]") {
+                    let arr = &rest[1..1 + close];
+                    let mut total = 0usize;
+                    let mut idx = 0usize;
+                    while idx < arr.len() {
+                        if let Some((cid, u1)) = parse_leading_usize(&arr[idx..]) {
+                            if let Some((g, u2)) = parse_leading_usize(&arr[idx + u1..]) {
+                                let t = &arr[idx + u1 + u2..];
+                                let mut m = 0usize;
+                                while m < t.len() && matches!(t[m], b' ' | b'\t') {
+                                    m += 1;
+                                }
+                                if g == 0 && t.get(m) == Some(&b'R') {
+                                    total += resolve_stream_len(cid);
+                                    idx += u1 + u2 + m + 1;
+                                    continue;
+                                }
+                            }
+                        }
+                        idx += 1;
+                    }
+                    page_lens.push(total);
+                }
+            } else if let Some((cid, _)) = parse_leading_usize(rest) {
+                page_lens.push(resolve_stream_len(cid));
+            }
+        }
+    }
+    page_lens
+}
+
+/// I16b: Reject nearly-blank interior PDF pages (`< 1200` stream bytes, e.g. 2-line `\clearpage` orphans)
+/// and nearly-empty 2-3 line final spillover pages (`< 850` stream bytes).
+fn check_pdf_page_density(pdf: &[u8], require_uncompressed_pages: bool, label: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    let lens = extract_pdf_page_stream_lengths(pdf);
+    if lens.is_empty() {
+        if require_uncompressed_pages {
+            errs.push(format!(
+                "{label}: %PDF-1.4 (`\\pdfobjcompresslevel=0`) manuscript exposed 0 uncompressed `/Type /Page` objects."
+            ));
+        }
+        return errs;
+    }
+    let n = lens.len();
+    for (idx, &bytes) in lens.iter().enumerate() {
+        let page_no = idx + 1;
+        let is_last = page_no == n;
+        if !is_last && bytes < 1200 {
+            errs.push(format!(
+                "{label}: interior PDF page {page_no}/{n} is nearly blank ({bytes} stream bytes < 1200 floor; check for `\\clearpage` or oversized float barriers)."
+            ));
+        } else if is_last && n >= 2 && bytes < 850 {
+            errs.push(format!(
+                "{label}: final PDF page {page_no}/{n} is a sparse 1-3 line spillover ({bytes} stream bytes < 850 floor; tighten float/bibliography balance)."
+            ));
         }
     }
     errs
@@ -255,6 +656,7 @@ fn check_reconciled_tex_hexagon_ready(tex: &str, label: &str) -> Vec<String> {
     if tex.contains("\\usepackage{xurl}") || tex.contains("\\nolinkurl") {
         errs.push(format!("{label}: forbidden xurl/\\nolinkurl macro in zero-unsafe .tex."));
     }
+    errs.extend(check_abstract_editorial_hygiene(tex, label));
     errs
 }
 
@@ -340,9 +742,31 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
         planes.push(".mph");
     }
 
+    let mut pdf_files = Vec::new();
+    let mut bib_files = Vec::new();
+    if let Ok(rd) = fs::read_dir(&paper_sub) {
+        for e in rd.flatten() {
+            let p = e.path();
+            if p.is_file() {
+                match p.extension().and_then(|s| s.to_str()) {
+                    Some("pdf") => pdf_files.push(p),
+                    Some("bib") => bib_files.push(p),
+                    _ => {}
+                }
+            }
+        }
+    }
+    pdf_files.sort();
+    bib_files.sort();
+
     if tex_files.is_empty() {
         if !paper_dir.join("README.md").is_file() {
             errs.push(format!("{rel}: missing README.md intake card."));
+        }
+        for pf in &pdf_files {
+            if let Ok(pdf_bytes) = fs::read(pf) {
+                errs.extend(check_pdf_page_density(&pdf_bytes, false, &rel));
+            }
         }
         return (
             errs,
@@ -355,11 +779,38 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
     }
 
     let tex_text = fs::read_to_string(&tex_files[0]).unwrap_or_default();
+    let is_zero_objstm_edition = tex_text.contains("\\pdfobjcompresslevel=0");
+
+    let mut ran_cleanroom_tex_traps = false;
     for cr in &cr_files {
         let ext = cr.extension().and_then(|s| s.to_str()).unwrap_or("");
         if matches!(ext, "typ" | "tex" | "md") {
             let cr_text = fs::read_to_string(cr).unwrap_or_default();
             errs.extend(check_cleanroom_vs_reconciled(&cr_text, &tex_text, &rel));
+            ran_cleanroom_tex_traps = true;
+        }
+    }
+    if !ran_cleanroom_tex_traps {
+        if is_zero_objstm_edition {
+            errs.extend(check_tex_silent_traps(&tex_text, &rel));
+        } else {
+            errs.extend(check_prose_lexical_cleanliness(&tex_text, false, &rel));
+            errs.extend(check_open_table_citations(&tex_text, &rel));
+        }
+    }
+
+    if is_zero_objstm_edition {
+        errs.extend(check_reconciled_tex_hexagon_ready(&tex_text, &rel));
+    }
+
+    for bf in &bib_files {
+        let bib_text = fs::read_to_string(bf).unwrap_or_default();
+        errs.extend(check_bib_recency(&bib_text, &rel));
+    }
+
+    for pf in &pdf_files {
+        if let Ok(pdf_bytes) = fs::read(pf) {
+            errs.extend(check_pdf_page_density(&pdf_bytes, is_zero_objstm_edition, &rel));
         }
     }
 
@@ -479,6 +930,24 @@ fn render_comment(infos: &[WorkspaceInfo], findings: &[String]) -> String {
     s
 }
 
+fn build_synthetic_pdf(page_lengths: &[usize]) -> Vec<u8> {
+    let mut out = String::from("%PDF-1.4\n");
+    let mut oid = 1usize;
+    for &len in page_lengths {
+        let page_id = oid;
+        let stream_id = oid + 1;
+        oid += 2;
+        out.push_str(&format!(
+            "{page_id} 0 obj\n<< /Type /Page /Contents {stream_id} 0 R >>\nendobj\n"
+        ));
+        out.push_str(&format!(
+            "{stream_id} 0 obj\n<< /Length {len} >>\nstream\nendstream\nendobj\n"
+        ));
+    }
+    out.push_str("%%EOF\n");
+    out.into_bytes()
+}
+
 fn run_self_test() -> Result<String, String> {
     let good_cr = "= Prologue\n= Chapter 1\n= Chapter 2\n= Chapter 3\n= Chapter 4\n\
                    P00 P01 P02 ERR-RAM-01 ERR-RAM-02 ERR-RAM-03 [OPEN]\n\
@@ -487,14 +956,34 @@ fn run_self_test() -> Result<String, String> {
                     \\usepackage[pdfstartview=]{hyperref}\n\
                     \\title{Complete Reconciled Edition 2}\n\
                     \\subjclass[2020]{Primary 11P83}\n\\keywords{Ramanujan}\n\
+                    \\begin{abstract}\n\
+                    We present a scholarly mathematical reconciliation of Srinivasa Ramanujan's\n\
+                    notebooks, published papers, and modern number-theoretic developments.\n\
+                    \\end{abstract}\n\
                     \\section{Prologue}\n\\section{Ch 1}\n\\section{Ch 2}\n\\section{Ch 3}\n\\section{Ch 4}\n\
-                    P00 P01 P02 ERR-RAM-01 ERR-RAM-02 ERR-RAM-03 [OPEN] [ED2-UPSTREAM]\n";
+                    Upstream Edition 2 benchmark note: P00 P01 P02 ERR-RAM-01 ERR-RAM-02 ERR-RAM-03.\n\
+                    \\id{P00} & Riemann Hypothesis & \\id{[OPEN]}~\\cite{robin1984grandes} \\\\\n";
+    let mut good_bib = String::new();
+    for k in 0..10 {
+        let yr = if k < 7 { 1916 + k } else { 2021 + (k - 7) * 2 };
+        good_bib.push_str(&format!("@article{{ref{k},\n  title = {{Paper {k}}},\n  year = {{{yr}}}\n}}\n"));
+    }
+    let mut stale_bib = String::new();
+    for k in 0..12 {
+        let yr = 1914 + k;
+        stale_bib.push_str(&format!("@article{{old{k},\n  title = {{Historical {k}}},\n  year = {{{yr}}}\n}}\n"));
+    }
+    let good_pdf = build_synthetic_pdf(&[4200, 3950, 2600]);
+    let blank_interior_pdf = build_synthetic_pdf(&[4200, 436, 2600]);
+    let sparse_final_pdf = build_synthetic_pdf(&[4200, 3950, 736]);
 
-    let traps: [(&str, bool); 15] = [
+    let traps: [(&str, bool); 20] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
-                && check_reconciled_tex_hexagon_ready(good_tex, "t").is_empty(),
+                && check_reconciled_tex_hexagon_ready(good_tex, "t").is_empty()
+                && check_bib_recency(&good_bib, "t").is_empty()
+                && check_pdf_page_density(&good_pdf, true, "t").is_empty(),
         ),
         (
             "I02_TRUNCATED_SUMMARY_REJECTED",
@@ -547,11 +1036,11 @@ fn run_self_test() -> Result<String, String> {
         ),
         (
             "I12_DROPPED_OPEN_FIREWALL_REJECTED",
-            !check_cleanroom_vs_reconciled(good_cr, &good_tex.replace("[OPEN]", ""), "t").is_empty(),
+            !check_cleanroom_vs_reconciled(good_cr, &good_tex.replace("[OPEN]", "OPEN"), "t").is_empty(),
         ),
         (
             "I13_UNQUARANTINED_UPSTREAM_BENCHMARK_REJECTED",
-            !check_cleanroom_vs_reconciled(good_cr, &good_tex.replace("[ED2-UPSTREAM]", ""), "t").is_empty(),
+            !check_cleanroom_vs_reconciled(good_cr, &good_tex.replace("Upstream", "Reported"), "t").is_empty(),
         ),
         (
             "I14_TEX_MARKDOWN_BACKTICK_REJECTED",
@@ -560,6 +1049,41 @@ fn run_self_test() -> Result<String, String> {
         (
             "I15_TEX_UNESCAPED_PCT_TRUNCATION_REJECTED",
             !check_tex_silent_traps("Score is 85.38% vs 28.57% on benchmark.\n", "t").is_empty(),
+        ),
+        (
+            "I16_NEARLY_BLANK_PDF_PAGE_OR_MIDBODY_CLEARPAGE_REJECTED",
+            !check_pdf_page_density(&blank_interior_pdf, true, "t").is_empty()
+                && !check_pdf_page_density(&sparse_final_pdf, true, "t").is_empty()
+                && !check_tex_silent_traps("\\section{Intro}\n\\clearpage\n", "t").is_empty(),
+        ),
+        (
+            "I17_ABSTRACT_SELF_REFERENTIAL_JARGON_REJECTED",
+            !check_abstract_editorial_hygiene(
+                "\\begin{abstract}\nVerified with SplitMix64 seed 0x52414d414e554a41 and 0 sorryAx.\n\\end{abstract}\n",
+                "t",
+            )
+            .is_empty(),
+        ),
+        (
+            "I18_PROSE_BRACKET_TAG_AND_CI_JARGON_REJECTED",
+            !check_prose_lexical_cleanliness(
+                "This section carries [HIST-PRIMARY] and passes Morpheus Gate D1.\n",
+                true,
+                "t",
+            )
+            .is_empty(),
+        ),
+        (
+            "I19_STALE_BIBLIOGRAPHY_RECENCY_REJECTED",
+            !check_bib_recency(&stale_bib, "t").is_empty(),
+        ),
+        (
+            "I20_UNADDRESSED_OPEN_TABLE_STUB_REJECTED",
+            !check_open_table_citations(
+                "\\id{P18} & Lehmer non-vanishing & \\id{[OPEN]} \\\\\n",
+                "t",
+            )
+            .is_empty(),
         ),
     ];
 
@@ -577,7 +1101,7 @@ fn run_self_test() -> Result<String, String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     Ok(format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I15) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I20) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     ))
@@ -710,8 +1234,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_15_traps() {
-        let msg = run_self_test().expect("all 15 intake traps must pass");
-        assert!(msg.contains("15/15 traps (I01-I15) OK"));
+    fn test_intake_bot_20_traps() {
+        let msg = run_self_test().expect("all 20 intake traps must pass");
+        assert!(msg.contains("20/20 traps (I01-I20) OK"));
     }
 }

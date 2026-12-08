@@ -71,7 +71,7 @@ def runSelfTest : IO UInt32 := do
   if failed.isEmpty then
     let summary := String.intercalate "," (results.map fun p => p.1 ++ "=OK")
     let receipt := toHex64 (fnv1a64 summary)
-    IO.println s!"[PASS] Morpheus Palomar & TauCeti Bot (Pure Lean 4.36.0): {results.length}/{results.length} traps (L01-L13) OK (fnv=0x{receipt})"
+    IO.println s!"[PASS] Morpheus Palomar & TauCeti Bot (Pure Lean 4.36.0): {results.length}/{results.length} traps (L01-L14) OK (fnv=0x{receipt})"
     pure 0
   else
     for p in failed do
@@ -85,7 +85,7 @@ def main (args : List String) : IO UInt32 := do
     let rep := auditPackage pkg
     let hex := toHex64 rep.receipt
     if rep.passed then
-      IO.println s!"[PASS] Palomar/TauCeti Lean Bot ({rep.pkgName}): 12/12 rules OK (fnv=0x{hex})"
+      IO.println s!"[PASS] Palomar/TauCeti Lean Bot ({rep.pkgName}): 13/13 rules OK (fnv=0x{hex})"
       pure 0
     else
       IO.println s!"[FAIL] Palomar/TauCeti Lean Bot ({rep.pkgName}): {rep.errors.length} failure(s) (fnv=0x{hex})"

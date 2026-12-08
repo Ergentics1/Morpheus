@@ -1,37 +1,40 @@
-// Deterministic Typst companion for Paper #16: Music in Numbers
+// Deterministic Typst companion for Paper #16: Music in Numbers (Edition 2, v1.8.3)
 // Zero SVG, zero unsafe eval/plugin/read-outside-tree directives.
 #set document(
-  title: "Music in Numbers: Self-Contained Multi-Plane Verification and Formalization of Ramanujan's Core Identities and Five Quarantined Errata",
+  title: "Music in Numbers: The Complete Mathematical and Scientific Biography of Srinivasa Ramanujan (1887--1920), Edition 2",
   author: "Ergentics",
-  date: datetime(year: 2026, month: 12, day: 7),
+  date: datetime(year: 2026, month: 12, day: 8),
 )
-#set page(paper: "a4", margin: 2.4cm, numbering: "1")
+#set page(paper: "a4", margin: 2.3cm, numbering: "1")
 #set text(size: 10.5pt)
 
-= Music in Numbers: Self-Contained Multi-Plane Verification and Formalization of Ramanujan's Core Identities and Five Quarantined Errata
+= Music in Numbers: The Complete Mathematical and Scientific Biography of Srinivasa Ramanujan (1887--1920), Edition 2
 
-*Author:* Ergentics #h(1em) *Date:* 2026-12-07 #h(1em) *Paper ID:* Morpheus Paper \#16
+*Author:* Ergentics #h(1em) *Date:* 2026-12-08 #h(1em) *Preprint:* `hexagon:2612.00736v1` / `doi:10.5281/zenodo.24958640`
 
 == Abstract
 
-We present a self-contained, five-plane machine-checked verification and formalization of Srinivasa Ramanujan's core arithmetic identities alongside five classical historical errata (`ERR-RAM-01`--`ERR-RAM-05`). Independently of any external biographical prose or cached tables, we verify Ramanujan's highly composite number staircase up to $720720$, the discriminant congruence $tau(n) equiv sigma_11(n) (mod 691)$ and Deligne bound $|tau(p)| <= 2 p^(11/2)$, exact Parseval energy conservation for Ramanujan sums $c_d(n)$ on periodic lattices $L in {12, 24}$, MacMahon's benchmark $p(200) = 3972999029388$, Ramanujan's partition congruences modulo $5, 7, 11$, and outward hardware floating-point brackets on the $9801$ series for $1/pi$. All results are cross-checked across Python 3.12, zero-crate Rust Edition 2024, freestanding zero-heap C++20, zero-Mathlib Lean 4.36.0 (15 theorems, zero `sorryAx`, zero `Lean.ofReduceBool`), and the native Morpheus `.mph` LCF kernel (16 certificates), locked by a bit-exact `SplitMix64` seam (`xor=0xe79e971501152376`, `fnv=0x7bc4ce873268a76f`).
+We present Edition 2 of _Music in Numbers: The Complete Mathematical and Scientific Biography of Srinivasa Ramanujan (1887--1920)_, tracing all thirty-seven published memoirs alongside the Kumbakonam notebooks, the 1913 Cambridge correspondence, and the 1920 deathbed letter and Lost Notebook across thirty-nine historical-mathematical capsules. Five instructive historical overgeneralizations are analyzed alongside their modern resolutions, and five classical unsolved problems touching his oeuvre---the Riemann Hypothesis, irrationality of Catalan's constant $G$, Lehmer's non-vanishing conjecture for $tau(n)$, arithmetic independence of Euler's constant $gamma$, and mock-modular black-hole microstate counting---are surveyed through contemporary literature up to 2026.
 
-== Five Quarantined Historical Errata
+To pair historical scholarship with constructive rigor, we establish sixteen universally quantified theorems in Lean 4 (`v4.36.0`) with Mathlib4: quaternion norm multiplicativity, exact 5-adic descent for Dickson's quaternary form $(1, 2, 5, 5)$ and universal omission of $15$, Legendre's infinite three-square obstruction, Taxicab(2) leastness of $1729$, the Pascal--Bernoulli recurrence with odd-index vanishing and composite $B_20 / 20$ numerator refutation, complex Ramanujan-sum discrete orthogonality, Lubotzky--Phillips--Sarnak quaternion homomorphisms into $"GL"_2(ZZ / p ZZ)$, and Ramanujan's prime-exponent monotonicity law for highly composite numbers, complemented by independent numerical verification across Python, Rust, and C++20.
 
-- *ERR-RAM-01:* Littlewood (1914) proved $pi(x) - "li"(x)$ changes sign infinitely often, obstructing Ramanujan's 1913 zero-free prime-counting approximation.
-- *ERR-RAM-02:* The numerator of $B_20$ is $174611 = 283 dot 617$ (composite, both factors proved prime in Lean 4.36.0).
-- *ERR-RAM-03:* Dickson (1927) proved $a^2 + 2b^2 + 5c^2 + 5d^2 != 15$ for all $a, b, c, d in ZZ$, while representing $1..14$.
-- *ERR-RAM-04:* Chowla (1934) showed $p(243) = 133978259344888 equiv 245 (mod 343)$ with $49 | p(243)$, motivating Watson's corrected $7^(floor((beta+2)/2))$ law.
-- *ERR-RAM-05:* Frye (1988) $95800^4 + 217519^4 + 414560^4 = 422481^4$ and Lander--Parkin (1966) $27^5 + 84^5 + 110^5 + 133^5 = 144^5$ refute Euler's sum-of-powers conjecture.
+== Five Historical Errata & Five Open Frontiers (through 2026)
 
-== Five-Plane Verification Summary
+- *ERR-RAM-01 (`P00`):* Littlewood (1914) proved $pi(x) - "li"(x)$ changes sign infinitely often due to complex $zeta(s)$ zeros; RH remains `[OPEN]` (Robin 1984; Griffin--Ono--Rolen--Zagier 2019; Platt--Trudgian 2021).
+- *ERR-RAM-02 (`P01`):* Universal Pascal--Bernoulli recurrence and $B_20 = -174611 / 330$ with $174611 = 283 dot 617$ refute primality of reduced $B_(2k) / (2k)$ numerators (`bernoulli_recurrence_odd_vanishing_and_p01_refutation`).
+- *ERR-RAM-03 (`P20`):* Exact 5-adic descent proves $a^2 + 2b^2 + 5c^2 + 5d^2 != 15$ for all $(a, b, c, d) in ZZ^4$ (`quadform_1_2_5_5_mult5_iff`, `dickson_1_2_5_5_omits_15`).
+- *ERR-RAM-04 (`P28`):* Chowla (1934) found $p(243) = 133978259344888 equiv 245 (mod 343)$, confirming Watson's $7^(floor((b+2)/2))$ law.
+- *ERR-RAM-05 (`P36`):* Lehmer (1938) proved divergence of the unamended $"cosh"$ Circle-Method tail; Rademacher (1937) gave the exact convergent $"sinh"$ series.
+- *Open Frontiers:* RH (`P00`/`P14`/`P15`), Catalan's $G notin QQ$ (`P07`, Rivoal--Zudilin 2003; Raayoni et al. 2021), Lehmer's $tau(n) != 0$ (`P18`, Derickx--van Hoeij--Zeng 2013; Balakrishnan--Craig--Ono 2022; Angdinata et al. 2026), Euler's $gamma notin QQ$ (`P19`, Lagarias 2013), and non-supersymmetric mock-modular black-hole horizons (`P38`, Dabholkar--Murthy--Zagier 2012; Bringmann--Folsom--Ono--Rolen 2017).
+
+== Verification Summary
 
 #table(
   columns: 4,
-  [*Plane*], [*Artifact*], [*Gates / Theorems*], [*Digest*],
-  [Python 3.12], [`verify_ramanujan_music_in_numbers.py`], [9/9 (`D1-D7+R1+P1`)], [`xor=0xe79e971501152376`],
-  [Rust Ed. 2024], [`rust/src/main.rs`], [7/7 suites, 0 crates], [`fnv=0x7bc4ce873268a76f`],
-  [C++20 FENV], [`cpp/fenv_oracle.cpp`], [6/6, `g++`=`clang++`], [`xor=0xe79e971501152376`],
-  [Lean 4.36.0], [`formalization/Solution.lean`], [15 theorems, 0 `sorryAx`], [0 `Lean.ofReduceBool`],
-  [Morpheus `.mph`], [`proofs/ramanujan_music_in_numbers.mph`], [16 `L3_Kernel` certs], [`xor=0x91f2b3d97bcab402`],
+  [*Plane*], [*Artifact*], [*Scope Verified*], [*Receipt*],
+  [Python 3.12], [`code/verify_ramanujan_music_in_numbers.py`], [Exact $tau(n)$, $p(n)$, HCNs, $c_q(n)$], [`0xe79e971501152376`],
+  [Rust Ed. 2024], [`rust/src/main.rs`], [Zero-crate integer & modular suites], [`0x7bc4ce873268a76f`],
+  [C++20 Interval], [`cpp/fenv_oracle.cpp`], [Outward-rounded $1/pi$ & $U_128$], [`0xe79e971501152376`],
+  [Mathlib4 v4.36.0], [`formalization/Solution.lean`], [16/16 universal theorems, 0 `sorryAx`], [3-kernel `comparator`],
+  [Constructive LCF], [`proofs/ramanujan_music_in_numbers.mph`], [16 rational & integer certificates], [`0x91f2b3d97bcab402`],
 )

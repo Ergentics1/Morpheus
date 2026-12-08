@@ -229,6 +229,13 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && lean_bot_toml.contains("-DautoImplicit=false")
         && ct_wf.contains("tests/palomar_bot_lean:morpheus-palomar-bot");
 
+    let rc8 = intake_rs.contains("I16_NEARLY_BLANK_PDF_PAGE_OR_MIDBODY_CLEARPAGE_REJECTED")
+        && intake_rs.contains("I17_ABSTRACT_SELF_REFERENTIAL_JARGON_REJECTED")
+        && intake_rs.contains("I18_PROSE_BRACKET_TAG_AND_CI_JARGON_REJECTED")
+        && intake_rs.contains("I19_STALE_BIBLIOGRAPHY_RECENCY_REJECTED")
+        && intake_rs.contains("I20_UNADDRESSED_OPEN_TABLE_STUB_REJECTED")
+        && lean_bot_core.contains("hasNoGroundInstanceStubs");
+
     let checks = [
         ("RC1_AGENTS_CLEANROOM_AND_ALLOWLIST", rc1),
         ("RC2_CLEANROOM_INTAKE_PARITY", rc2),
@@ -237,6 +244,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         ("RC5_RUST_BOTS_FORBID_UNSAFE", rc5),
         ("RC6_CPP_ENGINES_ZERO_POINTER", rc6),
         ("RC7_LEAN_PALOMAR_BOT_PARITY", rc7),
+        ("RC8_EDITORIAL_LAYOUT_AND_ZERO_STUB_PARITY", rc8),
     ];
 
     let mut passed = Vec::new();
@@ -374,9 +382,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "intake_bot_rust",
             "Rust Ed. 2024",
-            15,
+            20,
             500,
-            "xor=0xeaac2e5024e84e7a",
+            "xor=0x0c5a75e69e0521f4",
             &intake_bin_s,
             &["--self-test", "--audit-all"],
         )?,
@@ -430,9 +438,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "palomar_bot_lean",
             "Pure Lean 4.36.0",
-            13,
+            14,
             250,
-            "fnv=0x550b0489d7c740d9",
+            "fnv=0xec6bbbb6c58b1e95",
             &lean_bin_s,
             &["--self-test"],
         )?);
@@ -460,7 +468,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         ));
     }
     lines.push(format!(
-        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {}/{} rule-consistency invariants (RC1-RC7), 100% 2-run bit-exact determinism",
+        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {}/{} rule-consistency invariants (RC1-RC8), 100% 2-run bit-exact determinism",
         rc_passed.len(),
         rc_passed.len()
     ));

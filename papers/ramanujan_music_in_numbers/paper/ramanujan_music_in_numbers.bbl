@@ -1,0 +1,320 @@
+\begin{thebibliography}{10}
+
+\bibitem{andrews2018lost}
+George~E. Andrews and Bruce~C. Berndt.
+\newblock {\em Ramanujan's Lost Notebook, Parts {I}--{V}}.
+\newblock Springer, 2018.
+
+\bibitem{andrews1988crank}
+George~E. Andrews and Frank~G. Garvan.
+\newblock Dyson's crank of a partition.
+\newblock {\em Bulletin of the American Mathematical Society}, 18:167--171,
+  1988.
+
+\bibitem{angdinata2026abc}
+David~Kurniadi Angdinata, Evan Chen, Seewoo Lee, Ken Ono, and Jujian Zhang.
+\newblock {$abc$} implies that {R}amanujan's tau-function misses almost all
+  primes.
+\newblock {\em Indagationes Mathematicae}, 37, 2026.
+\newblock arXiv:2603.29970.
+
+\bibitem{atkin1967conjecture}
+A.~O.~L. Atkin.
+\newblock Proof of a conjecture of {R}amanujan.
+\newblock {\em Glasgow Mathematical Journal}, 8:14--32, 1967.
+
+\bibitem{balakrishnan2022lehmer}
+Jennifer~S. Balakrishnan, William Craig, and Ken Ono.
+\newblock Variations of {L}ehmer's conjecture for {R}amanujan's tau-function.
+\newblock {\em Journal of Number Theory}, 237:3--14, 2022.
+
+\bibitem{baxter1980hard}
+Rodney~J. Baxter.
+\newblock Hard hexagons: Exact solution.
+\newblock {\em Journal of Physics A: Mathematical and General}, 13:L61--L70,
+  1980.
+
+\bibitem{berndt1995letters}
+Bruce~C. Berndt and Robert~A. Rankin.
+\newblock {\em Ramanujan: Letters and Commentary}.
+\newblock American Mathematical Society and London Mathematical Society, 1995.
+
+\bibitem{borwein1987pi}
+Jonathan~M. Borwein and Peter~B. Borwein.
+\newblock {\em Pi and the {AGM}}.
+\newblock Wiley, 1987.
+
+\bibitem{bringmann2017harmonic}
+Kathrin Bringmann, Amanda Folsom, Ken Ono, and Larry Rolen.
+\newblock {\em Harmonic {M}aass Forms and Mock Modular Forms: Theory and
+  Applications}, volume~64 of {\em American Mathematical Society Colloquium
+  Publications}.
+\newblock American Mathematical Society, 2017.
+
+\bibitem{carr1886synopsis}
+George~Shoobridge Carr.
+\newblock {\em A Synopsis of Elementary Results in Pure and Applied
+  Mathematics}.
+\newblock Francis Hodgson, London, 1886.
+
+\bibitem{cheng2014umbral}
+Miranda C.~N. Cheng, John F.~R. Duncan, and Jeffrey~A. Harvey.
+\newblock Umbral moonshine.
+\newblock {\em Communications in Number Theory and Physics}, 8(2):101--242,
+  2014.
+
+\bibitem{chowla1934congruence}
+Sarvadaman Chowla.
+\newblock Congruence properties of partitions.
+\newblock {\em Journal of the London Mathematical Society}, s1-9(4):247, 1934.
+
+\bibitem{dabholkar2012quantum}
+Atish Dabholkar, Sameer Murthy, and Don Zagier.
+\newblock Quantum black holes, wall crossing, and mock modular forms.
+\newblock Preprint, arXiv:1208.4074, 2012.
+
+\bibitem{deligne1974weil}
+Pierre Deligne.
+\newblock La conjecture de {W}eil: {I}.
+\newblock {\em Publications Math\'{e}matiques de l'IH\'{E}S}, 43:273--307,
+  1974.
+
+\bibitem{derickx2013computing}
+Maarten Derickx, Mark van Hoeij, and Jinxiang Zeng.
+\newblock Computing {G}alois representations and equations for modular curves
+  {$X_H(\ell)$}.
+\newblock Preprint, arXiv:1312.6819, 2013.
+
+\bibitem{dickson1927quaternary}
+Leonard~Eugene Dickson.
+\newblock Quaternary quadratic forms representing all integers.
+\newblock {\em American Journal of Mathematics}, 49(1):39--56, 1927.
+
+\bibitem{dyson1944guesses}
+Freeman~J. Dyson.
+\newblock Some guesses in the theory of partitions.
+\newblock {\em Eureka}, 8:10--15, 1944.
+
+\bibitem{erdos1940gaussian}
+Paul Erd\H{o}s and Mark Kac.
+\newblock The {G}aussian law of errors in the theory of additive number
+  theoretic functions.
+\newblock {\em American Journal of Mathematics}, 62:738--742, 1940.
+
+\bibitem{frye1988finding}
+Roger Frye.
+\newblock Finding $95800^4 + 217519^4 + 414560^4 = 422481^4$ on the
+  {C}onnection {M}achine.
+\newblock In {\em Proceedings of Supercomputing '88}, pages 106--116, 1988.
+
+\bibitem{griffin2019jensen}
+Michael Griffin, Ken Ono, Larry Rolen, and Don Zagier.
+\newblock {J}ensen polynomials for the {R}iemann zeta function and other
+  sequences.
+\newblock {\em Proceedings of the National Academy of Sciences of the U.S.A.},
+  116(23):11103--11110, 2019.
+
+\bibitem{hardy1940twelve}
+Godfrey~Harold Hardy.
+\newblock {\em Ramanujan: Twelve Lectures on Subjects Suggested by His Life and
+  Work}.
+\newblock Cambridge University Press, 1940.
+
+\bibitem{hardy1918asymptotic}
+Godfrey~Harold Hardy and Srinivasa Ramanujan.
+\newblock Asymptotic formulae in combinatory analysis.
+\newblock {\em Proceedings of the London Mathematical Society}, 17:75--115,
+  1918.
+
+\bibitem{hardy1927collected}
+Godfrey~Harold Hardy, P.~V. Seshu~Aiyar, and Bertram~Martin Wilson, editors.
+\newblock {\em Collected Papers of {S}rinivasa {R}amanujan}.
+\newblock Cambridge University Press, 1927.
+\newblock Reprinted AMS Chelsea Publishing with commentary by B. C. Berndt,
+  2000.
+
+\bibitem{huang2024ramanujan}
+Jiaoyang Huang, Theo McKenzie, and Horng-Tzer Yau.
+\newblock {R}amanujan property and edge universality of random regular graphs.
+\newblock Preprint, arXiv:2412.20263, 2024.
+
+\bibitem{kanigel1991infinity}
+Robert Kanigel.
+\newblock {\em The Man Who Knew Infinity: A Life of the Genius {R}amanujan}.
+\newblock Charles Scribner's Sons, 1991.
+
+\bibitem{lagarias2013euler}
+Jeffrey~C. Lagarias.
+\newblock {E}uler's constant: {E}uler's work and modern developments.
+\newblock {\em Bulletin of the American Mathematical Society}, 50(4):527--628,
+  2013.
+
+\bibitem{lander1966counterexample}
+Leon~J. Lander and Thomas~R. Parkin.
+\newblock Counterexample to {E}uler's conjecture on sums of like powers.
+\newblock {\em Bulletin of the American Mathematical Society}, 72(6):1079,
+  1966.
+
+\bibitem{lehmer1938series}
+Derrick~Henry Lehmer.
+\newblock On the series for the partition function.
+\newblock {\em Transactions of the American Mathematical Society}, 43:271--295,
+  1938.
+
+\bibitem{lehmer1947vanishing}
+Derrick~Henry Lehmer.
+\newblock The vanishing of {R}amanujan's function $\tau(n)$.
+\newblock {\em Duke Mathematical Journal}, 14(2):429--433, 1947.
+
+\bibitem{littlewood1914sur}
+John~Edensor Littlewood.
+\newblock Sur la distribution des nombres premiers.
+\newblock {\em Comptes Rendus de l'Acad\'{e}mie des Sciences}, 158:1869--1872,
+  1914.
+
+\bibitem{lps1988ramanujan}
+Alexander Lubotzky, Ralph Phillips, and Peter Sarnak.
+\newblock Ramanujan graphs.
+\newblock {\em Combinatorica}, 8:261--277, 1988.
+
+\bibitem{marcus2015interlacing}
+Adam~W. Marcus, Daniel~A. Spielman, and Nikhil Srivastava.
+\newblock Interlacing families {I}: Bipartite {R}amanujan graphs of all
+  degrees.
+\newblock {\em Annals of Mathematics}, 182(1):307--325, 2015.
+
+\bibitem{ono2000distribution}
+Ken Ono.
+\newblock Distribution of the partition function modulo $m$.
+\newblock {\em Annals of Mathematics}, 151(1):293--307, 2000.
+
+\bibitem{platt2021rh}
+David~J. Platt and Timothy~S. Trudgian.
+\newblock The {R}iemann hypothesis is true up to $3 \cdot 10^{12}$.
+\newblock {\em Bulletin of the London Mathematical Society}, 53(3):792--797,
+  2021.
+
+\bibitem{raayoni2021ramanujan}
+Gal Raayoni, Shahar Gottlieb, Yahel Manor, George Pisha, Yoav Harris, Uri
+  Mendlovic, Doron Haviv, Yaron Hadad, and Ido Kaminer.
+\newblock Generating conjectures on fundamental constants with the {R}amanujan
+  {M}achine.
+\newblock {\em Nature}, 590(7844):67--73, 2021.
+
+\bibitem{rademacher1937partition}
+Hans Rademacher.
+\newblock On the partition function $p(n)$.
+\newblock {\em Proceedings of the London Mathematical Society}, 43:241--254,
+  1937.
+
+\bibitem{ramanujan1911bernoulli}
+Srinivasa Ramanujan.
+\newblock Some properties of {B}ernoulli's numbers.
+\newblock {\em Journal of the Indian Mathematical Society}, 3:219--234, 1911.
+
+\bibitem{ramanujan1914modular}
+Srinivasa Ramanujan.
+\newblock Modular equations and approximations to $\pi$.
+\newblock {\em Quarterly Journal of Mathematics}, 45:350--372, 1914.
+
+\bibitem{ramanujan1915hcn}
+Srinivasa Ramanujan.
+\newblock Highly composite numbers.
+\newblock {\em Proceedings of the London Mathematical Society}, 14:347--409,
+  1915.
+
+\bibitem{ramanujan1916arithmetical}
+Srinivasa Ramanujan.
+\newblock On certain arithmetical functions.
+\newblock {\em Transactions of the Cambridge Philosophical Society},
+  22(9):159--184, 1916.
+
+\bibitem{ramanujan1918sums}
+Srinivasa Ramanujan.
+\newblock On certain trigonometrical sums and their applications in the theory
+  of numbers.
+\newblock {\em Transactions of the Cambridge Philosophical Society},
+  22(13):259--276, 1918.
+
+\bibitem{ramanujan1919partitions}
+Srinivasa Ramanujan.
+\newblock Some properties of $p(n)$, the number of partitions of $n$.
+\newblock {\em Proceedings of the Cambridge Philosophical Society},
+  19:207--210, 1919.
+
+\bibitem{ramanujan1997hcn2}
+Srinivasa Ramanujan.
+\newblock Highly composite numbers.
+\newblock {\em The Ramanujan Journal}, 1(2):119--153, 1997.
+\newblock Annotated and with a foreword by J.-L. Nicolas and G. Robin.
+
+\bibitem{rivoal2003catalan}
+Tanguy Rivoal and Wadim Zudilin.
+\newblock Diophantine properties of numbers related to {C}atalan's constant.
+\newblock {\em Mathematische Annalen}, 326(4):705--721, 2003.
+
+\bibitem{robin1984grandes}
+Guy Robin.
+\newblock Grandes valeurs de la fonction somme des diviseurs et hypoth\`{e}se
+  de {R}iemann.
+\newblock {\em Journal de Math\'{e}matiques Pures et Appliqu\'{e}es},
+  63(2):187--213, 1984.
+
+\bibitem{sondow2009ramanujan}
+Jonathan Sondow.
+\newblock Ramanujan primes and {B}ertrand's postulate.
+\newblock {\em American Mathematical Monthly}, 116:630--635, 2009.
+
+\bibitem{turan1934hardy}
+P\'{a}l Tur\'{a}n.
+\newblock On a theorem of {H}ardy and {R}amanujan.
+\newblock {\em Journal of the London Mathematical Society}, s1-9:274--276,
+  1934.
+
+\bibitem{vaidyanathan2014ramanujan}
+P.~P. Vaidyanathan.
+\newblock Ramanujan sums in the context of signal processing---{P}art {I}:
+  Fundamentals.
+\newblock {\em IEEE Transactions on Signal Processing}, 62(16):4145--4157,
+  2014.
+
+\bibitem{wagstaff1981bernoulli}
+Samuel~S. Wagstaff, Jr.
+\newblock Ramanujan's paper on {B}ernoulli numbers.
+\newblock {\em Journal of the Indian Mathematical Society}, 45:49--65, 1981.
+
+\bibitem{watson1936final}
+George~Neville Watson.
+\newblock The final problem: An account of the mock theta functions.
+\newblock {\em Journal of the London Mathematical Society}, s1-11:55--80, 1936.
+
+\bibitem{watson1938ramanujan}
+George~Neville Watson.
+\newblock Ramanujans {V}ermutung \"{u}ber {Z}erf\"{a}llungsanzahlen.
+\newblock {\em Journal f\"{u}r die reine und angewandte Mathematik},
+  179:97--128, 1938.
+
+\bibitem{wheeler2005ddc}
+David~A. Wheeler.
+\newblock Countering trusting trust through diverse double-compiling.
+\newblock In {\em Proceedings of the 21st Annual Computer Security Applications
+  Conference (ACSAC)}, 2005.
+
+\bibitem{winquist1969elementary}
+Lasse Winquist.
+\newblock An elementary proof of $p(11m+6) \equiv 0 \pmod{11}$.
+\newblock {\em Journal of Combinatorial Theory}, 6:56--59, 1969.
+
+\bibitem{zagier2010quantum}
+Don Zagier.
+\newblock Quantum modular forms.
+\newblock In {\em Quanta of Maths: Conference in Honor of {A}lain {C}onnes},
+  volume~11 of {\em Clay Mathematics Proceedings}, pages 659--675. American
+  Mathematical Society, 2010.
+
+\bibitem{zwegers2002mock}
+Sander~P. Zwegers.
+\newblock {\em Mock Theta Functions}.
+\newblock PhD thesis, Universiteit Utrecht, 2002.
+
+\end{thebibliography}

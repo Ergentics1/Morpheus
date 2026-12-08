@@ -5,41 +5,43 @@
 \usepackage{amsmath}
 \begin{document}
 \begin{tikzpicture}[
-  box/.style={draw, rounded corners=2pt, thick, align=center, minimum height=0.85cm, font=\scriptsize},
-  plane/.style={box, fill=blue!8, draw=blue!65!black, minimum width=2.2cm},
-  seam/.style={box, fill=green!10, draw=green!55!black, minimum width=4.6cm},
-  err/.style={box, fill=red!8, draw=red!65!black, minimum width=2.2cm}
+  box/.style={draw, rounded corners=3pt, thick, align=center, inner xsep=5pt, inner ysep=4pt, minimum height=0.95cm, font=\scriptsize},
+  plane/.style={box, fill=blue!7, draw=blue!65!black, minimum width=2.75cm},
+  seam/.style={box, fill=green!9, draw=green!55!black, minimum width=5.9cm},
+  err/.style={box, fill=red!7, draw=red!65!black, minimum width=2.75cm}
 ]
   % Top title
-  \node[font=\small\bfseries] at (5.6, 3.6) {Paper \#16 Five-Plane Verification \& Errata Quarantine Architecture};
+  \node[font=\small\bfseries] at (6.2, 3.75) {Multi-Language Verification \& Historical Errata Architecture};
 
-  % 5 Verification Planes
-  \node[plane] (py) at (1.1, 2.4) {\textbf{Python 3.12}\\9/9 Gates\\(\texttt{D1--D7+R1+P1})};
-  \node[plane] (rs) at (3.6, 2.4) {\textbf{Rust Ed.\ 2024}\\0 Crates, 7/7 Suites\\(\texttt{forbid(unsafe)})};
-  \node[plane] (cpp) at (6.1, 2.4) {\textbf{C++20 FENV}\\g++ \& clang++\\0 Banned ELF Syms};
-  \node[plane] (lean) at (8.6, 2.4) {\textbf{Lean 4.36.0}\\Zero-Mathlib\\0 \texttt{sorryAx}};
-  \node[plane] (mph) at (11.1, 2.4) {\textbf{Morpheus \texttt{.mph}}\\L3\_Kernel\\16 Certs};
+  % 5 Verification Planes (3.1cm pitch -> 0.35cm clean gap)
+  \node[plane] (py)   at (0.0,  2.45) {\textbf{Python 3.12}\\Exact Rational\\\& Integer Suites};
+  \node[plane] (rs)   at (3.1,  2.45) {\textbf{Rust Ed.\ 2024}\\Zero-Crate\\Arithmetic Suite};
+  \node[plane] (cpp)  at (6.2,  2.45) {\textbf{C++20 Interval}\\Outward-Rounded\\Hardware Bounds};
+  \node[plane] (lean) at (9.3,  2.45) {\textbf{Mathlib4 v4.36.0}\\16/16 Universal\\3-Kernel Verified};
+  \node[plane] (mph)  at (12.4, 2.45) {\textbf{LCF Proof Kernel}\\16 Constructive\\Certificates};
 
-  % Bit-exact SplitMix64 Seam
-  \node[seam] (sm) at (3.6, 1.0) {\textbf{Bit-Exact \texttt{SplitMix64} Seam Parity}\\ \texttt{xor=0xe79e971501152376} \;|\; \texttt{fnv=0x7bc4ce873268a76f}};
-  \node[seam, fill=purple!8, draw=purple!65!black] (kf) at (9.6, 1.0) {\textbf{Kernel-Checked Proof Certificates}\\ Universal \texttt{Int} + Pentagonal + \texttt{ERR-RAM-02..05}};
+  % Cross-Language & Kernel Seams (centers 3.0 and 9.4 -> 0.5cm clean gap)
+  \node[seam] (sm) at (2.95, 1.0) {\textbf{Cross-Language Numerical Agreement}\\Exact $\tau(n)$, $p(n)$, $c_q(n)$ Parseval \& $1/\pi$ Bounds};
+  \node[seam, fill=purple!7, draw=purple!65!black] (kf) at (9.45, 1.0) {\textbf{Universally Quantified Formal Proofs}\\Quaternions, 5-Adic Descent, $c_q(n)$, LPS \& HCN};
 
-  \draw[->, thick, blue!65!black] (py.south) -- (sm.north west);
-  \draw[->, thick, blue!65!black] (rs.south) -- (sm.north);
-  \draw[->, thick, blue!65!black] (cpp.south) -- (sm.north east);
-  \draw[->, thick, purple!65!black] (lean.south) -- (kf.north west);
-  \draw[->, thick, purple!65!black] (mph.south) -- (kf.north east);
+  \draw[->, thick, blue!65!black]   (py.south)   -- ([xshift=-1.4cm]sm.north);
+  \draw[->, thick, blue!65!black]   (rs.south)   -- (sm.north);
+  \draw[->, thick, blue!65!black]   (cpp.south)  -- ([xshift=1.6cm]sm.north);
+  \draw[->, thick, purple!65!black] (lean.south) -- ([xshift=-0.2cm]kf.north);
+  \draw[->, thick, purple!65!black] (mph.south)  -- ([xshift=1.5cm]kf.north);
 
-  % 5 Quarantined Errata
-  \node[err] (e1) at (1.1, -0.4) {\textbf{ERR-RAM-01}\\$\pi(x)-\operatorname{li}(x)$\\Littlewood 1914};
-  \node[err] (e2) at (3.6, -0.4) {\textbf{ERR-RAM-02}\\$174611=283\cdot 617$\\Composite $B_{20}$};
-  \node[err] (e3) at (6.1, -0.4) {\textbf{ERR-RAM-03}\\$(1,2,5,5)$\\Omits $15$};
-  \node[err] (e4) at (8.6, -0.4) {\textbf{ERR-RAM-04}\\$p(243)\equiv 245$\\$\pmod{343}$};
-  \node[err] (e5) at (11.1, -0.4) {\textbf{ERR-RAM-05}\\Euler $k=4,5$\\Frye \& LPS};
+  % 5 Historical Errata (3.1cm pitch -> 0.35cm clean gap)
+  \node[err] (e1) at (0.0,  -0.45) {\textbf{ERR-RAM-01}\\$\pi(x)-\operatorname{li}(x)$\\Littlewood 1914};
+  \node[err] (e2) at (3.1,  -0.45) {\textbf{ERR-RAM-02}\\$174611=283\cdot 617$\\Composite $B_{20}$};
+  \node[err] (e3) at (6.2,  -0.45) {\textbf{ERR-RAM-03}\\$(1,2,5,5)$\\Omits $15$};
+  \node[err] (e4) at (9.3,  -0.45) {\textbf{ERR-RAM-04}\\$p(243)\equiv 245$\\$\pmod{343}$};
+  \node[err] (e5) at (12.4, -0.45) {\textbf{ERR-RAM-05}\\Circle-Method Tail\\Lehmer--Rademacher};
 
-  \draw[->, thick, gray!70!black] (sm.south) -- (e2.north);
-  \draw[->, thick, gray!70!black] (sm.south) -- (e3.north);
-  \draw[->, thick, gray!70!black] (kf.south) -- (e4.north);
-  \draw[->, thick, gray!70!black] (kf.south) -- (e5.north);
+  \draw[->, thick, gray!70!black] ([xshift=-1.4cm]sm.south) -- (e1.north);
+  \draw[->, thick, gray!70!black] (sm.south)                -- (e2.north);
+  \draw[->, thick, gray!70!black] ([xshift=1.4cm]sm.south)  -- (e3.north);
+  \draw[->, thick, gray!70!black] ([xshift=-1.2cm]kf.south) -- (e3.north);
+  \draw[->, thick, gray!70!black] (kf.south)                -- (e4.north);
+  \draw[->, thick, gray!70!black] ([xshift=1.4cm]kf.south)  -- (e5.north);
 \end{tikzpicture}
 \end{document}
