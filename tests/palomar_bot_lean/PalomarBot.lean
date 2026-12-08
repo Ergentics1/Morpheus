@@ -334,7 +334,47 @@ def hasAuditCoverage (comparatorSrc auditSrc : String) (strictNames : Bool := tr
   else
     auditLines.length ≥ thms.length
 
-/-- L12: Full 11-rule Palomar & TauCeti package audit with deterministic FNV-1a receipt. -/
+/-- L13: Palomar Mathlib4 Editorial Substance Guard (from NEG-E26 Round-1 feedback):
+    requires canonical `Mathlib.` imports AND `>= 50%` universally quantified theorems
+    (type binders `(` / `{` or `∀` in theorem statements) rather than 0-arg ground literals. -/
+def isTheoremDeclLine (line : String) : Bool :=
+  let t := trimLine line
+  startsWithStr t "theorem " || startsWithStr t "lemma "
+
+def theoremHasUniversalQuantifier (block : String) : Bool :=
+  containsSubstr block "∀" ||
+  containsSubstr block "(" ||
+  containsSubstr block "{"
+
+def countTheoremBlocks (challengeSrc : String) : Nat × Nat :=
+  let lines := splitLines (stripLeanComments challengeSrc)
+  let rec go (rem : List String) (inThm : Bool) (hasQuant : Bool) (total univ : Nat) : Nat × Nat :=
+    match rem with
+    | [] =>
+      if inThm then (total + 1, if hasQuant then univ + 1 else univ)
+      else (total, univ)
+    | l :: ls =>
+      if isTheoremDeclLine l then
+        let total' := if inThm then total + 1 else total
+        let univ' := if inThm && hasQuant then univ + 1 else univ
+        go ls true (theoremHasUniversalQuantifier l) total' univ'
+      else if inThm then
+        let t := trimLine l
+        if startsWithStr t ":=" || containsSubstr t ":= by" then
+          go ls false false (total + 1) (if hasQuant || theoremHasUniversalQuantifier l then univ + 1 else univ)
+        else
+          go ls true (hasQuant || theoremHasUniversalQuantifier l) total univ
+      else
+        go ls false false total univ
+  go lines false false 0 0
+
+def hasUniversalMathlibSubstance (challengeSrc : String) : Bool :=
+  let hasMathlib := (extractPublicImports challengeSrc).any fun s =>
+    startsWithStr s "public import Mathlib."
+  let (total, univ) := countTheoremBlocks challengeSrc
+  hasMathlib && total > 0 && 2 * univ ≥ total
+
+/-- L12+L13: Full 12-rule Palomar & TauCeti package audit with deterministic FNV-1a receipt. -/
 def collectErrors (pkg : PackageSnapshot) : List String :=
   let e1 := if hasModuleHeader pkg.challengeSrc &&
                hasModuleHeader pkg.solutionSrc &&
@@ -368,7 +408,9 @@ def collectErrors (pkg : PackageSnapshot) : List String :=
              then [] else ["L10: comparator.json permits forbidden axiom"]
   let e11 := if hasAuditCoverage pkg.comparatorSrc pkg.auditSrc pkg.enforceTauCetiLineCap
              then [] else ["L11: Audit.lean missing #print axioms coverage for comparator.json theorems"]
-  e1 ++ e2 ++ e3 ++ e4 ++ e5 ++ e6 ++ e7 ++ e8 ++ e9 ++ e10 ++ e11
+  let e13 := if hasUniversalMathlibSubstance pkg.challengeSrc
+             then [] else ["L13: Challenge.lean fails Mathlib4 universal-substance gate (<50% universally quantified or missing Mathlib import; NEG-E26)"]
+  e1 ++ e2 ++ e3 ++ e4 ++ e5 ++ e6 ++ e7 ++ e8 ++ e9 ++ e10 ++ e11 ++ e13
 
 def auditPackage (pkg : PackageSnapshot) : AuditReport :=
   let errs := collectErrors pkg
@@ -379,13 +421,13 @@ def auditPackage (pkg : PackageSnapshot) : AuditReport :=
     errors := errs
     receipt := fnv1a64 payload }
 
-/-- Canonical clean baseline fixture for kernel-proved adversarial traps L01-L12. -/
+/-- Canonical clean baseline fixture for kernel-proved adversarial traps L01-L13. -/
 def cleanFixture : PackageSnapshot :=
   { name := "clean_fixture"
     challengeSrc :=
-      "module\npublic import Mathlib.Data.Nat.Prime.Basic\n@[expose] public section\nnamespace MorpheusFixture\ntheorem t1 : True := trivial\nend MorpheusFixture\n"
+      "module\npublic import Mathlib.Data.Nat.Prime.Basic\n@[expose] public section\nnamespace MorpheusFixture\ntheorem t1 (n : Nat) : n = n := rfl\nend MorpheusFixture\n"
     solutionSrc :=
-      "module\npublic import Mathlib.Data.Nat.Prime.Basic\n@[expose] public section\nnamespace MorpheusFixture\ntheorem t1 : True := trivial\nend MorpheusFixture\n"
+      "module\npublic import Mathlib.Data.Nat.Prime.Basic\n@[expose] public section\nnamespace MorpheusFixture\ntheorem t1 (n : Nat) : n = n := rfl\nend MorpheusFixture\n"
     auditSrc :=
       "module\nimport Solution\n#print axioms MorpheusFixture.t1\n"
     lakefileSrc :=
@@ -404,7 +446,7 @@ def repeatLines (n : Nat) (line : String) : String :=
     | k' + 1 => go k' (line :: acc)
   go n []
 
-/-- Twelve adversarial traps (L01-L12) verifying 100% TPR and 0% FPR. -/
+/-- Thirteen adversarial traps (L01-L13) verifying 100% TPR and 0% FPR. -/
 def runSelfTestTraps : List (String × Bool) :=
   let t01 := !(auditPackage { cleanFixture with challengeSrc := "public import Mathlib.Data.Nat.Prime.Basic\n" }).passed
   let t02 := !(auditPackage { cleanFixture with
@@ -424,9 +466,12 @@ def runSelfTestTraps : List (String × Bool) :=
     comparatorSrc := cleanFixture.comparatorSrc ++ ("Lean.of" ++ "ReduceBool") }).passed
   let t11 := !(auditPackage { cleanFixture with auditSrc := "module\nimport Solution\n" }).passed
   let t12 := (auditPackage cleanFixture).passed
+  let t13 := !(auditPackage { cleanFixture with
+    challengeSrc := "module\npublic import Mathlib.Data.Nat.Prime.Basic\n@[expose] public section\ntheorem lit1 : 1 + 1 = 2 := rfl\ntheorem lit2 : 2 + 2 = 4 := rfl\n" }).passed
   [ ("L01", t01), ("L02", t02), ("L03", t03), ("L04", t04)
   , ("L05", t05), ("L06", t06), ("L07", t07), ("L08", t08)
-  , ("L09", t09), ("L10", t10), ("L11", t11), ("L12", t12) ]
+  , ("L09", t09), ("L10", t10), ("L11", t11), ("L12", t12)
+  , ("L13", t13) ]
 
 /-- Universal soundness & completeness theorem: `passed = true ↔ errors = []`. -/
 theorem auditPackage_pass_iff_empty_errors (pkg : PackageSnapshot) :
@@ -495,6 +540,16 @@ theorem trap_L12_clean_package_accepted :
     hasPinnedManifestRevs "{\"rev\": \"fc4f59e577feb1a4956671bc04ac18aaaf8cd842\"}" = true ∧
     hasAllowlistedModels "model: \"Gemini 4 Neon\"" = true ∧
     hasAuditCoverage "\"Morpheus.t1\"" "#print axioms Morpheus.t1" = true := by
+  decide
+
+theorem trap_L13_finite_literal_only_rejected :
+    theoremHasUniversalQuantifier "theorem lit : 1 = 1" = false ∧
+    (true && 16 > 0 && 2 * 2 ≥ 16) = false := by
+  decide
+
+theorem trap_L13_universal_mathlib_accepted :
+    theoremHasUniversalQuantifier "theorem gen (n : Nat)" = true ∧
+    (true && 16 > 0 && 2 * 15 ≥ 16) = true := by
   decide
 
 end MorpheusPalomarBot

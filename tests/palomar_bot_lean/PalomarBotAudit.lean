@@ -23,3 +23,5 @@ and zero `Lean.ofReduceBool`.
 #print axioms MorpheusPalomarBot.trap_L10_forbidden_axiom_rejected
 #print axioms MorpheusPalomarBot.trap_L11_missing_audit_axiom_rejected
 #print axioms MorpheusPalomarBot.trap_L12_clean_package_accepted
+#print axioms MorpheusPalomarBot.trap_L13_finite_literal_only_rejected
+#print axioms MorpheusPalomarBot.trap_L13_universal_mathlib_accepted
