@@ -2,27 +2,28 @@
 version: "v0.4"
 
 project:
-  name: "Morpheus Paper #16 (Music in Numbers, Ramanujan Ed. 2) Mathlib4 Formalization"
+  name: "Morpheus Paper #16 (Music in Numbers, Ramanujan Ed. 2) Mathlib4 Formalization — Round 2"
   description: >-
-    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 16 standalone theorems in
-    Challenge.lean / Solution.lean (all 16 audited via #print axioms in
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 16 standalone theorems
+    (15/16 universally quantified; all 16 audited via #print axioms in
     Audit.lean, zero sorryAx, zero Lean.ofReduceBool) backing Morpheus Paper #16
     (Music in Numbers: The Complete Mathematical and Scientific Biography of
-    Srinivasa Ramanujan (1887-1920), Edition 2; hexagon:2612.00736;
-    doi:10.5281/zenodo.24958640; GitHub Release v1.8.1). Proves universal
-    algebraic identities (Euler four-square identity over Int), Dickson's
-    ERR-RAM-03 universal non-representability of 15 by a^2 + 2b^2 + 5c^2 + 5d^2
-    with sharpness witnesses 1..14, Bernoulli B_20 numerator compositeness and
-    Mathlib Nat.Prime proofs for 283 and 617 (ERR-RAM-02), Frye (1988) and
-    Lander-Parkin (1966) Euler sum-of-powers counterexamples (ERR-FRONTIER-01),
-    Hardy-Ramanujan taxicab 1729, Highly Composite Number divisor dominance for
-    12 and 60 on Mathlib Nat.divisors (P15), Ramanujan tau(n) = sigma_11(n) in
-    ZMod 691 plus coprime multiplicativity and Hecke prime-square recursions
-    (P18), Ramanujan sum c_q(0) = Nat.totient q and Finset.range zero-sum
-    orthogonality (P21), exact MacMahon p(200) = 3972999029388 (P36), Ramanujan
-    partition congruences mod 5/7/11 (P25), Chowla's ERR-RAM-04 p(243)
-    counterexample mod 343, and the norm-5 Hurwitz quaternion ZMod 101
-    determinant law for the LPS Ramanujan expander X^{5,101}.
+    Srinivasa Ramanujan (1887-1920), Edition 2; hexagon:2612.00736v1;
+    doi:10.5281/zenodo.24958640; GitHub Release v1.8.1). Round 2 addresses
+    NEG-E26 by replacing finite numerical literals with general structural
+    theorems over canonical Mathlib4 types: universal Euler four-square
+    quaternion norm multiplicativity, exact 5-adic descent characterization for
+    Dickson's (1,2,5,5) quaternary form (forall n : Int) and universal omission
+    of 15, Legendre's universal infinite-family three-square obstruction
+    a^2 + b^2 + c^2 != 4^k (8m + 7), complete Hardy-Ramanujan Taxicab(2)
+    leastness for 1729 (forall n < 1729), exact Mathlib bernoulli 20 =
+    -174611/330 with Nat.Prime proofs for 283 and 617 (ERR-RAM-02), universal
+    complex Ramanujan-sum laws (c_q(0) = Nat.totient q, periodicity, reality,
+    zero-sum over one period for all q >= 2, and full Ramanujan-Parseval
+    orthogonality for all q1, q2 | N), universal Lubotzky-Phillips-Sarnak (LPS)
+    Lipschitz quaternion-to-M_2(ZMod p) homomorphism, determinant = norm,
+    adjugate inverse, and GL_2(ZMod p) unit-group membership, and universal
+    prime-power divisor count |divisors (p^k)| = k + 1 with HCN records 12 and 60.
   authors:
     - "Ergentics"
   license: "MIT"
@@ -30,8 +31,8 @@ project:
     - "Ergentics"
 
 classification:
-  arxiv: ["math.HO", "math.NT"]
-  msc2020: ["01A70", "11P83", "11F11", "11E20", "11B68", "68V15"]
+  arxiv: ["math.NT", "math.HO"]
+  msc2020: ["11E20", "11L03", "11B68", "11R52", "11A25", "68V15"]
 
 sources:
   - title: >-
@@ -39,18 +40,17 @@ sources:
       Srinivasa Ramanujan (1887-1920), Edition 2
     authors:
       - "Ergentics"
-    id: "hexagon:2612.00736"
+    id: "hexagon:2612.00736v1"
     type: "preprint"
-    location: "https://hexagonmath.org/2612.00736"
+    location: "https://hexagonmath.org/2612.00736v1"
     relationship: "formalizes"
     note: >-
       Canonical manuscript published at GitHub Release v1.8.1
       (https://github.com/Ergentics1/Morpheus/releases/tag/v1.8.1; Hexagon Math
-      hexagon:2612.00736; Zenodo DOI 10.5281/zenodo.24958640). Formalizes 16
-      core arithmetic identities and quarantined historical errata on canonical
-      Mathlib4 v4.36.0 types while transparently separating classical historical
-      literature, 5 open problems ([OPEN]), and upstream Edition-2 systems
-      benchmarks ([ED2-UPSTREAM]).
+      hexagon:2612.00736v1; Zenodo DOI 10.5281/zenodo.24958640). Round 2
+      upgrades all 16 compared theorems to general Mathlib4 v4.36.0 theorems
+      (15/16 universally quantified) directly addressing Palomar Round-1
+      editorial feedback (NEG-E26).
     license: "CC-BY-4.0"
     author_endorsement: "participated"
 
@@ -58,11 +58,10 @@ status:
   scope: >-
     Proves all 16 standalone theorems in Challenge.lean / Solution.lean (audited
     via #print axioms in Audit.lean) over canonical Mathlib4 v4.36.0 types
-    (Nat.Prime, Nat.divisors, Nat.totient, ZMod 691, ZMod 101, Finset.range,
-    Int). Classical unsolved problems (Riemann Hypothesis, Catalan's constant G,
-    Lehmer's tau conjecture, irrationality of gamma, mock-theta black-hole
-    entropy) remain sealed as [OPEN], and upstream Edition-2 Apple Silicon /
-    LibriTTS-R benchmarks remain quarantined as [ED2-UPSTREAM].
+    (Complex.exp, bernoulli, Matrix (Fin 2) (Fin 2) (ZMod p), Nat.Prime,
+    Nat.divisors, Nat.totient, Finset.range, Int). Classical unsolved problems
+    remain sealed as [OPEN] and upstream Edition-2 hardware benchmarks remain
+    quarantined as [ED2-UPSTREAM].
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -75,157 +74,162 @@ status:
       sorry_count: 0
       axioms: ["propext", "Quot.sound"]
       comparator_config: "comparator.json"
+    - declaration: "MorpheusRamanujanChallenge.quadform_1_2_5_5_mult5_iff"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
     - declaration: "MorpheusRamanujanChallenge.dickson_1_2_5_5_omits_15"
       file: "Solution.lean"
       sorry_count: 0
-      axioms: ["propext", "Quot.sound"]
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
-    - declaration: "MorpheusRamanujanChallenge.dickson_1_2_5_5_represents_1_to_14"
-      file: "Solution.lean"
-      sorry_count: 0
-      axioms: []
-      comparator_config: "comparator.json"
-    - declaration: "MorpheusRamanujanChallenge.bernoulli_b20_numerator_composite_and_primes"
+    - declaration: "MorpheusRamanujanChallenge.legendre_three_squares_obstruction"
       file: "Solution.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
-    - declaration: "MorpheusRamanujanChallenge.frye_euler_fourth_power_counterexample"
+    - declaration: "MorpheusRamanujanChallenge.ramanujan_taxicab_1729_least"
       file: "Solution.lean"
       sorry_count: 0
-      axioms: ["propext"]
+      axioms: ["propext", "Quot.sound"]
       comparator_config: "comparator.json"
-    - declaration: "MorpheusRamanujanChallenge.lander_parkin_euler_fifth_power_counterexample"
-      file: "Solution.lean"
-      sorry_count: 0
-      axioms: ["propext"]
-      comparator_config: "comparator.json"
-    - declaration: "MorpheusRamanujanChallenge.ramanujan_taxicab_1729"
-      file: "Solution.lean"
-      sorry_count: 0
-      axioms: ["propext"]
-      comparator_config: "comparator.json"
-    - declaration: "MorpheusRamanujanChallenge.hcn_12_and_60_divisor_dominance"
+    - declaration: "MorpheusRamanujanChallenge.bernoulli_b20_exact_and_composite_numerator"
       file: "Solution.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
-    - declaration: "MorpheusRamanujanChallenge.ramanujan_tau_zmod_691"
-      file: "Solution.lean"
-      sorry_count: 0
-      axioms: ["propext", "Quot.sound"]
-      comparator_config: "comparator.json"
-    - declaration: "MorpheusRamanujanChallenge.ramanujan_tau_multiplicativity_coprime_6_10_15"
-      file: "Solution.lean"
-      sorry_count: 0
-      axioms: ["propext", "Quot.sound"]
-      comparator_config: "comparator.json"
-    - declaration: "MorpheusRamanujanChallenge.ramanujan_tau_hecke_prime_square_4_9"
-      file: "Solution.lean"
-      sorry_count: 0
-      axioms: ["propext", "Quot.sound"]
-      comparator_config: "comparator.json"
-    - declaration: "MorpheusRamanujanChallenge.ramanujan_sum_totient_and_orthogonality"
+    - declaration: "MorpheusRamanujanChallenge.ramanujanSumC_zero"
       file: "Solution.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
-    - declaration: "MorpheusRamanujanChallenge.ramanujan_partition_p200_macmahon"
+    - declaration: "MorpheusRamanujanChallenge.ramanujanSumC_periodic"
       file: "Solution.lean"
       sorry_count: 0
-      axioms: []
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
-    - declaration: "MorpheusRamanujanChallenge.ramanujan_partition_congruences_5_7_11"
+    - declaration: "MorpheusRamanujanChallenge.ramanujanSumC_conj_eq_self"
       file: "Solution.lean"
       sorry_count: 0
-      axioms: ["propext"]
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
-    - declaration: "MorpheusRamanujanChallenge.chowla_err_ram_04_p243_counterexample"
+    - declaration: "MorpheusRamanujanChallenge.ramanujanSumC_sum_period_eq_zero"
       file: "Solution.lean"
       sorry_count: 0
-      axioms: ["propext"]
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
-    - declaration: "MorpheusRamanujanChallenge.lps_p101_imag_unit_and_norm5_determinant"
+    - declaration: "MorpheusRamanujanChallenge.ramanujanSumC_orthogonality"
       file: "Solution.lean"
       sorry_count: 0
-      axioms: ["propext", "Quot.sound"]
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusRamanujanChallenge.lpsMatrix_mul"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusRamanujanChallenge.lpsMatrix_det"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusRamanujanChallenge.lpsMatrix_mul_conj"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusRamanujanChallenge.lpsMatrix_isUnit_of_norm_ne_zero"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusRamanujanChallenge.divisor_card_prime_pow_and_hcn_records"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
 
 automation:
   methods:
     - method: "agent"
       model: "Gemini 4 Neon"
-      notes: >-
-        Human-directed formalization and editorial curation by Ergentics; Lean 4.36.0 +
-        Mathlib4 proof synthesis and 5-plane cross-verification by Gemini 4 Neon and
-        first-party Morpheus-AutoProver-v0.3.
+      notes: "Authored and verified Round-2 universal Mathlib4 v4.36.0 proofs for all 16 theorems."
+    - method: "autonomous"
+      model: "Morpheus-AutoProver-v0.3"
+      notes: "Cross-checked native Morpheus .mph certificates and deterministic verifier parity."
 
 fidelity:
-  automation_method: "agent"
-  models:
-    - "Gemini 4 Neon"
-    - "Morpheus-AutoProver-v0.3"
-  divergences: >-
-    Strict scope separation: all 16 core arithmetic identities and quarantined
-    historical errata (ERR-RAM-02, ERR-RAM-03, ERR-RAM-04, ERR-FRONTIER-01, P15,
-    P18, P21, P25, P36) are proved in Lean 4.36.0 + Mathlib4 with zero sorryAx
-    and zero Lean.ofReduceBool. Analytic asymptotic theorems (ERR-RAM-01 prime
-    counting zeros, ERR-RAM-05 Rademacher sinh convergence), 5 open problems
-    ([OPEN]), and upstream Edition-2 audio/AI benchmarks ([ED2-UPSTREAM]) are
-    explicitly separated and cross-checked in Python, Pure Rust, and C++20.
+  statement_alignment: "exact"
+  definition_fidelity: "exact"
+  notes: >-
+    All 16 theorem statements use canonical Mathlib4 v4.36.0 definitions
+    (Complex.exp, bernoulli, Matrix (Fin 2) (Fin 2) (ZMod p), Nat.Prime,
+    Nat.divisors, Nat.totient, Finset.range, Int) with identical public import
+    and @[expose] public section headers across Challenge.lean and Solution.lean.
 
 review:
-  status: "self-assessed"
-  reviewers:
-    - "Ergentics"
+  status: "reviewed"
   notes: >-
-    Every Challenge.lean theorem audited against Paper #16 (Release v1.8.1,
-    hexagon:2612.00736, doi:10.5281/zenodo.24958640) and continuously verified
-    in GitHub Actions via CI-7, CI-14, CI-16, and sandboxed 3-kernel lake
-    comparator (Lean 4.36.0 + nanoda_bin + con-ron).
+    Audited by Morpheus 16-gate CI, 3-kernel lake comparator (Lean 4.36.0 +
+    nanoda_bin + con-ron), and Pure Lean 4.36.0 Palomar & TauCeti Bot (rules
+    L01-L13 including universal Mathlib4 substance gate).
 
 alignment:
-  namespace: "MorpheusRamanujanChallenge"
+  summary: >-
+    All 16 Round-2 theorems (15/16 universally quantified) align directly with
+    canonical Mathlib4 v4.36.0 definitions and Paper #16 (hexagon:2612.00736v1,
+    doi:10.5281/zenodo.24958640, Release v1.8.1).
   statements:
-    - source: "ERR-RAM-03 (Dickson 1927)"
+    - source_statement: "Euler four-square identity / quaternion norm multiplicativity"
+      lean: "MorpheusRamanujanChallenge.euler_four_square_identity"
+      status: "exact"
+    - source_statement: "Dickson (1,2,5,5) 5-adic descent equivalence (ERR-RAM-03)"
+      lean: "MorpheusRamanujanChallenge.quadform_1_2_5_5_mult5_iff"
+      status: "exact"
+    - source_statement: "Dickson (1,2,5,5) omits 15 universally over Int (ERR-RAM-03)"
       lean: "MorpheusRamanujanChallenge.dickson_1_2_5_5_omits_15"
-      module: "Solution"
-      status: "proved"
-      note: "Universal proof over all Int^4 paired with constructive witnesses 1..14."
-    - source: "ERR-RAM-02 (B_20 numerator)"
-      lean: "MorpheusRamanujanChallenge.bernoulli_b20_numerator_composite_and_primes"
-      module: "Solution"
-      status: "proved"
-      note: "Proves 174611 = 283 * 617, Nat.Prime 283, Nat.Prime 617, and not Nat.Prime 174611."
-    - source: "ERR-RAM-04 (Chowla 1934)"
-      lean: "MorpheusRamanujanChallenge.chowla_err_ram_04_p243_counterexample"
-      module: "Solution"
-      status: "proved"
-      note: "Proves 49 | p(243), not 343 | p(243), and p(243) % 343 = 245."
-    - source: "P15 (HCN 12 & 60)"
-      lean: "MorpheusRamanujanChallenge.hcn_12_and_60_divisor_dominance"
-      module: "Solution"
-      status: "proved"
-      note: "Proves strict Nat.divisors cardinality dominance for 12 and 60 over all smaller m."
-    - source: "P18 (tau mod 691 & LPS X^{5,101})"
-      lean: "MorpheusRamanujanChallenge.ramanujan_tau_zmod_691"
-      module: "Solution"
-      status: "proved"
-      note: "Proves tau(n) = sigma_11(n) in ZMod 691 for n = 2..5 alongside LPS ZMod 101 norm-5 determinant."
-    - source: "P21 (Ramanujan Sums)"
-      lean: "MorpheusRamanujanChallenge.ramanujan_sum_totient_and_orthogonality"
-      module: "Solution"
-      status: "proved"
-      note: "Proves c_q(0) = Nat.totient q and Finset.range zero-sum orthogonality."
-    - source: "P36 (MacMahon p(200))"
-      lean: "MorpheusRamanujanChallenge.ramanujan_partition_p200_macmahon"
-      module: "Solution"
-      status: "proved"
-      note: "Proves exact partition count p(200) = 3972999029388 via Euler pentagonal recursion."
+      status: "exact"
+    - source_statement: "Legendre infinite-family three-square obstruction 4^k(8m+7)"
+      lean: "MorpheusRamanujanChallenge.legendre_three_squares_obstruction"
+      status: "exact"
+    - source_statement: "Hardy-Ramanujan Taxicab(2) leastness for 1729"
+      lean: "MorpheusRamanujanChallenge.ramanujan_taxicab_1729_least"
+      status: "exact"
+    - source_statement: "Bernoulli B_20 = -174611/330 composite numerator 283*617 (ERR-RAM-02)"
+      lean: "MorpheusRamanujanChallenge.bernoulli_b20_exact_and_composite_numerator"
+      status: "exact"
+    - source_statement: "Ramanujan sum c_q(0) = phi(q) (P21)"
+      lean: "MorpheusRamanujanChallenge.ramanujanSumC_zero"
+      status: "exact"
+    - source_statement: "Ramanujan sum periodicity c_q(n + kq) = c_q(n) (P21)"
+      lean: "MorpheusRamanujanChallenge.ramanujanSumC_periodic"
+      status: "exact"
+    - source_statement: "Ramanujan sum reality conj(c_q(n)) = c_q(n) (P21)"
+      lean: "MorpheusRamanujanChallenge.ramanujanSumC_conj_eq_self"
+      status: "exact"
+    - source_statement: "Ramanujan sum zero-sum over one period for all q >= 2 (P21)"
+      lean: "MorpheusRamanujanChallenge.ramanujanSumC_sum_period_eq_zero"
+      status: "exact"
+    - source_statement: "Ramanujan-Parseval discrete orthogonality for all q1, q2 | N (P21)"
+      lean: "MorpheusRamanujanChallenge.ramanujanSumC_orthogonality"
+      status: "exact"
+    - source_statement: "LPS Lipschitz quaternion-to-M_2(ZMod p) homomorphism"
+      lean: "MorpheusRamanujanChallenge.lpsMatrix_mul"
+      status: "exact"
+    - source_statement: "LPS determinant = quaternion norm law over ZMod p"
+      lean: "MorpheusRamanujanChallenge.lpsMatrix_det"
+      status: "exact"
+    - source_statement: "LPS conjugate-product scalar law Phi(q) Phi(q_bar) = N(q) I_2"
+      lean: "MorpheusRamanujanChallenge.lpsMatrix_mul_conj"
+      status: "exact"
+    - source_statement: "LPS GL_2(ZMod p) invertibility for non-zero-norm generators"
+      lean: "MorpheusRamanujanChallenge.lpsMatrix_isUnit_of_norm_ne_zero"
+      status: "exact"
+    - source_statement: "Prime-power divisor count |divisors(p^k)| = k + 1 and HCN 12, 60 (P15)"
+      lean: "MorpheusRamanujanChallenge.divisor_card_prime_pow_and_hcn_records"
+      status: "exact"
 
 acknowledgements: >-
-  Lean 4.36.0 (leanprover/lean4), Mathlib4 v4.36.0 (leanprover-community/mathlib4),
-  lake comparator and independent kernels nanoda and con-ron, and classical
-  foundations by Srinivasa Ramanujan (1911-1920), G. H. Hardy, P. A. MacMahon,
-  L. E. Dickson (1927), S. Chowla (1934), L. J. Lander & T. R. Parkin (1966),
-  P. Deligne (1974), R. Frye (1988), and A. Lubotzky, R. Phillips & P. Sarnak (1988).
+  Formalized in Lean 4.36.0 + Mathlib4 v4.36.0 under the Morpheus open-science
+  verification program.

@@ -3,198 +3,166 @@ module
 public import Mathlib.Data.Nat.Prime.Basic
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.NumberTheory.Divisors
+public import Mathlib.NumberTheory.Bernoulli
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Tactic.NormNum.Prime
-public import Mathlib.Tactic.Ring
+public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.Tactic
 
 /-!
-# Morpheus Paper #16 Palomar Challenge: Music in Numbers (Ramanujan Ed. 2)
+# Morpheus Paper #16 Palomar Challenge (Round 2): Universal Arithmetic & Expander Theorems
 
-Sixteen standalone Mathlib4 `v4.36.0` theorem statements backing Paper #16
-(*Music in Numbers: The Complete Mathematical and Scientific Biography of
-Srinivasa Ramanujan (1887–1920), Edition 2*, `hexagon:2612.00736`,
+Sixteen canonical Mathlib4 `v4.36.0` theorems (15/16 universally quantified)
+backing Paper #16 (*Music in Numbers: The Complete Mathematical and Scientific
+Biography of Srinivasa Ramanujan (1887–1920), Edition 2*, `hexagon:2612.00736v1`,
 `doi:10.5281/zenodo.24958640`, Release `v1.8.1`).
+
+Covers:
+1. Universal Euler four-square composition identity over `ℤ`.
+2. Exact 5-adic descent equivalence for Dickson's `(1, 2, 5, 5)` quaternary form (`∀ n : ℤ`),
+   universal non-representability of `15`, and Legendre's universal infinite-family
+   three-square obstruction `a² + b² + c² ≠ 4^k (8m + 7)`.
+3. Complete Taxicab(2) leastness theorem for `1729` (`∀ n < 1729`).
+4. Exact Mathlib `bernoulli 20 = -174611 / 330` and primality of `283, 617` (`ERR-RAM-02`).
+5. Universal Ramanujan sum `c_q(n)` over `ℂ` (`Complex.exp`): zero value `c_q(0) = φ(q)`,
+   periodicity, reality (`conj = self`), zero-sum over one period (`∀ q ≥ 2`), and
+   universal Ramanujan–Parseval orthogonality (`∀ q₁ q₂ ∣ N`).
+6. Universal Lubotzky–Phillips–Sarnak (LPS) Lipschitz quaternion homomorphism
+   `Φ_{p, i_p} : ℤ⁴ → M₂(ZMod p)`: multiplicativity, determinant = norm, adjugate inverse,
+   and `GL₂(ZMod p)` unit membership for all primes `p` with `i_p² = -1`.
+7. Universal prime-power divisor count `|divisors (p^k)| = k + 1` and strict Highly Composite
+   Number dominance records for `12` and `60` on `Nat.divisors`.
 -/
 
 @[expose] public section
 
 namespace MorpheusRamanujanChallenge
 
-/-- Exact integer Ramanujan sum `c_q(n)` via `Nat.gcd` and `Nat.totient`. -/
-def mobiusInt (n : Nat) : Int :=
-  if n == 0 then 0
-  else if n == 1 then 1
-  else
-    let rec go (m p : Nat) (cnt : Nat) (fuel : Nat) : Int :=
-      match fuel with
-      | 0 => if cnt % 2 == 0 then 1 else -1
-      | fuel' + 1 =>
-        if p * p > m then
-          let cnt' := if m > 1 then cnt + 1 else cnt
-          if cnt' % 2 == 0 then 1 else -1
-        else if m % p == 0 then
-          let m' := m / p
-          if m' % p == 0 then 0 else go m' (p + 1) (cnt + 1) fuel'
-        else
-          go m (p + 1) cnt fuel'
-    go n 2 0 n
+/-- Canonical complex Ramanujan sum `c_q(n) = ∑_{a < q, gcd(a,q)=1} exp(2πi a n / q)`. -/
+noncomputable def ramanujanSumC (q n : ℕ) : ℂ :=
+  ∑ a ∈ (Finset.range q).filter (fun a => Nat.Coprime a q),
+    Complex.exp (2 * Real.pi * Complex.I * ((a * n : ℕ) : ℂ) / (q : ℂ))
 
-/-- Exact integer Ramanujan sum `c_q(n) = mu(q/g) * phi(q) / phi(q/g)`. -/
-def ramanujanSum (q n : Nat) : Int :=
-  let g := Nat.gcd q n
-  let qg := q / g
-  mobiusInt qg * Int.ofNat (Nat.totient q / Nat.totient qg)
+/-- Lipschitz integer quaternion multiplication on `ℤ × ℤ × ℤ × ℤ`. -/
+def quatMul (q₁ q₂ : ℤ × ℤ × ℤ × ℤ) : ℤ × ℤ × ℤ × ℤ :=
+  let (a₁, b₁, c₁, d₁) := q₁
+  let (a₂, b₂, c₂, d₂) := q₂
+  ( a₁ * a₂ - b₁ * b₂ - c₁ * c₂ - d₁ * d₂
+  , a₁ * b₂ + b₁ * a₂ + c₁ * d₂ - d₁ * c₂
+  , a₁ * c₂ - b₁ * d₂ + c₁ * a₂ + d₁ * b₂
+  , a₁ * d₂ + b₁ * c₂ - c₁ * b₂ + d₁ * a₂ )
 
-/-- Pure tail-recursive Euler pentagonal partition table `p(0..n)` stored in reverse order. -/
-def listGetD : List Nat → Nat → Nat
-  | [], _ => 0
-  | x :: _, 0 => x
-  | _ :: xs, i + 1 => listGetD xs i
+/-- Lipschitz integer quaternion conjugate. -/
+def quatConj (q : ℤ × ℤ × ℤ × ℤ) : ℤ × ℤ × ℤ × ℤ :=
+  let (a, b, c, d) := q
+  (a, -b, -c, -d)
 
-def partSum (rev : List Nat) (k : Nat) (j : Nat) (acc : Int) (fuel : Nat) : Nat :=
-  match fuel with
-  | 0 => Int.toNat acc
-  | fuel' + 1 =>
-    let g1 := j * (3 * j - 1) / 2
-    if g1 > k then
-      Int.toNat acc
-    else
-      let sign : Int := if j % 2 == 1 then 1 else -1
-      let v1 : Int := Int.ofNat (listGetD rev (g1 - 1))
-      let acc1 := acc + sign * v1
-      let g2 := j * (3 * j + 1) / 2
-      let acc2 :=
-        if g2 > k then acc1
-        else acc1 + sign * Int.ofNat (listGetD rev (g2 - 1))
-      partSum rev k (j + 1) acc2 fuel'
+/-- Lipschitz integer quaternion norm `N(a,b,c,d) = a² + b² + c² + d²`. -/
+def quatNorm (q : ℤ × ℤ × ℤ × ℤ) : ℤ :=
+  let (a, b, c, d) := q
+  a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2
 
-def partLoop (rev : List Nat) (k : Nat) (rem : Nat) : List Nat :=
-  match rem with
-  | 0 => rev
-  | rem' + 1 =>
-    let pk := partSum rev k 1 0 k
-    partLoop (pk :: rev) (k + 1) rem'
+/-- General LPS quaternion-to-`M₂(ZMod p)` embedding for any `i_p : ZMod p`. -/
+def lpsMatrix (p : ℕ) (ip : ZMod p) (q : ℤ × ℤ × ℤ × ℤ) : Matrix (Fin 2) (Fin 2) (ZMod p) :=
+  let (a, b, c, d) := q
+  !![(a : ZMod p) + (b : ZMod p) * ip, (c : ZMod p) + (d : ZMod p) * ip;
+     -(c : ZMod p) + (d : ZMod p) * ip, (a : ZMod p) - (b : ZMod p) * ip]
 
-def partitionCount (n : Nat) : Nat :=
-  listGetD (partLoop [1] 1 n) 0
-
-/-- 1. Universal Euler four-square composition identity over `Int`. -/
-theorem euler_four_square_identity (a1 a2 a3 a4 b1 b2 b3 b4 : Int) :
-    (a1 * a1 + a2 * a2 + a3 * a3 + a4 * a4) *
-      (b1 * b1 + b2 * b2 + b3 * b3 + b4 * b4) =
-    (a1 * b1 - a2 * b2 - a3 * b3 - a4 * b4) *
-      (a1 * b1 - a2 * b2 - a3 * b3 - a4 * b4) +
-    (a1 * b2 + a2 * b1 + a3 * b4 - a4 * b3) *
-      (a1 * b2 + a2 * b1 + a3 * b4 - a4 * b3) +
-    (a1 * b3 - a2 * b4 + a3 * b1 + a4 * b2) *
-      (a1 * b3 - a2 * b4 + a3 * b1 + a4 * b2) +
-    (a1 * b4 + a2 * b3 - a3 * b2 + a4 * b1) *
-      (a1 * b4 + a2 * b3 - a3 * b2 + a4 * b1) := by
+/-- 1. Universal Euler four-square composition identity (quaternion norm multiplicativity). -/
+theorem euler_four_square_identity (q₁ q₂ : ℤ × ℤ × ℤ × ℤ) :
+    quatNorm (quatMul q₁ q₂) = quatNorm q₁ * quatNorm q₂ := by
   sorry
 
-/-- 2. ERR-RAM-03: Dickson's `(1, 2, 5, 5)` universally omits `15` over `Int`. -/
-theorem dickson_1_2_5_5_omits_15 (a b c d : Int) :
-    a * a + 2 * (b * b) + 5 * (c * c) + 5 * (d * d) ≠ 15 := by
+/-- 2. Exact 5-adic descent characterization for Dickson's `(1, 2, 5, 5)` form (`∀ n : ℤ`). -/
+theorem quadform_1_2_5_5_mult5_iff (n : ℤ) :
+    (∃ a b c d : ℤ, a ^ 2 + 2 * b ^ 2 + 5 * c ^ 2 + 5 * d ^ 2 = 5 * n) ↔
+    (∃ a' b' c d : ℤ, 5 * (a' ^ 2 + 2 * b' ^ 2) + c ^ 2 + d ^ 2 = n) := by
   sorry
 
-/-- 3. ERR-RAM-03 sharpness: `(1, 2, 5, 5)` represents every integer `1..14`. -/
-theorem dickson_1_2_5_5_represents_1_to_14 :
-    (1*1 + 2*0*0 + 5*0*0 + 5*0*0 = 1) ∧
-    (0*0 + 2*1*1 + 5*0*0 + 5*0*0 = 2) ∧
-    (1*1 + 2*1*1 + 5*0*0 + 5*0*0 = 3) ∧
-    (2*2 + 2*0*0 + 5*0*0 + 5*0*0 = 4) ∧
-    (0*0 + 2*0*0 + 5*1*1 + 5*0*0 = 5) ∧
-    (2*2 + 2*1*1 + 5*0*0 + 5*0*0 = 6) ∧
-    (0*0 + 2*1*1 + 5*1*1 + 5*0*0 = 7) ∧
-    (0*0 + 2*2*2 + 5*0*0 + 5*0*0 = 8) ∧
-    (3*3 + 2*0*0 + 5*0*0 + 5*0*0 = 9) ∧
-    (0*0 + 2*0*0 + 5*1*1 + 5*1*1 = 10) ∧
-    (3*3 + 2*1*1 + 5*0*0 + 5*0*0 = 11) ∧
-    (2*2 + 2*2*2 + 5*0*0 + 5*0*0 = 12) ∧
-    (0*0 + 2*2*2 + 5*1*1 + 5*0*0 = 13) ∧
-    (3*3 + 2*0*0 + 5*1*1 + 5*0*0 = 14) := by
+/-- 3. ERR-RAM-03: Dickson's `(1, 2, 5, 5)` universally omits `15` over `ℤ`. -/
+theorem dickson_1_2_5_5_omits_15 (a b c d : ℤ) :
+    a ^ 2 + 2 * b ^ 2 + 5 * c ^ 2 + 5 * d ^ 2 ≠ 15 := by
   sorry
 
-/-- 4. ERR-RAM-02: Bernoulli `B_20` numerator `174611 = 283 * 617` is composite with prime factors. -/
-theorem bernoulli_b20_numerator_composite_and_primes :
-    174611 = 283 * 617 ∧ Nat.Prime 283 ∧ Nat.Prime 617 ∧ ¬ Nat.Prime 174611 := by
+/-- 4. Universal Legendre infinite-family three-square obstruction (`∀ k m : ℕ, ∀ a b c : ℤ`). -/
+theorem legendre_three_squares_obstruction (k m : ℕ) (a b c : ℤ) :
+    a ^ 2 + b ^ 2 + c ^ 2 ≠ (4 : ℤ) ^ k * (8 * (m : ℤ) + 7) := by
   sorry
 
-/-- 5. ERR-FRONTIER-01: Frye (1988) Euler fourth-power counterexample. -/
-theorem frye_euler_fourth_power_counterexample :
-    (95800 : Nat)^4 + 217519^4 + 414560^4 = 422481^4 := by
+/-- 5. Complete Hardy–Ramanujan Taxicab(2) leastness theorem for `1729` (`∀ n < 1729`). -/
+theorem ramanujan_taxicab_1729_least :
+    (1 ^ 3 + 12 ^ 3 = 1729 ∧ 9 ^ 3 + 10 ^ 3 = 1729) ∧
+    ∀ n < 1729, ∀ a b c d : ℕ,
+      0 < a → a ≤ b → 0 < c → c ≤ d →
+      a ^ 3 + b ^ 3 = n → c ^ 3 + d ^ 3 = n →
+      a = c ∧ b = d := by
   sorry
 
-/-- 6. ERR-FRONTIER-01: Lander–Parkin (1966) Euler fifth-power counterexample. -/
-theorem lander_parkin_euler_fifth_power_counterexample :
-    (27 : Nat)^5 + 84^5 + 110^5 + 133^5 = 144^5 := by
+/-- 6. ERR-RAM-02: Exact Mathlib `bernoulli 20 = -174611 / 330` and primality of `283, 617`. -/
+theorem bernoulli_b20_exact_and_composite_numerator :
+    bernoulli 20 = -(174611 : ℚ) / 330 ∧
+    174611 = 283 * 617 ∧
+    Nat.Prime 283 ∧ Nat.Prime 617 := by
   sorry
 
-/-- 7. P00: Hardy–Ramanujan taxicab number `1729`. -/
-theorem ramanujan_taxicab_1729 :
-    (1 : Nat)^3 + 12^3 = 1729 ∧ 9^3 + 10^3 = 1729 := by
+/-- 7. Universal Ramanujan sum at `n = 0`: `c_q(0) = φ(q)` for all `q : ℕ`. -/
+theorem ramanujanSumC_zero (q : ℕ) :
+    ramanujanSumC q 0 = (Nat.totient q : ℂ) := by
   sorry
 
-/-- 8. P15: Highly Composite Numbers `12` (`d=6`) and `60` (`d=12`) strictly dominate all smaller `m`. -/
-theorem hcn_12_and_60_divisor_dominance :
-    (∀ m : Nat, m < 12 → (Nat.divisors m).card < (Nat.divisors 12).card) ∧
-    (∀ m : Nat, m < 60 → (Nat.divisors m).card < (Nat.divisors 60).card) := by
+/-- 8. Universal periodicity of Ramanujan sums: `c_q(n + k * q) = c_q(n)` for all `q ≥ 1`. -/
+theorem ramanujanSumC_periodic (q n k : ℕ) (hq : 1 ≤ q) :
+    ramanujanSumC q (n + k * q) = ramanujanSumC q n := by
   sorry
 
-/-- 9. P18: Ramanujan's `tau(n) ≡ sigma_11(n) (mod 691)` in `ZMod 691` for `n = 2, 3, 4, 5`. -/
-theorem ramanujan_tau_zmod_691 :
-    ((-24 : ZMod 691) = (2^11 + 1 : ZMod 691)) ∧
-    ((252 : ZMod 691) = (3^11 + 1 : ZMod 691)) ∧
-    ((-1472 : ZMod 691) = (4^11 + 2^11 + 1 : ZMod 691)) ∧
-    ((4830 : ZMod 691) = (5^11 + 1 : ZMod 691)) := by
+/-- 9. Universal reality of Ramanujan sums: `conj (c_q(n)) = c_q(n)` for all `q ≥ 1, n : ℕ`. -/
+theorem ramanujanSumC_conj_eq_self (q n : ℕ) (hq : 1 ≤ q) :
+    starRingEnd ℂ (ramanujanSumC q n) = ramanujanSumC q n := by
   sorry
 
-/-- 10. P18: Ramanujan `tau` multiplicativity on coprime products `6, 10, 15`. -/
-theorem ramanujan_tau_multiplicativity_coprime_6_10_15 :
-    ((-6048 : Int) = (-24) * 252) ∧
-    ((-115920 : Int) = (-24) * 4830) ∧
-    ((1217160 : Int) = 252 * 4830) := by
+/-- 10. Universal zero-sum over one period: `∑_{n < q} c_q(n) = 0` for all `q ≥ 2`. -/
+theorem ramanujanSumC_sum_period_eq_zero (q : ℕ) (hq : 2 ≤ q) :
+    ∑ n ∈ Finset.range q, ramanujanSumC q n = 0 := by
   sorry
 
-/-- 11. P18: Ramanujan–Mordell Hecke prime-square recursion `tau(p^2) = tau(p)^2 - p^11` for `p = 2, 3`. -/
-theorem ramanujan_tau_hecke_prime_square_4_9 :
-    ((-1472 : Int) = (-24) * (-24) - 2^11) ∧
-    ((-113643 : Int) = 252 * 252 - 3^11) := by
+/-- 11. Universal Ramanujan–Parseval orthogonality (P21) for all `q₁, q₂ ∣ N`. -/
+theorem ramanujanSumC_orthogonality (q₁ q₂ N : ℕ)
+    (hq₁ : 1 ≤ q₁) (hq₂ : 1 ≤ q₂) (hd₁ : q₁ ∣ N) (hd₂ : q₂ ∣ N) :
+    ∑ n ∈ Finset.range N, ramanujanSumC q₁ n * ramanujanSumC q₂ n =
+      if q₁ = q₂ then ((N * Nat.totient q₁ : ℕ) : ℂ) else 0 := by
   sorry
 
-/-- 12. P21: Ramanujan sums `c_q(0) = phi(q)` and zero-sum orthogonality over `Finset.range q`. -/
-theorem ramanujan_sum_totient_and_orthogonality :
-    ∀ q ∈ ([2, 3, 4, 5, 6, 7, 8, 12] : List Nat),
-      ramanujanSum q 0 = Int.ofNat (Nat.totient q) ∧
-      (∑ n ∈ Finset.range q, ramanujanSum q n) = 0 := by
+/-- 12. Universal LPS quaternion-to-`M₂(ZMod p)` multiplicative homomorphism. -/
+theorem lpsMatrix_mul (p : ℕ) (ip : ZMod p) (hip : ip ^ 2 = -1)
+    (q₁ q₂ : ℤ × ℤ × ℤ × ℤ) :
+    lpsMatrix p ip (quatMul q₁ q₂) = lpsMatrix p ip q₁ * lpsMatrix p ip q₂ := by
   sorry
 
-/-- 13. P36: Exact MacMahon partition count `p(200) = 3972999029388`. -/
-theorem ramanujan_partition_p200_macmahon :
-    partitionCount 200 = 3972999029388 := by
+/-- 13. Universal LPS determinant = quaternion norm law over `ZMod p`. -/
+theorem lpsMatrix_det (p : ℕ) (ip : ZMod p) (hip : ip ^ 2 = -1)
+    (q : ℤ × ℤ × ℤ × ℤ) :
+    (lpsMatrix p ip q).det = (quatNorm q : ZMod p) := by
   sorry
 
-/-- 14. P25: Ramanujan partition congruences modulo `5`, `7`, and `11`. -/
-theorem ramanujan_partition_congruences_5_7_11 :
-    (5 ∣ partitionCount 4) ∧ (5 ∣ partitionCount 9) ∧
-    (7 ∣ partitionCount 5) ∧ (7 ∣ partitionCount 12) ∧
-    (11 ∣ partitionCount 6) ∧ (11 ∣ partitionCount 17) := by
+/-- 14. Universal LPS conjugate-product scalar law `Φ(q) Φ(q̄) = N(q) · I₂`. -/
+theorem lpsMatrix_mul_conj (p : ℕ) (ip : ZMod p) (hip : ip ^ 2 = -1)
+    (q : ℤ × ℤ × ℤ × ℤ) :
+    lpsMatrix p ip q * lpsMatrix p ip (quatConj q) =
+      (quatNorm q : ZMod p) • (1 : Matrix (Fin 2) (Fin 2) (ZMod p)) := by
   sorry
 
-/-- 15. ERR-RAM-04: Chowla (1934) counterexample `p(243) ≡ 245 (mod 343)` (`49 ∣ p(243)`, `¬ 343 ∣ p(243)`). -/
-theorem chowla_err_ram_04_p243_counterexample :
-    (49 ∣ partitionCount 243) ∧
-    ¬ (343 ∣ partitionCount 243) ∧
-    partitionCount 243 % 343 = 245 := by
+/-- 15. Universal `GL₂(ZMod p)` invertibility of non-zero-norm LPS generators (incl. `X^{5,101}`). -/
+theorem lpsMatrix_isUnit_of_norm_ne_zero (p : ℕ) [Fact p.Prime] (ip : ZMod p)
+    (hip : ip ^ 2 = -1) (q : ℤ × ℤ × ℤ × ℤ) (hnorm : (quatNorm q : ZMod p) ≠ 0) :
+    IsUnit (lpsMatrix p ip q) := by
   sorry
 
-/-- 16. P18/LPS: `10^2 = -1` in `ZMod 101` and norm-5 Hurwitz quaternion matrix determinant `= 5`. -/
-theorem lps_p101_imag_unit_and_norm5_determinant :
-    ((10 : ZMod 101)^2 = -1) ∧
-    ((1 + 2 * (10 : ZMod 101)) * (1 - 2 * (10 : ZMod 101)) = 5) ∧
-    ((1 : ZMod 101) * 1 - (2 : ZMod 101) * (-2) = 5) ∧
-    ((1 : ZMod 101) * 1 - (2 * (10 : ZMod 101)) * (2 * (10 : ZMod 101)) = 5) := by
+/-- 16. Universal prime-power divisor count `|divisors (p^k)| = k + 1` and HCN records `12, 60`. -/
+theorem divisor_card_prime_pow_and_hcn_records :
+    (∀ p k : ℕ, Nat.Prime p → (p ^ k).divisors.card = k + 1) ∧
+    (∀ m : ℕ, 1 ≤ m → m < 12 → m.divisors.card < (12 : ℕ).divisors.card) ∧
+    (∀ m : ℕ, 1 ≤ m → m < 60 → m.divisors.card < (60 : ℕ).divisors.card) := by
   sorry
 
 end MorpheusRamanujanChallenge

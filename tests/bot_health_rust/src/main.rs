@@ -430,9 +430,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "palomar_bot_lean",
             "Pure Lean 4.36.0",
-            12,
+            13,
             250,
-            "fnv=0xf2607732d56aabc8",
+            "fnv=0x550b0489d7c740d9",
             &lean_bin_s,
             &["--self-test"],
         )?);

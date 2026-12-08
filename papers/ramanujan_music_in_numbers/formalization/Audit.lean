@@ -1,28 +1,29 @@
 module
 
-public import Solution
+import Solution
 
 /-!
-# Paper #16 Axiom Audit
+# Compile-Time Axiom Audit (`Audit`) — Paper #16 Round 2
 
-Verifies every Palomar Challenge theorem in `MorpheusRamanujanChallenge` depends
-solely on the standard Lean axioms (`propext`, `Quot.sound`, `Classical.choice`)
-with zero `sorryAx` and zero `Lean.ofReduceBool`.
+Verifies all 16 universal Mathlib4 `v4.36.0` theorems in
+`MorpheusRamanujanChallenge` depend only on standard Lean kernel axioms
+(`propext`, `Classical.choice`, `Quot.sound`) with zero `sorryAx` and zero
+`Lean.ofReduceBool`.
 -/
 
 #print axioms MorpheusRamanujanChallenge.euler_four_square_identity
+#print axioms MorpheusRamanujanChallenge.quadform_1_2_5_5_mult5_iff
 #print axioms MorpheusRamanujanChallenge.dickson_1_2_5_5_omits_15
-#print axioms MorpheusRamanujanChallenge.dickson_1_2_5_5_represents_1_to_14
-#print axioms MorpheusRamanujanChallenge.bernoulli_b20_numerator_composite_and_primes
-#print axioms MorpheusRamanujanChallenge.frye_euler_fourth_power_counterexample
-#print axioms MorpheusRamanujanChallenge.lander_parkin_euler_fifth_power_counterexample
-#print axioms MorpheusRamanujanChallenge.ramanujan_taxicab_1729
-#print axioms MorpheusRamanujanChallenge.hcn_12_and_60_divisor_dominance
-#print axioms MorpheusRamanujanChallenge.ramanujan_tau_zmod_691
-#print axioms MorpheusRamanujanChallenge.ramanujan_tau_multiplicativity_coprime_6_10_15
-#print axioms MorpheusRamanujanChallenge.ramanujan_tau_hecke_prime_square_4_9
-#print axioms MorpheusRamanujanChallenge.ramanujan_sum_totient_and_orthogonality
-#print axioms MorpheusRamanujanChallenge.ramanujan_partition_p200_macmahon
-#print axioms MorpheusRamanujanChallenge.ramanujan_partition_congruences_5_7_11
-#print axioms MorpheusRamanujanChallenge.chowla_err_ram_04_p243_counterexample
-#print axioms MorpheusRamanujanChallenge.lps_p101_imag_unit_and_norm5_determinant
+#print axioms MorpheusRamanujanChallenge.legendre_three_squares_obstruction
+#print axioms MorpheusRamanujanChallenge.ramanujan_taxicab_1729_least
+#print axioms MorpheusRamanujanChallenge.bernoulli_b20_exact_and_composite_numerator
+#print axioms MorpheusRamanujanChallenge.ramanujanSumC_zero
+#print axioms MorpheusRamanujanChallenge.ramanujanSumC_periodic
+#print axioms MorpheusRamanujanChallenge.ramanujanSumC_conj_eq_self
+#print axioms MorpheusRamanujanChallenge.ramanujanSumC_sum_period_eq_zero
+#print axioms MorpheusRamanujanChallenge.ramanujanSumC_orthogonality
+#print axioms MorpheusRamanujanChallenge.lpsMatrix_mul
+#print axioms MorpheusRamanujanChallenge.lpsMatrix_det
+#print axioms MorpheusRamanujanChallenge.lpsMatrix_mul_conj
+#print axioms MorpheusRamanujanChallenge.lpsMatrix_isUnit_of_norm_ne_zero
+#print axioms MorpheusRamanujanChallenge.divisor_card_prime_pow_and_hcn_records
