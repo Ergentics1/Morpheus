@@ -440,10 +440,10 @@
       "hexagon_sha256": "3d61e42fb7d62aecce21509252f3d877411098977d22f961f54b1d97045f92ec",
       "palomar_id": null,
       "palomar_url": null,
-      "zenodo_concept_doi": null,
-      "zenodo_version_doi": null,
-      "zenodo_deposition_id": null,
-      "zenodo_status": "pending_mint"
+      "zenodo_concept_doi": "10.5281/zenodo.24958639",
+      "zenodo_version_doi": "10.5281/zenodo.24958640",
+      "zenodo_deposition_id": 24958640,
+      "zenodo_status": "published"
     }
   ]
 }
