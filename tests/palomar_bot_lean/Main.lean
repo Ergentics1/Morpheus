@@ -1,0 +1,96 @@
+module
+
+public import PalomarBot
+
+/-!
+# Morpheus Palomar & TauCeti Bot CLI (Capability-Sandboxed Pure Lean 4.36.0)
+
+Uses only `IO.getStdin` and `IO.println` — zero filesystem access, zero
+subprocess spawning, zero `partial`, zero `unsafe`.
+-/
+
+@[expose] public section
+
+open MorpheusPalomarBot
+
+/-- Read framed package sections (`===FILE:<key>===`) from stdin lines. -/
+def parseFramedPayload (input : String) : PackageSnapshot :=
+  let rec go (lines : List String) (curKey : String) (pkg : PackageSnapshot) : PackageSnapshot :=
+    match lines with
+    | [] => pkg
+    | l :: ls =>
+      if l.startsWith "===FILE:" && l.endsWith "===" then
+        let key := ((l.drop 8).dropEnd 3).toString
+        go ls key pkg
+      else if l == "===END===" then
+        pkg
+      else
+        let appendField (old : String) : String :=
+          if old.isEmpty then l else old ++ "\n" ++ l
+        let pkg' :=
+          match curKey with
+          | "name" => { pkg with name := trimLine l }
+          | "tauceti_cap" => { pkg with enforceTauCetiLineCap := trimLine l != "false" }
+          | "Challenge.lean" => { pkg with challengeSrc := appendField pkg.challengeSrc }
+          | "Solution.lean" => { pkg with solutionSrc := appendField pkg.solutionSrc }
+          | "Audit.lean" => { pkg with auditSrc := appendField pkg.auditSrc }
+          | "lakefile.toml" => { pkg with lakefileSrc := appendField pkg.lakefileSrc }
+          | "lake-manifest.json" => { pkg with manifestSrc := appendField pkg.manifestSrc }
+          | "formalization.yaml" => { pkg with yamlSrc := appendField pkg.yamlSrc }
+          | "comparator.json" => { pkg with comparatorSrc := appendField pkg.comparatorSrc }
+          | _ => pkg
+        go ls curKey pkg'
+  go (splitLines input) ""
+    { name := "stdin_package"
+      challengeSrc := ""
+      solutionSrc := ""
+      auditSrc := ""
+      lakefileSrc := ""
+      manifestSrc := ""
+      yamlSrc := ""
+      comparatorSrc := ""
+      enforceTauCetiLineCap := true }
+
+def readAllStdin : IO String := do
+  let stdin ← IO.getStdin
+  -- Bounded structural loop (max 250000 lines, zero `partial`)
+  let rec loop (fuel : Nat) (acc : List String) : IO String := do
+    match fuel with
+    | 0 => pure (String.intercalate "" acc.reverse)
+    | fuel' + 1 =>
+      let line ← stdin.getLine
+      if line.isEmpty then
+        pure (String.intercalate "" acc.reverse)
+      else
+        loop fuel' (line :: acc)
+  loop 250000 []
+
+def runSelfTest : IO UInt32 := do
+  let results := runSelfTestTraps
+  let failed := results.filter fun p => !p.2
+  if failed.isEmpty then
+    let summary := String.intercalate "," (results.map fun p => p.1 ++ "=OK")
+    let receipt := toHex64 (fnv1a64 summary)
+    IO.println s!"[PASS] Morpheus Palomar & TauCeti Bot (Pure Lean 4.36.0): {results.length}/{results.length} traps (L01-L12) OK (fnv=0x{receipt})"
+    pure 0
+  else
+    for p in failed do
+      IO.println s!"[FAIL] Trap {p.1} failed"
+    pure 1
+
+def main (args : List String) : IO UInt32 := do
+  if args.contains "--audit-stdin" then
+    let payload ← readAllStdin
+    let pkg := parseFramedPayload payload
+    let rep := auditPackage pkg
+    let hex := toHex64 rep.receipt
+    if rep.passed then
+      IO.println s!"[PASS] Palomar/TauCeti Lean Bot ({rep.pkgName}): 11/11 rules OK (fnv=0x{hex})"
+      pure 0
+    else
+      IO.println s!"[FAIL] Palomar/TauCeti Lean Bot ({rep.pkgName}): {rep.errors.length} failure(s) (fnv=0x{hex})"
+      for err in rep.errors do
+        IO.println s!"  - {err}"
+      pure 1
+  else
+    runSelfTest

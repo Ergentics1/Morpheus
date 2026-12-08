@@ -219,6 +219,16 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         }
     }
 
+    let lean_bot_core = fs::read_to_string(root.join("tests/palomar_bot_lean/PalomarBot.lean")).unwrap_or_default();
+    let lean_bot_main = fs::read_to_string(root.join("tests/palomar_bot_lean/Main.lean")).unwrap_or_default();
+    let lean_bot_toml = fs::read_to_string(root.join("tests/palomar_bot_lean/lakefile.toml")).unwrap_or_default();
+    let ct_wf = fs::read_to_string(root.join(".github/workflows/continuous-testing.yml")).unwrap_or_default();
+    let rc7 = lean_bot_core.starts_with("module")
+        && lean_bot_main.starts_with("module")
+        && lean_bot_toml.contains("-DwarningAsError=true")
+        && lean_bot_toml.contains("-DautoImplicit=false")
+        && ct_wf.contains("tests/palomar_bot_lean:morpheus-palomar-bot");
+
     let checks = [
         ("RC1_AGENTS_CLEANROOM_AND_ALLOWLIST", rc1),
         ("RC2_CLEANROOM_INTAKE_PARITY", rc2),
@@ -226,6 +236,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         ("RC4_BOT_WORKFLOWS_SHA_PINNED", rc4),
         ("RC5_RUST_BOTS_FORBID_UNSAFE", rc5),
         ("RC6_CPP_ENGINES_ZERO_POINTER", rc6),
+        ("RC7_LEAN_PALOMAR_BOT_PARITY", rc7),
     ];
 
     let mut passed = Vec::new();
@@ -348,7 +359,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         return Err("javac failed compiling RamanujanBotTrainer.java".to_string());
     }
 
-    let metrics = vec![
+    let mut metrics = vec![
         measure_cmd(
             root,
             "pr_bot_rust",
@@ -411,11 +422,29 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         )?,
     ];
 
+    let lean_bin = root.join("tests/palomar_bot_lean/.lake/build/bin/morpheus-palomar-bot");
+    let mut lang_count = 4usize;
+    if lean_bin.is_file() {
+        let lean_bin_s = lean_bin.to_string_lossy().to_string();
+        metrics.push(measure_cmd(
+            root,
+            "palomar_bot_lean",
+            "Pure Lean 4.36.0",
+            12,
+            250,
+            "fnv=0xf2607732d56aabc8",
+            &lean_bin_s,
+            &["--self-test"],
+        )?);
+        lang_count = 5;
+    }
+
     let _ = fs::remove_file(rel_bin);
     let _ = fs::remove_file(int_bin);
     let _ = fs::remove_dir_all(java_dir);
 
     let total_traps: usize = metrics.iter().map(|m| m.traps).sum();
+    let engine_count = metrics.len();
     let mut lines = Vec::new();
     for m in &metrics {
         lines.push(format!(
@@ -431,7 +460,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         ));
     }
     lines.push(format!(
-        "[PASS] Morpheus Bot Fleet Health: 6/6 engines (4 languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {}/{} rule-consistency invariants (RC1-RC6), 100% 2-run bit-exact determinism",
+        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {}/{} rule-consistency invariants (RC1-RC7), 100% 2-run bit-exact determinism",
         rc_passed.len(),
         rc_passed.len()
     ));

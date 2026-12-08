@@ -1,0 +1,14 @@
+name = "morpheus_palomar_bot_lean"
+version = "0.1.0"
+defaultTargets = ["PalomarBot", "PalomarBotAudit", "morpheus-palomar-bot"]
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "PalomarBot"
+
+[[lean_lib]]
+name = "PalomarBotAudit"
+
+[[lean_exe]]
+name = "morpheus-palomar-bot"
+root = "Main"

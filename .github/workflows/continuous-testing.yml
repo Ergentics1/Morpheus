@@ -411,6 +411,7 @@ jobs:
             "papers/wp035_tuft_hagedorn_repair/lean:wp035-lean"
             "tests/correspondence_lean:morpheus-correspondence-lean"
             "tests/safety_lean:morpheus-safety-lean"
+            "tests/palomar_bot_lean:morpheus-palomar-bot"
           )
           for spec in "${PROJECTS[@]}"; do
             dir="${spec%%:*}"
@@ -426,6 +427,35 @@ jobs:
               ".lake/build/bin/$bin"
             )
           done
+
+      - name: Run Pure Lean 4.36.0 Palomar & TauCeti Bot across all 4 Mathlib4 packages (determinism + --audit-stdin)
+        run: |
+          set -euo pipefail
+          BOT="tests/palomar_bot_lean/.lake/build/bin/morpheus-palomar-bot"
+          OUT1=$("$BOT" --self-test)
+          OUT2=$("$BOT" --self-test)
+          echo "$OUT1"
+          test "$OUT1" = "$OUT2"
+          python3 -c '
+          import pathlib, subprocess, sys
+          bot = pathlib.Path("tests/palomar_bot_lean/.lake/build/bin/morpheus-palomar-bot")
+          pkgs = [
+              ("formalization", False),
+              ("papers/triadic_wreath_nauru/formalization", False),
+              ("papers/horizon_synthesis/piece1_propulsion_hardware/formalization", True),
+              ("papers/ramanujan_music_in_numbers/formalization", True),
+          ]
+          for rel, tauceti in pkgs:
+              d = pathlib.Path(rel)
+              parts = [f"===FILE:name===\n{rel}", f"===FILE:tauceti_cap===\n{str(tauceti).lower()}"]
+              for fn in ["Challenge.lean", "Solution.lean", "Audit.lean", "lakefile.toml", "lake-manifest.json", "formalization.yaml", "comparator.json"]:
+                  parts.append(f"===FILE:{fn}===\n" + (d / fn).read_text(encoding="utf-8"))
+              parts.append("===END===\n")
+              p = subprocess.run([str(bot), "--audit-stdin"], input="\n".join(parts), text=True, capture_output=True)
+              print(p.stdout.strip())
+              if p.returncode != 0:
+                  sys.exit(1)
+          '
 
       - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 181 theorems, 69 internal + 112 external benchmarks)
         run: |
