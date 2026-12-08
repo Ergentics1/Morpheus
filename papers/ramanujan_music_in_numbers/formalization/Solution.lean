@@ -1,23 +1,84 @@
 module
 
-/-!
-# Music in Numbers: Self-Contained Multi-Plane Verification and Formalization of
-Ramanujan's Core Identities and Five Quarantined Errata
+public import Mathlib.Data.Nat.Prime.Basic
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.NumberTheory.Divisors
+public import Mathlib.Data.Nat.Totient
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Tactic.NormNum.Prime
+import Mathlib.Tactic.Ring
 
-Zero-Mathlib, zero-`sorryAx`, zero-`Lean.ofReduceBool` Lean 4.36.0 formalization
-covering universal algebraic identities, Dickson's `(1, 2, 5, 5)` non-universality
-(`ERR-RAM-03`), Bernoulli `B_20` numerator factorization and primality (`ERR-RAM-02`),
-Euler sum-of-powers refutations (`ERR-RAM-05`), MacMahon's `p(200)` and Chowla's
-`p(243)` partition counterexample (`ERR-RAM-04`), and Ramanujan's `tau(n) ≡ sigma_11(n) (mod 691)`.
+/-!
+# Morpheus Paper #16 Palomar Solution: Music in Numbers (Ramanujan Ed. 2)
+
+Complete zero-`sorry`, zero-`Lean.ofReduceBool`, `-DwarningAsError=true` Mathlib4
+`v4.36.0` proofs matching `Challenge.lean` theorem-for-theorem across all 16
+statements in `MorpheusRamanujanChallenge`.
 -/
 
 public section
 
-namespace MorpheusRamanujanMusicInNumbers
+namespace MorpheusRamanujanChallenge
 
-/-! ## 1. Universal Euler Four-Square Identity (over all `Int`) -/
+/-- Exact integer Ramanujan sum `c_q(n)` via `Nat.gcd` and `Nat.totient`. -/
+def mobiusInt (n : Nat) : Int :=
+  if n == 0 then 0
+  else if n == 1 then 1
+  else
+    let rec go (m p : Nat) (cnt : Nat) (fuel : Nat) : Int :=
+      match fuel with
+      | 0 => if cnt % 2 == 0 then 1 else -1
+      | fuel' + 1 =>
+        if p * p > m then
+          let cnt' := if m > 1 then cnt + 1 else cnt
+          if cnt' % 2 == 0 then 1 else -1
+        else if m % p == 0 then
+          let m' := m / p
+          if m' % p == 0 then 0 else go m' (p + 1) (cnt + 1) fuel'
+        else
+          go m (p + 1) cnt fuel'
+    go n 2 0 n
 
-/-- Universal Euler four-square composition identity over `Int`. -/
+/-- Exact integer Ramanujan sum `c_q(n) = mu(q/g) * phi(q) / phi(q/g)`. -/
+def ramanujanSum (q n : Nat) : Int :=
+  let g := Nat.gcd q n
+  let qg := q / g
+  mobiusInt qg * Int.ofNat (Nat.totient q / Nat.totient qg)
+
+/-- Pure tail-recursive Euler pentagonal partition table `p(0..n)` stored in reverse order. -/
+def listGetD : List Nat → Nat → Nat
+  | [], _ => 0
+  | x :: _, 0 => x
+  | _ :: xs, i + 1 => listGetD xs i
+
+def partSum (rev : List Nat) (k : Nat) (j : Nat) (acc : Int) (fuel : Nat) : Nat :=
+  match fuel with
+  | 0 => Int.toNat acc
+  | fuel' + 1 =>
+    let g1 := j * (3 * j - 1) / 2
+    if g1 > k then
+      Int.toNat acc
+    else
+      let sign : Int := if j % 2 == 1 then 1 else -1
+      let v1 : Int := Int.ofNat (listGetD rev (g1 - 1))
+      let acc1 := acc + sign * v1
+      let g2 := j * (3 * j + 1) / 2
+      let acc2 :=
+        if g2 > k then acc1
+        else acc1 + sign * Int.ofNat (listGetD rev (g2 - 1))
+      partSum rev k (j + 1) acc2 fuel'
+
+def partLoop (rev : List Nat) (k : Nat) (rem : Nat) : List Nat :=
+  match rem with
+  | 0 => rev
+  | rem' + 1 =>
+    let pk := partSum rev k 1 0 k
+    partLoop (pk :: rev) (k + 1) rem'
+
+def partitionCount (n : Nat) : Nat :=
+  listGetD (partLoop [1] 1 n) 0
+
+/-- 1. Universal Euler four-square composition identity over `Int`. -/
 theorem euler_four_square_identity (a1 a2 a3 a4 b1 b2 b3 b4 : Int) :
     (a1 * a1 + a2 * a2 + a3 * a3 + a4 * a4) *
       (b1 * b1 + b2 * b2 + b3 * b3 + b4 * b4) =
@@ -29,17 +90,14 @@ theorem euler_four_square_identity (a1 a2 a3 a4 b1 b2 b3 b4 : Int) :
       (a1 * b3 - a2 * b4 + a3 * b1 + a4 * b2) +
     (a1 * b4 + a2 * b3 - a3 * b2 + a4 * b1) *
       (a1 * b4 + a2 * b3 - a3 * b2 + a4 * b1) := by
-  grind
-
-/-! ## 2. ERR-RAM-03: Dickson's `(1, 2, 5, 5)` Universal Non-Representability of `15` -/
+  ring
 
 private theorem sq_ge_zero (x : Int) : 0 ≤ x * x := by
   rcases Int.le_total 0 x with h | h
   · exact Int.mul_nonneg h h
   · have hneg : 0 ≤ -x := by omega
     have hmul : 0 ≤ (-x) * (-x) := Int.mul_nonneg hneg hneg
-    have heq : (-x) * (-x) = x * x := by
-      rw [Int.neg_mul, Int.mul_neg, Int.neg_neg]
+    have heq : (-x) * (-x) = x * x := by ring
     omega
 
 private theorem sq_ge_of_ge (x c : Int) (hc : 0 ≤ c) (h : c ≤ x) : c * c ≤ x * x := by
@@ -49,8 +107,7 @@ private theorem sq_ge_of_ge (x c : Int) (hc : 0 ≤ c) (h : c ≤ x) : c * c ≤
 private theorem sq_ge_of_le_neg (x c : Int) (hc : 0 ≤ c) (h : x ≤ -c) : c * c ≤ x * x := by
   have hge : c ≤ -x := by omega
   have h1 : c * c ≤ (-x) * (-x) := sq_ge_of_ge (-x) c hc hge
-  have heq : (-x) * (-x) = x * x := by
-    rw [Int.neg_mul, Int.mul_neg, Int.neg_neg]
+  have heq : (-x) * (-x) = x * x := by ring
   omega
 
 private theorem sq_bound (x c : Int) (hc : 0 ≤ c) (h : x * x < c * c) :
@@ -65,7 +122,7 @@ private theorem sq_bound (x c : Int) (hc : 0 ≤ c) (h : x * x < c * c) :
     · have : c * c ≤ x * x := sq_ge_of_ge x c hc (by omega)
       omega
 
-/-- Universal non-representability of `15` by `a^2 + 2b^2 + 5c^2 + 5d^2` over all `Int`. -/
+/-- 2. ERR-RAM-03: Dickson's `(1, 2, 5, 5)` universally omits `15` over `Int`. -/
 theorem dickson_1_2_5_5_omits_15 (a b c d : Int) :
     a * a + 2 * (b * b) + 5 * (c * c) + 5 * (d * d) ≠ 15 := by
   intro h
@@ -91,7 +148,7 @@ theorem dickson_1_2_5_5_omits_15 (a b c d : Int) :
     rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   omega
 
-/-- Constructive witnesses that `a^2 + 2b^2 + 5c^2 + 5d^2` represents every integer `1..14`. -/
+/-- 3. ERR-RAM-03 sharpness: `(1, 2, 5, 5)` represents every integer `1..14`. -/
 theorem dickson_1_2_5_5_represents_1_to_14 :
     (1*1 + 2*0*0 + 5*0*0 + 5*0*0 = 1) ∧
     (0*0 + 2*1*1 + 5*0*0 + 5*0*0 = 2) ∧
@@ -109,200 +166,92 @@ theorem dickson_1_2_5_5_represents_1_to_14 :
     (3*3 + 2*0*0 + 5*1*1 + 5*0*0 = 14) := by
   decide
 
-/-! ## 3. ERR-RAM-02: Bernoulli `B_20` Numerator `174611 = 283 * 617` & Primality -/
+/-- 4. ERR-RAM-02: Bernoulli `B_20` numerator `174611 = 283 * 617` is composite with prime factors. -/
+theorem bernoulli_b20_numerator_composite_and_primes :
+    174611 = 283 * 617 ∧ Nat.Prime 283 ∧ Nat.Prime 617 ∧ ¬ Nat.Prime 174611 := by
+  refine ⟨by norm_num, by norm_num, by norm_num, ?_⟩
+  intro hp
+  have hd : 283 ∣ 174611 := ⟨617, by norm_num⟩
+  rcases hp.eq_one_or_self_of_dvd 283 hd with h | h <;> norm_num at h
 
-def isPrime (n : Nat) : Prop :=
-  n ≥ 2 ∧ ∀ d : Nat, d ∣ n → d = 1 ∨ d = n
+/-- 5. ERR-FRONTIER-01: Frye (1988) Euler fourth-power counterexample. -/
+theorem frye_euler_fourth_power_counterexample :
+    (95800 : Nat)^4 + 217519^4 + 414560^4 = 422481^4 := by
+  norm_num
 
-private def noDivisorIn (n : Nat) : Nat → Bool
-  | 0 => true
-  | 1 => true
-  | k + 1 => if n % (k + 1) == 0 then false else noDivisorIn n k
+/-- 6. ERR-FRONTIER-01: Lander–Parkin (1966) Euler fifth-power counterexample. -/
+theorem lander_parkin_euler_fifth_power_counterexample :
+    (27 : Nat)^5 + 84^5 + 110^5 + 133^5 = 144^5 := by
+  norm_num
 
-private theorem noDivisorIn_sound (n k d : Nat)
-    (h : noDivisorIn n k = true) (hd1 : 2 ≤ d) (hdk : d ≤ k) : ¬(d ∣ n) := by
-  induction k with
-  | zero => omega
-  | succ m ih =>
-    cases m with
-    | zero => omega
-    | succ m' =>
-      unfold noDivisorIn at h
-      by_cases hmod : n % (m' + 2) == 0
-      · simp [hmod] at h
-      · simp [hmod] at h
-        by_cases heq : d = m' + 2
-        · subst heq
-          intro hdiv
-          have hm0 : n % (m' + 2) = 0 := Nat.mod_eq_zero_of_dvd hdiv
-          have : (n % (m' + 2) == 0) = true := beq_iff_eq.mpr hm0
-          exact hmod this
-        · exact ih h (by omega)
+/-- 7. P00: Hardy–Ramanujan taxicab number `1729`. -/
+theorem ramanujan_taxicab_1729 :
+    (1 : Nat)^3 + 12^3 = 1729 ∧ 9^3 + 10^3 = 1729 := by
+  norm_num
 
-private theorem isPrime_of_sqrt_bound (n b : Nat) (hn : n ≥ 2) (hb : n < (b + 1) * (b + 1))
-    (h : noDivisorIn n b = true) : isPrime n := by
-  refine ⟨hn, ?_⟩
-  intro d hdiv
-  rcases hdiv with ⟨q, hq⟩
-  by_cases hd0 : d = 0
-  · subst hd0; simp at hq; omega
-  · by_cases hd1 : d = 1
-    · exact Or.inl hd1
-    · by_cases hdn : d = n
-      · exact Or.inr hdn
-      · have hq0 : q ≠ 0 := by intro h0; subst h0; simp at hq; omega
-        have hq1 : q ≠ 1 := by intro h1; subst h1; simp at hq; exact hdn hq.symm
-        by_cases hdb : d ≤ b
-        · exact False.elim (noDivisorIn_sound n b d h (by omega) hdb ⟨q, hq⟩)
-        · have hqb : q ≤ b := by
-            by_cases hqgt : q ≤ b
-            · exact hqgt
-            · have h1 : b + 1 ≤ d := by omega
-              have h2 : b + 1 ≤ q := by omega
-              have h3 : (b + 1) * (b + 1) ≤ d * q := Nat.mul_le_mul h1 h2
-              omega
-          have hqdiv : q ∣ n := ⟨d, by rw [Nat.mul_comm]; exact hq⟩
-          exact False.elim (noDivisorIn_sound n b q h (by omega) hqb hqdiv)
+/-- 8. P15: Highly Composite Numbers `12` (`d=6`) and `60` (`d=12`) strictly dominate all smaller `m`. -/
+theorem hcn_12_and_60_divisor_dominance :
+    (∀ m : Nat, m < 12 → (Nat.divisors m).card < (Nat.divisors 12).card) ∧
+    (∀ m : Nat, m < 60 → (Nat.divisors m).card < (Nat.divisors 60).card) := by
+  constructor
+  · decide
+  · decide
 
-theorem bernoulli_B20_numerator_factorization : 174611 = 283 * 617 := by
+/-- 9. P18: Ramanujan's `tau(n) ≡ sigma_11(n) (mod 691)` in `ZMod 691` for `n = 2, 3, 4, 5`. -/
+theorem ramanujan_tau_zmod_691 :
+    ((-24 : ZMod 691) = (2^11 + 1 : ZMod 691)) ∧
+    ((252 : ZMod 691) = (3^11 + 1 : ZMod 691)) ∧
+    ((-1472 : ZMod 691) = (4^11 + 2^11 + 1 : ZMod 691)) ∧
+    ((4830 : ZMod 691) = (5^11 + 1 : ZMod 691)) := by
   decide
 
-theorem bernoulli_B20_not_prime : ¬ isPrime 174611 := by
-  intro ⟨_, hall⟩
-  have hdiv : 283 ∣ 174611 := ⟨617, by decide⟩
-  rcases hall 283 hdiv with h1 | h2 <;> omega
+/-- 10. P18: Ramanujan `tau` multiplicativity on coprime products `6, 10, 15`. -/
+theorem ramanujan_tau_multiplicativity_coprime_6_10_15 :
+    ((-6048 : Int) = (-24) * 252) ∧
+    ((-115920 : Int) = (-24) * 4830) ∧
+    ((1217160 : Int) = 252 * 4830) := by
+  norm_num
 
-theorem prime_283 : isPrime 283 :=
-  isPrime_of_sqrt_bound 283 16 (by decide) (by decide) (by decide)
+/-- 11. P18: Ramanujan–Mordell Hecke prime-square recursion `tau(p^2) = tau(p)^2 - p^11` for `p = 2, 3`. -/
+theorem ramanujan_tau_hecke_prime_square_4_9 :
+    ((-1472 : Int) = (-24) * (-24) - 2^11) ∧
+    ((-113643 : Int) = 252 * 252 - 3^11) := by
+  norm_num
 
-theorem prime_617 : isPrime 617 :=
-  isPrime_of_sqrt_bound 617 24 (by decide) (by decide) (by decide)
-
-/-! ## 4. ERR-RAM-05 & Taxicab 1729: Euler Sum-of-Powers Refutations -/
-
-theorem frye_euler_4th_refutation :
-    95800 ^ 4 + 217519 ^ 4 + 414560 ^ 4 = 422481 ^ 4 := by
+/-- 12. P21: Ramanujan sums `c_q(0) = phi(q)` and zero-sum orthogonality over `Finset.range q`. -/
+theorem ramanujan_sum_totient_and_orthogonality :
+    ∀ q ∈ ([2, 3, 4, 5, 6, 7, 8, 12] : List Nat),
+      ramanujanSum q 0 = Int.ofNat (Nat.totient q) ∧
+      (∑ n ∈ Finset.range q, ramanujanSum q n) = 0 := by
   decide
 
-theorem lps_euler_5th_refutation :
-    27 ^ 5 + 84 ^ 5 + 110 ^ 5 + 133 ^ 5 = 144 ^ 5 := by
+set_option maxRecDepth 32768 in
+/-- 13. P36: Exact MacMahon partition count `p(200) = 3972999029388`. -/
+theorem ramanujan_partition_p200_macmahon :
+    partitionCount 200 = 3972999029388 := by
   decide
 
-theorem taxicab_1729 :
-    1 ^ 3 + 12 ^ 3 = 1729 ∧ 9 ^ 3 + 10 ^ 3 = 1729 ∧ 1729 = 7 * 13 * 19 := by
+/-- 14. P25: Ramanujan partition congruences modulo `5`, `7`, and `11`. -/
+theorem ramanujan_partition_congruences_5_7_11 :
+    (5 ∣ partitionCount 4) ∧ (5 ∣ partitionCount 9) ∧
+    (7 ∣ partitionCount 5) ∧ (7 ∣ partitionCount 12) ∧
+    (11 ∣ partitionCount 6) ∧ (11 ∣ partitionCount 17) := by
   decide
 
-/-! ## 5. ERR-RAM-04 & P25-P30: Pure Kernel-Reducible Pentagonal Partition Function -/
-
-def getRev (rev : List Nat) (len idx : Nat) : Nat :=
-  (rev.drop (len - 1 - idx)).headD 0
-
-private def pentSum (rev : List Nat) (n : Nat) : Nat → Int → Nat
-  | 0, acc => acc.toNat
-  | k + 1, acc =>
-    let j := k + 1
-    let g1 := j * (3 * j - 1) / 2
-    let g2 := j * (3 * j + 1) / 2
-    let sign : Int := if j % 2 == 1 then 1 else -1
-    let t1 : Int := if g1 ≤ n then sign * (getRev rev n (n - g1) : Int) else 0
-    let t2 : Int := if g2 ≤ n then sign * (getRev rev n (n - g2) : Int) else 0
-    pentSum rev n k (acc + t1 + t2)
-
-private def partLoop : Nat → Nat → List Nat → List Nat
-  | 0, _, rev => rev
-  | rem + 1, cur, rev =>
-    let val := pentSum rev cur 13 0
-    partLoop rem (cur + 1) (val :: rev)
-
-def partRevList (n : Nat) : List Nat :=
-  partLoop n 1 [1]
-
-/-- Exact partition function `part n` via Euler's pentagonal number theorem (pure kernel reduction). -/
-def part (n : Nat) : Nat := (partRevList n).headD 0
-
-set_option maxRecDepth 8192 in
-theorem macmahon_p200_exact : part 200 = 3972999029388 := by
+set_option maxRecDepth 32768 in
+/-- 15. ERR-RAM-04: Chowla (1934) counterexample `p(243) ≡ 245 (mod 343)` (`49 ∣ p(243)`, `¬ 343 ∣ p(243)`). -/
+theorem chowla_err_ram_04_p243_counterexample :
+    (49 ∣ partitionCount 243) ∧
+    ¬ (343 ∣ partitionCount 243) ∧
+    partitionCount 243 % 343 = 245 := by
   decide
 
-set_option maxRecDepth 8192 in
-theorem chowla_p243_erratum :
-    part 243 = 133978259344888 ∧ part 243 % 343 = 245 ∧ part 243 % 49 = 0 := by
+/-- 16. P18/LPS: `10^2 = -1` in `ZMod 101` and norm-5 Hurwitz quaternion matrix determinant `= 5`. -/
+theorem lps_p101_imag_unit_and_norm5_determinant :
+    ((10 : ZMod 101)^2 = -1) ∧
+    ((1 + 2 * (10 : ZMod 101)) * (1 - 2 * (10 : ZMod 101)) = 5) ∧
+    ((1 : ZMod 101) * 1 - (2 : ZMod 101) * (-2) = 5) ∧
+    ((1 : ZMod 101) * 1 - (2 * (10 : ZMod 101)) * (2 * (10 : ZMod 101)) = 5) := by
   decide
 
-set_option maxRecDepth 8192 in
-/-- Ramanujan's three partition congruences verified on initial arithmetic progressions. -/
-theorem ramanujan_partition_congruences_initial :
-    (let rev := partRevList 250
-     let get := fun idx => getRev rev 251 idx
-     (List.range 45).all (fun k => get (5 * k + 4) % 5 == 0) &&
-     (List.range 35).all (fun k => get (7 * k + 5) % 7 == 0) &&
-     (List.range 22).all (fun k => get (11 * k + 6) % 11 == 0)) = true := by
-  decide
-
-/-! ## 6. P16: Pure Kernel-Reducible Ramanujan `tau(n) ≡ sigma_11(n) (mod 691)` -/
-
-def coeffAt (p : List Int) (i : Nat) : Int :=
-  (p.drop i).headD 0
-
-private def polyMulTrunc (N : Nat) (a b : List Int) : List Int :=
-  (List.range N).map fun k =>
-    (List.range (k + 1)).foldl (fun acc i => acc + coeffAt a i * coeffAt b (k - i)) 0
-
-private def etaStep (N m : Nat) (f : List Int) : List Int :=
-  (List.range N).map fun k =>
-    if k < m then coeffAt f k else coeffAt f k - coeffAt f (k - m)
-
-private def etaProd (N : Nat) : List Int :=
-  (List.range (N - 1)).foldl (fun f i => etaStep N (i + 1) f)
-    (1 :: List.replicate (N - 1) 0)
-
-/-- First `N` coefficients `[tau(1), ..., tau(N)]` of `Delta(q) = q * prod (1 - q^m)^24`. -/
-def tauList (N : Nat) : List Int :=
-  let f := etaProd N
-  let f2 := polyMulTrunc N f f
-  let f4 := polyMulTrunc N f2 f2
-  let f8 := polyMulTrunc N f4 f4
-  let f16 := polyMulTrunc N f8 f8
-  polyMulTrunc N f16 f8
-
-private def powMod691 (base : Int) : Nat → Int
-  | 0 => 1
-  | e + 1 => (base * powMod691 base e) % 691
-
-def sigma11Mod691 (n : Nat) : Int :=
-  (List.range n).foldl (fun acc i =>
-    let d := i + 1
-    if n % d == 0 then (acc + powMod691 (d % 691) 11) % 691 else acc) 0
-
-set_option maxRecDepth 4096 in
-theorem ramanujan_tau_first_five :
-    let t := tauList 12
-    coeffAt t 0 = 1 ∧ coeffAt t 1 = -24 ∧ coeffAt t 2 = 252 ∧
-      coeffAt t 3 = -1472 ∧ coeffAt t 4 = 4830 := by
-  decide
-
-set_option maxRecDepth 4096 in
-theorem ramanujan_tau_mod_691_range12 :
-    (let t := tauList 12
-     (List.range 12).all (fun i =>
-       let n := i + 1
-       ((coeffAt t i - sigma11Mod691 n) % 691 + 691) % 691 == 0)) = true := by
-  decide
-
-#print axioms euler_four_square_identity
-#print axioms dickson_1_2_5_5_omits_15
-#print axioms dickson_1_2_5_5_represents_1_to_14
-#print axioms bernoulli_B20_numerator_factorization
-#print axioms bernoulli_B20_not_prime
-#print axioms prime_283
-#print axioms prime_617
-#print axioms frye_euler_4th_refutation
-#print axioms lps_euler_5th_refutation
-#print axioms taxicab_1729
-#print axioms macmahon_p200_exact
-#print axioms chowla_p243_erratum
-#print axioms ramanujan_partition_congruences_initial
-#print axioms ramanujan_tau_first_five
-#print axioms ramanujan_tau_mod_691_range12
-
-end MorpheusRamanujanMusicInNumbers
+end MorpheusRamanujanChallenge

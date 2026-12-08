@@ -1,0 +1,28 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "MorpheusRamanujanChallenge.euler_four_square_identity",
+    "MorpheusRamanujanChallenge.dickson_1_2_5_5_omits_15",
+    "MorpheusRamanujanChallenge.dickson_1_2_5_5_represents_1_to_14",
+    "MorpheusRamanujanChallenge.bernoulli_b20_numerator_composite_and_primes",
+    "MorpheusRamanujanChallenge.frye_euler_fourth_power_counterexample",
+    "MorpheusRamanujanChallenge.lander_parkin_euler_fifth_power_counterexample",
+    "MorpheusRamanujanChallenge.ramanujan_taxicab_1729",
+    "MorpheusRamanujanChallenge.hcn_12_and_60_divisor_dominance",
+    "MorpheusRamanujanChallenge.ramanujan_tau_zmod_691",
+    "MorpheusRamanujanChallenge.ramanujan_tau_multiplicativity_coprime_6_10_15",
+    "MorpheusRamanujanChallenge.ramanujan_tau_hecke_prime_square_4_9",
+    "MorpheusRamanujanChallenge.ramanujan_sum_totient_and_orthogonality",
+    "MorpheusRamanujanChallenge.ramanujan_partition_p200_macmahon",
+    "MorpheusRamanujanChallenge.ramanujan_partition_congruences_5_7_11",
+    "MorpheusRamanujanChallenge.chowla_err_ram_04_p243_counterexample",
+    "MorpheusRamanujanChallenge.lps_p101_imag_unit_and_norm5_determinant"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

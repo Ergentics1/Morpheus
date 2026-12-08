@@ -402,7 +402,6 @@ jobs:
             "papers/even_primitive_octic_closure/lean:even-primitive-octic-lean"
             "papers/euler_mascheroni_frontier/lean:euler-mascheroni-lean"
             "papers/complete_deg8_nauru_closure/lean:complete-deg8-lean"
-            "papers/ramanujan_music_in_numbers/formalization:ramanujan-music-in-numbers-lean"
             "reconciliation/deg8_imprimitive_solvable_closure/lean:deg8-closure-lean"
             "papers/wp030_shape_propulsion/lean:wp030-lean"
             "papers/wp031_3d_j2_hil/lean:wp031-lean"
@@ -483,6 +482,12 @@ jobs:
             toml: papers/horizon_synthesis/piece1_propulsion_hardware/formalization/lakefile.toml
             manifest: papers/horizon_synthesis/piece1_propulsion_hardware/formalization/lake-manifest.json
             toolchain: papers/horizon_synthesis/piece1_propulsion_hardware/formalization/lean-toolchain
+          - slug: paper16-ramanujan
+            pkg: papers/ramanujan_music_in_numbers/formalization
+            lean_glob: "papers/ramanujan_music_in_numbers/formalization/**/*.lean"
+            toml: papers/ramanujan_music_in_numbers/formalization/lakefile.toml
+            manifest: papers/ramanujan_music_in_numbers/formalization/lake-manifest.json
+            toolchain: papers/ramanujan_music_in_numbers/formalization/lean-toolchain
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

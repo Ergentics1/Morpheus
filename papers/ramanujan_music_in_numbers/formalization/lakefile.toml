@@ -1,11 +1,26 @@
 name = "morpheus_ramanujan_music_in_numbers"
-version = "0.1.0"
-defaultTargets = ["Solution", "ramanujan-music-in-numbers-lean"]
+version = "0.2.0"
+keywords = ["math"]
+defaultTargets = ["Audit", "Solution"]
+
+[leanOptions]
+pp.unicode.fun = true
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "Audit"
 moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
 
 [[lean_lib]]
-name = "Solution"
+name = "Challenge"
+roots = ["Challenge"]
+moreLeanArgs = ["-DautoImplicit=false"]
 
-[[lean_exe]]
-name = "ramanujan-music-in-numbers-lean"
-root = "Main"
+[[lean_lib]]
+name = "Solution"
+roots = ["Solution"]
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
