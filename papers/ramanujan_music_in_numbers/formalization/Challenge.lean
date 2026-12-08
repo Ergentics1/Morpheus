@@ -5,6 +5,8 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.NumberTheory.Divisors
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Tactic.NormNum.Prime
+public import Mathlib.Tactic.Ring
 
 /-!
 # Morpheus Paper #16 Palomar Challenge: Music in Numbers (Ramanujan Ed. 2)
@@ -15,7 +17,7 @@ Srinivasa Ramanujan (1887–1920), Edition 2*, `hexagon:2612.00736`,
 `doi:10.5281/zenodo.24958640`, Release `v1.8.1`).
 -/
 
-public section
+@[expose] public section
 
 namespace MorpheusRamanujanChallenge
 

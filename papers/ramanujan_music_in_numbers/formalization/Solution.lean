@@ -5,8 +5,8 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.NumberTheory.Divisors
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Tactic.NormNum.Prime
-import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.NormNum.Prime
+public import Mathlib.Tactic.Ring
 
 /-!
 # Morpheus Paper #16 Palomar Solution: Music in Numbers (Ramanujan Ed. 2)
@@ -16,7 +16,7 @@ Complete zero-`sorry`, zero-`Lean.ofReduceBool`, `-DwarningAsError=true` Mathlib
 statements in `MorpheusRamanujanChallenge`.
 -/
 
-public section
+@[expose] public section
 
 namespace MorpheusRamanujanChallenge
 
