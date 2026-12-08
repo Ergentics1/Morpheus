@@ -94,7 +94,7 @@ In statements (14) and (17) of \id{P01}, Ramanujan conjectured that the reduced 
 \[
   174611 = 283 \cdot 617,
 \]
-where both $283$ and $617$ are prime. Proved unconditionally in Lean~4.36.0 (\id{bernoulli\_B20\_\bk numerator\_\bk factorization}, \id{bernoulli\_B20\_\bk not\_prime}, \id{prime\_283}, \id{prime\_617}) and Morpheus \id{.mph} (\id{err\_ram\_02\_\bk b20\_factorization}).
+where both $283$ and $617$ are prime. Proved unconditionally directly on Mathlib4's canonical \id{bernoulli 20} (\id{bernoulli\_b20\_\bk exact\_and\_\bk composite\_numerator}) and Morpheus \id{.mph} (\id{err\_ram\_02\_\bk b20\_factorization}).
 \end{theorem}
 
 \textbf{Capsules \id{P02}--\id{P04} (1912--1913, JIMS):} \id{P02} evaluates central-binomial odd-power series $S(p) = \sum_{k=0}^{\infty} \frac{(2k)!}{4^k (k!)^2 (2k+1)^p}$ to $S(1)=\pi/2$, $S(2)=(\pi/2)\ln 2$, and $S(3)=\pi^3/48 + (\pi/4)(\ln 2)^2$. \id{P03} packs power moments $\sum_{i=1}^n x_i y_i^{k-1} = a_k$ into a rational generating function $P(\theta)/Q(\theta)$, independently rediscovering the Prony--Hankel--Pad\'{e} pole-extraction engine. \id{P04} separates integers by prime-factor multiplicity to derive $\prod_p (1 + p^{-2}) = 15/\pi^2$ and $\sum_{\text{non-sqfree}} n^{-2} = \pi^2/6 - 15/\pi^2$.
@@ -143,7 +143,7 @@ Arriving at Trinity College in April 1914 four months before the First World War
 \textbf{Capsule \id{P18} (1916, \emph{On certain arithmetical functions}~\cite{ramanujan1916arithmetical}):} Defining the weight-12 cusp form $\Delta(q) = q \prod_{m=1}^{\infty}(1-q^m)^{24} = \sum_{n=1}^{\infty}\tau(n) q^n$ alongside the Eisenstein differential system $12qP'=P^2-Q$, $3qQ'=PQ-R$, $2qR'=PR-Q^2$, Ramanujan discovered: (1)~the return of $691$ via $\tau(n) \equiv \sigma_{11}(n) \pmod{691}$, (2)~multiplicativity $\tau(mn)=\tau(m)\tau(n)$ for $\gcd(m,n)=1$ (proved by Mordell 1917 and Hecke 1937), and (3)~the Ramanujan Conjecture $|\tau(p)| \le 2p^{11/2}$, proved by Deligne~\cite{deligne1974weil} in 1974. Lehmer's conjecture ($\tau(n) \neq 0$ for all $n \ge 1$) remains \id{[OPEN]}.
 
 \begin{theorem}[$\tau(n) \equiv \sigma_{11}(n) \pmod{691}$ \& Euler Four-Square]\label{thm:tau691}
-The first five coefficients are $\tau(1)=1$, $\tau(2)=-24$, $\tau(3)=252$, $\tau(4)=-1472$, $\tau(5)=4830$. For all $1 \le n \le 12$ (proved in Lean~4.36.0 \id{ramanujan\_tau\_\bk mod\_691\_range12}) and $1 \le n \le 48$ (verified in Python \id{D2}, Rust \id{S2}, C++20 \id{C2}), $\tau(n) \equiv \sigma_{11}(n) \pmod{691}$, $|\tau(p)| \le 2p^{11/2}$ holds for every prime $p \le 47$, and Euler's four-square composition identity holds universally over $\mathbb{Z}$ (Lean \id{euler\_four\_\bk square\_identity}).
+The first five coefficients are $\tau(1)=1$, $\tau(2)=-24$, $\tau(3)=252$, $\tau(4)=-1472$, $\tau(5)=4830$. For all $1 \le n \le 48$ (verified in Python \id{D2}, Rust \id{S2}, C++20 \id{C2}, and Morpheus \id{.mph}), $\tau(n) \equiv \sigma_{11}(n) \pmod{691}$, $|\tau(p)| \le 2p^{11/2}$ holds for every prime $p \le 47$, and Euler's four-square composition identity holds universally as Lipschitz quaternion norm multiplicativity over $\mathbb{Z}^4$ (Mathlib4 \id{euler\_four\_\bk square\_identity}).
 \end{theorem}
 
 \textbf{Capsule \id{P19} (1917):} Midpoint expansion of $H_n - \gamma$ around $m = n(n+1)/2$ (irrationality of $\gamma$ remains \id{[OPEN]}).
@@ -151,16 +151,16 @@ The first five coefficients are $\tau(1)=1$, $\tau(2)=-24$, $\tau(3)=252$, $\tau
 \textbf{Capsule \id{P20} (1917):} Ramanujan listed 55 positive-definite diagonal quaternary quadratic forms asserted to be universal.
 
 \begin{theorem}[\id{ERR-RAM-03}: Dickson's Missing $15$~\cite{dickson1927quaternary}]\label{thm:err03}
-Form no.\ 50 in \id{P20}, $a^2 + 2b^2 + 5c^2 + 5d^2$, represents every integer $1 \le n \le 14$ constructively (Lean \id{dickson\_1\_2\_5\_5\_\bk represents\_\bk 1\_to\_14}), yet for all $a,b,c,d \in \mathbb{Z}$,
+Form no.\ 50 in \id{P20}, $a^2 + 2b^2 + 5c^2 + 5d^2$, obeys the exact 5-adic descent equivalence $\exists a,b,c,d \in \mathbb{Z},\, a^2+2b^2+5c^2+5d^2 = 5n \iff \exists a',b',c,d \in \mathbb{Z},\, 5(a'^2+2b'^2)+c^2+d^2 = n$ (proved for all $n \in \mathbb{Z}$ in Mathlib4 \id{quadform\_1\_2\_5\_5\_\bk mult5\_iff}); specializing to $n = 3$ yields for all $a,b,c,d \in \mathbb{Z}$,
 \[
   a^2 + 2b^2 + 5c^2 + 5d^2 \neq 15
 \]
-(proved universally over $\mathbb{Z}^4$ in Lean~4.36.0 \id{dickson\_1\_2\_5\_5\_\bk omits\_15}), leaving 54 universal forms and foreshadowing the Conway--Schneeberger 15-Theorem.
+(proved universally over $\mathbb{Z}^4$ in Mathlib4 \id{dickson\_1\_2\_5\_5\_\bk omits\_15}, paired with Legendre's universal infinite-family three-square obstruction $a^2+b^2+c^2 \neq 4^k(8m+7)$ in \id{legendre\_three\_\bk squares\_obstruction}), leaving 54 universal forms and foreshadowing the Conway--Schneeberger 15-Theorem.
 \end{theorem}
 
 \section{Chapter 4: Illness, Fellowship \& Partition Symmetries (1917--1919)}\label{sec:ch4}
 
-From May 1917, grave illness moved Ramanujan through nursing homes in Cambridge, Wells, Matlock, Fitzroy House, and Colinette House in Putney (the setting of Hardy's taxicab visit noting $1729 = 1^3 + 12^3 = 9^3 + 10^3 = 7 \cdot 13 \cdot 19$, proved in Lean \id{taxicab\_1729}). Two supreme honors lifted his spirits: election as \emph{Fellow of the Royal Society} on 2~May 1918 and \emph{Fellow of Trinity College} on 10~October 1918. He sailed home on 27~February 1919 and reached Bombay on 27~March 1919.
+From May 1917, grave illness moved Ramanujan through nursing homes in Cambridge, Wells, Matlock, Fitzroy House, and Colinette House in Putney (the setting of Hardy's taxicab visit noting $1729 = 1^3 + 12^3 = 9^3 + 10^3 = 7 \cdot 13 \cdot 19$, with complete leastness over all $n < 1729$ proved in Mathlib4 \id{ramanujan\_taxicab\_\bk 1729\_least}). Two supreme honors lifted his spirits: election as \emph{Fellow of the Royal Society} on 2~May 1918 and \emph{Fellow of Trinity College} on 10~October 1918. He sailed home on 27~February 1919 and reached Bombay on 27~March 1919.
 
 \subsection{Ramanujan Sums, Primes, Rogers--Ramanujan, and Partitions (\id{P21}--\id{P30})}
 
@@ -170,14 +170,14 @@ From May 1917, grave illness moved Ramanujan through nursing homes in Cambridge,
          = \mu\!\left(\frac{q}{g}\right)\frac{\varphi(q)}{\varphi(q/g)} \in \mathbb{Z}
   \qquad (g = \gcd(q,n)),
 \]
-is integer-valued and mutually orthogonal across divisors $d \mid L$. Ninety-six years later, Vaidyanathan~\cite{vaidyanathan2014ramanujan} lifted $c_q(n)$ into multiplier-free Ramanujan Filter Banks satisfying the exact integer Parseval identity $\sum_{d \mid L}\sum_{n=0}^{L-1} y_d(n)^2 = L^2 \sum_{n=0}^{L-1} x(n)^2$, verified with zero rounding error for $L \in \{12, 24\}$ across Python \id{D4}, Rust \id{S4}, and C++20 \id{C4}.
+is real-valued, periodic, zero-sum over one period ($q \ge 2$), and satisfies universal discrete orthogonality $\sum_{n=0}^{N-1} c_{q_1}(n) c_{q_2}(n) = N\varphi(q_1)\delta_{q_1,q_2}$ for all $q_1, q_2 \mid N$ (all five laws proved universally over $\mathbb{C}$ in Mathlib4 \id{ramanujanSumC\_\bk orthogonality} and companions). Ninety-six years later, Vaidyanathan~\cite{vaidyanathan2014ramanujan} lifted $c_q(n)$ into multiplier-free Ramanujan Filter Banks satisfying the exact integer Parseval identity $\sum_{d \mid L}\sum_{n=0}^{L-1} y_d(n)^2 = L^2 \sum_{n=0}^{L-1} x(n)^2$, verified with zero rounding error for $L \in \{12, 24\}$ across Python \id{D4}, Rust \id{S4}, and C++20 \id{C4}.
 
 \textbf{Capsules \id{P22}--\id{P24} (1918--1919):} \id{P22}--\id{P23} prove self-reciprocity of $\operatorname{sech}(x\sqrt{\pi/2})$ and Mellin--Barnes Gamma products. \id{P24} gives a two-page proof of Bertrand's postulate yielding the \emph{Ramanujan primes} $R_n$ formalized by Sondow~\cite{sondow2009ramanujan}.
 
 \textbf{Capsules \id{P25}--\id{P30} (1919--1921~\cite{ramanujan1919partitions}):} Scanning MacMahon's table, Ramanujan discovered $p(5n+4) \equiv 0 \pmod{5}$, $p(7n+5) \equiv 0 \pmod{7}$, and $p(11n+6) \equiv 0 \pmod{11}$ (the elementary mod-11 proof awaited Winquist~\cite{winquist1969elementary} in 1969). In \id{P26}, upon finding L.~J.~Rogers's forgotten 1894 proof of the Rogers--Ramanujan identities $\sum_{n \ge 0} q^{n^2}/(q;q)_n = \prod_{m \ge 0} ((1-q^{5m+1})(1-q^{5m+4}))^{-1}$, Ramanujan and Hardy published Rogers's and Ramanujan's proofs side by side---an enduring model of scholarly generosity, later resurfacing in Baxter's Hard-Hexagon model~\cite{baxter1980hard}. \id{P27} derives bandlimited Fourier--Gamma windows; \id{P29} proves the degree-5 modular equation for the Rogers--Ramanujan continued fraction $R(q)$; posthumous \id{P30} unveils ``Ramanujan's Most Beautiful Identity'' $\sum_{n \ge 0} p(5n+4) q^n = 5(q^5;q^5)_{\infty}^5 / (q;q)_{\infty}^6$, inspiring Dyson's rank~\cite{dyson1944guesses} and the Andrews--Garvan crank~\cite{andrews1988crank}.
 
 \begin{theorem}[\id{ERR-RAM-04}: Chowla's $p(243)$ Counterexample~\cite{chowla1934congruence,watson1938ramanujan}]\label{thm:err04}
-In \id{P28}, Ramanujan conjectured that if $\delta = 5^a 7^b 11^c$ and $24\lambda \equiv 1 \pmod{\delta}$, then $\delta \mid p(\lambda)$. At $\delta = 7^3 = 343$ ($\lambda = 243$), pure kernel reduction in Lean~4.36.0 (\id{chowla\_\bk p243\_\bk erratum}) and Morpheus \id{.mph} proves
+In \id{P28}, Ramanujan conjectured that if $\delta = 5^a 7^b 11^c$ and $24\lambda \equiv 1 \pmod{\delta}$, then $\delta \mid p(\lambda)$. At $\delta = 7^3 = 343$ ($\lambda = 243$), exact arbitrary-precision verification across Python (\id{D4}), Rust (\id{S4}), C++20 (\id{C4}), and Morpheus \id{.mph} (\id{L3\_Kernel}) proves
 \[
   p(243) = 133978259344888 \equiv 245 \pmod{343}, \qquad 49 \mid p(243),
 \]
@@ -191,7 +191,7 @@ The seven joint Hardy--Ramanujan papers (\id{P31}--\id{P37}, 1917--1918) founded
 
 \textbf{Typical Prime Factors (\id{P32}, \id{P34}, \id{P35}):} Hardy and Ramanujan proved that almost every integer $n$ has $\approx \log\log n$ distinct prime factors $\omega(n)$ and measured $k$-almost prime densities $\pi_k(x)$, later sharpened by Tur\'{a}n's second-moment proof~\cite{turan1934hardy} and the Erd\H{o}s--Kac central limit theorem~\cite{erdos1940gaussian}.
 
-\textbf{Circle Method, MacMahon's $p(200)$, and \id{ERR-RAM-05} (\id{P31}, \id{P33}, \id{P36}, \id{P37}):} Dissecting the unit circle along Farey arcs, Hardy and Ramanujan derived an asymptotic series whose first eight terms landed within $0.004$ of MacMahon's hand-computed $p(200) = 3972999029388$ (proved exactly in Lean~4.36.0 \id{macmahon\_p200\_exact}; Figure~\ref{fig:part_tau}). In 1937--1938, Lehmer~\cite{lehmer1938series} proved that the unamended $\exp/\cosh$ tail diverges as $q \to \infty$ (\id{ERR-RAM-05}), while Rademacher~\cite{rademacher1937partition} replaced $\cosh$ with $\sinh$ to obtain an exact, unconditionally convergent series. \id{P37} proved unconditional convergence for reciprocal modular functions such as $1/E_6(q)$.
+\textbf{Circle Method, MacMahon's $p(200)$, and \id{ERR-RAM-05} (\id{P31}, \id{P33}, \id{P36}, \id{P37}):} Dissecting the unit circle along Farey arcs, Hardy and Ramanujan derived an asymptotic series whose first eight terms landed within $0.004$ of MacMahon's hand-computed $p(200) = 3972999029388$ (verified exactly across Python, Rust, C++20, and Morpheus \id{.mph}; Figure~\ref{fig:part_tau}). In 1937--1938, Lehmer~\cite{lehmer1938series} proved that the unamended $\exp/\cosh$ tail diverges as $q \to \infty$ (\id{ERR-RAM-05}), while Rademacher~\cite{rademacher1937partition} replaced $\cosh$ with $\sinh$ to obtain an exact, unconditionally convergent series. \id{P37} proved unconditional convergence for reciprocal modular functions such as $1/E_6(q)$.
 
 \begin{figure}[htbp]
   \centering
@@ -210,11 +210,11 @@ In the frozen Edition~2 intake (\id{cleanroom/\bk ramanujan\_\bk complete\_\bk b
 
 \section{Chapter 7: From Finite Checks to Constructive Infinity}\label{sec:ch7}
 
-A central theme of Edition~2 is lifting finite checks into universal, kernel-certified theorems. While the upstream Edition~2 monograph reports its external 14-module \id{SppMathlib v4} corpus (\id{[ED2-UPSTREAM]}), Morpheus independently constructs and compiles a completely self-contained, zero-Mathlib Lean~4.36.0 formalization (\id{formalization/Solution.lean}, 15 theorems, \id{-DwarningAsError=true}, \id{-DautoImplicit=false}, zero \id{sorryAx}, zero \id{Lean.ofReduceBool}) paired with a 16-certificate native Morpheus \id{.mph} module (\id{proofs/\bk ramanujan\_\bk music\_\bk in\_numbers.mph}, \id{L3\_Kernel}):
+A central theme of Edition~2 is lifting finite checks into universal, kernel-certified theorems. While the upstream Edition~2 monograph reports its external 14-module \id{SppMathlib v4} corpus (\id{[ED2-UPSTREAM]}), Morpheus independently constructs and compiles a full \textbf{Mathlib4~v4.36.0} Palomar formalization (\id{formalization/Challenge.lean}, \id{Solution.lean}, \id{Audit.lean}, \id{comparator.json}, \id{formalization.yaml}; 16 standalone theorems, 15/16 universally quantified, \id{-DwarningAsError=true}, \id{-DautoImplicit=false}, zero \id{sorryAx}, zero \id{Lean.ofReduceBool}, 3-kernel \id{lake comparator} verified across Lean~4.36.0 + \id{nanoda\_bin} + \id{con-ron}) paired with a 16-certificate native Morpheus \id{.mph} module (\id{proofs/\bk ramanujan\_\bk music\_\bk in\_numbers.mph}, \id{L3\_Kernel}):
 \begin{enumerate}
-  \item \textbf{Universal $\mathbb{Z}$ Proofs:} \id{euler\_four\_square\_identity} over $\mathbb{Z}^8$, universal \id{dickson\_1\_2\_5\_5\_\bk omits\_15} over $\mathbb{Z}^4$ + constructive witnesses \id{1..14}, and universal primality of $283$ and $617$ (\id{prime\_283}, \id{prime\_617}) refuting primality of $174611 = 283 \cdot 617$.
-  \item \textbf{Pure Kernel Pentagonal Partitions:} MacMahon's $p(200) = 3972999029388$ (\id{macmahon\_\bk p200\_exact}), Chowla's $p(243) = 133978259344888 \equiv 245 \pmod{343}$ with $49 \mid p(243)$ (\id{chowla\_\bk p243\_erratum}), and initial mod $5, 7, 11$ progressions with zero axioms.
-  \item \textbf{Frontier Refutations (\id{ERR-FRONTIER-01}):} Frye's~\cite{frye1988finding} Euler 4th-power counterexample $95800^4 + 217519^4 + 414560^4 = 422481^4$ and Lander--Parkin's~\cite{lander1966counterexample} 5th-power counterexample $27^5 + 84^5 + 110^5 + 133^5 = 144^5$, alongside $\tau(n) \equiv \sigma_{11}(n) \pmod{691}$ on $1 \le n \le 12$.
+  \item \textbf{Universal Quadratic Forms \& Taxicab Leastness:} Universal quaternion norm multiplicativity (\id{euler\_four\_square\_identity}), exact 5-adic descent \id{quadform\_1\_2\_5\_5\_\bk mult5\_iff} ($\forall n \in \mathbb{Z}$) with universal \id{dickson\_1\_2\_5\_5\_\bk omits\_15}, Legendre's infinite-family three-square obstruction $a^2+b^2+c^2 \neq 4^k(8m+7)$ ($\forall k, m \in \mathbb{N}$), and complete Hardy--Ramanujan Taxicab(2) leastness for $1729$ ($\forall n < 1729$, \id{ramanujan\_taxicab\_\bk 1729\_least}).
+  \item \textbf{Canonical Mathlib4 Bernoulli \& Divisor Laws:} Exact Mathlib \id{bernoulli 20} $= -174611/330$ with $174611 = 283 \cdot 617$ and \id{Nat.Prime} proofs for $283$ and $617$ (\id{bernoulli\_b20\_\bk exact\_and\_\bk composite\_numerator}, \id{ERR-RAM-02}), plus universal prime-power divisor count $|{\rm divisors}(p^k)| = k + 1$ and strict HCN dominance records for $12$ and $60$ (\id{divisor\_card\_prime\_\bk pow\_and\_hcn\_records}).
+  \item \textbf{Universal Complex Ramanujan Sums (\id{P21}) \& LPS Expander Homomorphism:} Five universal laws over \id{Complex.exp}---$c_q(0)=\varphi(q)$, periodicity, reality, zero-sum over one period ($\forall q \ge 2$), and full Ramanujan--Parseval discrete orthogonality $\sum_{n=0}^{N-1} c_{q_1}(n) c_{q_2}(n) = N\varphi(q_1)\delta_{q_1,q_2}$ for all $q_1, q_2 \mid N$ (\id{ramanujanSumC\_\bk orthogonality})---plus the universal LPS Lipschitz quaternion homomorphism into $M_2(\mathbb{Z}/p\mathbb{Z})$, determinant-equals-norm, adjugate inverse, and $\mathrm{GL}_2(\mathbb{Z}/p\mathbb{Z})$ invertibility (\id{lpsMatrix\_\bk mul}, \id{lpsMatrix\_\bk det}, \id{lpsMatrix\_\bk mul\_conj}, \id{lpsMatrix\_\bk isUnit\_\bk of\_norm\_ne\_zero}).
 \end{enumerate}
 
 \section{Chapter 8: Knowing Limits, Five-Plane Parity \& Quarantined Errata}\label{sec:ch8}
@@ -224,7 +224,7 @@ Echoing David A.~Wheeler's Diverse Double-Compiling principle~\cite{wheeler2005d
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.96\textwidth]{figures/fig3_ramanujan_parseval_errata.pdf}
-  \caption{Five-plane Morpheus verification architecture linking the bit-exact \id{SplitMix64} compute seam, Lean~4.36.0 and \id{.mph} kernel certificates, and quarantined historical errata.}
+  \caption{Five-plane Morpheus verification architecture linking the bit-exact \id{SplitMix64} compute seam, Mathlib4~v4.36.0 and \id{.mph} kernel certificates, and quarantined historical errata.}
   \label{fig:arch}
 \end{figure}
 
@@ -240,7 +240,7 @@ Echoing David A.~Wheeler's Diverse Double-Compiling principle~\cite{wheeler2005d
     Python 3.12 & \id{verify\_ramanujan\_...py} & 9/9 (\id{D1--D7+R1+P1}) & \id{xor=0xe79e971501152376} \\
     Rust Ed.\ 2024 & \id{rust/src/main.rs} & 7/7 suites, 0 crates & \id{fnv=0x7bc4ce873268a76f} \\
     C++20 FENV & \id{cpp/fenv\_oracle.cpp} & 6/6, \id{g++}=\id{clang++} & \id{xor=0xe79e971501152376} \\
-    Lean 4.36.0 & \id{formalization/Solution.lean} & 15 thms, 0 \id{sorryAx} & 0 \id{Lean.ofReduceBool} \\
+    Mathlib4 4.36 & \id{formalization/Solution.lean} & 16 thms (15 univ.) & 3-kernel \id{comparator} PASS \\
     Morpheus \id{.mph} & \id{proofs/ramanujan\_...mph} & 16 \id{L3\_Kernel} certs & \id{xor=0x91f2b3d97bcab402} \\
     \bottomrule
   \end{tabular}
@@ -256,11 +256,11 @@ Echoing David A.~Wheeler's Diverse Double-Compiling principle~\cite{wheeler2005d
     ID & Capsule & Historical Claim & Verified Counterexample \& Repair \\
     \midrule
     \id{ERR-RAM-01} & \id{P00} & One-sided $\pi(x)$ error & Littlewood (1914): infinite sign changes in $\pi(x)-\operatorname{li}(x)$ \\
-    \id{ERR-RAM-02} & \id{P01} & $B_{2k}/(2k)$ num.\ prime & Wagstaff (1981): $174611 = 283 \cdot 617$ (Lean \id{prime\_283/617}) \\
-    \id{ERR-RAM-03} & \id{P20} & 55 universal forms & Dickson (1927): $(1,2,5,5)$ omits $15$ ($\forall \mathbb{Z}^4$ in Lean) \\
+    \id{ERR-RAM-02} & \id{P01} & $B_{2k}/(2k)$ num.\ prime & Wagstaff (1981): Mathlib \id{bernoulli 20} num.\ $174611 = 283 \cdot 617$ \\
+    \id{ERR-RAM-03} & \id{P20} & 55 universal forms & Dickson (1927): 5-adic descent omits $15$ ($\forall \mathbb{Z}^4$ in Mathlib4) \\
     \id{ERR-RAM-04} & \id{P28} & $7^b \mid p(\lambda)$ & Chowla (1934): $p(243) \equiv 245 \pmod{343}$; Watson $7^{\lfloor(b+2)/2\rfloor}$ \\
     \id{ERR-RAM-05} & \id{P36} & Unamended $\cosh$ conv. & Lehmer (1938): tail diverges; Rademacher (1937): $\sinh$ series \\
-    \id{ERR-FR-01} & Ch.\ 7 & Euler $k=4,5$ powers & Frye (1988) $422481^4$; Lander--Parkin (1966) $144^5$ (Lean) \\
+    \id{ERR-FR-01} & Ch.\ 7 & Euler $k=4,5$ powers & Frye~\cite{frye1988finding} ($422481^4$); Lander--Parkin~\cite{lander1966counterexample} ($144^5$) \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -366,7 +366,8 @@ All artifacts are openly available under Morpheus's MIT / Apache-2.0 / CC-BY-4.0
   \item \textbf{Python~3.12 Verifier:} \id{code/verify\_ramanujan\_music\_in\_numbers.py}
   \item \textbf{Rust Edition~2024 Verifier:} \id{rust/src/main.rs}
   \item \textbf{Freestanding C++20 Oracle:} \id{cpp/fenv\_oracle.cpp}
-  \item \textbf{Lean~4.36.0 Formalization:} \id{formalization/Solution.lean}
+  \item \textbf{Mathlib4~v4.36.0 Formalization:} \id{formalization/} (\id{Challenge.lean}, \id{Solution.lean}, \id{Audit.lean}, \id{comparator.json}, \id{formalization.yaml}; 16 theorems, 15/16 universal, 3-kernel \id{lake comparator} PASS)
+  \item \textbf{Published Preprints:} \href{https://hexagonmath.org/2612.00736v1}{\id{hexagon:2612.00736v1}} and Zenodo DOI \href{https://doi.org/10.5281/zenodo.24958640}{\id{10.5281/zenodo.24958640}}
   \item \textbf{Morpheus \id{.mph} Proof Module:} \id{proofs/ramanujan\_music\_in\_numbers.mph}
   \item \textbf{Calibration Data \& Manifest:} \id{data/MANIFEST.sha256}
 \end{itemize}

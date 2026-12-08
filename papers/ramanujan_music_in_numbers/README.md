@@ -1,10 +1,10 @@
 # Paper #16 — Music in Numbers: The Complete Mathematical & Scientific Biography of Srinivasa Ramanujan (1887–1920), Edition 2
 
 **Author:** Ergentics  
-**Date:** 2026-12-07  
-**Hexagon Math:** [`hexagon:2612.00736v1`](https://hexagonmath.org/2612.00736v1) (`SHA-256: 3d61e42fb7d62aecce21509252f3d877411098977d22f961f54b1d97045f92ec`, immutable release [`v1.8.1`](https://github.com/Ergentics1/Morpheus/releases/tag/v1.8.1))  
+**Date:** 2026-12-08  
+**Hexagon Math:** [`hexagon:2612.00736v1`](https://hexagonmath.org/2612.00736v1) (`SHA-256: 3d61e42fb7d62aecce21509252f3d877411098977d22f961f54b1d97045f92ec`, immutable release [`v1.8.2`](https://github.com/Ergentics1/Morpheus/releases/tag/v1.8.2))  
 **Zenodo Preprint DOI:** [`10.5281/zenodo.24958640`](https://doi.org/10.5281/zenodo.24958640) (concept DOI `10.5281/zenodo.24958639`, deposition `24958640`)  
-**Status:** Full reconciled Edition 2 for **Hexagon Math** (`%PDF-1.4`, `0` waivers, `0` warnings/overfull/underfull, `pdflatex+bibtex` & `lualatex` clean), preserving the verbatim Rule-5 cleanroom intake alongside 5-plane Morpheus verification (`Python 3.12` ↔ `Rust Edition 2024` ↔ `C++20 FENV` ↔ `Lean 4.36.0` ↔ `Morpheus .mph`).
+**Status:** Full reconciled Edition 2 (`v1.8.2`) for **Hexagon Math** (`%PDF-1.4`, `0` waivers, `0` warnings/overfull/underfull, `pdflatex+bibtex` & `lualatex` clean), preserving the verbatim Rule-5 cleanroom intake alongside 5-plane Morpheus verification (`Python 3.12` ↔ `Rust Edition 2024` ↔ `C++20 FENV` ↔ `Mathlib4 v4.36.0` `16/16` [15/16 universal, 3-kernel `lake comparator` PASS] ↔ `Morpheus .mph`).
 
 ## Artifacts
 
