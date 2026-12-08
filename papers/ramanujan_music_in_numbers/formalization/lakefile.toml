@@ -1,0 +1,11 @@
+name = "morpheus_ramanujan_music_in_numbers"
+version = "0.1.0"
+defaultTargets = ["Solution", "ramanujan-music-in-numbers-lean"]
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "Solution"
+
+[[lean_exe]]
+name = "ramanujan-music-in-numbers-lean"
+root = "Main"

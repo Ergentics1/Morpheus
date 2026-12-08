@@ -1,0 +1,380 @@
+\ifdefined\pdfminorversion
+  \pdfminorversion=4
+  \pdfobjcompresslevel=0
+\fi
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\fi
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdfstartview=,
+  pdftitle={Music in Numbers: The Complete Mathematical and Scientific Biography of Srinivasa Ramanujan (1887-1920), Edition 2},
+  pdfauthor={Ergentics}
+]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\id}[1]{{\normalfont\ttfamily\small #1}}
+\newcommand{\bk}{\allowbreak}
+\emergencystretch=1.8em
+\raggedbottom
+
+\title[Music in Numbers: Biography of Srinivasa Ramanujan, Ed.\ 2]{Music in Numbers: The Complete Mathematical and Scientific Biography of Srinivasa Ramanujan (1887--1920), Edition~2}
+\author{Ergentics}
+\date{December 7, 2026}
+\subjclass[2020]{Primary 01A70, 11P83, 11F11; Secondary 11E20, 11B68, 68V15}
+\keywords{Srinivasa Ramanujan, mathematical biography, highly composite numbers, Ramanujan tau function, Ramanujan sums, integer partitions, mock theta functions, Lean 4 formal verification}
+
+\begin{document}
+
+\begin{abstract}
+We present the reconciled Edition~2 of \emph{Music in Numbers: The Complete Mathematical and Scientific Biography of Srinivasa Ramanujan (1887--1920)}, spanning all thirty-seven published papers (\texttt{P01}--\texttt{P37}) bracketed by the Kumbakonam notebooks and 1913 Hardy letters (\texttt{P00}) and the 12~January 1920 Deathbed Letter and Lost Notebook (\texttt{P38})---thirty-nine audited capsules in total. Following an audit-forward editorial discipline, we separate primary historical discoveries from post-1920 mathematical lifts, preserve and quarantine all five historical errata (\texttt{ERR-RAM-01}--\texttt{ERR-RAM-05}) alongside frontier Euler sum-of-powers counterexamples, and seal five classical unsolved problems---the Riemann Hypothesis, irrationality of Catalan's constant $G$, Lehmer's conjecture on $\tau(n)$, irrationality of $\gamma$, and open mock-theta/black-hole entropy conjectures---inside a hermetic open boundary. Every core arithmetic identity and historical erratum is independently re-derived and machine-checked inside Morpheus across Python~3.12, zero-crate Rust Edition~2024, freestanding C++20, zero-Mathlib Lean~4.36.0 (15 theorems, zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}), and the native Morpheus \texttt{.mph} LCF kernel (16 certificates), while preserving the verbatim Edition~2 cleanroom intake and transparently distinguishing Morpheus-verified theorems from upstream Edition~2 systems and acoustic benchmarks.
+\end{abstract}
+
+\maketitle
+
+\section{Prologue: The Clerk Who Heard Music in Numbers}\label{sec:prologue}
+
+In the spring of 1912, a twenty-four-year-old accounting clerk sat in the Accounts Department of the Madras Port Trust, earning thirty rupees a month---roughly twenty British pounds a year---copying freight ledgers by day and filling thick stitched notebooks with infinite series by lamplight at night. He had no university degree, having lost two college scholarships because he could not bring himself to study history, physiology, or English composition while elliptic integrals and prime numbers were singing in his head. Yet within six years that clerk, \emph{Srinivasa Ramanujan}, would be elected a Fellow of the Royal Society at age thirty, named the first Indian Fellow of Trinity College, Cambridge, and leave behind thirty-seven published papers~\cite{hardy1927collected} plus a leather trunk of loose sheets whose equations still reshape mathematics, signal processing, statistical physics, and computer science more than a century later~\cite{kanigel1991infinity,berndt1995letters}.
+
+The irregular prime $691$ that caught his eye in his very first paper in Madras (\id{P01}, 1911~\cite{ramanujan1911bernoulli}) reappeared five years later inside his modular discriminant (\id{P18}, 1916~\cite{ramanujan1916arithmetical}), launching a fifty-eight-year quest ended by Pierre Deligne's Fields Medal proof~\cite{deligne1974weil} and blossoming fourteen years later into \emph{Ramanujan expander graphs}~\cite{lps1988ramanujan}. His integer-valued \emph{Ramanujan sums} (\id{P21}, 1918~\cite{ramanujan1918sums}) became, ninety-six years later, multiplier-free filter banks~\cite{vaidyanathan2014ramanujan}. His \emph{Rogers--Ramanujan identities} (\id{P26}, 1919) surfaced inside the exact solution of the two-dimensional Hard-Hexagon lattice gas~\cite{baxter1980hard}. And the \emph{mock theta functions} he sketched on his deathbed in Chetput three months before he died (\id{P38}, 1920) waited eighty-two years for Sander Zwegers~\cite{zwegers2002mock} to unlock their non-holomorphic shadows.
+
+This reconciled Edition~2 manuscript preserves the complete narrative, biographical arc, and thirty-nine-capsule coverage of the frozen cleanroom intake (\id{cleanroom/\bk ramanujan\_\bk complete\_\bk biography\_ed2.typ}) while independently auditing and cross-checking every core mathematical claim and historical erratum across Morpheus's five verification planes. Throughout, transparent tags distinguish primary historical discoveries (\id{[HIST-PRIMARY]}), post-1920 lifts (\id{[MODERN-LIFT]}), machine-checked certificates (\id{[KERNEL-CERT]}), five audited errata (\id{[ERRATA]}), upstream Edition~2 engineering reports (\id{[ED2-UPSTREAM]}), and five unsolved mysteries sealed strictly as \id{[OPEN]}.
+
+\section{Chapter 1: Erode, Kumbakonam \& Carr's Synopsis (1887--1912)}\label{sec:ch1}
+
+Srinivasa Ramanujan was born on 22~December 1887 in Erode, in the Madras Presidency of southern India (modern Tamil Nadu), the eldest surviving child of Kuppuswamy Srinivasa Iyengar, a modest cloth merchant's clerk, and Komalatammal, a woman of keen intelligence, strong devotional conviction, and deep musical gifts who sang in the local temple. Shortly after his birth, the family returned to Sarangapani Sannidhi Street in Kumbakonam, in the Kaveri delta (\id{[HIST-PRIMARY]}).
+
+Two truths sat side by side in Ramanujan's life without ever colliding. First, he grew up steeped in the South Indian Srivaishnava Iyengar tradition, with deep reverence for the family deity Goddess Namagiri of Namakkal, remarking to friends that an equation had no meaning for him unless it expressed a thought of God. Second, faith was never a substitute for work: eyewitnesses from Kumbakonam, Madras, and Cambridge describe him bent for hours over a dark stone slate, chalk flying across rows of calculations, erasing intermediate algebra with his elbow until his forearm bruised, and copying only distilled final formulas into stitched paper notebooks because paper was too dear for scratchwork.
+
+\subsection{Carr's \emph{Synopsis} and the Indian Mathematical Community (1903--1912)}
+
+Around 1903, while a fifteen-year-old at Town High School in Kumbakonam, Ramanujan borrowed George Shoobridge Carr's \emph{A Synopsis of Elementary Results in Pure and Applied Mathematics}~\cite{carr1886synopsis}, packing roughly five thousand classical theorems from Euler, Gauss, Legendre, and Jacobi into telegraphic lists with almost no proofs. Working through Carr's compendium on his slate, Ramanujan proved the statements for himself and began inventing hundreds of new theorems in Carr's same proof-free style, recording only final results in his \emph{Notebooks}. Obsessed wholly by mathematics, he failed his non-mathematical First Arts examinations (losing scholarships at Government College, Kumbakonam in 1904 and Pachaiyappa's College, Madras in 1906--1907) and married Janakiammal in July 1909.
+
+Popular legend often skips straight from Kumbakonam poverty to G.~H.~Hardy's office in Cambridge, erasing the Indian mathematicians and civil servants who first recognized Ramanujan's genius (\id{[HIST-PRIMARY]}):
+\begin{itemize}
+  \item \textbf{V.~Ramaswamy Aiyer}, founder of the Indian Mathematical Society (IMS, 1907), examined Ramanujan's notebooks in Tirukoilur in 1910 and sent him to Madras with letters of introduction.
+  \item \textbf{P.~V.~Seshu Aiyar}, Professor at Presidency College, Madras, encouraged him to contribute to the \emph{Journal of the Indian Mathematical Society} (JIMS) and introduced him to IMS President R.~Ramachandra Rao.
+  \item \textbf{R.~Ramachandra Rao}, District Collector of Nellore, quietly paid Ramanujan's living stipend out of his own pocket until institutional support could be arranged.
+  \item \textbf{S.~Narayana Iyer}, Chief Accountant at the Madras Port Trust and IMS Treasurer, placed Ramanujan on 1~March 1912 as a Class~III Grade~IV clerk (Rs.\ 30 per month) and enlisted Port Trust Chairman Sir Francis Spring and Sir Gilbert Walker to secure a two-year University of Madras research scholarship (Rs.\ 75 per month, beginning May 1913).
+\end{itemize}
+
+\subsection{First Sparks From the Notebooks (\id{P00}) and First Papers (\id{P01}--\id{P04})}
+
+\textbf{Capsule \id{P00} (1911/1913, Notebooks \& JIMS Q.\ 289):} Ramanujan posed the nested radical
+\[
+  \sqrt{1 + 2\sqrt{1 + 3\sqrt{1 + 4\sqrt{\cdots}}}} = 3,
+\]
+unfolding from the one-line identity $(n+2)^2 = 1 + (n+1)(n+3)$ starting at $n=1$. In those same notebooks and his 1913 letters, he wrote symbolic evaluations such as $1 + 2 + 3 + 4 + \cdots = -1/12$, explicitly explaining to Hardy that he was extracting a finite ``constant of the series'' via Euler--Maclaurin summation---matching the modern analytic continuation $\zeta(-1) = -1/12$ (\id{[MODERN-LIFT]}), never claiming that ordinary partial sums $n(n+1)/2$ turn negative.
+
+\textbf{Capsule \id{P01} (1911, \emph{Some properties of Bernoulli's numbers}~\cite{ramanujan1911bernoulli}):} Independently rediscovering the von Staudt--Clausen theorem (explaining $B_{12} = -691/2730$ with $2730 = 2 \cdot 3 \cdot 5 \cdot 7 \cdot 13$) and gap-3 lacunary recurrences, Ramanujan introduced the irregular prime $691$ that would return five years later in \id{P18}.
+
+\begin{theorem}[\id{ERR-RAM-02}: Composite Bernoulli $B_{20}$ Numerator~\cite{wagstaff1981bernoulli}]\label{thm:err02}
+In statements (14) and (17) of \id{P01}, Ramanujan conjectured that the reduced numerator of $B_{2k}/(2k)$ is always prime. At $2k = 20$, $B_{20} = -174611/330$, and
+\[
+  174611 = 283 \cdot 617,
+\]
+where both $283$ and $617$ are prime. Proved unconditionally in Lean~4.36.0 (\id{bernoulli\_B20\_\bk numerator\_\bk factorization}, \id{bernoulli\_B20\_\bk not\_prime}, \id{prime\_283}, \id{prime\_617}) and Morpheus \id{.mph} (\id{err\_ram\_02\_\bk b20\_factorization}).
+\end{theorem}
+
+\textbf{Capsules \id{P02}--\id{P04} (1912--1913, JIMS):} \id{P02} evaluates central-binomial odd-power series $S(p) = \sum_{k=0}^{\infty} \frac{(2k)!}{4^k (k!)^2 (2k+1)^p}$ to $S(1)=\pi/2$, $S(2)=(\pi/2)\ln 2$, and $S(3)=\pi^3/48 + (\pi/4)(\ln 2)^2$. \id{P03} packs power moments $\sum_{i=1}^n x_i y_i^{k-1} = a_k$ into a rational generating function $P(\theta)/Q(\theta)$, independently rediscovering the Prony--Hankel--Pad\'{e} pole-extraction engine. \id{P04} separates integers by prime-factor multiplicity to derive $\prod_p (1 + p^{-2}) = 15/\pi^2$ and $\sum_{\text{non-sqfree}} n^{-2} = \pi^2/6 - 15/\pi^2$.
+
+\section{Chapter 2: The Letter That Changed Mathematics (1913--1914)}\label{sec:ch2}
+
+After H.~F.~Baker and E.~W.~Hobson returned his letters without comment, Ramanujan posted a nine-page letter containing roughly 120 unproved formulas to Godfrey Harold Hardy at Trinity College, Cambridge on 16~January 1913 (\id{[HIST-PRIMARY]}~\cite{berndt1995letters}). Arriving on 31~January 1913, it was examined that evening by Hardy and J.~E.~Littlewood; Hardy famously concluded that the final cluster of identities ``must be true because, if they were not true, no one would have had the imagination to invent them.'' Following Hardy's reply (8~February), Ramanujan's second letter (27~February), his mother's blessing, and E.~H.~Neville's visit to Madras, Ramanujan sailed on the \emph{S.S.~Nevasa} on 17~March 1914 and arrived in London on 14~April 1914.
+
+\begin{remark}[\id{ERR-RAM-01}: Prime-Counting and the Hidden Zeros of $\zeta(s)$]
+In his 1913 letters, Ramanujan recovered $\pi(x) \sim \operatorname{li}(x)$ and Riemann's series $R(x) = \sum_{n=1}^{\infty} \frac{\mu(n)}{n} \operatorname{li}(x^{1/n})$, asserting that the discrepancy was negligible and one-sided. Real-variable slate algebra cannot detect the complex zeros $\rho = \beta + i\gamma$ of $\zeta(s)$, which inject oscillatory waves $-\sum_{\rho}\operatorname{li}(x^\rho)$; Littlewood~\cite{littlewood1914sur} proved in 1914 that $\pi(x) - \operatorname{li}(x)$ changes sign infinitely often. Morpheus Gate \id{D1} verifies exact prime counts $\pi(10^4) = 1229$ and records \id{ERR-RAM-01} as a scope-bounded historical negative control, while the sharp bound $|\pi(x) - \operatorname{Li}(x)| = O(\sqrt{x}\log x)$ remains equivalent to the Riemann Hypothesis (\id{[OPEN]}).
+\end{remark}
+
+\subsection{Squaring the Circle, Modular Equations, and \id{P05}--\id{P10}}
+
+\textbf{Capsule \id{P05} (1913):} Accepting Lindemann's transcendence of $\pi$, Ramanujan gave a crisp Euclidean ruler-and-compass construction realizing $\pi \approx 355/113 = 3 + 4^2/(7^2+8^2)$ ($|\text{err}| \approx 2.668 \times 10^{-7}$), noting that for a circle of area $140{,}000$ square miles the side discrepancy is about one inch ($1.007$ inches in exact arithmetic).
+
+\textbf{Capsule \id{P06} (1914, \emph{Modular equations and approximations to $\pi$}~\cite{ramanujan1914modular}):} Unveiled the quartic approximation $\pi \approx (9^2 + 19^2/22)^{1/4} = (2143/22)^{1/4} \approx 3.14159265258\dots$ ($|\text{err}| \approx 1.007 \times 10^{-9}$), degree-3 modular equations $(uv)^{1/4} + ((1-u)(1-v))^{1/4} = 1$, modular near-integers such as $e^{\pi\sqrt{58}} \approx 24591257751.99999982$ (noting honestly that $e^{\pi\sqrt{163}}$ was discovered by Hermite in 1859), and seventeen super-fast series for $1/\pi$, crowned by
+\[
+  \frac{1}{\pi} = \frac{2\sqrt{2}}{9801} \sum_{k=0}^{\infty} \frac{(4k)!\,(1103 + 26390k)}{(k!)^4\, 396^{4k}},
+\]
+proved rigorously in full by J.~M.~and P.~B.~Borwein~\cite{borwein1987pi}. Hardware \id{<cfenv>} outward rounding (C++20 gate \id{C6}) and certified rational interval arithmetic in \id{.mph} (\id{ramanujan\_9801\_k0\_lo}, \id{ramanujan\_9801\_k0\_hi}) prove that the $k=0$ term alone satisfies $0.31830987 < 2206\sqrt{2}/9801 < 0.31830989$, already locking eight significant digits of $1/\pi$.
+
+\textbf{Capsules \id{P07}--\id{P10} (1915, JIMS):} \id{P07} proves $\operatorname{Ti}_2(x) - \operatorname{Ti}_2(1/x) = (\pi/2)\ln x$ and accelerated series for Catalan's constant $G = \operatorname{Ti}_2(1) \approx 0.915965594\dots$ (irrationality \id{[OPEN]}). \id{P08} proves $d(n) \le 2\sqrt{n}$ as an overture to \id{P15}. \id{P09} derives $\sum_{k=1}^n \sqrt{k} = \frac{2}{3}n^{3/2} + \frac{1}{2}\sqrt{n} + \zeta(-1/2) + \frac{1}{24\sqrt{n}} - \cdots$. \id{P10} factors $1+z^3$ via cube roots of unity to evaluate $\prod_{n=1}^{\infty}(1 + n^{-3}) = \cosh(\pi\sqrt{3}/2)/\pi \approx 2.42818979$.
+
+\section{Chapter 3: Trinity College in Wartime (1914--1917)}\label{sec:ch3}
+
+Arriving at Trinity College in April 1914 four months before the First World War, Ramanujan worked intensely alongside Hardy while Littlewood served in the Royal Garrison Artillery~\cite{hardy1940twelve}. Between 1915 and 1917, before severe illness forced him into nursing homes in May 1917, he composed ten extraordinary memoirs (\id{P11}--\id{P20}).
+
+\subsection{Integrals, Gauss Sums, and Highly Composite Numbers (\id{P11}--\id{P15})}
+
+\textbf{Capsules \id{P11}--\id{P14} (1915):} \id{P11} evaluates Fourier--Gamma integrals $\int_0^{\infty} \frac{\cos(2nx)}{\cosh(\pi x)}\,dx = \frac{1}{2\cosh n}$. \id{P12} introduces the quadratic-phase Mordell integrals $\int_0^{\infty} \frac{\cos(\pi t x^2)}{\cosh(\pi x)}\,dx$ eighty-seven years before Zwegers~\cite{zwegers2002mock} used them as mock-theta shadows, reducing rational $t$ to quadratic Gauss sums $|G(p)|^2 = p$. \id{P13} telescopes $\sum_{n=0}^{\infty} (\sqrt{n} + \sqrt{n+1})^{-3} = -6\zeta(-1/2) = \frac{3}{2\pi}\zeta(3/2)$. \id{P14} gives Mellin--Fourier transforms for Riemann's $\xi(s) = \xi(1-s)$ (Riemann Hypothesis \id{[OPEN]}).
+
+\textbf{Capsule \id{P15} (1915, \emph{Highly composite numbers}~\cite{ramanujan1915hcn}):} Awarded the Cambridge B.A.\ by Research on 18~March 1916, this 63-page memoir classifies integers $N$ with $d(N) > d(m)$ for all $1 \le m < N$. By swapping exponents on primes $p_i < p_j$, every HCN $N = 2^{a_1} 3^{a_2} \cdots p_k^{a_k}$ has non-increasing exponents $a_1 \ge a_2 \ge \cdots \ge a_k \ge 1$, with $a_k = 1$ for all HCNs except $4 = 2^2$ and $36 = 2^2 3^2$. Gate \id{D7} exhaustively verifies all 38 HCNs up to $720720$ ($d = 240$), including $5040$ ($d = 60$) and $55440$ ($d = 120$), shown in Figure~\ref{fig:hcn}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig1_hcn_staircase.pdf}
+  \caption{Verified staircase of Ramanujan's highly composite numbers (\id{P15}) up to $n = 720720$ ($d(n) = 240$), plotted against $\log_{10} n$.}
+  \label{fig:hcn}
+\end{figure}
+
+\subsection{The Return of \texorpdfstring{$691$}{691}, \texorpdfstring{$\tau(n)$}{tau(n)}, and Dickson's Missing \texorpdfstring{$15$}{15} (\id{P16}--\id{P20})}
+
+\textbf{Capsules \id{P16}--\id{P17} (1916):} \id{P16} proves $\sum_{n=1}^{\infty} \coth(\pi n)/n^3 = 7\pi^3/180$. \id{P17} derives $\sum_{n=1}^{\infty} d(n)^2/n^s = \zeta(s)^4/\zeta(2s)$, anticipating Rankin--Selberg $L$-functions.
+
+\textbf{Capsule \id{P18} (1916, \emph{On certain arithmetical functions}~\cite{ramanujan1916arithmetical}):} Defining the weight-12 cusp form $\Delta(q) = q \prod_{m=1}^{\infty}(1-q^m)^{24} = \sum_{n=1}^{\infty}\tau(n) q^n$ alongside the Eisenstein differential system $12qP'=P^2-Q$, $3qQ'=PQ-R$, $2qR'=PR-Q^2$, Ramanujan discovered: (1)~the return of $691$ via $\tau(n) \equiv \sigma_{11}(n) \pmod{691}$, (2)~multiplicativity $\tau(mn)=\tau(m)\tau(n)$ for $\gcd(m,n)=1$ (proved by Mordell 1917 and Hecke 1937), and (3)~the Ramanujan Conjecture $|\tau(p)| \le 2p^{11/2}$, proved by Deligne~\cite{deligne1974weil} in 1974. Lehmer's conjecture ($\tau(n) \neq 0$ for all $n \ge 1$) remains \id{[OPEN]}.
+
+\begin{theorem}[$\tau(n) \equiv \sigma_{11}(n) \pmod{691}$ \& Euler Four-Square]\label{thm:tau691}
+The first five coefficients are $\tau(1)=1$, $\tau(2)=-24$, $\tau(3)=252$, $\tau(4)=-1472$, $\tau(5)=4830$. For all $1 \le n \le 12$ (proved in Lean~4.36.0 \id{ramanujan\_tau\_\bk mod\_691\_range12}) and $1 \le n \le 48$ (verified in Python \id{D2}, Rust \id{S2}, C++20 \id{C2}), $\tau(n) \equiv \sigma_{11}(n) \pmod{691}$, $|\tau(p)| \le 2p^{11/2}$ holds for every prime $p \le 47$, and Euler's four-square composition identity holds universally over $\mathbb{Z}$ (Lean \id{euler\_four\_\bk square\_identity}).
+\end{theorem}
+
+\textbf{Capsule \id{P19} (1917):} Midpoint expansion of $H_n - \gamma$ around $m = n(n+1)/2$ (irrationality of $\gamma$ remains \id{[OPEN]}).
+
+\textbf{Capsule \id{P20} (1917):} Ramanujan listed 55 positive-definite diagonal quaternary quadratic forms asserted to be universal.
+
+\begin{theorem}[\id{ERR-RAM-03}: Dickson's Missing $15$~\cite{dickson1927quaternary}]\label{thm:err03}
+Form no.\ 50 in \id{P20}, $a^2 + 2b^2 + 5c^2 + 5d^2$, represents every integer $1 \le n \le 14$ constructively (Lean \id{dickson\_1\_2\_5\_5\_\bk represents\_\bk 1\_to\_14}), yet for all $a,b,c,d \in \mathbb{Z}$,
+\[
+  a^2 + 2b^2 + 5c^2 + 5d^2 \neq 15
+\]
+(proved universally over $\mathbb{Z}^4$ in Lean~4.36.0 \id{dickson\_1\_2\_5\_5\_\bk omits\_15}), leaving 54 universal forms and foreshadowing the Conway--Schneeberger 15-Theorem.
+\end{theorem}
+
+\section{Chapter 4: Illness, Fellowship \& Partition Symmetries (1917--1919)}\label{sec:ch4}
+
+From May 1917, grave illness moved Ramanujan through nursing homes in Cambridge, Wells, Matlock, Fitzroy House, and Colinette House in Putney (the setting of Hardy's taxicab visit noting $1729 = 1^3 + 12^3 = 9^3 + 10^3 = 7 \cdot 13 \cdot 19$, proved in Lean \id{taxicab\_1729}). Two supreme honors lifted his spirits: election as \emph{Fellow of the Royal Society} on 2~May 1918 and \emph{Fellow of Trinity College} on 10~October 1918. He sailed home on 27~February 1919 and reached Bombay on 27~March 1919.
+
+\subsection{Ramanujan Sums, Primes, Rogers--Ramanujan, and Partitions (\id{P21}--\id{P30})}
+
+\textbf{Capsule \id{P21} (1918, \emph{On certain trigonometrical sums}~\cite{ramanujan1918sums}):} The sum of $n$-th powers of primitive $q$-th roots of unity,
+\[
+  c_q(n) = \sum_{\substack{1 \le a \le q \\ \gcd(a,q)=1}} e^{2\pi i a n / q}
+         = \mu\!\left(\frac{q}{g}\right)\frac{\varphi(q)}{\varphi(q/g)} \in \mathbb{Z}
+  \qquad (g = \gcd(q,n)),
+\]
+is integer-valued and mutually orthogonal across divisors $d \mid L$. Ninety-six years later, Vaidyanathan~\cite{vaidyanathan2014ramanujan} lifted $c_q(n)$ into multiplier-free Ramanujan Filter Banks satisfying the exact integer Parseval identity $\sum_{d \mid L}\sum_{n=0}^{L-1} y_d(n)^2 = L^2 \sum_{n=0}^{L-1} x(n)^2$, verified with zero rounding error for $L \in \{12, 24\}$ across Python \id{D4}, Rust \id{S4}, and C++20 \id{C4}.
+
+\textbf{Capsules \id{P22}--\id{P24} (1918--1919):} \id{P22}--\id{P23} prove self-reciprocity of $\operatorname{sech}(x\sqrt{\pi/2})$ and Mellin--Barnes Gamma products. \id{P24} gives a two-page proof of Bertrand's postulate yielding the \emph{Ramanujan primes} $R_n$ formalized by Sondow~\cite{sondow2009ramanujan}.
+
+\textbf{Capsules \id{P25}--\id{P30} (1919--1921~\cite{ramanujan1919partitions}):} Scanning MacMahon's table, Ramanujan discovered $p(5n+4) \equiv 0 \pmod{5}$, $p(7n+5) \equiv 0 \pmod{7}$, and $p(11n+6) \equiv 0 \pmod{11}$ (the elementary mod-11 proof awaited Winquist~\cite{winquist1969elementary} in 1969). In \id{P26}, upon finding L.~J.~Rogers's forgotten 1894 proof of the Rogers--Ramanujan identities $\sum_{n \ge 0} q^{n^2}/(q;q)_n = \prod_{m \ge 0} ((1-q^{5m+1})(1-q^{5m+4}))^{-1}$, Ramanujan and Hardy published Rogers's and Ramanujan's proofs side by side---an enduring model of scholarly generosity, later resurfacing in Baxter's Hard-Hexagon model~\cite{baxter1980hard}. \id{P27} derives bandlimited Fourier--Gamma windows; \id{P29} proves the degree-5 modular equation for the Rogers--Ramanujan continued fraction $R(q)$; posthumous \id{P30} unveils ``Ramanujan's Most Beautiful Identity'' $\sum_{n \ge 0} p(5n+4) q^n = 5(q^5;q^5)_{\infty}^5 / (q;q)_{\infty}^6$, inspiring Dyson's rank~\cite{dyson1944guesses} and the Andrews--Garvan crank~\cite{andrews1988crank}.
+
+\begin{theorem}[\id{ERR-RAM-04}: Chowla's $p(243)$ Counterexample~\cite{chowla1934congruence,watson1938ramanujan}]\label{thm:err04}
+In \id{P28}, Ramanujan conjectured that if $\delta = 5^a 7^b 11^c$ and $24\lambda \equiv 1 \pmod{\delta}$, then $\delta \mid p(\lambda)$. At $\delta = 7^3 = 343$ ($\lambda = 243$), pure kernel reduction in Lean~4.36.0 (\id{chowla\_\bk p243\_\bk erratum}) and Morpheus \id{.mph} proves
+\[
+  p(243) = 133978259344888 \equiv 245 \pmod{343}, \qquad 49 \mid p(243),
+\]
+refuting $7^3 \mid p(243)$ while confirming Watson's corrected $7^{\lfloor(b+2)/2\rfloor}$ law (with Atkin~\cite{atkin1967conjecture} completing all $11^c$).
+\end{theorem}
+
+\clearpage
+\section{Chapter 5: The Circle Method, Typical Primes \& the Deathbed Letter (1917--1920)}\label{sec:ch5}
+
+The seven joint Hardy--Ramanujan papers (\id{P31}--\id{P37}, 1917--1918) founded probabilistic number theory and the Circle Method~\cite{hardy1918asymptotic}.
+
+\textbf{Typical Prime Factors (\id{P32}, \id{P34}, \id{P35}):} Hardy and Ramanujan proved that almost every integer $n$ has $\approx \log\log n$ distinct prime factors $\omega(n)$ and measured $k$-almost prime densities $\pi_k(x)$, later sharpened by Tur\'{a}n's second-moment proof~\cite{turan1934hardy} and the Erd\H{o}s--Kac central limit theorem~\cite{erdos1940gaussian}.
+
+\textbf{Circle Method, MacMahon's $p(200)$, and \id{ERR-RAM-05} (\id{P31}, \id{P33}, \id{P36}, \id{P37}):} Dissecting the unit circle along Farey arcs, Hardy and Ramanujan derived an asymptotic series whose first eight terms landed within $0.004$ of MacMahon's hand-computed $p(200) = 3972999029388$ (proved exactly in Lean~4.36.0 \id{macmahon\_p200\_exact}; Figure~\ref{fig:part_tau}). In 1937--1938, Lehmer~\cite{lehmer1938series} proved that the unamended $\exp/\cosh$ tail diverges as $q \to \infty$ (\id{ERR-RAM-05}), while Rademacher~\cite{rademacher1937partition} replaced $\cosh$ with $\sinh$ to obtain an exact, unconditionally convergent series. \id{P37} proved unconditional convergence for reciprocal modular functions such as $1/E_6(q)$.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/fig2_partitions_tau_691.pdf}
+  \caption{Left: exact partition growth $\log_{10} p(n)$ highlighting MacMahon's $p(200)$ (\id{P36}) and Chowla's \id{ERR-RAM-04} counterexample at $n = 243$. Right: normalized $\tau(p)/(2p^{11/2})$ for primes $p \le 43$ inside Deligne's $[-1, +1]$ band (\id{P18}).}
+  \label{fig:part_tau}
+\end{figure}
+
+\textbf{Deathbed Letter \& Lost Notebook (\id{P38}, 12~January 1920):} Nursed by Janakiammal at ``Gometra'' in Chetput, Madras, Ramanujan wrote his final letter to Hardy introducing seventeen \emph{mock theta functions} of orders $3, 5, 7$, led by $f(q) = \sum_{n=0}^{\infty} q^{n^2}/(-q;q)_n^2$. He passed away on 26~April 1920, aged thirty-two. Janakiammal safeguarded his loose sheets; Watson~\cite{watson1936final} proved the third-order identities in 1936, George E.~Andrews rediscovered the 138-page \emph{Lost Notebook} in Trinity's Wren Library in 1976 (fully proved with Berndt~\cite{andrews2018lost}), and Zwegers~\cite{zwegers2002mock} showed in 2002 that every mock theta function is the holomorphic part $H^+$ of a harmonic Maass form $H = H^+ + H^-$ whose shadow $H^-$ is a Mordell integral from \id{P12}.
+
+\section{Chapter 6: A Century of Ripples: Modern Lifts \& Acoustic/AI Systems}\label{sec:ch6}
+
+Respecting a strict anti-anachronism boundary, post-1920 developments are separated into four verified mathematical lifts (\id{[MODERN-LIFT]})---Deligne's proof~\cite{deligne1974weil} and LPS Ramanujan expanders~\cite{lps1988ramanujan}, Baxter's Hard-Hexagon solution~\cite{baxter1980hard}, Vaidyanathan's integer Ramanujan Filter Banks~\cite{vaidyanathan2014ramanujan}, and Zwegers's harmonic Maass forms~\cite{zwegers2002mock}---and contemporary engineering translations reported in the Edition~2 cleanroom intake (\id{[ED2-UPSTREAM]}).
+
+In the frozen Edition~2 intake (\id{cleanroom/\bk ramanujan\_\bk complete\_\bk biography\_ed2.typ}), the upstream \id{SppRamanujanAI} and \id{SppAtelier} audio-synthesis benchmarks report: range-reduced Pad\'{e} $[3/3]$ transcendentals ($5.986 \times 10^{-9}$ rel.\ error), Prony--Hankel pole extraction with an explicit noise cliff at $\sigma \ge 10^{-2}$, sparse $X^{13,17}$ Ramanujan expander attention across $N = 512..4096$ ($255.94\times$ edge cut vs.\ dense $O(N^2)$ winning 1-hop recall), pure-\id{Int64} $c_q(n)$ filter banks winning on synthetic integer-period signals ($85.38\%$ vs.\ $28.57\%$) while \emph{continuous Hann DFT wins on real 24~kHz \id{LibriTTS-R} human speech} ($53.31\%$ vs.\ $37.05\%$), and a 13,012-parameter Zwegers-residual DDSP audio unit running in a $24{,}444\text{ B}$ arena. Because those upstream Apple Silicon / \id{LibriTTS-R} corpora live outside the self-contained Morpheus repository, they are preserved transparently as \id{[ED2-UPSTREAM]} reports rather than re-executed Morpheus claims.
+
+\section{Chapter 7: From Finite Checks to Constructive Infinity}\label{sec:ch7}
+
+A central theme of Edition~2 is lifting finite checks into universal, kernel-certified theorems. While the upstream Edition~2 monograph reports its external 14-module \id{SppMathlib v4} corpus (\id{[ED2-UPSTREAM]}), Morpheus independently constructs and compiles a completely self-contained, zero-Mathlib Lean~4.36.0 formalization (\id{formalization/Solution.lean}, 15 theorems, \id{-DwarningAsError=true}, \id{-DautoImplicit=false}, zero \id{sorryAx}, zero \id{Lean.ofReduceBool}) paired with a 16-certificate native Morpheus \id{.mph} module (\id{proofs/\bk ramanujan\_\bk music\_\bk in\_numbers.mph}, \id{L3\_Kernel}):
+\begin{enumerate}
+  \item \textbf{Universal $\mathbb{Z}$ Proofs:} \id{euler\_four\_square\_identity} over $\mathbb{Z}^8$, universal \id{dickson\_1\_2\_5\_5\_\bk omits\_15} over $\mathbb{Z}^4$ + constructive witnesses \id{1..14}, and universal primality of $283$ and $617$ (\id{prime\_283}, \id{prime\_617}) refuting primality of $174611 = 283 \cdot 617$.
+  \item \textbf{Pure Kernel Pentagonal Partitions:} MacMahon's $p(200) = 3972999029388$ (\id{macmahon\_\bk p200\_exact}), Chowla's $p(243) = 133978259344888 \equiv 245 \pmod{343}$ with $49 \mid p(243)$ (\id{chowla\_\bk p243\_erratum}), and initial mod $5, 7, 11$ progressions with zero axioms.
+  \item \textbf{Frontier Refutations (\id{ERR-FRONTIER-01}):} Frye's~\cite{frye1988finding} Euler 4th-power counterexample $95800^4 + 217519^4 + 414560^4 = 422481^4$ and Lander--Parkin's~\cite{lander1966counterexample} 5th-power counterexample $27^5 + 84^5 + 110^5 + 133^5 = 144^5$, alongside $\tau(n) \equiv \sigma_{11}(n) \pmod{691}$ on $1 \le n \le 12$.
+\end{enumerate}
+
+\section{Chapter 8: Knowing Limits, Five-Plane Parity \& Quarantined Errata}\label{sec:ch8}
+
+Echoing David A.~Wheeler's Diverse Double-Compiling principle~\cite{wheeler2005ddc} against single-toolchain monoculture, Morpheus cross-checks Paper~\#16 across five independent planes (Figure~\ref{fig:arch} and Table~\ref{tab:planes}), locking Python~3.12, zero-crate Rust Edition~2024, and dual-compiler freestanding C++20 (\id{g++} = \id{clang++}, \id{ASan+UBSan}, 0 banned ELF64 symbols) via a bit-exact \id{SplitMix64} seam (\id{seed = 0x52414D414E554A41}, \id{xor=0xe79e971501152376}, \id{fnv=0x7bc4ce873268a76f}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/fig3_ramanujan_parseval_errata.pdf}
+  \caption{Five-plane Morpheus verification architecture linking the bit-exact \id{SplitMix64} compute seam, Lean~4.36.0 and \id{.mph} kernel certificates, and quarantined historical errata.}
+  \label{fig:arch}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Five-plane Morpheus verification summary and seam parity for Paper~\#16.}
+  \label{tab:planes}
+  \footnotesize
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Plane & Artifact & Gates / Theorems & Seam / Kernel Digest \\
+    \midrule
+    Python 3.12 & \id{verify\_ramanujan\_...py} & 9/9 (\id{D1--D7+R1+P1}) & \id{xor=0xe79e971501152376} \\
+    Rust Ed.\ 2024 & \id{rust/src/main.rs} & 7/7 suites, 0 crates & \id{fnv=0x7bc4ce873268a76f} \\
+    C++20 FENV & \id{cpp/fenv\_oracle.cpp} & 6/6, \id{g++}=\id{clang++} & \id{xor=0xe79e971501152376} \\
+    Lean 4.36.0 & \id{formalization/Solution.lean} & 15 thms, 0 \id{sorryAx} & 0 \id{Lean.ofReduceBool} \\
+    Morpheus \id{.mph} & \id{proofs/ramanujan\_...mph} & 16 \id{L3\_Kernel} certs & \id{xor=0x91f2b3d97bcab402} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Complete Audit-Forward Errata Ledger (\id{ERR-RAM-01}--\id{ERR-RAM-05} \& \id{ERR-FRONTIER-01}).}
+  \label{tab:errata}
+  \footnotesize
+  \begin{tabular}{@{}lllp{7.0cm}@{}}
+    \toprule
+    ID & Capsule & Historical Claim & Verified Counterexample \& Repair \\
+    \midrule
+    \id{ERR-RAM-01} & \id{P00} & One-sided $\pi(x)$ error & Littlewood (1914): infinite sign changes in $\pi(x)-\operatorname{li}(x)$ \\
+    \id{ERR-RAM-02} & \id{P01} & $B_{2k}/(2k)$ num.\ prime & Wagstaff (1981): $174611 = 283 \cdot 617$ (Lean \id{prime\_283/617}) \\
+    \id{ERR-RAM-03} & \id{P20} & 55 universal forms & Dickson (1927): $(1,2,5,5)$ omits $15$ ($\forall \mathbb{Z}^4$ in Lean) \\
+    \id{ERR-RAM-04} & \id{P28} & $7^b \mid p(\lambda)$ & Chowla (1934): $p(243) \equiv 245 \pmod{343}$; Watson $7^{\lfloor(b+2)/2\rfloor}$ \\
+    \id{ERR-RAM-05} & \id{P36} & Unamended $\cosh$ conv. & Lehmer (1938): tail diverges; Rademacher (1937): $\sinh$ series \\
+    \id{ERR-FR-01} & Ch.\ 7 & Euler $k=4,5$ powers & Frye (1988) $422481^4$; Lander--Parkin (1966) $144^5$ (Lean) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Hermetic Stratum III \id{[OPEN]} Firewall.} All five classical unsolved mysteries touched across Ramanujan's oeuvre remain strictly open: (1)~the Riemann Hypothesis (\id{P00}, \id{P14}, \id{P15}), (2)~irrationality of Catalan's constant $G$ (\id{P07}), (3)~Lehmer's conjecture $\tau(n) \neq 0$ (\id{P18}), (4)~irrationality of Euler's constant $\gamma$ (\id{P19}), and (5)~open mock-theta arithmetic and non-supersymmetric black-hole entropy conjectures (\id{P38}).
+
+\section{Appendix: Chronological Timeline, 39-Capsule Index \& Reproducibility}\label{sec:appendix}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Chronological Timeline (1887--2026) of Srinivasa Ramanujan's Life and Legacy.}
+  \label{tab:timeline}
+  \footnotesize
+  \begin{tabular}{@{}lp{11.6cm}@{}}
+    \toprule
+    Period & Milestone \\
+    \midrule
+    22 Dec.\ 1887 & Born in Erode, Madras Presidency; raised in Kumbakonam. \\
+    c.\ 1903--1909 & Studies Carr's \emph{Synopsis}~\cite{carr1886synopsis}; fills \emph{Notebooks} (\id{P00}); marries Janakiammal (July 1909). \\
+    1910--1912 & Supported by Ramaswamy Aiyer, Seshu Aiyar, Ramachandra Rao, Narayana Iyer; \id{P01} (1911); Port Trust clerk (Mar.\ 1912). \\
+    Jan.--Feb.\ 1913 & Letters to G.~H.~Hardy (\id{P00}, \id{ERR-RAM-01}); University of Madras scholarship (May 1913). \\
+    Mar.--Apr.\ 1914 & Sails on \emph{S.S.~Nevasa}; arrives London (14 Apr.); publishes \id{P06} ($1/\pi$ series). \\
+    1915--1916 & Cambridge B.A.\ by Research for \id{P15} (HCNs); publishes \id{P18} ($\tau$, $691$, Ramanujan Conjecture). \\
+    1917--1918 & Severe illness; joint Hardy--Ramanujan papers (\id{P31}--\id{P37}); FRS (2 May 1918) \& Trinity Fellow (10 Oct.\ 1918). \\
+    1919--1920 & Returns to India (Mar.\ 1919); Deathbed Letter on Mock Thetas (12 Jan.\ 1920, \id{P38}); passes away 26 Apr.\ 1920, aged 32. \\
+    1927--2018 & \emph{Collected Papers} (1927), Dickson (1927), Chowla (1934), Watson (1936/38), Lehmer/Rademacher (1937/38), Erd\H{o}s--Kac (1940), Dyson (1944), Atkin (1967), Winquist (1969), Deligne (1974), Lost Notebook (1976), Baxter (1980), LPS (1988), Zwegers (2002), Vaidyanathan (2014). \\
+    2026 (Ed.\ 2) & Complete 39-capsule Edition~2 cleanroom intake reconciled with Morpheus 5-plane verification (Python, Rust, C++20, Lean~4.36.0, \id{.mph}). \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{39-Capsule Reader's Guide, Part~I (\id{P00}, \id{P01}--\id{P19}).}
+  \label{tab:capsules1}
+  \scriptsize
+  \begin{tabular}{@{}cclll@{}}
+    \toprule
+    ID & Ch. & Work Title / Theme & Core Legacy / Verification & Tag \\
+    \midrule
+    \id{P00} & 1--2 & Kumbakonam Notebooks \& 1913 Letters & Nested radical $3$, \id{ERR-RAM-01} & \id{ERR-01/OPEN} \\
+    \id{P01} & 1 & \emph{Some properties of Bernoulli's numbers} & von Staudt--Clausen, $691$, \id{ERR-RAM-02} & \id{ERR-02} \\
+    \id{P02} & 1 & \emph{On question 330 of Prof.\ Sanjana} & Central-binomial series $S(1..3)$ & \id{PROVED} \\
+    \id{P03} & 1 & \emph{Note on simultaneous equations} & Prony--Hankel rational poles & \id{PROVED} \\
+    \id{P04} & 1 & \emph{Irregular numbers} & Euler products, $15/\pi^2$ & \id{MODERN-LIFT} \\
+    \id{P05} & 2 & \emph{Squaring the circle} & Euclidean $355/113$ & \id{PROVED} \\
+    \id{P06} & 2 & \emph{Modular equations \& approx.\ to $\pi$} & $(2143/22)^{1/4}$, $9801$ $1/\pi$ series & \id{KERNEL-CERT} \\
+    \id{P07} & 2 & \emph{Integral $\int_0^x (\arctan t)/t\,dt$} & $\operatorname{Ti}_2(x)$ \& Catalan's $G$ & \id{OPEN} ($G$) \\
+    \id{P08} & 2 & \emph{On the number of divisors} & $d(n) \le 2\sqrt{n}$, prelude to \id{P15} & \id{PROVED} \\
+    \id{P09} & 2 & \emph{Sum of square roots of naturals} & Asymptotic \& $\zeta(-1/2)$ & \id{PROVED} \\
+    \id{P10} & 2 & \emph{Infinite cubic product} & $\prod(1+n^{-3}) = \cosh(\pi\sqrt{3}/2)/\pi$ & \id{PROVED} \\
+    \id{P11} & 3 & \emph{Some definite integrals} & Fourier--Gamma reciprocal kernels & \id{PROVED} \\
+    \id{P12} & 3 & \emph{Integrals connected with Gauss's sums} & Mordell integrals \& $|G(p)|^2=p$ & \id{PROVED} \\
+    \id{P13} & 3 & \emph{Summation of a certain series} & Telescoping $-6\zeta(-1/2)$ & \id{PROVED} \\
+    \id{P14} & 3 & \emph{New expressions for $\xi(s)$ \& $\Xi(t)$} & Reflection $\xi(s)=\xi(1-s)$ & \id{OPEN} (RH) \\
+    \id{P15} & 3 & \emph{Highly composite numbers} & HCN staircase to $720720$ ($d=240$) & \id{OPEN} (RH) \\
+    \id{P16} & 3 & \emph{On certain infinite series} & $\sum \coth(\pi n)/n^3 = 7\pi^3/180$ & \id{PROVED} \\
+    \id{P17} & 3 & \emph{Formulae in analytic number theory} & $\sum d(n)^2/n^s = \zeta(s)^4/\zeta(2s)$ & \id{MODERN-LIFT} \\
+    \id{P18} & 3 & \emph{On certain arithmetical functions} & $\Delta$, $\tau \equiv \sigma_{11}\pmod{691}$, Deligne/LPS & \id{OPEN} (Lehmer) \\
+    \id{P19} & 3 & \emph{A series for Euler's constant $\gamma$} & Midpoint expansion of $H_n - \gamma$ & \id{OPEN} ($\gamma$) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{39-Capsule Reader's Guide, Part~II (\id{P20}--\id{P37}, \id{P38}).}
+  \label{tab:capsules2}
+  \scriptsize
+  \begin{tabular}{@{}cclll@{}}
+    \toprule
+    ID & Ch. & Work Title / Theme & Core Legacy / Verification & Tag \\
+    \midrule
+    \id{P20} & 3 & \emph{Expression as $ax^2+by^2+cz^2+du^2$} & 54 universal + Dickson omits $15$ & \id{ERR-03} \\
+    \id{P21} & 4 & \emph{On certain trigonometrical sums} & $c_q(n) \in \mathbb{Z}$ \& exact Parseval & \id{KERNEL-CERT} \\
+    \id{P22} & 4 & \emph{Some definite integrals} & Self-reciprocal $\operatorname{sech}(x\sqrt{\pi/2})$ & \id{PROVED} \\
+    \id{P23} & 4 & \emph{Some definite integrals} & Mellin--Barnes $|\Gamma(\alpha+ix)|^2$ & \id{PROVED} \\
+    \id{P24} & 4 & \emph{A proof of Bertrand's postulate} & Ramanujan primes $R_n$ & \id{MODERN-LIFT} \\
+    \id{P25} & 4 & \emph{Some properties of $p(n)$} & Congruences mod $5, 7, 11$ & \id{KERNEL-CERT} \\
+    \id{P26} & 4 & \emph{Proof of certain identities} (w/ Rogers) & Rogers--Ramanujan $\to$ Baxter 1980 & \id{MODERN-LIFT} \\
+    \id{P27} & 4 & \emph{A class of definite integrals} & Bandlimited Fourier--Gamma window & \id{PROVED} \\
+    \id{P28} & 4 & \emph{Congruence properties of partitions} & Chowla $p(243)\equiv 245\pmod{343}$ & \id{ERR-04} \\
+    \id{P29} & 4 & \emph{Algebraic relations of products} & Continued fraction $R(q)$ deg-5 law & \id{PROVED} \\
+    \id{P30} & 4 & \emph{Congruence properties} (posthum.) & Most Beautiful Identity $\to$ crank & \id{MODERN-LIFT} \\
+    \id{P31} & 5 & \emph{Formule asymptotique pour $p(n)$} & Leading partition asymptotic $H(n)$ & \id{PROVED} \\
+    \id{P32} & 5 & \emph{Almost all $n$ have $\approx\log\log n$ primes} & Normal order of $\omega(n)$ & \id{PROVED} \\
+    \id{P33} & 5 & \emph{Asymptotic formulae} (announcement) & Circle-Method Farey announcement & \id{PROVED} \\
+    \id{P34} & 5 & \emph{Distribution of integers} & $k$-almost prime densities $\pi_k(x)$ & \id{PROVED} \\
+    \id{P35} & 5 & \emph{Normal number of prime factors} & Tur\'{a}n variance \& Erd\H{o}s--Kac CLT & \id{MODERN-LIFT} \\
+    \id{P36} & 5 & \emph{Asymptotic formulae in comb.\ analysis} & Circle Method $p(200)$ \& \id{ERR-RAM-05} & \id{ERR-05} \\
+    \id{P37} & 5 & \emph{Reciprocal modular functions} & Exact convergent $1/E_6(q)$ & \id{PROVED} \\
+    \id{P38} & 5 & Deathbed Letter \& Lost Notebook & 17 Mock Thetas, Watson, Zwegers & \id{OPEN} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Reproducibility, Licensing, and AI Disclosure}
+
+All artifacts are openly available under Morpheus's MIT / Apache-2.0 / CC-BY-4.0 licenses in \href{https://github.com/Ergentics1/Morpheus/tree/main/papers/ramanujan_music_in_numbers}{github.com/Ergentics1/Morpheus} (\id{papers/ramanujan\_music\_in\_numbers/}):
+\begin{itemize}
+  \item \textbf{Frozen Cleanroom Intake:} \id{cleanroom/ramanujan\_complete\_biography\_ed2.typ}
+  \item \textbf{Intake Reconciliation Audit:} \id{AUDIT\_ED2\_INTAKE.md}
+  \item \textbf{Python~3.12 Verifier:} \id{code/verify\_ramanujan\_music\_in\_numbers.py}
+  \item \textbf{Rust Edition~2024 Verifier:} \id{rust/src/main.rs}
+  \item \textbf{Freestanding C++20 Oracle:} \id{cpp/fenv\_oracle.cpp}
+  \item \textbf{Lean~4.36.0 Formalization:} \id{formalization/Solution.lean}
+  \item \textbf{Morpheus \id{.mph} Proof Module:} \id{proofs/ramanujan\_music\_in\_numbers.mph}
+  \item \textbf{Calibration Data \& Manifest:} \id{data/MANIFEST.sha256}
+\end{itemize}
+
+\textbf{AI Assistance Disclosure.} In accordance with Morpheus provenance and allowlist rules (\id{S11\_\bk MODEL\_\bk ALLOWLIST}), the Morpheus Lean~4.36.0 formalization, multi-plane Python, Rust, and C++20 verification harnesses, and AMS \LaTeX{} reconciliation were developed with assistance from \id{Gemini 4 Neon} and \id{Morpheus-\bk AutoProver-\bk v0.3}. Every Morpheus-claimed mathematical theorem and numerical identity was independently machine-checked by the Lean~4.36.0 kernel, the Morpheus \id{.mph} LCF kernel, and bit-exact cross-language execution.
+
+\clearpage
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

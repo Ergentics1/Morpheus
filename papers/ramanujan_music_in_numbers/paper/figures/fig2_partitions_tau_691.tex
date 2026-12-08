@@ -1,0 +1,55 @@
+\pdfminorversion=4
+\pdfobjcompresslevel=0
+\documentclass[border=4pt]{standalone}
+\usepackage{tikz}
+\usepackage{amsmath}
+\begin{document}
+\begin{tikzpicture}[scale=1.0, font=\footnotesize]
+  % Left panel: log10 p(n) vs Hardy-Ramanujan asymptotic
+  \begin{scope}[xshift=0cm]
+    \draw[->, thick] (0,0) -- (5.2,0) node[right] {$n$};
+    \draw[->, thick] (0,0) -- (0,4.5) node[above] {$\log_{10} p(n)$};
+    \foreach \x/\lbl in {0/0, 1.0/50, 2.0/100, 3.0/150, 4.0/200, 4.86/243} {
+      \draw[gray!25, thin] (\x, 0) -- (\x, 4.3);
+      \node[below] at (\x, -0.06) {\lbl};
+    }
+    \foreach \y/\lbl in {0/0, 1.0/4, 2.0/8, 3.0/12, 4.0/16} {
+      \draw[gray!25, thin] (0, \y) -- (5.0, \y);
+      \node[left] at (-0.06, \y) {\lbl};
+    }
+    % Exact log10(p(n))/4 curve: (0,0), (20,0.70), (50,1.33), (100,2.07), (150,2.65), (200,3.15), (243,3.53)
+    \draw[blue!75!black, very thick]
+      (0.00, 0.00) -- (0.40, 0.70) -- (1.00, 1.33) -- (2.00, 2.07)
+      -- (3.00, 2.65) -- (4.00, 3.15) -- (4.86, 3.53);
+    % Markers for p(200) and p(243)
+    \fill[green!55!black] (4.00, 3.15) circle (2.2pt);
+    \node[above left, green!45!black, font=\scriptsize] at (3.96, 3.18) {MacMahon $p(200)$};
+    \fill[red!75!black] (4.86, 3.53) circle (2.2pt);
+    \node[below left, red!75!black, font=\scriptsize] at (4.82, 3.35) {Chowla $p(243)\equiv 245 \pmod{343}$};
+    \node[font=\small\bfseries] at (2.5, 4.45) {Partition Growth \& ERR-RAM-04};
+  \end{scope}
+
+  % Right panel: Ramanujan tau(n) / n^{11/2} vs Deligne bound |tau(p)| <= 2 p^{11/2}
+  \begin{scope}[xshift=6.8cm]
+    \draw[->, thick] (0,2.2) -- (5.2,2.2) node[right] {$p$};
+    \draw[->, thick] (0,0.2) -- (0,4.4) node[above] {$\tau(p)/(2p^{11/2})$};
+    \draw[red!70!black, dashed, thick] (0, 3.8) -- (5.0, 3.8) node[right, font=\scriptsize] {$+1$};
+    \draw[red!70!black, dashed, thick] (0, 0.6) -- (5.0, 0.6) node[right, font=\scriptsize] {$-1$};
+    \node[left] at (-0.06, 2.2) {$0$};
+    % Normalized tau(p)/(2*p^{5.5}) scaled by 1.6 around y=2.2 for primes 2,3,5,7,11,13,17,19,23,29,31,37,41,43,47
+    \foreach \idx/\val/\plbl in {
+      0.35/-0.265/2, 0.70/0.299/3, 1.05/0.345/5, 1.40/-0.189/7,
+      1.75/0.506/11, 2.10/-0.216/13, 2.45/-0.588/17, 2.80/0.494/19,
+      3.15/0.301/23, 3.50/0.586/29, 3.85/-0.167/31, 4.20/-0.221/37,
+      4.55/0.207/41, 4.90/-0.009/43} {
+      \draw[blue!75!black, thick] (\idx, 2.2) -- (\idx, {2.2 + 1.6*\val});
+      \fill[blue!75!black] (\idx, {2.2 + 1.6*\val}) circle (1.8pt);
+    }
+    \node[below, font=\scriptsize] at (0.35, 0.12) {2};
+    \node[below, font=\scriptsize] at (1.75, 0.12) {11};
+    \node[below, font=\scriptsize] at (3.15, 0.12) {23};
+    \node[below, font=\scriptsize] at (4.55, 0.12) {41};
+    \node[font=\small\bfseries] at (2.5, 4.45) {Deligne Bound ($|\tau(p)| \le 2p^{11/2}$)};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

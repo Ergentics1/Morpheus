@@ -1,0 +1,11 @@
+schema_version: "0.4"
+project:
+  name: "morpheus_ramanujan_music_in_numbers"
+  license: "MIT"
+  toolchain: "leanprover/lean4:v4.36.0"
+  model: "Gemini 4 Neon"
+paper:
+  id: "Paper #16"
+  title: "Music in Numbers: Self-Contained Multi-Plane Verification and Formalization of Ramanujan's Core Identities and Five Quarantined Errata"
+  author: "Ergentics"
+  date: "2026-12-07"

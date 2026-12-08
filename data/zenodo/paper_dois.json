@@ -409,6 +409,40 @@
       "zenodo_version_doi": "10.5281/zenodo.24761753",
       "zenodo_deposition_id": 24761753,
       "zenodo_status": "published"
+    },
+    {
+      "slug": "ramanujan-music-in-numbers",
+      "paper_id": "Paper #16",
+      "title": "Music in Numbers: The Complete Mathematical and Scientific Biography of Srinivasa Ramanujan (1887-1920), Edition 2",
+      "author": "Ergentics",
+      "version": "1.8.0",
+      "publication_date": "2026-12-07",
+      "msc_2020": "Primary 11P83, 11F11, 11Y40; Secondary 11E20, 11B68, 68V15",
+      "keywords": [
+        "Srinivasa Ramanujan",
+        "highly composite numbers",
+        "Ramanujan tau function",
+        "Ramanujan sums Parseval",
+        "integer partitions",
+        "Chowla counterexample",
+        "Dickson quaternary quadratic forms",
+        "Bernoulli numbers",
+        "Euler sum of powers",
+        "Lean 4 formal verification"
+      ],
+      "tex_path": "papers/ramanujan_music_in_numbers/paper/ramanujan_music_in_numbers.tex",
+      "pdf_path": "papers/ramanujan_music_in_numbers/paper/ramanujan_music_in_numbers.pdf",
+      "arxiv_tar_path": "papers/ramanujan_music_in_numbers/arxiv/ramanujan-music-in-numbers-arxiv.tar.gz",
+      "hexagon_zip_name": "ramanujan-music-in-numbers-hexagon.zip",
+      "repo_subpath": "papers/ramanujan_music_in_numbers",
+      "hexagon_id": null,
+      "hexagon_url": null,
+      "palomar_id": null,
+      "palomar_url": null,
+      "zenodo_concept_doi": null,
+      "zenodo_version_doi": null,
+      "zenodo_deposition_id": null,
+      "zenodo_status": "pending_mint"
     }
   ]
 }

@@ -1,11 +1,11 @@
 cff-version: 1.2.0
 type: software
 message: "To cite the Morpheus repository (code, formal proofs, and multi-paper data archive), use this record. Individual papers carry their own standalone Preprint DOIs tracked in data/zenodo/paper_dois.json."
-title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#15)"
+title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#16)"
 authors:
   - name: "Ergentics"
-version: "1.7.8"
-date-released: "2026-12-06"
+version: "1.8.0"
+date-released: "2026-12-07"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"
 url: "https://github.com/Ergentics1/Morpheus"
