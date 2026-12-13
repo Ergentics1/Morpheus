@@ -67,7 +67,8 @@ def quatNorm (q : ℤ × ℤ × ℤ × ℤ) : ℤ :=
   let (a, b, c, d) := q
   a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2
 
-/-- General LPS quaternion-to-`M₂(ZMod p)` embedding for any `i_p : ZMod p`. -/
+/-- General LPS quaternion-to-`M₂(ZMod p)` matrix representation after reduction mod `p`
+    (with `i_p : ZMod p`, kernel containing `p · ℤ⁴`). -/
 def lpsMatrix (p : ℕ) (ip : ZMod p) (q : ℤ × ℤ × ℤ × ℤ) : Matrix (Fin 2) (Fin 2) (ZMod p) :=
   let (a, b, c, d) := q
   !![(a : ZMod p) + (b : ZMod p) * ip, (c : ZMod p) + (d : ZMod p) * ip;

@@ -96,6 +96,16 @@ fn run_cli() -> Result<(), String> {
                 emit_tauceti_dir = Some(PathBuf::from(next));
                 i += 2;
             }
+            "--emit-fol-lean" => {
+                let next = args
+                    .get(i + 1)
+                    .ok_or_else(|| "--emit-fol-lean requires an output .lean file path".to_string())?;
+                let lean_src = morpheus_lang::fol::emit_fol_pa_zfc_lean();
+                std::fs::write(next, lean_src)
+                    .map_err(|e| format!("cannot write {next}: {e}"))?;
+                println!("[EMIT] FOL/PA/ZFC Lean 4.36.0 module -> {next}");
+                i += 2;
+            }
             other => return Err(format!("unknown argument '{other}'")),
         }
     }
@@ -105,7 +115,7 @@ fn run_cli() -> Result<(), String> {
         for line in &report {
             println!("{line}");
         }
-        println!("[PASS] morpheus-lang self-test: 16/16 adversarial traps (incl. Universal Prover & Model Allowlist) + NIST SHA-256 OK");
+        println!("[PASS] morpheus-lang self-test: 20/20 adversarial traps (incl. Universal Prover, Model Allowlist & FOL/PA/ZFC) + NIST SHA-256 OK");
     }
 
     let mut all_files = check_files;
