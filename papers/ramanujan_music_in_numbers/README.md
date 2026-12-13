@@ -2,7 +2,7 @@
 
 **Author:** Ergentics  
 **Date:** 2026-12-08  
-**Hexagon Math:** [`hexagon:2612.00736v1`](https://hexagonmath.org/2612.00736v1) (v1 SHA-256 `3d61e42fb7d62aecce21509252f3d877411098977d22f961f54b1d97045f92ec`; updated in release [`v1.8.3`](https://github.com/Ergentics1/Morpheus/releases/tag/v1.8.3))  
+**Hexagon Math:** [`hexagon:2612.00736v2`](https://hexagonmath.org/2612.00736v2) (v2 current, 14 pages, 55 references; supersedes [`2612.00736v1`](https://hexagonmath.org/2612.00736v1); release [`v1.8.3`](https://github.com/Ergentics1/Morpheus/releases/tag/v1.8.3))  
 **Zenodo Preprint DOI:** [`10.5281/zenodo.24958640`](https://doi.org/10.5281/zenodo.24958640) (concept DOI `10.5281/zenodo.24958639`, deposition `24958640`)  
 **Status:** Reconciled Edition 2 (`v1.8.3`) for **Hexagon Math** (`%PDF-1.4`, `14` balanced pages, `55` references through `2026`, `0` waivers, `0` warnings/overfull/underfull), pairing the verbatim Rule-5 cleanroom intake with **16/16 (`100%`) universally quantified Mathlib4 `v4.36.0` theorems** (3-kernel `lake comparator` PASS) and independent Python 3.12, Rust Edition 2024, C++20 interval, and LCF `.mph` verification.
 
