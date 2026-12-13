@@ -9,7 +9,7 @@ project:
     parameters; all 16 audited via #print axioms in Audit.lean, zero sorryAx,
     zero Lean.ofReduceBool) backing Morpheus Paper #16 (Music in Numbers: The
     Complete Mathematical and Scientific Biography of Srinivasa Ramanujan
-    (1887-1920), Edition 2; hexagon:2612.00736v1; doi:10.5281/zenodo.24958640;
+    (1887-1920), Edition 2; hexagon:2612.00736v2; doi:10.5281/zenodo.24958640;
     GitHub Release v1.8.3). Proves general structural theorems over canonical
     Mathlib4 types: universal Euler four-square quaternion norm multiplicativity,
     exact 5-adic descent characterization for Dickson's (1,2,5,5) quaternary
@@ -41,13 +41,14 @@ sources:
       Srinivasa Ramanujan (1887-1920), Edition 2
     authors:
       - "Ergentics"
-    id: "hexagon:2612.00736v1"
+    id: "hexagon:2612.00736v2"
     type: "preprint"
-    location: "https://hexagonmath.org/2612.00736v1"
+    location: "https://hexagonmath.org/2612.00736v2"
     relationship: "formalizes"
     note: >-
-      Canonical manuscript published at Hexagon Math hexagon:2612.00736v1 and
-      Zenodo DOI 10.5281/zenodo.24958640 (updated in GitHub Release v1.8.3 with
+      Canonical Version 2 manuscript published at Hexagon Math
+      hexagon:2612.00736v2 (14 pages, 55 references through 2026; supersedes
+      v1) and Zenodo DOI 10.5281/zenodo.24958640 (GitHub Release v1.8.3 with
       16/16 = 100% universally quantified Mathlib4 v4.36.0 theorems and complete
       1920-2026 open-problem literature synthesis).
     license: "CC-BY-4.0"
@@ -173,12 +174,12 @@ review:
   notes: >-
     Audited by Morpheus 16-gate CI, 3-kernel lake comparator (Lean 4.36.0 +
     nanoda_bin + con-ron), and Pure Lean 4.36.0 Palomar & TauCeti Bot (rules
-    L01-L14 including universal Mathlib4 substance and anti-ground-literal gates).
+    L01-L24 including universal Mathlib4 substance and anti-ground-literal gates).
 
 alignment:
   summary: >-
     All 16 theorems (16/16 = 100% universally quantified) align directly with
-    canonical Mathlib4 v4.36.0 definitions and Paper #16 (hexagon:2612.00736v1,
+    canonical Mathlib4 v4.36.0 definitions and Paper #16 (hexagon:2612.00736v2,
     doi:10.5281/zenodo.24958640, Release v1.8.3).
   statements:
     - source_statement: "Euler four-square identity / quaternion norm multiplicativity"

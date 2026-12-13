@@ -16,7 +16,7 @@ public import Mathlib.Tactic
 Sixteen universally quantified Mathlib4 `v4.36.0` theorems (`16/16 = 100%`
 with explicit non-vacuous universal parameters) accompanying *Music in Numbers:
 The Complete Mathematical and Scientific Biography of Srinivasa Ramanujan
-(1887–1920), Edition 2* (`hexagon:2612.00736v1`, `doi:10.5281/zenodo.24958640`).
+(1887–1920), Edition 2* (`hexagon:2612.00736v2`, `doi:10.5281/zenodo.24958640`).
 
 Covers:
 1. Universal Euler four-square composition identity over `ℤ⁴`.
