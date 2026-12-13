@@ -1,0 +1,18 @@
+-- SPDX-License-Identifier: Apache-2.0
+-- Morpheus First-Order Foundations Module: Peano Arithmetic (PA), ZFC - Inf, and ZFC.
+-- Every `fol_theorem` below is lowered to de Bruijn indices, synthesized via the
+-- untrusted Deduction Theorem / Hilbert prover, and independently re-verified by
+-- the trusted LCF Hilbert kernel (`morpheus/src/fol/`).
+
+module FolPaZfcFoundations
+model "Gemini 4 Neon"
+level L3_Kernel
+
+fol_theorem pa_add_zero in PA : "forall x, x + 0 = x" by fol_auto
+fol_theorem pa_succ_neq_zero in PA : "forall x, S(x) != 0" by fol_auto
+fol_theorem pa_eq_symm in PA : "forall x, forall y, x = y -> y = x" by fol_auto
+fol_theorem pa_zero_add_zero in PA : "0 + 0 = 0" by fol_auto
+fol_theorem pa_mul_zero in PA : "forall x, x * 0 = 0" by fol_auto
+fol_theorem zfc_fin_empty in ZFC_FIN : "forall x, ~(x in empty)" by fol_auto
+fol_theorem zfc_fin_extensionality in ZFC_FIN : "forall a, forall b, (forall x, x in a <-> x in b) -> a = b" by fol_auto
+fol_theorem zfc_infinity in ZFC : "exists w, empty in w /\\ forall x, x in w -> union(pair(x, pair(x, x))) in w" by fol_auto
