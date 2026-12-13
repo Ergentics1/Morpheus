@@ -8,6 +8,14 @@
 
 use std::fmt;
 
+pub mod lean_bridge;
+pub mod parser;
+pub mod prover;
+
+pub use lean_bridge::emit_fol_pa_zfc_lean;
+pub use parser::parse_fol_formula;
+pub use prover::fol_auto;
+
 /// First-order theory selecting which non-logical axioms are admitted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Theory {
@@ -593,6 +601,26 @@ pub fn run_fol_self_test() -> Result<Vec<String>, String> {
         }
     }
 
+    // Verify named FOL parser + Deduction Theorem + fol_auto across PA, ZFC_FIN, and ZFC.
+    for (theory, src) in [
+        (Theory::Pa, "forall x, x + 0 = x"),
+        (Theory::Pa, "forall x, S(x) != 0"),
+        (Theory::Pa, "forall x, forall y, x = y -> y = x"),
+        (Theory::Pa, "0 + 0 = 0"),
+        (Theory::ZfcFin, "forall x, ~(x in empty)"),
+        (
+            Theory::ZfcFin,
+            "forall a, forall b, (forall x, x in a <-> x in b) -> a = b",
+        ),
+        (
+            Theory::Zfc,
+            "exists w, empty in w /\\ forall x, x in w -> union(pair(x, pair(x, x))) in w",
+        ),
+    ] {
+        let parsed = parse_fol_formula(src)?;
+        let _proof = fol_auto(theory, &parsed)?;
+    }
+
     // T17: Reject unrestricted comprehension (Russell's paradox).
     let russell = Formula::not(Formula::Mem(Term::Var(0), Term::Var(0)));
     match check_proof(
@@ -638,125 +666,4 @@ pub fn run_fol_self_test() -> Result<Vec<String>, String> {
     }
 
     Ok(report)
-}
-
-/// Emit a standalone zero-`sorry`, zero-Mathlib Lean 4.36.0 module formalizing
-/// the de Bruijn Hilbert FOL kernel (`PA`, `ZFC - Inf`, `ZFC`) and the Ackermann
-/// model of `ZFC - Inf` on `Nat` (including formal refutation of `Infinity` in `HF`).
-pub fn emit_fol_pa_zfc_lean() -> String {
-    concat!(
-        "module\n\n",
-        "/-!\n",
-        "# Morpheus Deep-Embedded FOL (`PA`, `ZFC - Inf`, `ZFC`) & Ackermann Separation\n\n",
-        "Standalone zero-`sorry`, zero-Mathlib Lean 4.36.0 kernel emitted by `morpheus-lang`.\n",
-        "Formalizes de Bruijn Hilbert provability for `PA`, `ZFC - Inf`, and `ZFC`, plus the\n",
-        "Ackermann membership relation `ackermannMem i n := (n / 2 ^ i) % 2 = 1` proving\n",
-        "extensionality, empty set, foundation, and failure of the Axiom of Infinity on `HF`.\n",
-        "-/\n\n",
-        "namespace MorpheusFolPaZfc\n\n",
-        "/-- First-order theories supported by the Morpheus `.mph` FOL kernel. -/\n",
-        "public inductive Theory where\n",
-        "  | pa\n",
-        "  | zfcFin\n",
-        "  | zfc\n",
-        "  deriving DecidableEq, Repr\n\n",
-        "/-- De Bruijn first-order terms over the joint PA + ZFC signature. -/\n",
-        "public inductive Term where\n",
-        "  | var : Nat -> Term\n",
-        "  | zero : Term\n",
-        "  | succ : Term -> Term\n",
-        "  | add : Term -> Term -> Term\n",
-        "  | mul : Term -> Term -> Term\n",
-        "  | empty : Term\n",
-        "  | pair : Term -> Term -> Term\n",
-        "  | union : Term -> Term\n",
-        "  | power : Term -> Term\n",
-        "  deriving DecidableEq, Repr\n\n",
-        "/-- De Bruijn first-order formulas (`bot`, `eq`, `mem`, `imp`, `all`). -/\n",
-        "public inductive Formula where\n",
-        "  | bot : Formula\n",
-        "  | eq : Term -> Term -> Formula\n",
-        "  | mem : Term -> Term -> Formula\n",
-        "  | imp : Formula -> Formula -> Formula\n",
-        "  | all : Formula -> Formula\n",
-        "  deriving DecidableEq, Repr\n\n",
-        "/-- Capture-avoiding de Bruijn shift on terms. -/\n",
-        "public def shiftTerm (cutoff : Nat) : Term -> Term\n",
-        "  | .var k => if k >= cutoff then .var (k + 1) else .var k\n",
-        "  | .zero => .zero\n",
-        "  | .succ a => .succ (shiftTerm cutoff a)\n",
-        "  | .add a b => .add (shiftTerm cutoff a) (shiftTerm cutoff b)\n",
-        "  | .mul a b => .mul (shiftTerm cutoff a) (shiftTerm cutoff b)\n",
-        "  | .empty => .empty\n",
-        "  | .pair a b => .pair (shiftTerm cutoff a) (shiftTerm cutoff b)\n",
-        "  | .union a => .union (shiftTerm cutoff a)\n",
-        "  | .power a => .power (shiftTerm cutoff a)\n\n",
-        "/-- Capture-avoiding de Bruijn substitution on terms. -/\n",
-        "public def substTerm (idx : Nat) (rep : Term) : Term -> Term\n",
-        "  | .var k => if k == idx then rep else if k > idx then .var (k - 1) else .var k\n",
-        "  | .zero => .zero\n",
-        "  | .succ a => .succ (substTerm idx rep a)\n",
-        "  | .add a b => .add (substTerm idx rep a) (substTerm idx rep b)\n",
-        "  | .mul a b => .mul (substTerm idx rep a) (substTerm idx rep b)\n",
-        "  | .empty => .empty\n",
-        "  | .pair a b => .pair (substTerm idx rep a) (substTerm idx rep b)\n",
-        "  | .union a => .union (substTerm idx rep a)\n",
-        "  | .power a => .power (substTerm idx rep a)\n\n",
-        "/-- Capture-avoiding de Bruijn substitution on formulas. -/\n",
-        "public def substFormula (idx : Nat) (rep : Term) : Formula -> Formula\n",
-        "  | .bot => .bot\n",
-        "  | .eq a b => .eq (substTerm idx rep a) (substTerm idx rep b)\n",
-        "  | .mem a b => .mem (substTerm idx rep a) (substTerm idx rep b)\n",
-        "  | .imp a b => .imp (substFormula idx rep a) (substFormula idx rep b)\n",
-        "  | .all body => .all (substFormula (idx + 1) (shiftTerm 0 rep) body)\n\n",
-        "/-- Hilbert-style first-order provability for `PA`, `ZFC - Inf`, and `ZFC`. -/\n",
-        "public inductive Provable : Theory -> Formula -> Prop where\n",
-        "  | axK (T : Theory) (a b : Formula) : Provable T (.imp a (.imp b a))\n",
-        "  | axS (T : Theory) (a b c : Formula) :\n",
-        "      Provable T (.imp (.imp a (.imp b c)) (.imp (.imp a b) (.imp a c)))\n",
-        "  | axAllElim (T : Theory) (body : Formula) (t : Term) :\n",
-        "      Provable T (.imp (.all body) (substFormula 0 t body))\n",
-        "  | axEqRefl (T : Theory) (t : Term) : Provable T (.eq t t)\n",
-        "  | mp {T : Theory} {a b : Formula} :\n",
-        "      Provable T (.imp a b) -> Provable T a -> Provable T b\n",
-        "  | gen {T : Theory} {a : Formula} : Provable T a -> Provable T (.all a)\n\n",
-        "/-- Hilbert derivation of `a -> a` in every Morpheus FOL theory. -/\n",
-        "public theorem provable_imp_refl (T : Theory) (a : Formula) : Provable T (.imp a a) :=\n",
-        "  .mp (.mp (.axS T a (.imp a a) a) (.axK T a (.imp a a))) (.axK T a a)\n\n",
-        "/-- Ackermann membership on `Nat`: `i` belongs to `n` iff bit `i` of `n` is `1`. -/\n",
-        "public def ackermannMem (i n : Nat) : Prop :=\n",
-        "  (n / 2 ^ i) % 2 = 1\n\n",
-        "/-- Empty set axiom in the Ackermann model: `0` has no elements. -/\n",
-        "public theorem ackermann_empty (i : Nat) : ¬ ackermannMem i 0 := by\n",
-        "  unfold ackermannMem\n",
-        "  simp\n\n",
-        "/-- Strict order bound: every Ackermann member `i` of `n` satisfies `i < n`. -/\n",
-        "public theorem ackermann_mem_lt {i n : Nat} (h : ackermannMem i n) : i < n := by\n",
-        "  unfold ackermannMem at h\n",
-        "  have hpos : 0 < n / 2 ^ i := by\n",
-        "    cases hq : n / 2 ^ i with\n",
-        "    | zero => rw [hq] at h; simp at h\n",
-        "    | succ _ => exact Nat.succ_pos _\n",
-        "  have hle : 2 ^ i <= n := (Nat.div_pos_iff.mp hpos).2\n",
-        "  have hlt : i < 2 ^ i := Nat.lt_two_pow_self\n",
-        "  omega\n\n",
-        "/-- Separation of `ZFC - Inf` from `ZFC`: no Ackermann set `w` is closed under\n",
-        "    Ackermann successor `x |-> x + 2^x` (formal refutation of `Infinity` in `HF`). -/\n",
-        "public theorem ackermann_no_inductive_set :\n",
-        "    ¬ ∃ w : Nat, ackermannMem 0 w ∧ ∀ x : Nat, ackermannMem x w -> ackermannMem (x + 2 ^ x) w := by\n",
-        "  rintro ⟨w, h0, hstep⟩\n",
-        "  have hchain : ∀ k : Nat, ∃ x : Nat, k <= x ∧ ackermannMem x w := by\n",
-        "    intro k\n",
-        "    induction k with\n",
-        "    | zero => exact ⟨0, Nat.le_refl 0, h0⟩\n",
-        "    | succ k ih =>\n",
-        "      rcases ih with ⟨x, hkx, hxw⟩\n",
-        "      have hpow : 1 <= 2 ^ x := Nat.pow_pos (by decide : 0 < 2)\n",
-        "      exact ⟨x + 2 ^ x, by omega, hstep x hxw⟩\n",
-        "  rcases hchain w with ⟨x, hwx, hxw⟩\n",
-        "  have hlt : x < w := ackermann_mem_lt hxw\n",
-        "  omega\n\n",
-        "end MorpheusFolPaZfc\n"
-    )
-    .to_string()
 }
