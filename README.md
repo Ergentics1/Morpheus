@@ -15,7 +15,8 @@
 [![License](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0%20%2F%20CC%20BY%204.0-8957e5?style=flat)](LICENSE)
 <br>
 [![TauCeti PR #54991](https://img.shields.io/badge/TauCeti%20PR%20%2354991-Merged%20%C2%B7%20Brauer%20Ovals-238636?style=flat)](https://github.com/TauCetiProject/TauCeti/pull/54991)
-[![PaperLib Discharge](https://img.shields.io/badge/PaperLib%20Megatheorem-Nikoghosyan%202009%20Thm%202%20%C2%B7%200%20sorryAx-1f6feb?style=flat)](https://github.com/Ergentics1/formal-papers/tree/discharge/nikoghosyan-cycle-domination)
+[![DeepMind PaperLib PR #38](https://img.shields.io/badge/DeepMind%20PaperLib%20PR%20%2338-Merged%20%C2%B7%20Nikoghosyan%202009%20Thm%202-238636?style=flat)](https://github.com/google-deepmind/formal-papers/pull/38)
+[![TauCeti PR #59188](https://img.shields.io/badge/TauCeti%20PR%20%2359188-Open%20%C2%B7%20Minimal%20Ger%C5%A1gorin%20%E2%8A%86%20Brualdi-1f6feb?style=flat)](https://github.com/TauCetiProject/TauCeti/pull/59188)
 
 <sub>[Portfolio](#research-portfolio) · [Upstream Contributions](#upstream-open-source-formalization-contributions) · [Paper #01](#paper-01-prime-cadences) · [Repository Layout](#repository-layout) · [Reproduce](#reproducing-audits-and-figures) · [Citation & DOIs](#citation--two-tier-zenodo-dois) · [Licensing & Governance](#licensing--governance)</sub>
 
@@ -94,12 +95,13 @@ Reconciled meta-analysis and synthesized canonical working monographs consolidat
 
 ## Upstream Open-Source Formalization Contributions
 
-Independent Lean 4.36.0 / Mathlib4 contributions developed cleanly in dedicated upstream forks (zero Morpheus repository dependencies):
+Independent Lean 4 / Mathlib4 contributions developed cleanly in dedicated upstream forks (zero Morpheus repository dependencies):
 
 | Upstream Repository | Contribution & Theorem | Status & Verification |
 | :--- | :--- | :--- |
 | **[`TauCetiProject/TauCeti`](https://github.com/TauCetiProject/TauCeti/pull/54991)** | **PR #54991:** *Brauer's ovals of Cassini and Brauer's eigenvalue inclusion theorem* (`BrauerOvalsAndMinimalGersgorinSets` Milestone 1.1) | **Merged by Bors** (`0c147afdf426`) · `lake build --iofail` PASS · `0 sorryAx` |
-| **[`google-deepmind/formal-papers`](https://github.com/Ergentics1/formal-papers/tree/discharge/nikoghosyan-cycle-domination)** | **`PaperLib` Megatheorem Discharge (`CycleDomination`):** Complete proof of **Nikoghosyan (2009) Theorem 2** (`PaperLib.SimpleGraph.ExtCycle.IsLongest.mul_le_order_of_isVertexConnected`, *Discrete Math.* **309**, 1925–1930) + all **5 `@[megatheorem_corollary]`** declarations + **Li & Ning (2021) Theorem 1.1** (`10.1016/j.jctb.2020.08.003`) across 24 modular Lean 4.36.0 files (`26,409L`, all `< 1,500L`, `≤ 100` cols) | **Discharged & Verified** (`fbe86a074` on `Ergentics1/formal-papers`, PR-ready) · `["propext", "Classical.choice", "Quot.sound"]` · `0` megatheorems · `runLinter` & `reverse_cone_ci.py` `24/24` · `check_annotations.py` `65/65` · `pre_commit.py` `7/7` |
+| **[`google-deepmind/formal-papers`](https://github.com/google-deepmind/formal-papers/pull/38)** | **PR #38 (`PaperLib` Megatheorem Discharge · `CycleDomination`):** Complete proof of **Nikoghosyan (2009) Theorem 2** (`PaperLib.SimpleGraph.ExtCycle.IsLongest.mul_le_order_of_isVertexConnected`, *Discrete Math.* **309**, 1925–1930) + all **5 `@[megatheorem_corollary]`** declarations + **Li & Ning (2021) Theorem 1.1** (`10.1016/j.jctb.2020.08.003`) across 24 modular Lean 4.36.0 files (`26,409L`, all `< 1,500L`, `≤ 100` cols) | **Merged** ([`1109232f8451`](https://github.com/google-deepmind/formal-papers/commit/1109232f8451), Approved `"Thanks! LGTM."`) · `["propext", "Classical.choice", "Quot.sound"]` · `0` megatheorems · `runLinter` & `reverse_cone_ci.py` `24/24` · `check_annotations.py` `65/65` · `pre_commit.py` `7/7` |
+| **[`TauCetiProject/TauCeti`](https://github.com/TauCetiProject/TauCeti/pull/59188)** | **PR #59188:** *Prove the minimal Geršgorin set of a weakly irreducible matrix lies in its Brualdi set* (`BrauerOvalsAndMinimalGersgorinSets` Milestone 3.4: `Matrix.minimalGersgorinSet_subset_brualdiSet` over `[SeminormedAddCommGroup K]` + `Matrix.spectrum_subset_minimalGersgorinSet` over `[NormedField K]`) | **Open / In CI Queue** (`ae92c660ea`, `roadmap/BrauerOvalsAndMinimalGersgorinSets`) · `L15`–`L22` preflight PASS · `0 sorryAx` |
 
 ---
 

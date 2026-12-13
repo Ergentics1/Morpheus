@@ -803,6 +803,197 @@ def hasValidTauCetiPrMetadata (modulePath prTitle prBody : String) : Bool :=
   pathOk && titleOk && targetOk && qpHeaderOk && qpLinesOk &&
   hasNoInternalRepoLeak prBody && hasNoBidiOrZeroWidth prBody
 
+def isSuffixChars (sfx xs : List Char) : Bool :=
+  isPrefixChars sfx.reverse xs.reverse
+
+def takeBeforeChars (pat : List Char) : List Char → List Char
+  | [] => []
+  | c :: cs => if isPrefixChars pat (c :: cs) then [] else c :: takeBeforeChars pat cs
+
+/-- L19 (`naming.md`): Reject opening a Lean/Mathlib root namespace inside `namespace TauCeti`. -/
+def kwNamespace : List Char := ['n','a','m','e','s','p','a','c','e',' ']
+def kwNsTauCeti : List Char := ['n','a','m','e','s','p','a','c','e',' ','T','a','u','C','e','t','i']
+def kwEndTauCeti : List Char := ['e','n','d',' ','T','a','u','C','e','t','i']
+
+def mathlibRootNamespacesChars : List (List Char) :=
+  [ ['S','i','m','p','l','e','G','r','a','p','h']
+  , ['M','a','t','r','i','x']
+  , ['P','o','l','y','n','o','m','i','a','l']
+  , ['M','v','P','o','l','y','n','o','m','i','a','l']
+  , ['F','i','n','s','e','t']
+  , ['L','i','s','t'], ['S','e','t'], ['N','a','t'], ['I','n','t']
+  , ['R','e','a','l'], ['C','o','m','p','l','e','x'], ['E','q','u','i','v']
+  , ['S','u','b','m','o','d','u','l','e'], ['L','i','n','e','a','r','M','a','p'] ]
+
+def hasCleanTauCetiNamespacesChars (cs : List Char) : Bool :=
+  let rec go (tauDepth : Nat) : List (List Char) → Bool
+    | [] => true
+    | l :: ls =>
+      let t := trimChars l
+      if t == kwNsTauCeti then go (tauDepth + 1) ls
+      else if t == kwEndTauCeti then go (tauDepth - 1) ls
+      else if tauDepth > 0 && isPrefixChars kwNamespace t then
+        let ns := dropWsLeft (t.drop 10)
+        let bad := mathlibRootNamespacesChars.any fun m => ns == m || isPrefixChars (m ++ ['.']) ns
+        !bad && go tauDepth ls
+      else go tauDepth ls
+  go 0 (splitCharList '\n' (stripLeanCommentsChars cs))
+
+def hasCleanTauCetiNamespaces (src : String) : Bool :=
+  hasCleanTauCetiNamespacesChars src.toList
+
+def extractGoalAfterDepthZeroColon : Nat → List Char → List Char
+  | _, [] => []
+  | d, '(' :: cs | d, '{' :: cs | d, '[' :: cs => extractGoalAfterDepthZeroColon (d + 1) cs
+  | d, ')' :: cs | d, '}' :: cs | d, ']' :: cs => extractGoalAfterDepthZeroColon (d - 1) cs
+  | 0, ':' :: '=' :: _ => []
+  | 0, ':' :: cs => cs
+  | d, _ :: cs => extractGoalAfterDepthZeroColon d cs
+
+def hasTopLevelAndChars : Nat → List Char → Bool
+  | _, [] => false
+  | d, '(' :: cs | d, '{' :: cs | d, '[' :: cs => hasTopLevelAndChars (d + 1) cs
+  | d, ')' :: cs | d, '}' :: cs | d, ']' :: cs => hasTopLevelAndChars (d - 1) cs
+  | 0, '∃' :: _ => false
+  | 0, '∧' :: _ => true
+  | d, _ :: cs => hasTopLevelAndChars d cs
+
+def kwPrivThm : List Char := ['p','r','i','v','a','t','e',' ','t','h','e','o','r','e','m',' ']
+def kwPrivLem : List Char := ['p','r','i','v','a','t','e',' ','l','e','m','m','a',' ']
+def kwThm : List Char := ['t','h','e','o','r','e','m',' ']
+def kwLem : List Char := ['l','e','m','m','a',' ']
+
+def isTopLevelThmFast (l : List Char) : Bool :=
+  isPrefixChars kwThm l || isPrefixChars kwLem l ||
+  isPrefixChars kwPrivThm l || isPrefixChars kwPrivLem l
+
+def extractTheoremSigBlocksChars (cs : List Char) : List (List Char) :=
+  let lines := splitCharList '\n' (stripLeanCommentsChars cs)
+  let rec joinSp : List (List Char) → List Char
+    | [] => []
+    | [x] => x
+    | x :: xs => x ++ [' '] ++ joinSp xs
+  let rec go (cur acc : List (List Char)) : List (List Char) → List (List Char)
+    | [] => if cur.isEmpty then acc.reverse else (joinSp cur.reverse :: acc).reverse
+    | l :: ls =>
+      let t := trimChars l
+      if isTopLevelThmFast l then
+        let acc' := if cur.isEmpty then acc else joinSp cur.reverse :: acc
+        if isTheoremProofStartChars t then go [] (t :: acc') ls else go [t] acc' ls
+      else if cur.isEmpty then go [] acc ls
+      else
+        let cur' := t :: cur
+        if isTheoremProofStartChars t then go [] (joinSp cur'.reverse :: acc) ls else go cur' acc ls
+  go [] [] lines
+
+def extractThmNameChars (sig : List Char) : List Char :=
+  let afterKw :=
+    if isPrefixChars kwPrivThm sig then sig.drop 16
+    else if isPrefixChars kwPrivLem sig then sig.drop 14
+    else if isPrefixChars kwThm sig then sig.drop 8
+    else if isPrefixChars kwLem sig then sig.drop 6
+    else []
+  extractIdentChars (dropWsLeft afterKw)
+
+def singleTheoremNameHonestChars (sigBlock : List Char) : Bool :=
+  let sig := takeBeforeChars [':','='] sigBlock
+  let name := extractThmNameChars sig
+  if name.isEmpty then true
+  else
+    let conc := takeBeforeChars ['_','o','f','_'] name
+    let goal := extractGoalAfterDepthZeroColon 0 sig
+    let isIff := isSuffixChars ['_','i','f','f'] name || containsChars ['_','i','f','f','_'] name
+    let iffOk := if isIff then containsChars ['↔'] goal else true
+    let isEq := !isIff && (isSuffixChars ['_','e','q'] conc || containsChars ['_','e','q','_'] conc)
+    let eqOk := if isEq then containsChars [' ','=',' '] goal else true
+    let sSub : List Char := ['_','s','u','b','s','e','t']
+    let isIneq := !isIff &&
+      (isSuffixChars ['_','l','e'] conc || containsChars ['_','l','e','_'] conc ||
+       isSuffixChars ['_','l','t'] conc || containsChars ['_','l','t','_'] conc ||
+       isSuffixChars sSub conc || containsChars (sSub ++ ['_']) conc)
+    let unbundledOk :=
+      if isIneq then !(hasTopLevelAndChars 0 goal && containsChars [' ','=',' '] goal) else true
+    iffOk && eqOk && unbundledOk
+
+/-- L20 (`naming.md` & `api-design.md`): Theorem names must match conclusion strength. -/
+def hasHonestTheoremNamingChars (cs : List Char) : Bool :=
+  (extractTheoremSigBlocksChars cs).all singleTheoremNameHonestChars
+
+def hasHonestTheoremNaming (src : String) : Bool :=
+  hasHonestTheoremNamingChars src.toList
+
+/-- L21 (`api-design.md` & `TauCeti/AGENTS.md`): Reject compat shims & `@[expose]` in `TauCeti/`. -/
+def kwDeprecatedAttr : List Char := ['@','[','d','e','p','r','e','c','a','t','e','d']
+def kwDeprecatedMod : List Char := ['d','e','p','r','e','c','a','t','e','d','_','m','o','d','u','l','e']
+def kwExposeAttr : List Char := ['@','[','e','x','p','o','s','e',']']
+def kwAlias : List Char := ['a','l','i','a','s',' ']
+def kwPubAlias : List Char := ['p','u','b','l','i','c',' ','a','l','i','a','s',' ']
+
+def hasNoTauCetiCompatShimsChars (cs : List Char) : Bool :=
+  let stripped := stripLeanCommentsChars cs
+  !containsChars kwDeprecatedAttr stripped &&
+  !containsChars kwDeprecatedMod stripped &&
+  !containsChars kwExposeAttr stripped &&
+  (splitCharList '\n' stripped).all fun l =>
+    let t := trimChars l
+    !isPrefixChars kwAlias t && !isPrefixChars kwPubAlias t
+
+def hasNoTauCetiCompatShims (src : String) : Bool :=
+  hasNoTauCetiCompatShimsChars src.toList
+
+/-- L22 (`quality-pass.md`): Enforce `Q2` search note & `Q3` kept-hypothesis counterexamples. -/
+def kwChecked : List Char := ['c','h','e','c','k','e','d']
+def kwChanged : List Char := ['c','h','a','n','g','e','d']
+
+def q2NoteHonestChars (q2 : List Char) : Bool :=
+  if isPrefixChars kwChecked q2 || isPrefixChars kwChanged q2 then
+    let b := q2.drop 7
+    containsChars ['s','e','a','r','c','h','e','d'] b ||
+    containsChars ['c','h','e','c','k','e','d',' '] b ||
+    containsChars ['o','p','e','n',' ','P','R'] b ||
+    containsChars ['f','a','c','t','o','r','e','d'] b ||
+    containsChars ['l','o','o','k','e','d'] b ||
+    containsChars ['n','o','n','e',' '] b
+  else true
+
+def q3NoteHonestChars (q3 : List Char) : Bool :=
+  if isPrefixChars kwChecked q3 || isPrefixChars kwChanged q3 then
+    let mentionsKept :=
+      containsChars ['k','e','p','t',' '] q3 ||
+      containsChars ['k','e','e','p',' '] q3 ||
+      containsChars ['r','e','t','a','i','n','e','d',' '] q3
+    let hasWitness :=
+      containsChars ['c','o','u','n','t','e','r','e','x','a','m','p','l','e'] q3 ||
+      containsChars ['f','a','l','s','e',' ','f','o','r'] q3 ||
+      containsChars ['f','a','l','s','e',' ','o','v','e','r'] q3 ||
+      containsChars ['f','a','i','l','s',' ','f','o','r'] q3 ||
+      containsChars ['f','a','i','l','s',' ','w','h','e','n'] q3
+    let keptOk := if mentionsKept then hasWitness else true
+    let checkedOk :=
+      if isPrefixChars kwChecked q3 then
+        hasWitness ||
+        containsChars ['n','e','e','d','e','d',' ','t','o',' ','s','t','a','t','e'] q3 ||
+        containsChars ['n','o',' ','e','x','t','r','a'] q3 ||
+        containsChars ['n','o','n','e',' ','b','e','y','o','n','d'] q3
+      else true
+    keptOk && checkedOk
+  else true
+
+def findLineAfterPrefix (pfx : String) (prLines : List String) : Option (List Char) :=
+  match prLines.find? (fun l => startsWithStr (trimLine l) pfx) with
+  | none => none
+  | some line => some (trimChars ((trimChars line.toList).drop pfx.toList.length))
+
+def hasRigorousQualityPass (prBody : String) : Bool :=
+  let prLines := splitLines prBody
+  let q2Ok := match findLineAfterPrefix "- Q2 Tau Ceti duplicates, on main and in open PRs:" prLines with
+    | none => false
+    | some q2 => q2NoteHonestChars q2
+  let q3Ok := match findLineAfterPrefix "- Q3 Hypotheses:" prLines with
+    | none => false
+    | some q3 => q3NoteHonestChars q3
+  q2Ok && q3Ok
+
 def collectTauCetiErrors (snap : TauCetiRunSnapshot) : List String :=
   let e15 := if hasTauCetiModuleHygiene snap.moduleSrc
              then [] else ["L15: TauCeti module hygiene failure (Apache-2.0 header, module/docstring/public section, <=100 col width, set_option/heartbeat/import guard, or quote in -- comment)"]
@@ -810,7 +1001,15 @@ def collectTauCetiErrors (snap : TauCetiRunSnapshot) : List String :=
              then [] else ["L16: TauCeti docstring/proof discipline failure (missing /-- docstring on public def, proof > 50 lines, or internal jargon leak)"]
   let e17 := if hasValidTauCetiPrMetadata snap.modulePath snap.prTitle snap.prBody
              then [] else ["L17: TauCeti PR metadata failure (non-TauCeti/ path, missing Roadmap:/tauceti-target:v1 tag, or incomplete Q1-Q5 Quality Pass)"]
-  e15 ++ e16 ++ e17
+  let e19 := if hasCleanTauCetiNamespaces snap.moduleSrc
+             then [] else ["L19: TauCeti naming.md failure (Mathlib root namespace opened inside `namespace TauCeti` before `end TauCeti`)"]
+  let e20 := if hasHonestTheoremNaming snap.moduleSrc
+             then [] else ["L20: TauCeti naming.md/api-design.md failure (theorem name overstates `_iff`/`_eq` or hides bundled `∧` equality under directional `_le`/`_lt`/`_subset` name)"]
+  let e21 := if hasNoTauCetiCompatShims snap.moduleSrc
+             then [] else ["L21: TauCeti api-design.md/AGENTS.md failure (`@[deprecated`, `deprecated_module`, `alias` compatibility shim, or `@[expose]` body exposure)"]
+  let e22 := if hasRigorousQualityPass snap.prBody
+             then [] else ["L22: TauCeti quality-pass.md failure (`Q2` missing what was searched or `Q3` keeps hypothesis on non-`declined` line without counterexample)"]
+  e15 ++ e16 ++ e17 ++ e19 ++ e20 ++ e21 ++ e22
 
 def auditTauCetiRun (snap : TauCetiRunSnapshot) : AuditReport :=
   let errs := collectTauCetiErrors snap
@@ -839,7 +1038,7 @@ def cleanTauCetiFixture : TauCetiRunSnapshot :=
     prTitle := "feat: prove the minimal Gersgorin set of a weakly irreducible matrix lies in its Brualdi set"
     prBody :=
       "Roadmap: BrauerOvalsAndMinimalGersgorinSets\n\n" ++
-      "<!--tauceti-target:v1 {\"focus\":\"BrauerOvalsAndMinimalGersgorinSets\",\"id\":\"TauCetiRoadmap/BrauerOvalsAndMinimalGersgorinSets/README.md#3.4\"}-->\n\n" ++
+      "<!--tauceti-target:v1 {\"focus\":\"BrauerOvalsAndMinimalGersgorinSets\",\"id\":\"minimalgersgorinset-subset-brualdiset\"}-->\n\n" ++
       "Proves milestone 3.4 (`Matrix.minimalGersgorinSet_subset_brualdiSet`).\n\n" ++
       "Quality pass:\n" ++
       "- Q1 Mathlib duplicates: checked -- searched Mathlib for minimal Gersgorin and Brualdi lemniscate inclusions; none present.\n" ++
@@ -848,7 +1047,7 @@ def cleanTauCetiFixture : TauCetiRunSnapshot :=
       "- Q4 Section variables: checked -- every declaration uses only active section binders.\n" ++
       "- Q5 Proofs of at most 50 lines: checked -- longest proof is 34 lines.\n" }
 
-/-- Eighteen adversarial traps (L01-L18) verifying 100% TPR and 0% FPR across Palomar & upstream TauCeti. -/
+/-- Twenty-two adversarial traps (L01-L22) verifying 100% TPR and 0% FPR across Palomar & upstream TauCeti. -/
 def runSelfTestTraps : List (String × Bool) :=
   let t01 := !(auditPackage { cleanFixture with challengeSrc := "public import Mathlib.Data.Nat.Prime.Basic\n" }).passed
   let t02 := !(auditPackage { cleanFixture with
@@ -900,11 +1099,41 @@ def runSelfTestTraps : List (String × Bool) :=
     !(auditTauCetiRun { cleanTauCetiFixture with
         prBody := "Roadmap: BrauerOvalsAndMinimalGersgorinSets\nQuality pass:\n- Q1 Mathlib duplicates: " ++ ellipsis ++ "\n" }).passed
   let t18 := (auditTauCetiRun cleanTauCetiFixture).passed
+  let nestedNsSrc :=
+    cleanTauCetiFixture.moduleSrc ++
+    "\nnamespace TauCeti\nnamespace SimpleGraph\ntheorem bad_ns (n : Nat) : n = n := rfl\nend SimpleGraph\nend TauCeti\n"
+  let t19 := !(auditTauCetiRun { cleanTauCetiFixture with moduleSrc := nestedNsSrc }).passed
+  let dishonestIffSrc :=
+    cleanTauCetiFixture.moduleSrc ++ "\ntheorem fake_iff (a b : Nat) (h : a = b) : a ≤ b := by\n  omega\n"
+  let bundledLeAndEqSrc :=
+    cleanTauCetiFixture.moduleSrc ++
+    "\ntheorem count_le_pow (a b : Nat) : a ≤ b ∧ (b ≤ a → a = b) := by\n  omega\n"
+  let t20 :=
+    !(auditTauCetiRun { cleanTauCetiFixture with moduleSrc := dishonestIffSrc }).passed &&
+    !(auditTauCetiRun { cleanTauCetiFixture with moduleSrc := bundledLeAndEqSrc }).passed
+  let compatAliasSrc :=
+    cleanTauCetiFixture.moduleSrc ++ "\nalias old_diagShift := Matrix.diagShift_self\n"
+  let exposeLeakSrc :=
+    cleanTauCetiFixture.moduleSrc ++ "\n@[expose] theorem exposed_thm (n : Nat) : n = n := rfl\n"
+  let t21 :=
+    !(auditTauCetiRun { cleanTauCetiFixture with moduleSrc := compatAliasSrc }).passed &&
+    !(auditTauCetiRun { cleanTauCetiFixture with moduleSrc := exposeLeakSrc }).passed
+  let lazyQ3Body :=
+    "Roadmap: BrauerOvalsAndMinimalGersgorinSets\n\n" ++
+    "<!--tauceti-target:v1 {\"focus\":\"BrauerOvalsAndMinimalGersgorinSets\",\"id\":\"minimalgersgorinset-subset-brualdiset\"}-->\n\n" ++
+    "Quality pass:\n" ++
+    "- Q1 Mathlib duplicates: checked -- searched Mathlib; none present.\n" ++
+    "- Q2 Tau Ceti duplicates, on main and in open PRs: checked -- searched main and open PRs; none present.\n" ++
+    "- Q3 Hypotheses: changed -- weakened scalars; kept `IsWeaklyIrreducible` for consistency with `BrualdiLemniscates`.\n" ++
+    "- Q4 Section variables: checked -- minimal section binders.\n" ++
+    "- Q5 Proofs of at most 50 lines: checked -- longest proof is 12 lines.\n"
+  let t22 := !(auditTauCetiRun { cleanTauCetiFixture with prBody := lazyQ3Body }).passed
   [ ("L01", t01), ("L02", t02), ("L03", t03), ("L04", t04)
   , ("L05", t05), ("L06", t06), ("L07", t07), ("L08", t08)
   , ("L09", t09), ("L10", t10), ("L11", t11), ("L12", t12)
   , ("L13", t13), ("L14", t14), ("L15", t15), ("L16", t16)
-  , ("L17", t17), ("L18", t18) ]
+  , ("L17", t17), ("L18", t18), ("L19", t19), ("L20", t20)
+  , ("L21", t21), ("L22", t22) ]
 
 /-- Universal soundness & completeness theorem: `passed = true ↔ errors = []`. -/
 theorem auditPackage_pass_iff_empty_errors (pkg : PackageSnapshot) :
@@ -928,103 +1157,89 @@ theorem auditTauCetiRun_nonempty_errors_fails (snap : TauCetiRunSnapshot) (e : S
     (auditTauCetiRun snap).passed = false := by
   simp [auditTauCetiRun, h]
 
-/-- Kernel-proved adversarial trap suite (L01-L18). -/
+/-- Kernel-proved adversarial trap suite (L01-L22). -/
 theorem trap_L01_missing_module_rejected :
-    hasModuleHeader "public import Mathlib.Data.Nat.Prime.Basic\n" = false := by
-  decide
-
+    hasModuleHeader "public import Mathlib.Data.Nat.Prime.Basic\n" = false := by decide
 theorem trap_L02_pr91_import_mismatch_rejected :
-    hasImportVisibilityParity
-      "public import A\n@[expose] public section"
-      "public import A\nimport B\n@[expose] public section" = false := by
-  decide
-
+    hasImportVisibilityParity "public import A\n@[expose] public section"
+      "public import A\nimport B\n@[expose] public section" = false := by decide
 theorem trap_L03_forbidden_kernel_token_rejected :
-    hasNoForbiddenKernelTokens ("by " ++ ("sor" ++ "ry")) = false := by
-  decide
-
+    hasNoForbiddenKernelTokens ("by " ++ ("sor" ++ "ry")) = false := by decide
 theorem trap_L04_tauceti_io_meta_rejected :
-    hasNoTauCetiIoMeta (("#" ++ "eval") ++ " 1") = false := by
-  decide
-
+    hasNoTauCetiIoMeta (("#" ++ "eval") ++ " 1") = false := by decide
 theorem trap_L05_tauceti_line_cap_rejected :
-    withinCap "a\nb\nc" 2 = false := by
-  decide
-
+    withinCap "a\nb\nc" 2 = false := by decide
 theorem trap_L06_unhardened_lakefile_rejected :
-    hasHardenedLakefile "moreLeanArgs = []" = false := by
-  decide
-
+    hasHardenedLakefile "moreLeanArgs = []" = false := by decide
 theorem trap_L07_unpinned_manifest_rev_rejected :
-    hasPinnedManifestRevs "{\"rev\": \"main\"}" = false := by
-  decide
-
+    hasPinnedManifestRevs "{\"rev\": \"main\"}" = false := by decide
 theorem trap_L08_disallowed_model_rejected :
-    hasAllowlistedModels "model: \"ThirdParty-X\"" = false := by
-  decide
-
+    hasAllowlistedModels "model: \"ThirdParty-X\"" = false := by decide
 theorem trap_L09_bidi_unicode_rejected :
-    hasNoBidiOrZeroWidth ("ok" ++ String.ofList [Char.ofNat 0x202E]) = false := by
-  decide
-
+    hasNoBidiOrZeroWidth ("ok" ++ String.ofList [Char.ofNat 0x202E]) = false := by decide
 theorem trap_L10_forbidden_axiom_rejected :
-    hasWhitelistedAxioms ("Lean.of" ++ "ReduceBool") = false := by
-  decide
-
+    hasWhitelistedAxioms ("Lean.of" ++ "ReduceBool") = false := by decide
 theorem trap_L11_missing_audit_axiom_rejected :
-    hasAuditCoverage "\"Morpheus.t1\"" "module\nimport Solution" = false := by
-  decide
+    hasAuditCoverage "\"Morpheus.t1\"" "module\nimport Solution" = false := by decide
 
 theorem trap_L12_clean_package_accepted :
     hasModuleHeader "module\n" = true ∧
-    hasImportVisibilityParity
-      "public import A\n@[expose] public section"
+    hasImportVisibilityParity "public import A\n@[expose] public section"
       "public import A\n@[expose] public section" = true ∧
     hasHardenedLakefile "-DwarningAsError=true -DautoImplicit=false" = true ∧
     hasPinnedManifestRevs "{\"rev\": \"fc4f59e577feb1a4956671bc04ac18aaaf8cd842\"}" = true ∧
     hasAllowlistedModels "model: \"Gemini 4 Neon\"" = true ∧
-    hasAuditCoverage "\"Morpheus.t1\"" "#print axioms Morpheus.t1" = true := by
-  decide
+    hasAuditCoverage "\"Morpheus.t1\"" "#print axioms Morpheus.t1" = true := by decide
 
 theorem trap_L13_finite_literal_only_rejected :
     theoremHasUniversalQuantifier "theorem lit : 1 = 1" = false ∧
-    (true && 16 > 0 && 2 * 2 ≥ 16) = false := by
-  decide
-
+    (true && 16 > 0 && 2 * 2 ≥ 16) = false := by decide
 theorem trap_L13_universal_mathlib_accepted :
     theoremHasUniversalQuantifier "theorem gen (n : Nat)" = true ∧
-    (true && 16 > 0 && 2 * 15 ≥ 16) = true := by
-  decide
-
+    (true && 16 > 0 && 2 * 15 ≥ 16) = true := by decide
 theorem trap_L14_single_ground_stub_rejected :
     hasHeadBinderBeforeColon "theorem b20 : (174611 : Nat) = 283 * 617 := rfl".toList = false ∧
-    theoremIsUniversalOrStructural [] "theorem b20 : (174611 : Nat) = 283 * 617 := rfl" = false := by
-  decide
-
+    theoremIsUniversalOrStructural [] "theorem b20 : (174611 : Nat) = 283 * 617 := rfl" = false := by decide
 theorem trap_L14_full_universal_or_local_def_accepted :
     theoremIsUniversalOrStructural [] "theorem gen (n : Nat) : n = n := rfl" = true ∧
-    theoremIsUniversalOrStructural ["uttSubgroup"] "theorem card_utt : card uttSubgroup = 288 := rfl" = true := by
-  decide
-
+    theoremIsUniversalOrStructural ["uttSubgroup"] "theorem card_utt : card uttSubgroup = 288 := rfl" = true := by decide
 theorem trap_L15_tauceti_comment_quote_and_import_rejected :
     hasNoDoubleQuoteInLineComments "-- see \"quoted\" ref\n" = false ∧
-    isForbiddenCompilerImport "import Lean.Elab.Command" = true := by
-  decide
-
+    isForbiddenCompilerImport "import Lean.Elab.Command" = true := by decide
 theorem trap_L16_tauceti_undocumented_or_overlong_proof_rejected :
     hasPublicDefDocstrings "def foo (n : Nat) : Nat := n\n" = false ∧
     hasPublicDefDocstrings "/-- Documented. -/\ndef foo (n : Nat) : Nat := n\n" = true ∧
-    allProofBodiesWithinCap "theorem t : 1 = 1 := by\n  rfl\n  rfl\n  rfl\n" 2 = false := by
-  decide
-
+    allProofBodiesWithinCap "theorem t : 1 = 1 := by\n  rfl\n  rfl\n  rfl\n" 2 = false := by decide
 theorem trap_L17_tauceti_pr_template_ellipsis_rejected :
     hasQualityVerdict (" " ++ String.ofList [Char.ofNat 0x2026]) = false ∧
-    hasQualityVerdict " changed -- weakened scalar ring to SeminormedAddCommGroup." = true := by
-  decide
-
+    hasQualityVerdict " changed -- weakened scalar ring to SeminormedAddCommGroup." = true := by decide
 theorem trap_L18_clean_tauceti_components_accepted :
     hasNoDoubleQuoteInLineComments "-- clean `backtick` comment\n" = true ∧
-    allProofBodiesWithinCap "theorem t : 1 = 1 := by\n  rfl\n" 50 = true := by
-  decide
+    allProofBodiesWithinCap "theorem t : 1 = 1 := by\n  rfl\n" 50 = true := by decide
+
+theorem trap_L19_tauceti_nested_mathlib_namespace_rejected :
+    hasCleanTauCetiNamespacesChars (kwNsTauCeti ++ ['\n'] ++ kwNamespace ++ ['N','a','t']) = false ∧
+    hasCleanTauCetiNamespacesChars (kwNsTauCeti ++ ['\n'] ++ kwEndTauCeti ++ ['\n'] ++ kwNamespace ++ ['N','a','t']) = true :=
+  ⟨by decide, by decide⟩
+
+theorem trap_L20_tauceti_dishonest_or_bundled_theorem_name_rejected :
+    singleTheoremNameHonestChars (kwThm ++ ['f','_','i','f','f',' ',':',' ','P',' ',':','=',' ','x']) = false ∧
+    singleTheoremNameHonestChars (kwThm ++ ['f','_','e','q',' ',':',' ','P',' ',':','=',' ','x']) = false ∧
+    singleTheoremNameHonestChars (kwThm ++ ['f','_','l','e',' ',':',' ','a',' ','∧',' ','b',' ','=',' ','c',' ',':','=',' ','x']) = false ∧
+    singleTheoremNameHonestChars (kwThm ++ ['f','_','i','f','f',' ',':',' ','P',' ','↔',' ','Q',' ',':','=',' ','x']) = true :=
+  ⟨by decide, by decide, by decide, by decide⟩
+
+theorem trap_L21_tauceti_compat_alias_or_expose_rejected :
+    hasNoTauCetiCompatShimsChars (kwAlias ++ ['x']) = false ∧
+    hasNoTauCetiCompatShimsChars kwExposeAttr = false ∧
+    hasNoTauCetiCompatShimsChars ['p','u','b','l','i','c'] = true :=
+  ⟨by decide, by decide, by decide⟩
+
+theorem trap_L22_tauceti_q3_kept_without_counterexample_rejected :
+    q3NoteHonestChars (kwChanged ++ [' ','k','e','p','t',' ','h']) = false ∧
+    q3NoteHonestChars (kwChanged ++ [' ','k','e','p','t',' ','h',' ','f','a','l','s','e',' ','f','o','r',' ','0']) = true ∧
+    q2NoteHonestChars (kwChecked ++ [' ','o','k']) = false ∧
+    q2NoteHonestChars (kwChecked ++ [' ','s','e','a','r','c','h','e','d']) = true :=
+  ⟨by decide, by decide, by decide, by decide⟩
 
 end MorpheusPalomarBot

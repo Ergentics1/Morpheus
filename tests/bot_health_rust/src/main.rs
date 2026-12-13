@@ -5,8 +5,8 @@
 //!
 //! Measures and enforces Speed (wall-clock ms vs hard budget ceilings),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
-//! Precision (51/51 adversarial traps across all 5 bot/integrity engines), and
-//! Cross-Bot Rule Consistency (RC1-RC6 across AGENTS.md, Rust/C++20 bots, and workflows).
+//! Precision (100/100 adversarial traps across all 8 bot/integrity engines in 6 languages), and
+//! Cross-Bot Rule Consistency (RC1-RC9 across AGENTS.md, Rust/C++20/Lean/Swift bots, and workflows).
 
 use std::env;
 use std::fs;
@@ -242,6 +242,10 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && swift_bot.contains("S12_TAUCETI_REGULAR_TREE_WALK_CORRESPONDENCE")
         && ct_wf.contains("tests/core_thesis_bot_swift/core_thesis_bot.swift")
         && lean_bot_core.contains("auditTauCetiRun")
+        && lean_bot_core.contains("hasCleanTauCetiNamespaces")
+        && lean_bot_core.contains("hasHonestTheoremNaming")
+        && lean_bot_core.contains("hasNoTauCetiCompatShims")
+        && lean_bot_core.contains("hasRigorousQualityPass")
         && lean_bot_main.contains("--audit-tauceti-stdin");
 
     let checks = [
@@ -469,9 +473,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "palomar_bot_lean",
             "Pure Lean 4.36.0",
-            18,
+            22,
             250,
-            "fnv=0x7fa296f2ffd9ea01",
+            "fnv=0xf89223124bc80df4",
             &lean_bin_s,
             &["--self-test"],
         )?);
