@@ -486,12 +486,12 @@ jobs:
           """.replace("\n          ", "\n")
           tauceti_pr = """Roadmap: BrauerOvalsAndMinimalGersgorinSets
 
-          <!--tauceti-target:v1 {"focus":"BrauerOvalsAndMinimalGersgorinSets","id":"TauCetiRoadmap/BrauerOvalsAndMinimalGersgorinSets/README.md#3.4"}-->
+          <!--tauceti-target:v1 {"focus":"BrauerOvalsAndMinimalGersgorinSets","id":"minimalgersgorinset-subset-brualdiset"}-->
 
           Quality pass:
           - Q1 Mathlib duplicates: checked -- verified zero duplicate declarations in Mathlib.
-          - Q2 Tau Ceti duplicates, on main and in open PRs: changed -- factored shared circuit helper.
-          - Q3 Hypotheses: changed -- weakened scalar ring to SeminormedAddCommGroup.
+          - Q2 Tau Ceti duplicates, on main and in open PRs: changed -- checked main and open PRs; factored shared circuit helper.
+          - Q3 Hypotheses: changed -- weakened scalar ring to SeminormedAddCommGroup; kept IsWeaklyIrreducible (false for A = 0).
           - Q4 Section variables: checked -- no unused section binders.
           - Q5 Proofs of at most 50 lines: checked -- longest proof is 34 lines.
           """.replace("\n          ", "\n")
