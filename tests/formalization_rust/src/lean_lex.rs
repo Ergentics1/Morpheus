@@ -655,3 +655,118 @@ pub fn parse_lean_project(root: &Path, proj_dir: &Path) -> Result<LeanProjectSca
         forbidden_hits,
     })
 }
+
+/// Canonical 3-language (Lean 4 / Rust / Python) linear-time state-machine lexer.
+/// Matches `PalomarBot.Lexer.stripLeanCommentsAndStrings` byte-for-byte:
+/// strips nested `/- ... -/` block comments, `-- ...` line comments, and the
+/// contents of `"..."` string literals (emitting `""` and preserving `\n`).
+pub fn strip_lean_comments_and_strings(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let n = chars.len();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    let mut depth: usize = 0;
+    let mut in_line = false;
+    let mut in_str = false;
+
+    while i < n {
+        let c = chars[i];
+        if in_line {
+            if c == '\n' {
+                in_line = false;
+                out.push('\n');
+            }
+            i += 1;
+        } else if depth > 0 {
+            if c == '/' && i + 1 < n && chars[i + 1] == '-' {
+                depth += 1;
+                i += 2;
+            } else if c == '-' && i + 1 < n && chars[i + 1] == '/' {
+                depth -= 1;
+                i += 2;
+            } else {
+                if c == '\n' {
+                    out.push('\n');
+                }
+                i += 1;
+            }
+        } else if in_str {
+            if c == '\\' && i + 1 < n {
+                if chars[i + 1] == '\n' {
+                    out.push('\n');
+                }
+                i += 2;
+            } else if c == '"' {
+                in_str = false;
+                out.push('"');
+                i += 1;
+            } else {
+                if c == '\n' {
+                    out.push('\n');
+                }
+                i += 1;
+            }
+        } else if c == '/' && i + 1 < n && chars[i + 1] == '-' {
+            depth = 1;
+            i += 2;
+        } else if c == '-' && i + 1 < n && chars[i + 1] == '-' {
+            in_line = true;
+            i += 2;
+        } else if c == '"' {
+            in_str = true;
+            out.push('"');
+            i += 1;
+        } else {
+            out.push(c);
+            i += 1;
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct SplitMix64(u64);
+    impl SplitMix64 {
+        fn next(&mut self) -> u64 {
+            self.0 = self.0.wrapping_add(0x9E3779B97F4A7C15);
+            let mut z = self.0;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
+            z ^ (z >> 31)
+        }
+    }
+
+    #[test]
+    fn strip_lean_comments_and_strings_edge_cases() {
+        assert_eq!(strip_lean_comments_and_strings("a /- /- nested -/ -/ b"), "a  b");
+        assert_eq!(strip_lean_comments_and_strings("def s := \"-- not comment /- nope\""), "def s := \"\"");
+        assert_eq!(strip_lean_comments_and_strings("x -- \"quote\" in comment\ny"), "x \ny");
+        assert_eq!(strip_lean_comments_and_strings("s = \"a\\\"b\\\\c\""), "s = \"\"");
+    }
+
+    #[test]
+    fn splitmix64_lean_lex_fuzz_preserves_newlines_and_never_panics() {
+        let mut rng = SplitMix64(0x1EA4_2026_1212);
+        let atoms = ["/-", "-/", "--", "\"", "\\\"", "\\\\", "\n", "theorem ", "sorry", "change ", "α", "↔", " "];
+        for _ in 0..500usize {
+            let len = (rng.next() % 24) as usize + 1;
+            let mut s = String::new();
+            for _ in 0..len {
+                s.push_str(atoms[(rng.next() as usize) % atoms.len()]);
+            }
+            let out = strip_lean_comments_and_strings(&s);
+            assert_eq!(
+                s.matches('\n').count(),
+                out.matches('\n').count(),
+                "newline count mismatch for {:?}",
+                s
+            );
+            let _ = has_module_header(&s);
+            let _ = strip_lean_comments_preserve_newlines(&s);
+        }
+    }
+}
+

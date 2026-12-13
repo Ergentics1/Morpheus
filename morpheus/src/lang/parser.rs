@@ -510,3 +510,57 @@ pub fn parse_module(src: &str) -> Result<Module, String> {
     let mut parser = Parser::new(tokens);
     parser.parse_module()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct SplitMix64(u64);
+    impl SplitMix64 {
+        fn next(&mut self) -> u64 {
+            self.0 = self.0.wrapping_add(0x9E3779B97F4A7C15);
+            let mut z = self.0;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
+            z ^ (z >> 31)
+        }
+    }
+
+    #[test]
+    fn splitmix64_mph_mutation_fuzz_no_panic() {
+        let mut rng = SplitMix64(0x4D50_4820_2026_1212);
+        let seeds = [
+            "module Demo\nimport Core\nlet x = 2 + 3 * 4\ntheorem t : 1 + 1 == 2 by ring\n",
+            "module Poly\nlet p = poly[1, 0, -1]\nlet m = mat[[1, 2], [3, 4]]\nlet s = sum(k, 1, 5, k * k)\n",
+        ];
+        let alphabet: &[u8] = b"abcdefghijklmnopqrstuvwxyz0123456789+-*/=<>!()[]{},:;| \t\n\"#";
+        for i in 0..500usize {
+            let mut buf = seeds[i % seeds.len()].as_bytes().to_vec();
+            let ops = (rng.next() % 8) as usize + 1;
+            for _ in 0..ops {
+                match rng.next() % 4 {
+                    0 if !buf.is_empty() => {
+                        let idx = (rng.next() as usize) % buf.len();
+                        buf[idx] = alphabet[(rng.next() as usize) % alphabet.len()];
+                    }
+                    1 if !buf.is_empty() => {
+                        let idx = (rng.next() as usize) % buf.len();
+                        buf.remove(idx);
+                    }
+                    2 => {
+                        let idx = (rng.next() as usize) % (buf.len() + 1);
+                        buf.insert(idx, alphabet[(rng.next() as usize) % alphabet.len()]);
+                    }
+                    _ => {
+                        let cut = (rng.next() as usize) % (buf.len() + 1);
+                        buf.truncate(cut);
+                    }
+                }
+            }
+            if let Ok(s) = std::str::from_utf8(&buf) {
+                let _ = parse_module(s);
+            }
+        }
+    }
+}
+

@@ -220,10 +220,14 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
     }
 
     let lean_bot_core = fs::read_to_string(root.join("tests/palomar_bot_lean/PalomarBot.lean")).unwrap_or_default();
+    let lean_bot_lexer = fs::read_to_string(root.join("tests/palomar_bot_lean/PalomarBot/Lexer.lean")).unwrap_or_default();
+    let lean_bot_tc = fs::read_to_string(root.join("tests/palomar_bot_lean/PalomarBot/TauCetiRules.lean")).unwrap_or_default();
     let lean_bot_main = fs::read_to_string(root.join("tests/palomar_bot_lean/Main.lean")).unwrap_or_default();
     let lean_bot_toml = fs::read_to_string(root.join("tests/palomar_bot_lean/lakefile.toml")).unwrap_or_default();
     let ct_wf = fs::read_to_string(root.join(".github/workflows/continuous-testing.yml")).unwrap_or_default();
     let rc7 = lean_bot_core.starts_with("module")
+        && lean_bot_lexer.starts_with("module")
+        && lean_bot_tc.starts_with("module")
         && lean_bot_main.starts_with("module")
         && lean_bot_toml.contains("-DwarningAsError=true")
         && lean_bot_toml.contains("-DautoImplicit=false")
@@ -241,12 +245,17 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && swift_bot.contains("S11_TAUCETI_EIGENVALUE_LOCALIZATION_HIERARCHY")
         && swift_bot.contains("S12_TAUCETI_REGULAR_TREE_WALK_CORRESPONDENCE")
         && ct_wf.contains("tests/core_thesis_bot_swift/core_thesis_bot.swift")
-        && lean_bot_core.contains("auditTauCetiRun")
-        && lean_bot_core.contains("hasCleanTauCetiNamespaces")
-        && lean_bot_core.contains("hasHonestTheoremNaming")
-        && lean_bot_core.contains("hasNoTauCetiCompatShims")
-        && lean_bot_core.contains("hasRigorousQualityPass")
-        && lean_bot_main.contains("--audit-tauceti-stdin");
+        && ct_wf.contains("tests/parser_fuzz_audit.py")
+        && lean_bot_lexer.contains("stripLeanCommentsAndStringsChars")
+        && lean_bot_tc.contains("auditTauCetiRun")
+        && lean_bot_tc.contains("hasCleanTauCetiNamespaces")
+        && lean_bot_tc.contains("hasHonestTheoremNaming")
+        && lean_bot_tc.contains("hasNoTauCetiCompatShims")
+        && lean_bot_tc.contains("hasRigorousQualityPass")
+        && lean_bot_tc.contains("hasNoBareChangeOrShow")
+        && lean_bot_tc.contains("hasCleanModuleDocstring")
+        && lean_bot_main.contains("--audit-tauceti-stdin")
+        && lean_bot_main.contains("--lex-batch");
 
     let checks = [
         ("RC1_AGENTS_CLEANROOM_AND_ALLOWLIST", rc1),
@@ -473,9 +482,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "palomar_bot_lean",
             "Pure Lean 4.36.0",
-            22,
+            24,
             250,
-            "fnv=0xf89223124bc80df4",
+            "fnv=0x1e178d1f789d6c5f",
             &lean_bin_s,
             &["--self-test"],
         )?);

@@ -160,6 +160,43 @@ impl JsonVal {
             }
         }
     }
+    pub fn to_compact_string(&self) -> String {
+        let mut out = String::new();
+        self.write_compact(&mut out);
+        out
+    }
+
+    fn write_compact(&self, out: &mut String) {
+        match self {
+            JsonVal::Null => out.push_str("null"),
+            JsonVal::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
+            JsonVal::Int(n) => out.push_str(&n.to_string()),
+            JsonVal::Float(f) => out.push_str(&format!("{}", f)),
+            JsonVal::Str(s) => write_escaped_str(out, s),
+            JsonVal::Arr(items) => {
+                out.push('[');
+                for (i, item) in items.iter().enumerate() {
+                    if i > 0 {
+                        out.push(',');
+                    }
+                    item.write_compact(out);
+                }
+                out.push(']');
+            }
+            JsonVal::Obj(entries) => {
+                out.push('{');
+                for (i, (k, v)) in entries.iter().enumerate() {
+                    if i > 0 {
+                        out.push(',');
+                    }
+                    write_escaped_str(out, k);
+                    out.push(':');
+                    v.write_compact(out);
+                }
+                out.push('}');
+            }
+        }
+    }
 }
 
 fn write_escaped_str(out: &mut String, s: &str) {
@@ -180,9 +217,12 @@ fn write_escaped_str(out: &mut String, s: &str) {
     out.push('"');
 }
 
+const MAX_JSON_DEPTH: usize = 128;
+
 struct Parser<'a> {
     bytes: &'a [u8],
     pos: usize,
+    depth: usize,
 }
 
 impl<'a> Parser<'a> {
@@ -190,6 +230,7 @@ impl<'a> Parser<'a> {
         Self {
             bytes: src.as_bytes(),
             pos: 0,
+            depth: 0,
         }
     }
 
@@ -264,6 +305,9 @@ impl<'a> Parser<'a> {
                 self.pos += 1;
                 return Ok(out);
             }
+            if b < 0x20 {
+                return Err(format!("unescaped control byte 0x{:02x} in JSON string", b));
+            }
             if b == b'\\' {
                 self.pos += 1;
                 if self.pos >= self.bytes.len() {
@@ -323,15 +367,32 @@ impl<'a> Parser<'a> {
         if self.bytes.get(self.pos) == Some(&b'-') {
             self.pos += 1;
         }
-        while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_digit() {
-            self.pos += 1;
+        // RFC 8259 integer part: '0' OR ('1'..'9' DIGIT*)
+        match self.bytes.get(self.pos).copied() {
+            Some(b'0') => {
+                self.pos += 1;
+                if matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                    return Err("leading zero not allowed in JSON number".into());
+                }
+            }
+            Some(b'1'..=b'9') => {
+                self.pos += 1;
+                while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_digit() {
+                    self.pos += 1;
+                }
+            }
+            _ => return Err("expected digit in JSON number".into()),
         }
         let mut is_float = false;
         if self.bytes.get(self.pos) == Some(&b'.') {
             is_float = true;
             self.pos += 1;
+            let frac_start = self.pos;
             while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_digit() {
                 self.pos += 1;
+            }
+            if self.pos == frac_start {
+                return Err("expected fractional digit after '.' in JSON number".into());
             }
         }
         if matches!(self.bytes.get(self.pos), Some(b'e' | b'E')) {
@@ -340,8 +401,12 @@ impl<'a> Parser<'a> {
             if matches!(self.bytes.get(self.pos), Some(b'+' | b'-')) {
                 self.pos += 1;
             }
+            let exp_start = self.pos;
             while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_digit() {
                 self.pos += 1;
+            }
+            if self.pos == exp_start {
+                return Err("expected exponent digit in JSON number".into());
             }
         }
         let s = std::str::from_utf8(&self.bytes[start..self.pos])
@@ -351,17 +416,26 @@ impl<'a> Parser<'a> {
                 return Ok(JsonVal::Int(i));
             }
         }
-        s.parse::<f64>()
-            .map(JsonVal::Float)
-            .map_err(|e| format!("bad JSON number '{}': {}", s, e))
+        let f = s
+            .parse::<f64>()
+            .map_err(|e| format!("bad JSON number '{}': {}", s, e))?;
+        if !f.is_finite() {
+            return Err(format!("non-finite JSON number '{}'", s));
+        }
+        Ok(JsonVal::Float(f))
     }
 
     fn parse_arr(&mut self) -> Result<JsonVal, String> {
+        self.depth += 1;
+        if self.depth > MAX_JSON_DEPTH {
+            return Err("JSON nesting depth exceeded".into());
+        }
         self.skip_ws();
         self.pos += 1; // '['
         let mut out = Vec::new();
         if self.peek() == Some(b']') {
             self.pos += 1;
+            self.depth -= 1;
             return Ok(JsonVal::Arr(out));
         }
         loop {
@@ -370,6 +444,7 @@ impl<'a> Parser<'a> {
                 Some(b',') => self.pos += 1,
                 Some(b']') => {
                     self.pos += 1;
+                    self.depth -= 1;
                     return Ok(JsonVal::Arr(out));
                 }
                 other => return Err(format!("expected ',' or ']' in array, got {:?}", other)),
@@ -378,11 +453,16 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_obj(&mut self) -> Result<JsonVal, String> {
+        self.depth += 1;
+        if self.depth > MAX_JSON_DEPTH {
+            return Err("JSON nesting depth exceeded".into());
+        }
         self.skip_ws();
         self.pos += 1; // '{'
         let mut out = Vec::new();
         if self.peek() == Some(b'}') {
             self.pos += 1;
+            self.depth -= 1;
             return Ok(JsonVal::Obj(out));
         }
         loop {
@@ -397,6 +477,7 @@ impl<'a> Parser<'a> {
                 Some(b',') => self.pos += 1,
                 Some(b'}') => {
                     self.pos += 1;
+                    self.depth -= 1;
                     return Ok(JsonVal::Obj(out));
                 }
                 other => return Err(format!("expected ',' or '}}' in object, got {:?}", other)),
@@ -422,3 +503,75 @@ pub fn parse_json_str(quoted: &str) -> Result<String, String> {
         _ => Err("expected JSON string literal".into()),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct SplitMix64(u64);
+    impl SplitMix64 {
+        fn next(&mut self) -> u64 {
+            self.0 = self.0.wrapping_add(0x9E3779B97F4A7C15);
+            let mut z = self.0;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
+            z ^ (z >> 31)
+        }
+    }
+
+    #[test]
+    fn rfc8259_strict_edge_cases() {
+        assert!(parse_json("01").is_err());
+        assert!(parse_json("-00").is_err());
+        assert!(parse_json("1.").is_err());
+        assert!(parse_json(".5").is_err());
+        assert!(parse_json("1e").is_err());
+        assert!(parse_json("\"raw\nnewline\"").is_err());
+        assert!(parse_json("\"raw\tctrl\"").is_err());
+        let deep = format!("{}{}", "[".repeat(200), "]".repeat(200));
+        assert!(parse_json(&deep).is_err());
+        assert_eq!(parse_json("{\"a\":[1,true,null,\"x\\ny\"]}").unwrap().to_compact_string(), "{\"a\":[1,true,null,\"x\\ny\"]}");
+    }
+
+    #[test]
+    fn splitmix64_json_mutation_fuzz_no_panic() {
+        let mut rng = SplitMix64(0xC0FFEE_2026_1212);
+        let seeds = [
+            "{\"rev\":\"fc4f59e577feb1a4956671bc04ac18aaaf8cd842\",\"n\":42}",
+            "[1, -2, 3.14e-2, true, false, null, \"\\u03b1\\n\\\"\"]",
+            "{\"nested\":{\"arr\":[[],{},{\"k\":\"v\"}]}}",
+        ];
+        let alphabet: &[u8] = b"{}[]:,\"\\0123456789-+.eEtfnula \t\n\x01";
+        for i in 0..500usize {
+            let mut buf = seeds[i % seeds.len()].as_bytes().to_vec();
+            let ops = (rng.next() % 6) as usize + 1;
+            for _ in 0..ops {
+                match rng.next() % 4 {
+                    0 if !buf.is_empty() => {
+                        let idx = (rng.next() as usize) % buf.len();
+                        buf[idx] = alphabet[(rng.next() as usize) % alphabet.len()];
+                    }
+                    1 if !buf.is_empty() => {
+                        let idx = (rng.next() as usize) % buf.len();
+                        buf.remove(idx);
+                    }
+                    2 => {
+                        let idx = (rng.next() as usize) % (buf.len() + 1);
+                        buf.insert(idx, alphabet[(rng.next() as usize) % alphabet.len()]);
+                    }
+                    _ => {
+                        let cut = (rng.next() as usize) % (buf.len() + 1);
+                        buf.truncate(cut);
+                    }
+                }
+            }
+            if let Ok(s) = std::str::from_utf8(&buf) {
+                if let Ok(v) = parse_json(s) {
+                    let roundtrip = v.to_compact_string();
+                    assert!(parse_json(&roundtrip).is_ok(), "roundtrip failed for {}", roundtrip);
+                }
+            }
+        }
+    }
+}
+
