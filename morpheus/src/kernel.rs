@@ -1842,6 +1842,10 @@ pub fn run_self_test() -> Result<Vec<String>, String> {
         check_source(&src).map_err(|e| format!("allowlisted model '{ok_model}' failed: {e}"))?;
     }
 
+    // Run deep-embedded FOL / PA / ZFC - Inf / ZFC traps (T17-T20) & Ackermann bijection checks
+    let fol_report = crate::fol::run_fol_self_test()?;
+    report.extend(fol_report);
+
     // Verify NIST FIPS 180-4 SHA-256("abc")
     let mut h = Sha256::new();
     h.update(b"abc");

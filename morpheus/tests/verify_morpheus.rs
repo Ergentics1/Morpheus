@@ -118,8 +118,8 @@ fn test_interval_sqrt_certified_bounds() {
 
 #[test]
 fn test_adversarial_self_test_traps() {
-    let report = run_self_test().expect("all 16 adversarial traps must pass");
-    assert_eq!(report.len(), 17);
+    let report = run_self_test().expect("all 20 adversarial traps must pass");
+    assert_eq!(report.len(), 21);
     assert!(morpheus_lang::agent::is_allowed_model("Gemini 4 Neon"));
     assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.1"));
     assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.2"));
