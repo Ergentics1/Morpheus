@@ -152,6 +152,10 @@ pub enum ProofWitness {
         prop: CounterexampleProp,
         summary_eq: String,
     },
+    FolTheorem {
+        theory: String,
+        formula_src: String,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -792,6 +796,9 @@ fn verify_prop(
         }
         Tactic::CorrespondenceBound => Err(format!(
             "{name}: correspondence_bound is reserved for 'correspondence' declarations"
+        )),
+        Tactic::FolAuto => Err(format!(
+            "{name}: fol_auto is reserved for 'fol_theorem' declarations"
         )),
     }
 }
@@ -1563,6 +1570,41 @@ pub fn check_module(module: &Module) -> Result<ModuleCert, String> {
                     tactic: eff_tactic,
                     witness,
                     summary,
+                });
+            }
+            Decl::FolTheorem {
+                name,
+                theory,
+                formula_src,
+                line,
+            } => {
+                if !seen_names.insert(name.clone()) {
+                    return Err(format!("line {line}: duplicate declaration '{name}'"));
+                }
+                let th = match theory.as_str() {
+                    "PA" => crate::fol::Theory::Pa,
+                    "ZFC_FIN" => crate::fol::Theory::ZfcFin,
+                    "ZFC" => crate::fol::Theory::Zfc,
+                    other => {
+                        return Err(format!(
+                            "line {line}: unknown FOL theory '{other}' (use PA, ZFC_FIN, ZFC)"
+                        ));
+                    }
+                };
+                let parsed = crate::fol::parse_fol_formula(formula_src)
+                    .map_err(|e| format!("line {line}: {name}: {e}"))?;
+                let _proof = crate::fol::fol_auto(th, &parsed)
+                    .map_err(|e| format!("line {line}: {name}: {e}"))?;
+                certs.push(ProofCert {
+                    name: name.clone(),
+                    kind: ProofKind::Theorem,
+                    tag: None,
+                    tactic: Tactic::FolAuto,
+                    witness: ProofWitness::FolTheorem {
+                        theory: theory.clone(),
+                        formula_src: formula_src.clone(),
+                    },
+                    summary: format!("FOL({theory}) Hilbert-verified: {formula_src}"),
                 });
             }
             Decl::Refute {

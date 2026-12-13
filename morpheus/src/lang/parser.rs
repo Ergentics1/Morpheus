@@ -135,6 +135,26 @@ impl Parser {
                     line,
                 })
             }
+            TokenKind::Ident(ref kw) if kw == "fol_theorem" => {
+                self.advance();
+                let name = self.expect_ident()?;
+                self.expect(TokenKind::In)?;
+                let theory = self.expect_ident()?;
+                self.expect(TokenKind::Colon)?;
+                let formula_src = self.expect_str()?;
+                let tactic = self.parse_by_tactic()?;
+                if tactic != Tactic::FolAuto && tactic != Tactic::Auto {
+                    return Err(format!(
+                        "line {line}: fol_theorem '{name}' requires 'by fol_auto' or 'by auto'"
+                    ));
+                }
+                Ok(Decl::FolTheorem {
+                    name,
+                    theory,
+                    formula_src,
+                    line,
+                })
+            }
             TokenKind::Refute => {
                 self.advance();
                 let name = self.expect_ident()?;

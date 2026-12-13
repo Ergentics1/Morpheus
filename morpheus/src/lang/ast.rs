@@ -143,6 +143,7 @@ pub enum Tactic {
     BezoutCoprime,
     IrrationalSqrt,
     Counterexample,
+    FolAuto,
 }
 
 impl Tactic {
@@ -170,6 +171,7 @@ impl Tactic {
             "bezout_coprime" => Some(Self::BezoutCoprime),
             "irrational_sqrt" => Some(Self::IrrationalSqrt),
             "counterexample" => Some(Self::Counterexample),
+            "fol_auto" => Some(Self::FolAuto),
             _ => None,
         }
     }
@@ -198,6 +200,7 @@ impl Tactic {
             Self::BezoutCoprime => "bezout_coprime",
             Self::IrrationalSqrt => "irrational_sqrt",
             Self::Counterexample => "counterexample",
+            Self::FolAuto => "fol_auto",
         }
     }
 }
@@ -213,6 +216,12 @@ pub enum Decl {
         name: String,
         prop: PropExpr,
         tactic: Tactic,
+        line: usize,
+    },
+    FolTheorem {
+        name: String,
+        theory: String,
+        formula_src: String,
         line: usize,
     },
     Refute {
