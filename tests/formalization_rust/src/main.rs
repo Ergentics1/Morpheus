@@ -4,17 +4,97 @@
 
 use std::env;
 use std::fs;
+use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 use std::process;
 
 use morpheus_formalization_audit::crypto::sha256_hex;
 use morpheus_formalization_audit::find_repo_root;
+use morpheus_formalization_audit::json::parse_json;
+use morpheus_formalization_audit::lean_lex::strip_lean_comments_and_strings;
 use morpheus_formalization_audit::ledger::{
     load_ledger, render_markdown, run_formalization_self_test, verify_ledger_manifest,
 };
 use morpheus_formalization_audit::palomar::{
     find_palomar_packages, run_live_comparator, run_palomar_self_test,
 };
+
+fn unescape_batch_line(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            match chars.next() {
+                Some('n') => out.push('\n'),
+                Some('r') => out.push('\r'),
+                Some('t') => out.push('\t'),
+                Some('\\') => out.push('\\'),
+                Some(other) => {
+                    out.push('\\');
+                    out.push(other);
+                }
+                None => out.push('\\'),
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+fn escape_batch_line(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+fn run_parse_json_batch() -> i32 {
+    let stdin = io::stdin();
+    let stdout = io::stdout();
+    let mut out = io::BufWriter::new(stdout.lock());
+    for line in stdin.lock().lines() {
+        let raw = match line {
+            Ok(l) => l,
+            Err(_) => return 1,
+        };
+        let decoded = unescape_batch_line(&raw);
+        match parse_json(&decoded) {
+            Ok(v) => {
+                let _ = writeln!(out, "OK {}", escape_batch_line(&v.to_compact_string()));
+            }
+            Err(_) => {
+                let _ = writeln!(out, "ERR");
+            }
+        }
+    }
+    let _ = out.flush();
+    0
+}
+
+fn run_lex_lean_batch() -> i32 {
+    let stdin = io::stdin();
+    let stdout = io::stdout();
+    let mut out = io::BufWriter::new(stdout.lock());
+    for line in stdin.lock().lines() {
+        let raw = match line {
+            Ok(l) => l,
+            Err(_) => return 1,
+        };
+        let decoded = unescape_batch_line(&raw);
+        let stripped = strip_lean_comments_and_strings(&decoded);
+        let _ = writeln!(out, "{}", escape_batch_line(&stripped));
+    }
+    let _ = out.flush();
+    0
+}
 
 fn print_usage() {
     eprintln!(
@@ -27,6 +107,8 @@ fn print_usage() {
            --run-comparator       Execute live sandboxed bwrap lake comparator (3-kernel default)\n\
            --package <relpath>    Restrict --run-comparator to one Palomar package directory\n\
            --paranoid             Escalate --run-comparator to all 6 kernels (--paranoid)\n\
+           --parse-json-batch     Read escaped JSON lines from stdin; emit OK <canonical> or ERR\n\
+           --lex-lean-batch       Read escaped Lean 4 lines from stdin; emit stripped Lean 4\n\
            --repo-root <path>     Explicit path to Morpheus repository root\n\
            -h, --help             Show this help message"
     );
@@ -45,6 +127,8 @@ fn main() {
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
+            "--parse-json-batch" => process::exit(run_parse_json_batch()),
+            "--lex-lean-batch" => process::exit(run_lex_lean_batch()),
             "--self-test" => do_self_test = true,
             "--emit-md" => do_emit_md = true,
             "--live-lean" => live_lean = true,

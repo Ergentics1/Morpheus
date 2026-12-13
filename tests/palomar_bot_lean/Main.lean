@@ -93,13 +93,49 @@ def parseTauCetiPayload (input : String) : TauCetiRunSnapshot :=
       prTitle := ""
       prBody := "" }
 
+/-- Unescape `\\n`, `\\r`, `\\t`, `\\\\` for single-line batch differential fuzzing. -/
+def unescapeBatchLine (s : String) : String :=
+  let rec go : List Char → List Char → List Char
+    | [], acc => acc.reverse
+    | '\\' :: 'n' :: rest, acc => go rest ('\n' :: acc)
+    | '\\' :: 'r' :: rest, acc => go rest ('\r' :: acc)
+    | '\\' :: 't' :: rest, acc => go rest ('\t' :: acc)
+    | '\\' :: '\\' :: rest, acc => go rest ('\\' :: acc)
+    | c :: rest, acc => go rest (c :: acc)
+  String.ofList (go s.toList [])
+
+/-- Escape `\\`, `\n`, `\r`, `\t` for single-line batch differential fuzzing output. -/
+def escapeBatchLine (s : String) : String :=
+  let rec go : List Char → List Char → List Char
+    | [], acc => acc.reverse
+    | '\\' :: rest, acc => go rest ('\\' :: '\\' :: acc)
+    | '\n' :: rest, acc => go rest ('n' :: '\\' :: acc)
+    | '\r' :: rest, acc => go rest ('r' :: '\\' :: acc)
+    | '\t' :: rest, acc => go rest ('t' :: '\\' :: acc)
+    | c :: rest, acc => go rest (c :: acc)
+  String.ofList (go s.toList [])
+
+def runLexBatch : IO UInt32 := do
+  let payload ← readAllStdin
+  let rawLines := splitLines payload
+  -- Drop trailing empty string produced by trailing newline
+  let lines :=
+    match rawLines.reverse with
+    | "" :: revRest => revRest.reverse
+    | _ => rawLines
+  for line in lines do
+    let decoded := unescapeBatchLine line
+    let stripped := stripLeanCommentsAndStrings decoded
+    IO.println (escapeBatchLine stripped)
+  pure 0
+
 def runSelfTest : IO UInt32 := do
   let results := runSelfTestTraps
   let failed := results.filter fun p => !p.2
   if failed.isEmpty then
     let summary := String.intercalate "," (results.map fun p => p.1 ++ "=OK")
     let receipt := toHex64 (fnv1a64 summary)
-    IO.println s!"[PASS] Morpheus Palomar & TauCeti Bot (Pure Lean 4.36.0): {results.length}/{results.length} traps (L01-L22) OK (fnv=0x{receipt})"
+    IO.println s!"[PASS] Morpheus Palomar & TauCeti Bot (Pure Lean 4.36.0): {results.length}/{results.length} traps (L01-L24) OK (fnv=0x{receipt})"
     pure 0
   else
     for p in failed do
@@ -107,7 +143,9 @@ def runSelfTest : IO UInt32 := do
     pure 1
 
 def main (args : List String) : IO UInt32 := do
-  if args.contains "--audit-stdin" then
+  if args.contains "--lex-batch" then
+    runLexBatch
+  else if args.contains "--audit-stdin" then
     let payload ← readAllStdin
     let pkg := parseFramedPayload payload
     let rep := auditPackage pkg
@@ -126,7 +164,7 @@ def main (args : List String) : IO UInt32 := do
     let rep := auditTauCetiRun snap
     let hex := toHex64 rep.receipt
     if rep.passed then
-      IO.println s!"[PASS] Upstream TauCeti Preflight ({rep.pkgName}): L15-L22 rules OK (fnv=0x{hex})"
+      IO.println s!"[PASS] Upstream TauCeti Preflight ({rep.pkgName}): L15-L24 rules OK (fnv=0x{hex})"
       pure 0
     else
       IO.println s!"[FAIL] Upstream TauCeti Preflight ({rep.pkgName}): {rep.errors.length} failure(s) (fnv=0x{hex})"
