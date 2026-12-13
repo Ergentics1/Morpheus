@@ -9,10 +9,12 @@
 use std::fmt;
 
 pub mod lean_bridge;
+pub mod mathlib_bridge;
 pub mod parser;
 pub mod prover;
 
 pub use lean_bridge::emit_fol_pa_zfc_lean;
+pub use mathlib_bridge::emit_fol_mathlib_bridge_lean;
 pub use parser::parse_fol_formula;
 pub use prover::fol_auto;
 
