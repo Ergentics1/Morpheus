@@ -106,6 +106,24 @@ fn run_cli() -> Result<(), String> {
                 println!("[EMIT] FOL/PA/ZFC Lean 4.36.0 module -> {next}");
                 i += 2;
             }
+            "--check-fol" => {
+                let th_s = args
+                    .get(i + 1)
+                    .ok_or_else(|| "--check-fol requires <PA|ZFC_FIN|ZFC> <formula>".to_string())?;
+                let formula_s = args
+                    .get(i + 2)
+                    .ok_or_else(|| "--check-fol requires <PA|ZFC_FIN|ZFC> <formula>".to_string())?;
+                let theory = match th_s.as_str() {
+                    "PA" => morpheus_lang::fol::Theory::Pa,
+                    "ZFC_FIN" => morpheus_lang::fol::Theory::ZfcFin,
+                    "ZFC" => morpheus_lang::fol::Theory::Zfc,
+                    other => return Err(format!("unknown FOL theory '{other}' (use PA, ZFC_FIN, ZFC)")),
+                };
+                let parsed = morpheus_lang::fol::parse_fol_formula(formula_s)?;
+                let _ = morpheus_lang::fol::fol_auto(theory, &parsed)?;
+                println!("[PASS] FOL ({th_s}): verified `{formula_s}` via Hilbert kernel");
+                i += 3;
+            }
             other => return Err(format!("unknown argument '{other}'")),
         }
     }
