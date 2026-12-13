@@ -8,4 +8,5 @@
 #include "section7.hpp"
 #include "novelty.hpp"
 #include "section7_cycle5.hpp"
+#include "ackermann_zfc.hpp"
 #include "c_abi_shim.hpp"
