@@ -65,13 +65,41 @@ def readAllStdin : IO String := do
         loop fuel' (line :: acc)
   loop 250000 []
 
+/-- Read framed upstream TauCeti preflight sections (`===FILE:<key>===`) from stdin lines. -/
+def parseTauCetiPayload (input : String) : TauCetiRunSnapshot :=
+  let rec go (lines : List String) (curKey : String) (snap : TauCetiRunSnapshot) : TauCetiRunSnapshot :=
+    match lines with
+    | [] => snap
+    | l :: ls =>
+      if l.startsWith "===FILE:" && l.endsWith "===" then
+        let key := ((l.drop 8).dropEnd 3).toString
+        go ls key snap
+      else if l == "===END===" then
+        snap
+      else
+        let appendField (old : String) : String :=
+          if old.isEmpty then l else old ++ "\n" ++ l
+        let snap' :=
+          match curKey with
+          | "module_path" => { snap with modulePath := trimLine l }
+          | "module.lean" => { snap with moduleSrc := appendField snap.moduleSrc }
+          | "pr_title" => { snap with prTitle := trimLine l }
+          | "pr_body" => { snap with prBody := appendField snap.prBody }
+          | _ => snap
+        go ls curKey snap'
+  go (splitLines input) ""
+    { modulePath := ""
+      moduleSrc := ""
+      prTitle := ""
+      prBody := "" }
+
 def runSelfTest : IO UInt32 := do
   let results := runSelfTestTraps
   let failed := results.filter fun p => !p.2
   if failed.isEmpty then
     let summary := String.intercalate "," (results.map fun p => p.1 ++ "=OK")
     let receipt := toHex64 (fnv1a64 summary)
-    IO.println s!"[PASS] Morpheus Palomar & TauCeti Bot (Pure Lean 4.36.0): {results.length}/{results.length} traps (L01-L14) OK (fnv=0x{receipt})"
+    IO.println s!"[PASS] Morpheus Palomar & TauCeti Bot (Pure Lean 4.36.0): {results.length}/{results.length} traps (L01-L18) OK (fnv=0x{receipt})"
     pure 0
   else
     for p in failed do
@@ -89,6 +117,19 @@ def main (args : List String) : IO UInt32 := do
       pure 0
     else
       IO.println s!"[FAIL] Palomar/TauCeti Lean Bot ({rep.pkgName}): {rep.errors.length} failure(s) (fnv=0x{hex})"
+      for err in rep.errors do
+        IO.println s!"  - {err}"
+      pure 1
+  else if args.contains "--audit-tauceti-stdin" then
+    let payload ← readAllStdin
+    let snap := parseTauCetiPayload payload
+    let rep := auditTauCetiRun snap
+    let hex := toHex64 rep.receipt
+    if rep.passed then
+      IO.println s!"[PASS] Upstream TauCeti Preflight ({rep.pkgName}): L15-L17 rules OK (fnv=0x{hex})"
+      pure 0
+    else
+      IO.println s!"[FAIL] Upstream TauCeti Preflight ({rep.pkgName}): {rep.errors.length} failure(s) (fnv=0x{hex})"
       for err in rep.errors do
         IO.println s!"  - {err}"
       pure 1

@@ -236,6 +236,14 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && intake_rs.contains("I20_UNADDRESSED_OPEN_TABLE_STUB_REJECTED")
         && lean_bot_core.contains("hasNoGroundInstanceStubs");
 
+    let swift_bot = fs::read_to_string(root.join("tests/core_thesis_bot_swift/core_thesis_bot.swift")).unwrap_or_default();
+    let rc9 = swift_bot.contains("SEED_CORR")
+        && swift_bot.contains("S11_TAUCETI_EIGENVALUE_LOCALIZATION_HIERARCHY")
+        && swift_bot.contains("S12_TAUCETI_REGULAR_TREE_WALK_CORRESPONDENCE")
+        && ct_wf.contains("tests/core_thesis_bot_swift/core_thesis_bot.swift")
+        && lean_bot_core.contains("auditTauCetiRun")
+        && lean_bot_main.contains("--audit-tauceti-stdin");
+
     let checks = [
         ("RC1_AGENTS_CLEANROOM_AND_ALLOWLIST", rc1),
         ("RC2_CLEANROOM_INTAKE_PARITY", rc2),
@@ -245,6 +253,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         ("RC6_CPP_ENGINES_ZERO_POINTER", rc6),
         ("RC7_LEAN_PALOMAR_BOT_PARITY", rc7),
         ("RC8_EDITORIAL_LAYOUT_AND_ZERO_STUB_PARITY", rc8),
+        ("RC9_CORE_THESIS_SWIFT_AND_TAUCETI_PREFLIGHT_PARITY", rc9),
     ];
 
     let mut passed = Vec::new();
@@ -312,6 +321,28 @@ fn ensure_cpp_bin(root: &Path, src: &str, out_bin: &str) -> Result<(), String> {
         return Err(format!("g++ failed compiling {src}"));
     }
     Ok(())
+}
+
+fn find_swiftc(root: &Path) -> Option<String> {
+    if Command::new("swiftc")
+        .arg("--version")
+        .output()
+        .is_ok_and(|o| o.status.success())
+    {
+        return Some("swiftc".to_string());
+    }
+    for anc in root.ancestors() {
+        let cand = anc.join(".local/share/swiftly/bin/swiftc");
+        if cand.is_file()
+            && Command::new(&cand)
+                .arg("--version")
+                .output()
+                .is_ok_and(|o| o.status.success())
+        {
+            return Some(cand.to_string_lossy().to_string());
+        }
+    }
+    None
 }
 
 fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
@@ -430,25 +461,58 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         )?,
     ];
 
-    let lean_bin = root.join("tests/palomar_bot_lean/.lake/build/bin/morpheus-palomar-bot");
     let mut lang_count = 4usize;
+    let lean_bin = root.join("tests/palomar_bot_lean/.lake/build/bin/morpheus-palomar-bot");
     if lean_bin.is_file() {
         let lean_bin_s = lean_bin.to_string_lossy().to_string();
         metrics.push(measure_cmd(
             root,
             "palomar_bot_lean",
             "Pure Lean 4.36.0",
-            14,
+            18,
             250,
-            "fnv=0xec6bbbb6c58b1e95",
+            "fnv=0x7fa296f2ffd9ea01",
             &lean_bin_s,
             &["--self-test"],
         )?);
-        lang_count = 5;
+        lang_count += 1;
+    }
+
+    let swift_bin = "/tmp/morpheus_health_core_thesis_swift";
+    if let Some(swiftc) = find_swiftc(root) {
+        let sst = Command::new(&swiftc)
+            .args([
+                "-O",
+                "-warnings-as-errors",
+                "-strict-memory-safety",
+                "-Werror",
+                "StrictMemorySafety",
+                "tests/core_thesis_bot_swift/core_thesis_bot.swift",
+                "-o",
+                swift_bin,
+            ])
+            .current_dir(root)
+            .status()
+            .map_err(|e| format!("swiftc failed to spawn: {e}"))?;
+        if !sst.success() {
+            return Err("swiftc failed compiling core_thesis_bot.swift".to_string());
+        }
+        metrics.push(measure_cmd(
+            root,
+            "core_thesis_swift",
+            "Pure Swift 6.4",
+            12,
+            500,
+            "xor=0xf1f89e369eab5917",
+            swift_bin,
+            &["--self-test", "--audit-repo"],
+        )?);
+        lang_count += 1;
     }
 
     let _ = fs::remove_file(rel_bin);
     let _ = fs::remove_file(int_bin);
+    let _ = fs::remove_file(swift_bin);
     let _ = fs::remove_dir_all(java_dir);
 
     let total_traps: usize = metrics.iter().map(|m| m.traps).sum();
@@ -456,7 +520,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
     let mut lines = Vec::new();
     for m in &metrics {
         lines.push(format!(
-            "  [OK] {:<16} ({:<18}) traps={:>2}/{:<2} latency={:>4}ms/{:<4}ms det={} marker={}",
+            "  [OK] {:<17} ({:<18}) traps={:>2}/{:<2} latency={:>4}ms/{:<4}ms det={} marker={}",
             m.name,
             m.lang,
             m.traps,
@@ -468,7 +532,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         ));
     }
     lines.push(format!(
-        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {}/{} rule-consistency invariants (RC1-RC8), 100% 2-run bit-exact determinism",
+        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {}/{} rule-consistency invariants (RC1-RC9), 100% 2-run bit-exact determinism",
         rc_passed.len(),
         rc_passed.len()
     ));

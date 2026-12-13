@@ -5,12 +5,14 @@ import PalomarBot
 /-!
 # Axiom Audit for Morpheus Palomar & TauCeti Bot (Pure Lean 4.36.0)
 
-Verifies all 18 theorems in `MorpheusPalomarBot` depend on zero `sorryAx`
+Verifies all 24 theorems in `MorpheusPalomarBot` depend on zero `sorryAx`
 and zero `Lean.ofReduceBool`.
 -/
 
 #print axioms MorpheusPalomarBot.auditPackage_pass_iff_empty_errors
 #print axioms MorpheusPalomarBot.auditPackage_nonempty_errors_fails
+#print axioms MorpheusPalomarBot.auditTauCetiRun_pass_iff_empty_errors
+#print axioms MorpheusPalomarBot.auditTauCetiRun_nonempty_errors_fails
 #print axioms MorpheusPalomarBot.trap_L01_missing_module_rejected
 #print axioms MorpheusPalomarBot.trap_L02_pr91_import_mismatch_rejected
 #print axioms MorpheusPalomarBot.trap_L03_forbidden_kernel_token_rejected
@@ -27,3 +29,7 @@ and zero `Lean.ofReduceBool`.
 #print axioms MorpheusPalomarBot.trap_L13_universal_mathlib_accepted
 #print axioms MorpheusPalomarBot.trap_L14_single_ground_stub_rejected
 #print axioms MorpheusPalomarBot.trap_L14_full_universal_or_local_def_accepted
+#print axioms MorpheusPalomarBot.trap_L15_tauceti_comment_quote_and_import_rejected
+#print axioms MorpheusPalomarBot.trap_L16_tauceti_undocumented_or_overlong_proof_rejected
+#print axioms MorpheusPalomarBot.trap_L17_tauceti_pr_template_ellipsis_rejected
+#print axioms MorpheusPalomarBot.trap_L18_clean_tauceti_components_accepted

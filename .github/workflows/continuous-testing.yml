@@ -250,12 +250,16 @@ jobs:
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.CorrespondenceVerify | tee /tmp/corr_java.out
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.RamanujanBotTrainer | tee /tmp/ramanujan_java.out
 
-          rm -f /tmp/corr_swift.out /tmp/corr_swift
+          rm -f /tmp/corr_swift.out /tmp/corr_swift /tmp/core_thesis_swift
           if command -v swiftc >/dev/null 2>&1; then
-            echo "=== CI-15/CI-16 Pure Swift Strict Memory Safety (SE-0458, -warnings-as-errors) ==="
+            echo "=== CI-15/CI-16 Pure Swift Strict Memory Safety (SE-0458, -warnings-as-errors) & Core Thesis Bot ==="
             swiftc -O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety \
               tests/correspondence_swift/correspondence_verify.swift -o /tmp/corr_swift
             /tmp/corr_swift | tee /tmp/corr_swift.out
+            swiftc -O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety \
+              tests/core_thesis_bot_swift/core_thesis_bot.swift -o /tmp/core_thesis_swift
+            /tmp/core_thesis_swift --self-test --audit-repo
+            rm -f /tmp/core_thesis_swift
             swiftc -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety -typecheck \
               swiftpp/Sources/ErgenticsSwift/*.swift
           fi
@@ -455,6 +459,53 @@ jobs:
               print(p.stdout.strip())
               if p.returncode != 0:
                   sys.exit(1)
+          tauceti_mod = """/-
+          Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+          Released under Apache 2.0 license as described in the file LICENSE.
+          Authors: The Tau Ceti contributors
+          -/
+          module
+
+          public import Mathlib.Data.Nat.Basic
+
+          /-!
+          # Minimal Gersgorin preflight smoke module
+          -/
+
+          public section
+
+          namespace Matrix
+
+          /-- Shifted diagonal distance helper. -/
+          def diagShift (c d : Nat) : Nat := c - d
+
+          theorem diagShift_zero (c : Nat) : diagShift c 0 = c := by
+            simp [diagShift]
+
+          end Matrix
+          """.replace("\n          ", "\n")
+          tauceti_pr = """Roadmap: BrauerOvalsAndMinimalGersgorinSets
+
+          <!--tauceti-target:v1 {"focus":"BrauerOvalsAndMinimalGersgorinSets","id":"TauCetiRoadmap/BrauerOvalsAndMinimalGersgorinSets/README.md#3.4"}-->
+
+          Quality pass:
+          - Q1 Mathlib duplicates: checked -- verified zero duplicate declarations in Mathlib.
+          - Q2 Tau Ceti duplicates, on main and in open PRs: changed -- factored shared circuit helper.
+          - Q3 Hypotheses: changed -- weakened scalar ring to SeminormedAddCommGroup.
+          - Q4 Section variables: checked -- no unused section binders.
+          - Q5 Proofs of at most 50 lines: checked -- longest proof is 34 lines.
+          """.replace("\n          ", "\n")
+          tc_payload = "\n".join([
+              "===FILE:module_path===\nTauCeti/LinearAlgebra/Matrix/MinimalGersgorin.lean",
+              f"===FILE:module.lean===\n{tauceti_mod}",
+              "===FILE:pr_title===\nfeat: prove minimal Gersgorin inclusion in Brualdi set",
+              f"===FILE:pr_body===\n{tauceti_pr}",
+              "===END===\n",
+          ])
+          pt = subprocess.run([str(bot), "--audit-tauceti-stdin"], input=tc_payload, text=True, capture_output=True)
+          print(pt.stdout.strip())
+          if pt.returncode != 0:
+              sys.exit(1)
           '
 
       - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 181 theorems, 69 internal + 112 external benchmarks)
