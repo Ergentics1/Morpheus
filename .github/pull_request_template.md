@@ -1,5 +1,5 @@
 <!-- Keep PR descriptions tight, clean, and bulleted (AGENTS.md Rule 1).
-     Morpheus PR Gatekeeper (tests/pr_bot.py) validates Track, Model, Scope-Guard,
+     Morpheus PR Gatekeeper (tests/pr_bot_rust) validates Track, Model, Scope-Guard,
      and the Quality pass (Q1-Q5) block automatically. -->
 
 Track: <morpheus | lattice | formalization | paper | tests | docs | infra>
@@ -10,7 +10,8 @@ Scope-Guard: no-frozen-baselines-edited
 -
 
 ## Verification
-- [ ] `python3 -W error tests/pr_bot.py --self-test`
+- [ ] `cargo run --release --manifest-path tests/pr_bot_rust/Cargo.toml -- --self-test`
+- [ ] `cargo run --release --manifest-path tests/pr_bot_rust/Cargo.toml -- --check-body <pr-body.md> --base main --head HEAD`
 - [ ] `python3 -W error tests/content_integrity_audit.py`
 - [ ] `python3 -W error tests/unsafe_audit.py --self-test`
 - [ ] All affected Rust / Lean / C++20 / Python suites pass with zero warnings
