@@ -106,6 +106,16 @@ fn run_cli() -> Result<(), String> {
                 println!("[EMIT] FOL/PA/ZFC Lean 4.36.0 module -> {next}");
                 i += 2;
             }
+            "--emit-fol-mathlib" => {
+                let next = args
+                    .get(i + 1)
+                    .ok_or_else(|| "--emit-fol-mathlib requires an output .lean file path".to_string())?;
+                let lean_src = morpheus_lang::fol::emit_fol_mathlib_bridge_lean();
+                std::fs::write(next, lean_src)
+                    .map_err(|e| format!("cannot write {next}: {e}"))?;
+                println!("[EMIT] FOL/PA/ZFC Mathlib4 ZFSet bridge -> {next}");
+                i += 2;
+            }
             "--check-fol" => {
                 let th_s = args
                     .get(i + 1)
