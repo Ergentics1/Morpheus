@@ -79,4 +79,12 @@ final class DeterministicTests: XCTestCase {
         XCTAssertEqual(arS.pgl2F8Order, 504)
         XCTAssertEqual(arS.pgl2F8Order3FreeCount, 56)
     }
+
+    func testAckermannZfcTripleCheck() {
+        let res = TripleCheckBridge.checkAckermannZfc()
+        XCTAssertTrue(res.passed, "Ackermann ZFC - Inf 3-lane Swift++ Triple-Check mismatch")
+        XCTAssertEqual(res.swiftDigest.checksPassed, 32)
+        XCTAssertEqual(res.swiftDigest.seamXor, res.cxxXor)
+        XCTAssertEqual(res.swiftDigest.seamFnv, res.cxxFnv)
+    }
 }

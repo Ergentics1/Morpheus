@@ -552,9 +552,58 @@ pub fn ackermann_mem(i: u64, n: u64) -> bool {
     i < 64 && ((n >> i) & 1) == 1
 }
 
+/// Deterministic Ackermann `ZFC - Inf` sweep matching `swiftpp/` Lanes 1-3 bit-for-bit.
+pub fn ackermann_zfc_sweep_rust() -> Result<(u64, u64), String> {
+    let splitmix = |x: u64| -> u64 {
+        let mut z = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    };
+    let fnv_step = |mut h: u64, v: u64| -> u64 {
+        for i in 0..8 {
+            h ^= (v >> (i * 8)) & 0xFF;
+            h = h.wrapping_mul(0x1000_0000_1B3);
+        }
+        h
+    };
+    let mut state: u64 = 0x4143_4B45_524D_414E; // "ACKERMAN"
+    let mut xor_acc: u64 = 0;
+    let mut fnv: u64 = 0xCBF2_9CE4_8422_2325;
+    for a in 0u64..32 {
+        let mut u = 0u64;
+        let mut sep = 0u64;
+        for y in 0u64..64 {
+            if ackermann_mem(y, a) {
+                u |= y;
+                if y % 2 == 0 {
+                    sep |= 1u64 << y;
+                }
+            }
+        }
+        if a > 0 {
+            let y_min = (0u64..64).find(|&y| ackermann_mem(y, a)).unwrap_or(64);
+            if !ackermann_mem(y_min, a) || (y_min & a) != 0 {
+                return Err(format!("Ackermann foundation failed at a={a}"));
+            }
+        }
+        let b = (a.wrapping_mul(7).wrapping_add(3)) % 32;
+        let p = (1u64 << a) | (1u64 << b);
+        if !ackermann_mem(a, p) || !ackermann_mem(b, p) || (sep & !a) != 0 {
+            return Err(format!("Ackermann pairing/separation failed at a={a}"));
+        }
+        let record = u ^ (sep << 16) ^ (p << 32) ^ a;
+        state = splitmix(state ^ record);
+        xor_acc ^= state;
+        fnv = fnv_step(fnv, record);
+    }
+    Ok((xor_acc, fnv))
+}
+
 /// Run the 4 FOL/PA/ZFC adversarial traps (`T17`-`T20`) plus Ackermann bijection checks.
 pub fn run_fol_self_test() -> Result<Vec<String>, String> {
     let mut report = Vec::new();
+    let (_ack_xor, _ack_fnv) = ackermann_zfc_sweep_rust()?;
 
     // Positive checks: PA induction, PA `0 = 0`, ZFC-Inf extensionality, ZFC Infinity, Ackermann.
     let p_refl = prove_imp_refl(&Formula::Eq(Term::Zero, Term::Zero));

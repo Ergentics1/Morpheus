@@ -686,5 +686,18 @@ public enum TripleCheckBridge {
             tuneReport: tune
         )
     }
+
+    /// Lane 3 (Live Swift 6.4 <-> C++20 Interop) Triple-Check for Ackermann `ZFC - Inf`.
+    public static func checkAckermannZfc() -> (passed: Bool, swiftDigest: AckermannDigestSwift, cxxXor: UInt64, cxxFnv: UInt64) {
+        let sw = ackermannZfcSweepSwift()
+        let cx = ergentics.ackermann_zfc_sweep_cxx()
+        let match = sw.allOk
+            && cx.all_ok
+            && sw.checksPassed == 32
+            && cx.checks_passed == 32
+            && sw.seamXor == cx.seam_xor
+            && sw.seamFnv == cx.seam_fnv
+        return (match, sw, cx.seam_xor, cx.seam_fnv)
+    }
 }
 
