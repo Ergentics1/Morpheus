@@ -1,17 +1,17 @@
-# Paper #17 — The Mathematical Structure of the Navier–Stokes Equations: Critical Scales, Vortex Geometry, Reverse Mathematics, and Five-Language Independent Verification
+# Paper #17 — Analytical, Spectral, and Foundational Structure of the Incompressible Navier–Stokes Equations
 
 **Author:** Ergentics  
 **Date:** 2026-12-14  
-**Release:** [`v1.9.0`](https://github.com/Ergentics1/Morpheus/releases/tag/v1.9.0)  
-**Hexagon Math:** [`hexagon:2612.01910`](https://hexagonmath.org/2612.01910) (`15` pages, `64` references, `v1.9.0` Hexagon ZIP SHA-256 `5b18d4d5ef596774...`)  
+**Release:** [`v1.9.1`](https://github.com/Ergentics1/Morpheus/releases/tag/v1.9.1)  
+**Hexagon Math:** [`hexagon:2612.01910v1`](https://hexagonmath.org/2612.01910v1) (`v1` published ZIP SHA-256 `5b18d4d5ef596774...`; `v1.9.1` `16`-page `v2`-ready ZIP SHA-256 `32ffddf282dfe7bb...`)  
 **Zenodo Preprint DOI:** Pending (two-tier `zenodo-paper-dois.yml` entry registered)  
-**Status:** Reconciled Monograph (`v1.9.0`) for **Hexagon Math** (`%PDF-1.4`, `15` balanced pages, `64` references through `2026`, `0` warnings/overfulls, `0` waivers), pairing the verbatim Rule-5 cleanroom intake with **17/17 universally quantified zero-Choice Pure Lean 4.36.0 theorems** (zero Mathlib, zero `Classical.choice`, zero `sorryAx`) and **four independent compiled numerical planes** (Rust Edition 2024 with live $32^3$ 3D DNS, dual-compiler Freestanding C++20 with `<cfenv>` outward intervals, Pure Swift 6.4, and Pure Java 21) with zero Python in the verification core.
+**Status:** Reconciled Monograph (`v1.9.1`) for **Hexagon Math** (`%PDF-1.4`, `16` balanced pages, `64` references through `2026`, `0` warnings/overfulls, `0` waivers), pairing the verbatim Rule-5 cleanroom intake with **17/17 universally quantified zero-Choice Pure Lean 4.36.0 theorems** (zero Mathlib, zero `Classical.choice`, zero `sorryAx`), **12/12 universally quantified Mathlib4 `v4.36.0` PDE, Calderón–Zygmund, geometric, and real-interpolation theorems** (`3`-kernel `lake comparator`, `0 sorryAx`), and **four independent compiled numerical planes** (Rust Edition 2024 with live $32^3$ 3D DNS, dual-compiler Freestanding C++20 with `<cfenv>` outward intervals, Pure Swift 6.4, and Pure Java 21) with zero Python in the verification core.
 
 ## Artifacts
 
 - **Frozen Cleanroom Intake (Rule 5 — Verbatim Unmodified, Apache-2.0 / CC BY 4.0):** [`cleanroom/ns_monograph.typ`](cleanroom/ns_monograph.typ), [`cleanroom/ns_monograph.bib`](cleanroom/ns_monograph.bib)
 - **Intake & Reconciliation Audit (`NEG-NS1`–`NEG-NS11`):** [`AUDIT_INTAKE.md`](AUDIT_INTAKE.md)
-- **Full Reconciled Monograph (`%PDF-1.4`, `15` pages, `64` refs):** [`paper/navier_stokes_structure.pdf`](paper/navier_stokes_structure.pdf) ([`.tex`](paper/navier_stokes_structure.tex), [`.bib`](paper/references.bib), [`.md` mirror](paper/navier_stokes_structure.md), [`.typ` companion](paper/navier_stokes_structure.typ))
+- **Full Reconciled Monograph (`%PDF-1.4`, `16` pages, `64` refs):** [`paper/navier_stokes_structure.pdf`](paper/navier_stokes_structure.pdf) ([`.tex`](paper/navier_stokes_structure.tex), [`.bib`](paper/references.bib), [`.md` mirror](paper/navier_stokes_structure.md), [`.typ` companion](paper/navier_stokes_structure.typ))
 - **Neutral `0/0` arXiv Source Bundle:** [`arxiv/navier-stokes-structure-arxiv.tar.gz`](arxiv/navier-stokes-structure-arxiv.tar.gz)
 - **Pure Lean 4.36.0 Formal Oracle (`17/17` universal theorems, `0` Mathlib, `0 Classical.choice`, `0 sorryAx`, `17` `#print axioms`):** [`lean/NavierStokesStructure.lean`](lean/NavierStokesStructure.lean) ([`PolyRing.lean`](lean/NavierStokesStructure/PolyRing.lean), [`CoreTheorems.lean`](lean/NavierStokesStructure/CoreTheorems.lean), [`AczelZF.lean`](lean/NavierStokesStructure/AczelZF.lean))
 - **Mathlib4 `v4.36.0` & 3-Kernel Palomar Formalization (`12/12` = `100%` research-grade PDE/CZ/interpolation theorems across `10` modular `MorpheusNS17` files `<= 832L`, `0 sorryAx`, `0 Lean.ofReduceBool`, `3`-kernel `lake comparator`):** [`formalization/`](formalization/) ([`Challenge.lean`](formalization/Challenge.lean), [`Solution.lean`](formalization/Solution.lean), [`Audit.lean`](formalization/Audit.lean), [`formalization.yaml`](formalization/formalization.yaml), [`comparator.json`](formalization/comparator.json), [`MorpheusNS17/`](formalization/MorpheusNS17/))
