@@ -1,59 +1,55 @@
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Calculus.Deriv.Inv
-public import Mathlib.Analysis.Calculus.Deriv.MeanValue
-public import Mathlib.Analysis.Calculus.Deriv.Pow
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
-public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.CrossProduct
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-public import Mathlib.SetTheory.ZFC.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.Tactic
 
 /-!
-# Paper #17 Palomar Challenge: 18/18 Universally Quantified Mathlib4 Theorems
+# Paper #17 Palomar Challenge: 12/12 Research-Grade Navier–Stokes PDE & Harmonic-Analysis Theorems
 
-Eighteen standalone universally quantified Mathlib4 `v4.36.0` theorems (`18/18 = 100%`
-with explicit non-vacuous universal parameters over canonical Mathlib4 types)
-accompanying *Analytical, Spectral, and Foundational Structure of the Incompressible
-Navier–Stokes Equations* (`hexagon:2612.01910`, GitHub Release `v1.9.0`).
-
-Covers four pillars:
-1. Spectral, tensor, and geometric Navier–Stokes algebra (`Matrix (Fin 3) (Fin 3) ℝ`,
-   `Matrix (Fin 4) (Fin 4) ℝ`, `Matrix.det`, `Matrix.trace`, `crossProduct`):
-   coordinate-free 3D traceless strain Rayleigh ceiling + iff axisymmetric extremizer,
-   3D spectral Leray projector invariants & Pythagorean `L²` contraction, curved
-   Navier-slip Weingarten identity & `S²` swirl refutation (`NEG-NS3`), 4D `so(4)`
-   Pfaffian determinant, sharp 3D Constantin–Fefferman `(1/2) sin φ` depletion,
-   and 3D Okubo–Weiss trace decomposition.
-2. Discrete PDE conservation and critical-space analysis (`ZMod N`, `HasDerivAt`,
-   `intervalIntegral`, `HasSum`): universal 2D 9-point Arakawa Jacobian antisymmetry,
-   energy, and enstrophy conservation on `(ZMod N)²`, 3D divergence-free Lei–Lin
-   Wiener bilinear kernel & real-calculus ODE regularity trap, normalized Koch–Tataru
-   `BMO⁻¹` Picard contraction, optimal `θ = 1/3` Marcinkiewicz `L^{3/2}` multiplier
-   `243` & linear majorant `2.1 C₁ + 4.2 C₂` (`NEG-NS4`), and dyadic/quadrupole
-   infinite `HasSum` Carleman tails.
-3. Real multivariable calculus (`deriv`, `HasDerivAt`, MVT) directly on the 3D
-   double-Riesz kernel `K₁₂(x, y, z) = 3 x y / (x² + y² + z²)^{5/2}`: exact real
-   gradient & sharp `9/2` ceiling (`NEG-NS2`), real harmonicity `Δ K₁₂ = 0`, global
-   uniform finite-chord Hörmander ceiling `C_H = 21` (`NEG-NS1`), and exact `3 × 3`
-   second-derivative Hessian symmetry, zero trace, Frobenius ceiling `(3/2) √218`,
-   Euler radial ceiling `18`, and explicit `Matrix.mulVec` eigenvectors `(18, -21/2, -15/2)`.
-4. Strictly choice-free (`[propext, Quot.sound]`, zero `Classical.choice`) Aczel ZF
-   MLTT Strong Collection, choice hierarchy `AC → DC → AC_ω → AC_fin`, Bounded
-   Collection / Separation, and `V₁ ∉ Y` non-collapse directly on canonical Mathlib4
-   `PSet.{0}` and `ZFSet.{0}` (`NEG-NS8`).
+Twelve standalone universally quantified Mathlib4 `v4.36.0` theorems (`12/12 = 100%`
+universal, zero routine finite-dimensional matrix identities, zero scalar shadows,
+zero assumed punchlines) accompanying *Analytical, Spectral, and Foundational
+Structure of the Incompressible Navier–Stokes Equations* (`hexagon:2612.01910`, `v1.9.0`):
+1–2. Real multivariable calculus on the 3D double-Riesz kernel `K₁₂`: exact gradient,
+     sharp `9/2` ceiling (`NEG-NS2`), and exact `3 × 3` Hessian symmetry, zero trace,
+     Frobenius `(3/2)√218`, Euler radial `18`, and explicit eigenvectors.
+3–4. Complete `3 × 3` symmetric traceless 3D pressure-Hessian Calderón–Zygmund kernel
+     `K_{ij}`: divergence-freeness `∑_j ∂_j K_{ij} = 0`, harmonicity `Δ K_{ij} = 0`,
+     `O(3)` sphere cancellation, and exact sharp parametric global 3D finite-chord
+     Hörmander theorem for every `α ∈ (0, 1)` on both `K_{0,1}` and `K_{0,0}` (`NEG-NS1`).
+5–6. Full 2D Euler–Arakawa ODE evolution (`dω/dt = -J_A(ψ, ω)`, `-Δ_h ψ = ω`) and
+     unconditional Crank–Nicolson / implicit-midpoint conservation (`E, Z, ∑ ω`,
+     `ℓ∞` Lyapunov bound) on `(ZMod N)²` for all `N ≥ 1`, plus Forward Euler counterexample.
+7–8. First-principles `HasFDerivAt` + Schwarz symmetry curved Navier-slip Weingarten
+     derivation on arbitrary `C²` level sets `{φ = 0}`, plus `S²` solid-body swirl
+     instantiation (`NEG-NS3`).
+9.   Genuine operator-level Marcinkiewicz `L^{3/2}(μ)` real interpolation via Layer-Cake +
+     Tonelli on Mathlib4 `MeasureTheory.lintegral` and `eLpNorm` over any `[SFinite μ]`
+     (`θ = 1/3` optimum `243`, sharp `243^(1/3) C₁^(1/3) C₂^(2/3)` & `2.1 C₁ + 4.2 C₂`, `NEG-NS4`).
+10–12. Full 3D incompressible Navier–Stokes PDE in the critical Lei–Lin Fourier Wiener
+     algebra `𝒳⁻¹(𝕋³)`: bilinear convolution bound, PDE-derived global dissipation trap at
+     `‖u(0)‖_{𝒳⁻¹} < ν`, and Banach-space global-in-time existence & uniqueness of
+     divergence-free 3D Navier–Stokes mild solutions on `[0, T]` for every `ν > 0, T ≥ 0`
+     and `‖u₀‖_{𝒳⁻¹} < ν / 8`.
 -/
 
 @[expose] public section
 
 namespace MorpheusNS17Challenge
 
+open MeasureTheory Set
 open scoped BigOperators Matrix
 
 /-! ### Standalone Canonical Definitions (Mathlib4 Types Only, Zero `sorry` in Definitions) -/
@@ -74,17 +70,36 @@ noncomputable def dot3 (u v : Fin 3 → ℝ) : ℝ :=
 noncomputable def frobNormSq3 (A : Matrix (Fin 3) (Fin 3) ℝ) : ℝ :=
   ∑ i : Fin 3, ∑ j : Fin 3, (A i j) ^ 2
 
-/-- Spectral Leray projector `P(k) = I₃ - ‖k‖⁻² k kᵀ` on `Matrix (Fin 3) (Fin 3) ℝ`. -/
+/-- Orthogonal tangential projector `P(k) = I₃ - ‖k‖⁻² k kᵀ` on `Matrix (Fin 3) (Fin 3) ℝ`. -/
 noncomputable def lerayProj (k : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   1 - (normSq3 k)⁻¹ • Matrix.vecMulVec k k
 
-/-- Skew-symmetric vorticity tensor `A(ω)` with `A(ω) v = (1/2) (ω × v)`. -/
-noncomputable def vorticitySkew (ω : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
-  (1 / 2 : ℝ) • !![0, -ω 2, ω 1; ω 2, 0, -ω 0; -ω 1, ω 0, 0]
+/-- 3D double-Riesz singular-integral kernel `K₁₂(p) = 3 p₀ p₁ / ‖p‖⁵` on `Fin 3 → ℝ`. -/
+noncomputable def k12 (p : Fin 3 → ℝ) : ℝ :=
+  3 * p 0 * p 1 / (Real.sqrt (normSq3 p)) ^ 5
 
-/-- Curl vector extracted from velocity gradient matrix `G i j = ∂_j u_i`. -/
-def curlVec (G : Matrix (Fin 3) (Fin 3) ℝ) : Fin 3 → ℝ :=
-  ![G 2 1 - G 1 2, G 0 2 - G 2 0, G 1 0 - G 0 1]
+/-- Coordinate partial derivative `∂₀ f(p)` via canonical Mathlib4 `deriv`. -/
+noncomputable def pd0 (f : (Fin 3 → ℝ) → ℝ) (p : Fin 3 → ℝ) : ℝ :=
+  deriv (fun t => f ![t, p 1, p 2]) (p 0)
+
+/-- Coordinate partial derivative `∂₁ f(p)` via canonical Mathlib4 `deriv`. -/
+noncomputable def pd1 (f : (Fin 3 → ℝ) → ℝ) (p : Fin 3 → ℝ) : ℝ :=
+  deriv (fun t => f ![p 0, t, p 2]) (p 1)
+
+/-- Coordinate partial derivative `∂₂ f(p)` via canonical Mathlib4 `deriv`. -/
+noncomputable def pd2 (f : (Fin 3 → ℝ) → ℝ) (p : Fin 3 → ℝ) : ℝ :=
+  deriv (fun t => f ![p 0, p 1, t]) (p 2)
+
+/-- Actual `3 × 3` real second-partial-derivative Hessian matrix of `f` at `p`. -/
+noncomputable def hessMatrix (f : (Fin 3 → ℝ) → ℝ) (p : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
+  !![pd0 (pd0 f) p, pd0 (pd1 f) p, pd0 (pd2 f) p;
+     pd1 (pd0 f) p, pd1 (pd1 f) p, pd1 (pd2 f) p;
+     pd2 (pd0 f) p, pd2 (pd1 f) p, pd2 (pd2 f) p]
+
+/-- Complete `3 × 3` 3D pressure-Hessian Calderón–Zygmund kernel
+`K_{ij}(p) = (3 p_i p_j - δ_{ij} ‖p‖²) / ‖p‖⁵` on `Fin 3 → ℝ`. -/
+noncomputable def pressureKernel (i j : Fin 3) (p : Fin 3 → ℝ) : ℝ :=
+  (3 * p i * p j - (if i = j then normSq3 p else 0)) / (Real.sqrt (normSq3 p)) ^ 5
 
 /-- First component `J_{++}` of the 9-point periodic Arakawa discrete Jacobian on `(ZMod N)²`. -/
 def arakawaJ_pp {N : ℕ} (ψ ω : ZMod N × ZMod N → ℝ) (p : ZMod N × ZMod N) : ℝ :=
@@ -115,202 +130,93 @@ def arakawaJ_xp {N : ℕ} (ψ ω : ZMod N × ZMod N → ℝ) (p : ZMod N × ZMod
 noncomputable def arakawaJ {N : ℕ} (ψ ω : ZMod N × ZMod N → ℝ) (p : ZMod N × ZMod N) : ℝ :=
   (1 / 12 : ℝ) * (arakawaJ_pp ψ ω p + arakawaJ_px ψ ω p + arakawaJ_xp ψ ω p)
 
-/-- Normalized Koch–Tataru `BMO⁻¹` quadratic Picard operator `T(R) = 1/8 + R²`. -/
-noncomputable def ktPicardMap (R : ℝ) : ℝ := (1 / 8 : ℝ) + R ^ 2
+/-- 5-point periodic discrete Laplacian `Δ_h ψ` on `(ZMod N)²`. -/
+def laplacian2D {N : ℕ} (ψ : ZMod N × ZMod N → ℝ) (p : ZMod N × ZMod N) : ℝ :=
+  ψ (p.1 + 1, p.2) + ψ (p.1 - 1, p.2) + ψ (p.1, p.2 + 1) + ψ (p.1, p.2 - 1) - 4 * ψ p
 
-/-- Exact certified Koch–Tataru contraction radius `R_* = (2 - √2) / 4`. -/
-noncomputable def ktRadius : ℝ := (2 - Real.sqrt 2) / 4
+/-- Discrete kinetic energy `E(ψ, ω) = (1 / 2) ∑ ψ · ω` on `(ZMod N)²`. -/
+noncomputable def discreteEnergy {N : ℕ} [NeZero N] (ψ ω : ZMod N × ZMod N → ℝ) : ℝ :=
+  (1 / 2 : ℝ) * ∑ p : ZMod N × ZMod N, ψ p * ω p
 
-/-- 3D double-Riesz singular-integral kernel `K₁₂(p) = 3 p₀ p₁ / ‖p‖⁵` on `Fin 3 → ℝ`. -/
-noncomputable def k12 (p : Fin 3 → ℝ) : ℝ :=
-  3 * p 0 * p 1 / (Real.sqrt (normSq3 p)) ^ 5
+/-- Discrete enstrophy `Z(ω) = (1 / 2) ∑ ω²` on `(ZMod N)²`. -/
+noncomputable def discreteEnstrophy {N : ℕ} [NeZero N] (ω : ZMod N × ZMod N → ℝ) : ℝ :=
+  (1 / 2 : ℝ) * ∑ p : ZMod N × ZMod N, (ω p) ^ 2
 
-/-- Coordinate partial derivative `∂₀ f(p)` via canonical Mathlib4 `deriv`. -/
-noncomputable def pd0 (f : (Fin 3 → ℝ) → ℝ) (p : Fin 3 → ℝ) : ℝ :=
-  deriv (fun t => f ![t, p 1, p 2]) (p 0)
+/-- Fréchet gradient `∇φ(x)` of a scalar field `φ : (Fin 3 → ℝ) → ℝ`. -/
+noncomputable def grad3 (φ : (Fin 3 → ℝ) → ℝ) (x : Fin 3 → ℝ) : Fin 3 → ℝ :=
+  fun i => fderiv ℝ φ x (Pi.single i 1)
 
-/-- Coordinate partial derivative `∂₁ f(p)` via canonical Mathlib4 `deriv`. -/
-noncomputable def pd1 (f : (Fin 3 → ℝ) → ℝ) (p : Fin 3 → ℝ) : ℝ :=
-  deriv (fun t => f ![p 0, t, p 2]) (p 1)
+/-- Gauss unit normal field `n(x) = ∇φ(x) / ‖∇φ(x)‖` of a level set `{φ = 0}`. -/
+noncomputable def gaussNormal (φ : (Fin 3 → ℝ) → ℝ) (x : Fin 3 → ℝ) : Fin 3 → ℝ :=
+  (1 / eucNorm (grad3 φ x)) • grad3 φ x
 
-/-- Coordinate partial derivative `∂₂ f(p)` via canonical Mathlib4 `deriv`. -/
-noncomputable def pd2 (f : (Fin 3 → ℝ) → ℝ) (p : Fin 3 → ℝ) : ℝ :=
-  deriv (fun t => f ![p 0, p 1, t]) (p 2)
+/-- Weingarten shape operator `W = D n(x₀)` (Fréchet derivative of the Gauss map). -/
+noncomputable def weingartenMap (φ : (Fin 3 → ℝ) → ℝ) (x : Fin 3 → ℝ) :
+    (Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ) :=
+  fderiv ℝ (gaussNormal φ) x
 
-/-- Actual `3 × 3` real second-partial-derivative Hessian matrix of `f` at `p`. -/
-noncomputable def hessMatrix (f : (Fin 3 → ℝ) → ℝ) (p : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![pd0 (pd0 f) p, pd0 (pd1 f) p, pd0 (pd2 f) p;
-     pd1 (pd0 f) p, pd1 (pd1 f) p, pd1 (pd2 f) p;
-     pd2 (pd0 f) p, pd2 (pd1 f) p, pd2 (pd2 f) p]
+/-- Fréchet Jacobian matrix `(Du)_{ij} = ∂_j u_i(x)` of a 3D vector field `u`. -/
+noncomputable def velGrad (u : (Fin 3 → ℝ) → (Fin 3 → ℝ)) (x : Fin 3 → ℝ) :
+    Matrix (Fin 3) (Fin 3) ℝ :=
+  fun i j => fderiv ℝ u x (Pi.single j 1) i
 
-/-- Unordered pair pre-set `{a, b}` in canonical Mathlib4 `PSet.{0}`. -/
-def psetPair (a b : PSet.{0}) : PSet.{0} :=
-  PSet.mk Bool (fun t => if t then a else b)
+/-- Symmetric rate-of-strain tensor `S = (1 / 2) (Du + (Du)ᵀ)`. -/
+noncomputable def strainTensor (u : (Fin 3 → ℝ) → (Fin 3 → ℝ)) (x : Fin 3 → ℝ) :
+    Matrix (Fin 3) (Fin 3) ℝ :=
+  (1 / 2 : ℝ) • (velGrad u x + (velGrad u x).transpose)
 
-/-- Canonical finite von Neumann stage `V_n` as a pre-set (`V_0 = ∅`, `V_{n+1} = {V_n}`). -/
-def vnStage : Nat → PSet.{0}
-  | 0     => PSet.empty
-  | n + 1 => psetPair (vnStage n) (vnStage n)
+/-- Vorticity vector `ω = ∇ × u` extracted from the Fréchet Jacobian `velGrad u x`. -/
+noncomputable def vorticity (u : (Fin 3 → ℝ) → (Fin 3 → ℝ)) (x : Fin 3 → ℝ) : Fin 3 → ℝ :=
+  let G := velGrad u x
+  ![G 2 1 - G 1 2, G 0 2 - G 2 0, G 1 0 - G 0 1]
 
-/-- Isolated type-theoretic Axiom of Choice in `Prop`. -/
-def TypeAxiomOfChoice : Prop :=
-  ∀ (I : Type 0) (A : I → Type 0), (∀ i, Nonempty (A i)) → Nonempty (∀ i, A i)
+/-- Nonzero integer wavevectors on the 3-torus `𝕋³ = (ℝ / 2πℤ)³`. -/
+abbrev NZ3 := { k : Fin 3 → ℤ // k ≠ 0 }
 
-/-- Isolated Dependent Choice in `Prop`. -/
-def TypeDependentChoice : Prop :=
-  ∀ (X : Type 0) (R : X → X → Prop),
-    (∀ x, ∃ y, R x y) → ∀ x0 : X, ∃ s : Nat → X, s 0 = x0 ∧ ∀ n, R (s n) (s (n + 1))
+/-- Complex 3-vector `ℂ³` with standard Hermitian Euclidean norm. -/
+noncomputable abbrev Vec3C := EuclideanSpace ℂ (Fin 3)
 
-/-- Isolated Countable Choice in `Prop`. -/
-def TypeCountableChoice : Prop :=
-  ∀ (A : Nat → Type 0), (∀ n, Nonempty (A n)) → Nonempty (∀ n, A n)
+/-- Squared Euclidean wavenumber `‖k‖² = k₀² + k₁² + k₂²`. -/
+noncomputable def kSq (k : NZ3) : ℝ := ∑ i : Fin 3, ((k.1 i : ℝ) ^ 2)
 
-/-- Isolated Finite Choice in `Prop`. -/
-def TypeFiniteChoice : Prop :=
-  ∀ (n : Nat) (A : Fin n → Type 0), (∀ i, Nonempty (A i)) → Nonempty (∀ i, A i)
+/-- Euclidean wavenumber `‖k‖ = √(k₀² + k₁² + k₂²)`. -/
+noncomputable def kNorm (k : NZ3) : ℝ := Real.sqrt (kSq k)
 
-/-! ### Challenge Theorem Statements (18/18 Universally Quantified) -/
+/-- Integer wavevector embedded in `Vec3C = EuclideanSpace ℂ (Fin 3)`. -/
+noncomputable def kVecC (k : Fin 3 → ℤ) : Vec3C :=
+  WithLp.toLp 2 (fun i : Fin 3 => ((k i : ℤ) : ℂ))
 
-/-- 1. Sharp 3D traceless strain Rayleigh ceiling, complete iff axisymmetric extremizer
-characterization, and exact attainment at `diag(2, -1, -1)` (Theorem 1.1, Eq. 1.5). -/
-theorem strain_rayleigh_ceiling_and_extremizer (S : Matrix (Fin 3) (Fin 3) ℝ) (hTr : S.trace = 0)
-    (v : Fin 3 → ℝ) :
-    let α : ℝ := ∑ i : Fin 3, ∑ j : Fin 3, v i * S i j * v j
-    (3 * α ^ 2 ≤ 2 * frobNormSq3 S * (normSq3 v) ^ 2) ∧
-    (v ≠ 0 →
-      (3 * α ^ 2 = 2 * frobNormSq3 S * (normSq3 v) ^ 2 ↔
-        ∃ c : ℝ, S = c • ((3 : ℝ) • Matrix.vecMulVec v v - normSq3 v • (1 : Matrix (Fin 3) (Fin 3) ℝ)))) ∧
-    (let S₀ : Matrix (Fin 3) (Fin 3) ℝ := Matrix.diagonal ![2, -1, -1]
-     let v₀ : Fin 3 → ℝ := ![1, 0, 0]
-     S₀.transpose = S₀ ∧ S₀.trace = 0 ∧
-     3 * (∑ i : Fin 3, ∑ j : Fin 3, v₀ i * S₀ i j * v₀ j) ^ 2 =
-       2 * frobNormSq3 S₀ * (normSq3 v₀) ^ 2 ∧
-     0 < frobNormSq3 S₀ * (normSq3 v₀) ^ 2) := by
-  sorry
+/-- Complex Fourier dot product `k · w = ∑_{i=0}^2 k_i w_i`. -/
+noncomputable def kDotC (k : Fin 3 → ℤ) (w : Vec3C) : ℂ :=
+  ∑ i : Fin 3, ((k i : ℤ) : ℂ) * w i
 
-/-- 2. 3D spectral Leray projector `P(k) = I₃ - ‖k‖⁻² k kᵀ`: symmetry, idempotency,
-transversality, trace `2`, and exact Pythagorean `L²` contraction (Theorem 2.1). -/
-theorem leray_projector_invariants_and_contraction (k : Fin 3 → ℝ) (hk : k ≠ 0) :
-    (lerayProj k).transpose = lerayProj k ∧
-    lerayProj k * lerayProj k = lerayProj k ∧
-    (lerayProj k).mulVec k = 0 ∧
-    (lerayProj k).trace = 2 ∧
-    (∀ v : Fin 3 → ℝ,
-      normSq3 ((lerayProj k).mulVec v) + (dot3 k v) ^ 2 / normSq3 k = normSq3 v ∧
-      normSq3 ((lerayProj k).mulVec v) ≤ normSq3 v) := by
-  sorry
+/-- Exact complex Fourier Leray projection `P_k w = w - ((k · w) / ‖k‖²) k`. -/
+noncomputable def lerayProjC (k : NZ3) (w : Vec3C) : Vec3C :=
+  w - (kDotC k.1 w / (kSq k : ℂ)) • kVecC k.1
 
-/-- 3. Curved Navier-slip Weingarten identity `2 S n = 2 Gᵀ n + ω × n`, tangential Leray
-projection with shape operator `W`, and `S²` solid-body swirl refutation of omitted
-`(ω × n)_τ` (Theorem 6.1(2), Eq. 6.1, `NEG-NS3`). -/
-theorem curved_navier_slip_weingarten_identity (G W : Matrix (Fin 3) (Fin 3) ℝ)
-    (n u : Fin 3 → ℝ) :
-    let S : Matrix (Fin 3) (Fin 3) ℝ := (1 / 2 : ℝ) • (G + G.transpose)
-    ((2 : ℝ) • S).mulVec n = (2 : ℝ) • G.transpose.mulVec n + crossProduct (curlVec G) n ∧
-    ((lerayProj n).mulVec (G.transpose.mulVec n) = -(W.mulVec u) →
-      (lerayProj n).mulVec (((2 : ℝ) • S).mulVec n) =
-        (lerayProj n).mulVec (crossProduct (curlVec G) n) - (2 : ℝ) • W.mulVec u) ∧
-    (let Gs : Matrix (Fin 3) (Fin 3) ℝ := (2 : ℝ) • vorticitySkew ![0, 0, 1]
-     let Ss : Matrix (Fin 3) (Fin 3) ℝ := (1 / 2 : ℝ) • (Gs + Gs.transpose)
-     let ns : Fin 3 → ℝ := ![1, 0, 0]
-     let us : Fin 3 → ℝ := ![0, 1, 0]
-     Ss = 0 ∧
-     (lerayProj ns).mulVec (((2 : ℝ) • Ss).mulVec ns) = 0 ∧
-     (lerayProj ns).mulVec (crossProduct (curlVec Gs) ns) - (2 : ℝ) • ((1 : Matrix (Fin 3) (Fin 3) ℝ).mulVec us) = 0 ∧
-     -(2 : ℝ) • ((1 : Matrix (Fin 3) (Fin 3) ℝ).mulVec us) ≠ 0) := by
-  sorry
+/-- Single convolution summand `(u_p · (k - p)) v_{k - p}` for `k - p ≠ 0`. -/
+noncomputable def nsConvTerm (u v : NZ3 → Vec3C) (k p : NZ3) : Vec3C :=
+  if h : k.1 - p.1 ≠ 0 then
+    (kDotC (k.1 - p.1) (u p)) • v ⟨k.1 - p.1, h⟩
+  else 0
 
-/-- 4. Universal 4D skew-symmetric `so(4)` Pfaffian determinant identity directly on
-Mathlib4 `Matrix.det` (Section 7, Eq. 7.1). -/
-theorem so4_skew_pfaffian_det (W : Matrix (Fin 4) (Fin 4) ℝ) (hskew : W.transpose = -W) :
-    W.det = (W 0 1 * W 2 3 - W 0 2 * W 1 3 + W 0 3 * W 1 2) ^ 2 := by
-  sorry
+/-- 3D incompressible Navier–Stokes Fourier bilinear operator
+`B(u, v)_k = -i P_k ∑'_{p ∈ ℤ³ \ {0}} (u_p · (k - p)) v_{k - p}`. -/
+noncomputable def nsBilinear (u v : NZ3 → Vec3C) (k : NZ3) : Vec3C :=
+  (-Complex.I) • lerayProjC k (∑' p : NZ3, nsConvTerm u v k p)
 
-/-- 5. Sharp 3D Constantin–Fefferman `(1/2) sin φ` orthogonal-Bessel depletion ceiling
-and exact nontrivial attainment (Theorem 11.1, Eq. 11.1). -/
-theorem constantin_fefferman_half_sin_depletion (z ξ₁ ξ₂ : Fin 3 → ℝ) :
-    4 * (dot3 z ξ₁ * Matrix.det (Matrix.of ![z, ξ₂, ξ₁])) ^ 2 ≤
-      (normSq3 z) ^ 2 * normSq3 ξ₁ * normSq3 (crossProduct ξ₁ ξ₂) ∧
-    (let ze : Fin 3 → ℝ := ![1, 0, 1]
-     let u₁ : Fin 3 → ℝ := ![1, 0, 0]
-     let u₂ : Fin 3 → ℝ := ![0, 1, 0]
-     4 * (dot3 ze u₁ * Matrix.det (Matrix.of ![ze, u₂, u₁])) ^ 2 =
-       (normSq3 ze) ^ 2 * normSq3 u₁ * normSq3 (crossProduct u₁ u₂) ∧
-     0 < (normSq3 ze) ^ 2 * normSq3 u₁ * normSq3 (crossProduct u₁ u₂)) := by
-  sorry
+/-- Critical Lei–Lin Fourier Wiener norm `‖u‖_{𝒳⁻¹} = ∑'_{k ≠ 0} ‖k‖⁻¹ ‖u_k‖`. -/
+noncomputable def chiNormM1 (u : NZ3 → Vec3C) : ℝ := ∑' k : NZ3, (kNorm k)⁻¹ * ‖u k‖
 
-/-- 6. Universal 3D Okubo–Weiss matrix trace decomposition directly on Mathlib4
-`Matrix.trace` (Theorem 11.2(1), Eq. 11.2). -/
-theorem okubo_weiss_matrix_trace (S : Matrix (Fin 3) (Fin 3) ℝ) (hSym : S.transpose = S)
-    (ω : Fin 3 → ℝ) :
-    (S * vorticitySkew ω).trace = 0 ∧
-    ((S + vorticitySkew ω) * (S + vorticitySkew ω)).trace =
-      frobNormSq3 S - (1 / 2 : ℝ) * normSq3 ω := by
-  sorry
+/-- Wiener algebra `𝒳⁰` norm `‖u‖_{𝒳⁰} = ∑'_{k ≠ 0} ‖u_k‖`. -/
+noncomputable def chiNorm0 (u : NZ3 → Vec3C) : ℝ := ∑' k : NZ3, ‖u k‖
 
-/-- 7. Universal 2D 9-point Arakawa (1966) discrete Jacobian antisymmetry, kinetic-energy
-conservation, and enstrophy conservation on `(ZMod N)²` for every `N ≥ 1` (Theorem 2.2, Eq. 2.1). -/
-theorem arakawa_jacobian_antisymm_energy_enstrophy (N : ℕ) [NeZero N]
-    (ψ ω : ZMod N × ZMod N → ℝ) :
-    (∀ p : ZMod N × ZMod N, arakawaJ ψ ω p = -arakawaJ ω ψ p) ∧
-    (∑ p : ZMod N × ZMod N, ψ p * arakawaJ ψ ω p = 0) ∧
-    (∑ p : ZMod N × ZMod N, ω p * arakawaJ ψ ω p = 0) := by
-  sorry
+/-- Dissipation Wiener norm `‖u‖_{𝒳¹} = ∑'_{k ≠ 0} ‖k‖ ‖u_k‖`. -/
+noncomputable def chiNorm1 (u : NZ3 → Vec3C) : ℝ := ∑' k : NZ3, kNorm k * ‖u k‖
 
-/-- 8. Universal 3D divergence-free Lei–Lin Wiener-algebra bilinear frequency kernel inequality
-(Theorem 3.1). -/
-theorem lei_lin_wiener_bilinear_kernel (p q up uq : Fin 3 → ℝ)
-    (hp : p ≠ 0) (hq : q ≠ 0) (hpq : p + q ≠ 0) (hdiv : dot3 up p = 0) :
-    |dot3 up q| * eucNorm uq / eucNorm (p + q) ≤
-      (1 / 2 : ℝ) * ((eucNorm up / eucNorm p) * (eucNorm q * eucNorm uq) +
-        (eucNorm p * eucNorm up) * (eucNorm uq / eucNorm q)) := by
-  sorry
+/-! ### Challenge Theorem Statements (12/12 Research-Grade Universally Quantified) -/
 
-/-- 9. Actual real-calculus `HasDerivAt` + `intervalIntegral` Lei–Lin ODE regularity trap
-(Theorem 3.1, Eq. 3.2). -/
-theorem lei_lin_wiener_ode_trap (ν T : ℝ) (y y' z : ℝ → ℝ)
-    (hT : 0 ≤ T) (hy0 : y 0 < ν)
-    (hz_nn : ∀ t ∈ Set.Icc 0 T, 0 ≤ z t)
-    (hz_cont : ContinuousOn z (Set.Icc 0 T))
-    (hy_deriv : ∀ t ∈ Set.Icc 0 T, HasDerivAt y (y' t) t)
-    (hode : ∀ t ∈ Set.Icc 0 T, y' t + ν * z t ≤ y t * z t) :
-    (∀ t ∈ Set.Icc 0 T, y t ≤ y 0) ∧
-    y T + (ν - y 0) * ∫ s in (0 : ℝ)..T, z s ≤ y 0 := by
-  sorry
-
-/-- 10. Normalized Koch–Tataru `BMO⁻¹` Picard contraction on `[0, R_*]` with exact root
-`R_* = (2 - √2) / 4`, invariance, Lipschitz constant `1 - 1 / √2 < 1`, and fixed-point
-uniqueness (Section 3.2, Eq. 3.3). -/
-theorem koch_tataru_picard_contraction (x y : ℝ)
-    (hx : x ∈ Set.Icc 0 ktRadius) (hy : y ∈ Set.Icc 0 ktRadius) :
-    (0 < ktRadius ∧ ktPicardMap ktRadius = ktRadius) ∧
-    ktPicardMap x ∈ Set.Icc 0 ktRadius ∧
-    |ktPicardMap x - ktPicardMap y| ≤ (1 - 1 / Real.sqrt 2) * |x - y| ∧
-    (1 - 1 / Real.sqrt 2 < 1) ∧
-    (ktPicardMap x = x → x = ktRadius) := by
-  sorry
-
-/-- 11. Optimal `θ = 1/3` Marcinkiewicz `L^{3/2}` multiplier `243`, unique optimality on `(0, 1)`,
-sound linear majorant `2.1 C₁ + 4.2 C₂`, and refutation of `2 C₁ + 4 C₂` (Theorem 5.2(2), Eq. 5.1,
-`NEG-NS4`). -/
-theorem marcinkiewicz_l32_optimal_multiplier_and_linear_majorant
-    (θ C₁ C₂ : ℝ) (hθ0 : 0 < θ) (hθ1 : θ < 1) (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) :
-    (243 ≤ 36 / (θ * (1 - θ) ^ 2)) ∧
-    (36 / (θ * (1 - θ) ^ 2) = 243 ↔ θ = 1 / 3) ∧
-    (243 * C₁ * C₂ ^ 2 ≤ ((21 / 10 : ℝ) * C₁ + (42 / 10 : ℝ) * C₂) ^ 3) ∧
-    (¬ ∀ a b : ℝ, 0 ≤ a → 0 ≤ b → 243 * a * b ^ 2 ≤ (2 * a + 4 * b) ^ 3) := by
-  sorry
-
-/-- 12. Exact finite partial sums and infinite `HasSum` convergence for dyadic `2 C₀` and
-quadrupole `(4/3) C₀` exterior Carleman tails (`33.3%` tightening, Theorem 5.2(3), Theory T3). -/
-theorem dyadic_and_quadrupole_annular_series (C₀ : ℝ) (m : ℕ) :
-    (∑ j ∈ Finset.range m, C₀ * (1 / 2 : ℝ) ^ j = C₀ * (2 - 2 * (1 / 2 : ℝ) ^ m)) ∧
-    HasSum (fun j : ℕ => C₀ * (1 / 2 : ℝ) ^ j) (2 * C₀) ∧
-    (∑ j ∈ Finset.range m, C₀ * (1 / 4 : ℝ) ^ j = C₀ * ((4 / 3 : ℝ) * (1 - (1 / 4 : ℝ) ^ m))) ∧
-    HasSum (fun j : ℕ => C₀ * (1 / 4 : ℝ) ^ j) ((4 / 3 : ℝ) * C₀) := by
-  sorry
-
-/-- 13. Real multivariable `deriv` gradient of `K₁₂`, exact squared norm, sharp pointwise
+/-- 1. Real multivariable `deriv` gradient of `K₁₂`, exact squared norm, sharp pointwise
 ceiling `9 / 2`, and exact attainment at `(1, 1, 0)` (Theorem 11.2(2), Eq. 11.3, `NEG-NS2`). -/
 theorem k12_analytic_gradient_and_sharp_nine_halves (p : Fin 3 → ℝ) (hp : p ≠ 0) :
     (pd0 k12 p = 3 * p 1 * (normSq3 p - 5 * (p 0) ^ 2) / (Real.sqrt (normSq3 p)) ^ 7 ∧
@@ -323,24 +229,7 @@ theorem k12_analytic_gradient_and_sharp_nine_halves (p : Fin 3 → ℝ) (hp : p 
      (pd0 k12 q) ^ 2 + (pd1 k12 q) ^ 2 + (pd2 k12 q) ^ 2 = (9 / 2 : ℝ) ^ 2 / (normSq3 q) ^ 4) := by
   sorry
 
-/-- 14. Actual real second-derivative harmonicity `Δ K₁₂ = 0` on `ℝ³ \ {0}` (Theorem 11.2(2)). -/
-theorem k12_analytic_harmonic (p : Fin 3 → ℝ) (hp : p ≠ 0) :
-    pd0 (pd0 k12) p + pd1 (pd1 k12) p + pd2 (pd2 k12) p = 0 := by
-  sorry
-
-/-- 15. Sharp global uniform 3D Hörmander finite-chord ceiling `C_H = 21` proved directly on
-`K₁₂(r₀ - h) - K₁₂(r₀)` via real-calculus MVT, with exact attainment at `r₀ = (1, 1, 0) / √2`,
-`h = r₀ / 2` (Theorem 11.2(2), Eq. 11.4, `NEG-NS1`). -/
-theorem k12_sharp_global_finite_chord_21 (r₀ h : Fin 3 → ℝ)
-    (hr₀ : r₀ ≠ 0) (hh : eucNorm h ≤ eucNorm r₀ / 2) :
-    |k12 (r₀ - h) - k12 r₀| ≤ 21 * eucNorm h / (eucNorm r₀) ^ 4 ∧
-    (let r_star : Fin 3 → ℝ := ![1 / Real.sqrt 2, 1 / Real.sqrt 2, 0]
-     let h_star : Fin 3 → ℝ := (1 / 2 : ℝ) • r_star
-     eucNorm r_star = 1 ∧ eucNorm h_star = 1 / 2 ∧
-     |k12 (r_star - h_star) - k12 r_star| = 21 * eucNorm h_star / (eucNorm r_star) ^ 4) := by
-  sorry
-
-/-- 16. Actual `3 × 3` real second-derivative Hessian matrix `∇² K₁₂`: Schwarz symmetry, zero trace,
+/-- 2. Actual `3 × 3` real second-derivative Hessian matrix `∇² K₁₂`: Schwarz symmetry, zero trace,
 sharp Frobenius ceiling `(981 / 2) / ‖p‖¹⁰`, Euler radial identity `pᵀ (∇² K₁₂) p = 12 K₁₂(p)` &
 sharp radial ceiling `18 / ‖p‖³`, and exact `Matrix.mulVec` eigenvectors `(18, -21/2, -15/2)` at
 `r₀ = (1, 1, 0) / √2` (Theorem 11.2(2), Eq. 11.5). -/
@@ -359,37 +248,236 @@ theorem k12_analytic_hessian_frob_radial_and_spectrum (p : Fin 3 → ℝ) (hp : 
      H₀.mulVec ![0, 0, 1] = (-15 / 2 : ℝ) • ![0, 0, 1]) := by
   sorry
 
-/-- 17. Choice-free Aczel MLTT witness-family Strong Collection directly on canonical Mathlib4
-`PSet.{0}`/`ZFSet.{0}`, isolated choice hierarchy `AC → DC → AC_ω → AC_fin`, and unconditional
-ZF-only Finite Choice (Theorem 8.2(1a,2), strictly zero `Classical.choice`). -/
-theorem aczel_zf_mltt_strong_collection_and_choice_hierarchy
-    (R : ZFSet.{0} → ZFSet.{0} → Prop) (x : PSet.{0}) (g : x.Type → PSet.{0})
-    (hg : ∀ a : x.Type, R (ZFSet.mk (x.Func a)) (ZFSet.mk (g a))) :
-    (∃ Y : ZFSet.{0},
-      (∀ u : ZFSet.{0}, u ∈ ZFSet.mk x → ∃ v : ZFSet.{0}, v ∈ Y ∧ R u v) ∧
-      (∀ v : ZFSet.{0}, v ∈ Y → ∃ u : ZFSet.{0}, u ∈ ZFSet.mk x ∧ R u v)) ∧
-    (TypeAxiomOfChoice → TypeDependentChoice) ∧
-    (TypeDependentChoice → TypeCountableChoice) ∧
-    (TypeCountableChoice → TypeFiniteChoice) ∧
-    TypeFiniteChoice := by
+/-- 3. Complete `3 × 3` 3D pressure-Hessian Calderón–Zygmund kernel `K_{ij}(p)`:
+symmetry, zero trace, exact real divergence-freeness `∑_j ∂_j K_{ij} = 0`,
+exact real second-derivative harmonicity `Δ K_{ij} = 0` for all `i, j ∈ Fin 3`,
+and exact `O(3)` sphere-cancellation symmetries (Theorem 11.2(2)). -/
+theorem pressure_hessian_kernel_harmonic_div_free_and_cancellation (p : Fin 3 → ℝ) (hp : p ≠ 0) :
+    (∀ i j : Fin 3, pressureKernel i j p = pressureKernel j i p) ∧
+    (∑ i : Fin 3, pressureKernel i i p = 0) ∧
+    (∀ i : Fin 3, pd0 (pressureKernel i 0) p + pd1 (pressureKernel i 1) p +
+        pd2 (pressureKernel i 2) p = 0) ∧
+    (∀ i j : Fin 3, pd0 (pd0 (pressureKernel i j)) p + pd1 (pd1 (pressureKernel i j)) p +
+        pd2 (pd2 (pressureKernel i j)) p = 0) ∧
+    (∀ i j : Fin 3, i ≠ j →
+      pressureKernel i j (fun k => if k = i then -p k else p k) = -pressureKernel i j p) ∧
+    (∀ i : Fin 3,
+      pressureKernel i i ![p 0, p 1, p 2] + pressureKernel i i ![p 1, p 2, p 0] +
+        pressureKernel i i ![p 2, p 0, p 1] = 0) := by
   sorry
 
-/-- 18. Choice-free Bounded Collection / Separation on canonical Mathlib4 `PSet.{0}`/`ZFSet.{0}`
-given any bounding stage `S : PSet.{0}`, plus the explicit rank-1 non-collapse witness
-showing `Y = {∅}` satisfies `V₁ ∉ Y` (Theorem 8.2(1b), `NEG-NS8`, zero `Classical.choice`). -/
-theorem aczel_zf_bounded_collection_separation_and_v1_noncollapse
-    (R : ZFSet.{0} → ZFSet.{0} → Prop) (x S : PSet.{0})
-    (hS : ∀ u : ZFSet.{0}, u ∈ ZFSet.mk x → ∃ v : ZFSet.{0}, v ∈ ZFSet.mk S ∧ R u v) :
-    (∃ Y : ZFSet.{0},
-      (∀ u : ZFSet.{0}, u ∈ ZFSet.mk x → ∃ v : ZFSet.{0}, v ∈ Y ∧ R u v) ∧
-      (∀ v : ZFSet.{0}, v ∈ Y → ∃ u : ZFSet.{0}, u ∈ ZFSet.mk x ∧ R u v)) ∧
-    (let xEmpty : PSet.{0} := psetPair PSet.empty PSet.empty
-     let Rtop : ZFSet.{0} → ZFSet.{0} → Prop := fun _ _ => True
-     ∃ Y : ZFSet.{0},
-       (∀ u : ZFSet.{0}, u ∈ ZFSet.mk xEmpty → ∃ v : ZFSet.{0}, v ∈ Y ∧ Rtop u v) ∧
-       (∀ v : ZFSet.{0}, v ∈ Y → ∃ u : ZFSet.{0}, u ∈ ZFSet.mk xEmpty ∧ Rtop u v) ∧
-       (∀ v : ZFSet.{0}, v ∈ Y ↔ v = ZFSet.mk PSet.empty) ∧
-       ZFSet.mk (vnStage 1) ∉ Y) := by
+/-- 4. Exact sharp parametric global 3D Hörmander theorem for EVERY separation ratio `α ∈ (0, 1)`
+on both off-diagonal `K_{0,1}` (`C_off(α) = (3/2)(3 - 3α + α²)/(1 - α)³`, `= 21` at `α = 1/2`)
+and diagonal `K_{0,0}` (`C_diag(α) = 2(3 - 3α + α²)/(1 - α)³`, `= 28` at `α = 1/2`),
+with exact attainment witnesses for every `α ∈ (0, 1)` (Theorem 11.2(2), Eq. 11.4, `NEG-NS1`). -/
+theorem pressure_hessian_sharp_parametric_hormander (α : ℝ) (hα0 : 0 < α) (hα1 : α < 1) :
+    (∀ r₀ h : Fin 3 → ℝ, r₀ ≠ 0 → eucNorm h ≤ α * eucNorm r₀ →
+      |pressureKernel 0 1 (r₀ - h) - pressureKernel 0 1 r₀| ≤
+        ((3 / 2 : ℝ) * (3 - 3 * α + α ^ 2) / (1 - α) ^ 3) * eucNorm h / (eucNorm r₀) ^ 4 ∧
+      |pressureKernel 0 0 (r₀ - h) - pressureKernel 0 0 r₀| ≤
+        (2 * (3 - 3 * α + α ^ 2) / (1 - α) ^ 3) * eucNorm h / (eucNorm r₀) ^ 4) ∧
+    (∃ r₀ h : Fin 3 → ℝ, r₀ ≠ 0 ∧ eucNorm h = α * eucNorm r₀ ∧
+      |pressureKernel 0 1 (r₀ - h) - pressureKernel 0 1 r₀| =
+        ((3 / 2 : ℝ) * (3 - 3 * α + α ^ 2) / (1 - α) ^ 3) * eucNorm h / (eucNorm r₀) ^ 4) ∧
+    (∃ r₀ h : Fin 3 → ℝ, r₀ ≠ 0 ∧ eucNorm h = α * eucNorm r₀ ∧
+      |pressureKernel 0 0 (r₀ - h) - pressureKernel 0 0 r₀| =
+        (2 * (3 - 3 * α + α ^ 2) / (1 - α) ^ 3) * eucNorm h / (eucNorm r₀) ^ 4) := by
+  sorry
+
+/-- 5. Continuous-time discrete 2D Euler–Arakawa ODE evolution on `(ZMod N)²`:
+for every `N ≥ 1` and every `C¹` solution `(ψ, ω)` of `dω/dt = -J_A(ψ, ω)` with
+`-Δ_h ψ = ω`, kinetic energy `E(t) ≥ 0`, enstrophy `Z(t)`, total circulation, and the
+all-time `ℓ∞` Lyapunov bound `|ω(t, p)| ≤ √(2 Z(0))` are conserved (Theorem 2.2). -/
+theorem arakawa_continuous_euler_conservation_and_lyapunov {N : ℕ} [NeZero N]
+    (ψ ψ' ω : ℝ → ZMod N × ZMod N → ℝ)
+    (hψ_deriv : ∀ t p, HasDerivAt (fun s => ψ s p) (ψ' t p) t)
+    (hω_deriv : ∀ t p, HasDerivAt (fun s => ω s p) (-arakawaJ (ψ t) (ω t) p) t)
+    (hpoisson : ∀ t p, -laplacian2D (ψ t) p = ω t p) :
+    (∀ t : ℝ, 0 ≤ discreteEnergy (ψ t) (ω t)) ∧
+    (∀ t : ℝ, discreteEnergy (ψ t) (ω t) = discreteEnergy (ψ 0) (ω 0)) ∧
+    (∀ t : ℝ, discreteEnstrophy (ω t) = discreteEnstrophy (ω 0)) ∧
+    (∀ t : ℝ, ∑ p : ZMod N × ZMod N, ω t p = ∑ p : ZMod N × ZMod N, ω 0 p) ∧
+    (∀ t : ℝ, ∀ p : ZMod N × ZMod N, |ω t p| ≤ Real.sqrt (2 * discreteEnstrophy (ω 0))) := by
+  sorry
+
+/-- 6. Unconditional Crank–Nicolson / implicit-midpoint 2D Euler–Arakawa conservation on `(ZMod N)²`
+for every `N ≥ 1, Δt > 0, n ∈ ℕ`, plus an explicit Forward Euler enstrophy-growth counterexample
+on `(ZMod 3)²` for every `Δt > 0` (Theorem 2.2). -/
+theorem arakawa_midpoint_crank_nicolson_conservation {N : ℕ} [NeZero N] (Δt : ℝ) (hΔt : 0 < Δt)
+    (ψ ω : ℕ → ZMod N × ZMod N → ℝ)
+    (hstep : ∀ n p,
+      (ω (n + 1) p - ω n p) / Δt =
+        -arakawaJ (fun q => (ψ n q + ψ (n + 1) q) / 2)
+                  (fun q => (ω n q + ω (n + 1) q) / 2) p)
+    (hpoisson : ∀ n p, -laplacian2D (ψ n) p = ω n p) :
+    (∀ n : ℕ, discreteEnergy (ψ n) (ω n) = discreteEnergy (ψ 0) (ω 0)) ∧
+    (∀ n : ℕ, discreteEnstrophy (ω n) = discreteEnstrophy (ω 0)) ∧
+    (∀ n : ℕ, ∑ p : ZMod N × ZMod N, ω n p = ∑ p : ZMod N × ZMod N, ω 0 p) ∧
+    (∀ n : ℕ, ∀ p : ZMod N × ZMod N, |ω n p| ≤ Real.sqrt (2 * discreteEnstrophy (ω 0))) ∧
+    (∃ ψ₀ ω₀ : ZMod 3 × ZMod 3 → ℝ,
+      let ω₁ : ZMod 3 × ZMod 3 → ℝ := fun p => ω₀ p - Δt * arakawaJ ψ₀ ω₀ p
+      discreteEnstrophy ω₀ < discreteEnstrophy ω₁) := by
+  sorry
+
+/-- 7. First-principles curved Navier-slip Weingarten theorem on an arbitrary `C²` level-set
+boundary `{φ = 0}` via `HasFDerivAt` and Schwarz symmetry (`ContDiffAt.isSymmSndFDerivAt`)
+with zero assumed matrix relations between `Gᵀ n` and `W u` (Theorem 6.1(2), Eq. 6.1). -/
+theorem curved_navier_slip_weingarten_derived
+    (φ : (Fin 3 → ℝ) → ℝ) (u : (Fin 3 → ℝ) → (Fin 3 → ℝ)) (x₀ : Fin 3 → ℝ) (α : ℝ)
+    (hφ : ContDiffAt ℝ 2 φ x₀) (hg₀ : grad3 φ x₀ ≠ 0)
+    (hu_diff : DifferentiableAt ℝ u x₀)
+    (hu_tan : dot3 (u x₀) (gaussNormal φ x₀) = 0)
+    (hbdry : ∀ v : Fin 3 → ℝ, dot3 v (gaussNormal φ x₀) = 0 →
+      ∃ γ : ℝ → Fin 3 → ℝ, γ 0 = x₀ ∧ HasDerivAt γ v 0 ∧
+        ∀ᶠ t in nhds (0 : ℝ), dot3 (u (γ t)) (gaussNormal φ (γ t)) = 0) :
+    let n₀ := gaussNormal φ x₀
+    let W := weingartenMap φ x₀
+    let G := velGrad u x₀
+    let S := strainTensor u x₀
+    let ω := vorticity u x₀
+    normSq3 n₀ = 1 ∧
+    (∀ v : Fin 3 → ℝ, dot3 (W v) n₀ = 0) ∧
+    (∀ v w : Fin 3 → ℝ, dot3 v n₀ = 0 → dot3 w n₀ = 0 → dot3 (W v) w = dot3 v (W w)) ∧
+    (lerayProj n₀).mulVec (G.transpose.mulVec n₀) = -W (u x₀) ∧
+    (lerayProj n₀).mulVec ((2 • S).mulVec n₀) = (-2 : ℝ) • W (u x₀) + crossProduct ω n₀ ∧
+    ((lerayProj n₀).mulVec ((2 • S).mulVec n₀) + α • u x₀ = 0 →
+      crossProduct ω n₀ = (2 : ℝ) • W (u x₀) - α • u x₀) := by
+  sorry
+
+/-- 8. Explicit `S² = {‖x‖² - 1 = 0}` great-circle instantiation of the curved Navier-slip
+theorem for solid-body swirl `u(x) = Ω × x` (Theorem 6.1(2), `NEG-NS3`). -/
+theorem sphere_weingarten_and_solid_body_swirl (x₀ Ω : Fin 3 → ℝ) (hx₀ : normSq3 x₀ = 1) :
+    let φ : (Fin 3 → ℝ) → ℝ := fun x => normSq3 x - 1
+    let u : (Fin 3 → ℝ) → (Fin 3 → ℝ) := fun x => crossProduct Ω x
+    ContDiffAt ℝ 2 φ x₀ ∧
+    gaussNormal φ x₀ = x₀ ∧
+    (∀ v : Fin 3 → ℝ, weingartenMap φ x₀ v = (lerayProj x₀).mulVec v) ∧
+    (∀ v : Fin 3 → ℝ, dot3 v x₀ = 0 →
+      ∃ γ : ℝ → Fin 3 → ℝ, γ 0 = x₀ ∧ HasDerivAt γ v 0 ∧
+        ∀ t : ℝ, φ (γ t) = 0 ∧ dot3 (u (γ t)) (gaussNormal φ (γ t)) = 0) ∧
+    strainTensor u x₀ = 0 ∧
+    vorticity u x₀ = (2 : ℝ) • Ω ∧
+    crossProduct (vorticity u x₀) (gaussNormal φ x₀) = (2 : ℝ) • u x₀ := by
+  sorry
+
+/-- 9. Genuine operator-level Marcinkiewicz `L^{3/2}(μ)` real interpolation theorem over any
+`[MeasurableSpace α] (μ : Measure α) [SFinite μ]` directly on Mathlib4 `lintegral` and `eLpNorm`,
+with unique `θ = 1/3` optimum `243`, sharp `243^(1/3) C₁^(1/3) C₂^(2/3)` & `2.1 C₁ + 4.2 C₂`
+bounds, and `NEG-NS4` refutation (Theorem 5.2(2), Eq. 5.1). -/
+theorem marcinkiewicz_l32_operator_interpolation
+    {α : Type*} [MeasurableSpace α] (μ : Measure α) [SFinite μ]
+    (T : (α → ℝ) → (α → ℝ)) (C₁ C₂ : ℝ) (hC₁ : 0 < C₁) (hC₂ : 0 < C₂)
+    (hsub : ∀ g h : α → ℝ, ∀ x : α, |T (g + h) x| ≤ |T g x| + |T h x|)
+    (hmeas : ∀ g : α → ℝ, Measurable g → Measurable (T g))
+    (hweak1 : ∀ g : α → ℝ, Measurable g → ∀ s : ℝ, 0 < s →
+      μ {x | s < |T g x|} ≤ ENNReal.ofReal (C₁ / s) * ∫⁻ x, ENNReal.ofReal |g x| ∂μ)
+    (hweak2 : ∀ h : α → ℝ, Measurable h → ∀ s : ℝ, 0 < s →
+      μ {x | s < |T h x|} ≤ ENNReal.ofReal ((C₂ / s) ^ 2) * ∫⁻ x, ENNReal.ofReal ((h x) ^ 2) ∂μ)
+    (f : α → ℝ) (hf : Measurable f) :
+    (∀ θ : ℝ, 0 < θ → θ < 1 →
+      ∫⁻ x, ENNReal.ofReal (|T f x| ^ (3 / 2 : ℝ)) ∂μ ≤
+        ENNReal.ofReal (6 * Real.sqrt C₁ * C₂ / (Real.sqrt θ * (1 - θ))) *
+          ∫⁻ x, ENNReal.ofReal (|f x| ^ (3 / 2 : ℝ)) ∂μ) ∧
+    (∀ θ : ℝ, 0 < θ → θ < 1 →
+      (243 : ℝ) ≤ 36 / (θ * (1 - θ) ^ 2) ∧ (36 / (θ * (1 - θ) ^ 2) = 243 ↔ θ = 1 / 3)) ∧
+    eLpNorm (T f) (ENNReal.ofReal (3 / 2 : ℝ)) μ ≤
+      ENNReal.ofReal ((243 : ℝ) ^ (1 / 3 : ℝ) * C₁ ^ (1 / 3 : ℝ) * C₂ ^ (2 / 3 : ℝ)) *
+        eLpNorm f (ENNReal.ofReal (3 / 2 : ℝ)) μ ∧
+    eLpNorm (T f) (ENNReal.ofReal (3 / 2 : ℝ)) μ ≤
+      ENNReal.ofReal ((21 / 10 : ℝ) * C₁ + (42 / 10 : ℝ) * C₂) *
+        eLpNorm f (ENNReal.ofReal (3 / 2 : ℝ)) μ ∧
+    (∃ C₁' C₂' : ℝ, 0 < C₁' ∧ 0 < C₂' ∧
+      2 * C₁' + 4 * C₂' < (243 : ℝ) ^ (1 / 3 : ℝ) * C₁' ^ (1 / 3 : ℝ) * C₂' ^ (2 / 3 : ℝ)) := by
+  sorry
+
+/-- 10. Genuine 3D Fourier Wiener algebra `𝒳⁻¹(𝕋³)` bilinear convolution bound for the
+incompressible Navier–Stokes nonlinearity `B(u, v)` on `NZ3 → Vec3C` (Theorem 3.1). -/
+theorem lei_lin_wiener_bilinear_convolution_bound
+    (u v : NZ3 → Vec3C)
+    (hdiv_u : ∀ p : NZ3, kDotC p.1 (u p) = 0)
+    (hu1 : Summable (fun k : NZ3 => kNorm k * ‖u k‖))
+    (hv1 : Summable (fun k : NZ3 => kNorm k * ‖v k‖)) :
+    (∀ k : NZ3, kDotC k.1 (nsBilinear u v k) = 0) ∧
+    Summable (fun k : NZ3 => (kNorm k)⁻¹ * ‖nsBilinear u v k‖) ∧
+    chiNormM1 (nsBilinear u v) ≤ chiNorm0 u * chiNorm0 v ∧
+    chiNorm0 u ^ 2 ≤ chiNormM1 u * chiNorm1 u ∧
+    chiNormM1 (nsBilinear u v) ≤ (1 / 2 : ℝ) * (chiNormM1 u * chiNorm1 v + chiNorm1 u * chiNormM1 v) ∧
+    chiNormM1 (nsBilinear u u) ≤ chiNormM1 u * chiNorm1 u := by
+  sorry
+
+/-- 11. PDE-derived Lei–Lin global dissipation trap directly from the 3D incompressible
+Navier–Stokes Fourier ODE `u'_k = -ν ‖k‖² u_k + B(u, u)_k` at the sharp threshold
+`‖u(0)‖_{𝒳⁻¹} < ν` (Theorem 3.1, Eq. 3.2). -/
+theorem lei_lin_3d_ns_pde_global_dissipation_trap
+    (ν T : ℝ) (hν : 0 < ν) (hT : 0 ≤ T)
+    (u : NZ3 → ℝ → Vec3C)
+    (hdiv : ∀ k : NZ3, ∀ t ∈ Icc (0 : ℝ) T, kDotC k.1 (u k t) = 0)
+    (hode : ∀ k : NZ3, ∀ t ∈ Icc (0 : ℝ) T,
+      HasDerivAt (u k) ((-((ν * kSq k : ℝ) : ℂ)) • u k t +
+        nsBilinear (fun p => u p t) (fun p => u p t) k) t)
+    (hsum1 : ∀ t ∈ Icc (0 : ℝ) T, Summable (fun k : NZ3 => kNorm k * ‖u k t‖))
+    (hcont_m1 : ContinuousOn (fun t => chiNormM1 (fun k => u k t)) (Icc (0 : ℝ) T))
+    (hint_1 : IntegrableOn (fun t => chiNorm1 (fun k => u k t)) (Icc (0 : ℝ) T) volume)
+    (hcont_B : ∀ k : NZ3, ContinuousOn (fun t => nsBilinear (fun p => u p t) (fun p => u p t) k) (Icc (0 : ℝ) T))
+    (hsmall : chiNormM1 (fun k => u k 0) < ν) :
+    (∀ t ∈ Icc (0 : ℝ) T, chiNormM1 (fun k => u k t) ≤ chiNormM1 (fun k => u k 0)) ∧
+    chiNormM1 (fun k => u k T) +
+      (ν - chiNormM1 (fun k => u k 0)) * (∫ s in (0 : ℝ)..T, chiNorm1 (fun k => u k s)) ≤
+      chiNormM1 (fun k => u k 0) := by
+  sorry
+
+/-- 12. Banach-space global-in-time existence & uniqueness of divergence-free 3D incompressible
+Navier–Stokes mild solutions on `[0, T]` in the critical Lei–Lin Wiener space
+`L∞(0, T; 𝒳⁻¹(𝕋³)) ∩ L¹(0, T; 𝒳¹(𝕋³))` for every `ν > 0, T ≥ 0` and every divergence-free
+`u₀ ∈ 𝒳⁻¹(𝕋³)` with `T`-independent critical smallness `‖u₀‖_{𝒳⁻¹} < ν / 8` (Theorem 3.1). -/
+theorem lei_lin_3d_ns_global_mild_existence_uniqueness
+    (ν T : ℝ) (hν : 0 < ν) (hT : 0 ≤ T)
+    (u₀ : NZ3 → Vec3C)
+    (hdiv₀ : ∀ k : NZ3, kDotC k.1 (u₀ k) = 0)
+    (hu₀_sum : Summable (fun k : NZ3 => (kNorm k)⁻¹ * ‖u₀ k‖))
+    (hsmall : chiNormM1 u₀ < ν / 8) :
+    let R : ℝ := (ν / 2) * (1 - Real.sqrt (1 - 8 * chiNormM1 u₀ / ν))
+    0 ≤ R ∧ R < ν / 2 ∧
+    (∃ u : NZ3 → ℝ → Vec3C,
+      (∀ k : NZ3, ContinuousOn (u k) (Icc (0 : ℝ) T)) ∧
+      (∀ k : NZ3, ∀ t ∈ Icc (0 : ℝ) T, kDotC k.1 (u k t) = 0) ∧
+      (∀ k : NZ3, ∀ t ∈ Icc (0 : ℝ) T,
+        u k t = (Real.exp (-(ν * kSq k * t)) : ℝ) • u₀ k +
+          ∫ s in (0 : ℝ)..t, (Real.exp (-(ν * kSq k * (t - s))) : ℝ) •
+            nsBilinear (fun p => u p s) (fun p => u p s) k) ∧
+      Summable (fun k : NZ3 =>
+        (kNorm k)⁻¹ * (⨆ t : Icc (0 : ℝ) T, ‖u k t.1‖) +
+          ν * kNorm k * ∫ s in (0 : ℝ)..T, ‖u k s‖) ∧
+      (∑' k : NZ3,
+        ((kNorm k)⁻¹ * (⨆ t : Icc (0 : ℝ) T, ‖u k t.1‖) +
+          ν * kNorm k * ∫ s in (0 : ℝ)..T, ‖u k s‖)) ≤ R ∧
+      (∀ t ∈ Icc (0 : ℝ) T, chiNormM1 (fun k => u k t) ≤ R)) ∧
+    (∀ u v : NZ3 → ℝ → Vec3C,
+      (∀ k : NZ3, ContinuousOn (u k) (Icc (0 : ℝ) T)) →
+      (∀ k : NZ3, ContinuousOn (v k) (Icc (0 : ℝ) T)) →
+      (∀ k : NZ3, ∀ t ∈ Icc (0 : ℝ) T, kDotC k.1 (u k t) = 0) →
+      (∀ k : NZ3, ∀ t ∈ Icc (0 : ℝ) T, kDotC k.1 (v k t) = 0) →
+      (∀ k : NZ3, ∀ t ∈ Icc (0 : ℝ) T,
+        u k t = (Real.exp (-(ν * kSq k * t)) : ℝ) • u₀ k +
+          ∫ s in (0 : ℝ)..t, (Real.exp (-(ν * kSq k * (t - s))) : ℝ) •
+            nsBilinear (fun p => u p s) (fun p => u p s) k) →
+      (∀ k : NZ3, ∀ t ∈ Icc (0 : ℝ) T,
+        v k t = (Real.exp (-(ν * kSq k * t)) : ℝ) • u₀ k +
+          ∫ s in (0 : ℝ)..t, (Real.exp (-(ν * kSq k * (t - s))) : ℝ) •
+            nsBilinear (fun p => v p s) (fun p => v p s) k) →
+      Summable (fun k : NZ3 =>
+        (kNorm k)⁻¹ * (⨆ t : Icc (0 : ℝ) T, ‖u k t.1‖) +
+          ν * kNorm k * ∫ s in (0 : ℝ)..T, ‖u k s‖) →
+      Summable (fun k : NZ3 =>
+        (kNorm k)⁻¹ * (⨆ t : Icc (0 : ℝ) T, ‖v k t.1‖) +
+          ν * kNorm k * ∫ s in (0 : ℝ)..T, ‖v k s‖) →
+      (∑' k : NZ3,
+        ((kNorm k)⁻¹ * (⨆ t : Icc (0 : ℝ) T, ‖u k t.1‖) +
+          ν * kNorm k * ∫ s in (0 : ℝ)..T, ‖u k s‖)) < ν / 2 →
+      (∑' k : NZ3,
+        ((kNorm k)⁻¹ * (⨆ t : Icc (0 : ℝ) T, ‖v k t.1‖) +
+          ν * kNorm k * ∫ s in (0 : ℝ)..T, ‖v k s‖)) < ν / 2 →
+      ∀ k : NZ3, ∀ t ∈ Icc (0 : ℝ) T, u k t = v k t) := by
   sorry
 
 end MorpheusNS17Challenge
