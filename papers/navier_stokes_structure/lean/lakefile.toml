@@ -1,0 +1,11 @@
+name = "navier_stokes_structure"
+version = "0.1.0"
+defaultTargets = ["NavierStokesStructure", "navier-stokes-lean"]
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "NavierStokesStructure"
+
+[[lean_exe]]
+name = "navier-stokes-lean"
+root = "Main"

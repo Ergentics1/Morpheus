@@ -1,0 +1,101 @@
+{
+  "paper": "Paper #17: Analytical, Spectral, and Foundational Structure of the Incompressible Navier-Stokes Equations",
+  "slug": "navier-stokes-structure",
+  "schema_version": "1.0.0",
+  "all_gates_passed": true,
+  "cleanroom_sha256": {
+    "ns_monograph.typ": "e424dea108509a8a6fb218d307e3126272dbe9e9a029e189156fb9c9c4064395",
+    "ns_monograph.bib": "80bcddcdb994d5253612363f1f91c92b7e03b7eaf4ed515205e4097678d935ee"
+  },
+  "planes": [
+    "Rust Edition 2024 (#![forbid(unsafe_code)], zero-crate, live 32^3 3D DNS)",
+    "Freestanding C++20 (g++ & clang++ & live ASan+UBSan, zero-heap ELF64 PIE/NX/Full-RELRO, FENV)",
+    "Pure Swift 6.4 (-O -warnings-as-errors -strict-memory-safety)",
+    "Pure Java 21 (StrictMath + BigInteger, zero dependencies)",
+    "Pure Lean 4.36.0 (0 Mathlib, 0 Classical.choice, 0 sorryAx, 0 Lean.ofReduceBool, 17 kernel theorems)"
+  ],
+  "gates": {
+    "D1_conservation_leray_twosum": {
+      "arakawa_grid": "8x8",
+      "arakawa_energy_residual": 0,
+      "arakawa_enstrophy_residual": 0,
+      "leray_3d_projectors_verified": 16,
+      "twosum_wide_gap_exact": 6,
+      "twosum_keyed_pairs_exact": 1024,
+      "twosum_total_exact": 1030
+    },
+    "D2_critical_marcinkiewicz_dyadic": {
+      "koch_tataru_r_star": 0.14644660940672624,
+      "koch_tataru_lipschitz": 0.2928932188134525,
+      "marcinkiewicz_theta_opt": "1/3",
+      "marcinkiewicz_cubed_multiplier": 243,
+      "marcinkiewicz_linear_cert_lhs": 250047,
+      "marcinkiewicz_linear_cert_rhs": 243000,
+      "marcinkiewicz_undercut_cube": 216,
+      "dyadic_s8_num": 255,
+      "dyadic_s8_den": 128,
+      "quadrupole_q8_num": 21845,
+      "quadrupole_q8_den": 16384
+    },
+    "D3_geometric_harmonic_k12": {
+      "cf_3d_trials_exact": 1024,
+      "okubo_weiss_3x3_trials_exact": 1024,
+      "so4_pfaffian_trials_exact": 1024,
+      "k12_pointwise_grad_ceiling": 4.5,
+      "k12_finite_chord_ceiling": 21.0,
+      "k12_finite_chord_200k_max": 20.702733,
+      "k12_hessian_frob_ceiling_sq": 490.5,
+      "k12_hessian_frob_ceiling": 22.147234590350102,
+      "k12_hessian_radial_ceiling": 18.0,
+      "k12_hessian_operator_max_s2": 18.0,
+      "k12_hessian_spectrum_r0": [18.0, -7.5, -10.5]
+    },
+    "D4_weingarten_ellipsoid": {
+      "ellipsoid_axes": [1.3, 0.9, 1.7],
+      "samples": 2000,
+      "max_weingarten_residual": 6.728e-10
+    },
+    "D5_3d_taylor_green_dns32": {
+      "grid": 32,
+      "nu": 0.01,
+      "dt": 0.07,
+      "steps": 60,
+      "t_final": 4.2,
+      "e0": 0.125,
+      "e_final": 0.084304,
+      "z_final": 0.63596,
+      "max_divergence": 4.288e-17,
+      "mean_cos2_theta2_active": 0.4396
+    },
+    "D6_foundations_theories": {
+      "cantor_roundtrips_verified": 4096,
+      "magic_angle_cos2_star": "1/3",
+      "magic_angle_deg": 54.735610317245346,
+      "t5_harmonic_refuted": true
+    },
+    "R1_adversarial_falsifiers": {
+      "pass": true,
+      "guards_passed": 12,
+      "misses": 0
+    },
+    "P1_keyed_rcts_and_seams": {
+      "pass": true,
+      "order_invariant_replay": true,
+      "seed_hex": "0x4e53202600170001",
+      "rct_trials": 1024,
+      "rct_violations": 0,
+      "anchor_count": 16,
+      "seam_xor_hex": "0x24a24a459bf67418",
+      "seam_fnv1a64_hex": "0xf74857c2c4ac71cb"
+    }
+  },
+  "lean4_kernel_summary": {
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "mathlib_deps": 0,
+    "theorems_verified": 17,
+    "print_axioms_audits": 17,
+    "classical_choice_count": 0,
+    "sorry_ax_count": 0,
+    "of_reduce_bool_count": 0
+  }
+}
