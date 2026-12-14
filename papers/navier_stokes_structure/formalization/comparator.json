@@ -1,0 +1,29 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "MorpheusNS17Challenge.strain_rayleigh_ceiling_and_extremizer",
+    "MorpheusNS17Challenge.leray_projector_invariants_and_contraction",
+    "MorpheusNS17Challenge.curved_navier_slip_weingarten_identity",
+    "MorpheusNS17Challenge.so4_skew_pfaffian_det",
+    "MorpheusNS17Challenge.constantin_fefferman_half_sin_depletion",
+    "MorpheusNS17Challenge.okubo_weiss_matrix_trace",
+    "MorpheusNS17Challenge.arakawa_jacobian_antisymm_energy_enstrophy",
+    "MorpheusNS17Challenge.lei_lin_wiener_bilinear_kernel",
+    "MorpheusNS17Challenge.lei_lin_wiener_ode_trap",
+    "MorpheusNS17Challenge.koch_tataru_picard_contraction",
+    "MorpheusNS17Challenge.marcinkiewicz_l32_optimal_multiplier_and_linear_majorant",
+    "MorpheusNS17Challenge.dyadic_and_quadrupole_annular_series",
+    "MorpheusNS17Challenge.k12_analytic_gradient_and_sharp_nine_halves",
+    "MorpheusNS17Challenge.k12_analytic_harmonic",
+    "MorpheusNS17Challenge.k12_sharp_global_finite_chord_21",
+    "MorpheusNS17Challenge.k12_analytic_hessian_frob_radial_and_spectrum",
+    "MorpheusNS17Challenge.aczel_zf_mltt_strong_collection_and_choice_hierarchy",
+    "MorpheusNS17Challenge.aczel_zf_bounded_collection_separation_and_v1_noncollapse"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

@@ -1,0 +1,269 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "Morpheus Paper #17 (Incompressible Navier-Stokes Structure) Mathlib4 Formalization — 18/18 Universal Suite"
+  description: >-
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 18 standalone universally
+    quantified theorems (18/18 = 100% with explicit non-vacuous universal
+    parameters; all 18 audited via #print axioms in Audit.lean, zero sorryAx,
+    zero Lean.ofReduceBool) backing Morpheus Paper #17 (Analytical, Spectral,
+    and Foundational Structure of the Incompressible Navier-Stokes Equations;
+    hexagon:2612.01910; GitHub Release v1.9.0). Formalizes research-substantive
+    PDE, harmonic-analysis, numerical-conservation, vector-calculus, and
+    choice-free set-theoretic theorems over canonical Mathlib4 types:
+    (1) coordinate-free 3D traceless strain Rayleigh ceiling with exact iff
+    axisymmetric extremizer characterization S = c(3 v v^T - |v|^2 I_3);
+    (2) 3D spectral Leray projector invariants and Pythagorean L^2 contraction
+    on Matrix (Fin 3) (Fin 3) R; (3) curved Navier-slip Weingarten tangential
+    identity and S^2 solid-body swirl refutation (NEG-NS3); (4) 4D so(4)
+    skew-symmetric Pfaffian determinant directly on Matrix.det; (5) sharp 3D
+    Constantin-Fefferman (1/2) sin(phi) depletion ceiling and attainment;
+    (6) 3D Okubo-Weiss trace decomposition directly on Matrix.trace;
+    (7) universal 2D nine-point Arakawa (1966) discrete Jacobian antisymmetry,
+    kinetic-energy conservation, and enstrophy conservation on (ZMod N)^2 for
+    every N >= 1; (8)-(9) 3D divergence-free Lei-Lin Wiener-algebra bilinear
+    frequency kernel and actual real-calculus HasDerivAt + intervalIntegral ODE
+    regularity trap y(T) + (nu - y(0)) int_0^T z <= y(0); (10) normalized
+    Koch-Tataru BMO^-1 Picard contraction on [0, (2 - sqrt 2)/4] with Lipschitz
+    constant 1 - 1/sqrt 2 < 1 and fixed-point uniqueness; (11) unique theta = 1/3
+    Marcinkiewicz L^{3/2} optimal multiplier 243, sound linear majorant
+    2.1 C_1 + 4.2 C_2, and refutation of 2 C_1 + 4 C_2 (NEG-NS4); (12) exact
+    finite partial sums and infinite HasSum convergence for dyadic (2 C_0) and
+    quadrupole ((4/3) C_0) exterior Carleman tails; (13)-(16) real multivariable
+    deriv/HasDerivAt/MVT proofs on the 3D double-Riesz kernel K_12(x,y,z) =
+    3xy/r^5: exact gradient and sharp 9/2 ceiling (NEG-NS2), real second-deriv
+    harmonicity Delta K_12 = 0, global uniform finite-chord Hormander ceiling
+    C_H = 21 with exact attainment (NEG-NS1), and exact 3x3 second-deriv Hessian
+    symmetry, zero trace, Frobenius ceiling (3/2) sqrt 218, Euler radial ceiling
+    18, and explicit Matrix.mulVec eigenvectors (18, -21/2, -15/2); and (17)-(18)
+    strictly choice-free ([propext, Quot.sound], zero Classical.choice) Aczel ZF
+    MLTT Strong Collection, choice hierarchy AC -> DC -> AC_omega -> AC_fin,
+    Bounded Collection / Separation, and V_1 notin Y non-collapse directly on
+    canonical Mathlib4 PSet and ZFSet (NEG-NS8).
+  authors:
+    - "Ergentics"
+  license: "MIT"
+  responsible_maintainers:
+    - "Ergentics"
+
+classification:
+  arxiv: ["math.AP", "math.LO"]
+  msc2020: ["35Q30", "76D05", "42B20", "65M06", "03E25", "68V15"]
+
+sources:
+  - title: >-
+      Analytical, Spectral, and Foundational Structure of the Incompressible
+      Navier-Stokes Equations
+    authors:
+      - "Ergentics"
+    id: "hexagon:2612.01910"
+    type: "preprint"
+    location: "https://hexagonmath.org/2612.01910"
+    relationship: "formalizes"
+    note: >-
+      Canonical monograph published at Hexagon Math hexagon:2612.01910
+      (15 pages, 64 references through 2026; GitHub Release v1.9.0; paired with
+      five-language zero-Python-core verification in pure Lean 4, Rust, C++20,
+      Swift 6.4, and Java 21).
+    license: "CC-BY-4.0"
+    author_endorsement: "participated"
+
+status:
+  scope: >-
+    Proves all 18 universally quantified theorems in Challenge.lean /
+    Solution.lean (audited via #print axioms in Audit.lean) over canonical
+    Mathlib4 v4.36.0 types (Matrix, Matrix.det, Matrix.trace, crossProduct,
+    ZMod, HasDerivAt, deriv, intervalIntegral, HasSum, Real.sqrt, PSet, ZFSet).
+    The open Clay 3D smooth-data global regularity problem, unforced smooth-data
+    uniqueness, vanishing-viscosity wall detachment, and global nonlocal
+    pressure-Hessian arrest remain explicitly marked [OPEN] in the monograph.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "MorpheusNS17Challenge.strain_rayleigh_ceiling_and_extremizer"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.leray_projector_invariants_and_contraction"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.curved_navier_slip_weingarten_identity"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.so4_skew_pfaffian_det"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.constantin_fefferman_half_sin_depletion"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.okubo_weiss_matrix_trace"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.arakawa_jacobian_antisymm_energy_enstrophy"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.lei_lin_wiener_bilinear_kernel"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.lei_lin_wiener_ode_trap"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.koch_tataru_picard_contraction"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.marcinkiewicz_l32_optimal_multiplier_and_linear_majorant"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.dyadic_and_quadrupole_annular_series"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.k12_analytic_gradient_and_sharp_nine_halves"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.k12_analytic_harmonic"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.k12_sharp_global_finite_chord_21"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.k12_analytic_hessian_frob_radial_and_spectrum"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.aczel_zf_mltt_strong_collection_and_choice_hierarchy"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusNS17Challenge.aczel_zf_bounded_collection_separation_and_v1_noncollapse"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      model: "Gemini 4 Neon"
+      notes: "Authored and verified 18/18 universally quantified Mathlib4 v4.36.0 proofs."
+    - method: "autonomous"
+      model: "Morpheus-AutoProver-v0.3"
+      notes: "Cross-checked native Morpheus deterministic verifier parity."
+
+fidelity:
+  statement_alignment: "exact"
+  definition_fidelity: "exact"
+  notes: >-
+    All 18 theorem statements carry explicit non-vacuous universal parameters
+    over canonical Mathlib4 v4.36.0 definitions (Matrix, Matrix.det,
+    Matrix.trace, crossProduct, ZMod, HasDerivAt, deriv, intervalIntegral,
+    HasSum, PSet, ZFSet) with zero custom inductive encodings and modular
+    MorpheusNS17 libraries under 1,250 lines per file.
+
+review:
+  status: "reviewed"
+  notes: >-
+    Audited by Morpheus 16-gate CI, 3-kernel lake comparator (Lean 4.36.0 +
+    nanoda_bin + con-ron inside credential-stripped bwrap), and Pure Lean
+    4.36.0 Palomar & TauCeti Bot (rules L01-L24 including universal Mathlib4
+    substance and zero-ground-stub gates).
+
+alignment:
+  summary: >-
+    All 18 theorems (18/18 = 100% universally quantified) align directly with
+    canonical Mathlib4 v4.36.0 definitions and Paper #17 (hexagon:2612.01910,
+    GitHub Release v1.9.0).
+  statements:
+    - source_statement: "Theorem 1.1 (Eq. 1.5): Sharp 3D axisymmetric traceless strain Rayleigh ceiling and iff extremizer characterization"
+      lean: "MorpheusNS17Challenge.strain_rayleigh_ceiling_and_extremizer"
+      status: "exact"
+    - source_statement: "Theorem 2.1: 3D spectral Leray projector invariants and Pythagorean L^2 contraction"
+      lean: "MorpheusNS17Challenge.leray_projector_invariants_and_contraction"
+      status: "exact"
+    - source_statement: "Theorem 6.1(2) (Eq. 6.1, NEG-NS3): Curved Navier-slip Weingarten identity and S^2 swirl refutation"
+      lean: "MorpheusNS17Challenge.curved_navier_slip_weingarten_identity"
+      status: "exact"
+    - source_statement: "Section 7 (Eq. 7.1): 4D skew-symmetric so(4) Pfaffian determinant identity on Matrix.det"
+      lean: "MorpheusNS17Challenge.so4_skew_pfaffian_det"
+      status: "exact"
+    - source_statement: "Theorem 11.1 (Eq. 11.1): Sharp 3D Constantin-Fefferman (1/2) sin(phi) depletion ceiling and attainment"
+      lean: "MorpheusNS17Challenge.constantin_fefferman_half_sin_depletion"
+      status: "exact"
+    - source_statement: "Theorem 11.2(1) (Eq. 11.2): 3D Okubo-Weiss matrix trace decomposition on Matrix.trace"
+      lean: "MorpheusNS17Challenge.okubo_weiss_matrix_trace"
+      status: "exact"
+    - source_statement: "Theorem 2.2 (Eq. 2.1): Universal 2D 9-point Arakawa Jacobian antisymmetry, energy, and enstrophy conservation on (ZMod N)^2"
+      lean: "MorpheusNS17Challenge.arakawa_jacobian_antisymm_energy_enstrophy"
+      status: "exact"
+    - source_statement: "Theorem 3.1: 3D divergence-free Lei-Lin Wiener-algebra bilinear frequency kernel"
+      lean: "MorpheusNS17Challenge.lei_lin_wiener_bilinear_kernel"
+      status: "exact"
+    - source_statement: "Theorem 3.1 (Eq. 3.2): Real-calculus HasDerivAt + intervalIntegral Lei-Lin Wiener ODE regularity trap"
+      lean: "MorpheusNS17Challenge.lei_lin_wiener_ode_trap"
+      status: "exact"
+    - source_statement: "Section 3.2 (Eq. 3.3): Normalized Koch-Tataru BMO^-1 Picard contraction on [0, (2 - sqrt 2)/4]"
+      lean: "MorpheusNS17Challenge.koch_tataru_picard_contraction"
+      status: "exact"
+    - source_statement: "Theorem 5.2(2) (Eq. 5.1, NEG-NS4): Optimal theta = 1/3 Marcinkiewicz L^{3/2} multiplier 243 and 2.1 C_1 + 4.2 C_2 majorant"
+      lean: "MorpheusNS17Challenge.marcinkiewicz_l32_optimal_multiplier_and_linear_majorant"
+      status: "exact"
+    - source_statement: "Theorem 5.2(3) & Theory T3: Exact finite partial sums and infinite HasSum dyadic/quadrupole Carleman tails"
+      lean: "MorpheusNS17Challenge.dyadic_and_quadrupole_annular_series"
+      status: "exact"
+    - source_statement: "Theorem 11.2(2) (Eq. 11.3, NEG-NS2): Real multivariable deriv gradient of K_12 and sharp 9/2 ceiling"
+      lean: "MorpheusNS17Challenge.k12_analytic_gradient_and_sharp_nine_halves"
+      status: "exact"
+    - source_statement: "Theorem 11.2(2): Real second-derivative harmonicity Delta K_12 = 0 on R^3 \\ {0}"
+      lean: "MorpheusNS17Challenge.k12_analytic_harmonic"
+      status: "exact"
+    - source_statement: "Theorem 11.2(2) (Eq. 11.4, NEG-NS1): Real-MVT sharp global 3D finite-chord Hormander ceiling C_H = 21 on K_12"
+      lean: "MorpheusNS17Challenge.k12_sharp_global_finite_chord_21"
+      status: "exact"
+    - source_statement: "Theorem 11.2(2) (Eq. 11.5): Exact 3x3 real Hessian of K_12 (symmetry, zero trace, Frobenius (3/2) sqrt 218, radial 18, eigenvectors)"
+      lean: "MorpheusNS17Challenge.k12_analytic_hessian_frob_radial_and_spectrum"
+      status: "exact"
+    - source_statement: "Theorem 8.2(1a,2): Choice-free Aczel ZF MLTT Strong Collection and choice hierarchy on Mathlib4 PSet/ZFSet"
+      lean: "MorpheusNS17Challenge.aczel_zf_mltt_strong_collection_and_choice_hierarchy"
+      status: "exact"
+    - source_statement: "Theorem 8.2(1b) (NEG-NS8): Choice-free Aczel ZF Bounded Collection / Separation and V_1 notin Y non-collapse on Mathlib4 PSet/ZFSet"
+      lean: "MorpheusNS17Challenge.aczel_zf_bounded_collection_separation_and_v1_noncollapse"
+      status: "exact"
+
+acknowledgements: >-
+  Formalized in Lean 4.36.0 + Mathlib4 v4.36.0 under the Morpheus open-science
+  verification program.
