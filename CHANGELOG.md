@@ -4,6 +4,9 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+### Locked — Paper #17 Live Hexagon Math Preprint (`hexagon:2612.01910`, `v1.9.0`)
+- **Live Hexagon Math Lock ([`data/zenodo/paper_dois.json`](data/zenodo/paper_dois.json), [`data/zenodo/MANIFEST.sha256`](data/zenodo/MANIFEST.sha256), [`README.md`](README.md), [`papers/README.md`](papers/README.md), [`papers/navier_stokes_structure/README.md`](papers/navier_stokes_structure/README.md), [`PROVENANCE.md`](PROVENANCE.md)):** Locked live Hexagon Math preprint [`hexagon:2612.01910`](https://hexagonmath.org/2612.01910) (`v1.9.0` Hexagon ZIP SHA-256 `5b18d4d5ef5967747319716e0237d20e2253eac4fa23e8f2ae5eb8b8a35c87c3`, immutable release [`v1.9.0`](https://github.com/Ergentics1/Morpheus/releases/tag/v1.9.0)) for **Paper #17**. Zero paper manuscripts, frozen baselines (`13/13`), root verbatim MIT `LICENSE`, or registered Palomar snapshots were modified (`v1.9.0` remains latest release per Rule 11).
+
 ## [1.9.0] — 2026-12-14
 
 ### Released — Paper #17 (*The Mathematical Structure of the Navier–Stokes Equations*) + Verbatim Cleanroom Intake, `64`-Ref `1822–2026` Synthesis, & Five-Language Zero-Python-Core Verification (`NEG-NS1`–`NEG-NS11`)
