@@ -3,7 +3,7 @@
 **Author:** Ergentics  
 **Date:** 2026-12-14  
 **Release:** [`v1.9.0`](https://github.com/Ergentics1/Morpheus/releases/tag/v1.9.0)  
-**Hexagon Math:** Pending submission (`%PDF-1.4` and Hexagon ZIP ready)  
+**Hexagon Math:** [`hexagon:2612.01910`](https://hexagonmath.org/2612.01910) (`15` pages, `64` references, `v1.9.0` Hexagon ZIP SHA-256 `5b18d4d5ef596774...`)  
 **Zenodo Preprint DOI:** Pending (two-tier `zenodo-paper-dois.yml` entry registered)  
 **Status:** Reconciled Monograph (`v1.9.0`) for **Hexagon Math** (`%PDF-1.4`, `15` balanced pages, `64` references through `2026`, `0` warnings/overfulls, `0` waivers), pairing the verbatim Rule-5 cleanroom intake with **17/17 universally quantified zero-Choice Pure Lean 4.36.0 theorems** (zero Mathlib, zero `Classical.choice`, zero `sorryAx`) and **four independent compiled numerical planes** (Rust Edition 2024 with live $32^3$ 3D DNS, dual-compiler Freestanding C++20 with `<cfenv>` outward intervals, Pure Swift 6.4, and Pure Java 21) with zero Python in the verification core.
 
