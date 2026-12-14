@@ -459,7 +459,7 @@ jobs:
             )
           done
 
-      - name: Run Pure Lean 4.36.0 Palomar & TauCeti Bot across all 4 Mathlib4 packages (determinism + --audit-stdin)
+      - name: Run Pure Lean 4.36.0 Palomar & TauCeti Bot across all 5 Mathlib4 packages (determinism + --audit-stdin)
         run: |
           set -euo pipefail
           BOT="tests/palomar_bot_lean/.lake/build/bin/morpheus-palomar-bot"
@@ -475,6 +475,7 @@ jobs:
               ("papers/triadic_wreath_nauru/formalization", False),
               ("papers/horizon_synthesis/piece1_propulsion_hardware/formalization", True),
               ("papers/ramanujan_music_in_numbers/formalization", True),
+              ("papers/navier_stokes_structure/formalization", True),
           ]
           for rel, tauceti in pkgs:
               d = pathlib.Path(rel)
@@ -603,6 +604,12 @@ jobs:
             toml: papers/ramanujan_music_in_numbers/formalization/lakefile.toml
             manifest: papers/ramanujan_music_in_numbers/formalization/lake-manifest.json
             toolchain: papers/ramanujan_music_in_numbers/formalization/lean-toolchain
+          - slug: paper17-navier-stokes
+            pkg: papers/navier_stokes_structure/formalization
+            lean_glob: "papers/navier_stokes_structure/formalization/**/*.lean"
+            toml: papers/navier_stokes_structure/formalization/lakefile.toml
+            manifest: papers/navier_stokes_structure/formalization/lake-manifest.json
+            toolchain: papers/navier_stokes_structure/formalization/lean-toolchain
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
