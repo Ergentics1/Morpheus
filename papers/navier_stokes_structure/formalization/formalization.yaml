@@ -11,7 +11,7 @@ project:
     shadows, zero assumed punchlines, all 12 audited via #print axioms in
     Audit.lean, zero sorryAx, zero Lean.ofReduceBool) backing Morpheus Paper #17
     (Analytical, Spectral, and Foundational Structure of the Incompressible
-    Navier-Stokes Equations; hexagon:2612.01910v1; GitHub Release v1.9.1):
+    Navier-Stokes Equations; hexagon:2612.01910v1; GitHub Release v1.9.3):
     (1)-(2) real multivariable deriv/HasDerivAt calculus on K_12(x,y,z) =
     3xy/r^5 (exact gradient, sharp 9/2 ceiling NEG-NS2, and exact 3x3 real
     Hessian symmetry, zero trace, Frobenius (3/2) sqrt 218, Euler radial 18,
@@ -62,7 +62,7 @@ sources:
     relationship: "formalizes"
     note: >-
       Canonical monograph published at Hexagon Math hexagon:2612.01910v1
-      (16 pages, 64 references through 2026; GitHub Release v1.9.1; paired with
+      (16 pages, 64 references through 2026; GitHub Release v1.9.3; paired with
       five-language zero-Python-core verification in pure Lean 4, Rust, C++20,
       Swift 6.4, and Java 21).
     license: "CC-BY-4.0"

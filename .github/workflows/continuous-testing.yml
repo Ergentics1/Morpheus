@@ -718,6 +718,18 @@ jobs:
           path: papers/horizon_synthesis/piece1_propulsion_hardware/formalization/.lake/build
           key: mathlib4-build-v4.36.0-horizon-hs1-${{ hashFiles('papers/horizon_synthesis/piece1_propulsion_hardware/formalization/**/*.lean', 'papers/horizon_synthesis/piece1_propulsion_hardware/formalization/lakefile.toml', 'papers/horizon_synthesis/piece1_propulsion_hardware/formalization/lake-manifest.json', 'papers/horizon_synthesis/piece1_propulsion_hardware/formalization/lean-toolchain') }}
 
+      - name: Restore Paper 16 Mathlib4 .lake/build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: papers/ramanujan_music_in_numbers/formalization/.lake/build
+          key: mathlib4-build-v4.36.0-paper16-ramanujan-${{ hashFiles('papers/ramanujan_music_in_numbers/formalization/**/*.lean', 'papers/ramanujan_music_in_numbers/formalization/lakefile.toml', 'papers/ramanujan_music_in_numbers/formalization/lake-manifest.json', 'papers/ramanujan_music_in_numbers/formalization/lean-toolchain') }}
+
+      - name: Restore Paper 17 Mathlib4 .lake/build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: papers/navier_stokes_structure/formalization/.lake/build
+          key: mathlib4-build-v4.36.0-paper17-navier-stokes-${{ hashFiles('papers/navier_stokes_structure/formalization/**/*.lean', 'papers/navier_stokes_structure/formalization/lakefile.toml', 'papers/navier_stokes_structure/formalization/lake-manifest.json', 'papers/navier_stokes_structure/formalization/lean-toolchain') }}
+
       - name: Cache 3 companion core Lean .lake/build dirs
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -738,10 +750,14 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
           "$HOME/.elan/bin/lean" --version
 
-      - name: Run dual-language live Lean.collectAxioms & Gate F8 Anti-Vacuity (Python + Pure Rust)
+      - name: Run dual-language live Lean.collectAxioms & Gate F8 Anti-Vacuity (Python + Pure Rust, 5/5 Mathlib4 Packages)
         run: |
           set -euo pipefail
-          for pkg in papers/triadic_wreath_nauru/formalization papers/horizon_synthesis/piece1_propulsion_hardware/formalization; do
+          for pkg in \
+            papers/triadic_wreath_nauru/formalization \
+            papers/horizon_synthesis/piece1_propulsion_hardware/formalization \
+            papers/ramanujan_music_in_numbers/formalization \
+            papers/navier_stokes_structure/formalization; do
             cmp -s formalization/lake-manifest.json "$pkg/lake-manifest.json"
             mkdir -p "$pkg/.lake"
             rm -rf "$pkg/.lake/packages"

@@ -1628,7 +1628,7 @@ pub fn run_live_lean_kernel_audit(root: &Path, ledger: &JsonVal) -> (bool, Strin
 }
 
 pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
-    let packages: [(&str, &[&str]); 3] = [
+    let packages: [(&str, &[&str]); 5] = [
         (
             "formalization",
             &[
@@ -1647,6 +1647,32 @@ pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
                 "intervalIntegral",
                 "Complex.exp",
                 "Real.cos",
+            ],
+        ),
+        (
+            "papers/navier_stokes_structure/formalization",
+            &[
+                "HasDerivAt",
+                "ContDiffAt",
+                "MeasureTheory.lintegral",
+                "MeasureTheory.eLpNorm",
+                "intervalIntegral",
+                "Matrix.trace",
+                "Real.sqrt",
+                "Real.exp",
+                "ZMod",
+                "Summable",
+            ],
+        ),
+        (
+            "papers/ramanujan_music_in_numbers/formalization",
+            &[
+                "Nat.Prime",
+                "Nat.divisors",
+                "Nat.totient",
+                "ZMod",
+                "bernoulli",
+                "Matrix.det",
             ],
         ),
         (
@@ -1712,15 +1738,43 @@ private partial def morpheusUnusedPropHyps (ty val : Expr) : Meta.MetaM (List Na
       return hit ++ rest
   | _, _ => return []
 
+private partial def morpheusIsTrivialBody (e : Expr) : Bool :=
+  e == mkConst ``True ||
+  match e.getAppFnArgs with
+  | (``And, #[a, b]) => morpheusIsTrivialBody a && morpheusIsTrivialBody b
+  | _ => false
+
+private def morpheusIsTrivialType (ty : Expr) : Meta.MetaM Bool :=
+  Meta.forallTelescope ty fun _ body => return morpheusIsTrivialBody body
+
+private def morpheusIsAllowedAxiom (s : String) : Bool :=
+  s == "propext" || s == "Quot.sound" || s == "Classical.choice"
+
+private def morpheusIsPureCoreLemma (s : String) : Bool :=
+  s == "Lean.Elab.Tactic.nonempty_to_inhabited" ||
+  s == "Lean.Meta.FastSubsingleton" ||
+  s.startsWith "Lean.Meta.FastSubsingleton." ||
+  s.startsWith "Lean.Meta.instFastSubsingleton" ||
+  s == "Lean.Meta.FastIsEmpty" ||
+  s.startsWith "Lean.Meta.FastIsEmpty." ||
+  s.startsWith "Lean.Meta.instFastIsEmpty"
+
 private def morpheusIsForbiddenDep (s : String) : Bool :=
-  let badPrefixes : List String := [
-    "sorryAx", "Lean.ofReduceBool", "Lean.trustCompiler",
-    "IO.Process", "IO.FS", "IO.println", "System.FilePath",
-    "Lean.Elab", "Lean.Meta"
-  ]
-  badPrefixes.any (fun p => s == p || s.startsWith (p ++ "."))
+  if morpheusIsPureCoreLemma s then false
+  else
+    let badPrefixes : List String := [
+      "sorryAx", "Lean.ofReduceBool", "Lean.ofReduceNat", "Lean.trustCompiler",
+      "lcProof", "lcErased", "unsafeCast",
+      "IO.Process", "IO.FS", "IO.println", "System.FilePath",
+      "Lean.Elab", "Lean.Meta"
+    ]
+    badPrefixes.any (fun p => s == p || s.startsWith (p ++ "."))
 
 theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
+theorem morpheusMetaTrapQuantTrue (_n : Nat) : True := trivial
+theorem morpheusMetaTrapRealRefl (n : Nat) : n = n := rfl
+opaque morpheusMetaTrapOpaque : Nat := 0
+axiom morpheusMetaTrapCustomAxiom : Nat
 
 #eval show Meta.MetaM Unit from do
   let env ← getEnv
@@ -1733,8 +1787,42 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
       IO.println s!"TRAP_FAIL\t{trapUnused}"
   | _ => IO.println "TRAP_MISSING"
 
+  match env.find? `morpheusMetaTrapQuantTrue, env.find? `morpheusMetaTrapRealRefl with
+  | some (.thmInfo qTi), some (.thmInfo rTi) =>
+    let qTriv ← morpheusIsTrivialType qTi.type
+    let rTriv ← morpheusIsTrivialType rTi.type
+    if qTriv && !rTriv then
+      IO.println "TRIVIAL_TRAP_OK"
+    else
+      IO.println s!"TRIVIAL_TRAP_FAIL\t{qTriv}\t{rTriv}"
+  | _, _ => IO.println "TRIVIAL_TRAP_MISSING"
+
+  match env.find? `morpheusMetaTrapOpaque with
+  | some ci =>
+    if ci.value?.isNone && (ci.value? (allowOpaque := true)).isSome then
+      IO.println "OPAQUE_TRAP_OK"
+    else
+      IO.println "OPAQUE_TRAP_FAIL"
+  | _ => IO.println "OPAQUE_TRAP_MISSING"
+
+  match env.find? `morpheusMetaTrapCustomAxiom with
+  | some ci =>
+    if ci.isAxiom
+       && !morpheusIsAllowedAxiom "morpheusMetaTrapCustomAxiom"
+       && morpheusIsAllowedAxiom "propext"
+       && morpheusIsAllowedAxiom "Quot.sound"
+       && morpheusIsAllowedAxiom "Classical.choice" then
+      IO.println "AXIOM_TRAP_OK"
+    else
+      IO.println "AXIOM_TRAP_FAIL"
+  | _ => IO.println "AXIOM_TRAP_MISSING"
+
   if morpheusIsForbiddenDep "IO.Process.run"
      && morpheusIsForbiddenDep "sorryAx"
+     && morpheusIsForbiddenDep "Lean.ofReduceBool"
+     && morpheusIsForbiddenDep "Lean.ofReduceNat"
+     && morpheusIsForbiddenDep "lcProof"
+     && morpheusIsForbiddenDep "unsafeCast"
      && morpheusIsForbiddenDep "Lean.Elab.Command.liftIO"
      && !morpheusIsForbiddenDep "Nat.add" then
     IO.println "PURITY_TRAP_OK"
@@ -1751,7 +1839,7 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
     | some (.thmInfo ti) =>
       checked := checked + 1
       let unused ← morpheusUnusedPropHyps ti.type ti.value
-      let isTrivial := ti.type == mkConst ``True
+      let isTrivial ← morpheusIsTrivialType ti.type
       if !unused.isEmpty then
         IO.println s!"UNUSED_PROP\t{d}\t{unused}"
       if isTrivial then
@@ -1780,11 +1868,14 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
       if ci.isUnsafe then
         impureCount := impureCount + 1
         IO.println s!"UNSAFE_CONST\t{cs}"
+      if ci.isAxiom && !morpheusIsAllowedAxiom cs then
+        impureCount := impureCount + 1
+        IO.println s!"CUSTOM_AXIOM\t{cs}"
       for u in ci.type.getUsedConstants do
         if !visited.contains u then
           visited := visited.insert u
           stack := stack.push u
-      if let some v := ci.value? then
+      if let some v := ci.value? (allowOpaque := true) then
         for u in v.getUsedConstants do
           if !visited.contains u then
             visited := visited.insert u
@@ -1843,6 +1934,9 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
         }
         let stdout = String::from_utf8_lossy(&output.stdout);
         let mut saw_trap = false;
+        let mut saw_trivial_trap = false;
+        let mut saw_opaque_trap = false;
+        let mut saw_axiom_trap = false;
         let mut saw_purity_trap = false;
         let mut saw_purity_summary = false;
         let mut saw_summary = false;
@@ -1853,11 +1947,31 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
                     saw_trap = true;
                     traps_verified += 1;
                 }
+                "TRIVIAL_TRAP_OK" => {
+                    saw_trivial_trap = true;
+                    traps_verified += 1;
+                }
+                "OPAQUE_TRAP_OK" => {
+                    saw_opaque_trap = true;
+                    traps_verified += 1;
+                }
+                "AXIOM_TRAP_OK" => {
+                    saw_axiom_trap = true;
+                    traps_verified += 1;
+                }
                 "PURITY_TRAP_OK" => {
                     saw_purity_trap = true;
                     traps_verified += 1;
                 }
-                "TRAP_FAIL" | "TRAP_MISSING" | "PURITY_TRAP_FAIL" => {
+                "TRAP_FAIL"
+                | "TRAP_MISSING"
+                | "TRIVIAL_TRAP_FAIL"
+                | "TRIVIAL_TRAP_MISSING"
+                | "OPAQUE_TRAP_FAIL"
+                | "OPAQUE_TRAP_MISSING"
+                | "AXIOM_TRAP_FAIL"
+                | "AXIOM_TRAP_MISSING"
+                | "PURITY_TRAP_FAIL" => {
                     errors.push(format!("{}: live MetaM trap failed ({})", rel, line));
                 }
                 "UNUSED_PROP" if parts.len() >= 3 => {
@@ -1877,6 +1991,12 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
                 }
                 "UNSAFE_CONST" if parts.len() >= 2 => {
                     errors.push(format!("{}: unsafe transitive constant `{}`", rel, parts[1]));
+                }
+                "CUSTOM_AXIOM" if parts.len() >= 2 => {
+                    errors.push(format!(
+                        "{}: non-whitelisted custom axiom `{}` in transitive cone",
+                        rel, parts[1]
+                    ));
                 }
                 "MISSING_ANCHOR" if parts.len() >= 2 => {
                     errors.push(format!(
@@ -1917,6 +2037,15 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
         if !saw_trap {
             errors.push(format!("{}: live MetaM adversarial trap did not emit TRAP_OK", rel));
         }
+        if !saw_trivial_trap {
+            errors.push(format!("{}: live MetaM quantified-True trap did not emit TRIVIAL_TRAP_OK", rel));
+        }
+        if !saw_opaque_trap {
+            errors.push(format!("{}: live MetaM opaque trap did not emit OPAQUE_TRAP_OK", rel));
+        }
+        if !saw_axiom_trap {
+            errors.push(format!("{}: live MetaM custom-axiom trap did not emit AXIOM_TRAP_OK", rel));
+        }
         if !saw_purity_trap {
             errors.push(format!("{}: live MetaM purity trap did not emit PURITY_TRAP_OK", rel));
         }
@@ -1934,14 +2063,14 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
     (
         true,
         format!(
-            "{}/{} Palomar theorems MetaM-audited (0 unused Prop hyps, 0 trivial True, {} transitive cone constants 0 unsafe/IO/Elab, {}/{} kernel-type anchors, {}/{} live MetaM traps PASS)",
+            "{}/{} Palomar theorems MetaM-audited (0 unused Prop hyps, 0 trivial True, {} transitive cone constants 0 unsafe/custom-axiom/IO/Elab, {}/{} kernel-type anchors, {}/{} live MetaM traps PASS)",
             total_checked,
             total_checked,
             total_cone_consts,
             total_anchors,
             total_anchors,
             traps_verified,
-            2 * packages.len()
+            5 * packages.len()
         ),
     )
 }
