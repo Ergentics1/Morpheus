@@ -149,6 +149,8 @@ jobs:
           cargo run --release --manifest-path papers/complete_deg8_nauru_closure/rust/Cargo.toml | tee /tmp/pc8_rust.out
           echo "=== cargo run --release (Paper #16 Ramanujan Music in Numbers 7 core suites) ==="
           cargo run --release --manifest-path papers/ramanujan_music_in_numbers/rust/Cargo.toml | tee /tmp/p16_rust.out
+          echo "=== cargo run --release (Paper #17 Navier-Stokes Structure 8 gates + live 32^3 DNS) ==="
+          cargo run --release --manifest-path papers/navier_stokes_structure/rust/Cargo.toml | tee /tmp/p17_rust.out
           echo "=== cargo run --release (Deg8Closure 6 core suites) ==="
           cargo run --release --manifest-path reconciliation/deg8_imprimitive_solvable_closure/rust/Cargo.toml | tee /tmp/d8_rust.out
           echo "=== cargo run --release (CI-12 Universal Lexicon 6 gates) ==="
@@ -218,6 +220,7 @@ jobs:
             "em:papers/euler_mascheroni_frontier/cpp/fenv_oracle.cpp" \
             "pc8:papers/complete_deg8_nauru_closure/cpp/fenv_oracle.cpp" \
             "p16:papers/ramanujan_music_in_numbers/cpp/fenv_oracle.cpp" \
+            "p17:papers/navier_stokes_structure/cpp/fenv_oracle.cpp" \
             "d8:reconciliation/deg8_imprimitive_solvable_closure/cpp/fenv_oracle.cpp" \
             "corr:tests/correspondence_cpp/correspondence_fenv.cpp" \
             "safety:tests/safety_cpp/safety_oracle.cpp" \
@@ -241,25 +244,30 @@ jobs:
             diff -u "/tmp/${name}_gxx.out" "/tmp/${name}_ubsan.out"
           done
 
-          echo "=== CI-15/CI-16 Pure Java 21 / Apache Maven JVM (StrictMath + BigInteger, Zero-Dep) ==="
-          rm -rf /tmp/morpheus-java-build /tmp/corr_java.out
+          echo "=== CI-15/CI-16 & Paper #17 Pure Java 21 / Apache Maven JVM (StrictMath + BigInteger, Zero-Dep) ==="
+          rm -rf /tmp/morpheus-java-build /tmp/corr_java.out /tmp/p17_java.out
           mkdir -p /tmp/morpheus-java-build
           javac --release 21 -Xlint:all -Werror -d /tmp/morpheus-java-build \
             tests/correspondence_java/src/main/java/com/ergentics/morpheus/CorrespondenceVerify.java \
-            tests/ramanujan_bot_java/src/main/java/com/ergentics/morpheus/RamanujanBotTrainer.java
+            tests/ramanujan_bot_java/src/main/java/com/ergentics/morpheus/RamanujanBotTrainer.java \
+            papers/navier_stokes_structure/java/src/main/java/com/ergentics/morpheus/NavierStokesVerify.java
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.CorrespondenceVerify | tee /tmp/corr_java.out
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.RamanujanBotTrainer | tee /tmp/ramanujan_java.out
+          java -cp /tmp/morpheus-java-build com.ergentics.morpheus.NavierStokesVerify | tee /tmp/p17_java.out
 
-          rm -f /tmp/corr_swift.out /tmp/corr_swift /tmp/core_thesis_swift
+          rm -f /tmp/corr_swift.out /tmp/corr_swift /tmp/core_thesis_swift /tmp/p17_swift.out /tmp/p17_swift
           if command -v swiftc >/dev/null 2>&1; then
-            echo "=== CI-15/CI-16 Pure Swift Strict Memory Safety (SE-0458, -warnings-as-errors) & Core Thesis Bot ==="
+            echo "=== CI-15/CI-16 & Paper #17 Pure Swift Strict Memory Safety (SE-0458, -warnings-as-errors) & Core Thesis Bot ==="
             swiftc -O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety \
               tests/correspondence_swift/correspondence_verify.swift -o /tmp/corr_swift
             /tmp/corr_swift | tee /tmp/corr_swift.out
             swiftc -O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety \
+              papers/navier_stokes_structure/swift/navier_stokes_verify.swift -o /tmp/p17_swift
+            /tmp/p17_swift | tee /tmp/p17_swift.out
+            swiftc -O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety \
               tests/core_thesis_bot_swift/core_thesis_bot.swift -o /tmp/core_thesis_swift
             /tmp/core_thesis_swift --self-test --audit-repo
-            rm -f /tmp/core_thesis_swift
+            rm -f /tmp/core_thesis_swift /tmp/p17_swift
             swiftc -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety -typecheck \
               swiftpp/Sources/ErgenticsSwift/*.swift
           fi
@@ -299,6 +307,9 @@ jobs:
               ("PC-VIII", "papers/complete_deg8_nauru_closure/data/complete_deg8_calibration.json",
                ("gates", "P1_keyed_rcts_and_seams", "seam_xor_hex", "seam_fnv1a64_hex"),
                "/tmp/pc8_rust.out", "/tmp/pc8_gxx.out"),
+              ("Paper #17", "papers/navier_stokes_structure/data/navier_stokes_calibration.json",
+               ("gates", "P1_keyed_rcts_and_seams", "seam_xor_hex", "seam_fnv1a64_hex"),
+               "/tmp/p17_rust.out", "/tmp/p17_gxx.out"),
               ("Deg8Closure", "reconciliation/deg8_imprimitive_solvable_closure/data/deg8_closure_calibration.json",
                ("gates", "P1_keyed_rcts_and_seams", "seam_xor_hex", "seam_fnv1a64_hex"),
                "/tmp/d8_rust.out", "/tmp/d8_gxx.out"),
@@ -313,6 +324,17 @@ jobs:
               cx, cf = extract_digests(cpp_out)
               assert (px, pf) == (rx, rf) == (cx, cf), f"{label} seam mismatch: py={(px,pf)} rust={(rx,rf)} cpp={(cx,cf)}"
               print(f"  [PASS] {label} live 3-plane SplitMix64 seam exact: xor={px} fnv={pf}")
+
+          p17_jx, p17_jf = extract_digests("/tmp/p17_java.out")
+          p17_rx, p17_rf = extract_digests("/tmp/p17_rust.out")
+          assert (p17_jx, p17_jf) == (p17_rx, p17_rf), f"Paper #17 Java seam mismatch: java={(p17_jx, p17_jf)} vs rust={(p17_rx, p17_rf)}"
+          p17_planes = "Rust <-> C++20(g++ & clang++ FENV) <-> Java 21(StrictMath+BigInteger)"
+          p17_sw = pathlib.Path("/tmp/p17_swift.out")
+          if p17_sw.is_file():
+              p17_sx, p17_sf = extract_digests(p17_sw)
+              assert (p17_sx, p17_sf) == (p17_rx, p17_rf), f"Paper #17 Swift seam mismatch: swift={(p17_sx, p17_sf)} vs rust={(p17_rx, p17_rf)}"
+              p17_planes += " <-> Swift 6.4"
+          print(f"  [PASS] Paper #17 live {p17_planes} SplitMix64 seam exact: xor={p17_rx} fnv={p17_rf}")
 
           lx, lf = extract_digests("/tmp/lex_rust.out")
           assert (lx, lf) == ("0x9f615b24f0dfd1d2", "0x0345e6803850197e"), f"Lexicon seam mismatch: {(lx, lf)}"
@@ -365,7 +387,7 @@ jobs:
           PY
 
           rm -rf /tmp/ergentics-cxx-gxx /tmp/ergentics-cxx-clang /tmp/ergentics-cxx-ubsan /tmp/morpheus-java-build \
-            /tmp/hs1_* /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/d8_* \
+            /tmp/hs1_* /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/p16_* /tmp/p17_* /tmp/d8_* \
             /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_* /tmp/safe_rust.out /tmp/lattice_rust.out /tmp/safety_*
 
   lean-formal-oracles:
@@ -406,6 +428,7 @@ jobs:
             "papers/even_primitive_octic_closure/lean:even-primitive-octic-lean"
             "papers/euler_mascheroni_frontier/lean:euler-mascheroni-lean"
             "papers/complete_deg8_nauru_closure/lean:complete-deg8-lean"
+            "papers/navier_stokes_structure/lean:navier-stokes-lean"
             "reconciliation/deg8_imprimitive_solvable_closure/lean:deg8-closure-lean"
             "papers/wp030_shape_propulsion/lean:wp030-lean"
             "papers/wp031_3d_j2_hil/lean:wp031-lean"
@@ -426,6 +449,10 @@ jobs:
               lake build 2>&1 | tee /tmp/lean_build.log
               if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/lean_build.log; then
                 echo "::error::Forbidden axiom detected during lake build of $dir"
+                exit 1
+              fi
+              if [[ "$dir" == "papers/navier_stokes_structure/lean" ]] && grep -E "Classical\.choice" /tmp/lean_build.log; then
+                echo "::error::Classical.choice detected in choice-free Paper #17 Lean oracle"
                 exit 1
               fi
               ".lake/build/bin/$bin"

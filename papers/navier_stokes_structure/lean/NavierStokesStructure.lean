@@ -1,0 +1,26 @@
+module
+
+public import NavierStokesStructure.PolyRing
+public import NavierStokesStructure.CoreTheorems
+public import NavierStokesStructure.AczelZF
+
+@[expose] public section
+
+-- 17 explicit #print axioms kernel audits (ZERO Classical.choice, ZERO sorryAx, ZERO Lean.ofReduceBool)
+#print axioms NavierStokesStructure.PolyExpr.eq_of_norm_eq
+#print axioms NavierStokesStructure.ns_strain_axisymmetric_sharp_bound
+#print axioms NavierStokesStructure.ns_leray_cleared_denom_invariants
+#print axioms NavierStokesStructure.ns_twosum_exact_algebraic_identity
+#print axioms NavierStokesStructure.ns_marcinkiewicz_theta_third_optimal
+#print axioms NavierStokesStructure.ns_marcinkiewicz_l32_sound_linear_bound_and_refutation
+#print axioms NavierStokesStructure.ns_dyadic_geometric_tail_and_shells
+#print axioms NavierStokesStructure.ns_so4_pfaffian_determinant_identity
+#print axioms NavierStokesStructure.ns_cf_3d_half_sin_ceiling_and_attainment
+#print axioms NavierStokesStructure.ns_okubo_weiss_3x3_matrix_trace_identity
+#print axioms NavierStokesStructure.ns_k12_harmonic_cleared_denom
+#print axioms NavierStokesStructure.ns_k12_sharp_nine_halves_gradient_and_attainment
+#print axioms NavierStokesStructure.ns_k12_sharp_finite_chord_21_and_attainment
+#print axioms NavierStokesStructure.ns_k12_hessian_frob_sos_and_attainment
+#print axioms NavierStokesStructure.ns_k12_hessian_radial_18_and_spectrum
+#print axioms NavierStokesStructure.ns_aczel_mltt_strong_collection_and_choice_hierarchy
+#print axioms NavierStokesStructure.ns_aczel_bounded_collection_separation_and_v1_noncollapse
