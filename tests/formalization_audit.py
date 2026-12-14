@@ -502,6 +502,26 @@ PALOMAR_KERNEL_ANCHORS: Dict[str, List[str]] = {
         "Complex.exp",
         "Real.cos",
     ],
+    "papers/ramanujan_music_in_numbers/formalization": [
+        "Nat.Prime",
+        "Nat.divisors",
+        "Nat.totient",
+        "ZMod",
+        "bernoulli",
+        "Matrix.det",
+    ],
+    "papers/navier_stokes_structure/formalization": [
+        "HasDerivAt",
+        "ContDiffAt",
+        "MeasureTheory.lintegral",
+        "MeasureTheory.eLpNorm",
+        "intervalIntegral",
+        "Matrix.trace",
+        "Real.sqrt",
+        "Real.exp",
+        "ZMod",
+        "Summable",
+    ],
 }
 
 

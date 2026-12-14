@@ -620,8 +620,16 @@ def diagnose_bundles(slug_filter: Optional[str] = None) -> Tuple[bool, str]:
                     ["bibtex", stem],
                     ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{stem}.tex"],
                     ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{stem}.tex"],
+                    ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{stem}.tex"],
                 ):
-                    p = subprocess.run(cmd, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                    p = subprocess.run(
+                        cmd,
+                        cwd=work,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT,
+                        encoding="utf-8",
+                        errors="replace",
+                    )
                     if p.returncode != 0:
                         rc = p.returncode
                         break
@@ -773,6 +781,7 @@ def run_compile_check() -> Tuple[bool, str]:
             steps = [
                 ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{stem}.tex"],
                 ["bibtex", stem],
+                ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{stem}.tex"],
                 ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{stem}.tex"],
                 ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{stem}.tex"],
             ]
