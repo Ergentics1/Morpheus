@@ -167,7 +167,7 @@ jobs:
           cargo run --release --manifest-path tests/intake_bot_rust/Cargo.toml -- --self-test --audit-all | tee /tmp/intake_bot_rust.out
           cargo test --release --manifest-path tests/bot_health_rust/Cargo.toml
           cargo run --release --manifest-path tests/bot_health_rust/Cargo.toml -- --self-test --measure | tee /tmp/bot_health_rust.out
-          echo "=== cargo run --release (Apache-2.0 Morpheus Proof Language & Morpheus-AutoProver-v0.3: 16/16 traps + 5 proof modules + 5 external benchmark suites = 181 proofs) ==="
+          echo "=== cargo run --release (Apache-2.0 Morpheus Proof Language & Morpheus-AutoProver-v0.3: 28/28 traps + 6 proof modules + 5 external benchmark suites) ==="
           cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-lean /tmp/morpheus-lean --emit-tauceti /tmp/morpheus-tauceti
           rm -rf /tmp/morpheus-lean /tmp/morpheus-tauceti
           echo "=== cargo run --release (Apache-2.0 Morpheus Proof OS: CI Lattice + ELF64 Floor + Strict HS-I Attestation + Zero-Copy Benchmark) ==="
@@ -225,7 +225,8 @@ jobs:
             "corr:tests/correspondence_cpp/correspondence_fenv.cpp" \
             "safety:tests/safety_cpp/safety_oracle.cpp" \
             "relbot:tests/release_bot_cpp/release_bot.cpp" \
-            "integrity:tests/integrity_cpp/integrity_oracle.cpp"; do
+            "integrity:tests/integrity_cpp/integrity_oracle.cpp" \
+            "proofsnd:tests/proof_soundness_cpp/proof_soundness_oracle.cpp"; do
             name="${spec%%:*}"
             src="${spec#*:}"
             echo "=== ${name} Freestanding C++20 Zero-Heap Oracle (g++ & clang++ & ELF64 & live ASan+UBSan) ==="

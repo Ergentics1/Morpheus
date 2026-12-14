@@ -64,8 +64,12 @@ ALLOWED_AXIOMS = {"propext", "Quot.sound", "Classical.choice"}
 ALLOWED_CHALLENGE_IMPORT_PREFIXES = ("Mathlib", "Std", "Lean", "Init", "Batteries", "Aesop", "Qq")
 ALLOWED_SOURCE_RELATIONSHIPS = {"formalizes", "adapts", "independently-proves", "background", "other"}
 ALLOWED_AUTOMATION_METHODS = {"manual", "copilot", "agent", "autonomous", "other"}
-FORBIDDEN_SOLUTION_TOKENS = re.compile(r"\b(sorry|admit|native_decide|unsafe|axiom)\b")
-FORBIDDEN_CHALLENGE_TOKENS = re.compile(r"\b(admit|native_decide|unsafe|axiom)\b")
+FORBIDDEN_SOLUTION_TOKENS = re.compile(
+    r"\b(sorry|sorryAx|admit|native_decide|unsafe|axiom|implemented_by|skipKernelTC|trustCompiler|lcProof|unsafeCast)\b"
+)
+FORBIDDEN_CHALLENGE_TOKENS = re.compile(
+    r"\b(sorryAx|admit|native_decide|unsafe|axiom|implemented_by|skipKernelTC|trustCompiler|lcProof|unsafeCast)\b"
+)
 TEMPLATE_SENTINEL = re.compile(r"^TEMPLATE(?::|$)")
 MSC2020_RX = re.compile(r"^[0-9]{2}[A-Z][0-9]{2}$")
 ARXIV_CAT_RX = re.compile(r"^[a-z\-]+(\.[A-Za-z\-]+)?$")

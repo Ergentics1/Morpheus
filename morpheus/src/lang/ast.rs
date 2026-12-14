@@ -84,7 +84,7 @@ impl Domain {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Expr {
     IntLit(BigInt),
     Var(String),
@@ -102,7 +102,7 @@ pub enum Expr {
     },
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PropExpr {
     Rel(RelOp, Expr, Expr),
     Dvd(Expr, Expr),

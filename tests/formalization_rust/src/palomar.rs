@@ -266,7 +266,22 @@ pub fn check_challenge_text(
             ));
         }
     }
-    for tok in find_forbidden_tokens(&code, &["admit", "native_decide", "unsafe", "axiom"], false) {
+    for tok in find_forbidden_tokens(
+        &code,
+        &[
+            "admit",
+            "native_decide",
+            "unsafe",
+            "axiom",
+            "implemented_by",
+            "skipKernelTC",
+            "sorryAx",
+            "trustCompiler",
+            "lcProof",
+            "unsafeCast",
+        ],
+        false,
+    ) {
         errors.push(format!("{}: forbidden token `{}`", label, tok));
     }
     let decls = extract_lean_declarations(text);
@@ -296,7 +311,19 @@ pub fn check_solution_text(
     let code = strip_lean_comments_preserve_newlines(text);
     for tok in find_forbidden_tokens(
         &code,
-        &["sorry", "admit", "native_decide", "unsafe", "axiom"],
+        &[
+            "sorry",
+            "sorryAx",
+            "admit",
+            "native_decide",
+            "unsafe",
+            "axiom",
+            "implemented_by",
+            "skipKernelTC",
+            "trustCompiler",
+            "lcProof",
+            "unsafeCast",
+        ],
         false,
     ) {
         errors.push(format!("{}: forbidden token `{}`", label, tok));

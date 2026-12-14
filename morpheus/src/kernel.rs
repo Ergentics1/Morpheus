@@ -1,6 +1,6 @@
 //! Small trusted LCF-style proof kernel for Morpheus (.mph),
 //! deterministic SplitMix64 + FNV-1a64 + FIPS 180-4 SHA-256 receipts,
-//! and 16/16 adversarial negative control traps.
+//! and 28/28 adversarial negative control & white-box forgery traps.
 
 use crate::agent::{FIRST_PARTY_PROVER_MODEL, is_allowed_model, synthesize_plan};
 use crate::lang::{
@@ -12,7 +12,7 @@ use crate::prover::AutoPlan;
 use crate::prover::farkas::FarkasCert;
 use crate::prover::induction::{ModDivCert, SumInductionCert, SumInductionKind, analyze_mod_expr, eval_expr_mod, pow_mod_bigint};
 use crate::prover::number_theory::{BezoutCert, IrrationalSqrtCert};
-use crate::prover::sos::{SosCert, SosCertKind, SosTerm, lower_poly_hyp_or_goal};
+use crate::prover::sos::{SosCert, SosCertKind, SosStrategy, SosTerm, lower_poly_hyp_or_goal};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -396,7 +396,7 @@ fn check_iv_rel(op: RelOp, lhs: &Interval, rhs: &Interval) -> bool {
     }
 }
 
-fn verify_prop(
+pub fn verify_prop(
     name: &str,
     prop: &PropExpr,
     tactic: Tactic,
@@ -803,6 +803,15 @@ fn verify_prop(
     }
 }
 
+fn has_distinct_vars(vars: &[String]) -> bool {
+    for i in 0..vars.len() {
+        if vars[i + 1..].iter().any(|v| v == &vars[i]) {
+            return false;
+        }
+    }
+    true
+}
+
 fn eval_ground_prop_at(prop: &PropExpr, env: &Env) -> Result<bool, String> {
     match prop {
         PropExpr::Rel(op, l, r) => {
@@ -820,6 +829,9 @@ fn eval_ground_prop_at(prop: &PropExpr, env: &Env) -> Result<bool, String> {
             let a = eval_expr(a_e, env)?.as_int()?;
             let b = eval_expr(b_e, env)?.as_int()?;
             let m = eval_expr(m_e, env)?.as_int()?;
+            if !m.is_pos() {
+                return Err(format!("congruence modulus {m} must be positive"));
+            }
             let (_, rem) = a.sub(&b).div_rem(&m)?;
             Ok(rem.is_zero())
         }
@@ -863,8 +875,72 @@ fn verify_sos_terms_sum(
     Ok(acc)
 }
 
+/// Kernel-local exact interval evaluator matching `sqrt_iv` refinement up to `min_iters`.
+fn kernel_eval_with_sqrt_iters(expr: &Expr, env: &Env, min_iters: usize) -> Result<Value, String> {
+    if min_iters > 16 {
+        return Err(format!("kernel rejected excessive adaptive sqrt_iv iterations ({min_iters} > 16)"));
+    }
+    match expr {
+        Expr::Call(name, args) if name == "sqrt_iv" && args.len() == 2 => {
+            let x = kernel_eval_with_sqrt_iters(&args[0], env, min_iters)?.as_rat()?;
+            let orig = kernel_eval_with_sqrt_iters(&args[1], env, min_iters)?
+                .as_int()?
+                .to_usize()
+                .ok_or_else(|| "sqrt_iv iters must be non-negative".to_string())?;
+            Ok(Value::Iv(Interval::sqrt_bounds(&x, orig.max(min_iters))?))
+        }
+        Expr::Neg(inner) => match kernel_eval_with_sqrt_iters(inner, env, min_iters)? {
+            Value::Iv(iv) => Ok(Value::Iv(iv.neg())),
+            Value::Rat(r) => Ok(Value::Rat(r.neg())),
+            Value::Int(n) => Ok(Value::Int(n.neg())),
+            other => Err(format!("cannot negate {other}")),
+        },
+        Expr::Bin(op, l, r) => {
+            let lv = kernel_eval_with_sqrt_iters(l, env, min_iters)?;
+            let rv = kernel_eval_with_sqrt_iters(r, env, min_iters)?;
+            if matches!(lv, Value::Iv(_)) || matches!(rv, Value::Iv(_)) {
+                let a = lv.as_iv()?;
+                let b = rv.as_iv()?;
+                return match op {
+                    BinOp::Add => Ok(Value::Iv(a.add(&b))),
+                    BinOp::Sub => Ok(Value::Iv(a.sub(&b))),
+                    BinOp::Mul => Ok(Value::Iv(a.mul(&b))),
+                    BinOp::Div => Ok(Value::Iv(a.div(&b)?)),
+                    _ => Err("unsupported interval op".to_string()),
+                };
+            }
+            eval_expr(expr, env)
+        }
+        _ => eval_expr(expr, env),
+    }
+}
+
+/// Kernel-local extractor for `sum(k, lo, hi, body)` or `scale * sum(k, lo, hi, body)`.
+fn kernel_extract_scaled_sum<'a>(
+    expr: &'a Expr,
+    env: &Env,
+) -> Option<(BigRat, &'a str, &'a Expr, &'a Expr, &'a Expr)> {
+    match expr {
+        Expr::Sum { var, lo, hi, body } => Some((BigRat::one(), var.as_str(), lo, hi, body)),
+        Expr::Bin(BinOp::Mul, lhs, rhs) => {
+            if let Expr::Sum { var, lo, hi, body } = rhs.as_ref() {
+                if let Ok(c) = eval_expr(lhs, env).and_then(|v| v.as_rat()) {
+                    return Some((c, var.as_str(), lo, hi, body));
+                }
+            }
+            if let Expr::Sum { var, lo, hi, body } = lhs.as_ref() {
+                if let Ok(c) = eval_expr(rhs, env).and_then(|v| v.as_rat()) {
+                    return Some((c, var.as_str(), lo, hi, body));
+                }
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
 /// Small trusted LCF verifier checking every untrusted `AutoPlan` certificate from scratch.
-fn verify_auto_plan(
+pub fn verify_auto_plan(
     name: &str,
     prop: &PropExpr,
     plan: AutoPlan,
@@ -885,24 +961,48 @@ fn verify_auto_plan(
             rhs,
             iters_used,
         } => {
-            // Re-verify the exact sqrt witnesses inside `lhs` and `rhs` and exact interval separation!
-            if let Some(x) = lhs.sqrt_witness() {
-                if lhs.lo().is_neg() || lhs.lo().mul(lhs.lo()) > *x || lhs.hi().mul(lhs.hi()) < *x {
+            // Re-link certificate directly to `prop` and re-evaluate both sides independently!
+            let PropExpr::Rel(p_op, lhs_e, rhs_e) = prop else {
+                return Err(format!(
+                    "{name}: kernel rejected adaptive interval on non-relational proposition"
+                ));
+            };
+            let eff_op = if refuted { negate_rel(*p_op) } else { *p_op };
+            if op != eff_op {
+                return Err(format!(
+                    "{name}: kernel rejected adaptive interval operator mismatch ({} != {})",
+                    op.as_str(),
+                    eff_op.as_str()
+                ));
+            }
+            let k_lhs = kernel_eval_with_sqrt_iters(lhs_e, env, iters_used)?.as_iv()?;
+            let k_rhs = kernel_eval_with_sqrt_iters(rhs_e, env, iters_used)?.as_iv()?;
+            if k_lhs != lhs || k_rhs != rhs {
+                return Err(format!(
+                    "{name}: kernel rejected forged adaptive interval endpoints"
+                ));
+            }
+            if let Some(x) = k_lhs.sqrt_witness() {
+                if k_lhs.lo().is_neg() || k_lhs.lo().mul(k_lhs.lo()) > *x || k_lhs.hi().mul(k_lhs.hi()) < *x {
                     return Err(format!("{name}: kernel rejected invalid sqrt_iv LHS bracket"));
                 }
             }
-            if let Some(x) = rhs.sqrt_witness() {
-                if rhs.lo().is_neg() || rhs.lo().mul(rhs.lo()) > *x || rhs.hi().mul(rhs.hi()) < *x {
+            if let Some(x) = k_rhs.sqrt_witness() {
+                if k_rhs.lo().is_neg() || k_rhs.lo().mul(k_rhs.lo()) > *x || k_rhs.hi().mul(k_rhs.hi()) < *x {
                     return Err(format!("{name}: kernel rejected invalid sqrt_iv RHS bracket"));
                 }
             }
-            if !check_iv_rel(op, &lhs, &rhs) {
+            if !check_iv_rel(eff_op, &k_lhs, &k_rhs) {
                 return Err(format!("{name}: kernel rejected adaptive interval relation"));
             }
-            let summary = format!("{lhs} {} {rhs} (adaptive iters={iters_used})", op.as_str());
+            let summary = format!("{k_lhs} {} {k_rhs} (adaptive iters={iters_used})", eff_op.as_str());
             Ok((
                 Tactic::IntervalBound,
-                ProofWitness::IntervalBound { op, lhs, rhs },
+                ProofWitness::IntervalBound {
+                    op: eff_op,
+                    lhs: k_lhs,
+                    rhs: k_rhs,
+                },
                 summary,
             ))
         }
@@ -917,15 +1017,15 @@ fn verify_auto_plan(
             }
             let PropExpr::Forall {
                 vars: pvars,
+                domain: pdomain,
                 hyps,
                 body,
-                ..
             } = prop
             else {
                 return Err(format!("{name}: poly_identity requires forall"));
             };
-            if !hyps.is_empty() || *pvars != vars {
-                return Err(format!("{name}: poly_identity signature mismatch"));
+            if !hyps.is_empty() || *pvars != vars || *pdomain != domain || !has_distinct_vars(pvars) {
+                return Err(format!("{name}: poly_identity signature/domain mismatch"));
             }
             let PropExpr::Rel(RelOp::Eq, lhs_e, rhs_e) = body.as_ref() else {
                 return Err(format!("{name}: poly_identity requires '=='"));
@@ -966,15 +1066,15 @@ fn verify_auto_plan(
             }
             let PropExpr::Forall {
                 vars: pvars,
+                domain: pdomain,
                 hyps: phyps,
                 body,
-                ..
             } = prop
             else {
                 return Err(format!("{name}: sos_cert requires forall"));
             };
-            if *pvars != vars {
-                return Err(format!("{name}: sos_cert variable mismatch"));
+            if *pvars != vars || *pdomain != domain || !has_distinct_vars(pvars) {
+                return Err(format!("{name}: sos_cert variable or domain mismatch"));
             }
             let mut k_hyps = Vec::with_capacity(phyps.len());
             for h in phyps {
@@ -1026,7 +1126,7 @@ fn verify_auto_plan(
                     for (v, opt_h) in nonneg_hyp_indices.iter().enumerate() {
                         match opt_h {
                             None => {
-                                if domain != Domain::Nat {
+                                if *pdomain != Domain::Nat {
                                     return Err(format!("{name}: missing nonneg hyp for var {v}"));
                                 }
                             }
@@ -1151,21 +1251,21 @@ fn verify_auto_plan(
             }
             let PropExpr::Forall {
                 vars: pvars,
+                domain: pdomain,
                 hyps: phyps,
                 body,
-                ..
             } = prop
             else {
                 return Err(format!("{name}: farkas_linear requires forall"));
             };
-            if *pvars != vars {
-                return Err(format!("{name}: farkas_linear variable mismatch"));
+            if *pvars != vars || *pdomain != domain || !has_distinct_vars(pvars) {
+                return Err(format!("{name}: farkas_linear variable or domain mismatch"));
             }
             let mut k_hyps = Vec::with_capacity(phyps.len() + vars.len());
             for h in phyps {
                 k_hyps.push(lower_poly_hyp_or_goal(h, &vars, env)?);
             }
-            if domain == Domain::Nat {
+            if *pdomain == Domain::Nat {
                 for v in 0..vars.len() {
                     k_hyps.push((MPoly::var(vars.len(), v)?, false, false));
                 }
@@ -1226,38 +1326,120 @@ fn verify_auto_plan(
             if refuted {
                 return Err(format!("{name}: sum_induction cannot certify refute"));
             }
-            // Independent kernel check of base case & inductive step!
+            // Re-link certificate directly to `prop` (`forall n : Nat, scale * sum(k, lo, n, body) == rhs`)!
+            let PropExpr::Forall {
+                vars: pvars,
+                domain: pdomain,
+                hyps: phyps,
+                body,
+            } = prop
+            else {
+                return Err(format!("{name}: sum_induction requires forall"));
+            };
+            if *pdomain != Domain::Nat || !phyps.is_empty() || pvars.len() != 1 || pvars[0] != cert.var_name {
+                return Err(format!("{name}: kernel rejected sum_induction domain/signature mismatch"));
+            }
+            let PropExpr::Rel(RelOp::Eq, lhs_e, rhs_e) = body.as_ref() else {
+                return Err(format!("{name}: kernel rejected sum_induction non-equality body"));
+            };
+            let (k_scale, k_sum_var, k_lo_e, k_hi_e, k_sum_body, k_rhs_e) =
+                if let Some((s, sv, lo, hi, b)) = kernel_extract_scaled_sum(lhs_e, env) {
+                    (s, sv, lo, hi, b, rhs_e)
+                } else if let Some((s, sv, lo, hi, b)) = kernel_extract_scaled_sum(rhs_e, env) {
+                    (s, sv, lo, hi, b, lhs_e)
+                } else {
+                    return Err(format!("{name}: kernel rejected sum_induction missing sum(...) term in prop"));
+                };
+            match k_hi_e {
+                Expr::Var(h) if h == &cert.var_name => {}
+                _ => {
+                    return Err(format!(
+                        "{name}: kernel rejected sum_induction upper bound != '{}'",
+                        cert.var_name
+                    ));
+                }
+            }
+            let k_lo = eval_expr(k_lo_e, env)?
+                .as_int()?
+                .to_i64()
+                .ok_or_else(|| format!("{name}: sum_induction lower bound out of range"))?;
+            if k_lo != 0 && k_lo != 1 {
+                return Err(format!("{name}: kernel rejected sum_induction lower bound {k_lo}"));
+            }
+            // Independent kernel check of proposition linkage, base case, & inductive step!
             match &cert.kind {
                 SumInductionKind::Polynomial {
                     scale,
+                    sum_var,
                     lo,
                     body_poly,
                     rhs_poly,
-                    ..
                 } => {
-                    let lhs0 = if *lo == 0 {
-                        scale.mul(&body_poly.eval(&[BigRat::zero()])?)
+                    if *scale != k_scale || sum_var != k_sum_var || *lo != k_lo {
+                        return Err(format!("{name}: kernel rejected sum_induction header mismatch"));
+                    }
+                    let k_body_poly = expr_to_mpoly(k_sum_body, &[k_sum_var.to_string()], env)?;
+                    let k_rhs_poly = expr_to_mpoly(k_rhs_e, &[cert.var_name.clone()], env)?;
+                    if k_body_poly != *body_poly || k_rhs_poly != *rhs_poly {
+                        return Err(format!("{name}: kernel rejected sum_induction polynomial mismatch vs prop"));
+                    }
+                    let lhs0 = if k_lo == 0 {
+                        k_scale.mul(&k_body_poly.eval(&[BigRat::zero()])?)
                     } else {
                         BigRat::zero()
                     };
-                    let rhs0 = rhs_poly.eval(&[BigRat::zero()])?;
+                    let rhs0 = k_rhs_poly.eval(&[BigRat::zero()])?;
                     if lhs0 != rhs0 {
                         return Err(format!("{name}: kernel rejected sum_induction base case"));
                     }
                     let n1 = MPoly::var(1, 0)?.add(&MPoly::one(1));
-                    let diff = rhs_poly.substitute(&[n1.clone()], 1)?.sub(rhs_poly);
-                    let step = body_poly.substitute(&[n1], 1)?.scale(scale);
+                    let diff = k_rhs_poly.substitute(&[n1.clone()], 1)?.sub(&k_rhs_poly);
+                    let step = k_body_poly.substitute(&[n1], 1)?.scale(&k_scale);
                     if diff != step {
                         return Err(format!("{name}: kernel rejected sum_induction step"));
                     }
                     let summary = format!(
                         "Nat induction on {} (poly deg={}, base={lhs0})",
                         cert.var_name,
-                        rhs_poly.total_degree()
+                        k_rhs_poly.total_degree()
                     );
                     Ok((Tactic::SumInduction, ProofWitness::SumInduction { cert }, summary))
                 }
                 SumInductionKind::Geometric { base } => {
+                    if k_lo != 0 {
+                        return Err(format!("{name}: kernel rejected geometric sum lower bound {k_lo} != 0"));
+                    }
+                    let Expr::Bin(BinOp::Pow, b_e, exp_e) = k_sum_body else {
+                        return Err(format!("{name}: kernel rejected geometric sum summand shape"));
+                    };
+                    let Expr::Var(ek) = exp_e.as_ref() else {
+                        return Err(format!("{name}: kernel rejected geometric sum exponent variable"));
+                    };
+                    let k_base = eval_expr(b_e, env)?.as_int()?;
+                    if ek != k_sum_var || k_base != *base {
+                        return Err(format!("{name}: kernel rejected geometric sum base/var mismatch"));
+                    }
+                    let expected_scale = BigRat::from_int(k_base.sub(&BigInt::one()));
+                    if k_scale != expected_scale {
+                        return Err(format!("{name}: kernel rejected geometric sum scale ({k_scale} != {expected_scale})"));
+                    }
+                    let Expr::Bin(BinOp::Sub, r_pow, r_one) = k_rhs_e else {
+                        return Err(format!("{name}: kernel rejected geometric sum RHS shape"));
+                    };
+                    if eval_expr(r_one, env)?.as_int()? != BigInt::one() {
+                        return Err(format!("{name}: kernel rejected geometric sum RHS constant != 1"));
+                    }
+                    let Expr::Bin(BinOp::Pow, rb, re) = r_pow.as_ref() else {
+                        return Err(format!("{name}: kernel rejected geometric sum RHS power shape"));
+                    };
+                    if eval_expr(rb, env)?.as_int()? != k_base {
+                        return Err(format!("{name}: kernel rejected geometric sum RHS base mismatch"));
+                    }
+                    let re_poly = expr_to_mpoly(re, &[cert.var_name.clone()], env)?;
+                    let n_plus_1 = MPoly::var(1, 0)?.add(&MPoly::one(1));
+                    if re_poly != n_plus_1 {
+                        return Err(format!("{name}: kernel rejected geometric sum RHS exponent != n + 1"));
+                    }
                     let summary = format!("Nat geometric series induction (base r={base})");
                     Ok((Tactic::SumInduction, ProofWitness::SumInduction { cert }, summary))
                 }
@@ -1267,13 +1449,39 @@ fn verify_auto_plan(
             if refuted {
                 return Err(format!("{name}: mod_div_induction cannot certify refute"));
             }
+            // Re-link certificate directly to `prop` (`forall n : Nat, dvd(m, E)` or `congruent(A, B, m)`)!
+            let PropExpr::Forall {
+                vars: pvars,
+                domain: pdomain,
+                hyps: phyps,
+                body,
+            } = prop
+            else {
+                return Err(format!("{name}: mod_div_induction requires forall"));
+            };
+            if *pdomain != Domain::Nat || !phyps.is_empty() || pvars.len() != 1 || pvars[0] != cert.var_name {
+                return Err(format!("{name}: kernel rejected mod_div_induction domain/signature mismatch"));
+            }
+            let (k_mod, k_target) = match body.as_ref() {
+                PropExpr::Dvd(m_e, expr_e) => (eval_expr(m_e, env)?.as_int()?, expr_e.clone()),
+                PropExpr::Congruent(a_e, b_e, m_e) => (
+                    eval_expr(m_e, env)?.as_int()?,
+                    Expr::Bin(BinOp::Sub, Box::new(a_e.clone()), Box::new(b_e.clone())),
+                ),
+                _ => {
+                    return Err(format!("{name}: kernel rejected mod_div_induction non-modular body"));
+                }
+            };
+            if k_mod != cert.modulus || k_target != cert.target_expr {
+                return Err(format!("{name}: kernel rejected mod_div_induction prop/cert mismatch"));
+            }
             if !cert.modulus.is_pos() || cert.period == 0 {
                 return Err(format!("{name}: kernel rejected invalid modular period"));
             }
             // Re-verify polynomial & exponential periodicity independently!
             let mut k_exps = Vec::new();
             let mut has_poly_n = false;
-            analyze_mod_expr(&cert.target_expr, &cert.var_name, env, &mut k_exps, &mut has_poly_n)?;
+            analyze_mod_expr(&k_target, &cert.var_name, env, &mut k_exps, &mut has_poly_n)?;
             let m_u = cert
                 .modulus
                 .to_usize()
@@ -1298,7 +1506,7 @@ fn verify_auto_plan(
                 }
             }
             for r in 0..(cert.preperiod + cert.period) {
-                let rem = eval_expr_mod(&cert.target_expr, &cert.var_name, r as u64, &cert.modulus, env)?;
+                let rem = eval_expr_mod(&k_target, &cert.var_name, r as u64, &cert.modulus, env)?;
                 if !rem.is_zero() {
                     return Err(format!(
                         "{name}: kernel rejected modular residue at {}={r} (rem={rem})",
@@ -1322,8 +1530,13 @@ fn verify_auto_plan(
             }
             let summary = match &cert {
                 BezoutCert::Int { a, b, u, v } => {
-                    if u.mul(a).add(&v.mul(b)) != BigInt::one() {
-                        return Err(format!("{name}: kernel rejected integer Bezout identity"));
+                    let PropExpr::Coprime(a_e, b_e) = prop else {
+                        return Err(format!("{name}: kernel rejected int Bezout on non-coprime prop"));
+                    };
+                    let ka = eval_expr(a_e, env)?.as_int()?;
+                    let kb = eval_expr(b_e, env)?.as_int()?;
+                    if ka != *a || kb != *b || u.mul(&ka).add(&v.mul(&kb)) != BigInt::one() {
+                        return Err(format!("{name}: kernel rejected integer Bezout identity/prop mismatch"));
                     }
                     format!("({u})*({a}) + ({v})*({b}) == 1")
                 }
@@ -1334,12 +1547,33 @@ fn verify_auto_plan(
                     u,
                     v,
                 } => {
-                    let sum = u.mul(a).add(&v.mul(b));
-                    if sum != Poly::from_i64_coeffs(&[1])
+                    let PropExpr::Forall {
+                        vars: pvars,
+                        domain: pdomain,
+                        hyps: phyps,
+                        body,
+                    } = prop
+                    else {
+                        return Err(format!("{name}: kernel rejected poly Bezout on non-forall prop"));
+                    };
+                    if *pdomain == Domain::Rat || !phyps.is_empty() || pvars.len() != 1 || pvars[0] != *var_name {
+                        return Err(format!("{name}: kernel rejected poly Bezout domain/signature mismatch"));
+                    }
+                    let PropExpr::Coprime(a_e, b_e) = body.as_ref() else {
+                        return Err(format!("{name}: kernel rejected poly Bezout non-coprime body"));
+                    };
+                    let ka = expr_to_mpoly(a_e, pvars, env)?.to_univariate()?;
+                    let kb = expr_to_mpoly(b_e, pvars, env)?.to_univariate()?;
+                    let sum = u.mul(&ka).add(&v.mul(&kb));
+                    if ka != *a
+                        || kb != *b
+                        || sum != Poly::from_i64_coeffs(&[1])
+                        || !ka.coeffs().iter().all(BigRat::is_integer)
+                        || !kb.coeffs().iter().all(BigRat::is_integer)
                         || !u.coeffs().iter().all(BigRat::is_integer)
                         || !v.coeffs().iter().all(BigRat::is_integer)
                     {
-                        return Err(format!("{name}: kernel rejected polynomial Bezout identity"));
+                        return Err(format!("{name}: kernel rejected polynomial Bezout identity/prop mismatch"));
                     }
                     format!("forall {var_name}, u({var_name})*a + v({var_name})*b == 1")
                 }
@@ -1354,8 +1588,62 @@ fn verify_auto_plan(
             if refuted {
                 return Err(format!("{name}: irrational_sqrt cannot certify refute"));
             }
-            if !BigInt::is_prime_u64(cert.prime_p0) || !cert.sq_factor_s.is_pos() {
-                return Err(format!("{name}: kernel rejected invalid prime witness"));
+            // Re-link certificate directly to `prop` (`forall p q : Int|Nat, q != 0 => p^2 != d * q^2`)!
+            let PropExpr::Forall {
+                vars: pvars,
+                domain: pdomain,
+                hyps: phyps,
+                body,
+            } = prop
+            else {
+                return Err(format!("{name}: irrational_sqrt requires forall"));
+            };
+            if *pdomain == Domain::Rat || pvars.len() != 2 || phyps.len() != 1 {
+                return Err(format!("{name}: kernel rejected irrational_sqrt domain/arity/hyp mismatch"));
+            }
+            let Some(p_i) = pvars.iter().position(|v| v == &cert.p_var) else {
+                return Err(format!("{name}: kernel rejected irrational_sqrt p_var mismatch"));
+            };
+            let Some(q_i) = pvars.iter().position(|v| v == &cert.q_var) else {
+                return Err(format!("{name}: kernel rejected irrational_sqrt q_var mismatch"));
+            };
+            if p_i == q_i {
+                return Err(format!("{name}: kernel rejected duplicate p_var/q_var"));
+            }
+            // Verify hypothesis strictly excludes `q == 0` (`q != 0`, `0 != q`, `q > 0`, `0 < q`, `q < 0`, `0 > q`).
+            let hyp_excludes_q_zero = match &phyps[0] {
+                PropExpr::Rel(RelOp::Neq | RelOp::Gt | RelOp::Lt, l, r) => {
+                    let is_q = |e: &Expr| matches!(e, Expr::Var(v) if v == &cert.q_var);
+                    let is_z = |e: &Expr| eval_expr(e, env).and_then(|v| v.as_int()).is_ok_and(|z| z.is_zero());
+                    (is_q(l) && is_z(r)) || (is_z(l) && is_q(r))
+                }
+                _ => false,
+            };
+            if !hyp_excludes_q_zero {
+                return Err(format!("{name}: kernel rejected irrational_sqrt missing q != 0 hypothesis"));
+            }
+            let PropExpr::Rel(RelOp::Neq, lhs_e, rhs_e) = body.as_ref() else {
+                return Err(format!("{name}: kernel rejected irrational_sqrt non-`!=` goal"));
+            };
+            let diff = expr_to_mpoly(lhs_e, pvars, env)?.sub(&expr_to_mpoly(rhs_e, pvars, env)?);
+            let mut e_p2 = vec![0u32; 2];
+            e_p2[p_i] = 2;
+            let mut e_q2 = vec![0u32; 2];
+            e_q2[q_i] = 2;
+            let cp = diff.coeff(&e_p2);
+            let cq = diff.coeff(&e_q2);
+            if diff.terms().len() != 2 || cp.is_zero() || cq.is_zero() {
+                return Err(format!("{name}: kernel rejected irrational_sqrt goal shape"));
+            }
+            let ratio = cq.neg().div(&cp)?;
+            if !ratio.is_pos() || !ratio.is_integer() || *ratio.num() != cert.d {
+                return Err(format!("{name}: kernel rejected irrational_sqrt radicand d mismatch"));
+            }
+            if !BigInt::is_prime_u64(cert.prime_p0)
+                || !cert.sq_factor_s.is_pos()
+                || !cert.cofactor_m.is_pos()
+            {
+                return Err(format!("{name}: kernel rejected invalid prime/cofactor witness"));
             }
             let p_big = BigInt::from_u64(cert.prime_p0);
             let (_, rem) = cert.cofactor_m.div_rem(&p_big)?;
@@ -1387,19 +1675,19 @@ fn verify_auto_plan(
             }
             let PropExpr::Forall {
                 vars: pvars,
+                domain: pdomain,
                 hyps,
                 body,
-                ..
             } = prop
             else {
                 return Err(format!("{name}: counterexample requires forall"));
             };
-            if *pvars != vars || point.len() != vars.len() {
-                return Err(format!("{name}: counterexample arity mismatch"));
+            if *pvars != vars || *pdomain != domain || point.len() != vars.len() || !has_distinct_vars(pvars) {
+                return Err(format!("{name}: counterexample arity or domain mismatch"));
             }
             let mut local = env.clone();
             for (v, val) in vars.iter().zip(point.iter()) {
-                match domain {
+                match *pdomain {
                     Domain::Nat => {
                         if !val.is_integer() || val.is_neg() {
                             return Err(format!("{name}: counterexample {v}={val} not in Nat"));
@@ -1887,6 +2175,277 @@ pub fn run_self_test() -> Result<Vec<String>, String> {
     // Run deep-embedded FOL / PA / ZFC - Inf / ZFC traps (T17-T20) & Ackermann bijection checks
     let fol_report = crate::fol::run_fol_self_test()?;
     report.extend(fol_report);
+
+    // Direct white-box LCF forged-certificate traps (T21-T28): feed crafted malicious AutoPlan
+    // certificates directly into `verify_auto_plan` against FALSE propositions.
+    let empty_env = Env::new();
+    let x_var = MPoly::var(1, 0)?;
+
+    // T21: Forged AdaptiveInterval ([1, 1] < [2, 2]) attached to false proposition `1 == 0`.
+    let p_t21 = PropExpr::Rel(
+        RelOp::Eq,
+        Expr::IntLit(BigInt::one()),
+        Expr::IntLit(BigInt::zero()),
+    );
+    let forged_t21 = AutoPlan::AdaptiveInterval {
+        op: RelOp::Lt,
+        lhs: Interval::point(BigRat::one()),
+        rhs: Interval::point(BigRat::from_i64(2)),
+        iters_used: 1,
+    };
+    match verify_auto_plan("T21", &p_t21, forged_t21, false, &empty_env) {
+        Ok(_) => return Err("SELF-TEST FAILURE: T21 forged AdaptiveInterval accepted!".to_string()),
+        Err(e) => report.push(format!(
+            "[TRAP PASS] T21_FORGED_ADAPTIVE_INTERVAL_UNLINKED: rejected ({e})"
+        )),
+    }
+
+    // T22: Forged SOS certificate smuggling Domain::Nat onto `forall x : Rat, x >= 0`.
+    let p_t22 = PropExpr::Forall {
+        vars: vec!["x".to_string()],
+        domain: Domain::Rat,
+        hyps: vec![],
+        body: Box::new(PropExpr::Rel(
+            RelOp::Ge,
+            Expr::Var("x".to_string()),
+            Expr::IntLit(BigInt::zero()),
+        )),
+    };
+    let forged_t22 = AutoPlan::Sos {
+        vars: vec!["x".to_string()],
+        domain: Domain::Nat,
+        hyps: vec![],
+        goal_poly: x_var.clone(),
+        cert: SosCert {
+            strategy: SosStrategy::SymmetricOrderCone,
+            nvars: 1,
+            goal_strict: false,
+            kind: SosCertKind::SymmetricOrder {
+                nonneg_hyp_indices: vec![None],
+                terms_in_diffs: vec![SosTerm {
+                    coeff: BigRat::one(),
+                    hyp_mask: vec![0],
+                    poly: MPoly::one(1),
+                }],
+                terms_in_diffs_alt: None,
+            },
+        },
+    };
+    match verify_auto_plan("T22", &p_t22, forged_t22, false, &empty_env) {
+        Ok(_) => return Err("SELF-TEST FAILURE: T22 forged SOS Nat-on-Rat accepted!".to_string()),
+        Err(e) => report.push(format!(
+            "[TRAP PASS] T22_FORGED_SOS_NAT_SMUGGLED_ONTO_RAT: rejected ({e})"
+        )),
+    }
+
+    // T23: Forged Farkas certificate smuggling Domain::Nat onto `forall x : Rat, x >= 0`.
+    let forged_t23 = AutoPlan::Farkas {
+        vars: vec!["x".to_string()],
+        domain: Domain::Nat,
+        hyps: vec![(x_var.clone(), false, false)],
+        goal_poly: x_var.clone(),
+        certs: vec![FarkasCert {
+            multipliers: vec![BigRat::one()],
+            const_slack: BigRat::zero(),
+            goal_strict: false,
+        }],
+    };
+    match verify_auto_plan("T23", &p_t22, forged_t23, false, &empty_env) {
+        Ok(_) => {
+            return Err("SELF-TEST FAILURE: T23 forged Farkas Nat-on-Rat accepted!".to_string());
+        }
+        Err(e) => report.push(format!(
+            "[TRAP PASS] T23_FORGED_FARKAS_NAT_SMUGGLED_ONTO_RAT: rejected ({e})"
+        )),
+    }
+
+    // T24: Forged Geometric SumInd certificate attached to false `sum(k, 0, n, 2^k) == 2^(n + 1)` (missing `- 1`).
+    let p_t24 = PropExpr::Forall {
+        vars: vec!["n".to_string()],
+        domain: Domain::Nat,
+        hyps: vec![],
+        body: Box::new(PropExpr::Rel(
+            RelOp::Eq,
+            Expr::Sum {
+                var: "k".to_string(),
+                lo: Box::new(Expr::IntLit(BigInt::zero())),
+                hi: Box::new(Expr::Var("n".to_string())),
+                body: Box::new(Expr::Bin(
+                    BinOp::Pow,
+                    Box::new(Expr::IntLit(BigInt::from_i64(2))),
+                    Box::new(Expr::Var("k".to_string())),
+                )),
+            },
+            Expr::Bin(
+                BinOp::Pow,
+                Box::new(Expr::IntLit(BigInt::from_i64(2))),
+                Box::new(Expr::Bin(
+                    BinOp::Add,
+                    Box::new(Expr::Var("n".to_string())),
+                    Box::new(Expr::IntLit(BigInt::one())),
+                )),
+            ),
+        )),
+    };
+    let forged_t24 = AutoPlan::SumInd(SumInductionCert {
+        var_name: "n".to_string(),
+        kind: SumInductionKind::Geometric {
+            base: BigInt::from_i64(2),
+        },
+        base_val: BigRat::one(),
+    });
+    match verify_auto_plan("T24", &p_t24, forged_t24, false, &empty_env) {
+        Ok(_) => return Err("SELF-TEST FAILURE: T24 forged Geometric SumInd accepted!".to_string()),
+        Err(e) => report.push(format!(
+            "[TRAP PASS] T24_FORGED_GEOMETRIC_SUM_IND_MISMATCH: rejected ({e})"
+        )),
+    }
+
+    // T25: Forged ModDiv certificate (`2 | 2*n`) attached to false `forall n : Nat, dvd(2, 2*n + 1)`.
+    let two_n = Expr::Bin(
+        BinOp::Mul,
+        Box::new(Expr::IntLit(BigInt::from_i64(2))),
+        Box::new(Expr::Var("n".to_string())),
+    );
+    let two_n_plus_1 = Expr::Bin(
+        BinOp::Add,
+        Box::new(two_n.clone()),
+        Box::new(Expr::IntLit(BigInt::one())),
+    );
+    let p_t25 = PropExpr::Forall {
+        vars: vec!["n".to_string()],
+        domain: Domain::Nat,
+        hyps: vec![],
+        body: Box::new(PropExpr::Dvd(
+            Expr::IntLit(BigInt::from_i64(2)),
+            two_n_plus_1,
+        )),
+    };
+    let forged_t25 = AutoPlan::ModDiv(ModDivCert {
+        var_name: "n".to_string(),
+        modulus: BigInt::from_i64(2),
+        target_expr: two_n,
+        preperiod: 0,
+        period: 2,
+        exp_terms: vec![],
+    });
+    match verify_auto_plan("T25", &p_t25, forged_t25, false, &empty_env) {
+        Ok(_) => return Err("SELF-TEST FAILURE: T25 forged ModDiv accepted!".to_string()),
+        Err(e) => report.push(format!(
+            "[TRAP PASS] T25_FORGED_MOD_DIV_UNLINKED: rejected ({e})"
+        )),
+    }
+
+    // T26: Forged Bezout certificates: valid int (3, 5) attached to false coprime(6, 9), plus rational poly cofactor.
+    let p_t26_int = PropExpr::Coprime(
+        Expr::IntLit(BigInt::from_i64(6)),
+        Expr::IntLit(BigInt::from_i64(9)),
+    );
+    let forged_t26_int = AutoPlan::Bezout(BezoutCert::Int {
+        a: BigInt::from_i64(3),
+        b: BigInt::from_i64(5),
+        u: BigInt::from_i64(2),
+        v: BigInt::from_i64(-1),
+    });
+    let p_t26_poly = PropExpr::Forall {
+        vars: vec!["n".to_string()],
+        domain: Domain::Int,
+        hyps: vec![],
+        body: Box::new(PropExpr::Coprime(
+            Expr::Bin(
+                BinOp::Mul,
+                Box::new(Expr::IntLit(BigInt::from_i64(2))),
+                Box::new(Expr::Var("n".to_string())),
+            ),
+            Expr::IntLit(BigInt::from_i64(2)),
+        )),
+    };
+    let half = BigRat::new(BigInt::one(), BigInt::from_i64(2))?;
+    let forged_t26_poly = AutoPlan::Bezout(BezoutCert::Poly {
+        var_name: "n".to_string(),
+        a: Poly::from_i64_coeffs(&[0, 2]),
+        b: Poly::from_i64_coeffs(&[2]),
+        u: Poly::zero(),
+        v: Poly::from_coeffs(vec![half]),
+    });
+    match (
+        verify_auto_plan("T26a", &p_t26_int, forged_t26_int, false, &empty_env),
+        verify_auto_plan("T26b", &p_t26_poly, forged_t26_poly, false, &empty_env),
+    ) {
+        (Err(e1), Err(_)) => report.push(format!(
+            "[TRAP PASS] T26_FORGED_BEZOUT_UNLINKED_AND_RATIONAL: rejected ({e1})"
+        )),
+        _ => return Err("SELF-TEST FAILURE: T26 forged Bezout accepted!".to_string()),
+    }
+
+    // T27: Forged IrrationalSqrt certificate missing `q != 0` hyp (FALSE at p=0, q=0) and negative cofactor_m.
+    let p_t27 = PropExpr::Forall {
+        vars: vec!["p".to_string(), "q".to_string()],
+        domain: Domain::Int,
+        hyps: vec![PropExpr::Rel(
+            RelOp::Eq,
+            Expr::Var("p".to_string()),
+            Expr::Var("p".to_string()),
+        )],
+        body: Box::new(PropExpr::Rel(
+            RelOp::Neq,
+            Expr::Bin(
+                BinOp::Pow,
+                Box::new(Expr::Var("p".to_string())),
+                Box::new(Expr::IntLit(BigInt::from_i64(2))),
+            ),
+            Expr::Bin(
+                BinOp::Mul,
+                Box::new(Expr::IntLit(BigInt::from_i64(2))),
+                Box::new(Expr::Bin(
+                    BinOp::Pow,
+                    Box::new(Expr::Var("q".to_string())),
+                    Box::new(Expr::IntLit(BigInt::from_i64(2))),
+                )),
+            ),
+        )),
+    };
+    let forged_t27 = AutoPlan::IrrationalSqrt(IrrationalSqrtCert {
+        p_var: "p".to_string(),
+        q_var: "q".to_string(),
+        d: BigInt::from_i64(2),
+        prime_p0: 2,
+        cofactor_m: BigInt::one(),
+        sq_factor_s: BigInt::one(),
+    });
+    match verify_auto_plan("T27", &p_t27, forged_t27, false, &empty_env) {
+        Ok(_) => {
+            return Err("SELF-TEST FAILURE: T27 forged IrrationalSqrt missing q!=0 accepted!".to_string());
+        }
+        Err(e) => report.push(format!(
+            "[TRAP PASS] T27_FORGED_IRRATIONAL_SQRT_MISSING_Q_NEQ_0: rejected ({e})"
+        )),
+    }
+
+    // T28: Forged Counterexample smuggling Domain::Rat (`n = -1`) onto true `refute forall n : Nat, n >= 0`.
+    let p_t28 = PropExpr::Forall {
+        vars: vec!["n".to_string()],
+        domain: Domain::Nat,
+        hyps: vec![],
+        body: Box::new(PropExpr::Rel(
+            RelOp::Ge,
+            Expr::Var("n".to_string()),
+            Expr::IntLit(BigInt::zero()),
+        )),
+    };
+    let forged_t28 = AutoPlan::Counterexample {
+        vars: vec!["n".to_string()],
+        domain: Domain::Rat,
+        point: vec![BigRat::from_i64(-1)],
+    };
+    match verify_auto_plan("T28", &p_t28, forged_t28, true, &empty_env) {
+        Ok(_) => {
+            return Err("SELF-TEST FAILURE: T28 forged Counterexample Rat-on-Nat accepted!".to_string());
+        }
+        Err(e) => report.push(format!(
+            "[TRAP PASS] T28_FORGED_COUNTEREXAMPLE_RAT_ON_NAT: rejected ({e})"
+        )),
+    }
 
     // Verify NIST FIPS 180-4 SHA-256("abc")
     let mut h = Sha256::new();

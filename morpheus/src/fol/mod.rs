@@ -79,13 +79,12 @@ impl Formula {
     }
 }
 
-/// Shift de Bruijn indices `>= cutoff` by `delta` in a term.
-pub fn shift_term(t: &Term, delta: isize, cutoff: usize) -> Term {
+/// Shift de Bruijn indices `>= cutoff` upward by `delta` in a term (type-safe: no negative underflow clamp).
+pub fn shift_term(t: &Term, delta: usize, cutoff: usize) -> Term {
     match t {
         Term::Var(k) => {
             if *k >= cutoff {
-                let shifted = (*k as isize) + delta;
-                Term::Var(usize::try_from(shifted).unwrap_or(0))
+                Term::Var(k.saturating_add(delta))
             } else {
                 Term::Var(*k)
             }
@@ -142,8 +141,8 @@ pub fn subst_term(t: &Term, idx: usize, rep: &Term) -> Term {
     }
 }
 
-/// Shift de Bruijn indices `>= cutoff` by `delta` in a formula.
-pub fn shift_formula(f: &Formula, delta: isize, cutoff: usize) -> Formula {
+/// Shift de Bruijn indices `>= cutoff` upward by `delta` in a formula.
+pub fn shift_formula(f: &Formula, delta: usize, cutoff: usize) -> Formula {
     match f {
         Formula::Bot => Formula::Bot,
         Formula::Eq(a, b) => Formula::Eq(shift_term(a, delta, cutoff), shift_term(b, delta, cutoff)),
@@ -171,6 +170,61 @@ pub fn subst_formula(f: &Formula, idx: usize, rep: &Term) -> Formula {
             let lifted = shift_term(rep, 1, 0);
             Formula::forall(subst_formula(body, idx + 1, &lifted))
         }
+    }
+}
+
+/// Enforce strict first-order signature isolation between `PA` (`0, S, +, *`) and `ZFC`/`ZFC_FIN` (`empty, pair, union, power, in`).
+pub fn check_term_signature(theory: Theory, t: &Term) -> Result<(), String> {
+    match (theory, t) {
+        (_, Term::Var(_)) => Ok(()),
+        (Theory::Pa, Term::Zero) => Ok(()),
+        (Theory::Pa, Term::Succ(a)) => check_term_signature(theory, a),
+        (Theory::Pa, Term::Add(a, b) | Term::Mul(a, b)) => {
+            check_term_signature(theory, a)?;
+            check_term_signature(theory, b)
+        }
+        (Theory::Pa, Term::Empty | Term::Pair(_, _) | Term::Union(_) | Term::Power(_)) => Err(
+            "FOL signature violation: set-theoretic term symbol forbidden in Theory::Pa".to_string(),
+        ),
+        (Theory::ZfcFin | Theory::Zfc, Term::Empty) => Ok(()),
+        (Theory::ZfcFin | Theory::Zfc, Term::Union(a) | Term::Power(a)) => {
+            check_term_signature(theory, a)
+        }
+        (Theory::ZfcFin | Theory::Zfc, Term::Pair(a, b)) => {
+            check_term_signature(theory, a)?;
+            check_term_signature(theory, b)
+        }
+        (Theory::ZfcFin | Theory::Zfc, Term::Zero | Term::Succ(_) | Term::Add(_, _) | Term::Mul(_, _)) => {
+            Err(format!(
+                "FOL signature violation: Peano arithmetic term symbol forbidden in {theory:?}"
+            ))
+        }
+    }
+}
+
+/// Enforce strict first-order formula signature isolation for `theory`.
+pub fn check_formula_signature(theory: Theory, f: &Formula) -> Result<(), String> {
+    match f {
+        Formula::Bot => Ok(()),
+        Formula::Eq(a, b) => {
+            check_term_signature(theory, a)?;
+            check_term_signature(theory, b)
+        }
+        Formula::Mem(a, b) => {
+            if theory == Theory::Pa {
+                return Err(
+                    "FOL signature violation: membership predicate `in` forbidden in Theory::Pa"
+                        .to_string(),
+                );
+            }
+            check_term_signature(theory, a)?;
+            check_term_signature(theory, b)
+        }
+        Formula::Imp(a, b) => {
+            check_formula_signature(theory, a)?;
+            check_formula_signature(theory, b)
+        }
+        Formula::Forall(body) => check_formula_signature(theory, body),
     }
 }
 
@@ -275,6 +329,7 @@ impl TheoryAxiom {
                 ),
             ))),
             (Theory::Pa, TheoryAxiom::PaInduction(phi)) => {
+                check_formula_signature(Theory::Pa, phi)?;
                 let base = subst_formula(phi, 0, &Term::Zero);
                 let succ_phi = subst_formula(
                     &shift_formula(phi, 1, 1),
@@ -338,6 +393,7 @@ impl TheoryAxiom {
                 ))))
             }
             (Theory::ZfcFin | Theory::Zfc, TheoryAxiom::ZfcSeparation(phi)) => {
+                check_formula_signature(theory, phi)?;
                 // forall a, exists b, forall x, x in b <-> (x in a /\ phi_shifted(x))
                 // Under binders [a=2, b=1, x=0], shift phi's free vars >=1 by +2 so a,b never collide.
                 let phi_lifted = shift_formula(phi, 2, 1);
@@ -418,35 +474,67 @@ pub enum HilbertProof {
 /// Trusted LCF kernel checker: independently computes the unique theorem proved by `proof`.
 pub fn check_proof(theory: Theory, proof: &HilbertProof) -> Result<Formula, String> {
     match proof {
-        HilbertProof::AxK(a, b) => Ok(Formula::imp(a.clone(), Formula::imp(b.clone(), a.clone()))),
-        HilbertProof::AxS(a, b, c) => Ok(Formula::imp(
-            Formula::imp(a.clone(), Formula::imp(b.clone(), c.clone())),
-            Formula::imp(
+        HilbertProof::AxK(a, b) => {
+            check_formula_signature(theory, a)?;
+            check_formula_signature(theory, b)?;
+            Ok(Formula::imp(a.clone(), Formula::imp(b.clone(), a.clone())))
+        }
+        HilbertProof::AxS(a, b, c) => {
+            check_formula_signature(theory, a)?;
+            check_formula_signature(theory, b)?;
+            check_formula_signature(theory, c)?;
+            Ok(Formula::imp(
+                Formula::imp(a.clone(), Formula::imp(b.clone(), c.clone())),
+                Formula::imp(
+                    Formula::imp(a.clone(), b.clone()),
+                    Formula::imp(a.clone(), c.clone()),
+                ),
+            ))
+        }
+        HilbertProof::AxContr(a, b) => {
+            check_formula_signature(theory, a)?;
+            check_formula_signature(theory, b)?;
+            Ok(Formula::imp(
+                Formula::imp(Formula::not(b.clone()), Formula::not(a.clone())),
                 Formula::imp(a.clone(), b.clone()),
-                Formula::imp(a.clone(), c.clone()),
-            ),
-        )),
-        HilbertProof::AxContr(a, b) => Ok(Formula::imp(
-            Formula::imp(Formula::not(b.clone()), Formula::not(a.clone())),
-            Formula::imp(a.clone(), b.clone()),
-        )),
-        HilbertProof::AxAllElim(body, t) => Ok(Formula::imp(
-            Formula::forall(body.clone()),
-            subst_formula(body, 0, t),
-        )),
-        HilbertProof::AxAllDist(a, b) => Ok(Formula::imp(
-            Formula::forall(Formula::imp(a.clone(), b.clone())),
-            Formula::imp(Formula::forall(a.clone()), Formula::forall(b.clone())),
-        )),
-        HilbertProof::AxAllVac(a) => Ok(Formula::imp(
-            a.clone(),
-            Formula::forall(shift_formula(a, 1, 0)),
-        )),
-        HilbertProof::AxEqRefl(t) => Ok(Formula::Eq(t.clone(), t.clone())),
-        HilbertProof::AxEqSubst(phi, t1, t2) => Ok(Formula::imp(
-            Formula::Eq(t1.clone(), t2.clone()),
-            Formula::imp(subst_formula(phi, 0, t1), subst_formula(phi, 0, t2)),
-        )),
+            ))
+        }
+        HilbertProof::AxAllElim(body, t) => {
+            check_formula_signature(theory, body)?;
+            check_term_signature(theory, t)?;
+            Ok(Formula::imp(
+                Formula::forall(body.clone()),
+                subst_formula(body, 0, t),
+            ))
+        }
+        HilbertProof::AxAllDist(a, b) => {
+            check_formula_signature(theory, a)?;
+            check_formula_signature(theory, b)?;
+            Ok(Formula::imp(
+                Formula::forall(Formula::imp(a.clone(), b.clone())),
+                Formula::imp(Formula::forall(a.clone()), Formula::forall(b.clone())),
+            ))
+        }
+        HilbertProof::AxAllVac(a) => {
+            check_formula_signature(theory, a)?;
+            Ok(Formula::imp(
+                a.clone(),
+                Formula::forall(shift_formula(a, 1, 0)),
+            ))
+        }
+        HilbertProof::AxEqRefl(t) => {
+            check_term_signature(theory, t)?;
+            Ok(Formula::Eq(t.clone(), t.clone()))
+        }
+        HilbertProof::AxEqSubst(phi, t1, t2) => {
+            check_formula_signature(theory, phi)?;
+            check_term_signature(theory, t1)?;
+            check_term_signature(theory, t2)?;
+            Ok(Formula::imp(
+                Formula::Eq(t1.clone(), t2.clone()),
+                Formula::imp(subst_formula(phi, 0, t1), subst_formula(phi, 0, t2)),
+            ))
+        }
         HilbertProof::TheoryAx(ax) => ax.formula(theory),
         HilbertProof::Mp(p_imp, p_arg) => {
             let f_imp = check_proof(theory, p_imp)?;
@@ -554,6 +642,120 @@ pub fn ackermann_mem(i: u64, n: u64) -> bool {
     i < 64 && ((n >> i) & 1) == 1
 }
 
+/// Evaluate a Peano Arithmetic term in the standard model `(Nat, 0, S, +, *)` with checked arithmetic.
+pub fn eval_pa_term(t: &Term, env: &[u64]) -> Option<u64> {
+    match t {
+        Term::Var(k) => env.get(env.len().checked_sub(1 + *k)?).copied(),
+        Term::Zero => Some(0),
+        Term::Succ(a) => eval_pa_term(a, env)?.checked_add(1),
+        Term::Add(a, b) => eval_pa_term(a, env)?.checked_add(eval_pa_term(b, env)?),
+        Term::Mul(a, b) => eval_pa_term(a, env)?.checked_mul(eval_pa_term(b, env)?),
+        Term::Empty | Term::Pair(_, _) | Term::Union(_) | Term::Power(_) => None,
+    }
+}
+
+/// Evaluate a Peano Arithmetic formula on the finite initial segment `[0, bound)` of standard `Nat`.
+pub fn eval_pa_model(f: &Formula, env: &mut Vec<u64>, bound: u64) -> Option<bool> {
+    match f {
+        Formula::Bot => Some(false),
+        Formula::Eq(a, b) => Some(eval_pa_term(a, env)? == eval_pa_term(b, env)?),
+        Formula::Mem(_, _) => None,
+        Formula::Imp(a, b) => {
+            if !eval_pa_model(a, env, bound)? {
+                Some(true)
+            } else {
+                eval_pa_model(b, env, bound)
+            }
+        }
+        Formula::Forall(body) => {
+            for x in 0..bound {
+                env.push(x);
+                let res = eval_pa_model(body, env, bound);
+                env.pop();
+                match res {
+                    Some(true) => {}
+                    Some(false) => return Some(false),
+                    None => return None,
+                }
+            }
+            Some(true)
+        }
+    }
+}
+
+/// Evaluate a set-theoretic term in the standard Ackermann Hereditarily Finite model `(HF, in_A)`.
+pub fn eval_hf_term(t: &Term, env: &[u64]) -> Option<u64> {
+    match t {
+        Term::Var(k) => env.get(env.len().checked_sub(1 + *k)?).copied(),
+        Term::Empty => Some(0),
+        Term::Pair(a, b) => {
+            let va = eval_hf_term(a, env)?;
+            let vb = eval_hf_term(b, env)?;
+            if va >= 64 || vb >= 64 {
+                None
+            } else {
+                Some((1u64 << va) | (1u64 << vb))
+            }
+        }
+        Term::Union(a) => {
+            let va = eval_hf_term(a, env)?;
+            let mut u = 0u64;
+            for y in 0..64u64 {
+                if ackermann_mem(y, va) {
+                    u |= y;
+                }
+            }
+            Some(u)
+        }
+        Term::Power(a) => {
+            let va = eval_hf_term(a, env)?;
+            if va >= 64 {
+                return None;
+            }
+            let mut p = 0u64;
+            for s in 0..64u64 {
+                if (s & !va) == 0 {
+                    p |= 1u64 << s;
+                }
+            }
+            Some(p)
+        }
+        Term::Zero | Term::Succ(_) | Term::Add(_, _) | Term::Mul(_, _) => None,
+    }
+}
+
+/// Evaluate a `ZFC - Inf` formula on the finite Ackermann slice `[0, bound)` of `(HF, in_A)`.
+pub fn eval_hf_model(f: &Formula, env: &mut Vec<u64>, bound: u64) -> Option<bool> {
+    match f {
+        Formula::Bot => Some(false),
+        Formula::Eq(a, b) => Some(eval_hf_term(a, env)? == eval_hf_term(b, env)?),
+        Formula::Mem(a, b) => Some(ackermann_mem(
+            eval_hf_term(a, env)?,
+            eval_hf_term(b, env)?,
+        )),
+        Formula::Imp(a, b) => {
+            if !eval_hf_model(a, env, bound)? {
+                Some(true)
+            } else {
+                eval_hf_model(b, env, bound)
+            }
+        }
+        Formula::Forall(body) => {
+            for x in 0..bound {
+                env.push(x);
+                let res = eval_hf_model(body, env, bound);
+                env.pop();
+                match res {
+                    Some(true) => {}
+                    Some(false) => return Some(false),
+                    None => return None,
+                }
+            }
+            Some(true)
+        }
+    }
+}
+
 /// Deterministic Ackermann `ZFC - Inf` sweep matching `swiftpp/` Lanes 1-3 bit-for-bit.
 pub fn ackermann_zfc_sweep_rust() -> Result<(u64, u64), String> {
     let splitmix = |x: u64| -> u64 {
@@ -602,7 +804,7 @@ pub fn ackermann_zfc_sweep_rust() -> Result<(u64, u64), String> {
     Ok((xor_acc, fnv))
 }
 
-/// Run the 4 FOL/PA/ZFC adversarial traps (`T17`-`T20`) plus Ackermann bijection checks.
+/// Run the 4 FOL/PA/ZFC adversarial traps (`T17`-`T20`) plus Ackermann bijection & semantic soundness checks.
 pub fn run_fol_self_test() -> Result<Vec<String>, String> {
     let mut report = Vec::new();
     let (_ack_xor, _ack_fnv) = ackermann_zfc_sweep_rust()?;
@@ -618,21 +820,31 @@ pub fn run_fol_self_test() -> Result<Vec<String>, String> {
     {
         return Err("FOL positive check imp_refl failed".to_string());
     }
-    let _ = check_proof(
+    let pa_ind = check_proof(
         Theory::Pa,
         &HilbertProof::TheoryAx(TheoryAxiom::PaInduction(Formula::Eq(
             Term::Var(0),
             Term::Var(0),
         ))),
     )?;
-    let _ = check_proof(
+    if eval_pa_model(&pa_ind, &mut Vec::new(), 8) != Some(true) {
+        return Err("Semantic PA model rejected valid PA induction theorem".to_string());
+    }
+    let zfc_ext = check_proof(
         Theory::ZfcFin,
         &HilbertProof::TheoryAx(TheoryAxiom::ZfcExtensionality),
     )?;
-    let _ = check_proof(
+    if eval_hf_model(&zfc_ext, &mut Vec::new(), 16) != Some(true) {
+        return Err("Semantic HF model rejected valid ZFC Extensionality axiom".to_string());
+    }
+    let zfc_inf = check_proof(
         Theory::Zfc,
         &HilbertProof::TheoryAx(TheoryAxiom::ZfcInfinity),
     )?;
+    // Separation theorem: ZfcInfinity is FALSE in every finite Ackermann slice of HF.
+    if eval_hf_model(&zfc_inf, &mut Vec::new(), 16) != Some(false) {
+        return Err("Semantic HF model failed to refute ZfcInfinity on finite HF slice".to_string());
+    }
 
     // Verify Ackermann bijection round-trip & bit-membership parity on n = 0..64.
     for n in 0u64..64 {
@@ -652,7 +864,7 @@ pub fn run_fol_self_test() -> Result<Vec<String>, String> {
         }
     }
 
-    // Verify named FOL parser + Deduction Theorem + fol_auto across PA, ZFC_FIN, and ZFC.
+    // Verify named FOL parser + Deduction Theorem + fol_auto + semantic soundness across PA, ZFC_FIN, and ZFC.
     for (theory, src) in [
         (Theory::Pa, "forall x, x + 0 = x"),
         (Theory::Pa, "forall x, S(x) != 0"),
@@ -669,7 +881,38 @@ pub fn run_fol_self_test() -> Result<Vec<String>, String> {
         ),
     ] {
         let parsed = parse_fol_formula(src)?;
-        let _proof = fol_auto(theory, &parsed)?;
+        let proof = fol_auto(theory, &parsed)?;
+        let proved = check_proof(theory, &proof)?;
+        if proved != parsed {
+            return Err(format!("FOL kernel conclusion mismatch on `{src}`"));
+        }
+        match theory {
+            Theory::Pa => {
+                if eval_pa_model(&proved, &mut Vec::new(), 8) != Some(true) {
+                    return Err(format!("Semantic PA model refuted proved formula `{src}`"));
+                }
+            }
+            Theory::ZfcFin => {
+                if eval_hf_model(&proved, &mut Vec::new(), 16) != Some(true) {
+                    return Err(format!("Semantic HF model refuted proved formula `{src}`"));
+                }
+            }
+            Theory::Zfc => {}
+        }
+    }
+
+    // Reject cross-theory signature smuggling & false FOL statements directly.
+    if check_proof(Theory::Pa, &HilbertProof::AxEqRefl(Term::Empty)).is_ok() {
+        return Err("FOL signature isolation failed: PA admitted Term::Empty".to_string());
+    }
+    if check_proof(Theory::ZfcFin, &HilbertProof::AxEqRefl(Term::Zero)).is_ok() {
+        return Err("FOL signature isolation failed: ZFC_FIN admitted Term::Zero".to_string());
+    }
+    if fol_auto(Theory::Pa, &parse_fol_formula("0 = S(0)")?).is_ok() {
+        return Err("FOL prover unsoundly proved 0 = S(0) in PA".to_string());
+    }
+    if fol_auto(Theory::ZfcFin, &parse_fol_formula("empty in empty")?).is_ok() {
+        return Err("FOL prover unsoundly proved empty in empty in ZFC_FIN".to_string());
     }
 
     // T17: Reject unrestricted comprehension (Russell's paradox).
