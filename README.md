@@ -11,7 +11,7 @@
 [![Security Hygiene](https://github.com/Ergentics1/Morpheus/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/Ergentics1/Morpheus/actions/workflows/security.yml)
 <br>
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24727553.svg)](https://doi.org/10.5281/zenodo.24727553)
-[![Lean 4.36.0](https://img.shields.io/badge/Lean%204.36.0-22%20projects%20%C2%B7%20Mathlib4%20%C2%B7%200%20sorryAx-238636?style=flat)](FORMALIZATION_LEDGER.md)
+[![Lean 4.36.0](https://img.shields.io/badge/Lean%204.36.0-23%20projects%20%C2%B7%20Mathlib4%20%C2%B7%200%20sorryAx-238636?style=flat)](FORMALIZATION_LEDGER.md)
 [![License](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0%20%2F%20CC%20BY%204.0-8957e5?style=flat)](LICENSE)
 <br>
 [![TauCeti PR #54991](https://img.shields.io/badge/TauCeti%20PR%20%2354991-Merged%20%C2%B7%20Brauer%20Ovals-238636?style=flat)](https://github.com/TauCetiProject/TauCeti/pull/54991)
@@ -32,7 +32,7 @@ Open-sourced research repository by **Ergentics** (*Open Sourced Living*), struc
 
 | Canonical Papers | Live CI Gates | Verification Planes | Lean 4.36.0 | Preserved Negatives | Data Manifests |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **13** AMS `LaTeX` PDFs<br><sub>+ 6 WP intakes</sub> | **16/16** Integrity<br><sub>143/143 Python · `CI-15`/`16`</sub> | **7 Planes + `.mph`**<br><sub>Py · Rs · C++20 · Swift · Java · Lean · `.mph`</sub> | **22/22** Projects<br><sub>393 core + 230 Mathlib4 · `0 sorryAx`</sub> | **109** Logged<br><sub>`NEG-M / E / W`</sub> | **25/25** SHA-256<br><sub>CC BY 4.0</sub> |
+| **14** AMS `LaTeX` PDFs<br><sub>+ 6 WP intakes</sub> | **16/16** Integrity<br><sub>143/143 Python · `CI-15`/`16`</sub> | **7 Planes + `.mph`**<br><sub>Py · Rs · C++20 · Swift · Java · Lean · `.mph`</sub> | **23/23** Projects<br><sub>410 core + 230 Mathlib4 · `0 sorryAx`</sub> | **120** Logged<br><sub>`NEG-M / E / W / NS`</sub> | **26/26** SHA-256<br><sub>CC BY 4.0</sub> |
 
 ---
 
@@ -40,7 +40,7 @@ Open-sourced research repository by **Ergentics** (*Open Sourced Living*), struc
 
 Browse the full multi-paper registry in [`papers/README.md`](papers/README.md) or jump directly to any manuscript, compiled PDF, or verification workspace below.
 
-### Number Theory, Harmonic Analysis & Arithmetic Geometry
+### Number Theory, Harmonic Analysis, PDEs & Arithmetic Geometry
 
 | # | Paper | Release & Preprints | Verification |
 | :---: | :--- | :--- | :--- |
@@ -54,6 +54,7 @@ Browse the full multi-paper registry in [`papers/README.md`](papers/README.md) o
 | **14** | **[The Euler–Mascheroni Frontier](papers/euler_mascheroni_frontier/euler_mascheroni_frontier.md)**<br>*`5,020`d Bessel, Thm EM2b, outward CF ($> 10^{2,507}$), `120` CA ($> 10^{220}$), $\Pi_1^0/\Pi_2^0$, `G4N-1`–`4`*<br><sub>[PDF](papers/euler_mascheroni_frontier/paper/euler_mascheroni_frontier.pdf) · [Workspace](papers/euler_mascheroni_frontier/) · [Card](papers/euler_mascheroni_frontier/README.md)</sub> | **`v1.4.0`** *(14 pp)*<br>[`hexagon:2612.00134v2`](https://hexagonmath.org/2612.00134v2)<br>[`10.5281/zenodo.24729152`](https://doi.org/10.5281/zenodo.24729152) | **4-plane live CI**<br><sub>Py `6/6` · Rs `5/5`<br>C++ `5/5` · Lean `40/40`</sub> |
 | **PC-VIII** | **[Complete `50/50` Unconditional Zero-GRH Degree-8 Nauru Free-Core Closure](papers/complete_deg8_nauru_closure/complete_deg8_nauru_closure.md)**<br>*Dual-track $E_6$ deg-7 (`73` slices) & $E_7$ deg-8 (`62` slices), Bareiss PSD, Round-2 (`0/13`, `0/9`), **`50/50 = 100.0%`***<br><sub>[PDF](papers/complete_deg8_nauru_closure/paper/complete_deg8_nauru_closure.pdf) · [Workspace](papers/complete_deg8_nauru_closure/) · [Mathlib4](formalization/) · [Ledger](FORMALIZATION_LEDGER.md)</sub> | **`v1.5.1`** *(14 pp)*<br>[`hexagon:2612.00249v1`](https://hexagonmath.org/2612.00249v1)<br>[`10.5281/zenodo.24761753`](https://doi.org/10.5281/zenodo.24761753)<br>[`PALOMAR-2026-12-03-000102`](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-03-000102&version=1) | **4-plane + Mathlib4 CI**<br><sub>Py `6/6` · Rs `6/6` · C++ `6/6`<br>Lean `40` + Mathlib4 `120`</sub> |
 | **16** | **[Music in Numbers: The Complete Mathematical & Scientific Biography of Srinivasa Ramanujan (1887–1920), Ed. 2](papers/ramanujan_music_in_numbers/paper/ramanujan_music_in_numbers.md)**<br>*Full 39-capsule Edition 2 (`P00`–`P38`), `55` refs (`1886–2026`), open-frontier synthesis, HCN staircase (`720720`), $\tau \equiv \sigma_{11} \pmod{691}$, & `ERR-RAM-01`–`05` + `ERR-FRONTIER-01`*<br><sub>[PDF](papers/ramanujan_music_in_numbers/paper/ramanujan_music_in_numbers.pdf) · [Workspace](papers/ramanujan_music_in_numbers/) · [Cleanroom](papers/ramanujan_music_in_numbers/cleanroom/ramanujan_complete_biography_ed2.typ) · [Audit](papers/ramanujan_music_in_numbers/AUDIT_ED2_INTAKE.md)</sub> | **`v1.8.3`** *(Zero-Unsafe `%PDF-1.4` · `0` waivers)*<br>[`hexagon:2612.00736v1`](https://hexagonmath.org/2612.00736v1)<br>[`10.5281/zenodo.24958640`](https://doi.org/10.5281/zenodo.24958640) | **5-plane + Mathlib4 CI**<br><sub>Py `9/9` · Rs `7/7` · C++ `6/6`<br>Mathlib4 `16/16` (`100%` univ.) · `.mph` `16/16`</sub> |
+| **17** | **[The Mathematical Structure of the Navier–Stokes Equations](papers/navier_stokes_structure/paper/navier_stokes_structure.md)**<br>*Critical scales (`1822–2026`, `64` refs), Certificate-Regime Firewall, sharp $K_{12}$ ceilings ($9/2, 21, \frac{3}{2}\sqrt{218}, 18$), live $32^3$ Rust DNS (`Z=0.635960`), choice-free Aczel ZF, & `NEG-NS1`–`NS11`*<br><sub>[PDF](papers/navier_stokes_structure/paper/navier_stokes_structure.pdf) · [Workspace](papers/navier_stokes_structure/) · [Cleanroom](papers/navier_stokes_structure/cleanroom/ns_monograph.typ) · [Audit](papers/navier_stokes_structure/AUDIT_INTAKE.md)</sub> | **`v1.9.0`** *(15 pp · Zero-Unsafe `%PDF-1.4`)*<br><sub>Hexagon & Zenodo ready</sub> | **5-language zero-Py CI**<br><sub>Rust `8/8` (`32^3` DNS) · C++20 `g++`/`clang++`<br>Swift 6.4 · Java 21 · Pure Lean `17/17` (`0` Choice)</sub> |
 
 ### Orbital Mechanics, Astrodynamics & Quantum Gravity (Horizon Synthesis)
 

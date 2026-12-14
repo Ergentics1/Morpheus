@@ -613,6 +613,9 @@ pub fn verify_all_six_gates() -> Result<String, String> {
         "papers/ramanujan_music_in_numbers/paper/ramanujan_music_in_numbers.tex",
         "papers/ramanujan_music_in_numbers/paper/ramanujan_music_in_numbers.md",
         "papers/ramanujan_music_in_numbers/README.md",
+        "papers/navier_stokes_structure/paper/navier_stokes_structure.tex",
+        "papers/navier_stokes_structure/paper/navier_stokes_structure.md",
+        "papers/navier_stokes_structure/README.md",
         "reconciliation/deg8_imprimitive_solvable_closure/README.md",
     ] {
         let txt = fs::read_to_string(root.join(rel)).map_err(|e| format!("read {}: {}", rel, e))?;

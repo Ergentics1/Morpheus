@@ -111,6 +111,12 @@ CANONICAL_PAPERS: List[Tuple[str, str, str, str]] = [
         "papers/ramanujan_music_in_numbers/paper/references.bib",
         "papers/ramanujan_music_in_numbers/arxiv/ramanujan-music-in-numbers-arxiv.tar.gz",
     ),
+    (
+        "Paper #17 (Mathematical Structure of the Navier-Stokes Equations)",
+        "papers/navier_stokes_structure/paper/navier_stokes_structure.tex",
+        "papers/navier_stokes_structure/paper/references.bib",
+        "papers/navier_stokes_structure/arxiv/navier-stokes-structure-arxiv.tar.gz",
+    ),
 ]
 
 # Rule 5 frozen-baseline waiver for Horizon Synthesis Piece II (v0.4.0 immutable).
@@ -1518,7 +1524,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p15_g4.get("degree8_groups_total") == 50
         and p15_g4.get("canonical_papers_total") == 15
         and p15_g4.get("canonical_ams_latex_papers") == 12
-        and len(CANONICAL_PAPERS) == 13
+        and len(CANONICAL_PAPERS) == 14
         and p15_g4.get("total_logged_negatives") == 95
         and p15_r1.get("pass") is True
         and p15_r1.get("guards_passed") == 12

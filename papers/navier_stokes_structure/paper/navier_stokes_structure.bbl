@@ -1,0 +1,323 @@
+\newcommand{\etalchar}[1]{$^{#1}$}
+\providecommand{\bysame}{\leavevmode\hbox to3em{\hrulefill}\thinspace}
+\providecommand{\MR}{\relax\ifhmode\unskip\space\fi MR }
+% \MRhref is called by the amsart/book/proc definition of \MR.
+\providecommand{\MRhref}[2]{%
+  \href{http://www.ams.org/mathscinet-getitem?mr=#1}{#2}
+}
+\providecommand{\href}[2]{#2}
+\begin{thebibliography}{BMO{\etalchar{+}}83}
+
+\bibitem[ABC22]{albritton2022}
+Dallas Albritton, Elia Bru\`{e}, and Maria Colombo, \emph{Non-uniqueness of
+  {Leray} solutions of the forced {Navier--Stokes} equations}, Ann. of Math.
+  (2) \textbf{196} (2022), no.~1, 415--455.
+
+\bibitem[ABC{\etalchar{+}}24]{albritton2024vishik}
+Dallas Albritton, Elia Bru\`{e}, Maria Colombo, Camillo De~Lellis, Vikram Giri,
+  Maximilian Janisch, and Hyunju Kwon, \emph{Instability and non-uniqueness for
+  the {2D} {Euler} equations, after {M. Vishik}}, Annals of Mathematics
+  Studies, vol. 219, Princeton University Press, Princeton, NJ, 2024.
+
+\bibitem[Acz78]{aczel1978}
+Peter Aczel, \emph{The type theoretic interpretation of constructive set
+  theory}, Logic Colloquium '77 (Angus Macintyre, Leszek Pacholski, and Jeff
+  Paris, eds.), Studies in Logic and the Foundations of Mathematics, vol.~96,
+  North-Holland, Amsterdam, 1978, pp.~55--66.
+
+\bibitem[AKKG87]{ashurst1987}
+William~T. Ashurst, Alan~R. Kerstein, Robert~M. Kerr, and Carl~H. Gibson,
+  \emph{Alignment of vorticity and scalar gradient with strain rate in
+  simulated {Navier--Stokes} turbulence}, Phys. Fluids \textbf{30} (1987),
+  no.~8, 2343--2353.
+
+\bibitem[AN63]{agmon1963}
+Shmuel Agmon and Louis Nirenberg, \emph{Properties of solutions of ordinary
+  differential equations in {Banach} space}, Comm. Pure Appl. Math. \textbf{16}
+  (1963), no.~2, 121--239.
+
+\bibitem[Ara66]{arakawa1966}
+Akio Arakawa, \emph{Computational design for long-term numerical integration of
+  the equations of fluid motion: Two-dimensional incompressible flow. {Part
+  I}}, J. Comput. Phys. \textbf{1} (1966), no.~1, 119--143.
+
+\bibitem[Aub63]{aubin1963}
+Jean-Pierre Aubin, \emph{Un th\'{e}or\`{e}me de compacit\'{e}}, C. R. Acad.
+  Sci. Paris \textbf{256} (1963), 5042--5044.
+
+\bibitem[BB02]{beiraodaveiga2002}
+Hugo {Beir\~{a}o da Veiga} and Luigi~C. Berselli, \emph{On the regularizing
+  effect of the vorticity direction in incompressible viscous flows},
+  Differential Integral Equations \textbf{15} (2002), no.~3, 345--356.
+
+\bibitem[BDL23]{bruedelellis2023}
+Elia Bru\`{e} and Camillo De~Lellis, \emph{Anomalous dissipation for the forced
+  {3D} {Navier--Stokes} equations}, Comm. Math. Phys. \textbf{400} (2023),
+  no.~3, 1507--1533.
+
+\bibitem[BKM84]{bkm1984}
+J.~Thomas Beale, Tosio Kato, and Andrew Majda, \emph{Remarks on the breakdown
+  of smooth solutions for the {3-D} {Euler} equations}, Comm. Math. Phys.
+  \textbf{94} (1984), no.~1, 61--66.
+
+\bibitem[BMO{\etalchar{+}}83]{brachet1983}
+Marc~E. Brachet, Daniel~I. Meiron, Steven~A. Orszag, B.~G. Nickel, Rudolf~H.
+  Morf, and Uriel Frisch, \emph{Small-scale structure of the {Taylor--Green}
+  vortex}, J. Fluid Mech. \textbf{130} (1983), 411--452.
+
+\bibitem[BP08]{bourgainpavlovic2008}
+Jean Bourgain and Nata\v{s}a Pavlovi\'{c}, \emph{Ill-posedness of the
+  {Navier--Stokes} equations in a critical space in {3D}}, J. Funct. Anal.
+  \textbf{255} (2008), no.~9, 2233--2247.
+
+\bibitem[BV19]{buckmastervicol2019}
+Tristan Buckmaster and Vlad Vicol, \emph{Nonuniqueness of weak solutions to the
+  {Navier--Stokes} equation}, Ann. of Math. (2) \textbf{189} (2019), no.~1,
+  101--144.
+
+\bibitem[Can92]{cantwell1992}
+Brian~J. Cantwell, \emph{Exact solution of a restricted {Euler} equation for
+  the velocity gradient tensor}, Phys. Fluids A \textbf{4} (1992), no.~4,
+  782--793.
+
+\bibitem[Cau28]{cauchy1828}
+Augustin-Louis Cauchy, \emph{Sur les \'{e}quations qui expriment les conditions
+  d'\'{e}quilibre ou les lois du mouvement int\'{e}rieur d'un corps solide,
+  \'{e}lastique ou non \'{e}lastique}, Exercices de Math\'{e}matiques
+  \textbf{3} (1828), 160--187.
+
+\bibitem[CF93]{cf1993}
+Peter Constantin and Charles Fefferman, \emph{Direction of vorticity and the
+  problem of global regularity for the {Navier--Stokes} equations}, Indiana
+  Univ. Math. J. \textbf{42} (1993), no.~3, 775--789.
+
+\bibitem[CH21]{chenhou2021}
+Jiajie Chen and Thomas~Y. Hou, \emph{Finite time blowup of {2D} {Boussinesq}
+  and {3D} axisymmetric {Euler} equations with $c^{1,\alpha}$ velocity and
+  boundary}, Comm. Math. Phys. \textbf{383} (2021), no.~3, 1559--1667.
+
+\bibitem[CH25]{chenhou2025}
+\bysame, \emph{Stable nearly self-similar blowup of the {2D} {Boussinesq} and
+  {3D} {Euler} equations with smooth data {II}: Rigorous numerics}, Multiscale
+  Model. Simul. \textbf{23} (2025), no.~1, 25--130.
+
+\bibitem[CKN82]{ckn1982}
+Luis Caffarelli, Robert Kohn, and Louis Nirenberg, \emph{Partial regularity of
+  suitable weak solutions of the {Navier--Stokes} equations}, Comm. Pure Appl.
+  Math. \textbf{35} (1982), no.~6, 771--831.
+
+\bibitem[CL22]{cheskidovluo2022}
+Alexey Cheskidov and Xiaoyutao Luo, \emph{Sharp nonuniqueness for the
+  {Navier--Stokes} equations}, Invent. Math. \textbf{229} (2022), no.~3,
+  987--1054.
+
+\bibitem[CL23]{cheskidovluo2023}
+\bysame, \emph{$l^2$-critical nonuniqueness for the {2D} {Navier--Stokes}
+  equations}, Ann. PDE \textbf{9} (2023), no.~2, Paper No. 13.
+
+\bibitem[CP26]{coiculescupalasek2026}
+Matei~P. Coiculescu and Stan Palasek, \emph{Non-uniqueness of smooth solutions
+  of the {Navier--Stokes} equations from critical data}, Invent. Math.
+  \textbf{244} (2026), no.~1, 165--219, arXiv:2503.14699.
+
+\bibitem[CZ52]{calderonzygmund1952}
+Alberto~P. Calder\'{o}n and Antoni Zygmund, \emph{On the existence of certain
+  singular integrals}, Acta Math. \textbf{88} (1952), no.~1, 85--139.
+
+\bibitem[DD07]{dongdu2007}
+Hongjie Dong and Dapeng Du, \emph{Partial regularity of solutions to the
+  four-dimensional {Navier--Stokes} equations at the first blow-up time}, Comm.
+  Math. Phys. \textbf{273} (2007), no.~3, 785--801.
+
+\bibitem[DFG{\etalchar{+}}86]{dombre1986}
+Thierry Dombre, Uriel Frisch, John~M. Greene, Michel H\'{e}non, A.~Mehr, and
+  Andrew~M. Soward, \emph{Chaotic streamlines in the {ABC} flows}, J. Fluid
+  Mech. \textbf{167} (1986), 353--391.
+
+\bibitem[DHY05]{denghouyu2005}
+Jian Deng, Thomas~Y. Hou, and Xinwei Yu, \emph{Geometric properties and
+  nonblowup of {3D} incompressible {Euler} flow}, Comm. Partial Differential
+  Equations \textbf{30} (2005), no.~1--2, 225--243.
+
+\bibitem[ESv03]{ess2003}
+Luis Escauriaza, Gregory~A. Seregin, and Vladim\'{i}r \v{S}ver\'{a}k,
+  \emph{$l_{3,\infty}$-solutions of the {Navier--Stokes} equations and backward
+  uniqueness}, Russian Math. Surveys \textbf{58} (2003), no.~2, 211--250.
+
+\bibitem[FK64]{fujitakato1964}
+Hiroshi Fujita and Tosio Kato, \emph{On the {Navier--Stokes} initial value
+  problem. {I}}, Arch. Ration. Mech. Anal. \textbf{16} (1964), no.~4, 269--315.
+
+\bibitem[GKN26]{girikwonnovack2026}
+Vikram Giri, Hyunju Kwon, and Matthew Novack, \emph{The {$L^3$}-based strong
+  {Onsager} theorem}, Ann. of Math. (2) \textbf{204} (2026), no.~1, 265--421.
+
+\bibitem[GR24]{giriradu2024}
+Vikram Giri and R\u{a}zvan-Octavian Radu, \emph{The {Onsager} conjecture in
+  {2D}: a {Newton--Nash} iteration}, Invent. Math. \textbf{238} (2024), no.~2,
+  691--768.
+
+\bibitem[Gv23]{guillodsverak2023}
+Julien Guillod and Vladim\'{i}r \v{S}ver\'{a}k, \emph{Numerical investigations
+  of non-uniqueness for the {Navier--Stokes} initial value problem in
+  borderline spaces}, J. Math. Fluid Mech. \textbf{25} (2023), no.~3, Paper No.
+  46.
+
+\bibitem[GYS{\etalchar{+}}26]{george2026leanpde}
+Robert~Joseph George, Changhe Yang, Peicong Song, Thomas~Y. Hou, and Anima
+  Anandkumar, \emph{Formalizing {Leray--Hopf} nonuniqueness for the unforced
+  {Navier--Stokes} equations}, Preprint, arXiv:2612.04720 [cs.LO], 2026.
+
+\bibitem[H\"60]{hormander1960}
+Lars H\"{o}rmander, \emph{Estimates for translation invariant operators in
+  $l^p$ spaces}, Acta Math. \textbf{104} (1960), no.~1--2, 93--140.
+
+\bibitem[Hop51]{hopf1951}
+Eberhard Hopf, \emph{\"{U}ber die {Anfangswertaufgabe} f\"{u}r die
+  hydrodynamischen {Grundgleichungen}}, Math. Nachr. \textbf{4} (1951),
+  no.~1--6, 213--231.
+
+\bibitem[Hou23]{hou2023}
+Thomas~Y. Hou, \emph{Potentially singular behavior of the {3D} {Navier--Stokes}
+  equations}, Found. Comput. Math. \textbf{23} (2023), no.~6, 2251--2299.
+
+\bibitem[HWY25]{houwangyang2025}
+Thomas~Y. Hou, Yixuan Wang, and Changhe Yang, \emph{Nonuniqueness of
+  {Leray--Hopf} solutions to the unforced incompressible {3D} {Navier--Stokes}
+  equation}, Preprint, arXiv:2509.25116 [math.AP], 2025.
+
+\bibitem[IS11]{iftimiesueur2011}
+Drago\c{s} Iftimie and Franck Sueur, \emph{Viscous boundary layers for the
+  {Navier--Stokes} equations with the {Navier} slip conditions}, Arch. Ration.
+  Mech. Anal. \textbf{199} (2011), no.~1, 145--175.
+
+\bibitem[Kat84]{kato1984}
+Tosio Kato, \emph{Remarks on zero viscosity limit for nonstationary
+  {Navier--Stokes} flows with boundary}, Seminar on Nonlinear Partial
+  Differential Equations (Shiing-Shen Chern, ed.), MSRI Publications, vol.~2,
+  Springer, New York, 1984, pp.~85--98.
+
+\bibitem[Kid85]{kida1985}
+Shigeo Kida, \emph{Three-dimensional periodic flows with high-symmetry}, J.
+  Phys. Soc. Japan \textbf{54} (1985), no.~6, 2132--2136.
+
+\bibitem[Knu69]{knuth1969}
+Donald~E. Knuth, \emph{The art of computer programming, {Vol. 2}: Seminumerical
+  algorithms}, Addison-Wesley, Reading, MA, 1969.
+
+\bibitem[KP05]{kp2005}
+Nets~Hawk Katz and Nata\v{s}a Pavlovi\'{c}, \emph{Finite time blow-up for a
+  dyadic model of the {Euler} equations}, Trans. Amer. Math. Soc. \textbf{357}
+  (2005), no.~2, 695--708.
+
+\bibitem[KT01]{kochtataru2001}
+Herbert Koch and Daniel Tataru, \emph{Well-posedness for the {Navier--Stokes}
+  equations}, Adv. Math. \textbf{157} (2001), no.~1, 22--35.
+
+\bibitem[Lad59]{ladyzhenskaya1959}
+Olga~A. Ladyzhenskaya, \emph{Solution ``in the large'' of the nonstationary
+  boundary value problem for the {Navier--Stokes} system with two space
+  variables}, Comm. Pure Appl. Math. \textbf{12} (1959), no.~3, 427--433.
+
+\bibitem[Lad68]{ladyzhenskaya1968}
+\bysame, \emph{Unique global solvability of the three-dimensional {Cauchy}
+  problem for the {Navier--Stokes} equations in the presence of axial
+  symmetry}, Zap. Nau\v{c}n. Sem. LOMI \textbf{7} (1968), 155--177.
+
+\bibitem[Lad69]{ladyzhenskaya1969}
+\bysame, \emph{The mathematical theory of viscous incompressible flow}, 2nd
+  ed., {Gordon and Breach}, New York, 1969.
+
+\bibitem[Ler34]{leray1934}
+Jean Leray, \emph{Sur le mouvement d'un liquide visqueux emplissant l'espace},
+  Acta Math. \textbf{63} (1934), no.~1, 193--248.
+
+\bibitem[LH14]{luohou2014}
+Guo Luo and Thomas~Y. Hou, \emph{Potentially singular solutions of the {3D}
+  axisymmetric {Euler} equations}, Proc. Natl. Acad. Sci. USA \textbf{111}
+  (2014), no.~36, 12968--12973.
+
+\bibitem[Lio69]{lions1969}
+Jacques-Louis Lions, \emph{Quelques m\'{e}thodes de r\'{e}solution des
+  probl\`{e}mes aux limites non lin\'{e}aires}, Dunod, Gauthier-Villars, Paris,
+  1969.
+
+\bibitem[LL11]{leilin2011}
+Zhen Lei and Fanghua Lin, \emph{Global mild solutions of {Navier--Stokes}
+  equations}, Comm. Pure Appl. Math. \textbf{64} (2011), no.~9, 1297--1304.
+
+\bibitem[MTL90]{mtl1990}
+Alex Mahalov, Edriss~S. Titi, and Sidney Leibovich, \emph{Invariant helical
+  subspaces for the {Navier--Stokes} equations}, Arch. Ration. Mech. Anal.
+  \textbf{112} (1990), no.~3, 193--222.
+
+\bibitem[Nav23]{navier1822}
+Claude-Louis Marie~Henri Navier, \emph{M\'{e}moire sur les lois du mouvement
+  des fluides}, M\'{e}m. Acad. Sci. Inst. France \textbf{6} (1823), 389--440,
+  Read to the Acad\'{e}mie des Sciences in 1822.
+
+\bibitem[NRv96]{necas1996}
+Jind\v{r}ich Ne\v{c}as, Michael R\r{u}\v{z}i\v{c}ka, and Vladim\'{i}r
+  \v{S}ver\'{a}k, \emph{On {Leray}'s self-similar solutions of the
+  {Navier--Stokes} equations}, Acta Math. \textbf{176} (1996), no.~2, 283--294.
+
+\bibitem[Ors71]{orszag1971}
+Steven~A. Orszag, \emph{On the elimination of aliasing in finite-difference
+  schemes by filtering high-wavenumber components}, J. Atmospheric Sci.
+  \textbf{28} (1971), no.~6, 1074.
+
+\bibitem[Ose11]{oseen1911}
+Carl~Wilhelm Oseen, \emph{Sur les formules de {Green} g\'{e}n\'{e}ralis\'{e}es
+  qui se pr\'{e}sentent dans l'hydrodynamique et sur quelques-unes de leurs
+  applications}, Acta Math. \textbf{34} (1911), no.~1, 205--284.
+
+\bibitem[Pad92]{pade1892}
+Henri Pad\'{e}, \emph{Sur la repr\'{e}sentation approch\'{e}e d'une fonction
+  par des fractions rationnelles}, Ann. Sci. \'{E}cole Norm. Sup. (3)
+  \textbf{9} (1892), 3--93.
+
+\bibitem[Pro59]{prodi1959}
+Giovanni Prodi, \emph{Un teorema di unicit\`{a} per le equazioni di
+  {Navier--Stokes}}, Ann. Mat. Pura Appl. (4) \textbf{48} (1959), 173--182.
+
+\bibitem[Rey83]{reynolds1883}
+Osborne Reynolds, \emph{An experimental investigation of the circumstances
+  which determine whether the motion of water shall be direct or sinuous, and
+  of the law of resistance in parallel channels}, Philos. Trans. Roy. Soc.
+  London \textbf{174} (1883), 935--982.
+
+\bibitem[Sch76]{scheffer1976}
+Vladimir Scheffer, \emph{Partial regularity of solutions to the
+  {Navier--Stokes} equations}, Pacific J. Math. \textbf{66} (1976), no.~2,
+  535--552.
+
+\bibitem[Ser62]{serrin1962}
+James Serrin, \emph{On the interior regularity of weak solutions of the
+  {Navier--Stokes} equations}, Arch. Ration. Mech. Anal. \textbf{9} (1962),
+  no.~1, 187--195.
+
+\bibitem[Sim09]{simpson2009}
+Stephen~G. Simpson, \emph{Subsystems of second order arithmetic}, 2nd ed.,
+  Perspectives in Logic, Cambridge University Press, Cambridge, 2009.
+
+\bibitem[Sto45]{stokes1845}
+George~Gabriel Stokes, \emph{On the theories of the internal friction of fluids
+  in motion, and of the equilibrium and motion of elastic solids}, Trans.
+  Cambridge Philos. Soc. \textbf{8} (1845), 287--319.
+
+\bibitem[Tao16]{tao2016}
+Terence Tao, \emph{Finite time blowup for an averaged three-dimensional
+  {Navier--Stokes} equation}, J. Amer. Math. Soc. \textbf{29} (2016), no.~3,
+  601--674.
+
+\bibitem[UY68]{uy1968}
+Mikhail~R. Ukhovskii and Viktor~I. Yudovich, \emph{Axially symmetric flows of
+  ideal and viscous fluids filling the whole space}, J. Appl. Math. Mech.
+  \textbf{32} (1968), no.~1, 52--61.
+
+\bibitem[Vie82]{vieillefosse1982}
+Pierre Vieillefosse, \emph{Local interaction between vorticity and shear in a
+  perfect incompressible fluid}, J. Physique \textbf{43} (1982), no.~6,
+  837--842.
+
+\end{thebibliography}

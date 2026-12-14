@@ -1,13 +1,20 @@
-# Paper #17 — Five-Language Zero-Python-Core Verification Oracles (Navier–Stokes Structure)
+# Paper #17 — The Mathematical Structure of the Navier–Stokes Equations: Critical Scales, Vortex Geometry, Reverse Mathematics, and Five-Language Independent Verification
 
 **Author:** Ergentics  
 **Date:** 2026-12-14  
-**Status:** Phase 2 Five-Language Independent Verification Planes (Pure Lean 4.36.0 + Rust Ed. 2024 + Freestanding C++20 + Pure Swift 6.4 + Pure Java 21; reconciled AMS LaTeX monograph & cleanroom intake follow in the companion manuscript PR).
+**Release:** [`v1.9.0`](https://github.com/Ergentics1/Morpheus/releases/tag/v1.9.0)  
+**Hexagon Math:** Pending submission (`%PDF-1.4` and Hexagon ZIP ready)  
+**Zenodo Preprint DOI:** Pending (two-tier `zenodo-paper-dois.yml` entry registered)  
+**Status:** Reconciled Monograph (`v1.9.0`) for **Hexagon Math** (`%PDF-1.4`, `15` balanced pages, `64` references through `2026`, `0` warnings/overfulls, `0` waivers), pairing the verbatim Rule-5 cleanroom intake with **17/17 universally quantified zero-Choice Pure Lean 4.36.0 theorems** (zero Mathlib, zero `Classical.choice`, zero `sorryAx`) and **four independent compiled numerical planes** (Rust Edition 2024 with live $32^3$ 3D DNS, dual-compiler Freestanding C++20 with `<cfenv>` outward intervals, Pure Swift 6.4, and Pure Java 21) with zero Python in the verification core.
 
-## Verification Artifacts
+## Artifacts
 
+- **Frozen Cleanroom Intake (Rule 5 — Verbatim Unmodified, Apache-2.0 / CC BY 4.0):** [`cleanroom/ns_monograph.typ`](cleanroom/ns_monograph.typ), [`cleanroom/ns_monograph.bib`](cleanroom/ns_monograph.bib)
+- **Intake & Reconciliation Audit (`NEG-NS1`–`NEG-NS11`):** [`AUDIT_INTAKE.md`](AUDIT_INTAKE.md)
+- **Full Reconciled Monograph (`%PDF-1.4`, `15` pages, `64` refs):** [`paper/navier_stokes_structure.pdf`](paper/navier_stokes_structure.pdf) ([`.tex`](paper/navier_stokes_structure.tex), [`.bib`](paper/references.bib), [`.md` mirror](paper/navier_stokes_structure.md), [`.typ` companion](paper/navier_stokes_structure.typ))
+- **Neutral `0/0` arXiv Source Bundle:** [`arxiv/navier-stokes-structure-arxiv.tar.gz`](arxiv/navier-stokes-structure-arxiv.tar.gz)
 - **Pure Lean 4.36.0 Formal Oracle (`17/17` universal theorems, `0` Mathlib, `0 Classical.choice`, `0 sorryAx`, `17` `#print axioms`):** [`lean/NavierStokesStructure.lean`](lean/NavierStokesStructure.lean) ([`PolyRing.lean`](lean/NavierStokesStructure/PolyRing.lean), [`CoreTheorems.lean`](lean/NavierStokesStructure/CoreTheorems.lean), [`AczelZF.lean`](lean/NavierStokesStructure/AczelZF.lean))
-- **Zero-Crate Rust Edition 2024 Verifier (`#![forbid(unsafe_code)]`, `8/8` gates + live $32^3$ 3D Taylor–Green DNS):** [`rust/src/main.rs`](rust/src/main.rs)
+- **Zero-Crate Rust Edition 2024 Verifier (`#![forbid(unsafe_code)]` + live $32^3$ 3D Taylor–Green DNS):** [`rust/src/main.rs`](rust/src/main.rs)
 - **Freestanding C++20 Outward-Interval Oracle (`g++` = `clang++` = ASan+UBSan, `<cfenv>`, `0` banned ELF64 symbols):** [`cpp/fenv_oracle.cpp`](cpp/fenv_oracle.cpp)
 - **Pure Swift 6.4 Strict-Memory-Safety Verifier (`-strict-memory-safety -Werror`):** [`swift/navier_stokes_verify.swift`](swift/navier_stokes_verify.swift)
 - **Pure Java 21 Arbitrary-Precision Verifier (`StrictMath` + `BigInteger`, `-Xlint:all -Werror`):** [`java/src/main/java/com/ergentics/morpheus/NavierStokesVerify.java`](java/src/main/java/com/ergentics/morpheus/NavierStokesVerify.java)

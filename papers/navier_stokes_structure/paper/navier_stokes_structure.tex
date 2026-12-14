@@ -1,0 +1,531 @@
+\ifdefined\pdfminorversion
+  \pdfminorversion=4
+  \pdfobjcompresslevel=0
+\fi
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\fi
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=2.15cm]{geometry}
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdfstartview=,
+  pdftitle={Analytical, Spectral, and Foundational Structure of the Incompressible Navier-Stokes Equations},
+  pdfauthor={Ergentics}
+]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\id}[1]{{\normalfont\ttfamily\small #1}}
+\newcommand{\bk}{\allowbreak}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\TT}{\mathbb{T}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\bmo}{\mathrm{BMO}^{-1}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\divop}{\operatorname{div}}
+\newcommand{\Pf}{\operatorname{Pf}}
+\newcommand{\ReNum}{\operatorname{Re}}
+\emergencystretch=2.2em
+\raggedbottom
+
+\title[Structure of the Incompressible Navier--Stokes Equations]{Analytical, Spectral, and Foundational Structure of the Incompressible Navier--Stokes Equations}
+\author{Ergentics}
+\date{December 14, 2026}
+\subjclass[2020]{Primary 35Q30, 76D05, 76D03; Secondary 35B65, 42B20, 03B30, 68V15}
+\keywords{incompressible Navier--Stokes equations, critical function spaces, partial regularity, double-Riesz kernel, Constantin--Fefferman depletion, Okubo--Weiss identity, curved Navier slip, reverse mathematics, choice-free ZF, Lean 4 formal verification}
+
+\begin{document}
+
+\begin{abstract}
+Whether smooth finite-energy initial data for the three-dimensional incompressible Navier--Stokes equations remain globally smooth for all time remains a central open problem of mathematical physics. We present a self-contained analytical, spectral, and foundational monograph on the incompressible Navier--Stokes system across spatial dimensions $d \in \{2, 3, 4\}$, uniting two centuries of literature (1822--2026) with complete proofs of discrete and continuum conservation laws, critical-space well-posedness, partial regularity, curved boundary-layer dynamics, vortex-alignment geometry, and reverse-mathematical calibration under an explicit four-status epistemic discipline. Specifically, we prove: (i) exact discrete Arakawa energy--enstrophy conservation, Hermitian spectral Leray projection, and Knuth arbitrary-gap compensated summation; (ii) Lei--Lin Wiener-algebra regularity, normalized Koch--Tataru $\mathrm{BMO}^{-1}$ contraction versus large-data critical non-uniqueness and Bourgain--Pavlovi\'c norm inflation, and a strict certificate-regime firewall separating linear six-band Schur semigroup margins (bounded by $\nu_{\mathrm{crit}} = 0.00451848\dots$) from nonlinear Galerkin enclosures and arbitrary-data regularity; (iii) conditional Caffarelli--Kohn--Nirenberg partial regularity, optimal $\theta = 1/3$ Marcinkiewicz $L^{3/2}$ interpolation ($2.1 C_1 + 4.2 C_2$), and exact three-dimensional double-Riesz $K_{12}$ harmonicity with sharp pointwise gradient ceiling $9/2$, uniform finite-chord ceiling $21$, and Hessian Frobenius ceiling $(3/2)\sqrt{218}$ (radial ceiling $18$); (iv) the complete curved Navier-slip Weingarten identity $2(Su \cdot n)_\tau = (\omega \times n)_\tau - 2\mathcal{W} u_\tau$ and Kato wall-flux dichotomies; (v) sharp three-dimensional Constantin--Fefferman $(1/2)\sin\phi$ depletion and $3 \times 3$ Okubo--Weiss / nonlocal pressure-Hessian stabilization corroborated by live $32^3$ direct numerical simulation; and (vi) constructive reverse-mathematical calibration verified across seventeen choice-free Lean~4 kernel theorems and independent Rust, C++20, Swift, and Java numerical planes.
+\end{abstract}
+
+\maketitle
+
+\section{Inception, Historical Evolution, and Structural Anatomy}\label{sec:inception}
+
+The incompressible Navier--Stokes equations govern the velocity field $u : \Omega \times [0, T) \to \RR^d$ and kinematic pressure $p : \Omega \times [0, T) \to \RR$ of a homogeneous viscous fluid with kinematic viscosity $\nu > 0$ on a domain $\Omega \subseteq \RR^d$ ($d \in \{2, 3, 4\}$):
+\begin{equation}\label{eq:ns}
+  \partial_t u + (u \cdot \nabla) u - \nu \Delta u + \nabla p = f, \qquad \divop u = 0, \qquad u(\cdot, 0) = u_0.
+\end{equation}
+On the periodic torus $\TT^d = (\RR / 2\pi\ZZ)^d$ or the whole space $\RR^d$ with $f \equiv 0$, smooth solutions obey the global energy identity
+\begin{equation}\label{eq:energy}
+  \frac{1}{2} \|u(t)\|_{L^2}^2 + \nu \int_0^t \|\nabla u(s)\|_{L^2}^2\,ds = \frac{1}{2} \|u_0\|_{L^2}^2,
+\end{equation}
+and the system is invariant under the parabolic scaling
+\begin{equation}\label{eq:scaling}
+  u_\lambda(x, t) = \lambda u(\lambda x, \lambda^2 t), \qquad p_\lambda(x, t) = \lambda^2 p(\lambda x, \lambda^2 t) \qquad (\lambda > 0).
+\end{equation}
+Under~\eqref{eq:scaling}, the kinetic energy scales as $\|u_\lambda(t)\|_{L^2(\RR^d)}^2 = \lambda^{2 - d} \|u(\lambda^2 t)\|_{L^2(\RR^d)}^2$: it is \emph{scale-critical} in $d = 2$, \emph{supercritical} by one full power of $\lambda^{-1}$ in $d = 3$, and supercritical by $\lambda^{-2}$ in $d = 4$.
+
+\subsection{Two Centuries of Historical Development (1822--2026)}
+Six principal eras structure the mathematical development of~\eqref{eq:ns} (Table~\ref{tab:history}):
+\begin{enumerate}
+  \item \emph{Continuum Formulation (1822--1845):} Claude-Louis Navier~\cite{navier1822} derived the viscous equations from molecular attractions, Augustin-Louis Cauchy~\cite{cauchy1828} established the symmetric stress tensor, and George Gabriel Stokes~\cite{stokes1845} formulated the modern isotropic Newtonian constitutive law.
+  \item \emph{Dimensional Scaling and Linearization (1883--1911):} Osborne Reynolds~\cite{reynolds1883} identified the dimensionless Reynolds number $\ReNum = U L / \nu$ governing laminar--turbulent transition, and Carl Wilhelm Oseen~\cite{oseen1911} constructed the integral-equation Green's kernel for viscous incompressible flow.
+  \item \emph{Weak Solutions and Energy Methods (1934--1969):} Jean Leray~\cite{leray1934} constructed global finite-energy weak solutions on $\RR^3$ obeying the energy inequality, Eberhard Hopf~\cite{hopf1951} extended existence to bounded domains via Galerkin approximations supported by Aubin--Lions compactness~\cite{aubin1963,lions1969}, Olga Ladyzhenskaya~\cite{ladyzhenskaya1959,ladyzhenskaya1969} proved global smoothness and uniqueness in $d = 2$, and Ladyzhenskaya, Prodi~\cite{prodi1959}, Serrin~\cite{serrin1962}, and Fujita--Kato~\cite{fujitakato1964} established the critical conditional regularity scale $L^p_t L^q_x$ ($2/p + 3/q = 1$) and mild-solution theory.
+  \item \emph{Partial Regularity and Boundary Layers (1976--1984):} Vladimir Scheffer~\cite{scheffer1976} initiated geometric measure-theoretic partial regularity, culminating in the Caffarelli--Kohn--Nirenberg theorem~\cite{ckn1982} that $\mathcal{P}^1(\mathcal{S}) = 0$. In parallel, Beale, Kato, and Majda~\cite{bkm1984} tied inviscid/viscous breakdown to $\int_0^T \|\omega(t)\|_{L^\infty}\,dt = \infty$, while Tosio Kato~\cite{kato1984} characterized the vanishing-viscosity limit through a boundary strip of width $c\nu$.
+  \item \emph{Critical Function Spaces and Backward Uniqueness (1996--2011):} Ne\v{c}as, R\r{u}\v{z}i\v{c}ka, and \v{S}ver\'ak~\cite{necas1996} ruled out nontrivial $L^3(\RR^3)$ self-similar blowup profiles; Koch and Tataru~\cite{kochtataru2001} proved small-data global well-posedness in $\bmo$; Escauriaza, Seregin, and \v{S}ver\'ak~\cite{ess2003} closed the endpoint $L^\infty_t L^3_x$ criterion via parabolic Carleman estimates; Bourgain and Pavlovi\'c~\cite{bourgainpavlovic2008} proved norm inflation in $\dot{B}^{-1}_{\infty,\infty}$; and Lei and Lin~\cite{leilin2011} established an elementary global regularity trap in the critical Wiener algebra $\chi^{-1}(\TT^3)$.
+  \item \emph{Averaged Blowup, Convex Integration, Anomalous Dissipation, and Computer-Assisted / Formalized Frontiers (2014--2026):} Luo and Hou~\cite{luohou2014}, Chen and Hou~\cite{chenhou2021,chenhou2025}, and Hou~\cite{hou2023} established axisymmetric Euler singularities (first for $C^{1,\alpha}$ data and subsequently with smooth data via rigorous computer-assisted numerics) and probed potentially singular axisymmetric 3D Navier--Stokes swirl growth. Terence Tao~\cite{tao2016} proved finite-time blowup for an energy-conserving averaged 3D Navier--Stokes model, establishing a structural barrier to energy-only methods. Buckmaster and Vicol~\cite{buckmastervicol2019} proved non-uniqueness of finite-energy distributional weak solutions via intermittent convex integration; Cheskidov and Luo~\cite{cheskidovluo2022,cheskidovluo2023} established sharp non-uniqueness at the 3D $L^2_t L^\infty_x$ and 2D $L^2$-critical endpoints; Albritton, Bru\`e, and Colombo~\cite{albritton2022} proved forced Leray--Hopf non-uniqueness using Vishik's unstable-vortex mechanism~\cite{albritton2024vishik}; Guillod and \v{S}ver\'ak~\cite{guillodsverak2023} numerically investigated borderline self-similar bifurcations; and Bru\`e and De Lellis~\cite{bruedelellis2023} proved forced 3D anomalous dissipation. Most recently, Giri and Radu~\cite{giriradu2024} resolved the flexible part of the 2D Onsager conjecture via a Newton--Nash iteration, Giri, Kwon, and Novack~\cite{girikwonnovack2026} proved the $L^3$-based strong Onsager theorem with local energy inequality, Coiculescu and Palasek~\cite{coiculescupalasek2026} proved non-uniqueness of smooth 3D Navier--Stokes solutions from large critical $\bmo$ data outside the Koch--Tataru small ball, and Hou, Wang, and Yang~\cite{houwangyang2025} presented a computer-assisted construction of non-unique unforced 3D Leray--Hopf solutions from a singular $L^2$ datum (subsequently formalized in Lean~\cite{george2026leanpde}), sharply distinguishing singular-data weak non-uniqueness from the still-open smooth-data Clay regularity problem.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Condensed chronological synthesis of incompressible Navier--Stokes milestones (1822--2026).}
+\label{tab:history}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.55cm}>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{7.1cm}@{}}
+\toprule
+\textbf{Era} & \textbf{Key References} & \textbf{Core Structural Breakthrough} \\
+\midrule
+1822--1911 & Navier~\cite{navier1822}, Cauchy~\cite{cauchy1828}, Stokes~\cite{stokes1845}, Reynolds~\cite{reynolds1883}, Oseen~\cite{oseen1911} & Viscous continuum equations, stress tensor, $\ReNum$ scaling, Oseen integral kernel \\
+1934--1969 & Leray~\cite{leray1934}, Hopf~\cite{hopf1951}, Ladyzhenskaya~\cite{ladyzhenskaya1959,ladyzhenskaya1969}, Prodi~\cite{prodi1959}, Serrin~\cite{serrin1962}, Fujita--Kato~\cite{fujitakato1964}, Aubin--Lions~\cite{aubin1963,lions1969} & Global weak solutions, 2D global regularity, critical $L^p_t L^q_x$ scale, mild solutions, spacetime compactness \\
+1976--1984 & Scheffer~\cite{scheffer1976}, CKN~\cite{ckn1982}, BKM~\cite{bkm1984}, Kato~\cite{kato1984} & $\mathcal{P}^1(\mathcal{S})=0$ partial regularity, vorticity blowup criterion, $c\nu$ boundary-strip equivalence \\
+1987--2005 & Ashurst et al.~\cite{ashurst1987}, Cantwell~\cite{cantwell1992}, CF~\cite{cf1993}, Ne\v{c}as--R\r{u}\v{z}i\v{c}ka--\v{S}ver\'ak~\cite{necas1996}, Koch--Tataru~\cite{kochtataru2001}, ESS~\cite{ess2003}, Beir\~ao da Veiga--Berselli~\cite{beiraodaveiga2002}, Deng--Hou--Yu~\cite{denghouyu2005} & Intermediate $e_2$ alignment, vorticity-direction depletion, $L^3$ self-similar exclusion, $\bmo$ GWP, $L^\infty_t L^3_x$ endpoint \\
+2008--2023 & Bourgain--Pavlovi\'c~\cite{bourgainpavlovic2008}, Lei--Lin~\cite{leilin2011}, Iftimie--Sueur~\cite{iftimiesueur2011}, Luo--Hou~\cite{luohou2014}, Tao~\cite{tao2016}, Buckmaster--Vicol~\cite{buckmastervicol2019}, Chen--Hou~\cite{chenhou2021}, Cheskidov--Luo~\cite{cheskidovluo2022,cheskidovluo2023}, Albritton--Bru\`e--Colombo~\cite{albritton2022}, Bru\`e--De Lellis~\cite{bruedelellis2023}, Guillod--\v{S}ver\'ak~\cite{guillodsverak2023}, Hou~\cite{hou2023} & Sharp $\dot{B}^{-1}_{\infty,\infty}$ inflation, $\chi^{-1}$ trap, curved Navier slip, averaged blowup barrier, weak \& forced Leray--Hopf non-uniqueness, anomalous dissipation \\
+2024--2026 & Albritton et al.~\cite{albritton2024vishik}, Giri--Radu~\cite{giriradu2024}, Chen--Hou~\cite{chenhou2025}, Hou--Wang--Yang~\cite{houwangyang2025}, Coiculescu--Palasek~\cite{coiculescupalasek2026}, Giri--Kwon--Novack~\cite{girikwonnovack2026}, George et al.~\cite{george2026leanpde} & 2D \& $L^3$-strong Onsager theorems, smooth-data 3D Euler blowup, large-data $\bmo$ non-uniqueness, unforced singular-$L^2$ Leray--Hopf non-uniqueness \& Lean formalization \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Epistemic Protocol and Structural Separation of 2D vs.\ 3D Enstrophy}
+Every claim in this monograph is governed by four explicit epistemic categories: (1) \emph{proved analytical and kernel-verified theorems}, carrying complete proofs here and machine verification in our pure Lean~4, Rust, C++20, Swift, and Java planes; (2) \emph{conditional structural deductions}, explicitly stating their external analytical hypotheses; (3) \emph{reproducible numerical diagnostics}, verified directly in our live $32^3$ Rust solver and multi-language testbeds; and (4) \emph{upstream external numerical/formal evidence and open problems}, explicitly quarantined from locally proved claims and marked \texttt{[OPEN]} where unresolved.
+
+Taking the curl of~\eqref{eq:ns} for $\omega = \nabla \times u$ produces the vorticity equation
+\begin{equation}\label{eq:vorticity}
+  \partial_t \omega + (u \cdot \nabla) \omega - \nu \Delta \omega = (\omega \cdot \nabla) u = S \omega,
+\end{equation}
+where $S = \frac{1}{2}(\nabla u + (\nabla u)^\top)$ is the symmetric traceless rate-of-strain tensor ($\tr S = \divop u = 0$). In $d = 2$, $\omega$ is orthogonal to the flow plane so $S\omega \equiv 0$, yielding global enstrophy monotonicity and regularity~\cite{ladyzhenskaya1959}. In $d = 3$, vortex stretching drives $\frac{1}{2}\frac{d}{dt}\|\omega\|_{L^2}^2 + \nu \|\nabla \omega\|_{L^2}^2 = \int \omega^\top S \omega\,dx$, whose pointwise amplification rate is sharply bounded by the axisymmetric strain obstruction below.
+
+\begin{theorem}[Sharp Three-Dimensional Axisymmetric Strain Bound]\label{thm:strain-bound}
+For every symmetric traceless matrix $S \in \RR^{3 \times 3}$ with real eigenvalues $\lambda_1 \ge \lambda_2 \ge \lambda_3$ ($\lambda_1 + \lambda_2 + \lambda_3 = 0$) and every vector $\omega \in \RR^3$,
+\begin{equation}\label{eq:strain-bound}
+  3 \lambda_1^2 \le 2 \|S\|_F^2 \qquad\text{and}\qquad |\omega^\top S \omega| \le \sqrt{\tfrac{2}{3}}\,\|S\|_F\,|\omega|^2,
+\end{equation}
+with exact equality attained on the axisymmetric strain tensor $S = \operatorname{diag}(2, -1, -1)$ aligned with $\omega = (1, 0, 0)^\top$.
+\end{theorem}
+
+\begin{proof}
+Substituting $\lambda_3 = -(\lambda_1 + \lambda_2)$ into $\|S\|_F^2 = \lambda_1^2 + \lambda_2^2 + \lambda_3^2$ yields the exact sum-of-squares identity
+\[
+  2(\lambda_1^2 + \lambda_2^2 + (\lambda_1 + \lambda_2)^2) - 3\lambda_1^2 = (\lambda_1 + 2\lambda_2)^2 \ge 0.
+\]
+Hence $\lambda_1^2 \le \frac{2}{3}\|S\|_F^2$ (and similarly for $\lambda_2, \lambda_3$ by permutation), giving $\max_i |\lambda_i| \le \sqrt{2/3}\,\|S\|_F$ and thus $|\omega^\top S \omega| \le \sqrt{2/3}\,\|S\|_F\,|\omega|^2$. At $(\lambda_1, \lambda_2, \lambda_3) = (2, -1, -1)$, $\lambda_1 + 2\lambda_2 = 0$, $\|S\|_F^2 = 6$, and $3 \cdot 2^2 = 12 = 2 \cdot 6$ (verified with zero axioms in Lean~4 as \id{ns\_\bk strain\_\bk axisymmetric\_\bk sharp\_\bk bound}).
+\end{proof}
+
+\section{Discrete, Spectral, and Arithmetic Conservation Laws}\label{sec:conservation}
+
+Reliable numerical and spectral analysis of~\eqref{eq:ns} rests on exact algebraic conservation properties that survive discretization without artificial damping or floating-point drift.
+
+\begin{theorem}[Hermitian Spectral Leray Projection and Triadic Skew-Symmetry]\label{thm:leray}
+For every nonzero wavevector $k \in \ZZ^3 \setminus \{0\}$, the Fourier-space Leray projector $P(k) = I_3 - |k|^{-2} k k^\top$ satisfies $P(k)^\top = P(k)$, $P(k)^2 = P(k)$, $P(k) k = 0$, and $\tr P(k) = 2$. In cleared-denominator integer form $M(k) = |k|^2 I_3 - k k^\top$, $M(k)^2 = |k|^2 M(k)$, $M(k) k = 0$, and $\tr M(k) = 2|k|^2$ identically over $\ZZ^3$. Moreover, for any divergence-free trigonometric polynomial $u$ on $\TT^3$, every wavevector triad $k + p + q = 0$ cancels in the nonlinear energy transfer: $\langle (u \cdot \nabla) u, u \rangle_{L^2(\TT^3)} = 0$.
+\end{theorem}
+
+\begin{proof}
+Direct expansion gives $(|k|^2 I_3 - k k^\top) k = |k|^2 k - |k|^2 k = 0$, $\tr(|k|^2 I_3 - k k^\top) = 3|k|^2 - |k|^2 = 2|k|^2$, and $(|k|^2 I_3 - k k^\top)^2 = |k|^4 I_3 - 2|k|^2 k k^\top + |k|^2 k k^\top = |k|^2 M(k)$ (proved with zero axioms in Lean~4 as \id{ns\_\bk leray\_\bk cleared\_\bk denom\_\bk invariants}). By integration by parts on $\TT^3$ and $\divop u = 0$, $\int_{\TT^3} u_j (\partial_j u_i) u_i\,dx = \frac{1}{2} \int_{\TT^3} u_j \partial_j |u|^2\,dx = -\frac{1}{2}\int_{\TT^3} (\divop u)|u|^2\,dx = 0$; in Fourier space, Orszag's $2/3$-dealiasing rule~\cite{orszag1971} preserves this exact triadic skew-symmetry on every retained Galerkin shell.
+\end{proof}
+
+\begin{theorem}[Exact Discrete Arakawa Energy--Enstrophy Conservation~\cite{arakawa1966}]\label{thm:arakawa}
+On a periodic $N \times N$ lattice with streamfunction $\psi_{i,j}$ and vorticity $\omega_{i,j}$, the nine-point Arakawa Jacobian $J_A = \frac{1}{3}(J_{++} + J_{+\times} + J_{\times+})$ satisfies both discrete kinetic-energy and discrete enstrophy conservation identically:
+\begin{equation}\label{eq:arakawa}
+  \sum_{i,j=0}^{N-1} \psi_{i,j} J_A(\psi, \omega)_{i,j} = 0, \qquad \sum_{i,j=0}^{N-1} \omega_{i,j} J_A(\psi, \omega)_{i,j} = 0.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Summing by parts on the discrete torus $\ZZ/N\ZZ \times \ZZ/N\ZZ$, the antisymmetric pairing in $J_{++} + J_{+\times}$ cancels every $\psi_{i,j}\psi_{i',j'}\omega_{i'',j''}$ product in $\sum \psi J_A$, while $J_{++} + J_{\times+}$ cancels every $\omega_{i,j}\omega_{i',j'}\psi_{i'',j''}$ product in $\sum \omega J_A$. Taking the symmetric average $\frac{1}{3}(J_{++} + J_{+\times} + J_{\times+})$ preserves both invariants simultaneously; our Rust, C++20, Swift, and Java (\id{BigInteger}) planes confirm exact integer zero residuals on $8 \times 8$ periodic lattices.
+\end{proof}
+
+\begin{theorem}[Knuth Arbitrary-Gap TwoSum and Deterministic Tree Reduction~\cite{knuth1969}]\label{thm:twosum}
+For any pair $(a, b)$ of real numbers (or IEEE-754 round-to-nearest floating-point numbers without overflow), defining $s = \operatorname{fl}(a + b)$, $v = \operatorname{fl}(s - a)$, and $e = \operatorname{fl}((a - \operatorname{fl}(s - v)) + (b - v))$ recovers the exact rounding error $s + e = a + b$ across arbitrary exponent gaps. Furthermore, binary pairwise tree reduction fixes parenthesization independently of parallel execution order.
+\end{theorem}
+
+\begin{proof}
+Algebraically, $s + (a - (s - (s - a))) + (b - (s - a)) = a + b$ identically (proved in Lean~4 as \id{ns\_\bk twosum\_\bk exact\_\bk algebraic\_\bk identity}). In IEEE-754 round-to-nearest arithmetic without overflow, Knuth's~\cite{knuth1969} full exponent-range case analysis---holding far outside Sterbenz's factor-of-two window---guarantees $s + e = a + b$ as real numbers (repaired from our Round-1 audit and verified across six wide-gap non-Sterbenz pairs including $10^{16} + 1$ and $2^{53} + 1$, plus $1{,}024$ keyed pairs across all four numerical planes). Fixed binary tree parenthesization makes summation a pure function of array index order.
+\end{proof}
+
+\section{Critical Function Spaces and Global Regularity Regimes}\label{sec:critical-spaces}
+
+Scale-critical spaces preserve their norm under~\eqref{eq:scaling}. On $\RR^3$ or $\TT^3$, the classical continuous embedding chain orders the critical regularity landscape (Figure~\ref{fig:critical}):
+\begin{equation}\label{eq:crit-chain}
+  \chi^{-1}(\TT^3) \hookrightarrow \dot{H}^{1/2} \hookrightarrow L^3 \hookrightarrow L^{3,\infty} \hookrightarrow \dot{B}^{-1+3/p}_{p,\infty}\ (3 < p < \infty) \hookrightarrow \bmo \hookrightarrow \dot{B}^{-1}_{\infty,\infty}.
+\end{equation}
+
+\subsection{Lei--Lin Wiener-Algebra Global Regularity}
+For mean-zero periodic fields on $\TT^3$, define the critical Wiener norm $\|u\|_{\chi^{-1}} = \sum_{k \in \ZZ^3 \setminus \{0\}} |k|^{-1} |\hat{u}(k)|$ and the dissipation norm $\|u\|_{\chi^1} = \sum_{k \neq 0} |k| |\hat{u}(k)|$.
+
+\begin{theorem}[Lei--Lin Elementary Wiener-Algebra Trap~\cite{leilin2011}]\label{thm:leilin}
+If a divergence-free mean-zero initial datum satisfies $\|u_0\|_{\chi^{-1}} < \nu$, then the three-dimensional incompressible Navier--Stokes equations on $\TT^3$ admit a unique global smooth solution obeying
+\begin{equation}\label{eq:leilin}
+  \|u(t)\|_{\chi^{-1}} + (\nu - \|u_0\|_{\chi^{-1}}) \int_0^t \|u(s)\|_{\chi^1}\,ds \le \|u_0\|_{\chi^{-1}} \qquad \forall t \ge 0.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Applying the Leray projector in Fourier space gives $\partial_t \hat{u}(k) + \nu |k|^2 \hat{u}(k) = -i P(k) \sum_{p+q=k} (\hat{u}(p) \cdot q)\,\hat{u}(q)$. Because $|P(k)| \le 1$ and $|k|^{-1} |q| \le |p|^{-1} |q| + |p| |q|^{-1}$ whenever $k = p + q$ (by $|q| \le |p| + |k|$ and symmetry in $p, q$), multiplying by $|k|^{-1}$ and summing over $k \neq 0$ gives
+\[
+  \frac{d}{dt}\|u(t)\|_{\chi^{-1}} + \nu \|u(t)\|_{\chi^1} \le \|u(t)\|_{\chi^{-1}}\|u(t)\|_{\chi^1}.
+\]
+Whenever $\|u_0\|_{\chi^{-1}} < \nu$, continuity yields $\nu - \|u(t)\|_{\chi^{-1}} \ge \nu - \|u_0\|_{\chi^{-1}} > 0$ for all $t \ge 0$; integrating in time produces~\eqref{eq:leilin} and global regularity via Agmon's Sobolev bootstrap~\cite{agmon1963}.
+\end{proof}
+
+\subsection{Koch--Tataru \texorpdfstring{$\bmo$}{BMO\textasciicircum{-1}}, Large-Data Non-Uniqueness, and Besov Inflation}\label{sec:bmo-besov}
+Koch and Tataru~\cite{kochtataru2001} proved that the bilinear Duhamel operator $B(u, v)(t) = -\int_0^t e^{(t-s)\Delta} \PP \divop(u \otimes v)(s)\,ds$ is bounded on the Carleson-measure tent space $X_T$ associated with $\bmo$, yielding global well-posedness for sufficiently small initial data via Banach contraction. For the normalized quadratic fixed-point model $R = \delta + C_B R^2$ ($C_B = 1$) at $\delta = 1/8$, the exact certified contraction root is
+\begin{equation}\label{eq:rstar}
+  R_* = \frac{2 - \sqrt{2}}{4} \approx 0.1464466, \qquad L(R_*) = 2 R_* = 1 - \frac{1}{\sqrt{2}} \approx 0.2928932 < 1,
+\end{equation}
+scaling proportionally to $C_B^{-1}$ in any concrete $\bmo$ norm (verified by hardware IEEE-754 outward rounding in our C++20 \id{<cfenv>} oracle).
+
+Remarkably, recent breakthroughs complete the sharp boundary around $\bmo$. On the larger space $\dot{B}^{-1}_{\infty,\infty}$, Bourgain and Pavlovi\'c~\cite{bourgainpavlovic2008} constructed arbitrarily fast norm inflation from arbitrarily small initial data via constructive low-mode concentration of the second Picard iterate. Inside $\bmo$ itself, Coiculescu and Palasek~\cite{coiculescupalasek2026} recently proved that uniqueness fails for smooth 3D Navier--Stokes solutions arising from large critical $\bmo$ data outside the Koch--Tataru small ball, demonstrating that smallness in $\bmo$ is genuinely essential. In parallel, symmetry-reduced classes---axisymmetric swirl-free flows~\cite{uy1968,ladyzhenskaya1968} and helically symmetric flows~\cite{mtl1990}---restore global smoothness by disabling three-dimensional vortex stretching.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig1_critical_scales_and_firewall.pdf}
+  \caption{Left: Critical space embedding hierarchy~\eqref{eq:crit-chain} from the elementary Lei--Lin Wiener trap to $\bmo$ small-data well-posedness versus large-data non-uniqueness~\cite{coiculescupalasek2026} and $\dot{B}^{-1}_{\infty,\infty}$ inflation~\cite{bourgainpavlovic2008}. Right: Strict three-tier Certificate-Regime Firewall separating linear Schur semigroup margins, upstream nonlinear $512^3$ Galerkin enclosures, and the open arbitrary-data regularity frontier.}
+  \label{fig:critical}
+\end{figure}
+
+\section{Certified Supercritical Enclosures via Multi-Scale Semigroup Transfer}\label{sec:supercritical}
+
+When $\|u_0\|_{\chi^{-1}} > \nu$, the single-step Wiener trap~\eqref{eq:leilin} fails at $t = 0$, yet specific smooth flows (such as Taylor--Green~\cite{brachet1983} and Kida--Pelz~\cite{kida1985} vortices) can still decay into the Lei--Lin absorbing ball after finite transient evolution. Maintaining strict epistemic hygiene requires an impenetrable \emph{Certificate-Regime Firewall} (Figure~\ref{fig:critical}, right):
+\begin{enumerate}
+  \item \textbf{Tier I (Linear Six-Band Schur Semigroup Margins):} Partitioning Fourier shells into six dyadic bands and estimating inter-band transfer via matrix Schur norms and Pad\'e rational envelopes~\cite{pade1892} yields certified linear semigroup stability margins up to $106.60\times$ the Lei--Lin threshold for Kida--Pelz ($\nu = 0.012$) and $74.23\times$ for Taylor--Green ($\nu = 0.011$), strictly bounded below by the hard linear saturation ceiling $\nu_{\mathrm{crit}} = 0.00451848\dots$ (Section~\ref{sec:theories}).
+  \item \textbf{Tier II (Upstream Nonlinear $512^3$ Galerkin Enclosures):} Upstream full-nonlinear $512^3$ trajectory computations reported in the cleanroom monograph track finite-time entry into the Lei--Lin basin at $63.9602\times$ ($\nu = 0.020$, Kida--Pelz) and $51.0310\times$ ($\nu = 0.016$, Taylor--Green). Because those off-repo $512^3$ trajectory logs are not bundled in this repository, they are explicitly quarantined as upstream evidence rather than claimed as locally re-executed certificates.
+  \item \textbf{Tier III (Open Arbitrary-Large-Data Global Regularity \texttt{[OPEN]}):} Neither finite-band linear Schur bounds nor finite-data nonlinear trajectory enclosures resolve global smoothness for arbitrary smooth finite-energy initial data at arbitrarily small viscosity $\nu \to 0^+$; indeed, dyadic cascade models~\cite{kp2005} and Tao's averaged blowup~\cite{tao2016} prove that any phase-blind norm enclosure hits a strict positive viscosity floor $\nu_{\mathrm{crit}} > 0$.
+\end{enumerate}
+
+\section{Partial Regularity, Carleman Uniqueness, and Singular-Integral Pressure Localization}\label{sec:partial-regularity}
+
+\subsection{Caffarelli--Kohn--Nirenberg Partial Regularity and ESS Endpoint}
+A weak solution $(u, p)$ is \emph{suitable} in the sense of Scheffer~\cite{scheffer1976} and Caffarelli--Kohn--Nirenberg~\cite{ckn1982} if it satisfies the local energy inequality in distributions. Let $\mathcal{S}$ denote the singular set where $u$ fails to be locally bounded on parabolic cylinders $Q_r(x_0, t_0) = B_r(x_0) \times (t_0 - r^2, t_0)$.
+
+\begin{theorem}[CKN One-Dimensional Parabolic Hausdorff Vanishing~\cite{ckn1982}]\label{thm:ckn}
+Conditional on the local $\varepsilon$-regularity criterion of Caffarelli, Kohn, and Nirenberg~\cite{ckn1982}---that there exists a universal $\varepsilon_{\mathrm{CKN}} > 0$ such that $\limsup_{r \to 0^+} r^{-1} \iint_{Q_r(x_0, t_0)} |\nabla u|^2\,dx\,dt < \varepsilon_{\mathrm{CKN}}$ implies $(x_0, t_0) \notin \mathcal{S}$---every suitable weak solution satisfies $\mathcal{P}^1(\mathcal{S}) = 0$.
+\end{theorem}
+
+\begin{proof}
+Taking the local $\varepsilon$-regularity criterion from~\cite{ckn1982} as established, if $(x_0, t_0) \in \mathcal{S}$, then for every $\delta > 0$ there exists $r < \delta$ with $\iint_{Q_r(x_0, t_0)} |\nabla u|^2\,dx\,dt \ge \varepsilon_{\mathrm{CKN}}\,r$. Covering $\mathcal{S}$ by such cylinders $\{Q_{r_\alpha}\}$ and extracting a pairwise disjoint countable Vitali subcollection $\{Q_{r_i}\}$ whose $5$-dilates cover $\mathcal{S}$ yields
+\[
+  \sum_i 5 r_i \le \frac{5}{\varepsilon_{\mathrm{CKN}}} \sum_i \iint_{Q_{r_i}} |\nabla u|^2\,dx\,dt \le \frac{5}{\varepsilon_{\mathrm{CKN}}} \iint_{U_\delta} |\nabla u|^2\,dx\,dt,
+\]
+where $U_\delta$ is the $\delta$-neighborhood of $\mathcal{S}$. Since $\nabla u \in L^2_{x,t}$ and $|\mathcal{S}| = 0$ by Lebesgue differentiation, letting $\delta \to 0^+$ drives the right-hand side to $0$, proving $\mathcal{P}^1(\mathcal{S}) = 0$.
+\end{proof}
+
+In parallel, Escauriaza, Seregin, and \v{S}ver\'ak~\cite{ess2003} closed the critical endpoint $u \in L^\infty(0, T; L^3)$ on $\RR^3$ by combining blowup compactness with backward uniqueness for the heat operator via parabolic Carleman inequalities.
+
+\subsection{Dyadic Calder\'on--Zygmund, Marcinkiewicz \texorpdfstring{$L^{3/2}$}{L3/2}, and Exterior Annuli}
+Pressure localization $p = \sum_{i,j} R_i R_j (u_i u_j)$ relies on the Calder\'on--Zygmund decomposition~\cite{calderonzygmund1952}, H\"ormander kernel cancellation~\cite{hormander1960}, and quantitative Marcinkiewicz $L^{3/2}$ interpolation.
+
+\begin{theorem}[Dyadic Calder\'on--Zygmund, Optimal $\theta = 1/3$ Marcinkiewicz $L^{3/2}$, and Annular Tails]\label{thm:marcinkiewicz}
+Let $f \in L^1(\RR^3)$ and $\lambda > 0$.
+\begin{enumerate}
+  \item \emph{Dyadic Decomposition~\cite{calderonzygmund1952}:} Stopping dyadic cubes $Q_k$ upon first exceeding average $\lambda$ gives $f = g + \sum_k b_k$ with $\|g\|_{L^\infty} \le 8\lambda$, $\sum_k |Q_k| \le \lambda^{-1}\|f\|_{L^1}$, $\operatorname{avg}_{Q_k}(|f|) \le 8\lambda$, and $\int_{Q_k} b_k = 0$.
+  \item \emph{Optimal Marcinkiewicz $L^{3/2}$ Bound:} If a sublinear operator $T$ satisfies weak-$(1,1)$ constant $C_1 \ge 0$ and strong-$(2,2)$ constant $C_2 \ge 0$, then the unique optimal threshold split $\theta = 1/3$ yields the sharp cubed multiplier $243 C_1 C_2^2$ and the sound linear majorant
+  \begin{equation}\label{eq:marc-l32}
+    \|T f\|_{L^{3/2}} \le (243\,C_1 C_2^2)^{1/3} \|f\|_{L^{3/2}} \le (2.1\,C_1 + 4.2\,C_2)\,\|f\|_{L^{3/2}},
+  \end{equation}
+  certified by $21^3 \cdot 27 = 250{,}047 > 243{,}000$, whereas the uncalibrated linear sum $2 C_1 + 4 C_2$ fails at $C_1 = C_2 = 1$ since $(2 + 4)^3 = 216 < 243$.
+  \item \emph{Exterior Dyadic Annulus Sum:} Whenever a kernel satisfies the H\"ormander difference bound $|K(z - h) - K(z)| \le C_H |h|\,|z|^{-4}$ for $0 < |h| \le |z|/2$, dyadic volume growth $2^{3j}$ is dominated by kernel decay $2^{-4j}$, giving shell ratio $1/2$ and exact finite-shell partial sum $\sum_{j=0}^{m-1} C_0 2^{-j} = (2 - 2^{1-m}) C_0 < 2 C_0$ (with $S_8 = 255/128 = 1.9921875 < 2$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), disjointness gives $\lambda \sum_k |Q_k| \le \|f\|_{L^1}$, while the non-stopping parent cube $\tilde{Q}_k$ has volume $8|Q_k|$ and average $\le \lambda$, forcing $\operatorname{avg}_{Q_k}(|f|) \le 8\lambda$; subtracting the mean gives $\int_{Q_k} b_k = 0$.
+
+For~(2), applying the layer-cake identity $\|Tf\|_{L^{3/2}}^{3/2} = \frac{3}{2}\int_0^\infty \lambda^{1/2}\mu(\{|Tf| > \lambda\})\,d\lambda$ and splitting $f = f_1 + f_2$ at height $c\lambda$ ($f_1 = f \mathbf{1}_{|f| > c\lambda}$, $f_2 = f \mathbf{1}_{|f| \le c\lambda}$) with threshold split $\theta \in (0, 1)$ gives by Fubini's theorem $\frac{3}{2}\int_0^{|f|/c} \lambda^{-1/2}\,d\lambda = 3 c^{-1/2}|f|^{1/2}$ on the weak-$(1,1)$ part and $\frac{3}{2}\int_{|f|/c}^\infty \lambda^{-3/2}\,d\lambda = 3 c^{1/2}|f|^{-1/2}$ on the strong-$(2,2)$ part:
+\[
+  \|T f\|_{L^{3/2}}^{3/2} \le \left(\frac{3 C_1}{\theta}\,c^{-1/2} + \frac{3 C_2^2}{(1-\theta)^2}\,c^{1/2}\right) \|f\|_{L^{3/2}}^{3/2}.
+\]
+Minimizing over $c > 0$ by AM--GM gives $\|Tf\|_{L^{3/2}}^{3/2} \le \frac{6\sqrt{C_1}\,C_2}{\sqrt{\theta}(1-\theta)}\|f\|_{L^{3/2}}^{3/2}$, and squaring yields $\|Tf\|_{L^{3/2}}^3 \le \frac{36}{\theta(1-\theta)^2} C_1 C_2^2 \|f\|_{L^{3/2}}^3$. Writing $\theta = a/b$ ($0 \le a \le b$), the exact factorization
+\[
+  4 b^3 - 27 a (b - a)^2 = (b - 3a)^2 (4b - 3a) \ge 0
+\]
+proves $\theta(1-\theta)^2 \le 4/27$ with unique maximum at $\theta = 1/3$, yielding $36/(4/27) = 243$ (strictly sharper than the symmetric $\theta = 1/2$ constant $288$). From $(C_1 + 2 C_2)^3 - 27 C_1 C_2^2 = (C_1 - C_2)^2(C_1 + 8 C_2) \ge 0$ and $21^3 \cdot 27 = 250{,}047 > 243{,}000$, we obtain $243{,}000\,C_1 C_2^2 \le (21 C_1 + 42 C_2)^3$, establishing~\eqref{eq:marc-l32}. Conversely, $(2 + 4)^3 = 216 < 243$. Both integer certificates are proved choice-free in Lean~4 (\id{ns\_\bk marcinkiewicz\_\bk theta\_\bk third\_\bk optimal}, \id{ns\_\bk marcinkiewicz\_\bk l32\_\bk sound\_\bk linear\_\bk bound\_\bk and\_\bk refutation}).
+
+For~(3), induction on $m$ yields $\sum_{j=0}^{m-1} 2^{-j} + 2^{1-m} = 2$ (Lean~4 \id{ns\_\bk dyadic\_\bk geometric\_\bk tail\_\bk and\_\bk shells}), bounding every finite exterior sum by $2 C_0$.
+\end{proof}
+
+\begin{remark}[Sharp Finite-Chord $C_H = 21$ versus Infinitesimal $9/2$ and Hessian Ceilings]\label{rem:riesz-f2}
+Evaluating the three-dimensional double-Riesz kernel $K_{12}(\mathbf{r}) = 3xy/r^5$ ($r = |\mathbf{r}|$) cleanly separates three distinct uniform constants proved in Theorem~\ref{thm:okubo-weiss}: the sharp infinitesimal gradient ceiling $\sup_{\mathbf{r} \neq 0} r^4 |\nabla K_{12}(\mathbf{r})| = 9/2 = 4.5$, the sharp uniform finite-chord H\"ormander ceiling $C_H = 21$ over all $0 < |\mathbf{h}| \le r/2$ (attained at $\mathbf{r}_0 = (1,1,0)/\sqrt{2}, \mathbf{h} = \mathbf{r}_0/2$; small chords near $|\mathbf{h}|/r \approx 0.0137$ approach $4.6261$ toward $9/2$, explaining our Round-1 erratum catch), and the $3 \times 3$ Hessian ceilings on $S^2$: sharp Frobenius ceiling $\sqrt{981/2} = (3/2)\sqrt{218} \approx 22.1472$ and sharp radial ceiling $18$ (traceless spectrum $(18, -21/2, -15/2)$ at $\mathbf{r}_0$). Because $\nabla^2 K_{12}$ is traceless symmetric, the proved Frobenius ceiling immediately implies the analytic operator-norm bound $\|\nabla^2 K_{12}\|_{\mathrm{op}} \le \sqrt{2/3}\,\|\nabla^2 K_{12}\|_F \le \sqrt{327} \approx 18.083$, while multi-start Rust and C++20 global optimization over $S^2$ confirms $\max_{S^2} \|\nabla^2 K_{12}\|_{\mathrm{op}} = 18.0000$ to machine precision.
+\end{remark}
+
+\section{Boundary Layers, Slip Hierarchies, and High-Reynolds Vanishing Viscosity}\label{sec:boundary-layers}
+
+On a smooth bounded domain $\Omega \subset \RR^3$ with outward unit normal $n$ and shape operator $\mathcal{W} = \nabla_\tau n$ (principal curvature $\kappa$ along a principal direction), vanishing-viscosity convergence $u^\nu \to u^0$ depends critically on boundary vorticity generation.
+
+\begin{theorem}[Kato Strip Equivalence, Curved Navier-Slip Weingarten Identity, and Wall-Flux Dichotomy]\label{thm:kato}
+Let $u^\nu$ be Leray--Hopf solutions on a smooth bounded domain $\Omega$ and $u^0$ a smooth Euler solution with the same initial datum.
+\begin{enumerate}
+  \item \emph{Kato Equivalence~\cite{kato1984}:} $u^\nu \to u^0$ strongly in $L^\infty(0, T; L^2(\Omega))$ if and only if viscous dissipation inside the anomalous strip $\Gamma_{c\nu} = \{x \in \Omega : \operatorname{dist}(x, \partial\Omega) < c\nu\}$ vanishes: $\lim_{\nu \to 0^+} \nu \int_0^T \int_{\Gamma_{c\nu}} |\nabla u^\nu|^2\,dx\,dt = 0$.
+  \item \emph{Curved Navier-Slip Weingarten Identity and Resonance~\cite{iftimiesueur2011}:} Every smooth impermeable field ($u \cdot n = 0$ on $\partial\Omega$) obeys the exact strain--vorticity identity
+  \begin{equation}\label{eq:weingarten}
+    2(S u \cdot n)_\tau = (\omega \times n)_\tau - 2\mathcal{W} u_\tau.
+  \end{equation}
+  Hence Navier slip $(2 S u \cdot n + \alpha u)_\tau = 0$ is equivalent to $(\omega \times n)_\tau = (2\kappa - \alpha) u_\tau$, and the Euler tangential stress defect is $\tau_{\mathrm{def}} = (\omega^0 \times n)_\tau + (\alpha - 2\kappa) u^0_\tau$. For Euler traces with vanishing tangential wall vorticity ($(\omega^0 \times n)_\tau = 0$), $\tau_{\mathrm{def}} = (\alpha - 2\kappa) u^0_\tau$, yielding $O(\nu^{3/4})$ $L^2$ convergence in general and exact leading-order boundary-layer cancellation at the curvature resonance $\alpha = 2\kappa$.
+  \item \emph{Prandtl-to-Kato Wall-Flux Dichotomy:} Inside a strip of width $\delta_K = 12\nu$, attached wall vorticity flux $W_{\mathrm{flux}} \le C_{\mathrm{att}} \nu^{-1}$ implies $D_{\mathrm{kato}} \le \nu W_{\mathrm{flux}}(12\nu) \le 12 C_{\mathrm{att}}\nu \to 0$; conversely, anomalous dissipation (cf.\ forced 3D constructions in~\cite{bruedelellis2023}) requires super-$\nu^{-1}$ vorticity concentration inside $\Gamma_{12\nu}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) follows from Kato's divergence-free corrector supported strictly inside $\Gamma_{c\nu}$~\cite{kato1984}. For~(2), differentiating $u \cdot n = 0$ along any tangent direction gives $((\nabla u)^\top n)_\tau = -((\nabla n)^\top u)_\tau = -\mathcal{W} u_\tau$, while the antisymmetric part obeys $((\nabla u - (\nabla u)^\top) n)_\tau = (\omega \times n)_\tau$ via $\varepsilon_{ijk}\varepsilon_{jlm}(\partial_l u_m) n_k = (\partial_k u_i - \partial_i u_k) n_k$. Summing $2(S u \cdot n)_\tau = 2((\nabla u)^\top n)_\tau + ((\nabla u - (\nabla u)^\top) n)_\tau$ establishes~\eqref{eq:weingarten} (verified independently in our Rust and C++20 planes across $2{,}000$ sample points on a triaxial ellipsoid $(1.3, 0.9, 1.7)$ with non-irrotational tangent field to residual $6.73 \times 10^{-10}$, and giving exact zero on solid-body rotation on $S^2$ where $S \equiv 0$ and $(\omega \times n)_\tau = 2 u_\tau$). Adding $\alpha u^0_\tau$ yields $\tau_{\mathrm{def}} = (\omega^0 \times n)_\tau + (\alpha - 2\kappa) u^0_\tau$, which collapses to $(\alpha - 2\kappa) u^0_\tau$ when $(\omega^0 \times n)_\tau = 0$. Part~(3) follows directly by multiplying $W_{\mathrm{flux}} \le C_{\mathrm{att}}\nu^{-1}$ by $12\nu^2$. Upstream wall-resolved probes up to $\ReNum = 204{,}800$ ($\delta_K = 5.859 \times 10^{-5}$, $N_y = 257$, sub-Prandtl $\nu^{0.85}$ concentration slowing decay to $\beta = 0.0221$) illustrate the transition regime and are quarantined as off-repo solver telemetry.
+\end{proof}
+
+\section{Four-Dimensional Extensions, Chiral Depletion, and Sharp Obstructions}\label{sec:four-dim}
+
+In spatial dimension $d = 4$, the vorticity $2$-form $W_{ij} = \partial_i u_j - \partial_j u_i \in \mathfrak{so}(4)$ splits into self-dual and anti-self-dual parts $W = W^+ + W^-$ with determinant governed by the exact Pfaffian square identity
+\begin{equation}\label{eq:pfaffian}
+  \det(W) = \Pf(W)^2 = (W_{12} W_{34} - W_{13} W_{24} + W_{14} W_{23})^2,
+\end{equation}
+proved with zero axioms in Lean~4 (\id{ns\_\bk so4\_\bk pfaffian\_\bk determinant\_\bk identity}) and verified across $1{,}024$ integer matrices in Rust, C++20, Swift, and Java (\id{BigInteger}). Partial regularity in $d = 4$ upgrades the CKN singular-set dimension to $\mathcal{P}^2(\mathcal{S}) = 0$~\cite{dongdu2007}. Returning to $d = 3$, the classical exclusion and weak-versus-strong separation theorems sharpen the boundary between proved rigidity and recent non-uniqueness constructions.
+
+\begin{theorem}[Conditional Leray $L^3$ Exclusion and Weak-vs.-Strong Separation]\label{thm:obstructions}
+\begin{enumerate}
+  \item \emph{Self-Similar $L^3$ Exclusion~\cite{necas1996}:} Conditional on the integrated Ne\v{c}as--R\r{u}\v{z}i\v{c}ka--\v{S}ver\'ak dissipation-flux balance $\nu D + B = 0$ with $\nu > 0$, $D \ge 0$, $B \ge 0$, and $E \le C_{\mathrm{poinc}} D$, every stationary Leray self-similar profile $U \in L^3(\RR^3)$ satisfies $D = B = 0$ and $E \le 0$, forcing $U \equiv 0$.
+  \item \emph{Energy-Inequality Separation~\cite{buckmastervicol2019,prodi1959}:} Distributional weak solutions violating the energy inequality ($E_{\mathrm{weak}}(t) > E_0$; cf.\ endpoint and borderline constructions~\cite{cheskidovluo2022,cheskidovluo2023,guillodsverak2023}) are strictly separated from strong / Prodi--Serrin solutions obeying $E_{\mathrm{strong}}(t) \le E_0$ and weak--strong uniqueness ($\|u - v\|_{L^2} = 0$): $E_{\mathrm{strong}}(t) < E_{\mathrm{weak}}(t)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), $\nu D \ge 0$ and $B \ge 0$ with $\nu D + B = 0$ force $\nu D = 0$; since $\nu > 0$, $D = 0$, $B = 0$, and $E \le C_{\mathrm{poinc}} D = 0$. For~(2), transitivity yields $E_{\mathrm{strong}}(t) \le E_0 < E_{\mathrm{weak}}(t)$, while $0 \le \|u - v\|_{L^2} \le 0$ forces $u = v$. Notably, recent 2024--2026 breakthroughs show that non-uniqueness reaches all the way to 2D and $L^3$-strong Onsager Euler flows~\cite{giriradu2024,girikwonnovack2026}, large critical $\bmo$ Navier--Stokes data~\cite{coiculescupalasek2026}, and unforced 3D Leray--Hopf weak solutions from a singular $L^2$ initial datum~\cite{houwangyang2025,george2026leanpde}, while smooth-data weak--strong uniqueness remains intact so long as a smooth solution persists.
+\end{proof}
+
+\section{Foundational Calibration: Syntactic PA, Reverse Mathematics, and Choice-Free ZF}\label{sec:foundations}
+
+To calibrate the exact logical and choice-theoretic strength required across Navier--Stokes analysis under Simpson's Reverse Mathematics program~\cite{simpson2009}, we stratify results along the ten-rung logical ladder (Figure~\ref{fig:ladder}):
+\begin{equation}\label{eq:ladder}
+  \mathrm{S}^1_2 \subsetneq \mathrm{PRA} \subsetneq \mathrm{PA} \subsetneq \mathrm{RCA}_0 \subsetneq \mathrm{WKL}_0 \subsetneq \mathrm{ACA}_0 \subsetneq \mathrm{ZF} \subsetneq \mathrm{ZF}+\mathrm{AC}_\omega \subsetneq \mathrm{ZF}+\mathrm{DC} \subsetneq \mathrm{ZFC}.
+\end{equation}
+
+\begin{theorem}[Constructive Arithmetic, Cantor Bijection, and Reflected Polynomials]\label{thm:foundations-pa}
+\begin{enumerate}
+  \item \emph{Cantor Pairing Bijection:} The pairing map $\pi(a, b) = \frac{1}{2}(a + b)(a + b + 1) + b$ admits an explicit primitive-recursive inverse $\pi^{-1}$ satisfying $\pi(\pi^{-1}(n)) = n$ and $\pi^{-1}(\pi(a, b)) = (a, b)$ for all $a, b, n \in \NN$ (verified on $4{,}096$ round-trips across all four numerical planes).
+  \item \emph{Zero-Choice Reflected Integer Polynomial Normalizer:} Structurally recursive normalization \id{PolyExpr.norm} mapping integer polynomial syntax trees to canonical sorted monomial-coefficient lists satisfies exact evaluation soundness $\operatorname{eval}_{\rho}(\operatorname{norm}(e)) = \operatorname{eval}_{\rho}(e)$ for every assignment $\rho : \NN \to \ZZ$ strictly without the Axiom of Choice (proved in Lean~4 as \id{PolyExpr.eq\_\bk of\_\bk norm\_\bk eq} using only \id{propext}, zero \id{Classical.choice}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), if $s_1 < s_2$ where $s_i = a_i + b_i$ and $b_i \le s_i$, then $T(s_1) + b_1 \le T(s_1) + s_1 < T(s_1 + 1) \le T(s_2) + b_2$, proving injectivity; scanning $s$ until $T(s + 1) > n$ recovers $(s - (n - T(s)), n - T(s))$ uniquely. For~(2), structural induction on single list arguments for monomial insertion, monomial merge, term insertion, polynomial addition, negation, and multiplication avoids well-founded recursion entirely, allowing kernel-reducible reflection over $\ZZ$ with zero Choice axioms.
+\end{proof}
+
+\subsection{Choice-Free Aczel ZF, Scott's Trick, and Honest Formal Scoping}\label{sec:aczel-zf}
+Following Aczel~\cite{aczel1978}, well-founded pre-sets $\mathcal{T}_{\mathrm{pre}}$ are built inductively as branching trees $\operatorname{sup}(A, f)$ indexed by a small type $A$ with element map $f : A \to \mathcal{T}_{\mathrm{pre}}$, quotiented by extensional bisimulation equivalence to form $\mathcal{V}_{\mathrm{ZF}}$.
+
+\begin{theorem}[Choice-Free Aczel ZF Collection and Choice Hierarchy]\label{thm:aczel-zf}
+\begin{enumerate}
+  \item \emph{Two-Form Choice-Free Strong Collection:}
+  \begin{enumerate}
+    \item \emph{Aczel (1978) MLTT Witness-Family Form:} Given a pre-set $x = \operatorname{sup}(A, f)$ and an explicit witness family $g : A \to \mathcal{T}_{\mathrm{pre}}$ with $R(f(a), g(a))$ for every $a : A$, the tree $Y = \operatorname{sup}(A, g) \in \mathcal{V}_{\mathrm{ZF}}$ satisfies two-sided Strong Collection strictly without Choice.
+    \item \emph{First-Order $\mathrm{ZF}$ Scott's Trick and Bounded Collection:} In first-order $\mathrm{ZF}$ under mere existence $\forall u \in x\,\exists v\,R(u, v)$, Foundation defines for each $u \in x$ the minimal von Neumann witness rank $\alpha_u$, Replacement yields a bounding stage $S = V_\beta \in \mathcal{V}_{\mathrm{ZF}}$, and Separation on $S$ produces $Y = \{v \in S : \exists u \in x,\,R(u, v)\} \in \mathcal{V}_{\mathrm{ZF}}$ (avoiding proper-class collapse: on $x = \{\emptyset\}$ and $R \equiv \top$, $Y = \{\emptyset\}$ satisfies $V_1 \notin Y$). Given any bounding stage $S \in \mathcal{T}_{\mathrm{pre}}$, this post-Replacement Separation step and the rank-$1$ non-collapse witness $V_1 \notin Y$ hold constructively in Lean~4 without Choice.
+  \end{enumerate}
+  \item \emph{Unconditional $\mathrm{ZF}$-Only Finite Choice and Choice Implication Chain:} Finite Choice over $\operatorname{Fin} n$ holds unconditionally by recursion on $n$, and isolating Choice as an explicit hypothesis yields $\mathrm{AC} \Rightarrow \mathrm{DC} \Rightarrow \mathrm{AC}_\omega \Rightarrow \mathrm{AC}_{\mathrm{fin}}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+In Lean~4.36.0 (\id{NavierStokesStructure/AczelZF.lean}), both \id{ns\_\bk aczel\_\bk mltt\_\bk strong\_\bk collection\_\bk and\_\bk choice\_\bk hierarchy} (\id{nsA213}) and \id{ns\_\bk aczel\_\bk bounded\_\bk collection\_\bk separation\_\bk and\_\bk v1\_\bk noncollapse} (\id{nsA232}) are verified by the kernel using strictly \id{[propext, Quot.sound]} with \emph{zero} \id{Classical.choice}. As recorded in our intake audit, \id{nsA232} formalizes the choice-free Bounded Collection / Separation step given an explicit bounding stage $S : \mathsf{PSet}$ together with the explicit $V_1 \notin Y$ non-collapse witness, whereas the first-order derivation of $S = V_\beta$ from unbounded totality proceeds via Foundation and Replacement in $\mathrm{ZF}$. For~(2), $\mathrm{AC} \Rightarrow \mathrm{DC}$ builds sequences by primitive recursion on a fiber selector, and $\mathrm{DC} \Rightarrow \mathrm{AC}_\omega$ applies $\mathrm{DC}$ to the tree of finite prefixes.
+\end{proof}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig3_reverse_math_ten_rungs.pdf}
+  \caption{Ten-rung reverse-mathematical calibration~\eqref{eq:ladder} separating zero-axiom finite geometric--harmonic cores (15 Lean~4 theorems), separable PDE / choice-free Aczel ZF foundations (2 Lean~4 theorems, 0 \texttt{Classical.choice}), and unused full $\mathrm{ZFC}$, backed by five independent compiled and formal verification planes.}
+  \label{fig:ladder}
+\end{figure}
+
+\section{Falsifiable Theories on the Open Remarks and Empirical Verification}\label{sec:theories}
+
+Six sharp, falsifiable structural theories (T1--T6) probe the quantitative boundary between proved regularity mechanisms and failure regimes (Table~\ref{tab:theories}).
+
+\begin{table}[htbp]
+\centering
+\caption{Falsifiable theories T1--T6 with exact confirmation regimes and sharp falsification boundaries.}
+\label{tab:theories}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.05cm}>{\raggedright\arraybackslash}p{4.25cm}>{\raggedright\arraybackslash}p{4.7cm}>{\raggedright\arraybackslash}p{3.8cm}@{}}
+\toprule
+\textbf{Theory} & \textbf{Confirmation Regime} & \textbf{Falsification / Boundary Test} & \textbf{Verified Takeaway} \\
+\midrule
+T1 (Magic Cone) & $\theta \in \{60^\circ, 90^\circ\}$: $3\cos^2\theta - 1 = -0.25, -1.00 < 0$ & $\theta = 0^\circ$: $+2.00 > 0$; critical cone $\theta_* = \arccos(1/\sqrt{3}) \approx 54.7356^\circ$ & Sharp axisymmetric depletion cone boundary \\
+T2 (Schur Ceiling) & $m = 48$, $\nu = 0.006 > \nu_{\mathrm{crit}} = 0.00451848\dots$: $S_{\mathrm{eff}} > 0$ & $\nu = 0.004 < \nu_{\mathrm{crit}}$: $S_{\mathrm{eff}} = -0.008833 < 0$ & Hard linear-band viscosity saturation floor \\
+T3 (Quadrupole) & Zero-dipole $K_{12}$ shell ratio $\to 1/4$; $Q_8 = 21{,}845/16{,}384 < 4/3$ & $S^2$ Hessian: radial $18$, Frobenius $(3/2)\sqrt{218} \approx 22.1472$ & $33.3\%$ tighter exterior Carleman tail \\
+T4 (Phase Shell) & Small phase coherence $\eta = 0.015 < 0.02$: enstrophy bounded & Coherent phase $\eta = 1.0$: dyadic blowup~\cite{kp2005,tao2016} & Phase cancellation controls cascade blowup \\
+T5 ($\mathrm{PA}$ vs.\ $\mathrm{ACA}_0$) & Rational $\varepsilon$-modulus on $1/(n+1) \to 0$ & Harmonic $1/(n+1) \neq 0$ refutes eventual exact equality & Sharp $\mathrm{PA}$ vs.\ $\mathrm{ACA}_0$ limit boundary \\
+T6 (Beltrami) & ABC Beltrami flow~\cite{dombre1986} ($\delta = 0, 0.05$): aligned helicity & Anti-parallel vortex tubes ($\theta = 0$): stretch $+2.0$ & Coupled geometric--phase bifurcation \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Deep Structural Inference: Classification and Open Pathways}\label{sec:inference}
+
+Synthesizing Sections~\ref{sec:inception}--\ref{sec:theories} isolates why purely energy- and scaling-based arguments hit a structural wall~\cite{kp2005,tao2016} while geometric alignment~\cite{cf1993,ashurst1987,cantwell1992}, zero-dipole singular-integral cancellation, and nonlocal pressure-Hessian stabilization~\cite{vieillefosse1982} govern actual three-dimensional flow regularity. Table~\ref{tab:classification} summarizes the sharp boundary between proved regularity regimes and remaining open frontiers, anchoring every \texttt{[OPEN]} problem to contemporary literature through 2026.
+
+\begin{table}[htbp]
+\centering
+\caption{Structural classification of proved regularity regimes, sharp non-uniqueness boundaries, and open 3D frontiers.}
+\label{tab:classification}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{9.0cm}@{}}
+\toprule
+\textbf{Problem / Regime} & \textbf{Status} & \textbf{Exact Structural Mechanism \& Contemporary Literature} \\
+\midrule
+2D global smoothness & Proved & Zero vortex stretching ($S\omega \equiv 0$) yields global enstrophy control~\cite{ladyzhenskaya1959,ladyzhenskaya1969}. \\
+3D small critical data & Proved & Elementary $\chi^{-1}$ trap~\cite{leilin2011} and $\bmo$ Carleson contraction~\cite{kochtataru2001}; fails for large $\bmo$ data~\cite{coiculescupalasek2026}. \\
+3D symmetry-reduced flows & Proved & Axisymmetric swirl-free~\cite{uy1968,ladyzhenskaya1968} and helical~\cite{mtl1990} classes prevent 3D stretching. \\
+3D smooth-data global regularity & \texttt{[OPEN]} & Arbitrary-large smooth finite-energy data ($d=3$): energy is supercritical~\cite{leray1934,tao2016}; axisymmetric swirl growth remains numerical~\cite{hou2023}. \\
+Unforced smooth-data uniqueness & \texttt{[OPEN]} & Singular-$L^2$ unforced Leray--Hopf non-uniqueness~\cite{houwangyang2025,george2026leanpde} and forced non-uniqueness~\cite{albritton2022} leave smooth-data uniqueness open~\cite{prodi1959,serrin1962}. \\
+Zero-viscosity wall detachment & \texttt{[OPEN]} & Vanishing-viscosity convergence reduces to Kato's $c\nu$ strip~\cite{kato1984}; unforced anomalous dissipation remains open beyond forced 3D constructions~\cite{bruedelellis2023}. \\
+Nonlocal $H^p$ global arrest & \texttt{[OPEN]} & Local Restricted Euler blows up~\cite{vieillefosse1982,cantwell1992}; proving global $H^p_{11}$ arrest for all smooth 3D trajectories remains open~\cite{cf1993,denghouyu2005}. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Vortex-Stretching Geometry, Nonlocal Pressure Hessian, and 3D DNS}\label{sec:vortex-geometry}
+
+\subsection{Sharp Three-Dimensional Constantin--Fefferman Depletion}
+In the Biot--Savart stretching integral, the geometric alignment kernel is $D(\mathbf{z}, \xi_1, \xi_2) = (\hat{\mathbf{z}} \cdot \xi_1)\,\det(\hat{\mathbf{z}}, \xi_2, \xi_1)$, where $\hat{\mathbf{z}} = \mathbf{z}/|\mathbf{z}|$ and $\xi_1, \xi_2$ are unit vorticity directions separated by angle $\phi$. Constantin and Fefferman~\cite{cf1993} bounded $|D| \le \sin\phi$ (extended to $C^{1/2}$ H\"older direction control by Beir\~ao da Veiga and Berselli~\cite{beiraodaveiga2002} and vortex-filament bounds by Deng, Hou, and Yu~\cite{denghouyu2005}). Orthogonal-Bessel decomposition sharpens this constant by an exact factor of two.
+
+\begin{theorem}[Sharp 3D Constantin--Fefferman $(1/2)\sin\phi$ Depletion]\label{thm:cf-depletion}
+For all nonzero vectors $\mathbf{z}, \xi_1, \xi_2 \in \RR^3$ with angle $\phi$ between $\xi_1$ and $\xi_2$,
+\begin{equation}\label{eq:cf-half}
+  4\big((\mathbf{z} \cdot \xi_1)\,\det(\mathbf{z}, \xi_2, \xi_1)\big)^2 \le |\mathbf{z}|^4 |\xi_1|^2 |\xi_1 \times \xi_2|^2, \qquad\text{i.e.,}\qquad |D(\mathbf{z}, \xi_1, \xi_2)| \le \frac{1}{2}\sin\phi,
+\end{equation}
+attained with exact equality at $\mathbf{z} = (1, 0, 1)$, $\xi_1 = (1, 0, 0)$, $\xi_2 = (0, 1, 0)$.
+\end{theorem}
+
+\begin{proof}
+Set $\mathbf{n} = \xi_1 \times \xi_2$. Since $\xi_1 \cdot \mathbf{n} = 0$, the vectors $\xi_1$, $\mathbf{n}$, and $\xi_1 \times \mathbf{n}$ are mutually orthogonal, giving the exact integer Parseval identity
+\[
+  |\mathbf{z}|^2 |\xi_1|^2 |\mathbf{n}|^2 = (\mathbf{z} \cdot \xi_1)^2 |\mathbf{n}|^2 + (\mathbf{z} \cdot \mathbf{n})^2 |\xi_1|^2 + (\mathbf{z} \cdot (\xi_1 \times \mathbf{n}))^2.
+\]
+Dropping the nonnegative third square and applying AM--GM ($4 A B \le (A + B)^2$) with $A = (\mathbf{z} \cdot \xi_1)^2 |\mathbf{n}|^2$ and $B = (\mathbf{z} \cdot \mathbf{n})^2 |\xi_1|^2$ gives $4 (\mathbf{z}\cdot\xi_1)^2 (\mathbf{z}\cdot\mathbf{n})^2 |\xi_1|^2 |\mathbf{n}|^2 \le |\mathbf{z}|^4 |\xi_1|^4 |\mathbf{n}|^4$; canceling $|\xi_1|^2 |\mathbf{n}|^2 > 0$ (and verifying the degenerate zero case directly) yields~\eqref{eq:cf-half} since $\det(\mathbf{z}, \xi_2, \xi_1) = -\mathbf{z} \cdot \mathbf{n}$. Equality holds at $\mathbf{z} = (1,0,1), \xi_1 = (1,0,0), \xi_2 = (0,1,0)$ ($4 = 4$). Proved choice-free in Lean~4 as \id{ns\_\bk cf\_\bk 3d\_\bk half\_\bk sin\_\bk ceiling\_\bk and\_\bk attainment}.
+\end{proof}
+
+\subsection{Okubo--Weiss Trace, Pressure Hessian, and Double-Riesz \texorpdfstring{$K_{12}$}{K12} Ceilings}
+
+\begin{theorem}[3D Okubo--Weiss Trace and Sharp Double-Riesz $K_{12}$ Ceilings]\label{thm:okubo-weiss}
+\begin{enumerate}
+  \item \emph{Okubo--Weiss Trace Identity:} Writing $\nabla u = S + A(\omega)$ with $\tr S = 0$ and $A(\omega) v = \frac{1}{2}\omega \times v$, we have $\tr(S A(\omega)) = 0$ and
+  \begin{equation}\label{eq:ow}
+    -\Delta p = \tr\big((\nabla u)^2\big) = \|S\|_F^2 - \frac{1}{2}|\omega|^2 = Q_{\mathrm{OW}},
+  \end{equation}
+  so vorticity cores ($Q_{\mathrm{OW}} < 0$) form local pressure minima ($\Delta p > 0$) while strain sheets ($Q_{\mathrm{OW}} > 0$) have $\Delta p < 0$. Decomposing $\partial_i\partial_j p = \frac{1}{3}(\Delta p)\delta_{ij} + H^p_{ij}$ ($\tr H^p = 0$) separates the local Restricted Euler forcing $\mathrm{RE}$~\cite{vieillefosse1982,cantwell1992} from the nonlocal deviatoric pressure Hessian $-H^p_{11}$; whenever $H^p_{11} \ge \mathrm{RE}$ with non-positive viscous projection, principal strain growth is arrested.
+  \item \emph{Sharp Double-Riesz $K_{12}$ Harmonicity, Gradient $9/2$, Finite-Chord $21$, and Hessian Ceilings:} On $\RR^3 \setminus \{0\}$ with $\mathbf{r} = (x, y, z)$ and $r = |\mathbf{r}|$, $K_{12}(\mathbf{r}) = 3 x y / r^5$ is identically harmonic ($\Delta K_{12} = 0$), obeys $|\nabla K_{12}(\mathbf{r})|^2 = 9((x^2 + y^2)r^2 + 5 x^2 y^2) / r^{12}$, and satisfies:
+  \begin{align}
+    |\nabla K_{12}(\mathbf{r})| &\le \frac{9}{2}\,r^{-4} \qquad\text{(attained at $(1,1,0)$)}, \label{eq:k12-grad} \\
+    |K_{12}(\mathbf{r} - \mathbf{h}) - K_{12}(\mathbf{r})| &\le 21\,|\mathbf{h}|\,r^{-4} \qquad (0 < |\mathbf{h}| \le r/2,\ \text{attained at $\mathbf{r}_0, \mathbf{h} = \mathbf{r}_0/2$}), \label{eq:k12-chord} \\
+    \|\nabla^2 K_{12}(\mathbf{r})\|_F &\le \frac{3}{2}\sqrt{218}\,r^{-5} \approx 22.1472\,r^{-5}, \qquad \frac{|\mathbf{r}^\top (\nabla^2 K_{12})\mathbf{r}|}{r^2} \le 18\,r^{-5}, \label{eq:k12-hess}
+  \end{align}
+  with $\mathbf{r}_0 = (1, 1, 0)/\sqrt{2}$ attaining equality in~\eqref{eq:k12-grad}--\eqref{eq:k12-hess} and carrying traceless Hessian spectrum $(18, -21/2, -15/2)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), expanding $G = 2S + 2A(\omega)$ entrywise over $\ZZ$ cancels every off-diagonal product in $\tr(S A(\omega)) = 0$ and gives $\tr(G^2) = 4\|S\|_F^2 - 2|\omega|^2$ (Lean~4 \id{ns\_\bk okubo\_\bk weiss\_\bk 3x3\_\bk matrix\_\bk trace\_\bk identity}); dividing by $4$ gives~\eqref{eq:ow}.
+
+For~(2), differentiating $K_{12} = 3xy r^{-5}$ twice gives $r^9 \Delta K_{12} = 3xy((-15r^2 + 35x^2) + (-15r^2 + 35y^2) + (-5r^2 + 35z^2)) = 0$. Computing $r^7 \nabla K_{12} = (3y(r^2 - 5x^2), 3x(r^2 - 5y^2), -15xyz)$ and summing squares yields $9 r^2 ((x^2 + y^2)r^2 + 5x^2 y^2)$, so dividing by $r^{14}$ cancels $r^2$ to yield $|\nabla K_{12}|^2 = 9((x^2+y^2)r^2 + 5x^2 y^2)/r^{12}$. The exact sum-of-squares certificate
+\[
+  81 r^4 - 36((x^2 + y^2)r^2 + 5 x^2 y^2) = 126(x^2 + y^2)z^2 + 81 z^4 + 45(x^2 - y^2)^2 \ge 0
+\]
+proves~\eqref{eq:k12-grad} with equality at $(1,1,0)$. For~\eqref{eq:k12-chord}, let $\delta = |\mathbf{h}| \le r/2$; by the reverse triangle inequality $|\mathbf{r} - t\mathbf{h}| \ge r - t\delta$ for $t \in [0, 1]$, so integrating~\eqref{eq:k12-grad} along $\mathbf{r} - t\mathbf{h}$ yields
+\[
+  |K_{12}(\mathbf{r} - \mathbf{h}) - K_{12}(\mathbf{r})| \le \delta \int_0^1 \frac{9}{2}(r - t\delta)^{-4}\,dt = \frac{3\delta(3r^2 - 3r\delta + \delta^2)}{2 r^3 (r - \delta)^3}.
+\]
+Setting $u = r - 2\delta \ge 0$, the exact polynomial certificate
+\[
+  42(r - \delta)^3 - 3 r(3r^2 - 3r\delta + \delta^2) = 3 u(11 u^2 + 27 u\delta + 17 \delta^2) \ge 0
+\]
+proves~\eqref{eq:k12-chord}, attained at $\mathbf{r}_0 = (1,1,0)/\sqrt{2}, \mathbf{h} = \mathbf{r}_0/2$ where $(K_{12}(\mathbf{r}_0/2) - K_{12}(\mathbf{r}_0))/0.5 = (12 - 3/2)/0.5 = 21$. For~\eqref{eq:k12-hess}, summing squares of all nine entries of $r^9 \nabla^2 K_{12}$ factors as $9 r^4 Q$ with $Q = 2 r^4 + 30(x^2+y^2)r^2 + 90 x^2 y^2$, and
+\[
+  109 r^4 - 2 Q = 150(x^2 + y^2)z^2 + 105 z^4 + 45(x^2 - y^2)^2 \ge 0
+\]
+proves $\|\nabla^2 K_{12}\|_F^2 \le (981/2) r^{-10} = ((3/2)\sqrt{218})^2 r^{-10}$, attained at $(1,1,0)$. By Euler's homogeneous theorem, $\mathbf{r}^\top (\nabla^2 K_{12})\mathbf{r} = 12 K_{12} = 36xy/r^5$, and $18 r^2 \pm 36xy = 18(x \pm y)^2 + 18 z^2 \ge 0$ proves the radial ceiling $18 r^{-5}$, with traceless spectrum $(18, -21/2, -15/2)$ at $\mathbf{r}_0$. All five identities are proved choice-free in Lean~4 (\id{ns\_\bk k12\_\bk *}) and corroborated across $200{,}000$ 3D chords and $100{,}000$ $S^2$ Hessian samples in Rust and C++20 (Figure~\ref{fig:k12}).
+\end{proof}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig2_k12_harmonic_and_dns.pdf}
+  \caption{Left: Exact finite-chord curve of $K_{12}$ along $\mathbf{r}_0 = (1,1,0)/\sqrt{2}$ approaching $9/2$ as $\delta/r \to 0^+$ (explaining the Round-1 sample $4.626$ near $\delta/r \approx 0.014$) and saturating the uniform global ceiling $C_H = 21$ at $\delta/r = 1/2$. Right: Comparison of the four sharp $K_{12}$ ceilings together with live $32^3$ Rust Taylor--Green DNS diagnostics.}
+  \label{fig:k12}
+\end{figure}
+
+\subsection{Live \texorpdfstring{$32^3$}{32\textasciicircum 3} Direct Numerical Simulation and Upstream \texorpdfstring{$64^3$}{64\textasciicircum 3} Comparison}\label{sec:sim-3d}
+To independently verify the three-dimensional alignment and enstrophy diagnostics of the cleanroom monograph, our zero-crate Rust Edition~2024 plane executes a live $32^3$ $2/3$-dealiased Rogallo integrating-factor RK4 Leray-projected Taylor--Green vortex simulation with initial velocity $u_0 = (\sin x \cos y \cos z,\allowbreak -\cos x \sin y \cos z,\allowbreak 0)$, $\nu = 0.010$, $\Delta t = 0.07$, and $60$ steps to $T = 4.20$. Table~\ref{tab:dns} records our live locally reproduced $32^3$ metrics alongside the upstream $64^3$ Taylor--Green and Anti-Parallel tube benchmarks from the cleanroom intake.
+
+\begin{table}[htbp]
+\centering
+\caption{Live $32^3$ Rust Leray-projected Taylor--Green DNS compared against upstream cleanroom $32^3$/$64^3$ benchmarks.}
+\label{tab:dns}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llllll@{}}
+\toprule
+\textbf{Run / Provenance} & \textbf{Grid / $\nu$} & \textbf{Enstrophy $Z(4.20)$} & \textbf{$\|\nabla \cdot u\|_\infty$} & \textbf{$\langle\cos^2\theta_2\rangle$} & \textbf{Agreement} \\
+\midrule
+Live Rust DNS (this work) & $32^3$, $0.010$ & $0.635960$ & $4.29 \times 10^{-17}$ & $0.4396$ & Exact 5-sig-fig $Z$ match \\
+Cleanroom TG (upstream) & $32^3$, $0.010$ & $0.63596$ & $< 10^{-15}$ & $0.4384$ & Local $\leftrightarrow$ upstream parity \\
+Cleanroom TG (upstream) & $64^3$, $0.010$ & $0.63670$ ($0.12\%$) & $< 10^{-15}$ & $0.4611$ & Upstream $e_2$ dominance \\
+Cleanroom AP (upstream) & $64^3$, $0.010$ & Cone $85.21\%$ & $< 10^{-15}$ & $0.6792$ & $\langle H^p_{11}/\lambda_1^2\rangle = +0.1908$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\appendix
+
+\section{Formal Proof Concordance and Five-Language Independent Verification}\label{app:concordance}
+
+All core analytical, spectral, geometric, harmonic, and choice-free set-theoretic theorems of this monograph are independently verified across five compiled and formal planes with zero Python dependency in the verification core:
+\begin{itemize}
+  \item \textbf{Pure Lean~4.36.0 (\id{papers/navier\_\bk stokes\_\bk structure/lean/}):} Seventeen universally quantified theorems (zero Mathlib, zero \id{Classical.choice}, zero \id{sorryAx}, zero \id{Lean.ofReduceBool}, every declaration audited via \id{\#print axioms}), covering the zero-axiom structurally recursive reflected polynomial normalizer (\id{PolyRing.lean}), fourteen analytical/geometric/harmonic cores (\id{CoreTheorems.lean}: axisymmetric strain, 3D Leray projector, TwoSum, Marcinkiewicz $\theta=1/3$ and $2.1 C_1 + 4.2 C_2$, dyadic shells, 4D $\mathfrak{so}(4)$ Pfaffian, 3D Constantin--Fefferman $(1/2)\sin\phi$, $3\times 3$ Okubo--Weiss trace, and all five double-Riesz $K_{12}$ identities), and two choice-free Aczel ZF theorems (\id{AczelZF.lean}: MLTT witness-family Strong Collection + choice hierarchy, and Bounded Collection / Separation with $V_1 \notin Y$).
+  \item \textbf{Four Compiled Numerical Planes (\id{Rust Ed.\ 2024}, \id{Freestanding C++20}, \id{Pure Swift 6.4}, \id{Pure Java 21}):} Zero-crate Rust (\id{forbid(unsafe\_\bk code)} and live $32^3$ 3D DNS), dual-compiler freestanding zero-heap C++20 (\id{g++} and \id{clang++} with \id{-frounding-math}, \id{<cfenv>} outward intervals, live ASan+UBSan, and ELF64 PIE/NX/Full-RELRO verification with zero banned symbols), strict-memory-safety Swift~6.4, and arbitrary-precision Java~21 (\id{StrictMath} and \id{BigInteger}) all reproduce bit-exact 16-anchor order-invariant correspondence digests across $1{,}024$ keyed trials and $12/12$ adversarial negative-control falsifiers.
+  \item \textbf{Upstream Cleanroom Concordance Partition (Rule~6 Transparency):} The verbatim cleanroom intake lists a disjoint $294$-theorem partition across Sections~\ref{sec:inception}--\ref{sec:vortex-geometry} ($13 + 31 + 58 + 32 + 28 + 30 + 12 + 18 + 14 + 30 + 28 = 294$, plus $6$ archived auxiliary declarations \id{nsA192}--\id{nsA197} totaling $300$). Our intake audit verified the partition arithmetic and disjointness ($11/11$ sections exact, $0$ duplicates) while explicitly distinguishing the $17$ locally kernel-checked zero-Choice Lean~4 theorems from the unbundled upstream declarations.
+\end{itemize}
+
+\section{Explicit Obstructions, Cleanroom Audit Errata, and Frontier Ledger}\label{app:obstructions}
+
+Table~\ref{tab:obstructions} consolidates the structural obstructions alongside the cleanroom audit repairs documented in our verification ledger (replacing the Round-1 finite-chord underestimate $4.626140$ with the sharp global ceiling $C_H = 21$, correcting the $|\nabla K_{12}|^2$ denominator from $r^8$ to $r^{12}$, restoring $(\omega^0 \times n)_\tau$ in the curved Navier-slip Weingarten identity~\eqref{eq:weingarten}, fixing the Marcinkiewicz layer-cake exponents, clarifying Knuth's arbitrary-gap TwoSum and normalized $R_*$, narrowing Remark~\ref{rem:riesz-f2} and Theorem~\ref{thm:aczel-zf}(1b) formal scope, and correcting the published issue number of~\cite{guillodsverak2023} from Issue~2 to Issue~3 while expanding the bibliography to $64$ references through 2026).
+
+\begin{table}[htbp]
+\centering
+\caption{Active frontier probes, structural obstructions, and open problems anchored to contemporary literature.}
+\label{tab:obstructions}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.5cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule
+\textbf{Probe / Obstruction} & \textbf{Target Frontier} & \textbf{Quantitative / Structural Result} & \textbf{Status \& Literature Anchor} \\
+\midrule
+Probe F1 (Firewall) & Supercritical 3D regularity & Linear Schur $\nu_{\mathrm{crit}} = 0.00451848\dots$ vs.\ upstream $512^3$ KP $63.96\times$, TG $51.03\times$ & \texttt{[OPEN]} for arbitrary smooth data~\cite{tao2016,kp2005,hou2023} \\
+Probe F2 ($K_{12}$ Annuli) & Exterior pressure bridge & $|\nabla K_{12}| \le 9/2$, sharp $C_H = 21$, Hessian Frob.\ $\frac{3}{2}\sqrt{218}$, radial/op $18$, $S_8 = \frac{255}{128}$, $Q_8 = \frac{21845}{16384}$ & Proved locally in Lean~4 + 4 compiled planes~\cite{calderonzygmund1952,hormander1960} \\
+Probe F3 (Kato Wall) & High-$\ReNum$ detachment & $\delta_K = 12\nu$, Weingarten $2(Su\cdot n)_\tau = (\omega\times n)_\tau - 2\mathcal{W}u_\tau$ & \texttt{[OPEN]} for unforced anomalous dissipation~\cite{kato1984,iftimiesueur2011,bruedelellis2023} \\
+Probe F4 (3D DNS) & Alignment \& nonlocal $H^p$ & Live $32^3$ TG: $Z(4.20) = 0.635960$, $\langle\cos^2\theta_2\rangle = 0.4396$; upstream $64^3$ AP: $0.6792$ & \texttt{[OPEN]} for global analytical $H^p$ arrest~\cite{ashurst1987,cf1993,vieillefosse1982} \\
+Obstruction O1 (Strain) & 2D vs.\ 3D enstrophy gap & $S = \operatorname{diag}(2, -1, -1)$ saturates $\sqrt{2/3}$ (Theorem~\ref{thm:strain-bound}) & Proved sharp in Lean~4~\cite{ladyzhenskaya1959,bkm1984} \\
+Obstruction O2 (Weak) & Critical non-uniqueness & Energy-violating~\cite{buckmastervicol2019}, large $\bmo$~\cite{coiculescupalasek2026}, singular-$L^2$ Leray--Hopf~\cite{houwangyang2025,george2026leanpde} & \texttt{[OPEN]} for unforced smooth-data uniqueness~\cite{prodi1959,serrin1962,giriradu2024,girikwonnovack2026} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{amsalpha}
+\bibliography{references}
+
+\end{document}
