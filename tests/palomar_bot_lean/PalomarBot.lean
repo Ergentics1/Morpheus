@@ -275,7 +275,36 @@ def hasNoGroundInstanceStubs (challengeSrc : String) (strictAll : Bool) : Bool :
   let good := (blocks.filter (theoremIsUniversalOrStructural localDefs)).length
   total > 0 && (if strictAll then good == total else 20 * good ≥ 17 * total)
 
-/-- L01-L14: Full 13-rule Palomar & TauCeti package audit with deterministic FNV-1a receipt. -/
+/-- Collapse runs of whitespace characters into single ASCII spaces (kernel-reducible). -/
+def collapseWs (cs : List Char) : List Char :=
+  let rec go (prevSpace : Bool) : List Char → List Char
+    | [] => []
+    | c :: rest =>
+      if isWsChar c then
+        if prevSpace then go true rest else ' ' :: go true rest
+      else
+        c :: go false rest
+  trimChars (go true cs)
+
+def theoremIsVacuousOrTrivial (thmBlock : String) : Bool :=
+  let head : List Char := collapseWs (takeBeforeChars ":=".toList thmBlock.toList)
+  isSuffixChars ": True".toList head ||
+  isSuffixChars "→ True".toList head ||
+  isSuffixChars "-> True".toList head ||
+  containsChars "False →".toList head ||
+  containsChars "False ->".toList head ||
+  containsChars ": False)".toList head ||
+  containsChars ": 0 = 1)".toList head ||
+  containsChars ": 1 = 0)".toList head ||
+  containsChars "(0 = 1) →".toList head ||
+  containsChars "(1 = 0) →".toList head
+
+/-- L26: Reject trivial `: True` conclusions and vacuous `False →` / `0 = 1` hypotheses. -/
+def hasNoVacuousOrTrivialTheorems (src : String) : Bool :=
+  let blocks := extractTheoremBlocks src
+  blocks.all fun blk => !theoremIsVacuousOrTrivial blk
+
+/-- L01-L14 + L25-L26: Full 15-rule Palomar & TauCeti package audit with deterministic FNV-1a receipt. -/
 def collectErrors (pkg : PackageSnapshot) : List String :=
   let e1 := if hasModuleHeader pkg.challengeSrc &&
                hasModuleHeader pkg.solutionSrc &&
@@ -313,7 +342,14 @@ def collectErrors (pkg : PackageSnapshot) : List String :=
              then [] else ["L13: Challenge.lean fails Mathlib4 universal-substance gate (<50% universally quantified or missing Mathlib import; NEG-E26)"]
   let e14 := if hasNoGroundInstanceStubs pkg.challengeSrc pkg.enforceTauCetiLineCap
              then [] else ["L14: Challenge.lean contains unquantified 0-arg ground-instance theorem stub(s) without head binders, ∀/∃, or local structure definitions"]
-  e1 ++ e2 ++ e3 ++ e4 ++ e5 ++ e6 ++ e7 ++ e8 ++ e9 ++ e10 ++ e11 ++ e13 ++ e14
+  let e25 := if hasNoKernelBypassTokens pkg.challengeSrc &&
+                hasNoKernelBypassTokens pkg.solutionSrc &&
+                hasNoKernelBypassTokens pkg.auditSrc
+             then [] else ["L25: kernel-bypass escape token (implemented_by/skipKernelTC/sorryAx/trustCompiler/lcProof/unsafeCast) detected"]
+  let e26 := if hasNoVacuousOrTrivialTheorems pkg.challengeSrc &&
+                hasNoVacuousOrTrivialTheorems pkg.solutionSrc
+             then [] else ["L26: vacuous (`False →` / `0 = 1`) or trivial (`: True`) theorem statement detected"]
+  e1 ++ e2 ++ e3 ++ e4 ++ e5 ++ e6 ++ e7 ++ e8 ++ e9 ++ e10 ++ e11 ++ e13 ++ e14 ++ e25 ++ e26
 
 def auditPackage (pkg : PackageSnapshot) : AuditReport :=
   let errs := collectErrors pkg
@@ -324,7 +360,7 @@ def auditPackage (pkg : PackageSnapshot) : AuditReport :=
     errors := errs
     receipt := fnv1a64 payload }
 
-/-- Canonical clean baseline fixture for kernel-proved adversarial traps L01-L14. -/
+/-- Canonical clean baseline fixture for kernel-proved adversarial traps L01-L14 & L25-L26. -/
 def cleanFixture : PackageSnapshot :=
   { name := "clean_fixture"
     challengeSrc :=
@@ -349,7 +385,7 @@ def repeatLines (n : Nat) (line : String) : String :=
     | k' + 1 => go k' (line :: acc)
   go n []
 
-/-- Twenty-four adversarial traps (L01-L24) verifying 100% TPR and 0% FPR across Palomar & upstream TauCeti. -/
+/-- Twenty-six adversarial traps (L01-L26) verifying 100% TPR and 0% FPR across Palomar & upstream TauCeti. -/
 def runSelfTestTraps : List (String × Bool) :=
   let t01 := !(auditPackage { cleanFixture with challengeSrc := "public import Mathlib.Data.Nat.Prime.Basic\n" }).passed
   let t02 := !(auditPackage { cleanFixture with
@@ -447,12 +483,27 @@ def runSelfTestTraps : List (String × Bool) :=
     "/-!\n# Minimal Gersgorin inclusion\n\nImplements Layer 2 of Milestone 3.4 from PR #59188.\n-/\n\n" ++
     "public section\n"
   let t24 := !(auditTauCetiRun { cleanTauCetiFixture with moduleSrc := jargonModDocSrc }).passed
+  let t25 :=
+    !(auditPackage { cleanFixture with
+        solutionSrc := cleanFixture.solutionSrc ++ "@[" ++ ("implemented_" ++ "by") ++ " fake] def f : Nat := 0\n" }).passed &&
+    !(auditPackage { cleanFixture with
+        challengeSrc := cleanFixture.challengeSrc ++ "set_option debug." ++ ("skip" ++ "KernelTC") ++ " true\n" }).passed
+  let trivialQuantSrc :=
+    "module\npublic import Mathlib.Data.Nat.Prime.Basic\n@[expose] public section\nnamespace MorpheusFixture\n" ++
+    "theorem t1 (n : Nat) : True := trivial\nend MorpheusFixture\n"
+  let vacuousFalseSrc :=
+    "module\npublic import Mathlib.Data.Nat.Prime.Basic\n@[expose] public section\nnamespace MorpheusFixture\n" ++
+    "theorem t1 (n : Nat) (h : False) : n = 0 := h.elim\nend MorpheusFixture\n"
+  let t26 :=
+    !(auditPackage { cleanFixture with challengeSrc := trivialQuantSrc, solutionSrc := trivialQuantSrc }).passed &&
+    !(auditPackage { cleanFixture with challengeSrc := vacuousFalseSrc, solutionSrc := vacuousFalseSrc }).passed
   [ ("L01", t01), ("L02", t02), ("L03", t03), ("L04", t04)
   , ("L05", t05), ("L06", t06), ("L07", t07), ("L08", t08)
   , ("L09", t09), ("L10", t10), ("L11", t11), ("L12", t12)
   , ("L13", t13), ("L14", t14), ("L15", t15), ("L16", t16)
   , ("L17", t17), ("L18", t18), ("L19", t19), ("L20", t20)
-  , ("L21", t21), ("L22", t22), ("L23", t23), ("L24", t24) ]
+  , ("L21", t21), ("L22", t22), ("L23", t23), ("L24", t24)
+  , ("L25", t25), ("L26", t26) ]
 
 /-- Universal soundness & completeness theorem: `passed = true ↔ errors = []`. -/
 theorem auditPackage_pass_iff_empty_errors (pkg : PackageSnapshot) :
@@ -465,7 +516,7 @@ theorem auditPackage_nonempty_errors_fails (pkg : PackageSnapshot) (e : String) 
     (auditPackage pkg).passed = false := by
   simp [auditPackage, h]
 
-/-- Kernel-proved adversarial trap suite (L01-L14). -/
+/-- Kernel-proved adversarial trap suite (L01-L14 & L25-L26). -/
 theorem trap_L01_missing_module_rejected :
     hasModuleHeader "public import Mathlib.Data.Nat.Prime.Basic\n" = false := by decide
 theorem trap_L02_pr91_import_mismatch_rejected :
@@ -511,5 +562,13 @@ theorem trap_L14_single_ground_stub_rejected :
 theorem trap_L14_full_universal_or_local_def_accepted :
     theoremIsUniversalOrStructural [] "theorem gen (n : Nat) : n = n := rfl" = true ∧
     theoremIsUniversalOrStructural ["uttSubgroup"] "theorem card_utt : card uttSubgroup = 288 := rfl" = true := by decide
+theorem trap_L25_kernel_bypass_escape_rejected :
+    kernelBypassTokens.all (fun tok => !containsWord ("@[" ++ ("implemented_" ++ "by") ++ " f]") tok) = false ∧
+    kernelBypassTokens.all (fun tok => !containsWord ("debug." ++ ("skip" ++ "KernelTC")) tok) = false ∧
+    kernelBypassTokens.all (fun tok => !containsWord "theorem ok (n : Nat) : n = n := rfl" tok) = true := by decide
+theorem trap_L26_vacuous_or_trivial_theorem_rejected :
+    theoremIsVacuousOrTrivial "theorem fake (n : Nat) : True := trivial" = true ∧
+    theoremIsVacuousOrTrivial "theorem fake (h : False) : 1 = 2 := h.elim" = true ∧
+    theoremIsVacuousOrTrivial "theorem ok (n : Nat) : n = n := rfl" = false := by decide
 
 end MorpheusPalomarBot

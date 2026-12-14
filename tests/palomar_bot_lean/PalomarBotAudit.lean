@@ -5,7 +5,7 @@ import PalomarBot
 /-!
 # Axiom Audit for Morpheus Palomar & TauCeti Bot (Pure Lean 4.36.0)
 
-Verifies all 30 theorems in `MorpheusPalomarBot` depend on zero `sorryAx`
+Verifies all 32 theorems in `MorpheusPalomarBot` depend on zero `sorryAx`
 and zero `Lean.ofReduceBool`.
 -/
 
@@ -39,3 +39,5 @@ and zero `Lean.ofReduceBool`.
 #print axioms MorpheusPalomarBot.trap_L22_tauceti_q3_kept_without_counterexample_rejected
 #print axioms MorpheusPalomarBot.trap_L23_tauceti_bare_change_or_show_rejected
 #print axioms MorpheusPalomarBot.trap_L24_tauceti_module_doc_process_jargon_rejected
+#print axioms MorpheusPalomarBot.trap_L25_kernel_bypass_escape_rejected
+#print axioms MorpheusPalomarBot.trap_L26_vacuous_or_trivial_theorem_rejected

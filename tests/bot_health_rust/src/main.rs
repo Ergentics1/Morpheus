@@ -5,8 +5,8 @@
 //!
 //! Measures and enforces Speed (wall-clock ms vs hard budget ceilings),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
-//! Precision (100/100 adversarial traps across all 8 bot/integrity engines in 6 languages), and
-//! Cross-Bot Rule Consistency (RC1-RC9 across AGENTS.md, Rust/C++20/Lean/Swift bots, and workflows).
+//! Precision (122/122 adversarial traps across all 9 bot/integrity/soundness engines in 6 languages), and
+//! Cross-Bot Rule Consistency (RC1-RC10 across AGENTS.md, Rust/C++20/Lean/Swift bots, and workflows).
 
 use std::env;
 use std::fs;
@@ -207,6 +207,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
     let cpp_files = [
         "tests/release_bot_cpp/release_bot.cpp",
         "tests/integrity_cpp/integrity_oracle.cpp",
+        "tests/proof_soundness_cpp/proof_soundness_oracle.cpp",
     ];
     let mut rc6 = true;
     for f in cpp_files {
@@ -257,6 +258,22 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && lean_bot_main.contains("--audit-tauceti-stdin")
         && lean_bot_main.contains("--lex-batch");
 
+    let kernel_rs = fs::read_to_string(root.join("morpheus/src/kernel.rs")).unwrap_or_default();
+    let torture_rs = fs::read_to_string(root.join("morpheus/tests/proof_soundness_torture.rs")).unwrap_or_default();
+    let ps_cpp = fs::read_to_string(root.join("tests/proof_soundness_cpp/proof_soundness_oracle.cpp")).unwrap_or_default();
+    let formal_py = fs::read_to_string(root.join("tests/formalization_audit.py")).unwrap_or_default();
+    let rc10 = kernel_rs.contains("T21_FORGED_ADAPTIVE_INTERVAL_UNLINKED")
+        && kernel_rs.contains("T28_FORGED_COUNTEREXAMPLE_RAT_ON_NAT")
+        && torture_rs.contains("test_whitebox_forged_lcf_certificates_all_rejected")
+        && torture_rs.contains("test_keyed_splitmix64_500_real_vs_fake_soundness_fuzz")
+        && ps_cpp.contains("PS16_FAKE_ZFC_INFINITY_IN_HF_REJECTED")
+        && lean_bot_core.contains("trap_L25_kernel_bypass_escape_rejected")
+        && lean_bot_core.contains("trap_L26_vacuous_or_trivial_theorem_rejected")
+        && formal_py.contains("morpheusIsTrivialType")
+        && formal_py.contains("allowOpaque := true")
+        && formal_py.contains("CUSTOM_AXIOM")
+        && ct_wf.contains("tests/proof_soundness_cpp/proof_soundness_oracle.cpp");
+
     let checks = [
         ("RC1_AGENTS_CLEANROOM_AND_ALLOWLIST", rc1),
         ("RC2_CLEANROOM_INTAKE_PARITY", rc2),
@@ -267,6 +284,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         ("RC7_LEAN_PALOMAR_BOT_PARITY", rc7),
         ("RC8_EDITORIAL_LAYOUT_AND_ZERO_STUB_PARITY", rc8),
         ("RC9_CORE_THESIS_SWIFT_AND_TAUCETI_PREFLIGHT_PARITY", rc9),
+        ("RC10_PROOF_SOUNDNESS_REAL_VS_FAKE_PARITY", rc10),
     ];
 
     let mut passed = Vec::new();
@@ -386,8 +404,10 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
 
     let rel_bin = "/tmp/morpheus_health_release_bot";
     let int_bin = "/tmp/morpheus_health_integrity_oracle";
+    let ps_bin = "/tmp/morpheus_health_proof_soundness_cpp";
     ensure_cpp_bin(root, "tests/release_bot_cpp/release_bot.cpp", rel_bin)?;
     ensure_cpp_bin(root, "tests/integrity_cpp/integrity_oracle.cpp", int_bin)?;
+    ensure_cpp_bin(root, "tests/proof_soundness_cpp/proof_soundness_oracle.cpp", ps_bin)?;
 
     let pr_bin_s = pr_bin.to_string_lossy().to_string();
     let intake_bin_s = intake_bin.to_string_lossy().to_string();
@@ -454,6 +474,16 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         )?,
         measure_cmd(
             root,
+            "proof_sound_cpp",
+            "Freestanding C++20",
+            16,
+            250,
+            "xor=0xe3e72848c7f5edb1",
+            ps_bin,
+            &[],
+        )?,
+        measure_cmd(
+            root,
             "ramanujan_java",
             "Pure Java 21",
             10,
@@ -482,9 +512,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "palomar_bot_lean",
             "Pure Lean 4.36.0",
-            24,
+            26,
             250,
-            "fnv=0x1e178d1f789d6c5f",
+            "fnv=0x1b653460fa758c20",
             &lean_bin_s,
             &["--self-test"],
         )?);
@@ -525,6 +555,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
 
     let _ = fs::remove_file(rel_bin);
     let _ = fs::remove_file(int_bin);
+    let _ = fs::remove_file(ps_bin);
     let _ = fs::remove_file(swift_bin);
     let _ = fs::remove_dir_all(java_dir);
 
@@ -545,7 +576,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         ));
     }
     lines.push(format!(
-        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {}/{} rule-consistency invariants (RC1-RC9), 100% 2-run bit-exact determinism",
+        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {}/{} rule-consistency invariants (RC1-RC10), 100% 2-run bit-exact determinism",
         rc_passed.len(),
         rc_passed.len()
     ));

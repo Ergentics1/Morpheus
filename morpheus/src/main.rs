@@ -143,7 +143,7 @@ fn run_cli() -> Result<(), String> {
         for line in &report {
             println!("{line}");
         }
-        println!("[PASS] morpheus-lang self-test: 20/20 adversarial traps (incl. Universal Prover, Model Allowlist & FOL/PA/ZFC) + NIST SHA-256 OK");
+        println!("[PASS] morpheus-lang self-test: 28/28 adversarial traps (incl. Universal Prover, Model Allowlist, FOL/PA/ZFC & White-Box LCF Forgery) + NIST SHA-256 OK");
     }
 
     let mut all_files = check_files;

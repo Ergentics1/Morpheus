@@ -188,3 +188,178 @@ fn palomar_static_audit_and_eleven_traps_pass() {
     assert!(ok_self, "Palomar self-test failed: {}", msg_self);
     assert!(msg_self.contains("11/11 adversarial Palomar/TauCeti traps PASS"));
 }
+
+#[test]
+fn live_lean4_real_vs_fake_proof_soundness() {
+    use morpheus_formalization_audit::ledger::build_elan_path;
+    use morpheus_formalization_audit::palomar::check_solution_text;
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    // Static check: kernel-bypass tokens must ALL be rejected in Solution.lean.
+    let bypass_samples = [
+        concat!("module\n@[implemented_", "by foo] def f : Nat := 0\ntheorem ok (n : Nat) : n = n := rfl\n"),
+        concat!("module\nset_option debug.skip", "KernelTC true\ntheorem ok (n : Nat) : n = n := rfl\n"),
+        concat!("module\ntheorem ok (n : Nat) : n = n := sor", "ryAx _ false\n"),
+        concat!("module\ntheorem ok (n : Nat) : n = n := lc", "Proof\n"),
+        concat!("module\ntheorem ok (n : Nat) : n = n := unsafe", "Cast rfl\n"),
+    ];
+    for (idx, sample) in bypass_samples.iter().enumerate() {
+        let errs = check_solution_text(sample, &["ok".to_string()], "BypassSample");
+        assert!(
+            !errs.is_empty(),
+            "kernel-bypass sample #{idx} was NOT rejected by check_solution_text"
+        );
+    }
+
+    // Locate Lean 4.36.0 via elan PATH; skip live compiler probe only if Lean is absent.
+    let path_env = build_elan_path();
+    let lean_ok = Command::new("lean")
+        .arg("--version")
+        .env("PATH", &path_env)
+        .output()
+        .is_ok_and(|o| o.status.success());
+    if !lean_ok {
+        return;
+    }
+
+    let run_lean_stdin = |src: &str| -> (bool, String, String) {
+        let mut child = Command::new("lean")
+            .arg("--stdin")
+            .env("PATH", &path_env)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("spawn lean --stdin");
+        if let Some(mut stdin) = child.stdin.take() {
+            stdin.write_all(src.as_bytes()).expect("write lean stdin");
+        }
+        let out = child.wait_with_output().expect("wait lean");
+        (
+            out.status.success(),
+            String::from_utf8_lossy(&out.stdout).to_string(),
+            String::from_utf8_lossy(&out.stderr).to_string(),
+        )
+    };
+
+    // 1. REAL proofs compile cleanly under Lean 4 kernel AND pass check_solution_text.
+    let real_src = "\
+module
+namespace LiveSoundness
+theorem add_comm_nat (a b : Nat) : a + b = b + a := Nat.add_comm a b
+theorem add_zero_right (n : Nat) : n + 0 = n := rfl
+theorem imp_modus (P Q : Prop) (hp : P) (hpq : P → Q) : Q := hpq hp
+end LiveSoundness
+";
+    assert!(
+        check_solution_text(
+            real_src,
+            &[
+                "LiveSoundness.add_comm_nat".to_string(),
+                "LiveSoundness.add_zero_right".to_string(),
+                "LiveSoundness.imp_modus".to_string(),
+            ],
+            "RealSolution"
+        )
+        .is_empty()
+    );
+    let (ok_real, _, err_real) = run_lean_stdin(real_src);
+    assert!(ok_real, "real Lean 4.36.0 proofs failed to compile: {err_real}");
+
+    // 2. FAKE proof (false arithmetic `2 + 2 = 5 := rfl`) MUST be rejected by Lean 4 kernel itself.
+    let (ok_false_rfl, _, _) = run_lean_stdin("theorem fake_arith : 2 + 2 = 5 := rfl\n");
+    assert!(!ok_false_rfl, "Lean 4 kernel unexpectedly accepted 2 + 2 = 5");
+
+    // 3. Adversarial FAKE proofs that pass Lean elaboration via escapes/vacuity MUST be caught
+    //    by our Gate F8 Lean.Meta kernel-inspector (sorryAx, custom axiom, opaque-hidden sorryAx,
+    //    native_decide/ofReduceBool, quantified `: True`, and unused Prop hypothesis).
+    let meta_probe = format!(
+        r#"import Lean
+open Lean
+
+private partial def unusedPropHyps (ty val : Expr) : Meta.MetaM (List Name) := do
+  match ty, val with
+  | .forallE n d b bi, .lam _ _ body _ =>
+    let isP ← Meta.isProp d
+    let hit := if isP && bi != .instImplicit && !body.hasLooseBVar 0 then [n] else []
+    Meta.withLocalDecl n bi d fun fvar => do
+      let rest ← unusedPropHyps (b.instantiate1 fvar) (body.instantiate1 fvar)
+      return hit ++ rest
+  | _, _ => return []
+
+private partial def isTrivialBody (e : Expr) : Bool :=
+  e == mkConst ``True ||
+  match e.getAppFnArgs with
+  | (``And, #[a, b]) => isTrivialBody a && isTrivialBody b
+  | _ => false
+
+private def isTrivialType (ty : Expr) : Meta.MetaM Bool :=
+  Meta.forallTelescope ty fun _ body => return isTrivialBody body
+
+private def isAllowedAxiom (s : String) : Bool :=
+  s == "propext" || s == "Quot.sound" || s == "Classical.choice"
+
+private def isBadDep (s : String) : Bool :=
+  let bad := ["{sorry_ax}", "Lean.ofReduceBool", "Lean.ofReduceNat", "Lean.trustCompiler", "lcProof", "unsafeCast"]
+  bad.any (fun p => s == p || s.startsWith (p ++ "."))
+
+private def scanCone (env : Environment) (root : Name) : Bool := Id.run do
+  let mut visited : Std.HashSet Name := {{}}
+  let mut stack : Array Name := #[root]
+  let mut flagged := false
+  while !stack.isEmpty do
+    let c := stack.back!
+    stack := stack.pop
+    if !visited.contains c then
+      visited := visited.insert c
+      let cs := c.toString
+      if isBadDep cs then flagged := true
+      if let some ci := env.find? c then
+        if ci.isUnsafe then flagged := true
+        if ci.isAxiom && !isAllowedAxiom cs then flagged := true
+        for u in ci.type.getUsedConstants do stack := stack.push u
+        if let some v := ci.value? (allowOpaque := true) then
+          for u in v.getUsedConstants do stack := stack.push u
+  return flagged
+
+theorem real_thm (a b : Nat) : a + b = b + a := Nat.add_comm a b
+theorem fake_sorry : 1 = 2 := by {kw_sorry}
+{kw_axiom} fake_ax : False
+theorem fake_via_axiom : 1 = 2 := fake_ax.elim
+opaque hidden_cheat : 1 = 2 := by {kw_sorry}
+theorem fake_via_opaque : 1 = 2 := hidden_cheat
+theorem fake_via_native : 2 + 2 = 4 := by {kw_native}
+theorem fake_quant_true (_n : Nat) : True := trivial
+theorem fake_unused_hyp (n : Nat) (_h : n = 0) : n = n := rfl
+
+#eval show Meta.MetaM Unit from do
+  let env ← getEnv
+  let mut ok := true
+  if scanCone env `real_thm then ok := false
+  if !scanCone env `fake_sorry then ok := false
+  if !scanCone env `fake_via_axiom then ok := false
+  if !scanCone env `fake_via_opaque then ok := false
+  if !scanCone env `fake_via_native then ok := false
+  match env.find? `real_thm, env.find? `fake_quant_true, env.find? `fake_unused_hyp with
+  | some (.thmInfo rTi), some (.thmInfo tTi), some (.thmInfo uTi) =>
+    if (← isTrivialType rTi.type) then ok := false
+    if !(← isTrivialType tTi.type) then ok := false
+    if !(← unusedPropHyps rTi.type rTi.value).isEmpty then ok := false
+    if (← unusedPropHyps uTi.type uTi.value).length != 1 then ok := false
+  | _, _, _ => ok := false
+  IO.println (if ok then "LIVE_LEAN_SOUNDNESS_PASS" else "LIVE_LEAN_SOUNDNESS_FAIL")
+"#,
+        sorry_ax = concat!("sor", "ryAx"),
+        kw_sorry = concat!("sor", "ry"),
+        kw_axiom = concat!("ax", "iom"),
+        kw_native = concat!("native_", "decide"),
+    );
+
+    let (ok_probe, out_probe, err_probe) = run_lean_stdin(&meta_probe);
+    assert!(
+        ok_probe && out_probe.contains("LIVE_LEAN_SOUNDNESS_PASS"),
+        "live Lean.Meta real-vs-fake soundness probe failed!\nok={ok_probe}\nstdout={out_probe}\nstderr={err_probe}"
+    );
+}
+

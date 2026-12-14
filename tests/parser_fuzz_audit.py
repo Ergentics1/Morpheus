@@ -746,8 +746,8 @@ def run_suite5_golden_regression(
         mismatches.append("extract_module_docstrings_py leaked string literal")
 
     if lean_bin is not None and lean_bin.exists():
-        oracles = "PureLean4(morpheus-palomar-bot L01-L24)"
-        # 1. Self-test 24/24 traps
+        oracles = "PureLean4(morpheus-palomar-bot L01-L26)"
+        # 1. Self-test 26/26 traps
         tested += 1
         proc = subprocess.run(
             [str(lean_bin), "--self-test"],
@@ -756,7 +756,7 @@ def run_suite5_golden_regression(
             timeout=30,
             check=False,
         )
-        if proc.returncode != 0 or "24/24 traps (L01-L24)" not in proc.stdout:
+        if proc.returncode != 0 or "26/26 traps (L01-L26)" not in proc.stdout:
             crashes += 1
             mismatches.append(f"Lean bot --self-test failed: {proc.stdout.strip()}")
 

@@ -279,16 +279,26 @@ def hasModuleHeader (src : String) : Bool :=
       else t == "module"
   firstCode (splitLines src)
 
-/-- Constructed pattern lists (avoids literal forbidden tokens in bot source). -/
-def forbiddenKernelTokens : List String :=
-  [ "sor" ++ "ry"
+/-- Kernel-bypass tokens forbidden in Challenge.lean, Solution.lean, and Audit.lean (L25). -/
+def kernelBypassTokens : List String :=
+  [ "sor" ++ "ryAx"
   , "ad" ++ "mit"
   , "native_" ++ "decide"
   , "un" ++ "safe"
   , "ax" ++ "iom"
   , "par" ++ "tial"
   , "ex" ++ "tern"
-  , "Lean.of" ++ "ReduceBool" ]
+  , "implemented_" ++ "by"
+  , "skip" ++ "KernelTC"
+  , "lc" ++ "Proof"
+  , "unsafe" ++ "Cast"
+  , "Lean.of" ++ "ReduceBool"
+  , "Lean.of" ++ "ReduceNat"
+  , "Lean.trust" ++ "Compiler" ]
+
+/-- Constructed pattern lists (avoids literal forbidden tokens in bot source). -/
+def forbiddenKernelTokens : List String :=
+  ("sor" ++ "ry") :: kernelBypassTokens
 
 def forbiddenTauCetiTokens : List String :=
   [ "#" ++ "eval"
@@ -304,6 +314,11 @@ def forbiddenTauCetiTokens : List String :=
 def hasNoForbiddenKernelTokens (src : String) : Bool :=
   let code := stripLeanCommentsAndStrings src
   forbiddenKernelTokens.all fun tok => !containsWord code tok
+
+/-- L25: Zero kernel-bypass escapes (even in Challenge.lean where sorry stubs are allowed). -/
+def hasNoKernelBypassTokens (src : String) : Bool :=
+  let code := stripLeanCommentsAndStrings src
+  kernelBypassTokens.all fun tok => !containsWord code tok
 
 /-- L04: Zero TauCeti IO/metaprogramming tokens outside Lean comments & strings. -/
 def hasNoTauCetiIoMeta (src : String) : Bool :=

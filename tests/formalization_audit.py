@@ -549,19 +549,47 @@ private partial def morpheusUnusedPropHyps (ty val : Expr) : Meta.MetaM (List Na
       return hit ++ rest
   | _, _ => return []
 
+private partial def morpheusIsTrivialBody (e : Expr) : Bool :=
+  e == mkConst ``True ||
+  match e.getAppFnArgs with
+  | (``And, #[a, b]) => morpheusIsTrivialBody a && morpheusIsTrivialBody b
+  | _ => false
+
+private def morpheusIsTrivialType (ty : Expr) : Meta.MetaM Bool :=
+  Meta.forallTelescope ty fun _ body => return morpheusIsTrivialBody body
+
+private def morpheusIsAllowedAxiom (s : String) : Bool :=
+  s == "propext" || s == "Quot.sound" || s == "Classical.choice"
+
+private def morpheusIsPureCoreLemma (s : String) : Bool :=
+  s == "Lean.Elab.Tactic.nonempty_to_inhabited" ||
+  s == "Lean.Meta.FastSubsingleton" ||
+  s.startsWith "Lean.Meta.FastSubsingleton." ||
+  s.startsWith "Lean.Meta.instFastSubsingleton" ||
+  s == "Lean.Meta.FastIsEmpty" ||
+  s.startsWith "Lean.Meta.FastIsEmpty." ||
+  s.startsWith "Lean.Meta.instFastIsEmpty"
+
 private def morpheusIsForbiddenDep (s : String) : Bool :=
-  let badPrefixes : List String := [
-    "sorryAx", "Lean.ofReduceBool", "Lean.trustCompiler",
-    "IO.Process", "IO.FS", "IO.println", "System.FilePath",
-    "Lean.Elab", "Lean.Meta"
-  ]
-  badPrefixes.any (fun p => s == p || s.startsWith (p ++ "."))
+  if morpheusIsPureCoreLemma s then false
+  else
+    let badPrefixes : List String := [
+      "sorryAx", "Lean.ofReduceBool", "Lean.ofReduceNat", "Lean.trustCompiler",
+      "lcProof", "lcErased", "unsafeCast",
+      "IO.Process", "IO.FS", "IO.println", "System.FilePath",
+      "Lean.Elab", "Lean.Meta"
+    ]
+    badPrefixes.any (fun p => s == p || s.startsWith (p ++ "."))
 
 theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
+theorem morpheusMetaTrapQuantTrue (_n : Nat) : True := trivial
+theorem morpheusMetaTrapRealRefl (n : Nat) : n = n := rfl
+opaque morpheusMetaTrapOpaque : Nat := 0
+axiom morpheusMetaTrapCustomAxiom : Nat
 
 #eval show Meta.MetaM Unit from do
   let env ← getEnv
-  -- Live adversarial trap 1: verify unused Prop hypothesis detector fires on morpheusMetaTrapUnused
+  -- Live adversarial trap 1: unused Prop hypothesis detector
   match env.find? `morpheusMetaTrapUnused with
   | some (.thmInfo trapTi) =>
     let trapUnused ← morpheusUnusedPropHyps trapTi.type trapTi.value
@@ -571,9 +599,46 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
       IO.println s!"TRAP_FAIL\\t{{trapUnused}}"
   | _ => IO.println "TRAP_MISSING"
 
-  -- Live adversarial trap 2: verify transitive dependency-cone purity predicate fires on IO/Elab/sorryAx
+  -- Live adversarial trap 2: quantified trivial `∀ n, True` detector (and non-trivial control)
+  match env.find? `morpheusMetaTrapQuantTrue, env.find? `morpheusMetaTrapRealRefl with
+  | some (.thmInfo qTi), some (.thmInfo rTi) =>
+    let qTriv ← morpheusIsTrivialType qTi.type
+    let rTriv ← morpheusIsTrivialType rTi.type
+    if qTriv && !rTriv then
+      IO.println "TRIVIAL_TRAP_OK"
+    else
+      IO.println s!"TRIVIAL_TRAP_FAIL\\t{{qTriv}}\\t{{rTriv}}"
+  | _, _ => IO.println "TRIVIAL_TRAP_MISSING"
+
+  -- Live adversarial trap 3: opaque definition body inspection (`allowOpaque := true`)
+  match env.find? `morpheusMetaTrapOpaque with
+  | some ci =>
+    if ci.value?.isNone && (ci.value? (allowOpaque := true)).isSome then
+      IO.println "OPAQUE_TRAP_OK"
+    else
+      IO.println "OPAQUE_TRAP_FAIL"
+  | _ => IO.println "OPAQUE_TRAP_MISSING"
+
+  -- Live adversarial trap 4: custom axiom detector vs 3-axiom whitelist
+  match env.find? `morpheusMetaTrapCustomAxiom with
+  | some ci =>
+    if ci.isAxiom
+       && !morpheusIsAllowedAxiom "morpheusMetaTrapCustomAxiom"
+       && morpheusIsAllowedAxiom "propext"
+       && morpheusIsAllowedAxiom "Quot.sound"
+       && morpheusIsAllowedAxiom "Classical.choice" then
+      IO.println "AXIOM_TRAP_OK"
+    else
+      IO.println "AXIOM_TRAP_FAIL"
+  | _ => IO.println "AXIOM_TRAP_MISSING"
+
+  -- Live adversarial trap 5: transitive dependency-cone purity predicate
   if morpheusIsForbiddenDep "IO.Process.run"
      && morpheusIsForbiddenDep "sorryAx"
+     && morpheusIsForbiddenDep "Lean.ofReduceBool"
+     && morpheusIsForbiddenDep "Lean.ofReduceNat"
+     && morpheusIsForbiddenDep "lcProof"
+     && morpheusIsForbiddenDep "unsafeCast"
      && morpheusIsForbiddenDep "Lean.Elab.Command.liftIO"
      && !morpheusIsForbiddenDep "Nat.add" then
     IO.println "PURITY_TRAP_OK"
@@ -590,7 +655,7 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
     | some (.thmInfo ti) =>
       checked := checked + 1
       let unused ← morpheusUnusedPropHyps ti.type ti.value
-      let isTrivial := ti.type == mkConst ``True
+      let isTrivial ← morpheusIsTrivialType ti.type
       if !unused.isEmpty then
         IO.println s!"UNUSED_PROP\\t{{d}}\\t{{unused}}"
       if isTrivial then
@@ -619,11 +684,14 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
       if ci.isUnsafe then
         impureCount := impureCount + 1
         IO.println s!"UNSAFE_CONST\\t{{cs}}"
+      if ci.isAxiom && !morpheusIsAllowedAxiom cs then
+        impureCount := impureCount + 1
+        IO.println s!"CUSTOM_AXIOM\\t{{cs}}"
       for u in ci.type.getUsedConstants do
         if !visited.contains u then
           visited := visited.insert u
           stack := stack.push u
-      if let some v := ci.value? then
+      if let some v := ci.value? (allowOpaque := true) then
         for u in v.getUsedConstants do
           if !visited.contains u then
             visited := visited.insert u
@@ -653,6 +721,9 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
             )
             continue
         saw_trap = False
+        saw_trivial_trap = False
+        saw_opaque_trap = False
+        saw_axiom_trap = False
         saw_purity_trap = False
         saw_purity_summary = False
         saw_summary = False
@@ -662,10 +733,29 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
             if tag == "TRAP_OK":
                 saw_trap = True
                 traps_verified += 1
+            elif tag == "TRIVIAL_TRAP_OK":
+                saw_trivial_trap = True
+                traps_verified += 1
+            elif tag == "OPAQUE_TRAP_OK":
+                saw_opaque_trap = True
+                traps_verified += 1
+            elif tag == "AXIOM_TRAP_OK":
+                saw_axiom_trap = True
+                traps_verified += 1
             elif tag == "PURITY_TRAP_OK":
                 saw_purity_trap = True
                 traps_verified += 1
-            elif tag in ("TRAP_FAIL", "TRAP_MISSING", "PURITY_TRAP_FAIL"):
+            elif tag in (
+                "TRAP_FAIL",
+                "TRAP_MISSING",
+                "TRIVIAL_TRAP_FAIL",
+                "TRIVIAL_TRAP_MISSING",
+                "OPAQUE_TRAP_FAIL",
+                "OPAQUE_TRAP_MISSING",
+                "AXIOM_TRAP_FAIL",
+                "AXIOM_TRAP_MISSING",
+                "PURITY_TRAP_FAIL",
+            ):
                 errors.append(f"{rel}: live MetaM adversarial trap failed ({line})")
             elif tag == "UNUSED_PROP":
                 errors.append(f"{rel}: unused Prop hypothesis in {parts[1]}: {parts[2]}")
@@ -677,6 +767,8 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
                 errors.append(f"{rel}: forbidden transitive dependency `{parts[1]}`")
             elif tag == "UNSAFE_CONST":
                 errors.append(f"{rel}: unsafe transitive constant `{parts[1]}`")
+            elif tag == "CUSTOM_AXIOM":
+                errors.append(f"{rel}: non-whitelisted custom axiom `{parts[1]}` in transitive cone")
             elif tag == "MISSING_ANCHOR":
                 errors.append(f"{rel}: missing required kernel-type Mathlib anchor `{parts[1]}`")
             elif tag == "PURITY_SUMMARY" and len(parts) == 3:
@@ -696,6 +788,12 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
                 total_anchors += a_n
         if not saw_trap:
             errors.append(f"{rel}: live MetaM adversarial trap did not emit TRAP_OK")
+        if not saw_trivial_trap:
+            errors.append(f"{rel}: live MetaM quantified-True trap did not emit TRIVIAL_TRAP_OK")
+        if not saw_opaque_trap:
+            errors.append(f"{rel}: live MetaM opaque trap did not emit OPAQUE_TRAP_OK")
+        if not saw_axiom_trap:
+            errors.append(f"{rel}: live MetaM custom-axiom trap did not emit AXIOM_TRAP_OK")
         if not saw_purity_trap:
             errors.append(f"{rel}: live MetaM purity trap did not emit PURITY_TRAP_OK")
         if not saw_purity_summary:
@@ -708,8 +806,8 @@ theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
     return (
         True,
         f"{total_checked}/{total_checked} Palomar theorems MetaM-audited (0 unused Prop hyps, 0 trivial True, "
-        f"{total_cone_consts} transitive cone constants 0 unsafe/IO/Elab, {total_anchors}/{total_anchors} "
-        f"kernel-type anchors, {traps_verified}/{2 * len(PALOMAR_KERNEL_ANCHORS)} live MetaM traps PASS)",
+        f"{total_cone_consts} transitive cone constants 0 unsafe/custom-axiom/IO/Elab, {total_anchors}/{total_anchors} "
+        f"kernel-type anchors, {traps_verified}/{5 * len(PALOMAR_KERNEL_ANCHORS)} live MetaM traps PASS)",
     )
 
 
