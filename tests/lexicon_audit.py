@@ -48,6 +48,9 @@ PC8_MD = ROOT / "papers" / "complete_deg8_nauru_closure" / "complete_deg8_nauru_
 P16_TEX = ROOT / "papers" / "ramanujan_music_in_numbers" / "paper" / "ramanujan_music_in_numbers.tex"
 P16_MD = ROOT / "papers" / "ramanujan_music_in_numbers" / "paper" / "ramanujan_music_in_numbers.md"
 P16_README = ROOT / "papers" / "ramanujan_music_in_numbers" / "README.md"
+P17_TEX = ROOT / "papers" / "navier_stokes_structure" / "paper" / "navier_stokes_structure.tex"
+P17_MD = ROOT / "papers" / "navier_stokes_structure" / "paper" / "navier_stokes_structure.md"
+P17_README = ROOT / "papers" / "navier_stokes_structure" / "README.md"
 DEG8_CLOSURE_MD = ROOT / "reconciliation" / "deg8_imprimitive_solvable_closure" / "README.md"
 
 TIER3_BENCHMARK = (
@@ -380,8 +383,8 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY, check_md_file:
         if actual_md != expected_md:
             return False, "L1 FAIL: LEXICON.md drifted from morpheus_universal_lexicon.json", {}
 
-    # Gate L2: Live PC-IV..PC-VIII, Paper #14, Paper #16 & Deg8Closure manuscripts/dossiers compliance (0 deprecated aliases).
-    for target in (PC4_TEX, PC4_MD, PC5_TEX, PC5_MD, PC6_TEX, PC6_MD, PC7_TEX, PC7_MD, P14_TEX, P14_MD, PC8_TEX, PC8_MD, P16_TEX, P16_MD, P16_README, DEG8_CLOSURE_MD):
+    # Gate L2: Live PC-IV..PC-VIII, Paper #14, Paper #16, Paper #17 & Deg8Closure manuscripts/dossiers compliance (0 deprecated aliases).
+    for target in (PC4_TEX, PC4_MD, PC5_TEX, PC5_MD, PC6_TEX, PC6_MD, PC7_TEX, PC7_MD, P14_TEX, P14_MD, PC8_TEX, PC8_MD, P16_TEX, P16_MD, P16_README, P17_TEX, P17_MD, P17_README, DEG8_CLOSURE_MD):
         rep = audit_text(target.read_text(encoding="utf-8"), reg, register="research")
         if rep.deprecated_hits != 0:
             return False, f"L2 FAIL: {target.name} has {rep.deprecated_hits} deprecated aliases: {rep.matched_aliases[:3]}", {}

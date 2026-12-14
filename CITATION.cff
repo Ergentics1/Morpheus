@@ -1,11 +1,11 @@
 cff-version: 1.2.0
 type: software
 message: "To cite the Morpheus repository (code, formal proofs, and multi-paper data archive), use this record. Individual papers carry their own standalone Preprint DOIs tracked in data/zenodo/paper_dois.json."
-title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#16)"
+title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#17)"
 authors:
   - name: "Ergentics"
-version: "1.8.3"
-date-released: "2026-12-08"
+version: "1.9.0"
+date-released: "2026-12-14"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"
 url: "https://github.com/Ergentics1/Morpheus"
@@ -23,6 +23,7 @@ keywords:
   - "Hunter-Minkowski geometry of numbers"
   - "Euler-Mascheroni constant"
   - "Poitou-Odlyzko explicit formula"
+  - "Navier-Stokes equations"
   - "reproducible research"
 abstract: >-
   Morpheus is an open-sourced multi-paper research program and multi-plane

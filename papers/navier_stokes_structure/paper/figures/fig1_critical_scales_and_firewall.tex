@@ -1,0 +1,44 @@
+\pdfminorversion=4
+\pdfobjcompresslevel=0
+\documentclass[border=4pt]{standalone}
+\usepackage{tikz}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,positioning}
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize, >=Stealth]
+  % Left panel: Critical Space Embedding Ladder
+  \node[font=\bfseries\small, text=blue!55!black] at (2.8, 4.35) {Critical Space Hierarchy ($\mathbb{R}^3$ / $\mathbb{T}^3$)};
+  \draw[fill=green!8, draw=green!45!black, rounded corners=3pt, thick] (0.0, 3.25) rectangle (5.6, 3.95);
+  \node[align=center] at (2.8, 3.60) {\textbf{Lei--Lin Wiener Algebra $\chi^{-1}$}\\{\scriptsize Elementary global trap $\|u_0\|_{\chi^{-1}} < \nu$}};
+
+  \draw[fill=blue!7, draw=blue!55!black, rounded corners=3pt, thick] (0.0, 2.25) rectangle (5.6, 2.95);
+  \node[align=center] at (2.8, 2.60) {\textbf{Critical Lebesgue / Lorentz $L^3 \subset L^{3,\infty}$}\\{\scriptsize Kato mild GWP; ESS $L^\infty_t L^3_x$ endpoint}};
+
+  \draw[fill=cyan!8, draw=cyan!55!black, rounded corners=3pt, thick] (0.0, 1.25) rectangle (5.6, 1.95);
+  \node[align=center] at (2.8, 1.60) {\textbf{Koch--Tataru $\mathrm{BMO}^{-1}$}\\{\scriptsize Small-data GWP ($R_* = \frac{2-\sqrt{2}}{4}$); large-data non-uniq.}};
+
+  \draw[fill=red!8, draw=red!65!black, rounded corners=3pt, thick] (0.0, 0.15) rectangle (5.6, 0.90);
+  \node[align=center] at (2.8, 0.52) {\textbf{Largest Critical Besov $\dot{B}^{-1}_{\infty,\infty}$}\\{\scriptsize Bourgain--Pavlovi\'c norm inflation (ill-posed)}};
+
+  \draw[->, thick, black!70] (2.8, 3.25) -- (2.8, 2.95);
+  \draw[->, thick, black!70] (2.8, 2.25) -- (2.8, 1.95);
+  \draw[->, thick, red!65!black] (2.8, 1.25) -- (2.8, 0.90);
+
+  % Right panel: Certificate-Regime Firewall
+  \node[font=\bfseries\small, text=blue!55!black] at (9.6, 4.35) {Certificate-Regime Firewall};
+  \draw[fill=green!8, draw=green!45!black, rounded corners=3pt, thick] (6.8, 3.10) rectangle (12.4, 3.95);
+  \node[align=center] at (9.6, 3.52) {\textbf{Tier I: Linear 6-Band Schur Semigroup}\\{\scriptsize KP $106.60\times$ ($\nu=0.012$), TG $74.23\times$ ($\nu=0.011$)}\\{\scriptsize Hard saturation ceiling $\nu_{\mathrm{crit}} = 0.00451848\dots$}};
+
+  \draw[fill=blue!7, draw=blue!55!black, rounded corners=3pt, thick] (6.8, 1.85) rectangle (12.4, 2.75);
+  \node[align=center] at (9.6, 2.30) {\textbf{Tier II: Nonlinear $512^3$ Galerkin Enclosures}\\{\scriptsize Upstream KP $63.96\times$ ($\nu=0.020$), TG $51.03\times$ ($\nu=0.016$)}\\{\scriptsize Strictly isolated from linear Schur margins}};
+
+  \draw[fill=orange!10, draw=orange!70!black, rounded corners=3pt, thick, dashed] (6.8, 0.15) rectangle (12.4, 1.45);
+  \node[align=center] at (9.6, 0.80) {\textbf{Tier III: Open 3D Millennium Frontier}\\{\scriptsize Arbitrary-large smooth data global regularity \textbf{[OPEN]}}\\{\scriptsize Unforced singular-$L^2$ Leray--Hopf non-uniq.\ vs.\ smooth data}};
+
+  % Firewall barrier lines
+  \draw[thick, red!70!black, dashed] (6.6, 2.93) -- (12.6, 2.93);
+  \draw[thick, red!70!black, dashed] (6.6, 1.65) -- (12.6, 1.65);
+  \node[fill=white, inner sep=1.5pt, font=\scriptsize\bfseries, text=red!70!black] at (9.6, 2.93) {FIREWALL: Linear $\neq$ Nonlinear};
+  \node[fill=white, inner sep=1.5pt, font=\scriptsize\bfseries, text=red!70!black] at (9.6, 1.65) {FIREWALL: Finite-Data $\neq$ Arbitrary-Data};
+\end{tikzpicture}
+\end{document}

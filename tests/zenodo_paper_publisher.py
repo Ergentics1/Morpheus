@@ -189,9 +189,10 @@ def clean_latex_to_plain(raw: str) -> str:
         s = _replace_braced_cmd(s, cmd, keep_arg=1, n_args=1)
 
     accents = [
-        (r"\\'e", "é"), (r"\\'E", "É"), (r"\\'a", "á"), (r"\\'o", "ó"),
+        (r"\\'e", "é"), (r"\\'E", "É"), (r"\\'a", "á"), (r"\\'o", "ó"), (r"\\'c", "ć"),
         (r"\\`e", "è"), (r"\\\"o", "ö"), (r"\\\"u", "ü"), (r"\\\"a", "ä"),
         (r"\\H\{o\}", "ő"), (r"\\v\{C\}", "Č"), (r"\\v\{c\}", "č"),
+        (r"\\v\{S\}", "Š"), (r"\\v\{s\}", "š"),
     ]
     for pat, rep in accents:
         s = re.sub(pat, rep, s)
@@ -205,9 +206,11 @@ def clean_latex_to_plain(raw: str) -> str:
         (r"\\lambda(?![A-Za-z])", "λ"), (r"\\delta(?![A-Za-z])", "δ"), (r"\\sigma(?![A-Za-z])", "σ"),
         (r"\\rho(?![A-Za-z])", "ρ"), (r"\\beta(?![A-Za-z])", "β"), (r"\\alpha(?![A-Za-z])", "α"),
         (r"\\tau(?![A-Za-z])", "τ"), (r"\\chi(?![A-Za-z])", "χ"), (r"\\mu(?![A-Za-z])", "μ"),
+        (r"\\nu(?![A-Za-z])", "ν"), (r"\\xi(?![A-Za-z])", "ξ"), (r"\\kappa(?![A-Za-z])", "κ"),
         (r"\\eta(?![A-Za-z])", "η"), (r"\\theta(?![A-Za-z])", "θ"), (r"\\phi(?![A-Za-z])", "φ"),
         (r"\\varphi(?![A-Za-z])", "φ"), (r"\\psi(?![A-Za-z])", "ψ"), (r"\\omega(?![A-Za-z])", "ω"),
         (r"\\varepsilon(?![A-Za-z])", "ε"), (r"\\epsilon(?![A-Za-z])", "ε"),
+        (r"\\nabla(?![A-Za-z])", "∇"),
         (r"\\Delta(?![A-Za-z])", "Δ"), (r"\\Gamma(?![A-Za-z])", "Γ"), (r"\\Lambda(?![A-Za-z])", "Λ"),
         (r"\\Omega(?![A-Za-z])", "Ω"), (r"\\Phi(?![A-Za-z])", "Φ"), (r"\\Psi(?![A-Za-z])", "Ψ"),
         (r"\\Theta(?![A-Za-z])", "Θ"), (r"\\Sigma(?![A-Za-z])", "Σ"), (r"\\Pi(?![A-Za-z])", "Π"),

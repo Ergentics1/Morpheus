@@ -1,0 +1,74 @@
+\pdfminorversion=4
+\pdfobjcompresslevel=0
+\documentclass[border=4pt]{standalone}
+\usepackage{tikz}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta}
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize, >=Stealth]
+  % Left panel: Double-Riesz K12 finite-chord ratio vs delta/r along r0=(1,1,0)/sqrt(2)
+  % Exact radial curve: f(s) = (3/(2s))*((1-s)^(-3) - 1) for s in (0, 0.5]
+  % s=0.001: 4.509; s=0.0137: 4.626; s=0.1: 5.565; s=0.2: 7.148; s=0.3: 9.578; s=0.4: 13.605; s=0.5: 21.000
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[font=\bfseries\small, text=blue!55!black] at (2.7, 4.35) {$K_{12}$ Finite-Chord Ceiling ($C_H = 21$)};
+    \draw[->] (0,0) -- (5.5,0) node[right] {$\delta/r$};
+    \draw[->] (0,0) -- (0,3.95) node[above] {Chord Ratio};
+    % Grid
+    \foreach \x/\lbl in {0/0, 1.0/0.1, 2.0/0.2, 3.0/0.3, 4.0/0.4, 5.0/0.5} {
+      \draw[gray!25, thin] (\x, 0) -- (\x, 3.7);
+      \node[below] at (\x, -0.05) {\scriptsize \lbl};
+    }
+    \foreach \y/\lbl in {0.75/4.5, 1.67/10, 2.50/15, 3.50/21} {
+      \draw[gray!25, thin] (0, \y) -- (5.2, \y);
+      \node[left] at (-0.05, \y) {\scriptsize \lbl};
+    }
+    % y = ratio / 6.0 (so 21 -> 3.50, 4.5 -> 0.75)
+    \draw[red!70!black, dashed, thick] (0, 3.50) -- (5.0, 3.50);
+    \node[above right, text=red!70!black, font=\scriptsize\bfseries] at (0.2, 3.50) {Uniform $C_H = 21$ (exact)};
+    \draw[green!50!black, dotted, thick] (0, 0.75) -- (5.0, 0.75);
+    \node[below right, text=green!45!black, font=\scriptsize] at (1.5, 0.75) {Infinitesimal $|\nabla K_{12}| \le 9/2$};
+    % Curve plotted at exact sampled points (s*10, f(s)/6)
+    \draw[blue!70!black, very thick, smooth] plot coordinates {
+      (0.05, 0.754) (0.14, 0.771) (0.50, 0.836) (1.00, 0.928) (1.50, 1.044)
+      (2.00, 1.191) (2.50, 1.380) (3.00, 1.600) (3.50, 1.883) (4.00, 2.268)
+      (4.50, 2.790) (5.00, 3.500)
+    };
+    \fill[orange!85!black] (0.14, 0.771) circle (2pt);
+    \node[right, font=\scriptsize, text=orange!75!black] at (0.22, 1.15) {R1 sample $4.626$ ($\delta/r \approx 0.014$)};
+    \draw[->, orange!75!black, thin] (0.45, 1.02) -- (0.18, 0.81);
+    \fill[red!75!black] (5.00, 3.500) circle (2.3pt);
+  \end{scope}
+
+  % Right panel: Live 32^3 Taylor-Green DNS & Hessian Spectrum Summary
+  \begin{scope}[xshift=6.8cm, yshift=0cm]
+    \node[font=\bfseries\small, text=blue!55!black] at (2.8, 4.35) {Sharp $K_{12}$ Ceilings \& Live $32^3$ DNS};
+    % Bar comparison of K12 ceilings (normalized to 24 -> 3.6)
+    \draw[->] (0,0) -- (5.6,0);
+    \draw[->] (0,0) -- (0,3.95) node[above] {Value};
+    \foreach \y/\lbl in {0.75/5, 1.50/10, 2.25/15, 3.00/20, 3.75/25} {
+      \draw[gray!25, thin] (0, \y) -- (5.4, \y);
+      \node[left] at (-0.05, \y) {\scriptsize \lbl};
+    }
+    % Bars: Grad 4.5 (0.675), Radial/Op 18 (2.70), Chord 21 (3.15), Frob 22.147 (3.322)
+    \draw[fill=green!50!black!65, draw=green!40!black] (0.45, 0) rectangle (1.30, 0.675);
+    \node[above, font=\scriptsize\bfseries] at (0.875, 0.68) {$4.5$};
+    \node[below, font=\scriptsize, align=center] at (0.875, -0.05) {$|\nabla K|$\\(SOS)};
+
+    \draw[fill=cyan!65!black!65, draw=cyan!50!black] (1.70, 0) rectangle (2.55, 2.700);
+    \node[above, font=\scriptsize\bfseries] at (2.125, 2.71) {$18$};
+    \node[below, font=\scriptsize, align=center] at (2.125, -0.05) {Hessian\\radial/op};
+
+    \draw[fill=blue!65!black!65, draw=blue!50!black] (2.95, 0) rectangle (3.80, 3.150);
+    \node[above, font=\scriptsize\bfseries] at (3.375, 3.16) {$21$};
+    \node[below, font=\scriptsize, align=center] at (3.375, -0.05) {Chord\\$C_H$};
+
+    \draw[fill=red!65!black!65, draw=red!50!black] (4.20, 0) rectangle (5.05, 3.322);
+    \node[above, font=\scriptsize\bfseries] at (4.625, 3.33) {$22.15$};
+    \node[below, font=\scriptsize, align=center] at (4.625, -0.05) {$\|\nabla^2 K\|_F$\\$\frac{3}{2}\sqrt{218}$};
+
+    % Inset callout for live 32^3 Rust DNS
+    \draw[fill=blue!4, draw=blue!45!black, rounded corners=2pt] (0.25, 1.35) rectangle (1.55, 2.50);
+    \node[align=center, font=\tiny] at (0.90, 1.92) {\textbf{Live $32^3$ DNS}\\$\nu=0.010$\\$Z(4.2)=0.6360$\\$\langle\cos^2\theta_2\rangle=0.440$\\$\|\nabla\!\cdot\! u\|_\infty<10^{-16}$};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

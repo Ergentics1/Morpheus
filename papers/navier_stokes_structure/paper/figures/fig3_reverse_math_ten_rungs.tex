@@ -1,0 +1,48 @@
+\pdfminorversion=4
+\pdfobjcompresslevel=0
+\documentclass[border=4pt]{standalone}
+\usepackage{tikz}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta}
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  \node[font=\bfseries\small, text=blue!55!black] at (6.0, 3.65) {Ten-Rung Reverse-Mathematical Ladder \& Zero-Choice Verification Architecture};
+
+  % Draw 10 rungs along horizontal ladder
+  \foreach \i/\lbl/\col in {
+    0/{$\mathrm{S}^1_2$}/green!18,
+    1/{$\mathrm{PRA}$}/green!18,
+    2/{$\mathrm{PA}$}/green!18,
+    3/{$\mathrm{RCA}_0$}/cyan!16,
+    4/{$\mathrm{WKL}_0$}/cyan!16,
+    5/{$\mathrm{ACA}_0$}/blue!14,
+    6/{$\mathrm{ZF}$}/blue!18,
+    7/{$\mathrm{ZF}+\mathrm{AC}_\omega$}/orange!16,
+    8/{$\mathrm{ZF}+\mathrm{DC}$}/orange!20,
+    9/{$\mathrm{ZFC}$}/red!15
+  } {
+    \pgfmathsetmacro{\x}{\i * 1.22}
+    \draw[fill=\col, draw=black!65, rounded corners=2pt, thick] (\x, 2.25) rectangle (\x+1.06, 2.95);
+    \node[align=center] at (\x+0.53, 2.60) {\textbf{\lbl}};
+    \ifnum\i<9
+      \draw[->, thick, black!60] (\x+1.06, 2.60) -- (\x+1.22, 2.60);
+    \fi
+  }
+
+  % Bracket 1: Finite geometric & algebraic cores (Rungs 1-3: S2^1 .. PA)
+  \draw[thick, green!45!black] (0.0, 2.08) -- (0.0, 1.95) -- (3.50, 1.95) -- (3.50, 2.08);
+  \node[below, align=center, text=green!40!black] at (1.75, 1.92) {\textbf{Zero-Axiom Cores (15 Lean thms)}\\Arakawa, Leray, TwoSum, CF $\frac{1}{2}\sin\phi$,\\Okubo--Weiss, $K_{12}$ ($\frac{9}{2}, 21, \frac{3}{2}\sqrt{218}$), $\mathfrak{so}(4)$};
+
+  % Bracket 2: Separable NS PDE & Choice-Free ZF (Rungs 4-9)
+  \draw[thick, blue!55!black] (3.66, 2.08) -- (3.66, 1.95) -- (10.82, 1.95) -- (10.82, 2.08);
+  \node[below, align=center, text=blue!55!black] at (7.24, 1.92) {\textbf{Separable NS PDE \& Choice-Free Aczel ZF}\\CKN, ESS, Koch--Tataru, Aczel MLTT (\texttt{nsA213}) \& Bounded Collection (\texttt{nsA232})\\All 17 Paper \#17 Lean theorems verified with \textbf{0 \texttt{Classical.choice}}};
+
+  % Bracket 3: Full AC unused
+  \draw[thick, red!65!black, dashed] (10.98, 2.08) -- (10.98, 1.95) -- (12.04, 1.95) -- (12.04, 2.08);
+  \node[below, align=center, text=red!65!black] at (11.51, 1.92) {\textbf{Unused}\\(isolated\\only)};
+
+  % Bottom bar: 5-Language Independent Verification Planes
+  \draw[fill=gray!8, draw=blue!50!black, rounded corners=3pt, thick] (0.0, 0.0) rectangle (12.04, 0.72);
+  \node[align=center] at (6.02, 0.36) {\textbf{Five Independent Compiled/Formal Planes:} Rust Ed.\ 2024 (\texttt{forbid(unsafe\_code)} + $32^3$ DNS) $\leftrightarrow$ Freestanding C++20 (\texttt{g++}/\texttt{clang++}/\texttt{ASan+UBSan}/FENV) $\leftrightarrow$ Swift 6.4 (\texttt{strict-memory-safety}) $\leftrightarrow$ Java 21 (\texttt{BigInteger}) $\leftrightarrow$ Pure Lean 4.36.0 (17 thms, 0 Choice)};
+\end{tikzpicture}
+\end{document}

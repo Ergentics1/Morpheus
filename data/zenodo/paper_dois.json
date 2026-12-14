@@ -444,6 +444,40 @@
       "zenodo_version_doi": "10.5281/zenodo.24958640",
       "zenodo_deposition_id": 24958640,
       "zenodo_status": "published"
+    },
+    {
+      "slug": "navier-stokes-structure",
+      "paper_id": "Paper #17",
+      "title": "Analytical, Spectral, and Foundational Structure of the Incompressible Navier-Stokes Equations",
+      "author": "Ergentics",
+      "version": "1.9.0",
+      "publication_date": "2026-12-14",
+      "msc_2020": "Primary 35Q30, 76D05, 76D03; Secondary 42B20, 03F35, 68V15",
+      "keywords": [
+        "incompressible Navier-Stokes equations",
+        "critical function spaces",
+        "vortex stretching and alignment",
+        "double-Riesz pressure Hessian",
+        "Marcinkiewicz interpolation",
+        "reverse mathematics",
+        "choice-free Aczel ZF",
+        "direct numerical simulation",
+        "Lean 4 formal verification",
+        "multi-language verification"
+      ],
+      "tex_path": "papers/navier_stokes_structure/paper/navier_stokes_structure.tex",
+      "pdf_path": "papers/navier_stokes_structure/paper/navier_stokes_structure.pdf",
+      "arxiv_tar_path": "papers/navier_stokes_structure/arxiv/navier-stokes-structure-arxiv.tar.gz",
+      "hexagon_zip_name": "navier-stokes-structure-hexagon.zip",
+      "repo_subpath": "papers/navier_stokes_structure",
+      "hexagon_id": null,
+      "hexagon_url": null,
+      "palomar_id": null,
+      "palomar_url": null,
+      "zenodo_concept_doi": null,
+      "zenodo_version_doi": null,
+      "zenodo_deposition_id": null,
+      "zenodo_status": "pending_mint"
     }
   ]
 }
