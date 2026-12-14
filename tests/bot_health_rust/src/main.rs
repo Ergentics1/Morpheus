@@ -5,7 +5,7 @@
 //!
 //! Measures and enforces Speed (wall-clock ms vs hard budget ceilings),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
-//! Precision (122/122 adversarial traps across all 9 bot/integrity/soundness engines in 6 languages), and
+//! Precision (126/126 adversarial traps across all 9 bot/integrity/soundness engines in 6 languages), and
 //! Cross-Bot Rule Consistency (RC1-RC10 across AGENTS.md, Rust/C++20/Lean/Swift bots, and workflows).
 
 use std::env;
@@ -239,6 +239,10 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && intake_rs.contains("I18_PROSE_BRACKET_TAG_AND_CI_JARGON_REJECTED")
         && intake_rs.contains("I19_STALE_BIBLIOGRAPHY_RECENCY_REJECTED")
         && intake_rs.contains("I20_UNADDRESSED_OPEN_TABLE_STUB_REJECTED")
+        && intake_rs.contains("I21_TIKZ_HARDCODED_TEXT_RECT_AND_WIDE_CAPTION_REJECTED")
+        && intake_rs.contains("I22_HEXAGON_ABSTRACT_WORD_CAP_AND_CUSTOM_MACRO_REJECTED")
+        && intake_rs.contains("I23_HEXAGON_UNGUARDED_LUATEX_REJECTED")
+        && intake_rs.contains("I24_HEXAGON_EMBEDDED_LEAN_IN_TEX_REJECTED")
         && lean_bot_core.contains("hasNoGroundInstanceStubs");
 
     let swift_bot = fs::read_to_string(root.join("tests/core_thesis_bot_swift/core_thesis_bot.swift")).unwrap_or_default();
@@ -446,9 +450,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "intake_bot_rust",
             "Rust Ed. 2024",
-            20,
+            24,
             500,
-            "xor=0x0c5a75e69e0521f4",
+            "xor=0xa7f61ef363704520",
             &intake_bin_s,
             &["--self-test", "--audit-all"],
         )?,

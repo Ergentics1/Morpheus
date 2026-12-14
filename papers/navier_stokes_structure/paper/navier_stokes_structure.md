@@ -2,7 +2,7 @@
 
 **Author:** Ergentics  
 **Date:** December 14, 2026  
-**Paper ID:** Paper #17 (`papers/navier_stokes_structure/`, `v1.9.3`, [`hexagon:2612.01910v1`](https://hexagonmath.org/2612.01910v1))  
+**Paper ID:** Paper #17 (`papers/navier_stokes_structure/`, `v1.9.4`, [`hexagon:2612.01910v1`](https://hexagonmath.org/2612.01910v1))  
 **Frozen Cleanroom Intake (Rule 5 — Verbatim Unmodified):** [`../cleanroom/ns_monograph.typ`](../cleanroom/ns_monograph.typ), [`../cleanroom/ns_monograph.bib`](../cleanroom/ns_monograph.bib)  
 **Intake Reconciliation Audit:** [`../AUDIT_INTAKE.md`](../AUDIT_INTAKE.md)
 
@@ -14,7 +14,7 @@ Whether smooth finite-energy initial data for the three-dimensional incompressib
 
 ---
 
-## Structure (Reconciled Monograph, `v1.9.3`, `16` pages)
+## Structure (Reconciled Monograph, `v1.9.4`, `16` pages)
 
 - **Section 1 — Inception, Historical Arc (1822–2026), and Scaling:** Navier (1822), Cauchy (1828), Stokes (1845), Reynolds (1883), Oseen (1911), Leray (1934), Hopf (1951), Ladyzhenskaya/Prodi/Serrin, Caffarelli–Kohn–Nirenberg (1982), Koch–Tataru (2001), Escauriaza–Seregin–Šverák (2003), Tao (2016), Buckmaster–Vicol (2019), Albritton–Bruè–Colombo (2022), Cheskidov–Luo (2022–2023), Guillod–Šverák (2023, Issue 3), Giri–Radu (2024), Chen–Hou (2025), Hou–Wang–Yang (2025), Giri–Kwon–Novack (2026), Coiculescu–Palasek (2026), and George (2026).
 - **Section 2 — Core Analytical, Geometric, and Numerical Machinery:** Sharp $\sqrt{2/3}$ axisymmetric strain ceiling, cleared-denominator 3D Leray projector, discrete Arakawa $J_A$ energy–enstrophy conservation extended to continuous-time 2D Euler–Arakawa ODEs, unconditional Crank–Nicolson / implicit-midpoint conservation, $\ell^\infty$ Lyapunov bounds, and a Forward Euler enstrophy-growth counterexample on $(\mathbb{Z}/3\mathbb{Z})^2$, plus Knuth arbitrary-gap TwoSum.

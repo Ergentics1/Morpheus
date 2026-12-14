@@ -4,7 +4,7 @@ message: "To cite the Morpheus repository (code, formal proofs, and multi-paper 
 title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#17)"
 authors:
   - name: "Ergentics"
-version: "1.9.3"
+version: "1.9.4"
 date-released: "2026-12-14"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"
@@ -50,7 +50,7 @@ abstract: >-
   Numbers, and Paper #17 Incompressible Navier-Stokes Structure with 12/12
   research-grade PDE, Calderon-Zygmund, geometric, and real-interpolation
   theorems; 0 sorryAx).
-  Through Release v1.9.3, Morpheus spans 17 papers (14 canonical AMS LaTeX
+  Through Release v1.9.4, Morpheus spans 17 papers (14 canonical AMS LaTeX
   monographs): Prime Cadences (Paper #01, hexagon:2611.01373v1), Horizon
   Synthesis Pieces I-III (WP 030-WP 035; Piece I hexagon:2612.00613v1,
   10.5281/zenodo.24955001), Paper #14 (The Euler-Mascheroni Frontier,

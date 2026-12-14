@@ -1,14 +1,19 @@
 \pdfminorversion=4
 \pdfobjcompresslevel=0
-\documentclass[border=4pt]{standalone}
+\documentclass[border=5pt]{standalone}
 \usepackage{tikz}
 \usepackage{amsmath,amssymb}
-\usetikzlibrary{arrows.meta}
+\usetikzlibrary{arrows.meta,positioning}
 \begin{document}
-\begin{tikzpicture}[font=\scriptsize, >=Stealth]
-  \node[font=\bfseries\small, text=blue!55!black] at (6.0, 3.65) {Ten-Rung Reverse-Mathematical Ladder \& Zero-Choice Verification Architecture};
+\begin{tikzpicture}[
+  font=\scriptsize,
+  >=Stealth,
+  rung/.style={draw=black!65, rounded corners=2pt, thick, minimum width=1.28cm, minimum height=0.68cm, inner sep=2pt, align=center}
+]
+  \node[font=\bfseries\small, text=blue!55!black] at (6.75, 3.90)
+    {Ten-Rung Reverse-Mathematical Ladder \& Zero-Choice Verification Architecture};
 
-  % Draw 10 rungs along horizontal ladder
+  % Draw 10 rungs along horizontal ladder using auto-sizing styled nodes
   \foreach \i/\lbl/\col in {
     0/{$\mathrm{S}^1_2$}/green!18,
     1/{$\mathrm{PRA}$}/green!18,
@@ -17,32 +22,37 @@
     4/{$\mathrm{WKL}_0$}/cyan!16,
     5/{$\mathrm{ACA}_0$}/blue!14,
     6/{$\mathrm{ZF}$}/blue!18,
-    7/{$\mathrm{ZF}+\mathrm{AC}_\omega$}/orange!16,
-    8/{$\mathrm{ZF}+\mathrm{DC}$}/orange!20,
+    7/{$\mathrm{ZF}\!+\!\mathrm{AC}_\omega$}/orange!16,
+    8/{$\mathrm{ZF}\!+\!\mathrm{DC}$}/orange!20,
     9/{$\mathrm{ZFC}$}/red!15
   } {
-    \pgfmathsetmacro{\x}{\i * 1.22}
-    \draw[fill=\col, draw=black!65, rounded corners=2pt, thick] (\x, 2.25) rectangle (\x+1.06, 2.95);
-    \node[align=center] at (\x+0.53, 2.60) {\textbf{\lbl}};
-    \ifnum\i<9
-      \draw[->, thick, black!60] (\x+1.06, 2.60) -- (\x+1.22, 2.60);
-    \fi
+    \pgfmathsetmacro{\x}{\i * 1.50}
+    \node[rung, fill=\col] (r\i) at (\x, 2.95) {\textbf{\lbl}};
+  }
+  \foreach \i in {0,...,8} {
+    \pgfmathtruncatemacro{\j}{\i + 1}
+    \draw[->, thick, black!60] (r\i.east) -- (r\j.west);
   }
 
-  % Bracket 1: Finite geometric & algebraic cores (Rungs 1-3: S2^1 .. PA)
-  \draw[thick, green!45!black] (0.0, 2.08) -- (0.0, 1.95) -- (3.50, 1.95) -- (3.50, 2.08);
-  \node[below, align=center, text=green!40!black] at (1.75, 1.92) {\textbf{Choice-Free Cores (15 Lean thms)}\\Arakawa, Leray, TwoSum, CF $\frac{1}{2}\sin\phi$,\\Okubo--Weiss, $K_{12}$ ($\frac{9}{2}, 21, \frac{3}{2}\sqrt{218}$), $\mathfrak{so}(4)$};
+  % Bracket 1: Finite geometric & algebraic cores (Rungs 0-2: S2^1 .. PA)
+  \draw[thick, green!45!black] ([yshift=-4pt]r0.south west) -- ++(0,-0.14) -| ([yshift=-4pt]r2.south east);
+  \node[below, align=center, text=green!40!black, text width=4.20cm] (b1cap) at (1.50, 2.40)
+    {\textbf{Choice-Free Cores (15 thms)}\\Arakawa, Leray, TwoSum, CF $\frac{1}{2}\sin\phi$,\\Okubo--Weiss, $K_{12}$ ($\frac{9}{2}, 21, \frac{3}{2}\sqrt{218}$), $\mathfrak{so}(4)$};
 
-  % Bracket 2: Separable NS PDE & Choice-Free ZF (Rungs 4-9)
-  \draw[thick, blue!55!black] (3.66, 2.08) -- (3.66, 1.95) -- (10.82, 1.95) -- (10.82, 2.08);
-  \node[below, align=center, text=blue!55!black] at (7.24, 1.92) {\textbf{Separable NS PDE \& Choice-Free Aczel ZF}\\CKN, ESS, Lei--Lin/Koch--Tataru, Aczel MLTT (\texttt{nsA213}) \& Bounded Collection (\texttt{nsA232})\\All 17 Pure Lean thms use only \texttt{propext}/\texttt{Quot.sound} (\textbf{0 \texttt{Classical.choice}})};
+  % Bracket 2: Separable NS PDE & Choice-Free ZF (Rungs 3-8)
+  \draw[thick, blue!55!black] ([yshift=-4pt]r3.south west) -- ++(0,-0.14) -| ([yshift=-4pt]r8.south east);
+  \node[below, align=center, text=blue!55!black, text width=8.65cm] (b2cap) at (8.25, 2.40)
+    {\textbf{Separable NS PDE \& Choice-Free Aczel ZF}\\CKN, ESS, Lei--Lin/Koch--Tataru, Aczel MLTT (\texttt{nsA213}) \& Bounded Collection (\texttt{nsA232})\\All 17 Pure Lean thms use only \texttt{propext}/\texttt{Quot.sound} (\textbf{0 \texttt{Classical.choice}})};
 
-  % Bracket 3: Full AC unused
-  \draw[thick, red!65!black, dashed] (10.98, 2.08) -- (10.98, 1.95) -- (12.04, 1.95) -- (12.04, 2.08);
-  \node[below, align=center, text=red!65!black] at (11.51, 1.92) {\textbf{Unused}\\(isolated\\only)};
+  % Bracket 3: Full AC unused (Rung 9)
+  \draw[thick, red!65!black, dashed] ([yshift=-4pt]r9.south west) -- ++(0,-0.14) -| ([yshift=-4pt]r9.south east);
+  \node[below, align=center, text=red!65!black, text width=1.40cm] (b3cap) at (13.50, 2.40)
+    {\textbf{Unused}\\(isolated\\only)};
 
-  % Bottom bar: 5-Language Independent Verification Planes
-  \draw[fill=gray!8, draw=blue!50!black, rounded corners=3pt, thick] (0.0, -0.04) rectangle (12.04, 0.76);
-  \node[align=center] at (6.02, 0.36) {\textbf{Independent Compiled \& Formal Planes:} Rust Ed.\ 2024 (\texttt{forbid(unsafe\_code)} + $32^3$ DNS) $\leftrightarrow$ C++20 (\texttt{g++}/\texttt{clang++}/FENV)\\Swift 6.4 (\texttt{strict-memory-safety}) $\leftrightarrow$ Java 21 (\texttt{BigInteger}) $\leftrightarrow$ Pure Lean 4.36.0 (17 thms, 0 Choice) + Mathlib4 (12 PDE/CZ thms)};
+  % Bottom bar anchored cleanly BELOW the tallest bracket caption (b1cap)
+  \node[draw=blue!50!black, fill=gray!8, rounded corners=3pt, thick,
+        inner sep=5pt, align=center, text width=14.45cm, anchor=north] at (6.75, 0.72)
+    {\textbf{Independent Compiled \& Formal Planes:} Rust Ed.\ 2024 (\texttt{forbid(unsafe\_code)}, $32^3$ DNS) $\leftrightarrow$ C++20 (\texttt{g++}/\texttt{clang++}/FENV)\\
+     Swift 6.4 (\texttt{strict-memory-safety}) $\leftrightarrow$ Java 21 (\texttt{BigInteger}) $\leftrightarrow$ Pure Lean 4.36.0 (17 thms, 0 Choice) + Mathlib4 (12 PDE/CZ thms)};
 \end{tikzpicture}
 \end{document}

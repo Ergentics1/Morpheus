@@ -1,44 +1,64 @@
 \pdfminorversion=4
 \pdfobjcompresslevel=0
-\documentclass[border=4pt]{standalone}
+\documentclass[border=5pt]{standalone}
 \usepackage{tikz}
 \usepackage{amsmath,amssymb}
 \usetikzlibrary{arrows.meta,positioning}
 \begin{document}
-\begin{tikzpicture}[font=\footnotesize, >=Stealth]
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  lcard/.style={rounded corners=3pt, thick, inner sep=5pt, align=center, text width=6.55cm},
+  rcard/.style={rounded corners=3pt, thick, inner sep=5pt, align=center, text width=7.35cm}
+]
   % Left panel: Critical Space Embedding Ladder
-  \node[font=\bfseries\small, text=blue!55!black] at (2.8, 4.35) {Critical Space Hierarchy ($\mathbb{R}^3$ / $\mathbb{T}^3$)};
-  \draw[fill=green!8, draw=green!45!black, rounded corners=3pt, thick] (0.0, 3.25) rectangle (5.6, 3.95);
-  \node[align=center] at (2.8, 3.60) {\textbf{Lei--Lin Wiener Algebra $\chi^{-1}$}\\{\scriptsize Elementary global trap $\|u_0\|_{\chi^{-1}} < \nu$}};
+  \node[lcard, fill=green!8, draw=green!45!black] (L1) at (0, 0) {%
+    \textbf{Lei--Lin Wiener Algebra $\chi^{-1}$}\\[-1pt]
+    {\scriptsize Global trap $\|u_0\|_{\chi^{-1}} < \nu$; mild GWP for $\|u_0\|_{\chi^{-1}} < \nu/8$}};
+  \node[lcard, fill=blue!7, draw=blue!55!black, below=0.40cm of L1] (L2) {%
+    \textbf{Critical Lebesgue / Lorentz $L^3 \subset L^{3,\infty}$}\\[-1pt]
+    {\scriptsize Kato mild GWP; ESS $L^\infty_t L^3_x$ endpoint}};
+  \node[lcard, fill=cyan!8, draw=cyan!55!black, below=0.40cm of L2] (L3) {%
+    \textbf{Koch--Tataru $\mathrm{BMO}^{-1}$}\\[-1pt]
+    {\scriptsize Small-data GWP ($R_* = \frac{2-\sqrt{2}}{4}$); large-data non-uniqueness}};
+  \node[lcard, fill=red!8, draw=red!65!black, below=0.40cm of L3] (L4) {%
+    \textbf{Largest Critical Besov $\dot{B}^{-1}_{\infty,\infty}$}\\[-1pt]
+    {\scriptsize Bourgain--Pavlovi\'c norm inflation (ill-posed)}};
 
-  \draw[fill=blue!7, draw=blue!55!black, rounded corners=3pt, thick] (0.0, 2.25) rectangle (5.6, 2.95);
-  \node[align=center] at (2.8, 2.60) {\textbf{Critical Lebesgue / Lorentz $L^3 \subset L^{3,\infty}$}\\{\scriptsize Kato mild GWP; ESS $L^\infty_t L^3_x$ endpoint}};
+  \node[font=\bfseries\small, text=blue!55!black, above=0.25cm of L1]
+    {Critical Space Hierarchy ($\mathbb{R}^3$ / $\mathbb{T}^3$)};
 
-  \draw[fill=cyan!8, draw=cyan!55!black, rounded corners=3pt, thick] (0.0, 1.25) rectangle (5.6, 1.95);
-  \node[align=center] at (2.8, 1.60) {\textbf{Koch--Tataru $\mathrm{BMO}^{-1}$}\\{\scriptsize Small-data GWP ($R_* = \frac{2-\sqrt{2}}{4}$); large-data non-uniq.}};
-
-  \draw[fill=red!8, draw=red!65!black, rounded corners=3pt, thick] (0.0, 0.15) rectangle (5.6, 0.90);
-  \node[align=center] at (2.8, 0.52) {\textbf{Largest Critical Besov $\dot{B}^{-1}_{\infty,\infty}$}\\{\scriptsize Bourgain--Pavlovi\'c norm inflation (ill-posed)}};
-
-  \draw[->, thick, black!70] (2.8, 3.25) -- (2.8, 2.95);
-  \draw[->, thick, black!70] (2.8, 2.25) -- (2.8, 1.95);
-  \draw[->, thick, red!65!black] (2.8, 1.25) -- (2.8, 0.90);
+  \draw[->, thick, black!70] (L1.south) -- (L2.north);
+  \draw[->, thick, black!70] (L2.south) -- (L3.north);
+  \draw[->, thick, red!65!black] (L3.south) -- (L4.north);
 
   % Right panel: Certificate-Regime Firewall
-  \node[font=\bfseries\small, text=blue!55!black] at (9.6, 4.35) {Certificate-Regime Firewall};
-  \draw[fill=green!8, draw=green!45!black, rounded corners=3pt, thick] (6.8, 3.10) rectangle (12.4, 3.95);
-  \node[align=center] at (9.6, 3.52) {\textbf{Tier I: Linear 6-Band Schur Semigroup}\\{\scriptsize KP $106.60\times$ ($\nu=0.012$), TG $74.23\times$ ($\nu=0.011$)}\\{\scriptsize Hard saturation ceiling $\nu_{\mathrm{crit}} = 0.00451848\dots$}};
+  \node[rcard, fill=green!8, draw=green!45!black, right=0.80cm of L1.north east, anchor=north west] (R1) {%
+    \textbf{Tier I: Linear 6-Band Schur Semigroup}\\[-1pt]
+    {\scriptsize KP $106.60\times$ ($\nu=0.012$), TG $74.23\times$ ($\nu=0.011$)}\\[-1pt]
+    {\scriptsize Hard saturation ceiling $\nu_{\mathrm{crit}} = 0.00451848\dots$}};
 
-  \draw[fill=blue!7, draw=blue!55!black, rounded corners=3pt, thick] (6.8, 1.85) rectangle (12.4, 2.75);
-  \node[align=center] at (9.6, 2.30) {\textbf{Tier II: Nonlinear $512^3$ Galerkin Enclosures}\\{\scriptsize Upstream KP $63.96\times$ ($\nu=0.020$), TG $51.03\times$ ($\nu=0.016$)}\\{\scriptsize Strictly isolated from linear Schur margins}};
+  \node[font=\scriptsize\bfseries, text=red!70!black, inner sep=2.5pt, below=0.26cm of R1] (FW1)
+    {FIREWALL: Linear $\neq$ Nonlinear};
+  \draw[thick, red!70!black, dashed] (R1.west |- FW1.west) -- (FW1.west);
+  \draw[thick, red!70!black, dashed] (FW1.east) -- (R1.east |- FW1.east);
 
-  \draw[fill=orange!10, draw=orange!70!black, rounded corners=3pt, thick, dashed] (6.8, 0.15) rectangle (12.4, 1.45);
-  \node[align=center] at (9.6, 0.80) {\textbf{Tier III: Open 3D Millennium Frontier}\\{\scriptsize Arbitrary-large smooth data global regularity \textbf{[OPEN]}}\\{\scriptsize Unforced singular-$L^2$ Leray--Hopf non-uniq.\ vs.\ smooth data}};
+  \node[rcard, fill=blue!7, draw=blue!55!black, below=0.26cm of FW1] (R2) {%
+    \textbf{Tier II: Nonlinear $512^3$ Galerkin Enclosures}\\[-1pt]
+    {\scriptsize Upstream KP $63.96\times$ ($\nu=0.020$), TG $51.03\times$ ($\nu=0.016$)}\\[-1pt]
+    {\scriptsize Strictly isolated from linear Schur margins}};
 
-  % Firewall barrier lines
-  \draw[thick, red!70!black, dashed] (6.6, 2.93) -- (12.6, 2.93);
-  \draw[thick, red!70!black, dashed] (6.6, 1.65) -- (12.6, 1.65);
-  \node[fill=white, inner sep=1.5pt, font=\scriptsize\bfseries, text=red!70!black] at (9.6, 2.93) {FIREWALL: Linear $\neq$ Nonlinear};
-  \node[fill=white, inner sep=1.5pt, font=\scriptsize\bfseries, text=red!70!black] at (9.6, 1.65) {FIREWALL: Finite-Data $\neq$ Arbitrary-Data};
+  \node[font=\scriptsize\bfseries, text=red!70!black, inner sep=2.5pt, below=0.26cm of R2] (FW2)
+    {FIREWALL: Finite-Data $\neq$ Arbitrary-Data};
+  \draw[thick, red!70!black, dashed] (R2.west |- FW2.west) -- (FW2.west);
+  \draw[thick, red!70!black, dashed] (FW2.east) -- (R2.east |- FW2.east);
+
+  \node[rcard, fill=orange!10, draw=orange!70!black, dashed, below=0.26cm of FW2] (R3) {%
+    \textbf{Tier III: Open 3D Millennium Frontier}\\[-1pt]
+    {\scriptsize Arbitrary-large smooth data global regularity \textbf{[OPEN]}}\\[-1pt]
+    {\scriptsize Singular-$L^2$ Leray--Hopf non-uniq.\ vs.\ smooth data}};
+
+  \node[font=\bfseries\small, text=blue!55!black, above=0.25cm of R1]
+    {Certificate-Regime Firewall};
 \end{tikzpicture}
 \end{document}

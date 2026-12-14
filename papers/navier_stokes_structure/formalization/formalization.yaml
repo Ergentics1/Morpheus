@@ -11,7 +11,7 @@ project:
     shadows, zero assumed punchlines, all 12 audited via #print axioms in
     Audit.lean, zero sorryAx, zero Lean.ofReduceBool) backing Morpheus Paper #17
     (Analytical, Spectral, and Foundational Structure of the Incompressible
-    Navier-Stokes Equations; hexagon:2612.01910v1; GitHub Release v1.9.3):
+    Navier-Stokes Equations; hexagon:2612.01910v1; GitHub Release v1.9.4):
     (1)-(2) real multivariable deriv/HasDerivAt calculus on K_12(x,y,z) =
     3xy/r^5 (exact gradient, sharp 9/2 ceiling NEG-NS2, and exact 3x3 real
     Hessian symmetry, zero trace, Frobenius (3/2) sqrt 218, Euler radial 18,
@@ -169,14 +169,15 @@ review:
   status: "reviewed"
   notes: >-
     Audited by Morpheus 16-gate CI, 3-kernel lake comparator (Lean 4.36.0 +
-    nanoda_bin + con-ron inside credential-stripped bwrap), and Pure Lean
-    4.36.0 Palomar & TauCeti Bot (rules L01-L24).
+    nanoda_bin + con-ron inside credential-stripped bwrap), dual-language Gate
+    F8 MetaM anti-vacuity/cone-purity check, and Pure Lean 4.36.0 Palomar &
+    TauCeti Bot (rules L01-L26).
 
 alignment:
   summary: >-
     All 12 theorems (12/12 = 100% universally quantified) align directly with
     canonical Mathlib4 v4.36.0 definitions and Paper #17 (hexagon:2612.01910v1,
-    GitHub Release v1.9.1).
+    GitHub Release v1.9.4).
   statements:
     - source_statement: "Theorem 11.2(2) (Eq. 11.3, NEG-NS2): Real multivariable deriv gradient of K_12 and sharp 9/2 ceiling"
       lean: "MorpheusNS17Challenge.k12_analytic_gradient_and_sharp_nine_halves"
