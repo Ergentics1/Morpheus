@@ -1,0 +1,88 @@
+# MORPHEUS.md — Foundation Integrity & Modernized Paper Intake/Reconciliation Standard
+
+Canonical operational blueprint for **Morpheus**'s six-language verification foundation, Sovereign Bot Fleet, and end-to-end paper intake, backlog graduation, and Hexagon Math / Zenodo / Palomar release pipeline.
+
+> **Companion Governance Docs:** [`AGENTS.md`](AGENTS.md) (Rules 1–12), [`GEMINI.md`](GEMINI.md) (`[G4N]` agent execution contract), [`METHODOLOGY.md`](METHODOLOGY.md) (Correspondence Principle & `D/R/P/Seam`), [`POLICY.md`](POLICY.md) (attribution, licensing, §5.7 editorial ceilings), [`ARCHITECTURE.md`](ARCHITECTURE.md) (system layout), [`SAFETY_LEDGER.md`](SAFETY_LEDGER.md) (`CI-16`), and [`NEGATIVES.md`](NEGATIVES.md) (permanent negative-result registry).
+
+---
+
+## 1. Foundation Integrity Architecture (Live Baseline)
+
+Morpheus enforces mathematical, computational, and formatting integrity mechanically across **six languages**, **nine Sovereign Bots (`126/126` adversarial traps)**, **sixteen repository-wide CI gates (`CI-1`–`CI-16`)**, and a **five-level Security Lattice (`L0`–`L4`)**:
+
+| Pillar | Live Mechanism | Enforced Scope |
+| :--- | :--- | :--- |
+| **Six-Language Forbid-Unsafe & Threat Sweep (`CI-16`)** | [`tests/unsafe_audit.py`](tests/unsafe_audit.py) ↔ Pure Rust [`tests/safety_rust/`](tests/safety_rust/) ↔ [`lattice/`](lattice/) ↔ Lean [`tests/safety_lean/`](tests/safety_lean/) ↔ C++20 [`tests/safety_cpp/`](tests/safety_cpp/) | `28` zero-crate Rust Ed. 2024 crates, `25` Lean 4.36.0 projects (`138` `.lean` files), `33` C++20 files (`25` zero-ptr + `8` quarantined), `16` Pure Swift 6.4 (`SE-0458`), `3` Pure Java 21, `42` maintained Python 3.12 (`-W error`), `15/15` traps, `S11_MODEL_ALLOWLIST` |
+| **Sovereign 9-Bot Fleet (`morpheus-bot-health`)** | [`tests/bot_health_rust/`](tests/bot_health_rust/) orchestrating `pr_bot_rust` (`14`), `intake_bot_rust` (`24`), `release_bot_cpp` (`8`), `integrity_cpp` (`8`), `proof_sound_cpp` (`16`), `ramanujan_java` (`10`), `cve_watchdog_py` (`8`), `palomar_bot_lean` (`26`), `core_thesis_swift` (`12`) | **`126/126` traps (`100%` TPR / `0%` FPR)**, `10/10` rule-consistency invariants (`RC1`–`RC10`), `100%` 2-run bit-exact stdout determinism |
+| **16-Gate Content Integrity (`CI-1`–`CI-16`)** | [`tests/content_integrity_audit.py`](tests/content_integrity_audit.py) | `27/27` Data Model `MANIFEST.sha256` (`CI-1`), `PROVENANCE.md` SHA-256 inventory (`CI-2`), `14/14` neutral `0/0` arXiv bundles (`CI-3`), PNG/PDF metadata privacy (`CI-4`), LaTeX/BibTeX & `§5.7` editorial (`CI-5`), Markdown links (`CI-6`), Lean static trust (`CI-7`), ledgers (`CI-8`), Code/Data separation (`CI-9`), `13/13` frozen baseline locks (`CI-10`), `48` cross-paper seams (`CI-11`), Universal Lexicon (`CI-12`), workflows/releases/DOIs (`CI-13`), formalization/Palomar/TauCeti (`CI-14`), 5-language Correspondence (`CI-15`), 7-plane safety (`CI-16`) |
+| **Formal Soundness & 3-Kernel Verification** | Dual-language Python + Rust Gate `F8` (`tests/formalization_audit.py`, `tests/formalization_rust/`) + `lake comparator` (`Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap --clearenv --unshare-net`) | Live `Lean.collectAxioms`, `Meta.forallTelescope` anti-vacuity, `ci.value? (allowOpaque := true)` opaque-`sorryAx` detection, `ci.isAxiom` 3-axiom whitelist (`25/25` live MetaM traps across `5/5` Mathlib4 Palomar packages) |
+| **First-Party Prover & Proof OS** | Apache-2.0 [`morpheus/`](morpheus/) (`.mph` LCF kernel, `28/28` traps + `proof_soundness_torture` `51` forged `AutoPlan` + `42` paired real/fake + `500`-pair fuzzer) & [`lattice/`](lattice/) (`L0`–`L4` CAS Merkle sealing + ELF64 `--audit-elf-freestanding`) | Independent offline certificate verification with zero external crates or third-party AI backends |
+
+---
+
+## 2. Modernized 6-Stage Paper Intake & Backlog-Graduation Pipeline
+
+This replaces legacy Python-only intake workflows with the **Zero-Waiver, Compiled-Core, Visual-TikZ, Hexagon-Ready** standard validated on Paper #17 (`v1.9.4`, `hexagon:2612.01910v2`). Apply it identically to **new cleanroom intakes** and **backlog paper graduations** (Horizon Synthesis Pieces II–III, `PC-III`–`PC-VII`):
+
+### Stage 1 — Cleanroom Lock / Backlog Assessment (`Assess & Diagnose`)
+1. **New intake:** Copy incoming manuscript/bib/figures verbatim into `papers/<slug>/cleanroom/` (frozen forever per Rule 5) and lock SHA-256 hashes in [`PROVENANCE.md`](PROVENANCE.md).
+2. **Backlog graduation:** Verify frozen baselines (`CI-10`) remain untouched; audit the existing `v0.x` manuscript, bibliography, figures, and simulator claim-by-claim.
+3. **Write / update `papers/<slug>/AUDIT_INTAKE.md`** listing every theorem, numerical table, citation, and open question (`VERIFIED`, `NARROWED`, `CORRECTED`, `REFUTED`, `OPEN`), logging every discrepancy or scope boundary in [`NEGATIVES.md`](NEGATIVES.md) with a unique `NEG-*` ID.
+
+### Stage 2 — Compiled Multi-Plane Verification Core (`D / R / P / Seam`)
+Build independent first-principles verifiers with **zero shared cached data**:
+1. **Rust Edition 2024 (`papers/<slug>/rust/`):** Zero external crates, `#![forbid(unsafe_code, deprecated, non_ascii_idents)]`, implementing exact arithmetic/ODE/spectral/geometric checks, `R-Type` global invariants & fault injection, `P-Type` calibration/RCTs, and keyed `SplitMix64` + `FNV-1a64` seam receipts.
+2. **Freestanding C++20 (`papers/<slug>/cpp/fenv_oracle.cpp`):** Zero heap, zero raw pointers (use `std::span`/`std::array`), `<cfenv>` outward-rounded interval verification, dual-compiler clean (`g++` = `clang++` = live `ASan+UBSan`, `0` banned ELF64 symbols via `lattice --audit-elf-freestanding`), matching the Rust `SplitMix64` seam digest bit-for-bit.
+3. **Optional Additional Planes:** Pure **Swift 6.4** (`-O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety`), Pure **Java 21** (`StrictMath` + `BigInteger`), and existing **Python 3.12** (`-W error --check-only`) retained as a differential check.
+4. **Data Model Separation (`papers/<slug>/data/`):** Store calibration JSONs exclusively under `data/` with a repo-root-relative `MANIFEST.sha256` (`CI-1`, `CI-9`).
+
+### Stage 3 — Machine-Checked Formalization (Pure Lean 4.36.0 & Optional Mathlib4)
+1. **Pure Lean 4.36.0 (`papers/<slug>/lean/`):** Universally quantified algebraic/geometric/interval/combinatorial theorems with zero Mathlib, `module` header, `-DwarningAsError=true -DautoImplicit=false`, `0 sorryAx`, `0 Lean.ofReduceBool`, and `#print axioms` audit (prefer choice-free `[propext]` / `[propext, Quot.sound]`).
+2. **Mathlib4 `v4.36.0` Companion (`papers/<slug>/formalization/`, when warranted by calculus/ODE/measure/PDE theorems or Palomar targeting):**
+   - Pin `lake-manifest.json` byte-identically to the existing Mathlib4 `v4.36.0` packages; stamp **Ergentics LLC Apache-2.0** SPDX headers on every formalization file.
+   - Keep every Lean module `<= 1,250` lines; expose standalone Mathlib4-only `Challenge.lean`, zero-`sorry` `Solution.lean`, `Audit.lean`, `formalization.yaml` (`v0.4`, allowlisted models only), and `comparator.json`.
+   - Verify live via `morpheus-palomar-bot`, 3-kernel `lake comparator` (`Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap`), and dual-language live Gate `F8`.
+
+### Stage 4 — Zero-Waiver `%PDF-1.4`, Visual TikZ (`I21`–`I24`), & Lexical Hardening
+1. **Scholarly Title, Abstract & Literature (`POLICY.md §5.7` & `CI-12`):**
+   - Sole author `Ergentics`; valid MSC 2020 codes; `<= 10` keywords; title `<= 16` words & `<= 120` chars; abstract `<= 250` words, `<= 2` paragraphs, zero internal repo/CI/PRNG jargon (`I17`), zero custom preamble macros inside `\begin{abstract}` (`I22`).
+   - Curated, verified pure-ASCII BibTeX bibliography covering classical foundations and recent literature through 2026; zero unresolved citations or unused entries (`CI-5`).
+   - Honest literal `#print axioms` disclosure and clean AI-assistance attribution in *Contributions and provenance*.
+2. **Zero-Collision Auto-Sizing TikZ Figures (`morpheus-intake-bot` `I21`):**
+   - Never draw hardcoded `\draw[rounded corners] rectangle` boxes around unconstrained `\node` text — use styled auto-sizing `\node[draw=..., rounded corners=..., text width=...]` or `\usetikzlibrary{fit}`.
+   - Constrain every multi-column bracket caption with explicit `text width=`; leave clear vertical separation between axis tips and panel titles; place callouts strictly in open whitespace.
+   - Compile every standalone figure to strict `%PDF-1.4` (`0` `/ObjStm`, `0` `/OpenAction`, `0` local paths) and **visually inspect every compiled figure PDF** before committing.
+3. **Balanced Zero-Waiver `%PDF-1.4` Monograph & Companions (`I23`–`I24`):**
+   - `pdfLaTeX`-only compatible source (guard any optional LuaLaTeX directives with `\ifdefined\directlua`); zero `.lean` files in TeX/Hexagon ZIPs.
+   - Compile cleanly across both `pdflatex` + `bibtex` (3 post-BibTeX convergence passes) and `lualatex`: **`0` warnings, `0` overfull hboxes, `0` underfull hboxes (`max=0`), `0` waivers**, balanced page density (no near-blank trailing pages).
+   - Sync the 1-to-1 GFM mirror (`.md`) and deterministic Typst companion (`.typ`, `0` `.svg`).
+
+### Stage 5 — Packaging, Hexagon MathJax Packet, & Ledger Sync
+1. Rebuild neutral `0/0` uid/gid deterministic arXiv bundle (`papers/<slug>/arxiv/*.tar.gz`) with byte-exact parity against `paper/` (`CI-3`).
+2. Verify deterministic Hexagon ZIP and generate the paste-ready Unicode+MathJax web-form submission card:
+   ```bash
+   python3 -W error tests/build_hexagon_bundles.py --self-test --compile-check
+   python3 -W error tests/build_hexagon_bundles.py --hexagon-packet <slug>
+   ```
+3. Sync `data/zenodo/paper_dois.json` (+ `MANIFEST.sha256`), `CITATION.cff`, `README.md`, `papers/README.md`, `papers/<slug>/README.md`, `SAFETY_LEDGER.md` (`--write-md`), `PROVENANCE.md` (every SHA-256 row + audit-trail row), and `CHANGELOG.md`.
+
+### Stage 6 — Zero-Retrospective-Fail PR & Atomic Immutable Release (`Rule 11` & `NEG-E11`)
+1. Run the full preflight in [`GEMINI.md`](GEMINI.md) §4 (`16/16` `content_integrity_audit.py`, `morpheus-safety-rust`, `morpheus-intake-bot --audit-all`, `morpheus-bot-health`, `morpheus-pr-bot --check-body` `0 findings`, split PRs if `+added > 5,000` lines).
+2. Open PR, wait for all GitHub Actions checks green, squash-merge to `main`, and sync local `main`.
+3. Cut the versioned immutable GitHub release safely via `--draft` + `gh workflow run release-assets.yml -f tag=vX.Y.Z` (never publish an empty non-draft release), confirm `isDraft: false` and all `3N + 1` assets attached, then submit to Hexagon Math and lock `hexagon:YYMM.NNNNNvN` (+ optional Zenodo DOI) in a follow-up lock PR.
+
+---
+
+## 3. Backlog Paper Graduation Queue (Hexagon Math 5/Day Pipeline)
+
+Seven of fourteen canonical manuscripts are live on **Hexagon Math** (`#01`, `HS-I`, `#08`, `#14`, `#15`, `#16`, `#17`). The remaining **7 backlog manuscripts** queued for Zero-Waiver compiled-core + visual-TikZ + Hexagon graduation are:
+
+| Priority | Canonical Paper (`data/zenodo/paper_dois.json` slug) | Workspace Path | Current Baseline | Upgrade Target for Hexagon Graduation |
+| :---: | :--- | :--- | :--- | :--- |
+| **1 (Next)** | **Horizon Synthesis Piece II** (`piece2-smallbody-crtbp`) | [`papers/horizon_synthesis/piece2_smallbody_crtbp/`](papers/horizon_synthesis/piece2_smallbody_crtbp/) | `v0.4.0` (Python `6/6` only) | Rust Ed. 2024 + Freestanding C++20 `FENV` + Pure Lean 4.36.0 (choice-free `Thm G2/G3`, `J_2/C_{22}`, `L_4` Gascheau, `W^u` safe branch, regolith/TAG) + visual-TikZ `%PDF-1.4` + `§5.7` clean title/abstract |
+| **2** | **Horizon Synthesis Piece III** (`piece3-nullcone-tuft-hagedorn`) | [`papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/`](papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/) | `v0.4.0` (Python `5/5` only) | Rust Ed. 2024 + Freestanding C++20 `FENV` + Pure Lean 4.36.0 (`Thm G5/G6`, Kronecker, Sen `106/45` vs `167/90`, Hagedorn `257/90`) + visual-TikZ `%PDF-1.4` + `§5.7` clean title/abstract |
+| **3** | **Paper PC-III** (`triadic-3adic-frontier`) | [`papers/triadic_3adic_frontier/`](papers/triadic_3adic_frontier/) | `v0.8.0` (4-plane) | Visual-TikZ `%PDF-1.4` zero-waiver pass + `§5.7` title/abstract polish + Hexagon packet |
+| **4** | **Paper PC-IV** (`arithmetic-frontiers-closure`) | [`papers/arithmetic_frontiers_closure/`](papers/arithmetic_frontiers_closure/) | `v0.9.0` (4-plane) | Visual-TikZ `%PDF-1.4` zero-waiver pass + `§5.7` title/abstract polish + Hexagon packet |
+| **5** | **Paper PC-V** (`realquad-x02116-deg8`) | [`papers/realquad_x02116_deg8/`](papers/realquad_x02116_deg8/) | `v1.0.0` (4-plane) | Visual-TikZ `%PDF-1.4` zero-waiver pass + `§5.7` title/abstract polish + Hexagon packet |
+| **6** | **Paper PC-VI** (`triadic-open-frontiers`) | [`papers/triadic_open_frontiers/`](papers/triadic_open_frontiers/) | `v1.2.0` (4-plane) | Visual-TikZ `%PDF-1.4` zero-waiver pass + `§5.7` title/abstract polish + Hexagon packet |
+| **7** | **Paper PC-VII** (`even-primitive-octic-closure`) | [`papers/even_primitive_octic_closure/`](papers/even_primitive_octic_closure/) | `v1.3.0` (4-plane) | Visual-TikZ `%PDF-1.4` zero-waiver pass + `§5.7` title/abstract polish + Hexagon packet |
