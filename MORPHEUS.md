@@ -134,12 +134,11 @@ Code: MIT OR Apache-2.0; Manuscript & Data: CC BY 4.0.
 
 ## 4. Backlog Paper Graduation Queue (Hexagon Math 5/Day Pipeline)
 
-Seven of fourteen canonical manuscripts are live on **Hexagon Math** (`#01`, `HS-I`, `#08`, `#14`, `#15`, `#16`, `#17`). The remaining **7 backlog manuscripts** queued for Zero-Waiver compiled-core + *Music in Numbers* editorial depth + visual-TikZ + Hexagon graduation are:
+Eight of fourteen canonical manuscripts are live on **Hexagon Math** (`#01`, `HS-I`, `HS-II` [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569), `#08`, `#14`, `#15`, `#16`, `#17`). The remaining **6 backlog manuscripts** queued for Zero-Waiver compiled-core + *Music in Numbers* editorial depth + visual-TikZ + Hexagon graduation are:
 
 | Priority | Canonical Paper (`data/zenodo/paper_dois.json` slug) | Workspace Path | Current Baseline | Upgrade Target for Hexagon Graduation |
 | :---: | :--- | :--- | :--- | :--- |
-| **1 (Ready)** | **Horizon Synthesis Piece II** (`piece2-smallbody-crtbp`) | [`papers/horizon_synthesis/piece2_smallbody_crtbp/`](papers/horizon_synthesis/piece2_smallbody_crtbp/) | `v1.10.2` (4-plane, 11 pp, 38 refs `1843–2026`, 6 Worked Examples, 0-waiver TL2025 safe-PDF) | Submit `v1.10.2` Hexagon ZIP (`piece2-smallbody-crtbp-hexagon.zip`) and lock `hexagon:2612.xxxxx` |
-| **2** | **Horizon Synthesis Piece III** (`piece3-nullcone-tuft-hagedorn`) | [`papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/`](papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/) | `v0.4.0` (Python `5/5` only) | Rust Ed. 2024 + Freestanding C++20 `FENV` + Pure Lean 4.36.0 + *Music in Numbers* editorial standard + visual-TikZ `%PDF-1.4` + 2026 refs |
+| **1 (Next)** | **Horizon Synthesis Piece III** (`piece3-nullcone-tuft-hagedorn`) | [`papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/`](papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/) | `v0.4.0` (Python `5/5` only) | Rust Ed. 2024 + Freestanding C++20 `FENV` + Pure Lean 4.36.0 + *Music in Numbers* editorial standard + visual-TikZ `%PDF-1.4` + 2026 refs |
 | **3** | **Paper PC-III** (`triadic-3adic-frontier`) | [`papers/triadic_3adic_frontier/`](papers/triadic_3adic_frontier/) | `v0.8.0` (4-plane) | *Music in Numbers* editorial pass + visual-TikZ `%PDF-1.4` + 2026 refs + Hexagon Submission Card |
 | **4** | **Paper PC-IV** (`arithmetic-frontiers-closure`) | [`papers/arithmetic_frontiers_closure/`](papers/arithmetic_frontiers_closure/) | `v0.9.0` (4-plane) | *Music in Numbers* editorial pass + visual-TikZ `%PDF-1.4` + 2026 refs + Hexagon Submission Card |
 | **5** | **Paper PC-V** (`realquad-x02116-deg8`) | [`papers/realquad_x02116_deg8/`](papers/realquad_x02116_deg8/) | `v1.0.0` (4-plane) | *Music in Numbers* editorial pass + visual-TikZ `%PDF-1.4` + 2026 refs + Hexagon Submission Card |

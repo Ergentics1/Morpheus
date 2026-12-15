@@ -4,6 +4,9 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+### Locked — Horizon Synthesis Piece II (`HS-II`) Live Preprint [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569)
+- **Live Hexagon Math Preprint Lock ([`data/zenodo/paper_dois.json`](data/zenodo/paper_dois.json), [`data/zenodo/MANIFEST.sha256`](data/zenodo/MANIFEST.sha256), [`papers/horizon_synthesis/piece2_smallbody_crtbp/README.md`](papers/horizon_synthesis/piece2_smallbody_crtbp/README.md), [`MORPHEUS.md`](MORPHEUS.md), [`README.md`](README.md), [`papers/README.md`](papers/README.md), [`PROVENANCE.md`](PROVENANCE.md)):** Locked live Hexagon Math preprint [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) (`v1.10.2`, Hexagon TeX Live 2025 compiled PDF SHA-256 `654172fc16566f5d5cf178197a03362d5ba91be903a51b3f95252ff76faec053`, `8/14` canonical manuscripts live on Hexagon Math) and promoted **Horizon Synthesis Piece III** (`piece3-nullcone-tuft-hagedorn`) to Priority 1 in [`MORPHEUS.md`](MORPHEUS.md). Zero paper manuscripts, `.lean`/`.rs`/`.cpp` files, frozen baselines (`13/13`), cleanroom intakes, root verbatim MIT `LICENSE`, or registered Palomar snapshots modified (`v1.10.2` remains latest release per Rule 11).
+
 ## [1.10.2] — 2026-12-15
 
 ### Fixed & Hardened — Hexagon TeX Live 2025 Safe-PDF Zero-Waiver Floor (`I25` `\pdfinfo`+`hyperref` Dup-Key Ban, `I26` `microtype[expansion=false]`, `128/128` Sovereign Bot Fleet)
