@@ -832,7 +832,7 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
                 return False, f"{tex_rel}: missing \\title or \\begin{{abstract}}"
 
             raw_abs = "\n".join(
-                ln.split("%")[0] for ln in m_abs.group(1).splitlines() if not ln.lstrip().startswith("%")
+                re.split(r"(?<!\\)%", ln, maxsplit=1)[0] for ln in m_abs.group(1).splitlines() if not ln.lstrip().startswith("%")
             ).strip()
             raw_abs = re.sub(r"\s+", " ", raw_abs)
             web_abs = tex_prose_to_hexagon_mathjax(raw_abs)

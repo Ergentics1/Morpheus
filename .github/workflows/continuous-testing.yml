@@ -131,6 +131,8 @@ jobs:
           done
           echo "=== cargo run --release (HS-I 8 core suites) ==="
           cargo run --release --manifest-path papers/horizon_synthesis/piece1_propulsion_hardware/rust/Cargo.toml | tee /tmp/hs1_rust.out
+          echo "=== cargo run --release (HS-II 6 core suites) ==="
+          cargo run --release --manifest-path papers/horizon_synthesis/piece2_smallbody_crtbp/rust/Cargo.toml | tee /tmp/hs2_rust.out
           echo "=== cargo run --release (PC-II 11 core suites) ==="
           cargo run --release --manifest-path papers/triadic_wreath_nauru/rust/Cargo.toml
           echo "=== cargo run --release (PC-III 9 core suites) ==="
@@ -213,6 +215,7 @@ jobs:
 
           for spec in \
             "hs1:papers/horizon_synthesis/piece1_propulsion_hardware/cpp/fenv_oracle.cpp" \
+            "hs2:papers/horizon_synthesis/piece2_smallbody_crtbp/cpp/fenv_oracle.cpp" \
             "pc4:papers/arithmetic_frontiers_closure/cpp/fenv_oracle.cpp" \
             "pc5:papers/realquad_x02116_deg8/cpp/fenv_oracle.cpp" \
             "pc6:papers/triadic_open_frontiers/cpp/fenv_oracle.cpp" \
@@ -430,6 +433,7 @@ jobs:
             "papers/euler_mascheroni_frontier/lean:euler-mascheroni-lean"
             "papers/complete_deg8_nauru_closure/lean:complete-deg8-lean"
             "papers/navier_stokes_structure/lean:navier-stokes-lean"
+            "papers/horizon_synthesis/piece2_smallbody_crtbp/lean:hs2-smallbody-lean"
             "reconciliation/deg8_imprimitive_solvable_closure/lean:deg8-closure-lean"
             "papers/wp030_shape_propulsion/lean:wp030-lean"
             "papers/wp031_3d_j2_hil/lean:wp031-lean"
