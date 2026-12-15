@@ -12,8 +12,7 @@
   pdfauthor={Ergentics},
   pdfkeywords={Bennu, triaxial gravity, tether FDIR, extended-body CRTBP, Halo orbit, invariant manifolds, Touch-and-Go}
 }
-\ifdefined\pdfinfo\pdfinfo{/Producer () /Creator ()}\fi
-\usepackage{microtype}
+\usepackage[expansion=false]{microtype}
 \numberwithin{equation}{section}
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[section]
@@ -305,7 +304,7 @@ C++20 \texttt{FENV} & \texttt{cpp/fenv\_oracle.cpp} & $5/5$ outward intervals + 
 Lean~4.36.0 & \texttt{lean/HS2SmallBodyCRTBP.lean} & $12/12$ symbolic theorems & \texttt{[]}/\texttt{[propext]}/\texttt{[p,c,q]}, $0$ \texttt{sorryAx} \\
 Python~3.12 & \texttt{code/piece2\_sim.py} & $6/6$ differential oracle & \texttt{MC200} \texttt{0xaa33ca849e87e22b} \\\bottomrule
 \end{tabular}
-\caption{Four-plane zero-waiver verification architecture (cross-plane seam \texttt{xor=\allowbreak 0xc1c0b7e080be0239}, \texttt{fnv=\allowbreak 0x521cd92803274b72}; Lean~4.36.0 axioms reported literally as \texttt{[]}, \texttt{[propext]}, and \texttt{[propext, Classical.choice, Quot.sound]}).}\label{tab:planes}
+\caption{Four-plane zero-waiver verification summary across Rust, C++20, Lean~4.36.0, and Python~3.12 (seam \texttt{xor=0xc1c0b7e080be0239}, \texttt{fnv=0x521cd92803274b72}; literal Lean axioms: \texttt{[]}, \texttt{[propext]}, \texttt{[propext, Classical.choice, Quot.sound]}).}\label{tab:planes}
 \end{table}
 
 \appendix

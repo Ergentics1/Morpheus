@@ -4,6 +4,19 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+## [1.10.2] — 2026-12-15
+
+### Fixed & Hardened — Hexagon TeX Live 2025 Safe-PDF Zero-Waiver Floor (`I25` `\pdfinfo`+`hyperref` Dup-Key Ban, `I26` `microtype[expansion=false]`, `128/128` Sovereign Bot Fleet)
+- **Root-Cause Fix for Hexagon TeX Live 2025 Safe-PDF Preview Rejection ([`piece2_smallbody_crtbp.{tex,pdf}`](papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.tex), [`arxiv/piece2-smallbody-crtbp-arxiv.tar.gz`](papers/horizon_synthesis/piece2_smallbody_crtbp/arxiv/piece2-smallbody-crtbp-arxiv.tar.gz)):**
+  - Removed `\ifdefined\pdfinfo\pdfinfo{/Producer () /Creator ()}\fi` from `piece2_smallbody_crtbp.tex`, eliminating the ISO 32000-1 §7.3.7 duplicate `/Creator (x2)` PDF `/Info` dictionary key caused by combining `\pdfinfo{...}` with `hyperref` (which triggered Hexagon's safe-PDF sanitizer failure).
+  - Switched `\usepackage{microtype}` → `\usepackage[expansion=false]{microtype}`, eliminating TeX Live 2025's `pdfTeX warning (font expansion): font should be expanded before its first use`.
+  - Recompiled `11 pp` Zero-Unsafe `%PDF-1.4` (`0` duplicate PDF keys, `0` warnings / `0` overfull / `0` underfull `max=0` across `pdflatex+bibtex` & `lualatex`), rebuilt neutral `0/0` arXiv bundle, and verified deterministic `v1.10.2` Hexagon ZIP (`477,362` B, SHA-256 `e358de3c15d05983b9ef1d53af3a1c931d2d99952fc1342967eeebe50c4c6f0f`).
+- **Raised Permanent Zero-Waiver Drift & Regression Floor Across Python + Pure Rust (`128/128` Fleet Traps) ([`tests/build_hexagon_bundles.py`](tests/build_hexagon_bundles.py), [`tests/intake_bot_rust/src/main.rs`](tests/intake_bot_rust/src/main.rs), [`tests/bot_health_rust/src/main.rs`](tests/bot_health_rust/src/main.rs), [`MORPHEUS.md`](MORPHEUS.md)):**
+  - Graduated `piece2-smallbody-crtbp-hexagon.zip` **out of `LEGACY_PAPER_FORMAT_WAIVERS`** (`11 -> 10` locked legacy ceilings remaining) so Piece II is now permanently enforced at `0` waivers (`0` dup PDF keys, `0` warnings, `0` overfull/underfull).
+  - Added `pdfinfo_hyperref_collision` and `bare_microtype` hard enforcement + `2` new adversarial regression traps to `tests/build_hexagon_bundles.py` (`18/18` negative + `1/1` `anc/` + `1/1` MathJax controls PASS).
+  - Added **`I25`** (`I25_HEXAGON_PDFINFO_HYPERREF_DUP_KEY_REJECTED`) and **`I26`** (`I26_TEXLIVE2025_BARE_MICROTYPE_REJECTED`) to Pure Rust Edition 2024 `morpheus-intake-bot` (`26/26` traps `I01`–`I26`, `xor=0x02a18d1ef6670633`, `19/19` workspaces OK) and locked both into `RC8` in `morpheus-bot-health` (`9/9` engines / `6` languages / `128/128` traps `100%` TPR / `0%` FPR).
+  - Updated [`MORPHEUS.md`](MORPHEUS.md) §3 Pre-Submission Checklist, [`tests/content_integrity_audit.py`](tests/content_integrity_audit.py), [`CITATION.cff`](CITATION.cff) (`v1.10.2`), [`data/zenodo/paper_dois.json`](data/zenodo/paper_dois.json), [`SAFETY_LEDGER.md`](SAFETY_LEDGER.md), and [`PROVENANCE.md`](PROVENANCE.md).
+
 ## [1.10.1] — 2026-12-15
 
 ### Released — Horizon Synthesis Piece II (`HS-II`) Publication-Grade Editorial Elevation (2026 Literature, 6 Worked Examples, Open Frontiers) + Canonical Hexagon Submission Standard & Cleanroom Zero-Degradation Floor

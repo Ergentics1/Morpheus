@@ -6,8 +6,9 @@
 //! Additive defense-in-depth layer enforcing Rule 5 verbatim cleanroom intake preservation,
 //! full-edition anti-truncation & errata-ID preservation, Zero-Unsafe %PDF-1.4 & page-density
 //! layout hygiene, TikZ figure box-overflow & caption-width hygiene, Hexagon pdfLaTeX/MathJax
-//! abstract & no-Lean rules, scholarly lexical consistency, bibliography recency, and [OPEN]
-//! frontier citation coverage (24/24 traps I01-I24).
+//! abstract & no-Lean rules, TeX Live 2025 safe-PDF rules (`\pdfinfo`+`hyperref` dup-key ban &
+//! `microtype[expansion=false]`), scholarly lexical consistency, bibliography recency, and [OPEN]
+//! frontier citation coverage (26/26 traps I01-I26).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -573,6 +574,58 @@ fn check_no_embedded_lean_in_tex(tex: &str, label: &str) -> Vec<String> {
     errs
 }
 
+/// I25: `\pdfinfo{...}` alongside `hyperref` injects duplicate `/Creator` or `/Producer` keys
+/// into the PDF `/Info` dictionary (ISO 32000-1 §7.3.7), which Hexagon's TeX Live 2025 safe-PDF
+/// sanitizer rejects (`Hexagon could not prepare a safe preview PDF from this output`).
+fn check_pdfinfo_hyperref_collision(tex: &str, label: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    let mut has_hyperref = false;
+    let mut pdfinfo_lines: Vec<usize> = Vec::new();
+    for (idx, raw) in tex.lines().enumerate() {
+        let trimmed = raw.trim_start();
+        if trimmed.starts_with('%') {
+            continue;
+        }
+        let active = strip_tex_comment(raw);
+        if active.contains("\\usepackage") && active.contains("hyperref") {
+            has_hyperref = true;
+        }
+        if active.contains("\\pdfinfo{") || active.contains("\\pdfinfo {") {
+            pdfinfo_lines.push(idx + 1);
+        }
+    }
+    if has_hyperref {
+        for ln in pdfinfo_lines {
+            errs.push(format!(
+                "{label}:L{ln}: \\pdfinfo{{...}} combined with hyperref injects ISO 32000-1 duplicate /Creator or /Producer keys (rejected by Hexagon safe-PDF sanitizer); remove \\pdfinfo."
+            ));
+        }
+    }
+    errs
+}
+
+/// I26: Bare `\usepackage{microtype}` (without `expansion=false`) triggers TeX Live 2025
+/// `pdfTeX warning (font expansion): font should be expanded before its first use`.
+fn check_microtype_expansion_false(tex: &str, label: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    for (idx, raw) in tex.lines().enumerate() {
+        let trimmed = raw.trim_start();
+        if trimmed.starts_with('%') {
+            continue;
+        }
+        let active = strip_tex_comment(raw);
+        if active.contains("\\usepackage") && active.contains("{microtype}") {
+            if !active.contains("expansion=false") {
+                errs.push(format!(
+                    "{label}:L{}: \\usepackage{{microtype}} without [expansion=false] triggers TeX Live 2025 font-expansion warning.",
+                    idx + 1
+                ));
+            }
+        }
+    }
+    errs
+}
+
 /// I18: Narrative prose must use clean mathematical/historical lexicon without raw internal bracket tags or CI telemetry flags.
 fn check_prose_lexical_cleanliness(tex: &str, strict_compiler_flags: bool, label: &str) -> Vec<String> {
     let mut errs = Vec::new();
@@ -901,6 +954,8 @@ fn check_reconciled_tex_hexagon_ready(tex: &str, label: &str) -> Vec<String> {
     errs.extend(check_abstract_hexagon_ready(tex, label));
     errs.extend(check_hexagon_pdflatex_only(tex, label));
     errs.extend(check_no_embedded_lean_in_tex(tex, label));
+    errs.extend(check_pdfinfo_hyperref_collision(tex, label));
+    errs.extend(check_microtype_expansion_false(tex, label));
     errs
 }
 
@@ -1266,7 +1321,7 @@ fn run_self_test() -> Result<String, String> {
     let guarded_luatex = "\\ifLuaTeX\n\\usepackage{fontspec}\n\\fi\n";
     let unguarded_luatex = "\\documentclass{amsart}\n\\usepackage{fontspec}\n\\begin{document}\n";
 
-    let traps: [(&str, bool); 24] = [
+    let traps: [(&str, bool); 26] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
@@ -1394,6 +1449,18 @@ fn run_self_test() -> Result<String, String> {
             "I24_HEXAGON_EMBEDDED_LEAN_IN_TEX_REJECTED",
             !check_no_embedded_lean_in_tex("\\lstinputlisting{../lean/Core.lean}\n", "t").is_empty(),
         ),
+        (
+            "I25_HEXAGON_PDFINFO_HYPERREF_DUP_KEY_REJECTED",
+            !check_pdfinfo_hyperref_collision(
+                "\\usepackage[hidelinks]{hyperref}\n\\ifdefined\\pdfinfo\\pdfinfo{/Producer () /Creator ()}\\fi\n",
+                "t",
+            )
+            .is_empty(),
+        ),
+        (
+            "I26_TEXLIVE2025_BARE_MICROTYPE_REJECTED",
+            !check_microtype_expansion_false("\\usepackage{microtype}\n", "t").is_empty(),
+        ),
     ];
 
     let mut failed = Vec::new();
@@ -1410,7 +1477,7 @@ fn run_self_test() -> Result<String, String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     Ok(format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I24) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I26) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     ))
@@ -1543,8 +1610,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_24_traps() {
-        let msg = run_self_test().expect("all 24 intake traps must pass");
-        assert!(msg.contains("24/24 traps (I01-I24) OK"));
+    fn test_intake_bot_26_traps() {
+        let msg = run_self_test().expect("all 26 intake traps must pass");
+        assert!(msg.contains("26/26 traps (I01-I26) OK"));
     }
 }
