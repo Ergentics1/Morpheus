@@ -1,3 +1,7 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
@@ -23,8 +27,10 @@ an arbitrary `[MeasurableSpace α] (μ : Measure α) [SFinite μ]` directly on M
   `∫⁻ |T f|^(3/2) dμ ≤ ENNReal.ofReal (6 √C₁ C₂ / (√θ (1 - θ))) * ∫⁻ |f|^(3/2) dμ`,
   yielding `eLpNorm (T f) (ENNReal.ofReal (3/2)) μ ≤ ENNReal.ofReal ((36 / (θ (1 - θ)²))^(1/3) * C₁^(1/3) * C₂^(2/3)) * eLpNorm f (ENNReal.ofReal (3/2)) μ`.
 - Proves `θ = 1 / 3` uniquely minimizes `36 / (θ (1 - θ)²)` at `243` (`243^(1/3) = 3^(5/3)`),
-  giving the sound linear majorant `(2.1 C₁ + 4.2 C₂)` on `eLpNorm (T f) (3/2) μ` and refuting
-  the unsound `2 C₁ + 4 C₂` bound (`NEG-NS4`, Theorem 5.2(2), Eq. 5.1).
+  giving the sound linear majorant `(2.1 C₁ + 4.2 C₂)` on `eLpNorm (T f) (3/2) μ` and proving
+  that `2 C₁ + 4 C₂` cannot be derived from hard truncation (`NEG-NS4`, Theorem 5.2(2), Eq. 5.1;
+  see `MorpheusNS17.MarcinkiewiczSharp` for soft-truncation sharpening to exact `6 = 216^(1/3)`
+  and the explicit linear Calderón operator lower bound `(729/16)^(1/3)`).
 -/
 
 @[expose] public section
@@ -36,7 +42,7 @@ open scoped ENNReal Topology
 
 /-- Inner Layer-Cake Tonelli integral 1:
 `∫⁻ t in Ioi 0, indicator {t | t < a} (t ^ (-1/2)) = ENNReal.ofReal (2 * a ^ (1/2))` for `0 ≤ a`. -/
-private lemma lintegral_Ioi_lt_rpow_neg_half {a : ℝ} (ha : 0 ≤ a) :
+lemma lintegral_Ioi_lt_rpow_neg_half {a : ℝ} (ha : 0 ≤ a) :
     ∫⁻ t in Ioi (0 : ℝ),
       (if t < a then ENNReal.ofReal (t ^ (-(1 / 2 : ℝ))) else 0) ∂volume =
     ENNReal.ofReal (2 * a ^ (1 / 2 : ℝ)) := by
@@ -65,7 +71,7 @@ private lemma lintegral_Ioi_lt_rpow_neg_half {a : ℝ} (ha : 0 ≤ a) :
 
 /-- Inner Layer-Cake Tonelli integral 2:
 `∫⁻ t in Ioi 0, indicator {t | a ≤ t} (t ^ (-3/2)) = ENNReal.ofReal (2 * a ^ (-1/2))` for `0 < a`. -/
-private lemma lintegral_Ioi_ge_rpow_neg_three_halves {a : ℝ} (ha : 0 < a) :
+lemma lintegral_Ioi_ge_rpow_neg_three_halves {a : ℝ} (ha : 0 < a) :
     ∫⁻ t in Ioi (0 : ℝ),
       (if a ≤ t then ENNReal.ofReal (t ^ (-(3 / 2 : ℝ))) else 0) ∂volume =
     ENNReal.ofReal (2 * a ^ (-(1 / 2 : ℝ))) := by
