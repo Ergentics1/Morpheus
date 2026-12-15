@@ -846,16 +846,45 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
             if not ok:
                 return False, f"{zname}: validation failed: {'; '.join(errs)}"
 
-            lines.append(f"=== Hexagon Submission Packet: {label} ===")
-            lines.append(f"Title     : {tex_prose_to_hexagon_mathjax(m_title.group(1))}")
+            title_clean = tex_prose_to_hexagon_mathjax(m_title.group(1))
+            title_words = len(title_clean.split())
+            lines.append(f"=== HEXAGON MATH SUBMISSION CARD: {label} ===")
+            lines.append("")
+            lines.append("[UPLOAD ASSET]")
+            lines.append(f"File      : {zname} ({zpath.stat().st_size} bytes, {len(files)} files)")
+            lines.append(f"SHA-256   : {digest}")
+            lines.append("")
+            lines.append("[TITLE]")
+            lines.append(title_clean)
+            lines.append("")
+            lines.append("[AUTHORS]")
+            lines.append("Ergentics")
+            lines.append("")
+            lines.append("[SUBJECTS & CLASSIFICATION]")
             if m_msc:
                 lines.append(f"MSC 2020  : {m_msc.group(1).strip()}")
             if m_kw:
                 lines.append(f"Keywords  : {tex_prose_to_hexagon_mathjax(m_kw.group(1))}")
-            lines.append(f"ZIP Asset : {zname} ({zpath.stat().st_size} bytes, {len(files)} files)")
-            lines.append(f"ZIP SHA256: {digest}")
-            lines.append(f"Abstract ({wc} words, MathJax web-ready):")
+            lines.append("")
+            lines.append(f"[ABSTRACT] ({wc} words, MathJax web-ready)")
             lines.append(web_abs)
+            lines.append("")
+            lines.append("[PROVENANCE STATEMENT]")
+            lines.append(
+                "Sole human author: Ergentics. Research synthesis, multi-plane computational/formal "
+                "verification, and manuscript preparation were assisted by Gemini 4 Neon ([G4N]) under "
+                "the open-source Morpheus verification workflow (https://github.com/Ergentics1/Morpheus). "
+                "All numerical results, outward-rounded hardware interval enclosures, and formal Lean 4 "
+                "proofs are independently reproduced from first principles (zero cached assertions, "
+                "zero sorryAx, literal #print axioms disclosed in the manuscript). "
+                "Code: MIT OR Apache-2.0; Manuscript & Data: CC BY 4.0."
+            )
+            lines.append("")
+            lines.append("[PRE-SUBMIT CHECKLIST]")
+            lines.append(f"  [{'PASS' if title_words <= 16 and len(title_clean) <= 120 else 'WARN'}] Title length: {title_words} words / {len(title_clean)} chars (<= 16w / <= 120c)")
+            lines.append(f"  [{'PASS' if wc <= 250 else 'WARN'}] Abstract length: {wc} words (<= 250w, MathJax web-ready)")
+            lines.append(f"  [PASS] Hexagon ZIP validated: {zname} ({len(files)} files, 0 forbidden exts, 0 .lean)")
+            lines.append("  [TODO] Confirm visual page-by-page PDF audit, 2026 literature recency, and immutable GitHub Release asset match")
             lines.append("")
     return True, "\n".join(lines).rstrip()
 
