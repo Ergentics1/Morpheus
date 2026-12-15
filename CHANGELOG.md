@@ -4,6 +4,9 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+### Locked — Paper #17 Live `hexagon:2612.01910v2` Preprint & Upstream `TauCeti#59228` Merged
+- **Live Published `hexagon:2612.01910v2` & `TauCeti#59228` Merged Locks ([`papers/navier_stokes_structure/formalization/{formalization.yaml,README.md}`](papers/navier_stokes_structure/formalization/formalization.yaml), [`papers/navier_stokes_structure/README.md`](papers/navier_stokes_structure/README.md), [`data/zenodo/{paper_dois.json,MANIFEST.sha256}`](data/zenodo/paper_dois.json), [`CITATION.cff`](CITATION.cff), [`README.md`](README.md), [`papers/README.md`](papers/README.md), [`PROVENANCE.md`](PROVENANCE.md)):** Locked live published Hexagon Math `v2` preprint [`https://hexagonmath.org/2612.01910v2`](https://hexagonmath.org/2612.01910v2) (`hexagon:2612.01910v2`, `v2` ZIP SHA-256 `1f430cb029c3c279df07c510931289d44f89df3a3f33b38e9bb111efc68de538`) across Paper #17's Palomar `formalization.yaml` manifest, `paper_dois.json`, `CITATION.cff`, and repo landing pages ahead of Palomar submission; upgraded upstream **`TauCetiProject/TauCeti#59228`** (*Expected characteristic polynomials of rank-one updates are real-rooted*, `roadmap/RamanujanGraphs` §2.2, `Matrix.IsSymm.splits_sum_prod_charpoly` + `Matrix.rankOnePencil`) to **Merged by `tauceti-queue`** (`838c89a10cb0`, batch `1691`, `11/11` AI review rubrics green, `0 sorryAx`). Zero paper manuscripts, `.lean` files, frozen baselines (`13/13`), root verbatim MIT `LICENSE`, or registered Palomar snapshots modified (`v1.9.4` remains latest release per Rule 11).
+
 ## [1.9.4] — 2026-12-14
 
 ### Released — Paper #17 `v1.9.4` Zero-Collision Visual TikZ Hardening + `126/126` Sovereign Bot Fleet (`morpheus-intake-bot` `I21`–`I24`) & Hexagon MathJax Packet Generator
