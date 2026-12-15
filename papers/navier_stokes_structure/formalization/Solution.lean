@@ -1,3 +1,7 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+
 module
 
 public import MorpheusNS17
@@ -135,6 +139,22 @@ noncomputable def vorticity (u : (Fin 3 → ℝ) → (Fin 3 → ℝ)) (x : Fin 3
   let G := velGrad u x
   ![G 2 1 - G 1 2, G 0 2 - G 2 0, G 1 0 - G 0 1]
 
+/-- Fréchet divergence `∇ · f(x) = ∑ᵢ ∂ᵢ fᵢ(x)` of a 3D vector field `f`. -/
+noncomputable def divVec (f : (Fin 3 → ℝ) → (Fin 3 → ℝ)) (x : Fin 3 → ℝ) : ℝ :=
+  ∑ i : Fin 3, fderiv ℝ (fun y => f y i) x (Pi.single i 1)
+
+/-- Convective acceleration `(u · ∇) u(x) = (Du(x)) u(x)` of a 3D vector field `u`. -/
+noncomputable def convAccel (u : (Fin 3 → ℝ) → (Fin 3 → ℝ)) (x : Fin 3 → ℝ) : Fin 3 → ℝ :=
+  (velGrad u x).mulVec (u x)
+
+/-- Symmetric discrete Calderón kernel `K_a(i, j) = min(1 / (i + 1), a / (j + 1))`. -/
+noncomputable def calderonKernel (a : ℝ) (i j : ℕ) : ℝ :=
+  min (1 / (i + 1 : ℝ)) (a / (j + 1 : ℝ))
+
+/-- Explicit linear discrete Calderón operator on `(Fin N, Measure.count)`. -/
+noncomputable def calderonOp (C₁ C₂ : ℝ) (N : ℕ) (f : Fin N → ℝ) (i : Fin N) : ℝ :=
+  C₁ * ∑ j : Fin N, calderonKernel (C₂ ^ 2 / (2 * C₁ ^ 2)) i.1 j.1 * f j
+
 /-- Nonzero integer wavevectors on the 3-torus `𝕋³ = (ℝ / 2πℤ)³`. -/
 abbrev NZ3 := { k : Fin 3 → ℤ // k ≠ 0 }
 
@@ -249,44 +269,94 @@ theorem pressure_hessian_sharp_parametric_hormander (α : ℝ) (hα0 : 0 < α) (
         (2 * (3 - 3 * α + α ^ 2) / (1 - α) ^ 3) * eucNorm h / (eucNorm r₀) ^ 4) :=
   MorpheusNS17.pressure_hessian_sharp_parametric_hormander α hα0 hα1
 
-/-- 5. Continuous-time discrete 2D Euler–Arakawa ODE evolution on `(ZMod N)²`:
-for every `N ≥ 1` and every `C¹` solution `(ψ, ω)` of `dω/dt = -J_A(ψ, ω)` with
-`-Δ_h ψ = ω`, kinetic energy `E(t) ≥ 0`, enstrophy `Z(t)`, total circulation, and the
-all-time `ℓ∞` Lyapunov bound `|ω(t, p)| ≤ √(2 Z(0))` are conserved (Theorem 2.2). -/
+/-- 5. Global-in-time well-posedness and conservation of the continuous-time 2D Euler–Arakawa
+coupled ODE (`dω/dt = -J_A(ψ, ω)`, `-Δ_h ψ = ω`) on `(ZMod N)²`: for every `N ≥ 1` and every
+zero-mean initial vorticity `ω₀`, there exists a unique global `C¹` solution `(ψ, ω)` on all of
+`ℝ`, and every `C¹` coupled solution conserves `E(t) ≥ 0`, `Z(t)`, total circulation, and the
+all-time `ℓ∞` Lyapunov bound `|ω(t, p)| ≤ √(2 Z(0))` (Theorem 2.2). -/
 theorem arakawa_continuous_euler_conservation_and_lyapunov {N : ℕ} [NeZero N]
-    (ψ ψ' ω : ℝ → ZMod N × ZMod N → ℝ)
-    (hψ_deriv : ∀ t p, HasDerivAt (fun s => ψ s p) (ψ' t p) t)
-    (hω_deriv : ∀ t p, HasDerivAt (fun s => ω s p) (-arakawaJ (ψ t) (ω t) p) t)
-    (hpoisson : ∀ t p, -laplacian2D (ψ t) p = ω t p) :
-    (∀ t : ℝ, 0 ≤ discreteEnergy (ψ t) (ω t)) ∧
-    (∀ t : ℝ, discreteEnergy (ψ t) (ω t) = discreteEnergy (ψ 0) (ω 0)) ∧
-    (∀ t : ℝ, discreteEnstrophy (ω t) = discreteEnstrophy (ω 0)) ∧
-    (∀ t : ℝ, ∑ p : ZMod N × ZMod N, ω t p = ∑ p : ZMod N × ZMod N, ω 0 p) ∧
-    (∀ t : ℝ, ∀ p : ZMod N × ZMod N, |ω t p| ≤ Real.sqrt (2 * discreteEnstrophy (ω 0))) :=
-  MorpheusNS17.arakawa_continuous_euler_conservation_and_lyapunov ψ ψ' ω hψ_deriv hω_deriv hpoisson
+    (ω₀ : ZMod N × ZMod N → ℝ) (hω₀_mean : ∑ p : ZMod N × ZMod N, ω₀ p = 0) :
+    (∃ ψ ψ' ω : ℝ → ZMod N × ZMod N → ℝ,
+      ω 0 = ω₀ ∧
+      (∀ t : ℝ, ∑ p : ZMod N × ZMod N, ψ t p = 0) ∧
+      (∀ t p, -laplacian2D (ψ t) p = ω t p) ∧
+      (∀ t p, HasDerivAt (fun s => ψ s p) (ψ' t p) t) ∧
+      (∀ t p, HasDerivAt (fun s => ω s p) (-arakawaJ (ψ t) (ω t) p) t) ∧
+      (∀ t : ℝ, 0 ≤ discreteEnergy (ψ t) (ω t)) ∧
+      (∀ t : ℝ, discreteEnergy (ψ t) (ω t) = discreteEnergy (ψ 0) (ω 0)) ∧
+      (∀ t : ℝ, discreteEnstrophy (ω t) = discreteEnstrophy (ω 0)) ∧
+      (∀ t : ℝ, ∑ p : ZMod N × ZMod N, ω t p = ∑ p : ZMod N × ZMod N, ω 0 p) ∧
+      (∀ t : ℝ, ∀ p : ZMod N × ZMod N, |ω t p| ≤ Real.sqrt (2 * discreteEnstrophy (ω 0)))) ∧
+    (∀ ψ₁ ω₁ ψ₂ ω₂ : ℝ → ZMod N × ZMod N → ℝ,
+      ω₁ 0 = ω₀ → ω₂ 0 = ω₀ →
+      (∀ t p, -laplacian2D (ψ₁ t) p = ω₁ t p) →
+      (∀ t p, -laplacian2D (ψ₂ t) p = ω₂ t p) →
+      (∀ t p, HasDerivAt (fun s => ω₁ s p) (-arakawaJ (ψ₁ t) (ω₁ t) p) t) →
+      (∀ t p, HasDerivAt (fun s => ω₂ s p) (-arakawaJ (ψ₂ t) (ω₂ t) p) t) →
+      ∀ t p, ω₁ t p = ω₂ t p) ∧
+    (∀ ψ ψ' ω : ℝ → ZMod N × ZMod N → ℝ,
+      (∀ t p, HasDerivAt (fun s => ψ s p) (ψ' t p) t) →
+      (∀ t p, HasDerivAt (fun s => ω s p) (-arakawaJ (ψ t) (ω t) p) t) →
+      (∀ t p, -laplacian2D (ψ t) p = ω t p) →
+      (∀ t : ℝ, 0 ≤ discreteEnergy (ψ t) (ω t)) ∧
+      (∀ t : ℝ, discreteEnergy (ψ t) (ω t) = discreteEnergy (ψ 0) (ω 0)) ∧
+      (∀ t : ℝ, discreteEnstrophy (ω t) = discreteEnstrophy (ω 0)) ∧
+      (∀ t : ℝ, ∑ p : ZMod N × ZMod N, ω t p = ∑ p : ZMod N × ZMod N, ω 0 p) ∧
+      (∀ t : ℝ, ∀ p : ZMod N × ZMod N, |ω t p| ≤ Real.sqrt (2 * discreteEnstrophy (ω 0)))) := by
+  obtain ⟨⟨ψ, ψ', ω, h0, hψ0, hp, hψd, hωd⟩, huniq⟩ :=
+    MorpheusNS17.arakawa_continuous_ode_global_wellposed ω₀ hω₀_mean
+  have hcons := MorpheusNS17.arakawa_continuous_euler_conservation_and_lyapunov ψ ψ' ω hψd hωd hp
+  exact ⟨⟨ψ, ψ', ω, h0, hψ0, hp, hψd, hωd, hcons.1, hcons.2.1, hcons.2.2.1, hcons.2.2.2.1,
+    hcons.2.2.2.2⟩, huniq, fun ψ₁ ψ₁' ω₁ h1 h2 h3 =>
+      MorpheusNS17.arakawa_continuous_euler_conservation_and_lyapunov ψ₁ ψ₁' ω₁ h1 h2 h3⟩
 
-/-- 6. Unconditional Crank–Nicolson / implicit-midpoint 2D Euler–Arakawa conservation on `(ZMod N)²`
-for every `N ≥ 1, Δt > 0, n ∈ ℕ`, plus an explicit Forward Euler enstrophy-growth counterexample
-on `(ZMod 3)²` for every `Δt > 0` (Theorem 2.2). -/
-theorem arakawa_midpoint_crank_nicolson_conservation {N : ℕ} [NeZero N] (Δt : ℝ) (hΔt : 0 < Δt)
-    (ψ ω : ℕ → ZMod N × ZMod N → ℝ)
-    (hstep : ∀ n p,
-      (ω (n + 1) p - ω n p) / Δt =
+/-- 6. Universal `θ`-method energy/enstrophy defect trichotomy, unconditional Crank–Nicolson /
+implicit-midpoint (`θ = 1/2`) conservation on `(ZMod N)²`, and an explicit **Poisson-coupled**
+Forward Euler (`θ = 0`) growth witness on `(ZMod 3)²` strictly increasing BOTH `E` and `Z` for
+every `Δt > 0` (Theorem 2.2). -/
+theorem arakawa_midpoint_crank_nicolson_conservation {N : ℕ} [NeZero N] (Δt : ℝ) (hΔt : 0 < Δt) :
+    (∀ (θ : ℝ) (ψ₀ ω₀ ψ₁ ω₁ : ZMod N × ZMod N → ℝ),
+      (∀ p, -laplacian2D ψ₀ p = ω₀ p) →
+      (∀ p, -laplacian2D ψ₁ p = ω₁ p) →
+      (∀ p, (ω₁ p - ω₀ p) / Δt =
+        -arakawaJ (fun q => (1 - θ) * ψ₀ q + θ * ψ₁ q)
+                  (fun q => (1 - θ) * ω₀ q + θ * ω₁ q) p) →
+      let ψθ : ZMod N × ZMod N → ℝ := fun q => (1 - θ) * ψ₀ q + θ * ψ₁ q
+      let ωθ : ZMod N × ZMod N → ℝ := fun q => (1 - θ) * ω₀ q + θ * ω₁ q
+      let Jθ : ZMod N × ZMod N → ℝ := arakawaJ ψθ ωθ
+      discreteEnstrophy ω₁ - discreteEnstrophy ω₀ =
+        ((1 - 2 * θ) * Δt ^ 2 / 2) * ∑ p : ZMod N × ZMod N, (Jθ p) ^ 2 ∧
+      discreteEnergy ψ₁ ω₁ - discreteEnergy ψ₀ ω₀ =
+        (1 - 2 * θ) * discreteEnergy (fun q => ψ₁ q - ψ₀ q) (fun q => ω₁ q - ω₀ q) ∧
+      0 ≤ discreteEnergy (fun q => ψ₁ q - ψ₀ q) (fun q => ω₁ q - ω₀ q) ∧
+      (discreteEnergy (fun q => ψ₁ q - ψ₀ q) (fun q => ω₁ q - ω₀ q) = 0 ↔
+        ∀ p : ZMod N × ZMod N, Jθ p = 0)) ∧
+    (∀ ψ ω : ℕ → ZMod N × ZMod N → ℝ,
+      (∀ n p, (ω (n + 1) p - ω n p) / Δt =
         -arakawaJ (fun q => (ψ n q + ψ (n + 1) q) / 2)
-                  (fun q => (ω n q + ω (n + 1) q) / 2) p)
-    (hpoisson : ∀ n p, -laplacian2D (ψ n) p = ω n p) :
-    (∀ n : ℕ, discreteEnergy (ψ n) (ω n) = discreteEnergy (ψ 0) (ω 0)) ∧
-    (∀ n : ℕ, discreteEnstrophy (ω n) = discreteEnstrophy (ω 0)) ∧
-    (∀ n : ℕ, ∑ p : ZMod N × ZMod N, ω n p = ∑ p : ZMod N × ZMod N, ω 0 p) ∧
-    (∀ n : ℕ, ∀ p : ZMod N × ZMod N, |ω n p| ≤ Real.sqrt (2 * discreteEnstrophy (ω 0))) ∧
-    (∃ ψ₀ ω₀ : ZMod 3 × ZMod 3 → ℝ,
-      let ω₁ : ZMod 3 × ZMod 3 → ℝ := fun p => ω₀ p - Δt * arakawaJ ψ₀ ω₀ p
+                  (fun q => (ω n q + ω (n + 1) q) / 2) p) →
+      (∀ n p, -laplacian2D (ψ n) p = ω n p) →
+      (∀ n : ℕ, discreteEnergy (ψ n) (ω n) = discreteEnergy (ψ 0) (ω 0)) ∧
+      (∀ n : ℕ, discreteEnstrophy (ω n) = discreteEnstrophy (ω 0)) ∧
+      (∀ n : ℕ, ∑ p : ZMod N × ZMod N, ω n p = ∑ p : ZMod N × ZMod N, ω 0 p) ∧
+      (∀ n : ℕ, ∀ p : ZMod N × ZMod N, |ω n p| ≤ Real.sqrt (2 * discreteEnstrophy (ω 0)))) ∧
+    (∃ ψ₀ ω₀ ψ₁ ω₁ : ZMod 3 × ZMod 3 → ℝ,
+      (∀ p, -laplacian2D ψ₀ p = ω₀ p) ∧
+      (∀ p, -laplacian2D ψ₁ p = ω₁ p) ∧
+      (∀ p, ω₁ p = ω₀ p - Δt * arakawaJ ψ₀ ω₀ p) ∧
+      discreteEnergy ψ₀ ω₀ < discreteEnergy ψ₁ ω₁ ∧
       discreteEnstrophy ω₀ < discreteEnstrophy ω₁) :=
-  MorpheusNS17.arakawa_midpoint_crank_nicolson_conservation Δt hΔt ψ ω hstep hpoisson
+  ⟨fun θ ψ₀ ω₀ ψ₁ ω₁ hp0 hp1 hstep =>
+    MorpheusNS17.arakawa_theta_step_energy_enstrophy_defect Δt θ hΔt ψ₀ ω₀ ψ₁ ω₁ hp0 hp1 hstep,
+   fun ψ ω hstep hpoisson =>
+    let h := MorpheusNS17.arakawa_midpoint_crank_nicolson_conservation Δt hΔt ψ ω hstep hpoisson
+    ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩,
+   MorpheusNS17.arakawa_coupled_forward_euler_growth Δt hΔt⟩
 
-/-- 7. First-principles curved Navier-slip Weingarten theorem on an arbitrary `C²` level-set
-boundary `{φ = 0}` via `HasFDerivAt` and Schwarz symmetry (`ContDiffAt.isSymmSndFDerivAt`)
-with zero assumed matrix relations between `Gᵀ n` and `W u` (Theorem 6.1(2), Eq. 6.1). -/
+/-- 7. First-principles curved Navier-slip Weingarten theorem, bulk-to-boundary fluid-mechanical
+dissipation identities, principal curvatures, and sharp critical friction thresholds (`α ≥ κ₂`
+for Dirichlet coercivity, `α ≥ 2 κ₂` for enstrophy domination & curvature-driven vorticity
+reversal) on arbitrary `C²` level sets `{φ = 0}` (Theorem 6.1(2), Eq. 6.1). -/
 theorem curved_navier_slip_weingarten_derived
     (φ : (Fin 3 → ℝ) → ℝ) (u : (Fin 3 → ℝ) → (Fin 3 → ℝ)) (x₀ : Fin 3 → ℝ) (α : ℝ)
     (hφ : ContDiffAt ℝ 2 φ x₀) (hg₀ : grad3 φ x₀ ≠ 0)
@@ -306,11 +376,33 @@ theorem curved_navier_slip_weingarten_derived
     (lerayProj n₀).mulVec (G.transpose.mulVec n₀) = -W (u x₀) ∧
     (lerayProj n₀).mulVec ((2 • S).mulVec n₀) = (-2 : ℝ) • W (u x₀) + crossProduct ω n₀ ∧
     ((lerayProj n₀).mulVec ((2 • S).mulVec n₀) + α • u x₀ = 0 →
-      crossProduct ω n₀ = (2 : ℝ) • W (u x₀) - α • u x₀) :=
-  MorpheusNS17.curved_navier_slip_weingarten_derived φ u x₀ α hφ hg₀ hu_diff hu_tan hbdry
+      crossProduct ω n₀ = (2 : ℝ) • W (u x₀) - α • u x₀) ∧
+    dot3 (convAccel u x₀) n₀ = -dot3 (W (u x₀)) (u x₀) ∧
+    (∃ κ₁ κ₂ : ℝ, κ₁ ≤ κ₂ ∧
+      (∃ d₁ d₂ : Fin 3 → ℝ,
+        normSq3 d₁ = 1 ∧ normSq3 d₂ = 1 ∧
+        dot3 d₁ n₀ = 0 ∧ dot3 d₂ n₀ = 0 ∧ dot3 d₁ d₂ = 0 ∧
+        W d₁ = κ₁ • d₁ ∧ W d₂ = κ₂ • d₂) ∧
+      (∀ v : Fin 3 → ℝ, dot3 v n₀ = 0 →
+        κ₁ * normSq3 v ≤ dot3 (W v) v ∧ dot3 (W v) v ≤ κ₂ * normSq3 v) ∧
+      (κ₂ ≤ α → 0 ≤ α * normSq3 (u x₀) - dot3 (W (u x₀)) (u x₀)) ∧
+      (2 * κ₂ ≤ α →
+        0 ≤ α * normSq3 (u x₀) - 2 * dot3 (W (u x₀)) (u x₀) ∧
+        ((lerayProj n₀).mulVec ((2 • S).mulVec n₀) + α • u x₀ = 0 →
+          dot3 (crossProduct ω n₀) (u x₀) ≤ 0))) ∧
+    (ContDiffAt ℝ 2 u x₀ → (∀ᶠ x in nhds x₀, divVec u x = 0) →
+      divVec (convAccel u) x₀ = Matrix.trace (G * G) ∧
+      2 * frobNormSq3 S = frobNormSq3 G + divVec (convAccel u) x₀ ∧
+      2 * frobNormSq3 S = normSq3 ω + 2 * divVec (convAccel u) x₀) := by
+  have h1 := MorpheusNS17.curved_navier_slip_weingarten_derived φ u x₀ α hφ hg₀ hu_diff hu_tan hbdry
+  have h2 := MorpheusNS17.curved_navier_slip_weingarten_flux_and_thresholds φ u x₀ α hφ hg₀ hu_diff hu_tan hbdry
+  exact ⟨h1.1, h1.2.1, h1.2.2.1, h1.2.2.2.1, h1.2.2.2.2.1, h1.2.2.2.2.2, h2.1, h2.2,
+    fun hu2 hdiv => MorpheusNS17.div_free_strain_dirichlet_enstrophy_divergence u x₀ hu2 hdiv⟩
 
-/-- 8. Explicit `S² = {‖x‖² - 1 = 0}` great-circle instantiation of the curved Navier-slip
-theorem for solid-body swirl `u(x) = Ω × x` (Theorem 6.1(2), `NEG-NS3`). -/
+/-- 8. Explicit `S² = {‖x‖² - 1 = 0}` great-circle solid-body swirl instantiation (`NEG-NS3`)
+paired with universal triaxial-ellipsoid and positive-friction Korn rigidity killing the
+rigid-rotation Korn kernel on every triaxial ellipsoid (`α = 0`) and on `S²` (`α > 0`)
+(Theorem 6.1(2)). -/
 theorem sphere_weingarten_and_solid_body_swirl (x₀ Ω : Fin 3 → ℝ) (hx₀ : normSq3 x₀ = 1) :
     let φ : (Fin 3 → ℝ) → ℝ := fun x => normSq3 x - 1
     let u : (Fin 3 → ℝ) → (Fin 3 → ℝ) := fun x => crossProduct Ω x
@@ -322,13 +414,31 @@ theorem sphere_weingarten_and_solid_body_swirl (x₀ Ω : Fin 3 → ℝ) (hx₀ 
         ∀ t : ℝ, φ (γ t) = 0 ∧ dot3 (u (γ t)) (gaussNormal φ (γ t)) = 0) ∧
     strainTensor u x₀ = 0 ∧
     vorticity u x₀ = (2 : ℝ) • Ω ∧
-    crossProduct (vorticity u x₀) (gaussNormal φ x₀) = (2 : ℝ) • u x₀ :=
-  MorpheusNS17.sphere_weingarten_and_solid_body_swirl x₀ Ω hx₀
+    crossProduct (vorticity u x₀) (gaussNormal φ x₀) = (2 : ℝ) • u x₀ ∧
+    (∀ a₀ a₁ a₂ : ℝ, 0 < a₀ → 0 < a₁ → 0 < a₂ →
+      let φa : (Fin 3 → ℝ) → ℝ := fun x => a₀ * (x 0) ^ 2 + a₁ * (x 1) ^ 2 + a₂ * (x 2) ^ 2 - 1
+      ((∀ x : Fin 3 → ℝ, φa x = 0 → dot3 (u x) (grad3 φa x) = 0) ↔
+        ((a₁ - a₂) * Ω 0 = 0 ∧ (a₂ - a₀) * Ω 1 = 0 ∧ (a₀ - a₁) * Ω 2 = 0)) ∧
+      (a₀ ≠ a₁ → a₁ ≠ a₂ → a₂ ≠ a₀ →
+        (∀ x : Fin 3 → ℝ, φa x = 0 → dot3 (u x) (grad3 φa x) = 0) → Ω = 0)) ∧
+    (∀ α : ℝ, 0 < α →
+      (∀ y : Fin 3 → ℝ, normSq3 y = 1 →
+        (lerayProj y).mulVec ((2 • strainTensor u y).mulVec y) + α • u y = 0) → Ω = 0) := by
+  have h1 := MorpheusNS17.sphere_weingarten_and_solid_body_swirl x₀ Ω hx₀
+  have h2 := MorpheusNS17.triaxial_ellipsoid_korn_rigidity 1 1 1 one_pos one_pos one_pos Ω
+  exact ⟨h1.1, h1.2.1, h1.2.2.1, h1.2.2.2.1, h1.2.2.2.2.1, h1.2.2.2.2.2.1, h1.2.2.2.2.2.2,
+    fun a₀ a₁ a₂ ha₀ ha₁ ha₂ =>
+      let ht := MorpheusNS17.triaxial_ellipsoid_korn_rigidity a₀ a₁ a₂ ha₀ ha₁ ha₂ Ω
+      ⟨ht.1, ht.2.1⟩,
+    h2.2.2⟩
 
-/-- 9. Genuine operator-level Marcinkiewicz `L^{3/2}(μ)` real interpolation theorem over any
-`[MeasurableSpace α] (μ : Measure α) [SFinite μ]` directly on Mathlib4 `lintegral` and `eLpNorm`,
-with unique `θ = 1/3` optimum `243`, sharp `243^(1/3) C₁^(1/3) C₂^(2/3)` & `2.1 C₁ + 4.2 C₂`
-bounds, and `NEG-NS4` refutation (Theorem 5.2(2), Eq. 5.1). -/
+/-- 9. Two-sided operator-level Marcinkiewicz `L^{3/2}(μ)` real interpolation theorem over any
+`[SFinite μ]` on Mathlib4 `lintegral` and `eLpNorm`:
+(i) hard-truncation 1-parameter optimum `243^(1/3)` at `θ = 1/3`,
+(ii) Calderón–Peetre continuous soft-truncation improvement `6 = 216^(1/3) < 243^(1/3)` proving
+exact `2 C₁ + 4 C₂` universally, and
+(iii) constructive linear Calderón matrix operator `calderonOp C₁ C₂ N` on `(Fin N, Measure.count)`
+attaining `> ((729/16)^(1/3) - ε) C₁^(1/3) C₂^(2/3)` for every `ε > 0` (Theorem 5.2(2), Eq. 5.1). -/
 theorem marcinkiewicz_l32_operator_interpolation
     {α : Type*} [MeasurableSpace α] (μ : Measure α) [SFinite μ]
     (T : (α → ℝ) → (α → ℝ)) (C₁ C₂ : ℝ) (hC₁ : 0 < C₁) (hC₂ : 0 < C₂)
@@ -348,12 +458,37 @@ theorem marcinkiewicz_l32_operator_interpolation
     eLpNorm (T f) (ENNReal.ofReal (3 / 2 : ℝ)) μ ≤
       ENNReal.ofReal ((243 : ℝ) ^ (1 / 3 : ℝ) * C₁ ^ (1 / 3 : ℝ) * C₂ ^ (2 / 3 : ℝ)) *
         eLpNorm f (ENNReal.ofReal (3 / 2 : ℝ)) μ ∧
+    (∀ θ : ℝ, 0 < θ → θ < 1 →
+      ∫⁻ x, ENNReal.ofReal (|T f x| ^ (3 / 2 : ℝ)) ∂μ ≤
+        ENNReal.ofReal (4 * Real.sqrt 2 * Real.sqrt C₁ * C₂ / (Real.sqrt θ * (1 - θ))) *
+          ∫⁻ x, ENNReal.ofReal (|f x| ^ (3 / 2 : ℝ)) ∂μ) ∧
     eLpNorm (T f) (ENNReal.ofReal (3 / 2 : ℝ)) μ ≤
-      ENNReal.ofReal ((21 / 10 : ℝ) * C₁ + (42 / 10 : ℝ) * C₂) *
+      ENNReal.ofReal (6 * C₁ ^ (1 / 3 : ℝ) * C₂ ^ (2 / 3 : ℝ)) *
         eLpNorm f (ENNReal.ofReal (3 / 2 : ℝ)) μ ∧
-    (∃ C₁' C₂' : ℝ, 0 < C₁' ∧ 0 < C₂' ∧
-      2 * C₁' + 4 * C₂' < (243 : ℝ) ^ (1 / 3 : ℝ) * C₁' ^ (1 / 3 : ℝ) * C₂' ^ (2 / 3 : ℝ)) :=
-  MorpheusNS17.marcinkiewicz_l32_operator_interpolation μ T C₁ C₂ hC₁ hC₂ hsub hmeas hweak1 hweak2 f hf
+    eLpNorm (T f) (ENNReal.ofReal (3 / 2 : ℝ)) μ ≤
+      ENNReal.ofReal (2 * C₁ + 4 * C₂) *
+        eLpNorm f (ENNReal.ofReal (3 / 2 : ℝ)) μ ∧
+    ((6 : ℝ) < (243 : ℝ) ^ (1 / 3 : ℝ)) ∧
+    (∀ ε : ℝ, 0 < ε →
+      ∃ (N : ℕ) (g : Fin N → ℝ),
+        0 < N ∧
+        (∀ u v i, calderonOp C₁ C₂ N (u + v) i = calderonOp C₁ C₂ N u i + calderonOp C₁ C₂ N v i) ∧
+        (∀ c u i, calderonOp C₁ C₂ N (c • u) i = c * calderonOp C₁ C₂ N u i) ∧
+        (∀ u : Fin N → ℝ, ∀ t : ℝ, 0 < t →
+          Measure.count {i : Fin N | t < |calderonOp C₁ C₂ N u i|} ≤
+            ENNReal.ofReal (C₁ / t) * ∫⁻ j : Fin N, ENNReal.ofReal |u j| ∂Measure.count) ∧
+        (∀ u : Fin N → ℝ, ∀ t : ℝ, 0 < t →
+          Measure.count {i : Fin N | t < |calderonOp C₁ C₂ N u i|} ≤
+            ENNReal.ofReal ((C₂ / t) ^ 2) * ∫⁻ j : Fin N, ENNReal.ofReal ((u j) ^ 2) ∂Measure.count) ∧
+        0 < eLpNorm g (ENNReal.ofReal (3 / 2 : ℝ)) Measure.count ∧
+        eLpNorm g (ENNReal.ofReal (3 / 2 : ℝ)) Measure.count ≠ ⊤ ∧
+        ENNReal.ofReal ((((729 / 16 : ℝ) ^ (1 / 3 : ℝ)) - ε) * C₁ ^ (1 / 3 : ℝ) * C₂ ^ (2 / 3 : ℝ)) *
+          eLpNorm g (ENNReal.ofReal (3 / 2 : ℝ)) Measure.count <
+        eLpNorm (calderonOp C₁ C₂ N g) (ENNReal.ofReal (3 / 2 : ℝ)) Measure.count) := by
+  have h1 := MorpheusNS17.marcinkiewicz_l32_operator_interpolation μ T C₁ C₂ hC₁ hC₂ hsub hmeas hweak1 hweak2 f hf
+  have h2 := MorpheusNS17.marcinkiewicz_l32_soft_truncation_six μ T hsub hmeas hC₁ hC₂ hweak1 hweak2 f hf
+  exact ⟨h1.1, h1.2.1, h1.2.2.1, h2.1, h2.2.1, h2.2.2.1, h2.2.2.2,
+    fun ε hε => MorpheusNS17.marcinkiewicz_calderon_linear_lower_bound hC₁ hC₂ hε⟩
 
 /-- 10. Genuine 3D Fourier Wiener algebra `𝒳⁻¹(𝕋³)` bilinear convolution bound for the
 incompressible Navier–Stokes nonlinearity `B(u, v)` on `NZ3 → Vec3C` (Theorem 3.1). -/
@@ -370,9 +505,10 @@ theorem lei_lin_wiener_bilinear_convolution_bound
     chiNormM1 (nsBilinear u u) ≤ chiNormM1 u * chiNorm1 u :=
   MorpheusNS17.lei_lin_wiener_bilinear_convolution_bound u v hdiv_u hu1 hv1
 
-/-- 11. PDE-derived Lei–Lin global dissipation trap directly from the 3D incompressible
-Navier–Stokes Fourier ODE `u'_k = -ν ‖k‖² u_k + B(u, u)_k` at the sharp threshold
-`‖u(0)‖_{𝒳⁻¹} < ν` (Theorem 3.1, Eq. 3.2). -/
+/-- 11. PDE-derived Lei–Lin global dissipation trap and periodic-only sharp Bernoulli exponential
+decay at the full linear Stokes rate `e^{-ν t}` directly from the 3D incompressible Navier–Stokes
+Fourier ODE `u'_k = -ν ‖k‖² u_k + B(u, u)_k` on `𝕋³` at the sharp threshold `‖u(0)‖_{𝒳⁻¹} < ν`
+(Theorem 3.1, Eq. 3.2). -/
 theorem lei_lin_3d_ns_pde_global_dissipation_trap
     (ν T : ℝ) (hν : 0 < ν) (hT : 0 ≤ T)
     (u : NZ3 → ℝ → Vec3C)
@@ -388,13 +524,25 @@ theorem lei_lin_3d_ns_pde_global_dissipation_trap
     (∀ t ∈ Icc (0 : ℝ) T, chiNormM1 (fun k => u k t) ≤ chiNormM1 (fun k => u k 0)) ∧
     chiNormM1 (fun k => u k T) +
       (ν - chiNormM1 (fun k => u k 0)) * (∫ s in (0 : ℝ)..T, chiNorm1 (fun k => u k s)) ≤
-      chiNormM1 (fun k => u k 0) :=
-  MorpheusNS17.lei_lin_3d_ns_pde_global_dissipation_trap ν T hν hT u hdiv hode hsum1 hcont_m1 hint_1 hcont_B hsmall
+      chiNormM1 (fun k => u k 0) ∧
+    (∀ t ∈ Icc (0 : ℝ) T,
+      chiNormM1 (fun k => u k t) ≤
+        ν * chiNormM1 (fun k => u k 0) * Real.exp (-(ν * t)) /
+          (ν - chiNormM1 (fun k => u k 0) * (1 - Real.exp (-(ν * t))))) ∧
+    (∀ t ∈ Icc (0 : ℝ) T,
+      chiNormM1 (fun k => u k t) ≤
+        (ν / (ν - chiNormM1 (fun k => u k 0))) *
+          chiNormM1 (fun k => u k 0) * Real.exp (-(ν * t))) := by
+  have h1 := MorpheusNS17.lei_lin_3d_ns_pde_global_dissipation_trap ν T hν hT u hdiv hode hsum1
+    hcont_m1 hint_1 hcont_B hsmall
+  have h2 := MorpheusNS17.lei_lin_3d_ns_periodic_bernoulli_exponential_decay ν T hν hT u hdiv hode
+    hsum1 hcont_m1 hint_1 hcont_B hsmall
+  exact ⟨h1.1, h1.2, h2.1, h2.2⟩
 
-/-- 12. Banach-space global-in-time existence & uniqueness of divergence-free 3D incompressible
-Navier–Stokes mild solutions on `[0, T]` in the critical Lei–Lin Wiener space
-`L∞(0, T; 𝒳⁻¹(𝕋³)) ∩ L¹(0, T; 𝒳¹(𝕋³))` for every `ν > 0, T ≥ 0` and every divergence-free
-`u₀ ∈ 𝒳⁻¹(𝕋³)` with `T`-independent critical smallness `‖u₀‖_{𝒳⁻¹} < ν / 8` (Theorem 3.1). -/
+/-- 12. Banach-space global mild existence, **unconditional** global mild uniqueness across the
+entire Chemin–Lerner space `E_T` (with zero small-norm cap on competing solutions), and
+periodic-only instantaneous Gevrey-1 real-analytic smoothing (`r(t) = α ν t`) with uniform
+exponential decay `e^{-α ν t}` for 3D incompressible Navier–Stokes on `𝕋³` (Theorem 3.1). -/
 theorem lei_lin_3d_ns_global_mild_existence_uniqueness
     (ν T : ℝ) (hν : 0 < ν) (hT : 0 ≤ T)
     (u₀ : NZ3 → Vec3C)
@@ -436,13 +584,34 @@ theorem lei_lin_3d_ns_global_mild_existence_uniqueness
       Summable (fun k : NZ3 =>
         (kNorm k)⁻¹ * (⨆ t : Icc (0 : ℝ) T, ‖v k t.1‖) +
           ν * kNorm k * ∫ s in (0 : ℝ)..T, ‖v k s‖) →
-      (∑' k : NZ3,
-        ((kNorm k)⁻¹ * (⨆ t : Icc (0 : ℝ) T, ‖u k t.1‖) +
-          ν * kNorm k * ∫ s in (0 : ℝ)..T, ‖u k s‖)) < ν / 2 →
-      (∑' k : NZ3,
-        ((kNorm k)⁻¹ * (⨆ t : Icc (0 : ℝ) T, ‖v k t.1‖) +
-          ν * kNorm k * ∫ s in (0 : ℝ)..T, ‖v k s‖)) < ν / 2 →
-      ∀ k : NZ3, ∀ t ∈ Icc (0 : ℝ) T, u k t = v k t) :=
-  MorpheusNS17.lei_lin_3d_ns_global_mild_existence_uniqueness ν T hν hT u₀ hdiv₀ hu₀_sum hsmall
+      ∀ k : NZ3, ∀ t ∈ Icc (0 : ℝ) T, u k t = v k t) ∧
+    (∀ α : ℝ, 0 ≤ α → α < 1 → chiNormM1 u₀ < (1 - α) * ν / 8 →
+      let νeff : ℝ := (1 - α) * ν
+      let Rα : ℝ := (νeff / 2) * (1 - Real.sqrt (1 - 8 * chiNormM1 u₀ / νeff))
+      ∀ u : NZ3 → ℝ → Vec3C,
+        (∀ k : NZ3, ContinuousOn (u k) (Icc (0 : ℝ) T)) →
+        (∀ k : NZ3, ∀ t ∈ Icc (0 : ℝ) T, kDotC k.1 (u k t) = 0) →
+        (∀ k : NZ3, ∀ t ∈ Icc (0 : ℝ) T,
+          u k t = (Real.exp (-(ν * kSq k * t)) : ℝ) • u₀ k +
+            ∫ s in (0 : ℝ)..t, (Real.exp (-(ν * kSq k * (t - s))) : ℝ) •
+              nsBilinear (fun p => u p s) (fun p => u p s) k) →
+        Summable (fun k : NZ3 =>
+          (kNorm k)⁻¹ * (⨆ t : Icc (0 : ℝ) T, ‖u k t.1‖) +
+            ν * kNorm k * ∫ s in (0 : ℝ)..T, ‖u k s‖) →
+        Summable (fun k : NZ3 =>
+          (kNorm k)⁻¹ * (⨆ t : Icc (0 : ℝ) T, Real.exp (α * ν * t.1 * kNorm k) * ‖u k t.1‖) +
+            νeff * kNorm k * ∫ s in (0 : ℝ)..T, Real.exp (α * ν * s * kNorm k) * ‖u k s‖) ∧
+        (∑' k : NZ3,
+          ((kNorm k)⁻¹ * (⨆ t : Icc (0 : ℝ) T, Real.exp (α * ν * t.1 * kNorm k) * ‖u k t.1‖) +
+            νeff * kNorm k * ∫ s in (0 : ℝ)..T, Real.exp (α * ν * s * kNorm k) * ‖u k s‖)) ≤ Rα ∧
+        (∀ t ∈ Icc (0 : ℝ) T,
+          (∑' k : NZ3, (kNorm k)⁻¹ * (Real.exp (α * ν * t * kNorm k) * ‖u k t‖)) ≤ Rα) ∧
+        (∀ t ∈ Icc (0 : ℝ) T, chiNormM1 (fun k => u k t) ≤ Rα * Real.exp (-(α * ν * t)))) := by
+  have h1 := MorpheusNS17.lei_lin_3d_ns_global_mild_existence_uniqueness ν T hν hT u₀ hdiv₀ hu₀_sum hsmall
+  exact ⟨h1.1, h1.2.1, h1.2.2.1,
+    fun u v hcu hcv hdu hdv hmu hmv hsu hsv =>
+      MorpheusNS17.lei_lin_3d_ns_unconditional_mild_uniqueness ν T hν hT u₀ u v hcu hcv hdu hdv hmu hmv hsu hsv,
+    fun α hα0 hα1 hsm u hcu hdu hmu hsu =>
+      MorpheusNS17.lei_lin_3d_ns_periodic_gevrey_analytic_smoothing ν T α hν hT hα0 hα1 u₀ hdiv₀ hu₀_sum hsm u hcu hdu hmu hsu⟩
 
 end MorpheusNS17Challenge

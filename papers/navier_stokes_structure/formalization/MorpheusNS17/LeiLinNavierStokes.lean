@@ -1,3 +1,7 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -32,7 +36,7 @@ section DuhamelAndFixedPoint
 for every mode `k : NZ3`, the Fourier convolution series `s ↦ ∑' p, nsConvTerm (u s) (v s) k p`
 is Bochner integrable on `Icc 0 T` with `2 * |k|⁻¹ * ∫₀ᵀ ‖B(u(s), v(s))_k‖ ds ≤ ν⁻¹ ∑'_{p+q=k} ‖u p‖ ‖v q‖`,
 and `p ↦ ‖nsConvTerm (u s) (v s) k p‖` is summable for almost every `s ∈ Icc 0 T`. -/
-private lemma nsBilinear_integrable_and_bound {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
+lemma nsBilinear_integrable_and_bound {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
     (u v : lp (ModeSpace ν T hν hT) 1)
     (hdiv : ∀ p : NZ3, ∀ t : Icc (0 : ℝ) T, kDotC p.1 ((u p).toBCF t) = 0) (k : NZ3) :
     (∀ᵐ s ∂volume.restrict (Icc (0 : ℝ) T),
@@ -184,7 +188,7 @@ private lemma nsBilinear_integrable_and_bound {ν T : ℝ} {hν : 0 < ν} {hT : 
   exact ⟨hae_sum, hB_int, hfinal⟩
 
 /-- Continuous `ℝ`-linear functional `w ↦ kDotC k w` for commuting `k ·` across Bochner integrals. -/
-private noncomputable def kDotCLM (k : Fin 3 → ℤ) : Vec3C →L[ℝ] ℂ :=
+noncomputable def kDotCLM (k : Fin 3 → ℤ) : Vec3C →L[ℝ] ℂ :=
   LinearMap.mkContinuous
     { toFun := kDotC k
       map_add' := kDotC_add k
@@ -195,14 +199,14 @@ private noncomputable def kDotCLM (k : Fin 3 → ℤ) : Vec3C →L[ℝ] ℂ :=
       · subst hk; simp [kDotC]
       · exact norm_kDotC_le ⟨k, hk⟩ w)
 
-private lemma kDotCLM_apply (k : Fin 3 → ℤ) (w : Vec3C) : kDotCLM k w = kDotC k w := rfl
+lemma kDotCLM_apply (k : Fin 3 → ℤ) (w : Vec3C) : kDotCLM k w = kDotC k w := rfl
 
 /-- Raw Duhamel mode trajectory `t ↦ ∫ s in 0..t, exp(-ν ‖k‖² (t - s)) • B(u(s), v(s))_k`. -/
-private noncomputable def duhamelFun {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
+noncomputable def duhamelFun {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
     (u v : lp (ModeSpace ν T hν hT) 1) (k : NZ3) (t : ℝ) : Vec3C :=
   ∫ s in (0 : ℝ)..t, (Real.exp (-(ν * kSq k * (t - s))) : ℝ) • nsBilinear (evalAt u s) (evalAt v s) k
 
-private lemma duhamelFun_continuousOn {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
+lemma duhamelFun_continuousOn {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
     (u v : lp (ModeSpace ν T hν hT) 1)
     (hdiv : ∀ p : NZ3, ∀ t : Icc (0 : ℝ) T, kDotC p.1 ((u p).toBCF t) = 0) (k : NZ3) :
     ContinuousOn (duhamelFun u v k) (Icc (0 : ℝ) T) := by
@@ -234,7 +238,7 @@ private lemma duhamelFun_continuousOn {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
       (norm_nonneg (nsBilinear (evalAt u s) (evalAt v s) k))
   exact hexp_c.smul (by simpa [uIcc_of_le hT] using intervalIntegral.continuousOn_primitive_interval hint_eB)
 
-private lemma duhamelFun_divFree {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
+lemma duhamelFun_divFree {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
     (u v : lp (ModeSpace ν T hν hT) 1)
     (hdiv : ∀ p : NZ3, ∀ t : Icc (0 : ℝ) T, kDotC p.1 ((u p).toBCF t) = 0)
     (k : NZ3) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) T) :
@@ -267,7 +271,7 @@ private lemma duhamelFun_divFree {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
     rw [kDotC_smul, kDotC_lerayProjC, mul_zero, mul_zero]
   simp [hzero]
 
-private noncomputable def duhamelMode {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
+noncomputable def duhamelMode {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
     (u v : lp (ModeSpace ν T hν hT) 1)
     (hdiv : ∀ p : NZ3, ∀ t : Icc (0 : ℝ) T, kDotC p.1 ((u p).toBCF t) = 0) (k : NZ3) :
     ModeSpace ν T hν hT k :=
@@ -275,7 +279,7 @@ private noncomputable def duhamelMode {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
     ⟨fun t : Icc (0 : ℝ) T => duhamelFun u v k t.1,
      (duhamelFun_continuousOn u v hdiv k).comp_continuous continuous_subtype_val (fun t => t.2)⟩⟩
 
-private lemma duhamelMode_norm_le {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
+lemma duhamelMode_norm_le {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
     (u v : lp (ModeSpace ν T hν hT) 1)
     (hdiv : ∀ p : NZ3, ∀ t : Icc (0 : ℝ) T, kDotC p.1 ((u p).toBCF t) = 0) (k : NZ3) :
     ‖duhamelMode u v hdiv k‖ ≤
@@ -368,7 +372,7 @@ private lemma duhamelMode_norm_le {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
     linarith
   linarith
 
-private noncomputable def duhamelOp {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
+noncomputable def duhamelOp {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
     (u v : lp (ModeSpace ν T hν hT) 1)
     (hdiv : ∀ p : NZ3, ∀ t : Icc (0 : ℝ) T, kDotC p.1 ((u p).toBCF t) = 0) :
     lp (ModeSpace ν T hν hT) 1 :=
@@ -381,7 +385,7 @@ private noncomputable def duhamelOp {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
     exact Summable.of_nonneg_of_le (fun k => norm_nonneg _)
       (duhamelMode_norm_le u v hdiv) (hconv.2.1.mul_left ν⁻¹)⟩
 
-private lemma norm_duhamelOp_le {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
+lemma norm_duhamelOp_le {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
     (u v : lp (ModeSpace ν T hν hT) 1)
     (hdiv : ∀ p : NZ3, ∀ t : Icc (0 : ℝ) T, kDotC p.1 ((u p).toBCF t) = 0) :
     ‖duhamelOp u v hdiv‖ ≤ ν⁻¹ * ‖u‖ * ‖v‖ := by
@@ -400,7 +404,7 @@ private lemma norm_duhamelOp_le {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
 
 /-- Bilinear difference identity `𝒟(u, u) - 𝒟(v, v) = 𝒟(u - v, u) + 𝒟(v, u - v)` for
 divergence-free `u, v ∈ lp (ModeSpace ν T hν hT) 1`. -/
-private lemma duhamelOp_sub_self {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
+lemma duhamelOp_sub_self {ν T : ℝ} {hν : 0 < ν} {hT : 0 ≤ T}
     (u v : lp (ModeSpace ν T hν hT) 1)
     (hdiv_u : ∀ p : NZ3, ∀ t : Icc (0 : ℝ) T, kDotC p.1 ((u p).toBCF t) = 0)
     (hdiv_v : ∀ p : NZ3, ∀ t : Icc (0 : ℝ) T, kDotC p.1 ((v p).toBCF t) = 0)
