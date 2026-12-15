@@ -81,6 +81,7 @@ HEXAGON_FORBIDDEN_EXTS: Set[str] = {
     ".tar",
     ".zip",
     ".svg",
+    ".lean",
 }
 
 MAX_ZIP_BYTES = 100 * 1024 * 1024
@@ -720,6 +721,7 @@ def run_self_test() -> Tuple[bool, str]:
             ("fragile xurl/\\nolinkurl rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\usepackage{xurl}\\begin{document}\\nolinkurl{a/b}\\bibliography{references}\\end{document}\n"}, b""),
             ("strict PDF-1.5 /ObjStm figure rejected", {**base_files, "figures/fig1.pdf": b"%PDF-1.5\n1 0 obj<</Type/ObjStm>>endobj\n"}, b""),
             ("ISO 32000-1 duplicate PDF dict key rejected", {**base_files, "figures/fig1.pdf": b"%PDF-1.4\n1 0 obj<</Producer () /Creator () /Producer ()>>endobj\n"}, b""),
+            ("Hexagon forbids .lean formalization code in ZIP/anc", {**base_files, "anc/Core.lean": b"theorem t : True := trivial\n"}, b""),
         ]
         for idx, (desc, payload_map, extra_bytes) in enumerate(neg_cases):
             nz = tdir / f"neg_{idx}.zip"
@@ -746,12 +748,116 @@ def run_self_test() -> Tuple[bool, str]:
         if not ok:
             return False, f"Positive anc/ control failed unexpectedly: {errs}"
 
+        # MathJax web-abstract conversion control: accents & dashes clean, $...$ math untouched
+        sample_abs = r"Bourgain--Pavlovi\'c and H\"ormander (1822--2026) in Lean~4 on $\chi^{-1}(\mathbb{T}^3)$."
+        conv = tex_prose_to_hexagon_mathjax(sample_abs)
+        if conv != r"Bourgain–Pavlović and Hörmander (1822–2026) in Lean 4 on $\chi^{-1}(\mathbb{T}^3)$.":
+            return False, f"MathJax web-abstract conversion mismatch: {conv!r}"
+
     return (
         True,
         f"{len(res_a)}/{len(CANONICAL_PAPERS)} Hexagon ZIPs built & verified (bit-exact deterministic, "
-        f"0 .bbl, 0 .svg, 0 active PDF objects, 0 dup PDF keys, 0-waiver HS-I + {len(LEGACY_PAPER_FORMAT_WAIVERS)} locked legacy ceilings, "
-        f"{len(neg_cases)}/{len(neg_cases)} negative + 1/1 anc/ controls PASS)",
+        f"0 .bbl, 0 .svg, 0 .lean, 0 active PDF objects, 0 dup PDF keys, 0-waiver HS-I + {len(LEGACY_PAPER_FORMAT_WAIVERS)} locked legacy ceilings, "
+        f"{len(neg_cases)}/{len(neg_cases)} negative + 1/1 anc/ + 1/1 MathJax controls PASS)",
     )
+
+
+_TEX_PROSE_REPLACEMENTS: Tuple[Tuple[str, str], ...] = (
+    (r"\'a", "á"),
+    (r"\'c", "ć"),
+    (r"\'e", "é"),
+    (r"\'i", "í"),
+    (r"\'o", "ó"),
+    (r"\'u", "ú"),
+    (r"\'A", "Á"),
+    (r"\'C", "Ć"),
+    (r"\'E", "É"),
+    (r"\`a", "à"),
+    (r"\`e", "è"),
+    (r"\"a", "ä"),
+    (r"\"o", "ö"),
+    (r"\"u", "ü"),
+    (r"\"A", "Ä"),
+    (r"\"O", "Ö"),
+    (r"\"U", "Ü"),
+    (r"\v{S}", "Š"),
+    (r"\v{s}", "š"),
+    (r"\v{c}", "č"),
+    (r"\v{C}", "Č"),
+    (r"\r{u}", "ů"),
+    (r"\c{c}", "ç"),
+    ("---", "—"),
+    ("--", "–"),
+    ("~", " "),
+    (r"\ ", " "),
+)
+
+
+def tex_prose_to_hexagon_mathjax(text: str) -> str:
+    """Convert pure-ASCII TeX text escapes to clean Unicode while preserving $...$ MathJax untouched."""
+    parts = re.split(r"(\$\$[\s\S]*?\$\$|\$[^$]*\$)", text)
+    out: List[str] = []
+    for idx, seg in enumerate(parts):
+        if idx % 2 == 1:
+            out.append(seg)
+            continue
+        s = seg
+        for src, dst in _TEX_PROSE_REPLACEMENTS:
+            s = s.replace(src, dst)
+        s = re.sub(r"\\(?:emph|textbf|textrm)\{([^{}]+)\}", r"\1", s)
+        out.append(s)
+    return re.sub(r"[ \t]+", " ", "".join(out)).strip()
+
+
+def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
+    """Emit a paste-ready Hexagon Math submission packet (MathJax web abstract + metadata + ZIP SHA-256)."""
+    matches = []
+    for label, tex_rel, bib_rel, tar_rel in CANONICAL_PAPERS:
+        zname = hexagon_zip_name_from_tar(tar_rel)
+        if slug_filter in zname or slug_filter in tex_rel:
+            matches.append((label, tex_rel, bib_rel, tar_rel, zname))
+    if not matches:
+        return False, f"No canonical paper matched slug '{slug_filter}'"
+
+    lines: List[str] = []
+    with tempfile.TemporaryDirectory(prefix="morpheus_hex_packet_") as td:
+        tdir = pathlib.Path(td)
+        for label, tex_rel, bib_rel, tar_rel, zname in matches:
+            tex_text = (ROOT / tex_rel).read_text(encoding="utf-8")
+            m_title = re.search(r"\\title(?:\[[^\]]*\])?\{([^{}]+)\}", tex_text)
+            m_abs = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex_text, re.S)
+            m_msc = re.search(r"\\subjclass\[2020\]\{([^{}]+)\}", tex_text)
+            m_kw = re.search(r"\\keywords\{([^{}]+)\}", tex_text)
+            if not (m_title and m_abs):
+                return False, f"{tex_rel}: missing \\title or \\begin{{abstract}}"
+
+            raw_abs = "\n".join(
+                ln.split("%")[0] for ln in m_abs.group(1).splitlines() if not ln.lstrip().startswith("%")
+            ).strip()
+            raw_abs = re.sub(r"\s+", " ", raw_abs)
+            web_abs = tex_prose_to_hexagon_mathjax(raw_abs)
+            wc = len(web_abs.split())
+
+            zpath = tdir / zname
+            files = collect_hexagon_sources(tex_rel, bib_rel, tar_rel)
+            write_deterministic_zip(zpath, files)
+            digest = hashlib.sha256(zpath.read_bytes()).hexdigest()
+            ok, errs = validate_hexagon_zip(zpath)
+            if not ok:
+                return False, f"{zname}: validation failed: {'; '.join(errs)}"
+
+            lines.append(f"=== Hexagon Submission Packet: {label} ===")
+            lines.append(f"Title     : {tex_prose_to_hexagon_mathjax(m_title.group(1))}")
+            if m_msc:
+                lines.append(f"MSC 2020  : {m_msc.group(1).strip()}")
+            if m_kw:
+                lines.append(f"Keywords  : {tex_prose_to_hexagon_mathjax(m_kw.group(1))}")
+            lines.append(f"ZIP Asset : {zname} ({zpath.stat().st_size} bytes, {len(files)} files)")
+            lines.append(f"ZIP SHA256: {digest}")
+            lines.append(f"Abstract ({wc} words, MathJax web-ready):")
+            lines.append(web_abs)
+            lines.append("")
+    return True, "\n".join(lines).rstrip()
 
 
 def run_compile_check() -> Tuple[bool, str]:
@@ -867,6 +973,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--self-test", action="store_true", help="Run deterministic build & adversarial validator self-test")
     ap.add_argument("--compile-check", action="store_true", help="Compile all extracted Hexagon ZIPs via pdflatex+bibtex")
     ap.add_argument("--diagnose", nargs="?", const="all", default=None, help="Run PDF/SVG/multi-engine LaTeX diagnostics for 'all' or a slug substring")
+    ap.add_argument("--hexagon-packet", default=None, help="Print MathJax web-ready Hexagon submission packet for a slug substring")
     args = ap.parse_args(argv)
 
     if args.self_test:
@@ -887,12 +994,24 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if not ok:
             return 1
 
+    if args.hexagon_packet is not None:
+        ok, packet = generate_hexagon_packet(args.hexagon_packet)
+        print(packet)
+        if not ok:
+            return 1
+
     if args.out_dir is not None:
         built = build_all_hexagon_zips(args.out_dir, verify=args.verify)
         for label, zpath, digest in built:
             print(f"[PASS] {zpath.name} ({zpath.stat().st_size} bytes, sha256={digest[:16]}...) — {label}")
 
-    if not (args.self_test or args.compile_check or args.diagnose is not None or args.out_dir is not None):
+    if not (
+        args.self_test
+        or args.compile_check
+        or args.diagnose is not None
+        or args.hexagon_packet is not None
+        or args.out_dir is not None
+    ):
         ap.print_help()
         return 2
     return 0

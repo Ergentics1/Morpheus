@@ -5,8 +5,9 @@
 //!
 //! Additive defense-in-depth layer enforcing Rule 5 verbatim cleanroom intake preservation,
 //! full-edition anti-truncation & errata-ID preservation, Zero-Unsafe %PDF-1.4 & page-density
-//! layout hygiene, scholarly lexical consistency, bibliography recency, and [OPEN] frontier
-//! citation coverage (20/20 traps I01-I20).
+//! layout hygiene, TikZ figure box-overflow & caption-width hygiene, Hexagon pdfLaTeX/MathJax
+//! abstract & no-Lean rules, scholarly lexical consistency, bibliography recency, and [OPEN]
+//! frontier citation coverage (24/24 traps I01-I24).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -328,6 +329,246 @@ fn check_abstract_editorial_hygiene(tex: &str, label: &str) -> Vec<String> {
         errs.push(format!(
             "{label}: scholarly abstract contains raw hexadecimal seed/hash literal (`0x...`); move reproducibility telemetry to Appendix."
         ));
+    }
+    errs
+}
+
+/// I21: Standalone TikZ figures must enforce %PDF-1.4, avoid hardcoded rounded-corner
+/// `\draw ... rectangle` text cards (silent overflow without LaTeX warnings), and constrain
+/// wide multi-line caption nodes with `text width=` or styled `draw=` borders.
+fn check_tikz_figure_hygiene(tikz: &str, label: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    if !tikz.contains("\\begin{tikzpicture}") {
+        return errs;
+    }
+    if !tikz.contains("\\pdfminorversion=4") || !tikz.contains("\\pdfobjcompresslevel=0") {
+        errs.push(format!(
+            "{label}: standalone TikZ figure missing \\pdfminorversion=4 and \\pdfobjcompresslevel=0 (%PDF-1.4 floor)."
+        ));
+    }
+
+    let mut active_lines: Vec<String> = Vec::new();
+    for (idx, raw) in tikz.lines().enumerate() {
+        let trimmed = raw.trim_start();
+        if trimmed.starts_with('%') {
+            continue;
+        }
+        let active = strip_tex_comment(raw);
+        active_lines.push(active.to_string());
+        if active.contains("\\draw[")
+            && active.contains("rounded corners")
+            && active.contains("rectangle")
+        {
+            errs.push(format!(
+                "{label}:L{}: hardcoded \\draw[...rounded corners...] rectangle risks silent TikZ text overflow (use styled \\node[draw=..., rounded corners=..., inner sep=..., text width=...] or fit).",
+                idx + 1
+            ));
+        }
+    }
+
+    let joined = active_lines.join("\n");
+    let mut rest = joined.as_str();
+    while let Some(pos) = rest.find("\\node[") {
+        let after = &rest[pos + 6..];
+        let Some(stmt_end) = after.find(';') else {
+            break;
+        };
+        let stmt = &after[..stmt_end];
+        if let Some(opt_end) = stmt.find(']') {
+            let opts = &stmt[..opt_end];
+            let tail = &stmt[opt_end + 1..];
+            if opts.contains("align=")
+                && !opts.contains("text width")
+                && !opts.contains("draw")
+                && !opts.contains("fit=")
+            {
+                if let Some(body_open) = tail.find('{') {
+                    let body = &tail[body_open + 1..];
+                    if body.contains("\\\\") {
+                        let max_seg = body
+                            .split("\\\\")
+                            .map(|seg| seg.trim().chars().count())
+                            .max()
+                            .unwrap_or(0);
+                        if max_seg >= 52 {
+                            errs.push(format!(
+                                "{label}: unconstrained multi-line TikZ \\node ({max_seg} chars >= 52) lacks `text width=` or `draw=` (risks adjacent bracket/label collision)."
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        rest = &after[stmt_end + 1..];
+    }
+    errs
+}
+
+fn extract_preamble_custom_macros(tex: &str) -> Vec<String> {
+    let preamble = tex.split("\\begin{document}").next().unwrap_or("");
+    let mut macros = BTreeSet::new();
+    let prefixes = [
+        "\\newcommand*",
+        "\\newcommand",
+        "\\renewcommand*",
+        "\\renewcommand",
+        "\\DeclareMathOperator*",
+        "\\DeclareMathOperator",
+    ];
+    for raw in preamble.lines() {
+        let trimmed = raw.trim_start();
+        if trimmed.starts_with('%') {
+            continue;
+        }
+        let active = strip_tex_comment(raw);
+        for pref in prefixes {
+            let mut scan = active;
+            while let Some(p) = scan.find(pref) {
+                let mut tail = scan[p + pref.len()..].trim_start();
+                if let Some(stripped) = tail.strip_prefix('{') {
+                    tail = stripped.trim_start();
+                }
+                if tail.starts_with('\\') {
+                    let bytes = tail.as_bytes();
+                    let mut k = 1usize;
+                    while k < bytes.len() && bytes[k].is_ascii_alphabetic() {
+                        k += 1;
+                    }
+                    if k > 1 {
+                        macros.insert(tail[..k].to_string());
+                    }
+                }
+                scan = &scan[p + pref.len()..];
+            }
+        }
+    }
+    macros.into_iter().collect()
+}
+
+/// I22: POLICY.md §5.7 & Hexagon abstract web-form rules — word count <= 250 and zero
+/// custom preamble macros inside `\begin{abstract}...\end{abstract}` (Hexagon MathJax has
+/// no access to macros defined in the .tex preamble).
+fn check_abstract_hexagon_ready(tex: &str, label: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    let Some(start) = tex.find("\\begin{abstract}") else {
+        return errs;
+    };
+    let rest = &tex[start + "\\begin{abstract}".len()..];
+    let Some(end) = rest.find("\\end{abstract}") else {
+        return errs;
+    };
+    let mut clean_lines = Vec::new();
+    for raw in rest[..end].lines() {
+        let t = raw.trim_start();
+        if !t.starts_with('%') {
+            clean_lines.push(strip_tex_comment(raw));
+        }
+    }
+    let abstract_body = clean_lines.join("\n");
+    let word_count = abstract_body.split_whitespace().count();
+    if word_count > 250 {
+        errs.push(format!(
+            "{label}: abstract has {word_count} words > 250 ceiling (POLICY.md §5.7)."
+        ));
+    }
+    for mc in extract_preamble_custom_macros(tex) {
+        if contains_tex_cmd(&abstract_body, &mc) {
+            errs.push(format!(
+                "{label}: abstract invokes custom preamble macro `{mc}` (Hexagon MathJax abstract does not load TeX preamble macros; expand inline)."
+            ));
+        }
+    }
+    errs
+}
+
+/// I23: Hexagon Math accepts pdfLaTeX sources only; reject unguarded LuaLaTeX/XeLaTeX
+/// fontspec/luacode/directlua primitives outside `\ifLuaTeX`/`\ifXeTeX` engine branches.
+fn check_hexagon_pdflatex_only(tex: &str, label: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    let luatex_tokens = [
+        "\\usepackage{fontspec}",
+        "\\usepackage{luacode}",
+        "\\usepackage{unicode-math}",
+        "\\directlua",
+        "\\setmainfont",
+        "\\setsansfont",
+        "\\setmonofont",
+    ];
+    let mut guard_depth = 0usize;
+    let mut in_pdf_else = false;
+    let mut pdf_if_depth = 0usize;
+    for (idx, raw) in tex.lines().enumerate() {
+        let trimmed = raw.trim_start();
+        if trimmed.starts_with('%') {
+            continue;
+        }
+        let active = strip_tex_comment(raw);
+        if contains_tex_cmd(active, "\\ifLuaTeX") || contains_tex_cmd(active, "\\ifXeTeX") {
+            guard_depth += 1;
+        } else if contains_tex_cmd(active, "\\ifPDFTeX") {
+            pdf_if_depth += 1;
+        }
+        if contains_tex_cmd(active, "\\else") && pdf_if_depth > 0 {
+            in_pdf_else = true;
+        }
+        let guarded = guard_depth > 0 || in_pdf_else;
+        let is_directlua_probe = active.contains("\\ifdefined\\directlua");
+        if !guarded {
+            for tok in luatex_tokens {
+                if tok == "\\directlua" && is_directlua_probe && !active.contains("\\directlua{") {
+                    continue;
+                }
+                if active.contains(tok) {
+                    errs.push(format!(
+                        "{label}:L{}: unguarded LuaTeX/XeTeX directive `{tok}` forbidden (Hexagon accepts pdfLaTeX sources only).",
+                        idx + 1
+                    ));
+                }
+            }
+        }
+        if contains_tex_cmd(active, "\\fi") {
+            if guard_depth > 0 {
+                guard_depth -= 1;
+            } else if pdf_if_depth > 0 {
+                pdf_if_depth -= 1;
+                if pdf_if_depth == 0 {
+                    in_pdf_else = false;
+                }
+            }
+        }
+    }
+    errs
+}
+
+/// I24: Hexagon rejects formalization code (`.lean`) embedded in TeX source submissions
+/// (formalizations must be linked externally to an allowlisted host).
+fn check_no_embedded_lean_in_tex(tex: &str, label: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    let cmds = ["\\input{", "\\include{", "\\lstinputlisting", "\\verbatiminput{"];
+    for (idx, raw) in tex.lines().enumerate() {
+        let trimmed = raw.trim_start();
+        if trimmed.starts_with('%') {
+            continue;
+        }
+        let active = strip_tex_comment(raw);
+        let lower = active.to_ascii_lowercase();
+        for cmd in cmds {
+            if let Some(pos) = lower.find(cmd) {
+                let tail = &lower[pos + cmd.len()..];
+                if let Some(brace_open) = if cmd.ends_with('{') { Some(0) } else { tail.find('{').map(|k| k + 1) } {
+                    let inner = &tail[brace_open..];
+                    if let Some(close) = inner.find('}') {
+                        let path = inner[..close].trim();
+                        if path.ends_with(".lean") {
+                            errs.push(format!(
+                                "{label}:L{}: TeX source embeds Lean formalization file `{path}` (Hexagon forbids Lean code in TeX submissions; link via Formalization section).",
+                                idx + 1
+                            ));
+                        }
+                    }
+                }
+            }
+        }
     }
     errs
 }
@@ -657,6 +898,9 @@ fn check_reconciled_tex_hexagon_ready(tex: &str, label: &str) -> Vec<String> {
         errs.push(format!("{label}: forbidden xurl/\\nolinkurl macro in zero-unsafe .tex."));
     }
     errs.extend(check_abstract_editorial_hygiene(tex, label));
+    errs.extend(check_abstract_hexagon_ready(tex, label));
+    errs.extend(check_hexagon_pdflatex_only(tex, label));
+    errs.extend(check_no_embedded_lean_in_tex(tex, label));
     errs
 }
 
@@ -811,6 +1055,28 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
     for pf in &pdf_files {
         if let Ok(pdf_bytes) = fs::read(pf) {
             errs.extend(check_pdf_page_density(&pdf_bytes, is_zero_objstm_edition, &rel));
+        }
+    }
+
+    let fig_dir = paper_sub.join("figures");
+    let mut fig_texs = Vec::new();
+    if let Ok(rd) = fs::read_dir(&fig_dir) {
+        for e in rd.flatten() {
+            let p = e.path();
+            if p.is_file() && p.extension().and_then(|s| s.to_str()) == Some("tex") {
+                fig_texs.push(p);
+            }
+        }
+    }
+    fig_texs.sort();
+    for ft in &fig_texs {
+        if let Ok(tikz_text) = fs::read_to_string(ft) {
+            let flabel = ft
+                .strip_prefix(root)
+                .unwrap_or(ft)
+                .to_string_lossy()
+                .replace('\\', "/");
+            errs.extend(check_tikz_figure_hygiene(&tikz_text, &flabel));
         }
     }
 
@@ -977,13 +1243,38 @@ fn run_self_test() -> Result<String, String> {
     let blank_interior_pdf = build_synthetic_pdf(&[4200, 436, 2600]);
     let sparse_final_pdf = build_synthetic_pdf(&[4200, 3950, 736]);
 
-    let traps: [(&str, bool); 20] = [
+    let good_tikz = "\\pdfminorversion=4\n\\pdfobjcompresslevel=0\n\
+                     \\begin{tikzpicture}\n\
+                     \\node[draw=blue!50!black, fill=gray!8, rounded corners=3pt, inner sep=5pt, align=center, text width=6cm] at (0,0) {Clean\\\\Box};\n\
+                     \\draw[fill=green!50!black!65, draw=green!40!black] (0,0) rectangle (1,2);\n\
+                     \\end{tikzpicture}\n";
+    let bad_tikz_rect = "\\pdfminorversion=4\n\\pdfobjcompresslevel=0\n\
+                         \\begin{tikzpicture}\n\
+                         \\draw[fill=blue!4, draw=blue!45!black, rounded corners=2pt] (0,0) rectangle (1.3,1.1);\n\
+                         \\node[align=center] at (0.65,0.55) {Overflowing Box};\n\
+                         \\end{tikzpicture}\n";
+    let bad_tikz_caption = "\\pdfminorversion=4\n\\pdfobjcompresslevel=0\n\
+                            \\begin{tikzpicture}\n\
+                            \\node[below, align=center, text=blue!55!black] at (7,1.9) {\\textbf{Header}\\\\CKN, ESS, Lei--Lin/Koch--Tataru, Aczel MLTT (nsA213) and Bounded Collection (nsA232)};\n\
+                            \\end{tikzpicture}\n";
+    let over_250_words = format!(
+        "\\begin{{abstract}}\n{}\n\\end{{abstract}}\n",
+        (0..260).map(|_| "word").collect::<Vec<_>>().join(" ")
+    );
+    let custom_macro_abs = "\\newcommand{\\RR}{\\mathbb{R}}\n\\begin{document}\n\
+                            \\begin{abstract}\nWe work on $\\RR^3$.\n\\end{abstract}\n";
+    let guarded_luatex = "\\ifLuaTeX\n\\usepackage{fontspec}\n\\fi\n";
+    let unguarded_luatex = "\\documentclass{amsart}\n\\usepackage{fontspec}\n\\begin{document}\n";
+
+    let traps: [(&str, bool); 24] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
                 && check_reconciled_tex_hexagon_ready(good_tex, "t").is_empty()
                 && check_bib_recency(&good_bib, "t").is_empty()
-                && check_pdf_page_density(&good_pdf, true, "t").is_empty(),
+                && check_pdf_page_density(&good_pdf, true, "t").is_empty()
+                && check_tikz_figure_hygiene(good_tikz, "t").is_empty()
+                && check_hexagon_pdflatex_only(guarded_luatex, "t").is_empty(),
         ),
         (
             "I02_TRUNCATED_SUMMARY_REJECTED",
@@ -1085,6 +1376,24 @@ fn run_self_test() -> Result<String, String> {
             )
             .is_empty(),
         ),
+        (
+            "I21_TIKZ_HARDCODED_TEXT_RECT_AND_WIDE_CAPTION_REJECTED",
+            !check_tikz_figure_hygiene(bad_tikz_rect, "t").is_empty()
+                && !check_tikz_figure_hygiene(bad_tikz_caption, "t").is_empty(),
+        ),
+        (
+            "I22_HEXAGON_ABSTRACT_WORD_CAP_AND_CUSTOM_MACRO_REJECTED",
+            !check_abstract_hexagon_ready(&over_250_words, "t").is_empty()
+                && !check_abstract_hexagon_ready(custom_macro_abs, "t").is_empty(),
+        ),
+        (
+            "I23_HEXAGON_UNGUARDED_LUATEX_REJECTED",
+            !check_hexagon_pdflatex_only(unguarded_luatex, "t").is_empty(),
+        ),
+        (
+            "I24_HEXAGON_EMBEDDED_LEAN_IN_TEX_REJECTED",
+            !check_no_embedded_lean_in_tex("\\lstinputlisting{../lean/Core.lean}\n", "t").is_empty(),
+        ),
     ];
 
     let mut failed = Vec::new();
@@ -1101,7 +1410,7 @@ fn run_self_test() -> Result<String, String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     Ok(format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I20) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I24) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     ))
@@ -1234,8 +1543,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_20_traps() {
-        let msg = run_self_test().expect("all 20 intake traps must pass");
-        assert!(msg.contains("20/20 traps (I01-I20) OK"));
+    fn test_intake_bot_24_traps() {
+        let msg = run_self_test().expect("all 24 intake traps must pass");
+        assert!(msg.contains("24/24 traps (I01-I24) OK"));
     }
 }

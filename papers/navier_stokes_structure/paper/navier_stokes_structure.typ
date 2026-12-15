@@ -1,4 +1,4 @@
-// Deterministic Typst companion for Paper #17: Analytical, Spectral, and Foundational Structure of the Incompressible Navier--Stokes Equations (v1.9.3)
+// Deterministic Typst companion for Paper #17: Analytical, Spectral, and Foundational Structure of the Incompressible Navier--Stokes Equations (v1.9.4)
 // Zero SVG, zero unsafe eval/plugin/read-outside-tree directives.
 #set document(
   title: "Analytical, Spectral, and Foundational Structure of the Incompressible Navier--Stokes Equations",
@@ -10,7 +10,7 @@
 
 = Analytical, Spectral, and Foundational Structure of the Incompressible Navier--Stokes Equations
 
-*Author:* Ergentics #h(1em) *Date:* 2026-12-14 #h(1em) *Release:* `v1.9.3` (Paper #17, `hexagon:2612.01910v1`)
+*Author:* Ergentics #h(1em) *Date:* 2026-12-14 #h(1em) *Release:* `v1.9.4` (Paper #17, `hexagon:2612.01910v1`)
 
 == Abstract
 
