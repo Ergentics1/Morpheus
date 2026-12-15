@@ -32,3 +32,9 @@
 - *Freestanding C++20* (`cpp/fenv_oracle.cpp`): 5/5 hardware-`<cfenv>` outward enclosures, `g++` = `clang++` = `ASan+UBSan`, 0 banned ELF64 symbols, 0-bit seam lock.
 - *Pure Lean 4.36.0* (`lean/HS2SmallBodyCRTBP.lean`): 12/12 zero-Mathlib theorems (`0 sorryAx`, `0 Lean.ofReduceBool`, literal axioms `[]`, `[propext]`, `[propext, Classical.choice, Quot.sound]`).
 - *Python 3.12* (`code/piece2_sim.py`): 6/6 differential oracle matching Rust/C++20 (`MC200` `0xaa33ca849e87e22b`).
+
+= Open Research Frontiers (2026) & Provenance
+
+Five open frontiers extend Sections 2--5 through 2026: (1) post-DART full two-body tumbling at Didymos--Dimorphos (ESA Hera late-2026 arrival), (2) elastic winch-jam transients, (3) ephemeris / HR4BP shifts of the safe $\tau = 0.750$ lunar-capture corridor, (4) granular DEM boulder-scale regolith contact, and (5) validated Taylor-model ODE formalization in Lean 4 / Mathlib4.
+
+*Provenance:* Sole human author: Ergentics. Assisted by Gemini 4 Neon (`[G4N]`) under the open-source Morpheus verification workflow, reconciling `WP 032` and `WP 033` across 38 verified references (1843--2026). Code: `MIT OR Apache-2.0`; manuscript: `CC BY 4.0`.

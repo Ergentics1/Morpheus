@@ -6,7 +6,7 @@
   \href{http://www.ams.org/mathscinet-getitem?mr=#1}{#2}
 }
 \providecommand{\href}[2]{#2}
-\begin{thebibliography}{KLMR11}
+\begin{thebibliography}{EMMNC22}
 
 \bibitem[BL93]{beletsky1993}
 Vladimir~V. Beletsky and Evgenii~M. Levin, \emph{Dynamics of space tether
@@ -35,17 +35,28 @@ Alain Chenciner and Richard Montgomery, \emph{A remarkable periodic solution of
 R.~Terik Daly et~al., \emph{Successful kinetic impact into an asteroid for
   planetary defence}, Nature \textbf{616} (2023), 443--447.
 
+\bibitem[EMMNC22]{elobaid2022}
+Mohamed Elobaid, Mattia Mattioni, Salvatore Monaco, and Doroth{\'e}e
+  Normand-Cyrot, \emph{Station-keeping of {$L_2$} halo orbits under
+  sampled-data model predictive control}, Journal of Guidance, Control, and
+  Dynamics \textbf{45} (2022), no.~9, 1738--1747.
+
 \bibitem[Erg26]{ergentics2026wp032}
 Ergentics, \emph{Horizon monograph {IC} ({WP}~032) and {ID} ({WP}~033): Frozen
   clean-room manuscripts and {R}ound-1 reconciliation archive}, Morpheus
-  repository (\texttt{papers/wp032\_bennu\_3body/},
-  \texttt{papers/wp033\_halo\_tag\_guidance/}), 2026, Internal \texttt{Swift++}
-  Library of Alexandria Epochs XXXVIII--XXXIX corpus logs preserved as
-  provenance.
+  repository (\texttt{papers/\allowbreak wp032\_\allowbreak bennu\_\allowbreak
+  3body/}, \texttt{papers/\allowbreak wp033\_\allowbreak halo\_\allowbreak
+  tag\_\allowbreak guidance/}), 2026, Internal \texttt{Swift++} Library of
+  Alexandria Epochs XXXVIII--XXXIX corpus logs preserved as provenance.
 
 \bibitem[FK73]{farquhar1973}
 Robert~W. Farquhar and Ahmed~A. Kamel, \emph{Quasi-periodic orbits about the
   translunar libration point}, Celestial Mechanics \textbf{7} (1973), 458--473.
+
+\bibitem[G{\etalchar{+}}25]{glavin2025}
+Daniel~P. Glavin et~al., \emph{Abundant ammonia and nitrogen-rich soluble
+  organic matter in samples from asteroid (101955) {B}ennu}, Nature Astronomy
+  \textbf{9} (2025), 199--210.
 
 \bibitem[Gas43]{gascheau1843}
 Gabriel Gascheau, \emph{Examen d'une classe d'{\'e}quations diff{\'e}rentielles
@@ -61,6 +72,12 @@ Gerard G{\'o}mez, Kathleen~C. Howell, Josep Masdemont, and Carles Sim{\'o},
 Yanning Guo, Matt Hawkins, and Bong Wie, \emph{Applications of generalized
   zero-effort-miss/zero-effort-velocity feedback guidance algorithm}, Journal
   of Guidance, Control, and Dynamics \textbf{36} (2013), 810--820.
+
+\bibitem[GLMZ{\etalchar{+}}26]{gramigna2026}
+Edoardo Gramigna, Riccardo Lasagni~Manghi, Marco Zannoni, Paolo Tortora,
+  Michalis Gaitanas, Ioannis Gkolias, et~al., \emph{Hera orbit determination
+  covariance analysis of {D}idymos binary asteroid with the full two-body
+  problem}, arXiv:2610.14784, 2026.
 
 \bibitem[How84]{howell1984}
 Kathleen~C. Howell, \emph{Three-dimensional, periodic, `halo' orbits},
@@ -83,11 +100,25 @@ Dante~S. Lauretta et~al., \emph{The unexpected surface of asteroid (101955)
 \bysame, \emph{Spacecraft sample collection and subsurface excavation of
   asteroid (101955) {B}ennu}, Science \textbf{377} (2022), no.~6603, 285--291.
 
+\bibitem[L{\etalchar{+}}24]{lauretta2024}
+\bysame, \emph{Asteroid (101955) {B}ennu in the laboratory: properties of the
+  sample collected by {OSIRIS-REx}}, Meteoritics \& Planetary Science
+  \textbf{59} (2024), 2453--2486.
+
+\bibitem[LS22]{lujan2022}
+David Lujan and Daniel~J. Scheeres, \emph{Earth--{M}oon {$L_2$} quasi-halo
+  orbit family: characteristics and manifold applications}, Journal of
+  Guidance, Control, and Dynamics \textbf{45} (2022), no.~11, 2000--2013.
+
 \bibitem[M{\etalchar{+}}22]{michel2022}
 Patrick Michel et~al., \emph{The {ESA} {H}era mission: detailed
   characterization of the {DART} impact outcome and of the binary asteroid
   (65803) {D}idymos}, The Planetary Science Journal \textbf{3} (2022), no.~7,
   160.
+
+\bibitem[M{\etalchar{+}}25]{mccoy2025}
+Timothy~J. McCoy et~al., \emph{An evaporite sequence from ancient brine
+  recorded in {B}ennu samples}, Nature \textbf{637} (2025), 1072--1077.
 
 \bibitem[MB03]{makino2003}
 Kyoko Makino and Martin Berz, \emph{Taylor models and other validated
@@ -96,6 +127,11 @@ Kyoko Makino and Martin Berz, \emph{Taylor models and other validated
 
 \bibitem[Moo66]{moore1966}
 Ramon~E. Moore, \emph{Interval analysis}, Prentice-Hall, 1966.
+
+\bibitem[RAB{\etalchar{+}}24]{richardson2024}
+Derek~C. Richardson, Harrison~F. Agrusa, Brent Barbee, et~al., \emph{The
+  dynamical state of the {D}idymos system before and after the {DART} impact},
+  The Planetary Science Journal \textbf{5} (2024), no.~8, 182.
 
 \bibitem[Ric80]{richardson1980}
 David~L. Richardson, \emph{Analytic construction of periodic orbits about the
@@ -116,6 +152,21 @@ Daniel~J. Scheeres, \emph{Orbital motion in strongly perturbed environments:
   Applications to asteroid, comet and planetary satellite orbiters}, Springer,
   2012.
 
+\bibitem[SH24]{sanaga2024}
+Rohith~Reddy Sanaga and Kathleen~C. Howell, \emph{Analyzing the challenging
+  region in the {E}arth--{M}oon {$L_2$} halo family via {H}ill restricted
+  four-body problem dynamics}, AIAA SCITECH 2024 Forum, 2024.
+
+\bibitem[SRB{\etalchar{+}}26]{sunshine2026}
+Jessica~M. Sunshine, Juan~L. Rizos, Olivier~S. Barnouin, R.~Terik Daly, et~al.,
+  \emph{Evidence of recent material transport within a binary asteroid system},
+  The Planetary Science Journal \textbf{7} (2026), no.~3, 56.
+
+\bibitem[STO17]{shirobokov2017}
+Maksim Shirobokov, Sergey Trofimov, and Mikhail Ovchinnikov, \emph{Survey of
+  station-keeping techniques for libration point orbits}, Journal of Guidance,
+  Control, and Dynamics \textbf{40} (2017), no.~5, 1085--1105.
+
 \bibitem[Sze67]{szebehely1967}
 Victor Szebehely, \emph{Theory of orbits: The restricted problem of three
   bodies}, Academic Press, 1967.
@@ -128,6 +179,11 @@ Cristina~A. Thomas et~al., \emph{Orbital period change of {D}imorphos due to
 Kevin~J. Walsh et~al., \emph{Near-zero cohesion and loose packing of {B}ennu's
   near subsurface revealed by spacecraft contact}, Science Advances \textbf{8}
   (2022), eabm6229.
+
+\bibitem[W{\etalchar{+}}26]{wang2026}
+Qian Wang et~al., \emph{Robust model predictive control for autonomous
+  spacecraft close-proximity operations around an asteroid}, Aerospace
+  \textbf{13} (2026).
 
 \bibitem[Yos90]{yoshida1990}
 Haruo Yoshida, \emph{Construction of higher order symplectic integrators},

@@ -6,9 +6,9 @@ Synthesizes and reconciles frozen clean-room working papers [`WP 032`](../../wp0
 
 | Path | Role |
 |---|---|
-| [`paper/piece2_smallbody_crtbp.tex`](paper/piece2_smallbody_crtbp.tex) | Canonical AMS `LaTeX` source (`0` warnings / `0` overfull / `0` underfull `max=0`, `pdflatex+bibtex` & `lualatex` clean, `POLICY.md §5.7` clean) |
-| [`paper/references.bib`](paper/references.bib) / [`paper/piece2_smallbody_crtbp.bbl`](paper/piece2_smallbody_crtbp.bbl) | Curated `27`-ref pure-ASCII BibTeX bibliography (`1843–2024`, incl. DART/Dimorphos & ESA Hera) |
-| [`paper/piece2_smallbody_crtbp.pdf`](paper/piece2_smallbody_crtbp.pdf) | Compiled Zero-Unsafe `%PDF-1.4` monograph (`0` `/ObjStm`, `0` `/OpenAction`, `0` local paths) with `3` visually audited standalone `%PDF-1.4` TikZ figures |
+| [`paper/piece2_smallbody_crtbp.tex`](paper/piece2_smallbody_crtbp.tex) | Canonical AMS `LaTeX` source (`11 pp`, `6` Worked Examples, `5` Open Research Frontiers, Appendix A Provenance; `0` warnings / `0` overfull / `0` underfull `max=0`, `pdflatex+bibtex` & `lualatex` clean, `POLICY.md §5.7` clean) |
+| [`paper/references.bib`](paper/references.bib) | Curated `38`-ref pure-ASCII BibTeX bibliography (`1843–2026`, incl. OSIRIS-REx returned sample 2024–2025, DART/Dimorphos/Hera 2024–2026, cislunar Halo/MPC 2017–2025, asteroid MPC 2026) |
+| [`paper/piece2_smallbody_crtbp.pdf`](paper/piece2_smallbody_crtbp.pdf) | Compiled Zero-Unsafe `%PDF-1.4` monograph (`11 pp`, `0` `/ObjStm`, `0` `/OpenAction`, `0` local paths) with `3` visually audited standalone `%PDF-1.4` TikZ figures |
 | [`paper/piece2_smallbody_crtbp.typ`](paper/piece2_smallbody_crtbp.typ) | Deterministic Typst companion |
 | [`arxiv/piece2-smallbody-crtbp-arxiv.tar.gz`](arxiv/piece2-smallbody-crtbp-arxiv.tar.gz) | Neutral `0/0` arXiv source bundle (standalone `pdflatex`-verified) |
 | [`piece2_smallbody_crtbp.md`](piece2_smallbody_crtbp.md) | 1-to-1 reconciled GitHub Flavored Markdown mirror |

@@ -28,6 +28,7 @@ This replaces legacy Python-only intake workflows with the **Zero-Waiver, Compil
 1. **New intake:** Copy incoming manuscript/bib/figures verbatim into `papers/<slug>/cleanroom/` (frozen forever per Rule 5) and lock SHA-256 hashes in [`PROVENANCE.md`](PROVENANCE.md).
 2. **Backlog graduation:** Verify frozen baselines (`CI-10`) remain untouched; audit the existing `v0.x` manuscript, bibliography, figures, and simulator claim-by-claim.
 3. **Write / update `papers/<slug>/AUDIT_INTAKE.md`** listing every theorem, numerical table, citation, and open question (`VERIFIED`, `NARROWED`, `CORRECTED`, `REFUTED`, `OPEN`), logging every discrepancy or scope boundary in [`NEGATIVES.md`](NEGATIVES.md) with a unique `NEG-*` ID.
+4. **Zero-Degradation Cleanroom Reconciliation Floor:** Reconciling any `cleanroom/` manuscript into `paper/` must strictly **elevate** — never weaken, strip, or dilute — the cleanroom source's depth, physical/historical background, worked derivations, and domain rigor. Every verified cleanroom claim, table, and regime boundary must either be carried forward in full with sharper proofs and human-readable explainers or explicitly superseded with its logged `NEG-*` resolution; never lapse into a terse summary memo or minimum-passing-bar baseline.
 
 ### Stage 2 — Compiled Multi-Plane Verification Core (`D / R / P / Seam`)
 Build independent first-principles verifiers with **zero shared cached data**:
@@ -43,23 +44,28 @@ Build independent first-principles verifiers with **zero shared cached data**:
    - Keep every Lean module `<= 1,250` lines; expose standalone Mathlib4-only `Challenge.lean`, zero-`sorry` `Solution.lean`, `Audit.lean`, `formalization.yaml` (`v0.4`, allowlisted models only), and `comparator.json`.
    - Verify live via `morpheus-palomar-bot`, 3-kernel `lake comparator` (`Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap`), and dual-language live Gate `F8`.
 
-### Stage 4 — Zero-Waiver `%PDF-1.4`, Visual TikZ (`I21`–`I24`), & Lexical Hardening
-1. **Scholarly Title, Abstract & Literature (`POLICY.md §5.7` & `CI-12`):**
+### Stage 4 — Zero-Waiver `%PDF-1.4`, Visual TikZ (`I21`–`I24`), & *Music in Numbers* Editorial Standard
+1. **Two-Track Quality Separation (Never Let Palomar Weaken Publication Quality):**
+   - **Track A — Publication Monograph (Hexagon Math / Zenodo):** Optimized for human mathematicians, physicists, and engineers, adopting and improving upon **Paper #16 (*Music in Numbers*)** as the editorial floor:
+     - **Depth & Pacing (`12–16 pp` target):** Rich end-to-end historical, physical, and mathematical background; clear conceptual intuition *before* dense equations; explicit step-by-step **Worked Examples** with concrete numbers; curated **Open Research Frontiers** table; verified bibliography through **2026**; zero internal repo/CI/audit jargon in the main prose.
+     - **Clean Provenance Isolation:** Place author/AI-assistance provenance and multi-plane verification receipts cleanly in a dedicated *Provenance & Verification* section/appendix without cluttering scientific theorems.
+   - **Track B — Formal Proof / Palomar Package (`formalization/` / `lean/`):** Optimized for kernel soundness, universal quantification, and 3-kernel verification. **Track B constraints must NEVER compress, strip, or weaken the narrative, background, or pedagogical depth of Track A.**
+2. **Scholarly Title, Abstract & Literature (`POLICY.md §5.7` & `CI-12`):**
    - Sole author `Ergentics`; valid MSC 2020 codes; `<= 10` keywords; title `<= 16` words & `<= 120` chars; abstract `<= 250` words, `<= 2` paragraphs, zero internal repo/CI/PRNG jargon (`I17`), zero custom preamble macros inside `\begin{abstract}` (`I22`).
-   - Curated, verified pure-ASCII BibTeX bibliography covering classical foundations and recent literature through 2026; zero unresolved citations or unused entries (`CI-5`).
-   - Honest literal `#print axioms` disclosure and clean AI-assistance attribution in *Contributions and provenance*.
-2. **Zero-Collision Auto-Sizing TikZ Figures (`morpheus-intake-bot` `I21`):**
+   - Curated, verified pure-ASCII BibTeX bibliography covering classical foundations and recent literature through **2026**; zero unresolved citations or unused entries (`CI-5`).
+   - Honest literal `#print axioms` disclosure and clean AI-assistance attribution in *Provenance & Verification*.
+3. **Zero-Collision Auto-Sizing TikZ Figures (`morpheus-intake-bot` `I21`):**
    - Never draw hardcoded `\draw[rounded corners] rectangle` boxes around unconstrained `\node` text — use styled auto-sizing `\node[draw=..., rounded corners=..., text width=...]` or `\usetikzlibrary{fit}`.
    - Constrain every multi-column bracket caption with explicit `text width=`; leave clear vertical separation between axis tips and panel titles; place callouts strictly in open whitespace.
-   - Compile every standalone figure to strict `%PDF-1.4` (`0` `/ObjStm`, `0` `/OpenAction`, `0` local paths) and **visually inspect every compiled figure PDF** before committing.
-3. **Balanced Zero-Waiver `%PDF-1.4` Monograph & Companions (`I23`–`I24`):**
-   - `pdfLaTeX`-only compatible source (guard any optional LuaLaTeX directives with `\ifdefined\directlua`); zero `.lean` files in TeX/Hexagon ZIPs.
+   - Compile every standalone figure to strict `%PDF-1.4` (`0` `/ObjStm`, `0` `/OpenAction`, `0` PDF transparency, `0` local paths) and **visually inspect every compiled figure PDF** before committing.
+4. **Balanced Zero-Waiver `%PDF-1.4` Monograph & Companions (`I23`–`I24`):**
+   - `pdfLaTeX`-only compatible source (guard `\pdfminorversion`/`\pdfobjcompresslevel`/`\pdfinfo` with `\ifdefined...`); zero `.lean` files in TeX/Hexagon ZIPs.
    - Compile cleanly across both `pdflatex` + `bibtex` (3 post-BibTeX convergence passes) and `lualatex`: **`0` warnings, `0` overfull hboxes, `0` underfull hboxes (`max=0`), `0` waivers**, balanced page density (no near-blank trailing pages).
    - Sync the 1-to-1 GFM mirror (`.md`) and deterministic Typst companion (`.typ`, `0` `.svg`).
 
-### Stage 5 — Packaging, Hexagon MathJax Packet, & Ledger Sync
+### Stage 5 — Packaging, Canonical Hexagon Submission Block, & Ledger Sync
 1. Rebuild neutral `0/0` uid/gid deterministic arXiv bundle (`papers/<slug>/arxiv/*.tar.gz`) with byte-exact parity against `paper/` (`CI-3`).
-2. Verify deterministic Hexagon ZIP and generate the paste-ready Unicode+MathJax web-form submission card:
+2. Verify deterministic Hexagon ZIP and emit the **Canonical Hexagon Submission Block** (Title, Authors, Primary/Cross-List Subject, MSC 2020, Keywords, Abstract, **Provenance Statement**, Upload Asset + SHA-256, and live Pre-Submit Checklist):
    ```bash
    python3 -W error tests/build_hexagon_bundles.py --self-test --compile-check
    python3 -W error tests/build_hexagon_bundles.py --hexagon-packet <slug>
@@ -73,16 +79,69 @@ Build independent first-principles verifiers with **zero shared cached data**:
 
 ---
 
-## 3. Backlog Paper Graduation Queue (Hexagon Math 5/Day Pipeline)
+## 3. Canonical Hexagon Math Submission Block & Pre-Submission Checklist
 
-Seven of fourteen canonical manuscripts are live on **Hexagon Math** (`#01`, `HS-I`, `#08`, `#14`, `#15`, `#16`, `#17`). The remaining **7 backlog manuscripts** queued for Zero-Waiver compiled-core + visual-TikZ + Hexagon graduation are:
+Every Hexagon Math submission MUST be handed to the maintainer in this exact copy-pasteable block style (generated deterministically by `python3 -W error tests/build_hexagon_bundles.py --hexagon-packet <slug>`) so no field or provenance disclosure is ever lost at submission time:
+
+```text
+=== HEXAGON MATH SUBMISSION CARD: <Paper Label> ===
+
+[UPLOAD ASSET]
+File      : <slug>-hexagon.zip (<bytes> bytes, <N> files)
+Release   : https://github.com/Ergentics1/Morpheus/releases/tag/vX.Y.Z
+SHA-256   : <64-hex-sha256>
+
+[TITLE]
+<Clean <= 16-word, <= 120-char title>
+
+[AUTHORS]
+Ergentics
+
+[SUBJECTS & CLASSIFICATION]
+Primary   : <Hexagon / arXiv primary subject>
+Cross-List: <Hexagon / arXiv cross-list subject(s)>
+MSC 2020  : <Primary ...; Secondary ...>
+
+[KEYWORDS]
+<comma-separated <= 10 keywords>
+
+[ABSTRACT] (<= 250 words, MathJax web-ready, 0 custom macros)
+<Clean Unicode + $...$ MathJax abstract>
+
+[PROVENANCE STATEMENT]
+Sole human author: Ergentics. Research synthesis, multi-plane verification,
+and manuscript preparation were assisted by Gemini 4 Neon ([G4N]) under the
+Morpheus open-source verification workflow (https://github.com/Ergentics1/Morpheus).
+All numerical results, interval enclosures, and formal proofs are independently
+reproduced from first principles across compiled/formal planes (zero cached
+assertions, zero sorryAx, literal Lean 4 #print axioms disclosed in manuscript).
+Code: MIT OR Apache-2.0; Manuscript & Data: CC BY 4.0.
+```
+
+### 10-Point Hexagon Math Pre-Submission Checklist
+1. [ ] **Editorial Depth (Track A / *Music in Numbers* floor):** Full end-to-end physical/historical background, conceptual explainers before formulas, worked numerical examples, and an Open Research Frontiers table (`12–16 pp`, zero internal repo jargon in main prose).
+2. [ ] **Literature Recency through 2026:** Verified primary-source peer-reviewed references spanning classical foundations through **2026**; `0` unresolved citations, `0` unused `.bib` keys (`CI-5`).
+3. [ ] **Title & Abstract (`POLICY.md §5.7` & `I22`):** Title `<= 16` words & `<= 120` chars; abstract `<= 250` words, `<= 2` paragraphs, `0` custom preamble macros, `0` internal repo/audit jargon, MathJax verified via `--hexagon-packet`.
+4. [ ] **Zero-Unsafe `%PDF-1.4` Hygiene:** Monograph and every standalone figure are `%PDF-1.4` with `0` `/ObjStm`, `0` `/OpenAction` (`pdfstartview=`), `0` PDF transparency (`transp=0`), `0` SVG, `0` local path/metadata leaks.
+5. [ ] **Visual Page-by-Page & Figure Audit:** Every compiled standalone TikZ figure PDF and every monograph page visually inspected via `view_file` (zero overlapping labels, zero clipped axes, balanced page density).
+6. [ ] **Dual-Engine Zero-Waiver Compile:** `pdflatex+bibtex` (3 passes) and `lualatex` both exit `0` with `0` warnings, `0` overfull hboxes, `0` underfull hboxes (`max=0`).
+7. [ ] **Multi-Plane Compiled & Formal Verification:** Independent Rust Ed. 2024 + Freestanding C++20 `<cfenv>` (0-bit seam, `g++`=`clang++`=`ASan+UBSan`, `0` banned ELF64 symbols) + Pure Lean 4.36.0 (`0 sorryAx`, literal `#print axioms`) all green in CI.
+8. [ ] **Provenance Statement Included:** Honest sole-author + `[G4N]` AI-disclosure + open-source repository/verification provenance statement present in both the manuscript and the Hexagon Submission Card.
+9. [ ] **Deterministic Hexagon ZIP Validated:** `build_hexagon_bundles.py --diagnose <slug>` and `--hexagon-packet <slug>` pass with `0` errors (`0` `.lean` files inside ZIP).
+10. [ ] **Immutable GitHub Release Verified (`Rule 11` / `NEG-E11`):** Published via `--draft` + `release-assets.yml`, `isDraft: false`, all `3N + 1` assets + `SHA256SUMS.txt` attached and matching ZIP SHA-256.
+
+---
+
+## 4. Backlog Paper Graduation Queue (Hexagon Math 5/Day Pipeline)
+
+Seven of fourteen canonical manuscripts are live on **Hexagon Math** (`#01`, `HS-I`, `#08`, `#14`, `#15`, `#16`, `#17`). The remaining **7 backlog manuscripts** queued for Zero-Waiver compiled-core + *Music in Numbers* editorial depth + visual-TikZ + Hexagon graduation are:
 
 | Priority | Canonical Paper (`data/zenodo/paper_dois.json` slug) | Workspace Path | Current Baseline | Upgrade Target for Hexagon Graduation |
 | :---: | :--- | :--- | :--- | :--- |
-| **1 (Next)** | **Horizon Synthesis Piece II** (`piece2-smallbody-crtbp`) | [`papers/horizon_synthesis/piece2_smallbody_crtbp/`](papers/horizon_synthesis/piece2_smallbody_crtbp/) | `v0.4.0` (Python `6/6` only) | Rust Ed. 2024 + Freestanding C++20 `FENV` + Pure Lean 4.36.0 (choice-free `Thm G2/G3`, `J_2/C_{22}`, `L_4` Gascheau, `W^u` safe branch, regolith/TAG) + visual-TikZ `%PDF-1.4` + `§5.7` clean title/abstract |
-| **2** | **Horizon Synthesis Piece III** (`piece3-nullcone-tuft-hagedorn`) | [`papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/`](papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/) | `v0.4.0` (Python `5/5` only) | Rust Ed. 2024 + Freestanding C++20 `FENV` + Pure Lean 4.36.0 (`Thm G5/G6`, Kronecker, Sen `106/45` vs `167/90`, Hagedorn `257/90`) + visual-TikZ `%PDF-1.4` + `§5.7` clean title/abstract |
-| **3** | **Paper PC-III** (`triadic-3adic-frontier`) | [`papers/triadic_3adic_frontier/`](papers/triadic_3adic_frontier/) | `v0.8.0` (4-plane) | Visual-TikZ `%PDF-1.4` zero-waiver pass + `§5.7` title/abstract polish + Hexagon packet |
-| **4** | **Paper PC-IV** (`arithmetic-frontiers-closure`) | [`papers/arithmetic_frontiers_closure/`](papers/arithmetic_frontiers_closure/) | `v0.9.0` (4-plane) | Visual-TikZ `%PDF-1.4` zero-waiver pass + `§5.7` title/abstract polish + Hexagon packet |
-| **5** | **Paper PC-V** (`realquad-x02116-deg8`) | [`papers/realquad_x02116_deg8/`](papers/realquad_x02116_deg8/) | `v1.0.0` (4-plane) | Visual-TikZ `%PDF-1.4` zero-waiver pass + `§5.7` title/abstract polish + Hexagon packet |
-| **6** | **Paper PC-VI** (`triadic-open-frontiers`) | [`papers/triadic_open_frontiers/`](papers/triadic_open_frontiers/) | `v1.2.0` (4-plane) | Visual-TikZ `%PDF-1.4` zero-waiver pass + `§5.7` title/abstract polish + Hexagon packet |
-| **7** | **Paper PC-VII** (`even-primitive-octic-closure`) | [`papers/even_primitive_octic_closure/`](papers/even_primitive_octic_closure/) | `v1.3.0` (4-plane) | Visual-TikZ `%PDF-1.4` zero-waiver pass + `§5.7` title/abstract polish + Hexagon packet |
+| **1 (Active)** | **Horizon Synthesis Piece II** (`piece2-smallbody-crtbp`) | [`papers/horizon_synthesis/piece2_smallbody_crtbp/`](papers/horizon_synthesis/piece2_smallbody_crtbp/) | `v1.10.0` (4-plane compiled/formal, 7 pp) | Elevate to *Music in Numbers* editorial standard (`12–16 pp`, worked examples, 2026 literature, Open Frontiers, full Hexagon Submission Card) |
+| **2** | **Horizon Synthesis Piece III** (`piece3-nullcone-tuft-hagedorn`) | [`papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/`](papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/) | `v0.4.0` (Python `5/5` only) | Rust Ed. 2024 + Freestanding C++20 `FENV` + Pure Lean 4.36.0 + *Music in Numbers* editorial standard + visual-TikZ `%PDF-1.4` + 2026 refs |
+| **3** | **Paper PC-III** (`triadic-3adic-frontier`) | [`papers/triadic_3adic_frontier/`](papers/triadic_3adic_frontier/) | `v0.8.0` (4-plane) | *Music in Numbers* editorial pass + visual-TikZ `%PDF-1.4` + 2026 refs + Hexagon Submission Card |
+| **4** | **Paper PC-IV** (`arithmetic-frontiers-closure`) | [`papers/arithmetic_frontiers_closure/`](papers/arithmetic_frontiers_closure/) | `v0.9.0` (4-plane) | *Music in Numbers* editorial pass + visual-TikZ `%PDF-1.4` + 2026 refs + Hexagon Submission Card |
+| **5** | **Paper PC-V** (`realquad-x02116-deg8`) | [`papers/realquad_x02116_deg8/`](papers/realquad_x02116_deg8/) | `v1.0.0` (4-plane) | *Music in Numbers* editorial pass + visual-TikZ `%PDF-1.4` + 2026 refs + Hexagon Submission Card |
+| **6** | **Paper PC-VI** (`triadic-open-frontiers`) | [`papers/triadic_open_frontiers/`](papers/triadic_open_frontiers/) | `v1.2.0` (4-plane) | *Music in Numbers* editorial pass + visual-TikZ `%PDF-1.4` + 2026 refs + Hexagon Submission Card |
+| **7** | **Paper PC-VII** (`even-primitive-octic-closure`) | [`papers/even_primitive_octic_closure/`](papers/even_primitive_octic_closure/) | `v1.3.0` (4-plane) | *Music in Numbers* editorial pass + visual-TikZ `%PDF-1.4` + 2026 refs + Hexagon Submission Card |

@@ -45,3 +45,15 @@ We establish six analytical, numerical, and formally verified results spanning t
 | C++20 `FENV` | [`cpp/fenv_oracle.cpp`](cpp/fenv_oracle.cpp) | `5/5` outward intervals + MC | `g++` = `clang++` = `ASan+UBSan`, `0` banned ELF64 symbols, 0-bit seam |
 | Lean 4.36.0 | [`lean/HS2SmallBodyCRTBP.lean`](lean/HS2SmallBodyCRTBP.lean) | `12/12` zero-Mathlib theorems | Literal `#print axioms`: `[]` / `[propext]` / `[propext, Classical.choice, Quot.sound]`, `0 sorryAx` |
 | Python 3.12 | [`code/piece2_sim.py`](code/piece2_sim.py) | `6/6` differential oracle | `MC200` `0xaa33ca849e87e22b`, `data/MANIFEST.sha256` |
+
+## 6. Five Open Research Frontiers (2026)
+
+1. **Post-DART full two-body tumbling:** How Dimorphos's excited non-principal-axis spin shifts the $L_2$ transverse gap-closing span $L_y^*$ (ESA Hera late-2026 arrival).
+2. **Elastic winch-jam transients:** How longitudinal tether elasticity and slack-snap waves modify the rigid-arm Theorem G2 $+28.1\%$ overload bound.
+3. **Ephemeris & ER3BP $W^u$ corridors:** How solar gravity (HR4BP) shifts the safe $\tau = 0.750$ lunar-capture corridor and Floquet $\Delta v$ floor.
+4. **Granular DEM regolith contact:** How boulder-scale contacts and inter-body transport rays modify continuum quadratic drag.
+5. **Analytic ODE formalization:** Whether validated Taylor-model enclosures of the 42-ODE Halo monodromy matrix can be certified directly in Lean 4 / Mathlib4.
+
+## Appendix A. Provenance, Attribution, and Reproducibility Statement
+
+**Sole human author:** Ergentics. Research synthesis, multi-plane computational and formal verification, and manuscript preparation were assisted by Gemini 4 Neon (`[G4N]`) under the open-source Morpheus verification workflow. Reconciles and supersedes clean-room working papers `WP 032` and `WP 033` across four independent zero-waiver planes (`38` verified references spanning `1843–2026`). Code is released under `MIT OR Apache-2.0`; the manuscript and calibration records are released under `CC BY 4.0`.

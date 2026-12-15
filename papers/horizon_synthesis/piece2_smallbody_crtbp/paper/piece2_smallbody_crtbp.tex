@@ -4,7 +4,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage[hmargin=2.15cm,vmargin=2.05cm]{geometry}
-\usepackage{mathtools,amssymb,graphicx,booktabs,enumitem}
+\usepackage{mathtools,amssymb,graphicx,booktabs,array,enumitem}
 \usepackage[hidelinks]{hyperref}
 \hypersetup{
   pdfstartview=,
@@ -20,8 +20,11 @@
 \newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
-\theoremstyle{definition}\newtheorem{definition}[theorem]{Definition}
-\theoremstyle{remark}\newtheorem{remark}[theorem]{Remark}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Worked Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
 \newcommand{\R}{\mathbb{R}}
 \emergencystretch=3em
 \raggedbottom
@@ -38,66 +41,150 @@ We establish six analytical, numerical, and formally verified results spanning t
 \end{abstract}
 \maketitle
 
-\section{Introduction and Synthesis Scope}
-Small-body and cislunar proximity operations couple strongly perturbed non-spherical gravity fields \cite{scheeres2012,lauretta2019,scheeres2019}, multi-body libration dynamics \cite{szebehely1967,farquhar1973,howell1984,koon2011}, binary-asteroid planetary defense environments characterized by DART and targeted by ESA Hera \cite{michel2022,daly2023,thomas2023,cheng2023,chabot2024}, and low-cohesion regolith contact mechanics \cite{lauretta2022,walsh2022}. This monograph is Piece~II of the reconciled three-piece Horizon Synthesis, unifying the frozen clean-room working papers \texttt{WP~032} and \texttt{WP~033} \cite{ergentics2026wp032} while resolving every confirmed physical and numerical discrepancy in place.
+\section{Prologue: Weakly Bound Worlds and the Cost of Textbook Shortcuts}\label{sec:intro}
 
-All quantitative results are independently verified across four zero-waiver planes: a zero-crate Rust Edition~2024 solver (\texttt{rust/src/lib.rs}, all six deterministic, runtime, and probabilistic gates passing), a dual-compiler freestanding C++20 hardware-\texttt{<cfenv>} outward-interval oracle (\texttt{cpp/fenv\_oracle.cpp}, bit-exact \texttt{SplitMix64} + \texttt{FNV-1a64} cross-plane seam \texttt{xor=0xc1c0b7e080be0239}, \texttt{fnv=0x521cd92803274b72}), a zero-Mathlib Pure Lean~4.36.0 formal proof core (\texttt{lean/HS2SmallBodyCRTBP.lean}, $12/12$ theorems with $0$ \texttt{sorryAx} and $0$ \texttt{Lean.ofReduceBool}), and a zero-dependency Python~3.12 differential reference (\texttt{code/piece2\_sim.py}). Historical provenance ledgers are isolated in Appendix~\ref{app:provenance}.
+Between 2019 and 2026, three landmark spaceflight arenas transformed our empirical understanding of motion in weakly bound, non-spherical gravitational environments. First, NASA's OSIRIS-REx mission spent two years orbiting the $492\text{ m}$ rubble-pile asteroid (101955) Bennu \cite{lauretta2019,scheeres2019}, plunged its sampling head $48.8\text{ cm}$ into an unexpectedly cohesionless, fluidized near-surface regolith at Nightingale crater \cite{lauretta2022,walsh2022}, and delivered $121.6\text{ g}$ of pristine carbonaceous material to Earth whose 2024--2025 laboratory analyses revealed ancient evaporite brines and rich prebiotic nitrogenous organics \cite{lauretta2024,mccoy2025,glavin2025}. Second, NASA's Double Asteroid Redirection Test (DART) struck the $156\text{ m}$ moonlet Dimorphos in the (65803) Didymos binary system \cite{daly2023,chabot2024}, shortening its mutual orbital period by $33.0\text{ min}$ \cite{thomas2023,cheng2023}, reshaping the secondary into an excited non-principal-axis tumbler \cite{richardson2024}, and exposing ray-like albedo signatures of inter-body boulder transport published in March 2026 \cite{sunshine2026} ahead of the European Space Agency's Hera rendezvous in late 2026 \cite{michel2022,gramigna2026}. Third, sustained cislunar operations around the Earth--Moon $L_2$ libration point have brought three-dimensional periodic Halo orbits, quasi-Halo tori, and invariant-manifold lunar transfers from theoretical celestial mechanics \cite{szebehely1967,farquhar1973,howell1984,koon2011} into routine mission design \cite{shirobokov2017,lujan2022,elobaid2022,sanaga2024}.
 
-\section{Corrected Bennu Triaxial Potential and Theorem~G2 Winch FDIR}
-\subsection{Equatorial \texorpdfstring{$3C_{22} - J_2/2$}{3C22 - J2/2} Potential}
-For a triaxial asteroid of gravitational parameter $\mu_B$, reference radius $R_0$, zonal oblateness $J_2 = -C_{20}$, and equatorial ellipticity $C_{22}$, the equatorial gravitational potential along the long axis ($\lambda = 0$, $\phi = 0$) is \cite{scheeres2012}
+At first glance, an asteroid sampling descent, a tethered multi-mass spacecraft near a binary moonlet, and a cislunar Halo orbit station-keeping controller appear to belong to separate subfields of astrodynamics. Yet a single mathematical theme runs through all three: \emph{when gravity is weak and bodies are extended, standard point-mass or fixed-frame shortcuts do not merely lose a few percent of accuracy---they frequently reverse the sign of a control law or turn a nominal flyby into a ballistic impact.} Six concrete failure modes illustrate this principle throughout the present monograph:
+\begin{enumerate}[nosep,label=(\roman*)]
+\item \emph{Equatorial harmonic omission:} Dropping Bennu's oblateness $-J_2/2$ alongside its equatorial ellipticity $+3C_{22}$ overstates second-degree equatorial tidal coupling by a factor of two (Section~\ref{sec:bennu_g2}).
+\item \emph{The figure-skater trap in tether FDIR:} Assuming a fixed center of mass after a tether winch jams leads an operator to retract the healthy arms to relieve load, when conservation of angular momentum about the shifting barycenter actually spins the spacecraft up and \emph{overloads} the jammed tether by $+28.1\%$ (Theorem~\ref{thm:G2}).
+\item \emph{Passive vs.\ active curvature at $L_4$:} Treating a passive rigid quadrupole as an isotropic stabilizer ignores its forced $11:1$ Hessian anisotropy ($\delta U_{yy}/\delta U_{xx} = 11$, Section~\ref{sec:l4}).
+\item \emph{Laplace's harmonic constraint at $L_2$:} Assuming a passive spacecraft span can inject pure vertical stiffness violates $\nabla^2(\delta U) = 0$; respecting the coupled 3D multipole tensor reveals that a transverse $y$-aligned triad---not a radial $x$-boom---uniquely closes the Didymos--Dimorphos Halo frequency gap while doubling surface clearance (Theorem~\ref{thm:G3}).
+\item \emph{Epoch-blind unstable-manifold departure:} Stepping onto the Earth--Moon $L_2$ Halo unstable manifold $W^u$ at perilune ($\tau = 0$) produces a ballistic lunar crash ($r_p = 993.8\text{ km} < 1{,}737.4\text{ km}$), whereas phase-scanning uncovers a non-impacting capture corridor at $\tau = 0.750$ ($+327.2\text{ km}$ altitude, Proposition~\ref{prop:Wu}).
+\item \emph{Bulk-density vs.\ fluidized regolith during TAG:} Substituting Bennu's bulk density ($1{,}190\text{ kg/m}^3$) and constant surface gravity underestimates Coriolis lateral drift by $17.6\%$ and underpredicts touchdown penetration by $57\%$ relative to OSIRIS-REx's fluidized subsurface ($500$--$700\text{ kg/m}^3$, Section~\ref{sec:tag}).
+\end{enumerate}
+
+Every analytical identity, numerical simulation, and safety envelope in this monograph is accompanied by physical intuition, step-by-step worked examples, and independent verification across four zero-waiver planes: a zero-crate Rust Edition~2024 solver, a dual-compiler freestanding C++20 hardware-\texttt{<cfenv>} outward-interval oracle, a zero-Mathlib Pure Lean~4.36.0 formal proof core ($12/12$ theorems with $0$ \texttt{sorryAx} and $0$ \texttt{Lean.ofReduceBool}), and a zero-dependency Python~3.12 differential reference (Section~\ref{sec:verification}).
+
+\section{Triaxial Small-Body Gravity and Post-Jam Tether FDIR}\label{sec:bennu_g2}
+
+\subsection{Why Oblateness and Ellipticity Oppose Along a Rubble Pile's Equator}
+A rapidly spinning rubble-pile asteroid such as (101955) Bennu ($4.296\text{ hr}$ rotation period) relaxes into a ``spinning-top'' figure with a pronounced equatorial bulge and mild equatorial triaxiality \cite{scheeres2012,scheeres2019}. To second degree in spherical harmonics, the gravitational potential at radius $r$, latitude $\phi$, and longitude $\lambda$ measured from the longest equatorial semi-axis is
+\begin{equation}\label{eq:full_pot}
+U(r,\phi,\lambda) = -\frac{\mu_B}{r}\left[1 - J_2\left(\frac{R_0}{r}\right)^2 P_2(\sin\phi) + C_{22}\left(\frac{R_0}{r}\right)^2 P_{22}(\sin\phi)\cos(2\lambda)\right],
+\end{equation}
+where $P_2(s) = \frac12(3s^2 - 1)$ and $P_{22}(s) = 3(1 - s^2)$. Notice the sign of $P_2(0) = -\frac12$ on the equator ($\phi = 0$): an oblate bulge ($J_2 > 0$) deepens the equatorial potential well (adding $-\frac{J_2}{2}$ inside the bracket), whereas along the long axis ($\lambda = 0$, $\cos 2\lambda = +1$) the sectorial quadrupole contributes $+3C_{22}$. Setting $\phi = \lambda = 0$ in \eqref{eq:full_pot} yields the exact equatorial long-axis potential
 \begin{equation}\label{eq:bennu_pot}
 U_{\mathrm{eq}}(r) = -\frac{\mu_B}{r} - \frac{\mu_B R_0^2}{r^3}\left(3 C_{22} - \frac{J_2}{2}\right).
 \end{equation}
-For asteroid (101955) Bennu \cite{scheeres2019}, $J_2 = 0.0175$ ($-J_2/2 = -0.00875$) and $3 C_{22} = +0.0174$, so the two second-degree harmonics cancel by nearly half to yield a net equatorial coefficient of $3 C_{22} - J_2/2 = +0.00865$ (exact rational $173/20000$, formally certified in Lean~4.36.0 as \texttt{bennu\_equatorial\_net\_coupling}). At the $R = 600\text{ m}$ proximity benchmark with a collinear $L = 100\text{ m}$ triad ($\beta_{\mathrm{eq}} = 0.004362$), the exact differential acceleration equals $\Delta a = 7.9130\times 10^{-7}\text{ m/s}^2$, which remains $7.858\times$ larger than 1~AU solar radiation pressure ($1.007\times 10^{-7}\text{ m/s}^2$), with exact SRP crossover at $R_{\mathrm{eq}} = 997.02\text{ m}$.
+Physically, the $-J_2/2$ term and the $+3C_{22}$ term pull in \emph{opposite} directions on the sign of the $1/r^3$ correction: omitting $-J_2/2$ doubles the predicted second-degree equatorial perturbation.
 
-\subsection{Theorem~G2: Post-Jam Tether Winch FDIR Sign Inversion}
-Consider a spin-stabilized equilateral three-mass tether spacecraft with a central hub of mass $m_h = m_t$ and three equal tip masses $m_t$ ($M_{\mathrm{tot}} = 4 m_t$, initial arm length $L_0$, spin rate $\omega_0$, and conserved spin angular momentum $H_0 = 3 m_t L_0^2 \omega_0$ \cite{beletsky1993}). Suppose Arm~3 jams rigidly at length $L_0$ while healthy Arms~1 and~2 are retracted by fractional displacement $d = \Delta L / L_0$ (so $L_{1,2} = (1-d)L_0$; $d > 0$ denotes retraction and $d < 0$ denotes extension).
+\begin{example}[Bennu Equatorial Coupling and Solar Radiation Pressure Crossover]\label{ex:bennu_srp}
+Using the OSIRIS-REx radio-science gravity field for Bennu \cite{scheeres2019}---gravitational parameter $\mu_B = 4.892\text{ m}^3/\text{s}^2$, reference radius $R_0 = 246.0\text{ m}$, $J_2 = 0.0175$, and $C_{22} = 0.0058$---we evaluate the two equatorial harmonic coefficients step by step:
+\[
+3 C_{22} = 3(0.0058) = +0.01740, \qquad -\frac{J_2}{2} = -\frac{0.0175}{2} = -0.00875.
+\]
+Their sum is $3C_{22} - J_2/2 = +0.00865 = 173/20000$ (certified identically in Lean~4.36.0 as \texttt{bennu\_\allowbreak equatorial\_\allowbreak net\_\allowbreak coupling} and enclosed to $< 10^{-14}$ width in C++20 hardware-\texttt{<cfenv>} intervals), almost exactly half of $+3C_{22}$ alone.
 
-\begin{theorem}[Post-jam FDIR tension inversion]\label{thm:G2}
-Under conserved angular momentum $H_0$ about the shifting system barycenter ($c_x = \frac14 d L_0$), the polar moment of inertia and angular velocity satisfy the exact closed-form identity
+Now place a collinear three-mass tethered spacecraft of arm length $L = 100\text{ m}$ at radial distance $R = 600\text{ m}$ ($\epsilon = L/R = 1/6$). The dimensionless second-degree equatorial coupling at $R = 600\text{ m}$ is $\beta_{\mathrm{eq}} = 3(3C_{22} - J_2/2)(R_0/R)^2 = 3(0.00865)(246/600)^2 = 0.004362$, while the exact monopole tidal acceleration contrast across the collinear span is
+\[
+\Delta a(R) = \frac{\mu_B}{R^2}\cdot\frac{2\epsilon^2(1 - \epsilon^2/3)}{(1 - \epsilon^2)^2}
+= \frac{4.892}{600^2}\cdot\frac{2(1/36)(1 - 1/108)}{(35/36)^2}
+= 7.9130 \times 10^{-7}\text{ m/s}^2.
+\]
+Comparing against 1~AU solar radiation pressure for a spacecraft with area-to-mass ratio $A/M = 0.022\text{ m}^2/\text{kg}$ ($a_{\mathrm{SRP}} = 1.007 \times 10^{-7}\text{ m/s}^2$), tidal gravity dominates SRP by a factor of $7.9130 / 1.007 = 7.858\times$ at $R = 600\text{ m}$. Because $\Delta a(R) \propto R^{-4}$ whereas $a_{\mathrm{SRP}}$ is constant, bisection solves $\Delta a(R_{\mathrm{eq}}) = a_{\mathrm{SRP}}$ at the exact crossover radius
+\[
+R_{\mathrm{eq}} = 997.02\text{ m}.
+\]
+Inside $1\text{ km}$, extended-body tidal gradients govern proximity navigation; outside $1\text{ km}$, SRP overtakes tidal gravity and autonomous robust control \cite{wang2026} must treat SRP as the primary perturbation.
+\end{example}
+
+\subsection{The Figure-Skater Trap: Theorem~G2 Post-Jam Tether Winch FDIR}
+Spin-stabilized multi-mass tether formations provide artificial gravity, long-baseline interferometry, and gravity-gradient sensing around small bodies \cite{beletsky1993}. Consider a planar equilateral triad consisting of a central hub of mass $m_h = m_t$ connected by three winched tethers of nominal length $L_0$ to three tip masses $m_t$ ($M_{\mathrm{tot}} = 4m_t$, initial polar moment of inertia $I_0 = 3m_t L_0^2$, initial spin rate $\omega_0$, and conserved angular momentum $H_0 = I_0 \omega_0$).
+
+Suppose a mechanical winch fault jams Arm~3 rigidly at length $L_0$, leaving healthy Arms~1 and~2 free to retract or extend symmetrically by fractional displacement $d = \Delta L / L_0$, so that $L_{1,2} = (1-d)L_0$ ($d > 0$ denotes retraction; $d < 0$ denotes extension). What should the Fault Detection, Isolation, and Recovery (FDIR) controller command to \emph{reduce} tension on the jammed tether?
+
+Intuition borrowed from a fixed-hub frame suggests retracting the healthy arms to pull mass inward and shrink the spacecraft. That intuition is dangerously backwards. Because the system is torque-free in space, its angular momentum $H_0 = I_{\mathrm{cm}}\omega$ is strictly conserved about the \emph{shifting} center of mass. Pulling the healthy arms inward shrinks $I_{\mathrm{cm}}$ just as a figure skater pulls in their arms, driving $\omega(d) = \omega_0 (I_0 / I_{\mathrm{cm}}(d))$ sharply upward. Since centrifugal tension scales as $\omega^2 r$, the quadratic spin-up overwhelms the linear reduction in lever arm and spikes tension across \emph{all three} tethers---most severely on the jammed arm.
+
+\begin{theorem}[Theorem G2: Post-jam FDIR tension inversion]\label{thm:G2}
+Under conserved angular momentum $H_0$ about the shifting system barycenter ($c_x = \frac14 d L_0$, $c_y = 0$), the polar moment of inertia and angular velocity satisfy the exact closed-form rational law
 \begin{equation}\label{eq:G2_I}
 \frac{I_{\mathrm{cm}}(d)}{I_0} = 1 - \frac{4}{3}\,d + \frac{7}{12}\,d^2, \qquad \frac{\omega(d)}{\omega_0} = \frac{I_0}{I_{\mathrm{cm}}(d)},
 \end{equation}
-which is globally strictly positive for all $d \in \R$ via the sum-of-squares identity $3(12 - 16d + 7d^2) = (6 - 4d)^2 + 5d^2 > 0$. The radial centrifugal tensions along the jammed arm ($T_3$) and healthy arms ($T_{1,2}$) obey
+which is globally strictly positive for every $d \in \R$ via the sum-of-squares identity
+\begin{equation}\label{eq:G2_sos}
+3\bigl(12 - 16d + 7d^2\bigr) = (6 - 4d)^2 + 5d^2 > 0.
+\end{equation}
+The radial centrifugal tensions along the jammed arm ($T_3$) and healthy arms ($T_{1,2}$) obey
 \begin{equation}\label{eq:G2_T}
 \frac{T_3(d)}{T_0} = \left(1 - \frac{d}{4}\right)\!\left(\frac{I_0}{I_{\mathrm{cm}}(d)}\right)^2, \qquad
-\frac{T_{1,2}(d)}{T_0} = \left(1 - \frac{7d}{8}\right)\!\left(\frac{I_0}{I_{\mathrm{cm}}(d)}\right)^2.
+\frac{T_{1,2}(d)}{T_0} = \left(1 - \frac{7d}{8}\right)\!\left(\frac{I_0}{I_{\mathrm{cm}}(d)}\right)^2,
 \end{equation}
-Because $\frac{d}{dd}(T_3/T_0)|_0 = +\frac{29}{12} > 0$ and $\frac{d}{dd}(T_{1,2}/T_0)|_0 = +\frac{43}{24} > 0$, for every rational displacement $0 < |d| \le \frac14$ the post-jam tension response is strictly opposite to a fixed-COM retraction law:
+with strictly positive initial slopes $\frac{d}{dd}(T_3/T_0)|_0 = +\frac{29}{12} > 0$ and $\frac{d}{dd}(T_{1,2}/T_0)|_0 = +\frac{43}{24} > 0$. Consequently, for every nonzero fractional displacement $|d| \le \frac14$:
 \begin{itemize}[nosep]
-\item \emph{Retracting healthy arms ($d = +0.10$):} $I_{\mathrm{cm}}/I_0 = 0.8725$ (spin-up), raising healthy tension to $T_{1,2}/T_0 = 1.1987$ ($+19.9\%$) and \textbf{jammed Arm~3 tension to $T_3/T_0 = 1.2808$ ($+28.1\%$ overload)}.
-\item \emph{Extending healthy arms ($d = -0.10$, safe FDIR law):} $I_{\mathrm{cm}}/I_0 = 1.1392$ (spin-down), lowering healthy tension to $T_{1,2}/T_0 = 0.8380$ ($-16.2\%$) and \textbf{jammed Arm~3 tension to $T_3/T_0 = 0.7899$ ($-21.0\%$ relief)}.
+\item \emph{Retraction ($0 < d \le \frac14$)} strictly \textbf{overloads} the jammed tether ($T_3(d) > T_0$).
+\item \emph{Extension ($-\frac14 \le d < 0$)} strictly \textbf{relieves} the jammed tether ($T_3(d) < T_0$).
 \end{itemize}
 \end{theorem}
+
 \begin{proof}
-Place the hub at $(0,0)$, jammed Arm~3 at $(L_0, 0)$, and healthy Arms~1,2 at $(1-d)L_0(-\frac12, \pm\frac{\sqrt{3}}{2})$. The sum of tip $x$-coordinates is $L_0[1 - (1-d)] = d L_0$, so the system barycenter shifts to $c_x = m_t d L_0 / (4 m_t) = \frac14 d L_0$, $c_y = 0$. By the parallel-axis theorem,
+Place the hub at $(0,0)$, jammed Arm~3 at $(L_0, 0)$, and healthy Arms~1 and~2 at $(1-d)L_0\bigl(-\frac12, \pm\frac{\sqrt{3}}{2}\bigr)$. The sum of the four $x$-coordinates is $L_0[1 - (1-d)] = d L_0$, so the barycenter shifts to $c_x = m_t d L_0 / (4 m_t) = \frac14 d L_0$ with $c_y = 0$ by symmetry. Applying the parallel-axis theorem to the hub-centered moment of inertia $I_{\mathrm{hub}} = m_t L_0^2[1 + 2(1-d)^2]$ gives
 \[
 I_{\mathrm{cm}}(d) = m_t L_0^2\bigl[1 + 2(1-d)^2\bigr] - 4 m_t \left(\frac{d L_0}{4}\right)^2 = m_t L_0^2\left(3 - 4d + \frac{7}{4}d^2\right).
 \]
-Dividing by $I_0 = 3 m_t L_0^2$ yields \eqref{eq:G2_I}. Projecting the barycentric radius vectors onto the arm unit vectors $\hat{\mathbf{u}}_3 = (1,0)$ and $\hat{\mathbf{u}}_{1,2} = (-\frac12, \pm\frac{\sqrt{3}}{2})$ gives radial lever arms $(1 - d/4)L_0$ and $[(1-d) + \frac12(d/4)]L_0 = (1 - 7d/8)L_0$, respectively; multiplying by $\omega(d)^2/\omega_0^2 = (I_0/I_{\mathrm{cm}})^2$ yields \eqref{eq:G2_T} (Figure~\ref{fig:p2_fig1}A). The cleared-denominator polynomial identity, sum-of-squares positivity, and universal sign inversion on $0 < |d| \le \frac14$ are formally proved in Lean~4.36.0 (\texttt{theorem\_\allowbreak g2\_\allowbreak barycentric\_\allowbreak inertia}, \texttt{theorem\_\allowbreak g2\_\allowbreak inertia\_\allowbreak strict\_\allowbreak positivity}, and \texttt{theorem\_\allowbreak g2\_\allowbreak jammed\_\allowbreak tension\_\allowbreak sign\_\allowbreak inversion}).
+Dividing by $I_0 = 3 m_t L_0^2$ yields \eqref{eq:G2_I}, and multiplying $12 - 16d + 7d^2$ by $3$ immediately gives the sum-of-squares decomposition \eqref{eq:G2_sos}. Projecting the barycentric position vectors $\mathbf{r}_k - \mathbf{c}$ onto the unit arm vectors $\hat{\mathbf{u}}_3 = (1,0)$ and $\hat{\mathbf{u}}_{1,2} = \bigl(-\frac12, \pm\frac{\sqrt{3}}{2}\bigr)$ produces radial lever arms $(1 - d/4)L_0$ and $[(1-d) + \frac12(d/4)]L_0 = (1 - 7d/8)L_0$. Multiplying by $\omega(d)^2/\omega_0^2 = (I_0/I_{\mathrm{cm}}(d))^2$ gives \eqref{eq:G2_T}. Finally, clearing denominators for $d = p/q$ ($q > 0$) yields the exact polynomial factorization
+\[
+36 q^3(4q - p) - (12 q^2 - 16pq + 7p^2)^2 = p\bigl(348 q^3 - 424 pq^2 + 224 p^2 q - 49 p^3\bigr).
+\]
+Whenever $|p| \le q/4$, the cubic factor in parentheses is strictly positive (exceeding $242 q^3 > 0$ for $p > 0$ and $348 q^3 > 0$ for $p < 0$), so the sign of $T_3(d) - T_0$ equals the sign of $p = q d$ universally (formally proved in Lean~4.36.0 as \texttt{theorem\_\allowbreak g2\_\allowbreak barycentric\_\allowbreak inertia}, \texttt{theorem\_\allowbreak g2\_\allowbreak inertia\_\allowbreak strict\_\allowbreak positivity}, and \texttt{theorem\_\allowbreak g2\_\allowbreak jammed\_\allowbreak tension\_\allowbreak sign\_\allowbreak inversion}).
 \end{proof}
+
+\begin{example}[Winch-Jam FDIR Decision Table at $d = \pm 10\%$]\label{ex:fdir_worked}
+Substituting $d = +0.10$ (retracting healthy arms by $10\%$) into \eqref{eq:G2_I}--\eqref{eq:G2_T} yields exact rational fractions:
+\begin{align*}
+\frac{I_{\mathrm{cm}}(+0.10)}{I_0} &= \frac{1047}{1200} = 0.8725, \qquad
+\frac{\omega(+0.10)}{\omega_0} = 1.1461, \\
+\frac{T_3(+0.10)}{T_0} &= \frac{39/40}{(1047/1200)^2} = 1.2808 \quad (+28.1\%\;\text{overload}), \\
+\frac{T_{1,2}(+0.10)}{T_0} &= \frac{73/80}{(1047/1200)^2} = 1.1987 \quad (+19.9\%).
+\end{align*}
+Reversing the command to $d = -0.10$ (extending healthy arms by $10\%$) spins the triad down instead:
+\begin{align*}
+\frac{I_{\mathrm{cm}}(-0.10)}{I_0} &= \frac{1367}{1200} = 1.1392, \qquad
+\frac{\omega(-0.10)}{\omega_0} = 0.8778, \\
+\frac{T_3(-0.10)}{T_0} &= \frac{41/40}{(1367/1200)^2} = 0.7899 \quad (-21.0\%\;\text{relief}), \\
+\frac{T_{1,2}(-0.10)}{T_0} &= \frac{87/80}{(1367/1200)^2} = 0.8380 \quad (-16.2\%).
+\end{align*}
+Figure~\ref{fig:p2_fig1}A contrasts these exact barycentric curves against the inverted fixed-COM approximation across $d \in [-20\%, +20\%]$; all four rational bounds are independently enclosed in C++20 hardware-\texttt{<cfenv>} intervals and certified in Lean~4.36.0 (\texttt{theorem\_\allowbreak g2\_\allowbreak exact\_\allowbreak ten\_\allowbreak percent\_\allowbreak certificates}).
+\end{example}
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.98\textwidth]{figures/fig1_fdir_g2_and_didymos_g3.pdf}
 \caption{Panel~(A): Theorem~G2 post-jam tether tensions versus healthy-arm retraction $d = \Delta L/L_0$; retracting ($d = +0.10$) spikes jammed tension by $+28.1\%$, whereas extending ($d = -0.10$) provides $-21.0\%$ relief. Panel~(B): Theorem~G3 Didymos--Dimorphos $L_2$ frequency-gap closure, showing $y$-aligned optimal span $L_y^* = 40.44\text{ m}$ at $107.0\text{ m}$ surface altitude.}\label{fig:p2_fig1}
 \end{figure}
 
-\section{Extended-Body CRTBP: \texorpdfstring{$L_4$}{L4} Scale Audit, Figure-8, and Theorem~G3}
-\subsection{\texorpdfstring{$L_4$}{L4} Routh Criticality and Passive vs.\ Active Curvature}
-In the planar circular restricted three-body problem (CRTBP) of mass ratio $\mu$, the triangular libration point $L_4$ is linearly stable for a point mass below the Gascheau--Routh critical threshold $\mu_R(0) = \frac12(1 - \sqrt{23/27}) = 0.0385209$ \cite{gascheau1843,routh1875,szebehely1967}. Adding an isotropic stabilizing potential $\delta U = -\frac12 k_s (x^2 + y^2)$ with $k_s = 0.02$ increases the exact critical mass ratio to
-\begin{equation}\label{eq:mu_R}
-\mu_R(0.02) = 0.051545865 \quad (+33.81\%\;\text{above }\mu_R(0)),
+\section{Extended-Body CRTBP: \texorpdfstring{$L_4$}{L4} Stability, Figure-8 Choreography, and Theorem~G3}\label{sec:l4}
+
+\subsection{Historical Background: From Gascheau and Routh to Binary Asteroids}
+In the planar circular restricted three-body problem (CRTBP) of mass ratio $\mu = m_2/(m_1 + m_2) \in (0, \frac12]$, two primaries revolve in circular orbits while a test body moves in their rotating frame \cite{szebehely1967}. Lagrange showed in 1772 that five equilibrium points exist: three collinear saddles ($L_1, L_2, L_3$) and two equilateral triangle equilibria ($L_4, L_5$). In 1843 Gabriel Gascheau \cite{gascheau1843}---and more generally Edward Routh in 1875 \cite{routh1875}---proved that linear stability of $L_4$ holds if and only if the characteristic quartic $\lambda^4 + \lambda^2 + \frac{27}{4}\mu(1-\mu) = 0$ has purely imaginary roots, i.e., $27\mu(1-\mu) < 1$, giving the classical Gascheau--Routh critical threshold
+\begin{equation}\label{eq:mu_R0}
+\mu_R(0) = \frac{1}{2}\left(1 - \sqrt{1 - \frac{4}{27}}\right) = \frac{1}{2}\left(1 - \sqrt{\frac{23}{27}}\right) \approx 0.0385209.
 \end{equation}
-and the exact Gascheau Lyapunov exponent at $\mu = \frac12$ is $\lambda = 12^{-1/4} = 0.537285$ (both enclosed rigorously in C++20 hardware-\texttt{<cfenv>} intervals and Lean~4.36.0 integer certificates \texttt{l4\_\allowbreak routh\_\allowbreak critical\_\allowbreak enclosures} and \texttt{l4\_\allowbreak gascheau\_\allowbreak lyapunov\_\allowbreak quartic}).
+Earth--Moon ($\mu = 0.0121506$) and Sun--Jupiter ($\mu = 9.54\times 10^{-4}$) lie comfortably below $\mu_R(0)$, whereas Pluto--Charon ($\mu \approx 0.109$) and equal-mass binary asteroids ($\mu \to 0.5$) exceed it.
 
-Crucially, however, an audit of passive versus active realizations reveals that a \emph{passive} rigid finite-size quadrupole at $L_4$ generates an anisotropic Hessian with $\delta U_{yy}/\delta U_{xx} = 11.0$ ($11:1$) rather than isotropic curvature (\texttt{l4\_\allowbreak passive\_\allowbreak anisotropy\_\allowbreak ratio\_\allowbreak eleven}); realizing an effective isotropic stabilizing stiffness $k_s = 0.02$ requires \emph{active} closed-loop modulation of minimum dimensionless span $\epsilon_{\min} = L/R \ge 0.04195$. Complementing this analytical audit, both our Rust and Python solvers run an open 4th-order symplectic Yoshida integrator \cite{yoshida1990} on the Chenciner--Montgomery Figure-8 choreography \cite{chenciner2000}, achieving 2-period closure $3.99\times 10^{-8}$, energy conservation $\max|\Delta E| = 4.01\times 10^{-11}$, and 2-period kick amplification $54.01\times$.
+What happens when the test spacecraft is no longer a point mass, or carries an active tethered formation? Adding an isotropic restoring potential $\delta U = -\frac12 k_s (x^2 + y^2)$ modifies the linearized $L_4$ characteristic equation to $\lambda^4 + (1 + 2k_s)\lambda^2 + \frac{27}{4}\mu(1-\mu) + \frac{3}{2}k_s + k_s^2 = 0$, whose discriminant vanishes when $27\mu(1-\mu) = 1 + 16k_s - 4k_s^2$ (to leading order in $k_s$, or equivalently $27\mu(1-\mu) = 1.32$ for the $k_s = 0.02$ benchmark). However, a \emph{passive} rigid finite-size body at $L_4$ cannot generate an isotropic Hessian: evaluating the exact second-order quadrupole potential along the equilateral triangle yields $\delta U_{xx} = \frac{3}{4} s$ and $\delta U_{yy} = \frac{33}{4} s$, forcing a rigid $11:1$ anisotropy ratio $\delta U_{yy}/\delta U_{xx} = 11.0$ (\texttt{l4\_\allowbreak passive\_\allowbreak anisotropy\_\allowbreak ratio\_\allowbreak eleven}).
 
-\subsection{Theorem~G3: Coupled 3D \texorpdfstring{$L_2$}{L2} Multipole Tensor and Didymos Scale Audit}
-At the collinear $L_2$ point of a binary system (dimensionless distance $\gamma_2$ beyond the secondary and Richardson constant $c_2$ \cite{richardson1980}), Laplace's equation enforces $\nabla^2(\delta U) = \delta U_{xx} + \delta U_{yy} + \delta U_{zz} = 0$ outside the primaries, so a passive finite-size mass distribution \emph{cannot} produce a decoupled vertical stiffness $(\delta U_{xx}=\delta U_{yy}=0, \delta U_{zz}=-k_z \neq 0)$ (\texttt{theorem\_g3\_laplace\_tracelessness}). Instead, every orientation couples planar ($\omega_{xy}^2$) and vertical ($\omega_z^2$) squared frequencies simultaneously.
+\begin{example}[Gascheau--Routh Shift, Active Span Floor, and Symplectic Figure-8]\label{ex:l4_fig8}
+At $k_s = 0.02$, the exact critical mass ratio solves $27\mu(1-\mu) = 1.32 = 5.28/4$, giving
+\begin{equation}\label{eq:mu_R}
+\mu_R(0.02) = \frac{1}{2}\left(1 - \sqrt{1 - \frac{5.28}{27}}\right) = 0.051545865 \quad (+33.81\%\;\text{above }\mu_R(0)),
+\end{equation}
+while at equal masses ($\mu = \frac12$) the classical Gascheau instability exponent satisfies $\lambda^4 = \frac{1}{12}$, giving $\lambda = 12^{-1/4} = 0.537285$. Both constants are enclosed to $10^{-7}$ in C++20 hardware-\texttt{<cfenv>} intervals and certified via integer inequalities in Lean~4.36.0 (\texttt{l4\_\allowbreak routh\_\allowbreak critical\_\allowbreak enclosures} and \texttt{l4\_\allowbreak gascheau\_\allowbreak lyapunov\_\allowbreak quartic}). Because passive rigidity produces $11:1$ anisotropy, realizing an isotropic stabilizing stiffness $k_s = 0.02$ requires \emph{active} closed-loop modulation of minimum dimensionless span $\epsilon_{\min} = L/R \ge \sqrt{0.02 \times 0.176 / 2} = 0.04195$.
 
-\begin{theorem}[Coupled 3D $L_2$ multipole gap closure]\label{thm:G3}
-Evaluating the exact second-order barycentric multipole Hessian of a three-mass spacecraft at Earth--Moon $L_2$ ($\gamma_2 = 0.167833$, $c_2 = 3.190425$) yields the coupled frequency-gap sensitivities $\Delta(\omega_{xy}^2 - \omega_z^2)$ per unit $\epsilon^2 = (L/R)^2$ listed in Table~\ref{tab:G3}. Only $y$-aligned collinear ($-2.3748$) and $xy$-equilateral ($-1.1473$) configurations shrink the planar--vertical gap toward the Halo pitchfork bifurcation, while $x$-aligned ($+0.0802$) and $z$-aligned ($+2.2946$) configurations widen it. In the Didymos--Dimorphos binary ($\mu = 0.0091$, $\gamma_2 = 0.151684$, $L_2$ distance $180.50\text{ m}$ from Dimorphos of radius $78\text{ m}$ \cite{daly2023,chabot2024}), the exact nonlinear three-mass Hessian shows that a $y$-aligned triad closes the planar--vertical gap at optimal span $L_y^* = 40.44\text{ m}$ with $107.0\text{ m}$ minimum surface clearance---more than double the $52.5\text{ m}$ altitude of a $50\text{ m}$ $x$-aligned boom.
+To benchmark our symplectic integration engine against a genuinely nonlinear three-body periodic orbit, both our Rust and Python solvers integrate the Chenciner--Montgomery equal-mass Figure-8 choreography \cite{chenciner2000} ($T = 6.32591398$) using a 4th-order Yoshida symplectic composition \cite{yoshida1990} with step $\Delta t \approx 0.002$. Over two full periods ($6{,}326$ steps), the unperturbed orbit closes to $3.99\times 10^{-8}$ with Hamiltonian energy drift $\max|\Delta E| = 4.01\times 10^{-11}$, while a tiny $\delta x_1 = 10^{-4}$ perturbation amplifies by $54.01\times$---illustrating the coexistence of symplectic energy fidelity and strong phase-space sensitivity.
+\end{example}
+
+\subsection{Laplace's Harmonic Constraint and Theorem~G3 at Collinear \texorpdfstring{$L_2$}{L2}}
+Now turn to the collinear $L_2$ point beyond the secondary body---the dynamical gateway for both cislunar relay missions and binary-asteroid proximity operations at Didymos--Dimorphos \cite{daly2023,richardson2024,sunshine2026,gramigna2026}. Let $\gamma_2$ denote the dimensionless distance from the secondary to $L_2$ (solving $(1-\mu)/(1+\gamma_2)^2 + \mu/\gamma_2^2 = 1-\mu+\gamma_2$) and let $c_2 = \mu/\gamma_2^3 + (1-\mu)/(1+\gamma_2)^3$ be Richardson's second-order gravitational constant \cite{richardson1980}. For a point mass at $L_2$, the linearized planar and vertical squared oscillation frequencies satisfy $\omega_{xy}^2 > \omega_z^2 = c_2$, leaving a positive frequency gap $\omega_{xy}^2 - \omega_z^2 > 0$; three-dimensional Halo orbits bifurcate when nonlinear amplitude (or an extended-body multipole) drives this gap to zero \cite{farquhar1973,howell1984}.
+
+Why can a passive finite-size spacecraft \emph{not} close this gap simply by adding pure vertical stiffness $(\delta U_{xx} = 0, \delta U_{yy} = 0, \delta U_{zz} = -k_z)$? The reason is fundamental potential theory: outside the two primaries, the gravitational potential is harmonic ($\nabla^2 U = 0$), and averaging $U$ over any rigid constellation of point masses preserves harmonicity! Therefore every passive multipole Hessian perturbation must be strictly traceless:
+\begin{equation}\label{eq:laplace_trace}
+\delta U_{xx} + \delta U_{yy} + \delta U_{zz} = 0.
+\end{equation}
+If $\delta U_{xx} = \delta U_{yy} = 0$, then \eqref{eq:laplace_trace} forces $\delta U_{zz} = 0$ identically (\texttt{theorem\_\allowbreak g3\_\allowbreak laplace\_\allowbreak tracelessness}). Every physical orientation therefore shifts $\omega_{xy}^2$ and $\omega_z^2$ \emph{simultaneously}, and only a full 3D tensor analysis can determine which axis actually closes the Halo bifurcation gap.
+
+\begin{theorem}[Theorem G3: Coupled 3D $L_2$ multipole gap closure]\label{thm:G3}
+Evaluating the exact second-order barycentric multipole Hessian of a symmetric three-mass spacecraft at Earth--Moon $L_2$ ($\mu = 0.0121505856$, $\gamma_2 = 0.167833$, $c_2 = 3.190425$) produces four traceless canonical orientation tensors ($x$: $(8,-4,-4)$, $y$: $(-4,3,1)$, $z$: $(-4,1,3)$, equilateral $xy$: $(2,-\frac12,-\frac32)$, certified in Lean~4.36.0 as \texttt{theorem\_\allowbreak g3\_\allowbreak orientation\_\allowbreak trace\_\allowbreak identities}) and the coupled frequency-gap sensitivities $\Delta(\omega_{xy}^2 - \omega_z^2)/\epsilon^2$ listed in Table~\ref{tab:G3}. Only transverse $y$-aligned ($-2.3748$) and $xy$-equilateral ($-1.1473$) alignments shrink the planar--vertical gap toward the Halo pitchfork bifurcation, whereas radial $x$-aligned ($+0.0802$) and vertical $z$-aligned ($+2.2946$) alignments widen it.
 \end{theorem}
 
 \begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{4.0pt}
@@ -108,27 +195,69 @@ $x$-aligned (Earth--Moon line) & $+4.0802$ & $+4.0000$ & $+0.0802$ & slightly wi
 $z$-aligned (out-of-plane) & $-0.7054$ & $-3.0000$ & $+2.2946$ & widens strongly \\
 Equilateral ($xy$-plane) & $+0.3527$ & $+1.5000$ & $-1.1473$ & moderate closure \\\bottomrule
 \end{tabular}
-\caption{Exact coupled 3D $L_2$ multipole frequency sensitivities (Theorem~\ref{thm:G3}, verified in Rust, C++20, Lean~4, and Python).}\label{tab:G3}
+\caption{Exact coupled 3D $L_2$ multipole frequency sensitivities (Theorem~\ref{thm:G3}, verified across Rust, C++20, Lean~4, and Python).}\label{tab:G3}
 \end{table}
 
-\section{Open 42-ODE Earth--Moon \texorpdfstring{$L_2$}{L2} Halo, Safe \texorpdfstring{$W^u$}{Wu} Branch, and Floquet Control}
-Using a self-contained 42-ODE state-plus-variational RK4 integrator and differential corrector \cite{howell1984,broucke1969,koon2011}, our Rust and Python solvers construct a northern Earth--Moon $L_2$ Halo orbit ($\mu = 0.0121505856$) with periodic closure $1.63\times 10^{-8}$ and rotating symplectic monodromy residual $\|M^\top \Omega M - \Omega\|_\infty \le 6.77\times 10^{-10}$ (with $\Omega^\top = -\Omega$ and $\Omega\Omega^{-1} = I_6$ formally certified in Lean~4.36.0 as \texttt{crtbp\_rotating\_symplectic\_identity}). Its monodromy spectrum yields unstable Floquet multiplier $\lambda_u = 746.7213$, Broucke stability indices $\nu_1 = 373.3613$ and $\nu_2 = 0.840930$, and center-manifold winding $32.76^\circ/\text{orbit}$.
+\begin{example}[Designing a Transverse $y$-Triad at Didymos--Dimorphos $L_2$]\label{ex:didymos_g3}
+Apply Theorem~\ref{thm:G3} to the Didymos--Dimorphos binary ($\mu = 0.0091$, mean separation $R_{\mathrm{DD}} = 1{,}190\text{ m}$, Dimorphos mean radius $R_{\mathrm{Dim}} = 78\text{ m}$ \cite{daly2023,chabot2024,richardson2024}). Solving Euler's quintic gives $\gamma_2 = 0.151684$, placing $L_2$ at distance $d_{L_2} = \gamma_2 R_{\mathrm{DD}} = 180.50\text{ m}$ from Dimorphos's center (an altitude of $102.50\text{ m}$ above its boulder-strewn surface). Evaluating the exact nonlinear three-mass Hessian as a function of span $L$ (Figure~\ref{fig:p2_fig1}B) reveals a striking engineering advantage:
+\begin{itemize}[nosep]
+\item \emph{Radial $x$-boom ($L = 50\text{ m}$):} Points straight toward Dimorphos, cutting minimum surface clearance in half to $180.50 - 50.0 - 78.0 = 52.5\text{ m}$ while slightly \emph{widening} the frequency gap ($+0.2803 \to +0.2946$).
+\item \emph{Transverse $y$-triad ($L_y^* = 40.44\text{ m}$):} Extends perpendicular to the binary line, \emph{closing} the planar--vertical frequency gap to zero at $L_y^* = 40.44\text{ m}$ while actually \emph{increasing} tip distance to Dimorphos's surface to $\sqrt{180.50^2 + 40.44^2} - 78.0 = 107.0\text{ m}$---more than double the $x$-boom altitude.
+\end{itemize}
+In the post-DART environment where boulder transport and non-principal-axis tumbling perturb close proximity orbits \cite{sunshine2026,gramigna2026}, doubling surface clearance while achieving exact resonant gap closure is operationally decisive.
+\end{example}
 
-\begin{proposition}[Direct lunar impact at $\tau = 0$ vs.\ elevated safe $W^u$ branch]\label{prop:Wu}
-Stepping onto the interior unstable manifold $W^u$ at the perilune epoch $\tau = 0$ yields a deep lunar approach with minimum selenocentric distance $r_p = 993.8\text{ km}$ at $t = 17.59\text{ days}$, which lies $743.6\text{ km}$ \emph{below} the lunar surface ($R_{\mathrm{Moon}} = 1{,}737.4\text{ km}$) and therefore represents a ballistic lunar impact rather than a capture flyby. Phase-scanning the Halo departure fraction $\tau \in [0, 1)$ uncovers a strictly non-impacting lunar-capture branch at $\tau = 0.750$, reaching safe perilune $r_p = 2{,}064.6\text{ km}$ ($+327.2\text{ km}$ altitude above the lunar surface) in $18.10\text{ days}$ (Figure~\ref{fig:p2_fig2}A).
+\section{42-ODE Earth--Moon \texorpdfstring{$L_2$}{L2} Halo Orbit, Safe \texorpdfstring{$W^u$}{Wu} Capture, and Floquet Control}\label{sec:halo}
+
+\subsection{Variational Equations, Symplectic Monodromy, and Broucke Indices}
+To study finite-amplitude cislunar $L_2$ Halo orbits without relying on closed-source ephemeris tools, we integrate the 6-state CRTBP equations of motion simultaneously with their $6\times 6$ state transition matrix $\Phi(t,0)$---a coupled 42-ODE system $\dot{\mathbf{x}} = \mathbf{f}(\mathbf{x})$, $\dot{\Phi} = A(\mathbf{x})\Phi$, $\Phi(0,0) = I_6$ \cite{howell1984,koon2011}. After one full period $T$, the monodromy matrix $M = \Phi(T,0)$ encodes the complete linear stability of the periodic orbit.
+
+Because the rotating CRTBP is Hamiltonian, $M$ must preserve the rotating symplectic form $\Omega$ ($M^\top \Omega M = \Omega$), where $\Omega^\top = -\Omega$ and $\Omega\Omega^{-1} = I_6$ (formally certified over all $6\times 6$ entries in Lean~4.36.0 as \texttt{crtbp\_\allowbreak rotating\_\allowbreak symplectic\_\allowbreak identity}). Symplecticity forces the six eigenvalues of $M$ to occur in reciprocal pairs $\{\lambda_u, \lambda_u^{-1}, 1, 1, e^{+i\theta}, e^{-i\theta}\}$, summarized by Broucke's stability indices \cite{broucke1969} $\nu_1 = \frac12(\lambda_u + \lambda_u^{-1})$ and $\nu_2 = \cos\theta = \frac12(\operatorname{tr} M - 2 - 2\nu_1)$.
+
+For our northern Earth--Moon $L_2$ Halo orbit ($\mu = 0.0121505856$, $T = 3.36106913\text{ TU} = 14.595\text{ days}$, $x_0 = 1.1734236346$, $z_0 = 0.0800$, $v_{y0} = -0.1845292585$), a 2{,}000-step 4th-order Runge--Kutta integration achieves periodic closure $1.63\times 10^{-8}$, symplectic residual $\|M^\top \Omega M - \Omega\|_\infty \le 6.77\times 10^{-10}$, unstable Floquet multiplier $\lambda_u = 746.7213$, Broucke indices $\nu_1 = 373.3613$ and $\nu_2 = 0.840930$, and center-manifold winding $\theta = 32.76^\circ/\text{orbit}$ (the family generating nearby quasi-Halo tori \cite{lujan2022}). Physically, $\lambda_u \approx 747$ means that an uncontrolled $1\text{ km}$ navigation error balloons to $747\text{ km}$ after one 14.6-day orbit and $1.50\times 10^6\text{ km}$ after just three orbits!
+
+\begin{proposition}[Direct lunar impact at $\tau = 0$ vs.\ elevated safe $W^u$ lunar capture]\label{prop:Wu}
+Perturbing the northern Earth--Moon $L_2$ Halo orbit along the Moon-directed unstable eigenvector $+v_u(\tau) = \Phi(\tau T,0)v_{u0}$ by $10^{-4}$ dimensionless units reveals strong sensitivity to departure phase $\tau \in [0,1)$:
+\begin{itemize}[nosep]
+\item \emph{Perilune departure ($\tau = 0$):} Plunges to minimum selenocentric radius $r_p = 993.8\text{ km}$ in $17.59\text{ days}$---$743.6\text{ km}$ \emph{below} the lunar surface ($R_{\mathrm{Moon}} = 1{,}737.4\text{ km}$), constituting a ballistic lunar impact rather than a capture flyby.
+\item \emph{Elevated safe capture branch ($\tau = 0.750$):} Phase-scanning all 41 epochs across $\tau \in [0,1]$ uncovers a strictly non-impacting lunar-capture branch at $\tau = 0.750$, reaching safe perilune $r_p = 2{,}064.6\text{ km}$ ($+327.2\text{ km}$ lunar altitude) in $18.10\text{ days}$ (Figure~\ref{fig:p2_fig2}A).
+\end{itemize}
 \end{proposition}
 
-In addition, an open Floquet-mode station-keeping controller \cite{gomez1998} cancelling the unstable eigenvector projection at regular checkpoints holds 6-orbit peak position error to $169.9\text{ km}$ for a total $\Delta v = 2.95\text{ m/s}$, compared with $1.498\times 10^6\text{ km}$ free divergence over just 3 orbits---an $8{,}814\times$ suppression factor (Figure~\ref{fig:p2_fig2}B).
+\begin{example}[Oblique Floquet Station-Keeping Burn Budget]\label{ex:floquet_sk}
+How cheaply can we tame $\lambda_u = 746.72$? Let $\mathbf{w}_u$ be the left unstable eigenvector of $M$ ($M^\top \mathbf{w}_u = \lambda_u \mathbf{w}_u$). Any state deviation $\delta\mathbf{x}$ has unstable Floquet component $\alpha_u = \mathbf{w}_u^\top \delta\mathbf{x}$. Rather than trying to zero all six state components, the Floquet-mode controller \cite{gomez1998,shirobokov2017} applies the minimum-norm impulsive velocity burn $\Delta\mathbf{v} \in \R^3$ that cancels $\alpha_u$ exactly:
+\[
+\Delta\mathbf{v} = -\frac{\mathbf{w}_u^\top \delta\mathbf{x}_{\mathrm{obs}}}{\|\mathbf{w}_{u,v}\|_2^2}\,\mathbf{w}_{u,v},
+\]
+where $\mathbf{w}_{u,v} = (w_{u,4}, w_{u,5}, w_{u,6})^\top$ is the velocity subvector of $\mathbf{w}_u$. Starting from an initial $10^{-6}\text{ DU}$ ($0.384\text{ km}$) injection error and injecting realistic $10^{-7}$ Gaussian navigation noise at every checkpoint via keyed \texttt{SplitMix64}, one burn per orbit holds the 6-orbit peak position error to $169.9\text{ km}$ for a cumulative $\Delta v = 2.95\text{ m/s}$---an $8{,}814\times$ suppression relative to the $1.498\times 10^6\text{ km}$ 3-orbit free drift (Figure~\ref{fig:p2_fig2}B), consistent with modern sampled-data and predictive Halo controllers \cite{elobaid2022,sanaga2024}.
+\end{example}
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.98\textwidth]{figures/fig2_halo_wu_lunar_clearance.pdf}
 \caption{Open 42-ODE Earth--Moon $L_2$ Halo unstable-manifold scan. Panel~(A): Lunar perilune radius $r_p(\tau)$ vs.\ departure epoch $\tau$; $\tau = 0$ impacts at $993.8\text{ km} < R_{\mathrm{Moon}}$, while $\tau = 0.750$ clears safely at $r_p = 2{,}064.6\text{ km}$ ($+327.2\text{ km}$ altitude). Panel~(B): 6-orbit Floquet station-keeping error ($169.9\text{ km}$, $2.95\text{ m/s}$) vs.\ 3-orbit free drift ($8{,}814\times$ suppression).}\label{fig:p2_fig2}
 \end{figure}
 
-\section{Bennu Touch-and-Go Fluidized Regolith Guidance and Keyed Monte Carlo}
-OSIRIS-REx sample collection at Nightingale crater revealed that Bennu's near-surface regolith behaves as a nearly cohesionless, loosely packed fluidized granular medium of effective bulk density $\rho_{\mathrm{reg}} \approx 500$--$700\text{ kg/m}^3$ rather than Bennu's bulk average $1{,}190\text{ kg/m}^3$ \cite{lauretta2022,walsh2022}. Evaluating the TAG descent in its true flight operating regime ($\eta_{\mathrm{flight}} = 1.617$, $\chi(600) = 10.88$) with explicit contact geometry ($A_h = 28.274\text{ m}^2$, $C_D = 1.60$) and full $1/r^2$ gravity plus equatorial centrifugal relief ($a_{\mathrm{cent}}/g_{\mathrm{surf}} = 1.270\times 10^{-5} / 8.084\times 10^{-5} = 15.71\%$) strictly increases both lateral drift and penetration depth (\texttt{bennu\_tag\_density\_monotonicity}).
+\section{Bennu Touch-and-Go Fluidized Regolith Guidance and Keyed Monte Carlo}\label{sec:tag}
 
-Table~\ref{tab:tag} and Figure~\ref{fig:p2_fig3} summarize the reconciled descent drift, density-dependent sinkage, and 200-trial keyed \texttt{SplitMix64} Monte Carlo campaign (\texttt{seed = 0x484f52495a5f5032}) under generalized ZEM/ZEV feedback \cite{guo2013}. Full $1/r^2$ plus centrifugal integration increases lateral Coriolis drift by $+17.6\%$ ($18.81\text{ m}$ vs.\ $15.99\text{ m}$ under constant-$g$). Across all $200/200$ stochastic dispersion trials ($\rho \in [500, 700]\text{ kg/m}^3$), touchdown remains strictly safe with median sinkage $18.21\text{ cm}$, 95th-percentile sinkage $21.86\text{ cm}$, 95th-percentile lateral error $0.905\text{ m}$, and bit-exact cross-language digest \texttt{0xaa33ca849e87e22b} verified identically in Rust, C++20, and Python.
+\subsection{Why Bennu's Surface Behaves Like a Fluidized Bed}
+Prior to OSIRIS-REx's 2020 Touch-and-Go (TAG) event at Nightingale crater ($56^\circ\text{N}$), standard asteroid contact models scaled regolith resistance using Bennu's bulk density ($\rho_{\mathrm{bulk}} = 1{,}190\text{ kg/m}^3$). In flight, however, the TAGSAM sampler penetrated $48.8\text{ cm}$ with almost zero rebound, proving that Bennu's near-surface regolith is a loosely packed, nearly cohesionless fluidized granular medium of effective bulk density $\rho_{\mathrm{reg}} \approx 500$--$700\text{ kg/m}^3$ \cite{lauretta2022,walsh2022}---a porosity picture reinforced by 2024--2025 laboratory micro-CT and mineralogical studies of the returned sample \cite{lauretta2024,mccoy2025,glavin2025}.
+
+Under quadratic granular drag $F_D = \frac12 C_D \rho_{\mathrm{reg}} A_h v^2$ combined with constant braking acceleration $a_{\mathrm{eff}} = v_{\mathrm{td}}^2/(2 z_{\mathrm{stop}})$, integrating $m_{\mathrm{sc}} v\,dv/dz = -m_{\mathrm{sc}} a_{\mathrm{eff}} - \frac12 C_D \rho_{\mathrm{reg}} A_h v^2$ yields the exact logarithmic penetration law
+\begin{equation}\label{eq:tag_sink}
+z_{\mathrm{sink}}(\rho_{\mathrm{reg}}) = z_{\mathrm{stop}}\frac{\ln(1 + \chi)}{\chi}, \qquad \chi = \frac{C_D \rho_{\mathrm{reg}} A_h z_{\mathrm{stop}}}{2 m_{\mathrm{sc}}}.
+\end{equation}
+Because $\frac{\ln(1+\chi)}{\chi}$ is strictly decreasing in $\chi \propto \rho_{\mathrm{reg}}$ (\texttt{bennu\_\allowbreak tag\_\allowbreak density\_\allowbreak monotonicity}), lowering subsurface density from $1{,}190$ to $500$--$700\text{ kg/m}^3$ \emph{strictly deepens} touchdown sinkage.
+
+\begin{example}[Full $1/r^2$ + Centrifugal Drift and Fluidized Sinkage Budget]\label{ex:tag_worked}
+For a $1{,}000\text{ kg}$ triad sampler descending from $h = 100\text{ m}$ above Nightingale crater ($\phi = 56^\circ$, $R_0 = 246\text{ m}$, $\Omega_B = 4.0627\times 10^{-4}\text{ rad/s}$) with flight descent parameter $\eta_{\mathrm{flight}} = 2 g_{\mathrm{surf}} h / v_0^2 = 1.617$, surface gravity is $g_{\mathrm{surf}} = \mu_B / R_0^2 = 8.084\times 10^{-5}\text{ m/s}^2$, while equatorial-projected centrifugal relief at $56^\circ$ latitude is $a_{\mathrm{cent}} = \Omega_B^2 R_0 \cos^2 56^\circ = 1.270\times 10^{-5}\text{ m/s}^2$---a $15.71\%$ reduction in net downward pull. Integrating full $1/r^2$ gravity plus centrifugal relief lengthens free-fall time and increases lateral Coriolis drift by $+17.6\%$ ($18.81\text{ m}$ vs.\ $15.99\text{ m}$ under constant-$g$).
+
+At touchdown ($A_h = \pi(3.0\text{ m})^2 = 28.274\text{ m}^2$, $C_D = 1.60$, $z_{\mathrm{stop}} = 0.802\text{ m}$), \eqref{eq:tag_sink} predicts:
+\[
+\rho = 1{,}190\text{ kg/m}^3:\; \chi = 21.59,\; z_{\mathrm{sink}} = 11.58\text{ cm}; \qquad
+\rho = 600\text{ kg/m}^3:\; \chi = 10.88,\; z_{\mathrm{sink}} = 18.24\text{ cm},
+\]
+spanning $16.53$--$20.42\text{ cm}$ across $500$--$700\text{ kg/m}^3$ (Table~\ref{tab:tag}, Figure~\ref{fig:p2_fig3}A). Under generalized ZEM/ZEV feedback \cite{guo2013}, a 200-trial keyed \texttt{SplitMix64} Monte Carlo campaign ($\rho \sim U[500,700]\text{ kg/m}^3$, $v_{\mathrm{td}} \sim \mathcal{N}(0.10, 0.015^2)\text{ m/s}$, $0.35\text{ m}$ $1\sigma$ lateral error) achieves $200/200$ safe touchdowns (median $18.21\text{ cm}$, 95th-percentile $21.86\text{ cm}$, p95 lateral error $0.905\text{ m}$, Figure~\ref{fig:p2_fig3}B) with bit-exact cross-language digest \texttt{0xaa33ca849e87e22b} across Rust, C++20, and Python.
+\end{example}
 
 \begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{lrrl}\toprule
@@ -148,23 +277,40 @@ Range ($500$--$700$) [cm] & $20.42$--$16.53$ & $C_D{=}1.60$ & OSIRIS-REx fluidiz
 \caption{Panel~(A): Bennu TAG penetration sinkage vs.\ regolith bulk density ($A_h = 28.27\text{ m}^2, C_D = 1.60$), highlighting the shaded fluidized OSIRIS-REx band ($500$--$700\text{ kg/m}^3$, $16.5$--$20.4\text{ cm}$) against bulk-average $1{,}190\text{ kg/m}^3$ ($11.6\text{ cm}$). Panel~(B): Keyed 200-trial \texttt{SplitMix64} Monte Carlo sinkage distribution ($200/200$ safe, median $18.21\text{ cm}$, p95 $21.86\text{ cm}$, safety limit $35\text{ cm}$).}\label{fig:p2_fig3}
 \end{figure}
 
-\section{Four-Plane Verification Summary}
-Table~\ref{tab:planes} summarizes the independent multi-language verification footprint of Horizon Synthesis Piece~II. All numerical gates, outward hardware-rounded interval enclosures, and symbolic Lean~4.36.0 proofs compile cleanly under strict zero-warning, zero-unsafe flags.
+\section{Open Research Frontiers (2026) and Four-Plane Verification Summary}\label{sec:verification}
+
+\subsection{Five Open Research Frontiers}
+To connect our exact analytical and numerical benchmarks to active 2026 planetary defense and cislunar research, Table~\ref{tab:frontiers} summarizes five open research frontiers directly extending Sections~\ref{sec:bennu_g2}--\ref{sec:tag}.
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{5.0cm}}\toprule
+Open Frontier & Core Mathematical / Physical Question & 2026 Mission \& Literature Context \\\midrule
+1.\ Post-DART full two-body tumbling & How does Dimorphos's excited non-principal-axis spin shift the $L_2$ transverse gap-closing span $L_y^*$? & ESA Hera late-2026 radio-science arrival \cite{michel2022,richardson2024,gramigna2026}. \\
+2.\ Elastic winch-jam transients & How do longitudinal tether elasticity and slack-snap waves modify the rigid-arm Theorem~G2 $+28.1\%$ overload bound? & Coupled flexible tether--soil and proximity dynamics \cite{beletsky1993,wang2026}. \\
+3.\ Ephemeris \& ER3BP $W^u$ corridors & How does solar gravity (HR4BP) shift the safe $\tau = 0.750$ lunar-capture corridor and Floquet $\Delta v$ floor? & Quasi-Halo manifolds and sampled-data MPC \cite{lujan2022,elobaid2022,sanaga2024}. \\
+4.\ Granular DEM regolith contact & How do boulder-scale contacts and inter-body ray deposits modify continuum quadratic drag \eqref{eq:tag_sink}? & Returned Bennu samples and binary transport rays \cite{lauretta2024,mccoy2025,sunshine2026}. \\
+5.\ Analytic ODE formalization & Can validated Taylor-model enclosures of the 42-ODE Halo monodromy matrix be certified directly in Lean~4 / Mathlib4? & Validated numerics and formal ODE verification \cite{moore1966,krawczyk1969,makino2003}. \\\bottomrule
+\end{tabular}
+\caption{Five open research frontiers extending Horizon Synthesis Piece~II through 2026.}\label{tab:frontiers}
+\end{table}
+
+\subsection{Four-Plane Zero-Waiver Verification Summary}
+Table~\ref{tab:planes} summarizes the independent multi-language verification footprint accompanying this monograph. All numerical gates, outward hardware-rounded interval enclosures, and symbolic Lean~4.36.0 proofs compile cleanly from first principles with zero cached assertions and zero unsafe waivers.
 
 \begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{llll}\toprule
-Plane & Artifact & Scope Verified & Integrity / Axiom Receipt \\\midrule
+Plane & Artifact & Scope Verified & Integrity / Literal Axiom Receipt \\\midrule
 Rust Ed.\ 2024 & \texttt{rust/src/lib.rs} & $6/6$ gates (D1--D4, R1, P1) & \texttt{forbid(unsafe\_code)}, 0-bit seam \\
 C++20 \texttt{FENV} & \texttt{cpp/fenv\_oracle.cpp} & $5/5$ outward intervals + MC & \texttt{g++}=\texttt{clang++}=\texttt{ASan}, 0 banned ELF \\
 Lean~4.36.0 & \texttt{lean/HS2SmallBodyCRTBP.lean} & $12/12$ symbolic theorems & \texttt{[]}/\texttt{[propext]}/\texttt{[p,c,q]}, $0$ \texttt{sorryAx} \\
 Python~3.12 & \texttt{code/piece2\_sim.py} & $6/6$ differential oracle & \texttt{MC200} \texttt{0xaa33ca849e87e22b} \\\bottomrule
 \end{tabular}
-\caption{Four-plane zero-waiver verification architecture for Horizon Synthesis Piece~II (cross-plane seam \texttt{xor=0xc1c0b7e080be0239}, \texttt{fnv=0x521cd92803274b72}; Lean~4 axioms reported literally as \texttt{[]}, \texttt{[propext]}, and \texttt{[propext, Classical.choice, Quot.sound]}).}\label{tab:planes}
+\caption{Four-plane zero-waiver verification architecture (cross-plane seam \texttt{xor=\allowbreak 0xc1c0b7e080be0239}, \texttt{fnv=\allowbreak 0x521cd92803274b72}; Lean~4.36.0 axioms reported literally as \texttt{[]}, \texttt{[propext]}, and \texttt{[propext, Classical.choice, Quot.sound]}).}\label{tab:planes}
 \end{table}
 
 \appendix
-\section{Clean-Room Provenance and Resolved Audit Ledger}\label{app:provenance}
-Frozen clean-room manuscripts \texttt{WP~032} (\texttt{papers/\allowbreak wp032\_\allowbreak bennu\_\allowbreak 3body/}) and \texttt{WP~033} (\texttt{papers/\allowbreak wp033\_\allowbreak halo\_\allowbreak tag\_\allowbreak guidance/}) \cite{ergentics2026wp032} documented earlier validated interval/Taylor-model enclosures \cite{moore1966,krawczyk1969,makino2003} and integer/rational-bracket algebraic certificates. In this reconciled monograph, the compiled Rust~Ed.~2024 verifier, freestanding C++20 \texttt{<cfenv>} oracle, Pure Lean~4.36.0 formal proof core, and open Python~3.12 differential reference replace all internal dependencies while resolving every logged physical and numerical discrepancy (\texttt{NEG-W7}--\texttt{NEG-W14}, \texttt{NEG-W29}) transparently in place.
+\section{Provenance, Attribution, and Reproducibility Statement}\label{app:provenance}
+\textbf{Sole human author:} Ergentics. Research synthesis, multi-plane computational and formal verification, and manuscript preparation were assisted by Gemini~4 Neon (\texttt{[G4N]}) under the open-source Morpheus verification workflow. This monograph reconciles and supersedes earlier clean-room working papers \texttt{WP~032} and \texttt{WP~033} \cite{ergentics2026wp032} by replacing all internal solver dependencies with open, zero-dependency, independently cross-verified implementations across Rust Edition~2024, freestanding C++20 hardware-\texttt{<cfenv>} outward intervals \cite{moore1966,krawczyk1969,makino2003}, Pure Lean~4.36.0 ($12/12$ theorems, $0$ \texttt{sorryAx}, $0$ \texttt{Lean.ofReduceBool}), and Python~3.12. All code is released under \texttt{MIT OR Apache-2.0}; this manuscript and its calibration records are released under \texttt{CC BY 4.0}.
 
 \bibliographystyle{amsalpha}
 \bibliography{references}
