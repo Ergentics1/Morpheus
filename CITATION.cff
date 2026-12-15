@@ -61,7 +61,7 @@ abstract: >-
   10.5281/zenodo.24761753), Paper #16 (Music in Numbers, Edition 2,
   hexagon:2612.00736v2, 10.5281/zenodo.24958640), and Paper #17 (Analytical,
   Spectral, and Foundational Structure of the Incompressible Navier-Stokes
-  Equations, hexagon:2612.01910v1).
+  Equations, hexagon:2612.01910v2).
   Individual papers carry their own standalone Preprint DOIs via the Morpheus
   two-tier DataCite/Zenodo workflow (data/zenodo/paper_dois.json).
 identifiers:
@@ -69,8 +69,8 @@ identifiers:
     value: "10.5281/zenodo.24727553"
     description: "Morpheus repository archive (Code, Data, and Formal Proofs)"
   - type: url
-    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.9.3"
-    description: "Immutable GitHub Release v1.9.3"
+    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.9.4"
+    description: "Immutable GitHub Release v1.9.4"
   - type: url
     value: "https://hexagonmath.org/2611.01373v1"
     description: "Paper #01 (Prime Cadences) published preprint on Hexagon Math"
@@ -111,5 +111,5 @@ identifiers:
     value: "10.5281/zenodo.24958640"
     description: "Paper #16 (Music in Numbers, Ed. 2) standalone Zenodo Preprint DOI"
   - type: url
-    value: "https://hexagonmath.org/2612.01910v1"
+    value: "https://hexagonmath.org/2612.01910v2"
     description: "Paper #17 (Incompressible Navier-Stokes Structure) published preprint on Hexagon Math"
