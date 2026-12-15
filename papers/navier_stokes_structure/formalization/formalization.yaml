@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+# SPDX-License-Identifier: Apache-2.0
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
 version: "v0.4"
 
@@ -7,42 +10,68 @@ project:
     Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 12 standalone universally
     quantified research-grade PDE, Calderón-Zygmund, differential-geometric,
     real-interpolation, and critical-Banach-space theorems (12/12 = 100%
-    universal, zero routine finite-dimensional matrix identities, zero scalar
-    shadows, zero assumed punchlines, all 12 audited via #print axioms in
-    Audit.lean, zero sorryAx, zero Lean.ofReduceBool) backing Morpheus Paper #17
-    (Analytical, Spectral, and Foundational Structure of the Incompressible
-    Navier-Stokes Equations; hexagon:2612.01910v2; GitHub Release v1.9.4):
+    universal, audited via #print axioms in Audit.lean, zero sorryAx, zero
+    Lean.ofReduceBool, released under Apache-2.0 by Ergentics LLC) backing
+    Morpheus Paper #17 (Analytical, Spectral, and Foundational Structure of the
+    Incompressible Navier-Stokes Equations; hexagon:2612.01910v2; Release v1.9.4):
     (1)-(2) real multivariable deriv/HasDerivAt calculus on K_12(x,y,z) =
     3xy/r^5 (exact gradient, sharp 9/2 ceiling NEG-NS2, and exact 3x3 real
     Hessian symmetry, zero trace, Frobenius (3/2) sqrt 218, Euler radial 18,
-    and explicit eigenvectors); (3)-(4) complete 3x3 symmetric traceless
-    pressure-Hessian Calderón-Zygmund kernel K_ij (exact divergence-freeness
-    sum_j d_j K_ij = 0, harmonicity Delta K_ij = 0, O(3) sphere cancellation,
-    and sharp parametric global 3D finite-chord Hormander theorem for every
-    alpha in (0, 1) on K_01 and K_00 via chord-FTC intervalIntegral, NEG-NS1);
-    (5)-(6) full continuous-time discrete 2D Euler-Arakawa ODE evolution
-    (d omega/dt = -J_A(psi, omega), -Delta_h psi = omega on (ZMod N)^2 for
-    all N >= 1: all-time E, Z, circulation, and l_infty Lyapunov conservation)
-    plus unconditional Crank-Nicolson / implicit-midpoint conservation and an
-    explicit Forward Euler enstrophy-growth counterexample; (7)-(8)
-    first-principles HasFDerivAt + Schwarz symmetry derivation of the curved
-    Navier-slip Weingarten identity P_n(2 S n) = -2 W(u) + omega x n on
-    arbitrary C^2 level-set boundaries {phi = 0} with zero assumed matrix
-    relations, plus explicit S^2 solid-body swirl instantiation (NEG-NS3);
-    (9) genuine operator-level Marcinkiewicz L^{3/2}(mu) real interpolation via
-    Layer-Cake + Tonelli directly on Mathlib4 MeasureTheory.lintegral and
-    eLpNorm over any [SFinite mu] (unique theta = 1/3 optimum 243, sharp
-    243^(1/3) C_1^(1/3) C_2^(2/3) & sound 2.1 C_1 + 4.2 C_2 bounds, NEG-NS4);
-    and (10)-(12) full 3D incompressible Navier-Stokes PDE in the critical
-    Lei-Lin Fourier Wiener algebra X^{-1}(T^3): bilinear convolution estimate,
-    PDE-derived global dissipation trap at ||u(0)||_{X^{-1}} < nu, and
-    Banach-space global-in-time existence & uniqueness of divergence-free 3D
-    Navier-Stokes mild solutions on [0, T] in L^infty(0,T; X^{-1}) cap
-    L^1(0,T; X^1) for every nu > 0, T >= 0, and ||u_0||_{X^{-1}} < nu / 8 via
-    lp completeness and ContractingWith.exists_fixedPoint'.
+    and explicit eigenvectors);
+    (3)-(4) complete 3x3 symmetric traceless pressure-Hessian Calderón-Zygmund
+    kernel K_ij (exact divergence-freeness sum_j d_j K_ij = 0, harmonicity
+    Delta K_ij = 0, O(3) sphere cancellation, and exact sharp parametric global
+    3D finite-chord Hormander theorem for every alpha in (0, 1) on K_01 and
+    K_00 with exact attainment witnesses, NEG-NS1);
+    (5)-(6) coupled 2D Euler-Arakawa discrete PDE on (ZMod N)^2 extending
+    Arakawa (1966, Eqs. 38-47): global-in-time existence and uniqueness on all
+    of R of the C^1 Poisson-coupled trajectory (-Delta_h psi = omega,
+    sum psi = 0, d omega/dt = -J_A(psi, omega)) from arbitrary zero-mean
+    omega_0, all-time E, Z, circulation, and l_infty conservation, universal
+    theta-method energy/enstrophy defect trichotomy for all theta in R,
+    unconditional implicit-midpoint (theta = 1/2) conservation, and an explicit
+    Poisson-coupled (-Delta_h psi_0 = omega_0, -Delta_h psi_1 = omega_1)
+    Forward Euler (theta = 0) counterexample on (ZMod 3)^2 strictly increasing
+    both E and Z for every Delta t > 0;
+    (7)-(8) curved Navier-slip differential geometry and fluid-mechanical
+    consequences on arbitrary C^2 level sets {phi = 0} (extending Navier 1823,
+    Iftimie-Sueur 2011, and Acevedo-Amrouche-Conca-Ghosh 2019): first-principles
+    HasFDerivAt + Schwarz derivation of P_n(2 S n) = -2 W(u) + omega x n,
+    bulk C^2 divergence-free identities div((u . nabla) u) = tr((Du)^2) and
+    2 ||S||_F^2 = ||Du||_F^2 + div((u . nabla) u) = ||omega||^2 +
+    2 div((u . nabla) u), exact boundary normal convective flux
+    <(u . nabla) u, n_0> = -<W u, u>, real principal curvatures kappa_1 <=
+    kappa_2, critical friction thresholds alpha >= kappa_2 (Dirichlet
+    coercivity) and alpha >= 2 kappa_2 (enstrophy domination & vorticity
+    reversal), plus S^2 solid-body swirl (NEG-NS3) and triaxial-ellipsoid /
+    positive-friction Korn rigidity killing rigid rotations on every triaxial
+    ellipsoid (alpha = 0) and on S^2 (alpha > 0);
+    (9) two-sided operator-level Marcinkiewicz L^{3/2}(mu) real interpolation
+    directly on Mathlib4 lintegral and eLpNorm over any [SFinite mu] (extending
+    Marcinkiewicz 1939, Zygmund 1956 Thm. 1, and Calderón 1966): optimality
+    within the 1-parameter hard-truncation estimate at theta = 1/3 giving
+    243^(1/3), strict improvement via Calderón-Peetre continuous soft
+    truncation to exact 6 = 216^(1/3) < 243^(1/3) yielding exact 2 C_1 + 4 C_2
+    universally, and a constructive linear discrete Calderón matrix operator on
+    (Fin N, Measure.count) attaining > ((729/16)^(1/3) - eps) C_1^(1/3)
+    C_2^(2/3) for every eps > 0;
+    and (10)-(12) periodic 3D incompressible Navier-Stokes on T^3 in the
+    critical Lei-Lin Fourier Wiener space X^{-1}(T^3) (extending Lei-Lin 2011
+    Thm. 1.1 on R^3 and Bae 2014): discrete bilinear convolution bound,
+    PDE-derived dissipation trap at ||u(0)||_{X^{-1}} < nu paired with
+    periodic-only sharp Bernoulli exponential decay at the full linear Stokes
+    rate e^{-nu t}, Banach-space global mild existence in the modewise
+    Chemin-Lerner space E_T = l^1_k(L^infty_t X^{-1}_k cap L^1_t X^1_k) for
+    ||u_0||_{X^{-1}} < nu / 8, unconditional global mild uniqueness across the
+    ENTIRE space E_T (no small-norm cap on competing solutions, via high/low
+    frequency tail splitting and time marching), and periodic-only
+    instantaneous Gevrey-1 real-analytic smoothing with linear-in-time radius
+    r(t) = alpha nu t and uniform exponential decay e^{-alpha nu t} for all
+    alpha in [0, 1) with ||u_0||_{X^{-1}} < (1 - alpha) nu / 8 (impossible on
+    R^3 without the periodic spectral gap ||k|| >= 1).
   authors:
     - "Ergentics"
-  license: "MIT"
+  license: "Apache-2.0"
   responsible_maintainers:
     - "Ergentics"
 
@@ -61,23 +90,100 @@ sources:
     location: "https://hexagonmath.org/2612.01910v2"
     relationship: "formalizes"
     note: >-
-      Canonical monograph published at Hexagon Math hexagon:2612.01910v2
-      (16 pages, 64 references through 2026; GitHub Release v1.9.4; paired with
-      five-language zero-Python-core verification in pure Lean 4, Rust, C++20,
-      Swift 6.4, and Java 21).
+      Primary manuscript (Hexagon Math hexagon:2612.01910v2, GitHub Release
+      v1.9.4; 16 pages, 64 references). All 12 theorems formalize and extend
+      the corresponding Paper #17 sections (Theorems 2.2, 3.1, 5.2(2), 6.1(2),
+      11.2(2)) under Apache-2.0.
     license: "CC-BY-4.0"
     author_endorsement: "participated"
+  - title: >-
+      Computational design for long-term numerical integration of the equations
+      of fluid motion: Two-dimensional incompressible flow. Part I
+    authors:
+      - "Akio Arakawa"
+    id: "doi:10.1016/0021-9991(66)90015-5"
+    type: "paper"
+    relationship: "adapts"
+    note: >-
+      Inherits the periodic 9-point Jacobian J_A = (J_{++} + J_{+x} + J_{x+})/12
+      and algebraic energy/enstrophy orthogonality (J. Comput. Phys. 1(1),
+      119-143, 1966, Eqs. 38-47). Adds Lean-verified global-in-time existence
+      and uniqueness on R for the discrete Poisson-coupled ODE (Theorem 5),
+      the universal theta-method energy/enstrophy defect trichotomy for all
+      theta in R, and a Poisson-coupled Forward Euler counterexample strictly
+      increasing both E and Z on (ZMod 3)^2 (Theorem 6).
+  - title: >-
+      Viscous boundary layers for the Navier-Stokes equations with the Navier
+      slip conditions
+    authors:
+      - "Dragos Iftimie"
+      - "Franck Sueur"
+    id: "doi:10.1007/s00205-010-0320-z"
+    type: "paper"
+    relationship: "adapts"
+    note: >-
+      Arch. Ration. Mech. Anal. 199 (2011), 145-175, Section 2 (with Clopeau-
+      Mikelic-Robert 1998 and Acevedo Tapia-Amrouche-Conca-Ghosh 2019, J. Math.
+      Pures Appl. 122, 195-238 for Korn's inequality and axisymmetric rigid
+      rotations). Formalizes the curved Navier-slip Weingarten identity from
+      first principles via Schwarz symmetry, bulk C^2 divergence-free strain-
+      Dirichlet-enstrophy identities, normal convective flux -<W u, u>, real
+      principal curvatures kappa_1 <= kappa_2, sharp critical friction
+      thresholds alpha >= kappa_2 and alpha >= 2 kappa_2 (Theorem 7), and
+      triaxial-ellipsoid / positive-friction Korn rigidity (Theorem 8).
+  - title: >-
+      On a theorem of Marcinkiewicz concerning interpolation of operations
+    authors:
+      - "Antoni Zygmund"
+    id: "mathscinet:MR0080887"
+    type: "paper"
+    relationship: "adapts"
+    note: >-
+      J. Math. Pures Appl. (9) 35 (1956), 223-248, Theorem 1 (following
+      Marcinkiewicz 1939; Calderón 1966, Studia Math. 26, 273-299 for optimal
+      weak-type operators; Grafakos, Classical Fourier Analysis, Thm. 1.3.2).
+      Theorem 9 separates 1-parameter hard-truncation optimality (theta = 1/3,
+      constant 243^(1/3)) from Calderón-Peetre continuous soft truncation
+      (exact universal 6 = 216^(1/3) < 243^(1/3) and exact 2 C_1 + 4 C_2 over
+      every [SFinite mu]) and constructs an explicit linear discrete Calderón
+      matrix operator on (Fin N, Measure.count) attaining > ((729/16)^(1/3) -
+      eps) C_1^(1/3) C_2^(2/3).
+  - title: >-
+      Global mild solutions of Navier-Stokes equations
+    authors:
+      - "Zhen Lei"
+      - "Fanghua Lin"
+    id: "doi:10.1002/cpa.20361"
+    type: "paper"
+    relationship: "adapts"
+    note: >-
+      Comm. Pure Appl. Math. 64(9) (2011), 1297-1304, Theorem 1.1 proves global
+      well-posedness on R^3 for ||u_0||_{X^{-1}(R^3)} < nu (and Bae 2014, J.
+      Math. Anal. Appl. 413, 776-783 proves sqrt(nu t) Gevrey-1 radius on R^3).
+      Here on T^3 (with Chemin-Lerner modewise mixed-norm space E_T =
+      l^1_k(L^infty_t X^{-1}_k cap L^1_t X^1_k) strictly stronger than
+      L^infty_t X^{-1} cap L^1_t X^1): Theorem 10 proves the discrete bilinear
+      estimate; Theorem 11 inherits the ||u(0)||_{X^{-1}} < nu dissipation trap
+      and adds periodic-only sharp Bernoulli exponential decay at the full
+      linear Stokes rate e^{-nu t}; Theorem 12 establishes Banach-space mild
+      existence for ||u_0||_{X^{-1}} < nu / 8, proves UNCONDITIONAL global
+      uniqueness across the entire space E_T (removing any < nu / 2 cap via
+      high/low frequency tail splitting), and proves periodic-only
+      instantaneous Gevrey-1 real-analytic smoothing with linear-in-time radius
+      r(t) = alpha nu t and uniform e^{-alpha nu t} decay using the periodic
+      spectral gap ||k|| >= 1.
 
 status:
   scope: >-
     Proves all 12 universally quantified research-grade theorems in
     Challenge.lean / Solution.lean (audited via #print axioms in Audit.lean)
-    over canonical Mathlib4 v4.36.0 types (Measure, SFinite, lintegral,
-    eLpNorm, lp, BoundedContinuousFunction, EuclideanSpace, ContractingWith,
-    ContDiffAt, HasFDerivAt, fderiv, HasDerivAt, deriv, intervalIntegral,
-    Matrix, crossProduct, ZMod). Choice-free Aczel ZF foundations remain
-    independently verified in papers/navier_stokes_structure/lean/. Open Clay
-    3D smooth-data global regularity remains explicitly marked [OPEN].
+    over canonical Mathlib4 v4.36.0 types (Measure, SFinite, Measure.count,
+    lintegral, eLpNorm, lp, BoundedContinuousFunction, EuclideanSpace,
+    ContractingWith, ContDiffAt, HasFDerivAt, fderiv, HasDerivAt, deriv,
+    intervalIntegral, Matrix, crossProduct, ZMod). Choice-free Aczel ZF
+    foundations remain independently verified in
+    papers/navier_stokes_structure/lean/. Open Clay 3D large-data global
+    regularity remains explicitly marked [OPEN].
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -160,10 +266,14 @@ fidelity:
   definition_fidelity: "exact"
   notes: >-
     All 12 theorem statements carry explicit non-vacuous universal parameters
-    over canonical Mathlib4 v4.36.0 definitions (Measure, SFinite, lintegral,
-    eLpNorm, lp, BoundedContinuousFunction, EuclideanSpace, ContractingWith,
-    ContDiffAt, HasFDerivAt, fderiv, HasDerivAt, deriv, intervalIntegral,
-    Matrix, crossProduct, ZMod) with every library module under 850 lines.
+    over canonical Mathlib4 v4.36.0 definitions with every Lean file under the
+    1,250-line cap and byte-identical definitions between Challenge.lean and
+    Solution.lean. Statement alignment is strictly exact: Theorem 9 explicitly
+    distinguishes 1-parameter hard-truncation optimality (243^(1/3)) from
+    soft-truncation universal 6 = 216^(1/3) (2 C_1 + 4 C_2) and the constructive
+    linear Calderón operator lower bound (729/16)^(1/3); Theorem 12 states
+    unconditional uniqueness over the exact modewise Chemin-Lerner class E_T =
+    l^1_k(L^infty_t X^{-1}_k cap L^1_t X^1_k) with zero small-norm cap.
 
 review:
   status: "reviewed"
@@ -171,13 +281,17 @@ review:
     Audited by Morpheus 16-gate CI, 3-kernel lake comparator (Lean 4.36.0 +
     nanoda_bin + con-ron inside credential-stripped bwrap), dual-language Gate
     F8 MetaM anti-vacuity/cone-purity check, and Pure Lean 4.36.0 Palomar &
-    TauCeti Bot (rules L01-L26).
+    TauCeti Bot (rules L01-L26). Every file carries the immutable Ergentics LLC
+    Apache-2.0 SPDX header.
 
 alignment:
   summary: >-
     All 12 theorems (12/12 = 100% universally quantified) align directly with
-    canonical Mathlib4 v4.36.0 definitions and Paper #17 (hexagon:2612.01910v2,
-    GitHub Release v1.9.4).
+    canonical Mathlib4 v4.36.0 definitions, Paper #17 (hexagon:2612.01910v2,
+    Release v1.9.4), and the cited classical literature (Arakawa 1966, Iftimie-
+    Sueur 2011, Acevedo-Amrouche-Conca-Ghosh 2019, Marcinkiewicz 1939 / Zygmund
+    1956 / Calderón 1966, Lei-Lin 2011, Bae 2014), with explicit theorem-level
+    separation of inherited results vs. formalization extensions.
   statements:
     - source_statement: "Theorem 11.2(2) (Eq. 11.3, NEG-NS2): Real multivariable deriv gradient of K_12 and sharp 9/2 ceiling"
       lean: "MorpheusNS17Challenge.k12_analytic_gradient_and_sharp_nine_halves"
@@ -191,31 +305,32 @@ alignment:
     - source_statement: "Theorem 11.2(2) (Eq. 11.4, NEG-NS1): Sharp parametric global 3D finite-chord Hormander theorem for all alpha in (0, 1) on K_01 and K_00"
       lean: "MorpheusNS17Challenge.pressure_hessian_sharp_parametric_hormander"
       status: "exact"
-    - source_statement: "Theorem 2.2 (Eq. 2.1): Continuous-time discrete 2D Euler-Arakawa ODE conservation (E, Z, circulation, l_infty Lyapunov) on (ZMod N)^2"
+    - source_statement: "Theorem 2.2 (extending Arakawa 1966 Eqs. 38-47): Global-in-time C^1 existence, uniqueness on R, and all-time E, Z, circulation, and l_infty conservation of the discrete Poisson-coupled 2D Euler-Arakawa ODE on (ZMod N)^2"
       lean: "MorpheusNS17Challenge.arakawa_continuous_euler_conservation_and_lyapunov"
       status: "exact"
-    - source_statement: "Theorem 2.2: Unconditional Crank-Nicolson / implicit-midpoint 2D Euler-Arakawa conservation plus Forward Euler enstrophy-growth counterexample"
+    - source_statement: "Theorem 2.2 (extending Arakawa 1966): Universal theta-method energy/enstrophy defect trichotomy, unconditional Crank-Nicolson (theta = 1/2) conservation, and Poisson-coupled Forward Euler (theta = 0) counterexample increasing both E and Z on (ZMod 3)^2"
       lean: "MorpheusNS17Challenge.arakawa_midpoint_crank_nicolson_conservation"
       status: "exact"
-    - source_statement: "Theorem 6.1(2) (Eq. 6.1): First-principles HasFDerivAt + Schwarz curved Navier-slip Weingarten derivation on arbitrary C^2 level sets"
+    - source_statement: "Theorem 6.1(2) (extending Iftimie-Sueur 2011 Sec. 2): First-principles Schwarz curved Navier-slip Weingarten derivation, bulk C^2 divergence-free strain-Dirichlet-enstrophy identity, normal convective flux -<W u, u>, principal curvatures kappa_1 <= kappa_2, and critical friction thresholds alpha >= kappa_2 & alpha >= 2 kappa_2"
       lean: "MorpheusNS17Challenge.curved_navier_slip_weingarten_derived"
       status: "exact"
-    - source_statement: "Theorem 6.1(2) (NEG-NS3): Explicit S^2 great-circle Weingarten & solid-body swirl instantiation refuting omitted (omega x n)_tau"
+    - source_statement: "Theorem 6.1(2) (NEG-NS3; extending Acevedo-Amrouche-Conca-Ghosh 2019): Explicit S^2 great-circle solid-body swirl plus triaxial-ellipsoid (alpha = 0) and positive-friction S^2 (alpha > 0) Korn rigidity"
       lean: "MorpheusNS17Challenge.sphere_weingarten_and_solid_body_swirl"
       status: "exact"
-    - source_statement: "Theorem 5.2(2) (Eq. 5.1, NEG-NS4): Operator-level Marcinkiewicz L^{3/2}(mu) real interpolation via Layer-Cake + Tonelli on lintegral and eLpNorm"
+    - source_statement: "Theorem 5.2(2) (extending Zygmund 1956 Thm. 1 & Calderón 1966): Two-sided operator-level Marcinkiewicz L^{3/2}(mu) real interpolation (hard-truncation 1-parameter optimum 243^(1/3), Calderón-Peetre soft-truncation universal 6 = 216^(1/3) -> exact 2 C_1 + 4 C_2, and constructive linear discrete Calderón matrix operator lower bound (729/16)^(1/3))"
       lean: "MorpheusNS17Challenge.marcinkiewicz_l32_operator_interpolation"
       status: "exact"
-    - source_statement: "Theorem 3.1: 3D Fourier Wiener algebra X^{-1}(T^3) Navier-Stokes bilinear convolution estimate"
+    - source_statement: "Theorem 3.1 (adapting Lei-Lin 2011 to T^3): 3D Fourier Wiener algebra X^{-1}(T^3) Navier-Stokes bilinear convolution estimate"
       lean: "MorpheusNS17Challenge.lei_lin_wiener_bilinear_convolution_bound"
       status: "exact"
-    - source_statement: "Theorem 3.1 (Eq. 3.2): PDE-derived 3D incompressible Navier-Stokes global dissipation trap at ||u(0)||_{X^{-1}} < nu"
+    - source_statement: "Theorem 3.1 (extending Lei-Lin 2011 Thm. 1.1 to T^3): PDE-derived global dissipation trap at ||u(0)||_{X^{-1}} < nu plus periodic-only sharp Bernoulli exponential decay at full linear Stokes rate e^{-nu t}"
       lean: "MorpheusNS17Challenge.lei_lin_3d_ns_pde_global_dissipation_trap"
       status: "exact"
-    - source_statement: "Theorem 3.1: Banach-space global-in-time existence & uniqueness of divergence-free 3D Navier-Stokes mild solutions in L^infty(0,T; X^{-1}) cap L^1(0,T; X^1) for ||u_0||_{X^{-1}} < nu / 8"
+    - source_statement: "Theorem 3.1 (extending Lei-Lin 2011 Thm. 1.1 & Bae 2014 to T^3): Global mild existence in E_T for ||u_0||_{X^{-1}} < nu / 8, unconditional global uniqueness across the entire modewise Chemin-Lerner space E_T (zero small-norm cap), and periodic-only instantaneous Gevrey-1 analytic smoothing with linear-in-time radius r(t) = alpha nu t and uniform e^{-alpha nu t} decay"
       lean: "MorpheusNS17Challenge.lei_lin_3d_ns_global_mild_existence_uniqueness"
       status: "exact"
 
 acknowledgements: >-
-  Formalized in Lean 4.36.0 + Mathlib4 v4.36.0 under the Morpheus open-science
-  verification program.
+  Copyright (c) 2026 Ergentics LLC. Released under Apache License 2.0
+  (LICENSE-APACHE). Formalized in Lean 4.36.0 + Mathlib4 v4.36.0 under the
+  Morpheus open-science verification program.

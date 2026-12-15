@@ -18,6 +18,9 @@ public import MorpheusNS17.CalderonLowerBound
 public import MorpheusNS17.LeiLinSpace
 public import MorpheusNS17.LeiLinModeSpace
 public import MorpheusNS17.LeiLinNavierStokes
+public import MorpheusNS17.LeiLinBernoulli
+public import MorpheusNS17.LeiLinPeriodic
+public import MorpheusNS17.LeiLinGevrey
 
 /-!
 # Morpheus Paper #17 — Mathlib4 `v4.36.0` Formalization Root (`MorpheusNS17`)
