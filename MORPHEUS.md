@@ -127,7 +127,7 @@ Code: MIT OR Apache-2.0; Manuscript & Data: CC BY 4.0.
 6. [ ] **Dual-Engine Zero-Waiver Compile:** `pdflatex+bibtex` (3 passes) and `lualatex` both exit `0` with `0` warnings, `0` overfull hboxes, `0` underfull hboxes (`max=0`).
 7. [ ] **Multi-Plane Compiled & Formal Verification:** Independent Rust Ed. 2024 + Freestanding C++20 `<cfenv>` (0-bit seam, `g++`=`clang++`=`ASan+UBSan`, `0` banned ELF64 symbols) + Pure Lean 4.36.0 (`0 sorryAx`, literal `#print axioms`) all green in CI.
 8. [ ] **Provenance Statement Included:** Honest sole-author + `[G4N]` AI-disclosure + open-source repository/verification provenance statement present in both the manuscript and the Hexagon Submission Card.
-9. [ ] **Deterministic Hexagon ZIP Validated:** `build_hexagon_bundles.py --diagnose <slug>` and `--hexagon-packet <slug>` pass with `0` errors (`0` `.lean` files inside ZIP).
+9. [ ] **Deterministic Hexagon ZIP & TeX Live 2025 Safe-PDF Validated:** `build_hexagon_bundles.py --diagnose <slug>` and `--hexagon-packet <slug>` pass with `0` errors (`0` `.lean` files inside ZIP, `0` ISO 32000-1 duplicate PDF keys — never combine `\pdfinfo{...}` with `hyperref` [`I25`] — and `\usepackage[expansion=false]{microtype}` [`I26`]).
 10. [ ] **Immutable GitHub Release Verified (`Rule 11` / `NEG-E11`):** Published via `--draft` + `release-assets.yml`, `isDraft: false`, all `3N + 1` assets + `SHA256SUMS.txt` attached and matching ZIP SHA-256.
 
 ---
@@ -138,7 +138,7 @@ Seven of fourteen canonical manuscripts are live on **Hexagon Math** (`#01`, `HS
 
 | Priority | Canonical Paper (`data/zenodo/paper_dois.json` slug) | Workspace Path | Current Baseline | Upgrade Target for Hexagon Graduation |
 | :---: | :--- | :--- | :--- | :--- |
-| **1 (Active)** | **Horizon Synthesis Piece II** (`piece2-smallbody-crtbp`) | [`papers/horizon_synthesis/piece2_smallbody_crtbp/`](papers/horizon_synthesis/piece2_smallbody_crtbp/) | `v1.10.0` (4-plane compiled/formal, 7 pp) | Elevate to *Music in Numbers* editorial standard (`12–16 pp`, worked examples, 2026 literature, Open Frontiers, full Hexagon Submission Card) |
+| **1 (Ready)** | **Horizon Synthesis Piece II** (`piece2-smallbody-crtbp`) | [`papers/horizon_synthesis/piece2_smallbody_crtbp/`](papers/horizon_synthesis/piece2_smallbody_crtbp/) | `v1.10.2` (4-plane, 11 pp, 38 refs `1843–2026`, 6 Worked Examples, 0-waiver TL2025 safe-PDF) | Submit `v1.10.2` Hexagon ZIP (`piece2-smallbody-crtbp-hexagon.zip`) and lock `hexagon:2612.xxxxx` |
 | **2** | **Horizon Synthesis Piece III** (`piece3-nullcone-tuft-hagedorn`) | [`papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/`](papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/) | `v0.4.0` (Python `5/5` only) | Rust Ed. 2024 + Freestanding C++20 `FENV` + Pure Lean 4.36.0 + *Music in Numbers* editorial standard + visual-TikZ `%PDF-1.4` + 2026 refs |
 | **3** | **Paper PC-III** (`triadic-3adic-frontier`) | [`papers/triadic_3adic_frontier/`](papers/triadic_3adic_frontier/) | `v0.8.0` (4-plane) | *Music in Numbers* editorial pass + visual-TikZ `%PDF-1.4` + 2026 refs + Hexagon Submission Card |
 | **4** | **Paper PC-IV** (`arithmetic-frontiers-closure`) | [`papers/arithmetic_frontiers_closure/`](papers/arithmetic_frontiers_closure/) | `v0.9.0` (4-plane) | *Music in Numbers* editorial pass + visual-TikZ `%PDF-1.4` + 2026 refs + Hexagon Submission Card |

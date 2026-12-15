@@ -123,22 +123,19 @@ TEX_FORBIDDEN_PRIMITIVES: Tuple[str, ...] = (
     "\\ShellEscape",
 )
 
-# Strictly non-expanding legacy server-compatibility waiver ceilings (11 older papers).
-# piece1-propulsion-hardware (HS-I v1.7.7+) and EVERY new or updated paper MUST carry ZERO waivers:
+# Strictly non-expanding legacy server-compatibility waiver ceilings (10 older papers).
+# piece1-propulsion-hardware (HS-I v1.7.7+), piece2-smallbody-crtbp (HS-II v1.10.2+),
+# Paper #16, Paper #17, and EVERY new or updated paper MUST carry ZERO waivers:
+#   0 \pdfinfo+hyperref collision, 0 bare microtype (require expansion=false),
 #   0 unguarded \pdfinfo, 0 xurl, 0 \nolinkurl, 0 non-ASCII, 0 figure/compiled /ObjStm (PDF-1.4),
-#   0 /OpenAction, 0 overfull/underfull/LaTeX warnings, and rc=0 under both pdflatex+bibtex & lualatex.
+#   0 /OpenAction, 0 dup PDF dict keys, 0 overfull/underfull/LaTeX warnings, rc=0 under pdflatex+bibtex & lualatex.
 LEGACY_PAPER_FORMAT_WAIVERS: Dict[str, Dict[str, object]] = {
     "prime-cadences-hexagon.zip": {
-        "unguarded_pdfinfo": False, "xurl": False, "nolinkurl": False,
+        "unguarded_pdfinfo": False, "pdfinfo_hyperref_collision": False, "bare_microtype": True,
+        "xurl": False, "nolinkurl": False,
         "non_ascii": 0, "fig_objstm": 0, "compiled_objstm": True, "compiled_warns": 1,
         "pdftex_warns": 1, "pkg_warns": 0, "bibtex_warns": 0, "dup_pdf_keys": 0,
         "overfull": 0, "underfull": 0, "vbox_bad": 0, "lualatex_fail": False,
-    },
-    "piece2-smallbody-crtbp-hexagon.zip": {
-        "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
-        "non_ascii": 0, "fig_objstm": 3, "compiled_objstm": True, "compiled_warns": 0,
-        "pdftex_warns": 1, "pkg_warns": 0, "bibtex_warns": 0, "dup_pdf_keys": 1,
-        "overfull": 0, "underfull": 2, "vbox_bad": 0, "lualatex_fail": True,
     },
     "piece3-nullcone-tuft-hagedorn-hexagon.zip": {
         "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
@@ -198,6 +195,8 @@ LEGACY_PAPER_FORMAT_WAIVERS: Dict[str, Dict[str, object]] = {
 
 STRICT_FORMAT_CEILING: Dict[str, object] = {
     "unguarded_pdfinfo": False,
+    "pdfinfo_hyperref_collision": False,
+    "bare_microtype": False,
     "xurl": False,
     "nolinkurl": False,
     "non_ascii": 0,
@@ -249,6 +248,7 @@ def inspect_tex_cleanliness(
 ) -> Tuple[List[str], Dict[str, object]]:
     """Enforce zero-unsafe TeX formatting rules (strict by default; non-expanding ceiling for legacy)."""
     lim = STRICT_FORMAT_CEILING if ceiling is None else ceiling
+    is_legacy = ceiling is not None and ceiling is not STRICT_FORMAT_CEILING
     errs: List[str] = []
     stripped = _strip_tex_comments(tex_text)
     for prim in TEX_FORBIDDEN_PRIMITIVES:
@@ -256,12 +256,28 @@ def inspect_tex_cleanliness(
             errs.append(f"Forbidden dangerous TeX primitive {prim!r} in {name}")
 
     unguarded_pdfinfo = ("\\pdfinfo" in stripped) and ("\\ifdefined\\pdfinfo" not in stripped)
+    has_pdfinfo_dict = bool(re.search(r"\\pdfinfo\s*\{", stripped))
+    has_hyperref = bool(re.search(r"\\usepackage(?:\[[^\]]*\])?\{[^}]*\bhyperref\b", stripped))
+    pdfinfo_hyperref_collision = has_pdfinfo_dict and has_hyperref
+    m_mt_opt = re.search(r"\\usepackage\[([^\]]*)\]\{[^}]*\bmicrotype\b", stripped)
+    bare_microtype = bool(re.search(r"\\usepackage\{[^}]*\bmicrotype\b", stripped)) or (
+        bool(m_mt_opt) and ("expansion=false" not in m_mt_opt.group(1))
+    )
     uses_xurl = ("\\usepackage{xurl}" in stripped) or (",xurl" in stripped) or ("xurl," in stripped)
     uses_nolinkurl = "\\nolinkurl" in stripped
     non_ascii = sum(1 for c in tex_text if ord(c) > 127)
 
     if unguarded_pdfinfo and not bool(lim["unguarded_pdfinfo"]):
         errs.append(f"Unguarded \\pdfinfo (fails LuaLaTeX/XeLaTeX) in {name}")
+    if pdfinfo_hyperref_collision and not bool(lim.get("pdfinfo_hyperref_collision", is_legacy)):
+        errs.append(
+            f"\\pdfinfo{{...}} alongside hyperref injects ISO 32000-1 duplicate /Creator or /Producer keys "
+            f"(rejected by Hexagon safe-PDF sanitizer) in {name}"
+        )
+    if bare_microtype and not bool(lim.get("bare_microtype", is_legacy)):
+        errs.append(
+            f"\\usepackage{{microtype}} without expansion=false triggers TeX Live 2025 font-expansion warning in {name}"
+        )
     if uses_xurl and not bool(lim["xurl"]):
         errs.append(f"Unsafe/fragile xurl package usage in {name}")
     if uses_nolinkurl and not bool(lim["nolinkurl"]):
@@ -271,6 +287,8 @@ def inspect_tex_cleanliness(
 
     telemetry: Dict[str, object] = {
         "unguarded_pdfinfo": unguarded_pdfinfo,
+        "pdfinfo_hyperref_collision": pdfinfo_hyperref_collision,
+        "bare_microtype": bare_microtype,
         "xurl": uses_xurl,
         "nolinkurl": uses_nolinkurl,
         "non_ascii": non_ascii,
@@ -722,6 +740,8 @@ def run_self_test() -> Tuple[bool, str]:
             ("strict PDF-1.5 /ObjStm figure rejected", {**base_files, "figures/fig1.pdf": b"%PDF-1.5\n1 0 obj<</Type/ObjStm>>endobj\n"}, b""),
             ("ISO 32000-1 duplicate PDF dict key rejected", {**base_files, "figures/fig1.pdf": b"%PDF-1.4\n1 0 obj<</Producer () /Creator () /Producer ()>>endobj\n"}, b""),
             ("Hexagon forbids .lean formalization code in ZIP/anc", {**base_files, "anc/Core.lean": b"theorem t : True := trivial\n"}, b""),
+            ("pdfinfo + hyperref ISO 32000-1 dup-key collision rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\usepackage{hyperref}\\ifdefined\\pdfinfo\\pdfinfo{/Producer () /Creator ()}\\fi\\begin{document}Hi\\bibliography{references}\\end{document}\n"}, b""),
+            ("bare microtype without expansion=false (TL2025) rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\usepackage{microtype}\\begin{document}Hi\\bibliography{references}\\end{document}\n"}, b""),
         ]
         for idx, (desc, payload_map, extra_bytes) in enumerate(neg_cases):
             nz = tdir / f"neg_{idx}.zip"
