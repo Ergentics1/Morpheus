@@ -81,10 +81,10 @@
     {
       "slug": "piece2-smallbody-crtbp",
       "paper_id": "Horizon Synthesis Piece II (WP 032 + WP 033)",
-      "title": "Small-Body Triaxial Proximity Operations, Three-Dimensional Extended-Body CRTBP Invariant Manifolds, and Bennu Touch-and-Go Guidance",
+      "title": "Triaxial Small-Body Proximity Operations, Extended-Body CRTBP Invariant Manifolds, and Bennu Touch-and-Go Guidance",
       "author": "Ergentics",
-      "version": "0.4.0",
-      "publication_date": "2026-11-26",
+      "version": "1.10.0",
+      "publication_date": "2026-12-15",
       "msc_2020": "Primary 70F07, 70F15; Secondary 37N05, 70K20, 70Q05",
       "keywords": [
         "triaxial asteroid dynamics",

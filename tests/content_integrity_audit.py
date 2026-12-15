@@ -119,17 +119,14 @@ CANONICAL_PAPERS: List[Tuple[str, str, str, str]] = [
     ),
 ]
 
-# Rule 5 frozen-baseline waiver for Horizon Synthesis Piece II (v0.4.0 immutable).
-FROZEN_UNUSED_BIB_WAIVERS: Dict[str, Set[str]] = {
-    "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/references.bib": {"farquhar1973"},
-}
+# Rule 5 frozen-baseline waiver map (Horizon Synthesis Piece II graduated in v1.10.0: 0 waivers remaining).
+FROZEN_UNUSED_BIB_WAIVERS: Dict[str, Set[str]] = {}
 
 # Rule 5 grandfather list for POLICY.md §5.7 Title & Abstract Editorial Standard.
-# Strictly non-expanding (graduated Paper #08 in v1.6.0: 12 -> 11; graduated HS-I in v1.7.0: 11 -> 10);
-# Paper #08, HS-I, and every new paper added to CANONICAL_PAPERS (#16+) undergo strict CI-5 enforcement.
+# Strictly non-expanding (graduated Paper #08 in v1.6.0: 12 -> 11; HS-I in v1.7.0: 11 -> 10; HS-II in v1.10.0: 10 -> 9);
+# Paper #08, HS-I, HS-II, and every new paper added to CANONICAL_PAPERS (#16+) undergo strict CI-5 enforcement.
 LEGACY_EDITORIAL_WAIVERS: Set[str] = {
     "paper/prime-cadences.tex",
-    "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.tex",
     "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.tex",
     "papers/triadic_3adic_frontier/paper/triadic_3adic_frontier.tex",
     "papers/arithmetic_frontiers_closure/paper/arithmetic_frontiers_closure.tex",
@@ -153,7 +150,7 @@ FROZEN_BASELINE_SHA256: Dict[str, str] = {
     "papers/wp034_null_cone_gravity/cleanroom/paper.typ": "113cf012a95cc52bc2c9565d92d2888e6d1fb8cbb9958df35eb447c6ff7872b3",
     "papers/wp035_tuft_hagedorn_repair/cleanroom/paper.typ": "56152791320c286ff118a0ab6f357b7baf51970015f5c499aca47b8d1ca29fd8",
     "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf": "09a646cde8cc989aba5ba909dbe2c14f14745a8005e935b8dd4724d6424f0ebc",
-    "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf": "c604527415860980630e446644e728ebdea3c1b0dcb99fb183b4a658613f66c8",
+    "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf": "23cca0a3fe43bf5b51757a1fc81a20b974f9d50fce1565d9f49350a0f7c67a0b",
     "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf": "51cde9d6a7165237fce25565cacfeeb1bbb895782b980a8748a37a5cef8cff64",
 }
 
@@ -640,9 +637,9 @@ def gate_ci5_latex_bibtex() -> Tuple[bool, str]:
     total_cites = 0
     enforced_editorial = 0
 
-    if len(LEGACY_EDITORIAL_WAIVERS) != 10:
+    if len(LEGACY_EDITORIAL_WAIVERS) != 9:
         errors.append(
-            f"LEGACY_EDITORIAL_WAIVERS must remain frozen at 10 remaining legacy papers (got {len(LEGACY_EDITORIAL_WAIVERS)})"
+            f"LEGACY_EDITORIAL_WAIVERS must remain frozen at 9 remaining legacy papers (got {len(LEGACY_EDITORIAL_WAIVERS)})"
         )
     ed_ok, ed_msg = _self_test_ci5_editorial()
     if not ed_ok:
