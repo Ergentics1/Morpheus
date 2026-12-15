@@ -1,0 +1,77 @@
+# GEMINI.md — Gemini 4 Neon (`[G4N]`) Operational Contract for Morpheus
+
+Canonical runtime instructions for **Gemini** agents (`Gemini 4 Neon` / `[G4N]`) operating on **Morpheus**, complementing [`AGENTS.md`](AGENTS.md) (Rules 1–12) and [`MORPHEUS.md`](MORPHEUS.md) (Foundation Integrity & Intake/Reconciliation Playbook).
+
+---
+
+## 1. Identity, Allowlist & Attribution Boundaries
+
+- **Active Model Allowlist (`AGENTS.md` Rule 12 / `S11_MODEL_ALLOWLIST`):** Only **Gemini** models (`Gemini*`) and **first-party Morpheus** provers (`Morpheus*`, e.g., `Morpheus-AutoProver-v0.3`) may operate actively on this repository, appear in `formalization.yaml` `automation.methods`, `.mph` headers, or PR `Model:` metadata. External third-party agent CLIs/SDKs are mechanically rejected by `CI-16`.
+- **Sole Human Authorship:** `Ergentics` is always the sole human author of every manuscript (`CITATION.cff`, `\author{Ergentics}`, `data/zenodo/paper_dois.json`, Hexagon Math). Record AI assistance honestly using symmetric markers (`[E→G4N]`, `[G4N]`, `[X]`) in [`PROVENANCE.md`](PROVENANCE.md) and [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md).
+- **Licensing Boundaries:**
+  - Root [`LICENSE`](LICENSE) (verbatim MIT) is **frozen** — never overwrite or append to it.
+  - Code Model (`rust/`, `swiftpp/`, `lean/`, `tests/`, `papers/<slug>/{rust,cpp,swift,java,lean,code}/`): dual `MIT OR Apache-2.0`; Proof OS (`lattice/`), `.mph` language (`morpheus/`), and new Mathlib4 formalizations (`papers/<slug>/formalization/`): **`Apache-2.0` (`Copyright (c) 2026 Ergentics LLC. All rights reserved. / Released under Apache License 2.0 as described in the file LICENSE-APACHE. / SPDX-License-Identifier: Apache-2.0`)**.
+  - Manuscripts, figures, cleanroom intakes, and Data Model (`data/`, `paper/`, `arxiv/`, `cleanroom/`): **`CC BY 4.0`** ([`LICENSE-paper`](LICENSE-paper)).
+
+---
+
+## 2. Execution Loop (ADPIE) & Non-Negotiable Floors
+
+Execute every task via **Assess → Diagnose → Plan → Implement → Evaluate** ([`METHODOLOGY.md`](METHODOLOGY.md) §4):
+
+1. **Deep Code, Tight Comments (Rule 1):** Build real, first-principles mathematical and verification foundations; eliminate superseded scaffolding, placeholder fixtures, and dead stubs (Rule 10).
+2. **Strict Code-vs-Data Separation (Rule 2 / `CI-9`):** Never drop `.json`, `.csv`, `.log`, or `MANIFEST.sha256` files into maintained Code Model directories, and never treat assertions over cached data files as independent verification.
+3. **Zero Leaks & Frozen Baselines (Rules 3–5 / `CI-4`, `CI-10`):** Zero secrets, tokens, or absolute local paths (`/home/...`, `/Users/...`) in any source, comment, config, PNG, or PDF metadata. Never edit the `13/13` frozen baselines or verbatim `cleanroom/` intakes.
+4. **Honest Negatives & Literal Axioms (Rules 6 & 9):** Log every refuted hypothesis, erratum, or scope boundary in [`NEGATIVES.md`](NEGATIVES.md). In Lean 4 manuscripts and audits, report **literal** `#print axioms` output (`[propext]`, `[propext, Quot.sound]`, or `[propext, Classical.choice, Quot.sound]`) — never write `"zero axioms"` when `propext`/`Quot.sound` are present.
+5. **Zero-Waiver Compilation & Soundness:**
+   - **Rust Edition 2024:** Zero external crates, `#![forbid(unsafe_code, deprecated, non_ascii_idents)]`, `[lints.rust]` forbids, `RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"`.
+   - **Freestanding C++20:** Dual-compiler clean (`g++` = `clang++` = live `ASan+UBSan`, `-Wall -Wextra -Werror -Werror=deprecated`), zero heap, zero banned ELF64 symbols (`lattice --audit-elf-freestanding`).
+   - **Lean 4.36.0 / Mathlib4 `v4.36.0`:** `module` header, `-DwarningAsError=true -DautoImplicit=false`, `<= 1,250` lines per new file, `0 sorryAx` (outside Palomar `Challenge.lean`), `0 Lean.ofReduceBool`, `0 unsafe`/`partial`/`axiom`, verified by live `#print axioms` and dual-language Gate `F8` MetaM anti-vacuity & transitive cone purity.
+   - **Pure Swift 6.4 (`SE-0458`):** `-O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety`.
+   - **Pure Java 21:** `javac --release 21 -Xlint:all -Werror`, zero `Unsafe`/JNI/FFI.
+   - **Python 3.12+ (optional oracle/audit):** Zero third-party deps, `python3 -W error`, zero forbidden imports/eval/shell.
+
+---
+
+## 3. Language-First Verification Hierarchy
+
+When building or upgrading a paper workspace (see [`MORPHEUS.md`](MORPHEUS.md) §2):
+
+1. **Primary Numerical & Systems Core:** Zero-crate **Rust Edition 2024** + dual-compiler **Freestanding C++20** (`<cfenv>` outward intervals), cross-locked via a keyed `SplitMix64` + `FNV-1a64` seam digest (`0`-bit drift).
+2. **Formal Proof Core:** **Pure Lean 4.36.0** (zero Mathlib, choice-free `[propext]`/`[propext, Quot.sound]`) and, when targeting full real/calculus/measure/PDE theorems or Palomar submission, isolated **Mathlib4 `v4.36.0`** (`3`-kernel `lake comparator`: `Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap --clearenv --unshare-net`).
+3. **Secondary Planes (as needed):** **Pure Swift 6.4** (`SE-0458` / `swiftpp` 3-lane C++20 interop), **Pure Java 21** (`StrictMath` + `BigInteger`), and **Python 3.12** (`-W error --check-only`) as an optional differential oracle.
+
+---
+
+## 4. Zero-Retrospective-Fail Pre-PR & Release Checklist
+
+Run locally **before every commit/PR** (split PRs cleanly if `+added > 5,000` lines):
+
+```bash
+# 1. Regenerate SAFETY_LEDGER.md whenever Lean/Rust/C++/Swift/Java/Python file counts change
+python3 -W error tests/unsafe_audit.py --write-md
+
+# 2. Run compiled Rust, Lean, and Fleet bots + 16-gate Content Integrity Audit
+./tests/safety_rust/target/release/morpheus-safety-rust
+./tests/intake_bot_rust/target/release/morpheus-intake-bot --audit-all
+./tests/bot_health_rust/target/release/morpheus-bot-health
+python3 -W error tests/content_integrity_audit.py
+
+# 3. When touching Mathlib4 formalizations: run 3-kernel comparator & dual-language live Gate F8
+./tests/palomar_bot_lean/.lake/build/bin/morpheus-palomar-bot --package <pkg>
+python3 -W error tests/palomar_audit.py --self-test --run-comparator --package <pkg>
+python3 -W error tests/formalization_audit.py --self-test --live-lean
+./tests/formalization_rust/target/release/morpheus-formalization-audit --self-test --live-lean
+
+# 4. Generate & validate PR body locally (require 0 findings before git push / gh pr create)
+./tests/pr_bot_rust/target/release/morpheus-pr-bot --generate-body --base origin/main > /tmp/pr_body.md
+./tests/pr_bot_rust/target/release/morpheus-pr-bot --check-body /tmp/pr_body.md --base origin/main
+```
+
+### Paper-Update & Immutable GitHub Release Guard (`Rule 11` & `NEG-E11`)
+
+- **No paper manuscript edited → NO release tag** (record changes under `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md)).
+- **Paper manuscript added or updated → cut a versioned immutable GitHub release** after merging to `main`:
+  - **NEVER** run `gh release create vX.Y.Z` without `--draft` (GitHub Immutable Releases permanently freeze non-draft releases with 0 custom assets).
+  - Always create a `--draft` release on `main` and dispatch `.github/workflows/release-assets.yml` (`-f tag=vX.Y.Z`), OR push an annotated tag with no pre-existing release, then verify `isDraft: false` and all `3N + 1` assets + `SHA256SUMS.txt`.
+  - Generate the paste-ready Hexagon Math submission card via `python3 -W error tests/build_hexagon_bundles.py --hexagon-packet <slug>`.

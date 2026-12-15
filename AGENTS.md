@@ -1,6 +1,6 @@
 # Agent & Security Guidelines
 
-Instructions for AI coding/research agents and automated tools operating on **Morpheus**.
+Instructions for AI coding/research agents and automated tools operating on **Morpheus**. See [`GEMINI.md`](GEMINI.md) for the Gemini 4 Neon (`[G4N]`) operational checklist and [`MORPHEUS.md`](MORPHEUS.md) for the six-language Foundation Integrity & Intake/Reconciliation Playbook.
 
 ## Core Rules
 
