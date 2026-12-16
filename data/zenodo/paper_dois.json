@@ -104,9 +104,9 @@
       "palomar_id": null,
       "palomar_url": null,
       "zenodo_concept_doi": null,
-      "zenodo_version_doi": null,
-      "zenodo_deposition_id": null,
-      "zenodo_status": "pending_mint"
+      "zenodo_version_doi": "10.5281/zenodo.25262946",
+      "zenodo_deposition_id": 25262946,
+      "zenodo_status": "published"
     },
     {
       "slug": "piece3-nullcone-tuft-hagedorn",
