@@ -10,7 +10,13 @@ Canonical runtime instructions for **Gemini** agents (`Gemini 4 Neon` / `[G4N]`)
 - **Sole Human Authorship:** `Ergentics` is always the sole human author of every manuscript (`CITATION.cff`, `\author{Ergentics}`, `data/zenodo/paper_dois.json`, Hexagon Math). Record AI assistance honestly using symmetric markers (`[E→G4N]`, `[G4N]`, `[X]`) in [`PROVENANCE.md`](PROVENANCE.md) and [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md).
 - **Licensing Boundaries:**
   - Root [`LICENSE`](LICENSE) (verbatim MIT) is **frozen** — never overwrite or append to it.
-  - Code Model (`rust/`, `swiftpp/`, `lean/`, `tests/`, `papers/<slug>/{rust,cpp,swift,java,lean,code}/`): dual `MIT OR Apache-2.0`; Proof OS (`lattice/`), `.mph` language (`morpheus/`), and new Mathlib4 formalizations (`papers/<slug>/formalization/`): **`Apache-2.0` (`Copyright (c) 2026 Ergentics LLC. All rights reserved. / Released under Apache License 2.0 as described in the file LICENSE-APACHE. / SPDX-License-Identifier: Apache-2.0`)**.
+  - **Immutable `Ergentics LLC` Apache-2.0 Header on ALL New Code Going Forward:** Every newly created source file across all six languages (Rust `.rs`, C++20 `.cpp`/`.hpp`, Lean 4 `.lean`, Swift `.swift`, Java `.java`, Python `.py`, `.mph`) — as well as `lattice/`, `morpheus/`, and all Mathlib4 `formalization/` packages — MUST carry the immutable header:
+    ```text
+    Copyright (c) 2026 Ergentics LLC. All rights reserved.
+    Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+    SPDX-License-Identifier: Apache-2.0
+    ```
+    Existing legacy Code Model files retain their original dual `MIT OR Apache-2.0` licensing untouched unless explicitly migrated; frozen baselines and `cleanroom/` files remain strictly untouched (Rule 5).
   - Manuscripts, figures, cleanroom intakes, and Data Model (`data/`, `paper/`, `arxiv/`, `cleanroom/`): **`CC BY 4.0`** ([`LICENSE-paper`](LICENSE-paper)).
 
 ---
