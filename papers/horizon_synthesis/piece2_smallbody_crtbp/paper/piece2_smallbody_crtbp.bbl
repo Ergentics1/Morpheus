@@ -1,192 +1,215 @@
-\newcommand{\etalchar}[1]{$^{#1}$}
-\providecommand{\bysame}{\leavevmode\hbox to3em{\hrulefill}\thinspace}
-\providecommand{\MR}{\relax\ifhmode\unskip\space\fi MR }
-% \MRhref is called by the amsart/book/proc definition of \MR.
-\providecommand{\MRhref}[2]{%
-  \href{http://www.ams.org/mathscinet-getitem?mr=#1}{#2}
-}
-\providecommand{\href}[2]{#2}
-\begin{thebibliography}{EMMNC22}
+\begin{thebibliography}{}
 
-\bibitem[BL93]{beletsky1993}
-Vladimir~V. Beletsky and Evgenii~M. Levin, \emph{Dynamics of space tether
-  systems}, Advances in the Astronautical Sciences, vol.~83, Univelt / American
-  Astronautical Society, 1993.
+\bibitem[Beletsky and Levin, 1993]{beletsky1993}
+Beletsky, V.~V. and Levin, E.~M. (1993).
+\newblock {\em Dynamics of Space Tether Systems}, volume~83 of {\em Advances in
+  the Astronautical Sciences}.
+\newblock Univelt / American Astronautical Society.
 
-\bibitem[Bro69]{broucke1969}
-Roger Broucke, \emph{Stability of periodic orbits in the elliptic, restricted
-  three-body problem}, AIAA Journal \textbf{7} (1969), 1003--1009.
+\bibitem[Broucke, 1969]{broucke1969}
+Broucke, R. (1969).
+\newblock Stability of periodic orbits in the elliptic, restricted three-body
+  problem.
+\newblock {\em AIAA Journal}, 7:1003--1009.
 
-\bibitem[C{\etalchar{+}}23]{cheng2023}
-Andrew~F. Cheng et~al., \emph{Momentum transfer from the {DART} mission kinetic
-  impact on asteroid {D}imorphos}, Nature \textbf{616} (2023), 457--460.
+\bibitem[Chabot et~al., 2024]{chabot2024}
+Chabot, N.~L. et~al. (2024).
+\newblock Achievement of the {D}ouble {A}steroid {R}edirection {T}est ({DART})
+  mission objectives.
+\newblock {\em The Planetary Science Journal}, 5(2):49.
 
-\bibitem[C{\etalchar{+}}24]{chabot2024}
-Nancy~L. Chabot et~al., \emph{Achievement of the {D}ouble {A}steroid
-  {R}edirection {T}est ({DART}) mission objectives}, The Planetary Science
-  Journal \textbf{5} (2024), no.~2, 49.
+\bibitem[Chenciner and Montgomery, 2000]{chenciner2000}
+Chenciner, A. and Montgomery, R. (2000).
+\newblock A remarkable periodic solution of the three-body problem in the case
+  of equal masses.
+\newblock {\em Annals of Mathematics}, 152(3):881--901.
 
-\bibitem[CM00]{chenciner2000}
-Alain Chenciner and Richard Montgomery, \emph{A remarkable periodic solution of
-  the three-body problem in the case of equal masses}, Annals of Mathematics
-  \textbf{152} (2000), no.~3, 881--901.
+\bibitem[Cheng et~al., 2023]{cheng2023}
+Cheng, A.~F. et~al. (2023).
+\newblock Momentum transfer from the {DART} mission kinetic impact on asteroid
+  {D}imorphos.
+\newblock {\em Nature}, 616:457--460.
 
-\bibitem[D{\etalchar{+}}23]{daly2023}
-R.~Terik Daly et~al., \emph{Successful kinetic impact into an asteroid for
-  planetary defence}, Nature \textbf{616} (2023), 443--447.
+\bibitem[Daly et~al., 2023]{daly2023}
+Daly, R.~T. et~al. (2023).
+\newblock Successful kinetic impact into an asteroid for planetary defence.
+\newblock {\em Nature}, 616:443--447.
 
-\bibitem[EMMNC22]{elobaid2022}
-Mohamed Elobaid, Mattia Mattioni, Salvatore Monaco, and Doroth{\'e}e
-  Normand-Cyrot, \emph{Station-keeping of {$L_2$} halo orbits under
-  sampled-data model predictive control}, Journal of Guidance, Control, and
-  Dynamics \textbf{45} (2022), no.~9, 1738--1747.
+\bibitem[Elobaid et~al., 2022]{elobaid2022}
+Elobaid, M., Mattioni, M., Monaco, S., and Normand-Cyrot, D. (2022).
+\newblock Station-keeping of {$L_2$} halo orbits under sampled-data model
+  predictive control.
+\newblock {\em Journal of Guidance, Control, and Dynamics}, 45(9):1738--1747.
 
-\bibitem[Erg26]{ergentics2026wp032}
-Ergentics, \emph{Horizon monograph {IC} ({WP}~032) and {ID} ({WP}~033): Frozen
-  clean-room manuscripts and {R}ound-1 reconciliation archive}, Morpheus
-  repository (\texttt{papers/\allowbreak wp032\_\allowbreak bennu\_\allowbreak
-  3body/}, \texttt{papers/\allowbreak wp033\_\allowbreak halo\_\allowbreak
-  tag\_\allowbreak guidance/}), 2026, Internal \texttt{Swift++} Library of
-  Alexandria Epochs XXXVIII--XXXIX corpus logs preserved as provenance.
+\bibitem[Farquhar and Kamel, 1973]{farquhar1973}
+Farquhar, R.~W. and Kamel, A.~A. (1973).
+\newblock Quasi-periodic orbits about the translunar libration point.
+\newblock {\em Celestial Mechanics}, 7:458--473.
 
-\bibitem[FK73]{farquhar1973}
-Robert~W. Farquhar and Ahmed~A. Kamel, \emph{Quasi-periodic orbits about the
-  translunar libration point}, Celestial Mechanics \textbf{7} (1973), 458--473.
+\bibitem[Gascheau, 1843]{gascheau1843}
+Gascheau, G. (1843).
+\newblock Examen d'une classe d'{\'e}quations diff{\'e}rentielles et
+  application {\`a} un cas particulier du probl{\`e}me des trois corps.
+\newblock {\em Comptes Rendus de l'Acad{\'e}mie des Sciences}, 16:393--394.
 
-\bibitem[G{\etalchar{+}}25]{glavin2025}
-Daniel~P. Glavin et~al., \emph{Abundant ammonia and nitrogen-rich soluble
-  organic matter in samples from asteroid (101955) {B}ennu}, Nature Astronomy
-  \textbf{9} (2025), 199--210.
+\bibitem[Glavin et~al., 2025]{glavin2025}
+Glavin, D.~P. et~al. (2025).
+\newblock Abundant ammonia and nitrogen-rich soluble organic matter in samples
+  from asteroid (101955) {B}ennu.
+\newblock {\em Nature Astronomy}, 9:199--210.
 
-\bibitem[Gas43]{gascheau1843}
-Gabriel Gascheau, \emph{Examen d'une classe d'{\'e}quations diff{\'e}rentielles
-  et application {\`a} un cas particulier du probl{\`e}me des trois corps},
-  Comptes Rendus de l'Acad{\'e}mie des Sciences \textbf{16} (1843), 393--394.
+\bibitem[G{\'o}mez et~al., 1998]{gomez1998}
+G{\'o}mez, G., Howell, K.~C., Masdemont, J., and Sim{\'o}, C. (1998).
+\newblock Station-keeping strategies for translunar libration point orbits.
+\newblock {\em Advances in the Astronautical Sciences}, 99:949--967.
 
-\bibitem[GHMS98]{gomez1998}
-Gerard G{\'o}mez, Kathleen~C. Howell, Josep Masdemont, and Carles Sim{\'o},
-  \emph{Station-keeping strategies for translunar libration point orbits},
-  Advances in the Astronautical Sciences \textbf{99} (1998), 949--967.
+\bibitem[Gramigna et~al., 2026]{gramigna2026}
+Gramigna, E., Lasagni~Manghi, R., Zannoni, M., Tortora, P., Gaitanas, M.,
+  Gkolias, I., et~al. (2026).
+\newblock Hera orbit determination covariance analysis of {D}idymos binary
+  asteroid with the full two-body problem.
+\newblock arXiv:2610.14784.
 
-\bibitem[GHW13]{guo2013}
-Yanning Guo, Matt Hawkins, and Bong Wie, \emph{Applications of generalized
-  zero-effort-miss/zero-effort-velocity feedback guidance algorithm}, Journal
-  of Guidance, Control, and Dynamics \textbf{36} (2013), 810--820.
+\bibitem[Guo et~al., 2013]{guo2013}
+Guo, Y., Hawkins, M., and Wie, B. (2013).
+\newblock Applications of generalized zero-effort-miss/zero-effort-velocity
+  feedback guidance algorithm.
+\newblock {\em Journal of Guidance, Control, and Dynamics}, 36:810--820.
 
-\bibitem[GLMZ{\etalchar{+}}26]{gramigna2026}
-Edoardo Gramigna, Riccardo Lasagni~Manghi, Marco Zannoni, Paolo Tortora,
-  Michalis Gaitanas, Ioannis Gkolias, et~al., \emph{Hera orbit determination
-  covariance analysis of {D}idymos binary asteroid with the full two-body
-  problem}, arXiv:2610.14784, 2026.
+\bibitem[Howell, 1984]{howell1984}
+Howell, K.~C. (1984).
+\newblock Three-dimensional, periodic, `halo' orbits.
+\newblock {\em Celestial Mechanics}, 32:53--71.
 
-\bibitem[How84]{howell1984}
-Kathleen~C. Howell, \emph{Three-dimensional, periodic, `halo' orbits},
-  Celestial Mechanics \textbf{32} (1984), 53--71.
+\bibitem[Koon et~al., 2011]{koon2011}
+Koon, W.~S., Lo, M.~W., Marsden, J.~E., and Ross, S.~D. (2011).
+\newblock {\em Dynamical Systems, the Three-Body Problem and Space Mission
+  Design}.
+\newblock Marsden Books.
 
-\bibitem[KLMR11]{koon2011}
-Wang~Sang Koon, Martin~W. Lo, Jerrold~E. Marsden, and Shane~D. Ross,
-  \emph{Dynamical systems, the three-body problem and space mission design},
-  Marsden Books, 2011.
+\bibitem[Krawczyk, 1969]{krawczyk1969}
+Krawczyk, R. (1969).
+\newblock Newton-{A}lgorithmen zur {B}estimmung von {N}ullstellen mit
+  {F}ehlerschranken.
+\newblock {\em Computing}, 4:187--201.
 
-\bibitem[Kra69]{krawczyk1969}
-Rudolf Krawczyk, \emph{Newton-{A}lgorithmen zur {B}estimmung von {N}ullstellen
-  mit {F}ehlerschranken}, Computing \textbf{4} (1969), 187--201.
+\bibitem[Lauretta et~al., 2019]{lauretta2019}
+Lauretta, D.~S. et~al. (2019).
+\newblock The unexpected surface of asteroid (101955) {B}ennu.
+\newblock {\em Nature}, 568:55--60.
 
-\bibitem[L{\etalchar{+}}19]{lauretta2019}
-Dante~S. Lauretta et~al., \emph{The unexpected surface of asteroid (101955)
-  {B}ennu}, Nature \textbf{568} (2019), 55--60.
+\bibitem[Lauretta et~al., 2022]{lauretta2022}
+Lauretta, D.~S. et~al. (2022).
+\newblock Spacecraft sample collection and subsurface excavation of asteroid
+  (101955) {B}ennu.
+\newblock {\em Science}, 377(6603):285--291.
 
-\bibitem[L{\etalchar{+}}22]{lauretta2022}
-\bysame, \emph{Spacecraft sample collection and subsurface excavation of
-  asteroid (101955) {B}ennu}, Science \textbf{377} (2022), no.~6603, 285--291.
+\bibitem[Lauretta et~al., 2024]{lauretta2024}
+Lauretta, D.~S. et~al. (2024).
+\newblock Asteroid (101955) {B}ennu in the laboratory: properties of the sample
+  collected by {OSIRIS-REx}.
+\newblock {\em Meteoritics \& Planetary Science}, 59:2453--2486.
 
-\bibitem[L{\etalchar{+}}24]{lauretta2024}
-\bysame, \emph{Asteroid (101955) {B}ennu in the laboratory: properties of the
-  sample collected by {OSIRIS-REx}}, Meteoritics \& Planetary Science
-  \textbf{59} (2024), 2453--2486.
+\bibitem[Lujan and Scheeres, 2022]{lujan2022}
+Lujan, D. and Scheeres, D.~J. (2022).
+\newblock Earth--{M}oon {$L_2$} quasi-halo orbit family: characteristics and
+  manifold applications.
+\newblock {\em Journal of Guidance, Control, and Dynamics}, 45(11):2000--2013.
 
-\bibitem[LS22]{lujan2022}
-David Lujan and Daniel~J. Scheeres, \emph{Earth--{M}oon {$L_2$} quasi-halo
-  orbit family: characteristics and manifold applications}, Journal of
-  Guidance, Control, and Dynamics \textbf{45} (2022), no.~11, 2000--2013.
+\bibitem[Makino and Berz, 2003]{makino2003}
+Makino, K. and Berz, M. (2003).
+\newblock Taylor models and other validated functional inclusion methods.
+\newblock {\em International Journal of Pure and Applied Mathematics},
+  4(4):379--456.
 
-\bibitem[M{\etalchar{+}}22]{michel2022}
-Patrick Michel et~al., \emph{The {ESA} {H}era mission: detailed
-  characterization of the {DART} impact outcome and of the binary asteroid
-  (65803) {D}idymos}, The Planetary Science Journal \textbf{3} (2022), no.~7,
-  160.
+\bibitem[McCoy et~al., 2025]{mccoy2025}
+McCoy, T.~J. et~al. (2025).
+\newblock An evaporite sequence from ancient brine recorded in {B}ennu samples.
+\newblock {\em Nature}, 637:1072--1077.
 
-\bibitem[M{\etalchar{+}}25]{mccoy2025}
-Timothy~J. McCoy et~al., \emph{An evaporite sequence from ancient brine
-  recorded in {B}ennu samples}, Nature \textbf{637} (2025), 1072--1077.
+\bibitem[Michel et~al., 2022]{michel2022}
+Michel, P. et~al. (2022).
+\newblock The {ESA} {H}era mission: detailed characterization of the {DART}
+  impact outcome and of the binary asteroid (65803) {D}idymos.
+\newblock {\em The Planetary Science Journal}, 3(7):160.
 
-\bibitem[MB03]{makino2003}
-Kyoko Makino and Martin Berz, \emph{Taylor models and other validated
-  functional inclusion methods}, International Journal of Pure and Applied
-  Mathematics \textbf{4} (2003), no.~4, 379--456.
+\bibitem[Moore, 1966]{moore1966}
+Moore, R.~E. (1966).
+\newblock {\em Interval Analysis}.
+\newblock Prentice-Hall.
 
-\bibitem[Moo66]{moore1966}
-Ramon~E. Moore, \emph{Interval analysis}, Prentice-Hall, 1966.
+\bibitem[Richardson et~al., 2024]{richardson2024}
+Richardson, D.~C., Agrusa, H.~F., Barbee, B., et~al. (2024).
+\newblock The dynamical state of the {D}idymos system before and after the
+  {DART} impact.
+\newblock {\em The Planetary Science Journal}, 5(8):182.
 
-\bibitem[RAB{\etalchar{+}}24]{richardson2024}
-Derek~C. Richardson, Harrison~F. Agrusa, Brent Barbee, et~al., \emph{The
-  dynamical state of the {D}idymos system before and after the {DART} impact},
-  The Planetary Science Journal \textbf{5} (2024), no.~8, 182.
+\bibitem[Richardson, 1980]{richardson1980}
+Richardson, D.~L. (1980).
+\newblock Analytic construction of periodic orbits about the collinear points.
+\newblock {\em Celestial Mechanics}, 22:241--253.
 
-\bibitem[Ric80]{richardson1980}
-David~L. Richardson, \emph{Analytic construction of periodic orbits about the
-  collinear points}, Celestial Mechanics \textbf{22} (1980), 241--253.
+\bibitem[Routh, 1875]{routh1875}
+Routh, E.~J. (1875).
+\newblock On {L}aplace's three particles, with a supplement on the stability of
+  steady motion.
+\newblock {\em Proceedings of the London Mathematical Society}, 6:86--97.
 
-\bibitem[Rou75]{routh1875}
-Edward~J. Routh, \emph{On {L}aplace's three particles, with a supplement on the
-  stability of steady motion}, Proceedings of the London Mathematical Society
-  \textbf{6} (1875), 86--97.
+\bibitem[Sanaga and Howell, 2024]{sanaga2024}
+Sanaga, R.~R. and Howell, K.~C. (2024).
+\newblock Analyzing the challenging region in the {E}arth--{M}oon {$L_2$} halo
+  family via {H}ill restricted four-body problem dynamics.
+\newblock In {\em AIAA SCITECH 2024 Forum}.
 
-\bibitem[S{\etalchar{+}}19]{scheeres2019}
-Daniel~J. Scheeres et~al., \emph{The dynamic geophysical environment of
-  (101955) {B}ennu based on {OSIRIS-REx} measurements}, Nature Astronomy
-  \textbf{3} (2019), 352--361.
+\bibitem[Scheeres, 2012]{scheeres2012}
+Scheeres, D.~J. (2012).
+\newblock {\em Orbital Motion in Strongly Perturbed Environments: Applications
+  to Asteroid, Comet and Planetary Satellite Orbiters}.
+\newblock Springer.
 
-\bibitem[Sch12]{scheeres2012}
-Daniel~J. Scheeres, \emph{Orbital motion in strongly perturbed environments:
-  Applications to asteroid, comet and planetary satellite orbiters}, Springer,
-  2012.
+\bibitem[Scheeres et~al., 2019]{scheeres2019}
+Scheeres, D.~J. et~al. (2019).
+\newblock The dynamic geophysical environment of (101955) {B}ennu based on
+  {OSIRIS-REx} measurements.
+\newblock {\em Nature Astronomy}, 3:352--361.
 
-\bibitem[SH24]{sanaga2024}
-Rohith~Reddy Sanaga and Kathleen~C. Howell, \emph{Analyzing the challenging
-  region in the {E}arth--{M}oon {$L_2$} halo family via {H}ill restricted
-  four-body problem dynamics}, AIAA SCITECH 2024 Forum, 2024.
+\bibitem[Shirobokov et~al., 2017]{shirobokov2017}
+Shirobokov, M., Trofimov, S., and Ovchinnikov, M. (2017).
+\newblock Survey of station-keeping techniques for libration point orbits.
+\newblock {\em Journal of Guidance, Control, and Dynamics}, 40(5):1085--1105.
 
-\bibitem[SRB{\etalchar{+}}26]{sunshine2026}
-Jessica~M. Sunshine, Juan~L. Rizos, Olivier~S. Barnouin, R.~Terik Daly, et~al.,
-  \emph{Evidence of recent material transport within a binary asteroid system},
-  The Planetary Science Journal \textbf{7} (2026), no.~3, 56.
+\bibitem[Sunshine et~al., 2026]{sunshine2026}
+Sunshine, J.~M., Rizos, J.~L., Barnouin, O.~S., Daly, R.~T., et~al. (2026).
+\newblock Evidence of recent material transport within a binary asteroid
+  system.
+\newblock {\em The Planetary Science Journal}, 7(3):56.
 
-\bibitem[STO17]{shirobokov2017}
-Maksim Shirobokov, Sergey Trofimov, and Mikhail Ovchinnikov, \emph{Survey of
-  station-keeping techniques for libration point orbits}, Journal of Guidance,
-  Control, and Dynamics \textbf{40} (2017), no.~5, 1085--1105.
+\bibitem[Szebehely, 1967]{szebehely1967}
+Szebehely, V. (1967).
+\newblock {\em Theory of Orbits: The Restricted Problem of Three Bodies}.
+\newblock Academic Press.
 
-\bibitem[Sze67]{szebehely1967}
-Victor Szebehely, \emph{Theory of orbits: The restricted problem of three
-  bodies}, Academic Press, 1967.
+\bibitem[Thomas et~al., 2023]{thomas2023}
+Thomas, C.~A. et~al. (2023).
+\newblock Orbital period change of {D}imorphos due to the {DART} kinetic
+  impact.
+\newblock {\em Nature}, 616:448--451.
 
-\bibitem[T{\etalchar{+}}23]{thomas2023}
-Cristina~A. Thomas et~al., \emph{Orbital period change of {D}imorphos due to
-  the {DART} kinetic impact}, Nature \textbf{616} (2023), 448--451.
+\bibitem[Walsh et~al., 2022]{walsh2022}
+Walsh, K.~J. et~al. (2022).
+\newblock Near-zero cohesion and loose packing of {B}ennu's near subsurface
+  revealed by spacecraft contact.
+\newblock {\em Science Advances}, 8:eabm6229.
 
-\bibitem[W{\etalchar{+}}22]{walsh2022}
-Kevin~J. Walsh et~al., \emph{Near-zero cohesion and loose packing of {B}ennu's
-  near subsurface revealed by spacecraft contact}, Science Advances \textbf{8}
-  (2022), eabm6229.
+\bibitem[Wang et~al., 2026]{wang2026}
+Wang, Q. et~al. (2026).
+\newblock Robust model predictive control for autonomous spacecraft
+  close-proximity operations around an asteroid.
+\newblock {\em Aerospace}, 13.
 
-\bibitem[W{\etalchar{+}}26]{wang2026}
-Qian Wang et~al., \emph{Robust model predictive control for autonomous
-  spacecraft close-proximity operations around an asteroid}, Aerospace
-  \textbf{13} (2026).
-
-\bibitem[Yos90]{yoshida1990}
-Haruo Yoshida, \emph{Construction of higher order symplectic integrators},
-  Physics Letters A \textbf{150} (1990), no.~5--7, 262--268.
+\bibitem[Yoshida, 1990]{yoshida1990}
+Yoshida, H. (1990).
+\newblock Construction of higher order symplectic integrators.
+\newblock {\em Physics Letters A}, 150(5--7):262--268.
 
 \end{thebibliography}
