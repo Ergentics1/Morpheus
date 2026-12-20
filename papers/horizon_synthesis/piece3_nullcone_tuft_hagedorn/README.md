@@ -1,6 +1,6 @@
 # Null-Cone Quantum Gravity, Hopf Spectral Zeta Determinants, and Hagedorn Nuclearity (`HS-III`)
 
-**Release:** `v1.11.1` (`17 pp` APA Author–Year Zero-Unsafe `%PDF-1.4` monograph, Full-Document Jargon Firewall `I28`–`I29` clean, Hexagon Math submission-ready as standalone `nullcone_hopf_hagedorn.tex`)
+**Hexagon Math Preprint:** [`hexagon:2612.04789`](https://hexagonmath.org/2612.04789) (`Hex 1.0` license) · **Release:** `v1.12.1` (`17 pp` APA Author–Year Zero-Unsafe `%PDF-1.4` monograph, Full-Document Jargon & License Firewall `I28`–`I29` clean, standalone `nullcone_hopf_hagedorn.tex`)
 
 Constructively synthesizes and elevates frozen cleanroom working papers [`WP 034`](../../wp034_null_cone_gravity/) and [`WP 035`](../../wp035_tuft_hagedorn_repair/) with **end-to-end closed-form Pure Lean 4.36.0 formalization** (`12/12` modular zero-Mathlib theorems across `HS3NullConeHagedorn/{CoreAlgebra,SpectralHagedorn}.lean`, `0 Classical.choice`) and multi-plane numerical verification across zero-crate **Rust Edition 2024**, dual-compiler **Freestanding C++20 hardware-`<cfenv>`**, first-party **`Morpheus-AutoProver`** (`24/24` certificates), and **Python 3.12** differential reference.
 

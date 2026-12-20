@@ -1,6 +1,6 @@
 # Horizon Synthesis — Piece II: Triaxial Small-Body Proximity Operations, Extended-Body CRTBP Invariant Manifolds, and Bennu Touch-and-Go Guidance
 
-**Hexagon Math Preprint:** [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) (`v1.12.0` Fix-and-Resubmit edition) · **Zenodo Preprint DOI:** [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946)
+**Hexagon Math Preprint:** [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) (`v1.12.1` license-clean Fix-and-Resubmit edition) · **Zenodo Preprint DOI:** [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946)
 
 Synthesizes and elevates frozen clean-room working papers [`WP 032`](../../wp032_bennu_3body/) and [`WP 033`](../../wp033_halo_tag_guidance/) across **four zero-waiver verification planes**: self-contained closed-form **Pure Lean 4.36.0** (`12/12` zero-Mathlib choice-free theorems), zero-crate **Rust Edition 2024**, dual-compiler **Freestanding C++20 hardware-`<cfenv>`**, and **Python 3.12** differential reference.
 

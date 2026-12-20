@@ -53,3 +53,7 @@ We derive six closed-form and numerical results spanning triaxial small-body dyn
 3. **Bicircular four-body $W^u$ corridors:** How solar tidal forcing (HR4BP) shifts the safe $\tau/T = 0.750$ lunar-capture corridor and Floquet $\Delta v$ floor.
 4. **Discrete-element regolith contact:** How boulder-scale contacts and inter-body transport rays modify continuum quadratic drag during multi-pad touchdown.
 5. **Validated 42-ODE Halo enclosures:** Constructive real-analytic Taylor-model enclosures of the 42-ODE Halo monodromy matrix $M$.
+
+## Acknowledgments
+
+Ergentics is the sole author of this work. Formalization, literature verification, and manuscript preparation were assisted by Gemini 4 Neon, with all mathematical derivations, theorem statements, and numerical evaluations independently verified against their governing equations.

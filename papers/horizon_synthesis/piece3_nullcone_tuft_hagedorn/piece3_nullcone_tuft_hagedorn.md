@@ -49,6 +49,6 @@ We establish six analytical and operator-theoretic results connecting algebraic 
 
 Five open mathematical problems address (1) non-perturbative crossed-product $\mathcal{S}_2$ gluing, (2) all-order finite-$Q_*$ Hagedorn cumulant series, (3) higher-codimension lens-space torsions, (4) 3D Euler nonlinear stability of Clifford-torus Jacobi–Beltrami eigenforms, and (5) constructive real-analytic spectral-zeta enclosures.
 
-## Acknowledgments and Availability
+## Acknowledgments
 
-**Author and licensing:** Ergentics is the sole author of this manuscript (CC BY 4.0). Companion Lean 4 formalization and multi-precision/interval verification suites are openly archived under Apache-2.0 and MIT. Formalization engineering, literature verification, and manuscript preparation were assisted by Gemini 4 Neon, with all mathematical derivations, theorem statements, and numerical claims independently verified against their governing equations.
+Ergentics is the sole author of this work. Formalization, literature verification, and manuscript preparation were assisted by Gemini 4 Neon, with all mathematical derivations, theorem statements, and numerical evaluations independently verified against their governing equations.

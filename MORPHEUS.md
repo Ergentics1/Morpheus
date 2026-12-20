@@ -100,6 +100,12 @@ SHA-256   : <64-hex-sha256>
 [AUTHORS]
 Ergentics
 
+[HOSTING LICENSE (SELECT ON HEXAGON)]
+Hex 1.0 (Hexagon License 1.0 — selected on platform; zero license text hardcoded in .tex)
+
+[04 FORMALIZATION (OPTIONAL ALLOWLISTED LINK)]
+https://github.com/Ergentics1/Morpheus/tree/main/<paper_subpath>/<lean_or_formalization>
+
 [SUBJECTS & CLASSIFICATION]
 Primary   : <Hexagon / arXiv primary subject>
 Cross-List: <Hexagon / arXiv cross-list subject(s)>
@@ -112,24 +118,23 @@ MSC 2020  : <Primary ...; Secondary ...>
 <Clean Unicode + $...$ MathJax abstract>
 
 [PROVENANCE STATEMENT]
-Sole human author: Ergentics. Research synthesis, multi-plane verification,
-and manuscript preparation were assisted by Gemini 4 Neon ([G4N]) under the
-Morpheus open-source verification workflow (https://github.com/Ergentics1/Morpheus).
-All numerical results, interval enclosures, and formal proofs are independently
-reproduced from first principles across compiled/formal planes (zero cached
-assertions, zero sorryAx, literal Lean 4 #print axioms disclosed in manuscript).
-Code: MIT OR Apache-2.0; Manuscript & Data: CC BY 4.0.
+Sole human author: Ergentics. Research synthesis, multi-plane computational/formal
+verification, and manuscript preparation were assisted by Gemini 4 Neon ([G4N]) under
+the Morpheus verification workflow (https://github.com/Ergentics1/Morpheus). All
+numerical evaluations, outward-rounded interval enclosures, and formal Lean 4 proofs
+are independently reproduced from first principles against the governing equations
+(zero cached assertions, zero sorryAx, literal #print axioms disclosed in the manuscript).
 ```
 
 ### 10-Point Hexagon Math Pre-Submission Checklist
-1. [ ] **Editorial Depth (Track A / *Music in Numbers* floor):** Full end-to-end physical/historical background, conceptual explainers before formulas, worked numerical examples, and an Open Problems table (`12–17 pp`, zero engineering/process jargon anywhere in the manuscript or figures via `I28`–`I29`).
+1. [ ] **Editorial Depth (Track A / *Music in Numbers* floor):** Full end-to-end physical/historical background, conceptual explainers before formulas, worked numerical examples, and an Open Problems table (`12–17 pp`, zero engineering/process/license bleed anywhere in the manuscript or figures via `I28`–`I29`).
 2. [ ] **Literature Recency through 2026:** Verified primary-source peer-reviewed references spanning classical foundations through **2026**; `0` unresolved citations, `0` unused `.bib` keys (`CI-5`), `0` internal self-archive entries (`I29`).
 3. [ ] **Title & Abstract (`POLICY.md §5.7` & `I22`):** Title `<= 16` words & `<= 120` chars; abstract `<= 250` words, `<= 2` paragraphs, `0` custom preamble macros, `0` internal repo/audit jargon, MathJax verified via `--hexagon-packet`.
 4. [ ] **Zero-Unsafe `%PDF-1.4` Hygiene:** Monograph and every standalone figure are `%PDF-1.4` with `0` `/ObjStm`, `0` `/OpenAction` (`pdfstartview=`), `0` PDF transparency (`transp=0`), `0` SVG, `0` local path/metadata leaks.
 5. [ ] **Visual Page-by-Page & Figure Audit:** Every compiled standalone TikZ figure PDF and every monograph page visually inspected via `view_file` (zero overlapping labels, zero clipped axes, balanced page density).
 6. [ ] **Dual-Engine Zero-Waiver Compile:** `pdflatex+bibtex` (3 passes) and `lualatex` both exit `0` with `0` warnings, `0` overfull hboxes, `0` underfull hboxes (`max=0`).
-7. [ ] **Self-Contained Closed-Form & Multi-Plane Verification:** End-to-end closed-form Pure Lean 4.36.0 (`0 sorryAx`, `0 Classical.choice`, literal `#print axioms`) + independent Rust Ed. 2024 + Freestanding C++20 `<cfenv>` (0-bit seam, `g++`=`clang++`=`ASan+UBSan`, `0` banned ELF64 symbols) all green in CI.
-8. [ ] **Provenance Statement Included:** Honest sole-author + Gemini 4 Neon AI-disclosure + open-source licensing statement present in both the manuscript and the Hexagon Submission Card.
+7. [ ] **Self-Contained Closed-Form & Multi-Plane Verification:** End-to-end closed-form Pure Lean 4.36.0 (`0 sorryAx`, `0 Classical.choice`, literal `#print axioms`) + independent Rust Ed. 2024 + Freestanding C++20 `<cfenv>` (0-bit seam, `g++`=`clang++`=`ASan+UBSan`, `0` banned ELF64 symbols) all green in CI (`Ergentics LLC` Apache-2.0 header on all new code).
+8. [ ] **Clean Acknowledgments & Platform Licensing Separation (`I29`):** Manuscript *Acknowledgments* discloses sole human author (`Ergentics`) and Gemini 4 Neon assistance with **zero hardcoded hosting or GitHub software license strings** inside `.tex`; select **`Hex 1.0`** on the Hexagon submission form and paste the GitHub formalization URL into Section `04 Formalization`.
 9. [ ] **Deterministic Hexagon ZIP & TeX Live 2025 Safe-PDF Validated:** `build_hexagon_bundles.py --diagnose <slug>` and `--hexagon-packet <slug>` pass with `0` errors (`0` `.lean` files inside ZIP, standalone `.tex` filename via `HEXAGON_STANDALONE_TEX_NAMES`, `0` ISO 32000-1 duplicate PDF keys [`I25`], `\usepackage[expansion=false]{microtype}` [`I26`]).
 10. [ ] **Immutable GitHub Release Verified (`Rule 11` / `NEG-E11`):** Published via `--draft` + `release-assets.yml`, `isDraft: false`, all `3N + 1` assets + `SHA256SUMS.txt` attached and matching ZIP SHA-256.
 
@@ -137,13 +142,12 @@ Code: MIT OR Apache-2.0; Manuscript & Data: CC BY 4.0.
 
 ## 4. Backlog Paper Graduation Queue (Hexagon Math 5/Day Pipeline)
 
-Eight of fourteen canonical manuscripts have live **Hexagon Math** identifiers (`#01`, `HS-I`, `HS-II` [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) — elevated at **`v1.12.0`** with all `3` `NEG-W33` governing-equation derivations, `12/12` closed-form choice-free Lean 4.36.0 theorems, and `15 pp` APA jargon-free `%PDF-1.4` monograph ready for fix-and-resubmit, `#08`, `#14`, `#15`, `#16`, `#17`), and **Horizon Synthesis Piece III (`HS-III`, `piece3-nullcone-tuft-hagedorn`)** is elevated to **`v1.11.1` End-to-End Closed-Form Lean 4.36.0 + APA Jargon-Free `%PDF-1.4` Hexagon-ready monograph** (`17 pp`, `46` primary refs `1884–2026`, `12/12` closed-form theorems):
+**Nine of fourteen (`9/14`)** canonical manuscripts now have live **Hexagon Math** identifiers (`#01`, `HS-I`, `HS-II` [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) — elevated at **`v1.12.1`** with all `3` `NEG-W33` governing-equation derivations, `12/12` closed-form choice-free Lean 4.36.0 theorems, and license-clean `15 pp` APA `%PDF-1.4` monograph ready for fix-and-resubmit, `HS-III` [`hexagon:2612.04789`](https://hexagonmath.org/2612.04789) under `Hex 1.0`, `#08`, `#14`, `#15`, `#16`, `#17`). Five arithmetic-geometry backlog papers remain queued for Hexagon graduation:
 
 | Priority | Canonical Paper (`data/zenodo/paper_dois.json` slug) | Workspace Path | Current Baseline | Upgrade Target for Hexagon Graduation |
 | :---: | :--- | :--- | :--- | :--- |
-| **1 (Ready)** | **Horizon Synthesis Piece III** (`piece3-nullcone-tuft-hagedorn`) | [`papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/`](papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/) | **`v1.11.1` Graduated** (5-plane Zero-Waiver, `12/12` closed-form Lean 4, `17 pp`, `46` refs) | Ready for Hexagon upload & standalone Zenodo DOI mint |
-| **2 (Next)** | **Paper PC-III** (`triadic-3adic-frontier`) | [`papers/triadic_3adic_frontier/`](papers/triadic_3adic_frontier/) | `v0.8.0` (4-plane) | *Music in Numbers* editorial pass + visual-TikZ `%PDF-1.4` + 2026 refs + Hexagon Submission Card |
-| **3** | **Paper PC-IV** (`arithmetic-frontiers-closure`) | [`papers/arithmetic_frontiers_closure/`](papers/arithmetic_frontiers_closure/) | `v0.9.0` (4-plane) | *Music in Numbers* editorial pass + visual-TikZ `%PDF-1.4` + 2026 refs + Hexagon Submission Card |
-| **4** | **Paper PC-V** (`realquad-x02116-deg8`) | [`papers/realquad_x02116_deg8/`](papers/realquad_x02116_deg8/) | `v1.0.0` (4-plane) | *Music in Numbers* editorial pass + visual-TikZ `%PDF-1.4` + 2026 refs + Hexagon Submission Card |
-| **5** | **Paper PC-VI** (`triadic-open-frontiers`) | [`papers/triadic_open_frontiers/`](papers/triadic_open_frontiers/) | `v1.2.0` (4-plane) | *Music in Numbers* editorial pass + visual-TikZ `%PDF-1.4` + 2026 refs + Hexagon Submission Card |
-| **6** | **Paper PC-VII** (`even-primitive-octic-closure`) | [`papers/even_primitive_octic_closure/`](papers/even_primitive_octic_closure/) | `v1.3.0` (4-plane) | *Music in Numbers* editorial pass + visual-TikZ `%PDF-1.4` + 2026 refs + Hexagon Submission Card |
+| **1 (Next)** | **Paper PC-III** (`triadic-3adic-frontier`) | [`papers/triadic_3adic_frontier/`](papers/triadic_3adic_frontier/) | `v0.8.0` (4-plane) | End-to-end closed-form Lean 4 + APA/PRISMA 2026 refs + visual-TikZ `%PDF-1.4` + `Hex 1.0` Hexagon Card |
+| **2** | **Paper PC-IV** (`arithmetic-frontiers-closure`) | [`papers/arithmetic_frontiers_closure/`](papers/arithmetic_frontiers_closure/) | `v0.9.0` (4-plane) | End-to-end closed-form Lean 4 + APA/PRISMA 2026 refs + visual-TikZ `%PDF-1.4` + `Hex 1.0` Hexagon Card |
+| **3** | **Paper PC-V** (`realquad-x02116-deg8`) | [`papers/realquad_x02116_deg8/`](papers/realquad_x02116_deg8/) | `v1.0.0` (4-plane) | End-to-end closed-form Lean 4 + APA/PRISMA 2026 refs + visual-TikZ `%PDF-1.4` + `Hex 1.0` Hexagon Card |
+| **4** | **Paper PC-VI** (`triadic-open-frontiers`) | [`papers/triadic_open_frontiers/`](papers/triadic_open_frontiers/) | `v1.2.0` (4-plane) | End-to-end closed-form Lean 4 + APA/PRISMA 2026 refs + visual-TikZ `%PDF-1.4` + `Hex 1.0` Hexagon Card |
+| **5** | **Paper PC-VII** (`even-primitive-octic-closure`) | [`papers/even_primitive_octic_closure/`](papers/even_primitive_octic_closure/) | `v1.3.0` (4-plane) | End-to-end closed-form Lean 4 + APA/PRISMA 2026 refs + visual-TikZ `%PDF-1.4` + `Hex 1.0` Hexagon Card |

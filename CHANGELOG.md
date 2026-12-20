@@ -4,6 +4,15 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+## [1.12.1] — 2026-12-20
+
+### Released — Manuscript Platform-Licensing Separation (`Hex 1.0` / `Apache-2.0` Firewall `I29`) & Horizon Synthesis Piece III Preprint Lock (`hexagon:2612.04789`)
+- **Manuscript Acknowledgments & Platform-Licensing Firewall ([`piece2_smallbody_crtbp.{tex,pdf,typ,md}`](papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.tex), [`piece3_nullcone_tuft_hagedorn.{tex,pdf,typ,md}`](papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.tex), [`tests/intake_bot_rust/src/main.rs`](tests/intake_bot_rust/src/main.rs), [`tests/build_hexagon_bundles.py`](tests/build_hexagon_bundles.py), [`GEMINI.md`](GEMINI.md), [`MORPHEUS.md`](MORPHEUS.md)):**
+  - Removed hardcoded hosting (`CC BY 4.0`) and repository software (`Apache License 2.0`, `MIT License`) declarations from the *Acknowledgments* sections of both `HS-II` (`15 pp` `%PDF-1.4`) and `HS-III` (`17 pp` `%PDF-1.4`) so selectable platform licensing on Hexagon Math (**`Hex 1.0`**) and immutable `Ergentics LLC` `Apache-2.0` SPDX headers on GitHub code remain cleanly separated without leaking into manuscript PDFs.
+  - Hardened `I29` in `morpheus-intake-bot` (`29/29` traps `I01–I29`, `xor=0x792eba39353ac312`, `19/19` workspaces OK) to mechanically reject hardcoded hosting or software license strings inside APA `.tex` manuscripts, and upgraded `build_hexagon_bundles.py --hexagon-packet` to emit `[HOSTING LICENSE (SELECT ON HEXAGON)]` (`Hex 1.0`), `[04 FORMALIZATION (OPTIONAL ALLOWLISTED LINK)]`, and a license-free `[PROVENANCE STATEMENT]`.
+- **Locked Live Preprint [`hexagon:2612.04789`](https://hexagonmath.org/2612.04789) (`Hex 1.0`) for Horizon Synthesis Piece III (`9/14` Canonical Manuscripts on Hexagon Math):**
+  - Recorded `hexagon:2612.04789` across [`data/zenodo/paper_dois.json`](data/zenodo/paper_dois.json) (+ `MANIFEST.sha256`), [`papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/README.md`](papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/README.md), [`papers/horizon_synthesis/README.md`](papers/horizon_synthesis/README.md), [`papers/README.md`](papers/README.md), [`README.md`](README.md), and [`MORPHEUS.md`](MORPHEUS.md).
+
 ## [1.12.0] — 2026-12-20
 
 ### Released — Horizon Synthesis Piece II (`HS-II`, `hexagon:2612.02569` Fix-and-Resubmit): Governing-Equation Repairs (`NEG-W33`), End-to-End Closed-Form Choice-Free Lean 4.36.0 Formalization (`12/12` Theorems), and `15 pp` APA Jargon-Free `%PDF-1.4` Monograph
