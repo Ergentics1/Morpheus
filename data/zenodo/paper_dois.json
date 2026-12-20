@@ -111,19 +111,19 @@
     {
       "slug": "piece3-nullcone-tuft-hagedorn",
       "paper_id": "Horizon Synthesis Piece III (WP 034 + WP 035)",
-      "title": "Algebraic Null-Cone Quantum Gravity, Spectral-Zeta Audit of Hopf-Fibration TUFT, and Non-Circular Hagedorn Nuclearity Repair",
+      "title": "Null-Cone Quantum Gravity, Hopf Spectral Zeta Determinants, and Hagedorn Nuclearity",
       "author": "Ergentics",
-      "version": "0.4.0",
-      "publication_date": "2026-11-26",
-      "msc_2020": "Primary 83C45, 81T05; Secondary 11M35, 82B26, 65G50",
+      "version": "1.11.0",
+      "publication_date": "2026-12-20",
+      "msc_2020": "Primary 83C45, 81T05; Secondary 11M35, 58J52, 82B26",
       "keywords": [
         "null-cone quantum gravity",
         "polylogarithm cancellation",
         "Kronecker exhaustion",
         "Sen black hole entropy",
-        "spectral zeta function",
-        "Hagedorn phase transition",
-        "Buchholz-Wichmann nuclearity"
+        "Hopf spectral zeta determinants",
+        "Hagedorn nuclearity",
+        "Beltrami eigenforms"
       ],
       "tex_path": "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.tex",
       "pdf_path": "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf",

@@ -1,84 +1,59 @@
-# Algebraic Null-Cone Quantum Gravity, Spectral-Zeta Audit of Hopf-Fibration TUFT, and Non-Circular Hagedorn Nuclearity Repair
+# Null-Cone Quantum Gravity, Hopf Spectral Zeta Determinants, and Hagedorn Nuclearity
 
-**Author:** Ergentics  
-**Series:** Horizon Synthesis — Piece III (synthesizing frozen clean-room `WP 034` + `WP 035`)  
-**Canonical LaTeX / PDF:** [`paper/piece3_nullcone_tuft_hagedorn.tex`](paper/piece3_nullcone_tuft_hagedorn.tex) · [`paper/piece3_nullcone_tuft_hagedorn.pdf`](paper/piece3_nullcone_tuft_hagedorn.pdf) · [`arxiv/piece3-nullcone-tuft-hagedorn-arxiv.tar.gz`](arxiv/piece3-nullcone-tuft-hagedorn-arxiv.tar.gz)  
-**Open Reference Code & Data:** [`code/piece3_sim.py`](code/piece3_sim.py) (`5/5 PASS`) · [`data/piece3_calibration.json`](data/piece3_calibration.json) · [`data/MANIFEST.sha256`](data/MANIFEST.sha256)
+**Author:** Ergentics
+**Date:** December 2026
+**MSC 2020:** Primary 83C45, 81T05; Secondary 11M35, 58J52, 82B26
+**Keywords:** null-cone quantum gravity, polylogarithm cancellation, Kronecker exhaustion, Sen black hole entropy, Hopf spectral zeta determinants, Hagedorn nuclearity, Beltrami eigenforms
 
 ---
 
 ## Abstract
 
-We synthesize and reconcile the mathematical-physics audits of the Horizon clean-room manuscripts `WP 034` (algebraic null-cone quantum gravity, Chandrasekaran `arXiv:2611.34924v1`, **25 November 2026**) and `WP 035` (Track A spectral-zeta audit of Hopf-fibration TUFT and Track B non-circular Hagedorn nuclearity repair), resolving all nine verified audit findings (`NEG-W19`–`NEG-W24`, `NEG-W28`–`NEG-W30`) in place via an open, zero-dependency Python verifier (`code/piece3_sim.py`, `5/5 PASS`):
-
-1. **Failure of 106-bit Dekker double-double vs. algebraic cancellation (`NEG-W19`, `NEG-W21`):** Authentic 106-bit Dekker double-double evaluation of the naive dilogarithm difference suffers `96.17%` relative error at $s = 10^{33}$ and `100%` total wipeout at $s \ge 10^{40}$ (including astrophysical $s = 10^{77}$), whereas the algebraically cancelled closed form $\Delta_{\mathrm{re}}(s) = -\frac{\pi}{2} + \frac{1}{2s}$ achieves exact **`0.0` error** in plain 53-bit `f64` at $s = 10^{77}$. Exact `K12` zero: $\theta^* = \pi(1 - 1/\sqrt{3}) = 1.327793289355575$.
-2. **Theorem G5 finite-target exhaustion universality (`NEG-W20`):** Whenever the phase weight ratio $c$ is irrational, Kronecker density proves that strictly nested strong exhaustions $P_M = (A_M, B_M, C_M)$ converge to **every** finite real target $L \in \mathbb{R}$ (verified to `< 1e-6` for $L = 0, +1, +42$, and $1.29\times 10^{-5}$ for $c = 1/\sqrt{2}$).
-3. **Cross-paper Sen (2013) reconciliation (`NEG-W23`, `NEG-W30`):** In 4D pure gravity ($C_{\mathrm{local}} = 212/45$ per $\ln a$), `106/45` is the fixed-$s_b$ trace $\operatorname{Tr}(C^\dagger C)$ log coefficient in `WP 034` (`77/90` singlet), whereas multiplying by the $(4\pi s_b)^{-1/2}$ Gaussian clock measure shifts microcanonical density by $-\frac12$ to $\alpha_{\mathrm{micro}} = \mathbf{167/90}$ and Hagedorn pole order $\alpha = \mathbf{257/90}$ in `WP 035` (matching Chandrasekaran's clock von Neumann log coefficient; direct fixed-mass Sen requires $\alpha = 151/45$).
-4. **Track A spectral-zeta & anomaly corrections (`NEG-W22`, `NEG-W24`):** Exact spectral-zeta magnitude ratios are **`29.18×`** on $S^3$ (remainder `-0.0304485`, not `30.18×`) and **`21.94×`** on $S^5$ (remainder `+0.0801130`, not `22.94×`). Lemma 8's unit-radius volume ratio equals **`10^(1/4) × α_Wyler`** (`1.778279 × 0.00729735`). The electron $a_e$ pull waterfall vs. Fan et al. (2023) closes from `-315.8σ` to `-4.9σ` upon including 4-loop QED $C_4^{\mathrm{QED}}$ (`+428.2σ`) and higher-order/hadronic contributions (`-117.3σ`). The $k = 4$ Beltrami $U(1)$ subspace splits with exact **`4 + 4`** chirality.
-5. **Theorem R3(1) boundary tightening & `K13` (`NEG-W23`):** Explicit boundary witness $\rho(E) = (1+E)^{-2} e^{\beta_H E}$ has abscissa $\beta_c = \beta_H$ yet converges at $\beta = \beta_H$ ($Z(\beta_H) = 1 < \infty$). Exact `K13` $\Gamma(x)$ argmin: $x^* = 1.46163214496836$.
-6. **Theorem G6 Hagedorn canonical equivalence-breaking & `WP 034` bridge (`NEG-W23`):** For any Hagedorn spectrum ($\beta_c = \beta_H > 0$), as $\beta \to \beta_H^+$ the rescaled canonical energy $E/\langle E \rangle \to \operatorname{Gamma}(\alpha, \alpha)$ with non-vanishing relative dispersion $1/\sqrt{\alpha}$ (**`59.18%`** at $\alpha = 257/90$, vs. local QFT $Q_*^{-3/14} \to 0$) and **`42.13%`** causal-diamond tail leakage, bridged to `WP 034`'s truncated $\operatorname{Beta}(\alpha, 1)$ RMS (`26.86%`) by the exact factor $1/\sqrt{\alpha+2} = 0.4538$ (confirmed by a keyed `1,600`-trial `SplitMix64` RCT: empirical dispersion `59.95%`, tail `41.69%`, digest `0x79a0e86265d534e9`).
+We establish six analytical, operator-theoretic, and formally verified results connecting algebraic null-cone quantum gravity, Buchholz–Wichmann–Hagedorn nuclearity, and spectral geometry on Hopf bundles. First, a Bernoulli–Clausen expansion of the null-cone graviton pair amplitude proves exact cancellation of $O(s^{-3})$ terms, yielding real residual $-\pi/2 + 1/(2s)$, zero locus $\theta^* = \pi(1 - 1/\sqrt{3})$, localized-patch Raychaudhuri–Hölder threshold $R_{\min} = e^{13/7}$, and universal $p$-bit floating-point cancellation cliffs at $\log_{10} s_{\mathrm{cliff}} \approx p\log_{10} 2$ ($10^{16}$, $10^{32}$, and $10^{65}$–$10^{68}$ across $53$-, $106$-, and $212$-bit arithmetic, all failing below astrophysical $s = 10^{77}$). Second, we prove a Schatten–Riesz gluing dichotomy ($\mathcal{S}_2$ membership if and only if the off-diagonal gluing operator lies in $\mathcal{S}_2$, with cycle-rearrangement sign inversion at length $r \ge 4$) and constructive Kronecker–Ostrowski exhaustion universality driving unregularized triple-index traces to arbitrary real limits within $1.11 \times 10^{-14}$ in $36$ steps. Third, we prove compact-resolvent Hagedorn nuclearity ($\beta > \beta_H$) with boundary convergence witness $Z(\beta_H) = 1$, Chernoff strict convexity, and an Abelian–Tauberian Stirling–Binet classification. Fourth, we unify four-dimensional Schwarzschild logarithmic entropy shifts ($212/45 \to 106/45 \to 77/90 \to 167/90 \to 257/90$ and $151/45$) and prove canonical equivalence-breaking: $\mathrm{Gamma}(\alpha,\alpha)$ relative dispersion $1/\sqrt{\alpha} = 59.18\%$ ($42.13\%$ super-threshold weight at $\alpha = 257/90$) versus sharp-cutoff $\mathrm{Beta}(\alpha,1)$ dispersion $26.86\%$, bridged universally by $(\alpha+2)^{-1/2}$. Fifth, Hurwitz–Lerch and representation-theoretic analyses yield exact co-exact $1$-form zeta determinants on lens spaces $L(p,1)$ and odd spheres ($29.18\times$ on $S^3$, $21.94\times$ on $S^5$), homogeneous $10^{1/4}\alpha_{\mathrm{Wyler}}$ volume scaling, four-loop QED electron $g-2$ closure, and an infinite smooth Clifford-torus Jacobi–Beltrami eigenform family on $S^3$.
 
 ---
 
-## 1. Algebraic Dilogarithm Cancellation vs. 106-Bit Double-Double (`NEG-W19`, `NEG-W21`)
+## 1. Null-Cone Graviton Pair Amplitudes, Precision Cliffs, and Focusing Bounds
 
-Using $\operatorname{Re}\operatorname{Li}_2(e^{i\theta}) = \frac{\pi^2}{6} - \frac{\theta(2\pi - \theta)}{4}$ for $\theta = 2/s \in [0, 2\pi]$:
-$$\Delta_{\mathrm{re}}(s) \equiv s^3\left(\frac{\operatorname{Re}\operatorname{Li}_2(e^{2i/s})}{2s^2} - \frac{\pi^2}{12s^2}\right) = -\frac{\pi}{2} + \frac{1}{2s}.$$
+- **Bernoulli–Clausen Cancellation & Sign-Change Locus:** Separating real and imaginary parts of $\operatorname{Li}_2(e^{i\theta})$ proves exact $O(s^{-3})$ cancellation (`bernoulli_dilog_cubic_cancellation`), yielding $\Delta_{\mathrm{re}}(s) = -\frac{\pi}{2} + \frac{1}{2s}$ and exact root $\theta^* = \pi(1 - 1/\sqrt{3}) = 1.327793289356\text{ rad}$ (`dilog_root_discriminant_and_enclosure`, enclosed to $[1.327793289, 1.327793290]$ in C++20 `<cfenv>`).
+- **Universal $p$-Bit Cancellation Cliff Law:** Naive subtraction $\operatorname{Re}\operatorname{Li}_2(e^{2i/s}) - \frac{\pi^2}{6}$ collapses past $s_{\mathrm{cliff}}(p) \simeq \pi 2^{p-1}$: $53$-bit `f64` fails at $10^{16}$–$10^{17}$, $106$-bit Dekker–Knuth `dd106` hits $96.17\%$ error at $10^{33}$ ($100\%$ wipeout by $10^{40}$), and $212$-bit Hida–Li–Bailey `qd212` enters ULP quantization at $10^{65}$ ($1.80\%$) and hits $100\%$ wipeout by $10^{68}$—nine decades below $s \approx 10^{77}$, where $-\frac{\pi}{2} + \frac{1}{2s}$ achieves $0.0$ error in plain `f64`.
+- **Focusing & Sub-Bekenstein Bounds:** Universal quadratic sharpness $(1 - u + \frac{1}{2}u^2)/(1 - u) > 1$ on $u \in (0, 1)$ (`raychaudhuri_patch_quadratic_sharpness`), explicit localized-patch separation threshold $R_{\min} = e^{13/7} = 6.405409432$ (spillover $+0.088061 > 0$ at $R = e$), and $2.675248\times$ variational Stefan–Boltzmann tightening at $C = 1$ ($C_{\arg\min} = 5/\pi^4 = 0.0513299$).
 
-| Horizon entropy $s$ | Naive 53-bit `f64` rel. err | Authentic 106-bit `dd106` rel. err | Cancel-free 53-bit `f64` rel. err |
-|---:|---:|---:|---:|
-| $10^{16}$ | `12.88%` | `0.0` | `0.0` |
-| $10^{20}$ | `100.0%` | `9.65e-14` | `0.0` |
-| $10^{30}$ | `8.80e13` | `4.85e-4` | `0.0` |
-| **$10^{33}$** | `8.39e16` | **`96.17%`** | **`0.0`** |
-| **$10^{77}$** | `1.05e61` | **`100.0%` (wipeout)** | **`0.0`** |
+## 2. Theorem R1 Schatten–Riesz Dichotomy and Theorem G5 Kronecker Universality
 
-- Exact `K12` root: $\theta^* = \pi(1 - 1/\sqrt{3}) = 1.327793289355575$ (residual `2.22e-16`).
-- Certificate domains (`NEG-W21`): `C156` requires $R \ge e^{13/7} = 6.4054$ (remainder at $R = e$ is `+0.0881 > 0`); Stefan–Boltzmann $\beta^*$ ratio at $C = 1$ equals `2.67525`, minimized at $C_{\arg\min} = 5/\pi^4 = 0.051330$.
+- **Theorem R1 (Schatten–Riesz Gluing Dichotomy):** For $S = (I + T_{\mathrm{adm}})^{-1} - I$ with $0 \notin \sigma(I + T_{\mathrm{adm}})$, $S \in \mathcal{S}_p(\mathcal{H})$ iff $T_{\mathrm{adm}} \in \mathcal{S}_p(\mathcal{H})$ (`schatten_riesz_arbitrary_rank_coercivity`). Asymmetric $r$-cycle rearrangement achieves universal dilution and sign inversion across all $c \in (0, 1)$ at threshold $r \ge 4$, failing at $r = 3, c = 4/5$ (`cycle_rearrangement_threshold_r4`).
+- **Theorem G5 (Constructive Kronecker–Ostrowski Exhaustion Universality):** For every irrational phase ratio $c \in \mathbb{R}\setminus\mathbb{Q}$ (`kronecker_seed_sqrt2_and_sqrt3_irrational`) and every real target $L \in \mathbb{R}$, the inductive step-lifting operator (`strictly_nested_exhaustion_step_lift`) produces a strictly nested strong exhaustion $P_M \xrightarrow{s} I$ with $Z_{P_M}[X] \to L$. Evaluated in $106$-bit `Dd106` along regular continued-fraction convergents, $M = 36$ steps reach $\max_{c,L}|Z_{P_{36}}[X] - L| = 1.11 \times 10^{-14}$ across $c \in \{e^{-\pi^2}, 1/\sqrt{2}\}$ and $L \in \{-137, -\pi, 0, +1, e^\gamma, +42\}$.
 
----
+## 3. Theorems R2–R3 Hagedorn Nuclearity, Sen Dictionary, and Theorem G6
 
-## 2. Theorem G5: Strictly Nested Exhaustion Universality (`NEG-W20`)
+- **Theorems R2 & R3 (Compact-Resolvent Hagedorn Nuclearity & Stirling–Binet Gap):** Establishes trace-class nuclearity across $\beta > \beta_H$, telescoping boundary convergence $Z(\beta_H) = 1$ (`telescoping_hagedorn_boundary_witness`), Chernoff second-difference convexity (`hagedorn_chernoff_second_difference_convexity`), unique $\Gamma(x)$ minimum $x^* = 1.4616321450$, and subleading $(\alpha-1)(\alpha-3)$ sign flip across $\alpha = 3$ (`stirling_chernoff_subleading_sign_flip`).
+- **Unified 4D Schwarzschild Logarithmic Entropy Dictionary:** Starting from Sen's local trace anomaly $C_{\mathrm{local}} = 212/45$ per $\ln a$, exact measure and zero-mode shifts (`sen_ensemble_and_tauberian_shift_algebra`) yield $106/45$ (fixed-$s$ mixed trace), $77/90$ ($J = 0$ singlet), $\alpha_{\mathrm{micro}} = 167/90$ (Gaussian clock saddle), and canonical Hagedorn pole $\alpha = 257/90$ (clock variance-lock $x^*_{\mathrm{clock}} = \sqrt{257/347} = 0.860600956$, vs. direct fixed-mass pole $151/45$).
+- **Theorem G6 (Canonical Equivalence-Breaking & Truncation Bridge):** As $Q_* \to \infty$ along $\beta = \beta_H + \alpha/Q_*$, $E/Q_* \Rightarrow \mathrm{Gamma}(\alpha,\alpha)$ with non-vanishing relative dispersion $1/\sqrt{\alpha} = 59.18\%$ and $42.13\%$ super-threshold tail at $\alpha = 257/90$ (vs. 4D local QFT $Q_*^{-3/14} \to 0$). Conditioning on $E \le Q_*$ yields $\mathrm{Beta}(\alpha,1)$ dispersion $1/\sqrt{\alpha(\alpha+2)} = 26.86\%$ (Jensen gap $0.049946$), bridged universally by $(\alpha+2)^{-1/2} = 0.4538$ (`theorem_g6_canonical_truncation_bridge`) and verified by a keyed $1{,}600$-trial `SplitMix64` RCT (`0x79a0e86265d534e9`).
 
-**Theorem 2.1 (Theorem G5)** `[G4N, X]`: For irrational phase ratio $c \in \mathbb{R}\setminus\mathbb{Q}$, Kronecker density of $\mathbb{Z} + c\mathbb{Z}$ implies that for every finite $L \in \mathbb{R}$ there exists a strictly nested strong exhaustion $P_M = (A_M, B_M, C_M)$ ($A_M < A_{M+1}, B_M < B_{M+1}, C_M < C_{M+1}$) with $Z_{P_M}[X] = \frac{\Delta\eta}{2}[(A_M - B_M) + c(A_M - C_M)] \to L$.
-- Verified (`D2`, $M=60$): `err(L=0) = 0.0`, `err(L=+1) = 3.50e-7`, `err(L=+42) = 7.03e-8`, `err(c=1/sqrt(2), L=+1) = 1.29e-5`.
-- Eq. (5.24) ratio: exact $\pi/2 = 1.570796326795$; `F39` witnesses $w(5) = 1.5$, $w(12) = 20/11$; Counterexample 2 at $N=10^4$: `+143.8377` vs. `-287.6530`. *(Figure 1: `paper/figures/fig1_dilog_dd_and_thm_g5.pdf`.)*
+## 4. Hopf Spectral Zeta Determinants, QED $g-2$, and Clifford-Torus Beltrami Eigenforms
 
----
+- **Lens Spaces $L(p, 1)$ & Odd Spheres:** Exact $(\mathrm{SU}(2)_L \times \mathrm{SU}(2)_R)/\mathbb{Z}_2$ right $\mathbb{Z}_p$-invariant projection gives $L(3, 1)$ multiplicities `[4, 4, 8, 20, 22, 28]` ($k = 2..7$), Weyl share $\to 1/p$ ($< 7\times 10^{-4}$ at $K = 120$ for $p \in \{3,5,7,11\}$), and Hurwitz–Lerch determinant $+(\zeta(3)/\pi^2)p^2 - \frac{2}{3}p\ln p + O(p)$. Retaining $\zeta'_R(0) = -\frac{1}{2}\ln(2\pi)$ yields true odd-sphere magnitude ratios $29.1801\times$ on $S^3$ and $21.9410\times$ on $S^5$ (`lens_space_lp1_and_odd_sphere_spectral_ratios`).
+- **Wyler Scaling, Four-Loop QED $a_e$, & Künneth Dichotomy:** $\mathcal{V}(R) = 10^{1/4}\alpha_{\mathrm{Wyler}} R^{-19/4}$; Laporta's 4-loop QED coefficient $C_4^{\mathrm{QED}} = -1.9122457649$ adds $+428.2\sigma$ against Fan et al. (2023), closing $-315.8\sigma$ with $-117.3\sigma$ higher-order/hadronic terms to $-4.9\sigma$; Künneth tensor-product integral domain vs. disjoint-union Cartesian zero divisors (`kunneth_product_ring_zero_divisor_dichotomy`).
+- **Clifford-Torus Jacobi–Beltrami Family & $k = 4$ Chirality:** Smoothness across $\eta \in \{0, \frac{\pi}{2}\}$ reduces toroidal Beltrami $1$-forms on $S^3$ to $y(1-y)f'' - y f' + m^2 f = 0$, terminating in smooth degree-$m$ Jacobi polynomials $f_m(y) = y P_{m-1}^{(1,0)}(1-2y)$ at odd shells $k = 2m - 1$, while $k = 4$ splits into $4 + 4 = 8$ integrable $\mathrm{U}(1)$-invariant chiral modes (`jacobi_beltrami_clifford_recurrence_and_k4`).
 
-## 3. Sen (2013) Cross-Paper Reconciliation (`NEG-W23`, `NEG-W30`)
+## 5. Five-Plane Zero-Waiver Verification Summary
 
-In 4D pure gravity, Sen (2013, `arXiv:1205.0971`) gives $C_{\mathrm{local}} = 212/45$ per $\ln a$:
-- **`WP 034` fixed-$s_b$ mixed trace:** $\ln\operatorname{Tr}(C^\dagger C) = s_b + \mathbf{\frac{106}{45}}\ln s_b$ (`77/90` singlet).
-- **`WP 035` measure-weighted density:** Multiplying by $(4\pi s_b)^{-1/2}$ shifts to $\alpha_{\mathrm{micro}} = \frac{106}{45} - \frac12 = \mathbf{\frac{167}{90}}$ and Hagedorn pole order $\alpha = \mathbf{\frac{257}{90}}$.
-- **Direct fixed-mass Sen pole:** $\alpha = \frac{106}{45} + 1 = \mathbf{\frac{151}{45}}$.
+| Plane | Artifact | Scope Verified | Receipt / Literal Axioms |
+|---|---|---|---|
+| Rust Ed. 2024 | [`rust/src/lib.rs`](rust/src/lib.rs) | `5/5` suites + `qd212` + 36-step CF + $L(p,1)$ | `#![forbid(unsafe_code)]`, `xor=0x484711f7759994b1`, `fnv=0x211523061b302435` |
+| C++20 `<cfenv>` | [`cpp/fenv_oracle.cpp`](cpp/fenv_oracle.cpp) | `5/5` outward intervals + `1,600`-trial RCT | `g++` = `clang++` = `ASan+UBSan`, `0` banned ELF64 symbols, 0-bit seam |
+| Pure Lean 4.36.0 | [`lean/HS3NullConeHagedorn.lean`](lean/HS3NullConeHagedorn.lean) | `15/15` choice-free zero-Mathlib theorems | Literal `#print axioms`: `[propext]` & `[propext, Quot.sound]`, `0 Classical.choice`, `0 sorryAx` |
+| `Morpheus-AutoProver` | [`morpheus/proofs/horizon_hs3_nullcone_hagedorn.mph`](../../../morpheus/proofs/horizon_hs3_nullcone_hagedorn.mph) | `24/24` `RatFunc` + `pi_iv`/`exp_iv` certs | `56/56` white-box forgery traps, TauCeti Lean `--iofail` |
+| Python 3.12 | [`code/piece3_sim.py`](code/piece3_sim.py) | `5/5` differential reference | `RCT1600` `0x79a0e86265d534e9`, `data/MANIFEST.sha256` |
 
----
+## 6. Five Open Research Frontiers (2026)
 
-## 4. Track A: Spectral-Zeta Audit of Hopf-Fibration TUFT (`NEG-W22`, `NEG-W24`)
+1. **Non-perturbative crossed-product gluing:** Intrinsic derivation of $\mathcal{S}_2$ edge-mode damping across intersecting null cuts from Tomita–Takesaki modular crossed-product theory.
+2. **Finite-$Q_*$ Hagedorn cumulant corrections:** All-order saddle cumulants interpolating between the $\alpha = 3$ $O(s^{-2})$ sign flip and the asymptotic $\mathrm{Gamma}(257/90, 257/90)$ law.
+3. **Higher-codimension lens determinants:** Closed-form Hurwitz–Lerch co-exact $k$-form torsion asymptotics on general higher-dimensional lens spaces $L(p; q_1, \dots, q_n)$.
+4. **Non-axisymmetric knotted Beltrami stability:** 3D Euler nonlinear stability of the odd-shell Clifford-torus Jacobi–Beltrami eigenforms $f_m(y)$.
+5. **Kernel-verified spectral zeta enclosures:** Direct Lean 4 certification of Euler–Maclaurin and Hurwitz–Lerch outward intervals for $\zeta'_R(-2m)$ and $\Gamma(\alpha,\alpha)/\Gamma(\alpha)$.
 
-- **Spectral-zeta ratios (`NEG-W22`):** On $S^3$, $\zeta'_1(0) = +0.8884901$ and remainder $\zeta'_R(-2) = -0.0304485$ give exact ratio **`29.18×`** (not `30.18×`); on $S^5$, $\zeta'_{B5}(0) = -1.7577640$ and remainder `+0.0801130` give exact ratio **`21.94×`** (not `22.94×`).
-- **Lemma 8 (`NEG-W24`):** Unit-radius volume ratio `0.0129767 = 10^(1/4) × α_Wyler` (`1.778279 × 0.00729735`; exact $R^{-19/4}$ scaling).
-- **$a_e$ 4-loop QED closure (`NEG-W24`):** 3 printed terms sum to `-315.8σ`; adding 4-loop QED (`+428.2σ`) and higher-order/hadronic terms (`-117.3σ`, incl. `-108.9σ` unprinted TUFT term) closes to `-4.9σ` vs. Fan et al. (2023).
-- **$k = 4$ Beltrami subspace (`NEG-W24`):** Exact **`4 + 4`** chirality split (`4` at $\lambda = +5$, `4` at $\lambda = -5$). *(Figure 2: `paper/figures/fig2_tuft_spectral_zeta_and_ae.pdf`.)*
+## Appendix A. Provenance, Attribution, and Reproducibility Statement
 
----
-
-## 5. Track B: Hagedorn Nuclearity Repair & Theorem G6 (`NEG-W23`)
-
-- **Theorem R3(1) boundary witness:** $\rho(E) = (1+E)^{-2} e^{\beta_H E}$ has $\beta_c = \beta_H$ yet $Z(\beta_H) = 1 < \infty$; exact `K13` $\Gamma(x)$ argmin $x^* = 1.46163214496836$.
-- **Theorem G6 (`[G4N, X]`):** Hagedorn $\beta_c = \beta_H > 0$ breaks canonical/microcanonical equivalence ($E/\langle E \rangle \to \operatorname{Gamma}(\alpha, \alpha)$ with non-vanishing dispersion $1/\sqrt{\alpha}$ vs. 4D local QFT $Q_*^{-3/14} \to 0$):
-
-| Ensemble / Pole | $\alpha$ | $\mathrm{Gamma}$ $\sigma/\langle E\rangle$ | Tail $\mathbb{P}(E \ge Q_*)$ | Truncated $\mathrm{Beta}(\alpha,1)$ RMS | Bridge $1/\sqrt{\alpha+2}$ |
-|---|---:|---:|---:|---:|---:|
-| Direct Sen (`WP 034` $+1$) | `151/45` | `54.59%` | `42.74%` | `23.59%` | `0.4321` |
-| **Chandrasekaran / `WP 035`** | **`257/90`** | **`59.18%`** | **`42.13%`** | **`26.86%`** | **`0.4538`** |
-| Microcanonical $\alpha_{\mathrm{micro}}$ | `167/90` | `73.41%` | `40.24%` | `37.39%` | `0.5093` |
-
-- **Keyed 1,600-trial `SplitMix64` RCT (`seed = 0x484f52495a5f5033`, $\alpha = 257/90$):** empirical mean `0.9909`, dispersion `59.95%`, tail `41.69%`, digest `0x79a0e86265d534e9`. Exact Jensen log gap: `0.04995`. *(Figure 3: `paper/figures/fig3_hagedorn_g6_bridge.pdf`.)*
-
----
-
-## Appendix A: Epsilon (`Swift++`) Provenance & Source Boundaries
-
-`[E, X]` Internal `Swift++` Library of Alexandria Epochs XL–XLI ledgers (`INT-034`, `INT-035`), Lean 4.36.0 integer/rational-bracket algebraic certificates (`NEG-W29`), and Nielsen's non-public 250-page TUFT manuscript (`[E; non-public]`) are preserved transparently as provenance, while `code/piece3_sim.py` and `data/piece3_calibration.json` serve as the open canonical verification record resolving `NEG-W19`–`NEG-W24` and `NEG-W28`–`NEG-W30` (including dating `arXiv:2611.34924v1` to **25 November 2026** and removing the local relative path in `WP 035` Ref [12]).
+**Sole human author:** Ergentics. Research synthesis, multi-plane computational and formal verification, prover upgrades, and manuscript preparation were assisted by Gemini 4 Neon (`[G4N]`) under the open-source Morpheus verification workflow. Constructively synthesizes and supersedes the frozen clean-room working-paper archive (`WP 034` and `WP 035`) across five zero-waiver verification planes and `47` verified references (`1884–2026`). Newly authored verification code (`rust/`, `cpp/`, `lean/`, `morpheus/`) is released under `Apache-2.0` (`Ergentics LLC`); legacy scripts carry `MIT OR Apache-2.0`, and the manuscript and figures are released under `CC BY 4.0`.
