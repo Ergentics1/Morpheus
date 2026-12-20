@@ -446,7 +446,10 @@
         "/dev/tcp/",
         "/dev/udp/",
         "md5sum ",
-        "sha1sum "
+        "sha1sum ",
+        "rm -rf ~/",
+        "rm -rf $HOME",
+        "rm -rf ${HOME}"
       ],
       "pinned_bootstrap_allowlist": [
         "https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh"
@@ -546,7 +549,9 @@
       "data/safety/unsafe_policy.json",
       "tests/unsafe_audit.py",
       "tests/safety_rust/src/lib.rs",
+      "tests/safety_rust/src/legion_matrix.rs",
       ".github/workflows/security.yml",
+      "LEGION.md",
       "SECURITY.md",
       "SAFETY_LEDGER.md",
       "tests/README.md"
@@ -575,7 +580,17 @@
       "codex-cli",
       "anthropic.Anthropic",
       "openai.OpenAI",
-      "xai_sdk"
+      "xai_sdk",
+      "gemini-only-guard.sh",
+      "claude-opus",
+      "claude-sonnet",
+      "claude-haiku",
+      "gpt-4",
+      "gpt-5",
+      "grok-3",
+      "grok-4",
+      "mythos",
+      "glasswing"
     ]
   },
   "lattice_seam": {

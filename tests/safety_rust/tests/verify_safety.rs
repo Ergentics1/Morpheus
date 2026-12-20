@@ -45,3 +45,19 @@ fn test_sha256_nist_abc_vector() {
         "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
     );
 }
+
+#[test]
+fn test_legion_in_silico_cleanroom_matrix() {
+    let root = discover_repo_root().expect("discover Morpheus repo root");
+    let r1 = morpheus_safety_rust::legion_matrix::run_legion_matrix(&root).expect("matrix run 1");
+    let r2 = morpheus_safety_rust::legion_matrix::run_legion_matrix(&root).expect("matrix run 2");
+    assert!(r1.ok, "LEGION clean-room matrix failed");
+    assert_eq!(r1.morpheus_tp, 12);
+    assert_eq!(r1.morpheus_fn, 0);
+    assert_eq!(r1.morpheus_fp, 0);
+    assert_eq!(r1.morpheus_tn, 12);
+    assert!(r1.naive_fn >= 10, "naive flat denylist must miss expansion/codename/IO/prompt bypasses");
+    assert!(r1.shell_script_files.is_empty(), "zero .sh policy scripts allowed in repo");
+    assert_eq!(r1.seam_xor, r2.seam_xor);
+    assert_eq!(r1.seam_fnv, r2.seam_fnv);
+}
