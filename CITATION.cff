@@ -67,7 +67,7 @@ abstract: >-
   Spectral, and Foundational Structure of the Incompressible Navier-Stokes
   Equations, hexagon:2612.01910v2), and Paper #18 (Hopf Gauge Mechanics,
   Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and
-  Retrospective).
+  Retrospective, hexagon:2612.04851).
   Individual papers carry their own standalone Preprint DOIs via the Morpheus
   two-tier DataCite/Zenodo workflow (data/zenodo/paper_dois.json).
 identifiers:
@@ -128,3 +128,6 @@ identifiers:
   - type: url
     value: "https://hexagonmath.org/2612.01910v2"
     description: "Paper #17 (Incompressible Navier-Stokes Structure) published preprint on Hexagon Math"
+  - type: url
+    value: "https://hexagonmath.org/2612.04851"
+    description: "Paper #18 (Cross-Domain Horizon Meta-Analysis & Retrospective) published preprint on Hexagon Math"

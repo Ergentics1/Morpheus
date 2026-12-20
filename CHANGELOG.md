@@ -4,6 +4,12 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+### Fixed & Locked — Paper #18 Preprint Lock (`hexagon:2612.04851`) & Hexagon Form Section `04 Formalization` 4-Host Allowlist Guard (`NEG-E30`)
+- **Locked [`hexagon:2612.04851`](https://hexagonmath.org/2612.04851) (`Hex 1.0`, `SHA-256: 2b8093b05ccc9ca1ef839a38eb47b622c4c5a6fbe4a2c213f6e513f4eb1cdc0b`) for Paper #18 (`10/15` Canonical Manuscripts on Hexagon Math):**
+  - Recorded `hexagon:2612.04851` across [`data/zenodo/paper_dois.json`](data/zenodo/paper_dois.json) (+ `MANIFEST.sha256`), [`papers/horizon_dynamics_meta_analysis/README.md`](papers/horizon_dynamics_meta_analysis/README.md), [`papers/horizon_synthesis/README.md`](papers/horizon_synthesis/README.md), [`papers/README.md`](papers/README.md), [`README.md`](README.md), [`MORPHEUS.md`](MORPHEUS.md), and [`CITATION.cff`](CITATION.cff).
+- **Enforced Hexagon Form Section `04 Formalization` 4-Host Dropdown Allowlist (`NEG-E30`, [`tests/build_hexagon_bundles.py`](tests/build_hexagon_bundles.py), [`GEMINI.md`](GEMINI.md), [`MORPHEUS.md`](MORPHEUS.md), [`NEGATIVES.md`](NEGATIVES.md)):**
+  - Fixed `generate_hexagon_packet` in `tests/build_hexagon_bundles.py` so `[04 FORMALIZATION]` emits **only** registered entries on Hexagon's four allowlisted dropdown hosts (**`Mathlib`**, **`Palomar`**, **`Prove2.me`**, **`Tau Ceti`**) from `data/zenodo/paper_dois.json`, and explicitly instructs `"Leave empty on Hexagon form"` when none of the four hosts is registered yet (eliminating raw `github.com/Ergentics1/Morpheus/...` links that Hexagon's Section `04` dropdown rejects), backed by `2/2` new mechanical self-test controls in `build_hexagon_bundles.py --self-test`.
+
 ## [1.13.0] - 2026-12-20
 
 ### Released — Paper #18 (`horizon-dynamics-meta-analysis`): *Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective* (`19 pp` APA `%PDF-1.4` Monograph, `60` Primary Sources `1843–2026`, `12/12` Choice-Free Pure Lean 4.36.0 Theorems, & `15`-Paper Release Wiring)

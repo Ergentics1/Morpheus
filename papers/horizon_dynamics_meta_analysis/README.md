@@ -3,6 +3,7 @@
 **Title:** *Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective*  
 **Author:** Ergentics  
 **Slug:** `horizon-dynamics-meta-analysis`  
+**Preprint:** [`hexagon:2612.04851`](https://hexagonmath.org/2612.04851) (`Hex 1.0`, `SHA-256: 2b8093b05ccc9ca1ef839a38eb47b622c4c5a6fbe4a2c213f6e513f4eb1cdc0b`)  
 **Companion Monographs Synthesized:**
 1. **Domain I (`piece1-propulsion-hardware`):** [`hexagon:2612.00613v1`](https://hexagonmath.org/2612.00613v1) · Zenodo [`10.5281/zenodo.24955001`](https://doi.org/10.5281/zenodo.24955001)
 2. **Domain II (`piece2-smallbody-crtbp`):** [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) · Zenodo [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946)
