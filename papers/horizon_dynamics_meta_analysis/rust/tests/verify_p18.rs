@@ -53,10 +53,10 @@ fn d2_cross_domain_closed_form_anchors() {
     let (z500, _, _) = tag_stopping_depth_rk4_vs_closed(500.0);
     let (z700, _, _) = tag_stopping_depth_rk4_vs_closed(700.0);
     assert!(err600 < 1.0e-11 && (z600 - z600_rk4).abs() < 1.0e-9);
-    assert!((z600 - 11.5).abs() < 0.06);
-    assert!((z1190 - 7.0).abs() < 0.06);
-    assert!((z500 - 13.1).abs() < 0.06);
-    assert!((z700 - 10.3).abs() < 0.06);
+    assert!((z500 - 13.0499).abs() < 0.001);
+    assert!((z600 - 11.5144).abs() < 0.001);
+    assert!((z700 - 10.3364).abs() < 0.001);
+    assert!((z1190 - 7.0367).abs() < 0.001);
 
     let (a64, a106, a_ex) = nullcone_anomaly_f64_vs_dd106(1.0e14);
     assert!((a64 - a_ex).abs() > 1.0e-2);
@@ -99,16 +99,26 @@ fn d3_dersimonian_laird_and_stratified_anova() {
     assert!(m.q_within_mech < 12.0); // below df_within = 18 - 6 = 12 -> stratum homogeneity!
     assert!(m.domain_explained_fraction < 0.01);
 
-    // Pairwise shift invariance vs textbook subtractive collapse
-    assert!(m.q_pairwise_shifted_err < 1.0e-9);
-    assert!((m.q_total_subtractive_shifted - m.q_total_pairwise).abs() > 100.0);
+    // Three-level shifted Cochran Q diagnostics at c = 2^30:
+    // 1. Exact rational / integer centi-unit shift invariance: 0 difference
+    assert_eq!(m.q_pairwise_exact_rational_shift_diff, 0);
+    // 2. Stored 53-bit non-dyadic fl(y_g + 2^30) pairwise Q: ~839.60508586 (linear O(|c|*eps_mach) ~ 1.304e-8)
+    assert!((m.q_pairwise_shifted_f64 - 839.605_085_856_889).abs() < 1.0e-10);
+    assert!(
+        m.q_pairwise_shifted_vs_unshifted_rel_err > 1.0e-8
+            && m.q_pairwise_shifted_vs_unshifted_rel_err < 1.6e-8
+    );
+    // 3. Pairwise summation rounding vs 106-bit Dd106 on stored fl(y_g + 2^30): < 1e-12 (~2 ULPs of 839.6),
+    //    whereas single-pass subtractive Cochran Q collapses to 0.0 (100% relative error)
+    assert!(m.q_pairwise_shifted_summation_err < 1.0e-12);
+    assert!((m.q_total_subtractive_shifted - m.q_total_pairwise).abs() > 800.0);
 }
 
 #[test]
 fn r1_and_p1_adversarial_traps_and_deterministic_seam() {
     assert_eq!(COHORT_18.len(), 18);
-    assert_eq!(RETROSPECTIVE_BY_MECHANISM.iter().sum::<usize>(), 33);
-    assert_eq!(RETROSPECTIVE_BY_DOMAIN.iter().sum::<usize>(), 33);
+    assert_eq!(RETROSPECTIVE_BY_MECHANISM.iter().sum::<usize>(), 24);
+    assert_eq!(RETROSPECTIVE_BY_DOMAIN.iter().sum::<usize>(), 24);
     assert_eq!(run_adversarial_fault_traps(), 6);
 
     let r1 = compute_seam_receipt();

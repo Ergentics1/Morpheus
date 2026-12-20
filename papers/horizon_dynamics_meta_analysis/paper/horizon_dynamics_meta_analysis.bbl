@@ -43,15 +43,15 @@ Chan, T.~F., Golub, G.~H., and LeVeque, R.~J. (1983).
   recommendations.
 \newblock {\em The American Statistician}, 37(3):242--247.
 
+\bibitem[Chandrasekaran, 2026]{chandrasekaran2026}
+Chandrasekaran, V. (2026).
+\newblock An algebraic quantization of gravity from the null cone.
+\newblock arXiv preprint arXiv:2611.34924.
+
 \bibitem[Chandrasekaran et~al., 2023]{clpw2023}
 Chandrasekaran, V., Longo, R., Penington, G., and Witten, E. (2023).
 \newblock An algebra of observables for de {S}itter space.
 \newblock {\em Journal of High Energy Physics}, 2023(2):082.
-
-\bibitem[Chandrasekaran and Speranza, 2026]{chandrasekaran2026}
-Chandrasekaran, V. and Speranza, A.~J. (2026).
-\newblock Quantization and modular crossed products on intersecting null cones.
-\newblock {\em Journal of High Energy Physics}, 2026(1):058.
 
 \bibitem[Cochran, 1954]{cochran1954}
 Cochran, W.~G. (1954).
@@ -75,15 +75,16 @@ DerSimonian, R. and Laird, N. (1986).
 \newblock Meta-analysis in clinical trials.
 \newblock {\em Controlled Clinical Trials}, 7(3):177--188.
 
+\bibitem[Enciso et~al., 2025]{enciso2025}
+Enciso, A., Kepplinger, W., and Peralta-Salas, D. (2025).
+\newblock Isolated steady solutions of the {3D} {E}uler equations.
+\newblock {\em Proceedings of the National Academy of Sciences of the United
+  States of America}, 122(12):e2414730122.
+
 \bibitem[Enciso and Peralta-Salas, 2012]{enciso2012}
 Enciso, A. and Peralta-Salas, D. (2012).
 \newblock Knots and links in steady solutions of the {E}uler equation.
 \newblock {\em Annals of Mathematics}, 175(1):345--367.
-
-\bibitem[Enciso et~al., 2025]{enciso2025}
-Enciso, A., Peralta-Salas, D., and Torres~de Lizaur, F. (2025).
-\newblock Invariant tori and {B}eltrami eigenfields on compact three-manifolds.
-\newblock {\em Communications in Mathematical Physics}, 406:41.
 
 \bibitem[Ergentics, 2026a]{ergentics2026hopf}
 Ergentics (2026a).
@@ -117,11 +118,11 @@ Gascheau, G. (1843).
 \newblock {\em Comptes Rendus de l'Acad{\'e}mie des Sciences}, 16:393--394.
 
 \bibitem[Gramigna et~al., 2026]{gramigna2026}
-Gramigna, E., Lasagni~Manghi, R., Tortora, P., Michel, P., and Kueppers, M.
-  (2026).
-\newblock Extended-body gravity-field and libration observability for the {ESA}
-  {H}era rendezvous at {D}idymos--{D}imorphos.
-\newblock {\em Celestial Mechanics and Dynamical Astronomy}, 138:11.
+Gramigna, E., Lasagni~Manghi, R., Zannoni, M., Tortora, P., Gaitanas, M.,
+  Gkolias, I., et~al. (2026).
+\newblock Hera orbit determination covariance analysis of {D}idymos binary
+  asteroid with the full two-body problem.
+\newblock arXiv preprint arXiv:2610.14784.
 
 \bibitem[Guichardet, 1984]{guichardet1984}
 Guichardet, A. (1984).
@@ -168,14 +169,19 @@ Howell, K.~C. (1984).
 
 \bibitem[Iliesiu et~al., 2025]{iliesiu2025}
 Iliesiu, L.~V., Murthy, S., and Turiaci, G.~J. (2025).
-\newblock Black hole microstate spectroscopy from logarithmic corrections and
-  zero-mode fluctuations.
-\newblock {\em Journal of High Energy Physics}, 2025(3):114.
+\newblock Revisiting the logarithmic corrections to the black hole entropy.
+\newblock {\em Journal of High Energy Physics}, 2025(7):058.
 
 \bibitem[Jensen et~al., 2023]{jss2023}
 Jensen, K., Sorce, J., and Speranza, A.~J. (2023).
 \newblock Generalized entropy for general subregions in quantum gravity.
 \newblock {\em Journal of High Energy Physics}, 2023(12):020.
+
+\bibitem[Klinger et~al., 2026]{kks2026}
+Klinger, M.~S., Kudler-Flam, J., and Satishchandran, G. (2026).
+\newblock Generalized black hole entropy is von {N}eumann entropy. {II}. {T}he
+  complete symmetry group and edge modes.
+\newblock {\em Physical Review D}, 114(6):065010.
 
 \bibitem[Koon et~al., 2011]{koon2011}
 Koon, W.~S., Lo, M.~W., Marsden, J.~E., and Ross, S.~D. (2011).
@@ -185,16 +191,10 @@ Koon, W.~S., Lo, M.~W., Marsden, J.~E., and Ross, S.~D. (2011).
 
 \bibitem[Kronecker, 1884]{kronecker1884}
 Kronecker, L. (1884).
-\newblock N{\"a}herungsweise {I}ntegration eines {S}ystems linearer
-  {D}ifferentialgleichungen.
+\newblock N{\"a}herungsweise ganzzahlige {A}ufl{\"o}sung linearer
+  {G}leichungen.
 \newblock {\em Sitzungsberichte der K{\"o}niglich Preussischen Akademie der
   Wissenschaften zu Berlin}, pages 1179--1193, 1271--1299.
-
-\bibitem[Kudler-Flam et~al., 2026]{kks2026}
-Kudler-Flam, J., Leutheusser, S., and Satishchandran, G. (2026).
-\newblock Algebraic horizon entropy and observer-clock crossed products in
-  general spacetimes.
-\newblock {\em Communications in Mathematical Physics}, 407:19.
 
 \bibitem[Landis and Hrach, 1991]{landis1991}
 Landis, G.~A. and Hrach, F.~J. (1991).
@@ -314,11 +314,11 @@ Simon, B. (1983).
 \newblock {\em Physical Review Letters}, 51:2167--2170.
 
 \bibitem[Sunshine et~al., 2026]{sunshine2026}
-Sunshine, J.~M., Farnham, T.~L., Agrusa, H.~F., Hirabayashi, M., Daly, R.~T.,
-  and Barnouin, O.~S. (2026).
-\newblock Post-impact boulder redistribution and triaxial reshaping of
-  {D}imorphos ahead of {H}era arrival.
-\newblock {\em The Planetary Science Journal}, 7:29.
+Sunshine, J.~M., Rizos, J.~L., Barnouin, O.~S., Daly, R.~T., Farnham, T.~L.,
+  et~al. (2026).
+\newblock Evidence of recent material transport within a binary asteroid
+  system.
+\newblock {\em The Planetary Science Journal}, 7(3):56.
 
 \bibitem[Szebehely, 1967]{szebehely1967}
 Szebehely, V. (1967).
@@ -340,11 +340,10 @@ Walsh, K.~J., Ballouz, R.-L., Jawin, E.~R., Avdellidou, C., Barnouin, O.~S.,
   revealed by spacecraft contact.
 \newblock {\em Science Advances}, 8(27):eabm6229.
 
-\bibitem[Wisdom, 2003]{wisdom1987}
+\bibitem[Wisdom, 2003]{wisdom2003}
 Wisdom, J. (2003).
-\newblock Spacecraft propulsion using mechanical deformation in a gravitational
-  field.
-\newblock {\em Science}, 300:732--733.
+\newblock Swimming in spacetime: motion by cyclic changes in body shape.
+\newblock {\em Science}, 299(5614):1865--1869.
 
 \bibitem[Witten, 2022]{witten2022}
 Witten, E. (2022).

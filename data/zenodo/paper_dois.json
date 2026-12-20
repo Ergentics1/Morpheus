@@ -485,7 +485,7 @@
       "paper_id": "Paper #18",
       "title": "Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective",
       "author": "Ergentics",
-      "version": "1.13.0",
+      "version": "1.13.1",
       "publication_date": "2026-12-20",
       "msc_2020": "Primary 62P35, 70H05; Secondary 58J52, 83C45, 65G50",
       "keywords": [
@@ -506,7 +506,7 @@
       "repo_subpath": "papers/horizon_dynamics_meta_analysis",
       "hexagon_id": "hexagon:2612.04851",
       "hexagon_url": "https://hexagonmath.org/2612.04851",
-      "hexagon_sha256": "2b8093b05ccc9ca1ef839a38eb47b622c4c5a6fbe4a2c213f6e513f4eb1cdc0b",
+      "hexagon_sha256": "1088c99e1a4301162fa12fca8a2c20ade4911c6a64e37619a20d06f011d63955",
       "palomar_id": null,
       "palomar_url": null,
       "zenodo_concept_doi": null,
