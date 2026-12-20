@@ -12,7 +12,7 @@
   name=ax1, width=6.8cm, height=5.4cm,
   xlabel={Horizon entropy exponent $\log_{10} s$},
   ylabel={$\log_{10}\!\left(\text{clamped rel.\ error}\right)$},
-  xmin=15, xmax=79, ymin=-17.2, ymax=15.5,
+  xmin=15, xmax=79, ymin=-17.2, ymax=17.0,
   xtick={16,33,50,65,77},
   ytick={-16,-12,-8,-4,0},
   grid=both, grid style={gray!18},
@@ -20,20 +20,20 @@
   title style={font=\small\bfseries, yshift=3pt},
   label style={font=\footnotesize},
   tick label style={font=\scriptsize},
-  legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
+  legend style={at={(0.03,0.97)}, anchor=north west, font=\fontsize{6.2}{7.4}\selectfont, inner sep=2pt, draw=gray!50, fill=white, cells={anchor=west}}
 ]
 \addplot[red!75!black, thick, mark=triangle*, mark size=1.6pt] coordinates {
   (16,-0.89) (17,0.0) (25,0.0) (33,0.0) (50,0.0) (68,0.0) (77,0.0)
 };
-\addlegendentry{53-bit \texttt{f64} ($10^{17}$ cliff)}
+\addlegendentry{53-bit double ($10^{17}$ cliff)}
 \addplot[orange!85!black, thick, mark=square*, mark size=1.5pt] coordinates {
   (16,-16.0) (17,-15.85) (20,-13.02) (25,-8.39) (30,-3.31) (33,-0.02) (40,0.0) (68,0.0) (77,0.0)
 };
-\addlegendentry{106-bit DD ($10^{33}$ cliff)}
+\addlegendentry{106-bit double-double ($10^{33}$ cliff)}
 \addplot[blue!75!black, thick, mark=*, mark size=1.5pt] coordinates {
   (16,-16.0) (33,-16.0) (40,-16.0) (50,-14.80) (60,-4.80) (65,-1.74) (66,-0.88) (68,0.0) (77,0.0)
 };
-\addlegendentry{212-bit QD ($10^{68}$ cliff)}
+\addlegendentry{212-bit quad-double ($10^{68}$ cliff)}
 \addplot[teal!70!black, dashed, very thick] coordinates {
   (16,-16.0) (77,-16.0)
 };
@@ -49,7 +49,7 @@
   xtick={1,6,12,18,24,30,36},
   ytick={-15,-12,-9,-6,-3,0},
   grid=both, grid style={gray!18},
-  title={(B) Theorem G5 Kronecker Convergence},
+  title={(B) Kronecker Exhaustion Convergence},
   title style={font=\small\bfseries, yshift=3pt},
   label style={font=\footnotesize},
   tick label style={font=\scriptsize},

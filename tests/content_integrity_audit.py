@@ -150,7 +150,7 @@ FROZEN_BASELINE_SHA256: Dict[str, str] = {
     "papers/wp035_tuft_hagedorn_repair/cleanroom/paper.typ": "56152791320c286ff118a0ab6f357b7baf51970015f5c499aca47b8d1ca29fd8",
     "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf": "09a646cde8cc989aba5ba909dbe2c14f14745a8005e935b8dd4724d6424f0ebc",
     "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf": "3d93fa4703492782363fef73cf3ebdb71251fd0ec8c8756ffdd26446067bbbbb",
-    "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf": "9999bcafc716bf8c2e2b540fe3c8188c0e23450eebb5be13c7e138dca62b4eab",
+    "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf": "8a05fc89cd215aec65cac6482f2a7b10c853ac208c7c134ae39aabadd059a787",
 }
 
 
@@ -662,7 +662,10 @@ def gate_ci5_latex_bibtex() -> Tuple[bool, str]:
                 errors.append(f"{label}: unresolved ref {rf}")
 
         bib_keys = set(re.findall(r"@\w+\s*\{\s*([^,\s]+)\s*,", bib_src))
-        cite_blocks = re.findall(r"\\cite(?:\[[^\]]*\])?\{([^}]+)\}", tex_src)
+        cite_blocks = re.findall(
+            r"\\cite(?:p|t|alp|alt|author|year|num)?\*?(?:\[[^\]]*\])*\{([^}]+)\}",
+            tex_src,
+        )
         cited: Set[str] = set()
         for blk in cite_blocks:
             for k in blk.split(","):
