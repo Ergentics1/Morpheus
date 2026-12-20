@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import pathlib
 import re
 import shutil
@@ -787,11 +788,27 @@ def run_self_test() -> Tuple[bool, str]:
         if conv != r"Bourgain–Pavlović and Hörmander (1822–2026) in Lean 4 on $\chi^{-1}(\mathbb{T}^3)$.":
             return False, f"MathJax web-abstract conversion mismatch: {conv!r}"
 
+        # NEG-E14 / NEG-E30 control: Section 04 Formalization accepts ONLY Mathlib | Palomar | Prove2.me | Tau Ceti
+        ok_p15, pkt_p15 = generate_hexagon_packet("complete-deg8-nauru-closure")
+        ok_p18, pkt_p18 = generate_hexagon_packet("horizon-dynamics-meta-analysis")
+        if not (ok_p15 and ok_p18):
+            return False, "generate_hexagon_packet self-test failed on canonical slugs"
+        for pkt_name, pkt_txt in (("p15", pkt_p15), ("p18", pkt_p18)):
+            m_f04 = re.search(r"\[04 FORMALIZATION[^\]]*\](.*?)\n\[SUBJECTS", pkt_txt, flags=re.S)
+            if not m_f04:
+                return False, f"{pkt_name}: missing [04 FORMALIZATION] block in packet"
+            if "github.com/Ergentics1/Morpheus" in m_f04.group(1):
+                return False, f"{pkt_name}: NEG-E14/NEG-E30 violation — project GitHub URL emitted in [04 FORMALIZATION]"
+        if "Host 1    : Palomar" not in pkt_p15 or "PALOMAR-2026-12-03-000102" not in pkt_p15:
+            return False, "p15 packet missing registered Palomar Formalization entry"
+        if "Leave empty on Hexagon form" not in pkt_p18:
+            return False, "p18 packet missing explicit empty-Section-04 instruction when unregistered"
+
     return (
         True,
         f"{len(res_a)}/{len(CANONICAL_PAPERS)} Hexagon ZIPs built & verified (bit-exact deterministic, "
         f"0 .bbl, 0 .svg, 0 .lean, 0 active PDF objects, 0 dup PDF keys, 0-waiver HS-I + {len(LEGACY_PAPER_FORMAT_WAIVERS)} locked legacy ceilings, "
-        f"{len(neg_cases)}/{len(neg_cases)} negative + 1/1 anc/ + 1/1 MathJax controls PASS)",
+        f"{len(neg_cases)}/{len(neg_cases)} negative + 1/1 anc/ + 1/1 MathJax + 2/2 Section-04 controls PASS)",
     )
 
 
@@ -842,6 +859,33 @@ def tex_prose_to_hexagon_mathjax(text: str) -> str:
     return re.sub(r"[ \t]+", " ", "".join(out)).strip()
 
 
+# Hexagon Math Form Section 04 ("Formalization OPTIONAL") dropdown strictly accepts ONLY these 4 services
+# (verified directly against the Hexagon UI dropdown; arbitrary project GitHub URLs are rejected — NEG-E14 / NEG-E30).
+HEXAGON_ALLOWLISTED_FORMALIZATION_HOSTS: Tuple[str, ...] = ("Mathlib", "Palomar", "Prove2.me", "Tau Ceti")
+
+
+def _lookup_allowlisted_formalizations(zname: str, tex_rel: str) -> List[Tuple[str, str]]:
+    """Return [(host, public_url), ...] strictly from Hexagon's 4 allowlisted Section-04 services."""
+    reg_path = ROOT / "data" / "zenodo" / "paper_dois.json"
+    if not reg_path.is_file():
+        return []
+    reg = json.loads(reg_path.read_text(encoding="utf-8"))
+    out: List[Tuple[str, str]] = []
+    for entry in reg.get("papers", []):
+        if entry.get("hexagon_zip_name") == zname or entry.get("tex_path") == tex_rel:
+            for field_key, host_label in (
+                ("mathlib_url", "Mathlib"),
+                ("palomar_url", "Palomar"),
+                ("prove2me_url", "Prove2.me"),
+                ("tauceti_url", "Tau Ceti"),
+            ):
+                val = entry.get(field_key)
+                if isinstance(val, str) and val.strip():
+                    out.append((host_label, val.strip()))
+            break
+    return out
+
+
 def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
     """Emit a paste-ready Hexagon Math submission packet (MathJax web abstract + metadata + ZIP SHA-256)."""
     matches = []
@@ -879,18 +923,7 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
             if not ok:
                 return False, f"{zname}: validation failed: {'; '.join(errs)}"
 
-            paper_root = pathlib.Path(tex_rel).parent.parent
-            form_url = ""
-            if str(paper_root) == ".":
-                if (ROOT / "formalization").is_dir():
-                    form_url = "https://github.com/Ergentics1/Morpheus/tree/main/formalization"
-                elif (ROOT / "lean").is_dir():
-                    form_url = "https://github.com/Ergentics1/Morpheus/tree/main/lean"
-            else:
-                if (ROOT / paper_root / "formalization").is_dir():
-                    form_url = f"https://github.com/Ergentics1/Morpheus/tree/main/{paper_root.as_posix()}/formalization"
-                elif (ROOT / paper_root / "lean").is_dir():
-                    form_url = f"https://github.com/Ergentics1/Morpheus/tree/main/{paper_root.as_posix()}/lean"
+            allowlisted_forms = _lookup_allowlisted_formalizations(zname, tex_rel)
 
             title_clean = tex_prose_to_hexagon_mathjax(m_title.group(1))
             title_words = len(title_clean.split())
@@ -909,10 +942,19 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
             lines.append("[HOSTING LICENSE (SELECT ON HEXAGON)]")
             lines.append("Hex 1.0 (Hexagon License 1.0 — selected on platform; zero license text hardcoded in .tex)")
             lines.append("")
-            if form_url:
-                lines.append("[04 FORMALIZATION (OPTIONAL ALLOWLISTED LINK)]")
-                lines.append(form_url)
-                lines.append("")
+            lines.append(
+                f"[04 FORMALIZATION (OPTIONAL — ALLOWLISTED HOSTS ONLY: {' | '.join(HEXAGON_ALLOWLISTED_FORMALIZATION_HOSTS)})]"
+            )
+            if allowlisted_forms:
+                for idx, (host_label, pub_url) in enumerate(allowlisted_forms, 1):
+                    lines.append(f"Host {idx}    : {host_label}")
+                    lines.append(f"Link {idx}    : {pub_url}")
+            else:
+                lines.append(
+                    "Leave empty on Hexagon form (no Mathlib / Palomar / Prove2.me / Tau Ceti entry registered yet; "
+                    "project GitHub URLs are NOT an allowlisted host — NEG-E14 / NEG-E30)"
+                )
+            lines.append("")
             lines.append("[SUBJECTS & CLASSIFICATION]")
             if m_msc:
                 lines.append(f"MSC 2020  : {m_msc.group(1).strip()}")

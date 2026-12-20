@@ -103,8 +103,9 @@ Ergentics
 [HOSTING LICENSE (SELECT ON HEXAGON)]
 Hex 1.0 (Hexagon License 1.0 — selected on platform; zero license text hardcoded in .tex)
 
-[04 FORMALIZATION (OPTIONAL ALLOWLISTED LINK)]
-https://github.com/Ergentics1/Morpheus/tree/main/<paper_subpath>/<lean_or_formalization>
+[04 FORMALIZATION (OPTIONAL — ALLOWLISTED HOSTS ONLY: Mathlib | Palomar | Prove2.me | Tau Ceti)]
+Host 1    : <Mathlib | Palomar | Prove2.me | Tau Ceti — OR leave Section 04 empty if not yet registered; project GitHub URLs are NOT an allowlisted host (NEG-E14 / NEG-E30)>
+Link 1    : <public registry URL on the selected host>
 
 [SUBJECTS & CLASSIFICATION]
 Primary   : <Hexagon / arXiv primary subject>
@@ -127,14 +128,14 @@ are independently reproduced from first principles against the governing equatio
 ```
 
 ### 10-Point Hexagon Math Pre-Submission Checklist
-1. [ ] **Editorial Depth (Track A / *Music in Numbers* floor):** Full end-to-end physical/historical background, conceptual explainers before formulas, worked numerical examples, and an Open Problems table (`12–17 pp`, zero engineering/process/license bleed anywhere in the manuscript or figures via `I28`–`I29`).
+1. [ ] **Editorial Depth (Track A / *Music in Numbers* floor):** Full end-to-end physical/historical background, conceptual explainers before formulas, worked numerical examples, and an Open Problems table (`12–19 pp`, zero engineering/process/license bleed anywhere in the manuscript or figures via `I28`–`I29`).
 2. [ ] **Literature Recency through 2026:** Verified primary-source peer-reviewed references spanning classical foundations through **2026**; `0` unresolved citations, `0` unused `.bib` keys (`CI-5`), `0` internal self-archive entries (`I29`).
 3. [ ] **Title & Abstract (`POLICY.md §5.7` & `I22`):** Title `<= 16` words & `<= 120` chars; abstract `<= 250` words, `<= 2` paragraphs, `0` custom preamble macros, `0` internal repo/audit jargon, MathJax verified via `--hexagon-packet`.
 4. [ ] **Zero-Unsafe `%PDF-1.4` Hygiene:** Monograph and every standalone figure are `%PDF-1.4` with `0` `/ObjStm`, `0` `/OpenAction` (`pdfstartview=`), `0` PDF transparency (`transp=0`), `0` SVG, `0` local path/metadata leaks.
 5. [ ] **Visual Page-by-Page & Figure Audit:** Every compiled standalone TikZ figure PDF and every monograph page visually inspected via `view_file` (zero overlapping labels, zero clipped axes, balanced page density).
 6. [ ] **Dual-Engine Zero-Waiver Compile:** `pdflatex+bibtex` (3 passes) and `lualatex` both exit `0` with `0` warnings, `0` overfull hboxes, `0` underfull hboxes (`max=0`).
 7. [ ] **Self-Contained Closed-Form & Multi-Plane Verification:** End-to-end closed-form Pure Lean 4.36.0 (`0 sorryAx`, `0 Classical.choice`, literal `#print axioms`) + independent Rust Ed. 2024 + Freestanding C++20 `<cfenv>` (0-bit seam, `g++`=`clang++`=`ASan+UBSan`, `0` banned ELF64 symbols) all green in CI (`Ergentics LLC` Apache-2.0 header on all new code).
-8. [ ] **Clean Acknowledgments & Platform Licensing Separation (`I29`):** Manuscript *Acknowledgments* discloses sole human author (`Ergentics`) and Gemini 4 Neon assistance with **zero hardcoded hosting or GitHub software license strings** inside `.tex`; select **`Hex 1.0`** on the Hexagon submission form and paste the GitHub formalization URL into Section `04 Formalization`.
+8. [ ] **Clean Acknowledgments, Platform Licensing (`I29`), & Section `04 Formalization` (`NEG-E14` / `NEG-E30`):** Manuscript *Acknowledgments* discloses sole human author (`Ergentics`) and Gemini 4 Neon assistance with **zero hardcoded hosting or GitHub software license strings** inside `.tex`; select **`Hex 1.0`** on the Hexagon submission form, and populate Section `04 Formalization` **only** if a live **`Mathlib`**, **`Palomar`**, **`Prove2.me`**, or **`Tau Ceti`** link exists (otherwise leave Section `04` empty — project GitHub URLs are not in Hexagon's dropdown).
 9. [ ] **Deterministic Hexagon ZIP & TeX Live 2025 Safe-PDF Validated:** `build_hexagon_bundles.py --diagnose <slug>` and `--hexagon-packet <slug>` pass with `0` errors (`0` `.lean` files inside ZIP, standalone `.tex` filename via `HEXAGON_STANDALONE_TEX_NAMES`, `0` ISO 32000-1 duplicate PDF keys [`I25`], `\usepackage[expansion=false]{microtype}` [`I26`]).
 10. [ ] **Immutable GitHub Release Verified (`Rule 11` / `NEG-E11`):** Published via `--draft` + `release-assets.yml`, `isDraft: false`, all `3N + 1` assets + `SHA256SUMS.txt` attached and matching ZIP SHA-256.
 
@@ -142,7 +143,7 @@ are independently reproduced from first principles against the governing equatio
 
 ## 4. Backlog Paper Graduation Queue (Hexagon Math 5/Day Pipeline)
 
-**Nine of fourteen (`9/14`)** canonical manuscripts now have live **Hexagon Math** identifiers (`#01`, `HS-I`, `HS-II` [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) — elevated at **`v1.12.1`** with all `3` `NEG-W33` governing-equation derivations, `12/12` closed-form choice-free Lean 4.36.0 theorems, and license-clean `15 pp` APA `%PDF-1.4` monograph ready for fix-and-resubmit, `HS-III` [`hexagon:2612.04789`](https://hexagonmath.org/2612.04789) under `Hex 1.0`, `#08`, `#14`, `#15`, `#16`, `#17`). Five arithmetic-geometry backlog papers remain queued for Hexagon graduation:
+**Ten of fifteen (`10/15`)** canonical manuscripts now have live **Hexagon Math** identifiers (`#01`, `HS-I`, `HS-II` [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) — elevated at **`v1.12.1`** for fix-and-resubmit, `HS-III` [`hexagon:2612.04789`](https://hexagonmath.org/2612.04789) under `Hex 1.0`, `#08`, `#14`, `#15`, `#16`, `#17`, and **Paper #18** [`hexagon:2612.04851`](https://hexagonmath.org/2612.04851) under `Hex 1.0`). Five arithmetic-geometry backlog papers remain queued for Hexagon graduation:
 
 | Priority | Canonical Paper (`data/zenodo/paper_dois.json` slug) | Workspace Path | Current Baseline | Upgrade Target for Hexagon Graduation |
 | :---: | :--- | :--- | :--- | :--- |
