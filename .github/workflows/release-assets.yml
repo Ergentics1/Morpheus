@@ -94,6 +94,7 @@ jobs:
             "papers/complete_deg8_nauru_closure/paper/complete_deg8_nauru_closure.pdf"
             "papers/ramanujan_music_in_numbers/paper/ramanujan_music_in_numbers.pdf"
             "papers/navier_stokes_structure/paper/navier_stokes_structure.pdf"
+            "papers/horizon_dynamics_meta_analysis/paper/horizon_dynamics_meta_analysis.pdf"
           )
           TARS=(
             "arxiv/prime-cadences-arxiv.tar.gz"
@@ -110,6 +111,7 @@ jobs:
             "papers/complete_deg8_nauru_closure/arxiv/complete-deg8-nauru-closure-arxiv.tar.gz"
             "papers/ramanujan_music_in_numbers/arxiv/ramanujan-music-in-numbers-arxiv.tar.gz"
             "papers/navier_stokes_structure/arxiv/navier-stokes-structure-arxiv.tar.gz"
+            "papers/horizon_dynamics_meta_analysis/arxiv/horizon-dynamics-meta-analysis-arxiv.tar.gz"
           )
 
           for f in "${PDFS[@]}" "${TARS[@]}"; do
@@ -134,6 +136,7 @@ jobs:
               "papers/complete_deg8_nauru_closure/paper/complete_deg8_nauru_closure.pdf",
               "papers/ramanujan_music_in_numbers/paper/ramanujan_music_in_numbers.pdf",
               "papers/navier_stokes_structure/paper/navier_stokes_structure.pdf",
+              "papers/horizon_dynamics_meta_analysis/paper/horizon_dynamics_meta_analysis.pdf",
           ]
           tars = [
               "arxiv/prime-cadences-arxiv.tar.gz",
@@ -150,6 +153,7 @@ jobs:
               "papers/complete_deg8_nauru_closure/arxiv/complete-deg8-nauru-closure-arxiv.tar.gz",
               "papers/ramanujan_music_in_numbers/arxiv/ramanujan-music-in-numbers-arxiv.tar.gz",
               "papers/navier_stokes_structure/arxiv/navier-stokes-structure-arxiv.tar.gz",
+              "papers/horizon_dynamics_meta_analysis/arxiv/horizon-dynamics-meta-analysis-arxiv.tar.gz",
           ]
 
           rx = re.compile(rb"(/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\|" + b"file:" + b"///)")

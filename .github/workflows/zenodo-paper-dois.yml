@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       paper:
-        description: "Canonical paper slug to mint/update (or 'all' for all 14 papers)"
+        description: "Canonical paper slug to mint/update (or 'all' for all 15 papers)"
         required: true
-        default: "navier-stokes-structure"
+        default: "horizon-dynamics-meta-analysis"
         type: choice
         options:
+          - horizon-dynamics-meta-analysis
           - navier-stokes-structure
           - ramanujan-music-in-numbers
           - complete-deg8-nauru-closure

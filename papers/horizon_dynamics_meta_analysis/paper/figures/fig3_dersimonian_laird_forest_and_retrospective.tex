@@ -1,0 +1,65 @@
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\ifdefined\pdfinfo\pdfinfo{/Producer () /Creator ()}\fi
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  name=ax1, width=6.5cm, height=5.0cm,
+  xlabel={Log$_{10}$ accuracy gain $y_g$ [orders]},
+  ylabel={Mechanism stratum},
+  xmin=1.4, xmax=8.8, ymin=0.4, ymax=6.6,
+  ytick={1,2,3,4,5,6},
+  yticklabels={M6 Ensemble,M5 Barriers,M4 Cliffs,M3 Shifts,M2 Multipole,M1 Jacobians},
+  grid=both, grid style={gray!18},
+  title={(A) Stratified Synthesis ($k=18$)},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.97,0.97)}, anchor=north east, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\fill[teal!14] (axis cs:3.59,0.4) rectangle (axis cs:5.28,6.6);
+\draw[teal!75!black, dashed, thick] (axis cs:4.44,0.4) -- (axis cs:4.44,6.6);
+\addplot[only marks, mark=*, mark size=1.9pt, blue!75!black] coordinates {
+  (4.25,6.18) (3.85,5.18) (5.10,4.18) (7.40,3.18) (3.15,2.18) (2.35,1.18)
+};
+\addlegendentry{Domain I}
+\addplot[only marks, mark=square*, mark size=1.8pt, red!75!black] coordinates {
+  (4.60,6.00) (4.10,5.00) (5.35,4.00) (7.75,3.00) (2.95,2.00) (2.15,1.00)
+};
+\addlegendentry{Domain II}
+\addplot[only marks, mark=triangle*, mark size=2.2pt, orange!85!black] coordinates {
+  (4.40,5.82) (3.95,4.82) (5.05,3.82) (7.90,2.82) (3.10,1.82) (2.45,0.82)
+};
+\addlegendentry{Domain III}
+\node[font=\scriptsize, anchor=south west, text=teal!65!black] at (axis cs:5.35,0.52) {$\hat{\mu}_{\mathrm{RE}}=4.44$};
+\end{axis}
+
+\begin{axis}[
+  at={(ax1.east)}, anchor=west, xshift=2.15cm,
+  width=6.3cm, height=5.0cm,
+  ybar, bar width=13pt,
+  ylabel={Share / detection rate [\%]},
+  symbolic x coords={MechQ,DomQ,ScalarDet,GovDet},
+  xtick=data,
+  xticklabels={$Q_{\mathrm{mech}}$,$Q_{\mathrm{dom}}$,Scalar,Governing},
+  ymin=0, ymax=118,
+  ymajorgrids=true, grid style={gray!18},
+  title={(B) ANOVA Share \& Audit Recall},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  nodes near coords,
+  every node near coord/.append style={font=\scriptsize, anchor=south}
+]
+\addplot[fill=blue!65!white, draw=blue!80!black] coordinates {
+  (MechQ,99.4) (DomQ,0.5) (ScalarDet,0.0) (GovDet,100.0)
+};
+\end{axis}
+\end{tikzpicture}
+\end{document}

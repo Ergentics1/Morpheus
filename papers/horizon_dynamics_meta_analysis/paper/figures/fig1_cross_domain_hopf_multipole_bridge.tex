@@ -1,0 +1,64 @@
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\ifdefined\pdfinfo\pdfinfo{/Producer () /Creator ()}\fi
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  name=ax1, width=6.5cm, height=5.0cm,
+  xlabel={Hopf coordinate $y = \sin^2(\theta/2)$},
+  ylabel={Amplitude on $S^3$},
+  xmin=0, xmax=1, ymin=-0.55, ymax=2.24,
+  ytick={-0.5,0,0.5,1.0,1.5,2.0},
+  grid=both, grid style={gray!18},
+  title={(A) Hopf Fibre Ratio \& Beltrami Modes},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\draw[dashed, gray!70, thick] (axis cs:0.5,-0.55) -- (axis cs:0.5,1.02);
+\addplot[teal!75!black, thick, domain=0:1, samples=101] {4*x*(1-x)};
+\addlegendentry{$q^2(y) = 4y(1-y)$}
+\addplot[blue!75!black, thick, domain=0:1, samples=101] {x - 1.5*x*x};
+\addlegendentry{$f_2(y) = y - \frac{3}{2}y^2$}
+\addplot[red!75!black, thick, domain=0:1, samples=101] {x - 4*x*x + (10.0/3.0)*x*x*x};
+\addlegendentry{$f_3(y) = y - 4y^2 + \frac{10}{3}y^3$}
+\node[font=\scriptsize, anchor=south east, text=gray!75!black] at (axis cs:0.48,-0.50) {Clifford $y=\frac{1}{2}$};
+\end{axis}
+
+\begin{axis}[
+  at={(ax1.east)}, anchor=west, xshift=2.15cm,
+  width=6.5cm, height=5.0cm,
+  xlabel={Regolith bulk density $\rho$ [kg/m$^3$]},
+  ylabel={Stopping depth $z_{\max}$ [cm]},
+  xmin=450, xmax=1250, ymin=4.5, ymax=31.5,
+  ytick={5,10,15,20},
+  grid=both, grid style={gray!18},
+  title={(B) Quadratic-Drag Chain-Rule Correction},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.97,0.97)}, anchor=north east, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\addplot[blue!75!black, thick] coordinates {
+  (450,14.01) (500,13.08) (550,12.25) (600,11.51) (650,10.87)
+  (700,10.30) (800,9.34) (900,8.55) (1000,7.90) (1100,7.35) (1190,7.03) (1250,6.68)
+};
+\addlegendentry{Exact $\frac{z_{\mathrm{stop}}}{2\chi}\ln(1+2\chi)$}
+\addplot[red!75!black, dashed, thick] coordinates {
+  (450,21.58) (500,20.34) (550,19.23) (600,18.24) (650,17.34)
+  (700,16.53) (800,15.13) (900,13.96) (1000,12.97) (1100,12.11) (1190,11.43) (1250,11.02)
+};
+\addlegendentry{Omitted factor $2$: $\frac{z_{\mathrm{stop}}}{\chi}\ln(1+\chi)$}
+\addplot[only marks, mark=*, mark size=2.1pt, blue!75!black] coordinates {(500,13.08) (600,11.51) (700,10.30) (1190,7.03)};
+\node[font=\scriptsize, anchor=south west, text=blue!75!black] at (axis cs:470,5.2) {$11.51\text{ cm}$ ($\rho=600$)};
+\draw[->, blue!75!black, thin] (axis cs:575,7.8) -- (axis cs:597,11.1);
+\end{axis}
+\end{tikzpicture}
+\end{document}

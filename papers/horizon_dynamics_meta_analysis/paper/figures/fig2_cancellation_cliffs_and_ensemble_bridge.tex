@@ -1,0 +1,63 @@
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\ifdefined\pdfinfo\pdfinfo{/Producer () /Creator ()}\fi
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  name=ax1, width=6.5cm, height=5.0cm,
+  xlabel={Scale / baseline shift $\log_{10} s$},
+  ylabel={Relative error $\log_{10}|\Delta / \text{exact}|$},
+  xmin=2, xmax=16, ymin=-16.8, ymax=13.5,
+  ytick={-15,-10,-5,0},
+  grid=both, grid style={gray!18},
+  title={(A) Subtractive Cancellation Cliffs},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\addplot[red!75!black, thick] coordinates {
+  (2,-11.6) (4,-7.6) (6,-3.6) (8,0.0) (10,0.0) (12,0.0) (14,0.0) (16,0.0)
+};
+\addlegendentry{Single-pass Cochran $Q$ ($53$-bit)}
+\addplot[orange!85!black, dashed, thick] coordinates {
+  (2,-13.7) (4,-11.7) (6,-9.7) (8,-7.7) (10,-5.7) (12,-3.7) (14,-1.7) (16,0.0)
+};
+\addlegendentry{Direct $\operatorname{Li}_2$ subtraction ($53$-bit)}
+\addplot[blue!75!black, thick] coordinates {
+  (2,-15.8) (4,-15.8) (6,-15.8) (8,-15.8) (10,-15.8) (12,-15.8) (14,-15.7) (16,-15.6)
+};
+\addlegendentry{Closed-form $B_2$ \& pairwise $Q$}
+\end{axis}
+
+\begin{axis}[
+  at={(ax1.east)}, anchor=west, xshift=2.15cm,
+  width=6.5cm, height=5.0cm,
+  xlabel={Hagedorn exponent $\alpha$},
+  ylabel={Dispersion $\sigma_E / \langle E \rangle$},
+  xmin=0.5, xmax=5.5, ymin=0.10, ymax=1.55,
+  grid=both, grid style={gray!18},
+  title={(B) Canonical vs.\ Cutoff Fluctuations},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.97,0.97)}, anchor=north east, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\draw[dashed, gray!70, thick] (axis cs:2.8556,0.10) -- (axis cs:2.8556,1.12);
+\addplot[red!75!black, thick, domain=0.5:5.5, samples=81] {1.0/sqrt(x)};
+\addlegendentry{Canonical $\mathrm{Gamma}(\alpha,\alpha)$}
+\addplot[blue!75!black, thick, domain=0.5:5.5, samples=81] {1.0/sqrt(x*(x+2.0))};
+\addlegendentry{Cutoff $\mathrm{Beta}(\alpha,1)$}
+\addplot[only marks, mark=*, mark size=2.1pt, red!75!black] coordinates {(2.8556,0.5918)};
+\addplot[only marks, mark=*, mark size=2.1pt, blue!75!black] coordinates {(2.8556,0.2686)};
+\node[font=\scriptsize, anchor=west, text=gray!75!black] at (axis cs:2.93,0.92) {$\alpha=\frac{257}{90}$};
+\node[font=\scriptsize, anchor=west, text=blue!75!black] at (axis cs:2.95,0.38) {Ratio $0.4538$};
+\end{axis}
+\end{tikzpicture}
+\end{document}
