@@ -1,0 +1,66 @@
+{
+  "paper_id": "18",
+  "slug": "horizon-dynamics-meta-analysis",
+  "workspace": "papers/horizon_dynamics_meta_analysis",
+  "companion_monographs": [
+    {
+      "domain": "I",
+      "slug": "piece1-propulsion-hardware",
+      "hexagon_id": "hexagon:2612.00613v1",
+      "zenodo_doi": "10.5281/zenodo.24955001"
+    },
+    {
+      "domain": "II",
+      "slug": "piece2-smallbody-crtbp",
+      "hexagon_id": "hexagon:2612.02569",
+      "zenodo_doi": "10.5281/zenodo.25262946"
+    },
+    {
+      "domain": "III",
+      "slug": "piece3-nullcone-tuft-hagedorn",
+      "hexagon_id": "hexagon:2612.04789",
+      "zenodo_doi": null
+    }
+  ],
+  "lean4_verification": {
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "mathlib": false,
+    "theorems_proved": 12,
+    "literal_axioms": ["propext", "Quot.sound"],
+    "classical_choice": 0,
+    "sorry_ax": 0,
+    "of_reduce_bool": 0
+  },
+  "meta_analysis_cohort": {
+    "k_studies": 18,
+    "mechanisms": 6,
+    "domains": 3,
+    "total_weight_W": 267,
+    "c_scale_exact_num": 67208,
+    "c_scale_exact_den": 267,
+    "c_scale": 251.71535580524345,
+    "fixed_effect_mean": 4.51498127340824,
+    "q_total_pairwise": 839.605074906367,
+    "df_total": 17,
+    "tau_sq_dersimonian_laird": 3.2679971492576363,
+    "higgins_i_sq_percent": 97.97523854150257,
+    "random_effects_mean": 4.437689137645096,
+    "random_effects_se": 0.430603363125735,
+    "q_within_mechanism": 5.32031099640154,
+    "q_between_mechanism": 834.2847639099655,
+    "mechanism_explained_fraction": 0.9936633172706077,
+    "q_within_domain": 835.5592935610821,
+    "q_between_domain": 4.045781345284926,
+    "domain_explained_fraction": 0.004818671850862749,
+    "retrospective_discrepancies_total": 33,
+    "retrospective_by_mechanism": [7, 6, 6, 4, 6, 4],
+    "retrospective_by_domain": [14, 9, 10]
+  },
+  "cross_plane_seam": {
+    "seed_hex": "0x4d4f5250485f3138",
+    "trials": 1600,
+    "permutation_p_exceedances": 0,
+    "xor_digest": "0xa72ccd32947d1178",
+    "fnv1a64_digest": "0x604d725ffe0a046d"
+  }
+}

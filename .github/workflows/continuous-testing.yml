@@ -155,6 +155,8 @@ jobs:
           cargo run --release --manifest-path papers/ramanujan_music_in_numbers/rust/Cargo.toml | tee /tmp/p16_rust.out
           echo "=== cargo run --release (Paper #17 Navier-Stokes Structure 8 gates + live 32^3 DNS) ==="
           cargo run --release --manifest-path papers/navier_stokes_structure/rust/Cargo.toml | tee /tmp/p17_rust.out
+          echo "=== cargo run --release (Paper #18 Horizon Dynamics Cross-Domain Meta-Analysis 18 systems + DerSimonian-Laird & ANOVA) ==="
+          cargo run --release --manifest-path papers/horizon_dynamics_meta_analysis/rust/Cargo.toml | tee /tmp/p18_rust.out
           echo "=== cargo run --release (Deg8Closure 6 core suites) ==="
           cargo run --release --manifest-path reconciliation/deg8_imprimitive_solvable_closure/rust/Cargo.toml | tee /tmp/d8_rust.out
           echo "=== cargo run --release (CI-12 Universal Lexicon 6 gates) ==="
@@ -227,6 +229,7 @@ jobs:
             "pc8:papers/complete_deg8_nauru_closure/cpp/fenv_oracle.cpp" \
             "p16:papers/ramanujan_music_in_numbers/cpp/fenv_oracle.cpp" \
             "p17:papers/navier_stokes_structure/cpp/fenv_oracle.cpp" \
+            "p18:papers/horizon_dynamics_meta_analysis/cpp/fenv_oracle.cpp" \
             "d8:reconciliation/deg8_imprimitive_solvable_closure/cpp/fenv_oracle.cpp" \
             "corr:tests/correspondence_cpp/correspondence_fenv.cpp" \
             "safety:tests/safety_cpp/safety_oracle.cpp" \
@@ -317,6 +320,9 @@ jobs:
               ("Paper #17", "papers/navier_stokes_structure/data/navier_stokes_calibration.json",
                ("gates", "P1_keyed_rcts_and_seams", "seam_xor_hex", "seam_fnv1a64_hex"),
                "/tmp/p17_rust.out", "/tmp/p17_gxx.out"),
+              ("Paper #18", "papers/horizon_dynamics_meta_analysis/data/horizon_dynamics_meta_analysis_calibration.json",
+               ("cross_plane_seam", "xor_digest", "fnv1a64_digest"),
+               "/tmp/p18_rust.out", "/tmp/p18_gxx.out"),
               ("Deg8Closure", "reconciliation/deg8_imprimitive_solvable_closure/data/deg8_closure_calibration.json",
                ("gates", "P1_keyed_rcts_and_seams", "seam_xor_hex", "seam_fnv1a64_hex"),
                "/tmp/d8_rust.out", "/tmp/d8_gxx.out"),
@@ -454,6 +460,7 @@ jobs:
             "papers/wp033_halo_tag_guidance/lean:wp033-lean"
             "papers/wp034_null_cone_gravity/lean:wp034-lean"
             "papers/wp035_tuft_hagedorn_repair/lean:wp035-lean"
+            "papers/horizon_dynamics_meta_analysis/lean:horizon-meta-lean"
             "tests/correspondence_lean:morpheus-correspondence-lean"
             "tests/safety_lean:morpheus-safety-lean"
             "tests/palomar_bot_lean:morpheus-palomar-bot"
@@ -469,7 +476,7 @@ jobs:
                 echo "::error::Forbidden axiom detected during lake build of $dir"
                 exit 1
               fi
-              if [[ "$dir" == "papers/navier_stokes_structure/lean" || "$dir" == "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean" ]] && grep -E "Classical\.choice" /tmp/lean_build.log; then
+              if [[ "$dir" == "papers/navier_stokes_structure/lean" || "$dir" == "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean" || "$dir" == "papers/horizon_dynamics_meta_analysis/lean" ]] && grep -E "Classical\.choice" /tmp/lean_build.log; then
                 echo "::error::Classical.choice detected in choice-free Lean oracle ($dir)"
                 exit 1
               fi

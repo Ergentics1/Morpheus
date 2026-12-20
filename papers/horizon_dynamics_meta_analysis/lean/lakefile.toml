@@ -1,0 +1,11 @@
+name = "horizon_meta_analysis"
+version = "1.13.0"
+defaultTargets = ["HorizonMetaAnalysis", "horizon-meta-lean"]
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "HorizonMetaAnalysis"
+
+[[lean_exe]]
+name = "horizon-meta-lean"
+root = "Main"
