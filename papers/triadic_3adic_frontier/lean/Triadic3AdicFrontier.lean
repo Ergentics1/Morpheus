@@ -2,6 +2,7 @@ module
 
 public import Triadic3AdicFrontier.Dic6Scramble
 public import Triadic3AdicFrontier.ArithmeticAndTplr
+public import Triadic3AdicFrontier.GoverningAlgebra
 
 @[expose] public section
 

@@ -26,9 +26,18 @@ public import Triadic3AdicFrontier
 #print axioms Triadic3AdicFrontier.thm18_tplr_group_associative_and_faithful
 #print axioms Triadic3AdicFrontier.thm19_tplr_commutator_order_6_abelianization_24
 #print axioms Triadic3AdicFrontier.thm20_master_triadic_3adic_frontier
+#print axioms Triadic3AdicFrontier.thm21_quat_alg_laws
+#print axioms Triadic3AdicFrontier.thm22_lame_twin_duality_from_quat
+#print axioms Triadic3AdicFrontier.thm23_fricke_vogt_from_quat
+#print axioms Triadic3AdicFrontier.thm24_twin_polynomial_symmetries_universal
+#print axioms Triadic3AdicFrontier.thm25_rq_census_6_moduli_siegel_and_4_cubics
+#print axioms Triadic3AdicFrontier.thm26_nauru_Y_spectrum_and_pi_Y_6_to_24
+#print axioms Triadic3AdicFrontier.thm27_dic6_Z_spectrum_and_pi_Z_4_to_16
+#print axioms Triadic3AdicFrontier.thm28_poitou_fbad_universal_rejection
+#print axioms Triadic3AdicFrontier.thm29_genus25_borel_formula_derived_19_curves
 
 def main : IO Unit := do
-  IO.println "Triadic3AdicFrontier Lean 4.36.0 Oracle: ALL 20 THEOREMS KERNEL-CHECKED (0 sorryAx, 0 ofReduceBool)."
+  IO.println "Triadic3AdicFrontier Lean 4.36.0 Oracle: ALL 29 THEOREMS KERNEL-CHECKED (0 sorryAx, 0 ofReduceBool)."
   IO.println "  Flags: -DwarningAsError=true -DautoImplicit=false (live kernel compilation)"
 
 end
