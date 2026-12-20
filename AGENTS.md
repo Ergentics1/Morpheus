@@ -1,6 +1,6 @@
 # Agent & Security Guidelines
 
-Instructions for AI coding/research agents and automated tools operating on **Morpheus**. See [`GEMINI.md`](GEMINI.md) for the Gemini 4 Neon (`[G4N]`) operational checklist, [`MORPHEUS.md`](MORPHEUS.md) for the six-language Foundation Integrity & Intake/Reconciliation Playbook, and [`LEGION.md`](LEGION.md) for the Morpheus-native isolation charter and in-silico clean-room matrix.
+Instructions for AI coding/research agents and automated tools operating on **Morpheus**. See [`GEMINI.md`](GEMINI.md) for the Gemini 4 Neon (`[G4N]`) operational checklist, [`MORPHEUS.md`](MORPHEUS.md) for the six-language Foundation Integrity & Intake/Reconciliation Playbook, [`LEGION.md`](LEGION.md) for the Morpheus-native isolation charter and in-silico clean-room matrix, and [`SKILLS.md`](SKILLS.md) for the recurring gap taxonomy, precision skill cards, and gap-closure backlog.
 
 ## Core Rules
 
