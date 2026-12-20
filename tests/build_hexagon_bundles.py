@@ -123,9 +123,9 @@ TEX_FORBIDDEN_PRIMITIVES: Tuple[str, ...] = (
     "\\ShellEscape",
 )
 
-# Strictly non-expanding legacy server-compatibility waiver ceilings (10 older papers).
+# Strictly non-expanding legacy server-compatibility waiver ceilings (9 older papers).
 # piece1-propulsion-hardware (HS-I v1.7.7+), piece2-smallbody-crtbp (HS-II v1.10.2+),
-# Paper #16, Paper #17, and EVERY new or updated paper MUST carry ZERO waivers:
+# piece3-nullcone-tuft-hagedorn (HS-III v1.11.0+), Paper #16, Paper #17, and EVERY new or updated paper MUST carry ZERO waivers:
 #   0 \pdfinfo+hyperref collision, 0 bare microtype (require expansion=false),
 #   0 unguarded \pdfinfo, 0 xurl, 0 \nolinkurl, 0 non-ASCII, 0 figure/compiled /ObjStm (PDF-1.4),
 #   0 /OpenAction, 0 dup PDF dict keys, 0 overfull/underfull/LaTeX warnings, rc=0 under pdflatex+bibtex & lualatex.
@@ -136,12 +136,6 @@ LEGACY_PAPER_FORMAT_WAIVERS: Dict[str, Dict[str, object]] = {
         "non_ascii": 0, "fig_objstm": 0, "compiled_objstm": True, "compiled_warns": 1,
         "pdftex_warns": 1, "pkg_warns": 0, "bibtex_warns": 0, "dup_pdf_keys": 0,
         "overfull": 0, "underfull": 0, "vbox_bad": 0, "lualatex_fail": False,
-    },
-    "piece3-nullcone-tuft-hagedorn-hexagon.zip": {
-        "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
-        "non_ascii": 0, "fig_objstm": 3, "compiled_objstm": True, "compiled_warns": 0,
-        "pdftex_warns": 2, "pkg_warns": 0, "bibtex_warns": 0, "dup_pdf_keys": 1,
-        "overfull": 0, "underfull": 8, "vbox_bad": 0, "lualatex_fail": True,
     },
     "triadic-wreath-nauru-hexagon.zip": {
         "unguarded_pdfinfo": True, "xurl": False, "nolinkurl": False,
@@ -697,10 +691,15 @@ def diagnose_bundles(slug_filter: Optional[str] = None) -> Tuple[bool, str]:
 
 def run_self_test() -> Tuple[bool, str]:
     """D/R/Seam self-test: 12/12 build, non-expanding legacy lock, determinism, & 14 adversarial traps."""
-    if len(LEGACY_PAPER_FORMAT_WAIVERS) > 11:
-        return False, f"LEGACY_PAPER_FORMAT_WAIVERS expanded past 11: {len(LEGACY_PAPER_FORMAT_WAIVERS)}"
-    if "piece1-propulsion-hardware-hexagon.zip" in LEGACY_PAPER_FORMAT_WAIVERS:
-        return False, "HS-I must remain strictly 0-waiver (never in LEGACY_PAPER_FORMAT_WAIVERS)"
+    if len(LEGACY_PAPER_FORMAT_WAIVERS) > 9:
+        return False, f"LEGACY_PAPER_FORMAT_WAIVERS expanded past 9: {len(LEGACY_PAPER_FORMAT_WAIVERS)}"
+    for hs_zip in (
+        "piece1-propulsion-hardware-hexagon.zip",
+        "piece2-smallbody-crtbp-hexagon.zip",
+        "piece3-nullcone-tuft-hagedorn-hexagon.zip",
+    ):
+        if hs_zip in LEGACY_PAPER_FORMAT_WAIVERS:
+            return False, f"{hs_zip} must remain strictly 0-waiver (never in LEGACY_PAPER_FORMAT_WAIVERS)"
 
     with tempfile.TemporaryDirectory(prefix="morpheus_hex_selftest_") as td:
         tdir = pathlib.Path(td)

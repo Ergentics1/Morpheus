@@ -123,11 +123,10 @@ CANONICAL_PAPERS: List[Tuple[str, str, str, str]] = [
 FROZEN_UNUSED_BIB_WAIVERS: Dict[str, Set[str]] = {}
 
 # Rule 5 grandfather list for POLICY.md §5.7 Title & Abstract Editorial Standard.
-# Strictly non-expanding (graduated Paper #08 in v1.6.0: 12 -> 11; HS-I in v1.7.0: 11 -> 10; HS-II in v1.10.0: 10 -> 9);
-# Paper #08, HS-I, HS-II, and every new paper added to CANONICAL_PAPERS (#16+) undergo strict CI-5 enforcement.
+# Strictly non-expanding (graduated Paper #08 in v1.6.0: 12 -> 11; HS-I in v1.7.0: 11 -> 10; HS-II in v1.10.0: 10 -> 9; HS-III in v1.11.0: 9 -> 8);
+# Paper #08, HS-I, HS-II, HS-III, and every new paper added to CANONICAL_PAPERS (#16+) undergo strict CI-5 enforcement.
 LEGACY_EDITORIAL_WAIVERS: Set[str] = {
     "paper/prime-cadences.tex",
-    "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.tex",
     "papers/triadic_3adic_frontier/paper/triadic_3adic_frontier.tex",
     "papers/arithmetic_frontiers_closure/paper/arithmetic_frontiers_closure.tex",
     "papers/realquad_x02116_deg8/paper/realquad_x02116_deg8.tex",
@@ -151,7 +150,7 @@ FROZEN_BASELINE_SHA256: Dict[str, str] = {
     "papers/wp035_tuft_hagedorn_repair/cleanroom/paper.typ": "56152791320c286ff118a0ab6f357b7baf51970015f5c499aca47b8d1ca29fd8",
     "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf": "09a646cde8cc989aba5ba909dbe2c14f14745a8005e935b8dd4724d6424f0ebc",
     "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf": "3d93fa4703492782363fef73cf3ebdb71251fd0ec8c8756ffdd26446067bbbbb",
-    "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf": "51cde9d6a7165237fce25565cacfeeb1bbb895782b980a8748a37a5cef8cff64",
+    "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf": "9999bcafc716bf8c2e2b540fe3c8188c0e23450eebb5be13c7e138dca62b4eab",
 }
 
 
@@ -637,9 +636,9 @@ def gate_ci5_latex_bibtex() -> Tuple[bool, str]:
     total_cites = 0
     enforced_editorial = 0
 
-    if len(LEGACY_EDITORIAL_WAIVERS) != 9:
+    if len(LEGACY_EDITORIAL_WAIVERS) != 8:
         errors.append(
-            f"LEGACY_EDITORIAL_WAIVERS must remain frozen at 9 remaining legacy papers (got {len(LEGACY_EDITORIAL_WAIVERS)})"
+            f"LEGACY_EDITORIAL_WAIVERS must remain frozen at 8 remaining legacy papers (got {len(LEGACY_EDITORIAL_WAIVERS)})"
         )
     ed_ok, ed_msg = _self_test_ci5_editorial()
     if not ed_ok:

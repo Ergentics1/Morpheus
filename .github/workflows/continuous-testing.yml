@@ -174,8 +174,8 @@ jobs:
           echo "=== cargo run --release (Apache-2.0 Morpheus Proof Language & Morpheus-AutoProver-v0.3: 30/30 traps + 7 proof modules + 5 external benchmark suites) ==="
           cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-lean /tmp/morpheus-lean --emit-tauceti /tmp/morpheus-tauceti
           rm -rf /tmp/morpheus-lean /tmp/morpheus-tauceti
-          echo "=== cargo run --release (Apache-2.0 Morpheus Proof OS: CI Lattice + ELF64 Floor + Strict HS-I Attestation + Zero-Copy Benchmark) ==="
-          cargo run --release --manifest-path lattice/Cargo.toml -- --self-test --benchmark --attest-paper papers/horizon_synthesis/piece1_propulsion_hardware --audit-elf lattice/target/release/morpheus-ci-lattice --audit-elf morpheus/target/release/morpheus-lang | tee /tmp/lattice_rust.out
+          echo "=== cargo run --release (Apache-2.0 Morpheus Proof OS: CI Lattice + ELF64 Floor + Strict HS-I/HS-III Attestation + Zero-Copy Benchmark) ==="
+          cargo run --release --manifest-path lattice/Cargo.toml -- --self-test --benchmark --attest-paper papers/horizon_synthesis/piece1_propulsion_hardware --attest-paper papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn --audit-elf lattice/target/release/morpheus-ci-lattice --audit-elf morpheus/target/release/morpheus-lang | tee /tmp/lattice_rust.out
 
       - name: Build, test, zero-heap + ELF64 PIE/NX/Full-RELRO audit, live ASan+UBSan & cross-plane seam verify C++20 (g++ & clang++)
         run: |

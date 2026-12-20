@@ -5,98 +5,223 @@
   \href{http://www.ams.org/mathscinet-getitem?mr=#1}{#2}
 }
 \providecommand{\href}[2]{#2}
-\begin{thebibliography}{10}
+\begin{thebibliography}{MYCGK20}
 
-\bibitem{atick1988}
+\bibitem[AW88]{atick1988}
 Joseph~J. Atick and Edward Witten, \emph{The {H}agedorn transition and the
   number of degrees of freedom of string theory}, Nuclear Physics B
   \textbf{310} (1988), 291--334.
 
-\bibitem{bastianelli2022}
+\bibitem[BBM22]{bastianelli2022}
 Fiorenzo Bastianelli, Roberto Bonezzi, and Marco Melis, \emph{Gauge-invariant
   coefficients in perturbative quantum gravity}, European Physical Journal C
   \textbf{82} (2022), 1139.
 
-\bibitem{buchholz1986}
+\bibitem[Bek73]{bekenstein1973}
+Jacob~D. Bekenstein, \emph{Black holes and entropy}, Physical Review D
+  \textbf{7} (1973), 2333--2346.
+
+\bibitem[BW86]{buchholz1986}
 Detlev Buchholz and Eyvind~H. Wichmann, \emph{Causal independence and the
   energy-level density of states in local quantum field theory}, Communications
   in Mathematical Physics \textbf{106} (1986), 321--344.
 
-\bibitem{chandrasekaran2026}
-Venkatesa Chandrasekaran, \emph{An algebraic quantization of gravity from the
-  null cone}, arXiv:2611.34924v1 [hep-th], November 2026, Submitted 25 November
-  2026 (date reconciled from 23 November 2026 in \texttt{NEG-W28}).
-
-\bibitem{christensen1980}
+\bibitem[CD80]{christensen1980}
 Steven~M. Christensen and Michael~J. Duff, \emph{Quantizing gravity with a
   cosmological constant}, Nuclear Physics B \textbf{170} (1980), 480--506.
 
-\bibitem{ckn1999}
+\bibitem[Cha26]{chandrasekaran2026}
+Venkatesa Chandrasekaran, \emph{An algebraic quantization of gravity from the
+  null cone}, arXiv:2611.34924v1 [hep-th], November 2026, Submitted 25 November
+  2026.
+
+\bibitem[CKN99]{ckn1999}
 Andrew~G. Cohen, David~B. Kaplan, and Ann~E. Nelson, \emph{Effective field
   theory, black holes, and the cosmological constant}, Physical Review Letters
   \textbf{82} (1999), 4971--4974.
 
-\bibitem{dekker1971}
+\bibitem[CLPW23]{clpw2023}
+Venkatesa Chandrasekaran, Roberto Longo, Geoff Penington, and Edward Witten,
+  \emph{An algebra of observables for de {S}itter space}, Journal of High
+  Energy Physics \textbf{2023} (2023), no.~02, 082.
+
+\bibitem[Dek71]{dekker1971}
 Theodorus~J. Dekker, \emph{A floating-point technique for extending the
   available precision}, Numerische Mathematik \textbf{18} (1971), 224--242.
 
-\bibitem{ergentics2026wp034}
-Ergentics, \emph{Horizon monograph {IE} ({WP}~034) and {IF} ({WP}~035): Frozen
-  clean-room manuscripts and {R}ound-1 reconciliation archive}, Morpheus
-  repository (\texttt{papers/wp034\_null\_cone\_gravity/},
-  \texttt{papers/wp035\_tuft\_hagedorn\_repair/}), 2026, Internal
-  \texttt{Swift++} Library of Alexandria Epochs XL--XLI corpus logs preserved
-  as provenance.
+\bibitem[DeW67]{dewitt1967}
+Bryce~S. DeWitt, \emph{Quantum theory of gravity. {I}. {T}he canonical theory},
+  Physical Review \textbf{160} (1967), 1113--1148.
 
-\bibitem{fan2023}
+\bibitem[EKPS25]{enciso2025}
+Alberto Enciso, Wadim Kepplinger, and Daniel Peralta-Salas, \emph{Isolated
+  steady solutions of the {3D} {E}uler equations}, Proceedings of the National
+  Academy of Sciences of the United States of America \textbf{122} (2025),
+  no.~12, e2414730122.
+
+\bibitem[EPS12]{enciso2012}
+Alberto Enciso and Daniel Peralta-Salas, \emph{Knots and links in steady
+  solutions of the {E}uler equation}, Annals of Mathematics \textbf{175}
+  (2012), 345--367.
+
+\bibitem[Erg26]{ergentics2026wp034}
+Ergentics, \emph{Horizon monographs {IE} and {IF}: Frozen clean-room archive on
+  null-cone quantum gravity, {H}opf spectral geometry, and {H}agedorn
+  nuclearity}, Morpheus Research Program clean-room archive, 2026.
+
+\bibitem[FMSG23]{fan2023}
 Xing Fan, Thomas~G. Myers, Benedict A.~D. Sukra, and Gerald Gabrielse,
   \emph{Measurement of the electron magnetic moment}, Physical Review Letters
   \textbf{130} (2023), 071801.
 
-\bibitem{fursaev2013}
+\bibitem[FPS13]{fursaev2013}
 Dmitri~V. Fursaev, Alexander Patrushev, and Sergey~N. Solodukhin,
   \emph{Distributional geometry of squashed cones}, Physical Review D
   \textbf{88} (2013), 044054.
 
-\bibitem{goroff1986}
+\bibitem[GS86]{goroff1986}
 Marc~H. Goroff and Augusto Sagnotti, \emph{The ultraviolet behavior of
   {E}instein gravity}, Nuclear Physics B \textbf{266} (1986), 709--736.
 
-\bibitem{hagedorn1965}
+\bibitem[Hag65]{hagedorn1965}
 Rolf Hagedorn, \emph{Statistical thermodynamics of strong interactions at high
   energies}, Nuovo Cimento Supplemento \textbf{3} (1965), 147--186.
 
-\bibitem{laporta2017}
+\bibitem[Haw75]{hawking1975}
+Stephen~W. Hawking, \emph{Particle creation by black holes}, Communications in
+  Mathematical Physics \textbf{43} (1975), 199--220.
+
+\bibitem[HLB01]{hida2001}
+Yozo Hida, Xiaoye~S. Li, and David~H. Bailey, \emph{Algorithms for quad-double
+  precision floating point arithmetic}, Proceedings of the 15th IEEE Symposium
+  on Computer Arithmetic (ARITH-15), 2001, pp.~155--162.
+
+\bibitem[Hop31]{hopf1931}
+Heinz Hopf, \emph{{\"U}ber die {A}bbildungen der dreidimensionalen {S}ph{\"a}re
+  auf die {K}ugelfl{\"a}che}, Mathematische Annalen \textbf{104} (1931),
+  637--665.
+
+\bibitem[IMT25]{iliesiu2025}
+Luca~V. Iliesiu, Sameer Murthy, and Gustavo~J. Turiaci, \emph{Revisiting the
+  logarithmic corrections to the black hole entropy}, Journal of High Energy
+  Physics \textbf{2025} (2025), no.~07, 058.
+
+\bibitem[IT78]{ikeda1978}
+Akira Ikeda and Yoshiharu Taniguchi, \emph{Spectra and eigenforms of the
+  {L}aplacian on {$S^n$} and {$P^n(\mathbb{C})$}}, Osaka Journal of Mathematics
+  \textbf{15} (1978), 515--546.
+
+\bibitem[Jac85]{jackiw1985}
+Roman Jackiw, \emph{Lower dimensional gravity}, Nuclear Physics B \textbf{252}
+  (1985), 343--356.
+
+\bibitem[JSS23]{jss2023}
+Kristan Jensen, Jonathan Sorce, and Antony~J. Speranza, \emph{Generalized
+  entropy for general subregions in quantum gravity}, Journal of High Energy
+  Physics \textbf{2023} (2023), no.~12, 020.
+
+\bibitem[KFLS25]{kls2025}
+Jonah Kudler-Flam, Samuel Leutheusser, and Gautam Satishchandran,
+  \emph{Generalized black hole entropy is von {N}eumann entropy}, Physical
+  Review D \textbf{111} (2025), 025013.
+
+\bibitem[KKFS26]{kks2026}
+Marc~S. Klinger, Jonah Kudler-Flam, and Gautam Satishchandran,
+  \emph{Generalized black hole entropy is von {N}eumann entropy. {II}. {T}he
+  complete symmetry group and edge modes}, Physical Review D \textbf{114}
+  (2026), 065010.
+
+\bibitem[Kro84]{kronecker1884}
+Leopold Kronecker, \emph{N{\"a}herungsweise ganzzahlige {A}ufl{\"o}sung
+  linearer {G}leichungen}, Sitzungsberichte der K{\"o}niglich Preussischen
+  Akademie der Wissenschaften zu Berlin (1884), 1179--1193, 1271--1299.
+
+\bibitem[Lap17]{laporta2017}
 Stefano Laporta, \emph{High-precision calculation of the 4-loop contribution to
   the electron $g-2$ in {QED}}, Physics Letters B \textbf{772} (2017),
   232--238.
 
-\bibitem{laporta1996}
+\bibitem[Ler94]{lerch1894}
+Mathias Lerch, \emph{Dal{\v{s}}{\'\i} studie v oboru {M}almst{\'e}novsk{\'y}ch
+  {\v{r}}ad}, Rozpravy {\v{C}}esk{\'e} Akademie C{\'\i}sa{\v{r}}e
+  Franti{\v{s}}ka Josefa \textbf{3} (1894), no.~28, 1--61.
+
+\bibitem[Lew81]{lewin1981}
+Leonard Lewin, \emph{Polylogarithms and associated functions}, North-Holland,
+  New York, 1981.
+
+\bibitem[LR96]{laporta1996}
 Stefano Laporta and Ettore Remiddi, \emph{The analytical value of the electron
   $(g-2)$ at order $\alpha^3$ in {QED}}, Physics Letters B \textbf{379} (1996),
   283--291.
 
-\bibitem{nash1995}
+\bibitem[MNTT25]{mohr2025}
+Peter~J. Mohr, David~B. Newell, Barry~N. Taylor, and Eite Tiesinga,
+  \emph{{CODATA} recommended values of the fundamental physical constants:
+  2022}, Reviews of Modern Physics \textbf{97} (2025), 025002.
+
+\bibitem[Moo66]{moore1966}
+Ramon~E. Moore, \emph{Interval analysis}, Prentice-Hall, Englewood Cliffs, NJ,
+  1966.
+
+\bibitem[MS13]{maldacena2013}
+Juan Maldacena and Leonard Susskind, \emph{Cool horizons for entangled black
+  holes}, Fortschritte der Physik \textbf{61} (2013), 781--811.
+
+\bibitem[MYCGK20]{morel2020}
+L{\'e}o Morel, Zhibin Yao, Pierre Clad{\'e}, and Sa{\"\i}da
+  Guellati-Kh{\'e}lifa, \emph{Determination of the fine-structure constant with
+  an accuracy of 81 parts per trillion}, Nature \textbf{588} (2020), 61--65.
+
+\bibitem[Nie26]{nielsen2026}
+J.~L. Nielsen, \emph{A complete topological unified field theory on the complex
+  {H}opf fibration}, Unpublished manuscript (250 pp., 14 August 2026), 2026.
+
+\bibitem[NO95]{nash1995}
 Charles Nash and Denjoe O'Connor, \emph{Determinants of {L}aplacians, the
   {R}ay--{S}inger torsion on lens spaces and the {R}iemann zeta function},
   Journal of Mathematical Physics \textbf{36} (1995), 1462--1505.
 
-\bibitem{nielsen2026}
-J.~L. Nielsen, \emph{A complete topological unified field theory on the complex
-  {H}opf fibration}, Unpublished manuscript (250 pp., Aug.\ 14, 2026), 2026,
-  Non-public source manuscript audited in \texttt{WP~035}; not archived in this
-  repository (\texttt{[E; non-public]}).
+\bibitem[Ost22]{ostrowski1922}
+Alexander Ostrowski, \emph{Bemerkungen zur {T}heorie der {D}iophantischen
+  {A}pproximationen}, Abhandlungen aus dem Mathematischen Seminar der
+  Universit{\"a}t Hamburg \textbf{1} (1922), 77--98.
 
-\bibitem{robertson1971}
+\bibitem[Rob71]{robertson1971}
 Baldwin Robertson, \emph{Wyler's expression for the fine-structure constant
   $\alpha$}, Physical Review Letters \textbf{27} (1971), 1545--1547.
 
-\bibitem{sen2013}
+\bibitem[RS71]{raysinger1971}
+Daniel~B. Ray and Isadore~M. Singer, \emph{{$R$}-torsion and the {L}aplacian on
+  {R}iemannian manifolds}, Advances in Mathematics \textbf{7} (1971), 145--210.
+
+\bibitem[Sen13]{sen2013}
 Ashoke Sen, \emph{Logarithmic corrections to {S}chwarzschild and other
   non-extremal black hole entropy in different dimensions}, Journal of High
-  Energy Physics \textbf{2013} (2013), no.~04, 156, arXiv:1205.0971 [hep-th].
+  Energy Physics \textbf{2013} (2013), no.~04, 156.
 
-\bibitem{wyler1969}
+\bibitem[Sim05]{simon2005}
+Barry Simon, \emph{Trace ideals and their applications}, 2nd ed., Mathematical
+  Surveys and Monographs, vol. 120, American Mathematical Society, Providence,
+  RI, 2005.
+
+\bibitem[Sti94]{stieltjes1894}
+Thomas~Jan Stieltjes, \emph{Recherches sur les fractions continues}, Annales de
+  la Facult{\'e} des Sciences de Toulouse \textbf{8} (1894), J1--J122.
+
+\bibitem[SW57]{suura1957}
+Hiroshi Suura and Eyvind~H. Wichmann, \emph{Magnetic moment of the mu meson},
+  Physical Review \textbf{105} (1957), 1930--1931.
+
+\bibitem[Tei83]{teitelboim1983}
+Claudio Teitelboim, \emph{Gravitation and {H}amiltonian structure in two
+  spacetime dimensions}, Physics Letters B \textbf{126} (1983), 41--45.
+
+\bibitem[Wit22]{witten2022}
+Edward Witten, \emph{Gravity and the crossed product}, Journal of High Energy
+  Physics \textbf{2022} (2022), no.~10, 008.
+
+\bibitem[Wyl69]{wyler1969}
 Armand Wyler, \emph{L'espace sym{\'e}trique du groupe des {\'e}quations de
   {M}axwell}, Comptes Rendus de l'Acad{\'e}mie des Sciences, S{\'e}rie A
   \textbf{269} (1969), 743--745.

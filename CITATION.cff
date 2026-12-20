@@ -4,8 +4,8 @@ message: "To cite the Morpheus repository (code, formal proofs, and multi-paper 
 title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#17)"
 authors:
   - name: "Ergentics"
-version: "1.10.2"
-date-released: "2026-12-15"
+version: "1.11.0"
+date-released: "2026-12-20"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"
 url: "https://github.com/Ergentics1/Morpheus"
@@ -24,11 +24,13 @@ keywords:
   - "Euler-Mascheroni constant"
   - "Poitou-Odlyzko explicit formula"
   - "Navier-Stokes equations"
+  - "null-cone quantum gravity"
   - "reproducible research"
 abstract: >-
   Morpheus is an open-sourced multi-paper research program and multi-plane
   verification suite by Ergentics (Open Sourced Living), dual-licensed under
-  MIT OR Apache-2.0 (code) and CC-BY-4.0 (papers/data), enforcing strict
+  MIT OR Apache-2.0 (legacy code), Apache-2.0 by Ergentics LLC (all newly
+  authored code), and CC-BY-4.0 (papers/data), enforcing strict
   Code-vs-Data separation, ADPIE verification, preserved negative-result
   ledgers (120 logged negatives), six-language Correspondence Principle
   error-bound verification (CI-15), seven-language forbid-unsafe-code,
@@ -42,18 +44,20 @@ abstract: >-
   freestanding hardware-FENV C++20 (g++ ASan+UBSan and clang++ -Werror),
   zero-dependency Pure Java 21 / Apache Maven JVM (StrictMath + BigInteger,
   -Xlint:all -Werror), Pure Swift 6.4 (-warnings-as-errors
-  -strict-memory-safety), and live kernel-compiled Lean 4.36.0 (25/25
-  projects with -DwarningAsError=true: 20 zero-Mathlib core projects plus 5
+  -strict-memory-safety), and live kernel-compiled Lean 4.36.0 (27/27
+  projects with -DwarningAsError=true: 22 zero-Mathlib core projects plus 5
   isolated Mathlib4 v4.36.0 + 3-kernel Palomar companion packages covering
   Paper #15 PALOMAR-2026-12-03-000102, Paper #08 PC-II
   PALOMAR-2026-12-04-000029, Horizon Synthesis Piece I, Paper #16 Music in
   Numbers, and Paper #17 Incompressible Navier-Stokes Structure with 12/12
   research-grade PDE, Calderon-Zygmund, geometric, and real-interpolation
   theorems; 0 sorryAx).
-  Through Release v1.9.4, Morpheus spans 17 papers (14 canonical AMS LaTeX
+  Through Release v1.11.0, Morpheus spans 17 papers (14 canonical AMS LaTeX
   monographs): Prime Cadences (Paper #01, hexagon:2611.01373v1), Horizon
-  Synthesis Pieces I-III (WP 030-WP 035; Piece I hexagon:2612.00613v1,
-  10.5281/zenodo.24955001), Paper #14 (The Euler-Mascheroni Frontier,
+  Synthesis Pieces I-III (WP 030-WP 035; Piece I hexagon:2612.00613v1 /
+  10.5281/zenodo.24955001, Piece II hexagon:2612.02569 /
+  10.5281/zenodo.25262946, and Piece III graduated to five-plane zero-waiver
+  verification at v1.11.0), Paper #14 (The Euler-Mascheroni Frontier,
   hexagon:2612.00134v2, 10.5281/zenodo.24729152), the complete arithmetic
   Shimura and degree-8 Nauru free-core closure sequence (Papers PC-II
   through PC-VIII, including Paper #08 hexagon:2612.00371 /
@@ -69,8 +73,8 @@ identifiers:
     value: "10.5281/zenodo.24727553"
     description: "Morpheus repository archive (Code, Data, and Formal Proofs)"
   - type: url
-    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.9.4"
-    description: "Immutable GitHub Release v1.9.4"
+    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.11.0"
+    description: "Immutable GitHub Release v1.11.0"
   - type: url
     value: "https://hexagonmath.org/2611.01373v1"
     description: "Paper #01 (Prime Cadences) published preprint on Hexagon Math"
@@ -89,6 +93,12 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.24955001"
     description: "Horizon Synthesis Piece I (HS-I) standalone Zenodo Preprint DOI"
+  - type: url
+    value: "https://hexagonmath.org/2612.02569"
+    description: "Horizon Synthesis Piece II (HS-II) published preprint on Hexagon Math"
+  - type: doi
+    value: "10.5281/zenodo.25262946"
+    description: "Horizon Synthesis Piece II (HS-II) standalone Zenodo Preprint DOI"
   - type: url
     value: "https://hexagonmath.org/2612.00134v2"
     description: "Paper #14 (Euler-Mascheroni Frontier) published preprint on Hexagon Math"
