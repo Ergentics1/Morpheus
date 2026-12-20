@@ -1,26 +1,35 @@
-# Paper #18 — Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective
+# Paper #18 — Cross-Domain Horizon Meta-Analysis & Governing-Equation Retrospective (`v1.13.0`)
 
-Standalone cross-domain meta-analysis and governing-equation retrospective synthesizing the three published Horizon monographs (`hexagon:2612.00613v1`, `hexagon:2612.02569`, and `hexagon:2612.04789`) under a PRISMA 2020 systematic review funnel, closed-form Pure Lean 4.36.0 formalization (`12/12` universal choice-free theorems), Zero-Crate Rust Edition 2024 governing-equation verification (`18/18` systems + `6/6` fault traps), and Freestanding ISO C++20 `<cfenv>` outward-interval enclosures (`0`-bit `SplitMix64` seam parity).
+**Title:** *Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective*  
+**Author:** Ergentics  
+**Slug:** `horizon-dynamics-meta-analysis`  
+**Companion Monographs Synthesized:**
+1. **Domain I (`piece1-propulsion-hardware`):** [`hexagon:2612.00613v1`](https://hexagonmath.org/2612.00613v1) · Zenodo [`10.5281/zenodo.24955001`](https://doi.org/10.5281/zenodo.24955001)
+2. **Domain II (`piece2-smallbody-crtbp`):** [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) · Zenodo [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946)
+3. **Domain III (`piece3-nullcone-tuft-hagedorn`):** [`hexagon:2612.04789`](https://hexagonmath.org/2612.04789)
 
-## Workspace Layout (Code vs. Data Strictly Separated)
+---
 
-- [`AUDIT_INTAKE.md`](AUDIT_INTAKE.md) — PRISMA 2020 four-stage systematic review funnel, 18-system Governing-Equation derivation matrix, and 33-discrepancy retrospective classification (`M1`–`M6`).
-- [`lean/`](lean/) — Zero-Mathlib Pure Lean 4.36.0 formalization (`HorizonMetaAnalysis/CrossDomainHopfMechanics.lean` and `HorizonMetaAnalysis/AsymptoticsAndMetaAnalysis.lean`, `12/12` universal closed-form theorems, literal `#print axioms` = `[propext, Quot.sound]`, `0 Classical.choice`, `0 sorryAx`, `0 Lean.ofReduceBool`).
-- [`rust/`](rust/) — Zero-crate `#![forbid(unsafe_code, deprecated, non_ascii_idents)]` Rust Edition 2024 verifier (`18/18` first-principles governing systems, 106-bit Dekker–Knuth `Dd106` cancellation oracle, Lagrange–Cochran pairwise $Q$, DerSimonian–Laird $\hat{\tau}_{\mathrm{DL}}^2$ & $I^2$, and 6-mechanism $\times$ 3-domain stratified ANOVA).
-- [`cpp/fenv_oracle.cpp`](cpp/fenv_oracle.cpp) — Freestanding zero-heap zero-pointer ISO C++20 `<cfenv>` outward-rounded interval oracle (`g++` = `clang++` = `ASan+UBSan`, `0` banned ELF64 symbols, `0`-bit `SplitMix64` seam parity `xor=0xa72ccd32947d1178`, `fnv=0x604d725ffe0a046d`).
-- [`data/`](data/) — Isolated Data Model (`horizon_dynamics_meta_analysis_calibration.json` + `MANIFEST.sha256`).
+## Workspace Layout & Verification Planes
 
-## Quick Reproduction
+- **PRISMA 2020 & Governing-Equation Derivation Matrix:** [`AUDIT_INTAKE.md`](AUDIT_INTAKE.md) (`118 -> 97 -> 75 -> 60` literature records; `18`-system balanced `6 × 3` governing-equation cohort `S01`–`S18`; `33`-discrepancy retrospective classification).
+- **Standalone APA Author–Year `%PDF-1.4` Monograph:** [`paper/horizon_dynamics_meta_analysis.pdf`](paper/horizon_dynamics_meta_analysis.pdf) ([`paper/horizon_dynamics_meta_analysis.tex`](paper/horizon_dynamics_meta_analysis.tex), [`paper/references.bib`](paper/references.bib), [`paper/horizon_dynamics_meta_analysis.typ`](paper/horizon_dynamics_meta_analysis.typ), [`horizon_dynamics_meta_analysis.md`](horizon_dynamics_meta_analysis.md)), plus neutral `0/0` source bundle [`arxiv/horizon-dynamics-meta-analysis-arxiv.tar.gz`](arxiv/horizon-dynamics-meta-analysis-arxiv.tar.gz).
+- **Pure Lean 4.36.0 Closed-Form Formalization (`0` Mathlib, `0 Classical.choice`, `0 sorryAx`):** [`lean/`](lean/) — `12/12` universally quantified theorems across [`CrossDomainHopfMechanics.lean`](lean/HorizonMetaAnalysis/CrossDomainHopfMechanics.lean) and [`AsymptoticsAndMetaAnalysis.lean`](lean/HorizonMetaAnalysis/AsymptoticsAndMetaAnalysis.lean) verified via live `#print axioms` (`[propext, Quot.sound]` only).
+- **Zero-Crate Rust Edition 2024 Governing-Equation & Meta-Analysis Engine:** [`rust/`](rust/) — `#![forbid(unsafe_code)]`, `18/18` live ODE/quadrature/root-finding/operator systems, `6/6` `R1` adversarial fault traps, 106-bit Dekker–Knuth `Dd106`, cancellation-free Lagrange–Cochran pairwise $Q$, DerSimonian–Laird $\hat{\tau}_{\mathrm{DL}}^2$ & $I^2$, and `1,600`-trial stratified ANOVA permutation replay (`SEAM_P18 trials=1600 p_exceed=0 xor=0xa72ccd32947d1178 fnv=0x604d725ffe0a046d`).
+- **Freestanding ISO C++20 `<cfenv>` Outward-Interval & Seam Oracle:** [`cpp/fenv_oracle.cpp`](cpp/fenv_oracle.cpp) — dual-compiler (`g++`/`clang++` + live `ASan+UBSan`), `0` banned ELF64 imports, `0`-bit `SplitMix64` seam parity with Rust.
+- **Data Model Calibration Snapshot:** [`data/horizon_dynamics_meta_analysis_calibration.json`](data/horizon_dynamics_meta_analysis_calibration.json) locked in [`data/MANIFEST.sha256`](data/MANIFEST.sha256).
+
+## Reproducing All Verification Checks
 
 ```bash
-# 1. Pure Lean 4.36.0 (12/12 choice-free universal theorems)
+# 1. Pure Lean 4.36.0 choice-free formal proofs (12/12 theorems, [propext, Quot.sound])
 (cd papers/horizon_dynamics_meta_analysis/lean && lake build && ./.lake/build/bin/horizon-meta-lean)
 
-# 2. Zero-Crate Rust Edition 2024 (18/18 systems, 6/6 fault traps, DerSimonian-Laird & ANOVA)
+# 2. Zero-Crate Rust Ed. 2024 governing-equation & meta-analysis suite
 cargo test --release --manifest-path papers/horizon_dynamics_meta_analysis/rust/Cargo.toml
 cargo run --release --manifest-path papers/horizon_dynamics_meta_analysis/rust/Cargo.toml
 
-# 3. Freestanding C++20 <cfenv> outward-interval oracle
-g++ -std=c++20 -O3 -frounding-math -Wall -Wextra -Werror -Werror=deprecated \
+# 3. Dual-compiler Freestanding C++20 <cfenv> interval & 0-bit seam oracle
+g++ -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -Werror=deprecated -frounding-math \
   papers/horizon_dynamics_meta_analysis/cpp/fenv_oracle.cpp -o /tmp/p18_fenv && /tmp/p18_fenv
 ```

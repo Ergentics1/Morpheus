@@ -117,6 +117,12 @@ CANONICAL_PAPERS: List[Tuple[str, str, str, str]] = [
         "papers/navier_stokes_structure/paper/references.bib",
         "papers/navier_stokes_structure/arxiv/navier-stokes-structure-arxiv.tar.gz",
     ),
+    (
+        "Paper #18 (Horizon Dynamics Meta-Analysis & Governing-Equation Retrospective)",
+        "papers/horizon_dynamics_meta_analysis/paper/horizon_dynamics_meta_analysis.tex",
+        "papers/horizon_dynamics_meta_analysis/paper/references.bib",
+        "papers/horizon_dynamics_meta_analysis/arxiv/horizon-dynamics-meta-analysis-arxiv.tar.gz",
+    ),
 ]
 
 # Rule 5 frozen-baseline waiver map (Horizon Synthesis Piece II graduated in v1.10.0: 0 waivers remaining).
@@ -1523,7 +1529,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p15_g4.get("degree8_groups_total") == 50
         and p15_g4.get("canonical_papers_total") == 15
         and p15_g4.get("canonical_ams_latex_papers") == 12
-        and len(CANONICAL_PAPERS) == 14
+        and len(CANONICAL_PAPERS) == 15
         and p15_g4.get("total_logged_negatives") == 95
         and p15_r1.get("pass") is True
         and p15_r1.get("guards_passed") == 12
