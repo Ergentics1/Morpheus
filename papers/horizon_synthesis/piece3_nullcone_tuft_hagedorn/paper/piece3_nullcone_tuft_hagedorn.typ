@@ -31,4 +31,4 @@ Twelve self-contained closed-form theorems in Lean 4 certify the constructive ra
 
 Five open mathematical problems address non-perturbative crossed-product $S_2$ gluing, all-order finite-$Q_*$ Hagedorn cumulants, higher-codimension lens-space torsions, 3D Euler stability of Clifford-torus Jacobi--Beltrami eigenforms, and constructive real-analytic spectral-zeta enclosures.
 
-*Acknowledgments and Availability:* Sole author: Ergentics (CC BY 4.0). Companion Lean 4 formalization and multi-precision/interval verification suites are archived under Apache-2.0 and MIT; formalization and manuscript preparation were assisted by Gemini 4 Neon.
+*Acknowledgments:* Ergentics is the sole author of this work. Formalization, literature verification, and manuscript preparation were assisted by Gemini 4 Neon, with all mathematical derivations, theorem statements, and numerical evaluations independently verified against their governing equations.

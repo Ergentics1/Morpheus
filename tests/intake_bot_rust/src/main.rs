@@ -1125,6 +1125,15 @@ const APA_MANUSCRIPT_BANNED_JARGON: &[&str] = &[
     "Freestanding",
     "ofReduceBool",
     "sorryAx",
+    // Repository software / hosting license bleed (licenses belong on hosting form & GitHub SPDX headers, not inside .tex)
+    "Author and licensing",
+    "Creative Commons",
+    "CC BY",
+    "CC~BY",
+    "Apache License",
+    "MIT License",
+    "SPDX-License-Identifier",
+    "Hex 1.0",
 ];
 
 const APA_SERIES_LEAKS: &[&str] = &[
@@ -1822,6 +1831,11 @@ fn run_self_test() -> Result<String, String> {
                 && !check_full_document_jargon_firewall(
                     "\\node {Theorem G5 and 1,600-trial SplitMix64 RCT};\n",
                     "fig",
+                )
+                .is_empty()
+                && !check_full_document_jargon_firewall(
+                    "\\subsection*{Acknowledgments}\nAuthor and licensing: Creative Commons CC BY 4.0 and Apache License 2.0 and MIT License.\n",
+                    "t",
                 )
                 .is_empty()
                 && !check_bib_no_process_bleed(

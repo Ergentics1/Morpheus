@@ -395,7 +395,7 @@ Monte Carlo med / p95 [cm] & $11.48$ / $13.63$ & $N = 200$ ($200/200$ safe) & p9
 \section{Synthesis, Open Problems, and Closed-Form Formalization}\label{sec:verification}
 
 \subsection{Mathematical Synthesis and Five Open Problems}
-Across Sections~\ref{sec:bennu_g2}--\ref{sec:tag}, keeping the complete governing terms of extended-body weak-gravity mechanics---the equatorial $P_2(0) = -1/2$ sign in \eqref{eq:full_pot}, the shifting four-body barycenter in \eqref{eq:G2_I}, the fourth-order multipole tensor at $L_4$, the shifted radial equilibrium $F_x(x_{L_2,\mathrm{ext}}; L) = 0$ subject to $\nabla^2(\delta U) = 0$ at collinear $L_2$, the 42-ODE symplectic monodromy phase along $W^u$, and the chain-rule factor of $2$ in $dq/dz = -2a_{\mathrm{eff}} - 2kq$---resolves qualitative sign and factor errors that arise from point-mass or fixed-frame shortcuts. Table~\ref{tab:frontiers} formulates five open problems extending these analytical benchmarks to active 2026 binary-asteroid and cislunar missions.
+Across Sections~\ref{sec:bennu_g2}--\ref{sec:tag}, keeping the complete governing terms of extended-body weak-gravity mechanics---the equatorial $P_2(0) = -1/2$ sign in \eqref{eq:full_pot}, the shifting four-body barycenter in \eqref{eq:G2_I}, the fourth-order multipole tensor at $L_4$, the shifted radial equilibrium $F_x(x_{L_2,\mathrm{ext}}; L) = 0$ subject to $\nabla^2(\delta U) = 0$ at collinear $L_2$, the 42-ODE symplectic monodromy phase along $W^u$, and the chain-rule factor of $2$ in $dq/dz = -2a_{\mathrm{eff}} - 2kq$---resolves qualitative sign and factor errors that arise from point-mass or fixed-frame shortcuts. In each regime, the underlying algebraic invariance---Legendre harmonic reinforcement, parallel-axis inertia convexity, three-dimensional Laplace tracelessness, canonical Hamiltonian symplecticity, and differential-ring factorization---furnishes an exact closed-form benchmark against which higher-fidelity time-dependent perturbations can be quantitatively calibrated. Table~\ref{tab:frontiers} formulates five open problems extending these analytical benchmarks to active 2026 binary-asteroid and cislunar missions.
 
 \begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
 \caption{Five Open Problems in Small-Body Proximity Operations, Extended-Body CRTBP Manifolds, and Granular Contact}\label{tab:frontiers}
@@ -431,8 +431,8 @@ Section / Domain & Formalized Algebraic or Differential Structure & Universal Cl
 \end{tabular}
 \end{table}
 
-\subsection*{Acknowledgments and Availability}
-\textbf{Author and licensing:} Ergentics is the sole author of this manuscript (released under Creative Commons Attribution~4.0 International, CC~BY~4.0). The self-contained Lean~4 formalization and the accompanying numerical trajectory and outward-rounded interval verification suites are openly archived under the Apache License~2.0 and MIT License. Formalization engineering, literature verification, and manuscript preparation were assisted by Gemini~4 Neon, with all mathematical derivations, theorem statements, and numerical claims independently verified against their governing equations.
+\subsection*{Acknowledgments}
+Ergentics is the sole author of this work. Formalization, literature verification, and manuscript preparation were assisted by Gemini~4 Neon, with all mathematical derivations, theorem statements, and numerical evaluations independently verified against their governing equations.
 
 \bibliographystyle{apalike}
 \bibliography{references}

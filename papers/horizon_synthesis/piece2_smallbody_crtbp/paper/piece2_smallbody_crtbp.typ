@@ -32,4 +32,4 @@ Twelve self-contained closed-form theorems in Lean 4 certify the constructive ra
 
 Five open problems address post-DART full two-body tumbling at Didymos--Dimorphos, elastic winch-jam wave transients, bicircular four-body $W^u$ capture corridors, discrete-element boulder contact during TAG, and validated Taylor-model enclosures of the 42-ODE Halo monodromy matrix.
 
-*Acknowledgments and Availability:* Sole author: Ergentics (CC BY 4.0). Companion Lean 4 formalization and numerical/interval verification suites are archived under Apache-2.0 and MIT; formalization and manuscript preparation were assisted by Gemini 4 Neon.
+*Acknowledgments:* Ergentics is the sole author of this work. Formalization, literature verification, and manuscript preparation were assisted by Gemini 4 Neon, with all mathematical derivations, theorem statements, and numerical evaluations independently verified against their governing equations.

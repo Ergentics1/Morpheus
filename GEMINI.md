@@ -17,7 +17,7 @@ Canonical runtime instructions for **Gemini** agents (`Gemini 4 Neon` / `[G4N]`)
     SPDX-License-Identifier: Apache-2.0
     ```
     Existing legacy Code Model files retain their original dual `MIT OR Apache-2.0` licensing untouched unless explicitly migrated; frozen baselines and `cleanroom/` files remain strictly untouched (Rule 5).
-  - Manuscripts, figures, cleanroom intakes, and Data Model (`data/`, `paper/`, `arxiv/`, `cleanroom/`): **`CC BY 4.0`** ([`LICENSE-paper`](LICENSE-paper)).
+  - **Hexagon Math Hosting License (`Hex 1.0`) vs. Repository Files (`Zero License Bleed in .tex`):** Hexagon Math preprints are published under the platform's selectable **`Hex 1.0`** (Hexagon License 1.0) hosting license (`CC BY 4.0` in [`LICENSE-paper`](LICENSE-paper) governs repository-hosted docs/data). **NEVER hardcode software or hosting license strings (`CC BY 4.0`, `Apache License 2.0`, `MIT License`, `SPDX-License-Identifier`, `Hex 1.0`) inside `.tex` manuscripts (`I29`)** — hosting platforms attach selectable license metadata externally, and companion formalizations/verifiers carry their `Apache-2.0` SPDX headers on GitHub (linked via Hexagon Form Section `04 Formalization`).
 
 ---
 

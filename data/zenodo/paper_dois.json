@@ -83,7 +83,7 @@
       "paper_id": "Horizon Synthesis Piece II (WP 032 + WP 033)",
       "title": "Triaxial Small-Body Proximity Operations, Extended-Body CRTBP Invariant Manifolds, and Bennu Touch-and-Go Guidance",
       "author": "Ergentics",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "publication_date": "2026-12-20",
       "msc_2020": "Primary 70F07, 70F15; Secondary 37N05, 70K20, 70Q05",
       "keywords": [
@@ -113,7 +113,7 @@
       "paper_id": "Horizon Synthesis Piece III (WP 034 + WP 035)",
       "title": "Null-Cone Quantum Gravity, Hopf Spectral Zeta Determinants, and Hagedorn Nuclearity",
       "author": "Ergentics",
-      "version": "1.11.1",
+      "version": "1.12.1",
       "publication_date": "2026-12-20",
       "msc_2020": "Primary 83C45, 81T05; Secondary 11M35, 58J52, 82B26",
       "keywords": [
@@ -130,8 +130,8 @@
       "arxiv_tar_path": "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/arxiv/piece3-nullcone-tuft-hagedorn-arxiv.tar.gz",
       "hexagon_zip_name": "piece3-nullcone-tuft-hagedorn-hexagon.zip",
       "repo_subpath": "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn",
-      "hexagon_id": null,
-      "hexagon_url": null,
+      "hexagon_id": "hexagon:2612.04789",
+      "hexagon_url": "https://hexagonmath.org/2612.04789",
       "palomar_id": null,
       "palomar_url": null,
       "zenodo_concept_doi": null,

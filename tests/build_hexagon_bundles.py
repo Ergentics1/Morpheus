@@ -879,6 +879,19 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
             if not ok:
                 return False, f"{zname}: validation failed: {'; '.join(errs)}"
 
+            paper_root = pathlib.Path(tex_rel).parent.parent
+            form_url = ""
+            if str(paper_root) == ".":
+                if (ROOT / "formalization").is_dir():
+                    form_url = "https://github.com/Ergentics1/Morpheus/tree/main/formalization"
+                elif (ROOT / "lean").is_dir():
+                    form_url = "https://github.com/Ergentics1/Morpheus/tree/main/lean"
+            else:
+                if (ROOT / paper_root / "formalization").is_dir():
+                    form_url = f"https://github.com/Ergentics1/Morpheus/tree/main/{paper_root.as_posix()}/formalization"
+                elif (ROOT / paper_root / "lean").is_dir():
+                    form_url = f"https://github.com/Ergentics1/Morpheus/tree/main/{paper_root.as_posix()}/lean"
+
             title_clean = tex_prose_to_hexagon_mathjax(m_title.group(1))
             title_words = len(title_clean.split())
             lines.append(f"=== HEXAGON MATH SUBMISSION CARD: {label} ===")
@@ -893,6 +906,13 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
             lines.append("[AUTHORS]")
             lines.append("Ergentics")
             lines.append("")
+            lines.append("[HOSTING LICENSE (SELECT ON HEXAGON)]")
+            lines.append("Hex 1.0 (Hexagon License 1.0 — selected on platform; zero license text hardcoded in .tex)")
+            lines.append("")
+            if form_url:
+                lines.append("[04 FORMALIZATION (OPTIONAL ALLOWLISTED LINK)]")
+                lines.append(form_url)
+                lines.append("")
             lines.append("[SUBJECTS & CLASSIFICATION]")
             if m_msc:
                 lines.append(f"MSC 2020  : {m_msc.group(1).strip()}")
@@ -906,11 +926,10 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
             lines.append(
                 "Sole human author: Ergentics. Research synthesis, multi-plane computational/formal "
                 "verification, and manuscript preparation were assisted by Gemini 4 Neon ([G4N]) under "
-                "the open-source Morpheus verification workflow (https://github.com/Ergentics1/Morpheus). "
-                "All numerical results, outward-rounded hardware interval enclosures, and formal Lean 4 "
-                "proofs are independently reproduced from first principles (zero cached assertions, "
-                "zero sorryAx, literal #print axioms disclosed in the manuscript). "
-                "Code: MIT OR Apache-2.0; Manuscript & Data: CC BY 4.0."
+                "the Morpheus verification workflow (https://github.com/Ergentics1/Morpheus). "
+                "All numerical evaluations, outward-rounded interval enclosures, and formal Lean 4 "
+                "proofs are independently reproduced from first principles against the governing equations "
+                "(zero cached assertions, zero sorryAx, literal #print axioms disclosed in the manuscript)."
             )
             lines.append("")
             lines.append("[PRE-SUBMIT CHECKLIST]")
