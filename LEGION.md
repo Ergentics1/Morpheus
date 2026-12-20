@@ -31,7 +31,7 @@ Unlike single-language guard scripts, Morpheus distributes independent enforceme
 | **Freestanding C++20** (`S4_CPP`) | [`tests/safety_cpp/`](tests/safety_cpp/), [`tests/integrity_cpp/`](tests/integrity_cpp/), [`tests/proof_soundness_cpp/`](tests/proof_soundness_cpp/) | Zero heap, zero raw pointers (`28` zero-ptr + `8` quarantined), `g++` = `clang++` = live `ASan+UBSan`, `0` banned ELF64 symbols |
 | **Lean 4.36.0** (`S2_LEAN`) | [`tests/safety_lean/`](tests/safety_lean/), [`tests/palomar_bot_lean/`](tests/palomar_bot_lean/) (`28` projects, `150` `.lean` files) | `-DwarningAsError=true -DautoImplicit=false`, zero `sorryAx`/`Lean.ofReduceBool`/`IO.Process`/`#eval`, 3-kernel `lake comparator` inside `bwrap` |
 | **Pure Swift 6.4** (`S5_SWIFT`) | `swiftpp/` (`16` pure Swift + `4` quarantined ABI files) | `-warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety` (`SE-0458`) |
-| **Pure Java 21** (`S6_JAVA`) | `tests/ramanujan_java/` (`3` files) | `javac --release 21 -Xlint:all -Werror`, zero `Unsafe`/JNI/FFI |
+| **Pure Java 21** (`S6_JAVA`) | [`tests/ramanujan_bot_java/`](tests/ramanujan_bot_java/) (`3` files) | `javac --release 21 -Xlint:all -Werror`, zero `Unsafe`/JNI/FFI |
 | **Python 3.12+ & Shell** (`S3_PYTHON`, `S7_SHELL`) | [`tests/unsafe_audit.py`](tests/unsafe_audit.py) (`42` maintained `.py`, `0` `.sh` files) | `python3 -W error`, AST import/call ban, `set -euo pipefail + bash -n`, tokenized recursive-`rm` home/root target guard |
 
 ---
