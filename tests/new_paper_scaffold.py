@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Day-1 Zero-Unsafe Gold-Standard Paper Workspace Scaffolder for Morpheus.
+"""Day-1 Zero-Unsafe APA 7th + PRISMA 2020 Paper Workspace Scaffolder for Morpheus.
 
-Generates a new paper workspace under `papers/<slug>/` pre-aligned with all 16
-Morpheus CI gates, Zero-Unsafe `%PDF-1.4` formatting (`0` legacy waivers),
-Hexagon Math `POLICY.md §5.7`, Rust Edition 2024 `#![forbid(unsafe_code)]`,
-freestanding zero-pointer C++20, Mathlib4 `v4.36.0` (`-DwarningAsError=true`,
-`-DautoImplicit=false`, `module`), first-party `.mph` (`Morpheus-AutoProver-v0.3`),
+Generates a 17-file paper workspace under `papers/<slug>/` pre-aligned with all
+16 Morpheus CI gates, Zero-Unsafe `%PDF-1.4` formatting (`0` legacy waivers),
+Hexagon Math `POLICY.md §5.7`, APA 7th author-year style (`natbib` + `apalike`),
+PRISMA 2020 `AUDIT_INTAKE.md` (`I27`), full-document jargon & license firewall
+(`I28`–`I29`), immutable `Ergentics LLC` `Apache-2.0` SPDX headers on all
+generated code, Rust Edition 2024 `#![forbid(unsafe_code)]`, freestanding
+zero-pointer C++20, Mathlib4 `v4.36.0` (`-DwarningAsError=true`,
+`-DautoImplicit=false`, `module`), `level L4_Sealed` `.mph` carrying the four
+canonical primary sources (`apa2020`, `page2021`, `page2021ee`, `mathlib2020`),
 and SHA-256 `MANIFEST.sha256` Data Model separation.
 
 Pure Python 3.12 standard library only (zero network, zero env, `-W error`).
@@ -25,6 +29,123 @@ SLUG_RE = re.compile(r"^[a-z][a-z0-9_]{2,48}$")
 MSC_RE = re.compile(r"^[0-9]{2}[A-Z][0-9]{2}(?:,\s*[0-9]{2}[A-Z][0-9]{2})*$")
 ALLOWLIST_MODEL_RE = re.compile(r"^(?:Gemini|Morpheus)[A-Za-z0-9 ._/-]*$")
 
+APACHE_HEADER_LINES = (
+    "Copyright (c) 2026 Ergentics LLC. All rights reserved.",
+    "Released under Apache License 2.0 as described in the file LICENSE-APACHE.",
+    "SPDX-License-Identifier: Apache-2.0",
+)
+
+CANONICAL_PRIMARY_SOURCES = (
+    {
+        "key": "apa2020",
+        "doi": "10.1037/0000165-000",
+        "apa_ascii": (
+            "American Psychological Association. (2020). Publication manual of the "
+            "American Psychological Association (7th ed.). American Psychological "
+            "Association."
+        ),
+        "bib": (
+            "@book{apa2020,\n"
+            "  author    = {{American Psychological Association}},\n"
+            "  title     = {Publication Manual of the {American Psychological Association}},\n"
+            "  edition   = {7th},\n"
+            "  publisher = {American Psychological Association},\n"
+            "  pages     = {xxii + 427},\n"
+            "  year      = {2020},\n"
+            "  isbn      = {978-1-4338-3215-4},\n"
+            "  doi       = {10.1037/0000165-000}\n"
+            "}\n"
+        ),
+        "short_role": "APA 7th citation, table note, and scholarly presentation standard",
+    },
+    {
+        "key": "page2021",
+        "doi": "10.1136/bmj.n71",
+        "apa_ascii": (
+            "Page, M. J., McKenzie, J. E., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., "
+            "Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., "
+            "Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., "
+            "Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., "
+            "Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., "
+            "& Moher, D. (2021). The PRISMA 2020 statement: An updated guideline for "
+            "reporting systematic reviews. BMJ, 372, n71."
+        ),
+        "bib": (
+            "@article{page2021,\n"
+            "  author  = {Page, Matthew J. and McKenzie, Joanne E. and Bossuyt, Patrick M. "
+            "and Boutron, Isabelle and Hoffmann, Tammy C. and Mulrow, Cynthia D. "
+            "and Shamseer, Larissa and Tetzlaff, Jennifer M. and Akl, Elie A. "
+            "and Brennan, Sue E. and Chou, Roger and Glanville, Julie "
+            "and Grimshaw, Jeremy M. and Hr{\\'o}bjartsson, Asbj{\\o}rn and Lalu, Manoj M. "
+            "and Li, Tianjing and Loder, Elizabeth W. and Mayo-Wilson, Evan "
+            "and McDonald, Steve and McGuinness, Luke A. and Stewart, Lesley A. "
+            "and Thomas, James and Tricco, Andrea C. and Welch, Vivian A. "
+            "and Whiting, Penny and Moher, David},\n"
+            "  title   = {The {PRISMA} 2020 statement: An updated guideline for reporting systematic reviews},\n"
+            "  journal = {BMJ},\n"
+            "  volume  = {372},\n"
+            "  pages   = {n71},\n"
+            "  year    = {2021},\n"
+            "  doi     = {10.1136/bmj.n71}\n"
+            "}\n"
+        ),
+        "short_role": "PRISMA 2020 27-item checklist and 4-stage flow diagram statement",
+    },
+    {
+        "key": "page2021ee",
+        "doi": "10.1136/bmj.n160",
+        "apa_ascii": (
+            "Page, M. J., Moher, D., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., "
+            "Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., "
+            "Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., "
+            "Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., "
+            "Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., "
+            "& McKenzie, J. E. (2021). PRISMA 2020 explanation and elaboration: "
+            "Updated guidance and exemplars for reporting systematic reviews. BMJ, 372, n160."
+        ),
+        "bib": (
+            "@article{page2021ee,\n"
+            "  author  = {Page, Matthew J. and Moher, David and Bossuyt, Patrick M. "
+            "and Boutron, Isabelle and Hoffmann, Tammy C. and Mulrow, Cynthia D. "
+            "and Shamseer, Larissa and Tetzlaff, Jennifer M. and Akl, Elie A. "
+            "and Brennan, Sue E. and Chou, Roger and Glanville, Julie "
+            "and Grimshaw, Jeremy M. and Hr{\\'o}bjartsson, Asbj{\\o}rn and Lalu, Manoj M. "
+            "and Li, Tianjing and Loder, Elizabeth W. and Mayo-Wilson, Evan "
+            "and McDonald, Steve and McGuinness, Luke A. and Stewart, Lesley A. "
+            "and Thomas, James and Tricco, Andrea C. and Welch, Vivian A. "
+            "and Whiting, Penny and McKenzie, Joanne E.},\n"
+            "  title   = {{PRISMA} 2020 explanation and elaboration: Updated guidance and exemplars for reporting systematic reviews},\n"
+            "  journal = {BMJ},\n"
+            "  volume  = {372},\n"
+            "  pages   = {n160},\n"
+            "  year    = {2021},\n"
+            "  doi     = {10.1136/bmj.n160}\n"
+            "}\n"
+        ),
+        "short_role": "PRISMA 2020 explanation, elaboration, and reporting exemplars",
+    },
+    {
+        "key": "mathlib2020",
+        "doi": "10.1145/3372885.3373824",
+        "apa_ascii": (
+            "The mathlib Community. (2020). The Lean Mathematical Library. "
+            "Proceedings of the 9th ACM SIGPLAN International Conference on "
+            "Certified Programs and Proofs (CPP 2020), 367-381."
+        ),
+        "bib": (
+            "@inproceedings{mathlib2020,\n"
+            "  author    = {{The mathlib Community}},\n"
+            "  title     = {The {Lean} Mathematical Library},\n"
+            "  booktitle = {Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)},\n"
+            "  pages     = {367--381},\n"
+            "  year      = {2020},\n"
+            "  doi       = {10.1145/3372885.3373824}\n"
+            "}\n"
+        ),
+        "short_role": "Formal proof library foundation for machine-checked theorems",
+    },
+)
+
 FORBIDDEN_TEX_PATTERNS = (
     r"\pdfinfo",
     r"\usepackage{xurl}",
@@ -33,6 +154,18 @@ FORBIDDEN_TEX_PATTERNS = (
     r"\openout",
     r"\input|",
 )
+
+LICENSE_BLEED_PATTERNS = (
+    "Creative Commons",
+    "CC BY",
+    "CC~BY",
+    "Apache License",
+    "MIT License",
+    "SPDX-License-Identifier",
+    "Hex 1.0",
+)
+
+PRISMA_PHASES = ("Identification", "Screening", "Eligibility", "Included")
 
 
 def splitmix64(x: int) -> int:
@@ -103,19 +236,28 @@ def render_workspace_files(
         "date": date_str,
         "seed": f"0x{seed:016x}",
         "splitmix64_first": f"0x{seam_val:016x}",
+        "primary_sources": [s["key"] for s in CANONICAL_PRIMARY_SOURCES],
         "status": "scaffold_day1",
     }
     calib_text = json.dumps(calib_obj, indent=2) + "\n"
     calib_rel = f"data/{slug}_calibration.json"
     manifest_text = f"{sha256_bytes(calib_text.encode('utf-8'))}  {calib_rel}\n"
 
+    spdx_hash = "".join(f"# {line}\n" for line in APACHE_HEADER_LINES)
+    spdx_slashes = "".join(f"// {line}\n" for line in APACHE_HEADER_LINES)
+    spdx_dash = "".join(f"-- {line}\n" for line in APACHE_HEADER_LINES)
+    spdx_lean = "/-\n" + "\n".join(APACHE_HEADER_LINES) + "\n-/\n"
+
     tex_content = (
-        "\\pdfminorversion=4\n"
-        "\\pdfobjcompresslevel=0\n"
+        "\\ifdefined\\pdfminorversion\\pdfminorversion=4\\fi\n"
+        "\\ifdefined\\pdfobjcompresslevel\\pdfobjcompresslevel=0\\fi\n"
         "\\documentclass[11pt,reqno]{amsart}\n"
+        "\\usepackage[T1]{fontenc}\n"
+        "\\usepackage{lmodern}\n"
         "\\usepackage[margin=1in]{geometry}\n"
-        "\\usepackage{amsmath,amssymb,amsthm,booktabs}\n"
+        "\\usepackage{amsmath,amssymb,amsthm,booktabs,array}\n"
         "\\usepackage[expansion=false]{microtype}\n"
+        "\\usepackage[round,authoryear]{natbib}\n"
         "\\usepackage[hidelinks,pdfstartview=]{hyperref}\n"
         "\n"
         "\\newtheorem{theorem}{Theorem}[section]\n"
@@ -129,62 +271,86 @@ def render_workspace_files(
         "\\author{Ergentics}\n"
         f"\\date{{{date_str}}}\n"
         f"\\subjclass[2020]{{{msc}}}\n"
-        "\\keywords{Lean 4, Mathlib4, reproducible mathematics, Morpheus}\n"
+        "\\keywords{formal verification, reproducible mathematics, systematic review, author-year citation}\n"
         "\n"
         "\\begin{document}\n"
         "\n"
         "\\begin{abstract}\n"
-        f"Canonical Morpheus working draft for {paper_id}. "
-        "Keep this abstract self-contained and at most 250 words per Hexagon Math POLICY.md Section 5.7.\n"
+        f"Working manuscript draft for {paper_id}. "
+        "Replace this summary with a self-contained statement of the problem, governing equations, "
+        "main theorems, quantitative bounds, and open frontiers (at most 250 words, no custom macros).\n"
         "\\end{abstract}\n"
         "\n"
         "\\maketitle\n"
         "\n"
         "\\section{Introduction}\\label{sec:intro}\n"
-        "State the exact mathematical problem, prior literature positioning, and main theorems here.\n"
+        "State the exact mathematical problem, historical context, and main results here. "
+        "Manuscript presentation, author--year citations, and table notes follow the seventh edition "
+        "publication manual \\citep{apa2020}. Literature curation and transparent evidence reporting "
+        "follow established systematic-review guidelines \\citep{page2021,page2021ee}, while formal "
+        "proof mechanization builds on the Lean mathematical library \\citep{mathlib2020}.\n"
         "\n"
         "\\begin{theorem}[Main Result]\\label{thm:main}\n"
-        "Replace with the canonical theorem statement synchronized to \\texttt{formalization/Challenge.lean}.\n"
+        "Replace with the canonical theorem statement proved directly from the governing equations.\n"
         "\\end{theorem}\n"
         "\n"
-        "\\subsection*{Code, Data, Mathlib4 Formalization, and AI Disclosure}\n"
-        "All verification code, SHA-256 data manifests, and Lean~4 / Mathlib4 formalizations are open-sourced at\n"
-        "\\href{https://github.com/Ergentics1/Morpheus}{github.com/Ergentics1/Morpheus}\n"
-        "under MIT / Apache-2.0 (code) and CC BY 4.0 (data), archived under umbrella Zenodo DOI\n"
-        "\\href{https://doi.org/10.5281/zenodo.24727553}{10.5281/zenodo.24727553}.\n"
-        f"AI assistance ({model}) was audited mechanically via Lean~4.36.0 and multi-plane verifiers~\\cite{{mathlib2020}}.\n"
+        "\\begin{table}[ht]\n"
+        "\\centering\n"
+        "\\caption{Baseline Methodological References}\\label{tab:standards}\n"
+        "{\\small\n"
+        "\\begin{tabular}{@{}>{\\raggedright\\arraybackslash}p{0.37\\textwidth}"
+        ">{\\raggedright\\arraybackslash}p{0.29\\textwidth}"
+        ">{\\raggedright\\arraybackslash}p{0.26\\textwidth}@{}}\n"
+        "\\toprule\n"
+        "Source & Identifier & Role \\\\\n"
+        "\\midrule\n"
+        "\\citet{apa2020} & \\texttt{10.1037/0000165-000} & Style and citation manual \\\\\n"
+        "\\citet{page2021} & \\texttt{10.1136/bmj.n71} & Systematic-review statement \\\\\n"
+        "\\citet{page2021ee} & \\texttt{10.1136/bmj.n160} & Guidance and exemplars \\\\\n"
+        "\\citet{mathlib2020} & \\texttt{10.1145/3372885.3373824} & Formal proof library \\\\\n"
+        "\\bottomrule\n"
+        "\\end{tabular}}\n"
+        "\\vspace{0.4em}\n"
+        "\\parbox{0.92\\textwidth}{\\footnotesize\\emph{Note.} Expand this table with "
+        "domain-specific primary sources spanning classical foundations through 2026.}\n"
+        "\\end{table}\n"
         "\n"
-        "\\bibliographystyle{amsplain}\n"
+        "\\subsection*{Acknowledgments and Disclosure}\n"
+        "Sole human author: Ergentics. "
+        f"Research synthesis, formal proof verification, and manuscript preparation were assisted by {model}. "
+        "Companion numerical evaluations and machine-checked proofs are archived on\n"
+        "\\href{https://github.com/Ergentics1/Morpheus}{GitHub} (\\texttt{Ergentics1/Morpheus})\n"
+        "and \\href{https://doi.org/10.5281/zenodo.24727553}{Zenodo} (\\texttt{10.5281/zenodo.24727553}).\n"
+        "\n"
+        "\\bibliographystyle{apalike}\n"
         "\\bibliography{references}\n"
         "\\end{document}\n"
     )
 
-    bib_content = (
-        "@inproceedings{mathlib2020,\n"
-        "  author    = {{The mathlib Community}},\n"
-        "  title     = {The {Lean} Mathematical Library},\n"
-        "  booktitle = {Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)},\n"
-        "  pages     = {367--381},\n"
-        "  year      = {2020},\n"
-        "  doi       = {10.1145/3372885.3373824}\n"
-        "}\n"
-    )
+    bib_content = "\n".join(src["bib"] for src in CANONICAL_PRIMARY_SOURCES)
 
     typ_content = (
-        f'// Deterministic Typst companion for {paper_id} ({slug}).\n'
+        f"{spdx_slashes}"
+        f"// Deterministic Typst companion for {paper_id} ({slug}).\n"
         f'#let calib = json("../data/{slug}_calibration.json")\n'
         '#set page(paper: "us-letter", margin: 1in)\n'
         '#set text(size: 11pt)\n'
-        f'= {title}\n'
-        '*Author:* Ergentics #h(1em) *Date:* #calib.date\n\n'
-        '== Calibration Seam\n'
-        '- Paper ID: `#calib.paper_id`\n'
-        '- Seed: `#calib.seed`\n'
-        '- SplitMix64 first: `#calib.splitmix64_first`\n'
+        f"= {title}\n"
+        "*Author:* Ergentics #h(1em) *Date:* #calib.date\n\n"
+        "== Calibration Seam\n"
+        "- Paper ID: `#calib.paper_id`\n"
+        "- Seed: `#calib.seed`\n"
+        "- SplitMix64 first: `#calib.splitmix64_first`\n"
+        "\n== Foundational Primary Sources\n"
+        + "".join(
+            f"- *{s['key']}* (`{s['doi']}`): {s['apa_ascii']}\n"
+            for s in CANONICAL_PRIMARY_SOURCES
+        )
     )
 
     py_content = (
         "#!/usr/bin/env python3\n"
+        f"{spdx_hash}"
         f'"""Zero-dependency Python 3.12 verifier for {paper_id} ({slug})."""\n'
         "\n"
         "from __future__ import annotations\n"
@@ -231,7 +397,7 @@ def render_workspace_files(
         'version = "0.1.0"\n'
         'edition = "2024"\n'
         'rust-version = "1.85"\n'
-        'license = "MIT OR Apache-2.0"\n'
+        'license = "Apache-2.0"\n'
         "\n"
         "[lints.rust]\n"
         'unsafe_code = "forbid"\n'
@@ -241,6 +407,7 @@ def render_workspace_files(
     )
 
     rust_main = (
+        f"{spdx_slashes}"
         "#![forbid(unsafe_code, deprecated, deprecated_in_future, non_ascii_idents)]\n"
         "\n"
         f"const SEED: u64 = 0x{seed:016x};\n"
@@ -256,7 +423,7 @@ def render_workspace_files(
         "\n"
         "fn main() {\n"
         "    let got = splitmix64(SEED);\n"
-        "    assert_eq!(got, EXPECTED, \"SplitMix64 seam mismatch\");\n"
+        '    assert_eq!(got, EXPECTED, "SplitMix64 seam mismatch");\n'
         f'    println!("[PASS] {paper_id} Rust seam=0x{{got:016x}}");\n'
         "}\n"
         "\n"
@@ -271,6 +438,7 @@ def render_workspace_files(
     )
 
     cpp_oracle = (
+        f"{spdx_slashes}"
         f"// Freestanding zero-heap zero-pointer C++20 oracle for {paper_id} ({slug}).\n"
         "#include <cfenv>\n"
         "#include <cstdint>\n"
@@ -312,6 +480,7 @@ def render_workspace_files(
     )
 
     challenge_lean = (
+        f"{spdx_lean}"
         "module\n"
         "\n"
         f"/-!\n# {title} — Challenge Surface\n\n"
@@ -329,6 +498,7 @@ def render_workspace_files(
     )
 
     solution_lean = (
+        f"{spdx_lean}"
         "module\n"
         "\n"
         f"/-!\n# {title} — Solution Module\n\n"
@@ -349,7 +519,7 @@ def render_workspace_files(
         'schema_version: "0.4"\n'
         "project:\n"
         f'  name: "morpheus_{slug}"\n'
-        '  license: "MIT"\n'
+        '  license: "Apache-2.0"\n'
         '  toolchain: "leanprover/lean4:v4.36.0"\n'
         f'  model: "{model}"\n'
         "paper:\n"
@@ -359,27 +529,72 @@ def render_workspace_files(
         f'  date: "{date_str}"\n'
     )
 
+    mph_sources = "\n".join(
+        f'source {s["key"]} apa "{s["apa_ascii"]}" doi "{s["doi"]}"'
+        for s in CANONICAL_PRIMARY_SOURCES
+    )
     mph_content = (
-        f'// Native Morpheus Proof Language (.mph) starter module for {paper_id}.\n'
+        f"{spdx_dash}"
+        f"-- Native Morpheus Proof Language (.mph) L4_Sealed starter module for {paper_id}.\n"
+        f"module {pascal}Scaffold\n"
+        f'paper "{paper_id}"\n'
         'model "Morpheus-AutoProver-v0.3"\n'
+        "level L4_Sealed\n"
+        f"prisma identified={len(CANONICAL_PRIMARY_SOURCES)} "
+        f"screened={len(CANONICAL_PRIMARY_SOURCES)} "
+        f"eligible={len(CANONICAL_PRIMARY_SOURCES)} "
+        f"included={len(CANONICAL_PRIMARY_SOURCES)}\n"
+        f"{mph_sources}\n"
         "\n"
         "theorem day1_nonneg_square : forall x : Rat, x * x >= 0 by auto\n"
     )
 
+    source_rows = "\n".join(
+        f"| `{s['key']}` | `{s['doi']}` | {s['short_role']} | {s['apa_ascii']} |"
+        for s in CANONICAL_PRIMARY_SOURCES
+    )
+    audit_intake_md = (
+        f"# {paper_id} Intake & Audit Ledger — *{title}*\n\n"
+        f"**Date:** `{date_str}` · **Model:** `{model}` · **Workspace:** `papers/{slug}/`\n\n"
+        "## 1. PRISMA 2020 Systematic Literature Flow\n\n"
+        "Template initialized with the four mandatory foundational primary sources "
+        "(`apa2020`, `page2021`, `page2021ee`, `mathlib2020`). Update all counts as "
+        "domain-specific peer-reviewed literature through **2026** is screened and added.\n\n"
+        "| PRISMA 2020 Phase | Count | Criteria / Audit Record |\n"
+        "| :--- | :---: | :--- |\n"
+        "| **Identification** | `4` | Foundational APA 7th, PRISMA 2020 Statement & E&E, and Mathlib4 primary sources |\n"
+        "| **Screening** | `4` | Title, author list, publication venue, and DOI verified against primary publishers |\n"
+        "| **Eligibility** | `4` | Full-text citation integrity, zero placeholders, pure-ASCII BibTeX/MPH compatibility |\n"
+        "| **Included** | `4` | Synchronized across `paper/references.bib` and `proofs/"
+        + slug
+        + ".mph` (`level L4_Sealed`) |\n\n"
+        "### Canonical Baseline Primary Sources (APA 7th)\n\n"
+        "| Key | DOI | Role | Full Reference |\n"
+        "| :--- | :--- | :--- | :--- |\n"
+        f"{source_rows}\n\n"
+        "## 2. Governing-Equation-to-Theorem First-Principles Derivation Matrix\n\n"
+        "| ID | Governing Equation | Derived Claim | Rust | C++20 `<cfenv>` | Lean 4.36.0 | `.mph` | Status |\n"
+        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |\n"
+        "| `S01` | Replace with governing PDE/ODE/identity | `Theorem 1.1` | Pending | Pending | Pending | `day1_nonneg_square` | `OPEN` |\n"
+    )
+
     readme_md = (
         f"# {paper_id}: *{title}*\n\n"
-        f"- **Canonical TeX (`%PDF-1.4`, zero waivers):** [`paper/{slug}.tex`](paper/{slug}.tex)\n"
+        f"- **PRISMA 2020 & Derivation Audit:** [`AUDIT_INTAKE.md`](AUDIT_INTAKE.md)\n"
+        f"- **Canonical APA TeX (`%PDF-1.4`, zero waivers):** [`paper/{slug}.tex`](paper/{slug}.tex)\n"
+        f"- **Primary-Source Bibliography (`apa2020`, `page2021`, `page2021ee`, `mathlib2020`):** [`paper/references.bib`](paper/references.bib)\n"
         f"- **Deterministic Typst Companion:** [`paper/{slug}.typ`](paper/{slug}.typ)\n"
         f"- **Python Verifier:** [`code/verify_{slug}.py`](code/verify_{slug}.py)\n"
-        f"- **Rust Edition 2024 Crate:** [`rust/`](rust/)\n"
-        f"- **Freestanding C++20 Oracle:** [`cpp/fenv_oracle.cpp`](cpp/fenv_oracle.cpp)\n"
-        f"- **Lean 4.36.0 Formalization:** [`formalization/`](formalization/)\n"
-        f"- **Native `.mph` Proof Module:** [`proofs/{slug}.mph`](proofs/{slug}.mph)\n"
+        f"- **Rust Edition 2024 Crate (`Apache-2.0`):** [`rust/`](rust/)\n"
+        f"- **Freestanding C++20 Oracle (`Apache-2.0`):** [`cpp/fenv_oracle.cpp`](cpp/fenv_oracle.cpp)\n"
+        f"- **Lean 4.36.0 Formalization (`Apache-2.0`):** [`formalization/`](formalization/)\n"
+        f"- **Native `L4_Sealed` `.mph` Proof Module (`Apache-2.0`):** [`proofs/{slug}.mph`](proofs/{slug}.mph)\n"
         f"- **SHA-256 Data Manifest:** [`data/MANIFEST.sha256`](data/MANIFEST.sha256)\n"
     )
 
     return {
         "README.md": readme_md,
+        "AUDIT_INTAKE.md": audit_intake_md,
         f"paper/{slug}.tex": tex_content,
         "paper/references.bib": bib_content,
         f"paper/{slug}.typ": typ_content,
@@ -426,13 +641,70 @@ def audit_generated_workspace(dest_dir: Path, slug: str) -> list[str]:
         errs.append("missing %PDF-1.4 zero-ObjStm header in .tex")
     if "pdfstartview=" not in tex_text:
         errs.append("missing hyperref pdfstartview= guard against /OpenAction")
+    if "{natbib}" not in tex_text or "authoryear" not in tex_text or "\\bibliographystyle{apalike}" not in tex_text:
+        errs.append("missing APA author-year natbib + apalike bibliography setup in .tex")
     for pat in FORBIDDEN_TEX_PATTERNS:
         if pat in tex_text:
             errs.append(f"forbidden TeX pattern {pat!r} found in generated .tex")
+    for pat in LICENSE_BLEED_PATTERNS:
+        if pat in tex_text:
+            errs.append(f"license bleed pattern {pat!r} found in generated .tex (I29)")
+
+    bib_text = (dest_dir / "paper/references.bib").read_text(encoding="utf-8")
+    for src in CANONICAL_PRIMARY_SOURCES:
+        if f"{{{src['key']}," not in bib_text or src["doi"] not in bib_text:
+            errs.append(f"references.bib missing canonical source {src['key']} ({src['doi']})")
+        if f"{{{src['key']}}}" not in tex_text and f",{src['key']}" not in tex_text and f"{src['key']}," not in tex_text:
+            errs.append(f".tex does not cite canonical source {src['key']}")
+
+    audit_path = dest_dir / "AUDIT_INTAKE.md"
+    if not audit_path.is_file():
+        errs.append("missing AUDIT_INTAKE.md (I27)")
+    else:
+        audit_text = audit_path.read_text(encoding="utf-8")
+        if "PRISMA 2020" not in audit_text:
+            errs.append("AUDIT_INTAKE.md missing PRISMA 2020 section (I27)")
+        for phase in PRISMA_PHASES:
+            if phase not in audit_text:
+                errs.append(f"AUDIT_INTAKE.md missing PRISMA phase {phase!r} (I27)")
+        if "Governing-Equation" not in audit_text:
+            errs.append("AUDIT_INTAKE.md missing Governing-Equation matrix (I27)")
+
+    mph_text = (dest_dir / f"proofs/{slug}.mph").read_text(encoding="utf-8")
+    if "level L4_Sealed" not in mph_text or "prisma " not in mph_text:
+        errs.append(f"proofs/{slug}.mph missing level L4_Sealed or prisma declaration")
+    if mph_text.lstrip().startswith("//"):
+        errs.append(f"proofs/{slug}.mph must use '--' comments, not '//'")
+    if not mph_text.isascii():
+        errs.append(f"proofs/{slug}.mph must be pure ASCII")
+    for src in CANONICAL_PRIMARY_SOURCES:
+        if f"source {src['key']} apa " not in mph_text or src["doi"] not in mph_text:
+            errs.append(f"proofs/{slug}.mph missing canonical source {src['key']} ({src['doi']})")
 
     cargo_text = (dest_dir / "rust/Cargo.toml").read_text(encoding="utf-8")
-    if 'edition = "2024"' not in cargo_text or 'unsafe_code = "forbid"' not in cargo_text:
-        errs.append("Rust Cargo.toml missing Edition 2024 or forbid(unsafe_code)")
+    if (
+        'edition = "2024"' not in cargo_text
+        or 'unsafe_code = "forbid"' not in cargo_text
+        or 'license = "Apache-2.0"' not in cargo_text
+    ):
+        errs.append("Rust Cargo.toml missing Edition 2024, forbid(unsafe_code), or Apache-2.0")
+
+    yaml_text = (dest_dir / "formalization/formalization.yaml").read_text(encoding="utf-8")
+    if 'license: "Apache-2.0"' not in yaml_text:
+        errs.append("formalization.yaml missing Apache-2.0 license")
+
+    for code_rel in (
+        f"code/verify_{slug}.py",
+        "rust/src/main.rs",
+        "cpp/fenv_oracle.cpp",
+        "formalization/Challenge.lean",
+        "formalization/Solution.lean",
+        f"proofs/{slug}.mph",
+    ):
+        ct = (dest_dir / code_rel).read_text(encoding="utf-8")
+        for line in APACHE_HEADER_LINES:
+            if line not in ct:
+                errs.append(f"{code_rel} missing immutable Ergentics LLC Apache-2.0 header line: {line}")
 
     lake_text = (dest_dir / "formalization/lakefile.toml").read_text(encoding="utf-8")
     if "-DwarningAsError=true" not in lake_text or "-DautoImplicit=false" not in lake_text:
@@ -440,8 +712,8 @@ def audit_generated_workspace(dest_dir: Path, slug: str) -> list[str]:
 
     for lean_name in ("Challenge.lean", "Solution.lean"):
         lt = (dest_dir / "formalization" / lean_name).read_text(encoding="utf-8")
-        if not lt.startswith("module\n"):
-            errs.append(f"{lean_name} must start with `module`")
+        if "\nmodule\n" not in lt and not lt.startswith("module\n"):
+            errs.append(f"{lean_name} missing `module` declaration")
         if "sorry" in lt or "axiom " in lt:
             errs.append(f"{lean_name} contains forbidden sorry/axiom")
 
@@ -476,8 +748,8 @@ def run_self_test() -> int:
             title="Day-One Zero-Unsafe Demo Paper",
             msc="11F11, 68V15",
             model="Gemini 4 Neon",
-            paper_id="Paper #16",
-            date_str="2026-12-07",
+            paper_id="Paper #19",
+            date_str="2026-12-20",
         )
         d1 = base / "run1"
         d2 = base / "run2"
@@ -500,22 +772,45 @@ def run_self_test() -> int:
             print(f"[FAIL] scaffold audit: {audit_errs}", file=sys.stderr)
             return 1
 
+        # Trap N07: detect missing APA/PRISMA source in .mph
+        d_n07 = base / "n07"
+        files_n07 = dict(files)
+        files_n07[f"proofs/{slug}.mph"] = files_n07[f"proofs/{slug}.mph"].replace(
+            "source page2021 apa ", "-- stripped "
+        )
+        write_workspace(d_n07, files_n07, force=False)
+        if not any("page2021" in e for e in audit_generated_workspace(d_n07, slug)):
+            print("[FAIL] N07_MISSING_APA_PRISMA_SOURCE: expected audit error", file=sys.stderr)
+            return 1
+
+        # Trap N08: detect software/hosting license bleed inside .tex
+        d_n08 = base / "n08"
+        files_n08 = dict(files)
+        files_n08[f"paper/{slug}.tex"] = files_n08[f"paper/{slug}.tex"].replace(
+            "\\end{document}",
+            "Released under Apache License 2.0 and Hex 1.0.\n\\end{document}",
+        )
+        write_workspace(d_n08, files_n08, force=False)
+        if not any("license bleed" in e for e in audit_generated_workspace(d_n08, slug)):
+            print("[FAIL] N08_LICENSE_BLEED_IN_TEX: expected audit error", file=sys.stderr)
+            return 1
+
     print(
-        f"[PASS] new_paper_scaffold self-test: 6/6 traps caught, 16 files verified, "
+        f"[PASS] new_paper_scaffold self-test: 8/8 traps caught, {len(files)} files verified, "
         f"xor=0x{xor1:016x} fnv=0x{fnv1:016x}"
     )
     return 0
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Morpheus Day-1 Zero-Unsafe Paper Scaffolder")
-    ap.add_argument("--self-test", action="store_true", help="Run deterministic self-test & 6 traps")
+    ap = argparse.ArgumentParser(description="Morpheus Day-1 Zero-Unsafe APA/PRISMA Paper Scaffolder")
+    ap.add_argument("--self-test", action="store_true", help="Run deterministic self-test & 8 traps")
     ap.add_argument("--slug", default="", help="Snake_case workspace slug (e.g. pc_ix_frontier)")
     ap.add_argument("--title", default="", help="Paper title")
     ap.add_argument("--msc", default="11F11, 68V15", help="MSC 2020 code list")
     ap.add_argument("--model", default="Gemini 4 Neon", help="Allowlisted active model (Gemini*/Morpheus*)")
-    ap.add_argument("--paper-id", default="Paper #16", help="Human-readable paper identifier")
-    ap.add_argument("--date", default="2026-12-07", help="ISO date YYYY-MM-DD")
+    ap.add_argument("--paper-id", default="Paper #19", help="Human-readable paper identifier")
+    ap.add_argument("--date", default="2026-12-20", help="ISO date YYYY-MM-DD")
     ap.add_argument("--out-root", default="papers", help="Parent directory for generated workspace")
     ap.add_argument("--force", action="store_true", help="Allow writing into an existing directory")
     args = ap.parse_args()

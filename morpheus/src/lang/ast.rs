@@ -246,11 +246,53 @@ pub enum Decl {
     },
 }
 
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PrismaFlow {
+    pub identified: u64,
+    pub screened: u64,
+    pub eligible: u64,
+    pub included: u64,
+    pub line: usize,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum SourceId {
+    Doi(String),
+    Id(String),
+    Url(String),
+}
+
+impl SourceId {
+    pub fn kind_str(&self) -> &'static str {
+        match self {
+            Self::Doi(_) => "doi",
+            Self::Id(_) => "id",
+            Self::Url(_) => "url",
+        }
+    }
+
+    pub fn value(&self) -> &str {
+        match self {
+            Self::Doi(s) | Self::Id(s) | Self::Url(s) => s.as_str(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PrimarySource {
+    pub key: String,
+    pub apa: String,
+    pub identifier: SourceId,
+    pub line: usize,
+}
+
 #[derive(Clone, Debug)]
 pub struct Module {
     pub name: String,
     pub paper: Option<String>,
     pub model: Option<String>,
     pub level: LatticeLevel,
+    pub prisma: Option<PrismaFlow>,
+    pub sources: Vec<PrimarySource>,
     pub decls: Vec<Decl>,
 }

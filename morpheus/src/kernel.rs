@@ -1,11 +1,11 @@
 //! Small trusted LCF-style proof kernel for Morpheus (.mph),
 //! deterministic SplitMix64 + FNV-1a64 + FIPS 180-4 SHA-256 receipts,
-//! and 28/28 adversarial negative control & white-box forgery traps.
+//! and 36/36 adversarial negative control & white-box forgery traps.
 
 use crate::agent::{FIRST_PARTY_PROVER_MODEL, is_allowed_model, synthesize_plan};
 use crate::lang::{
-    BinOp, Decl, Domain, Env, Expr, LatticeLevel, Module, PropExpr, RelOp, Tactic, Value,
-    eval_expr, expr_to_mpoly, parse_module,
+    BinOp, Decl, Domain, Env, Expr, LatticeLevel, Module, PrimarySource, PrismaFlow, PropExpr,
+    RelOp, SourceId, Tactic, Value, eval_expr, expr_to_mpoly, parse_module,
 };
 use crate::math::{BigInt, BigRat, HermiteCert, Interval, LdlCert, MPoly, Poly, RatMatrix, SturmCert};
 use crate::prover::AutoPlan;
@@ -198,6 +198,8 @@ pub struct ModuleCert {
     pub paper: Option<String>,
     pub model: String,
     pub level: LatticeLevel,
+    pub prisma: Option<PrismaFlow>,
+    pub sources: Vec<PrimarySource>,
     pub defs_count: usize,
     pub certs: Vec<ProofCert>,
     pub seam_xor: u64,
@@ -2166,6 +2168,248 @@ pub fn verify_auto_plan(
     }
 }
 
+fn has_control_or_lean_comment(s: &str) -> bool {
+    s.contains('\n')
+        || s.contains('\r')
+        || s.contains('\0')
+        || s.contains("/-")
+        || s.contains("-/")
+}
+
+fn has_word_ci(haystack_lower: &str, needle_lower: &str) -> bool {
+    haystack_lower
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .any(|w| w == needle_lower)
+}
+
+fn has_phrase_ci(haystack_lower: &str, phrase_lower: &str) -> bool {
+    let bytes = haystack_lower.as_bytes();
+    let pat = phrase_lower.as_bytes();
+    if pat.is_empty() || pat.len() > bytes.len() {
+        return false;
+    }
+    let mut i = 0usize;
+    while i + pat.len() <= bytes.len() {
+        if &bytes[i..i + pat.len()] == pat {
+            let left_ok = i == 0 || !bytes[i - 1].is_ascii_alphanumeric();
+            let right_ok =
+                i + pat.len() == bytes.len() || !bytes[i + pat.len()].is_ascii_alphanumeric();
+            if left_ok && right_ok {
+                return true;
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
+fn has_apa_year(apa: &str) -> bool {
+    let b = apa.as_bytes();
+    let mut i = 0usize;
+    while i + 6 <= b.len() {
+        if b[i] == b'(' {
+            if b[i + 5] == b')' && b[i + 1..i + 5].iter().all(|c| c.is_ascii_digit()) {
+                if let Ok(yr) = apa[i + 1..i + 5].parse::<u32>() {
+                    if (1600..=2099).contains(&yr) {
+                        return true;
+                    }
+                }
+            }
+            if apa[i..].starts_with("(n.d.)") {
+                return true;
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
+fn validate_prisma_and_sources(module: &Module) -> Result<(), String> {
+    if module.level == LatticeLevel::L4Sealed {
+        if module.prisma.is_none() {
+            return Err(format!(
+                "module '{}': L4_Sealed requires a 'prisma identified=<N> screened=<M> eligible=<E> included=<K>' declaration",
+                module.name
+            ));
+        }
+        if module.sources.is_empty() {
+            return Err(format!(
+                "module '{}': L4_Sealed requires at least one APA 7th 'source' declaration",
+                module.name
+            ));
+        }
+    }
+
+    if let Some(p) = &module.prisma {
+        if p.included == 0
+            || p.identified < p.screened
+            || p.screened < p.eligible
+            || p.eligible < p.included
+        {
+            return Err(format!(
+                "line {}: PRISMA 2020 flow counts must satisfy identified >= screened >= eligible >= included >= 1 (got {}/{}/{}/{})",
+                p.line, p.identified, p.screened, p.eligible, p.included
+            ));
+        }
+        if !module.sources.is_empty() && (p.included as usize) < module.sources.len() {
+            return Err(format!(
+                "line {}: PRISMA 2020 included={} is less than declared primary source count {}",
+                p.line,
+                p.included,
+                module.sources.len()
+            ));
+        }
+    }
+
+    let mut seen_keys = BTreeSet::new();
+    for s in &module.sources {
+        if s.key.is_empty()
+            || !s.key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        {
+            return Err(format!(
+                "line {}: source key '{}' must be a non-empty ASCII identifier",
+                s.line, s.key
+            ));
+        }
+        if !seen_keys.insert(s.key.clone()) {
+            return Err(format!(
+                "line {}: duplicate primary source key '{}'",
+                s.line, s.key
+            ));
+        }
+        let id_val = s.identifier.value();
+        if has_control_or_lean_comment(&s.apa) || has_control_or_lean_comment(id_val) {
+            return Err(format!(
+                "line {}: source '{}' contains forbidden control character or Lean comment delimiter ('/-', '-/')",
+                s.line, s.key
+            ));
+        }
+        let apa = s.apa.trim();
+        if apa.len() < 20 {
+            return Err(format!(
+                "line {}: source '{}' APA 7th citation is too short ({} chars < 20)",
+                s.line,
+                s.key,
+                apa.len()
+            ));
+        }
+        if !has_apa_year(apa) {
+            return Err(format!(
+                "line {}: source '{}' APA 7th citation must contain a parenthetical year (1600-2099) or (n.d.)",
+                s.line, s.key
+            ));
+        }
+        let last_ch = apa.chars().last().unwrap_or('\0');
+        if !(last_ch == '.' || last_ch == ')' || last_ch.is_ascii_alphanumeric())
+            || apa.ends_with("...")
+        {
+            return Err(format!(
+                "line {}: source '{}' APA 7th citation must end cleanly with '.', ')', or alphanumeric identifier",
+                s.line, s.key
+            ));
+        }
+        let apa_lc = apa.to_ascii_lowercase();
+        for tok in ["todo", "tbd", "placeholder", "xxx"] {
+            if has_word_ci(&apa_lc, tok) {
+                return Err(format!(
+                    "line {}: source '{}' APA 7th citation contains placeholder token '{tok}'",
+                    s.line, s.key
+                ));
+            }
+        }
+        if apa_lc.contains("example.com") || apa_lc.contains("10.0000/") {
+            return Err(format!(
+                "line {}: source '{}' APA 7th citation contains placeholder host or DOI prefix",
+                s.line, s.key
+            ));
+        }
+        for leak in ["working paper 03", "piece i", "piece ii", "piece iii"] {
+            if has_phrase_ci(&apa_lc, leak) {
+                return Err(format!(
+                    "line {}: source '{}' APA 7th citation leaks internal series label '{leak}'",
+                    s.line, s.key
+                ));
+            }
+        }
+
+        match &s.identifier {
+            SourceId::Doi(doi) => {
+                if doi.chars().any(|c| c.is_ascii_whitespace())
+                    || !doi.starts_with("10.")
+                    || doi.starts_with("10.0000/")
+                {
+                    return Err(format!(
+                        "line {}: source '{}' has invalid DOI '{doi}' (expected 10.<registrant>/<suffix>)",
+                        s.line, s.key
+                    ));
+                }
+                let Some((prefix, suffix)) = doi.split_once('/') else {
+                    return Err(format!(
+                        "line {}: source '{}' DOI '{doi}' missing '/' separator",
+                        s.line, s.key
+                    ));
+                };
+                let reg = &prefix[3..];
+                if reg.is_empty()
+                    || reg.starts_with('.')
+                    || reg.ends_with('.')
+                    || reg.contains("..")
+                    || !reg.chars().all(|c| c.is_ascii_digit() || c == '.')
+                    || suffix.is_empty()
+                {
+                    return Err(format!(
+                        "line {}: source '{}' has malformed DOI '{doi}'",
+                        s.line, s.key
+                    ));
+                }
+            }
+            SourceId::Url(url) => {
+                if !url.starts_with("https://")
+                    || url.len() < 12
+                    || url.chars().any(|c| c.is_ascii_whitespace())
+                {
+                    return Err(format!(
+                        "line {}: source '{}' URL '{url}' must start with https:// and contain no whitespace",
+                        s.line, s.key
+                    ));
+                }
+                let rest = &url["https://".len()..];
+                let host = rest.split('/').next().unwrap_or("").to_ascii_lowercase();
+                if !host.contains('.')
+                    || host == "example.com"
+                    || host.ends_with(".example.com")
+                    || host == "localhost"
+                {
+                    return Err(format!(
+                        "line {}: source '{}' URL '{url}' has placeholder or non-public host '{host}'",
+                        s.line, s.key
+                    ));
+                }
+            }
+            SourceId::Id(val) => {
+                let id_lc = val.to_ascii_lowercase();
+                if val.len() < 4 || val.chars().any(|c| c.is_ascii_whitespace()) {
+                    return Err(format!(
+                        "line {}: source '{}' identifier '{val}' must be >= 4 chars with no whitespace",
+                        s.line, s.key
+                    ));
+                }
+                if id_lc.contains("10.0000/")
+                    || ["todo", "tbd", "placeholder", "xxx"]
+                        .iter()
+                        .any(|tok| has_word_ci(&id_lc, tok))
+                {
+                    return Err(format!(
+                        "line {}: source '{}' identifier '{val}' contains placeholder token",
+                        s.line, s.key
+                    ));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 pub fn check_module(module: &Module) -> Result<ModuleCert, String> {
     let model = module
         .model
@@ -2177,6 +2421,7 @@ pub fn check_module(module: &Module) -> Result<ModuleCert, String> {
             module.name
         ));
     }
+    validate_prisma_and_sources(module)?;
 
     let mut env = Env::new();
     let mut seen_names = BTreeSet::new();
@@ -2388,6 +2633,38 @@ pub fn check_module(module: &Module) -> Result<ModuleCert, String> {
     );
     hasher.update(header.as_bytes());
 
+    if let Some(p) = &module.prisma {
+        let prec = format!(
+            "PRISMA|{}|{}|{}|{}\n",
+            p.identified, p.screened, p.eligible, p.included
+        );
+        hasher.update(prec.as_bytes());
+        let h = splitmix64(KERNEL_SEED ^ fnv1a64(prec.as_bytes()) ^ 0x5052_4953_4d41_0001);
+        seam_xor ^= h;
+        for b in prec.as_bytes() {
+            seam_fnv ^= u64::from(*b);
+            seam_fnv = seam_fnv.wrapping_mul(FNV_PRIME);
+        }
+    }
+    for (sidx, s) in module.sources.iter().enumerate() {
+        let srec = format!(
+            "SOURCE|{}|{}|{}|{}\n",
+            s.key,
+            s.identifier.kind_str(),
+            s.identifier.value(),
+            s.apa
+        );
+        hasher.update(srec.as_bytes());
+        let h = splitmix64(
+            KERNEL_SEED ^ fnv1a64(srec.as_bytes()) ^ 0x534f_5552_4345_0000 ^ (sidx as u64),
+        );
+        seam_xor ^= h;
+        for b in srec.as_bytes() {
+            seam_fnv ^= u64::from(*b);
+            seam_fnv = seam_fnv.wrapping_mul(FNV_PRIME);
+        }
+    }
+
     for (idx, cert) in certs.iter().enumerate() {
         let rec = format!(
             "{}|{}|{}|{}|{}\n",
@@ -2411,6 +2688,8 @@ pub fn check_module(module: &Module) -> Result<ModuleCert, String> {
         paper: module.paper.clone(),
         model,
         level: module.level,
+        prisma: module.prisma.clone(),
+        sources: module.sources.clone(),
         defs_count,
         certs,
         seam_xor,
@@ -2431,7 +2710,7 @@ pub fn check_file(path: &Path) -> Result<ModuleCert, String> {
 }
 
 // ---------------------------------------------------------------------------
-// 16/16 Adversarial Negative Controls (--self-test)
+// 36/36 Adversarial Negative Controls (--self-test)
 // ---------------------------------------------------------------------------
 
 pub fn run_self_test() -> Result<Vec<String>, String> {
@@ -2920,6 +3199,43 @@ pub fn run_self_test() -> Result<Vec<String>, String> {
         Err(e) => report.push(format!(
             "[TRAP PASS] T30_FORGED_RAT_FUNC_NEGATIVE_DENOM_SIGN_FLIP: rejected ({e})"
         )),
+    }
+
+    let prov_traps: &[(&str, &str)] = &[
+        (
+            "T31_PRISMA_NON_MONOTONE",
+            "module Bad\nprisma identified=3 screened=4 eligible=3 included=2\nsource s1 apa \"Page, M. J. (2021). The PRISMA 2020 statement: An updated guideline. BMJ, 372, n71.\" doi \"10.1136/bmj.n71\"\ntheorem t : 1 == 1 by exact_rat_eq\n",
+        ),
+        (
+            "T32_PRISMA_BELOW_SOURCE_COUNT",
+            "module Bad\nprisma identified=4 screened=3 eligible=2 included=1\nsource s1 apa \"American Psychological Association. (2020). Publication manual of the APA (7th ed.). APA.\" doi \"10.1037/0000165-000\"\nsource s2 apa \"Page, M. J. (2021). The PRISMA 2020 statement: An updated guideline. BMJ, 372, n71.\" doi \"10.1136/bmj.n71\"\ntheorem t : 1 == 1 by exact_rat_eq\n",
+        ),
+        (
+            "T33_APA_MISSING_YEAR_OR_PLACEHOLDER",
+            "module Bad\nprisma identified=1 screened=1 eligible=1 included=1\nsource s1 apa \"Author, A. TODO placeholder citation without valid publication year.\" doi \"10.1136/bmj.n71\"\ntheorem t : 1 == 1 by exact_rat_eq\n",
+        ),
+        (
+            "T34_BAD_DOI_PREFIX",
+            "module Bad\nprisma identified=1 screened=1 eligible=1 included=1\nsource s1 apa \"Author, A. (2024). Valid length title with bogus DOI prefix.\" doi \"10.0000/fake\"\ntheorem t : 1 == 1 by exact_rat_eq\n",
+        ),
+        (
+            "T35_DUPLICATE_SOURCE_KEY",
+            "module Bad\nprisma identified=2 screened=2 eligible=2 included=2\nsource s1 apa \"American Psychological Association. (2020). Publication manual of the APA (7th ed.). APA.\" doi \"10.1037/0000165-000\"\nsource s1 apa \"Page, M. J. (2021). The PRISMA 2020 statement: An updated guideline. BMJ, 372, n71.\" doi \"10.1136/bmj.n71\"\ntheorem t : 1 == 1 by exact_rat_eq\n",
+        ),
+        (
+            "T36_L4_REQUIRES_PRISMA_AND_SOURCE",
+            "module Bad\nlevel L4_Sealed\ntheorem t : 1 == 1 by exact_rat_eq\n",
+        ),
+    ];
+    for (name, src) in prov_traps {
+        match check_source(src) {
+            Ok(_) => {
+                return Err(format!(
+                    "SELF-TEST FAILURE: adversarial provenance trap '{name}' was accepted!"
+                ));
+            }
+            Err(e) => report.push(format!("[TRAP PASS] {name}: rejected ({e})")),
+        }
     }
 
     // Verify NIST FIPS 180-4 SHA-256("abc")
