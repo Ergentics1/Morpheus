@@ -771,10 +771,11 @@ private theorem weightSq_gap_nonneg :
     omega
 
 /-- Theorem 10: Universal Gauss–Markov optimality, cancellation-free & shift-invariant
-    Lagrange–Cochran pairwise heterogeneity identity, and Cauchy–Lagrange `W² - S₂ > 0` positivity. -/
+    Lagrange–Cochran pairwise heterogeneity identity, first-order pairwise input-quantization
+    perturbation law (`c` cancels identically before squaring), and Cauchy–Lagrange `W² - S₂ > 0`. -/
 public theorem cochran_lagrange_pairwise_heterogeneity_theorem
     (studies : List (Int × Int)) (m c : Int)
-    (w1 y1 w2 y2 : Int) (rest : List (Int × Int)) :
+    (w1 y1 w2 y2 ei ej : Int) (rest : List (Int × Int)) :
     let W := metaWeightSum studies
     let Sy := metaWeightedEffectSum studies
     let Syy := metaWeightedSqSum studies
@@ -783,6 +784,9 @@ public theorem cochran_lagrange_pairwise_heterogeneity_theorem
     (2 * (W * Syy - Sy * Sy) = metaPairwiseDoubleSum studies studies) ∧
     (metaPairwiseDoubleSum (shiftStudies c studies) (shiftStudies c studies) =
       metaPairwiseDoubleSum studies studies) ∧
+    (((y1 + c + ei) - (y2 + c + ej)) * ((y1 + c + ei) - (y2 + c + ej)) -
+      (y1 - y2) * (y1 - y2) =
+      2 * (y1 - y2) * (ei - ej) + (ei - ej) * (ei - ej)) ∧
     ((∀ p ∈ studies, 0 ≤ p.1) → 0 ≤ metaPairwiseDoubleSum studies studies) ∧
     (0 < w1 → 0 < w2 → (∀ p ∈ rest, 0 ≤ p.1) →
       let s2list := (w1, y1) :: (w2, y2) :: rest
@@ -830,7 +834,22 @@ public theorem cochran_lagrange_pairwise_heterogeneity_theorem
     have a2 : 2 * Sy * Sy = 2 * (Sy * Sy) := by ac_rfl
     rw [a1, a2]
     omega
-  refine ⟨hOpt, hQuadSy, hPair, metaPairwise_shift_aux c studies studies,
+  have hQuant :
+      ((y1 + c + ei) - (y2 + c + ej)) * ((y1 + c + ei) - (y2 + c + ej)) -
+        (y1 - y2) * (y1 - y2) =
+      2 * (y1 - y2) * (ei - ej) + (ei - ej) * (ei - ej) := by
+    have hcancel : (y1 + c + ei) - (y2 + c + ej) = (y1 - y2) + (ei - ej) := by omega
+    rw [hcancel]
+    let dy := y1 - y2
+    let de := ei - ej
+    change (dy + de) * (dy + de) - dy * dy = 2 * dy * de + de * de
+    rw [Int.add_mul, Int.mul_add, Int.mul_add, Int.mul_comm de dy]
+    have h2 : 2 * dy * de = dy * de + dy * de := by
+      have : 2 * dy = dy + dy := by omega
+      rw [this, Int.add_mul]
+    rw [h2]
+    omega
+  refine ⟨hOpt, hQuadSy, hPair, metaPairwise_shift_aux c studies studies, hQuant,
           fun hpos => metaPairwise_nonneg_aux studies hpos studies hpos, ?_⟩
   intro hw1 hw2 hrest
   dsimp [metaWeightSum, metaWeightSqSum]
@@ -986,7 +1005,7 @@ public theorem dersimonian_laird_higgins_bijection_and_shrinkage
       rw [l1, l2]
       exact hmul
 
-/-! ## Theorem 12: Multi-Stratum ANOVA Heterogeneity Decomposition & Detection Completeness -/
+/-! ## Theorem 12: Multi-Stratum ANOVA Heterogeneity Decomposition & Between-Stratum Bounds -/
 
 public abbrev StratumTriple := Int × Int × Int
 
@@ -1148,25 +1167,37 @@ private theorem homogeneous_pairwise_zero (muG : Int) (allWs : List Int) :
     rw [homogeneous_pairRow_zero muG w allWs, homogeneous_pairwise_zero muG allWs ws]
     rfl
 
-/-- Theorem 12: Multi-stratum meta-analytic ANOVA heterogeneity decomposition
-    `Q_within + Q_between = Q_total`, exact vanishing `Q_within = 0` on mechanism-homogeneous
-    strata, and the 33-discrepancy 6-mechanism (`7 + 6 + 6 + 4 + 6 + 4 = 33`) & 3-domain
-    (`14 + 9 + 10 = 33`) retrospective partition and governing-equation detection-completeness
-    theorem (`0/13 < 13/13 = 1` and `33/33 = 1`). -/
-public theorem stratified_anova_heterogeneity_and_detection_completeness
+/-- Theorem 12: Universal multi-stratum meta-analytic ANOVA heterogeneity decomposition
+    `Q_within + Q_between = Q_total`, exact vanishing `Q_within = 0` on homogeneous strata,
+    and universal pairwise Lagrange–Cochran representation, shift invariance, and non-negativity
+    of between-stratum heterogeneity over arbitrary stratum weight-mean pairs `(W_g, μ_g)`. -/
+public theorem stratified_anova_heterogeneity_and_between_bounds
     (strata : List StratumTriple)
     (hStrataNz : ∀ g ∈ strata, g.1 ≠ 0)
     (hGrandNz : strataGrandW strata ≠ 0)
-    (muG : Int) (ws : List Int) :
+    (muG c : Int) (ws : List Int)
+    (stratumMeans : List (Int × Int)) :
+    let Wb := metaWeightSum stratumMeans
+    let Syb := metaWeightedEffectSum stratumMeans
+    let Syyb := metaWeightedSqSum stratumMeans
     qEq (qAdd (strataWithinQ strata) (strataBetweenQ strata))
         (strataTotalQ strata) ∧
     (metaPairwiseDoubleSum (homogeneousStratum muG ws) (homogeneousStratum muG ws) = 0) ∧
-    (7 + 6 + 6 + 4 + 6 + 4 = 33 ∧ 14 + 9 + 10 = 33) ∧
-    (qLt (qMake 0 13) (qMake 13 13) ∧
-     qEq (qMake 13 13) (qOfInt 1) ∧
-     qEq (qMake 33 33) (qOfInt 1)) := by
-  refine ⟨?_, homogeneous_pairwise_zero muG ws ws, ⟨by decide, by decide⟩,
-          ⟨by decide, by decide, by decide⟩⟩
+    (2 * (Wb * Syyb - Syb * Syb) = metaPairwiseDoubleSum stratumMeans stratumMeans) ∧
+    (metaPairwiseDoubleSum (shiftStudies c stratumMeans) (shiftStudies c stratumMeans) =
+      metaPairwiseDoubleSum stratumMeans stratumMeans) ∧
+    ((∀ g ∈ stratumMeans, 0 ≤ g.1) → 0 ≤ metaPairwiseDoubleSum stratumMeans stratumMeans) := by
+  intro Wb Syb Syyb
+  have hBetweenPair : 2 * (Wb * Syyb - Syb * Syb) = metaPairwiseDoubleSum stratumMeans stratumMeans := by
+    rw [metaPairwiseDoubleSum_outer stratumMeans stratumMeans]
+    change 2 * (Wb * Syyb - Syb * Syb) = Syyb * Wb - 2 * Syb * Syb + Wb * Syyb
+    have a1 : Syyb * Wb = Wb * Syyb := Int.mul_comm _ _
+    have a2 : 2 * Syb * Syb = 2 * (Syb * Syb) := by ac_rfl
+    rw [a1, a2]
+    omega
+  refine ⟨?_, homogeneous_pairwise_zero muG ws ws, hBetweenPair,
+          metaPairwise_shift_aux c stratumMeans stratumMeans,
+          fun hpos => metaPairwise_nonneg_aux stratumMeans hpos stratumMeans hpos⟩
   dsimp [strataBetweenQ, strataTotalQ]
   let W := strataGrandW strata
   let Sy := strataGrandSy strata

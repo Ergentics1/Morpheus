@@ -47,16 +47,16 @@
   legend style={at={(0.97,0.97)}, anchor=north east, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
 ]
 \addplot[blue!75!black, thick] coordinates {
-  (450,14.01) (500,13.08) (550,12.25) (600,11.51) (650,10.87)
-  (700,10.30) (800,9.34) (900,8.55) (1000,7.90) (1100,7.35) (1190,7.03) (1250,6.68)
+  (450,14.01) (500,13.05) (550,12.23) (600,11.51) (650,10.89)
+  (700,10.34) (800,9.40) (900,8.64) (1000,8.00) (1100,7.46) (1190,7.04) (1250,6.78)
 };
 \addlegendentry{Exact $\frac{z_{\mathrm{stop}}}{2\chi}\ln(1+2\chi)$}
 \addplot[red!75!black, dashed, thick] coordinates {
-  (450,21.58) (500,20.34) (550,19.23) (600,18.24) (650,17.34)
-  (700,16.53) (800,15.13) (900,13.96) (1000,12.97) (1100,12.11) (1190,11.43) (1250,11.02)
+  (450,21.76) (500,20.42) (550,19.26) (600,18.24) (650,17.34)
+  (700,16.53) (800,15.15) (900,14.01) (1000,13.05) (1100,12.23) (1190,11.58) (1250,11.19)
 };
 \addlegendentry{Omitted factor $2$: $\frac{z_{\mathrm{stop}}}{\chi}\ln(1+\chi)$}
-\addplot[only marks, mark=*, mark size=2.1pt, blue!75!black] coordinates {(500,13.08) (600,11.51) (700,10.30) (1190,7.03)};
+\addplot[only marks, mark=*, mark size=2.1pt, blue!75!black] coordinates {(500,13.05) (600,11.51) (700,10.34) (1190,7.04)};
 \node[font=\scriptsize, anchor=south west, text=blue!75!black] at (axis cs:470,5.2) {$11.51\text{ cm}$ ($\rho=600$)};
 \draw[->, blue!75!black, thin] (axis cs:575,7.8) -- (axis cs:597,11.1);
 \end{axis}

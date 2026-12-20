@@ -30,35 +30,39 @@ pub const SEAM_TRIALS: usize = 1600;
 /// Each tuple is `(system_id, mechanism_idx 0..6, domain_idx 0..3, weight w_i, effect_centi Y_i)`
 /// where `y_i = Y_i / 100.0` is the standardized log10 governing-equation accuracy gain.
 pub const COHORT_18: [(&str, usize, usize, i64, i64); 18] = [
-    // M1: Coordinate & Chain-Rule Jacobians (7 retrospective discrepancies)
+    // M1: Coordinate & Chain-Rule Jacobians (4 cataloged mathematical discrepancies: D01, D02, D13, D14)
     ("S01_hopf_clifford_bridge", 0, 0, 12, 425),
     ("S07_tag_quadratic_drag_chain", 0, 1, 16, 460),
     ("S13_weyl_surface_ratio_shift", 0, 2, 14, 440),
-    // M2: Multipole & Tensor Sign/Trace Symmetries (6 retrospective discrepancies)
+    // M2: Multipole & Tensor Sign/Trace Symmetries (4 cataloged mathematical discrepancies: D03, D04, D15, D16)
     ("S02_barycentric_recoil_tension", 1, 0, 15, 385),
     ("S08_bennu_equatorial_multipole", 1, 1, 20, 410),
     ("S14_lens_molien_partition", 1, 2, 15, 395),
-    // M3: Implicit Equilibrium Shifts & Symplectic Linearization (6 retrospective discrepancies)
+    // M3: Implicit Equilibrium Shifts & Symplectic Linearization (4 cataloged mathematical discrepancies: D05, D06, D17, D18)
     ("S03_hopf_variational_stm42", 2, 0, 10, 510),
     ("S09_didymos_shifted_l2_l4", 2, 1, 18, 535),
     ("S15_noncomm_tuft_resolvent", 2, 2, 12, 505),
-    // M4: Subtractive Cancellation Cliffs & Pairwise Reformulation (4 retrospective discrepancies)
+    // M4: Subtractive Cancellation Cliffs & Pairwise Reformulation (4 cataloged mathematical discrepancies: D07, D08, D19, D20)
     ("S04_clifford_coframe_factor", 3, 0, 16, 740),
     ("S10_dipole_second_diff_cliff", 3, 1, 17, 775),
     ("S16_nullcone_b2_pairwise_q", 3, 2, 17, 790),
-    // M5: Universal Monotonicity Barriers & Sharp Contraction Bounds (6 retrospective discrepancies)
+    // M5: Universal Monotonicity Barriers & Sharp Contraction Bounds (4 cataloged mathematical discrepancies: D09, D10, D21, D22)
     ("S05_kepler_all_orbit_barrier", 4, 0, 16, 315),
     ("S11_halo_manifold_routh_bound", 4, 1, 12, 295),
     ("S17_pell_derangement_contract", 4, 2, 12, 310),
-    // M6: Canonical-to-Microcanonical & Boundary Convergence Bridges (4 retrospective discrepancies)
+    // M6: Canonical-to-Microcanonical & Boundary Convergence Bridges (4 cataloged mathematical discrepancies: D11, D12, D23, D24)
     ("S06_beltrami_curl_spectrum", 5, 0, 14, 235),
     ("S12_cfenv_regolith_enclosure", 5, 1, 13, 215),
     ("S18_hagedorn_gamma_beta_bridge", 5, 2, 18, 245),
 ];
 
-/// Retrospective discrepancy counts by mechanism (`M1`..`M6`) and by domain (`I`, `II`, `III`).
-pub const RETROSPECTIVE_BY_MECHANISM: [usize; 6] = [7, 6, 6, 4, 6, 4];
-pub const RETROSPECTIVE_BY_DOMAIN: [usize; 3] = [14, 9, 10];
+/// Enumerated mathematical/numerical discrepancy catalog (`D01`..`D24`, Table 4 of manuscript):
+/// 24 items total (`12` pre-derivation governing-equation items `D01`..`D12` + `12` post-derivation
+/// items `D13`..`D24`), balanced `4` per mechanism (`M1`..`M6`) and `8` per domain (`I`, `II`, `III`).
+pub const RETROSPECTIVE_BY_MECHANISM: [usize; 6] = [4, 4, 4, 4, 4, 4];
+pub const RETROSPECTIVE_BY_DOMAIN: [usize; 3] = [8, 8, 8];
+pub const RETROSPECTIVE_PRE_DERIVATION: usize = 12;
+pub const RETROSPECTIVE_POST_DERIVATION: usize = 12;
 
 #[derive(Clone, Copy, Debug)]
 pub struct SplitMix64 {
@@ -187,7 +191,10 @@ pub struct MetaAnalysisSummary {
     pub fixed_mean: f64,
     pub q_total_pairwise: f64,
     pub q_total_subtractive_shifted: f64,
-    pub q_pairwise_shifted_err: f64,
+    pub q_pairwise_exact_rational_shift_diff: i128,
+    pub q_pairwise_shifted_f64: f64,
+    pub q_pairwise_shifted_vs_unshifted_rel_err: f64,
+    pub q_pairwise_shifted_summation_err: f64,
     pub df_total: f64,
     pub tau_sq_dl: f64,
     pub i_sq_percent: f64,
@@ -1031,16 +1038,28 @@ pub fn compute_meta_analysis_summary() -> MetaAnalysisSummary {
     let fixed_mean = (sy_i as f64) / (100.0 * w_total);
     let q_total = (pair_double_i as f64) / (2.0 * w_total * 10_000.0);
 
-    // Demonstrate textbook subtractive Cochran Q catastrophic cancellation under exact dyadic shift c = 2^30
+    // 1. Exact rational / integer-centi pairwise shift invariance under c = 2^30 (0 error)
+    let shift_centi = 100_i128 * i128::from(1_u64 << 30);
+    let mut pair_double_shifted_i = 0_i128;
+    for &(_, _, _, wi, yi) in &COHORT_18 {
+        for &(_, _, _, wj, yj) in &COHORT_18 {
+            let diff = (i128::from(yi) + shift_centi) - (i128::from(yj) + shift_centi);
+            pair_double_shifted_i += i128::from(wi) * i128::from(wj) * diff * diff;
+        }
+    }
+    let q_pairwise_exact_rational_shift_diff = pair_double_shifted_i - pair_double_i;
+
+    // 2. IEEE-754 binary64 shifted evaluation on stored non-dyadic fl(y_g + 2^30):
+    //    - single-pass subtractive Cochran Q suffers O(c^2 * eps_mach) collapse (0.0, 100% error)
+    //    - pairwise Lagrange-Cochran Q eliminates summation cancellation (< 1e-13 vs Dd106 on fl(y_g + c))
+    //      and exhibits only linear O(|c| * eps_mach) input-storage quantization (~1.304e-8 at c = 2^30)
     let shift = (1_u64 << 30) as f64;
     let (mut sw, mut swy, mut swyy) = (0.0_f64, 0.0_f64, 0.0_f64);
     let mut shifted_y = [0.0_f64; 18];
-    let mut unshifted_y = [0.0_f64; 18];
     for (idx, &(_, _, _, w, y_c)) in COHORT_18.iter().enumerate() {
         let wf = w as f64;
         let y0 = (y_c as f64) / 100.0;
         let yf = y0 + shift;
-        unshifted_y[idx] = y0;
         shifted_y[idx] = yf;
         sw += wf;
         swy += wf * yf;
@@ -1048,7 +1067,6 @@ pub fn compute_meta_analysis_summary() -> MetaAnalysisSummary {
     }
     let q_sub_shifted = swyy - (swy * swy) / sw;
 
-    // Reference Q on the exact quantized shifted array via Dd106 pairwise sum vs f64 pairwise sum
     let mut q_pair_shifted_num = 0.0_f64;
     let mut q_pair_dd_num = Dd106::from_f64(0.0);
     for a in 0..18 {
@@ -1062,7 +1080,8 @@ pub fn compute_meta_analysis_summary() -> MetaAnalysisSummary {
     }
     let q_pair_shifted = q_pair_shifted_num / (2.0 * sw);
     let q_pair_dd = q_pair_dd_num.div(Dd106::from_f64(2.0 * sw));
-    let q_pairwise_shifted_err = (q_pair_shifted - (q_pair_dd.hi + q_pair_dd.lo)).abs();
+    let q_pairwise_shifted_vs_unshifted_rel_err = (q_pair_shifted - q_total).abs() / q_total;
+    let q_pairwise_shifted_summation_err = (q_pair_shifted - (q_pair_dd.hi + q_pair_dd.lo)).abs();
 
     let df_total = (k - 1) as f64;
     let tau_sq_dl = ((q_total - df_total) / c_scale).max(0.0);
@@ -1140,7 +1159,10 @@ pub fn compute_meta_analysis_summary() -> MetaAnalysisSummary {
         fixed_mean,
         q_total_pairwise: q_total,
         q_total_subtractive_shifted: q_sub_shifted,
-        q_pairwise_shifted_err,
+        q_pairwise_exact_rational_shift_diff,
+        q_pairwise_shifted_f64: q_pair_shifted,
+        q_pairwise_shifted_vs_unshifted_rel_err,
+        q_pairwise_shifted_summation_err,
         df_total,
         tau_sq_dl,
         i_sq_percent,
@@ -1185,10 +1207,13 @@ pub fn run_adversarial_fault_traps() -> usize {
         caught += 1;
     }
 
-    // Trap 4: Textbook single-pass Cochran Q under baseline shift c = 10^9 loses all accuracy
+    // Trap 4: Single-pass Cochran Q under shift c = 2^30 suffers O(c^2 * eps_mach) collapse (0.0),
+    // whereas pairwise Cochran Q has 0 rational error and O(|c| * eps_mach) ~ 1.304e-8 float64 storage error
     let meta = compute_meta_analysis_summary();
     if (meta.q_total_subtractive_shifted - meta.q_total_pairwise).abs() > 100.0
-        && meta.q_pairwise_shifted_err < 1.0e-9
+        && meta.q_pairwise_exact_rational_shift_diff == 0
+        && meta.q_pairwise_shifted_vs_unshifted_rel_err < 2.0e-8
+        && meta.q_pairwise_shifted_summation_err < 1.0e-12
     {
         caught += 1;
     }

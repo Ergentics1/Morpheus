@@ -35,8 +35,8 @@ fn main() -> ExitCode {
 
     let mech_sum: usize = RETROSPECTIVE_BY_MECHANISM.iter().sum();
     let dom_sum: usize = RETROSPECTIVE_BY_DOMAIN.iter().sum();
-    if mech_sum != 33 || dom_sum != 33 {
-        eprintln!("[FAIL] retrospective ledger partition mismatch ({mech_sum}, {dom_sum})");
+    if mech_sum != 24 || dom_sum != 24 {
+        eprintln!("[FAIL] retrospective catalog partition mismatch ({mech_sum}, {dom_sum})");
         return ExitCode::FAILURE;
     }
 
@@ -53,18 +53,20 @@ fn main() -> ExitCode {
 
     let seam = compute_seam_receipt();
     println!(
-        "[PASS] Paper #18 Rust Ed.2024: 18/18 governing systems, 6/6 R1 fault traps, 33/33 retrospective ledger"
+        "[PASS] Paper #18 Rust Ed.2024: 18/18 governing systems, 6/6 R1 fault traps, 24/24 cataloged discrepancies"
     );
     println!(
         "  Domain I/II anchors: e*_G4={e_star:.12} Xi_min={xi_min:.9} TAG_600={z600_cm:.4} cm"
     );
     println!(
-        "  Meta-Analysis (k={}): W={:.0} C={:.6} mu_FE={:.6} Q_pair={:.6} tau2_DL={:.6} I2={:.4}% mu_RE={:.6}+/-{:.6}",
+        "  Meta-Analysis (k={}): W={:.0} C={:.6} mu_FE={:.6} Q_pair={:.6} Q_pair_f64_2p30={:.8} (rel_err={:.3e}) tau2_DL={:.6} I2={:.4}% mu_RE={:.6}+/-{:.6}",
         meta.k_studies,
         meta.total_weight,
         meta.c_scale,
         meta.fixed_mean,
         meta.q_total_pairwise,
+        meta.q_pairwise_shifted_f64,
+        meta.q_pairwise_shifted_vs_unshifted_rel_err,
         meta.tau_sq_dl,
         meta.i_sq_percent,
         meta.random_effects_mean,

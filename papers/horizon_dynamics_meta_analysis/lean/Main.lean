@@ -18,7 +18,7 @@ import HorizonMetaAnalysis
 #print axioms HorizonMetaAnalysis.hagedorn_ensemble_dictionary_and_gamma_beta_bridge
 #print axioms HorizonMetaAnalysis.cochran_lagrange_pairwise_heterogeneity_theorem
 #print axioms HorizonMetaAnalysis.dersimonian_laird_higgins_bijection_and_shrinkage
-#print axioms HorizonMetaAnalysis.stratified_anova_heterogeneity_and_detection_completeness
+#print axioms HorizonMetaAnalysis.stratified_anova_heterogeneity_and_between_bounds
 
 public def main : IO Unit :=
   IO.println "[PASS] HorizonMetaAnalysis Pure Lean 4.36.0: 12/12 choice-free closed-form theorems verified (0 Classical.choice, 0 sorryAx, 0 ofReduceBool)"

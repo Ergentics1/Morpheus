@@ -251,12 +251,52 @@ int main() {
                                    iv_point(static_cast<double>(10000 * w_sum)));
     Interval q_between_mech = iv_sub(mech_ms_sum, grand_ms);
     Interval anova_sum = iv_add(q_within_mech, q_between_mech);
+
+    // Two-regime shifted Cochran Q check at c = 2^30:
+    // (a) Exact integer-centi shift invariance (0 difference)
+    // (b) 53-bit non-dyadic fl(y_g + 2^30): single-pass collapses to 0.0, pairwise retains ~1.304e-8 rel. err
+    std::fesetround(FE_TONEAREST);
+    std::int64_t shift_centi = 100LL * static_cast<std::int64_t>(1ULL << 30U);
+    std::int64_t pair_double_shifted = 0;
+    double shift_f64 = static_cast<double>(1ULL << 30U);
+    std::array<double, 18> shifted_y{};
+    double sw_f = 0.0;
+    double swy_f = 0.0;
+    double swyy_f = 0.0;
+    for (std::size_t i = 0; i < COHORT_18.size(); ++i) {
+        double wf = static_cast<double>(COHORT_18[i].w);
+        double yf = (static_cast<double>(COHORT_18[i].y_centi) / 100.0) + shift_f64;
+        shifted_y[i] = yf;
+        sw_f += wf;
+        swy_f += wf * yf;
+        swyy_f += wf * yf * yf;
+        for (std::size_t j = 0; j < COHORT_18.size(); ++j) {
+            std::int64_t ds = (COHORT_18[i].y_centi + shift_centi) - (COHORT_18[j].y_centi + shift_centi);
+            pair_double_shifted += COHORT_18[i].w * COHORT_18[j].w * ds * ds;
+        }
+    }
+    double q_sub_shifted = swyy_f - (swy_f * swy_f) / sw_f;
+    double q_pair_shifted_num = 0.0;
+    for (std::size_t a = 0; a < COHORT_18.size(); ++a) {
+        for (std::size_t b = 0; b < COHORT_18.size(); ++b) {
+            double d64 = shifted_y[a] - shifted_y[b];
+            double ww = static_cast<double>(COHORT_18[a].w * COHORT_18[b].w);
+            q_pair_shifted_num += ww * d64 * d64;
+        }
+    }
+    double q_pair_shifted = q_pair_shifted_num / (2.0 * sw_f);
+    double q_exact_f = static_cast<double>(pair_double) / (20000.0 * static_cast<double>(w_sum));
+    double q_pair_rel_err = std::fabs(q_pair_shifted - q_exact_f) / q_exact_f;
+
     bool ok_meta = (q_iv.lo <= anova_sum.hi && anova_sum.lo <= q_iv.hi)
                    && (q_iv.hi - q_iv.lo < 1.0e-11)
                    && (tau2_iv.lo > 3.26799 && tau2_iv.hi < 3.26800)
                    && (i2_pct_iv.lo > 97.9752 && i2_pct_iv.hi < 97.9753)
                    && (q_within_mech.hi < 12.0)
-                   && (div_dn(q_between_mech.lo, q_iv.hi) > 0.9936);
+                   && (div_dn(q_between_mech.lo, q_iv.hi) > 0.9936)
+                   && (pair_double_shifted == pair_double)
+                   && (std::fabs(q_sub_shifted - q_exact_f) > 800.0)
+                   && (q_pair_rel_err > 1.0e-8 && q_pair_rel_err < 1.6e-8);
 
     // 5. Bit-exact 1,600-trial SplitMix64 permutation & shift-invariance seam (0-bit parity with Rust)
     std::fesetround(FE_TONEAREST);
