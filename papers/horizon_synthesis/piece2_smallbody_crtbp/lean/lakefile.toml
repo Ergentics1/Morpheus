@@ -1,5 +1,5 @@
 name = "hs2_smallbody_crtbp"
-version = "1.10.0"
+version = "1.12.0"
 defaultTargets = ["HS2SmallBodyCRTBP", "hs2-smallbody-lean"]
 moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
 

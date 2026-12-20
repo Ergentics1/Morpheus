@@ -66,13 +66,29 @@ class SplitMix64:
 
 
 def gate_d1_bennu_triaxial() -> Tuple[bool, Dict[str, object]]:
-    """Gate D1: Corrected Bennu equatorial triaxial potential (NEG-W7) & SRP crossover ladder."""
-    c_eq_net = 3.0 * C22_BENNU - 0.5 * J2_BENNU  # +0.00865
-    # WP032 benchmark: R = 600 m, L = 100 m (exact monopole collinear contrast 7.9130e-7 = 7.858x SRP, R_eq = 997.02 m)
+    """Gate D1: Bennu equatorial triaxial potential (3 C22 + J2/2 = +0.02615, NEG-W7/W33) & SRP crossover ladder."""
+    c_eq_net = 3.0 * C22_BENNU + 0.5 * J2_BENNU  # +0.02615 (P_2(0) = -1/2 => -J_2 P_2(0) = +J_2/2)
     r600 = 600.0
     l_triad = 100.0
     eps = l_triad / r600
-    da_exact_600 = (MU_BENNU / (r600**2)) * (2.0 * eps * eps) * (1.0 - eps * eps / 3.0) / ((1.0 - eps * eps) ** 2)
+    da_mono_600 = (MU_BENNU / (r600**2)) * (2.0 * eps * eps) * (1.0 - eps * eps / 3.0) / ((1.0 - eps * eps) ** 2)
+
+    def full_eq_contrast(r_com: float) -> float:
+        def gr(rv: float) -> float:
+            return (MU_BENNU / (rv * rv)) * (1.0 + 3.0 * c_eq_net * ((R_BENNU / rv) ** 2))
+
+        return gr(r_com) - (gr(r_com - l_triad) + gr(r_com) + gr(r_com + l_triad)) / 3.0
+
+    # Note: gr(r) > 0 is inward gravity magnitude; collinear average exceeds gr(r_com), so tidal contrast is:
+    def full_eq_tidal_da(r_com: float) -> float:
+        def gr(rv: float) -> float:
+            return (MU_BENNU / (rv * rv)) * (1.0 + 3.0 * c_eq_net * ((R_BENNU / rv) ** 2))
+
+        return (gr(r_com - l_triad) + gr(r_com) + gr(r_com + l_triad)) / 3.0 - gr(r_com)
+
+    _ = full_eq_contrast
+    da_full_600 = full_eq_tidal_da(r600)
+
     lo, hi = 500.0, 2000.0
     for _ in range(80):
         mid = 0.5 * (lo + hi)
@@ -82,24 +98,41 @@ def gate_d1_bennu_triaxial() -> Tuple[bool, Dict[str, object]]:
             lo = mid
         else:
             hi = mid
-    r_eq_srp = 0.5 * (lo + hi)
+    r_eq_srp_mono = 0.5 * (lo + hi)
+
+    lo_f, hi_f = 500.0, 2000.0
+    for _ in range(80):
+        mid = 0.5 * (lo_f + hi_f)
+        if full_eq_tidal_da(mid) > SRP_ACCEL_REF:
+            lo_f = mid
+        else:
+            hi_f = mid
+    r_eq_srp_full = 0.5 * (lo_f + hi_f)
     beta_eq_600 = 3.0 * c_eq_net * (R_BENNU / r600) ** 2
 
     ok = (
-        abs(c_eq_net - 0.00865) < 1e-12
-        and abs(da_exact_600 - 7.9130e-7) < 1e-10
-        and abs(da_exact_600 / SRP_ACCEL_REF - 7.858) < 0.01
-        and abs(r_eq_srp - 997.02) < 0.1
+        abs(c_eq_net - 0.02615) < 1e-12
+        and abs(beta_eq_600 - 0.013187445) < 1e-11
+        and abs(da_mono_600 - 7.9130e-7) < 1e-10
+        and abs(da_mono_600 / SRP_ACCEL_REF - 7.858) < 0.01
+        and abs(r_eq_srp_mono - 997.02) < 0.1
+        and abs(da_full_600 - 8.27942e-7) < 1e-10
+        and abs(da_full_600 / SRP_ACCEL_REF - 8.2219) < 0.01
+        and abs(r_eq_srp_full - 1000.97) < 0.1
     )
     return ok, {
         "three_C22": 3.0 * C22_BENNU,
-        "minus_J2_over_2": -0.5 * J2_BENNU,
+        "plus_J2_over_2": 0.5 * J2_BENNU,
         "net_equatorial_coeff": c_eq_net,
         "beta_eq_at_600m": beta_eq_600,
-        "da_exact_collinear_600m_mps2": da_exact_600,
-        "ratio_to_srp_600m": da_exact_600 / SRP_ACCEL_REF,
-        "srp_crossover_radius_m": r_eq_srp,
+        "da_exact_collinear_600m_mps2": da_mono_600,
+        "ratio_to_srp_600m": da_mono_600 / SRP_ACCEL_REF,
+        "srp_crossover_radius_m": r_eq_srp_mono,
+        "da_full_triaxial_collinear_600m_mps2": da_full_600,
+        "ratio_to_srp_full_600m": da_full_600 / SRP_ACCEL_REF,
+        "srp_crossover_radius_full_m": r_eq_srp_full,
     }
+
 
 
 def gate_d2_theorem_g2_fdir() -> Tuple[bool, Dict[str, object], List[Tuple[float, float, float, float]]]:
@@ -242,10 +275,10 @@ def gate_d3_l4_routh_and_figure8() -> Tuple[bool, Dict[str, object]]:
 
 
 def gate_d4_theorem_g3_didymos_l2() -> Tuple[bool, Dict[str, object], List[Tuple[float, float, float, float]]]:
-    """Gate D4: Theorem G3 3D Laplace-constrained L2 multipole coupling & exact nonlinear Didymos L_y* = 40.44 m (NEG-W12)."""
+    """Gate D4: Extended-body collinear L2 equilibrium F_x = 0 & nonlinear Didymos L_y* = 39.07 m (NEG-W12/W33)."""
     def solve_gamma2(mu_val: float) -> float:
         g = 0.16
-        for _ in range(20):
+        for _ in range(25):
             fg = (1.0 - mu_val) / ((1.0 + g) ** 2) + mu_val / (g**2) - (1.0 - mu_val + g)
             dfg = -2.0 * (1.0 - mu_val) / ((1.0 + g) ** 3) - 2.0 * mu_val / (g**3) - 1.0
             g -= fg / dfg
@@ -253,42 +286,79 @@ def gate_d4_theorem_g3_didymos_l2() -> Tuple[bool, Dict[str, object], List[Tuple
 
     g2_em = solve_gamma2(MU_EM)
     c2_em = MU_EM / (g2_em**3) + (1.0 - MU_EM) / ((1.0 + g2_em) ** 3)
+    c3_em = MU_EM / (g2_em**4) + (1.0 - MU_EM) / ((1.0 + g2_em) ** 4)
+    c4_em = MU_EM / (g2_em**5) + (1.0 - MU_EM) / ((1.0 + g2_em) ** 5)
 
-    def gap_from_c2(c2: float, dxx: float, dyy: float, dzz: float) -> Tuple[float, float, float]:
-        uxx = 1.0 + 2.0 * c2 + dxx
-        uyy = 1.0 - c2 + dyy
-        bq = 4.0 - uxx - uyy
-        cq = uxx * uyy
-        wxy2 = 0.5 * (bq + math.sqrt(bq * bq - 4.0 * cq))
-        wz2 = c2 - dzz
-        return wxy2, wz2, wxy2 - wz2
+    oxx0 = 1.0 + 2.0 * c2_em
+    oyy0 = 1.0 - c2_em
+    bq0 = 4.0 - oxx0 - oyy0
+    cq0 = oxx0 * oyy0
+    disc0 = math.sqrt(bq0 * bq0 - 4.0 * cq0)
+    dw_duxx = 0.5 * (-1.0 + (-2.0 * bq0 - 4.0 * oyy0) / (2.0 * disc0))
+    dw_duyy = 0.5 * (-1.0 + (-2.0 * bq0 - 4.0 * oxx0) / (2.0 * disc0))
 
-    h = 1e-6
+    # Equilibrium-shifted O(eps^2) Hessian & frequency sensitivities at true extended-body L2 equilibrium
+    # F_x(x_L2 + dx; L) = 0, with dimensionless triad arm length eps = L / DU and Richardson coefficients c_n:
     sens = {}
-    for name, row in (("x", (8, -4, -4)), ("y", (-4, 3, 1)), ("z", (-4, 1, 3)), ("eq", (2, -0.5, -1.5))):
-        w0, z0, g0 = gap_from_c2(c2_em, 0.0, 0.0, 0.0)
-        w1, z1, g1 = gap_from_c2(c2_em, row[0] * h, row[1] * h, row[2] * h)
-        sens[name] = {"dwxy2": (w1 - w0) / h, "dwz2": (z1 - z0) / h, "dgap": (g1 - g0) / h}
+    for name, c4_vec, dfx_c3 in (
+        ("x", (8.0, -4.0, -4.0), -2.0),
+        ("y", (-4.0, 3.0, 1.0), 1.0),
+        ("z", (-4.0, 1.0, 3.0), 1.0),
+        ("eq", (2.0, -0.5, -1.5), -0.5),
+    ):
+        dx = -dfx_c3 * c3_em / (1.0 + 2.0 * c2_em)
+        du_xx = c4_vec[0] * c4_em - 6.0 * c3_em * dx
+        du_yy = c4_vec[1] * c4_em + 3.0 * c3_em * dx
+        du_zz = c4_vec[2] * c4_em + 3.0 * c3_em * dx
+        dwxy2 = dw_duxx * du_xx + dw_duyy * du_yy
+        dwz2 = -du_zz
+        sens[name] = {
+            "dx_over_eps2": dx,
+            "dwxy2_over_eps2": dwxy2,
+            "dwz2_over_eps2": dwz2,
+            "dgap_over_eps2": dwxy2 - dwz2,
+        }
 
-    # Exact nonlinear 3-mass collinear triad Hessian at Didymos-Dimorphos L2 (MU_DD = 0.0091, R_DD = 1,190 m, R_Dim = 78 m)
+
+    # Exact nonlinear 3-mass collinear triad at Didymos-Dimorphos L2 (MU_DD = 0.0091, R_DD = 1,190 m, R_Dim = 78 m)
     mu_dd = 0.0091
     r_dd = 1_190.0
     r_dim = 78.0
     g_dd = solve_gamma2(mu_dd)
     x_l2_dd = 1.0 - mu_dd + g_dd
 
+    def triad_offs(l_nd: float, axis: str) -> List[Tuple[float, float, float]]:
+        if axis == "x":
+            return [(l_nd, 0.0, 0.0), (-l_nd, 0.0, 0.0), (0.0, 0.0, 0.0)]
+        if axis == "y":
+            return [(0.0, l_nd, 0.0), (0.0, -l_nd, 0.0), (0.0, 0.0, 0.0)]
+        return [(0.0, 0.0, l_nd), (0.0, 0.0, -l_nd), (0.0, 0.0, 0.0)]
+
+    def triad_fx_and_dfx(x: float, mu_val: float, l_nd: float, axis: str) -> Tuple[float, float]:
+        fx = x
+        uxx = 0.0
+        for ox, oy, oz in triad_offs(l_nd, axis):
+            for m, sx in ((1.0 - mu_val, -mu_val), (mu_val, 1.0 - mu_val)):
+                dx, dy, dz = x + ox - sx, oy, oz
+                r2 = dx * dx + dy * dy + dz * dz
+                r = math.sqrt(r2)
+                r3 = r2 * r
+                r5 = r3 * r2
+                fx -= (m / 3.0) * dx / r3
+                uxx += (m / 3.0) * (3.0 * dx * dx - r2) / r5
+        return fx, 1.0 + uxx
+
+    def solve_eq_x(x_init: float, mu_val: float, l_nd: float, axis: str) -> Tuple[float, float]:
+        x = x_init
+        for _ in range(25):
+            fx, dfx = triad_fx_and_dfx(x, mu_val, l_nd, axis)
+            x -= fx / dfx
+        fx_end, _ = triad_fx_and_dfx(x, mu_val, l_nd, axis)
+        return x, abs(fx_end)
+
     def exact_hess_triad(x: float, mu_val: float, l_nd: float, axis: str) -> Tuple[float, float, float]:
-        offs = (
-            [(l_nd, 0.0, 0.0), (-l_nd, 0.0, 0.0), (0.0, 0.0, 0.0)]
-            if axis == "x"
-            else (
-                [(0.0, l_nd, 0.0), (0.0, -l_nd, 0.0), (0.0, 0.0, 0.0)]
-                if axis == "y"
-                else [(0.0, 0.0, l_nd), (0.0, 0.0, -l_nd), (0.0, 0.0, 0.0)]
-            )
-        )
         uxx = uyy = uzz = 0.0
-        for ox, oy, oz in offs:
+        for ox, oy, oz in triad_offs(l_nd, axis):
             for m, sx in ((1.0 - mu_val, -mu_val), (mu_val, 1.0 - mu_val)):
                 dx, dy, dz = x + ox - sx, oy, oz
                 r2 = dx * dx + dy * dy + dz * dz
@@ -298,8 +368,8 @@ def gate_d4_theorem_g3_didymos_l2() -> Tuple[bool, Dict[str, object], List[Tuple
                 uzz += (m / 3.0) * (3.0 * dz * dz - r2) / r5
         return uxx, uyy, uzz
 
-    def dd_gap(span_m: float, axis: str) -> float:
-        uxx, uyy, uzz = exact_hess_triad(x_l2_dd, mu_dd, span_m / r_dd, axis)
+    def dd_gap_at_x(x_pos: float, span_m: float, axis: str) -> float:
+        uxx, uyy, uzz = exact_hess_triad(x_pos, mu_dd, span_m / r_dd, axis)
         uxx_eff, uyy_eff = 1.0 + uxx, 1.0 + uyy
         bq = 4.0 - uxx_eff - uyy_eff
         cq = uxx_eff * uyy_eff
@@ -307,39 +377,71 @@ def gate_d4_theorem_g3_didymos_l2() -> Tuple[bool, Dict[str, object], List[Tuple
         wz2 = -uzz
         return wxy2 - wz2
 
+    def dd_eq_gap(span_m: float, axis: str) -> Tuple[float, float, float]:
+        xeq, fres = solve_eq_x(x_l2_dd, mu_dd, span_m / r_dd, axis)
+        return dd_gap_at_x(xeq, span_m, axis), xeq, fres
+
+    # Point-mass L2 historical reference (frozen WP 033 seam):
+    lo_pm, hi_pm = 0.0, 50.0
+    for _ in range(70):
+        mid = 0.5 * (lo_pm + hi_pm)
+        if dd_gap_at_x(x_l2_dd, mid, "y") > 0.0:
+            lo_pm = mid
+        else:
+            hi_pm = mid
+    l_y_star_point_mass_ref = 0.5 * (lo_pm + hi_pm)
+
+    # True extended-body equilibrium F_x(x_L2_ext; L_y*) = 0 and gap(x_L2_ext; L_y*) = 0:
     lo, hi = 0.0, 50.0
-    for _ in range(60):
+    for _ in range(70):
         mid = 0.5 * (lo + hi)
-        if dd_gap(mid, "y") > 0.0:
+        if dd_eq_gap(mid, "y")[0] > 0.0:
             lo = mid
         else:
             hi = mid
     l_y_star = 0.5 * (lo + hi)
-    dist_l2_dim_m = g_dd * r_dd
-    alt_y_m = math.hypot(dist_l2_dim_m, l_y_star) - r_dim
-    alt_x_50m = (dist_l2_dim_m - 50.0) - r_dim
+    gap_ystar, xeq_ystar, fres_ystar = dd_eq_gap(l_y_star, "y")
+    gap_x50, xeq_x50, fres_x50 = dd_eq_gap(50.0, "x")
+    max_eq_force_res = max(fres_ystar, fres_x50)
 
-    didymos_curve = [(float(s), dd_gap(s, "x"), dd_gap(s, "y"), dd_gap(s, "z")) for s in range(0, 61, 3)]
+    dist_l2_dim_m = g_dd * r_dd
+    dist_y_com_m = (xeq_ystar - (1.0 - mu_dd)) * r_dd
+    dist_x50_com_m = (xeq_x50 - (1.0 - mu_dd)) * r_dd
+    alt_y_m = math.hypot(dist_y_com_m, l_y_star) - r_dim
+    alt_x_50m = (dist_x50_com_m - 50.0) - r_dim
+
+    didymos_curve = [(float(s), dd_eq_gap(float(s), "x")[0], dd_eq_gap(float(s), "y")[0], dd_eq_gap(float(s), "z")[0]) for s in range(0, 61, 3)]
 
     ok = (
-        abs(sens["x"]["dgap"] - 0.0802) < 1e-3
-        and abs(sens["y"]["dgap"] - (-2.3748)) < 1e-3
-        and abs(sens["z"]["dgap"] - 2.2946) < 1e-3
-        and abs(sens["eq"]["dgap"] - (-1.1473)) < 1e-3
-        and abs(l_y_star - 40.44) < 0.1
-        and alt_y_m > 100.0
+        abs(sens["x"]["dgap_over_eps2"] - 3.2609) < 1e-2
+        and abs(sens["y"]["dgap_over_eps2"] - (-215.7252)) < 1e-2
+        and abs(sens["z"]["dgap_over_eps2"] - 212.4642) < 1e-2
+        and abs(sens["eq"]["dgap_over_eps2"] - (-106.2321)) < 1e-2
+        and abs(l_y_star - 39.0693) < 1e-2
+        and abs(gap_ystar) < 1e-12
+        and max_eq_force_res < 1e-13
+        and abs(alt_y_m - 103.75) < 0.1
+        and abs(alt_x_50m - 62.13) < 0.1
     )
     return ok, {
         "em_gamma2": g2_em,
         "em_c2": c2_em,
+        "em_c3": c3_em,
+        "em_c4": c4_em,
         "em_gap_sensitivities": sens,
         "didymos_mu": mu_dd,
         "didymos_gamma2": g_dd,
         "didymos_L2_dist_m": dist_l2_dim_m,
         "didymos_L_y_star_m": l_y_star,
+        "didymos_L_y_star_point_mass_l2_ref_m": l_y_star_point_mass_ref,
+        "didymos_y_com_dist_m": dist_y_com_m,
         "didymos_y_star_altitude_m": alt_y_m,
+        "didymos_x_50m_com_dist_m": dist_x50_com_m,
+        "didymos_x_50m_gap": gap_x50,
         "didymos_x_50m_altitude_m": alt_x_50m,
+        "max_eq_force_res": max_eq_force_res,
     }, didymos_curve
+
 
 
 def gate_r1_42ode_halo_and_elevated_wu() -> Tuple[bool, Dict[str, object], List[Tuple[float, float]]]:
@@ -583,16 +685,35 @@ def gate_p1_bennu_tag_mc200() -> Tuple[bool, Dict[str, object], List[Tuple[float
     # Constant-g analytical Coriolis drift: 2*omega*cos(lat)*(v0*t^2/2 + g*t^3/6)
     drift_const = 2.0 * OMEGA_BENNU * math.cos(lat_rad) * (0.5 * v_init_down * (t_const**2) + (1.0 / 6.0) * g_surf * (t_const**3))
 
-    # Subsurface sink vs density: z_sink = z_stop * ln(1 + chi) / chi, chi = 0.5 * C_D * rho * A_h * z_stop / m_sc
+    # Subsurface stopping depth vs density from q = v^2 => dq/dz = -2 a_eff - 2 k q:
+    # z_sink = z_stop * ln(1 + 2*chi) / (2*chi), chi = k * z_stop = 0.5 * C_D * rho * A_h * z_stop / m_sc (NEG-W13/W33)
     def sink_cm(rho: float) -> Tuple[float, float]:
         chi = 0.5 * c_d * rho * a_contact * z_stop / m_sc
-        return chi, 100.0 * z_stop * math.log1p(chi) / chi
+        return chi, 100.0 * z_stop * math.log1p(2.0 * chi) / (2.0 * chi)
 
     chi_1190, z_1190 = sink_cm(1_190.0)
     chi_600, z_600 = sink_cm(600.0)
     chi_500, z_500 = sink_cm(500.0)
     chi_700, z_700 = sink_cm(700.0)
     density_curve = [(float(rho), sink_cm(float(rho))[1]) for rho in range(400, 1250, 50)]
+
+    # Independent 2,000-step RK4 ODE cross-check of dz/dq = -1 / (2 a_eff + 2 k q) at rho = 600 kg/m^3:
+    v_td_nom = 0.10
+    a_eff_nom = (v_td_nom**2) / (2.0 * z_stop)
+    k_600 = 0.5 * c_d * 600.0 * a_contact / m_sc
+    q0 = v_td_nom**2
+    n_ode = 2000
+    dq = -q0 / n_ode
+    z_ode = 0.0
+    q_cur = q0
+    for _ in range(n_ode):
+        f1 = -1.0 / (2.0 * a_eff_nom + 2.0 * k_600 * q_cur)
+        f2 = -1.0 / (2.0 * a_eff_nom + 2.0 * k_600 * (q_cur + 0.5 * dq))
+        f3 = f2
+        f4 = -1.0 / (2.0 * a_eff_nom + 2.0 * k_600 * (q_cur + dq))
+        z_ode += (dq / 6.0) * (f1 + 2.0 * f2 + 2.0 * f3 + f4)
+        q_cur += dq
+    rk4_ode_err_m = abs(z_ode - (z_600 / 100.0))
 
     # Open 200-trial keyed SplitMix64 Monte Carlo TAG simulation (fluidized rho ~ U[500, 700] kg/m^3,
     # ZEM/ZEV lateral closed-loop residual 0.35 m 1-sigma, touchdown speed 0.10 +- 0.015 m/s):
@@ -606,7 +727,7 @@ def gate_p1_bennu_tag_mc200() -> Tuple[bool, Dict[str, object], List[Tuple[float
         v_td = max(0.05, 0.10 + 0.015 * rng.next_normal())
         z_scale = z_stop * ((v_td / 0.10) ** 2)
         chi_i = 0.5 * c_d * rho_i * a_contact * z_scale / m_sc
-        z_i = 100.0 * z_scale * math.log1p(chi_i) / chi_i
+        z_i = 100.0 * z_scale * math.log1p(2.0 * chi_i) / (2.0 * chi_i)
         lat_i = math.hypot(0.35 * rng.next_normal(), 0.35 * rng.next_normal())
         sinks.append(z_i)
         lat_errs.append(lat_i)
@@ -619,9 +740,10 @@ def gate_p1_bennu_tag_mc200() -> Tuple[bool, Dict[str, object], List[Tuple[float
     ok = (
         abs(cent_pct - 15.7) < 0.2
         and abs(chi_1190 - 21.59) < 0.05
-        and abs(z_1190 - 11.58) < 0.05
+        and abs(z_1190 - 7.0367) < 0.02
         and abs(chi_600 - 10.886) < 0.05
-        and abs(z_600 - 18.24) < 0.05
+        and abs(z_600 - 11.5144) < 0.02
+        and rk4_ode_err_m < 1e-11
         and safe_cnt == n_mc
     )
     return ok, {
@@ -639,6 +761,7 @@ def gate_p1_bennu_tag_mc200() -> Tuple[bool, Dict[str, object], List[Tuple[float
         "sink_600_cm": z_600,
         "sink_500_cm": z_500,
         "sink_700_cm": z_700,
+        "rk4_ode_err_m": rk4_ode_err_m,
         "mc200_seed": f"0x{SEED_PIECE2:016x}",
         "mc200_safe_count": safe_cnt,
         "mc200_sink_median_cm": sinks[n_mc // 2],
@@ -670,116 +793,15 @@ def build_figures(
     wu_phase_curve: List[Tuple[float, float]],
     density_curve: List[Tuple[float, float]],
 ) -> None:
-    preamble = r"""\documentclass[border=3pt]{standalone}
-\usepackage[T1]{fontenc}
-\usepackage{lmodern}
-\usepackage{amsmath,amssymb}
-\usepackage{pgfplots}
-\pgfplotsset{compat=1.18}
-\pdfinfo{/Producer () /Creator ()}
-\begin{document}
-"""
-
-    # Figure 1: Theorem G2 FDIR tension law (retract vs extend) & Routh L4 curve
-    c_th = " ".join(f"({d*100:.0f},{th:.4f})" for d, _, th, _ in fdir_curve)
-    c_tj = " ".join(f"({d*100:.0f},{tj:.4f})" for d, _, _, tj in fdir_curve)
-    c_wp = " ".join(f"({d*100:.0f},{(1.0-d)/((1.0+0.5*d)**2):.4f})" for d, _, _, _ in fdir_curve)
-    fig1 = preamble + rf"""\begin{{tikzpicture}}
-\begin{{axis}}[
-  name=ax1, width=6.4cm, height=4.8cm,
-  xlabel={{Healthy-arm retraction $d = \Delta L/L_0$ [\%] ($d<0$: extend)}},
-  ylabel={{Tension ratio $T'/T_0$}},
-  xmin=-20, xmax=20, ymin=0.60, ymax=1.55,
-  grid=both, grid style={{gray!20}},
-  title={{\textbf{{(A) Theorem G2 Post-Jam FDIR Law}}}},
-  title style={{font=\small}}, label style={{font=\footnotesize}}, tick label style={{font=\scriptsize}},
-  legend pos=north west, legend style={{font=\scriptsize, draw=gray!50}}
-]
-\addplot[red!75!black, thick] coordinates {{{c_th}}};
-\addlegendentry{{Healthy arm (exact COM)}}
-\addplot[blue!75!black, thick] coordinates {{{c_tj}}};
-\addlegendentry{{Jammed arm (exact COM)}}
-\addplot[gray!75!black, dashed, thick] coordinates {{{c_wp}}};
-\addlegendentry{{WP032 $\S2$ approx.\ (inverted)}}
-\addplot[only marks, mark=*, mark size=1.8pt, red!75!black] coordinates {{(10,1.1987)}};
-\addplot[only marks, mark=*, mark size=1.8pt, blue!75!black] coordinates {{(-10,0.7899)}};
-\end{{axis}}
-\begin{{axis}}[
-  at={{(ax1.east)}}, anchor=west, xshift=1.5cm,
-  width=6.2cm, height=4.8cm,
-  xlabel={{Triad span $L$ [m] at Didymos--Dimorphos $L_2$}},
-  ylabel={{Halo gap $\omega_{{xy}}^2 - \omega_z^2$}},
-  xmin=0, xmax=60, ymin=-2.0, ymax=3.0,
-  grid=both, grid style={{gray!20}},
-  title={{\textbf{{(B) Theorem G3 $L_2$ Multipole Gap}}}},
-  title style={{font=\small}}, label style={{font=\footnotesize}}, tick label style={{font=\scriptsize}},
-  legend pos=south west, legend style={{font=\scriptsize, draw=gray!50}}
-]
-\addplot[red!75!black, thick] coordinates {{{" ".join(f"({s:.0f},{gx:.4f})" for s, gx, _, _ in didymos_curve)}}};
-\addlegendentry{{Radial $x$ (widens)}}
-\addplot[orange!80!black, dashed, thick] coordinates {{{" ".join(f"({s:.0f},{gz:.4f})" for s, _, _, gz in didymos_curve)}}};
-\addlegendentry{{Vertical $z$ (widens)}}
-\addplot[teal!70!black, thick] coordinates {{{" ".join(f"({s:.0f},{gy:.4f})" for s, _, gy, _ in didymos_curve)}}};
-\addlegendentry{{Transverse $y$ (closes)}}
-\addplot[gray!60!black, dotted] coordinates {{(0,0) (60,0)}};
-\addplot[only marks, mark=*, mark size=2pt, teal!70!black] coordinates {{(40.44,0)}};
-\node[font=\scriptsize, anchor=south east, text=teal!70!black] at (axis cs:40,0.12) {{$L_y^*=40.44$ m}};
-\end{{axis}}
-\end{{tikzpicture}}
-\end{{document}}
-"""
-    compile_standalone_tikz(fig1, fig_dir / "fig1_fdir_g2_and_didymos_g3.pdf")
-
-    # Figure 2: Earth-Moon L2 Halo W^u lunar periapsis vs Halo phase (impact vs safe elevated capture)
-    c_wu = " ".join(f"({tau:.3f},{rp/1e3:.3f})" for tau, rp in wu_phase_curve)
-    fig2 = preamble + rf"""\begin{{tikzpicture}}
-\begin{{axis}}[
-  width=11.8cm, height=4.8cm,
-  xlabel={{Departure phase $\tau / T$ along Earth--Moon $L_2$ Halo orbit}},
-  ylabel={{Min.\ distance to Moon center [$10^3$ km]}},
-  xmin=0, xmax=1.0, ymin=0, ymax=21,
-  grid=both, grid style={{gray!20}},
-  title={{\textbf{{Earth--Moon $L_2$ Halo $W^u$ Manifold: Direct Lunar Impact vs.\ Safe Elevated Capture}}}},
-  title style={{font=\small}}, label style={{font=\footnotesize}}, tick label style={{font=\scriptsize}},
-  legend pos=north east, legend style={{font=\scriptsize, draw=gray!50}}
-]
-\addplot[blue!75!black, thick, mark=*, mark size=1.1pt] coordinates {{{c_wu}}};
-\addlegendentry{{$W^u(+v_u)$ periapsis ($10^{{-4}}$ kick)}}
-\addplot[red!75!black, dashed, thick] coordinates {{(0,1.7374) (1,1.7374)}};
-\addlegendentry{{Lunar surface $R_{{\mathrm{{Moon}}}} = 1.737$k km}}
-\node[font=\scriptsize, anchor=west, text=red!70!black] at (axis cs:0.02,0.85) {{$\tau=0$: direct impact ($<1.74$k km)}};
-\end{{axis}}
-\end{{tikzpicture}}
-\end{{document}}
-"""
-    compile_standalone_tikz(fig2, fig_dir / "fig2_halo_wu_lunar_clearance.pdf")
-
-    # Figure 3: Bennu TAG subsurface sink vs regolith density (NEG-W13)
-    c_den = " ".join(f"({r:.0f},{z:.2f})" for r, z in density_curve)
-    fig3 = preamble + rf"""\begin{{tikzpicture}}
-\begin{{axis}}[
-  width=11.0cm, height=4.7cm,
-  xlabel={{Bennu near-subsurface regolith density $\rho_{{\mathrm{{reg}}}}$ [kg/m$^3$]}},
-  ylabel={{Touch-and-Go penetration depth $z_{{\mathrm{{sink}}}}$ [cm]}},
-  xmin=400, xmax=1220, ymin=8, ymax=54,
-  grid=both, grid style={{gray!20}},
-  title={{\textbf{{Bennu TAG Penetration Sensitivity ($C_D=1.60$, $A_h=28.27$ m$^2$, $m=1000$ kg)}}}},
-  title style={{font=\small}}, label style={{font=\footnotesize}}, tick label style={{font=\scriptsize}},
-  legend pos=north east, legend style={{font=\scriptsize, draw=gray!50}}
-]
-\addplot[teal!70!black, thick] coordinates {{{c_den}}};
-\addlegendentry{{Triad TAG $z(\rho_{{\mathrm{{reg}}}})$}}
-\addplot[red!75!black, dashed, thick] coordinates {{(400,48.8) (1220,48.8)}};
-\addlegendentry{{OSIRIS-REx observed ($48.8$ cm)}}
-\addplot[only marks, mark=*, mark size=2.2pt, orange!85!black] coordinates {{(600,18.24)}};
-\addplot[only marks, mark=square*, mark size=2pt, gray!70!black] coordinates {{(1190,11.58)}};
-\node[font=\scriptsize, anchor=south west, text=orange!80!black] at (axis cs:610,19.0) {{Fluidized $600$ kg/m$^3$: $18.24$ cm}};
-\node[font=\scriptsize, anchor=south east, text=gray!60!black] at (axis cs:1185,12.5) {{Bulk $1190$ kg/m$^3$: $11.58$ cm}};
-\end{{axis}}
-\end{{tikzpicture}}
-\end{{document}}
-"""
-    compile_standalone_tikz(fig3, fig_dir / "fig3_bennu_tag_density_sensitivity.pdf")
+    _ = (fdir_curve, didymos_curve, wu_phase_curve, density_curve)
+    for stem in (
+        "fig1_fdir_g2_and_didymos_g3",
+        "fig2_halo_wu_lunar_clearance",
+        "fig3_bennu_tag_density_sensitivity",
+    ):
+        tex_path = fig_dir / f"{stem}.tex"
+        if tex_path.exists():
+            compile_standalone_tikz(tex_path.read_text(encoding="utf-8"), fig_dir / f"{stem}.pdf")
 
 
 def main() -> int:
@@ -806,7 +828,7 @@ def main() -> int:
         "P1_bennu_tag_fluidized_mc200": ok_p1,
     }
     payload = {
-        "schema_version": "1.0.0",
+        "schema_version": "1.2.0",
         "piece": "Horizon Synthesis Piece II (WP032 + WP033)",
         "gates": gates,
         "results": {
@@ -829,9 +851,10 @@ def main() -> int:
     for k, v in gates.items():
         print(f"[{'PASS' if v else 'FAIL'}] {k}")
     print(f"Summary: {passed}/{len(gates)} Piece II gates PASS | JSON SHA-256: {sha[:16]}...")
-    print(f"  D4 Didymos L_y*={res_d4['didymos_L_y_star_m']:.2f} m (alt={res_d4['didymos_y_star_altitude_m']:.1f} m vs x-50m alt={res_d4['didymos_x_50m_altitude_m']:.1f} m)")
+    print(f"  D1 Bennu c_eq={res_d1['net_equatorial_coeff']:.5f}, da_full={res_d1['da_full_triaxial_collinear_600m_mps2']:.5e} ({res_d1['ratio_to_srp_full_600m']:.3f}x SRP, R_eq={res_d1['srp_crossover_radius_full_m']:.2f} m)")
+    print(f"  D4 Didymos L_y*={res_d4['didymos_L_y_star_m']:.2f} m (alt={res_d4['didymos_y_star_altitude_m']:.2f} m vs x-50m alt={res_d4['didymos_x_50m_altitude_m']:.2f} m, |F_x|={res_d4['max_eq_force_res']:.2e})")
     print(f"  R1 Halo lam_u={res_r1['lambda_u']:.4f}, tau=0 rp={res_r1['tau0_direct_impact_rp_km']:.1f} km (impact={res_r1['tau0_impacts_moon']}); elevated safe Wu tau={res_r1['elevated_safe_wu_tau_frac']:.3f} -> rp={res_r1['elevated_safe_wu_rp_km']:.1f} km (alt={res_r1['elevated_safe_wu_alt_km']:.1f} km); SK suppression={res_r1['floquet_sk_suppression_ratio']:.0f}x")
-    print(f"  P1 TAG drift const-g={res_p1['const_g_coriolis_drift_m']:.2f} m vs full={res_p1['full_1r2_cent_drift_m']:.2f} m; sink(600)={res_p1['sink_600_cm']:.2f} cm; MC200 {res_p1['mc200_safe_count']}/200 median={res_p1['mc200_sink_median_cm']:.2f} cm digest={res_p1['mc200_digest']}")
+    print(f"  P1 TAG drift const-g={res_p1['const_g_coriolis_drift_m']:.2f} m vs full={res_p1['full_1r2_cent_drift_m']:.2f} m; sink(600)={res_p1['sink_600_cm']:.2f} cm (ODE err={res_p1['rk4_ode_err_m']:.2e} m); MC200 {res_p1['mc200_safe_count']}/200 median={res_p1['mc200_sink_median_cm']:.2f} cm digest={res_p1['mc200_digest']}")
     return 0 if all(gates.values()) else 1
 
 

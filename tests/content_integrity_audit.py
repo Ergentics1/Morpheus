@@ -149,7 +149,7 @@ FROZEN_BASELINE_SHA256: Dict[str, str] = {
     "papers/wp034_null_cone_gravity/cleanroom/paper.typ": "113cf012a95cc52bc2c9565d92d2888e6d1fb8cbb9958df35eb447c6ff7872b3",
     "papers/wp035_tuft_hagedorn_repair/cleanroom/paper.typ": "56152791320c286ff118a0ab6f357b7baf51970015f5c499aca47b8d1ca29fd8",
     "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf": "09a646cde8cc989aba5ba909dbe2c14f14745a8005e935b8dd4724d6424f0ebc",
-    "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf": "3d93fa4703492782363fef73cf3ebdb71251fd0ec8c8756ffdd26446067bbbbb",
+    "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf": "a007d8c27f5b59a794ea1d0cd1de67d60696cd4f00e8162b14efd6f56d0d35ad",
     "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf": "8a05fc89cd215aec65cac6482f2a7b10c853ac208c7c134ae39aabadd059a787",
 }
 
@@ -1553,9 +1553,9 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
             hs1["results"]["D2"]["g1_ke_q95"],
         ),
         (
-            "Thm G3 (WP033<->HS2)",
+            "Thm G3 point-mass L2 ref (WP033<->HS2)",
             w33["checks"]["D1_k11_c149_and_theorem_g3"]["didymos_y_exact_resonance_L_m"],
-            hs2["results"]["D4"]["didymos_L_y_star_m"],
+            hs2["results"]["D4"]["didymos_L_y_star_point_mass_l2_ref_m"],
         ),
         (
             "NEG-W22 (WP035<->HS3)",
@@ -1601,6 +1601,26 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and hs1_p1.get("seam_fnv1a64_hex") == "0x47b7cea848629049"
     ):
         errors.append("HS-I (v1.7.7) NEG-W31..E23 / Corollary 6.2 / Gate D5 / 3-plane SplitMix64 seam contract failed")
+    checks += 1
+
+    # 7c. Horizon Synthesis Piece II (v1.12.0) NEG-W33 governing-equation derivations & RK4 braking ODE seam
+    hs2_d1 = hs2.get("results", {}).get("D1", {})
+    hs2_d4 = hs2.get("results", {}).get("D4", {})
+    hs2_p1 = hs2.get("results", {}).get("P1", {})
+    if not (
+        hs2.get("schema_version") == "1.2.0"
+        and math.isclose(hs2_d1.get("net_equatorial_coeff", 0.0), 0.02615, rel_tol=0.0, abs_tol=1e-12)
+        and 1000.96 <= hs2_d1.get("srp_crossover_radius_full_m", 0.0) <= 1000.98
+        and 39.068 <= hs2_d4.get("didymos_L_y_star_m", 0.0) <= 39.071
+        and 103.74 <= hs2_d4.get("didymos_y_star_altitude_m", 0.0) <= 103.76
+        and hs2_d4.get("max_eq_force_res", 1.0) < 1e-13
+        and 11.513 <= hs2_p1.get("sink_600_cm", 0.0) <= 11.516
+        and 7.035 <= hs2_p1.get("sink_1190_cm", 0.0) <= 7.038
+        and hs2_p1.get("rk4_ode_err_m", 1.0) < 1e-11
+        and hs2_p1.get("mc200_safe_count") == 200
+        and hs2_p1.get("mc200_digest") == "0xaa33ca849e87e22b"
+    ):
+        errors.append("HS-II (v1.12.0) NEG-W33 governing-equation / extended-body L2 equilibrium / TAG RK4 ODE seam failed")
     checks += 1
 
     # 8. Lean 4.36.0 #print axioms coverage guard across all 20 Lean projects (17 core + 3 Mathlib4 companions)

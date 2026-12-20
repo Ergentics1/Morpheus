@@ -9,12 +9,12 @@ use std::process::ExitCode;
 fn main() -> ExitCode {
     let r = run_all_gates();
     println!(
-        "[{}] D1_bennu_triaxial (c_eq={:.5}, da_600={:.4e}, srp={:.3}x, R_eq={:.2} m)",
+        "[{}] D1_bennu_triaxial (c_eq={:.5}, da_mono={:.4e}, da_full={:.4e}, R_eq_full={:.2} m)",
         if r.d1.ok { "PASS" } else { "FAIL" },
         r.d1.c_eq_net,
-        r.d1.da_exact_600,
-        r.d1.ratio_srp_600,
-        r.d1.r_eq_srp
+        r.d1.da_mono_600,
+        r.d1.da_full_600,
+        r.d1.r_eq_srp_full
     );
     println!(
         "[{}] D2_theorem_G2_fdir (I_ret={:.4}, T3_ret={:.4}, T3_ext={:.4}, err={:.2e})",

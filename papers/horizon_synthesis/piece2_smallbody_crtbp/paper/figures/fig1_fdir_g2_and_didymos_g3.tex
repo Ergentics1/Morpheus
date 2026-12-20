@@ -15,7 +15,7 @@
   ylabel={Tension ratio $T'/T_0$},
   xmin=-20, xmax=20, ymin=0.55, ymax=1.78,
   grid=both, grid style={gray!18},
-  title={(A) Theorem G2 Post-Jam FDIR Law},
+  title={(A) Post-Jam Barycentric Tensions},
   title style={font=\small\bfseries, yshift=3pt},
   label style={font=\footnotesize},
   tick label style={font=\scriptsize},
@@ -49,42 +49,42 @@
 \end{axis}
 
 \begin{axis}[
-  at={(ax1.east)}, anchor=west, xshift=1.9cm,
+  at={(ax1.east)}, anchor=west, xshift=2.25cm,
   width=6.4cm, height=5.0cm,
   xlabel={Triad span $L$ [m] at Didymos--Dimorphos $L_2$},
   ylabel={Halo gap $\omega_{xy}^2 - \omega_z^2$},
-  xmin=0, xmax=60, ymin=-0.45, ymax=0.95,
+  xmin=0, xmax=60, ymin=-0.45, ymax=1.00,
   grid=both, grid style={gray!18},
-  title={(B) Theorem G3 $L_2$ Multipole Gap},
+  title={(B) Extended-Body $L_2$ Equilibrium Gap},
   title style={font=\small\bfseries, yshift=3pt},
   label style={font=\footnotesize},
   tick label style={font=\scriptsize},
   legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
 ]
 \addplot[red!75!black, thick] coordinates {
-  (0,0.2803) (3,0.2804) (6,0.2805) (9,0.2808) (12,0.2812) (15,0.2817)
-  (18,0.2823) (21,0.2830) (24,0.2838) (27,0.2847) (30,0.2856) (33,0.2867)
-  (36,0.2879) (39,0.2891) (42,0.2904) (45,0.2917) (48,0.2932) (51,0.2946)
-  (54,0.2962) (57,0.2977) (60,0.2993)
+  (0,0.2803) (3,0.2803) (6,0.2804) (9,0.2805) (12,0.2807) (15,0.2809)
+  (18,0.2812) (21,0.2815) (24,0.2818) (27,0.2822) (30,0.2827) (33,0.2831)
+  (36,0.2836) (39,0.2841) (42,0.2847) (45,0.2853) (48,0.2859) (51,0.2865)
+  (54,0.2871) (57,0.2878) (60,0.2884)
 };
 \addlegendentry{Radial $x$ (widens)}
 \addplot[orange!80!black, dashed, thick] coordinates {
-  (0,0.2803) (3,0.2820) (6,0.2869) (9,0.2951) (12,0.3065) (15,0.3210)
-  (18,0.3386) (21,0.3589) (24,0.3820) (27,0.4077) (30,0.4357) (33,0.4659)
-  (36,0.4981) (39,0.5320) (42,0.5675) (45,0.6043) (48,0.6421) (51,0.6808)
-  (54,0.7202) (57,0.7599) (60,0.7999)
+  (0,0.2803) (3,0.2820) (6,0.2870) (9,0.2953) (12,0.3070) (15,0.3219)
+  (18,0.3401) (21,0.3614) (24,0.3860) (27,0.4136) (30,0.4443) (33,0.4780)
+  (36,0.5145) (39,0.5539) (42,0.5959) (45,0.6405) (48,0.6876) (51,0.7370)
+  (54,0.7886) (57,0.8423) (60,0.8978)
 };
 \addlegendentry{Vertical $z$ (widens)}
 \addplot[teal!70!black, thick] coordinates {
-  (0,0.2803) (3,0.2786) (6,0.2735) (9,0.2650) (12,0.2532) (15,0.2382)
-  (18,0.2200) (21,0.1988) (24,0.1748) (27,0.1481) (30,0.1188) (33,0.0872)
-  (36,0.0535) (39,0.0177) (42,-0.0197) (45,-0.0587) (48,-0.0990) (51,-0.1405)
-  (54,-0.1828) (57,-0.2258) (60,-0.2694)
+  (0,0.2803) (3,0.2786) (6,0.2735) (9,0.2651) (12,0.2532) (15,0.2381)
+  (18,0.2196) (21,0.1978) (24,0.1728) (27,0.1446) (30,0.1133) (33,0.0788)
+  (36,0.0414) (39,0.0010) (42,-0.0423) (45,-0.0883) (48,-0.1370) (51,-0.1882)
+  (54,-0.2419) (57,-0.2979) (60,-0.3560)
 };
 \addlegendentry{Transverse $y$ (closes)}
 \addplot[gray!60!black, dotted, thick] coordinates {(0,0) (60,0)};
-\addplot[only marks, mark=*, mark size=2.1pt, teal!70!black] coordinates {(40.44,0)};
-\node[font=\scriptsize, anchor=north east, text=teal!70!black] at (axis cs:39.5,-0.07) {$L_y^* = 40.44\text{ m}$};
+\addplot[only marks, mark=*, mark size=2.1pt, teal!70!black] coordinates {(39.07,0)};
+\node[font=\scriptsize, anchor=north east, text=teal!70!black] at (axis cs:38.4,-0.07) {$L_y^* = 39.07\text{ m}$};
 \end{axis}
 \end{tikzpicture}
 \end{document}

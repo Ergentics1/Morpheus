@@ -137,7 +137,7 @@ Code: MIT OR Apache-2.0; Manuscript & Data: CC BY 4.0.
 
 ## 4. Backlog Paper Graduation Queue (Hexagon Math 5/Day Pipeline)
 
-Eight of fourteen canonical manuscripts are live on **Hexagon Math** (`#01`, `HS-I`, `HS-II` [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) — queued for `v1.12.0` governing-equation fix-and-resubmit per `NEG-W33`, `#08`, `#14`, `#15`, `#16`, `#17`), and **Horizon Synthesis Piece III (`HS-III`, `piece3-nullcone-tuft-hagedorn`)** is elevated to **`v1.11.1` End-to-End Closed-Form Lean 4.36.0 + APA Jargon-Free `%PDF-1.4` Hexagon-ready monograph** (`17 pp`, `46` primary refs `1884–2026`, `12/12` closed-form theorems):
+Eight of fourteen canonical manuscripts have live **Hexagon Math** identifiers (`#01`, `HS-I`, `HS-II` [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) — elevated at **`v1.12.0`** with all `3` `NEG-W33` governing-equation derivations, `12/12` closed-form choice-free Lean 4.36.0 theorems, and `15 pp` APA jargon-free `%PDF-1.4` monograph ready for fix-and-resubmit, `#08`, `#14`, `#15`, `#16`, `#17`), and **Horizon Synthesis Piece III (`HS-III`, `piece3-nullcone-tuft-hagedorn`)** is elevated to **`v1.11.1` End-to-End Closed-Form Lean 4.36.0 + APA Jargon-Free `%PDF-1.4` Hexagon-ready monograph** (`17 pp`, `46` primary refs `1884–2026`, `12/12` closed-form theorems):
 
 | Priority | Canonical Paper (`data/zenodo/paper_dois.json` slug) | Workspace Path | Current Baseline | Upgrade Target for Hexagon Graduation |
 | :---: | :--- | :--- | :--- | :--- |

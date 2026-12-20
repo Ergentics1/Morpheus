@@ -12,51 +12,52 @@
 \begin{axis}[
   name=ax1, width=6.8cm, height=5.0cm,
   xlabel={Regolith bulk density $\rho_{\mathrm{reg}}$ [kg/m$^3$]},
-  ylabel={Penetration sinkage $z_{\mathrm{sink}}$ [cm]},
-  xmin=400, xmax=1220, ymin=8, ymax=56,
+  ylabel={Stopping depth $z_{\mathrm{sink}}$ [cm]},
+  xmin=400, xmax=1220, ymin=4, ymax=56,
   grid=both, grid style={gray!18},
-  title={(A) Bennu TAG Penetration vs.\ Density},
+  title={(A) TAG Stopping Depth vs.\ Density},
   title style={font=\small\bfseries, yshift=3pt},
   label style={font=\footnotesize},
   tick label style={font=\scriptsize},
   legend style={at={(0.98,0.88)}, anchor=north east, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
 ]
-\addplot[draw=none, fill=orange!18, forget plot] coordinates {(500,8) (500,56) (700,56) (700,8)} \closedcycle;
+\addplot[draw=none, fill=orange!18, forget plot] coordinates {(500,4) (500,56) (700,56) (700,4)} \closedcycle;
 \addplot[teal!70!black, thick] coordinates {
-  (400,23.33) (450,21.76) (500,20.42) (550,19.26) (600,18.24)
-  (650,17.34) (700,16.53) (750,15.81) (800,15.15) (850,14.56)
-  (900,14.01) (950,13.51) (1000,13.05) (1050,12.62) (1100,12.23)
-  (1150,11.86) (1200,11.51)
+  (400,15.15) (450,14.01) (500,13.05) (550,12.23) (600,11.51)
+  (650,10.89) (700,10.34) (750,9.84) (800,9.40) (850,9.00)
+  (900,8.64) (950,8.30) (1000,8.00) (1050,7.72) (1100,7.46)
+  (1150,7.22) (1200,6.99)
 };
 \addlegendentry{Triad TAG $z(\rho_{\mathrm{reg}})$}
 \addplot[red!75!black, dashed, thick] coordinates {(400,48.8) (1220,48.8)};
 \addlegendentry{OSIRIS-REx obs.\ ($48.8$ cm)}
-\addplot[only marks, mark=*, mark size=2.2pt, orange!85!black] coordinates {(600,18.24)};
-\addplot[only marks, mark=square*, mark size=2.1pt, gray!70!black] coordinates {(1190,11.58)};
-\node[font=\scriptsize, anchor=south west, text=orange!80!black] at (axis cs:520,23.0) {$600$ kg/m$^3$: $18.24$ cm};
-\node[font=\scriptsize, anchor=south east, text=gray!65!black] at (axis cs:1205,15.5) {$1190$ kg/m$^3$: $11.58$ cm};
+\addplot[only marks, mark=*, mark size=2.2pt, orange!85!black] coordinates {(600,11.51)};
+\addplot[only marks, mark=square*, mark size=2.1pt, gray!70!black] coordinates {(1190,7.04)};
+\node[font=\scriptsize, anchor=south west, text=orange!80!black] at (axis cs:515,17.0) {$600$ kg/m$^3$: $11.51$ cm};
+\draw[->, orange!80!black, thin] (axis cs:630,17.2) -- (axis cs:605,12.3);
+\node[font=\scriptsize, anchor=south east, text=gray!65!black] at (axis cs:1195,10.5) {$1190$ kg/m$^3$: $7.04$ cm};
 \end{axis}
 
 \begin{axis}[
-  at={(ax1.east)}, anchor=west, xshift=1.9cm,
+  at={(ax1.east)}, anchor=west, xshift=2.25cm,
   width=6.0cm, height=5.0cm,
-  ybar, bar width=10pt, bar shift=0pt,
-  xlabel={Monte Carlo sinkage $z_{\mathrm{sink}}$ [cm] ($N=200$)},
+  ybar, bar width=6.5pt, bar shift=0pt,
+  xlabel={Monte Carlo stopping depth $z_{\mathrm{sink}}$ [cm] ($N=200$)},
   ylabel={Trial count},
-  xmin=10, xmax=37, ymin=0, ymax=84,
+  xmin=6.5, xmax=37, ymin=0, ymax=68,
   grid=both, grid style={gray!18},
-  title={(B) Keyed \texttt{SplitMix64} MC Distribution},
+  title={(B) Monte Carlo Stopping Depth},
   title style={font=\small\bfseries, yshift=3pt},
   label style={font=\footnotesize},
   tick label style={font=\scriptsize}
 ]
 \addplot[fill=teal!55!white, draw=teal!75!black] coordinates {
-  (13,9) (15,23) (17,59) (19,71) (21,30) (23,8)
+  (8.5,5) (9.5,23) (10.5,48) (11.5,53) (12.5,46) (13.5,21) (14.5,4)
 };
-\draw[red!75!black, dashed, thick] (axis cs:35,0) -- (axis cs:35,84);
-\draw[orange!85!black, densely dotted, thick] (axis cs:18.21,0) -- (axis cs:18.21,84);
-\node[font=\scriptsize, anchor=west, text=teal!75!black, align=left] at (axis cs:23.5,64) {$200/200$ safe\\med $18.21$ cm\\p95 $21.86$ cm};
-\node[font=\scriptsize, anchor=east, text=red!75!black] at (axis cs:34.3,30) {Limit $35$ cm};
+\draw[red!75!black, dashed, thick] (axis cs:35,0) -- (axis cs:35,68);
+\draw[orange!85!black, densely dotted, thick] (axis cs:11.48,0) -- (axis cs:11.48,68);
+\node[font=\scriptsize, anchor=west, text=teal!75!black, align=left] at (axis cs:16.2,49) {$200/200$ safe\\med $11.48$ cm\\p95 $13.63$ cm};
+\node[font=\scriptsize, anchor=east, text=red!75!black] at (axis cs:34.3,22) {Limit $35$ cm};
 \end{axis}
 \end{tikzpicture}
 \end{document}
