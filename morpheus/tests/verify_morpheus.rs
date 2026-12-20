@@ -118,8 +118,8 @@ fn test_interval_sqrt_certified_bounds() {
 
 #[test]
 fn test_adversarial_self_test_traps() {
-    let report = run_self_test().expect("all 30 adversarial & white-box forgery traps must pass");
-    assert_eq!(report.len(), 31);
+    let report = run_self_test().expect("all 36 adversarial & white-box forgery traps must pass");
+    assert_eq!(report.len(), 37);
     assert!(morpheus_lang::agent::is_allowed_model("Gemini 4 Neon"));
     assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.1"));
     assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.2"));
@@ -238,3 +238,73 @@ fn test_all_five_external_benchmark_suites_and_tauceti_export() {
 
     let _ = std::fs::remove_dir_all(&out_dir);
 }
+
+#[test]
+fn test_apa_prisma_primary_sources_and_receipt_binding() {
+    let base_src = "\
+module ApaPrismaDemo
+paper \"TemplateDemo\"
+model \"Morpheus-AutoProver-v0.3\"
+level L4_Sealed
+prisma identified=4 screened=4 eligible=4 included=4
+source apa2020 apa \"American Psychological Association. (2020). Publication manual of the American Psychological Association (7th ed.). American Psychological Association.\" doi \"10.1037/0000165-000\"
+source page2021 apa \"Page, M. J., McKenzie, J. E., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & Moher, D. (2021). The PRISMA 2020 statement: An updated guideline for reporting systematic reviews. BMJ, 372, n71.\" doi \"10.1136/bmj.n71\"
+source page2021ee apa \"Page, M. J., Moher, D., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & McKenzie, J. E. (2021). PRISMA 2020 explanation and elaboration: Updated guidance and exemplars for reporting systematic reviews. BMJ, 372, n160.\" doi \"10.1136/bmj.n160\"
+source mathlib2020 apa \"The mathlib Community. (2020). The Lean Mathematical Library. Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020), 367-381.\" doi \"10.1145/3372885.3373824\"
+theorem nonneg_sq : forall x : Rat, x * x >= 0 by auto
+";
+    let cert = check_source(base_src).expect("valid L4_Sealed APA/PRISMA module");
+    let prisma = cert.prisma.as_ref().expect("prisma present");
+    assert_eq!((prisma.identified, prisma.screened, prisma.eligible, prisma.included), (4, 4, 4, 4));
+    assert_eq!(cert.sources.len(), 4);
+
+    // Receipt binds PRISMA counts and source identifiers/citations.
+    let mut_prisma = base_src.replace("identified=4", "identified=5");
+    let cert_p = check_source(&mut_prisma).expect("mutated prisma valid");
+    assert_ne!(cert.sha256_hex, cert_p.sha256_hex);
+    assert_ne!(cert.seam_xor, cert_p.seam_xor);
+    assert_ne!(cert.seam_fnv, cert_p.seam_fnv);
+
+    let mut_doi = base_src.replace("10.1136/bmj.n71", "10.1136/bmj.n72");
+    let cert_d = check_source(&mut_doi).expect("mutated doi valid");
+    assert_ne!(cert.sha256_hex, cert_d.sha256_hex);
+    assert_ne!(cert.seam_xor, cert_d.seam_xor);
+
+    // Lean certificate docstring embeds PRISMA counts and all primary sources.
+    let lean = emit_lean_certificate(&cert);
+    assert!(lean.contains("- PRISMA : identified=4 screened=4 eligible=4 included=4"));
+    assert!(lean.contains("- Sources: 4 APA 7th primary source(s)"));
+    assert!(lean.contains("`apa2020` (doi `10.1037/0000165-000`)"));
+    assert!(lean.contains("`page2021` (doi `10.1136/bmj.n71`)"));
+    assert!(lean.contains("`page2021ee` (doi `10.1136/bmj.n160`)"));
+    assert!(lean.contains("`mathlib2020` (doi `10.1145/3372885.3373824`)"));
+
+    // Lean block-comment breakout delimiters and raw newlines must be rejected.
+    let breakout = base_src.replace("BMJ, 372, n71.", "BMJ, 372, n71. -/ evil /-");
+    let err = check_source(&breakout).expect_err("comment delimiter breakout must fail");
+    assert!(err.contains("comment delimiter"), "unexpected error: {err}");
+
+    let newline_inj = base_src.replace("BMJ, 372, n71.", "BMJ, 372, n71.\\nInjected.");
+    let err_nl = check_source(&newline_inj).expect_err("control newline injection must fail");
+    assert!(err_nl.contains("control character"), "unexpected error: {err_nl}");
+
+    // Series label leak inside APA string must be rejected.
+    let series_leak = base_src.replace("BMJ, 372, n71.", "Piece II, BMJ, 372, n71.");
+    let err_sl = check_source(&series_leak).expect_err("internal series leak must fail");
+    assert!(err_sl.contains("series label"), "unexpected error: {err_sl}");
+
+    // Placeholder URL host and L3_Kernel backward compatibility.
+    let bad_url = "\
+module BadUrl
+prisma identified=1 screened=1 eligible=1 included=1
+source ex apa \"Author, A. (2024). Example citation entry for test validation.\" url \"https://example.com/paper\"
+theorem t : 1 == 1 by exact_rat_eq
+";
+    assert!(check_source(bad_url).is_err());
+
+    let legacy_l3 = "module LegacyL3\nmodel \"Morpheus-AutoProver-v0.3\"\ntheorem t : 1 == 1 by exact_rat_eq\n";
+    let cert_l3 = check_source(legacy_l3).expect("legacy L3 without prisma/sources stays valid");
+    assert!(cert_l3.prisma.is_none());
+    assert!(cert_l3.sources.is_empty());
+}
+

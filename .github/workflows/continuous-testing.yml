@@ -173,7 +173,7 @@ jobs:
           cargo run --release --manifest-path tests/intake_bot_rust/Cargo.toml -- --self-test --audit-all | tee /tmp/intake_bot_rust.out
           cargo test --release --manifest-path tests/bot_health_rust/Cargo.toml
           cargo run --release --manifest-path tests/bot_health_rust/Cargo.toml -- --self-test --measure | tee /tmp/bot_health_rust.out
-          echo "=== cargo run --release (Apache-2.0 Morpheus Proof Language & Morpheus-AutoProver-v0.3: 30/30 traps + 7 proof modules + 5 external benchmark suites) ==="
+          echo "=== cargo run --release (Apache-2.0 Morpheus Proof Language & Morpheus-AutoProver-v0.3: 36/36 traps + 7 proof modules + 5 external benchmark suites) ==="
           cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-lean /tmp/morpheus-lean --emit-tauceti /tmp/morpheus-tauceti
           rm -rf /tmp/morpheus-lean /tmp/morpheus-tauceti
           echo "=== cargo run --release (Apache-2.0 Morpheus Proof OS: CI Lattice + ELF64 Floor + Strict HS-I/HS-III/Paper-18 Attestation + Zero-Copy Benchmark) ==="

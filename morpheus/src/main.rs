@@ -143,7 +143,7 @@ fn run_cli() -> Result<(), String> {
         for line in &report {
             println!("{line}");
         }
-        println!("[PASS] morpheus-lang self-test: 30/30 adversarial traps (incl. Universal Prover, RatFunc Div-Zero/Sign, Model Allowlist, FOL/PA/ZFC & White-Box LCF Forgery) + NIST SHA-256 OK");
+        println!("[PASS] morpheus-lang self-test: 36/36 adversarial traps (incl. Universal Prover, RatFunc Div-Zero/Sign, Model Allowlist, FOL/PA/ZFC, APA 7th/PRISMA 2020 Primary Sources & White-Box LCF Forgery) + NIST SHA-256 OK");
     }
 
     let mut all_files = check_files;
@@ -162,8 +162,22 @@ fn run_cli() -> Result<(), String> {
         let cert = check_file(path)?;
         total_certs += cert.certs.len();
         agg_xor ^= cert.seam_xor;
+        let prov_suffix = if let Some(p) = &cert.prisma {
+            format!(
+                ", prisma={}/{}/{}/{}, sources={}",
+                p.identified,
+                p.screened,
+                p.eligible,
+                p.included,
+                cert.sources.len()
+            )
+        } else if !cert.sources.is_empty() {
+            format!(", sources={}", cert.sources.len())
+        } else {
+            String::new()
+        };
         println!(
-            "[PASS] {} ({}, model={}, {}, {} defs, {} certs, xor=0x{:016x}, fnv=0x{:016x}, sha256={})",
+            "[PASS] {} ({}, model={}, {}, {} defs, {} certs{prov_suffix}, xor=0x{:016x}, fnv=0x{:016x}, sha256={})",
             cert.module_name,
             cert.paper.as_deref().unwrap_or("-"),
             cert.model,

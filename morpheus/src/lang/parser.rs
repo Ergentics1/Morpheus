@@ -1,6 +1,9 @@
 //! Recursive-descent parser for .mph mathematical proof modules.
 
-use super::ast::{BinOp, Decl, Domain, Expr, LatticeLevel, Module, PropExpr, RelOp, Tactic};
+use super::ast::{
+    BinOp, Decl, Domain, Expr, LatticeLevel, Module, PrimarySource, PrismaFlow, PropExpr, RelOp,
+    SourceId, Tactic,
+};
 use super::lexer::{Token, TokenKind, tokenize};
 
 struct Parser {
@@ -71,12 +74,37 @@ impl Parser {
         }
     }
 
+    fn expect_u64_named(&mut self, field: &str) -> Result<u64, String> {
+        let line = self.line();
+        let got = self.expect_ident()?;
+        if got != field {
+            return Err(format!(
+                "line {line}: expected PRISMA field '{field}', found '{got}'"
+            ));
+        }
+        self.expect(TokenKind::Assign)?;
+        let tok = self.peek().clone();
+        match tok.kind {
+            TokenKind::IntLit(n) => {
+                self.advance();
+                n.to_string()
+                    .parse::<u64>()
+                    .map_err(|_| format!("line {line}: PRISMA field '{field}' out of u64 range"))
+            }
+            other => Err(format!(
+                "line {line}: expected non-negative integer for PRISMA field '{field}', found {other:?}"
+            )),
+        }
+    }
+
     fn parse_module(&mut self) -> Result<Module, String> {
         self.expect(TokenKind::Module)?;
         let name = self.expect_ident()?;
         let mut paper = None;
         let mut model = None;
         let mut level = LatticeLevel::L3Kernel;
+        let mut prisma: Option<PrismaFlow> = None;
+        let mut sources: Vec<PrimarySource> = Vec::new();
 
         loop {
             match self.peek().kind {
@@ -95,6 +123,56 @@ impl Parser {
                         format!("line {}: unknown lattice level '{lv_name}'", self.line())
                     })?;
                 }
+                TokenKind::Prisma => {
+                    let line = self.line();
+                    self.advance();
+                    if prisma.is_some() {
+                        return Err(format!("line {line}: duplicate 'prisma' declaration"));
+                    }
+                    let identified = self.expect_u64_named("identified")?;
+                    let screened = self.expect_u64_named("screened")?;
+                    let eligible = self.expect_u64_named("eligible")?;
+                    let included = self.expect_u64_named("included")?;
+                    prisma = Some(PrismaFlow {
+                        identified,
+                        screened,
+                        eligible,
+                        included,
+                        line,
+                    });
+                }
+                TokenKind::Source => {
+                    let line = self.line();
+                    self.advance();
+                    let key = self.expect_ident()?;
+                    self.expect(TokenKind::Apa)?;
+                    let apa = self.expect_str()?;
+                    let identifier = match self.peek().kind.clone() {
+                        TokenKind::Doi => {
+                            self.advance();
+                            SourceId::Doi(self.expect_str()?)
+                        }
+                        TokenKind::RefId => {
+                            self.advance();
+                            SourceId::Id(self.expect_str()?)
+                        }
+                        TokenKind::Url => {
+                            self.advance();
+                            SourceId::Url(self.expect_str()?)
+                        }
+                        other => {
+                            return Err(format!(
+                                "line {line}: source '{key}' requires persistent identifier ('doi', 'id', or 'url'), found {other:?}"
+                            ));
+                        }
+                    };
+                    sources.push(PrimarySource {
+                        key,
+                        apa,
+                        identifier,
+                        line,
+                    });
+                }
                 _ => break,
             }
         }
@@ -108,6 +186,8 @@ impl Parser {
             paper,
             model,
             level,
+            prisma,
+            sources,
             decls,
         })
     }

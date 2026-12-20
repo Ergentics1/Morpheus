@@ -4,6 +4,14 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+### Added — Mandatory APA 7th & PRISMA 2020 Primary Sources in `.mph` Proof Language (`morpheus/`) and Paper Workspace Template (`tests/new_paper_scaffold.py`)
+- **Native `.mph` Language & LCF Kernel (`morpheus/src/{lang/{lexer,ast,parser,mod},kernel,lean_emit,main}.rs`, `morpheus/tests/verify_morpheus.rs`, `morpheus/README.md`):**
+  - Added pure-ASCII first-class `prisma identified=<N> screened=<M> eligible=<E> included=<K>` and `source <key> apa "<APA 7th>" (doi|id|url) "<...>"` provenance declarations to the `.mph` grammar and AST.
+  - Enforced monotone PRISMA 2020 counts (`identified >= screened >= eligible >= included >= 1`, `included >= sources.len()`), unique keys, parenthetical year `(1600–2099)` / `(n.d.)`, placeholder & internal series-leak bans, strict `doi`/`url`/`id` validation, Lean block-comment breakout (`/-`, `-/`, control chars) rejection, and mandatory `prisma` + `source` presence at `level L4_Sealed`.
+  - Bound `PRISMA|...` and `SOURCE|...` records conditionally into `Sha256`, `seam_xor`, and `seam_fnv` receipts (keeping all legacy `L3_Kernel` modules byte-exact), emitted provenance into Lean `/-! ... -/` module docstrings, and expanded `--self-test` to **`36/36` traps** (`T31`–`T36`).
+- **Day-1 Paper Workspace Scaffolder (`tests/new_paper_scaffold.py`, `MORPHEUS.md`):**
+  - Upgraded the mandatory template from `16` to **`17` files** (adding `AUDIT_INTAKE.md` with PRISMA 2020 4-stage funnel and Governing-Equation derivation matrix per `I27`), stamped immutable `Ergentics LLC` `Apache-2.0` SPDX headers across all generated code files (`rust`, `cpp`, `py`, `lean`, `.mph`), switched `.tex` to `natbib` (`round,authoryear`) + `apalike` with zero license/process/series/jargon bleed (`I28`–`I29`) and `\ifdefined\pdfminorversion` guard, and embedded all **4 verified canonical primary sources** (`apa2020`, `page2021` full 26 authors `bmj.n71`, `page2021ee` full 26 authors `bmj.n160`, `mathlib2020`) into both `paper/references.bib` and `level L4_Sealed` `proofs/<slug>.mph` (`8/8` self-test traps incl. `N07` & `N08`).
+
 ## [1.13.1] - 2026-12-20
 
 ### Released — Paper #18 (`hexagon:2612.04851`) Hexagon `v1` Review Reconciliation: Exact Bennu Parameters, Two-Regime Shifted Cochran $Q$ Law, Self-Contained `24`-Item Discrepancy Catalog (`Table 4`), `60/60` Primary-Source Bibliography Verification, & Section `04` 4-Host Guard (`NEG-E30`–`NEG-E31`)
