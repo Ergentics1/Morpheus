@@ -167,6 +167,8 @@ jobs:
           cargo run --release --manifest-path tests/correspondence_rust/Cargo.toml -- --self-test | tee /tmp/corr_rust.out
           echo "=== cargo run --release (CI-16 Seven-Plane Forbid-Unsafe-Code & Deprecation-as-CVE Pure-Rust Auditor) ==="
           cargo run --release --manifest-path tests/safety_rust/Cargo.toml -- --self-test | tee /tmp/safe_rust.out
+          cargo test --release --manifest-path tests/safety_rust/Cargo.toml
+          cargo run --release --manifest-path tests/safety_rust/Cargo.toml -- --legion-matrix
           echo "=== cargo test & run --release (Morpheus PR Gatekeeper, Paper Intake & Bot Fleet Health — Rust Ed. 2024) ==="
           cargo run --release --manifest-path tests/pr_bot_rust/Cargo.toml -- --self-test | tee /tmp/pr_bot_rust.out
           cargo test --release --manifest-path tests/intake_bot_rust/Cargo.toml
