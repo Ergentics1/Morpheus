@@ -1883,3 +1883,61 @@ fn test_keyed_splitmix64_500_real_vs_fake_soundness_fuzz() {
     assert_eq!(f1, 500, "all 500 fake proofs must be rejected");
     assert_eq!((r1, f1, h1), (r2, f2, h2), "fuzz soundness receipt must replay bit-exact");
 }
+
+#[test]
+fn test_rat_func_and_transcendental_real_vs_fake_soundness() {
+    // 1. Real universal rational-function identities & inequalities (accepted!)
+    let real_cases = [
+        // Bernoulli-dilogarithm O(s^-3) exact cancellation over all s > 0
+        "theorem dilog_cancel : forall s : Rat, s > 0 => (1 / s - 1 / (6 * s^3)) + (-1 / (2 * s) + 1 / (6 * s^3)) == 1 / (2 * s) by auto",
+        // Theorem G6 Gamma(a,a) <-> Beta(a,1) variance-ratio bridge (including nested 1 / (1 / a)!)
+        "theorem g6_bridge : forall a : Rat, a > 0 => ((a / ((a + 1)^2 * (a + 2))) / (a^2 / (a + 1)^2)) / (1 / a) == 1 / (a + 2) by auto",
+        // Localized-patch Raychaudhuri-Holder sharpness on u in (0, 1)
+        "theorem patch_sharp : forall u : Rat, u > 0, 1 - u > 0 => (1 - u + (u^2) / 2) / (1 - u) > 1 by auto",
+        // Buchholz-Wichmann-Hagedorn Chernoff strict second-difference convexity for 0 < d < b
+        "theorem chernoff_conv : forall d b : Rat, d > 0, b - d > 0 => 1 / (b + d) + 1 / (b - d) - 2 / b > 0 by auto",
+        // Negative denominator exact sign-flip handling (`x < 0 => 1 / x < 0`)
+        "theorem neg_den_ok : forall x : Rat, x < 0 => 1 / x < 0 by auto",
+        // Nesbitt's rational inequality in native rational form!
+        "theorem nesbitt_rat : forall a b c : Rat, a > 0, b > 0, c > 0 => a / (b + c) + b / (c + a) + c / (a + b) >= 3 / 2 by auto",
+        // Certified transcendental pi_iv and exp_iv bounds (theta* = 1.327793... and e^(13/7) = 6.405409...)
+        "theorem pi_theta_star : pi_iv(3) * (1 - 1 / sqrt_iv(3, 4)) > 132779 / 100000 by auto",
+        "theorem exp_patch_rmin : exp_iv(13 / 7, 5) > 640540 / 100000 by auto",
+        // Exact counterexample refutation on false r = 3 cycle-dilution claim
+        "refute r3_cycle_false : forall c : Rat, c > 0, 1 - c > 0 => 2 * (1 + c^2) / 3 - c^2 <= 0 by auto",
+    ];
+    for (idx, body) in real_cases.iter().enumerate() {
+        let src = wrap_mph(body);
+        assert!(
+            check_source(&src).is_ok(),
+            "REAL RatFunc/transcendental case #{idx} failed: {body} -> {:?}",
+            check_source(&src).err()
+        );
+    }
+
+    // 2. Paired razor-thin FAKE proofs (every single one MUST be rejected!)
+    let fake_cases = [
+        // Omitted non-zero denominator hypothesis (`x = 1` causes 0/0!)
+        "theorem fake_div_zero : forall x : Rat => (x^2 - 1) / (x - 1) == x + 1 by auto",
+        // Non-strict hypothesis `s >= 0` instead of `s > 0` (`s = 0` causes 0/0!)
+        "theorem fake_nonstrict_den : forall s : Rat, s >= 0 => s / s == 1 by auto",
+        // Hidden nested denominator `1 / (1 / a) == a` without `a != 0` (`a = 0` causes 1/(1/0)!)
+        "theorem fake_nested_div_zero : forall a : Rat => 1 / (1 / a) == a by auto",
+        // Hidden `x^0 == 1` at `x = 0` without `x != 0`
+        "theorem fake_zero_pow_zero : forall x : Rat => x^0 == 1 by auto",
+        // Sign-flip error when denominator is negative (`x < 0 => 1 / x > 0` FALSE!)
+        "theorem fake_neg_den_flip : forall x : Rat, x < 0 => 1 / x > 0 by auto",
+        // Straddling denominator `b - d` when only `b > 0, d > 0` (`b = d` pole!)
+        "theorem fake_straddle_pole : forall d b : Rat, d > 0, b > 0 => 1 / (b - d) > 0 by auto",
+        // Razor-thin false pi_iv / exp_iv bounds
+        "theorem fake_pi_low : pi_iv(4) < 314159 / 100000 by auto",
+        "theorem fake_exp_high : exp_iv(13 / 7, 5) < 640540 / 100000 by auto",
+    ];
+    for (idx, body) in fake_cases.iter().enumerate() {
+        let src = wrap_mph(body);
+        assert!(
+            check_source(&src).is_err(),
+            "SOUNDNESS VIOLATION: FAKE RatFunc/transcendental case #{idx} WAS ACCEPTED: {body}"
+        );
+    }
+}

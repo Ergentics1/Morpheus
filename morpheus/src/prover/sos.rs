@@ -544,6 +544,7 @@ fn try_orthant_cone(
     poly: &MPoly,
     nonneg_vars: &[Option<Option<usize>>],
     hyps: &[(MPoly, bool, bool)],
+    prefer_strict_hyp_powers: bool,
 ) -> Option<Vec<SosTerm>> {
     if !poly.all_coeffs_nonneg() {
         return None;
@@ -557,19 +558,32 @@ fn try_orthant_cone(
         let mut hyp_mask = Vec::new();
         let mut half_exp = vec![0u32; nvars];
         let mut scale = coeff.clone();
+        let can_all_strict = prefer_strict_hyp_powers
+            && exp.iter().enumerate().all(|(v, &e)| {
+                e == 0
+                    || nonneg_vars[v]
+                        .flatten()
+                        .is_some_and(|hi| !hyps[hi].1 && hyps[hi].2)
+            });
         for (v, &e) in exp.iter().enumerate() {
-            half_exp[v] = e / 2;
-            if e % 2 == 1 {
-                let cert = nonneg_vars[v]?;
-                if let Some(h_idx) = cert {
-                    // `hyp[h_idx]` is `c_h * x_v` with `c_h > 0`, so divide `scale` by `c_h`
-                    let c_h = hyps[h_idx].0.terms().values().next()?.clone();
+            if e > 0 && can_all_strict {
+                let h_idx = nonneg_vars[v]?.unwrap();
+                let c_h = hyps[h_idx].0.terms().values().next()?.clone();
+                for _ in 0..e {
                     scale = scale.div(&c_h).ok()?;
                     hyp_mask.push(h_idx);
-                } else {
-                    // Nat domain: encode variable index directly in SymmetricOrder/Nat style only when supported;
-                    // for Nat we reject unless explicit hyp_mask exists (or handled separately).
-                    return None;
+                }
+            } else {
+                half_exp[v] = e / 2;
+                if e % 2 == 1 {
+                    let cert = nonneg_vars[v]?;
+                    if let Some(h_idx) = cert {
+                        let c_h = hyps[h_idx].0.terms().values().next()?.clone();
+                        scale = scale.div(&c_h).ok()?;
+                        hyp_mask.push(h_idx);
+                    } else {
+                        return None;
+                    }
                 }
             }
         }
@@ -1692,14 +1706,20 @@ pub fn prove_or_refute_poly_ineq(
             return true;
         }
         terms.iter().any(|t| {
-            t.hyp_mask.is_empty() && t.poly.is_constant() && !t.poly.const_term().is_zero()
+            t.coeff.is_pos()
+                && t.poly.is_constant()
+                && !t.poly.const_term().is_zero()
+                && t.hyp_mask.iter().all(|&idx| {
+                    hyps.get(idx)
+                        .is_some_and(|(_, is_eq, is_strict)| !*is_eq && *is_strict)
+                })
         })
     };
 
     let nonneg_vars = find_nonneg_var_hyps(nvars, domain, hyps);
 
     // Stage 1: Direct Orthant Cone (`all_coeffs_nonneg`)
-    if let Some(terms) = try_orthant_cone(goal_poly, &nonneg_vars, hyps) {
+    if let Some(terms) = try_orthant_cone(goal_poly, &nonneg_vars, hyps, goal_strict) {
         if check_strict_ok(&terms) {
             return Ok(SosOutcome::Proved(SosCert {
                 strategy: SosStrategy::OrthantCone,

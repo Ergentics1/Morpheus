@@ -112,14 +112,14 @@ jobs:
           git diff --exit-code
 
   rust-and-cpp-verifiers:
-    name: Rust (23 Crates) & Dual-Compiler C++20 (g++ ASan+UBSan & clang++)
+    name: Rust (24 Crates) & Dual-Compiler C++20 (g++ ASan+UBSan & clang++)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Build and test all 23 zero-crate Rust Edition 2024 verifiers, Morpheus Proof Language & Apache-2.0 Proof OS (forbid unsafe_code + deprecated)
+      - name: Build and test all 24 zero-crate Rust Edition 2024 verifiers, Morpheus Proof Language & Apache-2.0 Proof OS (forbid unsafe_code + deprecated)
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
@@ -133,6 +133,8 @@ jobs:
           cargo run --release --manifest-path papers/horizon_synthesis/piece1_propulsion_hardware/rust/Cargo.toml | tee /tmp/hs1_rust.out
           echo "=== cargo run --release (HS-II 6 core suites) ==="
           cargo run --release --manifest-path papers/horizon_synthesis/piece2_smallbody_crtbp/rust/Cargo.toml | tee /tmp/hs2_rust.out
+          echo "=== cargo run --release (HS-III 5 core suites + fresh QD212/CF/Weyl) ==="
+          cargo run --release --manifest-path papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/rust/Cargo.toml | tee /tmp/hs3_rust.out
           echo "=== cargo run --release (PC-II 11 core suites) ==="
           cargo run --release --manifest-path papers/triadic_wreath_nauru/rust/Cargo.toml
           echo "=== cargo run --release (PC-III 9 core suites) ==="
@@ -169,7 +171,7 @@ jobs:
           cargo run --release --manifest-path tests/intake_bot_rust/Cargo.toml -- --self-test --audit-all | tee /tmp/intake_bot_rust.out
           cargo test --release --manifest-path tests/bot_health_rust/Cargo.toml
           cargo run --release --manifest-path tests/bot_health_rust/Cargo.toml -- --self-test --measure | tee /tmp/bot_health_rust.out
-          echo "=== cargo run --release (Apache-2.0 Morpheus Proof Language & Morpheus-AutoProver-v0.3: 28/28 traps + 6 proof modules + 5 external benchmark suites) ==="
+          echo "=== cargo run --release (Apache-2.0 Morpheus Proof Language & Morpheus-AutoProver-v0.3: 30/30 traps + 7 proof modules + 5 external benchmark suites) ==="
           cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-lean /tmp/morpheus-lean --emit-tauceti /tmp/morpheus-tauceti
           rm -rf /tmp/morpheus-lean /tmp/morpheus-tauceti
           echo "=== cargo run --release (Apache-2.0 Morpheus Proof OS: CI Lattice + ELF64 Floor + Strict HS-I Attestation + Zero-Copy Benchmark) ==="
@@ -216,6 +218,7 @@ jobs:
           for spec in \
             "hs1:papers/horizon_synthesis/piece1_propulsion_hardware/cpp/fenv_oracle.cpp" \
             "hs2:papers/horizon_synthesis/piece2_smallbody_crtbp/cpp/fenv_oracle.cpp" \
+            "hs3:papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/cpp/fenv_oracle.cpp" \
             "pc4:papers/arithmetic_frontiers_closure/cpp/fenv_oracle.cpp" \
             "pc5:papers/realquad_x02116_deg8/cpp/fenv_oracle.cpp" \
             "pc6:papers/triadic_open_frontiers/cpp/fenv_oracle.cpp" \
@@ -329,6 +332,15 @@ jobs:
               assert (px, pf) == (rx, rf) == (cx, cf), f"{label} seam mismatch: py={(px,pf)} rust={(rx,rf)} cpp={(cx,cf)}"
               print(f"  [PASS] {label} live 3-plane SplitMix64 seam exact: xor={px} fnv={pf}")
 
+          for hs_label, hs_rs, hs_cpp in [
+              ("HS-II", "/tmp/hs2_rust.out", "/tmp/hs2_gxx.out"),
+              ("HS-III", "/tmp/hs3_rust.out", "/tmp/hs3_gxx.out"),
+          ]:
+              hrx, hrf = extract_digests(hs_rs)
+              hcx, hcf = extract_digests(hs_cpp)
+              assert (hrx, hrf) == (hcx, hcf), f"{hs_label} Rust <-> C++20 seam mismatch: rust={(hrx, hrf)} cpp={(hcx, hcf)}"
+              print(f"  [PASS] {hs_label} live Rust <-> C++20(g++ & clang++ & ASan+UBSan) SplitMix64 seam exact: xor={hrx} fnv={hrf}")
+
           p17_jx, p17_jf = extract_digests("/tmp/p17_java.out")
           p17_rx, p17_rf = extract_digests("/tmp/p17_rust.out")
           assert (p17_jx, p17_jf) == (p17_rx, p17_rf), f"Paper #17 Java seam mismatch: java={(p17_jx, p17_jf)} vs rust={(p17_rx, p17_rf)}"
@@ -391,11 +403,11 @@ jobs:
           PY
 
           rm -rf /tmp/ergentics-cxx-gxx /tmp/ergentics-cxx-clang /tmp/ergentics-cxx-ubsan /tmp/morpheus-java-build \
-            /tmp/hs1_* /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/p16_* /tmp/p17_* /tmp/d8_* \
+            /tmp/hs1_* /tmp/hs2_* /tmp/hs3_* /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/p16_* /tmp/p17_* /tmp/d8_* \
             /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_* /tmp/safe_rust.out /tmp/lattice_rust.out /tmp/safety_*
 
   lean-formal-oracles:
-    name: Lean 4.36.0 Formal Oracles (18 Projects / 378 Theorems)
+    name: Lean 4.36.0 Formal Oracles (22 Projects / 409 Theorems)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -419,7 +431,7 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
           "$HOME/.elan/bin/lean" --version
 
-      - name: Build and execute all 19 Lean 4.36.0 formal oracle projects
+      - name: Build and execute all 22 Lean 4.36.0 formal oracle projects
         run: |
           set -euo pipefail
           PROJECTS=(
@@ -434,6 +446,7 @@ jobs:
             "papers/complete_deg8_nauru_closure/lean:complete-deg8-lean"
             "papers/navier_stokes_structure/lean:navier-stokes-lean"
             "papers/horizon_synthesis/piece2_smallbody_crtbp/lean:hs2-smallbody-lean"
+            "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean:hs3-nullcone-lean"
             "reconciliation/deg8_imprimitive_solvable_closure/lean:deg8-closure-lean"
             "papers/wp030_shape_propulsion/lean:wp030-lean"
             "papers/wp031_3d_j2_hil/lean:wp031-lean"
@@ -456,8 +469,8 @@ jobs:
                 echo "::error::Forbidden axiom detected during lake build of $dir"
                 exit 1
               fi
-              if [[ "$dir" == "papers/navier_stokes_structure/lean" ]] && grep -E "Classical\.choice" /tmp/lean_build.log; then
-                echo "::error::Classical.choice detected in choice-free Paper #17 Lean oracle"
+              if [[ "$dir" == "papers/navier_stokes_structure/lean" || "$dir" == "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean" ]] && grep -E "Classical\.choice" /tmp/lean_build.log; then
+                echo "::error::Classical.choice detected in choice-free Lean oracle ($dir)"
                 exit 1
               fi
               ".lake/build/bin/$bin"
@@ -548,7 +561,7 @@ jobs:
           cargo build --release --manifest-path tests/formalization_rust/Cargo.toml
           python3 -W error tests/parser_fuzz_audit.py --self-test --measure --require-all-oracles --replay-check
 
-      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 189 theorems, 77 internal + 112 external benchmarks)
+      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 213 theorems, 101 internal + 112 external benchmarks)
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
@@ -562,13 +575,13 @@ jobs:
               exit 1
             fi
           done
-          echo "=== Lean 4.36.0 TauCeti lake build --iofail (shared MorpheusPrelude + 11 modules) ==="
+          echo "=== Lean 4.36.0 TauCeti lake build --iofail (shared MorpheusPrelude + 12 modules) ==="
           lake -d /tmp/morpheus-tauceti-ci build --iofail
-          echo "=== Lean 4.36.0 AxiomAudit.lean (189 theorems) ==="
+          echo "=== Lean 4.36.0 AxiomAudit.lean (213 theorems) ==="
           lake -d /tmp/morpheus-tauceti-ci env lean -DwarningAsError=true -DautoImplicit=false /tmp/morpheus-tauceti-ci/AxiomAudit.lean | tee /tmp/morpheus-tauceti-ci/axioms.txt
           ax_count=$(wc -l < /tmp/morpheus-tauceti-ci/axioms.txt)
-          if (( ax_count != 189 )); then
-            echo "::error::Expected 189 audited theorems in AxiomAudit.lean, got $ax_count"
+          if (( ax_count != 213 )); then
+            echo "::error::Expected 213 audited theorems in AxiomAudit.lean, got $ax_count"
             exit 1
           fi
           if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/morpheus-tauceti-ci/axioms.txt; then

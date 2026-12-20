@@ -12,6 +12,10 @@ use crate::prover::AutoPlan;
 use crate::prover::farkas::FarkasCert;
 use crate::prover::induction::{ModDivCert, SumInductionCert, SumInductionKind, analyze_mod_expr, eval_expr_mod, pow_mod_bigint};
 use crate::prover::number_theory::{BezoutCert, IrrationalSqrtCert};
+use crate::prover::rat_func::{
+    ClearedGoalCert, RatFuncCert, StrictPosProof, lower_expr_to_rat_func,
+    reconstruct_den_from_factors, sign_from_factors,
+};
 use crate::prover::sos::{SosCert, SosCertKind, SosStrategy, SosTerm, lower_poly_hyp_or_goal};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -144,6 +148,9 @@ pub enum ProofWitness {
     },
     IrrationalSqrt {
         cert: IrrationalSqrtCert,
+    },
+    RatFunc {
+        cert: RatFuncCert,
     },
     Counterexample {
         vars: Vec<String>,
@@ -782,6 +789,7 @@ pub fn verify_prop(
         | Tactic::ModDivInduction
         | Tactic::BezoutCoprime
         | Tactic::IrrationalSqrt
+        | Tactic::RatFunc
         | Tactic::Counterexample => {
             let plan = synthesize_plan(prop, env, refuted)?;
             let (eff, witness, summary) = verify_auto_plan(name, prop, plan, refuted, env)?;
@@ -875,10 +883,73 @@ fn verify_sos_terms_sum(
     Ok(acc)
 }
 
-/// Kernel-local exact interval evaluator matching `sqrt_iv` refinement up to `min_iters`.
+fn verify_farkas_cert_kernel(
+    name: &str,
+    nvars: usize,
+    k_hyps: &[(MPoly, bool, bool)],
+    fc: &FarkasCert,
+    target: &MPoly,
+    strict: bool,
+) -> Result<(), String> {
+    if fc.const_slack.is_neg() || fc.multipliers.len() != k_hyps.len() || fc.goal_strict != strict {
+        return Err(format!("{name}: kernel rejected Farkas slack, arity, or strictness flag"));
+    }
+    let mut recon = MPoly::constant(nvars, fc.const_slack.clone());
+    let mut strict_weight = fc.const_slack.clone();
+    for (m, (hp, is_eq, is_strict)) in fc.multipliers.iter().zip(k_hyps.iter()) {
+        if !*is_eq && m.is_neg() {
+            return Err(format!("{name}: kernel rejected negative inequality multiplier"));
+        }
+        if *is_strict && m.is_pos() {
+            strict_weight = strict_weight.add(m);
+        }
+        recon = recon.add(&hp.scale(m));
+    }
+    if recon != *target {
+        return Err(format!("{name}: kernel rejected Farkas identity mismatch"));
+    }
+    if strict && !strict_weight.is_pos() {
+        return Err(format!("{name}: kernel rejected strict Farkas without strict slack"));
+    }
+    Ok(())
+}
+
+fn verify_direct_sos_terms_kernel(
+    name: &str,
+    nvars: usize,
+    k_hyps: &[(MPoly, bool, bool)],
+    k_goal: &MPoly,
+    k_strict: bool,
+    terms: &[SosTerm],
+) -> Result<(), String> {
+    let recon = verify_sos_terms_sum(nvars, terms, k_hyps, false)?;
+    if recon != *k_goal {
+        return Err(format!("{name}: kernel rejected SOS identity (sum != goal)"));
+    }
+    if k_strict {
+        let has_strict_term = terms.iter().any(|t| {
+            t.coeff.is_pos()
+                && t.poly.is_constant()
+                && !t.poly.const_term().is_zero()
+                && t.hyp_mask.iter().all(|&idx| {
+                    k_hyps
+                        .get(idx)
+                        .is_some_and(|(_, is_eq, is_strict)| !*is_eq && *is_strict)
+                })
+        });
+        if !has_strict_term {
+            return Err(format!(
+                "{name}: kernel rejected strict SOS without strictly positive cone term"
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Kernel-local exact interval evaluator matching `sqrt_iv`/`pi_iv`/`exp_iv` refinement up to `min_iters`.
 fn kernel_eval_with_sqrt_iters(expr: &Expr, env: &Env, min_iters: usize) -> Result<Value, String> {
     if min_iters > 16 {
-        return Err(format!("kernel rejected excessive adaptive sqrt_iv iterations ({min_iters} > 16)"));
+        return Err(format!("kernel rejected excessive adaptive interval iterations ({min_iters} > 16)"));
     }
     match expr {
         Expr::Call(name, args) if name == "sqrt_iv" && args.len() == 2 => {
@@ -888,6 +959,29 @@ fn kernel_eval_with_sqrt_iters(expr: &Expr, env: &Env, min_iters: usize) -> Resu
                 .to_usize()
                 .ok_or_else(|| "sqrt_iv iters must be non-negative".to_string())?;
             Ok(Value::Iv(Interval::sqrt_bounds(&x, orig.max(min_iters))?))
+        }
+        Expr::Call(name, args) if name == "pi_iv" && args.len() == 1 => {
+            let orig = kernel_eval_with_sqrt_iters(&args[0], env, min_iters)?
+                .as_int()?
+                .to_usize()
+                .ok_or_else(|| "pi_iv iters must be non-negative".to_string())?;
+            Ok(Value::Iv(Interval::pi_bounds(orig.max(min_iters).min(10))?))
+        }
+        Expr::Call(name, args) if name == "exp_iv" && args.len() == 2 => {
+            let x = kernel_eval_with_sqrt_iters(&args[0], env, min_iters)?.as_rat()?;
+            let orig = kernel_eval_with_sqrt_iters(&args[1], env, min_iters)?
+                .as_int()?
+                .to_usize()
+                .ok_or_else(|| "exp_iv iters must be non-negative".to_string())?;
+            Ok(Value::Iv(Interval::exp_bounds(&x, orig.max(min_iters).min(14))?))
+        }
+        Expr::Call(name, args) if (name == "lo" || name == "hi" || name == "width") && args.len() == 1 => {
+            let iv = kernel_eval_with_sqrt_iters(&args[0], env, min_iters)?.as_iv()?;
+            match name.as_str() {
+                "lo" => Ok(Value::Rat(iv.lo().clone())),
+                "hi" => Ok(Value::Rat(iv.hi().clone())),
+                _ => Ok(Value::Rat(iv.width())),
+            }
         }
         Expr::Neg(inner) => match kernel_eval_with_sqrt_iters(inner, env, min_iters)? {
             Value::Iv(iv) => Ok(Value::Iv(iv.neg())),
@@ -1087,25 +1181,7 @@ pub fn verify_auto_plan(
             let nvars = vars.len();
             match &cert.kind {
                 SosCertKind::Direct { terms } => {
-                    let recon = verify_sos_terms_sum(nvars, terms, &k_hyps, false)?;
-                    if recon != k_goal {
-                        return Err(format!(
-                            "{name}: kernel rejected SOS identity (sum != goal)"
-                        ));
-                    }
-                    if k_strict {
-                        let has_pos_const = terms.iter().any(|t| {
-                            t.hyp_mask.is_empty()
-                                && t.poly.is_constant()
-                                && !t.poly.const_term().is_zero()
-                                && t.coeff.is_pos()
-                        });
-                        if !has_pos_const {
-                            return Err(format!(
-                                "{name}: kernel rejected strict SOS without positive constant term"
-                            ));
-                        }
-                    }
+                    verify_direct_sos_terms_kernel(name, nvars, &k_hyps, &k_goal, k_strict, terms)?;
                 }
                 SosCertKind::SymmetricOrder {
                     nonneg_hyp_indices,
@@ -1321,6 +1397,292 @@ pub fn verify_auto_plan(
                 },
                 summary,
             ))
+        }
+        AutoPlan::RatFunc(cert) => {
+            if refuted {
+                return Err(format!("{name}: rat_func cannot certify refute"));
+            }
+            let PropExpr::Forall {
+                vars: pvars,
+                domain: pdomain,
+                hyps: phyps,
+                body,
+            } = prop
+            else {
+                return Err(format!("{name}: rat_func requires forall"));
+            };
+            if *pvars != cert.vars || *pdomain != cert.domain || !has_distinct_vars(pvars) {
+                return Err(format!("{name}: rat_func variable or domain mismatch"));
+            }
+            let PropExpr::Rel(p_op, lhs_e, rhs_e) = body.as_ref() else {
+                return Err(format!("{name}: rat_func requires relational body"));
+            };
+            if *p_op != cert.op {
+                return Err(format!("{name}: rat_func operator mismatch"));
+            }
+            let nvars = pvars.len();
+            let mut k_obligations = Vec::new();
+            let kl = lower_expr_to_rat_func(lhs_e, pvars, env, &mut k_obligations)?;
+            let kr = lower_expr_to_rat_func(rhs_e, pvars, env, &mut k_obligations)?;
+            if k_obligations.is_empty()
+                || k_obligations.len() != cert.den_certs.len()
+                || kl.num != cert.lhs_num
+                || kl.den != cert.lhs_den
+                || kl.factors != cert.lhs_factors
+                || kr.num != cert.rhs_num
+                || kr.den != cert.rhs_den
+                || kr.factors != cert.rhs_factors
+            {
+                return Err(format!(
+                    "{name}: kernel rejected rat_func lowered fraction or obligation list mismatch"
+                ));
+            }
+            let recon_l_den = reconstruct_den_from_factors(nvars, &k_obligations, &kl.factors)?;
+            let recon_r_den = reconstruct_den_from_factors(nvars, &k_obligations, &kr.factors)?;
+            if recon_l_den != kl.den || recon_r_den != kr.den {
+                return Err(format!("{name}: kernel rejected rat_func denominator factorization"));
+            }
+            let mut k_hyps = Vec::with_capacity(phyps.len() + nvars);
+            for h in phyps {
+                k_hyps.push(lower_poly_hyp_or_goal(h, pvars, env)?);
+            }
+            if *pdomain == Domain::Nat {
+                for v in 0..nvars {
+                    k_hyps.push((MPoly::var(nvars, v)?, false, false));
+                }
+            }
+            if k_hyps != cert.hyps {
+                return Err(format!("{name}: kernel rejected rat_func hypotheses mismatch"));
+            }
+            for (ob, dc) in k_obligations.iter().zip(cert.den_certs.iter()) {
+                if *ob != dc.poly {
+                    return Err(format!(
+                        "{name}: kernel rejected rat_func obligation polynomial mismatch"
+                    ));
+                }
+                let signed_ob = if dc.positive { ob.clone() } else { ob.neg() };
+                match &dc.proof {
+                    StrictPosProof::Farkas(fc) => {
+                        if !fc.goal_strict {
+                            return Err(format!(
+                                "{name}: kernel rejected non-strict denominator Farkas cert"
+                            ));
+                        }
+                        verify_farkas_cert_kernel(name, nvars, &k_hyps, fc, &signed_ob, true)?;
+                    }
+                    StrictPosProof::Sos(sc) => {
+                        if sc.nvars != nvars || !sc.goal_strict {
+                            return Err(format!(
+                                "{name}: kernel rejected non-strict denominator SOS cert"
+                            ));
+                        }
+                        let SosCertKind::Direct { terms } = &sc.kind else {
+                            return Err(format!(
+                                "{name}: denominator SOS cert must be Direct strict SOS"
+                            ));
+                        };
+                        verify_direct_sos_terms_kernel(
+                            name, nvars, &k_hyps, &signed_ob, true, terms,
+                        )?;
+                    }
+                }
+            }
+            let sign_l = sign_from_factors(&kl.factors, &cert.den_certs)?;
+            let sign_r = sign_from_factors(&kr.factors, &cert.den_certs)?;
+            let sigma = sign_l * sign_r;
+            let lhs_cross = kl.num.mul(&kr.den);
+            let rhs_cross = kr.num.mul(&kl.den);
+            let raw_diff = lhs_cross.sub(&rhs_cross);
+
+            let check_cleared_sos = |target: &MPoly, strict: bool, sc: &SosCert| -> Result<(), String> {
+                if sc.nvars != nvars || sc.goal_strict != strict {
+                    return Err(format!("{name}: kernel rejected rat_func SOS arity/strictness"));
+                }
+                match &sc.kind {
+                    SosCertKind::Direct { terms } => {
+                        verify_direct_sos_terms_kernel(name, nvars, &k_hyps, target, strict, terms)
+                    }
+                    SosCertKind::SymmetricOrder {
+                        nonneg_hyp_indices,
+                        terms_in_diffs,
+                        terms_in_diffs_alt,
+                    } => {
+                        let sym_ok = if terms_in_diffs_alt.is_some() {
+                            nvars == 3 && target.is_cyclic_symmetric()
+                        } else {
+                            target.is_symmetric()
+                        };
+                        if strict || !sym_ok || nonneg_hyp_indices.len() != nvars {
+                            return Err(format!("{name}: kernel rejected rat_func SymmetricOrder"));
+                        }
+                        for (v, opt_h) in nonneg_hyp_indices.iter().enumerate() {
+                            match opt_h {
+                                None => {
+                                    if *pdomain != Domain::Nat {
+                                        return Err(format!("{name}: missing nonneg hyp for var {v}"));
+                                    }
+                                }
+                                Some(h_idx) => {
+                                    let Some((hp, is_eq, _)) = k_hyps.get(*h_idx) else {
+                                        return Err(format!("{name}: nonneg hyp index {h_idx} invalid"));
+                                    };
+                                    let mut unit = vec![0u32; nvars];
+                                    unit[v] = 1;
+                                    if *is_eq || hp.terms().len() != 1 || !hp.coeff(&unit).is_pos() {
+                                        return Err(format!("{name}: hyp {h_idx} invalid for var {v}"));
+                                    }
+                                }
+                            }
+                        }
+                        let mut images = Vec::with_capacity(nvars);
+                        let mut running = MPoly::zero(nvars);
+                        for j in 0..nvars {
+                            running = running.add(&MPoly::var(nvars, j)?);
+                            images.push(running.clone());
+                        }
+                        let transformed = target.substitute(&images, nvars)?;
+                        let recon = verify_sos_terms_sum(nvars, terms_in_diffs, &[], true)?;
+                        if recon != transformed {
+                            return Err(format!("{name}: kernel rejected rat_func SymmetricOrder sum"));
+                        }
+                        if let Some(alt_terms) = terms_in_diffs_alt {
+                            let u0 = MPoly::var(3, 0)?;
+                            let u01 = u0.add(&MPoly::var(3, 1)?);
+                            let u012 = u01.add(&MPoly::var(3, 2)?);
+                            let alt_t = target.substitute(&[u0, u012, u01], 3)?;
+                            let alt_r = verify_sos_terms_sum(3, alt_terms, &[], true)?;
+                            if alt_r != alt_t {
+                                return Err(format!("{name}: kernel rejected rat_func CyclicOrder alt"));
+                            }
+                        }
+                        Ok(())
+                    }
+                    SosCertKind::ArtinMultiplier {
+                        mult_vars,
+                        zero_branch_terms,
+                        terms,
+                    } => {
+                        if strict || mult_vars.is_empty() || mult_vars.iter().any(|&v| v >= nvars) {
+                            return Err(format!("{name}: kernel rejected rat_func Artin scope"));
+                        }
+                        let mut mult_poly = MPoly::zero(nvars);
+                        for &v in mult_vars {
+                            let mut exp = vec![0u32; nvars];
+                            exp[v] = 2;
+                            mult_poly.add_term(exp, BigRat::one());
+                        }
+                        let lifted = mult_poly.mul(target);
+                        let recon = verify_sos_terms_sum(nvars, terms, &[], false)?;
+                        if recon != lifted {
+                            return Err(format!("{name}: kernel rejected rat_func Artin sum"));
+                        }
+                        let mut z_images = Vec::with_capacity(nvars);
+                        for v in 0..nvars {
+                            if mult_vars.contains(&v) {
+                                z_images.push(MPoly::zero(nvars));
+                            } else {
+                                z_images.push(MPoly::var(nvars, v)?);
+                            }
+                        }
+                        let restricted = target.substitute(&z_images, nvars)?;
+                        let z_recon = verify_sos_terms_sum(nvars, zero_branch_terms, &[], false)?;
+                        if z_recon != restricted {
+                            return Err(format!("{name}: kernel rejected rat_func Artin zero branch"));
+                        }
+                        Ok(())
+                    }
+                }
+            };
+
+            match *p_op {
+                RelOp::Eq => {
+                    if !cert.cleared_is_eq || cert.cleared_is_strict || cert.cleared_poly != raw_diff {
+                        return Err(format!("{name}: kernel rejected rat_func cleared equality target"));
+                    }
+                    match &cert.goal_cert {
+                        ClearedGoalCert::ZeroIdentity { lhs, rhs } => {
+                            if *lhs != lhs_cross || *rhs != rhs_cross || !raw_diff.is_zero() {
+                                return Err(format!("{name}: kernel rejected rat_func cleared zero identity"));
+                            }
+                        }
+                        ClearedGoalCert::Farkas(fcs) => {
+                            if fcs.len() != 2 {
+                                return Err(format!("{name}: kernel rejected rat_func Farkas equality arity"));
+                            }
+                            verify_farkas_cert_kernel(name, nvars, &k_hyps, &fcs[0], &raw_diff, false)?;
+                            verify_farkas_cert_kernel(name, nvars, &k_hyps, &fcs[1], &raw_diff.neg(), false)?;
+                        }
+                        ClearedGoalCert::Sos(_) => {
+                            return Err(format!("{name}: SOS cannot certify equality goal in rat_func"));
+                        }
+                    }
+                }
+                RelOp::Neq => {
+                    if cert.cleared_is_eq
+                        || !cert.cleared_is_strict
+                        || (cert.cleared_poly != raw_diff && cert.cleared_poly != raw_diff.neg())
+                    {
+                        return Err(format!("{name}: kernel rejected rat_func cleared disequality target"));
+                    }
+                    match &cert.goal_cert {
+                        ClearedGoalCert::Farkas(fcs) => {
+                            if fcs.len() != 1 {
+                                return Err(format!("{name}: kernel rejected rat_func Farkas disequality arity"));
+                            }
+                            verify_farkas_cert_kernel(
+                                name,
+                                nvars,
+                                &k_hyps,
+                                &fcs[0],
+                                &cert.cleared_poly,
+                                true,
+                            )?;
+                        }
+                        ClearedGoalCert::Sos(sc) => {
+                            check_cleared_sos(&cert.cleared_poly, true, sc)?;
+                        }
+                        ClearedGoalCert::ZeroIdentity { .. } => {
+                            return Err(format!("{name}: ZeroIdentity cannot certify '!=' in rat_func"));
+                        }
+                    }
+                }
+                RelOp::Ge | RelOp::Gt | RelOp::Le | RelOp::Lt => {
+                    let exp_strict = matches!(p_op, RelOp::Gt | RelOp::Lt);
+                    let dir = match *p_op {
+                        RelOp::Ge | RelOp::Gt => sigma,
+                        RelOp::Le | RelOp::Lt => -sigma,
+                        _ => 1,
+                    };
+                    let exp_poly = if dir >= 0 { raw_diff } else { raw_diff.neg() };
+                    if cert.cleared_is_eq || cert.cleared_is_strict != exp_strict || cert.cleared_poly != exp_poly {
+                        return Err(format!("{name}: kernel rejected rat_func cleared inequality sign/target"));
+                    }
+                    match &cert.goal_cert {
+                        ClearedGoalCert::Farkas(fcs) => {
+                            if fcs.len() != 1 {
+                                return Err(format!("{name}: kernel rejected rat_func Farkas inequality arity"));
+                            }
+                            verify_farkas_cert_kernel(
+                                name, nvars, &k_hyps, &fcs[0], &exp_poly, exp_strict,
+                            )?;
+                        }
+                        ClearedGoalCert::Sos(sc) => {
+                            check_cleared_sos(&exp_poly, exp_strict, sc)?;
+                        }
+                        ClearedGoalCert::ZeroIdentity { .. } => {
+                            return Err(format!("{name}: ZeroIdentity cannot certify inequality in rat_func"));
+                        }
+                    }
+                }
+            }
+            let summary = format!(
+                "rat_func ({} vars: {}, {} certified non-zero denominators, sigma={:+})",
+                nvars,
+                cert.domain.as_str(),
+                cert.den_certs.len(),
+                sigma
+            );
+            Ok((Tactic::RatFunc, ProofWitness::RatFunc { cert }, summary))
         }
         AutoPlan::SumInd(cert) => {
             if refuted {
@@ -2444,6 +2806,119 @@ pub fn run_self_test() -> Result<Vec<String>, String> {
         }
         Err(e) => report.push(format!(
             "[TRAP PASS] T28_FORGED_COUNTEREXAMPLE_RAT_ON_NAT: rejected ({e})"
+        )),
+    }
+
+    // T29: Forged RatFunc non-strict denominator (`x >= 0` instead of `x > 0`) on `forall x : Rat, x >= 0 => x / x == 1` (0/0 escape!).
+    let p_t29 = PropExpr::Forall {
+        vars: vec!["x".to_string()],
+        domain: Domain::Rat,
+        hyps: vec![PropExpr::Rel(
+            RelOp::Ge,
+            Expr::Var("x".to_string()),
+            Expr::IntLit(BigInt::zero()),
+        )],
+        body: Box::new(PropExpr::Rel(
+            RelOp::Eq,
+            Expr::Bin(
+                BinOp::Div,
+                Box::new(Expr::Var("x".to_string())),
+                Box::new(Expr::Var("x".to_string())),
+            ),
+            Expr::IntLit(BigInt::one()),
+        )),
+    };
+    let forged_t29 = AutoPlan::RatFunc(RatFuncCert {
+        vars: vec!["x".to_string()],
+        domain: Domain::Rat,
+        hyps: vec![(x_var.clone(), false, false)],
+        op: RelOp::Eq,
+        lhs_num: x_var.clone(),
+        lhs_den: x_var.clone(),
+        lhs_factors: vec![(0, 1)],
+        rhs_num: MPoly::one(1),
+        rhs_den: MPoly::one(1),
+        rhs_factors: vec![],
+        den_certs: vec![crate::prover::rat_func::DenSignCert {
+            poly: x_var.clone(),
+            positive: true,
+            proof: StrictPosProof::Farkas(FarkasCert {
+                multipliers: vec![BigRat::one()],
+                const_slack: BigRat::zero(),
+                goal_strict: true,
+            }),
+        }],
+        cleared_poly: MPoly::zero(1),
+        cleared_is_eq: true,
+        cleared_is_strict: false,
+        goal_cert: ClearedGoalCert::ZeroIdentity {
+            lhs: x_var.clone(),
+            rhs: x_var.clone(),
+        },
+    });
+    match verify_auto_plan("T29", &p_t29, forged_t29, false, &empty_env) {
+        Ok(_) => {
+            return Err("SELF-TEST FAILURE: T29 forged RatFunc non-strict denominator accepted!".to_string());
+        }
+        Err(e) => report.push(format!(
+            "[TRAP PASS] T29_FORGED_RAT_FUNC_NONSTRICT_DENOM_DIV_ZERO: rejected ({e})"
+        )),
+    }
+
+    // T30: Forged RatFunc wrong denominator sign (`x < 0 => 1 / x > 0` smuggling `positive: true` onto `-x > 0`!).
+    let p_t30 = PropExpr::Forall {
+        vars: vec!["x".to_string()],
+        domain: Domain::Rat,
+        hyps: vec![PropExpr::Rel(
+            RelOp::Lt,
+            Expr::Var("x".to_string()),
+            Expr::IntLit(BigInt::zero()),
+        )],
+        body: Box::new(PropExpr::Rel(
+            RelOp::Gt,
+            Expr::Bin(
+                BinOp::Div,
+                Box::new(Expr::IntLit(BigInt::one())),
+                Box::new(Expr::Var("x".to_string())),
+            ),
+            Expr::IntLit(BigInt::zero()),
+        )),
+    };
+    let forged_t30 = AutoPlan::RatFunc(RatFuncCert {
+        vars: vec!["x".to_string()],
+        domain: Domain::Rat,
+        hyps: vec![(x_var.neg(), false, true)],
+        op: RelOp::Gt,
+        lhs_num: MPoly::one(1),
+        lhs_den: x_var.clone(),
+        lhs_factors: vec![(0, 1)],
+        rhs_num: MPoly::zero(1),
+        rhs_den: MPoly::one(1),
+        rhs_factors: vec![],
+        den_certs: vec![crate::prover::rat_func::DenSignCert {
+            poly: x_var.clone(),
+            positive: true, // Forged! Actually `-x > 0`, so `x < 0`!
+            proof: StrictPosProof::Farkas(FarkasCert {
+                multipliers: vec![BigRat::one()],
+                const_slack: BigRat::zero(),
+                goal_strict: true,
+            }),
+        }],
+        cleared_poly: MPoly::one(1),
+        cleared_is_eq: false,
+        cleared_is_strict: true,
+        goal_cert: ClearedGoalCert::Farkas(vec![FarkasCert {
+            multipliers: vec![BigRat::zero()],
+            const_slack: BigRat::one(),
+            goal_strict: true,
+        }]),
+    });
+    match verify_auto_plan("T30", &p_t30, forged_t30, false, &empty_env) {
+        Ok(_) => {
+            return Err("SELF-TEST FAILURE: T30 forged RatFunc negative-denom sign flip accepted!".to_string());
+        }
+        Err(e) => report.push(format!(
+            "[TRAP PASS] T30_FORGED_RAT_FUNC_NEGATIVE_DENOM_SIGN_FLIP: rejected ({e})"
         )),
     }
 

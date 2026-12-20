@@ -10,6 +10,7 @@
 pub mod farkas;
 pub mod induction;
 pub mod number_theory;
+pub mod rat_func;
 pub mod sos;
 
 use crate::lang::{Domain, Env, Expr, PropExpr, RelOp, Tactic, Value, eval_expr, expr_to_mpoly};
@@ -20,13 +21,14 @@ use number_theory::{
     BezoutCert, IrrationalSqrtCert, IrrationalSqrtOutcome, synthesize_ground_bezout,
     synthesize_poly_bezout, try_irrational_sqrt,
 };
+use rat_func::{RatFuncCert, RatFuncOutcome, prove_or_refute_rat_func};
 use sos::{SosCert, SosOutcome, lower_poly_hyp_or_goal, prove_or_refute_poly_ineq};
 
 #[derive(Clone, Debug)]
 pub enum AutoPlan {
     /// Delegate directly to an existing ground kernel tactic.
     Ground(Tactic),
-    /// Ground interval inequality with adaptively refined `sqrt_iv` iteration count.
+    /// Ground interval inequality with adaptively refined `sqrt_iv`/`pi_iv`/`exp_iv` iteration count.
     AdaptiveInterval {
         op: RelOp,
         lhs: Interval,
@@ -65,6 +67,8 @@ pub enum AutoPlan {
     Bezout(BezoutCert),
     /// Universal irrationality of `sqrt(d)` via odd-prime descent.
     IrrationalSqrt(IrrationalSqrtCert),
+    /// Universal rational-function identity/inequality with certified non-vanishing denominators.
+    RatFunc(RatFuncCert),
     /// Exact rational/integer counterexample proving a `refute` declaration!
     Counterexample {
         vars: Vec<String>,
@@ -73,7 +77,7 @@ pub enum AutoPlan {
     },
 }
 
-/// Evaluates an expression while substituting any `sqrt_iv(x, iters)` with `iters.max(override_iters)`.
+/// Evaluates an expression while refining `sqrt_iv`, `pi_iv`, and `exp_iv` up to `min_iters`.
 fn eval_with_sqrt_iters(expr: &Expr, env: &Env, min_iters: usize) -> Result<Value, String> {
     match expr {
         Expr::Call(name, args) if name == "sqrt_iv" && args.len() == 2 => {
@@ -83,6 +87,29 @@ fn eval_with_sqrt_iters(expr: &Expr, env: &Env, min_iters: usize) -> Result<Valu
                 .to_usize()
                 .ok_or_else(|| "sqrt_iv iters must be non-negative".to_string())?;
             Ok(Value::Iv(Interval::sqrt_bounds(&x, orig.max(min_iters))?))
+        }
+        Expr::Call(name, args) if name == "pi_iv" && args.len() == 1 => {
+            let orig = eval_with_sqrt_iters(&args[0], env, min_iters)?
+                .as_int()?
+                .to_usize()
+                .ok_or_else(|| "pi_iv iters must be non-negative".to_string())?;
+            Ok(Value::Iv(Interval::pi_bounds(orig.max(min_iters).min(10))?))
+        }
+        Expr::Call(name, args) if name == "exp_iv" && args.len() == 2 => {
+            let x = eval_with_sqrt_iters(&args[0], env, min_iters)?.as_rat()?;
+            let orig = eval_with_sqrt_iters(&args[1], env, min_iters)?
+                .as_int()?
+                .to_usize()
+                .ok_or_else(|| "exp_iv iters must be non-negative".to_string())?;
+            Ok(Value::Iv(Interval::exp_bounds(&x, orig.max(min_iters).min(14))?))
+        }
+        Expr::Call(name, args) if (name == "lo" || name == "hi" || name == "width") && args.len() == 1 => {
+            let iv = eval_with_sqrt_iters(&args[0], env, min_iters)?.as_iv()?;
+            match name.as_str() {
+                "lo" => Ok(Value::Rat(iv.lo().clone())),
+                "hi" => Ok(Value::Rat(iv.hi().clone())),
+                _ => Ok(Value::Rat(iv.width())),
+            }
         }
         Expr::Neg(inner) => match eval_with_sqrt_iters(inner, env, min_iters)? {
             Value::Iv(iv) => Ok(Value::Iv(iv.neg())),
@@ -112,7 +139,10 @@ fn eval_with_sqrt_iters(expr: &Expr, env: &Env, min_iters: usize) -> Result<Valu
 
 fn contains_sqrt_iv(expr: &Expr) -> bool {
     match expr {
-        Expr::Call(name, args) => name == "sqrt_iv" || args.iter().any(contains_sqrt_iv),
+        Expr::Call(name, args) => {
+            matches!(name.as_str(), "sqrt_iv" | "pi_iv" | "exp_iv")
+                || args.iter().any(contains_sqrt_iv)
+        }
         Expr::Neg(a) | Expr::Abs(a) => contains_sqrt_iv(a),
         Expr::Bin(_, a, b) => contains_sqrt_iv(a) || contains_sqrt_iv(b),
         _ => false,
@@ -182,9 +212,9 @@ pub fn synthesize_plan(prop: &PropExpr, env: &Env, refuted: bool) -> Result<Auto
                 if check_iv_rel(eff_op, &li, &ri) {
                     return Ok(AutoPlan::Ground(Tactic::IntervalBound));
                 }
-                // Adaptive interval precision refinement when `sqrt_iv` needs tighter brackets!
+                // Adaptive interval precision refinement when `sqrt_iv`/`pi_iv`/`exp_iv` needs tighter brackets!
                 if contains_sqrt_iv(lhs_e) || contains_sqrt_iv(rhs_e) {
-                    for iters in [4usize, 6, 8, 10, 12, 14] {
+                    for iters in [3usize, 5, 7, 9] {
                         let li2 = eval_with_sqrt_iters(lhs_e, env, iters)?.as_iv()?;
                         let ri2 = eval_with_sqrt_iters(rhs_e, env, iters)?.as_iv()?;
                         if check_iv_rel(eff_op, &li2, &ri2) {
@@ -307,6 +337,20 @@ fn synthesize_forall(
                 }
             }
         };
+    }
+
+    // 4b. Universal Rational-Function Identity / Inequality (`P(x)/Q(x) op U(x)/V(x)`)
+    if let PropExpr::Rel(_, lhs_e, rhs_e) = body {
+        if expr_to_mpoly(lhs_e, vars, env).is_err() || expr_to_mpoly(rhs_e, vars, env).is_err() {
+            return match prove_or_refute_rat_func(vars, domain, hyps, body, env, refuted)? {
+                RatFuncOutcome::Proved(cert) => Ok(AutoPlan::RatFunc(cert)),
+                RatFuncOutcome::Counterexample(pt) => Ok(AutoPlan::Counterexample {
+                    vars: vars.to_vec(),
+                    domain,
+                    point: pt,
+                }),
+            };
+        }
     }
 
     // 5. Universal Polynomial Identity `forall ..., L(x) == R(x)` (no hypotheses)
