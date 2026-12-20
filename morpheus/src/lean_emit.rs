@@ -11,6 +11,7 @@ use crate::math::{BigInt, BigRat, Interval, MPoly, Poly, RatMatrix};
 use crate::prover::farkas::FarkasCert;
 use crate::prover::induction::{ModDivCert, SumInductionCert, SumInductionKind};
 use crate::prover::number_theory::{BezoutCert, IrrationalSqrtCert};
+use crate::prover::rat_func::{ClearedGoalCert, RatFuncCert, StrictPosProof};
 use crate::prover::sos::{SosCert, SosCertKind, SosTerm};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -1399,7 +1400,7 @@ struct ClearedSosSum {
 fn build_cleared_sos_sum(
     terms: &[SosTerm],
     vnames: &[String],
-    hyp_exprs: &[(String, String, String)],
+    hyp_exprs: &[(String, String, String, Option<String>)],
     hyp_scales: &[BigInt],
     hyp_degs: &[u32],
     goal_scale_d: &BigInt,
@@ -1465,11 +1466,9 @@ fn build_cleared_sos_sum(
         let sq_mp = format!("(MorpheusPrelude.MPExpr.sq {qm})");
         let sq_nn = format!("(MorpheusPrelude.sq_nonneg {q_ref})");
 
-        let is_strict_const = t.hyp_mask.is_empty()
-            && t.poly.is_constant()
-            && !t.poly.const_term().is_zero()
-            && w_int.is_pos();
-        let sq_pos = if is_strict_const {
+        let is_nonzero_const_sq =
+            t.poly.is_constant() && !t.poly.const_term().is_zero() && w_int.is_pos();
+        let sq_pos = if is_nonzero_const_sq {
             let c_int = &q_terms[0].1;
             if c_int.is_pos() {
                 Some(format!("(MorpheusPrelude.sq_pos_of_pos {})", int_pos_proof(c_int)))
@@ -1496,9 +1495,13 @@ fn build_cleared_sos_sum(
         };
 
         for &hi in &t.hyp_mask {
-            let (_hl, hm, hpf) = &hyp_exprs[hi];
+            let (_hl, hm, hpf, hpos) = &hyp_exprs[hi];
             e_mp = format!("(MorpheusPrelude.MPExpr.mul {e_mp} {hm})");
             e_nn = format!("(Int.mul_nonneg {e_nn} {hpf})");
+            pos_pf = match (pos_pf, hpos) {
+                (Some(p), Some(hp_pos)) => Some(format!("(Int.mul_pos {p} {hp_pos})")),
+                _ => None,
+            };
         }
 
         if let Some(hs) = homog {
@@ -1654,9 +1657,14 @@ fn emit_sos_theorem(
                 } else {
                     hname.clone()
                 };
+                let h_pos = if !*is_eq && *is_strict {
+                    Some(hname.clone())
+                } else {
+                    None
+                };
                 hyp_scales.push(hd);
                 hyp_degs.push(hd_deg);
-                hyp_exprs.push((hl, hm, h_nn));
+                hyp_exprs.push((hl, hm, h_nn, h_pos));
             }
             let homog = if do_homog {
                 let mut target_deg = g_deg;
@@ -1774,12 +1782,13 @@ fn emit_sos_theorem(
             if do_homog {
                 a_with_q.push("v_q".to_string());
             }
-            let u_hyp_exprs: Vec<(String, String, String)> = (0..n)
+            let u_hyp_exprs: Vec<(String, String, String, Option<String>)> = (0..n)
                 .map(|i| {
                     (
                         unames[i].clone(),
                         format!("(MorpheusPrelude.MPExpr.var {i})"),
                         format!("hu_{i}"),
+                        None,
                     )
                 })
                 .collect();
@@ -2946,15 +2955,140 @@ fn emit_counterexample_theorem(
     }
 }
 
+fn emit_rat_func_theorem(out: &mut String, cert: &ProofCert, rfc: &RatFuncCert) {
+    let name = &cert.name;
+    let mut den_names = Vec::with_capacity(rfc.den_certs.len());
+    for (idx, dc) in rfc.den_certs.iter().enumerate() {
+        let sub_name = format!("_rf_den_{idx}_{name}");
+        let signed_poly = if dc.positive {
+            dc.poly.clone()
+        } else {
+            dc.poly.neg()
+        };
+        let mut sub_buf = String::new();
+        match &dc.proof {
+            StrictPosProof::Farkas(fc) => {
+                emit_farkas_theorem(
+                    &mut sub_buf,
+                    &sub_name,
+                    &rfc.vars,
+                    rfc.domain,
+                    &rfc.hyps,
+                    &signed_poly,
+                    std::slice::from_ref(fc),
+                );
+            }
+            StrictPosProof::Sos(sc) => {
+                emit_sos_theorem(
+                    &mut sub_buf,
+                    &sub_name,
+                    &rfc.vars,
+                    rfc.domain,
+                    &rfc.hyps,
+                    &signed_poly,
+                    sc,
+                );
+            }
+        }
+        let priv_buf = sub_buf.replacen("public theorem ", "private theorem ", 1);
+        out.push_str(&priv_buf);
+        den_names.push(sub_name);
+    }
+
+    let doc_summary = cert.summary.trim_end_matches('.');
+    let _ = writeln!(
+        out,
+        "/-- {} [{}] via `{}`: {}. -/",
+        cert.kind.as_str(),
+        cert.tag.as_deref().unwrap_or("verified"),
+        cert.tactic.as_str(),
+        doc_summary
+    );
+
+    let mut dep_lines = String::new();
+    for dn in &den_names {
+        let _ = writeln!(dep_lines, "  have _ := @{dn}");
+    }
+
+    match &rfc.goal_cert {
+        ClearedGoalCert::ZeroIdentity { lhs, rhs } => {
+            let vnames: Vec<String> = rfc
+                .vars
+                .iter()
+                .enumerate()
+                .map(|(i, v)| sanitize_lean_var(v, i))
+                .collect();
+            let binders = vnames.join(" ");
+            let d = lcm_bigint(&mpoly_denom_lcm(lhs), &mpoly_denom_lcm(rhs));
+            let l_terms = scale_mpoly_to_int_terms(lhs, &d);
+            let r_terms = scale_mpoly_to_int_terms(rhs, &d);
+            let (l_lean, l_mp) = mpoly_int_to_lean_and_mp(&l_terms, &vnames);
+            let (r_lean, r_mp) = mpoly_int_to_lean_and_mp(&r_terms, &vnames);
+            let env_fn = env_lambda_from_names(&vnames);
+            let _ = writeln!(
+                out,
+                "public theorem {name} ({binders} : Int) :\n    {l_lean} = {r_lean} := by"
+            );
+            out.push_str(&dep_lines);
+            let _ = writeln!(
+                out,
+                "  exact MorpheusPrelude.mp_eq_of_norm {env_fn}\n    {l_mp}\n    {r_mp}\n    (by rfl)\n"
+            );
+        }
+        ClearedGoalCert::Farkas(fcs) => {
+            let mut goal_buf = String::new();
+            emit_farkas_theorem(
+                &mut goal_buf,
+                name,
+                &rfc.vars,
+                rfc.domain,
+                &rfc.hyps,
+                &rfc.cleared_poly,
+                fcs,
+            );
+            if let Some(pos) = goal_buf.find(":= by\n") {
+                let split_at = pos + ":= by\n".len();
+                out.push_str(&goal_buf[..split_at]);
+                out.push_str(&dep_lines);
+                out.push_str(&goal_buf[split_at..]);
+            } else {
+                out.push_str(&goal_buf);
+            }
+        }
+        ClearedGoalCert::Sos(sc) => {
+            let mut goal_buf = String::new();
+            emit_sos_theorem(
+                &mut goal_buf,
+                name,
+                &rfc.vars,
+                rfc.domain,
+                &rfc.hyps,
+                &rfc.cleared_poly,
+                sc,
+            );
+            if let Some(pos) = goal_buf.find(":= by\n") {
+                let split_at = pos + ":= by\n".len();
+                out.push_str(&goal_buf[..split_at]);
+                out.push_str(&dep_lines);
+                out.push_str(&goal_buf[split_at..]);
+            } else {
+                out.push_str(&goal_buf);
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Per-Certificate Emitter
 // ---------------------------------------------------------------------------
 
 fn emit_cert_theorem(out: &mut String, cert: &ProofCert) {
-    // SumInduction and ModDivInduction emit a helper `def` + `theorem`, each with its own docstring.
+    // SumInduction, ModDivInduction, and RatFunc emit helper declarations before the public theorem.
     if !matches!(
         cert.witness,
-        ProofWitness::SumInduction { .. } | ProofWitness::ModDivInduction { .. }
+        ProofWitness::SumInduction { .. }
+            | ProofWitness::ModDivInduction { .. }
+            | ProofWitness::RatFunc { .. }
     ) {
         let doc_summary = cert.summary.trim_end_matches('.');
         let _ = writeln!(
@@ -3211,6 +3345,9 @@ fn emit_cert_theorem(out: &mut String, cert: &ProofCert) {
         ProofWitness::IrrationalSqrt { cert: isc } => {
             emit_irrational_sqrt_theorem(out, &cert.name, isc);
         }
+        ProofWitness::RatFunc { cert: rfc } => {
+            emit_rat_func_theorem(out, cert, rfc);
+        }
         ProofWitness::Counterexample {
             vars,
             domain,
@@ -3253,6 +3390,7 @@ fn needs_universal_prelude(certs: &[ProofCert]) -> bool {
                 | ProofWitness::ModDivInduction { .. }
                 | ProofWitness::BezoutCoprime { .. }
                 | ProofWitness::IrrationalSqrt { .. }
+                | ProofWitness::RatFunc { .. }
         )
     })
 }

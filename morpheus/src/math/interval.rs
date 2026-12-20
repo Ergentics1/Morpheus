@@ -145,6 +145,107 @@ impl Interval {
             sqrt_witness: Some(x.clone()),
         })
     }
+
+    /// Exact alternating-series bounds `[lo, hi]` enclosing `arctan(1 / m)` for integer `m >= 2`.
+    fn arctan_inv_int_bounds(m: i64, pairs: usize) -> Result<(BigRat, BigRat), String> {
+        if m < 2 || pairs == 0 || pairs > 10 {
+            return Err("arctan_inv_int_bounds requires m >= 2 and 1 <= pairs <= 10".to_string());
+        }
+        let m_big = BigInt::from_i64(m);
+        let m_sq = m_big.mul(&m_big);
+        let mut pow_m = m_big;
+        let mut acc = BigRat::zero();
+        // Sum 2 * pairs terms: j = 0 .. 2*pairs - 1 (ends on negative term j = 2*pairs - 1 -> strict lower bound).
+        for j in 0..(2 * pairs) {
+            let denom = BigInt::from_u64((2 * j + 1) as u64).mul(&pow_m);
+            let term = BigRat::new(BigInt::one(), denom)?;
+            if j % 2 == 0 {
+                acc = acc.add(&term);
+            } else {
+                acc = acc.sub(&term);
+            }
+            pow_m = pow_m.mul(&m_sq);
+        }
+        let lo = acc;
+        let next_denom = BigInt::from_u64((4 * pairs + 1) as u64).mul(&pow_m);
+        let next_term = BigRat::new(BigInt::one(), next_denom)?;
+        let hi = lo.add(&next_term);
+        if lo.is_neg() || lo > hi {
+            return Err("internal error: arctan_inv_int_bounds monotonicity failed".to_string());
+        }
+        Ok((lo, hi))
+    }
+
+    /// Certified zero-float outward rational bracket `[lo, hi]` enclosing `pi`
+    /// via Machin's identity `pi = 16 * arctan(1/5) - 4 * arctan(1/239)`.
+    pub fn pi_bounds(iters: usize) -> Result<Self, String> {
+        if iters == 0 || iters > 10 {
+            return Err("pi_iv iterations must satisfy 1 <= iters <= 10".to_string());
+        }
+        let (l5, u5) = Self::arctan_inv_int_bounds(5, iters)?;
+        let (l239, u239) = Self::arctan_inv_int_bounds(239, iters)?;
+        let c16 = BigRat::from_i64(16);
+        let c4 = BigRat::from_i64(4);
+        let lo = c16.mul(&l5).sub(&c4.mul(&u239));
+        let hi = c16.mul(&u5).sub(&c4.mul(&l239));
+        let three = BigRat::from_i64(3);
+        let four = BigRat::from_i64(4);
+        if lo <= three || lo > hi || hi >= four {
+            return Err("internal error: pi_bounds failed sanity enclosure (3, 4)".to_string());
+        }
+        Ok(Self {
+            lo,
+            hi,
+            sqrt_witness: None,
+        })
+    }
+
+    /// Certified zero-float outward rational bracket `[lo, hi]` enclosing `exp(x)` for `|x| <= 4`
+    /// using strictly positive Taylor partial sums + geometric majorant tail (and exact inversion for `x < 0`).
+    pub fn exp_bounds(x: &BigRat, iters: usize) -> Result<Self, String> {
+        if iters == 0 || iters > 14 {
+            return Err("exp_iv iterations must satisfy 1 <= iters <= 14".to_string());
+        }
+        let four = BigRat::from_i64(4);
+        if x.abs() > four {
+            return Err("exp_iv domain requires |x| <= 4".to_string());
+        }
+        if x.is_zero() {
+            return Ok(Self::point(BigRat::one()));
+        }
+        if x.is_neg() {
+            let pos = Self::exp_bounds(&x.neg(), iters)?;
+            return Ok(Self {
+                lo: pos.hi.inv()?,
+                hi: pos.lo.inv()?,
+                sqrt_witness: None,
+            });
+        }
+        let n_terms = (2 * iters + 4).max(9);
+        let mut sum = BigRat::one();
+        let mut term = BigRat::one();
+        for k in 1..=n_terms {
+            term = term.mul(x).div(&BigRat::from_i64(k as i64))?;
+            sum = sum.add(&term);
+        }
+        // Geometric tail bound for 0 < x <= 4 and n_terms + 1 >= 10 > x:
+        // R_N(x) <= t_N * x / (N + 1 - x).
+        let denom = BigRat::from_i64((n_terms + 1) as i64).sub(x);
+        if !denom.is_pos() {
+            return Err("internal error: exp_bounds geometric tail denominator non-positive".to_string());
+        }
+        let tail = term.mul(x).div(&denom)?;
+        let lo = sum.clone();
+        let hi = sum.add(&tail);
+        if lo < BigRat::one() || lo > hi {
+            return Err("internal error: exp_bounds failed positivity check".to_string());
+        }
+        Ok(Self {
+            lo,
+            hi,
+            sqrt_witness: None,
+        })
+    }
 }
 
 impl fmt::Display for Interval {

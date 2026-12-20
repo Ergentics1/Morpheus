@@ -1,0 +1,89 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+--
+-- Horizon Synthesis Piece III (HS-III): Null-Cone Quantum Gravity,
+-- Hopf Spectral Zeta Determinants, and Hagedorn Nuclearity
+
+module HorizonHS3NullConeHagedorn
+paper "piece3-nullcone-tuft-hagedorn"
+model "Gemini 4 Neon"
+level L3_Kernel
+
+-- 1. Section 2: Bernoulli-Clausen Dilogarithm Exact Cancellation & Transcendental Thresholds
+theorem dilog_real_cancellation_universal :
+    forall s : Rat, s > 0 =>
+        (1 / s - 1 / (6 * s^3)) + (-1 / (2 * s) + 1 / (6 * s^3)) == 1 / (2 * s)
+    by auto
+
+def theta_star_iv = pi_iv(4) * (1 - 1 / sqrt_iv(3, 5))
+theorem theta_star_lower : theta_star_iv > 132779 / 100000 by auto
+theorem theta_star_upper : theta_star_iv < 132780 / 100000 by auto
+
+theorem raychaudhuri_patch_sharpness_universal :
+    forall u : Rat, u > 0, 1 - u > 0 =>
+        (1 - u + (u^2) / 2) / (1 - u) > 1
+    by auto
+
+def patch_rmin_iv = exp_iv(13 / 7, 6)
+theorem patch_rmin_lower : patch_rmin_iv > 640540 / 100000 by auto
+theorem patch_rmin_upper : patch_rmin_iv < 640542 / 100000 by auto
+
+-- 2. Section 3: Non-Hilbert-Schmidt Cycle Dilution, Kronecker Seeds, and Hagedorn Convexity
+theorem cycle_dilution_r4_universal :
+    forall c r : Rat, c > 0, 1 - c > 0, r >= 4 =>
+        ((r - 2) + 2 * c) / r < 1
+    by auto
+
+refute cycle_sign_inversion_fails_at_r3 :
+    forall c : Rat, c > 0, 1 - c > 0 =>
+        2 * (1 + c^2) / 3 - c^2 <= 0
+    by auto
+
+theorem kronecker_seed_sqrt2_irrational :
+    forall p q : Int, q != 0 => p^2 != 2 * q^2
+    by auto
+
+theorem kronecker_seed_sqrt3_irrational :
+    forall p q : Int, q != 0 => p^2 != 3 * q^2
+    by auto
+
+theorem hagedorn_chernoff_second_diff_identity :
+    forall d b : Rat, d > 0, b - d > 0 =>
+        1 / (b + d) + 1 / (b - d) - 2 / b == (2 * d^2) / (b * (b + d) * (b - d))
+    by auto
+
+theorem hagedorn_chernoff_second_diff_pos :
+    forall d b : Rat, d > 0, b - d > 0 =>
+        1 / (b + d) + 1 / (b - d) - 2 / b > 0
+    by auto
+
+-- 3. Section 4: Sen 4D Schwarzschild Ensemble Dictionary & Theorem G6 Canonical Bridge
+def c_local = 212 / 45
+def c_fixed_area = c_local / 2
+def c_singlet_j0 = (c_local - 3) / 2
+def c_micro_clock = c_fixed_area - 1 / 2
+def alpha_hagedorn = c_micro_clock + 1
+def alpha_direct_fixed_mass = c_fixed_area + 1
+
+theorem sen_fixed_area_106_45 : c_fixed_area == 106 / 45 by exact_rat_eq
+theorem sen_singlet_77_90 : c_singlet_j0 == 77 / 90 by exact_rat_eq
+theorem sen_micro_167_90 : c_micro_clock == 167 / 90 by exact_rat_eq
+theorem sen_hagedorn_pole_257_90 : alpha_hagedorn == 257 / 90 by exact_rat_eq
+theorem sen_direct_pole_151_45 : alpha_direct_fixed_mass == 151 / 45 by exact_rat_eq
+
+theorem g6_variance_ratio_bridge_universal :
+    forall a : Rat, a > 0 =>
+        ((a / ((a + 1)^2 * (a + 2))) / (a^2 / (a + 1)^2)) / (1 / a) == 1 / (a + 2)
+    by auto
+
+def clock_ratio_iv = sqrt_iv(257 / 347, 5)
+theorem clock_ratio_lower : clock_ratio_iv > 86059 / 100000 by auto
+theorem clock_ratio_upper : clock_ratio_iv < 86061 / 100000 by auto
+
+def g6_gamma_disp_iv = 1 / sqrt_iv(alpha_hagedorn, 5)
+def g6_beta_disp_iv = 1 / sqrt_iv(alpha_hagedorn * (alpha_hagedorn + 2), 5)
+theorem g6_gamma_disp_lower : g6_gamma_disp_iv > 59177 / 100000 by auto
+theorem g6_gamma_disp_upper : g6_gamma_disp_iv < 59178 / 100000 by auto
+theorem g6_beta_disp_lower : g6_beta_disp_iv > 26855 / 100000 by auto
+theorem g6_beta_disp_upper : g6_beta_disp_iv < 26856 / 100000 by auto

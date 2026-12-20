@@ -377,6 +377,27 @@ fn eval_call(name: &str, args: &[Expr], env: &Env) -> Result<Value, String> {
                 .ok_or_else(|| "sqrt_iv iters must be non-negative integer".to_string())?;
             Ok(Value::Iv(Interval::sqrt_bounds(&x, iters)?))
         }
+        "pi_iv" => {
+            if vals.len() != 1 {
+                return Err("pi_iv expects 1 argument (iters)".to_string());
+            }
+            let iters = vals[0]
+                .as_int()?
+                .to_usize()
+                .ok_or_else(|| "pi_iv iters must be non-negative integer".to_string())?;
+            Ok(Value::Iv(Interval::pi_bounds(iters)?))
+        }
+        "exp_iv" => {
+            if vals.len() != 2 {
+                return Err("exp_iv expects 2 arguments (x, iters)".to_string());
+            }
+            let x = vals[0].as_rat()?;
+            let iters = vals[1]
+                .as_int()?
+                .to_usize()
+                .ok_or_else(|| "exp_iv iters must be non-negative integer".to_string())?;
+            Ok(Value::Iv(Interval::exp_bounds(&x, iters)?))
+        }
         "lo" => {
             if vals.len() != 1 {
                 return Err("lo expects 1 interval argument".to_string());

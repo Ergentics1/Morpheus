@@ -1,0 +1,11 @@
+name = "hs3_nullcone_hagedorn"
+version = "1.11.0"
+defaultTargets = ["HS3NullConeHagedorn", "hs3-nullcone-lean"]
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "HS3NullConeHagedorn"
+
+[[lean_exe]]
+name = "hs3-nullcone-lean"
+root = "Main"

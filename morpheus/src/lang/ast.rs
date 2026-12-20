@@ -142,6 +142,7 @@ pub enum Tactic {
     ModDivInduction,
     BezoutCoprime,
     IrrationalSqrt,
+    RatFunc,
     Counterexample,
     FolAuto,
 }
@@ -170,6 +171,7 @@ impl Tactic {
             "mod_div_induction" => Some(Self::ModDivInduction),
             "bezout_coprime" => Some(Self::BezoutCoprime),
             "irrational_sqrt" => Some(Self::IrrationalSqrt),
+            "rat_func" => Some(Self::RatFunc),
             "counterexample" => Some(Self::Counterexample),
             "fol_auto" => Some(Self::FolAuto),
             _ => None,
@@ -199,6 +201,7 @@ impl Tactic {
             Self::ModDivInduction => "mod_div_induction",
             Self::BezoutCoprime => "bezout_coprime",
             Self::IrrationalSqrt => "irrational_sqrt",
+            Self::RatFunc => "rat_func",
             Self::Counterexample => "counterexample",
             Self::FolAuto => "fol_auto",
         }
