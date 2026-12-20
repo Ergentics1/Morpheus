@@ -369,6 +369,14 @@ def _referenced_figures(tex_text: str) -> List[str]:
     return refs
 
 
+HEXAGON_STANDALONE_TEX_NAMES: Dict[str, str] = {
+    "piece1_propulsion_hardware.tex": "propulsion_hardware_guidance.tex",
+    "piece2_smallbody_crtbp.tex": "smallbody_crtbp_manifolds_tag.tex",
+    "piece3_nullcone_tuft_hagedorn.tex": "nullcone_hopf_hagedorn.tex",
+}
+SERIES_PREFIXED_TEX_RX = re.compile(r"^(?:piece|wp)\d+(?:_|-|$)", re.I)
+
+
 def collect_hexagon_sources(
     tex_rel: str,
     bib_rel: str,
@@ -388,8 +396,9 @@ def collect_hexagon_sources(
     if not tar_path.is_file():
         raise FileNotFoundError(f"Missing arXiv tarball: {tar_rel}")
 
+    zip_tex_name = HEXAGON_STANDALONE_TEX_NAMES.get(tex_path.name, tex_path.name)
     files: Dict[str, bytes] = {
-        tex_path.name: tex_path.read_bytes(),
+        zip_tex_name: tex_path.read_bytes(),
         bib_path.name: bib_path.read_bytes(),
     }
 
@@ -415,7 +424,7 @@ def collect_hexagon_sources(
             files[rel] = disk_bytes
 
     # Ensure every \includegraphics target in <main>.tex is included.
-    tex_text = files[tex_path.name].decode("utf-8")
+    tex_text = files[zip_tex_name].decode("utf-8")
     for fig_rel in _referenced_figures(tex_text):
         if fig_rel not in files:
             fig_path = paper_dir / fig_rel
@@ -519,6 +528,10 @@ def validate_hexagon_zip(zip_path: pathlib.Path) -> Tuple[bool, List[str]]:
                 errors.append(f"Local filesystem path metadata leak in {name}")
 
             if not in_anc and ext == ".tex":
+                if SERIES_PREFIXED_TEX_RX.match(pathlib.Path(name).stem):
+                    errors.append(
+                        f"Series-prefixed root .tex filename {name!r} forbidden inside Hexagon ZIP (NEG-E29; use standalone monograph .tex name)"
+                    )
                 tex_files.append(name)
                 tex_contents[name] = payload.decode("utf-8", errors="replace")
             elif not in_anc and ext == ".bib":
@@ -741,6 +754,7 @@ def run_self_test() -> Tuple[bool, str]:
             ("Hexagon forbids .lean formalization code in ZIP/anc", {**base_files, "anc/Core.lean": b"theorem t : True := trivial\n"}, b""),
             ("pdfinfo + hyperref ISO 32000-1 dup-key collision rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\usepackage{hyperref}\\ifdefined\\pdfinfo\\pdfinfo{/Producer () /Creator ()}\\fi\\begin{document}Hi\\bibliography{references}\\end{document}\n"}, b""),
             ("bare microtype without expansion=false (TL2025) rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\usepackage{microtype}\\begin{document}Hi\\bibliography{references}\\end{document}\n"}, b""),
+            ("NEG-E29 series-prefixed piece3_*.tex filename rejected", {"piece3_sample.tex": base_files["main.tex"], "references.bib": base_files["references.bib"]}, b""),
         ]
         for idx, (desc, payload_map, extra_bytes) in enumerate(neg_cases):
             nz = tdir / f"neg_{idx}.zip"

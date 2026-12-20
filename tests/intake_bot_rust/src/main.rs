@@ -668,7 +668,7 @@ fn check_prose_lexical_cleanliness(tex: &str, strict_compiler_flags: bool, label
     errs
 }
 
-/// I20: Every LaTeX table row carrying an `[OPEN]` marker must anchor the open frontier with an explicit `\cite{...}`.
+/// I20: Every LaTeX table row carrying an `[OPEN]` marker must anchor the open frontier with an explicit `\cite`/`\citep`/`\citet`.
 fn check_open_table_citations(tex: &str, label: &str) -> Vec<String> {
     let mut errs = Vec::new();
     for (idx, raw) in tex.lines().enumerate() {
@@ -677,9 +677,16 @@ fn check_open_table_citations(tex: &str, label: &str) -> Vec<String> {
             continue;
         }
         let active = strip_tex_comment(raw);
-        if active.contains('&') && active.contains("[OPEN]") && !active.contains("\\cite{") {
+        let has_cite = active.contains("\\cite{")
+            || active.contains("\\citep{")
+            || active.contains("\\citet{")
+            || active.contains("\\citealp{")
+            || active.contains("\\cite[")
+            || active.contains("\\citep[")
+            || active.contains("\\citet[");
+        if active.contains('&') && active.contains("[OPEN]") && !has_cite {
             errs.push(format!(
-                "{label}:L{}: table row marks problem `[OPEN]` without an explicit `\\cite{{...}}` literature anchor.",
+                "{label}:L{}: table row marks problem `[OPEN]` without an explicit `\\cite`/`\\citep`/`\\citet` literature anchor.",
                 idx + 1
             ));
         }
@@ -959,6 +966,305 @@ fn check_reconciled_tex_hexagon_ready(tex: &str, label: &str) -> Vec<String> {
     errs
 }
 
+/// I27: PRISMA 2020 4-stage systematic literature flow & Governing-Equation first-principles derivation ledger (NEG-E29).
+fn check_prisma2020_and_governing_derivation_audit(audit_md: &str, label: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    if audit_md.trim().is_empty() {
+        errs.push(format!(
+            "{label}: missing AUDIT_INTAKE.md required for APA/PRISMA-graduated workspace (I27)."
+        ));
+        return errs;
+    }
+    if !audit_md.contains("PRISMA 2020") {
+        errs.push(format!(
+            "{label}: AUDIT_INTAKE.md missing `PRISMA 2020` systematic literature review section (I27)."
+        ));
+    }
+    for phase in ["Identification", "Screening", "Eligibility", "Included"] {
+        if !audit_md.contains(phase) {
+            errs.push(format!(
+                "{label}: AUDIT_INTAKE.md PRISMA 2020 ledger missing `{phase}` phase (I27)."
+            ));
+        }
+    }
+    if !audit_md.contains("Governing-Equation") && !audit_md.contains("Governing Equation") {
+        errs.push(format!(
+            "{label}: AUDIT_INTAKE.md missing `Governing-Equation` first-principles derivation audit matrix (I27 / NEG-E29)."
+        ));
+    }
+    errs
+}
+
+fn line_has_long_hex_digest(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    let mut i = 0usize;
+    while i + 10 <= bytes.len() {
+        if bytes[i] == b'0' && (bytes[i + 1] == b'x' || bytes[i + 1] == b'X') {
+            let mut k = i + 2;
+            while k < bytes.len() && bytes[k].is_ascii_hexdigit() {
+                k += 1;
+            }
+            if k - (i + 2) >= 8 {
+                return true;
+            }
+            i = k;
+        } else {
+            i += 1;
+        }
+    }
+    false
+}
+
+fn line_find_snake_case_texttt(line: &str) -> Option<&str> {
+    let mut rest = line;
+    while let Some(tt_pos) = rest.find("\\texttt{") {
+        let after = &rest[tt_pos + 8..];
+        if let Some(end_brace) = after.find('}') {
+            let inner = &after[..end_brace];
+            if inner.contains("\\_") || inner.contains('_') {
+                return Some(inner);
+            }
+            rest = &after[end_brace + 1..];
+        } else {
+            break;
+        }
+    }
+    None
+}
+
+const APA_MANUSCRIPT_BANNED_JARGON: &[&str] = &[
+    // Internal theorem & agent tags
+    "Theorem R1",
+    "Theorem R2",
+    "Theorem R3",
+    "Theorem~R1",
+    "Theorem~R2",
+    "Theorem~R3",
+    "Theorem G1",
+    "Theorem G2",
+    "Theorem G3",
+    "Theorem G4",
+    "Theorem G5",
+    "Theorem G6",
+    "Theorem~G1",
+    "Theorem~G2",
+    "Theorem~G3",
+    "Theorem~G4",
+    "Theorem~G5",
+    "Theorem~G6",
+    "[G4N]",
+    "[E->G4N]",
+    "[GB]",
+    // Repository paths, source filenames, and internal ledgers
+    "rust/",
+    "cpp/",
+    "lean/",
+    "morpheus/",
+    "code/",
+    "tests/",
+    "data/",
+    "lib.rs",
+    "main.rs",
+    "fenv_oracle",
+    "Cargo.toml",
+    "lakefile",
+    ".mph",
+    "MANIFEST.sha256",
+    "AUDIT_INTAKE",
+    "PROVENANCE.md",
+    "NEGATIVES.md",
+    // Cleanroom / workflow / meta-process bleed
+    "cleanroom",
+    "clean-room",
+    "clean room",
+    "Cleanroom",
+    "Clean-room",
+    "Clean room",
+    "PRISMA 2020",
+    "PRISMA~2020",
+    "legacy differential",
+    "prover upgrade",
+    "software plane",
+    "reconciliation pass",
+    // Compiler flags, sanitizers, CI, PRNGs, and internal prover/type jargon
+    "forbid(",
+    "unsafe_code",
+    "<cfenv>",
+    "cfenv",
+    "ASan",
+    "UBSan",
+    "g++",
+    "clang++",
+    "banned ELF",
+    "ELF64",
+    "--iofail",
+    "-{}-iofail",
+    "forgery trap",
+    "0-bit seam",
+    "bit-exact",
+    "Bit-exact",
+    "seam digest",
+    "SplitMix64",
+    "FNV-1a",
+    "RCT1600",
+    "RCT",
+    "{f64}",
+    " f64",
+    "{binary64}",
+    "dd106",
+    "qd212",
+    "RatFunc",
+    "AutoProver",
+    "LCF",
+    "zero-Mathlib",
+    "zero-crate",
+    "Zero-crate",
+    "dual-compiler",
+    "Dual-compiler",
+    "freestanding",
+    "Freestanding",
+    "ofReduceBool",
+    "sorryAx",
+];
+
+const APA_SERIES_LEAKS: &[&str] = &[
+    "Horizon Synthesis Piece",
+    "Piece~I",
+    "Piece~II",
+    "Piece~III",
+    "Piece I",
+    "Piece II",
+    "Piece III",
+    "piece1_",
+    "piece2_",
+    "piece3_",
+    "WP 03",
+    "WP~03",
+    "wp032",
+    "wp034",
+];
+
+/// I28: APA author-year formatting (`natbib` + `apalike`/`apacite`), standalone framing (zero multipart series leaks),
+/// and full-document identifier/digest hygiene (zero `snake_case` `\texttt{foo\_bar}` and zero raw hex digests anywhere
+/// in the manuscript, including Verification and Appendix sections; NEG-E29).
+fn check_apa_standalone_and_scope_honesty(tex: &str, label: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    let has_natbib_authoryear = tex.contains("{natbib}") && tex.contains("authoryear");
+    let has_apa_bst =
+        tex.contains("\\bibliographystyle{apalike}") || tex.contains("\\bibliographystyle{apacite}");
+    if !has_natbib_authoryear || !has_apa_bst {
+        errs.push(format!(
+            "{label}: APA manuscript must load `natbib` (`authoryear`) and `\\bibliographystyle{{apalike}}` (or `apacite`) (I28)."
+        ));
+    }
+
+    for (idx, raw) in tex.lines().enumerate() {
+        let trimmed = raw.trim_start();
+        if trimmed.starts_with('%') {
+            continue;
+        }
+        let active = strip_tex_comment(raw);
+        for series_leak in APA_SERIES_LEAKS {
+            if active.contains(series_leak) {
+                errs.push(format!(
+                    "{label}:L{}: multipart series or working-paper label `{series_leak}` leaked into standalone monograph (I28 / NEG-E29).",
+                    idx + 1
+                ));
+            }
+        }
+        if let Some(inner) = line_find_snake_case_texttt(&active) {
+            errs.push(format!(
+                "{label}:L{}: `snake_case` code identifier `\\texttt{{{inner}}}` leaked into manuscript (keep repository symbols in `AUDIT_INTAKE.md` / `PROVENANCE.md`; I28 / NEG-E29).",
+                idx + 1
+            ));
+        }
+        if line_has_long_hex_digest(&active) {
+            errs.push(format!(
+                "{label}:L{}: raw hex digest leaked into manuscript (keep hash/seam receipts in `AUDIT_INTAKE.md` / `PROVENANCE.md`; I28 / NEG-E29).",
+                idx + 1
+            ));
+        }
+    }
+    errs
+}
+
+/// I29: Full-document engineering, repository, compiler, PRNG, and workflow-process jargon firewall across the entire
+/// `.tex` manuscript, `paper/figures/*.tex`, and `paper/references.bib`.
+fn check_full_document_jargon_firewall(tex_or_tikz: &str, label: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    for (idx, raw) in tex_or_tikz.lines().enumerate() {
+        let trimmed = raw.trim_start();
+        if trimmed.starts_with('%') {
+            continue;
+        }
+        let active = strip_tex_comment(raw);
+        for series_leak in APA_SERIES_LEAKS {
+            if active.contains(series_leak) {
+                errs.push(format!(
+                    "{label}:L{}: series/working-paper token `{series_leak}` forbidden by full-document firewall (I29).",
+                    idx + 1
+                ));
+            }
+        }
+        for tok in APA_MANUSCRIPT_BANNED_JARGON {
+            if active.contains(tok) {
+                errs.push(format!(
+                    "{label}:L{}: engineering/process jargon `{tok}` forbidden in mathematical manuscript or figure (I29).",
+                    idx + 1
+                ));
+            }
+        }
+        if let Some(inner) = line_find_snake_case_texttt(&active) {
+            errs.push(format!(
+                "{label}:L{}: `snake_case` code identifier `\\texttt{{{inner}}}` forbidden in figure/manuscript (I29).",
+                idx + 1
+            ));
+        }
+        if line_has_long_hex_digest(&active) {
+            errs.push(format!(
+                "{label}:L{}: raw hex digest forbidden in figure/manuscript (I29).",
+                idx + 1
+            ));
+        }
+    }
+    errs
+}
+
+fn check_bib_no_process_bleed(bib: &str, label: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    for (idx, raw) in bib.lines().enumerate() {
+        for series_leak in APA_SERIES_LEAKS {
+            if raw.contains(series_leak) {
+                errs.push(format!(
+                    "{label}:references.bib:L{}: internal working-paper/series reference `{series_leak}` forbidden in bibliography (I29).",
+                    idx + 1
+                ));
+            }
+        }
+        for tok in [
+            "cleanroom",
+            "clean-room",
+            "clean room",
+            "Cleanroom",
+            "Clean-room",
+            "Clean room",
+            "[G4N]",
+            "[GB]",
+            "AUDIT_INTAKE",
+            "PROVENANCE.md",
+            "NEGATIVES.md",
+        ] {
+            if raw.contains(tok) {
+                errs.push(format!(
+                    "{label}:references.bib:L{}: internal archive/process token `{tok}` forbidden in bibliography (I29).",
+                    idx + 1
+                ));
+            }
+        }
+    }
+    errs
+}
+
 struct WorkspaceInfo {
     rel: String,
     has_cleanroom: bool,
@@ -1102,9 +1408,20 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
         errs.extend(check_reconciled_tex_hexagon_ready(&tex_text, &rel));
     }
 
+    let is_apa_prisma_edition = tex_text.contains("{natbib}") || tex_text.contains("{apalike}");
+    if is_apa_prisma_edition {
+        errs.extend(check_apa_standalone_and_scope_honesty(&tex_text, &rel));
+        errs.extend(check_full_document_jargon_firewall(&tex_text, &rel));
+        let audit_md = fs::read_to_string(paper_dir.join("AUDIT_INTAKE.md")).unwrap_or_default();
+        errs.extend(check_prisma2020_and_governing_derivation_audit(&audit_md, &rel));
+    }
+
     for bf in &bib_files {
         let bib_text = fs::read_to_string(bf).unwrap_or_default();
         errs.extend(check_bib_recency(&bib_text, &rel));
+        if is_apa_prisma_edition {
+            errs.extend(check_bib_no_process_bleed(&bib_text, &rel));
+        }
     }
 
     for pf in &pdf_files {
@@ -1132,6 +1449,9 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
                 .to_string_lossy()
                 .replace('\\', "/");
             errs.extend(check_tikz_figure_hygiene(&tikz_text, &flabel));
+            if is_apa_prisma_edition {
+                errs.extend(check_full_document_jargon_firewall(&tikz_text, &flabel));
+            }
         }
     }
 
@@ -1321,7 +1641,7 @@ fn run_self_test() -> Result<String, String> {
     let guarded_luatex = "\\ifLuaTeX\n\\usepackage{fontspec}\n\\fi\n";
     let unguarded_luatex = "\\documentclass{amsart}\n\\usepackage{fontspec}\n\\begin{document}\n";
 
-    let traps: [(&str, bool); 26] = [
+    let traps: [(&str, bool); 29] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
@@ -1461,6 +1781,65 @@ fn run_self_test() -> Result<String, String> {
             "I26_TEXLIVE2025_BARE_MICROTYPE_REJECTED",
             !check_microtype_expansion_false("\\usepackage{microtype}\n", "t").is_empty(),
         ),
+        (
+            "I27_PRISMA2020_AND_GOVERNING_DERIVATION_LEDGER_REQUIRED",
+            !check_prisma2020_and_governing_derivation_audit(
+                "## Literature Review\nIdentification and Screening only.\n",
+                "t",
+            )
+            .is_empty()
+                && check_prisma2020_and_governing_derivation_audit(
+                    "## PRISMA 2020 Systematic Review\nIdentification -> Screening -> Eligibility -> Included\n## Governing-Equation Derivation Matrix\n",
+                    "t",
+                )
+                .is_empty(),
+        ),
+        (
+            "I28_SERIES_LABEL_OR_INLINE_IDENTIFIER_RHETORIC_REJECTED",
+            !check_apa_standalone_and_scope_honesty(
+                "\\usepackage[round,authoryear]{natbib}\n\\section{Model}\nHorizon Synthesis Piece III uses \\texttt{foo\\_bar} and 0x79a0e86265d534e9.\n\\bibliographystyle{apalike}\n",
+                "t",
+            )
+            .is_empty()
+                && !check_apa_standalone_and_scope_honesty(
+                    "\\usepackage[round,authoryear]{natbib}\n\\section{Verification}\n\\texttt{foo\\_bar} 0x79a0e86265d534e9\n\\bibliographystyle{apalike}\n",
+                    "t",
+                )
+                .is_empty()
+                && check_apa_standalone_and_scope_honesty(
+                    "\\usepackage[round,authoryear]{natbib}\n\\section{Model}\nClean math prose \\citep{hopf1931}.\n\\section{Formalization}\nUses \\texttt{propext} and \\texttt{Quot.sound}.\n\\bibliographystyle{apalike}\n",
+                    "t",
+                )
+                .is_empty(),
+        ),
+        (
+            "I29_FULL_DOCUMENT_ENGINEERING_AND_PROCESS_JARGON_FIREWALL",
+            !check_full_document_jargon_firewall(
+                "\\appendix\n\\section{Provenance}\nrust/src/lib.rs forbid(unsafe_code) 0-bit seam SplitMix64 [G4N]\n",
+                "t",
+            )
+            .is_empty()
+                && !check_full_document_jargon_firewall(
+                    "\\node {Theorem G5 and 1,600-trial SplitMix64 RCT};\n",
+                    "fig",
+                )
+                .is_empty()
+                && !check_bib_no_process_bleed(
+                    "@misc{ergentics2026wp034, title={Frozen clean-room working archive}}\n",
+                    "t",
+                )
+                .is_empty()
+                && check_full_document_jargon_firewall(
+                    "\\section{Closed-Form Formalization}\nAll twelve algebraic and differential identities hold over the rational field and polynomial ring \\citep{hopf1931}.\n",
+                    "t",
+                )
+                .is_empty()
+                && check_bib_no_process_bleed(
+                    "@article{hopf1931, author={Hopf, Heinz}, year={1931}}\n",
+                    "t",
+                )
+                .is_empty(),
+        ),
     ];
 
     let mut failed = Vec::new();
@@ -1477,7 +1856,7 @@ fn run_self_test() -> Result<String, String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     Ok(format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I26) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I29) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     ))
@@ -1610,8 +1989,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_26_traps() {
-        let msg = run_self_test().expect("all 26 intake traps must pass");
-        assert!(msg.contains("26/26 traps (I01-I26) OK"));
+    fn test_intake_bot_29_traps() {
+        let msg = run_self_test().expect("all 29 intake traps must pass");
+        assert!(msg.contains("29/29 traps (I01-I29) OK"));
     }
 }

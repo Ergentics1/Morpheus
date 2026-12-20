@@ -245,6 +245,9 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && intake_rs.contains("I24_HEXAGON_EMBEDDED_LEAN_IN_TEX_REJECTED")
         && intake_rs.contains("I25_HEXAGON_PDFINFO_HYPERREF_DUP_KEY_REJECTED")
         && intake_rs.contains("I26_TEXLIVE2025_BARE_MICROTYPE_REJECTED")
+        && intake_rs.contains("I27_PRISMA2020_AND_GOVERNING_DERIVATION_LEDGER_REQUIRED")
+        && intake_rs.contains("I28_SERIES_LABEL_OR_INLINE_IDENTIFIER_RHETORIC_REJECTED")
+        && intake_rs.contains("I29_FULL_DOCUMENT_ENGINEERING_AND_PROCESS_JARGON_FIREWALL")
         && lean_bot_core.contains("hasNoGroundInstanceStubs");
 
     let swift_bot = fs::read_to_string(root.join("tests/core_thesis_bot_swift/core_thesis_bot.swift")).unwrap_or_default();
@@ -452,9 +455,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "intake_bot_rust",
             "Rust Ed. 2024",
-            26,
+            29,
             500,
-            "xor=0x02a18d1ef6670633",
+            "xor=0x792eba39353ac312",
             &intake_bin_s,
             &["--self-test", "--audit-all"],
         )?,
