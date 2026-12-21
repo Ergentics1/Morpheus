@@ -4,7 +4,7 @@
 //!
 //! Independently implements all 8 first-principles correspondence kernels
 //! (`K1`–`K8`), `CP1`–`CP6` registry/Lean/`CALIBRATIONS.md`/`NEG-W29` checks,
-//! byte-exact `CORRESPONDENCE_LEDGER.md` emission, 6/6 adversarial negative
+//! byte-exact `CORRESPONDENCE_LEDGER.md` emission, 7/7 adversarial negative
 //! controls, FIPS 180-4 SHA-256 `MANIFEST.sha256` verification, and bit-exact
 //! keyed `SplitMix64` + `FNV-1a64` cross-language seam parity.
 
@@ -1704,7 +1704,67 @@ pub fn gate_cp5_negative_traps(repo_root: &Path, ledger: &JsonVal) -> Result<Str
     }
     traps += 1;
 
-    Ok(format!("{traps}/6 adversarial correspondence traps correctly rejected"))
+    // Trap 7 (NEG-E31(2) / SKILLS.md P2): raw-input IEEE-754 quantization trap.
+    // Exact rational pairwise Cochran Q over Q (scaled centi-units, i128) is identically
+    // shift-invariant; shifting raw non-dyadic decimals in binary64 by c = 2^30 destroys
+    // 30 mantissa bits, producing O(|c|*eps) error (~4.13e-8) in pairwise Q and catastrophic
+    // O(c^2*eps) collapse in single-pass Q. Comparing against already-quantized shifted inputs
+    // masks this drift; evaluating against unshifted exact Q at tight tolerance rejects it.
+    let ws: [i128; 4] = [2, 3, 5, 7];
+    let y_centi: [i128; 4] = [410, 120, 735, 380];
+    let shift: i128 = 1_i128 << 30;
+    let w_sum_i: i128 = ws.iter().sum();
+    let pairwise_num = |ys: &[i128; 4]| -> i128 {
+        let mut s: i128 = 0;
+        for i in 0..4 {
+            for j in (i + 1)..4 {
+                let d = ys[i] - ys[j];
+                s += ws[i] * ws[j] * d * d;
+            }
+        }
+        s
+    };
+    let num_unshifted = pairwise_num(&y_centi);
+    let y_shifted_i = y_centi.map(|v| v + shift * 100);
+    let num_shifted = pairwise_num(&y_shifted_i);
+    if num_unshifted != num_shifted {
+        return Err("Trap 7 failed: exact rational pairwise Q lost shift invariance".into());
+    }
+    let q_exact = (num_unshifted as f64) / ((w_sum_i * 10_000) as f64);
+    let w_sum_f = w_sum_i as f64;
+    let ys_f: [f64; 4] = [
+        4.10 + (shift as f64),
+        1.20 + (shift as f64),
+        7.35 + (shift as f64),
+        3.80 + (shift as f64),
+    ];
+    let mut q_pair_f = 0.0_f64;
+    let mut sum_wy = 0.0_f64;
+    let mut sum_wy2 = 0.0_f64;
+    for i in 0..4 {
+        let wf = ws[i] as f64;
+        sum_wy += wf * ys_f[i];
+        sum_wy2 += wf * ys_f[i] * ys_f[i];
+        for j in (i + 1)..4 {
+            let d = ys_f[i] - ys_f[j];
+            q_pair_f += wf * (ws[j] as f64) * d * d;
+        }
+    }
+    q_pair_f /= w_sum_f;
+    let q_onepass_f = sum_wy2 - (sum_wy * sum_wy) / w_sum_f;
+    let rel_pair = (q_pair_f - q_exact).abs() / q_exact;
+    let rel_onepass = (q_onepass_f - q_exact).abs() / q_exact;
+    if evaluate_envelope(q_pair_f, q_exact, 0.0, q_exact * 1e-12).0 {
+        return Err("Trap 7 failed: raw-shifted binary64 quantization passed tight 1e-12 bound".into());
+    }
+    if !(rel_pair > 1e-10 && rel_pair < 1e-6 && rel_onepass > 1.0) {
+        return Err(format!(
+            "Trap 7 failed: unexpected quantization regimes (rel_pair={rel_pair:e}, rel_onepass={rel_onepass:e})"
+        ));
+    }
+    traps += 1;
+
+    Ok(format!("{traps}/7 adversarial correspondence traps correctly rejected"))
 }
 
 pub fn find_repo_root(explicit: Option<&Path>) -> Result<PathBuf, String> {
