@@ -112,8 +112,8 @@ Measured against `main` (`80e5517` + QoL `bib_audit.py` / `doc_drift_audit.py`, 
 
 | Surface | Live Verified Value | Enforced In GitHub Actions? |
 | :--- | :--- | :---: |
-| Safety & Allowlist (`CI-16` + `LEGION`) | `32` Rust crates (`115` `.rs`), `28` Lean (`151` `.lean`), `37` C++20 (`29` zero-ptr + `8` quarantined), `16` pure Swift + `4` ABI, `3` Java 21, `44` maintained Python, `0` `.sh`, `15/15` traps, `12/12` vs. `0/12` `--legion-matrix` | **Yes** (`continuous-testing.yml`) |
-| Sovereign 11-Bot Fleet (`morpheus-bot-health`) | `11/11` engines / `6` languages, `159/159` traps, `11/11` `RC1`–`RC11`, `morpheus.verdict.v1` JSON, `100%` 2-run determinism | **Yes** (`continuous-testing.yml`) |
+| Safety & Allowlist (`CI-16` + `LEGION`) | `33` Rust crates (`117` `.rs`), `28` Lean (`151` `.lean`), `38` C++20 (`30` zero-ptr + `8` quarantined), `16` pure Swift + `4` ABI, `3` Java 21, `44` maintained Python, `0` `.sh`, `15/15` traps, `12/12` vs. `0/12` `--legion-matrix` | **Yes** (`continuous-testing.yml`) |
+| Sovereign 13-Bot Fleet (`morpheus-bot-health`) | `13/13` engines / `6` languages, `189/189` traps, `11/11` `RC1`–`RC11`, `morpheus.verdict.v1` JSON, `100%` 2-run determinism | **Yes** (`continuous-testing.yml`) |
 | Content Integrity (`CI-1`–`CI-16`) | `16/16` gates (`28` `MANIFEST.sha256`, `15` arXiv tarballs, `693` `PROVENANCE.md` SHA-256 rows, `13/13` frozen anchors) | **Yes** (`continuous-testing.yml`) |
 | Offline BibTeX & Doc-Drift Auditors | `bib_audit.py` (`1+10` controls, `15/15` `.bib`, `4` frozen waivers) · `doc_drift_audit.py` (`1+2` controls, `6` docs) | **Yes** (`continuous-testing.yml`) |
 | Formal Soundness (Gate `F8` + 3-Kernel) | `5/5` Mathlib4 Palomar packages, `Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap`, dual-language Python + Rust `F8` | **Yes** (`continuous-testing.yml`) |
