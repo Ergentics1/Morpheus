@@ -179,6 +179,8 @@ jobs:
           cargo run --release --manifest-path tests/bot_health_rust/Cargo.toml -- --self-test --measure | tee /tmp/bot_health_rust.out
           echo "=== cargo run --release (Celestial-Spectral-JWST Bot & Physics-vs-Neural A/B + Horizon Audit) ==="
           cargo run --release --manifest-path tests/celestial_spectral_rust/Cargo.toml -- --ab-neural --audit-horizon | tee /tmp/cel_rust.out
+          echo "=== cargo run --release (Spectral-Wave-Luminosity Bot: Zero Neural Weights + HS-I SRP Cross-Check) ==="
+          cargo run --release --manifest-path tests/spectral_wave_lum_rust/Cargo.toml -- --audit-hs1 | tee /tmp/swl_rust.out
           echo "=== cargo run --release (Apache-2.0 Morpheus Proof Language & Morpheus-AutoProver-v0.3: 36/36 traps + 7 proof modules + 5 external benchmark suites) ==="
           cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-lean /tmp/morpheus-lean --emit-tauceti /tmp/morpheus-tauceti
           rm -rf /tmp/morpheus-lean /tmp/morpheus-tauceti
@@ -242,7 +244,8 @@ jobs:
             "relbot:tests/release_bot_cpp/release_bot.cpp" \
             "integrity:tests/integrity_cpp/integrity_oracle.cpp" \
             "proofsnd:tests/proof_soundness_cpp/proof_soundness_oracle.cpp" \
-            "celspec:tests/celestial_spectral_cpp/celestial_spectral_oracle.cpp"; do
+            "celspec:tests/celestial_spectral_cpp/celestial_spectral_oracle.cpp" \
+            "swl:tests/spectral_wave_lum_cpp/spectral_wave_lum_oracle.cpp"; do
             name="${spec%%:*}"
             src="${spec#*:}"
             echo "=== ${name} Freestanding C++20 Zero-Heap Oracle (g++ & clang++ & ELF64 & live ASan+UBSan) ==="
@@ -349,6 +352,7 @@ jobs:
               ("HS-II", "/tmp/hs2_rust.out", "/tmp/hs2_gxx.out"),
               ("HS-III", "/tmp/hs3_rust.out", "/tmp/hs3_gxx.out"),
               ("Celestial-Spectral-JWST", "/tmp/cel_rust.out", "/tmp/celspec_gxx.out"),
+              ("Spectral-Wave-Luminosity", "/tmp/swl_rust.out", "/tmp/swl_gxx.out"),
           ]:
               hrx, hrf = extract_digests(hs_rs)
               hcx, hcf = extract_digests(hs_cpp)
