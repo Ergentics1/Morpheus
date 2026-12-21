@@ -156,7 +156,7 @@ FROZEN_BASELINE_SHA256: Dict[str, str] = {
     "papers/wp035_tuft_hagedorn_repair/cleanroom/paper.typ": "56152791320c286ff118a0ab6f357b7baf51970015f5c499aca47b8d1ca29fd8",
     "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf": "09a646cde8cc989aba5ba909dbe2c14f14745a8005e935b8dd4724d6424f0ebc",
     "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf": "8a332dad262321300fb447bd1b0af23018592dc604ed84d22116ae5626d69940",
-    "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf": "7d056a189757a0f78ba2da960ce2c1ac5c1e31c5121a90fe8a709e42a9f0a2e0",
+    "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf": "22d3cd587955bd6e9ed6ffadd86b0a4438d5061e688554fb76fb919fb8b78bac",
 }
 
 

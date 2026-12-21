@@ -27,7 +27,7 @@ python3 -W error tests/content_integrity_audit.py
 | **CI-5** | All `15/15` canonical AMS `LaTeX`/BibTeX papers (`693` labels, `539` cited bib keys) checked for `0` duplicate/unresolved `\ref`/`\eqref`, `0` undefined `\cite`, `0` unused `.bib` entries (`0` waivers remaining), `0` AI assistants in `\author`/`pdfauthor`, mandatory `\subjclass[2020]` & `\keywords`, plus [`POLICY.md`](../POLICY.md) §5.7 **Title & Abstract Editorial Standard** (`7` enforced new/graduated papers, `8` strictly non-expanding legacy waivers, `1+10` self-test controls) |
 | **CI-6** | Every relative Markdown link across all tracked `.md` files (`111` files, `1977` links) verified to resolve on disk (`0` broken links) |
 | **CI-7** | All `28/28` Lean 4.36.0 projects (`151` `module` files, `947` proved theorems, `5` Palomar Challenge surfaces, `0` forbidden tokens) |
-| **CI-8** | Governance ledger consistency (`NEGATIVES.md` `117` unique `NEG-*` IDs, `CHANGELOG.md` strictly descending SemVer, umbrella `CITATION.cff` required fields & repository DOI) |
+| **CI-8** | Governance ledger consistency (`NEGATIVES.md` `118` unique `NEG-*` IDs, `CHANGELOG.md` strictly descending SemVer, umbrella `CITATION.cff` required fields & repository DOI) |
 | **CI-9** | Code-vs-Data Model separation (Rule 2: `541` maintained Code Model files checked; zero stray `.json`/`.csv`/`.pkl`/`.npy` blobs outside `lake-manifest.json` & `comparator.json`) |
 | **CI-10** | Cryptographic SHA-256 immutability locks on `13/13` frozen archived baselines (Rule 5) |
 | **CI-11** | Cross-paper mathematical seam parity (`51` seams) across `Paper #01 <-> PC-II..PC-VIII <-> Deg8Closure`, `Paper #14`, `WP 030`–`035 <-> HS-I..III <-> Paper #18`, and repo-wide Lean 4 `#print axioms` coverage (`730`) |

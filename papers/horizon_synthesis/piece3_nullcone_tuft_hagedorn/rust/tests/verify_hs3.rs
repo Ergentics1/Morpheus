@@ -127,3 +127,170 @@ fn verify_governing_equations_first_principles() {
         }
     }
 }
+
+#[test]
+fn verify_v2_hexagon_referee_closures() {
+    use core::f64::consts::PI;
+
+    // 1. Stefan-Boltzmann envelope constant b_SB = 4*pi / (3 * 5^(1/4)) = 2.80121284
+    let a_sb = PI.powi(4) / 15.0;
+    let b_sb = (4.0 / 3.0_f64.powf(0.75)) * a_sb.powf(0.25);
+    assert!((b_sb - 2.801_212_839_031_1).abs() < 1.0e-12);
+    assert!(((1.0 + a_sb) / b_sb - 2.675_248_127_471_4).abs() < 1.0e-12);
+
+    // 2. Theorem 4.3(2a): right-truncated Gamma(a, a) on [0, 1] at fixed delta*Q_* = a
+    let lower_gamma = |a: f64, x: f64| -> f64 {
+        let mut s = 1.0 / a;
+        let mut t = s;
+        for n in 1..200 {
+            t *= x / (a + (n as f64));
+            s += t;
+            if t < 1.0e-17 * s {
+                break;
+            }
+        }
+        x.powf(a) * (-x).exp() * s
+    };
+    let expected_tg = [
+        (151.0 / 45.0, 0.6290, 0.3548),
+        (257.0 / 90.0, 0.6038, 0.3864),
+        (167.0 / 90.0, 0.5312, 0.4856),
+    ];
+    for (a, mean_exp, cv_exp) in expected_tg {
+        let g0 = lower_gamma(a, a);
+        let m1 = (lower_gamma(a + 1.0, a) / g0) / a;
+        let m2 = (lower_gamma(a + 2.0, a) / g0) / (a * a);
+        let cv = (m2 - m1 * m1).sqrt() / m1;
+        assert!((m1 - mean_exp).abs() < 1.0e-4, "trunc Gamma mean mismatch at a={a}: {m1}");
+        assert!((cv - cv_exp).abs() < 1.0e-4, "trunc Gamma CV mismatch at a={a}: {cv}");
+    }
+
+    // 3. Proposition 5.1(1): exact L(p,1) co-exact 1-form zeta determinant & Cheeger-Muller check
+    let zeta_0 = |a: f64| 0.5 - a;
+    let zeta_m1 = |a: f64| -0.5 * (a * a - a + 1.0 / 6.0);
+    let zeta_m2 = |a: f64| -(a.powi(3) - 1.5 * a * a + 0.5 * a) / 3.0;
+    let ln_gamma = |x: f64| -> f64 {
+        let mut y = x;
+        let mut shift = 0.0;
+        while y < 12.0 {
+            shift -= y.ln();
+            y += 1.0;
+        }
+        shift + (y - 0.5) * y.ln() - y + 0.5 * (2.0 * PI).ln()
+            + 1.0 / (12.0 * y) - 1.0 / (360.0 * y.powi(3)) + 1.0 / (1260.0 * y.powi(5))
+    };
+    let hzp = |k: u32, a: f64| -> f64 {
+        if k == 0 {
+            return ln_gamma(a) - 0.5 * (2.0 * PI).ln();
+        }
+        let bern = [1.0 / 6.0, -1.0 / 30.0, 1.0 / 42.0, -1.0 / 30.0, 5.0 / 66.0, -691.0 / 2730.0];
+        let n_cut = 20_usize;
+        let mut total = 0.0;
+        for n in 0..n_cut {
+            let x = (n as f64) + a;
+            total -= x.powi(k as i32) * x.ln();
+        }
+        let xx = (n_cut as f64) + a;
+        let kp1 = (k + 1) as f64;
+        total += xx.powi((k + 1) as i32) * (xx.ln() / kp1 - 1.0 / (kp1 * kp1));
+        total -= 0.5 * xx.powi(k as i32) * xx.ln();
+        for (idx, &bm) in bern.iter().enumerate() {
+            let m = idx + 1;
+            let mut val = 1.0_f64;
+            let mut der = 0.0_f64;
+            for j in 0..(2 * m - 1) {
+                let t = -(k as f64) + (j as f64);
+                der = der * t + val;
+                val *= t;
+            }
+            let mut fact = 1.0_f64;
+            for f in 2..=(2 * m) {
+                fact *= f as f64;
+            }
+            total += (bm / fact) * (der - val * xx.ln()) * xx.powi((k as i32) - (2 * m as i32) + 1);
+        }
+        total
+    };
+    let z3 = (1..=20_000_u32).map(|k| (k as f64).powi(-3)).sum::<f64>()
+        + 0.5 / (20_000.5_f64 * 20_000.5_f64);
+    let zp_m1_1 = hzp(1, 1.0);
+    let ln_a = 1.0 / 12.0 - zp_m1_1;
+    let c_coex = 8.0 * ln_a - (10.0 / 3.0) * 2.0_f64.ln() - (8.0 / 3.0) * PI.ln();
+    assert!((c_coex - (-3.373_067_814_528)).abs() < 1.0e-8);
+    for &p in &[3_u64, 10, 50] {
+        let m_per = (2 * p) as f64;
+        let mut zp = 0.0;
+        for r in 1..=(2 * p) {
+            let y1 = lens_lp1_coexact_mult(p, 2 * p + r) as f64;
+            let y2 = lens_lp1_coexact_mult(p, 4 * p + r) as f64;
+            let y3 = lens_lp1_coexact_mult(p, 6 * p + r) as f64;
+            let c2 = (y3 - 2.0 * y2 + y1) / (2.0 * m_per * m_per);
+            if c2.abs() < 1.0e-15 {
+                continue;
+            }
+            let x1 = (2 * p + r) as f64;
+            let x2 = (4 * p + r) as f64;
+            let c1 = ((y2 - c2 * x2 * x2) - (y1 - c2 * x1 * x1)) / m_per;
+            let c0 = (y1 - c2 * x1 * x1) - c1 * x1;
+            let a = (r as f64) / m_per;
+            zp += c2 * m_per * m_per * (-m_per.ln() * zeta_m2(a) + hzp(2, a));
+            zp += c1 * m_per * (-m_per.ln() * zeta_m1(a) + hzp(1, a));
+            zp += c0 * (-m_per.ln() * zeta_0(a) + hzp(0, a));
+        }
+        let d1c = -2.0 * zp;
+        let pf = p as f64;
+        let asymp = -(z3 / (2.0 * PI * PI)) * pf * pf + (8.0 / 3.0) * pf.ln() + c_coex
+            - (2.0 * PI * PI / 135.0) / (pf * pf);
+        assert!(
+            (d1c - asymp).abs() < 0.1 / pf.powi(4) + 1.0e-7,
+            "L({p},1) O(p^-4) residual too large: {}",
+            d1c - asymp
+        );
+    }
+
+    // 4. Proposition 5.1(2): SO(6) Weyl dimensions for S^5 co-exact 1-forms vs 2-forms (B_5)
+    let dim_so6 = |l1: i64, l2: i64, l3: i64| -> i64 {
+        let a = [l1 + 2, l2 + 1, l3];
+        (a[0] * a[0] - a[1] * a[1]) * (a[0] * a[0] - a[2] * a[2]) * (a[1] * a[1] - a[2] * a[2]) / 12
+    };
+    for k in 1..=6_i64 {
+        let m = k + 2;
+        assert_eq!(dim_so6(k, 1, 0), m * m * (m * m - 4) / 3);
+        assert_eq!(dim_so6(k, 1, 1) + dim_so6(k, 1, -1), (m * m - 1) * (m * m - 4) / 2);
+    }
+    let z5 = (1..=5_000_u32).map(|k| (k as f64).powi(-5)).sum::<f64>();
+    let zp_m2 = -z3 / (4.0 * PI * PI);
+    let zp_m4 = 3.0 * z5 / (4.0 * PI.powi(4));
+    let zp_0 = -0.5 * (2.0 * PI).ln();
+    let d2c_s5 = -2.0 * (0.5 * zp_m4 - 2.5 * zp_m2 + 2.0 * zp_0);
+    assert!((d2c_s5 - 3.515_528_036).abs() < 1.0e-7);
+    let rem1 = (3..5_000_u32)
+        .map(|m| {
+            let mf = m as f64;
+            let x = 1.0 / (mf * mf);
+            (mf * mf * (mf * mf - 4.0) / 3.0) * (-(-x).ln_1p() - x - 0.5 * x * x - x.powi(3) / 3.0)
+        })
+        .sum::<f64>()
+        + (1.0 / 9.0) * (PI * PI / 6.0 - 1.25)
+        - (4.0 / 9.0) * (PI.powi(4) / 90.0 - 17.0 / 16.0);
+    let d1c_s5 = -(2.0 * (zp_m4 / 3.0 - 4.0 * zp_m2 / 3.0) + 5.0 / 3.0
+        + 0.5 * (-1.0 / 6.0 - (4.0 / 3.0) * (PI * PI / 6.0))
+        + 0.5
+        + rem1);
+    let rem0 = (3..5_000_u32)
+        .map(|m| {
+            let mf = m as f64;
+            let x = 4.0 / (mf * mf);
+            (mf * mf * (mf * mf - 1.0) / 12.0) * (-(-x).ln_1p() - x - 0.5 * x * x - x.powi(3) / 3.0)
+        })
+        .sum::<f64>()
+        + (16.0 / 9.0) * (PI * PI / 6.0 - 1.25)
+        - (16.0 / 9.0) * (PI.powi(4) / 90.0 - 17.0 / 16.0);
+    let d0_s5 = -(2.0 * (zp_m4 / 12.0 - zp_m2 / 12.0) + 2.0 * 2.0_f64.ln() - 5.0 / 6.0
+        + 0.5 * (-2.0 / 3.0 - (4.0 / 3.0) * (PI * PI / 6.0))
+        - 0.5
+        + rem0);
+    assert!((d1c_s5 - (-1.109_454_460)).abs() < 1.0e-7);
+    assert!((d0_s5 - 0.566_971_176).abs() < 1.0e-7);
+    assert!(((d0_s5 - d1c_s5 + 0.5 * d2c_s5) - (PI.powi(3)).ln()).abs() < 1.0e-7);
+}
