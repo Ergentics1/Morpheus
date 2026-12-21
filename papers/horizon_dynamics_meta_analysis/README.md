@@ -1,9 +1,9 @@
-# Paper #18 — Cross-Domain Horizon Meta-Analysis & Governing-Equation Retrospective (`v1.13.1`)
+# Paper #18 — Cross-Domain Horizon Meta-Analysis & Governing-Equation Retrospective (`v1.13.2`)
 
 **Title:** *Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective*  
 **Author:** Ergentics  
 **Slug:** `horizon-dynamics-meta-analysis`  
-**Preprint:** [`hexagon:2612.04851`](https://hexagonmath.org/2612.04851) (`Hex 1.0`, `SHA-256: 1088c99e1a4301162fa12fca8a2c20ade4911c6a64e37619a20d06f011d63955`)  
+**Preprint:** [`hexagon:2612.04851`](https://hexagonmath.org/2612.04851) (`Hex 1.0`, `SHA-256: ded5b0b0cf686eaf53f7fe96d378523d6dae6fd054d9d446ff816f47361c824e`)  
 **Companion Monographs Synthesized:**
 1. **Domain I (`piece1-propulsion-hardware`):** [`hexagon:2612.00613v1`](https://hexagonmath.org/2612.00613v1) · Zenodo [`10.5281/zenodo.24955001`](https://doi.org/10.5281/zenodo.24955001)
 2. **Domain II (`piece2-smallbody-crtbp`):** [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) · Zenodo [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946)
