@@ -1,6 +1,6 @@
 # Morpheus Horizon Synthesis Piece I (`HS-I`) — Mathlib4 `v4.36.0` & Palomar 3-Kernel Formalization
 
-Self-contained Lean `4.36.0` + Mathlib4 (`v4.36.0`) formalization backing Morpheus Horizon Synthesis Piece I (*Shape-Controlled Gravitational Propulsion: Hopf Holonomy, $J_2$ Symmetry Breaking, and Mechanical-Hub Sizing*, GitHub Release `v1.7.8`, Hexagon Math [`hexagon:2612.00613`](https://hexagonmath.org/2612.00613)):
+Self-contained Lean `4.36.0` + Mathlib4 (`v4.36.0`) formalization backing Morpheus Horizon Synthesis Piece I (*Shape-Controlled Gravitational Propulsion: Hopf Holonomy, $J_2$ Symmetry Breaking, and Mechanical-Hub Sizing*, GitHub Release `v1.7.8`, Hexagon Math [`hexagon:2612.00613v1`](https://hexagonmath.org/2612.00613v1), Zenodo [`10.5281/zenodo.24955001`](https://doi.org/10.5281/zenodo.24955001)):
 
 - **Completely proved in Lean (`4/7` canonical AMS statements):** Proposition 2.1 (`prop:cancelfree`), Theorem 3.3 (`thm:G1`), **Theorem 4.2 (`thm:perturbed_orbit_gain`, `NEG-E22`)**, and Corollary 6.2 (`cor:G4_universal`).
 - **Analytic / dynamical core proved in Lean (`3/7` partial statements, with classical literature & numerical compute tables explicitly separated):** Proposition 3.1 (`prop:hopf` — specializes classical Iwai 1987 / Montgomery 1993, 1996, 2015 / Littlejohn & Reinsch 1997 zero-$J$ shape-sphere reduction to the unitary equilateral-pole chart; classical Stokes' theorem on $S^2$ for arbitrary non-latitude smooth closed loops cited externally), Proposition 4.1 (`prop:K9`) + Section 5 (end-to-end dynamical orbital-work bridge from perturbed Newtonian EOM & 3D MacCullagh quadrupole to secular orbital change, Eq. 4.1, Eq. 4.2 `K9`, and `P_orb` proved in Lean alongside `K9`/`K8` calculus, $\mathrm{SO}(3)$ Rodrigues, and dynamical König/Noether/Grönwall plane-lock; dimensional WGS84 mission tables & 5-orbit RK4 runs `R1`/`R2` verified in Python, Rust, and C++20), and Theorem 6.1 (`thm:G4` — dynamical 3-arm centrifugal-work derivation of `P_circ` & `P_heat/P_orb`, exact algebraic irrationals, and `740/33` bypass proved in Lean; dimensional Watt, Zylon tether mass, and 5-year Hall thruster budgets verified in Python, Rust, and C++20).
@@ -29,3 +29,17 @@ lake build
 python3 tests/palomar_audit.py --self-test --run-comparator \
   --package papers/horizon_synthesis/piece1_propulsion_hardware/formalization
 ```
+
+## Palomar Registry Submission Form Paths (`submit.palomar-registry.org`)
+
+| Form Field | Value |
+| :--- | :--- |
+| **Repository** | `https://github.com/Ergentics1/Morpheus` |
+| **Commit SHA** | Full `40`-character commit SHA on `main` (immutable snapshot) |
+| **Project directory** | `papers/horizon_synthesis/piece1_propulsion_hardware/formalization` |
+| **Comparator config** | `papers/horizon_synthesis/piece1_propulsion_hardware/formalization/comparator.json` |
+| **Metadata file** | `papers/horizon_synthesis/piece1_propulsion_hardware/formalization/formalization.yaml` |
+| **Root license** | `LICENSE` (verbatim MIT at repository root) |
+| **Registration target** | Leave **blank** (first registry entry — no existing `PALOMAR-*` ID yet) |
+| **Post-acceptance Hexagon step** | Only **after** Palomar merges its registry DB PR and assigns `PALOMAR-2026-...`, record it in `data/zenodo/paper_dois.json` (`palomar_id` / `palomar_url`) and populate Hexagon Section `04 Formalization` → host **`Palomar`** |
+
