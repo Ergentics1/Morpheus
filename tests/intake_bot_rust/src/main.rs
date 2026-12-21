@@ -966,7 +966,41 @@ fn check_reconciled_tex_hexagon_ready(tex: &str, label: &str) -> Vec<String> {
     errs
 }
 
-/// I27: PRISMA 2020 4-stage systematic literature flow & Governing-Equation first-principles derivation ledger (NEG-E29).
+fn extract_first_pos_uint(s: &str) -> Option<u64> {
+    let bytes = s.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i].is_ascii_digit() {
+            let start = i;
+            while i < bytes.len() && bytes[i].is_ascii_digit() {
+                i += 1;
+            }
+            if let Ok(v) = s[start..i].parse::<u64>()
+                && v > 0
+            {
+                return Some(v);
+            }
+        } else {
+            i += 1;
+        }
+    }
+    None
+}
+
+fn extract_prisma_row_count(row: &str) -> Option<u64> {
+    let cols: Vec<&str> = row.split('|').map(str::trim).filter(|c| !c.is_empty()).collect();
+    if cols.len() >= 3 {
+        let c1 = cols[1].trim_start_matches('`').trim_start_matches('*');
+        if c1.as_bytes().first().is_some_and(u8::is_ascii_digit) {
+            return extract_first_pos_uint(cols[1]);
+        }
+        return extract_first_pos_uint(cols[2]);
+    }
+    cols.get(1).and_then(|c| extract_first_pos_uint(c))
+}
+
+/// I27: PRISMA 2020 4-stage systematic literature flow (with monotone count checks)
+/// & populated Governing-Equation first-principles derivation ledger (NEG-E29).
 fn check_prisma2020_and_governing_derivation_audit(audit_md: &str, label: &str) -> Vec<String> {
     let mut errs = Vec::new();
     if audit_md.trim().is_empty() {
@@ -991,6 +1025,47 @@ fn check_prisma2020_and_governing_derivation_audit(audit_md: &str, label: &str) 
         errs.push(format!(
             "{label}: AUDIT_INTAKE.md missing `Governing-Equation` first-principles derivation audit matrix (I27 / NEG-E29)."
         ));
+    }
+    let mut counts: [Option<u64>; 4] = [None, None, None, None];
+    let mut has_matrix_row = false;
+    for raw in audit_md.lines() {
+        let line = raw.trim();
+        if line.starts_with('|') {
+            if line.contains("**1. Identification**") || line.starts_with("| 1. Identification") {
+                counts[0] = extract_prisma_row_count(line);
+            } else if line.contains("**2. Screening**") || line.starts_with("| 2. Screening") {
+                counts[1] = extract_prisma_row_count(line);
+            } else if line.contains("**3. Eligibility**") || line.starts_with("| 3. Eligibility") {
+                counts[2] = extract_prisma_row_count(line);
+            } else if line.contains("**4. Included**") || line.starts_with("| 4. Included") {
+                counts[3] = extract_prisma_row_count(line);
+            } else if line.starts_with("| **G-")
+                || line.starts_with("| **S")
+                || line.starts_with("| `S")
+                || line.starts_with("| `G-")
+            {
+                has_matrix_row = true;
+            }
+        }
+    }
+    if let [Some(id_n), Some(sc_n), Some(el_n), Some(inc_n)] = counts
+        && (id_n < sc_n || sc_n < el_n || el_n < inc_n || inc_n == 0)
+    {
+        errs.push(format!(
+            "{label}: AUDIT_INTAKE.md PRISMA 2020 counts are not monotonically non-increasing ({id_n} -> {sc_n} -> {el_n} -> {inc_n}) (I27)."
+        ));
+    }
+    if !has_matrix_row {
+        errs.push(format!(
+            "{label}: AUDIT_INTAKE.md Governing-Equation matrix has zero populated rows (I27)."
+        ));
+    }
+    for stub in ["Replace with governing", "Replace with the canonical", "| Pending |"] {
+        if audit_md.contains(stub) {
+            errs.push(format!(
+                "{label}: AUDIT_INTAKE.md retains unfilled scaffold placeholder `{stub}` (I27)."
+            ));
+        }
     }
     errs
 }
@@ -1797,8 +1872,23 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                 "t",
             )
             .is_empty()
-                && check_prisma2020_and_governing_derivation_audit(
+                && !check_prisma2020_and_governing_derivation_audit(
+                    "## PRISMA 2020 Systematic Review\n| **1. Identification** | x | `10` |\n| **2. Screening** | x | `20` |\n| **3. Eligibility** | x | `15` |\n| **4. Included** | x | `12` |\n## Governing-Equation Derivation Matrix\n| **G-01** | eq | ok |\n",
+                    "t",
+                )
+                .is_empty()
+                && !check_prisma2020_and_governing_derivation_audit(
                     "## PRISMA 2020 Systematic Review\nIdentification -> Screening -> Eligibility -> Included\n## Governing-Equation Derivation Matrix\n",
+                    "t",
+                )
+                .is_empty()
+                && !check_prisma2020_and_governing_derivation_audit(
+                    "## PRISMA 2020 Systematic Review\nIdentification -> Screening -> Eligibility -> Included\n## Governing-Equation Derivation Matrix\n| `S01` | Replace with governing PDE |\n",
+                    "t",
+                )
+                .is_empty()
+                && check_prisma2020_and_governing_derivation_audit(
+                    "## PRISMA 2020 Systematic Review\n| **1. Identification** | x | `40` |\n| **2. Screening** | x | `30` |\n| **3. Eligibility** | x | `20` |\n| **4. Included** | x | `15` |\n## Governing-Equation Derivation Matrix\n| **G-01** | eq | ok |\n",
                     "t",
                 )
                 .is_empty(),

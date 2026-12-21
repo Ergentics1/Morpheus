@@ -946,6 +946,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
     hs1 = load_json("papers/horizon_synthesis/piece1_propulsion_hardware/data/piece1_calibration.json")
     hs2 = load_json("papers/horizon_synthesis/piece2_smallbody_crtbp/data/piece2_calibration.json")
     hs3 = load_json("papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/data/piece3_calibration.json")
+    p18 = load_json("papers/horizon_dynamics_meta_analysis/data/horizon_dynamics_meta_analysis_calibration.json")
     if errors:
         return False, "; ".join(errors[:5])
 
@@ -1629,7 +1630,53 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("HS-II (v1.12.0) NEG-W33 governing-equation / extended-body L2 equilibrium / TAG RK4 ODE seam failed")
     checks += 1
 
-    # 8. Lean 4.36.0 #print axioms coverage guard across all 20 Lean projects (17 core + 3 Mathlib4 companions)
+    # 7d. Horizon Synthesis Piece III (v1.11.1) dilog residual, S3 remainder, Sen/Hagedorn alpha & RCT seam
+    hs3_d1 = hs3.get("results", {}).get("D1", {})
+    hs3_d3 = hs3.get("results", {}).get("D3", {})
+    hs3_d4 = hs3.get("results", {}).get("D4", {})
+    hs3_rct = hs3.get("results", {}).get("D5_P1", {}).get("rct_1600_alpha_257_90", {})
+    if not (
+        hs3.get("schema_version") == "1.0.0"
+        and hs3_d1.get("k12_re_dilog_residual", 1.0) < 1e-14
+        and hs3_d3.get("wp034_fixed_sb_mixed") == "106/45"
+        and hs3_d3.get("wp035_alpha") == "257/90"
+        and math.isclose(
+            hs3_d4.get("S3_dropped_ratio_printed", 0.0) - hs3_d4.get("S3_true_ratio", 0.0),
+            1.0,
+            rel_tol=0.0,
+            abs_tol=1e-12,
+        )
+        and hs3_d4.get("beltrami_k4_chirality_split") == [4, 4]
+        and hs3_rct.get("trials") == 1600
+        and hs3_rct.get("digest") == "0x79a0e86265d534e9"
+    ):
+        errors.append("HS-III (v1.11.1) dilog / S3 remainder / alpha=257/90 / Beltrami / RCT seam failed")
+    checks += 1
+
+    # 7e. Paper #18 (v1.13.1) cross-domain meta-analysis cohort, Cochran Q two-regime & HS-II TAG seam
+    p18_lean = p18.get("lean4_verification", {})
+    p18_mc = p18.get("meta_analysis_cohort", {})
+    p18_seam = p18.get("cross_plane_seam", {})
+    p18_depths = p18_mc.get("bennu_tag_depths_cm_500_600_700_1190", [])
+    if not (
+        p18_lean.get("theorems_proved") == 12
+        and p18_lean.get("classical_choice") == 0
+        and p18_lean.get("sorry_ax") == 0
+        and p18_mc.get("k_studies") == 18
+        and p18_mc.get("total_weight_W") == 267
+        and p18_mc.get("q_pairwise_shifted_2p30_exact_rational_err") == 0.0
+        and 1.0e-8 < p18_mc.get("q_pairwise_shifted_2p30_f64_rel_err", 0.0) < 2.0e-8
+        and p18_mc.get("retrospective_discrepancies_cataloged") == 24
+        and len(p18_depths) == 4
+        and math.isclose(p18_depths[1], round(hs2_p1.get("sink_600_cm", 0.0), 4), rel_tol=0.0, abs_tol=1e-4)
+        and p18_seam.get("trials") == 1600
+        and p18_seam.get("xor_digest") == "0xa72ccd32947d1178"
+        and p18_seam.get("fnv1a64_digest") == "0x604d725ffe0a046d"
+    ):
+        errors.append("Paper #18 (v1.13.1) meta-analysis / Cochran Q / HS-II TAG / SplitMix64 seam failed")
+    checks += 1
+
+    # 8. Lean 4.36.0 #print axioms coverage guard across all 28 Lean projects (23 core + 5 Mathlib4 companions)
     lakefiles = find_files_pruned(ROOT, "lakefile.toml")
     ax_total = 0
     for lf in lakefiles:
@@ -1641,13 +1688,13 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         if c < 7:
             errors.append(f"Lean project {proj.relative_to(ROOT)} has only {c} #print axioms audits")
         ax_total += c
-    if ax_total < 570:
-        errors.append(f"Expected >= 570 total #print axioms audits across 20 Lean projects, found {ax_total}")
+    if ax_total < 700:
+        errors.append(f"Expected >= 700 total #print axioms audits across 28 Lean projects, found {ax_total}")
     checks += 1
 
     if errors:
         return False, "; ".join(errors[:5])
-    return True, f"{checks} cross-paper seams verified (Paper#01<->PC-II..PC-VIII<->Deg8Closure, Paper#14, WP030-035<->HS, {ax_total} Lean #print axioms)"
+    return True, f"{checks} cross-paper seams verified (Paper#01<->PC-II..PC-VIII<->Deg8Closure, Paper#14, WP030-035<->HS-I..III<->P18, {ax_total} Lean #print axioms)"
 
 
 def gate_ci12_universal_lexicon() -> Tuple[bool, str]:

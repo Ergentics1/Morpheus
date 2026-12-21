@@ -6,7 +6,7 @@
 //! Measures and enforces Speed (wall-clock ms vs hard budget ceilings),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
 //! Precision (189/189 adversarial traps across all 13 bot/integrity/soundness/domain engines in 6 languages), and
-//! Cross-Bot Rule Consistency (RC1-RC11 across AGENTS.md, Rust/C++20/Lean/Swift bots, and workflows).
+//! Cross-Bot Rule Consistency (RC1-RC12 across AGENTS.md, Rust/C++20/Lean/Swift bots, workflows, and live Rust<->C++20 domain parity).
 
 use std::collections::BTreeMap;
 use std::env;
@@ -251,6 +251,7 @@ struct BotMetric {
     min_ms: u128,
     deterministic: bool,
     schema_ok: bool,
+    digest: String,
 }
 
 fn check_budget(elapsed_ms: u128, budget_ms: u128) -> bool {
@@ -305,7 +306,7 @@ fn measure_cmd(
 
     let stdout_str = std::str::from_utf8(first_out.as_deref().unwrap_or(&[]))
         .map_err(|_| format!("{name}: non-UTF-8 stdout in JSON verdict mode"))?;
-    let _verdict = validate_verdict_v1(stdout_str, name, lang, traps, expected_digest)
+    let verdict = validate_verdict_v1(stdout_str, name, lang, traps, expected_digest)
         .map_err(|e| format!("{name}: invalid morpheus.verdict.v1 JSON: {e}"))?;
     if !deterministic {
         return Err(format!("{name}: non-deterministic JSON verdict between 2 runs"));
@@ -324,6 +325,7 @@ fn measure_cmd(
         min_ms: best_ms,
         deterministic,
         schema_ok: true,
+        digest: verdict.digest,
     })
 }
 
@@ -898,6 +900,19 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
     let _ = fs::remove_file(swift_bin);
     let _ = fs::remove_dir_all(java_dir);
 
+    let find_digest = |eng: &str| -> Option<&str> {
+        metrics.iter().find(|m| m.name == eng).map(|m| m.digest.as_str())
+    };
+    let cs_parity = match (find_digest("celestial_spectral_rust"), find_digest("celestial_spec_cpp")) {
+        (Some(a), Some(b)) if a == b => true,
+        _ => return Err("RC12_DOMAIN_BOT_CROSS_PLANE_PARITY failed: celestial_spectral Rust != C++20 digest".to_string()),
+    };
+    let swl_parity = match (find_digest("spectral_wave_lum_rust"), find_digest("swl_cpp")) {
+        (Some(a), Some(b)) if a == b => true,
+        _ => return Err("RC12_DOMAIN_BOT_CROSS_PLANE_PARITY failed: spectral_wave_lum Rust != C++20 digest".to_string()),
+    };
+    let rc_total = rc_passed.len() + usize::from(cs_parity && swl_parity);
+
     let total_traps: usize = metrics.iter().map(|m| m.traps).sum();
     let engine_count = metrics.len();
     let mut lines = Vec::new();
@@ -915,9 +930,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         ));
     }
     lines.push(format!(
-        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {}/{} rule-consistency invariants (RC1-RC11), morpheus.verdict.v1 RFC 8259 verified, 100% 2-run bit-exact determinism",
-        rc_passed.len(),
-        rc_passed.len()
+        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {rc_total}/{rc_total} rule-consistency invariants (RC1-RC12), morpheus.verdict.v1 RFC 8259 verified, 100% 2-run bit-exact determinism"
     ));
     Ok(lines.join("\n"))
 }

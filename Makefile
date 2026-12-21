@@ -86,6 +86,8 @@ verify-ci:
 	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/pr_bot_rust/Cargo.toml -- --self-test
 	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/intake_bot_rust/Cargo.toml -- --self-test --audit-all
 	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/bot_health_rust/Cargo.toml -- --self-test --measure
+	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/celestial_spectral_rust/Cargo.toml -- --ab-neural --audit-horizon
+	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/spectral_wave_lum_rust/Cargo.toml -- --audit-hs1
 	$(PY) -W error tests/new_paper_scaffold.py --self-test
 	$(PY) -W error tests/cve_watchdog.py --self-test
 	$(PY) -W error tests/build_hexagon_bundles.py --self-test
