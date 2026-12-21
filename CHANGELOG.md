@@ -4,6 +4,14 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+## [1.13.3] - 2026-12-21
+
+### Fixed — `HS-III` (`hexagon:2612.04789`) `v2` Hexagon Referee Closures & Self-Audit (`NEG-E33`)
+- **Theorem 4.3(2) (`thm:G6`, Sharp-Cutoff Limits):** Distinguished fixed-ratio `delta*Q_* = alpha` (right-truncated `Gamma(alpha, alpha)` on `[0, 1]`, mean `0.6290 / 0.6038 / 0.5312`, CV `35.48% / 38.64% / 48.56%`) from ordered near-critical `delta*Q_* -> 0+` (`Beta(alpha, 1)`, CV `23.59% / 26.86% / 37.39%`) and unweighted microcanonical `beta = 0` (`X -> 1`). Updated Table 1 and Figure 2 (`fig3_hagedorn_g6_bridge.pdf`, legend cleared at `ymax = 1.24`).
+- **Proposition 5.1 (`prop:spectral`, Lens-Space Asymptotics & `S^5` Form Degree):** Replaced `ln det' Delta_1(L(p,1))` with exact Euler–Maclaurin/Barnes asymptotics for `Delta_1^coex`, `Delta_0`, and full `Delta_1` (`-zeta(3)/(2*pi^2)*p^2 + (8/3)*ln p + (8*ln A - (10/3)*ln 2 - (8/3)*ln pi) - (2*pi^2/135)*p^-2 + O(p^-4)` verified against Cheeger–Müller). Clarified `B_5 = *d` acts on `S^5` co-exact `2`-forms (`SO(6)` `(k,1,+-1)`, eig `m^2`, both-chirality mult `(m^2-1)(m^2-4)/2`, `ln det' Delta_2^coex = +3.51552804`), distinct from co-exact `1`-forms (`(k,1,0)`, eig `m^2-1`, mult `m^2(m^2-4)/3`, `-1.10945446`), verified by exact Ray–Singer torsion `d0 - d1c + 0.5*d2c = ln(pi^3)` (`diff = -3.71e-9`). Updated Figure 3 (`fig2_tuft_spectral_zeta_and_ae.pdf`).
+- **Section 5.3 Priority Citation & Deposit-Form Licensing Sync:** Cited Peralta-Salas & Slobodeanu (2023), *Indiana Univ. Math. J.* `72` (`doi:10.1512/iumj.2023.72.9066`, `arXiv:2004.10185 [math.DG]`) for earlier torus-invariant Jacobi–Beltrami eigenfields on `S^3` with an explicit novelty statement (`47` primary refs `1884–2026`); removed stray `// SPDX-License-Identifier: CC-BY-4.0` from `paper/piece3_nullcone_tuft_hagedorn.typ`; documented deposit-form `Ergentics` sole-human-author / `Hex 1.0` / empty Section `04` alignment.
+- **Self-Audit Numerical Fixes & Rust Regression Lock:** Corrected `ex:domains` Stefan–Boltzmann `b_SB` (`2.84580427` → `4*pi/(3*5^(1/4)) = 2.80121284`, ratio `2.67524813x` exact) and rounding slips (`76.0769°` → `76.0770°`, `s*` last digit `4` → `5`, `R2(0.35)` `0.022885` → `0.022886`, `R=1e6` `1.002385` → `1.002389`). Appended `verify_v2_hexagon_referee_closures` in `rust/tests/verify_hs3.rs` (`3/3` PASS). Rebuilt strict `%PDF-1.4` (`19 pp`, `0` warnings / `0` overfull / `0` underfull, all `19/19` pages visually inspected), neutral `0/0` arXiv tarball (`facad04e8116a42d...`), and Hexagon `v2` ZIP (`532bd537264a7269...`, `15/15` clean). Logged `NEG-E33`.
+
 ## [1.13.2] - 2026-12-21
 
 ### Fixed — `HS-II` (`hexagon:2612.02569`) & Paper `#18` (`hexagon:2612.04851`) `v2` Pre-Resubmission Precision Audit (`NEG-E32`)
