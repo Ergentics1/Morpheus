@@ -39,7 +39,7 @@ Every canonical AMS statement in `paper/piece1_propulsion_hardware.tex` (`7/7`) 
 
 ## 3. Palomar 3-Kernel & Mathlib4 Verification Ledger (`I30`)
 
-This section binds the PRISMA 2020 systematic audit directly to the machine-checked Mathlib4 `v4.36.0` companion package at [`formalization/`](formalization/) (`comparator.json` SHA-256 `a71f56b29e5370a4073138b62ed0bfd58449942c3bbca046eaa094e5a117374b`, `formalization.yaml` SHA-256 `56bdf910ef7535d7acf98ab33f83ef022aa63a3db6b4ffa133c94a709ebb23a0`):
+This section binds the PRISMA 2020 systematic audit directly to the machine-checked Mathlib4 `v4.36.0` companion package at [`formalization/`](formalization/) (`comparator.json` SHA-256 `a71f56b29e5370a4073138b62ed0bfd58449942c3bbca046eaa094e5a117374b`, `formalization.yaml` SHA-256 `5c8490860de1ba1656396078624c51bfac3c609b1659904eb3b4bc6d85ba6859`):
 
 | Palomar Check Dimension | Audited Value | Verification Source & Honest Scope |
 | :--- | :--- | :--- |
@@ -48,7 +48,50 @@ This section binds the PRISMA 2020 systematic audit directly to the machine-chec
 | **Permitted Kernel Axioms** | `["propext", "Quot.sound", "Classical.choice"]` | Literal `#print axioms` audited across all `30` declarations in `formalization/Audit.lean` and CI job `Dual-Language Live Lean.collectAxioms & Gate F8 Anti-Vacuity`. |
 | **Statement-Coverage Split** | **`4/7` `proved`**, **`3/7` `partial`** | Completely proved: `prop:cancelfree`, `thm:G1`, `thm:perturbed_orbit_gain`, `cor:G4_universal`. Partially proved (analytic/dynamical core in Lean; classical Stokes' theorem or dimensional/ODE tables external): `prop:hopf`, `prop:K9` + §5, `thm:G4`. |
 | **Automated Palomar / TauCeti Bot** | `26/26` traps (`L01`–`L26`) PASS | Live check: `tests/palomar_bot_lean/.lake/build/bin/morpheus-palomar-bot --package papers/horizon_synthesis/piece1_propulsion_hardware/formalization` (`fnv=0x1b653460fa758c20`). |
-| **3-Kernel Sandboxed Comparator** | CI job `Mathlib4 & Palomar 3-Kernel (horizon-hs1)` | Verified in GitHub Actions via `lake comparator` (`Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap --clearenv --unshare-net`). |
+| **3-Kernel Sandboxed Comparator** | **LIVE PASS (`30/30` theorems)** | Verified **both** locally (`python3 -W error tests/palomar_audit.py --self-test --run-comparator --package papers/horizon_synthesis/piece1_propulsion_hardware/formalization` → `ACCEPTED 30/30 theorems inside bwrap --clearenv --unshare-net (lean + nanoda_bin + con-ron)`) and in GitHub Actions CI (`Mathlib4 & Palomar 3-Kernel (horizon-hs1)`). |
 | **Three-Plane Correspondence Seam** | `xor=0x9d460e1367514351`, `fnv=0x47b7cea848629049` | `data/piece1_calibration.json` (`schema 1.2.0`, `MANIFEST.sha256` verified across Py `8/8`, Rust `9/9`, C++20 `7/7`). |
 
+---
+
+## 4. PRISMA 2020 (27-Item) ↔ Palomar Integration & Critical Back-and-Forth Protocol
+
+This protocol establishes the reusable foundation for running **live Palomar Registry review rounds** and integrating their findings critically into the **PRISMA 2020 27-item checklist** (Page et al., 2021, *BMJ*, 372, n71) without blinding ourselves to inaccurate automated suggestions or weakening editorial rigor.
+
+### 4.1 Mapping the 27 PRISMA 2020 Items to Palomar Checks
+
+| PRISMA 2020 Items | Reporting Domain | Palomar / Morpheus Artifact & Gate | Concrete Check for `HS-I` |
+| :--- | :--- | :--- | :--- |
+| **Items 1–4** | Title, Abstract, Rationale, Objectives | `formalization.yaml` `project` + `Challenge.lean` docstring (`<= 1,000L`, `<= 100 KiB`) | `Challenge.lean` `944L / 53.1 KiB`; qualified scope (`4/7` proved, `3/7` partial) stated up front |
+| **Items 5–7** | Eligibility criteria, Information sources, Search strategy | §1 PRISMA 2020 flow (`I27`) + `sources` in `formalization.yaml` + Mathlib4 `v4.36.0` pin | `37 -> 23 -> 22 -> 21` traced to `WP 030`/`WP 031` + `Iwai`/`Montgomery`/`Littlejohn–Reinsch`/`Mathlib4` |
+| **Items 8–9** | Selection & Data collection process | **Blinded statement/proof separation:** `Challenge.lean` vs. `Solution.lean` via `comparator.json` | Imports Mathlib4/core only; zero custom `structure`/`inductive` encodings; `Solution.lean` cannot weaken `Challenge.lean` |
+| **Item 10** | Data items (definitions & edge cases) | Elaborated type view (core notation, no author delaborators) + `NEG-W29` bridge table | Explicit non-vacuity (`Gate F8` `Meta.forallTelescope`), `0 < L <= L_sm, L_tan`, `|epsilon| <= 1/2`, `q in (0, 1)` |
+| **Item 11** | Study risk of bias assessment | **3-Kernel replay + axiom whitelist + static scan (`L01`–`L26`)** | `Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap --clearenv --unshare-net`; `["propext", "Quot.sound", "Classical.choice"]` only |
+| **Items 12–13** | Effect measures & Synthesis methods | Statement-to-theorem traceability (`FORMALIZATION_LEDGER.md`) + `I30` coverage split | Exact `4/7` `proved` vs. `3/7` `partial` split; classical Stokes' theorem & RK4/tether tables explicitly separated |
+| **Items 14–15** | Reporting bias & Certainty assessment | **Three-tier certainty matrix** (*Mechanical* vs. *Claim-to-Type* vs. *Numerical*) + `NEGATIVES.md` | Mechanical certainty = 3-kernel proof; Claim-to-type = Palomar AI review + critical rebuttal; Numerical = Rust/C++20 `<cfenv>`/Py |
+| **Items 16–19** | Study selection, characteristics, risk-of-bias & individual-study results | §2 Governing-Equation matrix (`G-01`–`G-07`) + `Audit.lean` (`30` `#print axioms`) | Every AMS statement mapped 1-to-1 to governing equation, numerical plane, and Lean module |
+| **Items 20–22** | Synthesis results, reporting biases, certainty of evidence | Palomar Round Log (§4.3) + immutable `40`-hex `main` commit SHA + `PALOMAR-*` versioned URL | `I30` blocks citing any `PALOMAR-*` ID until merged; Hexagon Section `04` stays **empty** pre-acceptance |
+| **Item 23** | Discussion — Limitations of evidence & review process | Honest Palomar scope boundary (`palomar-registry.org/about`) + `rem:G4_scope` (`NEG-E23`) | Discloses explicitly: Palomar is **not** human peer review, novelty certification, code-quality audit, or check of unformalized tables |
+| **Items 24–27** | Registration, support, competing interests, availability | `formalization.yaml` (`v0.4`), `lake-manifest.json`, root `LICENSE` (MIT), AI disclosure | Public GitHub repo, `Gemini 4 Neon` disclosed in `automation.methods`, `Ergentics` sole maintainer, zero license bleed in `.tex` |
+
+### 4.2 Four-Action Critical Triage Rubric (Avoiding Blind Acceptance)
+
+Every Palomar AI-mediated editorial finding MUST be triaged independently against the mathematics, `Challenge.lean`'s elaborated Lean types, and `paper/piece1_propulsion_hardware.tex` before editing a single line:
+
+1. **Accept & Fix (Real Mathematical or Type Gap):** Genuine missing hypothesis, weakened quantifier, edge-case gap, or missing classical derivation → strengthen the Lean theorem/statement directly, re-run 3-kernel `lake comparator` + `Gate F8`, and log the closure in `NEGATIVES.md` (examples: `NEG-E19`–`NEG-E22`).
+2. **Scope & Disclose (Valid Limitation Outside Formal Scope):** Reviewer correctly notes a parametric modeling assumption or external classical theorem (e.g., `P_heat = f * P_circ` in `NEG-E23`, or arbitrary non-latitude Stokes' theorem on `S^2`) → keep `status: "partial"` honestly and state the boundary explicitly in `Challenge.lean`, `formalization.yaml`, and manuscript remark rather than over-claiming or hacking a vacuous proxy.
+3. **Contest with Formal Evidence (Inaccurate or Misread Critique):** Reviewer misreads an elaborated Lean type, demands an unnecessary refactor (e.g., splitting a valid `<= 1,250L` file or removing a legitimate Mathlib hypothesis), or cites a wrong formula → **do not apply the bad edit**; reply in the Palomar review record with the exact elaborated declaration name, line range, and mathematical counter-check.
+4. **Log & Re-verify (`NEGATIVES.md` + `I30` + `CI-14`):** Record every accepted, scoped, *and* contested finding with its exact scope boundary (`Rule 9`), keep `formalization.yaml` and `AUDIT_INTAKE.md` synchronized via `I30`, and only record a `PALOMAR-*` ID in `data/zenodo/paper_dois.json` and Hexagon Section `04 Formalization` **after** the Palomar database PR merges.
+
+### 4.3 `HS-I` Palomar Review Round Log
+
+| Round | Date | Trigger / Core Findings | Critical Triage Disposition | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **R1** | 2026-12-04 | `4` claim-to-type / horizontal-lift / plane-lock items (`NEG-E19`) | **Accepted & Fixed:** Explicit `C¹` horizontal lift via `intervalIntegral`, dynamical zero-spin wall, Grönwall plane-lock | Closed |
+| **R2** | 2026-12-04 | `2` kinematic & Peano-Taylor remainder items (`NEG-E20`) | **Accepted & Fixed:** Local `HasDerivAt` link + literal `=o[nhds 0] t²` remainder + forced latitude circulation | Closed |
+| **R3** | 2026-12-05 | `2` orbital-work bridge & gauge-literature items (`NEG-E21`) | **Accepted & Fixed:** Added `OrbitalWorkBridge.lean` (`P_circ`, `P_orb`, `K9`) + `Iwai`/`Montgomery`/`Littlejohn–Reinsch`/`Wisdom`/`Landis` positioning | Closed |
+| **R4** | 2026-12-06 | Actual 3-body perturbed-orbit gain gap (`NEG-E22`) | **Accepted & Fixed:** Added `TrajectoryErrorBound.lean` + `PerturbedOrbitGain.lean` (`IsPicardLindelof`, bootstrap Grönwall, `L_sm`/`L_tan > 0`) | Closed |
+| **R5** | 2026-12-06 | Endorsed Thm. 4.2; flagged `P_heat = f * P_circ` modeling assumption (`NEG-E23`) | **Scoped & Disclosed:** Added Remark 6.3 (`rem:G4_scope`) & kept `thm:G4` `partial` in `formalization.yaml` | Closed |
+| **R6** | 2026-12-21 | **Live `submit.palomar-registry.org` submission attempt** on updated `main` `40`-hex SHA (`v1.7.8` metadata synced, `30/30` live 3-kernel `bwrap` PASS) | *Pending Palomar automated review output — triage via §4.2 rubric before deciding to register or revise* | **Ready to Submit** |
+
 > **Upgrade Note for Future `HS-I` `v2` Edition:** `HS-I`'s published `v1.7.8` PDF predates `I27`–`I29` APA/PRISMA formatting. If `HS-I` is ever revised beyond `v1.7.8`, migrate `paper/references.bib` off `ergentics2026wp030`, switch to `natbib`/`apalike`, and add `2020–2026` peer-reviewed astrodynamics/gauge-geometry citations.
+

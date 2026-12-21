@@ -26,8 +26,8 @@ public import Mathlib.Tactic
 Trusted standalone statement surface for `30` Mathlib4 (`v4.36.0`) theorems backing
 Morpheus Horizon Synthesis Piece I (*Shape-Controlled Gravitational Propulsion:
 Hopf Holonomy, $J_2$ Symmetry Breaking, and Mechanical-Hub Sizing*, GitHub Release
-`v1.7.5`), including the end-to-end dynamical orbital-work bridge (`NEG-E21`) and
-Theorem 4.2's rigorous actual perturbed-orbit trajectory error & positive-gain bound
+`v1.7.8`, `hexagon:2612.00613v1`, `10.5281/zenodo.24955001`), including the end-to-end
+dynamical orbital-work bridge (`NEG-E21`) and Theorem 4.2's rigorous actual perturbed-orbit
 (`NEG-E22`).
 
 ## Qualified Statement Scope (`4/7` Completely Proved, `3/7` Partial)

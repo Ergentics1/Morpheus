@@ -8,7 +8,8 @@ project:
     Challenge.lean / Solution.lean (all 30 audited via #print axioms in
     Audit.lean) backing Morpheus Horizon Synthesis Piece I (Shape-Controlled
     Gravitational Propulsion: Hopf Holonomy, J_2 Symmetry Breaking, and
-    Mechanical-Hub Sizing, GitHub Release v1.7.8, hexagon:2612.00613). Scope qualification: 4/7
+    Mechanical-Hub Sizing, GitHub Release v1.7.8, hexagon:2612.00613v1, Zenodo
+    10.5281/zenodo.24955001). Scope qualification: 4/7
     canonical AMS LaTeX statements are completely proved in Lean (Proposition
     2.1, Theorem 3.3, Theorem 4.2, Corollary 6.2), and 3/7 are partially
     formalized with their analytic/dynamical cores proved in Lean while
@@ -101,14 +102,14 @@ sources:
       Breaking, and Mechanical-Hub Sizing
     authors:
       - "Ergentics"
-    id: "hexagon:2612.00613"
+    id: "hexagon:2612.00613v1"
     type: "preprint"
-    location: "https://hexagonmath.org/2612.00613"
+    location: "https://hexagonmath.org/2612.00613v1"
     relationship: "formalizes"
     note: >-
       Canonical manuscript published at GitHub Release v1.7.8
       (https://github.com/Ergentics1/Morpheus/releases/tag/v1.7.8; Hexagon Math
-      hexagon:2612.00613). Completely
+      hexagon:2612.00613v1; Zenodo DOI 10.5281/zenodo.24955001). Completely
       proves 4/7 canonical AMS LaTeX statements in Lean 4 + Mathlib4
       (Proposition 2.1, Theorem 3.3, Theorem 4.2, Corollary 6.2) and proves the
       analytic / dynamical cores of the remaining 3/7 statements (Proposition
@@ -416,13 +417,15 @@ review:
     - "Ergentics"
   notes: >-
     Every Challenge.lean statement audited line-by-line against Horizon Synthesis
-    Piece I (GitHub Release v1.7.6), Palomar Round-1 through Round-5 automated
+    Piece I (GitHub Release v1.7.8, hexagon:2612.00613v1, Zenodo
+    10.5281/zenodo.24955001), Palomar Round-1 through Round-5 automated
     editorial reviews (NEG-E19, NEG-E20, NEG-E21, NEG-E22, NEG-E23), and
-    FORMALIZATION_LEDGER.md; continuously verified in GitHub Actions via CI-7,
-    CI-14 (live Lean.collectAxioms + Gate F8 Lean.Meta anti-vacuity + automated
-    NEG-E17/E19/E20 P7-P9 claim-vs-type guards in Python and Pure Rust), CI-15
-    (6-language Correspondence), CI-16 (6-language Forbid-Unsafe), and sandboxed
-    lake comparator across Lean 4.36.0, nanoda_bin, and con-ron.
+    FORMALIZATION_LEDGER.md; continuously verified locally and in GitHub Actions
+    via CI-7, CI-14 (live Lean.collectAxioms + Gate F8 Lean.Meta anti-vacuity +
+    automated NEG-E17/E19/E20 P7-P9 claim-vs-type guards in Python and Pure
+    Rust), CI-15 (6-language Correspondence), CI-16 (7-plane Forbid-Unsafe), and
+    sandboxed lake comparator ACCEPTED 30/30 theorems inside bwrap --clearenv
+    --unshare-net across Lean 4.36.0, nanoda_bin, and con-ron.
 
 alignment:
   namespace: "MorpheusHS1Challenge"
