@@ -1,6 +1,6 @@
-# Horizon Synthesis — Piece II: Triaxial Small-Body Proximity Operations, Extended-Body CRTBP Invariant Manifolds, and Bennu Touch-and-Go Guidance
+# Horizon Synthesis — Piece II: Triaxial Small-Body Gravity, Extended-Body CRTBP Equilibria, Cislunar Halo Manifolds, and Bennu Touch-and-Go Guidance
 
-**Hexagon Math Preprint:** [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) (`v1.13.2` Fix-and-Resubmit `v2` edition, `Hex 1.0`, `SHA-256: 5c7f2f0eb5b89222316ac04bf0d01b14438942233e167a33261a293d661f8a04`) · **Zenodo Preprint DOI:** [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946)
+**Author:** Ashton Wilson · **Hexagon Math Preprint:** [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) (`v1.13.4` Fix-and-Resubmit `v3` edition, `Hex 1.0`, `SHA-256: 8a6e213435380636cc9349d941c5d41d9d21eef2964e7d556d41d829c46968e5`) · **Zenodo Preprint DOI:** [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946)
 
 Synthesizes and elevates frozen clean-room working papers [`WP 032`](../../wp032_bennu_3body/) and [`WP 033`](../../wp033_halo_tag_guidance/) across **four zero-waiver verification planes**: self-contained closed-form **Pure Lean 4.36.0** (`12/12` zero-Mathlib choice-free theorems), zero-crate **Rust Edition 2024**, dual-compiler **Freestanding C++20 hardware-`<cfenv>`**, and **Python 3.12** differential reference.
 
@@ -8,18 +8,18 @@ Synthesizes and elevates frozen clean-room working papers [`WP 032`](../../wp032
 
 | Path | Role |
 |---|---|
-| [`AUDIT_INTAKE.md`](AUDIT_INTAKE.md) | PRISMA 2020 4-stage systematic review flow (`37` primary sources `1843–2026`) & Governing-Equation First-Principles Derivation Matrix (`I27`) |
-| [`paper/piece2_smallbody_crtbp.tex`](paper/piece2_smallbody_crtbp.tex) | Standalone APA Author–Year `LaTeX` monograph (`15 pp`, `natbib` + `apalike`, `6` Worked Examples, `5` Open Problems, `I28`–`I29` full-document jargon firewall clean; `0` warnings / `0` overfull / `0` underfull across `pdflatex+bibtex` & `lualatex`, packaged in Hexagon ZIP as `smallbody_crtbp_manifolds_tag.tex`) |
-| [`paper/references.bib`](paper/references.bib) | Curated `37`-ref pure-ASCII primary BibTeX bibliography (`1843–2026`, `0` internal self-archive entries) |
-| [`paper/piece2_smallbody_crtbp.pdf`](paper/piece2_smallbody_crtbp.pdf) | Compiled Zero-Unsafe `%PDF-1.4` monograph (`15 pp`, `0` `/ObjStm`, `0` `/OpenAction`, `0` local paths) with `3` visually audited standalone `%PDF-1.4` TikZ figures |
+| [`AUDIT_INTAKE.md`](AUDIT_INTAKE.md) | PRISMA 2020 4-stage systematic review flow (`43` primary sources `1829–2026`), Governing-Equation First-Principles Derivation Matrix (`I27`), and `§4` Hexagon Referee Critical Back-and-Forth Triage Log (`v1 -> v2 -> v3`) |
+| [`paper/piece2_smallbody_crtbp.tex`](paper/piece2_smallbody_crtbp.tex) | Standalone APA 7th Author–Year `LaTeX` monograph (`17 pp`, `natbib` + `apalike`, `6` Worked Examples, `5` Open Problems, `I28`–`I29` full-document jargon/license firewall clean; `0` warnings / `0` overfull / `0` underfull across `pdflatex+bibtex` & `lualatex`, packaged in Hexagon ZIP as `smallbody_crtbp_manifolds_tag.tex`) |
+| [`paper/references.bib`](paper/references.bib) | Curated `43`-ref pure-ASCII primary BibTeX bibliography (`1829–2026`, `0` internal self-archive entries) |
+| [`paper/piece2_smallbody_crtbp.pdf`](paper/piece2_smallbody_crtbp.pdf) | Compiled Zero-Unsafe `%PDF-1.4` monograph (`17 pp`, `0` `/ObjStm`, `0` `/OpenAction`, `0` local paths) with `3` visually audited standalone `%PDF-1.4` TikZ vector figures |
 | [`paper/piece2_smallbody_crtbp.typ`](paper/piece2_smallbody_crtbp.typ) | Deterministic pure-ASCII Typst companion |
 | [`arxiv/piece2-smallbody-crtbp-arxiv.tar.gz`](arxiv/piece2-smallbody-crtbp-arxiv.tar.gz) | Neutral `0/0` arXiv source bundle (standalone `pdflatex`-verified) |
 | [`piece2_smallbody_crtbp.md`](piece2_smallbody_crtbp.md) | 1-to-1 reconciled GitHub Flavored Markdown mirror |
-| [`lean/`](lean/) | **Pure Lean 4.36.0** end-to-end closed-form formal proof core (`12/12` theorems across `CoreMechanics.lean` & `ExtendedBodyTAG.lean`, `0 Classical.choice`, `0 sorryAx`, `0 Lean.ofReduceBool`; literal `#print axioms`: `[propext]` & `[propext, Quot.sound]`) |
-| [`rust/`](rust/) | Zero-crate **Rust Edition 2024** verifier (`#![forbid(unsafe_code)]`, `6/6` gates + governing-equation differential tests, `SEAM_HS2 xor=0xc1c0b7e080be4472 fnv=0x23ea58cbd7b8d013`) |
+| [`lean/`](lean/) | **Pure Lean 4.36.0** end-to-end closed-form formal proof core (`12/12` theorems across `CoreMechanics.lean` & `ExtendedBodyTAG.lean`, `0 Classical.choice`, `0 sorryAx`, `0 Lean.ofReduceBool`; literal `#print axioms`: `[propext, Quot.sound]` across all `12/12` theorems) |
+| [`rust/`](rust/) | Zero-crate **Rust Edition 2024** verifier (`#![forbid(unsafe_code)]`, `6/6` gates + governing-equation differential tests, `SEAM_HS2 xor=0xc1c0b7e080be5a6d fnv=0x5549ea51ea688ae2`) |
 | [`cpp/fenv_oracle.cpp`](cpp/fenv_oracle.cpp) | **Freestanding C++20** hardware-`<cfenv>` outward-interval oracle (`g++` = `clang++` = `ASan+UBSan`, `0` banned ELF64 symbols, 0-bit seam lock with Rust) |
-| [`code/piece2_sim.py`](code/piece2_sim.py) | Zero-dependency Python 3.12 differential reference (`6/6` D/R/P gates + 2,000-step RK4 braking ODE check) |
-| [`data/piece2_calibration.json`](data/piece2_calibration.json) | Live-emitted calibration table (`MANIFEST.sha256` verified) |
+| [`code/piece2_sim.py`](code/piece2_sim.py) | Zero-dependency Python 3.12 differential reference (`6/6` D/R/P gates + converged `dt_w = 0.0005` `W^u` scan + 2,000-step RK4 braking ODE check) |
+| [`data/piece2_calibration.json`](data/piece2_calibration.json) | Live-emitted calibration table (`schema_version 1.3.0`, `MANIFEST.sha256` verified) |
 
 ## Reproducibility
 
@@ -31,6 +31,6 @@ python3 -W error papers/horizon_synthesis/piece2_smallbody_crtbp/code/piece2_sim
 sha256sum -c papers/horizon_synthesis/piece2_smallbody_crtbp/data/MANIFEST.sha256
 ```
 
-## Resolved Audit Items (`v1.12.0`)
+## Resolved Audit Items (`v1.13.4`)
 
-Resolves `NEG-W7`–`NEG-W14`, `NEG-W29`, and `NEG-W33` in place: equatorial oblateness–ellipticity reinforcement ($3C_{22} + J_2/2 = +0.02615$, $R_{\mathrm{eq,full}} = 1{,}000.97\text{ m}$), four-body barycentric winch-jam tension inversion ($+28.1\%$ retraction overload vs. $-21.0\%$ extension relief), exact $4k_s^2$ $L_4$ discriminant cancellation vs. $11:1$ passive anisotropy, extended-body collinear $L_2$ equilibrium ($F_x = 0 \implies L_y^* = 39.07\text{ m}$ at $103.8\text{ m}$ Didymos–Dimorphos clearance), safe $\tau/T = 0.750$ lunar-capture $W^u$ corridor (`+327.2 km` altitude, `8,814×` Floquet suppression), and kinetic-energy quadratic-drag TAG stopping depth $z_{\mathrm{stop}}\ln(1+2\chi)/(2\chi) = 11.51\text{ cm}$ at $\rho = 600\text{ kg/m}^3$ (`200/200` safe trials).
+Resolves `NEG-W7`–`NEG-W14`, `NEG-W29`, `NEG-W33`, `NEG-E32`, and `NEG-E34` in place: Kaula-unnormalized equatorial oblateness–ellipticity reinforcement from Scheeres et al. (2016, Table 3, $R_0 = 245.887\text{ m}$: $J_2 = 0.039156, C_{22} = 0.003756 \implies c_{\mathrm{eq}} = 3C_{22} + J_2/2 = +0.030846$, $8.287\times$ SRP at $600\text{ m}$, $R_{\mathrm{eq,full}} = 1{,}001.66\text{ m}$), four-body barycentric winch-jam tension inversion ($+28.1\%$ retraction overload vs. $-21.0\%$ extension relief), exact $4k_s^2$ $L_4$ discriminant cancellation vs. general axis-aligned passive planar quadrupole destabilization ($\delta U_{yy}^{(2)} > 0$) and equal-moment $11:1$ diagonal anisotropy, extended-body collinear $L_2$ equilibrium ($F_x = 0 \implies L_y^* = 39.07\text{ m}$ at $103.8\text{ m}$ Didymos–Dimorphos clearance), converged point-mass 42-ODE Halo $W^u$ phase selectivity ($\Delta t = 5\times 10^{-4}\text{ TU}$, $\max|\Delta C_J| = 1.38\times 10^{-5}$: $\tau = 0$ impact $1{,}051.0\text{ km}$ vs. non-impacting $\tau/T = 0.750$ lunar flyby at $+330.1\text{ km}$ altitude, $C_J < C_{L_2}$, $\Delta v_{L_2} = 11.43\text{ m/s}$ to close the $L_2$ Hill portal, $8{,}814\times$ Floquet suppression), and fluidized Bennu TAG specialization of the Poncelet–Clark–Behringer stopping-depth law $z_{\mathrm{stop}}\ln(1+2\chi)/(2\chi) = 11.51\text{ cm}$ at $\rho = 600\text{ kg/m}^3$ (`200/200` safe trials, $18.81\text{ m}$ Coriolis drift).

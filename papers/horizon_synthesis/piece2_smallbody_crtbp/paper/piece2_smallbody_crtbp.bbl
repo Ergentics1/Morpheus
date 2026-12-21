@@ -30,6 +30,11 @@ Cheng, A.~F. et~al. (2023).
   {D}imorphos.
 \newblock {\em Nature}, 616:457--460.
 
+\bibitem[Clark and Behringer, 2013]{clark2013}
+Clark, A.~H. and Behringer, R.~P. (2013).
+\newblock Granular impact model as an energy-depth relation.
+\newblock {\em EPL (Europhysics Letters)}, 101(6):64001.
+
 \bibitem[Daly et~al., 2023]{daly2023}
 Daly, R.~T. et~al. (2023).
 \newblock Successful kinetic impact into an asteroid for planetary defence.
@@ -80,6 +85,11 @@ Guo, Y., Hawkins, M., and Wie, B. (2013).
 Howell, K.~C. (1984).
 \newblock Three-dimensional, periodic, `halo' orbits.
 \newblock {\em Celestial Mechanics}, 32:53--71.
+
+\bibitem[Katsuragi and Durian, 2007]{katsuragi2007}
+Katsuragi, H. and Durian, D.~J. (2007).
+\newblock Unified force law for granular impact cratering.
+\newblock {\em Nature Physics}, 3(6):420--423.
 
 \bibitem[Koon et~al., 2011]{koon2011}
 Koon, W.~S., Lo, M.~W., Marsden, J.~E., and Ross, S.~D. (2011).
@@ -138,6 +148,19 @@ Moore, R.~E. (1966).
 \newblock {\em Interval Analysis}.
 \newblock Prentice-Hall.
 
+\bibitem[Nolan et~al., 2013]{nolan2013}
+Nolan, M.~C., Magri, C., Howell, E.~S., Benner, L. A.~M., Giorgini, J.~D.,
+  Hergenrother, C.~W., Hudson, R.~S., Lauretta, D.~S., Margot, J.-L., Ostro,
+  S.~J., and Scheeres, D.~J. (2013).
+\newblock Shape model and surface properties of the {OSIRIS-REx} target
+  asteroid (101955) {B}ennu from radar and lightcurve observations.
+\newblock {\em Icarus}, 226(1):629--640.
+
+\bibitem[Poncelet, 1829]{poncelet1829}
+Poncelet, J.-V. (1829).
+\newblock {\em Cours de M{\'e}canique Industrielle}.
+\newblock Mme Thiel, Metz.
+
 \bibitem[Richardson et~al., 2024]{richardson2024}
 Richardson, D.~C., Agrusa, H.~F., Barbee, B., et~al. (2024).
 \newblock The dynamical state of the {D}idymos system before and after the
@@ -172,6 +195,29 @@ Scheeres, D.~J. et~al. (2019).
 \newblock The dynamic geophysical environment of (101955) {B}ennu based on
   {OSIRIS-REx} measurements.
 \newblock {\em Nature Astronomy}, 3:352--361.
+
+\bibitem[Scheeres et~al., 2020]{scheeres2020}
+Scheeres, D.~J., French, A.~S., Tricarico, P., Chesley, S.~R., Takahashi, Y.,
+  Farnocchia, D., McMahon, J.~W., Brack, D.~N., Davis, A.~B., Ballouz, R.-L.,
+  Jawin, E.~R., Rozitis, B., Emery, J.~P., Ryan, A.~J., Park, R.~S., Rush,
+  B.~P., Mastrodemos, N., Kennedy, B.~M., Bellerose, J., Lubey, D.~P., Velez,
+  D., Vaughn, A.~T., Leonard, J.~M., Geeraert, J., Page, B., Antreasian, P.,
+  Getzandanner, K., Rowlands, D., Mazarico, E.~M., Small, J., Highsmith, D.~E.,
+  Moreau, M., Bos, B.~J., Rizk, B., Bierhaus, E.~B., Walsh, K.~J., Barnouin,
+  O.~S., Daly, M.~G., Seabrook, J.~A., Al~Asad, M.~M., Philpott, L.~C.,
+  Johnson, C.~L., Hartzell, C.~M., Hamilton, V.~E., Michel, P., and Lauretta,
+  D.~S. (2020).
+\newblock Heterogeneous mass distribution of the rubble-pile asteroid (101955)
+  {B}ennu.
+\newblock {\em Science Advances}, 6(41):eabc3350.
+
+\bibitem[Scheeres et~al., 2016]{scheeres2016}
+Scheeres, D.~J., Hesar, S.~G., Tardivel, S., Hirabayashi, M., Farnocchia, D.,
+  McMahon, J.~W., Chesley, S.~R., Barnouin, O., Binzel, R.~P., Bottke, W.~F.,
+  Daly, M.~G., Emery, J.~P., Hergenrother, C.~W., Lauretta, D.~S., Marshall,
+  J.~R., Michel, P., Nolan, M.~C., and Walsh, K.~J. (2016).
+\newblock The geophysical environment of {B}ennu.
+\newblock {\em Icarus}, 276:116--140.
 
 \bibitem[Shirobokov et~al., 2017]{shirobokov2017}
 Shirobokov, M., Trofimov, S., and Ovchinnikov, M. (2017).

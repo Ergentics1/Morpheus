@@ -19,11 +19,14 @@ pub const SEED_CS: u64 = 0x4345_4C45_5354_4941; // ASCII "CELESTIA"
 pub const FNV_OFFSET: u64 = 0xCBF2_9CE4_8422_2325;
 pub const FNV_PRIME: u64 = 0x0000_0100_0000_01B3;
 
-// Published Bennu (101955) & Didymos-Dimorphos constants (matching HS-II).
+// Published Bennu (101955) & Didymos-Dimorphos constants (matching HS-II v1.13.4):
+// Scheeres et al. (2016, Icarus 276, Table 3, R0=245.887 m) Kaula-unnormalized:
+// J2 = sqrt(5) * 0.017511 = 0.03915578635361573, C22 = sqrt(5/12) * 0.005819 = 0.0037561483486689957
 pub const MU_BENNU: f64 = 4.892;
 pub const R_BENNU: f64 = 246.0;
-pub const J2_BENNU: f64 = 0.0175;
-pub const C22_BENNU: f64 = 0.0058;
+pub const R0_BENNU_HARMONIC: f64 = 245.887;
+pub const J2_BENNU: f64 = 0.03915578635361573;
+pub const C22_BENNU: f64 = 0.0037561483486689957;
 pub const R_MOON_KM: f64 = 1_737.4;
 
 // Published JWST primary mirror & instrument specs (STScI jwst-docs / 2023).
@@ -955,12 +958,12 @@ pub struct SuiteSummary {
 pub fn run_all_traps() -> Result<SuiteSummary, String> {
     let mut results: Vec<(&'static str, bool)> = Vec::new();
 
-    // C01: Bennu equatorial reinforcement (+J2/2) vs. sign-flip trap.
+    // C01: Bennu equatorial reinforcement (+J2/2) vs. sign-flip trap (Scheeres 2016 Table 3 Kaula-unnormalized).
     let c_real = equatorial_potential_coeff(J2_BENNU, C22_BENNU, false);
     let c_fake = equatorial_potential_coeff(J2_BENNU, C22_BENNU, true);
     results.push((
         "C01_BENNU_LEGENDRE_REINFORCEMENT",
-        (c_real - 0.02615).abs() < 1e-12 && (c_fake - 0.02615).abs() > 0.017,
+        (c_real - 0.030846338223).abs() < 1e-9 && (c_fake - 0.030846338223).abs() > 0.035,
     ));
 
     // C02: Didymos-Dimorphos extended-body L2 F_x = 0 vs. unshifted point-mass L2 residual.

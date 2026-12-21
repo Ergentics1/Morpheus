@@ -13,7 +13,8 @@
   name=ax1, width=7.8cm, height=5.0cm,
   xlabel={Departure phase $\tau / T$ along Earth--Moon $L_2$ Halo orbit},
   ylabel={Lunar periapsis $r_p$ [$10^3$ km]},
-  xmin=0, xmax=1.0, ymin=0, ymax=25.5,
+  xmin=0, xmax=1.0, ymin=0, ymax=29.5,
+  ytick={0,5,10,15,20,25},
   grid=both, grid style={gray!18},
   title={(A) $W^u$ Lunar Periapsis vs.\ Departure Phase},
   title style={font=\small\bfseries, yshift=3pt},
@@ -22,24 +23,24 @@
   legend style={at={(0.98,0.97)}, anchor=north east, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
 ]
 \addplot[blue!75!black, thick, mark=*, mark size=1.0pt] coordinates {
-  (0.000,0.994) (0.025,0.844) (0.050,1.392) (0.075,3.318) (0.100,4.408)
-  (0.125,4.012) (0.150,3.726) (0.175,3.977) (0.200,5.169) (0.225,0.943)
-  (0.250,15.212) (0.275,17.725) (0.300,20.000) (0.325,20.000) (0.350,20.000)
-  (0.375,20.000) (0.400,20.000) (0.425,20.000) (0.450,0.690) (0.475,13.391)
-  (0.500,20.000) (0.525,17.882) (0.550,14.426) (0.575,11.826) (0.600,9.764)
-  (0.625,8.027) (0.650,6.500) (0.675,5.159) (0.700,3.963) (0.725,2.932)
-  (0.750,2.065) (0.775,0.538) (0.800,1.116) (0.825,0.651) (0.850,1.624)
-  (0.875,0.318) (0.900,1.270) (0.925,1.330) (0.950,0.517) (0.975,0.802) (1.000,0.396)
+  (0.000,1.051) (0.025,1.640) (0.050,2.384) (0.075,3.302) (0.100,4.402)
+  (0.125,4.012) (0.150,3.726) (0.175,3.959) (0.200,5.156) (0.225,1.027)
+  (0.250,15.211) (0.275,17.724) (0.300,20.000) (0.325,20.000) (0.350,20.000)
+  (0.375,20.000) (0.400,20.000) (0.425,20.000) (0.450,1.340) (0.475,13.391)
+  (0.500,20.000) (0.525,17.882) (0.550,14.425) (0.575,11.826) (0.600,9.761)
+  (0.625,8.022) (0.650,6.497) (0.675,5.143) (0.700,3.952) (0.725,2.925)
+  (0.750,2.068) (0.775,1.377) (0.800,0.848) (0.825,0.506) (0.850,0.539)
+  (0.875,0.130) (0.900,0.662) (0.925,0.243) (0.950,0.335) (0.975,0.620) (1.000,1.051)
 };
 \addlegendentry{$W^u(+v_u)$ periapsis ($10^{-4}$ kick)}
 \addplot[red!75!black, dashed, thick] coordinates {(0,1.7374) (1,1.7374)};
 \addlegendentry{Lunar surface ($1.737\times 10^3$ km)}
-\addplot[only marks, mark=*, mark size=2.4pt, red!75!black] coordinates {(0.000,0.994)};
-\addplot[only marks, mark=square*, mark size=2.3pt, teal!70!black] coordinates {(0.750,2.065)};
-\node[font=\scriptsize, anchor=south west, text=red!75!black, align=left] at (axis cs:0.02,8.5) {$\tau=0$: impact\\($994$ km)};
-\draw[->, red!75!black, thin] (axis cs:0.06,8.5) -- (axis cs:0.01,1.5);
-\node[font=\scriptsize, anchor=south, text=teal!70!black, align=center] at (axis cs:0.81,9.0) {Safe $\tau=0.750$\\($+327$ km alt.)};
-\draw[->, teal!70!black, thin] (axis cs:0.78,8.8) -- (axis cs:0.75,2.6);
+\addplot[only marks, mark=*, mark size=2.4pt, red!75!black] coordinates {(0.000,1.051)};
+\addplot[only marks, mark=square*, mark size=2.3pt, teal!70!black] coordinates {(0.750,2.068)};
+\node[font=\scriptsize, anchor=south west, text=red!75!black, align=left, inner sep=1pt] at (axis cs:0.012,11.5) {$\tau=0$\\impact\\$1{,}051$ km};
+\draw[->, red!75!black, thin] (axis cs:0.055,11.3) -- (axis cs:0.008,1.8);
+\node[font=\scriptsize, anchor=south, text=teal!70!black, align=center] at (axis cs:0.80,10.2) {Flyby $\tau=0.750$\\($+330$ km alt.)};
+\draw[->, teal!70!black, thin] (axis cs:0.78,10.0) -- (axis cs:0.752,2.7);
 \end{axis}
 
 \begin{axis}[

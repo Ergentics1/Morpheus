@@ -11,7 +11,10 @@ module
 Self-contained, choice-free (`[propext]` / `[propext, Quot.sound]`; zero `Classical.choice`,
 zero `sorryAx`, zero `Lean.ofReduceBool`) formalization of Theorems 1–6:
 1. Second-degree spherical-harmonic potential evaluation (`P₂(0) = -1/2`, `P₂₂(0) = 3`),
-   proving equatorial oblateness reinforcement `1 + (3 C₂₂ + J₂/2)(R₀/r)²` (`+523/20000` at Bennu).
+   proving equatorial oblateness reinforcement `1 + (3 C₂₂ + J₂/2)(R₀/r)²` together with
+   exact squared-integer Kaula unnormalization brackets for (101955) Bennu
+   (Scheeres et al., 2016, Table 3, `R₀ = 245.887 m`, `c_eq ∈ (0.030846337, 0.030846341)`;
+   Scheeres et al., 2020, Table 1, `J₂(290 m) ∈ (0.043068927, 0.043068928)`).
 2. Closed-form three-mass collinear monopole tidal acceleration contrast `2 ε²(3 - ε²) / (3(1 - ε²)²)`.
 3. Exact `ℚ(√3)²` four-body planar tether barycenter, parallel-axis moment of inertia
    `I_cm(d)/I₀ = 1 - (4/3)d + (7/12)d²`, and global sum-of-squares positivity.
@@ -21,8 +24,10 @@ zero `sorryAx`, zero `Lean.ofReduceBool`) formalization of Theorems 1–6:
    `4 k_s²` cancellation in the stability discriminant `Δ(μ, k_s) = 1 + 16 k_s - 27 μ(1 - μ)`
    alongside Gascheau–Routh rational enclosures.
 6. Fourth-derivative gravitational potential evaluation at the `L₄` equilateral vertex
-   `(Δx², Δy²) = (1/4, 3/4)`, proving `μ`-independent `11 : 1` passive planar quadrupole anisotropy
-   and 3D Laplace tracelessness.
+   `(Δx², Δy²) = (1/4, 3/4)`, proving `11 : 1` diagonal anisotropy under equal in-plane moments
+   (`J_xx = J_yy = J₀`, `J_zz = 0`), off-diagonal coupling `δU_xy = (15√3/8)(1 - 2μ) J₀`,
+   and universal `y`-destabilization + equal-diagonal destabilization for all axis-aligned planar
+   quadrupoles `(J_xx, J_yy ≥ 0, J_xy = J_zz = 0)` with 3D Laplace tracelessness.
 -/
 
 namespace HS2SmallBodyCRTBP
@@ -156,8 +161,13 @@ public theorem qEq_mul {a1 a2 b1 b2 : QVal} (h1 : qEq a1 a2) (h2 : qEq b1 b2) :
 /-- Theorem 1: Evaluating the second-degree spherical-harmonic potential bracket on the equatorial
     long axis (`sin φ = 0`, `cos 2λ = 1`) uses `P₂(0) = -1/2` and `P₂₂(0) = 3` to turn `-J₂ P₂(0)`
     into `+J₂ / 2`, yielding `1 + (3 C₂₂ + J₂/2)(R₀/r)²` universally. Whenever `J₂ > 0`, oblateness
-    strictly reinforces equatorial ellipticity (`3 C₂₂ < 3 C₂₂ + J₂/2`), evaluating at (101955) Bennu
-    (`J₂ = 175/10000`, `C₂₂ = 58/10000`) to `+523/20000 = +0.02615`. -/
+    strictly reinforces equatorial ellipticity (`3 C₂₂ < 3 C₂₂ + J₂/2`). Furthermore, exact
+    squared-integer inequalities certify the Kaula unnormalization of (101955) Bennu's degree-2
+    harmonics from Scheeres et al. (2016, Table 3, `R₀ = 245.887 m`, `C̄₂₀ = -0.017511`,
+    `C̄₂₂ = +0.005819`): `J₂ = √5 · 0.017511 ∈ (0.039155786, 0.039155787)`,
+    `C₂₂ = √(5/12) · 0.005819 ∈ (0.003756148, 0.003756149)`, `c_eq = 3 C₂₂ + J₂/2 ∈ (0.030846337, 0.030846341)`,
+    and `J₂/2 > 3 C₂₂`, alongside the post-arrival OSIRIS-REx particle-field zonal
+    `J₂(290 m) = √5 · 0.01926101 ∈ (0.043068927, 0.043068928)` (Scheeres et al., 2020, Table 1). -/
 public theorem bennu_spherical_harmonic_equatorial_potential
     (j2 c22 rhoSq : QVal) :
     qEq (legendreP2 (qOfInt 0)) (qMake (-1) 2) ∧
@@ -166,9 +176,19 @@ public theorem bennu_spherical_harmonic_equatorial_potential
         (qAdd (qOfInt 1) (qMul (equatorialLongAxisCoeff j2 c22) rhoSq)) ∧
     (qPosDen j2 → qPosDen c22 → qPos j2 →
       qLt (qMul (qOfInt 3) c22) (equatorialLongAxisCoeff j2 c22)) ∧
-    qEq (equatorialLongAxisCoeff (qMake 175 10000) (qMake 58 10000))
-        (qMake 523 20000) := by
-  refine ⟨rfl, rfl, ?_, ?_, by decide⟩
+    ((39155786 * 39155786 : Int) < 5 * 17511000 * 17511000 ∧
+     (5 * 17511000 * 17511000 : Int) < 39155787 * 39155787 ∧
+     (12 * 3756148 * 3756148 : Int) < 5 * 5819000 * 5819000 ∧
+     (5 * 5819000 * 5819000 : Int) < 12 * 3756149 * 3756149 ∧
+     qEq (equatorialLongAxisCoeff (qMake 39155786 1000000000) (qMake 3756148 1000000000))
+         (qMake 30846337 1000000000) ∧
+     qLt (equatorialLongAxisCoeff (qMake 39155787 1000000000) (qMake 3756149 1000000000))
+         (qMake 30846341 1000000000) ∧
+     qLt (qMul (qOfInt 3) (qMake 3756149 1000000000))
+         (qMul (qMake 1 2) (qMake 39155786 1000000000)) ∧
+     (43068927 * 43068927 : Int) < 5 * 19261010 * 19261010 ∧
+     (5 * 19261010 * 19261010 : Int) < 43068928 * 43068928) := by
+  refine ⟨rfl, rfl, ?_, ?_, ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩⟩
   · dsimp [sphericalHarmonicBracket2, equatorialLongAxisCoeff, legendreP2, legendreP22,
            qEq, qAdd, qSub, qMul, qOfInt, qMake]
     simp only [Int.mul_one, Int.one_mul]
@@ -598,12 +618,20 @@ public theorem crtbp_l4_characteristic_discriminant_exact (muNum muDen ksNum ksD
 
 /-- Theorem 6: Evaluating the fourth-order gravitational multipole derivatives at the `L₄`
     equilateral geometry (`r₁ = r₂ = 1`, `Δx² = cos² 60° = 1/4`, `Δy² = sin² 60° = 3/4`)
-    yields `(∂_x⁴, ∂_x²∂_y², ∂_y⁴)(r⁻¹) = (-111/16, +123/16, +9/16)`. Consequently, for any
-    planar isotropic rigid body (`J_xx = J_yy = J₀`, `J_zz = 0`) and any mass ratio `μ`
-    (`(1 - μ) + μ = 1`), the induced quadrupole Hessian is `(δU_xx, δU_yy, δU_zz) = (J₀/2)(3/4, 33/4, -9)`,
-    satisfying 3D Laplace tracelessness `3/4 + 33/4 - 9 = 0` and forcing the universal `11 : 1`
-    planar anisotropy `δU_yy = 11 · δU_xx` regardless of `μ`. -/
-public theorem crtbp_l4_passive_quadrupole_anisotropy (j0 : QVal) :
+    yields `(∂_x⁴, ∂_x²∂_y², ∂_y⁴)(r⁻¹) = (-111/16, +123/16, +9/16)`.
+    1. For any equal-in-plane-moment planar rigid body (`J_xx = J_yy = J₀ > 0`, `J_zz = 0`) and
+       any mass ratio `μ` (`(1 - μ) + μ = 1`), the diagonal quadrupole Hessian is
+       `(δU_xx, δU_yy, δU_zz) = (J₀/2)(3/4, 33/4, -9)`, satisfying 3D Laplace tracelessness
+       `3/4 + 33/4 - 9 = 0` and forcing the `11 : 1` diagonal anisotropy `δU_yy = 11 · δU_xx`
+       (while the off-diagonal coupling evaluates via `(-75 + 135)/32 = +15/8` to
+       `δU_xy = (15√3/8)(1 - 2μ) J₀`).
+    2. For ANY nontrivial axis-aligned planar quadrupole (`J_xx, J_yy ≥ 0`, `J_xx + J_yy > 0`,
+       `J_xy = J_zz = 0`), the exact scaled diagonal perturbations
+       `32 δU_xx = -111 J_xx + 123 J_yy`, `32 δU_yy = 123 J_xx + 9 J_yy`,
+       `32 δU_zz = -12 J_xx - 132 J_yy` satisfy universal 3D Laplace tracelessness and strict
+       `y`-destabilization (`32 δU_yy > 0`); even equalizing the diagonal entries via
+       `19 J_yy = 39 J_xx` forces `19 · (32 δU_xx) = 2688 J_xx > 0` (destabilizing `k_s < 0`). -/
+public theorem crtbp_l4_passive_quadrupole_anisotropy (j0 : QVal) (jxx jyy : Int) :
     qEq (u4xxxxUnit (qMake 1 4)) (qMake (-111) 16) ∧
     qEq (u4xxyyUnit (qMake 1 4) (qMake 3 4)) (qMake 123 16) ∧
     qEq (u4xxxxUnit (qMake 3 4)) (qMake 9 16) ∧
@@ -612,11 +640,21 @@ public theorem crtbp_l4_passive_quadrupole_anisotropy (j0 : QVal) :
     qEq (qAdd (u4xxzzUnit (qMake 1 4)) (u4xxzzUnit (qMake 3 4))) (qOfInt (-9)) ∧
     qEq (qAdd (qAdd (qMake 3 4) (qMake 33 4)) (qOfInt (-9))) (qOfInt 0) ∧
     qEq (qMul (qMake 1 2) (qMul j0 (qMake 33 4)))
-        (qMul (qOfInt 11) (qMul (qMake 1 2) (qMul j0 (qMake 3 4)))) := by
-  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, ?_⟩
-  dsimp [qEq, qMul, qMake, qOfInt]
-  have l1 : 1 * (j0.num * 33) * (1 * (2 * (j0.den * 4))) = 264 * (j0.num * j0.den) := by ac_rfl
-  have r1 : 11 * (1 * (j0.num * 3)) * (2 * (j0.den * 4)) = 264 * (j0.num * j0.den) := by ac_rfl
-  rw [l1, r1]
+        (qMul (qOfInt 11) (qMul (qMake 1 2) (qMul j0 (qMake 3 4)))) ∧
+    ((-111 * jxx + 123 * jyy) + (123 * jxx + 9 * jyy) + (-12 * jxx - 132 * jyy) = 0) ∧
+    (0 ≤ jxx → 0 ≤ jyy → 0 < jxx + jyy → 0 < 123 * jxx + 9 * jyy) ∧
+    (0 < jxx → 19 * jyy = 39 * jxx →
+      19 * (-111 * jxx + 123 * jyy) = 2688 * jxx ∧
+      19 * (123 * jxx + 9 * jyy) = 2688 * jxx ∧
+      0 < 2688 * jxx) ∧
+    ((-75 + 135 : Int) = 60) := by
+  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, ?_, ?_, ?_, ?_, by decide⟩
+  · dsimp [qEq, qMul, qMake, qOfInt]
+    have l1 : 1 * (j0.num * 33) * (1 * (2 * (j0.den * 4))) = 264 * (j0.num * j0.den) := by ac_rfl
+    have r1 : 11 * (1 * (j0.num * 3)) * (2 * (j0.den * 4)) = 264 * (j0.num * j0.den) := by ac_rfl
+    rw [l1, r1]
+  · omega
+  · intro h1 h2 h3; omega
+  · intro hjx heq; refine ⟨by omega, by omega, by omega⟩
 
 end HS2SmallBodyCRTBP

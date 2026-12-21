@@ -18,7 +18,7 @@ constexpr std::uint64_t SEED_PIECE2 = 0x484F52495A5F5032ULL;
 constexpr std::uint64_t SEED_SEAM = 0x4D4F5250485F4853ULL;
 
 constexpr double MU_BENNU = 4.892;
-constexpr double R_BENNU = 246.0;
+constexpr double R0_BENNU_HARMONIC = 245.887;
 constexpr double SRP_ACCEL_REF = 1.007e-7;
 constexpr double PI = 3.14159265358979323846;
 
@@ -137,7 +137,7 @@ static inline std::uint64_t quantize_i64(double val, double scale) noexcept {
 }
 
 static double bennu_equatorial_radial_accel(double r, double c_eq_net) noexcept {
-    double ratio = R_BENNU / r;
+    double ratio = R0_BENNU_HARMONIC / r;
     return (MU_BENNU / (r * r)) * (1.0 + 3.0 * c_eq_net * ratio * ratio);
 }
 
@@ -220,12 +220,18 @@ static ExtL2State solve_extended_l2_y(double mu_val, double span_m, double r_dd)
 int main() {
     using namespace morpheus_hs2;
 
-    // 1. Outward hardware-FENV interval enclosures (D1, D2, D3) from exact dyadic integer ratios:
-    //    At phi = lambda = 0, -J_2 P_2(0) = +J_2 / 2 => 3 C_22 + J_2 / 2 = 174/10000 + 175/20000 = 523/20000 = 0.02615
-    Interval c_eq_iv = iv_add(iv_div_pos({174.0, 174.0}, {10000.0, 10000.0}),
-                              iv_div_pos({175.0, 175.0}, {20000.0, 20000.0}));
-    bool ok_d1 = (c_eq_iv.lo <= 0.02615 && 0.02615 <= c_eq_iv.hi)
-                 && (c_eq_iv.hi - c_eq_iv.lo < 1e-14);
+    // 1. Outward hardware-FENV interval enclosures (D1, D2, D3) from exact Scheeres (2016, Table 3) ratios:
+    //    C20_bar = -17511/10^6, C22_bar = +5819/10^6 at R0 = 245.887 m
+    //    Kaula unnormalization: J2 = sqrt(5) * (-C20_bar), C22 = sqrt(5/12) * C22_bar
+    //    At phi = lambda = 0, -J_2 P_2(0) = +J_2 / 2 => c_eq = 3 C_22 + J_2 / 2
+    Interval j2_iv = iv_mul_pos(iv_sqrt_pos({5.0, 5.0}), iv_div_pos({17511.0, 17511.0}, {1000000.0, 1000000.0}));
+    Interval c22_iv = iv_mul_pos(iv_sqrt_pos(iv_div_pos({5.0, 5.0}, {12.0, 12.0})),
+                                 iv_div_pos({5819.0, 5819.0}, {1000000.0, 1000000.0}));
+    Interval c_eq_iv = iv_add(iv_mul_pos({3.0, 3.0}, c22_iv), iv_mul_pos({0.5, 0.5}, j2_iv));
+    bool ok_d1 = (j2_iv.lo > 0.039155786 && j2_iv.hi < 0.039155787)
+                 && (c22_iv.lo > 0.003756148 && c22_iv.hi < 0.003756149)
+                 && (c_eq_iv.lo > 0.030846338 && c_eq_iv.hi < 0.030846339)
+                 && (c_eq_iv.hi - c_eq_iv.lo < 1e-13);
 
     // Post-jam barycentric tether rational intervals at d = +0.10 and d = -0.10:
     // I(d)/I0 = (12 - 16d + 7d^2)/12; T3(d)/T0 = (1 - d/4) / (I(d)/I0)^2
@@ -262,7 +268,7 @@ int main() {
         }
     }
     double r_eq_srp_full = 0.5 * (lo_srp + hi_srp);
-    ok_d1 = ok_d1 && (std::fabs(r_eq_srp_full - 1000.9697) < 0.01);
+    ok_d1 = ok_d1 && (std::fabs(r_eq_srp_full - 1001.6638) < 0.01);
 
     // D4 Didymos L_y* simultaneous extended-body equilibrium F_x = 0 and Halo gap = 0
     double mu_dd = 0.0091;
@@ -338,8 +344,8 @@ int main() {
     }
 
     bool all_ok = ok_d1 && ok_d2 && ok_d3 && ok_d4 && ok_p1
-                  && (seam_xor == 0xC1C0B7E080BE4472ULL)
-                  && (seam_fnv == 0x23EA58CBD7B8D013ULL);
+                  && (seam_xor == 0xC1C0B7E080BE5A6DULL)
+                  && (seam_fnv == 0x5549EA51EA688AE2ULL);
 
     std::printf("[%s] FENV_D1 c_eq=[%.15f, %.15f] R_eq_full=%.2f m\n",
                 ok_d1 ? "PASS" : "FAIL", c_eq_iv.lo, c_eq_iv.hi, r_eq_srp_full);

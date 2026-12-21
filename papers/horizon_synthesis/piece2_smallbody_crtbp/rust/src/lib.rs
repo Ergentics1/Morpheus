@@ -9,13 +9,26 @@ use std::f64::consts::PI;
 pub const SEED_PIECE2: u64 = 0x484F_5249_5A5F_5032; // ASCII "HORIZ_P2"
 pub const SEED_SEAM: u64 = 0x4D4F_5250_485F_4853;   // ASCII "MORPH_HS"
 
-// Bennu (101955) geophysical parameters (Lauretta 2019, Scheeres 2019, Lauretta/Walsh 2022)
+// Bennu (101955) geophysical parameters:
+// - GM = 4.892 m^3/s^2 (Scheeres et al., 2019, Nat. Astron. 3, 352-361)
+// - R_mean = 246.0 m, Omega = 4.0627e-4 rad/s (Lauretta et al., 2019, Nature 568, 55-60)
+// - Kaula 4pi-normalized degree-2 harmonics at R0 = 245.887 m from Scheeres et al. (2016, Icarus 276, Table 3):
+//   C20_bar = -0.017511, C22_bar = +0.005819 -> unnormalized J2 = -sqrt(5)*C20_bar, C22 = sqrt(5/12)*C22_bar
 pub const MU_BENNU: f64 = 4.892;
 pub const R_BENNU: f64 = 246.0;
-pub const J2_BENNU: f64 = 0.0175;
-pub const C22_BENNU: f64 = 0.0058;
+pub const R0_BENNU_HARMONIC: f64 = 245.887;
+pub const C20_BAR_BENNU_2016: f64 = -0.017511;
+pub const C22_BAR_BENNU_2016: f64 = 0.005819;
 pub const OMEGA_BENNU: f64 = 4.0627e-4;
 pub const SRP_ACCEL_REF: f64 = 1.007e-7;
+
+pub fn j2_bennu_unnorm() -> f64 {
+    -5.0_f64.sqrt() * C20_BAR_BENNU_2016
+}
+
+pub fn c22_bennu_unnorm() -> f64 {
+    (5.0_f64 / 12.0_f64).sqrt() * C22_BAR_BENNU_2016
+}
 
 // Earth-Moon CRTBP constants
 pub const MU_EM: f64 = 0.0121505856;
@@ -68,6 +81,8 @@ pub fn quantize_i64(val: f64, scale: f64) -> u64 {
 #[derive(Clone, Debug)]
 pub struct D1Result {
     pub ok: bool,
+    pub j2_unnorm: f64,
+    pub c22_unnorm: f64,
     pub c_eq_net: f64,
     pub beta_eq_600: f64,
     pub da_mono_600: f64,
@@ -80,7 +95,7 @@ pub struct D1Result {
 
 fn bennu_equatorial_radial_accel(r: f64, c_eq_net: f64, include_quadrupole: bool) -> f64 {
     let quad = if include_quadrupole {
-        3.0 * c_eq_net * (R_BENNU / r).powi(2)
+        3.0 * c_eq_net * (R0_BENNU_HARMONIC / r).powi(2)
     } else {
         0.0
     };
@@ -110,7 +125,9 @@ fn solve_srp_crossover(l_arm: f64, c_eq_net: f64, include_quadrupole: bool) -> f
 
 pub fn gate_d1_bennu_triaxial() -> D1Result {
     // At phi = lambda = 0, P_2(0) = -1/2 => -J_2 P_2(0) = +J_2 / 2, reinforcing +3 C_22
-    let c_eq_net = 3.0 * C22_BENNU + 0.5 * J2_BENNU;
+    let j2_unnorm = j2_bennu_unnorm();
+    let c22_unnorm = c22_bennu_unnorm();
+    let c_eq_net = 3.0 * c22_unnorm + 0.5 * j2_unnorm;
     let r600 = 600.0;
     let l_triad = 100.0;
     let eps = l_triad / r600;
@@ -122,22 +139,26 @@ pub fn gate_d1_bennu_triaxial() -> D1Result {
     let da_full_600 = collinear_tidal_offset(r600, l_triad, c_eq_net, true);
     let r_eq_srp_mono = solve_srp_crossover(l_triad, c_eq_net, false);
     let r_eq_srp_full = solve_srp_crossover(l_triad, c_eq_net, true);
-    let beta_eq_600 = 3.0 * c_eq_net * (R_BENNU / r600).powi(2);
+    let beta_eq_600 = 3.0 * c_eq_net * (R0_BENNU_HARMONIC / r600).powi(2);
     let ratio_srp_mono_600 = da_mono_600 / SRP_ACCEL_REF;
     let ratio_srp_full_600 = da_full_600 / SRP_ACCEL_REF;
 
-    let ok = (c_eq_net - 0.02615).abs() < 1e-12
-        && (beta_eq_600 - 0.013187445).abs() < 1e-9
+    let ok = (j2_unnorm - 0.039155786354).abs() < 1e-11
+        && (c22_unnorm - 0.003756148349).abs() < 1e-11
+        && (c_eq_net - 0.030846338223).abs() < 1e-11
+        && (beta_eq_600 - 0.015541520540).abs() < 1e-10
         && (da_mono_600 - da_mono_closed).abs() < 1e-18
         && (da_mono_600 - 7.9129856387e-7).abs() < 1e-12
         && (ratio_srp_mono_600 - 7.8580).abs() < 0.002
         && (r_eq_srp_mono - 997.0171).abs() < 0.01
-        && (da_full_600 - 8.2793805992e-7).abs() < 1e-12
-        && (ratio_srp_full_600 - 8.2218).abs() < 0.002
-        && (r_eq_srp_full - 1_000.9697).abs() < 0.01;
+        && (da_full_600 - 8.3447853394e-7).abs() < 1e-12
+        && (ratio_srp_full_600 - 8.2868).abs() < 0.002
+        && (r_eq_srp_full - 1_001.6638).abs() < 0.01;
 
     D1Result {
         ok,
+        j2_unnorm,
+        c22_unnorm,
         c_eq_net,
         beta_eq_600,
         da_mono_600,
@@ -545,8 +566,19 @@ pub struct R1Result {
     pub safe_tau: f64,
     pub safe_rp_km: f64,
     pub safe_alt_km: f64,
+    pub safe_cj: f64,
+    pub safe_max_dcj: f64,
+    pub safe_dv_l2_mps: f64,
+    pub safe_dv_circ_mps: f64,
     pub sk_suppression: f64,
     pub sk_dv_mps: f64,
+}
+
+fn jacobi_em(st: &[f64; 6]) -> f64 {
+    let [x, y, z, vx, vy, vz] = *st;
+    let r1 = ((x + MU_EM).powi(2) + y * y + z * z).sqrt();
+    let r2 = ((x - 1.0 + MU_EM).powi(2) + y * y + z * z).sqrt();
+    x * x + y * y + 2.0 * (1.0 - MU_EM) / r1 + 2.0 * MU_EM / r2 - (vx * vx + vy * vy + vz * vz)
 }
 
 fn crtbp_deriv_6(st: &[f64; 6]) -> [f64; 6] {
@@ -745,7 +777,12 @@ pub fn gate_r1_42ode_halo_and_elevated_wu() -> R1Result {
     let nu1 = 0.5 * (lambda_u + 1.0 / lambda_u);
     let nu2 = 0.5 * (tr1 - 2.0 - 2.0 * nu1);
 
-    let trace_wu = |st0: &[f64; 6], phi_t: &[[f64; 6]; 6]| -> (f64, bool) {
+    let x_l2 = 1.0 - MU_EM + solve_gamma2(MU_EM);
+    let c_l2 = jacobi_em(&[x_l2, 0.0, 0.0, 0.0, 0.0, 0.0]);
+    let vu_kms = DU_EM_KM / (TU_EM_DAYS * 86_400.0);
+
+    // Converged dt_w = 0.0005 keeps |dC_J| ~ 1.4e-5 through close lunar perilune passage
+    let trace_wu = |st0: &[f64; 6], phi_t: &[[f64; 6]; 6]| -> (f64, bool, f64, f64, [f64; 6]) {
         let mut vt = [0.0; 6];
         for i in 0..6 {
             for j in 0..6 {
@@ -757,33 +794,54 @@ pub fn gate_r1_42ode_halo_and_elevated_wu() -> R1Result {
         for i in 0..6 {
             st[i] = st0[i] + 1e-4 * (vt[i] / vn);
         }
+        let cj0 = jacobi_em(&st);
+        let mut max_dcj = 0.0_f64;
         let mut min_r_km = 1e9_f64;
-        let dt_w = 0.0025;
+        let mut p_st = st;
+        let dt_w = 0.0005;
         let max_steps = (3.0 * t_orb / dt_w) as usize;
         for _ in 1..max_steps {
             st = rk4_step_6(&st, dt_w);
             let rm = ((st[0] - 1.0 + MU_EM).powi(2) + st[1] * st[1] + st[2] * st[2]).sqrt() * DU_EM_KM;
+            max_dcj = max_dcj.max((jacobi_em(&st) - cj0).abs());
             if rm < min_r_km {
                 min_r_km = rm;
+                p_st = st;
             }
             if rm < 600.0 {
                 break;
             }
         }
-        (min_r_km, min_r_km < R_MOON_KM)
+        (min_r_km, min_r_km < R_MOON_KM, cj0, max_dcj, p_st)
     };
 
-    let (tau0_rp_km, tau0_impacts) = trace_wu(&orb_states[0].1, &orb_states[0].2);
+    let (tau0_rp_km, tau0_impacts, _, _, _) = trace_wu(&orb_states[0].1, &orb_states[0].2);
     let mut safe_tau = -1.0;
     let mut safe_rp_km = 1e9_f64;
+    let mut safe_cj = 0.0;
+    let mut safe_max_dcj = 0.0;
+    let mut safe_p_st = [0.0; 6];
     for idx in (0..orb_states.len()).step_by(2) {
         let (frac, st_t, phi_t) = &orb_states[idx];
-        let (rp_km, _) = trace_wu(st_t, phi_t);
+        let (rp_km, _, cj0, max_dcj, p_st) = trace_wu(st_t, phi_t);
         if (1_850.0..safe_rp_km).contains(&rp_km) {
             safe_rp_km = rp_km;
             safe_tau = *frac;
+            safe_cj = cj0;
+            safe_max_dcj = max_dcj;
+            safe_p_st = p_st;
         }
     }
+
+    let dx = safe_p_st[0] - (1.0 - MU_EM);
+    let dy = safe_p_st[1];
+    let dz = safe_p_st[2];
+    let r_nd = (dx * dx + dy * dy + dz * dz).sqrt();
+    let v_rot = (safe_p_st[3].powi(2) + safe_p_st[4].powi(2) + safe_p_st[5].powi(2)).sqrt();
+    let v_in = ((safe_p_st[3] - dy).powi(2) + (safe_p_st[4] + dx).powi(2) + safe_p_st[5].powi(2)).sqrt();
+    let v_circ = (MU_EM / r_nd).sqrt();
+    let safe_dv_l2_mps = (v_rot - (v_rot * v_rot - (c_l2 - safe_cj)).sqrt()) * vu_kms * 1000.0;
+    let safe_dv_circ_mps = (v_in - v_circ) * vu_kms * 1000.0;
 
     let mut wu_left = [1.0, 0.2, 0.1, 0.3, -0.2, 0.1];
     for _ in 0..40 {
@@ -843,6 +901,10 @@ pub fn gate_r1_42ode_halo_and_elevated_wu() -> R1Result {
         && (nu2 - 0.84093).abs() < 1e-4
         && tau0_impacts
         && (1_850.0..15_000.0).contains(&safe_rp_km)
+        && safe_cj < c_l2
+        && safe_max_dcj < 2e-5
+        && (safe_dv_l2_mps - 11.43).abs() < 0.05
+        && (safe_dv_circ_mps - 598.47).abs() < 0.5
         && sk_suppression > 100.0;
 
     R1Result {
@@ -857,6 +919,10 @@ pub fn gate_r1_42ode_halo_and_elevated_wu() -> R1Result {
         safe_tau,
         safe_rp_km,
         safe_alt_km,
+        safe_cj,
+        safe_max_dcj,
+        safe_dv_l2_mps,
+        safe_dv_circ_mps,
         sk_suppression,
         sk_dv_mps,
     }

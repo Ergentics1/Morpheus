@@ -21,8 +21,8 @@ constexpr std::uint64_t FNV_OFFSET = 0xCBF29CE484222325ULL;
 constexpr std::uint64_t FNV_PRIME = 0x00000100000001B3ULL;
 constexpr double PI = 3.14159265358979323846264338327950288;
 
-constexpr double J2_BENNU = 0.0175;
-constexpr double C22_BENNU = 0.0058;
+constexpr double J2_BENNU = 0.03915578635361573;
+constexpr double C22_BENNU = 0.0037561483486689957;
 constexpr double JWST_F2F = 1.32;
 constexpr double YR4_PERIOD_MIN = 19.46341;
 
@@ -406,10 +406,10 @@ double mse_16(const std::array<double, 256>& a, const std::array<double, 256>& b
 int main() {
   int passed = 0;
 
-  // T01: Bennu equatorial reinforcement vs sign-flip trap
+  // T01: Bennu equatorial reinforcement vs sign-flip trap (Scheeres 2016 Table 3 Kaula-unnormalized)
   const double c_real = equatorial_coeff(J2_BENNU, C22_BENNU, false);
   const double c_fake = equatorial_coeff(J2_BENNU, C22_BENNU, true);
-  if (std::fabs(c_real - 0.02615) < 1e-12 && std::fabs(c_fake - 0.02615) > 0.017) ++passed;
+  if (std::fabs(c_real - 0.030846338223) < 1e-9 && std::fabs(c_fake - 0.030846338223) > 0.035) ++passed;
 
   // T02: Didymos extended L2 F_x = 0 equilibrium
   double lo = 0.0;

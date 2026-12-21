@@ -14,11 +14,15 @@ fn hs2_all_six_gates_and_bit_exact_replay() {
     assert_eq!(r1.seam_fnv, r2.seam_fnv, "2-run bit-exact FNV replay");
     assert_eq!(r1.p1.mc_digest, 0xAA33_CA84_9E87_E22B);
 
-    // Governing-equation checks (NEG-W33 referee repairs)
-    // 1. §2.1 Bennu equatorial potential: -J_2 P_2(0) = +J_2 / 2 => 3 C_22 + J_2 / 2 = +0.02615
-    assert!((r1.d1.c_eq_net - 0.02615).abs() < 1e-15);
+    // Governing-equation checks (NEG-W33 / NEG-E34 referee repairs)
+    // 1. §2.1 Bennu equatorial potential (Scheeres et al., 2016, Table 3 Kaula-unnormalized at R0=245.887 m):
+    //    J2 = sqrt(5)*0.017511 = 0.039155786354, C22 = sqrt(5/12)*0.005819 = 0.003756148349
+    //    => 3 C_22 + J_2 / 2 = +0.030846338223
+    assert!((r1.d1.j2_unnorm - 0.039155786354).abs() < 1e-11);
+    assert!((r1.d1.c22_unnorm - 0.003756148349).abs() < 1e-11);
+    assert!((r1.d1.c_eq_net - 0.030846338223).abs() < 1e-11);
     assert!((r1.d1.r_eq_srp_mono - 997.0171).abs() < 0.01);
-    assert!((r1.d1.r_eq_srp_full - 1_000.9697).abs() < 0.01);
+    assert!((r1.d1.r_eq_srp_full - 1_001.6638).abs() < 0.01);
 
     // 2. §3.2 Extended-body L_2 equilibrium F_x(x_L2_ext; L) = 0 and Didymos L_y* = 39.07 m
     assert!(r1.d4.max_eq_force_res < 1e-13);
@@ -33,10 +37,14 @@ fn hs2_all_six_gates_and_bit_exact_replay() {
     assert!((r1.p1.sink_500 - 13.0499).abs() < 0.01);
     assert!((r1.p1.sink_700 - 10.3364).abs() < 0.01);
 
-    // 4. §4 42-ODE Halo W^u & Floquet station-keeping
+    // 4. §4 Point-mass 42-ODE Halo W^u close lunar flyby & Floquet station-keeping (dt_w = 0.0005)
     assert!(r1.r1.tau0_impacts);
+    assert!((r1.r1.tau0_rp_km - 1_050.97).abs() < 0.5);
     assert!((r1.r1.safe_tau - 0.75).abs() < 1e-12);
-    assert!((r1.r1.safe_alt_km - 327.24).abs() < 0.2);
+    assert!((r1.r1.safe_alt_km - 330.13).abs() < 0.2);
+    assert!(r1.r1.safe_max_dcj < 2e-5);
+    assert!((r1.r1.safe_dv_l2_mps - 11.43).abs() < 0.05);
+    assert!((r1.r1.safe_dv_circ_mps - 598.47).abs() < 0.5);
 }
 
 #[test]
