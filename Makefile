@@ -3,7 +3,7 @@ PAPER   := prime-cadences
 PY      ?= python3
 LATEXMK ?= latexmk
 
-.PHONY: all pdf arxiv audit figures morpheus morpheus-bench lattice verify-ci paper-preflight clean distclean
+.PHONY: all pdf arxiv audit figures morpheus morpheus-bench lattice verify-ci preflight bib-check doc-check hexagon-packet hexagon-diagnose paper-preflight clean distclean
 
 all: pdf
 
@@ -46,11 +46,43 @@ lattice:
 	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" \
 	  cargo run --release --manifest-path lattice/Cargo.toml -- --self-test --benchmark --attest-paper papers/horizon_synthesis/piece1_propulsion_hardware --audit-elf lattice/target/release/morpheus-ci-lattice
 
+# Compact one-command pre-PR preflight matching SKILLS.md section 5 plus BibTeX and doc-drift audits.
+preflight:
+	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/safety_rust/Cargo.toml --
+	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/safety_rust/Cargo.toml -- --legion-matrix
+	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/intake_bot_rust/Cargo.toml -- --audit-all
+	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/bot_health_rust/Cargo.toml --
+	$(PY) -W error tests/content_integrity_audit.py
+	$(PY) -W error tests/bib_audit.py --self-test --check-all
+	$(PY) -W error tests/doc_drift_audit.py --self-test
+
+# Offline BibTeX structural/DOI/eprint/duplicate check. Usage: make bib-check [BIB=path/to/references.bib]
+BIB ?=
+bib-check:
+	@if [ -n "$(BIB)" ]; then $(PY) -W error tests/bib_audit.py --self-test --file "$(BIB)"; else $(PY) -W error tests/bib_audit.py --self-test --check-all; fi
+
+# Inline repo-path and headline-count drift check across canonical governance docs.
+doc-check:
+	$(PY) -W error tests/doc_drift_audit.py --self-test
+
+# Print MathJax-ready Hexagon submission card or run multi-engine bundle diagnostics.
+# Usage: make hexagon-packet SLUG=piece2   |   make hexagon-diagnose SLUG=meta
+SLUG ?= piece2
+hexagon-packet:
+	$(PY) -W error tests/build_hexagon_bundles.py --hexagon-packet "$(SLUG)"
+
+hexagon-diagnose:
+	$(PY) -W error tests/build_hexagon_bundles.py --diagnose "$(SLUG)"
+
 # Full zero-warning repo-wide 16-gate CI integrity & safety sweep.
 verify-ci:
 	$(PY) -W error tests/content_integrity_audit.py
 	$(PY) -W error tests/unsafe_audit.py --self-test
+	$(PY) -W error tests/bib_audit.py --self-test --check-all
+	$(PY) -W error tests/doc_drift_audit.py --self-test
 	$(PY) -W error tests/parser_fuzz_audit.py --self-test --measure --replay-check
+	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/safety_rust/Cargo.toml -- --self-test
+	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/safety_rust/Cargo.toml -- --legion-matrix
 	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/pr_bot_rust/Cargo.toml -- --self-test
 	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/intake_bot_rust/Cargo.toml -- --self-test --audit-all
 	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/bot_health_rust/Cargo.toml -- --self-test --measure
@@ -65,6 +97,8 @@ PAPER_DIR ?= papers/horizon_synthesis/piece1_propulsion_hardware
 paper-preflight:
 	$(PY) -W error tests/content_integrity_audit.py
 	$(PY) -W error tests/unsafe_audit.py --self-test
+	$(PY) -W error tests/bib_audit.py --self-test --check-all
+	$(PY) -W error tests/doc_drift_audit.py --self-test
 	$(PY) -W error tests/build_hexagon_bundles.py --self-test
 	$(PY) -W error tests/palomar_audit.py --self-test
 	$(PY) -W error tests/formalization_audit.py --self-test

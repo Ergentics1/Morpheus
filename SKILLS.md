@@ -25,11 +25,11 @@ Every row below traces to a real failure mode verified in [`NEGATIVES.md`](NEGAT
 | **G2** | **Poisoned/stale prose parameters diverging from math/oracle constants** | `NEG-E31(1)` (Paper #18 `v1` prose printed `z_stop = 0.30 m` vs. oracle `0.802 m`) | **Partial** (math-first: formal/compiled model drives prose, never vice versa) | [`S-1`](#s-1--governing-equation--first-principles-audit) |
 | **G3** | **High-precision check compares against already-quantized `float64` inputs** | `NEG-E31(2)` (shifted Cochran `Q`: `0` over `Q` vs. `1.304e-8` at `c = 2^30` in IEEE-754) | **Open Gap** (no generic raw-input quantization trap across suites) | [`S-1`](#s-1--governing-equation--first-principles-audit) |
 | **G4** | **Empirical corpus summary conflated with a deductive Lean/LaTeX theorem** | `NEG-E31(3)` (Paper #18 `v1` Theorem 5.2(3) asserted `N/N = 1` without catalog table) | **Partial** (`F8` blocks trivial `True`, not hardcoded corpus sums) | [`S-1`](#s-1--governing-equation--first-principles-audit) |
-| **G5** | **Unverified bibliographic venue, author, page, or DOI metadata** | `NEG-E31(5)` (`8/60` Paper #18 `v1` `.bib` errors passed `CI-5` key/recency checks) | **Open Gap** (`CI-5` checks keys & `I19` checks year, not venue identity) | [`S-2`](#s-2--primary-source-apa-7th--prisma-2020-verification) |
+| **G5** | **Unverified bibliographic venue, author, page, or DOI metadata** | `NEG-E31(5)` (`8/60` Paper #18 `v1` `.bib` errors passed `CI-5` key/recency checks) | **Partial** (offline [`tests/bib_audit.py`](tests/bib_audit.py) blocks malformed DOIs/eprints/dupes; primary-source venue checks stay manual) | [`S-2`](#s-2--primary-source-apa-7th--prisma-2020-verification) |
 | **G6** | **Form-vs-`.tex` disclosure, `Hex 1.0` license bleed, & Section `04` URL drift** | `NEG-E30` (repo URL in Section `04`), `NEG-E31(4)` (understated AI disclosure), `I29` | **Enforced** (`I29` + `build_hexagon_bundles.py` self-test; form copy checked manually) | [`S-4`](#s-4--editorial-firewall-visual-tikz--pdf-14-hardening) |
 | **G7** | **Flat substring denylists bypassed by CLI args or rotating model names** | `LEGION` `V01` (`rm -rf tests/ patches/ plan/ ~/` bypassed literal rule on run 1) | **Enforced** (tokenized `rm` + prefix allowlist + `--legion-matrix` `12/12`) | [`S-5`](#s-5--zero-false-negative-security--allowlist-engineering) |
 | **G8** | **Fleet harness scrapes human stdout markers instead of typed JSON verdicts** | [`tests/bot_health_rust/src/main.rs`](tests/bot_health_rust/src/main.rs) (`measure_cmd` matches `xor=0x...` substrings) | **Open Gap** (`morpheus.verdict.v1` JSON schema planned, not implemented) | [`S-6`](#s-6--zero-retrospective-fail-pr-ci--context-discipline) |
-| **G9** | **Stale inline counts & unlinked paths in governance/docs** | Live audit caught stale counts in [`tests/README.md`](tests/README.md) & `tests/ramanujan_java/` typo | **Open Gap** (`CI-6` validates Markdown links, not inline prose paths/counts) | [`S-8`](#s-8--documentation-vs-code-truth-sync) |
+| **G9** | **Stale inline counts & unlinked paths in governance/docs** | Live audit caught stale counts in [`tests/README.md`](tests/README.md) & typo in `ramanujan_bot_java` name | **Enforced** ([`tests/doc_drift_audit.py`](tests/doc_drift_audit.py) checks inline paths & live headline counts in CI) | [`S-8`](#s-8--documentation-vs-code-truth-sync) |
 | **G10** | **External workspace skills drift behind repo CI rules** | External `morpheus-pr-ci-preflight` predated `--legion-matrix`, `I27`–`I29`, `L4_Sealed` | **Open Gap** (external skill files live outside git, unverified by CI) | [`S-8`](#s-8--documentation-vs-code-truth-sync) |
 | **G11** | **Five un-graduated backlog papers & locked legacy format waivers** | `5/15` papers in [`data/zenodo/paper_dois.json`](data/zenodo/paper_dois.json) lack Hexagon IDs; `9` waivers locked | **Partial** (non-expanding waiver caps enforced; `I27`–`I29` not yet applied to `PC-III`–`VII`) | [`S-4`](#s-4--editorial-firewall-visual-tikz--pdf-14-hardening) |
 | **G12** | **Context bloat, `S11` self-traps in logs/PR bodies, & non-draft releases** | `NEG-E11` (`v1.9.1` empty release); literal backend strings tripping `S11` in `CHANGELOG.md` | **Enforced** (`pr_bot_rust` + `S11_MODEL_ALLOWLIST` + Rule 11 guard) | [`S-6`](#s-6--zero-retrospective-fail-pr-ci--context-discipline), [`S-7`](#s-7--atomic-immutable-github-release--hexagon-lock) |
@@ -56,7 +56,7 @@ Every row below traces to a real failure mode verified in [`NEGATIVES.md`](NEGAT
 1. **Initialize new workspaces with the 17-file template:** Run `python3 -W error tests/new_paper_scaffold.py --slug <slug> --title "<Title>"` so `AUDIT_INTAKE.md`, `natbib`+`apalike`, immutable `Ergentics LLC` `Apache-2.0` headers, and the `4` canonical primary sources (`apa2020`, `page2021`, `page2021ee`, `mathlib2020`) exist on Day 1.
 2. **Live-verify every new or edited `.bib` entry:** Confirm **author list (spelling + count), exact title, journal/arXiv venue, volume, issue, page/article number, year, and DOI** directly against the primary publication or official index before committing — never cite from memory (`NEG-E31(5)`).
 3. **Lock PRISMA 2020 counts in both prose ledger and proof kernel:** Record monotone `Identification -> Screening -> Eligibility -> Included` counts in `papers/<slug>/AUDIT_INTAKE.md` AND mirror them in `level L4_Sealed` `proofs/<slug>.mph` (`prisma identified=... screened=... eligible=... included=...` + `source <key> apa "..." (doi|id|url) "..."`).
-4. **Verify bibliography hygiene:** `0` unresolved `\cite`/`\citep`/`\citet`, `0` unused `.bib` keys (`CI-5`), `0` internal working-paper/archive tokens (`I29`), primary sources spanning classical foundations through **2026** (`I19`).
+4. **Verify bibliography hygiene:** Run `make bib-check` (`tests/bib_audit.py`); `0` unresolved `\cite`/`\citep`/`\citet`, `0` unused `.bib` keys (`CI-5`), `0` internal working-paper/archive tokens (`I29`), primary sources spanning classical foundations through **2026** (`I19`).
 
 ### S-3 — Zero-Waiver Multi-Plane Build & Proof Soundness
 *Paired with `CI-14`, `CI-15`, `CI-16`, [`morpheus/`](morpheus/), [`lattice/`](lattice/)*
@@ -89,32 +89,33 @@ Every row below traces to a real failure mode verified in [`NEGATIVES.md`](NEGAT
    - Regenerate [`SAFETY_LEDGER.md`](SAFETY_LEDGER.md) (`python3 -W error tests/unsafe_audit.py --write-md`) whenever file counts or safety surfaces change.
    - Update every affected SHA-256 inventory row in [`PROVENANCE.md`](PROVENANCE.md) (no duplicate rows!), append an audit-trail row, and add a `## [Unreleased]` entry in [`CHANGELOG.md`](CHANGELOG.md).
    - Update `tests/bot_health_rust/src/main.rs` pins only when changing bot trap counts or trap digests.
-4. **Validate locally with `0 findings` before `git push`:** Run `morpheus-safety-rust`, `--legion-matrix`, `morpheus-intake-bot --audit-all`, `morpheus-bot-health`, `content_integrity_audit.py` (`16/16`), and `morpheus-pr-bot --generate-body` / `--check-body` (`0 findings`). Delete temp body files after `gh pr create`.
+4. **Validate locally with `0 findings` before `git push`:** Run `make preflight` (which runs `morpheus-safety-rust`, `--legion-matrix`, `morpheus-intake-bot --audit-all`, `morpheus-bot-health`, `content_integrity_audit.py`, `bib_audit.py`, and `doc_drift_audit.py`) plus `morpheus-pr-bot --generate-body` / `--check-body` (`0 findings`). Delete temp body files after `gh pr create`.
 5. **Merge hygiene:** Watch every CI check until green, squash-merge with `--delete-branch`, then fast-forward `main` and confirm clean `git status`.
 
 ### S-7 — Atomic Immutable GitHub Release & Hexagon Lock
 *Closes `G12` · Paired with `AGENTS.md` Rule 11 & `NEG-E11`*
 1. **No manuscript edit -> NO release tag.** Keep tooling, docs, and safety updates under `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md).
 2. **Manuscript added or updated -> `--draft` first:** Never run `gh release create vX.Y.Z` without `--draft`. Create a `--draft` release on `main` and dispatch [`.github/workflows/release-assets.yml`](.github/workflows/release-assets.yml) (`-f tag=vX.Y.Z`), then verify `isDraft: false` and all `3N + 1` assets + `SHA256SUMS.txt`.
-3. **Emit copy-pasteable submission card:** Run `python3 -W error tests/build_hexagon_bundles.py --hexagon-packet <slug>` (`Hex 1.0`, Section `04` 4-host check, provenance statement, ZIP SHA-256), then lock `hexagon:YYMM.NNNNNvN` (+ optional Zenodo DOI) in a follow-up PR.
+3. **Emit copy-pasteable submission card:** Run `make hexagon-packet SLUG=<slug>` (`Hex 1.0`, Section `04` 4-host check, provenance statement, ZIP SHA-256), then lock `hexagon:YYMM.NNNNNvN` (+ optional Zenodo DOI) in a follow-up PR.
 
 ### S-8 — Documentation-vs-Code Truth Sync
 *Closes `G9`, `G10` · Prevents governance rot*
 1. **Never quote file/crate/paper counts from memory:** Read live counts from `SAFETY_LEDGER.md`, `data/zenodo/paper_dois.json`, `git ls-files`, and `content_integrity_audit.py` before updating docs.
-2. **Verify unlinked inline paths too:** Check inline backtick paths (e.g., `tests/ramanujan_bot_java/`, not `tests/ramanujan_java/`) because `CI-6` only checks `[label](path)` links.
+2. **Verify unlinked inline paths too:** Run `make doc-check` (`tests/doc_drift_audit.py`) because `CI-6` checks only `[label](path)` links, while `doc_drift_audit.py` catches unlinked inline typos (e.g., omitting `_bot_` in `ramanujan_bot_java`).
 3. **Keep external workspace skills aligned:** Whenever CI gates, CLI flags, or Hexagon rules change, reconcile the external workspace skill manifests (`morpheus-pr-ci-preflight`, `morpheus-paper-intake-hexagon`) against this repo-tracked `SKILLS.md`. Keep `morpheus-cosmos-lens` strictly outside git.
 
 ---
 
 ## 3. Live Snapshot & Enforcement Coverage Matrix
 
-Measured against `main` (`8ed497a`, `2026-12-20`):
+Measured against `main` (`80e5517` + QoL `bib_audit.py` / `doc_drift_audit.py`, `2026-12-20`):
 
 | Surface | Live Verified Value | Enforced In GitHub Actions? |
 | :--- | :--- | :---: |
-| Safety & Allowlist (`CI-16` + `LEGION`) | `31` Rust crates (`113` `.rs`), `28` Lean (`150` `.lean`), `36` C++20 (`28` zero-ptr + `8` quarantined), `16` pure Swift + `4` ABI, `3` Java 21, `42` maintained Python, `0` `.sh`, `15/15` traps, `12/12` vs. `0/12` `--legion-matrix` | **Yes** (`continuous-testing.yml`) |
+| Safety & Allowlist (`CI-16` + `LEGION`) | `31` Rust crates (`113` `.rs`), `28` Lean (`151` `.lean`), `36` C++20 (`28` zero-ptr + `8` quarantined), `16` pure Swift + `4` ABI, `3` Java 21, `44` maintained Python, `0` `.sh`, `15/15` traps, `12/12` vs. `0/12` `--legion-matrix` | **Yes** (`continuous-testing.yml`) |
 | Sovereign 9-Bot Fleet (`morpheus-bot-health`) | `9/9` engines / `6` languages, `131/131` traps, `10/10` `RC1`–`RC10`, `100%` 2-run determinism | **Yes** (`continuous-testing.yml`) |
-| Content Integrity (`CI-1`–`CI-16`) | `16/16` gates (`28` `MANIFEST.sha256`, `15` arXiv tarballs, `690` `PROVENANCE.md` SHA-256 rows, `13/13` frozen anchors) | **Yes** (`continuous-testing.yml`) |
+| Content Integrity (`CI-1`–`CI-16`) | `16/16` gates (`28` `MANIFEST.sha256`, `15` arXiv tarballs, `693` `PROVENANCE.md` SHA-256 rows, `13/13` frozen anchors) | **Yes** (`continuous-testing.yml`) |
+| Offline BibTeX & Doc-Drift Auditors | `bib_audit.py` (`1+10` controls, `15/15` `.bib`, `4` frozen waivers) · `doc_drift_audit.py` (`1+2` controls, `6` docs) | **Yes** (`continuous-testing.yml`) |
 | Formal Soundness (Gate `F8` + 3-Kernel) | `5/5` Mathlib4 Palomar packages, `Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap`, dual-language Python + Rust `F8` | **Yes** (`continuous-testing.yml`) |
 | `.mph` Proof Language (`morpheus/`) | `36/36` traps incl. `T31`–`T36` APA 7th & PRISMA 2020 at `level L4_Sealed` | **Yes** (`continuous-testing.yml`) |
 | PR Gatekeeper (`pr-gatekeeper.yml`) | `Track:`/`Model:`/`Scope-Guard:`/`Q1`–`Q5` + diff/header/allowlist preflight | **Yes** (`pr-gatekeeper.yml`) |
@@ -130,8 +131,8 @@ Measured against `main` (`8ed497a`, `2026-12-20`):
 | :---: | :---: | :--- | :--- |
 | **P1** | **G2** (`NEG-E31(1)`) | **Math-first source of truth (never trust prose):** Derive & formalize governing equations in Lean 4 / Rust / C++20 first, then emit worked-example numbers downstream (`math -> prose`, not `prose -> oracle`) | Upgraded `PC-III` (`GoverningAlgebra.lean`, `thm21`–`thm29`); prose never treated as authoritative input |
 | **P2** | **G3** (`NEG-E31(2)`) | Add a **raw-input IEEE-754 quantization trap** to invariance templates and correspondence checks | Separates exact `Q` error (`0`) from raw `float64` shift error (`O(|c| * eps)`) automatically |
-| **P3** | **G9** | Refresh [`tests/README.md`](tests/README.md) to live counts & add an automated **doc-drift gate** checking inline repo paths and key headline counts | `0` broken unlinked `tests/...` paths and exact `31`/`28`/`36`/`15` parity across root docs |
-| **P4** | **G5** (`NEG-E31(5)`) | Add an **offline `.bib` syntax/DOI-format/duplicate-title check** + PR checklist prompt requiring primary-source verification on any modified `.bib` | Rejects malformed DOIs, arXiv IDs, and mismatched years before review |
+| **P3** | **G9** | ~~Refresh `tests/README.md` & add doc-drift gate~~ **Done:** [`tests/README.md`](tests/README.md) synced & [`tests/doc_drift_audit.py`](tests/doc_drift_audit.py) wired in CI + `make doc-check` | `0` broken inline paths and exact live headline count parity across governance docs |
+| **P4** | **G5** (`NEG-E31(5)`) | ~~Add offline `.bib` syntax/DOI/eprint/duplicate check~~ **Done (offline):** [`tests/bib_audit.py`](tests/bib_audit.py) wired in CI + `make bib-check` (`4` frozen waivers; manual primary-source check remains mandatory) | Rejects malformed DOIs, arXiv IDs, year inversions, dupes, and placeholders before review |
 | **P5** | **G8** | Standardize a typed **`--json` verdict contract (`morpheus.verdict.v1`)** across all 9 Sovereign Bots in [`tests/bot_health_rust/src/main.rs`](tests/bot_health_rust/src/main.rs) | Eliminates stdout substring scraping (`xor=0x...`) across all 6 languages |
 | **P6** | **G1 / G11** | Graduate the `5` remaining backlog papers (`PC-III`–`PC-VII`) into `I27`–`I29` APA/PRISMA `Hex 1.0` monographs & retire the `9` legacy format waivers | `15/15` Hexagon-ready papers, `0` legacy format waivers |
 
