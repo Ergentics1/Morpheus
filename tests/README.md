@@ -20,7 +20,7 @@ python3 -W error tests/content_integrity_audit.py
 
 | Gate | Scope |
 | :--- | :--- |
-| **CI-1** | All `28/28` Data Model `MANIFEST.sha256` files verified from repo root (`30` JSON entries, uniform repo-root-relative paths) |
+| **CI-1** | All `29/29` Data Model `MANIFEST.sha256` files verified from repo root (`31` JSON entries, uniform repo-root-relative paths) |
 | **CI-2** | Every `Current SHA-256` inventory row in [`PROVENANCE.md`](../PROVENANCE.md) verified against disk (`0` stale hashes) |
 | **CI-3** | All `15/15` canonical arXiv tarballs (`104` members) checked for strictly neutral `0/0` ownership headers and byte-for-byte parity vs. `paper/` |
 | **CI-4** | All tracked `.png` (`7`) and `.pdf` (`80`) assets scanned for PNG text metadata chunks and local filesystem path leaks |
@@ -39,8 +39,8 @@ python3 -W error tests/content_integrity_audit.py
 
 ## Offline BibTeX & Doc-Drift Auditors (`bib_audit.py`, `doc_drift_audit.py`)
 
-- **[`bib_audit.py`](bib_audit.py)** (Apache-2.0, zero external deps): Brace-aware BibTeX structural, identifier, and duplicate-entry validator (`1` clean + `10` negative controls: duplicate keys, URL-prefixed/malformed/duplicate DOIs, malformed arXiv `eprint`, `year < eprint` inversion, duplicate normalized titles, missing required venue fields, placeholders, unbalanced braces). Holds strictly non-expanding read-only waivers for `4` existing baseline entries (`paper/references.bib` `pari`/`poitou77`, `PC-II` `ergentics2026pc`, `Paper #16` `ramanujan1997hcn2` reprint). Does **not** replace primary-source author/page/venue verification (`NEG-E31(5)`).
-- **[`doc_drift_audit.py`](doc_drift_audit.py)** (Apache-2.0, zero external deps): Complements `CI-6` by checking inline backtick repo paths across `AGENTS.md`, `GEMINI.md`, `MORPHEUS.md`, `LEGION.md`, `SKILLS.md`, and `tests/README.md`, plus live headline counts against `git ls-files`, `CANONICAL_PAPERS`, `data/zenodo/paper_dois.json`, and `NEGATIVES.md` (`1` clean + `2` negative controls).
+- **[`bib_audit.py`](bib_audit.py)** (Apache-2.0, zero external deps): Brace-aware BibTeX structural, identifier, canonical-source, and duplicate-entry validator (`1` clean + `13` negative controls: duplicate keys, URL-prefixed/malformed/duplicate DOIs, malformed arXiv `eprint`, `year < eprint` inversion, duplicate normalized titles, missing required venue fields, placeholders, unbalanced braces, legacy key aliases, and missing/mismatched canonical DOIs against [`data/citations/canonical_primary_sources.json`](../data/citations/canonical_primary_sources.json)). Holds strictly non-expanding read-only waivers for immutable/published baseline entries (Rules 5 & 11). Does **not** replace primary-source author/page/venue verification (`NEG-E31(5)`).
+- **[`doc_drift_audit.py`](doc_drift_audit.py)** (Apache-2.0, zero external deps): Complements `CI-6` by checking inline backtick repo paths across `AGENTS.md`, `GEMINI.md`, `MORPHEUS.md`, `LEGION.md`, `SKILLS.md`, and `tests/README.md`, live headline counts against `git ls-files`, `CANONICAL_PAPERS`, `data/zenodo/paper_dois.json`, and `NEGATIVES.md`, plus `data/citations/canonical_primary_sources.json` integrity and lexical consistency across governance docs and `README.md` (unversioned `PALOMAR-*` display IDs, deprecated `ammkrn/nanoda` URLs, and non-canonical spellings; `1` clean + `7` negative controls).
 
 ## Hexagon Preprint Bundle Builder ([`build_hexagon_bundles.py`](build_hexagon_bundles.py))
 

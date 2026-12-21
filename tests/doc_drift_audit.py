@@ -34,6 +34,17 @@ DOC_FILES: Tuple[str, ...] = (
     "tests/README.md",
 )
 
+LEXICAL_DOC_FILES: Tuple[str, ...] = DOC_FILES + ("README.md",)
+
+CANONICAL_SOURCES_PATH = ROOT / "data" / "citations" / "canonical_primary_sources.json"
+UNVERSIONED_PALOMAR_LINK_RX = re.compile(r"\[`?(PALOMAR-\d{4}-\d{2}-\d{2}-\d{6})`?\]\(")
+DEPRECATED_URL_RX = re.compile(r"https://github\.com/ammkrn/nanoda(?![A-Za-z0-9_.-])")
+DEPRECATED_SPELLING_RULES: Tuple[Tuple[str, re.Pattern[str], str], ...] = (
+    ("NanoDa", re.compile(r"\bNanoDa\b"), "use `nanoda` (library/checker) or `nanoda_bin` (executable)"),
+    ("Lean Comparator", re.compile(r"\bLean Comparator\b"), "use `lake comparator` (merged into Lean 4 v4.35.0)"),
+    ("APA~7", re.compile(r"APA~7"), "use `APA 7th`"),
+)
+
 PATH_PREFIXES: Tuple[str, ...] = (
     ".github/",
     "cleanroom/",
@@ -133,10 +144,59 @@ def check_doc_counts(rel: str, text: str, live: Dict[str, int]) -> List[str]:
     return findings
 
 
+def check_canonical_sources_registry(
+    registry_path: pathlib.Path = CANONICAL_SOURCES_PATH,
+) -> List[str]:
+    """Validate structural integrity of data/citations/canonical_primary_sources.json."""
+    findings: List[str] = []
+    if not registry_path.is_file():
+        return [f"missing canonical primary-source registry: {registry_path.name}"]
+    data = json.loads(registry_path.read_text(encoding="utf-8"))
+    sources = data.get("sources", [])
+    if len(sources) < 4:
+        findings.append(f"canonical_primary_sources.json: expected >= 4 sources, got {len(sources)}")
+    seen_keys: set[str] = set()
+    seen_aliases: set[str] = set()
+    for src in sources:
+        key = str(src.get("key", "")).strip()
+        if not key:
+            findings.append("canonical_primary_sources.json: empty source key")
+            continue
+        lk = key.lower()
+        if lk in seen_keys:
+            findings.append(f"canonical_primary_sources.json: duplicate key '{key}'")
+        seen_keys.add(lk)
+        if not src.get("doi") and not src.get("url"):
+            findings.append(f"canonical_primary_sources.json: '{key}' missing both doi and url")
+        url = src.get("url")
+        if url and DEPRECATED_URL_RX.search(str(url)):
+            findings.append(f"canonical_primary_sources.json: '{key}' uses deprecated url '{url}'")
+        for alias in src.get("legacy_aliases", []):
+            al = str(alias).strip().lower()
+            if al in seen_keys or al in seen_aliases:
+                findings.append(f"canonical_primary_sources.json: colliding legacy alias '{alias}'")
+            seen_aliases.add(al)
+    return findings
+
+
+def check_doc_lexical_consistency(rel: str, text: str) -> List[str]:
+    """Catch unversioned Palomar display citations, deprecated URLs, and spelling drift."""
+    findings: List[str] = []
+    for m in UNVERSIONED_PALOMAR_LINK_RX.finditer(text):
+        findings.append(f"{rel}: unversioned Palomar display citation `{m.group(1)}` (append `v<N>`)")
+    for m in DEPRECATED_URL_RX.finditer(text):
+        findings.append(f"{rel}: deprecated repository URL `{m.group(0)}` (use `ammkrn/nanoda_lib`)")
+    for label, rx, hint in DEPRECATED_SPELLING_RULES:
+        if rx.search(text):
+            findings.append(f"{rel}: non-canonical spelling `{label}` ({hint})")
+    return findings
+
+
 def audit_all_docs() -> Tuple[bool, str]:
     live = collect_live_counts()
     findings: List[str] = []
     checked_paths = 0
+    findings.extend(check_canonical_sources_registry())
     for rel in DOC_FILES:
         path = ROOT / rel
         if not path.exists():
@@ -147,13 +207,18 @@ def audit_all_docs() -> Tuple[bool, str]:
         findings.extend(check_doc_inline_paths(rel, text, ROOT))
         if rel in ("SKILLS.md", "tests/README.md"):
             findings.extend(check_doc_counts(rel, text, live))
+    for rel in LEXICAL_DOC_FILES:
+        path = ROOT / rel
+        if path.exists():
+            findings.extend(check_doc_lexical_consistency(rel, path.read_text(encoding="utf-8")))
     if findings:
         return False, "; ".join(findings[:8]) + (
             f" (+{len(findings) - 8} more)" if len(findings) > 8 else ""
         )
     return (
         True,
-        f"{len(DOC_FILES)} governance docs clean ({checked_paths} inline paths, "
+        f"{len(DOC_FILES)} governance docs + README.md clean ({checked_paths} inline paths, "
+        f"canonical sources + lexical rules OK, "
         f"live={live['rust_crates']}c/{live['lean_projects']}L/{live['manifests']}m/"
         f"{live['neg_ids']}neg/{live['hexagon_locked']}/{live['papers']}hex/{live['sh_files']}sh)",
     )
@@ -169,8 +234,16 @@ def run_self_test() -> Tuple[bool, str]:
         "hexagon_locked": 10,
         "neg_ids": 116,
     }
-    clean = "Uses `tests/README.md` with `31` Rust crates, `28` Lean projects, and `0` `.sh` files.\n"
-    if check_doc_inline_paths("t.md", clean, ROOT) or check_doc_counts("t.md", clean, fake_live):
+    clean = (
+        "Uses `tests/README.md` with `31` Rust crates, `28` Lean projects, and `0` `.sh` files. "
+        "Cites [`PALOMAR-2026-12-03-000102 v1`](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-03-000102&version=1), "
+        "`nanoda` (`https://github.com/ammkrn/nanoda_lib`), `lake comparator`, and APA 7th.\n"
+    )
+    if (
+        check_doc_inline_paths("t.md", clean, ROOT)
+        or check_doc_counts("t.md", clean, fake_live)
+        or check_doc_lexical_consistency("t.md", clean)
+    ):
         return False, "clean control failed"
 
     bad_path = "See `tests/ramanujan_java/` for legacy notes.\n"
@@ -182,7 +255,15 @@ def run_self_test() -> Tuple[bool, str]:
     if len(c_errs) != 2:
         return False, f"expected 2 stale count catches, got {c_errs}"
 
-    return True, "1+2 doc-drift controls OK"
+    bad_lex = (
+        "See [`PALOMAR-2026-12-03-000102`](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-03-000102&version=1), "
+        "NanoDa at https://github.com/ammkrn/nanoda, Lean Comparator, and APA~7.\n"
+    )
+    l_errs = check_doc_lexical_consistency("t.md", bad_lex)
+    if len(l_errs) != 5:
+        return False, f"expected 5 lexical drift catches, got {l_errs}"
+
+    return True, "1+7 doc-drift & lexical controls OK"
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

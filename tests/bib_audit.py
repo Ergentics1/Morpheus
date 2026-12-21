@@ -13,6 +13,7 @@ submission. Does not replace primary-source author/page/venue verification (NEG-
 from __future__ import annotations
 
 import argparse
+import json
 import pathlib
 import re
 import sys
@@ -23,6 +24,8 @@ if str(TESTS_DIR) not in sys.path:
     sys.path.insert(0, str(TESTS_DIR))
 
 from content_integrity_audit import CANONICAL_PAPERS, ROOT  # noqa: E402
+
+CANONICAL_SOURCES_PATH = ROOT / "data" / "citations" / "canonical_primary_sources.json"
 
 SKIP_TYPES: Set[str] = {"comment", "preamble", "string"}
 DOI_RX = re.compile(r"^10\.\d{4,9}/\S+$")
@@ -41,10 +44,48 @@ FROZEN_BIB_WAIVERS: Dict[str, Set[str]] = {
     "papers/triadic_wreath_nauru/paper/references.bib": {
         "papers/triadic_wreath_nauru/paper/references.bib: ergentics2026pc: @article missing journal",
     },
+    "papers/triadic_3adic_frontier/paper/references.bib": {
+        "papers/triadic_3adic_frontier/paper/references.bib: mouraullrich2021: legacy alias for canonical key 'demoura2021lean4'",
+        "papers/triadic_3adic_frontier/paper/references.bib: mouraullrich2021: missing canonical doi '10.1007/978-3-030-79876-5_37'",
+    },
+    "papers/arithmetic_frontiers_closure/paper/references.bib": {
+        "papers/arithmetic_frontiers_closure/paper/references.bib: mouraullrich2021: legacy alias for canonical key 'demoura2021lean4'",
+    },
+    "papers/realquad_x02116_deg8/paper/references.bib": {
+        "papers/realquad_x02116_deg8/paper/references.bib: mouraullrich2021: legacy alias for canonical key 'demoura2021lean4'",
+        "papers/realquad_x02116_deg8/paper/references.bib: mouraullrich2021: missing canonical doi '10.1007/978-3-030-79876-5_37'",
+    },
+    "papers/euler_mascheroni_frontier/paper/references.bib": {
+        "papers/euler_mascheroni_frontier/paper/references.bib: moura2021: legacy alias for canonical key 'demoura2021lean4'",
+        "papers/euler_mascheroni_frontier/paper/references.bib: moura2021: missing canonical doi '10.1007/978-3-030-79876-5_37'",
+    },
     "papers/ramanujan_music_in_numbers/paper/references.bib": {
         "papers/ramanujan_music_in_numbers/paper/references.bib: ramanujan1997hcn2: duplicate title (matches ramanujan1915hcn)",
     },
+    "papers/horizon_dynamics_meta_analysis/paper/references.bib": {
+        "papers/horizon_dynamics_meta_analysis/paper/references.bib: page2021: missing canonical doi '10.1136/bmj.n71'",
+    },
 }
+
+
+def load_canonical_source_maps(
+    registry_path: pathlib.Path = CANONICAL_SOURCES_PATH,
+) -> Tuple[Dict[str, str], Dict[str, str]]:
+    """Return (alias_lower -> canonical_key, canonical_or_alias_lower -> expected_doi)."""
+    data = json.loads(registry_path.read_text(encoding="utf-8"))
+    alias_to_canon: Dict[str, str] = {}
+    key_to_doi: Dict[str, str] = {}
+    for src in data.get("sources", []):
+        canon = str(src["key"]).strip()
+        doi = src.get("doi")
+        if doi:
+            key_to_doi[canon.lower()] = str(doi).strip()
+        for alias in src.get("legacy_aliases", []):
+            al = str(alias).strip().lower()
+            alias_to_canon[al] = canon
+            if doi:
+                key_to_doi[al] = str(doi).strip()
+    return alias_to_canon, key_to_doi
 
 
 def _strip_bib_comments(src: str) -> str:
@@ -225,8 +266,15 @@ def _check_required_fields(etype: str, key: str, fields: Dict[str, str]) -> List
     return errs
 
 
-def audit_bib_text(src: str, label: str = "<bib>") -> Tuple[int, List[str]]:
+def audit_bib_text(
+    src: str,
+    label: str = "<bib>",
+    alias_to_canon: Optional[Dict[str, str]] = None,
+    key_to_doi: Optional[Dict[str, str]] = None,
+) -> Tuple[int, List[str]]:
     """Return (entry_count, findings) for a BibTeX source string."""
+    if alias_to_canon is None or key_to_doi is None:
+        alias_to_canon, key_to_doi = load_canonical_source_maps()
     entries, findings = parse_bib(src)
     seen_keys: Dict[str, str] = {}
     seen_dois: Dict[str, str] = {}
@@ -237,6 +285,9 @@ def audit_bib_text(src: str, label: str = "<bib>") -> Tuple[int, List[str]]:
         if lk in seen_keys:
             findings.append(f"{key}: duplicate citation key (matches {seen_keys[lk]})")
         seen_keys[lk] = key
+
+        if lk in alias_to_canon:
+            findings.append(f"{key}: legacy alias for canonical key '{alias_to_canon[lk]}'")
 
         findings.extend(_check_required_fields(etype, key, fields))
 
@@ -266,6 +317,13 @@ def audit_bib_text(src: str, label: str = "<bib>") -> Tuple[int, List[str]]:
                 if ld in seen_dois:
                     findings.append(f"{key}: duplicate doi '{doi_val}' (matches {seen_dois[ld]})")
                 seen_dois[ld] = key
+                exp_doi = key_to_doi.get(lk)
+                if exp_doi and ld != exp_doi.lower():
+                    findings.append(
+                        f"{key}: canonical doi mismatch '{doi_val}' (expected '{exp_doi}')"
+                    )
+        elif lk in key_to_doi:
+            findings.append(f"{key}: missing canonical doi '{key_to_doi[lk]}'")
 
         eprint = fields.get("eprint", "").strip()
         arch = fields.get("archiveprefix", "").strip().lower()
@@ -399,6 +457,26 @@ def run_self_test() -> Tuple[bool, str]:
             "@article{k1, author={A}, title={Alpha Beta, journal={J}, year={2024}\n",
             "unbalanced",
         ),
+        (
+            "legacy_alias",
+            "@inproceedings{mouraullrich2021, author={de Moura, Leonardo and Ullrich, Sebastian}, "
+            "title={The Lean 4 Theorem Prover and Programming Language}, booktitle={CADE 28}, "
+            "year={2021}, doi={10.1007/978-3-030-79876-5_37}}\n",
+            "legacy alias for canonical key 'demoura2021lean4'",
+        ),
+        (
+            "missing_canonical_doi",
+            "@article{page2021, author={Page, Matthew J.}, title={The PRISMA 2020 statement}, "
+            "journal={BMJ}, year={2021}}\n",
+            "missing canonical doi '10.1136/bmj.n71'",
+        ),
+        (
+            "mismatched_canonical_doi",
+            "@inproceedings{mathlib2020, author={{The mathlib Community}}, "
+            "title={The Lean Mathematical Library}, booktitle={CPP 2020}, "
+            "year={2020}, doi={10.1145/0000000.0000000}}\n",
+            "canonical doi mismatch",
+        ),
     ]
     for name, src, needle in neg_cases:
         _c, errs = audit_bib_text(src, name)
@@ -411,7 +489,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Offline BibTeX structural & identifier auditor.")
     parser.add_argument("--file", type=pathlib.Path, help="Audit a single .bib file.")
     parser.add_argument("--check-all", action="store_true", help="Audit all canonical paper .bib files.")
-    parser.add_argument("--self-test", action="store_true", help="Run 1 positive + 10 negative controls.")
+    parser.add_argument("--self-test", action="store_true", help="Run 1 positive + 13 negative controls.")
     args = parser.parse_args(argv)
 
     if not (args.file or args.check_all or args.self_test):
