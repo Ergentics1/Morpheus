@@ -38,6 +38,8 @@ jobs:
           python3 -W error tests/unsafe_audit.py --self-test
           python3 -W error tests/new_paper_scaffold.py --self-test
           python3 -W error tests/cve_watchdog.py --self-test
+          python3 -W error tests/bib_audit.py --self-test --check-all
+          python3 -W error tests/doc_drift_audit.py --self-test
 
   python-verifiers:
     name: Pure-Python Verifiers (134 Gates)
