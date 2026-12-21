@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "title": "Morpheus Canonical Primary-Source Citation & Terminology Registry",
   "license": "CC-BY-4.0",
   "verified_date": "2026-12-21",
@@ -32,13 +32,17 @@
     {
       "id": "lake_comparator_name",
       "canonical": "lake comparator",
-      "deprecated_forms": ["Lean Comparator"],
+      "deprecated_forms": [
+        "Lean Comparator"
+      ],
       "note": "Standalone leanprover/comparator was archived 2026-10-20 and merged into Lean 4 core as of v4.35.0 (2026-10-12) as `lake comparator` and `lake check`."
     },
     {
       "id": "nanoda_name",
       "canonical": "nanoda",
-      "deprecated_forms": ["NanoDa"],
+      "deprecated_forms": [
+        "NanoDa"
+      ],
       "note": "Checker/library name is `nanoda` (`ammkrn/nanoda_lib`, replacing deprecated `ammkrn/nanoda`); executable binary name is `nanoda_bin`. Advisory check on Palomar Registry entries."
     },
     {
@@ -62,7 +66,9 @@
     {
       "id": "apa_7th_name",
       "canonical": "APA 7th",
-      "deprecated_forms": ["APA~7"],
+      "deprecated_forms": [
+        "APA~7"
+      ],
       "note": "Publication Manual of the American Psychological Association, 7th edition (2020), DOI 10.1037/0000165-000."
     },
     {
@@ -88,7 +94,11 @@
       "legacy_aliases": [],
       "doi": "10.1037/0000165-000",
       "url": null,
-      "isbn": ["978-1-4338-3215-4", "978-1-4338-3216-1", "978-1-4338-3217-8"],
+      "isbn": [
+        "978-1-4338-3215-4",
+        "978-1-4338-3216-1",
+        "978-1-4338-3217-8"
+      ],
       "year": 2020,
       "author": "American Psychological Association",
       "title": "Publication Manual of the American Psychological Association (7th ed.)",
@@ -96,7 +106,11 @@
       "license": null,
       "verified_via": "fachportal-paedagogik.de catalog record + APA DOI 10.1037/0000165-000",
       "note": "APA 7th citation, table note, and scholarly presentation standard.",
-      "bib": "@book{apa2020,\n  author    = {{American Psychological Association}},\n  title     = {Publication Manual of the {American Psychological Association}},\n  edition   = {7th},\n  publisher = {American Psychological Association},\n  address   = {Washington, DC},\n  pages     = {xxii + 427},\n  year      = {2020},\n  isbn      = {978-1-4338-3215-4},\n  doi       = {10.1037/0000165-000}\n}\n"
+      "bib": "@book{apa2020,\n  author    = {{American Psychological Association}},\n  title     = {Publication Manual of the {American Psychological Association}},\n  edition   = {7th},\n  publisher = {American Psychological Association},\n  address   = {Washington, DC},\n  pages     = {xxii + 427},\n  year      = {2020},\n  isbn      = {978-1-4338-3215-4},\n  doi       = {10.1037/0000165-000}\n}\n",
+      "adoption_status": "template_default",
+      "cite_when": "Cite when a manuscript uses APA 7th author-year style and table notes.",
+      "palomar_role": "Not required by Palomar.",
+      "morpheus_alternative": "None (scholarly style manual)."
     },
     {
       "key": "page2021",
@@ -113,7 +127,11 @@
       "license": null,
       "verified_via": "bmj.com (published 29 March 2021), DOI 10.1136/bmj.n71",
       "note": "PRISMA 2020 27-item checklist and 4-stage flow diagram statement.",
-      "bib": "@article{page2021,\n  author  = {Page, Matthew J. and McKenzie, Joanne E. and Bossuyt, Patrick M. and Boutron, Isabelle and Hoffmann, Tammy C. and Mulrow, Cynthia D. and Shamseer, Larissa and Tetzlaff, Jennifer M. and Akl, Elie A. and Brennan, Sue E. and Chou, Roger and Glanville, Julie and Grimshaw, Jeremy M. and Hr{\\'o}bjartsson, Asbj{\\o}rn and Lalu, Manoj M. and Li, Tianjing and Loder, Elizabeth W. and Mayo-Wilson, Evan and McDonald, Steve and McGuinness, Luke A. and Stewart, Lesley A. and Thomas, James and Tricco, Andrea C. and Welch, Vivian A. and Whiting, Penny and Moher, David},\n  title   = {The {PRISMA} 2020 statement: An updated guideline for reporting systematic reviews},\n  journal = {BMJ},\n  volume  = {372},\n  pages   = {n71},\n  year    = {2021},\n  doi     = {10.1136/bmj.n71}\n}\n"
+      "bib": "@article{page2021,\n  author  = {Page, Matthew J. and McKenzie, Joanne E. and Bossuyt, Patrick M. and Boutron, Isabelle and Hoffmann, Tammy C. and Mulrow, Cynthia D. and Shamseer, Larissa and Tetzlaff, Jennifer M. and Akl, Elie A. and Brennan, Sue E. and Chou, Roger and Glanville, Julie and Grimshaw, Jeremy M. and Hr{\\'o}bjartsson, Asbj{\\o}rn and Lalu, Manoj M. and Li, Tianjing and Loder, Elizabeth W. and Mayo-Wilson, Evan and McDonald, Steve and McGuinness, Luke A. and Stewart, Lesley A. and Thomas, James and Tricco, Andrea C. and Welch, Vivian A. and Whiting, Penny and Moher, David},\n  title   = {The {PRISMA} 2020 statement: An updated guideline for reporting systematic reviews},\n  journal = {BMJ},\n  volume  = {372},\n  pages   = {n71},\n  year    = {2021},\n  doi     = {10.1136/bmj.n71}\n}\n",
+      "adoption_status": "template_default_when_prisma",
+      "cite_when": "Cite when a workspace declares a PRISMA 2020 systematic literature flow.",
+      "palomar_role": "Not required by Palomar.",
+      "morpheus_alternative": "None (reporting guideline)."
     },
     {
       "key": "page2021ee",
@@ -130,7 +148,11 @@
       "license": null,
       "verified_via": "bmj.com (published 29 March 2021), DOI 10.1136/bmj.n160",
       "note": "PRISMA 2020 explanation, elaboration, and reporting exemplars.",
-      "bib": "@article{page2021ee,\n  author  = {Page, Matthew J. and Moher, David and Bossuyt, Patrick M. and Boutron, Isabelle and Hoffmann, Tammy C. and Mulrow, Cynthia D. and Shamseer, Larissa and Tetzlaff, Jennifer M. and Akl, Elie A. and Brennan, Sue E. and Chou, Roger and Glanville, Julie and Grimshaw, Jeremy M. and Hr{\\'o}bjartsson, Asbj{\\o}rn and Lalu, Manoj M. and Li, Tianjing and Loder, Elizabeth W. and Mayo-Wilson, Evan and McDonald, Steve and McGuinness, Luke A. and Stewart, Lesley A. and Thomas, James and Tricco, Andrea C. and Welch, Vivian A. and Whiting, Penny and McKenzie, Joanne E.},\n  title   = {{PRISMA} 2020 explanation and elaboration: Updated guidance and exemplars for reporting systematic reviews},\n  journal = {BMJ},\n  volume  = {372},\n  pages   = {n160},\n  year    = {2021},\n  doi     = {10.1136/bmj.n160}\n}\n"
+      "bib": "@article{page2021ee,\n  author  = {Page, Matthew J. and Moher, David and Bossuyt, Patrick M. and Boutron, Isabelle and Hoffmann, Tammy C. and Mulrow, Cynthia D. and Shamseer, Larissa and Tetzlaff, Jennifer M. and Akl, Elie A. and Brennan, Sue E. and Chou, Roger and Glanville, Julie and Grimshaw, Jeremy M. and Hr{\\'o}bjartsson, Asbj{\\o}rn and Lalu, Manoj M. and Li, Tianjing and Loder, Elizabeth W. and Mayo-Wilson, Evan and McDonald, Steve and McGuinness, Luke A. and Stewart, Lesley A. and Thomas, James and Tricco, Andrea C. and Welch, Vivian A. and Whiting, Penny and McKenzie, Joanne E.},\n  title   = {{PRISMA} 2020 explanation and elaboration: Updated guidance and exemplars for reporting systematic reviews},\n  journal = {BMJ},\n  volume  = {372},\n  pages   = {n160},\n  year    = {2021},\n  doi     = {10.1136/bmj.n160}\n}\n",
+      "adoption_status": "template_default_when_prisma",
+      "cite_when": "Cite when referencing PRISMA 2020 explanation, elaboration, or exemplars.",
+      "palomar_role": "Not required by Palomar.",
+      "morpheus_alternative": "None (reporting guideline)."
     },
     {
       "key": "mathlib2020",
@@ -147,16 +169,25 @@
       "license": null,
       "verified_via": "leanprover-community.github.io/papers/mathlib-paper.pdf + LIPIcs.ITP.2022.4 bibliography",
       "note": "Collective pseudonym 'The mathlib Community' (73 contributors) preserved verbatim in lowercase.",
-      "bib": "@inproceedings{mathlib2020,\n  author    = {{The mathlib Community}},\n  title     = {The {Lean} Mathematical Library},\n  booktitle = {Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)},\n  pages     = {367--381},\n  publisher = {ACM},\n  year      = {2020},\n  doi       = {10.1145/3372885.3373824}\n}\n"
+      "bib": "@inproceedings{mathlib2020,\n  author    = {{The mathlib Community}},\n  title     = {The {Lean} Mathematical Library},\n  booktitle = {Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)},\n  pages     = {367--381},\n  publisher = {ACM},\n  year      = {2020},\n  doi       = {10.1145/3372885.3373824}\n}\n",
+      "adoption_status": "conditional_optional",
+      "cite_when": "Cite only when the paper imports Mathlib / Mathlib4.",
+      "palomar_role": "Context citation when Challenge/Solution imports Mathlib.",
+      "morpheus_alternative": "Zero-Mathlib Pure Lean 4.36.0 (`lean/`) or Morpheus `.mph` (`morpheus/`)."
     },
     {
       "key": "demoura2021lean4",
       "tier": "formal_verification",
       "entry_type": "inproceedings",
-      "legacy_aliases": ["mouraullrich2021", "moura2021"],
+      "legacy_aliases": [
+        "mouraullrich2021",
+        "moura2021"
+      ],
       "doi": "10.1007/978-3-030-79876-5_37",
       "url": null,
-      "isbn": ["978-3-030-79876-5"],
+      "isbn": [
+        "978-3-030-79876-5"
+      ],
       "year": 2021,
       "author": "de Moura, L., & Ullrich, S.",
       "title": "The Lean 4 Theorem Prover and Programming Language",
@@ -164,7 +195,11 @@
       "license": null,
       "verified_via": "KITopen (1000142109) + DOI 10.1007/978-3-030-79876-5_37",
       "note": "Canonical BibTeX key unifying legacy aliases mouraullrich2021 (PC-III/IV/V) and moura2021 (Paper #14).",
-      "bib": "@inproceedings{demoura2021lean4,\n  author    = {de Moura, Leonardo and Ullrich, Sebastian},\n  title     = {The {Lean} 4 Theorem Prover and Programming Language},\n  booktitle = {Automated Deduction -- CADE 28},\n  series    = {Lecture Notes in Computer Science},\n  volume    = {12699},\n  pages     = {625--635},\n  publisher = {Springer},\n  year      = {2021},\n  isbn      = {978-3-030-79876-5},\n  doi       = {10.1007/978-3-030-79876-5_37}\n}\n"
+      "bib": "@inproceedings{demoura2021lean4,\n  author    = {de Moura, Leonardo and Ullrich, Sebastian},\n  title     = {The {Lean} 4 Theorem Prover and Programming Language},\n  booktitle = {Automated Deduction -- CADE 28},\n  series    = {Lecture Notes in Computer Science},\n  volume    = {12699},\n  pages     = {625--635},\n  publisher = {Springer},\n  year      = {2021},\n  isbn      = {978-3-030-79876-5},\n  doi       = {10.1007/978-3-030-79876-5_37}\n}\n",
+      "adoption_status": "conditional_optional",
+      "cite_when": "Cite only when the paper includes Lean 4 proofs (pure or Mathlib4).",
+      "palomar_role": "Standard citation for Lean 4 formalizations.",
+      "morpheus_alternative": "Morpheus `.mph` (`morpheus/`), Rust, C++20, Swift 6.4, Java 21."
     },
     {
       "key": "carneiro2019",
@@ -181,7 +216,11 @@
       "license": null,
       "verified_via": "DROPS LIPIcs.TYPES.2025.2 bibliography item 7 + leanprover/con-leche README",
       "note": "Foundational set-theoretic consistency model for Lean's type theory.",
-      "bib": "@mastersthesis{carneiro2019,\n  author = {Carneiro, Mario},\n  title  = {The Type Theory of {Lean}},\n  school = {Carnegie Mellon University},\n  year   = {2019},\n  url    = {https://github.com/digama0/lean-type-theory/releases/tag/v1.0}\n}\n"
+      "bib": "@mastersthesis{carneiro2019,\n  author = {Carneiro, Mario},\n  title  = {The Type Theory of {Lean}},\n  school = {Carnegie Mellon University},\n  year   = {2019},\n  url    = {https://github.com/digama0/lean-type-theory/releases/tag/v1.0}\n}\n",
+      "adoption_status": "conditional_optional",
+      "cite_when": "Cite only when discussing Lean type-theory consistency or con-leche modeling.",
+      "palomar_role": "Background only.",
+      "morpheus_alternative": "None (primary type-theory reference)."
     },
     {
       "key": "carneiro2026lean4lean",
@@ -190,7 +229,9 @@
       "legacy_aliases": [],
       "doi": "10.4230/LIPIcs.TYPES.2025.2",
       "url": "https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.TYPES.2025.2",
-      "isbn": ["978-3-95977-441-3"],
+      "isbn": [
+        "978-3-95977-441-3"
+      ],
       "year": 2026,
       "author": "Carneiro, M.",
       "title": "Lean4Lean: Verifying a Typechecker for Lean, in Lean",
@@ -198,7 +239,11 @@
       "license": "Apache-2.0",
       "verified_via": "drops.dagstuhl.de/entities/document/10.4230/LIPIcs.TYPES.2025.2 (published 2026-07-30) + github.com/digama0/lean4lean",
       "note": "Full preprint arXiv:2403.14064. Derived directly from Lean's C++ kernel; upstream README explicitly notes it is 'not really an independent implementation'.",
-      "bib": "@inproceedings{carneiro2026lean4lean,\n  author    = {Carneiro, Mario},\n  title     = {{Lean4Lean: Verifying a Typechecker for Lean, in Lean}},\n  booktitle = {31st International Conference on Types for Proofs and Programs (TYPES 2025)},\n  editor    = {Nordvall Forsberg, Fredrik and McKinna, James},\n  series    = {Leibniz International Proceedings in Informatics (LIPIcs)},\n  volume    = {384},\n  pages     = {2:1--2:23},\n  publisher = {Schloss Dagstuhl -- Leibniz-Zentrum f{\\\"u}r Informatik},\n  address   = {Dagstuhl, Germany},\n  year      = {2026},\n  isbn      = {978-3-95977-441-3},\n  issn      = {1868-8969},\n  doi       = {10.4230/LIPIcs.TYPES.2025.2},\n  url       = {https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.TYPES.2025.2}\n}\n"
+      "bib": "@inproceedings{carneiro2026lean4lean,\n  author    = {Carneiro, Mario},\n  title     = {{Lean4Lean: Verifying a Typechecker for Lean, in Lean}},\n  booktitle = {31st International Conference on Types for Proofs and Programs (TYPES 2025)},\n  editor    = {Nordvall Forsberg, Fredrik and McKinna, James},\n  series    = {Leibniz International Proceedings in Informatics (LIPIcs)},\n  volume    = {384},\n  pages     = {2:1--2:23},\n  publisher = {Schloss Dagstuhl -- Leibniz-Zentrum f{\\\"u}r Informatik},\n  address   = {Dagstuhl, Germany},\n  year      = {2026},\n  isbn      = {978-3-95977-441-3},\n  issn      = {1868-8969},\n  doi       = {10.4230/LIPIcs.TYPES.2025.2},\n  url       = {https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.TYPES.2025.2}\n}\n",
+      "adoption_status": "conditional_optional",
+      "cite_when": "Cite only when running or reporting `lean4lean` (disclose non-independence from C++ kernel).",
+      "palomar_role": "Optional extra checker (`--paranoid`).",
+      "morpheus_alternative": "Lean kernel replay + independent kernels (`con-ron`, `nanoda`)."
     },
     {
       "key": "palomar2026",
@@ -215,7 +260,11 @@
       "license": null,
       "verified_via": "palomar-registry.org/statement + palomar-registry.org/about + palomar-registry.org/how-to-submit",
       "note": "Cite individual entries with explicit version suffix (PALOMAR-YYYY-MM-DD-NNNNNN v<N>). Not human peer review or a novelty certificate.",
-      "bib": "@misc{palomar2026,\n  author       = {Avigad, Jeremy and Ballard, Matthew and de Dios, Jaume and Guillen, Nestor and Kra, Bryna and Morrison, Kim and Tao, Terence and Vakil, Ravi and Venkatesh, Akshay},\n  title        = {Palomar: A Registry of {Lean}-Verified Mathematics},\n  howpublished = {Palomar Registry (ICARM and Lean FRO)},\n  month        = aug,\n  year         = {2026},\n  url          = {https://palomar-registry.org/statement},\n  note         = {Published 18 August 2026; companion documentation at https://palomar-registry.org/about}\n}\n"
+      "bib": "@misc{palomar2026,\n  author       = {Avigad, Jeremy and Ballard, Matthew and de Dios, Jaume and Guillen, Nestor and Kra, Bryna and Morrison, Kim and Tao, Terence and Vakil, Ravi and Venkatesh, Akshay},\n  title        = {Palomar: A Registry of {Lean}-Verified Mathematics},\n  howpublished = {Palomar Registry (ICARM and Lean FRO)},\n  month        = aug,\n  year         = {2026},\n  url          = {https://palomar-registry.org/statement},\n  note         = {Published 18 August 2026; companion documentation at https://palomar-registry.org/about}\n}\n",
+      "adoption_status": "conditional_optional",
+      "cite_when": "Cite only when the paper is actually registered on Palomar Registry; pair with versioned `PALOMAR-YYYY-MM-DD-NNNNNN v<N>` (never when `palomar_id: null`).",
+      "palomar_role": "Required registry statement citation + versioned entry ID when registered.",
+      "morpheus_alternative": "Self-hosted `lake comparator`, `lattice/`, `morpheus/` (Hexagon Section 04 stays optional)."
     },
     {
       "key": "leanfro2026comparator",
@@ -232,7 +281,11 @@
       "license": "Apache-2.0",
       "verified_via": "github.com/leanprover/comparator + joachim-breitner.de/blog/820-Riemann_con_leche",
       "note": "Originally developed by Henrik Boving at Lean FRO. Archived October 20, 2026; use Lean 4 core `lake comparator` and `lake check` (v4.35.0+) for new validations.",
-      "bib": "@misc{leanfro2026comparator,\n  author       = {{Lean FRO}},\n  title        = {Comparator: Statement--Proof Separation Judge for {Lean}},\n  howpublished = {Software repository (archived 20 October 2026; merged into {Lean} 4 v4.35.0 as \\texttt{lake comparator} and \\texttt{lake check})},\n  year         = {2026},\n  url          = {https://github.com/leanprover/comparator}\n}\n"
+      "bib": "@misc{leanfro2026comparator,\n  author       = {{Lean FRO}},\n  title        = {Comparator: Statement--Proof Separation Judge for {Lean}},\n  howpublished = {Software repository (archived 20 October 2026; merged into {Lean} 4 v4.35.0 as \\texttt{lake comparator} and \\texttt{lake check})},\n  year         = {2026},\n  url          = {https://github.com/leanprover/comparator}\n}\n",
+      "adoption_status": "conditional_optional",
+      "cite_when": "Cite only when invoking `lake comparator` (v4.35.0+) or discussing archived `leanprover/comparator`.",
+      "palomar_role": "Core statement-proof separation judge (`lake comparator`).",
+      "morpheus_alternative": "Self-contained `Challenge`/`Solution` layout + `.mph` LCF kernel."
     },
     {
       "key": "mathlibinit2026formalizationyaml",
@@ -249,7 +302,11 @@
       "license": "Apache-2.0",
       "verified_via": "github.com/mathlib-initiative/formalization.yaml",
       "note": "Schema v0.4 provenance, source-relationship, automation, and review-status metadata standard.",
-      "bib": "@misc{mathlibinit2026formalizationyaml,\n  author       = {{Mathlib Initiative}},\n  title        = {\\texttt{formalization.yaml}: A Self-Reporting Standard for Formalization Projects (v0.4)},\n  howpublished = {Software and schema repository},\n  year         = {2026},\n  url          = {https://github.com/mathlib-initiative/formalization.yaml}\n}\n"
+      "bib": "@misc{mathlibinit2026formalizationyaml,\n  author       = {{Mathlib Initiative}},\n  title        = {\\texttt{formalization.yaml}: A Self-Reporting Standard for Formalization Projects (v0.4)},\n  howpublished = {Software and schema repository},\n  year         = {2026},\n  url          = {https://github.com/mathlib-initiative/formalization.yaml}\n}\n",
+      "adoption_status": "conditional_optional",
+      "cite_when": "Cite only when the workspace ships a `formalization.yaml` (v0.4) manifest.",
+      "palomar_role": "Required metadata schema for Palomar submissions.",
+      "morpheus_alternative": "`PROVENANCE.md` + `data/zenodo/paper_dois.json`."
     },
     {
       "key": "bailey2026nanoda",
@@ -266,7 +323,11 @@
       "license": "Apache-2.0",
       "verified_via": "github.com/ammkrn/nanoda_lib + github.com/ammkrn",
       "note": "Independent Rust checker (`nanoda`, binary `nanoda_bin`). Replaces deprecated repository github.com/ammkrn/nanoda. Advisory check on Palomar Registry entries.",
-      "bib": "@misc{bailey2026nanoda,\n  author       = {Bailey, Chris},\n  title        = {\\texttt{nanoda\\_lib}: External Type Checker for the {Lean} 4 Theorem Prover},\n  howpublished = {Software repository (binary \\texttt{nanoda\\_bin})},\n  year         = {2026},\n  url          = {https://github.com/ammkrn/nanoda_lib}\n}\n"
+      "bib": "@misc{bailey2026nanoda,\n  author       = {Bailey, Chris},\n  title        = {\\texttt{nanoda\\_lib}: External Type Checker for the {Lean} 4 Theorem Prover},\n  howpublished = {Software repository (binary \\texttt{nanoda\\_bin})},\n  year         = {2026},\n  url          = {https://github.com/ammkrn/nanoda_lib}\n}\n",
+      "adoption_status": "conditional_optional",
+      "cite_when": "Cite only when running or reporting `nanoda` / `nanoda_bin` results.",
+      "palomar_role": "Advisory check on Palomar Registry entries.",
+      "morpheus_alternative": "`con-ron`, `lattice/`, multi-plane numerical/formal oracles."
     },
     {
       "key": "breitner2026conleche",
@@ -283,7 +344,11 @@
       "license": "Apache-2.0",
       "verified_via": "github.com/leanprover/con-leche + con-leche/formalization.yaml",
       "note": "Implemented and proven consistent in Lean with AI assistance under Joachim Breitner's supervision at the Lean FRO; builds on Carneiro (2019). Fallback required independent kernel on Palomar Registry.",
-      "bib": "@misc{breitner2026conleche,\n  author       = {Breitner, Joachim},\n  title        = {\\texttt{con-leche}: A Consistent {Lean} Checker},\n  howpublished = {Software repository, {Lean FRO} (AI-assisted implementation and proof under supervision)},\n  year         = {2026},\n  url          = {https://github.com/leanprover/con-leche}\n}\n"
+      "bib": "@misc{breitner2026conleche,\n  author       = {Breitner, Joachim},\n  title        = {\\texttt{con-leche}: A Consistent {Lean} Checker},\n  howpublished = {Software repository, {Lean FRO} (AI-assisted implementation and proof under supervision)},\n  year         = {2026},\n  url          = {https://github.com/leanprover/con-leche}\n}\n",
+      "adoption_status": "conditional_optional",
+      "cite_when": "Cite only when running or relying on `con-leche`.",
+      "palomar_role": "Fallback required independent kernel on Palomar Registry.",
+      "morpheus_alternative": "Pure Lean 4 kernel / `con-ron` / Morpheus `.mph`."
     },
     {
       "key": "breitner2026conron",
@@ -300,7 +365,14 @@
       "license": "Apache-2.0",
       "verified_via": "github.com/leanprover/con-ron + palomar-registry.org/about",
       "note": "Rust port of con-leche written with AI assistance under Joachim Breitner's supervision and refined via Aeneas. Primary required independent kernel on Palomar Registry.",
-      "bib": "@misc{breitner2026conron,\n  author       = {Breitner, Joachim},\n  title        = {\\texttt{con-ron}: A {Rust} Port of \\texttt{con-leche}},\n  howpublished = {Software repository, {Lean FRO} (AI-assisted port refined via Aeneas under supervision)},\n  year         = {2026},\n  url          = {https://github.com/leanprover/con-ron}\n}\n"
+      "bib": "@misc{breitner2026conron,\n  author       = {Breitner, Joachim},\n  title        = {\\texttt{con-ron}: A {Rust} Port of \\texttt{con-leche}},\n  howpublished = {Software repository, {Lean FRO} (AI-assisted port refined via Aeneas under supervision)},\n  year         = {2026},\n  url          = {https://github.com/leanprover/con-ron}\n}\n",
+      "adoption_status": "conditional_optional",
+      "cite_when": "Cite only when running or relying on `con-ron`.",
+      "palomar_role": "Primary required independent kernel on Palomar Registry.",
+      "morpheus_alternative": "`nanoda_bin` / Lean kernel / Morpheus `.mph`."
     }
-  ]
+  ],
+  "adoption_policy": "conditional_as_used",
+  "sieving_rule": "No external registry, checker, or citation bundle is blindly promoted into a mandatory gate. Formalization and Palomar Registry remain optional (matching Hexagon Math Section 04). Morpheus-native engines remain first-class; external tools are cited strictly when and how used. Any proposed mandatory gate must be sieved first for demonstrated mathematical/soundness gain, zero false-rejection bloat, and zero brittle external lock-in.",
+  "frozen_work_rule": "Published/frozen manuscripts and verbatim cleanroom/ intakes remain strictly frozen (Rules 5 & 11). They are never deleted, overwritten, or weakened due to irreducible prose-only claims or exact-name paper attacks. Substantive upgrades ship as new, elevated editions that reference their frozen predecessor."
 }
