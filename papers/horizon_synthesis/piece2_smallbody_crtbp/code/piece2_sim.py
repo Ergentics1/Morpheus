@@ -26,11 +26,20 @@ from typing import Dict, List, Tuple
 
 SEED_PIECE2 = 0x484F52495A5F5032  # ASCII "HORIZ_P2"
 
-# Bennu (101955) geophysical parameters (Lauretta 2019, Scheeres 2019, Lauretta/Walsh 2022)
+# Bennu (101955) geophysical parameters:
+# - GM = 4.892 m^3/s^2 (Scheeres et al., 2019, Nat. Astron. 3, 352-361)
+# - R_mean = 246.0 m, Omega = 4.0627e-4 rad/s (Lauretta et al., 2019, Nature 568, 55-60)
+# - Kaula 4pi-normalized degree-2 harmonics at R0 = 245.887 m (Scheeres et al., 2016, Icarus 276, Table 3):
+#   C20_bar = -0.017511, C22_bar = +0.005819 -> J2 = -sqrt(5)*C20_bar, C22 = sqrt(5/12)*C22_bar
+# - Post-arrival OSIRIS-REx particle-field J2_bar(290 m) = 1.926101e-2 (Scheeres et al., 2020, Sci. Adv. 6, Table 1)
 MU_BENNU = 4.892               # m^3 / s^2
-R_BENNU = 246.0                # m mean radius
-J2_BENNU = 0.0175              # oblateness (-C20)
-C22_BENNU = 0.0058             # equatorial ellipticity
+R_BENNU = 246.0                # m mean surface radius (Section 5 TAG descent)
+R0_BENNU_HARMONIC = 245.887    # m harmonic reference radius (Scheeres et al., 2016, Table 3)
+C20_BAR_BENNU_2016 = -0.017511 # Kaula-normalized zonal (Scheeres et al., 2016, Table 3)
+C22_BAR_BENNU_2016 = 0.005819  # Kaula-normalized sectorial (Scheeres et al., 2016, Table 3)
+J2_BENNU = -math.sqrt(5.0) * C20_BAR_BENNU_2016
+C22_BENNU = math.sqrt(5.0 / 12.0) * C22_BAR_BENNU_2016
+J2_BAR_BENNU_2020_290M = 1.926101e-2
 OMEGA_BENNU = 4.0627e-4        # rad/s (4.296 hr rotation period)
 SRP_ACCEL_REF = 1.007e-7       # m/s^2 (A/M = 0.022 m^2/kg at 1 AU)
 
@@ -66,27 +75,21 @@ class SplitMix64:
 
 
 def gate_d1_bennu_triaxial() -> Tuple[bool, Dict[str, object]]:
-    """Gate D1: Bennu equatorial triaxial potential (3 C22 + J2/2 = +0.02615, NEG-W7/W33) & SRP crossover ladder."""
-    c_eq_net = 3.0 * C22_BENNU + 0.5 * J2_BENNU  # +0.02615 (P_2(0) = -1/2 => -J_2 P_2(0) = +J_2/2)
+    """Gate D1: Bennu equatorial triaxial potential (Scheeres 2016 Table 3 Kaula-unnormalized) & SRP crossover ladder."""
+    c_eq_net = 3.0 * C22_BENNU + 0.5 * J2_BENNU  # +0.030846338223 (P_2(0) = -1/2 => -J_2 P_2(0) = +J_2/2)
+    j2_2020_290m = math.sqrt(5.0) * J2_BAR_BENNU_2020_290M
+    j2_2020_rescaled_245m = j2_2020_290m * ((290.0 / R0_BENNU_HARMONIC) ** 2)
     r600 = 600.0
     l_triad = 100.0
     eps = l_triad / r600
     da_mono_600 = (MU_BENNU / (r600**2)) * (2.0 * eps * eps) * (1.0 - eps * eps / 3.0) / ((1.0 - eps * eps) ** 2)
 
-    def full_eq_contrast(r_com: float) -> float:
-        def gr(rv: float) -> float:
-            return (MU_BENNU / (rv * rv)) * (1.0 + 3.0 * c_eq_net * ((R_BENNU / rv) ** 2))
-
-        return gr(r_com) - (gr(r_com - l_triad) + gr(r_com) + gr(r_com + l_triad)) / 3.0
-
-    # Note: gr(r) > 0 is inward gravity magnitude; collinear average exceeds gr(r_com), so tidal contrast is:
     def full_eq_tidal_da(r_com: float) -> float:
         def gr(rv: float) -> float:
-            return (MU_BENNU / (rv * rv)) * (1.0 + 3.0 * c_eq_net * ((R_BENNU / rv) ** 2))
+            return (MU_BENNU / (rv * rv)) * (1.0 + 3.0 * c_eq_net * ((R0_BENNU_HARMONIC / rv) ** 2))
 
         return (gr(r_com - l_triad) + gr(r_com) + gr(r_com + l_triad)) / 3.0 - gr(r_com)
 
-    _ = full_eq_contrast
     da_full_600 = full_eq_tidal_da(r600)
 
     lo, hi = 500.0, 2000.0
@@ -108,19 +111,28 @@ def gate_d1_bennu_triaxial() -> Tuple[bool, Dict[str, object]]:
         else:
             hi_f = mid
     r_eq_srp_full = 0.5 * (lo_f + hi_f)
-    beta_eq_600 = 3.0 * c_eq_net * (R_BENNU / r600) ** 2
+    beta_eq_600 = 3.0 * c_eq_net * (R0_BENNU_HARMONIC / r600) ** 2
 
     ok = (
-        abs(c_eq_net - 0.02615) < 1e-12
-        and abs(beta_eq_600 - 0.013187445) < 1e-11
-        and abs(da_mono_600 - 7.9130e-7) < 1e-10
+        abs(J2_BENNU - 0.039155786354) < 1e-11
+        and abs(C22_BENNU - 0.003756148349) < 1e-11
+        and abs(c_eq_net - 0.030846338223) < 1e-11
+        and abs(beta_eq_600 - 0.015541520540) < 1e-10
+        and abs(da_mono_600 - 7.9129856387e-7) < 1e-11
         and abs(da_mono_600 / SRP_ACCEL_REF - 7.858) < 0.01
         and abs(r_eq_srp_mono - 997.02) < 0.1
-        and abs(da_full_600 - 8.27942e-7) < 1e-10
-        and abs(da_full_600 / SRP_ACCEL_REF - 8.2219) < 0.01
-        and abs(r_eq_srp_full - 1000.97) < 0.1
+        and abs(da_full_600 - 8.3447853394e-7) < 1e-11
+        and abs(da_full_600 / SRP_ACCEL_REF - 8.2868) < 0.01
+        and abs(r_eq_srp_full - 1001.66) < 0.1
     )
     return ok, {
+        "r0_harmonic_m": R0_BENNU_HARMONIC,
+        "c20_bar_scheeres2016": C20_BAR_BENNU_2016,
+        "c22_bar_scheeres2016": C22_BAR_BENNU_2016,
+        "j2_unnorm_scheeres2016": J2_BENNU,
+        "c22_unnorm_scheeres2016": C22_BENNU,
+        "j2_unnorm_scheeres2020_290m": j2_2020_290m,
+        "j2_unnorm_scheeres2020_rescaled_245m": j2_2020_rescaled_245m,
         "three_C22": 3.0 * C22_BENNU,
         "plus_J2_over_2": 0.5 * J2_BENNU,
         "net_equatorial_coeff": c_eq_net,
@@ -546,37 +558,101 @@ def gate_r1_42ode_halo_and_elevated_wu() -> Tuple[bool, Dict[str, object], List[
     nu2 = 0.5 * (tr1 - 2.0 - 2.0 * nu1)
     winding_deg = math.degrees(math.acos(max(-1.0, min(1.0, nu2))))
 
+    def jacobi_em(st: List[float]) -> float:
+        x, y, z, vx, vy, vz = st
+        r1 = math.sqrt((x + mu) ** 2 + y * y + z * z)
+        r2 = math.sqrt((x - 1.0 + mu) ** 2 + y * y + z * z)
+        return x * x + y * y + 2.0 * (1.0 - mu) / r1 + 2.0 * mu / r2 - (vx * vx + vy * vy + vz * vz)
+
+    def solve_collinear_x(x_init: float) -> Tuple[float, float]:
+        x = x_init
+        for _ in range(30):
+            f = x - (1.0 - mu) * (x + mu) / abs(x + mu) ** 3 - mu * (x - 1.0 + mu) / abs(x - 1.0 + mu) ** 3
+            df = 1.0 + 2.0 * (1.0 - mu) / abs(x + mu) ** 3 + 2.0 * mu / abs(x - 1.0 + mu) ** 3
+            x -= f / df
+        return x, jacobi_em([x, 0.0, 0.0, 0.0, 0.0, 0.0])
+
+    _, c_l1 = solve_collinear_x(0.84)
+    _, c_l2 = solve_collinear_x(1.16)
+    vu_kms = DU_EM_KM / (TU_EM_DAYS * 86_400.0)
+    r_hill_km = ((mu / 3.0) ** (1.0 / 3.0)) * DU_EM_KM
+
     # Trace W^u branch from phase tau_frac in [0, 1) along +v_u(tau) = Phi(tau) v_u0 (toward Moon)
-    def trace_wu(st0: List[float], phi_t: List[List[float]], kick: float = 1e-4) -> Tuple[float, float, bool]:
+    # Converged dt_w = 0.0005 keeps |dC_J| ~ 1.4e-5 through close lunar perilune passage
+    def trace_wu(
+        st0: List[float], phi_t: List[List[float]], kick: float = 1e-4
+    ) -> Tuple[float, float, bool, float, float, List[float], float, float]:
         vt = [sum(phi_t[i][j] * vu[j] for j in range(6)) for i in range(6)]
         vn = math.sqrt(sum(c * c for c in vt))
         vt = [c / vn for c in vt]
         st = [st0[i] + kick * vt[i] for i in range(6)]
+        cj0 = jacobi_em(st)
+        max_dcj = 0.0
         min_r_km = 1e9
         t_min_d = 0.0
-        dt_w = 0.0025
+        p_st = list(st)
+        in_hill = False
+        t_hill_enter = -1.0
+        t_hill_exit = -1.0
+        dt_w = 0.0005
         for step in range(1, int(3.0 * t_orb / dt_w)):
             st = rk4_step(crtbp_deriv_6, st, dt_w)
+            t_d = step * dt_w * TU_EM_DAYS
             rm = math.sqrt((st[0] - 1.0 + mu) ** 2 + st[1] ** 2 + st[2] ** 2) * DU_EM_KM
+            max_dcj = max(max_dcj, abs(jacobi_em(st) - cj0))
+            if rm < r_hill_km and not in_hill:
+                in_hill = True
+                if t_hill_enter < 0.0:
+                    t_hill_enter = t_d
+            elif rm >= r_hill_km and in_hill:
+                in_hill = False
+                if t_hill_exit < 0.0:
+                    t_hill_exit = t_d
             if rm < min_r_km:
                 min_r_km = rm
-                t_min_d = step * dt_w * TU_EM_DAYS
+                t_min_d = t_d
+                p_st = list(st)
             if rm < 600.0:
                 break
-        return min_r_km, t_min_d, min_r_km < R_MOON_KM
+        return min_r_km, t_min_d, min_r_km < R_MOON_KM, cj0, max_dcj, p_st, t_hill_enter, t_hill_exit
 
-    tau0_min_km, tau0_days, tau0_impact = trace_wu(orb_states[0][1], orb_states[0][2], kick=1e-4)
+    tau0_min_km, tau0_days, tau0_impact, _, _, _, _, _ = trace_wu(orb_states[0][1], orb_states[0][2], kick=1e-4)
     wu_phase_curve: List[Tuple[float, float]] = []
     best_safe_tau = -1.0
     best_safe_rp = 1e9
     best_safe_days = 0.0
+    best_safe_cj = 0.0
+    best_safe_dcj = 0.0
+    best_safe_pst: List[float] = [0.0] * 6
+    best_hill_enter = -1.0
+    best_hill_exit = -1.0
     for frac, st_t, phi_t in orb_states[::2]:  # 41 phases across [0, 1]
-        rp_km, td, _ = trace_wu(st_t, phi_t, kick=1e-4)
+        rp_km, td, _, cj0, max_dcj, p_st, t_in, t_out = trace_wu(st_t, phi_t, kick=1e-4)
         wu_phase_curve.append((frac, min(rp_km, 20000.0)))
         if 1_850.0 <= rp_km < best_safe_rp:
             best_safe_rp = rp_km
             best_safe_tau = frac
             best_safe_days = td
+            best_safe_cj = cj0
+            best_safe_dcj = max_dcj
+            best_safe_pst = p_st
+            best_hill_enter = t_in
+            best_hill_exit = t_out
+
+    # Perilune selenocentric energetics & impulsive retrograde capture burn requirements
+    dx_p, dy_p, dz_p = best_safe_pst[0] - (1.0 - mu), best_safe_pst[1], best_safe_pst[2]
+    r_nd = math.sqrt(dx_p * dx_p + dy_p * dy_p + dz_p * dz_p)
+    v_rot = math.sqrt(best_safe_pst[3] ** 2 + best_safe_pst[4] ** 2 + best_safe_pst[5] ** 2)
+    vix, viy, viz = best_safe_pst[3] - dy_p, best_safe_pst[4] + dx_p, best_safe_pst[5]
+    v_in = math.sqrt(vix * vix + viy * viy + viz * viz)
+    v_esc = math.sqrt(2.0 * mu / r_nd)
+    v_circ = math.sqrt(mu / r_nd)
+    eps_2b = 0.5 * v_in * v_in - mu / r_nd
+    h_vec = (dy_p * viz - dz_p * viy, dz_p * vix - dx_p * viz, dx_p * viy - dy_p * vix)
+    ecc_2b = math.sqrt(max(0.0, 1.0 + 2.0 * eps_2b * sum(c * c for c in h_vec) / (mu * mu)))
+    dv_l2_mps = (v_rot - math.sqrt(v_rot * v_rot - (c_l2 - best_safe_cj))) * vu_kms * 1000.0
+    dv_l1_mps = (v_rot - math.sqrt(v_rot * v_rot - (c_l1 - best_safe_cj))) * vu_kms * 1000.0
+    dv_circ_mps = (v_in - v_circ) * vu_kms * 1000.0
 
     # Open discrete Floquet station-keeping controller (10 orbits, 1 burn/orbit canceling unstable component along v_u,
     # explicit Gaussian nav noise sigma_pos = 1e-6 DU (~0.38 km), sigma_vel = 1e-6 VU, keyed SplitMix64):
@@ -621,6 +697,10 @@ def gate_r1_42ode_halo_and_elevated_wu() -> Tuple[bool, Dict[str, object], List[
         and tau0_impact
         and best_safe_rp >= 1_850.0
         and best_safe_rp < 15_000.0
+        and best_safe_cj < c_l2
+        and best_safe_dcj < 2e-5
+        and abs(dv_l2_mps - 11.43) < 0.05
+        and abs(dv_circ_mps - 598.47) < 0.5
         and suppression_ratio > 100.0
     )
     return ok, {
@@ -630,6 +710,8 @@ def gate_r1_42ode_halo_and_elevated_wu() -> Tuple[bool, Dict[str, object], List[
         "nu1": nu1,
         "nu2": nu2,
         "winding_deg_per_orbit": winding_deg,
+        "c_l1": c_l1,
+        "c_l2": c_l2,
         "tau0_direct_impact_rp_km": tau0_min_km,
         "tau0_impact_days": tau0_days,
         "tau0_impacts_moon": tau0_impact,
@@ -637,6 +719,16 @@ def gate_r1_42ode_halo_and_elevated_wu() -> Tuple[bool, Dict[str, object], List[
         "elevated_safe_wu_rp_km": best_safe_rp,
         "elevated_safe_wu_alt_km": best_safe_rp - R_MOON_KM,
         "elevated_safe_wu_days": best_safe_days,
+        "elevated_safe_wu_cj": best_safe_cj,
+        "elevated_safe_wu_max_dcj": best_safe_dcj,
+        "elevated_safe_wu_hill_enter_days": best_hill_enter,
+        "elevated_safe_wu_hill_exit_days": best_hill_exit,
+        "elevated_safe_wu_v_in_kms": v_in * vu_kms,
+        "elevated_safe_wu_v_esc_kms": v_esc * vu_kms,
+        "elevated_safe_wu_osculating_ecc": ecc_2b,
+        "elevated_safe_wu_dv_l2_mps": dv_l2_mps,
+        "elevated_safe_wu_dv_l1_mps": dv_l1_mps,
+        "elevated_safe_wu_dv_circ_mps": dv_circ_mps,
         "floquet_sk_6orb_max_pos_err_km": max_ctrl_err * DU_EM_KM,
         "floquet_sk_free_3orb_err_km": free_err_3orb * DU_EM_KM,
         "floquet_sk_suppression_ratio": suppression_ratio,
@@ -828,7 +920,7 @@ def main() -> int:
         "P1_bennu_tag_fluidized_mc200": ok_p1,
     }
     payload = {
-        "schema_version": "1.2.0",
+        "schema_version": "1.3.0",
         "piece": "Horizon Synthesis Piece II (WP032 + WP033)",
         "gates": gates,
         "results": {

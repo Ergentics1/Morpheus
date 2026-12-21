@@ -925,6 +925,8 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
 
             allowlisted_forms = _lookup_allowlisted_formalizations(zname, tex_rel)
 
+            m_author = re.search(r"\\author\{([^}]+)\}", tex_text)
+            author_clean = m_author.group(1).strip() if m_author else "Ergentics"
             title_clean = tex_prose_to_hexagon_mathjax(m_title.group(1))
             title_words = len(title_clean.split())
             lines.append(f"=== HEXAGON MATH SUBMISSION CARD: {label} ===")
@@ -937,7 +939,7 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
             lines.append(title_clean)
             lines.append("")
             lines.append("[AUTHORS]")
-            lines.append("Ergentics")
+            lines.append(author_clean)
             lines.append("")
             lines.append("[HOSTING LICENSE (SELECT ON HEXAGON)]")
             lines.append("Hex 1.0 (Hexagon License 1.0 — selected on platform; zero license text hardcoded in .tex)")
@@ -966,7 +968,7 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
             lines.append("")
             lines.append("[PROVENANCE STATEMENT]")
             lines.append(
-                "Sole human author: Ergentics. Research synthesis, multi-plane computational/formal "
+                f"Sole human author: {author_clean}. Research synthesis, multi-plane computational/formal "
                 "verification, and manuscript preparation were assisted by Gemini 4 Neon ([G4N]) under "
                 "the Morpheus verification workflow (https://github.com/Ergentics1/Morpheus). "
                 "All numerical evaluations, outward-rounded interval enclosures, and formal Lean 4 "

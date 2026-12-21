@@ -155,7 +155,7 @@ FROZEN_BASELINE_SHA256: Dict[str, str] = {
     "papers/wp034_null_cone_gravity/cleanroom/paper.typ": "113cf012a95cc52bc2c9565d92d2888e6d1fb8cbb9958df35eb447c6ff7872b3",
     "papers/wp035_tuft_hagedorn_repair/cleanroom/paper.typ": "56152791320c286ff118a0ab6f357b7baf51970015f5c499aca47b8d1ca29fd8",
     "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf": "09a646cde8cc989aba5ba909dbe2c14f14745a8005e935b8dd4724d6424f0ebc",
-    "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf": "8a332dad262321300fb447bd1b0af23018592dc604ed84d22116ae5626d69940",
+    "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf": "57790416b107a061b4b390cf59d51f359187c649cad6a6925d199c4b0a5523a7",
     "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf": "22d3cd587955bd6e9ed6ffadd86b0a4438d5061e688554fb76fb919fb8b78bac",
 }
 
@@ -1610,24 +1610,29 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("HS-I (v1.7.7) NEG-W31..E23 / Corollary 6.2 / Gate D5 / 3-plane SplitMix64 seam contract failed")
     checks += 1
 
-    # 7c. Horizon Synthesis Piece II (v1.12.0) NEG-W33 governing-equation derivations & RK4 braking ODE seam
+    # 7c. Horizon Synthesis Piece II (v1.13.4) NEG-W33/NEG-E34 Kaula Bennu, L2 eq, converged Wu flyby & TAG RK4 ODE seam
     hs2_d1 = hs2.get("results", {}).get("D1", {})
     hs2_d4 = hs2.get("results", {}).get("D4", {})
+    hs2_r1 = hs2.get("results", {}).get("R1", {})
     hs2_p1 = hs2.get("results", {}).get("P1", {})
     if not (
-        hs2.get("schema_version") == "1.2.0"
-        and math.isclose(hs2_d1.get("net_equatorial_coeff", 0.0), 0.02615, rel_tol=0.0, abs_tol=1e-12)
-        and 1000.96 <= hs2_d1.get("srp_crossover_radius_full_m", 0.0) <= 1000.98
+        hs2.get("schema_version") == "1.3.0"
+        and math.isclose(hs2_d1.get("net_equatorial_coeff", 0.0), 0.030846338222789888, rel_tol=0.0, abs_tol=1e-12)
+        and 1001.65 <= hs2_d1.get("srp_crossover_radius_full_m", 0.0) <= 1001.68
         and 39.068 <= hs2_d4.get("didymos_L_y_star_m", 0.0) <= 39.071
         and 103.74 <= hs2_d4.get("didymos_y_star_altitude_m", 0.0) <= 103.76
         and hs2_d4.get("max_eq_force_res", 1.0) < 1e-13
+        and hs2_r1.get("elevated_safe_wu_max_dcj", 1.0) < 2e-5
+        and 330.10 <= hs2_r1.get("elevated_safe_wu_alt_km", 0.0) <= 330.15
+        and 11.40 <= hs2_r1.get("elevated_safe_wu_dv_l2_mps", 0.0) <= 11.46
+        and hs2_r1.get("elevated_safe_wu_cj", 9.0) < hs2_r1.get("c_l2", 0.0) < hs2_r1.get("c_l1", 0.0)
         and 11.513 <= hs2_p1.get("sink_600_cm", 0.0) <= 11.516
         and 7.035 <= hs2_p1.get("sink_1190_cm", 0.0) <= 7.038
         and hs2_p1.get("rk4_ode_err_m", 1.0) < 1e-11
         and hs2_p1.get("mc200_safe_count") == 200
         and hs2_p1.get("mc200_digest") == "0xaa33ca849e87e22b"
     ):
-        errors.append("HS-II (v1.12.0) NEG-W33 governing-equation / extended-body L2 equilibrium / TAG RK4 ODE seam failed")
+        errors.append("HS-II (v1.13.4) NEG-W33/NEG-E34 Kaula Bennu / extended-body L2 / converged Wu flyby / TAG RK4 seam failed")
     checks += 1
 
     # 7d. Horizon Synthesis Piece III (v1.11.1) dilog residual, S3 remainder, Sen/Hagedorn alpha & RCT seam

@@ -326,7 +326,7 @@ def build_zenodo_metadata(entry: Dict[str, Any], repo_meta: Dict[str, Any]) -> D
 
     if not title or LEAKED_MACRO_RX.search(title):
         raise ValueError(f"{slug}: invalid or raw-LaTeX title: {title!r}")
-    if author != "Ergentics" or AI_AUTHOR_RX.search(author):
+    if author not in ("Ergentics", "Ashton Wilson") or AI_AUTHOR_RX.search(author):
         raise ValueError(f"{slug}: sole human authorship violated: {author!r}")
     if not ISO_DATE_RX.match(pub_date):
         raise ValueError(f"{slug}: invalid ISO publication_date: {pub_date!r}")
@@ -593,7 +593,7 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
             md = p1["metadata"]
             if md["upload_type"] != "publication" or md["publication_type"] != "preprint":
                 return False, f"Z2 FAIL: {entry['slug']} not publication/preprint"
-            if md["license"] != "cc-by-4.0" or md["creators"] != [{"name": "Ergentics"}]:
+            if md["license"] != "cc-by-4.0" or md["creators"] != [{"name": entry["author"]}]:
                 return False, f"Z2 FAIL: {entry['slug']} license/creator contract mismatch"
             rel_ids = {(r["relation"], r["identifier"]) for r in md["related_identifiers"]}
             if ("isSupplementedBy", repo_meta["version_doi"]) not in rel_ids:

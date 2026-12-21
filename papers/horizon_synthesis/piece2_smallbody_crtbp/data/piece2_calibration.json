@@ -10,16 +10,23 @@
   "piece": "Horizon Synthesis Piece II (WP032 + WP033)",
   "results": {
     "D1": {
-      "beta_eq_at_600m": 0.013187444999999996,
+      "beta_eq_at_600m": 0.015541520539561763,
+      "c20_bar_scheeres2016": -0.017511,
+      "c22_bar_scheeres2016": 0.005819,
+      "c22_unnorm_scheeres2016": 0.0037561483485968267,
       "da_exact_collinear_600m_mps2": 7.912985638699924e-07,
-      "da_full_triaxial_collinear_600m_mps2": 8.279380599159597e-07,
-      "net_equatorial_coeff": 0.02615,
-      "plus_J2_over_2": 0.00875,
+      "da_full_triaxial_collinear_600m_mps2": 8.344785339367966e-07,
+      "j2_unnorm_scheeres2016": 0.039155786353998814,
+      "j2_unnorm_scheeres2020_290m": 0.04306892767530322,
+      "j2_unnorm_scheeres2020_rescaled_245m": 0.059908565158124524,
+      "net_equatorial_coeff": 0.030846338222789888,
+      "plus_J2_over_2": 0.019577893176999407,
+      "r0_harmonic_m": 245.887,
       "ratio_to_srp_600m": 7.857979780238257,
-      "ratio_to_srp_full_600m": 8.221827804527901,
-      "srp_crossover_radius_full_m": 1000.9696869894965,
+      "ratio_to_srp_full_600m": 8.286777894109202,
+      "srp_crossover_radius_full_m": 1001.6638101507554,
       "srp_crossover_radius_m": 997.0170794589137,
-      "three_C22": 0.0174
+      "three_C22": 0.011268445045790481
     },
     "D2": {
       "closed_form_poly_err": 2.220446049250313e-16,
@@ -109,11 +116,23 @@
       "sink_700_cm": 10.336404880868686
     },
     "R1": {
+      "c_l1": 3.1883411176604923,
+      "c_l2": 3.1721604608925675,
       "closure_nd": 1.6259757503814138e-08,
-      "elevated_safe_wu_alt_km": 327.2427298487105,
+      "elevated_safe_wu_alt_km": 330.1252989637719,
+      "elevated_safe_wu_cj": 3.1257929180417654,
       "elevated_safe_wu_days": 18.097281232500002,
-      "elevated_safe_wu_rp_km": 2064.6427298487106,
+      "elevated_safe_wu_dv_circ_mps": 598.466993621219,
+      "elevated_safe_wu_dv_l1_mps": 15.429284363386104,
+      "elevated_safe_wu_dv_l2_mps": 11.427119961201006,
+      "elevated_safe_wu_hill_enter_days": 8.331045961500001,
+      "elevated_safe_wu_hill_exit_days": 20.170814955,
+      "elevated_safe_wu_max_dcj": 1.3848036890529158e-05,
+      "elevated_safe_wu_osculating_ecc": 0.9283239121082523,
+      "elevated_safe_wu_rp_km": 2067.525298963772,
       "elevated_safe_wu_tau_frac": 0.75,
+      "elevated_safe_wu_v_esc_kms": 2.1777688694500434,
+      "elevated_safe_wu_v_in_kms": 2.1383821290663056,
       "floquet_sk_6orb_dv_mps": 2.9487479354181962,
       "floquet_sk_6orb_max_pos_err_km": 169.93135675072318,
       "floquet_sk_free_3orb_err_km": 1497816.182836414,
@@ -122,11 +141,11 @@
       "nu1": 373.3613115588364,
       "nu2": 0.8409300086889289,
       "symplectic_res": 6.511982064694166e-10,
-      "tau0_direct_impact_rp_km": 993.7830632440794,
-      "tau0_impact_days": 17.587039949999998,
+      "tau0_direct_impact_rp_km": 1050.967011156829,
+      "tau0_impact_days": 17.3764297185,
       "tau0_impacts_moon": true,
       "winding_deg_per_orbit": 32.76154307158474
     }
   },
-  "schema_version": "1.2.0"
+  "schema_version": "1.3.0"
 }
