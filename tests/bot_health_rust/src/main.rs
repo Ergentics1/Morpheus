@@ -5,8 +5,8 @@
 //!
 //! Measures and enforces Speed (wall-clock ms vs hard budget ceilings),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
-//! Precision (126/126 adversarial traps across all 9 bot/integrity/soundness engines in 6 languages), and
-//! Cross-Bot Rule Consistency (RC1-RC10 across AGENTS.md, Rust/C++20/Lean/Swift bots, and workflows).
+//! Precision (159/159 adversarial traps across all 11 bot/integrity/soundness/domain engines in 6 languages), and
+//! Cross-Bot Rule Consistency (RC1-RC11 across AGENTS.md, Rust/C++20/Lean/Swift bots, and workflows).
 
 use std::collections::BTreeMap;
 use std::env;
@@ -389,6 +389,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         "tests/pr_bot_rust",
         "tests/intake_bot_rust",
         "tests/bot_health_rust",
+        "tests/celestial_spectral_rust",
     ];
     let mut rc5 = true;
     for c in rust_crates {
@@ -406,6 +407,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         "tests/release_bot_cpp/release_bot.cpp",
         "tests/integrity_cpp/integrity_oracle.cpp",
         "tests/proof_soundness_cpp/proof_soundness_oracle.cpp",
+        "tests/celestial_spectral_cpp/celestial_spectral_oracle.cpp",
     ];
     let mut rc6 = true;
     for f in cpp_files {
@@ -491,6 +493,8 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         "tests/cve_watchdog.py",
         "tests/palomar_bot_lean/Main.lean",
         "tests/core_thesis_bot_swift/core_thesis_bot.swift",
+        "tests/celestial_spectral_rust/src/main.rs",
+        "tests/celestial_spectral_cpp/celestial_spectral_oracle.cpp",
     ]
     .iter()
     .all(|p| fs::read_to_string(root.join(p)).unwrap_or_default().contains("morpheus.verdict.v1"));
@@ -651,15 +655,35 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         }
     }
 
+    let cel_bin = root.join("tests/celestial_spectral_rust/target/release/morpheus-celestial-spectral");
+    if !cel_bin.is_file() {
+        let st = Command::new("cargo")
+            .args([
+                "build",
+                "--release",
+                "--manifest-path",
+                "tests/celestial_spectral_rust/Cargo.toml",
+            ])
+            .current_dir(root)
+            .status()
+            .map_err(|e| format!("cargo build celestial_spectral_rust failed: {e}"))?;
+        if !st.success() {
+            return Err("cargo build celestial_spectral_rust exited non-zero".to_string());
+        }
+    }
+
     let rel_bin = "/tmp/morpheus_health_release_bot";
     let int_bin = "/tmp/morpheus_health_integrity_oracle";
     let ps_bin = "/tmp/morpheus_health_proof_soundness_cpp";
+    let cel_cpp_bin = "/tmp/morpheus_health_celestial_spec_cpp";
     ensure_cpp_bin(root, "tests/release_bot_cpp/release_bot.cpp", rel_bin)?;
     ensure_cpp_bin(root, "tests/integrity_cpp/integrity_oracle.cpp", int_bin)?;
     ensure_cpp_bin(root, "tests/proof_soundness_cpp/proof_soundness_oracle.cpp", ps_bin)?;
+    ensure_cpp_bin(root, "tests/celestial_spectral_cpp/celestial_spectral_oracle.cpp", cel_cpp_bin)?;
 
     let pr_bin_s = pr_bin.to_string_lossy().to_string();
     let intake_bin_s = intake_bin.to_string_lossy().to_string();
+    let cel_bin_s = cel_bin.to_string_lossy().to_string();
 
     let java_dir = "/tmp/morpheus_health_java";
     let _ = fs::create_dir_all(java_dir);
@@ -703,6 +727,16 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         )?,
         measure_cmd(
             root,
+            "celestial_spectral_rust",
+            "Rust Ed. 2024",
+            19,
+            1000,
+            "xor=0x393b36f1faa81286",
+            &cel_bin_s,
+            &["--audit-horizon", "--json"],
+        )?,
+        measure_cmd(
+            root,
             "release_bot_cpp",
             "Freestanding C++20",
             8,
@@ -729,6 +763,16 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             250,
             "xor=0xe3e72848c7f5edb1",
             ps_bin,
+            &[],
+        )?,
+        measure_cmd(
+            root,
+            "celestial_spec_cpp",
+            "Freestanding C++20",
+            9,
+            500,
+            "xor=0x393b36f1faa81286",
+            cel_cpp_bin,
             &[],
         )?,
         measure_cmd(
@@ -805,6 +849,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
     let _ = fs::remove_file(rel_bin);
     let _ = fs::remove_file(int_bin);
     let _ = fs::remove_file(ps_bin);
+    let _ = fs::remove_file(cel_cpp_bin);
     let _ = fs::remove_file(swift_bin);
     let _ = fs::remove_dir_all(java_dir);
 
