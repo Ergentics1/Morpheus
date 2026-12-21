@@ -86,23 +86,23 @@ Enciso, A. and Peralta-Salas, D. (2012).
 \newblock Knots and links in steady solutions of the {E}uler equation.
 \newblock {\em Annals of Mathematics}, 175(1):345--367.
 
-\bibitem[Ergentics, 2026a]{ergentics2026hopf}
+\bibitem[Ergentics, 2026a]{ergentics2026nullcone}
 Ergentics (2026a).
-\newblock Hopf-bundle attitude--orbit coupling, tethered recoil mechanics, and
-  all-orbit dissipation barriers.
-\newblock Hexagon Math preprint \texttt{hexagon:2612.00613v1}, Zenodo
-  \texttt{10.5281/zenodo.24955001}.
-
-\bibitem[Ergentics, 2026b]{ergentics2026nullcone}
-Ergentics (2026b).
 \newblock Null-cone quantum gravity, {H}opf spectral zeta determinants, and
   {H}agedorn nuclearity.
 \newblock Hexagon Math preprint \texttt{hexagon:2612.04789}.
 
+\bibitem[Ergentics, 2026b]{ergentics2026hopf}
+Ergentics (2026b).
+\newblock Shape-controlled gravitational propulsion: {H}opf holonomy, {$J_2$}
+  symmetry breaking, and mechanical-hub sizing.
+\newblock Hexagon Math preprint \texttt{hexagon:2612.00613v1}, Zenodo
+  \texttt{10.5281/zenodo.24955001}.
+
 \bibitem[Ergentics, 2026c]{ergentics2026crtbp}
 Ergentics (2026c).
 \newblock Triaxial small-body proximity operations, extended-body {CRTBP}
-  invariant manifolds, and regolith sampling dynamics.
+  invariant manifolds, and {B}ennu touch-and-go guidance.
 \newblock Hexagon Math preprint \texttt{hexagon:2612.02569}, Zenodo
   \texttt{10.5281/zenodo.25262946}.
 

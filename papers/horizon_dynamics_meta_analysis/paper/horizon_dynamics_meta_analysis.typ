@@ -1,4 +1,4 @@
-// Deterministic pure-ASCII Typst companion for Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective (v1.13.1)
+// Deterministic pure-ASCII Typst companion for Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective (v1.13.2)
 #set document(
   title: "Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective",
   author: "Ergentics",

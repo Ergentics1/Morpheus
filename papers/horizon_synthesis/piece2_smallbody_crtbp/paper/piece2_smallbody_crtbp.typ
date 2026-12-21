@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC-BY-4.0
-// Deterministic pure-ASCII Typst companion for Triaxial Small-Body Proximity Operations, Extended-Body CRTBP Invariant Manifolds, and Bennu Touch-and-Go Guidance (v1.12.0)
+// Deterministic pure-ASCII Typst companion for Triaxial Small-Body Proximity Operations, Extended-Body CRTBP Invariant Manifolds, and Bennu Touch-and-Go Guidance (v1.13.2)
 #set document(
   title: "Triaxial Small-Body Proximity Operations, Extended-Body CRTBP Invariant Manifolds, and Bennu Touch-and-Go Guidance",
   author: "Ergentics",

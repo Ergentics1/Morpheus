@@ -250,7 +250,7 @@ pub fn kepler_xi_quadrature_and_closed_form(e: f64) -> (f64, f64) {
 }
 
 /// Newton root of `q_G4(e) = 2 e^3 - 3 e^2 + 6 e - 1 = 0` (`e*_G4 = 0.181082873628`) and
-/// universal all-orbit electrical dissipation minimum (`9.321583025 > 9.32`).
+/// universal all-orbit electrical dissipation minimum (`9.321582528 > 9.32`).
 #[must_use]
 pub fn solve_kepler_all_orbit_minimum() -> (f64, f64, f64) {
     let mut e = 0.181_f64;
