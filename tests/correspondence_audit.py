@@ -15,8 +15,9 @@ Gates (CP1-CP6):
   CP3  tests/correspondence_lean/ Lean 4.36.0 symbol existence, #print axioms coverage,
        0 forbidden tokens, and NEG-W29 symbolic-binder enforcement
   CP4  Byte-exact CORRESPONDENCE_LEDGER.md parity (--emit-md)
-  CP5  6/6 adversarial negative-control traps (bound violation, out-of-regime false pass,
-       missing C-ID, phantom Lean theorem, NEG-W29 ground-decide facade, NaN/order fault)
+  CP5  7/7 adversarial negative-control traps (bound violation, out-of-regime false pass,
+       missing C-ID, phantom Lean theorem, NEG-W29 ground-decide facade, empty control,
+       raw-input IEEE-754 quantization vs exact rational invariance)
   CP6  Keyed SplitMix64 + FNV-1a64 order-invariant cross-language seam digest
        (bit-exact parity across Python, Pure Rust, C++20 g++/clang++ FENV, & Swift 6.4)
 
@@ -29,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+from fractions import Fraction
 import hashlib
 import json
 import math
@@ -930,7 +932,51 @@ def gate_cp5_negative_traps(ledger: Dict[str, Any]) -> Tuple[bool, str]:
         return False, "Trap 6 failed: empty negative_control accepted"
     traps += 1
 
-    return True, f"{traps}/6 adversarial correspondence traps correctly rejected"
+    # Trap 7 (NEG-E31(2) / SKILLS.md P2): raw-input IEEE-754 quantization trap.
+    # Exact rational pairwise Cochran Q is identically shift-invariant over Q, whereas shifting
+    # raw non-dyadic decimals by c = 2^30 in binary64 destroys 30 mantissa bits (~4.13e-8 linear
+    # drift in pairwise Q, catastrophic collapse in single-pass Q). Comparing against already-
+    # quantized shifted inputs masks that drift; checking against unshifted exact Q rejects it.
+    ws = [2, 3, 5, 7]
+    y_centi = [410, 120, 735, 380]
+    shift = 1 << 30
+    w_sum = sum(ws)
+
+    def _q_exact(ys_q: List[Fraction]) -> Fraction:
+        return sum(
+            ws[i] * ws[j] * (ys_q[i] - ys_q[j]) ** 2
+            for i in range(4)
+            for j in range(i + 1, 4)
+        ) / Fraction(w_sum)
+
+    q_exact0 = _q_exact([Fraction(v, 100) for v in y_centi])
+    q_exact1 = _q_exact([Fraction(v, 100) + shift for v in y_centi])
+    if q_exact0 != q_exact1:
+        return False, "Trap 7 failed: exact rational pairwise Q lost shift invariance"
+    q_exact_f = float(q_exact0)
+    ys_f = [v / 100.0 + float(shift) for v in y_centi]
+    q_pair_f = (
+        sum(
+            ws[i] * ws[j] * (ys_f[i] - ys_f[j]) ** 2
+            for i in range(4)
+            for j in range(i + 1, 4)
+        )
+        / float(w_sum)
+    )
+    q_onepass_f = (
+        sum(ws[i] * ys_f[i] ** 2 for i in range(4))
+        - (sum(ws[i] * ys_f[i] for i in range(4)) ** 2) / float(w_sum)
+    )
+    rel_pair = abs(q_pair_f - q_exact_f) / q_exact_f
+    rel_onepass = abs(q_onepass_f - q_exact_f) / q_exact_f
+    ok7, _ = evaluate_envelope(q_pair_f, q_exact_f, 0.0, q_exact_f * 1e-12)
+    if ok7:
+        return False, "Trap 7 failed: raw-shifted binary64 quantization passed tight 1e-12 bound"
+    if not (1e-10 < rel_pair < 1e-6 and rel_onepass > 1.0):
+        return False, f"Trap 7 failed: unexpected quantization regimes ({rel_pair:e}, {rel_onepass:e})"
+    traps += 1
+
+    return True, f"{traps}/7 adversarial correspondence traps correctly rejected"
 
 
 def run_self_test(check_md_file: bool = True) -> Tuple[bool, str]:
