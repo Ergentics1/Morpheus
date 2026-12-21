@@ -42,3 +42,18 @@
   - `seam_fnv1a64_hex = 0xf74857c2c4ac71cb`
 - **ELF64 Freestanding Hardening (`lattice --audit-elf-freestanding`):** `PIE=ET_DYN`, `NX=GNU_STACK_RW`, `FullRELRO=RELRO+BIND_NOW`, `RPATH=none`, `0` banned symbols (`0` heap allocations).
 - **Pure Lean 4.36.0 (`papers/navier_stokes_structure/lean/`):** `17/17` universal kernel theorems, `17/17` `#print axioms` audits, **`0 Classical.choice`**, **`0 sorryAx`**, **`0 Lean.ofReduceBool`**, `0` warnings (`-DwarningAsError=true -DautoImplicit=false`).
+
+---
+
+## 3. Palomar 3-Kernel & Mathlib4 Verification Ledger (`I30`)
+
+Binds Paper #17's cleanroom audit scorecard directly to the Mathlib4 `v4.36.0` companion package at [`formalization/`](formalization/) (`comparator.json` and `formalization.yaml`):
+
+| Palomar Check Dimension | Audited Value | Verification Source & Honest Scope |
+| :--- | :--- | :--- |
+| **Registry Registration Status** | **`staged / unregistered` (`review.status: "reviewed"`)** | `data/zenodo/paper_dois.json` lists `palomar_id: null`; internal review completed across CI, 3-kernel comparator, and Gate `F8`, not yet assigned a public `PALOMAR-*` registry ID. |
+| **Challenge / Solution Surface** | `12/12` theorems (`Challenge.lean` ↔ `Solution.lean`) | All `12` declarations universally quantified (`alignment.statements[*].status: "exact"` in `formalization.yaml`), `0 sorryAx`, `0 Lean.ofReduceBool`, `0` custom axioms. |
+| **Permitted Kernel Axioms** | `["propext", "Quot.sound", "Classical.choice"]` | Literal `#print axioms` audited across all `12` declarations in `formalization/Audit.lean` and CI Gate `F8` (distinct from the zero-Choice `17/17` Pure Lean core in `lean/`). |
+| **Automated Palomar / TauCeti Bot** | `26/26` traps (`L01`–`L26`) PASS | Checked via `morpheus-palomar-bot` and `tests/palomar_audit.py --self-test --compare-platforms`. |
+| **3-Kernel Sandboxed Comparator** | CI job `Mathlib4 & Palomar 3-Kernel (paper17-navier-stokes)` | Verified in GitHub Actions via `lake comparator` (`Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap --clearenv --unshare-net`). |
+

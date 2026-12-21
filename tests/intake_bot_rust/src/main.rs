@@ -1070,6 +1070,237 @@ fn check_prisma2020_and_governing_derivation_audit(audit_md: &str, label: &str) 
     errs
 }
 
+struct PalomarMeta {
+    theorem_count: usize,
+    permitted_axioms: Vec<String>,
+    review_status: Option<String>,
+    proved_n: usize,
+    partial_n: usize,
+}
+
+fn extract_json_string_array(json: &str, key: &str) -> Option<Vec<String>> {
+    let needle = format!("\"{key}\"");
+    let pos = json.find(&needle)?;
+    let rest = &json[pos + needle.len()..];
+    let bracket_open = rest.find('[')?;
+    let after_open = &rest[bracket_open + 1..];
+    let bracket_close = after_open.find(']')?;
+    let body = &after_open[..bracket_close];
+    let mut items = Vec::new();
+    let mut chars = body.chars();
+    while let Some(ch) = chars.next() {
+        if ch == '"' {
+            let mut s = String::new();
+            let mut esc = false;
+            for c in chars.by_ref() {
+                if esc {
+                    s.push(c);
+                    esc = false;
+                } else if c == '\\' {
+                    esc = true;
+                } else if c == '"' {
+                    break;
+                } else {
+                    s.push(c);
+                }
+            }
+            items.push(s);
+        }
+    }
+    Some(items)
+}
+
+fn parse_palomar_yaml_meta(yaml: &str) -> (Option<String>, usize, usize) {
+    let mut review_status = None;
+    let mut proved_n = 0usize;
+    let mut partial_n = 0usize;
+    let mut section = "";
+    for raw in yaml.lines() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if !raw.starts_with(' ') && !raw.starts_with('\t') {
+            if raw.starts_with("review:") {
+                section = "review";
+            } else if raw.starts_with("alignment:") {
+                section = "alignment";
+            } else {
+                section = "";
+            }
+            continue;
+        }
+        if let Some(val) = line.strip_prefix("status:") {
+            let clean = val.trim().trim_matches('"').trim_matches('\'');
+            if section == "review" && review_status.is_none() && !clean.is_empty() {
+                review_status = Some(clean.to_string());
+            } else if section == "alignment" {
+                if clean == "proved" {
+                    proved_n += 1;
+                } else if clean == "partial" {
+                    partial_n += 1;
+                }
+            }
+        }
+    }
+    (review_status, proved_n, partial_n)
+}
+
+fn lookup_paper_palomar_id(paper_dois_json: &str, repo_subpath: &str) -> Option<String> {
+    let needle = format!("\"repo_subpath\": \"{repo_subpath}\"");
+    let pos = paper_dois_json.find(&needle)?;
+    let start = paper_dois_json[..pos].rfind('{').unwrap_or(0);
+    let end = paper_dois_json[pos..]
+        .find('}')
+        .map(|off| pos + off)
+        .unwrap_or(paper_dois_json.len());
+    let block = &paper_dois_json[start..end];
+    let key = "\"palomar_id\":";
+    let kp = block.find(key)?;
+    let val = block[kp + key.len()..].trim_start();
+    if val.starts_with("null") {
+        return None;
+    }
+    if let Some(after_q) = val.strip_prefix('"') {
+        let close = after_q.find('"')?;
+        let pid = after_q[..close].trim();
+        if !pid.is_empty() {
+            return Some(pid.to_string());
+        }
+    }
+    None
+}
+
+fn validate_comparator_json(comp_json: &str, label: &str) -> Result<PalomarMeta, Vec<String>> {
+    let mut errs = Vec::new();
+    for req in ["\"challenge_module\"", "\"solution_module\""] {
+        if !comp_json.contains(req) {
+            errs.push(format!("{label}: comparator.json missing {req} (I30)."));
+        }
+    }
+    let thms = extract_json_string_array(comp_json, "theorem_names").unwrap_or_default();
+    if thms.is_empty() {
+        errs.push(format!(
+            "{label}: comparator.json has empty or missing `theorem_names` (I30)."
+        ));
+    }
+    let axioms = extract_json_string_array(comp_json, "permitted_axioms").unwrap_or_default();
+    if axioms.is_empty() {
+        errs.push(format!(
+            "{label}: comparator.json missing `permitted_axioms` allowlist (I30)."
+        ));
+    }
+    for ax in &axioms {
+        if !matches!(ax.as_str(), "propext" | "Quot.sound" | "Classical.choice") {
+            errs.push(format!(
+                "{label}: comparator.json permits disallowed axiom `{ax}` (I30)."
+            ));
+        }
+    }
+    if !errs.is_empty() {
+        return Err(errs);
+    }
+    Ok(PalomarMeta {
+        theorem_count: thms.len(),
+        permitted_axioms: axioms,
+        review_status: None,
+        proved_n: 0,
+        partial_n: 0,
+    })
+}
+
+/// I30: PRISMA 2020 <-> Palomar 3-Kernel integration & honest status check.
+fn check_palomar_prisma_integration(
+    comp_json: &str,
+    yaml_text: Option<&str>,
+    palomar_id: Option<&str>,
+    audit_md: &str,
+    label: &str,
+) -> Vec<String> {
+    let mut meta = match validate_comparator_json(comp_json, label) {
+        Ok(m) => m,
+        Err(errs) => return errs,
+    };
+    if let Some(yml) = yaml_text {
+        let (rev, proved, partial) = parse_palomar_yaml_meta(yml);
+        meta.review_status = rev;
+        meta.proved_n = proved;
+        meta.partial_n = partial;
+    }
+    if audit_md.trim().is_empty() {
+        return Vec::new();
+    }
+    let mut errs = Vec::new();
+    let has_palomar_heading = audit_md
+        .lines()
+        .any(|l| l.trim_start().starts_with('#') && l.contains("Palomar"));
+    if !has_palomar_heading {
+        errs.push(format!(
+            "{label}: AUDIT_INTAKE.md missing `Palomar` verification section alongside formalization/comparator.json (I30)."
+        ));
+    }
+    let n = meta.theorem_count;
+    let count_ok = audit_md.contains(&format!("{n}/{n}"))
+        || audit_md.contains(&format!("`{n}`"))
+        || audit_md.contains(&format!("{n} theorems"));
+    if !count_ok {
+        errs.push(format!(
+            "{label}: AUDIT_INTAKE.md does not record comparator.json theorem count `{n}` (I30)."
+        ));
+    }
+    for ax in &meta.permitted_axioms {
+        if !audit_md.contains(ax.as_str()) {
+            errs.push(format!(
+                "{label}: AUDIT_INTAKE.md omits literal permitted axiom `{ax}` from comparator.json (I30)."
+            ));
+        }
+    }
+    let audit_lower = audit_md.to_ascii_lowercase();
+    match palomar_id {
+        Some(pid) => {
+            if !audit_md.contains(pid) {
+                errs.push(format!(
+                    "{label}: AUDIT_INTAKE.md missing registered Palomar ID `{pid}` from paper_dois.json (I30)."
+                ));
+            }
+        }
+        None => {
+            if audit_md.contains("PALOMAR-202") {
+                errs.push(format!(
+                    "{label}: AUDIT_INTAKE.md cites a `PALOMAR-202*` ID while paper_dois.json lists palomar_id=null (I30)."
+                ));
+            }
+            if !(audit_lower.contains("self-assessed")
+                || audit_lower.contains("unregistered")
+                || audit_lower.contains("staged")
+                || audit_lower.contains("not yet registered"))
+            {
+                errs.push(format!(
+                    "{label}: AUDIT_INTAKE.md must disclose unregistered/staged/self-assessed Palomar status when palomar_id=null (I30)."
+                ));
+            }
+        }
+    }
+    if meta.proved_n > 0 || meta.partial_n > 0 {
+        let total = meta.proved_n + meta.partial_n;
+        let proved_tag = format!("{}/{total}", meta.proved_n);
+        let partial_tag = format!("{}/{total}", meta.partial_n);
+        if !audit_md.contains(&proved_tag) || !audit_md.contains(&partial_tag) {
+            errs.push(format!(
+                "{label}: AUDIT_INTAKE.md must disclose exact proved/partial coverage (`{proved_tag}` proved, `{partial_tag}` partial) from formalization.yaml (I30)."
+            ));
+        }
+    }
+    if meta.review_status.as_deref() == Some("self-assessed")
+        && !audit_lower.contains("self-assessed")
+    {
+        errs.push(format!(
+            "{label}: AUDIT_INTAKE.md must disclose `self-assessed` review status matching formalization.yaml (I30)."
+        ));
+    }
+    errs
+}
+
 fn line_has_long_hex_digest(s: &str) -> bool {
     let bytes = s.as_bytes();
     let mut i = 0usize;
@@ -1492,12 +1723,29 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
         errs.extend(check_reconciled_tex_hexagon_ready(&tex_text, &rel));
     }
 
+    let audit_md = fs::read_to_string(paper_dir.join("AUDIT_INTAKE.md")).unwrap_or_default();
     let is_apa_prisma_edition = tex_text.contains("{natbib}") || tex_text.contains("{apalike}");
     if is_apa_prisma_edition {
         errs.extend(check_apa_standalone_and_scope_honesty(&tex_text, &rel));
         errs.extend(check_full_document_jargon_firewall(&tex_text, &rel));
-        let audit_md = fs::read_to_string(paper_dir.join("AUDIT_INTAKE.md")).unwrap_or_default();
         errs.extend(check_prisma2020_and_governing_derivation_audit(&audit_md, &rel));
+    } else if audit_md.contains("PRISMA 2020") {
+        errs.extend(check_prisma2020_and_governing_derivation_audit(&audit_md, &rel));
+    }
+
+    let comp_path = paper_dir.join("formalization/comparator.json");
+    if comp_path.is_file() {
+        let comp_json = fs::read_to_string(&comp_path).unwrap_or_default();
+        let yaml_text = fs::read_to_string(paper_dir.join("formalization/formalization.yaml")).ok();
+        let dois_json = fs::read_to_string(root.join("data/zenodo/paper_dois.json")).unwrap_or_default();
+        let pid = lookup_paper_palomar_id(&dois_json, &rel);
+        errs.extend(check_palomar_prisma_integration(
+            &comp_json,
+            yaml_text.as_deref(),
+            pid.as_deref(),
+            &audit_md,
+            &rel,
+        ));
     }
 
     for bf in &bib_files {
@@ -1725,7 +1973,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
     let guarded_luatex = "\\ifLuaTeX\n\\usepackage{fontspec}\n\\fi\n";
     let unguarded_luatex = "\\documentclass{amsart}\n\\usepackage{fontspec}\n\\begin{document}\n";
 
-    let traps: [(&str, bool); 29] = [
+    let traps: [(&str, bool); 30] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
@@ -1944,6 +2192,28 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                 )
                 .is_empty(),
         ),
+        (
+            "I30_PRISMA_PALOMAR_INTEGRATION_VERIFIED",
+            {
+                let comp_ok = r#"{"challenge_module":"Challenge","solution_module":"Solution","theorem_names":["A.t1","A.t2"],"permitted_axioms":["propext","Quot.sound","Classical.choice"]}"#;
+                let comp_bad_ax = r#"{"challenge_module":"Challenge","solution_module":"Solution","theorem_names":["A.t1"],"permitted_axioms":["propext","Lean.ofReduceBool"]}"#;
+                let yml_ok = "review:\n  status: \"self-assessed\"\nalignment:\n  statements:\n    - source: \"S1\"\n      status: \"proved\"\n    - source: \"S2\"\n      status: \"partial\"\n";
+                let audit_ok = "## 3. Palomar Verification\nStatus: self-assessed / staged.\nTheorems: 2/2 (`propext`, `Quot.sound`, `Classical.choice`).\nCoverage: 1/2 proved, 1/2 partial.\n";
+                let audit_no_sec = "## 1. Summary\nTheorems: 2/2 propext Quot.sound Classical.choice self-assessed 1/2 proved 1/2 partial\n";
+                let audit_bad_cnt = "## Palomar Verification\nStatus: self-assessed.\nTheorems: 9/9 (`propext`, `Quot.sound`, `Classical.choice`). 1/2 proved, 1/2 partial.\n";
+                let audit_no_ax = "## Palomar Verification\nStatus: self-assessed.\nTheorems: 2/2 (`propext`, `Quot.sound`). 1/2 proved, 1/2 partial.\n";
+                let audit_fake_id = "## Palomar Verification\nRegistered as PALOMAR-2026-12-99-999999 (self-assessed). 2/2 (`propext`, `Quot.sound`, `Classical.choice`). 1/2 proved, 1/2 partial.\n";
+                let audit_reg_ok = "## Palomar Verification\nRegistered as PALOMAR-2026-12-04-000029 (self-assessed). 2/2 (`propext`, `Quot.sound`, `Classical.choice`). 1/2 proved, 1/2 partial.\n";
+                !check_palomar_prisma_integration(comp_bad_ax, None, None, audit_ok, "t").is_empty()
+                    && !check_palomar_prisma_integration(comp_ok, Some(yml_ok), None, audit_no_sec, "t").is_empty()
+                    && !check_palomar_prisma_integration(comp_ok, Some(yml_ok), None, audit_bad_cnt, "t").is_empty()
+                    && !check_palomar_prisma_integration(comp_ok, Some(yml_ok), None, audit_no_ax, "t").is_empty()
+                    && !check_palomar_prisma_integration(comp_ok, Some(yml_ok), None, audit_fake_id, "t").is_empty()
+                    && !check_palomar_prisma_integration(comp_ok, Some(yml_ok), Some("PALOMAR-2026-12-04-000029"), audit_ok, "t").is_empty()
+                    && check_palomar_prisma_integration(comp_ok, Some(yml_ok), None, audit_ok, "t").is_empty()
+                    && check_palomar_prisma_integration(comp_ok, Some(yml_ok), Some("PALOMAR-2026-12-04-000029"), audit_reg_ok, "t").is_empty()
+            },
+        ),
     ];
 
     let mut failed = Vec::new();
@@ -1960,7 +2230,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     let msg = format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I29) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I30) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     );
