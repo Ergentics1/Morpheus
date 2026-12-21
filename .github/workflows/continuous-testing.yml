@@ -177,6 +177,8 @@ jobs:
           cargo run --release --manifest-path tests/intake_bot_rust/Cargo.toml -- --self-test --audit-all | tee /tmp/intake_bot_rust.out
           cargo test --release --manifest-path tests/bot_health_rust/Cargo.toml
           cargo run --release --manifest-path tests/bot_health_rust/Cargo.toml -- --self-test --measure | tee /tmp/bot_health_rust.out
+          echo "=== cargo run --release (Celestial-Spectral-JWST Bot & Physics-vs-Neural A/B + Horizon Audit) ==="
+          cargo run --release --manifest-path tests/celestial_spectral_rust/Cargo.toml -- --ab-neural --audit-horizon | tee /tmp/cel_rust.out
           echo "=== cargo run --release (Apache-2.0 Morpheus Proof Language & Morpheus-AutoProver-v0.3: 36/36 traps + 7 proof modules + 5 external benchmark suites) ==="
           cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-lean /tmp/morpheus-lean --emit-tauceti /tmp/morpheus-tauceti
           rm -rf /tmp/morpheus-lean /tmp/morpheus-tauceti
@@ -239,7 +241,8 @@ jobs:
             "safety:tests/safety_cpp/safety_oracle.cpp" \
             "relbot:tests/release_bot_cpp/release_bot.cpp" \
             "integrity:tests/integrity_cpp/integrity_oracle.cpp" \
-            "proofsnd:tests/proof_soundness_cpp/proof_soundness_oracle.cpp"; do
+            "proofsnd:tests/proof_soundness_cpp/proof_soundness_oracle.cpp" \
+            "celspec:tests/celestial_spectral_cpp/celestial_spectral_oracle.cpp"; do
             name="${spec%%:*}"
             src="${spec#*:}"
             echo "=== ${name} Freestanding C++20 Zero-Heap Oracle (g++ & clang++ & ELF64 & live ASan+UBSan) ==="
@@ -345,6 +348,7 @@ jobs:
           for hs_label, hs_rs, hs_cpp in [
               ("HS-II", "/tmp/hs2_rust.out", "/tmp/hs2_gxx.out"),
               ("HS-III", "/tmp/hs3_rust.out", "/tmp/hs3_gxx.out"),
+              ("Celestial-Spectral-JWST", "/tmp/cel_rust.out", "/tmp/celspec_gxx.out"),
           ]:
               hrx, hrf = extract_digests(hs_rs)
               hcx, hcf = extract_digests(hs_cpp)
