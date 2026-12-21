@@ -80,7 +80,7 @@ python3 -W error tests/palomar_audit.py --self-test --compare-platforms --run-co
 
 | Surface | Engine(s) | Verification Command |
 | :--- | :--- | :--- |
-| Fleet Health (`189/189` traps, `H01`–`H09`, `RC1`–`RC12`, `morpheus.verdict.v1`) | [`bot_health_rust/`](bot_health_rust/) + all 13 engines across 6 languages (`--json`; `-DMORPHEUS_VERDICT_JSON=1` on zero-ptr C++20) | `./tests/bot_health_rust/target/release/morpheus-bot-health` |
+| Fleet Health (`190/190` traps, `H01`–`H09`, `RC1`–`RC12`, `morpheus.verdict.v1`) | [`bot_health_rust/`](bot_health_rust/) + all 13 engines across 6 languages (`--json`; `-DMORPHEUS_VERDICT_JSON=1` on zero-ptr C++20) | `./tests/bot_health_rust/target/release/morpheus-bot-health` |
 | Celestial-Spectral-JWST Domain & Physics-vs-Neural A/B (`19` Rust + `9` C++20, `0`-bit parity) | [`celestial_spectral_rust/`](celestial_spectral_rust/), [`celestial_spectral_cpp/`](celestial_spectral_cpp/) | `./tests/celestial_spectral_rust/target/release/morpheus-celestial-spectral --ab-neural --audit-horizon` |
 | Spectral-Wave-Luminosity Physics (`18` Rust + `12` C++20, zero neural weights, `0`-bit parity) | [`spectral_wave_lum_rust/`](spectral_wave_lum_rust/), [`spectral_wave_lum_cpp/`](spectral_wave_lum_cpp/) | `./tests/spectral_wave_lum_rust/target/release/morpheus-spectral-wave-lum --audit-hs1` |
 | Safety & `LEGION` Clean-Room Matrix (`15/15` + `12/12` vs `0/12`) | [`safety_rust/`](safety_rust/), [`safety_lean/`](safety_lean/), [`safety_cpp/`](safety_cpp/), [`unsafe_audit.py`](unsafe_audit.py) | `./tests/safety_rust/target/release/morpheus-safety-rust --legion-matrix` |

@@ -5,7 +5,7 @@
 //!
 //! Measures and enforces Speed (wall-clock ms vs hard budget ceilings),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
-//! Precision (189/189 adversarial traps across all 13 bot/integrity/soundness/domain engines in 6 languages), and
+//! Precision (190/190 adversarial traps across all 13 bot/integrity/soundness/domain engines in 6 languages), and
 //! Cross-Bot Rule Consistency (RC1-RC12 across AGENTS.md, Rust/C++20/Lean/Swift bots, workflows, and live Rust<->C++20 domain parity).
 
 use std::collections::BTreeMap;
@@ -452,6 +452,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && intake_rs.contains("I27_PRISMA2020_AND_GOVERNING_DERIVATION_LEDGER_REQUIRED")
         && intake_rs.contains("I28_SERIES_LABEL_OR_INLINE_IDENTIFIER_RHETORIC_REJECTED")
         && intake_rs.contains("I29_FULL_DOCUMENT_ENGINEERING_AND_PROCESS_JARGON_FIREWALL")
+        && intake_rs.contains("I30_PRISMA_PALOMAR_INTEGRATION_VERIFIED")
         && lean_bot_core.contains("hasNoGroundInstanceStubs");
 
     let swift_bot = fs::read_to_string(root.join("tests/core_thesis_bot_swift/core_thesis_bot.swift")).unwrap_or_default();
@@ -745,9 +746,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "intake_bot_rust",
             "Rust Ed. 2024",
-            29,
+            30,
             500,
-            "xor=0x792eba39353ac312",
+            "xor=0x7e203fe96ec46f8b",
             &intake_bin_s,
             &["--self-test", "--audit-all", "--json"],
         )?,

@@ -21,7 +21,7 @@ Every row below traces to a real failure mode verified in [`NEGATIVES.md`](NEGAT
 
 | Gap ID | Recurring Failure Mode | Evidence / Trigger | Live Gate Status | Mandatory Skill |
 | :--- | :--- | :--- | :---: | :---: |
-| **G1** | **Reduced-formula check instead of governing-equation derivation** | `NEG-E29` (`HS-II` `-J2 P2(0)` sign flip, `dq/dz` factor of `2`; `HS-III` Beltrami `lambda = 2m`) | **Partial** (`I27` enforces PRISMA monotonicity, non-empty matrix, zero placeholders on `{natbib}`/`{apalike}` papers) | [`S-1`](#s-1--governing-equation--first-principles-audit) |
+| **G1** | **Reduced-formula check instead of governing-equation derivation** | `NEG-E29` (`HS-II` `-J2 P2(0)` sign flip, `dq/dz` factor of `2`; `HS-III` Beltrami `lambda = 2m`) | **Partial** (`I27` enforces PRISMA monotonicity, non-empty matrix, zero placeholders on `{natbib}`/`{apalike}` & PRISMA papers; `I30` cross-checks `comparator.json`, `formalization.yaml`, `paper_dois.json` `palomar_id`) | [`S-1`](#s-1--governing-equation--first-principles-audit) |
 | **G2** | **Poisoned/stale prose parameters diverging from math/oracle constants** | `NEG-E31(1)` (Paper #18 `v1` prose printed `z_stop = 0.30 m` vs. oracle `0.802 m`) | **Partial** (math-first: formal/compiled model drives prose, never vice versa) | [`S-1`](#s-1--governing-equation--first-principles-audit) |
 | **G3** | **High-precision check compares against already-quantized `float64` inputs** | `NEG-E31(2)` (shifted Cochran `Q`: `0` over `Q` vs. `1.304e-8` at `c = 2^30` in IEEE-754) | **Enforced** (`CI-15` Trap 7 in Python + Rust rejects raw-shifted `binary64` vs. exact `Q`) | [`S-1`](#s-1--governing-equation--first-principles-audit) |
 | **G4** | **Empirical corpus summary conflated with a deductive Lean/LaTeX theorem** | `NEG-E31(3)` (Paper #18 `v1` Theorem 5.2(3) asserted `N/N = 1` without catalog table) | **Partial** (`F8` blocks trivial `True`, not hardcoded corpus sums) | [`S-1`](#s-1--governing-equation--first-principles-audit) |
@@ -113,7 +113,7 @@ Measured against `main` (`85e9c06` + `RC12` / `I27` / `CI-11` `7d`–`7e` harden
 | Surface | Live Verified Value | Enforced In GitHub Actions? |
 | :--- | :--- | :---: |
 | Safety & Allowlist (`CI-16` + `LEGION`) | `33` Rust crates (`117` `.rs`), `28` Lean (`151` `.lean`), `38` C++20 (`30` zero-ptr + `8` quarantined), `16` pure Swift + `4` ABI, `3` Java 21, `44` maintained Python, `0` `.sh`, `15/15` traps, `12/12` vs. `0/12` `--legion-matrix` | **Yes** (`continuous-testing.yml`) |
-| Sovereign 13-Bot Fleet (`morpheus-bot-health`) | `13/13` engines / `6` languages, `189/189` traps, `12/12` `RC1`–`RC12`, `morpheus.verdict.v1` JSON, `100%` 2-run determinism | **Yes** (`continuous-testing.yml`) |
+| Sovereign 13-Bot Fleet (`morpheus-bot-health`) | `13/13` engines / `6` languages, `190/190` traps, `12/12` `RC1`–`RC12`, `morpheus.verdict.v1` JSON, `100%` 2-run determinism | **Yes** (`continuous-testing.yml`) |
 | Content Integrity (`CI-1`–`CI-16`) | `16/16` gates (`28` `MANIFEST.sha256`, `15` arXiv tarballs, `693` `PROVENANCE.md` SHA-256 rows, `13/13` frozen anchors, `51` seams incl. `HS-I`–`III` & `P18`) | **Yes** (`continuous-testing.yml`) |
 | Offline BibTeX & Doc-Drift Auditors | `bib_audit.py` (`1+10` controls, `15/15` `.bib`, `4` frozen waivers) · `doc_drift_audit.py` (`1+2` controls, `6` docs) | **Yes** (`continuous-testing.yml`) |
 | Formal Soundness (Gate `F8` + 3-Kernel) | `5/5` Mathlib4 Palomar packages, `Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap`, dual-language Python + Rust `F8` | **Yes** (`continuous-testing.yml`) |
