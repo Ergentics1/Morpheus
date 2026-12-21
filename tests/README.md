@@ -80,7 +80,7 @@ python3 -W error tests/palomar_audit.py --self-test --compare-platforms --run-co
 
 | Surface | Engine(s) | Verification Command |
 | :--- | :--- | :--- |
-| Fleet Health (`131/131` traps, `RC1`–`RC10`) | [`bot_health_rust/`](bot_health_rust/) + all 9 engines across 6 languages | `./tests/bot_health_rust/target/release/morpheus-bot-health` |
+| Fleet Health (`131/131` traps, `H01`–`H09`, `RC1`–`RC11`, `morpheus.verdict.v1`) | [`bot_health_rust/`](bot_health_rust/) + all 9 engines across 6 languages (`--json`; `-DMORPHEUS_VERDICT_JSON=1` on zero-ptr C++20) | `./tests/bot_health_rust/target/release/morpheus-bot-health` |
 | Safety & `LEGION` Clean-Room Matrix (`15/15` + `12/12` vs `0/12`) | [`safety_rust/`](safety_rust/), [`safety_lean/`](safety_lean/), [`safety_cpp/`](safety_cpp/), [`unsafe_audit.py`](unsafe_audit.py) | `./tests/safety_rust/target/release/morpheus-safety-rust --legion-matrix` |
 | Intake / PR Gatekeeper | [`intake_bot_rust/`](intake_bot_rust/), [`pr_bot_rust/`](pr_bot_rust/) | `./tests/intake_bot_rust/target/release/morpheus-intake-bot --audit-all` |
 | Correspondence (`CI-15`: `K1`–`K8`, `402` witnesses) | [`correspondence_rust/`](correspondence_rust/), [`correspondence_cpp/`](correspondence_cpp/), [`correspondence_swift/`](correspondence_swift/), [`correspondence_java/`](correspondence_java/), [`correspondence_lean/`](correspondence_lean/), [`correspondence_audit.py`](correspondence_audit.py) | `python3 -W error tests/correspondence_audit.py --self-test` |

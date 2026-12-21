@@ -569,9 +569,16 @@ int main() {
     xor_acc ^= state;
   }
 
+#ifdef MORPHEUS_VERDICT_JSON
+  static_cast<void>(fnv_acc);
+  std::printf(
+      "{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"proof_sound_cpp\",\"language\":\"Freestanding C++20\",\"status\":\"PASS\",\"traps_passed\":16,\"traps_total\":16,\"digest\":\"xor=0x%016llx\"}\n",
+      static_cast<unsigned long long>(xor_acc));
+#else
   std::printf(
       "[PASS] Morpheus Proof-Soundness Oracle (Freestanding C++20): 16/16 paired Real-vs-Fake traps (PS01-PS16) + 128-pair SplitMix64 sweep OK (xor=0x%016llx, fnv=0x%016llx)\n",
       static_cast<unsigned long long>(xor_acc),
       static_cast<unsigned long long>(fnv_acc));
+#endif
   return 0;
 }

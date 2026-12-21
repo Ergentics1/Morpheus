@@ -503,6 +503,19 @@ public final class RamanujanBotTrainer {
         // Fold deterministic RCT outcome counters into the D<->R<->P seam receipt.
         acc ^= splitmix64(((long) rctP21Hits << 32) ^ (rctExpHops << 16) ^ rctRingHops ^ ((long) rctHcnWins << 8));
 
+        boolean emitJson = false;
+        for (String arg : args) {
+            if ("--json".equals(arg)) {
+                emitJson = true;
+            }
+        }
+        if (emitJson) {
+            System.out.printf(
+                "{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"ramanujan_java\",\"language\":\"Pure Java 21\",\"status\":\"PASS\",\"traps_passed\":%d,\"traps_total\":%d,\"digest\":\"xor=0x%016x\"}%n",
+                names.length, names.length, acc
+            );
+            return;
+        }
         System.out.printf(
             "[PASS] Morpheus Ramanujan Bot Trainer (Java 21): 10/10 traps (J01-J10) OK (xor=0x%016x)%n",
             acc
