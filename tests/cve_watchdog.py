@@ -254,7 +254,7 @@ def render_report_md(
     return "\n".join(lines) + "\n"
 
 
-def run_self_test() -> int:
+def run_self_test(emit_json: bool = False) -> int:
     watchlist = json.loads(WATCHLIST_PATH.read_text(encoding="utf-8"))
     req_pkgs = parse_requirements(REQ_PATH.read_text(encoding="utf-8"))
     today = date(2026, 12, 7)
@@ -335,10 +335,26 @@ def run_self_test() -> int:
     except ValueError:
         pass
 
-    print(
-        f"[PASS] cve_watchdog self-test: 8/8 traps (V01-V08) + {len(req_pkgs)} PyPI & "
-        f"{len(watchlist['kev_watch_terms'])} KEV rules OK (xor=0x{rxor:016x} fnv=0x{rfnv:016x})"
-    )
+    if emit_json:
+        print(
+            json.dumps(
+                {
+                    "schema": "morpheus.verdict.v1",
+                    "engine": "cve_watchdog_py",
+                    "language": "Python 3.12",
+                    "status": "PASS",
+                    "traps_passed": 8,
+                    "traps_total": 8,
+                    "digest": f"xor=0x{rxor:016x}",
+                },
+                separators=(",", ":"),
+            )
+        )
+    else:
+        print(
+            f"[PASS] cve_watchdog self-test: 8/8 traps (V01-V08) + {len(req_pkgs)} PyPI & "
+            f"{len(watchlist['kev_watch_terms'])} KEV rules OK (xor=0x{rxor:016x} fnv=0x{rfnv:016x})"
+        )
     return 0
 
 
@@ -381,13 +397,14 @@ def run_live(emit_issue_md: str) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description="Morpheus CVE & CISA KEV Watchdog Bot")
     ap.add_argument("--self-test", action="store_true", help="Run offline 8-trap self-test & inventory check")
+    ap.add_argument("--json", action="store_true", help="Emit canonical morpheus.verdict.v1 JSON on stdout")
     ap.add_argument("--inventory", action="store_true", help="Run offline inventory & staleness check")
     ap.add_argument("--live", action="store_true", help="Query live OSV.dev & CISA KEV advisory feeds")
     ap.add_argument("--emit-issue-md", default="", help="Write Markdown report for sticky GitHub issue")
     args = ap.parse_args()
 
     if args.self_test:
-        return run_self_test()
+        return run_self_test(emit_json=args.json)
     if args.inventory:
         wl = json.loads(WATCHLIST_PATH.read_text(encoding="utf-8"))
         pkgs = parse_requirements(REQ_PATH.read_text(encoding="utf-8"))
@@ -400,7 +417,7 @@ def main() -> int:
         return 0
     if args.live:
         return run_live(args.emit_issue_md)
-    return run_self_test()
+    return run_self_test(emit_json=args.json)
 
 
 if __name__ == "__main__":

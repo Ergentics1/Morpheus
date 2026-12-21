@@ -276,9 +276,15 @@ bool run_self_test() noexcept {
     state = splitmix64(state ^ fnv1a_64(t.name));
     xor_acc ^= state;
   }
+#ifdef MORPHEUS_VERDICT_JSON
+  std::printf(
+      "{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"release_bot_cpp\",\"language\":\"Freestanding C++20\",\"status\":\"PASS\",\"traps_passed\":8,\"traps_total\":8,\"digest\":\"xor=0x%016llx\"}\n",
+      static_cast<unsigned long long>(xor_acc));
+#else
   std::printf(
       "[PASS] Morpheus Release & Hexagon Readiness Bot (C++20) self-test: 8/8 traps (R01-R08) OK (xor=0x%016llx)\n",
       static_cast<unsigned long long>(xor_acc));
+#endif
   return true;
 }
 
@@ -307,6 +313,7 @@ int main() {
       std::string_view(g_changelog_buf.data(), n_ch),
       std::string_view(g_citation_buf.data(), n_cit));
 
+#ifndef MORPHEUS_VERDICT_JSON
   std::ofstream out("/tmp/release-bot-comment.md", std::ios::binary | std::ios::trunc);
   if (out.is_open()) {
     out << "<!-- morpheus-release-bot:v1 -->\n";
@@ -322,17 +329,20 @@ int main() {
       out << "All Rule-11 release alignment, Hexagon keyword-cap, and Zenodo DOI checks passed.\n";
     }
   }
+#endif
 
   if (!res.ok) {
     std::fprintf(stderr, "[FAIL] Release bot: %.*s\n",
                  static_cast<int>(res.first_error.size()), res.first_error.data());
     return 1;
   }
+#ifndef MORPHEUS_VERDICT_JSON
   std::printf(
       "[PASS] Morpheus Release & Hexagon Readiness Bot (C++20) repo audit: v%.*s (%zu papers, %zu published DOIs)\n",
       static_cast<int>(res.version.size()),
       res.version.data(),
       res.paper_count,
       res.published_dois);
+#endif
   return 0;
 }

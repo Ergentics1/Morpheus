@@ -129,17 +129,23 @@ def runLexBatch : IO UInt32 := do
     IO.println (escapeBatchLine stripped)
   pure 0
 
-def runSelfTest : IO UInt32 := do
+def runSelfTest (emitJson : Bool := false) : IO UInt32 := do
   let results := runSelfTestTraps
   let failed := results.filter fun p => !p.2
   if failed.isEmpty then
     let summary := String.intercalate "," (results.map fun p => p.1 ++ "=OK")
     let receipt := toHex64 (fnv1a64 summary)
-    IO.println s!"[PASS] Morpheus Palomar & TauCeti Bot (Pure Lean 4.36.0): {results.length}/{results.length} traps (L01-L26) OK (fnv=0x{receipt})"
+    if emitJson then
+      IO.println s!"\{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"palomar_bot_lean\",\"language\":\"Pure Lean 4.36.0\",\"status\":\"PASS\",\"traps_passed\":{results.length},\"traps_total\":{results.length},\"digest\":\"fnv=0x{receipt}\"}"
+    else
+      IO.println s!"[PASS] Morpheus Palomar & TauCeti Bot (Pure Lean 4.36.0): {results.length}/{results.length} traps (L01-L26) OK (fnv=0x{receipt})"
     pure 0
   else
-    for p in failed do
-      IO.println s!"[FAIL] Trap {p.1} failed"
+    if emitJson then
+      IO.println s!"\{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"palomar_bot_lean\",\"language\":\"Pure Lean 4.36.0\",\"status\":\"FAIL\",\"traps_passed\":{results.length - failed.length},\"traps_total\":{results.length},\"digest\":\"fnv=0x0000000000000000\"}"
+    else
+      for p in failed do
+        IO.println s!"[FAIL] Trap {p.1} failed"
     pure 1
 
 def main (args : List String) : IO UInt32 := do
@@ -172,4 +178,4 @@ def main (args : List String) : IO UInt32 := do
         IO.println s!"  - {err}"
       pure 1
   else
-    runSelfTest
+    runSelfTest (emitJson := args.contains "--json")

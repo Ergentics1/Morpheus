@@ -787,7 +787,7 @@ fn find_repo_root() -> PathBuf {
     }
 }
 
-fn run_self_test(repo_root: &Path) -> Result<String, String> {
+fn run_self_test_core(repo_root: &Path) -> Result<(String, usize, u64), String> {
     let valid_body = concat!(
         "Track: infra\n",
         "Model: Gemini 4 Neon\n",
@@ -977,11 +977,12 @@ fn run_self_test(repo_root: &Path) -> Result<String, String> {
         state = splitmix64(state ^ fnv1a_64(name.as_bytes()));
         acc ^= state;
     }
-    Ok(format!(
+    let msg = format!(
         "[PASS] Morpheus PR Gatekeeper (Rust Ed. 2024) self-test: {}/{} adversarial traps (B01-B14) + CONTRIBUTING.md & PR template OK (xor=0x{acc:016x})",
         traps.len(),
         traps.len()
-    ))
+    );
+    Ok((msg, traps.len(), acc))
 }
 
 fn main() -> ExitCode {
@@ -989,6 +990,7 @@ fn main() -> ExitCode {
     let repo_root = find_repo_root();
 
     let mut do_self_test = false;
+    let mut do_json = false;
     let mut do_check_diff = false;
     let mut do_generate_body = false;
     let mut check_event: Option<PathBuf> = None;
@@ -1004,6 +1006,7 @@ fn main() -> ExitCode {
     while i < args.len() {
         match args[i].as_str() {
             "--self-test" => do_self_test = true,
+            "--json" => do_json = true,
             "--check-diff" => do_check_diff = true,
             "--generate-body" => do_generate_body = true,
             "--check-event" if i + 1 < args.len() => {
@@ -1047,8 +1050,16 @@ fn main() -> ExitCode {
     }
 
     if do_self_test {
-        match run_self_test(&repo_root) {
-            Ok(msg) => println!("{msg}"),
+        match run_self_test_core(&repo_root) {
+            Ok((msg, count, xor_acc)) => {
+                if do_json {
+                    println!(
+                        "{{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"pr_bot_rust\",\"language\":\"Rust Ed. 2024\",\"status\":\"PASS\",\"traps_passed\":{count},\"traps_total\":{count},\"digest\":\"xor=0x{xor_acc:016x}\"}}"
+                    );
+                } else {
+                    println!("{msg}");
+                }
+            }
             Err(err) => {
                 eprintln!("[FAIL] {err}");
                 return ExitCode::FAILURE;

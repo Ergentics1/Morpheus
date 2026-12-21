@@ -488,7 +488,7 @@ func validHopfOutControl() -> OutOfRegimeControl {
     )
 }
 
-func runSelfTest() -> (Bool, String) {
+func runSelfTestCore() -> (Bool, String, Int, String) {
     let hopfPts = validHopfSweep()
     let hopfOut = validHopfOutControl()
     let flatPts = hopfPts.map {
@@ -587,13 +587,13 @@ func runSelfTest() -> (Bool, String) {
     var acc: UInt64 = 0
     for (name, ok) in traps {
         if !ok {
-            return (false, "[FAIL] Morpheus Core Thesis Bot (Pure Swift 6.4): trap failed: \(name)")
+            return (false, "[FAIL] Morpheus Core Thesis Bot (Pure Swift 6.4): trap failed: \(name)", traps.count, "0x0000000000000000")
         }
         state = splitmix64(state ^ fnv1a64Bytes(name))
         acc ^= state
     }
     let msg = "[PASS] Morpheus Core Thesis & Correspondence Bot (Pure Swift 6.4): \(traps.count)/\(traps.count) traps (S01-S12) OK (xor=\(hex16(acc)))"
-    return (true, msg)
+    return (true, msg, traps.count, hex16(acc))
 }
 
 func auditLiveRepository() -> (Bool, String) {
@@ -667,18 +667,40 @@ func auditLiveRepository() -> (Bool, String) {
 
 func runCli() -> Int32 {
     let args = Array(CommandLine.arguments.dropFirst())
-    let doSelfTest = args.isEmpty || args.contains("--self-test")
+    let emitJson = args.contains("--json")
+    let doSelfTest = args.isEmpty || args.contains("--self-test") || (emitJson && !args.contains("--audit-repo"))
     let doAuditRepo = args.contains("--audit-repo")
 
+    var selfCount = 0
+    var selfDigest = "0x0000000000000000"
     if doSelfTest {
-        let (ok, msg) = runSelfTest()
-        print(msg)
-        if !ok { return 1 }
+        let (ok, msg, count, xorHex) = runSelfTestCore()
+        selfCount = count
+        selfDigest = xorHex
+        if !emitJson {
+            print(msg)
+        }
+        if !ok {
+            if emitJson {
+                print("{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"core_thesis_swift\",\"language\":\"Pure Swift 6.4\",\"status\":\"FAIL\",\"traps_passed\":0,\"traps_total\":\(count),\"digest\":\"xor=\(xorHex)\"}")
+            }
+            return 1
+        }
     }
     if doAuditRepo {
         let (ok, msg) = auditLiveRepository()
-        print(msg)
-        if !ok { return 2 }
+        if !emitJson {
+            print(msg)
+        }
+        if !ok {
+            if emitJson {
+                print("{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"core_thesis_swift\",\"language\":\"Pure Swift 6.4\",\"status\":\"FAIL\",\"traps_passed\":\(selfCount),\"traps_total\":\(selfCount),\"digest\":\"xor=\(selfDigest)\"}")
+            }
+            return 2
+        }
+    }
+    if emitJson {
+        print("{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"core_thesis_swift\",\"language\":\"Pure Swift 6.4\",\"status\":\"PASS\",\"traps_passed\":\(selfCount),\"traps_total\":\(selfCount),\"digest\":\"xor=\(selfDigest)\"}")
     }
     return 0
 }

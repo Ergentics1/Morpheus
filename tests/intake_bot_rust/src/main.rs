@@ -1598,7 +1598,7 @@ fn build_synthetic_pdf(page_lengths: &[usize]) -> Vec<u8> {
     out.into_bytes()
 }
 
-fn run_self_test() -> Result<String, String> {
+fn run_self_test_core() -> Result<(String, usize, u64), String> {
     let good_cr = "= Prologue\n= Chapter 1\n= Chapter 2\n= Chapter 3\n= Chapter 4\n\
                    P00 P01 P02 ERR-RAM-01 ERR-RAM-02 ERR-RAM-03 [OPEN]\n\
                    models/genie-4 historical mention in cleanroom prose; Apple Silicon LibriTTS benchmark\n";
@@ -1869,17 +1869,19 @@ fn run_self_test() -> Result<String, String> {
     if !failed.is_empty() {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
-    Ok(format!(
+    let msg = format!(
         "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I29) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
-    ))
+    );
+    Ok((msg, traps.len(), xor_acc))
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut do_self_test = false;
     let mut do_audit_all = false;
+    let mut do_json = false;
     let mut base = String::new();
     let mut head = String::new();
     let mut emit_comment = String::new();
@@ -1889,6 +1891,7 @@ fn main() -> ExitCode {
         match args[i].as_str() {
             "--self-test" => do_self_test = true,
             "--audit-all" => do_audit_all = true,
+            "--json" => do_json = true,
             "--base" if i + 1 < args.len() => {
                 i += 1;
                 base = args[i].clone();
@@ -1910,10 +1913,16 @@ fn main() -> ExitCode {
     }
 
     let root = Path::new(".");
+    let mut self_verdict: Option<(usize, u64)> = None;
 
     if do_self_test {
-        match run_self_test() {
-            Ok(msg) => println!("{msg}"),
+        match run_self_test_core() {
+            Ok((msg, count, xor_acc)) => {
+                self_verdict = Some((count, xor_acc));
+                if !do_json {
+                    println!("{msg}");
+                }
+            }
             Err(e) => {
                 eprintln!("[FAIL] {e}");
                 return ExitCode::FAILURE;
@@ -1954,11 +1963,24 @@ fn main() -> ExitCode {
             }
             return ExitCode::FAILURE;
         }
-        println!(
-            "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) repo audit: {}/{} workspaces OK",
-            dirs.len(),
-            dirs.len()
-        );
+        if !do_json {
+            println!(
+                "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) repo audit: {}/{} workspaces OK",
+                dirs.len(),
+                dirs.len()
+            );
+        }
+    }
+
+    if do_json {
+        if let Some((count, xor_acc)) = self_verdict {
+            println!(
+                "{{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"intake_bot_rust\",\"language\":\"Rust Ed. 2024\",\"status\":\"PASS\",\"traps_passed\":{count},\"traps_total\":{count},\"digest\":\"xor=0x{xor_acc:016x}\"}}"
+            );
+        } else {
+            eprintln!("[FAIL] --json requires --self-test on morpheus-intake-bot");
+            return ExitCode::FAILURE;
+        }
     }
 
     if !base.is_empty() && !head.is_empty() {
@@ -2004,7 +2026,7 @@ mod tests {
 
     #[test]
     fn test_intake_bot_29_traps() {
-        let msg = run_self_test().expect("all 29 intake traps must pass");
+        let (msg, _, _) = run_self_test_core().expect("all 29 intake traps must pass");
         assert!(msg.contains("29/29 traps (I01-I29) OK"));
     }
 }

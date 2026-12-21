@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <string_view>
 
@@ -455,8 +456,13 @@ int main() {
     if (!run_self_test(self_xor)) {
         return 1;
     }
+#ifdef MORPHEUS_VERDICT_JSON
+    std::cout << "{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"integrity_cpp\",\"language\":\"Freestanding C++20\",\"status\":\"PASS\",\"traps_passed\":8,\"traps_total\":8,\"digest\":\"xor=0x"
+              << std::hex << std::setfill('0') << std::setw(16) << self_xor << std::dec << "\"}\n";
+#else
     std::cout << "[PASS] Morpheus C++20 FIPS-180-4 Integrity Oracle self-test: 8/8 traps (C01-C08) OK (xor=0x"
               << std::hex << self_xor << std::dec << ")\n";
+#endif
 
     std::ifstream prov("PROVENANCE.md");
     if (!prov.is_open()) {
@@ -522,9 +528,11 @@ int main() {
         return 1;
     }
 
+#ifndef MORPHEUS_VERDICT_JSON
     std::cout << "[PASS] Morpheus C++20 FIPS-180-4 Integrity Oracle repo audit: " << prov_rows
               << " PROVENANCE.md SHA-256 rows, " << manifest_files << " manifests ("
               << manifest_entries << " entries), " << pdf_files
               << " PDFs clean (xor=0x" << std::hex << repo_xor << std::dec << ")\n";
+#endif
     return 0;
 }

@@ -8,6 +8,7 @@
 //! Precision (126/126 adversarial traps across all 9 bot/integrity/soundness engines in 6 languages), and
 //! Cross-Bot Rule Consistency (RC1-RC10 across AGENTS.md, Rust/C++20/Lean/Swift bots, and workflows).
 
+use std::collections::BTreeMap;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -42,6 +43,206 @@ fn find_repo_root() -> PathBuf {
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum JsonScalar {
+    Str(String),
+    UInt(usize),
+}
+
+fn skip_ws(b: &[u8], i: &mut usize) {
+    while *i < b.len() && matches!(b[*i], b' ' | b'\t' | b'\r' | b'\n') {
+        *i += 1;
+    }
+}
+
+fn parse_json_str(b: &[u8], i: &mut usize) -> Result<String, String> {
+    if b.get(*i) != Some(&b'"') {
+        return Err("expected '\"'".to_string());
+    }
+    *i += 1;
+    let mut out = String::new();
+    while *i < b.len() {
+        let ch = b[*i];
+        *i += 1;
+        if ch == b'"' {
+            return Ok(out);
+        }
+        if ch < 0x20 {
+            return Err("unescaped control byte in JSON string".to_string());
+        }
+        if ch == b'\\' {
+            let esc = *b.get(*i).ok_or_else(|| "truncated escape".to_string())?;
+            *i += 1;
+            match esc {
+                b'"' => out.push('"'),
+                b'\\' => out.push('\\'),
+                b'/' => out.push('/'),
+                b'b' => out.push('\u{0008}'),
+                b'f' => out.push('\u{000C}'),
+                b'n' => out.push('\n'),
+                b'r' => out.push('\r'),
+                b't' => out.push('\t'),
+                b'u' => {
+                    if *i + 4 > b.len() {
+                        return Err("truncated \\u escape".to_string());
+                    }
+                    let hex = std::str::from_utf8(&b[*i..*i + 4])
+                        .map_err(|_| "invalid \\u UTF-8".to_string())?;
+                    let code = u32::from_str_radix(hex, 16)
+                        .map_err(|_| "invalid \\u hex".to_string())?;
+                    let c = char::from_u32(code).ok_or_else(|| "invalid \\u scalar".to_string())?;
+                    out.push(c);
+                    *i += 4;
+                }
+                _ => return Err("invalid JSON escape sequence".to_string()),
+            }
+        } else {
+            let rest = std::str::from_utf8(&b[*i - 1..])
+                .map_err(|_| "invalid UTF-8 in JSON string".to_string())?;
+            let c = rest
+                .chars()
+                .next()
+                .ok_or_else(|| "truncated UTF-8 char".to_string())?;
+            out.push(c);
+            *i += c.len_utf8() - 1;
+        }
+    }
+    Err("unterminated JSON string".to_string())
+}
+
+fn parse_json_uint(b: &[u8], i: &mut usize) -> Result<usize, String> {
+    let start = *i;
+    if *i >= b.len() || !b[*i].is_ascii_digit() {
+        return Err("expected unsigned integer".to_string());
+    }
+    if b[*i] == b'0' {
+        *i += 1;
+        if *i < b.len() && b[*i].is_ascii_digit() {
+            return Err("leading zero not permitted in RFC 8259 integer".to_string());
+        }
+    } else {
+        while *i < b.len() && b[*i].is_ascii_digit() {
+            *i += 1;
+        }
+    }
+    if *i < b.len() && matches!(b[*i], b'.' | b'e' | b'E') {
+        return Err("expected integer, not floating-point number".to_string());
+    }
+    let s = std::str::from_utf8(&b[start..*i]).map_err(|_| "bad number UTF-8".to_string())?;
+    s.parse::<usize>()
+        .map_err(|_| "integer overflow in verdict".to_string())
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct VerdictV1 {
+    schema: String,
+    engine: String,
+    language: String,
+    status: String,
+    traps_passed: usize,
+    traps_total: usize,
+    digest: String,
+}
+
+fn parse_verdict_v1(raw: &str) -> Result<VerdictV1, String> {
+    let b = raw.as_bytes();
+    let mut i = 0usize;
+    skip_ws(b, &mut i);
+    if b.get(i) != Some(&b'{') {
+        return Err("verdict must start with '{'".to_string());
+    }
+    i += 1;
+    skip_ws(b, &mut i);
+    let mut map: BTreeMap<String, JsonScalar> = BTreeMap::new();
+    if b.get(i) != Some(&b'}') {
+        loop {
+            skip_ws(b, &mut i);
+            let key = parse_json_str(b, &mut i)?;
+            skip_ws(b, &mut i);
+            if b.get(i) != Some(&b':') {
+                return Err("expected ':' after JSON key".to_string());
+            }
+            i += 1;
+            skip_ws(b, &mut i);
+            let val = match b.get(i) {
+                Some(&b'"') => JsonScalar::Str(parse_json_str(b, &mut i)?),
+                Some(c) if c.is_ascii_digit() => JsonScalar::UInt(parse_json_uint(b, &mut i)?),
+                _ => return Err(format!("unsupported or invalid value for key '{key}'")),
+            };
+            if map.insert(key.clone(), val).is_some() {
+                return Err(format!("duplicate JSON key '{key}'"));
+            }
+            skip_ws(b, &mut i);
+            match b.get(i) {
+                Some(&b',') => i += 1,
+                Some(&b'}') => break,
+                _ => return Err("expected ',' or '}' in JSON object".to_string()),
+            }
+        }
+    }
+    i += 1;
+    skip_ws(b, &mut i);
+    if i != b.len() {
+        return Err("unexpected trailing data after JSON verdict".to_string());
+    }
+    if map.len() != 7 {
+        return Err(format!("expected exactly 7 verdict keys, got {}", map.len()));
+    }
+    let get_str = |k: &str| -> Result<String, String> {
+        match map.get(k) {
+            Some(JsonScalar::Str(s)) => Ok(s.clone()),
+            _ => Err(format!("missing or non-string key '{k}'")),
+        }
+    };
+    let get_uint = |k: &str| -> Result<usize, String> {
+        match map.get(k) {
+            Some(JsonScalar::UInt(n)) => Ok(*n),
+            _ => Err(format!("missing or non-integer key '{k}'")),
+        }
+    };
+    Ok(VerdictV1 {
+        schema: get_str("schema")?,
+        engine: get_str("engine")?,
+        language: get_str("language")?,
+        status: get_str("status")?,
+        traps_passed: get_uint("traps_passed")?,
+        traps_total: get_uint("traps_total")?,
+        digest: get_str("digest")?,
+    })
+}
+
+fn validate_verdict_v1(
+    raw: &str,
+    expected_engine: &str,
+    expected_lang: &str,
+    expected_traps: usize,
+    expected_digest: &str,
+) -> Result<VerdictV1, String> {
+    let v = parse_verdict_v1(raw)?;
+    if v.schema != "morpheus.verdict.v1" {
+        return Err(format!("bad schema '{}'", v.schema));
+    }
+    if v.engine != expected_engine {
+        return Err(format!("engine mismatch '{}' != '{expected_engine}'", v.engine));
+    }
+    if v.language != expected_lang {
+        return Err(format!("language mismatch '{}' != '{expected_lang}'", v.language));
+    }
+    if v.status != "PASS" {
+        return Err(format!("status '{}' != 'PASS'", v.status));
+    }
+    if v.traps_total != expected_traps || v.traps_passed != v.traps_total {
+        return Err(format!(
+            "trap count mismatch {}/{} (expected {expected_traps}/{expected_traps})",
+            v.traps_passed, v.traps_total
+        ));
+    }
+    if v.digest != expected_digest {
+        return Err(format!("digest mismatch '{}' != '{expected_digest}'", v.digest));
+    }
+    Ok(v)
+}
+
 struct BotMetric {
     name: &'static str,
     lang: &'static str,
@@ -49,7 +250,7 @@ struct BotMetric {
     budget_ms: u128,
     min_ms: u128,
     deterministic: bool,
-    marker_ok: bool,
+    schema_ok: bool,
 }
 
 fn check_budget(elapsed_ms: u128, budget_ms: u128) -> bool {
@@ -66,7 +267,7 @@ fn measure_cmd(
     lang: &'static str,
     traps: usize,
     budget_ms: u128,
-    expected_marker: &str,
+    expected_digest: &str,
     program: &str,
     args: &[&str],
 ) -> Result<BotMetric, String> {
@@ -102,15 +303,12 @@ fn measure_cmd(
         }
     }
 
-    let stdout_str = String::from_utf8_lossy(first_out.as_deref().unwrap_or(&[]));
-    let marker_ok = stdout_str.contains(expected_marker);
-    if !marker_ok {
-        return Err(format!(
-            "{name}: stdout missing expected marker `{expected_marker}`"
-        ));
-    }
+    let stdout_str = std::str::from_utf8(first_out.as_deref().unwrap_or(&[]))
+        .map_err(|_| format!("{name}: non-UTF-8 stdout in JSON verdict mode"))?;
+    let _verdict = validate_verdict_v1(stdout_str, name, lang, traps, expected_digest)
+        .map_err(|e| format!("{name}: invalid morpheus.verdict.v1 JSON: {e}"))?;
     if !deterministic {
-        return Err(format!("{name}: non-deterministic stdout between 2 runs"));
+        return Err(format!("{name}: non-deterministic JSON verdict between 2 runs"));
     }
     if !check_budget(best_ms, budget_ms) {
         return Err(format!(
@@ -125,7 +323,7 @@ fn measure_cmd(
         budget_ms,
         min_ms: best_ms,
         deterministic,
-        marker_ok,
+        schema_ok: true,
     })
 }
 
@@ -283,6 +481,20 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && formal_py.contains("CUSTOM_AXIOM")
         && ct_wf.contains("tests/proof_soundness_cpp/proof_soundness_oracle.cpp");
 
+    let rc11 = [
+        "tests/pr_bot_rust/src/main.rs",
+        "tests/intake_bot_rust/src/main.rs",
+        "tests/release_bot_cpp/release_bot.cpp",
+        "tests/integrity_cpp/integrity_oracle.cpp",
+        "tests/proof_soundness_cpp/proof_soundness_oracle.cpp",
+        "tests/ramanujan_bot_java/src/main/java/com/ergentics/morpheus/RamanujanBotTrainer.java",
+        "tests/cve_watchdog.py",
+        "tests/palomar_bot_lean/Main.lean",
+        "tests/core_thesis_bot_swift/core_thesis_bot.swift",
+    ]
+    .iter()
+    .all(|p| fs::read_to_string(root.join(p)).unwrap_or_default().contains("morpheus.verdict.v1"));
+
     let checks = [
         ("RC1_AGENTS_CLEANROOM_AND_ALLOWLIST", rc1),
         ("RC2_CLEANROOM_INTAKE_PARITY", rc2),
@@ -294,6 +506,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         ("RC8_EDITORIAL_LAYOUT_AND_ZERO_STUB_PARITY", rc8),
         ("RC9_CORE_THESIS_SWIFT_AND_TAUCETI_PREFLIGHT_PARITY", rc9),
         ("RC10_PROOF_SOUNDNESS_REAL_VS_FAKE_PARITY", rc10),
+        ("RC11_VERDICT_V1_SCHEMA_PARITY", rc11),
     ];
 
     let mut passed = Vec::new();
@@ -307,6 +520,12 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
 }
 
 fn run_self_test() -> Result<String, String> {
+    let valid_json = r#"{"schema":"morpheus.verdict.v1","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"PASS","traps_passed":14,"traps_total":14,"digest":"xor=0x0aaff96a9d5c1399"}"#;
+    let bad_schema = r#"{"schema":"morpheus.verdict.v0","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"PASS","traps_passed":14,"traps_total":14,"digest":"xor=0x0aaff96a9d5c1399"}"#;
+    let bad_traps = r#"{"schema":"morpheus.verdict.v1","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"PASS","traps_passed":13,"traps_total":14,"digest":"xor=0x0aaff96a9d5c1399"}"#;
+    let trailing = format!("{valid_json} [PASS] spoof");
+    let dup_key = r#"{"schema":"morpheus.verdict.v1","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"FAIL","status":"PASS","traps_passed":14,"traps_total":14,"digest":"xor=0x0aaff96a9d5c1399"}"#;
+
     let traps = [
         ("H01_LATENCY_BUDGET_REJECT", !check_budget(501, 500)),
         (
@@ -323,6 +542,26 @@ fn run_self_test() -> Result<String, String> {
                 "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n",
             ),
         ),
+        (
+            "H05_VERDICT_VALID_ACCEPT",
+            validate_verdict_v1(valid_json, "pr_bot_rust", "Rust Ed. 2024", 14, "xor=0x0aaff96a9d5c1399").is_ok(),
+        ),
+        (
+            "H06_VERDICT_BAD_SCHEMA_REJECT",
+            validate_verdict_v1(bad_schema, "pr_bot_rust", "Rust Ed. 2024", 14, "xor=0x0aaff96a9d5c1399").is_err(),
+        ),
+        (
+            "H07_VERDICT_TRAP_MISMATCH_REJECT",
+            validate_verdict_v1(bad_traps, "pr_bot_rust", "Rust Ed. 2024", 14, "xor=0x0aaff96a9d5c1399").is_err(),
+        ),
+        (
+            "H08_VERDICT_TRAILING_GARBAGE_REJECT",
+            validate_verdict_v1(&trailing, "pr_bot_rust", "Rust Ed. 2024", 14, "xor=0x0aaff96a9d5c1399").is_err(),
+        ),
+        (
+            "H09_VERDICT_DUPLICATE_KEY_REJECT",
+            validate_verdict_v1(dup_key, "pr_bot_rust", "Rust Ed. 2024", 14, "xor=0x0aaff96a9d5c1399").is_err(),
+        ),
     ];
 
     let mut state: u64 = 0x424F_5448_4C54_4831;
@@ -335,7 +574,7 @@ fn run_self_test() -> Result<String, String> {
         acc ^= state;
     }
     Ok(format!(
-        "[PASS] Morpheus Bot Fleet Health self-test: {}/{} meta-traps (H01-H04) OK (xor=0x{acc:016x})",
+        "[PASS] Morpheus Bot Fleet Health self-test: {}/{} meta-traps (H01-H09) OK (xor=0x{acc:016x})",
         traps.len(),
         traps.len()
     ))
@@ -350,6 +589,7 @@ fn ensure_cpp_bin(root: &Path, src: &str, out_bin: &str) -> Result<(), String> {
             "-Wextra",
             "-Wpedantic",
             "-Werror",
+            "-DMORPHEUS_VERDICT_JSON=1",
             src,
             "-o",
             out_bin,
@@ -449,7 +689,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             250,
             "xor=0x0aaff96a9d5c1399",
             &pr_bin_s,
-            &["--self-test"],
+            &["--self-test", "--json"],
         )?,
         measure_cmd(
             root,
@@ -459,7 +699,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             500,
             "xor=0x792eba39353ac312",
             &intake_bin_s,
-            &["--self-test", "--audit-all"],
+            &["--self-test", "--audit-all", "--json"],
         )?,
         measure_cmd(
             root,
@@ -499,7 +739,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             2000,
             "xor=0x5f9eb9d0d6e1ed49",
             "java",
-            &["-cp", java_dir, "com.ergentics.morpheus.RamanujanBotTrainer"],
+            &["-cp", java_dir, "com.ergentics.morpheus.RamanujanBotTrainer", "--json"],
         )?,
         measure_cmd(
             root,
@@ -507,9 +747,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             "Python 3.12",
             8,
             1500,
-            "8/8",
+            "xor=0x91075df55f50d19f",
             "python3",
-            &["-W", "error", "tests/cve_watchdog.py", "--self-test"],
+            &["-W", "error", "tests/cve_watchdog.py", "--self-test", "--json"],
         )?,
     ];
 
@@ -525,7 +765,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             250,
             "fnv=0x1b653460fa758c20",
             &lean_bin_s,
-            &["--self-test"],
+            &["--self-test", "--json"],
         )?);
         lang_count += 1;
     }
@@ -557,7 +797,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             500,
             "xor=0xf1f89e369eab5917",
             swift_bin,
-            &["--self-test", "--audit-repo"],
+            &["--self-test", "--audit-repo", "--json"],
         )?);
         lang_count += 1;
     }
@@ -573,7 +813,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
     let mut lines = Vec::new();
     for m in &metrics {
         lines.push(format!(
-            "  [OK] {:<17} ({:<18}) traps={:>2}/{:<2} latency={:>4}ms/{:<4}ms det={} marker={}",
+            "  [OK] {:<17} ({:<18}) traps={:>2}/{:<2} latency={:>4}ms/{:<4}ms det={} schema_v1={}",
             m.name,
             m.lang,
             m.traps,
@@ -581,11 +821,11 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             m.min_ms,
             m.budget_ms,
             m.deterministic,
-            m.marker_ok
+            m.schema_ok
         ));
     }
     lines.push(format!(
-        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {}/{} rule-consistency invariants (RC1-RC10), 100% 2-run bit-exact determinism",
+        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {}/{} rule-consistency invariants (RC1-RC11), morpheus.verdict.v1 RFC 8259 verified, 100% 2-run bit-exact determinism",
         rc_passed.len(),
         rc_passed.len()
     ));
@@ -625,7 +865,7 @@ mod tests {
 
     #[test]
     fn test_bot_health_meta_traps() {
-        let msg = run_self_test().expect("all 4 health meta-traps must pass");
-        assert!(msg.contains("4/4 meta-traps (H01-H04) OK"));
+        let msg = run_self_test().expect("all 9 health meta-traps must pass");
+        assert!(msg.contains("9/9 meta-traps (H01-H09) OK"));
     }
 }
