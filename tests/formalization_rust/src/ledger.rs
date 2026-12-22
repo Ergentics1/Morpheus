@@ -1632,7 +1632,7 @@ pub fn run_live_lean_kernel_audit(root: &Path, ledger: &JsonVal) -> (bool, Strin
 }
 
 pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
-    let packages: [(&str, &[&str]); 7] = [
+    let packages: [(&str, &[&str]); 8] = [
         (
             "formalization",
             &[
@@ -1670,6 +1670,21 @@ pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
                 "fderiv",
                 "ContinuousLinearMap.fst",
                 "ContinuousLinearMap.snd",
+            ],
+        ),
+        (
+            "papers/spectral_graph_interlacing_tauceti/formalization",
+            &[
+                "Matrix",
+                "Matrix.charpoly",
+                "Matrix.mulVec",
+                "Polynomial",
+                "Polynomial.eval",
+                "Polynomial.C",
+                "Polynomial.X",
+                "SimpleGraph.adjMatrix",
+                "Complex",
+                "Real",
             ],
         ),
         (
