@@ -197,17 +197,22 @@ private theorem reLi2_at_two_over_s (s piVal : QVal)
 
 /-- Theorem 7: Exact `O(s⁻³)` Bernoulli `B₂` cancellation in the null-cone pair amplitude to
     `-π/2 + 1/(2s)` for all nonzero rationals `(s, π)`, symmetric second-difference dipole
-    cancellation `2 c₂ ε²`, universal binary dynamic-range exponent law `(2^m)² = 2^(2m)`, and
-    strict positivity `!n ≥ 1` of all Euler–Montmort derangement numbers for `n ≥ 2`. -/
+    cancellation `2 c₂ ε²`, universal binary dynamic-range exponent law `(2^m)² = 2^(2m)`,
+    worst-case half-ULP rounding upper bound `|e₁ - e₂| ≤ u` and unconditional half-ULP grid
+    collapse `(m u - Δ)² ≥ Δ²` whenever `|Δ| ≤ u/2`, and strict positivity `!n ≥ 1` for `n ≥ 2`. -/
 public theorem subtractive_cancellation_exponent_and_bernoulli_anomaly
     (s piVal : QVal) (hs : qValid s) (hsnz : s.num ≠ 0) (hpi : qValid piVal) (hpinz : piVal.num ≠ 0)
-    (f0 c1 c2 eps : Int) (m k : Nat) :
+    (f0 c1 c2 eps u e1 e2 mGrid delta : Int) (hu : 0 < u) (m k : Nat) :
     qEq (nullConeScaledAnomaly s piVal) (nullConeClosedForm s piVal) ∧
     ((f0 + c1 * eps + c2 * (eps * eps)) + (f0 - c1 * eps + c2 * (eps * eps)) - 2 * f0 =
       2 * (c2 * (eps * eps))) ∧
     (pow2Nat m * pow2Nat m = pow2Nat (2 * m)) ∧
+    ((-u ≤ 2 * e1 → 2 * e1 ≤ u → -u ≤ 2 * e2 → 2 * e2 ≤ u → -u ≤ e1 - e2 ∧ e1 - e2 ≤ u) ∧
+     (-u ≤ 2 * delta → 2 * delta ≤ u → delta * delta ≤ (mGrid * u - delta) * (mGrid * u - delta))) ∧
     (1 ≤ derangement (k + 2)) := by
-  refine ⟨?_, by omega, pow2_sq_eq m, derangement_pos_ge_two k⟩
+  refine ⟨?_, by omega, pow2_sq_eq m,
+          subtractive_upper_bound_and_half_ulp_collapse u e1 e2 mGrid delta hu,
+          derangement_pos_ge_two k⟩
   have hvS2 : qValid (qMul s s) := valid_mul hs hs
   have hvPi2 : qValid (qMul piVal piVal) := valid_mul hpi hpi
   have hs2_num : (qMul s s).num ≠ 0 := mul_ne_zero_int hsnz hsnz

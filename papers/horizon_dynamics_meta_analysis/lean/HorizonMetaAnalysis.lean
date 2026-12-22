@@ -5,5 +5,6 @@ SPDX-License-Identifier: Apache-2.0
 -/
 module
 
+public import HorizonMetaAnalysis.StabilityAndQuantization
 public import HorizonMetaAnalysis.CrossDomainHopfMechanics
 public import HorizonMetaAnalysis.AsymptoticsAndMetaAnalysis
