@@ -1,0 +1,90 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,positioning}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  stage/.style={rectangle,rounded corners=3pt,draw=blue!70!black,fill=blue!7,minimum width=5.55cm,minimum height=1.18cm,align=center,inner sep=4pt},
+  excl/.style={rectangle,rounded corners=2pt,draw=red!65!black,fill=red!6,minimum width=3.45cm,minimum height=0.88cm,align=left,font=\scriptsize,inner sep=3.5pt},
+  plane/.style={rectangle,rounded corners=3pt,draw=teal!70!black,fill=teal!7,minimum width=6.45cm,minimum height=1.18cm,align=left,font=\scriptsize,inner sep=4.5pt},
+  arrow/.style={->,thick,draw=black!75}
+]
+
+% ================= LEFT COLUMN: PRISMA FLOW =================
+\node[font=\small\bfseries,anchor=west] at (-2.78, 6.45) {(a) PRISMA Systematic Review \& Evidence Funnel};
+
+\node[stage] (id) at (0, 5.45) {\textbf{1. Identification}\\[-1pt]
+  \scriptsize $94$ extremal-graph \& formalization records ($1927$--$2026$)\\[-1pt]
+  \scriptsize $+ 24$ upstream formalization modules ($26{,}409$ lines)};
+
+\node[stage] (scr) at (0, 3.80) {\textbf{2. Screening}\\[-1pt]
+  \scriptsize $78$ deduplicated primary sources;\\[-1pt]
+  \scriptsize $24$ proof modules \& $5$ referee-audit checkpoints};
+
+\node[stage] (elig) at (0, 2.15) {\textbf{3. Eligibility}\\[-1pt]
+  \scriptsize $46$ full-text extremal-cycle \& verification papers;\\[-1pt]
+  \scriptsize $1$ primary title conflation (2000 vs.\ 2009) resolved};
+
+\node[stage,fill=blue!14,draw=blue!85!black,line width=0.9pt] (inc) at (0, 0.50) {\textbf{4. Included}\\[-1pt]
+  \scriptsize $35$ verified primary references ($1927$--$2026$);\\[-1pt]
+  \scriptsize $21$ self-contained theorems ($13$ choice-free $+ 8$ Mathlib4)};
+
+\draw[arrow] (id) -- (scr);
+\draw[arrow] (scr) -- (elig);
+\draw[arrow] (elig) -- (inc);
+
+% Exclusion boxes centered at x=5.75 (clears wide 1. Identification & 4. Included boxes completely!)
+\node[excl] (ex1) at (5.75, 4.62) {\textbf{Excluded ($n=16$):}\\[-1pt]
+  Duplicate preprints, surveys\\[-1pt]
+  without extremal bounds};
+
+\node[excl] (ex2) at (5.75, 2.97) {\textbf{Excluded ($n=32$):}\\[-1pt]
+  Directed, hypergraph, or\\[-1pt]
+  non-minimum-degree models};
+
+\node[excl] (ex3) at (5.75, 1.32) {\textbf{Excluded ($n=11$):}\\[-1pt]
+  Superseded intermediate\\[-1pt]
+  drafts \& secondary notes};
+
+\draw[arrow,red!65!black] (0, 4.62) -- (ex1.west);
+\draw[arrow,red!65!black] (0, 2.97) -- (ex2.west);
+\draw[arrow,red!65!black] (0, 1.32) -- (ex3.west);
+
+% ================= RIGHT COLUMN: MULTI-LAYER VERIFICATION =================
+% Centered at x=12.15 (spans [8.92, 15.38] -> wide 1.4cm gutter from ex1..ex3!)
+\begin{scope}[xshift=12.15cm]
+  \node[font=\small\bfseries,anchor=west] at (-3.22, 6.45) {(b) Multi-Layer Deductive \& Combinatorial Verification};
+
+  \node[plane] (p1) at (0, 5.45) {\textbf{Layer 1 --- Constructive Type-Theoretic Proofs (Lean 4)}\\[-1pt]
+    $13/13$ choice-free theorems with axioms $[\text{propext}, \text{Quot.sound}]$;\\[-1pt]
+    duality, quadratic domination, arc spacing, and finite witnesses.};
+
+  \node[plane] (p2) at (0, 3.80) {\textbf{Layer 2 --- Universal Graph Formalization (Mathlib4)}\\[-1pt]
+    $8/8$ universally quantified simple-graph theorems checked by\\[-1pt]
+    three independent kernels: Lean 4, \texttt{nanoda}, and \texttt{con-ron}.};
+
+  \node[plane] (p3) at (0, 2.15) {\textbf{Layer 3 --- Upstream Discharge Registration}\\[-1pt]
+    Full $24$-module formalization of Nikoghosyan (2009) and\\[-1pt]
+    Li \& Ning (2021) audited for reverse-cone and axiom purity.};
+
+  \node[plane,fill=teal!14,draw=teal!85!black,line width=0.9pt] (p4) at (0, 0.50) {\textbf{Layer 4 --- Triplicate Exact Finite-Graph Enumeration}\\[-1pt]
+    $128$ graphs ($n \in [6,10]$): $150$ Thm.~1, $102$ Thm.~2, $3{,}134$ Woodall,\\[-1pt]
+    $121$ Kelmans shifts, $6$ join families, $8/8$ negative controls ($0$ gaps).};
+
+  \draw[arrow,teal!70!black] (p1) -- (p2);
+  \draw[arrow,teal!70!black] (p2) -- (p3);
+  \draw[arrow,teal!70!black] (p3) -- (p4);
+\end{scope}
+
+% Exact anchor-to-anchor cross-link arrow (zero overshoot!)
+\draw[->,thick,dashed,blue!75!black] (inc.east) -- (p4.west);
+
+\end{tikzpicture}
+\end{document}

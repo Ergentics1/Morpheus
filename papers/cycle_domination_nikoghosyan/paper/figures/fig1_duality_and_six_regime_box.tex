@@ -1,0 +1,147 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  axis/.style={->,thick,draw=black!80},
+  gridline/.style={very thin,draw=black!15}
+]
+
+% ================= LEFT PANEL: DUALITY INVOLUTION =================
+\begin{scope}[xshift=0cm]
+  \node[font=\small\bfseries,anchor=west] at (-0.55, 6.55) {(a) Degree-Threshold Duality Involution ($\delta = 9$)};
+
+  % Axes: x = lambda in [0, 10], y = B1(lam, 9) scaled by 0.145
+  \draw[gridline] (0,0) grid[xstep=0.6,ystep=0.8] (6.0,5.6);
+  \draw[axis] (0,0) -- (6.40,0) node[right] {$\lambda$};
+  \draw[axis] (0,0) -- (0,5.95) node[above,yshift=1pt] {$B_1(\lambda,\delta)$};
+
+  \foreach \x in {1,2,3,4,5,6,7,8,9} {
+    \draw (\x*0.6, 0.07) -- (\x*0.6, -0.07) node[below,font=\scriptsize] {$\x$};
+  }
+  \foreach \yv in {10,20,30,36} {
+    \draw (0.07, \yv*0.145) -- (-0.07, \yv*0.145) node[left,font=\scriptsize] {$\yv$};
+  }
+
+  % Shaded descent region lambda >= 6
+  \fill[orange!14] (3.3, 0) rectangle (5.7, 5.45);
+  \node[orange!70!black,font=\scriptsize,align=center] at (4.55, 1.85) {Duality descent\\$\mu = \delta-\lambda+1 < \lambda$};
+
+  % Symmetry axis lambda = (delta+1)/2 = 5
+  \draw[dashed,thick,blue!65!black] (3.0, 0) -- (3.0, 5.50);
+  \node[blue!65!black,font=\scriptsize,align=center,fill=white,inner sep=1.5pt]
+    at (3.15, 5.82) {fixed point $\lambda = \mu = \frac{\delta+1}{2} = 5$};
+
+  % Quadratic curve B1(lam, 9) = (11 - lam)*(lam + 1)
+  \draw[thick,blue!75!black,smooth,samples=80,domain=0.8:9.2]
+    plot (\x*0.6, {(11-\x)*(\x+1)*0.145});
+
+  \foreach \lam/\val in {1/20,2/27,3/32,4/35,5/36,6/35,7/32,8/27,9/20} {
+    \fill[blue!75!black] (\lam*0.6, \val*0.145) circle (2.1pt);
+  }
+
+  % Highlight dual pair (lambda=7, mu=3), B1 = 32
+  \draw[densely dotted,thick,red!75!black,<->] (1.8, 32*0.145) -- (4.2, 32*0.145);
+  \fill[red!75!black] (1.8, 32*0.145) circle (2.6pt);
+  \fill[red!75!black] (4.2, 32*0.145) circle (2.6pt);
+  \node[red!75!black,font=\scriptsize,fill=white,inner sep=1.2pt] at (3.0, 4.35)
+    {$\lambda=7 \leftrightarrow \mu=3$};
+
+  % Highlight dual pair (lambda=8, mu=2), B1 = 27
+  \draw[densely dotted,thick,teal!70!black,<->] (1.2, 27*0.145) -- (4.8, 27*0.145);
+  \fill[teal!70!black] (1.2, 27*0.145) circle (2.4pt);
+  \fill[teal!70!black] (4.8, 27*0.145) circle (2.4pt);
+  \node[teal!70!black,font=\scriptsize,fill=white,inner sep=1.2pt] at (3.0, 3.60)
+    {$\lambda=8 \leftrightarrow \mu=2$};
+
+  % Formula box positioned cleanly inside [0.45, 5.5] below y=10 (no axis overlap!)
+  \node[draw=black!40,rounded corners=2pt,fill=white,font=\scriptsize,align=left,inner sep=3.5pt]
+    at (2.95, 0.72) {$B_1(\lambda,\delta) = (\delta-\lambda+2)(\lambda+1) = B_1(\mu,\delta)$};
+\end{scope}
+
+% ================= RIGHT PANEL: SIX-REGIME PARTITION =================
+\begin{scope}[xshift=8.55cm]
+  \node[font=\small\bfseries,anchor=west] at (-0.55, 6.55) {(b) Six-Regime Discharge Partition ($\lambda \ge 3$, $q = \delta - \lambda$)};
+
+  \def\xscale{0.72}
+  \def\yscale{0.36}
+
+  % Region fills (clipped to [0,8] x [0,15])
+  \begin{scope}
+    \clip (0,0) rectangle (8*\xscale, 15*\yscale);
+
+    % 1. Claim II quadratic: t <= q + 1
+    \fill[blue!11] (0,0) -- (8*\xscale,0) -- (8*\xscale, 9*\yscale) -- (0, 1*\yscale) -- cycle;
+
+    % 2. Duality reduction: q < lam - 2 (illustrated at lam = 4 -> q < 2, boundary at 1.8)
+    \fill[orange!18] (0, 1*\yscale) -- (1.8*\xscale, 2.8*\yscale) -- (1.8*\xscale, 15*\yscale) -- (0, 15*\yscale) -- cycle;
+
+    % 3. Menger large residual: t >= 2q - 1 and q >= 1.8
+    \fill[teal!14] (1.8*\xscale, 2.8*\yscale) -- (2*\xscale, 3*\yscale) -- (8*\xscale, 15*\yscale) -- (1.8*\xscale, 15*\yscale) -- cycle;
+
+    % 4. Mixed residual discharge box: exact cone between t = q + 1 and t = 2q - 1 for q >= 3.5
+    \fill[red!18] (3.5*\xscale, 5.25*\yscale) -- (8*\xscale, 9.5*\yscale) -- (8*\xscale, 14.5*\yscale) -- cycle;
+  \end{scope}
+
+  % Grid & Axes
+  \draw[gridline] (0,0) grid[xstep=\xscale,ystep=2*\yscale] (8*\xscale, 15*\yscale);
+  \draw[axis] (0,0) -- (8.45*\xscale,0) node[right] {$q = \delta-\lambda$};
+  \draw[axis] (0,0) -- (0, 16.0*\yscale) node[above,yshift=1pt] {$t = \bar{c}(G-C)$};
+
+  \foreach \qv in {1,2,3,4,5,6,7,8} {
+    \draw (\qv*\xscale, 0.07) -- (\qv*\xscale, -0.07) node[below,font=\scriptsize] {$\qv$};
+  }
+  \foreach \tv in {2,4,6,8,10,12,14} {
+    \draw (0.07, \tv*\yscale) -- (-0.07, \tv*\yscale) node[left,font=\scriptsize] {$\tv$};
+  }
+
+  % Boundary lines
+  \draw[thick,blue!70!black] (0, 1*\yscale) -- (8*\xscale, 9*\yscale);
+  \draw[thick,teal!70!black] (1*\xscale, 1*\yscale) -- (8*\xscale, 15*\yscale);
+  \draw[thick,dashed,orange!80!black] (1.8*\xscale, 2.8*\yscale) -- (1.8*\xscale, 15*\yscale);
+
+  % Integer lattice points inside the Mixed-Residual box (q in {4..8}, q+2 <= t <= 2q-2)
+  \foreach \qv in {4,5,6,7,8} {
+    \pgfmathtruncatemacro{\tmin}{\qv + 2}
+    \pgfmathtruncatemacro{\tmax}{2*\qv - 2}
+    \foreach \tv in {\tmin,...,\tmax} {
+      \ifnum\tv<15
+        \fill[red!75!black] (\qv*\xscale, \tv*\yscale) circle (1.8pt);
+      \fi
+    }
+  }
+
+  % Clean non-overlapping region labels
+  \node[blue!70!black,font=\scriptsize,align=center,fill=white,fill opacity=0.86,text opacity=1,inner sep=2.5pt]
+    at (5.4*\xscale, 2.3*\yscale) {\textbf{Regime 3: Claim II}\\[1pt]$t \le q + 1$};
+
+  \node[orange!75!black,font=\scriptsize,align=center,rotate=90,fill=white,fill opacity=0.84,text opacity=1,inner sep=1.8pt]
+    at (0.9*\xscale, 9.6*\yscale) {\textbf{Regime 4: Duality} ($q + 2 < \lambda$)};
+
+  \node[teal!70!black,font=\scriptsize,align=center,fill=white,fill opacity=0.88,text opacity=1,inner sep=2.5pt]
+    at (3.85*\xscale, 12.6*\yscale) {\textbf{Regime 5: Menger}\\[1pt]$2q \le t + 1$};
+
+  % Callout box for Regime 6 placed cleanly to the right of the plot (zero overlap, all q=8 dots visible!)
+  \node[red!75!black,font=\scriptsize,align=left,draw=red!65!black,rounded corners=2.5pt,fill=white,inner sep=3.5pt]
+    (reg6) at (11.15*\xscale, 11.4*\yscale) {\textbf{Regime 6: Mixed Box}\\[1pt]$q \ge 4,\ \lambda \le q+2$\\[1pt]$q+2 \le t \le 2q-2$};
+  \draw[->,thick,red!75!black] (reg6.west) -- (8.25*\xscale, 11.4*\yscale);
+
+  % Clean boundary annotations
+  \node[blue!70!black,font=\tiny,rotate=26,anchor=north west] at (3.2*\xscale, 4.1*\yscale) {$t = q + 1$};
+  \node[teal!70!black,font=\tiny,rotate=45,anchor=south east] at (4.85*\xscale, 9.05*\yscale) {$t = 2q - 1$};
+
+  % Footer note for Regimes 1-2
+  \node[font=\scriptsize,anchor=north,align=center,draw=black!35,rounded corners=2pt,fill=black!3,inner sep=3.5pt]
+    at (4.5*\xscale, -0.78) {Regimes 1--2 ($\lambda \in \{1, 2\}$): Dirac's bounds $c \ge \delta+1$ and $c \ge 2\delta$ hold directly.};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       paper:
-        description: "Canonical paper slug to mint/update (or 'all' for all 15 papers)"
+        description: "Canonical paper slug to mint/update (or 'all' for all 16 papers)"
         required: true
-        default: "horizon-dynamics-meta-analysis"
+        default: "cycle-domination-nikoghosyan"
         type: choice
         options:
+          - cycle-domination-nikoghosyan
           - horizon-dynamics-meta-analysis
           - navier-stokes-structure
           - ramanujan-music-in-numbers

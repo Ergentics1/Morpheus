@@ -514,6 +514,38 @@
       "zenodo_version_doi": null,
       "zenodo_deposition_id": null,
       "zenodo_status": "pending_mint"
+    },
+    {
+      "slug": "cycle-domination-nikoghosyan",
+      "paper_id": "Paper #19",
+      "title": "Duality, Kelmans Potential, and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph Theory",
+      "author": "Ashton Wilson",
+      "version": "1.14.0",
+      "publication_date": "2026-12-22",
+      "msc_2020": "Primary 05C38, 05C45; Secondary 05C35, 05C40, 68V20",
+      "keywords": [
+        "cycle domination",
+        "Dirac-type theorem",
+        "longest cycles",
+        "Kelmans transformation",
+        "Woodall conjecture",
+        "Erdos-Gallai theorem",
+        "extremal sharpness",
+        "formal verification"
+      ],
+      "tex_path": "papers/cycle_domination_nikoghosyan/paper/cycle_domination_nikoghosyan.tex",
+      "pdf_path": "papers/cycle_domination_nikoghosyan/paper/cycle_domination_nikoghosyan.pdf",
+      "arxiv_tar_path": "papers/cycle_domination_nikoghosyan/arxiv/cycle-domination-nikoghosyan-arxiv.tar.gz",
+      "hexagon_zip_name": "cycle-domination-nikoghosyan-hexagon.zip",
+      "repo_subpath": "papers/cycle_domination_nikoghosyan",
+      "hexagon_id": null,
+      "hexagon_url": null,
+      "palomar_id": null,
+      "palomar_url": null,
+      "zenodo_concept_doi": null,
+      "zenodo_version_doi": null,
+      "zenodo_deposition_id": null,
+      "zenodo_status": "pending_mint"
     }
   ]
 }
