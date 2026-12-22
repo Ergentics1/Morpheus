@@ -112,10 +112,10 @@ Measured against `main` (`85e9c06` + `RC12` / `I27` / `CI-11` `7d`–`7e` harden
 
 | Surface | Live Verified Value | Enforced In GitHub Actions? |
 | :--- | :--- | :---: |
-| Safety & Allowlist (`CI-16` + `LEGION`) | `34` Rust crates (`118` `.rs`), `30` Lean (`162` `.lean`), `39` C++20 (`31` zero-ptr + `8` quarantined), `16` pure Swift + `4` ABI, `3` Java 21, `45` maintained Python, `0` `.sh`, `15/15` traps, `12/12` vs. `0/12` `--legion-matrix` | **Yes** (`continuous-testing.yml`) |
+| Safety & Allowlist (`CI-16` + `LEGION`) | `35` Rust crates (`119` `.rs`), `31` Lean (`166` `.lean`), `40` C++20 (`32` zero-ptr + `8` quarantined), `16` pure Swift + `4` ABI, `3` Java 21, `46` maintained Python, `0` `.sh`, `15/15` traps, `12/12` vs. `0/12` `--legion-matrix` | **Yes** (`continuous-testing.yml`) |
 | Sovereign 13-Bot Fleet (`morpheus-bot-health`) | `13/13` engines / `6` languages, `199/199` traps, `12/12` `RC1`–`RC12`, `morpheus.verdict.v1` JSON, `100%` 2-run determinism | **Yes** (`continuous-testing.yml`) |
-| ZFC Font & Egress Ledger (`I32`–`I33`, `B19`–`B20`) | [`ZFC_EGRESS_LEDGER.md`](ZFC_EGRESS_LEDGER.md): `21/21` workspaces, `75` PDFs (`34` uncompressed + `41` frozen `/ObjStm`), `46` sources, `0` `/Type3`, `0` active egress (`xor=0xc970452ada7d8901`) | **Yes** (`continuous-testing.yml`, `paper-intake-bot.yml`, `pr-gatekeeper.yml`) |
-| Content Integrity (`CI-1`–`CI-16`) | `16/16` gates (`30` `MANIFEST.sha256`, `16` arXiv tarballs, `738` `PROVENANCE.md` SHA-256 rows, `13/13` frozen anchors, `52` seams incl. `HS-I`–`III`, `P18`, & `P19`) | **Yes** (`continuous-testing.yml`) |
+| ZFC Font & Egress Ledger (`I32`–`I33`, `B19`–`B20`) | [`ZFC_EGRESS_LEDGER.md`](ZFC_EGRESS_LEDGER.md): `22/22` workspaces, `75` PDFs (`34` uncompressed + `41` frozen `/ObjStm`), `46` sources, `0` `/Type3`, `0` active egress (`xor=0xc042ac6863f9c64a`) | **Yes** (`continuous-testing.yml`, `paper-intake-bot.yml`, `pr-gatekeeper.yml`) |
+| Content Integrity (`CI-1`–`CI-16`) | `16/16` gates (`31` `MANIFEST.sha256`, `16` arXiv tarballs, `752` `PROVENANCE.md` SHA-256 rows, `13/13` frozen anchors, `52` seams incl. `HS-I`–`III`, `P18`, & `P19`) | **Yes** (`continuous-testing.yml`) |
 | Offline BibTeX & Doc-Drift Auditors | `bib_audit.py` (`1+13` controls, `16/16` `.bib`, read-only frozen waivers) · `doc_drift_audit.py` (`1+7` controls, `6` docs + `README.md`) | **Yes** (`continuous-testing.yml`) |
 | Formal Soundness (Gate `F8` + 3-Kernel) | `6/6` Mathlib4 Palomar packages, `Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap`, dual-language Python + Rust `F8` | **Yes** (`continuous-testing.yml`) |
 | `.mph` Proof Language (`morpheus/`) | `36/36` traps incl. `T31`–`T36` APA 7th & PRISMA 2020 at `level L4_Sealed` | **Yes** (`continuous-testing.yml`) |
