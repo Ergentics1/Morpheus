@@ -245,6 +245,19 @@ def _normalize_title(title: str) -> str:
     return t
 
 
+def _first_author_surname(author_field: str) -> str:
+    """Extract normalized first-author surname to distinguish distinct-author homonyms."""
+    first = re.split(r"\s+and\s+", author_field.strip(), maxsplit=1, flags=re.IGNORECASE)[0]
+    first = re.sub(r"\\[A-Za-z]+\*?", " ", first)
+    first = re.sub(r"[{}\$`~]", "", first).strip()
+    if "," in first:
+        surname = first.split(",", 1)[0]
+    else:
+        parts = first.split()
+        surname = parts[-1] if parts else ""
+    return re.sub(r"[^a-z0-9]+", "", surname.lower())
+
+
 def _check_required_fields(etype: str, key: str, fields: Dict[str, str]) -> List[str]:
     errs: List[str] = []
     if not fields.get("author") and not fields.get("editor"):
@@ -278,7 +291,7 @@ def audit_bib_text(
     entries, findings = parse_bib(src)
     seen_keys: Dict[str, str] = {}
     seen_dois: Dict[str, str] = {}
-    seen_titles: Dict[str, str] = {}
+    seen_titles: Dict[Tuple[str, str], str] = {}
 
     for etype, key, fields in entries:
         lk = key.lower()
@@ -343,10 +356,12 @@ def audit_bib_text(
 
         title = fields.get("title", "")
         nt = _normalize_title(title)
+        first_surname = _first_author_surname(fields.get("author", "") or fields.get("editor", ""))
         if len(nt) >= 12:
-            if nt in seen_titles:
-                findings.append(f"{key}: duplicate title (matches {seen_titles[nt]})")
-            seen_titles[nt] = key
+            tkey = (nt, first_surname)
+            if tkey in seen_titles:
+                findings.append(f"{key}: duplicate title (matches {seen_titles[tkey]})")
+            seen_titles[tkey] = key
 
     return len(entries), [f"{label}: {msg}" for msg in findings]
 
@@ -390,6 +405,14 @@ def run_self_test() -> Tuple[bool, str]:
   pages   = {101--124},
   doi     = {10.1234/jac.2024.012}
 }
+@article{lee2025,
+  author  = {Lee, Dana},
+  title   = {Spectral Bounds on Regular Covers},
+  journal = {Annals of Discrete Spectra},
+  year    = {2025},
+  volume  = {7},
+  pages   = {1--18}
+}
 @misc{doe2025,
   author        = {Doe, Carol},
   title         = {Arithmetic Frontiers in Degree Eight},
@@ -400,7 +423,7 @@ def run_self_test() -> Tuple[bool, str]:
 }
 """
     cnt, g_errs = audit_bib_text(good, "good")
-    if cnt != 2 or g_errs:
+    if cnt != 3 or g_errs:
         return False, f"clean control failed: cnt={cnt}, errs={g_errs}"
 
     neg_cases: List[Tuple[str, str, str]] = [
@@ -438,8 +461,8 @@ def run_self_test() -> Tuple[bool, str]:
         ),
         (
             "dup_title",
-            "@article{k1, author={A}, title={{Spectral Bounds} on Graphs}, journal={J}, year={2024}}\n"
-            "@article{k2, author={B}, title={spectral bounds on graphs!}, journal={K}, year={2025}}\n",
+            "@article{k1, author={Smith, A.}, title={{Spectral Bounds} on Graphs}, journal={J}, year={2024}}\n"
+            "@article{k2, author={Smith, A.}, title={spectral bounds on graphs!}, journal={K}, year={2025}}\n",
             "duplicate title",
         ),
         (
