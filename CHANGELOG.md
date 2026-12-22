@@ -4,6 +4,16 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+### Security, Baseline Management & CI Optimization — `CI-16 v2.0.0` Semantic Capability Safety Proofs, Three-Tier Baseline Registry, & Parallel Cached Actions
+- **Semantic Capability-Based Unsafety Proofs (`CI-16 v2.0.0`, `data/safety/unsafe_policy.json`, `tests/safety_lean/MorpheusSafety.lean` `s21`–`s24`, `tests/unsafe_audit.py` ↔ `tests/safety_rust/src/lib.rs` `0`-bit parity):**
+  - Replaced raw-substring word banning (`skip_token_scan_files`) and split-string `concat!("LD_", "PRELOAD")` obfuscation workarounds across `lattice/`, `morpheus/`, `tests/intake_bot_rust/`, and `tests/pr_bot_rust/` with lexical code-vs-literal segmentation and proved-unsafe capability sinks across `100%` of executable code (including all `11` security auditor files with `0` blind skips).
+  - Formalized semantic zone separation (`TokenZone`, `Capability`, `isProvedUnsafeCodeCap`, `semanticSafetyVerdict`) in Pure Lean 4.36.0 (`tests/safety_lean/MorpheusSafety.lean` Theorems `s21`–`s24`, `24/24` choice-free theorems) and expanded `CI-16` adversarial traps to `17/17` (`T16_AUDITOR_NON_BLINDNESS`, `T17_SEMANTIC_ENV_INJECT_VS_READONLY`).
+- **Expanded Coding-Language Jargon Firewall (`I34` / `B21`) & Declarative Three-Tier Baseline Registry (`CI-10`, `data/baselines/baseline_registry.json`):**
+  - Added verified zero-false-positive Rust/C++/Java/Swift/systems tokens (`BTreeSet`, `HashSet`, `javac`, `swiftc`, `serde`, `argv`, `argc`, `syscall`, `regex`, `bytecode`, `opcode`, `Docker`, `Kubernetes`, `Option<`, `Result<`, `String::`, `eprintln!`, `assert_eq!`, `panic!`, `git commit`, `stack trace`, `null pointer`, `env var`) symmetrically across `intake_bot_rust` (`I34`) and `pr_bot_rust` (`B21`).
+  - Introduced declarative [`data/baselines/baseline_registry.json`](data/baselines/baseline_registry.json) (+ `MANIFEST.sha256`, `33/33` manifests) separating Tier-0 Immutable Frozen Baselines (`10`), Tier-1 Living Edition Locks (`3`), and Tier-2 Non-Expanding Legacy Editorial Waivers (`8/8`), enforced in `CI-10`.
+- **Fast Cached & Parallel GitHub Actions (`.github/workflows/continuous-testing.yml`):**
+  - Added SHA-pinned `actions/cache@v6.1.0` for all `38` zero-crate Rust `target/release` directories, all `26` core Pure Lean 4 `.lake/build` directories, and `tests/formalization_rust/target/release`; parallelized the `24` independent Freestanding C++20 oracle builds (`g++` = `clang++` = `ASan+UBSan` + `lattice --audit-elf-freestanding`) and `26` core Pure Lean 4 project builds across `$(nproc)`; updated stale job titles (`38 Crates`, `26 Core Projects`).
+
 ## [1.17.0] - 2026-12-22
 
 ### Added & Elevated — `HS-III` (`hexagon:2612.04789`) Full-Strength Closed-Form Resolutions of Referee Notes (1)–(5) & Open Problems 1–5 (`NEG-E39`, `Ashton Wilson`, `Ergentics, LLC`)

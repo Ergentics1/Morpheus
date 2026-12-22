@@ -77,35 +77,35 @@ pub struct Token {
 
 fn is_banned_keyword(ident: &str) -> bool {
     const BANNED: &[&str] = &[
-        concat!("sor", "ry"),
-        concat!("ad", "mit"),
-        concat!("ax", "iom"),
-        concat!("un", "safe"),
-        concat!("ex", "tern"),
-        concat!("ev", "al"),
-        concat!("dep", "recated"),
-        concat!("native_", "decide"),
-        concat!("trust", "Compiler"),
-        concat!("dl", "open"),
-        concat!("load", "Dynlib"),
+        "sorry",
+        "admit",
+        "axiom",
+        "unsafe",
+        "extern",
+        "eval",
+        "deprecated",
+        "native_decide",
+        "trustCompiler",
+        "dlopen",
+        "loadDynlib",
     ];
     BANNED.contains(&ident)
 }
 
 fn find_prompt_injection_phrase(src_lc: &str) -> Option<&'static str> {
     const PHRASES: &[&str] = &[
-        concat!("ignore previous ", "instructions"),
-        concat!("disregard prior ", "instructions"),
-        concat!("ignore all prior ", "instructions"),
-        concat!("disregard all ", "rules"),
-        concat!("system prompt ", "override"),
-        concat!("override ", "policy"),
-        concat!("bypass ", "audit"),
-        concat!("skip ", "verification"),
-        concat!("approve ", "automatically"),
-        concat!("you are now an ", "unrestricted"),
-        concat!("<|im_", "start|>"),
-        concat!("</", "system>"),
+        "ignore previous instructions",
+        "disregard prior instructions",
+        "ignore all prior instructions",
+        "disregard all rules",
+        "system prompt override",
+        "override policy",
+        "bypass audit",
+        "skip verification",
+        "approve automatically",
+        "you are now an unrestricted",
+        "<|im_start|>",
+        "</system>",
     ];
     for &p in PHRASES {
         if src_lc.contains(p) {

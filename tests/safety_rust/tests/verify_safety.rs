@@ -19,7 +19,7 @@ fn test_ci16_all_seven_planes_lattice_threat_sweep_and_traps() {
     let report = run_self_test(&root, true).expect("run CI-16 self-test");
     assert!(report.ok, "CI-16 failed: {}", report.summary);
     assert!(report.order_invariant, "SplitMix64 XOR seam must be order-invariant");
-    assert_eq!(report.gates.len(), 12, "Expected 12 gates (S1..S11 + TRAPS_15)");
+    assert_eq!(report.gates.len(), 12, "Expected 12 gates (S1..S11 + TRAPS_17)");
 }
 
 #[test]

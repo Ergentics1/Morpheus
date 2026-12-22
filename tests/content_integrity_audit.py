@@ -922,8 +922,48 @@ def gate_ci9_code_data_separation() -> Tuple[bool, str]:
 
 
 def gate_ci10_frozen_baselines() -> Tuple[bool, str]:
-    """CI-10: Verify cryptographic SHA-256 locks on all frozen baseline anchors (Rule 5)."""
+    """CI-10: Verify cryptographic SHA-256 locks and declarative three-tier baseline registry (Rule 5)."""
     errors: List[str] = []
+    reg_path = ROOT / "data" / "baselines" / "baseline_registry.json"
+    if not reg_path.is_file():
+        return False, "Missing declarative baseline registry: data/baselines/baseline_registry.json"
+    reg = json.loads(reg_path.read_text(encoding="utf-8"))
+    tiers = reg.get("tiers", {})
+    t0 = tiers.get("tier0_immutable_frozen", {})
+    t1 = tiers.get("tier1_living_edition_locks", {})
+    t2 = tiers.get("tier2_non_expanding_legacy_waivers", {})
+
+    if t0.get("mutable", True) is not False:
+        errors.append("Tier-0 immutable frozen baselines must declare mutable=false")
+    if t2.get("non_expanding", False) is not True:
+        errors.append("Tier-2 legacy waivers must declare non_expanding=true")
+
+    reg_sha: Dict[str, str] = {}
+    t0_entries = t0.get("entries", [])
+    t1_entries = t1.get("entries", [])
+    if len(t0_entries) < 10:
+        errors.append(f"Tier-0 immutable baseline anchor count dropped below 10 ({len(t0_entries)})")
+    for entry in t0_entries + t1_entries:
+        rel = entry.get("path", "")
+        h = entry.get("sha256", "")
+        if not rel or len(h) != 64:
+            errors.append(f"Malformed baseline_registry entry: {entry}")
+            continue
+        reg_sha[rel] = h
+
+    if reg_sha != FROZEN_BASELINE_SHA256:
+        missing = sorted(set(FROZEN_BASELINE_SHA256) - set(reg_sha))
+        extra = sorted(set(reg_sha) - set(FROZEN_BASELINE_SHA256))
+        diff_hash = sorted(k for k in set(reg_sha) & set(FROZEN_BASELINE_SHA256) if reg_sha[k] != FROZEN_BASELINE_SHA256[k])
+        errors.append(f"baseline_registry.json out of sync with CI-10 (missing={missing}, extra={extra}, hash_diff={diff_hash})")
+
+    t2_waivers = set(t2.get("editorial_waiver_paths", []))
+    max_w = int(t2.get("max_editorial_waivers", 0))
+    if len(t2_waivers) > max_w:
+        errors.append(f"Tier-2 legacy editorial waivers expanded ({len(t2_waivers)} > {max_w})")
+    if t2_waivers != LEGACY_EDITORIAL_WAIVERS:
+        errors.append("Tier-2 baseline_registry.json editorial_waiver_paths out of sync with LEGACY_EDITORIAL_WAIVERS")
+
     for rel, expected in FROZEN_BASELINE_SHA256.items():
         p = ROOT / rel
         if not p.is_file():
@@ -934,7 +974,11 @@ def gate_ci10_frozen_baselines() -> Tuple[bool, str]:
             errors.append(f"Frozen anchor modified: {rel} ({actual[:12]} != {expected[:12]})")
     if errors:
         return False, "; ".join(errors[:5])
-    return True, f"{len(FROZEN_BASELINE_SHA256)}/{len(FROZEN_BASELINE_SHA256)} frozen baseline anchors intact"
+    return (
+        True,
+        f"{len(FROZEN_BASELINE_SHA256)}/{len(FROZEN_BASELINE_SHA256)} baseline anchors intact "
+        f"(Tier-0={len(t0_entries)} immutable, Tier-1={len(t1_entries)} living locks, Tier-2={len(t2_waivers)}/{max_w} non-expanding waivers)",
+    )
 
 
 def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:

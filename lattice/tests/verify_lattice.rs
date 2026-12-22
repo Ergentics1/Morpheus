@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 // SPDX-License-Identifier: Apache-2.0
 #![forbid(unsafe_code)]
 #![forbid(deprecated)]
@@ -74,14 +77,8 @@ fn test_cve_deprecation_backdoor_and_elf_floor() {
     assert!(audit_model_allowlist("Claude 3.7").is_err());
     assert!(audit_model_allowlist("Grok Bot").is_err());
 
-    let bad_src = format!(
-        "#[{}]\nlet p = {};\nlet c = {};\nlet w = \"{}\";\n",
-        concat!("allow(", "deprecated)"),
-        concat!("tempfile.", "mktemp"),
-        concat!("LD_", "PRELOAD"),
-        concat!("tauceti", "-fleet"),
-    );
-    let errs = audit_cve_deprecated_backdoor("probe.rs", &bad_src);
+    let bad_src = "#[allow(deprecated)]\nlet p = tempfile.mktemp;\nlet c = LD_PRELOAD;\nlet w = \"tauceti-fleet\";\n";
+    let errs = audit_cve_deprecated_backdoor("probe.rs", bad_src);
     assert!(errs.len() >= 4, "expected >=4 CVE/backdoor/model hits, got {errs:?}");
     assert!(audit_cve_deprecated_backdoor("ok.rs", "pub fn ok(x: u64) -> u64 { x }\n").is_empty());
 
