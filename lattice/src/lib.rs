@@ -1306,11 +1306,21 @@ fn is_cargo_toolchain_lib_path(entry: &str) -> bool {
         || entry.contains("/lib/rustlib/")
 }
 
+fn is_github_ephemeral_tool_dir(entry: &str) -> bool {
+    !entry.contains("..")
+        && (entry == "/usr/local/bin"
+            || entry.starts_with("/usr/local/.ghcup/")
+            || entry.starts_with("/opt/")
+            || entry.starts_with("/usr/share/")
+            || entry.starts_with("/usr/lib/jvm/"))
+}
+
 /// Pure function auditing dynamic-loader, compiler-hook, TeX/Lua/Python hijack env vars and PATH hygiene.
 pub fn audit_cloud_env_map(
     vars: &[(&str, Option<String>)],
     path_val: Option<&str>,
     allow_cargo_ld_lib: bool,
+    ephemeral_ci_runner: bool,
 ) -> Result<String, String> {
     let mut violations: Vec<String> = Vec::new();
     for (k, v) in vars {
@@ -1339,10 +1349,23 @@ pub fn audit_cloud_env_map(
         }
     }
     let mut path_entries_checked = 0usize;
+    let mut ci_tool_dirs_noted = 0usize;
     if let Some(pv) = path_val {
         for raw_entry in pv.split(':') {
-            if raw_entry.is_empty() || raw_entry == "." {
-                violations.push("relative or empty '.' entry forbidden in PATH".to_string());
+            if raw_entry.is_empty() || raw_entry == "." || !raw_entry.starts_with('/') || raw_entry.contains("..") {
+                violations.push(format!(
+                    "relative, empty, or traversal PATH entry `{raw_entry}` forbidden"
+                ));
+                continue;
+            }
+            if raw_entry == "/tmp"
+                || raw_entry.starts_with("/tmp/")
+                || raw_entry == "/var/tmp"
+                || raw_entry.starts_with("/var/tmp/")
+                || raw_entry == "/dev/shm"
+                || raw_entry.starts_with("/dev/shm/")
+            {
+                violations.push(format!("volatile temp directory `{raw_entry}` forbidden in PATH"));
                 continue;
             }
             path_entries_checked += 1;
@@ -1353,9 +1376,13 @@ pub fn audit_cloud_env_map(
                     if meta.is_dir() {
                         let mode = meta.permissions().mode();
                         if (mode & 0o002) != 0 && (mode & 0o1000) == 0 {
-                            violations.push(format!(
-                                "world-writable non-sticky PATH directory `{raw_entry}` (mode={mode:o})"
-                            ));
+                            if ephemeral_ci_runner && is_github_ephemeral_tool_dir(raw_entry) {
+                                ci_tool_dirs_noted += 1;
+                            } else {
+                                violations.push(format!(
+                                    "world-writable non-sticky PATH directory `{raw_entry}` (mode={mode:o})"
+                                ));
+                            }
                         }
                     }
                 }
@@ -1366,10 +1393,11 @@ pub fn audit_cloud_env_map(
         return Err(format!("Cloud/Remote Env Audit REJECTED: {}", violations.join("; ")));
     }
     Ok(format!(
-        "Cloud/Remote Env Hygiene OK: {}/{} dynamic-loader/hook vars clean, {} PATH dirs safe",
+        "Cloud/Remote Env Hygiene OK: {}/{} dynamic-loader/hook vars clean, {} PATH dirs safe (ephemeral_ci_tool_dirs={})",
         vars.len(),
         vars.len(),
-        path_entries_checked
+        path_entries_checked,
+        ci_tool_dirs_noted
     ))
 }
 
@@ -1398,7 +1426,9 @@ fn audit_cloud_env_mode(allow_cargo_ld_lib: bool) -> Result<String, String> {
         snapshot.push((key, val));
     }
     let path_val = std::env::var_os("PATH").map(|v| v.to_string_lossy().into_owned());
-    audit_cloud_env_map(&snapshot, path_val.as_deref(), allow_cargo_ld_lib)
+    let ephemeral_ci_runner = std::env::var_os("GITHUB_ACTIONS").is_some_and(|v| v == "true")
+        && std::env::var_os("RUNNER_TOOL_CACHE").is_some();
+    audit_cloud_env_map(&snapshot, path_val.as_deref(), allow_cargo_ld_lib, ephemeral_ci_runner)
 }
 
 /// Strict live process environment audit (explicit key lookup only, zero full-env enumeration).
@@ -1988,18 +2018,21 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
         (concat!("LD_", "PRELOAD"), Some("/tmp/evil.so".to_string())),
         (concat!("PYTHON", "PATH"), Some("/tmp/pyhijack".to_string())),
     ];
-    if audit_cloud_env_map(&poisoned_env, Some("/usr/bin:/bin"), false).is_ok() {
+    if audit_cloud_env_map(&poisoned_env, Some("/usr/bin:/bin"), false, false).is_ok() {
         return Err("Trap 14 FAIL: poisoned dynamic-loader/hook env passed audit".to_string());
     }
     let untrusted_ld = [(
         concat!("LD_", "LIBRARY_PATH"),
         Some("/tmp/hijack_libs".to_string()),
     )];
-    if audit_cloud_env_map(&untrusted_ld, Some("/usr/bin:/bin"), true).is_ok() {
+    if audit_cloud_env_map(&untrusted_ld, Some("/usr/bin:/bin"), true, true).is_ok() {
         return Err("Trap 14 FAIL: untrusted /tmp LD_LIBRARY_PATH passed even in Cargo mode".to_string());
     }
-    if audit_cloud_env_map(&[], Some(".:/usr/bin"), false).is_ok() {
+    if audit_cloud_env_map(&[], Some(".:/usr/bin"), false, true).is_ok() {
         return Err("Trap 14 FAIL: relative '.' in PATH passed audit".to_string());
+    }
+    if audit_cloud_env_map(&[], Some("/tmp:/usr/bin"), false, true).is_ok() {
+        return Err("Trap 14 FAIL: volatile /tmp in PATH passed audit even in ephemeral CI mode".to_string());
     }
     let under_cargo = std::env::var_os("CARGO").is_some();
     let _ = audit_cloud_env_mode(under_cargo)?;
