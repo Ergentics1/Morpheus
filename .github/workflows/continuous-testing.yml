@@ -159,6 +159,9 @@ jobs:
           cargo run --release --manifest-path papers/navier_stokes_structure/rust/Cargo.toml | tee /tmp/p17_rust.out
           echo "=== cargo run --release (Paper #18 Horizon Dynamics Cross-Domain Meta-Analysis 18 systems + DerSimonian-Laird & ANOVA) ==="
           cargo run --release --manifest-path papers/horizon_dynamics_meta_analysis/rust/Cargo.toml | tee /tmp/p18_rust.out
+          echo "=== cargo test & run --release (Paper #19 Cycle Domination & Extremal Graph Theory 5-plane RCT + 8/8 traps) ==="
+          cargo test --release --manifest-path papers/cycle_domination_nikoghosyan/rust/Cargo.toml
+          cargo run --release --manifest-path papers/cycle_domination_nikoghosyan/rust/Cargo.toml | tee /tmp/p19_rust.out
           echo "=== cargo run --release (Deg8Closure 6 core suites) ==="
           cargo run --release --manifest-path reconciliation/deg8_imprimitive_solvable_closure/rust/Cargo.toml | tee /tmp/d8_rust.out
           echo "=== cargo run --release (CI-12 Universal Lexicon 6 gates) ==="
@@ -238,6 +241,7 @@ jobs:
             "p16:papers/ramanujan_music_in_numbers/cpp/fenv_oracle.cpp" \
             "p17:papers/navier_stokes_structure/cpp/fenv_oracle.cpp" \
             "p18:papers/horizon_dynamics_meta_analysis/cpp/fenv_oracle.cpp" \
+            "p19:papers/cycle_domination_nikoghosyan/cpp/cycle_dom_oracle.cpp" \
             "d8:reconciliation/deg8_imprimitive_solvable_closure/cpp/fenv_oracle.cpp" \
             "corr:tests/correspondence_cpp/correspondence_fenv.cpp" \
             "safety:tests/safety_cpp/safety_oracle.cpp" \
@@ -359,6 +363,24 @@ jobs:
               assert (hrx, hrf) == (hcx, hcf), f"{hs_label} Rust <-> C++20 seam mismatch: rust={(hrx, hrf)} cpp={(hcx, hcf)}"
               print(f"  [PASS] {hs_label} live Rust <-> C++20(g++ & clang++ & ASan+UBSan) SplitMix64 seam exact: xor={hrx} fnv={hrf}")
 
+          p19_obj = json.loads(pathlib.Path("papers/cycle_domination_nikoghosyan/data/cycle_domination_calibration.json").read_text(encoding="utf-8"))
+          p19_json = p19_obj["seam_p19"].lower()
+          p19_py_out = subprocess.check_output(
+              ["python3", "-W", "error", "papers/cycle_domination_nikoghosyan/code/cycle_dom_verify.py", "--check-only"],
+              text=True,
+          )
+          def extract_seam_p19(txt, label):
+              m = re.search(r"SEAM_P19=(0x[0-9a-fA-F]{16})", txt)
+              assert m, f"Missing SEAM_P19 in {label}"
+              return m.group(1).lower()
+          p19_py = extract_seam_p19(p19_py_out, "p19_py")
+          p19_rs = extract_seam_p19(pathlib.Path("/tmp/p19_rust.out").read_text(encoding="utf-8"), "p19_rust")
+          p19_cpp = extract_seam_p19(pathlib.Path("/tmp/p19_gxx.out").read_text(encoding="utf-8"), "p19_gxx")
+          assert p19_json == p19_py == p19_rs == p19_cpp, (
+              f"Paper #19 seam mismatch: json={p19_json} py={p19_py} rust={p19_rs} cpp={p19_cpp}"
+          )
+          print(f"  [PASS] Paper #19 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) seam exact: SEAM_P19={p19_rs}")
+
           p17_jx, p17_jf = extract_digests("/tmp/p17_java.out")
           p17_rx, p17_rf = extract_digests("/tmp/p17_rust.out")
           assert (p17_jx, p17_jf) == (p17_rx, p17_rf), f"Paper #17 Java seam mismatch: java={(p17_jx, p17_jf)} vs rust={(p17_rx, p17_rf)}"
@@ -473,6 +495,7 @@ jobs:
             "papers/wp034_null_cone_gravity/lean:wp034-lean"
             "papers/wp035_tuft_hagedorn_repair/lean:wp035-lean"
             "papers/horizon_dynamics_meta_analysis/lean:horizon-meta-lean"
+            "papers/cycle_domination_nikoghosyan/lean:cycle-dom-lean"
             "tests/correspondence_lean:morpheus-correspondence-lean"
             "tests/safety_lean:morpheus-safety-lean"
             "tests/palomar_bot_lean:morpheus-palomar-bot"
@@ -488,7 +511,7 @@ jobs:
                 echo "::error::Forbidden axiom detected during lake build of $dir"
                 exit 1
               fi
-              if [[ "$dir" == "papers/navier_stokes_structure/lean" || "$dir" == "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean" || "$dir" == "papers/horizon_dynamics_meta_analysis/lean" ]] && grep -E "Classical\.choice" /tmp/lean_build.log; then
+              if [[ "$dir" == "papers/navier_stokes_structure/lean" || "$dir" == "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean" || "$dir" == "papers/horizon_dynamics_meta_analysis/lean" || "$dir" == "papers/cycle_domination_nikoghosyan/lean" ]] && grep -E "Classical\.choice" /tmp/lean_build.log; then
                 echo "::error::Classical.choice detected in choice-free Lean oracle ($dir)"
                 exit 1
               fi

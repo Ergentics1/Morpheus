@@ -1,0 +1,6 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages": [],
+ "name": "cycle_domination_core",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}
