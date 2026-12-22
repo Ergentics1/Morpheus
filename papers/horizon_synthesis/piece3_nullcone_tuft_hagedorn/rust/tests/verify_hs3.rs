@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Ergentics LLC. All rights reserved.
 // Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 // SPDX-License-Identifier: Apache-2.0
+// Author: Ashton Wilson (Ergentics, LLC)
 
 #![forbid(unsafe_code)]
 #![forbid(deprecated)]
@@ -293,4 +294,46 @@ fn verify_v2_hexagon_referee_closures() {
     assert!((d1c_s5 - (-1.109_454_460)).abs() < 1.0e-7);
     assert!((d0_s5 - 0.566_971_176).abs() < 1.0e-7);
     assert!(((d0_s5 - d1c_s5 + 0.5 * d2c_s5) - (PI.powi(3)).ln()).abs() < 1.0e-7);
+}
+
+#[test]
+fn verify_v1_17_0_full_strength_errata_and_open_problems() {
+    use morpheus_hs3_verify::{lens_lpq_coexact_det, run_gate_d6_errata_resolutions, Rat128};
+
+    let d6_a = run_gate_d6_errata_resolutions();
+    let d6_b = run_gate_d6_errata_resolutions();
+    assert!(d6_a.pass, "Gate D6 errata & open-problem suite failed");
+    assert_eq!((d6_a.seam_d6_xor, d6_a.seam_d6_fnv), (d6_b.seam_d6_xor, d6_b.seam_d6_fnv));
+
+    // Confirm all 15 Table-3 L(p, q) co-exact 1-form determinants to 1e-7
+    let expected_lpq: &[(u64, u64, f64)] = &[
+        (1, 1, -3.553_960_30),
+        (2, 1, -1.802_284_46),
+        (3, 1, -1.007_177_02),
+        (5, 1, -0.609_422_67),
+        (10, 1, -3.323_989_08),
+        (20, 1, -19.743_579_26),
+        (5, 2, -0.047_550_08),
+        (7, 2, 0.317_701_85),
+        (8, 3, 0.604_922_78),
+        (11, 3, 0.747_328_24),
+        (13, 5, 1.071_396_50),
+        (21, 8, 1.193_542_39),
+        (34, 13, 0.900_708_02),
+        (55, 21, 0.050_408_72),
+        (89, 34, -1.513_075_95),
+    ];
+    for &(p, q, val) in expected_lpq {
+        let got = lens_lpq_coexact_det(p, q);
+        assert!(
+            (got - val).abs() < 1.0e-7,
+            "L({p},{q}) mismatch: got={got:.8}, expected={val:.8}"
+        );
+    }
+
+    // Confirm NEG-E39 exact corrections (never regress to audit typos!)
+    assert_eq!(d6_a.cumulant_c2_sen, Rat128::new(-2171, 16200));
+    assert_ne!(d6_a.cumulant_c2_sen, Rat128::new(-2338, 16200));
+    assert!(d6_a.s_100151_ulp_err > 1.0 && d6_a.s_100151_ulp_err < 1.2);
+    assert!(d6_a.collar_laurent_eta005_err < 1.0e-7);
 }

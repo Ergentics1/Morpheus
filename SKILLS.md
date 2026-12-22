@@ -17,7 +17,7 @@ Canonical repository-tracked skillbook turning **Morpheus**'s real historical re
 
 ## 1. Root-Cause Gap Taxonomy & Enforcement Status
 
-Every row below traces to a real failure mode verified in [`NEGATIVES.md`](NEGATIVES.md) (`123` unique `NEG-*` IDs), [`LEGION.md`](LEGION.md), or live repository audits — never hypothetical filler.
+Every row below traces to a real failure mode verified in [`NEGATIVES.md`](NEGATIVES.md) (`124` unique `NEG-*` IDs), [`LEGION.md`](LEGION.md), or live repository audits — never hypothetical filler.
 
 | Gap ID | Recurring Failure Mode | Evidence / Trigger | Live Gate Status | Mandatory Skill |
 | :--- | :--- | :--- | :---: | :---: |
@@ -108,19 +108,19 @@ Every row below traces to a real failure mode verified in [`NEGATIVES.md`](NEGAT
 
 ## 3. Live Snapshot & Enforcement Coverage Matrix
 
-Measured against `main` (`dc28567` + Audit-Hardening Parts 1–2, `2026-12-22`):
+Measured against `main` (`v1.17.0` + Audit-Hardening Parts 1–2, `2026-12-22`):
 
 | Surface | Live Verified Value | Enforced In GitHub Actions? |
 | :--- | :--- | :---: |
-| Safety & Allowlist (`CI-16` `v1.6.0` + `LEGION`) | `38` Rust crates (`123` `.rs`), `34` Lean (`182` `.lean`), `42` C++20 (`34` zero-ptr + `8` quarantined), `16` pure Swift + `4` ABI, `3` Java 21, `47` maintained Python, `0` `.sh`, `15/15` traps, `16/16` vs. `0/16` `--legion-matrix`, `lattice --audit-env` + ELF64 `DT_NEEDED` (`14/14`) | **Yes** (`continuous-testing.yml`) |
+| Safety & Allowlist (`CI-16` `v1.6.0` + `LEGION`) | `38` Rust crates (`123` `.rs`), `34` Lean (`183` `.lean`), `42` C++20 (`34` zero-ptr + `8` quarantined), `16` pure Swift + `4` ABI, `3` Java 21, `47` maintained Python, `0` `.sh`, `15/15` traps, `16/16` vs. `0/16` `--legion-matrix`, `lattice --audit-env` + ELF64 `DT_NEEDED` (`14/14`) | **Yes** (`continuous-testing.yml`) |
 | Sovereign 16-Bot Fleet (`morpheus-bot-health`) | `16/16` engines / `6` languages, `258/258` traps, `14/14` `RC1`–`RC14` (incl. `zfc_redblue_fuzz` Rust ↔ C++20 `0`-bit parity), `morpheus.verdict.v1` JSON, `100%` 2-run determinism | **Yes** (`continuous-testing.yml`) |
-| ZFC Font, Plugin & Egress Ledger (`E0`–`E7`, `I32`–`I36`, `B19`–`B23`) | [`ZFC_EGRESS_LEDGER.md`](ZFC_EGRESS_LEDGER.md): `23/23` workspaces, `83` PDFs (`42` uncompressed + `41` frozen `/ObjStm`), `56` sources, `0` `/Type3`, `0` active/dynamic egress (`xor=0xf24b2e8d93a756d4`) | **Yes** (`continuous-testing.yml`, `paper-intake-bot.yml`, `pr-gatekeeper.yml`) |
+| ZFC Font, Plugin & Egress Ledger (`E0`–`E7`, `I32`–`I36`, `B19`–`B23`) | [`ZFC_EGRESS_LEDGER.md`](ZFC_EGRESS_LEDGER.md): `23/23` workspaces, `83` PDFs (`42` uncompressed + `41` frozen `/ObjStm`), `56` sources, `0` `/Type3`, `0` active/dynamic egress (`xor=0x417c1a1847534124`) | **Yes** (`continuous-testing.yml`, `paper-intake-bot.yml`, `pr-gatekeeper.yml`) |
 | Content Integrity (`CI-1`–`CI-16`) | `16/16` gates (`32` `MANIFEST.sha256`, `18` arXiv tarballs, `PROVENANCE.md` SHA-256 inventory, `13/13` frozen anchors, `54` seams incl. `HS-I`–`III`, `P18`, `P19`, `P20`, & `P21`) | **Yes** (`continuous-testing.yml`) |
 | Offline BibTeX & Doc-Drift Auditors | `bib_audit.py` (`1+13` controls, `18/18` `.bib`, read-only frozen waivers) · `doc_drift_audit.py` (`1+7` controls, `6` docs + `README.md`) | **Yes** (`continuous-testing.yml`) |
 | Formal Soundness (Gate `F8` + 3-Kernel) | `8/8` Mathlib4 Palomar packages, `Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap`, dual-language Python + Rust `F8` | **Yes** (`continuous-testing.yml`) |
 | `.mph` Proof Language (`morpheus/`) | `42/42` traps incl. `L4_Sealed` human `author`, APA 7th & PRISMA 2020, lexer prompt-injection/dynload guards, & `--zfc-red-blue-fuzz` | **Yes** (`continuous-testing.yml`) |
 | PR Gatekeeper (`pr-gatekeeper.yml`) | `Track:`/`Model:`/`Scope-Guard:`/`Q1`–`Q5` + diff-scoped header/copyright/author-rights, ZFC `E0`–`E7`, coding-jargon firewall (`B21`), prompt-injection defense (`B22`), & `L4_Sealed` author (`B24`) (`24/24` `B01`–`B24`) | **Yes** (`pr-gatekeeper.yml`) |
-| Permanent Negative Registry | `123` unique `NEG-*` IDs in [`NEGATIVES.md`](NEGATIVES.md) | **Yes** (`CI-8` uniqueness) |
+| Permanent Negative Registry | `124` unique `NEG-*` IDs in [`NEGATIVES.md`](NEGATIVES.md) | **Yes** (`CI-8` uniqueness) |
 | Hexagon Portfolio & Waivers | `10/18` papers with Hexagon IDs · `5` backlog (`PC-III`–`VII`) + `P19`–`P21` ready · `9` locked legacy format waivers | **Partial** (waiver caps frozen) |
 | External Workspace Skills | `morpheus-pr-ci-preflight`, `morpheus-paper-intake-hexagon`, `morpheus-cosmos-lens` | **No** (outside git; manual sync) |
 

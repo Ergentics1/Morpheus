@@ -4,7 +4,7 @@ message: "To cite the Morpheus repository (code, formal proofs, and multi-paper 
 title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#21)"
 authors:
   - name: "Ergentics"
-version: "1.16.1"
+version: "1.17.0"
 date-released: "2026-12-22"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"
@@ -36,7 +36,7 @@ abstract: >-
   MIT OR Apache-2.0 (legacy code), Apache-2.0 by Ergentics LLC (all newly
   authored code), and CC-BY-4.0 (papers/data), enforcing strict
   Code-vs-Data separation, ADPIE verification, preserved negative-result
-  ledgers (123 logged negatives), six-language Correspondence Principle
+  ledgers (124 logged negatives), six-language Correspondence Principle
   error-bound verification (CI-15), seven-language forbid-unsafe-code,
   crash-hardened FFI ceilings, warnings-as-errors across every compiler/CI
   plane, and zero-unsafe TeX/PDF/Typst paper formatting enforcement (CI-16 +
@@ -57,7 +57,7 @@ abstract: >-
   Domination & Kelmans Potential, Paper #20 Discrete-Time Nonlinear
   Forward-Flatness, and Paper #21 Spectral Graph Localization, Interlacing &
   Tree Walks; 0 sorryAx).
-  Through Release v1.16.1, Morpheus spans 21 papers (18 canonical AMS/APA LaTeX
+  Through Release v1.17.0, Morpheus spans 21 papers (18 canonical AMS/APA LaTeX
   monographs): Prime Cadences (Paper #01, hexagon:2611.01373v1), Horizon
   Synthesis Pieces I-III (WP 030-WP 035; Piece I hexagon:2612.00613v1 /
   10.5281/zenodo.24955001, Piece II hexagon:2612.02569 /
@@ -86,8 +86,8 @@ identifiers:
     value: "10.5281/zenodo.24727553"
     description: "Morpheus repository archive (Code, Data, and Formal Proofs)"
   - type: url
-    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.16.1"
-    description: "Immutable GitHub Release v1.16.1"
+    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.17.0"
+    description: "Immutable GitHub Release v1.17.0"
   - type: url
     value: "https://hexagonmath.org/2611.01373v1"
     description: "Paper #01 (Prime Cadences) published preprint on Hexagon Math"

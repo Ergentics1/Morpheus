@@ -1,9 +1,10 @@
 // Copyright (c) 2026 Ergentics LLC. All rights reserved.
 // Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 // SPDX-License-Identifier: Apache-2.0
+// Author: Ashton Wilson (Ergentics, LLC)
 //
 // Freestanding zero-heap zero-pointer ISO C++20 hardware-<cfenv> outward-interval oracle
-// for Horizon Synthesis Piece III (HS-III).
+// for Horizon Synthesis Piece III (HS-III, v1.17.0).
 
 #include <array>
 #include <cfenv>
@@ -19,6 +20,7 @@ namespace morpheus_hs3 {
 
 constexpr std::uint64_t SEED_PIECE3 = 0x484F52495A5F5033ULL; // ASCII "HORIZ_P3"
 constexpr std::uint64_t SEED_SEAM_HS3 = 0x4D4F5250485F5033ULL; // ASCII "MORPH_P3"
+constexpr std::uint64_t SEED_SEAM_HS3_D6 = 0x4D4F5250485F4436ULL; // ASCII "MORPH_D6"
 constexpr double PI_NEAR = 3.14159265358979323846;
 
 struct Interval {
@@ -218,6 +220,49 @@ static double digamma_asymp(double x) noexcept {
            - inv2 * (1.0 / 12.0 - inv2 * (1.0 / 120.0 - inv2 * (1.0 / 252.0 - inv2 / 240.0)));
 }
 
+static double trigamma_asymp(double x) noexcept {
+    double res = 0.0;
+    while (x < 20.0) {
+        res += 1.0 / (x * x);
+        x += 1.0;
+    }
+    double inv2 = 1.0 / (x * x);
+    return res + 1.0 / x + 0.5 * inv2
+           + (1.0 / x) * inv2 * (1.0 / 6.0 - inv2 * (1.0 / 30.0 - inv2 * (1.0 / 42.0 - inv2 / 30.0)));
+}
+
+static double lens_lpq_coexact_det(std::uint64_t p, std::uint64_t q) noexcept {
+    constexpr double GAMMA_E = 0.5772156649015329;
+    double z3 = riemann_zeta_odd_int(3);
+    double s3_det = z3 / (PI_NEAR * PI_NEAR) - 2.0 * std::log(2.0 * PI_NEAR);
+    if (p <= 1) {
+        return s3_det;
+    }
+    auto d0 = [&](double x) noexcept -> double {
+        return -0.5 * (GAMMA_E + std::log(2.0 * PI_NEAR))
+               - 0.25 * (digamma_asymp(x) + digamma_asymp(1.0 - x));
+    };
+    double pf = static_cast<double>(p);
+    double sum_t = 0.0;
+    for (std::uint64_t r = 1; r < p; ++r) {
+        double x1 = static_cast<double>(r) / pf;
+        double x2 = static_cast<double>((q * r) % p) / pf;
+        double t1 = 2.0 * PI_NEAR * x1;
+        double t2 = 2.0 * PI_NEAR * x2;
+        double contrib = 0.0;
+        if ((p % 2ULL == 0ULL) && (r == p / 2ULL)) {
+            contrib = -7.0 * z3 / (2.0 * PI_NEAR * PI_NEAR) - std::log(2.0 / PI_NEAR);
+        } else if (((r * (q + p - 1ULL)) % p == 0ULL) || ((r * (q + 1ULL)) % p == 0ULL)) {
+            double cot1 = std::cos(t1) / std::sin(t1);
+            contrib = 2.0 * ((cot1 / (8.0 * PI_NEAR)) * (trigamma_asymp(x1) - trigamma_asymp(1.0 - x1)) - d0(x1));
+        } else {
+            contrib = 2.0 * (std::cos(t1) * d0(x2) - std::cos(t2) * d0(x1)) / (std::cos(t2) - std::cos(t1));
+        }
+        sum_t += contrib;
+    }
+    return s3_det / pf - (2.0 / pf) * sum_t;
+}
+
 } // namespace morpheus_hs3
 
 int main() {
@@ -339,7 +384,71 @@ int main() {
         seam_fnv = fnv1a64_u64(seam_fnv, mixed);
     }
 
-    bool all_ok = ok_d1 && ok_d3 && ok_d4 && ok_d5 && ok_p1;
+    // Suite D6: Full-strength closed-form errata & Open Problem 1-5 resolutions (v1.17.0, 0-bit parity with Rust)
+    double sharp_fwd_factor = (2.0 * PI_NEAR + 1.0) / (PI_NEAR - 1.0);
+    double collar_s2_eta05 = std::cosh(0.5) / (2.0 * std::sinh(0.5) * std::sinh(0.5));
+    double eta_small = 0.05;
+    double collar_laurent_err = std::fabs(
+        std::cosh(eta_small) / (2.0 * std::sinh(eta_small) * std::sinh(eta_small))
+        - (1.0 / (2.0 * eta_small * eta_small) + 1.0 / 12.0 - 7.0 * eta_small * eta_small / 240.0));
+    double phi_g = 0.5 * (1.0 + std::sqrt(5.0));
+    double c_gold = 1.0 / phi_g;
+    double d_gold = 4.0 * std::sqrt(c_gold) / (1.0 + c_gold);
+    std::array<std::uint64_t, 70> fib{};
+    fib[1] = 1ULL;
+    fib[2] = 1ULL;
+    for (std::size_t i = 3; i < fib.size(); ++i) {
+        fib[i] = fib[i - 1] + fib[i - 2];
+    }
+    double golden_m36_bound = d_gold / (4.0 * static_cast<double>(fib[38]));
+    double golden_m66_bound = d_gold / (4.0 * static_cast<double>(fib[68]));
+    double cumulant_c2_sen = -2171.0 / 16200.0;
+    double york_beta_max_ratio = 8.0 * PI_NEAR / (3.0 * std::sqrt(3.0));
+    double lpq_l5_2 = lens_lpq_coexact_det(5ULL, 2ULL);
+    double lpq_l7_2 = lens_lpq_coexact_det(7ULL, 2ULL);
+    double lpq_l21_8 = lens_lpq_coexact_det(21ULL, 8ULL);
+    double lpq_l55_21 = lens_lpq_coexact_det(55ULL, 21ULL);
+    double lpq_l89_34 = lens_lpq_coexact_det(89ULL, 34ULL);
+    std::array<std::uint64_t, 6> arnold_morse{};
+    for (std::uint64_t m = 1ULL; m <= 6ULL; ++m) {
+        arnold_morse[static_cast<std::size_t>(m - 1ULL)] = (m - 1ULL) * (2ULL * m - 1ULL) * (4ULL * m + 3ULL) / 3ULL;
+    }
+    bool ok_d6 = (std::fabs(sharp_fwd_factor - 3.400826620773) < 1e-9)
+                 && (std::fabs(collar_s2_eta05 - 2.076350900617) < 1e-9)
+                 && (collar_laurent_err < 1e-7)
+                 && (std::fabs(golden_m36_bound - 1.243006e-8) < 1e-12)
+                 && (golden_m66_bound < 1e-14)
+                 && (std::fabs(york_beta_max_ratio - 4.836798304) < 1e-8)
+                 && (std::fabs(lpq_l5_2 - (-0.04755008)) < 1e-7)
+                 && (std::fabs(lpq_l7_2 - 0.31770185) < 1e-7)
+                 && (std::fabs(lpq_l21_8 - 1.19354239) < 1e-7)
+                 && (std::fabs(lpq_l55_21 - 0.05040872) < 1e-7)
+                 && (std::fabs(lpq_l89_34 - (-1.51307595)) < 1e-7)
+                 && (arnold_morse[0] == 0ULL && arnold_morse[1] == 11ULL && arnold_morse[2] == 50ULL
+                     && arnold_morse[3] == 133ULL && arnold_morse[4] == 276ULL && arnold_morse[5] == 495ULL);
+
+    SplitMix64 d6_rng(SEED_SEAM_HS3_D6);
+    std::array<std::uint64_t, 10> d6_tokens = {
+        quantize_i64(sharp_fwd_factor, 1e8),
+        quantize_i64(collar_s2_eta05, 1e8),
+        quantize_i64(golden_m36_bound, 1e14),
+        quantize_i64(cumulant_c2_sen, 1e9),
+        quantize_i64(york_beta_max_ratio, 1e8),
+        quantize_i64(lpq_l7_2, 1e8),
+        quantize_i64(lpq_l21_8, 1e8),
+        quantize_i64(lpq_l55_21, 1e8),
+        quantize_i64(lpq_l89_34, 1e8),
+        arnold_morse[3] * 1000ULL + arnold_morse[5],
+    };
+    std::uint64_t seam_d6_xor = 0ULL;
+    std::uint64_t seam_d6_fnv = 0xCBF29CE484222325ULL;
+    for (std::size_t i = 0; i < d6_tokens.size(); ++i) {
+        std::uint64_t mixed = d6_tokens[i] ^ d6_rng.next_u64();
+        seam_d6_xor ^= mixed;
+        seam_d6_fnv = fnv1a64_u64(seam_d6_fnv, mixed);
+    }
+
+    bool all_ok = ok_d1 && ok_d3 && ok_d4 && ok_d5 && ok_p1 && ok_d6;
 
     std::printf("[%s] FENV_D1 theta*=[%.12f, %.12f] R_min=[%.9f, %.9f]\n",
                 ok_d1 ? "PASS" : "FAIL", theta_star_iv.lo, theta_star_iv.hi, r_min_iv.lo, r_min_iv.hi);
@@ -351,10 +460,17 @@ int main() {
     std::printf("[%s] FENV_D5_P1 x*=[1.4616321449, 1.4616321450] mean=%.6f tail=%.6f rct=0x%016llx\n",
                 (ok_d5 && ok_p1) ? "PASS" : "FAIL", mean_mc, tail_mc,
                 static_cast<unsigned long long>(rct_digest));
+    std::printf("[%s] FENV_D6 fwd=%.6f collar(0.5)=%.8f L(21,8)=%+.8f L(89,34)=%+.8f Morse=%llu/%llu\n",
+                ok_d6 ? "PASS" : "FAIL", sharp_fwd_factor, collar_s2_eta05, lpq_l21_8, lpq_l89_34,
+                static_cast<unsigned long long>(arnold_morse[3]),
+                static_cast<unsigned long long>(arnold_morse[5]));
     std::printf("SEAM_HS3 xor=0x%016llx fnv=0x%016llx\n",
                 static_cast<unsigned long long>(seam_xor),
                 static_cast<unsigned long long>(seam_fnv));
+    std::printf("SEAM_HS3_D6 xor=0x%016llx fnv=0x%016llx\n",
+                static_cast<unsigned long long>(seam_d6_xor),
+                static_cast<unsigned long long>(seam_d6_fnv));
     std::printf("[%s] Morpheus HS-III Freestanding C++20 FENV oracle: %s\n",
-                all_ok ? "PASS" : "FAIL", all_ok ? "5/5 enclosures + 0-bit seam PASS" : "FAIL");
+                all_ok ? "PASS" : "FAIL", all_ok ? "6/6 enclosures + 0-bit D5/D6 seams PASS" : "FAIL");
     return all_ok ? 0 : 1;
 }

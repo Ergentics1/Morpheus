@@ -1,24 +1,26 @@
 // Copyright (c) 2026 Ergentics LLC. All rights reserved.
 // Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 // SPDX-License-Identifier: Apache-2.0
+// Author: Ashton Wilson (Ergentics, LLC)
 
 #![forbid(unsafe_code)]
 #![forbid(deprecated)]
 #![forbid(non_ascii_idents)]
 
 //! Zero-crate Rust Edition 2024 independent verification library for Horizon Synthesis Piece III:
-//! *Null-Cone Quantum Gravity, Hopf Spectral Zeta Determinants, and Hagedorn Nuclearity*.
+//! *Null-Cone Quantum Gravity, Hopf Spectral Zeta Determinants, and Hagedorn Nuclearity* (`v1.17.0`).
 //!
-//! Recomputes all deterministic (`D1`--`D5`), runtime global-invariant (`R1`), and keyed
+//! Recomputes all deterministic (`D1`--`D6`), runtime global-invariant (`R1`), and keyed
 //! probabilistic (`P1`) claims from first principles with zero external crates and zero cached
 //! data reads, adding fresh 212-bit Quad-Double (`Qd212`) dilogarithm cliff evidence, continued-
-//! fraction convergent Kronecker exhaustion (`< 1e-12`), and lens-space `L(p, 1)` Weyl density
-//! convergence across primes `p in {3, 5, 7, 11}`.
+//! fraction convergent Kronecker exhaustion (`< 1e-12`), lens-space `L(p, 1)` Weyl density, and
+//! Suite `D6` full-strength closed-form errata & Open Problem 1--5 resolutions.
 
 use std::f64::consts::PI;
 
 pub const SEED_PIECE3: u64 = 0x484F_5249_5A5F_5033; // ASCII "HORIZ_P3"
 pub const SEED_SEAM_HS3: u64 = 0x4D4F_5250_485F_5033; // ASCII "MORPH_P3"
+pub const SEED_SEAM_HS3_D6: u64 = 0x4D4F_5250_485F_4436; // ASCII "MORPH_D6"
 
 // ---------------------------------------------------------------------------
 // 1. Keyed SplitMix64 PRNG & FNV-1a64 Seam Primitives
@@ -1037,6 +1039,308 @@ pub fn run_gate_d5_p1(
         rct_digest,
         seam_xor,
         seam_fnv,
+        pass,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 9. Gate D6: Full-Strength Errata & Open-Problem Closed-Form Resolutions (v1.17.0)
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Debug)]
+pub struct GateD6Report {
+    pub dup_cancel_s10_err: f64,
+    pub sharp_fwd_factor: f64,
+    pub s_100151_ulp_err: f64,
+    pub collar_s2_eta05: f64,
+    pub collar_laurent_eta005_err: f64,
+    pub golden_m36_bound: f64,
+    pub golden_m66_bound: f64,
+    pub pell_m36_bound: f64,
+    pub cumulant_c2_sen: Rat128,
+    pub cumulant_c3_sen: Rat128,
+    pub cumulant_c4_sen: Rat128,
+    pub cumulant_s200_err: f64,
+    pub gamma_r35_bound: f64,
+    pub york_beta_max_ratio: f64,
+    pub lpq_l5_2: f64,
+    pub lpq_l7_2: f64,
+    pub lpq_l21_8: f64,
+    pub lpq_l55_21: f64,
+    pub lpq_l89_34: f64,
+    pub arnold_morse_1_to_6: [u64; 6],
+    pub wyler_ppm_offset: f64,
+    pub seam_d6_xor: u64,
+    pub seam_d6_fnv: u64,
+    pub pass: bool,
+}
+
+pub fn trigamma_asymp(mut x: f64) -> f64 {
+    let mut res = 0.0;
+    while x < 20.0 {
+        res += 1.0 / (x * x);
+        x += 1.0;
+    }
+    let inv2 = 1.0 / (x * x);
+    res + 1.0 / x
+        + 0.5 * inv2
+        + (1.0 / x)
+            * inv2
+            * (1.0 / 6.0 - inv2 * (1.0 / 30.0 - inv2 * (1.0 / 42.0 - inv2 / 30.0)))
+}
+
+/// Exact closed-form co-exact 1-form spectral determinant `ln det' Delta_1^coex(L(p, q))`
+/// via the finite Plancherel-digamma-trigamma formula (Theorem 5.1, resolving Open Problem 3).
+pub fn lens_lpq_coexact_det(p: u64, q: u64) -> f64 {
+    assert!(p >= 1);
+    let gamma_e = 0.577_215_664_901_532_9_f64;
+    let z3 = riemann_zeta_odd_int(3);
+    let s3_det = z3 / (PI * PI) - 2.0 * (2.0 * PI).ln();
+    if p == 1 {
+        return s3_det;
+    }
+    let d0 = |x: f64| -> f64 {
+        -0.5 * (gamma_e + (2.0 * PI).ln()) - 0.25 * (digamma_asymp(x) + digamma_asymp(1.0 - x))
+    };
+    let pf = p as f64;
+    let mut sum_t = 0.0;
+    for r in 1..p {
+        let x1 = (r as f64) / pf;
+        let x2 = (((q * r) % p) as f64) / pf;
+        let t1 = 2.0 * PI * x1;
+        let t2 = 2.0 * PI * x2;
+        let contrib = if p % 2 == 0 && r == p / 2 {
+            -7.0 * z3 / (2.0 * PI * PI) - (2.0 / PI).ln()
+        } else if (r * (q + p - 1)) % p == 0 || (r * (q + 1)) % p == 0 {
+            let cot1 = t1.cos() / t1.sin();
+            2.0 * ((cot1 / (8.0 * PI)) * (trigamma_asymp(x1) - trigamma_asymp(1.0 - x1)) - d0(x1))
+        } else {
+            2.0 * (t1.cos() * d0(x2) - t2.cos() * d0(x1)) / (t2.cos() - t1.cos())
+        };
+        sum_t += contrib;
+    }
+    s3_det / pf - (2.0 / pf) * sum_t
+}
+
+pub fn run_gate_d6_errata_resolutions() -> GateD6Report {
+    // 1. Referee Note (2): Two-scale Euler-Lewin duplication cancels -pi/(2 s^3) identically
+    let s_dup = 10.0_f64;
+    let re_li2_unit = |th: f64| (PI * PI) / 6.0 - 0.25 * th * (2.0 * PI - th);
+    let a_dup = (2.0 * re_li2_unit(2.0 / s_dup) - re_li2_unit(4.0 / s_dup)) / (2.0 * s_dup * s_dup);
+    let dup_cancel_s10_err = ((a_dup - (PI * PI) / (12.0 * s_dup * s_dup)) - (-1.0 / s_dup.powi(4))).abs();
+
+    // 2. Referee Note (4B): Overflow-safe grouping (-pi/2) + (0.5/s), sharp forward factor,
+    //    and exact 1.104435 ULP > 1 ULP witness at decimal s = 1.00151 (NEG-E39)
+    let sharp_fwd_factor = (2.0 * PI + 1.0) / (PI - 1.0);
+    let safe_max = (-0.5 * PI) + (0.5 / 1.0e308);
+    let safe_no_overflow = safe_max.is_finite() && safe_max == -0.5 * PI;
+    let s_100151 = 1.00151_f64;
+    let fl_100151 = (-0.5 * PI) + (0.5 / s_100151);
+    let exact_100151_dd = Dd106::PI
+        .mul(Dd106::from_f64(-0.5))
+        .add(Dd106::from_f64(50_000.0).div(Dd106::from_f64(100_151.0)));
+    let diff_100151 = Dd106::from_f64(fl_100151).sub(exact_100151_dd);
+    let ulp_100151 = 2.0_f64.powi(-52); // fl_100151 in (-2, -1) => ULP = 2^-52
+    let s_100151_ulp_err = (diff_100151.0 + diff_100151.1).abs() / ulp_100151;
+
+    // 3. Open Problem 1: Conformal S^2 modular collar Schatten norm & corrected Laurent +1/12 - 7*eta^2/240 (NEG-E39)
+    let collar_norm_sq = |eta: f64| eta.cosh() / (2.0 * eta.sinh().powi(2));
+    let collar_s2_eta05 = collar_norm_sq(0.5);
+    let eta_small = 0.05_f64;
+    let collar_laurent_eta005_err = (collar_norm_sq(eta_small)
+        - (1.0 / (2.0 * eta_small * eta_small) + 1.0 / 12.0 - 7.0 * eta_small * eta_small / 240.0))
+        .abs();
+
+    // 4. Referee Note (4A): Universal Fibonacci vs Silver-Ratio Pell Kronecker rates
+    let phi = 0.5 * (1.0 + 5.0_f64.sqrt());
+    let c_gold = 1.0 / phi;
+    let d_gold = 4.0 * c_gold.sqrt() / (1.0 + c_gold);
+    let mut fib = [0u128; 70];
+    fib[1] = 1;
+    fib[2] = 1;
+    for i in 3..70 {
+        fib[i] = fib[i - 1] + fib[i - 2];
+    }
+    let golden_m36_bound = d_gold / (4.0 * (fib[38] as f64));
+    let golden_m66_bound = d_gold / (4.0 * (fib[68] as f64));
+    let c_silver = 1.0 / 2.0_f64.sqrt();
+    let d_silver = 4.0 * c_silver.sqrt() / (1.0 + c_silver);
+    let pell_m36_bound = d_silver / (4.0 * 2.0_f64.sqrt() * (1.0 + 2.0_f64.sqrt()).powi(36));
+
+    // 5. Referee Note (3): Integer-multiplicity H_{b, Z_*} telescoping surjectivity onto (0, infinity)
+    let mut tel_ok = true;
+    for &z_star in &[0.25_f64, 1.0, PI, 7.5] {
+        let b = (z_star * 0.5).floor().max(1.0) as u64 + 1;
+        let b_eff = b.max(2);
+        let e1 = ((b_eff as f64) * 2.0 / z_star).ln();
+        if e1 <= 0.0 {
+            tel_ok = false;
+        }
+        let n_sum = 10_000u64;
+        let mut s_tel = 0.0;
+        for k in 1..=n_sum {
+            s_tel += z_star / ((k * (k + 1)) as f64);
+        }
+        if ((s_tel + z_star / ((n_sum + 1) as f64)) - z_star).abs() > 1e-13 {
+            tel_ok = false;
+        }
+    }
+
+    // 6. Open Problem 2: Exact cumulants c_2(257/90) = -2171/16200 (NEG-E39), c_3, c_4 & s=200 quadrature
+    let al_rat = Rat128::new(257, 90);
+    let one = Rat128::new(1, 1);
+    let xm = al_rat.sub(one); // 167/90
+    let cumulant_c1_sen = Rat128::new(0, 1).sub(xm);
+    let cumulant_c2_sen = xm.mul(al_rat.sub(Rat128::new(3, 1))).div(Rat128::new(2, 1));
+    let cumulant_c3_sen = Rat128::new(0, 1)
+        .sub(
+            xm.mul(
+                al_rat
+                    .mul(al_rat)
+                    .sub(Rat128::new(8, 1).mul(al_rat))
+                    .add(Rat128::new(13, 1)),
+            ),
+        )
+        .div(Rat128::new(3, 1));
+    let a2_r = al_rat.mul(al_rat);
+    let a3_r = a2_r.mul(al_rat);
+    let cumulant_c4_sen = xm
+        .mul(
+            a3_r.sub(Rat128::new(15, 1).mul(a2_r))
+                .add(Rat128::new(61, 1).mul(al_rat))
+                .sub(Rat128::new(71, 1)),
+        )
+        .div(Rat128::new(4, 1));
+
+    let s_q = 200.0_f64;
+    let al_f = 257.0_f64 / 90.0;
+    let n_simp = 20_000usize;
+    let h_u = 60.0 / (n_simp as f64);
+    let mut i_sum = 0.0;
+    for i in 0..=n_simp {
+        let u = (i as f64) * h_u;
+        let w = if i == 0 || i == n_simp {
+            1.0
+        } else if i % 2 == 1 {
+            4.0
+        } else {
+            2.0
+        };
+        i_sum += w * (1.0 - u / s_q).powf(al_f - 1.0) * (-u).exp();
+    }
+    let ln_i_200 = (i_sum * h_u / 3.0).ln();
+    let cum4_val = cumulant_c1_sen.to_f64() / s_q
+        + cumulant_c2_sen.to_f64() / s_q.powi(2)
+        + cumulant_c3_sen.to_f64() / s_q.powi(3)
+        + cumulant_c4_sen.to_f64() / s_q.powi(4);
+    let cumulant_s200_err = (ln_i_200 - cum4_val).abs();
+
+    // 7. Open Problem 5: Constructive Gamma(alpha, alpha)/Gamma(alpha) enclosure R_35(257/90)
+    let k_cut = 35.0_f64;
+    let gamma_r35_bound = (-al_f
+        + (al_f + k_cut + 1.0) * al_f.ln()
+        + (al_f + k_cut + 2.0).ln()
+        - (k_cut + 2.0).ln()
+        - ln_gamma_lanczos(al_f + k_cut + 2.0))
+    .exp();
+
+    // 8. Referee Note (5): York isothermal cavity photon-sphere spinodal beta_max / r_B = 8*pi/(3*sqrt(3))
+    let york_beta_max_ratio = 8.0 * PI / (3.0 * 3.0_f64.sqrt());
+
+    // 9. Open Problem 3: General L(p, q) co-exact 1-form determinants & Fibonacci re-entrant arch
+    let lpq_l5_2 = lens_lpq_coexact_det(5, 2);
+    let lpq_l7_2 = lens_lpq_coexact_det(7, 2);
+    let lpq_l21_8 = lens_lpq_coexact_det(21, 8);
+    let lpq_l55_21 = lens_lpq_coexact_det(55, 21);
+    let lpq_l89_34 = lens_lpq_coexact_det(89, 34);
+
+    // 10. Open Problem 4 & Note (1): Woltjer-Arnold Morse index & Wyler/QED non-closure
+    let mut arnold_morse_1_to_6 = [0u64; 6];
+    for m in 1..=6u64 {
+        arnold_morse_1_to_6[(m - 1) as usize] = (m - 1) * (2 * m - 1) * (4 * m + 3) / 3;
+    }
+    let alpha_wyler_inv =
+        1.0 / ((9.0 / (8.0 * PI.powi(4))) * (PI.powi(5) / 1920.0).powf(0.25));
+    let alpha_exp_inv = 137.035_999_177_f64;
+    let wyler_ppm_offset = (alpha_wyler_inv - alpha_exp_inv) / alpha_exp_inv * 1.0e6;
+    let alpha_test = 1.0 / 137.035_999_177_f64;
+    let beta_qed_pos = (2.0 / 3.0) * (alpha_test * alpha_test / PI)
+        + 0.5 * (alpha_test.powi(3) / (PI * PI))
+        - (121.0 / 144.0) * (alpha_test.powi(4) / PI.powi(3))
+        > 0.0;
+
+    // Cross-plane 0-bit SplitMix64 + FNV-1a64 seam for Suite D6 (shared with C++20 fenv_oracle.cpp)
+    let mut d6_rng = SplitMix64::new(SEED_SEAM_HS3_D6);
+    let d6_tokens: [u64; 10] = [
+        quantize_i64(sharp_fwd_factor, 1e8),
+        quantize_i64(collar_s2_eta05, 1e8),
+        quantize_i64(golden_m36_bound, 1e14),
+        quantize_i64(cumulant_c2_sen.to_f64(), 1e9),
+        quantize_i64(york_beta_max_ratio, 1e8),
+        quantize_i64(lpq_l7_2, 1e8),
+        quantize_i64(lpq_l21_8, 1e8),
+        quantize_i64(lpq_l55_21, 1e8),
+        quantize_i64(lpq_l89_34, 1e8),
+        arnold_morse_1_to_6[3] * 1000 + arnold_morse_1_to_6[5],
+    ];
+    let mut seam_d6_xor = 0u64;
+    let mut seam_d6_fnv = 0xCBF2_9CE4_8422_2325_u64;
+    for &tok in &d6_tokens {
+        let mixed = tok ^ d6_rng.next_u64();
+        seam_d6_xor ^= mixed;
+        seam_d6_fnv = fnv1a64_u64(seam_d6_fnv, mixed);
+    }
+
+    let pass = dup_cancel_s10_err < 1e-15
+        && safe_no_overflow
+        && (sharp_fwd_factor - 3.400_826_620_773).abs() < 1e-9
+        && s_100151_ulp_err > 1.0
+        && (s_100151_ulp_err - 1.104_434_65).abs() < 1e-4
+        && (collar_s2_eta05 - 2.076_350_900_617).abs() < 1e-9
+        && collar_laurent_eta005_err < 1e-7
+        && (golden_m36_bound - 1.243_006e-8).abs() < 1e-11
+        && golden_m66_bound < 1e-14
+        && (pell_m36_bound - 5.781_521e-15).abs() < 1e-18
+        && tel_ok
+        && cumulant_c2_sen == Rat128::new(-2171, 16200)
+        && cumulant_c3_sen == Rat128::new(2_286_397, 2_187_000)
+        && cumulant_c4_sen == Rat128::new(506_534_881, 262_440_000)
+        && cumulant_s200_err < 1e-11
+        && gamma_r35_bound < 2.63e-30
+        && (york_beta_max_ratio - 4.836_798_304).abs() < 1e-8
+        && (lpq_l5_2 - (-0.047_550_08)).abs() < 1e-7
+        && (lpq_l7_2 - 0.317_701_85).abs() < 1e-7
+        && (lpq_l21_8 - 1.193_542_39).abs() < 1e-7
+        && (lpq_l55_21 - 0.050_408_72).abs() < 1e-7
+        && (lpq_l89_34 - (-1.513_075_95)).abs() < 1e-7
+        && arnold_morse_1_to_6 == [0, 11, 50, 133, 276, 495]
+        && (wyler_ppm_offset - 0.607_658).abs() < 1e-4
+        && beta_qed_pos;
+
+    GateD6Report {
+        dup_cancel_s10_err,
+        sharp_fwd_factor,
+        s_100151_ulp_err,
+        collar_s2_eta05,
+        collar_laurent_eta005_err,
+        golden_m36_bound,
+        golden_m66_bound,
+        pell_m36_bound,
+        cumulant_c2_sen,
+        cumulant_c3_sen,
+        cumulant_c4_sen,
+        cumulant_s200_err,
+        gamma_r35_bound,
+        york_beta_max_ratio,
+        lpq_l5_2,
+        lpq_l7_2,
+        lpq_l21_8,
+        lpq_l55_21,
+        lpq_l89_34,
+        arnold_morse_1_to_6,
+        wyler_ppm_offset,
+        seam_d6_xor,
+        seam_d6_fnv,
         pass,
     }
 }

@@ -10,69 +10,54 @@
 \begin{document}
 \begin{tikzpicture}
 \begin{axis}[
-  name=ax1, width=6.5cm, height=5.4cm,
-  ybar=7pt, bar width=13pt,
-  symbolic x coords={S3,S5},
-  xtick=data,
-  xticklabels={$S^3$ $1$-form $\Delta_1^{\mathrm{coex}}$, $S^5$ $2$-form $\mathcal{B}_5$},
-  ylabel={Magnitude ratio $|\zeta'(0)/\text{rem}|$},
-  enlarge x limits=0.48,
-  ymin=0, ymax=52,
-  ytick={0,10,20,30,40,50},
+  name=ax1, width=6.8cm, height=5.5cm,
+  xlabel={Lens-space torsion order $p$},
+  ylabel={$\ln\det'\Delta_1^{\mathrm{coex}}(L(p,q))$},
+  xmin=0, xmax=93, ymin=-4.3, ymax=2.0,
+  xtick={1,21,34,55,89},
+  ytick={-4,-3,-2,-1,0,1,2},
+  grid=both, grid style={gray!18},
+  title={(A) Lens-Space $L(p,q)$ Sign Transition},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.97,0.04)}, anchor=south east, font=\fontsize{6.1}{7.2}\selectfont, inner sep=2pt, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\draw[gray!65!black, dashed, thick] (axis cs:0,0) -- (axis cs:93,0);
+\addplot[teal!70!black, very thick, mark=*, mark size=1.6pt] coordinates {
+  (5,-0.0476) (7,0.3177) (8,0.6049) (11,0.7473) (13,1.0714)
+  (21,1.1935) (34,0.9007) (55,0.0504) (89,-1.5131)
+};
+\addlegendentry{Non-resonant $L(p,q)$ arch}
+\addplot[red!75!black, thick, mark=square*, mark size=1.5pt] coordinates {
+  (1,-3.5540) (2,-1.8023) (3,-1.0072) (5,-0.6094) (10,-3.3240) (11,-4.20)
+};
+\addlegendentry{$L(p,1) < 0$ ($-\frac{\zeta(3)}{2\pi^2}p^2$)}
+\node[font=\fontsize{6.0}{7.0}\selectfont, anchor=west, text=teal!70!black, fill=white, inner sep=1pt] at (axis cs:23.5,1.45) {$L(21,8){=}{+}1.194$};
+\node[font=\fontsize{6.0}{7.0}\selectfont, anchor=east, text=teal!70!black, fill=white, inner sep=1pt] at (axis cs:90,0.48) {$L(89,34){=}{-}1.513$};
+\end{axis}
+
+\begin{axis}[
+  at={(ax1.east)}, anchor=west, xshift=2.15cm,
+  width=6.6cm, height=5.5cm,
+  ybar, bar width=13pt,
+  xlabel={Clifford-torus Beltrami mode $m$ ($\lambda_0 = 2m$)},
+  ylabel={Woltjer--Arnold Morse index},
+  xmin=0.4, xmax=6.6, ymin=0, ymax=565,
+  xtick={1,2,3,4,5,6},
+  ytick={0,100,200,300,400,500},
   grid=major, grid style={gray!18},
-  title={(A) Odd-Sphere Spectral Zeta Ratios},
+  title={(B) Beltrami Morse Instability Index},
   title style={font=\small\bfseries, yshift=3pt},
   label style={font=\footnotesize},
   tick label style={font=\scriptsize},
   nodes near coords,
-  nodes near coords style={font=\scriptsize, /pgf/number format/fixed, /pgf/number format/precision=2},
-  legend style={at={(0.97,0.97)}, anchor=north east, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
+  nodes near coords style={font=\scriptsize, /pgf/number format/fixed, /pgf/number format/precision=0}
 ]
-\addplot[fill=teal!60!white, draw=teal!80!black] coordinates {(S3,29.18) (S5,21.94)};
-\addlegendentry{Retained $\zeta'_R(0)$ (exact)}
-\addplot[fill=orange!65!white, draw=orange!85!black] coordinates {(S3,30.18) (S5,22.94)};
-\addlegendentry{Omitted $\zeta'_R(0)$ ($+1$ shift)}
-\end{axis}
-
-\begin{axis}[
-  at={(ax1.east)}, anchor=west, xshift=2.2cm,
-  width=6.8cm, height=5.4cm,
-  xlabel={Lens-space torsion order $p$ in $L(p, 1)$},
-  ylabel={$\ln\det'\Delta$ (exact vs.\ asymptotic)},
-  xmin=0, xmax=105, ymin=-1020, ymax=80,
-  xtick={1,20,40,60,80,100},
-  ytick={0,-200,-400,-600,-800,-1000},
-  grid=both, grid style={gray!18},
-  title={(B) Lens-Space $L(p,1)$ Determinants},
-  title style={font=\small\bfseries, yshift=3pt},
-  label style={font=\footnotesize},
-  tick label style={font=\scriptsize},
-  legend style={at={(0.03,0.04)}, anchor=south west, font=\fontsize{6.2}{7.2}\selectfont, inner sep=1.8pt, draw=gray!50, fill=white, cells={anchor=west}}
-]
-\addplot[teal!70!black, thick, smooth] coordinates {
-  (1,1.193) (3,0.282) (5,-0.541) (10,-3.285) (20,-12.881) (30,-28.375)
-  (40,-49.881) (50,-77.433) (60,-111.048) (75,-172.855) (90,-248.336) (100,-306.259)
+\addplot[fill=blue!55!white, draw=blue!80!black] coordinates {
+  (1,0) (2,11) (3,50) (4,133) (5,276) (6,495)
 };
-\addlegendentry{$\Delta_0$ ($-\frac{\zeta(3)}{4\pi^2}p^2$)}
-\addplot[blue!75!black, thick, smooth] coordinates {
-  (1,-3.580) (3,-1.008) (5,-0.610) (10,-3.324) (20,-19.744) (30,-49.111)
-  (40,-90.971) (50,-145.183) (60,-211.684) (75,-334.405) (90,-484.639) (100,-600.062)
-};
-\addlegendentry{$\Delta_1^{\mathrm{coex}}$ ($-\frac{\zeta(3)}{2\pi^2}p^2$)}
-\addplot[red!75!black, thick, smooth] coordinates {
-  (1,-2.388) (3,-0.726) (5,-1.151) (10,-6.609) (20,-32.624) (30,-77.486)
-  (40,-140.852) (50,-222.616) (60,-322.732) (75,-507.260) (90,-732.975) (100,-906.320)
-};
-\addlegendentry{$\Delta_1$ ($-\frac{3\zeta(3)}{4\pi^2}p^2$)}
-\addplot[only marks, mark=o, mark size=1.8pt, teal!75!black, forget plot] coordinates {
-  (1,1.206) (5,-0.541) (10,-3.285) (20,-12.881) (40,-49.881) (60,-111.048) (75,-172.855) (100,-306.259)
-};
-\addplot[only marks, mark=square, mark size=1.7pt, blue!75!black, forget plot] coordinates {
-  (1,-3.554) (5,-0.609) (10,-3.324) (20,-19.744) (40,-90.971) (60,-211.684) (75,-334.405) (100,-600.062)
-};
-\addplot[only marks, mark=triangle, mark size=1.9pt, red!75!black, forget plot] coordinates {
-  (1,-2.348) (5,-1.150) (10,-6.609) (20,-32.624) (40,-140.852) (60,-322.732) (75,-507.260) (100,-906.320)
-};
+\node[font=\fontsize{6.1}{7.1}\selectfont, anchor=west, text=teal!70!black, align=left, fill=white, inner sep=1.5pt, draw=gray!40] at (axis cs:0.65,375) {$m{=}1$: coercive stable\\(gap $1/3$);\\$m \ge 2$: $\frac{(m-1)(2m-1)(4m+3)}{3}$};
 \end{axis}
 \end{tikzpicture}
 \end{document}

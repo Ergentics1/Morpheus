@@ -114,17 +114,18 @@
       "paper_id": "Horizon Synthesis Piece III (WP 034 + WP 035)",
       "title": "Null-Cone Quantum Gravity, Hopf Spectral Zeta Determinants, and Hagedorn Nuclearity",
       "author": "Ashton Wilson",
-      "version": "1.16.1",
+      "version": "1.17.0",
       "publication_date": "2026-12-22",
       "msc_2020": "Primary 83C45, 81T05; Secondary 11M35, 58J52, 82B26",
       "keywords": [
         "null-cone quantum gravity",
         "polylogarithm cancellation",
+        "modular collar nuclearity",
         "Kronecker exhaustion",
         "Sen black hole entropy",
-        "Hopf spectral zeta determinants",
-        "Hagedorn nuclearity",
-        "Beltrami eigenforms"
+        "York cavity thermodynamics",
+        "lens space determinants",
+        "Beltrami stability"
       ],
       "tex_path": "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.tex",
       "pdf_path": "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf",

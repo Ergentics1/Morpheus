@@ -1,8 +1,9 @@
 [package]
 name = "morpheus-hs3-verify"
-version = "1.11.0"
+version = "1.17.0"
 edition = "2024"
 rust-version = "1.85"
+authors = ["Ashton Wilson"]
 license = "Apache-2.0"
 description = "Zero-crate #![forbid(unsafe_code)] independent Rust verifier for Morpheus Horizon Synthesis Piece III (HS-III)"
 
