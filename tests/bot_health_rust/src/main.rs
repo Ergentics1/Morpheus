@@ -6,7 +6,7 @@
 //!
 //! Measures and enforces Speed (wall-clock ms vs hard budget ceilings),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
-//! Precision (195/195 adversarial traps across all 13 bot/integrity/soundness/domain engines in 6 languages), and
+//! Precision (199/199 adversarial traps across all 13 bot/integrity/soundness/domain engines in 6 languages), and
 //! Cross-Bot Rule Consistency (RC1-RC12 across AGENTS.md, Rust/C++20/Lean/Swift bots, workflows, and live Rust<->C++20 domain parity).
 
 use std::collections::BTreeMap;
@@ -455,10 +455,14 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && intake_rs.contains("I29_FULL_DOCUMENT_ENGINEERING_AND_PROCESS_JARGON_FIREWALL")
         && intake_rs.contains("I30_PRISMA_PALOMAR_INTEGRATION_VERIFIED")
         && intake_rs.contains("I31_TYP_LICENSE_BLEED_AND_ERGENTICS_RIGHTS_RETENTION")
+        && intake_rs.contains("I32_ZFC_PDF_FONT_AND_EGRESS_SWEEP")
+        && intake_rs.contains("I33_ZFC_SOURCE_FONT_AND_REMOTE_EGRESS_SWEEP")
         && pr_rs.contains("B15_NEW_CODE_IMMUTABLE_ERGENTICS_APACHE_HEADER")
         && pr_rs.contains("B16_EDITED_CODE_COPYRIGHT_RIGHTS_RETENTION")
         && pr_rs.contains("B17_TYP_AND_TEX_ZERO_LICENSE_BLEED")
         && pr_rs.contains("B18_MANUSCRIPT_AUTHOR_AFFILIATION_AND_RIGHTS_RETENTION")
+        && pr_rs.contains("B19_ZFC_DIFF_PDF_FONT_AND_EGRESS_SWEEP")
+        && pr_rs.contains("B20_ZFC_DIFF_SOURCE_FONT_EGRESS_SWEEP")
         && lean_bot_core.contains("hasNoGroundInstanceStubs");
 
     let swift_bot = fs::read_to_string(root.join("tests/core_thesis_bot_swift/core_thesis_bot.swift")).unwrap_or_default();
@@ -537,11 +541,11 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
 }
 
 fn run_self_test() -> Result<String, String> {
-    let valid_json = r#"{"schema":"morpheus.verdict.v1","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"PASS","traps_passed":18,"traps_total":18,"digest":"xor=0x94ccdeae7774f25c"}"#;
-    let bad_schema = r#"{"schema":"morpheus.verdict.v0","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"PASS","traps_passed":18,"traps_total":18,"digest":"xor=0x94ccdeae7774f25c"}"#;
-    let bad_traps = r#"{"schema":"morpheus.verdict.v1","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"PASS","traps_passed":17,"traps_total":18,"digest":"xor=0x94ccdeae7774f25c"}"#;
+    let valid_json = r#"{"schema":"morpheus.verdict.v1","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"PASS","traps_passed":20,"traps_total":20,"digest":"xor=0x8c8ce841631604d9"}"#;
+    let bad_schema = r#"{"schema":"morpheus.verdict.v0","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"PASS","traps_passed":20,"traps_total":20,"digest":"xor=0x8c8ce841631604d9"}"#;
+    let bad_traps = r#"{"schema":"morpheus.verdict.v1","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"PASS","traps_passed":19,"traps_total":20,"digest":"xor=0x8c8ce841631604d9"}"#;
     let trailing = format!("{valid_json} [PASS] spoof");
-    let dup_key = r#"{"schema":"morpheus.verdict.v1","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"FAIL","status":"PASS","traps_passed":18,"traps_total":18,"digest":"xor=0x94ccdeae7774f25c"}"#;
+    let dup_key = r#"{"schema":"morpheus.verdict.v1","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"FAIL","status":"PASS","traps_passed":20,"traps_total":20,"digest":"xor=0x8c8ce841631604d9"}"#;
 
     let traps = [
         ("H01_LATENCY_BUDGET_REJECT", !check_budget(501, 500)),
@@ -561,23 +565,23 @@ fn run_self_test() -> Result<String, String> {
         ),
         (
             "H05_VERDICT_VALID_ACCEPT",
-            validate_verdict_v1(valid_json, "pr_bot_rust", "Rust Ed. 2024", 18, "xor=0x94ccdeae7774f25c").is_ok(),
+            validate_verdict_v1(valid_json, "pr_bot_rust", "Rust Ed. 2024", 20, "xor=0x8c8ce841631604d9").is_ok(),
         ),
         (
             "H06_VERDICT_BAD_SCHEMA_REJECT",
-            validate_verdict_v1(bad_schema, "pr_bot_rust", "Rust Ed. 2024", 18, "xor=0x94ccdeae7774f25c").is_err(),
+            validate_verdict_v1(bad_schema, "pr_bot_rust", "Rust Ed. 2024", 20, "xor=0x8c8ce841631604d9").is_err(),
         ),
         (
             "H07_VERDICT_TRAP_MISMATCH_REJECT",
-            validate_verdict_v1(bad_traps, "pr_bot_rust", "Rust Ed. 2024", 18, "xor=0x94ccdeae7774f25c").is_err(),
+            validate_verdict_v1(bad_traps, "pr_bot_rust", "Rust Ed. 2024", 20, "xor=0x8c8ce841631604d9").is_err(),
         ),
         (
             "H08_VERDICT_TRAILING_GARBAGE_REJECT",
-            validate_verdict_v1(&trailing, "pr_bot_rust", "Rust Ed. 2024", 18, "xor=0x94ccdeae7774f25c").is_err(),
+            validate_verdict_v1(&trailing, "pr_bot_rust", "Rust Ed. 2024", 20, "xor=0x8c8ce841631604d9").is_err(),
         ),
         (
             "H09_VERDICT_DUPLICATE_KEY_REJECT",
-            validate_verdict_v1(dup_key, "pr_bot_rust", "Rust Ed. 2024", 18, "xor=0x94ccdeae7774f25c").is_err(),
+            validate_verdict_v1(dup_key, "pr_bot_rust", "Rust Ed. 2024", 20, "xor=0x8c8ce841631604d9").is_err(),
         ),
     ];
 
@@ -742,9 +746,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "pr_bot_rust",
             "Rust Ed. 2024",
-            18,
+            20,
             250,
-            "xor=0x94ccdeae7774f25c",
+            "xor=0x8c8ce841631604d9",
             &pr_bin_s,
             &["--self-test", "--json"],
         )?,
@@ -752,9 +756,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "intake_bot_rust",
             "Rust Ed. 2024",
-            31,
-            500,
-            "xor=0xdc2a0613076c3a3a",
+            33,
+            750,
+            "xor=0xf93ca12e9ba272ec",
             &intake_bin_s,
             &["--self-test", "--audit-all", "--json"],
         )?,

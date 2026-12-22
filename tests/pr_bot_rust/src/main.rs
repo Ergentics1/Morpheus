@@ -409,6 +409,396 @@ fn extract_braced_cmd(active_tex: &str, cmd: &str) -> Option<String> {
     None
 }
 
+const ZFC_PDF_ACTIVE_NAMES: &[&[u8]] = &[
+    b"/JavaScript",
+    b"/JS",
+    b"/OpenAction",
+    b"/AA",
+    b"/Launch",
+    b"/SubmitForm",
+    b"/ImportData",
+    b"/GoToR",
+    b"/GoToE",
+    b"/RichMedia",
+    b"/EmbeddedFile",
+    b"/Filespec",
+    b"/XFA",
+    b"/AcroForm",
+    b"/Sound",
+    b"/Movie",
+    b"/Rendition",
+];
+
+const ZFC_ALLOWED_URI_HOSTS: &[&str] = &[
+    "github.com",
+    "doi.org",
+    "dx.doi.org",
+    "www.doi.org",
+    "arxiv.org",
+    "www.arxiv.org",
+    "hexagonmath.org",
+    "palomar-registry.org",
+    "zenodo.org",
+    "www.zenodo.org",
+    "ntrs.nasa.gov",
+    "orcid.org",
+    "creativecommons.org",
+    "oeis.org",
+    "lmfdb.org",
+    "leanprover-community.github.io",
+];
+
+const ZFC_HOST_OR_CDN_FONT_TOKENS: &[&str] = &[
+    "/system/library/fonts",
+    "/library/fonts",
+    "/usr/share/fonts",
+    "c:\\windows\\fonts",
+    "fonts.googleapis.com",
+    "fonts.gstatic.com",
+    "use.typekit.net",
+    "cdn.jsdelivr.net",
+];
+
+const ZFC_SOURCE_REMOTE_OR_SHELL_TOKENS: &[&str] = &[
+    "#import \"http://",
+    "#import \"https://",
+    "#import 'http://",
+    "#import 'https://",
+    "@import \"http://",
+    "@import \"https://",
+    "@import 'http://",
+    "@import 'https://",
+    "@preview/",
+    "\\write18",
+    "\\href{javascript:",
+    "\\href{file://",
+    "\\href{data:",
+];
+
+#[inline]
+const fn is_pdf_delim(b: u8) -> bool {
+    matches!(
+        b,
+        b' ' | b'\t' | b'\r' | b'\n' | b'/' | b'<' | b'>' | b'(' | b')' | b'[' | b']' | b'{' | b'}' | b'%'
+    )
+}
+
+#[inline]
+const fn is_pdf_ws(b: u8) -> bool {
+    matches!(b, b' ' | b'\t' | b'\r' | b'\n')
+}
+
+fn find_bytes(hay: &[u8], needle: &[u8], start: usize) -> Option<usize> {
+    if needle.is_empty() || start + needle.len() > hay.len() {
+        return None;
+    }
+    let first = needle[0];
+    let mut i = start;
+    let limit = hay.len() - needle.len();
+    while i <= limit {
+        if hay[i] == first && &hay[i..i + needle.len()] == needle {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+fn strip_pdf_streams(raw: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(raw.len() / 8 + 256);
+    let mut i = 0usize;
+    let n = raw.len();
+    while i < n {
+        let Some(pos) = find_bytes(raw, b"stream", i) else {
+            out.extend_from_slice(&raw[i..]);
+            break;
+        };
+        let prev_ok = pos == 0 || is_pdf_ws(raw[pos - 1]) || raw[pos - 1] == b'>';
+        let nl_len = if pos + 6 < n && raw[pos + 6] == b'\n' {
+            1
+        } else if pos + 7 < n && raw[pos + 6] == b'\r' && raw[pos + 7] == b'\n' {
+            2
+        } else {
+            0
+        };
+        if prev_ok && nl_len > 0 {
+            out.extend_from_slice(&raw[i..pos]);
+            out.extend_from_slice(b" stream endstream ");
+            let body_start = pos + 6 + nl_len;
+            if let Some(end_pos) = find_bytes(raw, b"endstream", body_start) {
+                i = end_pos + 9;
+                continue;
+            }
+            break;
+        }
+        out.extend_from_slice(&raw[i..pos + 6]);
+        i = pos + 6;
+    }
+    out
+}
+
+fn has_pdf_name_token(buf: &[u8], name: &[u8]) -> bool {
+    let mut pos = 0usize;
+    while let Some(found) = find_bytes(buf, name, pos) {
+        let end = found + name.len();
+        if end == buf.len() || is_pdf_delim(buf[end]) {
+            return true;
+        }
+        pos = found + 1;
+    }
+    false
+}
+
+fn has_pdf_kv(body: &[u8], key: &[u8], val: &[u8]) -> bool {
+    let mut pos = 0usize;
+    while let Some(found) = find_bytes(body, key, pos) {
+        let mut cur = found + key.len();
+        if cur < body.len() && !is_pdf_delim(body[cur]) {
+            pos = found + 1;
+            continue;
+        }
+        while cur < body.len() && is_pdf_ws(body[cur]) {
+            cur += 1;
+        }
+        if cur + val.len() <= body.len() && &body[cur..cur + val.len()] == val {
+            let end = cur + val.len();
+            if end == body.len() || is_pdf_delim(body[end]) {
+                return true;
+            }
+        }
+        pos = found + 1;
+    }
+    false
+}
+
+fn parse_pdf_uint(buf: &[u8], start: usize) -> Option<(u32, usize)> {
+    let mut cur = start;
+    while cur < buf.len() && is_pdf_ws(buf[cur]) {
+        cur += 1;
+    }
+    let d0 = cur;
+    let mut val: u32 = 0;
+    while cur < buf.len() && buf[cur].is_ascii_digit() {
+        val = val.checked_mul(10)?.checked_add(u32::from(buf[cur] - b'0'))?;
+        cur += 1;
+    }
+    if cur == d0 {
+        None
+    } else {
+        Some((val, cur))
+    }
+}
+
+fn find_pdf_indirect_ref(body: &[u8], key: &[u8]) -> Option<u32> {
+    let mut pos = 0usize;
+    while let Some(found) = find_bytes(body, key, pos) {
+        let mut cur = found + key.len();
+        if cur < body.len() && !is_pdf_delim(body[cur]) {
+            pos = found + 1;
+            continue;
+        }
+        while cur < body.len() && (is_pdf_ws(body[cur]) || body[cur] == b'[') {
+            cur += 1;
+        }
+        if let Some((oid, after_oid)) = parse_pdf_uint(body, cur)
+            && let Some((_gen, after_gen)) = parse_pdf_uint(body, after_oid)
+        {
+            let mut rpos = after_gen;
+            while rpos < body.len() && is_pdf_ws(body[rpos]) {
+                rpos += 1;
+            }
+            if body.get(rpos) == Some(&b'R')
+                && (rpos + 1 == body.len() || is_pdf_delim(body[rpos + 1]))
+            {
+                return Some(oid);
+            }
+        }
+        pos = found + 1;
+    }
+    None
+}
+
+fn parse_pdf_objects(dict: &[u8]) -> Vec<(u32, &[u8])> {
+    let mut objs = Vec::new();
+    let mut i = 0usize;
+    let n = dict.len();
+    while i < n {
+        if dict[i].is_ascii_digit()
+            && (i == 0 || is_pdf_ws(dict[i - 1]))
+            && let Some((oid, a1)) = parse_pdf_uint(dict, i)
+            && a1 < n
+            && is_pdf_ws(dict[a1])
+            && let Some((_gen, a2)) = parse_pdf_uint(dict, a1)
+            && a2 < n
+            && is_pdf_ws(dict[a2])
+        {
+            let mut k = a2;
+            while k < n && is_pdf_ws(dict[k]) {
+                k += 1;
+            }
+            if k + 3 <= n
+                && &dict[k..k + 3] == b"obj"
+                && (k + 3 == n || is_pdf_delim(dict[k + 3]))
+                && let Some(end_pos) = find_bytes(dict, b"endobj", k + 3)
+            {
+                objs.push((oid, &dict[k + 3..end_pos]));
+                i = end_pos + 6;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    objs
+}
+
+fn is_allowlisted_https_uri(uri: &str) -> bool {
+    let trimmed = uri.trim();
+    if trimmed.len() <= 8 || !trimmed[..8].eq_ignore_ascii_case("https://") {
+        return false;
+    }
+    let rest = &trimmed[8..];
+    let host_end = rest
+        .find(|c: char| matches!(c, '/' | '?' | '#' | ':'))
+        .unwrap_or(rest.len());
+    let host = rest[..host_end].to_ascii_lowercase();
+    if host.is_empty() || host.contains('@') {
+        return false;
+    }
+    ZFC_ALLOWED_URI_HOSTS.contains(&host.as_str())
+}
+
+fn zfc_sweep_pdf_bytes(rel: &str, content: &[u8]) -> Vec<String> {
+    let mut errors = Vec::new();
+    let dict = strip_pdf_streams(content);
+
+    for &tok in ZFC_PDF_ACTIVE_NAMES {
+        if has_pdf_name_token(&dict, tok) {
+            errors.push(format!(
+                "{rel}: active PDF egress/script token `{}` rejected by ZFC sweep.",
+                String::from_utf8_lossy(tok)
+            ));
+        }
+    }
+
+    if !has_pdf_name_token(&dict, b"/ObjStm") {
+        let objs = parse_pdf_objects(&dict);
+        let mut fd_embedded: BTreeMap<u32, bool> = BTreeMap::new();
+        let mut cid_to_fd: BTreeMap<u32, u32> = BTreeMap::new();
+        let mut fonts: Vec<(u32, bool, bool, Option<u32>, Option<u32>)> = Vec::new();
+
+        for &(oid, body) in &objs {
+            if has_pdf_kv(body, b"/Type", b"/FontDescriptor") {
+                let emb = has_pdf_name_token(body, b"/FontFile")
+                    || has_pdf_name_token(body, b"/FontFile2")
+                    || has_pdf_name_token(body, b"/FontFile3");
+                fd_embedded.insert(oid, emb);
+            }
+            if has_pdf_kv(body, b"/Subtype", b"/CIDFontType0")
+                || has_pdf_kv(body, b"/Subtype", b"/CIDFontType2")
+            {
+                if let Some(fd) = find_pdf_indirect_ref(body, b"/FontDescriptor") {
+                    cid_to_fd.insert(oid, fd);
+                }
+            }
+            if has_pdf_kv(body, b"/Type", b"/Font")
+                && !has_pdf_kv(body, b"/Subtype", b"/CIDFontType0")
+                && !has_pdf_kv(body, b"/Subtype", b"/CIDFontType2")
+            {
+                let is_type3 = has_pdf_kv(body, b"/Subtype", b"/Type3");
+                let is_type0 = has_pdf_kv(body, b"/Subtype", b"/Type0");
+                let fd = find_pdf_indirect_ref(body, b"/FontDescriptor");
+                let desc = find_pdf_indirect_ref(body, b"/DescendantFonts");
+                fonts.push((oid, is_type3, is_type0, fd, desc));
+            }
+        }
+
+        for (oid, is_type3, is_type0, fd, desc) in fonts {
+            if is_type3 {
+                errors.push(format!(
+                    "{rel}: PDF obj {oid} uses forbidden `/Subtype /Type3` bitmap font (ZFC font sweep)."
+                ));
+            } else if is_type0 {
+                let emb = desc
+                    .and_then(|cid| cid_to_fd.get(&cid).copied())
+                    .and_then(|dfd| fd_embedded.get(&dfd).copied())
+                    .unwrap_or(false);
+                if !emb {
+                    errors.push(format!(
+                        "{rel}: PDF Type0 font obj {oid} missing embedded `/FontFile*` (ZFC font-egress sweep)."
+                    ));
+                }
+            } else {
+                let emb = fd
+                    .and_then(|fid| fd_embedded.get(&fid).copied())
+                    .unwrap_or(false);
+                if !emb {
+                    errors.push(format!(
+                        "{rel}: PDF font obj {oid} missing embedded `/FontFile*` (ZFC font-egress sweep)."
+                    ));
+                }
+            }
+        }
+    }
+
+    let mut pos = 0usize;
+    while let Some(found) = find_bytes(&dict, b"/URI", pos) {
+        let mut cur = found + 4;
+        if cur < dict.len() && !is_pdf_delim(dict[cur]) {
+            pos = found + 1;
+            continue;
+        }
+        while cur < dict.len() && is_pdf_ws(dict[cur]) {
+            cur += 1;
+        }
+        if dict.get(cur) == Some(&b'(') {
+            cur += 1;
+            let mut uri_bytes = Vec::new();
+            let mut depth = 1usize;
+            while cur < dict.len() && depth > 0 {
+                let b = dict[cur];
+                if b == b'\\' && cur + 1 < dict.len() {
+                    uri_bytes.push(dict[cur + 1]);
+                    cur += 2;
+                    continue;
+                }
+                if b == b'(' {
+                    depth += 1;
+                    uri_bytes.push(b);
+                } else if b == b')' {
+                    depth -= 1;
+                    if depth > 0 {
+                        uri_bytes.push(b);
+                    }
+                } else {
+                    uri_bytes.push(b);
+                }
+                cur += 1;
+            }
+            let uri_s = String::from_utf8_lossy(&uri_bytes);
+            if !is_allowlisted_https_uri(&uri_s) {
+                errors.push(format!(
+                    "{rel}: non-HTTPS or unallowlisted PDF `/URI` `{uri_s}` rejected by ZFC egress sweep."
+                ));
+            }
+        } else if dict.get(cur) == Some(&b'<') {
+            errors.push(format!(
+                "{rel}: hex-obfuscated PDF `/URI <...>` rejected by ZFC egress sweep."
+            ));
+        }
+        pos = found + 1;
+    }
+
+    let dict_lower = String::from_utf8_lossy(&dict).to_ascii_lowercase();
+    for &tok in ZFC_HOST_OR_CDN_FONT_TOKENS {
+        if dict_lower.contains(tok) {
+            errors.push(format!(
+                "{rel}: host OS font path or remote font CDN `{tok}` rejected by ZFC font-egress sweep."
+            ));
+        }
+    }
+    errors
+}
+
 fn validate_file_content(
     rel: &str,
     content: &[u8],
@@ -418,6 +808,16 @@ fn validate_file_content(
     let mut errors = Vec::new();
     if is_symlink {
         errors.push(format!("{rel}: symlinks are forbidden in repository PR diffs."));
+        return errors;
+    }
+
+    if rel.ends_with(".pdf") {
+        if !is_exempt_from_header_guard(rel)
+            && !rel.starts_with("paper/figures/")
+            && rel != "paper/prime-cadences.pdf"
+        {
+            errors.extend(zfc_sweep_pdf_bytes(rel, content));
+        }
         return errors;
     }
 
@@ -511,6 +911,20 @@ fn validate_file_content(
                 errors.push(format!(
                     "{rel}: forbidden SPDX / CC-BY license tag in manuscript/companion (Zero License Bleed)."
                 ));
+            }
+            for &tok in ZFC_HOST_OR_CDN_FONT_TOKENS {
+                if lower_all.contains(tok) {
+                    errors.push(format!(
+                        "{rel}: host OS font path or remote font CDN `{tok}` rejected by ZFC font-egress sweep."
+                    ));
+                }
+            }
+            for &tok in ZFC_SOURCE_REMOTE_OR_SHELL_TOKENS {
+                if lower_all.contains(tok) {
+                    errors.push(format!(
+                        "{rel}: remote import or shell/URI egress directive `{tok}` rejected by ZFC egress sweep."
+                    ));
+                }
             }
             let active = if rel.ends_with(".tex") {
                 strip_tex_comments(text)
@@ -1313,6 +1727,107 @@ fn run_self_test_core(repo_root: &Path) -> Result<(String, usize, u64), String> 
                     && ok_frozen_tex.is_empty()
             },
         ),
+        (
+            "B19_ZFC_DIFF_PDF_FONT_AND_EGRESS_SWEEP",
+            {
+                let pdf_clean = concat!(
+                    "%PDF-1.4\n",
+                    "1 0 obj << /Type /Font /Subtype /Type1 /BaseFont /JSBZKE+LMRoman10-Regular /FontDescriptor 2 0 R >> endobj\n",
+                    "2 0 obj << /Type /FontDescriptor /FontName /JSBZKE+LMRoman10-Regular /FontFile 3 0 R >> endobj\n",
+                    "3 0 obj << /Length 12 >>\nstream\n/JS /AA bytes\nendstream\nendobj\n",
+                    "4 0 obj << /A << /S /URI /URI (https://hexagonmath.org/2612.02569) >> >> endobj\n",
+                    "%%EOF\n",
+                );
+                let pdf_unemb = "%PDF-1.4\n1 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n%%EOF\n";
+                let pdf_type3 = "%PDF-1.4\n1 0 obj << /Type /Font /Subtype /Type3 >> endobj\n%%EOF\n";
+                let pdf_js = "%PDF-1.4\n1 0 obj << /S /JavaScript /JS (1) >> endobj\n%%EOF\n";
+                let pdf_bad_uri = "%PDF-1.4\n1 0 obj << /A << /S /URI /URI (http://evil.example/px) >> >> endobj\n%%EOF\n";
+                let err_unemb = validate_file_content(
+                    "papers/demo/paper/demo.pdf",
+                    pdf_unemb.as_bytes(),
+                    false,
+                    false,
+                );
+                let err_t3 = validate_file_content(
+                    "papers/demo/paper/demo.pdf",
+                    pdf_type3.as_bytes(),
+                    false,
+                    false,
+                );
+                let err_js = validate_file_content(
+                    "papers/demo/paper/demo.pdf",
+                    pdf_js.as_bytes(),
+                    false,
+                    false,
+                );
+                let err_uri = validate_file_content(
+                    "papers/demo/paper/demo.pdf",
+                    pdf_bad_uri.as_bytes(),
+                    false,
+                    false,
+                );
+                let ok_clean = validate_file_content(
+                    "papers/demo/paper/demo.pdf",
+                    pdf_clean.as_bytes(),
+                    false,
+                    false,
+                );
+                let ok_frozen = validate_file_content(
+                    "paper/figures/counts_poles.pdf",
+                    pdf_type3.as_bytes(),
+                    false,
+                    false,
+                );
+                err_unemb.iter().any(|e| e.contains("ZFC font-egress sweep"))
+                    && err_t3.iter().any(|e| e.contains("Type3"))
+                    && err_js.iter().any(|e| e.contains("active PDF egress/script"))
+                    && err_uri.iter().any(|e| e.contains("ZFC egress sweep"))
+                    && ok_clean.is_empty()
+                    && ok_frozen.is_empty()
+            },
+        ),
+        (
+            "B20_ZFC_DIFF_SOURCE_FONT_EGRESS_SWEEP",
+            {
+                let bad_tex = concat!(
+                    "% Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                    "\\documentclass{amsart}\n",
+                    "\\author{Ashton Wilson}\n",
+                    "\\address{Ergentics, LLC}\n",
+                    "\\thanks{\\textcopyright\\ 2026 Ergentics, LLC. All rights reserved.}\n",
+                    "\\setmainfont[Path=/usr/share/fonts/]{Test.otf}\n",
+                    "\\begin{document}\\immediate\\write18{id}\\end{document}\n",
+                );
+                let bad_typ = concat!(
+                    "// Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                    "#import \"@preview/cetz:0.2.0\"\n",
+                    "#set document(title: \"T\", author: \"Ashton Wilson\")\n",
+                    "Ashton Wilson (Ergentics, LLC). Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                );
+                let err_tex = validate_file_content(
+                    "papers/demo/paper/demo.tex",
+                    bad_tex.as_bytes(),
+                    false,
+                    false,
+                );
+                let err_typ = validate_file_content(
+                    "papers/demo/paper/demo.typ",
+                    bad_typ.as_bytes(),
+                    false,
+                    false,
+                );
+                let ok_cleanroom = validate_file_content(
+                    "papers/new_paper/cleanroom/raw.typ",
+                    b"#import \"@preview/cetz:0.2.0\"\n",
+                    true,
+                    false,
+                );
+                err_tex.iter().any(|e| e.contains("ZFC font-egress sweep"))
+                    && err_tex.iter().any(|e| e.contains("ZFC egress sweep"))
+                    && err_typ.iter().any(|e| e.contains("ZFC egress sweep"))
+                    && ok_cleanroom.is_empty()
+            },
+        ),
     ];
 
     let failed: Vec<&str> = traps
@@ -1354,7 +1869,7 @@ fn run_self_test_core(repo_root: &Path) -> Result<(String, usize, u64), String> 
         acc ^= state;
     }
     let msg = format!(
-        "[PASS] Morpheus PR Gatekeeper (Rust Ed. 2024) self-test: {}/{} adversarial traps (B01-B18) + CONTRIBUTING.md & PR template OK (xor=0x{acc:016x})",
+        "[PASS] Morpheus PR Gatekeeper (Rust Ed. 2024) self-test: {}/{} adversarial traps (B01-B20) + CONTRIBUTING.md & PR template OK (xor=0x{acc:016x})",
         traps.len(),
         traps.len()
     );
