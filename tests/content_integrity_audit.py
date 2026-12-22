@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
 """Morpheus Repository-Wide Content-Integrity Audit Harness (MIT License).
 
 Zero external dependencies (Python 3.12+ standard library only). Enforces
@@ -155,7 +156,7 @@ FROZEN_BASELINE_SHA256: Dict[str, str] = {
     "papers/wp034_null_cone_gravity/cleanroom/paper.typ": "113cf012a95cc52bc2c9565d92d2888e6d1fb8cbb9958df35eb447c6ff7872b3",
     "papers/wp035_tuft_hagedorn_repair/cleanroom/paper.typ": "56152791320c286ff118a0ab6f357b7baf51970015f5c499aca47b8d1ca29fd8",
     "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf": "09a646cde8cc989aba5ba909dbe2c14f14745a8005e935b8dd4724d6424f0ebc",
-    "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf": "57790416b107a061b4b390cf59d51f359187c649cad6a6925d199c4b0a5523a7",
+    "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf": "827238488ea0e5e0b7d246d4a82ed86aad06a861a3202b3354301e0f16130bd7",
     "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf": "22d3cd587955bd6e9ed6ffadd86b0a4438d5061e688554fb76fb919fb8b78bac",
 }
 

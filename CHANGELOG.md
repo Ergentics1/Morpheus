@@ -4,6 +4,16 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+## [1.13.5] - 2026-12-21
+
+### Fixed — `HS-II` (`hexagon:2612.02569`) `Ergentics, LLC` Rights Restoration, `.typ` Zero-License-Bleed, & Diff-Scoped Regression Guards (`NEG-E35`)
+- **`Ergentics, LLC` Affiliation & `All rights reserved.` Restored Across `HS-II`:** Restored `% Copyright (c) 2026 Ergentics, LLC. All rights reserved.`, `\address{Ergentics, LLC}`, Page-1 `\thanks{\textcopyright\ 2026 Ergentics, LLC. All rights reserved.}`, and `Ashton Wilson (Ergentics, LLC)` + `\textcopyright\ 2026 Ergentics, LLC. All rights reserved.` in `paper/piece2_smallbody_crtbp.tex`, `paper/piece2_smallbody_crtbp.typ`, `piece2_smallbody_crtbp.md`, `AUDIT_INTAKE.md`, `code/piece2_sim.py`, `paper/figures/fig{1,2,3}_*.tex`, and `tests/build_hexagon_bundles.py` `[PROVENANCE STATEMENT]`.
+- **Zero License Bleed in `.typ` Companions:** Removed the sole remaining stray `// SPDX-License-Identifier: CC-BY-4.0` comment line from `paper/piece2_smallbody_crtbp.typ` (verified `0` remaining across all `papers/`). Recompiled `%PDF-1.4` (`17 pp`, `0` warnings / `0` overfull / `0` underfull across `pdflatex+bibtex` & `lualatex`, all `17/17` pages visually inspected, SHA-256 `827238488ea0e5e0...`), neutral `0/0` arXiv tarball (`37c5cb2734d02f95...`), and Hexagon `v3` ZIP (`cce470f979163ecd...`).
+- **Permanent Diff-Scoped & Companion Regression Guards (`195/195` Fleet Traps, `0` Frozen-Baseline Breakage):**
+  - Extended [`tests/pr_bot_rust/src/main.rs`](tests/pr_bot_rust/src/main.rs) (`18/18` traps `B01`–`B18`, `xor=0x94ccdeae7774f25c`) with diff-scoped `validate_file_content` checks covering newly added code (`B15`: immutable `Ergentics LLC` Apache-2.0 header), edited code (`B16`: `Copyright (c) ... Ergentics LLC. All rights reserved.` retention without forcing re-licensing of legacy `MIT`/`MIT OR Apache-2.0` files), edited/new `.tex` and `.typ` zero license bleed (`B17`: rejects `SPDX-License-Identifier:` / `CC-BY-4.0` even in `//`/`%` comments plus prose license strings), and manuscript author/affiliation/rights retention (`B18`: enforces `\address{Ergentics, LLC}`, `Ergentics, LLC`, and `All rights reserved` in rendered text whenever `\author{...}` transitions to a personal name) — strictly exempting all `13/13` frozen baselines and verbatim `cleanroom/` intakes (Rule 5).
+  - Extended [`tests/intake_bot_rust/src/main.rs`](tests/intake_bot_rust/src/main.rs) (`31/31` traps `I01`–`I31`, `xor=0xdc2a0613076c3a3a`, `20/20` workspaces PASS) with **`I31_TYP_LICENSE_BLEED_AND_ERGENTICS_RIGHTS_RETENTION`** scanning `paper/*.typ` companions (including `//` comment lines) and enforcing personal-author `.tex` ↔ `.typ` affiliation & rights retention.
+  - Wired `B15`–`B18` and `I31` into `RC8` of [`tests/bot_health_rust/src/main.rs`](tests/bot_health_rust/src/main.rs) (`13/13` engines / `195/195` traps / `12/12` `RC1`–`RC12`) and logged **`NEG-E35`** in [`NEGATIVES.md`](NEGATIVES.md).
+
 ## [1.13.4] - 2026-12-21
 
 ### Fixed — `HS-II` (`hexagon:2612.02569`) `v3` Hexagon Referee Reconciliation, Kaula Primary-Source Harmonics, APA 7th + Visual Audit, & `Ashton Wilson` Authorship (`NEG-E34`)

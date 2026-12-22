@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![forbid(unsafe_code)]
 #![forbid(deprecated, deprecated_in_future, non_ascii_idents)]
@@ -8,8 +9,9 @@
 //! Rule-5 cleanroom protection (allowing new `A` verbatim `papers/<slug>/cleanroom/*`
 //! intakes while blocking `M`/`D` on archived cleanroom files), frozen baselines,
 //! root MIT `LICENSE`, diff footprint caps, new `.lean` <= 1,250-line cap,
-//! source file-header preflight (`.lean` / `.rs` / `.mph`), and Trojan-Source
-//! bidi/invisible Unicode rejection. Zero external crates, zero network access.
+//! diff-scoped header/copyright/author-rights & zero-license-bleed regression guards
+//! (`.lean` / `.rs` / `.py` / `.cpp` / `.hpp` / `.swift` / `.java` / `.mph` / `.tex` / `.typ`),
+//! and Trojan-Source bidi/invisible Unicode rejection. Zero external crates, zero network access.
 
 use std::collections::BTreeMap;
 use std::env;
@@ -317,6 +319,96 @@ fn extract_mph_model(text: &str) -> Option<String> {
     None
 }
 
+const CODE_HEADER_EXTS: &[&str] = &[
+    ".rs", ".cpp", ".hpp", ".lean", ".swift", ".java", ".py", ".mph",
+];
+
+fn is_exempt_from_header_guard(rel: &str) -> bool {
+    is_frozen_path(rel) || is_paper_cleanroom_path(rel) || rel == "paper/prime-cadences.tex"
+}
+
+fn top_header_lines(text: &str, max_lines: usize) -> String {
+    text.lines().take(max_lines).collect::<Vec<_>>().join("\n")
+}
+
+fn has_ergentics_copyright_rights(header: &str) -> bool {
+    header.contains("Copyright (c)")
+        && (header.contains("Ergentics LLC") || header.contains("Ergentics, LLC"))
+        && header.contains("All rights reserved.")
+}
+
+fn has_immutable_apache_header(header: &str) -> bool {
+    has_ergentics_copyright_rights(header)
+        && header.contains("Apache License 2.0")
+        && header.contains("SPDX-License-Identifier: Apache-2.0")
+}
+
+fn strip_tex_comments(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for line in text.lines() {
+        let bytes = line.as_bytes();
+        let mut cut = line.len();
+        let mut i = 0;
+        while i < bytes.len() {
+            if bytes[i] == b'\\' {
+                i += 2;
+                continue;
+            }
+            if bytes[i] == b'%' {
+                cut = i;
+                break;
+            }
+            i += 1;
+        }
+        out.push_str(&line[..cut]);
+        out.push('\n');
+    }
+    out
+}
+
+fn strip_typ_comments(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for line in text.lines() {
+        let bytes = line.as_bytes();
+        let mut cut = line.len();
+        let mut i = 0;
+        while i + 1 < bytes.len() {
+            if bytes[i] == b'/' && bytes[i + 1] == b'/' && (i == 0 || bytes[i - 1] != b':') {
+                cut = i;
+                break;
+            }
+            i += 1;
+        }
+        out.push_str(&line[..cut]);
+        out.push('\n');
+    }
+    out
+}
+
+fn extract_braced_cmd(active_tex: &str, cmd: &str) -> Option<String> {
+    let pos = active_tex.find(cmd)?;
+    let mut rest = &active_tex[pos + cmd.len()..];
+    if rest.starts_with('[') {
+        let close_br = rest.find(']')?;
+        rest = &rest[close_br + 1..];
+    }
+    let after_open = rest.strip_prefix('{')?;
+    let mut depth = 1usize;
+    for (idx, ch) in after_open.char_indices() {
+        match ch {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(after_open[..idx].trim().to_string());
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
 fn validate_file_content(
     rel: &str,
     content: &[u8],
@@ -331,6 +423,7 @@ fn validate_file_content(
 
     let text_exts = [
         ".lean", ".rs", ".py", ".mph", ".md", ".yml", ".yaml", ".toml", ".json", ".cpp", ".hpp",
+        ".swift", ".java", ".tex", ".typ",
     ];
     if !text_exts.iter().any(|ext| rel.ends_with(ext)) {
         return errors;
@@ -387,6 +480,93 @@ fn validate_file_content(
                 "{rel}: .mph declares disallowed model `{m}` (S11_MODEL_ALLOWLIST)."
             )),
             Some(_) => {}
+        }
+    }
+
+    if !is_exempt_from_header_guard(rel) {
+        let header = top_header_lines(text, 25);
+        if CODE_HEADER_EXTS.iter().any(|ext| rel.ends_with(ext)) {
+            if is_new {
+                if !has_immutable_apache_header(&header) {
+                    errors.push(format!(
+                        "{rel}: new code file missing immutable Ergentics LLC Apache-2.0 header (`Copyright (c) ... Ergentics LLC. All rights reserved.` + `Apache License 2.0` + `SPDX-License-Identifier: Apache-2.0`)."
+                    ));
+                }
+            } else if !has_ergentics_copyright_rights(&header) {
+                errors.push(format!(
+                    "{rel}: edited code file missing Ergentics LLC copyright & `All rights reserved.` header."
+                ));
+            }
+        } else if rel.ends_with(".tex") || rel.ends_with(".typ") {
+            if !has_ergentics_copyright_rights(&header) {
+                errors.push(format!(
+                    "{rel}: edited/new manuscript or figure missing `Copyright (c) ... Ergentics, LLC. All rights reserved.` header."
+                ));
+            }
+            let lower_all = text.to_ascii_lowercase();
+            if lower_all.contains("spdx-license-identifier:")
+                || lower_all.contains("cc-by-4.0")
+                || lower_all.contains("cc-by-")
+            {
+                errors.push(format!(
+                    "{rel}: forbidden SPDX / CC-BY license tag in manuscript/companion (Zero License Bleed)."
+                ));
+            }
+            let active = if rel.ends_with(".tex") {
+                strip_tex_comments(text)
+            } else {
+                strip_typ_comments(text)
+            };
+            let active_lower = active.to_ascii_lowercase();
+            for bad_lic in ["cc by 4.0", "apache license 2.0", "mit license", "hex 1.0"] {
+                if active_lower.contains(bad_lic) {
+                    errors.push(format!(
+                        "{rel}: forbidden software/hosting license bleed `{bad_lic}` in manuscript/companion prose."
+                    ));
+                }
+            }
+            if rel.ends_with(".tex")
+                && active.contains("\\documentclass")
+                && !rel.contains("/figures/")
+                && !active.contains("{standalone}")
+            {
+                match extract_braced_cmd(&active, "\\author") {
+                    None => errors.push(format!("{rel}: manuscript missing `\\author{{...}}`.")),
+                    Some(author) if author.is_empty() => {
+                        errors.push(format!("{rel}: manuscript has empty `\\author{{}}`."));
+                    }
+                    Some(author) => {
+                        let has_llc =
+                            active.contains("Ergentics, LLC") || active.contains("Ergentics LLC");
+                        let has_rights = active_lower.contains("all rights reserved");
+                        if !has_llc || !has_rights {
+                            errors.push(format!(
+                                "{rel}: manuscript (`\\author{{{author}}}`) must retain both `Ergentics, LLC` and `All rights reserved` in rendered text."
+                            ));
+                        }
+                        if author != "Ergentics" {
+                            let addr_ok = extract_braced_cmd(&active, "\\address")
+                                .is_some_and(|a| a.contains("Ergentics"));
+                            if !addr_ok {
+                                errors.push(format!(
+                                    "{rel}: personal author `\\author{{{author}}}` must retain `\\address{{Ergentics, LLC}}` affiliation."
+                                ));
+                            }
+                        }
+                    }
+                }
+            } else if rel.ends_with(".typ")
+                && (active.contains("#set document") || active.contains("#align(center)"))
+            {
+                let has_llc =
+                    active.contains("Ergentics, LLC") || active.contains("Ergentics LLC");
+                let has_rights = active_lower.contains("all rights reserved");
+                if !has_llc || !has_rights {
+                    errors.push(format!(
+                        "{rel}: Typst companion must retain both `Ergentics, LLC` and `All rights reserved` in rendered text."
+                    ));
+                }
+            }
         }
     }
 
@@ -937,6 +1117,202 @@ fn run_self_test_core(repo_root: &Path) -> Result<(String, usize, u64), String> 
                     && !comment.contains("track/unknown")
             },
         ),
+        (
+            "B15_NEW_CODE_IMMUTABLE_ERGENTICS_APACHE_HEADER",
+            {
+                let good_new = concat!(
+                    "// Copyright (c) 2026 Ergentics LLC. All rights reserved.\n",
+                    "// Released under Apache License 2.0 as described in the file LICENSE-APACHE.\n",
+                    "// SPDX-License-Identifier: Apache-2.0\n",
+                    "#![forbid(unsafe_code)]\n",
+                    "pub fn ok() -> u64 { 42 }\n",
+                );
+                let bad_missing = "#![forbid(unsafe_code)]\npub fn bad() -> u64 { 1 }\n";
+                let bad_mit_only = concat!(
+                    "// Copyright (c) 2026 Ergentics LLC. All rights reserved.\n",
+                    "// SPDX-License-Identifier: MIT\n",
+                    "#![forbid(unsafe_code)]\n",
+                );
+                let err_miss = validate_file_content(
+                    "tests/new_crate/src/lib.rs",
+                    bad_missing.as_bytes(),
+                    true,
+                    false,
+                );
+                let err_mit = validate_file_content(
+                    "tests/new_crate/src/lib.rs",
+                    bad_mit_only.as_bytes(),
+                    true,
+                    false,
+                );
+                let ok_new = validate_file_content(
+                    "tests/new_crate/src/lib.rs",
+                    good_new.as_bytes(),
+                    true,
+                    false,
+                );
+                let ok_cleanroom = validate_file_content(
+                    "papers/new_paper/cleanroom/upstream.py",
+                    b"# Verbatim third-party intake\nprint(1)\n",
+                    true,
+                    false,
+                );
+                err_miss
+                    .iter()
+                    .any(|e| e.contains("immutable Ergentics LLC Apache-2.0"))
+                    && err_mit
+                        .iter()
+                        .any(|e| e.contains("immutable Ergentics LLC Apache-2.0"))
+                    && ok_new.is_empty()
+                    && ok_cleanroom.is_empty()
+            },
+        ),
+        (
+            "B16_EDITED_CODE_COPYRIGHT_RIGHTS_RETENTION",
+            {
+                let bad_edit = "#!/usr/bin/env python3\n\"\"\"Tool (MIT License).\"\"\"\nprint(1)\n";
+                let good_legacy_edit = concat!(
+                    "#!/usr/bin/env python3\n",
+                    "# Copyright (c) 2026 Ergentics LLC. All rights reserved.\n",
+                    "\"\"\"Tool (MIT License).\"\"\"\n",
+                    "print(1)\n",
+                );
+                let err_edit =
+                    validate_file_content("tests/tool.py", bad_edit.as_bytes(), false, false);
+                let ok_edit = validate_file_content(
+                    "tests/tool.py",
+                    good_legacy_edit.as_bytes(),
+                    false,
+                    false,
+                );
+                let ok_frozen =
+                    validate_file_content("code/legacy.py", bad_edit.as_bytes(), false, false);
+                err_edit
+                    .iter()
+                    .any(|e| e.contains("edited code file missing Ergentics LLC copyright"))
+                    && ok_edit.is_empty()
+                    && ok_frozen.is_empty()
+            },
+        ),
+        (
+            "B17_TYP_AND_TEX_ZERO_LICENSE_BLEED",
+            {
+                let bad_typ = concat!(
+                    "// Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                    "// SPDX-License-Identifier: CC-BY-4.0\n",
+                    "#set document(title: \"T\", author: \"Ashton Wilson\")\n",
+                    "Ashton Wilson (Ergentics, LLC). Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                );
+                let bad_tex = concat!(
+                    "% Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                    "\\documentclass{amsart}\n",
+                    "\\author{Ashton Wilson}\n",
+                    "\\address{Ergentics, LLC}\n",
+                    "\\thanks{\\textcopyright\\ 2026 Ergentics, LLC. All rights reserved.}\n",
+                    "\\begin{document}\nReleased under CC BY 4.0.\n\\end{document}\n",
+                );
+                let good_typ = concat!(
+                    "// Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                    "#set document(title: \"T\", author: \"Ashton Wilson\")\n",
+                    "Ashton Wilson (Ergentics, LLC). Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                );
+                let err_typ = validate_file_content(
+                    "papers/demo/paper/demo.typ",
+                    bad_typ.as_bytes(),
+                    false,
+                    false,
+                );
+                let err_tex = validate_file_content(
+                    "papers/demo/paper/demo.tex",
+                    bad_tex.as_bytes(),
+                    false,
+                    false,
+                );
+                let ok_typ = validate_file_content(
+                    "papers/demo/paper/demo.typ",
+                    good_typ.as_bytes(),
+                    false,
+                    false,
+                );
+                err_typ
+                    .iter()
+                    .any(|e| e.contains("forbidden SPDX / CC-BY"))
+                    && err_tex
+                        .iter()
+                        .any(|e| e.contains("forbidden software/hosting license bleed"))
+                    && ok_typ.is_empty()
+            },
+        ),
+        (
+            "B18_MANUSCRIPT_AUTHOR_AFFILIATION_AND_RIGHTS_RETENTION",
+            {
+                let bad_no_llc = concat!(
+                    "% Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                    "\\documentclass{amsart}\n",
+                    "\\author{Ashton Wilson}\n",
+                    "\\begin{document}\nSole author.\n\\end{document}\n",
+                );
+                let bad_no_addr = concat!(
+                    "% Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                    "\\documentclass{amsart}\n",
+                    "\\author{Ashton Wilson}\n",
+                    "\\thanks{\\textcopyright\\ 2026 Ergentics, LLC. All rights reserved.}\n",
+                    "\\begin{document}\nText.\n\\end{document}\n",
+                );
+                let good_tex = concat!(
+                    "% Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                    "\\documentclass{amsart}\n",
+                    "\\author{Ashton Wilson}\n",
+                    "\\address{Ergentics, LLC}\n",
+                    "\\thanks{\\textcopyright\\ 2026 Ergentics, LLC. All rights reserved.}\n",
+                    "\\begin{document}\nText.\n\\end{document}\n",
+                );
+                let good_fig = concat!(
+                    "% Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                    "\\documentclass[tikz,border=4pt]{standalone}\n",
+                    "\\begin{document}\n\\begin{tikzpicture}\\draw (0,0)--(1,1);\\end{tikzpicture}\n\\end{document}\n",
+                );
+                let err_no_llc = validate_file_content(
+                    "papers/demo/paper/demo.tex",
+                    bad_no_llc.as_bytes(),
+                    false,
+                    false,
+                );
+                let err_no_addr = validate_file_content(
+                    "papers/demo/paper/demo.tex",
+                    bad_no_addr.as_bytes(),
+                    false,
+                    false,
+                );
+                let ok_tex = validate_file_content(
+                    "papers/demo/paper/demo.tex",
+                    good_tex.as_bytes(),
+                    false,
+                    false,
+                );
+                let ok_fig = validate_file_content(
+                    "papers/demo/paper/figures/fig1.tex",
+                    good_fig.as_bytes(),
+                    false,
+                    false,
+                );
+                let ok_frozen_tex = validate_file_content(
+                    "paper/prime-cadences.tex",
+                    b"\\documentclass{amsart}\n\\author{Ergentics}\n",
+                    false,
+                    false,
+                );
+                err_no_llc
+                    .iter()
+                    .any(|e| e.contains("must retain both `Ergentics, LLC` and `All rights reserved`"))
+                    && err_no_addr
+                        .iter()
+                        .any(|e| e.contains("must retain `\\address{Ergentics, LLC}`"))
+                    && ok_tex.is_empty()
+                    && ok_fig.is_empty()
+                    && ok_frozen_tex.is_empty()
+            },
+        ),
     ];
 
     let failed: Vec<&str> = traps
@@ -978,7 +1354,7 @@ fn run_self_test_core(repo_root: &Path) -> Result<(String, usize, u64), String> 
         acc ^= state;
     }
     let msg = format!(
-        "[PASS] Morpheus PR Gatekeeper (Rust Ed. 2024) self-test: {}/{} adversarial traps (B01-B14) + CONTRIBUTING.md & PR template OK (xor=0x{acc:016x})",
+        "[PASS] Morpheus PR Gatekeeper (Rust Ed. 2024) self-test: {}/{} adversarial traps (B01-B18) + CONTRIBUTING.md & PR template OK (xor=0x{acc:016x})",
         traps.len(),
         traps.len()
     );

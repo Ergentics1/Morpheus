@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// SPDX-License-Identifier: MIT OR Apache-2.0
 #![forbid(unsafe_code)]
 #![forbid(deprecated, deprecated_in_future, non_ascii_idents)]
 
@@ -7,8 +9,9 @@
 //! full-edition anti-truncation & errata-ID preservation, Zero-Unsafe %PDF-1.4 & page-density
 //! layout hygiene, TikZ figure box-overflow & caption-width hygiene, Hexagon pdfLaTeX/MathJax
 //! abstract & no-Lean rules, TeX Live 2025 safe-PDF rules (`\pdfinfo`+`hyperref` dup-key ban &
-//! `microtype[expansion=false]`), scholarly lexical consistency, bibliography recency, and [OPEN]
-//! frontier citation coverage (26/26 traps I01-I26).
+//! `microtype[expansion=false]`), APA/PRISMA 2020 & Palomar verification integration, companion
+//! `.typ` zero-license-bleed & `Ergentics, LLC` rights retention, scholarly lexical consistency,
+//! bibliography recency, and [OPEN] frontier citation coverage (31/31 traps I01-I31).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -1580,6 +1583,142 @@ fn check_bib_no_process_bleed(bib: &str, label: &str) -> Vec<String> {
     errs
 }
 
+fn strip_typ_comment_line(raw: &str) -> &str {
+    let bytes = raw.as_bytes();
+    let mut i = 0;
+    while i + 1 < bytes.len() {
+        if bytes[i] == b'/' && bytes[i + 1] == b'/' && (i == 0 || bytes[i - 1] != b':') {
+            return &raw[..i];
+        }
+        i += 1;
+    }
+    raw
+}
+
+fn extract_tex_braced_cmd(tex: &str, cmd: &str) -> Option<String> {
+    let mut active = String::with_capacity(tex.len());
+    for raw in tex.lines() {
+        active.push_str(&strip_tex_comment(raw));
+        active.push('\n');
+    }
+    let pos = active.find(cmd)?;
+    let mut rest = &active[pos + cmd.len()..];
+    if rest.starts_with('[') {
+        let close_br = rest.find(']')?;
+        rest = &rest[close_br + 1..];
+    }
+    let after_open = rest.strip_prefix('{')?;
+    let mut depth = 1usize;
+    for (idx, ch) in after_open.char_indices() {
+        match ch {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(after_open[..idx].trim().to_string());
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// I31: Companion `.typ` zero-license-bleed guard (including `//` comment lines)
+/// and personal-author `Ergentics, LLC` affiliation + `All rights reserved` retention
+/// across maintained APA manuscripts and their Typst companions.
+fn check_typ_companion_and_author_rights(
+    tex: &str,
+    typ: Option<&str>,
+    label: &str,
+) -> Vec<String> {
+    let mut errs = Vec::new();
+    let mut tex_active = String::with_capacity(tex.len());
+    for raw in tex.lines() {
+        tex_active.push_str(&strip_tex_comment(raw));
+        tex_active.push('\n');
+    }
+    let tex_lower = tex.to_ascii_lowercase();
+    if tex_lower.contains("spdx-license-identifier:")
+        || tex_lower.contains("cc-by-4.0")
+        || tex_lower.contains("cc-by-")
+    {
+        errs.push(format!(
+            "{label}: forbidden SPDX / CC-BY license tag in `.tex` manuscript (I31)."
+        ));
+    }
+
+    if let Some(typ_text) = typ {
+        for (idx, raw) in typ_text.lines().enumerate() {
+            let lower_raw = raw.to_ascii_lowercase();
+            if lower_raw.contains("spdx-license-identifier:")
+                || lower_raw.contains("cc-by-4.0")
+                || lower_raw.contains("cc-by-")
+            {
+                errs.push(format!(
+                    "{label}:paper/*.typ:L{}: forbidden SPDX / CC-BY license tag in Typst companion (I31).",
+                    idx + 1
+                ));
+            }
+            let active_lower = strip_typ_comment_line(raw).to_ascii_lowercase();
+            for bad_lic in ["cc by 4.0", "apache license 2.0", "mit license", "hex 1.0"] {
+                if active_lower.contains(bad_lic) {
+                    errs.push(format!(
+                        "{label}:paper/*.typ:L{}: forbidden software/hosting license bleed `{bad_lic}` in Typst companion (I31).",
+                        idx + 1
+                    ));
+                }
+            }
+        }
+    }
+
+    if let Some(author) = extract_tex_braced_cmd(tex, "\\author")
+        && !author.is_empty()
+        && author != "Ergentics"
+    {
+        let tex_header: String = tex.lines().take(25).collect::<Vec<_>>().join("\n");
+        let has_tex_header_rights = tex_header.contains("Copyright (c)")
+            && (tex_header.contains("Ergentics, LLC") || tex_header.contains("Ergentics LLC"))
+            && tex_header.contains("All rights reserved.");
+        if !has_tex_header_rights {
+            errs.push(format!(
+                "{label}: personal-author `.tex` (`\\author{{{author}}}`) missing `Copyright (c) ... Ergentics, LLC. All rights reserved.` header (I31)."
+            ));
+        }
+        let addr_ok = extract_tex_braced_cmd(tex, "\\address")
+            .is_some_and(|a| a.contains("Ergentics"));
+        let tex_active_llc =
+            tex_active.contains("Ergentics, LLC") || tex_active.contains("Ergentics LLC");
+        let tex_active_rights = tex_active.to_ascii_lowercase().contains("all rights reserved");
+        if !addr_ok || !tex_active_llc || !tex_active_rights {
+            errs.push(format!(
+                "{label}: personal-author `.tex` (`\\author{{{author}}}`) must retain `\\address{{Ergentics, LLC}}`, `Ergentics, LLC`, and `All rights reserved` in rendered text (I31)."
+            ));
+        }
+        if let Some(typ_text) = typ {
+            let typ_header: String = typ_text.lines().take(25).collect::<Vec<_>>().join("\n");
+            let has_typ_header_rights = typ_header.contains("Copyright (c)")
+                && (typ_header.contains("Ergentics, LLC") || typ_header.contains("Ergentics LLC"))
+                && typ_header.contains("All rights reserved.");
+            let mut typ_active = String::with_capacity(typ_text.len());
+            for raw in typ_text.lines() {
+                typ_active.push_str(strip_typ_comment_line(raw));
+                typ_active.push('\n');
+            }
+            let typ_active_llc =
+                typ_active.contains("Ergentics, LLC") || typ_active.contains("Ergentics LLC");
+            let typ_active_rights = typ_active.to_ascii_lowercase().contains("all rights reserved");
+            let typ_has_author = typ_active.contains(&author);
+            if !has_typ_header_rights || !typ_active_llc || !typ_active_rights || !typ_has_author {
+                errs.push(format!(
+                    "{label}: companion `.typ` for `\\author{{{author}}}` must retain matching author, `Ergentics, LLC`, and `All rights reserved` in header and rendered text (I31)."
+                ));
+            }
+        }
+    }
+    errs
+}
+
 struct WorkspaceInfo {
     rel: String,
     has_cleanroom: bool,
@@ -1633,15 +1772,21 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
 
     let paper_sub = paper_dir.join("paper");
     let mut tex_files = Vec::new();
+    let mut typ_files = Vec::new();
     if let Ok(rd) = fs::read_dir(&paper_sub) {
         for e in rd.flatten() {
             let p = e.path();
-            if p.is_file() && p.extension().and_then(|s| s.to_str()) == Some("tex") {
-                tex_files.push(p);
+            if p.is_file() {
+                match p.extension().and_then(|s| s.to_str()) {
+                    Some("tex") => tex_files.push(p),
+                    Some("typ") => typ_files.push(p),
+                    _ => {}
+                }
             }
         }
     }
     tex_files.sort();
+    typ_files.sort();
 
     let mut planes = Vec::new();
     if has_ext_file(&paper_dir.join("code"), "py") {
@@ -1699,6 +1844,9 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
     }
 
     let tex_text = fs::read_to_string(&tex_files[0]).unwrap_or_default();
+    let typ_text = typ_files
+        .first()
+        .and_then(|p| fs::read_to_string(p).ok());
     let is_zero_objstm_edition = tex_text.contains("\\pdfobjcompresslevel=0");
 
     let mut ran_cleanroom_tex_traps = false;
@@ -1729,6 +1877,11 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
         errs.extend(check_apa_standalone_and_scope_honesty(&tex_text, &rel));
         errs.extend(check_full_document_jargon_firewall(&tex_text, &rel));
         errs.extend(check_prisma2020_and_governing_derivation_audit(&audit_md, &rel));
+        errs.extend(check_typ_companion_and_author_rights(
+            &tex_text,
+            typ_text.as_deref(),
+            &rel,
+        ));
     } else if audit_md.contains("PRISMA 2020") {
         errs.extend(check_prisma2020_and_governing_derivation_audit(&audit_md, &rel));
     }
@@ -1973,7 +2126,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
     let guarded_luatex = "\\ifLuaTeX\n\\usepackage{fontspec}\n\\fi\n";
     let unguarded_luatex = "\\documentclass{amsart}\n\\usepackage{fontspec}\n\\begin{document}\n";
 
-    let traps: [(&str, bool); 30] = [
+    let traps: [(&str, bool); 31] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
@@ -2214,6 +2367,50 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     && check_palomar_prisma_integration(comp_ok, Some(yml_ok), Some("PALOMAR-2026-12-04-000029"), audit_reg_ok, "t").is_empty()
             },
         ),
+        (
+            "I31_TYP_LICENSE_BLEED_AND_ERGENTICS_RIGHTS_RETENTION",
+            {
+                let tex_good = concat!(
+                    "% Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                    "\\documentclass{amsart}\n",
+                    "\\author{Ashton Wilson}\n",
+                    "\\address{Ergentics, LLC}\n",
+                    "\\thanks{\\textcopyright\\ 2026 Ergentics, LLC. All rights reserved.}\n",
+                    "\\begin{document}\nAshton Wilson (Ergentics, LLC). All rights reserved.\n\\end{document}\n",
+                );
+                let typ_good = concat!(
+                    "// Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                    "#set document(title: \"Demo\", author: \"Ashton Wilson\")\n",
+                    "Ashton Wilson (Ergentics, LLC). Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                );
+                let typ_cc_by = concat!(
+                    "// SPDX-License-Identifier: CC-BY-4.0\n",
+                    "// Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                    "#set document(title: \"Demo\", author: \"Ashton Wilson\")\n",
+                    "Ashton Wilson (Ergentics, LLC). All rights reserved.\n",
+                );
+                let tex_stripped = concat!(
+                    "\\documentclass{amsart}\n",
+                    "\\author{Ashton Wilson}\n",
+                    "\\begin{document}\nAshton Wilson is the sole author.\n\\end{document}\n",
+                );
+                let tex_legacy = "\\documentclass{amsart}\n\\author{Ergentics}\n\\begin{document}\nLegacy.\n\\end{document}\n";
+                let typ_legacy = "// Clean Typst companion\n#set document(title: \"Legacy\", author: \"Ergentics\")\n";
+                !check_typ_companion_and_author_rights(tex_good, Some(typ_cc_by), "t").is_empty()
+                    && !check_typ_companion_and_author_rights(tex_stripped, Some(typ_good), "t")
+                        .is_empty()
+                    && !check_typ_companion_and_author_rights(
+                        tex_good,
+                        Some("// Copyright (c) 2026 Ergentics, LLC. All rights reserved.\nAshton Wilson\n"),
+                        "t",
+                    )
+                    .is_empty()
+                    && check_typ_companion_and_author_rights(tex_good, Some(typ_good), "t")
+                        .is_empty()
+                    && check_typ_companion_and_author_rights(tex_legacy, Some(typ_legacy), "t")
+                        .is_empty()
+            },
+        ),
     ];
 
     let mut failed = Vec::new();
@@ -2230,7 +2427,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     let msg = format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I30) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I31) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     );
@@ -2385,8 +2582,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_30_traps() {
-        let (msg, _, _) = run_self_test_core().expect("all 30 intake traps must pass");
-        assert!(msg.contains("30/30 traps (I01-I30) OK"));
+    fn test_intake_bot_31_traps() {
+        let (msg, _, _) = run_self_test_core().expect("all 31 intake traps must pass");
+        assert!(msg.contains("31/31 traps (I01-I31) OK"));
     }
 }

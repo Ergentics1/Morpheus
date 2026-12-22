@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: CC-BY-4.0
-// Deterministic pure-ASCII Typst companion for Triaxial Small-Body Gravity, Extended-Body CRTBP Equilibria, Cislunar Halo Manifolds, and Bennu Touch-and-Go Guidance (v1.13.4)
+// Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+// Deterministic pure-ASCII Typst companion for Triaxial Small-Body Gravity, Extended-Body CRTBP Equilibria, Cislunar Halo Manifolds, and Bennu Touch-and-Go Guidance (v1.13.5)
 #set document(
   title: "Triaxial Small-Body Gravity, Extended-Body CRTBP Equilibria, Cislunar Halo Manifolds, and Bennu Touch-and-Go Guidance",
   author: "Ashton Wilson",
@@ -11,7 +11,9 @@
 #align(center)[
   #text(size: 14pt, weight: "bold")[Triaxial Small-Body Gravity, Extended-Body CRTBP Equilibria, Cislunar Halo Manifolds, and Bennu Touch-and-Go Guidance]
   #v(0.5em)
-  Ashton Wilson #h(1.5em) December 2026
+  Ashton Wilson (Ergentics, LLC) #h(1.5em) December 2026
+  #v(0.2em)
+  #text(size: 9pt)[Copyright (c) 2026 Ergentics, LLC. All rights reserved.]
 ]
 
 #v(0.8em)
@@ -32,4 +34,4 @@ Twelve self-contained closed-form theorems in Lean 4 certify the constructive ra
 
 Five open problems address post-DART full two-body tumbling at Didymos--Dimorphos, elastic winch-jam wave transients, bicircular four-body $W^u$ flyby corridors and capture $Delta v$, discrete-element boulder contact during TAG, and validated Taylor-model enclosures of the 42-ODE Halo monodromy matrix.
 
-*Acknowledgments:* Ashton Wilson is the sole author of this work. Formalization, literature verification, and manuscript preparation were assisted by Gemini 4 Neon, with all mathematical derivations, theorem statements, and numerical evaluations independently verified against their governing equations.
+*Acknowledgments:* Ashton Wilson (Ergentics, LLC) is the sole author of this work. Copyright (c) 2026 Ergentics, LLC. All rights reserved. Formalization, literature verification, and manuscript preparation were assisted by Gemini 4 Neon, with all mathematical derivations, theorem statements, and numerical evaluations independently verified against their governing equations.

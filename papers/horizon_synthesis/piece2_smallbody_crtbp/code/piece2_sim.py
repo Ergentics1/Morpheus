@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-# Copyright (c) 2026 Ergentics, LLC -- Piece II open reproducible synthesis simulation
+# Copyright (c) 2026 Ergentics, LLC. All rights reserved.
 """Open, zero-dependency reference simulator & figure generator for Horizon Piece II.
 
 Synthesizes Working Papers 032 & 033 (Horizons IC & ID) under unified conventions:
-  - Corrected Bennu equatorial triaxial potential (3 C22 - J2/2 = +0.00865, factor-of-3 radial, NEG-W7)
-  - Theorem G2 COM-shifted 3-arm+hub FDIR inertia law (retraction spins up +19.9%; extension relieves, NEG-W8)
-  - CRTBP L4 passive destabilization (xx:yy = 1:11) vs active feedback, mu_R(0.02)=0.0515459 (NEG-W9/W10)
+  - Bennu equatorial triaxial reinforcement (3 C22 + J2/2 = +0.030846 via Scheeres et al. 2016 Table 3 Kaula unnormalization at R0 = 245.887 m; NEG-W7/W33/E34)
+  - Theorem G2 COM-shifted 3-arm+hub FDIR inertia law (retraction overloads jammed arm +28.1%; extension relieves -21.0%, NEG-W8)
+  - CRTBP L4 axis-aligned passive quadrupole destabilization & equal-moment 11:1 anisotropy vs active feedback, mu_R(0.02)=0.0515459 (NEG-W9/W10/E34)
   - Open Yoshida-4 Figure-8 choreography vs chaos (SPEC-032)
-  - Theorem G3 3D Laplace-constrained L2 multipole coupling -> Didymos L_y* = 40.44 m (NEG-W12)
-  - Open 42-ODE Earth-Moon L2 Halo monodromy, direct-impact vs elevated non-impacting Wu branch, & Floquet SK (NEG-W11, SPEC-033)
-  - Open Bennu TAG descent (1/r^2 + 15.7% centrifugal relief, fluidized 500-700 kg/m^3, explicit A_h & C_D) + 200-trial SplitMix64 MC (NEG-W13/W14)
-Zero cached data reads; emits CC BY 4.0 data/piece2_calibration.json + MANIFEST.sha256 and 3 vector PDF figures.
+  - Theorem G3 equilibrium-shifted 3D Laplace-constrained L2 multipole coupling -> Didymos L_y* = 39.07 m (NEG-W12/W33)
+  - Open 42-ODE Earth-Moon L2 Halo monodromy, converged dt_w=0.0005 direct-impact vs non-impacting Wu flyby (+330.1 km, C_J < C_L2), & Floquet SK (NEG-W11/E34)
+  - Open Bennu TAG descent (1/r^2 + 15.7% centrifugal relief, fluidized 500-700 kg/m^3 Poncelet-Clark-Behringer law, explicit A_h & C_D) + 200-trial SplitMix64 MC (NEG-W13/W14/W33/E34)
+Zero cached data reads; emits data/piece2_calibration.json + MANIFEST.sha256 and 3 vector PDF figures.
 """
 
 from __future__ import annotations

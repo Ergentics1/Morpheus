@@ -1,7 +1,8 @@
 # Triaxial Small-Body Gravity, Extended-Body CRTBP Equilibria, Cislunar Halo Manifolds, and Bennu Touch-and-Go Guidance
 
-**Author:** Ashton Wilson  
-**Date:** December 2026 (`v1.13.4` · [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) · [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946))  
+**Author:** Ashton Wilson (Ergentics, LLC)  
+**Copyright:** © 2026 Ergentics, LLC. All rights reserved.  
+**Date:** December 2026 (`v1.13.5` · [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) · [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946))  
 **MSC 2020:** Primary 70F07, 70F15; Secondary 37N05, 70K20, 70Q05  
 **Keywords:** triaxial asteroid dynamics, multi-tether barycentric recovery, circular restricted three-body problem, Halo orbits, Floquet station-keeping, OSIRIS-REx Touch-and-Go
 
@@ -37,7 +38,7 @@ We establish six closed-form and numerical results across triaxial small-body gr
 - Specializing the Poncelet (1829) / Katsuragi & Durian (2007) / Clark & Behringer (2013, Eq. 11) stopping-depth law $z_{\mathrm{sink}}(\rho_{\mathrm{reg}}) = z_{\mathrm{stop}}\frac{\ln(1 + 2\chi)}{2\chi}$ (Proposition 5.1) gives **$11.51\text{ cm}$** at nominal fluidized $\rho = 600\text{ kg/m}^3$ ($10.34$–$13.05\text{ cm}$ across $500$–$700\text{ kg/m}^3$) vs. **$7.04\text{ cm}$** at bulk $1{,}190\text{ kg/m}^3$ ($1.05\times 10^{-12}\text{ m}$ RK4 agreement).
 - 200-trial Monte Carlo dispersion: `200/200` safe touchdowns, median **$11.48\text{ cm}$**, 95th percentile **$13.63\text{ cm}$**, p95 lateral error $0.905\text{ m}$.
 
-## 5. Self-Contained Closed-Form Formalization & Multi-Plane Verification (`v1.13.4`)
+## 5. Self-Contained Closed-Form Formalization & Multi-Plane Verification (`v1.13.5`)
 
 | Plane | Artifact | Scope Verified | Receipt / Literal Axioms |
 |---|---|---|---|
@@ -56,4 +57,4 @@ We establish six closed-form and numerical results across triaxial small-body gr
 
 ## Acknowledgments
 
-Ashton Wilson is the sole author of this work. Formalization, literature verification, and manuscript preparation were assisted by Gemini 4 Neon, with all mathematical derivations, theorem statements, and numerical evaluations independently verified against their governing equations.
+Ashton Wilson (Ergentics, LLC) is the sole author of this work. © 2026 Ergentics, LLC. All rights reserved. Formalization, literature verification, and manuscript preparation were assisted by Gemini 4 Neon, with all mathematical derivations, theorem statements, and numerical evaluations independently verified against their governing equations.

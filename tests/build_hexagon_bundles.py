@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
 """Deterministic Hexagon (hexagonmath.org) TeX ZIP Builder & Validator (MIT License).
 
 Zero external dependencies (Python 3.12+ standard library only). Encodes the
@@ -927,6 +928,10 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
 
             m_author = re.search(r"\\author\{([^}]+)\}", tex_text)
             author_clean = m_author.group(1).strip() if m_author else "Ergentics"
+            m_addr = re.search(r"\\address\{([^}]+)\}", tex_text)
+            addr_clean = m_addr.group(1).strip() if m_addr else ""
+            author_prov = f"{author_clean} ({addr_clean})" if addr_clean else author_clean
+            rights_clause = f" Copyright (c) 2026 {addr_clean}. All rights reserved." if addr_clean else ""
             title_clean = tex_prose_to_hexagon_mathjax(m_title.group(1))
             title_words = len(title_clean.split())
             lines.append(f"=== HEXAGON MATH SUBMISSION CARD: {label} ===")
@@ -968,7 +973,7 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
             lines.append("")
             lines.append("[PROVENANCE STATEMENT]")
             lines.append(
-                f"Sole human author: {author_clean}. Research synthesis, multi-plane computational/formal "
+                f"Sole human author: {author_prov}.{rights_clause} Research synthesis, multi-plane computational/formal "
                 "verification, and manuscript preparation were assisted by Gemini 4 Neon ([G4N]) under "
                 "the Morpheus verification workflow (https://github.com/Ergentics1/Morpheus). "
                 "All numerical evaluations, outward-rounded interval enclosures, and formal Lean 4 "
