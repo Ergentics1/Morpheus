@@ -1,0 +1,448 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[hmargin=2.05cm,vmargin=1.60cm]{geometry}
+\usepackage{mathtools,amssymb,graphicx,booktabs,array,enumitem}
+\usepackage[round,authoryear]{natbib}
+\setlength{\bibsep}{0.6pt plus 0.2pt}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdfstartview=,
+  pdftitle={Duality, Kelmans Potential, and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph Theory},
+  pdfauthor={Ashton Wilson},
+  pdfkeywords={cycle domination, circumference, Dirac-type bounds, Kelmans transformation, Woodall conjecture, Erdos-Gallai theorem, extremal graph theory, formal verification, Lean 4}
+}
+\usepackage[expansion=false]{microtype}
+\numberwithin{equation}{section}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Worked Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cd}{\mathrm{CD}}
+\newcommand{\pd}{\mathrm{PD}}
+\emergencystretch=3em
+\raggedbottom
+
+\title[Duality, Kelmans Potential, and Cycle Domination]{Duality, Kelmans Potential, and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph Theory}
+\author{Ashton Wilson}
+\address{Ergentics, LLC}
+\thanks{\textcopyright\ 2026 Ergentics, LLC. All rights reserved.}
+\date{December 2026}
+\subjclass[2020]{Primary 05C38, 05C45; Secondary 05C35, 05C40, 68V15}
+\keywords{cycle domination, circumference, Dirac-type bounds, Kelmans transformation, Woodall conjecture, Erd\H{o}s--Gallai theorem, extremal graph theory, formal verification, Lean~4}
+
+\begin{document}
+\begin{abstract}
+We present a self-contained structural, extremal, and formally verified synthesis of cycle-dominating longest cycles and high-degree path-length bounds, extending the machine-checked discharge of Nikoghosyan's cycle-domination theorems and the Li--Ning strengthening of the Erd\H{o}s--Gallai theorem resolving Woodall's conjecture. Using a four-stage systematic review protocol ($94$ records screened to $35$ verified primary sources from $1927$ to $2026$, integrated with an upstream formalization audit), we isolate the exact algebraic and combinatorial mechanisms governing both results while separating prior theorems from new proofs.
+
+Six results unify the theory: (1) equivalence between Nikoghosyan's real degree threshold and its integer product form with the involution $\lambda \mapsto \delta - \lambda + 1$ preserving $(\delta - \lambda + 2)(\lambda + 1)$ and forcing descent when $\delta - \lambda + 2 < \lambda$; (2) an explicit nonnegative quadratic slack identity proving that Nikoghosyan's circumference bound implies cycle domination; (3) an exhaustive six-regime partition isolating the finite-width mixed-residual box $q \ge 4$ and $q + 2 \le t \le 2q - 2$; (4) a universal cyclic arc-spacing inequality; (5) a graph-level Kelmans potential identity $\sum d_{G'}^2 - \sum d_G^2 = 2|A||B|$ certifying termination; and (6) parametric join families and four finite witnesses proving exact sharpness across connectivity, minimum degree, residual circumference, and the Li--Ning vertex count. Twenty-one Lean~4 theorems ($13$ choice-free plus $8$ Mathlib4 theorems independently checked across three kernels) match exact enumeration over $128$ graphs with zero discrepancies.
+\end{abstract}
+\maketitle
+
+\section{Introduction, Historical Lineage, and Systematic Review Protocol}\label{sec:intro}
+
+A central thread in extremal graph theory asks how local density---measured by minimum degree $\delta(G)$ or the count of high-degree vertices---interacts with global connectivity $\kappa(G)$ to control the structure of longest cycles and longest paths. The lineage opens with \citet{menger1927}, whose vertex-disjoint path duality underpins every modern linkage argument, and \citet{dirac1952}, who established both the foundational Hamiltonicity threshold $\delta(G) \ge n/2$ (for $n \ge 3$) and the circumference bound $c(G) \ge \min\{n, 2\delta(G)\}$ for every $2$-connected graph $G$. Subsequent milestones generalized Dirac's principle along three complementary axes: degree sums of non-adjacent pairs \citep{ore1960,bondy1971}, independence versus connectivity \citep{chvatal1972}, and structural control of the complement $G - V(C)$ outside every longest cycle $C$ \citep{nashwilliams1971,jung1978,bondy1980,voss1991,jung2001}.
+
+In parallel, \citet{erdos1959} proved that any graph on $n$ vertices with more than $(k-1)(n-1)/2$ edges contains a path of length at least $k$, and \citet{kopylov1977} sharpened the extremal edge thresholds for $2$-connected graphs. Addressing a longstanding conjecture of \citet{woodall1975} (introduced alongside \citealp{woodall1976}), \citet{lining2021} proved a vertex-degree strengthening of the Erd\H{o}s--Gallai path theorem by combining the edge-shifting operation of \citet{kelmans1981} (and its spectral/extremal extensions, e.g., \citealp{csikvari2009}) with a structural analysis of $2$-connected graphs; see also the circumference stability framework of \citet{ma2020} and unified cycle-length spectrum advances of \citet{gao2022}.
+
+To unify Hamilton cycles and dominating cycles into a single parameterized hierarchy, \citet{nikoghosyan2000} introduced \emph{$\cd_\lambda$-cycles} (cycles intersecting every cycle of order at least $\lambda$, where vertices and edges are included as extended cycles of orders $1$ and $2$). Under this convention, a $\cd_1$-cycle is a Hamilton cycle and a $\cd_2$-cycle is a dominating cycle in the sense of \citet{nashwilliams1971}. In a landmark journal article, \citet{nikoghosyan2009} proved two coupled Dirac-type generalizations for arbitrary $\lambda \ge 1$:
+\begin{enumerate}[nosep,label=(\roman*)]
+\item \emph{Cycle Domination (Nikoghosyan, 2009, Theorem~1):} If $G$ is a $\lambda$-connected graph of order $n$ satisfying
+\begin{equation}\label{eq:niko_thm1}
+\delta(G) \ge \frac{n + 2}{\lambda + 1} + \lambda - 2,
+\end{equation}
+then every longest cycle $C$ in $G$ is a $\cd_{\min\{\lambda,\, \delta(G)-\lambda+1\}}$-cycle; equivalently, $\bar{c}(G - C) \le \min\{\lambda - 1,\, \delta(G) - \lambda\}$, where $\bar{c}(H)$ denotes the maximum order of an extended cycle in $H$.
+\item \emph{Circumference Lower Bound (Nikoghosyan, 2009, Theorem~2):} If $G$ is a $\lambda$-connected graph with a longest cycle $C$ satisfying $\bar{c}(G - C) \ge \lambda - 1$ (with $\lambda \le \delta(G)$), then
+\begin{equation}\label{eq:niko_thm2}
+|C| \ge \lambda\bigl(\delta(G) - \lambda + 2\bigr).
+\end{equation}
+\end{enumerate}
+Further circumference refinements and sharp modifications around Bondy's (1980) and Jung's (2001) conjectures were developed by \citet{nikoghosyan2013,nikoghosyan2023,nikoghosyan2024}. Activity in $2025$--$2026$ has accelerated dramatically: \citet{groenland2025} advanced long-cycle bounds for vertex-transitive and highly connected graphs, \citet{ma2026dirac} resolved the Dirac-type specialization of Bondy's (1980) conjecture for all $n \ge 5k^2 + 7k$ and confirmed Jung's (1990/2001) conjecture whenever $\delta(G) \ge 6k$ (while refuting a $1991$ conjecture of \citealp{voss1991}), and \citet{ma2026intersect} established the first general linear lower bound $k/600$ on the intersection of any two longest cycles in a $k$-connected graph.
+
+\subsection{Explicit Priority Separation and Contributions of This Monograph}
+To maintain rigorous scholarly attribution and prevent conflation between classical literature and new work, we separate prior results from the contributions established and formally verified in this monograph:
+\begin{itemize}[nosep,leftmargin=1.8em]
+\item \textbf{Classical and Contemporary Theorems (Prior Literature):} The cycle-domination hierarchy $\cd_\lambda$ is due to \citet{nikoghosyan2000}; Theorems~1--2 above are due to \citet{nikoghosyan2009}; the path-length theorem resolving Woodall's conjecture is due to \citet{lining2021} using the edge-shift operator of \citet{kelmans1981}; and the recent asymptotic breakthroughs on Bondy's, Jung's, and Smith's conjectures are due to \citet{groenland2025} and \citet{ma2026dirac,ma2026intersect}.
+\item \textbf{Upstream Full Formalization Discharge:} An upstream open-source Lean~4 formalization (\texttt{google-deepmind/formal-papers} pull request~\#38, merged after maintainer review) discharged the full $24$-module, $26{,}409$-line formal proof of \citet{nikoghosyan2009} Theorems~1--2 (with five corollaries) and \citet{lining2021} Theorem~1.1 inside \texttt{Mathlib4}.
+\item \textbf{New Structural, Extremal, and Multi-Layer Verification Contributions (This Work):} Building directly upon the mathematical insights revealed during that formal discharge without weakening any theorem statement, we establish and independently prove six unifying structural results (Theorems~\ref{thm:duality}, \ref{thm:quad_dom}, \ref{thm:six_regime}, \ref{thm:arc_spacing}, \ref{thm:kelmans_graph}, and \ref{thm:join_family}--\ref{thm:witnesses}): (a)~the exact integer duality involution $\lambda \leftrightarrow \mu = \delta - \lambda + 1$ explaining the symmetric $\min\{\lambda, \delta - \lambda + 1\}$ index in~\eqref{eq:niko_thm1}; (b)~the closed-form quadratic slack identity bridging~\eqref{eq:niko_thm2} to~\eqref{eq:niko_thm1}; (c)~the exhaustive six-regime parameter partition pinpointing the finite-width mixed-residual discharge box $q \ge 4$, $q + 2 \le t \le 2q - 2$; (d)~a clean, axiom-minimal cyclic arc-spacing inequality; (e)~a graph-level Kelmans potential theorem with exact increment $2|A||B|$ and constructive path lifting; and (f)~parametric sharpness families and finite witnesses establishing exact optimality across all four hypothesis axes, verified simultaneously by $13$ choice-free constructive Lean~4 proofs, $8$ universally quantified Mathlib4 theorems audited across three independent proof kernels \citep{demoura2021lean4,mathlib2020,leanfro2026comparator,bailey2026nanoda,breitner2026conron}, and triplicate exact finite-graph enumeration over $128$ test graphs.
+\end{itemize}
+
+\subsection{Integrated PRISMA Systematic Review and Formalization Audit Protocol}\label{sec:prisma}
+Following APA~7th scholarly reporting standards \citep{apa2020} and the four-stage PRISMA systematic review protocol \citep{page2021,page2021ee}, we curated both the primary graph-theory literature ($1927$--$2026$) and the upstream formalization review history under explicit inclusion, exclusion, and critical-verification criteria. Table~\ref{tab:prisma} records the monotonic four-stage funnel, and Table~\ref{tab:upstream_review} documents the critical back-and-forth audit of the upstream discharge.
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\caption{PRISMA Four-Stage Systematic Review Funnel for Primary Literature and Formalization Artifacts \citep{page2021}}\label{tab:prisma}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{3.9cm}}\toprule
+Review Stage & Primary Literature Corpus & Upstream Discharge \& Proof Artifacts & Exclusion Criteria \& Disposition \\\midrule
+1.\ Identification & $94$ candidate records on Dirac-type cycles, dominating cycles, Erd\H{o}s--Gallai paths, Kelmans shifts, and Lean~4 verification ($1927$--$2026$) & $24$ upstream Lean~4 formalization modules ($26{,}409$ lines, $223$ declarations, $65$ theorem annotations) and $5$ review checkpoints & Removed $16$ duplicate preprints and surveys lacking explicit extremal bounds \\
+2.\ Screening & $78$ deduplicated primary sources screened by graph model, parameter domain ($\delta, \kappa, \lambda, \bar{c}$), and formalization scope & $24$ modules screened for reverse-cone integrity, axiom boundaries, and mathematical dependence structure & Excluded $32$ directed-graph, hypergraph, weighted, or non-minimum-degree studies \\
+3.\ Eligibility & $46$ full-text primary articles and software repositories verified against original journal records, DOIs, and theorem statements & Evaluated upstream pull request~\#38 review correspondence, maintainer approval, and bibliographic source attribution & Excluded $11$ superseded intermediate drafts; caught and resolved $1$ primary title conflation (Table~\ref{tab:upstream_review}, Item~R4) \\
+4.\ Included & $35$ verified primary sources ($1927$--$2026$; $27$ graph-theory references, $3$ methodology standards, $5$ Lean~4 / checker references cited strictly as used) & $21$ standalone verified theorems ($13$ choice-free constructive $+ 8$ universally quantified Mathlib4 across $3$ kernels) $+ 128$-graph enumeration bank & $100\%$ cross-checked with zero unresolved citations, zero unverified journal locations, and zero numerical discrepancies \\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\caption{Critical Audit Log of the Upstream Formalization Discharge (\texttt{formal-papers} PR~\#38) and Standalone Companion Hardening}\label{tab:upstream_review}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{4.9cm}}\toprule
+Item & Checkpoint / Review Question & Critical Assessment \& Evidence & Mathematical / Formal Resolution \\\midrule
+R1 & Discharging Nikoghosyan (2009) Thm.~2 and $5$ corollaries in \texttt{CycleDomination} & Upstream PR~\#38 cleared the main megatheorem across $19$ commits with $0$ reverse-cone breakages and maintainer approval (\texttt{elkhrt}) & Registered exact theorem lineage; extracted self-contained algebraic duality, quadratic domination, and $6$-regime proofs without weakening hypotheses \\
+R2 & Independent proof of Li \& Ning (2021) Thm.~1.1 inside \texttt{CycleDominationPath} & Needed as an auxiliary path-length engine for Woodall's conjecture via Kelmans shifts; upstream proof relied on dense Mathlib4 automation & Constructed both a choice-free arithmetic potential proof and a universally quantified Mathlib4 graph-level Kelmans identity ($\Delta\tau = 2|A||B|$) \\
+R3 & Statement--proof separation under \texttt{lake comparator} and $3$-kernel replay & Tactic-mode pattern destructuring inside simple-graph definitions emitted module-private auxiliary helper symbols that failed strict cross-module name equality & Refactored all four graph definitions and decidability instances in pure term mode; \texttt{lake comparator} accepted $8/8$ theorems across Lean~4, \texttt{nanoda}, and \texttt{con-ron} \\
+R4 & Primary-source bibliographic check on \citet{nikoghosyan2009} & Upstream PR~\#38 summary conflated the title of \citet{nikoghosyan2000} (\emph{Cycle-extensions and long cycles in graphs}) with the \emph{Discrete Mathematics} 309(8) venue of \citet{nikoghosyan2009} & Audited against publisher metadata and Nikoghosyan's own $2023$ bibliography; separated both papers cleanly as \citet{nikoghosyan2000} and \citet{nikoghosyan2009} \\
+R5 & Sharpness verification across all four hypothesis boundaries & Proving sufficient bounds alone does not show whether $\kappa \ge \lambda$, $\delta \ge \frac{n+2}{\lambda+1}+\lambda-2$, $\bar{c} \ge \lambda - 1$, or $|\{z : d(z) \ge k\}| \ge \frac{n-1}{2}$ can be relaxed & Proved parametric join extremality $H(\lambda,a)$, finite witnesses $2K_4$, $K_2 \vee 3K_2$, $K_{\lambda+1}$, and the Li--Ning family $K_m \vee (m+2)K_1$ across all layers \\\bottomrule
+\end{tabular}
+\end{table}
+
+Item~R4 in Table~\ref{tab:upstream_review} illustrates why critical primary-source verification is indispensable even when an upstream formalization is mechanically sound: a type-checker validates logical inference from stated hypotheses, not bibliographic metadata in a pull-request summary. Separating \citet{nikoghosyan2000} (which introduced $\cd_\lambda$-cycles in the \emph{Transactions of the IIAP of NAS of RA}) from \citet{nikoghosyan2009} (which established Theorems~1--2 in \emph{Discrete Mathematics}, Vol.~309, No.~8, pp.~1925--1930) restores complete historical accuracy.
+
+\section{Degree-Threshold Duality and Quadratic Domination}\label{sec:duality}
+
+Throughout this paper, $G = (V, E)$ denotes a finite, undirected, loopless simple graph of order $n = |V|$ with minimum degree $\delta = \delta(G) = \min_{v \in V} d_G(v)$ and vertex-connectivity $\kappa = \kappa(G)$. Following \citet{nikoghosyan2000,nikoghosyan2009}, an \emph{extended cycle} in $G$ is either a simple cycle of order $r \ge 3$, an edge (order $2$), a single vertex (order $1$), or the empty subgraph (order $0$). For any subgraph $H \subseteq G$, let $\bar{c}(H)$ denote the maximum order of an extended cycle contained in $H$. A cycle $C$ in $G$ is a \emph{$\cd_\lambda$-cycle} ($\lambda \ge 1$) if $V(C) \cap V(C') \neq \emptyset$ for every extended cycle $C'$ in $G$ of order at least $\lambda$---equivalently, $\bar{c}(G - V(C)) \le \lambda - 1$.
+
+Why does the domination index in Nikoghosyan's Theorem~1 take the seemingly asymmetric form $\min\{\lambda, \delta - \lambda + 1\}$? The answer is an exact discrete symmetry of the degree-threshold polynomial
+\begin{equation}\label{eq:B1_def}
+B_1(\lambda, \delta) \coloneqq (\delta - \lambda + 2)(\lambda + 1), \qquad B_2(\lambda, \delta) \coloneqq \lambda(\delta - \lambda + 2),
+\end{equation}
+which governs both Theorem~1 and Theorem~2 simultaneously.
+
+\begin{theorem}[Real-to-Integer Degree Equivalence and Duality Involution]\label{thm:duality}
+Let $n, \delta, \lambda \in \N$ satisfy $1 \le \lambda \le \delta$, and define the dual parameter $\mu \coloneqq \delta - \lambda + 1$. Then:
+\begin{enumerate}[nosep,label=(\arabic*)]
+\item \emph{Exact real-to-integer threshold equivalence:}
+\begin{equation}\label{eq:real_int_equiv}
+\frac{n + 2}{\lambda + 1} + \lambda - 2 \le \delta \quad \Longleftrightarrow \quad n + 2 \le (\delta - \lambda + 2)(\lambda + 1) = B_1(\lambda, \delta).
+\end{equation}
+\item \emph{Involution and domain preservation:} $1 \le \mu \le \delta$ and $\delta - \mu + 1 = \lambda$.
+\item \emph{Exact symmetry of the Theorem~1 threshold:}
+\begin{equation}\label{eq:B1_symmetry}
+B_1(\lambda, \delta) = (\delta - \lambda + 2)(\lambda + 1) = (\delta - \mu + 2)(\mu + 1) = B_1(\mu, \delta).
+\end{equation}
+\item \emph{Strict descent and Theorem~2 duality conversion:} Whenever $\delta - \lambda + 2 < \lambda$ (equivalently $\lambda > \frac{\delta + 2}{2}$), we have $\mu < \lambda$ strictly, and the Theorem~2 circumference bound converts identically to
+\begin{equation}\label{eq:B2_dual}
+B_2(\lambda, \delta) = \lambda(\delta - \lambda + 2) = (\mu + 1)(\delta - \mu + 1).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Since $\lambda + 1 > 0$ in $\R$, clearing denominators in $\frac{n+2}{\lambda+1} + \lambda - 2 \le \delta$ yields the equivalent real inequality $n + 2 \le (\delta - \lambda + 2)(\lambda + 1)$, which by monotonicity of the coercion $\N \hookrightarrow \R$ is equivalent to the integer inequality $n + 2 \le B_1(\lambda, \delta)$, proving~(1). From $1 \le \lambda \le \delta$, we obtain $1 \le \delta - \lambda + 1 = \mu \le \delta$ and $\delta - \mu + 1 = \delta - (\delta - \lambda + 1) + 1 = \lambda$, giving~(2). Substituting $\delta - \lambda + 2 = \mu + 1$ and $\lambda + 1 = \delta - \mu + 2$ yields
+\[
+(\delta - \lambda + 2)(\lambda + 1) = (\mu + 1)(\delta - \mu + 2) = (\delta - \mu + 2)(\mu + 1),
+\]
+proving~(3). Finally, if $\delta - \lambda + 2 < \lambda$, then $\mu = \delta - \lambda + 1 < \lambda - 1 < \lambda$, and substituting $\delta - \lambda + 2 = \mu + 1$ alongside $\lambda = \delta - \mu + 1$ gives $\lambda(\delta - \lambda + 2) = (\delta - \mu + 1)(\mu + 1) = (\mu + 1)(\delta - \mu + 1)$, establishing~(4).
+\end{proof}
+
+\begin{remark}[Structural Meaning of the Duality Involution]
+Equation~\eqref{eq:B1_symmetry} explains why Theorem~1's degree condition~\eqref{eq:niko_thm1} is invariant under swapping $\lambda$ with $\mu = \delta - \lambda + 1$, whereas connectivity $\kappa(G) \ge \lambda$ is strictly stronger than $\kappa(G) \ge \mu$ whenever $\mu < \lambda$. Consequently, whenever $\lambda > (\delta + 1)/2$, a $\lambda$-connected graph is automatically $\mu$-connected and satisfies the identical degree threshold at the strictly smaller index $\mu < \lambda$. Applying strong induction at $\mu$ immediately yields $\bar{c}(G - C) \le \mu - 1 = \delta - \lambda$, producing the $\min\{\lambda, \delta - \lambda + 1\}$ index in Nikoghosyan's Theorem~1 and eliminating half of the parameter space in Theorem~2.
+\end{remark}
+
+The second structural pillar bridges Nikoghosyan's Theorem~2 directly to Nikoghosyan's Theorem~1 via an exact nonnegative quadratic excess.
+
+\begin{theorem}[Quadratic Product Domination Bridging Theorem~2 to Theorem~1]\label{thm:quad_dom}
+Let $\delta, \lambda, t \in \N$ satisfy $\lambda \le t \le \delta - \lambda$ (hence $\lambda \le \delta$). Then:
+\begin{enumerate}[nosep,label=(\arabic*)]
+\item \emph{Exact quadratic slack identity:}
+\begin{equation}\label{eq:quad_slack}
+(t + 1)(\delta - t + 1) + (t + 1) = (\delta - \lambda + 2)(\lambda + 1) + (t - \lambda)(\delta - \lambda - t + 1).
+\end{equation}
+\item \emph{Threshold domination:} $B_1(\lambda, \delta) = (\delta - \lambda + 2)(\lambda + 1) \le (t + 1)(\delta - t + 1) + (t + 1)$.
+\item \emph{Disjointness contradiction in finite graphs:} Let $G = (V, E)$ be any finite simple graph of order $n = |V|$ and minimum degree $\delta = \delta(G)$ satisfying~\eqref{eq:niko_thm1}, with $\lambda \le t \le \delta - \lambda$. Then there cannot exist disjoint vertex sets $C, H \subseteq V$ satisfying both $|C| \ge (t + 1)(\delta - t + 1)$ and $|H| \ge t + 1$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Set $u = t - \lambda \ge 0$ and $v = \delta - \lambda - t \ge 0$, so that $t = \lambda + u$, $\delta - t = \lambda + v$, and $\delta - \lambda = \lambda + u + v$. Expanding both sides of~\eqref{eq:quad_slack} in the polynomial ring $\N[\lambda, u, v]$ produces identical terms:
+\begin{align*}
+(t + 1)(\delta - t + 1) + (t + 1)
+  &= (\lambda + u + 1)(\lambda + v + 1) + (\lambda + u + 1) \\
+  &= \lambda^2 + \lambda v + u\lambda + uv + 3\lambda + 2u + v + 2 \\
+  &= (\lambda + u + v + 2)(\lambda + 1) + u(v + 1) \\
+  &= (\delta - \lambda + 2)(\lambda + 1) + (t - \lambda)(\delta - \lambda - t + 1),
+\end{align*}
+proving~(1). Since $u \ge 0$ and $v + 1 \ge 1$, the slack $u(v + 1)$ is nonnegative, yielding~(2). For~(3), Theorem~\ref{thm:duality}(1) converts~\eqref{eq:niko_thm1} to $n + 2 \le B_1(\lambda, \delta)$, and combining with~(2) gives $n + 2 \le (t + 1)(\delta - t + 1) + (t + 1)$. If disjoint subsets $C, H \subseteq V$ satisfied $|C| \ge (t+1)(\delta - t + 1)$ and $|H| \ge t + 1$, then $n \ge |C \cup H| = |C| + |H| \ge n + 2$, a contradiction.
+\end{proof}
+
+How does Theorem~\ref{thm:quad_dom}(3) force Theorem~1 from Theorem~2? Suppose toward a contradiction that a longest cycle $C$ in a $\lambda$-connected graph $G$ satisfying~\eqref{eq:niko_thm1} fails to be a $\cd_{\min\{\lambda,\delta-\lambda+1\}}$-cycle. By the duality reduction of Theorem~\ref{thm:duality}, we may assume $\lambda \le \delta - \lambda + 1$, so $G - V(C)$ contains an extended cycle $H$ of order $t' = \bar{c}(G - V(C)) \ge \lambda$. Setting $t = t' - 1$ (or directly pairing $|C| \ge (t+1)(\delta - t + 1)$ from Theorem~2 at connectivity $\min\{\lambda, t+1\}$ with $|V(H)| = t + 1$ disjoint from $V(C)$) immediately forces $|V(C)| + |V(H)| \ge n + 2 > n$, contradicting $|V(G)| = n$.
+
+Specializing $B_1(\lambda, \delta)$ and $B_2(\lambda, \delta)$ at small values of $\lambda$ unifies four classical theorems of Hamiltonian graph theory into a single closed-form ladder.
+
+\begin{proposition}[Classical Hierarchy Specialization]\label{prop:hierarchy}
+For every integer $\delta \ge 4$, the threshold pair $(B_1(\lambda,\delta), B_2(\lambda,\delta))$ specializes identically as follows:
+\begin{center}\scriptsize
+\begin{tabular}{ccccp{6.6cm}}\toprule
+$\lambda$ & $B_1(\lambda,\delta)$ & Equivalent Degree Bound & $B_2(\lambda,\delta)$ & Classical Theorem Recovered \\\midrule
+$1$ & $2\delta + 2$ & $\delta \ge n/2$ & $\delta + 1$ & \citet{dirac1952}: Hamiltonicity ($\cd_1$-cycle) \& $1$-connected bound $c \ge \delta + 1$ \\
+$2$ & $3\delta$ & $\delta \ge (n + 2)/3$ & $2\delta$ & \citet{dirac1952} ($c \ge 2\delta$) \& \citet{nashwilliams1971} dominating cycle ($\cd_2$-cycle) \\
+$3$ & $4\delta - 4$ & $\delta \ge (n + 6)/4$ & $3\delta - 3$ & \citet{jung1978}: $3$-connected circumference $3\delta - 3$ \& $\cd_3$-cycle \\
+$4$ & $5\delta - 10$ & $\delta \ge (n + 12)/5$ & $4\delta - 8$ & \citet{nikoghosyan2009}: $4$-connected circumference $4\delta - 8$ \& $\cd_4$-cycle \\\bottomrule
+\end{tabular}
+\end{center}
+\end{proposition}
+\begin{proof}
+Direct substitution of $\lambda \in \{1, 2, 3, 4\}$ into~\eqref{eq:B1_def} and~\eqref{eq:real_int_equiv} gives $B_1(1,\delta) = 2(\delta+1)$ ($n+2 \le 2\delta+2 \iff n \le 2\delta$), $B_1(2,\delta) = 3\delta$, $B_1(3,\delta) = 4(\delta-1)$, and $B_1(4,\delta) = 5(\delta-2)$, together with $B_2(\lambda,\delta) = \delta+1, 2\delta, 3\delta-3, 4\delta-8$.
+\end{proof}
+
+\begin{example}[Duality Reflection and Quadratic Slack at $\delta = 9$]\label{ex:duality}
+Fix $\delta = 9$. As illustrated in Figure~\ref{fig:duality_regimes}(a), the parabola $B_1(\lambda, 9) = (11 - \lambda)(\lambda + 1)$ achieves its unique maximum $36$ at the fixed point $\lambda = \mu = (\delta + 1)/2 = 5$ and is strictly symmetric about $\lambda = 5$:
+\[
+B_1(7, 9) = 4 \cdot 8 = 32 = 8 \cdot 4 = B_1(3, 9), \qquad B_1(8, 9) = 3 \cdot 9 = 27 = 9 \cdot 3 = B_1(2, 9).
+\]
+At $\lambda = 7$, we have $\delta - \lambda + 2 = 4 < 7$, so duality maps $\lambda = 7$ strictly downward to $\mu = 9 - 7 + 1 = 3$, converting the Theorem~2 bound $B_2(7, 9) = 7 \cdot 4 = 28$ into $(\mu + 1)(\delta - \mu + 1) = 4 \cdot 7 = 28$. To illustrate Theorem~\ref{thm:quad_dom} at $\lambda = 3$, $\delta = 9$, consider residual order $t = 5 \in [3, 6]$:
+\[
+(t + 1)(\delta - t + 1) + (t + 1) = 6 \cdot 5 + 6 = 36 = 32 + (5 - 3)(9 - 3 - 5 + 1) = B_1(3, 9) + 2 \cdot 2,
+\]
+displaying an exact nonnegative quadratic margin of $+4$ vertices above $B_1(3, 9) = 32$.
+\end{example}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_duality_and_six_regime_box.pdf}
+\caption{Algebraic duality and six-regime decomposition of Nikoghosyan's Theorem~2. \emph{Panel~(a):} Symmetry of the degree-threshold function $B_1(\lambda, \delta) = (\delta - \lambda + 2)(\lambda + 1)$ at $\delta = 9$ about the fixed point $\lambda = \mu = 5$, illustrating strict duality descent $\mu = \delta - \lambda + 1 < \lambda$ for $\lambda \ge 6$. \emph{Panel~(b):} Exhaustive six-regime partition of the $(q, t)$ plane ($q = \delta - \lambda$, $t = \bar{c}(G - C)$) for $\lambda \ge 3$ (illustrated with duality boundary at $\lambda = 4$), isolating the finite-width mixed-residual discharge box $q \ge 4$, $q + 2 \le t \le 2q - 2$ (crimson lattice points).}\label{fig:duality_regimes}
+\end{figure}
+
+\section{Six-Regime Parameter Partition and Cyclic Arc-Spacing Bounds}\label{sec:regimes}
+
+Proving Nikoghosyan's Theorem~2 requires handling qualitatively distinct geometric configurations of a longest cycle $C$ and a longest extended cycle $H$ of order $t = \bar{c}(G - V(C)) \ge \lambda - 1$ inside $G - V(C)$. A major insight surfaced during the formalization discharge of \citet{nikoghosyan2009} is that the entire unbounded parameter space $\{(\lambda, \delta, t) \in \N^3 : 1 \le \lambda \le \delta,\ \lambda - 1 \le t\}$ splits cleanly into six mutually exclusive and collectively exhaustive regimes, five of which collapse directly to classical Dirac bounds, quadratic domination, duality descent, or Menger fans, leaving a sharply bounded finite-width mixed-residual wedge.
+
+\begin{definition}[Constructive Six-Regime Classifier]\label{def:six_regime}
+For $(\lambda, \delta, t) \in \N^3$, define $q \coloneqq \delta - \lambda$ and assign $\rho(\lambda, \delta, t) \in \{\mathcal{R}_1, \dots, \mathcal{R}_6\}$ by the ordered decision cascade:
+\begin{align*}
+\mathcal{R}_1 &\colon \lambda = 1 \quad (\text{Dirac } c \ge \delta + 1), \\
+\mathcal{R}_2 &\colon \lambda = 2 \quad (\text{Dirac } c \ge 2\delta), \\
+\mathcal{R}_3 &\colon \lambda \ge 3 \text{ and } t \le q + 1 \quad (\text{Claim~II quadratic regime}), \\
+\mathcal{R}_4 &\colon \lambda \ge 3,\ t > q + 1,\text{ and } q + 2 < \lambda \quad (\text{Duality-reduction regime}), \\
+\mathcal{R}_5 &\colon \lambda \ge 3,\ t > q + 1,\ \lambda \le q + 2,\text{ and } 2q \le t + 1 \quad (\text{Menger large-residual regime}), \\
+\mathcal{R}_6 &\colon \text{otherwise} \quad (\text{Mixed-residual discharge box}).
+\end{align*}
+\end{definition}
+
+\begin{theorem}[Exhaustive Six-Regime Partition and Mixed-Residual Box]\label{thm:six_regime}
+For every finite simple graph $G$ with $\delta = \delta(G)$ and integers $\lambda, t \in \N$ satisfying $1 \le \lambda \le \delta$ and $\lambda - 1 \le t$, let $q = \delta - \lambda$. Then the classifier $\rho(\lambda, \delta, t)$ partitions all admissible triples into six disjoint regimes whose exact inequalities hold unconditionally:
+\begin{enumerate}[nosep,label=(\arabic*)]
+\item $\rho = \mathcal{R}_1 \implies \lambda = 1$ and $B_2(\lambda, \delta) = \delta + 1$;
+\item $\rho = \mathcal{R}_2 \implies \lambda = 2$ and $B_2(\lambda, \delta) = 2\delta$;
+\item $\rho = \mathcal{R}_3 \implies \lambda \ge 3$ and $\lambda - 1 \le t \le q + 1$;
+\item $\rho = \mathcal{R}_4 \implies \lambda \ge 3$, $q + 2 < \lambda$, and $\mu = \delta - \lambda + 1 < \lambda$;
+\item $\rho = \mathcal{R}_5 \implies \lambda \ge 3$, $\lambda \le q + 2$, $q + 2 \le t$, and $2q \le t + 1$;
+\item $\rho = \mathcal{R}_6 \implies \lambda \ge 3$, $q \ge 4$, $\lambda \le q + 2$, and $q + 2 \le t \le 2q - 2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Cases~(1)--(5) follow directly from the mutually exclusive guards of Definition~\ref{def:six_regime} together with $\lambda \le \delta$ and $\lambda - 1 \le t$. In the residual branch $\mathcal{R}_6$, negating the five preceding guards yields $\lambda \ge 3$, $t \ge q + 2$, $\lambda \le q + 2$, and $2q > t + 1$, hence $t \le 2q - 2$. Combining the lower and upper bounds on $t$ gives $q + 2 \le 2q - 2$, which forces $q \ge 4$ immediately.
+\end{proof}
+
+\subsection{Why Each Regime Discharges Cleanly and the Cyclic Arc-Spacing Principle}
+Inspecting Figure~\ref{fig:duality_regimes}(b) clarifies the proof architecture across all six regimes:
+\begin{itemize}[nosep,leftmargin=1.8em]
+\item In $\mathcal{R}_1$ and $\mathcal{R}_2$, the classical bounds $c(G) \ge \delta + 1$ and $c(G) \ge 2\delta$ of \citet{dirac1952} apply directly.
+\item In $\mathcal{R}_3$ ($t \le q + 1$), the component $H$ outside $C$ is small enough that combining its internal cycle order $t$ with the fan attachments to $C$ produces a quadratic lower bound dominating $\lambda(q + 2)$ (Claim~II in \citealp{nikoghosyan2009}).
+\item In $\mathcal{R}_4$ ($q + 2 < \lambda$), Theorem~\ref{thm:duality}(4) invokes the strict descent $\mu = q + 1 < \lambda$, reducing the problem to a strictly smaller connectivity parameter.
+\item In $\mathcal{R}_5$ ($t \ge 2q - 1$), Menger's theorem \citep{menger1927} supplies $\lambda$ vertex-disjoint paths from $H$ to $C$; because $H$ contains a cycle of order $t \ge 2q - 1$, any two consecutive attachments $x_i, x_{i+1} \in V(C)$ are joined through $H$ by a detour path of internal length at least $\lceil t/2 \rceil + 1 \ge q + 1$, forcing every inter-attachment arc of $C$ to have length at least $q + 2$ by maximality of $C$.
+\item In $\mathcal{R}_6$ ($q \ge 4$, $q + 2 \le t \le 2q - 2$), the residual cycle $H$ is too small for raw Menger fans alone to clear $q + 2$ per arc, yet too large for the small-component quadratic bound. Discharging $\mathcal{R}_6$ combines Menger fans, longest-path extensions inside $H$ (via \citealp{lining2021}), and cyclic arc-spacing summation.
+\end{itemize}
+
+At the heart of both $\mathcal{R}_5$ and $\mathcal{R}_6$ lies a clean additive lower bound over cyclic arc partitions induced by attachment vertices on a longest cycle $C$.
+
+\begin{theorem}[Universal Cyclic Arc-Partitioning Spacing Lower Bound]\label{thm:arc_spacing}
+Let $r \ge 0$, and let $a_1, \dots, a_r \in \N$ and $s_1, \dots, s_r \in \N$ represent the edge lengths of $r$ consecutive segments partitioning a cycle $C$ and the internal vertex counts of $r$ corresponding bridge detours across $G - V(C)$. If maximality of $C$ enforces $a_i \ge s_i + 1$ for every $1 \le i \le r$, then
+\begin{equation}\label{eq:arc_spacing}
+|C| = \sum_{i=1}^{r} a_i \;\ge\; r + \sum_{i=1}^{r} s_i.
+\end{equation}
+In particular, if $a_i \ge d$ uniformly for all $1 \le i \le r$, then $|C| \ge r d$.
+\end{theorem}
+\begin{proof}
+We proceed by structural induction on $r$. For $r = 0$, both sums vanish and $0 \ge 0$. For the inductive step, splitting off $(a_1, s_1)$ with $a_1 \ge s_1 + 1$ and applying the inductive hypothesis $\sum_{i=2}^r a_i \ge (r - 1) + \sum_{i=2}^r s_i$ immediately yields
+\[
+a_1 + \sum_{i=2}^{r} a_i \;\ge\; (s_1 + 1) + (r - 1) + \sum_{i=2}^{r} s_i = r + \sum_{i=1}^{r} s_i.
+\]
+Setting $s_i = d - 1$ (for $d \ge 1$) or inducting directly on $a_i \ge d$ yields $\sum_{i=1}^r a_i \ge r d$.
+\end{proof}
+
+\begin{example}[Smallest Mixed-Residual Lattice Point $(q, t) = (4, 6)$]\label{ex:mixed_box}
+By Theorem~\ref{thm:six_regime}(6), the mixed-residual box $\mathcal{R}_6$ is completely empty for $q \le 3$ because $q + 2 > 2q - 2$. Its unique minimal $(q, t)$ entry occurs at $q = 4$, $t = 6$. Choosing $\lambda = 3$ gives $\delta = \lambda + q = 7$ and target circumference bound $B_2(3, 7) = 3(7 - 3 + 2) = 18$. Here $t = 6 > q + 1 = 5$ bypasses $\mathcal{R}_3$, $\lambda = 3 \le q + 2 = 6$ bypasses $\mathcal{R}_4$, and $2q = 8 > t + 1 = 7$ bypasses $\mathcal{R}_5$: three Menger paths from a $6$-cycle $H \subset G - V(C)$ guarantee detours of internal length at least $\lceil 6/2 \rceil + 1 = 4$ (so $a_i \ge 5$, yielding only $3 \cdot 5 = 15 < 18$ by Theorem~\ref{thm:arc_spacing} alone). Bridging the $3$-vertex deficit from $15$ to $18$ requires exploiting the minimum-degree surplus $\delta = 7 > t = 6$, which forces additional neighbor attachments from $H$ onto $C$ or longer internal paths inside $G - V(C)$ via the Li--Ning path-length engine analyzed next.
+\end{example}
+
+\section{Graph-Level Kelmans Potential and the Li--Ning Path-Length Engine}\label{sec:kelmans}
+
+In their proof of Woodall's (1975) conjecture, \citet{lining2021} established a powerful strengthening of the \citet{erdos1959} path theorem: for every $2$-connected graph $G$ of order $n$, integer $k \ge 4$, and distinct vertices $x, y \in V(G)$, if at least $(n - 1)/2$ vertices in $V(G) \setminus \{x, y\}$ have degree at least $k$, then $G$ contains an $(x, y)$-path of length at least $k$. Their proof relies on iteratively applying the edge-shifting operation introduced by \citet{kelmans1981} to concentrate neighborhoods onto a dominating hub while preserving $2$-connectivity and path-lifting invariants.
+
+To formalize this induction cleanly without circularity, one requires an exact, strictly increasing integer potential function on finite graphs. We establish both the local degree identity and the global graph-level potential theorem.
+
+\begin{definition}[Graph-Level Kelmans Transformation]\label{def:kelmans}
+Let $G = (V, E)$ be a finite simple graph and let $u, v \in V$ be distinct vertices. Let
+\begin{equation}\label{eq:kelmans_AB}
+A \coloneqq N_G(u) \setminus \bigl(N_G(v) \cup \{v\}\bigr), \qquad B \coloneqq N_G(v) \setminus \bigl(N_G(u) \cup \{u\}\bigr)
+\end{equation}
+be the sets of private neighbors of $u$ and $v$, respectively. The \emph{Kelmans shift} $G' = G[u \to v]$ is the simple graph on the same vertex set $V$ obtained from $G$ by deleting every edge $uw$ ($w \in A$) and inserting the edge $vw$ ($w \in A$), leaving all other edges (including $uv$, if present) unchanged.
+\end{definition}
+
+\begin{theorem}[Exact Degree-Sum Invariance and Quadratic Kelmans Potential]\label{thm:kelmans_graph}
+Let $G = (V, E)$ be a finite simple graph, let $u, v \in V$ be distinct vertices, let $G' = G[u \to v]$, and let $A, B$ be as in~\eqref{eq:kelmans_AB}. Define the quadratic degree potential $\tau(G) \coloneqq \sum_{w \in V} d_G(w)^2$ (the first Zagreb index). Then:
+\begin{enumerate}[nosep,label=(\arabic*)]
+\item \emph{Pointwise external degree invariance:} For every $w \in V \setminus \{u, v\}$, $d_{G'}(w) = d_G(w)$.
+\item \emph{Exact degree transfer at $u$ and $v$:} Setting $c = |N_G(u) \cap N_G(v)| + \mathbf{1}_{uv \in E}$, we have $d_G(u) = c + |A|$, $d_G(v) = c + |B|$, $d_{G'}(u) = c$, and $d_{G'}(v) = c + |B| + |A|$.
+\item \emph{Global edge-count conservation:} $\sum_{w \in V} d_{G'}(w) = \sum_{w \in V} d_G(w)$.
+\item \emph{Exact quadratic potential jump:}
+\begin{equation}\label{eq:kelmans_jump}
+\tau(G') - \tau(G) \;=\; \sum_{w \in V} d_{G'}(w)^2 - \sum_{w \in V} d_G(w)^2 \;=\; 2\,|A|\,|B|.
+\end{equation}
+In particular, whenever $u$ and $v$ have incomparable neighborhoods ($|A| \ge 1$ and $|B| \ge 1$), $\tau(G') > \tau(G)$ strictly, guaranteeing finite termination of any sequence of nontrivial Kelmans shifts on a fixed vertex set $V$ (since $\tau(H) \le n(n-1)^2$ for every simple graph $H$ on $n$ vertices).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For any vertex $w \notin \{u, v\}$, if $w \in A$ then $w$ loses adjacency to $u$ and gains adjacency to $v$ (replacing $u$ by $v$ bijectively in $N(w)$), whereas if $w \notin A$ then $N_{G'}(w) = N_G(w)$; in either case $d_{G'}(w) = d_G(w)$, proving~(1). For $u$ and $v$, note that $N_G(u)$ decomposes disjointly into $A$ and $C_u \coloneqq N_G(u) \cap (N_G(v) \cup \{v\})$, while $N_G(v)$ decomposes disjointly into $B$ and $C_v \coloneqq N_G(v) \cap (N_G(u) \cup \{u\})$, with $|C_u| = |C_v| = c$. Under $G \mapsto G[u \to v]$, $N_{G'}(u) = C_u$ (cardinality $c$) and $N_{G'}(v) = N_G(v) \sqcup A$ (cardinality $c + |B| + |A|$), proving~(2).
+
+Because every $w \notin \{u, v\}$ has unchanged degree, the total degree sum changes by
+\[
+\bigl(d_{G'}(u) + d_{G'}(v)\bigr) - \bigl(d_G(u) + d_G(v)\bigr) = \bigl(c + (c + |B| + |A|)\bigr) - \bigl((c + |A|) + (c + |B|)\bigr) = 0,
+\]
+proving~(3). Similarly, the quadratic potential changes solely at $\{u, v\}$:
+\begin{align*}
+\tau(G') - \tau(G)
+  &= \bigl(c^2 + (c + |B| + |A|)^2\bigr) - \bigl((c + |A|)^2 + (c + |B|)^2\bigr) \\
+  &= \bigl(2c^2 + |A|^2 + |B|^2 + 2c|A| + 2c|B| + 2|A||B|\bigr) \\
+  &\quad - \bigl(2c^2 + |A|^2 + |B|^2 + 2c|A| + 2c|B|\bigr) \;=\; 2\,|A|\,|B|,
+\end{align*}
+proving~\eqref{eq:kelmans_jump}. Because every nontrivial shift has $|A| \ge 1$ and $|B| \ge 1$, $\tau$ increases by at least $2$ per step while remaining bounded above by $n(n-1)^2$, guaranteeing termination in at most $\frac12 n(n-1)^2$ steps.
+\end{proof}
+
+\begin{example}[Concrete $6$-Vertex Kelmans Shift and Explicit Path Lifting]\label{ex:kelmans_fin6}
+Consider the $6$-vertex graph $G$ on $\{0, 1, 2, 3, 4, 5\}$ with edge set $\{01, 02, 03, 12, 14, 15, 23, 24, 35, 45\}$, illustrated in Figure~\ref{fig:sharpness}(c). Its degree vector is $(3, 4, 4, 3, 3, 3)$, giving $\sum d_G(v) = 20$ and $\tau(G) = 3^2 + 4^2 + 4^2 + 3^2 + 3^2 + 3^2 = 68$. For the pair $(u, v) = (0, 1)$, we compute $N_G(0) = \{1, 2, 3\}$ and $N_G(1) = \{0, 2, 4, 5\}$, so $A = \{3\}$ ($|A| = 1$), $B = \{4, 5\}$ ($|B| = 2$), and $c = 2$. Applying $G \mapsto G' = G[0 \to 1]$ replaces edge $03$ by $13$, yielding degree vector $(2, 5, 4, 3, 3, 3)$: external degrees at $\{2, 3, 4, 5\}$ are untouched, $\sum d_{G'}(v) = 20$ is conserved, and
+\[
+\tau(G') = 2^2 + 5^2 + 4^2 + 3^2 + 3^2 + 3^2 = 72 = 68 + 2 \cdot 1 \cdot 2 = \tau(G) + 2|A||B|.
+\]
+Moreover, the length-$5$ Hamiltonian $(4, 5)$-path $P' = (4, 2, 0, 1, 3, 5)$ in $G'$---which traverses the newly created edge $13$---lifts back to a length-$5$ Hamiltonian $(4, 5)$-path $P = (4, 2, 1, 0, 3, 5)$ in $G$ by swapping the adjacent hub segment $(0, 1) \mapsto (1, 0)$ (since $2 \in N_G(0) \cap N_G(1)$ and $03 \in E(G)$), illustrating the exact path-preservation mechanism of \citet{lining2021}.
+\end{example}
+
+\section{Parametric Extremal Join Families and Four-Axis Sharpness Atlas}\label{sec:sharpness}
+
+Sufficient bounds in extremal graph theory acquire their full mathematical meaning only alongside sharp extremal constructions demonstrating that no hypothesis can be weakened without falsifying the conclusion. We establish exact sharpness across all four hypothesis axes of \citet{nikoghosyan2009} Theorems~1--2 and \citet{lining2021} Theorem~1.1, summarized visually in Figure~\ref{fig:sharpness}.
+
+\begin{definition}[Parametric Nikoghosyan Join Family]\label{def:join_family}
+For integers $\lambda \ge 2$ and $a \ge 1$, let $H(\lambda, a) \coloneqq K_\lambda \vee (\lambda + 1)K_a$ be the join of a complete hub clique $K_\lambda$ (vertex set $U$, $|U| = \lambda$) with $\lambda + 1$ pairwise vertex-disjoint cliques $Q_0, \dots, Q_\lambda$ each isomorphic to $K_a$.
+\end{definition}
+
+\begin{theorem}[Exact Extremality of $H(\lambda, a) = K_\lambda \vee (\lambda + 1)K_a$]\label{thm:join_family}
+For every $\lambda \ge 2$ and $a \ge 1$, the graph $G = H(\lambda, a)$ has order $n = \lambda + (\lambda + 1)a$ and satisfies:
+\begin{enumerate}[nosep,label=(\arabic*)]
+\item \emph{Connectivity and exact degrees:} $G$ is connected (in fact $\lambda$-vertex-connected), every hub vertex $u \in U$ has degree $n - 1$, every clique vertex $w \in Q_p$ has degree $\lambda + a - 1$, and $\delta(G) = \lambda + a - 1$.
+\item \emph{Exact circumference attainment and uncovered residual clique:} Every simple cycle $C$ in $G$ visits at most $\lambda$ of the $\lambda + 1$ cliques $Q_0, \dots, Q_\lambda$, leaves at least one entire clique $Q_p$ disjoint from $V(C)$, and satisfies
+\begin{equation}\label{eq:join_circ}
+|C| \;\le\; \lambda(a + 1) \;=\; \lambda\bigl(\delta(G) - \lambda + 2\bigr) \;=\; B_2\bigl(\lambda, \delta(G)\bigr),
+\end{equation}
+with equality attained by alternating through $U$ and $\lambda$ of the cliques $Q_0, \dots, Q_{\lambda - 1}$.
+\item \emph{Exact unit-slack degree sharpness at $a = \lambda$:} When $a = \lambda$, we have $n = \lambda(\lambda + 2)$, $\delta(G) = 2\lambda - 1$, and
+\begin{equation}\label{eq:join_slack}
+n + 2 \;=\; (\delta(G) - \lambda + 2)(\lambda + 1) + 1 \;=\; B_1\bigl(\lambda, \delta(G)\bigr) + 1,
+\end{equation}
+violating Nikoghosyan's degree condition~\eqref{eq:niko_thm1} by exact integer slack $1$ while leaving an uncovered $K_\lambda$ component ($\bar{c}(G - V(C)) = \lambda > \lambda - 1$).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Because every vertex of $G$ is adjacent to every hub vertex in $U$ (and $U$ is a clique), $G$ is connected; hub vertices have degree $n - 1$ and each vertex in $Q_p$ has $\lambda$ hub neighbors plus $a - 1$ internal clique neighbors, giving $\delta(G) = \lambda + a - 1$ since $(\lambda + 1)a \ge a + 1$ implies $n - 1 \ge \lambda + a - 1$, proving~(1).
+
+Let $C$ be any simple cycle in $G$. Every maximal contiguous run of vertices of $C$ lying outside $U$ is confined to a single clique $Q_p$ (as no edges join distinct cliques $Q_p, Q_{p'}$). If $C$ visits vertices from more than one clique $Q_p$, then each distinct clique visited by $C$ must be exited into a distinct vertex of $U$ (because $C$ is simple). Since $|U| = \lambda$, $C$ can visit at most $\lambda$ distinct cliques among $Q_0, \dots, Q_\lambda$ (and if $C$ lies wholly inside one clique $Q_p$, it visits $1 < \lambda$ cliques). By the pigeonhole principle, there exists $p \in \{0, \dots, \lambda\}$ with $V(C) \cap V(Q_p) = \emptyset$. Therefore
+\[
+|V(C)| \;\le\; |V(G) \setminus V(Q_p)| \;=\; n - a \;=\; \lambda + \lambda a \;=\; \lambda(a + 1) \;=\; \lambda(\delta(G) - \lambda + 2),
+\]
+proving~\eqref{eq:join_circ}. At $a = \lambda$, $\delta(G) - \lambda + 2 = \lambda + 1$, so $B_1(\lambda, \delta(G)) = (\lambda + 1)^2 = \lambda^2 + 2\lambda + 1$, whereas $n + 2 = \lambda + (\lambda + 1)\lambda + 2 = \lambda^2 + 2\lambda + 2 = B_1(\lambda, \delta(G)) + 1$, proving~\eqref{eq:join_slack}.
+\end{proof}
+
+Complementing the infinite family $H(\lambda, a)$, three concrete extremal graphs and one infinite bipartite-join family certify sharpness along every remaining hypothesis axis.
+
+\begin{theorem}[Four-Axis Sharpness Witnesses]\label{thm:witnesses}
+Each of the following four hypotheses is sharp:
+\begin{enumerate}[nosep,label=(\arabic*)]
+\item \emph{Connectivity sharpness ($\kappa \ge 2$ in Theorems~1 and~2):} Let $G_1 = 2K_4$ be two copies of $K_4$ sharing a single cut-vertex $v_0$ ($n = 7$, Figure~\ref{fig:sharpness}(a)). Then $G_1$ is connected, $\delta(G_1) = 3 \ge \frac{7 + 2}{3} = 3$ satisfies~\eqref{eq:niko_thm1} at $\lambda = 2$, and $G_1 - v_0$ is disconnected ($\kappa(G_1) = 1 < 2$). Every cycle in $G_1$ has order at most $4 < 2\delta(G_1) = 6$, and outside any $4$-cycle the remaining $K_3$ satisfies $\bar{c}(G_1 - V(C)) = 3 > 1$.
+\item \emph{Degree-bound sharpness at $\lambda = 2$:} Let $G_2 = H(2, 2) = K_2 \vee 3K_2$ ($n = 8$, Figure~\ref{fig:sharpness}(b)). Then $G_2$ is $2$-vertex-connected (deleting any single vertex leaves a surviving universal hub vertex), $\delta(G_2) = 3 < \frac{8 + 2}{3} = \frac{10}{3}$ misses~\eqref{eq:niko_thm1} by exact integer slack $1$ ($10 = 9 + 1$), the longest cycle has exact order $6 = 2\delta(G_2)$, and the uncovered edge satisfies $\bar{c}(G_2 - V(C)) = 2 > 1$.
+\item \emph{Residual-circumference sharpness ($\bar{c} \ge \lambda - 1$ in Theorem~2):} For every $\lambda \ge 3$, the complete graph $K_{\lambda + 1}$ has $n = \lambda + 1$, $\kappa = \delta = \lambda$, Hamiltonian longest cycle $|C| = \lambda + 1$, and empty complement $\bar{c}(K_{\lambda + 1} - V(C)) = 0 < \lambda - 1$, yet strictly violates~\eqref{eq:niko_thm2} because $\lambda + 1 < 2\lambda = \lambda(\delta - \lambda + 2)$ (for instance, $K_4$ at $\lambda = 3$ has $|C| = 4 < 6$).
+\item \emph{Exact threshold sharpness of \citet{lining2021} Theorem~1.1:} For every integer $m \ge 2$, let $L_m \coloneqq K_m \vee (m + 2)K_1$ on $n = 2m + 2$ vertices (Figure~\ref{fig:sharpness}(d) for $m = 3$), with odd target length $k = 2m + 1$. Then $L_m$ is $2$-vertex-connected, every hub vertex in $K_m$ has degree $2m + 1 = k$, and every independent vertex in $(m + 2)K_1$ has degree $m < k$. For any two distinct vertices $x, y \in (m + 2)K_1$, the count of vertices in $V(L_m) \setminus \{x, y\}$ of degree at least $k$ is exactly $m = (n - 2)/2 < (n - 1)/2$ (missing the Li--Ning threshold by exact integer slack $1$), while every simple $(x, y)$-path alternates out of the independent set through at most $m$ hub vertices and therefore has length at most $2m = k - 1 < k$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~(1): Any simple cycle in $2K_4$ containing vertices from both halves would visit cut-vertex $v_0$ twice, violating simplicity; hence $V(C)$ lies within one $K_4$, capping $|C| \le 4$ (attained by the $4$-cycle in the left $K_4$) and leaving the opposite $K_3$ ($\bar{c} = 3$). Part~(2) is the $\lambda = a = 2$ specialization of Theorem~\ref{thm:join_family}, with $2$-connectivity verified directly since deleting any vertex $s$ leaves at least one hub vertex in $\{0, 1\} \setminus \{s\}$ adjacent to all remaining vertices. Part~(3) is immediate from $\lambda \ge 3 \implies \lambda + 1 < 2\lambda$.
+
+For Part~(4), deleting any vertex $z \in V(L_m)$ leaves at least $m - 1 \ge 1$ hub vertices in $K_m \setminus \{z\}$ adjacent to all surviving vertices, establishing $2$-connectivity. Each hub vertex is adjacent to all $n - 1 = 2m + 1$ other vertices, while each vertex in the independent set $I = (m + 2)K_1$ is adjacent solely to the $m$ hub vertices. Hence for distinct $x, y \in I$, the set $\{z \notin \{x, y\} : d_{L_m}(z) \ge 2m + 1\}$ is precisely $K_m$, of cardinality $m = (n - 2)/2$. On any simple $(x, y)$-path $P = (w_0, w_1, \dots, w_\ell)$ with $w_0 = x \in I$ and $w_\ell = y \in I$, no two consecutive vertices can both belong to the independent set $I$; thus the number of transitions leaving $I$ is at most $|V(P) \cap K_m| \le m$, which forces $|V(P) \cap I| \le m + 1$, hence $|V(P)| \le 2m + 1$ and path length $\ell = |V(P)| - 1 \le 2m = k - 1$.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_extremal_sharpness_atlas.pdf}
+\caption{Four-axis extremal sharpness atlas and finite-graph Kelmans witness (bold blue: longest cycle or maximal $(x, y)$-path; crimson dashed: uncovered residual subgraph or shifted edge). \emph{Panel~(a):} $2K_4$ sharing cut-vertex $v_0$ ($\kappa = 1 < 2$) satisfies $\delta = 3 \ge (7+2)/3$ yet caps $|C| = 4 < 6$ with $\bar{c} = 3$. \emph{Panel~(b):} $K_2 \vee 3K_2$ ($\kappa = 2$) misses the degree threshold by exact slack $1$ ($\delta = 3 < 10/3$) with $|C| = 6$ and $\bar{c} = 2$. \emph{Panel~(c):} Kelmans shift $G \mapsto G[0 \to 1]$ on $6$ vertices preserves $\sum d = 20$ while raising $\tau$ from $68$ to $72 = 68 + 2|A||B|$. \emph{Panel~(d):} $K_3 \vee 5K_1$ misses the \citet{lining2021} vertex count by slack $1$ ($3 < 3.5$) and caps every $(x, y)$-path at length $6 < 7$.}\label{fig:sharpness}
+\end{figure}
+
+\begin{example}[Evaluating the Li--Ning Sharpness Family at $m = 3$]\label{ex:lining_k3}
+Setting $m = 3$ in Theorem~\ref{thm:witnesses}(4) produces $L_3 = K_3 \vee 5K_1$ on $n = 8$ vertices with target length $k = 7$ (Figure~\ref{fig:sharpness}(d)). Hub vertices $\{0, 1, 2\}$ each have degree $7 = k$, while independent vertices $\{x, 4, 5, 6, y\}$ each have degree $3 < 7$. Between terminals $x$ and $y$, exactly $3$ vertices in $V \setminus \{x, y\}$ have degree at least $7$, just below $(n - 1)/2 = 3.5$. A maximal alternating $(x, y)$-path such as $(x, 0, 4, 1, 5, 2, y)$ exhausts all three hub vertices and reaches length $6 = k - 1$, proving that neither the threshold $(n - 1)/2$ nor the strict separation from $(n - 2)/2$ can be improved even by a single half-vertex.
+\end{example}
+
+\section{Multi-Layer Formal Verification, Combinatorial Correspondence, and Open Frontiers}\label{sec:verification}
+
+To ensure that every algebraic identity, quantifier scope, and extremal construction in Sections~\ref{sec:duality}--\ref{sec:sharpness} is free of hidden assumptions, vacuous hypotheses, or arithmetic slips, we verified the complete suite across four complementary layers depicted in Figure~\ref{fig:prisma_verify}: (1)~a zero-dependency constructive Lean~4.36.0 core; (2)~an isolated Mathlib4~v4.36.0 universal simple-graph formalization audited under statement--proof separation by three independent type-checking kernels; (3)~the registered $24$-module upstream discharge; and (4)~triplicate exact finite-graph backtracking solvers cross-checked over $128$ graphs and $8$ adversarial negative controls.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_prisma_review_and_five_plane_verification.pdf}
+\caption{Integrated PRISMA systematic review funnel and four-layer verification architecture \citep{page2021}. \emph{Panel~(a):} Monotonic literature and artifact screening ($94 \to 78 \to 46 \to 35$ verified primary references from $1927$ to $2026$ plus $24$ upstream formalization modules, with $16 + 32 + 11 = 59$ exclusions documented by criterion). \emph{Panel~(b):} Alignment of $13$ choice-free constructive Lean~4 proofs, $8$ universally quantified Mathlib4 theorems audited across three independent kernels, the upstream discharge, and triplicate exact finite-graph enumeration over $128$ test graphs.}\label{fig:prisma_verify}
+\end{figure}
+
+\subsection{Literal Axiom Audits and Three-Kernel Statement--Proof Separation}
+A recurring pitfall in formalization reporting is overstating axiom cleanliness (for example, claiming ``zero axioms'' when propositional extensionality or quotient soundness is present). Table~\ref{tab:formal_ledger} therefore reports the \emph{literal} axiom footprints produced by Lean~4's kernel dependency collector for all $21$ standalone theorems proved for this monograph \citep{demoura2021lean4,mathlib2020}. Every theorem in Layer~1 is strictly choice-free (\texttt{[propext, Quot.sound]} only, zero \texttt{Classical.choice}, zero \texttt{sorry}). Every theorem in Layer~2 is universally quantified over Mathlib4's canonical simple-graph, connectivity, minimum-degree, vertex-degree, induced-subgraph, cycle, path, and real-number definitions, uses at most standard classical foundations (\texttt{[propext, Classical.choice, Quot.sound]}), passes automated meta-level anti-vacuity and transitive dependency-cone checks (zero unused propositional hypotheses, zero trusted-evaluation shortcuts), and is accepted under strict statement--proof separation (\texttt{lake comparator}, \citealp{leanfro2026comparator}) by all three independent proof kernels: Lean~4.36.0's C++ kernel, \texttt{nanoda} \citep{bailey2026nanoda}, and \texttt{con-ron} \citep{breitner2026conron}.
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\caption{Complete Formal Verification Ledger for All $21$ Standalone Theorems Across Layers~1 and~2}\label{tab:formal_ledger}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.4cm}}\toprule
+Paper Result & Mathematical Scope Verified & Verification Layer & Literal Axiom Footprint & Independent Kernels \\\midrule
+Theorem~\ref{thm:duality} & Real/integer equivalence, involution $\lambda \leftrightarrow \mu$, $B_1$ symmetry, strict descent & Layer~1 (nat) \& Layer~2 ($\R$) & \texttt{[propext, Quot.sound]} / \texttt{[propext, Classical.choice, Quot.sound]} & Lean~4, \texttt{nanoda}, \texttt{con-ron} \\
+Theorem~\ref{thm:quad_dom} & Quadratic slack~\eqref{eq:quad_slack} \& disjoint-subset contradiction on any finite \texttt{SimpleGraph} & Layer~1 (nat) \& Layer~2 (\texttt{SimpleGraph}) & \texttt{[propext, Quot.sound]} / \texttt{[propext, Classical.choice, Quot.sound]} & Lean~4, \texttt{nanoda}, \texttt{con-ron} \\
+Theorem~\ref{thm:six_regime} & Exhaustive $6$-regime partition \& mixed box $q \ge 4$, $q+2 \le t \le 2q-2$ & Layer~1 \& Layer~2 (\texttt{SimpleGraph}) & \texttt{[propext, Quot.sound]} / \texttt{[propext, Classical.choice, Quot.sound]} & Lean~4, \texttt{nanoda}, \texttt{con-ron} \\
+Theorem~\ref{thm:arc_spacing} & Cyclic arc-partitioning spacing inequality \& uniform corollary & Layer~1 ($2$ theorems) & \texttt{[propext, Quot.sound]} & Lean~4 \\
+Theorem~\ref{thm:kelmans_graph} & Graph-level Kelmans shift degree invariance \& $\Delta\tau = 2|A||B|$ + $6$-vertex lift & Layer~1 ($2$ theorems) \& Layer~2 (\texttt{SimpleGraph}) & \texttt{[propext, Quot.sound]} / \texttt{[propext, Classical.choice, Quot.sound]} & Lean~4, \texttt{nanoda}, \texttt{con-ron} \\
+Theorem~\ref{thm:join_family} & Parametric $H(\lambda,a)$ connectivity, degrees, $|C| \le \lambda(\delta-\lambda+2)$, slack $1$ & Layer~1 \& Layer~2 (\texttt{SimpleGraph}) & \texttt{[propext, Quot.sound]} / \texttt{[propext, Classical.choice, Quot.sound]} & Lean~4, \texttt{nanoda}, \texttt{con-ron} \\
+Theorem~\ref{thm:witnesses}(1)--(2) & Exact sharpness of $2K_4$ ($\kappa = 1$) and $K_2 \vee 3K_2$ ($\delta = 3 < 10/3$) & Layer~1 ($2$ theorems) \& Layer~2 ($2$ theorems) & \texttt{[propext, Quot.sound]} / \texttt{[propext, Classical.choice, Quot.sound]} & Lean~4, \texttt{nanoda}, \texttt{con-ron} \\
+Theorem~\ref{thm:witnesses}(3)--(4) \& Prop.~\ref{prop:hierarchy} & $K_{\lambda+1}$ residual sharpness, $K_m \vee (m+2)K_1$ Li--Ning sharpness, classical ladder $\lambda = 1..4$ & Layer~1 ($3$ theorems) \& Layer~2 (\texttt{SimpleGraph}) & \texttt{[propext, Quot.sound]} / \texttt{[propext, Classical.choice, Quot.sound]} & Lean~4, \texttt{nanoda}, \texttt{con-ron} \\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Triplicate Exact Finite-Graph Correspondence and Negative Controls}
+To verify empirically that our formal definitions match classical graph-theoretic invariants on concrete graphs---and that every theorem's hypotheses are genuinely load-bearing rather than vacuous---three independent exact backtracking implementations (written in three separate programming languages without external libraries) evaluated a deterministic bank of $128$ test graphs spanning orders $n \in \{6, 7, 8, 9, 10\}$, plus all six parametric join graphs $H(\lambda, a)$ for $\lambda \in \{2, 3\}$, $a \in \{1, 2, 3\}$ and eight adversarial negative controls (each deliberately violating a single hypothesis). Table~\ref{tab:correspondence} summarizes the exact counts; all three independent solvers agreed identically across every instance with zero discrepancies.
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{4pt}
+\caption{Exact Finite-Graph Correspondence Bank ($128$ Graphs, $n \in [6, 10]$) and Adversarial Negative Controls}\label{tab:correspondence}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.7cm}rr>{\raggedright\arraybackslash}p{5.5cm}}\toprule
+Verification Sweep / Negative Control & Instances Tested & Violations & Exact Mathematical Observation \\\midrule
+Nikoghosyan (2009) Theorem~1 ($\cd_{\min\{\lambda,\delta-\lambda+1\}}$) & $150$ & $0$ & Every longest cycle satisfies $\bar{c}(G-V(C)) \le \min\{\lambda-1, \delta-\lambda\}$ \\
+Nikoghosyan (2009) Theorem~2 ($|C| \ge \lambda(\delta-\lambda+2)$) & $102$ & $0$ & Exact circumference lower bound holds across all $\lambda$-connected instances with $\bar{c} \ge \lambda - 1$ \\
+Woodall (1975) / Li \& Ning (2021) Theorem~1.1 & $3{,}134$ & $0$ & Every $(x,y)$ pair meeting $|\{z : d(z) \ge k\}| \ge (n-1)/2$ admits a simple $(x,y)$-path of length $\ge k$ \\
+Kelmans Shift Potential ($\tau(G') - \tau(G) = 2|A||B|$) & $121$ & $0$ & Exact degree-sum conservation and strict potential jump verified on every nontrivial shift \\
+Parametric Join Family $H(\lambda, a) = K_\lambda \vee (\lambda+1)K_a$ & $6$ & $0$ & Exact attainment $|C| = \lambda(a+1) = B_2(\lambda, \delta)$ across $\lambda \in \{2,3\}$, $a \in \{1,2,3\}$ \\
+Adversarial Negative Controls ($1$ broken hypothesis each) & $8$ & $0$ & $8/8$ boundary failures cleanly detected ($2K_4$, $K_2 \vee 3K_2$, $K_4$, $K_3 \vee 5K_1$, wrong shift sign, off-by-one dual, cut-vertex disconnect, under-threshold degree) \\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Four Open Problems Linking Cycle Domination to the 2026 Frontier}\label{sec:open}
+Positioning our verified framework alongside the $2025$--$2026$ breakthroughs of \citet{groenland2025} and \citet{ma2026dirac,ma2026intersect} highlights four sharp open problems for future mathematical and formalization research:
+\begin{enumerate}[nosep,label=\textbf{Problem~\arabic*.},leftmargin=2.2cm]
+\item \emph{Closing the small-order gap in Bondy's (1980) conjecture:} \citet{ma2026dirac} proved Bondy's $\pd_k$-cycle conjecture ($\delta(G) \ge \frac{n + k(k-1)}{k+1} \implies$ every path in $G - V(C)$ has at most $k - 1$ vertices) for all $n \ge 5k^2 + 7k$. Determining whether the explicit bound $5k^2 + 7k$ can be eliminated completely for $k \ge 4$---analogous to the all-$n$ unconditional form of Nikoghosyan's $\cd_\lambda$ Theorem~1---remains open.
+\item \emph{Resolving Jung's (1990/2001) conjecture in the moderate-degree band $\delta < 6k$:} \citet{ma2026dirac} confirmed Jung's path-residual circumference bound $|C| \ge k(\delta - k + 2)$ whenever $\delta(G) \ge 6k$, while previous work verified $k \le 6$. Does a six-regime duality decomposition analogous to Theorem~\ref{thm:six_regime} discharge the remaining moderate-degree wedge $k \le \delta < 6k$ for arbitrary $k \ge 7$?
+\item \emph{Path-dominating ($\pd_\lambda$) analog of Nikoghosyan's Theorem~2:} \citet{nikoghosyan2023,nikoghosyan2024} formulated sharp path-dominating conjectures linking $\bar{p}(G - V(C))$ (longest path order outside $C$) to $\lambda(\delta - \lambda + 2)$. Identifying the exact sharpness family where $\pd_\lambda$ diverges from $\cd_\lambda$ and discharging the resulting mixed-residual box remains open.
+\item \emph{Machine-checked formalization of linear longest-cycle intersection:} \citet{ma2026intersect} proved that any two longest cycles in a $k$-connected graph share at least $k/600$ vertices, resolving Smith's conjecture up to a constant factor. Extending our $3$-kernel verified \texttt{SimpleGraph} infrastructure (Layer~2) to formalize both the $k/600$ linear lower bound and the supersaturation auxiliary-graph lemma of \citet{groenland2025} represents a natural next frontier for formal extremal graph theory.
+\end{enumerate}
+
+\section*{Acknowledgements and Provenance Statement}
+The author thanks the maintainers of \texttt{google-deepmind/formal-papers} (in particular reviewer \texttt{elkhrt}) for reviewing and landing the upstream \texttt{CycleDomination} formalization discharge (pull request~\#38), and the developers of Lean~4, Mathlib4, \texttt{lake comparator}, \texttt{nanoda}, and \texttt{con-ron} for open verification tooling. Portions of the Lean~4 proof engineering, numerical verification harnesses, and manuscript preparation received structured AI assistance from Gemini models under the sole direction, mathematical auditing, and verification responsibility of Ashton Wilson (Ergentics, LLC), who accepts full authorship responsibility for all statements and proofs herein.
+
+\bibliographystyle{apalike}
+\bibliography{references}
+\end{document}

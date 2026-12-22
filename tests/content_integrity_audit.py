@@ -124,6 +124,12 @@ CANONICAL_PAPERS: List[Tuple[str, str, str, str]] = [
         "papers/horizon_dynamics_meta_analysis/paper/references.bib",
         "papers/horizon_dynamics_meta_analysis/arxiv/horizon-dynamics-meta-analysis-arxiv.tar.gz",
     ),
+    (
+        "Paper #19 (Cycle Domination, Kelmans Potential, and Exact Sharpness)",
+        "papers/cycle_domination_nikoghosyan/paper/cycle_domination_nikoghosyan.tex",
+        "papers/cycle_domination_nikoghosyan/paper/references.bib",
+        "papers/cycle_domination_nikoghosyan/arxiv/cycle-domination-nikoghosyan-arxiv.tar.gz",
+    ),
 ]
 
 # Rule 5 frozen-baseline waiver map (Horizon Synthesis Piece II graduated in v1.10.0: 0 waivers remaining).
@@ -948,6 +954,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
     hs2 = load_json("papers/horizon_synthesis/piece2_smallbody_crtbp/data/piece2_calibration.json")
     hs3 = load_json("papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/data/piece3_calibration.json")
     p18 = load_json("papers/horizon_dynamics_meta_analysis/data/horizon_dynamics_meta_analysis_calibration.json")
+    p19 = load_json("papers/cycle_domination_nikoghosyan/data/cycle_domination_calibration.json")
     if errors:
         return False, "; ".join(errors[:5])
 
@@ -1531,7 +1538,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p15_g4.get("degree8_groups_total") == 50
         and p15_g4.get("canonical_papers_total") == 15
         and p15_g4.get("canonical_ams_latex_papers") == 12
-        and len(CANONICAL_PAPERS) == 15
+        and len(CANONICAL_PAPERS) == 16
         and p15_g4.get("total_logged_negatives") == 95
         and p15_r1.get("pass") is True
         and p15_r1.get("guards_passed") == 12
@@ -1682,7 +1689,34 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("Paper #18 (v1.13.1) meta-analysis / Cochran Q / HS-II TAG / SplitMix64 seam failed")
     checks += 1
 
-    # 8. Lean 4.36.0 #print axioms coverage guard across all 28 Lean projects (23 core + 5 Mathlib4 companions)
+    # 7f. Paper #19 (v1.14.0) Cycle Domination, Kelmans Potential, 5-plane seam & 4-axis sharpness witnesses
+    p19_fp = p19.get("formal_planes", {})
+    p19_l1 = p19_fp.get("pure_lean4_zero_mathlib", {})
+    p19_l2 = p19_fp.get("mathlib4_palomar_3kernel", {})
+    p19_bank = p19.get("rct_correspondence_bank", {})
+    p19_w = p19.get("sharpness_witnesses", {})
+    if not (
+        p19.get("seam_p19") == "0x9281c8cc5c5ce989"
+        and p19.get("upstream_merge_commit") == "1109232f8451"
+        and p19_l1.get("theorems") == 13
+        and p19_l1.get("classical_choice_count") == 0
+        and p19_l1.get("sorry_count") == 0
+        and p19_l2.get("theorems") == 8
+        and p19_l2.get("sorry_count") == 0
+        and p19_bank.get("random_graphs") == 128
+        and p19_bank.get("thm1_instances") == 150
+        and p19_bank.get("thm2_instances") == 102
+        and p19_bank.get("woodall_lining_instances") == 3134
+        and p19_bank.get("kelmans_shifts") == 121
+        and p19_bank.get("violations") == 0
+        and p19_w.get("twoK4", {}).get("n") == 7
+        and p19_w.get("twoK4", {}).get("kappa") == 1
+        and p19_w.get("kelmans_fin6", {}).get("delta_tau") == 4
+    ):
+        errors.append("Paper #19 (v1.14.0) cycle-domination / Kelmans / 5-plane SEAM_P19 seam failed")
+    checks += 1
+
+    # 8. Lean 4.36.0 #print axioms coverage guard across all Lean projects (core + Mathlib4 companions)
     lakefiles = find_files_pruned(ROOT, "lakefile.toml")
     ax_total = 0
     for lf in lakefiles:
