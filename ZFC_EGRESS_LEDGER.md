@@ -4,8 +4,8 @@
 
 - **Formal Model:** `ZFC - Inf` Ackermann Hereditarily-Finite (`u64`) defect bitset `D <= 2^6 - 1`; a document or workspace is clean iff `D = 0` (empty set by Extensionality).
 - **Keyed SplitMix64 Ledger Seed:** `0x5a46434547524531`
-- **Deterministic Ledger Seal:** `xor=0x4b1d045dad241a08`, `fnv=0xde87271c8c6fd70b`
-- **Portfolio Sweep Totals:** `22/22` paper workspaces clean · `79` PDFs (`38` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `51` TeX/Typst sources · `927/927` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
+- **Deterministic Ledger Seal:** `xor=0x84b3ad9e9e155f82`, `fnv=0x1a1eb7a6698dfb0d`
+- **Portfolio Sweep Totals:** `23/23` paper workspaces clean · `79` PDFs (`38` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `51` TeX/Typst sources · `927/927` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
 
 ## 1. ZFC (`ZFC - Inf`) Finite-Set Defect Atoms (`E0`–`E5`)
 
@@ -35,6 +35,7 @@
 | `papers/navier_stokes_structure` | `4` (`4 / 0`) | `108/108` | `0` | `0` | `0/0` | `5` | `0x00` | **PASS** |
 | `papers/ramanujan_music_in_numbers` | `4` (`4 / 0`) | `76/76` | `0` | `0` | `3/3` | `5` | `0x00` | **PASS** |
 | `papers/realquad_x02116_deg8` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
+| `papers/spectral_graph_interlacing_tauceti` | `0` (`0 / 0`) | `0/0` | `0` | `0` | `0/0` | `0` | `0x00` | **PASS** |
 | `papers/triadic_3adic_frontier` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/triadic_open_frontiers` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/triadic_wreath_nauru` | `6` (`0 / 6`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |

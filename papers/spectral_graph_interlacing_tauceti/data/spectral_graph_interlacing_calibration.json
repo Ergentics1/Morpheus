@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0.0",
+  "paper_slug": "spectral-graph-interlacing-tauceti",
+  "author": "Ashton Wilson",
+  "affiliation": "Ergentics, LLC",
+  "seed_hex": "0x5032315f53504543",
+  "bank_a_matrices": 64,
+  "bank_a_strict_bk": 48,
+  "bank_a_strict_kg": 64,
+  "bank_a_violations": 0,
+  "bank_b_rank_one_mixtures": 32,
+  "bank_c_regular_graphs": 32,
+  "tree_walks_d3_0_to_6": [
+    1,
+    0,
+    3,
+    0,
+    15,
+    0,
+    87
+  ],
+  "tree_walks_d4_0_to_6": [
+    1,
+    0,
+    4,
+    0,
+    28,
+    0,
+    232
+  ],
+  "k4_walks_0_to_6": [
+    1,
+    0,
+    3,
+    6,
+    21,
+    60,
+    183
+  ],
+  "petersen_walks_0_to_6": [
+    1,
+    0,
+    3,
+    0,
+    15,
+    12,
+    99
+  ],
+  "mobius_kantor_walks_0_to_6": [
+    1,
+    0,
+    3,
+    0,
+    15,
+    0,
+    105
+  ],
+  "traps_caught": 8,
+  "seam_xor_hex": "0x15790d9c3efe1583",
+  "seam_fnv_hex": "0x770fb8728c02d9a0",
+  "seam_count": 129
+}
