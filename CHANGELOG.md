@@ -4,7 +4,10 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
-*(Next queued release: Paper `#21` spectral-graph localization, MSS interlacing, & universal-cover walks `v1.16.0`.)*
+### Added — Paper `#21` Part 1 Four-Plane Spectral Graph Localization, Interlacing, & Tree-Walk Core (`Ashton Wilson`, `Ergentics, LLC`, Apache-2.0)
+- **Part 1 Verification Core (`papers/spectral_graph_interlacing_tauceti/`, unifying all four merged `TauCetiProject/TauCeti` PRs `#54991`, `#59188`, `#59228`, `#59222`):**
+  - **Plane 1 (Pure Lean 4.36.0 zero-Mathlib):** `12/12` choice-free theorems (`LocalizationAndInterlacing.lean` + `UniversalCoverWalks.lean`, literally `[]`, `[propext]`, `[propext, Quot.sound]`, `0 Classical.choice`, `0 sorryAx`, `0 Lean.ofReduceBool`) covering Brauer-in-Geršgorin, strict `M_1`/`M_2` witnesses, reducible `M_red` obstruction, cycle-product scaling invariance, $2\times 2$ rank-one sum-of-squares discriminant splitting, Cauchy interlacing, rank-two obstruction, Serre dart parity, exact $T_3(0..6)$ / $T_4(0..6)$ moments, $K_4$ walk excess, and the Alon–Boppana trace bridge.
+  - **Planes 3–5 (Zero-Crate Rust Ed. 2024 + Freestanding Zero-Heap ISO C++20 `<cfenv>` + Pure Python 3.12 `-W error`):** Independent exact integer and outward-interval verifiers (`64` weakly irreducible matrices [`48` strict $B \subsetneq K$, `64` strict $K \subsetneq G$, `0` violations], `32/32` cubic rank-one mixtures real-rooted, `32/32` regular graphs Serre-OK incl. exact $K_4$/Petersen/$GP(8,3)$ closed walks, `8/8` `<cfenv>` brackets for $2\sqrt{d-1}$, `8/8` adversarial traps; `g++` ASan+UBSan = `clang++` PIE ELF64 with `0` banned symbols; `0`-bit cross-plane parity `SEAM_P21 xor=0x15790d9c3efe1583 fnv=0x770fb8728c02d9a0`). All new source files carry `Author: Ashton Wilson (Ergentics, LLC)` and the immutable `Ergentics LLC` Apache-2.0 header. Zero paper manuscripts edited; no release tag cut per Rule 11 (Part 2 Mathlib4 Palomar 3-kernel companion and Part 3 APA 7th + PRISMA monograph queued in follow-up PRs).
 
 ## [1.15.0] - 2026-12-22
 

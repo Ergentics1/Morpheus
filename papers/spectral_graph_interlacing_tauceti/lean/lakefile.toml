@@ -1,0 +1,19 @@
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Author: Ashton Wilson (Ergentics, LLC)
+# Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+# SPDX-License-Identifier: Apache-2.0
+
+name = "spectral-interlacing-lean"
+version = "0.1.0"
+defaultTargets = ["SpectralInterlacingCore", "spectral-interlacing-lean"]
+
+[leanOptions]
+warningAsError = true
+autoImplicit = false
+
+[[lean_lib]]
+name = "SpectralInterlacingCore"
+
+[[lean_exe]]
+name = "spectral-interlacing-lean"
+root = "Main"

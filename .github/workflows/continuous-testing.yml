@@ -165,6 +165,9 @@ jobs:
           echo "=== cargo test & run --release (Paper #20 Discrete-Time Forward-Flatness 128-plant LTI + 6 witnesses + 8/8 traps) ==="
           cargo test --release --manifest-path papers/discrete_time_flatness/rust/Cargo.toml
           cargo run --release --manifest-path papers/discrete_time_flatness/rust/Cargo.toml | tee /tmp/p20_rust.out
+          echo "=== cargo test & run --release (Paper #21 Spectral Graph Interlacing & Tree Walks 64/32/32 banks + 8/8 traps) ==="
+          cargo test --release --manifest-path papers/spectral_graph_interlacing_tauceti/rust/Cargo.toml
+          cargo run --release --manifest-path papers/spectral_graph_interlacing_tauceti/rust/Cargo.toml | tee /tmp/p21_rust.out
           echo "=== cargo run --release (Deg8Closure 6 core suites) ==="
           cargo run --release --manifest-path reconciliation/deg8_imprimitive_solvable_closure/rust/Cargo.toml | tee /tmp/d8_rust.out
           echo "=== cargo run --release (CI-12 Universal Lexicon 6 gates) ==="
@@ -191,7 +194,7 @@ jobs:
           cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-lean /tmp/morpheus-lean --emit-tauceti /tmp/morpheus-tauceti
           rm -rf /tmp/morpheus-lean /tmp/morpheus-tauceti
           echo "=== cargo run --release (Apache-2.0 Morpheus Proof OS: CI Lattice + ELF64 Floor + Strict HS-I/HS-III/Paper-18 Attestation + Zero-Copy Benchmark) ==="
-          cargo run --release --manifest-path lattice/Cargo.toml -- --self-test --benchmark --attest-paper papers/horizon_synthesis/piece1_propulsion_hardware --attest-paper papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn --attest-paper papers/horizon_dynamics_meta_analysis --attest-paper papers/cycle_domination_nikoghosyan --attest-paper papers/discrete_time_flatness --audit-elf lattice/target/release/morpheus-ci-lattice --audit-elf morpheus/target/release/morpheus-lang | tee /tmp/lattice_rust.out
+          cargo run --release --manifest-path lattice/Cargo.toml -- --self-test --benchmark --attest-paper papers/horizon_synthesis/piece1_propulsion_hardware --attest-paper papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn --attest-paper papers/horizon_dynamics_meta_analysis --attest-paper papers/cycle_domination_nikoghosyan --attest-paper papers/discrete_time_flatness --attest-paper papers/spectral_graph_interlacing_tauceti --audit-elf lattice/target/release/morpheus-ci-lattice --audit-elf morpheus/target/release/morpheus-lang | tee /tmp/lattice_rust.out
 
       - name: Build, test, zero-heap + ELF64 PIE/NX/Full-RELRO audit, live ASan+UBSan & cross-plane seam verify C++20 (g++ & clang++)
         run: |
@@ -246,6 +249,7 @@ jobs:
             "p18:papers/horizon_dynamics_meta_analysis/cpp/fenv_oracle.cpp" \
             "p19:papers/cycle_domination_nikoghosyan/cpp/cycle_dom_oracle.cpp" \
             "p20:papers/discrete_time_flatness/cpp/flatness_oracle.cpp" \
+            "p21:papers/spectral_graph_interlacing_tauceti/cpp/spectral_interlacing_oracle.cpp" \
             "d8:reconciliation/deg8_imprimitive_solvable_closure/cpp/fenv_oracle.cpp" \
             "corr:tests/correspondence_cpp/correspondence_fenv.cpp" \
             "safety:tests/safety_cpp/safety_oracle.cpp" \
@@ -403,6 +407,24 @@ jobs:
           )
           print(f"  [PASS] Paper #20 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) seam exact: SEAM_P20={p20_rs}")
 
+          p21_obj = json.loads(pathlib.Path("papers/spectral_graph_interlacing_tauceti/data/spectral_graph_interlacing_calibration.json").read_text(encoding="utf-8"))
+          p21_json = (p21_obj["seam_xor_hex"].lower(), p21_obj["seam_fnv_hex"].lower())
+          p21_py_out = subprocess.check_output(
+              ["python3", "-W", "error", "papers/spectral_graph_interlacing_tauceti/code/spectral_interlacing_verify.py", "--check-only"],
+              text=True,
+          )
+          def extract_seam_p21(txt, label):
+              m = re.search(r"SEAM_P21\s+xor=(0x[0-9a-fA-F]{16})\s+fnv=(0x[0-9a-fA-F]{16})", txt)
+              assert m, f"Missing SEAM_P21 in {label}"
+              return (m.group(1).lower(), m.group(2).lower())
+          p21_py = extract_seam_p21(p21_py_out, "p21_py")
+          p21_rs = extract_seam_p21(pathlib.Path("/tmp/p21_rust.out").read_text(encoding="utf-8"), "p21_rust")
+          p21_cpp = extract_seam_p21(pathlib.Path("/tmp/p21_gxx.out").read_text(encoding="utf-8"), "p21_gxx")
+          assert p21_json == p21_py == p21_rs == p21_cpp, (
+              f"Paper #21 seam mismatch: json={p21_json} py={p21_py} rust={p21_rs} cpp={p21_cpp}"
+          )
+          print(f"  [PASS] Paper #21 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) seam exact: SEAM_P21 xor={p21_rs[0]} fnv={p21_rs[1]}")
+
           p17_jx, p17_jf = extract_digests("/tmp/p17_java.out")
           p17_rx, p17_rf = extract_digests("/tmp/p17_rust.out")
           assert (p17_jx, p17_jf) == (p17_rx, p17_rf), f"Paper #17 Java seam mismatch: java={(p17_jx, p17_jf)} vs rust={(p17_rx, p17_rf)}"
@@ -465,7 +487,7 @@ jobs:
           PY
 
           rm -rf /tmp/ergentics-cxx-gxx /tmp/ergentics-cxx-clang /tmp/ergentics-cxx-ubsan /tmp/morpheus-java-build \
-            /tmp/hs1_* /tmp/hs2_* /tmp/hs3_* /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/p16_* /tmp/p17_* /tmp/p18_* /tmp/p19_* /tmp/p20_* /tmp/d8_* \
+            /tmp/hs1_* /tmp/hs2_* /tmp/hs3_* /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/p16_* /tmp/p17_* /tmp/p18_* /tmp/p19_* /tmp/p20_* /tmp/p21_* /tmp/d8_* \
             /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_* /tmp/safe_rust.out /tmp/lattice_rust.out /tmp/safety_*
 
   lean-formal-oracles:
@@ -519,6 +541,7 @@ jobs:
             "papers/horizon_dynamics_meta_analysis/lean:horizon-meta-lean"
             "papers/cycle_domination_nikoghosyan/lean:cycle-dom-lean"
             "papers/discrete_time_flatness/lean:discrete-flat-lean"
+            "papers/spectral_graph_interlacing_tauceti/lean:spectral-interlacing-lean"
             "tests/correspondence_lean:morpheus-correspondence-lean"
             "tests/safety_lean:morpheus-safety-lean"
             "tests/palomar_bot_lean:morpheus-palomar-bot"
@@ -534,7 +557,7 @@ jobs:
                 echo "::error::Forbidden axiom detected during lake build of $dir"
                 exit 1
               fi
-              if [[ "$dir" == "papers/navier_stokes_structure/lean" || "$dir" == "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean" || "$dir" == "papers/horizon_dynamics_meta_analysis/lean" || "$dir" == "papers/cycle_domination_nikoghosyan/lean" || "$dir" == "papers/discrete_time_flatness/lean" ]] && grep -E "Classical\.choice" /tmp/lean_build.log; then
+              if [[ "$dir" == "papers/navier_stokes_structure/lean" || "$dir" == "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean" || "$dir" == "papers/horizon_dynamics_meta_analysis/lean" || "$dir" == "papers/cycle_domination_nikoghosyan/lean" || "$dir" == "papers/discrete_time_flatness/lean" || "$dir" == "papers/spectral_graph_interlacing_tauceti/lean" ]] && grep -E "Classical\.choice" /tmp/lean_build.log; then
                 echo "::error::Classical.choice detected in choice-free Lean oracle ($dir)"
                 exit 1
               fi
