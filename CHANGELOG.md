@@ -4,6 +4,11 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+### Added — Paper `#19` Part 1 Four-Plane Cycle-Domination & Extremal Graph Theory Core (`Ashton Wilson`, `Ergentics, LLC`, Apache-2.0)
+- **Part 1 Verification Core (`papers/cycle_domination_nikoghosyan/`, extending merged [`google-deepmind/formal-papers` PR `#38`](https://github.com/google-deepmind/formal-papers/pull/38), commit `1109232f8451`):**
+  - **Plane 1 (Pure Lean 4.36.0 zero-Mathlib):** `13/13` choice-free theorems (`DualityAndThresholds.lean` + `FiniteSharpnessWitnesses.lean`, literally `[propext, Quot.sound]`, `0 Classical.choice`, `0 sorryAx`, `0 Lean.ofReduceBool`) covering Nikoghosyan's duality involution $\mu = \delta - \lambda + 1$, the Theorem $2 \to$ Theorem $1$ bridge, exhaustive 6-regime mixed box, Kelmans $\Delta\tau = 2|A||B|$, parametric join extremality $H(\lambda, a)$, and finite sharpness witnesses.
+  - **Planes 3–5 (Zero-Crate Rust Ed. 2024 + Freestanding Zero-Heap ISO C++20 + Pure Python 3.12 `-W error`):** Independent exact bitmask finite-graph verifiers (`128`-graph keyed `SplitMix64` RCT bank: `150` Thm 1 + `102` Thm 2 + `3,134` Li–Ning/Woodall + `121` Kelmans + `6` join + `8/8` adversarial traps, `0` violations; `g++` ASan+UBSan = `clang++` PIE ELF64 with `0` banned symbols; `0`-bit cross-plane parity `SEAM_P19=0x9281c8cc5c5ce989`). All new source files carry `Author: Ashton Wilson (Ergentics, LLC)` and the immutable `Ergentics LLC` Apache-2.0 header. Zero paper manuscripts edited; no release tag cut per Rule 11 (Part 2 Mathlib4 Palomar 3-kernel companion and Part 3 APA 7th + PRISMA 2020 monograph queued in follow-up PRs).
+
 ## [1.13.6] - 2026-12-21
 
 ### Fixed — Paper `#18` (`hexagon:2612.04851`) Five-Point Hexagon Referee Closures, Kaula Bennu Sync, & `Ashton Wilson (Ergentics, LLC)` Authorship (`NEG-E37`)

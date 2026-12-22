@@ -1,0 +1,49 @@
+{
+  "paper": "Paper #19 — Duality, Kelmans Potential, and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph Theory",
+  "slug": "cycle-domination-nikoghosyan",
+  "author": "Ashton Wilson",
+  "affiliation": "Ergentics, LLC",
+  "upstream_pr": "https://github.com/google-deepmind/formal-papers/pull/38",
+  "upstream_merge_commit": "1109232f8451",
+  "seed_p19": "0x5031395f4e494b4f",
+  "seam_p19": "0x9281c8cc5c5ce989",
+  "planes_cross_locked": [
+    "rust_ed2024_zero_crate",
+    "cpp20_freestanding_gpp_asan_ubsan",
+    "cpp20_freestanding_clang_pie_elf64",
+    "python312_stdlib_differential"
+  ],
+  "formal_planes": {
+    "pure_lean4_zero_mathlib": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "theorems": 13,
+      "axioms": ["propext", "Quot.sound"],
+      "classical_choice_count": 0,
+      "sorry_count": 0
+    },
+    "mathlib4_palomar_3kernel": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "theorems": 8,
+      "axioms": ["propext", "Classical.choice", "Quot.sound"],
+      "sorry_count": 0,
+      "kernels": ["lean4.36.0", "nanoda_bin", "con-ron"]
+    }
+  },
+  "rct_correspondence_bank": {
+    "random_graphs": 128,
+    "order_range": [6, 10],
+    "thm1_instances": 150,
+    "thm2_instances": 102,
+    "woodall_lining_instances": 3134,
+    "kelmans_shifts": 121,
+    "join_family_verified": 6,
+    "adversarial_traps": "8/8",
+    "violations": 0
+  },
+  "sharpness_witnesses": {
+    "twoK4": {"n": 7, "kappa": 1, "delta": 3, "circumference": 4, "cbar_long": 3},
+    "pairThreeEdges": {"n": 8, "kappa": 2, "delta": 3, "circumference": 6, "cbar_long": 2},
+    "kelmans_fin6": {"n": 6, "degree_sum": 20, "tau_before": 68, "tau_after": 72, "a_card": 1, "b_card": 2, "delta_tau": 4},
+    "li_ning_k3_5k1": {"n": 8, "kappa": 3, "high_deg_count": 3, "circumference": 6, "max_xy_path": 6, "target_k": 7}
+  }
+}
