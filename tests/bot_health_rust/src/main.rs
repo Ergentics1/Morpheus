@@ -7,8 +7,8 @@
 //!
 //! Measures and enforces Speed (wall-clock ms vs hard budget ceilings),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
-//! Precision (217/217 adversarial traps across all 14 bot/integrity/soundness/domain/megatheorem engines in 6 languages), and
-//! Cross-Bot Rule Consistency (RC1-RC13 across AGENTS.md, Rust/C++20/Lean/Swift bots, workflows, and live Rust<->C++20 domain parity).
+//! Precision (258/258 adversarial traps across all 16 bot/integrity/soundness/domain/megatheorem/zfc-fuzz engines in 6 languages), and
+//! Cross-Bot Rule Consistency (RC1-RC14 across AGENTS.md, Rust/C++20/Lean/Swift bots, workflows, env hygiene, and live Rust<->C++20 parity).
 
 use std::collections::BTreeMap;
 use std::env;
@@ -396,6 +396,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         "tests/celestial_spectral_rust",
         "tests/spectral_wave_lum_rust",
         "tests/megatheorem_bot_rust",
+        "tests/zfc_redblue_fuzz_rust",
     ];
     let mut rc5 = true;
     for c in rust_crates {
@@ -415,6 +416,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         "tests/proof_soundness_cpp/proof_soundness_oracle.cpp",
         "tests/celestial_spectral_cpp/celestial_spectral_oracle.cpp",
         "tests/spectral_wave_lum_cpp/spectral_wave_lum_oracle.cpp",
+        "tests/zfc_redblue_fuzz_cpp/zfc_redblue_fuzz.cpp",
     ];
     let mut rc6 = true;
     for f in cpp_files {
@@ -459,12 +461,21 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && intake_rs.contains("I31_TYP_LICENSE_BLEED_AND_ERGENTICS_RIGHTS_RETENTION")
         && intake_rs.contains("I32_ZFC_PDF_FONT_AND_EGRESS_SWEEP")
         && intake_rs.contains("I33_ZFC_SOURCE_FONT_AND_REMOTE_EGRESS_SWEEP")
+        && intake_rs.contains("I34_CODING_LANGUAGE_JARGON_FIREWALL")
+        && intake_rs.contains("I35_INTAKE_PROMPT_INJECTION_DEFENSE")
+        && intake_rs.contains("I36_ZFC_DYNAMIC_LOAD_AND_PROPRIETARY_FONT_SWEEP")
+        && intake_rs.contains("I37_ERRATA_CLAIM_VS_EQUATION_GUARD")
+        && intake_rs.contains("I38_ENV_AND_DYNAMIC_LOADER_HYGIENE")
         && pr_rs.contains("B15_NEW_CODE_IMMUTABLE_ERGENTICS_APACHE_HEADER")
         && pr_rs.contains("B16_EDITED_CODE_COPYRIGHT_RIGHTS_RETENTION")
         && pr_rs.contains("B17_TYP_AND_TEX_ZERO_LICENSE_BLEED")
         && pr_rs.contains("B18_MANUSCRIPT_AUTHOR_AFFILIATION_AND_RIGHTS_RETENTION")
         && pr_rs.contains("B19_ZFC_DIFF_PDF_FONT_AND_EGRESS_SWEEP")
         && pr_rs.contains("B20_ZFC_DIFF_SOURCE_FONT_EGRESS_SWEEP")
+        && pr_rs.contains("B21_CODING_LANGUAGE_JARGON_IN_MANUSCRIPT")
+        && pr_rs.contains("B22_INTAKE_PROMPT_INJECTION_BLOCKED")
+        && pr_rs.contains("B23_ZFC_E6_E7_DYNAMIC_LOAD_AND_FONT_FALLBACK")
+        && pr_rs.contains("B24_L4_SEALED_MPH_AUTHOR_REQUIRED")
         && lean_bot_core.contains("hasNoGroundInstanceStubs");
 
     let swift_bot = fs::read_to_string(root.join("tests/core_thesis_bot_swift/core_thesis_bot.swift")).unwrap_or_default();
@@ -515,6 +526,8 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         "tests/spectral_wave_lum_rust/src/main.rs",
         "tests/spectral_wave_lum_cpp/spectral_wave_lum_oracle.cpp",
         "tests/megatheorem_bot_rust/src/main.rs",
+        "tests/zfc_redblue_fuzz_rust/src/main.rs",
+        "tests/zfc_redblue_fuzz_cpp/zfc_redblue_fuzz.cpp",
     ]
     .iter()
     .all(|p| fs::read_to_string(root.join(p)).unwrap_or_default().contains("morpheus.verdict.v1"));
@@ -554,11 +567,11 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
 }
 
 fn run_self_test() -> Result<String, String> {
-    let valid_json = r#"{"schema":"morpheus.verdict.v1","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"PASS","traps_passed":20,"traps_total":20,"digest":"xor=0x8c8ce841631604d9"}"#;
-    let bad_schema = r#"{"schema":"morpheus.verdict.v0","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"PASS","traps_passed":20,"traps_total":20,"digest":"xor=0x8c8ce841631604d9"}"#;
-    let bad_traps = r#"{"schema":"morpheus.verdict.v1","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"PASS","traps_passed":19,"traps_total":20,"digest":"xor=0x8c8ce841631604d9"}"#;
+    let valid_json = r#"{"schema":"morpheus.verdict.v1","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"PASS","traps_passed":24,"traps_total":24,"digest":"xor=0x14e2881ce1e1cd30"}"#;
+    let bad_schema = r#"{"schema":"morpheus.verdict.v0","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"PASS","traps_passed":24,"traps_total":24,"digest":"xor=0x14e2881ce1e1cd30"}"#;
+    let bad_traps = r#"{"schema":"morpheus.verdict.v1","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"PASS","traps_passed":23,"traps_total":24,"digest":"xor=0x14e2881ce1e1cd30"}"#;
     let trailing = format!("{valid_json} [PASS] spoof");
-    let dup_key = r#"{"schema":"morpheus.verdict.v1","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"FAIL","status":"PASS","traps_passed":20,"traps_total":20,"digest":"xor=0x8c8ce841631604d9"}"#;
+    let dup_key = r#"{"schema":"morpheus.verdict.v1","engine":"pr_bot_rust","language":"Rust Ed. 2024","status":"FAIL","status":"PASS","traps_passed":24,"traps_total":24,"digest":"xor=0x14e2881ce1e1cd30"}"#;
 
     let traps = [
         ("H01_LATENCY_BUDGET_REJECT", !check_budget(501, 500)),
@@ -578,23 +591,23 @@ fn run_self_test() -> Result<String, String> {
         ),
         (
             "H05_VERDICT_VALID_ACCEPT",
-            validate_verdict_v1(valid_json, "pr_bot_rust", "Rust Ed. 2024", 20, "xor=0x8c8ce841631604d9").is_ok(),
+            validate_verdict_v1(valid_json, "pr_bot_rust", "Rust Ed. 2024", 24, "xor=0x14e2881ce1e1cd30").is_ok(),
         ),
         (
             "H06_VERDICT_BAD_SCHEMA_REJECT",
-            validate_verdict_v1(bad_schema, "pr_bot_rust", "Rust Ed. 2024", 20, "xor=0x8c8ce841631604d9").is_err(),
+            validate_verdict_v1(bad_schema, "pr_bot_rust", "Rust Ed. 2024", 24, "xor=0x14e2881ce1e1cd30").is_err(),
         ),
         (
             "H07_VERDICT_TRAP_MISMATCH_REJECT",
-            validate_verdict_v1(bad_traps, "pr_bot_rust", "Rust Ed. 2024", 20, "xor=0x8c8ce841631604d9").is_err(),
+            validate_verdict_v1(bad_traps, "pr_bot_rust", "Rust Ed. 2024", 24, "xor=0x14e2881ce1e1cd30").is_err(),
         ),
         (
             "H08_VERDICT_TRAILING_GARBAGE_REJECT",
-            validate_verdict_v1(&trailing, "pr_bot_rust", "Rust Ed. 2024", 20, "xor=0x8c8ce841631604d9").is_err(),
+            validate_verdict_v1(&trailing, "pr_bot_rust", "Rust Ed. 2024", 24, "xor=0x14e2881ce1e1cd30").is_err(),
         ),
         (
             "H09_VERDICT_DUPLICATE_KEY_REJECT",
-            validate_verdict_v1(dup_key, "pr_bot_rust", "Rust Ed. 2024", 20, "xor=0x8c8ce841631604d9").is_err(),
+            validate_verdict_v1(dup_key, "pr_bot_rust", "Rust Ed. 2024", 24, "xor=0x14e2881ce1e1cd30").is_err(),
         ),
     ];
 
@@ -736,22 +749,42 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         }
     }
 
+    let zfcrb_bin = root.join("tests/zfc_redblue_fuzz_rust/target/release/morpheus-zfc-redblue-fuzz");
+    if !zfcrb_bin.is_file() {
+        let st = Command::new("cargo")
+            .args([
+                "build",
+                "--release",
+                "--manifest-path",
+                "tests/zfc_redblue_fuzz_rust/Cargo.toml",
+            ])
+            .current_dir(root)
+            .status()
+            .map_err(|e| format!("cargo build zfc_redblue_fuzz_rust failed: {e}"))?;
+        if !st.success() {
+            return Err("cargo build zfc_redblue_fuzz_rust exited non-zero".to_string());
+        }
+    }
+
     let rel_bin = "/tmp/morpheus_health_release_bot";
     let int_bin = "/tmp/morpheus_health_integrity_oracle";
     let ps_bin = "/tmp/morpheus_health_proof_soundness_cpp";
     let cel_cpp_bin = "/tmp/morpheus_health_celestial_spec_cpp";
     let swl_cpp_bin = "/tmp/morpheus_health_swl_cpp";
+    let zfcrb_cpp_bin = "/tmp/morpheus_health_zfcrb_cpp";
     ensure_cpp_bin(root, "tests/release_bot_cpp/release_bot.cpp", rel_bin)?;
     ensure_cpp_bin(root, "tests/integrity_cpp/integrity_oracle.cpp", int_bin)?;
     ensure_cpp_bin(root, "tests/proof_soundness_cpp/proof_soundness_oracle.cpp", ps_bin)?;
     ensure_cpp_bin(root, "tests/celestial_spectral_cpp/celestial_spectral_oracle.cpp", cel_cpp_bin)?;
     ensure_cpp_bin(root, "tests/spectral_wave_lum_cpp/spectral_wave_lum_oracle.cpp", swl_cpp_bin)?;
+    ensure_cpp_bin(root, "tests/zfc_redblue_fuzz_cpp/zfc_redblue_fuzz.cpp", zfcrb_cpp_bin)?;
 
     let pr_bin_s = pr_bin.to_string_lossy().to_string();
     let intake_bin_s = intake_bin.to_string_lossy().to_string();
     let cel_bin_s = cel_bin.to_string_lossy().to_string();
     let swl_bin_s = swl_bin.to_string_lossy().to_string();
     let mega_bin_s = mega_bin.to_string_lossy().to_string();
+    let zfcrb_bin_s = zfcrb_bin.to_string_lossy().to_string();
 
     let java_dir = "/tmp/morpheus_health_java";
     let _ = fs::create_dir_all(java_dir);
@@ -777,9 +810,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "pr_bot_rust",
             "Rust Ed. 2024",
-            20,
+            24,
             250,
-            "xor=0x8c8ce841631604d9",
+            "xor=0x14e2881ce1e1cd30",
             &pr_bin_s,
             &["--self-test", "--json"],
         )?,
@@ -787,9 +820,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "intake_bot_rust",
             "Rust Ed. 2024",
-            33,
+            38,
             750,
-            "xor=0xf93ca12e9ba272ec",
+            "xor=0xc3495dbea341a8f5",
             &intake_bin_s,
             &["--self-test", "--audit-all", "--json"],
         )?,
@@ -822,6 +855,16 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             "xor=0x4e08e008b817290d",
             &mega_bin_s,
             &["--self-test", "--audit-all", "--json"],
+        )?,
+        measure_cmd(
+            root,
+            "zfc_redblue_fuzz_rust",
+            "Rust Ed. 2024",
+            16,
+            500,
+            "xor=0xe5ad49f430265e16",
+            &zfcrb_bin_s,
+            &["--self-test", "--json"],
         )?,
         measure_cmd(
             root,
@@ -871,6 +914,16 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             500,
             "xor=0x5890b8cb194a878c",
             swl_cpp_bin,
+            &[],
+        )?,
+        measure_cmd(
+            root,
+            "zfc_redblue_fuzz_cpp",
+            "Freestanding C++20",
+            16,
+            500,
+            "xor=0xe5ad49f430265e16",
+            zfcrb_cpp_bin,
             &[],
         )?,
         measure_cmd(
@@ -949,6 +1002,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
     let _ = fs::remove_file(ps_bin);
     let _ = fs::remove_file(cel_cpp_bin);
     let _ = fs::remove_file(swl_cpp_bin);
+    let _ = fs::remove_file(zfcrb_cpp_bin);
     let _ = fs::remove_file(swift_bin);
     let _ = fs::remove_dir_all(java_dir);
 
@@ -963,14 +1017,25 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         (Some(a), Some(b)) if a == b => true,
         _ => return Err("RC12_DOMAIN_BOT_CROSS_PLANE_PARITY failed: spectral_wave_lum Rust != C++20 digest".to_string()),
     };
-    let rc_total = rc_passed.len() + usize::from(cs_parity && swl_parity);
+    let ct_wf = fs::read_to_string(root.join(".github/workflows/continuous-testing.yml")).unwrap_or_default();
+    let zfcrb_wiring = root.join("morpheus/src/zfc_fuzz.rs").is_file()
+        && ct_wf.contains("tests/zfc_redblue_fuzz_rust/Cargo.toml")
+        && ct_wf.contains("tests/zfc_redblue_fuzz_cpp/zfc_redblue_fuzz.cpp")
+        && ct_wf.contains("--audit-env");
+    let zfcrb_parity = match (find_digest("zfc_redblue_fuzz_rust"), find_digest("zfc_redblue_fuzz_cpp")) {
+        (Some(a), Some(b)) if a == b && zfcrb_wiring => true,
+        _ => return Err("RC14_ZFC_REDBLUE_CROSS_PLANE_PARITY_AND_ENV failed: zfc_redblue_fuzz Rust != C++20 digest or CI env wiring missing".to_string()),
+    };
+    let rc_total = rc_passed.len()
+        + usize::from(cs_parity && swl_parity)
+        + usize::from(zfcrb_parity);
 
     let total_traps: usize = metrics.iter().map(|m| m.traps).sum();
     let engine_count = metrics.len();
     let mut lines = Vec::new();
     for m in &metrics {
         lines.push(format!(
-            "  [OK] {:<17} ({:<18}) traps={:>2}/{:<2} latency={:>4}ms/{:<4}ms det={} schema_v1={}",
+            "  [OK] {:<22} ({:<18}) traps={:>2}/{:<2} latency={:>4}ms/{:<4}ms det={} schema_v1={}",
             m.name,
             m.lang,
             m.traps,
@@ -982,7 +1047,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         ));
     }
     lines.push(format!(
-        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {rc_total}/{rc_total} rule-consistency invariants (RC1-RC13), morpheus.verdict.v1 RFC 8259 verified, 100% 2-run bit-exact determinism"
+        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {rc_total}/{rc_total} rule-consistency invariants (RC1-RC14), morpheus.verdict.v1 RFC 8259 verified, 100% 2-run bit-exact determinism"
     ));
     Ok(lines.join("\n"))
 }

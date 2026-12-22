@@ -1,0 +1,13 @@
+[package]
+name = "morpheus-zfc-redblue-fuzz"
+version = "0.1.0"
+edition = "2024"
+authors = ["Ashton Wilson"]
+license = "Apache-2.0"
+description = "Fast zero-crate ZFC-Inf Red/Blue pure-math dual fuzzer cross-locked with Freestanding C++20"
+
+[lints.rust]
+unsafe_code = "forbid"
+deprecated = "forbid"
+deprecated_in_future = "forbid"
+non_ascii_idents = "forbid"
