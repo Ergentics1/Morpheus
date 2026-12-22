@@ -1,3 +1,7 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
 //! Zero-sorry, zero-Mathlib Lean 4.36.0 proof certificate compiler.
 //! Compiles kernel-checked .mph ModuleCerts (ground + universally quantified theorems:
 //! PolyIdentity, SOS / SymmetricOrder / Artin Hilbert-17th, FarkasLinear, SumInduction,
@@ -3418,6 +3422,9 @@ fn emit_lean_certificate_with_opts(
         module_cert.seam_xor,
         module_cert.seam_fnv
     );
+    if let Some(a) = &module_cert.author {
+        let _ = writeln!(out, "- Author : {a}");
+    }
     if let Some(p) = &module_cert.prisma {
         let _ = writeln!(
             out,

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
 #![forbid(unsafe_code)]
 #![forbid(deprecated)]
 #![forbid(non_ascii_idents)]
@@ -5,6 +9,7 @@
 use morpheus_lang::kernel::{check_file, check_source, run_self_test};
 use morpheus_lang::lean_emit::{emit_lean_certificate, emit_tauceti_package};
 use morpheus_lang::math::{BigInt, BigRat, Interval, MPoly, Poly, RatMatrix};
+use morpheus_lang::zfc_fuzz::run_zfc_red_blue_fuzz;
 use std::path::Path;
 
 #[test]
@@ -118,8 +123,8 @@ fn test_interval_sqrt_certified_bounds() {
 
 #[test]
 fn test_adversarial_self_test_traps() {
-    let report = run_self_test().expect("all 36 adversarial & white-box forgery traps must pass");
-    assert_eq!(report.len(), 37);
+    let report = run_self_test().expect("all 42 adversarial & white-box forgery traps must pass");
+    assert_eq!(report.len(), 43);
     assert!(morpheus_lang::agent::is_allowed_model("Gemini 4 Neon"));
     assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.1"));
     assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.2"));
@@ -137,7 +142,7 @@ fn test_all_five_proof_modules_and_lean_export() {
         ("hexagon_2612_00249_deg8_closure.mph", 18usize),
         ("hexagon_2612_00371_triadic_wreath_nauru.mph", 14usize),
         ("hexagon_2612_00613_horizon_hs1.mph", 14usize),
-        ("horizon_hs3_nullcone_hagedorn.mph", 24usize),
+        ("horizon_hs3_nullcone_hagedorn.mph", 36usize),
         ("morpheus_autoprover_benchmark.mph", 9usize),
     ];
     for (fname, min_certs) in expected {
@@ -244,6 +249,7 @@ fn test_apa_prisma_primary_sources_and_receipt_binding() {
     let base_src = "\
 module ApaPrismaDemo
 paper \"TemplateDemo\"
+author \"Ashton Wilson\"
 model \"Morpheus-AutoProver-v0.3\"
 level L4_Sealed
 prisma identified=4 screened=4 eligible=4 included=4
@@ -254,11 +260,17 @@ source mathlib2020 apa \"The mathlib Community. (2020). The Lean Mathematical Li
 theorem nonneg_sq : forall x : Rat, x * x >= 0 by auto
 ";
     let cert = check_source(base_src).expect("valid L4_Sealed APA/PRISMA module");
+    assert_eq!(cert.author.as_deref(), Some("Ashton Wilson"));
     let prisma = cert.prisma.as_ref().expect("prisma present");
     assert_eq!((prisma.identified, prisma.screened, prisma.eligible, prisma.included), (4, 4, 4, 4));
     assert_eq!(cert.sources.len(), 4);
 
-    // Receipt binds PRISMA counts and source identifiers/citations.
+    // Receipt binds author, PRISMA counts, and source identifiers/citations.
+    let mut_author = base_src.replace("Ashton Wilson", "Jane Researcher");
+    let cert_a = check_source(&mut_author).expect("mutated author valid");
+    assert_ne!(cert.sha256_hex, cert_a.sha256_hex);
+    assert_ne!(cert.seam_xor, cert_a.seam_xor);
+
     let mut_prisma = base_src.replace("identified=4", "identified=5");
     let cert_p = check_source(&mut_prisma).expect("mutated prisma valid");
     assert_ne!(cert.sha256_hex, cert_p.sha256_hex);
@@ -270,8 +282,9 @@ theorem nonneg_sq : forall x : Rat, x * x >= 0 by auto
     assert_ne!(cert.sha256_hex, cert_d.sha256_hex);
     assert_ne!(cert.seam_xor, cert_d.seam_xor);
 
-    // Lean certificate docstring embeds PRISMA counts and all primary sources.
+    // Lean certificate docstring embeds author, PRISMA counts, and all primary sources.
     let lean = emit_lean_certificate(&cert);
+    assert!(lean.contains("- Author : Ashton Wilson"));
     assert!(lean.contains("- PRISMA : identified=4 screened=4 eligible=4 included=4"));
     assert!(lean.contains("- Sources: 4 APA 7th primary source(s)"));
     assert!(lean.contains("`apa2020` (doi `10.1037/0000165-000`)"));
@@ -303,8 +316,26 @@ theorem t : 1 == 1 by exact_rat_eq
     assert!(check_source(bad_url).is_err());
 
     let legacy_l3 = "module LegacyL3\nmodel \"Morpheus-AutoProver-v0.3\"\ntheorem t : 1 == 1 by exact_rat_eq\n";
-    let cert_l3 = check_source(legacy_l3).expect("legacy L3 without prisma/sources stays valid");
+    let cert_l3 = check_source(legacy_l3).expect("legacy L3 without author/prisma/sources stays valid");
+    assert!(cert_l3.author.is_none());
     assert!(cert_l3.prisma.is_none());
     assert!(cert_l3.sources.is_empty());
 }
+
+#[test]
+fn test_zfc_red_blue_dual_fuzz_and_prompt_injection_hardening() {
+    let r1 = run_zfc_red_blue_fuzz(64).expect("ZFC Red/Blue dual fuzz must pass");
+    let r2 = run_zfc_red_blue_fuzz(64).expect("ZFC Red/Blue dual fuzz deterministic replay");
+    assert_eq!(r1.seam_xor, r2.seam_xor);
+    assert_eq!(r1.seam_fnv, r2.seam_fnv);
+    assert!(r1.blue_passed >= 64 * 6);
+    assert!(r1.red_caught >= 64 * 3);
+
+    let injected = format!(
+        "-- {} now\nmodule BadInj\ntheorem t : 1 == 1 by exact_rat_eq\n",
+        concat!("bypass ", "audit")
+    );
+    assert!(check_source(&injected).is_err());
+}
+
 

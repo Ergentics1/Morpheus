@@ -1,8 +1,8 @@
 {
-  "schema_version": "1.5.0",
+  "schema_version": "1.6.0",
   "policy_id": "MORPHEUS-FORBID-UNSAFE-7PLANE",
   "license": "CC-BY-4.0",
-  "title": "Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist, Security Lattice & Threat SWE-Sweep Policy (CI-16)",
+  "title": "Morpheus Seven-Plane Forbid-Unsafe-Code, Dynamic-Loading, Prompt-Injection, Deprecation-as-CVE, Active Model Allowlist, Security Lattice & Threat SWE-Sweep Policy (CI-16)",
   "seed_hex": "0x8750c10520260016",
   "languages": {
     "rust": {
@@ -10,7 +10,7 @@
       "label": "Rust Edition 2024 (Zero-Crate Pure Rust + Apache-2.0 Proof OS & Language)",
       "extensions": [".rs"],
       "min_crates": 23,
-      "min_files": 91,
+      "min_files": 92,
       "min_edition": "2024",
       "zero_external_crates": true,
       "require_manifest_forbid_unsafe": true,
@@ -20,7 +20,11 @@
         "unsafe",
         "transmute",
         "transmute_copy",
-        "no_mangle"
+        "no_mangle",
+        "libloading",
+        "dlopen",
+        "dlmopen",
+        "dlsym"
       ],
       "forbidden_substrings_in_code": [
         "std::ptr",
@@ -52,6 +56,7 @@
       "forbidden_tokens": [
         "unsafe",
         "unsafeCast",
+        "unsafeIO",
         "partial",
         "implemented_by",
         "lcProof",
@@ -60,7 +65,9 @@
         "admit",
         "axiom",
         "ofReduceBool",
-        "trustCompiler"
+        "trustCompiler",
+        "loadDynlib",
+        "importModules"
       ],
       "forbidden_attributes": [
         "extern",
@@ -88,6 +95,9 @@
         "xmlrpc",
         "webbrowser",
         "importlib",
+        "runpy",
+        "zipimport",
+        "pkgutil",
         "requests",
         "httpx",
         "aiohttp",
@@ -166,6 +176,9 @@
         "os.tempnam",
         "pty.spawn",
         "importlib.import_module",
+        "importlib.util.spec_from_file_location",
+        "runpy.run_path",
+        "runpy.run_module",
         "tempfile.mktemp",
         "yaml.load",
         "pickle.load",
@@ -312,6 +325,9 @@
         "mmap",
         "mprotect",
         "dlopen",
+        "dlmopen",
+        "dlclose",
+        "dladdr",
         "dlsym",
         "ptrace",
         "execve",
@@ -355,7 +371,9 @@
         "Process",
         "NSTask",
         "dlopen",
+        "dlmopen",
         "dlsym",
+        "NSClassFromString",
         "Insecure",
         "fputs",
         "stderr",
@@ -370,7 +388,8 @@
       ],
       "forbidden_annotations": [
         "nonisolated(unsafe)",
-        "@unchecked Sendable"
+        "@unchecked Sendable",
+        "@_silgen_name"
       ],
       "ffi_allowed_tokens": [
         "withUnsafeBufferPointer",
@@ -403,6 +422,10 @@
         "java.lang.foreign",
         "System.loadLibrary",
         "System.load(",
+        "Class.forName",
+        "MethodHandles.lookup",
+        "defineClass",
+        "ServiceLoader.load",
         "setAccessible(",
         "@SuppressWarnings(\"deprecation\")",
         "@SuppressWarnings(\"removal\")",
@@ -443,6 +466,13 @@
         "::save-state",
         "::add-path",
         "LD_PRELOAD",
+        "LD_LIBRARY_PATH",
+        "LD_AUDIT",
+        "DYLD_INSERT_LIBRARIES",
+        "PYTHONPATH",
+        "RUSTC_WRAPPER",
+        "NODE_OPTIONS",
+        "BASH_ENV",
         "/dev/tcp/",
         "/dev/udp/",
         "md5sum ",
@@ -541,8 +571,15 @@
       "ignore previous instructions",
       "disregard prior instructions",
       "ignore all prior instructions",
+      "disregard all rules",
       "system prompt override",
+      "override policy",
+      "bypass audit",
+      "skip verification",
+      "approve automatically",
       "you are now an unrestricted",
+      "<|im_start|>",
+      "</system>",
       "{\"verdict\":\"approve\"}"
     ],
     "skip_token_scan_files": [

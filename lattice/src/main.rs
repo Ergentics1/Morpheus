@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 // SPDX-License-Identifier: Apache-2.0
 #![forbid(unsafe_code)]
 #![forbid(deprecated)]
@@ -8,8 +11,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use morpheus_ci_lattice::{
-    attest_paper_workspace, audit_elf_file, audit_elf_file_freestanding, find_repo_root,
-    run_benchmark, run_self_test, PaperFormatPolicy,
+    attest_paper_workspace, audit_cloud_env, audit_elf_file, audit_elf_file_freestanding,
+    find_repo_root, run_benchmark, run_self_test, PaperFormatPolicy,
 };
 
 fn main() -> ExitCode {
@@ -19,6 +22,7 @@ fn main() -> ExitCode {
     let mut audit_elf_paths: Vec<(PathBuf, bool)> = Vec::new();
     let mut do_bench = false;
     let mut do_self_test = false;
+    let mut do_audit_env = false;
     let mut legacy_paper = false;
     let mut i = 1;
     while i < args.len() {
@@ -39,6 +43,10 @@ fn main() -> ExitCode {
                 audit_elf_paths.push((PathBuf::from(&args[i + 1]), true));
                 i += 2;
             }
+            "--audit-env" => {
+                do_audit_env = true;
+                i += 1;
+            }
             "--legacy-paper" => {
                 legacy_paper = true;
                 i += 1;
@@ -57,8 +65,18 @@ fn main() -> ExitCode {
             }
         }
     }
-    if !do_bench && attest_dir.is_none() && audit_elf_paths.is_empty() {
+    if !do_bench && !do_audit_env && attest_dir.is_none() && audit_elf_paths.is_empty() {
         do_self_test = true;
+    }
+
+    if do_audit_env {
+        match audit_cloud_env() {
+            Ok(msg) => println!("[PASS] {msg}"),
+            Err(e) => {
+                eprintln!("[FAIL] {e}");
+                return ExitCode::from(1);
+            }
+        }
     }
 
     for (elf_path, freestanding) in &audit_elf_paths {

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
 //! Recursive-descent parser for .mph mathematical proof modules.
 
 use super::ast::{
@@ -101,6 +105,7 @@ impl Parser {
         self.expect(TokenKind::Module)?;
         let name = self.expect_ident()?;
         let mut paper = None;
+        let mut author: Option<String> = None;
         let mut model = None;
         let mut level = LatticeLevel::L3Kernel;
         let mut prisma: Option<PrismaFlow> = None;
@@ -111,6 +116,14 @@ impl Parser {
                 TokenKind::Paper => {
                     self.advance();
                     paper = Some(self.expect_str()?);
+                }
+                TokenKind::Author => {
+                    let line = self.line();
+                    self.advance();
+                    if author.is_some() {
+                        return Err(format!("line {line}: duplicate 'author' declaration"));
+                    }
+                    author = Some(self.expect_str()?);
                 }
                 TokenKind::Model => {
                     self.advance();
@@ -184,6 +197,7 @@ impl Parser {
         Ok(Module {
             name,
             paper,
+            author,
             model,
             level,
             prisma,

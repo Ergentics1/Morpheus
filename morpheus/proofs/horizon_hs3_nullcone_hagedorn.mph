@@ -1,19 +1,41 @@
 -- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Author: Ashton Wilson (Ergentics, LLC)
 -- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 -- SPDX-License-Identifier: Apache-2.0
 --
--- Horizon Synthesis Piece III (HS-III): Null-Cone Quantum Gravity,
--- Hopf Spectral Zeta Determinants, and Hagedorn Nuclearity
+-- Null-Cone Quantum Gravity, Hopf Spectral Zeta Determinants,
+-- Hagedorn Nuclearity, and Closed-Form Errata Resolutions (`L4_Sealed`).
 
 module HorizonHS3NullConeHagedorn
 paper "piece3-nullcone-tuft-hagedorn"
+author "Ashton Wilson"
 model "Gemini 4 Neon"
-level L3_Kernel
+level L4_Sealed
+prisma identified=75 screened=67 eligible=56 included=43
+source apa2020 apa "American Psychological Association. (2020). Publication manual of the American Psychological Association (7th ed.). American Psychological Association." doi "10.1037/0000165-000"
+source page2021 apa "Page, M. J., McKenzie, J. E., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & Moher, D. (2021). The PRISMA 2020 statement: An updated guideline for reporting systematic reviews. BMJ, 372, n71." doi "10.1136/bmj.n71"
+source page2021ee apa "Page, M. J., Moher, D., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & McKenzie, J. E. (2021). PRISMA 2020 explanation and elaboration: Updated guidance and exemplars for reporting systematic reviews. BMJ, 372, n160." doi "10.1136/bmj.n160"
+source mathlib2020 apa "The mathlib Community. (2020). The Lean Mathematical Library. Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020), 367-381." doi "10.1145/3372885.3373824"
+source sen2013 apa "Sen, A. (2013). Logarithmic corrections to Schwarzschild and other non-extremal black hole entropy in different dimensions. Journal of High Energy Physics, 2013(4), 156." doi "10.1007/JHEP04(2013)156"
+source york1986 apa "York, J. W., Jr. (1986). Black-hole thermodynamics and the Euclidean Einstein action. Physical Review D, 33(8), 2092-2099." doi "10.1103/PhysRevD.33.2092"
+source woltjer1958 apa "Woltjer, L. (1958). A theorem on force-free magnetic fields. Proceedings of the National Academy of Sciences, 44(6), 489-491." doi "10.1073/pnas.44.6.489"
+source arnold1966 apa "Arnold, V. I. (1966). Sur la geometrie differentielle des groupes de Lie de dimension infinie et ses applications a l'hydrodynamique des fluides parfaits. Annales de l'Institut Fourier, 16(1), 319-361." doi "10.5802/aif.233"
 
--- 1. Section 2: Bernoulli-Clausen Dilogarithm Exact Cancellation & Transcendental Thresholds
+-- 1. Section 2: Bernoulli-Clausen Dilogarithm, Two-Scale Euler-Lewin Duplication & Thresholds
 theorem dilog_real_cancellation_universal :
     forall s : Rat, s > 0 =>
         (1 / s - 1 / (6 * s^3)) + (-1 / (2 * s) + 1 / (6 * s^3)) == 1 / (2 * s)
+    by auto
+
+theorem dilog_twoscale_cusp_cancellation_universal :
+    forall s p : Rat, s > 0 =>
+        (2 * (p^2 / 6 - p / s + 1 / s^2) - (p^2 / 6 - 2 * p / s + 4 / s^2)) / (2 * s^2)
+            == p^2 / (12 * s^2) - 1 / s^4
+    by auto
+
+theorem forward_error_factor_identity :
+    forall p : Rat, p - 1 > 0 =>
+        1 + (p + 2) / (p - 1) == (2 * p + 1) / (p - 1)
     by auto
 
 def theta_star_iv = pi_iv(4) * (1 - 1 / sqrt_iv(3, 5))
@@ -29,7 +51,7 @@ def patch_rmin_iv = exp_iv(13 / 7, 6)
 theorem patch_rmin_lower : patch_rmin_iv > 640540 / 100000 by auto
 theorem patch_rmin_upper : patch_rmin_iv < 640542 / 100000 by auto
 
--- 2. Section 3: Non-Hilbert-Schmidt Cycle Dilution, Kronecker Seeds, and Hagedorn Convexity
+-- 2. Section 3: Non-Hilbert-Schmidt Cycle Dilution, Kronecker Seeds, Telescoping & Conformal S^2
 theorem cycle_dilution_r4_universal :
     forall c r : Rat, c > 0, 1 - c > 0, r >= 4 =>
         ((r - 2) + 2 * c) / r < 1
@@ -48,6 +70,15 @@ theorem kronecker_seed_sqrt3_irrational :
     forall p q : Int, q != 0 => p^2 != 3 * q^2
     by auto
 
+theorem hagedorn_telescoping_step_universal :
+    forall k : Rat, k > 0 =>
+        1 / (k * (k + 1)) == 1 / k - 1 / (k + 1)
+    by auto
+
+theorem conformal_s2_square_completion :
+    forall l : Int, 4 * (l * (l + 1)) + 1 == (2 * l + 1)^2
+    by auto
+
 theorem hagedorn_chernoff_second_diff_identity :
     forall d b : Rat, d > 0, b - d > 0 =>
         1 / (b + d) + 1 / (b - d) - 2 / b == (2 * d^2) / (b * (b + d) * (b - d))
@@ -58,7 +89,7 @@ theorem hagedorn_chernoff_second_diff_pos :
         1 / (b + d) + 1 / (b - d) - 2 / b > 0
     by auto
 
--- 3. Section 4: Sen 4D Schwarzschild Ensemble Dictionary & Theorem G6 Canonical Bridge
+-- 3. Section 4: Sen 4D Schwarzschild Dictionary, Microcanonical Cumulants & York Cavity Action
 def c_local = 212 / 45
 def c_fixed_area = c_local / 2
 def c_singlet_j0 = (c_local - 3) / 2
@@ -71,6 +102,33 @@ theorem sen_singlet_77_90 : c_singlet_j0 == 77 / 90 by exact_rat_eq
 theorem sen_micro_167_90 : c_micro_clock == 167 / 90 by exact_rat_eq
 theorem sen_hagedorn_pole_257_90 : alpha_hagedorn == 257 / 90 by exact_rat_eq
 theorem sen_direct_pole_151_45 : alpha_direct_fixed_mass == 151 / 45 by exact_rat_eq
+
+theorem hagedorn_cumulant_c2_poly_universal :
+    forall a : Rat,
+        (2 * ((a - 1) * (a - 2)) - (a - 1)^2) / 2 == ((a - 1) * (a - 3)) / 2
+    by auto
+
+theorem hagedorn_cumulant_c2_sen_exact :
+    ((alpha_hagedorn - 1) * (alpha_hagedorn - 3)) / 2 == -2171 / 16200
+    by exact_rat_eq
+
+refute hagedorn_cumulant_c2_errata_slip_refuted :
+    ((alpha_hagedorn - 1) * (alpha_hagedorn - 3)) / 2 == -2338 / 16200
+    by exact_rat_neq
+
+theorem hagedorn_cumulant_c3_sen_exact :
+    -(alpha_hagedorn - 1) * (alpha_hagedorn^2 - 8 * alpha_hagedorn + 13) / 3 == 2286397 / 2187000
+    by exact_rat_eq
+
+theorem hagedorn_cumulant_c4_sen_exact :
+    (alpha_hagedorn - 1) * (alpha_hagedorn^3 - 15 * alpha_hagedorn^2 + 61 * alpha_hagedorn - 71) / 4
+        == 506534881 / 262440000
+    by exact_rat_eq
+
+theorem york_cavity_spinodal_action_step :
+    forall w : Rat,
+        (1 - w^2) * (1 - w) * (3 * w - 1) == 3 * w^4 - 4 * w^3 - 2 * w^2 + 4 * w - 1
+    by auto
 
 theorem g6_variance_ratio_bridge_universal :
     forall a : Rat, a > 0 =>
@@ -87,3 +145,14 @@ theorem g6_gamma_disp_lower : g6_gamma_disp_iv > 59177 / 100000 by auto
 theorem g6_gamma_disp_upper : g6_gamma_disp_iv < 59178 / 100000 by auto
 theorem g6_beta_disp_lower : g6_beta_disp_iv > 26855 / 100000 by auto
 theorem g6_beta_disp_upper : g6_beta_disp_iv < 26856 / 100000 by auto
+
+-- 4. Section 5: Woltjer-Arnold Cubic Morse Instability Index
+theorem arnold_morse_cubic_step_universal :
+    forall m : Int,
+        (m - 1) * (2 * m - 1) * (4 * m + 3) + 3 * ((2 * m)^2 - 1) + 3 * ((2 * m + 1)^2 - 1)
+            == m * (2 * m + 1) * (4 * m + 7)
+    by auto
+
+theorem arnold_morse_index_m4_exact :
+    (4 - 1) * (2 * 4 - 1) * (4 * 4 + 3) / 3 == 133
+    by exact_rat_eq

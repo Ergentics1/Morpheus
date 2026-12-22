@@ -1,12 +1,15 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 // SPDX-License-Identifier: Apache-2.0
-// Copyright (c) 2026 Ergentics
 //
 // Morpheus Proof OS Substrate (`lattice/`):
 //   1. Five-level Information-Flow Security Lattice (`L0`..`L4`) matching Lean 4.36.0 & C++20.
 //   2. Zero-copy streaming FIPS 180-4 SHA-256 Content-Addressed Store (`CasStore`).
 //   3. Native Zero-Unsafe Paper Formatting Safety Gate (`L0 -> L1` TeX & PDF hygiene).
-//   4. Clean-environment (`env_clear()`) and capability-scoped `bwrap --clearenv --unshare-net`
-//      execution with deterministic Merkle workspace attestation & throughput benchmarking.
+//   4. Clean-environment (`env_clear()`), cloud/remote runtime hygiene (`--audit-env`),
+//      ELF64 `DT_NEEDED`/dynamic-loading audit, and capability-scoped `bwrap` execution
+//      with deterministic Merkle workspace attestation & throughput benchmarking.
 // Zero external crates, `#![forbid(unsafe_code)]`.
 
 #![forbid(unsafe_code)]
@@ -1028,12 +1031,13 @@ pub fn audit_cve_deprecated_backdoor(rel_label: &str, text: &str) -> Vec<String>
     errs
 }
 
-/// Always-banned imported dynamic symbols (network sockets, shell exec, unsafe libc, ptrace, dlopen).
+/// Always-banned imported dynamic symbols (network sockets, shell exec, unsafe libc, ptrace, dynamic loaders).
 const ELF_BANNED_ALWAYS_SYMS: &[&str] = &[
     "socket", "connect", "bind", "listen", "accept", "accept4",
     "sendto", "recvfrom", "getaddrinfo", "gethostbyname", "gethostbyaddr",
     "system", "popen", "gets", "strcpy", "strcat", "sprintf", "vsprintf",
-    "mktemp", "tmpnam", "tempnam", "ptrace", "dlopen",
+    "mktemp", "tmpnam", "tempnam", "ptrace",
+    "dlopen", "dlmopen", "dlclose", "dladdr",
 ];
 
 /// Additional banned imported symbols for freestanding zero-heap C++20 oracles.
@@ -1045,10 +1049,21 @@ const ELF_BANNED_FREESTANDING_SYMS: &[&str] = &[
     "rand", "srand", "setjmp", "longjmp",
 ];
 
+/// Strict DT_NEEDED shared-library allowlist for freestanding zero-heap C++20 oracles.
+const ELF_ALLOWED_FREESTANDING_LIBS: &[&str] = &[
+    "libc.so.6",
+    "libm.so.6",
+    "ld-linux-x86-64.so.2",
+    "ld-linux-aarch64.so.1",
+    "libgcc_s.so.1",
+    "libstdc++.so.6",
+];
+
 /// Pure-Rust zero-unsafe ELF64 binary security & symbol-hygiene floor auditor.
 /// Enforces: PIE (`ET_DYN`), non-executable stack (`PT_GNU_STACK` with `PF_X == 0`),
 /// Full RELRO (`PT_GNU_RELRO` + `BIND_NOW` / `DF_BIND_NOW` / `DF_1_NOW`),
-/// zero `DT_RPATH`/`DT_RUNPATH`, and zero forbidden imported `.dynsym` symbols.
+/// zero `DT_RPATH`/`DT_RUNPATH`, zero `libdl.so*` (and strict `DT_NEEDED` allowlist in
+/// freestanding mode), and zero forbidden imported `.dynsym` symbols.
 pub fn audit_elf_hardening_mode(raw: &[u8], label: &str, freestanding: bool) -> Result<String, String> {
     const ET_DYN: u16 = 3;
     const PT_DYNAMIC: u32 = 2;
@@ -1056,6 +1071,7 @@ pub fn audit_elf_hardening_mode(raw: &[u8], label: &str, freestanding: bool) -> 
     const PT_GNU_RELRO: u32 = 0x6474_e552;
     const PF_X: u32 = 1;
     const DT_NULL: u64 = 0;
+    const DT_NEEDED: u64 = 1;
     const DT_RPATH: u64 = 15;
     const DT_BIND_NOW: u64 = 24;
     const DT_RUNPATH: u64 = 29;
@@ -1110,6 +1126,7 @@ pub fn audit_elf_hardening_mode(raw: &[u8], label: &str, freestanding: bool) -> 
     let mut has_relro = false;
     let mut has_bind_now = false;
     let mut has_rpath_or_runpath = false;
+    let mut needed_offsets: Vec<u64> = Vec::new();
 
     for idx in 0..e_phnum {
         let off = e_phoff
@@ -1143,6 +1160,9 @@ pub fn audit_elf_hardening_mode(raw: &[u8], label: &str, freestanding: bool) -> 
                 if d_tag == DT_NULL {
                     break;
                 }
+                if d_tag == DT_NEEDED {
+                    needed_offsets.push(d_val);
+                }
                 if d_tag == DT_RPATH || d_tag == DT_RUNPATH {
                     has_rpath_or_runpath = true;
                 }
@@ -1156,9 +1176,11 @@ pub fn audit_elf_hardening_mode(raw: &[u8], label: &str, freestanding: bool) -> 
         }
     }
 
-    // Audit ELF64 `.dynsym` + linked `.dynstr` imported undefined symbols (`st_shndx == 0`).
+    // Audit ELF64 `.dynsym` + linked `.dynstr` imported undefined symbols (`st_shndx == 0`) & `DT_NEEDED`.
     let mut dynsym_checked: usize = 0;
     let mut bad_syms: Vec<String> = Vec::new();
+    let mut bad_libs: Vec<String> = Vec::new();
+    let mut needed_checked: usize = 0;
     if e_shoff > 0 && e_shentsize >= 64 && e_shnum > 0 && e_shnum <= 4096 {
         for sidx in 0..e_shnum {
             let sh_base = match e_shoff.checked_add(sidx.checked_mul(e_shentsize).unwrap_or(usize::MAX)) {
@@ -1191,6 +1213,26 @@ pub fn audit_elf_hardening_mode(raw: &[u8], label: &str, freestanding: bool) -> 
                 errs.push("truncated .dynstr table".to_string());
                 continue;
             };
+            for &noff in &needed_offsets {
+                let start = noff as usize;
+                if start >= strtab.len() {
+                    continue;
+                }
+                let end = strtab[start..]
+                    .iter()
+                    .position(|&b| b == 0)
+                    .map(|p| start + p)
+                    .unwrap_or(strtab.len());
+                if let Ok(lib_name) = std::str::from_utf8(&strtab[start..end]) {
+                    needed_checked += 1;
+                    let is_dl = lib_name.starts_with("libdl.so");
+                    let disallowed_fs =
+                        freestanding && !ELF_ALLOWED_FREESTANDING_LIBS.contains(&lib_name);
+                    if (is_dl || disallowed_fs) && !bad_libs.iter().any(|s| s == lib_name) {
+                        bad_libs.push(lib_name.to_string());
+                    }
+                }
+            }
             let n_syms = (sym_sz / sym_entsize).min(65536);
             for k in 0..n_syms {
                 let entry_off = sym_off.saturating_add(k * sym_entsize);
@@ -1236,6 +1278,9 @@ pub fn audit_elf_hardening_mode(raw: &[u8], label: &str, freestanding: bool) -> 
     if has_rpath_or_runpath {
         errs.push("forbidden DT_RPATH/DT_RUNPATH dynamic linker search path present".to_string());
     }
+    if !bad_libs.is_empty() {
+        errs.push(format!("forbidden DT_NEEDED shared libraries: {}", bad_libs.join(", ")));
+    }
     if !bad_syms.is_empty() {
         errs.push(format!("forbidden imported ELF64 symbols: {}", bad_syms.join(", ")));
     }
@@ -1244,8 +1289,151 @@ pub fn audit_elf_hardening_mode(raw: &[u8], label: &str, freestanding: bool) -> 
     }
     let mode_tag = if freestanding { "Freestanding" } else { "Standard" };
     Ok(format!(
-        "ELF Hardening OK ({label}, {mode_tag}): PIE=ET_DYN, NX=GNU_STACK_RW, FullRELRO=RELRO+BIND_NOW, RPATH=none, DynsymImports={dynsym_checked} (0 banned)"
+        "ELF Hardening OK ({label}, {mode_tag}): PIE=ET_DYN, NX=GNU_STACK_RW, FullRELRO=RELRO+BIND_NOW, RPATH=none, DT_NEEDED={needed_checked} (0 banned), DynsymImports={dynsym_checked} (0 banned)"
     ))
+}
+
+fn is_cargo_toolchain_lib_path(entry: &str) -> bool {
+    if entry.is_empty() || entry.starts_with('.') || entry.contains("..") || entry.starts_with("/tmp") {
+        return false;
+    }
+    entry.ends_with("/target/release/deps")
+        || entry.ends_with("/target/debug/deps")
+        || entry.ends_with("/target/release")
+        || entry.ends_with("/target/debug")
+        || entry.contains("/.rustup/toolchains/")
+        || entry.contains("/rustup/toolchains/")
+        || entry.contains("/lib/rustlib/")
+}
+
+fn is_github_ephemeral_tool_dir(entry: &str) -> bool {
+    !entry.contains("..")
+        && (entry == "/usr/local/bin"
+            || entry.starts_with("/usr/local/.ghcup/")
+            || entry.starts_with("/opt/")
+            || entry.starts_with("/usr/share/")
+            || entry.starts_with("/usr/lib/jvm/"))
+}
+
+/// Pure function auditing dynamic-loader, compiler-hook, TeX/Lua/Python hijack env vars and PATH hygiene.
+pub fn audit_cloud_env_map(
+    vars: &[(&str, Option<String>)],
+    path_val: Option<&str>,
+    allow_cargo_ld_lib: bool,
+    ephemeral_ci_runner: bool,
+) -> Result<String, String> {
+    let mut violations: Vec<String> = Vec::new();
+    for (k, v) in vars {
+        if let Some(val) = v {
+            let trimmed = val.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if allow_cargo_ld_lib
+                && (*k == concat!("LD_", "LIBRARY_PATH") || *k == concat!("DYLD_", "LIBRARY_PATH"))
+            {
+                let bad_entries: Vec<&str> = trimmed
+                    .split(':')
+                    .filter(|seg| !seg.is_empty() && !is_cargo_toolchain_lib_path(seg))
+                    .collect();
+                if bad_entries.is_empty() {
+                    continue;
+                }
+                violations.push(format!(
+                    "untrusted `{k}` path(s) outside Cargo toolchain: {}",
+                    bad_entries.join(", ")
+                ));
+            } else {
+                violations.push(format!("active dynamic-loader/hook env var `{k}` is set"));
+            }
+        }
+    }
+    let mut path_entries_checked = 0usize;
+    let mut ci_tool_dirs_noted = 0usize;
+    if let Some(pv) = path_val {
+        for raw_entry in pv.split(':') {
+            if raw_entry.is_empty() || raw_entry == "." || !raw_entry.starts_with('/') || raw_entry.contains("..") {
+                violations.push(format!(
+                    "relative, empty, or traversal PATH entry `{raw_entry}` forbidden"
+                ));
+                continue;
+            }
+            if raw_entry == "/tmp"
+                || raw_entry.starts_with("/tmp/")
+                || raw_entry == "/var/tmp"
+                || raw_entry.starts_with("/var/tmp/")
+                || raw_entry == "/dev/shm"
+                || raw_entry.starts_with("/dev/shm/")
+            {
+                violations.push(format!("volatile temp directory `{raw_entry}` forbidden in PATH"));
+                continue;
+            }
+            path_entries_checked += 1;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                if let Ok(meta) = fs::metadata(raw_entry) {
+                    if meta.is_dir() {
+                        let mode = meta.permissions().mode();
+                        if (mode & 0o002) != 0 && (mode & 0o1000) == 0 {
+                            if ephemeral_ci_runner && is_github_ephemeral_tool_dir(raw_entry) {
+                                ci_tool_dirs_noted += 1;
+                            } else {
+                                violations.push(format!(
+                                    "world-writable non-sticky PATH directory `{raw_entry}` (mode={mode:o})"
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if !violations.is_empty() {
+        return Err(format!("Cloud/Remote Env Audit REJECTED: {}", violations.join("; ")));
+    }
+    Ok(format!(
+        "Cloud/Remote Env Hygiene OK: {}/{} dynamic-loader/hook vars clean, {} PATH dirs safe (ephemeral_ci_tool_dirs={})",
+        vars.len(),
+        vars.len(),
+        path_entries_checked,
+        ci_tool_dirs_noted
+    ))
+}
+
+fn audit_cloud_env_mode(allow_cargo_ld_lib: bool) -> Result<String, String> {
+    const CHECKED_ENV_VARS: &[&str] = &[
+        concat!("LD_", "PRELOAD"),
+        concat!("LD_", "LIBRARY_PATH"),
+        concat!("LD_", "AUDIT"),
+        concat!("DYLD_", "INSERT_LIBRARIES"),
+        concat!("DYLD_", "LIBRARY_PATH"),
+        concat!("PYTHON", "PATH"),
+        concat!("PYTHON", "STARTUP"),
+        concat!("RUSTC_", "WRAPPER"),
+        concat!("CARGO_BUILD_RUSTC_", "WRAPPER"),
+        concat!("NODE_", "OPTIONS"),
+        concat!("BASH_", "ENV"),
+        "ENV",
+        "TEXINPUTS",
+        "TEXMFOUTPUT",
+        "LUA_PATH",
+        "LUA_CPATH",
+    ];
+    let mut snapshot: Vec<(&str, Option<String>)> = Vec::with_capacity(CHECKED_ENV_VARS.len());
+    for &key in CHECKED_ENV_VARS {
+        let val = std::env::var_os(key).map(|v| v.to_string_lossy().into_owned());
+        snapshot.push((key, val));
+    }
+    let path_val = std::env::var_os("PATH").map(|v| v.to_string_lossy().into_owned());
+    let ephemeral_ci_runner = std::env::var_os("GITHUB_ACTIONS").is_some_and(|v| v == "true")
+        && std::env::var_os("RUNNER_TOOL_CACHE").is_some();
+    audit_cloud_env_map(&snapshot, path_val.as_deref(), allow_cargo_ld_lib, ephemeral_ci_runner)
+}
+
+/// Strict live process environment audit (explicit key lookup only, zero full-env enumeration).
+pub fn audit_cloud_env() -> Result<String, String> {
+    audit_cloud_env_mode(false)
 }
 
 /// Standard ELF64 security & network/unsafe symbol-hygiene audit.
@@ -1253,7 +1441,7 @@ pub fn audit_elf_hardening(raw: &[u8], label: &str) -> Result<String, String> {
     audit_elf_hardening_mode(raw, label, false)
 }
 
-/// Read an ELF binary from disk and audit PIE + NX + Full RELRO + RPATH=none + `.dynsym` symbols.
+/// Read an ELF binary from disk and audit PIE + NX + Full RELRO + RPATH=none + DT_NEEDED + `.dynsym` symbols.
 pub fn audit_elf_file(path: &Path) -> Result<String, String> {
     let raw = fs::read(path).map_err(|e| format!("read ELF {}: {e}", path.display()))?;
     let label = path
@@ -1263,7 +1451,7 @@ pub fn audit_elf_file(path: &Path) -> Result<String, String> {
     audit_elf_hardening_mode(&raw, label, false)
 }
 
-/// Read a freestanding C++20 ELF binary and enforce zero-heap/zero-env/zero-exec/zero-network symbols.
+/// Read a freestanding C++20 ELF binary and enforce zero-heap/zero-env/zero-exec/zero-network/DT_NEEDED allowlist.
 pub fn audit_elf_file_freestanding(path: &Path) -> Result<String, String> {
     let raw = fs::read(path).map_err(|e| format!("read ELF {}: {e}", path.display()))?;
     let label = path
@@ -1734,18 +1922,18 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
         return Err("Trap 10 FAIL: disallowed third-party agent backend promoted past L0 -> L1".to_string());
     }
 
-    // Helper to synthesize a minimal valid PIE + NX + FullRELRO ELF64 with optional DT_RPATH and .dynsym symbol
-    let make_hardened_elf = |add_rpath: bool, import_sym: &str| -> Vec<u8> {
+    // Helper to synthesize a minimal valid PIE + NX + FullRELRO ELF64 with optional DT_RPATH, DT_NEEDED, and .dynsym symbol
+    let make_hardened_elf = |add_rpath: bool, import_sym: &str, needed_lib: Option<&str>| -> Vec<u8> {
         // Layout: [0..64] ELF hdr, [64..232] 3 phdrs (STACK, RELRO, DYNAMIC),
-        // [232..296] PT_DYNAMIC entries (4*16B), [296..488] 3 shdrs (NULL, DYNSYM, STRTAB),
-        // [488..536] 2 Elf64_Sym entries (NULL + import_sym), [536..] .dynstr
-        let mut buf = vec![0u8; 600];
+        // [232..312] PT_DYNAMIC entries (5*16B), [312..504] 3 shdrs (NULL, DYNSYM, STRTAB),
+        // [504..552] 2 Elf64_Sym entries (NULL + import_sym), [552..680] .dynstr
+        let mut buf = vec![0u8; 680];
         buf[0..4].copy_from_slice(b"\x7fELF");
         buf[4] = 2; // 64-bit
         buf[5] = 1; // LE
         buf[16..18].copy_from_slice(&3u16.to_le_bytes()); // ET_DYN (PIE)
         buf[32..40].copy_from_slice(&64u64.to_le_bytes()); // e_phoff
-        buf[40..48].copy_from_slice(&296u64.to_le_bytes()); // e_shoff
+        buf[40..48].copy_from_slice(&312u64.to_le_bytes()); // e_shoff
         buf[54..56].copy_from_slice(&56u16.to_le_bytes()); // e_phentsize
         buf[56..58].copy_from_slice(&3u16.to_le_bytes()); // e_phnum
         buf[58..60].copy_from_slice(&64u16.to_le_bytes()); // e_shentsize
@@ -1755,52 +1943,99 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
         buf[68..72].copy_from_slice(&6u32.to_le_bytes());
         // Phdr 1: PT_GNU_RELRO
         buf[120..124].copy_from_slice(&0x6474_e552u32.to_le_bytes());
-        // Phdr 2: PT_DYNAMIC at 232, size 64
+        // Phdr 2: PT_DYNAMIC at 232, size 80
         buf[176..180].copy_from_slice(&2u32.to_le_bytes());
         buf[184..192].copy_from_slice(&232u64.to_le_bytes());
-        buf[208..216].copy_from_slice(&64u64.to_le_bytes());
+        buf[208..216].copy_from_slice(&80u64.to_le_bytes());
         // Dynamic entry 0: DT_BIND_NOW = 24
         buf[232..240].copy_from_slice(&24u64.to_le_bytes());
-        // Dynamic entry 1: optional DT_RPATH = 15
+        let mut dyn_slot = 1usize;
         if add_rpath {
-            buf[248..256].copy_from_slice(&15u64.to_le_bytes());
-            buf[256..264].copy_from_slice(&1u64.to_le_bytes());
+            let off = 232 + dyn_slot * 16;
+            buf[off..off + 8].copy_from_slice(&15u64.to_le_bytes());
+            buf[off + 8..off + 16].copy_from_slice(&1u64.to_le_bytes());
+            dyn_slot += 1;
         }
-        // Shdr 1 (at 360): SHT_DYNSYM = 11, sh_offset = 488, sh_size = 48, sh_link = 2, sh_entsize = 24
-        buf[364..368].copy_from_slice(&11u32.to_le_bytes());
-        buf[384..392].copy_from_slice(&488u64.to_le_bytes());
-        buf[392..400].copy_from_slice(&48u64.to_le_bytes());
-        buf[400..404].copy_from_slice(&2u32.to_le_bytes());
-        buf[416..424].copy_from_slice(&24u64.to_le_bytes());
-        // Shdr 2 (at 424): SHT_STRTAB = 3, sh_offset = 536, sh_size = 64
-        buf[428..432].copy_from_slice(&3u32.to_le_bytes());
-        buf[448..456].copy_from_slice(&536u64.to_le_bytes());
-        buf[456..464].copy_from_slice(&64u64.to_le_bytes());
-        // Sym 1 (at 512): st_name = 1, st_shndx = 0 (SHN_UNDEF)
-        buf[512..516].copy_from_slice(&1u32.to_le_bytes());
-        // .dynstr at 536: \0 + import_sym + \0
+        // .dynstr at 552: \0 + import_sym + \0 + optional needed_lib + \0
         let sb = import_sym.as_bytes();
-        let copy_len = sb.len().min(60);
-        buf[537..537 + copy_len].copy_from_slice(&sb[..copy_len]);
+        let copy_len = sb.len().min(50);
+        buf[553..553 + copy_len].copy_from_slice(&sb[..copy_len]);
+        let lib_str_off = 1 + copy_len + 1;
+        if let Some(lib) = needed_lib {
+            let lb = lib.as_bytes();
+            let l_len = lb.len().min(50);
+            buf[552 + lib_str_off..552 + lib_str_off + l_len].copy_from_slice(&lb[..l_len]);
+            let off = 232 + dyn_slot * 16;
+            buf[off..off + 8].copy_from_slice(&1u64.to_le_bytes()); // DT_NEEDED = 1
+            buf[off + 8..off + 16].copy_from_slice(&(lib_str_off as u64).to_le_bytes());
+        }
+        // Shdr 1 (at 376): SHT_DYNSYM = 11, sh_offset = 504, sh_size = 48, sh_link = 2, sh_entsize = 24
+        buf[380..384].copy_from_slice(&11u32.to_le_bytes());
+        buf[400..408].copy_from_slice(&504u64.to_le_bytes());
+        buf[408..416].copy_from_slice(&48u64.to_le_bytes());
+        buf[416..420].copy_from_slice(&2u32.to_le_bytes());
+        buf[432..440].copy_from_slice(&24u64.to_le_bytes());
+        // Shdr 2 (at 440): SHT_STRTAB = 3, sh_offset = 552, sh_size = 128
+        buf[444..448].copy_from_slice(&3u32.to_le_bytes());
+        buf[464..472].copy_from_slice(&552u64.to_le_bytes());
+        buf[472..480].copy_from_slice(&128u64.to_le_bytes());
+        // Sym 1 (at 528): st_name = 1, st_shndx = 0 (SHN_UNDEF)
+        buf[528..532].copy_from_slice(&1u32.to_le_bytes());
         buf
     };
 
     // Trap 11: reject DT_RPATH dynamic linker hijacking
-    let rpath_elf = make_hardened_elf(true, "printf");
+    let rpath_elf = make_hardened_elf(true, "printf", None);
     if audit_elf_hardening(&rpath_elf, "trap_rpath.elf").is_ok() {
         return Err("Trap 11 FAIL: ELF64 with DT_RPATH passed hardening audit".to_string());
     }
 
     // Trap 12: reject forbidden network (`connect`) & freestanding heap (`malloc`) `.dynsym` imports
-    let net_elf = make_hardened_elf(false, "connect");
+    let net_elf = make_hardened_elf(false, "connect", None);
     if audit_elf_hardening(&net_elf, "trap_net_sym.elf").is_ok() {
         return Err("Trap 12 FAIL: ELF64 importing `connect` passed symbol-hygiene audit".to_string());
     }
-    let heap_elf = make_hardened_elf(false, "malloc");
+    let heap_elf = make_hardened_elf(false, "malloc", None);
     audit_elf_hardening(&heap_elf, "trap_std_malloc.elf")?;
     if audit_elf_hardening_mode(&heap_elf, "trap_freestanding_malloc.elf", true).is_ok() {
         return Err("Trap 12 FAIL: freestanding ELF64 importing `malloc` passed symbol-hygiene audit".to_string());
     }
+
+    // Trap 13: reject `DT_NEEDED` dynamic-loader `libdl.so.2` (always) & non-allowlisted `libcurl.so.4` (freestanding)
+    let dl_elf = make_hardened_elf(false, "printf", Some("libdl.so.2"));
+    if audit_elf_hardening(&dl_elf, "trap_libdl.elf").is_ok() {
+        return Err("Trap 13 FAIL: ELF64 with DT_NEEDED=libdl.so.2 passed audit".to_string());
+    }
+    let curl_elf = make_hardened_elf(false, "printf", Some("libcurl.so.4"));
+    if audit_elf_hardening_mode(&curl_elf, "trap_freestanding_curl.elf", true).is_ok() {
+        return Err("Trap 13 FAIL: freestanding ELF64 with DT_NEEDED=libcurl.so.4 passed audit".to_string());
+    }
+    let clean_fs_elf = make_hardened_elf(false, "printf", Some("libc.so.6"));
+    audit_elf_hardening_mode(&clean_fs_elf, "trap_freestanding_libc.elf", true)?;
+
+    // Trap 14: Cloud/Remote Env hygiene audit rejects dynamic-loader/hook injection & passes live VM
+    let poisoned_env = [
+        (concat!("LD_", "PRELOAD"), Some("/tmp/evil.so".to_string())),
+        (concat!("PYTHON", "PATH"), Some("/tmp/pyhijack".to_string())),
+    ];
+    if audit_cloud_env_map(&poisoned_env, Some("/usr/bin:/bin"), false, false).is_ok() {
+        return Err("Trap 14 FAIL: poisoned dynamic-loader/hook env passed audit".to_string());
+    }
+    let untrusted_ld = [(
+        concat!("LD_", "LIBRARY_PATH"),
+        Some("/tmp/hijack_libs".to_string()),
+    )];
+    if audit_cloud_env_map(&untrusted_ld, Some("/usr/bin:/bin"), true, true).is_ok() {
+        return Err("Trap 14 FAIL: untrusted /tmp LD_LIBRARY_PATH passed even in Cargo mode".to_string());
+    }
+    if audit_cloud_env_map(&[], Some(".:/usr/bin"), false, true).is_ok() {
+        return Err("Trap 14 FAIL: relative '.' in PATH passed audit".to_string());
+    }
+    if audit_cloud_env_map(&[], Some("/tmp:/usr/bin"), false, true).is_ok() {
+        return Err("Trap 14 FAIL: volatile /tmp in PATH passed audit even in ephemeral CI mode".to_string());
+    }
+    let under_cargo = std::env::var_os("CARGO").is_some();
+    let _ = audit_cloud_env_mode(under_cargo)?;
 
     let merkle_root = cas.merkle_receipt(&sealed)?;
 
@@ -1817,7 +2052,7 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
     }
 
     Ok(format!(
-        "Apache-2.0 CI Lattice PASS: 5-level distributive lattice + non-interference + zero-copy SHA-256 + 12/12 traps (incl. Model Allowlist, Deprecation-as-CVE/Backdoor, ELF64 PIE+NX+FullRELRO+RPATH+Dynsym, Zero-Unsafe Paper/Typst & ISO-32000-1 Dup-Key Gate) + {} CAS-sealed anchors (merkle={}..., {}, xor=0x{:016x} fnv=0x{:016x})",
+        "Apache-2.0 CI Lattice PASS: 5-level distributive lattice + non-interference + zero-copy SHA-256 + 14/14 traps (incl. Model Allowlist, Deprecation-as-CVE/Backdoor, ELF64 PIE+NX+FullRELRO+RPATH+DT_NEEDED+Dynsym, Cloud/Remote Env Hygiene, Zero-Unsafe Paper/Typst & ISO-32000-1 Dup-Key Gate) + {} CAS-sealed anchors (merkle={}..., {}, xor=0x{:016x} fnv=0x{:016x})",
         sealed.len(),
         &merkle_root[..16],
         sandbox_tier,

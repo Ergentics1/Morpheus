@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Author: Ashton Wilson (Ergentics, LLC)
+# Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+# SPDX-License-Identifier: Apache-2.0
 """Day-1 Zero-Unsafe APA 7th + PRISMA 2020 Paper Workspace Scaffolder for Morpheus.
 
 Generates a 17-file paper workspace under `papers/<slug>/` pre-aligned with all
@@ -8,9 +12,9 @@ PRISMA 2020 `AUDIT_INTAKE.md` (`I27`), full-document jargon & license firewall
 (`I28`–`I29`), immutable `Ergentics LLC` `Apache-2.0` SPDX headers on all
 generated code, Rust Edition 2024 `#![forbid(unsafe_code)]`, freestanding
 zero-pointer C++20, Mathlib4 `v4.36.0` (`-DwarningAsError=true`,
-`-DautoImplicit=false`, `module`), `level L4_Sealed` `.mph` carrying the four
-canonical primary sources (`apa2020`, `page2021`, `page2021ee`, `mathlib2020`),
-and SHA-256 `MANIFEST.sha256` Data Model separation.
+`-DautoImplicit=false`, `module`), `level L4_Sealed` `.mph` carrying human
+`author` + the four canonical primary sources (`apa2020`, `page2021`,
+`page2021ee`, `mathlib2020`), and SHA-256 `MANIFEST.sha256` Data Model separation.
 
 Pure Python 3.12 standard library only (zero network, zero env, `-W error`).
 """
@@ -31,6 +35,7 @@ ALLOWLIST_MODEL_RE = re.compile(r"^(?:Gemini|Morpheus)[A-Za-z0-9 ._/-]*$")
 
 APACHE_HEADER_LINES = (
     "Copyright (c) 2026 Ergentics LLC. All rights reserved.",
+    "Author: Ashton Wilson (Ergentics, LLC)",
     "Released under Apache License 2.0 as described in the file LICENSE-APACHE.",
     "SPDX-License-Identifier: Apache-2.0",
 )
@@ -223,6 +228,7 @@ def render_workspace_files(
     model: str,
     paper_id: str,
     date_str: str,
+    author: str = "Ashton Wilson",
 ) -> dict[str, str]:
     pascal = pascal_from_slug(slug)
     crate_name = f"morpheus_{slug}"
@@ -538,6 +544,7 @@ def render_workspace_files(
         f"-- Native Morpheus Proof Language (.mph) L4_Sealed starter module for {paper_id}.\n"
         f"module {pascal}Scaffold\n"
         f'paper "{paper_id}"\n'
+        f'author "{author}"\n'
         'model "Morpheus-AutoProver-v0.3"\n'
         "level L4_Sealed\n"
         f"prisma identified={len(CANONICAL_PRIMARY_SOURCES)} "
@@ -671,8 +678,8 @@ def audit_generated_workspace(dest_dir: Path, slug: str) -> list[str]:
             errs.append("AUDIT_INTAKE.md missing Governing-Equation matrix (I27)")
 
     mph_text = (dest_dir / f"proofs/{slug}.mph").read_text(encoding="utf-8")
-    if "level L4_Sealed" not in mph_text or "prisma " not in mph_text:
-        errs.append(f"proofs/{slug}.mph missing level L4_Sealed or prisma declaration")
+    if "level L4_Sealed" not in mph_text or "author \"" not in mph_text or "prisma " not in mph_text:
+        errs.append(f"proofs/{slug}.mph missing level L4_Sealed, author, or prisma declaration")
     if mph_text.lstrip().startswith("//"):
         errs.append(f"proofs/{slug}.mph must use '--' comments, not '//'")
     if not mph_text.isascii():
@@ -750,6 +757,7 @@ def run_self_test() -> int:
             model="Gemini 4 Neon",
             paper_id="Paper #19",
             date_str="2026-12-20",
+            author="Ashton Wilson",
         )
         d1 = base / "run1"
         d2 = base / "run2"
@@ -810,6 +818,7 @@ def main() -> int:
     ap.add_argument("--msc", default="11F11, 68V15", help="MSC 2020 code list")
     ap.add_argument("--model", default="Gemini 4 Neon", help="Allowlisted active model (Gemini*/Morpheus*)")
     ap.add_argument("--paper-id", default="Paper #19", help="Human-readable paper identifier")
+    ap.add_argument("--author", default="Ashton Wilson", help="Human sole author name")
     ap.add_argument("--date", default="2026-12-20", help="ISO date YYYY-MM-DD")
     ap.add_argument("--out-root", default="papers", help="Parent directory for generated workspace")
     ap.add_argument("--force", action="store_true", help="Allow writing into an existing directory")
@@ -832,6 +841,7 @@ def main() -> int:
         model=args.model,
         paper_id=args.paper_id,
         date_str=args.date,
+        author=args.author,
     )
     dx, fnv = write_workspace(dest, files, force=args.force)
     audit_errs = audit_generated_workspace(dest, args.slug)
