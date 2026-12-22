@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Morpheus Per-Paper Zenodo Preprint DOI Publisher & Validator (MIT License).
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Author: Ashton Wilson (Ergentics, LLC)
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""Morpheus Per-Paper Zenodo Preprint DOI Publisher & Validator (MIT OR Apache-2.0).
 
 Zero external dependencies (Python 3.12+ standard library only). Implements the
 Tier-2 half of Morpheus's Two-Tier DataCite/Zenodo DOI architecture (NEG-E13):
@@ -224,7 +227,10 @@ def clean_latex_to_plain(raw: str) -> str:
         (r"\\not\s*\\equiv(?![A-Za-z])", "≢"), (r"\\equiv(?![A-Za-z])", "≡"),
         (r"\\to(?![A-Za-z])", "→"), (r"\\rightarrow(?![A-Za-z])", "→"), (r"\\Rightarrow(?![A-Za-z])", "⇒"),
         (r"\\leftrightarrow(?![A-Za-z])", "↔"), (r"\\mapsto(?![A-Za-z])", "↦"),
-        (r"\\not\s*\\subset(?![A-Za-z])", "⊄"), (r"\\subset(?![A-Za-z])", "⊂"), (r"\\subseteq(?![A-Za-z])", "⊆"),
+        (r"\\not\s*\\subset(?![A-Za-z])", "⊄"), (r"\\subsetneq(?![A-Za-z])", "⊊"),
+        (r"\\subset(?![A-Za-z])", "⊂"), (r"\\subseteq(?![A-Za-z])", "⊆"),
+        (r"\\supsetneq(?![A-Za-z])", "⊋"), (r"\\supset(?![A-Za-z])", "⊃"), (r"\\supseteq(?![A-Za-z])", "⊇"),
+        (r"\\setminus(?![A-Za-z])", " ∖ "), (r"\\partial(?![A-Za-z])", "∂"), (r"\\ell(?![A-Za-z])", "ℓ"),
         (r"\\not\s*\\in(?![A-Za-z])", "∉"), (r"\\in(?![A-Za-z])", "∈"), (r"\\notin(?![A-Za-z])", "∉"),
         (r"\\forall(?![A-Za-z])", "∀"), (r"\\exists(?![A-Za-z])", "∃"),
         (r"\\not\s*\\mid(?![A-Za-z])", "∤"), (r"\\mid(?![A-Za-z])", "|"), (r"\\nmid(?![A-Za-z])", "∤"),
@@ -247,8 +253,9 @@ def clean_latex_to_plain(raw: str) -> str:
         (r"\\calS(?![A-Za-z])", "S"), (r"\\Gal(?![A-Za-z])", "Gal"),
         (r"\\Ad(?![A-Za-z])", "Ad"), (r"\\Cay(?![A-Za-z])", "Cay"), (r"\\Ram(?![A-Za-z])", "Ram"),
         (r"\\dgon(?![A-Za-z])", "dgon"), (r"\\gon(?![A-Za-z])", "gon"), (r"\\sn(?![A-Za-z])", "sn"),
-        (r"\\ker(?![A-Za-z])", "ker"), (r"\\sgn(?![A-Za-z])", "sgn"),
-        (r"\\lim(?![A-Za-z])", "lim"),
+        (r"\\ker(?![A-Za-z])", "ker"), (r"\\dim(?![A-Za-z])", "dim"), (r"\\deg(?![A-Za-z])", "deg"),
+        (r"\\sgn(?![A-Za-z])", "sgn"), (r"\\liminf(?![A-Za-z])", "lim inf"), (r"\\limsup(?![A-Za-z])", "lim sup"),
+        (r"\\lim(?![A-Za-z])", "lim"), (r"\\inf(?![A-Za-z])", "inf"), (r"\\sup(?![A-Za-z])", "sup"),
         (r"\\sum(?![A-Za-z])", "∑"), (r"\\prod(?![A-Za-z])", "∏"), (r"\\int(?![A-Za-z])", "∫"),
         (r"\\sqrt\s*([0-9])", r"sqrt(\1)"),
         (r"\\sqrt\{([^{}]+)\}", r"sqrt(\1)"),

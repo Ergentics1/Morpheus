@@ -1,0 +1,117 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+% Figure 2: 128-Plant Exact Rational Horizon Histogram & Forward/Backward Shift-Jet Classification
+\pdfminorversion=4
+\pdfobjcompresslevel=0
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{teal}{HTML}{0E6B74}
+\definecolor{crimson}{HTML}{B91C1C}
+\definecolor{amber}{HTML}{B45309}
+\definecolor{slate}{HTML}{475569}
+\definecolor{gridc}{HTML}{CBD5E1}
+\definecolor{bgnavy}{HTML}{EEF3F9}
+\definecolor{bgteal}{HTML}{EBF7F7}
+\definecolor{bgamber}{HTML}{FEF6E7}
+
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize, >=Stealth]
+
+% ======================== PANEL (a): Exact Rational 128-Plant Histogram ========================
+\node[font=\small\bfseries, navy, anchor=west] at (-0.35, 5.25)
+  {(a) Stabilization Horizon $\bar{k}$ (128-Plant Bank)};
+
+% Legend cleanly spaced above bars
+\fill[navy!85] (0.00, 4.45) rectangle (0.24, 4.65);
+\node[right, font=\scriptsize] at (0.27, 4.55) {Brunovsk\'y (64)};
+\fill[teal!80] (2.40, 4.45) rectangle (2.64, 4.65);
+\node[right, font=\scriptsize] at (2.67, 4.55) {Random flat (60)};
+\fill[crimson!85] (5.12, 4.45) rectangle (5.36, 4.65);
+\node[right, font=\scriptsize] at (5.39, 4.55) {Non-flat (4)};
+
+% Axes
+\draw[slate!80, thick] (0, 0) -- (6.55, 0);
+\draw[slate!80, thick] (0, 0) -- (0, 4.05);
+
+\foreach \val/\y in {0/0, 10/0.833, 20/1.667, 30/2.500, 40/3.333} {
+  \draw[gridc, thin] (0, \y) -- (6.45, \y);
+  \draw[slate!80] (-0.08, \y) -- (0, \y);
+  \node[left, font=\scriptsize, slate] at (-0.10, \y) {\val};
+}
+\node[rotate=90, font=\scriptsize\bfseries, slate] at (-0.78, 2.00) {Plant Count (Exact $\mathbb{Q}$)};
+\node[font=\scriptsize\bfseries, slate] at (3.25, -0.78) {Stabilization Step $\bar{k}$ (Ceiling $\bar{k} \le n + 1 = 6$)};
+
+\foreach \k/\x/\bf/\rf/\rn/\tot in {
+  2/0.82/13/5/1/19,
+  3/1.98/17/25/1/43,
+  4/3.14/17/15/0/32,
+  5/4.30/10/9/2/21,
+  6/5.46/7/6/0/13
+} {
+  \pgfmathsetmacro{\yone}{\bf / 12.0}
+  \pgfmathsetmacro{\ytwo}{(\bf + \rf) / 12.0}
+  \pgfmathsetmacro{\ythree}{(\bf + \rf + \rn) / 12.0}
+  \fill[navy!85] (\x-0.34, 0) rectangle (\x+0.34, \yone);
+  \fill[teal!80] (\x-0.34, \yone) rectangle (\x+0.34, \ytwo);
+  \ifnum\rn>0
+    \fill[crimson!85] (\x-0.34, \ytwo) rectangle (\x+0.34, \ythree);
+  \fi
+  \draw[slate!90, thin] (\x-0.34, 0) rectangle (\x+0.34, \ythree);
+  \node[below, font=\scriptsize] at (\x, -0.08) {$\bar{k}=\k$};
+  \node[above, font=\scriptsize\bfseries, slate] at (\x, \ythree + 0.04) {\tot};
+}
+
+% Ceiling vertical dashed marker
+\draw[amber, thick, dashed] (6.08, 0) -- (6.08, 3.92);
+\node[amber!90!black, font=\scriptsize\bfseries, anchor=east, align=right] at (6.00, 3.60)
+  {Sharp ceiling\\[-1pt]$n_{\max}+1 = 6$};
+
+% ======================== PANEL (b): Shift-Jet Taxonomy & Prop. 12 ========================
+\begin{scope}[xshift=8.25cm]
+\node[font=\small\bfseries, teal, anchor=west] at (-0.35, 5.25)
+  {(b) Difference-Flatness Shift-Jet Taxonomy (2021--2026)};
+
+% Outer general difference-flat box
+\node[draw=slate!70, thick, fill=slate!5, rounded corners=4pt, minimum width=8.32cm, minimum height=4.78cm, anchor=south west]
+  (outer) at (-0.38, 0.00) {};
+\node[font=\scriptsize\bfseries, slate, anchor=north west] at (-0.12, 4.66)
+  {General Difference-Flat:\quad $(x,u) = F(y_{[-R_1,\, R_2]})$};
+
+% Forward-flat region (left, opaque fill for zero PDF transparency; spans [-0.12, 3.88])
+\node[fill=bgnavy, rounded corners=4pt, minimum width=4.00cm, minimum height=2.68cm, anchor=south west]
+  (fwd) at (-0.12, 1.48) {};
+% Backward-flat region (right, opaque fill; spans [3.68, 7.68])
+\node[fill=bgamber, rounded corners=4pt, minimum width=4.00cm, minimum height=2.68cm, anchor=south west]
+  (bwd) at (3.68, 1.48) {};
+% Crisp overlapping borders on top (zero transparency groups)
+\node[draw=navy, thick, rounded corners=4pt, minimum width=4.00cm, minimum height=2.68cm, anchor=south west]
+  at (-0.12, 1.48) {};
+\node[draw=amber, thick, rounded corners=4pt, minimum width=4.00cm, minimum height=2.68cm, anchor=south west]
+  at (3.68, 1.48) {};
+\node[font=\scriptsize\bfseries, navy, anchor=north west, align=left] at (0.04, 4.06)
+  {Forward-Flat ($R_1 = 0$)\\[-1pt]{\tiny Alg.~1 $E_k$ / dual $P_k$}\\[-1pt]{\tiny Ex.: Kolar 3-state}};
+\node[font=\scriptsize\bfseries, amber!90!black, anchor=north east, align=right] at (7.52, 4.06)
+  {Backward-Flat ($R_2 = 0$)\\[-1pt]{\tiny Implicit Euler / codist.}\\[-1pt]{\tiny (Schrotshamer et al., 2026)}};
+
+% Intersection: Static Feedback Linearizable
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=4pt, minimum width=2.55cm]
+  (sfl) at (3.78, 2.22) {\textbf{SFL / Brunovsk\'y}\\[-1pt]{\tiny $\#R = n,\ d = 0,\ \dim D_0 = m$}};
+
+% Prop 12 Rank-Conservation Box at bottom (strictly inside outer box, zero hyphenation)
+\node[draw=teal!80!black, thick, fill=white, rounded corners=3pt, align=center, inner sep=4pt, minimum width=6.95cm]
+  (p12) at (3.78, 0.68)
+  {\textbf{\scriptsize Highest-Shift Rank Conservation (Thm 3.2 / Prop.~12):}\\[-1pt]
+   {\scriptsize $\mathrm{rank}(\partial_u f) = m \implies \mathrm{rank}(\partial_{y_{[R_2-1]}} F_x) = \mathrm{rank}(\partial_{y_{[R_2]}} F_u)$}};
+
+\node[font=\scriptsize, slate, align=center] at (3.78, -0.58)
+  {Axis 4 witness: $x_1^+ = x_1 + u_1,\ x_2^+ = x_2 + (x_1+1)u_2$ (Thm 5.1).};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

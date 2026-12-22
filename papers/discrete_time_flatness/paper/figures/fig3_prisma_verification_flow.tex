@@ -1,0 +1,103 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+% Figure 3: PRISMA Systematic Literature Flow and Five-Plane Formal Verification Architecture
+\pdfminorversion=4
+\pdfobjcompresslevel=0
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{teal}{HTML}{0E6B74}
+\definecolor{amber}{HTML}{B45309}
+\definecolor{crimson}{HTML}{991B1B}
+\definecolor{slate}{HTML}{475569}
+\definecolor{bgnavy}{HTML}{EEF3F9}
+\definecolor{bgteal}{HTML}{EBF7F7}
+\definecolor{bgamber}{HTML}{FEF6E7}
+\definecolor{bgrose}{HTML}{FDF2F2}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  pstage/.style={draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=center, inner sep=4.5pt, text width=4.85cm, minimum height=0.98cm},
+  pexcl/.style={draw=crimson!80, thick, fill=bgrose, rounded corners=3pt, align=left, inner sep=4pt, text width=2.85cm, font=\scriptsize},
+  plane/.style={draw=teal, thick, fill=bgteal, rounded corners=3pt, align=left, inner sep=4.5pt, minimum width=7.35cm, minimum height=0.88cm},
+  arr/.style={->, thick, slate}
+]
+
+% ======================== LEFT PANEL: PRISMA Systematic Flow ========================
+\node[font=\small\bfseries, navy, anchor=west] at (-0.10, 5.85)
+  {(a) PRISMA Systematic Literature Flow (1960--2026)};
+
+\node[pstage, anchor=west] (id)   at (0.00, 4.75)
+  {\textbf{Identification ($n = 52$)}\\[-1pt]{\scriptsize Control databases, IEEE/IFAC/arXiv, upstream PR \#103}};
+
+\node[pstage, anchor=west] (scr)  at (0.00, 3.10)
+  {\textbf{Screening ($n = 44$)}\\[-1pt]{\scriptsize Deduplicated primary control \& formal-proof records}};
+
+\node[pstage, anchor=west] (elig) at (0.00, 1.45)
+  {\textbf{Eligibility ($n = 40$)}\\[-1pt]{\scriptsize Full-text DOI, theorem, \& equation verification}};
+
+\node[pstage, draw=teal, fill=bgteal, anchor=west] (inc) at (0.00, -0.20)
+  {\textbf{Included ($n = 38$)}\\[-1pt]{\scriptsize 29 control (1960--2026) + 9 formal/reporting refs}};
+
+\node[pexcl, anchor=west] (ex1) at (5.75, 3.92)
+  {\textbf{Removed ($n = 8$):}\\[-1pt]6 duplicate preprints,\\[-1pt]2 conference abstracts};
+
+\node[pexcl, anchor=west] (ex2) at (5.75, 2.28)
+  {\textbf{Excluded ($n = 4$):}\\[-1pt]Continuous-time only\\[-1pt]without discrete shifts};
+
+\node[pexcl, anchor=west] (ex3) at (5.75, 0.62)
+  {\textbf{Excluded ($n = 2$):}\\[-1pt]Unverified secondary\\[-1pt]metadata / superseded};
+
+\draw[arr, navy] (id.south) -- (scr.north);
+\draw[arr, navy] (scr.south) -- (elig.north);
+\draw[arr, teal] (elig.south) -- (inc.north);
+
+\draw[arr, crimson!80] (2.58, 3.92) -- (ex1.west);
+\draw[arr, crimson!80] (2.58, 2.28) -- (ex2.west);
+\draw[arr, crimson!80] (2.58, 0.62) -- (ex3.west);
+
+% ======================== RIGHT PANEL: Five-Plane Soundness Architecture ========================
+\begin{scope}[xshift=9.65cm]
+\node[font=\small\bfseries, teal, anchor=west] at (-0.10, 5.85)
+  {(b) Five-Plane Formal \& Compiled Verification};
+
+\node[plane, draw=navy, fill=bgnavy, anchor=west] (pl1) at (0.28, 4.80)
+  {\textbf{\scriptsize Plane 1 -- Pure Lean 4.36.0 (Zero Mathlib):}\\[-1pt]
+   {\scriptsize 12/12 choice-free theorems (0 Classical.choice, 0 gaps)}};
+
+\node[plane, draw=navy, fill=bgnavy, anchor=west] (pl2) at (0.28, 3.55)
+  {\textbf{\scriptsize Plane 2 -- Mathlib4 v4.36.0 (3-Kernel Comparator):}\\[-1pt]
+   {\scriptsize 8/8 universal control/calculus theorems (Lean + nanoda + con-ron)}};
+
+\node[plane, anchor=west] (pl3) at (0.28, 2.30)
+  {\textbf{\scriptsize Plane 3 -- Exact Rational Rust Verifier ($\mathbb{Q}$):}\\[-1pt]
+   {\scriptsize 128-plant LTI bank + 6 nonlinear witnesses + 8 traps (0 unsafe)}};
+
+\node[plane, anchor=west] (pl4) at (0.28, 1.05)
+  {\textbf{\scriptsize Plane 4 -- Dual-Compiler ISO C++20 Engine:}\\[-1pt]
+   {\scriptsize Zero-heap, zero-pointer, outward IEEE-754 interval bracket}};
+
+\node[plane, draw=amber, fill=bgamber, anchor=west] (pl5) at (0.28, -0.20)
+  {\textbf{\scriptsize Plane 5 -- Pure Python Exact Rational Differential Oracle:}\\[-1pt]
+   {\scriptsize Exact rational arithmetic, zero-discrepancy parity across Planes 3--5}};
+
+% Vertical convergence rail cleanly to the left of plane boxes
+\draw[teal!80, thick] (-0.12, 4.80) -- (-0.12, -0.20);
+\foreach \nd/\yy in {pl1/4.80, pl2/3.55, pl3/2.30, pl4/1.05, pl5/-0.20} {
+  \draw[teal!80, thick] (-0.12, \yy) -- (\nd.west);
+}
+\end{scope}
+
+% Bottom bridge note centered across full width
+\node[font=\scriptsize, slate, align=center] at (8.70, -1.18)
+  {Upstream \textit{formal-papers} PR \#103 (9 modular Lean files, 405 declarations, 0 unproved gaps) anchored alongside 20 Paper \#20 Lean theorems and 128 exact rational plants.};
+
+\end{tikzpicture}
+\end{document}

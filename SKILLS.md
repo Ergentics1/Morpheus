@@ -114,14 +114,14 @@ Measured against `main` (`85e9c06` + `RC12` / `I27` / `CI-11` `7d`–`7e` harden
 | :--- | :--- | :---: |
 | Safety & Allowlist (`CI-16` + `LEGION`) | `35` Rust crates (`119` `.rs`), `32` Lean (`172` `.lean`), `40` C++20 (`32` zero-ptr + `8` quarantined), `16` pure Swift + `4` ABI, `3` Java 21, `46` maintained Python, `0` `.sh`, `15/15` traps, `12/12` vs. `0/12` `--legion-matrix` | **Yes** (`continuous-testing.yml`) |
 | Sovereign 13-Bot Fleet (`morpheus-bot-health`) | `13/13` engines / `6` languages, `199/199` traps, `12/12` `RC1`–`RC12`, `morpheus.verdict.v1` JSON, `100%` 2-run determinism | **Yes** (`continuous-testing.yml`) |
-| ZFC Font & Egress Ledger (`I32`–`I33`, `B19`–`B20`) | [`ZFC_EGRESS_LEDGER.md`](ZFC_EGRESS_LEDGER.md): `22/22` workspaces, `75` PDFs (`34` uncompressed + `41` frozen `/ObjStm`), `46` sources, `0` `/Type3`, `0` active egress (`xor=0xc042ac6863f9c64a`) | **Yes** (`continuous-testing.yml`, `paper-intake-bot.yml`, `pr-gatekeeper.yml`) |
-| Content Integrity (`CI-1`–`CI-16`) | `16/16` gates (`31` `MANIFEST.sha256`, `16` arXiv tarballs, `764` `PROVENANCE.md` SHA-256 rows, `13/13` frozen anchors, `52` seams incl. `HS-I`–`III`, `P18`, & `P19`) | **Yes** (`continuous-testing.yml`) |
-| Offline BibTeX & Doc-Drift Auditors | `bib_audit.py` (`1+13` controls, `16/16` `.bib`, read-only frozen waivers) · `doc_drift_audit.py` (`1+7` controls, `6` docs + `README.md`) | **Yes** (`continuous-testing.yml`) |
+| ZFC Font & Egress Ledger (`I32`–`I33`, `B19`–`B20`) | [`ZFC_EGRESS_LEDGER.md`](ZFC_EGRESS_LEDGER.md): `22/22` workspaces, `79` PDFs (`38` uncompressed + `41` frozen `/ObjStm`), `51` sources, `0` `/Type3`, `0` active egress (`xor=0x4b1d045dad241a08`) | **Yes** (`continuous-testing.yml`, `paper-intake-bot.yml`, `pr-gatekeeper.yml`) |
+| Content Integrity (`CI-1`–`CI-16`) | `16/16` gates (`31` `MANIFEST.sha256`, `17` arXiv tarballs, `778` `PROVENANCE.md` SHA-256 rows, `13/13` frozen anchors, `53` seams incl. `HS-I`–`III`, `P18`, `P19`, & `P20`) | **Yes** (`continuous-testing.yml`) |
+| Offline BibTeX & Doc-Drift Auditors | `bib_audit.py` (`1+13` controls, `17/17` `.bib`, read-only frozen waivers) · `doc_drift_audit.py` (`1+7` controls, `6` docs + `README.md`) | **Yes** (`continuous-testing.yml`) |
 | Formal Soundness (Gate `F8` + 3-Kernel) | `7/7` Mathlib4 Palomar packages, `Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap`, dual-language Python + Rust `F8` | **Yes** (`continuous-testing.yml`) |
 | `.mph` Proof Language (`morpheus/`) | `36/36` traps incl. `T31`–`T36` APA 7th & PRISMA 2020 at `level L4_Sealed` | **Yes** (`continuous-testing.yml`) |
 | PR Gatekeeper (`pr-gatekeeper.yml`) | `Track:`/`Model:`/`Scope-Guard:`/`Q1`–`Q5` + diff-scoped header/copyright/author-rights, ZFC font/egress, & allowlist preflight (`20/20` `B01`–`B20`) | **Yes** (`pr-gatekeeper.yml`) |
 | Permanent Negative Registry | `122` unique `NEG-*` IDs in [`NEGATIVES.md`](NEGATIVES.md) | **Yes** (`CI-8` uniqueness) |
-| Hexagon Portfolio & Waivers | `10/16` papers with Hexagon IDs · `5` backlog (`PC-III`–`VII`) · `9` locked legacy format waivers | **Partial** (waiver caps frozen) |
+| Hexagon Portfolio & Waivers | `10/17` papers with Hexagon IDs · `5` backlog (`PC-III`–`VII`) + `P19`–`P20` ready · `9` locked legacy format waivers | **Partial** (waiver caps frozen) |
 | External Workspace Skills | `morpheus-pr-ci-preflight`, `morpheus-paper-intake-hexagon`, `morpheus-cosmos-lens` | **No** (outside git; manual sync) |
 
 ---
