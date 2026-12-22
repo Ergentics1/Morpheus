@@ -1,0 +1,103 @@
+{
+  "schema_version": "1.0.0",
+  "registry_id": "MORPHEUS-BASELINE-REGISTRY",
+  "license": "CC-BY-4.0",
+  "policy_ref": "AGENTS.md Rule 5 / METHODOLOGY.md §2.3 / CI-10",
+  "tiers": {
+    "tier0_immutable_frozen": {
+      "description": "Verbatim archived baseline papers and cleanroom intakes. Permanently frozen; never edited unless the maintainer explicitly authorizes a baseline migration.",
+      "mutable": false,
+      "entries": [
+        {
+          "path": "paper/prime-cadences.tex",
+          "sha256": "82465e8f5e4d96dd50e0b4f6214bb2ad66b9347c637689633699f21c15ca4048",
+          "kind": "archived_paper_tex"
+        },
+        {
+          "path": "paper/prime-cadences.pdf",
+          "sha256": "86d0ab607f44c4849acecc8cf0d9e38899c707e51ed8f76ae2ac6371a6bb1111",
+          "kind": "archived_paper_pdf"
+        },
+        {
+          "path": "arxiv/prime-cadences-arxiv.tar.gz",
+          "sha256": "406da9dab04ae99cecd9b97a119db08a7c2eaed5cf034ac0d4eb4ac915f991a8",
+          "kind": "archived_arxiv_tarball"
+        },
+        {
+          "path": "cleanroom/prime_cadences_resolution/paper.typ",
+          "sha256": "e8628cb105c0f2e7cad113985b1d16f4d142aba922011c035c251b7616a8f37b",
+          "kind": "verbatim_cleanroom_intake"
+        },
+        {
+          "path": "papers/wp030_shape_propulsion/cleanroom/paper.typ",
+          "sha256": "f2202e9e69861143c44a233e4d403ab266d0c47e0a8dd09ea8afc449e9ea914e",
+          "kind": "verbatim_cleanroom_intake"
+        },
+        {
+          "path": "papers/wp031_3d_j2_hil/cleanroom/paper.typ",
+          "sha256": "2e30d56dbb545fbf323defd9b4d89b118d6db872468a7ef84c1e2e34515427ae",
+          "kind": "verbatim_cleanroom_intake"
+        },
+        {
+          "path": "papers/wp032_bennu_3body/cleanroom/paper.typ",
+          "sha256": "c2fe46dbf0ee42c714926fae71ec9811d95389074e27c5e0c829809b6a9b89dd",
+          "kind": "verbatim_cleanroom_intake"
+        },
+        {
+          "path": "papers/wp033_halo_tag_guidance/cleanroom/paper.typ",
+          "sha256": "0f659f079a459dff2926ce8a81101ecec911a78dc0d302d632e34f6346eb8a47",
+          "kind": "verbatim_cleanroom_intake"
+        },
+        {
+          "path": "papers/wp034_null_cone_gravity/cleanroom/paper.typ",
+          "sha256": "113cf012a95cc52bc2c9565d92d2888e6d1fb8cbb9958df35eb447c6ff7872b3",
+          "kind": "verbatim_cleanroom_intake"
+        },
+        {
+          "path": "papers/wp035_tuft_hagedorn_repair/cleanroom/paper.typ",
+          "sha256": "56152791320c286ff118a0ab6f357b7baf51970015f5c499aca47b8d1ca29fd8",
+          "kind": "verbatim_cleanroom_intake"
+        }
+      ]
+    },
+    "tier1_living_edition_locks": {
+      "description": "Published Horizon Synthesis PDFs cryptographically locked between releases. Updated intentionally only during versioned manuscript releases accompanied by CHANGELOG.md and immutable GitHub releases.",
+      "mutable": true,
+      "entries": [
+        {
+          "path": "papers/horizon_synthesis/piece1_propulsion_hardware/paper/piece1_propulsion_hardware.pdf",
+          "sha256": "09a646cde8cc989aba5ba909dbe2c14f14745a8005e935b8dd4724d6424f0ebc",
+          "release_tag": "v1.7.8",
+          "hexagon_id": "2612.00613"
+        },
+        {
+          "path": "papers/horizon_synthesis/piece2_smallbody_crtbp/paper/piece2_smallbody_crtbp.pdf",
+          "sha256": "827238488ea0e5e0b7d246d4a82ed86aad06a861a3202b3354301e0f16130bd7",
+          "release_tag": "v1.13.5",
+          "hexagon_id": "2612.02569"
+        },
+        {
+          "path": "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf",
+          "sha256": "33be3ddb6f9c0ff80c0544c3e6bda93c7cd22b0ef8fe1f721bf186d586cea894",
+          "release_tag": "v1.17.0",
+          "hexagon_id": "2612.04789"
+        }
+      ]
+    },
+    "tier2_non_expanding_legacy_waivers": {
+      "description": "Strictly non-expanding grandfathered pre-APA manuscripts under Rule 5. New papers must never be added here; graduating papers shrinks the set.",
+      "non_expanding": true,
+      "max_editorial_waivers": 8,
+      "editorial_waiver_paths": [
+        "paper/prime-cadences.tex",
+        "papers/triadic_3adic_frontier/paper/triadic_3adic_frontier.tex",
+        "papers/arithmetic_frontiers_closure/paper/arithmetic_frontiers_closure.tex",
+        "papers/realquad_x02116_deg8/paper/realquad_x02116_deg8.tex",
+        "papers/triadic_open_frontiers/paper/triadic_open_frontiers.tex",
+        "papers/even_primitive_octic_closure/paper/even_primitive_octic_closure.tex",
+        "papers/euler_mascheroni_frontier/paper/euler_mascheroni_frontier.tex",
+        "papers/complete_deg8_nauru_closure/paper/complete_deg8_nauru_closure.tex"
+      ]
+    }
+  }
+}

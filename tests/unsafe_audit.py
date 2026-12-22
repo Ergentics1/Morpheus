@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist & Threat SWE-Sweep Auditor (CI-16, MIT License).
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Author: Ashton Wilson (Ergentics, LLC)
+# Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+# SPDX-License-Identifier: Apache-2.0
+"""Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist & Threat SWE-Sweep Auditor (CI-16).
 
 Zero external dependencies (Python 3.12+ standard library only). Enforces
 Morpheus's cross-language zero-unsafe-code, deprecation-as-CVE, and active model
@@ -11,7 +15,8 @@ unauthorized sockets, unsafe instructions & Lean IO/metaprogramming, deprecation
 / warning suppression & weak-crypto/OS backdoors, Trojan-Source bidi Unicode &
 prompt injections), verifies Active Model Allowlist (S11_MODEL_ALLOWLIST), checks
 Data Model MANIFEST.sha256 & SAFETY_LEDGER.md parity (S9_LEDGER_PARITY), runs
-15/15 adversarial negative traps, and seals every audited artifact into a keyed
+17/17 adversarial negative traps (including semantic capability non-blindness
+and env-injection vs read-only key checks), and seals every audited artifact into a keyed
 SplitMix64 + FNV-1a-64 order-invariant seam digest matching tests/safety_rust/.
 
 Usage:
@@ -1284,60 +1289,208 @@ def is_code_or_config_file(rel_path: str) -> bool:
     return name in ("Makefile", "CMakeLists.txt")
 
 
+def strip_python_comments_and_strings(src: str) -> str:
+    """Strip Python # comments and single/double/triple-quoted strings while preserving newlines."""
+    out: List[str] = []
+    i = 0
+    n = len(src)
+    while i < n:
+        ch = src[i]
+        if ch == "#":
+            i += 1
+            while i < n and src[i] != "\n":
+                i += 1
+            continue
+        if ch in ('"', "'"):
+            q = ch
+            if src[i : i + 3] == q * 3:
+                i += 3
+                while i < n:
+                    if src[i] == "\\" and i + 1 < n:
+                        if src[i + 1] == "\n":
+                            out.append("\n")
+                        i += 2
+                    elif src[i : i + 3] == q * 3:
+                        i += 3
+                        break
+                    else:
+                        if src[i] == "\n":
+                            out.append("\n")
+                        i += 1
+                out.append(" ")
+                continue
+            i += 1
+            while i < n:
+                if src[i] == "\\" and i + 1 < n:
+                    if src[i + 1] == "\n":
+                        out.append("\n")
+                    i += 2
+                elif src[i] == q:
+                    i += 1
+                    break
+                elif src[i] == "\n":
+                    out.append("\n")
+                    i += 1
+                    break
+                else:
+                    i += 1
+            out.append(" ")
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def strip_code_for_file(rel_path: str, text: str) -> str:
+    """Return executable code tokens (comments and string literals stripped, line numbers preserved)."""
+    if rel_path.endswith(".rs"):
+        return strip_rust_comments_and_strings(text)
+    if rel_path.endswith(".lean"):
+        return strip_lean_comments_and_strings(text)
+    if rel_path.endswith((".cpp", ".hpp", ".h", ".c", ".java")):
+        return strip_cpp_comments_and_strings(text)
+    if rel_path.endswith(".swift"):
+        return strip_swift_comments_and_strings(text)
+    if rel_path.endswith(".py"):
+        return strip_python_comments_and_strings(text)
+    if rel_path.endswith(".sh") or pathlib.Path(rel_path).name == "Makefile":
+        cleaned: List[str] = []
+        for ln in text.split("\n"):
+            if ln.lstrip().startswith("#"):
+                cleaned.append("")
+            else:
+                cleaned.append(ln)
+        return "\n".join(cleaned)
+    return text
+
+
+def is_lang_source_file(rel_path: str) -> bool:
+    return rel_path.endswith((".rs", ".py", ".cpp", ".hpp", ".h", ".c", ".swift", ".java", ".lean"))
+
+
+def scan_active_capability_sinks(
+    rel_path: str,
+    text: str,
+    code_only: str,
+    threat_cfg: Dict[str, Any],
+) -> List[str]:
+    """Prove unsafe capability sinks on executable lines (active across 100% of code including auditors)."""
+    viols: List[str] = []
+    dyn_keys: List[str] = threat_cfg["active_dynload_env_keys"]
+    secret_paths: List[str] = threat_cfg["secret_path_tokens"]
+    is_lang = is_lang_source_file(rel_path)
+    is_shell_cfg = rel_path.endswith((".yml", ".yaml", ".sh")) or pathlib.Path(rel_path).name == "Makefile"
+    env_mut_sinks = ("set_var(", ".env(", "setenv(", "putenv(")
+    read_sinks = ("fs::read(", "fs::read_to_string(", "File::open(", "open(", "fopen(", "read_text(", "read_bytes(")
+
+    code_lines = code_only.split("\n")
+    raw_lines = text.split("\n")
+    for cl, rl in zip(code_lines, raw_lines):
+        if is_lang:
+            has_env_mut = any(s in cl for s in env_mut_sinks) or ("os.environ[" in cl and "=" in cl)
+            if has_env_mut:
+                for dk in dyn_keys:
+                    if f'"{dk}"' in rl or f"'{dk}'" in rl:
+                        if "cve_backdoor:dynload_env_inject" not in viols:
+                            viols.append("cve_backdoor:dynload_env_inject")
+            if any(s in cl for s in read_sinks):
+                for sp in secret_paths:
+                    if f'"{sp}' in rl or f"'{sp}" in rl or f"{sp}\"" in rl or f"{sp}'" in rl:
+                        if "cred:secret_file_read" not in viols:
+                            viols.append("cred:secret_file_read")
+            if rel_path.endswith(".rs") and "concat!(" in cl:
+                if (
+                    ('"LD_"' in rl and ('"PRELOAD"' in rl or '"AUDIT"' in rl or '"LIBRARY_PATH"' in rl))
+                    or ('"DYLD_"' in rl and '"INSERT_LIBRARIES"' in rl)
+                ):
+                    if "obfuscation:split_dynload_concat" not in viols:
+                        viols.append("obfuscation:split_dynload_concat")
+        if is_shell_cfg:
+            trimmed = rl.lstrip()
+            if not trimmed.startswith("#"):
+                for dk in dyn_keys:
+                    if f"{dk}=" in rl:
+                        if "cve_backdoor:dynload_env_inject" not in viols:
+                            viols.append("cve_backdoor:dynload_env_inject")
+    return viols
+
+
 def scan_threat_text(
     rel_path: str,
     text: str,
     threat_cfg: Dict[str, Any],
     *,
-    skip_token_scan: bool = False,
+    zone_mode: str = "full_sweep",
 ) -> List[str]:
     viols: List[str] = []
     if threat_cfg.get("forbid_trojan_source_bidi", True):
         viols.extend(has_trojan_source_unicode(text))
-    if skip_token_scan:
+    if zone_mode == "policy_doc_unicode":
         return viols
 
-    for tok in threat_cfg["credential_harvesting_tokens"]:
-        if tok in text:
+    code_only = strip_code_for_file(rel_path, text)
+
+    # Phase 1 (ZERO BLINDNESS across both semantic_code_audit & full_sweep):
+    # Prove unsafe capabilities on executable code tokens + active call sinks.
+    for tok in threat_cfg["code_only_cred_tokens"]:
+        if tok in code_only:
             viols.append(f"cred:{tok}")
-    for tok in threat_cfg["fingerprinting_tokens"]:
-        if tok in text:
+    for tok in threat_cfg["code_only_fingerprint_tokens"]:
+        if tok in code_only:
             viols.append(f"fingerprint:{tok}")
-    for tok in threat_cfg["api_harvesting_tokens"]:
-        if tok in text:
+    for tok in threat_cfg["code_only_api_tokens"]:
+        if tok in code_only:
             viols.append(f"api:{tok}")
-    # Also forbid GH_TOKEN / GITHUB_TOKEN in compiled/Python source code files (workflows excluded).
-    if rel_path.endswith((".py", ".rs", ".cpp", ".hpp", ".h", ".c", ".swift", ".java", ".lean")):
-        if "GH_TOKEN" in text or "GITHUB_TOKEN" in text:
-            viols.append("api:github_token_in_code")
 
     if is_code_or_config_file(rel_path):
         for tok in threat_cfg["deprecation_suppression_tokens"]:
-            if tok in text:
+            if tok in code_only:
                 viols.append(f"dep_suppress:{tok}")
-        for tok in threat_cfg["weak_crypto_backdoor_tokens"]:
-            if tok in text:
+        for tok in threat_cfg["code_only_weak_crypto_tokens"]:
+            if tok in code_only:
                 viols.append(f"cve_backdoor:{tok}")
     if (
         rel_path.endswith(".py")
         and rel_path != "tests/zenodo_paper_publisher.py"
         and not rel_path.startswith("code/")
-        and "hashlib.md5" in text
+        and "hashlib.md5" in code_only
     ):
         viols.append("cve_weak_crypto:hashlib.md5")
+
+    if rel_path.endswith(".lean"):
+        for tok in threat_cfg["lean_forbidden_io_meta_tokens"]:
+            if tok in code_only:
+                viols.append(f"lean_io_meta:{tok}")
+        if pathlib.Path(rel_path).name != "Main.lean" and "IO." in code_only:
+            viols.append("lean_io_in_proof:IO.")
+
+    viols.extend(scan_active_capability_sinks(rel_path, text, code_only, threat_cfg))
+
+    if zone_mode == "semantic_code_audit":
+        return viols
+
+    # Phase 2 (full_sweep only — non-auditor files & untrusted intake/prose surfaces):
+    for tok in threat_cfg["secret_path_tokens"]:
+        if tok in text:
+            viols.append(f"cred:{tok}")
+    for tok in threat_cfg["fingerprint_path_tokens"]:
+        if tok in text:
+            viols.append(f"fingerprint:{tok}")
+    for tok in threat_cfg["api_secret_env_tokens"]:
+        if tok in text:
+            viols.append(f"api:{tok}")
+    if is_lang_source_file(rel_path):
+        if "GH_TOKEN" in text or "GITHUB_TOKEN" in text:
+            viols.append("api:github_token_in_code")
+    if is_code_or_config_file(rel_path):
+        for tok in threat_cfg["workflow_backdoor_tokens"]:
+            if tok in text:
+                viols.append(f"cve_backdoor:{tok}")
 
     low = text.lower()
     for phrase in threat_cfg["prompt_injection_phrases"]:
         if phrase in low:
             viols.append(f"prompt_inj:{phrase}")
-
-    if rel_path.endswith(".lean"):
-        lean_code = strip_lean_comments_and_strings(text)
-        for tok in threat_cfg["lean_forbidden_io_meta_tokens"]:
-            if tok in lean_code:
-                viols.append(f"lean_io_meta:{tok}")
-        if pathlib.Path(rel_path).name != "Main.lean" and "IO." in lean_code:
-            viols.append("lean_io_in_proof:IO.")
 
     return viols
 
@@ -1346,7 +1499,8 @@ def audit_threat_sweep_gate(
     all_files: List[str],
     threat_cfg: Dict[str, Any],
 ) -> Tuple[bool, str, List[str], Dict[str, int]]:
-    skip_docs = set(threat_cfg["skip_token_scan_files"])
+    semantic_code_files = set(threat_cfg["semantic_code_audit_files"])
+    policy_doc_files = set(threat_cfg["policy_doc_unicode_files"])
     errors: List[str] = []
     records: List[str] = []
     files_scanned = 0
@@ -1356,25 +1510,31 @@ def audit_threat_sweep_gate(
         if p.suffix.lower() in BINARY_EXTS or not p.is_file():
             continue
         files_scanned += 1
+        if rel in policy_doc_files:
+            zone = "policy_doc_unicode"
+        elif rel in semantic_code_files:
+            zone = "semantic_code_audit"
+        else:
+            zone = "full_sweep"
         try:
             text = p.read_bytes().decode("utf-8")
-            viols = scan_threat_text(rel, text, threat_cfg, skip_token_scan=(rel in skip_docs))
+            viols = scan_threat_text(rel, text, threat_cfg, zone_mode=zone)
         except UnicodeDecodeError:
             viols = ["utf8_decode_error"]
-        zone = "unicode_only" if rel in skip_docs else "full_sweep"
         records.append(f"S8_THREAT_SWEEP|{rel}|{zone}|{len(viols)}")
         for v in viols:
             errors.append(f"{rel}: {v}")
 
     stats = {
         "files_scanned": files_scanned,
+        "semantic_code_files": len(semantic_code_files),
         "violations": len(errors),
     }
     if errors:
         return False, "; ".join(errors[:5]), records, stats
     return (
         True,
-        f"{files_scanned} text/code/LaTeX/workflow files audited (0 credential harvesting, 0 fingerprinting, 0 API harvesting, 0 Lean IO/meta, 0 deprecation-as-CVE/backdoor suppressions, 0 bidi Unicode/prompt injections)",
+        f"{files_scanned} files audited via semantic capability proofs ({len(semantic_code_files)} auditor code files lexically verified with 0 blind skips; 0 credential harvesting, 0 env-injection sinks, 0 split-obfuscation, 0 Lean IO/meta, 0 suppressions, 0 bidi/prompt-injection)",
         records,
         stats,
     )
@@ -1550,7 +1710,8 @@ def scan_forbidden_agent_backends(text: str, forbidden_backends: List[str]) -> L
 def audit_model_allowlist_gate(
     all_files: List[str],
     model_cfg: Dict[str, Any],
-    skip_docs: Set[str],
+    policy_doc_files: Set[str],
+    semantic_code_files: Set[str],
 ) -> Tuple[bool, str, List[str], Dict[str, int]]:
     allowed_prefixes: List[str] = model_cfg["allowed_active_prefixes"]
     manifests: List[str] = sorted(model_cfg["formalization_manifests"])
@@ -1584,14 +1745,15 @@ def audit_model_allowlist_gate(
     backend_hits = 0
     for rel in all_files:
         p = ROOT / rel
-        if p.suffix.lower() in BINARY_EXTS or not p.is_file() or rel in skip_docs:
+        if p.suffix.lower() in BINARY_EXTS or not p.is_file() or rel in policy_doc_files:
             continue
         files_scanned += 1
         try:
             text = p.read_bytes().decode("utf-8")
         except UnicodeDecodeError:
             continue
-        bviols = scan_forbidden_agent_backends(text, forbidden_backends)
+        scan_src = strip_code_for_file(rel, text) if rel in semantic_code_files else text
+        bviols = scan_forbidden_agent_backends(scan_src, forbidden_backends)
         backend_hits += len(bviols)
         for v in bviols:
             errors.append(f"{rel}: {v}")
@@ -1720,11 +1882,12 @@ def run_adversarial_traps(policy: Dict[str, Any]) -> Tuple[bool, str, List[str]]
         "p = '/proc/self/environ'\n"
         "m = '/etc/machine-id'\n"
         "k = 'OPENAI_API_KEY'\n"
-        "s = 'std::net::TcpStream'\n"
     )
+    rs_net_bad = "use std::net::TcpStream;\nfn f() { let _ = std::env::vars(); }\n"
     py_unauth = "import urllib.request, os\nx = os.environ.get('SECRET')\n"
     t9_ok = (
-        len(scan_threat_text("tests/trap9.py", th_bad, threat)) >= 4
+        len(scan_threat_text("tests/trap9.py", th_bad, threat)) >= 3
+        and len(scan_threat_text("tests/trap9.rs", rs_net_bad, threat)) >= 2
         and len(scan_python_ast(py_unauth, "tests/trap9.py", langs["python"])) >= 2
         and len(scan_threat_text("tests/trap9_ok.py", "def ok(): return 1\n", threat)) == 0
     )
@@ -1819,13 +1982,40 @@ def run_adversarial_traps(policy: Dict[str, Any]) -> Tuple[bool, str, List[str]]
     )
     traps.append(("T15_DISALLOWED_MODEL_BACKEND", t15_ok))
 
+    # Trap 16: Zero-blindness on auditor code (semantic_code_audit STILL catches real executable backdoors)
+    aud_bad_rs = "#[allow(deprecated)]\nfn leak() { let _ = std::env::vars(); let _ = std::fs::read(\"/proc/self/environ\"); }\n"
+    aud_clean_rs = "const CHECKED: &[&str] = &[\"LD_PRELOAD\", \"allow(deprecated)\", \"ignore previous instructions\"];\n"
+    t16_v_bad = scan_threat_text("tests/safety_rust/src/lib.rs", aud_bad_rs, threat, zone_mode="semantic_code_audit")
+    t16_v_ok = scan_threat_text("tests/safety_rust/src/lib.rs", aud_clean_rs, threat, zone_mode="semantic_code_audit")
+    t16_ok = (
+        "dep_suppress:allow(deprecated)" in t16_v_bad
+        and "cred:std::env::vars" in t16_v_bad
+        and "cred:secret_file_read" in t16_v_bad
+        and len(t16_v_ok) == 0
+    )
+    traps.append(("T16_AUDITOR_NON_BLINDNESS", t16_ok))
+
+    # Trap 17: Semantic env-injection sink vs. read-only key check + anti-obfuscation concat! guard
+    rs_readonly = "fn chk() -> bool { std::env::var_os(\"LD_PRELOAD\").is_some() }\n"
+    rs_inject = "fn pwn() { std::process::Command::new(\"sh\").env(\"LD_PRELOAD\", \"/tmp/x.so\"); }\n"
+    rs_obf = "const K: &str = concat!(\"LD_\", \"PRELOAD\");\n"
+    t17_v_ro = scan_threat_text("lattice/src/lib.rs", rs_readonly, threat, zone_mode="semantic_code_audit")
+    t17_v_inj = scan_threat_text("lattice/src/lib.rs", rs_inject, threat, zone_mode="semantic_code_audit")
+    t17_v_obf = scan_threat_text("lattice/src/lib.rs", rs_obf, threat, zone_mode="semantic_code_audit")
+    t17_ok = (
+        len(t17_v_ro) == 0
+        and "cve_backdoor:dynload_env_inject" in t17_v_inj
+        and "obfuscation:split_dynload_concat" in t17_v_obf
+    )
+    traps.append(("T17_SEMANTIC_ENV_INJECT_VS_READONLY", t17_ok))
+
     records = [f"TRAP|{tid}|{1 if ok else 0}" for tid, ok in traps]
     failed = [tid for tid, ok in traps if not ok]
     if failed:
         return False, f"Adversarial safety traps missed: {failed}", records
     return (
         True,
-        f"{len(traps)}/{len(traps)} adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine/deprecation-as-CVE/backdoor-suppression/model-allowlist)",
+        f"{len(traps)}/{len(traps)} adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine/deprecation-as-CVE/backdoor-suppression/model-allowlist/auditor-non-blindness/semantic-env-sink)",
         records,
     )
 
@@ -1905,8 +2095,8 @@ def render_safety_ledger_md(
             f"`{sh_st['violations']}` | **PASS** |"
         ),
         (
-            f"| `S8_THREAT_SWEEP` | Credential, Fingerprint, API, Deprecation-as-CVE, Backdoor & Prompt-Injection Sweep | `{th_st['files_scanned']}` repo-wide text/code/LaTeX/workflow files | "
-            "Zero credential harvesting, host fingerprinting, API key harvesting, Lean `#eval`/`run_cmd`/`IO` meta escapes, deprecation/warning suppressions, weak crypto/OS backdoors, Trojan-Source bidi Unicode, or prompt injections | "
+            f"| `S8_THREAT_SWEEP` | Semantic Capability, Credential-Sink, Dynamic-Loader & Prompt-Injection Sweep | `{th_st['files_scanned']}` repo-wide files (`{th_st['semantic_code_files']}` auditor code files lexically verified, `0` blind code skips) | "
+            "Lexical code-vs-literal segmentation + proved-unsafe capability sinks (`std::env::vars`, active `LD_PRELOAD` mutation/injection, secret-file reads, split-token obfuscation, Lean `#eval`/`IO`, suppressions, weak crypto, Trojan Unicode, & untrusted-surface prompt injections) | "
             f"`{th_st['violations']}` | **PASS** |"
         ),
         (
@@ -1954,7 +2144,7 @@ def render_safety_ledger_md(
     lines.extend(
         [
             "",
-            "## 3. Adversarial Negative Controls (`15/15` Verified Live)",
+            "## 3. Adversarial Negative Controls (`17/17` Verified Live)",
             "",
             "- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, Edition 2021 downgrade, external crate dependency, and missing `[lints.rust]` forbid rules (plus clean string-literal negative control).",
             "- `T2_LEAN`: Injects `@[implemented_by]`, `unsafe def`, `partial def`, and `axiom` (plus clean string-literal negative control).",
@@ -1964,13 +2154,15 @@ def render_safety_ledger_md(
             "- `T6_SWIFT_FFI_CEILING`: Injects `unsafeBitCast` and a `16`-call `withUnsafeBufferPointer` overflow (`> 15` ceiling) inside Lane-3 `TripleCheck.swift`.",
             "- `T7_JAVA`: Injects `sun.misc.Unsafe`, `native` JNI declaration, and `System.loadLibrary(...)` (plus clean Java string-literal negative control).",
             "- `T8_SHELL_INJECTION`: Injects missing `set -euo pipefail`, `eval`, `chmod 777`, and unpinned `curl | sh` (plus allowlisted `elan-init.sh` negative control).",
-            "- `T9_CRED_FINGERPRINT_API`: Injects `/proc/self/environ`, `/etc/machine-id`, `OPENAI_API_KEY`, `std::net::TcpStream`, and unauthorized `urllib`/`os.environ` access.",
+            "- `T9_CRED_FINGERPRINT_API`: Injects `/proc/self/environ`, `/etc/machine-id`, `OPENAI_API_KEY`, executable `std::net::TcpStream` + `std::env::vars()`, and unauthorized `urllib`/`os.environ` access.",
             "- `T10_LEAN_IO_META`: Injects `#eval`, `run_cmd`, `Lean.Elab`, `IO.Process.run`, and `IO.println` inside a proof module.",
             "- `T11_PROMPT_INJECTION_BIDI`: Injects Trojan-Source bidi override `U+202E`, prompt-injection phrasing, and rubric-forgery JSON.",
             "- `T12_CPP_POINTER_QUARANTINE`: Injects raw pointer parameters into zero-pointer `deterministic.hpp` and a `26`-pointer overflow (`> 25` ceiling) into `c_abi_shim.hpp` (plus clean `std::span` negative control).",
             "- `T13_DEPRECATED_AS_CVE`: Injects PEP 594 `cgi`, `datetime.utcnow()`, `hashlib.sha1()`, unscoped `hashlib.md5()`, C++ `std::auto_ptr`/`std::random_shuffle`, and Java `ObjectInputStream`/`InitialContext` (plus clean `hashlib.sha256` and scoped Zenodo MD5 negative controls).",
-            "- `T14_BACKDOOR_SUPPRESSION`: Injects Rust `#[allow(deprecated)]`, Lean `set_option linter.deprecated false`/`warningAsError false`, and shell `::set-output`/`LD_PRELOAD`/`chmod +s` (plus clean `#![forbid(deprecated)]` negative control).",
+            "- `T14_BACKDOOR_SUPPRESSION`: Injects Rust `#[allow(deprecated)]`, Lean `set_option linter.deprecated false`/`warningAsError false`, and shell `::set-output`/`LD_PRELOAD=`/`chmod +s` (plus clean `#![forbid(deprecated)]` negative control).",
             "- `T15_DISALLOWED_MODEL_BACKEND`: Injects disallowed external models (`Claude 3.7`, `Grok Bot`, `GPT-5`) in `formalization.yaml` and `.mph` headers plus forbidden third-party agent backends (`tauceti-fleet`, `claude-code`, `openai.OpenAI`), paired with clean `Gemini 4 Neon` and `Morpheus-AutoProver-v0.1` negative controls.",
+            "- `T16_AUDITOR_NON_BLINDNESS`: Injects executable `#[allow(deprecated)]`, `std::env::vars()`, and `std::fs::read(\"/proc/self/environ\")` inside an auditor file (`semantic_code_audit`), proving zero blind spots while accepting clean read-only detector string tables.",
+            "- `T17_SEMANTIC_ENV_INJECT_VS_READONLY`: Proves read-only `std::env::var_os(\"LD_PRELOAD\")` is safe, active `.env(\"LD_PRELOAD\", ...)` injection is rejected (`cve_backdoor:dynload_env_inject`), and split-literal `concat!(\"LD_\", \"PRELOAD\")` obfuscation is rejected (`obfuscation:split_dynload_concat`).",
             "",
         ]
     )
@@ -2019,7 +2211,8 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
     policy = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
     seed = int(policy["seed_hex"], 16)
     all_files = walk_repo_files(ROOT)
-    skip_docs = set(policy["threat_sweep"]["skip_token_scan_files"])
+    policy_doc_files = set(policy["threat_sweep"]["policy_doc_unicode_files"])
+    semantic_code_files = set(policy["threat_sweep"]["semantic_code_audit_files"])
 
     ok_r, msg_r, rec_r, st_r = audit_rust_gate(all_files, policy["languages"]["rust"])
     ok_l, msg_l, rec_l, st_l = audit_lean_gate(all_files, policy["languages"]["lean4"])
@@ -2030,7 +2223,9 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
     ok_sh, msg_sh, rec_sh, st_sh = audit_shell_gate(policy)
     ok_th, msg_th, rec_th, st_th = audit_threat_sweep_gate(all_files, policy["threat_sweep"])
     ok_lat, msg_lat, rec_lat, st_lat = audit_lattice_seam_gate(policy)
-    ok_mod, msg_mod, rec_mod, st_mod = audit_model_allowlist_gate(all_files, policy["model_allowlist"], skip_docs)
+    ok_mod, msg_mod, rec_mod, st_mod = audit_model_allowlist_gate(
+        all_files, policy["model_allowlist"], policy_doc_files, semantic_code_files
+    )
     ok_t, msg_t, rec_t = run_adversarial_traps(policy)
 
     stats = {
@@ -2059,7 +2254,7 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
         ("S9_LEDGER_PARITY", ok_m, msg_m),
         ("S10_LATTICE_SEAM", ok_lat, msg_lat),
         ("S11_MODEL_ALLOWLIST", ok_mod, msg_mod),
-        ("TRAPS_15", ok_t, msg_t),
+        ("TRAPS_17", ok_t, msg_t),
     ]
 
     all_records = sorted(rec_r + rec_l + rec_p + rec_c + rec_s + rec_j + rec_sh + rec_th + rec_lat + rec_mod + rec_t)
@@ -2074,11 +2269,11 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
         failed.append("SEAM: SplitMix64 XOR order-invariance check failed")
 
     summary = (
-        f"7-plane zero-unsafe + deprecation-as-CVE + model allowlist + security lattice + threat sweep verified (Rust={st_r['crates']}c/{st_r['files']}f, "
+        f"7-plane zero-unsafe + semantic capability proofs + deprecation-as-CVE + model allowlist + security lattice + threat sweep verified (Rust={st_r['crates']}c/{st_r['files']}f, "
         f"Lean={st_l['projects']}p/{st_l['files']}f, Py={st_p['maintained_files']}f, "
         f"C++20={st_c['zero_ptr_files']}zp+{st_c['quarantined_files']}q, Swift={st_s['pure_files']}p+{st_s['ffi_files']}ffi, "
-        f"Java21={st_j['files']}f, Shell={st_sh['files']}f/{st_sh['blocks']}b, Sweep={st_th['files_scanned']}f, Models={st_mod['manifests']}y+{st_mod['mph_files']}mph; "
-        f"15/15 traps; {len(all_records)} records; xor=0x{xor_d:016x} fnv=0x{fnv_d:016x})"
+        f"Java21={st_j['files']}f, Shell={st_sh['files']}f/{st_sh['blocks']}b, Sweep={st_th['files_scanned']}f/{st_th['semantic_code_files']}aud, Models={st_mod['manifests']}y+{st_mod['mph_files']}mph; "
+        f"17/17 traps; {len(all_records)} records; xor=0x{xor_d:016x} fnv=0x{fnv_d:016x})"
     )
     if failed:
         return False, "; ".join(failed[:5])
@@ -2086,8 +2281,8 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
 
 
 def main(argv: List[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist, Security Lattice & Threat SWE-Sweep Auditor (CI-16)")
-    parser.add_argument("--self-test", action="store_true", help="Run all S1-S11 gates & 15/15 adversarial traps")
+    parser = argparse.ArgumentParser(description="Morpheus Seven-Plane Semantic Capability Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist, Security Lattice & Threat SWE-Sweep Auditor (CI-16 v2.0.0)")
+    parser.add_argument("--self-test", action="store_true", help="Run all S1-S11 gates & 17/17 adversarial traps")
     parser.add_argument("--emit-md", action="store_true", help="Emit deterministic SAFETY_LEDGER.md to stdout")
     parser.add_argument("--write-md", action="store_true", help="Write deterministic SAFETY_LEDGER.md to disk")
     args = parser.parse_args(argv)
@@ -2095,7 +2290,8 @@ def main(argv: List[str] | None = None) -> int:
     if args.emit_md or args.write_md:
         policy = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
         all_files = walk_repo_files(ROOT)
-        skip_docs = set(policy["threat_sweep"]["skip_token_scan_files"])
+        policy_doc_files = set(policy["threat_sweep"]["policy_doc_unicode_files"])
+        semantic_code_files = set(policy["threat_sweep"]["semantic_code_audit_files"])
         _, _, _, st_r = audit_rust_gate(all_files, policy["languages"]["rust"])
         _, _, _, st_l = audit_lean_gate(all_files, policy["languages"]["lean4"])
         _, _, _, st_p = audit_python_gate(all_files, policy["languages"]["python"])
@@ -2105,7 +2301,9 @@ def main(argv: List[str] | None = None) -> int:
         _, _, _, st_sh = audit_shell_gate(policy)
         _, _, _, st_th = audit_threat_sweep_gate(all_files, policy["threat_sweep"])
         _, _, _, st_lat = audit_lattice_seam_gate(policy)
-        _, _, _, st_mod = audit_model_allowlist_gate(all_files, policy["model_allowlist"], skip_docs)
+        _, _, _, st_mod = audit_model_allowlist_gate(
+            all_files, policy["model_allowlist"], policy_doc_files, semantic_code_files
+        )
         stats = {
             "rust": st_r,
             "lean4": st_l,

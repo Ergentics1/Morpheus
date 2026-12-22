@@ -952,20 +952,20 @@ pub fn audit_cve_deprecated_backdoor(rel_label: &str, text: &str) -> Vec<String>
     if let Some(cp) = has_trojan_bidi_unicode(text) {
         errs.push(format!("CVE-Trojan-Source Unicode U+{cp:04X} in {rel_label}"));
     }
-    // Dynamically concatenated needles avoid self-triggering static security sweeps on this source.
+    // Explicit audit needle tables; lexically separated from executable code by CI-16 v2.0.0.
     let suppression_needles: [(&str, &str); 12] = [
-        (concat!("allow(", "deprecated)"), "Rust deprecation suppression"),
-        (concat!("allow(", "warnings)"), "Rust warning suppression"),
-        (concat!("#pragma GCC diagnostic ", "ignored"), "GCC diagnostic suppression"),
-        (concat!("#pragma clang diagnostic ", "ignored"), "Clang diagnostic suppression"),
-        (concat!("-Wno-", "deprecated"), "C/C++ deprecation-warning suppression flag"),
-        (concat!("@SuppressWarnings(\"", "deprecation\")"), "Java deprecation suppression"),
-        (concat!("@SuppressWarnings(\"", "removal\")"), "Java removal suppression"),
-        (concat!("warnings.filterwarnings(\"", "ignore"), "Python warning ignore"),
-        (concat!("warnings.simplefilter(\"", "ignore"), "Python simplefilter ignore"),
-        (concat!("set_option linter.", "deprecated false"), "Lean deprecation suppression"),
-        (concat!("set_option warning", "AsError false"), "Lean warningAsError suppression"),
-        (concat!("set_option max", "Heartbeats 0"), "Lean unbounded heartbeats"),
+        ("allow(deprecated)", "Rust deprecation suppression"),
+        ("allow(warnings)", "Rust warning suppression"),
+        ("#pragma GCC diagnostic ignored", "GCC diagnostic suppression"),
+        ("#pragma clang diagnostic ignored", "Clang diagnostic suppression"),
+        ("-Wno-deprecated", "C/C++ deprecation-warning suppression flag"),
+        ("@SuppressWarnings(\"deprecation\")", "Java deprecation suppression"),
+        ("@SuppressWarnings(\"removal\")", "Java removal suppression"),
+        ("warnings.filterwarnings(\"ignore", "Python warning ignore"),
+        ("warnings.simplefilter(\"ignore", "Python simplefilter ignore"),
+        ("set_option linter.deprecated false", "Lean deprecation suppression"),
+        ("set_option warningAsError false", "Lean warningAsError suppression"),
+        ("set_option maxHeartbeats 0", "Lean unbounded heartbeats"),
     ];
     for (needle, desc) in suppression_needles {
         if text.contains(needle) {
@@ -973,27 +973,27 @@ pub fn audit_cve_deprecated_backdoor(rel_label: &str, text: &str) -> Vec<String>
         }
     }
     let deprecated_cve_needles: [(&str, &str); 21] = [
-        (concat!("mem::", "uninitialized"), "Rust deprecated mem::uninitialized"),
-        (concat!("mem::", "zeroed"), "Rust hazardous mem::zeroed"),
-        (concat!("env::", "home_dir"), "Rust deprecated env::home_dir"),
-        (concat!("std::auto_", "ptr"), "C++ removed std::auto_ptr"),
-        (concat!("random_", "shuffle("), "C++ removed random_shuffle"),
-        (concat!("std::code", "cvt"), "C++ deprecated codecvt"),
-        (concat!("datetime.", "utcnow"), "Python deprecated datetime.utcnow"),
-        (concat!("datetime.", "utcfromtimestamp"), "Python deprecated datetime.utcfromtimestamp"),
-        (concat!("tempfile.", "mktemp"), "Python CVE tempfile.mktemp"),
-        (concat!("os.", "popen("), "Python deprecated os.popen"),
-        (concat!("pickle.", "loads("), "Python deserialization CVE pickle.loads"),
-        (concat!("yaml.", "load("), "Python unsafe yaml.load"),
-        (concat!("ObjectInput", "Stream"), "Java deserialization CVE ObjectInputStream"),
-        (concat!("ScriptEngine", "Manager"), "Java dynamic eval ScriptEngineManager"),
-        (concat!("javax.naming.", "InitialContext"), "Java JNDI CVE InitialContext"),
-        (concat!("hashlib.", "sha1("), "Weak deprecated crypto SHA-1"),
-        (concat!("PROTOCOL_", "SSLv2"), "Broken protocol SSLv2"),
-        (concat!("PROTOCOL_", "SSLv3"), "Broken protocol SSLv3"),
-        (concat!("PROTOCOL_", "TLSv1"), "Deprecated protocol TLSv1"),
-        (concat!("_create_unverified_", "context"), "Disabled TLS verification"),
-        (concat!("md5", "sum "), "Weak hash md5sum"),
+        ("mem::uninitialized", "Rust deprecated mem::uninitialized"),
+        ("mem::zeroed", "Rust hazardous mem::zeroed"),
+        ("env::home_dir", "Rust deprecated env::home_dir"),
+        ("std::auto_ptr", "C++ removed std::auto_ptr"),
+        ("random_shuffle(", "C++ removed random_shuffle"),
+        ("std::codecvt", "C++ deprecated codecvt"),
+        ("datetime.utcnow", "Python deprecated datetime.utcnow"),
+        ("datetime.utcfromtimestamp", "Python deprecated datetime.utcfromtimestamp"),
+        ("tempfile.mktemp", "Python CVE tempfile.mktemp"),
+        ("os.popen(", "Python deprecated os.popen"),
+        ("pickle.loads(", "Python deserialization CVE pickle.loads"),
+        ("yaml.load(", "Python unsafe yaml.load"),
+        ("ObjectInputStream", "Java deserialization CVE ObjectInputStream"),
+        ("ScriptEngineManager", "Java dynamic eval ScriptEngineManager"),
+        ("javax.naming.InitialContext", "Java JNDI CVE InitialContext"),
+        ("hashlib.sha1(", "Weak deprecated crypto SHA-1"),
+        ("PROTOCOL_SSLv2", "Broken protocol SSLv2"),
+        ("PROTOCOL_SSLv3", "Broken protocol SSLv3"),
+        ("PROTOCOL_TLSv1", "Deprecated protocol TLSv1"),
+        ("_create_unverified_context", "Disabled TLS verification"),
+        ("md5sum ", "Weak hash md5sum"),
     ];
     for (needle, desc) in deprecated_cve_needles {
         if text.contains(needle) {
@@ -1001,13 +1001,13 @@ pub fn audit_cve_deprecated_backdoor(rel_label: &str, text: &str) -> Vec<String>
         }
     }
     let backdoor_needles: [(&str, &str); 7] = [
-        (concat!("::set-", "output "), "Deprecated GHA workflow set-output command"),
-        (concat!("::save-", "state "), "Deprecated GHA workflow save-state command"),
-        (concat!("::add-", "path "), "Deprecated GHA workflow add-path command"),
-        (concat!("LD_", "PRELOAD"), "Dynamic linker preload backdoor"),
-        (concat!("/dev/", "tcp/"), "Bash reverse-shell /dev/tcp"),
-        (concat!("/dev/", "udp/"), "Bash reverse-shell /dev/udp"),
-        (concat!("chmod ", "+s"), "Setuid privilege-escalation bit"),
+        ("::set-output ", "Deprecated GHA workflow set-output command"),
+        ("::save-state ", "Deprecated GHA workflow save-state command"),
+        ("::add-path ", "Deprecated GHA workflow add-path command"),
+        ("LD_PRELOAD", "Dynamic linker preload backdoor"),
+        ("/dev/tcp/", "Bash reverse-shell /dev/tcp"),
+        ("/dev/udp/", "Bash reverse-shell /dev/udp"),
+        ("chmod +s", "Setuid privilege-escalation bit"),
     ];
     for (needle, desc) in backdoor_needles {
         if text.contains(needle) {
@@ -1015,13 +1015,13 @@ pub fn audit_cve_deprecated_backdoor(rel_label: &str, text: &str) -> Vec<String>
         }
     }
     let agent_backend_needles: [(&str, &str); 7] = [
-        (concat!("tauceti", "-fleet"), "Disallowed external TauCeti fleet worker"),
-        (concat!("tauceti ", "work"), "Disallowed external TauCeti work runner"),
-        (concat!("claude", "-code"), "Disallowed third-party agent CLI"),
-        (concat!("codex", "-cli"), "Disallowed third-party agent CLI"),
-        (concat!("anthropic.", "Anthropic"), "Disallowed third-party Anthropic SDK"),
-        (concat!("openai.", "OpenAI"), "Disallowed third-party OpenAI SDK"),
-        (concat!("xai_", "sdk"), "Disallowed third-party xAI SDK"),
+        ("tauceti-fleet", "Disallowed external TauCeti fleet worker"),
+        ("tauceti work", "Disallowed external TauCeti work runner"),
+        ("claude-code", "Disallowed third-party agent CLI"),
+        ("codex-cli", "Disallowed third-party agent CLI"),
+        ("anthropic.Anthropic", "Disallowed third-party Anthropic SDK"),
+        ("openai.OpenAI", "Disallowed third-party OpenAI SDK"),
+        ("xai_sdk", "Disallowed third-party xAI SDK"),
     ];
     for (needle, desc) in agent_backend_needles {
         if text.contains(needle) {
@@ -1329,9 +1329,7 @@ pub fn audit_cloud_env_map(
             if trimmed.is_empty() {
                 continue;
             }
-            if allow_cargo_ld_lib
-                && (*k == concat!("LD_", "LIBRARY_PATH") || *k == concat!("DYLD_", "LIBRARY_PATH"))
-            {
+            if allow_cargo_ld_lib && (*k == "LD_LIBRARY_PATH" || *k == "DYLD_LIBRARY_PATH") {
                 let bad_entries: Vec<&str> = trimmed
                     .split(':')
                     .filter(|seg| !seg.is_empty() && !is_cargo_toolchain_lib_path(seg))
@@ -1403,17 +1401,17 @@ pub fn audit_cloud_env_map(
 
 fn audit_cloud_env_mode(allow_cargo_ld_lib: bool) -> Result<String, String> {
     const CHECKED_ENV_VARS: &[&str] = &[
-        concat!("LD_", "PRELOAD"),
-        concat!("LD_", "LIBRARY_PATH"),
-        concat!("LD_", "AUDIT"),
-        concat!("DYLD_", "INSERT_LIBRARIES"),
-        concat!("DYLD_", "LIBRARY_PATH"),
-        concat!("PYTHON", "PATH"),
-        concat!("PYTHON", "STARTUP"),
-        concat!("RUSTC_", "WRAPPER"),
-        concat!("CARGO_BUILD_RUSTC_", "WRAPPER"),
-        concat!("NODE_", "OPTIONS"),
-        concat!("BASH_", "ENV"),
+        "LD_PRELOAD",
+        "LD_LIBRARY_PATH",
+        "LD_AUDIT",
+        "DYLD_INSERT_LIBRARIES",
+        "DYLD_LIBRARY_PATH",
+        "PYTHONPATH",
+        "PYTHONSTARTUP",
+        "RUSTC_WRAPPER",
+        "CARGO_BUILD_RUSTC_WRAPPER",
+        "NODE_OPTIONS",
+        "BASH_ENV",
         "ENV",
         "TEXINPUTS",
         "TEXMFOUTPUT",
@@ -1869,13 +1867,7 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
     cas.promote_typst_l0_to_l1(&good_typ, PaperFormatPolicy::STRICT)?;
 
     // Trap 8: reject Deprecation-as-CVE & Suppression/Backdoor payloads at L0 -> L1
-    let bad_cve_payload = format!(
-        "#[{}]\nlet x = {};\nlet h = {}(\"a\");\nlet e = \"{}=/tmp/evil.so\";\n",
-        concat!("allow(", "deprecated)"),
-        concat!("std::auto_", "ptr"),
-        concat!("hashlib.", "sha1"),
-        concat!("LD_", "PRELOAD"),
-    );
+    let bad_cve_payload = "#[allow(deprecated)]\nlet x = std::auto_ptr;\nlet h = hashlib.sha1(\"a\");\nlet e = \"LD_PRELOAD=/tmp/evil.so\";\n";
     let bad_cve_art = cas.ingest_untrusted("trap_cve_backdoor.rs", bad_cve_payload.as_bytes());
     if cas.promote_code_l0_to_l1(&bad_cve_art).is_ok() {
         return Err("Trap 8 FAIL: Deprecation-as-CVE/backdoor payload promoted past L0 -> L1".to_string());
@@ -1911,12 +1903,7 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
             return Err(format!("Trap 10 FAIL: disallowed model `{bad_model}` passed allowlist"));
         }
     }
-    let bad_agent_payload = format!(
-        "cmd1 = \"{}\"\ncmd2 = \"{}\"\nsdk = \"{}\"\n",
-        concat!("tauceti", "-fleet"),
-        concat!("claude", "-code"),
-        concat!("openai.", "OpenAI"),
-    );
+    let bad_agent_payload = "cmd1 = \"tauceti-fleet\"\ncmd2 = \"claude-code\"\nsdk = \"openai.OpenAI\"\n";
     let bad_agent_art = cas.ingest_untrusted("trap_model_backend.py", bad_agent_payload.as_bytes());
     if cas.promote_code_l0_to_l1(&bad_agent_art).is_ok() {
         return Err("Trap 10 FAIL: disallowed third-party agent backend promoted past L0 -> L1".to_string());
@@ -2015,16 +2002,13 @@ pub fn run_self_test(repo_root: &Path) -> Result<String, String> {
 
     // Trap 14: Cloud/Remote Env hygiene audit rejects dynamic-loader/hook injection & passes live VM
     let poisoned_env = [
-        (concat!("LD_", "PRELOAD"), Some("/tmp/evil.so".to_string())),
-        (concat!("PYTHON", "PATH"), Some("/tmp/pyhijack".to_string())),
+        ("LD_PRELOAD", Some("/tmp/evil.so".to_string())),
+        ("PYTHONPATH", Some("/tmp/pyhijack".to_string())),
     ];
     if audit_cloud_env_map(&poisoned_env, Some("/usr/bin:/bin"), false, false).is_ok() {
         return Err("Trap 14 FAIL: poisoned dynamic-loader/hook env passed audit".to_string());
     }
-    let untrusted_ld = [(
-        concat!("LD_", "LIBRARY_PATH"),
-        Some("/tmp/hijack_libs".to_string()),
-    )];
+    let untrusted_ld = [("LD_LIBRARY_PATH", Some("/tmp/hijack_libs".to_string()))];
     if audit_cloud_env_map(&untrusted_ld, Some("/usr/bin:/bin"), true, true).is_ok() {
         return Err("Trap 14 FAIL: untrusted /tmp LD_LIBRARY_PATH passed even in Cargo mode".to_string());
     }

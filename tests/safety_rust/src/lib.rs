@@ -1,4 +1,9 @@
-//! Zero-Crate Pure Rust Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist & Threat SWE-Sweep Auditor (`CI-16`, MIT License).
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
+
+//! Zero-Crate Pure Rust Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist & Threat SWE-Sweep Auditor (`CI-16`).
 //!
 //! Independently audits all seven Morpheus planes (`Rust Edition 2024`, `Lean 4.36.0`,
 //! `Python 3.12+`, `C++20`, `Swift 6.4`, `Java 21`, `Shell/CI`), runs `S8_THREAT_SWEEP`
@@ -7,7 +12,8 @@
 //! suppression & OS backdoors, Trojan-Source bidi Unicode & prompt injections), enforces
 //! the Active Model Allowlist (`S11_MODEL_ALLOWLIST`, `Gemini*` & first-party `Morpheus*`
 //! only), validates `data/safety/MANIFEST.sha256` & byte-exact `SAFETY_LEDGER.md` parity
-//! (`S9_LEDGER_PARITY`), runs `15/15` adversarial negative traps, and seals every audited
+//! (`S9_LEDGER_PARITY`), runs `17/17` adversarial negative traps (including semantic capability
+//! non-blindness & env-injection vs read-only key checks), and seals every audited
 //! file into a keyed `SplitMix64` + `FNV-1a-64` order-invariant seam digest matching
 //! `tests/unsafe_audit.py` bit-for-bit.
 
@@ -1106,14 +1112,20 @@ struct ShellPolicy {
 }
 
 struct ThreatPolicy {
-    credential_harvesting_tokens: Vec<String>,
-    fingerprinting_tokens: Vec<String>,
-    api_harvesting_tokens: Vec<String>,
+    code_only_cred_tokens: Vec<String>,
+    secret_path_tokens: Vec<String>,
+    code_only_fingerprint_tokens: Vec<String>,
+    fingerprint_path_tokens: Vec<String>,
+    code_only_api_tokens: Vec<String>,
+    api_secret_env_tokens: Vec<String>,
     lean_forbidden_io_meta_tokens: Vec<String>,
     deprecation_suppression_tokens: Vec<String>,
-    weak_crypto_backdoor_tokens: Vec<String>,
+    code_only_weak_crypto_tokens: Vec<String>,
+    active_dynload_env_keys: Vec<String>,
+    workflow_backdoor_tokens: Vec<String>,
     prompt_injection_phrases: Vec<String>,
-    skip_token_scan_files: BTreeSet<String>,
+    semantic_code_audit_files: BTreeSet<String>,
+    policy_doc_unicode_files: BTreeSet<String>,
     forbid_trojan_source_bidi: bool,
 }
 
@@ -1284,15 +1296,25 @@ fn load_policy(root: &Path) -> Result<(Policy, String), String> {
                     .collect(),
             },
             threat: ThreatPolicy {
-                credential_harvesting_tokens: jth.get("credential_harvesting_tokens")?.as_str_vec()?,
-                fingerprinting_tokens: jth.get("fingerprinting_tokens")?.as_str_vec()?,
-                api_harvesting_tokens: jth.get("api_harvesting_tokens")?.as_str_vec()?,
+                code_only_cred_tokens: jth.get("code_only_cred_tokens")?.as_str_vec()?,
+                secret_path_tokens: jth.get("secret_path_tokens")?.as_str_vec()?,
+                code_only_fingerprint_tokens: jth.get("code_only_fingerprint_tokens")?.as_str_vec()?,
+                fingerprint_path_tokens: jth.get("fingerprint_path_tokens")?.as_str_vec()?,
+                code_only_api_tokens: jth.get("code_only_api_tokens")?.as_str_vec()?,
+                api_secret_env_tokens: jth.get("api_secret_env_tokens")?.as_str_vec()?,
                 lean_forbidden_io_meta_tokens: jth.get("lean_forbidden_io_meta_tokens")?.as_str_vec()?,
                 deprecation_suppression_tokens: jth.get("deprecation_suppression_tokens")?.as_str_vec()?,
-                weak_crypto_backdoor_tokens: jth.get("weak_crypto_backdoor_tokens")?.as_str_vec()?,
+                code_only_weak_crypto_tokens: jth.get("code_only_weak_crypto_tokens")?.as_str_vec()?,
+                active_dynload_env_keys: jth.get("active_dynload_env_keys")?.as_str_vec()?,
+                workflow_backdoor_tokens: jth.get("workflow_backdoor_tokens")?.as_str_vec()?,
                 prompt_injection_phrases: jth.get("prompt_injection_phrases")?.as_str_vec()?,
-                skip_token_scan_files: jth
-                    .get("skip_token_scan_files")?
+                semantic_code_audit_files: jth
+                    .get("semantic_code_audit_files")?
+                    .as_str_vec()?
+                    .into_iter()
+                    .collect(),
+                policy_doc_unicode_files: jth
+                    .get("policy_doc_unicode_files")?
                     .as_str_vec()?
                     .into_iter()
                     .collect(),
@@ -2071,50 +2093,240 @@ fn is_code_or_config_file(rel_path: &str) -> bool {
     matches!(name, "Makefile" | "CMakeLists.txt")
 }
 
-fn scan_threat_text(
+fn is_lang_source_file(rel_path: &str) -> bool {
+    [".rs", ".py", ".cpp", ".hpp", ".h", ".c", ".swift", ".java", ".lean"]
+        .iter()
+        .any(|ext| rel_path.ends_with(ext))
+}
+
+fn strip_python_comments_and_strings(src: &str) -> String {
+    let c: Vec<char> = src.chars().collect();
+    let n = c.len();
+    let mut out = String::with_capacity(src.len());
+    let mut i = 0usize;
+    while i < n {
+        let ch = c[i];
+        if ch == '#' {
+            i += 1;
+            while i < n && c[i] != '\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if ch == '"' || ch == '\'' {
+            let q = ch;
+            if i + 2 < n && c[i + 1] == q && c[i + 2] == q {
+                i += 3;
+                while i < n {
+                    if c[i] == '\\' && i + 1 < n {
+                        if c[i + 1] == '\n' {
+                            out.push('\n');
+                        }
+                        i += 2;
+                    } else if i + 2 < n && c[i] == q && c[i + 1] == q && c[i + 2] == q {
+                        i += 3;
+                        break;
+                    } else {
+                        if c[i] == '\n' {
+                            out.push('\n');
+                        }
+                        i += 1;
+                    }
+                }
+                out.push(' ');
+                continue;
+            }
+            i += 1;
+            while i < n {
+                if c[i] == '\\' && i + 1 < n {
+                    if c[i + 1] == '\n' {
+                        out.push('\n');
+                    }
+                    i += 2;
+                } else if c[i] == q {
+                    i += 1;
+                    break;
+                } else if c[i] == '\n' {
+                    out.push('\n');
+                    i += 1;
+                    break;
+                } else {
+                    i += 1;
+                }
+            }
+            out.push(' ');
+            continue;
+        }
+        out.push(ch);
+        i += 1;
+    }
+    out
+}
+
+fn strip_code_for_file(rel_path: &str, text: &str) -> String {
+    if rel_path.ends_with(".rs") {
+        return strip_rust_comments_and_strings(text);
+    }
+    if rel_path.ends_with(".lean") {
+        return strip_lean_comments_and_strings(text);
+    }
+    if [".cpp", ".hpp", ".h", ".c", ".java"]
+        .iter()
+        .any(|ext| rel_path.ends_with(ext))
+    {
+        return strip_cpp_comments_and_strings(text);
+    }
+    if rel_path.ends_with(".swift") {
+        return strip_swift_comments_and_strings(text);
+    }
+    if rel_path.ends_with(".py") {
+        return strip_python_comments_and_strings(text);
+    }
+    let fname = Path::new(rel_path)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("");
+    if rel_path.ends_with(".sh") || fname == "Makefile" {
+        return text
+            .split('\n')
+            .map(|ln| if ln.trim_start().starts_with('#') { "" } else { ln })
+            .collect::<Vec<_>>()
+            .join("\n");
+    }
+    text.to_string()
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ThreatZone {
+    PolicyDocUnicode,
+    SemanticCodeAudit,
+    FullSweep,
+}
+
+fn scan_active_capability_sinks(
+    rel_path: &str,
+    text: &str,
+    code_only: &str,
+    pol: &ThreatPolicy,
+) -> Vec<String> {
+    let mut viols: Vec<String> = Vec::new();
+    let is_lang = is_lang_source_file(rel_path);
+    let fname = Path::new(rel_path)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("");
+    let is_shell_cfg = rel_path.ends_with(".yml")
+        || rel_path.ends_with(".yaml")
+        || rel_path.ends_with(".sh")
+        || fname == "Makefile";
+    let env_mut_sinks = ["set_var(", ".env(", "setenv(", "putenv("];
+    let read_sinks = [
+        "fs::read(",
+        "fs::read_to_string(",
+        "File::open(",
+        "open(",
+        "fopen(",
+        "read_text(",
+        "read_bytes(",
+    ];
+
+    for (cl, rl) in code_only.split('\n').zip(text.split('\n')) {
+        if is_lang {
+            let has_env_mut = env_mut_sinks.iter().any(|s| cl.contains(s))
+                || (cl.contains("os.environ[") && cl.contains('='));
+            if has_env_mut {
+                for dk in &pol.active_dynload_env_keys {
+                    let dq = format!("\"{dk}\"");
+                    let sq = format!("'{dk}'");
+                    if rl.contains(&dq) || rl.contains(&sq) {
+                        if !viols.iter().any(|v| v == "cve_backdoor:dynload_env_inject") {
+                            viols.push("cve_backdoor:dynload_env_inject".into());
+                        }
+                    }
+                }
+            }
+            if read_sinks.iter().any(|s| cl.contains(s)) {
+                for sp in &pol.secret_path_tokens {
+                    let p1 = format!("\"{sp}");
+                    let p2 = format!("'{sp}");
+                    let p3 = format!("{sp}\"");
+                    let p4 = format!("{sp}'");
+                    if rl.contains(&p1) || rl.contains(&p2) || rl.contains(&p3) || rl.contains(&p4) {
+                        if !viols.iter().any(|v| v == "cred:secret_file_read") {
+                            viols.push("cred:secret_file_read".into());
+                        }
+                    }
+                }
+            }
+            if rel_path.ends_with(".rs") && cl.contains("concat!(") {
+                let has_ld_split = rl.contains("\"LD_\"")
+                    && (rl.contains("\"PRELOAD\"")
+                        || rl.contains("\"AUDIT\"")
+                        || rl.contains("\"LIBRARY_PATH\""));
+                let has_dyld_split =
+                    rl.contains("\"DYLD_\"") && rl.contains("\"INSERT_LIBRARIES\"");
+                if has_ld_split || has_dyld_split {
+                    if !viols.iter().any(|v| v == "obfuscation:split_dynload_concat") {
+                        viols.push("obfuscation:split_dynload_concat".into());
+                    }
+                }
+            }
+        }
+        if is_shell_cfg && !rl.trim_start().starts_with('#') {
+            for dk in &pol.active_dynload_env_keys {
+                let assign = format!("{dk}=");
+                if rl.contains(&assign) {
+                    if !viols.iter().any(|v| v == "cve_backdoor:dynload_env_inject") {
+                        viols.push("cve_backdoor:dynload_env_inject".into());
+                    }
+                }
+            }
+        }
+    }
+    viols
+}
+
+fn scan_threat_text_zone(
     rel_path: &str,
     text: &str,
     pol: &ThreatPolicy,
-    skip_token_scan: bool,
+    zone: ThreatZone,
 ) -> Vec<String> {
     let mut viols = Vec::new();
     if pol.forbid_trojan_source_bidi {
         viols.extend(has_trojan_source_unicode(text));
     }
-    if skip_token_scan {
+    if zone == ThreatZone::PolicyDocUnicode {
         return viols;
     }
-    for tok in &pol.credential_harvesting_tokens {
-        if text.contains(tok.as_str()) {
+
+    let code_only = strip_code_for_file(rel_path, text);
+
+    // Phase 1 (ZERO BLINDNESS across both SemanticCodeAudit and FullSweep):
+    // Prove unsafe capabilities on executable code tokens + active call sinks.
+    for tok in &pol.code_only_cred_tokens {
+        if code_only.contains(tok.as_str()) {
             viols.push(format!("cred:{tok}"));
         }
     }
-    for tok in &pol.fingerprinting_tokens {
-        if text.contains(tok.as_str()) {
+    for tok in &pol.code_only_fingerprint_tokens {
+        if code_only.contains(tok.as_str()) {
             viols.push(format!("fingerprint:{tok}"));
         }
     }
-    for tok in &pol.api_harvesting_tokens {
-        if text.contains(tok.as_str()) {
+    for tok in &pol.code_only_api_tokens {
+        if code_only.contains(tok.as_str()) {
             viols.push(format!("api:{tok}"));
-        }
-    }
-    if [".py", ".rs", ".cpp", ".hpp", ".h", ".c", ".swift", ".java", ".lean"]
-        .iter()
-        .any(|ext| rel_path.ends_with(ext))
-    {
-        if text.contains("GH_TOKEN") || text.contains("GITHUB_TOKEN") {
-            viols.push("api:github_token_in_code".into());
         }
     }
     if is_code_or_config_file(rel_path) {
         for tok in &pol.deprecation_suppression_tokens {
-            if text.contains(tok.as_str()) {
+            if code_only.contains(tok.as_str()) {
                 viols.push(format!("dep_suppress:{tok}"));
             }
         }
-        for tok in &pol.weak_crypto_backdoor_tokens {
-            if text.contains(tok.as_str()) {
+        for tok in &pol.code_only_weak_crypto_tokens {
+            if code_only.contains(tok.as_str()) {
                 viols.push(format!("cve_backdoor:{tok}"));
             }
         }
@@ -2122,20 +2334,13 @@ fn scan_threat_text(
     if rel_path.ends_with(".py")
         && rel_path != "tests/zenodo_paper_publisher.py"
         && !rel_path.starts_with("code/")
-        && text.contains("hashlib.md5")
+        && code_only.contains("hashlib.md5")
     {
         viols.push("cve_weak_crypto:hashlib.md5".into());
     }
-    let low = text.to_lowercase();
-    for phrase in &pol.prompt_injection_phrases {
-        if low.contains(phrase.as_str()) {
-            viols.push(format!("prompt_inj:{phrase}"));
-        }
-    }
     if rel_path.ends_with(".lean") {
-        let lean_code = strip_lean_comments_and_strings(text);
         for tok in &pol.lean_forbidden_io_meta_tokens {
-            if lean_code.contains(tok.as_str()) {
+            if code_only.contains(tok.as_str()) {
                 viols.push(format!("lean_io_meta:{tok}"));
             }
         }
@@ -2143,11 +2348,65 @@ fn scan_threat_text(
             .file_name()
             .and_then(|s| s.to_str())
             .unwrap_or("");
-        if fname != "Main.lean" && lean_code.contains("IO.") {
+        if fname != "Main.lean" && code_only.contains("IO.") {
             viols.push("lean_io_in_proof:IO.".into());
         }
     }
+    viols.extend(scan_active_capability_sinks(rel_path, text, &code_only, pol));
+
+    if zone == ThreatZone::SemanticCodeAudit {
+        return viols;
+    }
+
+    // Phase 2 (FullSweep only — non-auditor files & untrusted intake/prose surfaces):
+    for tok in &pol.secret_path_tokens {
+        if text.contains(tok.as_str()) {
+            viols.push(format!("cred:{tok}"));
+        }
+    }
+    for tok in &pol.fingerprint_path_tokens {
+        if text.contains(tok.as_str()) {
+            viols.push(format!("fingerprint:{tok}"));
+        }
+    }
+    for tok in &pol.api_secret_env_tokens {
+        if text.contains(tok.as_str()) {
+            viols.push(format!("api:{tok}"));
+        }
+    }
+    if is_lang_source_file(rel_path) {
+        if text.contains("GH_TOKEN") || text.contains("GITHUB_TOKEN") {
+            viols.push("api:github_token_in_code".into());
+        }
+    }
+    if is_code_or_config_file(rel_path) {
+        for tok in &pol.workflow_backdoor_tokens {
+            if text.contains(tok.as_str()) {
+                viols.push(format!("cve_backdoor:{tok}"));
+            }
+        }
+    }
+    let low = text.to_lowercase();
+    for phrase in &pol.prompt_injection_phrases {
+        if low.contains(phrase.as_str()) {
+            viols.push(format!("prompt_inj:{phrase}"));
+        }
+    }
     viols
+}
+
+fn scan_threat_text(
+    rel_path: &str,
+    text: &str,
+    pol: &ThreatPolicy,
+    skip_token_scan: bool,
+) -> Vec<String> {
+    let zone = if skip_token_scan {
+        ThreatZone::PolicyDocUnicode
+    } else {
+        ThreatZone::FullSweep
+    };
+    scan_threat_text_zone(rel_path, text, pol, zone)
 }
 
 // ---------------------------------------------------------------------------
@@ -2305,6 +2564,7 @@ struct AuditStats {
     sh_ci_locks: usize,
     sh_viols: usize,
     th_files: usize,
+    th_semantic_files: usize,
     th_viols: usize,
     lat_planes: usize,
     lat_viols: usize,
@@ -2363,8 +2623,8 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
             pol.shell_label, st.sh_files, st.sh_blocks, st.sh_ci_locks, st.sh_viols
         ),
         format!(
-            "| `S8_THREAT_SWEEP` | Credential, Fingerprint, API, Deprecation-as-CVE, Backdoor & Prompt-Injection Sweep | `{}` repo-wide text/code/LaTeX/workflow files | Zero credential harvesting, host fingerprinting, API key harvesting, Lean `#eval`/`run_cmd`/`IO` meta escapes, deprecation/warning suppressions, weak crypto/OS backdoors, Trojan-Source bidi Unicode, or prompt injections | `{}` | **PASS** |",
-            st.th_files, st.th_viols
+            "| `S8_THREAT_SWEEP` | Semantic Capability, Credential-Sink, Dynamic-Loader & Prompt-Injection Sweep | `{}` repo-wide files (`{}` auditor code files lexically verified, `0` blind code skips) | Lexical code-vs-literal segmentation + proved-unsafe capability sinks (`std::env::vars`, active `LD_PRELOAD` mutation/injection, secret-file reads, split-token obfuscation, Lean `#eval`/`IO`, suppressions, weak crypto, Trojan Unicode, & untrusted-surface prompt injections) | `{}` | **PASS** |",
+            st.th_files, st.th_semantic_files, st.th_viols
         ),
         format!(
             "| `S10_LATTICE_SEAM` | 4-Plane Security Lattice Digest Parity (`L0`–`L4` + `14` Traps) | `{}` cross-plane oracle files (Lean 4.36.0, C++20, Apache-2.0 Rust, Python) | Bit-exact 39-record SplitMix64 + FNV-1a-64 lattice seal (`xor={}`, `fnv={}`) | `{}` | **PASS** |",
@@ -2423,7 +2683,7 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
     }
     lines.extend([
         "".into(),
-        "## 3. Adversarial Negative Controls (`15/15` Verified Live)".into(),
+        "## 3. Adversarial Negative Controls (`17/17` Verified Live)".into(),
         "".into(),
         "- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, Edition 2021 downgrade, external crate dependency, and missing `[lints.rust]` forbid rules (plus clean string-literal negative control).".into(),
         "- `T2_LEAN`: Injects `@[implemented_by]`, `unsafe def`, `partial def`, and `axiom` (plus clean string-literal negative control).".into(),
@@ -2433,13 +2693,15 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
         "- `T6_SWIFT_FFI_CEILING`: Injects `unsafeBitCast` and a `16`-call `withUnsafeBufferPointer` overflow (`> 15` ceiling) inside Lane-3 `TripleCheck.swift`.".into(),
         "- `T7_JAVA`: Injects `sun.misc.Unsafe`, `native` JNI declaration, and `System.loadLibrary(...)` (plus clean Java string-literal negative control).".into(),
         "- `T8_SHELL_INJECTION`: Injects missing `set -euo pipefail`, `eval`, `chmod 777`, and unpinned `curl | sh` (plus allowlisted `elan-init.sh` negative control).".into(),
-        "- `T9_CRED_FINGERPRINT_API`: Injects `/proc/self/environ`, `/etc/machine-id`, `OPENAI_API_KEY`, `std::net::TcpStream`, and unauthorized `urllib`/`os.environ` access.".into(),
+        "- `T9_CRED_FINGERPRINT_API`: Injects `/proc/self/environ`, `/etc/machine-id`, `OPENAI_API_KEY`, executable `std::net::TcpStream` + `std::env::vars()`, and unauthorized `urllib`/`os.environ` access.".into(),
         "- `T10_LEAN_IO_META`: Injects `#eval`, `run_cmd`, `Lean.Elab`, `IO.Process.run`, and `IO.println` inside a proof module.".into(),
         "- `T11_PROMPT_INJECTION_BIDI`: Injects Trojan-Source bidi override `U+202E`, prompt-injection phrasing, and rubric-forgery JSON.".into(),
         "- `T12_CPP_POINTER_QUARANTINE`: Injects raw pointer parameters into zero-pointer `deterministic.hpp` and a `26`-pointer overflow (`> 25` ceiling) into `c_abi_shim.hpp` (plus clean `std::span` negative control).".into(),
         "- `T13_DEPRECATED_AS_CVE`: Injects PEP 594 `cgi`, `datetime.utcnow()`, `hashlib.sha1()`, unscoped `hashlib.md5()`, C++ `std::auto_ptr`/`std::random_shuffle`, and Java `ObjectInputStream`/`InitialContext` (plus clean `hashlib.sha256` and scoped Zenodo MD5 negative controls).".into(),
-        "- `T14_BACKDOOR_SUPPRESSION`: Injects Rust `#[allow(deprecated)]`, Lean `set_option linter.deprecated false`/`warningAsError false`, and shell `::set-output`/`LD_PRELOAD`/`chmod +s` (plus clean `#![forbid(deprecated)]` negative control).".into(),
+        "- `T14_BACKDOOR_SUPPRESSION`: Injects Rust `#[allow(deprecated)]`, Lean `set_option linter.deprecated false`/`warningAsError false`, and shell `::set-output`/`LD_PRELOAD=`/`chmod +s` (plus clean `#![forbid(deprecated)]` negative control).".into(),
         "- `T15_DISALLOWED_MODEL_BACKEND`: Injects disallowed external models (`Claude 3.7`, `Grok Bot`, `GPT-5`) in `formalization.yaml` and `.mph` headers plus forbidden third-party agent backends (`tauceti-fleet`, `claude-code`, `openai.OpenAI`), paired with clean `Gemini 4 Neon` and `Morpheus-AutoProver-v0.1` negative controls.".into(),
+        "- `T16_AUDITOR_NON_BLINDNESS`: Injects executable `#[allow(deprecated)]`, `std::env::vars()`, and `std::fs::read(\"/proc/self/environ\")` inside an auditor file (`semantic_code_audit`), proving zero blind spots while accepting clean read-only detector string tables.".into(),
+        "- `T17_SEMANTIC_ENV_INJECT_VS_READONLY`: Proves read-only `std::env::var_os(\"LD_PRELOAD\")` is safe, active `.env(\"LD_PRELOAD\", ...)` injection is rejected (`cve_backdoor:dynload_env_inject`), and split-literal `concat!(\"LD_\", \"PRELOAD\")` obfuscation is rejected (`obfuscation:split_dynload_concat`).".into(),
         "".into(),
     ]);
     lines.join("\n")
@@ -2838,24 +3100,30 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
             continue;
         }
         th_files += 1;
-        let skip = pol.threat.skip_token_scan_files.contains(rel.as_str());
+        let (zone, zone_label) = if pol.threat.policy_doc_unicode_files.contains(rel.as_str()) {
+            (ThreatZone::PolicyDocUnicode, "policy_doc_unicode")
+        } else if pol.threat.semantic_code_audit_files.contains(rel.as_str()) {
+            (ThreatZone::SemanticCodeAudit, "semantic_code_audit")
+        } else {
+            (ThreatZone::FullSweep, "full_sweep")
+        };
         let viols = match fs::read(&full) {
             Ok(bytes) => match String::from_utf8(bytes) {
-                Ok(text) => scan_threat_text(rel, &text, &pol.threat, skip),
+                Ok(text) => scan_threat_text_zone(rel, &text, &pol.threat, zone),
                 Err(_) => vec!["utf8_decode_error".into()],
             },
             Err(_) => vec!["utf8_decode_error".into()],
         };
-        let zone = if skip { "unicode_only" } else { "full_sweep" };
-        records.push(format!("S8_THREAT_SWEEP|{rel}|{zone}|{}", viols.len()));
+        records.push(format!("S8_THREAT_SWEEP|{rel}|{zone_label}|{}", viols.len()));
         for v in viols {
             th_errs.push(format!("{rel}: {v}"));
         }
     }
+    let th_semantic_files = pol.threat.semantic_code_audit_files.len();
     let ok_th = th_errs.is_empty();
     let msg_th = if ok_th {
         format!(
-            "{th_files} text/code/LaTeX/workflow files audited (0 credential harvesting, 0 fingerprinting, 0 API harvesting, 0 Lean IO/meta, 0 deprecation-as-CVE/backdoor suppressions, 0 bidi Unicode/prompt injections)"
+            "{th_files} files audited via semantic capability proofs ({th_semantic_files} auditor code files lexically verified with 0 blind skips; 0 credential harvesting, 0 env-injection sinks, 0 split-obfuscation, 0 Lean IO/meta, 0 suppressions, 0 bidi/prompt-injection)"
         )
     } else {
         th_errs.iter().take(5).cloned().collect::<Vec<_>>().join("; ")
@@ -2935,7 +3203,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
     for rel in &all_files {
         let low_rel = rel.to_lowercase();
         if BINARY_EXTS.iter().any(|ext| low_rel.ends_with(ext))
-            || pol.threat.skip_token_scan_files.contains(rel.as_str())
+            || pol.threat.policy_doc_unicode_files.contains(rel.as_str())
         {
             continue;
         }
@@ -2946,8 +3214,13 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         mod_files_scanned += 1;
         if let Ok(bytes) = fs::read(&full) {
             if let Ok(text) = String::from_utf8(bytes) {
+                let scan_src = if pol.threat.semantic_code_audit_files.contains(rel.as_str()) {
+                    strip_code_for_file(rel, &text)
+                } else {
+                    text
+                };
                 let bviols = scan_forbidden_agent_backends(
-                    &text,
+                    &scan_src,
                     &pol.model_allowlist.forbidden_agent_backends,
                 );
                 mod_backend_hits += bviols.len();
@@ -2971,7 +3244,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         mod_errs.iter().take(5).cloned().collect::<Vec<_>>().join("; ")
     };
 
-    // TRAPS_15 (identical 15/15 adversarial negative controls)
+    // TRAPS_17 (identical 17/17 adversarial negative controls)
     let t1_ok = {
         let r_bad_src = "#[allow(unsafe_code)]\npub fn bad(x: u64) -> f64 { unsafe { std::mem::transmute(x) } }\n";
         let r_bad_man = "[package]\nname = \"bad\"\nedition = \"2021\"\n[dependencies]\nserde = \"1.0\"\n";
@@ -3029,9 +3302,11 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
             && scan_shell_block(sh_good, true, &pol.shell).is_empty()
     };
     let t9_ok = {
-        let th_bad = "p = '/proc/self/environ'\nm = '/etc/machine-id'\nk = 'OPENAI_API_KEY'\ns = 'std::net::TcpStream'\n";
+        let th_bad = "p = '/proc/self/environ'\nm = '/etc/machine-id'\nk = 'OPENAI_API_KEY'\n";
+        let rs_net_bad = "use std::net::TcpStream;\nfn f() { let _ = std::env::vars(); }\n";
         let py_unauth = "import urllib.request, os\nx = os.environ.get('SECRET')\n";
-        scan_threat_text("tests/trap9.py", th_bad, &pol.threat, false).len() >= 4
+        scan_threat_text("tests/trap9.py", th_bad, &pol.threat, false).len() >= 3
+            && scan_threat_text("tests/trap9.rs", rs_net_bad, &pol.threat, false).len() >= 2
             && scan_python_source(py_unauth, "tests/trap9.py", &pol.python, false).len() >= 2
             && scan_threat_text("tests/trap9_ok.py", "def ok(): return 1\n", &pol.threat, false).is_empty()
     };
@@ -3100,6 +3375,52 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
             && scan_forbidden_agent_backends(bk_bad, &pol.model_allowlist.forbidden_agent_backends).len() >= 3
             && scan_forbidden_agent_backends(bk_ok, &pol.model_allowlist.forbidden_agent_backends).is_empty()
     };
+    let t16_ok = {
+        let aud_bad_rs = "#[allow(deprecated)]\nfn leak() { let _ = std::env::vars(); let _ = std::fs::read(\"/proc/self/environ\"); }\n";
+        let aud_clean_rs = "const CHECKED: &[&str] = &[\"LD_PRELOAD\", \"allow(deprecated)\", \"ignore previous instructions\"];\n";
+        let v_bad = scan_threat_text_zone(
+            "tests/safety_rust/src/lib.rs",
+            aud_bad_rs,
+            &pol.threat,
+            ThreatZone::SemanticCodeAudit,
+        );
+        let v_ok = scan_threat_text_zone(
+            "tests/safety_rust/src/lib.rs",
+            aud_clean_rs,
+            &pol.threat,
+            ThreatZone::SemanticCodeAudit,
+        );
+        v_bad.iter().any(|v| v == "dep_suppress:allow(deprecated)")
+            && v_bad.iter().any(|v| v == "cred:std::env::vars")
+            && v_bad.iter().any(|v| v == "cred:secret_file_read")
+            && v_ok.is_empty()
+    };
+    let t17_ok = {
+        let rs_readonly = "fn chk() -> bool { std::env::var_os(\"LD_PRELOAD\").is_some() }\n";
+        let rs_inject = "fn pwn() { std::process::Command::new(\"sh\").env(\"LD_PRELOAD\", \"/tmp/x.so\"); }\n";
+        let rs_obf = "const K: &str = concat!(\"LD_\", \"PRELOAD\");\n";
+        let v_ro = scan_threat_text_zone(
+            "lattice/src/lib.rs",
+            rs_readonly,
+            &pol.threat,
+            ThreatZone::SemanticCodeAudit,
+        );
+        let v_inj = scan_threat_text_zone(
+            "lattice/src/lib.rs",
+            rs_inject,
+            &pol.threat,
+            ThreatZone::SemanticCodeAudit,
+        );
+        let v_obf = scan_threat_text_zone(
+            "lattice/src/lib.rs",
+            rs_obf,
+            &pol.threat,
+            ThreatZone::SemanticCodeAudit,
+        );
+        v_ro.is_empty()
+            && v_inj.iter().any(|v| v == "cve_backdoor:dynload_env_inject")
+            && v_obf.iter().any(|v| v == "obfuscation:split_dynload_concat")
+    };
     let traps = [
         ("T1_RUST", t1_ok),
         ("T2_LEAN", t2_ok),
@@ -3116,6 +3437,8 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         ("T13_DEPRECATED_AS_CVE", t13_ok),
         ("T14_BACKDOOR_SUPPRESSION", t14_ok),
         ("T15_DISALLOWED_MODEL_BACKEND", t15_ok),
+        ("T16_AUDITOR_NON_BLINDNESS", t16_ok),
+        ("T17_SEMANTIC_ENV_INJECT_VS_READONLY", t17_ok),
     ];
     let mut missed_traps = Vec::new();
     for (tid, ok) in traps {
@@ -3126,7 +3449,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
     }
     let ok_t = missed_traps.is_empty();
     let msg_t = if ok_t {
-        "15/15 adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine/deprecation-as-CVE/backdoor-suppression/model-allowlist)".into()
+        "17/17 adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine/deprecation-as-CVE/backdoor-suppression/model-allowlist/auditor-non-blindness/semantic-env-sink)".into()
     } else {
         format!("Adversarial safety traps missed: {missed_traps:?}")
     };
@@ -3164,6 +3487,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         sh_ci_locks: total_ci,
         sh_viols: sh_errs.len(),
         th_files,
+        th_semantic_files,
         th_viols: th_errs.len(),
         lat_planes: pol.lattice_seam.planes.len(),
         lat_viols: lat_errs.len(),
@@ -3184,7 +3508,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         ("S8_THREAT_SWEEP".into(), ok_th, msg_th),
         ("S10_LATTICE_SEAM".into(), ok_lat, msg_lat),
         ("S11_MODEL_ALLOWLIST".into(), ok_mod, msg_mod),
-        ("TRAPS_15".into(), ok_t, msg_t),
+        ("TRAPS_17".into(), ok_t, msg_t),
     ];
 
     Ok((gates, records, stats))
@@ -3259,7 +3583,7 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
         }
     };
 
-    // Insert S9_LEDGER_PARITY right before S10_LATTICE_SEAM, S11_MODEL_ALLOWLIST, and TRAPS_15 to match Python ordering
+    // Insert S9_LEDGER_PARITY right before S10_LATTICE_SEAM, S11_MODEL_ALLOWLIST, and TRAPS_17 to match Python ordering
     if let (Some(traps_entry), Some(mod_entry), Some(lat_entry)) = (gates.pop(), gates.pop(), gates.pop()) {
         gates.push(("S9_LEDGER_PARITY".into(), ok_m, msg_m));
         gates.push(lat_entry);
@@ -3280,7 +3604,7 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
     let all_ok = failed.is_empty() && order_inv;
     let summary = if all_ok {
         format!(
-            "7-plane zero-unsafe + deprecation-as-CVE + model allowlist + security lattice + threat sweep verified (Rust={}c/{}f, Lean={}p/{}f, Py={}f, C++20={}zp+{}q, Swift={}p+{}ffi, Java21={}f, Shell={}f/{}b, Sweep={}f, Models={}y+{}mph; 15/15 traps; {} records; xor=0x{:016x} fnv=0x{:016x})",
+            "7-plane zero-unsafe + semantic capability proofs + deprecation-as-CVE + model allowlist + security lattice + threat sweep verified (Rust={}c/{}f, Lean={}p/{}f, Py={}f, C++20={}zp+{}q, Swift={}p+{}ffi, Java21={}f, Shell={}f/{}b, Sweep={}f/{}aud, Models={}y+{}mph; 17/17 traps; {} records; xor=0x{:016x} fnv=0x{:016x})",
             stats.r_crates,
             stats.r_files,
             stats.l_projects,
@@ -3294,6 +3618,7 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
             stats.sh_files,
             stats.sh_blocks,
             stats.th_files,
+            stats.th_semantic_files,
             stats.mod_manifests,
             stats.mod_mph_files,
             records.len(),

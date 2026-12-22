@@ -114,14 +114,30 @@ jobs:
           git diff --exit-code
 
   rust-and-cpp-verifiers:
-    name: Rust (25 Crates) & Dual-Compiler C++20 (g++ ASan+UBSan & clang++)
+    name: Rust (38 Crates) & Dual-Compiler C++20 (g++ ASan+UBSan & clang++)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Build and test all 25 zero-crate Rust Edition 2024 verifiers, Morpheus Proof Language & Apache-2.0 Proof OS (forbid unsafe_code + deprecated)
+      - name: Cache Rust Edition 2024 release targets (38 zero-crate builds)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            target/release
+            rust/target/release
+            lattice/target/release
+            morpheus/target/release
+            tests/*/target/release
+            papers/*/rust/target/release
+            papers/horizon_synthesis/*/rust/target/release
+            reconciliation/*/rust/target/release
+          key: rust-ed2024-release-${{ runner.os }}-${{ hashFiles('**/Cargo.toml', '**/*.rs') }}
+          restore-keys: |
+            rust-ed2024-release-${{ runner.os }}-
+
+      - name: Build and test all 38 zero-crate Rust Edition 2024 verifiers, Morpheus Proof Language & Apache-2.0 Proof OS (forbid unsafe_code + deprecated)
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
@@ -239,7 +255,29 @@ jobs:
             papers/triadic_3adic_frontier/cpp/fenv_oracle.cpp -o /tmp/pc3_fenv_ubsan -lm
           /tmp/pc3_fenv_ubsan >/dev/null
 
-          for spec in \
+          export CXX_SAFE_FLAGS SYM_BAN LATTICE_BIN
+          build_and_verify_cpp() {
+            set -euo pipefail
+            local spec="$1"
+            local name="${spec%%:*}"
+            local src="${spec#*:}"
+            g++ $CXX_SAFE_FLAGS "$src" -o "/tmp/${name}_fenv_gxx" -lm
+            clang++ $CXX_SAFE_FLAGS "$src" -o "/tmp/${name}_fenv_clang" -lm
+            "/tmp/${name}_fenv_gxx" > "/tmp/${name}_gxx.out"
+            "/tmp/${name}_fenv_clang" > "/tmp/${name}_clang.out"
+            diff -u "/tmp/${name}_gxx.out" "/tmp/${name}_clang.out"
+            "$LATTICE_BIN" --audit-elf-freestanding "/tmp/${name}_fenv_gxx" --audit-elf-freestanding "/tmp/${name}_fenv_clang"
+            if nm -u "/tmp/${name}_fenv_gxx" "/tmp/${name}_fenv_clang" | grep -E "$SYM_BAN"; then
+              echo "::error::Forbidden heap, network, or deprecated/unsafe symbol detected in freestanding ${name} binary"
+              exit 1
+            fi
+            g++ $CXX_SAFE_FLAGS -fsanitize=address,undefined -fno-sanitize-recover=all "$src" -o "/tmp/${name}_fenv_ubsan" -lm
+            "/tmp/${name}_fenv_ubsan" > "/tmp/${name}_ubsan.out"
+            diff -u "/tmp/${name}_gxx.out" "/tmp/${name}_ubsan.out"
+            echo "=== [PASS] ${name} Freestanding C++20 Zero-Heap Oracle (g++ == clang++ == ASan+UBSan & ELF64) ==="
+          }
+          export -f build_and_verify_cpp
+          printf '%s\n' \
             "hs1:papers/horizon_synthesis/piece1_propulsion_hardware/cpp/fenv_oracle.cpp" \
             "hs2:papers/horizon_synthesis/piece2_smallbody_crtbp/cpp/fenv_oracle.cpp" \
             "hs3:papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/cpp/fenv_oracle.cpp" \
@@ -263,24 +301,8 @@ jobs:
             "proofsnd:tests/proof_soundness_cpp/proof_soundness_oracle.cpp" \
             "celspec:tests/celestial_spectral_cpp/celestial_spectral_oracle.cpp" \
             "swl:tests/spectral_wave_lum_cpp/spectral_wave_lum_oracle.cpp" \
-            "zfcrb:tests/zfc_redblue_fuzz_cpp/zfc_redblue_fuzz.cpp"; do
-            name="${spec%%:*}"
-            src="${spec#*:}"
-            echo "=== ${name} Freestanding C++20 Zero-Heap Oracle (g++ & clang++ & ELF64 & live ASan+UBSan) ==="
-            g++ $CXX_SAFE_FLAGS "$src" -o "/tmp/${name}_fenv_gxx" -lm
-            clang++ $CXX_SAFE_FLAGS "$src" -o "/tmp/${name}_fenv_clang" -lm
-            "/tmp/${name}_fenv_gxx" | tee "/tmp/${name}_gxx.out"
-            "/tmp/${name}_fenv_clang" | tee "/tmp/${name}_clang.out"
-            diff -u "/tmp/${name}_gxx.out" "/tmp/${name}_clang.out"
-            "$LATTICE_BIN" --audit-elf-freestanding "/tmp/${name}_fenv_gxx" --audit-elf-freestanding "/tmp/${name}_fenv_clang"
-            if nm -u "/tmp/${name}_fenv_gxx" "/tmp/${name}_fenv_clang" | grep -E "$SYM_BAN"; then
-              echo "::error::Forbidden heap, network, or deprecated/unsafe symbol detected in freestanding ${name} binary"
-              exit 1
-            fi
-            g++ $CXX_SAFE_FLAGS -fsanitize=address,undefined -fno-sanitize-recover=all "$src" -o "/tmp/${name}_fenv_ubsan" -lm
-            "/tmp/${name}_fenv_ubsan" > "/tmp/${name}_ubsan.out"
-            diff -u "/tmp/${name}_gxx.out" "/tmp/${name}_ubsan.out"
-          done
+            "zfcrb:tests/zfc_redblue_fuzz_cpp/zfc_redblue_fuzz.cpp" \
+            | xargs -P "$(nproc)" -I {} bash -c 'build_and_verify_cpp "$1"' _ {}
 
           echo "=== CI-15/CI-16 & Paper #17 Pure Java 21 / Apache Maven JVM (StrictMath + BigInteger, Zero-Dep) ==="
           rm -rf /tmp/morpheus-java-build /tmp/corr_java.out /tmp/p17_java.out
@@ -498,7 +520,7 @@ jobs:
             /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_* /tmp/safe_rust.out /tmp/lattice_rust.out /tmp/safety_* /tmp/zfcrb_*
 
   lean-formal-oracles:
-    name: Lean 4.36.0 Formal Oracles (23 Projects / 421 Theorems)
+    name: Lean 4.36.0 Formal Oracles (26 Core Projects)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -511,6 +533,21 @@ jobs:
           path: ~/.elan
           key: elan-linux-v4.36.0
 
+      - name: Cache 26 Core Pure Lean 4.36.0 .lake/build oleans & helper Rust targets
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            lean/.lake/build
+            papers/*/lean/.lake/build
+            papers/horizon_synthesis/*/lean/.lake/build
+            reconciliation/*/lean/.lake/build
+            tests/*_lean/.lake/build
+            morpheus/target/release
+            tests/formalization_rust/target/release
+          key: lean-core-v4.36.0-${{ hashFiles('lean/**/*.lean', 'papers/**/lean/**/*.lean', 'reconciliation/**/lean/**/*.lean', 'tests/*_lean/**/*.lean', 'morpheus/**/*.rs', 'tests/formalization_rust/**/*.rs') }}
+          restore-keys: |
+            lean-core-v4.36.0-
+
       - name: Install elan and Lean 4.36.0
         run: |
           set -euo pipefail
@@ -522,7 +559,7 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
           "$HOME/.elan/bin/lean" --version
 
-      - name: Build and execute all 23 Lean 4.36.0 formal oracle projects
+      - name: Build and execute all 26 Lean 4.36.0 formal oracle projects (parallel)
         run: |
           set -euo pipefail
           PROJECTS=(
@@ -553,24 +590,29 @@ jobs:
             "tests/safety_lean:morpheus-safety-lean"
             "tests/palomar_bot_lean:morpheus-palomar-bot"
           )
-          for spec in "${PROJECTS[@]}"; do
-            dir="${spec%%:*}"
-            bin="${spec##*:}"
+          build_and_verify_lean() {
+            set -euo pipefail
+            local spec="$1"
+            local dir="${spec%%:*}"
+            local bin="${spec##*:}"
+            local log="/tmp/lean_build_${bin}.log"
             echo "=== Building and auditing $dir ($bin) ==="
             (
               cd "$dir"
-              lake build 2>&1 | tee /tmp/lean_build.log
-              if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/lean_build.log; then
+              lake build 2>&1 | tee "$log"
+              if grep -E "sorryAx|Lean\.ofReduceBool" "$log"; then
                 echo "::error::Forbidden axiom detected during lake build of $dir"
                 exit 1
               fi
-              if [[ "$dir" == "papers/navier_stokes_structure/lean" || "$dir" == "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean" || "$dir" == "papers/horizon_dynamics_meta_analysis/lean" || "$dir" == "papers/cycle_domination_nikoghosyan/lean" || "$dir" == "papers/discrete_time_flatness/lean" || "$dir" == "papers/spectral_graph_interlacing_tauceti/lean" ]] && grep -E "Classical\.choice" /tmp/lean_build.log; then
+              if [[ "$dir" == "papers/navier_stokes_structure/lean" || "$dir" == "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean" || "$dir" == "papers/horizon_dynamics_meta_analysis/lean" || "$dir" == "papers/cycle_domination_nikoghosyan/lean" || "$dir" == "papers/discrete_time_flatness/lean" || "$dir" == "papers/spectral_graph_interlacing_tauceti/lean" ]] && grep -E "Classical\.choice" "$log"; then
                 echo "::error::Classical.choice detected in choice-free Lean oracle ($dir)"
                 exit 1
               fi
               ".lake/build/bin/$bin"
             )
-          done
+          }
+          export -f build_and_verify_lean
+          printf '%s\n' "${PROJECTS[@]}" | xargs -P "$(nproc)" -I {} bash -c 'build_and_verify_lean "$1"' _ {}
 
       - name: Run Pure Lean 4.36.0 Palomar & TauCeti Bot across all 8 Mathlib4 packages (determinism + --audit-stdin)
         run: |
@@ -881,14 +923,17 @@ jobs:
           path: papers/spectral_graph_interlacing_tauceti/formalization/.lake/build
           key: mathlib4-build-v4.36.0-paper21-spectral-graph-interlacing-${{ hashFiles('papers/spectral_graph_interlacing_tauceti/formalization/**/*.lean', 'papers/spectral_graph_interlacing_tauceti/formalization/lakefile.toml', 'papers/spectral_graph_interlacing_tauceti/formalization/lake-manifest.json', 'papers/spectral_graph_interlacing_tauceti/formalization/lean-toolchain') }}
 
-      - name: Cache 3 companion core Lean .lake/build dirs
+      - name: Cache 3 companion core Lean .lake/build dirs & formalization_rust release target
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             papers/complete_deg8_nauru_closure/lean/.lake/build
             papers/triadic_wreath_nauru/lean/.lake/build
             papers/wp030_shape_propulsion/lean/.lake/build
-          key: core-companion-lean-v4.36.0-${{ hashFiles('papers/complete_deg8_nauru_closure/lean/**/*.lean', 'papers/triadic_wreath_nauru/lean/**/*.lean', 'papers/wp030_shape_propulsion/lean/**/*.lean') }}
+            tests/formalization_rust/target/release
+          key: core-companion-lean-v4.36.0-${{ hashFiles('papers/complete_deg8_nauru_closure/lean/**/*.lean', 'papers/triadic_wreath_nauru/lean/**/*.lean', 'papers/wp030_shape_propulsion/lean/**/*.lean', 'tests/formalization_rust/**/*.rs', 'tests/formalization_rust/Cargo.toml') }}
+          restore-keys: |
+            core-companion-lean-v4.36.0-
 
       - name: Install elan and Lean 4.36.0
         run: |

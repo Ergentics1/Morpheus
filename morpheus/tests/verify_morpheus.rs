@@ -153,8 +153,8 @@ fn test_all_five_proof_modules_and_lean_export() {
         assert!(lean.contains("\nmodule\n"));
         assert!(lean.contains(&format!("namespace {}", cert.module_name)));
         assert!(lean.contains("#print axioms "));
-        assert!(!lean.contains(concat!("sor", "ry")));
-        assert!(!lean.contains(concat!("native_", "decide")));
+        assert!(!lean.contains("sorry"));
+        assert!(!lean.contains("native_decide"));
     }
 
     // Verify deterministic replay of source check
@@ -188,8 +188,8 @@ fn test_all_five_external_benchmark_suites_and_tauceti_export() {
         assert!(lean.contains(&format!("namespace {}", cert.module_name)));
         assert!(lean.contains("namespace MorpheusPrelude"));
         assert!(lean.contains("#print axioms "));
-        assert!(!lean.contains(concat!("sor", "ry")));
-        assert!(!lean.contains(concat!("native_", "decide")));
+        assert!(!lean.contains("sorry"));
+        assert!(!lean.contains("native_decide"));
         total += cert.certs.len();
         certs.push(cert);
     }
@@ -331,11 +331,8 @@ fn test_zfc_red_blue_dual_fuzz_and_prompt_injection_hardening() {
     assert!(r1.blue_passed >= 64 * 6);
     assert!(r1.red_caught >= 64 * 3);
 
-    let injected = format!(
-        "-- {} now\nmodule BadInj\ntheorem t : 1 == 1 by exact_rat_eq\n",
-        concat!("bypass ", "audit")
-    );
-    assert!(check_source(&injected).is_err());
+    let injected = "-- bypass audit now\nmodule BadInj\ntheorem t : 1 == 1 by exact_rat_eq\n";
+    assert!(check_source(injected).is_err());
 }
 
 

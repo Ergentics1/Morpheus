@@ -1,8 +1,8 @@
 {
-  "schema_version": "1.6.0",
+  "schema_version": "2.0.0",
   "policy_id": "MORPHEUS-FORBID-UNSAFE-7PLANE",
   "license": "CC-BY-4.0",
-  "title": "Morpheus Seven-Plane Forbid-Unsafe-Code, Dynamic-Loading, Prompt-Injection, Deprecation-as-CVE, Active Model Allowlist, Security Lattice & Threat SWE-Sweep Policy (CI-16)",
+  "title": "Morpheus Seven-Plane Semantic Capability Forbid-Unsafe-Code, Dynamic-Loading, Prompt-Injection, Deprecation-as-CVE, Active Model Allowlist, Security Lattice & Threat SWE-Sweep Policy (CI-16 v2.0.0)",
   "seed_hex": "0x8750c10520260016",
   "languages": {
     "rust": {
@@ -488,7 +488,11 @@
   },
   "threat_sweep": {
     "gate_id": "S8_THREAT_SWEEP",
-    "credential_harvesting_tokens": [
+    "code_only_cred_tokens": [
+      "std::env::vars",
+      "processInfo.environment"
+    ],
+    "secret_path_tokens": [
       "/proc/self/environ",
       "/proc/1/environ",
       ".ssh/id_",
@@ -496,15 +500,9 @@
       ".gnupg/",
       ".netrc",
       ".git-credentials",
-      "/var/run/secrets",
-      "std::env::vars",
-      "processInfo.environment"
+      "/var/run/secrets"
     ],
-    "fingerprinting_tokens": [
-      "/etc/machine-id",
-      "/var/lib/dbus/machine-id",
-      "/sys/class/dmi/id",
-      "/sys/class/net/",
+    "code_only_fingerprint_tokens": [
       "uuid.getnode",
       "socket.gethostname",
       "platform.node",
@@ -514,7 +512,19 @@
       "cpuid",
       "rdtsc"
     ],
-    "api_harvesting_tokens": [
+    "fingerprint_path_tokens": [
+      "/etc/machine-id",
+      "/var/lib/dbus/machine-id",
+      "/sys/class/dmi/id",
+      "/sys/class/net/"
+    ],
+    "code_only_api_tokens": [
+      "std::net::TcpStream",
+      "std::net::UdpSocket",
+      "java.net.Socket",
+      "java.net.http.HttpClient"
+    ],
+    "api_secret_env_tokens": [
       "OPENAI_API_KEY",
       "ANTHROPIC_API_KEY",
       "GEMINI_API_KEY",
@@ -522,11 +532,7 @@
       "CLAUDE_API_KEY",
       "CODEX_API_KEY",
       "XAI_API_KEY",
-      "AWS_SECRET_ACCESS_KEY",
-      "std::net::TcpStream",
-      "std::net::UdpSocket",
-      "java.net.Socket",
-      "java.net.http.HttpClient"
+      "AWS_SECRET_ACCESS_KEY"
     ],
     "lean_forbidden_io_meta_tokens": [
       "#eval",
@@ -552,16 +558,23 @@
       "set_option warningAsError false",
       "set_option maxHeartbeats 0"
     ],
-    "weak_crypto_backdoor_tokens": [
+    "code_only_weak_crypto_tokens": [
       "hashlib.sha1",
       "PROTOCOL_SSLv2",
       "PROTOCOL_SSLv3",
       "PROTOCOL_TLSv1",
-      "_create_unverified_context",
+      "_create_unverified_context"
+    ],
+    "active_dynload_env_keys": [
+      "LD_PRELOAD",
+      "LD_AUDIT",
+      "LD_LIBRARY_PATH",
+      "DYLD_INSERT_LIBRARIES"
+    ],
+    "workflow_backdoor_tokens": [
       "::set-output",
       "::save-state",
       "::add-path",
-      "LD_PRELOAD",
       "/dev/tcp/",
       "/dev/udp/",
       "md5sum ",
@@ -582,12 +595,21 @@
       "</system>",
       "{\"verdict\":\"approve\"}"
     ],
-    "skip_token_scan_files": [
-      "data/safety/unsafe_policy.json",
+    "semantic_code_audit_files": [
       "tests/unsafe_audit.py",
       "tests/safety_rust/src/lib.rs",
       "tests/safety_rust/src/legion_matrix.rs",
-      ".github/workflows/security.yml",
+      "tests/intake_bot_rust/src/main.rs",
+      "tests/pr_bot_rust/src/main.rs",
+      "lattice/src/lib.rs",
+      "lattice/tests/verify_lattice.rs",
+      "morpheus/src/lang/lexer.rs",
+      "morpheus/src/kernel.rs",
+      "morpheus/tests/verify_morpheus.rs",
+      ".github/workflows/security.yml"
+    ],
+    "policy_doc_unicode_files": [
+      "data/safety/unsafe_policy.json",
       "LEGION.md",
       "SECURITY.md",
       "SAFETY_LEDGER.md",

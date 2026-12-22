@@ -1,3 +1,8 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Author: Ashton Wilson (Ergentics, LLC)
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+
 module
 
 public import MorpheusSafety
@@ -24,8 +29,12 @@ public import MorpheusSafety
 #print axioms MorpheusSafety.s18_master_safety_lattice
 #print axioms MorpheusSafety.s19_deprecated_is_cve_backdoor
 #print axioms MorpheusSafety.s20_model_allowlist_enforced
+#print axioms MorpheusSafety.s21_zero_blindness_on_auditor_code
+#print axioms MorpheusSafety.s22_readonly_key_literal_safe
+#print axioms MorpheusSafety.s23_injection_sink_and_obfuscation_rejected
+#print axioms MorpheusSafety.s24_prompt_injection_surface_separation
 
 def main : IO Unit :=
-  IO.println "Morpheus CI-16 Safety Lattice Lean 4.36.0 Formal Kernel: 20/20 theorems kernel-checked (0 sorryAx, 0 Lean.ofReduceBool, xor=0x75950c92efd35aae fnv=0xbd422c360c18531f)."
+  IO.println "Morpheus CI-16 Safety Lattice Lean 4.36.0 Formal Kernel: 24/24 theorems kernel-checked (0 sorryAx, 0 Lean.ofReduceBool, xor=0x75950c92efd35aae fnv=0xbd422c360c18531f)."
 
 end
