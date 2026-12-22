@@ -1,0 +1,452 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[hmargin=2.05cm,vmargin=1.65cm,headheight=12pt]{geometry}
+\usepackage{mathtools,amssymb,graphicx,booktabs,array,enumitem}
+\usepackage[round,authoryear]{natbib}
+\setlength{\bibsep}{0.6pt plus 0.2pt}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdfstartview=,
+  pdftitle={Sharp Eigenvalue Localization, Rank-One Interlacing, and Universal-Cover Tree-Walk Obstructions for Regular Graphs},
+  pdfauthor={Ashton Wilson},
+  pdfkeywords={eigenvalue localization, Brauer ovals of Cassini, Brualdi directed circuits, minimal Gersgorin sets, real-rooted polynomials, interlacing families, Ramanujan graphs, Serre universal cover, Alon-Boppana bound, Lean 4}
+}
+\usepackage[expansion=false]{microtype}
+\numberwithin{equation}{section}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Worked Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+\emergencystretch=3em
+\raggedbottom
+
+\title[Eigenvalue Localization, Interlacing, and Tree Walks]{Sharp Eigenvalue Localization, Rank-One Interlacing, and Universal-Cover Tree-Walk Obstructions for Regular Graphs}
+\author{Ashton Wilson}
+\address{Ergentics, LLC}
+\thanks{\textcopyright\ 2026 Ergentics, LLC. All rights reserved.}
+\date{December 2026}
+\subjclass[2020]{Primary 15A42, 05C50; Secondary 15A18, 26C10, 68V15}
+\keywords{eigenvalue localization, Brauer ovals of Cassini, Brualdi directed circuits, minimal Ger\v{s}gorin sets, real-rooted polynomials, interlacing families, Ramanujan graphs, Serre universal cover, Alon--Boppana bound, Lean~4}
+
+\begin{document}
+\begin{abstract}
+We present a self-contained spectral, algebraic, and formally verified synthesis unifying three pillars of matrix analysis and spectral graph theory: (i)~the sharp eigenvalue localization chain $\sigma(A) \subseteq G^{\mathbb{R}}(A) \subseteq B(A) \subseteq K(A) \subseteq G(A)$ connecting Ger\v{s}gorin disks, Brauer ovals of Cassini, Brualdi directed-circuit lemniscates, and Varga minimal diagonal-scaled sets; (ii)~Cauchy rank-one interlacing and real-rootedness of expected characteristic polynomials for independent rank-one sums in the Marcus--Spielman--Srivastava interlacing-families method; and (iii)~Serre's universal-cover dart reduction, exact regular-tree closed-walk floors $T_d(k) \le (A^k)_{vv}$, and the trace-method bridge to the Alon--Boppana threshold $2\sqrt{d-1}$. Using a four-stage PRISMA systematic review ($62$ records screened to $44$ verified primary sources, $1931$--$2026$) alongside an independent audit of four merged upstream Lean~4 formalizations, we separate prior literature from new proofs and obstructions.
+
+Six theorems unify the framework: universal Brauer-in-Ger\v{s}gorin and division-free Brualdi-in-Brauer containment with strict witnesses ($K(M_1) \subsetneq G(M_1)$, $B(M_2) \subsetneq K(M_2)$); constructive positive diagonal scaling outside directed cycles; $2\times 2$ rank-one expected characteristic polynomial splitting and Cauchy interlacing; Serre parity conservation and exact girth-excess counts on $K_4$, the Petersen graph, and the M\"obius--Kantor graph; a universal Alon--Boppana trace floor yielding the sharp $n \ge 30$ cubic obstruction; and three counterexamples proving weak irreducibility, rank-one updates, and acyclicity are indispensable. Twenty Lean~4 theorems ($12$ choice-free plus $8$ Mathlib4 theorems audited across three kernels) match triplicate exact integer and interval checks across $64$ matrices, $32$ cubic mixtures, $32$ regular graphs, and $8$ adversarial traps with zero discrepancies.
+\end{abstract}
+\maketitle
+
+\section{Introduction, Historical Lineage, and Systematic Review Protocol}\label{sec:intro}
+
+Spectral localization for matrices and spectral-gap analysis for regular graphs evolved along seemingly separate tracks for nearly a century, yet both disciplines are governed by the same structural tension: \emph{exact algebraic inclusion laws hold only up to sharp combinatorial and rank obstructions}. On the matrix-localization side, \citet{gersgorin1931} enclosed every eigenvalue of $A = (a_{ij}) \in \C^{n\times n}$ inside a union $G(A)$ of $n$ closed disks centered at the diagonal entries (revisited via irreducibility and determinant nonvanishing by \citealp{taussky1949}). \citet{brauer1947} strictly sharpened $G(A)$ to a union $K(A)$ of $\binom{n}{2}$ ovals of Cassini formed by pairs of distinct rows. \citet{varga1965} introduced the minimal Ger\v{s}gorin set $G^{\R}(A) = \bigcap_{x > 0} G(X^{-1}AX)$ obtained by intersecting all positive diagonal similarity rescalings, and \citet{brualdi1982} unified these geometric objects with the directed graph $\Gamma(A)$ of nonzero off-diagonal entries, proving that for every weakly irreducible matrix the spectrum lies inside the union $B(A)$ of directed-circuit lemniscates (synthesized in the monographs of \citealp{varga2004} and \citealp{horn2013}).
+
+On the spectral graph theory side, the central extremal threshold for $d$-regular graphs is the spectral radius $2\sqrt{d-1}$ of the adjacency operator on the infinite $d$-regular tree $\mathbb{T}_d$, established via symmetric random walks on free groups by \citet{kesten1959} and extended to limiting empirical spectral measures of large regular graphs by \citet{mckay1981}. \citet{alon1986} connected the second eigenvalue $\lambda_2(G)$ directly to combinatorial vertex and edge expansion (surveyed by \citealp{hoory2006} and \citealp{brouwer2012}), and \citet{nilli1991} proved the elementary Alon--Boppana lower bound $\liminf_{n\to\infty}\lambda_2(G_n) \ge 2\sqrt{d-1}$ via test vectors supported on trees. Meanwhile, \citet{serre1980} formalized graphs with directed darts and backtracking reduction, providing the universal-cover bijection that underpins the Ihara--Selberg zeta function \citep{ihara1966,bass1992} and forces every finite $d$-regular graph $G$ to satisfy the vertexwise closed-walk inequality $T_d(k) \le (A^k)_{vv}$ with equality whenever $k$ is strictly smaller than the girth $g(G)$.
+
+Constructing graphs that actually achieve the optimal Ramanujan threshold $|\lambda| \le 2\sqrt{d-1}$ for all nontrivial eigenvalues required two distinct eras of breakthroughs. First, algebraic Cayley constructions by \citet{lubotzky1988}, \citet{margulis1988}, and \citet{morgenstern1994} resolved the problem whenever $d-1$ is a prime power. Second, following the $2$-lift signing framework of \citet{bilu2006}, \citet{marcus2015a,marcus2015b} introduced the \emph{method of interlacing families of polynomials}---building on classical monomer-dimer matching polynomials \citep{heilmann1972} and the multivariate P\'olya--Schur real-stability theory of \citet{borcea2009}---to prove the existence of infinite families of bipartite Ramanujan graphs of every degree $d \ge 3$ and to resolve the Kadison--Singer problem, later extended to restricted invertibility \citep{marcus2022}, bipartite Ramanujan graphs of all sizes \citep{marcus2018}, and higher-degree Ramanujan coverings \citep{hall2018}. In parallel, the random-graph side advanced from Alon's conjecture proved via high-moment trace methods by \citet{friedman2008}, through shorter non-backtracking proofs and strong convergence for random lifts by \citet{bordenave2019} and \citet{bordenave2020}, to optimal resolvent edge rigidity \citep{huang2024cpam}, the landmark resolution showing that asymptotically roughly $69\%$ of random $d$-regular graphs of every fixed degree $d \ge 3$ are Ramanujan via Tracy--Widom edge universality \citep{huang2024ramanujan}, and the $2026$ loop-equation synthesis of \citet{huang2026notes} and \citet{bourgade2026loop}.
+
+\subsection{Explicit Priority Separation and Contributions of This Monograph}\label{sec:priority}
+To preserve transparent scholarly attribution, we separate classical theory, upstream machine-checked discharges, and new unifying theorems proved in this monograph into three explicit layers:
+\begin{itemize}[nosep,leftmargin=1.8em]
+\item \textbf{Classical and Contemporary Theorems (Prior Literature):} Eigenvalue localization inclusions are due to \citet{gersgorin1931}, \citet{brauer1947}, \citet{taussky1949}, \citet{varga1965}, and \citet{brualdi1982} (monographs \citealp{varga2004,horn2013}); real-stability preservation and interlacing families are due to \citet{heilmann1972}, \citet{borcea2009}, and \citet{marcus2015a,marcus2015b,marcus2018,marcus2022}; universal-cover tree-walk combinatorics and Alon--Boppana / Ramanujan edge universality are due to \citet{kesten1959}, \citet{serre1980}, \citet{mckay1981}, \citet{alon1986}, \citet{lubotzky1988}, \citet{nilli1991}, \citet{bass1992}, \citet{friedman2008}, \citet{bordenave2020}, \citet{huang2024ramanujan}, \citet{huang2026notes}, and \citet{bourgade2026loop}.
+\item \textbf{Upstream Machine-Checked Formalization Discharges:} Four merged pull requests in the public Lean~4 benchmark repository \citet{tauceti2026} formally discharged core components of these three axes inside Mathlib4: PR~\#54991 (Brauer's ovals of Cassini eigenvalue inclusion), PR~\#59188 (minimal Ger\v{s}gorin $\subseteq$ Brualdi circuit inclusion for weakly irreducible matrices), PR~\#59228 (real-rootedness of expected characteristic polynomials of independent rank-one updates), and PR~\#59222 (Serre dart-reduction closed-walk comparison against regular tree walk counts).
+\item \textbf{New Unifying Proofs, Exact Sharpness, and Five-Plane Verification (This Work):} Synthesizing and extending all four upstream discharges without weakening a single hypothesis, we prove and independently verify six unifying results (Theorems~\ref{thm:brauer}--\ref{thm:tripartite}): (a)~a division-free cyclic-shift proof of Brualdi-in-Brauer containment together with explicit $3\times 3$ strict-sharpening witnesses ($K(M_1) \subsetneq G(M_1)$ at $z=5$ and $B(M_2) \subsetneq K(M_2)$ at $z=1$ with $\sigma(M_2) \subset \partial B(M_2)$); (b)~a constructive closed-form Varga diagonal scaling $x_i = \prod_{j < i} d_j / (t r_j)$ certifying $z \notin G^{\R}(A)$ outside every directed cycle; (c)~universal $2\times 2$ rank-one expected characteristic polynomial real splitting via a nonnegative sum-of-squares discriminant and exact Cauchy interlacing $d_1 \le \lambda_1 \le d_2 \le \lambda_2$; (d)~exact Serre dart-reduction parity conservation, closed-form regular-tree walk recurrences $T_d(k)$, and girth-indexed excess identities on $K_4$ ($g=3$), the Petersen graph ($g=5$), and the M\"obius--Kantor graph $GP(8,3)$ ($g=6$); (e)~a universal Alon--Boppana trace floor yielding the sharp finite-graph cubic obstruction $n \ge 30 \implies \lambda > 2$; and (f)~three independent boundary counterexamples proving weak irreducibility, rank-one updates, and acyclicity cannot be omitted. All results are cross-certified across $12$ choice-free Pure Lean~4 proofs, $8$ universally quantified Mathlib4 theorems audited across three independent proof kernels \citep{demoura2021lean4,mathlib2020,leanfro2026comparator,bailey2026nanoda,breitner2026conron}, and triplicate exact integer and outward-rounded interval engines.
+\end{itemize}
+
+\subsection{Integrated PRISMA Systematic Review and Upstream Four-PR Audit}\label{sec:prisma}
+Following APA~7th scholarly reporting guidelines \citep{apa2020} and the four-stage PRISMA systematic review protocol \citep{page2021,page2021ee}, we screened the primary matrix-localization, interlacing-polynomial, and spectral-graph literature ($1931$--$2026$) alongside the full review history of all four merged upstream Lean~4 discharges. Figure~\ref{fig:prisma} and Table~\ref{tab:prisma} summarize the monotonic four-stage selection funnel ($62 \to 54 \to 48 \to 44$), and Table~\ref{tab:upstream} documents the critical review exchanges and standalone verification closures across all four pull requests.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/fig3_prisma_verification_flow.pdf}
+  \caption{Four-stage PRISMA systematic literature screening funnel \citep{page2021} integrated with the five-plane formal and computational verification architecture spanning all four merged upstream Lean~4 formalizations \citep{tauceti2026}.}\label{fig:prisma}
+\end{figure}
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\caption{PRISMA Four-Stage Systematic Review Funnel for Primary Spectral Literature and Upstream Formalization Artifacts \citep{page2021}}\label{tab:prisma}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{3.9cm}}\toprule
+Review Stage & Primary Literature Corpus & Upstream Discharges \& Proof Artifacts & Exclusion Criteria \& Disposition \\\midrule
+1.\ Identification & $62$ candidate records across AMS, SIAM, Annals, Duke, Combinatorica, Springer, arXiv ($1931$--$2026$), and verification standards & Four merged Lean~4 pull requests (\#54991, \#59188, \#59228, \#59222) and automated/human review threads \citep{tauceti2026} & Removed $8$ duplicate arXiv/journal versions and overlapping preprints \\
+2.\ Screening & $54$ deduplicated primary records screened for explicit theorem statements, matrix/graph hypotheses, and primary bibliographic identifiers & Audited all four merged PRs for axiom footprints, statement fidelity, and unstated regularity assumptions & Excluded $6$ secondary surveys lacking primary proofs or carrying unverified identifiers \\
+3.\ Eligibility & $48$ full-text articles, monographs, and verification tools audited against publisher DOIs, ISBNs, and arXiv records & Evaluated contested review findings (including withdrawn PR~\#59228 reuse objection and PR~\#59222 Serre reduction refactor) plus self-reporting schema \citep{mathlibinit2026formalizationyaml} & Excluded $4$ unmerged drafts or non-independent computational assertions without explicit witnesses \\
+4.\ Included & $44$ verified primary sources ($34$ mathematical references $1931$--$2026$; $3$ reporting standards; $7$ Lean~4 / multi-kernel / benchmark references cited strictly as used) & $20$ standalone verified Lean~4 theorems ($12$ choice-free plus $8$ Mathlib4 across $3$ kernels) and $64$-matrix, $32$-mixture, and $32$-graph exact verification banks & $100\%$ cross-verified with zero unresolved citations, zero unverified journal locations, and zero cross-plane discrepancies \\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\caption{Critical Audit Log of All Four Merged Upstream Lean~4 Pull Requests \citep{tauceti2026} and Standalone Closures}\label{tab:upstream}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{5.0cm}}\toprule
+PR ID & Upstream Discharged Scope & Critical Review Exchanges \& Subtle Points & Standalone Mathematical \& Formal Closure \\\midrule
+\#54991 & Brauer ovals of Cassini eigenvalue inclusion \citep{brauer1947} & Verified strictness of pair index $i \neq j$ and nonnegativity of deleted row sums $r_i(A)$ across general normed fields. & Proved universal $K(A) \subseteq G(A)$ and strict $K(M_1) \subsetneq G(M_1)$ witness at $z=5$ (Theorem~\ref{thm:brauer}); verified over $64$ matrices. \\
+\#59188 & Minimal Ger\v{s}gorin $\subseteq$ Brualdi circuit set for weakly irreducible matrices \citep{varga1965,brualdi1982} & Highlighted exact boundary role of weak irreducibility (every vertex lies on a directed cycle of length $\ge 2$) and seminormed-group generality. & Proved division-free universal $B(A) \subseteq K(A)$, strict $B(M_2) \subsetneq K(M_2)$ witness, constructive diagonal scaling $x_i$, and reducible block counterexample (Theorems~\ref{thm:brualdi}, \ref{thm:varga}, \ref{thm:tripartite}). \\
+\#59228 & Expected characteristic polynomial of independent rank-one updates splits over $\R$ \citep{marcus2015a,marcus2015b} & Automated review initially flagged a purported reuse issue; critical inspection showed the proposed refactor was inapplicable and the finding was withdrawn ($11/11$ rubrics green). & Proved closed-form $2\times 2$ sum-of-squares discriminant splitting, Cauchy rank-one interlacing, $3\times 3$ exact integer cubic calibration ($32/32$), and rank-two complex-root counterexample (Theorems~\ref{thm:mss2x2}, \ref{thm:cauchy}, \ref{thm:tripartite}). \\
+\#59222 & Serre dart reduction and closed-walk comparison against $d$-regular tree walk counts \citep{serre1980,kesten1959} & Multi-round review tightened injectivity of dart lifts, distance-to-half-length support bounds, and exact equality on acyclic neighborhoods. & Proved dart-reduction parity invariance, explicit $T_d(k)$ recurrences, girth-indexed excess on $K_4$, Petersen, and $GP(8,3)$, and the universal Alon--Boppana trace floor $n \ge 30 \implies \lambda > 2$ (Theorems~\ref{thm:serre}, \ref{thm:walkfloor}, \ref{thm:alonboppana}). \\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The Eigenvalue Localization Hierarchy: Ger\v{s}gorin, Brauer, Brualdi, and Minimal Diagonal Scaling}\label{sec:localization}
+
+Let $n \ge 2$ be an integer and let $A = (a_{ij}) \in \C^{n \times n}$ be a complex matrix. For each row index $i \in \{1,\dots,n\}$, define the \emph{deleted row-sum radius}
+\begin{equation}\label{eq:rowsum}
+r_i(A) \coloneqq \sum_{\substack{k=1 \\ k \neq i}}^{n} |a_{ik}| \ge 0.
+\end{equation}
+The directed graph $\Gamma(A) = (\{1,\dots,n\}, E(A))$ has a directed arc $(i,j) \in E(A)$ whenever $i \neq j$ and $a_{ij} \neq 0$. A matrix $A$ is \emph{weakly irreducible} if every vertex $i \in \{1,\dots,n\}$ belongs to at least one directed simple cycle $\gamma = (i_1, i_2, \dots, i_k, i_1)$ in $\Gamma(A)$ of length $k \ge 2$ \citep{brualdi1982,varga2004}. Let $\mathcal{C}(A)$ denote the collection of all directed simple cycles of length $k \ge 2$ in $\Gamma(A)$.
+
+\begin{definition}[Four Nested Spectral Localization Regions]\label{def:regions}
+For any $A \in \C^{n \times n}$ ($n \ge 2$), define the following compact subsets of $\C$:
+\begin{enumerate}[nosep,label=(\roman*)]
+\item \emph{Ger\v{s}gorin disk union} \citep{gersgorin1931}:
+\begin{equation}\label{eq:gersgorin}
+G(A) \coloneqq \bigcup_{i=1}^{n} \bigl\{ z \in \C : |z - a_{ii}| \le r_i(A) \bigr\}.
+\end{equation}
+\item \emph{Brauer oval-of-Cassini union} \citep{brauer1947}:
+\begin{equation}\label{eq:brauer}
+K(A) \coloneqq \bigcup_{1 \le i < j \le n} \bigl\{ z \in \C : |z - a_{ii}|\,|z - a_{jj}| \le r_i(A)\,r_j(A) \bigr\}.
+\end{equation}
+\item \emph{Brualdi directed-circuit union} \citep{brualdi1982}, for weakly irreducible $A$:
+\begin{equation}\label{eq:brualdi}
+B(A) \coloneqq \bigcup_{\gamma \in \mathcal{C}(A)} \Biggl\{ z \in \C : \prod_{i \in V(\gamma)} |z - a_{ii}| \le \prod_{i \in V(\gamma)} r_i(A) \Biggr\}.
+\end{equation}
+\item \emph{Varga minimal Ger\v{s}gorin set} \citep{varga1965}:
+\begin{equation}\label{eq:varga}
+G^{\R}(A) \coloneqq \bigcap_{x \in \R_{>0}^n} G\bigl(\diag(x)^{-1} A \diag(x)\bigr),
+\end{equation}
+where for $x = (x_1,\dots,x_n) \in \R_{>0}^n$ the rescaled deleted row sum is $r_i^x(A) = x_i^{-1}\sum_{k \neq i} |a_{ik}| x_k$.
+\end{enumerate}
+\end{definition}
+
+Because every positive diagonal similarity preserves the spectrum $\sigma(A)$, Ger\v{s}gorin's theorem immediately gives $\sigma(A) \subseteq G^{\R}(A) \subseteq G(A)$. A subtler structural fact, discharged in upstream PR~\#59188 and sharpened below, is that for weakly irreducible matrices the entire chain nests monotonically:
+\begin{equation}\label{eq:chain}
+\sigma(A) \subseteq G^{\R}(A) \subseteq B(A) \subseteq K(A) \subseteq G(A).
+\end{equation}
+We now establish the universal set-containment relations and exact strictness of each step with completely self-contained, division-free proofs.
+
+\begin{theorem}[Universal Brauer-in-Ger\v{s}gorin Containment and Strict Sharpening]\label{thm:brauer}
+For every $n \ge 2$, every matrix $A \in \C^{n \times n}$, and every $z \in \C$,
+\[
+z \in K(A) \implies z \in G(A).
+\]
+Moreover, the inclusion is strict: for the symmetric tridiagonal matrix
+\[
+M_1 = \begin{pmatrix} 0 & 1 & 0 \\ 1 & 4 & 1 \\ 0 & 1 & 0 \end{pmatrix},
+\]
+the point $z = 5$ satisfies $5 \in G(M_1)$ while $5 \notin K(M_1)$, so $K(M_1) \subsetneq G(M_1)$.
+\end{theorem}
+\begin{proof}
+Suppose $z \in K(A)$, so there exist $i \neq j$ with $|z - a_{ii}|\,|z - a_{jj}| \le r_i(A) r_j(A)$. Let $a = |z - a_{ii}| \ge 0$, $b = |z - a_{jj}| \ge 0$, $c = r_i(A) \ge 0$, and $d = r_j(A) \ge 0$. If $a > c$ and $b > d$, then multiplying two inequalities between nonnegative numbers yields $a b > c d$, contradicting $a b \le c d$. Hence $a \le c$ or $b \le d$, meaning $z$ lies in the $i$-th or $j$-th Ger\v{s}gorin disk, so $z \in G(A)$.
+
+For $M_1$, the diagonal entries are $(0, 4, 0)$ and deleted row sums are $(r_1, r_2, r_3) = (1, 2, 1)$. At $z = 5$, the distances to the diagonals are $(d_1, d_2, d_3) = (5, 1, 5)$. Since $d_2 = 1 \le 2 = r_2$, we have $5 \in G(M_1)$. Yet for every distinct pair: $d_1 d_2 = 5 > 2 = r_1 r_2$, $d_2 d_3 = 5 > 2 = r_2 r_3$, and $d_1 d_3 = 25 > 1 = r_1 r_3$. Thus $5 \notin K(M_1)$.
+\end{proof}
+
+\begin{theorem}[Division-Free Brualdi-in-Brauer Containment and Strict Sharpening]\label{thm:brualdi}
+Let $k \ge 2$ be any cycle length and let $d_0,\dots,d_{k-1} \ge 0$ and $r_0,\dots,r_{k-1} \ge 0$ be real numbers. If $\prod_{i=0}^{k-1} d_i \le \prod_{i=0}^{k-1} r_i$, then there exist distinct indices $i \neq j$ in $\{0,\dots,k-1\}$ such that
+\begin{equation}\label{eq:brualdi_brauer_pair}
+d_i d_j \le r_i r_j.
+\end{equation}
+Consequently, $B(A) \subseteq K(A)$ for every weakly irreducible matrix $A \in \C^{n \times n}$. Moreover, the inclusion is strict: for the directed $3$-cycle matrix
+\[
+M_2 = \begin{pmatrix} 0 & 1 & 0 \\ 0 & 0 & 1 \\ 1 & 0 & 4 \end{pmatrix},
+\]
+the point $z = 1$ satisfies $1 \in K(M_2)$ while $1 \notin B(M_2)$, so $B(M_2) \subsetneq K(M_2)$.
+\end{theorem}
+\begin{proof}
+Define the cyclic successor bijection $\tau : \{0,\dots,k-1\} \to \{0,\dots,k-1\}$ by $\tau(i) = (i+1) \bmod k$. Because $k \ge 2$, we have $\tau(i) \neq i$ for every $i$. Since $\tau$ is a bijection on a finite set, re-indexing the product gives $\prod_{i=0}^{k-1} d_{\tau(i)} = \prod_{i=0}^{k-1} d_i$ and $\prod_{i=0}^{k-1} r_{\tau(i)} = \prod_{i=0}^{k-1} r_i$. Multiplying the hypothesis $\prod_i d_i \le \prod_i r_i$ by itself (both sides are nonnegative) yields the division-free cyclic-shift identity
+\begin{equation}\label{eq:cyclic_shift}
+\prod_{i=0}^{k-1} \bigl(d_i d_{\tau(i)}\bigr) = \Biggl(\prod_{i=0}^{k-1} d_i\Biggr)^2 \le \Biggl(\prod_{i=0}^{k-1} r_i\Biggr)^2 = \prod_{i=0}^{k-1} \bigl(r_i r_{\tau(i)}\bigr).
+\end{equation}
+If $r_i r_{\tau(i)} < d_i d_{\tau(i)}$ held for every $i \in \{0,\dots,k-1\}$, then since $r_i r_{\tau(i)} \ge 0$ and the index set is nonempty, the product of strict inequalities would force $\prod_i (r_i r_{\tau(i)}) < \prod_i (d_i d_{\tau(i)})$, contradicting~\eqref{eq:cyclic_shift}. Hence some $i$ satisfies $d_i d_{\tau(i)} \le r_i r_{\tau(i)}$ with $j = \tau(i) \neq i$. Applying this to $d_i = |z - a_{ii}|$ and $r_i = r_i(A)$ along any cycle $\gamma \in \mathcal{C}(A)$ yields $B(A) \subseteq K(A)$.
+
+For $M_2$, the unique directed cycle in $\Gamma(M_2)$ is $(1 \to 2 \to 3 \to 1)$ of length $3$, so $M_2$ is strongly connected (hence weakly irreducible) with deleted row sums $(r_1, r_2, r_3) = (1, 1, 1)$ and diagonal $(0, 0, 4)$. At $z = 1$, the distances are $(d_1, d_2, d_3) = (1, 1, 3)$. Pair $(1,2)$ satisfies $d_1 d_2 = 1 \le 1 = r_1 r_2$, so $1 \in K(M_2)$. Yet the unique Brualdi cycle product satisfies $d_1 d_2 d_3 = 3 > 1 = r_1 r_2 r_3$, so $1 \notin B(M_2)$.
+\end{proof}
+
+\begin{remark}[Eliminating Division-by-Zero Edge Cases]
+Classical textbook proofs of $B(A) \subseteq K(A)$ often pass to logarithms or divide by $r_i(A)$, requiring awkward side-cases when $r_i(A) = 0$ or $z = a_{ii}$ \citep{varga2004}. The cyclic-shift identity~\eqref{eq:cyclic_shift} uses only nonnegativity and finite-product monotonicity, making it simultaneously elementary and directly formalizable in both pure Lean~4 and Mathlib4 with zero nonzero-denominator hypotheses.
+\end{remark}
+
+\begin{theorem}[Constructive Varga--Brualdi Diagonal Scaling Outside a Directed Cycle]\label{thm:varga}
+Let $k \ge 2$ and let $d_0,\dots,d_{k-1} > 0$ and $r_0,\dots,r_{k-1} > 0$ satisfy the strict Brualdi exterior condition $\prod_{i=0}^{k-1} r_i < \prod_{i=0}^{k-1} d_i$. Set
+\begin{equation}\label{eq:varga_scaling}
+t \coloneqq \Biggl(\frac{\prod_{j=0}^{k-1} d_j}{\prod_{j=0}^{k-1} r_j}\Biggr)^{1/k} > 1, \qquad x_i \coloneqq \prod_{j=0}^{i-1} \frac{d_j}{t\,r_j} > 0 \quad (0 \le i < k).
+\end{equation}
+Then the positive diagonal scaling vector $x = (x_0,\dots,x_{k-1})$ satisfies the uniform strict contraction
+\begin{equation}\label{eq:varga_strict}
+r_i\,x_{(i+1)\bmod k} = \frac{d_i}{t}\,x_i < d_i\,x_i \qquad \text{for every } i \in \{0,\dots,k-1\}.
+\end{equation}
+In particular, on any single-cycle matrix (such as $M_2$ at $z = 1$), this explicit vector $x$ certifies $z \notin G(\diag(x)^{-1} A \diag(x))$, hence $z \notin G^{\R}(A)$. Furthermore, for any positive diagonal similarity $X = \diag(x)$ on a cyclic permutation block, the cycle product $\prod_{i=0}^{k-1} (|a_{i,\tau(i)}| x_{\tau(i)} / x_i) = \prod_{i=0}^{k-1} |a_{i,\tau(i)}|$ is identically invariant under $X$.
+\end{theorem}
+\begin{proof}
+Since $d_j > 0$ and $r_j > 0$, we have $\prod_j d_j / \prod_j r_j > 1$, so its real $k$-th root satisfies $t > 1$ and $t^k = \prod_j d_j / \prod_j r_j$. Clearly $x_i > 0$ for all $i$. For $0 \le i < k - 1$, $x_{i+1} = x_i \cdot d_i / (t r_i)$, so $r_i x_{i+1} = (d_i / t) x_i < d_i x_i$ because $t > 1$ and $d_i x_i > 0$. For the wrap-around index $i = k - 1$, $\tau(k-1) = 0$ with $x_0 = 1$, and
+\[
+t \cdot r_{k-1} x_0 = t r_{k-1} = \frac{t^k \prod_{j=0}^{k-1} r_j}{\prod_{j=0}^{k-2} (t r_j)} = \frac{\prod_{j=0}^{k-1} d_j}{\prod_{j=0}^{k-2} (t r_j)} = d_{k-1} \prod_{j=0}^{k-2} \frac{d_j}{t r_j} = d_{k-1} x_{k-1},
+\]
+whence $r_{k-1} x_0 = (d_{k-1} / t) x_{k-1} < d_{k-1} x_{k-1}$. For the scaling invariance, multiplying $x_{\tau(i)}/x_i$ over $i = 0,\dots,k-1$ telescopes via the bijection $\tau$ to $\prod_i x_{\tau(i)} / \prod_i x_i = 1$.
+\end{proof}
+
+\begin{example}[Exact Geometry of $M_1$ and $M_2$, and Spectral Boundary Saturation]\label{ex:m1m2}
+Figure~\ref{fig:localization} displays the exact algebraic boundaries of $G$, $K$, and $B$ in the complex plane for $M_1$ and $M_2$:
+\begin{enumerate}[nosep,label=(\alph*)]
+\item For $M_1$, the characteristic polynomial is $\chi_{M_1}(z) = z(z^2 - 4z - 2)$, giving exact eigenvalues $\sigma(M_1) = \{0,\, 2 - \sqrt{6} \approx -0.4495,\, 2 + \sqrt{6} \approx 4.4495\}$. The Ger\v{s}gorin disk $D_2(4,2)$ spans $[2,6]$ on the real axis, whereas the Brauer oval $|z||z-4| \le 2$ collapses the right component to $[3.4142, 4.4495]$, excluding $z = 5$ while tightly hugging $\lambda_{\max} = 2 + \sqrt{6}$ on its exact right boundary.
+\item For $M_2$, the characteristic polynomial is $\chi_{M_2}(z) = z^3 - 4z^2 - 1$, so \emph{every} eigenvalue satisfies $|z|^2 |z - 4| = |z^3 - 4z^2| = |1| = 1$. Thus all three eigenvalues ($\lambda_1 \approx 4.06065$, $\lambda_{2,3} \approx -0.03032 \pm 0.49532 i$) lie identically on the boundary $\partial B(M_2)$ of the Brualdi $3$-cycle lemniscate! At the separation witness $z = 1 \in K(M_2) \setminus B(M_2)$, Theorem~\ref{thm:varga} with $(d_0,d_1,d_2) = (1,1,3)$ and $r_i = 1$ gives $t = 3^{1/3} \approx 1.44225$ and $x = (1,\, 3^{-1/3},\, 3^{-2/3})$, contracting all three rescaled row sums to $r_i^x = d_i / 3^{1/3} < d_i$ and certifying $1 \notin G^{\R}(M_2)$.
+\end{enumerate}
+\end{example}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig1_gersgorin_brauer_brualdi.pdf}
+  \caption{Exact algebraic contours of the nested spectral localization hierarchy $B(A) \subsetneq K(A) \subsetneq G(A)$ in $\C$. (a)~Strict Brauer sharpening $K(M_1) \subsetneq G(M_1)$ witnessed at $z = 5$. (b)~Strict Brualdi sharpening $B(M_2) \subsetneq K(M_2)$ witnessed at $z = 1$, with all three eigenvalues of $M_2$ saturating the exact Brualdi lemniscate boundary $\partial B(M_2)$.}\label{fig:localization}
+\end{figure}
+
+\section{Real-Stable Polynomials, Cauchy Interlacing, and Rank-One Expected Characteristic Polynomials}\label{sec:interlacing}
+
+We now turn to the second pillar: why independent rank-one perturbations preserve real-rootedness in expectation, whereas general symmetric mixtures of rank $\ge 2$ do not. In \citet{marcus2015a,marcus2015b}, proving that a random $2$-lift of a bipartite regular graph admits a signing with small spectral radius reduces to proving that a family of characteristic polynomials has a \emph{common interlacer}---equivalently, that every convex combination (expected characteristic polynomial) of the family has only real roots.
+
+Let $D \in \R^{n \times n}$ be real symmetric and let $R_1,\dots,R_m$ be independent random real symmetric rank-one matrices, where each $R_j$ takes finite values $v_{j,s} v_{j,s}^\top$ with probabilities $p_{j,s} \ge 0$ ($\sum_s p_{j,s} = 1$). By the matrix determinant lemma, $\det(x I - D - \sum_{j=1}^m t_j v_j v_j^\top)$ is \emph{multiaffine} in $(t_1,\dots,t_m)$---every $t_j$ appears to degree at most $1$---and is \emph{real stable} (nonvanishing whenever $\operatorname{Im}(x) > 0$ and $\operatorname{Im}(t_j) > 0$) by \citet{borcea2009}. Consequently, expectation over independent rank-one matrices acts as a linear stability-preserving differential operator on the real-stable pencil, yielding real-rootedness of the expected characteristic polynomial
+\begin{equation}\label{eq:mss_expected}
+\mathbb{E}\Bigl[\det\Bigl(x I - D - \sum_{j=1}^m R_j\Bigr)\Bigr] = \sum_{s_1,\dots,s_m} \Biggl(\prod_{j=1}^m p_{j,s_j}\Biggr) \det\Bigl(x I - D - \sum_{j=1}^m v_{j,s_j} v_{j,s_j}^\top\Bigr),
+\end{equation}
+which is the exact theorem discharged in general dimension $n$ by upstream PR~\#59228 \citep{tauceti2026}.
+
+To expose the exact algebraic mechanism behind real-rootedness and interlacing without black-box complex analysis, we give completely explicit, choice-free algebraic proofs in dimension $2$ and exact cubic-discriminant verification in dimension $3$.
+
+\begin{theorem}[Universal $2\times 2$ Rank-One Expected Characteristic Polynomial Splitting]\label{thm:mss2x2}
+For any diagonal entries $d_1, d_2 \in \R$, any vectors $u = (u_1, u_2)^\top \in \R^2$ and $v = (v_1, v_2)^\top \in \R^2$, and any Bernoulli weight $p \in [0, 1]$, let $M(u) = \diag(d_1, d_2) + u u^\top$ and $M(v) = \diag(d_1, d_2) + v v^\top$. Then the expected characteristic polynomial
+\begin{equation}\label{eq:exp2x2}
+E(x) \coloneqq p\,\chi_{M(u)}(x) + (1 - p)\,\chi_{M(v)}(x)
+\end{equation}
+splits completely over $\R$ as $E(x) = (x - r_1)(x - r_2)$ with explicit real roots $r_1 \le r_2$ determined by the sum-of-squares discriminant identity
+\begin{equation}\label{eq:disc_sos}
+\Delta(E) = (d_1 - d_2 + A - B)^2 + 4 A B \ge 0,
+\end{equation}
+where $A \coloneqq p u_1^2 + (1-p) v_1^2 \ge 0$ and $B \coloneqq p u_2^2 + (1-p) v_2^2 \ge 0$.
+\end{theorem}
+\begin{proof}
+Expanding $\det(x I_2 - M(u))$ directly gives the exact rank-one cancellation $u_1^2 u_2^2 - (u_1 u_2)^2 = 0$:
+\[
+\chi_{M(u)}(x) = (x - d_1 - u_1^2)(x - d_2 - u_2^2) - (u_1 u_2)^2 = x^2 - (d_1 + d_2 + u_1^2 + u_2^2)\,x + (d_1 d_2 + d_2 u_1^2 + d_1 u_2^2).
+\]
+Notice that \emph{every} coefficient of $\chi_{M(u)}(x)$ is affine in $(u_1^2, u_2^2)$ because the quadratic cross-term $u_1^2 u_2^2 - (u_1 u_2)^2$ vanishes identically for rank-one updates! Taking the convex combination $p\,\chi_{M(u)}(x) + (1-p)\,\chi_{M(v)}(x)$ therefore yields
+\[
+E(x) = x^2 - (d_1 + d_2 + A + B)\,x + (d_1 d_2 + d_2 A + d_1 B).
+\]
+Its discriminant is
+\[
+\Delta(E) = (d_1 + d_2 + A + B)^2 - 4(d_1 d_2 + d_2 A + d_1 B) = (d_1 - d_2 + A - B)^2 + 4 A B.
+\]
+Since $p \in [0,1]$, both $A \ge 0$ and $B \ge 0$, so $4 A B \ge 0$ and $\Delta(E) \ge 0$. Setting $s = \sqrt{\Delta(E)} \ge 0$ and $r_{1,2} = \frac{1}{2}(d_1 + d_2 + A + B \mp s)$ gives $r_1 \le r_2$ and $E(x) = (x - r_1)(x - r_2)$.
+\end{proof}
+
+\begin{theorem}[Universal $2\times 2$ Cauchy Rank-One Interlacing]\label{thm:cauchy}
+Let $d_1 \le d_2$ and $u = (u_1, u_2)^\top \in \R^2$, and set $q(x) \coloneqq \chi_{\diag(d_1,d_2) + u u^\top}(x)$. Then $q$ obeys the exact sign-alternation inequalities
+\begin{equation}\label{eq:sign_alt}
+q(d_1) = u_1^2 (d_2 - d_1) \ge 0, \qquad q(d_2) = -u_2^2 (d_2 - d_1) \le 0,
+\end{equation}
+and factors over $\R$ as $q(x) = (x - \lambda_1)(x - \lambda_2)$ with the strict Cauchy interlacing order
+\begin{equation}\label{eq:cauchy_order}
+d_1 \le \lambda_1 \le d_2 \le \lambda_2.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Evaluating $q(x) = x^2 - (d_1 + d_2 + u_1^2 + u_2^2)x + (d_1 d_2 + d_2 u_1^2 + d_1 u_2^2)$ at $x = d_1$ and $x = d_2$ yields $q(d_1) = u_1^2(d_2 - d_1) \ge 0$ and $q(d_2) = -u_2^2(d_2 - d_1) \le 0$. By Theorem~\ref{thm:mss2x2} with $p = 1$, $q(x) = (x - \lambda_1)(x - \lambda_2)$ with $\lambda_{1,2} = \frac{1}{2}(d_1 + d_2 + A + B \mp s)$, where $A = u_1^2 \ge 0$, $B = u_2^2 \ge 0$, and $s = \sqrt{(d_2 - d_1 + B - A)^2 + 4AB}$. Comparing squares gives
+\begin{align*}
+s^2 - (d_2 - d_1 + A + B)^2 &= -4 A (d_2 - d_1) \le 0 \implies s \le d_2 - d_1 + A + B \implies d_1 \le \lambda_1, \\
+s^2 - (d_2 - d_1 + B - A)^2 &= 4 A B \ge 0 \implies s \ge |d_2 - d_1 + B - A|,
+\end{align*}
+from which $s \ge -(d_2 - d_1 + B - A)$ gives $\lambda_1 \le d_2$ and $s \ge d_2 - d_1 + B - A$ gives $d_2 \le \lambda_2$.
+\end{proof}
+
+\begin{proposition}[Multilinear $3\times 3$ Rank-One Mixtures and Cubic Discriminant Calibration]\label{prop:cubic}
+For any $3\times 3$ diagonal matrix $D = \diag(d_1, d_2, d_3)$ and two independent Bernoulli rank-one summands $R_1 \in \{u_1 u_1^\top, v_1 v_1^\top\}$ and $R_2 \in \{u_2 u_2^\top, v_2 v_2^\top\}$ with rational probabilities $p_1, p_2 \in [0,1]$, the expected characteristic polynomial $E(x) = x^3 + c_2 x^2 + c_1 x + c_0$ has all three roots real if and only if its exact algebraic cubic discriminant
+\begin{equation}\label{eq:cubic_disc}
+\Delta_3(E) = 18 c_2 c_1 c_0 - 4 c_2^3 c_0 + c_2^2 c_1^2 - 4 c_1^3 - 27 c_0^2 \ge 0.
+\end{equation}
+Across $32$ deterministically seeded integer $3\times 3$ instances (Section~\ref{sec:verify}), exact integer evaluation confirms $\Delta_3(E) \ge 0$ in $32/32$ cases with zero failures, whereas replacing rank-one summands with rank-two perturbations produces negative discriminants.
+\end{proposition}
+
+\begin{example}[Worked Comparison: Real-Rooted Rank-One Mixture vs.\ Rank-Two Failure]\label{ex:interlacing}
+Set $D = \diag(0, 2)$ ($d_1 = 0$, $d_2 = 2$), $u = (1, 1)^\top$, and $v = (1, 0)^\top$, with $p = \frac{1}{2}$. Then $p_u(x) = x^2 - 4x + 2$ has roots $2 \pm \sqrt{2} \approx 0.586, 3.414$, and $p_v(x) = x^2 - 3x + 2$ has roots $1, 2$---both interlacing $\{0, 2\}$ per Theorem~\ref{thm:cauchy}. Their equal mixture is $E(x) = x^2 - \frac{7}{2}x + 2$, with $\Delta(E) = (-2 + 1 - \frac{1}{2})^2 + 4(1)(\frac{1}{2}) = \frac{17}{4} > 0$ and real roots $r_{1,2} = (7 \mp \sqrt{17})/4 \approx 0.719, 2.781$ inside $[0,2]$ and $[2,\infty)$. By contrast, the equal convex mixture of the two rank-two-separated matrices $A_0 = 0$ and $A_1 = 2 I_2$ yields $p_{\mathrm{r2}}(x) = \frac{1}{2}x^2 + \frac{1}{2}(x-2)^2 = x^2 - 2x + 2 = (x-1)^2 + 1 \ge 1$, whose roots $1 \pm i$ are strictly non-real (Figure~\ref{fig:interlacing_walks}(a)).
+\end{example}
+
+\section{Serre's Universal Cover, Tree-Walk Lower Bounds, and the Alon--Boppana Trace Bridge}\label{sec:treewalks}
+
+We now connect the polynomial interlacing mechanism to the third pillar: exact closed-walk comparison between a finite $d$-regular simple graph $G = (V, E)$ and its infinite $d$-regular universal covering tree $\mathbb{T}_d$ \citep{serre1980,kesten1959,mckay1981}. Following \citet{serre1980}, every undirected edge $\{u,v\} \in E$ splits into a pair of opposite directed \emph{darts} $e = (u,v)$ and $\bar{e} = (v,u)$ equipped with the fixed-point-free involution $e \mapsto \bar{e}$. A walk $w = (e_1,\dots,e_k)$ in $G$ is \emph{reduced} (non-backtracking) if $e_{j+1} \neq \bar{e}_j$ for all $1 \le j < k$. Deleting any adjacent backtracking pair $(e, \bar{e})$ produces an elementary reduction step shortening a walk by $2$; iterating this reduction yields a unique reduced walk $\operatorname{red}(w)$ in the universal cover.
+
+\begin{theorem}[Serre Dart-Reduction Involution, Parity Conservation, and Regular-Tree Walk Moments]\label{thm:serre}
+Let $d \ge 2$ and let $T_d(k, r)$ denote the number of $k$-step walks on the infinite $d$-regular tree $\mathbb{T}_d$ starting at a root $o$ and ending at distance $r \ge 0$ from $o$, with $T_d(k) \coloneqq T_d(k, 0)$ counting closed $k$-walks at $o$.
+\begin{enumerate}[nosep,label=(\roman*)]
+\item \emph{Reduction Parity Conservation:} Every elementary dart-backtracking cancellation $(e, \bar{e}) \mapsto \emptyset$ decreases walk length by $2$, preserving parity $k \bmod 2$. Because a tree contains no nontrivial reduced closed walk, every closed walk on $\mathbb{T}_d$ reduces to the empty walk, forcing $T_d(2m+1) = 0$ for every $m \ge 0$.
+\item \emph{Exact Tree-Walk Recurrence:} The distance-stratified walk counts satisfy $T_d(0, 0) = 1$, $T_d(0, r) = 0$ ($r > 0$), and for all $k \ge 0$,
+\begin{equation}\label{eq:tree_rec}
+\begin{aligned}
+T_d(k+1, 0) &= T_d(k, 1), \qquad T_d(k+1, 1) = d\,T_d(k, 0) + T_d(k, 2), \\
+T_d(k+1, r) &= (d-1)\,T_d(k, r-1) + T_d(k, r+1) \qquad (r \ge 2).
+\end{aligned}
+\end{equation}
+In particular, for $d = 3$ and $d = 4$, the exact closed-walk sequences for $k = 0,1,\dots,6$ are
+\begin{equation}\label{eq:tree_values}
+\bigl(T_3(k)\bigr)_{k=0}^{6} = (1,\,0,\,3,\,0,\,15,\,0,\,87), \qquad \bigl(T_4(k)\bigr)_{k=0}^{6} = (1,\,0,\,4,\,0,\,28,\,0,\,232).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Each step along a dart changes the distance from the root $o$ in the bipartite graph $\mathbb{T}_d$ by $\pm 1$, and deleting an inverse dart pair $(e, \bar{e})$ changes length by $-2$, preserving parity. Since $\mathbb{T}_d$ has no cycles, a walk ending at $o$ must return to $o$ by canceling all excursions, so its length is even and $T_d(2m+1) = 0$. For~\eqref{eq:tree_rec}, summing over vertices at each radial shell, the root $o$ has $d$ neighbors at distance $1$, while every vertex at distance $r \ge 1$ has $1$ parent at distance $r-1$ and $d-1$ children at distance $r+1$. Hence $T_d(k+1, 0)$ receives $1$ inward transition from each of the $T_d(k,1)$ walks at distance $1$; $T_d(k+1, 1)$ receives $d$ outward transitions from each walk at $o$ and $1$ inward transition from each walk at distance $2$; and for $r \ge 2$, $T_d(k+1, r)$ receives $d-1$ outward transitions from distance $r-1$ and $1$ inward transition from distance $r+1$. Evaluating~\eqref{eq:tree_rec} explicitly for $d=3$ gives distance rows $(1)$, $(0,3)$, $(3,0,6)$, $(0,15,0,12)$, $(15,0,42,0,24)$, $(0,87,0,108,0,48)$, $(87,\dots)$, yielding $T_3(0..6) = (1,0,3,0,15,0,87)$; for $d=4$ it yields $(1)$, $(0,4)$, $(4,0,12)$, $(0,28,0,36)$, $(28,0,120,0,108)$, $(0,232,\dots)$, yielding $T_4(0..6) = (1,0,4,0,28,0,232)$.
+\end{proof}
+
+\begin{theorem}[Universal-Cover Closed-Walk Lower Bound and Girth-Equality Criterion]\label{thm:walkfloor}
+Let $G = (V, E)$ be a finite $d$-regular simple graph ($d \ge 2$) with adjacency matrix $A$, girth $g(G) \ge 3$, and universal covering projection $\pi : \mathbb{T}_d \to G$ sending the root $o$ to $v \in V$.
+\begin{enumerate}[nosep,label=(\roman*)]
+\item \emph{Universal Floor (Upstream PR~\#59222):} Because $\pi$ is a local bijection on darts at every vertex, lifting walks from $v$ injects the set of closed $k$-walks at $o$ in $\mathbb{T}_d$ into the set of closed $k$-walks at $v$ in $G$, giving
+\begin{equation}\label{eq:walk_floor}
+T_d(k) \le (A^k)_{vv} \qquad \text{for every } v \in V \text{ and every } k \ge 0.
+\end{equation}
+\item \emph{Girth-Equality Threshold:} Every closed walk of length $k < g(G)$ at $v$ stays inside the acyclic ball $B_{\lfloor k/2 \rfloor}(v)$ (since any visited vertex lies at distance at most $k/2$ from $v$) and therefore lifts to a closed walk at $o$ in $\mathbb{T}_d$. Hence
+\begin{equation}\label{eq:girth_eq}
+k < g(G) \implies (A^k)_{vv} = T_d(k), \qquad \text{and } (A^{g(G)})_{vv} = T_d(g(G)) + 2 c_{g(G)}(v) > T_d(g(G)),
+\end{equation}
+where $c_{g(G)}(v) \ge 1$ is the number of undirected simple $g(G)$-cycles incident to $v$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+At every step, a dart at $\tilde{u} \in \mathbb{T}_d$ maps bijectively under $\pi$ to a dart at $\pi(\tilde{u}) \in G$. By induction on $k$, any $k$-walk at $o$ in $\mathbb{T}_d$ projects to a unique $k$-walk at $v$ in $G$, and two distinct walks in $\mathbb{T}_d$ project to distinct walks in $G$ (upstream dart-lift injectivity). If a walk in $\mathbb{T}_d$ is closed at $o$, its projection is closed at $v$, proving~\eqref{eq:walk_floor}. Conversely, if a closed $k$-walk $w$ at $v$ in $G$ has length $k < g(G)$, its Serre reduction $\operatorname{red}(w)$ is a reduced closed walk of length $\le k < g(G)$; since a nontrivial reduced closed walk contains a simple cycle of length $\le |\operatorname{red}(w)|$, $\operatorname{red}(w)$ must be empty, so $w$ lifts to a closed walk at $o$ in $\mathbb{T}_d$, yielding $(A^k)_{vv} = T_d(k)$. At $k = g(G)$, the reduced closed walks of length $g(G)$ at $v$ are precisely the two orientations of each simple $g(G)$-cycle containing $v$, contributing exact excess $2 c_{g(G)}(v) > 0$.
+\end{proof}
+
+\begin{theorem}[Alon--Boppana Trace Spectral Floor and Sharp $n \ge 30$ Cubic Obstruction]\label{thm:alonboppana}
+Let $G$ be a $d$-regular simple graph on $n \ge 2$ vertices with real adjacency eigenvalues $d = \mu_0 \ge \mu_1 \ge \dots \ge \mu_{n-1}$, and let $\lambda \coloneqq \max_{1 \le i < n} |\mu_i|$. Then for every integer $\ell \ge 1$,
+\begin{equation}\label{eq:trace_floor}
+n\,T_d(2\ell) \le \tr(A^{2\ell}) = \sum_{i=0}^{n-1} \mu_i^{2\ell} \le d^{2\ell} + (n - 1)\,\lambda^{2\ell}.
+\end{equation}
+Consequently:
+\begin{enumerate}[nosep,label=(\roman*)]
+\item \emph{Asymptotic Alon--Boppana Lower Bound:} Dividing~\eqref{eq:trace_floor} by $n - 1$ and taking $2\ell$-th roots as $n \to \infty$ followed by $\ell \to \infty$, since $\lim_{\ell \to \infty} T_d(2\ell)^{1/(2\ell)} = 2\sqrt{d-1}$ \citep{kesten1959,mckay1981}, any growing family of $d$-regular graphs obeys $\liminf_{n\to\infty} \lambda(G_n) \ge 2\sqrt{d-1}$.
+\item \emph{Explicit Finite-Order Cubic Obstruction:} Taking $d = 3$ and $\ell = 3$ ($T_3(6) = 87$, $3^6 = 729$, $2^6 = 64$) yields $729 + 64(n - 1) = 64 n + 665 < 87 n$ for every $n \ge 30$ (since $23 n \ge 690 > 665$). Hence \emph{no} $3$-regular simple graph on $n \ge 30$ vertices can satisfy $\lambda \le 2$ (contrast the $10$-vertex Petersen graph, which achieves $\lambda = 2 < 2\sqrt{2}$).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Summing~\eqref{eq:walk_floor} over all $n$ vertices gives $n T_d(2\ell) \le \sum_{v \in V} (A^{2\ell})_{vv} = \tr(A^{2\ell})$. Because $A$ is real symmetric, $\tr(A^{2\ell}) = \sum_{i=0}^{n-1} \mu_i^{2\ell}$. Separating the Perron eigenvalue $\mu_0 = d$ and bounding $|\mu_i|^{2\ell} \le \lambda^{2\ell}$ for each of the $n - 1$ remaining indices gives~\eqref{eq:trace_floor}. For (ii), substituting $d = 3$, $\ell = 3$, $T_3(6) = 87$, and $\lambda \le 2$ into~\eqref{eq:trace_floor} forces $87 n \le 729 + 64(n-1) = 64n + 665$, i.e.\ $23 n \le 665$, which implies $n \le 28$ (in particular false for all $n \ge 30$).
+\end{proof}
+
+\begin{example}[Girth-Indexed Walk Excess on $K_4$, Petersen, and M\"obius--Kantor Graphs]\label{ex:cubic_walks}
+Three canonical vertex-transitive cubic ($d=3$) graphs exhibit the exact girth-threshold transition of Theorem~\ref{thm:walkfloor} (Figure~\ref{fig:interlacing_walks}(b)):
+\begin{itemize}[nosep,leftmargin=1.8em]
+\item \textbf{Complete graph $K_4$ ($n=4$, $g=3$, spectrum $\{3^1, (-1)^3\}$):} $(A^k)_{vv} = (3^k + 3(-1)^k)/4$ gives $(1, 0, 3, 6, 21, 60, 183)$ for $k=0..6$. First strict excess occurs at $k = g = 3$: $6 - T_3(3) = 6 = 2 \cdot 3$ (three triangles per vertex). At $k=6$, $183 - 87 = +96$.
+\item \textbf{Petersen graph ($n=10$, $g=5$, spectrum $\{3^1, 1^5, (-2)^4\}$):} $(A^k)_{vv} = (3^k + 5 + 4(-2)^k)/10$ gives $(1, 0, 3, 0, 15, 12, 99)$ for $k=0..6$. Exact tree equality holds for $k \le 4$; first strict excess occurs at $k = g = 5$: $12 - 0 = 12 = 2 \cdot 6$ (six pentagons per vertex); at $k=6$, $99 - 87 = +12$ (six $6$-cycles per vertex). Notice $\lambda = 2 < 2\sqrt{2} \approx 2.8284$, consistent with Theorem~\ref{thm:alonboppana}(ii) since $n = 10 \le 28$.
+\item \textbf{M\"obius--Kantor graph $GP(8,3)$ ($n=16$, $g=6$, bipartite, spectrum $\{\pm 3^1, \pm \sqrt{3}^4, \pm 1^3\}$):} Exact matrix powers give $(A^k)_{vv} = (1, 0, 3, 0, 15, 0, 105)$ for $k=0..6$. Exact tree equality holds through $k = 5$; first strict excess occurs at $k = g = 6$: $105 - 87 = +18 = 2 \cdot 9$ (nine $6$-cycles per vertex), verified directly from $(2\cdot 3^6 + 8\cdot 27 + 6)/16 = 1680/16 = 105$.
+\end{itemize}
+\end{example}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig2_interlacing_and_tree_walks.pdf}
+  \caption{Axes~2 and~3 geometry and exact obstructions. (a)~Rank-one updates $p_u, p_v$ and their convex mixture $E = \frac{1}{2}(p_u+p_v)$ split over $\R$ with Cauchy interlacing in $[d_1, d_2]$, contrasted against the rank-two mixture $p_{\mathrm{r2}}(x) = (x-1)^2 + 1 \ge 1$ with complex roots $1 \pm i$. (b)~Exact closed-walk counts on $K_4$, Petersen, and $GP(8,3)$ vs.\ the infinite $3$-regular tree floor $T_3(k)$, showing exact agreement for $k < g(G)$ and strict excess at $k = g(G)$.}\label{fig:interlacing_walks}
+\end{figure}
+
+\section{Three Independent Sharpness Obstructions and Boundary Witnesses}\label{sec:sharpness}
+
+Every major hypothesis in Sections~\ref{sec:localization}--\ref{sec:treewalks} is independently sharp. Removing any one of them breaks the corresponding theorem, as recorded in the following unified obstruction theorem and Table~\ref{tab:obstructions}.
+
+\begin{theorem}[Tripartite Sharpness of Weak Irreducibility, Rank-One Updates, and Acyclicity]\label{thm:tripartite}
+Each of the following three structural obstructions holds identically:
+\begin{enumerate}[nosep,label=(\roman*)]
+\item \emph{Axis~1 (Weak Irreducibility Obstruction):} For the reducible block-diagonal matrix
+\[
+M_{\mathrm{red}} = \begin{pmatrix} 5 & 0 & 0 \\ 0 & 0 & 1 \\ 0 & 1 & 0 \end{pmatrix},
+\]
+$\lambda = 5$ is an exact eigenvalue ($M_{\mathrm{red}} e_1 = 5 e_1$), yet the unique directed cycle of length $\ge 2$ in $\Gamma(M_{\mathrm{red}})$ is $(2 \leftrightarrow 3)$ with lemniscate $|z|^2 \le 1$, which strictly excludes $z = 5$ ($|5|^2 = 25 > 1$). Thus Brualdi's inclusion $\sigma(A) \subseteq B(A)$ fails without weak irreducibility.
+\item \emph{Axis~2 (Rank-Two Interlacing Obstruction):} For the symmetric matrices $A_0 = 0$ and $A_1 = 2 I_2$ (whose difference $A_1 - A_0 = 2 I_2$ has rank~$2$), the equal expected characteristic polynomial $p_{\mathrm{r2}}(x) = \frac{1}{2}\chi_{A_0}(x) + \frac{1}{2}\chi_{A_1}(x) = x^2 - 2x + 2$ satisfies $p_{\mathrm{r2}}(x) \ge 1$ for every $x \in \R$ and therefore admits no real factorization $(x - r_1)(x - r_2)$. Thus rank-one updates cannot be relaxed to rank-two updates in~\eqref{eq:mss_expected}.
+\item \emph{Axis~3 (Acyclicity Obstruction):} On the cyclic $3$-regular graph $K_4$ ($g = 3$), $(A^2)_{00} = 3 = T_3(2)$ while $(A^3)_{00} = 6 > 0 = T_3(3)$, $(A^4)_{00} = 21 > 15 = T_3(4)$, and $(A^6)_{00} = 183 > 87 = T_3(6)$. Thus tree-walk equality $(A^k)_{vv} = T_d(k)$ fails as soon as $k \ge g(G)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i)~Direct multiplication gives $M_{\mathrm{red}}(1,0,0)^\top = (5,0,0)^\top$, while rows $2$ and $3$ have diagonal $0$ and deleted row sums $r_2 = r_3 = 1$, so $|5 - 0||5 - 0| = 25 > 1$. (ii)~$\chi_{A_0}(x) = x^2$ and $\chi_{A_1}(x) = (x-2)^2$, so $p_{\mathrm{r2}}(x) = x^2 - 2x + 2 = (x-1)^2 + 1 \ge 1 > 0$ for all $x \in \R$; if $p_{\mathrm{r2}}(x) = (x - r_1)(x - r_2)$ for $r_1, r_2 \in \R$, evaluating at $x = r_1$ would give $0 \ge 1$, a contradiction. (iii)~For $A = J_4 - I_4$ (adjacency matrix of $K_4$), direct matrix powers give $(A^2)_{00} = 3$, $(A^3)_{00} = 6$, $(A^4)_{00} = 21 > 15$, and $(A^6)_{00} = 183 > 87$.
+\end{proof}
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{4pt}
+\caption{Summary of Sharp Boundary Obstructions Across All Three Spectral Axes}\label{tab:obstructions}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{2.9cm}}\toprule
+Axis & Omitted Hypothesis & Explicit Counterexample & Quantitative Failure & Certified Theorem \\\midrule
+Axis~1a & Ger\v{s}gorin vs.\ Brauer & $M_1 = \operatorname{tridiag}(1;[0,4,0];1)$ at $z=5$ & $d_2=1 \le 2$, yet $d_1 d_2 = 5 > 2$ & Theorem~\ref{thm:brauer} \\
+Axis~1b & Brauer vs.\ Brualdi & $M_2$ ($3$-cycle, diag $0,0,4$) at $z=1$ & $d_1 d_2 = 1 \le 1$, yet $d_1 d_2 d_3 = 3 > 1$ & Theorem~\ref{thm:brualdi} \\
+Axis~1c & Weak irreducibility & $M_{\mathrm{red}} = \diag(5, \sigma_x)$ at $\lambda = 5$ & $\lambda \in \sigma(M_{\mathrm{red}})$, yet $|5|^2 = 25 > 1$ & Theorem~\ref{thm:tripartite}(i) \\
+Axis~2 & Rank-one updates & $\frac{1}{2}\chi_0 + \frac{1}{2}\chi_{2I_2} = x^2 - 2x + 2$ & $\min_{x\in\R} p_{\mathrm{r2}}(x) = 1 > 0$ ($\Delta = -4$) & Theorem~\ref{thm:tripartite}(ii) \\
+Axis~3a & Acyclicity ($k < g$) & $K_4$ ($g=3$), Petersen ($g=5$), $GP(8,3)$ ($g=6$) & Excess $+6$ ($k=3$), $+12$ ($k=5$), $+18$ ($k=6$) & Theorem~\ref{thm:tripartite}(iii) \\
+Axis~3b & Spectral threshold $\lambda \le 2$ & Any cubic graph with $n \ge 30$ & $3^6 + 2^6(n-1) < 87n$ ($23n > 665$) & Theorem~\ref{thm:alonboppana}(ii) \\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Five-Plane Formal and Computational Verification Architecture}\label{sec:verify}
+
+To eliminate both informal proof gaps and floating-point artifacts, every theorem and obstruction in Sections~\ref{sec:localization}--\ref{sec:sharpness} is independently certified across five verification planes:
+\begin{enumerate}[nosep,label=(\arabic*)]
+\item \textbf{Plane~1 (Zero-Mathlib Constructive Lean~4):} Twelve theorems proved from the core Lean~4.36.0 kernel alone with zero external library imports, zero classical choice, and zero unproved placeholders \citep{demoura2021lean4}.
+\item \textbf{Plane~2 (Mathlib4 Three-Kernel Comparator Companion):} Eight universally quantified theorems over $\C$, $\R$, $\R[X]$, and finite simple graphs in Mathlib4 \citep{mathlib2020}, separated into a pure term-mode specification file and a proof file validated simultaneously by three independent Lean typecheckers---the Lean~4.36.0 reference kernel, Con-Ron \citep{breitner2026conron}, and Nanoda \citep{bailey2026nanoda}---under the Lean Comparator harness \citep{leanfro2026comparator} with structured metadata \citep{mathlibinit2026formalizationyaml}.
+\item \textbf{Planes~3--5 (Triplicate Exact Integer and Interval Engines):} Three independent implementations in Rust, C++20 (including IEEE-754 outward-rounded interval arithmetic for $2\sqrt{d-1}$ across $d = 3,\dots,10$), and Python evaluating $64$ weakly irreducible $3\times 3$ and $4\times 4$ matrices, $32$ seeded $3\times 3$ rank-one polynomial mixtures, $32$ finite $d$-regular graphs ($d \in \{3,4\}$), and $8$ adversarial falsification traps, cross-locked by a deterministic digest with zero discrepancy.
+\end{enumerate}
+
+Table~\ref{tab:lean_map} reports the literal axiom footprints printed by the Lean~4 kernel for all $20$ formally verified theorems, and Table~\ref{tab:calibration} summarizes the exact numerical calibration across all three computational engines.
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\caption{Theorem-to-Formal-Proof Inventory and Literal Lean~4 Kernel Axiom Footprints ($20/20$ Proved)}\label{tab:lean_map}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{4.5cm}}\toprule
+Plane & Manuscript Result & Formal Theorem Scope & Literal Kernel Axioms \\\midrule
+Plane~1 (1--5) & Theorems~\ref{thm:brauer}--\ref{thm:varga}, \ref{thm:tripartite}(i) & $5$ choice-free localization theorems: $K \subseteq G$, $M_1$ strict witness, $B \subseteq G$ and $M_2$ witness, reducible $M_{\mathrm{red}}$ obstruction, diagonal scaling cycle invariance & Pure kernel: \texttt{[]} ($2$ theorems), \texttt{[propext]} ($1$), \texttt{[propext, Quot.sound]} ($2$) \\
+Plane~1 (6--8) & Theorems~\ref{thm:mss2x2}--\ref{thm:cauchy}, \ref{thm:tripartite}(ii) & $3$ choice-free polynomial theorems: $2\times 2$ rank-one discriminant $\ge 0$, Cauchy sign-alternation bracket, rank-two mixture $p_{\mathrm{r2}}(x) \ge 1$ obstruction & Pure kernel: \texttt{[propext, Quot.sound]} ($3$ theorems; zero classical choice) \\
+Plane~1 (9--12) & Theorems~\ref{thm:serre}--\ref{thm:alonboppana}, \ref{thm:tripartite}(iii) & $4$ choice-free walk theorems: Serre dart involution and parity, $T_3(0..6)$ and $T_4(0..6)$ exact moments, $K_4$ cycle excess, Alon--Boppana trace bridge & Pure kernel: \texttt{[]} ($1$), \texttt{[propext]} ($1$), \texttt{[propext, Quot.sound]} ($2$) \\
+Plane~2 (1--3) & Theorems~\ref{thm:brauer}--\ref{thm:varga}, \ref{thm:tripartite}(i) & Universal complex-matrix $K(A) \subseteq G(A)$, cyclic-shift $B(A) \subseteq K(A)$, constructive Varga scaling $x_i$, and $M_1, M_2, M_{\mathrm{red}}$ witnesses & Three-kernel audited: \texttt{[propext, Classical.choice, Quot.sound]} ($3/3$ accepted) \\
+Plane~2 (4--6) & Theorems~\ref{thm:mss2x2}--\ref{thm:cauchy}, \ref{thm:tripartite}(ii) & Universal $\R[X]$ rank-one expected characteristic polynomial splitting, Cauchy interlacing $d_1 \le \lambda_1 \le d_2 \le \lambda_2$, rank-two non-splitting proof & Three-kernel audited: \texttt{[propext, Classical.choice, Quot.sound]} ($3/3$ accepted) \\
+Plane~2 (7--8) & Theorems~\ref{thm:walkfloor}--\ref{thm:alonboppana}, \ref{thm:tripartite}(iii) & Exact simple-graph $K_4$ matrix powers vs.\ $T_3(k)$ ($k=2,3,4,6$) and universal Alon--Boppana trace inequality + $n \ge 30$ cubic floor & Three-kernel audited: \texttt{[propext, Classical.choice, Quot.sound]} ($2/2$ accepted) \\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{4pt}
+\caption{Triplicate Exact-Integer and Outward-Interval Calibration Summary (Rust, C++20, Python)}\label{tab:calibration}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{3.2cm}}\toprule
+Verification Bank & Mathematical Invariant Checked & Certified Count & Cross-Engine Drift \\\midrule
+Bank~A (Localization) & Weakly irreducible $3\times 3$ and $4\times 4$ matrices: $B(A) \subseteq K(A) \subseteq G(A)$ & $64/64$ ($48$ strict $B \subsetneq K$, $64$ strict $K \subsetneq G$, $0$ violations) & $0$ discrepancies \\
+Bank~B (Interlacing) & Seeded $3\times 3$ independent rank-one mixtures: exact integer cubic discriminant $\Delta_3(E) \ge 0$ & $32/32$ real-rooted ($0$ complex failures) & $0$ discrepancies \\
+Bank~C (Tree Walks) & Finite $d$-regular graphs ($d \in \{3,4\}$): $T_d(k) \le (A^k)_{vv}$ ($k \le 6$) plus $K_4$, Petersen, $GP(8,3)$ & $32/32$ regular graphs ($0$ Serre violations) & $0$ discrepancies \\
+Outward Intervals & IEEE-754 directed-rounding enclosure $[L_d, U_d] \ni 2\sqrt{d-1}$ for $d \in \{3,\dots,10\}$ & $8/8$ certified ($L_d^2 \le 4(d-1) \le U_d^2$) & Exact enclosure \\
+Adversarial Traps & $8$ falsification probes (fake Brauer/Brualdi, reducible bypass, rank-2 complex, walk violation) & $8/8$ traps rejected cleanly & $0$ discrepancies \\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion, 2024--2026 Spectral-Edge Frontiers, and Open Problems}\label{sec:discussion}
+
+Placing these three formally verified pillars side by side illuminates how deterministic matrix geometry and probabilistic random-graph universality complement one another in $2026$. In the classical localization hierarchy of Section~\ref{sec:localization}, tightening from disks $G(A)$ to ovals $K(A)$ to directed circuits $B(A)$ and minimal rescalings $G^{\R}(A)$ exploits progressively longer closed cycles in the sparsity digraph $\Gamma(A)$ \citep{varga2004}. Remarkably, the exact same combinatorial currency---short closed cycles vs.\ tree-like local neighborhoods---governs the spectral edge of sparse $d$-regular graphs: on the deterministic side, the interlacing-families method \citep{marcus2015a,marcus2018,hall2018} controls the expected matching and characteristic polynomials by lifting real stability from the infinite tree; on the random-graph side, \citet{huang2024cpam} and \citet{huang2024ramanujan} proved that local Green's functions on random $d$-regular graphs track the infinite regular tree resolvent closely enough to establish Tracy--Widom edge fluctuations at $2\sqrt{d-1}$, implying that approximately $69\%$ of large $d$-regular graphs are Ramanujan for every fixed degree $d \ge 3$ (with the underlying loop-equation mechanism unified by \citealp{huang2026notes} and \citealp{bourgade2026loop}).
+
+\subsection{Limitations and Scope Boundaries}
+In keeping with transparent mathematical reporting, we state three explicit scope boundaries of our standalone formalizations:
+\begin{enumerate}[nosep,label=(\roman*)]
+\item Our standalone Mathlib4 companion formally discharges the universal $n$-dimensional localization inclusions (Theorems~\ref{thm:brauer}--\ref{thm:varga}) and universal $n$-vertex Alon--Boppana trace floor (Theorem~\ref{thm:alonboppana}), whereas the standalone constructive real-splitting and Cauchy interlacing proofs (Theorems~\ref{thm:mss2x2}--\ref{thm:cauchy}) are formalized explicitly in dimension $2$ (with general dimension $n$ discharged in upstream PR~\#59228 via multivariate real-stable pencils and calibrated across $32$ cubic instances in Proposition~\ref{prop:cubic}).
+\item Theorem~\ref{thm:alonboppana}(ii) proves the exact finite-$n$ threshold $\lambda > 2$ for all cubic graphs with $n \ge 30$ from sixth-moment walk counts alone; pushing finite-$n$ lower bounds arbitrarily close to $2\sqrt{2} \approx 2.8284$ requires higher even moments $2\ell$ growing logarithmically with $n$ \citep{nilli1991}.
+\item Formal kernel verification certifies logical soundness of the stated mathematical propositions relative to the listed Lean~4 axioms (Table~\ref{tab:lean_map}); it does not replace human peer review of scholarly novelty or historical attribution.
+\end{enumerate}
+
+\subsection{Four Open Problems for Future Formalization}
+\begin{enumerate}[nosep,label=\textbf{OP\arabic*.}]
+\item \emph{Choice-Free Multivariate Real-Stability Calculus:} Formalize the full \citet{borcea2009} P\'olya--Schur symbol characterization of stability-preserving linear operators directly in Mathlib4, unifying matching-polynomial real-rootedness \citep{heilmann1972} with $r$-lift interlacing \citep{hall2018}.
+\item \emph{Non-Backtracking Ihara--Bass Formalization:} Mechanize \citet{bass1992}'s determinant identity $\det(I - u B) = (1 - u^2)^{|E|-|V|} \det(I - u A + (d-1)u^2 I)$ linking the Hashimoto non-backtracking operator directly to the universal-cover walk counts of Section~\ref{sec:treewalks}.
+\item \emph{Optimal Minimal Ger\v{s}gorin Boundary Realization:} Formalize \citet{varga1965}'s theorem that every boundary point of $G^{\R}(A)$ is an exact eigenvalue of an equimodular matrix $B$ sharing the diagonal and off-diagonal moduli of $A$, extending our constructive exterior scaling of Theorem~\ref{thm:varga}.
+\item \emph{Machine-Checked Non-Bipartite Edge Rigidity:} Bridge the exact trace-moment lower bounds formalized here with self-consistent resolvent equations \citep{huang2026notes,bourgade2026loop} toward formalizing finite-degree edge concentration of random $d$-regular graphs.
+\end{enumerate}
+
+\section*{Acknowledgments}
+The author thanks the Lean~4, Mathlib4, and TauCeti communities for maintaining open-source formal verification infrastructure and public collaborative review benchmarks. AI-assisted proof drafting and independent verification tooling were used under the sole author's direction, with all mathematical statements, proofs, bibliographic entries, and machine-checked outputs audited and accepted by the author.
+
+\bibliographystyle{apalike}
+\bibliography{references}
+\end{document}

@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       paper:
-        description: "Canonical paper slug to mint/update (or 'all' for all 17 papers)"
+        description: "Canonical paper slug to mint/update (or 'all' for all 18 papers)"
         required: true
-        default: "discrete-time-flatness"
+        default: "spectral-graph-interlacing-tauceti"
         type: choice
         options:
+          - spectral-graph-interlacing-tauceti
           - discrete-time-flatness
           - cycle-domination-nikoghosyan
           - horizon-dynamics-meta-analysis

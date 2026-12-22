@@ -1,0 +1,83 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\pdfminorversion=4
+\pdfobjcompresslevel=0
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta}
+
+\definecolor{pBlueFill}{RGB}{230,240,252}
+\definecolor{pBlueEdge}{RGB}{44,92,164}
+\definecolor{pTealFill}{RGB}{226,245,238}
+\definecolor{pTealEdge}{RGB}{24,126,92}
+\definecolor{pAmbFill}{RGB}{254,242,218}
+\definecolor{pAmbEdge}{RGB}{188,112,18}
+\definecolor{pRedFill}{RGB}{252,232,232}
+\definecolor{pRedEdge}{RGB}{178,44,48}
+\definecolor{pInk}{RGB}{28,36,54}
+
+\begin{document}
+\begin{tikzpicture}[
+  >=Stealth,
+  font=\footnotesize,
+  box/.style 2 args={draw=#1, fill=#2, rounded corners=3pt, thick, text width=6.7cm, align=flush left, inner sep=6pt},
+  exbox/.style={draw=pRedEdge, fill=pRedFill, rounded corners=3pt, thick, text width=5.6cm, align=flush left, inner sep=6pt},
+  plane/.style={draw=pTealEdge, fill=pTealFill, rounded corners=3pt, thick, text width=5.6cm, align=flush left, inner sep=6pt}
+]
+
+\node[font=\small\bfseries, align=center] at (0, 1.35)
+  {PRISMA Systematic Identification \& Screening};
+
+\node[box={pBlueEdge}{pBlueFill}] (id) at (0, 0.0) {
+  \textbf{Identification ($N = 62$ records)}\\
+  Classical localization and expander corpus ($n = 40$); 2024--2026 spectral-edge literature ($n = 8$); upstream formalizations and standards ($n = 14$).
+};
+
+\node[box={pBlueEdge}{pBlueFill}] (scr) at (0, -2.35) {
+  \textbf{Screening ($N = 54$ unique after $8$ duplicates)}\\
+  Title, theorem-statement, and primary-source DOI, arXiv, and ISBN audit across the 1931--2026 corpus.
+};
+
+\node[box={pAmbEdge}{pAmbFill}] (elig) at (0, -4.65) {
+  \textbf{Eligibility ($N = 48$ full-text assessed)}\\
+  Claim-by-claim governing-equation audit (G-01--G-08) and full review of all four merged TauCeti PRs.
+};
+
+\node[box={pTealEdge}{pTealFill}] (inc) at (0, -7.25) {
+  \textbf{Included Synthesis ($N = 44$ primary sources)}\\
+  1931--2026 verified primary bibliography; four merged TauCeti PRs (\#54991, \#59188, \#59228, \#59222) unified.
+};
+
+\draw[thick, pInk, ->] (id.south) -- (scr.north);
+\draw[thick, pInk, ->] (scr.south) -- (elig.north);
+\draw[thick, pInk, ->] (elig.south) -- (inc.north);
+
+\node[font=\small\bfseries, align=center] at (7.85, 1.35)
+  {Exclusions \& Five-Plane Verification};
+
+\node[exbox] (ex1) at (7.85, -2.35) {
+  \textbf{Excluded at Screening ($n = 6$)}\\
+  Secondary surveys without primary proofs or unverified bibliographic identifiers.
+};
+
+\node[exbox] (ex2) at (7.85, -4.65) {
+  \textbf{Excluded at Eligibility ($n = 4$)}\\
+  Unmerged drafts or non-independent numerical claims lacking exact witnesses.
+};
+
+\node[plane] (planes) at (7.85, -7.25) {
+  \textbf{Five Independent Verification Planes}\\
+  \textbf{1.} Pure Lean 4 (12 choice-free theorems).\\
+  \textbf{2.} Mathlib4 3-kernel comparator (8/8 targets).\\
+  \textbf{3--5.} Rust, C++20, and Python oracles\\
+  (64/32/32 banks, 8/8 traps, zero-drift digest).
+};
+
+\draw[thick, pRedEdge, ->] (scr.east) -- (ex1.west);
+\draw[thick, pRedEdge, ->] (elig.east) -- (ex2.west);
+\draw[thick, pTealEdge, ->] (inc.east) -- (planes.west);
+
+\end{tikzpicture}
+\end{document}
