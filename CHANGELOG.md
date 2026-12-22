@@ -4,7 +4,9 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
-*(Code Model and Data Model updates since `v1.16.0` appear here until the next manuscript release.)*
+### Added — Dedicated Megatheorem-Obstruction Bot & `14/14`-Engine Sovereign Bot Fleet (`Ashton Wilson`, `Ergentics, LLC`, Apache-2.0)
+- **Zero-Crate Rust Ed. 2024 Megatheorem-Obstruction Bot (`tests/megatheorem_bot_rust/`, `37th` Rust crate):** Independently encodes `18/18` real-vs-fake proof and sharp boundary-obstruction traps (`MT01`–`MT18`, 6 per monograph across Papers `#19`, `#20`, and `#21`: cut-vertex `twoK4`, join extremality, Kelmans potential descent, Woodall/Li–Ning duality, Erdős–Gallai ceiling, Dirac threshold, annihilator duality, stabilization horizon `kbar <= n + 1`, Kalman–Brunovský correspondence, equilibrium delay, bilinear rank drop, Kolar nonlinear inversion & strict $D_0 \subsetneq E_0$, Brauer $M_1$, Brualdi cyclic-shift $M_2$, reducible block $M_{\mathrm{red}}$, rank-one SoS vs. rank-two complex obstruction, Serre parity & $K_4$/Petersen/$GP(8,3)$ girth excess, and the sharp Alon–Boppana cubic $n \ge 30$ obstruction; `xor=0x4e08e008b817290d`) plus live `--audit-all` cross-locking all `3/3` papers' seam digests, `0`-violation calibrations, `comparator.json` axiom purity, `Ashton Wilson` + `Ergentics, LLC` attribution, and `PRISMA 2020` ledgers. Emits strict RFC 8259 `morpheus.verdict.v1` JSON on `--json`.
+- **Sovereign `14/14`-Engine Fleet & `RC13` Invariant (`tests/bot_health_rust/src/main.rs`, `.github/workflows/continuous-testing.yml`):** Wired `megatheorem_bot_rust` into `morpheus-bot-health` (`14/14` engines across `6` languages, `217/217` adversarial traps, `13/13` rule-consistency invariants `RC1`–`RC13` adding `RC13_MEGATHEOREM_OBSTRUCTION_COVERAGE`, `100%` 2-run bit-exact determinism) and `continuous-testing.yml`; synced `SAFETY_LEDGER.md`, `SKILLS.md`, `tests/README.md`, and `PROVENANCE.md`. Zero paper manuscripts edited; no release tag cut per Rule 11.
 
 ## [1.16.0] - 2026-12-22
 

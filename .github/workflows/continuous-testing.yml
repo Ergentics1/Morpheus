@@ -184,6 +184,8 @@ jobs:
           cargo run --release --manifest-path tests/pr_bot_rust/Cargo.toml -- --self-test | tee /tmp/pr_bot_rust.out
           cargo test --release --manifest-path tests/intake_bot_rust/Cargo.toml
           cargo run --release --manifest-path tests/intake_bot_rust/Cargo.toml -- --self-test --audit-all | tee /tmp/intake_bot_rust.out
+          cargo test --release --manifest-path tests/megatheorem_bot_rust/Cargo.toml
+          cargo run --release --manifest-path tests/megatheorem_bot_rust/Cargo.toml -- --self-test --audit-all | tee /tmp/megatheorem_bot_rust.out
           cargo test --release --manifest-path tests/bot_health_rust/Cargo.toml
           cargo run --release --manifest-path tests/bot_health_rust/Cargo.toml -- --self-test --measure | tee /tmp/bot_health_rust.out
           echo "=== cargo run --release (Celestial-Spectral-JWST Bot & Physics-vs-Neural A/B + Horizon Audit) ==="
