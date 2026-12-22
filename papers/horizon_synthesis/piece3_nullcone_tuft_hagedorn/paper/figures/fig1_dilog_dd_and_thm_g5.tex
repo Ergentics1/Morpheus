@@ -1,3 +1,4 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
 \ifdefined\pdfminorversion\pdfminorversion=4\fi
 \ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
 \documentclass[border=4pt]{standalone}
@@ -37,7 +38,7 @@
 \addplot[teal!70!black, dashed, very thick] coordinates {
   (16,-16.0) (77,-16.0)
 };
-\addlegendentry{Closed form ($0$ error)}
+\addlegendentry{Closed form ($\le 1\text{ ULP}$)}
 \end{axis}
 
 \begin{axis}[

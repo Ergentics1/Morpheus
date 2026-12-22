@@ -17,7 +17,7 @@ Canonical repository-tracked skillbook turning **Morpheus**'s real historical re
 
 ## 1. Root-Cause Gap Taxonomy & Enforcement Status
 
-Every row below traces to a real failure mode verified in [`NEGATIVES.md`](NEGATIVES.md) (`122` unique `NEG-*` IDs), [`LEGION.md`](LEGION.md), or live repository audits — never hypothetical filler.
+Every row below traces to a real failure mode verified in [`NEGATIVES.md`](NEGATIVES.md) (`123` unique `NEG-*` IDs), [`LEGION.md`](LEGION.md), or live repository audits — never hypothetical filler.
 
 | Gap ID | Recurring Failure Mode | Evidence / Trigger | Live Gate Status | Mandatory Skill |
 | :--- | :--- | :--- | :---: | :---: |
@@ -120,7 +120,7 @@ Measured against `main` (`85e9c06` + `RC12` / `I27` / `CI-11` `7d`–`7e` harden
 | Formal Soundness (Gate `F8` + 3-Kernel) | `8/8` Mathlib4 Palomar packages, `Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap`, dual-language Python + Rust `F8` | **Yes** (`continuous-testing.yml`) |
 | `.mph` Proof Language (`morpheus/`) | `36/36` traps incl. `T31`–`T36` APA 7th & PRISMA 2020 at `level L4_Sealed` | **Yes** (`continuous-testing.yml`) |
 | PR Gatekeeper (`pr-gatekeeper.yml`) | `Track:`/`Model:`/`Scope-Guard:`/`Q1`–`Q5` + diff-scoped header/copyright/author-rights, ZFC font/egress, & allowlist preflight (`20/20` `B01`–`B20`) | **Yes** (`pr-gatekeeper.yml`) |
-| Permanent Negative Registry | `122` unique `NEG-*` IDs in [`NEGATIVES.md`](NEGATIVES.md) | **Yes** (`CI-8` uniqueness) |
+| Permanent Negative Registry | `123` unique `NEG-*` IDs in [`NEGATIVES.md`](NEGATIVES.md) | **Yes** (`CI-8` uniqueness) |
 | Hexagon Portfolio & Waivers | `10/18` papers with Hexagon IDs · `5` backlog (`PC-III`–`VII`) + `P19`–`P21` ready · `9` locked legacy format waivers | **Partial** (waiver caps frozen) |
 | External Workspace Skills | `morpheus-pr-ci-preflight`, `morpheus-paper-intake-hexagon`, `morpheus-cosmos-lens` | **No** (outside git; manual sync) |
 
