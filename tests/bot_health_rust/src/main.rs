@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![forbid(unsafe_code)]
 #![forbid(deprecated, deprecated_in_future, non_ascii_idents)]
@@ -6,8 +7,8 @@
 //!
 //! Measures and enforces Speed (wall-clock ms vs hard budget ceilings),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
-//! Precision (199/199 adversarial traps across all 13 bot/integrity/soundness/domain engines in 6 languages), and
-//! Cross-Bot Rule Consistency (RC1-RC12 across AGENTS.md, Rust/C++20/Lean/Swift bots, workflows, and live Rust<->C++20 domain parity).
+//! Precision (217/217 adversarial traps across all 14 bot/integrity/soundness/domain/megatheorem engines in 6 languages), and
+//! Cross-Bot Rule Consistency (RC1-RC13 across AGENTS.md, Rust/C++20/Lean/Swift bots, workflows, and live Rust<->C++20 domain parity).
 
 use std::collections::BTreeMap;
 use std::env;
@@ -394,6 +395,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         "tests/bot_health_rust",
         "tests/celestial_spectral_rust",
         "tests/spectral_wave_lum_rust",
+        "tests/megatheorem_bot_rust",
     ];
     let mut rc5 = true;
     for c in rust_crates {
@@ -512,9 +514,19 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         "tests/celestial_spectral_cpp/celestial_spectral_oracle.cpp",
         "tests/spectral_wave_lum_rust/src/main.rs",
         "tests/spectral_wave_lum_cpp/spectral_wave_lum_oracle.cpp",
+        "tests/megatheorem_bot_rust/src/main.rs",
     ]
     .iter()
     .all(|p| fs::read_to_string(root.join(p)).unwrap_or_default().contains("morpheus.verdict.v1"));
+
+    let mega_rs = fs::read_to_string(root.join("tests/megatheorem_bot_rust/src/main.rs")).unwrap_or_default();
+    let rc13 = mega_rs.contains("MT01_P19_TWO_K4_CUT_VERTEX_OBSTRUCTION")
+        && mega_rs.contains("MT07_P20_ANNIHILATOR_DUALITY_RANK_NULLITY")
+        && mega_rs.contains("MT12_P20_KOLAR_NONLINEAR_INVERSION_AND_D0_NEQ_E0")
+        && mega_rs.contains("MT13_P21_BRAUER_STRICT_SHARPENING_M1")
+        && mega_rs.contains("MT18_P21_ALON_BOPPANA_CUBIC_N30_OBSTRUCTION")
+        && mega_rs.contains("run_audit_all")
+        && ct_wf.contains("tests/megatheorem_bot_rust/Cargo.toml");
 
     let checks = [
         ("RC1_AGENTS_CLEANROOM_AND_ALLOWLIST", rc1),
@@ -528,6 +540,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         ("RC9_CORE_THESIS_SWIFT_AND_TAUCETI_PREFLIGHT_PARITY", rc9),
         ("RC10_PROOF_SOUNDNESS_REAL_VS_FAKE_PARITY", rc10),
         ("RC11_VERDICT_V1_SCHEMA_PARITY", rc11),
+        ("RC13_MEGATHEOREM_OBSTRUCTION_COVERAGE", rc13),
     ];
 
     let mut passed = Vec::new();
@@ -706,6 +719,23 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         }
     }
 
+    let mega_bin = root.join("tests/megatheorem_bot_rust/target/release/morpheus-megatheorem-bot");
+    if !mega_bin.is_file() {
+        let st = Command::new("cargo")
+            .args([
+                "build",
+                "--release",
+                "--manifest-path",
+                "tests/megatheorem_bot_rust/Cargo.toml",
+            ])
+            .current_dir(root)
+            .status()
+            .map_err(|e| format!("cargo build megatheorem_bot_rust failed: {e}"))?;
+        if !st.success() {
+            return Err("cargo build megatheorem_bot_rust exited non-zero".to_string());
+        }
+    }
+
     let rel_bin = "/tmp/morpheus_health_release_bot";
     let int_bin = "/tmp/morpheus_health_integrity_oracle";
     let ps_bin = "/tmp/morpheus_health_proof_soundness_cpp";
@@ -721,6 +751,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
     let intake_bin_s = intake_bin.to_string_lossy().to_string();
     let cel_bin_s = cel_bin.to_string_lossy().to_string();
     let swl_bin_s = swl_bin.to_string_lossy().to_string();
+    let mega_bin_s = mega_bin.to_string_lossy().to_string();
 
     let java_dir = "/tmp/morpheus_health_java";
     let _ = fs::create_dir_all(java_dir);
@@ -781,6 +812,16 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             "xor=0x5890b8cb194a878c",
             &swl_bin_s,
             &["--audit-hs1", "--json"],
+        )?,
+        measure_cmd(
+            root,
+            "megatheorem_bot_rust",
+            "Rust Ed. 2024",
+            18,
+            500,
+            "xor=0x4e08e008b817290d",
+            &mega_bin_s,
+            &["--self-test", "--audit-all", "--json"],
         )?,
         measure_cmd(
             root,
@@ -941,7 +982,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         ));
     }
     lines.push(format!(
-        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {rc_total}/{rc_total} rule-consistency invariants (RC1-RC12), morpheus.verdict.v1 RFC 8259 verified, 100% 2-run bit-exact determinism"
+        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {rc_total}/{rc_total} rule-consistency invariants (RC1-RC13), morpheus.verdict.v1 RFC 8259 verified, 100% 2-run bit-exact determinism"
     ));
     Ok(lines.join("\n"))
 }
