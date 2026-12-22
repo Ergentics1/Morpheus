@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Author: Ashton Wilson (Ergentics, LLC)
+# SPDX-License-Identifier: MIT OR Apache-2.0
 """Morpheus End-to-End Formalization Auditor & Ledger Emitter (MIT License).
 
 Zero external dependencies (Python 3.12+ standard library only). Enforces an
@@ -521,6 +524,18 @@ PALOMAR_KERNEL_ANCHORS: Dict[str, List[str]] = {
         "Real.exp",
         "ZMod",
         "Summable",
+    ],
+    "papers/cycle_domination_nikoghosyan/formalization": [
+        "SimpleGraph",
+        "SimpleGraph.Connected",
+        "SimpleGraph.minDegree",
+        "SimpleGraph.degree",
+        "SimpleGraph.induce",
+        "SimpleGraph.Walk.IsCycle",
+        "SimpleGraph.Walk.IsPath",
+        "SimpleGraph.neighborFinset",
+        "Fintype.card",
+        "Real",
     ],
 }
 

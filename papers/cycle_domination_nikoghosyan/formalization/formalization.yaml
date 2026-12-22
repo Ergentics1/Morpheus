@@ -1,0 +1,213 @@
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Author: Ashton Wilson (Ergentics, LLC)
+# Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+# SPDX-License-Identifier: Apache-2.0
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "Morpheus Paper #19 (Cycle Domination & Path-Length Extremal Graph Theory) Mathlib4 Formalization — 8/8 SimpleGraph Suite"
+  description: >-
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 8 standalone universally
+    quantified extremal graph theory theorems over canonical Mathlib4
+    SimpleGraph, SimpleGraph.Connected, SimpleGraph.induce, SimpleGraph.minDegree,
+    SimpleGraph.degree, SimpleGraph.Walk.IsCycle, SimpleGraph.Walk.IsPath,
+    Finset.card, and R backing Morpheus Paper #19 (Duality, Kelmans Potential,
+    and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph
+    Theory) and extending the merged google-deepmind/formal-papers PR #38
+    (commit 1109232f8451) discharge of Nikoghosyan (2009) and Li & Ning (2021):
+    (1) exact real-to-integer equivalence of Nikoghosyan's minimum-degree bound
+    and the duality involution mu = delta - lam + 1;
+    (2) quadratic-product domination over arbitrary finite SimpleGraph V ruling
+    out disjoint cycle and residual component pairs;
+    (3) exhaustive six-regime parameter partition isolating the exact mixed-regime
+    discharge box (3 <= lam <= q + 2, 4 <= q, q + 2 <= t <= 2q - 2);
+    (4) genuine graph-level Kelmans transformation G[u -> v] on arbitrary finite
+    SimpleGraph V proving vertex-wise degree invariance off {u, v}, total degree-sum
+    conservation, and exact quadratic potential increase +2 |A| |B|;
+    (5) parametric extremal join family H(lam, a) = K_lam vee (lam + 1) K_a for all
+    lam >= 2, a >= 1 proving connectivity, exact hub/petal degrees, exact minDegree,
+    universal Walk.IsCycle upper bound lam * (delta - lam + 2) with an untouched K_a
+    petal, and exact Theorem 1 degree deficit 1 at a = lam;
+    (6) twoK4Graph (Fin 7) connectivity sharpness witness (cut-vertex 0 disconnects
+    the induced graph, explicit 4-cycle, universal cycle bound <= 4 < 6);
+    (7) pairThreeEdgesGraph (Fin 8, K_2 vee 3 K_2) degree sharpness witness
+    (2-vertex-connected, minDegree = 3 < 10/3, explicit 6-cycle, universal bound <= 6);
+    and (8) parametric Li & Ning (2021) Theorem 1.1 sharpness family K_m vee (m + 2) K_1
+    for all m >= 2 (2-vertex-connected, exact high-degree count m missing (n - 1)/2 by
+    integer 1, universal Walk.IsPath upper bound <= 2m < 2m + 1).
+  authors:
+    - "Ashton Wilson"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Ashton Wilson"
+
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05C38", "05C40", "05C35", "68V15"]
+
+sources:
+  - title: >-
+      Duality, Kelmans Potential, and Exact Sharpness in Cycle Domination and
+      Path-Length Extremal Graph Theory
+    authors:
+      - "Ashton Wilson"
+    id: "morpheus:paper19"
+    type: "preprint"
+    location: "https://github.com/Ergentics1/Morpheus/tree/main/papers/cycle_domination_nikoghosyan"
+    relationship: "formalizes"
+    note: >-
+      Primary Morpheus Paper #19 monograph (Ergentics, LLC). All 8 Mathlib4
+      theorems formalize and extend the structural duality, Kelmans potential,
+      and extremal sharpness results alongside the 13 choice-free Pure Lean 4.36.0
+      theorems in papers/cycle_domination_nikoghosyan/lean/.
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: >-
+      Dirac-type generalizations concerning large cycles in graphs
+    authors:
+      - "Zh. G. Nikoghosyan"
+    id: "doi:10.1016/j.disc.2008.03.011"
+    type: "paper"
+    relationship: "adapts"
+    note: >-
+      Discrete Mathematics 309(7) (2009), 1925-1930. Theorems 1-2 and 5 corollaries
+      discharged upstream in google-deepmind/formal-papers PR #38 (commit 1109232f8451);
+      here extended with universal Mathlib4 SimpleGraph duality, six-regime
+      classification, parametric join extremality, and universal cycle-length bounds.
+  - title: >-
+      A strengthening of Erdos-Gallai Theorem and proof of Woodall's conjecture
+    authors:
+      - "Binlong Li"
+      - "Bo Ning"
+    id: "doi:10.1016/j.jctb.2020.08.003"
+    type: "paper"
+    relationship: "adapts"
+    note: >-
+      Journal of Combinatorial Theory, Series B 146 (2021), 76-95 (arXiv:2002.04198).
+      Theorem 1.1 discharged in PR #38 CycleDominationPath.lean; here extended with
+      graph-level Kelmans potential over arbitrary finite SimpleGraph V and the
+      parametric K_m vee (m + 2) K_1 sharpness family with universal Walk.IsPath upper bound.
+
+status:
+  scope: >-
+    Proves all 8 universally quantified Mathlib4 SimpleGraph theorems in
+    Challenge.lean / Solution.lean (audited via #print axioms in Audit.lean)
+    over canonical Mathlib4 v4.36.0 types (SimpleGraph, SimpleGraph.Connected,
+    SimpleGraph.induce, SimpleGraph.minDegree, SimpleGraph.degree,
+    SimpleGraph.Walk.IsCycle, SimpleGraph.Walk.IsPath, Finset.card, Real).
+    Complements the 13 choice-free Pure Lean 4.36.0 theorems in
+    papers/cycle_domination_nikoghosyan/lean/ and the full upstream PR #38
+    discharge (google-deepmind/formal-papers commit 1109232f8451).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "MorpheusCD19Challenge.nikoghosyan_real_degree_equiv_and_duality"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusCD19Challenge.nikoghosyan_thm2_implies_thm1_bridge"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusCD19Challenge.six_regime_parameter_partition"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusCD19Challenge.kelmans_shift_graph_potential_and_sum"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusCD19Challenge.nikoghosyan_join_family_exact_extremality"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusCD19Challenge.twoK4_connectivity_sharpness_witness"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusCD19Challenge.pairThreeEdges_degree_sharpness_witness"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusCD19Challenge.li_ning_woodall_bipartite_sharpness_family"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      model: "Gemini 4 Neon"
+      notes: "Authored and verified 8/8 Mathlib4 v4.36.0 SimpleGraph cycle-domination, Kelmans potential, and extremal sharpness proofs."
+    - method: "autonomous"
+      model: "Morpheus-AutoProver-v0.3"
+      notes: "Cross-checked native Morpheus deterministic Rust/C++20/Python SEAM_P19 verifier parity."
+
+fidelity:
+  statement_alignment: "exact"
+  definition_fidelity: "exact"
+  notes: >-
+    All 8 theorem statements carry explicit non-vacuous universal parameters
+    over canonical Mathlib4 v4.36.0 SimpleGraph definitions with every Lean file
+    under the 1,250-line cap and byte-identical definitions between Challenge.lean
+    and Solution.lean. All cycle-length and path-length upper bounds quantify over
+    every SimpleGraph.Walk satisfying Walk.IsCycle or Walk.IsPath.
+
+review:
+  status: "reviewed"
+  notes: >-
+    Audited by Morpheus 16-gate CI, 3-kernel lake comparator (Lean 4.36.0 +
+    nanoda_bin + con-ron inside credential-stripped bwrap), dual-language Gate
+    F8 MetaM anti-vacuity/cone-purity check, and Pure Lean 4.36.0 Palomar &
+    TauCeti Bot (rules L01-L26). Every file carries the immutable Ergentics LLC
+    Apache-2.0 SPDX header and Ashton Wilson author attribution.
+
+alignment:
+  summary: >-
+    All 8 theorems (8/8 = 100% universally quantified) align directly with
+    canonical Mathlib4 v4.36.0 SimpleGraph definitions, Morpheus Paper #19,
+    Nikoghosyan (2009), Li & Ning (2021), and google-deepmind/formal-papers
+    PR #38 (commit 1109232f8451).
+  statements:
+    - source_statement: "Theorem 1 (extending Nikoghosyan 2009): Exact R-to-N degree-bound equivalence and duality involution mu = delta - lam + 1"
+      lean: "MorpheusCD19Challenge.nikoghosyan_real_degree_equiv_and_duality"
+      status: "exact"
+    - source_statement: "Theorem 2 (Nikoghosyan 2009 Thm 2 -> Thm 1 bridge): Quadratic-product domination over arbitrary finite SimpleGraph V"
+      lean: "MorpheusCD19Challenge.nikoghosyan_thm2_implies_thm1_bridge"
+      status: "exact"
+    - source_statement: "Theorem 3 (PR #38 CycleDominationDischarge box): Exhaustive six-regime parameter partition"
+      lean: "MorpheusCD19Challenge.six_regime_parameter_partition"
+      status: "exact"
+    - source_statement: "Theorem 4 (Kelmans 1981 / Li-Ning 2021 Lemma 3.1): Graph-level Kelmans shift degree invariance, sum conservation, and +2|A||B| quadratic potential"
+      lean: "MorpheusCD19Challenge.kelmans_shift_graph_potential_and_sum"
+      status: "exact"
+    - source_statement: "Theorem 5 (Parametric Nikoghosyan join family K_lam vee (lam + 1) K_a): Connectivity, exact minDegree, universal Walk.IsCycle upper bound, untouched K_a residual, and Theorem 1 deficit 1"
+      lean: "MorpheusCD19Challenge.nikoghosyan_join_family_exact_extremality"
+      status: "exact"
+    - source_statement: "Theorem 6 (twoK4 Fin 7 witness): Cut-vertex disconnection, minDegree = 3, explicit 4-cycle, and universal Walk.IsCycle bound <= 4 < 6"
+      lean: "MorpheusCD19Challenge.twoK4_connectivity_sharpness_witness"
+      status: "exact"
+    - source_statement: "Theorem 7 (pairThreeEdges Fin 8 witness): 2-vertex-connectivity, minDegree = 3 < 10/3, explicit 6-cycle, and universal Walk.IsCycle bound <= 6"
+      lean: "MorpheusCD19Challenge.pairThreeEdges_degree_sharpness_witness"
+      status: "exact"
+    - source_statement: "Theorem 8 (Li-Ning 2021 Theorem 1.1 sharpness family K_m vee (m + 2) K_1): 2-vertex-connectivity, exact high-degree count m, and universal Walk.IsPath bound <= 2m < 2m + 1"
+      lean: "MorpheusCD19Challenge.li_ning_woodall_bipartite_sharpness_family"
+      status: "exact"
+
+acknowledgements: >-
+  Copyright (c) 2026 Ergentics LLC. Author: Ashton Wilson (Ergentics, LLC).
+  Released under Apache License 2.0 (LICENSE-APACHE). Formalized in Lean 4.36.0
+  + Mathlib4 v4.36.0 under the Morpheus open-science verification program.

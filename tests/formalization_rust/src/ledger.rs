@@ -1,3 +1,7 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
 //! End-to-End Formalization Ledger Auditor (`F1`–`F6`), deterministic
 //! `FORMALIZATION_LEDGER.md` emitter, `MANIFEST.sha256` verifier, and live
 //! Lean 4.36.0 `Lean.collectAxioms` kernel inspector.
@@ -1628,7 +1632,7 @@ pub fn run_live_lean_kernel_audit(root: &Path, ledger: &JsonVal) -> (bool, Strin
 }
 
 pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
-    let packages: [(&str, &[&str]); 5] = [
+    let packages: [(&str, &[&str]); 6] = [
         (
             "formalization",
             &[
@@ -1636,6 +1640,21 @@ pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
                 "Polynomial.Gal",
                 "Matrix.det",
                 "Algebra.trace",
+            ],
+        ),
+        (
+            "papers/cycle_domination_nikoghosyan/formalization",
+            &[
+                "SimpleGraph",
+                "SimpleGraph.Connected",
+                "SimpleGraph.minDegree",
+                "SimpleGraph.degree",
+                "SimpleGraph.induce",
+                "SimpleGraph.Walk.IsCycle",
+                "SimpleGraph.Walk.IsPath",
+                "SimpleGraph.neighborFinset",
+                "Fintype.card",
+                "Real",
             ],
         ),
         (

@@ -519,7 +519,7 @@ jobs:
             )
           done
 
-      - name: Run Pure Lean 4.36.0 Palomar & TauCeti Bot across all 5 Mathlib4 packages (determinism + --audit-stdin)
+      - name: Run Pure Lean 4.36.0 Palomar & TauCeti Bot across all 6 Mathlib4 packages (determinism + --audit-stdin)
         run: |
           set -euo pipefail
           BOT="tests/palomar_bot_lean/.lake/build/bin/morpheus-palomar-bot"
@@ -536,6 +536,7 @@ jobs:
               ("papers/horizon_synthesis/piece1_propulsion_hardware/formalization", True),
               ("papers/ramanujan_music_in_numbers/formalization", True),
               ("papers/navier_stokes_structure/formalization", True),
+              ("papers/cycle_domination_nikoghosyan/formalization", True),
           ]
           for rel, tauceti in pkgs:
               d = pathlib.Path(rel)
@@ -670,6 +671,12 @@ jobs:
             toml: papers/navier_stokes_structure/formalization/lakefile.toml
             manifest: papers/navier_stokes_structure/formalization/lake-manifest.json
             toolchain: papers/navier_stokes_structure/formalization/lean-toolchain
+          - slug: paper19-cycle-domination
+            pkg: papers/cycle_domination_nikoghosyan/formalization
+            lean_glob: "papers/cycle_domination_nikoghosyan/formalization/**/*.lean"
+            toml: papers/cycle_domination_nikoghosyan/formalization/lakefile.toml
+            manifest: papers/cycle_domination_nikoghosyan/formalization/lake-manifest.json
+            toolchain: papers/cycle_domination_nikoghosyan/formalization/lean-toolchain
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -789,6 +796,12 @@ jobs:
           path: papers/navier_stokes_structure/formalization/.lake/build
           key: mathlib4-build-v4.36.0-paper17-navier-stokes-${{ hashFiles('papers/navier_stokes_structure/formalization/**/*.lean', 'papers/navier_stokes_structure/formalization/lakefile.toml', 'papers/navier_stokes_structure/formalization/lake-manifest.json', 'papers/navier_stokes_structure/formalization/lean-toolchain') }}
 
+      - name: Restore Paper 19 Mathlib4 .lake/build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: papers/cycle_domination_nikoghosyan/formalization/.lake/build
+          key: mathlib4-build-v4.36.0-paper19-cycle-domination-${{ hashFiles('papers/cycle_domination_nikoghosyan/formalization/**/*.lean', 'papers/cycle_domination_nikoghosyan/formalization/lakefile.toml', 'papers/cycle_domination_nikoghosyan/formalization/lake-manifest.json', 'papers/cycle_domination_nikoghosyan/formalization/lean-toolchain') }}
+
       - name: Cache 3 companion core Lean .lake/build dirs
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -809,14 +822,15 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
           "$HOME/.elan/bin/lean" --version
 
-      - name: Run dual-language live Lean.collectAxioms & Gate F8 Anti-Vacuity (Python + Pure Rust, 5/5 Mathlib4 Packages)
+      - name: Run dual-language live Lean.collectAxioms & Gate F8 Anti-Vacuity (Python + Pure Rust, 6/6 Mathlib4 Packages)
         run: |
           set -euo pipefail
           for pkg in \
             papers/triadic_wreath_nauru/formalization \
             papers/horizon_synthesis/piece1_propulsion_hardware/formalization \
             papers/ramanujan_music_in_numbers/formalization \
-            papers/navier_stokes_structure/formalization; do
+            papers/navier_stokes_structure/formalization \
+            papers/cycle_domination_nikoghosyan/formalization; do
             cmp -s formalization/lake-manifest.json "$pkg/lake-manifest.json"
             mkdir -p "$pkg/.lake"
             rm -rf "$pkg/.lake/packages"
