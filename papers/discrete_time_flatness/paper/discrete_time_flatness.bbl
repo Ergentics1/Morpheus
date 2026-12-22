@@ -1,0 +1,227 @@
+\begin{thebibliography}{}
+
+\bibitem[{American Psychological Association}, 2020]{apa2020}
+{American Psychological Association} (2020).
+\newblock {\em Publication Manual of the {American Psychological Association}}.
+\newblock American Psychological Association, Washington, DC, 7th edition.
+
+\bibitem[Aranda-Bricaire et~al., 1996]{aranda1996}
+Aranda-Bricaire, E., Kotta, {\"U}., and Moog, C.~H. (1996).
+\newblock Linearization of discrete-time systems.
+\newblock {\em SIAM Journal on Control and Optimization}, 34(6):1999--2023.
+
+\bibitem[Aranda-Bricaire and Moog, 2008]{aranda2008}
+Aranda-Bricaire, E. and Moog, C.~H. (2008).
+\newblock Linearization of discrete-time systems by exogenous dynamic feedback.
+\newblock {\em Automatica}, 44(7):1707--1717.
+
+\bibitem[Bailey, 2026]{bailey2026nanoda}
+Bailey, C. (2026).
+\newblock \texttt{nanoda\_lib}: External type checker for the {Lean} 4 theorem
+  prover.
+\newblock Software repository (binary \texttt{nanoda\_bin}).
+
+\bibitem[Breitner, 2026]{breitner2026conron}
+Breitner, J. (2026).
+\newblock \texttt{con-ron}: A {Rust} port of \texttt{con-leche}.
+\newblock Software repository, {Lean FRO} (AI-assisted port refined via Aeneas
+  under supervision).
+
+\bibitem[Brunovsk{\'y}, 1970]{brunovsky1970}
+Brunovsk{\'y}, P. (1970).
+\newblock A classification of linear controllable systems.
+\newblock {\em Kybernetika}, 6(3):173--188.
+
+\bibitem[de~Moura and Ullrich, 2021]{demoura2021lean4}
+de~Moura, L. and Ullrich, S. (2021).
+\newblock The {Lean} 4 theorem prover and programming language.
+\newblock In {\em Automated Deduction -- CADE 28}, volume 12699 of {\em Lecture
+  Notes in Computer Science}, pages 625--635. Springer.
+
+\bibitem[Diwold et~al., 2021]{diwold2021normal}
+Diwold, J., Kolar, B., and Sch{\"o}berl, M. (2021).
+\newblock A normal form for two-input forward-flat nonlinear discrete-time
+  systems.
+\newblock {\em International Journal of Systems Science}, 52.
+
+\bibitem[Diwold et~al., 2022a]{diwold2022crane}
+Diwold, J., Kolar, B., and Sch{\"o}berl, M. (2022a).
+\newblock Discrete-time flatness-based control of a gantry crane.
+\newblock {\em Control Engineering Practice}, 119:104980.
+
+\bibitem[Diwold et~al., 2022b]{diwold2022traj}
+Diwold, J., Kolar, B., and Sch{\"o}berl, M. (2022b).
+\newblock A trajectory-based approach to discrete-time flatness.
+\newblock {\em IEEE Control Systems Letters}, 6:289--294.
+
+\bibitem[Diwold et~al., 2023]{diwold2023euler}
+Diwold, J., Kolar, B., and Sch{\"o}berl, M. (2023).
+\newblock Discrete-time flatness-based controller design using an implicit
+  {Euler}-discretization.
+\newblock {\em IFAC-PapersOnLine}.
+\newblock arXiv:2202.07520.
+
+\bibitem[Fliess, 1990]{fliess1990}
+Fliess, M. (1990).
+\newblock Automatique en temps discret et alg{\`e}bre aux diff{\'e}rences.
+\newblock {\em Forum Mathematicum}, 2(3):213--232.
+
+\bibitem[Fliess et~al., 1995]{fliess1995}
+Fliess, M., L{\'e}vine, J., Martin, P., and Rouchon, P. (1995).
+\newblock Flatness and defect of non-linear systems: Introductory theory and
+  examples.
+\newblock {\em International Journal of Control}, 61(6):1327--1361.
+
+\bibitem[Fliess et~al., 1999]{fliess1999}
+Fliess, M., L{\'e}vine, J., Martin, P., and Rouchon, P. (1999).
+\newblock A {Lie}--{B\"acklund} approach to equivalence and flatness of
+  nonlinear systems.
+\newblock {\em IEEE Transactions on Automatic Control}, 44(5):922--937.
+
+\bibitem[Grizzle, 1986]{grizzle1986}
+Grizzle, J.~W. (1986).
+\newblock Feedback linearization of discrete-time systems.
+\newblock In Bensoussan, A. and Lions, J.-L., editors, {\em Analysis and
+  Optimization of Systems}, volume~83 of {\em Lecture Notes in Control and
+  Information Sciences}, pages 273--281. Springer.
+
+\bibitem[Grizzle, 1993]{grizzle1993}
+Grizzle, J.~W. (1993).
+\newblock A linear algebraic framework for the analysis of discrete-time
+  nonlinear systems.
+\newblock {\em SIAM Journal on Control and Optimization}, 31(4):1026--1044.
+
+\bibitem[Guillot and Mill{\'e}rioux, 2020]{guillot2020}
+Guillot, P. and Mill{\'e}rioux, G. (2020).
+\newblock Flatness and submersivity of discrete-time dynamical systems.
+\newblock {\em IEEE Control Systems Letters}, 4(2):337--342.
+
+\bibitem[Jakubczyk, 1987]{jakubczyk1987}
+Jakubczyk, B. (1987).
+\newblock Feedback linearization of discrete-time systems.
+\newblock {\em Systems \& Control Letters}, 9(5):411--416.
+
+\bibitem[Kaldm{\"a}e, 2022]{kaldmae2022}
+Kaldm{\"a}e, A. (2022).
+\newblock Algebraic necessary and sufficient condition for difference flatness.
+\newblock {\em International Journal of Control}, 95(9):2307--2314.
+
+\bibitem[Kalman, 1960]{kalman1960}
+Kalman, R.~E. (1960).
+\newblock On the general theory of control systems.
+\newblock In {\em Proceedings of the First International Congress of the
+  International Federation of Automatic Control (IFAC)}, volume~1, pages
+  481--492, London. Butterworths.
+
+\bibitem[Kolar et~al., 2024]{kolar2024ijc}
+Kolar, B., Diwold, J., Gst{\"o}ttner, C., and Sch{\"o}berl, M. (2024).
+\newblock On the exact linearisation and control of flat discrete-time systems.
+\newblock {\em International Journal of Control}, 97(3).
+
+\bibitem[Kolar et~al., 2023]{kolar2023tac}
+Kolar, B., Diwold, J., and Sch{\"o}berl, M. (2023).
+\newblock Necessary and sufficient conditions for difference flatness.
+\newblock {\em IEEE Transactions on Automatic Control}, 68.
+
+\bibitem[Kolar et~al., 2021]{kolar2021decomp}
+Kolar, B., Sch{\"o}berl, M., and Diwold, J. (2021).
+\newblock Differential-geometric decomposition of flat nonlinear discrete-time
+  systems.
+\newblock {\em Automatica}, 132:109828.
+
+\bibitem[Kolar et~al., 2025]{kolar2025dual}
+Kolar, B., Schrotshamer, J., and Sch{\"o}berl, M. (2025).
+\newblock A dual geometric test for forward-flatness.
+\newblock {\em Automatica}, 179:112425.
+
+\bibitem[Kolar et~al., 2026]{kolar2026backward}
+Kolar, B., Schrotshamer, J., and Sch{\"o}berl, M. (2026).
+\newblock A geometric characterization of backward-flat nonlinear discrete-time
+  systems.
+\newblock arXiv preprint arXiv:2612.13286 [math.OC].
+
+\bibitem[{Lean FRO}, 2026]{leanfro2026comparator}
+{Lean FRO} (2026).
+\newblock Comparator: Statement--proof separation judge for {Lean}.
+\newblock Software repository (archived 20 October 2026; merged into {Lean} 4
+  v4.35.0 as \texttt{lake comparator} and \texttt{lake check}).
+
+\bibitem[L{\'e}vine, 2009]{levine2009}
+L{\'e}vine, J. (2009).
+\newblock {\em Analysis and Control of Nonlinear Systems: A Flatness-Based
+  Approach}.
+\newblock Mathematical Engineering. Springer, Berlin.
+
+\bibitem[{Mathlib Initiative}, 2026]{mathlibinit2026formalizationyaml}
+{Mathlib Initiative} (2026).
+\newblock \texttt{formalization.yaml}: A self-reporting standard for
+  formalization projects (v0.4).
+\newblock Software and schema repository.
+
+\bibitem[Nijmeijer and van~der Schaft, 1990]{nijmeijer1990}
+Nijmeijer, H. and van~der Schaft, A. (1990).
+\newblock {\em Nonlinear Dynamical Control Systems}.
+\newblock Springer, New York, NY.
+
+\bibitem[Page et~al., 2021a]{page2021}
+Page, M.~J., McKenzie, J.~E., Bossuyt, P.~M., Boutron, I., Hoffmann, T.~C.,
+  Mulrow, C.~D., Shamseer, L., Tetzlaff, J.~M., Akl, E.~A., Brennan, S.~E.,
+  Chou, R., Glanville, J., Grimshaw, J.~M., Hr{\'o}bjartsson, A., Lalu, M.~M.,
+  Li, T., Loder, E.~W., Mayo-Wilson, E., McDonald, S., McGuinness, L.~A.,
+  Stewart, L.~A., Thomas, J., Tricco, A.~C., Welch, V.~A., Whiting, P., and
+  Moher, D. (2021a).
+\newblock The {PRISMA} 2020 statement: An updated guideline for reporting
+  systematic reviews.
+\newblock {\em BMJ}, 372:n71.
+
+\bibitem[Page et~al., 2021b]{page2021ee}
+Page, M.~J., Moher, D., Bossuyt, P.~M., Boutron, I., Hoffmann, T.~C., Mulrow,
+  C.~D., Shamseer, L., Tetzlaff, J.~M., Akl, E.~A., Brennan, S.~E., Chou, R.,
+  Glanville, J., Grimshaw, J.~M., Hr{\'o}bjartsson, A., Lalu, M.~M., Li, T.,
+  Loder, E.~W., Mayo-Wilson, E., McDonald, S., McGuinness, L.~A., Stewart,
+  L.~A., Thomas, J., Tricco, A.~C., Welch, V.~A., Whiting, P., and McKenzie,
+  J.~E. (2021b).
+\newblock {PRISMA} 2020 explanation and elaboration: Updated guidance and
+  exemplars for reporting systematic reviews.
+\newblock {\em BMJ}, 372:n160.
+
+\bibitem[Schrotshamer et~al., 2025]{schrotshamer2025dual}
+Schrotshamer, J., Kolar, B., and Sch{\"o}berl, M. (2025).
+\newblock Duality of geometric tests for forward-flatness.
+\newblock {\em IFAC-PapersOnLine}, pages 274--279.
+
+\bibitem[Schrotshamer et~al., 2026a]{schrotshamer2026ctrl}
+Schrotshamer, J., Kolar, B., and Sch{\"o}berl, M. (2026a).
+\newblock Flatness-based controller design for backward-flat systems.
+\newblock arXiv preprint arXiv:2610.11386 [math.DG].
+
+\bibitem[Schrotshamer et~al., 2026b]{schrotshamer2026multi}
+Schrotshamer, J., Kolar, B., and Sch{\"o}berl, M. (2026b).
+\newblock On the exact linearization of multi-input discrete-time flat systems.
+\newblock arXiv preprint arXiv:2610.08697 [math.OC].
+
+\bibitem[Schrotshamer et~al., 2026c]{schrotshamer2026backward}
+Schrotshamer, J., Kolar, B., and Sch{\"o}berl, M. (2026c).
+\newblock Testing backward-flatness of nonlinear discrete-time systems.
+\newblock {\em IFAC-PapersOnLine}.
+\newblock arXiv:2602.08385.
+
+\bibitem[{The mathlib Community}, 2020]{mathlib2020}
+{The mathlib Community} (2020).
+\newblock The {Lean} mathematical library.
+\newblock In {\em Proceedings of the 9th ACM SIGPLAN International Conference
+  on Certified Programs and Proofs (CPP 2020)}, pages 367--381. ACM.
+
+\bibitem[van Nieuwstadt et~al., 1998]{vannieuwstadt1998}
+van Nieuwstadt, M., Rathinam, M., and Murray, R.~M. (1998).
+\newblock Differential flatness and absolute equivalence of nonlinear control
+  systems.
+\newblock {\em SIAM Journal on Control and Optimization}, 36(4):1225--1239.
+
+\bibitem[Yang and Jones, 2025]{yang2025brunovsky}
+Yang, S. and Jones, C. (2025).
+\newblock Numerically reliable {Brunovsk{\'y}} transformations.
+\newblock arXiv preprint arXiv:2512.05910 [math.OC] (accepted, IFAC World
+  Congress 2026).
+
+\end{thebibliography}

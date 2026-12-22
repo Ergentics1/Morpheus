@@ -546,6 +546,39 @@
       "zenodo_version_doi": null,
       "zenodo_deposition_id": null,
       "zenodo_status": "pending_mint"
+    },
+    {
+      "slug": "discrete-time-flatness",
+      "paper_id": "Paper #20",
+      "title": "Geometric Forward-Flatness, Projectable Distributions, and Exact Sharpness in Discrete-Time Nonlinear Control",
+      "author": "Ashton Wilson",
+      "version": "1.15.0",
+      "publication_date": "2026-12-22",
+      "msc_2020": "Primary 93B27, 93C55; Secondary 93B05, 93B18, 68V15",
+      "keywords": [
+        "discrete-time flatness",
+        "forward-flatness",
+        "backward-flatness",
+        "projectable distributions",
+        "codistributions",
+        "Kalman controllability",
+        "Brunovsky canonical form",
+        "nonlinear control",
+        "formal verification"
+      ],
+      "tex_path": "papers/discrete_time_flatness/paper/discrete_time_flatness.tex",
+      "pdf_path": "papers/discrete_time_flatness/paper/discrete_time_flatness.pdf",
+      "arxiv_tar_path": "papers/discrete_time_flatness/arxiv/discrete-time-flatness-arxiv.tar.gz",
+      "hexagon_zip_name": "discrete-time-flatness-hexagon.zip",
+      "repo_subpath": "papers/discrete_time_flatness",
+      "hexagon_id": null,
+      "hexagon_url": null,
+      "palomar_id": null,
+      "palomar_url": null,
+      "zenodo_concept_doi": null,
+      "zenodo_version_doi": null,
+      "zenodo_deposition_id": null,
+      "zenodo_status": "pending_mint"
     }
   ]
 }

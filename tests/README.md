@@ -8,7 +8,7 @@ Run locally from the repository root:
 
 ```bash
 make preflight                    # SKILLS.md §5 5-command preflight + bib-check + doc-check
-make bib-check                    # Offline BibTeX structural/DOI/eprint/duplicate sweep (16/16)
+make bib-check                    # Offline BibTeX structural/DOI/eprint/duplicate sweep (17/17)
 make bib-check BIB=path/to.bib    # Check a single references.bib before submission
 make doc-check                    # Governance inline-path & live headline-count drift check
 make hexagon-packet SLUG=piece2   # Print MathJax-ready Hexagon submission card
@@ -22,17 +22,17 @@ python3 -W error tests/content_integrity_audit.py
 | :--- | :--- |
 | **CI-1** | All `31/31` Data Model `MANIFEST.sha256` files verified from repo root (`33` JSON entries, uniform repo-root-relative paths) |
 | **CI-2** | Every `Current SHA-256` inventory row in [`PROVENANCE.md`](../PROVENANCE.md) verified against disk (`0` stale hashes) |
-| **CI-3** | All `16/16` canonical arXiv tarballs (`110` members) checked for strictly neutral `0/0` ownership headers and byte-for-byte parity vs. `paper/` |
-| **CI-4** | All tracked `.png` (`7`) and `.pdf` (`84`) assets scanned for PNG text metadata chunks and local filesystem path leaks |
-| **CI-5** | All `16/16` canonical AMS/APA `LaTeX`/BibTeX papers (`746` labels, `588` cited bib keys) checked for `0` duplicate/unresolved `\ref`/`\eqref`, `0` undefined `\cite`, `0` unused `.bib` entries (`0` waivers remaining), `0` AI assistants in `\author`/`pdfauthor`, mandatory `\subjclass[2020]` & `\keywords`, plus [`POLICY.md`](../POLICY.md) §5.7 **Title & Abstract Editorial Standard** (`8` enforced new/graduated papers, `8` strictly non-expanding legacy waivers, `1+10` self-test controls) |
-| **CI-6** | Every relative Markdown link across all tracked `.md` files (`119` files, `2117` links) verified to resolve on disk (`0` broken links) |
+| **CI-3** | All `17/17` canonical arXiv tarballs (`116` members) checked for strictly neutral `0/0` ownership headers and byte-for-byte parity vs. `paper/` |
+| **CI-4** | All tracked `.png` (`7`) and `.pdf` (`88`) assets scanned for PNG text metadata chunks and local filesystem path leaks |
+| **CI-5** | All `17/17` canonical AMS/APA `LaTeX`/BibTeX papers (`794` labels, `626` cited bib keys) checked for `0` duplicate/unresolved `\ref`/`\eqref`, `0` undefined `\cite`, `0` unused `.bib` entries (`0` waivers remaining), `0` AI assistants in `\author`/`pdfauthor`, mandatory `\subjclass[2020]` & `\keywords`, plus [`POLICY.md`](../POLICY.md) §5.7 **Title & Abstract Editorial Standard** (`9` enforced new/graduated papers, `8` strictly non-expanding legacy waivers, `1+10` self-test controls) |
+| **CI-6** | Every relative Markdown link across all tracked `.md` files (`121` files, `2133` links) verified to resolve on disk (`0` broken links) |
 | **CI-7** | All `32/32` Lean 4.36.0 projects (`172` `module` files, `984` proved theorems, `7` Palomar Challenge surfaces, `0` forbidden tokens) |
 | **CI-8** | Governance ledger consistency (`NEGATIVES.md` `122` unique `NEG-*` IDs, `CHANGELOG.md` strictly descending SemVer, umbrella `CITATION.cff` required fields & repository DOI) |
 | **CI-9** | Code-vs-Data Model separation (Rule 2: `600` maintained Code Model files checked; zero stray `.json`/`.csv`/`.pkl`/`.npy` blobs outside `lake-manifest.json` & `comparator.json`) |
 | **CI-10** | Cryptographic SHA-256 immutability locks on `13/13` frozen archived baselines (Rule 5) |
-| **CI-11** | Cross-paper mathematical seam parity (`52` seams) across `Paper #01 <-> PC-II..PC-VIII <-> Deg8Closure`, `Paper #14`, `WP 030`–`035 <-> HS-I..III <-> Paper #18`, `Paper #19`, and repo-wide Lean 4 `#print axioms` coverage (`778`) |
+| **CI-11** | Cross-paper mathematical seam parity (`53` seams) across `Paper #01 <-> PC-II..PC-VIII <-> Deg8Closure`, `Paper #14`, `WP 030`–`035 <-> HS-I..III <-> Paper #18`, `Paper #19`, `Paper #20`, and repo-wide Lean 4 `#print axioms` coverage (`778`) |
 | **CI-12** | Morpheus Standardized Universal Lexicon & Readability Gate ([`lexicon_audit.py`](lexicon_audit.py), `6/6` gates cross-checked bit-for-bit in zero-crate Rust [`lexicon_rust/`](lexicon_rust/)): `60` ISO 704 concepts, `120` deprecated-alias traps, `JWR 40.0% -> 8.6% -> 0.0%`, `FK = 6.88`, `xor=0x9f615b24f0dfd1d2`, `fnv=0x0345e6803850197e` |
-| **CI-13** | GitHub Actions workflow & release-asset synchronization (`8` workflows, `28` 40-hex SHA-pinned actions, `16/16` PDF+arXiv+Hexagon triplets = `49` release assets incl. `SHA256SUMS.txt`, `32` Lean projects & `35` Rust crates synchronized) |
+| **CI-13** | GitHub Actions workflow & release-asset synchronization (`8` workflows, `28` 40-hex SHA-pinned actions, `17/17` PDF+arXiv+Hexagon triplets = `52` release assets incl. `SHA256SUMS.txt`, `32` Lean projects & `35` Rust crates synchronized) |
 | **CI-14** | Multi-Paper End-to-End Formalization Ledger, `NEG-W29`, Gate `F7`, Gate `F8` live `Lean.Meta` anti-vacuity & transitive cone purity, and Palomar/TauCeti gate ([`formalization_audit.py`](formalization_audit.py), [`palomar_audit.py`](palomar_audit.py), [`formalization_rust/`](formalization_rust/)): `172/172` `module` headers, `7/7` Mathlib4 Palomar packages (`formalization/`, `HS-I`, `Paper #17`, `Paper #16`, `Paper #08`, `Paper #19`, `Paper #20`), `50/50` unregistered `<= 1,250L`, `11/11` adversarial traps |
 | **CI-15** | End-to-End Multi-Language Correspondence Principle Engine ([`correspondence_audit.py`](correspondence_audit.py), [`correspondence_rust/`](correspondence_rust/), [`correspondence_cpp/`](correspondence_cpp/), [`correspondence_swift/`](correspondence_swift/), [`correspondence_java/`](correspondence_java/), [`correspondence_lean/`](correspondence_lean/)): `8/8` kernels `K1`–`K8`, `402` witnesses, `19/19` `CALIBRATIONS.md` entries, `20/20` Lean theorems, `7/7` negative traps (incl. `NEG-E31(2)` raw-input IEEE-754 quantization), `xor=0x07dbeeae37a54b3e`, `fnv=0x19eac4650afa0d2c` |
 | **CI-16** | Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist (`Gemini*` / `Morpheus*`), 4-Plane Security Lattice, `LEGION` `12/12` clean-room matrix & Threat Sweep ([`unsafe_audit.py`](unsafe_audit.py), [`safety_rust/`](safety_rust/), [`safety_lean/`](safety_lean/), [`safety_cpp/`](safety_cpp/), [`lattice/`](../lattice/), [`morpheus/`](../morpheus/)): `35` Rust crates (`119` `.rs`), `32` Lean (`172` `.lean`), `46` maintained Python (`-W error`), `40` C++20 (`32` zero-ptr + `8` quarantined), `16` pure Swift + `4` ABI, `3` Java 21, `6` Shell/Makefile (`23` workflow blocks, `0` `.sh`), `15/15` traps, byte-exact [`SAFETY_LEDGER.md`](../SAFETY_LEDGER.md) parity |
@@ -47,8 +47,8 @@ python3 -W error tests/content_integrity_audit.py
 Zero-dependency deterministic builder, validator, and multi-engine diagnostic engine encoding the arXiv vs. Hexagon packaging contract ([`NEG-E12`](../NEGATIVES.md)):
 
 - **arXiv (`*-arxiv.tar.gz`):** Retains prebuilt `<main>.bbl`.
-- **Hexagon (`*-hexagon.zip`):** Built deterministically (`ZipInfo.extra = b""`, fixed Unix timestamps, zero `.bbl`, `.svg`, `.lean`, dangerous TeX primitives, active PDF objects, local paths, or files outside `anc/`). Enforces zero-waiver `%PDF-1.4` formatting on `HS-I`, `HS-II`, `HS-III`, Paper #16, Paper #17, Paper #18, Paper #19, and all new/updated papers (`9` strictly non-expanding legacy format waivers on older papers). Emits copy-pasteable `Hex 1.0` submission cards with Section `04` 4-host allowlist enforcement (`Mathlib`, `Palomar`, `Prove2.me`, `Tau Ceti`; `NEG-E30`).
-- Automatically built, verified, checksummed (`SHA256SUMS.txt`), and attached (`49` total assets = `3 * 16 + 1`) by [`.github/workflows/release-assets.yml`](../.github/workflows/release-assets.yml).
+- **Hexagon (`*-hexagon.zip`):** Built deterministically (`ZipInfo.extra = b""`, fixed Unix timestamps, zero `.bbl`, `.svg`, `.lean`, dangerous TeX primitives, active PDF objects, local paths, or files outside `anc/`). Enforces zero-waiver `%PDF-1.4` formatting on `HS-I`, `HS-II`, `HS-III`, Paper #16, Paper #17, Paper #18, Paper #19, Paper #20, and all new/updated papers (`9` strictly non-expanding legacy format waivers on older papers). Emits copy-pasteable `Hex 1.0` submission cards with Section `04` 4-host allowlist enforcement (`Mathlib`, `Palomar`, `Prove2.me`, `Tau Ceti`; `NEG-E30`).
+- Automatically built, verified, checksummed (`SHA256SUMS.txt`), and attached (`52` total assets = `3 * 17 + 1`) by [`.github/workflows/release-assets.yml`](../.github/workflows/release-assets.yml).
 
 ```bash
 python3 -W error tests/build_hexagon_bundles.py --self-test --compile-check
@@ -58,7 +58,7 @@ python3 -W error tests/build_hexagon_bundles.py --hexagon-packet meta
 
 ## Per-Paper Zenodo Preprint DOI Publisher ([`zenodo_paper_publisher.py`](zenodo_paper_publisher.py))
 
-Reads [`data/zenodo/paper_dois.json`](../data/zenodo/paper_dois.json) (`16/16` canonical papers, SHA-256 manifested; `10/16` currently carry Hexagon IDs) and stages strictly 3 files per paper (PDF + arXiv `.tar.gz` + Hexagon `.zip`) with DataCite cleaning, PDF cleanliness inspection, and MD5 round-trip checks via [`.github/workflows/zenodo-paper-dois.yml`](../.github/workflows/zenodo-paper-dois.yml).
+Reads [`data/zenodo/paper_dois.json`](../data/zenodo/paper_dois.json) (`17/17` canonical papers, SHA-256 manifested; `10/17` currently carry Hexagon IDs) and stages strictly 3 files per paper (PDF + arXiv `.tar.gz` + Hexagon `.zip`) with DataCite cleaning, PDF cleanliness inspection, and MD5 round-trip checks via [`.github/workflows/zenodo-paper-dois.yml`](../.github/workflows/zenodo-paper-dois.yml).
 
 ```bash
 python3 -W error tests/zenodo_paper_publisher.py --self-test
@@ -67,7 +67,7 @@ python3 -W error tests/zenodo_paper_publisher.py --paper piece2-smallbody-crtbp 
 
 ## End-to-End Formalization & Palomar Auditors ([`formalization_audit.py`](formalization_audit.py), [`palomar_audit.py`](palomar_audit.py), [`formalization_rust/`](formalization_rust/), [`palomar_bot_lean/`](palomar_bot_lean/))
 
-Dual-plane Python + zero-crate Pure Rust auditors plus Pure Lean 4.36.0 `morpheus-palomar-bot` checking `5/5` Mathlib4 `v4.36.0` companion packages (`formalization/`, `HS-I`, `Paper #08`, `Paper #16`, `Paper #17`), Gate `F8` live `Lean.Meta` anti-vacuity & transitive cone purity, and `bwrap --clearenv --unshare-net` 3-kernel `lake comparator` (`Lean 4.36.0 + nanoda_bin + con-ron`).
+Dual-plane Python + zero-crate Pure Rust auditors plus Pure Lean 4.36.0 `morpheus-palomar-bot` checking `7/7` Mathlib4 `v4.36.0` companion packages (`formalization/`, `HS-I`, `Paper #08`, `Paper #16`, `Paper #17`, `Paper #19`, `Paper #20`), Gate `F8` live `Lean.Meta` anti-vacuity & transitive cone purity, and `bwrap --clearenv --unshare-net` 3-kernel `lake comparator` (`Lean 4.36.0 + nanoda_bin + con-ron`).
 
 ```bash
 python3 -W error tests/formalization_audit.py --self-test --live-lean

@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       paper:
-        description: "Canonical paper slug to mint/update (or 'all' for all 16 papers)"
+        description: "Canonical paper slug to mint/update (or 'all' for all 17 papers)"
         required: true
-        default: "cycle-domination-nikoghosyan"
+        default: "discrete-time-flatness"
         type: choice
         options:
+          - discrete-time-flatness
           - cycle-domination-nikoghosyan
           - horizon-dynamics-meta-analysis
           - navier-stokes-structure

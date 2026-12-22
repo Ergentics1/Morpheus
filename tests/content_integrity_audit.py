@@ -130,6 +130,12 @@ CANONICAL_PAPERS: List[Tuple[str, str, str, str]] = [
         "papers/cycle_domination_nikoghosyan/paper/references.bib",
         "papers/cycle_domination_nikoghosyan/arxiv/cycle-domination-nikoghosyan-arxiv.tar.gz",
     ),
+    (
+        "Paper #20 (Geometric Forward-Flatness of Discrete-Time Nonlinear Control Systems)",
+        "papers/discrete_time_flatness/paper/discrete_time_flatness.tex",
+        "papers/discrete_time_flatness/paper/references.bib",
+        "papers/discrete_time_flatness/arxiv/discrete-time-flatness-arxiv.tar.gz",
+    ),
 ]
 
 # Rule 5 frozen-baseline waiver map (Horizon Synthesis Piece II graduated in v1.10.0: 0 waivers remaining).
@@ -955,6 +961,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
     hs3 = load_json("papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/data/piece3_calibration.json")
     p18 = load_json("papers/horizon_dynamics_meta_analysis/data/horizon_dynamics_meta_analysis_calibration.json")
     p19 = load_json("papers/cycle_domination_nikoghosyan/data/cycle_domination_calibration.json")
+    p20 = load_json("papers/discrete_time_flatness/data/discrete_time_flatness_calibration.json")
     if errors:
         return False, "; ".join(errors[:5])
 
@@ -1538,7 +1545,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p15_g4.get("degree8_groups_total") == 50
         and p15_g4.get("canonical_papers_total") == 15
         and p15_g4.get("canonical_ams_latex_papers") == 12
-        and len(CANONICAL_PAPERS) == 16
+        and len(CANONICAL_PAPERS) == 17
         and p15_g4.get("total_logged_negatives") == 95
         and p15_r1.get("pass") is True
         and p15_r1.get("guards_passed") == 12
@@ -1714,6 +1721,22 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p19_w.get("kelmans_fin6", {}).get("delta_tau") == 4
     ):
         errors.append("Paper #19 (v1.14.0) cycle-domination / Kelmans / 5-plane SEAM_P19 seam failed")
+    checks += 1
+
+    # 7g. Paper #20 (v1.15.0) Discrete-Time Nonlinear Forward-Flatness, 128-plant LTI bank & SEAM_P20
+    if not (
+        p20.get("seam_p20") == "0x66b6f489d9ee080c"
+        and p20.get("seed") == "0x5032305f464c4154"
+        and p20.get("lti_bank") == 128
+        and p20.get("brunovsky_flat") == 64
+        and p20.get("random_flat") == 60
+        and p20.get("random_nonflat") == 4
+        and p20.get("max_kbar") == 6
+        and p20.get("nonlinear_witnesses") == 6
+        and p20.get("traps_caught") == 8
+        and p20.get("violations") == 0
+    ):
+        errors.append("Paper #20 (v1.15.0) discrete-time flatness / 128-plant / SEAM_P20 seam failed")
     checks += 1
 
     # 8. Lean 4.36.0 #print axioms coverage guard across all Lean projects (core + Mathlib4 companions)

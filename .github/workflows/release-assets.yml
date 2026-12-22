@@ -96,6 +96,7 @@ jobs:
             "papers/navier_stokes_structure/paper/navier_stokes_structure.pdf"
             "papers/horizon_dynamics_meta_analysis/paper/horizon_dynamics_meta_analysis.pdf"
             "papers/cycle_domination_nikoghosyan/paper/cycle_domination_nikoghosyan.pdf"
+            "papers/discrete_time_flatness/paper/discrete_time_flatness.pdf"
           )
           TARS=(
             "arxiv/prime-cadences-arxiv.tar.gz"
@@ -114,6 +115,7 @@ jobs:
             "papers/navier_stokes_structure/arxiv/navier-stokes-structure-arxiv.tar.gz"
             "papers/horizon_dynamics_meta_analysis/arxiv/horizon-dynamics-meta-analysis-arxiv.tar.gz"
             "papers/cycle_domination_nikoghosyan/arxiv/cycle-domination-nikoghosyan-arxiv.tar.gz"
+            "papers/discrete_time_flatness/arxiv/discrete-time-flatness-arxiv.tar.gz"
           )
 
           for f in "${PDFS[@]}" "${TARS[@]}"; do
@@ -140,6 +142,7 @@ jobs:
               "papers/navier_stokes_structure/paper/navier_stokes_structure.pdf",
               "papers/horizon_dynamics_meta_analysis/paper/horizon_dynamics_meta_analysis.pdf",
               "papers/cycle_domination_nikoghosyan/paper/cycle_domination_nikoghosyan.pdf",
+              "papers/discrete_time_flatness/paper/discrete_time_flatness.pdf",
           ]
           tars = [
               "arxiv/prime-cadences-arxiv.tar.gz",
@@ -158,6 +161,7 @@ jobs:
               "papers/navier_stokes_structure/arxiv/navier-stokes-structure-arxiv.tar.gz",
               "papers/horizon_dynamics_meta_analysis/arxiv/horizon-dynamics-meta-analysis-arxiv.tar.gz",
               "papers/cycle_domination_nikoghosyan/arxiv/cycle-domination-nikoghosyan-arxiv.tar.gz",
+              "papers/discrete_time_flatness/arxiv/discrete-time-flatness-arxiv.tar.gz",
           ]
 
           rx = re.compile(rb"(/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\|" + b"file:" + b"///)")
