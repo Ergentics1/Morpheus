@@ -1,3 +1,7 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
 #![forbid(unsafe_code)]
 #![forbid(deprecated)]
 #![forbid(non_ascii_idents)]
@@ -5,6 +9,7 @@
 use morpheus_lang::agent::FIRST_PARTY_PROVER_MODEL;
 use morpheus_lang::kernel::{ModuleCert, ProofKind, check_file, run_self_test};
 use morpheus_lang::lean_emit::{emit_lean_certificate, emit_tauceti_package};
+use morpheus_lang::zfc_fuzz::run_zfc_red_blue_fuzz;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -42,12 +47,13 @@ fn run_cli() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
         return Err(
-            "usage: morpheus-lang [--self-test] [--check <file.mph>] [--check-dir <dir>] [--benchmark-dir <dir>] [--emit-lean <dir>] [--emit-tauceti <dir>]"
+            "usage: morpheus-lang [--self-test] [--zfc-red-blue-fuzz [rounds]] [--check <file.mph>] [--check-dir <dir>] [--benchmark-dir <dir>] [--emit-lean <dir>] [--emit-tauceti <dir>]"
                 .to_string(),
         );
     }
 
     let mut do_self_test = false;
+    let mut zfc_fuzz_rounds: Option<usize> = None;
     let mut check_files: Vec<PathBuf> = Vec::new();
     let mut check_dirs: Vec<PathBuf> = Vec::new();
     let mut bench_dirs: Vec<PathBuf> = Vec::new();
@@ -59,6 +65,17 @@ fn run_cli() -> Result<(), String> {
         match args[i].as_str() {
             "--self-test" => {
                 do_self_test = true;
+                i += 1;
+            }
+            "--zfc-red-blue-fuzz" => {
+                if let Some(next) = args.get(i + 1) {
+                    if let Ok(r) = next.parse::<usize>() {
+                        zfc_fuzz_rounds = Some(r);
+                        i += 2;
+                        continue;
+                    }
+                }
+                zfc_fuzz_rounds = Some(256);
                 i += 1;
             }
             "--check" => {
@@ -143,7 +160,21 @@ fn run_cli() -> Result<(), String> {
         for line in &report {
             println!("{line}");
         }
-        println!("[PASS] morpheus-lang self-test: 36/36 adversarial traps (incl. Universal Prover, RatFunc Div-Zero/Sign, Model Allowlist, FOL/PA/ZFC, APA 7th/PRISMA 2020 Primary Sources & White-Box LCF Forgery) + NIST SHA-256 OK");
+        println!("[PASS] morpheus-lang self-test: 42/42 adversarial traps (incl. Universal Prover, RatFunc Div-Zero/Sign, Model Allowlist, FOL/PA/ZFC, APA 7th/PRISMA 2020/Author, Prompt-Injection, Fast ZFC Red/Blue Fuzz, Errata Closed-Forms & White-Box LCF Forgery) + NIST SHA-256 OK");
+    }
+
+    if let Some(rounds) = zfc_fuzz_rounds {
+        let rep = run_zfc_red_blue_fuzz(rounds)?;
+        println!(
+            "[PASS] ZFC Red/Blue Dual Fuzz: rounds={} zfc_axioms={} blue_passed={} red_caught={} elapsed={:.2} ms xor=0x{:016x} fnv=0x{:016x}",
+            rep.rounds,
+            rep.zfc_axioms_checked,
+            rep.blue_passed,
+            rep.red_caught,
+            rep.elapsed_ms,
+            rep.seam_xor,
+            rep.seam_fnv
+        );
     }
 
     let mut all_files = check_files;
@@ -162,6 +193,10 @@ fn run_cli() -> Result<(), String> {
         let cert = check_file(path)?;
         total_certs += cert.certs.len();
         agg_xor ^= cert.seam_xor;
+        let author_suffix = match &cert.author {
+            Some(a) => format!(", author={a}"),
+            None => String::new(),
+        };
         let prov_suffix = if let Some(p) = &cert.prisma {
             format!(
                 ", prisma={}/{}/{}/{}, sources={}",
@@ -177,7 +212,7 @@ fn run_cli() -> Result<(), String> {
             String::new()
         };
         println!(
-            "[PASS] {} ({}, model={}, {}, {} defs, {} certs{prov_suffix}, xor=0x{:016x}, fnv=0x{:016x}, sha256={})",
+            "[PASS] {} ({}{author_suffix}, model={}, {}, {} defs, {} certs{prov_suffix}, xor=0x{:016x}, fnv=0x{:016x}, sha256={})",
             cert.module_name,
             cert.paper.as_deref().unwrap_or("-"),
             cert.model,

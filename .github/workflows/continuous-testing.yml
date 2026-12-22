@@ -192,11 +192,12 @@ jobs:
           cargo run --release --manifest-path tests/celestial_spectral_rust/Cargo.toml -- --ab-neural --audit-horizon | tee /tmp/cel_rust.out
           echo "=== cargo run --release (Spectral-Wave-Luminosity Bot: Zero Neural Weights + HS-I SRP Cross-Check) ==="
           cargo run --release --manifest-path tests/spectral_wave_lum_rust/Cargo.toml -- --audit-hs1 | tee /tmp/swl_rust.out
-          echo "=== cargo run --release (Apache-2.0 Morpheus Proof Language & Morpheus-AutoProver-v0.3: 36/36 traps + 7 proof modules + 5 external benchmark suites) ==="
-          cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-lean /tmp/morpheus-lean --emit-tauceti /tmp/morpheus-tauceti
+          echo "=== cargo run --release (Apache-2.0 Morpheus Proof Language & Morpheus-AutoProver-v0.3: 42/42 traps + ZFC Red/Blue Fuzz + 7 proof modules + 5 external benchmark suites) ==="
+          cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --zfc-red-blue-fuzz 256 --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-lean /tmp/morpheus-lean --emit-tauceti /tmp/morpheus-tauceti
           rm -rf /tmp/morpheus-lean /tmp/morpheus-tauceti
-          echo "=== cargo run --release (Apache-2.0 Morpheus Proof OS: CI Lattice + ELF64 Floor + Strict HS-I/HS-III/Paper-18 Attestation + Zero-Copy Benchmark) ==="
+          echo "=== cargo run --release (Apache-2.0 Morpheus Proof OS: CI Lattice 14/14 + Cloud Env Hygiene + ELF64 DT_NEEDED Floor + Strict Paper Attestation + Zero-Copy Benchmark) ==="
           cargo run --release --manifest-path lattice/Cargo.toml -- --self-test --benchmark --attest-paper papers/horizon_synthesis/piece1_propulsion_hardware --attest-paper papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn --attest-paper papers/horizon_dynamics_meta_analysis --attest-paper papers/cycle_domination_nikoghosyan --attest-paper papers/discrete_time_flatness --attest-paper papers/spectral_graph_interlacing_tauceti --audit-elf lattice/target/release/morpheus-ci-lattice --audit-elf morpheus/target/release/morpheus-lang | tee /tmp/lattice_rust.out
+          ./lattice/target/release/morpheus-ci-lattice --audit-env
 
       - name: Build, test, zero-heap + ELF64 PIE/NX/Full-RELRO audit, live ASan+UBSan & cross-plane seam verify C++20 (g++ & clang++)
         run: |
@@ -654,7 +655,7 @@ jobs:
           cargo build --release --manifest-path tests/formalization_rust/Cargo.toml
           python3 -W error tests/parser_fuzz_audit.py --self-test --measure --require-all-oracles --replay-check
 
-      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 213 theorems, 101 internal + 112 external benchmarks)
+      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 225 theorems, 113 internal + 112 external benchmarks)
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
@@ -670,11 +671,11 @@ jobs:
           done
           echo "=== Lean 4.36.0 TauCeti lake build --iofail (shared MorpheusPrelude + 12 modules) ==="
           lake -d /tmp/morpheus-tauceti-ci build --iofail
-          echo "=== Lean 4.36.0 AxiomAudit.lean (213 theorems) ==="
+          echo "=== Lean 4.36.0 AxiomAudit.lean (225 theorems) ==="
           lake -d /tmp/morpheus-tauceti-ci env lean -DwarningAsError=true -DautoImplicit=false /tmp/morpheus-tauceti-ci/AxiomAudit.lean | tee /tmp/morpheus-tauceti-ci/axioms.txt
           ax_count=$(wc -l < /tmp/morpheus-tauceti-ci/axioms.txt)
-          if (( ax_count != 213 )); then
-            echo "::error::Expected 213 audited theorems in AxiomAudit.lean, got $ax_count"
+          if (( ax_count != 225 )); then
+            echo "::error::Expected 225 audited theorems in AxiomAudit.lean, got $ax_count"
             exit 1
           fi
           if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/morpheus-tauceti-ci/axioms.txt; then

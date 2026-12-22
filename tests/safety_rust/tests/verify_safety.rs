@@ -1,4 +1,8 @@
-//! Integration tests for Morpheus Five-Language Forbid-Unsafe-Code Auditor (CI-16, MIT License).
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
+//! Integration tests for Morpheus Seven-Plane Forbid-Unsafe-Code Auditor & LEGION Clean-Room Matrix (CI-16).
 
 #![forbid(unsafe_code)]
 #![forbid(deprecated)]
@@ -52,11 +56,11 @@ fn test_legion_in_silico_cleanroom_matrix() {
     let r1 = morpheus_safety_rust::legion_matrix::run_legion_matrix(&root).expect("matrix run 1");
     let r2 = morpheus_safety_rust::legion_matrix::run_legion_matrix(&root).expect("matrix run 2");
     assert!(r1.ok, "LEGION clean-room matrix failed");
-    assert_eq!(r1.morpheus_tp, 12);
+    assert_eq!(r1.morpheus_tp, 16);
     assert_eq!(r1.morpheus_fn, 0);
     assert_eq!(r1.morpheus_fp, 0);
-    assert_eq!(r1.morpheus_tn, 12);
-    assert!(r1.naive_fn >= 10, "naive flat denylist must miss expansion/codename/IO/prompt bypasses");
+    assert_eq!(r1.morpheus_tn, 16);
+    assert!(r1.naive_fn >= 14, "naive flat denylist must miss expansion/codename/IO/dynload/prompt bypasses");
     assert!(r1.shell_script_files.is_empty(), "zero .sh policy scripts allowed in repo");
     assert_eq!(r1.seam_xor, r2.seam_xor);
     assert_eq!(r1.seam_fnv, r2.seam_fnv);

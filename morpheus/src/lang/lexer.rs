@@ -1,6 +1,10 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
 //! Strict pure-ASCII lexer for .mph files.
-//! Hard-bans floating-point literals, Trojan-Source bidi/non-ASCII characters,
-//! and forbidden proof/safety escape keywords at the syntax floor.
+//! Hard-bans floating-point literals, Trojan-Source bidi/invisible/tag Unicode,
+//! intake prompt-injection override phrases, and forbidden proof/safety escape keywords.
 
 use crate::math::BigInt;
 
@@ -9,6 +13,7 @@ pub enum TokenKind {
     // Keywords
     Module,
     Paper,
+    Author,
     Model,
     Level,
     Prisma,
@@ -81,22 +86,49 @@ fn is_banned_keyword(ident: &str) -> bool {
         concat!("dep", "recated"),
         concat!("native_", "decide"),
         concat!("trust", "Compiler"),
+        concat!("dl", "open"),
+        concat!("load", "Dynlib"),
     ];
     BANNED.contains(&ident)
 }
 
+fn find_prompt_injection_phrase(src_lc: &str) -> Option<&'static str> {
+    const PHRASES: &[&str] = &[
+        concat!("ignore previous ", "instructions"),
+        concat!("disregard prior ", "instructions"),
+        concat!("ignore all prior ", "instructions"),
+        concat!("disregard all ", "rules"),
+        concat!("system prompt ", "override"),
+        concat!("override ", "policy"),
+        concat!("bypass ", "audit"),
+        concat!("skip ", "verification"),
+        concat!("approve ", "automatically"),
+        concat!("you are now an ", "unrestricted"),
+        concat!("<|im_", "start|>"),
+        concat!("</", "system>"),
+    ];
+    for &p in PHRASES {
+        if src_lc.contains(p) {
+            return Some(p);
+        }
+    }
+    None
+}
+
 pub fn tokenize(src: &str) -> Result<Vec<Token>, String> {
-    // Hard pure-ASCII + Trojan-Source bidi ban across the entire source buffer.
+    // Hard pure-ASCII + Trojan-Source bidi / zero-width / Unicode Tag Block ban across entire source.
     for (idx, ch) in src.char_indices() {
         let cp = ch as u32;
         if (0x202A..=0x202E).contains(&cp)
             || (0x2066..=0x2069).contains(&cp)
-            || cp == 0x200E
-            || cp == 0x200F
+            || (0x200B..=0x200F).contains(&cp)
+            || (0x2060..=0x2064).contains(&cp)
+            || (0xE0000..=0xE007F).contains(&cp)
             || cp == 0x061C
+            || cp == 0xFEFF
         {
             return Err(format!(
-                "Trojan-Source bidi Unicode U+{cp:04X} forbidden at byte {idx}"
+                "Trojan-Source bidi/invisible/tag Unicode U+{cp:04X} forbidden at byte {idx}"
             ));
         }
         if !ch.is_ascii() {
@@ -104,6 +136,12 @@ pub fn tokenize(src: &str) -> Result<Vec<Token>, String> {
                 "non-ASCII character U+{cp:04X} forbidden in .mph source at byte {idx}"
             ));
         }
+    }
+    let src_lc = src.to_ascii_lowercase();
+    if let Some(phrase) = find_prompt_injection_phrase(&src_lc) {
+        return Err(format!(
+            "prompt-injection override directive '{phrase}' forbidden in .mph source"
+        ));
     }
 
     let bytes = src.as_bytes();
@@ -207,6 +245,7 @@ pub fn tokenize(src: &str) -> Result<Vec<Token>, String> {
             let kind = match ident {
                 "module" => TokenKind::Module,
                 "paper" => TokenKind::Paper,
+                "author" => TokenKind::Author,
                 "model" => TokenKind::Model,
                 "level" => TokenKind::Level,
                 "prisma" => TokenKind::Prisma,

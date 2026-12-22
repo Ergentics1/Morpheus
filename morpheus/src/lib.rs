@@ -1,3 +1,7 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
 #![forbid(unsafe_code)]
 #![forbid(deprecated)]
 #![forbid(non_ascii_idents)]
@@ -9,13 +13,14 @@
 //!   (Euclidean GCD + exact Sturm real-root count), `RatMatrix` (Bareiss det,
 //!   Sylvester PD, `LDL^T`, Hermite `H(f)`), and certified rational `Interval`.
 //! - `lang`: strict pure-ASCII `.mph` lexer/parser/evaluator banning floats,
-//!   Trojan-Source bidi Unicode, and escape keywords at the syntax floor.
-//! - `prover`: untrusted first-party `Morpheus-AutoProver-v0.2` synthesis portfolio
+//!   Trojan-Source bidi/tag Unicode, prompt-injection directives, and escape keywords.
+//! - `prover`: untrusted first-party `Morpheus-AutoProver-v0.3` synthesis portfolio
 //!   (Farkas linear arithmetic, Rational SOS / Positivstellensatz / Artin Hilbert-17th,
 //!   summation & modular periodicity induction, Bezout coprimality, irrational sqrt descent).
 //! - `fol`: deep-embedded de Bruijn Hilbert FOL kernel for `PA`, `ZFC - Inf`, and `ZFC`,
 //!   Ackermann bijection (`Nat <-> HF`), and standalone Lean 4.36.0 soundness emitter.
-//! - `kernel`: small LCF-style proof verifier, deterministic receipts, `20/20` traps.
+//! - `kernel`: small LCF-style proof verifier, deterministic receipts, `42/42` traps.
+//! - `zfc_fuzz`: fast ZFC (`ZFC - Inf`) Ackermann HF & pure-math Red/Blue dual fuzzer.
 //! - `lean_emit`: standalone zero-`sorry`, zero-Mathlib Lean 4.36.0 exporter.
 
 pub mod agent;
@@ -25,3 +30,4 @@ pub mod lang;
 pub mod lean_emit;
 pub mod math;
 pub mod prover;
+pub mod zfc_fuzz;
