@@ -1,0 +1,19 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "MorpheusCD19Challenge.nikoghosyan_real_degree_equiv_and_duality",
+    "MorpheusCD19Challenge.nikoghosyan_thm2_implies_thm1_bridge",
+    "MorpheusCD19Challenge.six_regime_parameter_partition",
+    "MorpheusCD19Challenge.kelmans_shift_graph_potential_and_sum",
+    "MorpheusCD19Challenge.nikoghosyan_join_family_exact_extremality",
+    "MorpheusCD19Challenge.twoK4_connectivity_sharpness_witness",
+    "MorpheusCD19Challenge.pairThreeEdges_degree_sharpness_witness",
+    "MorpheusCD19Challenge.li_ning_woodall_bipartite_sharpness_family"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
