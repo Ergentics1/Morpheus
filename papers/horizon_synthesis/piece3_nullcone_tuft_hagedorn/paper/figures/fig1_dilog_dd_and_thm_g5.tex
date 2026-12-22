@@ -10,66 +10,69 @@
 \begin{document}
 \begin{tikzpicture}
 \begin{axis}[
-  name=ax1, width=6.8cm, height=5.4cm,
+  name=ax1, width=6.7cm, height=5.5cm,
   xlabel={Horizon entropy exponent $\log_{10} s$},
   ylabel={$\log_{10}\!\left(\text{clamped rel.\ error}\right)$},
-  xmin=15, xmax=79, ymin=-17.2, ymax=17.0,
+  xmin=15, xmax=80, ymin=-17.2, ymax=17.5,
   xtick={16,33,50,65,77},
   ytick={-16,-12,-8,-4,0},
   grid=both, grid style={gray!18},
-  title={(A) Dilogarithm Subtraction Cliffs},
+  title={(A) Dilogarithm Cliffs \& Safe Form},
   title style={font=\small\bfseries, yshift=3pt},
   label style={font=\footnotesize},
   tick label style={font=\scriptsize},
-  legend style={at={(0.03,0.97)}, anchor=north west, font=\fontsize{6.2}{7.4}\selectfont, inner sep=2pt, draw=gray!50, fill=white, cells={anchor=west}}
+  legend style={at={(0.03,0.97)}, anchor=north west, font=\fontsize{6.1}{7.3}\selectfont, inner sep=2pt, draw=gray!50, fill=white, cells={anchor=west}}
 ]
 \addplot[red!75!black, thick, mark=triangle*, mark size=1.6pt] coordinates {
   (16,-0.89) (17,0.0) (25,0.0) (33,0.0) (50,0.0) (68,0.0) (77,0.0)
 };
-\addlegendentry{53-bit double ($10^{17}$ cliff)}
+\addlegendentry{53-bit direct ($10^{17}$ cliff)}
 \addplot[orange!85!black, thick, mark=square*, mark size=1.5pt] coordinates {
   (16,-16.0) (17,-15.85) (20,-13.02) (25,-8.39) (30,-3.31) (33,-0.02) (40,0.0) (68,0.0) (77,0.0)
 };
-\addlegendentry{106-bit double-double ($10^{33}$ cliff)}
+\addlegendentry{106-bit direct ($10^{33}$ cliff)}
 \addplot[blue!75!black, thick, mark=*, mark size=1.5pt] coordinates {
   (16,-16.0) (33,-16.0) (40,-16.0) (50,-14.80) (60,-4.80) (65,-1.74) (66,-0.88) (68,0.0) (77,0.0)
 };
-\addlegendentry{212-bit quad-double ($10^{68}$ cliff)}
+\addlegendentry{212-bit direct ($10^{68}$ cliff)}
 \addplot[teal!70!black, dashed, very thick] coordinates {
-  (16,-16.0) (77,-16.0)
+  (16,-15.42) (77,-15.42)
 };
-\addlegendentry{Closed form ($\le 1\text{ ULP}$)}
+\addlegendentry{Safe form $\le 3.40\,u_{53}$}
+\draw[gray!65!black, dotted, thick] (axis cs:77,-17.0) -- (axis cs:77,1.5);
+\node[font=\fontsize{6.0}{7.0}\selectfont, anchor=east, text=gray!75!black, fill=white, inner sep=1pt] at (axis cs:75.5,-7.5) {$s{=}10^{77}$};
 \end{axis}
 
 \begin{axis}[
-  at={(ax1.east)}, anchor=west, xshift=2.05cm,
-  width=6.8cm, height=5.4cm,
+  at={(ax1.east)}, anchor=west, xshift=2.25cm,
+  width=6.7cm, height=5.5cm,
   xlabel={Strictly nested exhaustion step $M$},
-  ylabel={$\log_{10}|Z_{P_M}[X] - L|$},
-  xmin=1, xmax=36, ymin=-17.0, ymax=9.2,
-  xtick={1,6,12,18,24,30,36},
+  ylabel={$\log_{10}|Z_{P_M}[X] - L|$ bound},
+  xmin=0, xmax=70, ymin=-16.8, ymax=6.5,
+  xtick={0,12,24,36,48,60,66},
   ytick={-15,-12,-9,-6,-3,0},
   grid=both, grid style={gray!18},
-  title={(B) Kronecker Exhaustion Convergence},
+  title={(B) Fibonacci vs.\ Silver-Ratio Pell},
   title style={font=\small\bfseries, yshift=3pt},
   label style={font=\footnotesize},
   tick label style={font=\scriptsize},
-  legend style={at={(0.97,0.97)}, anchor=north east, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
+  legend style={at={(0.97,0.97)}, anchor=north east, font=\fontsize{6.1}{7.3}\selectfont, inner sep=2pt, draw=gray!50, fill=white, cells={anchor=west}}
 ]
-\addplot[orange!85!black, dashed, thick] coordinates {
-  (1,-2.25) (4,-3.80) (8,-4.55) (12,-5.05) (18,-5.52) (24,-5.88) (30,-6.18) (36,-6.46)
+\addplot[orange!85!black, thick, mark=triangle*, mark size=1.4pt] coordinates {
+  (1,-0.61) (6,-1.65) (12,-2.90) (18,-4.15) (24,-5.41) (30,-6.66)
+  (36,-7.91) (48,-10.42) (60,-12.92) (66,-14.18)
 };
-\addlegendentry{Direct sweep ($L=+1$)}
-\addplot[teal!70!black, thick, mark=*, mark size=1.4pt] coordinates {
-  (1,-0.73) (2,-0.99) (4,-1.77) (6,-2.46) (9,-4.21) (12,-6.12)
-  (16,-6.29) (20,-7.82) (24,-10.02) (28,-10.87) (32,-12.62) (36,-13.92)
+\addlegendentry{Universal $F_{M+2}$ ($M{=}66$)}
+\addplot[blue!75!black, thick, mark=*, mark size=1.4pt] coordinates {
+  (1,-0.88) (6,-2.79) (12,-5.09) (18,-7.39) (24,-9.68) (30,-11.98) (36,-14.24)
 };
-\addlegendentry{{CF lift ($c=1/\sqrt{2},\; L=-\pi$)}}
-\addplot[blue!75!black, thick, mark=square*, mark size=1.3pt] coordinates {
-  (1,-7.15) (4,-7.69) (6,-8.11) (9,-10.28) (12,-11.54) (16,-12.93)
-  (20,-15.86) (24,-16.00) (36,-16.00)
+\addlegendentry{Pell $c{=}1/\sqrt{2}$ ($M{=}36$)}
+\addplot[teal!70!black, dashed, thick, mark=square*, mark size=1.3pt] coordinates {
+  (1,-7.15) (6,-8.11) (12,-11.54) (18,-14.40) (24,-16.00) (36,-16.00)
 };
-\addlegendentry{{CF lift ($c=e^{-\pi^2},\; L=+42$)}}
+\addlegendentry{CF lift ($c{=}e^{-\pi^2}, L{=}{+}42$)}
+\draw[gray!65!black, dotted, thick] (axis cs:0,-14.0) -- (axis cs:70,-14.0);
+\node[font=\fontsize{6.0}{7.0}\selectfont, anchor=west, text=gray!75!black, fill=white, inner sep=1pt] at (axis cs:42,-15.3) {$10^{-14}$ target};
 \end{axis}
 \end{tikzpicture}
 \end{document}

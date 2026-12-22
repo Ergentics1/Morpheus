@@ -1,10 +1,29 @@
 \begin{thebibliography}{}
 
+\bibitem[Arnold, 1966]{arnold1966}
+Arnold, V.~I. (1966).
+\newblock Sur la g{\'e}om{\'e}trie diff{\'e}rentielle des groupes de {L}ie de
+  dimension infinie et ses applications {\`a} l'hydrodynamique des fluides
+  parfaits.
+\newblock {\em Annales de l'Institut Fourier}, 16(1):319--361.
+
+\bibitem[Arnold and Khesin, 1998]{arnoldkhesin1998}
+Arnold, V.~I. and Khesin, B.~A. (1998).
+\newblock {\em Topological Methods in Hydrodynamics}, volume 125 of {\em
+  Applied Mathematical Sciences}.
+\newblock Springer-Verlag, New York.
+
 \bibitem[Atick and Witten, 1988]{atick1988}
 Atick, J.~J. and Witten, E. (1988).
 \newblock The {H}agedorn transition and the number of degrees of freedom of
   string theory.
 \newblock {\em Nuclear Physics B}, 310:291--334.
+
+\bibitem[Baikov et~al., 2012]{baikov2012}
+Baikov, P.~A., Chetyrkin, K.~G., K{\"u}hn, J.~H., and Rittinger, J. (2012).
+\newblock Vector correlator in massless {QCD} at order
+  {$\mathcal{O}(\alpha_s^4)$} and the {QED} {$\beta$}-function at five loop.
+\newblock {\em Journal of High Energy Physics}, 2012(07):017.
 
 \bibitem[Bastianelli et~al., 2022]{bastianelli2022}
 Bastianelli, F., Bonezzi, R., and Melis, M. (2022).
@@ -15,6 +34,12 @@ Bastianelli, F., Bonezzi, R., and Melis, M. (2022).
 Bekenstein, J.~D. (1973).
 \newblock Black holes and entropy.
 \newblock {\em Physical Review D}, 7:2333--2346.
+
+\bibitem[Buchholz et~al., 1990]{buchholzdantonilongo1990}
+Buchholz, D., D'Antoni, C., and Longo, R. (1990).
+\newblock Nuclear maps and modular structures. {II}. {A}pplications to quantum
+  field theory.
+\newblock {\em Communications in Mathematical Physics}, 129(1):115--138.
 
 \bibitem[Buchholz and Wichmann, 1986]{buchholz1986}
 Buchholz, D. and Wichmann, E.~H. (1986).
@@ -32,6 +57,17 @@ Chandrasekaran, V. (2026).
 Chandrasekaran, V., Longo, R., Penington, G., and Witten, E. (2023).
 \newblock An algebra of observables for de {S}itter space.
 \newblock {\em Journal of High Energy Physics}, 2023(02):082.
+
+\bibitem[Cheeger, 1979]{cheeger1979}
+Cheeger, J. (1979).
+\newblock Analytic torsion and the heat equation.
+\newblock {\em Annals of Mathematics}, 109(2):259--322.
+
+\bibitem[Chen and Rubin, 1986]{chenrubin1986}
+Chen, J. and Rubin, H. (1986).
+\newblock Bounds for the difference between median and mean of gamma and
+  {P}oisson distributions.
+\newblock {\em Statistics \& Probability Letters}, 4(6):281--283.
 
 \bibitem[Christensen and Duff, 1980]{christensen1980}
 Christensen, S.~M. and Duff, M.~J. (1980).
@@ -90,6 +126,12 @@ Hida, Y., Li, X.~S., and Bailey, D.~H. (2001).
 \newblock In {\em Proceedings of the 15th IEEE Symposium on Computer Arithmetic
   (ARITH-15)}, pages 155--162.
 
+\bibitem[Higham, 2002]{higham2002}
+Higham, N.~J. (2002).
+\newblock {\em Accuracy and Stability of Numerical Algorithms}.
+\newblock Society for Industrial and Applied Mathematics, Philadelphia, PA, 2nd
+  edition.
+
 \bibitem[Hopf, 1931]{hopf1931}
 Hopf, H. (1931).
 \newblock {\"U}ber die {A}bbildungen der dreidimensionalen {S}ph{\"a}re auf die
@@ -135,6 +177,12 @@ Kudler-Flam, J., Leutheusser, S., and Satishchandran, G. (2025).
 \newblock Generalized black hole entropy is von {N}eumann entropy.
 \newblock {\em Physical Review D}, 111:025013.
 
+\bibitem[Laporta and Remiddi, 1996]{laportaremiddi1996}
+Laporta, S. and Remiddi, E. (1996).
+\newblock The analytical value of the electron {$(g-2)$} at order {$\alpha^3$}
+  in {QED}.
+\newblock {\em Physics Letters B}, 379:283--291.
+
 \bibitem[Lerch, 1894]{lerch1894}
 Lerch, M. (1894).
 \newblock Dal{\v{s}}{\'\i} studie v oboru {M}almst{\'e}novsk{\'y}ch {\v{r}}ad.
@@ -168,6 +216,11 @@ Morel, L., Yao, Z., Clad{\'e}, P., and Guellati-Kh{\'e}lifa, S. (2020).
   parts per trillion.
 \newblock {\em Nature}, 588:61--65.
 
+\bibitem[M{\"u}ller, 1978]{muller1978}
+M{\"u}ller, W. (1978).
+\newblock Analytic torsion and {$R$}-torsion of {R}iemannian manifolds.
+\newblock {\em Advances in Mathematics}, 28(3):233--305.
+
 \bibitem[Nash and O'Connor, 1995]{nash1995}
 Nash, C. and O'Connor, D. (1995).
 \newblock Determinants of {L}aplacians, the {R}ay--{S}inger torsion on lens
@@ -192,6 +245,11 @@ Peralta-Salas, D. and Slobodeanu, R. (2023).
 \newblock {\em Indiana University Mathematics Journal}, 72.
 \newblock arXiv:2004.10185 [math.DG].
 
+\bibitem[Petermann, 1957]{petermann1957}
+Petermann, A. (1957).
+\newblock Fourth order magnetic moment of the electron.
+\newblock {\em Helvetica Physica Acta}, 30(5):407--408.
+
 \bibitem[Ray and Singer, 1971]{raysinger1971}
 Ray, D.~B. and Singer, I.~M. (1971).
 \newblock {$R$}-torsion and the {L}aplacian on {R}iemannian manifolds.
@@ -201,6 +259,11 @@ Ray, D.~B. and Singer, I.~M. (1971).
 Robertson, B. (1971).
 \newblock Wyler's expression for the fine-structure constant $\alpha$.
 \newblock {\em Physical Review Letters}, 27:1545--1547.
+
+\bibitem[Schwinger, 1948]{schwinger1948}
+Schwinger, J. (1948).
+\newblock On quantum-electrodynamics and the magnetic moment of the electron.
+\newblock {\em Physical Review}, 73(4):416--417.
 
 \bibitem[Sen, 2013]{sen2013}
 Sen, A. (2013).
@@ -213,6 +276,11 @@ Simon, B. (2005).
 \newblock {\em Trace Ideals and Their Applications}, volume 120 of {\em
   Mathematical Surveys and Monographs}.
 \newblock American Mathematical Society, Providence, RI, 2nd edition.
+
+\bibitem[Sommerfield, 1957]{sommerfield1957}
+Sommerfield, C.~M. (1957).
+\newblock Magnetic dipole moment of the electron.
+\newblock {\em Physical Review}, 107(1):328--329.
 
 \bibitem[Stieltjes, 1894]{stieltjes1894}
 Stieltjes, T.~J. (1894).
@@ -229,10 +297,21 @@ Witten, E. (2022).
 \newblock Gravity and the crossed product.
 \newblock {\em Journal of High Energy Physics}, 2022(10):008.
 
+\bibitem[Woltjer, 1958]{woltjer1958}
+Woltjer, L. (1958).
+\newblock A theorem on force-free magnetic fields.
+\newblock {\em Proceedings of the National Academy of Sciences of the United
+  States of America}, 44(6):489--491.
+
 \bibitem[Wyler, 1969]{wyler1969}
 Wyler, A. (1969).
 \newblock L'espace sym{\'e}trique du groupe des {\'e}quations de {M}axwell.
 \newblock {\em Comptes Rendus de l'Acad{\'e}mie des Sciences, S{\'e}rie A},
   269:743--745.
+
+\bibitem[York, 1986]{york1986}
+York, Jr., J.~W. (1986).
+\newblock Black-hole thermodynamics and the {E}uclidean {E}instein action.
+\newblock {\em Physical Review D}, 33(8):2092--2099.
 
 \end{thebibliography}
