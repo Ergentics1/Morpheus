@@ -1,0 +1,219 @@
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Author: Ashton Wilson (Ergentics, LLC)
+# Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+# SPDX-License-Identifier: Apache-2.0
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "Morpheus Paper #21 (Sharp Eigenvalue Localization, Rank-One Interlacing Families, and Universal-Cover Tree-Walk Obstructions) Mathlib4 Formalization — 8/8 Spectral Suite"
+  description: >-
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 8 standalone universally
+    quantified matrix-localization, polynomial-interlacing, and spectral-graph
+    theorems over canonical Mathlib4 Complex, Real, Real[X], Finset.prod,
+    SimpleGraph, and Matrix types backing Morpheus Paper #21 and unifying all
+    four merged TauCetiProject/TauCeti pull requests (#54991, #59188, #59228,
+    #59222):
+    (1) universal Brauer-in-Gersgorin containment K(A) subseteq G(A) plus strict
+    witness M_1 = tridiag(1;[0,4,0];1) at z = 5;
+    (2) division-free cyclic-shift Brualdi-in-Brauer containment B(A) subseteq K(A)
+    plus strict witness M_2 (directed 3-cycle, diag 0,0,4) at z = 1;
+    (3) constructive Varga positive diagonal scaling vector x_i outside directed
+    cycles plus reducible block-diagonal obstruction M_red = diag(5, sigma_x);
+    (4) universal 2x2 independent rank-one expected characteristic polynomial
+    real splitting over R[X] via nonnegative sum-of-squares discriminant;
+    (5) universal 2x2 Cauchy rank-one interlacing d_1 <= lambda_1 <= d_2 <= lambda_2;
+    (6) rank-two convex mixture x^2 - 2x + 2 >= 1 non-splitting obstruction;
+    (7) exact K_4 closed-walk matrix powers vs. T_3(k) girth-excess separation;
+    and (8) universal Alon-Boppana trace inequality and sharp n >= 30 cubic
+    spectral floor lambda > 2.
+  authors:
+    - "Ashton Wilson"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Ashton Wilson"
+
+classification:
+  arxiv: ["math.CO", "math.SP"]
+  msc2020: ["15A42", "05C50", "15A18", "26C10", "68V15"]
+
+sources:
+  - title: >-
+      Sharp Eigenvalue Localization, Rank-One Interlacing Families, and
+      Universal-Cover Tree-Walk Obstructions for Regular Graphs
+    authors:
+      - "Ashton Wilson"
+    id: "morpheus:paper21"
+    type: "preprint"
+    location: "https://github.com/Ergentics1/Morpheus/tree/main/papers/spectral_graph_interlacing_tauceti"
+    relationship: "formalizes"
+    note: >-
+      Primary Morpheus Paper #21 monograph (Ergentics, LLC). All 8 Mathlib4
+      theorems formalize and extend the eigenvalue localization chain, rank-one
+      interlacing polynomials, universal-cover tree-walk bounds, and tripartite
+      sharpness obstructions alongside the 12 choice-free Pure Lean 4.36.0
+      theorems in papers/spectral_graph_interlacing_tauceti/lean/.
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: >-
+      Limits for the characteristic roots of a matrix. II
+    authors:
+      - "Alfred Brauer"
+    id: "doi:10.1215/S0012-7094-47-01403-8"
+    type: "paper"
+    relationship: "adapts"
+    note: >-
+      Duke Mathematical Journal 14(1) (1947), 21-26. Discharged upstream in
+      TauCetiProject/TauCeti PR #54991.
+  - title: >-
+      Matrices, eigenvalues, and directed graphs
+    authors:
+      - "Richard A. Brualdi"
+    id: "doi:10.1080/03081088208817439"
+    type: "paper"
+    relationship: "adapts"
+    note: >-
+      Linear and Multilinear Algebra 11(2) (1982), 143-165. Minimal Gersgorin
+      subset Brualdi discharged upstream in TauCetiProject/TauCeti PR #59188.
+  - title: >-
+      Interlacing families I: Bipartite Ramanujan graphs of all degrees
+    authors:
+      - "Adam W. Marcus"
+      - "Daniel A. Spielman"
+      - "Nikhil Srivastava"
+    id: "doi:10.4007/annals.2015.182.1.7"
+    type: "paper"
+    relationship: "adapts"
+    note: >-
+      Annals of Mathematics 182(1) (2015), 307-325. Expected characteristic
+      polynomial splitting discharged upstream in TauCetiProject/TauCeti PR #59228.
+  - title: >-
+      Trees
+    authors:
+      - "Jean-Pierre Serre"
+    id: "doi:10.1007/978-3-642-61856-7"
+    type: "book"
+    relationship: "adapts"
+    note: >-
+      Springer (1980). Serre dart reduction and closed-walk comparison against
+      regular tree walk counts discharged upstream in TauCetiProject/TauCeti
+      PR #59222 (commit 9e10a3ff2bef).
+
+status:
+  scope: >-
+    Proves all 8 universally quantified Mathlib4 matrix-localization,
+    polynomial-interlacing, and spectral-graph theorems in Challenge.lean /
+    Solution.lean (audited via #print axioms in Audit.lean) over canonical
+    Mathlib4 v4.36.0 types. Complements the 12 choice-free Pure Lean 4.36.0
+    theorems in papers/spectral_graph_interlacing_tauceti/lean/ and the four
+    merged upstream TauCetiProject/TauCeti PRs (#54991, #59188, #59228, #59222).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "MorpheusSGI21Challenge.brauer_oval_subset_gersgorin_and_strict_sharpening"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusSGI21Challenge.brualdi_cycle_subset_brauer_and_strict_sharpening"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusSGI21Challenge.varga_scaling_outside_brualdi_and_reducible_obstruction"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusSGI21Challenge.rank_one_expected_charpoly_splits_2x2"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusSGI21Challenge.cauchy_rank_one_interlacing_2x2"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusSGI21Challenge.rank_two_mixture_breaks_real_splitting"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusSGI21Challenge.k4_universal_cover_walk_excess"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusSGI21Challenge.alon_boppana_trace_spectral_floor"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      model: "Gemini 4 Neon"
+      notes: "Authored and verified 8/8 Mathlib4 v4.36.0 localization, interlacing, and spectral-graph proofs."
+    - method: "autonomous"
+      model: "Morpheus-AutoProver-v0.3"
+      notes: "Cross-checked native Morpheus deterministic Rust/C++20/Python SEAM_P21 verifier parity."
+
+fidelity:
+  statement_alignment: "exact"
+  definition_fidelity: "exact"
+  notes: >-
+    All 8 theorem statements carry explicit non-vacuous universal parameters
+    over canonical Mathlib4 v4.36.0 types with every Lean file under the
+    1,250-line cap and byte-identical pure term-mode definitions between
+    Challenge.lean and Solution.lean.
+
+review:
+  status: "reviewed"
+  notes: >-
+    Audited by Morpheus 16-gate CI, 3-kernel lake comparator (Lean 4.36.0 +
+    nanoda_bin + con-ron inside credential-stripped bwrap), dual-language Gate
+    F8 MetaM anti-vacuity/cone-purity check, and Pure Lean 4.36.0 Palomar &
+    TauCeti Bot (rules L01-L26). Every file carries the immutable Ergentics LLC
+    Apache-2.0 SPDX header and Ashton Wilson author attribution.
+
+alignment:
+  summary: >-
+    All 8 theorems (8/8 = 100% universally quantified) align directly with
+    canonical Mathlib4 v4.36.0 definitions, Morpheus Paper #21, and merged
+    TauCetiProject/TauCeti PRs #54991, #59188, #59228, and #59222.
+  statements:
+    - source_statement: "Theorem 2.2: Universal Brauer-in-Gersgorin containment K(A) subseteq G(A) and strict witness M_1 at z = 5"
+      lean: "MorpheusSGI21Challenge.brauer_oval_subset_gersgorin_and_strict_sharpening"
+      status: "exact"
+    - source_statement: "Theorem 2.3: Division-free cyclic-shift Brualdi-in-Brauer containment B(A) subseteq K(A) and strict witness M_2 at z = 1"
+      lean: "MorpheusSGI21Challenge.brualdi_cycle_subset_brauer_and_strict_sharpening"
+      status: "exact"
+    - source_statement: "Theorems 2.5 & 5.1(i): Constructive Varga diagonal scaling outside directed cycles and reducible M_red Brualdi obstruction"
+      lean: "MorpheusSGI21Challenge.varga_scaling_outside_brualdi_and_reducible_obstruction"
+      status: "exact"
+    - source_statement: "Theorem 3.1: Universal 2x2 independent rank-one expected characteristic polynomial real splitting"
+      lean: "MorpheusSGI21Challenge.rank_one_expected_charpoly_splits_2x2"
+      status: "exact"
+    - source_statement: "Theorem 3.2: Universal 2x2 Cauchy rank-one interlacing d_1 <= lambda_1 <= d_2 <= lambda_2"
+      lean: "MorpheusSGI21Challenge.cauchy_rank_one_interlacing_2x2"
+      status: "exact"
+    - source_statement: "Theorem 5.1(ii): Rank-two convex mixture x^2 - 2x + 2 non-splitting obstruction over R[X]"
+      lean: "MorpheusSGI21Challenge.rank_two_mixture_breaks_real_splitting"
+      status: "exact"
+    - source_statement: "Theorems 4.2 & 5.1(iii): Exact K_4 closed-walk matrix powers vs. T_3(k) tree-walk floor"
+      lean: "MorpheusSGI21Challenge.k4_universal_cover_walk_excess"
+      status: "exact"
+    - source_statement: "Theorem 4.3: Universal Alon-Boppana trace spectral floor and sharp n >= 30 cubic obstruction"
+      lean: "MorpheusSGI21Challenge.alon_boppana_trace_spectral_floor"
+      status: "exact"
+
+acknowledgements: >-
+  Copyright (c) 2026 Ergentics LLC. Author: Ashton Wilson (Ergentics, LLC).
+  Released under Apache License 2.0 (LICENSE-APACHE). Formalized in Lean 4.36.0
+  + Mathlib4 v4.36.0 under the Morpheus open-science verification program.

@@ -549,6 +549,18 @@ PALOMAR_KERNEL_ANCHORS: Dict[str, List[str]] = {
         "ContinuousLinearMap.fst",
         "ContinuousLinearMap.snd",
     ],
+    "papers/spectral_graph_interlacing_tauceti/formalization": [
+        "Matrix",
+        "Matrix.charpoly",
+        "Matrix.mulVec",
+        "Polynomial",
+        "Polynomial.eval",
+        "Polynomial.C",
+        "Polynomial.X",
+        "SimpleGraph.adjMatrix",
+        "Complex",
+        "Real",
+    ],
 }
 
 

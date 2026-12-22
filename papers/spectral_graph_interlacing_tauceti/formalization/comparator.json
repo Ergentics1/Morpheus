@@ -1,0 +1,19 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "MorpheusSGI21Challenge.brauer_oval_subset_gersgorin_and_strict_sharpening",
+    "MorpheusSGI21Challenge.brualdi_cycle_subset_brauer_and_strict_sharpening",
+    "MorpheusSGI21Challenge.varga_scaling_outside_brualdi_and_reducible_obstruction",
+    "MorpheusSGI21Challenge.rank_one_expected_charpoly_splits_2x2",
+    "MorpheusSGI21Challenge.cauchy_rank_one_interlacing_2x2",
+    "MorpheusSGI21Challenge.rank_two_mixture_breaks_real_splitting",
+    "MorpheusSGI21Challenge.k4_universal_cover_walk_excess",
+    "MorpheusSGI21Challenge.alon_boppana_trace_spectral_floor"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}
