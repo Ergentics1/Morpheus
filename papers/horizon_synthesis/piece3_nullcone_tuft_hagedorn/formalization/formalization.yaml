@@ -1,0 +1,222 @@
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Author: Ashton Wilson (Ergentics, LLC)
+# Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+# SPDX-License-Identifier: Apache-2.0
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "Morpheus Horizon Synthesis Piece III (Null-Cone Quantum Gravity, Hopf Spectral Zeta Determinants, and Hagedorn Nuclearity) Mathlib4 Formalization — 10/10 Real-Analysis Suite"
+  description: >-
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 10 standalone universally
+    quantified real-analysis, infinite-series (HasSum), calculus (HasDerivAt),
+    logarithmic Jensen-gap, and Finset.Icc spectral theorems over canonical
+    Mathlib4 Real types backing Horizon Synthesis Piece III (hexagon:2612.04789):
+    (1) single-scale Bernoulli-Clausen cubic cusp vs. two-scale Euler-Lewin
+    duplication cancellation and exact zero locus theta* = pi(1 - 1/sqrt 3);
+    (2) sharp overflow-safe forward-error factor (2*pi + 1)/(pi - 1) and
+    certified (3.4008, 3.4009) bracket;
+    (3) exact conformal S^2 modular collar Hilbert-Schmidt norm HasSum to
+    cosh(eta)/(2*sinh(eta)^2);
+    (4) closed-form silver-ratio Pell Binet Diophantine contraction;
+    (5) integer-multiplicity Hagedorn critical-trace surjectivity onto (0, inf)
+    via exact HasSum;
+    (6) universal all-order microcanonical cumulants c_2, c_3, c_4 and exact
+    clock-dressed Schwarzschild specialization at alpha = 257/90;
+    (7) York isothermal cavity photon-sphere spinodal HasDerivAt, exact
+    beta_max = 8*pi/(3*sqrt 3)*r_B, and Hawking-Page free-action factorization;
+    (8) Hagedorn Gamma/Beta dispersion bridge and strict Jensen log-gap;
+    (9) four-loop QED beta-function positivity and Wyler R^(-19/4) scaling; and
+    (10) Woltjer-Arnold helicity coercivity iff m = 1 (gap 1/3), Finset.Icc
+    cubic Morse index (m-1)(2m-1)(4m+3)/3, and 3D Euler indefiniteness.
+  authors:
+    - "Ashton Wilson"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Ashton Wilson"
+
+classification:
+  arxiv: ["math-ph", "math.CA"]
+  msc2020: ["83C45", "81T05", "11M35", "58J52", "82B26"]
+
+sources:
+  - title: >-
+      Null-Cone Quantum Gravity, Hopf Spectral Zeta Determinants, and
+      Hagedorn Nuclearity
+    authors:
+      - "Ashton Wilson"
+    id: "hexagon:2612.04789"
+    type: "preprint"
+    location: "https://github.com/Ergentics1/Morpheus/tree/main/papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn"
+    relationship: "formalizes"
+    note: >-
+      Primary Morpheus Horizon Synthesis Piece III monograph (Ergentics, LLC).
+      All 10 Mathlib4 theorems close the real-analysis, infinite-series, and
+      calculus gaps over R alongside the choice-free Pure Lean 4.36.0 core in
+      papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean/.
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Polylogarithms and Associated Functions"
+    authors:
+      - "Leonard Lewin"
+    id: "isbn:9780444005502"
+    type: "book"
+    relationship: "adapts"
+    note: "North-Holland (1981). Bernoulli-Clausen and Euler-Lewin duplication identities."
+  - title: "Black-hole thermodynamics and the Euclidean Einstein action"
+    authors:
+      - "James W. York Jr."
+    id: "doi:10.1103/PhysRevD.33.2092"
+    type: "paper"
+    relationship: "adapts"
+    note: "Physical Review D 33(8) (1986), 2092-2099. Isothermal spherical cavity spinodal and free action."
+  - title: "Topological Methods in Hydrodynamics"
+    authors:
+      - "Vladimir I. Arnold"
+      - "Boris A. Khesin"
+    id: "doi:10.1007/b97593"
+    type: "book"
+    relationship: "adapts"
+    note: "Springer (1998). Woltjer-Arnold helicity second variation and 3D Euler isovortical orbit."
+  - title: "Contact structures and Beltrami fields on the torus and the sphere"
+    authors:
+      - "Daniel Peralta-Salas"
+      - "Radu Slobodeanu"
+    id: "doi:10.1007/s11511-023-00269-w"
+    type: "paper"
+    relationship: "adapts"
+    note: "Indiana Univ. Math. J. / arXiv:2102.09471 (2023). Clifford-torus Beltrami eigenforms on S^3."
+
+status:
+  scope: >-
+    Proves all 10 universally quantified Mathlib4 real-analysis, HasSum,
+    HasDerivAt, logarithmic Jensen-gap, and Finset.Icc spectral theorems in
+    Challenge.lean / Solution.lean (audited via #print axioms in Audit.lean)
+    over canonical Mathlib4 v4.36.0 types, closing real-analysis gaps beyond
+    the choice-free Pure Lean 4.36.0 core in ../lean/.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "MorpheusHS3Challenge.hs3_two_scale_euler_lewin_duplication_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS3Challenge.hs3_safe_forward_error_factor_bound_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS3Challenge.hs3_conformal_s2_collar_norm_hasSum_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS3Challenge.hs3_silver_ratio_pell_binet_contraction_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS3Challenge.hs3_hagedorn_telescoping_surjectivity_hasSum_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS3Challenge.hs3_hagedorn_cumulants_polynomial_identities_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS3Challenge.hs3_york_cavity_spinodal_hasDerivAt_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS3Challenge.hs3_hagedorn_gamma_beta_cv_bridge_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS3Challenge.hs3_qed_four_loop_beta_positive_and_wyler_scaling_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS3Challenge.hs3_woltjer_arnold_coercivity_and_morse_index_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      model: "Gemini 4 Neon"
+      notes: "Authored and verified 10/10 Mathlib4 v4.36.0 real-analysis, HasSum, HasDerivAt, and spectral proofs."
+    - method: "autonomous"
+      model: "Morpheus-AutoProver-v0.3"
+      notes: "Cross-checked native Morpheus .mph and Rust/C++20 SEAM_HS3/SEAM_HS3_D6 parity."
+
+fidelity:
+  statement_alignment: "exact"
+  definition_fidelity: "exact"
+  notes: >-
+    All 10 theorem statements carry explicit non-vacuous universal parameters
+    over canonical Mathlib4 v4.36.0 Real/HasSum/HasDerivAt/Finset.Icc types
+    with every Lean file under the 1,250-line cap and byte-identical pure
+    term-mode definitions between Challenge.lean and Solution.lean.
+
+review:
+  status: "reviewed"
+  notes: >-
+    Audited by Morpheus 16-gate CI, 3-kernel lake comparator (Lean 4.36.0 +
+    nanoda_bin + con-ron inside credential-stripped bwrap), dual-language Gate
+    F8 MetaM anti-vacuity/cone-purity check, and Pure Lean 4.36.0 Palomar &
+    TauCeti Bot (rules L01-L26). Every file carries the immutable Ergentics LLC
+    Apache-2.0 SPDX header and Ashton Wilson author attribution.
+
+alignment:
+  summary: >-
+    All 10 theorems (10/10 = 100% universally quantified over R and N) align
+    directly with canonical Mathlib4 v4.36.0 real-analysis definitions and
+    Sections 2-5 of Horizon Synthesis Piece III (hexagon:2612.04789).
+  statements:
+    - source_statement: "Theorem 2.1: Single-scale Bernoulli-Clausen cubic cusp vs. two-scale Euler-Lewin duplication cancellation and zero locus theta*"
+      lean: "MorpheusHS3Challenge.hs3_two_scale_euler_lewin_duplication_real"
+      status: "exact"
+    - source_statement: "Proposition 2.2: Sharp overflow-safe forward-error factor (2*pi + 1)/(pi - 1) on s >= 1 and (3.4008, 3.4009) bracket"
+      lean: "MorpheusHS3Challenge.hs3_safe_forward_error_factor_bound_real"
+      status: "exact"
+    - source_statement: "Theorem 3.1(2) (OP1): Exact conformal S^2 modular collar Hilbert-Schmidt norm HasSum to cosh(eta)/(2*sinh(eta)^2)"
+      lean: "MorpheusHS3Challenge.hs3_conformal_s2_collar_norm_hasSum_real"
+      status: "exact"
+    - source_statement: "Theorem 3.2(2): Closed-form silver-ratio Pell Binet Diophantine contraction"
+      lean: "MorpheusHS3Challenge.hs3_silver_ratio_pell_binet_contraction_real"
+      status: "exact"
+    - source_statement: "Theorem 4.1(3): Integer-multiplicity Hagedorn critical-trace surjectivity onto (0, inf) via HasSum"
+      lean: "MorpheusHS3Challenge.hs3_hagedorn_telescoping_surjectivity_hasSum_real"
+      status: "exact"
+    - source_statement: "Theorem 4.2(1) (OP2): Universal all-order Hagedorn cumulants c_2, c_3, c_4 and alpha = 257/90 specialization"
+      lean: "MorpheusHS3Challenge.hs3_hagedorn_cumulants_polynomial_identities_real"
+      status: "exact"
+    - source_statement: "Theorem 4.3: York isothermal cavity photon-sphere spinodal HasDerivAt, beta_max, and Hawking-Page free-action factorization"
+      lean: "MorpheusHS3Challenge.hs3_york_cavity_spinodal_hasDerivAt_real"
+      status: "exact"
+    - source_statement: "Theorem 4.4: Universal Hagedorn Gamma/Beta dispersion bridge and strict Jensen log-gap"
+      lean: "MorpheusHS3Challenge.hs3_hagedorn_gamma_beta_cv_bridge_real"
+      status: "exact"
+    - source_statement: "Theorem 5.2: Perturbative four-loop QED beta-function positivity and Wyler R^(-19/4) dimensional scaling"
+      lean: "MorpheusHS3Challenge.hs3_qed_four_loop_beta_positive_and_wyler_scaling_real"
+      status: "exact"
+    - source_statement: "Theorem 5.3 (OP4): Woltjer-Arnold helicity coercivity iff m = 1 (gap 1/3), Finset.Icc cubic Morse index, and 3D Euler indefiniteness"
+      lean: "MorpheusHS3Challenge.hs3_woltjer_arnold_coercivity_and_morse_index_real"
+      status: "exact"
+
+acknowledgements: >-
+  Copyright (c) 2026 Ergentics LLC. Author: Ashton Wilson (Ergentics, LLC).
+  Released under Apache License 2.0 (LICENSE-APACHE). Formalized in Lean 4.36.0
+  + Mathlib4 v4.36.0 under the Morpheus open-science verification program.
