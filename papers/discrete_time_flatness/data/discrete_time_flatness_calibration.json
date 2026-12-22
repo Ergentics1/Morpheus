@@ -1,0 +1,14 @@
+{
+  "paper": "paper20_discrete_time_flatness",
+  "plane": "python_3_12",
+  "seed": "0x5032305f464c4154",
+  "lti_bank": 128,
+  "brunovsky_flat": 64,
+  "random_flat": 60,
+  "random_nonflat": 4,
+  "max_kbar": 6,
+  "nonlinear_witnesses": 6,
+  "traps_caught": 8,
+  "violations": 0,
+  "seam_p20": "0x66b6f489d9ee080c"
+}

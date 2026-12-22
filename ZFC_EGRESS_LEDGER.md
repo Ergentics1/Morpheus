@@ -4,8 +4,8 @@
 
 - **Formal Model:** `ZFC - Inf` Ackermann Hereditarily-Finite (`u64`) defect bitset `D <= 2^6 - 1`; a document or workspace is clean iff `D = 0` (empty set by Extensionality).
 - **Keyed SplitMix64 Ledger Seed:** `0x5a46434547524531`
-- **Deterministic Ledger Seal:** `xor=0xc970452ada7d8901`, `fnv=0x4ab1eb89e5f5be88`
-- **Portfolio Sweep Totals:** `21/21` paper workspaces clean · `75` PDFs (`34` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `46` TeX/Typst sources · `807/807` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
+- **Deterministic Ledger Seal:** `xor=0xc042ac6863f9c64a`, `fnv=0x16e3c73c191b9924`
+- **Portfolio Sweep Totals:** `22/22` paper workspaces clean · `75` PDFs (`34` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `46` TeX/Typst sources · `807/807` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
 
 ## 1. ZFC (`ZFC - Inf`) Finite-Set Defect Atoms (`E0`–`E5`)
 
@@ -25,6 +25,7 @@
 | `papers/arithmetic_frontiers_closure` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/complete_deg8_nauru_closure` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/cycle_domination_nikoghosyan` | `4` (`4 / 0`) | `94/94` | `0` | `0` | `0/0` | `5` | `0x00` | **PASS** |
+| `papers/discrete_time_flatness` | `0` (`0 / 0`) | `0/0` | `0` | `0` | `0/0` | `0` | `0x00` | **PASS** |
 | `papers/euler_mascheroni_frontier` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/even_primitive_octic_closure` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/horizon_dynamics_meta_analysis` | `4` (`4 / 0`) | `103/103` | `0` | `0` | `0/0` | `5` | `0x00` | **PASS** |

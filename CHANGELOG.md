@@ -4,6 +4,11 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+### Added — Paper `#20` Part 1 Four-Plane Discrete-Time Forward-Flatness Core (`Ashton Wilson`, `Ergentics, LLC`, Apache-2.0)
+- **Part 1 Verification Core (`papers/discrete_time_flatness/`, extending merged [`google-deepmind/formal-papers` PR `#103`](https://github.com/google-deepmind/formal-papers/pull/103), commit `2d9a0b705f62`, Copybara `c8286e450b75`):**
+  - **Plane 1 (Pure Lean 4.36.0 zero-Mathlib):** `12/12` choice-free theorems (`GeometricDescent.lean` + `NonlinearWitnesses.lean`, literally `[]`, `[propext]`, or `[propext, Quot.sound]`, `0 Classical.choice`, `0 sorryAx`, `0 Lean.ofReduceBool`) proving distribution–codistribution annihilator duality (`dim E_k + dim P_k = n + m`), the sharp termination bound `kbar <= n + 1`, submersive decomposition conservation (`n_hat + m_hat + n2 + mu = n + m`), Kalman–Brunovský Kronecker-index correspondence, shift-jet window duality, block-triangular lifting Jacobian invertibility, state-only pullback zero input sensitivity, and five nonlinear/sharpness witnesses (delay equilibrium, decoupled uncontrollable mode, bilinear singular origin, Kolar 3-state 2-input nonlinear triangular flat inversion, backward-vs-forward shift separation).
+  - **Planes 3–5 (Zero-Crate Rust Ed. 2024 + Freestanding Zero-Heap ISO C++20 `<cfenv>` + Pure Python 3.12 `-W error`):** Independent exact rational (`ℚ`) verifiers (`128`-plant seeded `SplitMix64` LTI bank: `64` unimodular-conjugated Brunovský + `64` random integer LTI [`60` flat, `4` non-flat], `max_kbar = 6`, `6/6` nonlinear/sharpness witnesses incl. strict `D_0 ⊊ E_0` non-projectability, `8/8` adversarial traps `T1`–`T8`, `0` violations; `g++` ASan+UBSan = `clang++` PIE ELF64 with `0` banned symbols; `0`-bit cross-plane parity `SEAM_P20=0x66b6f489d9ee080c`). All new source files carry `Author: Ashton Wilson (Ergentics, LLC)` and the immutable `Ergentics LLC` Apache-2.0 header. Zero paper manuscripts edited; no release tag cut per Rule 11 (Part 2 Mathlib4 Palomar 3-kernel companion and Part 3 APA 7th + PRISMA monograph queued next).
+
 ## [1.14.0] - 2026-12-22
 
 ### Added — Paper `#19` Part 3 (*Cycle Domination, Kelmans Potential, and Exact Sharpness* APA 7th + PRISMA Monograph, by `Ashton Wilson`, `Ergentics, LLC`)
