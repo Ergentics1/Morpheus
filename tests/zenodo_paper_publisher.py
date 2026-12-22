@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Morpheus Per-Paper Zenodo Preprint DOI Publisher & Validator (MIT License).
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Author: Ashton Wilson (Ergentics, LLC)
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""Morpheus Per-Paper Zenodo Preprint DOI Publisher & Validator (MIT OR Apache-2.0).
 
 Zero external dependencies (Python 3.12+ standard library only). Implements the
 Tier-2 half of Morpheus's Two-Tier DataCite/Zenodo DOI architecture (NEG-E13):
