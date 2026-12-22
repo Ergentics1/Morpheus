@@ -1,0 +1,21 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "MorpheusHS3Challenge.hs3_two_scale_euler_lewin_duplication_real",
+    "MorpheusHS3Challenge.hs3_safe_forward_error_factor_bound_real",
+    "MorpheusHS3Challenge.hs3_conformal_s2_collar_norm_hasSum_real",
+    "MorpheusHS3Challenge.hs3_silver_ratio_pell_binet_contraction_real",
+    "MorpheusHS3Challenge.hs3_hagedorn_telescoping_surjectivity_hasSum_real",
+    "MorpheusHS3Challenge.hs3_hagedorn_cumulants_polynomial_identities_real",
+    "MorpheusHS3Challenge.hs3_york_cavity_spinodal_hasDerivAt_real",
+    "MorpheusHS3Challenge.hs3_hagedorn_gamma_beta_cv_bridge_real",
+    "MorpheusHS3Challenge.hs3_qed_four_loop_beta_positive_and_wyler_scaling_real",
+    "MorpheusHS3Challenge.hs3_woltjer_arnold_coercivity_and_morse_index_real"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}

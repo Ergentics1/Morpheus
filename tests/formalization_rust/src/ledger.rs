@@ -1632,7 +1632,7 @@ pub fn run_live_lean_kernel_audit(root: &Path, ledger: &JsonVal) -> (bool, Strin
 }
 
 pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
-    let packages: [(&str, &[&str]); 8] = [
+    let packages: [(&str, &[&str]); 9] = [
         (
             "formalization",
             &[
@@ -1684,6 +1684,21 @@ pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
                 "Polynomial.X",
                 "SimpleGraph.adjMatrix",
                 "Complex",
+                "Real",
+            ],
+        ),
+        (
+            "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization",
+            &[
+                "Real.pi",
+                "Real.sqrt",
+                "Real.exp",
+                "Real.cosh",
+                "Real.sinh",
+                "Real.log",
+                "HasDerivAt",
+                "HasSum",
+                "Finset.Icc",
                 "Real",
             ],
         ),

@@ -561,6 +561,18 @@ PALOMAR_KERNEL_ANCHORS: Dict[str, List[str]] = {
         "Complex",
         "Real",
     ],
+    "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization": [
+        "Real.pi",
+        "Real.sqrt",
+        "Real.exp",
+        "Real.cosh",
+        "Real.sinh",
+        "Real.log",
+        "HasDerivAt",
+        "HasSum",
+        "Finset.Icc",
+        "Real",
+    ],
 }
 
 

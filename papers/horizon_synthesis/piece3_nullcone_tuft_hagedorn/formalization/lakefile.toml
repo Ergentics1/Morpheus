@@ -1,0 +1,35 @@
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Author: Ashton Wilson (Ergentics, LLC)
+# Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+# SPDX-License-Identifier: Apache-2.0
+
+name = "morpheus_horizon_hs3"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["MorpheusHS3", "Audit", "Solution"]
+
+[leanOptions]
+pp.unicode.fun = true
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "MorpheusHS3"
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "Audit"
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "Challenge"
+roots = ["Challenge"]
+moreLeanArgs = ["-DautoImplicit=false"]
+
+[[lean_lib]]
+name = "Solution"
+roots = ["Solution"]
+moreLeanArgs = ["-DwarningAsError=true", "-DautoImplicit=false"]
