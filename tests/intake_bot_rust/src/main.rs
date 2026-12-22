@@ -2582,8 +2582,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_30_traps() {
-        let (msg, _, _) = run_self_test_core().expect("all 30 intake traps must pass");
-        assert!(msg.contains("30/30 traps (I01-I30) OK"));
+    fn test_intake_bot_31_traps() {
+        let (msg, _, _) = run_self_test_core().expect("all 31 intake traps must pass");
+        assert!(msg.contains("31/31 traps (I01-I31) OK"));
     }
 }
