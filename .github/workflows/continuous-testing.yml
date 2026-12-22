@@ -186,6 +186,8 @@ jobs:
           cargo run --release --manifest-path tests/intake_bot_rust/Cargo.toml -- --self-test --audit-all | tee /tmp/intake_bot_rust.out
           cargo test --release --manifest-path tests/megatheorem_bot_rust/Cargo.toml
           cargo run --release --manifest-path tests/megatheorem_bot_rust/Cargo.toml -- --self-test --audit-all | tee /tmp/megatheorem_bot_rust.out
+          cargo test --release --manifest-path tests/zfc_redblue_fuzz_rust/Cargo.toml
+          cargo run --release --manifest-path tests/zfc_redblue_fuzz_rust/Cargo.toml -- --self-test --fuzz 256 | tee /tmp/zfcrb_rust.out
           cargo test --release --manifest-path tests/bot_health_rust/Cargo.toml
           cargo run --release --manifest-path tests/bot_health_rust/Cargo.toml -- --self-test --measure | tee /tmp/bot_health_rust.out
           echo "=== cargo run --release (Celestial-Spectral-JWST Bot & Physics-vs-Neural A/B + Horizon Audit) ==="
@@ -260,7 +262,8 @@ jobs:
             "integrity:tests/integrity_cpp/integrity_oracle.cpp" \
             "proofsnd:tests/proof_soundness_cpp/proof_soundness_oracle.cpp" \
             "celspec:tests/celestial_spectral_cpp/celestial_spectral_oracle.cpp" \
-            "swl:tests/spectral_wave_lum_cpp/spectral_wave_lum_oracle.cpp"; do
+            "swl:tests/spectral_wave_lum_cpp/spectral_wave_lum_oracle.cpp" \
+            "zfcrb:tests/zfc_redblue_fuzz_cpp/zfc_redblue_fuzz.cpp"; do
             name="${spec%%:*}"
             src="${spec#*:}"
             echo "=== ${name} Freestanding C++20 Zero-Heap Oracle (g++ & clang++ & ELF64 & live ASan+UBSan) ==="
@@ -368,6 +371,7 @@ jobs:
               ("HS-III", "/tmp/hs3_rust.out", "/tmp/hs3_gxx.out"),
               ("Celestial-Spectral-JWST", "/tmp/cel_rust.out", "/tmp/celspec_gxx.out"),
               ("Spectral-Wave-Luminosity", "/tmp/swl_rust.out", "/tmp/swl_gxx.out"),
+              ("ZFC-RedBlue-DualFuzz", "/tmp/zfcrb_rust.out", "/tmp/zfcrb_gxx.out"),
           ]:
               hrx, hrf = extract_digests(hs_rs)
               hcx, hcf = extract_digests(hs_cpp)
@@ -491,7 +495,7 @@ jobs:
 
           rm -rf /tmp/ergentics-cxx-gxx /tmp/ergentics-cxx-clang /tmp/ergentics-cxx-ubsan /tmp/morpheus-java-build \
             /tmp/hs1_* /tmp/hs2_* /tmp/hs3_* /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/p16_* /tmp/p17_* /tmp/p18_* /tmp/p19_* /tmp/p20_* /tmp/p21_* /tmp/d8_* \
-            /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_* /tmp/safe_rust.out /tmp/lattice_rust.out /tmp/safety_*
+            /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_* /tmp/safe_rust.out /tmp/lattice_rust.out /tmp/safety_* /tmp/zfcrb_*
 
   lean-formal-oracles:
     name: Lean 4.36.0 Formal Oracles (23 Projects / 421 Theorems)

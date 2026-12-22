@@ -7,7 +7,9 @@ Permanent, zero-dependency continuous testing and content-integrity verification
 Run locally from the repository root:
 
 ```bash
-make preflight                    # SKILLS.md §5 5-command preflight + bib-check + doc-check
+make preflight                    # SKILLS.md §5 preflight + audit-env + zfc-fuzz + bib-check + doc-check
+make zfc-fuzz                     # Dedicated Fast ZFC Red/Blue pure-math dual fuzzer (ZF01-ZF16)
+make audit-env                    # Cloud/remote env hygiene & dynamic-loader ban check
 make bib-check                    # Offline BibTeX structural/DOI/eprint/duplicate sweep (18/18)
 make bib-check BIB=path/to.bib    # Check a single references.bib before submission
 make doc-check                    # Governance inline-path & live headline-count drift check
@@ -28,14 +30,14 @@ python3 -W error tests/content_integrity_audit.py
 | **CI-6** | Every relative Markdown link across all tracked `.md` files (`125` files, `2165` links) verified to resolve on disk (`0` broken links) |
 | **CI-7** | All `34/34` Lean 4.36.0 projects (`182` `module` files, `992` proved theorems, `8` Palomar Challenge surfaces, `0` forbidden tokens) |
 | **CI-8** | Governance ledger consistency (`NEGATIVES.md` `123` unique `NEG-*` IDs, `CHANGELOG.md` strictly descending SemVer, umbrella `CITATION.cff` required fields & repository DOI) |
-| **CI-9** | Code-vs-Data Model separation (Rule 2: `627` maintained Code Model files checked; zero stray `.json`/`.csv`/`.pkl`/`.npy` blobs outside `lake-manifest.json` & `comparator.json`) |
+| **CI-9** | Code-vs-Data Model separation (Rule 2: maintained Code Model files checked; zero stray `.json`/`.csv`/`.pkl`/`.npy` blobs outside `lake-manifest.json` & `comparator.json`) |
 | **CI-10** | Cryptographic SHA-256 immutability locks on `13/13` frozen archived baselines (Rule 5) |
 | **CI-11** | Cross-paper mathematical seam parity (`54` seams) across `Paper #01 <-> PC-II..PC-VIII <-> Deg8Closure`, `Paper #14`, `WP 030`–`035 <-> HS-I..III <-> Paper #18`, `Paper #19`, `Paper #20`, `Paper #21`, and repo-wide Lean 4 `#print axioms` coverage (`798`) |
 | **CI-12** | Morpheus Standardized Universal Lexicon & Readability Gate ([`lexicon_audit.py`](lexicon_audit.py), `6/6` gates cross-checked bit-for-bit in zero-crate Rust [`lexicon_rust/`](lexicon_rust/)): `60` ISO 704 concepts, `120` deprecated-alias traps, `JWR 40.0% -> 8.6% -> 0.0%`, `FK = 6.88`, `xor=0x9f615b24f0dfd1d2`, `fnv=0x0345e6803850197e` |
-| **CI-13** | GitHub Actions workflow & release-asset synchronization (`8` workflows, `29` 40-hex SHA-pinned actions, `18/18` PDF+arXiv+Hexagon triplets = `55` release assets incl. `SHA256SUMS.txt`, `34` Lean projects & `37` Rust crates synchronized) |
+| **CI-13** | GitHub Actions workflow & release-asset synchronization (`8` workflows, `29` 40-hex SHA-pinned actions, `18/18` PDF+arXiv+Hexagon triplets = `55` release assets incl. `SHA256SUMS.txt`, `34` Lean projects & `38` Rust crates synchronized) |
 | **CI-14** | Multi-Paper End-to-End Formalization Ledger, `NEG-W29`, Gate `F7`, Gate `F8` live `Lean.Meta` anti-vacuity & transitive cone purity, and Palomar/TauCeti gate ([`formalization_audit.py`](formalization_audit.py), [`palomar_audit.py`](palomar_audit.py), [`formalization_rust/`](formalization_rust/)): `182/182` `module` headers, `8/8` Mathlib4 Palomar packages (`formalization/`, `HS-I`, `Paper #17`, `Paper #16`, `Paper #08`, `Paper #19`, `Paper #20`, `Paper #21`), `56/56` unregistered `<= 1,250L`, `11/11` adversarial traps |
 | **CI-15** | End-to-End Multi-Language Correspondence Principle Engine ([`correspondence_audit.py`](correspondence_audit.py), [`correspondence_rust/`](correspondence_rust/), [`correspondence_cpp/`](correspondence_cpp/), [`correspondence_swift/`](correspondence_swift/), [`correspondence_java/`](correspondence_java/), [`correspondence_lean/`](correspondence_lean/)): `8/8` kernels `K1`–`K8`, `402` witnesses, `19/19` `CALIBRATIONS.md` entries, `20/20` Lean theorems, `7/7` negative traps (incl. `NEG-E31(2)` raw-input IEEE-754 quantization), `xor=0x07dbeeae37a54b3e`, `fnv=0x19eac4650afa0d2c` |
-| **CI-16** | Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist (`Gemini*` / `Morpheus*`), 4-Plane Security Lattice, `LEGION` `12/12` clean-room matrix & Threat Sweep ([`unsafe_audit.py`](unsafe_audit.py), [`safety_rust/`](safety_rust/), [`safety_lean/`](safety_lean/), [`safety_cpp/`](safety_cpp/), [`lattice/`](../lattice/), [`morpheus/`](../morpheus/)): `37` Rust crates (`121` `.rs`), `34` Lean (`182` `.lean`), `47` maintained Python (`-W error`), `41` C++20 (`33` zero-ptr + `8` quarantined), `16` pure Swift + `4` ABI, `3` Java 21, `6` Shell/Makefile (`23` workflow blocks, `0` `.sh`), `15/15` traps, byte-exact [`SAFETY_LEDGER.md`](../SAFETY_LEDGER.md) parity |
+| **CI-16** | Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Dynamic-Loading Ban (`v1.6.0`), Active Model Allowlist (`Gemini*` / `Morpheus*`), 4-Plane Security Lattice, `LEGION` `16/16` clean-room matrix & Threat Sweep ([`unsafe_audit.py`](unsafe_audit.py), [`safety_rust/`](safety_rust/), [`safety_lean/`](safety_lean/), [`safety_cpp/`](safety_cpp/), [`lattice/`](../lattice/), [`morpheus/`](../morpheus/)): `38` Rust crates (`123` `.rs`), `34` Lean (`182` `.lean`), `47` maintained Python (`-W error`), `42` C++20 (`34` zero-ptr + `8` quarantined), `16` pure Swift + `4` ABI, `3` Java 21, `6` Shell/Makefile (`23` workflow blocks, `0` `.sh`), `15/15` traps, byte-exact [`SAFETY_LEDGER.md`](../SAFETY_LEDGER.md) parity |
 
 ## Offline BibTeX & Doc-Drift Auditors (`bib_audit.py`, `doc_drift_audit.py`)
 
@@ -76,19 +78,20 @@ python3 -W error tests/palomar_audit.py --self-test --compare-platforms --run-co
 ./tests/palomar_bot_lean/.lake/build/bin/morpheus-palomar-bot --package <pkg>
 ```
 
-## Sovereign 14-Bot Fleet & Multi-Language Verification Suites
+## Sovereign 16-Bot Fleet & Multi-Language Verification Suites
 
 | Surface | Engine(s) | Verification Command |
 | :--- | :--- | :--- |
-| Fleet Health (`217/217` traps, `H01`–`H09`, `RC1`–`RC13`, `morpheus.verdict.v1`) | [`bot_health_rust/`](bot_health_rust/) + all 14 engines across 6 languages (`--json`; `-DMORPHEUS_VERDICT_JSON=1` on zero-ptr C++20) | `./tests/bot_health_rust/target/release/morpheus-bot-health` |
+| Fleet Health (`258/258` traps, `H01`–`H09`, `RC1`–`RC14`, `morpheus.verdict.v1`) | [`bot_health_rust/`](bot_health_rust/) + all 16 engines across 6 languages (`--json`; `-DMORPHEUS_VERDICT_JSON=1` on zero-ptr C++20) | `./tests/bot_health_rust/target/release/morpheus-bot-health` |
+| Fast ZFC Red/Blue Pure-Math Dual-Fuzz (`ZF01`–`ZF16`, `0`-bit Rust ↔ C++20 parity) | [`zfc_redblue_fuzz_rust/`](zfc_redblue_fuzz_rust/), [`zfc_redblue_fuzz_cpp/`](zfc_redblue_fuzz_cpp/) (`16/16` traps, `xor=0xe5ad49f430265e16`, `fnv=0x2ce78a5b3dfd2f8a`) | `./tests/zfc_redblue_fuzz_rust/target/release/morpheus-zfc-redblue-fuzz --self-test --fuzz 256` |
 | Megatheorem-Obstruction Verifier (`MT01`–`MT18`: Papers `#19`/`#20`/`#21` real-vs-fake proofs & obstructions) | [`megatheorem_bot_rust/`](megatheorem_bot_rust/) (`18/18` traps, `xor=0x4e08e008b817290d`, `3/3` live paper locks) | `./tests/megatheorem_bot_rust/target/release/morpheus-megatheorem-bot --self-test --audit-all` |
 | Celestial-Spectral-JWST Domain & Physics-vs-Neural A/B (`19` Rust + `9` C++20, `0`-bit parity) | [`celestial_spectral_rust/`](celestial_spectral_rust/), [`celestial_spectral_cpp/`](celestial_spectral_cpp/) | `./tests/celestial_spectral_rust/target/release/morpheus-celestial-spectral --ab-neural --audit-horizon` |
 | Spectral-Wave-Luminosity Physics (`18` Rust + `12` C++20, zero neural weights, `0`-bit parity) | [`spectral_wave_lum_rust/`](spectral_wave_lum_rust/), [`spectral_wave_lum_cpp/`](spectral_wave_lum_cpp/) | `./tests/spectral_wave_lum_rust/target/release/morpheus-spectral-wave-lum --audit-hs1` |
-| Safety & `LEGION` Clean-Room Matrix (`15/15` + `12/12` vs `0/12`) | [`safety_rust/`](safety_rust/), [`safety_lean/`](safety_lean/), [`safety_cpp/`](safety_cpp/), [`unsafe_audit.py`](unsafe_audit.py) | `./tests/safety_rust/target/release/morpheus-safety-rust --legion-matrix` |
-| Intake / PR Gatekeeper & ZFC Font/Egress Ledger (`I01`–`I33`, `B01`–`B20`, [`ZFC_EGRESS_LEDGER.md`](../ZFC_EGRESS_LEDGER.md)) | [`intake_bot_rust/`](intake_bot_rust/), [`pr_bot_rust/`](pr_bot_rust/) | `./tests/intake_bot_rust/target/release/morpheus-intake-bot --self-test --audit-all` (`--write-egress-ledger` to refresh) |
+| Safety & `LEGION` Clean-Room Matrix (`15/15` + `16/16` vs `0/16`) | [`safety_rust/`](safety_rust/), [`safety_lean/`](safety_lean/), [`safety_cpp/`](safety_cpp/), [`unsafe_audit.py`](unsafe_audit.py) | `./tests/safety_rust/target/release/morpheus-safety-rust --legion-matrix` |
+| Intake / PR Gatekeeper & ZFC Font/Plugin/Egress Ledger (`I01`–`I38`, `B01`–`B24`, `E0`–`E7`, [`ZFC_EGRESS_LEDGER.md`](../ZFC_EGRESS_LEDGER.md)) | [`intake_bot_rust/`](intake_bot_rust/), [`pr_bot_rust/`](pr_bot_rust/) | `./tests/intake_bot_rust/target/release/morpheus-intake-bot --self-test --audit-all` (`--write-egress-ledger` to refresh) |
 | Correspondence (`CI-15`: `K1`–`K8`, `402` witnesses) | [`correspondence_rust/`](correspondence_rust/), [`correspondence_cpp/`](correspondence_cpp/), [`correspondence_swift/`](correspondence_swift/), [`correspondence_java/`](correspondence_java/), [`correspondence_lean/`](correspondence_lean/), [`correspondence_audit.py`](correspondence_audit.py) | `python3 -W error tests/correspondence_audit.py --self-test` |
 | Lexicon (`CI-12`) & Soundness C++20 / Swift / Java | [`lexicon_rust/`](lexicon_rust/), [`integrity_cpp/`](integrity_cpp/), [`release_bot_cpp/`](release_bot_cpp/), [`proof_soundness_cpp/`](proof_soundness_cpp/), [`core_thesis_bot_swift/`](core_thesis_bot_swift/), [`ramanujan_bot_java/`](ramanujan_bot_java/) | `python3 -W error tests/lexicon_audit.py --self-test` |
-| Proof OS & `.mph` Language (`36/36` traps incl. APA/PRISMA) | [`lattice/`](../lattice/), [`morpheus/`](../morpheus/) | `make lattice && make morpheus` |
+| Proof OS & `.mph` Language (`14/14` + `42/42` traps incl. `L4_Sealed` `author`, `--audit-env`, `--zfc-red-blue-fuzz`) | [`lattice/`](../lattice/), [`morpheus/`](../morpheus/) | `make lattice && make morpheus` |
 
 ## Continuous Integration ([`.github/workflows/continuous-testing.yml`](../.github/workflows/continuous-testing.yml) & [`.github/workflows/pr-gatekeeper.yml`](../.github/workflows/pr-gatekeeper.yml))
 
