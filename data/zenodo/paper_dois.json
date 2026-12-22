@@ -579,6 +579,40 @@
       "zenodo_version_doi": null,
       "zenodo_deposition_id": null,
       "zenodo_status": "pending_mint"
+    },
+    {
+      "slug": "spectral-graph-interlacing-tauceti",
+      "paper_id": "Paper #21",
+      "title": "Sharp Eigenvalue Localization, Rank-One Interlacing, and Universal-Cover Tree-Walk Obstructions for Regular Graphs",
+      "author": "Ashton Wilson",
+      "version": "1.16.0",
+      "publication_date": "2026-12-22",
+      "msc_2020": "Primary 15A42, 05C50; Secondary 15A18, 26C10, 68V15",
+      "keywords": [
+        "eigenvalue localization",
+        "Brauer ovals of Cassini",
+        "Brualdi directed circuits",
+        "minimal Gersgorin sets",
+        "real-rooted polynomials",
+        "interlacing families",
+        "Ramanujan graphs",
+        "Serre universal cover",
+        "Alon-Boppana bound",
+        "Lean 4"
+      ],
+      "tex_path": "papers/spectral_graph_interlacing_tauceti/paper/spectral_graph_interlacing_tauceti.tex",
+      "pdf_path": "papers/spectral_graph_interlacing_tauceti/paper/spectral_graph_interlacing_tauceti.pdf",
+      "arxiv_tar_path": "papers/spectral_graph_interlacing_tauceti/arxiv/spectral-graph-interlacing-tauceti-arxiv.tar.gz",
+      "hexagon_zip_name": "spectral-graph-interlacing-tauceti-hexagon.zip",
+      "repo_subpath": "papers/spectral_graph_interlacing_tauceti",
+      "hexagon_id": null,
+      "hexagon_url": null,
+      "palomar_id": null,
+      "palomar_url": null,
+      "zenodo_concept_doi": null,
+      "zenodo_version_doi": null,
+      "zenodo_deposition_id": null,
+      "zenodo_status": "pending_mint"
     }
   ]
 }

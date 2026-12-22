@@ -1,10 +1,10 @@
 cff-version: 1.2.0
 type: software
 message: "To cite the Morpheus repository (code, formal proofs, and multi-paper data archive), use this record. Individual papers carry their own standalone Preprint DOIs tracked in data/zenodo/paper_dois.json."
-title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#20)"
+title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#21)"
 authors:
   - name: "Ergentics"
-version: "1.15.0"
+version: "1.16.0"
 date-released: "2026-12-22"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"
@@ -28,6 +28,7 @@ keywords:
   - "meta-analysis"
   - "extremal graph theory"
   - "nonlinear control theory"
+  - "spectral graph theory"
   - "reproducible research"
 abstract: >-
   Morpheus is an open-sourced multi-paper research program and multi-plane
@@ -40,22 +41,23 @@ abstract: >-
   crash-hardened FFI ceilings, warnings-as-errors across every compiler/CI
   plane, and zero-unsafe TeX/PDF/Typst paper formatting enforcement (CI-16 +
   Apache-2.0 Proof OS lattice/), dual-language live Lean.Meta semantic,
-  anti-vacuity & transitive cone-purity proof-term auditing across all 7/7
-  Mathlib4 Palomar packages (Gate F8, 35/35 live MetaM traps), and independent
+  anti-vacuity & transitive cone-purity proof-term auditing across all 8/8
+  Mathlib4 Palomar packages (Gate F8, 40/40 live MetaM traps), and independent
   zero-shared-cache cross-verification across Pure Python 3.12 (-W error),
   zero-crate Pure Rust (-F unsafe_code -D warnings), dual-compiler
   freestanding hardware-FENV C++20 (g++ ASan+UBSan and clang++ -Werror),
   zero-dependency Pure Java 21 / Apache Maven JVM (StrictMath + BigInteger,
   -Xlint:all -Werror), Pure Swift 6.4 (-warnings-as-errors
-  -strict-memory-safety), and live kernel-compiled Lean 4.36.0 (32/32
-  projects with -DwarningAsError=true: 25 zero-Mathlib core projects plus 7
+  -strict-memory-safety), and live kernel-compiled Lean 4.36.0 (34/34
+  projects with -DwarningAsError=true: 26 zero-Mathlib core projects plus 8
   isolated Mathlib4 v4.36.0 + 3-kernel Palomar companion packages covering
   Paper #15 PALOMAR-2026-12-03-000102, Paper #08 PC-II
   PALOMAR-2026-12-04-000029, Horizon Synthesis Piece I, Paper #16 Music in
   Numbers, Paper #17 Incompressible Navier-Stokes Structure, Paper #19 Cycle
-  Domination & Kelmans Potential, and Paper #20 Discrete-Time Nonlinear
-  Forward-Flatness; 0 sorryAx).
-  Through Release v1.15.0, Morpheus spans 20 papers (17 canonical AMS/APA LaTeX
+  Domination & Kelmans Potential, Paper #20 Discrete-Time Nonlinear
+  Forward-Flatness, and Paper #21 Spectral Graph Localization, Interlacing &
+  Tree Walks; 0 sorryAx).
+  Through Release v1.16.0, Morpheus spans 21 papers (18 canonical AMS/APA LaTeX
   monographs): Prime Cadences (Paper #01, hexagon:2611.01373v1), Horizon
   Synthesis Pieces I-III (WP 030-WP 035; Piece I hexagon:2612.00613v1 /
   10.5281/zenodo.24955001, Piece II hexagon:2612.02569 /
@@ -71,9 +73,12 @@ abstract: >-
   Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and
   Retrospective, hexagon:2612.04851), Paper #19 (Duality, Kelmans Potential,
   and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph
-  Theory, by Ashton Wilson, Ergentics, LLC), and Paper #20 (Geometric
+  Theory, by Ashton Wilson, Ergentics, LLC), Paper #20 (Geometric
   Forward-Flatness, Projectable Distributions, and Exact Sharpness in
-  Discrete-Time Nonlinear Control, by Ashton Wilson, Ergentics, LLC).
+  Discrete-Time Nonlinear Control, by Ashton Wilson, Ergentics, LLC), and
+  Paper #21 (Sharp Eigenvalue Localization, Rank-One Interlacing, and
+  Universal-Cover Tree-Walk Obstructions for Regular Graphs, by Ashton Wilson,
+  Ergentics, LLC).
   Individual papers carry their own standalone Preprint DOIs via the Morpheus
   two-tier DataCite/Zenodo workflow (data/zenodo/paper_dois.json).
 identifiers:

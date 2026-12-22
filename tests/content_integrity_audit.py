@@ -136,6 +136,12 @@ CANONICAL_PAPERS: List[Tuple[str, str, str, str]] = [
         "papers/discrete_time_flatness/paper/references.bib",
         "papers/discrete_time_flatness/arxiv/discrete-time-flatness-arxiv.tar.gz",
     ),
+    (
+        "Paper #21 (Eigenvalue Localization, Rank-One Interlacing, and Tree-Walk Obstructions)",
+        "papers/spectral_graph_interlacing_tauceti/paper/spectral_graph_interlacing_tauceti.tex",
+        "papers/spectral_graph_interlacing_tauceti/paper/references.bib",
+        "papers/spectral_graph_interlacing_tauceti/arxiv/spectral-graph-interlacing-tauceti-arxiv.tar.gz",
+    ),
 ]
 
 # Rule 5 frozen-baseline waiver map (Horizon Synthesis Piece II graduated in v1.10.0: 0 waivers remaining).
@@ -962,6 +968,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
     p18 = load_json("papers/horizon_dynamics_meta_analysis/data/horizon_dynamics_meta_analysis_calibration.json")
     p19 = load_json("papers/cycle_domination_nikoghosyan/data/cycle_domination_calibration.json")
     p20 = load_json("papers/discrete_time_flatness/data/discrete_time_flatness_calibration.json")
+    p21 = load_json("papers/spectral_graph_interlacing_tauceti/data/spectral_graph_interlacing_calibration.json")
     if errors:
         return False, "; ".join(errors[:5])
 
@@ -1545,7 +1552,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p15_g4.get("degree8_groups_total") == 50
         and p15_g4.get("canonical_papers_total") == 15
         and p15_g4.get("canonical_ams_latex_papers") == 12
-        and len(CANONICAL_PAPERS) == 17
+        and len(CANONICAL_PAPERS) == 18
         and p15_g4.get("total_logged_negatives") == 95
         and p15_r1.get("pass") is True
         and p15_r1.get("guards_passed") == 12
@@ -1737,6 +1744,26 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p20.get("violations") == 0
     ):
         errors.append("Paper #20 (v1.15.0) discrete-time flatness / 128-plant / SEAM_P20 seam failed")
+    checks += 1
+
+    # 7h. Paper #21 (v1.16.0) Spectral Graph Localization, Interlacing Families, Tree Walks & SEAM_P21
+    if not (
+        p21.get("seam_xor_hex") == "0x15790d9c3efe1583"
+        and p21.get("seam_fnv_hex") == "0x770fb8728c02d9a0"
+        and p21.get("seed_hex") == "0x5032315f53504543"
+        and p21.get("bank_a_matrices") == 64
+        and p21.get("bank_a_strict_bk") == 48
+        and p21.get("bank_a_strict_kg") == 64
+        and p21.get("bank_a_violations") == 0
+        and p21.get("bank_b_rank_one_mixtures") == 32
+        and p21.get("bank_c_regular_graphs") == 32
+        and p21.get("traps_caught") == 8
+        and p21.get("tree_walks_d3_0_to_6") == [1, 0, 3, 0, 15, 0, 87]
+        and p21.get("k4_walks_0_to_6") == [1, 0, 3, 6, 21, 60, 183]
+        and p21.get("petersen_walks_0_to_6") == [1, 0, 3, 0, 15, 12, 99]
+        and p21.get("mobius_kantor_walks_0_to_6") == [1, 0, 3, 0, 15, 0, 105]
+    ):
+        errors.append("Paper #21 (v1.16.0) spectral localization / interlacing / tree-walk / SEAM_P21 seam failed")
     checks += 1
 
     # 8. Lean 4.36.0 #print axioms coverage guard across all Lean projects (core + Mathlib4 companions)

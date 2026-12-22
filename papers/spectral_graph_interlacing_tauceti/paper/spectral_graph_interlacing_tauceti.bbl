@@ -1,0 +1,259 @@
+\begin{thebibliography}{}
+
+\bibitem[Alon, 1986]{alon1986}
+Alon, N. (1986).
+\newblock Eigenvalues and expanders.
+\newblock {\em Combinatorica}, 6(2):83--96.
+
+\bibitem[{American Psychological Association}, 2020]{apa2020}
+{American Psychological Association} (2020).
+\newblock {\em Publication Manual of the {American Psychological Association}}.
+\newblock American Psychological Association, Washington, DC, 7th edition.
+
+\bibitem[Bailey, 2026]{bailey2026nanoda}
+Bailey, C. (2026).
+\newblock \texttt{nanoda\_lib}: External type checker for the {Lean} 4 theorem
+  prover.
+\newblock Software repository (binary \texttt{nanoda\_bin}).
+
+\bibitem[Bass, 1992]{bass1992}
+Bass, H. (1992).
+\newblock The {I}hara--{S}elberg zeta function of a tree lattice.
+\newblock {\em International Journal of Mathematics}, 3(6):717--797.
+
+\bibitem[Bilu and Linial, 2006]{bilu2006}
+Bilu, Y. and Linial, N. (2006).
+\newblock Lifts, discrepancy and nearly optimal spectral gap.
+\newblock {\em Combinatorica}, 26(5):495--519.
+
+\bibitem[Borcea and Br{\"a}nd{\'e}n, 2009]{borcea2009}
+Borcea, J. and Br{\"a}nd{\'e}n, P. (2009).
+\newblock P{\'o}lya--{S}chur master theorems for circular domains and their
+  boundaries.
+\newblock {\em Annals of Mathematics}, 170(1):465--492.
+
+\bibitem[Bordenave, 2020]{bordenave2020}
+Bordenave, C. (2020).
+\newblock A new proof of {F}riedman's second eigenvalue theorem and its
+  extension to random lifts.
+\newblock {\em Annales Scientifiques de l'{\'E}cole Normale Sup{\'e}rieure},
+  53(6):1393--1439.
+
+\bibitem[Bordenave and Collins, 2019]{bordenave2019}
+Bordenave, C. and Collins, B. (2019).
+\newblock Eigenvalues of random lifts and polynomials of random permutation
+  matrices.
+\newblock {\em Annals of Mathematics}, 190(3):811--875.
+
+\bibitem[Bourgade and Huang, 2026]{bourgade2026loop}
+Bourgade, P. and Huang, J. (2026).
+\newblock Loop equations characterize random matrix statistics.
+\newblock Preprint, arXiv:2607.07617 [math.PR].
+
+\bibitem[Brauer, 1947]{brauer1947}
+Brauer, A. (1947).
+\newblock Limits for the characteristic roots of a matrix. {II}.
+\newblock {\em Duke Mathematical Journal}, 14(1):21--26.
+
+\bibitem[Breitner, 2026]{breitner2026conron}
+Breitner, J. (2026).
+\newblock \texttt{con-ron}: A {Rust} port of \texttt{con-leche}.
+\newblock Software repository, {Lean FRO} (AI-assisted port refined via Aeneas
+  under supervision).
+
+\bibitem[Brouwer and Haemers, 2012]{brouwer2012}
+Brouwer, A.~E. and Haemers, W.~H. (2012).
+\newblock {\em Spectra of Graphs}.
+\newblock Universitext. Springer, New York.
+
+\bibitem[Brualdi, 1982]{brualdi1982}
+Brualdi, R.~A. (1982).
+\newblock Matrices, eigenvalues, and directed graphs.
+\newblock {\em Linear and Multilinear Algebra}, 11(2):143--165.
+
+\bibitem[de~Moura and Ullrich, 2021]{demoura2021lean4}
+de~Moura, L. and Ullrich, S. (2021).
+\newblock The {Lean} 4 theorem prover and programming language.
+\newblock In {\em Automated Deduction -- CADE 28}, volume 12699 of {\em Lecture
+  Notes in Computer Science}, pages 625--635. Springer.
+
+\bibitem[Friedman, 2008]{friedman2008}
+Friedman, J. (2008).
+\newblock A proof of {A}lon's second eigenvalue conjecture and related
+  problems.
+\newblock {\em Memoirs of the American Mathematical Society}, 195(910):viii +
+  100.
+
+\bibitem[Ger{\v s}gorin, 1931]{gersgorin1931}
+Ger{\v s}gorin, S. (1931).
+\newblock {\"U}ber die {A}bgrenzung der {E}igenwerte einer {M}atrix.
+\newblock {\em Izvestiya Akademii Nauk SSSR, Otdelenie Matematicheskikh i
+  Estestvennykh Nauk}, 6:749--754.
+
+\bibitem[Hall et~al., 2018]{hall2018}
+Hall, C., Puder, D., and Sawin, W.~F. (2018).
+\newblock Ramanujan coverings of graphs.
+\newblock {\em Advances in Mathematics}, 323:367--410.
+
+\bibitem[Heilmann and Lieb, 1972]{heilmann1972}
+Heilmann, O.~J. and Lieb, E.~H. (1972).
+\newblock Theory of monomer-dimer systems.
+\newblock {\em Communications in Mathematical Physics}, 25(3):190--232.
+
+\bibitem[Hoory et~al., 2006]{hoory2006}
+Hoory, S., Linial, N., and Wigderson, A. (2006).
+\newblock Expander graphs and their applications.
+\newblock {\em Bulletin of the American Mathematical Society}, 43(4):439--561.
+
+\bibitem[Horn and Johnson, 2013]{horn2013}
+Horn, R.~A. and Johnson, C.~R. (2013).
+\newblock {\em Matrix Analysis}.
+\newblock Cambridge University Press, Cambridge, 2nd edition.
+
+\bibitem[Huang et~al., 2024]{huang2024ramanujan}
+Huang, J., McKenzie, T., and Yau, H.-T. (2024).
+\newblock Ramanujan property and edge universality of random regular graphs.
+\newblock Preprint, arXiv:2412.20263 [math.PR].
+
+\bibitem[Huang and Yau, 2024]{huang2024cpam}
+Huang, J. and Yau, H.-T. (2024).
+\newblock Spectrum of random $d$-regular graphs up to the edge.
+\newblock {\em Communications on Pure and Applied Mathematics},
+  77(3):1635--1723.
+
+\bibitem[Huang and Yau, 2026]{huang2026notes}
+Huang, J. and Yau, H.-T. (2026).
+\newblock Lecture notes on edge universality for random regular graphs.
+\newblock Preprint, arXiv:2602.00975 [math.PR].
+
+\bibitem[Ihara, 1966]{ihara1966}
+Ihara, Y. (1966).
+\newblock On discrete subgroups of the two by two projective linear group over
+  $\mathfrak{p}$-adic fields.
+\newblock {\em Journal of the Mathematical Society of Japan}, 18(3):219--235.
+
+\bibitem[Kesten, 1959]{kesten1959}
+Kesten, H. (1959).
+\newblock Symmetric random walks on groups.
+\newblock {\em Transactions of the American Mathematical Society},
+  92(2):336--354.
+
+\bibitem[{Lean FRO}, 2026]{leanfro2026comparator}
+{Lean FRO} (2026).
+\newblock Comparator: Statement--proof separation judge for {Lean}.
+\newblock Software repository (archived 20 October 2026; merged into {Lean} 4
+  v4.35.0 as \texttt{lake comparator} and \texttt{lake check}).
+
+\bibitem[Lubotzky et~al., 1988]{lubotzky1988}
+Lubotzky, A., Phillips, R., and Sarnak, P. (1988).
+\newblock Ramanujan graphs.
+\newblock {\em Combinatorica}, 8(3):261--277.
+
+\bibitem[Marcus et~al., 2015a]{marcus2015a}
+Marcus, A.~W., Spielman, D.~A., and Srivastava, N. (2015a).
+\newblock Interlacing families {I}: Bipartite {R}amanujan graphs of all
+  degrees.
+\newblock {\em Annals of Mathematics}, 182(1):307--325.
+
+\bibitem[Marcus et~al., 2015b]{marcus2015b}
+Marcus, A.~W., Spielman, D.~A., and Srivastava, N. (2015b).
+\newblock Interlacing families {II}: Mixed characteristic polynomials and the
+  {K}adison--{S}inger problem.
+\newblock {\em Annals of Mathematics}, 182(1):327--350.
+
+\bibitem[Marcus et~al., 2018]{marcus2018}
+Marcus, A.~W., Spielman, D.~A., and Srivastava, N. (2018).
+\newblock Interlacing families {IV}: Bipartite {R}amanujan graphs of all sizes.
+\newblock {\em SIAM Journal on Computing}, 47(6):2488--2509.
+
+\bibitem[Marcus et~al., 2022]{marcus2022}
+Marcus, A.~W., Spielman, D.~A., and Srivastava, N. (2022).
+\newblock Interlacing families {III}: Sharper restricted invertibility
+  estimates.
+\newblock {\em Israel Journal of Mathematics}, 247:519--546.
+
+\bibitem[Margulis, 1988]{margulis1988}
+Margulis, G.~A. (1988).
+\newblock Explicit group-theoretic constructions of combinatorial schemes and
+  their applications in the construction of expanders and concentrators.
+\newblock {\em Problems of Information Transmission}, 24(1):39--46.
+
+\bibitem[{Mathlib Initiative}, 2026]{mathlibinit2026formalizationyaml}
+{Mathlib Initiative} (2026).
+\newblock \texttt{formalization.yaml}: A self-reporting standard for
+  formalization projects (v0.4).
+\newblock Software and schema repository.
+
+\bibitem[McKay, 1981]{mckay1981}
+McKay, B.~D. (1981).
+\newblock The expected eigenvalue distribution of a large regular graph.
+\newblock {\em Linear Algebra and its Applications}, 40:203--216.
+
+\bibitem[Morgenstern, 1994]{morgenstern1994}
+Morgenstern, M. (1994).
+\newblock Existence and explicit constructions of $q+1$ regular {R}amanujan
+  graphs for every prime power $q$.
+\newblock {\em Journal of Combinatorial Theory, Series B}, 62(1):44--62.
+
+\bibitem[Nilli, 1991]{nilli1991}
+Nilli, A. (1991).
+\newblock On the second eigenvalue of a graph.
+\newblock {\em Discrete Mathematics}, 91(2):207--210.
+
+\bibitem[Page et~al., 2021a]{page2021}
+Page, M.~J., McKenzie, J.~E., Bossuyt, P.~M., Boutron, I., Hoffmann, T.~C.,
+  Mulrow, C.~D., Shamseer, L., Tetzlaff, J.~M., Akl, E.~A., Brennan, S.~E.,
+  Chou, R., Glanville, J., Grimshaw, J.~M., Hr{\'o}bjartsson, A., Lalu, M.~M.,
+  Li, T., Loder, E.~W., Mayo-Wilson, E., McDonald, S., McGuinness, L.~A.,
+  Stewart, L.~A., Thomas, J., Tricco, A.~C., Welch, V.~A., Whiting, P., and
+  Moher, D. (2021a).
+\newblock The {PRISMA} 2020 statement: An updated guideline for reporting
+  systematic reviews.
+\newblock {\em BMJ}, 372:n71.
+
+\bibitem[Page et~al., 2021b]{page2021ee}
+Page, M.~J., Moher, D., Bossuyt, P.~M., Boutron, I., Hoffmann, T.~C., Mulrow,
+  C.~D., Shamseer, L., Tetzlaff, J.~M., Akl, E.~A., Brennan, S.~E., Chou, R.,
+  Glanville, J., Grimshaw, J.~M., Hr{\'o}bjartsson, A., Lalu, M.~M., Li, T.,
+  Loder, E.~W., Mayo-Wilson, E., McDonald, S., McGuinness, L.~A., Stewart,
+  L.~A., Thomas, J., Tricco, A.~C., Welch, V.~A., Whiting, P., and McKenzie,
+  J.~E. (2021b).
+\newblock {PRISMA} 2020 explanation and elaboration: Updated guidance and
+  exemplars for reporting systematic reviews.
+\newblock {\em BMJ}, 372:n160.
+
+\bibitem[Serre, 1980]{serre1980}
+Serre, J.-P. (1980).
+\newblock {\em Trees}.
+\newblock Springer, Berlin, Heidelberg.
+
+\bibitem[{TauCeti Contributors}, 2026]{tauceti2026}
+{TauCeti Contributors} (2026).
+\newblock Tauceti: Collaborative formalization benchmarks for matrix
+  localization and {R}amanujan graphs.
+\newblock Public Lean 4 formalization repository (merged pull requests 54991,
+  59188, 59228, and 59222).
+
+\bibitem[Taussky, 1949]{taussky1949}
+Taussky, O. (1949).
+\newblock A recurring theorem on determinants.
+\newblock {\em The American Mathematical Monthly}, 56(10):672--676.
+
+\bibitem[{The mathlib Community}, 2020]{mathlib2020}
+{The mathlib Community} (2020).
+\newblock The {Lean} mathematical library.
+\newblock In {\em Proceedings of the 9th ACM SIGPLAN International Conference
+  on Certified Programs and Proofs (CPP 2020)}, pages 367--381. ACM.
+
+\bibitem[Varga, 1965]{varga1965}
+Varga, R.~S. (1965).
+\newblock Minimal {G}erschgorin sets.
+\newblock {\em Pacific Journal of Mathematics}, 15(2):719--729.
+
+\bibitem[Varga, 2004]{varga2004}
+Varga, R.~S. (2004).
+\newblock {\em Ger{\v s}gorin and His Circles}, volume~36 of {\em Springer
+  Series in Computational Mathematics}.
+\newblock Springer, Berlin, Heidelberg.
+
+\end{thebibliography}
