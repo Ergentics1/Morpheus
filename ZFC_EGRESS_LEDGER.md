@@ -4,8 +4,8 @@
 
 - **Formal Model:** `ZFC - Inf` Ackermann Hereditarily-Finite (`u64`) defect bitset `D <= 2^6 - 1`; a document or workspace is clean iff `D = 0` (empty set by Extensionality).
 - **Keyed SplitMix64 Ledger Seed:** `0x5a46434547524531`
-- **Deterministic Ledger Seal:** `xor=0xd9c3a85ae035180c`, `fnv=0x2aafc6b5e3adceca`
-- **Portfolio Sweep Totals:** `23/23` paper workspaces clean · `83` PDFs (`42` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `56` TeX/Typst sources · `1019/1019` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
+- **Deterministic Ledger Seal:** `xor=0xf24b2e8d93a756d4`, `fnv=0x75854017c57a96d6`
+- **Portfolio Sweep Totals:** `23/23` paper workspaces clean · `83` PDFs (`42` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `56` TeX/Typst sources · `1027/1027` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
 
 ## 1. ZFC (`ZFC - Inf`) Finite-Set Defect Atoms (`E0`–`E5`)
 
@@ -31,7 +31,7 @@
 | `papers/horizon_dynamics_meta_analysis` | `4` (`4 / 0`) | `103/103` | `0` | `0` | `0/0` | `5` | `0x00` | **PASS** |
 | `papers/horizon_synthesis/piece1_propulsion_hardware` | `4` (`4 / 0`) | `119/119` | `0` | `0` | `8/8` | `2` | `0x00` | **PASS** |
 | `papers/horizon_synthesis/piece2_smallbody_crtbp` | `4` (`4 / 0`) | `107/107` | `0` | `0` | `0/0` | `5` | `0x00` | **PASS** |
-| `papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn` | `4` (`4 / 0`) | `129/129` | `0` | `0` | `0/0` | `5` | `0x00` | **PASS** |
+| `papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn` | `4` (`4 / 0`) | `137/137` | `0` | `0` | `0/0` | `5` | `0x00` | **PASS** |
 | `papers/navier_stokes_structure` | `4` (`4 / 0`) | `108/108` | `0` | `0` | `0/0` | `5` | `0x00` | **PASS** |
 | `papers/ramanujan_music_in_numbers` | `4` (`4 / 0`) | `76/76` | `0` | `0` | `3/3` | `5` | `0x00` | **PASS** |
 | `papers/realquad_x02116_deg8` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
