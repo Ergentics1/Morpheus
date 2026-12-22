@@ -537,6 +537,18 @@ PALOMAR_KERNEL_ANCHORS: Dict[str, List[str]] = {
         "Fintype.card",
         "Real",
     ],
+    "papers/discrete_time_flatness/formalization": [
+        "Submodule.dualAnnihilator",
+        "Module.finrank",
+        "LinearMap.domRestrict",
+        "LinearMap.ker",
+        "LinearMap.range",
+        "Matrix",
+        "HasFDerivAt",
+        "fderiv",
+        "ContinuousLinearMap.fst",
+        "ContinuousLinearMap.snd",
+    ],
 }
 
 

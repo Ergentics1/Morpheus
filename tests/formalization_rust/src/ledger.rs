@@ -1632,7 +1632,7 @@ pub fn run_live_lean_kernel_audit(root: &Path, ledger: &JsonVal) -> (bool, Strin
 }
 
 pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
-    let packages: [(&str, &[&str]); 6] = [
+    let packages: [(&str, &[&str]); 7] = [
         (
             "formalization",
             &[
@@ -1655,6 +1655,21 @@ pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
                 "SimpleGraph.neighborFinset",
                 "Fintype.card",
                 "Real",
+            ],
+        ),
+        (
+            "papers/discrete_time_flatness/formalization",
+            &[
+                "Submodule.dualAnnihilator",
+                "Module.finrank",
+                "LinearMap.domRestrict",
+                "LinearMap.ker",
+                "LinearMap.range",
+                "Matrix",
+                "HasFDerivAt",
+                "fderiv",
+                "ContinuousLinearMap.fst",
+                "ContinuousLinearMap.snd",
             ],
         ),
         (

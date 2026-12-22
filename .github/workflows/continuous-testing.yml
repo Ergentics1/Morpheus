@@ -560,6 +560,7 @@ jobs:
               ("papers/ramanujan_music_in_numbers/formalization", True),
               ("papers/navier_stokes_structure/formalization", True),
               ("papers/cycle_domination_nikoghosyan/formalization", True),
+              ("papers/discrete_time_flatness/formalization", True),
           ]
           for rel, tauceti in pkgs:
               d = pathlib.Path(rel)
@@ -700,6 +701,12 @@ jobs:
             toml: papers/cycle_domination_nikoghosyan/formalization/lakefile.toml
             manifest: papers/cycle_domination_nikoghosyan/formalization/lake-manifest.json
             toolchain: papers/cycle_domination_nikoghosyan/formalization/lean-toolchain
+          - slug: paper20-discrete-time-flatness
+            pkg: papers/discrete_time_flatness/formalization
+            lean_glob: "papers/discrete_time_flatness/formalization/**/*.lean"
+            toml: papers/discrete_time_flatness/formalization/lakefile.toml
+            manifest: papers/discrete_time_flatness/formalization/lake-manifest.json
+            toolchain: papers/discrete_time_flatness/formalization/lean-toolchain
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -825,6 +832,12 @@ jobs:
           path: papers/cycle_domination_nikoghosyan/formalization/.lake/build
           key: mathlib4-build-v4.36.0-paper19-cycle-domination-${{ hashFiles('papers/cycle_domination_nikoghosyan/formalization/**/*.lean', 'papers/cycle_domination_nikoghosyan/formalization/lakefile.toml', 'papers/cycle_domination_nikoghosyan/formalization/lake-manifest.json', 'papers/cycle_domination_nikoghosyan/formalization/lean-toolchain') }}
 
+      - name: Restore Paper 20 Mathlib4 .lake/build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: papers/discrete_time_flatness/formalization/.lake/build
+          key: mathlib4-build-v4.36.0-paper20-discrete-time-flatness-${{ hashFiles('papers/discrete_time_flatness/formalization/**/*.lean', 'papers/discrete_time_flatness/formalization/lakefile.toml', 'papers/discrete_time_flatness/formalization/lake-manifest.json', 'papers/discrete_time_flatness/formalization/lean-toolchain') }}
+
       - name: Cache 3 companion core Lean .lake/build dirs
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -845,7 +858,7 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
           "$HOME/.elan/bin/lean" --version
 
-      - name: Run dual-language live Lean.collectAxioms & Gate F8 Anti-Vacuity (Python + Pure Rust, 6/6 Mathlib4 Packages)
+      - name: Run dual-language live Lean.collectAxioms & Gate F8 Anti-Vacuity (Python + Pure Rust, 7/7 Mathlib4 Packages)
         run: |
           set -euo pipefail
           for pkg in \
@@ -853,7 +866,8 @@ jobs:
             papers/horizon_synthesis/piece1_propulsion_hardware/formalization \
             papers/ramanujan_music_in_numbers/formalization \
             papers/navier_stokes_structure/formalization \
-            papers/cycle_domination_nikoghosyan/formalization; do
+            papers/cycle_domination_nikoghosyan/formalization \
+            papers/discrete_time_flatness/formalization; do
             cmp -s formalization/lake-manifest.json "$pkg/lake-manifest.json"
             mkdir -p "$pkg/.lake"
             rm -rf "$pkg/.lake/packages"
