@@ -1,8 +1,8 @@
 # Constructive Intake, PRISMA 2020 Systematic Review, & Governing-Equation Audit — Triaxial Small-Body Gravity, Extended-Body CRTBP Equilibria, Cislunar Halo Manifolds, and Bennu Touch-and-Go Guidance
 
 **Workspace:** `papers/horizon_synthesis/piece2_smallbody_crtbp/`  
-**Sole Human Author:** Ashton Wilson  
-**Target Release:** `v1.13.4` (`hexagon:2612.02569` Fix-and-Resubmit `v3` edition; APA 7th Author–Year `natbib` + `apalike`, 300 DPI visually audited vector TikZ/PGFPlots academic figures, PRISMA 2020 audited; `Hex 1.0` hosting license selected externally on Hexagon Math; immutable `Ergentics LLC` Apache-2.0 headers on all new code)  
+**Sole Human Author:** Ashton Wilson (Ergentics, LLC) · **Copyright:** © 2026 Ergentics, LLC. All rights reserved.  
+**Target Release:** `v1.13.5` (`hexagon:2612.02569` Fix-and-Resubmit `v3` edition; APA 7th Author–Year `natbib` + `apalike`, 300 DPI visually audited vector TikZ/PGFPlots academic figures, PRISMA 2020 audited; `Hex 1.0` hosting license selected externally on Hexagon Math; zero `CC-BY-4.0` bleed in `.tex`/`.typ`; immutable `Ergentics LLC` Apache-2.0 headers on all new code)  
 **Cleanroom Foundations Preserved Untouched (`Rule 5`):**
 - `papers/wp032_bennu_3body/cleanroom/paper.typ` (`SHA-256: c2fe46dbf0ee42c714926fae71ec9811d95389074e27c5e0c829809b6a9b89dd`)
 - `papers/wp033_halo_tag_guidance/cleanroom/paper.typ` (`SHA-256: 0f659f079a459dff2926ce8a81101ecec911a78dc0d302d632e34f6346eb8a47`)

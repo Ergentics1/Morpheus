@@ -27,7 +27,7 @@ python3 -W error tests/content_integrity_audit.py
 | **CI-5** | All `15/15` canonical AMS `LaTeX`/BibTeX papers (`693` labels, `539` cited bib keys) checked for `0` duplicate/unresolved `\ref`/`\eqref`, `0` undefined `\cite`, `0` unused `.bib` entries (`0` waivers remaining), `0` AI assistants in `\author`/`pdfauthor`, mandatory `\subjclass[2020]` & `\keywords`, plus [`POLICY.md`](../POLICY.md) §5.7 **Title & Abstract Editorial Standard** (`7` enforced new/graduated papers, `8` strictly non-expanding legacy waivers, `1+10` self-test controls) |
 | **CI-6** | Every relative Markdown link across all tracked `.md` files (`111` files, `1977` links) verified to resolve on disk (`0` broken links) |
 | **CI-7** | All `28/28` Lean 4.36.0 projects (`151` `module` files, `947` proved theorems, `5` Palomar Challenge surfaces, `0` forbidden tokens) |
-| **CI-8** | Governance ledger consistency (`NEGATIVES.md` `119` unique `NEG-*` IDs, `CHANGELOG.md` strictly descending SemVer, umbrella `CITATION.cff` required fields & repository DOI) |
+| **CI-8** | Governance ledger consistency (`NEGATIVES.md` `120` unique `NEG-*` IDs, `CHANGELOG.md` strictly descending SemVer, umbrella `CITATION.cff` required fields & repository DOI) |
 | **CI-9** | Code-vs-Data Model separation (Rule 2: `541` maintained Code Model files checked; zero stray `.json`/`.csv`/`.pkl`/`.npy` blobs outside `lake-manifest.json` & `comparator.json`) |
 | **CI-10** | Cryptographic SHA-256 immutability locks on `13/13` frozen archived baselines (Rule 5) |
 | **CI-11** | Cross-paper mathematical seam parity (`51` seams) across `Paper #01 <-> PC-II..PC-VIII <-> Deg8Closure`, `Paper #14`, `WP 030`–`035 <-> HS-I..III <-> Paper #18`, and repo-wide Lean 4 `#print axioms` coverage (`730`) |
@@ -80,7 +80,7 @@ python3 -W error tests/palomar_audit.py --self-test --compare-platforms --run-co
 
 | Surface | Engine(s) | Verification Command |
 | :--- | :--- | :--- |
-| Fleet Health (`190/190` traps, `H01`–`H09`, `RC1`–`RC12`, `morpheus.verdict.v1`) | [`bot_health_rust/`](bot_health_rust/) + all 13 engines across 6 languages (`--json`; `-DMORPHEUS_VERDICT_JSON=1` on zero-ptr C++20) | `./tests/bot_health_rust/target/release/morpheus-bot-health` |
+| Fleet Health (`195/195` traps, `H01`–`H09`, `RC1`–`RC12`, `morpheus.verdict.v1`) | [`bot_health_rust/`](bot_health_rust/) + all 13 engines across 6 languages (`--json`; `-DMORPHEUS_VERDICT_JSON=1` on zero-ptr C++20) | `./tests/bot_health_rust/target/release/morpheus-bot-health` |
 | Celestial-Spectral-JWST Domain & Physics-vs-Neural A/B (`19` Rust + `9` C++20, `0`-bit parity) | [`celestial_spectral_rust/`](celestial_spectral_rust/), [`celestial_spectral_cpp/`](celestial_spectral_cpp/) | `./tests/celestial_spectral_rust/target/release/morpheus-celestial-spectral --ab-neural --audit-horizon` |
 | Spectral-Wave-Luminosity Physics (`18` Rust + `12` C++20, zero neural weights, `0`-bit parity) | [`spectral_wave_lum_rust/`](spectral_wave_lum_rust/), [`spectral_wave_lum_cpp/`](spectral_wave_lum_cpp/) | `./tests/spectral_wave_lum_rust/target/release/morpheus-spectral-wave-lum --audit-hs1` |
 | Safety & `LEGION` Clean-Room Matrix (`15/15` + `12/12` vs `0/12`) | [`safety_rust/`](safety_rust/), [`safety_lean/`](safety_lean/), [`safety_cpp/`](safety_cpp/), [`unsafe_audit.py`](unsafe_audit.py) | `./tests/safety_rust/target/release/morpheus-safety-rust --legion-matrix` |

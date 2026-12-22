@@ -83,7 +83,7 @@
       "paper_id": "Horizon Synthesis Piece II (WP 032 + WP 033)",
       "title": "Triaxial Small-Body Gravity, Extended-Body CRTBP Equilibria, Cislunar Halo Manifolds, and Bennu Touch-and-Go Guidance",
       "author": "Ashton Wilson",
-      "version": "1.13.4",
+      "version": "1.13.5",
       "publication_date": "2026-12-21",
       "msc_2020": "Primary 70F07, 70F15; Secondary 37N05, 70K20, 70Q05",
       "keywords": [
@@ -101,7 +101,7 @@
       "repo_subpath": "papers/horizon_synthesis/piece2_smallbody_crtbp",
       "hexagon_id": "hexagon:2612.02569",
       "hexagon_url": "https://hexagonmath.org/2612.02569",
-      "hexagon_sha256": "8a6e213435380636cc9349d941c5d41d9d21eef2964e7d556d41d829c46968e5",
+      "hexagon_sha256": "cce470f979163ecdd684a309654b6273ce0b151360254cb2d23c9afb41424557",
       "palomar_id": null,
       "palomar_url": null,
       "zenodo_concept_doi": null,
