@@ -1,0 +1,19 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "MorpheusDTF20Challenge.distribution_codistribution_duality",
+    "MorpheusDTF20Challenge.algorithm_ascent_termination_and_submersive_drop",
+    "MorpheusDTF20Challenge.kalman_controllability_forward_flat_iff",
+    "MorpheusDTF20Challenge.shift_jacobian_highest_order_rank_eq",
+    "MorpheusDTF20Challenge.state_only_flat_lift_zero_input_fderiv",
+    "MorpheusDTF20Challenge.delay_plant_equilibrium_and_noneq_obstruction",
+    "MorpheusDTF20Challenge.decoupled_plant_rank_deficit_and_obstruction",
+    "MorpheusDTF20Challenge.kolar_nonlinear_triangular_fderiv_and_inversion"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}
