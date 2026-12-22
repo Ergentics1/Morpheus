@@ -28,8 +28,8 @@ fn main() -> ExitCode {
     }
 
     let traps = run_adversarial_fault_traps();
-    if traps != 6 {
-        eprintln!("[FAIL] adversarial traps caught {traps}/6");
+    if traps != 8 {
+        eprintln!("[FAIL] adversarial traps caught {traps}/8");
         return ExitCode::FAILURE;
     }
 
@@ -53,7 +53,7 @@ fn main() -> ExitCode {
 
     let seam = compute_seam_receipt();
     println!(
-        "[PASS] Paper #18 Rust Ed.2024: 18/18 governing systems, 6/6 R1 fault traps, 24/24 cataloged discrepancies"
+        "[PASS] Paper #18 Rust Ed.2024: 18/18 governing systems, 8/8 R1 fault traps, 24/24 cataloged discrepancies"
     );
     println!(
         "  Domain I/II anchors: e*_G4={e_star:.12} Xi_min={xi_min:.9} TAG_600={z600_cm:.4} cm"

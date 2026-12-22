@@ -162,13 +162,28 @@ int main() {
     bool ok_dom1 = (q_at_lo_up < 0.0) && (q_at_hi_dn > 0.0)
                    && (t_jam_pos.lo > 1.2807) && (t_jam_neg.hi < 0.7899);
 
-    // 2. Domain II outward interval checks: Bennu 3 C22 + J2/2 & TAG stopping depth at 600 kg/m^3
+    // 2. Domain II outward interval checks: Kaula-unnormalized Bennu (Scheeres et al. 2016 Table 3),
+    //    legacy (0.0175, 0.0058) D04 sign check, L4 two-window roots + mu=0.05 saddle, & TAG 600 kg/m^3
     Interval j2_bennu = iv_div_pos(iv_point(175.0), iv_point(10000.0));
     Interval c22_bennu = iv_div_pos(iv_point(58.0), iv_point(10000.0));
     Interval bennu_eq = iv_add(iv_mul_pos(iv_point(3.0), c22_bennu),
                                iv_div_pos(j2_bennu, iv_point(2.0)));
+    Interval j2_kaula = iv_mul_pos(iv_sqrt_pos(iv_point(5.0)),
+                                   iv_div_pos(iv_point(17511.0), iv_point(1000000.0)));
+    Interval c22_kaula = iv_mul_pos(iv_sqrt_pos(iv_div_pos(iv_point(5.0), iv_point(12.0))),
+                                    iv_div_pos(iv_point(5819.0), iv_point(1000000.0)));
+    Interval bennu_kaula_cx = iv_add(iv_mul_pos(iv_point(3.0), c22_kaula),
+                                     iv_div_pos(j2_kaula, iv_point(2.0)));
     Interval routh_ratio = iv_div_pos(iv_point(23.0), iv_point(27.0));
     Interval mu_routh = iv_mul_pos(iv_point(0.5), iv_sub(iv_point(1.0), iv_sqrt_pos(routh_ratio)));
+
+    // Complete L4 two-window roots at mu = 1/20 = 0.05: k_- = (3 - sqrt(7.7175))/2, k_+ = (3 + sqrt(7.7175))/2,
+    // and intermediate saddle eigenvalue at k_s = 1: r_+ = (-3 + sqrt(15.7175))/2, lambda_+ = sqrt(r_+)
+    Interval sqrt_d0 = iv_sqrt_pos(iv_div_pos(iv_point(3087.0), iv_point(400.0)));
+    Interval k_minus_05 = iv_mul_pos(iv_point(0.5), iv_sub(iv_point(3.0), sqrt_d0));
+    Interval k_plus_05 = iv_mul_pos(iv_point(0.5), iv_add(iv_point(3.0), sqrt_d0));
+    Interval sqrt_disc_s1 = iv_sqrt_pos(iv_div_pos(iv_point(6287.0), iv_point(400.0)));
+    Interval lam_saddle = iv_sqrt_pos(iv_mul_pos(iv_point(0.5), iv_sub(sqrt_disc_s1, iv_point(3.0))));
 
     std::fesetround(FE_TONEAREST);
     double two_chi_600 = 2.0 * (0.5 * 1.60 * 600.0 * 28.27433388 / 1000.0) * 0.802;
@@ -177,7 +192,11 @@ int main() {
     Interval tag600_cm = iv_div_pos(iv_mul_pos(iv_point(80.2), ln_iv), iv_point(two_chi_600));
     bool ok_dom2 = (bennu_eq.lo <= 0.02615 && 0.02615 <= bennu_eq.hi)
                    && (bennu_eq.hi - bennu_eq.lo < 1.0e-15)
+                   && (bennu_kaula_cx.lo > 0.030846 && bennu_kaula_cx.hi < 0.030847)
                    && (mu_routh.lo > 0.0385208 && mu_routh.hi < 0.0385210)
+                   && (k_minus_05.lo > 0.1109805 && k_minus_05.hi < 0.1109806)
+                   && (k_plus_05.lo > 2.8890194 && k_plus_05.hi < 2.8890195)
+                   && (lam_saddle.lo > 0.694452 && lam_saddle.hi < 0.694454)
                    && (tag600_cm.lo > 11.51 && tag600_cm.hi < 11.52);
 
     // 3. Domain III outward interval check: Hagedorn Gamma-Beta bridge sqrt(90 / 437)

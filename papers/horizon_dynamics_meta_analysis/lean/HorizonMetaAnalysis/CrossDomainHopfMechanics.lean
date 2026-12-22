@@ -5,6 +5,8 @@ SPDX-License-Identifier: Apache-2.0
 -/
 module
 
+public import HorizonMetaAnalysis.StabilityAndQuantization
+
 /-!
 # Cross-Domain Hopf Gauge Bridge, Multipole Sign & Equilibrium Calculus, and Differential-Ring Reductions
 
@@ -174,34 +176,41 @@ public theorem hopf_clifford_bridge_and_beltrami_unit_norm (y : QVal) (hy : qVal
     (qAdd (qMul (qOfInt 3) (qMul e e)) (qOfInt 1))
 
 /-- Theorem 2: Dimensional cancellation `(I₀ α P) / (I₀ α Q) = P / Q` holds for all nonzero scale
-    factors `(I₀, α)`; the critical cubic `q_G4(e) = 2e³ - 3e² + 6e - 1` has strictly positive
-    sum-of-squares derivative `2 q_G4'(e) = 3(2e - 1)² + 9 ≥ 9 > 0` across all `e ∈ ℤ` and
-    changes sign inside `(1810828736 / 10¹⁰, 1810828737 / 10¹⁰)`; the squared electrical
-    dissipation floor exceeds `(9846/1000)²` at `e = 1/4`; and mechanical-differential coupling
-    cuts loss by `f_elec / f_mech = 740 / 33`. -/
+    factors `(I₀, α)`; the critical cubic `q_crit(e) = 2e³ - 3e² + 6e - 1` satisfies the exact
+    rational sum-of-squares derivative `2 q'_crit(e) = 3(2e - 1)² + 9 ≥ 9 > 0` for all `e ∈ ℚ`,
+    matches the exact log-derivative numerator of `H(e) = (1+e)⁹ / ((3e+e³)² (1-e)³)`, changes sign
+    inside `(1810828736 / 10¹⁰, 1810828737 / 10¹⁰)`, satisfies the monotonic-factor global-minimum
+    lower bound `R_diss(e)² > (932/100)²` on `[18108/10⁵, 18109/10⁵]` (and `> (9846/1000)²` at `e = 1/4`),
+    and mechanical-differential coupling cuts prescribed round-trip loss by `f_elec / f_mech = 740 / 33`. -/
 public theorem all_orbit_dissipation_barrier_and_mechanical_bypass
-    (i0 alpha pWork qWork : QVal) (eInt : Int) :
+    (i0 alpha pWork qWork : QVal) (eNum eDen : Int) (heDen : eDen ≠ 0) :
     (qValid i0 → qValid alpha → i0.num ≠ 0 → alpha.num ≠ 0 → qValid qWork → qWork.num ≠ 0 →
       qEq (qDiv (qMul (qMul i0 alpha) pWork) (qMul (qMul i0 alpha) qWork))
           (qDiv pWork qWork)) ∧
-    (2 * (6 * (eInt * eInt) - 6 * eInt + 6) = 3 * ((2 * eInt - 1) * (2 * eInt - 1)) + 9 ∧
-      9 ≤ 3 * ((2 * eInt - 1) * (2 * eInt - 1)) + 9) ∧
+    (2 * (6 * (eNum * eNum) - 6 * (eNum * eDen) + 6 * (eDen * eDen)) =
+        3 * ((2 * eNum - eDen) * (2 * eNum - eDen)) + 9 * (eDen * eDen) ∧
+      9 * (eDen * eDen) ≤
+        3 * ((2 * eNum - eDen) * (2 * eNum - eDen)) + 9 * (eDen * eDen) ∧
+      0 < 9 * (eDen * eDen)) ∧
+    (9 * eNum * (3 * (eDen * eDen) + eNum * eNum) * (eDen - eNum) -
+      6 * (eDen * eDen + eNum * eNum) * (eDen * eDen - eNum * eNum) +
+      3 * eNum * (3 * (eDen * eDen) + eNum * eNum) * (eDen + eNum) =
+      6 * eDen * (2 * (eNum * (eNum * eNum)) - 3 * (eNum * eNum * eDen) +
+        6 * (eNum * (eDen * eDen)) - eDen * (eDen * eDen))) ∧
     qLt (allOrbitCubic (qMake 1810828736 10000000000)) (qOfInt 0) ∧
     qLt (qOfInt 0) (allOrbitCubic (qMake 1810828737 10000000000)) ∧
+    ((932 * 165 : Int) ^ 2 * (3 * 18109 * (100000 : Int) ^ 2 + 18109 ^ 3) ^ 2 *
+        (100000 - 18108 : Int) ^ 3 <
+      (296 * 100 : Int) ^ 2 * (100000 + 18108 : Int) ^ 9) ∧
     qLt (qMul (qMake 9846 1000) (qMake 9846 1000))
         (qMul (qMul (qMake 37000 14553) (qMake 37000 14553)) (qOfInt 15)) ∧
     qEq (qDiv (qMake 37 110) (qMake 3 200)) (qMake 740 33) := by
-  refine ⟨?_, ?_, by decide, by decide, by decide, by decide⟩
-  · intro _ _ _ _ _ _
-    dsimp [qEq, qDiv, qInv, qMul]
-    ac_rfl
-  · constructor
-    · rw [Int.sub_mul, Int.mul_sub, Int.mul_sub]
-      have a1 : 2 * eInt * (2 * eInt) = 4 * (eInt * eInt) := by ac_rfl
-      rw [a1, Int.mul_add, Int.mul_sub]
-      omega
-    · have hsq : 0 ≤ (2 * eInt - 1) * (2 * eInt - 1) := sq_nonneg_int (2 * eInt - 1)
-      omega
+  refine ⟨?_, allOrbitCubic_deriv_sos_rat eNum eDen heDen,
+          dissipation_log_deriv_numerator eNum eDen,
+          by decide, by decide, dissipation_envelope_global_min_lb.2.2, by decide, by decide⟩
+  intro _ _ _ _ _ _
+  dsimp [qEq, qDiv, qInv, qMul]
+  ac_rfl
 
 /-! ## Theorem 3: Multipole Legendre Pole–Equator Sign Duality & 3D Laplace Tracelessness -/
 
@@ -219,8 +228,9 @@ public theorem all_orbit_dissipation_barrier_and_mechanical_bypass
 
 /-- Theorem 3: Second-degree Legendre pole-to-equator sign duality (`P₂(1) = +1`, `P₂(0) = -1/2`),
     zero-mean spherical integral `∫_{-1}^1 P₂(s) ds = 0`, equatorial triaxial reinforcement
-    `-J₂ P₂(0) + C₂₂ P₂₂(0) = 3 C₂₂ + J₂/2` (`523/20000` vs. cancelled `173/20000` at Bennu),
-    and 3D Cartesian MacCullagh quadrupole Hessian tracelessness. -/
+    `-J₂ P₂(0) + C₂₂ P₂₂(0) = 3 C₂₂ + J₂/2` (giving `+30846/1000000` for Kaula-unnormalized Bennu
+    harmonics from Scheeres et al. 2016 Table 3, plus `+523/20000` for the earlier unnormalized
+    `(0.0175, 0.0058)` sign audit), and 3D Cartesian MacCullagh quadrupole Hessian tracelessness. -/
 public theorem multipole_legendre_pole_equator_duality_and_tracelessness
     (j2 c22 : QVal) (ixx iyy izz : Int) :
     qEq (legendreP2 (qOfInt 1)) (qOfInt 1) ∧
@@ -230,9 +240,13 @@ public theorem multipole_legendre_pole_equator_duality_and_tracelessness
     qEq (qAdd (qNeg (qMul j2 (legendreP2 (qOfInt 0))))
               (qMul c22 (legendreP22 (qOfInt 0))))
         (equatorialHarmonicCoeff j2 c22) ∧
+    qEq (equatorialHarmonicCoeff (qMake 39156 1000000) (qMake 3756 1000000)) (qMake 30846 1000000) ∧
     qEq (equatorialHarmonicCoeff (qMake 175 10000) (qMake 58 10000)) (qMake 523 20000) ∧
+    ((39155 : Int) ^ 2 < 5 * (17511 : Int) ^ 2 ∧ 5 * (17511 : Int) ^ 2 < (39157 : Int) ^ 2 ∧
+     12 * (3755 : Int) ^ 2 < 5 * (5819 : Int) ^ 2 ∧ 5 * (5819 : Int) ^ 2 < 12 * (3757 : Int) ^ 2) ∧
     ((2 * ixx - iyy - izz) + (2 * iyy - izz - ixx) + (2 * izz - ixx - iyy) = 0) := by
-  refine ⟨by decide, by decide, by decide, by decide, ?_, by decide, by omega⟩
+  refine ⟨by decide, by decide, by decide, by decide, ?_, by decide, by decide,
+          bennu_kaula_unnormalization_brackets, by omega⟩
   dsimp [equatorialHarmonicCoeff, legendreP2, legendreP22, qEq, qAdd, qSub, qMul, qNeg, qOfInt, qMake]
   simp only [Int.mul_one, Int.one_mul]
   have hL :
@@ -378,10 +392,13 @@ public def sympResidual6 (hxx hyy hzz hxy hxz hyz : Int) (i j : PhaseIdx6) : Int
 /-- Theorem 5: Four-body barycentric tether inertia sum-of-squares positivity
     `3(12 n² - 16 d n + 7 d²) = (6 n - 4 d)² + 5 d²` with jammed-tether overload (`> 1`) at
     `+1/10` retraction versus relief (`< 1`) at `-1/10` extension (`= 1` at `d = 0`), exact `4 k_s²`
-    cancellation in `Δ(μ, k_s) = 1 + 16 k_s - 27 μ(1 - μ)`, and universal `6×6` rotating Hamiltonian
-    symplecticity `A(H)ᵀ Ω + Ω A(H) = 0`. -/
+    cancellation in `Δ(μ, k_s) = 1 + 16 k_s - 27 μ(1 - μ)`, complete Vieta root-sign and
+    two-window `L₄` stability ordering (`0 < k_Δ(μ) < k₋(μ) < 3/2 < k₊(μ) < 3` with `μ = 1/20`
+    stable witnesses at `k_s = 1/20, 3` and saddle instability `Δ > 0, b₀ < 0` at `k_s = 1`),
+    and universal `6×6` rotating Hamiltonian symplecticity `A(H)ᵀ Ω + Ω A(H) = 0`. -/
 public theorem barycentric_recoil_l4_cancellation_and_symplectic_form
-    (d n muNum muDen ksNum ksDen hxx hyy hzz hxy hxz hyz : Int) (i j : PhaseIdx6) :
+    (d n muNum muDen ksNum ksDen a b c r r1 r2 hxx hyy hzz hxy hxz hyz : Int)
+    (ha : 0 < a) (hmuPos : 0 < muNum) (hmuHalf : 2 * muNum ≤ muDen) (i j : PhaseIdx6) :
     (3 * (12 * (n * n) - 16 * (d * n) + 7 * (d * d)) =
       (6 * n - 4 * d) * (6 * n - 4 * d) + 5 * (d * d)) ∧
     qEq (jammedTensionRatio (qOfInt 0)) (qOfInt 1) ∧
@@ -393,8 +410,28 @@ public theorem barycentric_recoil_l4_cancellation_and_symplectic_form
         4 * (ksNum * ksNum) * (muDen * muDen)) =
       (ksDen * ksDen + 16 * ksNum * ksDen) * (muDen * muDen) -
         27 * muNum * (muDen - muNum) * (ksDen * ksDen)) ∧
+    ((0 < b → 0 < c → a * (r * r) + b * r + c = 0 → r < 0) ∧
+     (c < 0 → b * b < b * b - 4 * a * c) ∧
+     (c < 0 → a * (r1 * r2) = c → (0 < r1 ∧ r2 < 0) ∨ (r1 < 0 ∧ 0 < r2))) ∧
+    (let s := muNum * (muDen - muNum)
+     let d2 := muDen * muDen
+     let kNum := 27 * s - d2
+     let kDen := 16 * d2
+     (0 < s ∧ 4 * s ≤ d2) ∧
+     (4 * (kNum * kNum) * d2 - 12 * kNum * kDen * d2 + 27 * s * (kDen * kDen) =
+       (kDen + 2 * kNum) * (kDen + 2 * kNum) * d2) ∧
+     (64 * kNum ≤ 23 * kDen ∧ 2 * kNum < 3 * kDen) ∧
+     (4 * (27 * s - 9 * d2) ≤ -9 * d2 ∧ 9 * d2 ≤ 4 * (9 * d2 - 27 * s)) ∧
+     ((0 : Int) < 20 + 2 * 1 ∧ (0 : Int) < 4 * 1 - 12 * 20 + 27 * 19 ∧
+       (0 : Int) < 400 - 27 * 19 + 16 * 20) ∧
+     ((0 : Int) < 1 + 2 * 1 ∧ (0 : Int) < 400 - 27 * 19 + 16 * 400 ∧
+       (1600 * (1 - 3) + 27 * 19 : Int) < 0) ∧
+     ((0 : Int) < 1 + 2 * 3 ∧ (0 : Int) < 400 - 27 * 19 + 16 * 3 * 400 ∧
+       (0 : Int) < 1600 * (9 - 9) + 27 * 19)) ∧
     sympResidual6 hxx hyy hzz hxy hxz hyz i j = 0 := by
-  refine ⟨?_, by decide, by decide, by decide, ?_, ?_⟩
+  refine ⟨?_, by decide, by decide, by decide, ?_,
+          vieta_quadratic_root_signs a b c r r1 r2 ha,
+          l4_two_window_ordering_and_witnesses muNum muDen hmuPos hmuHalf, ?_⟩
   · rw [Int.sub_mul, Int.mul_sub, Int.mul_sub]
     have a1 : 6 * n * (6 * n) = 36 * (n * n) := by ac_rfl
     have a2 : 6 * n * (4 * d) = 24 * (d * n) := by ac_rfl

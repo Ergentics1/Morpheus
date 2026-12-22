@@ -7,11 +7,12 @@
 
 use morpheus_p18_horizon_meta_verify::{
     COHORT_18, RETROSPECTIVE_BY_DOMAIN, RETROSPECTIVE_BY_MECHANISM,
-    bennu_multipole_equatorial_and_laplace, compute_meta_analysis_summary, compute_seam_receipt,
-    didymos_extended_l2_equilibrium, four_body_post_jam_tension_residual,
-    hagedorn_gamma_beta_quadrature_residual, nullcone_anomaly_f64_vs_dd106,
-    run_adversarial_fault_traps, solve_kepler_all_orbit_minimum, tag_stopping_depth_rk4_vs_closed,
-    verify_all_18_systems,
+    bennu_kaula_unnormalized_equatorial, bennu_multipole_equatorial_and_laplace,
+    compute_meta_analysis_summary, compute_seam_receipt, didymos_extended_l2_equilibrium,
+    four_body_post_jam_tension_residual, guo_2018_lambert_w_vs_rk4,
+    hagedorn_gamma_beta_quadrature_residual, l4_two_window_stability,
+    nullcone_anomaly_f64_vs_dd106, run_adversarial_fault_traps, solve_kepler_all_orbit_minimum,
+    subtractive_quantization_floor_check, tag_stopping_depth_rk4_vs_closed, verify_all_18_systems,
 };
 
 #[test]
@@ -45,6 +46,24 @@ fn d2_cross_domain_closed_form_anchors() {
     assert!((bennu_eq - 0.02615).abs() < 1.0e-15);
     assert!(lap_err < 1.0e-14);
 
+    let (j2_k, c22_k, cx_k, lap_k) = bennu_kaula_unnormalized_equatorial();
+    assert!((j2_k - 0.039_155_787_5).abs() < 1.0e-7);
+    assert!((c22_k - 0.003_756_145_8).abs() < 1.0e-7);
+    assert!((cx_k - 0.030_846_331_3).abs() < 1.0e-7);
+    assert!(lap_k < 1.0e-14);
+
+    // Complete L4 two-window stability at mu = 0.05
+    let (_, _, _, k_delta, k_minus, k_plus, stab_w1) = l4_two_window_stability(0.05, 0.05);
+    let (b2_s, b0_s, disc_s, _, _, _, stab_mid) = l4_two_window_stability(0.05, 1.0);
+    let (_, _, _, _, _, _, stab_w2) = l4_two_window_stability(0.05, 3.0);
+    assert!((k_delta - 0.017_656_25).abs() < 1.0e-15);
+    assert!((k_minus - 0.110_980_56).abs() < 1.0e-7);
+    assert!((k_plus - 2.889_019_44).abs() < 1.0e-7);
+    assert!(stab_w1 && !stab_mid && stab_w2);
+    assert!(b2_s == 3.0 && disc_s > 15.71 && b0_s < -1.67);
+    let r_plus = 0.5 * (-b2_s + disc_s.sqrt());
+    assert!((r_plus.sqrt() - 0.694_453_3).abs() < 1.0e-6);
+
     let (fx_res, tr_res, shift_m) = didymos_extended_l2_equilibrium();
     assert!(fx_res < 1.0e-14 && tr_res < 1.0e-14 && shift_m > 0.05);
 
@@ -57,6 +76,18 @@ fn d2_cross_domain_closed_form_anchors() {
     assert!((z600 - 11.5144).abs() < 0.001);
     assert!((z700 - 10.3364).abs() < 0.001);
     assert!((z1190 - 7.0367).abs() < 0.001);
+
+    // Katsuragi-Durian (2007) / Guo (2018) exact Lambert-W depth-dependent overburden vs RK4
+    let (z_w, z_rk4, w_err) = guo_2018_lambert_w_vs_rk4(0.006_234_4, 0.05, 13.571_68, 0.10);
+    assert!(z_w > 0.0 && z_w < z600 / 100.0 && w_err < 1.0e-8 && (z_w - z_rk4).abs() < 1.0e-8);
+    // Earth-gravity dropping from rest (a0 = -9.81, kappa_z = 250, k = 10, v_td = 0):
+    let (z_earth_w, z_earth_rk4, earth_err) = guo_2018_lambert_w_vs_rk4(-9.81, 250.0, 10.0, 0.0);
+    assert!(z_earth_w > 9.81 / 250.0 && earth_err < 1.0e-8 && (z_earth_w - z_earth_rk4).abs() < 1.0e-8);
+
+    // Theorem 4.1(1) two-regime rounding verification
+    let (dyadic_err, floor_violations) = subtractive_quantization_floor_check();
+    assert_eq!(dyadic_err, 0.0);
+    assert_eq!(floor_violations, 0);
 
     let (a64, a106, a_ex) = nullcone_anomaly_f64_vs_dd106(1.0e14);
     assert!((a64 - a_ex).abs() > 1.0e-2);
@@ -119,7 +150,7 @@ fn r1_and_p1_adversarial_traps_and_deterministic_seam() {
     assert_eq!(COHORT_18.len(), 18);
     assert_eq!(RETROSPECTIVE_BY_MECHANISM.iter().sum::<usize>(), 24);
     assert_eq!(RETROSPECTIVE_BY_DOMAIN.iter().sum::<usize>(), 24);
-    assert_eq!(run_adversarial_fault_traps(), 6);
+    assert_eq!(run_adversarial_fault_traps(), 8);
 
     let r1 = compute_seam_receipt();
     let r2 = compute_seam_receipt();

@@ -603,6 +603,148 @@ pub fn tag_stopping_depth_rk4_vs_closed(rho: f64) -> (f64, f64, f64) {
     (closed_m * 100.0, z * 100.0, (closed_m - z).abs())
 }
 
+/// Kaula-unnormalized Bennu degree-2 harmonics from Scheeres et al. (2016, Icarus 276:116-140,
+/// Table 3, R0 = 245.887 m): C20_bar = -0.017511, C22_bar = +0.005819 =>
+/// J2 = sqrt(5) * 0.017511 = 0.039156, C22 = sqrt(5/12) * 0.005819 = 0.003756,
+/// c_X = 3*C22 + J2/2 = +0.030846, c_Y = -3*C22 + J2/2 = +0.008309, c_Z = -J2 = -0.039156.
+#[must_use]
+pub fn bennu_kaula_unnormalized_equatorial() -> (f64, f64, f64, f64) {
+    let j2 = 5.0_f64.sqrt() * 0.017_511_f64;
+    let c22 = (5.0_f64 / 12.0_f64).sqrt() * 0.005_819_f64;
+    let c_x = 0.5 * j2 + 3.0 * c22;
+    let c_y = 0.5 * j2 - 3.0 * c22;
+    let c_z = -j2;
+    let (x, y, z) = (1.35_f64, -0.85_f64, 0.65_f64);
+    let r2 = x * x + y * y + z * z;
+    let r5 = r2 * r2 * r2.sqrt();
+    let r7 = r5 * r2;
+    let r9 = r7 * r2;
+    let phi = c_x * x * x + c_y * y * y + c_z * z * z;
+    let (gx, gy, gz) = (2.0 * c_x * x, 2.0 * c_y * y, 2.0 * c_z * z);
+    let u_xx = (2.0 * c_x) / r5 - (10.0 * x * gx + 5.0 * phi) / r7 + (35.0 * x * x * phi) / r9;
+    let u_yy = (2.0 * c_y) / r5 - (10.0 * y * gy + 5.0 * phi) / r7 + (35.0 * y * y * phi) / r9;
+    let u_zz = (2.0 * c_z) / r5 - (10.0 * z * gz + 5.0 * phi) / r7 + (35.0 * z * z * phi) / r9;
+    let lap_err = (u_xx + u_yy + u_zz).abs().max((c_x + c_y + c_z).abs());
+    (j2, c22, c_x, lap_err)
+}
+
+/// Complete two-window planar L4 linear stability diagnostic for characteristic quartic
+/// `lambda^4 + (1 + 2 k_s) lambda^2 + (k_s^2 - 3 k_s + (27/4) mu(1-mu)) = 0`.
+/// Returns `(b2, b0, disc, k_delta, k_minus, k_plus, strictly_stable)`.
+#[must_use]
+pub fn l4_two_window_stability(mu: f64, ks: f64) -> (f64, f64, f64, f64, f64, f64, bool) {
+    let m = mu * (1.0 - mu);
+    let b2 = 1.0 + 2.0 * ks;
+    let b0 = ks * ks - 3.0 * ks + 6.75 * m;
+    let disc = b2 * b2 - 4.0 * b0;
+    let k_delta = (27.0 * m - 1.0) / 16.0;
+    let sqrt_d0 = (9.0 - 27.0 * m).sqrt();
+    let k_minus = 0.5 * (3.0 - sqrt_d0);
+    let k_plus = 0.5 * (3.0 + sqrt_d0);
+    let strictly_stable = b2 > 0.0 && b0 > 0.0 && disc > 0.0;
+    (b2, b0, disc, k_delta, k_minus, k_plus, strictly_stable)
+}
+
+/// Principal branch `W_0(x)` of the Lambert W function for `x > -1/e` via Halley iteration.
+#[must_use]
+fn lambert_w0(x: f64) -> f64 {
+    let mut w = if x > 1.0 {
+        let lx = x.ln();
+        lx - lx.ln()
+    } else if x > -0.3 {
+        x
+    } else {
+        -1.0 + (2.0 * (std::f64::consts::E * x + 1.0)).sqrt()
+    };
+    for _ in 0..32 {
+        let ew = w.exp();
+        let wew = w * ew;
+        let f = wew - x;
+        let denom = ew * (w + 1.0) - (w + 2.0) * f / (2.0 * w + 2.0);
+        let dw = f / denom;
+        w -= dw;
+        if dw.abs() <= 1.0e-15 * (1.0 + w.abs()) {
+            break;
+        }
+    }
+    w
+}
+
+/// Katsuragi-Durian (2007) / Guo (2018) exact Lambert-W stopping depth for linear hydrostatic
+/// overburden + quadratic drag `v dv/dz = -a0 - kappa_z z - k v^2` vs RK4 trajectory integration.
+#[must_use]
+pub fn guo_2018_lambert_w_vs_rk4(a0: f64, kappa_z: f64, k: f64, v_td: f64) -> (f64, f64, f64) {
+    let beta = (2.0 * k * a0) / kappa_z - 1.0;
+    let c = (2.0 * k * k * v_td * v_td) / kappa_z;
+    // Closed-form exact solution: z_max = (W_0((beta + c) * exp(beta)) - beta) / (2 k)
+    // For numerical stability when beta > 20, solve (beta + delta)*exp(delta) = beta + c directly.
+    let z_lambert = if beta < 20.0 {
+        (lambert_w0((beta + c) * beta.exp()) - beta) / (2.0 * k)
+    } else {
+        let mut delta = (1.0 + c / beta).ln();
+        for _ in 0..20 {
+            let ed = delta.exp();
+            let f = (beta + delta) * ed - (beta + c);
+            let df = (beta + delta + 1.0) * ed;
+            delta -= f / df;
+        }
+        delta / (2.0 * k)
+    };
+
+    // Independent RK4 integration of dq/dz = -2(a0 + kappa_z z) - 2 k q until q(z) = 0
+    let dz = z_lambert / 4000.0;
+    let rhs = |z: f64, q: f64| -> f64 { -2.0 * (a0 + kappa_z * z) - 2.0 * k * q };
+    let mut z = 0.0_f64;
+    let mut q = v_td * v_td;
+    let mut z_rk4 = z_lambert;
+    for _ in 0..4050 {
+        let k1 = rhs(z, q);
+        let k2 = rhs(z + 0.5 * dz, q + 0.5 * dz * k1);
+        let k3 = rhs(z + 0.5 * dz, q + 0.5 * dz * k2);
+        let k4 = rhs(z + dz, q + dz * k3);
+        let q_next = q + (dz / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
+        if q_next <= 0.0 {
+            // Refine crossing within the final subinterval via 1-step Hermite cubic / secant
+            let frac = q / (q - q_next);
+            z_rk4 = z + frac * dz;
+            break;
+        }
+        z += dz;
+        q = q_next;
+    }
+    (z_lambert, z_rk4, (z_lambert - z_rk4).abs())
+}
+
+/// Demonstrates Theorem 4.1(1) two-regime rounding behavior:
+/// (a) a dyadic exact-cancellation input yields 0.0 actual rounding error before the floor;
+/// (b) across 500 sub-half-ULP residuals `0 < |Delta| <= u/2` and grid integers `m in -5..=5`,
+///     every grid value incurs >= 100% relative error (0 exceptions).
+#[must_use]
+pub fn subtractive_quantization_floor_check() -> (f64, usize) {
+    // Dyadic example: G_inf = 1.0, Delta = 2^-20 -> G(s) = 1.0 + 2^-20 is exact in binary64
+    let g_inf = 1.0_f64;
+    let delta_dyadic = 2.0_f64.powi(-20);
+    let g_s = g_inf + delta_dyadic;
+    let dyadic_err = ((g_s - g_inf) - delta_dyadic).abs();
+
+    // Past half-ULP floor: u = 2^-52, test 500 residuals 0 < |Delta| <= u/2
+    let u = 2.0_f64.powi(-52);
+    let mut violations = 0_usize;
+    for i in 1..=500_usize {
+        let delta = 0.5 * u * ((i as f64) / 500.0);
+        for &sgn in &[-1.0_f64, 1.0_f64] {
+            let d = sgn * delta;
+            for m in -5_i32..=5_i32 {
+                let err = ((m as f64) * u - d).abs();
+                if err + 1.0e-30 < d.abs() {
+                    violations += 1;
+                }
+            }
+        }
+    }
+    (dyadic_err, violations)
+}
+
 // ============================================================================
 // Domain III Governing-Equation Evaluators (S13 - S18)
 // ============================================================================
@@ -838,16 +980,21 @@ pub fn verify_all_18_systems() -> Vec<SystemVerification> {
         passed: s07_res < 1.0e-11 && (z600_cm - 11.51).abs() < 0.05 && (z600_cm - z600_rk4_cm).abs() < 1.0e-9,
     });
 
-    // S08: Bennu degree-2 equatorial reinforcement (+0.02615) & 3D Laplace tracelessness
+    // S08: Bennu degree-2 equatorial reinforcement (Kaula-unnormalized +0.030846 & legacy +0.02615) & 3D Laplace
     let (bennu_eq, lap_err) = bennu_multipole_equatorial_and_laplace();
-    let s08_res = (bennu_eq - 0.02615).abs().max(lap_err);
+    let (j2_k, c22_k, cx_k, lap_k) = bennu_kaula_unnormalized_equatorial();
+    let s08_res = (bennu_eq - 0.02615)
+        .abs()
+        .max(lap_err)
+        .max(lap_k)
+        .max((cx_k - (0.5 * j2_k + 3.0 * c22_k)).abs());
     out.push(SystemVerification {
         id: "S08_bennu_equatorial_multipole",
         domain: 1,
         mechanism: 1,
         residual: s08_res,
         tolerance: 1.0e-11,
-        passed: s08_res < 1.0e-11 && bennu_eq > 0.026,
+        passed: s08_res < 1.0e-11 && bennu_eq > 0.026 && (cx_k - 0.030_846_3).abs() < 1.0e-6,
     });
 
     // S09: Extended-body Didymos shifted L2 equilibrium & 3D trace preservation
@@ -878,22 +1025,39 @@ pub fn verify_all_18_systems() -> Vec<SystemVerification> {
         passed: s10_res < 1.0e-6,
     });
 
-    // S11: Planar L4 Routh boundary & spring-stabilized 4 k_s^2 Coriolis cancellation
+    // S11: Planar L4 Routh boundary, exact 4 k_s^2 cancellation, and complete two-window stability
     let mu_routh = 0.5 * (1.0 - (23.0_f64 / 27.0_f64).sqrt());
-    let ks = 0.37_f64;
-    // Characteristic quadratic in lambda^2 at planar L4 with isotropic spring k_s:
-    // (s^2 + 2 k_s + U_xx)(s^2 + 2 k_s + U_yy) + 4 s^2 - U_xy^2 -> trace coeff = 4 - U_xx - U_yy - 4 k_s?
-    // With U_xx + U_yy = 3, linear coeff in s^2 is (4 - 3 + 4 k_s) = 1 + 4 k_s and constant has 4 k_s^2 cancellation in discriminant:
-    let disc_spring = (1.0 + 4.0 * ks).powi(2) - 4.0 * (27.0 / 4.0 * 0.01215 * (1.0 - 0.01215) + 3.0 * ks + 4.0 * ks * ks);
-    let disc_reduced = 1.0 + 8.0 * ks - 12.0 * ks - 27.0 * 0.01215 * (1.0 - 0.01215);
-    let s11_res = (disc_spring - disc_reduced).abs();
+    let mu_test = 0.05_f64;
+    let (b2_w1, b0_w1, disc_w1, k_delta, k_minus, k_plus, stab_w1) =
+        l4_two_window_stability(mu_test, 0.05);
+    let (b2_mid, b0_mid, disc_mid, _, _, _, stab_mid) = l4_two_window_stability(mu_test, 1.0);
+    let (b2_w2, b0_w2, disc_w2, _, _, _, stab_w2) = l4_two_window_stability(mu_test, 3.0);
+    let disc_reduced_w1 = 1.0 - 27.0 * mu_test * (1.0 - mu_test) + 16.0 * 0.05;
+    let s11_res = (disc_w1 - disc_reduced_w1).abs();
     out.push(SystemVerification {
         id: "S11_halo_manifold_routh_bound",
         domain: 1,
         mechanism: 4,
         residual: s11_res,
         tolerance: 1.0e-14,
-        passed: s11_res < 1.0e-14 && (mu_routh - 0.038_520_896_5).abs() < 1.0e-9,
+        passed: s11_res < 1.0e-14
+            && (mu_routh - 0.038_520_896_5).abs() < 1.0e-9
+            && k_delta > 0.017_656
+            && k_delta < k_minus
+            && k_minus < 1.5
+            && 1.5 < k_plus
+            && k_plus < 3.0
+            && stab_w1
+            && b2_w1 > 0.0
+            && b0_w1 > 0.0
+            && !stab_mid
+            && b2_mid > 0.0
+            && disc_mid > 0.0
+            && b0_mid < 0.0
+            && stab_w2
+            && b2_w2 > 0.0
+            && b0_w2 > 0.0
+            && disc_w2 > 0.0,
     });
 
     // S12: Bennu regolith stopping-depth monotonicity across [500, 600, 700, 1190] kg/m^3
@@ -1226,6 +1390,22 @@ pub fn run_adversarial_fault_traps() -> usize {
 
     // Trap 6: Unstratified / domain-stratified pooling misses mechanism homogeneity
     if meta.mech_explained_fraction > 0.99 && meta.domain_explained_fraction < 0.01 {
+        caught += 1;
+    }
+
+    // Trap 7: Treating Delta_{L4} > 0 alone as sufficient for L4 stability misses the intermediate
+    // saddle band [k_-(mu), k_+(mu)]: at mu = 0.05, k_s = 1.0, Delta = 15.7175 > 0 and b2 = 3 > 0,
+    // yet b0 = -1.679375 < 0 yields a real unstable eigenvalue lambda_+ = +0.694453.
+    let (b2_s, b0_s, disc_s, _, _, _, stab_s) = l4_two_window_stability(0.05, 1.0);
+    if b2_s > 0.0 && disc_s > 0.0 && b0_s < 0.0 && !stab_s {
+        caught += 1;
+    }
+
+    // Trap 8: Two-regime quantization floor (0 error on exact dyadic input before floor; 0
+    // exceptions to >= 100% error past half-ULP) & Guo (2018) Lambert-W overburden check vs RK4
+    let (dyadic_err, floor_violations) = subtractive_quantization_floor_check();
+    let (z_w, z_rk4, w_err) = guo_2018_lambert_w_vs_rk4(0.006_234_4, 0.05, 13.571_68, 0.10);
+    if dyadic_err == 0.0 && floor_violations == 0 && z_w > 0.0 && z_rk4 > 0.0 && w_err < 1.0e-8 {
         caught += 1;
     }
 
