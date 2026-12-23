@@ -14,9 +14,10 @@
 //! (`.lean` / `.rs` / `.py` / `.cpp` / `.hpp` / `.swift` / `.java` / `.mph` / `.tex` / `.typ`),
 //! ZFC E0-E7 font/plugin/egress sweeps (`B19`-`B20`, `B23`), coding-language jargon firewall (`B21`),
 //! intake prompt-injection defense (`B22`), `L4_Sealed` `.mph` author lock (`B24`),
-//! and Trojan-Source bidi/invisible Unicode rejection (24/24 traps B01-B24). Zero external crates.
+//! open-problem attribution & proof-scope/figure-mode guard (`B25`),
+//! and Trojan-Source bidi/invisible Unicode rejection (25/25 traps B01-B25). Zero external crates.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -637,6 +638,367 @@ fn contains_word_boundary(hay: &str, needle: &str) -> bool {
     false
 }
 
+const PR_SHARP_BOUND_PROOF_MARKERS: &[&str] = &[
+    "saturat",
+    "attained",
+    "witness",
+    "tightness",
+    "equality holds",
+    "extremal",
+];
+
+const PR_FOUR_LOOP_HANDWAVE_PHRASES: &[&str] = &[
+    "remaining three- and four-loop",
+    "higher-loop terms are small",
+    "four-loop coefficient is left unevaluated",
+    "four-loop contribution is negligible",
+    "higher-order loop terms are negligible",
+];
+
+const PR_FOUR_LOOP_EVAL_EVIDENCE: &[&str] = &[
+    "-1.142",
+    "-6/5",
+    "5561/5184",
+    "broadhurst",
+    "kataev",
+    "van ritbergen",
+    "\\beta_3^{\\mathrm{os}} = -",
+    "\\beta_3^{\\mathrm{os}} \\approx",
+    "\\beta_3^{\\mathrm{os}}\\approx",
+    "\\beta_3 = -",
+    "\\beta_3 \\in (",
+    "\\beta_3\\in(",
+];
+
+fn split_abstract_and_body_pr(active_tex: &str) -> (String, String) {
+    let Some(s) = active_tex.find("\\begin{abstract}") else {
+        return (String::new(), active_tex.to_string());
+    };
+    let abs_start = s + "\\begin{abstract}".len();
+    let rest = &active_tex[abs_start..];
+    let Some(e) = rest.find("\\end{abstract}") else {
+        return (rest.to_string(), active_tex[..s].to_string());
+    };
+    let abs = rest[..e].to_string();
+    let mut body = String::with_capacity(active_tex.len());
+    body.push_str(&active_tex[..s]);
+    body.push('\n');
+    body.push_str(&rest[e + "\\end{abstract}".len()..]);
+    (abs, body)
+}
+
+fn has_sharp_rounding_claim_in_abstract_pr(abs_lower: &str) -> bool {
+    let bytes = abs_lower.as_bytes();
+    let terms = [
+        "rounding",
+        "forward-error",
+        "forward error",
+        "error bound",
+        "ulp",
+        "ceiling",
+    ];
+    let mut start = 0usize;
+    while let Some(rel) = abs_lower[start..].find("sharp") {
+        let p = start + rel;
+        let end = p + 5;
+        let left_ok = p == 0 || !bytes[p - 1].is_ascii_alphanumeric();
+        let right_ok =
+            end == bytes.len() || (!bytes[end].is_ascii_alphanumeric() && bytes[end] != b'-');
+        if left_ok && right_ok {
+            for &term in &terms {
+                let mut tstart = 0usize;
+                while let Some(trel) = abs_lower[tstart..].find(term) {
+                    let q = tstart + trel;
+                    if p.abs_diff(q) <= 96 {
+                        return true;
+                    }
+                    tstart = q + term.len();
+                }
+            }
+        }
+        start = end;
+    }
+    false
+}
+
+fn extract_caption_text_pr(block: &str) -> Option<String> {
+    let pos = block.find("\\caption")?;
+    let bytes = block.as_bytes();
+    let mut i = pos + "\\caption".len();
+    while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+        i += 1;
+    }
+    if i < bytes.len() && bytes[i] == b'[' {
+        let mut bdepth = 0usize;
+        while i < bytes.len() {
+            if bytes[i] == b'[' {
+                bdepth += 1;
+            } else if bytes[i] == b']' {
+                bdepth -= 1;
+                if bdepth == 0 {
+                    i += 1;
+                    break;
+                }
+            }
+            i += 1;
+        }
+        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+            i += 1;
+        }
+    }
+    if i >= bytes.len() || bytes[i] != b'{' {
+        return None;
+    }
+    let start = i + 1;
+    let mut depth = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'\\'
+            && i + 1 < bytes.len()
+            && matches!(bytes[i + 1], b'{' | b'}' | b'\\')
+        {
+            i += 2;
+            continue;
+        }
+        if bytes[i] == b'{' {
+            depth += 1;
+        } else if bytes[i] == b'}' {
+            depth -= 1;
+            if depth == 0 {
+                return Some(block[start..i].to_string());
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+fn extract_figure_stems_pr(block: &str) -> Vec<String> {
+    let mut stems = Vec::new();
+    let mut cur = 0usize;
+    while let Some(rel) = block[cur..].find("figures/") {
+        let p = cur + rel + "figures/".len();
+        let rest = &block[p..];
+        let end = rest
+            .find(|c: char| matches!(c, '}' | ']' | ',' | ' ' | '\t' | '\n' | '\r'))
+            .unwrap_or(rest.len());
+        let raw = &rest[..end];
+        let stem = raw
+            .strip_suffix(".pdf")
+            .or_else(|| raw.strip_suffix(".tex"))
+            .unwrap_or(raw);
+        if !stem.is_empty() && !stems.iter().any(|s| s == stem) {
+            stems.push(stem.to_string());
+        }
+        cur = p + end;
+    }
+    stems
+}
+
+fn extract_caption_single_mode_m_pr(caption: &str) -> Vec<u32> {
+    let lower = caption.to_ascii_lowercase();
+    let bytes = lower.as_bytes();
+    let mut modes = Vec::new();
+    let mut i = 0usize;
+    while i + 4 < bytes.len() {
+        let at_word = (i == 0 || !bytes[i - 1].is_ascii_alphanumeric())
+            && bytes[i] == b'a'
+            && bytes[i + 1] == b't'
+            && bytes[i + 2].is_ascii_whitespace();
+        if !at_word {
+            i += 1;
+            continue;
+        }
+        let mut j = i + 3;
+        while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+            j += 1;
+        }
+        if j < bytes.len() && bytes[j] == b'$' {
+            j += 1;
+            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                j += 1;
+            }
+        }
+        if j < bytes.len() && bytes[j] == b'm' {
+            j += 1;
+            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            if j < bytes.len() && bytes[j] == b'=' {
+                j += 1;
+                while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                    j += 1;
+                }
+                let d0 = j;
+                while j < bytes.len() && bytes[j].is_ascii_digit() {
+                    j += 1;
+                }
+                if j > d0 && let Ok(val) = lower[d0..j].parse::<u32>() {
+                    let mut k = j;
+                    while k < bytes.len()
+                        && (bytes[k].is_ascii_whitespace() || bytes[k] == b'$')
+                    {
+                        k += 1;
+                    }
+                    let is_range_or_list = k < bytes.len()
+                        && (matches!(bytes[k], b',' | b'-' | b'\\' | b'/')
+                            || lower[k..].starts_with("..")
+                            || lower[k..].starts_with("to ")
+                            || lower[k..].starts_with("and ")
+                            || lower[k..].starts_with("through "));
+                    if !is_range_or_list && !modes.contains(&val) {
+                        modes.push(val);
+                    }
+                }
+            }
+        }
+        i += 1;
+    }
+    modes
+}
+
+fn extract_figure_plotted_modes_m_pr(fig_tex: &str) -> BTreeSet<u32> {
+    let active = strip_tex_comments(fig_tex);
+    let bytes = active.as_bytes();
+    let mut modes = BTreeSet::new();
+    let mut i = 0usize;
+    while i + 2 < bytes.len() {
+        let prev_ok = i == 0
+            || (!bytes[i - 1].is_ascii_alphanumeric()
+                && bytes[i - 1] != b'\\'
+                && bytes[i - 1] != b'_');
+        if prev_ok && bytes[i] == b'm' {
+            let mut j = i + 1;
+            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            if j < bytes.len() && bytes[j] == b'=' {
+                j += 1;
+                while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                    j += 1;
+                }
+                let d0 = j;
+                while j < bytes.len() && bytes[j].is_ascii_digit() {
+                    j += 1;
+                }
+                let end_ok =
+                    j == bytes.len() || (!bytes[j].is_ascii_alphabetic() && bytes[j] != b'.');
+                if j > d0 && end_ok && let Ok(val) = active[d0..j].parse::<u32>() {
+                    modes.insert(val);
+                }
+            }
+        }
+        i += 1;
+    }
+    modes
+}
+
+fn check_open_problem_overclaim_and_proof_scope_pr(rel: &str, active: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    let active_lower = active.to_ascii_lowercase();
+
+    for raw in active.lines() {
+        if raw.contains("\\section")
+            || raw.contains("\\subsection")
+            || raw.contains("\\subsubsection")
+            || raw.contains("\\caption")
+        {
+            let ll = raw.to_ascii_lowercase();
+            if ll.contains("resolutions of open problems")
+                || ll.contains("resolution of open problems")
+            {
+                errs.push(format!(
+                    "{rel}: bare `Resolution(s) of Open Problems` heading/caption rejected; frame with explicit literature attribution (B25)."
+                ));
+            }
+        }
+    }
+
+    let (abs_text, body_text) = split_abstract_and_body_pr(active);
+    let abs_lower = abs_text.to_ascii_lowercase();
+    let body_lower = body_text.to_ascii_lowercase();
+    if has_sharp_rounding_claim_in_abstract_pr(&abs_lower)
+        && !PR_SHARP_BOUND_PROOF_MARKERS
+            .iter()
+            .any(|m| body_lower.contains(m))
+    {
+        errs.push(format!(
+            "{rel}: abstract advertises a `sharp` rounding/error bound without body saturation/tightness/witness proof (B25)."
+        ));
+    }
+
+    let claims_four_loop_beta_pos = (active_lower.contains("four-loop")
+        || active_lower.contains("4-loop"))
+        && (active_lower.contains("\\beta") || active_lower.contains("beta"))
+        && (active_lower.contains("positive")
+            || active_lower.contains("positivity")
+            || active_lower.contains("> 0"));
+    if claims_four_loop_beta_pos {
+        for &phrase in PR_FOUR_LOOP_HANDWAVE_PHRASES {
+            if active_lower.contains(phrase) {
+                errs.push(format!(
+                    "{rel}: four-loop beta positivity claim relies on unevaluated phrase `{phrase}` (B25)."
+                ));
+            }
+        }
+        if (active_lower.contains("\\beta_3") || active_lower.contains("\\beta_{3}"))
+            && !PR_FOUR_LOOP_EVAL_EVIDENCE
+                .iter()
+                .any(|ev| active_lower.contains(ev))
+        {
+            errs.push(format!(
+                "{rel}: four-loop beta positivity claim cites `\\beta_3` without an explicit numerical/rational value or enclosure (B25)."
+            ));
+        }
+    }
+
+    errs
+}
+
+fn check_figure_caption_param_drift_pr(
+    rel: &str,
+    active: &str,
+    figure_sources: &[(String, String)],
+) -> Vec<String> {
+    let mut errs = Vec::new();
+    if figure_sources.is_empty() {
+        return errs;
+    }
+    let mut cursor = 0usize;
+    while let Some(rel_s) = active[cursor..].find("\\begin{figure}") {
+        let start = cursor + rel_s;
+        let Some(rel_e) = active[start..].find("\\end{figure}") else {
+            break;
+        };
+        let end = start + rel_e + "\\end{figure}".len();
+        let block = &active[start..end];
+        if let Some(cap) = extract_caption_text_pr(block) {
+            let claimed_modes = extract_caption_single_mode_m_pr(&cap);
+            if !claimed_modes.is_empty() {
+                let stems = extract_figure_stems_pr(block);
+                for stem in &stems {
+                    if let Some((_, fig_src)) = figure_sources.iter().find(|(s, _)| s == stem) {
+                        let plotted = extract_figure_plotted_modes_m_pr(fig_src);
+                        if !plotted.is_empty() {
+                            for &m_claim in &claimed_modes {
+                                if !plotted.contains(&m_claim) {
+                                    let plotted_s: Vec<String> =
+                                        plotted.iter().map(|v| format!("m={v}")).collect();
+                                    errs.push(format!(
+                                        "{rel}: figure caption asserts `m = {m_claim}` for `figures/{stem}.tex`, which plots [{}] without `m = {m_claim}` (B25).",
+                                        plotted_s.join(", ")
+                                    ));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        cursor = end;
+    }
+    errs
+}
+
 #[inline]
 const fn is_pdf_delim(b: u8) -> bool {
     matches!(
@@ -1189,6 +1551,13 @@ fn validate_file_content(
                         }
                     }
                 }
+                if !rel.contains("/figures/")
+                    && (active.contains("{natbib}") || active.contains("{apalike}"))
+                {
+                    errors.extend(check_open_problem_overclaim_and_proof_scope_pr(
+                        rel, &active,
+                    ));
+                }
             }
             if rel.ends_with(".tex")
                 && active.contains("\\documentclass")
@@ -1354,6 +1723,66 @@ fn audit_diff(
                     status.starts_with('A'),
                     false,
                 ));
+                if !is_exempt_from_header_guard(rel)
+                    && rel.ends_with(".tex")
+                    && let Ok(text) = std::str::from_utf8(&bytes)
+                {
+                    let active = strip_tex_comments(text);
+                    if !rel.contains("/figures/")
+                        && (active.contains("{natbib}") || active.contains("{apalike}"))
+                        && let Some(parent) = path.parent()
+                    {
+                        let fig_dir = parent.join("figures");
+                        let mut fig_sources = Vec::new();
+                        if let Ok(rd) = fs::read_dir(&fig_dir) {
+                            for ent in rd.flatten() {
+                                let fp = ent.path();
+                                if fp.is_file()
+                                    && fp.extension().and_then(|s| s.to_str()) == Some("tex")
+                                    && let Some(stem) = fp.file_stem().and_then(|s| s.to_str())
+                                    && let Ok(fsrc) = fs::read_to_string(&fp)
+                                {
+                                    fig_sources.push((stem.to_string(), fsrc));
+                                }
+                            }
+                        }
+                        errors.extend(check_figure_caption_param_drift_pr(
+                            rel,
+                            &active,
+                            &fig_sources,
+                        ));
+                    } else if rel.contains("/figures/")
+                        && let Some(stem) = path.file_stem().and_then(|s| s.to_str())
+                        && let Some(paper_dir) = path.parent().and_then(|p| p.parent())
+                    {
+                        let fig_sources = vec![(stem.to_string(), text.to_string())];
+                        if let Ok(rd) = fs::read_dir(paper_dir) {
+                            for ent in rd.flatten() {
+                                let mp = ent.path();
+                                if mp.is_file()
+                                    && mp.extension().and_then(|s| s.to_str()) == Some("tex")
+                                    && let Ok(msrc) = fs::read_to_string(&mp)
+                                {
+                                    let mactive = strip_tex_comments(&msrc);
+                                    if mactive.contains("{natbib}")
+                                        || mactive.contains("{apalike}")
+                                    {
+                                        let mrel = mp
+                                            .strip_prefix(repo_root)
+                                            .unwrap_or(&mp)
+                                            .to_string_lossy()
+                                            .replace('\\', "/");
+                                        errors.extend(check_figure_caption_param_drift_pr(
+                                            &mrel,
+                                            &mactive,
+                                            &fig_sources,
+                                        ));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -2225,6 +2654,90 @@ fn run_self_test_core(repo_root: &Path) -> Result<(String, usize, u64), String> 
                 err_bad.iter().any(|e| e.contains("(B24)")) && ok_good.is_empty()
             },
         ),
+        (
+            "B25_OPEN_PROBLEM_OVERCLAIM_AND_PROOF_SCOPE",
+            {
+                let base_hdr = concat!(
+                    "% Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                    "\\documentclass{amsart}\n",
+                    "\\usepackage[authoryear]{natbib}\n",
+                    "\\author{Ashton Wilson}\n",
+                    "\\address{Ergentics, LLC}\n",
+                    "\\begin{document}\n",
+                    "\\noindent\\copyright~2026 Ergentics, LLC. All rights reserved.\n",
+                );
+                let bad_heading = format!(
+                    "{base_hdr}\\section{{Resolutions of Open Problems}}\n\\end{{document}}\n"
+                );
+                let bad_sharp = format!(
+                    "{base_hdr}\\begin{{abstract}}\nWe prove a sharp rounding bound of 2 ULP.\n\\end{{abstract}}\n\\section{{Proof}}\nUpper bound is 2 ULP.\n\\end{{document}}\n"
+                );
+                let bad_4loop = format!(
+                    "{base_hdr}\\section{{QED}}\nThe four-loop QED $\\beta(\\alpha) > 0$ because remaining three- and four-loop terms are small.\n\\end{{document}}\n"
+                );
+                let bad_4loop_sym = format!(
+                    "{base_hdr}\\section{{QED}}\nWe prove four-loop $\\beta(\\alpha) > 0$ with symbolic $\\beta_3$.\n\\end{{document}}\n"
+                );
+                let good_doc = format!(
+                    "{base_hdr}\\begin{{abstract}}\nWe prove a tight rounding ceiling (1.1508 ULP, witnessed at 1.1044 ULP) and positivity of four-loop on-shell QED $\\beta(\\alpha)$ with $\\beta_3^{{\\mathrm{{OS}}}} = -1.142313$.\n\\end{{abstract}}\n\\section{{Contextualized Open-Problem Status and Specific Contributions}}\nThe bound saturates as $s \\to 1^+$ with an extremal binary64 witness; by Broadhurst--Kataev--Tarasov, $\\beta_3^{{\\mathrm{{OS}}}} = -1.14231266 \\in (-6/5, -1)$.\n\\end{{document}}\n"
+                );
+                let fig_m2 = vec![(
+                    "fig_beltrami_spectrum".to_string(),
+                    "\\begin{tikzpicture}\n\\node at (0,0) {$m = 2$};\n\\end{tikzpicture}\n"
+                        .to_string(),
+                )];
+                let bad_fig_cap = "\\begin{figure}\\includegraphics{figures/fig_beltrami_spectrum.pdf}\\caption{Beltrami spectrum at $m = 1$.}\\end{figure}\n";
+                let good_fig_cap = "\\begin{figure}\\includegraphics{figures/fig_beltrami_spectrum.pdf}\\caption{Beltrami spectrum at $m = 2$.}\\end{figure}\n";
+
+                let e_head = validate_file_content(
+                    "papers/demo/paper/demo.tex",
+                    bad_heading.as_bytes(),
+                    true,
+                    false,
+                );
+                let e_sharp = validate_file_content(
+                    "papers/demo/paper/demo.tex",
+                    bad_sharp.as_bytes(),
+                    true,
+                    false,
+                );
+                let e_4hw = validate_file_content(
+                    "papers/demo/paper/demo.tex",
+                    bad_4loop.as_bytes(),
+                    true,
+                    false,
+                );
+                let e_4sym = validate_file_content(
+                    "papers/demo/paper/demo.tex",
+                    bad_4loop_sym.as_bytes(),
+                    true,
+                    false,
+                );
+                let ok_tex = validate_file_content(
+                    "papers/demo/paper/demo.tex",
+                    good_doc.as_bytes(),
+                    true,
+                    false,
+                );
+                let e_fig = check_figure_caption_param_drift_pr(
+                    "papers/demo/paper/demo.tex",
+                    bad_fig_cap,
+                    &fig_m2,
+                );
+                let ok_fig = check_figure_caption_param_drift_pr(
+                    "papers/demo/paper/demo.tex",
+                    good_fig_cap,
+                    &fig_m2,
+                );
+                e_head.iter().any(|e| e.contains("(B25)"))
+                    && e_sharp.iter().any(|e| e.contains("(B25)"))
+                    && e_4hw.iter().any(|e| e.contains("(B25)"))
+                    && e_4sym.iter().any(|e| e.contains("(B25)"))
+                    && e_fig.iter().any(|e| e.contains("(B25)"))
+                    && ok_tex.is_empty()
+                    && ok_fig.is_empty()
+            },
+        ),
     ];
 
     let failed: Vec<&str> = traps
@@ -2266,7 +2779,7 @@ fn run_self_test_core(repo_root: &Path) -> Result<(String, usize, u64), String> 
         acc ^= state;
     }
     let msg = format!(
-        "[PASS] Morpheus PR Gatekeeper (Rust Ed. 2024) self-test: {}/{} adversarial traps (B01-B24) + CONTRIBUTING.md & PR template OK (xor=0x{acc:016x})",
+        "[PASS] Morpheus PR Gatekeeper (Rust Ed. 2024) self-test: {}/{} adversarial traps (B01-B25) + CONTRIBUTING.md & PR template OK (xor=0x{acc:016x})",
         traps.len(),
         traps.len()
     );
