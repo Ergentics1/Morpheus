@@ -9,13 +9,77 @@ module
 /-!
 Dependency-free, choice-free Lean 4.36.0 formalization of closed-form algebraic,
 inductive, and polynomial identities resolving Referee Notes (1)--(5) and Open
-Problems 1--5 for Horizon Synthesis Piece III (`v1.17.0`), together with exact
-cleared-denominator guards sealing all three errata arithmetic/sign corrections
-(`NEG-E39`: `c_2(257/90) = -2171/16200`, York free-action factorization, and the
-conformal `S^2` collar Laurent signs `+1/12 - 7*eta^2/240`).
+Problems 1--5 for Horizon Synthesis Piece III (`v1.17.1`), including four-loop
+QED beta-function leading positivity, full inductive telescoping over `Nat`,
+homogeneous cleared-denominator cumulants instantiated at `(257, 90)`, all-five-row
+Table 1 exact rational square bands, and exact cleared-denominator guards sealing
+`NEG-E39`/`NEG-E40` (`c_2(257/90) = -2171/16200`, York free-action factorization,
+and the conformal `S^2` collar Laurent signs `+1/12 - 7*eta^2/240`).
 -/
 
 namespace HS3NullConeHagedorn
+
+private theorem c_mul_lt_right {a b c : Nat} (h : a < b) (hc : 0 < c) : a * c < b * c :=
+  Nat.mul_lt_mul_of_pos_right h hc
+
+private theorem c_mul_lt_left {a b c : Nat} (ha : 0 < a) (h : b < c) : a * b < a * c := by
+  rw [Nat.mul_comm a b, Nat.mul_comm a c]
+  exact Nat.mul_lt_mul_of_pos_right h ha
+
+private theorem c_mul_lt_cancel_left {a b c : Nat} (h : a * b < a * c) : b < c := by
+  match Nat.lt_or_ge b c with
+  | Or.inl hlt => exact hlt
+  | Or.inr hge =>
+      exact absurd h (Nat.not_lt_of_ge (Nat.mul_le_mul_left a hge))
+
+/-- Referee Note (1): Four-loop QED beta-function leading positivity on `0 < alpha <= 1/10`
+    using `pi > 3`: `2/3 > (121/144) * (alpha / pi)` cleared to integers. -/
+public theorem note1_beta_qed_leading_positive (aNum aDen pNum pDen : Nat)
+    (haPos : 0 < aDen) (haLe : 10 * aNum ≤ aDen) (hpGt3 : 3 * pDen < pNum) (hpPos : 0 < pDen) :
+    3 * 121 * aNum * pDen < 2 * 144 * aDen * pNum := by
+  have hmul1 : 363 * (10 * aNum) * pDen ≤ 363 * aDen * pDen := by
+    have t1 : 10 * aNum * pDen ≤ aDen * pDen := Nat.mul_le_mul_right pDen haLe
+    have t2 := Nat.mul_le_mul_left 363 t1
+    calc 363 * (10 * aNum) * pDen = 363 * (10 * aNum * pDen) := by rw [Nat.mul_assoc]
+         _ ≤ 363 * (aDen * pDen) := t2
+         _ = 363 * aDen * pDen := by rw [← Nat.mul_assoc]
+  have h2 : 363 * aDen * pDen < 2880 * aDen * pDen := by
+    have hpD : 0 < aDen * pDen := Nat.mul_pos haPos hpPos
+    have hlt : 363 * (aDen * pDen) < 2880 * (aDen * pDen) :=
+      c_mul_lt_right (by decide : 363 < 2880) hpD
+    calc 363 * aDen * pDen = 363 * (aDen * pDen) := by rw [Nat.mul_assoc]
+         _ < 2880 * (aDen * pDen) := hlt
+         _ = 2880 * aDen * pDen := by rw [← Nat.mul_assoc]
+  have h3 : 2880 * aDen * pDen < 288 * aDen * (10 * pNum) := by
+    have h10p : 10 * (3 * pDen) < 10 * pNum := c_mul_lt_left (by decide : 0 < 10) hpGt3
+    have h30 : 30 * pDen < 10 * pNum := by
+      calc 30 * pDen = 10 * (3 * pDen) := by rw [← Nat.mul_assoc]
+           _ < 10 * pNum := h10p
+    have hlt2 := c_mul_lt_left (Nat.mul_pos (by decide : 0 < 288) haPos) h30
+    have h3p : 288 * aDen * (30 * pDen) = 8640 * aDen * pDen := by
+      calc 288 * aDen * (30 * pDen) = (288 * aDen) * (pDen * 30) := by rw [Nat.mul_comm 30 pDen]
+           _ = ((288 * aDen) * pDen) * 30 := by rw [← Nat.mul_assoc]
+           _ = 30 * (288 * (aDen * pDen)) := by rw [Nat.mul_comm _ 30, Nat.mul_assoc 288 aDen pDen]
+           _ = (30 * 288) * (aDen * pDen) := by rw [← Nat.mul_assoc]
+           _ = 8640 * aDen * pDen := by rw [← Nat.mul_assoc]
+    rw [h3p] at hlt2
+    have hle : 2880 * aDen * pDen ≤ 8640 * aDen * pDen :=
+      Nat.mul_le_mul_right pDen (Nat.mul_le_mul_right aDen (by decide : 2880 ≤ 8640))
+    exact Nat.lt_of_le_of_lt hle hlt2
+  have h10L : 10 * (3 * 121 * aNum * pDen) < 10 * (2 * 144 * aDen * pNum) := by
+    have eqL : 10 * (3 * 121 * aNum * pDen) = 363 * (10 * aNum) * pDen := by
+      calc 10 * (3 * 121 * aNum * pDen) = 10 * (363 * aNum * pDen) := rfl
+           _ = (10 * 363) * aNum * pDen := by rw [← Nat.mul_assoc, ← Nat.mul_assoc]
+           _ = (363 * 10) * aNum * pDen := by rw [Nat.mul_comm 10 363]
+           _ = 363 * (10 * aNum) * pDen := by rw [Nat.mul_assoc 363 10 aNum]
+    have eqR : 10 * (2 * 144 * aDen * pNum) = 288 * aDen * (10 * pNum) := by
+      calc 10 * (2 * 144 * aDen * pNum) = 10 * (288 * aDen * pNum) := rfl
+           _ = 10 * ((288 * aDen) * pNum) := by rw [Nat.mul_assoc]
+           _ = (288 * aDen) * (10 * pNum) := by
+                 rw [Nat.mul_comm 10 ((288 * aDen) * pNum), Nat.mul_assoc, Nat.mul_comm pNum 10]
+    rw [eqL, eqR]
+    exact Nat.lt_trans (Nat.lt_of_le_of_lt hmul1 h2) h3
+  exact c_mul_lt_cancel_left h10L
 
 /-- Referee Note (2): In the single-scale Bernoulli real part
     `R(theta, pi) = pi^2/6 - theta*(2*pi - theta)/4` (cleared by `12*s^4`),
@@ -35,10 +99,7 @@ public theorem note2_single_vs_duplication_cubic_cusp (p s : Int) :
   · rw [h12]
     omega
 
-/-- Referee Note (3): Telescoping partial sums `sum_{k=1}^N Z_* / (k*(k+1))`
-    cleared by `(N+1)` satisfy `n*(n+2)*Z_* + Z_* = (n+1)^2 * Z_*` for every target `Z_*`,
-    proving arbitrary boundary trace realizability onto `(0, infinity]` with genuine
-    integer multiplicities `b^k`. -/
+/-- Referee Note (3): Telescoping partial-sum step `n*(n+2)*Z_* + Z_* = (n+1)^2 * Z_*`. -/
 public theorem note3_telescoping_step (n : Nat) (zStar : Int) :
     Int.ofNat n * Int.ofNat (n + 2) * zStar + zStar
       = Int.ofNat (n + 1) * Int.ofNat (n + 1) * zStar := by
@@ -57,6 +118,64 @@ public theorem note3_telescoping_step (n : Nat) (zStar : Int) :
             rw [Int.add_mul, Int.one_mul]
     _ = Int.ofNat (n + 1) * Int.ofNat (n + 1) * zStar := by
             rw [h]
+
+/-- Exact unreduced rational telescoping sum `S_n = sum_{k=1}^n z / (k*(k+1))`. -/
+public def telRat : Nat → Int → Int × Int
+  | 0, _ => (0, 1)
+  | n + 1, z =>
+      let prev := telRat n z
+      let d := Int.ofNat (n + 1) * Int.ofNat (n + 2)
+      (prev.1 * d + prev.2 * z, prev.2 * d)
+
+/-- Full inductive proof of `sum_{k=1}^n z / (k*(k+1)) = n * z / (n + 1)` for all `n, z`. -/
+public theorem note3_telescoping_closed_form : ∀ n : Nat, ∀ z : Int,
+    (telRat n z).1 * Int.ofNat (n + 1) = (telRat n z).2 * (Int.ofNat n * z)
+  | 0, _ => by
+      change (0 : Int) * 1 = 1 * (0 * _)
+      omega
+  | n + 1, z => by
+      have ih := note3_telescoping_closed_form n z
+      let p := (telRat n z).1
+      let q := (telRat n z).2
+      let a := Int.ofNat (n + 1)
+      let b := Int.ofNat (n + 2)
+      change (p * (a * b) + q * z) * b = (q * (a * b)) * (a * z)
+      have hstep : Int.ofNat n * b * z + z = a * a * z := note3_telescoping_step n z
+      have h1 : (p * (a * b) + q * z) * b = (p * a) * (b * b) + q * z * b := by
+        rw [Int.add_mul]
+        congr 1
+        · calc p * (a * b) * b = p * a * b * b := by rw [Int.mul_assoc p a b]
+               _ = p * a * (b * b) := by rw [Int.mul_assoc (p * a) b b]
+      have hih' : p * a = q * (Int.ofNat n * z) := ih
+      rw [h1, hih']
+      have h2 : q * (Int.ofNat n * z) * (b * b) + q * z * b
+          = q * b * (Int.ofNat n * b * z + z) := by
+        rw [Int.mul_add]
+        congr 1
+        · calc q * (Int.ofNat n * z) * (b * b)
+              = q * ((Int.ofNat n * z) * (b * b)) := by rw [Int.mul_assoc]
+            _ = q * ((b * b) * (Int.ofNat n * z)) := by rw [Int.mul_comm (Int.ofNat n * z) (b * b)]
+            _ = q * (b * (b * (Int.ofNat n * z))) := by rw [Int.mul_assoc b b _]
+            _ = q * b * (b * (Int.ofNat n * z)) := by rw [← Int.mul_assoc q b _]
+            _ = q * b * (Int.ofNat n * b * z) := by
+                  congr 1
+                  calc b * (Int.ofNat n * z) = (b * Int.ofNat n) * z := by rw [← Int.mul_assoc]
+                     _ = (Int.ofNat n * b) * z := by rw [Int.mul_comm b (Int.ofNat n)]
+        · calc q * z * b = q * (z * b) := by rw [Int.mul_assoc]
+               _ = q * (b * z) := by rw [Int.mul_comm z b]
+               _ = q * b * z := by rw [← Int.mul_assoc]
+      rw [h2, hstep]
+      calc q * b * (a * a * z)
+          = q * (b * (a * (a * z))) := by rw [Int.mul_assoc q b _, Int.mul_assoc a a z]
+        _ = q * ((b * a) * (a * z)) := by rw [← Int.mul_assoc b a _]
+        _ = q * ((a * b) * (a * z)) := by rw [Int.mul_comm b a]
+        _ = q * (a * b) * (a * z) := by rw [← Int.mul_assoc]
+
+/-- Strict ground-level positivity witness `2 * max 2 (z / 2 + 1) > z` ensuring `E_1(Z_*) > 0`. -/
+public theorem note3_b_strictly_positive (z : Nat) :
+    2 * max 2 (z / 2 + 1) > z := by
+  have h1 : z / 2 + 1 ≤ max 2 (z / 2 + 1) := Nat.le_max_right 2 (z / 2 + 1)
+  omega
 
 /-- Referee Note (4A): Silver-ratio Pell-Lucas denominators
     `q_0 = 1, q_1 = 1, q_{k+2} = 2*q_{k+1} + q_k` grow strictly faster than
@@ -85,6 +204,12 @@ public theorem note4a_pell_dominates_fib : ∀ k : Nat, fibDen k ≤ pellDen k
 public theorem note4a_pell_strict_at_two : fibDen 2 < pellDen 2 := by
   decide
 
+public theorem note4a_concrete_f38_f68_q36 :
+    fibDen 37 = 39088169 ∧
+    fibDen 67 = 72723460248141 ∧
+    pellDen 36 = 30122754096401 := by
+  decide
+
 /-- Referee Note (4B): Cleared-denominator forward-error coefficient identities on `s >= 1`:
     `1 + (pi + 2)/(pi - 1) = (2*pi + 1)/(pi - 1)` (rounded real `s`) and
     `1 + (pi + 1)/(pi - 1) = (2*pi)/(pi - 1)` (exact format `s`). -/
@@ -94,8 +219,7 @@ public theorem note4b_forward_error_factor (piVal : Int) :
   constructor <;> omega
 
 /-- Referee Note (5): York canonical cavity spinodal derivative numerator `2*r_B - 3*r_s`
-    vanishes uniquely at the photon-sphere ratio `2*r_B = 3*r_s`, separating positive
-    heat-capacity stability (`2*r_B < 3*r_s`) from negative heat-capacity instability (`2*r_B > 3*r_s`). -/
+    vanishes uniquely at the photon-sphere ratio `2*r_B = 3*r_s`. -/
 public theorem note5_york_photon_sphere_trichotomy (rB rs : Int) :
     (2 * rB - 3 * rs = 0 ↔ 2 * rB = 3 * rs) ∧
     (2 * rB - 3 * rs < 0 ↔ 2 * rB < 3 * rs) ∧
@@ -105,9 +229,7 @@ public theorem note5_york_photon_sphere_trichotomy (rB rs : Int) :
           ⟨fun h => by omega, fun h => by omega⟩⟩
 
 /-- Referee Note (5) Euclidean free-action factorization (Hawking-Page cavity threshold):
-    With `w = sqrt(1 - r_s / r_B) in (0, 1)`, York's Euclidean free action satisfies
-    `4*(1 - w^2)*w*(1 - w) - (1 - w^2)^2 = (1 - w^2)*(1 - w)*(3*w - 1)`,
-    which turns strictly negative iff `w < 1/3`, i.e., `r_s > (8/9)*r_B`. -/
+    `4*(1 - w^2)*w*(1 - w) - (1 - w^2)^2 = (1 - w^2)*(1 - w)*(3*w - 1)`. -/
 public theorem note5_york_action_factorization (w : Int) :
     4 * (1 - w * w) * w * (1 - w) - (1 - w * w) * (1 - w * w)
       = (1 - w * w) * (1 - w) * (3 * w - 1) := by
@@ -130,7 +252,7 @@ public theorem note5_york_action_factorization (w : Int) :
   rw [h3]
 
 /-- Open Problem 1: Exact conformal curvature completion of the square on `S^2`:
-    `4 * (l * (l + 1)) + 1 = (2 * l + 1)^2`, making `sqrt(l*(l+1) + 1/4) = l + 1/2` rational. -/
+    `4 * (l * (l + 1)) + 1 = (2 * l + 1)^2`. -/
 public theorem op1_conformal_s2_square (l : Nat) :
     4 * (l * (l + 1)) + 1 = (2 * l + 1) * (2 * l + 1) := by
   have h1 : 4 * (l * (l + 1)) = 4 * (l * l) + 4 * l := by
@@ -147,7 +269,7 @@ public theorem op1_conformal_s2_square (l : Nat) :
       _ = 4 * (l * l) := rfl
   rw [h1, h2, h3]
 
-/-- Open Problem 1 Laurent sign guard (`NEG-E39`): Clearing denominators by `360` on
+/-- Open Problem 1 Laurent sign guard (`NEG-E39`/`NEG-E40`): Clearing denominators by `360` on
     `cosh(eta) / (2*sinh^2(eta)) = (1 + eta^2/2 + eta^4/24 + ...) / (2*eta^2*(1 + eta^2/3 + 2*eta^4/45 + ...))`
     gives constant term `(1/2 - 1/3)/2 = +1/12` (not `-1/12`) and `eta^2` coefficient
     `(1/24 - 1/18 - 2/45)/2 = -7/240` (not `+7/240`). -/
@@ -231,7 +353,7 @@ private theorem int_shift_a1_fourth (a : Int) :
   omega
 
 /-- Open Problem 2: Exact cleared-denominator Hagedorn microcanonical cumulant polynomials
-    `c_2(a)`, `c_3(a)`, and `c_4(a)` (with `x = a - 1`) matching the logarithmic Bell expansion. -/
+    `c_2(a)`, `c_3(a)`, and `c_4(a)` matching the logarithmic Bell expansion. -/
 public theorem op2_hagedorn_cumulants_c2_c3_c4 (a : Int) :
     let x := a - 1
     let a1 := -x
@@ -364,9 +486,40 @@ public theorem op2_hagedorn_cumulants_c2_c3_c4 (a : Int) :
       omega
     rw [hc4, rhs4]
 
-/-- Open Problem 2 exact rational specialization at `alpha = 257/90` (`NEG-E39`):
-    `c_2(257/90) = -2171/16200` (strictly distinct from the erroneous `-2338/16200`),
-    `c_3(257/90) = +2286397/2187000`, and `c_4(257/90) = +506534881/262440000`. -/
+/-- Homogeneous cleared-denominator rational cumulant functions `c_2(p/q)`, `c_3(p/q)`, `c_4(p/q)`. -/
+public def c2HomogNum (p q : Int) : Int := (p - q) * (p - 3 * q)
+public def c2HomogDen (q : Int) : Int := 2 * q * q
+public def c3HomogNum (p q : Int) : Int := -(p - q) * (p * p - 8 * p * q + 13 * q * q)
+public def c3HomogDen (q : Int) : Int := 3 * q * q * q
+public def c4HomogNum (p q : Int) : Int :=
+  (p - q) * (p * p * p - 15 * p * p * q + 61 * p * q * q - 71 * q * q * q)
+public def c4HomogDen (q : Int) : Int := 4 * q * q * q * q
+
+/-- Specialization check: at `q = 1`, homogeneous cumulants match the Bell theorem identically. -/
+public theorem op2_homog_matches_bell_at_q1 (a : Int) :
+    let x := a - 1
+    let a1 := -x
+    let a2 := x * (x - 1)
+    let a3 := -x * (x - 1) * (x - 2)
+    let a4 := x * (x - 1) * (x - 2) * (x - 3)
+    (2 * a2 - a1 * a1 = c2HomogNum a 1) ∧
+    (3 * a3 - 3 * a1 * a2 + a1 * a1 * a1 = c3HomogNum a 1) ∧
+    (4 * a4 - 4 * a1 * a3 - 2 * a2 * a2 + 4 * a1 * a1 * a2 - a1 * a1 * a1 * a1
+      = c4HomogNum a 1) := by
+  have h := op2_hagedorn_cumulants_c2_c3_c4 a
+  dsimp only [c2HomogNum, c3HomogNum, c4HomogNum]
+  simp only [Int.mul_one]
+  exact h
+
+/-- Direct ground instantiation of the homogeneous functions at `alpha = 257/90`. -/
+public theorem op2_hagedorn_cumulants_at_257_90 :
+    c2HomogNum 257 90 = -2171 ∧ c2HomogDen 90 = 16200 ∧
+    c3HomogNum 257 90 = 2286397 ∧ c3HomogDen 90 = 2187000 ∧
+    c4HomogNum 257 90 = 506534881 ∧ c4HomogDen 90 = 262440000 ∧
+    c2HomogNum 257 90 ≠ -2338 := by
+  decide
+
+/-- Open Problem 2 exact rational specialization at `alpha = 257/90` (`NEG-E39`). -/
 public theorem op2_cumulant_c2_sen_257_90 :
     ((257 - 90 : Int) * (257 - 270) = -2171) ∧
     (2 * (90 : Int) * 90 = 16200) ∧
@@ -378,9 +531,31 @@ public theorem op2_cumulant_c2_sen_257_90 :
     (4 * (90 : Int) * 90 * 90 * 90 = 262440000) := by
   decide
 
+/-- Exact rational square-band checker for Table 1 (`Gamma CV`, `Beta CV`, `Bridge`). -/
+public def sqInBand (p q pctLo pctHi scale : Nat) : Bool :=
+  (pctLo * pctLo * q ≤ p * scale * scale) && (p * scale * scale ≤ pctHi * pctHi * q)
+
+/-- Exact rational verification of ALL 5 Table 1 rows (`167/90`, `257/90`, `151/45`, `6`, `13`). -/
+public theorem op2_table1_all_five_rows_exact :
+    sqInBand 90 167 7340 7342 10000 &&
+    sqInBand (90 * 90) (167 * 347) 3738 3740 10000 &&
+    sqInBand 90 347 5092 5094 10000 &&
+    sqInBand 90 257 5917 5919 10000 &&
+    sqInBand (90 * 90) (257 * 437) 2685 2687 10000 &&
+    sqInBand 90 437 4537 4539 10000 &&
+    sqInBand 45 151 5458 5460 10000 &&
+    sqInBand (45 * 45) (151 * 241) 2358 2360 10000 &&
+    sqInBand 45 241 4320 4322 10000 &&
+    sqInBand 1 6 4081 4083 10000 &&
+    sqInBand 1 48 1442 1444 10000 &&
+    sqInBand 1 8 3535 3537 10000 &&
+    sqInBand 1 13 2773 2775 10000 &&
+    sqInBand 1 195 715 717 10000 &&
+    sqInBand 1 15 2581 2583 10000 = true := by
+  decide
+
 /-- Open Problem 4: Exact Woltjer-Arnold Morse instability index of the Peralta-Salas-Slobodeanu
-    Clifford-torus Jacobi-Beltrami family `lambda_0 = 2*m` (`m >= 1`):
-    `3 * sum_{lam=2}^{2*m-1} (lam^2 - 1) = (m - 1)*(2*m - 1)*(4*m + 3)`. -/
+    Clifford-torus Jacobi-Beltrami family `lambda_0 = 2*m` (`m >= 1`). -/
 public def arnoldInstabilitySum : Nat → Nat
   | 0 => 0
   | 1 => 0
@@ -417,25 +592,19 @@ public theorem op4_arnold_morse_index_closed_form : ∀ m : Nat, m ≥ 1 →
       have pA : (2 * (m + 1)) * (2 * (m + 1)) - 1 = 4 * (m * m) + 8 * m + 3 := by
         have eA : 2 * (m + 1) = 2 * m + 2 := by omega
         rw [eA, Nat.add_mul, Nat.mul_add, Nat.mul_add, mm4]
-        have t1 : (2 * m) * 2 = 4 * m := by omega
-        have t2 : 2 * (2 * m) = 4 * m := by omega
         omega
       have pB : (2 * (m + 1) + 1) * (2 * (m + 1) + 1) - 1 = 4 * (m * m) + 12 * m + 8 := by
         have eB : 2 * (m + 1) + 1 = 2 * m + 3 := by omega
         rw [eB, Nat.add_mul, Nat.mul_add, Nat.mul_add, mm4]
-        have t1 : (2 * m) * 3 = 6 * m := by omega
-        have t2 : 3 * (2 * m) = 6 * m := by omega
         omega
       rw [pA, pB]
       have lhsE : m * (2 * m + 1) * (4 * m + 7)
           = 8 * (m * m * m) + 18 * (m * m) + 7 * m := by
         have s1 : m * (2 * m + 1) = 2 * (m * m) + m := by
           rw [Nat.mul_add, Nat.mul_one]
-          have u1 : m * (2 * m) = 2 * (m * m) := by
-            calc
-              m * (2 * m) = (2 * m) * m := Nat.mul_comm m (2 * m)
-              _ = 2 * (m * m) := by rw [Nat.mul_assoc]
-          rw [u1]
+          calc
+            m * (2 * m) + m = (2 * m) * m + m := by rw [Nat.mul_comm m (2 * m)]
+            _ = 2 * (m * m) + m := by rw [Nat.mul_assoc]
         rw [s1, Nat.add_mul, Nat.mul_add, Nat.mul_add]
         have u2 : 2 * (m * m) * (4 * m) = 8 * (m * m * m) := by
           calc
