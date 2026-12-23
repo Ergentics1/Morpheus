@@ -789,27 +789,69 @@ def run_self_test() -> Tuple[bool, str]:
         if conv != r"Bourgain–Pavlović and Hörmander (1822–2026) in Lean 4 on $\chi^{-1}(\mathbb{T}^3)$.":
             return False, f"MathJax web-abstract conversion mismatch: {conv!r}"
 
+        # Live registry validation for Primary Subject, Cross-List (1..=8), MSC 2020, and Cross-Links
+        ok_reg, reg_errs = validate_hexagon_subjects_and_crosslinks()
+        if not ok_reg:
+            return False, f"paper_dois.json subject/cross-link validation failed: {'; '.join(reg_errs)}"
+
+        # 4 negative controls for Hexagon subjects & cross-links
+        base_entry = {
+            "slug": "alpha-paper",
+            "msc_2020": "Primary 70F07; Secondary 37N05",
+            "keywords": ["orbit", "manifold"],
+            "hexagon_primary_subject": "math.DS",
+            "hexagon_cross_list_subjects": ["math.MP", "math.OC"],
+            "cross_link_slugs": ["beta-paper"],
+            "cross_link_urls": ["https://github.com/Ergentics1/Morpheus/tree/main/papers/alpha"],
+        }
+        peer_entry = {
+            "slug": "beta-paper",
+            "msc_2020": "Primary 83C45",
+            "keywords": ["gravity"],
+            "hexagon_primary_subject": "math.MP",
+            "hexagon_cross_list_subjects": ["math.DS"],
+            "cross_link_slugs": ["alpha-paper"],
+            "cross_link_urls": ["https://github.com/Ergentics1/Morpheus/tree/main/papers/beta"],
+        }
+        meta_neg_cases: List[Tuple[str, Dict[str, object]]] = [
+            ("missing/invalid primary subject rejected", {"papers": [{**base_entry, "hexagon_primary_subject": "cs.AI"}, peer_entry]}),
+            ("primary duplicated in cross-list rejected", {"papers": [{**base_entry, "hexagon_cross_list_subjects": ["math.DS", "math.MP"]}, peer_entry]}),
+            ("> 8 cross-list subjects rejected", {"papers": [{**base_entry, "hexagon_cross_list_subjects": ["math.MP", "math.OC", "math.CA", "math.NA", "math.DG", "math.SP", "math.AP", "math.FA", "math.LO"]}, peer_entry]}),
+            ("dangling cross-link slug rejected", {"papers": [{**base_entry, "cross_link_slugs": ["nonexistent-slug"]}, peer_entry]}),
+        ]
+        for desc, bad_reg in meta_neg_cases:
+            m_ok, _ = validate_hexagon_subjects_and_crosslinks(bad_reg, require_all_canonical=False)
+            if m_ok:
+                return False, f"Subject/cross-link negative control FAILED to reject: {desc}"
+
         # NEG-E14 / NEG-E30 control: Section 04 Formalization accepts ONLY Mathlib | Palomar | Prove2.me | Tau Ceti
         ok_p15, pkt_p15 = generate_hexagon_packet("complete-deg8-nauru-closure")
         ok_p18, pkt_p18 = generate_hexagon_packet("horizon-dynamics-meta-analysis")
-        if not (ok_p15 and ok_p18):
+        ok_p21, pkt_p21 = generate_hexagon_packet("spectral-graph-interlacing-tauceti")
+        if not (ok_p15 and ok_p18 and ok_p21):
             return False, "generate_hexagon_packet self-test failed on canonical slugs"
-        for pkt_name, pkt_txt in (("p15", pkt_p15), ("p18", pkt_p18)):
+        for pkt_name, pkt_txt in (("p15", pkt_p15), ("p18", pkt_p18), ("p21", pkt_p21)):
             m_f04 = re.search(r"\[04 FORMALIZATION[^\]]*\](.*?)\n\[SUBJECTS", pkt_txt, flags=re.S)
             if not m_f04:
                 return False, f"{pkt_name}: missing [04 FORMALIZATION] block in packet"
             if "github.com/Ergentics1/Morpheus" in m_f04.group(1):
                 return False, f"{pkt_name}: NEG-E14/NEG-E30 violation — project GitHub URL emitted in [04 FORMALIZATION]"
+            for req_hdr in ("Primary   : math.", "Cross-List:", "[CROSS-LINKS]"):
+                if req_hdr not in pkt_txt:
+                    return False, f"{pkt_name}: missing required {req_hdr!r} metadata block in packet"
         if "Host 1    : Palomar" not in pkt_p15 or "PALOMAR-2026-12-03-000102" not in pkt_p15:
             return False, "p15 packet missing registered Palomar Formalization entry"
         if "Leave empty on Hexagon form" not in pkt_p18:
             return False, "p18 packet missing explicit empty-Section-04 instruction when unregistered"
+        if "Host 4    : Tau Ceti" not in pkt_p21 or "TauCeti/pull/59222" not in pkt_p21:
+            return False, "p21 packet missing all 4 merged Tau Ceti PR entries in [04 FORMALIZATION]"
 
     return (
         True,
         f"{len(res_a)}/{len(CANONICAL_PAPERS)} Hexagon ZIPs built & verified (bit-exact deterministic, "
         f"0 .bbl, 0 .svg, 0 .lean, 0 active PDF objects, 0 dup PDF keys, 0-waiver HS-I + {len(LEGACY_PAPER_FORMAT_WAIVERS)} locked legacy ceilings, "
-        f"{len(neg_cases)}/{len(neg_cases)} negative + 1/1 anc/ + 1/1 MathJax + 2/2 Section-04 controls PASS)",
+        f"{len(neg_cases)}/{len(neg_cases)} ZIP negative + {len(meta_neg_cases)}/{len(meta_neg_cases)} subject/cross-link negative + "
+        f"1/1 anc/ + 1/1 MathJax + 3/3 Section-04/Subject/Cross-Link controls PASS)",
     )
 
 
@@ -864,31 +906,172 @@ def tex_prose_to_hexagon_mathjax(text: str) -> str:
 # (verified directly against the Hexagon UI dropdown; arbitrary project GitHub URLs are rejected — NEG-E14 / NEG-E30).
 HEXAGON_ALLOWLISTED_FORMALIZATION_HOSTS: Tuple[str, ...] = ("Mathlib", "Palomar", "Prove2.me", "Tau Ceti")
 
+# Valid Hexagon Math subject codes matching the live math.* subject selector (max 8 cross-list codes).
+HEXAGON_MATH_SUBJECT_CODES: Set[str] = {
+    "math.AC", "math.AG", "math.AP", "math.AT", "math.CA", "math.CO", "math.CT", "math.CV",
+    "math.DG", "math.DS", "math.FA", "math.GM", "math.GN", "math.GR", "math.GT", "math.HO",
+    "math.IT", "math.KT", "math.LO", "math.MG", "math.MP", "math.NA", "math.NT", "math.OA",
+    "math.OC", "math.PR", "math.QA", "math.RA", "math.RT", "math.SG", "math.SP", "math.ST",
+}
+MAX_HEXAGON_CROSS_LIST = 8
+MAX_HEXAGON_TAGS = 10
+MSC_CODE_RX = re.compile(r"\b\d{2}[A-Z]\d{2}\b")
+
+
+def _load_paper_registry() -> Dict[str, object]:
+    reg_path = ROOT / "data" / "zenodo" / "paper_dois.json"
+    if not reg_path.is_file():
+        return {}
+    return json.loads(reg_path.read_text(encoding="utf-8"))
+
+
+def _lookup_paper_entry(reg: Dict[str, object], zname: str, tex_rel: str) -> Optional[Dict[str, object]]:
+    papers = reg.get("papers", [])
+    if not isinstance(papers, list):
+        return None
+    for entry in papers:
+        if isinstance(entry, dict) and (
+            entry.get("hexagon_zip_name") == zname or entry.get("tex_path") == tex_rel
+        ):
+            return entry
+    return None
+
+
+def validate_hexagon_subjects_and_crosslinks(
+    reg: Optional[Dict[str, object]] = None,
+    require_all_canonical: bool = True,
+) -> Tuple[bool, List[str]]:
+    """Validate Primary Subject, Cross-List (1..=8), MSC 2020 5-char codes, Cross-Links, and Section 04 URLs."""
+    data = _load_paper_registry() if reg is None else reg
+    papers = data.get("papers", [])
+    if not isinstance(papers, list) or not papers:
+        return False, ["paper_dois.json missing non-empty papers array"]
+
+    errs: List[str] = []
+    if require_all_canonical and len(papers) != len(CANONICAL_PAPERS):
+        errs.append(f"Expected {len(CANONICAL_PAPERS)} canonical papers in registry, found {len(papers)}")
+
+    slug_index: Dict[str, Dict[str, object]] = {}
+    for entry in papers:
+        if not isinstance(entry, dict):
+            errs.append("Non-object entry in papers array")
+            continue
+        slug = str(entry.get("slug", "")).strip()
+        if not slug:
+            errs.append("Paper entry missing slug")
+            continue
+        if slug in slug_index:
+            errs.append(f"Duplicate slug in registry: {slug}")
+        slug_index[slug] = entry
+
+    for slug, entry in slug_index.items():
+        prim = entry.get("hexagon_primary_subject")
+        if not isinstance(prim, str) or prim not in HEXAGON_MATH_SUBJECT_CODES:
+            errs.append(f"{slug}: invalid or missing hexagon_primary_subject ({prim!r})")
+
+        cross = entry.get("hexagon_cross_list_subjects")
+        if not isinstance(cross, list) or not (1 <= len(cross) <= MAX_HEXAGON_CROSS_LIST):
+            errs.append(
+                f"{slug}: hexagon_cross_list_subjects must contain 1..={MAX_HEXAGON_CROSS_LIST} codes (got {cross!r})"
+            )
+        else:
+            seen_c: Set[str] = set()
+            for code in cross:
+                if not isinstance(code, str) or code not in HEXAGON_MATH_SUBJECT_CODES:
+                    errs.append(f"{slug}: invalid cross-list subject code {code!r}")
+                elif code == prim:
+                    errs.append(f"{slug}: cross-list duplicates primary subject {prim}")
+                elif code in seen_c:
+                    errs.append(f"{slug}: duplicate cross-list subject {code}")
+                else:
+                    seen_c.add(code)
+
+        msc_raw = str(entry.get("msc_2020", ""))
+        if not MSC_CODE_RX.findall(msc_raw):
+            errs.append(f"{slug}: msc_2020 missing 5-char MSC 2020 code ({msc_raw!r})")
+
+        kws = entry.get("keywords")
+        if not isinstance(kws, list) or not (1 <= len(kws) <= MAX_HEXAGON_TAGS):
+            errs.append(f"{slug}: keywords must have 1..={MAX_HEXAGON_TAGS} tags")
+
+        cslugs = entry.get("cross_link_slugs")
+        if not isinstance(cslugs, list) or not cslugs:
+            errs.append(f"{slug}: missing non-empty cross_link_slugs")
+        else:
+            seen_s: Set[str] = set()
+            for target in cslugs:
+                if not isinstance(target, str) or target not in slug_index:
+                    errs.append(f"{slug}: dangling cross_link_slugs target {target!r}")
+                elif target == slug:
+                    errs.append(f"{slug}: self-referential cross_link_slugs target {target!r}")
+                elif target in seen_s:
+                    errs.append(f"{slug}: duplicate cross_link_slugs target {target!r}")
+                else:
+                    seen_s.add(target)
+
+        curls = entry.get("cross_link_urls")
+        if not isinstance(curls, list) or not curls:
+            errs.append(f"{slug}: missing non-empty cross_link_urls")
+        else:
+            seen_u: Set[str] = set()
+            for url in curls:
+                if not isinstance(url, str) or not url.startswith("https://"):
+                    errs.append(f"{slug}: non-HTTPS cross_link_urls entry {url!r}")
+                elif url in seen_u:
+                    errs.append(f"{slug}: duplicate cross_link_urls entry {url!r}")
+                else:
+                    seen_u.add(url)
+
+        for field_key, req_prefix in (
+            ("palomar_url", "https://palomar-registry.org/"),
+            ("mathlib_url", "https://github.com/leanprover-community/mathlib4"),
+            ("prove2me_url", "https://prove2.me/"),
+            ("tauceti_url", "https://github.com/TauCetiProject/TauCeti/"),
+        ):
+            val = entry.get(field_key)
+            if isinstance(val, str) and val.strip() and not val.strip().startswith(req_prefix):
+                errs.append(f"{slug}: {field_key} must start with {req_prefix}")
+        for field_key, req_prefix in (
+            ("palomar_urls", "https://palomar-registry.org/"),
+            ("mathlib_urls", "https://github.com/leanprover-community/mathlib4"),
+            ("prove2me_urls", "https://prove2.me/"),
+            ("tauceti_urls", "https://github.com/TauCetiProject/TauCeti/"),
+        ):
+            vals = entry.get(field_key)
+            if isinstance(vals, list):
+                for val in vals:
+                    if not isinstance(val, str) or not val.strip().startswith(req_prefix):
+                        errs.append(f"{slug}: {field_key} entry {val!r} must start with {req_prefix}")
+
+    return len(errs) == 0, errs
+
 
 def _lookup_allowlisted_formalizations(zname: str, tex_rel: str) -> List[Tuple[str, str]]:
     """Return [(host, public_url), ...] strictly from Hexagon's 4 allowlisted Section-04 services."""
-    reg_path = ROOT / "data" / "zenodo" / "paper_dois.json"
-    if not reg_path.is_file():
+    reg = _load_paper_registry()
+    entry = _lookup_paper_entry(reg, zname, tex_rel)
+    if entry is None:
         return []
-    reg = json.loads(reg_path.read_text(encoding="utf-8"))
     out: List[Tuple[str, str]] = []
-    for entry in reg.get("papers", []):
-        if entry.get("hexagon_zip_name") == zname or entry.get("tex_path") == tex_rel:
-            for field_key, host_label in (
-                ("mathlib_url", "Mathlib"),
-                ("palomar_url", "Palomar"),
-                ("prove2me_url", "Prove2.me"),
-                ("tauceti_url", "Tau Ceti"),
-            ):
-                val = entry.get(field_key)
-                if isinstance(val, str) and val.strip():
-                    out.append((host_label, val.strip()))
-            break
+    for single_key, list_key, host_label in (
+        ("mathlib_url", "mathlib_urls", "Mathlib"),
+        ("palomar_url", "palomar_urls", "Palomar"),
+        ("prove2me_url", "prove2me_urls", "Prove2.me"),
+        ("tauceti_url", "tauceti_urls", "Tau Ceti"),
+    ):
+        val = entry.get(single_key)
+        if isinstance(val, str) and val.strip():
+            out.append((host_label, val.strip()))
+        vals = entry.get(list_key)
+        if isinstance(vals, list):
+            for item in vals:
+                if isinstance(item, str) and item.strip():
+                    out.append((host_label, item.strip()))
     return out
 
 
 def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
-    """Emit a paste-ready Hexagon Math submission packet (MathJax web abstract + metadata + ZIP SHA-256)."""
+    """Emit a paste-ready Hexagon Math submission packet (MathJax web abstract + subjects + cross-links + SHA-256)."""
     matches = []
     for label, tex_rel, bib_rel, tar_rel in CANONICAL_PAPERS:
         zname = hexagon_zip_name_from_tar(tar_rel)
@@ -897,11 +1080,19 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
     if not matches:
         return False, f"No canonical paper matched slug '{slug_filter}'"
 
+    reg = _load_paper_registry()
+    archive_info = reg.get("morpheus_repo_archive", {}) if isinstance(reg.get("morpheus_repo_archive"), dict) else {}
+    latest_tag = str(archive_info.get("latest_release_tag", "v1.17.1"))
+    slug_map: Dict[str, Dict[str, object]] = {
+        str(p.get("slug", "")): p for p in reg.get("papers", []) if isinstance(p, dict) and p.get("slug")
+    }
+
     lines: List[str] = []
     with tempfile.TemporaryDirectory(prefix="morpheus_hex_packet_") as td:
         tdir = pathlib.Path(td)
         for label, tex_rel, bib_rel, tar_rel, zname in matches:
             tex_text = (ROOT / tex_rel).read_text(encoding="utf-8")
+            bib_text = (ROOT / bib_rel).read_text(encoding="utf-8") if (ROOT / bib_rel).is_file() else ""
             m_title = re.search(r"\\title(?:\[[^\]]*\])?\{([^{}]+)\}", tex_text)
             m_abs = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex_text, re.S)
             m_msc = re.search(r"\\subjclass\[2020\]\{([^{}]+)\}", tex_text)
@@ -925,6 +1116,20 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
                 return False, f"{zname}: validation failed: {'; '.join(errs)}"
 
             allowlisted_forms = _lookup_allowlisted_formalizations(zname, tex_rel)
+            entry = _lookup_paper_entry(reg, zname, tex_rel) or {}
+            prim_subj = str(entry.get("hexagon_primary_subject", "")).strip()
+            cross_subjs = [
+                str(c).strip() for c in (entry.get("hexagon_cross_list_subjects") or []) if isinstance(c, str)
+            ]
+            cslugs = [str(s).strip() for s in (entry.get("cross_link_slugs") or []) if isinstance(s, str)]
+            curls = [str(u).strip() for u in (entry.get("cross_link_urls") or []) if isinstance(u, str)]
+            raw_msc = m_msc.group(1).strip() if m_msc else str(entry.get("msc_2020", "")).strip()
+            msc_codes = list(dict.fromkeys(MSC_CODE_RX.findall(raw_msc)))
+            tags_list = [
+                str(t).strip() for t in (entry.get("keywords") or []) if isinstance(t, str) and str(t).strip()
+            ]
+            if not tags_list and m_kw:
+                tags_list = [t.strip() for t in tex_prose_to_hexagon_mathjax(m_kw.group(1)).split(",") if t.strip()]
 
             m_author = re.search(r"\\author\{([^}]+)\}", tex_text)
             author_clean = m_author.group(1).strip() if m_author else "Ergentics"
@@ -934,11 +1139,15 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
             rights_clause = f" Copyright (c) 2026 {addr_clean}. All rights reserved." if addr_clean else ""
             title_clean = tex_prose_to_hexagon_mathjax(m_title.group(1))
             title_words = len(title_clean.split())
+
             lines.append(f"=== HEXAGON MATH SUBMISSION CARD: {label} ===")
             lines.append("")
             lines.append("[UPLOAD ASSET]")
             lines.append(f"File      : {zname} ({zpath.stat().st_size} bytes, {len(files)} files)")
             lines.append(f"SHA-256   : {digest}")
+            lines.append(f"Release   : https://github.com/Ergentics1/Morpheus/releases/tag/{latest_tag}")
+            if entry.get("hexagon_id"):
+                lines.append(f"Hexagon ID: {entry.get('hexagon_id')} ({entry.get('hexagon_url') or 'pending'})")
             lines.append("")
             lines.append("[TITLE]")
             lines.append(title_clean)
@@ -963,10 +1172,25 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
                 )
             lines.append("")
             lines.append("[SUBJECTS & CLASSIFICATION]")
-            if m_msc:
-                lines.append(f"MSC 2020  : {m_msc.group(1).strip()}")
-            if m_kw:
-                lines.append(f"Keywords  : {tex_prose_to_hexagon_mathjax(m_kw.group(1))}")
+            lines.append(f"Primary   : {prim_subj if prim_subj else 'MISSING'}")
+            lines.append(
+                f"Cross-List: {', '.join(cross_subjs) if cross_subjs else 'MISSING'} "
+                f"({len(cross_subjs)}/{MAX_HEXAGON_CROSS_LIST})"
+            )
+            lines.append(f"MSC 2020  : {', '.join(msc_codes) if msc_codes else 'MISSING'} | raw: {raw_msc}")
+            lines.append(f"Tags      : {', '.join(tags_list)} ({len(tags_list)}/{MAX_HEXAGON_TAGS})")
+            lines.append("")
+            lines.append("[CROSS-LINKS]")
+            for cslug in cslugs:
+                peer = slug_map.get(cslug, {})
+                peer_id = str(peer.get("paper_id", cslug))
+                peer_hex = str(peer.get("hexagon_id") or "pre-Hexagon")
+                peer_url = str(peer.get("hexagon_url") or f"https://github.com/Ergentics1/Morpheus/tree/main/{peer.get('repo_subpath', '')}")
+                lines.append(f"Companion : {peer_id} ({cslug}) -> {peer_hex} | {peer_url}")
+            z_doi = entry.get("zenodo_version_doi")
+            lines.append(f"Zenodo DOI: https://doi.org/{z_doi}" if z_doi else "Zenodo DOI: pending_mint")
+            for url in curls:
+                lines.append(f"Reference : {url}")
             lines.append("")
             lines.append(f"[ABSTRACT] ({wc} words, MathJax web-ready)")
             lines.append(web_abs)
@@ -981,11 +1205,40 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
                 "(zero cached assertions, zero sorryAx, literal #print axioms disclosed in the manuscript)."
             )
             lines.append("")
+
+            bib_2026_hits = len(re.findall(r"year\s*=\s*\{?\s*2026\b", bib_text, flags=re.I))
+            repo_subpath = str(entry.get("repo_subpath", "")).strip()
+            intake_path = (ROOT / repo_subpath / "AUDIT_INTAKE.md") if repo_subpath else None
+            intake_text = intake_path.read_text(encoding="utf-8") if (intake_path and intake_path.is_file()) else ""
+            has_prisma_full = (
+                ("PRISMA" in intake_text)
+                and ("Primary Subject" in intake_text)
+                and ("Cross-Links" in intake_text)
+            )
+            is_legacy_waived = zname in LEGACY_PAPER_FORMAT_WAIVERS
+            prim_ok = prim_subj in HEXAGON_MATH_SUBJECT_CODES
+            cross_ok = (1 <= len(cross_subjs) <= MAX_HEXAGON_CROSS_LIST) and (prim_subj not in cross_subjs) and all(
+                c in HEXAGON_MATH_SUBJECT_CODES for c in cross_subjs
+            )
+            xlinks_ok = bool(cslugs) and all(s in slug_map for s in cslugs) and bool(curls)
+
             lines.append("[PRE-SUBMIT CHECKLIST]")
             lines.append(f"  [{'PASS' if title_words <= 16 and len(title_clean) <= 120 else 'WARN'}] Title length: {title_words} words / {len(title_clean)} chars (<= 16w / <= 120c)")
             lines.append(f"  [{'PASS' if wc <= 250 else 'WARN'}] Abstract length: {wc} words (<= 250w, MathJax web-ready)")
-            lines.append(f"  [PASS] Hexagon ZIP validated: {zname} ({len(files)} files, 0 forbidden exts, 0 .lean)")
-            lines.append("  [TODO] Confirm visual page-by-page PDF audit, 2026 literature recency, and immutable GitHub Release asset match")
+            lines.append(f"  [{'PASS' if prim_ok else 'FAIL'}] Primary Subject: {prim_subj or 'MISSING'} (official math.* taxonomy)")
+            lines.append(f"  [{'PASS' if cross_ok else 'FAIL'}] Cross-List Subjects: {len(cross_subjs)}/{MAX_HEXAGON_CROSS_LIST} distinct math.* codes disjoint from Primary")
+            lines.append(f"  [{'PASS' if bool(msc_codes) else 'FAIL'}] MSC 2020 classifications: {len(msc_codes)} valid 5-char codes ({', '.join(msc_codes)})")
+            lines.append(f"  [{'PASS' if xlinks_ok else 'FAIL'}] Cross-Links: {len(cslugs)} companion papers + {len(curls)} external/repo URLs resolved")
+            lines.append(f"  [{'PASS' if bib_2026_hits >= 1 else 'WARN'}] Bibliography 2026 recency: {bib_2026_hits} entries dated 2026 in {bib_rel}")
+            lines.append(
+                f"  [{'PASS' if has_prisma_full else 'WARN'}] PRISMA + Subject/Cross-Link Intake Audit: "
+                f"{'complete in AUDIT_INTAKE.md' if has_prisma_full else 'legacy / un-graduated (see AUDIT_DEPTH_LEDGER.md)'}"
+            )
+            lines.append(
+                f"  [{'WARN' if is_legacy_waived else 'PASS'}] Hexagon ZIP format floor: {zname} ({len(files)} files, 0 forbidden exts, 0 .lean; "
+                f"{'LEGACY WAIVER CEILING' if is_legacy_waived else '0-waiver strict PDF-1.4'})"
+            )
+            lines.append("  [TODO] Confirm visual page-by-page PDF audit and immutable GitHub Release asset SHA-256 match")
             lines.append("")
     return True, "\n".join(lines).rstrip()
 

@@ -57,3 +57,16 @@ All five review and primary-source checkpoints from the upstream formalization d
 - **Three-Kernel `lake comparator` Sandbox Verdict:** `[PASS] lake comparator ACCEPTED 8/8 theorems inside bwrap --clearenv --unshare-net (lean + nanoda_bin + con-ron)`.
 - **Pure Lean 4.36.0 Constructive Core (`papers/cycle_domination_nikoghosyan/lean/`):** `13/13` choice-free theorems (`[propext, Quot.sound]` only, `0 Classical.choice`, `0 sorryAx`).
 - **Triplicate Numerical & Finite-Graph Seam Lock (`0`-bit drift):** Zero-Crate Rust Ed. 2024 (`papers/cycle_domination_nikoghosyan/rust/`) = Freestanding ISO C++20 (`papers/cycle_domination_nikoghosyan/cpp/`, dual-compiler `g++` + `clang++` + `ASan+UBSan`) = Pure Python 3.12 `-W error` (`papers/cycle_domination_nikoghosyan/verify_cycle_domination.py`) over `128` graphs (`150` Thm. 1 + `102` Thm. 2 + `3,134` Woodall + `121` Kelmans + `6` join families + `8/8` adversarial negative controls): `SEAM_P19=0x9281c8cc5c5ce989` (`papers/cycle_domination_nikoghosyan/data/cycle_domination_calibration.json`, verified via `MANIFEST.sha256`).
+
+---
+
+## 5. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
+
+- **Primary Subject:** `math.CO`
+- **Cross-List Subjects:** `math.LO`, `math.GM` (`2/8`, disjoint from primary)
+- **MSC 2020 Classifications:** `05C38`, `05C45`, `05C35`, `05C40`, `68V20`
+- **Section 04 Formalization (Allowlisted Hosts Only):** Empty on Hexagon form (`palomar_id: null`, staged for submission; upstream `google-deepmind/formal-papers` PR `#38` belongs under Cross-Links)
+- **Cross-Links:**
+  - Companion Papers: `spectral-graph-interlacing-tauceti` (Paper `#21`), `discrete-time-flatness` (Paper `#20`)
+  - Upstream Discharge PR: [`https://github.com/google-deepmind/formal-papers/pull/38`](https://github.com/google-deepmind/formal-papers/pull/38)
+  - Repository Workspace: [`https://github.com/Ergentics1/Morpheus/tree/main/papers/cycle_domination_nikoghosyan`](https://github.com/Ergentics1/Morpheus/tree/main/papers/cycle_domination_nikoghosyan)

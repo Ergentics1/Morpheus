@@ -997,8 +997,11 @@ fn extract_first_pos_uint(s: &str) -> Option<u64> {
 fn extract_prisma_row_count(row: &str) -> Option<u64> {
     let cols: Vec<&str> = row.split('|').map(str::trim).filter(|c| !c.is_empty()).collect();
     if cols.len() >= 3 {
-        let c1 = cols[1].trim_start_matches('`').trim_start_matches('*');
-        if c1.as_bytes().first().is_some_and(u8::is_ascii_digit) {
+        let c1 = cols[1].trim_start_matches(|c: char| matches!(c, '*' | '`' | ' '));
+        if c1.as_bytes().first().is_some_and(u8::is_ascii_digit)
+            || c1.starts_with("N = ")
+            || c1.starts_with("N=")
+        {
             return extract_first_pos_uint(cols[1]);
         }
         return extract_first_pos_uint(cols[2]);
@@ -1006,15 +1009,50 @@ fn extract_prisma_row_count(row: &str) -> Option<u64> {
     cols.get(1).and_then(|c| extract_first_pos_uint(c))
 }
 
-/// I27: PRISMA 2020 4-stage systematic literature flow (with monotone count checks)
-/// & populated Governing-Equation first-principles derivation ledger (NEG-E29).
-fn check_prisma2020_and_governing_derivation_audit(audit_md: &str, label: &str) -> Vec<String> {
+fn count_bib_entries(bib: &str) -> usize {
+    let mut n = 0usize;
+    for raw in bib.lines() {
+        let t = raw.trim_start();
+        if let Some(after_at) = t.strip_prefix('@')
+            && after_at.contains('{')
+        {
+            let kind: String = after_at
+                .chars()
+                .take_while(|c| c.is_ascii_alphabetic())
+                .collect::<String>()
+                .to_ascii_lowercase();
+            if !kind.is_empty() && !matches!(kind.as_str(), "comment" | "preamble" | "string") {
+                n += 1;
+            }
+        }
+    }
+    n
+}
+
+#[derive(Clone, Default)]
+struct PrismaAuditMetrics {
+    stages_parsed: usize,
+    counts: [Option<u64>; 4],
+    g_rows: usize,
+    has_exclusion_rationale: bool,
+    bib_matched: Option<bool>,
+}
+
+/// I27: PRISMA 2020 4-stage systematic literature flow (strictly requiring all 4 stage counts parsed,
+/// monotone non-increasing flow, Included == references.bib entry count, explicit exclusion rationale,
+/// and >= 3 populated Governing-Equation matrix rows; NEG-E29 / NEG-E41).
+fn check_prisma2020_and_governing_derivation_audit(
+    audit_md: &str,
+    bib_entry_count: Option<usize>,
+    label: &str,
+) -> (PrismaAuditMetrics, Vec<String>) {
+    let mut metrics = PrismaAuditMetrics::default();
     let mut errs = Vec::new();
     if audit_md.trim().is_empty() {
         errs.push(format!(
             "{label}: missing AUDIT_INTAKE.md required for APA/PRISMA-graduated workspace (I27)."
         ));
-        return errs;
+        return (metrics, errs);
     }
     if !audit_md.contains("PRISMA 2020") {
         errs.push(format!(
@@ -1034,7 +1072,7 @@ fn check_prisma2020_and_governing_derivation_audit(audit_md: &str, label: &str) 
         ));
     }
     let mut counts: [Option<u64>; 4] = [None, None, None, None];
-    let mut has_matrix_row = false;
+    let mut g_rows = 0usize;
     for raw in audit_md.lines() {
         let line = raw.trim();
         if line.starts_with('|') {
@@ -1046,25 +1084,60 @@ fn check_prisma2020_and_governing_derivation_audit(audit_md: &str, label: &str) 
                 counts[2] = extract_prisma_row_count(line);
             } else if line.contains("**4. Included**") || line.starts_with("| 4. Included") {
                 counts[3] = extract_prisma_row_count(line);
-            } else if line.starts_with("| **G-")
-                || line.starts_with("| **S")
-                || line.starts_with("| `S")
-                || line.starts_with("| `G-")
+            } else if line
+                .strip_prefix("| **G-")
+                .or_else(|| line.strip_prefix("| `G-"))
+                .or_else(|| line.strip_prefix("| **S"))
+                .or_else(|| line.strip_prefix("| `S"))
+                .is_some_and(|rest| rest.as_bytes().first().is_some_and(u8::is_ascii_digit))
             {
-                has_matrix_row = true;
+                g_rows += 1;
             }
         }
     }
-    if let [Some(id_n), Some(sc_n), Some(el_n), Some(inc_n)] = counts
-        && (id_n < sc_n || sc_n < el_n || el_n < inc_n || inc_n == 0)
-    {
+    metrics.counts = counts;
+    metrics.stages_parsed = counts.iter().filter(|c| c.is_some()).count();
+    metrics.g_rows = g_rows;
+
+    let audit_lower = audit_md.to_ascii_lowercase();
+    metrics.has_exclusion_rationale = audit_lower.contains("excluded")
+        || audit_lower.contains("exclusion")
+        || audit_lower.contains("removed");
+    if !metrics.has_exclusion_rationale {
         errs.push(format!(
-            "{label}: AUDIT_INTAKE.md PRISMA 2020 counts are not monotonically non-increasing ({id_n} -> {sc_n} -> {el_n} -> {inc_n}) (I27)."
+            "{label}: AUDIT_INTAKE.md PRISMA 2020 ledger missing explicit exclusion/deduplication rationale (I27 / NEG-E41)."
         ));
     }
-    if !has_matrix_row {
+
+    match counts {
+        [Some(id_n), Some(sc_n), Some(el_n), Some(inc_n)] => {
+            if id_n < sc_n || sc_n < el_n || el_n < inc_n || inc_n == 0 {
+                errs.push(format!(
+                    "{label}: AUDIT_INTAKE.md PRISMA 2020 counts are not monotonically non-increasing ({id_n} -> {sc_n} -> {el_n} -> {inc_n}) (I27)."
+                ));
+            }
+            if let Some(bn) = bib_entry_count
+                && bn > 0
+            {
+                let matched = inc_n == bn as u64;
+                metrics.bib_matched = Some(matched);
+                if !matched {
+                    errs.push(format!(
+                        "{label}: AUDIT_INTAKE.md PRISMA Included count ({inc_n}) != paper/references.bib entry count ({bn}) (I27 / NEG-E41)."
+                    ));
+                }
+            }
+        }
+        _ => {
+            errs.push(format!(
+                "{label}: AUDIT_INTAKE.md PRISMA 2020 table failed to parse all 4 numeric stage counts (parsed {}/4; NEG-E41 blocks None silent bypass) (I27).",
+                metrics.stages_parsed
+            ));
+        }
+    }
+    if g_rows < 3 {
         errs.push(format!(
-            "{label}: AUDIT_INTAKE.md Governing-Equation matrix has zero populated rows (I27)."
+            "{label}: AUDIT_INTAKE.md Governing-Equation matrix has only {g_rows} populated row(s) (minimum 3 required to block shallow stubs; I27 / NEG-E41)."
         ));
     }
     for stub in ["Replace with governing", "Replace with the canonical", "| Pending |"] {
@@ -1074,7 +1147,516 @@ fn check_prisma2020_and_governing_derivation_audit(audit_md: &str, label: &str) 
             ));
         }
     }
+    (metrics, errs)
+}
+
+const VALID_HEXAGON_MATH_SUBJECTS: &[&str] = &[
+    "math.AC", "math.AG", "math.AP", "math.AT", "math.CA", "math.CO", "math.CT", "math.CV",
+    "math.DG", "math.DS", "math.FA", "math.GM", "math.GN", "math.GR", "math.GT", "math.HO",
+    "math.IT", "math.KT", "math.LO", "math.MG", "math.MP", "math.NA", "math.NT", "math.OA",
+    "math.OC", "math.PR", "math.QA", "math.RA", "math.RT", "math.SG", "math.SP", "math.ST",
+];
+
+#[derive(Clone, Default)]
+struct RegistrySubjectMeta {
+    primary: Option<String>,
+    cross_list: Vec<String>,
+    cross_link_slugs: Vec<String>,
+    cross_link_urls: Vec<String>,
+}
+
+#[derive(Clone, Default)]
+struct SubjectAuditMetrics {
+    primary_ok: bool,
+    cross_list_count: usize,
+    cross_links_ok: bool,
+}
+
+fn extract_json_string_field(block: &str, key: &str) -> Option<String> {
+    let needle = format!("\"{key}\":");
+    let kp = block.find(&needle)?;
+    let val = block[kp + needle.len()..].trim_start();
+    if val.starts_with("null") {
+        return None;
+    }
+    let after_q = val.strip_prefix('"')?;
+    let close = after_q.find('"')?;
+    let clean = after_q[..close].trim();
+    if clean.is_empty() {
+        None
+    } else {
+        Some(clean.to_string())
+    }
+}
+
+fn lookup_paper_subject_meta(paper_dois_json: &str, repo_subpath: &str) -> Option<RegistrySubjectMeta> {
+    let needle = format!("\"repo_subpath\": \"{repo_subpath}\"");
+    let pos = paper_dois_json.find(&needle)?;
+    let start = paper_dois_json[..pos].rfind('{').unwrap_or(0);
+    let end = paper_dois_json[pos..]
+        .find('}')
+        .map(|off| pos + off)
+        .unwrap_or(paper_dois_json.len());
+    let block = &paper_dois_json[start..end];
+    Some(RegistrySubjectMeta {
+        primary: extract_json_string_field(block, "hexagon_primary_subject"),
+        cross_list: extract_json_string_array(block, "hexagon_cross_list_subjects").unwrap_or_default(),
+        cross_link_slugs: extract_json_string_array(block, "cross_link_slugs").unwrap_or_default(),
+        cross_link_urls: extract_json_string_array(block, "cross_link_urls").unwrap_or_default(),
+    })
+}
+
+fn extract_math_codes_in_line(line: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let bytes = line.as_bytes();
+    let mut i = 0usize;
+    while i + 7 <= bytes.len() {
+        if &bytes[i..i + 5] == b"math."
+            && bytes[i + 5].is_ascii_uppercase()
+            && bytes[i + 6].is_ascii_uppercase()
+        {
+            let prev_ok = i == 0 || !(bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_');
+            let next_ok =
+                i + 7 == bytes.len() || !(bytes[i + 7].is_ascii_alphanumeric() || bytes[i + 7] == b'_');
+            if prev_ok && next_ok {
+                out.push(line[i..i + 7].to_string());
+                i += 7;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    out
+}
+
+/// I39: PRISMA Primary Subject (`math.*`), Cross-List Subjects (`1..=8` disjoint from primary),
+/// and Cross-Links cross-locked against `data/zenodo/paper_dois.json`.
+fn check_prisma_subjects_and_crosslinks(
+    audit_md: &str,
+    reg_meta: Option<&RegistrySubjectMeta>,
+    label: &str,
+) -> (SubjectAuditMetrics, Vec<String>) {
+    let mut metrics = SubjectAuditMetrics::default();
+    let mut errs = Vec::new();
+    let mut primary_code: Option<String> = None;
+    let mut cross_codes: Vec<String> = Vec::new();
+    let mut has_crosslinks_marker = false;
+    let mut has_crosslink_https = false;
+    let mut in_crosslinks = false;
+
+    for raw in audit_md.lines() {
+        let line = raw.trim();
+        if line.contains("Primary Subject:") && primary_code.is_none() {
+            primary_code = extract_math_codes_in_line(line).into_iter().next();
+        } else if line.contains("Cross-List Subjects:") && cross_codes.is_empty() {
+            cross_codes = extract_math_codes_in_line(line);
+        } else if line.contains("**Cross-Links:**") || line.contains("Cross-Links:") {
+            has_crosslinks_marker = true;
+            in_crosslinks = true;
+            if line.contains("https://") {
+                has_crosslink_https = true;
+            }
+        } else if in_crosslinks {
+            if line.starts_with("## ") || line == "---" {
+                in_crosslinks = false;
+            } else if line.contains("https://") {
+                has_crosslink_https = true;
+            }
+        }
+    }
+
+    match &primary_code {
+        Some(p) if VALID_HEXAGON_MATH_SUBJECTS.contains(&p.as_str()) => {
+            metrics.primary_ok = true;
+        }
+        Some(p) => {
+            errs.push(format!(
+                "{label}: AUDIT_INTAKE.md declares invalid Primary Subject `{p}` (I39)."
+            ));
+        }
+        None => {
+            errs.push(format!(
+                "{label}: AUDIT_INTAKE.md missing `Primary Subject:` (`math.*`) declaration (I39)."
+            ));
+        }
+    }
+
+    let mut seen_cross = BTreeSet::new();
+    if cross_codes.is_empty() || cross_codes.len() > 8 {
+        errs.push(format!(
+            "{label}: AUDIT_INTAKE.md must declare 1..=8 `Cross-List Subjects:` `math.*` codes (found {}) (I39).",
+            cross_codes.len()
+        ));
+    } else {
+        for c in &cross_codes {
+            if !VALID_HEXAGON_MATH_SUBJECTS.contains(&c.as_str()) {
+                errs.push(format!(
+                    "{label}: AUDIT_INTAKE.md declares invalid Cross-List Subject `{c}` (I39)."
+                ));
+            } else if primary_code.as_deref() == Some(c.as_str()) {
+                errs.push(format!(
+                    "{label}: AUDIT_INTAKE.md Cross-List duplicates Primary Subject `{c}` (I39)."
+                ));
+            } else if !seen_cross.insert(c.clone()) {
+                errs.push(format!(
+                    "{label}: AUDIT_INTAKE.md duplicates Cross-List Subject `{c}` (I39)."
+                ));
+            }
+        }
+        metrics.cross_list_count = seen_cross.len();
+    }
+
+    if !has_crosslinks_marker || !has_crosslink_https {
+        errs.push(format!(
+            "{label}: AUDIT_INTAKE.md missing `Cross-Links:` section with resolved HTTPS companion/registry URLs (I39)."
+        ));
+    } else {
+        metrics.cross_links_ok = true;
+    }
+
+    if let Some(rm) = reg_meta {
+        if let Some(reg_p) = &rm.primary
+            && primary_code.as_deref() != Some(reg_p.as_str())
+        {
+            errs.push(format!(
+                "{label}: AUDIT_INTAKE.md Primary Subject ({primary_code:?}) does not match paper_dois.json `{reg_p}` (I39)."
+            ));
+            metrics.primary_ok = false;
+        }
+        let reg_cross_set: BTreeSet<String> = rm.cross_list.iter().cloned().collect();
+        if !reg_cross_set.is_empty() && seen_cross != reg_cross_set {
+            errs.push(format!(
+                "{label}: AUDIT_INTAKE.md Cross-List Subjects ({seen_cross:?}) do not match paper_dois.json ({reg_cross_set:?}) (I39)."
+            ));
+        }
+        for slug in &rm.cross_link_slugs {
+            if !audit_md.contains(slug.as_str()) {
+                errs.push(format!(
+                    "{label}: AUDIT_INTAKE.md Cross-Links missing companion slug `{slug}` from paper_dois.json (I39)."
+                ));
+                metrics.cross_links_ok = false;
+            }
+        }
+        for url in &rm.cross_link_urls {
+            if !audit_md.contains(url.as_str()) {
+                errs.push(format!(
+                    "{label}: AUDIT_INTAKE.md Cross-Links missing URL `{url}` from paper_dois.json (I39)."
+                ));
+                metrics.cross_links_ok = false;
+            }
+        }
+    }
+
+    (metrics, errs)
+}
+
+/// Strictly non-expanding legacy opt-in allowlists (`I40` / `NEG-E41`).
+/// New workspaces MUST NOT be added here; they must satisfy strict PDF-1.4 (`\pdfobjcompresslevel=0`),
+/// APA (`{natbib}`/`{apalike}`), PRISMA (`I27`), and Subject/Cross-Link (`I39`) gates on Day 1.
+const LEGACY_OPT_OUT_ZERO_OBJSTM: &[&str] = &[
+    "papers/arithmetic_frontiers_closure",
+    "papers/complete_deg8_nauru_closure",
+    "papers/euler_mascheroni_frontier",
+    "papers/even_primitive_octic_closure",
+    "papers/realquad_x02116_deg8",
+    "papers/triadic_3adic_frontier",
+    "papers/triadic_open_frontiers",
+    "papers/triadic_wreath_nauru",
+];
+
+const LEGACY_OPT_OUT_APA_PRISMA: &[&str] = &[
+    "papers/arithmetic_frontiers_closure",
+    "papers/complete_deg8_nauru_closure",
+    "papers/euler_mascheroni_frontier",
+    "papers/even_primitive_octic_closure",
+    "papers/horizon_synthesis/piece1_propulsion_hardware",
+    "papers/navier_stokes_structure",
+    "papers/ramanujan_music_in_numbers",
+    "papers/realquad_x02116_deg8",
+    "papers/triadic_3adic_frontier",
+    "papers/triadic_open_frontiers",
+    "papers/triadic_wreath_nauru",
+];
+
+const LEGACY_OPT_OUT_PRISMA_ONLY: &[&str] = &[
+    "papers/horizon_synthesis/piece1_propulsion_hardware",
+];
+
+/// I40: Non-expanding opt-in gate ratchet preventing any new `.tex` workspace from silently
+/// dodging `I05`–`I09`, `I22`–`I26`, `I27`–`I29`, `I31`, `I34`, or `I39` by omitting opt-in tokens.
+fn check_optin_gate_ratchet(
+    rel: &str,
+    has_tex: bool,
+    is_zero_objstm: bool,
+    is_apa_prisma: bool,
+) -> Vec<String> {
+    let mut errs = Vec::new();
+    if !has_tex {
+        return errs;
+    }
+    if !is_zero_objstm && !LEGACY_OPT_OUT_ZERO_OBJSTM.contains(&rel) {
+        errs.push(format!(
+            "{rel}: non-legacy `.tex` workspace omitted `\\pdfobjcompresslevel=0` (would silently bypass I05-I09/I22-I26; I40 non-expanding ratchet)."
+        ));
+    }
+    if !is_apa_prisma && !LEGACY_OPT_OUT_APA_PRISMA.contains(&rel) {
+        errs.push(format!(
+            "{rel}: non-legacy `.tex` workspace omitted APA `{{natbib}}`/`{{apalike}}` (would silently bypass I27-I29/I31/I34/I39; I40 non-expanding ratchet)."
+        ));
+    }
     errs
+}
+
+#[derive(Clone)]
+struct DepthWorkspaceRow {
+    rel: String,
+    tier: &'static str,
+    has_tex: bool,
+    is_zero_objstm: bool,
+    is_apa_prisma: bool,
+    has_prisma: bool,
+    prisma_stages_parsed: usize,
+    prisma_included: Option<u64>,
+    bib_entries: usize,
+    governing_rows: usize,
+    subjects_verified: bool,
+    crosslinks_verified: bool,
+    has_palomar: bool,
+    palomar_integrated: bool,
+    plane_count: usize,
+    zfc_uncomp_clean: bool,
+    depth_score: u8,
+}
+
+impl DepthWorkspaceRow {
+    fn compute_depth_score(&mut self) {
+        if !self.has_tex {
+            self.depth_score = 0;
+            return;
+        }
+        let mut s = 0u8;
+        if self.is_zero_objstm {
+            s += 1;
+        }
+        if self.is_apa_prisma {
+            s += 1;
+        }
+        if self.has_prisma && self.prisma_stages_parsed == 4 {
+            s += 1;
+        }
+        if self.has_prisma
+            && self.bib_entries > 0
+            && self.prisma_included == Some(self.bib_entries as u64)
+        {
+            s += 1;
+        }
+        if self.governing_rows >= 3 {
+            s += 1;
+        }
+        if self.subjects_verified {
+            s += 1;
+        }
+        if self.crosslinks_verified {
+            s += 1;
+        }
+        if self.zfc_uncomp_clean {
+            s += 1;
+        }
+        if self.plane_count >= 2 {
+            s += 1;
+        }
+        if self.has_palomar && self.palomar_integrated {
+            s += 1;
+        }
+        self.depth_score = s;
+    }
+}
+
+fn render_audit_depth_ledger(rows: &[DepthWorkspaceRow], upstream_reg_count: usize) -> (String, u64, u64) {
+    let mut sorted = rows.to_vec();
+    sorted.sort_by(|a, b| a.rel.cmp(&b.rel));
+
+    let mut state: u64 = 0x4445_5054_484C_4544;
+    let mut xor_seal: u64 = 0;
+    let mut canon = String::new();
+
+    let mut tex_total = 0usize;
+    let mut strict_apa_prisma = 0usize;
+    let mut prisma_only_legacy = 0usize;
+    let mut zero_objstm_n = 0usize;
+    let mut legacy_zero_optout = 0usize;
+    let mut legacy_apa_optout = 0usize;
+    let mut subjects_ok_n = 0usize;
+    let mut palomar_int_n = 0usize;
+    let mut archived_wp_n = 0usize;
+    let mut score_sum = 0usize;
+
+    for r in &sorted {
+        if r.has_tex {
+            tex_total += 1;
+            score_sum += usize::from(r.depth_score);
+            if r.is_apa_prisma {
+                strict_apa_prisma += 1;
+            } else {
+                legacy_apa_optout += 1;
+                if r.has_prisma {
+                    prisma_only_legacy += 1;
+                }
+            }
+            if r.is_zero_objstm {
+                zero_objstm_n += 1;
+            } else {
+                legacy_zero_optout += 1;
+            }
+            if r.subjects_verified && r.crosslinks_verified {
+                subjects_ok_n += 1;
+            }
+            if r.has_palomar && r.palomar_integrated {
+                palomar_int_n += 1;
+            }
+        } else {
+            archived_wp_n += 1;
+        }
+        let rec = format!(
+            "{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}\n",
+            r.rel,
+            r.tier,
+            u8::from(r.is_zero_objstm),
+            u8::from(r.is_apa_prisma),
+            r.prisma_stages_parsed,
+            r.prisma_included.unwrap_or(0),
+            r.bib_entries,
+            r.governing_rows,
+            u8::from(r.subjects_verified),
+            u8::from(r.crosslinks_verified),
+            u8::from(r.has_palomar),
+            u8::from(r.palomar_integrated),
+            r.depth_score,
+        );
+        state = splitmix64(state ^ fnv1a_64(rec.as_bytes()));
+        xor_seal ^= state;
+        canon.push_str(&rec);
+    }
+    let fnv_seal = fnv1a_64(canon.as_bytes());
+    let avg_depth = if tex_total > 0 {
+        (score_sum as f64) / (tex_total as f64)
+    } else {
+        0.0
+    };
+    let pct = |num: usize, den: usize| -> f64 {
+        if den == 0 {
+            0.0
+        } else {
+            (num as f64) * 100.0 / (den as f64)
+        }
+    };
+
+    let mut md = String::with_capacity(8192);
+    md.push_str("# Morpheus Honest Audit-Depth, Opt-In Gate, & Anti-Fragmentation Ledger\n\n");
+    md.push_str(
+        "> **Auto-generated from live zero-crate Rust Ed. 2024 enforcement telemetry** by [`tests/intake_bot_rust/src/main.rs`](tests/intake_bot_rust/src/main.rs) (`I27`, `I30`, `I39`, `I40`). Exists specifically to eliminate false-\"clean\" framing (`G14` / `NEG-E41`): every legacy opt-out, un-graduated workspace, and shallow-depth ceiling is quantified openly here and locked by non-expanding ratchets. Do not hand-edit — regenerate via `morpheus-intake-bot --write-depth-ledger` and verify byte-exact parity in `--audit-all` / CI.\n\n",
+    );
+    md.push_str("- **Keyed SplitMix64 Ledger Seed:** `0x44455054484c4544`\n");
+    md.push_str(&format!(
+        "- **Deterministic Ledger Seal:** `xor=0x{xor_seal:016x}`, `fnv=0x{fnv_seal:016x}`\n"
+    ));
+    md.push_str(&format!(
+        "- **Tracked Public Upstream Scholarly Registry Links (`data/zenodo/paper_dois.json`):** `{upstream_reg_count}` public URLs consolidated into repository source-of-truth (zero durable state stranded solely in ephemeral cloud-VM `/brain` artifacts; `G15`).\n\n"
+    ));
+
+    md.push_str("## 1. Honest Enforcement Coverage Summary (Zero False-\"Clean\" Framing)\n\n");
+    md.push_str("| Enforcement Dimension (`papers/*` `.tex` Workspaces) | Enforced | Legacy Opt-Out / Un-Graduated | Coverage |\n");
+    md.push_str("| :--- | :---: | :---: | :---: |\n");
+    md.push_str(&format!(
+        "| **Strict APA + PRISMA + Subjects/Cross-Links** (`I27`–`I29`, `I31`, `I34`, `I39`) | `{strict_apa_prisma}/{tex_total}` | `{legacy_apa_optout}/{tex_total}` *(non-expanding ceiling <= 11)* | `{:.1}%` |\n",
+        pct(strict_apa_prisma, tex_total),
+    ));
+    md.push_str(&format!(
+        "| **PRISMA 2020 + Subjects/Cross-Links Total** (`I27` + `I39`, incl. `{prisma_only_legacy}` pre-APA `HS-I`) | `{subjects_ok_n}/{tex_total}` | `{}/{tex_total}` | `{:.1}%` |\n",
+        tex_total.saturating_sub(subjects_ok_n),
+        pct(subjects_ok_n, tex_total),
+    ));
+    md.push_str(&format!(
+        "| **Zero-`/ObjStm` `%PDF-1.4` & Hexagon Format Floor** (`I05`–`I09`, `I22`–`I26`) | `{zero_objstm_n}/{tex_total}` | `{legacy_zero_optout}/{tex_total}` *(non-expanding ceiling <= 8)* | `{:.1}%` |\n",
+        pct(zero_objstm_n, tex_total),
+    ));
+    md.push_str(&format!(
+        "| **Palomar 3-Kernel Integrated in `AUDIT_INTAKE.md`** (`I30`) | `{palomar_int_n}/{tex_total}` | `{}/{tex_total}` | `{:.1}%` |\n",
+        tex_total.saturating_sub(palomar_int_n),
+        pct(palomar_int_n, tex_total),
+    ));
+    md.push_str(&format!(
+        "| **Mean Enforcement Depth Score (`0`–`10` across `.tex` workspaces)** | `{avg_depth:.2} / 10.00` | `+{archived_wp_n}` archived `cleanroom/`-only working papers (`wp030`–`wp035`) + `1` frozen root Paper `#01` (`paper/`) | *honest floor* |\n\n"
+    ));
+
+    md.push_str("## 2. Per-Workspace Enforcement Depth & Opt-In Matrix\n\n");
+    md.push_str("| Workspace | Tier | `ObjStm=0` | `APA+Jargon` | `PRISMA 4/4` | `Inc == .bib` | `G-Rows` | `Subj/XLink (I39)` | `Palomar (I30)` | `Depth` |\n");
+    md.push_str("| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n");
+    for r in &sorted {
+        if !r.has_tex {
+            md.push_str(&format!(
+                "| `{}` | `{}` | `n/a` | `n/a` | `n/a` | `n/a` | `0` | `n/a` | `n/a` | `n/a` |\n",
+                r.rel, r.tier
+            ));
+            continue;
+        }
+        let yn = |b: bool| if b { "YES" } else { "opt-out" };
+        let prisma_cell = if r.has_prisma {
+            format!("`{}/4`", r.prisma_stages_parsed)
+        } else {
+            "`opt-out`".to_string()
+        };
+        let bib_cell = if r.has_prisma {
+            format!("`{} == {}`", r.prisma_included.unwrap_or(0), r.bib_entries)
+        } else {
+            format!("`n/a ({})`", r.bib_entries)
+        };
+        let i39_cell = if r.subjects_verified && r.crosslinks_verified {
+            "**PASS**"
+        } else {
+            "`opt-out`"
+        };
+        let i30_cell = if r.has_palomar && r.palomar_integrated {
+            "**PASS**"
+        } else if r.has_palomar {
+            "`legacy-no-intake`"
+        } else {
+            "`none`"
+        };
+        md.push_str(&format!(
+            "| `{}` | `{}` | `{}` | `{}` | {} | {} | `{}` | {} | {} | **`{}/10`** |\n",
+            r.rel,
+            r.tier,
+            yn(r.is_zero_objstm),
+            yn(r.is_apa_prisma),
+            prisma_cell,
+            bib_cell,
+            r.governing_rows,
+            i39_cell,
+            i30_cell,
+            r.depth_score,
+        ));
+    }
+    md.push('\n');
+
+    md.push_str("## 3. Non-Expanding Legacy Opt-In Ratchets (`I40` / `NEG-E41`)\n\n");
+    md.push_str(&format!(
+        "1. **Zero-`/ObjStm` Opt-Out Ceiling (`{}` frozen legacy workspaces, max `8`):** Any new `.tex` workspace omitting `\\pdfobjcompresslevel=0` fails `I40` immediately instead of silently skipping `I05`–`I09` and `I22`–`I26`.\n",
+        LEGACY_OPT_OUT_ZERO_OBJSTM.len(),
+    ));
+    md.push_str(&format!(
+        "2. **APA + PRISMA + Subject/Cross-Link Opt-Out Ceiling (`{}` frozen legacy workspaces, max `11`, including `{}` PRISMA-only pre-APA `HS-I`):** Any new `.tex` workspace omitting `{{natbib}}`/`{{apalike}}` fails `I40` immediately instead of silently skipping `I27`–`I29`, `I31`, `I34`, and `I39`.\n",
+        LEGACY_OPT_OUT_APA_PRISMA.len(),
+        LEGACY_OPT_OUT_PRISMA_ONLY.len(),
+    ));
+    md.push_str("3. **Anti-Shallow PRISMA Depth (`I27`):** Requires all `4/4` PRISMA counts parsed (zero `None` silent bypass), monotone non-increasing flow, `Included == paper/references.bib` exact match, explicit exclusion rationale, and `>= 3` populated Governing-Equation matrix rows.\n\n");
+
+    md.push_str("## 4. Single-Source-of-Truth Anti-Fragmentation Policy (`G15`)\n\n");
+    md.push_str("- **No Stranded Cloud-VM `/brain` State:** Durable research registries (Hexagon IDs, Zenodo DOIs, `math.*` Primary & Cross-List subjects, Cross-Links, upstream `TauCeti` / `formal-papers` PR URLs, referee triage logs, and enforcement-depth gaps) MUST live in tracked repository files (`data/zenodo/paper_dois.json`, `papers/*/AUDIT_INTAKE.md`, `AUDIT_DEPTH_LEDGER.md`, `NEGATIVES.md`, `SKILLS.md`, `PROVENANCE.md`), never stranded solely inside ephemeral cloud-VM `/brain` artifacts.\n");
+    md.push_str("- **Private & Local Isolation (`Rules 3–4`):** Private external repositories, workstation paths, and credentials remain strictly excluded from public repository ledgers.\n");
+    md.push_str("- **Regenerate & Verify:**\n  ```bash\n  ./tests/intake_bot_rust/target/release/morpheus-intake-bot --write-depth-ledger\n  ./tests/intake_bot_rust/target/release/morpheus-intake-bot --self-test --audit-all\n  ```\n");
+
+    (md, xor_seal, fnv_seal)
 }
 
 struct PalomarMeta {
@@ -2726,6 +3308,7 @@ struct WorkspaceInfo {
     has_cleanroom: bool,
     planes: Vec<&'static str>,
     zfc: ZfcWorkspaceRow,
+    depth: DepthWorkspaceRow,
 }
 
 fn has_ext_file(dir: &Path, ext: &str) -> bool {
@@ -2854,6 +3437,25 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
                 errs.extend(check_pdf_dict_prompt_injection(&pdf_bytes, &rel));
             }
         }
+        let depth_row = DepthWorkspaceRow {
+            rel: rel.clone(),
+            tier: "ARCHIVED-WP",
+            has_tex: false,
+            is_zero_objstm: false,
+            is_apa_prisma: false,
+            has_prisma: false,
+            prisma_stages_parsed: 0,
+            prisma_included: None,
+            bib_entries: 0,
+            governing_rows: 0,
+            subjects_verified: false,
+            crosslinks_verified: false,
+            has_palomar: false,
+            palomar_integrated: false,
+            plane_count: planes.len(),
+            zfc_uncomp_clean: false,
+            depth_score: 0,
+        };
         return (
             errs,
             WorkspaceInfo {
@@ -2861,6 +3463,7 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
                 has_cleanroom,
                 planes,
                 zfc: zfc_row,
+                depth: depth_row,
             },
         );
     }
@@ -2919,45 +3522,18 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
         errs.extend(check_reconciled_tex_hexagon_ready(&tex_text, &rel));
     }
 
-    let audit_md = fs::read_to_string(paper_dir.join("AUDIT_INTAKE.md")).unwrap_or_default();
-    if !audit_md.is_empty() {
-        errs.extend(check_intake_prompt_injection(
-            &audit_md,
-            &format!("{rel}/AUDIT_INTAKE.md"),
-        ));
-    }
+    let mut total_bib_entries = 0usize;
     let is_apa_prisma_edition = tex_text.contains("{natbib}") || tex_text.contains("{apalike}");
-    if is_apa_prisma_edition {
-        errs.extend(check_apa_standalone_and_scope_honesty(&tex_text, &rel));
-        errs.extend(check_full_document_jargon_firewall(&tex_text, &rel));
-        errs.extend(check_coding_language_jargon_firewall(&tex_text, &rel));
-        errs.extend(check_prisma2020_and_governing_derivation_audit(&audit_md, &rel));
-        errs.extend(check_typ_companion_and_author_rights(
-            &tex_text,
-            typ_text.as_deref(),
-            &rel,
-        ));
-    } else if audit_md.contains("PRISMA 2020") {
-        errs.extend(check_prisma2020_and_governing_derivation_audit(&audit_md, &rel));
-    }
-
-    let comp_path = paper_dir.join("formalization/comparator.json");
-    if comp_path.is_file() {
-        let comp_json = fs::read_to_string(&comp_path).unwrap_or_default();
-        let yaml_text = fs::read_to_string(paper_dir.join("formalization/formalization.yaml")).ok();
-        let dois_json = fs::read_to_string(root.join("data/zenodo/paper_dois.json")).unwrap_or_default();
-        let pid = lookup_paper_palomar_id(&dois_json, &rel);
-        errs.extend(check_palomar_prisma_integration(
-            &comp_json,
-            yaml_text.as_deref(),
-            pid.as_deref(),
-            &audit_md,
-            &rel,
-        ));
-    }
+    errs.extend(check_optin_gate_ratchet(
+        &rel,
+        true,
+        is_zero_objstm_edition,
+        is_apa_prisma_edition,
+    ));
 
     for bf in &bib_files {
         let bib_text = fs::read_to_string(bf).unwrap_or_default();
+        total_bib_entries += count_bib_entries(&bib_text);
         let blabel = bf
             .strip_prefix(root)
             .unwrap_or(bf)
@@ -2968,6 +3544,79 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
         if is_apa_prisma_edition {
             errs.extend(check_bib_no_process_bleed(&bib_text, &rel));
         }
+    }
+
+    let audit_md = fs::read_to_string(paper_dir.join("AUDIT_INTAKE.md")).unwrap_or_default();
+    if !audit_md.is_empty() {
+        errs.extend(check_intake_prompt_injection(
+            &audit_md,
+            &format!("{rel}/AUDIT_INTAKE.md"),
+        ));
+    }
+    let dois_json = fs::read_to_string(root.join("data/zenodo/paper_dois.json")).unwrap_or_default();
+    let reg_subject_meta = lookup_paper_subject_meta(&dois_json, &rel);
+    let mut prisma_metrics = PrismaAuditMetrics::default();
+    let mut subject_metrics = SubjectAuditMetrics::default();
+    let mut has_prisma_audit = false;
+
+    if is_apa_prisma_edition {
+        has_prisma_audit = true;
+        errs.extend(check_apa_standalone_and_scope_honesty(&tex_text, &rel));
+        errs.extend(check_full_document_jargon_firewall(&tex_text, &rel));
+        errs.extend(check_coding_language_jargon_firewall(&tex_text, &rel));
+        let (pm, p_errs) = check_prisma2020_and_governing_derivation_audit(
+            &audit_md,
+            if total_bib_entries > 0 { Some(total_bib_entries) } else { None },
+            &rel,
+        );
+        prisma_metrics = pm;
+        errs.extend(p_errs);
+        let (sm, s_errs) = check_prisma_subjects_and_crosslinks(
+            &audit_md,
+            reg_subject_meta.as_ref(),
+            &rel,
+        );
+        subject_metrics = sm;
+        errs.extend(s_errs);
+        errs.extend(check_typ_companion_and_author_rights(
+            &tex_text,
+            typ_text.as_deref(),
+            &rel,
+        ));
+    } else if audit_md.contains("PRISMA 2020") {
+        has_prisma_audit = true;
+        let (pm, p_errs) = check_prisma2020_and_governing_derivation_audit(
+            &audit_md,
+            if total_bib_entries > 0 { Some(total_bib_entries) } else { None },
+            &rel,
+        );
+        prisma_metrics = pm;
+        errs.extend(p_errs);
+        let (sm, s_errs) = check_prisma_subjects_and_crosslinks(
+            &audit_md,
+            reg_subject_meta.as_ref(),
+            &rel,
+        );
+        subject_metrics = sm;
+        errs.extend(s_errs);
+    }
+
+    let comp_path = paper_dir.join("formalization/comparator.json");
+    let has_palomar = comp_path.is_file();
+    let mut palomar_integrated = false;
+    if has_palomar {
+        let comp_json = fs::read_to_string(&comp_path).unwrap_or_default();
+        let yaml_text = fs::read_to_string(paper_dir.join("formalization/formalization.yaml")).ok();
+        let pid = lookup_paper_palomar_id(&dois_json, &rel);
+        let pal_errs = check_palomar_prisma_integration(
+            &comp_json,
+            yaml_text.as_deref(),
+            pid.as_deref(),
+            &audit_md,
+            &rel,
+        );
+        palomar_integrated = !audit_md.trim().is_empty() && pal_errs.is_empty();
+        errs.extend(pal_errs);
     }
 
     for pf in &pdf_files {
@@ -3049,6 +3698,38 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
         errs.push(format!("{rel}: data/*.json present without data/MANIFEST.sha256."));
     }
 
+    let tier = if is_apa_prisma_edition {
+        "STRICT-APA+PRISMA"
+    } else if has_prisma_audit {
+        "PRISMA-ONLY-LEGACY"
+    } else if is_zero_objstm_edition {
+        "ZERO-OBJSTM-LEGACY"
+    } else {
+        "LEGACY-OPT-OUT"
+    };
+    let zfc_uncomp_clean =
+        zfc_row.hf_defects == 0 && zfc_row.objstm_pdf_count == 0 && zfc_row.pdf_count > 0;
+    let mut depth_row = DepthWorkspaceRow {
+        rel: rel.clone(),
+        tier,
+        has_tex: true,
+        is_zero_objstm: is_zero_objstm_edition,
+        is_apa_prisma: is_apa_prisma_edition,
+        has_prisma: has_prisma_audit,
+        prisma_stages_parsed: prisma_metrics.stages_parsed,
+        prisma_included: prisma_metrics.counts[3],
+        bib_entries: total_bib_entries,
+        governing_rows: prisma_metrics.g_rows,
+        subjects_verified: subject_metrics.primary_ok && subject_metrics.cross_list_count >= 1,
+        crosslinks_verified: subject_metrics.cross_links_ok,
+        has_palomar,
+        palomar_integrated,
+        plane_count: planes.len(),
+        zfc_uncomp_clean,
+        depth_score: 0,
+    };
+    depth_row.compute_depth_score();
+
     (
         errs,
         WorkspaceInfo {
@@ -3056,6 +3737,7 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
             has_cleanroom,
             planes,
             zfc: zfc_row,
+            depth: depth_row,
         },
     )
 }
@@ -3221,7 +3903,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
     let guarded_luatex = "\\ifLuaTeX\n\\usepackage{fontspec}\n\\fi\n";
     let unguarded_luatex = "\\documentclass{amsart}\n\\usepackage{fontspec}\n\\begin{document}\n";
 
-    let traps: [(&str, bool); 38] = [
+    let traps: [(&str, bool); 40] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
@@ -3363,31 +4045,38 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
         ),
         (
             "I27_PRISMA2020_AND_GOVERNING_DERIVATION_LEDGER_REQUIRED",
-            !check_prisma2020_and_governing_derivation_audit(
-                "## Literature Review\nIdentification and Screening only.\n",
-                "t",
-            )
-            .is_empty()
-                && !check_prisma2020_and_governing_derivation_audit(
-                    "## PRISMA 2020 Systematic Review\n| **1. Identification** | x | `10` |\n| **2. Screening** | x | `20` |\n| **3. Eligibility** | x | `15` |\n| **4. Included** | x | `12` |\n## Governing-Equation Derivation Matrix\n| **G-01** | eq | ok |\n",
+            {
+                let good_4col = "## PRISMA 2020 Systematic Review\n\
+| **1. Identification** | `40` records | `10` models | Removed `10` duplicates |\n\
+| **2. Screening** | `30` records | `8` models | Excluded `10` surveys |\n\
+| **3. Eligibility** | `20` records | `6` models | Excluded `5` drafts |\n\
+| **4. Included** | **`15` curated primary references** | `5` models | Verified |\n\
+## Governing-Equation Derivation Matrix\n\
+| **G-01** | eq1 | ok |\n| **G-02** | eq2 | ok |\n| **G-03** | eq3 | ok |\n";
+                let shallow_1row = "## PRISMA 2020 Systematic Review\n\
+| **1. Identification** | x | `40` removed |\n| **2. Screening** | x | `30` |\n| **3. Eligibility** | x | `20` |\n| **4. Included** | x | `15` |\n\
+## Governing-Equation Derivation Matrix\n| **G-01** | eq | ok |\n";
+                let unparsed_none = "## PRISMA 2020 Systematic Review\n\
+| **1. Identification** | x | `40` removed |\n| **2. Screening** | x | none |\n| **3. Eligibility** | x | `20` |\n| **4. Included** | x | `15` |\n\
+## Governing-Equation Derivation Matrix\n| **G-01** | eq1 | ok |\n| **G-02** | eq2 | ok |\n| **G-03** | eq3 | ok |\n";
+                let (m_ok, e_ok) = check_prisma2020_and_governing_derivation_audit(good_4col, Some(15), "t");
+                !check_prisma2020_and_governing_derivation_audit(
+                    "## Literature Review\nIdentification and Screening only.\n",
+                    None,
                     "t",
-                )
-                .is_empty()
-                && !check_prisma2020_and_governing_derivation_audit(
-                    "## PRISMA 2020 Systematic Review\nIdentification -> Screening -> Eligibility -> Included\n## Governing-Equation Derivation Matrix\n",
-                    "t",
-                )
-                .is_empty()
-                && !check_prisma2020_and_governing_derivation_audit(
-                    "## PRISMA 2020 Systematic Review\nIdentification -> Screening -> Eligibility -> Included\n## Governing-Equation Derivation Matrix\n| `S01` | Replace with governing PDE |\n",
-                    "t",
-                )
-                .is_empty()
-                && check_prisma2020_and_governing_derivation_audit(
-                    "## PRISMA 2020 Systematic Review\n| **1. Identification** | x | `40` |\n| **2. Screening** | x | `30` |\n| **3. Eligibility** | x | `20` |\n| **4. Included** | x | `15` |\n## Governing-Equation Derivation Matrix\n| **G-01** | eq | ok |\n",
-                    "t",
-                )
-                .is_empty(),
+                ).1.is_empty()
+                    && !check_prisma2020_and_governing_derivation_audit(
+                        "## PRISMA 2020 Systematic Review\n| **1. Identification** | x | `10` removed |\n| **2. Screening** | x | `20` |\n| **3. Eligibility** | x | `15` |\n| **4. Included** | x | `12` |\n## Governing-Equation Derivation Matrix\n| **G-01** | a |\n| **G-02** | b |\n| **G-03** | c |\n",
+                        Some(12),
+                        "t",
+                    ).1.is_empty()
+                    && !check_prisma2020_and_governing_derivation_audit(shallow_1row, Some(15), "t").1.is_empty()
+                    && !check_prisma2020_and_governing_derivation_audit(unparsed_none, Some(15), "t").1.is_empty()
+                    && !check_prisma2020_and_governing_derivation_audit(good_4col, Some(99), "t").1.is_empty()
+                    && e_ok.is_empty()
+                    && m_ok.counts == [Some(40), Some(30), Some(20), Some(15)]
+                    && m_ok.g_rows == 3
+            },
         ),
         (
             "I28_SERIES_LABEL_OR_INLINE_IDENTIFIER_RHETORIC_REJECTED",
@@ -3709,6 +4398,61 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     && !bad_noncargo_ld.is_empty()
             },
         ),
+        (
+            "I39_PRISMA_PRIMARY_SUBJECT_AND_CROSSLINKS",
+            {
+                let reg = RegistrySubjectMeta {
+                    primary: Some("math.DS".to_string()),
+                    cross_list: vec!["math.MP".to_string(), "math.OC".to_string()],
+                    cross_link_slugs: vec!["peer-paper".to_string()],
+                    cross_link_urls: vec!["https://github.com/Ergentics1/Morpheus/tree/main/papers/demo".to_string()],
+                };
+                let good_intake = "## 5. Primary Subject, Cross-List Subjects, & Cross-Links (I39)\n\
+- **Primary Subject:** `math.DS`\n\
+- **Cross-List Subjects:** `math.MP`, `math.OC` (`2/8`)\n\
+- **Cross-Links:**\n  - Companion: `peer-paper` (https://hexagonmath.org/2612.00613v1)\n  - Repo: https://github.com/Ergentics1/Morpheus/tree/main/papers/demo\n";
+                let dup_prim = good_intake.replace("`math.MP`, `math.OC`", "`math.DS`, `math.MP`");
+                let missing_xlinks = "## 5. Subjects\n- **Primary Subject:** `math.DS`\n- **Cross-List Subjects:** `math.MP`, `math.OC`\n";
+                let wrong_reg = good_intake.replace("`math.DS`", "`math.NT`");
+                let (m_ok, e_ok) = check_prisma_subjects_and_crosslinks(good_intake, Some(&reg), "t");
+                e_ok.is_empty()
+                    && m_ok.primary_ok
+                    && m_ok.cross_list_count == 2
+                    && m_ok.cross_links_ok
+                    && !check_prisma_subjects_and_crosslinks(&dup_prim, Some(&reg), "t").1.is_empty()
+                    && !check_prisma_subjects_and_crosslinks(missing_xlinks, Some(&reg), "t").1.is_empty()
+                    && !check_prisma_subjects_and_crosslinks(&wrong_reg, Some(&reg), "t").1.is_empty()
+            },
+        ),
+        (
+            "I40_ANTI_SHALLOW_DEPTH_AND_OPTIN_GATE_AUDIT",
+            {
+                let ratchet_bounds_ok =
+                    LEGACY_OPT_OUT_ZERO_OBJSTM.len() <= 8 && LEGACY_OPT_OUT_APA_PRISMA.len() <= 11;
+                let new_dodges_objstm =
+                    !check_optin_gate_ratchet("papers/new_paper_2026", true, false, true).is_empty();
+                let new_dodges_apa =
+                    !check_optin_gate_ratchet("papers/new_paper_2026", true, true, false).is_empty();
+                let new_strict_ok =
+                    check_optin_gate_ratchet("papers/new_paper_2026", true, true, true).is_empty();
+                let legacy_allowed = check_optin_gate_ratchet(
+                    "papers/triadic_wreath_nauru",
+                    true,
+                    false,
+                    false,
+                )
+                .is_empty();
+                let archived_wp_ok =
+                    check_optin_gate_ratchet("papers/wp030_shape_propulsion", false, false, false)
+                        .is_empty();
+                ratchet_bounds_ok
+                    && new_dodges_objstm
+                    && new_dodges_apa
+                    && new_strict_ok
+                    && legacy_allowed
+                    && archived_wp_ok
+            },
+        ),
     ];
 
     let mut failed = Vec::new();
@@ -3725,7 +4469,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     let msg = format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I38) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I40) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     );
@@ -3763,6 +4507,8 @@ fn main() -> ExitCode {
     let mut do_audit_all = false;
     let mut do_write_egress_ledger = false;
     let mut do_check_egress_ledger = false;
+    let mut do_write_depth_ledger = false;
+    let mut do_check_depth_ledger = false;
     let mut do_json = false;
     let mut base = String::new();
     let mut head = String::new();
@@ -3775,6 +4521,8 @@ fn main() -> ExitCode {
             "--audit-all" => do_audit_all = true,
             "--write-egress-ledger" => do_write_egress_ledger = true,
             "--check-egress-ledger" => do_check_egress_ledger = true,
+            "--write-depth-ledger" => do_write_depth_ledger = true,
+            "--check-depth-ledger" => do_check_depth_ledger = true,
             "--json" => do_json = true,
             "--base" if i + 1 < args.len() => {
                 i += 1;
@@ -3814,14 +4562,21 @@ fn main() -> ExitCode {
         }
     }
 
-    if do_audit_all || do_write_egress_ledger || do_check_egress_ledger {
+    if do_audit_all
+        || do_write_egress_ledger
+        || do_check_egress_ledger
+        || do_write_depth_ledger
+        || do_check_depth_ledger
+    {
         let mut all_errs = Vec::new();
         let mut zfc_rows = Vec::new();
+        let mut depth_rows = Vec::new();
         let dirs = discover_paper_dirs(root);
         for (_, d) in &dirs {
             let (errs, info) = audit_paper_dir(root, d);
             all_errs.extend(errs);
             zfc_rows.push(info.zfc);
+            depth_rows.push(info.depth);
         }
         if !all_errs.is_empty() {
             for e in &all_errs {
@@ -3829,24 +4584,29 @@ fn main() -> ExitCode {
             }
             return ExitCode::FAILURE;
         }
-        let (rendered, xor_seal, fnv_seal) = render_zfc_egress_ledger(&zfc_rows);
-        let ledger_path = root.join("ZFC_EGRESS_LEDGER.md");
+        let dois_json = fs::read_to_string(root.join("data/zenodo/paper_dois.json")).unwrap_or_default();
+        let upstream_reg_count = extract_json_string_array(&dois_json, "upstream_scholarly_registries")
+            .map(|v| v.len())
+            .unwrap_or(0);
+
+        let (rendered_zfc, zfc_xor, zfc_fnv) = render_zfc_egress_ledger(&zfc_rows);
+        let zfc_path = root.join("ZFC_EGRESS_LEDGER.md");
         if do_write_egress_ledger {
-            if let Err(e) = fs::write(&ledger_path, &rendered) {
+            if let Err(e) = fs::write(&zfc_path, &rendered_zfc) {
                 eprintln!("[FAIL] Could not write ZFC_EGRESS_LEDGER.md: {e}");
                 return ExitCode::FAILURE;
             }
             if !do_json {
                 println!(
-                    "[OK] Wrote ZFC_EGRESS_LEDGER.md ({} bytes, {} workspaces, xor=0x{xor_seal:016x}, fnv=0x{fnv_seal:016x})",
-                    rendered.len(),
+                    "[OK] Wrote ZFC_EGRESS_LEDGER.md ({} bytes, {} workspaces, xor=0x{zfc_xor:016x}, fnv=0x{zfc_fnv:016x})",
+                    rendered_zfc.len(),
                     zfc_rows.len()
                 );
             }
         }
         if do_audit_all || do_check_egress_ledger {
-            match fs::read_to_string(&ledger_path) {
-                Ok(disk) if disk == rendered => {}
+            match fs::read_to_string(&zfc_path) {
+                Ok(disk) if disk == rendered_zfc => {}
                 Ok(_) => {
                     eprintln!(
                         "[FAIL] ZFC_EGRESS_LEDGER.md out of sync with live ZFC sweep (run `morpheus-intake-bot --write-egress-ledger`)."
@@ -3861,16 +4621,67 @@ fn main() -> ExitCode {
                 }
             }
         }
+
+        let (rendered_depth, depth_xor, depth_fnv) =
+            render_audit_depth_ledger(&depth_rows, upstream_reg_count);
+        let depth_path = root.join("AUDIT_DEPTH_LEDGER.md");
+        if do_write_depth_ledger {
+            if let Err(e) = fs::write(&depth_path, &rendered_depth) {
+                eprintln!("[FAIL] Could not write AUDIT_DEPTH_LEDGER.md: {e}");
+                return ExitCode::FAILURE;
+            }
+            if !do_json {
+                println!(
+                    "[OK] Wrote AUDIT_DEPTH_LEDGER.md ({} bytes, {} workspaces, xor=0x{depth_xor:016x}, fnv=0x{depth_fnv:016x})",
+                    rendered_depth.len(),
+                    depth_rows.len()
+                );
+            }
+        }
+        if do_audit_all || do_check_depth_ledger {
+            match fs::read_to_string(&depth_path) {
+                Ok(disk) if disk == rendered_depth => {}
+                Ok(_) => {
+                    eprintln!(
+                        "[FAIL] AUDIT_DEPTH_LEDGER.md out of sync with live enforcement depth (run `morpheus-intake-bot --write-depth-ledger`)."
+                    );
+                    return ExitCode::FAILURE;
+                }
+                Err(_) => {
+                    eprintln!(
+                        "[FAIL] Missing AUDIT_DEPTH_LEDGER.md (run `morpheus-intake-bot --write-depth-ledger`)."
+                    );
+                    return ExitCode::FAILURE;
+                }
+            }
+        }
+
         if do_audit_all && !do_json {
+            let tex_n = depth_rows.iter().filter(|r| r.has_tex).count();
+            let strict_apa = depth_rows.iter().filter(|r| r.is_apa_prisma).count();
+            let prisma_only = depth_rows
+                .iter()
+                .filter(|r| r.has_tex && !r.is_apa_prisma && r.has_prisma)
+                .count();
+            let zero_obj = depth_rows.iter().filter(|r| r.is_zero_objstm).count();
+            let legacy_no_prisma = depth_rows
+                .iter()
+                .filter(|r| r.has_tex && !r.has_prisma)
+                .count();
             println!(
-                "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) repo audit: {}/{} workspaces OK + ZFC_EGRESS_LEDGER.md parity exact (xor=0x{xor_seal:016x})",
+                "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) repo audit: {}/{} workspaces verified (strict APA+PRISMA+I39={strict_apa}/{tex_n}, PRISMA+I39-only={prisma_only}/{tex_n}, zero-ObjStm={zero_obj}/{tex_n}, legacy-no-PRISMA={legacy_no_prisma}/{tex_n} non-expanding) + ZFC_EGRESS_LEDGER.md + AUDIT_DEPTH_LEDGER.md parity exact (zfc_xor=0x{zfc_xor:016x}, depth_xor=0x{depth_xor:016x})",
                 dirs.len(),
                 dirs.len()
             );
         } else if do_check_egress_ledger && !do_audit_all && !do_json {
             println!(
-                "[PASS] ZFC_EGRESS_LEDGER.md parity exact ({} workspaces, xor=0x{xor_seal:016x}, fnv=0x{fnv_seal:016x})",
+                "[PASS] ZFC_EGRESS_LEDGER.md parity exact ({} workspaces, xor=0x{zfc_xor:016x}, fnv=0x{zfc_fnv:016x})",
                 zfc_rows.len()
+            );
+        } else if do_check_depth_ledger && !do_audit_all && !do_json {
+            println!(
+                "[PASS] AUDIT_DEPTH_LEDGER.md parity exact ({} workspaces, xor=0x{depth_xor:016x}, fnv=0x{depth_fnv:016x})",
+                depth_rows.len()
             );
         }
     }
@@ -3928,9 +4739,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_38_traps() {
-        let (msg, _, _) = run_self_test_core().expect("all 38 intake traps must pass");
-        assert!(msg.contains("38/38 traps (I01-I38) OK"));
+    fn test_intake_bot_40_traps() {
+        let (msg, _, _) = run_self_test_core().expect("all 40 intake traps must pass");
+        assert!(msg.contains("40/40 traps (I01-I40) OK"));
     }
 
     #[test]
@@ -3953,5 +4764,56 @@ mod tests {
         assert_eq!(fnv_a, fnv_b);
         assert!(md_a.contains("`2/2` paper workspaces clean"));
         assert!(md_a.contains("`0x00`"));
+    }
+
+    #[test]
+    fn test_audit_depth_ledger_determinism() {
+        let mut d1 = DepthWorkspaceRow {
+            rel: "papers/z_strict".to_string(),
+            tier: "STRICT-APA+PRISMA",
+            has_tex: true,
+            is_zero_objstm: true,
+            is_apa_prisma: true,
+            has_prisma: true,
+            prisma_stages_parsed: 4,
+            prisma_included: Some(40),
+            bib_entries: 40,
+            governing_rows: 8,
+            subjects_verified: true,
+            crosslinks_verified: true,
+            has_palomar: true,
+            palomar_integrated: true,
+            plane_count: 4,
+            zfc_uncomp_clean: true,
+            depth_score: 0,
+        };
+        d1.compute_depth_score();
+        let mut d2 = DepthWorkspaceRow {
+            rel: "papers/a_legacy".to_string(),
+            tier: "LEGACY-OPT-OUT",
+            has_tex: true,
+            is_zero_objstm: false,
+            is_apa_prisma: false,
+            has_prisma: false,
+            prisma_stages_parsed: 0,
+            prisma_included: None,
+            bib_entries: 20,
+            governing_rows: 0,
+            subjects_verified: false,
+            crosslinks_verified: false,
+            has_palomar: false,
+            palomar_integrated: false,
+            plane_count: 3,
+            zfc_uncomp_clean: false,
+            depth_score: 0,
+        };
+        d2.compute_depth_score();
+        let (md_a, xor_a, fnv_a) = render_audit_depth_ledger(&[d1.clone(), d2.clone()], 8);
+        let (md_b, xor_b, fnv_b) = render_audit_depth_ledger(&[d2, d1], 8);
+        assert_eq!(md_a, md_b);
+        assert_eq!(xor_a, xor_b);
+        assert_eq!(fnv_a, fnv_b);
+        assert!(md_a.contains("**`10/10`**"));
+        assert!(md_a.contains("**`1/10`**"));
     }
 }

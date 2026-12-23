@@ -36,6 +36,7 @@ Execute every task via **Assess → Diagnose → Plan → Implement → Evaluate
    - **Pure Swift 6.4 (`SE-0458`):** `-O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety`.
    - **Pure Java 21:** `javac --release 21 -Xlint:all -Werror`, zero `Unsafe`/JNI/FFI.
    - **Python 3.12+ (optional oracle/audit):** Zero third-party deps, `python3 -W error`, zero forbidden imports/eval/shell.
+6. **Anti-Fragmentation & Honest Coverage (`G14`, `G15`, `NEG-E41`):** Never strand durable repository state — Hexagon IDs, Zenodo DOIs, `math.*` primary/cross-list subjects, companion cross-links, merged upstream `TauCeti` / `formal-papers` PR URLs, referee triage records, or enforcement-depth gaps — solely inside ephemeral cloud-VM `/brain` artifacts. Consolidate all public scholarly facts into tracked repository files ([`data/zenodo/paper_dois.json`](data/zenodo/paper_dois.json), `papers/<slug>/AUDIT_INTAKE.md`, [`AUDIT_DEPTH_LEDGER.md`](AUDIT_DEPTH_LEDGER.md), [`NEGATIVES.md`](NEGATIVES.md), [`SKILLS.md`](SKILLS.md)) while keeping private external repositories and local workstation paths strictly excluded (`Rules 3–4`). Always report honest enforced vs. legacy-opt-out coverage from [`AUDIT_DEPTH_LEDGER.md`](AUDIT_DEPTH_LEDGER.md) instead of flat false-"clean" summaries.
 
 ---
 
@@ -54,14 +55,16 @@ When building or upgrading a paper workspace (see [`MORPHEUS.md`](MORPHEUS.md) �
 Run locally **before every commit/PR** (split PRs cleanly if `+added > 5,000` lines):
 
 ```bash
-# 1. Regenerate SAFETY_LEDGER.md whenever Lean/Rust/C++/Swift/Java/Python file counts change
+# 1. Regenerate SAFETY_LEDGER.md & AUDIT_DEPTH_LEDGER.md whenever source counts or paper audits change
 python3 -W error tests/unsafe_audit.py --write-md
+./tests/intake_bot_rust/target/release/morpheus-intake-bot --write-depth-ledger
 
-# 2. Run compiled Rust, Lean, and Fleet bots + 16-gate Content Integrity Audit
+# 2. Run compiled Rust, Lean, and Fleet bots + 16-gate Content Integrity Audit + doc/bib checks
 ./tests/safety_rust/target/release/morpheus-safety-rust
-./tests/intake_bot_rust/target/release/morpheus-intake-bot --audit-all
+./tests/intake_bot_rust/target/release/morpheus-intake-bot --self-test --audit-all
 ./tests/bot_health_rust/target/release/morpheus-bot-health
 python3 -W error tests/content_integrity_audit.py
+python3 -W error tests/doc_drift_audit.py --self-test
 
 # 3. When touching Mathlib4 formalizations: run 3-kernel comparator & dual-language live Gate F8
 ./tests/palomar_bot_lean/.lake/build/bin/morpheus-palomar-bot --package <pkg>

@@ -2,7 +2,7 @@
 
 **Workspace:** `papers/horizon_synthesis/piece2_smallbody_crtbp/`  
 **Sole Human Author:** Ashton Wilson (Ergentics, LLC) · **Copyright:** © 2026 Ergentics, LLC. All rights reserved.  
-**Target Release:** `v1.13.5` (`hexagon:2612.02569` Fix-and-Resubmit `v3` edition; APA 7th Author–Year `natbib` + `apalike`, 300 DPI visually audited vector TikZ/PGFPlots academic figures, PRISMA 2020 audited; `Hex 1.0` hosting license selected externally on Hexagon Math; zero `CC-BY-4.0` bleed in `.tex`/`.typ`; immutable `Ergentics LLC` Apache-2.0 headers on all new code)  
+**Target Release:** `v1.13.5` (Live published [`hexagon:2612.02569v1`](https://hexagonmath.org/2612.02569v1) / Zenodo [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946); APA 7th Author–Year `natbib` + `apalike`, 300 DPI visually audited vector TikZ/PGFPlots academic figures, PRISMA 2020 audited; `Hex 1.0` hosting license selected externally on Hexagon Math; zero `CC-BY-4.0` bleed in `.tex`/`.typ`; immutable `Ergentics LLC` Apache-2.0 headers on all new code)  
 **Cleanroom Foundations Preserved Untouched (`Rule 5`):**
 - `papers/wp032_bennu_3body/cleanroom/paper.typ` (`SHA-256: c2fe46dbf0ee42c714926fae71ec9811d95389074e27c5e0c829809b6a9b89dd`)
 - `papers/wp033_halo_tag_guidance/cleanroom/paper.typ` (`SHA-256: 0f659f079a459dff2926ce8a81101ecec911a78dc0d302d632e34f6346eb8a47`)
@@ -67,3 +67,16 @@ Every referee/moderator comment on `hexagon:2612.02569` was subjected to the **e
 | **4** | Title announces *"extended-body CRTBP invariant manifolds"*, but Section 4 treats the standard point-mass problem. | **VERIFIED:** Extended-body equilibria/sensitivities are in Section 3, whereas Section 4 integrates the point-mass Earth–Moon $L_2$ Halo orbit and $W^u$ manifold (appropriate because $\epsilon = L/\mathrm{DU} \lesssim 10^{-5}$ makes rigid-body multipole corrections $< 10^{-8}$ at cislunar scale). | **ACCEPT & FIX:** Renamed title to *"Triaxial Small-Body Gravity, Extended-Body CRTBP Equilibria, Cislunar Halo Manifolds, and Bennu Touch-and-Go Guidance"* (`13` words / `117` chars); retitled Section 4 explicitly as point-mass and stated the dimensionless scale separation upfront. |
 | **5** | Stopping-depth law (Theorem 5.1) appears as Eq. (11) in Clark & Behringer (2013, *EPL*), following Poncelet's resistance model; cite & state what is new. | **VERIFIED VERBATIM (`arXiv:1210.6692v5`):** Eq. (11) of Clark & Behringer (2013, `doi:10.1209/0295-5075/101/64001`), building on Poncelet (1829) and Katsuragi & Durian (2007, `doi:10.1038/nphys583`), is algebraically identical to $z_{\mathrm{stop}}\ln(1+2\chi)/(2\chi)$. | **ACCEPT & CREDIT HONESTLY:** Added verified `.bib` entries (`poncelet1829`, `katsuragi2007`, `clark2013`); reframed Theorem 5.1 as **Proposition 5.1** (dimensionless TAG specialization of Poncelet–Clark–Behringer) with an explicit Remark distinguishing classical integral from new TAG contributions. |
 | **6** | Manuscript names *Ergentics*, whereas Hexagon deposit form lists *Ashton Wilson*; unify both. | **VERIFIED:** Author transition to sole human author **Ashton Wilson** for new editions (`HS-II v1.13.4` onward), leaving frozen baselines (`13/13`) and prior papers untouched (`Rule 5`). | **ACCEPT & FIX:** Unified `\author{Ashton Wilson}`, `pdfauthor`, Acknowledgments, companion mirrors, `paper_dois.json` (`piece2-smallbody-crtbp` only), and Hexagon/Zenodo publisher tooling (`build_hexagon_bundles.py`, `zenodo_paper_publisher.py`). |
+
+---
+
+## 5. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
+
+- **Primary Subject:** `math.DS`
+- **Cross-List Subjects:** `math.MP`, `math.OC`, `math.CA`, `math.NA` (`4/8`, disjoint from primary)
+- **MSC 2020 Classifications:** `70F07`, `70F15`, `37N05`, `70K20`, `70Q05`
+- **Section 04 Formalization (Allowlisted Hosts Only):** Empty on Hexagon form (`palomar_id: null`; Pure Lean 4.36.0 companion in repository)
+- **Cross-Links:**
+  - Companion Papers: `piece1-propulsion-hardware` ([`hexagon:2612.00613v1`](https://hexagonmath.org/2612.00613v1)), `piece3-nullcone-tuft-hagedorn` ([`hexagon:2612.04789`](https://hexagonmath.org/2612.04789)), `horizon-dynamics-meta-analysis` ([`hexagon:2612.04851`](https://hexagonmath.org/2612.04851))
+  - Preprint & Zenodo DOI: [`hexagon:2612.02569v1`](https://hexagonmath.org/2612.02569v1), [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946)
+  - Repository Workspace: [`https://github.com/Ergentics1/Morpheus/tree/main/papers/horizon_synthesis/piece2_smallbody_crtbp`](https://github.com/Ergentics1/Morpheus/tree/main/papers/horizon_synthesis/piece2_smallbody_crtbp)
