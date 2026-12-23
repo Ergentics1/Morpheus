@@ -1,0 +1,46 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  width=12.6cm, height=5.8cm,
+  xlabel={Strictly nested projection exhaustion step $M$},
+  ylabel={$\log_{10}\!\left|Z_{P_M}[X] - L\right|$ bound / residual},
+  xmin=0, xmax=70, ymin=-16.8, ymax=2.2,
+  xtick={0,6,12,18,24,30,36,42,48,54,60,66},
+  ytick={-15,-12,-9,-6,-3,0},
+  grid=both, grid style={gray!18},
+  title={Kronecker--Ostrowski Exhaustion: Universal Fibonacci Ceiling vs.\ Silver-Ratio Pell Rate},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.98,0.97)}, anchor=north east, font=\fontsize{6.6}{7.8}\selectfont, inner sep=2.5pt, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\addplot[orange!85!black, very thick, mark=triangle*, mark size=1.7pt] coordinates {
+  (1,-0.61) (6,-1.65) (12,-2.90) (18,-4.15) (24,-5.41) (30,-6.66)
+  (36,-7.91) (42,-9.16) (48,-10.42) (54,-11.67) (60,-12.92) (66,-14.18)
+};
+\addlegendentry{Universal golden-ratio ceiling $\frac{\Delta\eta}{4 F_{M+2}}$ ($M{=}66$ for $10^{-14}$)}
+\addplot[blue!75!black, very thick, mark=*, mark size=1.7pt] coordinates {
+  (1,-0.88) (6,-2.79) (12,-5.09) (18,-7.39) (24,-9.68) (30,-11.98) (36,-14.24)
+};
+\addlegendentry{Silver-ratio Pell bound $c{=}1/\sqrt{2}$ ($5.78{\times}10^{-15}$ at $M{=}36$)}
+\addplot[teal!70!black, dashed, very thick, mark=square*, mark size=1.5pt] coordinates {
+  (1,-7.15) (6,-8.11) (12,-11.54) (18,-14.40) (24,-16.00) (36,-16.00)
+};
+\addlegendentry{Empirical Ostrowski CF lift ($c{=}e^{-\pi^2}, L{=}{+}42$)}
+\draw[gray!65!black, dotted, thick] (axis cs:0,-14.0) -- (axis cs:70,-14.0);
+\draw[blue!65!black, dotted, thick] (axis cs:36,-16.8) -- (axis cs:36,-7.91);
+\draw[orange!75!black, dotted, thick] (axis cs:66,-16.8) -- (axis cs:66,-14.18);
+\node[font=\fontsize{5.8}{6.8}\selectfont, anchor=south west, align=left, text=blue!75!black, fill=white, inner sep=1pt] at (axis cs:36.8,-13.75) {Pell: $5.78{\times}10^{-15}$\\Fib: $1.24{\times}10^{-8}$};
+\node[font=\fontsize{6.2}{7.2}\selectfont, anchor=east, text=orange!80!black, fill=white, inner sep=1.2pt] at (axis cs:65.0,-15.6) {Universal $10^{-14}$ crossing ($M{=}66$)};
+\end{axis}
+\end{tikzpicture}
+\end{document}

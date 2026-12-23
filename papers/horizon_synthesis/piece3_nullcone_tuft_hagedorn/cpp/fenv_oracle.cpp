@@ -447,6 +447,19 @@ int main() {
             table1_all5_ok = false;
         }
     }
+    double z3_qed = riemann_zeta_odd_int(3);
+    double beta3_os = 5561.0 / 5184.0
+        - (23.0 / 54.0) * PI_NEAR * PI_NEAR
+        + (4.0 / 9.0) * PI_NEAR * PI_NEAR * std::log(2.0)
+        - (7.0 / 8.0) * z3_qed;
+    auto eval_beta4 = [&](double a) noexcept -> double {
+        double x = a / PI_NEAR;
+        return (a * a / PI_NEAR) * ((2.0 / 3.0) + 0.5 * x - (121.0 / 144.0) * x * x + beta3_os * x * x * x);
+    };
+    bool beta4_qed_ok = (std::fabs(beta3_os - (-1.1423126562)) < 1e-8)
+                        && (beta3_os > -1.2 && beta3_os < -1.0)
+                        && (eval_beta4(1.0 / 137.035999177) > 0.0)
+                        && (eval_beta4(0.1) > 0.0);
     bool ok_d6 = (std::fabs(sharp_fwd_factor - 3.400826620773) < 1e-9)
                  && (std::fabs(collar_s2_eta05 - 2.076350900617) < 1e-9)
                  && (collar_laurent_err < 1e-7)
@@ -459,6 +472,7 @@ int main() {
                  && (std::fabs(lpq_l55_21 - 0.05040872) < 1e-7)
                  && (std::fabs(lpq_l89_34 - (-1.51307595)) < 1e-7)
                  && table1_all5_ok
+                 && beta4_qed_ok
                  && (arnold_morse[0] == 0ULL && arnold_morse[1] == 11ULL && arnold_morse[2] == 50ULL
                      && arnold_morse[3] == 133ULL && arnold_morse[4] == 276ULL && arnold_morse[5] == 495ULL);
 

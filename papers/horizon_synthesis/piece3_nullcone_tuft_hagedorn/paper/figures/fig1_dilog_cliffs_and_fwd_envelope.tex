@@ -17,11 +17,11 @@
   xtick={16,33,50,65,77},
   ytick={-16,-12,-8,-4,0},
   grid=both, grid style={gray!18},
-  title={(A) Dilogarithm Cliffs \& Safe Form},
+  title={(A) Direct-Subtraction Cliffs vs.\ Safe Form},
   title style={font=\small\bfseries, yshift=3pt},
   label style={font=\footnotesize},
   tick label style={font=\scriptsize},
-  legend style={at={(0.03,0.97)}, anchor=north west, font=\fontsize{6.1}{7.3}\selectfont, inner sep=2pt, draw=gray!50, fill=white, cells={anchor=west}}
+  legend style={at={(0.03,0.97)}, anchor=north west, font=\fontsize{6.0}{7.2}\selectfont, inner sep=2pt, draw=gray!50, fill=white, cells={anchor=west}}
 ]
 \addplot[red!75!black, thick, mark=triangle*, mark size=1.6pt] coordinates {
   (16,-0.89) (17,0.0) (25,0.0) (33,0.0) (50,0.0) (68,0.0) (77,0.0)
@@ -46,33 +46,40 @@
 \begin{axis}[
   at={(ax1.east)}, anchor=west, xshift=2.25cm,
   width=6.7cm, height=5.5cm,
-  xlabel={Strictly nested exhaustion step $M$},
-  ylabel={$\log_{10}|Z_{P_M}[X] - L|$ bound},
-  xmin=0, xmax=70, ymin=-16.8, ymax=6.5,
-  xtick={0,12,24,36,48,60,66},
-  ytick={-15,-12,-9,-6,-3,0},
+  xlabel={Near-threshold argument $s \in [1, 1.05]$},
+  ylabel={Forward error (ULP on $(-2, -1)$)},
+  xmin=0.998, xmax=1.052, ymin=0.65, ymax=2.78,
+  xtick={1.00,1.01,1.02,1.03,1.04,1.05},
+  ytick={0.8,1.0,1.2,1.4,1.6,1.8,2.0},
   grid=both, grid style={gray!18},
-  title={(B) Fibonacci vs.\ Silver-Ratio Pell},
+  title={(B) Forward-Error Envelopes \& Witness},
   title style={font=\small\bfseries, yshift=3pt},
   label style={font=\footnotesize},
   tick label style={font=\scriptsize},
-  legend style={at={(0.97,0.97)}, anchor=north east, font=\fontsize{6.1}{7.3}\selectfont, inner sep=2pt, draw=gray!50, fill=white, cells={anchor=west}}
+  legend style={at={(0.97,0.97)}, anchor=north east, font=\fontsize{5.6}{6.8}\selectfont, inner sep=2pt, draw=gray!50, fill=white, cells={anchor=west}}
 ]
-\addplot[orange!85!black, thick, mark=triangle*, mark size=1.4pt] coordinates {
-  (1,-0.61) (6,-1.65) (12,-2.90) (18,-4.15) (24,-5.41) (30,-6.66)
-  (36,-7.91) (48,-10.42) (60,-12.92) (66,-14.18)
+\addplot[red!75!black, very thick] coordinates {
+  (1.000,1.8208) (1.010,1.8183) (1.020,1.8159) (1.030,1.8135) (1.040,1.8112) (1.050,1.8089)
 };
-\addlegendentry{Universal $F_{M+2}$ ($M{=}66$)}
-\addplot[blue!75!black, thick, mark=*, mark size=1.4pt] coordinates {
-  (1,-0.88) (6,-2.79) (12,-5.09) (18,-7.39) (24,-9.68) (30,-11.98) (36,-14.24)
+\addlegendentry{Linear $p$-bit ceiling $\frac{2\pi+1/s}{4}$ ($1.821$)}
+\addplot[purple!80!black, dashed, very thick] coordinates {
+  (1.000,1.1508) (1.050,1.1508)
 };
-\addlegendentry{Pell $c{=}1/\sqrt{2}$ ($M{=}36$)}
-\addplot[teal!70!black, dashed, thick, mark=square*, mark size=1.3pt] coordinates {
-  (1,-7.15) (6,-8.11) (12,-11.54) (18,-14.40) (24,-16.00) (36,-16.00)
+\addlegendentry{Exact binary64 real ceiling ($1.151$)}
+\addplot[blue!75!black, dashdotted, thick] coordinates {
+  (1.000,0.9008) (1.050,0.9008)
 };
-\addlegendentry{CF lift ($c{=}e^{-\pi^2}, L{=}{+}42$)}
-\draw[gray!65!black, dotted, thick] (axis cs:0,-14.0) -- (axis cs:70,-14.0);
-\node[font=\fontsize{6.0}{7.0}\selectfont, anchor=west, text=gray!75!black, fill=white, inner sep=1pt] at (axis cs:42,-15.3) {$10^{-14}$ target};
+\addlegendentry{Exact binary64 $s \in \mathbb{F}_{53}$ ($0.901 < 1$)}
+\addplot[teal!70!black, thick, mark=*, mark size=1.5pt] coordinates {
+  (1.00151,1.1044) (1.00900,1.1043) (1.01368,1.0751) (1.01856,1.0493)
+  (1.02398,1.0914) (1.02981,1.0811) (1.03402,1.0268) (1.03693,1.0808)
+  (1.04486,1.0967) (1.04774,1.0878)
+};
+\addlegendentry{Decimal bin maxima (53-bit)}
+\draw[gray!65!black, dotted, thick] (axis cs:0.998,1.0) -- (axis cs:1.052,1.0);
+\addplot[only marks, mark=diamond*, mark size=2.6pt, red!80!black, forget plot] coordinates {(1.00151,1.1044)};
+\node[font=\fontsize{5.2}{6.2}\selectfont, anchor=west, text=red!80!black, fill=white, inner sep=1pt] at (axis cs:1.0015,1.32) {Witness: $1.1044\text{ ULP}$ ($96\%$ of $1.151$)};
+\node[font=\fontsize{5.6}{6.6}\selectfont, anchor=east, text=gray!75!black, fill=white, inner sep=1pt] at (axis cs:1.050,0.77) {$1\text{ ULP}$ line};
 \end{axis}
 \end{tikzpicture}
 \end{document}

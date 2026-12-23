@@ -78,8 +78,8 @@
         },
         {
           "path": "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/paper/piece3_nullcone_tuft_hagedorn.pdf",
-          "sha256": "21820565e7de7065dd530d26d57c2af0203ad9b7d4d83bd73f59ecb9dab001b1",
-          "release_tag": "v1.17.1",
+          "sha256": "f1a4f1cc08bd0cbeee18236c175502149e28e260e94ad4ea016e2be94724aefc",
+          "release_tag": "v1.17.2",
           "hexagon_id": "2612.04789"
         }
       ]

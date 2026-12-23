@@ -14,13 +14,17 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Topology.Algebra.InfiniteSum.Real
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Morpheus HS-III Real Analysis Core — Part 2 (Theorems 6–10)
 
 Universal Lean 4.36.0 + Mathlib4 (`v4.36.0`) calculus (`HasDerivAt`), cumulant,
-Jensen-gap (`Real.log`), four-loop QED renormalization, and Woltjer–Arnold spectral
-(`Finset.Icc`) theorems over `ℝ` backing Sections 4.2–5.3 of Horizon Synthesis Piece III.
+Jensen-gap (`Real.log`), complete four-loop on-shell QED renormalization (`β₃^{OS}`),
+and Woltjer–Arnold spectral (`Finset.Icc`) theorems over `ℝ` backing Sections 4.2–5.3
+of Horizon Synthesis Piece III.
 -/
 
 namespace MorpheusHS3
@@ -31,6 +35,13 @@ namespace MorpheusHS3
     `β(r_s; r_B) = 4π r_s √(1 - r_s / r_B)`. -/
 public noncomputable def yorkBeta (rB rS : ℝ) : ℝ :=
   4 * Real.pi * rS * Real.sqrt (1 - rS / rB)
+
+/-- Exact four-loop on-shell QED β-function coefficient (Broadhurst–Kataev–Tarasov 1993;
+    Kataev–Larin 2012): `β₃^{OS} = 5561/5184 - (23/54)π² + (4/9)π² ln 2 - (7/8)ζ(3)`. -/
+public noncomputable def beta3OnShellQED : ℝ :=
+  (5561 : ℝ) / 5184 - (23 / 54 : ℝ) * Real.pi ^ 2
+    + (4 / 9 : ℝ) * Real.pi ^ 2 * Real.log 2
+    - (7 / 8 : ℝ) * (∑' n : ℕ, (1 : ℝ) / ((n : ℝ) + 1) ^ 3)
 
 /-- Theorem 6 (HS-III Theorem 4.2(1), OP2): Universal real-valued all-order Hagedorn
     microcanonical cumulants `c₂(α), c₃(α), c₄(α)` and exact clock-dressed Schwarzschild
@@ -172,14 +183,98 @@ public theorem hs3_hagedorn_gamma_beta_cv_bridge_real (α : ℝ) (hα : 0 < α) 
         Real.sqrt_div (by norm_num : (0 : ℝ) ≤ 90),
         one_div_div]
 
-/-- Theorem 9 (HS-III Theorem 5.2): Strict positivity of the perturbative four-loop QED
-    β-function throughout `0 < α ≤ 1/10` (`Real.pi > 3`) and exact Wyler sphere-volume
-    dimensional scaling `R^{-19/4} 10^{1/4} α_Wyler` over `ℝ`. -/
+/-- Helper: self-contained telescoping enclosure `9/8 ≤ ζ(3) ≤ 5/4` over `ℝ`. -/
+private lemma zeta3_enclosure_real :
+    (9 : ℝ) / 8 ≤ (∑' n : ℕ, (1 : ℝ) / ((n : ℝ) + 1) ^ 3)
+    ∧ (∑' n : ℕ, (1 : ℝ) / ((n : ℝ) + 1) ^ 3) ≤ 5 / 4 := by
+  let f : ℕ → ℝ := fun n => (1 : ℝ) / ((n : ℝ) + 1) ^ 3
+  let g : ℕ → ℝ := fun n =>
+    (1 : ℝ) / (2 * ((n : ℝ) + 1) * ((n : ℝ) + 2))
+      - (1 : ℝ) / (2 * ((n : ℝ) + 2) * ((n : ℝ) + 3))
+  have hg_nonneg : ∀ n : ℕ, 0 ≤ g n := by
+    intro n
+    dsimp only [g]
+    rw [sub_nonneg]
+    have hpos : (0 : ℝ) < 2 * ((n : ℝ) + 1) * ((n : ℝ) + 2) := by positivity
+    have hle : 2 * ((n : ℝ) + 1) * ((n : ℝ) + 2) ≤ 2 * ((n : ℝ) + 2) * ((n : ℝ) + 3) := by
+      nlinarith
+    exact one_div_le_one_div_of_le hpos hle
+  have hg_part : ∀ N : ℕ,
+      ∑ n ∈ Finset.range N, g n = (1 : ℝ) / 4 - 1 / (2 * ((N : ℝ) + 1) * ((N : ℝ) + 2)) := by
+    intro N
+    induction N with
+    | zero =>
+        simp
+        norm_num
+    | succ k ih =>
+        rw [Finset.sum_range_succ, ih]
+        dsimp only [g]
+        push_cast
+        ring
+  have hg_sum : HasSum g ((1 : ℝ) / 4) := by
+    rw [hasSum_iff_tendsto_nat_of_nonneg hg_nonneg]
+    have ht_zero : Filter.Tendsto
+        (fun N : ℕ => (1 : ℝ) / (2 * ((N : ℝ) + 1) * ((N : ℝ) + 2)))
+        Filter.atTop (nhds 0) := by
+      refine squeeze_zero (fun N => by positivity) (fun N => ?_)
+        tendsto_one_div_add_atTop_nhds_zero_nat
+      have hpos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+      have hle : (N : ℝ) + 1 ≤ 2 * ((N : ℝ) + 1) * ((N : ℝ) + 2) := by nlinarith
+      exact one_div_le_one_div_of_le hpos hle
+    have ht_sub := (tendsto_const_nhds (x := (1 : ℝ) / 4)).sub ht_zero
+    simp only [sub_zero] at ht_sub
+    exact ht_sub.congr (fun N => (hg_part N).symm)
+  have hfg : ∀ n : ℕ, f (n + 1) ≤ g n := by
+    intro n
+    dsimp only [f, g]
+    have h1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+    have h2 : (0 : ℝ) < (n : ℝ) + 2 := by positivity
+    have h3 : (0 : ℝ) < (n : ℝ) + 3 := by positivity
+    have hg_eq :
+        (1 : ℝ) / (2 * ((n : ℝ) + 1) * ((n : ℝ) + 2))
+          - (1 : ℝ) / (2 * ((n : ℝ) + 2) * ((n : ℝ) + 3))
+        = 1 / (((n : ℝ) + 1) * ((n : ℝ) + 2) * ((n : ℝ) + 3)) := by
+      field_simp [ne_of_gt h1, ne_of_gt h2, ne_of_gt h3]
+      ring
+    rw [hg_eq]
+    have hcast : ((n + 1 : ℕ) : ℝ) + 1 = (n : ℝ) + 2 := by push_cast; ring
+    rw [hcast]
+    have hden_pos : (0 : ℝ) < ((n : ℝ) + 1) * ((n : ℝ) + 2) * ((n : ℝ) + 3) := by positivity
+    have hden_le : ((n : ℝ) + 1) * ((n : ℝ) + 2) * ((n : ℝ) + 3) ≤ ((n : ℝ) + 2) ^ 3 := by
+      nlinarith
+    exact one_div_le_one_div_of_le hden_pos hden_le
+  have hf_shift_summable : Summable (fun n : ℕ => f (n + 1)) :=
+    Summable.of_nonneg_of_le (fun n => by dsimp only [f]; positivity) hfg hg_sum.summable
+  have hf_summable : Summable f := (summable_nat_add_iff 1).mp hf_shift_summable
+  have h_le : ∑' n : ℕ, f n ≤ 5 / 4 := by
+    rw [hf_summable.tsum_eq_zero_add]
+    have htail : ∑' n : ℕ, f (n + 1) ≤ ∑' n : ℕ, g n :=
+      hf_shift_summable.tsum_le_tsum hfg hg_sum.summable
+    rw [hg_sum.tsum_eq] at htail
+    have hf0 : f 0 = 1 := by dsimp only [f]; norm_num
+    linarith
+  have h_ge : (9 : ℝ) / 8 ≤ ∑' n : ℕ, f n := by
+    have h2 : ∑ n ∈ Finset.range 2, f n ≤ ∑' n : ℕ, f n :=
+      hf_summable.sum_le_tsum (Finset.range 2) (fun n _ => by dsimp only [f]; positivity)
+    have hs2 : ∑ n ∈ Finset.range 2, f n = (9 : ℝ) / 8 := by
+      rw [Finset.sum_range_succ, Finset.sum_range_one]
+      dsimp only [f]
+      norm_num
+    rw [hs2] at h2
+    exact h2
+  exact ⟨h_ge, h_le⟩
+
+/-- Theorem 9 (HS-III Theorem 5.2): Exact four-loop on-shell QED coefficient bracket
+    `β₃^{OS} ∈ (-6/5, -1)`, strict positivity of the complete four-loop-truncated QED
+    β-function throughout `0 < α ≤ 1/10`, and exact Wyler sphere-volume dimensional
+    scaling `R^{-19/4} 10^{1/4} α_Wyler` over `ℝ`. -/
 public theorem hs3_qed_four_loop_beta_positive_and_wyler_scaling_real :
-    (∀ α : ℝ, 0 < α → α ≤ 1 / 10 →
+    (-(6 : ℝ) / 5 < beta3OnShellQED ∧ beta3OnShellQED < -1)
+    ∧ (∀ α : ℝ, 0 < α → α ≤ 1 / 10 →
       0 < (2 / 3 : ℝ) * (α ^ 2 / Real.pi)
         + (1 / 2 : ℝ) * (α ^ 3 / Real.pi ^ 2)
-        - (121 / 144 : ℝ) * (α ^ 4 / Real.pi ^ 3))
+        - (121 / 144 : ℝ) * (α ^ 4 / Real.pi ^ 3)
+        + beta3OnShellQED * (α ^ 5 / Real.pi ^ 4))
     ∧ (∀ R : ℝ, 0 < R →
       (4 * Real.pi * R ^ 2) * ((Real.pi ^ 5 / 12 * R ^ 9) ^ ((1 : ℝ) / 4))
         / (((8 / 3 : ℝ) * Real.pi ^ 2 * R ^ 4) ^ 2 * (Real.pi * R))
@@ -187,20 +282,45 @@ public theorem hs3_qed_four_loop_beta_positive_and_wyler_scaling_real :
         * ((9 / (8 * Real.pi ^ 4)) * ((Real.pi ^ 5 / 1920) ^ ((1 : ℝ) / 4)))) := by
   have hpi_gt3 : (3 : ℝ) < Real.pi := Real.pi_gt_three
   have hpi_pos : (0 : ℝ) < Real.pi := by linarith
-  refine ⟨?_, ?_⟩
+  have hpi_lo : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
+  have hpi_hi : Real.pi < (3.1416 : ℝ) := Real.pi_lt_d4
+  have hln2_lo : (0.6931471803 : ℝ) < Real.log 2 := Real.log_two_gt_d9
+  have hln2_hi : Real.log 2 < (0.6931471808 : ℝ) := Real.log_two_lt_d9
+  obtain ⟨hz3_lo, hz3_hi⟩ := zeta3_enclosure_real
+  have hbeta3_bracket : -(6 : ℝ) / 5 < beta3OnShellQED ∧ beta3OnShellQED < -1 := by
+    unfold beta3OnShellQED
+    have hpi2_lo : (3.1415 : ℝ) ^ 2 < Real.pi ^ 2 := by nlinarith
+    have hpi2_hi : Real.pi ^ 2 < (3.1416 : ℝ) ^ 2 := by nlinarith
+    have hK_lo : (24 * 0.6931471803 - 23 : ℝ) < 24 * Real.log 2 - 23 := by linarith
+    have hK_hi : 24 * Real.log 2 - 23 < (24 * 0.6931471808 - 23 : ℝ) := by linarith
+    have hrewrite :
+        (5561 : ℝ) / 5184 - (23 / 54 : ℝ) * Real.pi ^ 2
+          + (4 / 9 : ℝ) * Real.pi ^ 2 * Real.log 2
+          - (7 / 8 : ℝ) * (∑' n : ℕ, (1 : ℝ) / ((n : ℝ) + 1) ^ 3)
+        = (5561 : ℝ) / 5184 + Real.pi ^ 2 * (24 * Real.log 2 - 23) / 54
+          - (7 / 8 : ℝ) * (∑' n : ℕ, (1 : ℝ) / ((n : ℝ) + 1) ^ 3) := by ring
+    rw [hrewrite]
+    constructor <;> nlinarith
+  refine ⟨hbeta3_bracket, ?_, ?_⟩
   · intro α hα0 hα1
     have hdiv : α / Real.pi ≤ (1 : ℝ) / 30 := by
       rw [div_le_iff₀ hpi_pos]
       nlinarith
+    have hnonneg : (0 : ℝ) ≤ α / Real.pi := div_nonneg (le_of_lt hα0) (le_of_lt hpi_pos)
+    have hsq : (α / Real.pi) ^ 2 ≤ ((1 : ℝ) / 30) ^ 2 := by nlinarith
+    have hcube : (α / Real.pi) ^ 3 ≤ ((1 : ℝ) / 30) ^ 3 := by nlinarith
+    have hbeta3_gt : -(6 : ℝ) / 5 < beta3OnShellQED := hbeta3_bracket.1
     have hpos_core : (0 : ℝ) < (2 / 3 : ℝ) + (1 / 2) * (α / Real.pi)
-        - (121 / 144) * (α / Real.pi) ^ 2 := by
-      have hnonneg : (0 : ℝ) ≤ α / Real.pi := div_nonneg (le_of_lt hα0) (le_of_lt hpi_pos)
+        - (121 / 144) * (α / Real.pi) ^ 2 + beta3OnShellQED * (α / Real.pi) ^ 3 := by
+      have hcube_nonneg : (0 : ℝ) ≤ (α / Real.pi) ^ 3 := by positivity
       nlinarith
     have hfact : (2 / 3 : ℝ) * (α ^ 2 / Real.pi)
         + (1 / 2 : ℝ) * (α ^ 3 / Real.pi ^ 2)
         - (121 / 144 : ℝ) * (α ^ 4 / Real.pi ^ 3)
+        + beta3OnShellQED * (α ^ 5 / Real.pi ^ 4)
         = (α ^ 2 / Real.pi) * ((2 / 3 : ℝ) + (1 / 2) * (α / Real.pi)
-            - (121 / 144) * (α / Real.pi) ^ 2) := by
+            - (121 / 144) * (α / Real.pi) ^ 2
+            + beta3OnShellQED * (α / Real.pi) ^ 3) := by
       field_simp [ne_of_gt hpi_pos]
     rw [hfact]
     exact mul_pos (div_pos (sq_pos_of_pos hα0) hpi_pos) hpos_core

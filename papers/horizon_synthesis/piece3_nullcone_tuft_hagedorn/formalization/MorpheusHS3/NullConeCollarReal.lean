@@ -75,7 +75,7 @@ public theorem hs3_two_scale_euler_lewin_duplication_real :
     field_simp [hsqrt3_ne]
     nlinarith [hsq3]
 
-/-- Theorem 2 (HS-III Proposition 2.2): Sharp overflow-safe forward-error factor
+/-- Theorem 2 (HS-III Proposition 2.2): Explicit worst-case overflow-safe forward-error factor
     `(2π + 1)/(π - 1)` on `s ≥ 1` and certified real bracket `(3.4008, 3.4009)`. -/
 public theorem hs3_safe_forward_error_factor_bound_real :
     (∀ s : ℝ, 1 ≤ s →

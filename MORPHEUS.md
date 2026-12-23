@@ -36,7 +36,7 @@ Every pull request, paper graduation, and proof release MUST pass seven mandator
 
 ## 2. Modernized 6-Stage Paper Intake & Backlog-Graduation Pipeline
 
-This replaces legacy Python-only intake workflows with the **Zero-Waiver, Compiled-Core, Visual-TikZ, Hexagon-Ready** standard validated on Paper #17 (`v1.9.4`, `hexagon:2612.01910v2`), Horizon Synthesis Piece II (`v1.13.5`, `hexagon:2612.02569v1`), Horizon Synthesis Piece III (`v1.17.1`, `hexagon:2612.04789`), and Papers #19–#21. Apply it identically to **new cleanroom intakes** and **backlog paper graduations** (`PC-III`–`PC-VII`):
+This replaces legacy Python-only intake workflows with the **Zero-Waiver, Compiled-Core, Visual-TikZ, Hexagon-Ready** standard validated on Paper #17 (`v1.9.4`, `hexagon:2612.01910v2`), Horizon Synthesis Piece II (`v1.13.5`, `hexagon:2612.02569v1`), Horizon Synthesis Piece III (`v1.17.2`, `hexagon:2612.04789`), and Papers #19–#21. Apply it identically to **new cleanroom intakes** and **backlog paper graduations** (`PC-III`–`PC-VII`):
 
 ### Stage 1 — Cleanroom Lock, PRISMA 2020 Flow, Subjects/Cross-Links, & Governing-Equation Audit (`Assess & Diagnose`)
 1. **New intake:** Copy incoming manuscript/bib/figures verbatim into `papers/<slug>/cleanroom/` (frozen forever per Rule 5) and lock SHA-256 hashes in [`PROVENANCE.md`](PROVENANCE.md).
@@ -180,7 +180,7 @@ assertions, zero sorryAx, literal #print axioms disclosed in the manuscript).
 
 ## 4. Backlog Paper Graduation Queue (Hexagon Math 5/Day Pipeline)
 
-**Ten of eighteen (`10/18`)** canonical papers with Hexagon IDs are live (`#01`, `HS-I`, `HS-II` [`hexagon:2612.02569v1`](https://hexagonmath.org/2612.02569v1) — published at **`v1.13.5`**, `HS-III` [`hexagon:2612.04789`](https://hexagonmath.org/2612.04789) at **`v1.17.1`** under `Hex 1.0`, `#08`, `#14`, `#15`, `#16`, `#17`, and **Paper #18** [`hexagon:2612.04851`](https://hexagonmath.org/2612.04851) under `Hex 1.0`). Three freshly minted **`10/10` depth** APA/PRISMA monographs (**Papers #19, #20, #21**) are ready for immediate Hexagon submission (`I39`/`I40` clean), and five arithmetic-geometry backlog papers (`1/10` legacy opt-out in [`AUDIT_DEPTH_LEDGER.md`](AUDIT_DEPTH_LEDGER.md)) remain queued for Hexagon graduation:
+**Ten of eighteen (`10/18`)** canonical papers with Hexagon IDs are live (`#01`, `HS-I`, `HS-II` [`hexagon:2612.02569v1`](https://hexagonmath.org/2612.02569v1) — published at **`v1.13.5`**, `HS-III` [`hexagon:2612.04789`](https://hexagonmath.org/2612.04789) at **`v1.17.2`** under `Hex 1.0`, `#08`, `#14`, `#15`, `#16`, `#17`, and **Paper #18** [`hexagon:2612.04851`](https://hexagonmath.org/2612.04851) under `Hex 1.0`). Three freshly minted **`10/10` depth** APA/PRISMA monographs (**Papers #19, #20, #21**) are ready for immediate Hexagon submission (`I39`/`I40` clean), and five arithmetic-geometry backlog papers (`1/10` legacy opt-out in [`AUDIT_DEPTH_LEDGER.md`](AUDIT_DEPTH_LEDGER.md)) remain queued for Hexagon graduation:
 
 | Priority | Canonical Paper (`data/zenodo/paper_dois.json` slug) | Workspace Path | Current Baseline | Upgrade Target for Hexagon Graduation |
 | :---: | :--- | :--- | :--- | :--- |

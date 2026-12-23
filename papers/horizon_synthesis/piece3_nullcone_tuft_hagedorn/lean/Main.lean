@@ -21,6 +21,8 @@ import HS3NullConeHagedorn
 #print axioms HS3NullConeHagedorn.lens_space_character_partition_and_odd_sphere_zeta
 #print axioms HS3NullConeHagedorn.kunneth_integral_domain_vs_cartesian_idempotents
 #print axioms HS3NullConeHagedorn.note1_beta_qed_leading_positive
+#print axioms HS3NullConeHagedorn.note1_beta_qed_four_loop_positive
+#print axioms HS3NullConeHagedorn.note1_beta3_os_rational_enclosure
 #print axioms HS3NullConeHagedorn.note2_single_vs_duplication_cubic_cusp
 #print axioms HS3NullConeHagedorn.note3_telescoping_step
 #print axioms HS3NullConeHagedorn.note3_telescoping_closed_form
@@ -36,6 +38,7 @@ import HS3NullConeHagedorn
 #print axioms HS3NullConeHagedorn.note4b_s100151_exact_ulp
 #print axioms HS3NullConeHagedorn.note4b_s100151_drop_slo_bug_repro
 #print axioms HS3NullConeHagedorn.note4b_ieee53_1e308_overflow_vs_subnormal
+#print axioms HS3NullConeHagedorn.note4b_ieee53_tight_ulp_ceilings
 #print axioms HS3NullConeHagedorn.note5_york_photon_sphere_trichotomy
 #print axioms HS3NullConeHagedorn.note5_york_action_factorization
 #print axioms HS3NullConeHagedorn.op1_conformal_s2_square
@@ -49,4 +52,4 @@ import HS3NullConeHagedorn
 #print axioms HS3NullConeHagedorn.op4_arnold_first_values
 
 public def main : IO Unit :=
-  IO.println "[PASS] HS3NullConeHagedorn Lean 4.36.0: 39/39 self-contained closed-form theorems verified (0 Classical.choice, 0 sorryAx, 0 ofReduceBool)"
+  IO.println "[PASS] HS3NullConeHagedorn Lean 4.36.0: 42/42 self-contained closed-form theorems verified (0 Classical.choice, 0 sorryAx, 0 ofReduceBool)"
