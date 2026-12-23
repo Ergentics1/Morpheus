@@ -61,7 +61,8 @@ abstract: >-
   monographs): Prime Cadences (Paper #01, hexagon:2611.01373v1), Horizon
   Synthesis Pieces I-III (WP 030-WP 035; Piece I hexagon:2612.00613v1 /
   10.5281/zenodo.24955001, Piece II hexagon:2612.02569v1 /
-  10.5281/zenodo.25262946, and Piece III hexagon:2612.04789), Paper #14 (The
+  10.5281/zenodo.25262946, and Piece III hexagon:2612.04789 /
+  10.5281/zenodo.25577611), Paper #14 (The
   Euler-Mascheroni Frontier, hexagon:2612.00134v2, 10.5281/zenodo.24729152),
   the complete arithmetic Shimura and degree-8 Nauru free-core closure sequence
   (Papers PC-II through PC-VIII, including Paper #08 hexagon:2612.00371 /
@@ -71,7 +72,7 @@ abstract: >-
   Spectral, and Foundational Structure of the Incompressible Navier-Stokes
   Equations, hexagon:2612.01910v2), Paper #18 (Hopf Gauge Mechanics,
   Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and
-  Retrospective, hexagon:2612.04851), Paper #19 (Duality, Kelmans Potential,
+  Retrospective, hexagon:2612.04851 / 10.5281/zenodo.25577613), Paper #19 (Duality, Kelmans Potential,
   and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph
   Theory, by Ashton Wilson, Ergentics, LLC), Paper #20 (Geometric
   Forward-Flatness, Projectable Distributions, and Exact Sharpness in
@@ -115,6 +116,9 @@ identifiers:
   - type: url
     value: "https://hexagonmath.org/2612.04789"
     description: "Horizon Synthesis Piece III (HS-III) published preprint on Hexagon Math"
+  - type: doi
+    value: "10.5281/zenodo.25577611"
+    description: "Horizon Synthesis Piece III (HS-III) standalone Zenodo Preprint DOI"
   - type: url
     value: "https://hexagonmath.org/2612.00134v2"
     description: "Paper #14 (Euler-Mascheroni Frontier) published preprint on Hexagon Math"
@@ -142,3 +146,6 @@ identifiers:
   - type: url
     value: "https://hexagonmath.org/2612.04851"
     description: "Paper #18 (Cross-Domain Horizon Meta-Analysis & Retrospective) published preprint on Hexagon Math"
+  - type: doi
+    value: "10.5281/zenodo.25577613"
+    description: "Paper #18 (Cross-Domain Horizon Meta-Analysis & Retrospective) standalone Zenodo Preprint DOI"
