@@ -413,6 +413,40 @@ int main() {
     for (std::uint64_t m = 1ULL; m <= 6ULL; ++m) {
         arnold_morse[static_cast<std::size_t>(m - 1ULL)] = (m - 1ULL) * (2ULL * m - 1ULL) * (4ULL * m + 3ULL) / 3ULL;
     }
+    auto lower_gamma_reg = [](double a, double x) noexcept -> double {
+        double s = 0.0;
+        double lx = std::log(x);
+        for (int k = 0; k < 100; ++k) {
+            double kf = static_cast<double>(k);
+            s += std::exp(-x + (a + kf) * lx - std::lgamma(a + kf + 1.0));
+        }
+        return s;
+    };
+    struct Table1Spec {
+        double alpha;
+        double tail_prob;
+        double tr_gamma_cv;
+    };
+    constexpr std::array<Table1Spec, 5> table1_specs = {{
+        {167.0 / 90.0, 0.4024442237, 0.48557057},
+        {257.0 / 90.0, 0.4212755867, 0.38637255},
+        {151.0 / 45.0, 0.4273669582, 0.35475487},
+        {6.0, 0.4456796414, 0.26117321},
+        {13.0, 0.4631047471, 0.17442982},
+    }};
+    bool table1_all5_ok = true;
+    for (std::size_t i = 0; i < table1_specs.size(); ++i) {
+        double a = table1_specs[i].alpha;
+        double p_low = lower_gamma_reg(a, a);
+        double p_hi = 1.0 - p_low;
+        double ex1 = lower_gamma_reg(a + 1.0, a) / p_low;
+        double ex2 = ((a + 1.0) / a) * (lower_gamma_reg(a + 2.0, a) / p_low);
+        double tr_cv = std::sqrt(ex2 - ex1 * ex1) / ex1;
+        if (std::fabs(p_hi - table1_specs[i].tail_prob) > 1e-8
+            || std::fabs(tr_cv - table1_specs[i].tr_gamma_cv) > 1e-7) {
+            table1_all5_ok = false;
+        }
+    }
     bool ok_d6 = (std::fabs(sharp_fwd_factor - 3.400826620773) < 1e-9)
                  && (std::fabs(collar_s2_eta05 - 2.076350900617) < 1e-9)
                  && (collar_laurent_err < 1e-7)
@@ -424,6 +458,7 @@ int main() {
                  && (std::fabs(lpq_l21_8 - 1.19354239) < 1e-7)
                  && (std::fabs(lpq_l55_21 - 0.05040872) < 1e-7)
                  && (std::fabs(lpq_l89_34 - (-1.51307595)) < 1e-7)
+                 && table1_all5_ok
                  && (arnold_morse[0] == 0ULL && arnold_morse[1] == 11ULL && arnold_morse[2] == 50ULL
                      && arnold_morse[3] == 133ULL && arnold_morse[4] == 276ULL && arnold_morse[5] == 495ULL);
 

@@ -331,9 +331,12 @@ fn verify_v1_17_0_full_strength_errata_and_open_problems() {
         );
     }
 
-    // Confirm NEG-E39 exact corrections (never regress to audit typos!)
+    // Confirm NEG-E39 & NEG-E40 exact corrections (never regress to audit typos!)
     assert_eq!(d6_a.cumulant_c2_sen, Rat128::new(-2171, 16200));
     assert_ne!(d6_a.cumulant_c2_sen, Rat128::new(-2338, 16200));
     assert!(d6_a.s_100151_ulp_err > 1.0 && d6_a.s_100151_ulp_err < 1.2);
     assert!(d6_a.collar_laurent_eta005_err < 1.0e-7);
+    assert!(d6_a.cumulant_s200_err < 1.0e-11); // exact 8.01e-12, NOT stale 1.487e-10
+    let kappa_1 = (core::f64::consts::PI + 1.0) / (core::f64::consts::PI - 1.0);
+    assert!(kappa_1 > 1.93385 && kappa_1 < 1.93390); // rounds to 1.9339, NOT 1.9338
 }

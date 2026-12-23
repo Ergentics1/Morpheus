@@ -9,3 +9,4 @@ module
 public import HS3NullConeHagedorn.CoreAlgebra
 public import HS3NullConeHagedorn.SpectralHagedorn
 public import HS3NullConeHagedorn.ErrataClosedForms
+public import HS3NullConeHagedorn.IEEE53MachinBounds

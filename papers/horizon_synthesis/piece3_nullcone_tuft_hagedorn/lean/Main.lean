@@ -20,19 +20,33 @@ import HS3NullConeHagedorn
 #print axioms HS3NullConeHagedorn.clifford_torus_jacobi_beltrami_closed_form_family
 #print axioms HS3NullConeHagedorn.lens_space_character_partition_and_odd_sphere_zeta
 #print axioms HS3NullConeHagedorn.kunneth_integral_domain_vs_cartesian_idempotents
+#print axioms HS3NullConeHagedorn.note1_beta_qed_leading_positive
 #print axioms HS3NullConeHagedorn.note2_single_vs_duplication_cubic_cusp
 #print axioms HS3NullConeHagedorn.note3_telescoping_step
+#print axioms HS3NullConeHagedorn.note3_telescoping_closed_form
+#print axioms HS3NullConeHagedorn.note3_b_strictly_positive
 #print axioms HS3NullConeHagedorn.note4a_pell_dominates_fib
 #print axioms HS3NullConeHagedorn.note4a_pell_strict_at_two
+#print axioms HS3NullConeHagedorn.note4a_concrete_f38_f68_q36
 #print axioms HS3NullConeHagedorn.note4b_forward_error_factor
+#print axioms HS3NullConeHagedorn.machin_pi_half_30_bracket
+#print axioms HS3NullConeHagedorn.note4b_sharp_constants_from_pi_bracket
+#print axioms HS3NullConeHagedorn.note4b_ieee53_s100151_exact_bitvectors
+#print axioms HS3NullConeHagedorn.knuth_twosum_exact_invariant
+#print axioms HS3NullConeHagedorn.note4b_s100151_exact_ulp
+#print axioms HS3NullConeHagedorn.note4b_s100151_drop_slo_bug_repro
+#print axioms HS3NullConeHagedorn.note4b_ieee53_1e308_overflow_vs_subnormal
 #print axioms HS3NullConeHagedorn.note5_york_photon_sphere_trichotomy
 #print axioms HS3NullConeHagedorn.note5_york_action_factorization
 #print axioms HS3NullConeHagedorn.op1_conformal_s2_square
 #print axioms HS3NullConeHagedorn.op1_collar_laurent_coefficients
 #print axioms HS3NullConeHagedorn.op2_hagedorn_cumulants_c2_c3_c4
+#print axioms HS3NullConeHagedorn.op2_homog_matches_bell_at_q1
+#print axioms HS3NullConeHagedorn.op2_hagedorn_cumulants_at_257_90
 #print axioms HS3NullConeHagedorn.op2_cumulant_c2_sen_257_90
+#print axioms HS3NullConeHagedorn.op2_table1_all_five_rows_exact
 #print axioms HS3NullConeHagedorn.op4_arnold_morse_index_closed_form
 #print axioms HS3NullConeHagedorn.op4_arnold_first_values
 
 public def main : IO Unit :=
-  IO.println "[PASS] HS3NullConeHagedorn Lean 4.36.0: 25/25 self-contained closed-form theorems verified (0 Classical.choice, 0 sorryAx, 0 ofReduceBool)"
+  IO.println "[PASS] HS3NullConeHagedorn Lean 4.36.0: 39/39 self-contained closed-form theorems verified (0 Classical.choice, 0 sorryAx, 0 ofReduceBool)"

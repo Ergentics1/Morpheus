@@ -1244,6 +1244,35 @@ pub fn run_gate_d6_errata_resolutions() -> GateD6Report {
         - ln_gamma_lanczos(al_f + k_cut + 2.0))
     .exp();
 
+    // 7b. Table 1 all-5-row exact incomplete-Gamma tail & right-truncated Gamma CV verification (NEG-E40)
+    let lower_gamma_reg = |a: f64, x: f64| -> f64 {
+        let mut s = 0.0;
+        let lx = x.ln();
+        for k in 0..100usize {
+            let kf = k as f64;
+            s += (-x + (a + kf) * lx - ln_gamma_lanczos(a + kf + 1.0)).exp();
+        }
+        s
+    };
+    let table1_spec: [(f64, f64, f64); 5] = [
+        (167.0 / 90.0, 0.402_444_223_7, 0.485_570_57),
+        (257.0 / 90.0, 0.421_275_586_7, 0.386_372_55),
+        (151.0 / 45.0, 0.427_366_958_2, 0.354_754_87),
+        (6.0, 0.445_679_641_4, 0.261_173_21),
+        (13.0, 0.463_104_747_1, 0.174_429_82),
+    ];
+    let mut table1_all5_ok = true;
+    for &(a, exp_tail, exp_tr_cv) in &table1_spec {
+        let p_low = lower_gamma_reg(a, a);
+        let p_hi = 1.0 - p_low;
+        let ex1 = lower_gamma_reg(a + 1.0, a) / p_low;
+        let ex2 = ((a + 1.0) / a) * (lower_gamma_reg(a + 2.0, a) / p_low);
+        let tr_cv = (ex2 - ex1 * ex1).sqrt() / ex1;
+        if (p_hi - exp_tail).abs() > 1e-8 || (tr_cv - exp_tr_cv).abs() > 1e-7 {
+            table1_all5_ok = false;
+        }
+    }
+
     // 8. Referee Note (5): York isothermal cavity photon-sphere spinodal beta_max / r_B = 8*pi/(3*sqrt(3))
     let york_beta_max_ratio = 8.0 * PI / (3.0 * 3.0_f64.sqrt());
 
@@ -1307,6 +1336,7 @@ pub fn run_gate_d6_errata_resolutions() -> GateD6Report {
         && cumulant_c4_sen == Rat128::new(506_534_881, 262_440_000)
         && cumulant_s200_err < 1e-11
         && gamma_r35_bound < 2.63e-30
+        && table1_all5_ok
         && (york_beta_max_ratio - 4.836_798_304).abs() < 1e-8
         && (lpq_l5_2 - (-0.047_550_08)).abs() < 1e-7
         && (lpq_l7_2 - 0.317_701_85).abs() < 1e-7
