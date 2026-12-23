@@ -1,6 +1,6 @@
 # Horizon Synthesis — Piece II: Triaxial Small-Body Gravity, Extended-Body CRTBP Equilibria, Cislunar Halo Manifolds, and Bennu Touch-and-Go Guidance
 
-**Author:** Ashton Wilson (Ergentics, LLC) · **Copyright:** © 2026 Ergentics, LLC. All rights reserved. · **Hexagon Math Preprint:** [`hexagon:2612.02569`](https://hexagonmath.org/2612.02569) (`v1.13.5` Fix-and-Resubmit `v3` edition, `Hex 1.0`, `SHA-256: cce470f979163ecdd684a309654b6273ce0b151360254cb2d23c9afb41424557`) · **Zenodo Preprint DOI:** [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946)
+**Author:** Ashton Wilson (Ergentics, LLC) · **Copyright:** © 2026 Ergentics, LLC. All rights reserved. · **Hexagon Math Preprint:** [`hexagon:2612.02569v1`](https://hexagonmath.org/2612.02569v1) (live published `v1.13.5` edition, `Hex 1.0`, `SHA-256: cce470f979163ecdd684a309654b6273ce0b151360254cb2d23c9afb41424557`) · **Zenodo Preprint DOI:** [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946)
 
 Synthesizes and elevates frozen clean-room working papers [`WP 032`](../../wp032_bennu_3body/) and [`WP 033`](../../wp033_halo_tag_guidance/) across **four zero-waiver verification planes**: self-contained closed-form **Pure Lean 4.36.0** (`12/12` zero-Mathlib choice-free theorems), zero-crate **Rust Edition 2024**, dual-compiler **Freestanding C++20 hardware-`<cfenv>`**, and **Python 3.12** differential reference.
 
@@ -8,7 +8,7 @@ Synthesizes and elevates frozen clean-room working papers [`WP 032`](../../wp032
 
 | Path | Role |
 |---|---|
-| [`AUDIT_INTAKE.md`](AUDIT_INTAKE.md) | PRISMA 2020 4-stage systematic review flow (`43` primary sources `1829–2026`), Governing-Equation First-Principles Derivation Matrix (`I27`), and `§4` Hexagon Referee Critical Back-and-Forth Triage Log (`v1 -> v2 -> v3`) |
+| [`AUDIT_INTAKE.md`](AUDIT_INTAKE.md) | PRISMA 2020 4-stage systematic review flow (`43` primary sources `1829–2026`), Governing-Equation First-Principles Derivation Matrix (`I27`), Primary/Cross-List Subjects & Cross-Links (`I39`), and `§4` Hexagon Referee Critical Back-and-Forth Triage Log (`v1 -> v2 -> v3`) |
 | [`paper/piece2_smallbody_crtbp.tex`](paper/piece2_smallbody_crtbp.tex) | Standalone APA 7th Author–Year `LaTeX` monograph (`17 pp`, `natbib` + `apalike`, `6` Worked Examples, `5` Open Problems, `I28`–`I31` full-document jargon/license/rights firewall clean; `0` warnings / `0` overfull / `0` underfull across `pdflatex+bibtex` & `lualatex`, packaged in Hexagon ZIP as `smallbody_crtbp_manifolds_tag.tex`) |
 | [`paper/references.bib`](paper/references.bib) | Curated `43`-ref pure-ASCII primary BibTeX bibliography (`1829–2026`, `0` internal self-archive entries) |
 | [`paper/piece2_smallbody_crtbp.pdf`](paper/piece2_smallbody_crtbp.pdf) | Compiled Zero-Unsafe `%PDF-1.4` monograph (`17 pp`, `0` `/ObjStm`, `0` `/OpenAction`, `0` local paths) with `3` visually audited standalone `%PDF-1.4` TikZ vector figures |

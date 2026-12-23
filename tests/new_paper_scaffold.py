@@ -196,12 +196,26 @@ def pascal_from_slug(slug: str) -> str:
     return "".join(part.capitalize() for part in slug.split("_") if part)
 
 
+HEXAGON_MATH_SUBJECTS = frozenset({
+    "math.AC", "math.AG", "math.AP", "math.AT", "math.CA", "math.CO", "math.CT", "math.CV",
+    "math.DG", "math.DS", "math.FA", "math.GM", "math.GN", "math.GR", "math.GT", "math.HO",
+    "math.IT", "math.KT", "math.LO", "math.MG", "math.MP", "math.NA", "math.NT", "math.OA",
+    "math.OC", "math.PR", "math.QA", "math.RA", "math.RT", "math.SG", "math.SP", "math.ST",
+})
+
+
+def parse_cross_list(raw: str) -> list[str]:
+    return [tok.strip() for tok in raw.split(",") if tok.strip()]
+
+
 def validate_inputs(
     slug: str,
     title: str,
     msc: str,
     model: str,
     paper_id: str,
+    primary_subject: str = "math.NT",
+    cross_list: str = "math.CO, math.LO",
 ) -> list[str]:
     errs: list[str] = []
     if not SLUG_RE.match(slug):
@@ -218,6 +232,22 @@ def validate_inputs(
         )
     if not paper_id.strip():
         errs.append("paper_id must be non-empty")
+    prim = primary_subject.strip()
+    if prim not in HEXAGON_MATH_SUBJECTS:
+        errs.append(f"invalid primary_subject {prim!r}: must be a valid Hexagon math.* code")
+    cross_codes = parse_cross_list(cross_list)
+    if not (1 <= len(cross_codes) <= 8):
+        errs.append(f"cross_list must contain 1..=8 math.* codes (got {len(cross_codes)})")
+    else:
+        seen: set[str] = set()
+        for code in cross_codes:
+            if code not in HEXAGON_MATH_SUBJECTS:
+                errs.append(f"invalid cross-list subject {code!r}")
+            elif code == prim:
+                errs.append(f"cross-list subject duplicates primary subject {prim!r}")
+            elif code in seen:
+                errs.append(f"duplicate cross-list subject {code!r}")
+            seen.add(code)
     return errs
 
 
@@ -229,6 +259,8 @@ def render_workspace_files(
     paper_id: str,
     date_str: str,
     author: str = "Ashton Wilson",
+    primary_subject: str = "math.NT",
+    cross_list: str = "math.CO, math.LO",
 ) -> dict[str, str]:
     pascal = pascal_from_slug(slug)
     crate_name = f"morpheus_{slug}"
@@ -560,29 +592,42 @@ def render_workspace_files(
         f"| `{s['key']}` | `{s['doi']}` | {s['short_role']} | {s['apa_ascii']} |"
         for s in CANONICAL_PRIMARY_SOURCES
     )
+    cross_codes = parse_cross_list(cross_list)
+    cross_md = ", ".join(f"`{c}`" for c in cross_codes)
+    msc_md = ", ".join(f"`{m.strip()}`" for m in msc.split(",") if m.strip())
     audit_intake_md = (
         f"# {paper_id} Intake & Audit Ledger — *{title}*\n\n"
         f"**Date:** `{date_str}` · **Model:** `{model}` · **Workspace:** `papers/{slug}/`\n\n"
-        "## 1. PRISMA 2020 Systematic Literature Flow\n\n"
+        "## 1. PRISMA 2020 Systematic Literature Flow (`I27`)\n\n"
         "Template initialized with the four mandatory foundational primary sources "
         "(`apa2020`, `page2021`, `page2021ee`, `mathlib2020`). Update all counts as "
         "domain-specific peer-reviewed literature through **2026** is screened and added.\n\n"
-        "| PRISMA 2020 Phase | Count | Criteria / Audit Record |\n"
+        "| PRISMA 2020 Stage | Count | Exclusion / Filtering Criteria & Audit Record |\n"
         "| :--- | :---: | :--- |\n"
-        "| **Identification** | `4` | Foundational APA 7th, PRISMA 2020 Statement & E&E, and Mathlib4 primary sources |\n"
-        "| **Screening** | `4` | Title, author list, publication venue, and DOI verified against primary publishers |\n"
-        "| **Eligibility** | `4` | Full-text citation integrity, zero placeholders, pure-ASCII BibTeX/MPH compatibility |\n"
-        "| **Included** | `4` | Synchronized across `paper/references.bib` and `proofs/"
+        "| **1. Identification** | `4` | Foundational APA 7th, PRISMA 2020 Statement & E&E, and Mathlib4 primary sources (`0` duplicates removed) |\n"
+        "| **2. Screening** | `4` | Title, author list, publication venue, and DOI verified (`0` records excluded at screening) |\n"
+        "| **3. Eligibility** | `4` | Full-text citation integrity, zero placeholders, pure-ASCII BibTeX/MPH compatibility (`0` excluded at eligibility) |\n"
+        "| **4. Included** | `4` | Synchronized across `paper/references.bib` and `proofs/"
         + slug
         + ".mph` (`level L4_Sealed`) |\n\n"
         "### Canonical Baseline Primary Sources (APA 7th)\n\n"
         "| Key | DOI | Role | Full Reference |\n"
         "| :--- | :--- | :--- | :--- |\n"
         f"{source_rows}\n\n"
-        "## 2. Governing-Equation-to-Theorem First-Principles Derivation Matrix\n\n"
+        "## 2. Governing-Equation-to-Theorem First-Principles Derivation Matrix (`I27`, >= 3 Rows)\n\n"
         "| ID | Governing Equation | Derived Claim | Rust | C++20 `<cfenv>` | Lean 4.36.0 | `.mph` | Status |\n"
         "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |\n"
-        "| `S01` | Replace with governing PDE/ODE/identity | `Theorem 1.1` | Pending | Pending | Pending | `day1_nonneg_square` | `OPEN` |\n"
+        "| `G-01` | Replace with governing PDE/ODE/identity #1 | `Theorem 1.1` | Pending | Pending | Pending | `day1_nonneg_square` | `OPEN` |\n"
+        "| `G-02` | Replace with governing PDE/ODE/identity #2 | `Theorem 2.1` | Pending | Pending | Pending | `day1_nonneg_square` | `OPEN` |\n"
+        "| `G-03` | Replace with governing PDE/ODE/identity #3 | `Theorem 3.1` | Pending | Pending | Pending | `day1_nonneg_square` | `OPEN` |\n\n"
+        "## 3. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)\n\n"
+        f"- **Primary Subject:** `{primary_subject.strip()}`\n"
+        f"- **Cross-List Subjects:** {cross_md} (`{len(cross_codes)}/8`, disjoint from primary)\n"
+        f"- **MSC 2020 Classifications:** {msc_md}\n"
+        "- **Section 04 Formalization (Allowlisted Hosts Only):** Empty on Hexagon form until registered in `Mathlib` / `Palomar` / `Prove2.me` / `Tau Ceti` (`NEG-E14` / `NEG-E30`)\n"
+        "- **Cross-Links:**\n"
+        "  - Companion Papers: Add resolved `slug` and `hexagon:*` links matching `data/zenodo/paper_dois.json`\n"
+        f"  - Repository Workspace: [`https://github.com/Ergentics1/Morpheus/tree/main/papers/{slug}`](https://github.com/Ergentics1/Morpheus/tree/main/papers/{slug})\n"
     )
 
     readme_md = (
@@ -676,6 +721,9 @@ def audit_generated_workspace(dest_dir: Path, slug: str) -> list[str]:
                 errs.append(f"AUDIT_INTAKE.md missing PRISMA phase {phase!r} (I27)")
         if "Governing-Equation" not in audit_text:
             errs.append("AUDIT_INTAKE.md missing Governing-Equation matrix (I27)")
+        for req_i39 in ("Primary Subject:", "Cross-List Subjects:", "Cross-Links:"):
+            if req_i39 not in audit_text:
+                errs.append(f"AUDIT_INTAKE.md missing {req_i39!r} section (I39)")
 
     mph_text = (dest_dir / f"proofs/{slug}.mph").read_text(encoding="utf-8")
     if "level L4_Sealed" not in mph_text or "author \"" not in mph_text or "prisma " not in mph_text:
@@ -735,14 +783,16 @@ def audit_generated_workspace(dest_dir: Path, slug: str) -> list[str]:
 
 def run_self_test() -> int:
     traps = [
-        ("N01_BAD_SLUG_TRAVERSAL", "../escape", "Valid Paper Title", "11F11", "Gemini 4 Neon", "Paper #16"),
-        ("N02_BAD_SLUG_CAPS", "BadSlug", "Valid Paper Title", "11F11", "Gemini 4 Neon", "Paper #16"),
-        ("N03_SHORT_TITLE", "demo_paper", "Short", "11F11", "Gemini 4 Neon", "Paper #16"),
-        ("N04_BAD_MSC", "demo_paper", "Valid Paper Title", "not-msc", "Gemini 4 Neon", "Paper #16"),
-        ("N05_DISALLOWED_MODEL", "demo_paper", "Valid Paper Title", "11F11", "ExternalBot-v1", "Paper #16"),
+        ("N01_BAD_SLUG_TRAVERSAL", "../escape", "Valid Paper Title", "11F11", "Gemini 4 Neon", "Paper #16", "math.NT", "math.CO"),
+        ("N02_BAD_SLUG_CAPS", "BadSlug", "Valid Paper Title", "11F11", "Gemini 4 Neon", "Paper #16", "math.NT", "math.CO"),
+        ("N03_SHORT_TITLE", "demo_paper", "Short", "11F11", "Gemini 4 Neon", "Paper #16", "math.NT", "math.CO"),
+        ("N04_BAD_MSC", "demo_paper", "Valid Paper Title", "not-msc", "Gemini 4 Neon", "Paper #16", "math.NT", "math.CO"),
+        ("N05_DISALLOWED_MODEL", "demo_paper", "Valid Paper Title", "11F11", "ExternalBot-v1", "Paper #16", "math.NT", "math.CO"),
+        ("N09_INVALID_PRIMARY_SUBJECT", "demo_paper", "Valid Paper Title", "11F11", "Gemini 4 Neon", "Paper #16", "cs.AI", "math.CO"),
+        ("N10_DUPLICATE_PRIMARY_IN_CROSSLIST", "demo_paper", "Valid Paper Title", "11F11", "Gemini 4 Neon", "Paper #16", "math.NT", "math.NT, math.CO"),
     ]
-    for name, sl, ti, msc, mod, pid in traps:
-        errs = validate_inputs(sl, ti, msc, mod, pid)
+    for name, sl, ti, msc, mod, pid, prim, clist in traps:
+        errs = validate_inputs(sl, ti, msc, mod, pid, prim, clist)
         if not errs:
             print(f"[FAIL] {name}: expected validation error", file=sys.stderr)
             return 1
@@ -755,9 +805,11 @@ def run_self_test() -> int:
             title="Day-One Zero-Unsafe Demo Paper",
             msc="11F11, 68V15",
             model="Gemini 4 Neon",
-            paper_id="Paper #19",
-            date_str="2026-12-20",
+            paper_id="Paper #22",
+            date_str="2026-12-22",
             author="Ashton Wilson",
+            primary_subject="math.NT",
+            cross_list="math.CO, math.LO",
         )
         d1 = base / "run1"
         d2 = base / "run2"
@@ -804,7 +856,7 @@ def run_self_test() -> int:
             return 1
 
     print(
-        f"[PASS] new_paper_scaffold self-test: 8/8 traps caught, {len(files)} files verified, "
+        f"[PASS] new_paper_scaffold self-test: 10/10 traps caught, {len(files)} files verified, "
         f"xor=0x{xor1:016x} fnv=0x{fnv1:016x}"
     )
     return 0
@@ -812,14 +864,16 @@ def run_self_test() -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Morpheus Day-1 Zero-Unsafe APA/PRISMA Paper Scaffolder")
-    ap.add_argument("--self-test", action="store_true", help="Run deterministic self-test & 8 traps")
+    ap.add_argument("--self-test", action="store_true", help="Run deterministic self-test & 10 traps")
     ap.add_argument("--slug", default="", help="Snake_case workspace slug (e.g. pc_ix_frontier)")
     ap.add_argument("--title", default="", help="Paper title")
     ap.add_argument("--msc", default="11F11, 68V15", help="MSC 2020 code list")
+    ap.add_argument("--primary-subject", default="math.NT", help="Hexagon Primary Subject (math.*)")
+    ap.add_argument("--cross-list", default="math.CO, math.LO", help="Comma-separated Hexagon Cross-List subjects (1..=8 math.*)")
     ap.add_argument("--model", default="Gemini 4 Neon", help="Allowlisted active model (Gemini*/Morpheus*)")
-    ap.add_argument("--paper-id", default="Paper #19", help="Human-readable paper identifier")
+    ap.add_argument("--paper-id", default="Paper #22", help="Human-readable paper identifier")
     ap.add_argument("--author", default="Ashton Wilson", help="Human sole author name")
-    ap.add_argument("--date", default="2026-12-20", help="ISO date YYYY-MM-DD")
+    ap.add_argument("--date", default="2026-12-22", help="ISO date YYYY-MM-DD")
     ap.add_argument("--out-root", default="papers", help="Parent directory for generated workspace")
     ap.add_argument("--force", action="store_true", help="Allow writing into an existing directory")
     args = ap.parse_args()
@@ -827,7 +881,15 @@ def main() -> int:
     if args.self_test:
         return run_self_test()
 
-    errs = validate_inputs(args.slug, args.title, args.msc, args.model, args.paper_id)
+    errs = validate_inputs(
+        args.slug,
+        args.title,
+        args.msc,
+        args.model,
+        args.paper_id,
+        args.primary_subject,
+        args.cross_list,
+    )
     if errs:
         for e in errs:
             print(f"ERROR: {e}", file=sys.stderr)
@@ -842,6 +904,8 @@ def main() -> int:
         paper_id=args.paper_id,
         date_str=args.date,
         author=args.author,
+        primary_subject=args.primary_subject,
+        cross_list=args.cross_list,
     )
     dx, fnv = write_workspace(dest, files, force=args.force)
     audit_errs = audit_generated_workspace(dest, args.slug)

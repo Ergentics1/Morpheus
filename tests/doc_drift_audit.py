@@ -205,7 +205,7 @@ def audit_all_docs() -> Tuple[bool, str]:
         text = path.read_text(encoding="utf-8")
         checked_paths += len(set(_extract_inline_paths(text)))
         findings.extend(check_doc_inline_paths(rel, text, ROOT))
-        if rel in ("SKILLS.md", "tests/README.md"):
+        if rel in ("MORPHEUS.md", "SKILLS.md", "tests/README.md"):
             findings.extend(check_doc_counts(rel, text, live))
     for rel in LEXICAL_DOC_FILES:
         path = ROOT / rel

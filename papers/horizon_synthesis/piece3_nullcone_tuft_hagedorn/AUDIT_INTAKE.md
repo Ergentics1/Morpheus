@@ -69,3 +69,16 @@ Every claim in both the Round-1 (`nullcone_hopf_hagedorn_errata.typ`, `NEG-E39`)
 - **Registration Status (`palomar_id: null`):** **Unregistered / staged / self-assessed** locally via the Morpheus Palomar 3-kernel verifier (not yet submitted to or registered in the upstream Palomar registry; Section `04 Formalization` on Hexagon Math remains empty until an upstream Palomar entry exists, per `NEG-E14` / `NEG-E30`).
 - **Theorem Count & Live 3-Kernel Result:** `10` theorems in `formalization/comparator.json` (`10/10` real-analysis/calculus/series theorems over `ℝ` closing `HasSum`, `HasDerivAt`, `Real.pi`, `Real.sqrt`, `Real.exp`, `Real.cosh`, `Real.sinh`, `Real.log`, `Real.rpow`, and `Finset.Icc` across `NullConeCollarReal.lean` and `YorkQEDBeltramiReal.lean`). Accepted live by `lake comparator` (`Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap --clearenv --unshare-net`), `morpheus-palomar-bot` (`15/15`, `fnv=0x6bc28503512674d0`), and dual-language live Gate `F8` (`Python + Rust`, `0 sorryAx`, literal `[propext, Classical.choice, Quot.sound]`).
 
+---
+
+## 6. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
+
+- **Primary Subject:** `math.MP`
+- **Cross-List Subjects:** `math.SP`, `math.DG`, `math.OA`, `math.NT`, `math.AP` (`5/8`, disjoint from primary)
+- **MSC 2020 Classifications:** `83C45`, `81T05`, `11M35`, `58J52`, `82B26`
+- **Section 04 Formalization (Allowlisted Hosts Only):** Empty on Hexagon form (`palomar_id: null`, staged for submission)
+- **Cross-Links:**
+  - Companion Papers: `piece1-propulsion-hardware` ([`hexagon:2612.00613v1`](https://hexagonmath.org/2612.00613v1)), `piece2-smallbody-crtbp` ([`hexagon:2612.02569v1`](https://hexagonmath.org/2612.02569v1)), `horizon-dynamics-meta-analysis` ([`hexagon:2612.04851`](https://hexagonmath.org/2612.04851))
+  - Preprint & ZIP Lock: [`hexagon:2612.04789`](https://hexagonmath.org/2612.04789) (`v1.17.1` Hexagon ZIP SHA-256 `82ee4674607b0a51e259d64136c059d5bec64d127db70ff04a4b19d8466ba8b4`)
+  - Repository Workspace: [`https://github.com/Ergentics1/Morpheus/tree/main/papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn`](https://github.com/Ergentics1/Morpheus/tree/main/papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn)
+

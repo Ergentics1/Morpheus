@@ -7,7 +7,7 @@
 //!
 //! Measures and enforces Speed (wall-clock ms vs hard budget ceilings),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
-//! Precision (258/258 adversarial traps across all 16 bot/integrity/soundness/domain/megatheorem/zfc-fuzz engines in 6 languages), and
+//! Precision (260/260 adversarial traps across all 16 bot/integrity/soundness/domain/megatheorem/zfc-fuzz engines in 6 languages), and
 //! Cross-Bot Rule Consistency (RC1-RC14 across AGENTS.md, Rust/C++20/Lean/Swift bots, workflows, env hygiene, and live Rust<->C++20 parity).
 
 use std::collections::BTreeMap;
@@ -466,6 +466,9 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && intake_rs.contains("I36_ZFC_DYNAMIC_LOAD_AND_PROPRIETARY_FONT_SWEEP")
         && intake_rs.contains("I37_ERRATA_CLAIM_VS_EQUATION_GUARD")
         && intake_rs.contains("I38_ENV_AND_DYNAMIC_LOADER_HYGIENE")
+        && intake_rs.contains("I39_PRISMA_PRIMARY_SUBJECT_AND_CROSSLINKS")
+        && intake_rs.contains("I40_ANTI_SHALLOW_DEPTH_AND_OPTIN_GATE_AUDIT")
+        && root.join("AUDIT_DEPTH_LEDGER.md").is_file()
         && pr_rs.contains("B15_NEW_CODE_IMMUTABLE_ERGENTICS_APACHE_HEADER")
         && pr_rs.contains("B16_EDITED_CODE_COPYRIGHT_RIGHTS_RETENTION")
         && pr_rs.contains("B17_TYP_AND_TEX_ZERO_LICENSE_BLEED")
@@ -820,9 +823,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "intake_bot_rust",
             "Rust Ed. 2024",
-            38,
+            40,
             750,
-            "xor=0xc3495dbea341a8f5",
+            "xor=0xe6195e428c203b68",
             &intake_bin_s,
             &["--self-test", "--audit-all", "--json"],
         )?,

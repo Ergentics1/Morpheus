@@ -49,10 +49,23 @@ All four merged upstream pull requests and their critical review exchanges were 
 
 ## 4. Palomar 3-Kernel Verification & Five-Plane Cross-Lock
 
-- **Palomar Registry Status (`I30`):** **`self-assessed / staged / unregistered`** (`palomar_id: null` in `data/zenodo/paper_dois.json` — not yet submitted to the external Palomar Registry; Hexagon Section `04 Formalization` remains empty until an external allowlisted registry ID is assigned).
+- **Palomar Registry Status (`I30`):** **`self-assessed / staged / unregistered`** (`palomar_id: null` in `data/zenodo/paper_dois.json` — Palomar package not yet submitted to the external Palomar Registry; Hexagon Section `04 Formalization` lists only the four merged upstream `Tau Ceti` PRs `#54991`, `#59188`, `#59228`, `#59222`).
 - **Package:** `papers/spectral_graph_interlacing_tauceti/formalization/` (`lean-toolchain`: `leanprover/lean4:v4.36.0`, Mathlib4 pinned at `v4.36.0`, `lakefile.toml` with `-DwarningAsError=true`, `-DautoImplicit=false`).
 - **Theorems Verified (`comparator.json`):** **`8/8` (`8 theorems`)** universally quantified Mathlib4 matrix-analysis, polynomial-interlacing, and spectral-graph theorems (`MorpheusSGI21Challenge.brauer_oval_subset_gersgorin_and_strict_sharpening`, `MorpheusSGI21Challenge.brualdi_cycle_subset_brauer_and_strict_sharpening`, `MorpheusSGI21Challenge.varga_scaling_outside_brualdi_and_reducible_obstruction`, `MorpheusSGI21Challenge.rank_one_expected_charpoly_splits_2x2`, `MorpheusSGI21Challenge.cauchy_rank_one_interlacing_2x2`, `MorpheusSGI21Challenge.rank_two_mixture_breaks_real_splitting`, `MorpheusSGI21Challenge.k4_universal_cover_walk_excess`, `MorpheusSGI21Challenge.alon_boppana_trace_spectral_floor`), `8/8` exact alignment in `formalization.yaml`.
 - **Literal Permitted Axioms (`comparator.json` & live `Lean.collectAxioms`):** `propext`, `Classical.choice`, `Quot.sound` (`0 sorryAx`, `0 Lean.ofReduceBool`, `0 Lean.trustCompiler`, `0` unused propositional hypotheses under dual-language Gate `F8` MetaM anti-vacuity).
 - **Three-Kernel `lake comparator` Sandbox Verdict:** `[PASS] lake comparator ACCEPTED 8/8 theorems inside bwrap --clearenv --unshare-net (lean + nanoda_bin + con-ron)`.
 - **Pure Lean 4.36.0 Constructive Core (`papers/spectral_graph_interlacing_tauceti/lean/`):** `12/12` choice-free theorems (`[]`, `[propext]`, and `[propext, Quot.sound]` only, `0 Classical.choice`, `0 sorryAx`).
 - **Triplicate Exact Integer & Outward-Interval Seam Lock (`0`-bit drift):** Zero-Crate Rust Ed. 2024 (`papers/spectral_graph_interlacing_tauceti/rust/`) = Freestanding ISO C++20 (`papers/spectral_graph_interlacing_tauceti/cpp/`, dual-compiler `g++` + `clang++` + `ASan+UBSan` + `<cfenv>`) = Pure Python 3.12 `-W error` (`papers/spectral_graph_interlacing_tauceti/code/spectral_interlacing_verify.py`) over `64` weakly irreducible matrices (`48` strict $B \subsetneq K$, `64` strict $K \subsetneq G$), `32` cubic rank-one mixtures, `32` regular graphs, `8` outward-rounded interval brackets for $2\sqrt{d-1}$ ($d=3..10$), and `8/8` adversarial traps: `SEAM_P21=0x15790d9c3efe1583` (`fnv=0x770fb8728c02d9a0`, `papers/spectral_graph_interlacing_tauceti/data/spectral_graph_interlacing_calibration.json`, verified via `MANIFEST.sha256`).
+
+---
+
+## 5. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
+
+- **Primary Subject:** `math.SP`
+- **Cross-List Subjects:** `math.CO`, `math.CA`, `math.NA`, `math.LO` (`4/8`, disjoint from primary)
+- **MSC 2020 Classifications:** `15A42`, `05C50`, `15A18`, `26C10`, `68V15`
+- **Section 04 Formalization (Allowlisted Hosts Only):** `Tau Ceti` — [`#54991`](https://github.com/TauCetiProject/TauCeti/pull/54991), [`#59188`](https://github.com/TauCetiProject/TauCeti/pull/59188), [`#59228`](https://github.com/TauCetiProject/TauCeti/pull/59228), [`#59222`](https://github.com/TauCetiProject/TauCeti/pull/59222)
+- **Cross-Links:**
+  - Companion Papers: `prime-cadences` ([`hexagon:2611.01373v1`](https://hexagonmath.org/2611.01373v1)), `triadic-wreath-nauru` ([`hexagon:2612.00371`](https://hexagonmath.org/2612.00371)), `cycle-domination-nikoghosyan` (Paper `#19`)
+  - Upstream Cooperative Registry: [`https://github.com/TauCetiProject/tauceti-claims`](https://github.com/TauCetiProject/tauceti-claims)
+  - Repository Workspace: [`https://github.com/Ergentics1/Morpheus/tree/main/papers/spectral_graph_interlacing_tauceti`](https://github.com/Ergentics1/Morpheus/tree/main/papers/spectral_graph_interlacing_tauceti)

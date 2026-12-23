@@ -95,3 +95,16 @@ Every Palomar AI-mediated editorial finding MUST be triaged independently agains
 
 > **Upgrade Note for Future `HS-I` `v2` Edition:** `HS-I`'s published `v1.7.8` PDF predates `I27`–`I29` APA/PRISMA formatting. If `HS-I` is ever revised beyond `v1.7.8`, migrate `paper/references.bib` off `ergentics2026wp030`, switch to `natbib`/`apalike`, and add `2020–2026` peer-reviewed astrodynamics/gauge-geometry citations.
 
+---
+
+## 5. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
+
+- **Primary Subject:** `math.DS`
+- **Cross-List Subjects:** `math.DG`, `math.MP`, `math.OC`, `math.SG` (`4/8`, disjoint from primary)
+- **MSC 2020 Classifications:** `70F15`, `70E15`, `70G45`, `70K65`, `70Q05`, `68V15`
+- **Section 04 Formalization (Allowlisted Hosts Only):** Empty on Hexagon form (`palomar_id: null`, staged for submission)
+- **Cross-Links:**
+  - Companion Papers: `piece2-smallbody-crtbp` ([`hexagon:2612.02569v1`](https://hexagonmath.org/2612.02569v1)), `piece3-nullcone-tuft-hagedorn` ([`hexagon:2612.04789`](https://hexagonmath.org/2612.04789)), `horizon-dynamics-meta-analysis` ([`hexagon:2612.04851`](https://hexagonmath.org/2612.04851))
+  - Preprint & Zenodo DOI: [`hexagon:2612.00613v1`](https://hexagonmath.org/2612.00613v1), [`10.5281/zenodo.24955001`](https://doi.org/10.5281/zenodo.24955001)
+  - Repository Workspace: [`https://github.com/Ergentics1/Morpheus/tree/main/papers/horizon_synthesis/piece1_propulsion_hardware`](https://github.com/Ergentics1/Morpheus/tree/main/papers/horizon_synthesis/piece1_propulsion_hardware)
+

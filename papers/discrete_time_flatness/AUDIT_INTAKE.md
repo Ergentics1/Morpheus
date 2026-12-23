@@ -57,3 +57,16 @@ All five review and primary-source checkpoints from the upstream formalization d
 - **Three-Kernel `lake comparator` Sandbox Verdict:** `[PASS] lake comparator ACCEPTED 8/8 theorems inside bwrap --clearenv --unshare-net (lean + nanoda_bin + con-ron)`.
 - **Pure Lean 4.36.0 Constructive Core (`papers/discrete_time_flatness/lean/`):** `12/12` choice-free theorems (`[]` and `[propext]` only, `0 Classical.choice`, `0 sorryAx`).
 - **Triplicate Exact Rational & Outward-Interval Seam Lock (`0`-bit drift):** Zero-Crate Rust Ed. 2024 (`papers/discrete_time_flatness/rust/`) = Freestanding ISO C++20 (`papers/discrete_time_flatness/cpp/`, dual-compiler `g++` + `clang++` + `ASan+UBSan` + `<cfenv>`) = Pure Python 3.12 `-W error` (`papers/discrete_time_flatness/code/flatness_verify.py`) over `128` LTI plants (`64` Brunovský + `60` random flat + `4` non-flat, `max_kbar = 6`), `6` nonlinear witnesses, and `8/8` adversarial traps: `SEAM_P20=0x66b6f489d9ee080c` (`papers/discrete_time_flatness/data/discrete_time_flatness_calibration.json`, verified via `MANIFEST.sha256`).
+
+---
+
+## 5. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
+
+- **Primary Subject:** `math.OC`
+- **Cross-List Subjects:** `math.DS`, `math.DG`, `math.LO` (`3/8`, disjoint from primary)
+- **MSC 2020 Classifications:** `93B27`, `93C55`, `93B05`, `93B18`, `68V15`
+- **Section 04 Formalization (Allowlisted Hosts Only):** Empty on Hexagon form (`palomar_id: null`, staged for submission; upstream `google-deepmind/formal-papers` PR `#103` belongs under Cross-Links)
+- **Cross-Links:**
+  - Companion Papers: `piece1-propulsion-hardware` ([`hexagon:2612.00613v1`](https://hexagonmath.org/2612.00613v1)), `cycle-domination-nikoghosyan` (Paper `#19`)
+  - Upstream Discharge PR: [`https://github.com/google-deepmind/formal-papers/pull/103`](https://github.com/google-deepmind/formal-papers/pull/103)
+  - Repository Workspace: [`https://github.com/Ergentics1/Morpheus/tree/main/papers/discrete_time_flatness`](https://github.com/Ergentics1/Morpheus/tree/main/papers/discrete_time_flatness)
