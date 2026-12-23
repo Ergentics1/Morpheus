@@ -55,6 +55,13 @@ public noncomputable def hagedornEnergy (Zstar βH : ℝ) (k : ℕ) : ℝ :=
 public noncomputable def yorkBeta (rB rS : ℝ) : ℝ :=
   4 * Real.pi * rS * Real.sqrt (1 - rS / rB)
 
+/-- Exact four-loop on-shell QED β-function coefficient (Broadhurst–Kataev–Tarasov 1993;
+    Kataev–Larin 2012): `β₃^{OS} = 5561/5184 - (23/54)π² + (4/9)π² ln 2 - (7/8)ζ(3)`. -/
+public noncomputable def beta3OnShellQED : ℝ :=
+  (5561 : ℝ) / 5184 - (23 / 54 : ℝ) * Real.pi ^ 2
+    + (4 / 9 : ℝ) * Real.pi ^ 2 * Real.log 2
+    - (7 / 8 : ℝ) * (∑' n : ℕ, (1 : ℝ) / ((n : ℝ) + 1) ^ 3)
+
 /-- Target 1: Single-scale nonzero cubic cusp, exact two-scale Euler–Lewin duplication
     cancellation, and exact zero locus `θ* = π(1 - 1/√3)` over `ℝ`. -/
 theorem hs3_two_scale_euler_lewin_duplication_real :
@@ -67,7 +74,7 @@ theorem hs3_two_scale_euler_lewin_duplication_real :
     ∧ bernoulliReDilog (Real.pi * (1 - 1 / Real.sqrt 3)) = 0 := by
   sorry
 
-/-- Target 2: Sharp overflow-safe forward-error factor `(2π + 1)/(π - 1)` on `s ≥ 1`
+/-- Target 2: Explicit worst-case overflow-safe forward-error factor `(2π + 1)/(π - 1)` on `s ≥ 1`
     and certified real bracket `(3.4008, 3.4009)`. -/
 theorem hs3_safe_forward_error_factor_bound_real :
     (∀ s : ℝ, 1 ≤ s →
@@ -147,13 +154,16 @@ theorem hs3_hagedorn_gamma_beta_cv_bridge_real (α : ℝ) (hα : 0 < α) :
     ∧ (1 / Real.sqrt ((257 : ℝ) / 90) = Real.sqrt (90 / 257)) := by
   sorry
 
-/-- Target 9: Strict positivity of perturbative four-loop QED `β`-function (`0 < α ≤ 1/10`)
+/-- Target 9: Exact four-loop on-shell QED coefficient bracket `β₃^{OS} ∈ (-6/5, -1)`,
+    strict positivity of the complete four-loop-truncated QED `β`-function (`0 < α ≤ 1/10`),
     and exact Wyler sphere-volume dimensional scaling `R^{-19/4}`. -/
 theorem hs3_qed_four_loop_beta_positive_and_wyler_scaling_real :
-    (∀ α : ℝ, 0 < α → α ≤ 1 / 10 →
+    (-(6 : ℝ) / 5 < beta3OnShellQED ∧ beta3OnShellQED < -1)
+    ∧ (∀ α : ℝ, 0 < α → α ≤ 1 / 10 →
       0 < (2 / 3 : ℝ) * (α ^ 2 / Real.pi)
         + (1 / 2 : ℝ) * (α ^ 3 / Real.pi ^ 2)
-        - (121 / 144 : ℝ) * (α ^ 4 / Real.pi ^ 3))
+        - (121 / 144 : ℝ) * (α ^ 4 / Real.pi ^ 3)
+        + beta3OnShellQED * (α ^ 5 / Real.pi ^ 4))
     ∧ (∀ R : ℝ, 0 < R →
       (4 * Real.pi * R ^ 2) * ((Real.pi ^ 5 / 12 * R ^ 9) ^ ((1 : ℝ) / 4))
         / (((8 / 3 : ℝ) * Real.pi ^ 2 * R ^ 4) ^ 2 * (Real.pi * R))

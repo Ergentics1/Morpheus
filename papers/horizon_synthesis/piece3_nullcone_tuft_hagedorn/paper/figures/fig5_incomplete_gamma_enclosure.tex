@@ -1,0 +1,71 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  name=ax1, width=6.7cm, height=5.5cm,
+  xlabel={Shape parameter $\alpha \ge 1$},
+  ylabel={Upper tail $P(\alpha) = \Gamma(\alpha,\alpha)/\Gamma(\alpha)$},
+  xmin=0.7, xmax=13.8, ymin=0.34, ymax=0.525,
+  xtick={1,2.856,6,10,13},
+  xticklabels={$1$,$\frac{257}{90}$,$6$,$10$,$13$},
+  ytick={0.3679,0.40,0.45,0.50},
+  yticklabels={$e^{-1}$,$0.40$,$0.45$,$\frac12$},
+  grid=both, grid style={gray!18},
+  title={(A) Monotone $(e^{-1}, \frac12)$ Tail Corridor},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.97,0.05)}, anchor=south east, font=\fontsize{5.9}{7.0}\selectfont, inner sep=2pt, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\draw[red!70!black, dashed, thick] (axis cs:0.7,0.5) -- (axis cs:13.8,0.5);
+\draw[orange!80!black, dashed, thick] (axis cs:0.7,0.36788) -- (axis cs:13.8,0.36788);
+\addplot[teal!70!black, very thick, smooth] coordinates {
+  (1.0,0.36788) (1.5,0.39163) (1.8556,0.40244) (2.8556,0.42128)
+  (3.3556,0.42737) (4.5,0.43727) (6.0,0.44568) (8.0,0.45296)
+  (10.0,0.45793) (13.0,0.46310)
+};
+\addlegendentry{Exact $P(\alpha)$ ($P'(\alpha) > 0$)}
+\addplot[only marks, mark=*, mark size=1.9pt, blue!75!black] coordinates {
+  (1.8556,0.40244) (2.8556,0.42128) (3.3556,0.42737) (6.0,0.44568) (13.0,0.46310)
+};
+\addlegendentry{Table~8 poles}
+\addplot[only marks, mark=diamond*, mark size=2.4pt, red!80!black, forget plot] coordinates {(2.8556,0.42128)};
+\node[font=\fontsize{5.8}{6.8}\selectfont, anchor=west, text=red!80!black, fill=white, inner sep=1pt] at (axis cs:3.25,0.408) {$\alpha{=}\frac{257}{90}$: $0.421276$};
+\node[font=\fontsize{5.8}{6.8}\selectfont, anchor=west, text=red!70!black, fill=white, inner sep=1pt] at (axis cs:1.1,0.508) {Asymptotic ceiling $\frac12$};
+\end{axis}
+
+\begin{axis}[
+  at={(ax1.east)}, anchor=west, xshift=2.25cm,
+  width=6.7cm, height=5.5cm,
+  xlabel={Series truncation order $K$},
+  ylabel={$\log_{10} R_K\!\left(\frac{257}{90}\right)$ remainder bound},
+  xmin=-1, xmax=37, ymin=-32, ymax=3,
+  xtick={0,5,10,15,20,25,30,35},
+  ytick={0,-6,-12,-18,-24,-30},
+  grid=both, grid style={gray!18},
+  title={(B) Constructive Geometric-Tail Certificate},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.97,0.97)}, anchor=north east, font=\fontsize{5.9}{7.0}\selectfont, inner sep=2pt, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\addplot[blue!75!black, very thick, mark=*, mark size=1.6pt] coordinates {
+  (0,-0.38) (5,-2.48) (10,-5.61) (15,-9.48)
+  (20,-13.91) (25,-18.78) (30,-24.02) (35,-29.58)
+};
+\addlegendentry{Certified $R_K(\frac{257}{90})$}
+\draw[gray!65!black, dotted, thick] (axis cs:-1,-15.65) -- (axis cs:37,-15.65);
+\node[font=\fontsize{5.8}{6.8}\selectfont, anchor=west, text=gray!75!black, fill=white, inner sep=1pt] at (axis cs:0.5,-17.3) {53-bit machine $\epsilon$};
+\addplot[only marks, mark=diamond*, mark size=2.4pt, red!80!black, forget plot] coordinates {(35,-29.58)};
+\node[font=\fontsize{5.8}{6.8}\selectfont, anchor=east, text=red!80!black, fill=white, inner sep=1pt] at (axis cs:33.5,-29.5) {$K{=}35$: $2.63{\times}10^{-30}$};
+\end{axis}
+\end{tikzpicture}
+\end{document}

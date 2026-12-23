@@ -339,4 +339,5 @@ fn verify_v1_17_0_full_strength_errata_and_open_problems() {
     assert!(d6_a.cumulant_s200_err < 1.0e-11); // exact 8.01e-12, NOT stale 1.487e-10
     let kappa_1 = (core::f64::consts::PI + 1.0) / (core::f64::consts::PI - 1.0);
     assert!(kappa_1 > 1.93385 && kappa_1 < 1.93390); // rounds to 1.9339, NOT 1.9338
+    assert!((d6_a.beta3_os - (-1.142_312_656_2)).abs() < 1.0e-8);
 }

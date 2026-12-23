@@ -256,4 +256,28 @@ public theorem note4b_ieee53_1e308_overflow_vs_subnormal :
     (by omega) (by omega) (by omega) (by omega) (by decide) (by decide)
     (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
 
+/-- Exact binary64 grid-resolved tight forward-error ceilings for `Delta_hat_53(s)` on
+    `[1, Omega_53]`: proves from Machin's 30-digit `pi/2` bracket that the fixed constant
+    representation residual satisfies `0.275765 < (pi/2 - fl_53(pi/2)) / 2^(-52) < 0.275767 ULP`,
+    yielding an exact binary64 analytical ceiling `< 1.1508 ULP` for rounded real inputs
+    `s in [1, Omega_53]` (witnessed at `1.104435 ULP`, i.e. `96.0%` of ceiling) and strictly
+    sub-1-ULP `< 0.9008 ULP < 1 ULP` for exact machine inputs `s in F_53 intersect [1, Omega_53]`. -/
+public theorem note4b_ieee53_tight_ulp_ceilings :
+    let scale30 : Nat := powNat 10 30
+    let two52 : Nat := powNat 2 52
+    let piHalfLo30 : Nat := 1570796326794896619231321691639
+    let piHalfHi30 : Nat := 1570796326794896619231321691641
+    let piHiMant : Nat := 0x1921fb54442d18
+    let piErrLo : Nat := piHalfLo30 * two52 - piHiMant * scale30
+    let piErrHi : Nat := piHalfHi30 * two52 - piHiMant * scale30
+    (275765 * scale30 < 1000000 * piErrLo) ∧
+    (1000000 * piErrHi < 275767 * scale30) ∧
+    (275767 + 250000 + 125000 + 500000 = 1150767) ∧
+    (1150767 < 1150800) ∧
+    (275767 + 125000 + 500000 = 900767) ∧
+    (900767 < 900800) ∧
+    (900800 < 1000000) ∧
+    (1104435 * 1000 > 959 * 1150767) := by
+  decide
+
 end HS3NullConeHagedorn

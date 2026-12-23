@@ -1,0 +1,76 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  name=ax1, width=6.7cm, height=5.5cm,
+  xlabel={Modular collar width $\eta = \delta / R$},
+  ylabel={$\log_{10}(\text{Schatten collar norm})$},
+  xmin=0.05, xmax=2.55, ymin=-1.35, ymax=3.15,
+  xtick={0.1,0.5,1.0,1.5,2.0,2.5},
+  ytick={-1,0,1,2,3},
+  grid=both, grid style={gray!18},
+  title={(A) Exact Conformal $S^2_R$ Collar Norms},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.97,0.97)}, anchor=north east, font=\fontsize{5.9}{7.1}\selectfont, inner sep=2pt, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\addplot[blue!75!black, very thick, smooth] coordinates {
+  (0.10,2.3012) (0.20,1.6997) (0.30,1.3484) (0.50,0.9075)
+  (0.75,0.5605) (1.00,0.3173) (1.50,-0.0189) (2.00,-0.2529) (2.50,-0.4343)
+};
+\addlegendentry{$\|T_{\mathrm{adm}}(\eta)\|_{\mathcal{S}_1} = \frac{\cosh(\eta/2)}{2\sinh^2(\eta/2)}$}
+\addplot[teal!70!black, very thick, smooth] coordinates {
+  (0.10,1.6997) (0.20,1.0998) (0.30,0.7510) (0.50,0.3173)
+  (0.75,-0.0189) (1.00,-0.2529) (1.50,-0.5860) (2.00,-0.8447) (2.50,-1.0770)
+};
+\addlegendentry{$\|T_{\mathrm{adm}}(\eta)\|_{\mathcal{S}_2}^2 = \frac{\cosh\eta}{2\sinh^2\eta}$}
+\addplot[red!75!black, dashed, thick] coordinates {
+  (0.10,1.6997) (0.20,1.0998) (0.30,0.7510) (0.50,0.3172)
+  (0.75,-0.0196) (1.00,-0.2564) (1.50,-0.6199) (2.00,-1.0378)
+};
+\addlegendentry{Laurent $\frac{1}{2\eta^2} + \frac{1}{12} - \frac{7\eta^2}{240}$}
+\addplot[only marks, mark=*, mark size=1.8pt, teal!70!black, forget plot] coordinates {(0.50,0.3173) (1.00,-0.2529)};
+\draw[->, teal!70!black, thin] (axis cs:0.46,-0.10) -- (axis cs:0.50,0.26);
+\node[font=\fontsize{5.8}{6.8}\selectfont, anchor=north, text=teal!70!black, fill=white, inner sep=1pt] at (axis cs:0.44,-0.14) {$\eta{=}0.5$: $2.076$};
+\node[font=\fontsize{5.8}{6.8}\selectfont, anchor=north east, text=teal!70!black, fill=white, inner sep=1pt] at (axis cs:1.15,-0.58) {$\eta{=}1.0$: $0.559$};
+\end{axis}
+
+\begin{axis}[
+  at={(ax1.east)}, anchor=west, xshift=2.25cm,
+  width=6.7cm, height=5.5cm,
+  xlabel={Small-collar width $\log_{10}\eta$},
+  ylabel={$\log_{10}\!\left|\|T_{\mathrm{adm}}(\eta)\|_{\mathcal{S}_2}^2 - L_k(\eta)\right|$},
+  xmin=-1.75, xmax=0.05, ymin=-9.8, ymax=2.8,
+  xtick={-1.7,-1.3,-1.0,-0.7,-0.3,0.0},
+  ytick={-9,-7,-5,-3,-1},
+  grid=both, grid style={gray!18},
+  title={(B) Small-Collar Laurent Residual Decay},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.03,0.97)}, anchor=north west, font=\fontsize{5.9}{7.1}\selectfont, inner sep=2pt, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\addplot[orange!85!black, thick, mark=square*, mark size=1.5pt] coordinates {
+  (-1.699,-1.079) (-1.301,-1.080) (-1.000,-1.081) (-0.699,-1.085)
+  (-0.523,-1.093) (-0.301,-1.117) (-0.125,-1.165) (0.000,-1.232)
+};
+\addlegendentry{{Weyl only $\frac{1}{2\eta^2}$ ($\rightarrow \frac{1}{12}$)}}
+\addplot[teal!70!black, very thick, mark=*, mark size=1.5pt] coordinates {
+  (-1.699,-9.086) (-1.301,-7.495) (-1.000,-6.291) (-0.699,-5.089)
+  (-0.523,-4.387) (-0.301,-3.510) (-0.125,-2.824) (0.000,-2.349)
+};
+\addlegendentry{Full $L_2(\eta)$ ($O(\eta^4)$ slope)}
+\addplot[only marks, mark=diamond*, mark size=2.4pt, red!80!black, forget plot] coordinates {(-1.301,-7.495)};
+\node[font=\fontsize{5.9}{6.9}\selectfont, anchor=west, text=red!80!black, fill=white, inner sep=1pt] at (axis cs:-1.25,-7.75) {$\eta{=}0.05$: $3.20{\times}10^{-8}$};
+\end{axis}
+\end{tikzpicture}
+\end{document}

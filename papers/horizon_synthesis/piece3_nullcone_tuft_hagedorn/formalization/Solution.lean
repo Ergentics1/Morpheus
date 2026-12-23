@@ -40,6 +40,11 @@ public noncomputable def hagedornEnergy (Zstar βH : ℝ) (k : ℕ) : ℝ :=
 public noncomputable def yorkBeta (rB rS : ℝ) : ℝ :=
   4 * Real.pi * rS * Real.sqrt (1 - rS / rB)
 
+public noncomputable def beta3OnShellQED : ℝ :=
+  (5561 : ℝ) / 5184 - (23 / 54 : ℝ) * Real.pi ^ 2
+    + (4 / 9 : ℝ) * Real.pi ^ 2 * Real.log 2
+    - (7 / 8 : ℝ) * (∑' n : ℕ, (1 : ℝ) / ((n : ℝ) + 1) ^ 3)
+
 private lemma pellP_eq : ∀ k : ℕ, pellP k = MorpheusHS3.pellP k
   | 0 => rfl
   | 1 => rfl
@@ -130,10 +135,12 @@ theorem hs3_hagedorn_gamma_beta_cv_bridge_real (α : ℝ) (hα : 0 < α) :
   MorpheusHS3.hs3_hagedorn_gamma_beta_cv_bridge_real α hα
 
 theorem hs3_qed_four_loop_beta_positive_and_wyler_scaling_real :
-    (∀ α : ℝ, 0 < α → α ≤ 1 / 10 →
+    (-(6 : ℝ) / 5 < beta3OnShellQED ∧ beta3OnShellQED < -1)
+    ∧ (∀ α : ℝ, 0 < α → α ≤ 1 / 10 →
       0 < (2 / 3 : ℝ) * (α ^ 2 / Real.pi)
         + (1 / 2 : ℝ) * (α ^ 3 / Real.pi ^ 2)
-        - (121 / 144 : ℝ) * (α ^ 4 / Real.pi ^ 3))
+        - (121 / 144 : ℝ) * (α ^ 4 / Real.pi ^ 3)
+        + beta3OnShellQED * (α ^ 5 / Real.pi ^ 4))
     ∧ (∀ R : ℝ, 0 < R →
       (4 * Real.pi * R ^ 2) * ((Real.pi ^ 5 / 12 * R ^ 9) ^ ((1 : ℝ) / 4))
         / (((8 / 3 : ℝ) * Real.pi ^ 2 * R ^ 4) ^ 2 * (Real.pi * R))

@@ -4,8 +4,8 @@ message: "To cite the Morpheus repository (code, formal proofs, and multi-paper 
 title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#21)"
 authors:
   - name: "Ergentics"
-version: "1.17.1"
-date-released: "2026-12-22"
+version: "1.17.2"
+date-released: "2026-12-23"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"
 url: "https://github.com/Ergentics1/Morpheus"
@@ -57,7 +57,7 @@ abstract: >-
   Navier-Stokes Structure, Paper #19 Cycle Domination & Kelmans Potential,
   Paper #20 Discrete-Time Nonlinear Forward-Flatness, and Paper #21 Spectral
   Graph Localization, Interlacing & Tree Walks; 0 sorryAx).
-  Through Release v1.17.1, Morpheus spans 21 papers (18 canonical AMS/APA LaTeX
+  Through Release v1.17.2, Morpheus spans 21 papers (18 canonical AMS/APA LaTeX
   monographs): Prime Cadences (Paper #01, hexagon:2611.01373v1), Horizon
   Synthesis Pieces I-III (WP 030-WP 035; Piece I hexagon:2612.00613v1 /
   10.5281/zenodo.24955001, Piece II hexagon:2612.02569v1 /
@@ -87,8 +87,8 @@ identifiers:
     value: "10.5281/zenodo.24727553"
     description: "Morpheus repository archive (Code, Data, and Formal Proofs)"
   - type: url
-    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.17.1"
-    description: "Immutable GitHub Release v1.17.1"
+    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.17.2"
+    description: "Immutable GitHub Release v1.17.2"
   - type: url
     value: "https://hexagonmath.org/2611.01373v1"
     description: "Paper #01 (Prime Cadences) published preprint on Hexagon Math"

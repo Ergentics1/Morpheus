@@ -6,7 +6,7 @@
   "morpheus_repo_archive": {
     "github_repo": "Ergentics1/Morpheus",
     "github_url": "https://github.com/Ergentics1/Morpheus",
-    "latest_release_tag": "v1.17.1",
+    "latest_release_tag": "v1.17.2",
     "version_doi": "10.5281/zenodo.24727553",
     "concept_doi": null,
     "resource_type": "software",
@@ -169,8 +169,8 @@
       "paper_id": "Horizon Synthesis Piece III (WP 034 + WP 035)",
       "title": "Null-Cone Quantum Gravity, Hopf Spectral Zeta Determinants, and Hagedorn Nuclearity",
       "author": "Ashton Wilson",
-      "version": "1.17.1",
-      "publication_date": "2026-12-22",
+      "version": "1.17.2",
+      "publication_date": "2026-12-23",
       "msc_2020": "Primary 83C45, 81T05; Secondary 11M35, 58J52, 82B26",
       "keywords": [
         "null-cone quantum gravity",
@@ -195,7 +195,7 @@
       "zenodo_version_doi": "10.5281/zenodo.25577611",
       "zenodo_deposition_id": 25577611,
       "zenodo_status": "published",
-      "hexagon_sha256": "82ee4674607b0a51e259d64136c059d5bec64d127db70ff04a4b19d8466ba8b4",
+      "hexagon_sha256": "235d6b01591e0f1d51601f9f0d11a2f0d57d11e7799f4745f2131e4df1321e3c",
       "hexagon_primary_subject": "math.MP",
       "hexagon_cross_list_subjects": [
         "math.SP",

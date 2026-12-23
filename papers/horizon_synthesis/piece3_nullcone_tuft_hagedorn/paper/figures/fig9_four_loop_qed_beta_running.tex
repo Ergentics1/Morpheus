@@ -1,0 +1,73 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  name=ax1, width=6.7cm, height=5.5cm,
+  xlabel={Electromagnetic coupling $\alpha \in (0, 0.10]$},
+  ylabel={Scaled $\pi \alpha^{-2} \beta_{\mathrm{QED}}^{(L)}(\alpha)$},
+  xmin=0, xmax=0.103, ymin=0.660, ymax=0.696,
+  xtick={0.00,0.02,0.04,0.06,0.08,0.10},
+  xticklabels={$0$,$0.02$,$0.04$,$0.06$,$0.08$,$0.10$},
+  ytick={0.660,0.667,0.675,0.683,0.690},
+  yticklabels={$0.660$,$\frac23$,$0.675$,$0.683$,$0.690$},
+  grid=both, grid style={gray!18},
+  title={(A) Four-Loop On-Shell QED $\beta^{(L)}(\alpha) > 0$},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.03,0.97)}, anchor=north west, font=\fontsize{5.8}{7.0}\selectfont, inner sep=2pt, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\addplot[gray!70!black, dotted, thick] coordinates {(0.0,0.66667) (0.10,0.66667)};
+\addlegendentry{$1$-loop ($\frac23$)}
+\addplot[blue!75!black, dashed, thick] coordinates {
+  (0.0,0.66667) (0.02,0.66985) (0.04,0.67303) (0.06,0.67622) (0.08,0.67940) (0.10,0.68258)
+};
+\addlegendentry{$2$-loop ($+\frac12 x$)}
+\addplot[orange!85!black, thick, mark=square*, mark size=1.3pt] coordinates {
+  (0.0,0.66667) (0.02,0.66982) (0.04,0.67290) (0.06,0.67591) (0.08,0.67885) (0.10,0.68173)
+};
+\addlegendentry{$3$-loop ($-\frac{121}{144}x^2$)}
+\addplot[teal!70!black, very thick, mark=*, mark size=1.4pt] coordinates {
+  (0.0,0.66667) (0.00730,0.66782) (0.02,0.66982) (0.04,0.67289) (0.06,0.67590) (0.08,0.67884) (0.10,0.68169)
+};
+\addlegendentry{$4$-loop ($\beta_3^{\mathrm{OS}}{=}{-}1.1423$)}
+\draw[red!70!black, dotted, thick] (axis cs:0.00730,0.660) -- (axis cs:0.00730,0.673);
+\node[font=\fontsize{5.8}{6.8}\selectfont, anchor=west, text=red!75!black, fill=white, inner sep=1pt] at (axis cs:0.010,0.6628) {$\alpha_{\mathrm{exp}} \approx \frac{1}{137.036}$};
+\end{axis}
+
+\begin{axis}[
+  at={(ax1.east)}, anchor=west, xshift=2.45cm,
+  width=6.7cm, height=5.5cm,
+  xlabel={UV$\to$IR flow scale $10^4 \ln(\Lambda_{\mathrm{UV}} / \mu)$},
+  ylabel={Offset $\Delta(\alpha^{-1}) / \alpha_{\mathrm{exp}}^{-1}$ (ppm)},
+  xmin=0, xmax=5.2, ymin=-0.25, ymax=1.75,
+  xtick={0,1,2,3,4,5},
+  ytick={0.0,0.5,1.0,1.5},
+  grid=both, grid style={gray!18},
+  title={(B) UV$\to$IR Wrong-Sign Running Obstruction},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.03,0.97)}, anchor=north west, font=\fontsize{5.8}{7.0}\selectfont, inner sep=2pt, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\draw[blue!75!black, dashed, thick] (axis cs:0,0) -- (axis cs:5.2,0);
+\addplot[red!75!black, very thick, mark=*, mark size=1.5pt] coordinates {
+  (0,0.6077) (1,0.7628) (2,0.9179) (3,1.0730) (4,1.2282) (5,1.3833)
+};
+\addlegendentry{{4-loop QED UV$\rightarrow$IR ($\beta^{(4)} > 0$)}}
+\addplot[only marks, mark=diamond*, mark size=2.4pt, red!80!black, forget plot] coordinates {(0,0.6077)};
+\draw[->, red!75!black, thick] (axis cs:2.4,0.98) -- (axis cs:3.6,1.16);
+\node[font=\fontsize{5.8}{6.8}\selectfont, anchor=west, text=red!80!black, fill=white, inner sep=1pt] at (axis cs:0.18,0.44) {Wyler $+0.6077\text{ ppm}$};
+\node[font=\fontsize{5.8}{6.8}\selectfont, anchor=east, text=blue!75!black, fill=white, inner sep=1pt] at (axis cs:5.05,-0.12) {Experimental $\alpha_{\mathrm{exp}}^{-1}(0)$ ($0\text{ ppm}$)};
+\node[font=\fontsize{5.7}{6.7}\selectfont, anchor=west, text=red!75!black, fill=white, inner sep=1pt] at (axis cs:1.85,0.65) {Diverges upward};
+\end{axis}
+\end{tikzpicture}
+\end{document}

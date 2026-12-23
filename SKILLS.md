@@ -112,7 +112,7 @@ Every row below traces to a real failure mode verified in [`NEGATIVES.md`](NEGAT
 
 ## 3. Live Snapshot & Enforcement Coverage Matrix
 
-Measured against `main` (`v1.17.1` + `[Unreleased]`, `2026-12-23`):
+Measured against `main` (`v1.17.2`, `2026-12-23`):
 
 | Surface | Live Verified Value | Enforced In GitHub Actions? |
 | :--- | :--- | :---: |

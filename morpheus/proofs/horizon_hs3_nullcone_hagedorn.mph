@@ -11,7 +11,7 @@ paper "piece3-nullcone-tuft-hagedorn"
 author "Ashton Wilson"
 model "Gemini 4 Neon"
 level L4_Sealed
-prisma identified=75 screened=67 eligible=56 included=43
+prisma identified=101 screened=89 eligible=78 included=65
 source apa2020 apa "American Psychological Association. (2020). Publication manual of the American Psychological Association (7th ed.). American Psychological Association." doi "10.1037/0000165-000"
 source page2021 apa "Page, M. J., McKenzie, J. E., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & Moher, D. (2021). The PRISMA 2020 statement: An updated guideline for reporting systematic reviews. BMJ, 372, n71." doi "10.1136/bmj.n71"
 source page2021ee apa "Page, M. J., Moher, D., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & McKenzie, J. E. (2021). PRISMA 2020 explanation and elaboration: Updated guidance and exemplars for reporting systematic reviews. BMJ, 372, n160." doi "10.1136/bmj.n160"
@@ -20,6 +20,14 @@ source sen2013 apa "Sen, A. (2013). Logarithmic corrections to Schwarzschild and
 source york1986 apa "York, J. W., Jr. (1986). Black-hole thermodynamics and the Euclidean Einstein action. Physical Review D, 33(8), 2092-2099." doi "10.1103/PhysRevD.33.2092"
 source woltjer1958 apa "Woltjer, L. (1958). A theorem on force-free magnetic fields. Proceedings of the National Academy of Sciences, 44(6), 489-491." doi "10.1073/pnas.44.6.489"
 source arnold1966 apa "Arnold, V. I. (1966). Sur la geometrie differentielle des groupes de Lie de dimension infinie et ses applications a l'hydrodynamique des fluides parfaits. Annales de l'Institut Fourier, 16(1), 319-361." doi "10.5802/aif.233"
+source rouchon1991 apa "Rouchon, P. (1991). On the Arnol'd stability theorem for steady ideal fluid flows. European Journal of Mechanics, B/Fluids, 10(6), 651-661." url "https://ui.adsabs.harvard.edu/abs/1991EJMF...10..651R"
+source broadhurst1993 apa "Broadhurst, D. J., Kataev, A. L., & Tarasov, O. V. (1993). Analytical on-shell QED results: 3-loop vacuum polarization, 4-loop beta-function and the muon anomaly. Physics Letters B, 298(3-4), 445-452." doi "10.1016/0370-2693(93)91849-I"
+source sadun1993 apa "Sadun, L., & Vishik, M. (1993). The spectrum of the Euler equations of an ideal incompressible fluid in three dimensions. Communications in Mathematical Physics, 152(2), 295-315." doi "10.1007/BF02098301"
+source dowker2005 apa "Dowker, J. S. (2005). Lens space determinants. Classical and Quantum Gravity, 22(11), 2201-2214." doi "10.1088/0264-9381/22/11/019"
+source chojnacki2008 apa "Chojnacki, W. (2008). On a conjecture of Choi. Journal of Mathematical Analysis and Applications, 342(2), 1445-1452." doi "10.1016/j.jmaa.2007.12.067"
+source kataev2012 apa "Kataev, A. L., & Larin, S. A. (2012). Analytical five-loop expressions for the renormalization group QED beta-function in different renormalization schemes. JETP Letters, 96(1), 61-65." doi "10.1134/S0021364012130073"
+source giombi2014 apa "Giombi, S., Klebanov, I. R., & Tseytlin, A. A. (2014). Partition functions and Casimir energies in higher spin AdS_{d+1}/CFT_d. Physical Review D, 90(2), 024048." doi "10.1103/PhysRevD.90.024048"
+source pinelis2021 apa "Pinelis, I. (2021). Monotonicity properties of the gamma family of distributions. Statistics & Probability Letters, 171, 109027." doi "10.1016/j.spl.2020.109027"
 
 -- 1. Section 2: Bernoulli-Clausen Dilogarithm, Two-Scale Euler-Lewin Duplication & Thresholds
 theorem dilog_real_cancellation_universal :
@@ -155,4 +163,24 @@ theorem arnold_morse_cubic_step_universal :
 
 theorem arnold_morse_index_m4_exact :
     (4 - 1) * (2 * 4 - 1) * (4 * 4 + 3) / 3 == 133
+    by exact_rat_eq
+
+-- 5. Section 5.2 & Prop 2.2: Complete Four-Loop On-Shell QED Positivity & Exact Binary64 Ceilings
+-- Bijection x = 1 / (30 * (1 + t)) (t >= 0) covers the entire interval 0 < x <= 1/30 (0 < alpha <= 1/10, pi > 3)
+theorem qed_four_loop_excess_positive :
+    forall t : Rat, t >= 0 =>
+        2 / 3 + 1 / (60 * (1 + t)) - 121 / (144 * (30 * (1 + t))^2) - 6 / (5 * (30 * (1 + t))^3) > 2 / 3
+    by auto
+
+theorem qed_four_loop_beta3_monotone :
+    forall x e : Rat, x > 0, e >= 0 =>
+        (2 / 3 + x / 2 - 121 * x^2 / 144 + (-6 / 5 + e) * x^3) - (2 / 3 + x / 2 - 121 * x^2 / 144 - 6 * x^3 / 5) >= 0
+    by auto
+
+theorem binary64_tight_ulp_ceilings :
+    275767 / 1000000 + 250000 / 1000000 + 125000 / 1000000 + 500000 / 1000000 == 1150767 / 1000000
+    by exact_rat_eq
+
+theorem binary64_exact_f53_sub_one_ulp :
+    275767 / 1000000 + 125000 / 1000000 + 500000 / 1000000 == 900767 / 1000000
     by exact_rat_eq

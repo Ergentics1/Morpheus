@@ -1070,6 +1070,7 @@ pub struct GateD6Report {
     pub lpq_l89_34: f64,
     pub arnold_morse_1_to_6: [u64; 6],
     pub wyler_ppm_offset: f64,
+    pub beta3_os: f64,
     pub seam_d6_xor: u64,
     pub seam_d6_fnv: u64,
     pub pass: bool,
@@ -1293,10 +1294,22 @@ pub fn run_gate_d6_errata_resolutions() -> GateD6Report {
     let alpha_exp_inv = 137.035_999_177_f64;
     let wyler_ppm_offset = (alpha_wyler_inv - alpha_exp_inv) / alpha_exp_inv * 1.0e6;
     let alpha_test = 1.0 / 137.035_999_177_f64;
-    let beta_qed_pos = (2.0 / 3.0) * (alpha_test * alpha_test / PI)
-        + 0.5 * (alpha_test.powi(3) / (PI * PI))
-        - (121.0 / 144.0) * (alpha_test.powi(4) / PI.powi(3))
-        > 0.0;
+    let z3 = riemann_zeta_odd_int(3);
+    let beta3_os = 5561.0 / 5184.0
+        - (23.0 / 54.0) * PI * PI
+        + (4.0 / 9.0) * PI * PI * 2.0_f64.ln()
+        - (7.0 / 8.0) * z3;
+    let eval_beta4 = |a: f64| -> f64 {
+        (2.0 / 3.0) * (a * a / PI)
+            + 0.5 * (a.powi(3) / (PI * PI))
+            - (121.0 / 144.0) * (a.powi(4) / PI.powi(3))
+            + beta3_os * (a.powi(5) / PI.powi(4))
+    };
+    let beta_qed_pos = (beta3_os - (-1.142_312_656_2)).abs() < 1e-8
+        && beta3_os > -1.2
+        && beta3_os < -1.0
+        && eval_beta4(alpha_test) > 0.0
+        && eval_beta4(0.1) > 0.0;
 
     // Cross-plane 0-bit SplitMix64 + FNV-1a64 seam for Suite D6 (shared with C++20 fenv_oracle.cpp)
     let mut d6_rng = SplitMix64::new(SEED_SEAM_HS3_D6);
@@ -1369,6 +1382,7 @@ pub fn run_gate_d6_errata_resolutions() -> GateD6Report {
         lpq_l89_34,
         arnold_morse_1_to_6,
         wyler_ppm_offset,
+        beta3_os,
         seam_d6_xor,
         seam_d6_fnv,
         pass,

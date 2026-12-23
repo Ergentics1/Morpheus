@@ -45,7 +45,7 @@
 
 \begin{document}
 \begin{abstract}
-We establish five analytical, operator-theoretic, and spectral-geometric results uniting null-cone quantum gravity, Hagedorn nuclearity, and Hopf fibrations. First, subtracting $\pi^2/(12s^2)$ from $(2s^2)^{-1}\operatorname{Re}\operatorname{Li}_2(e^{2i/s})$ cancels the $O(s^{-2})$ baseline while leaving the cusp $-\pi/(2s^3) + 1/(2s^4)$ ($s > 1/\pi$); exact $O(s^{-3})$ cancellation requires the two-scale Euler--Lewin duplication combination $(2\operatorname{Re}\operatorname{Li}_2(e^{2i/s}) - \operatorname{Re}\operatorname{Li}_2(e^{4i/s}))/(2s^2) = \pi^2/(12s^2) - s^{-4}$ ($s > 2/\pi$). Evaluating $-\pi/2 + 1/(2s)$ as $(-\mathrm{fl}_p(\pi/2)) + \mathrm{fl}_p(2^{-1}/\mathrm{fl}_p(s))$ avoids $2s$ overflow and obeys the sharp bound $((2\pi+1)/(\pi-1))2^{-p}$ ($s \ge 1$). Second, we prove Schatten--Riesz gluing equivalence ($r \ge 4$), evaluate the conformal $S^2$ collar norm $\|T_{\mathrm{adm}}(\eta)\|_{\mathcal{S}_2}^2 = \cosh\eta/(2\sinh^2\eta) = 1/(2\eta^2) + 1/12 - 7\eta^2/240 + O(\eta^4)$, and separate the universal Fibonacci Kronecker--Ostrowski rate $\Delta\eta/(4F_{M+2})$ from the silver-ratio Pell rate $O((1+\sqrt{2})^{-M})$. Third, for compact-resolvent Hagedorn Hamiltonians $H \ge 0$, we prove critical trace surjectivity onto $(0,\infty]$ via integer multiplicities (exceeding $1$ if $0 \in \sigma(H)$), derive cumulants $c_1(\alpha),\dots,c_4(\alpha)$, and prove $(e^{-1}, 1/2)$ incomplete-Gamma enclosures. Fourth, we establish York's isothermal-cavity photon-sphere spinodal trichotomy ($r_B = 3r_s/2$), the six-rational Schwarzschild dictionary, and conditional Hagedorn dispersions at $\alpha = 257/90$ ($59.18\%$, $38.64\%$, $26.86\%$). Fifth, we prove perturbative four-loop QED non-closure of Wyler's $+0.6077\text{ ppm}$ offset, derive exact general $L(p,q)$ co-exact $1$-form determinants with re-entrant positive transitions ($L(7,2)$--$L(55,21)$), and prove Woltjer--Arnold helicity coercivity of Clifford-torus Beltrami modes ($\lambda_0 = 2m$) iff $m = 1$ with Morse index $(m-1)(2m-1)(4m+3)/3$ (Euler isovortical energy indefinite for all $m \ge 1$).
+We establish five analytical, operator-theoretic, and spectral-geometric results uniting null-cone quantum gravity, Hagedorn nuclearity, and Hopf fibrations. First, subtracting $\pi^2/(12s^2)$ from $(2s^2)^{-1}\operatorname{Re}\operatorname{Li}_2(e^{2i/s})$ cancels $O(s^{-2})$ while leaving the cusp $-\pi/(2s^3) + 1/(2s^4)$ ($s > 1/\pi$); exact $O(s^{-3})$ cancellation requires the Euler--Lewin combination $(2\operatorname{Re}\operatorname{Li}_2(e^{2i/s}) - \operatorname{Re}\operatorname{Li}_2(e^{4i/s}))/(2s^2) = \pi^2/(12s^2) - s^{-4}$ ($s > 2/\pi$). Grouped evaluation $(-\mathrm{fl}_p(\pi/2)) + \mathrm{fl}_p(2^{-1}/\mathrm{fl}_p(s))$ avoids overflow, saturates the $p$-bit linear bound $((2\pi+1)/(\pi-1))2^{-p}$ ($s \to 1^+$), and obeys binary64 ceilings $1.1508\text{ ULP}$ (real; $1.1044\text{ ULP}$ witnessed) and $0.9008\text{ ULP}$ (machine inputs). Second, we prove Schatten--Riesz gluing ($r \ge 4$), evaluate the conformal $S^2$ collar norm $\cosh\eta/(2\sinh^2\eta) = 1/(2\eta^2) + 1/12 - 7\eta^2/240 + O(\eta^4)$, and separate Fibonacci convergence $\Delta\eta/(4F_{M+2})$ from silver-ratio Pell convergence $O((1+\sqrt{2})^{-M})$. Third, for compact-resolvent Hagedorn Hamiltonians $H \ge 0$, we prove critical-trace surjectivity onto $(0,\infty]$ via integer multiplicities, derive cumulants $c_1(\alpha),\dots,c_4(\alpha)$, and give geometric-tail $(e^{-1}, 1/2)$ incomplete-Gamma enclosures. Fourth, we establish York's photon-sphere spinodal trichotomy ($r_B = 3r_s/2$), the six-rational Schwarzschild dictionary, and conditional Hagedorn dispersions at $\alpha = 257/90$ ($59.18\%$, $38.64\%$, $26.86\%$). Fifth, we prove positivity of four-loop on-shell QED $\beta(\alpha)$ on $(0, 1/10]$ ($\beta_3^{\mathrm{OS}} = -1.142313$), obstructing UV-to-IR closure of Wyler's $+0.6077\text{ ppm}$ residual, derive unified $L(p,q)$ determinants with positive Fibonacci transitions ($L(7,2)$--$L(55,21)$), and prove Woltjer--Arnold coercivity of Clifford-torus Beltrami modes ($\lambda_0 = 2m$) iff $m = 1$ with Morse index $(m-1)(2m-1)(4m+3)/3$ (Euler energy indefinite $\forall\,m \ge 1$).
 \end{abstract}
 \maketitle
 
@@ -55,17 +55,17 @@ Over the past half-century, three mathematical traditions have converged on the 
 
 The second tradition governs the density of high-energy states in relativistic quantum systems. In local Minkowskian quantum field theory, \citet{buchholz1986} and \citet{buchholzdantonilongo1990} formulated phase-space and modular nuclearity criteria requiring damped Hamiltonian and modular transfer maps across separated causal regions to be trace-class for every inverse temperature $\beta > 0$ (critical abscissa $\beta_c = 0$, corresponding to sub-exponential growth $\ln \rho(E) \propto E^{3/4}$ in four spacetime dimensions; \citealp{ckn1999}). String spectra and black-hole microstates, by contrast, exhibit exponential growth $\rho(E) \sim c E^{\alpha-1} e^{\beta_H E}$ with a strictly positive critical inverse temperature $\beta_c = \beta_H > 0$ \citep{hagedorn1965,atick1988}. Reconciling crossed-product gravitational traces with modular nuclearity requires a non-circular operator-theoretic framework that establishes trace-class nuclearity above $\beta_H$, quantifies exact modular collar norms on $S^2$, classifies critical-boundary traces $\operatorname{Tr}(e^{-\beta_H H})$ across genuine integer-multiplicity Hamiltonians, and separates unconstrained asymptotically flat Schwarzschild thermodynamics from finite-cavity York stability and conditional Hagedorn canonical fluctuations.
 
-The third tradition links gauge fields, fluid vorticity, and zeta-regularized determinants on compact fibered manifolds descending from the complex fibration $S^1 \hookrightarrow S^3 \to S^2$ introduced by \citet{hopf1931}. Analytic torsion \citep{raysinger1971,muller1978,cheeger1979} and exact Hurwitz-zeta evaluations of Laplacian determinants on lens spaces $L(p,q) = S^3/\Z_p$ and odd spheres \citep{ikeda1978,nash1995} reveal both non-local zero-point constants ($\zeta'_R(0) = -\frac12\ln(2\pi)$) and subtle arithmetic sign structures across general $L(p,q)$ quotients. On the same three-sphere, curl eigenfields ($\operatorname{curl}\mathbf{B} = \lambda\mathbf{B}$, or Beltrami $1$-forms $*dA = \pm\lambda A$) govern Woltjer--Arnold magnetic helicity relaxation \citep{woltjer1958,arnold1966,arnoldkhesin1998}, weakly compatible contact structures \citep{peraltasalas2023}, and steady three-dimensional Euler flows with knotted vortex lines and invariant Clifford tori \citep{enciso2012,enciso2025}, while homogeneous sphere-volume ratios enter geometric ans\"atze for electromagnetic couplings \citep{wyler1969,robertson1971}.
+The third tradition links gauge fields, fluid vorticity, and zeta-regularized determinants on compact fibered manifolds descending from the complex fibration $S^1 \hookrightarrow S^3 \to S^2$ introduced by \citet{hopf1931}. Analytic torsion \citep{raysinger1971,muller1978,cheeger1979} and exact Hurwitz-zeta evaluations of Laplacian determinants on lens spaces $L(p,q) = S^3/\Z_p$ and odd spheres \citep{ikeda1978,nash1995,dowker2005} reveal both non-local zero-point constants ($\zeta'_R(0) = -\frac12\ln(2\pi)$) and subtle arithmetic sign structures across general $L(p,q)$ quotients. On the same three-sphere, curl eigenfields ($\operatorname{curl}\mathbf{B} = \lambda\mathbf{B}$, or Beltrami $1$-forms $*dA = \pm\lambda A$) govern Woltjer--Arnold magnetic helicity relaxation \citep{woltjer1958,arnold1966,rouchon1991,sadun1993,arnoldkhesin1998}, weakly compatible contact structures \citep{peraltasalas2023}, and steady three-dimensional Euler flows with knotted vortex lines and invariant Clifford tori \citep{enciso2012,enciso2025}, while homogeneous sphere-volume ratios enter geometric ans\"atze for electromagnetic couplings \citep{wyler1969,robertson1971}.
 
 Across all three arenas, plausible heuristic shortcuts fail in sharp, quantifiable ways:
 \begin{enumerate}[nosep,label=(\roman*)]
-\item \emph{Single-scale cusp versus two-scale duplication and qualified floating-point accuracy:} Subtracting $\pi^2/(12s^2)$ from the single-scale pair amplitude $(2s^2)^{-1}\operatorname{Re}\operatorname{Li}_2(e^{2i/s})$ cancels the $O(s^{-2})$ baseline while exposing a strictly nonzero $O(s^{-3})$ Poisson cusp $-\pi/(2s^3) + 1/(2s^4)$; exact cancellation of the $O(s^{-3})$ term requires the two-scale Euler--Lewin duplication combination yielding $\pi^2/(12s^2) - s^{-4}$ ($s > 2/\pi$). Moreover, direct floating-point subtraction collapses by $s = 10^{17}$ ($53$-bit), $10^{33}$ ($106$-bit), and $10^{68}$ ($212$-bit), while evaluating $-\frac{\pi}{2} + \frac{1}{2s}$ without overflow up to the format ceiling requires grouping $(-\mathrm{fl}_p(\pi/2)) + \mathrm{fl}_p(2^{-1}/\mathrm{fl}_p(s))$, satisfying the sharp forward error bound $\frac{2\pi+1}{\pi-1}2^{-p}$ (strictly exceeding $1\text{ ULP}$ at $s = 1.00151$, where the error is $1.1044\text{ ULP}$; Section~\ref{sec:nullcone}).
-\item \emph{Modular collar damping versus unregularized Kronecker exhaustion:} Across a transverse conformal $S^2$ collar of width $\eta = \delta/R > 0$, exact curvature shift $\ell(\ell+1) + \frac14 = (\ell+\frac12)^2$ closes $\|T_{\mathrm{adm}}(\eta)\|_{\mathcal{S}_2}^2 = \frac{\cosh\eta}{2\sinh^2\eta} = \frac{1}{2\eta^2} + \frac{1}{12} - \frac{7\eta^2}{240} + O(\eta^4)$, proving $S(\eta) \in \mathcal{S}_2$ for all $\eta > 0$ and Weyl divergence as $\eta \to 0^+$. When collar damping is omitted, strictly nested projections steer $\operatorname{Tr}(P_M X P_M)$ to every $L \in \R$ at universal worst-case Fibonacci rate $\Delta\eta/(4 F_{M+2})$ (requiring $M \ge 66$ for $10^{-14}$ at the golden ratio), sharply distinct from the specialized silver-ratio Pell rate $O((1+\sqrt{2})^{-M})$ ($5.78 \times 10^{-15}$ at $M = 36$; Section~\ref{sec:exhaustion}).
-\item \emph{Critical-boundary trace surjectivity, York cavities, and conditional Hagedorn fluctuations:} For compact-resolvent Hagedorn Hamiltonians $H \ge 0$, $\operatorname{Tr}(e^{-\beta_H H})$ is not fixed to unity but surjects across genuine integer-multiplicity operators onto $(0, \infty]$ (strictly exceeding $1$ whenever $0 \in \sigma(H)$). All-order cumulants $c_1(\alpha),\dots,c_4(\alpha)$ and constructive incomplete-Gamma enclosures close finite-$Q_*$ asymptotics, while York's isothermal cavity exhibits a photon-sphere spinodal trichotomy at $r_B = \frac32 r_s$, cleanly framing the $59.18\%$, $38.64\%$, and $26.86\%$ dispersions at $\alpha = 257/90$ as conditional on an assumed Hagedorn density (Section~\ref{sec:hagedorn}).
-\item \emph{General $L(p,q)$ re-entrant sign transitions, QED non-closure, and Woltjer--Arnold stability:} Beyond the negative $O(-p^2)$ decay along $L(p,1)$, exact Plancherel--digamma--trigamma summation over general $L(p,q)$ discovers re-entrant positive determinants along non-resonant Fibonacci families ($L(7,2)$ through $L(55,21)$, peaking at $L(21,8) = +1.1935$). Positive four-loop QED $\beta$-function running proves perturbative QED cannot close Wyler's $+0.6077\text{ ppm}$ residual, while Woltjer--Arnold diagonalization proves helicity coercivity of the Clifford-torus Beltrami family ($\lambda_0 = 2m$) iff $m = 1$, with Morse index $(m-1)(2m-1)(4m+3)/3$ for $m \ge 2$, whereas ideal 3D Euler kinetic energy is indefinite for every $m \ge 1$ (Section~\ref{sec:spectral}).
+\item \emph{Single-scale cusp versus two-scale duplication and tight floating-point ceilings:} Subtracting $\pi^2/(12s^2)$ from the single-scale pair amplitude $(2s^2)^{-1}\operatorname{Re}\operatorname{Li}_2(e^{2i/s})$ cancels the $O(s^{-2})$ baseline while exposing a strictly nonzero $O(s^{-3})$ Poisson cusp $-\pi/(2s^3) + 1/(2s^4)$; exact cancellation of the $O(s^{-3})$ term requires the two-scale Euler--Lewin duplication combination yielding $\pi^2/(12s^2) - s^{-4}$ ($s > 2/\pi$). Moreover, direct floating-point subtraction collapses by $s = 10^{17}$ ($53$-bit), $10^{33}$ ($106$-bit), and $10^{68}$ ($212$-bit), while evaluating $-\frac{\pi}{2} + \frac{1}{2s}$ without overflow up to the format ceiling requires grouping $(-\mathrm{fl}_p(\pi/2)) + \mathrm{fl}_p(2^{-1}/\mathrm{fl}_p(s))$, which saturates the format-independent first-order linear ceiling $\frac{2\pi+1}{\pi-1}2^{-p}$ ($\le 1.8208\text{ ULP}$) as $s \to 1^+$ and obeys the exact binary64 grid-resolved tight ceilings $1.1508\text{ ULP}$ for real inputs (witnessed at $1.104435\text{ ULP}$, $96.0\%$ of ceiling, at $s = 1.00151$) and $0.9008\text{ ULP} < 1\text{ ULP}$ for exact machine inputs (Section~\ref{sec:nullcone}).
+\item \emph{Modular collar damping versus unregularized Kronecker exhaustion:} Across a transverse conformal $S^2$ collar of width $\eta = \delta/R > 0$, exact curvature shift $\ell(\ell+1) + \frac14 = (\ell+\frac12)^2$ identifies the conformal-scalar single-particle sum \citep{giombi2014} directly as $\|T_{\mathrm{adm}}(\eta)\|_{\mathcal{S}_2}^2 = \frac{\cosh\eta}{2\sinh^2\eta} = \frac{1}{2\eta^2} + \frac{1}{12} - \frac{7\eta^2}{240} + O(\eta^4)$, proving $S(\eta) \in \mathcal{S}_2$ for all $\eta > 0$ and Weyl divergence as $\eta \to 0^+$. When collar damping is omitted, strictly nested projections steer $\operatorname{Tr}(P_M X P_M)$ to every $L \in \R$ at universal worst-case Fibonacci rate $\Delta\eta/(4 F_{M+2})$ (requiring $M \ge 66$ for $10^{-14}$ at the golden ratio), sharply distinct from the specialized silver-ratio Pell rate $O((1+\sqrt{2})^{-M})$ ($5.78 \times 10^{-15}$ at $M = 36$; Section~\ref{sec:exhaustion}).
+\item \emph{Critical-boundary trace surjectivity, York cavities, and conditional Hagedorn fluctuations:} For compact-resolvent Hagedorn Hamiltonians $H \ge 0$, $\operatorname{Tr}(e^{-\beta_H H})$ is not fixed to unity but surjects across genuine integer-multiplicity operators onto $(0, \infty]$ (strictly exceeding $1$ whenever $0 \in \sigma(H)$). All-order cumulants $c_1(\alpha),\dots,c_4(\alpha)$ and constructive geometric-tail incomplete-Gamma enclosures close finite-$Q_*$ asymptotics, while York's isothermal cavity exhibits a photon-sphere spinodal trichotomy at $r_B = \frac32 r_s$, cleanly framing the $59.18\%$, $38.64\%$, and $26.86\%$ dispersions at $\alpha = 257/90$ as conditional on an assumed Hagedorn density (Section~\ref{sec:hagedorn}).
+\item \emph{General $L(p,q)$ re-entrant sign transitions, four-loop QED positivity, and Woltjer--Arnold stability:} Beyond the negative $O(-p^2)$ decay along $L(p,1)$ and odd-prime cyclotomic determinants \citep{dowker2005}, unified Plancherel--digamma--trigamma summation over general coprime $L(p,q)$ exposes re-entrant positive determinants along non-resonant Fibonacci families ($L(7,2)$ through $L(55,21)$, peaking at composite $L(21,8) = +1.1935$). Strict positivity of the four-loop-truncated on-shell QED $\beta$-function on $0 < \alpha \le 1/10$ (exact $\beta_3^{\mathrm{OS}} = -1.142313$; \citealp{broadhurst1993,kataev2012}) obstructs UV-to-IR closure of Wyler's $+0.6077\text{ ppm}$ residual, while Woltjer--Arnold diagonalization proves helicity coercivity of the Clifford-torus Beltrami family ($\lambda_0 = 2m$) iff $m = 1$, with Morse index $(m-1)(2m-1)(4m+3)/3$ for $m \ge 2$, complementing the general indefiniteness of 3D ideal Euler kinetic energy \citep{rouchon1991,sadun1993} across all $m \ge 1$ (Section~\ref{sec:spectral}).
 \end{enumerate}
 
-Every theorem, proof, error bound, and worked example in Sections~\ref{sec:nullcone}--\ref{sec:spectral} is self-contained from its governing mathematical equations; Section~\ref{sec:verification} synthesizes the resolution of five open problems alongside a choice-free Lean~4 formalization of thirty-nine underlying algebraic, inductive, binary64 rounding, and differential-ring theorems, complemented by ten real-analytic theorems over $\R$.
+Every theorem, proof, error bound, dedicated data table, and figure in Sections~\ref{sec:nullcone}--\ref{sec:spectral} is self-contained from its governing mathematical equations (with pure-mathematical structural reasoning explicitly noted wherever an infinite-dimensional, continuum, or algebraic obstruction transcends finite tabulation); Section~\ref{sec:verification} synthesizes these five analytical benchmarks against prior literature and remaining open frontiers alongside a choice-free Lean~4 formalization of forty-two underlying algebraic, inductive, binary64 rounding, and differential-ring theorems, complemented by ten real-analytic theorems over $\R$.
 
 \section{Null-Cone Graviton Pair Amplitudes, Duplication Cancellation, and Floating-Point Bounds}\label{sec:nullcone}
 
@@ -120,15 +120,15 @@ For part~(2), whenever $s > 2/\pi$, both $\theta_1 = 2/s$ and $\theta_2 = 4/s$ l
 Dividing by $2s^2$ yields \eqref{eq:dup_exact} with zero $O(s^{-3})$ term. Equivalently, Euler's duplication identity $\operatorname{Li}_2(z) + \operatorname{Li}_2(-z) = \frac12\operatorname{Li}_2(z^2)$ \citep{lewin1981} rearranges to $2\operatorname{Li}_2(z) - \operatorname{Li}_2(z^2) = -2\operatorname{Li}_2(-z)$, whose real part on $z = e^{i\theta}$ ($\theta \in (0, \pi)$) equals $-2(-\frac{\pi^2}{12} + \frac{\theta^2}{4}) = \frac{\pi^2}{6} - \frac{\theta^2}{2}$, smooth and purely even at $\theta = 0$.
 \end{proof}
 
-\subsection{Qualified Floating-Point Cancellation Cliff and Sharp Forward-Error Theorem}
+\subsection{Qualified Floating-Point Cancellation Cliff and Tight Forward-Error Ceilings}
 Analyzing \eqref{eq:dilog_exact} on a standard IEEE-754 round-to-nearest-even radix-$2$ floating-point lattice $\mathbb{F}_p$ (precision $p \ge 4$, unit roundoff $u = 2^{-p}$, grid spacing $u_p = 2u = 2^{1-p}$ on $[1, 2)$, and maximum finite normal value $\Omega_p = (2 - 2^{1-p})2^{e_{\max}}$, where $p = 53$, $e_{\max} = 1023$, $\Omega_{53} \approx 1.7977 \times 10^{308}$; \citealp{dekker1971,hida2001,higham2002}) reveals three subtle qualifications needed to make the precision theorem airtight across the full finite range $[1, \Omega_p]$:
 \begin{enumerate}[nosep,label=(\alph*)]
 \item \emph{Avoiding intermediate $2s$ overflow:} Computing $1/(2s)$ as $\mathrm{fl}_p(1/\mathrm{fl}_p(2s))$ overflows $\mathrm{fl}_{53}(2s) = +\infty$ for every $s > \frac12\Omega_{53} \approx 8.9885 \times 10^{307}$ (including $s = 10^{308}$). Grouping the numerator instead as $(-\mathrm{fl}_p(\pi/2)) + \mathrm{fl}_p(2^{-1}/\mathrm{fl}_p(s))$ performs an exact exponent decrement and never overflows on $[1, \Omega_p]$.
-\item \emph{Sharp forward-error factor exceeding $1\text{ ULP}$ near $s = 1$:} Combining representation rounding of $\pi/2$, input/division rounding of $0.5/\mathrm{fl}_p(s)$, and opposite-sign addition near $s = 1$ can exceed $1\text{ ULP}$: at the decimal argument $s = 1.00151$ ($p = 53$), exact evaluation gives $\Delta_{\mathrm{re}}(1.00151) = -1.071550188463776610\dots$, whereas $\mathrm{fl}_{53}(-\mathrm{fl}_{53}(\pi/2) + \mathrm{fl}_{53}(0.5/\mathrm{fl}_{53}(1.00151))) = -1.071550188463776365\dots$, incurring an exact error of $1.104435\text{ ULP} > 1\text{ ULP}$.
+\item \emph{Forward error exceeding $1\text{ ULP}$ for rounded real inputs near $s = 1$ versus sub-$1$-ULP exact machine inputs:} Combining representation rounding of $\pi/2$, input/division rounding of $0.5/\mathrm{fl}_p(s)$, and opposite-sign addition near $s = 1$ exceeds $1\text{ ULP}$ for rounded real inputs: at $s = 1.00151$ ($p = 53$), the exact value $-1.071550188463776610\dots$ differs from \eqref{eq:safe_eval} ($-1.071550188463776365\dots$) by $1.104435\text{ ULP} > 1\text{ ULP}$, reaching $96.0\%$ of the exact binary64 analytical ceiling $1.1508\text{ ULP}$ proved in Proposition~\ref{prop:cliff}(3), whereas every exact machine input $s \in \mathbb{F}_{53} \cap [1, \Omega_{53}]$ remains strictly below $0.9008\text{ ULP} < 1\text{ ULP}$.
 \item \emph{Subleading absorption past $s > 2^p$ and multi-limb exponent gaps:} Once $s > 2^p$, $0 < 1/(2s) < 2^{-p-1} < \frac14\operatorname{ULP}(-\pi/2)$ is absorbed into $-\mathrm{fl}_p(\pi/2)$ (recovering the total value $\Delta_{\mathrm{re}}(s)$ accurately while requiring the unmerged pair $(-\pi/2, +1/(2s))$ to resolve the subleading departure $+1/(2s)$). On the direct-subtraction side, multi-limb expansion cliffs depend on the actual trailing-limb exponent of $\pi^2/6$.
 \end{enumerate}
 
-\begin{proposition}[Qualified direct-subtraction cliff and sharp forward-error bound]\label{prop:cliff}
+\begin{proposition}[Qualified direct-subtraction cliff, linear-model ceiling, and exact binary64 grid ceilings]\label{prop:cliff}
 Let $\mathbb{F}_p$ be an IEEE-compliant round-to-nearest-even radix-$2$ floating-point format with precision $p \ge 4$, unit roundoff $u = 2^{-p}$, and finite ceiling $\Omega_p$.
 \begin{enumerate}[nosep,label=(\arabic*)]
 \item \emph{Direct-subtraction wipeout threshold:} Let $D_p(s) = \mathrm{fl}_p(\operatorname{Re}\operatorname{Li}_2(e^{2i/s})) - \mathrm{fl}_p(\pi^2/6)$ and $\delta(s) = -\pi/s + 1/s^2$. For $s \ge 5$, both operands lie in $[1, 2)$ with spacing $u_p = 2u = 2^{1-p}$. Whenever $|\delta(s)| \le u = 2^{-p}$ (in particular for all $s \ge \pi 2^p$), $|D_p(s) - \delta(s)|/|\delta(s)| \ge 1$ ($\ge 100\%$ relative error), with $O(1)$ degradation onset near
@@ -136,17 +136,26 @@ Let $\mathbb{F}_p$ be an IEEE-compliant round-to-nearest-even radix-$2$ floating
 s_{\mathrm{cliff}}(p) \simeq \pi\,2^{p-1}, \qquad \log_{10} s_{\mathrm{cliff}}(p) \approx 0.30103\,p + 0.1961.
 \end{equation}
 In a $k$-limb non-overlapping expansion $\pi^2/6 \approx \sum_{j=1}^k c_j$ ($106$-bit double-double and $212$-bit quad-double; \citealp{dekker1971,hida2001}), wipeout occurs at $|\delta(s)| \le \frac12\operatorname{ULP}(c_k)$ (giving effective spacing $u_{\mathrm{eff}} \approx 2^{-217}$ in four-limb quad-double, onset at $s = 10^{65}$, and total wipeout by $s = 10^{68} \ll 10^{77}$).
-\item \emph{Overflow-safe cancelled evaluation and sharp forward-error bound:} Define
+\item \emph{Overflow-safe evaluation and format-independent first-order linear ceiling:} Define
 \begin{equation}\label{eq:safe_eval}
 \hat{\Delta}_p(s) \equiv \mathrm{fl}_p\!\Bigl(-\mathrm{fl}_p(\pi/2) + \mathrm{fl}_p\bigl(2^{-1}/\mathrm{fl}_p(s)\bigr)\Bigr) \qquad (s \in [1, \Omega_p]).
 \end{equation}
-Then $\hat{\Delta}_p(s)$ never overflows for any $s \in [1, \Omega_p]$ and obeys the universal forward relative-error bound \citep{higham2002}
+Then $\hat{\Delta}_p(s)$ never overflows on $[1, \Omega_p]$ and obeys the format-independent first-order linear bound \citep{higham2002}
 \begin{equation}\label{eq:sharp_fwd}
 \frac{|\hat{\Delta}_p(s) - \Delta_{\mathrm{re}}(s)|}{|\Delta_{\mathrm{re}}(s)|}
 \le \frac{2\pi + 1}{\pi - 1}\,u + O(u^2)
 = \left(2 + \frac{3}{\pi - 1}\right)2^{-p} + O(2^{-2p}) \approx 3.400827\cdot 2^{-p}
 \end{equation}
-(corresponding to at most $\frac{2\pi+1}{4} \approx 1.8208\text{ ULP}$ of $\Delta_{\mathrm{re}}(s) \in (-2, -1)$ for rounded real $s \ge 1$, and tightening to $\frac{2\pi}{\pi - 1}\,u + O(u^2) \approx 2.933884\cdot 2^{-p}$, or $\frac{\pi}{2} \approx 1.5708\text{ ULP}$, for exact $s \in \mathbb{F}_p$). For $s > 2^p$, $\hat{\Delta}_p(s) = -\mathrm{fl}_p(\pi/2)$ holds relative error $\le (1 + \pi^{-1})u + O(u^2)$ (Figure~\ref{fig:p3_fig1}A).
+($\le \frac{2\pi+1}{4} \approx 1.8208\text{ ULP}$ of $\Delta_{\mathrm{re}}(s) \in (-2, -1)$ for rounded real $s \ge 1$, tightening to $\frac{2\pi}{\pi - 1}\,u + O(u^2) \approx 2.933884\cdot 2^{-p}$, or $\frac{\pi}{2} \approx 1.5708\text{ ULP}$, for exact $s \in \mathbb{F}_p$). Within the standard first-order linear rounding model $|\varepsilon_1|, \dots, |\varepsilon_4| \le u$, \eqref{eq:sharp_fwd} is attained identically as $s \to 1^+$ by $(\varepsilon_1, \varepsilon_2, \varepsilon_3, \varepsilon_4) = (-u, -u, +u, +u)$.
+\item \emph{Exact binary64 grid-resolved tight ceilings:} For $p = 53$ ($\operatorname{ULP}(\Delta_{\mathrm{re}}(s)) = 2^{-52}$ on $(-2, -1)$), incorporating the exact fixed representation residual $(\pi/2 - \mathrm{fl}_{53}(\pi/2))/2^{-52} = +0.275766\text{ ULP}$ and the finer quotient spacing $\operatorname{ULP}(2^{-1}/\mathrm{fl}_{53}(s)) \le 2^{-54}$ ($s > 1$) tightens the unconditional bound on $[1, \Omega_{53}]$ to
+\begin{equation}\label{eq:binary64_tight}
+\frac{|\hat{\Delta}_{53}(s) - \Delta_{\mathrm{re}}(s)|}{2^{-52}}
+\le \begin{cases}
+0.275766 + 0.25 + 0.125 + 0.5 = 1.150766 < 1.1508\text{ ULP}, & s \in [1, \Omega_{53}], \\
+0.275766 + 0.125 + 0.5 = 0.900766 < 0.9008 < 1\text{ ULP}, & s \in \mathbb{F}_{53} \cap [1, \Omega_{53}],
+\end{cases}
+\end{equation}
+and for $s > 2^{53}$, $\hat{\Delta}_{53}(s) = -\mathrm{fl}_{53}(\pi/2)$ identically with constant error $0.275766\text{ ULP}$ (Table~\ref{tab:dilog_cliffs} and Figure~\ref{fig:p3_fig1}).
 \end{enumerate}
 \end{proposition}
 
@@ -160,14 +169,38 @@ For part~(2), since $2^{-1}$ is an exact power of $2$ and $1 \le \mathrm{fl}_p(s
 Dividing absolute values by $|\Delta_{\mathrm{re}}(s)| = \frac{\pi}{2} - \frac{1}{2s} > 0$ ($s \ge 1$) yields
 \[
 \frac{|\hat{\Delta}_p(s) - \Delta_{\mathrm{re}}(s)|}{|\Delta_{\mathrm{re}}(s)|}
-\le \left(1 + \frac{\pi + 2/s}{\pi - 1/s}\right)u + O(u^2).
+\le \left(1 + \frac{\pi + 2/s}{\pi - 1/s}\right)u + O(u^2),
 \]
-Since $s \mapsto (\pi + 2/s)/(\pi - 1/s)$ decreases strictly on $[1, \infty)$, its supremum is attained at $s = 1$, where $1 + (\pi + 2)/(\pi - 1) = (2\pi + 1)/(\pi - 1) \approx 3.400827$, proving \eqref{eq:sharp_fwd}. Because $|\Delta_{\mathrm{re}}(s)| \in [(\pi-1)/2, \pi/2) \subset [1, 2)$ has $\operatorname{ULP}(\Delta_{\mathrm{re}}(s)) = 2u$, multiplying by $|\Delta_{\mathrm{re}}(s)|/(2u)$ gives $\frac{1}{4}(2\pi + 1/s) \le \frac{2\pi + 1}{4} \approx 1.8208\text{ ULP}$ (and $\frac{\pi}{2} \approx 1.5708\text{ ULP}$ when $\varepsilon_2 = 0$). For $s > 2^p$, $0 < q < 2^{-p-1} = \frac14\operatorname{ULP}(-\mathrm{fl}_p(\pi/2))$ rounds $\hat{\Delta}_p(s)$ identically to $-\mathrm{fl}_p(\pi/2)$ with relative error $\le (1 + \pi^{-1})u + O(u^2)$.
+whose right-hand side decreases strictly on $[1, \infty)$ and attains its supremum $(2\pi + 1)/(\pi - 1) \approx 3.400827$ at $s = 1$ (saturated identically in the first-order linear model by $\varepsilon_1 = \varepsilon_2 = -u$, $\varepsilon_3 = \varepsilon_4 = +u$). Multiplying by $|\Delta_{\mathrm{re}}(s)|/(2u)$ gives $\frac{1}{4}(2\pi + 1/s) \le \frac{2\pi + 1}{4} \approx 1.8208\text{ ULP}$ (and $\frac{\pi}{2} \approx 1.5708\text{ ULP}$ when $\varepsilon_2 = 0$).
+
+For part~(3), direct $30$-digit Machin evaluation certifies $\mathrm{fl}_{53}(\pi/2) = 7{,}074{,}237{,}752{,}028{,}440\cdot 2^{-52}$, so $|-\mathrm{fl}_{53}(\pi/2) - (-\pi/2)| = 0.27576594\cdot 2^{-52} < 0.275767\cdot 2^{-52}$. For $s \in [2^k, 2^{k+1})$ ($k \ge 0$), input rounding satisfies $|\mathrm{fl}_{53}(s) - s| \le 2^{k-53}$, shifting $(2s)^{-1}$ by at most $(2\cdot 2^{2k})^{-1}2^{k-53} = 2^{-k-54} \le 0.25\cdot 2^{-52}$ (zero when $s \in \mathbb{F}_{53}$). Whenever $\mathrm{fl}_{53}(s) = 1$, $2^{-1}/1 = 0.5$ is exact (division error $0$); whenever $\mathrm{fl}_{53}(s) > 1$, $2^{-1}/\mathrm{fl}_{53}(s) \in (0, 0.5)$ has bin spacing $\le 2^{-54}$, so division rounding is $\le \frac12\cdot 2^{-54} = 0.125\cdot 2^{-52}$. Finally, $\hat{\Delta}_{53}(s) \in (-2, -1)$ incurs addition rounding $\le \frac12\cdot 2^{-52} = 0.5\cdot 2^{-52}$. Summing the four components proves \eqref{eq:binary64_tight} across the entire continuum $[1, \Omega_{53}]$. For $s > 2^{53}$, $0 < q < 2^{-54} = \frac14\operatorname{ULP}(-\mathrm{fl}_{53}(\pi/2))$ rounds $\hat{\Delta}_{53}(s)$ identically to $-\mathrm{fl}_{53}(\pi/2)$.
 \end{proof}
 
 \begin{example}[Multi-Precision Cancellation Audit and $s = 1.00151$ Witness]\label{ex:dilog_cliff}
-Evaluating \eqref{eq:dilog_exact} across $53$-bit, $106$-bit double-double, and $212$-bit quad-double precision confirms Proposition~\ref{prop:cliff}: direct $53$-bit subtraction incurs $12.88\%$ error at $s = 10^{16}$ and $1{,}461\%$ at $s = 10^{17}$; $106$-bit double-double degrades to $96.17\%$ at $s = 10^{33}$ and $100\%$ for $s \ge 10^{40}$; and $212$-bit quad-double incurs $1.80\%$ at $s = 10^{65}$, $13.28\%$ at $s = 10^{66}$, and $100\%$ for $s \ge 10^{68}$ (including solar-mass $s = 10^{77}$). By contrast, \eqref{eq:safe_eval} avoids overflow through $s = 10^{308}$ and stays within $3.4008\,u_{53}$ across all $s \ge 1$, while witnessing $1.104435\text{ ULP} > 1\text{ ULP}$ at $s = 1.00151$. Simultaneously, evaluating the two-scale duplication formula \eqref{eq:dup_def} at $s = 10$ recovers $-10^{-4}$ to $< 10^{-15}$ with zero $O(s^{-3})$ cusp.
+Evaluating \eqref{eq:dilog_exact} across $53$-bit, $106$-bit double-double, and $212$-bit quad-double precision confirms Proposition~\ref{prop:cliff}: direct $53$-bit subtraction incurs $12.88\%$ error at $s = 10^{16}$ and $1{,}461\%$ at $s = 10^{17}$; $106$-bit double-double degrades to $96.17\%$ at $s = 10^{33}$ and $100\%$ for $s \ge 10^{40}$; and $212$-bit quad-double incurs $1.80\%$ at $s = 10^{65}$, $13.28\%$ at $s = 10^{66}$, and $100\%$ for $s \ge 10^{68}$ (including solar-mass $s = 10^{77}$). By contrast, \eqref{eq:safe_eval} avoids overflow through $s = 10^{308}$ and stays below $1.1508\text{ ULP}$ for all real $s \ge 1$ ($< 0.9008\text{ ULP}$ for exact $s \in \mathbb{F}_{53}$), while witnessing $1.104435\text{ ULP} > 1\text{ ULP}$ ($96.0\%$ of the exact binary64 ceiling) at $s = 1.00151$ (Table~\ref{tab:dilog_cliffs} and Figure~\ref{fig:p3_fig1}). Simultaneously, evaluating the two-scale duplication formula \eqref{eq:dup_def} at $s = 10$ recovers $-10^{-4}$ to $< 10^{-15}$ with zero $O(s^{-3})$ cusp.
 \end{example}
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\caption{Multi-Precision Direct-Subtraction Cliffs versus Overflow-Safe $\hat{\Delta}_{53}(s)$ Across $s \in [1, 10^{308}]$}\label{tab:dilog_cliffs}
+\begin{tabular}{rrrrrr}\toprule
+Entropy $s$ & Exact $\Delta_{\mathrm{re}}(s)$ & $53$-bit direct & $106$-bit direct & $212$-bit direct & Safe $\hat{\Delta}_{53}(s)$ error (ULP) \\\midrule
+$1.00151$ & $-1.071550188464$ & $3.70 \times 10^{-17}$ & $< 10^{-31}$ & $< 10^{-63}$ & $\mathbf{1.104435}$ ($96.0\%$ of $1.1508$) \\
+$10$ & $-1.520796326795$ & $6.95 \times 10^{-17}$ & $< 10^{-31}$ & $< 10^{-63}$ & $0.475766$ \\
+$10^{16}$ & $-1.570796326795$ & $12.88\%$ & $< 10^{-16}$ & $< 10^{-16}$ & $0.050586$ \\
+$10^{17}$ & $-1.570796326795$ & $1{,}461\%$ & $1.41 \times 10^{-16}$ & $< 10^{-16}$ & $0.253248$ \\
+$10^{33}$ & $-1.570796326795$ & Wipeout & $96.17\%$ & $< 10^{-16}$ & $0.275766$ \\
+$10^{65}$ & $-1.570796326795$ & Wipeout & $100\%$ & $1.80\%$ & $0.275766$ \\
+$10^{68}$ & $-1.570796326795$ & Wipeout & $100\%$ & $100\%$ & $0.275766$ \\
+$10^{77}$ (solar BH) & $-1.570796326795$ & Wipeout & $100\%$ & $100\%$ & $0.275766$ \\
+$10^{308}$ ($> \Omega_{53}/2$) & $-1.570796326795$ & Overflow ($2s$) & Overflow ($2s$) & Overflow ($2s$) & $0.275766$ (no overflow) \\\bottomrule
+\end{tabular}
+\par\vspace{3pt}\raggedright\scriptsize\emph{Note.} Direct-subtraction relative errors versus grouped safe evaluation \eqref{eq:safe_eval} on $\mathbb{F}_{53}$ ($\operatorname{ULP} = 2^{-52}$). \emph{Pure-mathematical scope:} No finite sample table exhausts the uncountable continuum $s \in [1, \Omega_p]$ or all precisions $p \ge 4$; unconditional safety across $[1, \Omega_p]$ follows strictly from Proposition~\ref{prop:cliff}(2)--(3) (first-order linear-model saturation at $s \to 1^+$ plus exact binary64 grid decomposition \eqref{eq:binary64_tight}).
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.98\textwidth]{figures/fig1_dilog_cliffs_and_fwd_envelope.pdf}
+\caption{Panel~(A): Direct-subtraction relative-error cliffs ($53$-bit $10^{17}$, $106$-bit $10^{33}$, four-limb $212$-bit $10^{68}$) contrasted against the overflow-safe cancelled evaluation \eqref{eq:safe_eval} across all $s \ge 1$ through solar-mass $s = 10^{77}$ (Proposition~\ref{prop:cliff}). Panel~(B): Universal $p$-bit linear-model ceiling ($\le 1.8208\text{ ULP}$), exact binary64 grid-resolved real ceiling ($1.1508\text{ ULP}$), exact machine-input ceiling ($0.9008\text{ ULP} < 1\text{ ULP}$), and constructive witness $1.104435\text{ ULP}$ ($96.0\%$ of $1.1508$) at $s = 1.00151$.}\label{fig:p3_fig1}
+\end{figure}
 
 \subsection{Horizon Clocks, Raychaudhuri--H\"older Sharpness, and Sub-Bekenstein Bounds}
 Four complementary horizon kinematics and focusing identities anchor the null-cone algebra prior to multi-patch gluing:
@@ -204,7 +237,7 @@ Let $T_{\mathrm{adm}} \in \mathcal{B}(\mathcal{H})$ on a separable Hilbert space
 Two-sided ideal multiplicativity $\|AB\|_{\mathcal{S}_p} \le \|A\|_{\mathrm{op}}\|B\|_{\mathcal{S}_p}$ \citep{simon2005} applied to $S = -T_{\mathrm{adm}}(I + T_{\mathrm{adm}})^{-1}$ and $T_{\mathrm{adm}} = -S(I + T_{\mathrm{adm}})$ yields \eqref{eq:schatten_equiv}. For part~(2), $(1 + c)/(r - 1 + c) < \frac12 \iff r > 3 + c$, which holds for every $c \in (0, 1)$ iff $r \ge 4$.
 \end{proof}
 
-Under the modular nuclearity framework of \citet{buchholzdantonilongo1990}, separating nested causal diamonds across a transverse two-sphere $S^2_R$ of radius $R$ by a proper modular collar of angular thickness $\eta = \delta/R > 0$ damps each conformally coupled spherical-harmonic mode by $e^{-\eta R \omega_\ell}$. Because conformal coupling $\frac18\mathcal{R}_{S^2_R} = \frac{1}{4 R^2}$ completes $\ell(\ell + 1) + \frac14 = (\ell + \frac12)^2$, both the trace-class ($\mathcal{S}_1$) and Hilbert--Schmidt ($\mathcal{S}_2$) collar norms admit exact elementary closed forms.
+Under the modular nuclearity framework of \citet{buchholzdantonilongo1990}, separating nested causal diamonds across a transverse two-sphere $S^2_R$ of radius $R$ by a proper modular collar of angular thickness $\eta = \delta/R > 0$ damps each conformally coupled spherical-harmonic mode by $e^{-\eta R \omega_\ell}$. Because conformal coupling $\frac18\mathcal{R}_{S^2_R} = \frac{1}{4 R^2}$ completes $\ell(\ell + 1) + \frac14 = (\ell + \frac12)^2$, the resulting spectral series coincides with the conformal-scalar single-particle partition sum on $S^1 \times S^2$ known in $\mathrm{AdS}_4/\mathrm{CFT}_3$ free-field theory \citep{giombi2014}; Theorem~\ref{thm:collar} identifies it directly as the modular collar trace-class ($\mathcal{S}_1$) and Hilbert--Schmidt ($\mathcal{S}_2$) norms of $T_{\mathrm{adm}}(\eta)$, extracts its exact small-collar Laurent coefficients $+\frac{1}{12}$ and $-\frac{7}{240}$, and transfers $\mathcal{S}_2$ gluing membership to $S(\eta)$ via Theorem~\ref{thm:R1}.
 
 \begin{theorem}[Closed-form conformal modular collar Schatten norms on $S^2_R$]\label{thm:collar}
 Let $\Delta_{S^2,\mathrm{conf}} = -\Delta_{S^2} + \frac18\mathcal{R}_{S^2_R} = R^{-2}(-\Delta_{S^2}^{R=1} + \frac14)$ act on $L^2(S^2_R)$ (scalar curvature $\mathcal{R}_{S^2_R} = 2/R^2$), and let $T_{\mathrm{adm}}(\eta) = \exp(-\eta R\sqrt{\Delta_{S^2,\mathrm{conf}}})$ ($\eta = \delta/R > 0$) be the modular collar transfer operator across an annular null-cone cut of dimensionless width $\eta > 0$. Then:
@@ -219,12 +252,12 @@ and small-collar Laurent expansion ($0 < \eta < \pi$)
 \begin{equation}\label{eq:collar_laurent}
 \|T_{\mathrm{adm}}(\eta)\|_{\mathcal{S}_2}^2 = \frac{1}{2\eta^2} + \frac{1}{12} - \frac{7\eta^2}{240} + O(\eta^4).
 \end{equation}
-Consequently, $S(\eta) = (I + T_{\mathrm{adm}}(\eta))^{-1} - I \in \mathcal{S}_2$ holds for every strictly positive collar $\eta > 0$ (e.g.\ $\|T_{\mathrm{adm}}(0.5)\|_{\mathcal{S}_2}^2 = 2.07635090$ and $\|T_{\mathrm{adm}}(1.0)\|_{\mathcal{S}_2}^2 = 0.55864276$), while failing as $\eta \to 0^+$ at the geometric Weyl rate $(2\eta^2)^{-1} \to +\infty$.
+Consequently, $S(\eta) = (I + T_{\mathrm{adm}}(\eta))^{-1} - I \in \mathcal{S}_2$ holds for every strictly positive collar $\eta > 0$ (e.g.\ $\|T_{\mathrm{adm}}(0.5)\|_{\mathcal{S}_2}^2 = 2.07635090$ and $\|T_{\mathrm{adm}}(1.0)\|_{\mathcal{S}_2}^2 = 0.55864276$), while failing as $\eta \to 0^+$ at the geometric Weyl rate $(2\eta^2)^{-1} \to +\infty$ (Table~\ref{tab:collar_norms} and Figure~\ref{fig:p3_fig2}).
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-Since $4\ell(\ell + 1) + 1 = (2\ell + 1)^2$, taking positive square roots gives $R\omega_\ell = \ell + \frac12$ with multiplicity $2\ell + 1$. For any $\mu > 0$, setting $q = e^{-\mu/2} \in (0, 1)$ and differentiating $\sum_{\ell=0}^\infty q^{2\ell+1} = q/(1 - q^2)$ via $q\frac{d}{dq}$ yields
+Since $4\ell(\ell + 1) + 1 = (2\ell + 1)^2$, taking positive square roots gives $R\omega_\ell = \ell + \frac12$ with multiplicity $2\ell + 1$. For any $\mu > 0$, setting $q = e^{-\mu/2} \in (0, 1)$ and differentiating $\sum_{\ell=0}^\infty q^{2\ell+1} = q/(1 - q^2)$ via $q\frac{d}{dq}$ yields the conformal-scalar single-particle sum \citep{giombi2014}
 \[
 \sum_{\ell=0}^\infty (2\ell + 1)e^{-\mu(\ell + 1/2)}
 = \frac{q(1 + q^2)}{(1 - q^2)^2}
@@ -233,6 +266,26 @@ Since $4\ell(\ell + 1) + 1 = (2\ell + 1)^2$, taking positive square roots gives 
 \]
 Evaluating at $\mu = \eta$ and $\mu = 2\eta$ proves \eqref{eq:collar_closed}. Dividing $\cosh\eta = 1 + \frac{\eta^2}{2} + \frac{\eta^4}{24} + O(\eta^6)$ by $2\sinh^2\eta = 2\eta^2(1 + \frac{\eta^2}{3} + \frac{2\eta^4}{45} + O(\eta^6))$ yields coefficient $\frac12(\frac12 - \frac13) = +\frac{1}{12}$ at $\eta^0$ and $\frac12(\frac{1}{24} - \frac{1}{18} - \frac{2}{45}) = -\frac{7}{240}$ at $\eta^2$, proving \eqref{eq:collar_laurent} (note that at $\eta = 0.05$, \eqref{eq:collar_laurent} matches $\frac{\cosh\eta}{2\sinh^2\eta} = 200.08326045$ to $3.20 \times 10^{-8}$), and Theorem~\ref{thm:R1}(1) transfers $\mathcal{S}_2$ membership immediately to $S(\eta)$.
 \end{proof}
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.8pt}
+\caption{Conformal $S^2_R$ Modular Collar Schatten Norms and Small-Collar Laurent Convergence Across $\eta > 0$}\label{tab:collar_norms}
+\begin{tabular}{rrrrrr}\toprule
+Collar $\eta$ & $\|T_{\mathrm{adm}}(\eta)\|_{\mathcal{S}_1}$ & $\|T_{\mathrm{adm}}(\eta)\|_{\mathcal{S}_2}^2$ & Weyl $(2\eta^2)^{-1}$ & Exact Laurent err.\ ($+\frac{1}{12},-\frac{7}{240}$) & Inverted-sign err.\ ($-\frac{1}{12},+\frac{7}{240}$) \\\midrule
+$0.02$ & $5{,}000.083330$ & $1{,}250.083322$ & $1{,}250.0000$ & $8.20 \times 10^{-10}$ & $1.666 \times 10^{-1}$ \\
+$0.05$ & $800.083315$ & $200.083260$ & $200.0000$ & $\mathbf{3.20 \times 10^{-8}}$ & $1.665 \times 10^{-1}$ \\
+$0.10$ & $200.083260$ & $50.083042$ & $50.0000$ & $5.12 \times 10^{-7}$ & $1.661 \times 10^{-1}$ \\
+$0.25$ & $32.082879$ & $8.081530$ & $8.0000$ & $1.98 \times 10^{-5}$ & $1.630 \times 10^{-1}$ \\
+$0.50$ & $8.081530$ & $2.076351$ & $2.0000$ & $3.09 \times 10^{-4}$ & $1.524 \times 10^{-1}$ \\
+$1.00$ & $2.076351$ & $0.558643$ & $0.5000$ & $4.48 \times 10^{-3}$ & $1.128 \times 10^{-1}$ \\
+$2.00$ & $0.558643$ & $0.143005$ & $0.1250$ & $5.13 \times 10^{-2}$ & $1.533 \times 10^{-2}$ \\\bottomrule
+\end{tabular}
+\par\vspace{3pt}\raggedright\scriptsize\emph{Note.} Exact closed forms \eqref{eq:collar_closed} versus three-term Laurent expansion \eqref{eq:collar_laurent}. \emph{Pure-mathematical scope:} Two-sided $\mathcal{S}_p$ ideal equivalence ($1 \le p < \infty$), $r \ge 4$ iff cycle dilution (Theorem~\ref{thm:R1}), and infinite-dimensional membership $T_{\mathrm{adm}}(\eta) \in \mathcal{S}_1 \subset \mathcal{S}_2$ with Weyl blow-up $\eta \to 0^+$ (Theorem~\ref{thm:collar}) are operator-ideal theorems on $L^2(S^2_R)$ established analytically from $4\ell(\ell+1)+1 = (2\ell+1)^2$, not merely at tabulated widths.
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.98\textwidth]{figures/fig2_conformal_s2_collar_norms.pdf}
+\caption{Panel~(A): Exact conformal $S^2_R$ modular collar Schatten norms $\|T_{\mathrm{adm}}(\eta)\|_{\mathcal{S}_1} = \cosh(\eta/2)/(2\sinh^2(\eta/2))$ and $\|T_{\mathrm{adm}}(\eta)\|_{\mathcal{S}_2}^2 = \cosh\eta/(2\sinh^2\eta)$ versus the leading Weyl term $(2\eta^2)^{-1}$ (Theorem~\ref{thm:collar}). Panel~(B): Small-collar Laurent residual decay demonstrating exact $O(\eta^4)$ convergence ($3.20 \times 10^{-8}$ at $\eta = 0.05$) for $+\frac{1}{12} - \frac{7\eta^2}{240}$ contrasted against an $O(1)$ discrepancy under inverted signs.}\label{fig:p3_fig2}
+\end{figure}
 
 \subsection{Universal Fibonacci versus Silver-Ratio Pell Kronecker--Ostrowski Rates}
 When collar damping is omitted ($\eta = 0$), consider the non-trace-class three-sector boost operator on $\mathcal{H} = \ell^2(\mathbb{N})_A \oplus \ell^2(\mathbb{N})_B \oplus \ell^2(\mathbb{N})_C$:
@@ -266,12 +319,29 @@ By \eqref{eq:G5_lift}, $A_M > A_{M-1}$, $B_M > B_{M-1}$, $C_M > C_{M-1}$, $A_M -
 \end{proof}
 
 \begin{example}[Empirical Benchmark Separation: Universal Fibonacci versus Pell Lift]\label{ex:kronecker_cf}
-Across the twelve benchmark pairs $(c, L) \in \{e^{-\pi^2}, 1/\sqrt{2}\} \times \{-137, -\pi, 0, +1, e^\gamma, +42\}$ evaluated in $106$-bit double-double precision, the $36$-step Ostrowski lift attains empirical maximum error $1.11 \times 10^{-14}$ (reflecting the silver-ratio Pell scale \eqref{eq:silver_pell} and $a_1 = \lfloor e^{\pi^2}\rfloor = 19{,}333$ for $e^{-\pi^2}$), compared against $1.29 \times 10^{-5}$ for a $60$-step bounded sweep at $c = 1/\sqrt{2}, L = 1$ and against the $1.2430 \times 10^{-8}$ universal golden-ratio ceiling of \eqref{eq:G5_rate} at $M = 36$ (Figure~\ref{fig:p3_fig1}B).
+Across the twelve benchmark pairs $(c, L) \in \{e^{-\pi^2}, 1/\sqrt{2}\} \times \{-137, -\pi, 0, +1, e^\gamma, +42\}$ evaluated in $106$-bit double-double precision, the $36$-step Ostrowski lift attains empirical maximum error $1.11 \times 10^{-14}$ (reflecting the silver-ratio Pell scale \eqref{eq:silver_pell} and $a_1 = \lfloor e^{\pi^2}\rfloor = 19{,}333$ for $e^{-\pi^2}$), compared against $1.29 \times 10^{-5}$ for a $60$-step bounded sweep at $c = 1/\sqrt{2}, L = 1$ and against the $1.2430 \times 10^{-8}$ universal golden-ratio ceiling of \eqref{eq:G5_rate} at $M = 36$ (Table~\ref{tab:kronecker_rates} and Figure~\ref{fig:p3_fig3}).
 \end{example}
 
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\caption{Universal Fibonacci Floor versus Silver-Ratio Pell Kronecker--Ostrowski Bounds Across Depth $M$}\label{tab:kronecker_rates}
+\begin{tabular}{rrrrrr}\toprule
+Depth $M$ & $F_{M+2}$ & Golden-ratio bound \eqref{eq:G5_rate} & Pell $q_M$ & Silver-ratio bound \eqref{eq:silver_pell} & Separation ratio \\\midrule
+$6$ & $21$ & $2.3137 \times 10^{-2}$ & $99$ & $1.7592 \times 10^{-3}$ & $13.2\times$ \\
+$12$ & $377$ & $1.2888 \times 10^{-3}$ & $19{,}601$ & $8.8850 \times 10^{-6}$ & $145\times$ \\
+$18$ & $6{,}765$ & $7.1821 \times 10^{-5}$ & $3{,}880{,}899$ & $4.4875 \times 10^{-8}$ & $1.60 \times 10^{3}\times$ \\
+$24$ & $121{,}393$ & $4.0024 \times 10^{-6}$ & $768{,}398{,}401$ & $2.2665 \times 10^{-10}$ & $1.77 \times 10^{4}\times$ \\
+$30$ & $2{,}178{,}309$ & $2.2305 \times 10^{-7}$ & $1.5214 \times 10^{11}$ & $1.1447 \times 10^{-12}$ & $1.95 \times 10^{5}\times$ \\
+$\mathbf{36}$ & $39{,}088{,}169$ & $1.2430 \times 10^{-8}$ & $3.0123 \times 10^{13}$ & $\mathbf{5.7815 \times 10^{-15}}$ & $2.15 \times 10^{6}\times$ \\
+$48$ & $1.2586 \times 10^{10}$ & $3.8603 \times 10^{-11}$ & $1.1809 \times 10^{18}$ & $1.4748 \times 10^{-19}$ & $2.62 \times 10^{8}\times$ \\
+$65$ & $4.4946 \times 10^{13}$ & $1.0810 \times 10^{-14}$ & $3.7966 \times 10^{24}$ & $4.5872 \times 10^{-26}$ & $2.36 \times 10^{11}\times$ \\
+$\mathbf{66}$ & $7.2723 \times 10^{13}$ & $\mathbf{6.6810 \times 10^{-15}}$ & $9.1657 \times 10^{24}$ & $1.9001 \times 10^{-26}$ & $3.52 \times 10^{11}\times$ \\\bottomrule
+\end{tabular}
+\par\vspace{3pt}\raggedright\scriptsize\emph{Note.} Evaluated for $c = \varphi^{-1}$ ($\Delta\eta = 1.9434625$) and $c = 1/\sqrt{2}$ ($\Delta\eta = 1.9708605$). \emph{Pure-mathematical scope:} Density across all uncountable $(c, L) \in (\R\setminus\Q) \times \R$ and universal dominance $q_M > F_{M+1}$ ($\forall\,M \ge 2$) are pure Diophantine theorems proved analytically by induction and Ostrowski's convergent inequality, never exhaustible by finite tabulation.
+\end{table}
+
 \begin{figure}[htbp]\centering
-\includegraphics[width=0.98\textwidth]{figures/fig1_dilog_dd_and_thm_g5.pdf}
-\caption{Panel~(A): Direct-subtraction relative-error cliffs ($53$-bit $10^{17}$, $106$-bit $10^{33}$, four-limb $212$-bit $10^{68}$) contrasted against the overflow-safe cancelled evaluation \eqref{eq:safe_eval} bounded by $3.4008\,u_{53}$ across all $s \ge 1$ (through solar-mass $s = 10^{77}$). Panel~(B): Universal golden-ratio Fibonacci rate $\Delta\eta/(4 F_{M+2})$ (crossing $10^{-14}$ at $M = 66$) versus the closed-form silver-ratio Pell bound \eqref{eq:silver_pell} ($5.78 \times 10^{-15}$ at $M = 36$) and $c = e^{-\pi^2}$ Ostrowski lift.}\label{fig:p3_fig1}
+\includegraphics[width=0.92\textwidth]{figures/fig3_kronecker_fibonacci_vs_pell.pdf}
+\caption{Kronecker--Ostrowski exhaustion convergence (Theorem~\ref{thm:G5}): the universal golden-ratio Fibonacci ceiling $\Delta\eta/(4 F_{M+2})$ crosses $10^{-14}$ at $M = 66$ ($1.24 \times 10^{-8}$ at $M = 36$), sharply separated from the closed-form silver-ratio Pell bound \eqref{eq:silver_pell} ($5.78 \times 10^{-15}$ at $M = 36$) and the empirical $c = e^{-\pi^2}$, $L = +42$ Ostrowski lift.}\label{fig:p3_fig3}
 \end{figure}
 
 \section{Hagedorn Nuclearity, All-Order Cumulants, and York Cavity Thermodynamics}\label{sec:hagedorn}
@@ -297,8 +367,9 @@ E_k(Z_*) = \frac{1}{\beta_H}\ln\!\left(\frac{b^k k(k + 1)}{Z_*}\right) > 0 \qqua
 \end{equation}
 Then $(H_{b, Z_*} + I)^{-1} \in \mathcal{S}_\infty$, $\lim_{E\to\infty} E^{-1}\ln N(E) = \beta_H$, and
 \begin{equation}\label{eq:telescoping_zstar}
-\operatorname{Tr}\bigl(e^{-\beta_H H_{b, Z_*}}\bigr) = Z_*\sum_{k=1}^\infty \frac{1}{k(k+1)} = \lim_{N\to\infty}\frac{N Z_*}{N + 1} = Z_*.
+\operatorname{Tr}\bigl(e^{-\beta_H H_{b, Z_*}}\bigr) = Z_*\sum_{k=1}^\infty \frac{1}{k(k+1)} = \lim_{N\to\infty}\frac{N Z_*}{N + 1} = Z_*
 \end{equation}
+(Table~\ref{tab:critical_trace}).
 \end{itemize}
 \end{enumerate}
 \end{theorem}
@@ -311,8 +382,23 @@ Part~(1) follows from Stieltjes integration by parts,
 \citep{simon2005}. For part~(2), compactness of $(H+I)^{-1}$ on infinite-dimensional $\mathcal{H}$ forces at least one $E_n > 0$ with $e^{-\beta_H E_n} > 0$, yielding \eqref{eq:ground_gt1}. For part~(3), $b > Z_*/2$ implies $2b/Z_* > 1$, so $E_1(Z_*) > 0$ and the levels $E_k(Z_*) = \beta_H^{-1}[k\ln b + \ln(k(k+1)/Z_*)]$ diverge strictly monotonically to $+\infty$; thus $(H_{b,Z_*}+I)^{-1}$ is compact. Cumulative multiplicity $N(E_K) = b(b^K - 1)/(b - 1)$ satisfies $\lim_{K\to\infty} E_K(Z_*)^{-1}\ln N(E_K) = \beta_H$ with bounded gaps $E_{K+1} - E_K = O(1)$, while telescoping $\sum_{k=1}^N \frac{Z_*}{k(k+1)} = \frac{N Z_*}{N+1} \to Z_*$ proves \eqref{eq:telescoping_zstar} (recovering $Z(\beta_H) = 1$ solely at the special point $Z_* = 1, b = 2$).
 \end{proof}
 
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.8pt}
+\caption{Constructive Integer-Multiplicity Hagedorn Witnesses $H_{b, Z_*}$ ($m_k = b^k$) Across Target Traces $Z_* \in (0, \infty]$}\label{tab:critical_trace}
+\begin{tabular}{rrrrrr}\toprule
+Target $Z_*$ & Base $b$ & Ground gap $\beta_H E_1(Z_*)$ & Second level $\beta_H E_2(Z_*)$ & Partial trace $\operatorname{Tr}_{100}$ & Exact $\operatorname{Tr}(e^{-\beta_H H})$ \\\midrule
+$10^{-2}$ & $2$ & $5.991465$ & $7.783224$ & $0.009901$ & $0.01$ \\
+$1/2$ & $2$ & $2.079442$ & $3.871201$ & $0.495050$ & $0.50$ \\
+$\mathbf{1}$ & $2$ & $1.386294$ & $3.178054$ & $0.990099$ & $\mathbf{1.00}$ \\
+$2$ & $2$ & $0.693147$ & $2.484907$ & $1.980198$ & $2.00$ \\
+$10$ & $6$ & $0.182322$ & $3.072693$ & $9.900990$ & $10.00$ \\
+$100$ & $51$ & $0.019803$ & $5.050241$ & $99.009901$ & $100.00$ \\
+$+\infty$ & $2$ & $\ln 2$ & $2\ln 2$ & $100.000000$ & $+\infty$ \\\bottomrule
+\end{tabular}
+\par\vspace{3pt}\raggedright\scriptsize\emph{Note.} Eigenvalues \eqref{eq:int_witness} with $b = \max(2, \lfloor Z_*/2\rfloor + 1)$ and $N = 100$ partial trace $\frac{100}{101} Z_*$; the last row uses $E_k = \beta_H^{-1}k\ln 2$. \emph{Pure-mathematical scope:} Surjectivity onto the uncountable continuum $(0, \infty]$ and the strict obstruction $\operatorname{Tr}(e^{-\beta_H H}) > 1$ whenever $0 \in \sigma(H)$ are infinite-dimensional spectral theorems proved directly by telescoping \eqref{eq:telescoping_zstar} and resolvent compactness, beyond any finite sample of $Z_*$.
+\end{table}
+
 \subsection{All-Order Finite-\texorpdfstring{$Q_*$}{Q*} Hagedorn Cumulants and Constructive Tail Enclosures}
-Theorem~\ref{thm:R3} closes both the all-order finite-$Q_*$ cumulants interpolating across the $\alpha = 3$ sign flip and constructive real-analytic enclosures for $\Gamma(\alpha, \alpha)/\Gamma(\alpha)$ and $\zeta'_R(-2m)$ (with the unique global minimum of $\Gamma(x)$ on $(0, \infty)$ at $\psi(x^*) = 0$, $x^* = 1.4616321450$, $\Gamma(x^*) = 0.8856031944$).
+Theorem~\ref{thm:R3} derives the all-order finite-$Q_*$ cumulants interpolating across the $\alpha = 3$ sign flip and pairs the known monotonicity and $(e^{-1}, \frac12)$ bounds of $P(\alpha) = \Gamma(\alpha, \alpha)/\Gamma(\alpha)$ \citep{chenrubin1986,chojnacki2008,pinelis2021} with an elementary Laplace-branch Chebyshev proof, an explicit geometric-tail certificate $R_K(\alpha)$ for Hagedorn Chernoff tails, and constructive $\zeta'_R(-2m)$ enclosures (with the unique global minimum of $\Gamma(x)$ on $(0, \infty)$ at $\psi(x^*) = 0$, $x^* = 1.4616321450$, $\Gamma(x^*) = 0.8856031944$).
 
 \begin{theorem}[All-order Hagedorn cumulants and constructive incomplete-Gamma enclosures]\label{thm:R3}
 Let $\rho(E) = c E^{\alpha-1} e^{\beta_H E}$ ($E > 0$, $\alpha = \alpha_{\mathrm{micro}} + 1 > 0$, $\beta_H > 0$), so $Z(\beta_H + \delta) = c\Gamma(\alpha)\delta^{-\alpha}$ for $\delta = \beta - \beta_H > 0$, and set $s = \beta_H Q_* > 0$ at the Chernoff saddle $\beta^*(Q_*) = \beta_H + \alpha/Q_*$.
@@ -329,24 +415,24 @@ yielding the fifth-order Chernoff--microcanonical entropy gap
 S_{\mathrm{Chernoff}}(Q_*) - \ln N(Q_*)
 = \ln s + \frac{1}{2}\ln\!\left(\frac{2\pi}{\alpha}\right) + \Delta_{\mathrm{Stirling}}(\alpha) - \sum_{m=1}^4 c_m(\alpha)\,s^{-m} + O(s^{-5}),
 \end{equation}
-where $\Delta_{\mathrm{Stirling}}(\alpha) = \ln\Gamma(\alpha) - (\alpha - \frac12)\ln\alpha + \alpha - \frac12\ln(2\pi) > 0$. At $\alpha = 257/90$, $c_1 = -167/90$, $c_2 = -2{,}171/16{,}200 \approx -0.134012 < 0$, $c_3 = +2{,}286{,}397/2{,}187{,}000 \approx +1.045449$, and $c_4 = +506{,}534{,}881/262{,}440{,}000 \approx +1.930098$, matching direct quadrature of $\ln I_{257/90}(200)$ to $8.01 \times 10^{-12}$.
-\item \emph{Universal $(e^{-1}, 1/2)$ sandwich and constructive geometric-tail enclosure:} For every $\alpha > 1$, $P(\alpha) \equiv \Gamma(\alpha, \alpha)/\Gamma(\alpha)$ is strictly increasing and obeys
+where $\Delta_{\mathrm{Stirling}}(\alpha) = \ln\Gamma(\alpha) - (\alpha - \frac12)\ln\alpha + \alpha - \frac12\ln(2\pi) > 0$. At $\alpha = 257/90$, $c_1 = -167/90$, $c_2 = -2{,}171/16{,}200 \approx -0.134012 < 0$, $c_3 = +2{,}286{,}397/2{,}187{,}000 \approx +1.045449$, and $c_4 = +506{,}534{,}881/262{,}440{,}000 \approx +1.930098$, matching direct quadrature of $\ln I_{257/90}(200)$ to $8.01 \times 10^{-12}$ (Table~\ref{tab:cumulants_c4} and Figure~\ref{fig:p3_fig4}).
+\item \emph{Incomplete-Gamma $(e^{-1}, 1/2)$ range and constructive geometric-tail enclosure:} For every $\alpha > 1$, $P(\alpha) \equiv \Gamma(\alpha, \alpha)/\Gamma(\alpha)$ is strictly increasing \citep{chojnacki2008,pinelis2021} and obeys
 \begin{equation}\label{eq:gamma_sandwich}
 \frac{1}{e} < \frac{\Gamma(\alpha, \alpha)}{\Gamma(\alpha)} < \frac{1}{2} \qquad (\forall\,\alpha > 1).
 \end{equation}
-Truncating the positive-term series $\gamma(\alpha, \alpha)/\Gamma(\alpha) = e^{-\alpha}\alpha^\alpha\sum_{k=0}^\infty \alpha^k/\Gamma(\alpha + k + 1)$ at any $K \ge 0$ yields the certified enclosure
+Truncating the positive-term series $\gamma(\alpha, \alpha)/\Gamma(\alpha) = e^{-\alpha}\alpha^\alpha\sum_{k=0}^\infty \alpha^k/\Gamma(\alpha + k + 1)$ at any $K \ge 0$ yields the certified constructive enclosure
 \begin{equation}\label{eq:gamma_enclosure}
 1 - S_K(\alpha) - R_K(\alpha) < \frac{\Gamma(\alpha, \alpha)}{\Gamma(\alpha)} < 1 - S_K(\alpha), \qquad
 R_K(\alpha) \equiv \frac{e^{-\alpha}\alpha^{\alpha + K + 1}(\alpha + K + 2)}{(K + 2)\,\Gamma(\alpha + K + 2)}.
 \end{equation}
-At $\alpha = 257/90$ and $K = 35$, $R_{35}(257/90) = 2.625 \times 10^{-30} < 2.63 \times 10^{-30}$, certifying $P(257/90) = 0.42127559$; similarly, $\zeta'_R(-2m) = (-1)^m \frac{(2m)!}{2(2\pi)^{2m}}\zeta(2m+1)$ ($m \ge 1$) is constructively enclosed via $\sum_{n=1}^N n^{-2m-1} + (2m N^{2m})^{-1} - \frac{2m+1}{2 N^{2m+1}} < \zeta(2m+1) < \sum_{n=1}^N n^{-2m-1} + (2m N^{2m})^{-1}$ \citep{moore1966}.
+At $\alpha = 257/90$ and $K = 35$, $R_{35}(257/90) = 2.625 \times 10^{-30} < 2.63 \times 10^{-30}$, certifying $P(257/90) = 0.42127559$ (Table~\ref{tab:gamma_enclosure} and Figure~\ref{fig:p3_fig5}); similarly, $\zeta'_R(-2m) = (-1)^m \frac{(2m)!}{2(2\pi)^{2m}}\zeta(2m+1)$ ($m \ge 1$) is constructively enclosed via $\sum_{n=1}^N n^{-2m-1} + (2m N^{2m})^{-1} - \frac{2m+1}{2 N^{2m+1}} < \zeta(2m+1) < \sum_{n=1}^N n^{-2m-1} + (2m N^{2m})^{-1}$ \citep{moore1966}.
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
 In part~(1), differentiating $\ln Z(\beta) = \ln(c\Gamma(\alpha)) - \alpha\ln(\beta - \beta_H)$ $r$ times at $\beta^* = \beta_H + \alpha/Q_*$ gives $\kappa_r(E) = (r-1)!\,\alpha^{1-r}Q_*^r$. Repeated integration by parts on $I_\alpha(s)$ generates $a_k = (-1)^k(\alpha - 1)_{\underline{k}}$. Setting $x = \alpha - 1$ in the formal logarithmic cumulant identities $c_1 = a_1$, $2c_2 = 2a_2 - a_1^2$, $3c_3 = 3a_3 - 3a_1 a_2 + a_1^3$, and $4c_4 = 4a_4 - 4a_1 a_3 - 2a_2^2 + 4a_1^2 a_2 - a_1^4$ yields $2c_2 = x(x - 2)$, $3c_3 = -x(x^2 - 6x + 6)$, and $4c_4 = x(x^3 - 12x^2 + 34x - 24)$, proving \eqref{eq:cumulants_c4} and \eqref{eq:stirling_binet}.
 
-For part~(2), let $\phi(w) = w - 1 - \ln w \ge 0$ ($w > 0$) with inverse branches $0 < w_-(u) < 1 < w_+(u)$ solving $\phi(w_\pm(u)) = u$. Setting $t = \alpha w$ and $u = \phi(w)$ gives the exact Laplace ratio (consistent with \citealp{chenrubin1986})
+For part~(2), while strict monotonicity and the $(e^{-1}, \frac12)$ range of $P(\alpha)$ are established in the probability and special-functions literature \citep{chenrubin1986,chojnacki2008,pinelis2021}, we give an elementary self-contained Laplace-branch proof. Let $\phi(w) = w - 1 - \ln w \ge 0$ ($w > 0$) with inverse branches $0 < w_-(u) < 1 < w_+(u)$ solving $\phi(w_\pm(u)) = u$. Setting $t = \alpha w$ and $u = \phi(w)$ gives the exact Laplace ratio
 \[
 \frac{P(\alpha)}{1 - P(\alpha)} = \frac{\int_0^\infty e^{-\alpha u} a_+(u)\,du}{\int_0^\infty e^{-\alpha u} a_-(u)\,du}, \qquad
 a_+(u) = \frac{1}{w_+(u) - 1}, \qquad a_-(u) = \frac{1}{1 - w_-(u)}.
@@ -357,6 +443,45 @@ Writing $y = 1 - w_-(u) \in (0, 1)$, $\phi(1+y) = \sum_{k=2}^\infty (-1)^k y^k/k
 \]
 By Chebyshev's covariance inequality against the probability density $\propto e^{-\alpha u}a_-(u)\,du$, $\frac{d}{d\alpha}[P(\alpha)/(1-P(\alpha))] = -\operatorname{Cov}_\alpha(U, r(U)) > 0$, proving $P'(\alpha) > 0$. Since $P(1) = e^{-1}$, \eqref{eq:gamma_sandwich} follows for all $\alpha > 1$. Finally, consecutive terms $t_k = e^{-\alpha}\alpha^{\alpha+k}/\Gamma(\alpha+k+1)$ obey $t_{k+1}/t_k \le \alpha/(\alpha + K + 2) \equiv \rho_K < 1$ for $k > K$, giving $\sum_{k=K+1}^\infty t_k \le t_{K+1}/(1 - \rho_K) = R_K(\alpha)$ and proving \eqref{eq:gamma_enclosure}; integral comparison gives the two-sided $\zeta(2m+1)$ bounds.
 \end{proof}
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\caption{Exact Microcanonical Cumulant Polynomials $c_1(\alpha)$--$c_4(\alpha)$ and $s = 200$ Quadrature Residuals}\label{tab:cumulants_c4}
+\begin{tabular}{rrrrrr}\toprule
+Pole $\alpha$ & $c_1(\alpha)$ & Exact $c_2(\alpha)$ & $c_3(\alpha)$ & $c_4(\alpha)$ & $|\ln I_\alpha(200) - \sum_{m=1}^4 c_m 200^{-m}|$ \\\midrule
+$167/90$ & $-0.85556$ & $-7{,}931/16{,}200$ ($-0.48957$) & $-0.45591$ & $-0.65633$ & $4.82 \times 10^{-12}$ \\
+$\mathbf{257/90}$ & $\mathbf{-1.85556}$ & $\mathbf{-2{,}171/16{,}200}$ ($\mathbf{-0.13401}$) & $\mathbf{+1.04545}$ & $\mathbf{+1.93010}$ & $\mathbf{8.01 \times 10^{-12}}$ \\
+$3$ (sign flip) & $-2.00000$ & $0$ ($0.00000$) & $+1.33333$ & $+2.00000$ & $5.01 \times 10^{-12}$ \\
+$151/45$ & $-2.35556$ & $+848/2{,}025$ ($+0.41877$) & $+2.02946$ & $+1.51658$ & $7.63 \times 10^{-12}$ \\
+$6$ & $-5.00000$ & $+15/2$ ($+7.50000$) & $-1.66667$ & $-36.25000$ & $1.76 \times 10^{-10}$ \\
+$13$ & $-12.00000$ & $+60$ ($+60.00000$) & $-312.00000$ & $+1{,}152.00000$ & $1.98 \times 10^{-9}$ \\\bottomrule
+\end{tabular}
+\par\vspace{3pt}\raggedright\scriptsize\emph{Note.} Polynomials \eqref{eq:cumulants_c4} versus $40{,}000$-panel Simpson quadrature of $\ln I_\alpha(200)$. \emph{Pure-mathematical scope:} The exact canonical cumulant law $\kappa_r(E) = (r-1)!\alpha^{1-r}Q_*^r$ ($\forall\,r \ge 1$) and universal $(\alpha - 1)$-divisibility of $c_1,\dots,c_4$ hold identically across all $\alpha \in \R$ by formal logarithmic cumulant inversion.
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.98\textwidth]{figures/fig4_hagedorn_cumulants_sign_flip.pdf}
+\caption{Panel~(A): Microcanonical cumulant polynomials $c_1(\alpha)$--$c_4(\alpha)$ \eqref{eq:cumulants_c4}, with $c_2(\alpha)$ changing sign at $\alpha = 3$ and taking $-0.1340$ at $\alpha = 257/90$. Panel~(B): Convergence of the $M$-term cumulant expansion against direct Simpson quadrature of $\ln I_{257/90}(s)$, attaining $8.01 \times 10^{-12}$ at $s = 200$ ($M = 4$).}\label{fig:p3_fig4}
+\end{figure}
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.8pt}
+\caption{Constructive Incomplete-Gamma Tail Enclosures $P(\alpha) = \Gamma(\alpha,\alpha)/\Gamma(\alpha)$ and Geometric Remainders $R_K(\alpha)$}\label{tab:gamma_enclosure}
+\begin{tabular}{rrrrr}\toprule
+Pole $\alpha$ & Certified $P(\alpha) \in (e^{-1}, \frac12)$ & Remainder $R_{20}(\alpha)$ & Remainder $R_{35}(\alpha)$ & Min.\ $K$ for $R_K < 10^{-15}$ \\\midrule
+$1^+$ & $0.36787944$ ($e^{-1}$) & $3.422 \times 10^{-22}$ & $2.745 \times 10^{-44}$ & $16$ \\
+$167/90$ & $0.40244422$ & $1.415 \times 10^{-17}$ & $7.745 \times 10^{-36}$ & $19$ \\
+$\mathbf{257/90}$ & $\mathbf{0.42127559}$ & $1.234 \times 10^{-14}$ & $\mathbf{2.625 \times 10^{-30}}$ & $22$ \\
+$151/45$ & $0.42736696$ & $1.324 \times 10^{-13}$ & $2.479 \times 10^{-28}$ & $23$ \\
+$6$ & $0.44567964$ & $2.965 \times 10^{-10}$ & $9.867 \times 10^{-22}$ & $28$ \\
+$13$ & $0.46310475$ & $9.114 \times 10^{-7}$ & $1.923 \times 10^{-14}$ & $38$ \\
+$50$ & $0.48119168$ & $3.143 \times 10^{-3}$ & $2.419 \times 10^{-6}$ & $66$ \\\bottomrule
+\end{tabular}
+\par\vspace{3pt}\raggedright\scriptsize\emph{Note.} Series enclosure \eqref{eq:gamma_enclosure}; at $N = 100$, the companion integral bounds for $\zeta(2m+1)$ ($m = 1,2,3,4$) achieve bracket widths $1.50\times 10^{-6}$, $2.50\times 10^{-10}$, $3.50\times 10^{-14}$, and $4.50\times 10^{-18}$. \emph{Pure-mathematical scope:} Strict monotonicity $P'(\alpha) > 0$ and the range $(e^{-1}, \frac12)$ hold across the entire continuous half-line $(1, \infty)$ by the Laplace-branch Chebyshev proof (Theorem~\ref{thm:R3}(2); \citealp{chojnacki2008,pinelis2021}), never exhaustible by finite tabulation.
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.98\textwidth]{figures/fig5_incomplete_gamma_enclosure.pdf}
+\caption{Panel~(A): Monotone incomplete-Gamma upper tail $P(\alpha) = \Gamma(\alpha,\alpha)/\Gamma(\alpha) \in (e^{-1}, \frac12)$ on $\alpha > 1$ (Theorem~\ref{thm:R3}(2); \citealp{chojnacki2008,pinelis2021}), highlighting all five Table~\ref{tab:G6} benchmark poles. Panel~(B): Super-exponential decay of the constructive geometric-tail remainder $R_K(257/90)$ \eqref{eq:gamma_enclosure}, attaining $2.625 \times 10^{-30}$ at $K = 35$.}\label{fig:p3_fig5}
+\end{figure}
 
 \subsection{York Cavity Spinodal Trichotomy and Conditional 4D Schwarzschild Fluctuations}
 For an unconstrained asymptotically flat four-dimensional Schwarzschild black hole of mass $E = M$, Bekenstein--Hawking entropy grows quadratically as $S_{\mathrm{BH}}(E) = 4\pi G E^2$ \citep{bekenstein1973,hawking1975}, so $\int_0^\infty e^{4\pi G E^2 - \beta E}\,dE = +\infty$ for every $\beta > 0$. Before stating the conditional Hagedorn fluctuation law, Theorem~\ref{thm:york} derives the exact canonical phase structure inside York's isothermal spherical cavity of radius $r_B > r_s = 2GM$ \citep{york1986}.
@@ -371,7 +496,7 @@ Consequently, with quasilocal energy $E_{r_B} = (r_B/G)(1 - \sqrt{1 - r_s/r_B})$
 \begin{enumerate}[nosep,label=(\arabic*)]
 \item \emph{Large-cavity instability ($r_B > \frac32 r_s$, i.e.\ $r_s < \frac23 r_B$):} $\partial\beta/\partial r_s > 0$ and $C_{r_B} < 0$ (unstable small black hole; $r_B \to \infty$ recovers unconstrained canonical divergence).
 \item \emph{Small-cavity Gaussian stability ($r_s < r_B < \frac32 r_s$, i.e.\ $\frac23 r_B < r_s < r_B$):} $\partial\beta/\partial r_s < 0$ and $C_{r_B} > 0$, yielding a locally stable saddle (globally dominant over hot flat space for $\frac89 r_B < r_s < r_B$) whose relative energy fluctuations vanish semiclassically as $\sigma_E/\langle E \rangle = O(s_0^{-1/2}) \to 0$.
-\item \emph{Photon-sphere spinodal degeneracy ($r_B = \frac32 r_s$):} $\partial\beta/\partial r_s = 0$ uniquely at $\beta_{\max}(r_B) = \frac{8\pi}{3\sqrt{3}} r_B \approx 4.836798\,r_B$, where $C_{r_B} \to \infty$; for $\beta > \beta_{\max}(r_B)$ no real Euclidean Schwarzschild saddle exists (Figure~\ref{fig:p3_fig3}A).
+\item \emph{Photon-sphere spinodal degeneracy ($r_B = \frac32 r_s$):} $\partial\beta/\partial r_s = 0$ uniquely at $\beta_{\max}(r_B) = \frac{8\pi}{3\sqrt{3}} r_B \approx 4.836798\,r_B$, where $C_{r_B} \to \infty$; for $\beta > \beta_{\max}(r_B)$ no real Euclidean Schwarzschild saddle exists (Table~\ref{tab:york_cavity} and Figure~\ref{fig:p3_fig6}).
 \end{enumerate}
 \end{theorem}
 
@@ -383,6 +508,25 @@ I_E = \frac{\pi r_B^2}{G}\bigl[4(1 - w^2)w(1 - w) - (1 - w^2)^2\bigr]
 \end{equation}
 which is strictly negative iff $w < \frac13$, equivalently $r_s > \frac89 r_B$.
 \end{proof}
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\caption{York Isothermal Cavity Phase Structure Across Dimensionless Horizon Ratio $x = r_s/r_B \in (0, 1)$}\label{tab:york_cavity}
+\begin{tabular}{rrrrrll}\toprule
+$x = r_s/r_B$ & $w = \sqrt{1 - x}$ & $\beta(x)/r_B$ & $\partial\beta/\partial r_s$ & $I_E/(\pi r_B^2/G)$ & $\operatorname{sgn}(C_{r_B})$ & Phase regime \\\midrule
+$0.20$ & $0.894427$ & $2.247941$ & $+9.8347$ & $+0.035542$ & $-$ & Unstable small hole \\
+$0.50$ & $0.707107$ & $4.442883$ & $+4.4429$ & $+0.164214$ & $-$ & Unstable small hole \\
+$\mathbf{2/3}$ & $0.577350$ & $\mathbf{4.836798}$ & $\mathbf{0.0000}$ & $+0.206267$ & $\infty$ & \textbf{Photon-sphere spinodal} \\
+$0.75$ & $0.500000$ & $4.712389$ & $-3.1416$ & $+0.187500$ & $+$ & Locally stable (metastable) \\
+$\mathbf{8/9}$ & $0.333333$ & $3.723369$ & $-12.5664$ & $\mathbf{0.000000}$ & $+$ & \textbf{Hawking--Page threshold} \\
+$0.95$ & $0.223607$ & $2.669430$ & $-23.8844$ & $-0.242794$ & $+$ & Globally dominant ($I_E < 0$) \\\bottomrule
+\end{tabular}
+\par\vspace{3pt}\raggedright\scriptsize\emph{Note.} Evaluated from \eqref{eq:york_spinodal} and \eqref{eq:york_action}. \emph{Pure-mathematical scope:} The exact phase trichotomy across all $(r_s, r_B)$ with $0 < r_s < r_B$ and non-existence of real saddles for $\beta > \beta_{\max}(r_B)$ are proved algebraically from $2r_B - 3r_s$ and $(1-w^2)(1-w)(3w-1)$ for all positive radii.
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.98\textwidth]{figures/fig6_york_cavity_spinodal.pdf}
+\caption{Panel~(A): York isothermal cavity inverse temperature $\beta(r_s; r_B)/r_B = 4\pi x\sqrt{1 - x}$ ($x = r_s/r_B$, Theorem~\ref{thm:york}) illustrating the unstable small-hole branch ($x < \frac23$), photon-sphere spinodal maximum ($x = \frac23$, $\beta_{\max}/r_B = 8\pi/(3\sqrt{3}) \approx 4.8368$), and locally stable branch ($x > \frac23$). Panel~(B): Factored Euclidean free action $I_E / (\pi r_B^2 / G) = (1 - w^2)(1 - w)(3w - 1)$ \eqref{eq:york_action}, crossing zero uniquely at the Hawking--Page dominance threshold $x = \frac89$ ($w = \frac13$).}\label{fig:p3_fig6}
+\end{figure}
 
 By contrast, on a four-dimensional Ricci-flat Schwarzschild background of length scale $a = \sqrt{A}$ ($\ln a = \frac12\ln s + \text{const}$), the one-loop graviton trace anomaly $C_{\mathrm{local}} = \frac{212}{45}$ per $\ln a$ \citep{christensen1980,fursaev2013,sen2013,bastianelli2022,iliesiu2025} maps across six exact rationals: (i)~fixed-area mixed trace $+\frac{106}{45}$; (ii)~$J = 0$ rotational singlet $\frac{106}{45} - \frac32 = +\frac{77}{90}$; (iii)~Gaussian clock-dressed microcanonical exponent $\alpha_{\mathrm{micro}} = \frac{106}{45} - \frac12 = +\frac{167}{90}$ \citep{witten2022,clpw2023,jss2023,kls2025,kks2026,chandrasekaran2026}; and (iv)~Laplace-shifted pole $\alpha = \alpha_{\mathrm{micro}} + 1 = \frac{257}{90}$ (clock variance ratio $\sqrt{257/347} = 0.8606009562$, vs.\ unshifted $\alpha_{\mathrm{direct}} = \frac{106}{45} + 1 = \frac{151}{45}$). Theorem~\ref{thm:G6} states the unconditional Hagedorn equivalence-breaking law together with the explicitly conditional status of its four-dimensional Schwarzschild specialization.
 
@@ -399,7 +543,7 @@ The canonical and microcanonical fluctuations of Hagedorn-nuclear densities obey
 = \left(\frac{\sigma_X}{\langle X \rangle}\right)_{\operatorname{Gamma}(\alpha,\alpha)} \cdot \frac{1}{\sqrt{\alpha + 2}}.
 \end{equation}
 \end{itemize}
-\item \emph{Conditional 4D Schwarzschild specialization:} \emph{If} an effective clock-dressed near-horizon modular energy spectrum is governed by a Hagedorn-nuclear density $\rho(E)e^{-\beta_H E} \sim c E^{\alpha-1}$ at $\alpha = \frac{257}{90}$ (rather than unconstrained $e^{4\pi G E^2}$ or the Gaussian small-cavity regime of Theorem~\ref{thm:york}), \emph{then} its asymptotic relative dispersions equal $\sqrt{90/257} = 59.18\%$ (unconstrained $\operatorname{Gamma}$, upper tail $42.13\%$), $38.64\%$ (right-truncated $\operatorname{Gamma}$, mean $0.6038$), and $90/\sqrt{257 \times 437} = 26.86\%$ (ordered $\operatorname{Beta}$, bridge factor $\sqrt{90/437} = 0.4538$; Table~\ref{tab:G6} and Figure~\ref{fig:p3_fig3}B).
+\item \emph{Conditional 4D Schwarzschild specialization:} \emph{If} an effective clock-dressed near-horizon modular energy spectrum is governed by a Hagedorn-nuclear density $\rho(E)e^{-\beta_H E} \sim c E^{\alpha-1}$ at $\alpha = \frac{257}{90}$ (rather than unconstrained $e^{4\pi G E^2}$ or the Gaussian small-cavity regime of Theorem~\ref{thm:york}), \emph{then} its asymptotic relative dispersions equal $\sqrt{90/257} = 59.18\%$ (unconstrained $\operatorname{Gamma}$, upper tail $42.13\%$), $38.64\%$ (right-truncated $\operatorname{Gamma}$, mean $0.6038$), and $90/\sqrt{257 \times 437} = 26.86\%$ (ordered $\operatorname{Beta}$, bridge factor $\sqrt{90/437} = 0.4538$; Table~\ref{tab:G6} and Figure~\ref{fig:p3_fig7}).
 \end{enumerate}
 \end{theorem}
 
@@ -417,15 +561,15 @@ Direct Sen pole ($\frac{106}{45}+1$) & $151/45$ & $54.59\%$ & $0.427367$ & $35.4
 Higher-spin reference & $6$ & $40.82\%$ & $0.445680$ & $26.12\%$ & $14.43\%$ & $0.3536$ \\
 High-rank reference & $13$ & $27.74\%$ & $0.463105$ & $17.44\%$ & $7.16\%$ & $0.2582$ \\\bottomrule
 \end{tabular}
-\par\vspace{3pt}\raggedright\scriptsize\emph{Note.} Asymptotic dispersions from Theorem~\ref{thm:G6} and constructive upper tails $\Gamma(\alpha,\alpha)/\Gamma(\alpha) \in (e^{-1}, \frac12)$ from Theorem~\ref{thm:R3}(2), conditional on $\rho(E)e^{-\beta_H E} \sim c E^{\alpha-1}$.
+\par\vspace{3pt}\raggedright\scriptsize\emph{Note.} Asymptotic dispersions from Theorem~\ref{thm:G6} and constructive upper tails $\Gamma(\alpha,\alpha)/\Gamma(\alpha) \in (e^{-1}, \frac12)$ from Theorem~\ref{thm:R3}(2), conditional on $\rho(E)e^{-\beta_H E} \sim c E^{\alpha-1}$. \emph{Pure-mathematical scope:} Weak convergence $X \Rightarrow \operatorname{Gamma}(\alpha, \alpha)$ versus ordered $\operatorname{Beta}(\alpha, 1)$ and the strict Jensen log-gap $\alpha^{-1} - \ln(1 + \alpha^{-1}) > 0$ hold for every $\alpha > 0$ by dominated convergence.
 \end{table}
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=0.98\textwidth]{figures/fig3_hagedorn_g6_bridge.pdf}
-\caption{Panel~(A): York isothermal cavity inverse temperature $\beta(r_s; r_B)/r_B = 4\pi x\sqrt{1 - x}$ ($x = r_s/r_B$, Theorem~\ref{thm:york}) showing the unstable branch ($x < \frac23$), photon-sphere spinodal maximum ($x = \frac23$, $r_B = \frac32 r_s$), locally stable Gaussian branch ($x > \frac23$), and global dominance threshold ($I_E < 0$ for $x > \frac89$). Panel~(B): Conditional Hagedorn canonical dispersions at $\alpha = 257/90$ ($59.2\%$, $38.6\%$, $26.9\%$, bridge $0.4538$) contrasted against 4D local QFT decay $Q_*^{-3/14} \to 0$.}\label{fig:p3_fig3}
+\includegraphics[width=0.98\textwidth]{figures/fig7_hagedorn_dispersion_bridge.pdf}
+\caption{Panel~(A): Conditional Hagedorn canonical relative dispersions at $\alpha = 257/90$ ($59.18\%$ unconstrained $\operatorname{Gamma}$, $38.64\%$ right-truncated $\operatorname{Gamma}$, $26.86\%$ ordered $\operatorname{Beta}$, bridge factor $0.4538$; Theorem~\ref{thm:G6}) contrasted against 4D local QFT decay $Q_*^{-3/14} \to 0$. Panel~(B): Side-by-side comparison of all three ensemble dispersions across all five Table~\ref{tab:G6} poles.}\label{fig:p3_fig7}
 \end{figure}
 
-\section{General Lens-Space Determinants, QED Non-Closure, and Beltrami Stability}\label{sec:spectral}
+\section{General Lens-Space Determinants, QED Positivity, and Beltrami Stability}\label{sec:spectral}
 
 \subsection{General Three-Dimensional Lens Spaces \texorpdfstring{$L(p,q)$}{L(p,q)} and Odd-Sphere Determinants}
 On unit $S^3 \cong \mathrm{SU}(2)$ \citep{hopf1931,ikeda1978}, co-exact $1$-forms at curl shell $\lambda \ge 2$ ($\Delta_1^{\mathrm{coex}} = \lambda^2$) decompose under $(\mathrm{SU}(2)_L \times \mathrm{SU}(2)_R)/\Z_2$ into $(V_{(\lambda-2)/2}\otimes V_{\lambda/2}) \oplus (V_{\lambda/2}\otimes V_{(\lambda-2)/2})$ of total dimension $2(\lambda^2 - 1)$. On $L(p,1) = S^3/\Z_p$, sixth-order Euler--Maclaurin summation paired with Cheeger--M\"uller/Ray--Singer torsion \citep{raysinger1971,muller1978,cheeger1979,lerch1894,nash1995} gives
@@ -435,9 +579,9 @@ On unit $S^3 \cong \mathrm{SU}(2)$ \citep{hopf1931,ikeda1978}, co-exact $1$-form
 \end{equation}
 ($A = 1.2824271291\dots$ Glaisher--Kinkelin; $\ln\det'\Delta_0 = -\frac{\zeta(3)}{4\pi^2}p^2 - \frac23\ln p + O(1)$ and $\ln\det'\Delta_1 = -\frac{3\zeta(3)}{4\pi^2}p^2 + 2\ln p + O(1)$, with exact $L(3,1)$ low multiplicities $[4, 4, 8, 20, 22, 28]$ and Weyl share $\to 1/p$). Meanwhile, retaining $\zeta'_R(0) = -\frac12\ln(2\pi)$ on middle-degree odd spheres yields $|\zeta'_1(0)|/|r_{S^3}| = 29.180135$ on $S^3$ co-exact $1$-forms ($\ln\det'\Delta_1^{\mathrm{coex}}(S^3) = \frac{\zeta(3)}{\pi^2} - 2\ln(2\pi) = -3.55396030$) and $|\zeta'_{\mathcal{B}_5}(0)|/|r_{S^5}| = 21.941045$ on $S^5$ co-exact $2$-forms ($\ln\det'\Delta_2^{\mathrm{coex}}(S^5) = +3.51552804$, distinct from $S^5$ co-exact $1$-forms $\ln\det'\Delta_1^{\mathrm{coex}}(S^5) = -1.10945446$, contrasting with heuristic ans\"atze; \citealp{nielsen2026}).
 
-Because the general lens generator $g_r : (z_1, z_2) \mapsto (e^{2\pi i r/p}z_1, e^{2\pi i q r/p}z_2)$ ($\gcd(p, q) = 1$) acts simultaneously on both $\mathrm{SU}(2)_L$ and $\mathrm{SU}(2)_R$ whenever $q \not\equiv \pm 1 \pmod p$, Theorem~\ref{thm:lpq} derives the exact finite Plancherel--digamma--trigamma formula for every $L(p, q)$ and uncovers a striking re-entrant positive sign transition along non-resonant Fibonacci families.
+Because the general lens generator $g_r : (z_1, z_2) \mapsto (e^{2\pi i r/p}z_1, e^{2\pi i q r/p}z_2)$ ($\gcd(p, q) = 1$) acts simultaneously on both $\mathrm{SU}(2)_L$ and $\mathrm{SU}(2)_R$ whenever $q \not\equiv \pm 1 \pmod p$, inhomogeneous lens-space determinants for odd prime $p$ were analyzed via cyclotomic units by \citet{dowker2005}. Extending this analysis beyond odd primes, Theorem~\ref{thm:lpq} derives a unified finite Plancherel--digamma--trigamma closed form for co-exact $1$-forms across every coprime $(p, q)$---encompassing non-resonant, composite resonant ($r(q \mp 1) \equiv 0 \pmod p$), and even antipodal ($r = p/2$) character regimes---and exposes a re-entrant positive sign transition along non-resonant Fibonacci families peaking at the composite lens space $L(21, 8)$.
 
-\begin{theorem}[Closed-form co-exact $1$-form determinant on general $L(p, q)$ and re-entrant sign transition]\label{thm:lpq}
+\begin{theorem}[Unified co-exact $1$-form determinant on general $L(p, q)$ and re-entrant sign transition]\label{thm:lpq}
 Let $p \ge 2$ and $1 \le q < p$ satisfy $\gcd(p, q) = 1$, and define on $(0, 1)$ the digamma ($\psi = \Gamma'/\Gamma$) and trigamma ($\psi_1 = \psi'$) kernel
 \begin{equation}\label{eq:D0_def}
 D_0(x) \equiv -\frac{1}{2}\bigl(\gamma + \ln(2\pi)\bigr) - \frac{1}{4}\bigl(\psi(x) + \psi(1 - x)\bigr) \qquad (x \in (0, 1)).
@@ -462,7 +606,7 @@ where each character contribution $\mathcal{T}_{p,q}(r)$ is given across all thr
 \mathcal{T}_{p,q}(p/2) = -\frac{7\zeta(3)}{2\pi^2} - \ln\!\left(\frac{2}{\pi}\right).
 \end{equation}
 \end{enumerate}
-In particular, while $\ln\det'\Delta_1^{\mathrm{coex}}(L(p,1)) < 0$ for every $p \ge 1$, whenever $\gcd(p, q^2 - 1) = 1$ all resonant $O(-p^2)$ characters are absent and $\ln\det'\Delta_1^{\mathrm{coex}}(L(p,q))$ undergoes a re-entrant sign transition: negative at $L(5,2)$ ($-0.04755008$), strictly positive across $L(7,2)$ ($+0.31770185$) through $L(21,8)$ ($+1.19354239$) and $L(55,21)$ ($+0.05040872$), before re-entering negativity at $L(89,34)$ ($-1.51307595$; Table~\ref{tab:lpq} and Figure~\ref{fig:p3_fig2}A).
+In particular, while $\ln\det'\Delta_1^{\mathrm{coex}}(L(p,1)) < 0$ for every $p \ge 1$, whenever $\gcd(p, q^2 - 1) = 1$ all resonant $O(-p^2)$ characters are absent and $\ln\det'\Delta_1^{\mathrm{coex}}(L(p,q))$ undergoes a re-entrant sign transition: negative at $L(5,2)$ ($-0.04755008$), strictly positive across $L(7,2)$ ($+0.31770185$) through composite $L(21,8)$ ($+1.19354239$) and $L(55,21)$ ($+0.05040872$), before re-entering negativity at $L(89,34)$ ($-1.51307595$; Table~\ref{tab:lpq} and Figure~\ref{fig:p3_fig8}).
 \end{theorem}
 
 \begin{proof}
@@ -483,31 +627,66 @@ $L(3,1)$ & $-1.00717702$ & $L(8,3)$ & $\mathbf{+0.60492278}$ & $L(34,13)$ & $\ma
 $L(5,1)$ & $-0.60942267$ & $L(11,3)$ & $\mathbf{+0.74732824}$ & $L(55,21)$ & $\mathbf{+0.05040872}$ \\
 $L(10,1)$ & $-3.32398908$ & $L(20,1)$ & $-19.74357926$ & $L(89,34)$ & $-1.51307595$ \\\bottomrule
 \end{tabular}
+\par\vspace{3pt}\raggedright\scriptsize\emph{Note.} Evaluated directly from Theorem~\ref{thm:lpq} \eqref{eq:lpq_closed}--\eqref{eq:lpq_antipode}. \emph{Pure-mathematical scope:} Theorem~\ref{thm:lpq} applies uniformly to all infinitely many coprime pairs $(p, q)$ across non-resonant, composite resonant, and even antipodal character regimes via Jonqui\`ere's Hurwitz identity.
 \end{table}
 
-\subsection{Wyler Homogeneous Scaling, Perturbative QED Non-Closure, and K\"unneth Rings}
-Theorem~\ref{thm:qed_nonclosure} proves why perturbative four-loop QED cannot close Wyler's Bergman-domain ratio onto the experimental fine-structure constant without an external ultraviolet mass ratio, alongside the K\"unneth tensor-product ring dichotomy ($H^*(M\times N;\Z)/\mathrm{Tors} \cong H^*(M;\Z)\otimes_\Z H^*(N;\Z)$ vs.\ Cartesian zero divisors $(1,0)\cdot(0,1)=(0,0)$).
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.92\textwidth]{figures/fig8_lens_space_lpq_determinants.pdf}
+\caption{Exact co-exact $1$-form spectral determinants $\ln\det'\Delta_1^{\mathrm{coex}}(L(p, q))$ (Theorem~\ref{thm:lpq}): negative $O(-p^2)$ decay along $L(p,1)$ contrasted against the re-entrant positive arch of non-resonant Fibonacci quotients $L(F_{k+1}, F_k)$, distinguishing odd-prime quotients \citep{dowker2005} from composite and even-order quotients and peaking at composite $L(21, 8) = +1.19354239$.}\label{fig:p3_fig8}
+\end{figure}
 
-\begin{theorem}[Wyler dimensional scaling and four-loop QED renormalization non-closure]\label{thm:qed_nonclosure}
-For Wyler's sphere-volume ratio and perturbative quantum electrodynamics:
+\subsection{Wyler Homogeneous Scaling, Four-Loop On-Shell QED Positivity, and K\"unneth Rings}
+Theorem~\ref{thm:qed_nonclosure} evaluates the exact four-loop-truncated on-shell QED $\beta$-function \citep{broadhurst1993,kataev2012,baikov2012} to prove strict positivity on $0 < \alpha \le 1/10$, demonstrating why perturbative QED running from an ultraviolet anchor cannot close Wyler's Bergman-domain ratio onto the experimental fine-structure constant without an external non-QED threshold or mass ratio, alongside the K\"unneth tensor-product ring dichotomy ($H^*(M\times N;\Z)/\mathrm{Tors} \cong H^*(M;\Z)\otimes_\Z H^*(N;\Z)$ vs.\ Cartesian zero divisors $(1,0)\cdot(0,1)=(0,0)$).
+
+\begin{theorem}[Wyler dimensional scaling and four-loop-truncated on-shell QED positivity]\label{thm:qed_nonclosure}
+For Wyler's sphere-volume ratio and single-lepton on-shell quantum electrodynamics:
 \begin{enumerate}[nosep,label=(\arabic*)]
 \item \emph{Dimensional inhomogeneity and Thomson-limit residual:} For round spheres of radius $R > 0$, the homogeneous volume ratio
 \[
 \mathcal{V}(R) \equiv \frac{\operatorname{Vol}(S^2_R)\,\operatorname{Vol}(S^9_R)^{1/4}}{\operatorname{Vol}(S^4_R)^2\,\operatorname{Vol}(\R P^1_R)} = R^{-19/4}\,10^{1/4}\,\alpha_{\mathrm{Wyler}}
 \]
 carries length dimension $[L]^{-19/4}$ \citep{robertson1971}, where $\alpha_{\mathrm{Wyler}} = \frac{9}{8\pi^4}(\pi^5/1920)^{1/4}$ evaluates to $\alpha_{\mathrm{Wyler}}^{-1} = 137.036082448\dots$ \citep{wyler1969}. Against $\alpha_{\mathrm{exp}}^{-1}(0) = 137.035999177(21)$ \citep{morel2020,mohr2025}, this leaves a positive Thomson-limit residual $\Delta(\alpha^{-1}) = \alpha_{\mathrm{Wyler}}^{-1} - \alpha_{\mathrm{exp}}^{-1}(0) = +8.3271 \times 10^{-5}$ ($+0.6077\text{ ppm}$).
-\item \emph{Perturbative QED non-closure:} The single-lepton $g - 2$ series $a_e = \sum_{n\ge 1} C_n(\alpha/\pi)^n$ ($C_1 = \frac12$, \citealp{schwinger1948}; $C_2 = \frac{197}{144} + \frac{\pi^2}{12} - \frac{\pi^2}{2}\ln 2 + \frac34\zeta(3) = -0.328478965579$, \citealp{petermann1957,sommerfield1957}; $C_3 = +1.181241456587$, \citealp{laportaremiddi1996}) maps an input $\alpha(0)$ to $a_e$ without constraining $\alpha(0)$. Simultaneously, the on-shell Gell-Mann--Low $\beta$-function \citep{baikov2012}
+\item \emph{Strict positivity of the four-loop-truncated on-shell QED $\beta$-function and UV-to-IR sign obstruction:} The single-lepton $g - 2$ series $a_e = \sum_{n\ge 1} C_n(\alpha/\pi)^n$ ($C_1 = \frac12$, \citealp{schwinger1948}; $C_2 = \frac{197}{144} + \frac{\pi^2}{12} - \frac{\pi^2}{2}\ln 2 + \frac34\zeta(3) = -0.328478965579$, \citealp{petermann1957,sommerfield1957}; $C_3 = +1.181241456587$, \citealp{laportaremiddi1996}) maps an input $\alpha(0)$ to $a_e$ without constraining $\alpha(0)$. Simultaneously, in $\mu\frac{d\alpha}{d\mu}$ normalization, the four-loop-truncated on-shell Gell-Mann--Low $\beta$-function \citep{broadhurst1993,kataev2012,baikov2012}
 \begin{equation}\label{eq:qed_beta}
-\mu\frac{d\alpha}{d\mu} = \beta_{\mathrm{QED}}(\alpha)
-= \frac{2}{3}\frac{\alpha^2}{\pi} + \frac{1}{2}\frac{\alpha^3}{\pi^2} - \frac{121}{144}\frac{\alpha^4}{\pi^3} + \beta_3^{\mathrm{OS}}\frac{\alpha^5}{\pi^4} + O(\alpha^6)
+\beta_{\mathrm{QED}}^{(4)}(\alpha)
+= \frac{2}{3}\frac{\alpha^2}{\pi} + \frac{1}{2}\frac{\alpha^3}{\pi^2} - \frac{121}{144}\frac{\alpha^4}{\pi^3} + \beta_3^{\mathrm{OS}}\frac{\alpha^5}{\pi^4}, \qquad
+\beta_3^{\mathrm{OS}} = \frac{5561}{5184} - \frac{23}{9}\zeta(2) + \frac{8}{3}\zeta(2)\ln 2 - \frac{7}{8}\zeta(3),
 \end{equation}
-is strictly positive throughout $0 < \alpha \le 1/10$: no infrared fixed point exists, and running from an ultraviolet value $\alpha(\Lambda_{\mathrm{UV}}) = \alpha_{\mathrm{Wyler}}$ down to $\mu = 0$ increases $\alpha^{-1}$ (opposite in sign to $\alpha_{\mathrm{Wyler}}^{-1} > \alpha_{\mathrm{exp}}^{-1}(0)$). Thus pure perturbative QED cannot close $\alpha_{\mathrm{Wyler}}$ onto $\alpha_{\mathrm{exp}}(0)$ without an external non-QED threshold or mass ratio $\Lambda_{\mathrm{UV}}/m_e$.
+satisfies $\beta_3^{\mathrm{OS}} = -1.14231266\dots \in (-\frac65, -1)$ and obeys $\beta_{\mathrm{QED}}^{(4)}(\alpha) > 0$ strictly throughout $0 < \alpha \le 1/10$ (its formal four-loop zero occurs only in the strong-coupling regime $\alpha/\pi \approx 0.8$; \citealp{kataev2012}). Consequently, under the four-loop-truncated renormalization group flow on $0 < \alpha \le 1/10$, running downward from an ultraviolet value $\alpha(\Lambda_{\mathrm{UV}}) = \alpha_{\mathrm{Wyler}}$ to the infrared increases $\alpha^{-1}$ (opposite in sign to $\alpha_{\mathrm{Wyler}}^{-1} > \alpha_{\mathrm{exp}}^{-1}(0)$), obstructing closure of $\alpha_{\mathrm{Wyler}}$ onto $\alpha_{\mathrm{exp}}(0)$ within perturbative four-loop QED without an external non-QED threshold or mass ratio $\Lambda_{\mathrm{UV}}/m_e$ (Table~\ref{tab:qed_beta} and Figure~\ref{fig:p3_fig9}).
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-Substituting $\operatorname{Vol}(S^2_R) = 4\pi R^2$, $\operatorname{Vol}(S^4_R) = \frac83\pi^2 R^4$, $\operatorname{Vol}(S^9_R) = \frac{\pi^5}{12} R^9$, and $\operatorname{Vol}(\R P^1_R) = \pi R$ gives $R^{2 + 9/4 - 8 - 1} = R^{-19/4}$ and $1920 = 12 \times 16 \times 10$, yielding $10^{1/4}\alpha_{\mathrm{Wyler}}$. On $0 < \alpha \le 1/10$, $\frac23 - \frac{121}{144}\frac{\alpha}{\pi} > \frac23 - \frac{1}{30} > 0$, so $\beta_{\mathrm{QED}}(\alpha) > 0$ forces $\alpha^{-1}(\mu_2) - \alpha^{-1}(\mu_1) = -\int_{\mu_1}^{\mu_2} \alpha^{-2}\beta_{\mathrm{QED}}(\alpha)\,d\ln\mu < 0$ for $\mu_2 > \mu_1$; vacuum polarization decreases $\alpha^{-1}$ in the ultraviolet and cannot reduce $\alpha_{\mathrm{Wyler}}^{-1} = 137.036082$ down to $137.035999$.
+Substituting $\operatorname{Vol}(S^2_R) = 4\pi R^2$, $\operatorname{Vol}(S^4_R) = \frac83\pi^2 R^4$, $\operatorname{Vol}(S^9_R) = \frac{\pi^5}{12} R^9$, and $\operatorname{Vol}(\R P^1_R) = \pi R$ gives $R^{2 + 9/4 - 8 - 1} = R^{-19/4}$ and $1920 = 12 \times 16 \times 10$, yielding $10^{1/4}\alpha_{\mathrm{Wyler}}$. For part~(2), multiplying Eq.~(14) of \citet{kataev2012} (originally written in $\mu^2\frac{\partial(\alpha/\pi)}{\partial\mu^2}$ convention; see also \citealp{broadhurst1993}) by $2\pi$ yields \eqref{eq:qed_beta} with $\zeta(2) = \pi^2/6$, so
+\[
+\beta_3^{\mathrm{OS}} = \frac{5561}{5184} + \pi^2\frac{24\ln 2 - 23}{54} - \frac{7}{8}\zeta(3).
+\]
+Since $(k+1)^{-3} < (k(k+1)(k+2))^{-1} = \frac12\bigl(\frac{1}{k(k+1)} - \frac{1}{(k+1)(k+2)}\bigr)$ for $k \ge 1$, telescoping gives $\frac98 = 1 + \frac18 \le \zeta(3) \le 1 + \frac14 = \frac54$. Combined with $3.1415 < \pi < 3.1416$ and $0.693147 < \ln 2 < 0.693148$ (where $24\ln 2 - 23 < 0$), this certifies $-\frac65 < -1.1843 < \beta_3^{\mathrm{OS}} < -1.0748 < -1$ (and high-precision evaluation gives $\beta_3^{\mathrm{OS}} = -1.14231266\dots$). Now set $x = \alpha/\pi$; for $0 < \alpha \le 1/10$ and $\pi > 3$, $0 < x < 1/30$, hence
+\[
+\frac{\pi}{\alpha^2}\beta_{\mathrm{QED}}^{(4)}(\alpha)
+= \frac{2}{3} + \frac{1}{2}x - \frac{121}{144}x^2 + \beta_3^{\mathrm{OS}} x^3
+> \frac{2}{3} - \frac{121}{144\cdot 900} - \frac{6}{5\cdot 27{,}000}
+> 0.66568 > 0.
+\]
+Thus $\beta_{\mathrm{QED}}^{(4)}(\alpha) > 0$ on $(0, 1/10]$, forcing $\alpha^{-1}(\mu_2) - \alpha^{-1}(\mu_1) = -\int_{\mu_1}^{\mu_2} \alpha^{-2}\beta_{\mathrm{QED}}^{(4)}(\alpha)\,d\ln\mu < 0$ for $\mu_2 > \mu_1$: vacuum polarization decreases $\alpha^{-1}$ toward the ultraviolet and increases $\alpha^{-1}$ toward the infrared, so UV-to-IR four-loop running cannot reduce $\alpha_{\mathrm{Wyler}}^{-1} = 137.036082$ down to $137.035999$.
 \end{proof}
+
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\caption{Cumulative Four-Loop On-Shell QED $\beta$-Function Truncations ($\beta_3^{\mathrm{OS}} = -1.14231266$) Across $0 < \alpha \le 1/10$}\label{tab:qed_beta}
+\begin{tabular}{rrrrrrr}\toprule
+Coupling $\alpha$ & $x = \alpha/\pi$ & $1$-loop ratio & $2$-loop ratio & $3$-loop ratio & $4$-loop ratio & Full $\beta_{\mathrm{QED}}^{(4)}(\alpha)$ \\\midrule
+$\mathbf{1/137.036}$ ($\alpha_{\mathrm{exp}}$) & $0.002323$ & $0.6666667$ & $0.6678281$ & $0.6678235$ & $\mathbf{0.6678235}$ & $\mathbf{1.1320 \times 10^{-5}}$ \\
+$1/50$ & $0.006366$ & $0.6666667$ & $0.6698498$ & $0.6698157$ & $0.6698154$ & $8.5284 \times 10^{-5}$ \\
+$1/20$ & $0.015915$ & $0.6666667$ & $0.6746244$ & $0.6744116$ & $0.6744070$ & $5.3668 \times 10^{-4}$ \\
+$1/10$ & $0.031831$ & $0.6666667$ & $0.6825822$ & $0.6817308$ & $0.6816939$ & $2.1699 \times 10^{-3}$ \\\bottomrule
+\end{tabular}
+\par\vspace{3pt}\raggedright\scriptsize\emph{Note.} Normalized ratios $(\pi/\alpha^2)\beta_{\mathrm{QED}}^{(L)}(\alpha)$ from \eqref{eq:qed_beta} ($\beta_0 = \frac23$, $\beta_1 = \frac12$, $\beta_2^{\mathrm{OS}} = -\frac{121}{144}$, $\beta_3^{\mathrm{OS}} = -1.14231266$; \citealp{broadhurst1993,kataev2012}); all four rows exceed $\frac23$ and the certified analytical floor $0.66568 > 0$. \emph{Pure-mathematical scope:} Strict positivity across the entire continuous interval $(0, 1/10]$ is proved analytically via telescoping $\zeta(3) \in [\frac98, \frac54]$; furthermore, Wyler's dimensional exponent $[L]^{-19/4}$ and the K\"unneth tensor versus Cartesian zero-divisor obstruction $(1,0)\cdot(0,1)=(0,0)$ are purely algebraic/homological invariants admitting no finite numerical table.
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.98\textwidth]{figures/fig9_four_loop_qed_beta_running.pdf}
+\caption{Panel~(A): Exact one- through four-loop-truncated on-shell QED $\beta$-function ratios $(\pi/\alpha^2)\beta_{\mathrm{QED}}^{(L)}(\alpha)$ across $0 < \alpha \le 1/10$ using the exact coefficient $\beta_3^{\mathrm{OS}} = -1.14231266$ \eqref{eq:qed_beta}, remaining strictly bounded above $0.66568 > 0$ (Theorem~\ref{thm:qed_nonclosure}). Panel~(B): Resulting wrong-sign UV-to-IR running obstruction separating $\alpha_{\mathrm{Wyler}}^{-1} = 137.036082$ from $\alpha_{\mathrm{exp}}^{-1}(0) = 137.035999$ ($+0.6077\text{ ppm}$).}\label{fig:p3_fig9}
+\end{figure}
 
 \subsection{Clifford-Torus Beltrami Eigenforms and Woltjer--Arnold Stability}\label{sec:beltrami}
 In Hopf coordinates $z_1 = \cos\eta\,e^{i\xi_1}$, $z_2 = \sin\eta\,e^{i\xi_2}$ ($y = \sin^2\eta \in [0, 1]$) on unit $S^3$, toroidal $1$-forms $A = f(y)\,d\xi_2 + g(y)\,d\xi_1$ ($f(0) = g(1) = 0$) reduce $*dA = \pm\lambda A$ via $2y\,g'(y) = \pm\lambda f(y)$ and $-2(1-y)\,f'(y) = \pm\lambda g(y)$ to $y(1-y)f'' - y f' + (\lambda/2)^2 f = 0$, terminating as smooth polynomials iff $\lambda = 2m$ ($m \ge 1$, recovering the torus-invariant Jacobi--Beltrami family of \citealp{peraltasalas2023}; odd curl eigenvalues satisfy $(2k+1)^2 \not\equiv 0 \pmod 4$). Clearing denominators yields integer-binomial polynomials $(F_m, G_m) \in \Z[y]^2$:
@@ -515,9 +694,9 @@ In Hopf coordinates $z_1 = \cos\eta\,e^{i\xi_1}$, $z_2 = \sin\eta\,e^{i\xi_2}$ (
 F_m(y) = \sum_{j=1}^m (-1)^{j-1}\binom{m}{j}\binom{m+j-1}{j-1} y^j, \qquad
 G_m(y) = \mp(1 - y)\sum_{j=1}^m (-1)^{j-1}\binom{m-1}{j-1}\binom{m+j-1}{j-1} y^{j-1}
 \end{equation}
-(e.g.\ $F_3(y) = 3y - 12y^2 + 10y^3$, $G_3(y) = \mp(1-y)(1 - 8y + 10y^2)$ at $\lambda = 6$, while at odd $\lambda = 5$, diagonal $\mathrm{U}(1)$ Killing symmetry $K$ selects $4 + 4 = 8$ modes carrying Cartan first integral $\mathcal{L}_B(A(K)) = 0$). Theorem~\ref{thm:arnold} resolves the variational stability of \eqref{eq:exact_beltrami_ode} under both Woltjer--Arnold magnetohydrodynamics and ideal three-dimensional Euler flow \citep{woltjer1958,arnold1966,arnoldkhesin1998,enciso2012,enciso2025}.
+(e.g.\ $F_3(y) = 3y - 12y^2 + 10y^3$, $G_3(y) = \mp(1-y)(1 - 8y + 10y^2)$ at $\lambda = 6$, while at odd $\lambda = 5$, diagonal $\mathrm{U}(1)$ Killing symmetry $K$ selects $4 + 4 = 8$ modes carrying Cartan first integral $\mathcal{L}_B(A(K)) = 0$). While general indefiniteness of Arnold's energy-Casimir second variation for three-dimensional ideal Euler flows was established by \citet{rouchon1991} and \citet{sadun1993} (see also \citealp{arnoldkhesin1998}), Theorem~\ref{thm:arnold} explicitly diagonalizes both the Woltjer--Arnold helicity-constrained magnetic functional and the isovortical Euler Hessian across the chiral curl shells of $S^3$ for the Clifford-torus family \eqref{eq:exact_beltrami_ode} \citep{woltjer1958,arnold1966,enciso2012,peraltasalas2023,enciso2025}, isolating the exact coercivity threshold $m = 1$ and closed-form cubic Morse index.
 
-\begin{theorem}[Woltjer--Arnold coercivity threshold, cubic Morse index, and Euler indefiniteness]\label{thm:arnold}
+\begin{theorem}[Woltjer--Arnold coercivity threshold, cubic Morse index, and $S^3$ Euler Hessian]\label{thm:arnold}
 Let $A_m \in \mathcal{E}_{+2m}^{\mathrm{coex}}(S^3)$ ($m \ge 1$) satisfy $*dA_m = +2m\,A_m$ (including \eqref{eq:exact_beltrami_ode} of \citealp{peraltasalas2023}), with force-free field $B_m = (*dA_m)^\sharp = 2m\,A_m^\sharp$.
 \begin{enumerate}[nosep,label=(\arabic*)]
 \item \emph{Woltjer--Arnold magnetic-energy / enstrophy second variation at fixed helicity:} Consider $E_B[A] = \frac12\int_{S^3}\|*dA\|^2\,\mathrm{vol}_{S^3}$ and helicity $\mathcal{H}[A] = \int_{S^3} A \wedge dA$, which satisfy $\delta(E_B - m\mathcal{H})[A_m] = 0$. Decomposing any co-exact perturbation $b^\flat = *d\xi = \sum_{\lambda=2}^\infty (b_{+\lambda}^\flat + b_{-\lambda}^\flat)$ into chiral curl eigenspaces ($\dim\mathcal{E}_{\pm\lambda} = \lambda^2 - 1$) diagonalizes the second variation identically:
@@ -528,50 +707,64 @@ Modulo $\mathcal{E}_{+2m}$, \eqref{eq:arnold_2var} is coercive (attaining Woltje
 \begin{equation}\label{eq:arnold_morse}
 \operatorname{Ind}_{\mathrm{Arnold}}(2m) = \sum_{\lambda=2}^{2m-1} (\lambda^2 - 1) = \frac{(m - 1)(2m - 1)(4m + 3)}{3}
 \end{equation}
-(taking values $0, 11, 50, 133, 276, 495$ for $m = 1, \dots, 6$; Figure~\ref{fig:p3_fig2}B).
-\item \emph{3D ideal Euler kinetic-energy indefiniteness on the isovortical orbit:} Restricting kinetic energy $E[u] = \frac12\int_{S^3}\|u\|^2\,\mathrm{vol}_{S^3}$ to the isovortical coadjoint orbit $\mathcal{O}_{\omega_m}$ of $\omega_m = 2m u_m$ \citep{arnold1966,arnoldkhesin1998} yields $\delta^2 E|_{\mathcal{O}_{\omega_m}}[\delta u] = \sum_{\lambda=2}^\infty [(1 - \frac{\lambda}{2m})\|\delta u_{+\lambda}\|_{L^2}^2 + (1 + \frac{\lambda}{2m})\|\delta u_{-\lambda}\|_{L^2}^2]$, which carries infinitely many negative directions ($\lambda > 2m$) alongside positive directions ($\lambda < 2m$ and negative chirality) and is therefore indefinite for every $m \ge 1$.
+(taking values $0, 11, 50, 133, 276, 495$ for $m = 1, \dots, 6$; Table~\ref{tab:arnold_morse} and Figure~\ref{fig:p3_fig10}).
+\item \emph{Explicit $S^3$ chiral-shell diagonalization of the 3D ideal Euler Hessian:} Restricting kinetic energy $E[u] = \frac12\int_{S^3}\|u\|^2\,\mathrm{vol}_{S^3}$ to the isovortical coadjoint orbit $\mathcal{O}_{\omega_m}$ of $\omega_m = 2m u_m$ \citep{arnold1966,rouchon1991,sadun1993,arnoldkhesin1998} yields $\delta^2 E|_{\mathcal{O}_{\omega_m}}[\delta u] = \sum_{\lambda=2}^\infty [(1 - \frac{\lambda}{2m})\|\delta u_{+\lambda}\|_{L^2}^2 + (1 + \frac{\lambda}{2m})\|\delta u_{-\lambda}\|_{L^2}^2]$, explicitly displaying infinitely many negative curl-shell directions ($\lambda > 2m$) alongside positive directions ($\lambda < 2m$ and negative chirality), confirming indefiniteness for every $m \ge 1$ (Table~\ref{tab:arnold_morse} and Figure~\ref{fig:p3_fig10}).
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-Expanding $E_B[A_m + \varepsilon\xi] - m\mathcal{H}[A_m + \varepsilon\xi]$ gives quadratic term $\int_{S^3}(\|*d\xi\|^2 - 2m\langle\xi, *d\xi\rangle)\,\mathrm{vol}_{S^3} = \sum_{\lambda=2}^\infty [(\lambda^2 - 2m\lambda)\|\xi_{+\lambda}\|_{L^2}^2 + (\lambda^2 + 2m\lambda)\|\xi_{-\lambda}\|_{L^2}^2]$; substituting $\|b_{\pm\lambda}\|_{L^2}^2 = \lambda^2\|\xi_{\pm\lambda}\|_{L^2}^2$ yields \eqref{eq:arnold_2var}. Every negative-chirality weight $1 + 2m/\lambda > 0$ is positive, while $1 - 2m/\lambda < 0$ iff $2 \le \lambda \le 2m - 1$, empty iff $m = 1$. Summing $\lambda^2 - 1$ over $2 \le \lambda \le 2m - 1$ gives $\frac{(2m-1)(2m)(4m-1)}{6} - (2m - 1) = \frac{(m-1)(2m-1)(4m+3)}{3}$, proving \eqref{eq:arnold_morse}. For part~(2), along an isovortical variation $\delta\omega = \operatorname{curl}(\eta \times \omega_m)$ with $\delta u = P_{\mathrm{coex}}(\eta \times \omega_m)$ and $u_m = (2m)^{-1}\omega_m$, integration by parts gives $\int_{S^3} u_m \cdot \delta^2 u = -(2m)^{-1}\int_{S^3}\langle\delta u^\flat, *d\,\delta u^\flat\rangle\,\mathrm{vol}_{S^3}$, yielding eigenvalues $1 - \lambda/(2m) < 0$ for all $\lambda > 2m$.
+Expanding $E_B[A_m + \varepsilon\xi] - m\mathcal{H}[A_m + \varepsilon\xi]$ gives quadratic term $\int_{S^3}(\|*d\xi\|^2 - 2m\langle\xi, *d\xi\rangle)\,\mathrm{vol}_{S^3} = \sum_{\lambda=2}^\infty [(\lambda^2 - 2m\lambda)\|\xi_{+\lambda}\|_{L^2}^2 + (\lambda^2 + 2m\lambda)\|\xi_{-\lambda}\|_{L^2}^2]$; substituting $\|b_{\pm\lambda}\|_{L^2}^2 = \lambda^2\|\xi_{\pm\lambda}\|_{L^2}^2$ yields \eqref{eq:arnold_2var}. Every negative-chirality weight $1 + 2m/\lambda > 0$ is positive, while $1 - 2m/\lambda < 0$ iff $2 \le \lambda \le 2m - 1$, empty iff $m = 1$. Summing $\lambda^2 - 1$ over $2 \le \lambda \le 2m - 1$ gives $\frac{(2m-1)(2m)(4m-1)}{6} - (2m - 1) = \frac{(m-1)(2m-1)(4m+3)}{3}$, proving \eqref{eq:arnold_morse}. For part~(2), along an isovortical variation $\delta\omega = \operatorname{curl}(\eta \times \omega_m)$ with $\delta u = P_{\mathrm{coex}}(\eta \times \omega_m)$ and $u_m = (2m)^{-1}\omega_m$, integration by parts gives $\int_{S^3} u_m \cdot \delta^2 u = -(2m)^{-1}\int_{S^3}\langle\delta u^\flat, *d\,\delta u^\flat\rangle\,\mathrm{vol}_{S^3}$, yielding eigenvalues $1 - \lambda/(2m) < 0$ for all $\lambda > 2m$, in concrete agreement with the general 3D Euler indefiniteness theorems of \citet{rouchon1991} and \citet{sadun1993}.
 \end{proof}
 
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\caption{Woltjer--Arnold Helicity Coercivity, Cubic Morse Index, and 3D Ideal Euler Curl-Shell Spectrum on $S^3$}\label{tab:arnold_morse}
+\begin{tabular}{rrrrlrr}\toprule
+Mode $m$ & Eigenvalue $\lambda_0 = 2m$ & Min.\ MHD weight ($\lambda = 2$) & Coercivity gap & MHD neg.\ shells & $\operatorname{Ind}_{\mathrm{Arnold}}(2m)$ & 3D Euler neg.\ shells \\\midrule
+$\mathbf{1}$ & $\mathbf{2}$ (Hopf) & $\mathbf{0}$ (kernel) & $\mathbf{1/3}$ & None & $\mathbf{0}$ (coercive) & $\lambda \ge 3$ (index $\infty$) \\
+$2$ & $4$ & $-1$ & None & $\lambda \in \{2, 3\}$ & $11$ & $\lambda \ge 5$ (index $\infty$) \\
+$3$ & $6$ & $-2$ & None & $2 \le \lambda \le 5$ & $50$ & $\lambda \ge 7$ (index $\infty$) \\
+$4$ & $8$ & $-3$ & None & $2 \le \lambda \le 7$ & $133$ & $\lambda \ge 9$ (index $\infty$) \\
+$5$ & $10$ & $-4$ & None & $2 \le \lambda \le 9$ & $276$ & $\lambda \ge 11$ (index $\infty$) \\
+$6$ & $12$ & $-5$ & None & $2 \le \lambda \le 11$ & $495$ & $\lambda \ge 13$ (index $\infty$) \\\bottomrule
+\end{tabular}
+\par\vspace{3pt}\raggedright\scriptsize\emph{Note.} Exact chiral-shell diagonalization \eqref{eq:arnold_2var}--\eqref{eq:arnold_morse} on $\mathcal{E}_{\pm\lambda}(S^3)$ ($\dim = \lambda^2 - 1$). \emph{Pure-mathematical scope:} Both the cubic formula $\operatorname{Ind}_{\mathrm{Arnold}}(2m) = \frac13(m-1)(2m-1)(4m+3)$ across all integers $m \ge 1$ and the infinite-dimensional 3D Euler negative cone $\bigoplus_{\lambda > 2m}\mathcal{E}_{+\lambda}$ (\citealp{rouchon1991,sadun1993}) are infinite-dimensional spectral theorems on $S^3$, beyond any finite truncation.
+\end{table}
+
 \begin{figure}[htbp]\centering
-\includegraphics[width=0.98\textwidth]{figures/fig2_hopf_spectral_zeta_and_lens.pdf}
-\caption{Panel~(A): Exact co-exact $1$-form determinant $\ln\det'\Delta_1^{\mathrm{coex}}(L(p,q))$ (Theorem~\ref{thm:lpq}) contrasting negative $O(-p^2)$ decay along $L(p,1)$ against the re-entrant positive arch of non-resonant Fibonacci lens spaces $L(F_{k+1}, F_k)$, peaking at $L(21,8) = +1.1935$ and re-crossing zero between $L(55,21)$ and $L(89,34)$. Panel~(B): Cubic growth of the Woltjer--Arnold Morse instability index $\operatorname{Ind}_{\mathrm{Arnold}}(2m) = \frac13(m-1)(2m-1)(4m+3)$ ($m = 1,\dots,6$; Theorem~\ref{thm:arnold}).}\label{fig:p3_fig2}
+\includegraphics[width=0.98\textwidth]{figures/fig10_beltrami_woltjer_arnold_morse.pdf}
+\caption{Panel~(A): Cubic growth of the Woltjer--Arnold Morse instability index $\operatorname{Ind}_{\mathrm{Arnold}}(2m) = \frac13(m-1)(2m-1)(4m+3)$ ($m = 1,\dots,6$; Theorem~\ref{thm:arnold}), vanishing uniquely at the $\lambda_0 = 2$ Hopf field ($m = 1$). Panel~(B): Opposite spectral sign profiles across $S^3$ positive-chirality curl shells $\lambda$ for $m = 1$ and $m = 3$, contrasting finite-index MHD coercivity ($1 - 2m/\lambda$) against infinite-index 3D ideal Euler indefiniteness ($1 - \lambda/(2m)$; \citealp{rouchon1991,sadun1993}).}\label{fig:p3_fig10}
 \end{figure}
 
-\section{Synthesis of Closed-Form Resolutions and Formalization}\label{sec:verification}
+\section{Synthesis of Analytical Benchmarks and Formalization}\label{sec:verification}
 
-\subsection{Resolution of Five Open Problems and Remaining Analytic Frontiers}
-Table~\ref{tab:frontiers} consolidates the closed-form solutions obtained in Theorems~\ref{thm:collar}, \ref{thm:R3}, \ref{thm:lpq}, and~\ref{thm:arnold} for the five open problems posed across these three mathematical traditions, together with the remaining non-perturbative and higher-dimensional frontiers that remain open beyond the closed-form theorems established here.
+\subsection{Synthesis of Five Analytical Benchmarks, Prior Literature, and Remaining Open Frontiers}
+Table~\ref{tab:frontiers} consolidates the five analytical benchmarks developed across Theorems~\ref{thm:collar}, \ref{thm:R3}, \ref{thm:lpq}, and~\ref{thm:arnold}, distinguishing established prior results from the concrete derivations, unified formulas, and quantitative invariants added here, alongside the non-perturbative and higher-dimensional problems that remain open.
 
 \begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
-\caption{Closed-Form Resolutions of Open Problems 1--5 and Remaining Analytic Frontiers}\label{tab:frontiers}
-\begin{tabular}{>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{6.5cm}>{\raggedright\arraybackslash}p{4.8cm}}\toprule
-Problem & Closed-Form Resolution in Present Work & Quantitative Invariants \& Open Frontier \\\midrule
-1.\ Modular collar gluing on $S^2_R$ & \textbf{Theorem~\ref{thm:collar}:} Conformal shift $\ell(\ell+1)+\frac14 = (\ell+\frac12)^2$ closes $\|T_{\mathrm{adm}}(\eta)\|_{\mathcal{S}_1} = \frac{\cosh(\eta/2)}{2\sinh^2(\eta/2)}$ and $\|T_{\mathrm{adm}}(\eta)\|_{\mathcal{S}_2}^2 = \frac{\cosh\eta}{2\sinh^2\eta}$. & $\|T_{\mathrm{adm}}(0.5)\|_{\mathcal{S}_2}^2 = 2.076351$; Laurent $\frac{1}{2\eta^2} + \frac{1}{12} - \frac{7\eta^2}{240}$. Open: non-perturbative interacting Tomita--Takesaki gluing. \\
-2.\ Finite-$Q_*$ Hagedorn cumulants & \textbf{Theorem~\ref{thm:R3}(1):} Canonical cumulants $\kappa_r = (r-1)!\,\alpha^{1-r}Q_*^r$ and closed-form microcanonical polynomials $c_1(\alpha),\dots,c_4(\alpha)$ \eqref{eq:cumulants_c4}. & At $\alpha = 257/90$: $c_2 = -\frac{2171}{16200}$, $c_3 = +\frac{2286397}{2187000}$, $c_4 = +\frac{506534881}{262440000}$ ($8.01\times 10^{-12}$ at $s = 200$). \\
-3.\ General lens-space $L(p,q)$ determinants & \textbf{Theorem~\ref{thm:lpq}:} Exact finite Plancherel--digamma--trigamma formulas \eqref{eq:lpq_closed}--\eqref{eq:lpq_antipode} across all three $\Z_p$ character regimes. & Re-entrant positive arch: $L(7,2) = +0.317702 \to L(21,8) = +1.193542 \to L(89,34) = -1.513076$. Open: higher-dim $L(p; q_1,\dots,q_n)$. \\
-4.\ Clifford-torus Beltrami stability & \textbf{Theorem~\ref{thm:arnold}:} Woltjer--Arnold magnetic-energy/enstrophy second variation coercive iff $m = 1$, Morse index $\frac{(m-1)(2m-1)(4m+3)}{3}$; Euler kinetic indefinite $\forall m \ge 1$. & Gap $\frac13$ at $m = 1$; $\operatorname{Ind} = 0, 11, 50, 133, 276, 495$. Open: nonlinear Lyapunov/dynamical stability for 3D Euler $m \ge 1$. \\
-5.\ Constructive tail \& zeta enclosures & \textbf{Theorem~\ref{thm:R3}(2):} Proves $P'(\alpha) > 0$ and $e^{-1} < \frac{\Gamma(\alpha,\alpha)}{\Gamma(\alpha)} < \frac12$ ($\alpha > 1$) with geometric remainder $R_K(\alpha)$ \eqref{eq:gamma_enclosure} and two-sided $\zeta(2m+1)$ bounds. & $P(257/90) = 0.42127559$ ($R_{35} < 2.63 \times 10^{-30}$); explicit integral comparison for $\zeta'_R(-2m)$. \\\bottomrule
+\caption{Synthesis of Five Analytical Benchmarks, Prior Literature, and Remaining Open Frontiers}\label{tab:frontiers}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{6.6cm}>{\raggedright\arraybackslash}p{4.9cm}}\toprule
+Benchmark & Prior Literature \& Present Analytical Additions & Quantitative Invariants \& Open Frontier \\\midrule
+1.\ Modular collar gluing on $S^2_R$ & \textbf{Theorem~\ref{thm:collar}:} Identifies the conformal-scalar $S^1\times S^2$ single-particle sum \citep{giombi2014} directly as modular collar norms $\|T_{\mathrm{adm}}(\eta)\|_{\mathcal{S}_1} = \frac{\cosh(\eta/2)}{2\sinh^2(\eta/2)}$ and $\|T_{\mathrm{adm}}(\eta)\|_{\mathcal{S}_2}^2 = \frac{\cosh\eta}{2\sinh^2\eta}$, derives exact Laurent signs $+\frac{1}{12}, -\frac{7}{240}$, and transfers $\mathcal{S}_2$ gluing via Theorem~\ref{thm:R1}. & $\|T_{\mathrm{adm}}(0.5)\|_{\mathcal{S}_2}^2 = 2.076351$; Laurent $\frac{1}{2\eta^2} + \frac{1}{12} - \frac{7\eta^2}{240}$ ($3.20 \times 10^{-8}$ at $\eta = 0.05$). Open: non-perturbative interacting Tomita--Takesaki gluing. \\
+2.\ Finite-$Q_*$ Hagedorn cumulants & \textbf{Theorem~\ref{thm:R3}(1):} Derives exact canonical cumulants $\kappa_r = (r-1)!\,\alpha^{1-r}Q_*^r$ and closed-form microcanonical polynomials $c_1(\alpha),\dots,c_4(\alpha)$ \eqref{eq:cumulants_c4} interpolating across the $\alpha = 3$ sign flip. & At $\alpha = 257/90$: $c_2 = -\frac{2171}{16200}$, $c_3 = +\frac{2286397}{2187000}$, $c_4 = +\frac{506534881}{262440000}$ ($8.01\times 10^{-12}$ at $s = 200$). Open: Borel resummation of $c_m(\alpha)$. \\
+3.\ General lens-space $L(p,q)$ determinants & \textbf{Theorem~\ref{thm:lpq}:} Extends odd-prime cyclotomic evaluations \citep{dowker2005} and $L(p,1)$ formulas \citep{nash1995} to a unified Plancherel--digamma--trigamma formula \eqref{eq:lpq_closed}--\eqref{eq:lpq_antipode} across all coprime $(p,q)$ (non-resonant, composite resonant, even antipodal). & Re-entrant positive arch peaking at composite $L(21,8) = +1.193542$ ($L(7,2) = +0.317702 \to L(89,34) = -1.513076$). Open: higher-dim $L(p; q_1,\dots,q_n)$. \\
+4.\ Clifford-torus Beltrami stability & \textbf{Theorem~\ref{thm:arnold}:} Explicitly diagonalizes Woltjer--Arnold MHD and 3D Euler Hessians on $S^3$ for \eqref{eq:exact_beltrami_ode} \citep{peraltasalas2023}: MHD coercive iff $m = 1$ with cubic Morse index $\frac{(m-1)(2m-1)(4m+3)}{3}$; confirms general 3D Euler indefiniteness \citep{rouchon1991,sadun1993} shell by shell. & Gap $\frac13$ at $m = 1$; $\operatorname{Ind} = 0, 11, 50, 133, 276, 495$. Open: nonlinear Lyapunov/dynamical stability for 3D Euler $m \ge 1$. \\
+5.\ Constructive tail \& zeta enclosures & \textbf{Theorem~\ref{thm:R3}(2):} Pairs known monotonicity and $(e^{-1}, \frac12)$ bounds of $P(\alpha)$ \citep{chenrubin1986,chojnacki2008,pinelis2021} with an elementary Laplace-branch Chebyshev proof, explicit geometric tail $R_K(\alpha)$ \eqref{eq:gamma_enclosure}, and two-sided $\zeta(2m+1)$ bounds. & $P(257/90) = 0.42127559$ ($R_{35} < 2.63 \times 10^{-30}$); explicit integral comparison for $\zeta'_R(-2m)$. Open: sharp non-asymptotic $\alpha \to 1^+$ constants. \\\bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Self-Contained Choice-Free and Real-Analytic Formalization}
-To certify every algebraic, inductive, binary64 rounding, operator-ring, Diophantine, moment, and differential-ring reduction without unverified symbolic manipulation, thirty-nine closed-form cores underlying Sections~\ref{sec:nullcone}--\ref{sec:spectral} have been formalized end to end in Lean~4 with zero external library dependencies (Table~\ref{tab:planes}): twelve structural theorems covering the constructive rational field $\Q$, Bernoulli $B_2$ cancellation, Euler--Montmort derangement bounds, associative ring resolvents, $r \ge 4$ iff cycle dilution, $M$-step Kronecker trajectories, Pell contraction, Hagedorn telescoping, Seeley--DeWitt ensemble shifts, closed-form Gamma--Beta bridges, the polynomial differential ring $(\Z[y], \partial_y)$ for $(F_m, G_m)$, $L(p,1)$ $\Z_p$-character partitions, and K\"unneth versus Cartesian ring laws; twenty closed-form resolution theorems covering four-loop QED $\beta$-function leading positivity, two-scale Euler--Lewin duplication cancellation, full inductive $Z_*$ telescoping and $E_1(Z_*) > 0$, universal Pell-over-Fibonacci dominance ($F_{k+1} \le q_k$, concrete $F_{38}, F_{68}, q_{36}$), forward-error denominator identities, York's photon-sphere spinodal trichotomy and free-action factorization $(1-w^2)(1-w)(3w-1)$, exact conformal $S^2$ square completion $4\ell(\ell+1)+1 = (2\ell+1)^2$ and Laurent signs $(+\frac{1}{12}, -\frac{7}{240})$, general and homogeneous cumulants $c_2, c_3, c_4$ instantiated at $(257, 90)$, all five Table~\ref{tab:G6} exact rational square bands, and the cubic Woltjer--Arnold Morse index $\frac13(m-1)(2m-1)(4m+3)$ across all $m \ge 1$; plus seven pure-integer floating-point theorems certifying Machin's $30$-digit rational enclosure of $\pi/2$, sharp forward-error and condition-number constants ($\frac{\pi+1}{\pi-1} \approx 1.9339$), exact IEEE-754 binary64 round-to-nearest-even significand arithmetic and Knuth's error-free two-sum invariant, the $1.104435\text{ ULP}$ witness at $s = 1.00151$ (and exact $+0.25\text{ ULP}$ shift if the residual limb is dropped), and elementary exponent-law overflow/subnormal bounds at $s = 10^{308}$.
+To certify every algebraic, inductive, binary64 rounding, operator-ring, Diophantine, moment, and differential-ring reduction without unverified symbolic manipulation, forty-two closed-form cores underlying Sections~\ref{sec:nullcone}--\ref{sec:spectral} have been formalized end to end in Lean~4 with zero external library dependencies (Table~\ref{tab:planes}): twelve structural theorems covering the constructive rational field $\Q$, Bernoulli $B_2$ cancellation, Euler--Montmort derangement bounds, associative ring resolvents, $r \ge 4$ iff cycle dilution, $M$-step Kronecker trajectories, Pell contraction, Hagedorn telescoping, Seeley--DeWitt ensemble shifts, closed-form Gamma--Beta bridges, the polynomial differential ring $(\Z[y], \partial_y)$ for $(F_m, G_m)$, $L(p,1)$ $\Z_p$-character partitions, and K\"unneth versus Cartesian ring laws; twenty-two closed-form resolution theorems covering both leading and complete four-loop-truncated on-shell QED $\beta$-function positivity (together with a zero-axiom integer enclosure of $\beta_3^{\mathrm{OS}} \in (-1.1424, -1.1422) \subset (-\frac65, -1)$), two-scale Euler--Lewin duplication cancellation, full inductive $Z_*$ telescoping and $E_1(Z_*) > 0$, universal Pell-over-Fibonacci dominance ($F_{k+1} \le q_k$, concrete $F_{38}, F_{68}, q_{36}$), forward-error denominator identities, York's photon-sphere spinodal trichotomy and free-action factorization $(1-w^2)(1-w)(3w-1)$, exact conformal $S^2$ square completion $4\ell(\ell+1)+1 = (2\ell+1)^2$ and Laurent signs $(+\frac{1}{12}, -\frac{7}{240})$, general and homogeneous cumulants $c_2, c_3, c_4$ instantiated at $(257, 90)$, all five Table~\ref{tab:G6} exact rational square bands, and the cubic Woltjer--Arnold Morse index $\frac13(m-1)(2m-1)(4m+3)$ across all $m \ge 1$; plus eight pure-integer floating-point theorems certifying Machin's $30$-digit rational enclosure of $\pi/2$, first-order linear forward-error and condition-number constants ($\frac{\pi+1}{\pi-1} \approx 1.9339$), exact IEEE-754 binary64 round-to-nearest-even significand arithmetic and Knuth's error-free two-sum invariant, the $1.104435\text{ ULP}$ witness at $s = 1.00151$ (and exact $+0.25\text{ ULP}$ shift if the residual limb is dropped), the exact binary64 grid-resolved tight ceilings ($< 1.1508\text{ ULP}$ for real inputs and $< 0.9008\text{ ULP} < 1\text{ ULP}$ for exact machine inputs), and elementary exponent-law overflow/subnormal bounds at $s = 10^{308}$.
 
-Inspection of the Lean~4 kernel axiom footprint across all thirty-nine dependency-free theorems confirms that twelve depend on zero axioms, three depend solely on propositional extensionality (\texttt{propext}), and twenty-four depend solely on \texttt{propext} and quotient soundness (\texttt{Quot.sound}), with zero use of classical choice (\texttt{Classical.choice}). Complementing this choice-free core, an isolated real-analytic formalization over $\R$ in Mathlib4 independently certifies ten infinite-series, differential-calculus, and finite-sum results across all five sections---covering two-scale duplication over $\R$, the overflow-safe forward bound, conformal $S^2$ collar norms via $\cosh$/$\sinh$, Kronecker telescoping convergence, constructive incomplete-Gamma enclosures, York's spinodal derivative and Euclidean action, four-loop QED $\beta$-function positivity, non-resonant $L(p,q)$ Plancherel positivity, and Woltjer--Arnold helicity coercivity---using standard classical real-analysis axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). All transcendental constants, directed-rounding outward enclosures \citep{moore1966}, $106$- and $212$-bit multi-precision cliffs \citep{dekker1971,hida2001}, Simpson quadratures for $\ln I_{257/90}(200)$, general $L(p,q)$ Plancherel sums, and $99$-point $S^3$ coframe differential residuals ($< 10^{-11}$) are independently cross-checked to full machine precision.
+Inspection of the Lean~4 kernel axiom footprint across all forty-two dependency-free theorems confirms that fourteen depend on zero axioms, three depend solely on propositional extensionality (\texttt{propext}), and twenty-five depend solely on \texttt{propext} and quotient soundness (\texttt{Quot.sound}), with zero use of classical choice (\texttt{Classical.choice}). Complementing this choice-free core, an isolated real-analytic formalization over $\R$ in Mathlib4 independently certifies ten infinite-series, differential-calculus, and finite-sum theorems across Sections~\ref{sec:nullcone}--\ref{sec:spectral}---covering two-scale duplication and $\theta^*$ over $\R$, the explicit overflow-safe forward-error factor, conformal $S^2$ collar norms via $\cosh$/$\sinh$, silver-ratio Pell Binet contraction, integer-multiplicity Hagedorn critical-trace surjectivity via \texttt{HasSum}, universal cumulants $c_2, c_3, c_4$ at $257/90$, York's spinodal derivative and Euclidean action, the Gamma/Beta relative-dispersion bridge and strict Jensen log-gap, the exact transcendental four-loop QED coefficient $\beta_3^{\mathrm{OS}} \in (-\frac65, -1)$ with complete four-loop positivity on $0 < \alpha \le 1/10$ and Wyler $R^{-19/4}$ scaling, and Woltjer--Arnold helicity coercivity with cubic \texttt{Finset.Icc} Morse index and $S^3$ Euler Hessian indefiniteness---using standard classical real-analysis axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). All transcendental constants, directed-rounding outward enclosures \citep{moore1966}, $106$- and $212$-bit multi-precision cliffs \citep{dekker1971,hida2001}, Simpson quadratures for $\ln I_{257/90}(200)$, general $L(p,q)$ Plancherel sums, and $99$-point $S^3$ coframe differential residuals ($< 10^{-11}$) are independently cross-checked to full machine precision.
 
 \begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
-\caption{Summary of Thirty-Nine Choice-Free and Ten Real-Analytic Formalized Structures}\label{tab:planes}
+\caption{Summary of Forty-Two Choice-Free and Ten Real-Analytic Formalized Structures}\label{tab:planes}
 \begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{5.1cm}>{\raggedright\arraybackslash}p{3.1cm}}\toprule
 Section / Domain & Formalized Algebraic or Analytic Structure & Universal Closed-Form Theorems Certified & Foundational Axioms \& Analytic Method \\\midrule
-\S\ref{sec:nullcone}\ Null-cone amplitudes & Constructive $\Q$, Bernoulli $B_2$, Machin $30$-digit $\pi/2$, binary64 RNE, Knuth two-sum & Two-scale duplication over $\R$, forward bound $\frac{2\pi+1}{\pi-1}2^{-p}$, $1.104435\text{ ULP}$ witness, $s = 10^{308}$ safety, $!n > 0$ & Choice-free Lean~4 ($0$ Choice) + Mathlib4 $\R$; outward intervals \\
-\S\ref{sec:exhaustion}\ Collars \& exhaustion & Non-commutative ring resolvents, $S^2$ square completion, $\cosh/\sinh$ series, Pell/Fibonacci & Schatten equivalence, $r \ge 4$ dilution, $(+\frac{1}{12}, -\frac{7}{240})$, $\frac{\cosh\eta}{2\sinh^2\eta}$ series, $F_{k+1} \le q_k$, $F_{38}/F_{68}/q_{36}$ & Choice-free Lean~4 + Mathlib4 $\R$; CF lift \\
-\S\ref{sec:hagedorn}\ Hagedorn \& York cavities & Inductive $Z_*$ telescoping, homogeneous cumulants, York calculus, Table~\ref{tab:G6} bands & Full telescoping, $c_2(\frac{257}{90}) = -\frac{2171}{16200}$, $\partial\beta/\partial r_s$ \& $(3w-1)$ action, all $5$ Table~\ref{tab:G6} rows, $(e^{-1}, \frac12)$ & Choice-free Lean~4 + Mathlib4 $\R$; quadrature \& MC \\
-\S\ref{sec:spectral}\ Hopf, $L(p,q)$, \& Beltrami & $(\Z[y], \partial_y)$, four-loop QED $\beta > 0$, $\Z_p$ partitions, cubic Arnold Morse index & Closed-form $(F_m, G_m)$, $\beta_{\mathrm{QED}} > 0$, non-resonant $L(p,q)$ sum, coercivity iff $m = 1$, Morse index & Choice-free Lean~4 + Mathlib4 $\R$; Plancherel \& coframe checks \\\bottomrule
+\S\ref{sec:nullcone}\ Null-cone amplitudes & Constructive $\Q$, Bernoulli $B_2$, Machin $30$-digit $\pi/2$, binary64 RNE, Knuth two-sum & Two-scale duplication over $\R$, linear ceiling $\frac{2\pi+1}{\pi-1}2^{-p}$, binary64 ceilings $1.1508/0.9008\text{ ULP}$, $1.104435$ witness, $10^{308}$ safety & Choice-free Lean~4 ($0$ Choice) + Mathlib4 $\R$; outward intervals \\
+\S\ref{sec:exhaustion}\ Collars \& exhaustion & Non-commutative ring resolvents, $S^2$ square completion, $\cosh/\sinh$ series, Pell/Fibonacci & Schatten equivalence, $r \ge 4$ dilution, $(+\frac{1}{12}, -\frac{7}{240})$, $\frac{\cosh\eta}{2\sinh^2\eta}$ \texttt{HasSum}, Pell Binet contraction, $F_{k+1} \le q_k$ & Choice-free Lean~4 + Mathlib4 $\R$; CF lift \\
+\S\ref{sec:hagedorn}\ Hagedorn \& York cavities & Inductive $Z_*$ \texttt{HasSum} telescoping, homogeneous cumulants, York \texttt{HasDerivAt}, Gamma/Beta & Full $Z_*$ surjectivity, $c_2(\frac{257}{90}) = -\frac{2171}{16200}$, $\partial\beta/\partial r_s$ \& $(3w-1)$ action, all $5$ Table~\ref{tab:G6} rows, Jensen log-gap & Choice-free Lean~4 + Mathlib4 $\R$; quadrature \& MC \\
+\S\ref{sec:spectral}\ Hopf, $L(p,q)$, \& Beltrami & $(\Z[y], \partial_y)$, exact 4-loop $\beta_3^{\mathrm{OS}}$ \& $\beta_{\mathrm{QED}}^{(4)} > 0$, $\Z_p$ partitions, \texttt{Finset.Icc} Morse index & Closed-form $(F_m, G_m)$, $\beta_3^{\mathrm{OS}} \in (-\frac65, -1)$ \& $\beta_{\mathrm{QED}}^{(4)} > 0$, Wyler $R^{-19/4}$, coercivity iff $m = 1$, Euler Hessian & Choice-free Lean~4 + Mathlib4 $\R$; Plancherel \& coframe checks \\\bottomrule
 \end{tabular}
 \end{table}
 

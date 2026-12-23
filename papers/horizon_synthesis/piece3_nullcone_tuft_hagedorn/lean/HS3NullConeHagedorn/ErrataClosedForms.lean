@@ -668,4 +668,156 @@ public theorem op4_arnold_first_values :
     arnoldInstabilitySum 6 = 495 := by
   decide
 
+/-- Theorem 40 (HS-III Theorem 5.2, full four-loop truncation):
+    For any rational `0 <= alpha <= 1/10`, `pi > 3` (so `x = a/d = alpha/pi < 1/30` where
+    `a = aNum * pDen`, `d = aDen * pNum`), and any rational bound `b3Num / b3Den <= 6/5` on
+    `|-beta_3^{OS}|`, the complete four-loop truncated on-shell QED beta-function satisfies
+    `(121/144) x^2 + (b3Num/b3Den) x^3 < 2/3 + (1/2) x` (cleared to exact `Nat`). -/
+public theorem note1_beta_qed_four_loop_positive (aNum aDen pNum pDen b3Num b3Den : Nat)
+    (haPos : 0 < aDen) (haLe : 10 * aNum ≤ aDen) (hpGt3 : 3 * pDen < pNum)
+    (hpPos : 0 < pDen) (hbPos : 0 < b3Den) (hbLe : 5 * b3Num ≤ 6 * b3Den) :
+    let a := aNum * pDen
+    let d := aDen * pNum
+    3 * 121 * a * a * d * b3Den + 3 * 144 * b3Num * a * a * a
+      < 2 * 144 * d * d * d * b3Den + 3 * 72 * a * d * d * b3Den := by
+  intro a d
+  have hdPos : 0 < d := Nat.mul_pos haPos (Nat.lt_trans (Nat.mul_pos (by decide : 0 < 3) hpPos) hpGt3)
+  have h30a : 30 * a < d := by
+    have h1 : 10 * aNum * (3 * pDen) ≤ aDen * (3 * pDen) :=
+      Nat.mul_le_mul_right (3 * pDen) haLe
+    have h2 : aDen * (3 * pDen) < aDen * pNum := c_mul_lt_left haPos hpGt3
+    have hEq : 30 * (aNum * pDen) = 10 * aNum * (3 * pDen) := by
+      calc
+        30 * (aNum * pDen) = (10 * 3) * (aNum * pDen) := rfl
+        _ = 10 * (3 * (aNum * pDen)) := by rw [Nat.mul_assoc]
+        _ = 10 * ((aNum * pDen) * 3) := by rw [Nat.mul_comm 3 (aNum * pDen)]
+        _ = 10 * (aNum * (pDen * 3)) := by rw [Nat.mul_assoc aNum pDen 3]
+        _ = 10 * (aNum * (3 * pDen)) := by rw [Nat.mul_comm pDen 3]
+        _ = (10 * aNum) * (3 * pDen) := by rw [← Nat.mul_assoc]
+    rw [hEq]
+    exact Nat.lt_of_le_of_lt h1 h2
+  have ha_le_d : a ≤ d := by omega
+  have ha2_le : 900 * (a * a) ≤ d * d := by
+    have hle : 30 * a ≤ d := Nat.le_of_lt h30a
+    have hmul := Nat.mul_le_mul hle hle
+    have hEq : 900 * (a * a) = (30 * a) * (30 * a) := by
+      calc
+        900 * (a * a) = (30 * 30) * (a * a) := rfl
+        _ = 30 * (30 * (a * a)) := by rw [Nat.mul_assoc]
+        _ = 30 * ((a * a) * 30) := by rw [Nat.mul_comm 30 (a * a)]
+        _ = 30 * (a * (a * 30)) := by rw [Nat.mul_assoc a a 30]
+        _ = 30 * (a * (30 * a)) := by rw [Nat.mul_comm a 30]
+        _ = (30 * a) * (30 * a) := by rw [← Nat.mul_assoc]
+    rw [hEq]
+    exact hmul
+  have ha3_le : 27000 * (a * a * a) ≤ d * d * d := by
+    have hle : 30 * a ≤ d := Nat.le_of_lt h30a
+    have hmul := Nat.mul_le_mul ha2_le hle
+    have hEq : 27000 * (a * a * a) = 900 * (a * a) * (30 * a) := by
+      calc
+        27000 * (a * a * a) = (900 * 30) * ((a * a) * a) := rfl
+        _ = 900 * (30 * ((a * a) * a)) := by rw [Nat.mul_assoc]
+        _ = 900 * (((a * a) * a) * 30) := by rw [Nat.mul_comm 30 ((a * a) * a)]
+        _ = 900 * ((a * a) * (a * 30)) := by rw [Nat.mul_assoc (a * a) a 30]
+        _ = 900 * ((a * a) * (30 * a)) := by rw [Nat.mul_comm a 30]
+        _ = 900 * (a * a) * (30 * a) := by rw [← Nat.mul_assoc]
+    rw [hEq]
+    exact hmul
+  have hT1 : 3 * 121 * a * a * d * b3Den ≤ d * d * d * b3Den := by
+    have hA : 363 * (a * a) ≤ 900 * (a * a) := Nat.mul_le_mul_right (a * a) (by decide : 363 ≤ 900)
+    have hB : 363 * (a * a) ≤ d * d := Nat.le_trans hA ha2_le
+    have hC := Nat.mul_le_mul_right b3Den (Nat.mul_le_mul_right d hB)
+    have hEq : 3 * 121 * a * a * d * b3Den = 363 * (a * a) * d * b3Den := by
+      calc
+        3 * 121 * a * a * d * b3Den = (363 * a) * a * d * b3Den := rfl
+        _ = 363 * (a * a) * d * b3Den := by rw [Nat.mul_assoc 363 a a]
+    rw [hEq]
+    exact hC
+  have hT2 : 3 * 144 * b3Num * a * a * a ≤ d * d * d * b3Den := by
+    have h5L : 5 * (432 * b3Num * (a * a * a)) ≤ 5 * (d * d * d * b3Den) := by
+      have h1 : 5 * b3Num * (a * a * a) ≤ 6 * b3Den * (a * a * a) :=
+        Nat.mul_le_mul_right (a * a * a) hbLe
+      have h2 := Nat.mul_le_mul_left 432 h1
+      have h3 : 432 * (6 * b3Den * (a * a * a)) ≤ 5 * (27000 * (a * a * a)) * b3Den := by
+        have hcoeff : 2592 ≤ 135000 := by decide
+        have hbase := Nat.mul_le_mul_right (a * a * a * b3Den) hcoeff
+        have hEq1 : 432 * (6 * b3Den * (a * a * a)) = 2592 * (a * a * a * b3Den) := by
+          calc
+            432 * (6 * b3Den * (a * a * a)) = 432 * (6 * (b3Den * (a * a * a))) := by
+                  rw [Nat.mul_assoc 6 b3Den (a * a * a)]
+            _ = (432 * 6) * (b3Den * (a * a * a)) := by rw [← Nat.mul_assoc]
+            _ = 2592 * (a * a * a * b3Den) := by rw [Nat.mul_comm b3Den (a * a * a)]
+        have hEq2 : 5 * (27000 * (a * a * a)) * b3Den = 135000 * (a * a * a * b3Den) := by
+          calc
+            5 * (27000 * (a * a * a)) * b3Den = (5 * 27000) * (a * a * a) * b3Den := by
+                  rw [← Nat.mul_assoc 5 27000 (a * a * a)]
+            _ = 135000 * (a * a * a * b3Den) := by rw [Nat.mul_assoc 135000 (a * a * a) b3Den]
+        rw [hEq1, hEq2]
+        exact hbase
+      have h4 : 5 * (27000 * (a * a * a)) * b3Den ≤ 5 * (d * d * d * b3Den) := by
+        have hstep := Nat.mul_le_mul_right b3Den ha3_le
+        have hstep2 := Nat.mul_le_mul_left 5 hstep
+        calc
+          5 * (27000 * (a * a * a)) * b3Den = 5 * (27000 * (a * a * a) * b3Den) := by
+                rw [Nat.mul_assoc]
+          _ ≤ 5 * (d * d * d * b3Den) := hstep2
+      have hEqL : 5 * (432 * b3Num * (a * a * a)) = 432 * (5 * b3Num * (a * a * a)) := by
+        calc
+          5 * (432 * b3Num * (a * a * a)) = (5 * 432) * b3Num * (a * a * a) := by
+                rw [← Nat.mul_assoc 5 (432 * b3Num) _, ← Nat.mul_assoc 5 432 b3Num]
+          _ = (432 * 5) * b3Num * (a * a * a) := by rw [Nat.mul_comm 5 432]
+          _ = 432 * (5 * b3Num * (a * a * a)) := by
+                rw [Nat.mul_assoc 432 5 b3Num, Nat.mul_assoc 432 (5 * b3Num) (a * a * a)]
+      rw [hEqL]
+      exact Nat.le_trans h2 (Nat.le_trans h3 h4)
+    have hEqA : 3 * 144 * b3Num * a * a * a = 432 * b3Num * (a * a * a) := by
+      calc
+        3 * 144 * b3Num * a * a * a = (432 * b3Num) * a * a * a := rfl
+        _ = (432 * b3Num) * (a * a) * a := by rw [Nat.mul_assoc (432 * b3Num) a a]
+        _ = 432 * b3Num * (a * a * a) := by rw [Nat.mul_assoc (432 * b3Num) (a * a) a]
+    rw [hEqA]
+    exact Nat.le_of_mul_le_mul_left h5L (by decide : 0 < 5)
+  have hd3bPos : 0 < d * d * d * b3Den :=
+    Nat.mul_pos (Nat.mul_pos (Nat.mul_pos hdPos hdPos) hdPos) hbPos
+  have hsum : 3 * 121 * a * a * d * b3Den + 3 * 144 * b3Num * a * a * a
+      ≤ 2 * (d * d * d * b3Den) := by
+    have := Nat.add_le_add hT1 hT2
+    omega
+  have hstrict : 2 * (d * d * d * b3Den) < 2 * 144 * d * d * d * b3Den := by
+    have hEqR : 2 * 144 * d * d * d * b3Den = 288 * (d * d * d * b3Den) := by
+      calc
+        2 * 144 * d * d * d * b3Den = 288 * d * d * d * b3Den := rfl
+        _ = 288 * (d * d) * d * b3Den := by rw [Nat.mul_assoc 288 d d]
+        _ = 288 * (d * d * d) * b3Den := by rw [Nat.mul_assoc 288 (d * d) d]
+        _ = 288 * (d * d * d * b3Den) := by rw [Nat.mul_assoc 288 (d * d * d) b3Den]
+    rw [hEqR]
+    exact c_mul_lt_right (by decide : 2 < 288) hd3bPos
+  have hfinal := Nat.lt_of_le_of_lt hsum hstrict
+  exact Nat.lt_of_lt_of_le hfinal (Nat.le_add_right _ _)
+
+/-- Theorem 41 (HS-III Theorem 5.2, exact Kataev-Larin / Broadhurst-Kataev-Tarasov coefficient):
+    Given `10^6`-scaled integer brackets `3141592 < pi6 < 3141593`, `693147 < ln2_6 < 693148`,
+    and `1202056 < z3_6 < 1202057`, the exact four-loop on-shell QED coefficient
+    `beta_3^{OS} = 5561/5184 - (23/54) pi^2 + (4/9) pi^2 ln 2 - (7/8) zeta(3)`
+    lies strictly inside `(-6/5, -11/10)` (and `(-1.1424, -1.1422)`), certified in pure
+    zero-axiom integer arithmetic (`D = 5184 * 10^18`). -/
+public theorem note1_beta3_os_rational_enclosure :
+    let piLo : Int := 3141592
+    let piHi : Int := 3141593
+    let ln2Lo : Int := 693147
+    let ln2Hi : Int := 693148
+    let z3Lo : Int := 1202056
+    let z3Hi : Int := 1202057
+    let scale : Int := 1000000000000000000
+    let den : Int := 5184 * scale
+    let b3Lo : Int := 5561 * scale
+      + 96 * (piHi * piHi) * (24 * ln2Lo - 23000000)
+      - 4536 * z3Hi * 1000000000000
+    let b3Hi : Int := 5561 * scale
+      + 96 * (piLo * piLo) * (24 * ln2Hi - 23000000)
+      - 4536 * z3Lo * 1000000000000
+    (-6 * den < 5 * b3Lo) ∧ (10 * b3Hi < -11 * den) ∧
+    (-11424 * den < 10000 * b3Lo) ∧ (10000 * b3Hi < -11422 * den) := by
+  decide
+
 end HS3NullConeHagedorn

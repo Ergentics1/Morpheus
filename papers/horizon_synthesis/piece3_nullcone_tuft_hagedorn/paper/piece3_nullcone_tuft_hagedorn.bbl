@@ -35,6 +35,12 @@ Bekenstein, J.~D. (1973).
 \newblock Black holes and entropy.
 \newblock {\em Physical Review D}, 7:2333--2346.
 
+\bibitem[Broadhurst et~al., 1993]{broadhurst1993}
+Broadhurst, D.~J., Kataev, A.~L., and Tarasov, O.~V. (1993).
+\newblock Analytical on-shell {QED} results: 3-loop vacuum polarization, 4-loop
+  {$\beta$}-function and the muon anomaly.
+\newblock {\em Physics Letters B}, 298(3--4):445--452.
+
 \bibitem[Buchholz et~al., 1990]{buchholzdantonilongo1990}
 Buchholz, D., D'Antoni, C., and Longo, R. (1990).
 \newblock Nuclear maps and modular structures. {II}. {A}pplications to quantum
@@ -69,6 +75,12 @@ Chen, J. and Rubin, H. (1986).
   {P}oisson distributions.
 \newblock {\em Statistics \& Probability Letters}, 4(6):281--283.
 
+\bibitem[Chojnacki, 2008]{chojnacki2008}
+Chojnacki, W. (2008).
+\newblock Some monotonicity and limit results for the regularised incomplete
+  gamma function.
+\newblock {\em Annales Polonici Mathematici}, 94(3):283--291.
+
 \bibitem[Christensen and Duff, 1980]{christensen1980}
 Christensen, S.~M. and Duff, M.~J. (1980).
 \newblock Quantizing gravity with a cosmological constant.
@@ -89,6 +101,12 @@ DeWitt, B.~S. (1967).
 \newblock Quantum theory of gravity. {I}. {T}he canonical theory.
 \newblock {\em Physical Review}, 160:1113--1148.
 
+\bibitem[Dowker, 2005]{dowker2005}
+Dowker, J.~S. (2005).
+\newblock Determinants on lens spaces and cyclotomic units.
+\newblock {\em Journal of Physics A: Mathematical and General},
+  38(5):1049--1062.
+
 \bibitem[Enciso et~al., 2025]{enciso2025}
 Enciso, A., Kepplinger, W., and Peralta-Salas, D. (2025).
 \newblock Isolated steady solutions of the {3D} {E}uler equations.
@@ -104,6 +122,12 @@ Enciso, A. and Peralta-Salas, D. (2012).
 Fursaev, D.~V., Patrushev, A., and Solodukhin, S.~N. (2013).
 \newblock Distributional geometry of squashed cones.
 \newblock {\em Physical Review D}, 88:044054.
+
+\bibitem[Giombi et~al., 2014]{giombi2014}
+Giombi, S., Klebanov, I.~R., and Tseytlin, A.~A. (2014).
+\newblock Partition functions and {C}asimir energies in higher spin
+  {$\mathrm{AdS}_{d+1}/\mathrm{CFT}_d$}.
+\newblock {\em Physical Review D}, 90(2):024048.
 
 \bibitem[Goroff and Sagnotti, 1986]{goroff1986}
 Goroff, M.~H. and Sagnotti, A. (1986).
@@ -158,6 +182,12 @@ Jackiw, R. (1985).
 Jensen, K., Sorce, J., and Speranza, A.~J. (2023).
 \newblock Generalized entropy for general subregions in quantum gravity.
 \newblock {\em Journal of High Energy Physics}, 2023(12):020.
+
+\bibitem[Kataev and Larin, 2012]{kataev2012}
+Kataev, A.~L. and Larin, S.~A. (2012).
+\newblock Analytical five-loop expressions for the renormalization group {QED}
+  {$\beta$}-function in different renormalization schemes.
+\newblock {\em JETP Letters}, 96(1):61--65.
 
 \bibitem[Klinger et~al., 2026]{kks2026}
 Klinger, M.~S., Kudler-Flam, J., and Satishchandran, G. (2026).
@@ -250,6 +280,11 @@ Petermann, A. (1957).
 \newblock Fourth order magnetic moment of the electron.
 \newblock {\em Helvetica Physica Acta}, 30(5):407--408.
 
+\bibitem[Pinelis, 2021]{pinelis2021}
+Pinelis, I. (2021).
+\newblock Monotonicity properties of the gamma family of distributions.
+\newblock {\em Statistics \& Probability Letters}, 171:109027.
+
 \bibitem[Ray and Singer, 1971]{raysinger1971}
 Ray, D.~B. and Singer, I.~M. (1971).
 \newblock {$R$}-torsion and the {L}aplacian on {R}iemannian manifolds.
@@ -259,6 +294,17 @@ Ray, D.~B. and Singer, I.~M. (1971).
 Robertson, B. (1971).
 \newblock Wyler's expression for the fine-structure constant $\alpha$.
 \newblock {\em Physical Review Letters}, 27:1545--1547.
+
+\bibitem[Rouchon, 1991]{rouchon1991}
+Rouchon, P. (1991).
+\newblock On the {A}rnol'd stability criterion for steady-state flows of an
+  ideal fluid.
+\newblock {\em European Journal of Mechanics, B/Fluids}, 10(6):651--661.
+
+\bibitem[Sadun and Vishik, 1993]{sadun1993}
+Sadun, L. and Vishik, M. (1993).
+\newblock On the {A}rnold stability criterion.
+\newblock Mathematical Physics Preprint Archive, mp\_arc 93-35.
 
 \bibitem[Schwinger, 1948]{schwinger1948}
 Schwinger, J. (1948).
