@@ -323,7 +323,11 @@ def load_registry(path: pathlib.Path = DEFAULT_REGISTRY) -> Dict[str, Any]:
     return obj
 
 
-def build_zenodo_metadata(entry: Dict[str, Any], repo_meta: Dict[str, Any]) -> Dict[str, Any]:
+def build_zenodo_metadata(
+    entry: Dict[str, Any],
+    repo_meta: Dict[str, Any],
+    all_papers: Optional[Sequence[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
     """Construct and validate a Zenodo Deposit API metadata payload for one paper."""
     slug = str(entry["slug"])
     title = str(entry["title"]).strip()
@@ -386,38 +390,66 @@ def build_zenodo_metadata(entry: Dict[str, Any], repo_meta: Dict[str, Any]) -> D
             "scheme": "url",
         },
     ]
+    seen_rel = {(r["relation"], r["identifier"]) for r in related}
+
+    def _add_rel(identifier: str, relation: str, resource_type: str, scheme: str) -> None:
+        key = (relation, identifier)
+        if identifier and key not in seen_rel:
+            seen_rel.add(key)
+            related.append(
+                {
+                    "identifier": identifier,
+                    "relation": relation,
+                    "resource_type": resource_type,
+                    "scheme": scheme,
+                }
+            )
+
     hex_url = entry.get("hexagon_url")
     if hex_url:
-        related.append(
-            {
-                "identifier": str(hex_url),
-                "relation": "isIdenticalTo",
-                "resource_type": "publication-preprint",
-                "scheme": "url",
-            }
-        )
+        _add_rel(str(hex_url), "isIdenticalTo", "publication-preprint", "url")
     if palomar_url:
-        related.append(
-            {
-                "identifier": str(palomar_url),
-                "relation": "isSupplementedBy",
-                "resource_type": "software",
-                "scheme": "url",
-            }
-        )
+        _add_rel(str(palomar_url), "isSupplementedBy", "software", "url")
+    for tc_url in entry.get("tauceti_urls", []):
+        if str(tc_url).strip():
+            _add_rel(str(tc_url).strip(), "isSupplementedBy", "software", "url")
+    if entry.get("tauceti_url"):
+        _add_rel(str(entry["tauceti_url"]).strip(), "isSupplementedBy", "software", "url")
+    if all_papers:
+        by_slug_all = {str(p.get("slug", "")): p for p in all_papers}
+        for cslug in entry.get("cross_link_slugs", []):
+            comp = by_slug_all.get(str(cslug))
+            if not comp:
+                continue
+            comp_doi = str(comp.get("zenodo_version_doi") or "").strip()
+            comp_hex = str(comp.get("hexagon_url") or "").strip()
+            if comp_doi and DOI_RX.match(comp_doi):
+                _add_rel(comp_doi, "references", "publication-preprint", "doi")
+            elif comp_hex:
+                _add_rel(comp_hex, "references", "publication-preprint", "url")
 
     palomar_note = (
         f" Palomar Registry Mathlib4 formalization: {palomar_id} ({palomar_url})."
         if palomar_id and palomar_url
         else ""
     )
-    notes = (
-        f"Part of the open-source Morpheus research program ({entry['paper_id']}, {gh_url}). "
-        f"MSC 2020: {msc}. "
-        f"Code, formal proofs, calibration data, and SHA-256 provenance archive: "
-        f"https://doi.org/{repo_doi} (Code Model: MIT; Paper & Data Model: CC BY 4.0)."
-        f"{palomar_note}"
-    )
+    if author == "Ashton Wilson":
+        notes = (
+            f"Part of the Morpheus research program ({entry['paper_id']}, {gh_url}). "
+            f"Copyright (c) 2026 Ergentics, LLC. All rights reserved. "
+            f"MSC 2020: {msc}. "
+            f"Code, formal proofs, calibration data, and SHA-256 provenance archive: "
+            f"https://doi.org/{repo_doi}."
+            f"{palomar_note}"
+        )
+    else:
+        notes = (
+            f"Part of the open-source Morpheus research program ({entry['paper_id']}, {gh_url}). "
+            f"MSC 2020: {msc}. "
+            f"Code, formal proofs, calibration data, and SHA-256 provenance archive: "
+            f"https://doi.org/{repo_doi} (Code Model: MIT; Paper & Data Model: CC BY 4.0)."
+            f"{palomar_note}"
+        )
 
     payload = {
         "metadata": {
@@ -587,11 +619,12 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
     # Z2 + Z3 + Z4 + Z6: Validate payloads, 3-file staging, and deterministic payload digest
     payload_hashes_1: List[int] = []
     payload_hashes_2: List[int] = []
+    by_slug_test = {str(p["slug"]): p for p in papers}
     with tempfile.TemporaryDirectory(prefix="morpheus-zenodo-selftest-") as tmp:
         stage_dir = pathlib.Path(tmp)
         for entry in papers:
-            p1 = build_zenodo_metadata(entry, repo_meta)
-            p2 = build_zenodo_metadata(entry, repo_meta)
+            p1 = build_zenodo_metadata(entry, repo_meta, all_papers=papers)
+            p2 = build_zenodo_metadata(entry, repo_meta, all_papers=papers)
             b1 = json.dumps(p1, sort_keys=True, ensure_ascii=False).encode("utf-8")
             b2 = json.dumps(p2, sort_keys=True, ensure_ascii=False).encode("utf-8")
             if b1 != b2:
@@ -604,11 +637,21 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
                 return False, f"Z2 FAIL: {entry['slug']} not publication/preprint"
             if md["license"] != "cc-by-4.0" or md["creators"] != [{"name": entry["author"]}]:
                 return False, f"Z2 FAIL: {entry['slug']} license/creator contract mismatch"
+            if entry["author"] == "Ashton Wilson":
+                if "Ergentics, LLC. All rights reserved." not in md["notes"]:
+                    return False, f"Z2 FAIL: {entry['slug']} missing Ergentics, LLC rights notice"
+                if any(tok in md["notes"] for tok in ("MIT", "Apache", "CC BY")):
+                    return False, f"Z2 FAIL: {entry['slug']} notes must not hardcode MIT/Apache/CC BY licenses"
             rel_ids = {(r["relation"], r["identifier"]) for r in md["related_identifiers"]}
             if ("isSupplementedBy", repo_meta["version_doi"]) not in rel_ids:
                 return False, f"Z2 FAIL: {entry['slug']} missing isSupplementedBy repo DOI"
             if entry.get("palomar_url") and ("isSupplementedBy", entry["palomar_url"]) not in rel_ids:
                 return False, f"Z2 FAIL: {entry['slug']} missing isSupplementedBy Palomar URL"
+            for cslug in entry.get("cross_link_slugs", []):
+                comp = by_slug_test.get(str(cslug))
+                if comp and comp.get("zenodo_version_doi"):
+                    if ("references", str(comp["zenodo_version_doi"])) not in rel_ids:
+                        return False, f"Z2 FAIL: {entry['slug']} missing companion DOI cross-link {cslug}"
 
             files = stage_paper_assets(entry, stage_dir)
             if len(files) != 3:
@@ -675,14 +718,15 @@ def format_summary_md(results: List[Dict[str, Any]], env: str, mode: str) -> str
     lines = [
         f"## Morpheus Per-Paper Zenodo DOI Run (`env={env}`, `mode={mode}`)",
         "",
-        "| Paper | Slug | Version | Status | Concept DOI | Version DOI | Files |",
-        "| :--- | :--- | :---: | :--- | :--- | :--- | :---: |",
+        "| Paper | Slug | Version | Status | Concept DOI | Version DOI | Draft / Record URL | Files |",
+        "| :--- | :--- | :---: | :--- | :--- | :--- | :--- | :---: |",
     ]
     for r in results:
         cdoi = r.get("concept_doi") or "*(not yet published)*"
         vdoi = r.get("version_doi") or "*(not yet published)*"
+        zurl = r.get("zenodo_url") or "*(dry-run)*"
         lines.append(
-            f"| {r['paper_id']} | `{r['slug']}` | `{r['version']}` | `{r['status']}` | `{cdoi}` | `{vdoi}` | {r['file_count']} |"
+            f"| {r['paper_id']} | `{r['slug']}` | `{r['version']}` | `{r['status']}` | `{cdoi}` | `{vdoi}` | {zurl} | {r['file_count']} |"
         )
     lines.append("")
     return "\n".join(lines)
@@ -737,10 +781,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     updated_reg = copy.deepcopy(reg)
     by_slug = {p["slug"]: p for p in updated_reg["papers"]}
     results: List[Dict[str, Any]] = []
+    web_base = "https://sandbox.zenodo.org" if args.env == "sandbox" else "https://zenodo.org"
 
     for entry in selected:
         slug = entry["slug"]
-        payload = build_zenodo_metadata(entry, repo_meta)
+        payload = build_zenodo_metadata(entry, repo_meta, all_papers=papers)
         files = stage_paper_assets(entry, out_dir / "staged")
         (payloads_dir / f"{slug}.zenodo.json").write_text(
             json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -757,6 +802,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "status": "dry_run_ok",
                     "concept_doi": entry.get("zenodo_concept_doi"),
                     "version_doi": entry.get("zenodo_version_doi"),
+                    "zenodo_url": None,
                     "file_count": len(files),
                 }
             )
@@ -776,21 +822,23 @@ def main(argv: Sequence[str] | None = None) -> int:
             vdoi = dep.get("doi")
             cdoi = dep.get("conceptdoi")
             status = f"published_{args.env}"
+            zurl = f"{web_base}/records/{dep_id}"
             if args.env == "production":
                 by_slug[slug]["zenodo_concept_doi"] = cdoi
                 by_slug[slug]["zenodo_version_doi"] = vdoi
                 by_slug[slug]["zenodo_deposition_id"] = dep_id
                 by_slug[slug]["zenodo_status"] = "published"
-            print(f"[PUBLISHED:{args.env}] {slug}: version_doi={vdoi} concept_doi={cdoi} id={dep_id}")
+            print(f"[PUBLISHED:{args.env}] {slug}: version_doi={vdoi} concept_doi={cdoi} id={dep_id} url={zurl}")
         else:
             prereserved = dep.get("metadata", {}).get("prereserve_doi", {}).get("doi")
             vdoi = prereserved
             cdoi = dep.get("conceptdoi")
             status = f"draft_{args.env}"
+            zurl = f"{web_base}/uploads/{dep_id}"
             if args.env == "production":
                 by_slug[slug]["zenodo_deposition_id"] = dep_id
                 by_slug[slug]["zenodo_status"] = "draft"
-            print(f"[DRAFT:{args.env}] {slug}: prereserved_doi={prereserved} id={dep_id} (review & publish in Zenodo UI)")
+            print(f"[DRAFT:{args.env}] {slug}: prereserved_doi={prereserved} id={dep_id} url={zurl} (review & publish in Zenodo UI)")
 
         results.append(
             {
@@ -800,6 +848,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "status": status,
                 "concept_doi": cdoi,
                 "version_doi": vdoi,
+                "zenodo_url": zurl,
                 "file_count": len(files),
             }
         )
