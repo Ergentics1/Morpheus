@@ -36,7 +36,7 @@ abstract: >-
   MIT OR Apache-2.0 (legacy code), Apache-2.0 by Ergentics LLC (all newly
   authored code), and CC-BY-4.0 (papers/data), enforcing strict
   Code-vs-Data separation, ADPIE verification, preserved negative-result
-  ledgers (126 logged negatives), six-language Correspondence Principle
+  ledgers (127 logged negatives), six-language Correspondence Principle
   error-bound verification (CI-15), seven-language semantic capability
   forbid-unsafe-code, crash-hardened FFI ceilings, warnings-as-errors across
   every compiler/CI plane, and zero-unsafe TeX/PDF/Typst paper formatting

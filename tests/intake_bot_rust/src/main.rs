@@ -14,8 +14,10 @@
 //! `.typ` zero-license-bleed & `Ergentics, LLC` rights retention, fast ZFC finite-set font,
 //! plugin, & egress sweeps (`E0`–`E7`, `I32`–`I33`, `I36`), coding-language jargon firewall (`I34`),
 //! intake prompt-injection defense (`I35`), mathematical errata claim-vs-equation guard (`I37`),
-//! cloud/dynamic-loader environment hygiene (`I38`), scholarly lexical consistency, bibliography
-//! recency, and [OPEN] frontier citation coverage (38/38 traps I01-I38).
+//! cloud/dynamic-loader environment hygiene (`I38`), PRISMA primary subject & cross-link parity (`I39`),
+//! anti-shallow-depth opt-in gate ratchet (`I40`), open-problem attribution & proof-scope/figure-mode
+//! consistency (`I41`), scholarly lexical consistency, bibliography recency, and [OPEN] frontier
+//! citation coverage (41/41 traps I01-I41).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -3144,6 +3146,382 @@ fn check_live_env_dynamic_loader_hygiene() -> Vec<String> {
     check_env_dynamic_loader_pairs(&refs, cargo_active)
 }
 
+const SHARP_BOUND_PROOF_MARKERS: &[&str] = &[
+    "saturat",
+    "attained",
+    "witness",
+    "tightness",
+    "equality holds",
+    "extremal",
+];
+
+const FOUR_LOOP_HANDWAVE_PHRASES: &[&str] = &[
+    "remaining three- and four-loop",
+    "higher-loop terms are small",
+    "four-loop coefficient is left unevaluated",
+    "four-loop contribution is negligible",
+    "higher-order loop terms are negligible",
+];
+
+const FOUR_LOOP_EVAL_EVIDENCE: &[&str] = &[
+    "-1.142",
+    "-6/5",
+    "5561/5184",
+    "broadhurst",
+    "kataev",
+    "van ritbergen",
+    "\\beta_3^{\\mathrm{os}} = -",
+    "\\beta_3^{\\mathrm{os}} \\approx",
+    "\\beta_3^{\\mathrm{os}}\\approx",
+    "\\beta_3 = -",
+    "\\beta_3 \\in (",
+    "\\beta_3\\in(",
+];
+
+fn strip_all_tex_comments(tex: &str) -> String {
+    let mut out = String::with_capacity(tex.len());
+    for raw in tex.lines() {
+        out.push_str(strip_tex_comment(raw));
+        out.push('\n');
+    }
+    out
+}
+
+fn split_abstract_and_body(active_tex: &str) -> (String, String) {
+    let Some(s) = active_tex.find("\\begin{abstract}") else {
+        return (String::new(), active_tex.to_string());
+    };
+    let abs_start = s + "\\begin{abstract}".len();
+    let rest = &active_tex[abs_start..];
+    let Some(e) = rest.find("\\end{abstract}") else {
+        return (rest.to_string(), active_tex[..s].to_string());
+    };
+    let abs = rest[..e].to_string();
+    let mut body = String::with_capacity(active_tex.len());
+    body.push_str(&active_tex[..s]);
+    body.push('\n');
+    body.push_str(&rest[e + "\\end{abstract}".len()..]);
+    (abs, body)
+}
+
+fn has_sharp_rounding_claim_in_abstract(abs_lower: &str) -> bool {
+    let bytes = abs_lower.as_bytes();
+    let terms = [
+        "rounding",
+        "forward-error",
+        "forward error",
+        "error bound",
+        "ulp",
+        "ceiling",
+    ];
+    let mut start = 0usize;
+    while let Some(rel) = abs_lower[start..].find("sharp") {
+        let p = start + rel;
+        let end = p + 5;
+        let left_ok = p == 0 || !bytes[p - 1].is_ascii_alphanumeric();
+        let right_ok =
+            end == bytes.len() || (!bytes[end].is_ascii_alphanumeric() && bytes[end] != b'-');
+        if left_ok && right_ok {
+            for &term in &terms {
+                let mut tstart = 0usize;
+                while let Some(trel) = abs_lower[tstart..].find(term) {
+                    let q = tstart + trel;
+                    if p.abs_diff(q) <= 96 {
+                        return true;
+                    }
+                    tstart = q + term.len();
+                }
+            }
+        }
+        start = end;
+    }
+    false
+}
+
+fn extract_caption_text(block: &str) -> Option<String> {
+    let pos = block.find("\\caption")?;
+    let bytes = block.as_bytes();
+    let mut i = pos + "\\caption".len();
+    while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+        i += 1;
+    }
+    if i < bytes.len() && bytes[i] == b'[' {
+        let mut bdepth = 0usize;
+        while i < bytes.len() {
+            if bytes[i] == b'[' {
+                bdepth += 1;
+            } else if bytes[i] == b']' {
+                bdepth -= 1;
+                if bdepth == 0 {
+                    i += 1;
+                    break;
+                }
+            }
+            i += 1;
+        }
+        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+            i += 1;
+        }
+    }
+    if i >= bytes.len() || bytes[i] != b'{' {
+        return None;
+    }
+    let start = i + 1;
+    let mut depth = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'\\'
+            && i + 1 < bytes.len()
+            && matches!(bytes[i + 1], b'{' | b'}' | b'\\')
+        {
+            i += 2;
+            continue;
+        }
+        if bytes[i] == b'{' {
+            depth += 1;
+        } else if bytes[i] == b'}' {
+            depth -= 1;
+            if depth == 0 {
+                return Some(block[start..i].to_string());
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+fn extract_figure_stems(block: &str) -> Vec<String> {
+    let mut stems = Vec::new();
+    let mut cur = 0usize;
+    while let Some(rel) = block[cur..].find("figures/") {
+        let p = cur + rel + "figures/".len();
+        let rest = &block[p..];
+        let end = rest
+            .find(|c: char| matches!(c, '}' | ']' | ',' | ' ' | '\t' | '\n' | '\r'))
+            .unwrap_or(rest.len());
+        let raw = &rest[..end];
+        let stem = raw
+            .strip_suffix(".pdf")
+            .or_else(|| raw.strip_suffix(".tex"))
+            .unwrap_or(raw);
+        if !stem.is_empty() && !stems.iter().any(|s| s == stem) {
+            stems.push(stem.to_string());
+        }
+        cur = p + end;
+    }
+    stems
+}
+
+fn extract_caption_single_mode_m(caption: &str) -> Vec<u32> {
+    let lower = caption.to_ascii_lowercase();
+    let bytes = lower.as_bytes();
+    let mut modes = Vec::new();
+    let mut i = 0usize;
+    while i + 4 < bytes.len() {
+        let at_word = (i == 0 || !bytes[i - 1].is_ascii_alphanumeric())
+            && bytes[i] == b'a'
+            && bytes[i + 1] == b't'
+            && bytes[i + 2].is_ascii_whitespace();
+        if !at_word {
+            i += 1;
+            continue;
+        }
+        let mut j = i + 3;
+        while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+            j += 1;
+        }
+        if j < bytes.len() && bytes[j] == b'$' {
+            j += 1;
+            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                j += 1;
+            }
+        }
+        if j < bytes.len() && bytes[j] == b'm' {
+            j += 1;
+            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            if j < bytes.len() && bytes[j] == b'=' {
+                j += 1;
+                while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                    j += 1;
+                }
+                let d0 = j;
+                while j < bytes.len() && bytes[j].is_ascii_digit() {
+                    j += 1;
+                }
+                if j > d0 && let Ok(val) = lower[d0..j].parse::<u32>() {
+                    let mut k = j;
+                    while k < bytes.len()
+                        && (bytes[k].is_ascii_whitespace() || bytes[k] == b'$')
+                    {
+                        k += 1;
+                    }
+                    let is_range_or_list = k < bytes.len()
+                        && (matches!(bytes[k], b',' | b'-' | b'\\' | b'/')
+                            || lower[k..].starts_with("..")
+                            || lower[k..].starts_with("to ")
+                            || lower[k..].starts_with("and ")
+                            || lower[k..].starts_with("through "));
+                    if !is_range_or_list && !modes.contains(&val) {
+                        modes.push(val);
+                    }
+                }
+            }
+        }
+        i += 1;
+    }
+    modes
+}
+
+fn extract_figure_plotted_modes_m(fig_tex: &str) -> BTreeSet<u32> {
+    let active = strip_all_tex_comments(fig_tex);
+    let bytes = active.as_bytes();
+    let mut modes = BTreeSet::new();
+    let mut i = 0usize;
+    while i + 2 < bytes.len() {
+        let prev_ok = i == 0
+            || (!bytes[i - 1].is_ascii_alphanumeric()
+                && bytes[i - 1] != b'\\'
+                && bytes[i - 1] != b'_');
+        if prev_ok && bytes[i] == b'm' {
+            let mut j = i + 1;
+            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            if j < bytes.len() && bytes[j] == b'=' {
+                j += 1;
+                while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                    j += 1;
+                }
+                let d0 = j;
+                while j < bytes.len() && bytes[j].is_ascii_digit() {
+                    j += 1;
+                }
+                let end_ok =
+                    j == bytes.len() || (!bytes[j].is_ascii_alphabetic() && bytes[j] != b'.');
+                if j > d0 && end_ok && let Ok(val) = active[d0..j].parse::<u32>() {
+                    modes.insert(val);
+                }
+            }
+        }
+        i += 1;
+    }
+    modes
+}
+
+/// I41: Open-problem attribution, abstract proof-scope sharpness, four-loop beta evaluation,
+/// and figure-caption parameter match guard (NEG-E42).
+fn check_open_problem_overclaim_and_proof_scope(
+    tex: &str,
+    figure_sources: &[(String, String)],
+    label: &str,
+) -> Vec<String> {
+    let mut errs = Vec::new();
+    let active = strip_all_tex_comments(tex);
+    let active_lower = active.to_ascii_lowercase();
+
+    // (a) Unattributed bare "Resolutions of Open Problems" in headings or table/figure captions.
+    for (idx, raw) in tex.lines().enumerate() {
+        let line = strip_tex_comment(raw);
+        if line.contains("\\section")
+            || line.contains("\\subsection")
+            || line.contains("\\subsubsection")
+            || line.contains("\\caption")
+        {
+            let ll = line.to_ascii_lowercase();
+            if ll.contains("resolutions of open problems")
+                || ll.contains("resolution of open problems")
+            {
+                errs.push(format!(
+                    "{label}:L{}: bare `Resolution(s) of Open Problems` heading/caption risks overclaiming literature-context results; frame as contextualized open-problem status with explicit attribution (I41 / NEG-E42).",
+                    idx + 1
+                ));
+            }
+        }
+    }
+
+    // (b) Abstract claims a `sharp` rounding/error bound without body saturation or witness proof.
+    let (abs_text, body_text) = split_abstract_and_body(&active);
+    let abs_lower = abs_text.to_ascii_lowercase();
+    let body_lower = body_text.to_ascii_lowercase();
+    if has_sharp_rounding_claim_in_abstract(&abs_lower)
+        && !SHARP_BOUND_PROOF_MARKERS
+            .iter()
+            .any(|m| body_lower.contains(m))
+    {
+        errs.push(format!(
+            "{label}: abstract advertises a `sharp` rounding/error bound without body saturation, tightness, or extremal-witness proof (I41 / NEG-E42)."
+        ));
+    }
+
+    // (c) Asserted four-loop beta positivity with hand-wave or unevaluated symbolic `\beta_3`.
+    let claims_four_loop_beta_pos = (active_lower.contains("four-loop")
+        || active_lower.contains("4-loop"))
+        && (active_lower.contains("\\beta") || active_lower.contains("beta"))
+        && (active_lower.contains("positive")
+            || active_lower.contains("positivity")
+            || active_lower.contains("> 0"));
+    if claims_four_loop_beta_pos {
+        for &phrase in FOUR_LOOP_HANDWAVE_PHRASES {
+            if active_lower.contains(phrase) {
+                errs.push(format!(
+                    "{label}: four-loop beta positivity claim relies on unevaluated hand-wave phrase `{phrase}` (I41 / NEG-E42)."
+                ));
+            }
+        }
+        if (active_lower.contains("\\beta_3") || active_lower.contains("\\beta_{3}"))
+            && !FOUR_LOOP_EVAL_EVIDENCE
+                .iter()
+                .any(|ev| active_lower.contains(ev))
+        {
+            errs.push(format!(
+                "{label}: four-loop beta positivity claim references `\\beta_3` without an explicit numerical/rational value or enclosure (I41 / NEG-E42)."
+            ));
+        }
+    }
+
+    // (d) Figure-caption single-mode `at $m = d$` vs plotted `m = k` in referenced `figures/<stem>.tex`.
+    if !figure_sources.is_empty() {
+        let mut cursor = 0usize;
+        while let Some(rel_s) = active[cursor..].find("\\begin{figure}") {
+            let start = cursor + rel_s;
+            let Some(rel_e) = active[start..].find("\\end{figure}") else {
+                break;
+            };
+            let end = start + rel_e + "\\end{figure}".len();
+            let block = &active[start..end];
+            if let Some(cap) = extract_caption_text(block) {
+                let claimed_modes = extract_caption_single_mode_m(&cap);
+                if !claimed_modes.is_empty() {
+                    let stems = extract_figure_stems(block);
+                    for stem in &stems {
+                        if let Some((_, fig_src)) =
+                            figure_sources.iter().find(|(s, _)| s == stem)
+                        {
+                            let plotted = extract_figure_plotted_modes_m(fig_src);
+                            if !plotted.is_empty() {
+                                for &m_claim in &claimed_modes {
+                                    if !plotted.contains(&m_claim) {
+                                        let plotted_s: Vec<String> =
+                                            plotted.iter().map(|v| format!("m={v}")).collect();
+                                        errs.push(format!(
+                                            "{label}: figure caption asserts `m = {m_claim}` for `figures/{stem}.tex`, which plots [{}] without `m = {m_claim}` (I41 / NEG-E42).",
+                                            plotted_s.join(", ")
+                                        ));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            cursor = end;
+        }
+    }
+
+    errs
+}
+
 fn render_zfc_egress_ledger(rows: &[ZfcWorkspaceRow]) -> (String, u64, u64) {
     let mut sorted = rows.to_vec();
     sorted.sort_by(|a, b| a.rel.cmp(&b.rel));
@@ -3651,6 +4029,7 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
     }
     fig_texs.sort();
     fig_pdfs.sort();
+    let mut fig_sources: Vec<(String, String)> = Vec::new();
     for ft in &fig_texs {
         if let Ok(tikz_text) = fs::read_to_string(ft) {
             let flabel = ft
@@ -3666,8 +4045,18 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
             if is_apa_prisma_edition {
                 errs.extend(check_full_document_jargon_firewall(&tikz_text, &flabel));
                 errs.extend(check_coding_language_jargon_firewall(&tikz_text, &flabel));
+                if let Some(stem) = ft.file_stem().and_then(|s| s.to_str()) {
+                    fig_sources.push((stem.to_string(), tikz_text));
+                }
             }
         }
+    }
+    if is_apa_prisma_edition {
+        errs.extend(check_open_problem_overclaim_and_proof_scope(
+            &tex_text,
+            &fig_sources,
+            &rel,
+        ));
     }
     for fp in &fig_pdfs {
         if let Ok(pdf_bytes) = fs::read(fp) {
@@ -3903,7 +4292,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
     let guarded_luatex = "\\ifLuaTeX\n\\usepackage{fontspec}\n\\fi\n";
     let unguarded_luatex = "\\documentclass{amsart}\n\\usepackage{fontspec}\n\\begin{document}\n";
 
-    let traps: [(&str, bool); 40] = [
+    let traps: [(&str, bool); 41] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
@@ -4453,6 +4842,51 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     && archived_wp_ok
             },
         ),
+        (
+            "I41_OPEN_PROBLEM_OVERCLAIM_AND_PROOF_SCOPE",
+            {
+                let fig_m2 = vec![(
+                    "fig_beltrami_spectrum".to_string(),
+                    "\\begin{tikzpicture}\n\\node at (0,0) {$m = 2$ ($\\lambda_0 = 4$)};\n\\end{tikzpicture}\n".to_string(),
+                )];
+                let good_doc = concat!(
+                    "\\begin{abstract}\n",
+                    "We establish a tight rounding ceiling (1.1508 ULP, witnessed at 1.1044 ULP) and prove positivity of the four-loop on-shell QED $\\beta(\\alpha)$ with $\\beta_3^{\\mathrm{OS}} = -1.142313$.\n",
+                    "\\end{abstract}\n",
+                    "\\section{Contextualized Open-Problem Status and Specific Contributions}\n",
+                    "By Broadhurst--Kataev--Tarasov, $\\beta_3^{\\mathrm{OS}} = -1.14231266 \\in (-6/5, -1)$, so four-loop $\\beta(\\alpha) > 0$.\n",
+                    "The linear bound saturates as $s \\to 1^+$ with an explicit binary64 extremal witness.\n",
+                    "\\begin{figure}\\includegraphics{figures/fig_beltrami_spectrum.pdf}\\caption{Spectrum at $m = 2$ showing instability.}\\end{figure}\n",
+                );
+                let bad_heading = "\\section{Resolutions of Open Problems}\n";
+                let bad_sharp = concat!(
+                    "\\begin{abstract}\n",
+                    "We prove a sharp rounding bound of 2 ULP for all inputs.\n",
+                    "\\end{abstract}\n",
+                    "\\section{Proof}\nBy the triangle inequality the error is at most 2 ULP.\n",
+                );
+                let bad_4loop_hw = concat!(
+                    "\\section{QED}\n",
+                    "The four-loop QED $\\beta(\\alpha)$ is positive because remaining three- and four-loop terms do not alter the sign.\n",
+                );
+                let bad_4loop_sym = concat!(
+                    "\\section{QED}\n",
+                    "We prove the four-loop QED $\\beta(\\alpha) > 0$ using the symbolic coefficient $\\beta_3$.\n",
+                );
+                let bad_fig_mode = concat!(
+                    "\\begin{figure}\n",
+                    "\\includegraphics[width=\\linewidth]{figures/fig_beltrami_spectrum.pdf}\n",
+                    "\\caption{Beltrami mode spectrum at $m = 1$ with 40 negative eigenvalues.}\n",
+                    "\\end{figure}\n",
+                );
+                check_open_problem_overclaim_and_proof_scope(good_doc, &fig_m2, "t").is_empty()
+                    && !check_open_problem_overclaim_and_proof_scope(bad_heading, &[], "t").is_empty()
+                    && !check_open_problem_overclaim_and_proof_scope(bad_sharp, &[], "t").is_empty()
+                    && !check_open_problem_overclaim_and_proof_scope(bad_4loop_hw, &[], "t").is_empty()
+                    && !check_open_problem_overclaim_and_proof_scope(bad_4loop_sym, &[], "t").is_empty()
+                    && !check_open_problem_overclaim_and_proof_scope(bad_fig_mode, &fig_m2, "t").is_empty()
+            },
+        ),
     ];
 
     let mut failed = Vec::new();
@@ -4469,7 +4903,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     let msg = format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I40) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I41) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     );
@@ -4739,9 +5173,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_40_traps() {
-        let (msg, _, _) = run_self_test_core().expect("all 40 intake traps must pass");
-        assert!(msg.contains("40/40 traps (I01-I40) OK"));
+    fn test_intake_bot_41_traps() {
+        let (msg, _, _) = run_self_test_core().expect("all 41 intake traps must pass");
+        assert!(msg.contains("41/41 traps (I01-I41) OK"));
     }
 
     #[test]

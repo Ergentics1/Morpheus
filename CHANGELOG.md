@@ -4,7 +4,11 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
-*(No unreleased entries yet.)*
+### Added — Open-Problem Attribution, Proof-Scope Sharpness, Four-Loop Evaluation, & Figure-Caption Mode Guards (`I41`, `B25`, `RC8`, `NEG-E42`, `G16`, `262/262` Fleet Traps)
+- **Full-Repo Intake Guard [`I41_OPEN_PROBLEM_OVERCLAIM_AND_PROOF_SCOPE`](tests/intake_bot_rust/src/main.rs) (`41/41` traps `I01`–`I41`, `xor=0xeeca38a2985aed8c`, `0%` FPR across `23/23` workspaces):** Encodes all four failure modes surfaced by the December 23, 2026 Hexagon Math `HS-III` moderation round (`NEG-E42`) across strict APA+PRISMA manuscripts: (a) rejects bare unattributed `"Resolution(s) of Open Problems"` section/subsection/caption headings; (b) rejects unqualified `"sharp"` rounding/forward-error claims in `\begin{abstract}` lacking body saturation, tightness, or extremal-witness proofs; (c) rejects asserted four-loop beta-function positivity claims relying on unevaluated hand-wave phrases or symbolic `\beta_3` without concrete numerical/rational enclosures; and (d) cross-checks figure-caption single-mode assertions (`at $m = d$`) against plotted `m = k` labels inside referenced `paper/figures/<stem>.tex` files.
+- **Diff-Scoped PR Gatekeeper Guard [`B25_OPEN_PROBLEM_OVERCLAIM_AND_PROOF_SCOPE`](tests/pr_bot_rust/src/main.rs) (`25/25` traps `B01`–`B25`, `xor=0x2fe8c32ad86081fc`):** Mirrors all four `I41` checks diff-scoped on every PR editing APA+PRISMA `.tex` manuscripts or sibling `figures/*.tex` sources.
+- **Fleet Telemetry & Rule-Consistency Lock ([`tests/bot_health_rust/src/main.rs`](tests/bot_health_rust/src/main.rs), `RC8`):** Added `I41` and `B25` parity checks to `RC8` and updated fleet pins to **`262/262` traps (`100%` TPR / `0%` FPR)** across `16/16` engines in `6` languages (`14/14` `RC1`–`RC14`, `100%` 2-run bit-exact determinism).
+- **Governance & Ledger Sync (No Paper Updated -> No Release Tag per Rule 11):** Logged **`NEG-E42`** (`127` unique `NEG-*` IDs) in [`NEGATIVES.md`](NEGATIVES.md), added gap **`G16`** in [`SKILLS.md`](SKILLS.md), documented Mandatory Gate #8 in [`MORPHEUS.md`](MORPHEUS.md), synced counts across [`tests/README.md`](tests/README.md), [`README.md`](README.md), [`papers/README.md`](papers/README.md), and [`CITATION.cff`](CITATION.cff), and updated [`PROVENANCE.md`](PROVENANCE.md) SHA-256 inventory.
 
 ## [1.17.2] - 2026-12-23
 
