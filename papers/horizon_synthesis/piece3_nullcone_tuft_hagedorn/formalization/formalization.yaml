@@ -11,7 +11,7 @@ project:
     Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 10 standalone universally
     quantified real-analysis, infinite-series (HasSum), calculus (HasDerivAt),
     logarithmic Jensen-gap, and Finset.Icc spectral theorems over canonical
-    Mathlib4 Real types backing Horizon Synthesis Piece III (hexagon:2612.04789):
+    Mathlib4 Real types backing Horizon Synthesis Piece III (hexagon:2612.04789v1; GitHub Release v1.17.2):
     (1) single-scale Bernoulli-Clausen cubic cusp vs. two-scale Euler-Lewin
     duplication cancellation and exact zero locus theta* = pi(1 - 1/sqrt 3);
     (2) explicit worst-case overflow-safe forward-error factor (2*pi + 1)/(pi - 1)
@@ -47,14 +47,16 @@ sources:
       Hagedorn Nuclearity
     authors:
       - "Ashton Wilson"
-    id: "hexagon:2612.04789"
+    id: "hexagon:2612.04789v1"
     type: "preprint"
-    location: "https://github.com/Ergentics1/Morpheus/tree/main/papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn"
+    location: "https://hexagonmath.org/2612.04789v1"
     relationship: "formalizes"
     note: >-
-      Primary Morpheus Horizon Synthesis Piece III monograph (Ergentics, LLC).
-      All 10 Mathlib4 theorems close the real-analysis, infinite-series, and
-      calculus gaps over R alongside the choice-free Pure Lean 4.36.0 core in
+      Canonical Morpheus Horizon Synthesis Piece III monograph (Ergentics, LLC),
+      published on Hexagon Math as hexagon:2612.04789v1 (26 pages, 65 references
+      1884-2026; GitHub Release v1.17.2). All 10 Mathlib4 theorems close the
+      real-analysis, infinite-series, and calculus gaps over R alongside the
+      42/42 choice-free Pure Lean 4.36.0 core in
       papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean/.
     license: "Apache-2.0"
     author_endorsement: "participated"
@@ -193,7 +195,8 @@ alignment:
   summary: >-
     All 10 theorems (10/10 = 100% universally quantified over R and N) align
     directly with canonical Mathlib4 v4.36.0 real-analysis definitions and
-    Sections 2-5 of Horizon Synthesis Piece III (hexagon:2612.04789).
+    Sections 2-5 of Horizon Synthesis Piece III (hexagon:2612.04789v1,
+    GitHub Release v1.17.2).
   statements:
     - source_statement: "Theorem 2.1: Single-scale Bernoulli-Clausen cubic cusp vs. two-scale Euler-Lewin duplication cancellation and zero locus theta*"
       lean: "MorpheusHS3Challenge.hs3_two_scale_euler_lewin_duplication_real"

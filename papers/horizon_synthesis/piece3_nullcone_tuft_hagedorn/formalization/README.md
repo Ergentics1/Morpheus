@@ -6,7 +6,7 @@ Released under Apache License 2.0 ([`LICENSE-APACHE`](../../../../LICENSE-APACHE
 
 ## Overview
 
-Isolated **Lean `4.36.0` + Mathlib4 `v4.36.0`** formalization closing real-analysis, infinite-series (`HasSum`), calculus (`HasDerivAt`), logarithmic Jensen-gap, and spectral-sum (`Finset.Icc`) theorems over `ℝ` for Horizon Synthesis Piece III (*Null-Cone Quantum Gravity, Hopf Spectral Zeta Determinants, and Hagedorn Nuclearity*, `hexagon:2612.04789`), complementing the choice-free Pure Lean `4.36.0` core in [`../lean/`](../lean/).
+Isolated **Lean `4.36.0` + Mathlib4 `v4.36.0`** formalization closing real-analysis, infinite-series (`HasSum`), calculus (`HasDerivAt`), logarithmic Jensen-gap, and spectral-sum (`Finset.Icc`) theorems over `ℝ` for Horizon Synthesis Piece III (*Null-Cone Quantum Gravity, Hopf Spectral Zeta Determinants, and Hagedorn Nuclearity*, [`hexagon:2612.04789v1`](https://hexagonmath.org/2612.04789v1)), complementing the choice-free Pure Lean `4.36.0` core in [`../lean/`](../lean/).
 
 ## Theorem Suite (`10/10` Universally Quantified)
 

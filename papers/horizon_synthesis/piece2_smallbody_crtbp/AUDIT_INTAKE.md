@@ -77,6 +77,6 @@ Every referee/moderator comment on `hexagon:2612.02569` was subjected to the **e
 - **MSC 2020 Classifications:** `70F07`, `70F15`, `37N05`, `70K20`, `70Q05`
 - **Section 04 Formalization (Allowlisted Hosts Only):** Empty on Hexagon form (`palomar_id: null`; Pure Lean 4.36.0 companion in repository)
 - **Cross-Links:**
-  - Companion Papers: `piece1-propulsion-hardware` ([`hexagon:2612.00613v1`](https://hexagonmath.org/2612.00613v1)), `piece3-nullcone-tuft-hagedorn` ([`hexagon:2612.04789`](https://hexagonmath.org/2612.04789)), `horizon-dynamics-meta-analysis` ([`hexagon:2612.04851`](https://hexagonmath.org/2612.04851))
+  - Companion Papers: `piece1-propulsion-hardware` ([`hexagon:2612.00613v1`](https://hexagonmath.org/2612.00613v1)), `piece3-nullcone-tuft-hagedorn` ([`hexagon:2612.04789v1`](https://hexagonmath.org/2612.04789v1)), `horizon-dynamics-meta-analysis` ([`hexagon:2612.04851`](https://hexagonmath.org/2612.04851))
   - Preprint & Zenodo DOI: [`hexagon:2612.02569v1`](https://hexagonmath.org/2612.02569v1), [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946)
   - Repository Workspace: [`https://github.com/Ergentics1/Morpheus/tree/main/papers/horizon_synthesis/piece2_smallbody_crtbp`](https://github.com/Ergentics1/Morpheus/tree/main/papers/horizon_synthesis/piece2_smallbody_crtbp)
