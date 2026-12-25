@@ -62,9 +62,6 @@ FROZEN_BIB_WAIVERS: Dict[str, Set[str]] = {
     "papers/ramanujan_music_in_numbers/paper/references.bib": {
         "papers/ramanujan_music_in_numbers/paper/references.bib: ramanujan1997hcn2: duplicate title (matches ramanujan1915hcn)",
     },
-    "papers/horizon_dynamics_meta_analysis/paper/references.bib": {
-        "papers/horizon_dynamics_meta_analysis/paper/references.bib: page2021: missing canonical doi '10.1136/bmj.n71'",
-    },
 }
 
 

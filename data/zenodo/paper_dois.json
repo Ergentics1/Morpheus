@@ -6,7 +6,7 @@
   "morpheus_repo_archive": {
     "github_repo": "Ergentics1/Morpheus",
     "github_url": "https://github.com/Ergentics1/Morpheus",
-    "latest_release_tag": "v1.17.2",
+    "latest_release_tag": "v1.18.0",
     "version_doi": "10.5281/zenodo.24727553",
     "concept_doi": null,
     "resource_type": "software",
@@ -700,8 +700,8 @@
       "paper_id": "Paper #18",
       "title": "Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective",
       "author": "Ashton Wilson",
-      "version": "1.13.6",
-      "publication_date": "2026-12-21",
+      "version": "1.18.0",
+      "publication_date": "2026-12-25",
       "msc_2020": "Primary 62P35, 70H05; Secondary 58J52, 83C45, 65G50",
       "keywords": [
         "Hopf fibration",
@@ -721,7 +721,7 @@
       "repo_subpath": "papers/horizon_dynamics_meta_analysis",
       "hexagon_id": "hexagon:2612.04851",
       "hexagon_url": "https://hexagonmath.org/2612.04851",
-      "hexagon_sha256": "2bde6db2346cb1000198f7de43d8354b1ed827ccf7e7a353f9c1e6cf3583d90f",
+      "hexagon_sha256": "2fbfc15d91df922242f783178341259014177c18fb8b743e40d67f1e988c4ed3",
       "palomar_id": null,
       "palomar_url": null,
       "zenodo_concept_doi": "10.5281/zenodo.25577612",

@@ -3524,13 +3524,11 @@ fn check_open_problem_overclaim_and_proof_scope(
 }
 
 /// Non-expanding list of pre-Morpheus-PRISMA published baselines (`HS-II` `hexagon:2612.02569v1` and
-/// `HS-III` `hexagon:2612.04789v1`, plus `horizon_dynamics_meta_analysis` temporarily until its
-/// `v1.18.0` `.tex`/`.bib` manuscript PR lands) exempt ONLY from the `apa2020`+`page2021`+`page2021ee`
-/// `.bib`/`.tex` citation requirement in `I42`. Zero `N/A` and zero clinical-framing checks apply to ALL.
+/// `HS-III` `hexagon:2612.04789v1`) exempt ONLY from the `apa2020`+`page2021`+`page2021ee` `.bib`/`.tex`
+/// citation requirement in `I42` per Rule 5. Zero `N/A` and zero clinical-framing checks apply to ALL.
 const PRE_MORPHEUS_PRISMA_BIB_EXEMPT: &[&str] = &[
     "papers/horizon_synthesis/piece2_smallbody_crtbp",
     "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn",
-    "papers/horizon_dynamics_meta_analysis",
 ];
 
 const MORPHEUS_PRISMA_CLINICAL_SUBSTRS: &[&str] = &[

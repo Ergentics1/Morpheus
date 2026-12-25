@@ -1,0 +1,78 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\ifdefined\pdfinfo\pdfinfo{/Producer () /Creator ()}\fi
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  name=ax1, width=6.5cm, height=5.0cm,
+  xlabel={Equatorial longitude $\lambda$ [deg]},
+  ylabel={Coeff.~$10^3 c_{\mathrm{eq}}(\lambda)$},
+  xmin=0, xmax=180, ymin=-36, ymax=78,
+  xtick={0,45,90,135,180},
+  ytick={-30,-15,0,15,30,45,60,75},
+  grid=both, grid style={gray!18},
+  title={(A) Bennu Equatorial Reinforcement},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\draw[gray!65, dashed] (axis cs:0,0) -- (axis cs:180,0);
+\addplot[blue!75!black, thick] coordinates {
+  (0,30.846) (15,29.337) (30,25.212) (45,19.578) (60,13.944) (75,9.819)
+  (90,8.309) (105,9.819) (120,13.944) (135,19.578) (150,25.212) (165,29.337) (180,30.846)
+};
+\addlegendentry{Exact $+\frac{1}{2}J_2 + 3C_{22}\cos 2\lambda$}
+\addplot[teal!75!black, dashed, thick] coordinates {
+  (0,11.268) (15,9.759) (30,5.634) (45,0.000) (60,-5.634) (75,-9.759)
+  (90,-11.268) (105,-9.759) (120,-5.634) (135,0.000) (150,5.634) (165,9.759) (180,11.268)
+};
+\addlegendentry{Ellipticity $3C_{22}\cos 2\lambda$}
+\addplot[red!75!black, dotted, thick] coordinates {
+  (0,-8.309) (15,-9.819) (30,-13.944) (45,-19.578) (60,-25.212) (75,-29.337)
+  (90,-30.846) (105,-29.337) (120,-25.212) (135,-19.578) (150,-13.944) (165,-9.819) (180,-8.309)
+};
+\addlegendentry{Refuted $-\frac{1}{2}J_2 + 3C_{22}\cos 2\lambda$}
+\addplot[only marks, mark=*, mark size=2.0pt, blue!75!black] coordinates {(0,30.846) (90,8.309) (180,30.846)};
+\end{axis}
+
+\begin{axis}[
+  at={(ax1.east)}, anchor=west, xshift=2.40cm,
+  width=6.5cm, height=5.0cm,
+  xlabel={Dimensionless depth scale $u = 2 k z$},
+  ylabel={Overburden kernel $\mathcal{K}(u)$},
+  xmin=0, xmax=2.0, ymin=0, ymax=14.6,
+  ytick={0,3,6,9,12},
+  grid=both, grid style={gray!18},
+  title={(B) Integrating-Factor Overburden Floor},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\addplot[blue!75!black, thick] coordinates {
+  (0.0,0.0000) (0.2,0.0229) (0.4,0.1049) (0.6,0.2712) (0.8,0.5549)
+  (1.0,1.0000) (1.2,1.6640) (1.4,2.6221) (1.6,3.9718) (1.8,5.8397) (2.0,8.3891)
+};
+\addlegendentry{Exact $(u-1)e^u + 1$}
+\addplot[teal!75!black, dashed, thick] coordinates {
+  (0.0,0.0000) (0.2,0.0227) (0.4,0.1013) (0.6,0.2520) (0.8,0.4907)
+  (1.0,0.8333) (1.2,1.2960) (1.4,1.8947) (1.6,2.6453) (1.8,3.5640) (2.0,4.6667)
+};
+\addlegendentry{Floor $\frac{1}{6}u^2(3+2u)$ ($u>0$)}
+\addplot[red!75!black, dotted, thick] coordinates {
+  (0.0,0.0000) (0.2,0.0240) (0.4,0.1120) (0.6,0.2880) (0.8,0.5760)
+  (1.0,1.0000) (1.2,1.5840) (1.4,2.3520) (1.6,3.3280) (1.8,4.5360) (2.0,6.0000)
+};
+\addlegendentry{Trunc.~$\frac{1}{2}u^2(u+1)$ ($u<1$)}
+\addplot[only marks, mark=*, mark size=2.0pt, blue!75!black] coordinates {(1.0,1.0000)};
+\end{axis}
+\end{tikzpicture}
+\end{document}

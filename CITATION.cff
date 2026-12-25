@@ -4,8 +4,8 @@ message: "To cite the Morpheus repository (code, formal proofs, and multi-paper 
 title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#21)"
 authors:
   - name: "Ergentics"
-version: "1.17.2"
-date-released: "2026-12-23"
+version: "1.18.0"
+date-released: "2026-12-25"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"
 url: "https://github.com/Ergentics1/Morpheus"
@@ -36,28 +36,28 @@ abstract: >-
   MIT OR Apache-2.0 (legacy code), Apache-2.0 by Ergentics LLC (all newly
   authored code), and CC-BY-4.0 (papers/data), enforcing strict
   Code-vs-Data separation, ADPIE verification, preserved negative-result
-  ledgers (127 logged negatives), six-language Correspondence Principle
+  ledgers (128 logged negatives), six-language Correspondence Principle
   error-bound verification (CI-15), seven-language semantic capability
   forbid-unsafe-code, crash-hardened FFI ceilings, warnings-as-errors across
   every compiler/CI plane, and zero-unsafe TeX/PDF/Typst paper formatting
   enforcement (CI-16 v2.0.0 + Apache-2.0 Proof OS lattice/), dual-language
   live Lean.Meta semantic, anti-vacuity & transitive cone-purity proof-term
-  auditing across all 9/9 Mathlib4 Palomar packages (Gate F8, 45/45 live
+  auditing across all 11/11 Mathlib4 Palomar packages (Gate F8, 48/48 live
   MetaM traps), and independent zero-shared-cache cross-verification across
   Pure Python 3.12 (-W error), zero-crate Pure Rust (-F unsafe_code -D
   warnings), dual-compiler freestanding hardware-FENV C++20 (g++ ASan+UBSan
   and clang++ -Werror), zero-dependency Pure Java 21 / Apache Maven JVM
   (StrictMath + BigInteger, -Xlint:all -Werror), Pure Swift 6.4
   (-warnings-as-errors -strict-memory-safety), and live kernel-compiled Lean
-  4.36.0 (35/35 projects with -DwarningAsError=true: 26 zero-Mathlib core
-  projects plus 9 isolated Mathlib4 v4.36.0 + 3-kernel Palomar companion
+  4.36.0 (37/37 projects with -DwarningAsError=true: 26 zero-Mathlib core
+  projects plus 11 isolated Mathlib4 v4.36.0 + 3-kernel Palomar companion
   packages covering Paper #15 PALOMAR-2026-12-03-000102, Paper #08 PC-II
-  PALOMAR-2026-12-04-000029, Horizon Synthesis Piece I, Horizon Synthesis
-  Piece III (HS-III), Paper #16 Music in Numbers, Paper #17 Incompressible
-  Navier-Stokes Structure, Paper #19 Cycle Domination & Kelmans Potential,
-  Paper #20 Discrete-Time Nonlinear Forward-Flatness, and Paper #21 Spectral
-  Graph Localization, Interlacing & Tree Walks; 0 sorryAx).
-  Through Release v1.17.2, Morpheus spans 21 papers (18 canonical AMS/APA LaTeX
+  PALOMAR-2026-12-04-000029, Horizon Synthesis Pieces I-III, Paper #16 Music
+  in Numbers, Paper #17 Incompressible Navier-Stokes Structure, Paper #18
+  Cross-Domain Horizon Meta-Analysis, Paper #19 Cycle Domination & Kelmans
+  Potential, Paper #20 Discrete-Time Nonlinear Forward-Flatness, and Paper #21
+  Spectral Graph Localization, Interlacing & Tree Walks; 0 sorryAx).
+  Through Release v1.18.0, Morpheus spans 21 papers (18 canonical AMS/APA LaTeX
   monographs): Prime Cadences (Paper #01, hexagon:2611.01373v1), Horizon
   Synthesis Pieces I-III (WP 030-WP 035; Piece I hexagon:2612.00613v1 /
   10.5281/zenodo.24955001, Piece II hexagon:2612.02569v1 /

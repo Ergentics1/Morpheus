@@ -6,14 +6,15 @@
 version: "v0.4"
 
 project:
-  name: "Morpheus Paper 18 (Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective) Mathlib4 Formalization — 10/10 Real & Complex Analysis Suite"
+  name: "Morpheus Paper 18 (Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective) Mathlib4 Formalization — 12/12 Real & Complex Analysis Suite"
   description: >-
-    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 10 standalone universally
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 12 standalone universally
     quantified real-analysis, complex Hopf fibration (Complex.normSq), calculus
-    (HasDerivAt), matrix-trace (Matrix.trace), radical (Real.sqrt), and Finset
-    meta-analytic heterogeneity (Finset.sum, Finset.erase) theorems over canonical
+    (HasDerivAt), matrix-trace (Matrix.trace), radical (Real.sqrt), infinite-series
+    (HasSum), spectral-interval (Finset.Icc), and Finset meta-analytic heterogeneity
+    / REML / Paule-Mandel (Finset.sum, Finset.erase) theorems over canonical
     Mathlib4 Real, Complex, Matrix, and Finset types backing Paper 18
-    (hexagon:2612.04851; Zenodo 10.5281/zenodo.25577613; GitHub Release v1.13.6):
+    (hexagon:2612.04851; Zenodo 10.5281/zenodo.25577613; GitHub Release v1.18.0):
     (1) complex Hopf fibration norm preservation S^3 -> S^2 and strict positivity
     and monotonicity of the zero-spin kinetic wall q^2 / (1 - q^2);
     (2) actual HasDerivAt calculus proof of the squared prescribed-loss orbital
@@ -34,9 +35,16 @@ project:
     (8) universal Finset.erase Cauchy-Lagrange off-diagonal weight identity and
     strict positivity of the DerSimonian-Laird scaling factor C > 0;
     (9) DerSimonian-Laird tau_DL^2 / Higgins-Thompson I^2 in (0, 1) odds-ratio
-    bijection and random-effects weight ratio compression; and
+    bijection and random-effects weight ratio compression;
     (10) two-level stratified Finset ANOVA heterogeneity decomposition
-    Q_total = Q_within + Q_between, bounds, and homogeneous-strata collapse.
+    Q_total = Q_within + Q_between, bounds, and homogeneous-strata collapse;
+    (11) subtraction-free Finset pairwise REML quadratic score identity, Frobenius
+    sum-of-squares positivity of REML Fisher information, and HasDerivAt strict
+    descent of parameterized Paule-Mandel / REML study weights; and
+    (12) Clifford-torus Beltrami Woltjer-Arnold helicity coercivity gap (1/3 at
+    m = 1), Finset.Icc cubic Morse instability index (m-1)(2m-1)(4m+3)/3, 3D Euler
+    isovortical indefiniteness, and HasSum conformal S^2 modular-collar
+    Hilbert-Schmidt norm cosh(eta)/(2 sinh^2(eta)) > 0.
   authors:
     - "Ashton Wilson"
   license: "Apache-2.0"
@@ -60,10 +68,11 @@ sources:
     note: >-
       Canonical Morpheus Paper 18 cross-domain meta-analysis monograph
       (Ergentics, LLC), deposited on Hexagon Math as hexagon:2612.04851
-      (Zenodo 10.5281/zenodo.25577613; GitHub Release v1.13.6). All 10 Mathlib4
-      theorems close the real-analysis, complex Hopf, calculus, matrix, and
-      Finset meta-analysis gaps over R and C alongside the 19/19 choice-free
-      Pure Lean 4.36.0 core in papers/horizon_dynamics_meta_analysis/lean/.
+      (Zenodo 10.5281/zenodo.25577613; GitHub Release v1.18.0). All 12 Mathlib4
+      theorems close the real-analysis, complex Hopf, calculus, matrix, infinite
+      series, and Finset meta-analysis / REML / Paule-Mandel gaps over R and C
+      alongside the 23/23 choice-free Pure Lean 4.36.0 core in
+      papers/horizon_dynamics_meta_analysis/lean/.
     license: "Apache-2.0"
     author_endorsement: "participated"
   - title: "Meta-analysis in clinical trials"
