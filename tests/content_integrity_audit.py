@@ -1798,11 +1798,13 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("HS-III (v1.11.1) dilog / S3 remainder / alpha=257/90 / Beltrami / RCT seam failed")
     checks += 1
 
-    # 7e. Paper #18 cross-domain meta-analysis cohort, Cochran Q / Pairwise REML / PM & HS-II TAG seam
+    # 7e. Paper #18 cross-domain meta-analysis cohort, Five-Pillar frontiers, Cochran Q / Pairwise REML / PM & HS-II TAG seam
     p18_lean = p18.get("lean4_verification", {})
     p18_ml = p18.get("mathlib4_palomar_3kernel", {})
+    p18_fp = p18.get("five_pillar_frontiers", {})
     p18_mc = p18.get("meta_analysis_cohort", {})
     p18_seam = p18.get("cross_plane_seam", {})
+    p18_seam5 = p18.get("cross_plane_seam_five_pillars", {})
     p18_depths = p18_mc.get("bennu_tag_depths_cm_500_600_700_1190", [])
     if not (
         p18_lean.get("theorems_proved") == 16
@@ -1824,8 +1826,18 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p18_seam.get("trials") == 1600
         and p18_seam.get("xor_digest") == "0xa72ccd32947d1178"
         and p18_seam.get("fnv1a64_digest") == "0x604d725ffe0a046d"
+        and 3.28612 < p18_fp.get("p1_true_classical_bryuno_phi", 0.0) < 3.28614
+        and 0.13784 < p18_fp.get("p2_s3_coexact_sobolev_c", 0.0) < 0.13785
+        and p18_fp.get("p5_bimodal_bnb_suboptimal_basin_pruned") is True
+        and -17.576 < p18_fp.get("p5_bimodal_bnb_global_lb", 0.0) < -17.574
+        and -17.571 < p18_fp.get("p5_bimodal_bnb_global_ub", 0.0) < -17.570
+        and p18_fp.get("mph_l4_sealed_theorems") == 20
+        and p18_seam5.get("trials") == 1024
+        and p18_seam5.get("violations") == 0
+        and p18_seam5.get("xor_digest") == "0x6dfa2f6b8f0f3b84"
+        and p18_seam5.get("fnv1a64_digest") == "0x6a97314617b79dd1"
     ):
-        errors.append("Paper #18 meta-analysis / Cochran Q / Pairwise REML / HS-II TAG / SplitMix64 seam failed")
+        errors.append("Paper #18 meta-analysis / Five-Pillar / Cochran Q / Pairwise REML / HS-II TAG / SplitMix64 seam failed")
     checks += 1
 
     # 7f. Paper #19 (v1.14.0) Cycle Domination, Kelmans Potential, 5-plane seam & 4-axis sharpness witnesses

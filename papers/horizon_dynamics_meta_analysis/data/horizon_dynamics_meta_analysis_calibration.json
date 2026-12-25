@@ -64,6 +64,33 @@
     "r1_fault_traps": 10,
     "fenv_interval_brackets": 7
   },
+  "five_pillar_frontiers": {
+    "p1_true_classical_bryuno_phi": 3.286129701,
+    "p1_flawed_2k_bryuno_rejected": 2.285427,
+    "p1_melnikov_overlap_rho2_m1": 2.5897e-6,
+    "p2_s3_coexact_sobolev_c": 0.137845802,
+    "p2_near_helical_cone_nu01_w2": 0.362724,
+    "p2_beltrami_basin_radius": 1.994409,
+    "p3_cohort18_w_mu_pearson": 0.391141,
+    "p3_cohort18_w_mu_partial": -0.245266,
+    "p3_cohort18_q_yii_pearson": 0.864881,
+    "p3_cohort18_q_yii_partial": -0.663273,
+    "p3_cohort18_escoufier_rv": 0.706456,
+    "p3_resurgent_stokes_jump": 0.23016115,
+    "p4_bethe_z6_pc": 0.2,
+    "p4_bethe_z6_pinf_at_0p25": 0.509087,
+    "p4_volterra_poncelet_omega_wave": 6.614378,
+    "p5_bimodal_local_trap_ll": -20.870021,
+    "p5_bimodal_bnb_global_lb": -17.575169,
+    "p5_bimodal_bnb_global_ub": -17.570169,
+    "p5_bimodal_bnb_splits": 33114,
+    "p5_bimodal_bnb_pruned_bound": 29323,
+    "p5_bimodal_bnb_suboptimal_basin_pruned": true,
+    "p5_d3_missing_data_reml_ll": -1.36629,
+    "p5_five_pillar_adversarial_traps": 5,
+    "fenv_five_pillar_brackets": 5,
+    "mph_l4_sealed_theorems": 20
+  },
   "meta_analysis_cohort": {
     "k_studies": 18,
     "mechanisms": 6,
@@ -116,5 +143,12 @@
     "permutation_p_exceedances": 0,
     "xor_digest": "0xa72ccd32947d1178",
     "fnv1a64_digest": "0x604d725ffe0a046d"
+  },
+  "cross_plane_seam_five_pillars": {
+    "seed_hex": "0x4d4f5250485f3550",
+    "trials": 1024,
+    "violations": 0,
+    "xor_digest": "0x6dfa2f6b8f0f3b84",
+    "fnv1a64_digest": "0x6a97314617b79dd1"
   }
 }

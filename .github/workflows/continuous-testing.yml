@@ -304,16 +304,18 @@ jobs:
             "zfcrb:tests/zfc_redblue_fuzz_cpp/zfc_redblue_fuzz.cpp" \
             | xargs -P "$(nproc)" -I {} bash -c 'build_and_verify_cpp "$1"' _ {}
 
-          echo "=== CI-15/CI-16 & Paper #17 Pure Java 21 / Apache Maven JVM (StrictMath + BigInteger, Zero-Dep) ==="
-          rm -rf /tmp/morpheus-java-build /tmp/corr_java.out /tmp/p17_java.out
+          echo "=== CI-15/CI-16 & Papers #17/#18 Pure Java 21 / Apache Maven JVM (StrictMath + BigInteger, Zero-Dep) ==="
+          rm -rf /tmp/morpheus-java-build /tmp/corr_java.out /tmp/p17_java.out /tmp/p18_java.out
           mkdir -p /tmp/morpheus-java-build
           javac --release 21 -Xlint:all -Werror -d /tmp/morpheus-java-build \
             tests/correspondence_java/src/main/java/com/ergentics/morpheus/CorrespondenceVerify.java \
             tests/ramanujan_bot_java/src/main/java/com/ergentics/morpheus/RamanujanBotTrainer.java \
-            papers/navier_stokes_structure/java/src/main/java/com/ergentics/morpheus/NavierStokesVerify.java
+            papers/navier_stokes_structure/java/src/main/java/com/ergentics/morpheus/NavierStokesVerify.java \
+            papers/horizon_dynamics_meta_analysis/java/src/main/java/com/ergentics/morpheus/HorizonMetaVerify.java
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.CorrespondenceVerify | tee /tmp/corr_java.out
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.RamanujanBotTrainer | tee /tmp/ramanujan_java.out
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.NavierStokesVerify | tee /tmp/p17_java.out
+          java -cp /tmp/morpheus-java-build com.ergentics.morpheus.HorizonMetaVerify | tee /tmp/p18_java.out
 
           rm -f /tmp/corr_swift.out /tmp/corr_swift /tmp/core_thesis_swift /tmp/p17_swift.out /tmp/p17_swift
           if command -v swiftc >/dev/null 2>&1; then
@@ -464,6 +466,24 @@ jobs:
               assert (p17_sx, p17_sf) == (p17_rx, p17_rf), f"Paper #17 Swift seam mismatch: swift={(p17_sx, p17_sf)} vs rust={(p17_rx, p17_rf)}"
               p17_planes += " <-> Swift 6.4"
           print(f"  [PASS] Paper #17 live {p17_planes} SplitMix64 seam exact: xor={p17_rx} fnv={p17_rf}")
+
+          p18_obj = json.loads(pathlib.Path("papers/horizon_dynamics_meta_analysis/data/horizon_dynamics_meta_analysis_calibration.json").read_text(encoding="utf-8"))
+          def extract_named_seam(path, tag):
+              txt = pathlib.Path(path).read_text(encoding="utf-8")
+              m = re.search(rf"{tag}\b[^\n]*?xor=(0x[0-9a-fA-F]{{16}})[^\n]*?fnv=(0x[0-9a-fA-F]{{16}})", txt)
+              assert m, f"Missing {tag} in {path}"
+              return (m.group(1).lower(), m.group(2).lower())
+          p18_j1 = extract_named_seam("/tmp/p18_java.out", "SEAM_P18")
+          p18_r1 = extract_named_seam("/tmp/p18_rust.out", "SEAM_P18")
+          p18_c1 = extract_named_seam("/tmp/p18_gxx.out", "SEAM_P18")
+          p18_json1 = (p18_obj["cross_plane_seam"]["xor_digest"].lower(), p18_obj["cross_plane_seam"]["fnv1a64_digest"].lower())
+          assert p18_json1 == p18_r1 == p18_c1 == p18_j1, f"Paper #18 SEAM_P18 mismatch: json={p18_json1} rs={p18_r1} cpp={p18_c1} java={p18_j1}"
+          p18_j5 = extract_named_seam("/tmp/p18_java.out", "SEAM_P18_5P")
+          p18_r5 = extract_named_seam("/tmp/p18_rust.out", "SEAM_P18_5P")
+          p18_c5 = extract_named_seam("/tmp/p18_gxx.out", "SEAM_P18_5P")
+          p18_json5 = (p18_obj["cross_plane_seam_five_pillars"]["xor_digest"].lower(), p18_obj["cross_plane_seam_five_pillars"]["fnv1a64_digest"].lower())
+          assert p18_json5 == p18_r5 == p18_c5 == p18_j5, f"Paper #18 SEAM_P18_5P mismatch: json={p18_json5} rs={p18_r5} cpp={p18_c5} java={p18_j5}"
+          print(f"  [PASS] Paper #18 live JSON <-> Rust <-> C++20(FENV) <-> Java 21 dual seams exact: SEAM_P18={p18_r1} SEAM_P18_5P={p18_r5}")
 
           lx, lf = extract_digests("/tmp/lex_rust.out")
           assert (lx, lf) == ("0x9f615b24f0dfd1d2", "0x0345e6803850197e"), f"Lexicon seam mismatch: {(lx, lf)}"
