@@ -5952,9 +5952,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_43_traps() {
-        let (msg, _, _) = run_self_test_core().expect("all 43 intake traps must pass");
-        assert!(msg.contains("43/43 traps (I01-I43) OK"));
+    fn test_intake_bot_44_traps() {
+        let (msg, _, _) = run_self_test_core().expect("all 44 intake traps must pass");
+        assert!(msg.contains("44/44 traps (I01-I44) OK"));
     }
 
     #[test]
