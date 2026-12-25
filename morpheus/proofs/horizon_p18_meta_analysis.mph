@@ -117,3 +117,59 @@ theorem paule_mandel_strict_weight_descent_universal :
     forall v t1 t2 : Rat, v > 0, t1 >= 0, t2 - t1 > 0 =>
         1 / (v + t1) - 1 / (v + t2) > 0
     by auto
+
+-- 5. Five-Pillar Unconditional Frontiers: Bryuno/Biquadratic, Near-Helical S^3, Schur/Resurgence, Bethe/Volterra, & Certified Log-Cholesky B&B
+theorem p1_cassini_fibonacci_step_universal :
+    forall a b : Int,
+        b * (a + 2 * b) - (a + b)^2 == -(a * (a + b) - b^2)
+    by auto
+
+theorem p1_biquadratic_galois_norm_sos_universal :
+    forall k1 k2 : Int,
+        (k1^2 - 3 * k2^2)^2 - 5 * k2^4 == k1^4 - 6 * k1^2 * k2^2 + 4 * k2^4
+    by auto
+
+theorem p2_lamb_perturbation_decomposition_universal :
+    forall u2 u3 v2 v3 l x2 x3 : Int,
+        (u2 + v2) * (l * u3 + x3) - (u3 + v3) * (l * u2 + x2)
+            == (u2 * (x3 - l * v3) - u3 * (x2 - l * v2)) + (v2 * x3 - v3 * x2)
+    by auto
+
+theorem p3_schur_3x3_partial_corr_identity_universal :
+    forall a b c : Int,
+        (1 - a^2) * (1 - b^2) - (c - a * b)^2 == 1 - a^2 - b^2 - c^2 + 2 * a * b * c
+    by auto
+
+theorem p3_resurgent_shifted_contour_fredholm_pos :
+    forall u v : Rat, v > 0 =>
+        u^2 + v^2 > 0
+    by auto
+
+theorem p4_bethe_z6_factorization_universal :
+    forall p q : Int,
+        (1 - p) + p * q^5 - q == (1 - q) * (1 - p * (1 + q + q^2 + q^3 + q^4))
+    by auto
+
+theorem p4_volterra_poncelet_discriminant_universal :
+    forall k a g : Int,
+        (2 * k + a)^2 - 8 * (k * a + g) == (2 * k - a)^2 - 8 * g
+    by auto
+
+theorem p5_log_cholesky_3x3_missing_minor_sos_universal :
+    forall b c d e f : Int,
+        (d^2 + b^2) * (e^2 + f^2 + c^2) - (d * e + b * f)^2
+            == (d * f - b * e)^2 + (d * c)^2 + (b * c)^2
+    by auto
+
+theorem p5_log_cholesky_2x2_diag_v_det_cancellation_free :
+    forall v0 v1 a b l : Int,
+        (v0 + a^2) * (v1 + b^2 + l^2) - (a * l)^2
+            == v0 * v1 + v0 * (b^2 + l^2) + v1 * a^2 + a^2 * b^2
+    by auto
+
+theorem p5_log_cholesky_cross_study_psi_cancellation_free :
+    forall vs0 vs1 vt0 vt1 a b l : Int,
+        (vs1 + b^2 + l^2) * (vt0 + a^2) + (vt1 + b^2 + l^2) * (vs0 + a^2) - 2 * (a * l)^2
+            == vs1 * vt0 + vt1 * vs0 + (vs1 + vt1) * a^2
+                + (vs0 + vt0) * (b^2 + l^2) + 2 * a^2 * b^2
+    by auto

@@ -11,21 +11,24 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
-# Palomar Challenge Surface (`Challenge`) — Morpheus Paper #18 (12/12 Real & Complex Analysis Suite)
+# Palomar Challenge Surface (`Challenge`) — Morpheus Paper #18 (17/17 Real & Complex Analysis Suite)
 
-Pure term-mode definitions and 12 standalone universally quantified real-analysis,
+Pure term-mode definitions and 17 standalone universally quantified real-analysis,
 complex Hopf fibration (`Complex.normSq`), calculus (`HasDerivAt`), matrix-trace
-(`Matrix.trace`), radical (`Real.sqrt`), infinite-series (`HasSum`), spectral-interval
-(`Finset.Icc`), and `Finset` meta-analytic heterogeneity / REML / Paule–Mandel
-(`Finset.sum`, `Finset.erase`) theorems over canonical Mathlib4 `v4.36.0` types
-backing Paper #18 (`hexagon:2612.04851`).
+and determinant (`Matrix.trace`, `Matrix.det`), radical (`Real.sqrt`), infinite-series
+(`HasSum`), spectral-interval (`Finset.Icc`), Bethe percolation / Volterra–Poncelet ODE,
+and `Finset` meta-analytic heterogeneity / REML / Paule–Mandel / certified Log-Cholesky
+Branch-and-Bound theorems over canonical Mathlib4 `v4.36.0` types backing Paper #18
+(`hexagon:2612.04851`).
 -/
 
 namespace MorpheusP18Challenge
@@ -68,6 +71,10 @@ public noncomputable def cochranQ {ι : Type} (s : Finset ι) (w y : ι → ℝ)
 /-- DerSimonian–Laird positive scaling factor `C = W - (∑_{i ∈ s} w_i²) / W`. -/
 public noncomputable def dlScalingC {ι : Type} (s : Finset ι) (w : ι → ℝ) : ℝ :=
   (∑ i ∈ s, w i) - (∑ i ∈ s, (w i) ^ 2) / (∑ i ∈ s, w i)
+
+/-- Lower-triangular `3×3` Log-Cholesky factor `L(a, b, c, d, e, f)`. -/
+public def logCholeskyL3 (a b c d e f : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
+  !![a, 0, 0; d, b, 0; e, f, c]
 
 /-- Target 1: Complex Hopf fibration norm identity `S³ ⊂ ℂ² → S² ⊂ ℝ³` and strict
     positivity/monotonicity of the zero-spin kinetic wall `q² / (1 - q²)`. -/
@@ -250,6 +257,118 @@ theorem p18_beltrami_morse_cubic_and_conformal_collar_hasSum_real
     ∧ HasSum (fun ℓ : ℕ => ((2 * (ℓ : ℝ) + 1) * Real.exp (-2 * η * ((ℓ : ℝ) + 1 / 2))))
         (Real.cosh η / (2 * Real.sinh η ^ 2))
     ∧ (0 < Real.cosh η / (2 * Real.sinh η ^ 2)) := by
+  sorry
+
+/-- Target 13 (Pillar I): Coupled 2-frequency `(φ, √2)` biquadratic algebraic field-norm
+    Diophantine lower bound and exact Eulerian `HasSum` multi-harmonic Melnikov & Chirikov series. -/
+theorem p18_coupled_bryuno_diophantine_and_melnikov_overlap_real
+    (k1 k2 : ℤ) (hnz : k1 ≠ 0 ∨ k2 ≠ 0) (r : ℝ) (hr0 : 0 ≤ r) (hr1 : r < 1) :
+    let phi : ℝ := (1 + Real.sqrt 5) / 2
+    (1 / (2 * phi * ((|k1| + |k2| : ℤ) : ℝ) ^ 3) ≤ |(k1 : ℝ) * phi + (k2 : ℝ) * Real.sqrt 2|)
+    ∧ HasSum (fun n : ℕ => (n : ℝ) * r ^ n) (r / (1 - r) ^ 2)
+    ∧ HasSum (fun n : ℕ => (n : ℝ) ^ 4 * r ^ n)
+        (r * (1 + 11 * r + 11 * r ^ 2 + r ^ 3) / (1 - r) ^ 5) := by
+  sorry
+
+/-- Target 14 (Pillar II): Exact `HasSum` coexact 1-form `S³` spectral Sobolev constant
+    `(15 - π²) / 270 > 0`, near-helical dissipation cone rate positivity, and exact
+    `HasDerivAt` supercritical Riccati finite-time blowup at `T_* = (1 / (2ν)) ln(y₀ / (y₀ - 2ν))`. -/
+theorem p18_near_helical_s3_sobolev_cone_and_riccati_blowup_real
+    (nu w0 sigma y0 t : ℝ)
+    (hnu : 0 < nu) (hw0 : 0 < w0)
+    (hcone : sigma < nu / (Real.sqrt ((15 - Real.pi ^ 2) / 270) * w0))
+    (hy0 : 2 * nu < y0)
+    (ht_lt : t < (1 / (2 * nu)) * Real.log (y0 / (y0 - 2 * nu))) :
+    HasSum (fun k : ℕ => (((k + 2 : ℝ) ^ 2 - 1) / ((3 * Real.pi ^ 2) * (k + 2 : ℝ) ^ 4)))
+        ((15 - Real.pi ^ 2) / 270)
+    ∧ (0 < (15 - Real.pi ^ 2) / 270)
+    ∧ (0 < 8 * (nu - Real.sqrt ((15 - Real.pi ^ 2) / 270) * sigma * w0))
+    ∧ (let ySol : ℝ → ℝ := fun s => 2 * nu * y0 / (y0 - (y0 - 2 * nu) * Real.exp (2 * nu * s))
+       let tStar : ℝ := (1 / (2 * nu)) * Real.log (y0 / (y0 - 2 * nu))
+       0 < tStar
+       ∧ ySol 0 = y0
+       ∧ (y0 - (y0 - 2 * nu) * Real.exp (2 * nu * tStar) = 0)
+       ∧ HasDerivAt ySol ((ySol t) ^ 2 - 2 * nu * ySol t) t) := by
+  sorry
+
+/-- Target 15 (Pillar III): Universal `3×3` Schur partial-correlation strict bound `|r_{12·3}| < 1`,
+    Borel–Écalle instanton hierarchy, `HasDerivAt` Sen (2013) log-entropy monotonicity, and
+    shifted-contour Fredholm strict positivity. -/
+theorem p18_schur_partial_corr_escoufier_and_resurgent_gluing_real
+    (a b c A cLog sInst gS r delta : ℝ)
+    (ha : |a| < 1) (hb : |b| < 1)
+    (hdet : 0 < 1 - a ^ 2 - b ^ 2 - c ^ 2 + 2 * a * b * c)
+    (hA : 0 < A) (hSen : 0 < A + 4 * cLog)
+    (hsInst : 0 < sInst) (hgS : 0 < gS)
+    (hr : r ≠ 0) (hdelta : delta ≠ 0) :
+    (|(c - a * b) / Real.sqrt ((1 - a ^ 2) * (1 - b ^ 2))| < 1)
+    ∧ (0 < Real.exp (-2 * sInst / gS ^ 2)
+      ∧ Real.exp (-2 * sInst / gS ^ 2) < Real.exp (-sInst / gS ^ 2)
+      ∧ Real.exp (-sInst / gS ^ 2) < 1)
+    ∧ (HasDerivAt (fun x : ℝ => x / 4 + cLog * Real.log x) ((A + 4 * cLog) / (4 * A)) A
+      ∧ 0 < (A + 4 * cLog) / (4 * A))
+    ∧ (0 < Complex.normSq (1 - (r : ℂ) * (1 + (delta : ℂ) * Complex.I))) := by
+  sorry
+
+/-- Target 16 (Pillar IV): Exact 3D Bethe percolation threshold `p_c = 1 / (z_c - 1)`
+    (subcritical uniqueness and supercritical IVT giant cluster `P_∞(p) > 0`) plus
+    `HasDerivAt` Volterra–Poncelet damped oscillatory ODE verification. -/
+theorem p18_bethe_percolation_threshold_and_volterra_ode_real
+    (zc : ℕ) (hzc : 3 ≤ zc) (p k alpha gamma aEff c1 c2 z : ℝ)
+    (hp0 : 0 < p) (hp1 : p < 1)
+    (hk : 0 < k) (halpha : 0 < alpha) (hgamma : 0 < gamma)
+    (hwave : (2 * k - alpha) ^ 2 < 8 * gamma) :
+    let m := zc - 1
+    let pc : ℝ := 1 / ((zc : ℝ) - 1)
+    (p ≤ pc → ∀ q : ℝ, 0 ≤ q → q < 1 → (1 - p) + p * q ^ m ≠ q)
+    ∧ (pc < p → ∃ q ∈ Set.Ioo (0 : ℝ) 1, (1 - p) + p * q ^ m = q ∧ 0 < 1 - q ^ zc)
+    ∧ (let sigma : ℝ := (2 * k + alpha) / 2
+       let omega : ℝ := Real.sqrt (8 * gamma - (2 * k - alpha) ^ 2) / 2
+       let qEq : ℝ := -alpha * aEff / (k * alpha + gamma)
+       let qSol : ℝ → ℝ := fun s =>
+         qEq + Real.exp (-sigma * s) * (c1 * Real.cos (omega * s) + c2 * Real.sin (omega * s))
+       let dqSol : ℝ → ℝ := fun s =>
+         Real.exp (-sigma * s) *
+           ((-sigma * c1 + omega * c2) * Real.cos (omega * s)
+            + (-sigma * c2 - omega * c1) * Real.sin (omega * s))
+       HasDerivAt qSol (dqSol z) z
+       ∧ HasDerivAt dqSol
+           (-(2 * k + alpha) * dqSol z - 2 * (k * alpha + gamma) * qSol z - 2 * alpha * aEff) z) := by
+  sorry
+
+/-- Target 17 (Pillar V): Universal `3×3` Log-Cholesky `Matrix.det(L Lᵀ) = (abc)² > 0`,
+    cancellation-free `2×2` diagonal-`V` / cross-study `Ψ(s,t)` identities, unimodal log-det
+    coupling, universal `Finset` Moore–Skelboe certified interval Branch-and-Bound global
+    optimality, and Baumann (1988) optimal mean-value inequality over `ℝ`. -/
+theorem p18_log_cholesky_det_cancellation_free_and_certified_bnb_real
+    (a b c d e f v0 v1 vs0 vs1 vt0 vt1 r0 r1 : ℝ)
+    (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
+    (hv0 : 0 < v0) (hv1 : 0 < v1) (hvs0 : 0 < vs0) (hvs1 : 0 < vs1) (hvt0 : 0 < vt0) (hvt1 : 0 < vt1) :
+    (Matrix.det (logCholeskyL3 a b c d e f * (logCholeskyL3 a b c d e f).transpose) = (a * b * c) ^ 2
+      ∧ 0 < (a * b * c) ^ 2
+      ∧ (d ^ 2 + b ^ 2) * (e ^ 2 + f ^ 2 + c ^ 2) - (d * e + b * f) ^ 2
+          = (d * f - b * e) ^ 2 + (d * c) ^ 2 + (b * c) ^ 2)
+    ∧ ((v0 + a ^ 2) * (v1 + b ^ 2 + d ^ 2) - (a * d) ^ 2
+          = v0 * v1 + v0 * (b ^ 2 + d ^ 2) + v1 * a ^ 2 + a ^ 2 * b ^ 2
+      ∧ 0 < (v0 + a ^ 2) * (v1 + b ^ 2 + d ^ 2) - (a * d) ^ 2
+      ∧ 0 ≤ (v1 + b ^ 2 + d ^ 2) * r0 ^ 2 - 2 * a * d * r0 * r1 + (v0 + a ^ 2) * r1 ^ 2
+      ∧ (vs1 + b ^ 2 + d ^ 2) * (vt0 + a ^ 2) + (vt1 + b ^ 2 + d ^ 2) * (vs0 + a ^ 2) - 2 * (a * d) ^ 2
+          = vs1 * vt0 + vt1 * vs0 + (vs1 + vt1) * a ^ 2 + (vs0 + vt0) * (b ^ 2 + d ^ 2) + 2 * a ^ 2 * b ^ 2
+      ∧ 0 < (vs1 + b ^ 2 + d ^ 2) * (vt0 + a ^ 2) + (vt1 + b ^ 2 + d ^ 2) * (vs0 + a ^ 2) - 2 * (a * d) ^ 2)
+    ∧ (∀ n S D : ℝ, 0 < n → 0 < S → 0 < D →
+        n * (Real.log (S / n) + 1) ≤ n * Real.log D + S / D)
+    ∧ (∀ (α β : Type) (obj : α → ℝ) (dom : α → Prop)
+        (boxMem : β → α → Prop) (boxUb : β → ℝ)
+        (pruned active : Finset β) (bestLB globalUB : ℝ),
+        bestLB ≤ globalUB →
+        (∀ x, dom x → ∃ box, (box ∈ pruned ∨ box ∈ active) ∧ boxMem box x) →
+        (∀ box ∈ pruned, (∀ x, boxMem box x → obj x ≤ boxUb box) ∧ boxUb box < bestLB) →
+        (∀ box ∈ active, (∀ x, boxMem box x → obj x ≤ boxUb box) ∧ boxUb box ≤ globalUB) →
+        (∀ x, dom x → obj x ≤ globalUB)
+          ∧ (∀ box ∈ pruned, ∀ x, boxMem box x → obj x < bestLB))
+    ∧ (∀ lo hi ctr x g glo ghi : ℝ,
+        lo ≤ ctr → ctr ≤ hi → lo ≤ x → x ≤ hi → glo ≤ g → g ≤ ghi →
+        g * (x - ctr) ≤ max (max 0 (ghi * (hi - ctr))) (glo * (lo - ctr))) := by
   sorry
 
 end

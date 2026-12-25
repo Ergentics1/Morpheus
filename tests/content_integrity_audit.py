@@ -1807,11 +1807,11 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
     p18_seam5 = p18.get("cross_plane_seam_five_pillars", {})
     p18_depths = p18_mc.get("bennu_tag_depths_cm_500_600_700_1190", [])
     if not (
-        p18_lean.get("theorems_proved") == 16
-        and p18_lean.get("audited_entrypoint_theorems") == 23
+        p18_lean.get("theorems_proved") == 23
+        and p18_lean.get("audited_entrypoint_theorems") == 30
         and p18_lean.get("classical_choice") == 0
         and p18_lean.get("sorry_ax") == 0
-        and p18_ml.get("theorems_proved") == 12
+        and p18_ml.get("theorems_proved") == 17
         and p18_ml.get("sorry_ax") == 0
         and p18_mc.get("k_studies") == 18
         and p18_mc.get("total_weight_W") == 267
@@ -1831,7 +1831,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p18_fp.get("p5_bimodal_bnb_suboptimal_basin_pruned") is True
         and -17.576 < p18_fp.get("p5_bimodal_bnb_global_lb", 0.0) < -17.574
         and -17.571 < p18_fp.get("p5_bimodal_bnb_global_ub", 0.0) < -17.570
-        and p18_fp.get("mph_l4_sealed_theorems") == 20
+        and p18_fp.get("mph_l4_sealed_theorems") == 30
         and p18_seam5.get("trials") == 1024
         and p18_seam5.get("violations") == 0
         and p18_seam5.get("xor_digest") == "0x6dfa2f6b8f0f3b84"

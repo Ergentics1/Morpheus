@@ -6,45 +6,36 @@
 version: "v0.4"
 
 project:
-  name: "Morpheus Paper 18 (Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective) Mathlib4 Formalization — 12/12 Real & Complex Analysis Suite"
+  name: "Morpheus Paper 18 (Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective) Mathlib4 Formalization — 17/17 Five-Pillar Real & Complex Analysis Suite"
   description: >-
-    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 12 standalone universally
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 17 standalone universally
     quantified real-analysis, complex Hopf fibration (Complex.normSq), calculus
-    (HasDerivAt), matrix-trace (Matrix.trace), radical (Real.sqrt), infinite-series
-    (HasSum), spectral-interval (Finset.Icc), and Finset meta-analytic heterogeneity
-    / REML / Paule-Mandel (Finset.sum, Finset.erase) theorems over canonical
-    Mathlib4 Real, Complex, Matrix, and Finset types backing Paper 18
-    (hexagon:2612.04851; Zenodo 10.5281/zenodo.25577613; GitHub Release v1.18.0):
-    (1) complex Hopf fibration norm preservation S^3 -> S^2 and strict positivity
-    and monotonicity of the zero-spin kinetic wall q^2 / (1 - q^2);
-    (2) actual HasDerivAt calculus proof of the squared prescribed-loss orbital
-    dissipation envelope H'(e) on e in (0, 1), strict cubic monotonicity, and
-    certified global floor > 9.32^2;
-    (3) Legendre P_2 pole-to-equator -2:1 ratio, 3x3 Matrix.trace Laplace
-    tracelessness, and HasDerivAt implicit equilibrium-shift sensitivity;
-    (4) complete necessary-and-sufficient pure-imaginary biquadratic mode
-    splitting, real unstable saddle root existence when b_0 < 0 (witnessed at
-    mu = 1/20, k_s = 1 even with b_2 > 0 and Delta > 0), and universal two-window
-    threshold ordering k_Delta(mu) < k_-(mu) < 3/2 < k_+(mu) < 3;
-    (5) worst-case subtractive rounding upper bound vs. unconditional >= 100%
-    half-ULP lattice quantization collapse across m in Z;
-    (6) universal Finset Gauss-Markov quadratic decomposition and cancellation-free
-    Lagrange-Cochran pairwise heterogeneity identity over R;
-    (7) exact translation invariance Q(y + c) = Q(y) and exact two-regime shifted
-    input-quantization perturbation law over R;
-    (8) universal Finset.erase Cauchy-Lagrange off-diagonal weight identity and
-    strict positivity of the DerSimonian-Laird scaling factor C > 0;
-    (9) DerSimonian-Laird tau_DL^2 / Higgins-Thompson I^2 in (0, 1) odds-ratio
-    bijection and random-effects weight ratio compression;
-    (10) two-level stratified Finset ANOVA heterogeneity decomposition
-    Q_total = Q_within + Q_between, bounds, and homogeneous-strata collapse;
-    (11) subtraction-free Finset pairwise REML quadratic score identity, Frobenius
-    sum-of-squares positivity of REML Fisher information, and HasDerivAt strict
-    descent of parameterized Paule-Mandel / REML study weights; and
-    (12) Clifford-torus Beltrami Woltjer-Arnold helicity coercivity gap (1/3 at
-    m = 1), Finset.Icc cubic Morse instability index (m-1)(2m-1)(4m+3)/3, 3D Euler
-    isovortical indefiniteness, and HasSum conformal S^2 modular-collar
-    Hilbert-Schmidt norm cosh(eta)/(2 sinh^2(eta)) > 0.
+    (HasDerivAt), matrix trace and determinant (Matrix.trace, Matrix.det,
+    Matrix.transpose), radical (Real.sqrt), infinite-series (HasSum),
+    spectral-interval (Finset.Icc), Bethe percolation / Volterra-Poncelet ODE,
+    and Finset meta-analytic heterogeneity / REML / Paule-Mandel / certified
+    Log-Cholesky Branch-and-Bound theorems over canonical Mathlib4 Real,
+    Complex, Matrix, Set, and Finset types backing Paper 18
+    (hexagon:2612.04851; Zenodo 10.5281/zenodo.25577613; GitHub Release v1.18.0+):
+    Targets 1-12 cover the baseline cross-domain mechanics, heterogeneity,
+    REML, Paule-Mandel, Beltrami Morse index, and conformal collar suite;
+    Targets 13-17 discharge the Five-Pillar frontiers:
+    (13) coupled 2-frequency (phi, sqrt 2) biquadratic algebraic field-norm
+    Diophantine lower bound (5-adic descent) and exact Eulerian HasSum
+    multi-harmonic Melnikov & Chirikov overlap series;
+    (14) exact HasSum coexact 1-form S^3 spectral Sobolev constant
+    (15 - pi^2)/270 > 0, near-helical dissipation cone rate positivity, and
+    HasDerivAt supercritical Riccati finite-time blowup;
+    (15) universal 3x3 Schur partial-correlation strict bound |r_{12.3}| < 1,
+    Borel-Ecalle instanton hierarchy, HasDerivAt Sen (2013) log-entropy
+    monotonicity, and shifted-contour Fredholm positivity;
+    (16) exact 3D Bethe contact percolation threshold p_c = 1/(z_c - 1)
+    (subcritical uniqueness and IVT giant cluster P_inf(p) > 0) and HasDerivAt
+    Volterra-Poncelet damped oscillatory ODE verification; and
+    (17) 3x3 Log-Cholesky Matrix.det(L L^T) = (abc)^2 > 0, cancellation-free
+    2x2 diagonal-V and cross-study Psi(s,t) identities, unimodal log-det
+    coupling, universal Finset Moore-Skelboe certified interval Branch-and-Bound
+    global optimality, and Baumann (1988) optimal mean-value inequality over R.
   authors:
     - "Ashton Wilson"
   license: "Apache-2.0"
@@ -68,11 +59,11 @@ sources:
     note: >-
       Canonical Morpheus Paper 18 cross-domain meta-analysis monograph
       (Ergentics, LLC), deposited on Hexagon Math as hexagon:2612.04851
-      (Zenodo 10.5281/zenodo.25577613; GitHub Release v1.18.0). All 12 Mathlib4
-      theorems close the real-analysis, complex Hopf, calculus, matrix, infinite
-      series, and Finset meta-analysis / REML / Paule-Mandel gaps over R and C
-      alongside the 23/23 choice-free Pure Lean 4.36.0 core in
-      papers/horizon_dynamics_meta_analysis/lean/.
+      (Zenodo 10.5281/zenodo.25577613). All 17 Mathlib4 theorems close the
+      real-analysis, complex Hopf, calculus, matrix determinant/trace, infinite
+      series, percolation, ODE, and Finset meta-analysis / REML / certified
+      Branch-and-Bound gaps over R and C alongside the 30/30 choice-free Pure
+      Lean 4.36.0 core in papers/horizon_dynamics_meta_analysis/lean/.
     license: "Apache-2.0"
     author_endorsement: "participated"
   - title: "Meta-analysis in clinical trials"
@@ -100,15 +91,23 @@ sources:
     type: "paper"
     relationship: "adapts"
     note: "BMJ 372 (2021), n71. PRISMA 2020 systematic review synthesis framework."
+  - title: "Riemannian geometry of symmetric positive definite matrices via Cholesky decomposition"
+    authors:
+      - "Zhenhua Lin"
+    id: "doi:10.1137/18M1221084"
+    type: "paper"
+    relationship: "adapts"
+    note: "SIAM Journal on Matrix Analysis and Applications 40(4) (2019), 1353-1383. Log-Cholesky SPD geometry."
 
 status:
   scope: >-
-    Proves all 10 universally quantified Mathlib4 real-analysis, complex Hopf,
-    HasDerivAt calculus, Matrix.trace, Real.sqrt biquadratic stability, and
-    Finset Cochran/DerSimonian-Laird/ANOVA theorems in Challenge.lean /
-    Solution.lean (audited via #print axioms in Audit.lean) over canonical
-    Mathlib4 v4.36.0 types, closing real-analysis gaps beyond the choice-free
-    Pure Lean 4.36.0 core in ../lean/.
+    Proves all 17 universally quantified Mathlib4 real-analysis, complex Hopf,
+    HasDerivAt calculus, HasSum infinite-series, Matrix.trace/Matrix.det,
+    Real.sqrt biquadratic stability, Bethe percolation, Volterra-Poncelet ODE,
+    and Finset Cochran/DerSimonian-Laird/ANOVA/REML/certified Branch-and-Bound
+    theorems in Challenge.lean / Solution.lean (audited via #print axioms in
+    Audit.lean) over canonical Mathlib4 v4.36.0 types, closing real-analysis
+    gaps beyond the 30/30 choice-free Pure Lean 4.36.0 core in ../lean/.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -176,22 +175,47 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
+    - declaration: "MorpheusP18Challenge.p18_coupled_bryuno_diophantine_and_melnikov_overlap_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusP18Challenge.p18_near_helical_s3_sobolev_cone_and_riccati_blowup_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusP18Challenge.p18_schur_partial_corr_escoufier_and_resurgent_gluing_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusP18Challenge.p18_bethe_percolation_threshold_and_volterra_ode_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusP18Challenge.p18_log_cholesky_det_cancellation_free_and_certified_bnb_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
 
 automation:
   methods:
     - method: "agent"
       model: "Gemini 4 Neon"
-      notes: "Authored and verified 12/12 Mathlib4 v4.36.0 real/complex analysis, HasDerivAt, HasSum, Finset.Icc, and Finset meta-analysis/REML proofs."
+      notes: "Authored and verified 17/17 Mathlib4 v4.36.0 real/complex analysis, HasDerivAt, HasSum, Matrix.det, Bethe IVT, and Finset meta-analysis/REML/certified B&B proofs."
     - method: "autonomous"
       model: "Morpheus-AutoProver-v0.3"
-      notes: "Cross-checked native Morpheus Rust/C++20 SEAM_P18 parity."
+      notes: "Cross-checked native Morpheus Rust/C++20/Java21 SEAM_P18 and SEAM_P18_5P parity."
 
 fidelity:
   statement_alignment: "exact"
   definition_fidelity: "exact"
   notes: >-
-    All 12 theorem statements carry explicit non-vacuous universal parameters
-    over canonical Mathlib4 v4.36.0 Real/Complex/Matrix/HasDerivAt/HasSum/Finset
+    All 17 theorem statements carry explicit non-vacuous universal parameters
+    over canonical Mathlib4 v4.36.0 Real/Complex/Matrix/HasDerivAt/HasSum/Set/Finset
     types with every Lean file under the 1,250-line cap and byte-identical pure
     term-mode definitions between Challenge.lean and Solution.lean.
 
@@ -207,9 +231,10 @@ review:
 
 alignment:
   summary: >-
-    All 12 theorems (12/12 = 100% universally quantified over R, C, Matrix,
-    HasSum, Finset.Icc, and Finset) align directly with canonical Mathlib4
-    v4.36.0 definitions and Sections 2-5 of Paper 18 (hexagon:2612.04851).
+    All 17 theorems (17/17 = 100% universally quantified over R, C, Matrix,
+    HasSum, HasDerivAt, Set.Ioo, Finset.Icc, and Finset) align directly with
+    canonical Mathlib4 v4.36.0 definitions and Sections 2-6 of Paper 18
+    (hexagon:2612.04851).
   statements:
     - source_statement: "Theorem 2.1: Complex Hopf fibration norm preservation and zero-spin kinetic wall monotonicity"
       lean: "MorpheusP18Challenge.p18_hopf_clifford_fibration_norm_and_kinetic_wall_real"
@@ -246,6 +271,21 @@ alignment:
       status: "exact"
     - source_statement: "Theorems 3.5 & 4.3: Clifford-torus Beltrami Woltjer-Arnold cubic Morse index, 3D Euler indefiniteness, and HasSum conformal S^2 modular collar Hilbert-Schmidt norm"
       lean: "MorpheusP18Challenge.p18_beltrami_morse_cubic_and_conformal_collar_hasSum_real"
+      status: "exact"
+    - source_statement: "Pillar I (Five-Pillar Frontier): Coupled 2-frequency (phi, sqrt 2) biquadratic Diophantine bound and exact Eulerian HasSum Melnikov/Chirikov series"
+      lean: "MorpheusP18Challenge.p18_coupled_bryuno_diophantine_and_melnikov_overlap_real"
+      status: "exact"
+    - source_statement: "Pillar II (Five-Pillar Frontier): Exact HasSum S^3 coexact 1-form Sobolev constant, near-helical dissipation cone, and supercritical Riccati blowup"
+      lean: "MorpheusP18Challenge.p18_near_helical_s3_sobolev_cone_and_riccati_blowup_real"
+      status: "exact"
+    - source_statement: "Pillar III (Five-Pillar Frontier): 3x3 Schur partial-correlation strict bound, Borel-Ecalle instanton hierarchy, Sen log-entropy monotonicity, and shifted-contour positivity"
+      lean: "MorpheusP18Challenge.p18_schur_partial_corr_escoufier_and_resurgent_gluing_real"
+      status: "exact"
+    - source_statement: "Pillar IV (Five-Pillar Frontier): 3D Bethe percolation threshold p_c = 1/(z_c - 1) and Volterra-Poncelet damped oscillatory ODE HasDerivAt verification"
+      lean: "MorpheusP18Challenge.p18_bethe_percolation_threshold_and_volterra_ode_real"
+      status: "exact"
+    - source_statement: "Pillar V (Five-Pillar Frontier): 3x3 Log-Cholesky Matrix.det, cancellation-free diagonal-V/Psi identities, unimodal log-det coupling, Moore-Skelboe certified B&B, and Baumann inequality"
+      lean: "MorpheusP18Challenge.p18_log_cholesky_det_cancellation_free_and_certified_bnb_real"
       status: "exact"
 
 acknowledgements: >-

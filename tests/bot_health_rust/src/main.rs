@@ -8,7 +8,7 @@
 //!
 //! Measures and enforces Speed (wall-clock ms vs hard budget ceilings),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
-//! Precision (266/266 adversarial traps across all 16 bot/integrity/soundness/domain/megatheorem/zfc-fuzz engines in 6 languages), and
+//! Precision (272/272 adversarial traps across all 16 bot/integrity/soundness/domain/megatheorem/zfc-fuzz engines in 6 languages), and
 //! Cross-Bot Rule Consistency (RC1-RC14 across AGENTS.md, Rust/C++20/Lean/Swift bots, workflows, env hygiene, and live Rust<->C++20 parity).
 
 use std::collections::BTreeMap;
@@ -848,9 +848,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "celestial_spectral_rust",
             "Rust Ed. 2024",
-            19,
+            22,
             1000,
-            "xor=0x5ae6ebd84a56a0be",
+            "xor=0x098d36b436ff727d",
             &cel_bin_s,
             &["--audit-horizon", "--json"],
         )?,
@@ -918,9 +918,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "celestial_spec_cpp",
             "Freestanding C++20",
-            9,
+            12,
             500,
-            "xor=0x5ae6ebd84a56a0be",
+            "xor=0x098d36b436ff727d",
             cel_cpp_bin,
             &[],
         )?,

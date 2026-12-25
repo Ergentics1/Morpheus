@@ -6,9 +6,9 @@ Released under Apache License 2.0 ([`LICENSE-APACHE`](../../../LICENSE-APACHE)).
 
 ## Overview
 
-Isolated **Lean `4.36.0` + Mathlib4 `v4.36.0`** formalization closing real-analysis, complex Hopf fibration (`Complex.normSq`), calculus (`HasDerivAt`), matrix-trace (`Matrix.trace`), radical (`Real.sqrt`), and `Finset` meta-analytic heterogeneity (`Finset.sum`, `Finset.erase`) theorems over `ℝ` and `ℂ` for Paper #18 (*Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective*, [`hexagon:2612.04851`](https://hexagonmath.org/2612.04851), Zenodo [`10.5281/zenodo.25577613`](https://doi.org/10.5281/zenodo.25577613)), complementing the `6`-module choice-free Pure Lean `4.36.0` core in [`../lean/`](../lean/).
+Isolated **Lean `4.36.0` + Mathlib4 `v4.36.0`** formalization closing real-analysis, complex Hopf fibration (`Complex.normSq`), calculus (`HasDerivAt`), matrix trace & determinant (`Matrix.trace`, `Matrix.det`), infinite-series (`HasSum`), Bethe percolation, Volterra–Poncelet ODE, and `Finset` meta-analytic heterogeneity / REML / certified Log-Cholesky Branch-and-Bound theorems over `ℝ` and `ℂ` for Paper #18 (*Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective*, [`hexagon:2612.04851`](https://hexagonmath.org/2612.04851), Zenodo [`10.5281/zenodo.25577613`](https://doi.org/10.5281/zenodo.25577613)), complementing the `7`-module (`30/30` choice-free) Pure Lean `4.36.0` core in [`../lean/`](../lean/).
 
-## Theorem Suite (`12/12` Universally Quantified)
+## Theorem Suite (`17/17` Universally Quantified)
 
 | # | Declaration (`MorpheusP18Challenge.*`) | Manuscript Reference | Mathlib4 Anchors |
 | :-: | :--- | :--- | :--- |
@@ -24,6 +24,11 @@ Isolated **Lean `4.36.0` + Mathlib4 `v4.36.0`** formalization closing real-analy
 | 10 | `p18_stratified_anova_heterogeneity_decomposition_real` | Theorem 5.4 | `Finset`, `Finset.sum`, `Real` |
 | 11 | `p18_pairwise_reml_score_frobenius_fisher_and_pm_deriv_real` | Theorem 5.3 | `Finset`, `Finset.erase`, `HasDerivAt` |
 | 12 | `p18_beltrami_morse_cubic_and_conformal_collar_hasSum_real` | Theorems 3.8 & 4.3 | `Finset.Icc`, `HasSum`, `Real.exp`, `Real.sinh`, `Real.cosh` |
+| 13 | `p18_coupled_bryuno_diophantine_and_melnikov_overlap_real` | Pillar I Frontier | `Real.sqrt`, `HasSum`, `Int` |
+| 14 | `p18_near_helical_s3_sobolev_cone_and_riccati_blowup_real` | Pillar II Frontier | `HasSum`, `Real.pi`, `Real.log`, `Real.exp`, `HasDerivAt` |
+| 15 | `p18_schur_partial_corr_escoufier_and_resurgent_gluing_real` | Pillar III Frontier | `Real.sqrt`, `Real.log`, `Real.exp`, `HasDerivAt`, `Complex.normSq` |
+| 16 | `p18_bethe_percolation_threshold_and_volterra_ode_real` | Pillar IV Frontier | `Set.Ioo`, `Real.cos`, `Real.sin`, `Real.exp`, `HasDerivAt` |
+| 17 | `p18_log_cholesky_det_cancellation_free_and_certified_bnb_real` | Pillar V Frontier | `Matrix.det`, `Matrix.transpose`, `Real.log`, `Finset` |
 
 ## Independent Verification
 

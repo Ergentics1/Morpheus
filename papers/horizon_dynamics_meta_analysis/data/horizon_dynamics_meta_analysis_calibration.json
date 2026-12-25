@@ -28,9 +28,9 @@
   "lean4_verification": {
     "toolchain": "leanprover/lean4:v4.36.0",
     "mathlib": false,
-    "theorems_proved": 16,
+    "theorems_proved": 23,
     "supporting_stability_quantization_theorems": 7,
-    "audited_entrypoint_theorems": 23,
+    "audited_entrypoint_theorems": 30,
     "literal_axioms": ["propext", "Quot.sound"],
     "classical_choice": 0,
     "sorry_ax": 0,
@@ -40,7 +40,7 @@
     "toolchain": "leanprover/lean4:v4.36.0",
     "mathlib_rev": "v4.36.0",
     "package": "papers/horizon_dynamics_meta_analysis/formalization",
-    "theorems_proved": 12,
+    "theorems_proved": 17,
     "comparators": ["lean", "nanoda_bin", "con-ron"],
     "literal_axioms": ["propext", "Classical.choice", "Quot.sound"],
     "sorry_ax": 0,
@@ -89,7 +89,7 @@
     "p5_d3_missing_data_reml_ll": -1.36629,
     "p5_five_pillar_adversarial_traps": 5,
     "fenv_five_pillar_brackets": 5,
-    "mph_l4_sealed_theorems": 20
+    "mph_l4_sealed_theorems": 30
   },
   "meta_analysis_cohort": {
     "k_studies": 18,

@@ -12,3 +12,4 @@ public import HorizonMetaAnalysis.CrossDomainHopfMechanics
 public import HorizonMetaAnalysis.DifferentialRingBeltrami
 public import HorizonMetaAnalysis.AsymptoticsAndMetaAnalysis
 public import HorizonMetaAnalysis.HeterogeneityMetaAnalysis
+public import HorizonMetaAnalysis.FivePillarFrontiers

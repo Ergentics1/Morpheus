@@ -7,3 +7,4 @@ module
 
 public import MorpheusP18.CrossDomainMechanicsReal
 public import MorpheusP18.HeterogeneityMetaAnalysisReal
+public import MorpheusP18.FivePillarFrontiersReal

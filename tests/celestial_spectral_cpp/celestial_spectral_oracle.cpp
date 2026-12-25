@@ -584,8 +584,118 @@ int main() {
   const double phys_ood_err = std::fabs(tag_sink_rk4_m(1190.0, 0.10, 0.802) * 100.0 - tag_sink_cm(1190.0, 0.802, false));
   if (phys_ood_err < 1e-9 && lin_ood_err > 1.0) ++passed;
 
-  // Shared 8-quantity SplitMix64 + FNV-1a64 cross-plane seam digest (0-bit parity with Rust)
-  const std::array<std::uint64_t, 8> quants{{
+  // T10 (Pillar I): Classical Bryuno B(phi) = sum ln(F_{k+2})/F_{k+1} vs flawed 1/2^k + (phi, sqrt(2)) Diophantine floor.
+  const double phi = 0.5 * (1.0 + std::sqrt(5.0));
+  const double sqrt2 = std::sqrt(2.0);
+  double f_prev = 1.0;
+  double f_curr = 1.0;
+  double bryuno_phi = 0.0;
+  double bryuno_bad_2k = 0.0;
+  for (int k = 0; k < 56; ++k) {
+    const double f_next = f_prev + f_curr;
+    bryuno_phi += std::log(f_next) / f_curr;
+    bryuno_bad_2k += std::log(f_next) / std::pow(2.0, k);
+    f_prev = f_curr;
+    f_curr = f_next;
+  }
+  bool dioph_ok = true;
+  for (std::int64_t k1 = -10; k1 <= 10; ++k1) {
+    for (std::int64_t k2 = -10; k2 <= 10; ++k2) {
+      if (k1 == 0 && k2 == 0) continue;
+      const std::int64_t norm = k1 * k1 * k1 * k1 - 6 * k1 * k1 * k2 * k2 + 4 * k2 * k2 * k2 * k2;
+      const double l1 = static_cast<double>((k1 < 0 ? -k1 : k1) + (k2 < 0 ? -k2 : k2));
+      const double rhs = 1.0 / (2.0 * phi * l1 * l1 * l1);
+      if (norm == 0 || std::fabs(static_cast<double>(k1) * phi + static_cast<double>(k2) * sqrt2) < rhs) {
+        dioph_ok = false;
+      }
+    }
+  }
+  if (std::fabs(bryuno_phi - 3.286129701) < 1e-8 && std::fabs(bryuno_phi - bryuno_bad_2k) > 1.0 && dioph_ok) ++passed;
+
+  // T11 (Pillar II): Exact S^3 coexact 1-form Sobolev constant C_{S^3} = sqrt((15-pi^2)/270) & near-helical cone check.
+  const double c_s3_sq = (15.0 - PI * PI) / 270.0;
+  const double c_s3 = std::sqrt(c_s3_sq);
+  double s3_partial = 0.0;
+  for (int k = 2; k <= 4000; ++k) {
+    const double kf = static_cast<double>(k);
+    s3_partial += (kf * kf - 1.0) / (3.0 * PI * PI * kf * kf * kf * kf);
+  }
+  const double eps0_star = 0.1 / (c_s3 * 2.0);
+  const double bad_cone_rate = 0.1 - c_s3 * 0.50 * 2.0;
+  if (std::fabs(c_s3 - 0.137845802) < 1e-8 && std::fabs(c_s3_sq - s3_partial) < 2e-5 &&
+      std::fabs(eps0_star - 0.362724) < 1e-5 && bad_cone_rate < 0.0) ++passed;
+
+  // T12 (Pillar V): Bimodal unbalanced missing-data Log-Cholesky REML global peak vs local trap separation.
+  auto reml_bimodal_d2 = [](double u0, double u1, double l21) -> double {
+    struct Study {
+      int mask;
+      double v0, v1, y0, y1;
+    };
+    constexpr std::array<Study, 12> studies{{
+        {0, 0.01, 0.01, 0.20, 0.18},
+        {0, 0.01, 0.01, -0.20, -0.18},
+        {0, 0.01, 0.01, 0.15, -0.12},
+        {0, 0.01, 0.01, -0.15, 0.12},
+        {0, 0.01, 0.01, 0.08, 0.09},
+        {0, 0.01, 0.01, -0.08, -0.09},
+        {1, 0.01, 0.0, 0.14, 0.0},
+        {2, 0.0, 0.01, 0.0, -0.16},
+        {0, 4.00, 4.00, 7.00, 6.00},
+        {0, 4.00, 4.00, -7.00, -6.00},
+        {1, 4.00, 0.0, 6.50, 0.0},
+        {2, 0.0, 4.00, 0.0, -6.50},
+    }};
+    const double a = std::exp(u0);
+    const double b = std::exp(u1);
+    const double a2 = a * a;
+    const double b2 = b * b;
+    const double l2 = l21 * l21;
+    double m00 = 0.0, m01 = 0.0, m11 = 0.0;
+    double r0 = 0.0, r1 = 0.0;
+    double logdet_sum = 0.0, yt_w_y = 0.0;
+    for (const auto& s : studies) {
+      if (s.mask == 1) {
+        const double t0 = s.v0 + a2;
+        const double w = 1.0 / t0;
+        m00 += w;
+        r0 += w * s.y0;
+        yt_w_y += w * s.y0 * s.y0;
+        logdet_sum += std::log(t0);
+      } else if (s.mask == 2) {
+        const double t1 = s.v1 + b2 + l2;
+        const double w = 1.0 / t1;
+        m11 += w;
+        r1 += w * s.y1;
+        yt_w_y += w * s.y1 * s.y1;
+        logdet_sum += std::log(t1);
+      } else {
+        const double d = s.v0 * s.v1 + s.v0 * (b2 + l2) + s.v1 * a2 + a2 * b2;
+        const double w00 = (s.v1 + b2 + l2) / d;
+        const double w01 = -(a * l21) / d;
+        const double w11 = (s.v0 + a2) / d;
+        m00 += w00;
+        m01 += w01;
+        m11 += w11;
+        r0 += w00 * s.y0 + w01 * s.y1;
+        r1 += w01 * s.y0 + w11 * s.y1;
+        yt_w_y += w00 * s.y0 * s.y0 + 2.0 * w01 * s.y0 * s.y1 + w11 * s.y1 * s.y1;
+        logdet_sum += std::log(d);
+      }
+    }
+    const double det_m = m00 * m11 - m01 * m01;
+    const double mu0 = (m11 * r0 - m01 * r1) / det_m;
+    const double mu1 = (m00 * r1 - m01 * r0) / det_m;
+    const double raw_q = yt_w_y - (r0 * mu0 + r1 * mu1);
+    const double quad = raw_q > 0.0 ? raw_q : 0.0;
+    return -0.5 * (logdet_sum + std::log(det_m) + quad);
+  };
+  const double ll_trap = reml_bimodal_d2(-2.0297, -2.4910, 0.0770);
+  const double ll_glob = reml_bimodal_d2(1.2289, -2.4424, 2.9329);
+  const double delta_ll = ll_glob - ll_trap;
+  if (std::fabs(ll_trap - (-20.870021)) < 1e-3 && std::fabs(ll_glob - (-17.575169)) < 1e-3 && delta_ll > 3.29) ++passed;
+
+  // Shared 11-quantity SplitMix64 + FNV-1a64 cross-plane seam digest (0-bit parity with Rust)
+  const std::array<std::uint64_t, 11> quants{{
       quantize_i64(c_real, 1e9),
       quantize_i64(ly_star, 1e4),
       quantize_i64(mu_r02, 1e7),
@@ -594,6 +704,9 @@ int main() {
       quantize_i64(e_time, 1e4),
       quantize_i64(area16, 1e2),
       quantize_i64(rl_flux, 1e3),
+      quantize_i64(bryuno_phi, 1e6),
+      quantize_i64(c_s3, 1e6),
+      quantize_i64(delta_ll, 1e4),
   }};
   std::uint64_t seam_state = SEED_CS;
   std::uint64_t seam_xor = 0ULL;
@@ -604,17 +717,17 @@ int main() {
     seam_fnv = fnv1a64_u64(seam_fnv, q);
   }
 
-  const bool ok = (passed == 9);
+  const bool ok = (passed == 12);
 #ifdef MORPHEUS_VERDICT_JSON
   static_cast<void>(seam_fnv);
   std::printf(
-      "{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"celestial_spec_cpp\",\"language\":\"Freestanding C++20\",\"status\":\"%s\",\"traps_passed\":%d,\"traps_total\":9,\"digest\":\"xor=0x%016llx\"}\n",
+      "{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"celestial_spec_cpp\",\"language\":\"Freestanding C++20\",\"status\":\"%s\",\"traps_passed\":%d,\"traps_total\":12,\"digest\":\"xor=0x%016llx\"}\n",
       ok ? "PASS" : "FAIL",
       passed,
       static_cast<unsigned long long>(seam_xor));
 #else
   std::printf(
-      "[%s] Morpheus Celestial-Spectral-JWST Oracle (Freestanding C++20): %d/9 traps OK (xor=0x%016llx, fnv=0x%016llx)\n",
+      "[%s] Morpheus Celestial-Spectral-JWST Oracle (Freestanding C++20): %d/12 traps OK (xor=0x%016llx, fnv=0x%016llx)\n",
       ok ? "PASS" : "FAIL",
       passed,
       static_cast<unsigned long long>(seam_xor),

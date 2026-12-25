@@ -143,7 +143,7 @@ fn test_all_five_proof_modules_and_lean_export() {
         ("hexagon_2612_00371_triadic_wreath_nauru.mph", 14usize),
         ("hexagon_2612_00613_horizon_hs1.mph", 14usize),
         ("horizon_hs3_nullcone_hagedorn.mph", 40usize),
-        ("horizon_p18_meta_analysis.mph", 20usize),
+        ("horizon_p18_meta_analysis.mph", 30usize),
         ("morpheus_autoprover_benchmark.mph", 9usize),
     ];
     for (fname, min_certs) in expected {

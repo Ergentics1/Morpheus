@@ -32,7 +32,7 @@ fn main() -> ExitCode {
         Err(e) => {
             if json_mode {
                 println!(
-                    "{{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"celestial_spectral_rust\",\"language\":\"Rust Ed. 2024\",\"status\":\"FAIL\",\"traps_passed\":0,\"traps_total\":19,\"digest\":\"err=0x0000000000000000\"}}"
+                    "{{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"celestial_spectral_rust\",\"language\":\"Rust Ed. 2024\",\"status\":\"FAIL\",\"traps_passed\":0,\"traps_total\":22,\"digest\":\"err=0x0000000000000000\"}}"
                 );
             } else {
                 eprintln!("[FAIL] {e}");
@@ -99,7 +99,7 @@ fn main() -> ExitCode {
         }
     }
     println!(
-        "[PASS] Morpheus Celestial-Spectral-JWST Bot (Rust Ed. 2024): {}/{} traps (C01-C06, S01-S05, P01-P05, N01-N03) OK (xor=0x{:016x}, fnv=0x{:016x})",
+        "[PASS] Morpheus Celestial-Spectral-JWST Bot (Rust Ed. 2024): {}/{} traps (C01-C06, S01-S05, P01-P05, N01-N03, FP1-FP3) OK (xor=0x{:016x}, fnv=0x{:016x})",
         summary.traps_passed, summary.traps_total, summary.seam_xor, summary.seam_fnv
     );
     ExitCode::SUCCESS
