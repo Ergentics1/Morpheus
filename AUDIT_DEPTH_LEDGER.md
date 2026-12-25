@@ -3,7 +3,7 @@
 > **Auto-generated from live zero-crate Rust Ed. 2024 enforcement telemetry** by [`tests/intake_bot_rust/src/main.rs`](tests/intake_bot_rust/src/main.rs) (`I27`, `I30`, `I39`, `I40`). Exists specifically to eliminate false-"clean" framing (`G14` / `NEG-E41`): every legacy opt-out, un-graduated workspace, and shallow-depth ceiling is quantified openly here and locked by non-expanding ratchets. Do not hand-edit — regenerate via `morpheus-intake-bot --write-depth-ledger` and verify byte-exact parity in `--audit-all` / CI.
 
 - **Keyed SplitMix64 Ledger Seed:** `0x44455054484c4544`
-- **Deterministic Ledger Seal:** `xor=0xf35202902858e84a`, `fnv=0x9646ed9cb8fd9253`
+- **Deterministic Ledger Seal:** `xor=0x73f9f78e3c2b4e3a`, `fnv=0x2c00ba163f904b45`
 - **Tracked Public Upstream Scholarly Registry Links (`data/zenodo/paper_dois.json`):** `8` public URLs consolidated into repository source-of-truth (zero durable state stranded solely in ephemeral cloud-VM `/brain` artifacts; `G15`).
 
 ## 1. Honest Enforcement Coverage Summary (Zero False-"Clean" Framing)
@@ -26,7 +26,7 @@
 | `papers/discrete_time_flatness` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `38 == 38` | `8` | **PASS** | **PASS** | **`10/10`** |
 | `papers/euler_mascheroni_frontier` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `opt-out (27)` | `0` | `opt-out` | `none` | **`1/10`** |
 | `papers/even_primitive_octic_closure` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `opt-out (19)` | `0` | `opt-out` | `none` | **`1/10`** |
-| `papers/horizon_dynamics_meta_analysis` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `77 == 77` | `18` | **PASS** | **PASS** | **`10/10`** |
+| `papers/horizon_dynamics_meta_analysis` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `90 == 90` | `18` | **PASS** | **PASS** | **`10/10`** |
 | `papers/horizon_synthesis/piece1_propulsion_hardware` | `PRISMA-ONLY-LEGACY` | `YES` | `opt-out` | `4/4` | `21 == 21` | `7` | **PASS** | **PASS** | **`9/10`** |
 | `papers/horizon_synthesis/piece2_smallbody_crtbp` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `43 == 43` | `6` | **PASS** | **PASS** | **`10/10`** |
 | `papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `65 == 65` | `5` | **PASS** | **PASS** | **`10/10`** |

@@ -1,0 +1,83 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\ifdefined\pdfinfo\pdfinfo{/Producer () /Creator ()}\fi
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  name=ax1, width=6.4cm, height=5.0cm,
+  xlabel={Convergent truncation order $N$},
+  ylabel={Partial sum $\mathcal{B}_N(\varphi)$},
+  xmin=1, xmax=15, ymin=0.45, ymax=3.85,
+  xtick={1,3,5,7,9,11,13,15},
+  ytick={1.0,1.5,2.0,2.5,3.0,3.5},
+  grid=both, grid style={gray!18},
+  title={(A) Classical Bryuno $\mathcal{B}(\varphi)$ vs.\ $2^{-k}$ Defect},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.97,0.05)}, anchor=south east, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\draw[blue!60!black, dotted, thick] (axis cs:1,3.2861) -- (axis cs:15,3.2861);
+\draw[red!60!black, dotted, thick] (axis cs:1,2.2854) -- (axis cs:15,2.2854);
+\addplot[blue!75!black, thick, mark=*, mark size=1.5pt] coordinates {
+  (1,0.6931) (2,1.2425) (3,1.7789) (4,2.1948) (5,2.5154)
+  (6,2.7496) (7,2.9176) (8,3.0354) (9,3.1170) (10,3.1729)
+  (11,3.2107) (12,3.2362) (13,3.2532) (14,3.2645) (15,3.2720)
+};
+\addlegendentry{{Classical $F_{k+1}^{-1}$ ($3.2861$)}}
+\addplot[red!75!black, dashed, thick, mark=square*, mark size=1.4pt] coordinates {
+  (1,0.6931) (2,1.2425) (3,1.6448) (4,1.9047) (5,2.0651)
+  (6,2.1602) (7,2.2153) (8,2.2466) (9,2.2641) (10,2.2738)
+  (11,2.2792) (12,2.2821) (13,2.2836) (14,2.2845) (15,2.2849)
+};
+\addlegendentry{{Spurious $2^{-k}$ ($2.2854$)}}
+\node[font=\scriptsize, anchor=west, text=blue!75!black, fill=white, inner sep=1pt] at (axis cs:4.8,3.58) {$\varepsilon_{\mathrm{ov}}(\rho{=}2)=2.59\times 10^{-6}$};
+\end{axis}
+
+\begin{axis}[
+  at={(ax1.east)}, anchor=west, xshift=2.65cm,
+  width=6.4cm, height=5.0cm,
+  xlabel={Kinematic viscosity $\nu$},
+  ylabel={Cone ceiling $\varepsilon_0^*(\nu,\Omega_0)$},
+  xmin=0.02, xmax=0.25, ymin=0.0, ymax=1.08,
+  xtick={0.05,0.10,0.15,0.20,0.25},
+  scaled x ticks=false,
+  xticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2},
+  ytick={0.0,0.2,0.4,0.6,0.8,1.0},
+  grid=both, grid style={gray!18},
+  title={(B) Near-Helical Stability Cones on $S^3$},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\addplot[teal!75!black, thick] coordinates {
+  (0.02,0.1451) (0.04,0.2902) (0.06,0.4353) (0.08,0.5804)
+  (0.10,0.7254) (0.12,0.8705) (0.1378,1.0000) (0.25,1.0000)
+};
+\addlegendentry{$\Omega_0 = 1$}
+\addplot[blue!75!black, thick] coordinates {
+  (0.02,0.0725) (0.04,0.1451) (0.06,0.2176) (0.08,0.2902)
+  (0.10,0.3627) (0.12,0.4353) (0.15,0.5441) (0.18,0.6529)
+  (0.21,0.7617) (0.25,0.9068)
+};
+\addlegendentry{$\Omega_0 = 2$ (witness)}
+\addplot[orange!85!black, dashed, thick] coordinates {
+  (0.02,0.0363) (0.04,0.0725) (0.06,0.1088) (0.08,0.1451)
+  (0.10,0.1814) (0.12,0.2176) (0.15,0.2720) (0.18,0.3265)
+  (0.21,0.3809) (0.25,0.4534)
+};
+\addlegendentry{$\Omega_0 = 4$}
+\addplot[only marks, mark=*, mark size=2.2pt, red!75!black] coordinates {(0.10,0.3627)};
+\node[font=\scriptsize, anchor=west, text=red!75!black, fill=white, inner sep=1pt] at (axis cs:0.108,0.355) {$(0.10, 0.3627)$};
+\node[font=\scriptsize, anchor=east, text=blue!75!black, fill=white, inner sep=1pt] at (axis cs:0.246,0.09) {$C_{S^3}=0.13785,\; R_{\mathrm{stab}}=1.994$};
+\end{axis}
+\end{tikzpicture}
+\end{document}

@@ -11,7 +11,7 @@ paper "horizon-dynamics-meta-analysis"
 author "Ashton Wilson"
 model "Gemini 4 Neon"
 level L4_Sealed
-prisma identified=135 screened=114 eligible=92 included=77
+prisma identified=148 screened=127 eligible=105 included=90
 source apa2020 apa "American Psychological Association. (2020). Publication manual of the American Psychological Association (7th ed.). American Psychological Association." doi "10.1037/0000165-000"
 source page2021 apa "Page, M. J., McKenzie, J. E., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & Moher, D. (2021). The PRISMA 2020 statement: An updated guideline for reporting systematic reviews. BMJ, 372, n71." doi "10.1136/bmj.n71"
 source page2021ee apa "Page, M. J., Moher, D., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & McKenzie, J. E. (2021). PRISMA 2020 explanation and elaboration: Updated guidance and exemplars for reporting systematic reviews. BMJ, 372, n160." doi "10.1136/bmj.n160"

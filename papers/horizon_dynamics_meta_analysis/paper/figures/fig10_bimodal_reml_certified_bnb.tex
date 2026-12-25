@@ -1,0 +1,76 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\ifdefined\pdfinfo\pdfinfo{/Producer () /Creator ()}\fi
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  name=ax1, width=6.3cm, height=5.0cm,
+  xlabel={Log-Cholesky coordinate $e_1 = \ln L_{11}$},
+  ylabel={Profile REML $\max_{e_2,\ell_{21}}\ell_{\mathrm{REML}}$},
+  xmin=-2.9, xmax=1.9, ymin=-25.2, ymax=-13.2,
+  xtick={-2.5,-1.5,-0.5,0.5,1.5},
+  ytick={-25,-23,-21,-19,-17,-15},
+  grid=both, grid style={gray!18},
+  title={(A) Bimodal $d{=}2$ REML Ridge},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend columns=2,
+  legend style={at={(0.50,0.97)}, anchor=north, font=\tiny, draw=gray!50, fill=white, column sep=3pt, inner sep=1.5pt}
+]
+\fill[red!12] (axis cs:-2.4,-25.2) rectangle (axis cs:-1.6,-13.2);
+\draw[teal!70!black, dashed, thick] (axis cs:-2.9,-17.5752) -- (axis cs:1.9,-17.5752);
+\draw[orange!85!black, dotted, thick] (axis cs:-2.4,-18.4680) -- (axis cs:-1.6,-18.4680);
+\addplot[blue!75!black, thick, smooth] coordinates {
+  (-2.80,-21.7214) (-2.40,-21.1865) (-2.03,-20.8700) (-1.70,-21.1203)
+  (-1.40,-21.7457) (-1.10,-22.6873) (-0.80,-23.5553) (-0.50,-24.2642)
+  (-0.35,-24.3185) (-0.10,-23.2533) (0.20,-21.6705) (0.50,-19.9645)
+  (0.80,-18.4923) (1.00,-17.8483) (1.21,-17.5752) (1.40,-17.7309)
+  (1.60,-18.2916) (1.80,-19.2224)
+};
+\addlegendentry{Profile}
+\addplot[only marks, mark=*, mark size=2.2pt, teal!75!black] coordinates {(1.21,-17.5752)};
+\addlegendentry{Global ($-17.58$)}
+\addplot[only marks, mark=square*, mark size=2.0pt, red!75!black] coordinates {(-2.03,-20.8700)};
+\addlegendentry{Trap ($-20.87$)}
+\node[font=\scriptsize, anchor=west, text=orange!80!black, fill=white, inner sep=0.8pt] at (axis cs:-2.82,-19.25) {$\overline{\ell}_{\mathrm{trap}}{=}-18.47$};
+\end{axis}
+
+\begin{axis}[
+  at={(ax1.east)}, anchor=west, xshift=2.85cm,
+  width=6.3cm, height=5.0cm,
+  xlabel={Subdivision resolution $N$ per axis ($N^3$ cells)},
+  ylabel={Trap ceiling $\max_{B\subset B_{\mathrm{trap}}}\overline{\ell}(B)$},
+  xmin=0, xmax=34, ymin=-28, ymax=72,
+  xtick={1,4,8,12,16,24,32},
+  ytick={-20,0,20,40,60},
+  grid=both, grid style={gray!18},
+  title={(B) Factorized vs.\ Naive Trap Pruning},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.76,0.52)}, anchor=east, font=\tiny, draw=gray!50, fill=white, cells={anchor=west}, inner sep=1.5pt}
+]
+\draw[teal!70!black, dashed, thick] (axis cs:0,-17.5752) -- (axis cs:34,-17.5752);
+\addplot[red!75!black, dashed, thick, mark=square*, mark size=1.4pt] coordinates {
+  (1,59.4087) (2,59.4087) (3,59.4087) (4,59.4087) (6,59.2387)
+  (8,58.1205) (12,58.1205) (16,56.5540) (24,54.2399) (32,-1.5038)
+};
+\addlegendentry{Naive $\det M$ enclosure}
+\addplot[blue!75!black, thick, mark=*, mark size=1.5pt] coordinates {
+  (1,20.8846) (2,6.7939) (3,-1.9071) (4,-8.2036) (6,-11.4095)
+  (8,-12.9976) (12,-15.0082) (16,-16.2604) (24,-17.6845) (32,-18.4680)
+};
+\addlegendentry{Cancellation-free ($\Psi > 0$)}
+\addplot[only marks, mark=*, mark size=2.3pt, teal!75!black] coordinates {(24,-17.6845) (32,-18.4680)};
+\node[font=\scriptsize, anchor=west, text=teal!70!black, fill=white, inner sep=0.8pt] at (axis cs:1.2,-23.8) {Global LB $-17.575$ (pruned $N{\ge}24$)};
+\end{axis}
+\end{tikzpicture}
+\end{document}
