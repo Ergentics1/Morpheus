@@ -7,6 +7,7 @@ module
 
 public import MorpheusCD19.DualityAndKelmans
 public import MorpheusCD19.ExtremalFamilies
+public import MorpheusCD19.FrontierHypotheses
 
 /-!
 # Morpheus Paper #19 — Mathlib4 `v4.36.0` Formalization Root (`MorpheusCD19`)

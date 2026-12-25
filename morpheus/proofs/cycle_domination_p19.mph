@@ -1,0 +1,116 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Author: Ashton Wilson (Ergentics, LLC)
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+--
+-- Duality, Kelmans Potential, Exact Sharpness, and Edition-4 Hypotheses H1-H10
+-- in Cycle Domination and Path-Length Extremal Graph Theory (`L4_Sealed`).
+
+module CycleDominationP19
+paper "cycle-domination-nikoghosyan"
+author "Ashton Wilson"
+model "Gemini 4 Neon"
+level L4_Sealed
+prisma identified=118 screened=98 eligible=62 included=47
+source apa2020 apa "American Psychological Association. (2020). Publication manual of the American Psychological Association (7th ed.). American Psychological Association." doi "10.1037/0000165-000"
+source page2021 apa "Page, M. J., McKenzie, J. E., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & Moher, D. (2021). The PRISMA 2020 statement: An updated guideline for reporting systematic reviews. BMJ, 372, n71." doi "10.1136/bmj.n71"
+source page2021ee apa "Page, M. J., Moher, D., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & McKenzie, J. E. (2021). PRISMA 2020 explanation and elaboration: Updated guidance and exemplars for reporting systematic reviews. BMJ, 372, n160." doi "10.1136/bmj.n160"
+source wilson2026prismam apa "Wilson, A. (2026). PRISMA-M v1.0: Mathematical and formal-verification reporting standard for systematic literature synthesis and machine-checked reproducibility. Zenodo." doi "10.5281/zenodo.24727553"
+source dirac1952 apa "Dirac, G. A. (1952). Some theorems on abstract graphs. Proceedings of the London Mathematical Society, s3-2(1), 69-81." doi "10.1112/plms/s3-2.1.69"
+source nashwilliams1971 apa "Nash-Williams, C. St. J. A. (1971). Edge-disjoint Hamiltonian circuits in graphs with vertices of large valency. In L. Mirsky (Ed.), Studies in Pure Mathematics (pp. 157-183). Academic Press." url "https://doi.org/10.1016/B978-0-12-498450-9.50016-2"
+source bondy1980 apa "Bondy, J. A. (1980). Longest paths and cycles in graphs of high degree (Research Report CORR 80-16). University of Waterloo." url "https://mathscinet.ams.org/mathscinet-getitem?mr=675852"
+source kelmans1981 apa "Kelmans, A. K. (1981). On graphs with randomly deleted edges. Acta Mathematica Academiae Scientiarum Hungaricae, 37(1-3), 77-88." doi "10.1007/BF01904874"
+source groetschel1984 apa "Groetschel, M. (1984). On intersections of longest cycles. In B. Bollobas (Ed.), Graph Theory and Combinatorics (pp. 171-189). Academic Press." url "https://opus4.kobv.de/opus4-zib/frontdoor/index/index/docId/102"
+source jung2001 apa "Jung, H. A. (2001). Longest paths joining given vertices in a graph. Abhandlungen aus dem Mathematischen Seminar der Universitaet Hamburg, 71, 21-37." doi "10.1007/BF02941391"
+source nikoghosyan2009 apa "Nikoghosyan, Zh. G. (2009). Dirac-type generalizations concerning large cycles in graphs. Discrete Mathematics, 309(7), 1925-1930." doi "10.1016/j.disc.2008.03.011"
+source lining2021 apa "Li, B., & Ning, B. (2021). A strengthening of Erdos-Gallai Theorem and proof of Woodall's conjecture. Journal of Combinatorial Theory, Series B, 146, 76-95." doi "10.1016/j.jctb.2020.08.003"
+source maningzhao2026a apa "Ma, J., Ning, B., & Zhao, Z. (2026). Proof of Bondy's conjecture on dominating cycles for large order. International Mathematics Research Notices, 2026(21), rnag249." doi "10.1093/imrn/rnag249"
+source maningzhao2026b apa "Ma, J., Ning, B., & Zhao, Z. (2026). On intersections of longest cycles in k-connected graphs. arXiv preprint arXiv:2609.20724." url "https://arxiv.org/abs/2609.20724"
+
+-- 1. Nikoghosyan Dual Involutions (B1 & B2) and Tight Quadratic Bridge
+theorem p19_b1_involution_universal :
+    forall lam delta : Int,
+        (delta - (delta - lam + 1) + 2) * ((delta - lam + 1) + 1)
+            == (delta - lam + 2) * (lam + 1)
+    by auto
+
+theorem p19_b2_involution_universal :
+    forall lam delta : Int,
+        (delta - lam + 2) * (delta - (delta - lam + 2) + 2)
+            == lam * (delta - lam + 2)
+    by auto
+
+theorem p19_quadratic_bridge_identity :
+    forall delta lam t : Int,
+        (t + 1) * (delta - t + 1) + t + 1
+            == (delta - lam + 2) * (lam + 1) + (t - lam) * (delta - lam - t + 1)
+    by auto
+
+-- 2. Kelmans Quadratic Potential Law (Exact +2*a*b)
+theorem p19_kelmans_quadratic_potential_universal :
+    forall du a b : Int,
+        (du - a)^2 + (du + b)^2 == du^2 + (du + b - a)^2 + 2 * a * b
+    by auto
+
+-- 3. Bondy = Nikoghosyan Equivalence, Exact ERR-CD-13 N_box(6) = 2037, & H1/H6 Annihilation
+theorem p19_bondy_nikoghosyan_identity :
+    forall k delta : Int,
+        (k + 1) * delta - k * (k - 1) == (delta - k + 2) * (k + 1) - 2
+    by auto
+
+theorem p19_err_cd_13_exact_nbox6 :
+    3 * (27 * 28) / 2 + 21 * (2 * 21 + 2 - 1) == 2037
+    by auto
+
+theorem p19_h6_k4_dirac_bondy_closure_margin :
+    forall delta : Int,
+        (5 * delta - 2 * 4 + 5) - ((delta - 4 + 2) * (4 + 1) - 2) == 9
+    by auto
+
+theorem p19_h6_k6_zero_gain_ceiling :
+    forall delta : Rat, delta >= 12 =>
+        (6 * (delta - 6 + 2) + 6) - (5 * delta - 2 * 6 + 5) >= 1
+    by auto
+
+-- 4. Jung Crossing Deficit (H2) & Shifted Hyperbola (H7)
+theorem p19_h7_shifted_jung_identity :
+    forall k q : Int,
+        (4 * q + 2 * k + 8 + q) - k * (q + 2) == 8 - (k - 5) * q
+    by auto
+
+theorem p19_h7_minimal_barrier_8_3 :
+    (4 * 3 + 2 * 8 + 8 + 3) - 8 * (3 + 2) == -1
+    by auto
+
+-- 5. Master g-Hyperbola (H3) & Shifted Master g-Hyperbola lam = 5 Wall (H8)
+theorem p19_h3_master_g_hyperbola_identity :
+    forall lam g q r : Int,
+        (6 * lam + 4 * q - 4 * g + r * (lam - 4)) - lam * (q + 2)
+            == 4 * (lam - g) - (lam - 4) * (q - r)
+    by auto
+
+theorem p19_h8_shifted_master_g_identity :
+    forall lam g q r : Int,
+        (7 * lam + 5 * q - 5 * g - 2 + r * (lam - 5)) - lam * (q + 2)
+            == 5 * (lam - g) - 2 - (lam - 5) * (q - r)
+    by auto
+
+theorem p19_h8_lam5_cactus_uniform_plus8 :
+    forall q r : Int,
+        (7 * 5 + 5 * q - 5 * 3 - 2 + r * (5 - 5)) - 5 * (q + 2) == 8
+    by auto
+
+-- 6. Smith t <= 3 Unconditional Closure (H9) & Iterated Kelmans Decay (H10)
+theorem p19_h9_smith_k3_three_singleton_sum :
+    forall k u m : Rat, u + 2 * m >= 3 * k - 6, 2 * u + m >= 3 * k - 3 =>
+        2 * u + 2 * (m + 3) >= 4 * k
+    by auto
+
+theorem p19_h9_smith_star_strict_gap :
+    forall k : Rat, k >= 2 =>
+        (4 * k - 2) - 4 * (k - 1) == 2
+    by auto
+
+theorem p19_h10_g12dbl_potential_and_drop :
+    114 + 2 * 2 * 3 == 126
+    by auto

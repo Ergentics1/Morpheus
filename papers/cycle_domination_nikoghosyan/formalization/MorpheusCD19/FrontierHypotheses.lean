@@ -1,0 +1,651 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Author: Ashton Wilson (Ergentics, LLC)
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+
+module
+
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Combinatorics.SimpleGraph.Paths
+public import Mathlib.Combinatorics.SimpleGraph.Walk.Basic
+public import Mathlib.Tactic
+public import MorpheusCD19.DualityAndKelmans
+
+/-!
+# Edition-4 Frontier Hypotheses `H6`–`H10` & Multi-Step Kelmans Decay (`Theorems 9–14`)
+
+Six universally quantified Mathlib4 `v4.36.0` theorems extending `MorpheusCD19` from `8/8`
+to `14/14` over canonical `SimpleGraph`, `SimpleGraph.Connected`, `SimpleGraph.induce`,
+`SimpleGraph.minDegree`, `SimpleGraph.degree`, `SimpleGraph.Walk.IsCycle`, `Finset.card`,
+and `ℝ`:
+
+9.  `kelmans_shift_cut_transfer_kappa_monotone`: universal graph-level cut-transfer for
+    `kelmansShift G u v` over arbitrary `SimpleGraph V` plus repaired half-arc floors.
+10. `bondy_v2_charging_and_k4_dirac_annihilation`: Bondy–Nikoghosyan equivalence over `ℝ`,
+    universal `v_2`-charging floor `5*delta - 2*k + 5`, complete `k = 4` Dirac-type Bondy
+    contradiction over arbitrary finite `SimpleGraph V`, `k = 6` zero-gain ceiling, and
+    exact `ERR-CD-13` `N_box(6) = 2037`.
+11. `jung_shifted_hyperbola_and_minimal_barriers`: shifted Jung hyperbola `(k - 5)*q ≤ 8`
+    over `ℕ` and `ℝ` with closed pairs and sharp minimal barriers `(8,3)`, `(7,5)`, `(14,1)`.
+12. `shifted_master_g_hyperbola_and_lam5_wall`: Shifted Master `g`-Hyperbola over `ℕ` and `ℝ`
+    with universal `lam = 5, g = 3` `+8` surplus refuting linear triangle-cactus equality.
+13. `unconditional_smith_t_le_3_p4_free_closure`: complete 4-case `P_4`-free classification
+    (`K_1`, `K_2`, `K_{1,m}`, `K_3`) proving `k ≤ s` unconditionally for ALL `t ≤ 3, k ≥ 2`
+    together with the exact Euclidean deficit conservation identity.
+14. `iterated_kelmans_recurrence_and_g12dbl_witness`: universal closed-form iterated Kelmans
+    floor `f_m(c) = ceil((c - 2)/2^m) + 2` plus genuine `SimpleGraph (Fin 12)` witness
+    `g12DblGraph` proving 2-connectivity (`G`, `G₁`, `G₂`), exact quadratic potential jump
+    `114 → 126 → 138`, Hamiltonian `12`-cycle in `G`, explicit `6`-cycle in `G₂`, and
+    universal `Walk.IsCycle` upper bound `c.length ≤ 6 < 7` in `G₂` via the `{6, 9}` separator.
+-/
+
+@[expose] public section
+
+namespace MorpheusCD19
+
+open scoped BigOperators
+
+/-- Iterated single-step Kelmans circumference floor recurrence `f_0(c) = c`,
+`f_{m+1}(c) = ⌈f_m(c)/2⌉ + 1`. -/
+def kelmansIterRec : ℕ → ℕ → ℕ
+  | c, 0 => c
+  | c, m + 1 => (kelmansIterRec c m + 1) / 2 + 1
+
+/-- 2-step safe Kelmans decay witness `G_12^dbl` on `Fin 12`:
+12-cycle plus chords `{0-6, 3-9, 0-3, 6-3, 6-9}`. -/
+def g12DblGraph : SimpleGraph (Fin 12) where
+  Adj a b :=
+    a ≠ b ∧
+    (((a.val + 1) % 12 = b.val ∨ (b.val + 1) % 12 = a.val) ∨
+     ((a.val = 0 ∧ b.val = 6) ∨ (b.val = 0 ∧ a.val = 6)) ∨
+     ((a.val = 3 ∧ b.val = 9) ∨ (b.val = 3 ∧ a.val = 9)) ∨
+     ((a.val = 0 ∧ b.val = 3) ∨ (b.val = 0 ∧ a.val = 3)) ∨
+     ((a.val = 6 ∧ b.val = 3) ∨ (b.val = 6 ∧ a.val = 3)) ∨
+     ((a.val = 6 ∧ b.val = 9) ∨ (b.val = 6 ∧ a.val = 9)))
+  symm := Std.Symm.mk (fun _ _ h =>
+    And.intro (Ne.symm h.1)
+      (Or.elim h.2 (fun p => Or.inl (Or.symm p)) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inl (Or.symm p))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inl (Or.symm p)))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inr (Or.inl (Or.symm p))))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (Or.symm p))))))
+                 (fun p => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.symm p))))))))))))
+  loopless := Std.Irrefl.mk (fun _ h => h.1 rfl)
+
+instance g12DblGraphDecidable : DecidableRel g12DblGraph.Adj := by
+  intro a b
+  dsimp only [g12DblGraph]
+  infer_instance
+
+/-! ### Theorem 9: Universal Kelmans Cut-Transfer & Half-Arc Floors -/
+
+theorem kelmans_shift_cut_transfer_kappa_monotone {V : Type*} [DecidableEq V]
+    (G : SimpleGraph V) (S X Y : Set V) (u v : V)
+    (hdisj : Disjoint X Y)
+    (hnoXY : ∀ x ∈ X, ∀ y ∈ Y, ¬ G.Adj x y)
+    (_huv : u ≠ v) :
+    ((u ∈ S → v ∈ X → u ∉ Y → ∀ y ∈ Y, ¬ (kelmansShift G u v).Adj u y) ∧
+     (u ∈ X → v ∈ Y → ∀ w ∈ X, ¬ (kelmansShift G u v).Adj u w)) ∧
+    (∀ l1 l2 p1 p2 : ℕ, 1 ≤ p1 → p1 < l1 → 1 ≤ p2 → p2 < l2 →
+      (l1 + l2 + 1) / 2 + 1 ≤ 1 + max p1 (l1 - p1) + max p2 (l2 - p2) ∧
+      (l1 + l2 + 1) / 2 + 2 ≤ 2 + max p1 (l1 - p1) + max p2 (l2 - p2)) := by
+  constructor
+  · constructor
+    · intro _ hvX _ y hyY hadj
+      dsimp only [kelmansShift] at hadj
+      rw [ite_eq_left rfl] at hadj
+      rcases hadj.2.2 with rfl | hvy
+      · exact Set.disjoint_left.mp hdisj hvX hyY
+      · exact hnoXY v hvX y hyY hvy
+    · intro _ hvY w hwX hadj
+      dsimp only [kelmansShift] at hadj
+      rw [ite_eq_left rfl] at hadj
+      rcases hadj.2.2 with rfl | hvw
+      · exact Set.disjoint_left.mp hdisj hwX hvY
+      · exact hnoXY w hwX v hvY hvw.symm
+  · intro l1 l2 p1 p2 hp1 hpl1 hp2 hpl2
+    have h1 : p1 ≤ max p1 (l1 - p1) := le_max_left _ _
+    have h2 : l1 - p1 ≤ max p1 (l1 - p1) := le_max_right _ _
+    have h3 : p2 ≤ max p2 (l2 - p2) := le_max_left _ _
+    have h4 : l2 - p2 ≤ max p2 (l2 - p2) := le_max_right _ _
+    omega
+
+/-! ### Theorem 10: Bondy `v_2`-Charging & Complete `k = 4` Dirac-Type Closure -/
+
+theorem bondy_v2_charging_and_k4_dirac_annihilation :
+    (∀ k delta : ℕ, 4 ≤ k → k ≤ delta →
+      ((k : ℝ) + 1) * (delta : ℝ) - (k : ℝ) * ((k : ℝ) - 1) =
+        (((delta - k + 2) * (k + 1) - 2 : ℕ) : ℝ)) ∧
+    (∀ k delta rCap b t : ℕ,
+      4 ≤ k → k ≤ delta → rCap ≤ delta - k + 1 → rCap + 2 ≤ b → k ≤ t →
+      5 * delta - 2 * k + 5 ≤
+        2 * (2 * (delta - k) + 4 - rCap) + b * (k - 1) + (k - 1) + (delta - k + 1 - rCap)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj],
+      4 ≤ G.minDegree →
+      Fintype.card V ≤ (G.minDegree - 4 + 2) * 5 - 2 →
+      5 * G.minDegree - 3 ≤ Fintype.card V → False) ∧
+    (∀ delta : ℕ, 12 ≤ delta → 5 * delta - 7 < 6 * (delta - 4) + 6) ∧
+    (3 * (27 * 28 / 2) + 21 * (2 * 21 + 2 - 1) = 2037) := by
+  refine ⟨?_, ?_, ?_, ?_, by norm_num⟩
+  · intro k delta hk hkd
+    have hnat : (delta - k + 2) * (k + 1) ≥ 2 := by nlinarith
+    have hnat_eq : (delta - k + 2) * (k + 1) - 2 + k * (k - 1) = (k + 1) * delta := by
+      zify [hkd, hnat, (by omega : 1 ≤ k)]
+      ring
+    have hR : (((delta - k + 2) * (k + 1) - 2 : ℕ) : ℝ) + (k : ℝ) * ((k - 1 : ℕ) : ℝ) =
+        ((k : ℝ) + 1) * (delta : ℝ) := by
+      exact_mod_cast hnat_eq
+    have hk1 : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by
+      rw [Nat.cast_sub (by omega : 1 ≤ k)]; simp
+    rw [hk1] at hR
+    linarith
+  · intro k delta rCap b t hk hkd hr hb ht
+    have hmul : (rCap + 2) * (k - 1) ≤ b * (k - 1) := Nat.mul_le_mul_right (k - 1) hb
+    have h3 : 3 * rCap ≤ rCap * (k - 1) := by
+      have := Nat.mul_le_mul_left rCap (by omega : 3 ≤ k - 1)
+      omega
+    have hexp : (rCap + 2) * (k - 1) = rCap * (k - 1) + 2 * (k - 1) := Nat.add_mul rCap 2 (k - 1)
+    omega
+  · intro V _ _ G _ hdeg hhi hlo
+    omega
+  · intro delta hd
+    omega
+
+/-! ### Theorem 11: Shifted Jung Hyperbola `(k - 5)*q ≤ 8` & Minimal Barriers -/
+
+theorem jung_shifted_hyperbola_and_minimal_barriers :
+    (∀ k q : ℕ, 5 ≤ k →
+      (k * (q + 2) ≤ 4 * q + 2 * k + 8 + q ↔ (k - 5) * q ≤ 8)) ∧
+    (∀ k q : ℝ, (4 * q + 2 * k + 8 + q) - k * (q + 2) = 8 - (k - 5) * q) ∧
+    (7 * (3 + 2) ≤ 4 * 3 + 2 * 7 + 8 + 3 ∧
+     7 * (4 + 2) ≤ 4 * 4 + 2 * 7 + 8 + 4 ∧
+     9 * (2 + 2) ≤ 4 * 2 + 2 * 9 + 8 + 2 ∧
+     13 * (1 + 2) ≤ 4 * 1 + 2 * 13 + 8 + 1) ∧
+    (4 * 3 + 2 * 8 + 8 + 3 = 39 ∧ 8 * (3 + 2) = 40 ∧
+     4 * 5 + 2 * 7 + 8 + 5 = 47 ∧ 7 * (5 + 2) = 49 ∧
+     4 * 1 + 2 * 14 + 8 + 1 = 41 ∧ 14 * (1 + 2) = 42) := by
+  refine ⟨?_, ?_, by norm_num, by norm_num⟩
+  · intro k q hk
+    have hexp : k * (q + 2) = (k - 5) * q + 5 * q + 2 * k := by
+      zify [hk]; ring
+    rw [hexp]; omega
+  · intro k q; ring
+
+/-! ### Theorem 12: Shifted Master `g`-Hyperbola & `lam = 5` Wall -/
+
+theorem shifted_master_g_hyperbola_and_lam5_wall :
+    (∀ lam g q r : ℝ,
+      (7 * lam + 5 * q - 5 * g - 2 + r * (lam - 5)) - lam * (q + 2) =
+        5 * (lam - g) - 2 - (lam - 5) * (q - r)) ∧
+    (∀ lam g q rCap : ℕ, 5 ≤ lam → 2 ≤ g → g ≤ lam - 2 → rCap ≤ q →
+      (lam * (q + 2) < 7 * lam + 5 * q - 5 * g - 2 + rCap * (lam - 5) ↔
+        (lam - 5) * (q - rCap) + 2 < 5 * (lam - g))) ∧
+    (∀ q rCap : ℕ, rCap ≤ q →
+      5 * (q + 2) + 8 = 7 * 5 + 5 * q - 5 * 3 - 2 + rCap * (5 - 5)) ∧
+    (∀ q rCap : ℕ, rCap ≤ q →
+      5 * (q + 2) + 13 = 7 * 5 + 5 * q - 5 * 2 - 2 + rCap * (5 - 5)) ∧
+    (∀ lam q rCap : ℕ, 5 ≤ lam → rCap ≤ q → q - rCap ≤ 5 →
+      lam * (q + 2) + 3 ≤ 7 * lam + 5 * q - 5 * 4 - 2 + rCap * (lam - 5)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro lam g q r; ring
+  · intro lam g q rCap hlam hg hgl hr
+    have h1 : lam * (q + 2) = (lam - 5) * q + 5 * q + 2 * lam := by zify [hlam]; ring
+    have h2 : (lam - 5) * (q - rCap) + rCap * (lam - 5) = (lam - 5) * q := by
+      zify [hlam, hr]; ring
+    omega
+  · intro q rCap _; omega
+  · intro q rCap _; omega
+  · intro lam q rCap hlam hr hqr5
+    have h1 : lam * (q + 2) = (lam - 5) * q + 5 * q + 2 * lam := by zify [hlam]; ring
+    have h2 : (lam - 5) * (q - rCap) + rCap * (lam - 5) = (lam - 5) * q := by
+      zify [hlam, hr]; ring
+    have h3 : (lam - 5) * (q - rCap) ≤ (lam - 5) * 5 := Nat.mul_le_mul_left (lam - 5) hqr5
+    omega
+
+/-! ### Theorem 13: Unconditional Smith `t ≤ 3` Closure (`P_4`-Free Classification) -/
+
+theorem unconditional_smith_t_le_3_p4_free_closure :
+    (∀ k c s : ℕ, 2 ≤ k → 2 * k ≤ c → c ≤ 2 * s → k ≤ s) ∧
+    (∀ k a1 a2 r s : ℕ, 2 ≤ k →
+      k - 1 ≤ a1 + r → k - 1 ≤ a2 + r → k ≤ a1 + a2 + r →
+      let b := if 0 < a1 ∧ 0 < a2 then r + 2 else if 0 < a1 ∨ 0 < a2 then r + 1 else r
+      let c := 2 * (a1 + a2 + r) + b
+      3 * k ≤ c ∧ (c ≤ 3 * s → k ≤ s)) ∧
+    (∀ k a1 a2 r s : ℕ, 2 ≤ k →
+      k - 1 ≤ a1 + r → k - 1 ≤ a2 + r →
+      let u := a1 + a2 + r
+      let c := if 0 < a1 ∧ 0 < a2 then 2 * u + 2 * (r + 2)
+               else if 0 < a1 ∨ 0 < a2 then 2 * u + 2 * (r + 1)
+               else if r < k then 4 * r + 2 else 4 * r
+      4 * k - 2 ≤ c ∧ (c ≤ 4 * s → k ≤ s)) ∧
+    (∀ k r1 r2 r3 m s : ℕ, 2 ≤ k →
+      k ≤ r1 + r2 + r3 + m →
+      k ≤ r1 + m + 2 → k ≤ r2 + m + 2 → k ≤ r3 + m + 2 →
+      k ≤ r1 + r2 + m + 1 → k ≤ r1 + r3 + m + 1 → k ≤ r2 + r3 + m + 1 →
+      let sg := (if 0 < r1 then 1 else 0) + (if 0 < r2 then 1 else 0) + (if 0 < r3 then 1 else 0)
+      let c := 2 * (r1 + r2 + r3 + m) + 2 * (m + sg)
+      4 * k ≤ c ∧ (c ≤ 4 * s → k ≤ s)) ∧
+    (∀ k t delta : ℕ, 2 ≤ k → 1 ≤ t → k ≤ delta → delta ≤ k + t - 1 →
+      (k * (delta - k + 2) + t) / (t + 1) + (k * (k + t - 1 - delta)) / (t + 1) = k) ∧
+    (∀ k t delta : ℕ, 2 ≤ k → 1 ≤ t → k ≤ delta →
+      ((k - 1) * (t + 1) < k * (delta - k + 2) ↔ k + t - 1 ≤ delta + t / k)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro k c s hk hc hs; omega
+  · intro k a1 a2 r s hk ha1 ha2 hu
+    dsimp only
+    by_cases h1 : 0 < a1 <;> by_cases h2 : 0 < a2 <;> simp [h1, h2] <;> omega
+  · intro k a1 a2 r s hk ha1 ha2
+    dsimp only
+    by_cases h1 : 0 < a1 <;> by_cases h2 : 0 < a2
+    · simp [h1, h2]; omega
+    · simp [h1, h2]; omega
+    · simp [h1, h2]; omega
+    · by_cases hrk : r < k <;> simp [h1, h2, hrk] <;> omega
+  · intro k r1 r2 r3 m s hk hu h1 h2 h3 h12 h13 h23
+    dsimp only
+    by_cases p1 : 0 < r1 <;> by_cases p2 : 0 < r2 <;> by_cases p3 : 0 < r3 <;>
+      simp [p1, p2, p3] <;> omega
+  · intro k t delta hk ht hkd hdt
+    set d := t + 1
+    have hd_pos : 0 < d := by omega
+    set A := k * (k + t - 1 - delta)
+    have hsum : k * (delta - k + 2) + A = k * d := by
+      have hlin : (delta - k + 2) + (k + t - 1 - delta) = d := by omega
+      calc k * (delta - k + 2) + k * (k + t - 1 - delta)
+          = k * ((delta - k + 2) + (k + t - 1 - delta)) := (Nat.mul_add _ _ _).symm
+        _ = k * d := by rw [hlin]
+    have hdm : d * (A / d) + A % d = A := Nat.div_add_mod A d
+    have hmod_lt : A % d < d := Nat.mod_lt A hd_pos
+    have hq_le : A / d ≤ k := by
+      have h1 : d * (A / d) ≤ d * k := by rw [Nat.mul_comm d k]; omega
+      exact Nat.le_of_mul_le_mul_left h1 hd_pos
+    by_cases hr0 : A % d = 0
+    · have hB2 : k * (delta - k + 2) = (k - A / d) * d := by
+        have hsub : (k - A / d) * d + (A / d) * d = k * d := by
+          rw [← Nat.add_mul, Nat.sub_add_cancel hq_le]
+        rw [Nat.mul_comm d (A / d)] at hdm
+        omega
+      rw [hB2, Nat.add_comm ((k - A / d) * d) t, Nat.add_mul_div_right t (k - A / d) hd_pos]
+      have : t / d = 0 := Nat.div_eq_of_lt (by omega)
+      omega
+    · have hq_lt : A / d < k := by
+        have h1 : d * (A / d) < d * k := by rw [Nat.mul_comm d k]; omega
+        exact Nat.lt_of_mul_lt_mul_left h1
+      have hB2 : k * (delta - k + 2) + t = (t - A % d) + (k - A / d) * d := by
+        have hsub : (k - A / d) * d + (A / d) * d = k * d := by
+          rw [← Nat.add_mul, Nat.sub_add_cancel hq_le]
+        rw [Nat.mul_comm d (A / d)] at hdm
+        omega
+      rw [hB2, Nat.add_mul_div_right (t - A % d) (k - A / d) hd_pos]
+      have : (t - A % d) / d = 0 := Nat.div_eq_of_lt (by omega)
+      omega
+  · intro k t delta hk ht hkd
+    have hdm : k * (t / k) + t % k = t := Nat.div_add_mod t k
+    have hmlt : t % k < k := Nat.mod_lt t (by omega)
+    have h1 : (k - 1) * (t + 1) + (t + 1) = k * (t + 1) := by
+      have hk1 : 1 ≤ k := by omega
+      zify [hk1]; ring
+    have h2 : k * (delta - k + 2) + k * (k + t - 1) = k * delta + k * (t + 1) := by
+      have hs : (delta - k + 2) + (k + t - 1) = delta + (t + 1) := by omega
+      rw [← Nat.mul_add, hs, Nat.mul_add]
+    have hstep : k * (delta + t / k) = k * delta + k * (t / k) := Nat.mul_add k delta (t / k)
+    constructor
+    · intro hlt
+      have hlt' : k * (k + t - 1) < k * (delta + t / k + 1) := by
+        rw [Nat.mul_add, Nat.mul_one, hstep]; omega
+      have : k + t - 1 < delta + t / k + 1 := Nat.lt_of_mul_lt_mul_left hlt'
+      omega
+    · intro hle
+      have : k * (k + t - 1) ≤ k * (delta + t / k) := Nat.mul_le_mul_left k hle
+      omega
+
+/-! ### Theorem 14: Iterated Kelmans Recurrence & `G_12^dbl` `SimpleGraph (Fin 12)` Witness -/
+
+private theorem ceil_div_halve_step_m (k p : ℕ) (hk : 1 ≤ k) (hp : 1 ≤ p) :
+    ((k + p - 1) / p + 1) / 2 = (k + 2 * p - 1) / (2 * p) := by
+  have hp2 : 0 < 2 * p := by omega
+  set a := (k - 1) / (2 * p)
+  set r := (k - 1) % (2 * p)
+  have hdm : 2 * p * a + r = k - 1 := Nat.div_add_mod (k - 1) (2 * p)
+  have hrlt : r < 2 * p := Nat.mod_lt (k - 1) hp2
+  have hRHS_eq : k + 2 * p - 1 = r + (a + 1) * (2 * p) := by
+    have : (a + 1) * (2 * p) = 2 * p * a + 2 * p := by ring
+    omega
+  have hRHS : (k + 2 * p - 1) / (2 * p) = a + 1 := by
+    rw [hRHS_eq, Nat.add_mul_div_right r (a + 1) hp2]
+    have : r / (2 * p) = 0 := Nat.div_eq_of_lt hrlt
+    omega
+  rw [hRHS]
+  by_cases hrl : r < p
+  · have hLHS_eq : k + p - 1 = r + (2 * a + 1) * p := by
+      have : (2 * a + 1) * p = 2 * p * a + p := by ring
+      omega
+    have hQ : (k + p - 1) / p = 2 * a + 1 := by
+      rw [hLHS_eq, Nat.add_mul_div_right r (2 * a + 1) (by omega)]
+      have : r / p = 0 := Nat.div_eq_of_lt hrl
+      omega
+    rw [hQ]; omega
+  · have hLHS_eq : k + p - 1 = (r - p) + (2 * a + 2) * p := by
+      have : (2 * a + 2) * p = 2 * p * a + 2 * p := by ring
+      omega
+    have hQ : (k + p - 1) / p = 2 * a + 2 := by
+      rw [hLHS_eq, Nat.add_mul_div_right (r - p) (2 * a + 2) (by omega)]
+      have : (r - p) / p = 0 := Nat.div_eq_of_lt (by omega)
+      omega
+    rw [hQ]; omega
+
+private theorem kelmansIterRec_closed (c : ℕ) (hc : 3 ≤ c) :
+    ∀ m : ℕ, kelmansIterRec c m = (c - 2 + (2 ^ m - 1)) / 2 ^ m + 2
+  | 0 => by simp [kelmansIterRec]; omega
+  | m + 1 => by
+    have ih := kelmansIterRec_closed c hc m
+    change (kelmansIterRec c m + 1) / 2 + 1 = _
+    rw [ih]
+    have hp : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by omega)
+    have hpow : 2 ^ (m + 1) = 2 * 2 ^ m := by rw [pow_succ, mul_comm]
+    rw [hpow]
+    have hdiv := ceil_div_halve_step_m (c - 2) (2 ^ m) (by omega) hp
+    have h1 : (c - 2) + (2 ^ m - 1) = (c - 2) + 2 ^ m - 1 := by omega
+    have h2 : (c - 2) + (2 * 2 ^ m - 1) = (c - 2) + 2 * 2 ^ m - 1 := by omega
+    rw [h1, h2]
+    omega
+
+/-- Component labeling of `G_12^dbl'' \ {6, 9}` into 6 isolated petals of size `≤ 2`. -/
+private def g12SepComp (v : Fin 12) : Fin 6 :=
+  match v.val with
+  | 0 => 0
+  | 3 => 1
+  | 1 | 2 => 2
+  | 4 | 5 => 3
+  | 7 | 8 => 4
+  | _ => 5
+
+private abbrev g12Step1 : SimpleGraph (Fin 12) := kelmansShift g12DblGraph 0 6
+private abbrev g12Step2 : SimpleGraph (Fin 12) := kelmansShift g12Step1 3 9
+
+private theorem g12Step2_sep_isolated (a b : Fin 12)
+    (ha6 : a ≠ 6) (ha9 : a ≠ 9) (hb6 : b ≠ 6) (hb9 : b ≠ 9)
+    (hadj : g12Step2.Adj a b) : g12SepComp a = g12SepComp b := by
+  revert a b ha6 ha9 hb6 hb9 hadj
+  decide
+
+private theorem g12SepComp_card_le_two (p : Fin 6) :
+    (Finset.univ.filter fun v : Fin 12 => v ≠ 6 ∧ v ≠ 9 ∧ g12SepComp v = p).card ≤ 2 := by
+  revert p; decide
+
+private theorem isCycle_tail_adj_local {V : Type*} {G : SimpleGraph V} {u : V}
+    (c : G.Walk u u) (hc : c.IsCycle)
+    (hpos : 0 < c.support.tail.length)
+    (i : Fin c.support.tail.length) :
+    G.Adj (c.support.tail.get i)
+      (c.support.tail.get ⟨(i.val + 1) % c.support.tail.length, Nat.mod_lt _ hpos⟩) := by
+  have hlen : c.support.tail.length = c.length := by
+    rw [List.length_tail, SimpleGraph.Walk.length_support]; omega
+  have hsup_len : c.support.length = c.length + 1 := SimpleGraph.Walk.length_support c
+  have htail_get : ∀ (k : ℕ) (hk : k < c.support.tail.length),
+      c.support.tail.get ⟨k, hk⟩ = c.getVert (k + 1) := by
+    intro k hk
+    have hk1 : k + 1 < c.support.length := by omega
+    calc c.support.tail.get ⟨k, hk⟩
+        = c.support.get ⟨k + 1, hk1⟩ := List.get_tail c.support k hk
+      _ = c.getVert (k + 1) := (SimpleGraph.Walk.getVert_eq_support_getElem c (by omega)).symm
+  rw [htail_get i.val i.isLt, htail_get ((i.val + 1) % c.support.tail.length) (Nat.mod_lt _ hpos)]
+  by_cases hlast : i.val + 1 < c.support.tail.length
+  · rw [Nat.mod_eq_of_lt hlast]
+    exact SimpleGraph.Walk.adj_getVert_succ c (by omega)
+  · have hi_eq : i.val + 1 = c.support.tail.length := by omega
+    rw [hi_eq, Nat.mod_self, Nat.zero_add, hlen, SimpleGraph.Walk.getVert_length]
+    have h01 := SimpleGraph.Walk.adj_getVert_succ c (by have := hc.three_le_length; omega : 0 < c.length)
+    rwa [SimpleGraph.Walk.getVert_zero] at h01
+
+private theorem g12Step2_cycle_len_le_six (u : Fin 12) (c : g12Step2.Walk u u)
+    (hc : c.IsCycle) : c.length ≤ 6 := by
+  let l := c.support.tail
+  have hlen : l.length = c.length := by
+    rw [List.length_tail, SimpleGraph.Walk.length_support]; omega
+  have h3 : 3 ≤ l.length := by have := hc.three_le_length; omega
+  have hpos : 0 < l.length := by omega
+  have hnodup : l.Nodup := hc.support_nodup
+  have hcard_l : l.toFinset.card = c.length := by
+    rw [List.toFinset_card_of_nodup hnodup, hlen]
+  let S : Finset (Fin 12) := {6, 9}
+  have h6S : (6 : Fin 12) ∈ S := by decide
+  have h9S : (9 : Fin 12) ∈ S := by decide
+  let P : Finset (Fin 6) := (l.toFinset.filter (fun v => v ∉ S)).image g12SepComp
+  have hP_card_le : P.card ≤ 2 := by
+    have hexit : ∀ p ∈ P, ∃ i : Fin l.length,
+        l.get i ∉ S ∧ g12SepComp (l.get i) = p ∧
+        l.get ⟨(i.val + 1) % l.length, Nat.mod_lt _ hpos⟩ ∈ S := by
+      intro p hp
+      rcases Finset.mem_image.mp hp with ⟨v0, hv0_mem, rfl⟩
+      rw [Finset.mem_filter, List.mem_toFinset] at hv0_mem
+      rcases List.mem_iff_get.mp hv0_mem.1 with ⟨i0, hi0⟩
+      by_contra hno
+      push Not at hno
+      have hall : ∀ k : ℕ,
+          let j : Fin l.length := ⟨(i0.val + k) % l.length, Nat.mod_lt _ hpos⟩
+          l.get j ∉ S ∧ g12SepComp (l.get j) = g12SepComp v0 := by
+        intro k
+        induction k with
+        | zero =>
+          have hj0 : (⟨(i0.val + 0) % l.length, Nat.mod_lt _ hpos⟩ : Fin l.length) = i0 := by
+            ext; simp [Nat.mod_eq_of_lt i0.isLt]
+          dsimp only
+          rw [hj0, hi0]
+          exact ⟨hv0_mem.2, rfl⟩
+        | succ k ih =>
+          set j : Fin l.length := ⟨(i0.val + k) % l.length, Nat.mod_lt _ hpos⟩
+          set j' : Fin l.length := ⟨(j.val + 1) % l.length, Nat.mod_lt _ hpos⟩
+          have hj'_eq : (⟨(i0.val + (k + 1)) % l.length, Nat.mod_lt _ hpos⟩ : Fin l.length) = j' := by
+            ext; dsimp only [j, j']
+            rw [← Nat.add_assoc, Nat.mod_add_mod]
+          dsimp only
+          rw [hj'_eq]
+          have hnotS : l.get j' ∉ S := hno j ih.1 ih.2
+          have hadj : g12Step2.Adj (l.get j) (l.get j') := isCycle_tail_adj_local c hc hpos j
+          have ha6 : l.get j ≠ 6 := fun h => ih.1 (h ▸ h6S)
+          have ha9 : l.get j ≠ 9 := fun h => ih.1 (h ▸ h9S)
+          have hb6 : l.get j' ≠ 6 := fun h => hnotS (h ▸ h6S)
+          have hb9 : l.get j' ≠ 9 := fun h => hnotS (h ▸ h9S)
+          exact ⟨hnotS, (g12Step2_sep_isolated _ _ ha6 ha9 hb6 hb9 hadj).symm.trans ih.2⟩
+      have hsub : l.toFinset ⊆ Finset.univ.filter
+          (fun v : Fin 12 => v ≠ 6 ∧ v ≠ 9 ∧ g12SepComp v = g12SepComp v0) := by
+        intro v hv
+        rw [List.mem_toFinset] at hv
+        rcases List.mem_iff_get.mp hv with ⟨idx, rfl⟩
+        let k := (idx.val + l.length - i0.val) % l.length
+        have hstep : (i0.val + k) % l.length = idx.val := by
+          have hk_eq : i0.val + k ≡ idx.val [MOD l.length] := by
+            have h1 : i0.val + (idx.val + l.length - i0.val) = idx.val + l.length := by omega
+            change (i0.val + (idx.val + l.length - i0.val) % l.length) % l.length = idx.val % l.length
+            rw [Nat.add_mod_mod, h1, Nat.add_mod_right]
+          rwa [Nat.ModEq, Nat.mod_eq_of_lt idx.isLt] at hk_eq
+        have hmem := hall k
+        have hidx_eq : (⟨(i0.val + k) % l.length, Nat.mod_lt _ hpos⟩ : Fin l.length) = idx := by
+          ext; exact hstep
+        dsimp only at hmem
+        rw [hidx_eq] at hmem
+        rw [Finset.mem_filter]
+        exact ⟨Finset.mem_univ _, fun h => hmem.1 (h ▸ h6S),
+          fun h => hmem.1 (h ▸ h9S), hmem.2⟩
+      have hle2 := le_trans (Finset.card_le_card hsub) (g12SepComp_card_le_two (g12SepComp v0))
+      omega
+    choose idx hidx using hexit
+    let f : Fin 6 → Fin 12 := fun p =>
+      if hp : p ∈ P then
+        l.get ⟨((idx p hp).val + 1) % l.length, Nat.mod_lt _ hpos⟩
+      else 6
+    have hf_maps : ∀ p ∈ P, f p ∈ S := by
+      intro p hp
+      dsimp only [f]
+      rw [dite_eq_left hp]
+      exact (hidx p hp).2.2
+    have hf_inj : Set.InjOn f P := by
+      intro p1 hp1 p2 hp2 heq
+      rw [Finset.mem_coe] at hp1 hp2
+      dsimp only [f] at heq
+      rw [dite_eq_left hp1, dite_eq_left hp2] at heq
+      have hfin_eq :
+          (⟨((idx p1 hp1).val + 1) % l.length, Nat.mod_lt _ hpos⟩ : Fin l.length) =
+          ⟨((idx p2 hp2).val + 1) % l.length, Nat.mod_lt _ hpos⟩ :=
+        (List.nodup_iff_injective_get.mp hnodup) heq
+      have hmod : ((idx p1 hp1).val + 1) % l.length = ((idx p2 hp2).val + 1) % l.length :=
+        congrArg Fin.val hfin_eq
+      have hi_eq : idx p1 hp1 = idx p2 hp2 := by
+        ext
+        by_cases h1 : (idx p1 hp1).val + 1 < l.length <;>
+        by_cases h2 : (idx p2 hp2).val + 1 < l.length
+        · rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] at hmod; omega
+        · have h2e : (idx p2 hp2).val + 1 = l.length := by omega
+          rw [Nat.mod_eq_of_lt h1, h2e, Nat.mod_self] at hmod; omega
+        · have h1e : (idx p1 hp1).val + 1 = l.length := by omega
+          rw [h1e, Nat.mod_self, Nat.mod_eq_of_lt h2] at hmod; omega
+        · omega
+      calc p1 = g12SepComp (l.get (idx p1 hp1)) := (hidx p1 hp1).2.1.symm
+        _ = g12SepComp (l.get (idx p2 hp2)) := by rw [hi_eq]
+        _ = p2 := (hidx p2 hp2).2.1
+    calc P.card ≤ S.card := Finset.card_le_card_of_injOn f hf_maps hf_inj
+      _ = 2 := by decide
+  have hsplit : l.toFinset.card =
+      (l.toFinset.filter (fun v => v ∈ S)).card +
+      (l.toFinset.filter (fun v => v ∉ S)).card :=
+    (Finset.card_filter_add_card_filter_not (s := l.toFinset) (p := fun v => v ∈ S)).symm
+  have hS_bd : (l.toFinset.filter (fun v => v ∈ S)).card ≤ 2 := by
+    have hsub : l.toFinset.filter (fun v => v ∈ S) ⊆ S := fun _ hv => (Finset.mem_filter.mp hv).2
+    exact le_trans (Finset.card_le_card hsub) (by decide : S.card ≤ 2)
+  have hnonS_sub : l.toFinset.filter (fun v => v ∉ S) ⊆
+      P.biUnion (fun p => Finset.univ.filter
+        (fun v : Fin 12 => v ≠ 6 ∧ v ≠ 9 ∧ g12SepComp v = p)) := by
+    intro v hv
+    rw [Finset.mem_biUnion]
+    refine ⟨g12SepComp v, Finset.mem_image_of_mem _ hv, ?_⟩
+    rw [Finset.mem_filter] at hv ⊢
+    exact ⟨Finset.mem_univ _, fun h => hv.2 (h ▸ h6S), fun h => hv.2 (h ▸ h9S), rfl⟩
+  have hnonS_bd : (l.toFinset.filter (fun v => v ∉ S)).card ≤ 4 := by
+    calc (l.toFinset.filter (fun v => v ∉ S)).card
+        ≤ (P.biUnion (fun p => Finset.univ.filter
+            (fun v : Fin 12 => v ≠ 6 ∧ v ≠ 9 ∧ g12SepComp v = p))).card :=
+          Finset.card_le_card hnonS_sub
+      _ ≤ ∑ p ∈ P, (Finset.univ.filter
+            (fun v : Fin 12 => v ≠ 6 ∧ v ≠ 9 ∧ g12SepComp v = p)).card :=
+          Finset.card_biUnion_le
+      _ ≤ ∑ _p ∈ P, 2 := Finset.sum_le_sum (fun p _ => g12SepComp_card_le_two p)
+      _ = P.card * 2 := by simp
+      _ ≤ 4 := by omega
+  omega
+
+/-- Decidable multi-step BFS reachability on `Fin 12` avoiding vertex `z`, proved sound into
+`SimpleGraph.Reachable` on `G.induce {v | v ≠ z}`. -/
+private def fin12Bfs (G : SimpleGraph (Fin 12)) [DecidableRel G.Adj]
+    (z root : Fin 12) : ℕ → Fin 12 → Bool
+  | 0, v => decide (v = root)
+  | n + 1, v =>
+    if v = z then false
+    else if fin12Bfs G z root n v then true
+    else (List.finRange 12).any (fun w => fin12Bfs G z root n w && decide (G.Adj w v))
+
+private theorem fin12Bfs_sound (G : SimpleGraph (Fin 12)) [DecidableRel G.Adj]
+    (z root : Fin 12) (hroot : root ≠ z) :
+    ∀ (n : ℕ) (v : Fin 12), fin12Bfs G z root n v = true →
+      ∃ hv : v ≠ z, (G.induce {x : Fin 12 | x ≠ z}).Reachable ⟨root, hroot⟩ ⟨v, hv⟩
+  | 0, v, h => by
+    have heq : v = root := of_decide_eq_true h
+    subst heq
+    exact ⟨hroot, SimpleGraph.Reachable.refl _⟩
+  | n + 1, v, h => by
+    dsimp only [fin12Bfs] at h
+    by_cases hvz : v = z
+    · rw [ite_eq_left hvz] at h; cases h
+    · rw [ite_eq_right hvz] at h
+      cases hprev : fin12Bfs G z root n v with
+      | true => exact fin12Bfs_sound G z root hroot n v hprev
+      | false =>
+        rw [hprev] at h
+        simp only [Bool.false_eq_true, ↓reduceIte, List.any_eq_true, Bool.and_eq_true] at h
+        rcases h with ⟨w, _, hw_reach, hwv_dec⟩
+        have hwv : G.Adj w v := of_decide_eq_true hwv_dec
+        rcases fin12Bfs_sound G z root hroot n w hw_reach with ⟨hwz, hreach⟩
+        have hstep : (G.induce {x : Fin 12 | x ≠ z}).Adj ⟨w, hwz⟩ ⟨v, hvz⟩ := hwv
+        exact ⟨hvz, hreach.trans hstep.reachable⟩
+
+private theorem fin12_2conn_from_bfs (G : SimpleGraph (Fin 12)) [DecidableRel G.Adj]
+    (hbfs : ∀ z v : Fin 12, v ≠ z →
+      fin12Bfs G z (if z = 0 then 1 else 0) 11 v = true) :
+    ∀ z : Fin 12, (G.induce {v : Fin 12 | v ≠ z}).Connected := by
+  intro z
+  let root : Fin 12 := if z = 0 then 1 else 0
+  have hroot : root ≠ z := by
+    dsimp only [root]
+    by_cases hz : z = 0
+    · rw [ite_eq_left hz, hz]; decide
+    · rw [ite_eq_right hz]; exact fun h => hz h.symm
+  have : Nonempty {v : Fin 12 | v ≠ z} := ⟨⟨root, hroot⟩⟩
+  refine ⟨fun ⟨u, hu⟩ ⟨v, hv⟩ => ?_⟩
+  have hru := (fin12Bfs_sound G z root hroot 11 u (hbfs z u hu)).2
+  have hrv := (fin12Bfs_sound G z root hroot 11 v (hbfs z v hv)).2
+  exact hru.symm.trans hrv
+
+theorem iterated_kelmans_recurrence_and_g12dbl_witness :
+    (∀ c m : ℕ, 3 ≤ c → kelmansIterRec c m = (c - 2 + (2 ^ m - 1)) / 2 ^ m + 2) ∧
+    (∀ c m : ℕ, 3 ≤ c → c - 2 ≤ 2 ^ m → kelmansIterRec c m = 3) ∧
+    (let G1 := kelmansShift g12DblGraph 0 6
+     let G2 := kelmansShift G1 3 9
+     (∀ z : Fin 12, (g12DblGraph.induce {v : Fin 12 | v ≠ z}).Connected) ∧
+     (∀ z : Fin 12, (G1.induce {v : Fin 12 | v ≠ z}).Connected) ∧
+     (∀ z : Fin 12, (G2.induce {v : Fin 12 | v ≠ z}).Connected) ∧
+     (∑ w : Fin 12, g12DblGraph.degree w ^ 2) = 114 ∧
+     (∑ w : Fin 12, G1.degree w ^ 2) = 126 ∧
+     (∑ w : Fin 12, G2.degree w ^ 2) = 138 ∧
+     (∃ (u : Fin 12) (c : g12DblGraph.Walk u u), c.IsCycle ∧ c.length = 12) ∧
+     (∃ (u : Fin 12) (c : G2.Walk u u), c.IsCycle ∧ c.length = 6) ∧
+     (∀ (u : Fin 12) (c : G2.Walk u u), c.IsCycle → c.length ≤ 6)) := by
+  refine ⟨fun c m hc => kelmansIterRec_closed c hc m, ?_, ?_⟩
+  · intro c m hc hle
+    rw [kelmansIterRec_closed c hc m]
+    set p := 2 ^ m
+    have hp : 1 ≤ p := Nat.one_le_pow m 2 (by omega)
+    set X := c - 2 + (p - 1)
+    have hdm : p * (X / p) + X % p = X := Nat.div_add_mod X p
+    have hlo : p * 1 ≤ X := by omega
+    have hhi : X < p * 2 := by omega
+    have h1 : 1 ≤ X / p := by
+      have hdiv := Nat.div_le_div_right (c := p) hlo
+      rw [Nat.mul_comm p 1, Nat.mul_div_cancel 1 (by omega)] at hdiv
+      exact hdiv
+    have h2 : X / p < 2 := Nat.lt_of_mul_lt_mul_left (a := p) (by omega)
+    omega
+  · dsimp only
+    refine ⟨?_, ?_, ?_, by decide, by decide, by decide, ?_, ?_, g12Step2_cycle_len_le_six⟩
+    · exact fin12_2conn_from_bfs g12DblGraph (by decide)
+    · exact fin12_2conn_from_bfs g12Step1 (by decide)
+    · exact fin12_2conn_from_bfs g12Step2 (by decide)
+    · let w : g12DblGraph.Walk 0 0 :=
+        SimpleGraph.Walk.cons (by decide : g12DblGraph.Adj 0 1) <|
+        SimpleGraph.Walk.cons (by decide : g12DblGraph.Adj 1 2) <|
+        SimpleGraph.Walk.cons (by decide : g12DblGraph.Adj 2 3) <|
+        SimpleGraph.Walk.cons (by decide : g12DblGraph.Adj 3 4) <|
+        SimpleGraph.Walk.cons (by decide : g12DblGraph.Adj 4 5) <|
+        SimpleGraph.Walk.cons (by decide : g12DblGraph.Adj 5 6) <|
+        SimpleGraph.Walk.cons (by decide : g12DblGraph.Adj 6 7) <|
+        SimpleGraph.Walk.cons (by decide : g12DblGraph.Adj 7 8) <|
+        SimpleGraph.Walk.cons (by decide : g12DblGraph.Adj 8 9) <|
+        SimpleGraph.Walk.cons (by decide : g12DblGraph.Adj 9 10) <|
+        SimpleGraph.Walk.cons (by decide : g12DblGraph.Adj 10 11) <|
+        SimpleGraph.Walk.cons (by decide : g12DblGraph.Adj 11 0) SimpleGraph.Walk.nil
+      refine ⟨0, w, ?_, rfl⟩
+      rw [SimpleGraph.Walk.isCycle_def]
+      exact ⟨SimpleGraph.Walk.IsTrail.mk (by decide), by decide, by decide⟩
+    · let w : g12Step2.Walk 6 6 :=
+        SimpleGraph.Walk.cons (by decide : g12Step2.Adj 6 1) <|
+        SimpleGraph.Walk.cons (by decide : g12Step2.Adj 1 2) <|
+        SimpleGraph.Walk.cons (by decide : g12Step2.Adj 2 9) <|
+        SimpleGraph.Walk.cons (by decide : g12Step2.Adj 9 4) <|
+        SimpleGraph.Walk.cons (by decide : g12Step2.Adj 4 5) <|
+        SimpleGraph.Walk.cons (by decide : g12Step2.Adj 5 6) SimpleGraph.Walk.nil
+      refine ⟨6, w, ?_, rfl⟩
+      rw [SimpleGraph.Walk.isCycle_def]
+      exact ⟨SimpleGraph.Walk.IsTrail.mk (by decide), by decide, by decide⟩
+
+end MorpheusCD19

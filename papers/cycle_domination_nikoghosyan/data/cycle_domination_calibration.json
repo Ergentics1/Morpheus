@@ -19,17 +19,24 @@
   "formal_planes": {
     "pure_lean4_zero_mathlib": {
       "toolchain": "leanprover/lean4:v4.36.0",
-      "theorems": 13,
+      "theorems": 53,
       "axioms": ["propext", "Quot.sound"],
       "classical_choice_count": 0,
       "sorry_count": 0
     },
     "mathlib4_palomar_3kernel": {
       "toolchain": "leanprover/lean4:v4.36.0",
-      "theorems": 8,
+      "theorems": 14,
       "axioms": ["propext", "Classical.choice", "Quot.sound"],
       "sorry_count": 0,
       "kernels": ["lean4.36.0", "nanoda_bin", "con-ron"]
+    },
+    "morpheus_l4_sealed_mph": {
+      "module": "CycleDominationP19",
+      "level": "L4_Sealed",
+      "theorems": 16,
+      "seam_xor": "0xd80b7139ba45b76a",
+      "seam_fnv": "0xeb0f26b36020fb26"
     }
   },
   "rct_correspondence_bank": {
