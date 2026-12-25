@@ -21,13 +21,13 @@ source arnold1966 apa "Arnold, V. I. (1966). Sur la geometrie differentielle des
 source harville1977 apa "Harville, D. A. (1977). Maximum likelihood approaches to variance component estimation and to related problems. Journal of the American Statistical Association, 72(358), 320-338." doi "10.1080/01621459.1977.10480998"
 source paule1982 apa "Paule, R. C., & Mandel, J. (1982). Consensus values and weighting factors. Journal of Research of the National Bureau of Standards, 87(5), 377-385." doi "10.6028/jres.087.022"
 source dersimonian1986 apa "DerSimonian, R., & Laird, N. (1986). Meta-analysis in clinical trials. Controlled Clinical Trials, 7(3), 177-188." doi "10.1016/0197-2456(86)90046-2"
-source rouchon1991 apa "Rouchon, P. (1991). On the Arnol'd stability theorem for steady ideal fluid flows. European Journal of Mechanics, B/Fluids, 10(6), 651-661." url "https://ui.adsabs.harvard.edu/abs/1991EJMF...10..651R"
-source sadun1993 apa "Sadun, L., & Vishik, M. (1993). The spectrum of the Euler equations of an ideal incompressible fluid in three dimensions. Communications in Mathematical Physics, 152(2), 295-315." doi "10.1007/BF02098301"
+source rouchon1991 apa "Rouchon, P. (1991). On the Arnol'd stability criterion for steady-state flows of an ideal fluid. European Journal of Mechanics, B/Fluids, 10(6), 651-661." url "https://ui.adsabs.harvard.edu/abs/1991EJMF...10..651R"
+source sadun1993 apa "Sadun, L., & Vishik, M. (1993). On the Arnold stability criterion. Mathematical Physics Preprint Archive, mp_arc 93-35." url "https://web.ma.utexas.edu/mp_arc-bin/mpa?yn=93-35"
 source clark2013 apa "Clark, A. H., & Behringer, R. P. (2013). Granular impact model as an energy-depth relation. Europhysics Letters, 101(6), 64001." doi "10.1209/0295-5075/101/64001"
 source giombi2014 apa "Giombi, S., Klebanov, I. R., & Tseytlin, A. A. (2014). Partition functions and Casimir energies in higher spin AdS_{d+1}/CFT_d. Physical Review D, 90(2), 024048." doi "10.1103/PhysRevD.90.024048"
 source scheeres2016 apa "Scheeres, D. J., Hesar, S. G., Tardivel, S., Hirabayashi, M., Farnocchia, D., McMahon, J. W., Chesley, S. R., Barnouin, O., Binzel, R. P., Bottke, W. F., Daly, M. G., Emery, J. P., Hergenrother, C. W., Lauretta, D. S., Marshall, J. R., Michel, P., Nolan, M. C., & Walsh, K. J. (2016). The geophysical environment of Bennu. Icarus, 276, 116-140." doi "10.1016/j.icarus.2016.04.013"
-source guo2018 apa "Guo, T. (2018). Analytical solutions for velocity, acceleration, and penetration depth in Poncelet-type granular impact models. Granular Matter, 20(4), 63." doi "10.1007/s10035-018-0835-y"
-source peraltasalas2023 apa "Peralta-Salas, D., & Slobodeanu, R. (2023). Contact structures and Beltrami fields on the torus and the sphere. Indiana University Mathematics Journal, 72(2), 699-730." doi "10.1512/iumj.2023.72.9317"
+source guo2018 apa "Guo, J. (2018). Exact solution for depth of impact crater into granular bed. Journal of Engineering Mechanics, 144(1), 06017018." doi "10.1061/(ASCE)EM.1943-7889.0001393"
+source peraltasalas2023 apa "Peralta-Salas, D., & Slobodeanu, R. (2023). Contact structures and Beltrami fields on the torus and the sphere. Indiana University Mathematics Journal, 72, 9066." doi "10.1512/iumj.2023.72.9066"
 
 -- 1. Domain I: Hopf-Clifford Fibration, Keplerian Dissipation Cubic, & 4-Body Barycentric Recoil
 theorem hopf_clifford_fibration_norm_universal :

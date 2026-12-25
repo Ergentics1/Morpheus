@@ -8,7 +8,7 @@ Released under Apache License 2.0 ([`LICENSE-APACHE`](../../../LICENSE-APACHE)).
 
 Isolated **Lean `4.36.0` + Mathlib4 `v4.36.0`** formalization closing real-analysis, complex Hopf fibration (`Complex.normSq`), calculus (`HasDerivAt`), matrix-trace (`Matrix.trace`), radical (`Real.sqrt`), and `Finset` meta-analytic heterogeneity (`Finset.sum`, `Finset.erase`) theorems over `ℝ` and `ℂ` for Paper #18 (*Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective*, [`hexagon:2612.04851`](https://hexagonmath.org/2612.04851), Zenodo [`10.5281/zenodo.25577613`](https://doi.org/10.5281/zenodo.25577613)), complementing the `6`-module choice-free Pure Lean `4.36.0` core in [`../lean/`](../lean/).
 
-## Theorem Suite (`10/10` Universally Quantified)
+## Theorem Suite (`12/12` Universally Quantified)
 
 | # | Declaration (`MorpheusP18Challenge.*`) | Manuscript Reference | Mathlib4 Anchors |
 | :-: | :--- | :--- | :--- |
@@ -21,7 +21,9 @@ Isolated **Lean `4.36.0` + Mathlib4 `v4.36.0`** formalization closing real-analy
 | 7 | `p18_cochran_shift_invariance_and_quantization_law_real` | Theorem 5.1(3)–(4) | `Finset`, `Finset.sum`, `Real` |
 | 8 | `p18_cauchy_lagrange_scaling_factor_positivity_real` | Theorem 5.1(5) | `Finset`, `Finset.erase`, `Finset.sum` |
 | 9 | `p18_dersimonian_laird_higgins_bijection_and_shrinkage_real` | Theorem 5.2 | `Real` |
-| 10 | `p18_stratified_anova_heterogeneity_decomposition_real` | Theorem 5.3 | `Finset`, `Finset.sum`, `Real` |
+| 10 | `p18_stratified_anova_heterogeneity_decomposition_real` | Theorem 5.4 | `Finset`, `Finset.sum`, `Real` |
+| 11 | `p18_pairwise_reml_score_frobenius_fisher_and_pm_deriv_real` | Theorem 5.3 | `Finset`, `Finset.erase`, `HasDerivAt` |
+| 12 | `p18_beltrami_morse_cubic_and_conformal_collar_hasSum_real` | Theorems 3.8 & 4.3 | `Finset.Icc`, `HasSum`, `Real.exp`, `Real.sinh`, `Real.cosh` |
 
 ## Independent Verification
 

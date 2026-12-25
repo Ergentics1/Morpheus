@@ -1,0 +1,71 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\ifdefined\pdfinfo\pdfinfo{/Producer () /Creator ()}\fi
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  name=ax1, width=6.5cm, height=5.0cm,
+  ybar, bar width=11pt,
+  xlabel={Toroidal shell index $m$ ($\lambda = 2m$)},
+  ylabel={Instability index $\operatorname{Ind}_{\mathrm{Arnold}}(2m)$},
+  xmin=0.4, xmax=6.6, ymin=0, ymax=615,
+  xtick={1,2,3,4,5,6},
+  ytick={0,100,200,300,400,500},
+  ymajorgrids=true, grid style={gray!18},
+  title={(A) Woltjer--Arnold Cubic Morse Index},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  nodes near coords,
+  every node near coord/.append style={font=\scriptsize, anchor=south}
+]
+\addplot[fill=blue!62!white, draw=blue!80!black] coordinates {
+  (1,0) (2,11) (3,50) (4,133) (5,276) (6,495)
+};
+\node[font=\scriptsize, anchor=north west, text=teal!65!black, fill=white, draw=gray!45, inner sep=2pt]
+  at (axis cs:0.55,585) {Coercive iff $m=1$ (gap $\frac{1}{3}$)};
+\end{axis}
+
+\begin{axis}[
+  at={(ax1.east)}, anchor=west, xshift=2.40cm,
+  width=6.5cm, height=5.0cm,
+  xlabel={Modular collar width $\eta$},
+  ylabel={$\log_{10}\|T_{\mathrm{adm}}(\eta)\|_{\mathcal{S}_2}^2$},
+  xmin=0.05, xmax=1.80, ymin=-0.95, ymax=3.45,
+  ytick={-0.5,0,0.5,1,1.5,2,2.5,3},
+  grid=both, grid style={gray!18},
+  title={(B) Conformal $S^2_R$ Collar Norm \& Laurent},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.97,0.97)}, anchor=north east, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\addplot[blue!75!black, thick] coordinates {
+  (0.05,2.3012) (0.08,1.8933) (0.12,1.5416) (0.18,1.1907)
+  (0.25,0.9075) (0.35,0.6192) (0.50,0.3173) (0.75,-0.0189)
+  (1.00,-0.2529) (1.30,-0.4664) (1.60,-0.6414) (1.80,-0.7457)
+};
+\addlegendentry{Exact $\frac{\cosh\eta}{2\sinh^2\eta}$}
+\addplot[orange!85!black, dashed, thick] coordinates {
+  (0.05,2.3012) (0.08,1.8933) (0.12,1.5416) (0.18,1.1907)
+  (0.25,0.9075) (0.35,0.6192) (0.50,0.3172) (0.75,-0.0196)
+  (1.00,-0.2564) (1.30,-0.4816) (1.60,-0.6904) (1.80,-0.8442)
+};
+\addlegendentry{Laurent $\frac{1}{2\eta^2}+\frac{1}{12}-\frac{7}{240}\eta^2$}
+\addplot[red!75!black, dotted, thick] coordinates {
+  (0.05,2.3010) (0.08,1.8928) (0.12,1.5406) (0.18,1.1884)
+  (0.25,0.9031) (0.35,0.6108) (0.50,0.3010) (0.75,-0.0512)
+  (1.00,-0.3010) (1.30,-0.5289) (1.60,-0.7093) (1.80,-0.8116)
+};
+\addlegendentry{Leading pole $\frac{1}{2\eta^2}$}
+\addplot[only marks, mark=*, mark size=2.0pt, blue!75!black] coordinates {(0.05,2.3012)};
+\end{axis}
+\end{tikzpicture}
+\end{document}

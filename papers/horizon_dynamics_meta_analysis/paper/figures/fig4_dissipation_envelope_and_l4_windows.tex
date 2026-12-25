@@ -1,0 +1,70 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\ifdefined\pdfinfo\pdfinfo{/Producer () /Creator ()}\fi
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  name=ax1, width=6.5cm, height=5.0cm,
+  xlabel={Orbital eccentricity $e$},
+  ylabel={Dissipation ratio $R_{\mathrm{diss}}(e,q)$},
+  xmin=0.05, xmax=0.76, ymin=0, ymax=92,
+  ytick={0,15,30,45,60,75,90},
+  grid=both, grid style={gray!18},
+  title={(A) Prescribed-Loss Dissipation Floor},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\addplot[blue!75!black, thick] coordinates {
+  (0.0600,14.197) (0.0800,11.951) (0.1000,10.719) (0.1300,9.770)
+  (0.1600,9.387) (0.1811,9.322) (0.2200,9.501) (0.2500,9.847)
+  (0.3200,11.240) (0.4000,13.881) (0.5000,19.360) (0.6000,29.159)
+  (0.7000,48.666) (0.7400,62.324)
+};
+\addlegendentry{Small-amp.~$R_{\mathrm{diss}}(e)$ ($q = 0$)}
+\addplot[teal!75!black, dashed, thick] coordinates {
+  (0.0600,21.858) (0.0800,18.399) (0.1000,16.503) (0.1300,15.041)
+  (0.1600,14.452) (0.1811,14.352) (0.2200,14.628) (0.2500,15.160)
+  (0.3200,17.306) (0.4000,21.371) (0.5000,29.807) (0.6000,44.893)
+  (0.7000,74.926)
+};
+\addlegendentry{Finite pump $R_{\mathrm{diss}}(e,\frac{1}{2})$}
+\draw[red!70!black, dotted, thick] (axis cs:0.05,1.0) -- (axis cs:0.76,1.0);
+\addplot[only marks, mark=*, mark size=2.1pt, blue!75!black] coordinates {(0.1811,9.322) (0.2500,9.847) (0.7400,62.324)};
+\node[font=\scriptsize, anchor=west, text=blue!75!black] at (axis cs:0.21,4.8) {$e_{\min}=0.1811$, $9.322 > 9.32$};
+\end{axis}
+
+\begin{axis}[
+  at={(ax1.east)}, anchor=west, xshift=2.35cm,
+  width=6.5cm, height=5.0cm,
+  xlabel={Tether spring stiffness $k_s$},
+  ylabel={Quartic invariants ($\mu = 0.05$)},
+  xmin=0, xmax=3.35, ymin=-2.4, ymax=6.8,
+  ytick={-2,0,2,4,6},
+  grid=both, grid style={gray!18},
+  title={(B) Two-Window Planar $L_4$ Stability},
+  title style={font=\small\bfseries, yshift=3pt},
+  label style={font=\footnotesize},
+  tick label style={font=\scriptsize},
+  legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize, draw=gray!50, fill=white, cells={anchor=west}}
+]
+\fill[red!10] (axis cs:0.1110,-2.4) rectangle (axis cs:2.8890,6.8);
+\draw[gray!65, dashed] (axis cs:0,0) -- (axis cs:3.35,0);
+\addplot[blue!75!black, thick, domain=0:3.35, samples=101] {x*x - 3*x + 0.320625};
+\addlegendentry{$b_0(k_s) = r_1 r_2$}
+\addplot[orange!85!black, dashed, thick, domain=0:3.35, samples=61] {(-0.2825 + 16*x)/10.0};
+\addlegendentry{$\Delta_{L_4}(k_s)/10$}
+\addplot[only marks, mark=*, mark size=2.1pt, red!75!black] coordinates {(1.0,-1.6794)};
+\addplot[only marks, mark=square*, mark size=1.9pt, teal!75!black] coordinates {(0.05,0.1731) (3.0,0.3206)};
+\node[font=\scriptsize, anchor=south, text=red!70!black] at (axis cs:1.82,0.22) {Saddle $[k_-,k_+]$: $b_0<0$};
+\end{axis}
+\end{tikzpicture}
+\end{document}
