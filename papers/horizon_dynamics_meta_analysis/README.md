@@ -8,7 +8,7 @@
 **Companion Monographs Synthesized:**
 1. **Domain I (`piece1-propulsion-hardware`):** [`hexagon:2612.00613v1`](https://hexagonmath.org/2612.00613v1) · Zenodo [`10.5281/zenodo.24955001`](https://doi.org/10.5281/zenodo.24955001)
 2. **Domain II (`piece2-smallbody-crtbp`):** [`hexagon:2612.02569v1`](https://hexagonmath.org/2612.02569v1) · Zenodo [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946)
-3. **Domain III (`piece3-nullcone-tuft-hagedorn`):** [`hexagon:2612.04789`](https://hexagonmath.org/2612.04789) · Zenodo [`10.5281/zenodo.25577611`](https://doi.org/10.5281/zenodo.25577611)
+3. **Domain III (`piece3-nullcone-tuft-hagedorn`):** [`hexagon:2612.04789v1`](https://hexagonmath.org/2612.04789v1) · Zenodo [`10.5281/zenodo.25577611`](https://doi.org/10.5281/zenodo.25577611)
 
 ---
 

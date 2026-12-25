@@ -79,6 +79,6 @@ Every claim in the Round-1 (`nullcone_hopf_hagedorn_errata.typ`, `NEG-E39`), Rou
 - **Section 04 Formalization (Allowlisted Hosts Only):** Empty on Hexagon form (`palomar_id: null`, staged for submission)
 - **Cross-Links:**
   - Companion Papers: `piece1-propulsion-hardware` ([`hexagon:2612.00613v1`](https://hexagonmath.org/2612.00613v1)), `piece2-smallbody-crtbp` ([`hexagon:2612.02569v1`](https://hexagonmath.org/2612.02569v1)), `horizon-dynamics-meta-analysis` ([`hexagon:2612.04851`](https://hexagonmath.org/2612.04851))
-  - Preprint & ZIP Lock: [`hexagon:2612.04789`](https://hexagonmath.org/2612.04789) (`v1.17.2` Hexagon ZIP SHA-256 `235d6b01591e0f1d51601f9f0d11a2f0d57d11e7799f4745f2131e4df1321e3c`)
+  - Preprint & ZIP Lock: [`hexagon:2612.04789v1`](https://hexagonmath.org/2612.04789v1) (published 2026-12-24 under `Hex 1.0` from `v1.17.2` Hexagon ZIP SHA-256 `235d6b01591e0f1d51601f9f0d11a2f0d57d11e7799f4745f2131e4df1321e3c`; note: Hexagon's compiled PDF left-margin stamp displays internal pre-publication deposit counter `hexagon:2612.04789v4` while the public published version identifier is `hexagon:2612.04789v1`) · Zenodo [`10.5281/zenodo.25577611`](https://doi.org/10.5281/zenodo.25577611)
   - Repository Workspace: [`https://github.com/Ergentics1/Morpheus/tree/main/papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn`](https://github.com/Ergentics1/Morpheus/tree/main/papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn)
 
