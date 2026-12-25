@@ -4,4 +4,4 @@ version = 4
 
 [[package]]
 name = "morpheus-p18-horizon-meta-verify"
-version = "1.18.1"
+version = "1.18.2"

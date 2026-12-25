@@ -17,17 +17,36 @@ permissions:
   contents: read
 
 jobs:
+  content-integrity-lanes:
+    name: Content Integrity Lane (${{ matrix.lane }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [provenance, publication, formal, math_seams]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run fault-isolated integrity lane (${{ matrix.lane }})
+        run: |
+          set -euo pipefail
+          python3 -W error tests/content_integrity_audit.py --lane "${{ matrix.lane }}"
+
   content-integrity:
-    name: Content Integrity (16 Gates)
+    name: Content Integrity (16 Gates & Multi-Lane Self-Tests)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Run 16-gate repository-wide content-integrity, cross-paper seam, Universal Lexicon, workflow-sync, formalization, correspondence & forbid-unsafe audit
+      - name: Run 16-gate repository-wide content-integrity, multi-lane fault-isolation, math pillar coherence, Universal Lexicon, workflow-sync, formalization, correspondence & forbid-unsafe audit
         run: |
           set -euo pipefail
+          python3 -W error tests/content_integrity_audit.py --self-test
+          python3 -W error tests/integrity_lanes/math_coherence.py --self-test
           python3 -W error tests/content_integrity_audit.py
           python3 -W error tests/lexicon_audit.py --self-test
           python3 -W error tests/build_hexagon_bundles.py --self-test

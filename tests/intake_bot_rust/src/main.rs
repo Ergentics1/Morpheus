@@ -17,8 +17,9 @@
 //! cloud/dynamic-loader environment hygiene (`I38`), PRISMA primary subject & cross-link parity (`I39`),
 //! anti-shallow-depth opt-in gate ratchet (`I40`), open-problem attribution & proof-scope/figure-mode
 //! consistency (`I41`), Morpheus PRISMA domain customization (`0` `N/A` evasion, `0` clinical-framing
-//! tropes, & mandatory `apa2020`+`page2021`+`page2021ee` primary-source citations, `I42`), scholarly
-//! lexical consistency, bibliography recency, and [OPEN] frontier citation coverage (42/42 traps I01-I42).
+//! tropes, & mandatory `apa2020`+`page2021`+`page2021ee` primary-source citations, `I42`), APA 7th
+//! editorial quality, float-barrier, proof-hygiene, American English lexical consistency, & PRISMA
+//! count parity (`I43`), bibliography recency, and [OPEN] frontier citation coverage (43/43 traps I01-I43).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -3658,6 +3659,304 @@ fn check_morpheus_prisma_customization(
     errs
 }
 
+/// Non-expanding list of pre-`I43` published APA editions exempt ONLY from active `I43a`–`I43e`
+/// checks per Rule 5 (`HS-II` `v1.13.5`, `HS-III` `v1.17.2`, Papers `#19`–`#21`).
+/// APA zero-vertical-rule table check applies to ALL strict-APA workspaces without waiver.
+const PRE_I43_PUBLISHED_EXEMPT: &[&str] = &[
+    "papers/horizon_synthesis/piece2_smallbody_crtbp",
+    "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn",
+    "papers/cycle_domination_nikoghosyan",
+    "papers/discrete_time_flatness",
+    "papers/spectral_graph_interlacing_tauceti",
+];
+
+const BRITISH_SPELLING_DRIFT_TOKENS: &[&str] = &[
+    "barycentre",
+    "modelling",
+    "cancelling",
+    "cancelled",
+    "catalogue",
+    "fibre",
+    "fibres",
+    "neighbour",
+    "neighbours",
+    "behaviour",
+    "colour",
+    "minimise",
+    "maximise",
+    "generalise",
+    "optimise",
+    "regularise",
+];
+
+const PROOF_EMPIRICAL_INTRUSION_SUBSTRS: &[&str] = &[
+    "monte carlo",
+    "marsaglia",
+    "trial sample",
+    "random trial",
+    "bootstrap sample",
+];
+
+fn extract_balanced_braces(s: &str, open_idx: usize) -> Option<(String, usize)> {
+    let bytes = s.as_bytes();
+    if bytes.get(open_idx) != Some(&b'{') {
+        return None;
+    }
+    let mut depth = 0usize;
+    let mut i = open_idx;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\\' => {
+                i += 2;
+                continue;
+            }
+            b'{' => depth += 1,
+            b'}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some((s[open_idx + 1..i].to_string(), i + 1));
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    None
+}
+
+fn extract_tex_running_head(tex: &str) -> Option<String> {
+    let idx = tex.find("\\title[")?;
+    let start = idx + "\\title[".len();
+    let rest = &tex[start..];
+    let end = rest.find(']')?;
+    Some(rest[..end].trim().to_string())
+}
+
+fn has_prose_exclamation_mark(active_tex: &str) -> Option<usize> {
+    let body_start = active_tex
+        .find("\\begin{document}")
+        .map_or(0, |i| i + "\\begin{document}".len());
+    let body = &active_tex[body_start..];
+    let mut in_env_math = false;
+    let mut in_bracket_math = false;
+    let base_line = active_tex[..body_start].lines().count();
+    for (offset, line) in body.lines().enumerate() {
+        let trimmed = line.trim();
+        if trimmed.contains("\\begin{equation")
+            || trimmed.contains("\\begin{align")
+            || trimmed.contains("\\begin{gather")
+            || trimmed.contains("\\begin{multline")
+        {
+            in_env_math = true;
+        }
+        if !in_env_math {
+            let b = line.as_bytes();
+            let mut in_dollar = false;
+            let mut i = 0usize;
+            while i < b.len() {
+                if b[i] == b'\\' && i + 1 < b.len() {
+                    if b[i + 1] == b'[' {
+                        in_bracket_math = true;
+                    } else if b[i + 1] == b']' {
+                        in_bracket_math = false;
+                    }
+                    i += 2;
+                    continue;
+                }
+                if b[i] == b'$' {
+                    in_dollar = !in_dollar;
+                    i += 1;
+                    continue;
+                }
+                if !in_dollar
+                    && !in_bracket_math
+                    && b[i] == b'!'
+                    && i > 0
+                    && (b[i - 1].is_ascii_alphabetic() || matches!(b[i - 1], b')' | b']' | b'}' | b'$'))
+                {
+                    // Allow `\resizebox{...}{!}` or similar macro argument `{!}`.
+                    if !(b[i - 1] == b'{' || (i + 1 < b.len() && b[i + 1] == b'}')) {
+                        return Some(base_line + offset + 1);
+                    }
+                }
+                i += 1;
+            }
+        }
+        if trimmed.contains("\\end{equation")
+            || trimmed.contains("\\end{align")
+            || trimmed.contains("\\end{gather")
+            || trimmed.contains("\\end{multline")
+        {
+            in_env_math = false;
+        }
+    }
+    None
+}
+
+/// Rule `I43` (APA 7th Editorial Quality, Float-Barrier, Proof-Hygiene, Lexical-Consistency, & PRISMA Parity):
+/// 1. All strict-APA papers: zero vertical `|` rules in `\begin{tabular}{...}` column specs.
+/// 2. Active editions (Paper `#18` & all future APA papers):
+///    - `I43a`: zero empirical Monte-Carlo/Marsaglia trial samples inside `\begin{proof}...\end{proof}`.
+///    - `I43b`: `placeins` in preamble and `\FloatBarrier` between final float and `\bibliography{`.
+///    - `I43c`: APA 7th `\emph{Note.}`/`\textit{Note.}` on every table & figure, running head `<= 50` chars,
+///      and zero prose exclamation marks (`!`) outside math modes.
+///    - `I43d`: American English lexical consistency (`barycenter`, `modeling`, `canceling`, etc.).
+///    - `I43e`: exact 4-stage PRISMA funnel integer parity between `AUDIT_INTAKE.md` and `.tex`.
+fn check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+    tex: &str,
+    prisma_counts: [Option<u64>; 4],
+    strict_active: bool,
+    label: &str,
+) -> Vec<String> {
+    let mut errs = Vec::new();
+    let active_tex: String = tex
+        .lines()
+        .map(strip_tex_comment)
+        .collect::<Vec<_>>()
+        .join("\n");
+
+    // 1. Zero vertical rules `|` in tabular column specifications (all strict-APA papers).
+    let mut scan = 0usize;
+    while let Some(rel) = active_tex[scan..].find("\\begin{tabular}") {
+        let pos = scan + rel + "\\begin{tabular}".len();
+        let rest = &active_tex[pos..];
+        let trimmed_off = rest.len() - rest.trim_start().len();
+        let brace_pos = pos + trimmed_off;
+        if let Some((spec, next_pos)) = extract_balanced_braces(&active_tex, brace_pos) {
+            if spec.contains('|') {
+                errs.push(format!(
+                    "{label}.tex: APA 7th tabular column spec `{{{spec}}}` contains forbidden vertical rule `|` (I43)."
+                ));
+            }
+            scan = next_pos;
+        } else {
+            scan = pos;
+        }
+    }
+
+    if !strict_active {
+        return errs;
+    }
+
+    // I43a. Zero empirical Monte-Carlo / Marsaglia samples inside `\begin{proof}...\end{proof}`.
+    let mut pscan = 0usize;
+    while let Some(rel) = active_tex[pscan..].find("\\begin{proof}") {
+        let start = pscan + rel + "\\begin{proof}".len();
+        if let Some(end_rel) = active_tex[start..].find("\\end{proof}") {
+            let block = &active_tex[start..start + end_rel];
+            let lower = block.to_ascii_lowercase();
+            for &sub in PROOF_EMPIRICAL_INTRUSION_SUBSTRS {
+                if lower.contains(sub) {
+                    errs.push(format!(
+                        "{label}.tex: empirical simulation phrase `{sub}` forbidden inside deductive `\\begin{{proof}}` block; move to Remark or Worked Example (I43a)."
+                    ));
+                }
+            }
+            pscan = start + end_rel + "\\end{proof}".len();
+        } else {
+            break;
+        }
+    }
+
+    // I43b. Float-barrier enforcement (`placeins` in preamble + `\FloatBarrier` before `\bibliography{`).
+    if let Some(bib_pos) = active_tex.find("\\bibliography{") {
+        let before_bib = &active_tex[..bib_pos];
+        let last_tbl = before_bib.rfind("\\end{table}");
+        let last_fig = before_bib.rfind("\\end{figure}");
+        if let Some(last_float) = match (last_tbl, last_fig) {
+            (Some(a), Some(b)) => Some(a.max(b)),
+            (Some(a), None) => Some(a),
+            (None, Some(b)) => Some(b),
+            (None, None) => None,
+        } {
+            let preamble = active_tex
+                .find("\\begin{document}")
+                .map_or(active_tex.as_str(), |i| &active_tex[..i]);
+            if !preamble.contains("placeins") {
+                errs.push(format!(
+                    "{label}.tex: missing `\\usepackage[section]{{placeins}}` in preamble to prevent floats crossing sections/References (I43b)."
+                ));
+            }
+            if !before_bib[last_float..].contains("\\FloatBarrier") {
+                errs.push(format!(
+                    "{label}.tex: missing `\\FloatBarrier` between final float and `\\bibliography{{` to prevent floats intruding into References (I43b)."
+                ));
+            }
+        }
+    }
+
+    // I43c. APA 7th Table/Figure notes, running head <= 50 chars, and zero prose exclamation marks.
+    if let Some(rh) = extract_tex_running_head(&active_tex)
+        && rh.chars().count() > 50
+    {
+        errs.push(format!(
+            "{label}.tex: APA 7th running head `\\title[{rh}]` has {} chars (> 50-char APA 7th §2.8 ceiling) (I43c).",
+            rh.chars().count()
+        ));
+    }
+    for env in ["table", "figure"] {
+        let open_tag = format!("\\begin{{{env}}}");
+        let close_tag = format!("\\end{{{env}}}");
+        let mut fscan = 0usize;
+        let mut idx = 0usize;
+        while let Some(rel) = active_tex[fscan..].find(&open_tag) {
+            idx += 1;
+            let start = fscan + rel + open_tag.len();
+            if let Some(end_rel) = active_tex[start..].find(&close_tag) {
+                let block = &active_tex[start..start + end_rel];
+                if !block.contains("\\emph{Note.}") && !block.contains("\\textit{Note.}") {
+                    errs.push(format!(
+                        "{label}.tex: {env} #{idx} missing APA 7th italicized `\\emph{{Note.}}` explanatory caption below body/image (I43c)."
+                    ));
+                }
+                fscan = start + end_rel + close_tag.len();
+            } else {
+                break;
+            }
+        }
+    }
+    if let Some(excl_line) = has_prose_exclamation_mark(&active_tex) {
+        errs.push(format!(
+            "{label}.tex:{excl_line}: exclamation mark `!` in scholarly prose violates APA 7th §6.3 academic tone (I43c)."
+        ));
+    }
+
+    // I43d. American English lexical consistency (APA 7th §4.12).
+    for (idx, raw) in active_tex.lines().enumerate() {
+        let line_no = idx + 1;
+        let lower = raw.to_ascii_lowercase();
+        for &brit in BRITISH_SPELLING_DRIFT_TOKENS {
+            if contains_word_boundary(&lower, brit) {
+                errs.push(format!(
+                    "{label}.tex:{line_no}: British spelling `{brit}` violates APA 7th American English lexical consistency (I43d)."
+                ));
+            }
+        }
+    }
+
+    // I43e. Exact 4-stage PRISMA funnel integer parity between `AUDIT_INTAKE.md` and `.tex`.
+    if let [Some(id_n), Some(sc_n), Some(el_n), Some(inc_n)] = prisma_counts {
+        for (stage_name, n) in [
+            ("Identification", id_n),
+            ("Screening", sc_n),
+            ("Eligibility", el_n),
+            ("Included", inc_n),
+        ] {
+            if n == 0 {
+                continue;
+            }
+            let dec = n.to_string();
+            if !contains_word_boundary(&active_tex, &dec) {
+                errs.push(format!(
+                    "{label}.tex: missing PRISMA {stage_name} count `{dec}` from AUDIT_INTAKE.md (I43e)."
+                ));
+            }
+        }
+    }
+
+    errs
+}
+
 fn render_zfc_egress_ledger(rows: &[ZfcWorkspaceRow]) -> (String, u64, u64) {
     let mut sorted = rows.to_vec();
     sorted.sort_by(|a, b| a.rel.cmp(&b.rel));
@@ -4108,6 +4407,13 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
             require_canonical_cites,
             &rel,
         ));
+        let strict_i43_active = !PRE_I43_PUBLISHED_EXEMPT.contains(&rel.as_str());
+        errs.extend(check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+            &tex_text,
+            prisma_metrics.counts,
+            strict_i43_active,
+            &rel,
+        ));
     } else if audit_md.contains("PRISMA 2020") {
         has_prisma_audit = true;
         let (pm, p_errs) = check_prisma2020_and_governing_derivation_audit(
@@ -4446,7 +4752,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
     let guarded_luatex = "\\ifLuaTeX\n\\usepackage{fontspec}\n\\fi\n";
     let unguarded_luatex = "\\documentclass{amsart}\n\\usepackage{fontspec}\n\\begin{document}\n";
 
-    let traps: [(&str, bool); 42] = [
+    let traps: [(&str, bool); 43] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
@@ -5096,6 +5402,82 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     .is_empty()
             },
         ),
+        (
+            "I43_APA_EDITORIAL_FLOAT_BARRIER_LEXICAL_AND_PRISMA_PARITY",
+            {
+                let counts = [Some(148), Some(127), Some(105), Some(90)];
+                let good_tex = concat!(
+                    "\\documentclass{amsart}\n",
+                    "\\usepackage[section]{placeins}\n",
+                    "\\title[Hopf Mechanics and Horizon Nuclearity]{Full Title}\n",
+                    "\\begin{document}\n",
+                    "We screen 148 to 127 to 105 to 90 sources and verify $n! > 0$ using barycenter modeling.\n",
+                    "\\begin{proof}Direct algebraic expansion proves $x^2 + y^2 = 1$.\\end{proof}\n",
+                    "\\begin{table}\\caption{T}\\begin{tabular}{lr}\\toprule A & B\\\\\\bottomrule\\end{tabular}\n",
+                    "\\emph{Note.} APA note.\\end{table}\n",
+                    "\\begin{figure}\\caption{F}\\emph{Note.} APA figure note.\\end{figure}\n",
+                    "\\FloatBarrier\n",
+                    "\\bibliography{references}\n",
+                    "\\end{document}\n",
+                );
+                let bad_vrule = good_tex.replace("{lr}", "{l|r}");
+                let bad_proof_mc = good_tex.replace(
+                    "Direct algebraic expansion",
+                    "A 1,600-trial Marsaglia--Tsang Monte Carlo check",
+                );
+                let bad_no_barrier = good_tex.replace("\\FloatBarrier\n", "");
+                let bad_no_placeins = good_tex.replace("\\usepackage[section]{placeins}\n", "");
+                let bad_long_rh = good_tex.replace(
+                    "Hopf Mechanics and Horizon Nuclearity",
+                    "A Very Long Running Head That Clearly Exceeds Fifty Characters Limit",
+                );
+                let bad_no_note = good_tex.replace("\\emph{Note.} APA figure note.", "Caption only.");
+                let bad_excl = good_tex.replace("barycenter modeling.", "barycenter modeling!");
+                let bad_uk = good_tex.replace("barycenter modeling.", "barycentre modelling.");
+                let bad_prisma = good_tex.replace("105", "99");
+                PRE_I43_PUBLISHED_EXEMPT.len() <= 5
+                    && check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+                        good_tex, counts, true, "t",
+                    )
+                    .is_empty()
+                    && !check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+                        &bad_vrule, counts, false, "t",
+                    )
+                    .is_empty()
+                    && !check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+                        &bad_proof_mc, counts, true, "t",
+                    )
+                    .is_empty()
+                    && !check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+                        &bad_no_barrier, counts, true, "t",
+                    )
+                    .is_empty()
+                    && !check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+                        &bad_no_placeins, counts, true, "t",
+                    )
+                    .is_empty()
+                    && !check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+                        &bad_long_rh, counts, true, "t",
+                    )
+                    .is_empty()
+                    && !check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+                        &bad_no_note, counts, true, "t",
+                    )
+                    .is_empty()
+                    && !check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+                        &bad_excl, counts, true, "t",
+                    )
+                    .is_empty()
+                    && !check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+                        &bad_uk, counts, true, "t",
+                    )
+                    .is_empty()
+                    && !check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+                        &bad_prisma, counts, true, "t",
+                    )
+                    .is_empty()
+            },
+        ),
     ];
 
     let mut failed = Vec::new();
@@ -5112,7 +5494,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     let msg = format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I42) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I43) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     );
@@ -5382,9 +5764,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_42_traps() {
-        let (msg, _, _) = run_self_test_core().expect("all 42 intake traps must pass");
-        assert!(msg.contains("42/42 traps (I01-I42) OK"));
+    fn test_intake_bot_43_traps() {
+        let (msg, _, _) = run_self_test_core().expect("all 43 intake traps must pass");
+        assert!(msg.contains("43/43 traps (I01-I43) OK"));
     }
 
     #[test]
