@@ -19,22 +19,24 @@
 #![forbid(deprecated)]
 #![forbid(non_ascii_idents)]
 
+mod hypotheses_h1_h10;
+
 const MAX_N: usize = 32;
-const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
+pub(crate) const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
 const SEED_P19: u64 = 0x5031_395f_4e49_4b4f; // "P19_NIKO"
 
 #[derive(Clone, Copy)]
-struct SplitMix64 {
+pub(crate) struct SplitMix64 {
     state: u64,
 }
 
 impl SplitMix64 {
-    const fn new(seed: u64) -> Self {
+    pub(crate) const fn new(seed: u64) -> Self {
         Self { state: seed }
     }
 
-    fn next_u64(&mut self) -> u64 {
+    pub(crate) fn next_u64(&mut self) -> u64 {
         self.state = self.state.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let mut z = self.state;
         z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
@@ -43,7 +45,7 @@ impl SplitMix64 {
     }
 }
 
-const fn fnv_mix(hash: u64, val: u64) -> u64 {
+pub(crate) const fn fnv_mix(hash: u64, val: u64) -> u64 {
     let mut h = hash;
     let mut i = 0u32;
     while i < 8 {
@@ -56,17 +58,17 @@ const fn fnv_mix(hash: u64, val: u64) -> u64 {
 }
 
 #[derive(Clone, Copy)]
-struct BitGraph {
+pub(crate) struct BitGraph {
     n: usize,
     adj: [u32; MAX_N],
 }
 
 impl BitGraph {
-    const fn empty(n: usize) -> Self {
+    pub(crate) const fn empty(n: usize) -> Self {
         Self { n, adj: [0; MAX_N] }
     }
 
-    fn add_edge(&mut self, u: usize, v: usize) {
+    pub(crate) fn add_edge(&mut self, u: usize, v: usize) {
         if u < self.n && v < self.n && u != v {
             self.adj[u] |= 1u32 << v;
             self.adj[v] |= 1u32 << u;
@@ -100,7 +102,7 @@ impl BitGraph {
         s
     }
 
-    fn quad_potential(&self) -> u64 {
+    pub(crate) fn quad_potential(&self) -> u64 {
         let mut s = 0u64;
         for u in 0..self.n {
             let d = u64::from(self.degree(u));
@@ -153,7 +155,7 @@ impl BitGraph {
     }
 
     /// Exact vertex connectivity `kappa(G)` for `n <= 18`.
-    fn vertex_connectivity(&self) -> u32 {
+    pub(crate) fn vertex_connectivity(&self) -> u32 {
         if self.n <= 1 {
             return 0;
         }
@@ -199,7 +201,7 @@ impl BitGraph {
 
     /// Exact circumference `c(G)` and minimum residual largest-component order `c_ext(G - C)`
     /// across ALL simple cycles of maximum length `c(G)` (also tracks min residual over all cycles).
-    fn exact_circumference_and_residual(&self) -> (u32, u32) {
+    pub(crate) fn exact_circumference_and_residual(&self) -> (u32, u32) {
         let mut best_len = 0u32;
         let mut best_cbar_on_longest = u32::MAX;
         let full = self.all_mask();
@@ -344,7 +346,7 @@ impl BitGraph {
     }
 
     /// Exact Kelmans shift `G[u -> v]` returning `(shifted_graph, |A|, |B|)`.
-    fn kelmans_shift(&self, u: usize, v: usize) -> (Self, u32, u32) {
+    pub(crate) fn kelmans_shift(&self, u: usize, v: usize) -> (Self, u32, u32) {
         let mut out = *self;
         let excl = !((1u32 << u) | (1u32 << v));
         let a_mask = (self.adj[u] & !self.adj[v]) & excl;
@@ -820,14 +822,23 @@ fn run_verification() -> VerificationReport {
 
 fn main() {
     let r = run_verification();
+    let ed4 = hypotheses_h1_h10::run_ed4_verification();
     println!("PLANE=rust_ed2024_zero_crate");
     println!("SEAM_P19=0x{:016x}", r.seam_digest);
+    println!("SEAM_P19_ED4=0x{:016x}", ed4.seam_p19_ed4);
     println!("THM1_INSTANCES={}", r.thm1_checked);
     println!("THM2_INSTANCES={}", r.thm2_checked);
     println!("WOODALL_LINING_INSTANCES={}", r.lining_checked);
     println!("KELMANS_SHIFTS={}", r.kelmans_checked);
     println!("JOIN_FAMILY_VERIFIED={}", r.join_family_checked);
+    println!("V2_CHARGING_TRIALS={}", ed4.v2_charging_trials);
+    println!("JUNG_SHIFTED_CLOSED={}", ed4.jung_shifted_closed);
+    println!("G_HYPERBOLA_CLOSED={}", ed4.g_hyperbola_closed);
+    println!("SMITH_T3_CASES={}", ed4.smith_t3_cases);
+    println!("KELMANS_RECURRENCE_CASES={}", ed4.kelmans_recurrence_cases);
     println!("ADVERSARIAL_TRAPS={}/8", r.traps_passed);
+    println!("ED4_TRAPS={}/8", ed4.ed4_traps_passed);
+    println!("TOTAL_TRAPS={}/16", r.traps_passed + ed4.ed4_traps_passed);
     println!("STATUS=PASS");
 }
 
@@ -838,12 +849,16 @@ mod tests {
     #[test]
     fn verify_all_cycle_domination_invariants() {
         let r = run_verification();
+        assert_eq!(r.seam_digest, 0x9281_c8cc_5c5c_e989);
         assert_eq!(r.traps_passed, 8);
         assert!(r.thm1_checked > 50);
         assert!(r.thm2_checked > 50);
         assert!(r.lining_checked > 200);
         assert!(r.kelmans_checked > 50);
         assert_eq!(r.join_family_checked, 6);
+        let ed4 = hypotheses_h1_h10::run_ed4_verification();
+        assert_eq!(ed4.v2_charging_trials, 2000);
+        assert_eq!(ed4.ed4_traps_passed, 8);
     }
 
     #[test]

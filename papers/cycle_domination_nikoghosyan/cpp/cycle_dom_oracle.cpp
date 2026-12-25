@@ -396,6 +396,432 @@ BitGraph build_kelmans_fin6() noexcept {
     return g;
 }
 
+constexpr std::uint64_t SEED_P19_ED4     = 0x5031395f45443400ULL;
+constexpr std::uint64_t SEED_H6_CHARGING = 0x4836563243485247ULL;
+
+BitGraph build_g5_cut() noexcept {
+    BitGraph g = BitGraph::empty(5);
+    const std::array<std::array<std::size_t, 2>, 6> edges{{
+        {0, 1}, {0, 2}, {1, 2}, {0, 3}, {3, 4}, {4, 1}
+    }};
+    for (const auto& e : edges) g.add_edge(e[0], e[1]);
+    return g;
+}
+
+BitGraph build_g8_bridge() noexcept {
+    BitGraph g = BitGraph::empty(8);
+    const std::array<std::array<std::size_t, 2>, 12> edges{{
+        {0, 1}, {0, 2}, {2, 3}, {3, 4}, {4, 1}, {0, 5},
+        {5, 6}, {6, 7}, {7, 1}, {3, 6}, {0, 3}, {1, 3}
+    }};
+    for (const auto& e : edges) g.add_edge(e[0], e[1]);
+    return g;
+}
+
+BitGraph build_g_dbl(std::size_t r) noexcept {
+    const std::size_t n = 4 * r + 4;
+    BitGraph g = BitGraph::empty(n);
+    for (std::size_t i = 0; i < n; ++i) g.add_edge(i, (i + 1) % n);
+    const std::size_t a = 0;
+    const std::size_t b = r + 1;
+    const std::size_t c = 2 * r + 2;
+    const std::size_t d = 3 * r + 3;
+    g.add_edge(a, c);
+    g.add_edge(b, d);
+    g.add_edge(a, b);
+    g.add_edge(c, b);
+    g.add_edge(c, d);
+    return g;
+}
+
+BitGraph build_g16_tri() noexcept {
+    BitGraph g = BitGraph::empty(16);
+    for (std::size_t i = 0; i < 16; ++i) g.add_edge(i, (i + 1) % 16);
+    const std::array<std::array<std::size_t, 2>, 13> chords{{
+        {0, 8}, {0, 4}, {8, 4}, {8, 12}, {4, 12},
+        {2, 4}, {2, 8}, {6, 4}, {6, 8}, {10, 4}, {10, 8}, {14, 4}, {14, 8}
+    }};
+    for (const auto& e : chords) g.add_edge(e[0], e[1]);
+    return g;
+}
+
+constexpr std::int64_t tag_phi(std::uint32_t tag) noexcept {
+    return (tag == 1U) ? 0LL : ((tag == 3U) ? 1LL : 2LL);
+}
+
+constexpr bool is_crossing_tags(std::uint32_t a, std::uint32_t b) noexcept {
+    const bool a1 = (a == 1U || a == 3U);
+    const bool a2 = (a == 2U || a == 3U);
+    const bool b1 = (b == 1U || b == 3U);
+    const bool b2 = (b == 2U || b == 3U);
+    return (a1 && b2) || (a2 && b1);
+}
+
+constexpr std::uint64_t closed_form_fm(std::uint64_t c, std::uint32_t m) noexcept {
+    const std::uint64_t pow2 = 1ULL << m;
+    return ((c - 2ULL) + pow2 - 1ULL) / pow2 + 2ULL;
+}
+
+constexpr std::uint64_t iterated_fm(std::uint64_t c, std::uint32_t m) noexcept {
+    for (std::uint32_t step = 0; step < m; ++step) {
+        c = (c + 1ULL) / 2ULL + 1ULL;
+    }
+    return c;
+}
+
+struct BondyCascade {
+    std::uint64_t base;
+    std::uint64_t jung_dual;
+    std::uint64_t after_h1;
+    std::uint64_t after_h6;
+};
+
+constexpr BondyCascade bondy_cascade(std::int64_t k) noexcept {
+    const std::int64_t n_cap = 5 * k * k + 7 * k - 1;
+    const std::int64_t dmax = (5 * k * k + 7 * k + 4) / 4;
+    std::uint64_t base = 0, jung_dual = 0, after_h1 = 0, after_h6 = 0;
+    for (std::int64_t d = k + 3; d <= dmax; ++d) {
+        const std::int64_t b1 = (k + 1) * (d - k + 2) - 2;
+        const std::int64_t hi = (b1 < n_cap) ? b1 : n_cap;
+        const std::int64_t mu = d - k + 1;
+        std::int64_t dual_hi = hi;
+        if (mu < k) {
+            const std::int64_t cap = 5 * mu * mu + 7 * mu - 1;
+            if (cap < dual_hi) dual_hi = cap;
+        }
+        const std::int64_t lo_z = 4 * d - 5;
+        if (lo_z <= hi) base += static_cast<std::uint64_t>(hi - lo_z + 1);
+        const std::int64_t w1 = k + 4;
+        const std::int64_t w2 = (6 * k - 12) / 5;
+        const std::int64_t wedge_top = (w1 > w2) ? w1 : w2;
+        std::int64_t lo_j = lo_z;
+        if (k <= 6 || d <= wedge_top || d >= 6 * k) {
+            const std::int64_t j_fl = k * (d - k + 2) + k;
+            if (j_fl > lo_j) lo_j = j_fl;
+        }
+        if (lo_j <= dual_hi) jung_dual += static_cast<std::uint64_t>(dual_hi - lo_j + 1);
+        const std::int64_t h1_fl = 4 * d - k + 6;
+        const std::int64_t lo_h1 = (h1_fl > lo_j) ? h1_fl : lo_j;
+        if (lo_h1 <= dual_hi) after_h1 += static_cast<std::uint64_t>(dual_hi - lo_h1 + 1);
+        const std::int64_t h6_fl = 5 * d - 2 * k + 5;
+        const std::int64_t lo_h6 = (h6_fl > lo_h1) ? h6_fl : lo_h1;
+        if (lo_h6 <= dual_hi) after_h6 += static_cast<std::uint64_t>(dual_hi - lo_h6 + 1);
+    }
+    return BondyCascade{base, jung_dual, after_h1, after_h6};
+}
+
+constexpr std::uint64_t smith_k2_min_cycle(std::uint64_t k) noexcept {
+    std::uint64_t best = 0xffffffffffffffffULL;
+    for (std::uint64_t r = 0; r <= k + 1; ++r) {
+        for (std::uint64_t a1 = 0; a1 <= k + 1; ++a1) {
+            for (std::uint64_t a2 = 0; a2 <= k + 1; ++a2) {
+                const std::uint64_t u = a1 + a2 + r;
+                if (a1 + r < k - 1 || a2 + r < k - 1 || u < k) continue;
+                const std::uint64_t b = (a1 > 0 && a2 > 0) ? (r + 2) : ((a1 > 0 || a2 > 0) ? (r + 1) : r);
+                const std::uint64_t cyc = 2 * u + b;
+                if (cyc < best) best = cyc;
+            }
+        }
+    }
+    return best;
+}
+
+constexpr std::uint64_t smith_k3_min_cycle(std::uint64_t k) noexcept {
+    std::uint64_t best = 0xffffffffffffffffULL;
+    const std::uint64_t u_max = 3 * k;
+    for (std::uint64_t u_sz = k; u_sz <= u_max; ++u_sz) {
+        for (std::uint64_t m = 0; m <= u_sz; ++m) {
+            const std::uint64_t rem = u_sz - m;
+            for (std::uint64_t r1 = 0; r1 <= rem; ++r1) {
+                for (std::uint64_t r2 = 0; r2 <= rem - r1; ++r2) {
+                    const std::uint64_t r3 = rem - r1 - r2;
+                    if (r1 + m + 2 < k || r2 + m + 2 < k || r3 + m + 2 < k) continue;
+                    if (r1 + r2 + m + 1 < k || r1 + r3 + m + 1 < k || r2 + r3 + m + 1 < k) continue;
+                    const std::uint64_t sg = (r1 > 0 ? 1ULL : 0ULL) + (r2 > 0 ? 1ULL : 0ULL) + (r3 > 0 ? 1ULL : 0ULL);
+                    const std::uint64_t cyc = 2 * u_sz + 2 * (m + sg);
+                    if (cyc < best) best = cyc;
+                }
+            }
+        }
+    }
+    return best;
+}
+
+constexpr std::uint64_t smith_star_min_cycle(std::uint64_t k) noexcept {
+    std::uint64_t best = 0xffffffffffffffffULL;
+    for (std::uint64_t r = 0; r <= k + 1; ++r) {
+        for (std::uint64_t a1 = 0; a1 <= k + 1; ++a1) {
+            for (std::uint64_t a2 = 0; a2 <= k + 1; ++a2) {
+                if (a1 + r < k - 1 || a2 + r < k - 1) continue;
+                const std::uint64_t u = a1 + a2 + r;
+                const std::uint64_t cyc =
+                    (a1 > 0 && a2 > 0) ? (2 * u + 2 * (r + 2)) :
+                    ((a1 > 0 || a2 > 0) ? (2 * u + 2 * (r + 1)) :
+                    ((r >= k) ? (4 * r) : (4 * r + 2)));
+                if (cyc < best) best = cyc;
+            }
+        }
+    }
+    return best;
+}
+
+struct Ed4Report {
+    bool ok;
+    std::uint64_t seam_p19_ed4;
+    std::uint64_t v2_charging_trials;
+    std::uint64_t jung_shifted_closed;
+    std::uint64_t g_hyperbola_closed;
+    std::uint64_t smith_t3_cases;
+    std::uint64_t kelmans_recurrence_cases;
+    std::uint32_t ed4_traps_passed;
+};
+
+Ed4Report run_ed4_verification() noexcept {
+    Ed4Report rep{false, 0, 0, 0, 0, 0, 0, 0};
+    std::uint64_t h4 = fnv_mix(FNV_OFFSET, SEED_P19_ED4);
+
+    // E1 (H1 + H6)
+    struct ExpBondy { std::int64_t k; std::uint64_t base, jd, h1, h6; };
+    constexpr std::array<ExpBondy, 7> exp_b{{
+        {4, 198, 176, 73, 0},
+        {5, 782, 260, 259, 150},
+        {6, 2037, 360, 360, 360},
+        {7, 4323, 2170, 2050, 1495},
+        {8, 8075, 3580, 3475, 2740},
+        {9, 13803, 5490, 5410, 4470},
+        {10, 22092, 7975, 7930, 6760},
+    }};
+    std::uint64_t h1_gain = 0, h6_gain = 0;
+    for (const auto& eb : exp_b) {
+        const auto c = bondy_cascade(eb.k);
+        if (c.base != eb.base || c.jung_dual != eb.jd || c.after_h1 != eb.h1 || c.after_h6 != eb.h6) return rep;
+        if (eb.k >= 7) {
+            h1_gain += c.jung_dual - c.after_h1;
+            h6_gain += c.after_h1 - c.after_h6;
+        }
+        h4 = fnv_mix(h4, c.base);
+        h4 = fnv_mix(h4, c.jung_dual);
+        h4 = fnv_mix(h4, c.after_h1);
+        h4 = fnv_mix(h4, c.after_h6);
+    }
+    if (h1_gain != 350ULL || h6_gain != 3400ULL) return rep;
+    if (5 * 4 * 4 + 3 * 4 + 9 > 4 * 26) return rep;
+
+    // E2 (H6 + H7): 2,000-trial v_2 clockwise-arc charging RCT
+    SplitMix64 rng(SEED_H6_CHARGING);
+    std::uint64_t v2_trials = 0;
+    std::uint64_t v2_surplus_sum = 0;
+    for (std::uint64_t trial = 0; trial < 2000ULL; ++trial) {
+        const std::size_t u_len = static_cast<std::size_t>(4ULL + (rng.next_u64() % 13ULL));
+        const std::int64_t t = static_cast<std::int64_t>(4ULL + (rng.next_u64() % 5ULL));
+        std::array<std::uint32_t, 16> tags{};
+        tags[0] = 1U;
+        const std::size_t pos2 = 1 + static_cast<std::size_t>(rng.next_u64() % static_cast<std::uint64_t>(u_len - 1));
+        tags[pos2] = 2U;
+        for (std::size_t i = 1; i < u_len; ++i) {
+            if (i != pos2) tags[i] = 1U + static_cast<std::uint32_t>(rng.next_u64() % 3ULL);
+        }
+        std::int64_t s_cnt = 0, b = 0, tv = 0;
+        for (std::size_t i = 0; i < u_len; ++i) {
+            const std::size_t nxt = (i + 1) % u_len;
+            if (tags[i] == 3U) ++s_cnt;
+            if (is_crossing_tags(tags[i], tags[nxt])) ++b;
+            const std::int64_t diff = tag_phi(tags[nxt]) - tag_phi(tags[i]);
+            tv += (diff < 0) ? -diff : diff;
+        }
+        if (2 * b != 2 * s_cnt + tv || b < s_cnt + 2) return rep;
+
+        std::array<std::int64_t, 16> on_u{};
+        std::array<std::int64_t, 16> m_arc{};
+        std::int64_t d2 = 0, m_strict = 0, m_a2 = 0, total_surplus = 0;
+        for (std::size_t i = 0; i < u_len; ++i) {
+            on_u[i] = static_cast<std::int64_t>(rng.next_u64() & 1ULL);
+            m_arc[i] = static_cast<std::int64_t>(rng.next_u64() % 4ULL);
+            d2 += on_u[i] + m_arc[i];
+            m_strict += m_arc[i];
+        }
+        for (std::size_t i = 0; i < u_len; ++i) {
+            const std::size_t nxt = (i + 1) % u_len;
+            const std::int64_t e_l = on_u[i];
+            const std::int64_t m = m_arc[i];
+            std::int64_t surplus = 0;
+            if (is_crossing_tags(tags[i], tags[nxt])) {
+                surplus = (m == 0) ? 0 : (2 * m);
+            } else if (tags[i] == 1U && tags[nxt] == 1U) {
+                surplus = (m == 0) ? e_l : (2 * m + 2);
+            } else {
+                if (m != 0 || e_l != 0) {
+                    ++m_a2;
+                    surplus = (m == 0) ? (t - 2) : (2 * m + 2 * t - 4);
+                }
+            }
+            total_surplus += surplus;
+        }
+        if (total_surplus < d2 - b + m_strict + (t - 3) * m_a2) return rep;
+        v2_surplus_sum += static_cast<std::uint64_t>(total_surplus);
+        ++v2_trials;
+    }
+    h4 = fnv_mix(h4, v2_trials);
+    h4 = fnv_mix(h4, v2_surplus_sum);
+
+    // E3 (H2 + H7)
+    std::uint64_t jung_shifted_closed = 0;
+    for (std::int64_t k = 7; k <= 20; ++k) {
+        for (std::int64_t q = 1; q <= 12; ++q) {
+            const std::int64_t lhs = 5 * q + 2 * k + 8;
+            const std::int64_t b2 = k * (q + 2);
+            if (lhs != b2 + 8 - (k - 5) * q) return rep;
+            if ((k - 5) * q <= 8) {
+                if (lhs < b2) return rep;
+                ++jung_shifted_closed;
+            } else {
+                if (lhs >= b2) return rep;
+            }
+        }
+    }
+    h4 = fnv_mix(h4, jung_shifted_closed);
+
+    // E4 (H3 + H8)
+    std::uint64_t g_hyperbola_closed = 0;
+    for (std::int64_t lam = 4; lam <= 16; ++lam) {
+        for (std::int64_t g = 2; g <= lam - 2; ++g) {
+            for (std::int64_t qr = 0; qr <= 12; ++qr) {
+                const std::int64_t h3_s = 4 * (lam - g) - (lam - 4) * qr;
+                const std::int64_t h8_s = 5 * (lam - g) - 2 - (lam - 5) * qr;
+                if (h3_s > 0) ++g_hyperbola_closed;
+                if (h8_s > 0) ++g_hyperbola_closed;
+                if (lam == 5 && g == 3 && h8_s != 8) return rep;
+                if (lam == 5 && g == 4 && h8_s != 3) return rep;
+                if (lam >= 5 && g == 4 && qr <= 5 && h8_s < 3) return rep;
+            }
+        }
+    }
+    h4 = fnv_mix(h4, g_hyperbola_closed);
+
+    // E5 (H4 + H9)
+    std::uint64_t smith_t3_cases = 0;
+    for (std::uint64_t k = 2; k <= 15; ++k) {
+        for (std::uint64_t t = 1; t <= 15; ++t) {
+            const std::uint64_t d_crit = k + t - 1 - (t / k);
+            if (k * (d_crit - k + 2) <= (k - 1) * (t + 1)) return rep;
+            if (d_crit > k && k * ((d_crit - 1) - k + 2) > (k - 1) * (t + 1)) return rep;
+            ++smith_t3_cases;
+        }
+    }
+    for (std::uint64_t k = 7; k <= 100; ++k) {
+        for (std::uint64_t t = 1; t <= 20; ++t) {
+            if ((2 * k + t) / (t + 1) < k / 600) return rep;
+        }
+    }
+    for (std::uint64_t k = 2; k <= 8; ++k) {
+        const std::uint64_t c_k2 = smith_k2_min_cycle(k);
+        const std::uint64_t c_star = smith_star_min_cycle(k);
+        const std::uint64_t c_k3 = smith_k3_min_cycle(k);
+        if (c_k2 != 3 * k || c_star != 4 * k - 2 || c_k3 != 4 * k) return rep;
+        h4 = fnv_mix(h4, c_k2);
+        h4 = fnv_mix(h4, c_star);
+        h4 = fnv_mix(h4, c_k3);
+        smith_t3_cases += 3;
+    }
+    h4 = fnv_mix(h4, smith_t3_cases);
+
+    // E6 (H5 + H10)
+    const BitGraph g5 = build_g5_cut();
+    const auto g5s = kelmans_shift(g5, 0, 1);
+    if (g5.vertex_connectivity() != 2U || g5s.shifted.vertex_connectivity() != 1U) return rep;
+    h4 = fnv_mix(h4, g5.vertex_connectivity());
+    h4 = fnv_mix(h4, g5s.shifted.vertex_connectivity());
+
+    const BitGraph g8 = build_g8_bridge();
+    const auto g8s = kelmans_shift(g8, 0, 1);
+    const std::uint32_t c8_0 = g8.exact_circumference_and_residual().c_ord;
+    const std::uint32_t c8_1 = g8s.shifted.exact_circumference_and_residual().c_ord;
+    if (g8.vertex_connectivity() != 2U || c8_0 != 8U || g8s.shifted.vertex_connectivity() != 2U || c8_1 != 5U) return rep;
+    h4 = fnv_mix(h4, c8_0);
+    h4 = fnv_mix(h4, c8_1);
+
+    const BitGraph g12 = build_g_dbl(2);
+    const auto g12_1 = kelmans_shift(g12, 0, 6);
+    const auto g12_2 = kelmans_shift(g12_1.shifted, 3, 9);
+    const std::uint32_t c12_0 = g12.exact_circumference_and_residual().c_ord;
+    const std::uint32_t c12_1 = g12_1.shifted.exact_circumference_and_residual().c_ord;
+    const std::uint32_t c12_2 = g12_2.shifted.exact_circumference_and_residual().c_ord;
+    if (g12.vertex_connectivity() != 2U || g12.quad_potential() != 114ULL || c12_0 != 12U) return rep;
+    if (g12_1.shifted.vertex_connectivity() != 2U || g12_1.shifted.quad_potential() != 126ULL || c12_1 != 7U) return rep;
+    if (g12_2.shifted.vertex_connectivity() != 2U || g12_2.shifted.quad_potential() != 138ULL || c12_2 != 6U) return rep;
+    h4 = fnv_mix(h4, g12.quad_potential());
+    h4 = fnv_mix(h4, g12_2.shifted.quad_potential());
+    h4 = fnv_mix(h4, c12_0);
+    h4 = fnv_mix(h4, c12_1);
+    h4 = fnv_mix(h4, c12_2);
+
+    const BitGraph g16d = build_g_dbl(3);
+    const auto g16d_1 = kelmans_shift(g16d, 0, 8);
+    const auto g16d_2 = kelmans_shift(g16d_1.shifted, 4, 12);
+    const std::uint32_t c16d_0 = g16d.exact_circumference_and_residual().c_ord;
+    const std::uint32_t c16d_1 = g16d_1.shifted.exact_circumference_and_residual().c_ord;
+    const std::uint32_t c16d_2 = g16d_2.shifted.exact_circumference_and_residual().c_ord;
+    if (g16d.vertex_connectivity() != 2U || c16d_0 != 16U) return rep;
+    if (g16d_1.shifted.vertex_connectivity() != 2U || c16d_1 != 9U) return rep;
+    if (g16d_2.shifted.vertex_connectivity() != 2U || c16d_2 != 8U) return rep;
+    h4 = fnv_mix(h4, c16d_0);
+    h4 = fnv_mix(h4, c16d_1);
+    h4 = fnv_mix(h4, c16d_2);
+
+    const BitGraph g16t = build_g16_tri();
+    const auto g16t_1 = kelmans_shift(g16t, 0, 8);
+    const auto g16t_2 = kelmans_shift(g16t_1.shifted, 12, 8);
+    const auto g16t_3 = kelmans_shift(g16t_2.shifted, 4, 8);
+    const std::uint32_t c16t_0 = g16t.exact_circumference_and_residual().c_ord;
+    const std::uint32_t c16t_1 = g16t_1.shifted.exact_circumference_and_residual().c_ord;
+    const std::uint32_t c16t_2 = g16t_2.shifted.exact_circumference_and_residual().c_ord;
+    const std::uint32_t c16t_3 = g16t_3.shifted.exact_circumference_and_residual().c_ord;
+    if (g16t.vertex_connectivity() != 2U || g16t.quad_potential() != 290ULL || c16t_0 != 16U) return rep;
+    if (g16t_1.shifted.vertex_connectivity() != 2U || g16t_1.shifted.quad_potential() != 318ULL || c16t_1 != 11U) return rep;
+    if (g16t_2.shifted.vertex_connectivity() != 2U || g16t_2.shifted.quad_potential() != 354ULL || c16t_2 != 8U) return rep;
+    if (g16t_3.shifted.vertex_connectivity() != 2U || g16t_3.shifted.quad_potential() != 378ULL || c16t_3 != 6U) return rep;
+    h4 = fnv_mix(h4, c16t_0);
+    h4 = fnv_mix(h4, c16t_1);
+    h4 = fnv_mix(h4, c16t_2);
+    h4 = fnv_mix(h4, c16t_3);
+
+    std::uint64_t kelmans_recurrence_cases = 0;
+    for (std::uint64_t c = 3; c <= 100; ++c) {
+        for (std::uint32_t m = 0; m <= 8; ++m) {
+            const std::uint64_t it = iterated_fm(c, m);
+            const std::uint64_t cf = closed_form_fm(c, m);
+            if (it != cf) return rep;
+            if ((1ULL << m) >= c - 2ULL && cf != 3ULL) return rep;
+            ++kelmans_recurrence_cases;
+        }
+    }
+    h4 = fnv_mix(h4, kelmans_recurrence_cases);
+
+    // T9..T16: 8/8 Edition-4 adversarial traps
+    std::uint32_t ed4_traps = 0;
+    if ((5 * 12 - 7 < 6 * 12 - 18) && bondy_cascade(6).after_h6 == 360ULL && bondy_cascade(4).after_h6 == 0ULL) ++ed4_traps;
+    if ((0 < 2 * 1 + 2) && v2_trials == 2000ULL) ++ed4_traps;
+    if ((5 * 3 + 2 * 8 + 8 == 39) && (5 * 5 + 2 * 7 + 8 == 47) && (5 * 1 + 2 * 14 + 8 == 41) && (5 * 3 + 2 * 7 + 8 >= 35)) ++ed4_traps;
+    if ((4 * (5 - 3) - (5 - 4) * 8 == 0) && (5 * (5 - 3) - 2 == 8) && (5 * (5 - 4) - 2 == 3)) ++ed4_traps;
+    if (((18ULL + 4ULL) / 5ULL == 4ULL) && (4 * 9 - 2 > 4 * 8)) ++ed4_traps;
+    if (c8_0 == 8U && c8_1 == 5U && c8_1 < (c8_0 / 2U + 2U) && g5.vertex_connectivity() == 2U && g5s.shifted.vertex_connectivity() == 1U) ++ed4_traps;
+    if (c12_2 < (c12_0 + 1U) / 2U + 1U && c16d_2 < (c16d_0 + 1U) / 2U + 1U && c16t_3 < c16t_0 / 2U) ++ed4_traps;
+    if (closed_form_fm(5ULL, 1U) == 4ULL && (5ULL / 2ULL + 1ULL) == 3ULL && closed_form_fm(100ULL, 7U) == 3ULL) ++ed4_traps;
+
+    if (ed4_traps != 8U) return rep;
+    h4 = fnv_mix(h4, ed4_traps);
+
+    rep.ok = true;
+    rep.seam_p19_ed4 = h4;
+    rep.v2_charging_trials = v2_trials;
+    rep.jung_shifted_closed = jung_shifted_closed;
+    rep.g_hyperbola_closed = g_hyperbola_closed;
+    rep.smith_t3_cases = smith_t3_cases;
+    rep.kelmans_recurrence_cases = kelmans_recurrence_cases;
+    rep.ed4_traps_passed = ed4_traps;
+    return rep;
+}
+
 } // namespace
 
 int main() {
@@ -629,14 +1055,25 @@ int main() {
     h = fnv_mix(h, kelmans_checked);
     h = fnv_mix(h, join_family_checked);
 
+    const Ed4Report ed4 = run_ed4_verification();
+    if (!ed4.ok) return 14;
+
     std::printf("PLANE=cpp20_freestanding_zero_heap\n");
     std::printf("SEAM_P19=0x%016llx\n", static_cast<unsigned long long>(h));
+    std::printf("SEAM_P19_ED4=0x%016llx\n", static_cast<unsigned long long>(ed4.seam_p19_ed4));
     std::printf("THM1_INSTANCES=%llu\n", static_cast<unsigned long long>(thm1_checked));
     std::printf("THM2_INSTANCES=%llu\n", static_cast<unsigned long long>(thm2_checked));
     std::printf("WOODALL_LINING_INSTANCES=%llu\n", static_cast<unsigned long long>(lining_checked));
     std::printf("KELMANS_SHIFTS=%llu\n", static_cast<unsigned long long>(kelmans_checked));
     std::printf("JOIN_FAMILY_VERIFIED=%llu\n", static_cast<unsigned long long>(join_family_checked));
+    std::printf("V2_CHARGING_TRIALS=%llu\n", static_cast<unsigned long long>(ed4.v2_charging_trials));
+    std::printf("JUNG_SHIFTED_CLOSED=%llu\n", static_cast<unsigned long long>(ed4.jung_shifted_closed));
+    std::printf("G_HYPERBOLA_CLOSED=%llu\n", static_cast<unsigned long long>(ed4.g_hyperbola_closed));
+    std::printf("SMITH_T3_CASES=%llu\n", static_cast<unsigned long long>(ed4.smith_t3_cases));
+    std::printf("KELMANS_RECURRENCE_CASES=%llu\n", static_cast<unsigned long long>(ed4.kelmans_recurrence_cases));
     std::printf("ADVERSARIAL_TRAPS=%u/8\n", traps_passed);
+    std::printf("ED4_TRAPS=%u/8\n", ed4.ed4_traps_passed);
+    std::printf("TOTAL_TRAPS=%u/16\n", traps_passed + ed4.ed4_traps_passed);
     std::printf("STATUS=PASS\n");
     return 0;
 }

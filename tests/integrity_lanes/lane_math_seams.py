@@ -846,14 +846,18 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("Paper #18 meta-analysis / Five-Pillar / Cochran Q / Pairwise REML / HS-II TAG / SplitMix64 seam failed")
     checks += 1
 
-    # 7f. Paper #19 (v1.14.0) Cycle Domination, Kelmans Potential, 5-plane seam & 4-axis sharpness witnesses
+    # 7f. Paper #19 (v1.14.0 -> Ed.4 H1-H10) Cycle Domination, Kelmans Potential, 4-plane dual seams & sharpness witnesses
     p19_fp = p19.get("formal_planes", {})
     p19_l1 = p19_fp.get("pure_lean4_zero_mathlib", {})
     p19_l2 = p19_fp.get("mathlib4_palomar_3kernel", {})
     p19_bank = p19.get("rct_correspondence_bank", {})
     p19_w = p19.get("sharpness_witnesses", {})
+    p19_ed4 = p19.get("edition4_hypotheses_h1_h10", {})
+    p19_bc = p19_ed4.get("bondy_cascade_k4_to_k10", {})
+    p19_km = p19_ed4.get("kelmans_multistep_witnesses", {})
     if not (
         p19.get("seam_p19") == "0x9281c8cc5c5ce989"
+        and p19.get("seam_p19_ed4") == "0x852284b9599ac351"
         and p19.get("upstream_merge_commit") == "1109232f8451"
         and p19_l1.get("theorems") == 13
         and p19_l1.get("classical_choice_count") == 0
@@ -865,12 +869,20 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p19_bank.get("thm2_instances") == 102
         and p19_bank.get("woodall_lining_instances") == 3134
         and p19_bank.get("kelmans_shifts") == 121
+        and p19_bank.get("total_traps") == "16/16"
         and p19_bank.get("violations") == 0
+        and p19_bc.get("k4", {}).get("after_h6") == 0
+        and p19_bc.get("k5", {}).get("after_h6") == 150
+        and p19_bc.get("k6", {}).get("n_box") == 2037
+        and p19_bc.get("k6", {}).get("after_h6") == 360
+        and p19_ed4.get("v2_charging_trials") == 2000
+        and p19_km.get("G12_dbl", {}).get("c_seq") == [12, 7, 6]
+        and p19_km.get("G16_tri", {}).get("c_seq") == [16, 11, 8, 6]
         and p19_w.get("twoK4", {}).get("n") == 7
         and p19_w.get("twoK4", {}).get("kappa") == 1
         and p19_w.get("kelmans_fin6", {}).get("delta_tau") == 4
     ):
-        errors.append("Paper #19 (v1.14.0) cycle-domination / Kelmans / 5-plane SEAM_P19 seam failed")
+        errors.append("Paper #19 cycle-domination / Kelmans / H1-H10 dual SEAM_P19 + SEAM_P19_ED4 seam failed")
     checks += 1
 
     # 7g. Paper #20 (v1.15.0) Discrete-Time Nonlinear Forward-Flatness, 128-plant LTI bank & SEAM_P20

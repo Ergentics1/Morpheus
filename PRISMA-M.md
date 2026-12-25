@@ -1,0 +1,126 @@
+# PRISMA-M v1.0 — Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification (Morpheus Extension)
+
+**Standard Identifier:** `PRISMA-M v1.0`  
+**Author:** Ashton Wilson (Ergentics, LLC)  
+**Copyright:** © 2026 Ergentics, LLC. All rights reserved.  
+**Publication Date:** December 25, 2026  
+**Canonical Archival DOI:** [`10.5281/zenodo.24727553`](https://doi.org/10.5281/zenodo.24727553)  
+**Upstream Foundations Extended:** PRISMA 2020 Statement (Page et al., 2021a, *BMJ*, 372, n71) & Explanation and Elaboration (Page et al., 2021b, *BMJ*, 372, n160); *Publication Manual of the American Psychological Association* (7th ed., American Psychological Association, 2020).
+
+---
+
+## 1. Purpose, Scope, and Non-Substitution Boundary
+
+**PRISMA-M** (*Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification — Morpheus Extension*) is a formal, domain-customized reporting extension of **PRISMA 2020** (Page et al., 2021a, 2021b) engineered specifically for deductive mathematical monographs, systematic literature syntheses, cross-domain meta-analyses, errata reconciliations, and multi-plane formal-verification companions.
+
+Upstream PRISMA 2020 explicitly encourages discipline-specific tailoring for non-intervention reviews whenever modifications are reported transparently (Page et al., 2021b). Naive clinical-template copying into mathematics produces pervasive `"N/A"` placeholders and misapplied trial-bias terminology (`GRADE`, `PROSPERO`, `RoB 2`, `PICOS`, `clinical trial`, `patient`). **PRISMA-M v1.0** eliminates those failure modes by mapping all **27 numbered items** onto rigorous mathematical, proof-auditing, falsifiable-hypothesis, graphical-fidelity, and machine-checked verification requirements while keeping external formalization registries (e.g., Palomar Registry, Hexagon Math Section `04 Formalization`) strictly optional and cited only when used ([`data/citations/canonical_primary_sources.json`](data/citations/canonical_primary_sources.json)).
+
+**Non-Substitution Boundary:** `PRISMA-M v1.0` **extends** — and never replaces or supersedes — PRISMA 2020 (Page et al., 2021a, 2021b). Every manuscript adopting `PRISMA-M v1.0` MUST cite both upstream PRISMA 2020 and `PRISMA-M v1.0` per Section 6 below.
+
+---
+
+## 2. Core Architectural Pillars of PRISMA-M v1.0
+
+Every `PRISMA-M v1.0`-compliant workspace enforces six orthogonal requirements (mechanically audited in Morpheus by `I27`, `I30`, `I39`, `I42`, `I43`, and **`I44`** in [`tests/intake_bot_rust/src/main.rs`](tests/intake_bot_rust/src/main.rs)):
+
+1. **Four-Stage Monotonic Evidence & Artifact Flow:** Monotonic counts `Identified >= Screened >= Eligible >= Included` where `Included` equals the exact primary bibliography entry count in `paper/references.bib` (`100%` cited in `.bbl`, `0` uncited entries, `0` unverified venues).
+2. **Zero `"N/A"` & Zero Clinical Framing Bleed (`I42`):** Every one of the 27 items carries an affirmative mathematical reporting obligation; `"N/A"`, `"not applicable"`, `"PROSPERO"`, `"GRADE"`, `"RoB 2"`, and `"PICOS"` are forbidden inside active `PRISMA-M` checklists and prose.
+3. **Governing-Equation First-Principles Derivation Matrix (`NEG-E29` / `I27`):** Every headline quantitative law, threshold, sign, prefactor, or combinatorial bound MUST be re-derived directly from the governing differential, variational, operator, or structural graph equation (`G-01`..`G-0N` / `S01`..`S0N`) rather than evaluated over cached or pre-reduced expressions.
+4. **Falsifiable Hypothesis–Experiment Loop (`H_i` Protocol):** Open structural barriers MUST be attacked via explicit, falsifiable hypotheses (`H_1..H_k`) paired with independent exact/computational experiments, adversarial negative controls, and honest disposition labels (`CONFIRMED`, `PARTIALLY COLLAPSED / SHARPENED`, `REFUTED WITH EXPLICIT WITNESS`, or `REDUCED OPEN FRONTIER`). Every refutation or erratum is preserved permanently in [`NEGATIVES.md`](NEGATIVES.md) (`Rule 9`) and the manuscript's errata ledger.
+5. **Graphical Fidelity & Pure-Vector Representation Standard (`I43` / `I44`):**
+   - All manuscript figures MUST be standalone pure-vector `%PDF-1.4` (`TikZ`/`pgfplots`) assets (`0` embedded `.svg`, `0` rasterized charts, `0` `/ObjStm` object streams, `0` `/Type3` bitmap fonts, `0` external `/URI` egress).
+   - Every figure and table MUST use APA 7th formatting (pure horizontal `booktabs` rules, zero vertical rules, explicit descriptive captions/notes, `<= 50`-character running head, `\FloatBarrier` before top-level Acknowledgments and References verified live on `%PDF-1.4` by `CI-5`).
+   - Every compiled figure PDF and monograph page MUST undergo direct visual inspection for zero label collisions, zero box overflow, exact color-legend parity, and balanced typography (`0` LaTeX/BibTeX warnings, `0` overfull/underfull hboxes).
+6. **Lexical Consistency & Conditional Multi-Plane Disclosure (`I30` / `I44`):**
+   - Enforce canonical terminology from [`data/citations/canonical_primary_sources.json`](data/citations/canonical_primary_sources.json) (`PRISMA-M`, `PRISMA 2020`, `APA 7th`, `Lean 4`, `Mathlib4`, `lake comparator`, `con-ron`, `nanoda`, `Palomar Registry`, versioned `PALOMAR-YYYY-MM-DD-NNNNNN v<N>`).
+   - Report **literal** `#print axioms` output (`[]`, `[propext]`, `[propext, Quot.sound]`, or `[propext, Classical.choice, Quot.sound]`), zero `sorryAx`, and keyed `SplitMix64` + `FNV-1a64` `0`-bit cross-plane seam receipts across independent compiled implementations.
+
+---
+
+## 3. The 27-Item PRISMA-M v1.0 Checklist (Mathematical & Formal-Verification Standard)
+
+| Item | Section | Upstream PRISMA 2020 Element | PRISMA-M v1.0 Mathematical & Formal-Verification Requirement |
+| :--- | :--- | :--- | :--- |
+| **M1** | Title | Identify report as systematic review | Concise scholarly title (`<= 16` words, `<= 120` chars) accurately reflecting proved scope; no overclaimed conjectures or multipart internal tags. |
+| **M2** | Abstract | Structured 12-item summary | Self-contained abstract (`<= 250` words, MathJax-clean, `0` custom macros) stating exact `Identified -> Included` counts, proved theorems, refutations, and formal/numerical scope. |
+| **M3** | Introduction | Rationale in existing knowledge | Historical inception across eras/foundations with educational conceptual lenses explaining *why* the governing structures couple. |
+| **M4** | Introduction | Explicit objectives / questions | Numbered mathematical research questions (`RQ_1..RQ_m`) and explicit falsifiable hypotheses (`H_1..H_k`) targeting named structural barriers. |
+| **M5** | Methods | Eligibility criteria & grouping | Exact mathematical object class (e.g., finite simple undirected graphs, compact manifolds, SDE/ODE regimes), inclusion/exclusion boundaries, and regime grouping. |
+| **M6** | Methods | Information sources & dates | Archival primary publisher indices, upstream formalization PRs/commits, and verified search cutoff date. |
+| **M7** | Methods | Search strategy | Explicit symbolic/Boolean query terms, subject classes (`math.*`, MSC 2020), and primary-source verification method. |
+| **M8** | Methods | Selection process | Monotonic 4-stage deduplication, eligibility audit, and primary-source title/author/venue verification (eliminating bibliographic conflations). |
+| **M9** | Methods | Data / theorem extraction | Extraction of exact quantifier domains, governing equations, sharpness families, and errata checkpoints (`ERR-*`). |
+| **M10** | Methods | Extracted outcomes / variables | Exact algebraic margins, integer lattice counts, dimensionless ratios, error brackets, or combinatorial invariants extracted per source. |
+| **M11** | Methods | Risk of bias / proof-defect audit | Structured proof-failure taxonomy (e.g., reflection-axis conflation, sign/slack inversion, unverified connectivity escalation, vacuous hypothesis, missing edge-case splice). |
+| **M12** | Methods | Effect measures / synthesis metrics | Exact deductive margins (integer deficits, interval enclosures, random-effects estimators where quantitative meta-analysis applies, or exact combinatorial invariants). |
+| **M13** | Methods | Synthesis & verification methods | Multi-plane `D / R / P / Seam` verification architecture (governing-equation derivation, independent compiled oracles, machine-checked proofs, negative controls). |
+| **M14** | Methods | Reporting-bias & attribution audit | Audit of primary-source attribution, prior-art separation (known foundations vs. new closed-form extensions), and errata lineage (`Rule 5` frozen preservation). |
+| **M15** | Methods | Certainty of evidence stratification | Explicit deductive certainty tiers: *Unconditionally Proved*, *Sharp Boundary Witnessed*, *Refuted with Explicit Witness*, and *Reduced Open Frontier*. |
+| **M16** | Results | Study selection flow | Monotonic `Identified -> Screened -> Eligible -> Included` counts synchronized 1-to-1 across abstract, flow figure, table, `references.bib`, and `AUDIT_INTAKE.md`. |
+| **M17** | Results | Study characteristics | Structured corpus table mapping every included primary source across historical era, mathematical pillar, and governing parameter. |
+| **M18** | Results | Proof-defect & errata table | Transparent errata ledger (`ERR-*`) and claim-by-claim disposition (`VERIFIED`, `NARROWED`, `CORRECTED`, `REFUTED`, `OPEN`) without silent overwrites. |
+| **M19** | Results | Individual theorem / experiment results | Complete self-contained proofs, explicit worked examples, exact witness constructions, and high-fidelity `%PDF-1.4` vector figures/tables. |
+| **M20** | Results | Cross-domain synthesis & hypotheses | Unified cross-domain bisections and full results of all falsifiable hypotheses (`H_1..H_k`) reporting confirmations, partial collapses, and refutations identically. |
+| **M21** | Results | Attribution & primary-source parity | Verification of `0` unresolved citations, `0` uncited bibliography keys, `0` author/venue errata, and accurate prior-art credit. |
+| **M22** | Results | Certainty & correspondence summary | Summary table pairing every theorem/hypothesis block with its certainty tier, adversarial negative controls, seam hashes, and literal `#print axioms` output. |
+| **M23** | Discussion | Interpretation, proved limits, & next targets | Exact proved structural limitations (Item 23b), deductive process boundaries (Item 23c), and concrete next open-frontier targets (Item 23d). |
+| **M24** | Other Info | Lineage, protocol, & edition amendments | Upstream formalization registration lineage (if any), embedded deductive protocol, and lossless edition progression preserving prior frozen editions (`Rule 5`). |
+| **M25** | Other Info | Support & funding | Explicit funding/sponsorship declaration. |
+| **M26** | Other Info | Competing interests | Explicit financial/non-financial competing-interest and AI-assistance provenance disclosure (`Rule 6`). |
+| **M27** | Other Info | Reproducible artifacts & archival | Self-contained printed mathematics (`0` repository URLs inside `.tex` prose, `0` hardcoded software/hosting license strings in `.tex`), verified arXiv/Hexagon bundles, Zenodo DOI, and SHA-256 manifests. |
+
+---
+
+## 4. Machine-Readable Verification & `.mph` / `AUDIT_INTAKE.md` Binding
+
+In Morpheus workspaces adopting `PRISMA-M v1.0`:
+- `papers/<slug>/AUDIT_INTAKE.md` declares `PRISMA-M v1.0` explicitly alongside its 4-stage flow counts, 27-item checklist (`M1`–`M27`), Governing-Equation Matrix (`G-01`..`G-0N`), Hypothesis–Experiment table (`H_1`..`H_k`), Palomar/Lean disclosure (`I30`), and Subject/Cross-Link registry (`I39`).
+- `morpheus/proofs/<module>.mph` records `prisma identified=<N> screened=<N> eligible=<N> included=<N>` matching `paper/references.bib` identically.
+- `tests/intake_bot_rust` gate **`I44_PRISMA_M_STANDARD_AND_GRAPHICAL_FIDELITY_GUARD`** mechanically enforces:
+  1. Presence and structural completeness of [`PRISMA-M.md`](PRISMA-M.md);
+  2. Dual mandatory citation (`page2021` + `wilson2026prismam`) in any manuscript declaring `PRISMA-M`;
+  3. Canonical lexical spelling (`PRISMA-M`, uppercase acronym with hyphenated `-M` suffix, rejecting non-canonical variants);
+  4. Pure-vector graphical fidelity (`0` `.svg` graphics included in `.tex`, standalone `%PDF-1.4` figures with `0` `/ObjStm` and `0` `/Type3`).
+
+---
+
+## 5. Versioning & Immutable Edition Policy
+
+- `PRISMA-M` uses semantic versioning (`v1.0`, `v1.1`, `v2.0`).
+- Prior published papers using earlier Morpheus PRISMA conventions or pre-PRISMA frozen baselines remain strictly frozen (`AGENTS.md` Rules 5 & 11) and are never retroactively altered to force adoption.
+- Substantive updates to existing manuscripts adopt `PRISMA-M v1.0` cleanly as new, elevated editions referencing their frozen predecessor.
+
+---
+
+## 6. Terms of Use & Mandatory Citation Style (`PRISMA-M v1.0`)
+
+Modeled on the attribution and open-reuse principles of the PRISMA 2020 Statement (Page et al., 2021a), **PRISMA-M v1.0** is made openly available for academic, educational, research, and formal-verification use subject to the following **Terms of Use**:
+
+1. **Permitted Use & Tailoring:** Researchers, authors, reviewers, and automated verification workflows may freely apply, reproduce, and adapt the `PRISMA-M v1.0` 27-item checklist, 4-stage mathematical evidence flow diagram, Governing-Equation Derivation Matrix, and Hypothesis–Experiment Falsification Protocol in preprints, journal articles, theses, formalization audits, and technical reports.
+2. **Mandatory Dual Citation (Required Condition of Use):** Any work that applies, adapts, or reports compliance with `PRISMA-M v1.0` **MUST** cite **both**:
+   - **Upstream PRISMA 2020 Statement:** Page, M. J., et al. (2021). The PRISMA 2020 statement: An updated guideline for reporting systematic reviews. *BMJ*, *372*, n71. `https://doi.org/10.1136/bmj.n71` (BibTeX key: `page2021`; optionally paired with `page2021ee`, *BMJ*, *372*, n160); **and**
+   - **PRISMA-M v1.0 Morpheus Extension:** Wilson, A. (2026). *PRISMA-M v1.0: Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification (Morpheus Extension)*. Ergentics, LLC. `https://doi.org/10.5281/zenodo.24727553` (BibTeX key: `wilson2026prismam`).
+   - Where APA 7th edition manuscript formatting is also used, cite American Psychological Association (2020), `https://doi.org/10.1037/0000165-000` (BibTeX key: `apa2020`).
+3. **Version & Modification Transparency:** Users must state the exact standard version (`PRISMA-M v1.0`) and disclose any discipline-specific additions or omissions transparently without substituting `"N/A"` placeholders.
+4. **No Implied Endorsement or Conflation:** Using `PRISMA-M v1.0` does not constitute endorsement by the PRISMA Group, the American Psychological Association, the Palomar Registry, or Ergentics, LLC, and must not be represented as a clinical-trial registration or an external formalization-registry acceptance certificate.
+5. **Preservation of Rights Notice:** Redistributions of this specification document must retain the author attribution (`Ashton Wilson, Ergentics, LLC`), version tag (`PRISMA-M v1.0`), and copyright notice (`© 2026 Ergentics, LLC. All rights reserved.`).
+
+### Canonical Copy-Paste Citations
+
+**In-Text Citation (APA 7th):**
+- Parenthetical: `(Page et al., 2021; Wilson, 2026)`
+- Narrative: `Following PRISMA 2020 (Page et al., 2021) and its mathematical formal-verification extension PRISMA-M v1.0 (Wilson, 2026)...`
+
+**APA 7th Reference List Entry:**
+> Wilson, A. (2026). *PRISMA-M v1.0: Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification (Morpheus Extension)*. Ergentics, LLC. https://doi.org/10.5281/zenodo.24727553
+
+**Canonical BibTeX Entry (`wilson2026prismam`):**
+```bibtex
+@misc{wilson2026prismam,
+  author       = {Wilson, Ashton},
+  title        = {{PRISMA-M} v1.0: Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification ({Morpheus} Extension)},
+  howpublished = {Ergentics, LLC},
+  year         = {2026},
+  doi          = {10.5281/zenodo.24727553}
+}
+```

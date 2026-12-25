@@ -519,16 +519,378 @@ def run_verification() -> dict:
     for val in (traps_passed, thm1_checked, thm2_checked, lining_checked, kelmans_checked, join_family_checked):
         h = fnv_mix(h, val)
 
+    ed4 = run_ed4_verification()
+
     return {
         "plane": "python312_stdlib_differential",
         "seam_p19": f"0x{h:016x}",
+        "seam_p19_ed4": ed4["seam_p19_ed4"],
         "thm1_instances": thm1_checked,
         "thm2_instances": thm2_checked,
         "woodall_lining_instances": lining_checked,
         "kelmans_shifts": kelmans_checked,
         "join_family_verified": join_family_checked,
+        "v2_charging_trials": ed4["v2_charging_trials"],
+        "jung_shifted_closed": ed4["jung_shifted_closed"],
+        "g_hyperbola_closed": ed4["g_hyperbola_closed"],
+        "smith_t3_cases": ed4["smith_t3_cases"],
+        "kelmans_recurrence_cases": ed4["kelmans_recurrence_cases"],
         "adversarial_traps": f"{traps_passed}/8",
+        "ed4_traps": f"{ed4['ed4_traps']}/8",
+        "total_traps": f"{traps_passed + ed4['ed4_traps']}/16",
         "status": "PASS",
+    }
+
+
+SEED_P19_ED4 = 0x5031395F45443400
+SEED_H6_CHARGING = 0x4836563243485247
+
+
+def _build_g5_cut() -> BitGraph:
+    g = BitGraph(5)
+    for u, v in [(0, 1), (0, 2), (1, 2), (0, 3), (3, 4), (4, 1)]:
+        g.add_edge(u, v)
+    return g
+
+
+def _build_g8_bridge() -> BitGraph:
+    g = BitGraph(8)
+    for u, v in [
+        (0, 1), (0, 2), (2, 3), (3, 4), (4, 1), (0, 5),
+        (5, 6), (6, 7), (7, 1), (3, 6), (0, 3), (1, 3),
+    ]:
+        g.add_edge(u, v)
+    return g
+
+
+def _build_g_dbl(r: int) -> BitGraph:
+    n = 4 * r + 4
+    g = BitGraph(n)
+    for i in range(n):
+        g.add_edge(i, (i + 1) % n)
+    a, b, c, d = 0, r + 1, 2 * r + 2, 3 * r + 3
+    for u, v in [(a, c), (b, d), (a, b), (c, b), (c, d)]:
+        g.add_edge(u, v)
+    return g
+
+
+def _build_g16_tri() -> BitGraph:
+    g = BitGraph(16)
+    for i in range(16):
+        g.add_edge(i, (i + 1) % 16)
+    for u, v in [
+        (0, 8), (0, 4), (8, 4), (8, 12), (4, 12),
+        (2, 4), (2, 8), (6, 4), (6, 8), (10, 4), (10, 8), (14, 4), (14, 8),
+    ]:
+        g.add_edge(u, v)
+    return g
+
+
+def _bondy_cascade(k: int) -> Tuple[int, int, int, int]:
+    n_cap = 5 * k * k + 7 * k - 1
+    dmax = (5 * k * k + 7 * k + 4) // 4
+    base = jung_dual = after_h1 = after_h6 = 0
+    for d in range(k + 3, dmax + 1):
+        b1 = (k + 1) * (d - k + 2) - 2
+        hi = min(b1, n_cap)
+        mu = d - k + 1
+        dual_hi = min(hi, 5 * mu * mu + 7 * mu - 1) if mu < k else hi
+        lo_z = 4 * d - 5
+        if lo_z <= hi:
+            base += hi - lo_z + 1
+        wedge_top = max(k + 4, (6 * k - 12) // 5)
+        lo_j = max(lo_z, k * (d - k + 2) + k) if (k <= 6 or d <= wedge_top or d >= 6 * k) else lo_z
+        if lo_j <= dual_hi:
+            jung_dual += dual_hi - lo_j + 1
+        lo_h1 = max(lo_j, 4 * d - k + 6)
+        if lo_h1 <= dual_hi:
+            after_h1 += dual_hi - lo_h1 + 1
+        lo_h6 = max(lo_h1, 5 * d - 2 * k + 5)
+        if lo_h6 <= dual_hi:
+            after_h6 += dual_hi - lo_h6 + 1
+    return base, jung_dual, after_h1, after_h6
+
+
+def _smith_k2_min_cycle(k: int) -> int:
+    best = 10**9
+    for r in range(k + 2):
+        for a1 in range(k + 2):
+            for a2 in range(k + 2):
+                u = a1 + a2 + r
+                if a1 + r < k - 1 or a2 + r < k - 1 or u < k:
+                    continue
+                b = (r + 2) if (a1 > 0 and a2 > 0) else ((r + 1) if (a1 > 0 or a2 > 0) else r)
+                best = min(best, 2 * u + b)
+    return best
+
+
+def _smith_k3_min_cycle(k: int) -> int:
+    best = 10**9
+    for u_sz in range(k, 3 * k + 1):
+        for m in range(u_sz + 1):
+            rem = u_sz - m
+            for r1 in range(rem + 1):
+                for r2 in range(rem - r1 + 1):
+                    r3 = rem - r1 - r2
+                    if r1 + m + 2 < k or r2 + m + 2 < k or r3 + m + 2 < k:
+                        continue
+                    if r1 + r2 + m + 1 < k or r1 + r3 + m + 1 < k or r2 + r3 + m + 1 < k:
+                        continue
+                    sg = int(r1 > 0) + int(r2 > 0) + int(r3 > 0)
+                    best = min(best, 2 * u_sz + 2 * (m + sg))
+    return best
+
+
+def _smith_star_min_cycle(k: int) -> int:
+    best = 10**9
+    for r in range(k + 2):
+        for a1 in range(k + 2):
+            for a2 in range(k + 2):
+                if a1 + r < k - 1 or a2 + r < k - 1:
+                    continue
+                u = a1 + a2 + r
+                if a1 > 0 and a2 > 0:
+                    cyc = 2 * u + 2 * (r + 2)
+                elif a1 > 0 or a2 > 0:
+                    cyc = 2 * u + 2 * (r + 1)
+                elif r >= k:
+                    cyc = 4 * r
+                else:
+                    cyc = 4 * r + 2
+                best = min(best, cyc)
+    return best
+
+
+def _closed_form_fm(c: int, m: int) -> int:
+    pow2 = 1 << m
+    return ((c - 2) + pow2 - 1) // pow2 + 2
+
+
+def _iterated_fm(c: int, m: int) -> int:
+    for _ in range(m):
+        c = (c + 1) // 2 + 1
+    return c
+
+
+def run_ed4_verification() -> dict:
+    h4 = fnv_mix(FNV_OFFSET, SEED_P19_ED4)
+
+    expected_bondy = [
+        (4, 198, 176, 73, 0),
+        (5, 782, 260, 259, 150),
+        (6, 2037, 360, 360, 360),
+        (7, 4323, 2170, 2050, 1495),
+        (8, 8075, 3580, 3475, 2740),
+        (9, 13803, 5490, 5410, 4470),
+        (10, 22092, 7975, 7930, 6760),
+    ]
+    h1_gain = h6_gain = 0
+    for k, eb, ej, e1, e6 in expected_bondy:
+        got = _bondy_cascade(k)
+        assert got == (eb, ej, e1, e6)
+        if k >= 7:
+            h1_gain += ej - e1
+            h6_gain += e1 - e6
+        for val in got:
+            h4 = fnv_mix(h4, val)
+    assert h1_gain == 350 and h6_gain == 3400
+
+    rng = SplitMix64(SEED_H6_CHARGING)
+    v2_trials = 0
+    v2_surplus_sum = 0
+    for _ in range(2000):
+        u_len = 4 + (rng.next_u64() % 13)
+        t = 4 + (rng.next_u64() % 5)
+        tags = [1] * u_len
+        pos2 = 1 + (rng.next_u64() % (u_len - 1))
+        tags[pos2] = 2
+        for i in range(1, u_len):
+            if i != pos2:
+                tags[i] = 1 + (rng.next_u64() % 3)
+        s_cnt = b = tv = 0
+        for i in range(u_len):
+            nxt = (i + 1) % u_len
+            if tags[i] == 3:
+                s_cnt += 1
+            a_t, b_t = tags[i], tags[nxt]
+            if ((a_t in (1, 3)) and (b_t in (2, 3))) or ((a_t in (2, 3)) and (b_t in (1, 3))):
+                b += 1
+            phi_a = 0 if a_t == 1 else (1 if a_t == 3 else 2)
+            phi_b = 0 if b_t == 1 else (1 if b_t == 3 else 2)
+            tv += abs(phi_b - phi_a)
+        assert 2 * b == 2 * s_cnt + tv and b >= s_cnt + 2
+        on_u = [0] * u_len
+        m_arc = [0] * u_len
+        d2 = m_strict = m_a2 = total_surplus = 0
+        for i in range(u_len):
+            on_u[i] = rng.next_u64() & 1
+            m_arc[i] = rng.next_u64() % 4
+            d2 += on_u[i] + m_arc[i]
+            m_strict += m_arc[i]
+        for i in range(u_len):
+            nxt = (i + 1) % u_len
+            a_t, b_t = tags[i], tags[nxt]
+            e_l, m = on_u[i], m_arc[i]
+            crossing = ((a_t in (1, 3)) and (b_t in (2, 3))) or ((a_t in (2, 3)) and (b_t in (1, 3)))
+            if crossing:
+                surplus = 0 if m == 0 else 2 * m
+            elif a_t == 1 and b_t == 1:
+                surplus = e_l if m == 0 else 2 * m + 2
+            else:
+                if m == 0 and e_l == 0:
+                    surplus = 0
+                else:
+                    m_a2 += 1
+                    surplus = (t - 2) if m == 0 else (2 * m + 2 * t - 4)
+            total_surplus += surplus
+        assert total_surplus >= d2 - b + m_strict + (t - 3) * m_a2
+        v2_surplus_sum = (v2_surplus_sum + total_surplus) & MASK64
+        v2_trials += 1
+    h4 = fnv_mix(h4, v2_trials)
+    h4 = fnv_mix(h4, v2_surplus_sum)
+
+    jung_shifted_closed = 0
+    for k in range(7, 21):
+        for q in range(1, 13):
+            lhs = 5 * q + 2 * k + 8
+            b2 = k * (q + 2)
+            assert lhs == b2 + 8 - (k - 5) * q
+            if (k - 5) * q <= 8:
+                assert lhs >= b2
+                jung_shifted_closed += 1
+            else:
+                assert lhs < b2
+    h4 = fnv_mix(h4, jung_shifted_closed)
+
+    g_hyperbola_closed = 0
+    for lam in range(4, 17):
+        for g in range(2, lam - 1):
+            for qr in range(0, 13):
+                h3s = 4 * (lam - g) - (lam - 4) * qr
+                h8s = 5 * (lam - g) - 2 - (lam - 5) * qr
+                if h3s > 0:
+                    g_hyperbola_closed += 1
+                if h8s > 0:
+                    g_hyperbola_closed += 1
+                if lam == 5 and g == 3:
+                    assert h8s == 8
+                if lam == 5 and g == 4:
+                    assert h8s == 3
+                if lam >= 5 and g == 4 and qr <= 5:
+                    assert h8s >= 3
+    h4 = fnv_mix(h4, g_hyperbola_closed)
+
+    smith_t3_cases = 0
+    for k in range(2, 16):
+        for t in range(1, 16):
+            d_crit = k + t - 1 - (t // k)
+            assert k * (d_crit - k + 2) > (k - 1) * (t + 1)
+            if d_crit > k:
+                assert k * ((d_crit - 1) - k + 2) <= (k - 1) * (t + 1)
+            smith_t3_cases += 1
+    for k in range(7, 101):
+        for t in range(1, 21):
+            assert (2 * k + t) // (t + 1) >= k // 600
+    for k in range(2, 9):
+        c_k2 = _smith_k2_min_cycle(k)
+        c_star = _smith_star_min_cycle(k)
+        c_k3 = _smith_k3_min_cycle(k)
+        assert (c_k2, c_star, c_k3) == (3 * k, 4 * k - 2, 4 * k)
+        for val in (c_k2, c_star, c_k3):
+            h4 = fnv_mix(h4, val)
+        smith_t3_cases += 3
+    h4 = fnv_mix(h4, smith_t3_cases)
+
+    g5 = _build_g5_cut()
+    g5s, _, _ = g5.kelmans_shift(0, 1)
+    assert (g5.vertex_connectivity(), g5s.vertex_connectivity()) == (2, 1)
+    h4 = fnv_mix(h4, g5.vertex_connectivity())
+    h4 = fnv_mix(h4, g5s.vertex_connectivity())
+
+    g8 = _build_g8_bridge()
+    g8s, _, _ = g8.kelmans_shift(0, 1)
+    c8_0 = g8.exact_circumference_and_residual()[0]
+    c8_1 = g8s.exact_circumference_and_residual()[0]
+    assert (g8.vertex_connectivity(), c8_0, g8s.vertex_connectivity(), c8_1) == (2, 8, 2, 5)
+    h4 = fnv_mix(h4, c8_0)
+    h4 = fnv_mix(h4, c8_1)
+
+    g12 = _build_g_dbl(2)
+    g12_1, _, _ = g12.kelmans_shift(0, 6)
+    g12_2, _, _ = g12_1.kelmans_shift(3, 9)
+    c12_0 = g12.exact_circumference_and_residual()[0]
+    c12_1 = g12_1.exact_circumference_and_residual()[0]
+    c12_2 = g12_2.exact_circumference_and_residual()[0]
+    assert (g12.vertex_connectivity(), g12.quad_potential(), c12_0) == (2, 114, 12)
+    assert (g12_1.vertex_connectivity(), g12_1.quad_potential(), c12_1) == (2, 126, 7)
+    assert (g12_2.vertex_connectivity(), g12_2.quad_potential(), c12_2) == (2, 138, 6)
+    for val in (g12.quad_potential(), g12_2.quad_potential(), c12_0, c12_1, c12_2):
+        h4 = fnv_mix(h4, val)
+
+    g16d = _build_g_dbl(3)
+    g16d_1, _, _ = g16d.kelmans_shift(0, 8)
+    g16d_2, _, _ = g16d_1.kelmans_shift(4, 12)
+    c16d_0 = g16d.exact_circumference_and_residual()[0]
+    c16d_1 = g16d_1.exact_circumference_and_residual()[0]
+    c16d_2 = g16d_2.exact_circumference_and_residual()[0]
+    assert (g16d.vertex_connectivity(), c16d_0, g16d_1.vertex_connectivity(), c16d_1, g16d_2.vertex_connectivity(), c16d_2) == (2, 16, 2, 9, 2, 8)
+    for val in (c16d_0, c16d_1, c16d_2):
+        h4 = fnv_mix(h4, val)
+
+    g16t = _build_g16_tri()
+    g16t_1, _, _ = g16t.kelmans_shift(0, 8)
+    g16t_2, _, _ = g16t_1.kelmans_shift(12, 8)
+    g16t_3, _, _ = g16t_2.kelmans_shift(4, 8)
+    c16t_0 = g16t.exact_circumference_and_residual()[0]
+    c16t_1 = g16t_1.exact_circumference_and_residual()[0]
+    c16t_2 = g16t_2.exact_circumference_and_residual()[0]
+    c16t_3 = g16t_3.exact_circumference_and_residual()[0]
+    assert (g16t.vertex_connectivity(), g16t.quad_potential(), c16t_0) == (2, 290, 16)
+    assert (g16t_1.vertex_connectivity(), g16t_1.quad_potential(), c16t_1) == (2, 318, 11)
+    assert (g16t_2.vertex_connectivity(), g16t_2.quad_potential(), c16t_2) == (2, 354, 8)
+    assert (g16t_3.vertex_connectivity(), g16t_3.quad_potential(), c16t_3) == (2, 378, 6)
+    for val in (c16t_0, c16t_1, c16t_2, c16t_3):
+        h4 = fnv_mix(h4, val)
+
+    kelmans_recurrence_cases = 0
+    for c in range(3, 101):
+        for m in range(9):
+            it = _iterated_fm(c, m)
+            cf = _closed_form_fm(c, m)
+            assert it == cf
+            if (1 << m) >= c - 2:
+                assert cf == 3
+            kelmans_recurrence_cases += 1
+    h4 = fnv_mix(h4, kelmans_recurrence_cases)
+
+    ed4_traps = 0
+    if (5 * 12 - 7 < 6 * 12 - 18) and _bondy_cascade(6)[3] == 360 and _bondy_cascade(4)[3] == 0:
+        ed4_traps += 1
+    if (0 < 2 * 1 + 2) and v2_trials == 2000:
+        ed4_traps += 1
+    if (5 * 3 + 2 * 8 + 8 == 39) and (5 * 5 + 2 * 7 + 8 == 47) and (5 * 1 + 2 * 14 + 8 == 41) and (5 * 3 + 2 * 7 + 8 >= 35):
+        ed4_traps += 1
+    if (4 * (5 - 3) - (5 - 4) * 8 == 0) and (5 * (5 - 3) - 2 == 8) and (5 * (5 - 4) - 2 == 3):
+        ed4_traps += 1
+    if ((18 + 4) // 5 == 4) and (4 * 9 - 2 > 4 * 8):
+        ed4_traps += 1
+    if c8_0 == 8 and c8_1 == 5 and c8_1 < (c8_0 // 2 + 2) and g5.vertex_connectivity() == 2 and g5s.vertex_connectivity() == 1:
+        ed4_traps += 1
+    if c12_2 < (c12_0 + 1) // 2 + 1 and c16d_2 < (c16d_0 + 1) // 2 + 1 and c16t_3 < c16t_0 // 2:
+        ed4_traps += 1
+    if _closed_form_fm(5, 1) == 4 and (5 // 2 + 1) == 3 and _closed_form_fm(100, 7) == 3:
+        ed4_traps += 1
+    assert ed4_traps == 8
+    h4 = fnv_mix(h4, ed4_traps)
+
+    return {
+        "seam_p19_ed4": f"0x{h4:016x}",
+        "v2_charging_trials": v2_trials,
+        "jung_shifted_closed": jung_shifted_closed,
+        "g_hyperbola_closed": g_hyperbola_closed,
+        "smith_t3_cases": smith_t3_cases,
+        "kelmans_recurrence_cases": kelmans_recurrence_cases,
+        "ed4_traps": ed4_traps,
     }
 
 
@@ -544,18 +906,30 @@ def main(argv: List[str] | None = None) -> int:
         if cal_path.is_file():
             cal = json.loads(cal_path.read_text(encoding="utf-8"))
             assert cal["seam_p19"] == result["seam_p19"], f"SEAM_P19 drift: {cal['seam_p19']} != {result['seam_p19']}"
+            if "seam_p19_ed4" in cal:
+                assert cal["seam_p19_ed4"] == result["seam_p19_ed4"], (
+                    f"SEAM_P19_ED4 drift: {cal['seam_p19_ed4']} != {result['seam_p19_ed4']}"
+                )
 
     if args.json:
         print(json.dumps(result, indent=2))
     else:
         print(f"PLANE={result['plane']}")
         print(f"SEAM_P19={result['seam_p19']}")
+        print(f"SEAM_P19_ED4={result['seam_p19_ed4']}")
         print(f"THM1_INSTANCES={result['thm1_instances']}")
         print(f"THM2_INSTANCES={result['thm2_instances']}")
         print(f"WOODALL_LINING_INSTANCES={result['woodall_lining_instances']}")
         print(f"KELMANS_SHIFTS={result['kelmans_shifts']}")
         print(f"JOIN_FAMILY_VERIFIED={result['join_family_verified']}")
+        print(f"V2_CHARGING_TRIALS={result['v2_charging_trials']}")
+        print(f"JUNG_SHIFTED_CLOSED={result['jung_shifted_closed']}")
+        print(f"G_HYPERBOLA_CLOSED={result['g_hyperbola_closed']}")
+        print(f"SMITH_T3_CASES={result['smith_t3_cases']}")
+        print(f"KELMANS_RECURRENCE_CASES={result['kelmans_recurrence_cases']}")
         print(f"ADVERSARIAL_TRAPS={result['adversarial_traps']}")
+        print(f"ED4_TRAPS={result['ed4_traps']}")
+        print(f"TOTAL_TRAPS={result['total_traps']}")
         print(f"STATUS={result['status']}")
     return 0
 

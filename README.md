@@ -32,7 +32,7 @@ Open-sourced research repository by **Ergentics** (*Open Sourced Living*), struc
 
 | Canonical Papers | Live CI Gates | Verification Planes | Lean 4.36.0 | Preserved Negatives | Data Manifests |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **18** AMS/APA `LaTeX` PDFs<br><sub>+ 6 WP intakes</sub> | **16/16** 4-Lane Integrity<br><sub>143/143 Python · `CI-15`/`16`</sub> | **7 Planes + `.mph`**<br><sub>Py · Rs · C++20 · Swift · Java · Lean · `.mph`</sub> | **37/37** Projects<br><sub>26 core + 11 Mathlib4 · `0 sorryAx`</sub> | **132** Logged<br><sub>`NEG-M / E / W / NS`</sub> | **33/33** SHA-256<br><sub>CC BY 4.0</sub> |
+| **18** AMS/APA `LaTeX` PDFs<br><sub>+ 6 WP intakes</sub> | **16/16** 4-Lane Integrity<br><sub>143/143 Python · `CI-15`/`16`</sub> | **7 Planes + `.mph`**<br><sub>Py · Rs · C++20 · Swift · Java · Lean · `.mph`</sub> | **37/37** Projects<br><sub>26 core + 11 Mathlib4 · `0 sorryAx`</sub> | **134** Logged<br><sub>`NEG-M / E / W / NS`</sub> | **33/33** SHA-256<br><sub>CC BY 4.0</sub> |
 
 ---
 

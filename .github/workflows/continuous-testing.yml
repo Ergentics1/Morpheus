@@ -324,18 +324,20 @@ jobs:
             "zfcrb:tests/zfc_redblue_fuzz_cpp/zfc_redblue_fuzz.cpp" \
             | xargs -P "$(nproc)" -I {} bash -c 'build_and_verify_cpp "$1"' _ {}
 
-          echo "=== CI-15/CI-16 & Papers #17/#18 Pure Java 21 / Apache Maven JVM (StrictMath + BigInteger, Zero-Dep) ==="
-          rm -rf /tmp/morpheus-java-build /tmp/corr_java.out /tmp/p17_java.out /tmp/p18_java.out
+          echo "=== CI-15/CI-16 & Papers #17/#18/#19 Pure Java 21 / Apache Maven JVM (StrictMath + BigInteger, Zero-Dep) ==="
+          rm -rf /tmp/morpheus-java-build /tmp/corr_java.out /tmp/p17_java.out /tmp/p18_java.out /tmp/p19_java.out
           mkdir -p /tmp/morpheus-java-build
           javac --release 21 -Xlint:all -Werror -d /tmp/morpheus-java-build \
             tests/correspondence_java/src/main/java/com/ergentics/morpheus/CorrespondenceVerify.java \
             tests/ramanujan_bot_java/src/main/java/com/ergentics/morpheus/RamanujanBotTrainer.java \
             papers/navier_stokes_structure/java/src/main/java/com/ergentics/morpheus/NavierStokesVerify.java \
-            papers/horizon_dynamics_meta_analysis/java/src/main/java/com/ergentics/morpheus/HorizonMetaVerify.java
+            papers/horizon_dynamics_meta_analysis/java/src/main/java/com/ergentics/morpheus/HorizonMetaVerify.java \
+            papers/cycle_domination_nikoghosyan/java/src/main/java/com/ergentics/morpheus/CycleDomVerify.java
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.CorrespondenceVerify | tee /tmp/corr_java.out
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.RamanujanBotTrainer | tee /tmp/ramanujan_java.out
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.NavierStokesVerify | tee /tmp/p17_java.out
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.HorizonMetaVerify | tee /tmp/p18_java.out
+          java -cp /tmp/morpheus-java-build com.ergentics.morpheus.CycleDomVerify | tee /tmp/p19_java.out
 
           rm -f /tmp/corr_swift.out /tmp/corr_swift /tmp/core_thesis_swift /tmp/p17_swift.out /tmp/p17_swift
           if command -v swiftc >/dev/null 2>&1; then
@@ -424,21 +426,33 @@ jobs:
 
           p19_obj = json.loads(pathlib.Path("papers/cycle_domination_nikoghosyan/data/cycle_domination_calibration.json").read_text(encoding="utf-8"))
           p19_json = p19_obj["seam_p19"].lower()
+          p19_ed4_json = p19_obj["seam_p19_ed4"].lower()
           p19_py_out = subprocess.check_output(
               ["python3", "-W", "error", "papers/cycle_domination_nikoghosyan/code/cycle_dom_verify.py", "--check-only"],
               text=True,
           )
-          def extract_seam_p19(txt, label):
-              m = re.search(r"SEAM_P19=(0x[0-9a-fA-F]{16})", txt)
-              assert m, f"Missing SEAM_P19 in {label}"
+          def extract_seam_p19_key(txt, key, label):
+              m = re.search(rf"{key}=(0x[0-9a-fA-F]{{16}})", txt)
+              assert m, f"Missing {key} in {label}"
               return m.group(1).lower()
-          p19_py = extract_seam_p19(p19_py_out, "p19_py")
-          p19_rs = extract_seam_p19(pathlib.Path("/tmp/p19_rust.out").read_text(encoding="utf-8"), "p19_rust")
-          p19_cpp = extract_seam_p19(pathlib.Path("/tmp/p19_gxx.out").read_text(encoding="utf-8"), "p19_gxx")
-          assert p19_json == p19_py == p19_rs == p19_cpp, (
-              f"Paper #19 seam mismatch: json={p19_json} py={p19_py} rust={p19_rs} cpp={p19_cpp}"
+          p19_rs_txt = pathlib.Path("/tmp/p19_rust.out").read_text(encoding="utf-8")
+          p19_cpp_txt = pathlib.Path("/tmp/p19_gxx.out").read_text(encoding="utf-8")
+          p19_java_txt = pathlib.Path("/tmp/p19_java.out").read_text(encoding="utf-8")
+          p19_py = extract_seam_p19_key(p19_py_out, "SEAM_P19", "p19_py")
+          p19_rs = extract_seam_p19_key(p19_rs_txt, "SEAM_P19", "p19_rust")
+          p19_cpp = extract_seam_p19_key(p19_cpp_txt, "SEAM_P19", "p19_gxx")
+          p19_java = extract_seam_p19_key(p19_java_txt, "SEAM_P19", "p19_java")
+          assert p19_json == p19_py == p19_rs == p19_cpp == p19_java, (
+              f"Paper #19 seam mismatch: json={p19_json} py={p19_py} rust={p19_rs} cpp={p19_cpp} java={p19_java}"
           )
-          print(f"  [PASS] Paper #19 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) seam exact: SEAM_P19={p19_rs}")
+          p19_ed4_py = extract_seam_p19_key(p19_py_out, "SEAM_P19_ED4", "p19_py")
+          p19_ed4_rs = extract_seam_p19_key(p19_rs_txt, "SEAM_P19_ED4", "p19_rust")
+          p19_ed4_cpp = extract_seam_p19_key(p19_cpp_txt, "SEAM_P19_ED4", "p19_gxx")
+          p19_ed4_java = extract_seam_p19_key(p19_java_txt, "SEAM_P19_ED4", "p19_java")
+          assert p19_ed4_json == p19_ed4_py == p19_ed4_rs == p19_ed4_cpp == p19_ed4_java, (
+              f"Paper #19 Ed4 seam mismatch: json={p19_ed4_json} py={p19_ed4_py} rust={p19_ed4_rs} cpp={p19_ed4_cpp} java={p19_ed4_java}"
+          )
+          print(f"  [PASS] Paper #19 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) <-> Java 21 dual seams exact: SEAM_P19={p19_rs} SEAM_P19_ED4={p19_ed4_rs}")
 
           p20_obj = json.loads(pathlib.Path("papers/discrete_time_flatness/data/discrete_time_flatness_calibration.json").read_text(encoding="utf-8"))
           p20_json = p20_obj["seam_p20"].lower()

@@ -130,6 +130,25 @@ CANONICAL_PRIMARY_SOURCES = (
         "short_role": "PRISMA 2020 explanation, elaboration, and reporting exemplars",
     },
     {
+        "key": "wilson2026prismam",
+        "doi": "10.5281/zenodo.24727553",
+        "apa_ascii": (
+            "Wilson, A. (2026). PRISMA-M v1.0: Preferred Reporting Items for Systematic "
+            "Mathematical Audits, Multi-Plane Formalization, and Falsifiable Experimentation "
+            "(Morpheus Research Framework). Ergentics, LLC."
+        ),
+        "bib": (
+            "@misc{wilson2026prismam,\n"
+            "  author       = {Wilson, Ashton},\n"
+            "  title        = {{PRISMA-M} v1.0: Preferred Reporting Items for Systematic Mathematical Audits, Multi-Plane Formalization, and Falsifiable Experimentation},\n"
+            "  howpublished = {Morpheus Research Framework Specification, Ergentics, LLC},\n"
+            "  year         = {2026},\n"
+            "  doi          = {10.5281/zenodo.24727553}\n"
+            "}\n"
+        ),
+        "short_role": "PRISMA-M v1.0 mathematical reporting standard, Terms of Use, and mandatory dual citation",
+    },
+    {
         "key": "mathlib2020",
         "doi": "10.1145/3372885.3373824",
         "apa_ascii": (
@@ -332,6 +351,7 @@ def render_workspace_files(
         "\\usepackage{lmodern}\n"
         "\\usepackage[margin=1in]{geometry}\n"
         "\\usepackage{amsmath,amssymb,amsthm,booktabs,array}\n"
+        "\\usepackage[section]{placeins}\n"
         "\\usepackage[expansion=false]{microtype}\n"
         "\\usepackage[round,authoryear]{natbib}\n"
         "\\usepackage[hidelinks,pdfstartview=]{hyperref}\n"
@@ -365,8 +385,9 @@ def render_workspace_files(
         "State the exact mathematical problem, historical context, and main results here. "
         "Manuscript presentation, author--year citations, and table notes follow the APA 7th "
         "publication manual \\citep{apa2020}. Literature curation and transparent mathematical evidence "
-        "reporting follow PRISMA systematic-review guidelines \\citep{page2021,page2021ee}, while formal "
-        "proof mechanization builds on the Lean mathematical library \\citep{mathlib2020}.\n"
+        "reporting follow PRISMA-M v1.0 \\citep{wilson2026prismam}, building upon the upstream PRISMA 2020 "
+        "statement and elaboration \\citep{page2021,page2021ee}, while formal proof mechanization builds "
+        "on the Lean mathematical library \\citep{mathlib2020}.\n"
         "\n"
         "\\begin{theorem}[Main Result]\\label{thm:main}\n"
         "Replace with the canonical theorem statement proved directly from the governing equations.\n"
@@ -385,6 +406,7 @@ def render_workspace_files(
         "\\citet{apa2020} & \\texttt{10.1037/0000165-000} & Style and citation manual \\\\\n"
         "\\citet{page2021} & \\texttt{10.1136/bmj.n71} & Systematic-review statement \\\\\n"
         "\\citet{page2021ee} & \\texttt{10.1136/bmj.n160} & Guidance and exemplars \\\\\n"
+        "\\citet{wilson2026prismam} & \\texttt{10.5281/zenodo.24727553} & PRISMA-M v1.0 standard \\\\\n"
         "\\citet{mathlib2020} & \\texttt{10.1145/3372885.3373824} & Formal proof library \\\\\n"
         "\\bottomrule\n"
         "\\end{tabular}}\n"
@@ -393,11 +415,13 @@ def render_workspace_files(
         "domain-specific primary sources spanning classical foundations through 2026 \\citep{apa2020}.}\n"
         "\\end{table}\n"
         "\n"
+        "\\FloatBarrier\n"
         "\\subsection*{Acknowledgments and Disclosure}\n"
         f"Sole human author: {author} (Ergentics, LLC). "
         "\\textcopyright\\ 2026 Ergentics, LLC. All rights reserved. "
         f"Mathematical synthesis, independent formal verification, and editorial preparation were assisted by {model}.\n"
         "\n"
+        "\\FloatBarrier\n"
         "\\bibliographystyle{apalike}\n"
         "\\bibliography{references}\n"
         "\\end{document}\n"
@@ -642,16 +666,16 @@ def render_workspace_files(
     audit_intake_md = (
         f"# {paper_id} Intake & Audit Ledger — *{title}*\n\n"
         f"**Date:** `{date_str}` · **Author:** `{author} (Ergentics, LLC)` · **Model:** `{model}` · **Workspace:** `papers/{slug}/`\n\n"
-        "## 1. PRISMA 2020 Systematic Literature Flow (`I27` & `I42`)\n\n"
-        "Template initialized with the four mandatory foundational primary sources "
-        "(`apa2020`, `page2021`, `page2021ee`, `mathlib2020`). Update all counts as "
+        "## 1. PRISMA-M v1.0 & PRISMA 2020 Systematic Literature Flow (`I27`, `I42`, `I44`)\n\n"
+        "Template initialized with the five mandatory foundational primary sources "
+        "(`apa2020`, `page2021`, `page2021ee`, `wilson2026prismam`, `mathlib2020`). Update all counts as "
         "domain-specific peer-reviewed literature through **2026** is screened and added.\n\n"
         "| PRISMA 2020 Stage | Count | Exclusion / Filtering Criteria & Audit Record |\n"
         "| :--- | :---: | :--- |\n"
-        "| **1. Identification** | `4` | Foundational APA 7th, PRISMA 2020 Statement & E&E, and Mathlib4 primary sources (`0` duplicates removed) |\n"
-        "| **2. Screening** | `4` | Title, author list, publication venue, and DOI verified (`0` records excluded at screening) |\n"
-        "| **3. Eligibility** | `4` | Full-text citation integrity, zero placeholders, pure-ASCII BibTeX/MPH compatibility (`0` excluded at eligibility) |\n"
-        "| **4. Included** | `4` | Synchronized across `paper/references.bib` and `proofs/"
+        "| **1. Identification** | `5` | Foundational APA 7th, PRISMA 2020 Statement & E&E, PRISMA-M v1.0, and Mathlib4 primary sources (`0` duplicates removed) |\n"
+        "| **2. Screening** | `5` | Title, author list, publication venue, and DOI verified (`0` records excluded at screening) |\n"
+        "| **3. Eligibility** | `5` | Full-text citation integrity, zero placeholders, pure-ASCII BibTeX/MPH compatibility (`0` excluded at eligibility) |\n"
+        "| **4. Included** | `5` | Synchronized across `paper/references.bib` and `proofs/"
         + slug
         + ".mph` (`level L4_Sealed`) |\n\n"
         "### Canonical Baseline Primary Sources (APA 7th)\n\n"
@@ -743,6 +767,8 @@ def audit_generated_workspace(dest_dir: Path, slug: str) -> list[str]:
         errs.append("missing hyperref pdfstartview= guard against /OpenAction")
     if "{natbib}" not in tex_text or "authoryear" not in tex_text or "\\bibliographystyle{apalike}" not in tex_text:
         errs.append("missing APA author-year natbib + apalike bibliography setup in .tex")
+    if "\\FloatBarrier" not in tex_text:
+        errs.append("missing \\FloatBarrier float-containment guard in .tex (I43)")
     if "github.com" in tex_text.lower():
         errs.append("github.com URL bleed found in generated .tex manuscript")
     if "Ergentics, LLC" not in tex_text or "All rights reserved" not in tex_text:
@@ -948,8 +974,17 @@ def run_self_test() -> int:
             print("[FAIL] N12_CLINICAL_FRAMING_BLEED: expected audit error", file=sys.stderr)
             return 1
 
+        # Trap N13: detect missing FloatBarrier guard in generated .tex
+        d_n13 = base / "n13"
+        files_n13 = dict(files)
+        files_n13[f"paper/{slug}.tex"] = files_n13[f"paper/{slug}.tex"].replace("\\FloatBarrier", "")
+        write_workspace(d_n13, files_n13, force=False)
+        if not any("FloatBarrier" in e for e in audit_generated_workspace(d_n13, slug)):
+            print("[FAIL] N13_MISSING_FLOAT_BARRIER: expected audit error", file=sys.stderr)
+            return 1
+
     print(
-        f"[PASS] new_paper_scaffold self-test: 12/12 traps caught, {len(files)} files verified, "
+        f"[PASS] new_paper_scaffold self-test: 13/13 traps caught, {len(files)} files verified, "
         f"xor=0x{xor1:016x} fnv=0x{fnv1:016x}"
     )
     return 0

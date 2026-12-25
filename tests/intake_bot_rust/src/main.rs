@@ -19,7 +19,8 @@
 //! consistency (`I41`), Morpheus PRISMA domain customization (`0` `N/A` evasion, `0` clinical-framing
 //! tropes, & mandatory `apa2020`+`page2021`+`page2021ee` primary-source citations, `I42`), APA 7th
 //! editorial quality, float-barrier, proof-hygiene, American English lexical consistency, & PRISMA
-//! count parity (`I43`), bibliography recency, and [OPEN] frontier citation coverage (43/43 traps I01-I43).
+//! count parity (`I43`), `PRISMA-M v1.0` standard, dual-citation Terms of Use, & pure-vector
+//! graphical fidelity (`I44`), bibliography recency, and [OPEN] frontier citation coverage (44/44 traps I01-I44).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -3957,6 +3958,118 @@ fn check_apa_editorial_float_barrier_lexical_and_prisma_parity(
     errs
 }
 
+/// Rule `I44` (PRISMA-M v1.0 Standard, Mandatory Dual Citation Terms of Use, Lexical Consistency,
+/// & Pure-Vector Graphical Fidelity):
+///   1. Verifies root `PRISMA-M.md` specification completeness when provided (`PRISMA-M v1.0`,
+///      `Terms of Use`, `Mandatory Dual Citation`, `wilson2026prismam`, and upstream `Page et al.`).
+///   2. Rejects non-canonical `PRISM-M` / `Prisma-M` spelling drift in active `.tex` sources.
+///   3. Enforces `PRISMA-M v1.0` Terms of Use dual mandatory citation: any `.tex` manuscript declaring
+///      `PRISMA-M` MUST cite BOTH upstream PRISMA 2020 (`page2021`) AND `PRISMA-M v1.0`
+///      (`wilson2026prismam`) in `.tex` and carry both keys in `references.bib`.
+///   4. Enforces pure-vector graphical fidelity inside active `PRISMA-M` / `STRICT-APA+PRISMA` `.tex`
+///      manuscripts: forbids raster/SVG chart embeds (`.svg`, `.png`, `.jpg`, `.jpeg`) in
+///      `\includegraphics` directives (requiring pure-vector `%PDF-1.4` figures).
+fn check_prisma_m_standard_and_graphical_fidelity(
+    tex: &str,
+    bib: &str,
+    prisma_m_spec: Option<&str>,
+    strict_graphical_active: bool,
+    label: &str,
+) -> Vec<String> {
+    let mut errs = Vec::new();
+    if let Some(spec) = prisma_m_spec {
+        for req in [
+            "PRISMA-M v1.0",
+            "Terms of Use",
+            "Mandatory Dual Citation",
+            "wilson2026prismam",
+            "Page et al.",
+        ] {
+            if !spec.contains(req) {
+                errs.push(format!(
+                    "PRISMA-M.md: canonical specification missing required clause `{req}` (I44)."
+                ));
+            }
+        }
+    }
+
+    let active_tex: String = tex
+        .lines()
+        .map(strip_tex_comment)
+        .collect::<Vec<_>>()
+        .join("\n");
+    for bad in ["PRISM-M", "Prisma-M"] {
+        if active_tex.contains(bad) {
+            errs.push(format!(
+                "{label}.tex: non-canonical spelling `{bad}` — use canonical `PRISMA-M` (I44)."
+            ));
+        }
+    }
+
+    if active_tex.contains("PRISMA-M") {
+        let cite_re_page = active_tex.contains("page2021");
+        let cite_re_pm = active_tex.contains("wilson2026prismam");
+        if !cite_re_page {
+            errs.push(format!(
+                "{label}.tex: declares `PRISMA-M` without citing upstream PRISMA 2020 (`page2021`) as required by PRISMA-M v1.0 Terms of Use (I44)."
+            ));
+        }
+        if !cite_re_pm {
+            errs.push(format!(
+                "{label}.tex: declares `PRISMA-M` without citing `wilson2026prismam` as required by PRISMA-M v1.0 Terms of Use (I44)."
+            ));
+        }
+        if !bib.contains("{page2021,") {
+            errs.push(format!(
+                "{label}.bib: missing upstream PRISMA 2020 entry `page2021` required by PRISMA-M v1.0 Terms of Use (I44)."
+            ));
+        }
+        if !bib.contains("{wilson2026prismam,") {
+            errs.push(format!(
+                "{label}.bib: missing `wilson2026prismam` entry required by PRISMA-M v1.0 Terms of Use (I44)."
+            ));
+        }
+    }
+
+    if strict_graphical_active || active_tex.contains("PRISMA-M") {
+        let bytes = active_tex.as_bytes();
+        let needle = b"\\includegraphics";
+        let mut pos = 0usize;
+        while let Some(rel) = active_tex[pos..].find("\\includegraphics") {
+            let start = pos + rel + needle.len();
+            let mut p = start;
+            while p < bytes.len() && bytes[p].is_ascii_whitespace() {
+                p += 1;
+            }
+            if p < bytes.len() && bytes[p] == b'[' {
+                if let Some(cb) = active_tex[p..].find(']') {
+                    p = p + cb + 1;
+                }
+            }
+            while p < bytes.len() && bytes[p].is_ascii_whitespace() {
+                p += 1;
+            }
+            if p < bytes.len() && bytes[p] == b'{' {
+                if let Some(ce) = active_tex[p + 1..].find('}') {
+                    let arg = active_tex[p + 1..p + 1 + ce].trim().to_ascii_lowercase();
+                    for bad_ext in [".svg", ".png", ".jpg", ".jpeg"] {
+                        if arg.ends_with(bad_ext) {
+                            errs.push(format!(
+                                "{label}.tex: \\includegraphics{{{arg}}} uses non-vector/forbidden `{bad_ext}` asset; PRISMA-M graphical fidelity requires pure-vector `%PDF-1.4` figures (I44)."
+                            ));
+                        }
+                    }
+                    pos = p + 1 + ce + 1;
+                    continue;
+                }
+            }
+            pos = start;
+        }
+    }
+
+    errs
+}
+
 fn render_zfc_egress_ledger(rows: &[ZfcWorkspaceRow]) -> (String, u64, u64) {
     let mut sorted = rows.to_vec();
     sorted.sort_by(|a, b| a.rel.cmp(&b.rel));
@@ -4414,6 +4527,13 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
             strict_i43_active,
             &rel,
         ));
+        errs.extend(check_prisma_m_standard_and_graphical_fidelity(
+            &tex_text,
+            &combined_bib_text,
+            None,
+            strict_i43_active,
+            &rel,
+        ));
     } else if audit_md.contains("PRISMA 2020") {
         has_prisma_audit = true;
         let (pm, p_errs) = check_prisma2020_and_governing_derivation_audit(
@@ -4752,7 +4872,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
     let guarded_luatex = "\\ifLuaTeX\n\\usepackage{fontspec}\n\\fi\n";
     let unguarded_luatex = "\\documentclass{amsart}\n\\usepackage{fontspec}\n\\begin{document}\n";
 
-    let traps: [(&str, bool); 43] = [
+    let traps: [(&str, bool); 44] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
@@ -5478,6 +5598,56 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     .is_empty()
             },
         ),
+        (
+            "I44_PRISMA_M_STANDARD_AND_GRAPHICAL_FIDELITY_GUARD",
+            {
+                let good_spec = "PRISMA-M v1.0\nTerms of Use\nMandatory Dual Citation\nPage et al. (2021)\nwilson2026prismam\n";
+                let bad_spec = "PRISMA-M v1.0\nPage et al. (2021)\n";
+                let good_tex = concat!(
+                    "We adopt PRISMA-M v1.0 \\citep{page2021,wilson2026prismam}.\n",
+                    "\\includegraphics[width=\\linewidth]{figures/fig1.pdf}\n",
+                );
+                let good_bib = "@article{page2021, year={2021}}\n@misc{wilson2026prismam, year={2026}}\n";
+                let bad_spell = good_tex.replace("PRISMA-M", "PRISM-M");
+                let bad_no_pm_cite = good_tex.replace(",wilson2026prismam", "");
+                let bad_no_page_cite = good_tex.replace("page2021,", "");
+                let bad_no_pm_bib = "@article{page2021, year={2021}}\n";
+                let bad_svg = good_tex.replace("fig1.pdf", "fig1.svg");
+                let bad_png = good_tex.replace("fig1.pdf", "fig1.png");
+                check_prisma_m_standard_and_graphical_fidelity(
+                    good_tex, good_bib, Some(good_spec), true, "t",
+                )
+                .is_empty()
+                    && !check_prisma_m_standard_and_graphical_fidelity(
+                        good_tex, good_bib, Some(bad_spec), true, "t",
+                    )
+                    .is_empty()
+                    && !check_prisma_m_standard_and_graphical_fidelity(
+                        &bad_spell, good_bib, Some(good_spec), true, "t",
+                    )
+                    .is_empty()
+                    && !check_prisma_m_standard_and_graphical_fidelity(
+                        &bad_no_pm_cite, good_bib, Some(good_spec), true, "t",
+                    )
+                    .is_empty()
+                    && !check_prisma_m_standard_and_graphical_fidelity(
+                        &bad_no_page_cite, good_bib, Some(good_spec), true, "t",
+                    )
+                    .is_empty()
+                    && !check_prisma_m_standard_and_graphical_fidelity(
+                        good_tex, bad_no_pm_bib, Some(good_spec), true, "t",
+                    )
+                    .is_empty()
+                    && !check_prisma_m_standard_and_graphical_fidelity(
+                        &bad_svg, good_bib, Some(good_spec), true, "t",
+                    )
+                    .is_empty()
+                    && !check_prisma_m_standard_and_graphical_fidelity(
+                        &bad_png, good_bib, Some(good_spec), true, "t",
+                    )
+                    .is_empty()
+            },
+        ),
     ];
 
     let mut failed = Vec::new();
@@ -5494,7 +5664,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     let msg = format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I43) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I44) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     );
@@ -5596,6 +5766,24 @@ fn main() -> ExitCode {
         let mut all_errs = Vec::new();
         let mut zfc_rows = Vec::new();
         let mut depth_rows = Vec::new();
+        let prisma_m_path = root.join("PRISMA-M.md");
+        match fs::read_to_string(&prisma_m_path) {
+            Ok(spec) => {
+                all_errs.extend(check_prisma_m_standard_and_graphical_fidelity(
+                    "",
+                    "",
+                    Some(&spec),
+                    false,
+                    "PRISMA-M",
+                ));
+            }
+            Err(_) => {
+                all_errs.push(
+                    "PRISMA-M.md: canonical PRISMA-M v1.0 specification missing at repository root (I44)."
+                        .to_string(),
+                );
+            }
+        }
         let dirs = discover_paper_dirs(root);
         for (_, d) in &dirs {
             let (errs, info) = audit_paper_dir(root, d);
