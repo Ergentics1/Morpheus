@@ -27,6 +27,10 @@ import HorizonMetaAnalysis
 #print axioms HorizonMetaAnalysis.cochran_lagrange_pairwise_heterogeneity_theorem
 #print axioms HorizonMetaAnalysis.dersimonian_laird_higgins_bijection_and_shrinkage
 #print axioms HorizonMetaAnalysis.stratified_anova_heterogeneity_and_between_bounds
+#print axioms HorizonMetaAnalysis.woltjer_arnold_coercivity_and_cubic_morse_index
+#print axioms HorizonMetaAnalysis.poncelet_overburden_integrating_identity_and_sandwich
+#print axioms HorizonMetaAnalysis.conformal_s2_collar_square_completion_and_laurent
+#print axioms HorizonMetaAnalysis.pairwise_reml_score_frobenius_fisher_and_paule_mandel
 
 public def main : IO Unit :=
-  IO.println "[PASS] HorizonMetaAnalysis Pure Lean 4.36.0: 19/19 choice-free closed-form theorems verified (0 Classical.choice, 0 sorryAx, 0 ofReduceBool)"
+  IO.println "[PASS] HorizonMetaAnalysis Pure Lean 4.36.0: 23/23 choice-free closed-form theorems verified (0 Classical.choice, 0 sorryAx, 0 ofReduceBool)"

@@ -521,4 +521,25 @@ public theorem hagedorn_ensemble_dictionary_and_gamma_beta_bridge
     simp only [Int.one_mul, Int.mul_one]
     ac_rfl
 
+/-- Theorem 8B (Conformal `S²` Modular Collar Square Completion & Laurent Anomaly Signs):
+    For every angular momentum shell `ℓ ∈ ℤ`, conformal curvature coupling `1/4` completes the
+    `S²` Laplacian eigenvalue `ℓ(ℓ + 1) + 1/4` to an exact half-integer square
+    `4 ℓ(ℓ + 1) + 1 = (2ℓ + 1)²` (eliminating any UV cutoff on `‖T_adm(η)‖_{𝒮_2}² = cosh η / (2 sinh² η)`
+    for `η > 0`), and the rational Cauchy-product recurrence for `(1 + u²/2 + u⁴/24) / (2 (1 + u²/6 + u⁴/120)²)`
+    certifies the exact small-collar Laurent coefficients `+1/12` (`O(1)`) and `-7/240` (`O(u²)`). -/
+public theorem conformal_s2_collar_square_completion_and_laurent (ell : Int) :
+    (4 * (ell * (ell + 1)) + 1 = (2 * ell + 1) * (2 * ell + 1)) ∧
+    qEq (qMul (qMake 1 2) (qSub (qMake 1 2) (qMake 1 3))) (qMake 1 12) ∧
+    qEq (qMul (qMake 1 2)
+              (qSub (qMake 1 24)
+                    (qAdd (qMul (qMake 1 3) (qMake 1 6))
+                          (qAdd (qMake 2 120) (qMake 1 36)))))
+        (qMake (-7) 240) := by
+  refine ⟨?_, by decide, by decide⟩
+  rw [Int.mul_add ell ell 1, Int.mul_one, Int.mul_add 4 (ell * ell) ell]
+  rw [Int.add_mul (2 * ell) 1 (2 * ell + 1), Int.one_mul, Int.mul_add (2 * ell) (2 * ell) 1, Int.mul_one]
+  have c : 2 * ell * (2 * ell) = 4 * (ell * ell) := by ac_rfl
+  rw [c]
+  omega
+
 end HorizonMetaAnalysis

@@ -702,13 +702,17 @@ PALOMAR_KERNEL_ANCHORS: Dict[str, List[str]] = {
     "papers/horizon_dynamics_meta_analysis/formalization": [
         "Real",
         "Real.sqrt",
+        "Real.cosh",
+        "Real.sinh",
         "Complex",
         "Complex.normSq",
         "HasDerivAt",
+        "HasSum",
         "Matrix.trace",
         "Finset",
         "Finset.sum",
         "Finset.erase",
+        "Finset.Icc",
         "Int",
     ],
 }

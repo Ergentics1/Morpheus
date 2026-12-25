@@ -15,24 +15,34 @@
     {
       "domain": "II",
       "slug": "piece2-smallbody-crtbp",
-      "hexagon_id": "hexagon:2612.02569",
+      "hexagon_id": "hexagon:2612.02569v1",
       "zenodo_doi": "10.5281/zenodo.25262946"
     },
     {
       "domain": "III",
       "slug": "piece3-nullcone-tuft-hagedorn",
-      "hexagon_id": "hexagon:2612.04789",
-      "zenodo_doi": null
+      "hexagon_id": "hexagon:2612.04789v1",
+      "zenodo_doi": "10.5281/zenodo.25577611"
     }
   ],
   "lean4_verification": {
     "toolchain": "leanprover/lean4:v4.36.0",
     "mathlib": false,
-    "theorems_proved": 12,
+    "theorems_proved": 16,
     "supporting_stability_quantization_theorems": 7,
-    "audited_entrypoint_theorems": 19,
+    "audited_entrypoint_theorems": 23,
     "literal_axioms": ["propext", "Quot.sound"],
     "classical_choice": 0,
+    "sorry_ax": 0,
+    "of_reduce_bool": 0
+  },
+  "mathlib4_palomar_3kernel": {
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "mathlib_rev": "v4.36.0",
+    "package": "papers/horizon_dynamics_meta_analysis/formalization",
+    "theorems_proved": 12,
+    "comparators": ["lean", "nanoda_bin", "con-ron"],
+    "literal_axioms": ["propext", "Classical.choice", "Quot.sound"],
     "sorry_ax": 0,
     "of_reduce_bool": 0
   },
@@ -48,8 +58,11 @@
     "dissipation_envelope_e_min": 0.181082873628,
     "dissipation_envelope_min_value": 9.321582528007,
     "dissipation_envelope_quarter_value": 9.846793,
-    "r1_fault_traps": 8,
-    "fenv_interval_brackets": 5
+    "woltjer_arnold_cubic_morse_1_to_6": [0, 11, 50, 133, 276, 495],
+    "woltjer_arnold_m1_coercivity_gap": 0.3333333333333333,
+    "conformal_s2_collar_hs_eta_0p05": 200.08326044869725,
+    "r1_fault_traps": 10,
+    "fenv_interval_brackets": 7
   },
   "meta_analysis_cohort": {
     "k_studies": 18,
@@ -75,6 +88,16 @@
     "higgins_i_sq_percent": 97.97523854150257,
     "random_effects_mean": 4.437689137645096,
     "random_effects_se": 0.430603363125735,
+    "tau_sq_pairwise_reml": 3.078520713337162,
+    "reml_frobenius_fisher_info": 0.8577041145779514,
+    "reml_random_effects_mean": 4.437784209648863,
+    "reml_random_effects_se": 0.4182008914011906,
+    "reml_higgins_i_sq_percent": 97.8532771499265,
+    "reml_quad_pairwise_shifted_2p30_rel_err": 1.132248194885046e-8,
+    "tau_sq_paule_mandel": 3.073422010539534,
+    "pm_random_effects_mean": 4.437786919529468,
+    "pm_random_effects_se": 0.4178630431886182,
+    "pm_higgins_i_sq_percent": 97.84979329194741,
     "q_within_mechanism": 5.32031099640154,
     "q_between_mechanism": 834.2847639099655,
     "mechanism_explained_fraction": 0.9936633172706077,

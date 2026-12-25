@@ -15,7 +15,8 @@
 //! ZFC E0-E7 font/plugin/egress sweeps (`B19`-`B20`, `B23`), coding-language jargon firewall (`B21`),
 //! intake prompt-injection defense (`B22`), `L4_Sealed` `.mph` author lock (`B24`),
 //! open-problem attribution & proof-scope/figure-mode guard (`B25`),
-//! and Trojan-Source bidi/invisible Unicode rejection (25/25 traps B01-B25). Zero external crates.
+//! Morpheus PRISMA zero-`N/A` & zero-clinical-framing guard (`B26`),
+//! and Trojan-Source bidi/invisible Unicode rejection (26/26 traps B01-B26). Zero external crates.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
@@ -999,6 +1000,98 @@ fn check_figure_caption_param_drift_pr(
     errs
 }
 
+const PR_MORPHEUS_PRISMA_CLINICAL_SUBSTRS: &[&str] = &[
+    "clinical trial",
+    "clinical trials",
+    "placebo",
+    "patient blinding",
+    "adverse harms",
+    "prospero",
+    "randomized clinical",
+];
+
+const PR_MORPHEUS_PRISMA_CLINICAL_WORDS: &[&str] = &[
+    "patient",
+    "patients",
+    "pico",
+    "clinician",
+    "clinicians",
+];
+
+fn contains_na_evasion_token_pr(line: &str) -> bool {
+    let lower = line.to_ascii_lowercase();
+    if lower.contains("not applicable") {
+        return true;
+    }
+    let lb = lower.as_bytes();
+    let mut start = 0usize;
+    while let Some(rel) = lower[start..].find("n/a") {
+        let pos = start + rel;
+        let end = pos + 3;
+        let is_path_or_ident = |b: u8| {
+            b.is_ascii_alphanumeric() || matches!(b, b'_' | b'/' | b'\\' | b'-' | b'.')
+        };
+        let prev_ok = pos == 0 || !is_path_or_ident(lb[pos - 1]);
+        let next_ok = end == lb.len() || !is_path_or_ident(lb[end]);
+        if prev_ok && next_ok {
+            return true;
+        }
+        start = pos + 1;
+    }
+    false
+}
+
+fn check_morpheus_prisma_audit_md_pr(rel: &str, audit_md: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    for (idx, raw) in audit_md.lines().enumerate() {
+        let line_no = idx + 1;
+        if contains_na_evasion_token_pr(raw) {
+            errs.push(format!(
+                "{rel}:{line_no}: `N/A` or `not applicable` forbidden in Morpheus PRISMA ledgers; customize every PRISMA item mathematically (B26)."
+            ));
+        }
+        let lower = raw.to_ascii_lowercase();
+        for &sub in PR_MORPHEUS_PRISMA_CLINICAL_SUBSTRS {
+            if lower.contains(sub) {
+                errs.push(format!(
+                    "{rel}:{line_no}: clinical-trial framing `{sub}` forbidden in Morpheus PRISMA ledger (B26)."
+                ));
+            }
+        }
+        for &w in PR_MORPHEUS_PRISMA_CLINICAL_WORDS {
+            if contains_word_boundary(&lower, w) {
+                errs.push(format!(
+                    "{rel}:{line_no}: clinical-trial framing token `{w}` forbidden in Morpheus PRISMA ledger (B26)."
+                ));
+            }
+        }
+    }
+    errs
+}
+
+fn check_morpheus_prisma_tex_clinical_pr(rel: &str, active: &str) -> Vec<String> {
+    let mut errs = Vec::new();
+    for (idx, raw) in active.lines().enumerate() {
+        let line_no = idx + 1;
+        let lower = raw.to_ascii_lowercase();
+        for &sub in PR_MORPHEUS_PRISMA_CLINICAL_SUBSTRS {
+            if lower.contains(sub) {
+                errs.push(format!(
+                    "{rel}:{line_no}: clinical-trial framing `{sub}` forbidden in mathematical manuscript prose (B26)."
+                ));
+            }
+        }
+        for &w in PR_MORPHEUS_PRISMA_CLINICAL_WORDS {
+            if contains_word_boundary(&lower, w) {
+                errs.push(format!(
+                    "{rel}:{line_no}: clinical-trial framing token `{w}` forbidden in mathematical manuscript prose (B26)."
+                ));
+            }
+        }
+    }
+    errs
+}
+
 #[inline]
 const fn is_pdf_delim(b: u8) -> bool {
     matches!(
@@ -1439,6 +1532,10 @@ fn validate_file_content(
             }
         }
 
+        if rel.ends_with("AUDIT_INTAKE.md") {
+            errors.extend(check_morpheus_prisma_audit_md_pr(rel, text));
+        }
+
         let header = top_header_lines(text, 25);
         if CODE_HEADER_EXTS.iter().any(|ext| rel.ends_with(ext)) {
             if is_new {
@@ -1557,6 +1654,7 @@ fn validate_file_content(
                     errors.extend(check_open_problem_overclaim_and_proof_scope_pr(
                         rel, &active,
                     ));
+                    errors.extend(check_morpheus_prisma_tex_clinical_pr(rel, &active));
                 }
             }
             if rel.ends_with(".tex")
@@ -2738,6 +2836,61 @@ fn run_self_test_core(repo_root: &Path) -> Result<(String, usize, u64), String> 
                     && ok_fig.is_empty()
             },
         ),
+        (
+            "B26_MORPHEUS_PRISMA_ZERO_NA_AND_CLINICAL_FRAMING",
+            {
+                let good_audit = "## Morpheus PRISMA Checklist\n| Item 11 | Governing-equation residual verified in `math.NA` |\n";
+                let bad_audit_na = "## Morpheus PRISMA Checklist\n| Item 12 | N/A |\n";
+                let bad_audit_notapp = "## Morpheus PRISMA Checklist\n| Item 19 | Not applicable |\n";
+                let bad_audit_clin = "## Morpheus PRISMA Checklist\n| Item 4 | PICO across randomized clinical trials |\n";
+                let bad_tex_clin = concat!(
+                    "% Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                    "\\documentclass{amsart}\n",
+                    "\\usepackage[authoryear]{natbib}\n",
+                    "\\author{Ashton Wilson}\n",
+                    "\\address{Ergentics, LLC}\n",
+                    "\\begin{document}\n",
+                    "\\noindent\\copyright~2026 Ergentics, LLC. All rights reserved.\n",
+                    "We evaluate placebo and patient blinding in PROSPERO.\n",
+                    "\\end{document}\n",
+                );
+                let ok_a = validate_file_content(
+                    "papers/demo/AUDIT_INTAKE.md",
+                    good_audit.as_bytes(),
+                    true,
+                    false,
+                );
+                let e_na = validate_file_content(
+                    "papers/demo/AUDIT_INTAKE.md",
+                    bad_audit_na.as_bytes(),
+                    true,
+                    false,
+                );
+                let e_notapp = validate_file_content(
+                    "papers/demo/AUDIT_INTAKE.md",
+                    bad_audit_notapp.as_bytes(),
+                    true,
+                    false,
+                );
+                let e_clin_a = validate_file_content(
+                    "papers/demo/AUDIT_INTAKE.md",
+                    bad_audit_clin.as_bytes(),
+                    true,
+                    false,
+                );
+                let e_clin_t = validate_file_content(
+                    "papers/demo/paper/demo.tex",
+                    bad_tex_clin.as_bytes(),
+                    true,
+                    false,
+                );
+                ok_a.is_empty()
+                    && e_na.iter().any(|e| e.contains("(B26)"))
+                    && e_notapp.iter().any(|e| e.contains("(B26)"))
+                    && e_clin_a.iter().any(|e| e.contains("(B26)"))
+                    && e_clin_t.iter().any(|e| e.contains("(B26)"))
+            },
+        ),
     ];
 
     let failed: Vec<&str> = traps
@@ -2779,7 +2932,7 @@ fn run_self_test_core(repo_root: &Path) -> Result<(String, usize, u64), String> 
         acc ^= state;
     }
     let msg = format!(
-        "[PASS] Morpheus PR Gatekeeper (Rust Ed. 2024) self-test: {}/{} adversarial traps (B01-B25) + CONTRIBUTING.md & PR template OK (xor=0x{acc:016x})",
+        "[PASS] Morpheus PR Gatekeeper (Rust Ed. 2024) self-test: {}/{} adversarial traps (B01-B26) + CONTRIBUTING.md & PR template OK (xor=0x{acc:016x})",
         traps.len(),
         traps.len()
     );

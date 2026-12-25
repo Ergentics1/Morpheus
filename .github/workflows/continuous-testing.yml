@@ -704,7 +704,7 @@ jobs:
           cargo build --release --manifest-path tests/formalization_rust/Cargo.toml
           python3 -W error tests/parser_fuzz_audit.py --self-test --measure --require-all-oracles --replay-check
 
-      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 229 theorems, 117 internal + 112 external benchmarks)
+      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 249 theorems, 137 internal + 112 external benchmarks)
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
@@ -718,13 +718,13 @@ jobs:
               exit 1
             fi
           done
-          echo "=== Lean 4.36.0 TauCeti lake build --iofail (shared MorpheusPrelude + 12 modules) ==="
+          echo "=== Lean 4.36.0 TauCeti lake build --iofail (shared MorpheusPrelude + 13 modules) ==="
           lake -d /tmp/morpheus-tauceti-ci build --iofail
-          echo "=== Lean 4.36.0 AxiomAudit.lean (229 theorems) ==="
+          echo "=== Lean 4.36.0 AxiomAudit.lean (249 theorems) ==="
           lake -d /tmp/morpheus-tauceti-ci env lean -DwarningAsError=true -DautoImplicit=false /tmp/morpheus-tauceti-ci/AxiomAudit.lean | tee /tmp/morpheus-tauceti-ci/axioms.txt
           ax_count=$(grep -c "^'" /tmp/morpheus-tauceti-ci/axioms.txt)
-          if (( ax_count != 229 )); then
-            echo "::error::Expected 229 audited theorems in AxiomAudit.lean, got $ax_count"
+          if (( ax_count != 249 )); then
+            echo "::error::Expected 249 audited theorems in AxiomAudit.lean, got $ax_count"
             exit 1
           fi
           if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/morpheus-tauceti-ci/axioms.txt; then

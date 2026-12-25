@@ -654,4 +654,224 @@ public theorem stratified_anova_heterogeneity_and_between_bounds
   have hvMid : qValid (qSub (qAdd A M) GTerm) := valid_sub (valid_add hvA hvM) hvGTerm
   exact qEq_trans hvMid hrearr hCong
 
+/-! ## Theorem 13: Subtraction-Free Pairwise REML Score, Frobenius Fisher Information, & Paule–Mandel Law -/
+
+/-- Pairwise weighted deviation `∑_j u_j (y₀ - y_j)` at candidate REML study weights `u_j`. -/
+public def remlPairwiseInner (y0 : Int) : List (Int × Int) → Int
+  | [] => 0
+  | (u, y) :: rest => u * (y0 - y) + remlPairwiseInner y0 rest
+
+/-- Subtraction-free pairwise REML quadratic score numerator
+    `∑_i u_i² (∑_j u_j (y_i - y_j))² = W² yᵀ P² y`. -/
+public def remlScoreQuadPairwise (allStudies : List (Int × Int)) : List (Int × Int) → Int
+  | [] => 0
+  | (u, y) :: rest =>
+    let d := remlPairwiseInner y allStudies
+    (u * u) * (d * d) + remlScoreQuadPairwise allStudies rest
+
+/-- Textbook mean-centered REML quadratic score numerator `∑_i u_i² (W y_i - S_y)²`. -/
+public def remlScoreQuadCentered (W Sy : Int) : List (Int × Int) → Int
+  | [] => 0
+  | (u, y) :: rest =>
+    let c := W * y - Sy
+    (u * u) * (c * c) + remlScoreQuadCentered W Sy rest
+
+private theorem remlPairwiseInner_expand (y0 : Int) :
+    ∀ studies : List (Int × Int),
+      remlPairwiseInner y0 studies =
+      metaWeightSum studies * y0 - metaWeightedEffectSum studies
+  | [] => by dsimp [remlPairwiseInner, metaWeightSum, metaWeightedEffectSum]; omega
+  | (u, y) :: rest => by
+    dsimp [remlPairwiseInner, metaWeightSum, metaWeightedEffectSum]
+    rw [remlPairwiseInner_expand y0 rest, Int.mul_sub, Int.add_mul]
+    omega
+
+private theorem remlPairwiseInner_shift (c y0 : Int) :
+    ∀ studies : List (Int × Int),
+      remlPairwiseInner (y0 + c) (shiftStudies c studies) = remlPairwiseInner y0 studies
+  | [] => rfl
+  | (u, y) :: rest => by
+    dsimp [shiftStudies, remlPairwiseInner]
+    rw [remlPairwiseInner_shift c y0 rest]
+    have hdiff : (y0 + c) - (y + c) = y0 - y := by omega
+    rw [hdiff]
+
+private theorem remlScoreQuadPairwise_eq_centered (allStudies : List (Int × Int)) :
+    ∀ sub : List (Int × Int),
+      remlScoreQuadPairwise allStudies sub =
+      remlScoreQuadCentered (metaWeightSum allStudies) (metaWeightedEffectSum allStudies) sub
+  | [] => rfl
+  | (u, y) :: rest => by
+    dsimp [remlScoreQuadPairwise, remlScoreQuadCentered]
+    rw [remlPairwiseInner_expand y allStudies, remlScoreQuadPairwise_eq_centered allStudies rest]
+
+private theorem remlScoreQuadPairwise_shift_aux (c : Int) (allStudies : List (Int × Int)) :
+    ∀ sub : List (Int × Int),
+      remlScoreQuadPairwise (shiftStudies c allStudies) (shiftStudies c sub) =
+      remlScoreQuadPairwise allStudies sub
+  | [] => rfl
+  | (u, y) :: rest => by
+    dsimp [shiftStudies, remlScoreQuadPairwise]
+    rw [remlPairwiseInner_shift c y allStudies, remlScoreQuadPairwise_shift_aux c allStudies rest]
+
+private theorem remlScoreQuadPairwise_nonneg_aux (allStudies : List (Int × Int)) :
+    ∀ sub : List (Int × Int), 0 ≤ remlScoreQuadPairwise allStudies sub
+  | [] => Int.le_refl 0
+  | (u, y) :: rest => by
+    dsimp [remlScoreQuadPairwise]
+    have hu2 : 0 ≤ u * u := sq_nonneg_int u
+    have hd2 : 0 ≤ remlPairwiseInner y allStudies * remlPairwiseInner y allStudies :=
+      sq_nonneg_int _
+    exact Int.add_nonneg (Int.mul_nonneg hu2 hd2) (remlScoreQuadPairwise_nonneg_aux allStudies rest)
+
+/-- Weight-power moments `W = ∑ u_i`, `S₂ = ∑ u_i²`, `S₃ = ∑ u_i³`, `S₄ = ∑ u_i⁴`
+    and Frobenius sum-of-squares components for REML Fisher information `tr(P²) = ‖P‖_F²`. -/
+public def uMoment1 : List Int → Int
+  | [] => 0
+  | u :: rest => u + uMoment1 rest
+
+public def uMoment2 : List Int → Int
+  | [] => 0
+  | u :: rest => u * u + uMoment2 rest
+
+public def uMoment3 : List Int → Int
+  | [] => 0
+  | u :: rest => u * u * u + uMoment3 rest
+
+public def uMoment4 : List Int → Int
+  | [] => 0
+  | u :: rest => (u * u) * (u * u) + uMoment4 rest
+
+public def remlDiagFrobeniusSum (W : Int) : List Int → Int
+  | [] => 0
+  | u :: rest => (u * u) * ((W - u) * (W - u)) + remlDiagFrobeniusSum W rest
+
+public def remlOffDiagFrobeniusSum : List Int → Int
+  | [] => 0
+  | u :: rest => 2 * (u * u) * uMoment2 rest + remlOffDiagFrobeniusSum rest
+
+private theorem uMoment2_sq_decomp :
+    ∀ us : List Int, uMoment2 us * uMoment2 us = uMoment4 us + remlOffDiagFrobeniusSum us
+  | [] => rfl
+  | u :: rest => by
+    dsimp [uMoment2, uMoment4, remlOffDiagFrobeniusSum]
+    rw [Int.add_mul, Int.mul_add, Int.mul_add, uMoment2_sq_decomp rest]
+    have c1 : u * u * uMoment2 rest + uMoment2 rest * (u * u) = 2 * (u * u) * uMoment2 rest := by
+      have hcomm : uMoment2 rest * (u * u) = u * u * uMoment2 rest := Int.mul_comm _ _
+      rw [hcomm]
+      have h2 : 2 * (u * u) = u * u + u * u := by omega
+      rw [h2, Int.add_mul]
+    omega
+
+private theorem remlDiagFrobenius_expand (W : Int) :
+    ∀ us : List Int,
+      remlDiagFrobeniusSum W us =
+      (W * W) * uMoment2 us - 2 * W * uMoment3 us + uMoment4 us
+  | [] => by dsimp [remlDiagFrobeniusSum, uMoment2, uMoment3, uMoment4]; omega
+  | u :: rest => by
+    dsimp [remlDiagFrobeniusSum, uMoment2, uMoment3, uMoment4]
+    rw [remlDiagFrobenius_expand W rest]
+    have hterm :
+        (u * u) * ((W - u) * (W - u)) =
+        (W * W) * (u * u) - 2 * W * (u * u * u) + (u * u) * (u * u) := by
+      rw [Int.sub_mul, Int.mul_sub, Int.mul_sub, Int.mul_sub, Int.mul_sub, Int.mul_sub]
+      have a1 : u * u * (W * W) = W * W * (u * u) := by ac_rfl
+      have a2 : u * u * (W * u) = W * (u * u * u) := by ac_rfl
+      have a3 : u * u * (u * W) = W * (u * u * u) := by ac_rfl
+      rw [a1, a2, a3]
+      have a4 : 2 * W * (u * u * u) = W * (u * u * u) + W * (u * u * u) := by
+        have : 2 * W = W + W := by omega
+        rw [this, Int.add_mul]
+      rw [a4]
+      omega
+    rw [hterm, Int.mul_add (W * W), Int.mul_add (2 * W)]
+    omega
+
+private theorem uMoment2_nonneg : ∀ us : List Int, 0 ≤ uMoment2 us
+  | [] => Int.le_refl 0
+  | u :: rest => Int.add_nonneg (sq_nonneg_int u) (uMoment2_nonneg rest)
+
+private theorem remlDiagFrobenius_nonneg (W : Int) :
+    ∀ us : List Int, 0 ≤ remlDiagFrobeniusSum W us
+  | [] => Int.le_refl 0
+  | u :: rest =>
+    Int.add_nonneg
+      (Int.mul_nonneg (sq_nonneg_int u) (sq_nonneg_int (W - u)))
+      (remlDiagFrobenius_nonneg W rest)
+
+private theorem remlOffDiagFrobenius_nonneg :
+    ∀ us : List Int, 0 ≤ remlOffDiagFrobeniusSum us
+  | [] => Int.le_refl 0
+  | u :: rest => by
+    dsimp [remlOffDiagFrobeniusSum]
+    have h2u : 0 ≤ 2 * (u * u) := Int.mul_nonneg (by decide) (sq_nonneg_int u)
+    exact Int.add_nonneg (Int.mul_nonneg h2u (uMoment2_nonneg rest)) (remlOffDiagFrobenius_nonneg rest)
+
+/-- Parameterized random-effects study weight `u(τ²) = w / (1 + w τ²)` over `QVal`. -/
+@[expose] public def pmStudyWeight (w tauSq : QVal) : QVal :=
+  qDiv w (qAdd (qOfInt 1) (qMul w tauSq))
+
+/-- Theorem 13 (Closed-Form Discharge of Subtraction-Free Pairwise REML & Paule–Mandel Scoring):
+    (1) The REML quadratic score residual equals the subtraction-free pairwise double-sum square
+        `∑_i u_i² (∑_j u_j (y_i - y_j))² = ∑_i u_i² (W y_i - S_y)² ≥ 0`, cancelling any baseline
+        offset `y_i ↦ y_i + c` identically before squaring;
+    (2) The cleared REML Fisher-information trace `W² S₂ - 2 W S₃ + S₂²` equals the subtraction-free
+        Frobenius sum of squares `∑_i u_i² (W - u_i)² + ∑_{i ≠ j} u_i² u_j² ≥ 0`; and
+    (3) Each Paule–Mandel / REML study weight decreases monotonically with exact difference
+        `u(τ₁²) - u(τ₂²) = w² (τ₂² - τ₁²) / ((1 + w τ₁²)(1 + w τ₂²))`. -/
+public theorem pairwise_reml_score_frobenius_fisher_and_paule_mandel
+    (studies : List (Int × Int)) (c : Int) (us : List Int)
+    (w tau1 tau2 : QVal)
+    (hd1 : (qAdd (qOfInt 1) (qMul w tau1)).num ≠ 0)
+    (hd2 : (qAdd (qOfInt 1) (qMul w tau2)).num ≠ 0) :
+    let W := metaWeightSum studies
+    let Sy := metaWeightedEffectSum studies
+    let Wu := uMoment1 us
+    (remlScoreQuadPairwise studies studies = remlScoreQuadCentered W Sy studies) ∧
+    (remlScoreQuadPairwise (shiftStudies c studies) (shiftStudies c studies) =
+      remlScoreQuadPairwise studies studies) ∧
+    (0 ≤ remlScoreQuadPairwise studies studies) ∧
+    ((Wu * Wu) * uMoment2 us - 2 * Wu * uMoment3 us + uMoment2 us * uMoment2 us =
+      remlDiagFrobeniusSum Wu us + remlOffDiagFrobeniusSum us) ∧
+    (0 ≤ remlDiagFrobeniusSum Wu us + remlOffDiagFrobeniusSum us) ∧
+    qEq (qSub (pmStudyWeight w tau1) (pmStudyWeight w tau2))
+        (qDiv (qMul (qMul w w) (qSub tau2 tau1))
+              (qMul (qAdd (qOfInt 1) (qMul w tau1)) (qAdd (qOfInt 1) (qMul w tau2)))) := by
+  have _ := hd1
+  have _ := hd2
+  intro W Sy Wu
+  refine ⟨remlScoreQuadPairwise_eq_centered studies studies,
+          remlScoreQuadPairwise_shift_aux c studies studies,
+          remlScoreQuadPairwise_nonneg_aux studies studies,
+          ?_,
+          Int.add_nonneg (remlDiagFrobenius_nonneg Wu us) (remlOffDiagFrobenius_nonneg us),
+          ?_⟩
+  · have h1 := remlDiagFrobenius_expand Wu us
+    have h2 := uMoment2_sq_decomp us
+    omega
+  · rcases w with ⟨pw, qw⟩
+    rcases tau1 with ⟨p1, q1⟩
+    rcases tau2 with ⟨p2, q2⟩
+    dsimp [pmStudyWeight, qEq, qSub, qDiv, qInv, qMul, qAdd, qOfInt]
+    simp only [Int.one_mul, Int.mul_one]
+    rw [Int.sub_mul]
+    have hcore :
+        pw * (qw * q1) * (qw * (qw * q2 + pw * p2)) - pw * (qw * q2) * (qw * (qw * q1 + pw * p1))
+        = pw * pw * qw * qw * (p2 * q1 - p1 * q2) := by
+      have s1 : pw * (qw * q1) * (qw * (qw * q2 + pw * p2))
+          = (pw * qw * qw) * (q1 * (qw * q2 + pw * p2)) := by ac_rfl
+      have s2 : pw * (qw * q2) * (qw * (qw * q1 + pw * p1))
+          = (pw * qw * qw) * (q2 * (qw * q1 + pw * p1)) := by ac_rfl
+      rw [s1, s2, ← Int.mul_sub, Int.mul_add q1, Int.mul_add q2]
+      have c0 : q1 * (qw * q2) = q2 * (qw * q1) := by ac_rfl
+      have c1 : q1 * (pw * p2) = pw * (p2 * q1) := by ac_rfl
+      have c2 : q2 * (pw * p1) = pw * (p1 * q2) := by ac_rfl
+      rw [c0, c1, c2]
+      have hsub : q2 * (qw * q1) + pw * (p2 * q1) - (q2 * (qw * q1) + pw * (p1 * q2))
+          = pw * (p2 * q1) - pw * (p1 * q2) := by omega
+      rw [hsub, ← Int.mul_sub]
+      ac_rfl
+    rw [← Int.sub_mul, hcore]
+    ac_rfl
+
 end HorizonMetaAnalysis
