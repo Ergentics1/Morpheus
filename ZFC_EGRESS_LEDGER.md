@@ -4,8 +4,8 @@
 
 - **Formal Model:** `ZFC - Inf` Ackermann Hereditarily-Finite (`u64`) defect bitset `D <= 2^8 - 1`; a document or workspace is clean iff `D = 0` (empty set by Extensionality).
 - **Keyed SplitMix64 Ledger Seed:** `0x5a46434547524531`
-- **Deterministic Ledger Seal:** `xor=0xb0fe443be844bd0c`, `fnv=0xb331f321ef7143c2`
-- **Portfolio Sweep Totals:** `23/23` paper workspaces clean · `97` PDFs (`56` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `70` TeX/Typst sources · `1453/1453` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
+- **Deterministic Ledger Seal:** `xor=0x8644a5fb797f9134`, `fnv=0x954c68843b8b5742`
+- **Portfolio Sweep Totals:** `23/23` paper workspaces clean · `104` PDFs (`63` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `77` TeX/Typst sources · `1666/1666` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
 
 ## 1. ZFC (`ZFC - Inf`) Finite-Set Defect Atoms (`E0`–`E7`)
 
@@ -26,7 +26,7 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `papers/arithmetic_frontiers_closure` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/complete_deg8_nauru_closure` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
-| `papers/cycle_domination_nikoghosyan` | `4` (`4 / 0`) | `94/94` | `0` | `0` | `0/0` | `5` | `0x00` | **PASS** |
+| `papers/cycle_domination_nikoghosyan` | `11` (`11 / 0`) | `307/307` | `0` | `0` | `0/0` | `12` | `0x00` | **PASS** |
 | `papers/discrete_time_flatness` | `4` (`4 / 0`) | `120/120` | `0` | `0` | `0/0` | `5` | `0x00` | **PASS** |
 | `papers/euler_mascheroni_frontier` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/even_primitive_octic_closure` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
@@ -50,7 +50,7 @@
 
 ## 3. Frozen-Baseline Scope & Epistemic Boundaries (`Rule 5` & `NEG-E36`)
 
-1. **Uncompressed `%PDF-1.4` (`0 /ObjStm`) vs. Legacy `/ObjStm` Baselines:** All `56` zero-`ObjStm` PDFs across graduated `%PDF-1.4` manuscripts and vector TikZ figures undergo complete indirect-object `/Font` -> `/FontDescriptor` -> `/FontFile*` inspection (`E0`–`E4`). Earlier frozen `%PDF-1.5` baselines (`41` PDFs across `PC-II`..`PC-VIII` & Paper `#14`) store indirect font dictionaries inside FlateDecode `/ObjStm` streams; per `AGENTS.md` Rule 5 & Rule 6, they are preserved untouched and audited honestly on uncompressed top-level dictionaries (`E2`–`E4`) plus their `.tex`/`.typ` sources (`E4`–`E7`).
+1. **Uncompressed `%PDF-1.4` (`0 /ObjStm`) vs. Legacy `/ObjStm` Baselines:** All `63` zero-`ObjStm` PDFs across graduated `%PDF-1.4` manuscripts and vector TikZ figures undergo complete indirect-object `/Font` -> `/FontDescriptor` -> `/FontFile*` inspection (`E0`–`E4`). Earlier frozen `%PDF-1.5` baselines (`41` PDFs across `PC-II`..`PC-VIII` & Paper `#14`) store indirect font dictionaries inside FlateDecode `/ObjStm` streams; per `AGENTS.md` Rule 5 & Rule 6, they are preserved untouched and audited honestly on uncompressed top-level dictionaries (`E2`–`E4`) plus their `.tex`/`.typ` sources (`E4`–`E7`).
 2. **Root Frozen Paper `#01` Figures & Verbatim `cleanroom/` Intakes:** Root `paper/figures/*.pdf` (`8` legacy `/Type3` matplotlib figures from frozen Paper `#01`) and `papers/*/cleanroom/` verbatim intakes are strictly exempted from diff-scoped PR mutation gates (`B19`–`B23`) per `AGENTS.md` Rule 5.
 3. **Exact PDF Name Delimiter Boundary (`NEG-E36`):** PDF Name tokens are checked strictly on ISO 32000-1 delimiter boundaries outside `stream...endstream`, eliminating `/JS` false positives on real embedded subset font names (e.g. `/BaseFont/JSBZKE+DejaVuSansMono-Bold` in `wp031_3d_j2_hil`) while deterministically trapping every genuine `/JS` or `/JavaScript` dictionary key.
 

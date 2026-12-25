@@ -3661,12 +3661,11 @@ fn check_morpheus_prisma_customization(
 }
 
 /// Non-expanding list of pre-`I43` published APA editions exempt ONLY from active `I43a`–`I43e`
-/// checks per Rule 5 (`HS-II` `v1.13.5`, `HS-III` `v1.17.2`, Papers `#19`–`#21`).
+/// checks per Rule 5 (`HS-II` `v1.13.5`, `HS-III` `v1.17.2`, Papers `#20`–`#21`).
 /// APA zero-vertical-rule table check applies to ALL strict-APA workspaces without waiver.
 const PRE_I43_PUBLISHED_EXEMPT: &[&str] = &[
     "papers/horizon_synthesis/piece2_smallbody_crtbp",
     "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn",
-    "papers/cycle_domination_nikoghosyan",
     "papers/discrete_time_flatness",
     "papers/spectral_graph_interlacing_tauceti",
 ];
@@ -5555,7 +5554,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                 let bad_excl = good_tex.replace("barycenter modeling.", "barycenter modeling!");
                 let bad_uk = good_tex.replace("barycenter modeling.", "barycentre modelling.");
                 let bad_prisma = good_tex.replace("105", "99");
-                PRE_I43_PUBLISHED_EXEMPT.len() <= 5
+                PRE_I43_PUBLISHED_EXEMPT.len() <= 4
                     && check_apa_editorial_float_barrier_lexical_and_prisma_parity(
                         good_tex, counts, true, "t",
                     )

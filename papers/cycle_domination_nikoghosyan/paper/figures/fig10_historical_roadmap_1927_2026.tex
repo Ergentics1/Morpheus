@@ -1,0 +1,109 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  eracard/.style={rounded corners=3pt,thick,text width=3.50cm,minimum height=3.85cm,align=flush left,font=\scriptsize,inner sep=5pt,anchor=north},
+  lens/.style={rounded corners=2.5pt,draw=teal!75!black,fill=teal!7,text width=4.75cm,minimum height=1.22cm,align=flush left,font=\scriptsize,inner sep=4.5pt}
+]
+
+\node[font=\small\bfseries,anchor=west] at (0.0, 5.62)
+  {Four-Era Historical Evolution of Cycle Domination, Kelmans Shifts, and Longest-Cycle Intersections (1927--2026)};
+
+% Timeline backbone arrow
+\draw[line width=2.2pt,blue!75!black,->] (0.0, 4.82) -- (15.95, 4.82);
+
+% Era markers on timeline
+\foreach \x/\yr/\col in {1.92/1927--1962/blue!75!black, 5.95/1971--1987/teal!75!black, 9.98/1990--2013/orange!80!black, 14.01/2020--2026/red!75!black} {
+  \fill[\col] (\x, 4.82) circle (4.2pt);
+  \node[\col,font=\scriptsize\bfseries,above=5pt] at (\x, 4.82) {\yr};
+}
+
+% Era I Card
+\node[eracard,draw=blue!70!black,fill=blue!6] (e1) at (1.92, 4.38) {
+  \textbf{Era I: Foundations}\\[4pt]
+  $\bullet$ Menger (1927): linkage\\
+  $\bullet$ Dirac (1952): $c \ge 2\delta$\\
+  $\bullet$ Erd\H{o}s--Gallai (1959): paths\\
+  $\bullet$ Ore (1960): $\sigma_2 \ge n$\\
+  $\bullet$ P\'osa (1962): degrees\\[4pt]
+  \textit{Engine: longest-path}\\
+  \textit{crossover lemma}
+};
+
+% Era II Card
+\node[eracard,draw=teal!75!black,fill=teal!6] (e2) at (5.95, 4.38) {
+  \textbf{Era II: Residual Control}\\[4pt]
+  $\bullet$ Nash-Williams (1971)\\
+  $\bullet$ Chv\'atal (1972--73): $\kappa\ge\alpha$\\
+  $\bullet$ Woodall (1973--76): Hopping\\
+  $\bullet$ Bondy--Chv\'atal (1976)\\
+  $\bullet$ Bondy (1980), Kelmans (1981)\\
+  $\bullet$ Gr\"otschel (1984): Smith $k{\le}6$
+};
+
+% Era III Card
+\node[eracard,draw=orange!80!black,fill=orange!7] (e3) at (9.98, 4.38) {
+  \textbf{Era III: Duality \& Bridges}\\[4pt]
+  $\bullet$ Voss (1991): bridges\\
+  $\bullet$ Egawa--Glas--Locke (1991)\\
+  $\bullet$ Chen--Faudree--Gould:\\
+  \quad $\Omega(k^{3/5})$ intersection\\
+  $\bullet$ Nikoghosyan (2000--2013):\\
+  \quad $\mathrm{CD}_\lambda$, $B_1(\lambda,\delta)$, $B_2(\lambda,\delta)$\\
+  $\bullet$ Csikv\'ari (2009): Kelmans $\lambda_1$
+};
+
+% Era IV Card
+\node[eracard,draw=red!75!black,fill=red!6] (e4) at (14.01, 4.38) {
+  \textbf{Era IV: Synthesis \& Ed.\ 4}\\[4pt]
+  $\bullet$ Ma--Ning (2020),\\
+  \quad Ning--Yuan (2025)\\
+  $\bullet$ Li--Ning (2021): Woodall\\
+  $\bullet$ Groenland et al.\ (2025)\\
+  $\bullet$ Ma--Ning--Zhao (2026a,b)\\
+  $\bullet$ \textbf{Ed.\ 4 (This Work):}\\
+  \quad $H_1$--$H_{10}$, Thms.\ 1--28,\\
+  \quad $83$ formal proofs
+};
+
+% Connectors from timeline to era cards
+\draw[blue!70!black,thick]   (1.92, 4.68) -- (e1.north);
+\draw[teal!75!black,thick]   (5.95, 4.68) -- (e2.north);
+\draw[orange!80!black,thick] (9.98, 4.68) -- (e3.north);
+\draw[red!75!black,thick]    (14.01, 4.68) -- (e4.north);
+
+% Three Educational Intuition Lenses cleanly spaced below Era cards
+\node[lens] (l1) at (2.55, -0.82) {
+  \textbf{Lens 1 -- Dual-Resource Ledger}\\
+  Absorption on $C$ vs.\ residual friction\\
+  $\bar{c}, \bar{p}$; involutions $\mu_1,\mu_2$ \& 3-tag law
+};
+
+\node[lens] (l2) at (7.96, -0.82) {
+  \textbf{Lens 2 -- Compression Funnel}\\
+  Kelmans $\tau(G)$ lifts graphs to $H(s,a)$;\\
+  $G_6, G_5^{\mathrm{cut}}, G_8^{\mathrm{bridge}}, G_{12}^{\mathrm{dbl}}$ mark walls
+};
+
+\node[lens] (l3) at (13.38, -0.82) {
+  \textbf{Lens 3 -- Segment Harvesting}\\
+  Shared pinch-points $I = C_1 \cap C_2$;\\
+  $t \le 3$ $P_4$-free closure vs.\ $P_4$ frontier
+};
+
+% Clean connectors from bottom of Era cards down to Lens cards
+\draw[->,teal!70!black,dashed,thick] (e1.south) -- (l1.north);
+\draw[->,teal!70!black,dashed,thick] ($(e2.south)!0.5!(e3.south)$) -- (l2.north);
+\draw[->,teal!70!black,dashed,thick] (e4.south) -- (l3.north);
+
+\end{tikzpicture}
+\end{document}

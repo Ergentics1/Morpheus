@@ -1,45 +1,45 @@
 # Duality, Kelmans Potential, and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph Theory
 
 **Author:** Ashton Wilson (Ergentics, LLC)  
+**Date:** December 25, 2026  
+**Edition / Release:** Edition 4 (`v1.19.0`)  
 **Rights:** © 2026 Ergentics, LLC. All rights reserved.  
-**Date:** December 2026  
 **MSC 2020:** Primary `05C38`, `05C45`; Secondary `05C35`, `05C40`, `68V20`  
-**Keywords:** cycle domination, Dirac-type theorem, longest cycles, Kelmans transformation, Woodall conjecture, Erdős–Gallai theorem, extremal sharpness, formal verification
+**Standards:** APA 7th (American Psychological Association, 2020) & **PRISMA-M v1.0** (Wilson, 2026, `10.5281/zenodo.24727553`), extending PRISMA 2020 (Page et al., 2021a, 2021b)
 
 ---
 
 ## Abstract
 
-We develop a unified structural, extremal, and machine-verified theory of cycle domination and prescribed-endpoint path length in finite simple graphs, synthesizing and extending Nikoghosyan's (2009) degree-threshold theorems and Li & Ning's (2021) resolution of Woodall's (1975) conjecture through the 2025–2026 frontier on Bondy's, Jung's, and Smith's conjectures.
+We present a self-contained structural, extremal, and formally verified monograph unifying cycle-dominating longest cycles, high-degree path-length bounds, Kelmans edge-shift dynamics, and longest-cycle intersections. Conducted under APA 7th reporting standards and **PRISMA-M v1.0** (`118` archival records screened through `98` deduplicated and `62` full-text audits to `47` verified primary sources from `1927` to `2026`, integrated with the upstream `formal-papers` PR `#38` audit and thirteen reconciled errata `ERR-CD-01`–`ERR-CD-13`), this Edition 4 synthesis establishes **28 theorems** spanning classical foundations (Theorems 1–7), frontier reductions for Bondy's, Jung's, Nikoghosyan's, and Smith's conjectures (Theorems 8–18), Edition 3 hypotheses $H_1$–$H_5$ (Theorems 19–23), and five new falsifiable Edition 4 hypotheses $H_6$–$H_{10}$ (Theorems 24–28).
 
-First, we prove an exact integer duality involution $\lambda \leftrightarrow \mu = \delta - \lambda + 1$ that clears the rational degree threshold $\delta \ge \frac{n+2}{\lambda+1} + \lambda - 2$ to the symmetric bilinear form $(\lambda + 1)(\delta - \lambda + 2) \ge n + 2$, explaining the symmetric domination index $\min\{\lambda, \delta - \lambda + 1\}$ and separating the parameter plane $(q, t) = (\lambda, \delta - \lambda + 2)$ into six exhaustive regimes isolating the mixed-residual discharge box $q \ge 4$, $q + 2 \le t \le 2q - 2$. Second, we establish a closed-form quadratic domination barrier and an axiom-minimal cyclic arc-spacing inequality. Third, we prove a universal graph-level Kelmans potential theorem establishing degree-sum conservation and exact quadratic potential increment $\tau(K_{u,v}(G)) - \tau(G) = 2|A||B|$ with constructive path lifting. Fourth, we prove exact four-axis sharpness via the parametric join family $H(\lambda, a) = K_\lambda \vee (\lambda+1)K_a$ and finite witnesses $2K_4$, $K_2 \vee 3K_2$, $K_{\lambda+1}$, and $K_m \vee (m+2)K_1$. Through an integrated four-stage PRISMA systematic review (`94` records screened to `35` verified primary sources, `1927–2026`), every result is independently certified across choice-free Lean 4 proofs (`13` theorems), three-kernel universally quantified Mathlib4 proofs (`8` theorems), and triplicate exact enumeration over `128` graphs.
-
----
-
-## Summary of Structural Theorems & Verification Surface
-
-1. **Duality Involution, Quadratic Domination Barrier, and Six-Regime Partition (§2, Theorems 2.1–2.3):**
-   - Exact equivalence $\delta \ge \frac{n+2}{\lambda+1} + \lambda - 2 \iff (\lambda + 1)(\delta - \lambda + 2) \ge n + 2$ invariant under the involution $\mu = \delta - \lambda + 1$, with strict descent below midpoint $B_1(\lambda + 1, \delta) < B_1(\lambda, \delta)$ whenever $2\lambda < \delta$.
-   - Quadratic slack identity $(\delta - \lambda + 2)^2 - (\lambda + 1)(\delta - \lambda + 2) = (\delta - \lambda + 2)(\delta - 2\lambda + 1)$ bridging $\delta \ge \sqrt{n+2} + \lambda - 2$ to Nikoghosyan's Theorem 1 alongside a universal disjoint-subset obstruction.
-   - Exhaustive six-regime trichotomy on $(q, t) = (\lambda, \delta - \lambda + 2)$ pinpointing the finite-width mixed-residual core $q \ge 4$, $q + 2 \le t \le 2q - 2$.
-2. **Cyclic Arc-Spacing Inequality & Graph-Level Kelmans Potential (§3, Theorems 3.1–3.2):**
-   - Constructive arc-partitioning lower bound $|C| \ge \sum s_i$ and uniform corollary $|C| \ge m s$.
-   - Universal `SimpleGraph` Kelmans edge shift $K_{u,v}(G)$ preserving $d(u) + d(v)$ and all exterior degrees while increasing $\tau(G) = \sum_{x} d(x)^2$ by exactly $2|A||B|$, paired with an explicit $6$-vertex path-lifting witness.
-3. **Four-Axis Exact Sharpness Atlas (§4, Theorems 4.1–4.2 & Proposition 4.3):**
-   - Parametric join family $H(\lambda, a) = K_\lambda \vee (\lambda+1)K_a$ ($n = \lambda + (\lambda+1)a$, $\delta = \lambda + a - 1$, $\kappa = \lambda$) attains longest cycle $|C| = \lambda(a+1) = \lambda(\delta - \lambda + 2)$ with degree slack $1$ below $B_1$.
-   - Finite witnesses $2K_4$ sharing cut-vertex $v_0$ ($n = 7, \kappa = 1 < 2, |C| = 4 < 6, \bar{c} = 3 > 1$), $K_2 \vee 3K_2$ ($\delta = 3 < 10/3$, $\bar{c}(G - V(C_6)) = 2 > 1$), $K_{\lambda+1}$ ($\bar{c} = 0 < \lambda - 1$), and $K_m \vee (m+2)K_1$ (Li–Ning / Woodall sharpness by $1$ high-degree vertex), plus classical Dirac–Nash-Williams–Bondy–Fraisse unification ($\lambda = 1..4$).
-4. **Multi-Layer Verification & Upstream Registration (§5):**
-   - Registers the upstream `google-deepmind/formal-papers` PR `#38` discharge (`24` Lean 4 modules / `26,409` lines) while separating Nikoghosyan (2000) from Nikoghosyan (2009) (`AUDIT_INTAKE.md` Item `R4`).
-   - Independently verified across `13/13` choice-free Pure Lean 4.36.0 theorems (`[propext, Quot.sound]`), `8/8` universally quantified Mathlib4 `v4.36.0` theorems (`[propext, Classical.choice, Quot.sound]`, accepted by `Lean 4.36.0 + nanoda_bin + con-ron` under `lake comparator`), and triplicate Rust Ed. 2024 / Freestanding C++20 / Python 3.12 enumeration over `128` graphs (`SEAM_P19=0x9281c8cc5c5ce989`, `0` violations, `8/8` negative controls).
+Five Edition 4 breakthroughs sharpen the frontier:
+1. **$H_6$ (Theorem 24 — Clockwise $v_2$-Charging & Complete Bondy $k = 4$ Dirac Annihilation):** Universal $v_2$-charging forces $n \ge 5\delta - 2k + 5$ (gaining $\delta - k - 1$ over $H_1$). At $k = 4$, $5\delta - 3 = (B_1(4,\delta) - 2) + 9$ yields an exact `+9` uniform contradiction annihilating all surviving $k = 4$ Dirac pairs (`198 -> 176 -> 73 -> 0`), slashes $k = 5$ (`259 -> 150`) and $k = 7\dots 10$ (`-3,400` pairs), corrects $N_{\mathrm{box}}(6) = 2{,}037$ (`ERR-CD-13`), and proves an exact zero-gain plateau at $k = 6$ (`360`).
+2. **$H_7$ (Theorem 25 — Jung Shifted Hyperbola):** Exact margin $M_{\mathrm{Jung}}(k,q) = 8 - (k - 5)q$ expands unconditional Jung closure from `8` to `12` lattice points (adding `(7,3), (7,4), (9,2), (13,1)`) and isolates minimal barriers `(8,3)` (`39 < 40`), `(7,5)` (`47 < 49`), and `(14,1)` (`41 < 42`).
+3. **$H_8$ (Theorem 26 — Shifted Master $g$-Hyperbola & $\lambda = 5$ Wall):** Exact surplus $S_g(\lambda, d) = 5(\lambda - g) - 2 - (\lambda - 5)d$ closes `813` grid points and shatters Edition 3's `(5, 8)` triangle-cactus boundary tie into uniform $\lambda = 5$ walls of `+13` (trees), `+8` (triangle-cacti), and `+3` ($g = 4$) for all $d = q - r \ge 0$, plus uniform `+3` surplus for $g = 4, d \le 5$.
+4. **$H_9$ (Theorem 27 — Unconditional Smith $t \le 3$ $P_4$-Free Closure):** Exhaustive classification of connected $P_4$-free residuals ($K_1$: $c \ge 2k$; $K_2$: $c \ge 3k$; $K_{1,m}$: sharp $c \ge 4k - 2 > 4(k-1)$; $K_3$: $c \ge 4k$; `231/231` finite cases) settles Smith's conjecture $|V(C_1) \cap V(C_2)| \ge k$ unconditionally for all $t \le 3$ and every $k \ge 2$, pushing the minimal open frontier to $P_4$ ($t = 4, k \ge 9$).
+5. **$H_{10}$ (Theorem 28 — Iterated Kelmans Decay & Multi-Step Witnesses):** Exact $m$-step floor $f_m(c) = \lceil (c - 2)/2^m \rceil + 2$ (`882/882` grid checks) and explicit $(*_2)$-safe multi-step witnesses $G_8^{\mathrm{bridge}}$ (`8 -> 5`), $G_{12}^{\mathrm{dbl}}$ (`12 -> 7 -> 6 < 7`, $\tau: 114 \to 126 \to 138$, 6-petal separator $S = \{6,9\}$ universally certified in Mathlib4), $G_{16}^{\mathrm{dbl}}$ (`16 -> 9 -> 8`), and $G_{16}^{\mathrm{tri}}$ (`16 -> 11 -> 8 -> 6 < 8`, $\tau: 290 \to 318 \to 354 \to 378$) refute preserving $\lceil c_0/2\rceil + 1$ or $c_0/2$ across safe shifts.
 
 ---
 
-## Artifacts & Verification Surface
+## Six-Plane Verification & Visual Fidelity Summary
 
-- **Canonical APA `%PDF-1.4` Monograph (`15 pp`):** [`paper/cycle_domination_nikoghosyan.pdf`](paper/cycle_domination_nikoghosyan.pdf) ([`paper/cycle_domination_nikoghosyan.tex`](paper/cycle_domination_nikoghosyan.tex), [`paper/references.bib`](paper/references.bib), [`paper/cycle_domination_nikoghosyan.typ`](paper/cycle_domination_nikoghosyan.typ))
-- **Neutral `0/0` arXiv Source Bundle:** [`arxiv/cycle-domination-nikoghosyan-arxiv.tar.gz`](arxiv/cycle-domination-nikoghosyan-arxiv.tar.gz)
-- **PRISMA 2020, Upstream PR `#38` Review & Palomar 3-Kernel Audit Ledger:** [`AUDIT_INTAKE.md`](AUDIT_INTAKE.md)
-- **Plane 1 — Pure Lean 4.36.0 (`13/13` choice-free theorems, `[propext, Quot.sound]`, `0 Classical.choice`):** [`lean/`](lean/)
-- **Plane 2 — Isolated Mathlib4 `v4.36.0` Palomar 3-Kernel Companion (`8/8` universal `SimpleGraph` theorems, `Lean + nanoda_bin + con-ron`):** [`formalization/`](formalization/)
-- **Planes 3–5 — Zero-Crate Rust Ed. 2024, Freestanding C++20, & Pure Python 3.12 (`128` graphs, `8/8` traps, `SEAM_P19=0x9281c8cc5c5ce989`):** [`rust/`](rust/), [`cpp/cycle_dom_oracle.cpp`](cpp/cycle_dom_oracle.cpp), [`code/cycle_dom_verify.py`](code/cycle_dom_verify.py)
-- **Calibration Data & Manifest:** [`data/cycle_domination_calibration.json`](data/cycle_domination_calibration.json) ([`data/MANIFEST.sha256`](data/MANIFEST.sha256))
+- **Canonical Monograph (`22 pp`, `%PDF-1.4`, `0` warnings, `0` overfull/underfull, `47/47` verified primary refs):** [`paper/cycle_domination_nikoghosyan.pdf`](paper/cycle_domination_nikoghosyan.pdf)
+- **Ten Visually Inspected Pure-Vector `%PDF-1.4` TikZ Figures (`0` raster/SVG embeds):**
+  1. `fig10_historical_roadmap_1927_2026.pdf` — Four-Era Roadmap (`1927–2026`) & 3 Educational Lenses
+  2. `fig9_prisma_m_funnel_and_6plane_architecture.pdf` — `PRISMA-M v1.0` Funnel (`118 -> 47`) & 6-Plane Architecture
+  3. `fig1_duality_and_six_regime_box.pdf` — $B_1(\lambda, \delta)$ Duality & 6-Regime Partition
+  4. `fig2_extremal_sharpness_atlas.pdf` — Four-Axis Sharpness Atlas ($2K_4$, $K_2 \vee 3K_2$, $G[0\to 1]$, $K_3 \vee 5K_1$)
+  5. `fig3_bondy_k4_annihilation_and_cascade.pdf` — Bondy $k = 4$ Annihilation (`198 -> 176 -> 73 -> 0`) & Multi-$k$ Cascade
+  6. `fig4_v2_clockwise_arc_charging_geometry.pdf` — Clockwise $v_2$-Charging Geometry & `2,000`-Trial Audit
+  7. `fig5_jung_shifted_hyperbola_and_barriers.pdf` — Jung Shifted Hyperbola $(k - 5)q \le 8$ & Minimal Barriers
+  8. `fig6_shifted_master_g_hyperbola_lam5_wall.pdf` — Shifted Master $g$-Hyperbola & $\lambda = 5$ Wall
+  9. `fig7_smith_t_le_3_closure_and_frontier.pdf` — Unconditional Smith $t \le 3$ $P_4$-Free Closure & Threshold Collapse
+  10. `fig8_iterated_kelmans_decay_and_g12dbl.pdf` — Shifted $G_{12}^{\mathrm{dbl}\prime\prime}$ 6-Petal Witness & Iterated Floor $f_m(c)$
+- **83 Formal Proofs (`0 sorryAx`, `0 Lean.ofReduceBool`):**
+  - `53/53` Choice-Free Pure Lean 4.36.0 (`lean/`, `[propext, Quot.sound]` / `[]`)
+  - `14/14` Universal Mathlib4 `v4.36.0` (`formalization/`, `[propext, Classical.choice, Quot.sound]`, accepted by `lake comparator` across `Lean 4.36.0 + nanoda_bin + con-ron` + Gate `F8`)
+  - `16/16` LCF-Sealed `.mph` Certificates (`morpheus/proofs/cycle_domination_p19.mph`, `0 Classical.choice`)
+- **4-Plane Combinatorial & Exact-Integer Correspondence (`0`-bit drift):** Rust Ed. 2024 (`rust/`), Freestanding ISO C++20 (`cpp/`, `g++ ASan+UBSan` = `clang++`), Pure Java 21 (`java/`), and Pure Python 3.12 (`code/`) agree bit-for-bit (`SEAM_P19=0x9281c8cc5c5ce989`, `SEAM_P19_ED4=0x852284b9599ac351`, `16/16` traps `T1`–`T16`).
+
+See [`AUDIT_INTAKE.md`](AUDIT_INTAKE.md) for the complete `PRISMA-M v1.0` (`M1`–`M27`) checklist, `ERR-CD-01`–`ERR-CD-13` errata ledger, verbatim Edition 3 cleanroom intake SHA-256 hashes, and governing-equation derivation audit matrix.
