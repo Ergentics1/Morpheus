@@ -23,6 +23,8 @@
 
 use std::f64::consts::PI;
 
+pub mod five_pillars;
+
 pub const SEED_META_P18: u64 = 0x484F_5249_5A5F_4D41; // ASCII "HORIZ_MA"
 pub const SEED_SEAM_P18: u64 = 0x4D4F_5250_485F_3138; // ASCII "MORPH_18"
 pub const SEAM_TRIALS: usize = 1600;

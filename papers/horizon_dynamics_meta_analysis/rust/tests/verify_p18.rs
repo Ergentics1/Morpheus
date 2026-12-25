@@ -195,3 +195,37 @@ fn r1_and_p1_adversarial_traps_and_deterministic_seam() {
     assert_eq!(r1.xor_digest, 0xa72c_cd32_947d_1178);
     assert_eq!(r1.fnv_digest, 0x604d_725f_fe0a_046d);
 }
+
+#[test]
+fn d5_five_pillar_frontiers_and_certified_bnb() {
+    use morpheus_p18_horizon_meta_verify::five_pillars::{
+        compute_five_pillar_seam_receipt, verify_pillar1_coupled_bryuno_melnikov,
+        verify_pillar2_near_helical_beltrami_cones, verify_pillar3_correlational_and_resurgence,
+        verify_pillar4_bethe_volterra_cohesive, verify_pillar5_certified_log_cholesky_bnb,
+    };
+
+    let p1 = verify_pillar1_coupled_bryuno_melnikov();
+    assert!(p1.passed, "Pillar I failed: {p1:?}");
+    let p2 = verify_pillar2_near_helical_beltrami_cones();
+    assert!(p2.passed, "Pillar II failed: {p2:?}");
+    let p3 = verify_pillar3_correlational_and_resurgence();
+    assert!(p3.passed, "Pillar III failed: {p3:?}");
+    let p4 = verify_pillar4_bethe_volterra_cohesive();
+    assert!(p4.passed, "Pillar IV failed: {p4:?}");
+    let p5 = verify_pillar5_certified_log_cholesky_bnb();
+    assert!(p5.passed, "Pillar V failed: {p5:?}");
+    assert!(p5.suboptimal_basin_pruned);
+
+    let s1 = compute_five_pillar_seam_receipt();
+    let s2 = compute_five_pillar_seam_receipt();
+    assert_eq!(s1.zero_identity_violations, 0);
+    assert_eq!(s1.trials, 1024);
+    assert_eq!(s1.xor_digest, s2.xor_digest);
+    assert_eq!(s1.fnv_digest, s2.fnv_digest);
+    assert_eq!(s1.xor_digest, 0x6dfa_2f6b_8f0f_3b84);
+    assert_eq!(s1.fnv_digest, 0x6a97_3146_17b7_9dd1);
+    assert_eq!(
+        morpheus_p18_horizon_meta_verify::five_pillars::run_five_pillar_adversarial_traps(),
+        5
+    );
+}
