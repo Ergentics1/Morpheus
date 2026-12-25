@@ -30,6 +30,7 @@ DOC_FILES: Tuple[str, ...] = (
     "GEMINI.md",
     "MORPHEUS.md",
     "LEGION.md",
+    "PRISMA-M.md",
     "SKILLS.md",
     "tests/README.md",
 )
@@ -43,6 +44,11 @@ DEPRECATED_SPELLING_RULES: Tuple[Tuple[str, re.Pattern[str], str], ...] = (
     ("NanoDa", re.compile(r"\bNanoDa\b"), "use `nanoda` (library/checker) or `nanoda_bin` (executable)"),
     ("Lean Comparator", re.compile(r"\bLean Comparator\b"), "use `lake comparator` (merged into Lean 4 v4.35.0)"),
     ("APA~7", re.compile(r"APA~7"), "use `APA 7th`"),
+    (
+        "PRISM-M / Prisma-M",
+        re.compile(r"\b(?:PRISM-M|Prisma-M)\b"),
+        "use `PRISMA-M` (Morpheus mathematical extension, Wilson 2026)",
+    ),
 )
 
 PATH_PREFIXES: Tuple[str, ...] = (
@@ -257,13 +263,13 @@ def run_self_test() -> Tuple[bool, str]:
 
     bad_lex = (
         "See [`PALOMAR-2026-12-03-000102`](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-03-000102&version=1), "
-        "NanoDa at https://github.com/ammkrn/nanoda, Lean Comparator, and APA~7.\n"
+        "NanoDa at https://github.com/ammkrn/nanoda, Lean Comparator, APA~7, and PRISM-M.\n"
     )
     l_errs = check_doc_lexical_consistency("t.md", bad_lex)
-    if len(l_errs) != 5:
-        return False, f"expected 5 lexical drift catches, got {l_errs}"
+    if len(l_errs) != 6:
+        return False, f"expected 6 lexical drift catches, got {l_errs}"
 
-    return True, "1+7 doc-drift & lexical controls OK"
+    return True, "1+8 doc-drift & lexical controls OK"
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

@@ -1,8 +1,8 @@
 {
-  "schema_version": "1.1.0",
+  "schema_version": "1.2.0",
   "title": "Morpheus Canonical Primary-Source Citation & Terminology Registry",
   "license": "CC-BY-4.0",
-  "verified_date": "2026-12-21",
+  "verified_date": "2026-12-25",
   "scope": "Authoritative primary-source bibliographic metadata and canonical technical terminology across Morpheus governance docs, scaffolders, and offline auditors. Does not modify frozen or published baselines (Rules 5 & 11).",
   "terminology_rules": [
     {
@@ -76,6 +76,15 @@
       "canonical": "PRISMA 2020",
       "deprecated_forms": [],
       "note": "PRISMA 2020 statement (BMJ 372, n71) and explanation and elaboration (BMJ 372, n160), Page et al. (2021)."
+    },
+    {
+      "id": "prisma_m_name",
+      "canonical": "PRISMA-M",
+      "deprecated_forms": [
+        "PRISM-M",
+        "Prisma-M"
+      ],
+      "note": "PRISMA-M v1.0 (Wilson, 2026, Ergentics, LLC, DOI 10.5281/zenodo.24727553): Morpheus extension of PRISMA 2020 for mathematics and formal verification. Terms of Use require mandatory dual citation of both Page et al. (2021) (`page2021`) and Wilson (2026) (`wilson2026prismam`)."
     }
   ],
   "deprecated_urls": [
@@ -153,6 +162,27 @@
       "cite_when": "Cite when referencing PRISMA 2020 explanation, elaboration, or exemplars.",
       "palomar_role": "Not required by Palomar.",
       "morpheus_alternative": "None (reporting guideline)."
+    },
+    {
+      "key": "wilson2026prismam",
+      "tier": "baseline_mandatory",
+      "entry_type": "misc",
+      "legacy_aliases": [],
+      "doi": "10.5281/zenodo.24727553",
+      "url": null,
+      "isbn": [],
+      "year": 2026,
+      "author": "Wilson, A.",
+      "title": "PRISMA-M v1.0: Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification (Morpheus Extension)",
+      "venue": "Ergentics, LLC (PRISMA-M.md)",
+      "license": null,
+      "verified_via": "PRISMA-M.md + umbrella Zenodo Concept DOI 10.5281/zenodo.24727553",
+      "note": "Morpheus mathematical and formal-verification extension of PRISMA 2020 (27 mathematical items M1-M27, zero N/A, governing-equation derivation matrix, falsifiable H_i protocol, pure-vector %PDF-1.4 graphical fidelity standard, and Terms of Use requiring dual citation with Page et al. 2021).",
+      "bib": "@misc{wilson2026prismam,\n  author       = {Wilson, Ashton},\n  title        = {{PRISMA-M} v1.0: Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification ({Morpheus} Extension)},\n  howpublished = {Ergentics, LLC},\n  year         = {2026},\n  doi          = {10.5281/zenodo.24727553}\n}\n",
+      "adoption_status": "template_default_when_prisma_m",
+      "cite_when": "Mandatory under PRISMA-M v1.0 Terms of Use whenever a manuscript applies, adapts, or reports PRISMA-M compliance (paired with upstream PRISMA 2020 `page2021`).",
+      "palomar_role": "Not required by Palomar.",
+      "morpheus_alternative": "Canonical Morpheus mathematical systematic-review standard (`PRISMA-M.md`)."
     },
     {
       "key": "mathlib2020",
