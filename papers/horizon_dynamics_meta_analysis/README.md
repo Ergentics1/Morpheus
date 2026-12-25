@@ -4,7 +4,7 @@
 **Author:** Ashton Wilson (Ergentics, LLC)  
 **Rights:** © 2026 Ergentics, LLC. All rights reserved.  
 **Slug:** `horizon-dynamics-meta-analysis`  
-**Preprint:** [`hexagon:2612.04851`](https://hexagonmath.org/2612.04851) (`Hex 1.0`, `SHA-256: 013b1bd5d40b8e293f0b76b1624839b541898147b2f95af4971759585d8f63bc`) · **Zenodo Preprint DOI:** [`10.5281/zenodo.25577613`](https://doi.org/10.5281/zenodo.25577613) (Concept DOI [`10.5281/zenodo.25577612`](https://doi.org/10.5281/zenodo.25577612))  
+**Preprint:** [`hexagon:2612.04851`](https://hexagonmath.org/2612.04851) (`Hex 1.0`, `v1.18.2` upload ZIP `SHA-256: 013b1bd5d40b8e293f0b76b1624839b541898147b2f95af4971759585d8f63bc`, Hexagon Math `2026-12-25` receipt `SHA-256: 3c18d6ceec7cac6dba4db1a692bd39b6783d975f4cc1dac2a92e66a6c38cf2c0`) · **Zenodo Preprint DOI:** [`10.5281/zenodo.25577613`](https://doi.org/10.5281/zenodo.25577613) (Concept DOI [`10.5281/zenodo.25577612`](https://doi.org/10.5281/zenodo.25577612))  
 **Companion Monographs Synthesized:**
 1. **Domain I (`piece1-propulsion-hardware`):** [`hexagon:2612.00613v1`](https://hexagonmath.org/2612.00613v1) · Zenodo [`10.5281/zenodo.24955001`](https://doi.org/10.5281/zenodo.24955001)
 2. **Domain II (`piece2-smallbody-crtbp`):** [`hexagon:2612.02569v1`](https://hexagonmath.org/2612.02569v1) · Zenodo [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946)

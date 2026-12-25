@@ -722,6 +722,7 @@
       "hexagon_id": "hexagon:2612.04851",
       "hexagon_url": "https://hexagonmath.org/2612.04851",
       "hexagon_sha256": "013b1bd5d40b8e293f0b76b1624839b541898147b2f95af4971759585d8f63bc",
+      "hexagon_receipt_sha256": "3c18d6ceec7cac6dba4db1a692bd39b6783d975f4cc1dac2a92e66a6c38cf2c0",
       "palomar_id": null,
       "palomar_url": null,
       "zenodo_concept_doi": "10.5281/zenodo.25577612",
