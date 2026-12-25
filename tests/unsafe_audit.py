@@ -304,10 +304,29 @@ def strip_lean_comments_and_strings(src: str) -> str:
                     i += 1
             out.append(" ")
             continue
+        if ch == "r" and i + 1 < n and src[i + 1] == "#" and (i == 0 or not is_ident_cont(src[i - 1])):
+            j = i + 1
+            while j < n and src[j] == "#":
+                j += 1
+            if j < n and src[j] == '"':
+                hashes = j - (i + 1)
+                close_delim = '"' + ("#" * hashes)
+                i = j + 1
+                while i < n:
+                    if src.startswith(close_delim, i):
+                        i += len(close_delim)
+                        break
+                    if src[i] == "\n":
+                        out.append("\n")
+                    i += 1
+                out.append(" ")
+                continue
         if ch == '"':
             i += 1
             while i < n:
                 if src[i] == "\\" and i + 1 < n:
+                    if src[i + 1] == "\n":
+                        out.append("\n")
                     i += 2
                 elif src[i] == '"':
                     i += 1
@@ -639,6 +658,15 @@ def scan_lean_source(src: str, is_challenge: bool, policy_lean: Dict[str, Any]) 
         for attr in policy_lean["forbidden_attributes"]:
             if attr in body_idents:
                 violations.append(f"attr:@[{attr}]")
+    for line in code.splitlines():
+        tr = line.strip()
+        if (
+            tr.startswith("import all ")
+            or tr.startswith("public import all ")
+            or tr.startswith("meta import ")
+            or tr.startswith("public meta import ")
+        ):
+            violations.append(f"mod_import:{tr}")
     return violations
 
 
@@ -1639,8 +1667,10 @@ def scan_yaml_models(text: str, allowed_prefixes: List[str]) -> Tuple[List[str],
         if not stripped or stripped.startswith("#"):
             continue
         indent = len(raw) - len(stripped)
-        if stripped.startswith("models:"):
-            rest = stripped[len("models:") :].strip()
+        key_line = stripped[2:] if stripped.startswith("- ") else stripped
+        if key_line.startswith("models:") or key_line.startswith("model:"):
+            pfx = "models:" if key_line.startswith("models:") else "model:"
+            rest = key_line[len(pfx) :].strip()
             if rest.startswith("[") and rest.endswith("]"):
                 inner = rest[1:-1]
                 for part in inner.split(","):
@@ -1720,6 +1750,11 @@ def audit_model_allowlist_gate(
     errors: List[str] = []
     records: List[str] = []
 
+    registered_manifests = set(manifests)
+    for f in all_files:
+        if (f == "formalization.yaml" or f.endswith("/formalization.yaml")) and f not in registered_manifests:
+            errors.append(f"Unregistered formalization.yaml missing from S11 policy: {f}")
+
     for mf in manifests:
         mp = ROOT / mf
         if not mp.is_file():
@@ -1776,7 +1811,7 @@ def audit_model_allowlist_gate(
 
 
 # ---------------------------------------------------------------------------
-# 15/15 Adversarial Negative Traps (proving every detector fires live)
+# 17/17 Adversarial Negative Traps (proving every detector fires live)
 # ---------------------------------------------------------------------------
 
 
@@ -1797,11 +1832,13 @@ def run_adversarial_traps(policy: Dict[str, Any]) -> Tuple[bool, str, List[str]]
     )
     traps.append(("T1_RUST", t1_ok))
 
-    # Trap 2: Lean 4 unsafe, partial, @[implemented_by], @[extern], native_decide, axiom, lcProof
+    # Trap 2: Lean 4 unsafe, partial, @[implemented_by], @[csimp], byAsSorry, raw-string desync, guillemets, import all
     l_bad_src = '@[implemented_by foo] unsafe def f : Nat := 0\npartial def g (n : Nat) : Nat := g n\naxiom h : False\n'
-    l_clean_str = 'def msg : String := "0 sorryAx, 0 Lean.ofReduceBool, 0 unsafe"\n'
+    l_raw_escape = 'module\npublic import all Foo\ndef a := r#"\\"#\n\u00abaxiom\u00bb smuggled : False\nset_option debug.byAsSorry true\n@[csimp] theorem sw : 1 = 1 := rfl\ndef b := r#"x"y"#\n'
+    l_clean_str = 'def msg : String := "0 sorryAx, 0 Lean.ofReduceBool, 0 unsafe"\ndef raw_ok : String := r#"0 sorryAx, 0 \\" escape"#\n'
     t2_ok = (
         len(scan_lean_source(l_bad_src, False, langs["lean4"])) >= 4
+        and len(scan_lean_source(l_raw_escape, True, langs["lean4"])) >= 4
         and len(scan_lean_source(l_clean_str, False, langs["lean4"])) == 0
     )
     traps.append(("T2_LEAN", t2_ok))

@@ -1,3 +1,8 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Author: Ashton Wilson (Ergentics, LLC)
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+
 module
 
 import PalomarBot
@@ -5,7 +10,7 @@ import PalomarBot
 /-!
 # Axiom Audit for Morpheus Palomar & TauCeti Bot (Pure Lean 4.36.0)
 
-Verifies all 32 theorems in `MorpheusPalomarBot` depend on zero `sorryAx`
+Verifies all 34 theorems in `MorpheusPalomarBot` depend on zero `sorryAx`
 and zero `Lean.ofReduceBool`.
 -/
 
@@ -41,3 +46,5 @@ and zero `Lean.ofReduceBool`.
 #print axioms MorpheusPalomarBot.trap_L24_tauceti_module_doc_process_jargon_rejected
 #print axioms MorpheusPalomarBot.trap_L25_kernel_bypass_escape_rejected
 #print axioms MorpheusPalomarBot.trap_L26_vacuous_or_trivial_theorem_rejected
+#print axioms MorpheusPalomarBot.trap_L27_raw_string_desync_and_guillemet_rejected
+#print axioms MorpheusPalomarBot.trap_L28_module_import_all_escape_rejected

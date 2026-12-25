@@ -673,10 +673,35 @@ fn strip_lean_comments_and_strings(src: &str) -> String {
             out.push(' ');
             continue;
         }
+        if ch == 'r' && i + 1 < n && c[i + 1] == '#' && (i == 0 || !is_ident_cont(c[i - 1])) {
+            let mut j = i + 1;
+            while j < n && c[j] == '#' {
+                j += 1;
+            }
+            if j < n && c[j] == '"' {
+                let hashes = j - (i + 1);
+                i = j + 1;
+                while i < n {
+                    if c[i] == '"' && i + hashes < n && c[i + 1..=i + hashes].iter().all(|&h| h == '#') {
+                        i += 1 + hashes;
+                        break;
+                    }
+                    if c[i] == '\n' {
+                        out.push('\n');
+                    }
+                    i += 1;
+                }
+                out.push(' ');
+                continue;
+            }
+        }
         if ch == '"' {
             i += 1;
             while i < n {
                 if c[i] == '\\' && i + 1 < n {
+                    if c[i + 1] == '\n' {
+                        out.push('\n');
+                    }
                     i += 2;
                 } else if c[i] == '"' {
                     i += 1;
@@ -1467,6 +1492,16 @@ fn scan_lean_source(src: &str, is_challenge: bool, pol: &LeanPolicy) -> Vec<Stri
             }
         }
         i += 1;
+    }
+    for line in code.lines() {
+        let tr = line.trim();
+        if tr.starts_with("import all ")
+            || tr.starts_with("public import all ")
+            || tr.starts_with("meta import ")
+            || tr.starts_with("public meta import ")
+        {
+            viols.push(format!("mod_import:{tr}"));
+        }
     }
     viols
 }
@@ -2439,7 +2474,11 @@ fn scan_yaml_models(text: &str, allowed_prefixes: &[String]) -> (Vec<String>, us
             continue;
         }
         let indent = raw.len() - stripped.len();
-        if let Some(rest_raw) = stripped.strip_prefix("models:") {
+        let key_line = stripped.strip_prefix("- ").unwrap_or(stripped);
+        if let Some(rest_raw) = key_line
+            .strip_prefix("models:")
+            .or_else(|| key_line.strip_prefix("model:"))
+        {
             let rest = rest_raw.trim();
             if rest.starts_with('[') && rest.ends_with(']') {
                 let inner = &rest[1..rest.len() - 1];
@@ -3173,6 +3212,21 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
     // S11_MODEL_ALLOWLIST (Active Model Allowlist: Gemini* & first-party Morpheus* only)
     let mph_files: Vec<&String> = all_files.iter().filter(|f| f.ends_with(".mph")).collect();
     let mut mod_errs: Vec<String> = Vec::new();
+    let registered_manifests: BTreeSet<&str> = pol
+        .model_allowlist
+        .formalization_manifests
+        .iter()
+        .map(String::as_str)
+        .collect();
+    for f in &all_files {
+        if (f.as_str() == "formalization.yaml" || f.ends_with("/formalization.yaml"))
+            && !registered_manifests.contains(f.as_str())
+        {
+            mod_errs.push(format!(
+                "Unregistered formalization.yaml missing from S11 policy: {f}"
+            ));
+        }
+    }
     for mf in &pol.model_allowlist.formalization_manifests {
         let mp = root.join(mf);
         if !mp.is_file() {
@@ -3255,8 +3309,10 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
     };
     let t2_ok = {
         let l_bad = "@[implemented_by foo] unsafe def f : Nat := 0\npartial def g (n : Nat) : Nat := g n\naxiom h : False\n";
-        let l_clean = "def msg : String := \"0 sorryAx, 0 Lean.ofReduceBool, 0 unsafe\"\n";
+        let l_raw_escape = "module\npublic import all Foo\ndef a := r#\"\\\"#\n\u{00ab}axiom\u{00bb} smuggled : False\nset_option debug.byAsSorry true\n@[csimp] theorem sw : 1 = 1 := rfl\ndef b := r#\"x\"y\"#\n";
+        let l_clean = "def msg : String := \"0 sorryAx, 0 Lean.ofReduceBool, 0 unsafe\"\ndef raw_ok : String := r#\"0 sorryAx, 0 \\\" escape\"#\n";
         scan_lean_source(l_bad, false, &pol.lean).len() >= 4
+            && scan_lean_source(l_raw_escape, true, &pol.lean).len() >= 4
             && scan_lean_source(l_clean, false, &pol.lean).is_empty()
     };
     let t3_ok = {

@@ -936,15 +936,18 @@ jobs:
           path: papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization/.lake/build
           key: mathlib4-build-v4.36.0-horizon-hs3-${{ hashFiles('papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization/**/*.lean', 'papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization/lakefile.toml', 'papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization/lake-manifest.json', 'papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization/lean-toolchain') }}
 
-      - name: Cache 3 companion core Lean .lake/build dirs & formalization_rust release target
+      - name: Cache 6 companion core Lean .lake/build dirs & formalization_rust release target
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             papers/complete_deg8_nauru_closure/lean/.lake/build
             papers/triadic_wreath_nauru/lean/.lake/build
             papers/wp030_shape_propulsion/lean/.lake/build
+            papers/horizon_synthesis/piece2_smallbody_crtbp/lean/.lake/build
+            papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean/.lake/build
+            papers/horizon_dynamics_meta_analysis/lean/.lake/build
             tests/formalization_rust/target/release
-          key: core-companion-lean-v4.36.0-${{ hashFiles('papers/complete_deg8_nauru_closure/lean/**/*.lean', 'papers/triadic_wreath_nauru/lean/**/*.lean', 'papers/wp030_shape_propulsion/lean/**/*.lean', 'tests/formalization_rust/**/*.rs', 'tests/formalization_rust/Cargo.toml') }}
+          key: core-companion-lean-v4.36.0-${{ hashFiles('papers/complete_deg8_nauru_closure/lean/**/*.lean', 'papers/triadic_wreath_nauru/lean/**/*.lean', 'papers/wp030_shape_propulsion/lean/**/*.lean', 'papers/horizon_synthesis/piece2_smallbody_crtbp/lean/**/*.lean', 'papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean/**/*.lean', 'papers/horizon_dynamics_meta_analysis/lean/**/*.lean', 'tests/formalization_rust/**/*.rs', 'tests/formalization_rust/Cargo.toml') }}
           restore-keys: |
             core-companion-lean-v4.36.0-
 
@@ -976,7 +979,13 @@ jobs:
             rm -rf "$pkg/.lake/packages"
             cp -al formalization/.lake/packages "$pkg/.lake/packages"
           done
-          for core_proj in papers/complete_deg8_nauru_closure/lean papers/triadic_wreath_nauru/lean papers/wp030_shape_propulsion/lean; do
+          for core_proj in \
+            papers/complete_deg8_nauru_closure/lean \
+            papers/triadic_wreath_nauru/lean \
+            papers/wp030_shape_propulsion/lean \
+            papers/horizon_synthesis/piece2_smallbody_crtbp/lean \
+            papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean \
+            papers/horizon_dynamics_meta_analysis/lean; do
             (
               cd "$core_proj"
               lake build

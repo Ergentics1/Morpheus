@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Ergentics LLC. All rights reserved.
 // Author: Ashton Wilson (Ergentics, LLC)
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
 
-//! End-to-End Formalization Ledger Auditor (`F1`–`F6`), deterministic
+//! End-to-End Formalization Ledger Auditor (`F1`–`F8`), deterministic
 //! `FORMALIZATION_LEDGER.md` emitter, `MANIFEST.sha256` verifier, and live
-//! Lean 4.36.0 `Lean.collectAxioms` kernel inspector.
+//! Lean 4.36.0 `Lean.collectAxioms` + `Lean.Meta` kernel inspector.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::env;
@@ -18,7 +19,18 @@ use crate::json::{parse_json, JsonVal};
 use crate::lean_lex::parse_lean_project;
 
 pub const STANDARD_AXIOMS: &[&str] = &["propext", "Classical.choice", "Quot.sound"];
-pub const FORBIDDEN_AXIOMS: &[&str] = &["sorryAx", "Lean.ofReduceBool", "Lean.trustCompiler"];
+pub const CHOICE_FREE_AXIOMS: &[&str] = &["propext", "Quot.sound"];
+pub const FORBIDDEN_AXIOMS: &[&str] = &[
+    "sorryAx",
+    "Lean.ofReduceBool",
+    "Lean.ofReduceNat",
+    "Lean.trustCompiler",
+];
+pub const PURE_LEAN_CHOICE_FREE_SUITES: &[(&str, &str)] = &[
+    ("papers/horizon_synthesis/piece2_smallbody_crtbp/lean", "HS2SmallBodyCRTBP"),
+    ("papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean", "HS3NullConeHagedorn"),
+    ("papers/horizon_dynamics_meta_analysis/lean", "HorizonMetaAnalysis"),
+];
 
 pub const UPSTREAM_TEX_MAP: &[(&str, &str)] = &[
     ("Paper#01", "paper/prime-cadences.tex"),
@@ -1396,8 +1408,13 @@ pub fn gate_f5_negative_traps(root: &Path, ledger: &JsonVal) -> (bool, String) {
         .iter()
         .map(|s| s.to_string())
         .collect();
+    let bad_c: BTreeSet<String> = ["propext", "Lean.ofReduceNat"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
     if validate_kernel_axioms("fake_decl", &bad_a, &std_set).is_some()
         && validate_kernel_axioms("fake_decl", &bad_b, &std_set).is_some()
+        && validate_kernel_axioms("fake_decl", &bad_c, &std_set).is_some()
     {
         caught += 1;
     }
@@ -1428,7 +1445,7 @@ pub fn gate_f5_negative_traps(root: &Path, ledger: &JsonVal) -> (bool, String) {
     }
     (
         true,
-        "6/6 adversarial traps caught (orphan TeX, phantom Lean, NEG-W29 facade, DAG cycle, sorryAx/ofReduceBool, correspondence)".into(),
+        "6/6 adversarial traps caught (orphan TeX, phantom Lean, NEG-W29 facade, DAG cycle, sorryAx/ofReduceBool/Nat, correspondence)".into(),
     )
 }
 
@@ -1619,14 +1636,71 @@ pub fn run_live_lean_kernel_audit(root: &Path, ledger: &JsonVal) -> (bool, Strin
         }
     }
 
+    let cf_allowed: BTreeSet<String> = CHOICE_FREE_AXIOMS.iter().map(|s| s.to_string()).collect();
+    let mut cf_errs: Vec<String> = Vec::new();
+    for &(proj_rel, root_mod) in PURE_LEAN_CHOICE_FREE_SUITES {
+        let pdir = root.join(proj_rel);
+        if !pdir.is_dir() {
+            cf_errs.push(format!("Missing choice-free Pure Lean project: {}", proj_rel));
+            continue;
+        }
+        match parse_lean_project(root, &pdir) {
+            Err(e) => cf_errs.push(e),
+            Ok(parsed) => {
+                if !parsed.forbidden_hits.is_empty() {
+                    cf_errs.extend(parsed.forbidden_hits.into_iter().take(5));
+                    continue;
+                }
+                if parsed.printed.is_empty() {
+                    cf_errs.push(format!(
+                        "{}: zero `#print axioms` targets discovered for choice-free live audit",
+                        proj_rel
+                    ));
+                    continue;
+                }
+                if !pdir.join(".lake/build/lib").is_dir() {
+                    let bres = Command::new("lake")
+                        .arg("build")
+                        .current_dir(&pdir)
+                        .env("PATH", &path_env)
+                        .output();
+                    match bres {
+                        Err(e) => {
+                            cf_errs.push(format!("lake build failed to launch in {}: {}", proj_rel, e));
+                            continue;
+                        }
+                        Ok(out) if !out.status.success() => {
+                            let stderr = String::from_utf8_lossy(&out.stderr);
+                            cf_errs.push(format!(
+                                "lake build failed in {}: {}",
+                                proj_rel,
+                                stderr.trim().chars().take(240).collect::<String>()
+                            ));
+                            continue;
+                        }
+                        Ok(_) => {}
+                    }
+                }
+                let cf_targets: Vec<(String, BTreeSet<String>)> = parsed
+                    .printed
+                    .into_iter()
+                    .map(|d| (d, cf_allowed.clone()))
+                    .collect();
+                inspect_project(&pdir, &[root_mod.to_string()], &cf_targets);
+            }
+        }
+    }
+    errors.extend(cf_errs);
+
     if !errors.is_empty() {
         return (false, errors.into_iter().take(5).collect::<Vec<_>>().join("; "));
     }
     (
         true,
         format!(
-            "{} declarations live-audited via Lean.collectAxioms (0 sorryAx, 0 Lean.ofReduceBool, 0 custom axioms)",
-            audited_count
+            "{} declarations live-audited via Lean.collectAxioms (incl. {} choice-free Horizon Pure Lean suites; 0 sorryAx, 0 Lean.ofReduceBool/Nat, 0 custom axioms)",
+            audited_count,
+            PURE_LEAN_CHOICE_FREE_SUITES.len()
         ),
     )
 }
@@ -1745,27 +1819,23 @@ pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
         ),
     ];
 
-    let mut errors: Vec<String> = Vec::new();
-    let mut total_checked: usize = 0;
-    let mut total_anchors: usize = 0;
-    let mut total_cone_consts: usize = 0;
-    let mut traps_verified: usize = 0;
-
-    for (rel, required_anchors) in packages {
+    let path_env = build_elan_path();
+    let inspect_one = |rel: &str, required_anchors: &[&str]| -> (Vec<String>, usize, usize, usize, usize) {
+        let mut local_errs = Vec::new();
         let pkg_dir = root.join(rel);
         let cfg_path = pkg_dir.join("comparator.json");
         let cfg_txt = match fs::read_to_string(&cfg_path) {
             Ok(t) => t,
             Err(e) => {
-                errors.push(format!("{}/comparator.json read failed: {}", rel, e));
-                continue;
+                local_errs.push(format!("{}/comparator.json read failed: {}", rel, e));
+                return (local_errs, 0, 0, 0, 0);
             }
         };
         let cfg = match parse_json(&cfg_txt) {
             Ok(v) => v,
             Err(e) => {
-                errors.push(format!("{}/comparator.json parse failed: {}", rel, e));
-                continue;
+                local_errs.push(format!("{}/comparator.json parse failed: {}", rel, e));
+                return (local_errs, 0, 0, 0, 0);
             }
         };
         let sol_mod = req_str(&cfg, "solution_module");
@@ -1802,6 +1872,23 @@ private partial def morpheusUnusedPropHyps (ty val : Expr) : Meta.MetaM (List Na
       return hit ++ rest
   | _, _ => return []
 
+private partial def morpheusForallEscapeIssues (ty : Expr) : Meta.MetaM (List String) := do
+  match ty with
+  | .forallE n d b bi =>
+    let isP ← Meta.isProp d
+    let falseHit := if d.isConstOf ``False then [s!"false_hyp:{n}"] else []
+    let unusedDataHit :=
+      if !isP && bi != .instImplicit && !b.hasLooseBVar 0 then [s!"unused_data_binder:{n}"] else []
+    Meta.withLocalDecl n bi d fun fvar => do
+      let rest ← morpheusForallEscapeIssues (b.instantiate1 fvar)
+      return falseHit ++ unusedDataHit ++ rest
+  | _ =>
+    let hit := match ty.getAppFnArgs with
+      | (``Eq, #[_, lhs, rhs]) => if lhs == rhs then ["refl_eq_tautology"] else []
+      | (``Iff, #[lhs, rhs]) => if lhs == rhs then ["refl_iff_tautology"] else []
+      | _ => []
+    return hit
+
 private partial def morpheusIsTrivialBody (e : Expr) : Bool :=
   e == mkConst ``True ||
   match e.getAppFnArgs with
@@ -1828,7 +1915,9 @@ private def morpheusIsForbiddenDep (s : String) : Bool :=
   else
     let badPrefixes : List String := [
       "sorryAx", "Lean.ofReduceBool", "Lean.ofReduceNat", "Lean.trustCompiler",
-      "lcProof", "lcErased", "unsafeCast",
+      "csimp", "Lean.Compiler.CSimp", "lcProof", "lcErased", "lcUnreachable", "lcAny",
+      "unsafeCast", "unsafeIO", "unsafeBaseIO", "unsafeEIO", "reallyUnsafePtrEq",
+      "loadDynlib", "importModules",
       "IO.Process", "IO.FS", "IO.println", "System.FilePath",
       "Lean.Elab", "Lean.Meta"
     ]
@@ -1836,7 +1925,11 @@ private def morpheusIsForbiddenDep (s : String) : Bool :=
 
 theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
 theorem morpheusMetaTrapQuantTrue (_n : Nat) : True := trivial
-theorem morpheusMetaTrapRealRefl (n : Nat) : n = n := rfl
+theorem morpheusMetaTrapNonTrivial (n : Nat) : n + 0 = n := Nat.add_zero n
+theorem morpheusMetaTrapFalseHyp (h : False) : 0 = 1 := False.elim h
+theorem morpheusMetaTrapUnusedData (_ghost : Nat) (n : Nat) : n + 0 = n := Nat.add_zero n
+theorem morpheusMetaTrapReflEq (n : Nat) : n = n := rfl
+theorem morpheusMetaTrapReflIff (P : Prop) : P ↔ P := Iff.rfl
 opaque morpheusMetaTrapOpaque : Nat := 0
 axiom morpheusMetaTrapCustomAxiom : Nat
 
@@ -1851,7 +1944,7 @@ axiom morpheusMetaTrapCustomAxiom : Nat
       IO.println s!"TRAP_FAIL\t{trapUnused}"
   | _ => IO.println "TRAP_MISSING"
 
-  match env.find? `morpheusMetaTrapQuantTrue, env.find? `morpheusMetaTrapRealRefl with
+  match env.find? `morpheusMetaTrapQuantTrue, env.find? `morpheusMetaTrapNonTrivial with
   | some (.thmInfo qTi), some (.thmInfo rTi) =>
     let qTriv ← morpheusIsTrivialType qTi.type
     let rTriv ← morpheusIsTrivialType rTi.type
@@ -1885,13 +1978,47 @@ axiom morpheusMetaTrapCustomAxiom : Nat
      && morpheusIsForbiddenDep "sorryAx"
      && morpheusIsForbiddenDep "Lean.ofReduceBool"
      && morpheusIsForbiddenDep "Lean.ofReduceNat"
+     && morpheusIsForbiddenDep "Lean.Compiler.CSimp"
+     && morpheusIsForbiddenDep "reallyUnsafePtrEq"
      && morpheusIsForbiddenDep "lcProof"
+     && morpheusIsForbiddenDep "lcUnreachable"
      && morpheusIsForbiddenDep "unsafeCast"
      && morpheusIsForbiddenDep "Lean.Elab.Command.liftIO"
      && !morpheusIsForbiddenDep "Nat.add" then
     IO.println "PURITY_TRAP_OK"
   else
     IO.println "PURITY_TRAP_FAIL"
+
+  match env.find? `morpheusMetaTrapFalseHyp, env.find? `morpheusMetaTrapNonTrivial with
+  | some (.thmInfo fTi), some (.thmInfo okTi) =>
+    let fIss ← morpheusForallEscapeIssues fTi.type
+    let okIss ← morpheusForallEscapeIssues okTi.type
+    if fIss.any (fun s => s.startsWith "false_hyp:") && okIss.isEmpty then
+      IO.println "FALSE_HYP_TRAP_OK"
+    else
+      IO.println s!"FALSE_HYP_TRAP_FAIL\t{fIss}\t{okIss}"
+  | _, _ => IO.println "FALSE_HYP_TRAP_MISSING"
+
+  match env.find? `morpheusMetaTrapUnusedData, env.find? `morpheusMetaTrapNonTrivial with
+  | some (.thmInfo uTi), some (.thmInfo okTi) =>
+    let uIss ← morpheusForallEscapeIssues uTi.type
+    let okIss ← morpheusForallEscapeIssues okTi.type
+    if uIss.any (fun s => s.startsWith "unused_data_binder:") && okIss.isEmpty then
+      IO.println "UNUSED_DATA_TRAP_OK"
+    else
+      IO.println s!"UNUSED_DATA_TRAP_FAIL\t{uIss}\t{okIss}"
+  | _, _ => IO.println "UNUSED_DATA_TRAP_MISSING"
+
+  match env.find? `morpheusMetaTrapReflEq, env.find? `morpheusMetaTrapReflIff, env.find? `morpheusMetaTrapNonTrivial with
+  | some (.thmInfo eTi), some (.thmInfo iTi), some (.thmInfo okTi) =>
+    let eIss ← morpheusForallEscapeIssues eTi.type
+    let iIss ← morpheusForallEscapeIssues iTi.type
+    let okIss ← morpheusForallEscapeIssues okTi.type
+    if eIss.contains "refl_eq_tautology" && iIss.contains "refl_iff_tautology" && okIss.isEmpty then
+      IO.println "REFL_TRAP_OK"
+    else
+      IO.println s!"REFL_TRAP_FAIL\t{eIss}\t{iIss}\t{okIss}"
+  | _, _, _ => IO.println "REFL_TRAP_MISSING"
 
   let decls : List Name := [__DECLS__]
   let mut checked := 0
@@ -1904,10 +2031,13 @@ axiom morpheusMetaTrapCustomAxiom : Nat
       checked := checked + 1
       let unused ← morpheusUnusedPropHyps ti.type ti.value
       let isTrivial ← morpheusIsTrivialType ti.type
+      let typeEscapes ← morpheusForallEscapeIssues ti.type
       if !unused.isEmpty then
         IO.println s!"UNUSED_PROP\t{d}\t{unused}"
       if isTrivial then
         IO.println s!"TRIVIAL_TRUE\t{d}"
+      for esc in typeEscapes do
+        IO.println s!"TYPE_ESCAPE\t{d}\t{esc}"
       for c in ti.type.getUsedConstants do
         allConsts := allConsts.insert c.toString
         if !visited.contains c then
@@ -1966,6 +2096,7 @@ axiom morpheusMetaTrapCustomAxiom : Nat
             .arg("env")
             .arg("lean")
             .arg("--stdin")
+            .env("PATH", &path_env)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -1973,8 +2104,8 @@ axiom morpheusMetaTrapCustomAxiom : Nat
         {
             Ok(c) => c,
             Err(e) => {
-                errors.push(format!("Failed to spawn lake in {}: {}", rel, e));
-                continue;
+                local_errs.push(format!("Failed to spawn lake in {}: {}", rel, e));
+                return (local_errs, 0, 0, 0, 0);
             }
         };
         if let Some(mut stdin) = child.stdin.take() {
@@ -1983,141 +2114,176 @@ axiom morpheusMetaTrapCustomAxiom : Nat
         let output = match child.wait_with_output() {
             Ok(o) => o,
             Err(e) => {
-                errors.push(format!("Wait failed for lake in {}: {}", rel, e));
-                continue;
+                local_errs.push(format!("Wait failed for lake in {}: {}", rel, e));
+                return (local_errs, 0, 0, 0, 0);
             }
         };
         if !output.status.success() {
             let err_txt = String::from_utf8_lossy(&output.stderr);
-            errors.push(format!(
+            local_errs.push(format!(
                 "Live Lean.Meta auditor failed in {}: {}",
                 rel,
                 err_txt.trim().chars().take(240).collect::<String>()
             ));
-            continue;
+            return (local_errs, 0, 0, 0, 0);
         }
         let stdout = String::from_utf8_lossy(&output.stdout);
-        let mut saw_trap = false;
-        let mut saw_trivial_trap = false;
-        let mut saw_opaque_trap = false;
-        let mut saw_axiom_trap = false;
-        let mut saw_purity_trap = false;
+        let expected_ok_tags = [
+            "TRAP_OK",
+            "TRIVIAL_TRAP_OK",
+            "OPAQUE_TRAP_OK",
+            "AXIOM_TRAP_OK",
+            "PURITY_TRAP_OK",
+            "FALSE_HYP_TRAP_OK",
+            "UNUSED_DATA_TRAP_OK",
+            "REFL_TRAP_OK",
+        ];
+        let mut seen_ok_tags = BTreeSet::new();
         let mut saw_purity_summary = false;
         let mut saw_summary = false;
+        let mut loc_checked = 0usize;
+        let mut loc_anchors = 0usize;
+        let mut loc_cone = 0usize;
+        let mut loc_traps = 0usize;
         for line in stdout.lines() {
             let parts: Vec<&str> = line.split('\t').collect();
-            match parts.first().copied().unwrap_or("") {
-                "TRAP_OK" => {
-                    saw_trap = true;
-                    traps_verified += 1;
-                }
-                "TRIVIAL_TRAP_OK" => {
-                    saw_trivial_trap = true;
-                    traps_verified += 1;
-                }
-                "OPAQUE_TRAP_OK" => {
-                    saw_opaque_trap = true;
-                    traps_verified += 1;
-                }
-                "AXIOM_TRAP_OK" => {
-                    saw_axiom_trap = true;
-                    traps_verified += 1;
-                }
-                "PURITY_TRAP_OK" => {
-                    saw_purity_trap = true;
-                    traps_verified += 1;
-                }
-                "TRAP_FAIL"
-                | "TRAP_MISSING"
-                | "TRIVIAL_TRAP_FAIL"
-                | "TRIVIAL_TRAP_MISSING"
-                | "OPAQUE_TRAP_FAIL"
-                | "OPAQUE_TRAP_MISSING"
-                | "AXIOM_TRAP_FAIL"
-                | "AXIOM_TRAP_MISSING"
-                | "PURITY_TRAP_FAIL" => {
-                    errors.push(format!("{}: live MetaM trap failed ({})", rel, line));
-                }
-                "UNUSED_PROP" if parts.len() >= 3 => {
-                    errors.push(format!(
-                        "{}: unused Prop hypothesis in {}: {}",
-                        rel, parts[1], parts[2]
-                    ));
-                }
-                "TRIVIAL_TRUE" if parts.len() >= 2 => {
-                    errors.push(format!("{}: trivial True theorem {}", rel, parts[1]));
-                }
-                "MISSING" if parts.len() >= 2 => {
-                    errors.push(format!("{}: missing theorem in Solution.olean: {}", rel, parts[1]));
-                }
-                "FORBIDDEN_DEP" if parts.len() >= 2 => {
-                    errors.push(format!("{}: forbidden transitive dependency `{}`", rel, parts[1]));
-                }
-                "UNSAFE_CONST" if parts.len() >= 2 => {
-                    errors.push(format!("{}: unsafe transitive constant `{}`", rel, parts[1]));
-                }
-                "CUSTOM_AXIOM" if parts.len() >= 2 => {
-                    errors.push(format!(
-                        "{}: non-whitelisted custom axiom `{}` in transitive cone",
-                        rel, parts[1]
-                    ));
-                }
-                "MISSING_ANCHOR" if parts.len() >= 2 => {
-                    errors.push(format!(
-                        "{}: missing required kernel-type Mathlib anchor `{}`",
-                        rel, parts[1]
-                    ));
-                }
-                "PURITY_SUMMARY" if parts.len() == 3 => {
-                    saw_purity_summary = true;
-                    let cone_n: usize = parts[1].parse().unwrap_or(0);
-                    let impure_n: usize = parts[2].parse().unwrap_or(1);
-                    if cone_n == 0 || impure_n != 0 {
-                        errors.push(format!(
-                            "{}: transitive purity cone failed (visited={}, impure={})",
-                            rel, cone_n, impure_n
+            let tag = parts.first().copied().unwrap_or("");
+            if expected_ok_tags.contains(&tag) {
+                seen_ok_tags.insert(tag.to_string());
+                loc_traps += 1;
+            } else if tag.ends_with("_FAIL") || tag.ends_with("_MISSING") {
+                local_errs.push(format!("{}: live MetaM trap failed ({})", rel, line));
+            } else {
+                match tag {
+                    "UNUSED_PROP" if parts.len() >= 3 => {
+                        local_errs.push(format!(
+                            "{}: unused Prop hypothesis in {}: {}",
+                            rel, parts[1], parts[2]
                         ));
                     }
-                    total_cone_consts += cone_n;
-                }
-                "META_SUMMARY" if parts.len() == 5 => {
-                    saw_summary = true;
-                    let c_n: usize = parts[1].parse().unwrap_or(0);
-                    let c_tot: usize = parts[2].parse().unwrap_or(0);
-                    let a_n: usize = parts[3].parse().unwrap_or(0);
-                    let a_tot: usize = parts[4].parse().unwrap_or(0);
-                    if c_n != c_tot {
-                        errors.push(format!("{}: checked {}/{} theorems", rel, c_n, c_tot));
+                    "TRIVIAL_TRUE" if parts.len() >= 2 => {
+                        local_errs.push(format!("{}: trivial True theorem {}", rel, parts[1]));
                     }
-                    if a_n != a_tot {
-                        errors.push(format!("{}: verified {}/{} kernel-type anchors", rel, a_n, a_tot));
+                    "TYPE_ESCAPE" if parts.len() >= 3 => {
+                        local_errs.push(format!(
+                            "{}: theorem type escape in {}: {}",
+                            rel, parts[1], parts[2]
+                        ));
                     }
-                    total_checked += c_n;
-                    total_anchors += a_n;
+                    "MISSING" if parts.len() >= 2 => {
+                        local_errs.push(format!(
+                            "{}: missing theorem in Solution.olean: {}",
+                            rel, parts[1]
+                        ));
+                    }
+                    "FORBIDDEN_DEP" if parts.len() >= 2 => {
+                        local_errs.push(format!(
+                            "{}: forbidden transitive dependency `{}`",
+                            rel, parts[1]
+                        ));
+                    }
+                    "UNSAFE_CONST" if parts.len() >= 2 => {
+                        local_errs.push(format!(
+                            "{}: unsafe transitive constant `{}`",
+                            rel, parts[1]
+                        ));
+                    }
+                    "CUSTOM_AXIOM" if parts.len() >= 2 => {
+                        local_errs.push(format!(
+                            "{}: non-whitelisted custom axiom `{}` in transitive cone",
+                            rel, parts[1]
+                        ));
+                    }
+                    "MISSING_ANCHOR" if parts.len() >= 2 => {
+                        local_errs.push(format!(
+                            "{}: missing required kernel-type Mathlib anchor `{}`",
+                            rel, parts[1]
+                        ));
+                    }
+                    "PURITY_SUMMARY" if parts.len() == 3 => {
+                        saw_purity_summary = true;
+                        let cone_n: usize = parts[1].parse().unwrap_or(0);
+                        let impure_n: usize = parts[2].parse().unwrap_or(1);
+                        if cone_n == 0 || impure_n != 0 {
+                            local_errs.push(format!(
+                                "{}: transitive purity cone failed (visited={}, impure={})",
+                                rel, cone_n, impure_n
+                            ));
+                        }
+                        loc_cone += cone_n;
+                    }
+                    "META_SUMMARY" if parts.len() == 5 => {
+                        saw_summary = true;
+                        let c_n: usize = parts[1].parse().unwrap_or(0);
+                        let c_tot: usize = parts[2].parse().unwrap_or(0);
+                        let a_n: usize = parts[3].parse().unwrap_or(0);
+                        let a_tot: usize = parts[4].parse().unwrap_or(0);
+                        if c_n != c_tot {
+                            local_errs.push(format!("{}: checked {}/{} theorems", rel, c_n, c_tot));
+                        }
+                        if a_n != a_tot {
+                            local_errs.push(format!(
+                                "{}: verified {}/{} kernel-type anchors",
+                                rel, a_n, a_tot
+                            ));
+                        }
+                        loc_checked += c_n;
+                        loc_anchors += a_n;
+                    }
+                    _ => {}
                 }
-                _ => {}
             }
         }
-        if !saw_trap {
-            errors.push(format!("{}: live MetaM adversarial trap did not emit TRAP_OK", rel));
-        }
-        if !saw_trivial_trap {
-            errors.push(format!("{}: live MetaM quantified-True trap did not emit TRIVIAL_TRAP_OK", rel));
-        }
-        if !saw_opaque_trap {
-            errors.push(format!("{}: live MetaM opaque trap did not emit OPAQUE_TRAP_OK", rel));
-        }
-        if !saw_axiom_trap {
-            errors.push(format!("{}: live MetaM custom-axiom trap did not emit AXIOM_TRAP_OK", rel));
-        }
-        if !saw_purity_trap {
-            errors.push(format!("{}: live MetaM purity trap did not emit PURITY_TRAP_OK", rel));
+        for req_tag in expected_ok_tags {
+            if !seen_ok_tags.contains(req_tag) {
+                local_errs.push(format!(
+                    "{}: live MetaM adversarial trap did not emit {}",
+                    rel, req_tag
+                ));
+            }
         }
         if !saw_purity_summary {
-            errors.push(format!("{}: live MetaM purity scan did not emit PURITY_SUMMARY", rel));
+            local_errs.push(format!(
+                "{}: live MetaM purity scan did not emit PURITY_SUMMARY",
+                rel
+            ));
         }
         if !saw_summary {
-            errors.push(format!("{}: live MetaM auditor did not emit META_SUMMARY", rel));
+            local_errs.push(format!(
+                "{}: live MetaM auditor did not emit META_SUMMARY",
+                rel
+            ));
+        }
+        (local_errs, loc_checked, loc_anchors, loc_cone, loc_traps)
+    };
+
+    let mut errors: Vec<String> = Vec::new();
+    let mut total_checked: usize = 0;
+    let mut total_anchors: usize = 0;
+    let mut total_cone_consts: usize = 0;
+    let mut traps_verified: usize = 0;
+
+    for chunk in packages.chunks(4) {
+        let chunk_res: Vec<(Vec<String>, usize, usize, usize, usize)> = std::thread::scope(|s| {
+            let handles: Vec<_> = chunk
+                .iter()
+                .map(|&(rel, anchors)| s.spawn(move || inspect_one(rel, anchors)))
+                .collect();
+            handles
+                .into_iter()
+                .map(|h| {
+                    h.join().unwrap_or_else(|_| {
+                        (vec!["worker thread panicked".to_string()], 0, 0, 0, 0)
+                    })
+                })
+                .collect()
+        });
+        for (loc_errs, c_n, a_n, cone_n, t_n) in chunk_res {
+            errors.extend(loc_errs);
+            total_checked += c_n;
+            total_anchors += a_n;
+            total_cone_consts += cone_n;
+            traps_verified += t_n;
         }
     }
 
@@ -2127,14 +2293,14 @@ axiom morpheusMetaTrapCustomAxiom : Nat
     (
         true,
         format!(
-            "{}/{} Palomar theorems MetaM-audited (0 unused Prop hyps, 0 trivial True, {} transitive cone constants 0 unsafe/custom-axiom/IO/Elab, {}/{} kernel-type anchors, {}/{} live MetaM traps PASS)",
+            "{}/{} Palomar theorems MetaM-audited (0 unused Prop/data binders, 0 False hyps, 0 trivial True/refl, {} transitive cone constants 0 unsafe/custom-axiom/csimp/IO/Elab, {}/{} kernel-type anchors, {}/{} live MetaM traps PASS)",
             total_checked,
             total_checked,
             total_cone_consts,
             total_anchors,
             total_anchors,
             traps_verified,
-            5 * packages.len()
+            8 * packages.len()
         ),
     )
 }

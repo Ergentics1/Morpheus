@@ -1,5 +1,6 @@
 /-
 Copyright (c) 2026 Ergentics LLC. All rights reserved.
+Author: Ashton Wilson (Ergentics, LLC)
 Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 SPDX-License-Identifier: Apache-2.0
 -/
@@ -28,4 +29,4 @@ import HorizonMetaAnalysis
 #print axioms HorizonMetaAnalysis.stratified_anova_heterogeneity_and_between_bounds
 
 public def main : IO Unit :=
-  IO.println "[PASS] HorizonMetaAnalysis Pure Lean 4.36.0: 12/12 choice-free closed-form theorems verified (0 Classical.choice, 0 sorryAx, 0 ofReduceBool)"
+  IO.println "[PASS] HorizonMetaAnalysis Pure Lean 4.36.0: 19/19 choice-free closed-form theorems verified (0 Classical.choice, 0 sorryAx, 0 ofReduceBool)"

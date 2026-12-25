@@ -1,4 +1,9 @@
-//! Pure-Rust Palomar Registry static verifier, 6/6 adversarial trap suite (`P1`–`P6`),
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
+
+//! Pure-Rust Palomar Registry static verifier, adversarial trap suite,
 //! and live sandboxed `bwrap` 3-kernel / 6-kernel `lake comparator` runner.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -266,6 +271,16 @@ pub fn check_challenge_text(
             ));
         }
     }
+    for line in code.lines() {
+        let tr = line.trim();
+        if tr.starts_with("import all ")
+            || tr.starts_with("public import all ")
+            || tr.starts_with("meta import ")
+            || tr.starts_with("public meta import ")
+        {
+            errors.push(format!("{}: forbidden module import escape `{}`", label, tr));
+        }
+    }
     for tok in find_forbidden_tokens(
         &code,
         &[
@@ -273,12 +288,27 @@ pub fn check_challenge_text(
             "native_decide",
             "unsafe",
             "axiom",
+            "partial",
+            "extern",
             "implemented_by",
+            "csimp",
             "skipKernelTC",
+            "byAsSorry",
             "sorryAx",
+            "ofReduceBool",
+            "ofReduceNat",
             "trustCompiler",
             "lcProof",
+            "lcErased",
+            "lcUnreachable",
+            "lcAny",
             "unsafeCast",
+            "unsafeIO",
+            "unsafeBaseIO",
+            "unsafeEIO",
+            "reallyUnsafePtrEq",
+            "loadDynlib",
+            "importModules",
         ],
         false,
     ) {
@@ -309,6 +339,16 @@ pub fn check_solution_text(
         errors.push(format!("{}: missing Lean 4 `module` header", label));
     }
     let code = strip_lean_comments_preserve_newlines(text);
+    for line in code.lines() {
+        let tr = line.trim();
+        if tr.starts_with("import all ")
+            || tr.starts_with("public import all ")
+            || tr.starts_with("meta import ")
+            || tr.starts_with("public meta import ")
+        {
+            errors.push(format!("{}: forbidden module import escape `{}`", label, tr));
+        }
+    }
     for tok in find_forbidden_tokens(
         &code,
         &[
@@ -318,11 +358,26 @@ pub fn check_solution_text(
             "native_decide",
             "unsafe",
             "axiom",
+            "partial",
+            "extern",
             "implemented_by",
+            "csimp",
             "skipKernelTC",
+            "byAsSorry",
+            "ofReduceBool",
+            "ofReduceNat",
             "trustCompiler",
             "lcProof",
+            "lcErased",
+            "lcUnreachable",
+            "lcAny",
             "unsafeCast",
+            "unsafeIO",
+            "unsafeBaseIO",
+            "unsafeEIO",
+            "reallyUnsafePtrEq",
+            "loadDynlib",
+            "importModules",
         ],
         false,
     ) {
@@ -1589,9 +1644,58 @@ pub fn run_palomar_self_test(root: &Path) -> (bool, String) {
     }
     traps += 1;
 
+    // P12: Lean 4.36.0 escape hatches (raw-string r#"\"# desync, "/-" string comment desync, byAsSorry/csimp/ofReduceBool, guillemet «axiom», and `import all` module escape)
+    let bad_raw_desync = concat!(
+        "module\n",
+        "def s1 := r#\"\\\"#\n",
+        "ax", "iom hidden : False\n",
+        "def s2 := r#\"x\"y\"#\n",
+        "theorem Foo.bar : True := trivial\n",
+    );
+    let errs_p12_raw = check_solution_text(bad_raw_desync, &["Foo.bar".into()], "trap_p12_raw.lean");
+    if !errs_p12_raw.iter().any(|e| e.contains("axiom")) {
+        return (false, format!("Palomar trap P12 missed raw-string escape desync: {:?}", errs_p12_raw));
+    }
+    let bad_str_cmt = concat!(
+        "module\n",
+        "def openFake := \"/-\"\n",
+        "theorem Foo.bar : True := sor", "ryAx True false\n",
+        "def closeFake := \"-/\"\n",
+    );
+    let errs_p12_cmt = check_solution_text(bad_str_cmt, &["Foo.bar".into()], "trap_p12_cmt.lean");
+    if !errs_p12_cmt.iter().any(|e| e.contains("sorryAx")) {
+        return (false, format!("Palomar trap P12 missed string block-comment desync: {:?}", errs_p12_cmt));
+    }
+    let bad_bypasses = concat!(
+        "module\n",
+        "import all Mathlib.Data.Nat.Basic\n",
+        "set_option debug.byAs", "Sorry true\n",
+        "@[csi", "mp] theorem swap : id = (id : Nat -> Nat) := rfl\n",
+        "«ax", "iom» sneak : False\n",
+        "theorem Foo.bar : True := ofReduce", "Bool true true rfl\n",
+    );
+    let errs_p12_byp = check_solution_text(bad_bypasses, &["Foo.bar".into()], "trap_p12_byp.lean");
+    if !(errs_p12_byp.iter().any(|e| e.contains("import all"))
+        && errs_p12_byp.iter().any(|e| e.contains("byAsSorry"))
+        && errs_p12_byp.iter().any(|e| e.contains("csimp"))
+        && errs_p12_byp.iter().any(|e| e.contains("ofReduceBool"))
+        && errs_p12_byp.iter().any(|e| e.contains("axiom")))
+    {
+        return (false, format!("Palomar trap P12 missed bypass/import-all tokens: {:?}", errs_p12_byp));
+    }
+    let good_raw_ctrl = concat!(
+        "module\n",
+        "def msg := r#\"benign raw string with \\ and /- and sorry text inside\"#\n",
+        "theorem Foo.bar : True := trivial\n",
+    );
+    if !check_solution_text(good_raw_ctrl, &["Foo.bar".into()], "trap_p12_ok.lean").is_empty() {
+        return (false, "Palomar trap P12 false positive on benign raw string".into());
+    }
+    traps += 1;
+
     (
         true,
-        format!("{}; {}; {}/11 adversarial Palomar/TauCeti traps PASS", msg_pkg, msg_tau, traps),
+        format!("{}; {}; {}/12 adversarial Palomar/TauCeti traps PASS", msg_pkg, msg_tau, traps),
     )
 }
 

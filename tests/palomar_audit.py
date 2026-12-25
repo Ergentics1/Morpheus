@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Author: Ashton Wilson (Ergentics, LLC)
+# Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+# SPDX-License-Identifier: Apache-2.0
 """
 Morpheus Palomar Registry & Multi-Kernel Comparator Verifier (`tests/palomar_audit.py`)
 
@@ -9,7 +13,7 @@ through Lean 4.36.0's kernel and the toolchain-bundled independent kernels
 (`nanoda_bin` and `con-ron`, or all 5 external kernels with `--paranoid`).
 
 Zero third-party Python dependencies (pure Python 3.12 stdlib).
-License: MIT.
+License: Apache-2.0.
 """
 
 from __future__ import annotations
@@ -64,11 +68,18 @@ ALLOWED_AXIOMS = {"propext", "Quot.sound", "Classical.choice"}
 ALLOWED_CHALLENGE_IMPORT_PREFIXES = ("Mathlib", "Std", "Lean", "Init", "Batteries", "Aesop", "Qq")
 ALLOWED_SOURCE_RELATIONSHIPS = {"formalizes", "adapts", "independently-proves", "background", "other"}
 ALLOWED_AUTOMATION_METHODS = {"manual", "copilot", "agent", "autonomous", "other"}
-FORBIDDEN_SOLUTION_TOKENS = re.compile(
-    r"\b(sorry|sorryAx|admit|native_decide|unsafe|axiom|implemented_by|skipKernelTC|trustCompiler|lcProof|unsafeCast)\b"
+_BYPASS_COMMON_ALTS = (
+    "sorryAx|byAsSorry|admit|native_decide|unsafe|partial|extern|csimp|axiom|"
+    "implemented_by|skipKernelTC|trustCompiler|ofReduceBool|ofReduceNat|"
+    "lcProof|lcErased|lcUnreachable|lcAny|unsafeCast|unsafeIO|unsafeBaseIO|"
+    "unsafeEIO|reallyUnsafePtrEq|loadDynlib|importModules"
 )
-FORBIDDEN_CHALLENGE_TOKENS = re.compile(
-    r"\b(sorryAx|admit|native_decide|unsafe|axiom|implemented_by|skipKernelTC|trustCompiler|lcProof|unsafeCast)\b"
+FORBIDDEN_SOLUTION_TOKENS = re.compile(rf"\b(sorry|{_BYPASS_COMMON_ALTS})\b")
+FORBIDDEN_CHALLENGE_TOKENS = re.compile(rf"\b({_BYPASS_COMMON_ALTS})\b")
+GUILLEMET_IDENT_RX = re.compile(r"«([^»\n]+)»")
+MODULE_IMPORT_ESCAPE_RX = re.compile(
+    r"^\s*(?:public\s+)?(?:meta\s+import\b|(?:meta\s+)?import\s+all\b)",
+    flags=re.M,
 )
 TEMPLATE_SENTINEL = re.compile(r"^TEMPLATE(?::|$)")
 MSC2020_RX = re.compile(r"^[0-9]{2}[A-Z][0-9]{2}$")
@@ -119,12 +130,30 @@ def has_module_header(text: str) -> bool:
     return False
 
 
+def _match_raw_string_open(text: str, start: int) -> Optional[Tuple[int, int]]:
+    n = len(text)
+    if start + 2 >= n or text[start] != "r" or text[start + 1] != "#":
+        return None
+    if start > 0 and (text[start - 1].isalnum() or text[start - 1] in "_'"):
+        return None
+    j = start + 1
+    hashes = 0
+    while j < n and text[j] == "#":
+        hashes += 1
+        j += 1
+    if j < n and text[j] == '"':
+        return hashes, j + 1
+    return None
+
+
 def strip_lean_comments(text: str) -> str:
-    """Strip `--` line comments and nested `/- ... -/` block comments while preserving newlines."""
+    """Strip `--` line comments, nested `/- ... -/` block comments, and `"..."` / `r#+"..."#+` string contents while preserving newlines."""
     out: List[str] = []
     i = 0
     n = len(text)
     depth = 0
+    in_str = False
+    raw_hashes: Optional[int] = None
     while i < n:
         if depth > 0:
             if text.startswith("/-", i):
@@ -133,6 +162,38 @@ def strip_lean_comments(text: str) -> str:
             elif text.startswith("-/", i):
                 depth -= 1
                 i += 2
+                if depth == 0:
+                    out.append(" ")
+            else:
+                if text[i] == "\n":
+                    out.append("\n")
+                i += 1
+        elif in_str:
+            if text[i] == "\\" and i + 1 < n:
+                if text[i + 1] == "\n":
+                    out.append("\n")
+                i += 2
+            elif text[i] == '"':
+                in_str = False
+                out.append(" ")
+                i += 1
+            else:
+                if text[i] == "\n":
+                    out.append("\n")
+                i += 1
+        elif raw_hashes is not None:
+            if text[i] == '"':
+                k = i + 1
+                matched = 0
+                while matched < raw_hashes and k < n and text[k] == "#":
+                    matched += 1
+                    k += 1
+                if matched == raw_hashes:
+                    raw_hashes = None
+                    out.append(" ")
+                    i = k
+                else:
+                    i += 1
             else:
                 if text[i] == "\n":
                     out.append("\n")
@@ -148,8 +209,15 @@ def strip_lean_comments(text: str) -> str:
                 out.append("\n")
                 i = end + 1
             else:
-                out.append(text[i])
-                i += 1
+                raw_open = _match_raw_string_open(text, i)
+                if raw_open is not None:
+                    raw_hashes, i = raw_open
+                elif text[i] == '"':
+                    in_str = True
+                    i += 1
+                else:
+                    out.append(text[i])
+                    i += 1
     return "".join(out)
 
 
@@ -269,6 +337,20 @@ def check_comparator_config_obj(cfg: Any, label: str = "comparator.json") -> Lis
     return errors
 
 
+def _scan_bypass_and_module_escapes(code: str, token_rx: re.Pattern[str], label: str) -> List[str]:
+    errors: List[str] = []
+    for m in token_rx.finditer(code):
+        errors.append(f"{label}: forbidden token `{m.group(1)}`")
+    for gm in GUILLEMET_IDENT_RX.finditer(code):
+        inner = gm.group(1)
+        hit = token_rx.search(inner)
+        if hit is not None:
+            errors.append(f"{label}: guillemet-escaped forbidden token `«{inner}»` (`{hit.group(1)}`)")
+    for mm in MODULE_IMPORT_ESCAPE_RX.finditer(code):
+        errors.append(f"{label}: module-encapsulation escape `{mm.group(0).strip()}` forbidden")
+    return errors
+
+
 def check_challenge_text(text: str, raw_bytes_len: int, expected_theorems: Sequence[str], label: str = "Challenge.lean") -> List[str]:
     """Validate Challenge.lean size, module header, Mathlib-only imports, and theorem surface."""
     errors: List[str] = []
@@ -280,15 +362,14 @@ def check_challenge_text(text: str, raw_bytes_len: int, expected_theorems: Seque
     if raw_bytes_len > MAX_CHALLENGE_BYTES:
         errors.append(f"{label}: {raw_bytes_len} bytes exceeds Palomar {MAX_CHALLENGE_BYTES}-byte challenge limit")
     code = strip_lean_comments(text)
-    imports = re.findall(r"^\s*(?:public\s+|meta\s+)?import\s+([A-Za-z0-9_.]+)", code, flags=re.M)
+    imports = re.findall(r"^\s*(?:public\s+|meta\s+)?import\s+(?:all\s+)?([A-Za-z0-9_.]+)", code, flags=re.M)
     if not imports:
         errors.append(f"{label}: no imports found")
     for imp in imports:
         top = imp.split(".", 1)[0]
         if top not in ALLOWED_CHALLENGE_IMPORT_PREFIXES:
             errors.append(f"{label}: non-Mathlib/core import `{imp}` forbidden in Challenge surface")
-    for m in FORBIDDEN_CHALLENGE_TOKENS.finditer(code):
-        errors.append(f"{label}: forbidden token `{m.group(1)}`")
+    errors.extend(_scan_bypass_and_module_escapes(code, FORBIDDEN_CHALLENGE_TOKENS, label))
     decls = extract_lean_declarations(text)
     missing = [t for t in expected_theorems if t not in decls]
     if missing:
@@ -302,8 +383,7 @@ def check_solution_text(text: str, expected_theorems: Sequence[str], label: str 
     if not has_module_header(text):
         errors.append(f"{label}: missing Lean 4 `module` header")
     code = strip_lean_comments(text)
-    for m in FORBIDDEN_SOLUTION_TOKENS.finditer(code):
-        errors.append(f"{label}: forbidden token `{m.group(1)}`")
+    errors.extend(_scan_bypass_and_module_escapes(code, FORBIDDEN_SOLUTION_TOKENS, label))
     decls = extract_lean_declarations(text)
     missing = [t for t in expected_theorems if t not in decls]
     if missing:
@@ -1354,12 +1434,44 @@ def run_self_test() -> Tuple[bool, str]:
     )
     traps_passed += 1
 
-    return True, f"{msg_pkg}; {msg_tau}; {traps_passed}/11 adversarial Palomar/TauCeti traps PASS"
+    # Trap P12: Lean 4.36.0 escape hatches (raw-string r#"\"# desync, "/-" string comment desync, byAsSorry/csimp/ofReduceBool/guillemet «axiom», and `import all` module escape)
+    bad_raw_desync = (
+        'module\ndef s1 := r#"\\"#\n'
+        + "ax" + "iom hidden : False\n"
+        + 'def s2 := r#"x"y"#\ntheorem Foo.bar : True := trivial\n'
+    )
+    errs_p12_raw = check_solution_text(bad_raw_desync, ["Foo.bar"], "trap_p12_raw.lean")
+    assert any("axiom" in e for e in errs_p12_raw), f"P12 missed raw-string escape desync: {errs_p12_raw}"
+    bad_str_cmt = (
+        'module\ndef openFake := "/-"\n'
+        + "theorem Foo.bar : True := sor" + "ryAx True false\n"
+        + 'def closeFake := "-/"\n'
+    )
+    errs_p12_cmt = check_solution_text(bad_str_cmt, ["Foo.bar"], "trap_p12_cmt.lean")
+    assert any("sorryAx" in e for e in errs_p12_cmt), f"P12 missed string block-comment desync: {errs_p12_cmt}"
+    bad_bypasses = (
+        "module\nimport all Mathlib.Data.Nat.Basic\n"
+        + "set_option debug.byAs" + "Sorry true\n"
+        + "@[csi" + "mp] theorem swap : id = (id : Nat -> Nat) := rfl\n"
+        + "«ax" + "iom» sneak : False\n"
+        + "theorem Foo.bar : True := ofReduce" + "Bool true true rfl\n"
+    )
+    errs_p12_byp = check_solution_text(bad_bypasses, ["Foo.bar"], "trap_p12_byp.lean")
+    for req_tok in ("import all", "byAsSorry", "csimp", "ofReduceBool", "axiom"):
+        assert any(req_tok in e for e in errs_p12_byp), f"P12 missed `{req_tok}`: {errs_p12_byp}"
+    good_raw_ctrl = (
+        'module\ndef msg := r#"benign raw string with \\ and /- and sorry text inside"#\n'
+        "theorem Foo.bar : True := trivial\n"
+    )
+    assert not check_solution_text(good_raw_ctrl, ["Foo.bar"], "trap_p12_ok.lean"), "P12 false positive on benign raw string"
+    traps_passed += 1
+
+    return True, f"{msg_pkg}; {msg_tau}; {traps_passed}/12 adversarial Palomar/TauCeti traps PASS"
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Morpheus Palomar Registry & TauCeti Platform Integrity Auditor")
-    parser.add_argument("--self-test", action="store_true", help="Run static Palomar + TauCeti checks & 11 adversarial negative controls")
+    parser.add_argument("--self-test", action="store_true", help="Run static Palomar + TauCeti checks & 12 adversarial negative controls")
     parser.add_argument("--compare-platforms", action="store_true", help="Print side-by-side Palomar Registry vs. TauCeti platform integrity comparison")
     parser.add_argument("--run-comparator", action="store_true", help="Run live sandboxed lake comparator (Lean + nanoda_bin + con-ron) on all Palomar packages")
     parser.add_argument("--package", default=None, help="Optional repo-relative Palomar package path to restrict --run-comparator")

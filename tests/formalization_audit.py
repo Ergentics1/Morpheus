@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Ergentics LLC. All rights reserved.
 # Author: Ashton Wilson (Ergentics, LLC)
-# SPDX-License-Identifier: MIT OR Apache-2.0
-"""Morpheus End-to-End Formalization Auditor & Ledger Emitter (MIT License).
+# Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+# SPDX-License-Identifier: Apache-2.0
+"""Morpheus End-to-End Formalization Auditor & Ledger Emitter.
 
 Zero external dependencies (Python 3.12+ standard library only). Enforces an
 end-to-end machine-verified bridge between canonical AMS LaTeX statements,
@@ -20,8 +21,9 @@ Gates (F1-F7):
 
 Optional Live Kernel Mode (--live-lean):
   Invokes `lake env lean --stdin` against compiled `.olean` environments and uses
-  Lean's own `Lean.collectAxioms` meta-API to verify every mapped declaration's
-  actual kernel existence and exact axiom footprint (0 sorryAx, 0 Lean.ofReduceBool).
+  Lean's own `Lean.collectAxioms` + `Lean.Meta` APIs to verify every mapped declaration's
+  actual kernel existence, exact axiom footprint (0 sorryAx, 0 Lean.ofReduceBool,
+  0 Lean.ofReduceNat), and 8/8 anti-vacuity & purity checks per Palomar package.
 
 Usage:
     python3 tests/formalization_audit.py --self-test
@@ -32,9 +34,11 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import copy
 import hashlib
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -49,7 +53,13 @@ MD_PATH = ROOT / "FORMALIZATION_LEDGER.md"
 
 SEED_FORMAL = 0x4D4F525048464F52  # "MORPHFOR"
 STANDARD_AXIOMS: Set[str] = {"propext", "Classical.choice", "Quot.sound"}
-FORBIDDEN_AXIOMS: Set[str] = {"sorryAx", "Lean.ofReduceBool", "Lean.trustCompiler"}
+CHOICE_FREE_AXIOMS: Set[str] = {"propext", "Quot.sound"}
+FORBIDDEN_AXIOMS: Set[str] = {"sorryAx", "Lean.ofReduceBool", "Lean.ofReduceNat", "Lean.trustCompiler"}
+PURE_LEAN_CHOICE_FREE_SUITES: Tuple[Tuple[str, str], ...] = (
+    ("papers/horizon_synthesis/piece2_smallbody_crtbp/lean", "HS2SmallBodyCRTBP"),
+    ("papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/lean", "HS3NullConeHagedorn"),
+    ("papers/horizon_dynamics_meta_analysis/lean", "HorizonMetaAnalysis"),
+)
 
 UPSTREAM_TEX_MAP: Dict[str, str] = {
     "Paper#01": "paper/prime-cadences.tex",
@@ -72,25 +82,94 @@ ENV_RX = re.compile(
 )
 
 
+def _lake_bin() -> str:
+    cand = pathlib.Path.home() / ".elan" / "bin" / "lake"
+    return str(cand) if cand.is_file() else "lake"
+
+
 def strip_lean_comments(src: str) -> str:
+    """Strip `--` line comments, nested `/- ... -/` block comments, and `"..."` / `r#+"..."#+` string contents while preserving newlines."""
     out: List[str] = []
     i, n, depth = 0, len(src), 0
+    in_str = False
+    raw_hashes: Optional[int] = None
     while i < n:
-        if depth == 0 and src[i : i + 2] == "--":
-            j = src.find("\n", i)
-            i = n if j == -1 else j
-            continue
-        if src[i : i + 2] == "/-":
-            depth += 1
-            i += 2
-            continue
-        if depth > 0 and src[i : i + 2] == "-/":
-            depth -= 1
-            i += 2
-            continue
-        if depth == 0:
-            out.append(src[i])
-        i += 1
+        if depth > 0:
+            if src[i : i + 2] == "/-":
+                depth += 1
+                i += 2
+            elif src[i : i + 2] == "-/":
+                depth -= 1
+                i += 2
+                if depth == 0:
+                    out.append(" ")
+            else:
+                if src[i] == "\n":
+                    out.append("\n")
+                i += 1
+        elif in_str:
+            if src[i] == "\\" and i + 1 < n:
+                if src[i + 1] == "\n":
+                    out.append("\n")
+                i += 2
+            elif src[i] == '"':
+                in_str = False
+                out.append(" ")
+                i += 1
+            else:
+                if src[i] == "\n":
+                    out.append("\n")
+                i += 1
+        elif raw_hashes is not None:
+            if src[i] == '"':
+                k = i + 1
+                matched = 0
+                while matched < raw_hashes and k < n and src[k] == "#":
+                    matched += 1
+                    k += 1
+                if matched == raw_hashes:
+                    raw_hashes = None
+                    out.append(" ")
+                    i = k
+                else:
+                    i += 1
+            else:
+                if src[i] == "\n":
+                    out.append("\n")
+                i += 1
+        else:
+            if src[i : i + 2] == "--":
+                j = src.find("\n", i + 2)
+                if j == -1:
+                    break
+                out.append("\n")
+                i = j + 1
+            elif src[i : i + 2] == "/-":
+                depth = 1
+                i += 2
+            elif (
+                i + 2 < n
+                and src[i] == "r"
+                and src[i + 1] == "#"
+                and (i == 0 or not (src[i - 1].isalnum() or src[i - 1] in "_'"))
+            ):
+                j = i + 1
+                hashes = 0
+                while j < n and src[j] == "#":
+                    hashes += 1
+                    j += 1
+                if j < n and src[j] == '"':
+                    raw_hashes = hashes
+                    i = j + 1
+                else:
+                    out.append(src[i])
+                    i += 1
+            elif src[i] == '"':
+                in_str = True
+                i += 1
+            else:
+                out.append(src[i])
+                i += 1
     return "".join(out)
 
 
@@ -136,7 +215,6 @@ def resolve_dotted_key(obj: Any, dotted: str) -> bool:
 
 
 def _iter_lean_files(proj_dir: pathlib.Path) -> List[pathlib.Path]:
-    import os
     out: List[pathlib.Path] = []
     for dirpath, dirnames, filenames in os.walk(proj_dir):
         dirnames[:] = sorted(d for d in dirnames if d != ".lake")
@@ -151,8 +229,16 @@ def parse_lean_project(proj_dir: pathlib.Path) -> Tuple[Dict[str, Dict[str, Any]
     decls: Dict[str, Dict[str, Any]] = {}
     printed: Set[str] = set()
     forbidden_hits: List[str] = []
-    forbidden_all = re.compile(r"\b(sorry|admit|native_decide|unsafe|axiom)\b")
-    forbidden_challenge = re.compile(r"\b(admit|native_decide|unsafe|axiom)\b")
+    bypass_common = (
+        "sorryAx|byAsSorry|admit|native_decide|unsafe|partial|extern|csimp|axiom|"
+        "implemented_by|skipKernelTC|trustCompiler|ofReduceBool|ofReduceNat|"
+        "lcProof|lcErased|lcUnreachable|lcAny|unsafeCast|unsafeIO|unsafeBaseIO|"
+        "unsafeEIO|reallyUnsafePtrEq|loadDynlib|importModules"
+    )
+    forbidden_all = re.compile(rf"\b(sorry|{bypass_common})\b")
+    forbidden_challenge = re.compile(rf"\b({bypass_common})\b")
+    guillemet_rx = re.compile(r"«([^»\n]+)»")
+    module_escape_rx = re.compile(r"^\s*(?:public\s+)?(?:meta\s+import\b|(?:meta\s+)?import\s+all\b)", flags=re.M)
     challenge_paths: Set[pathlib.Path] = set()
     cmp_cfg_path = proj_dir / "comparator.json"
     if cmp_cfg_path.is_file():
@@ -171,14 +257,12 @@ def parse_lean_project(proj_dir: pathlib.Path) -> Tuple[Dict[str, Dict[str, Any]
         token_rx = forbidden_challenge if is_challenge else forbidden_all
 
         for m in token_rx.finditer(code):
-            ls = code.rfind("\n", 0, m.start()) + 1
-            le = code.find("\n", m.end())
-            line = code[ls : (len(code) if le == -1 else le)]
-            if '"' in line and line.count('"') >= 2:
-                stripped = re.sub(r'"[^"]*"', "", line)
-                if not token_rx.search(stripped):
-                    continue
             forbidden_hits.append(f"{rel}: forbidden token '{m.group(1)}'")
+        for gm in guillemet_rx.finditer(code):
+            if token_rx.search(gm.group(1)):
+                forbidden_hits.append(f"{rel}: guillemet-escaped forbidden token '«{gm.group(1)}»'")
+        for mm in module_escape_rx.finditer(code):
+            forbidden_hits.append(f"{rel}: module-encapsulation escape '{mm.group(0).strip()}'")
 
         if is_challenge:
             continue
@@ -437,7 +521,7 @@ open Lean in
       IO.println s!"OK\\t{{d}}\\t{{s}}"
 """
         proc = subprocess.run(
-            ["lake", "-d", str(proj_dir), "env", "lean", "--stdin"],
+            [_lake_bin(), "-d", str(proj_dir), "env", "lean", "--stdin"],
             input=script,
             text=True,
             capture_output=True,
@@ -489,9 +573,40 @@ open Lean in
         if math_targets:
             inspect_project(ROOT / paper["mathlib_lean_project"], sorted(math_mods), math_targets)
 
+    for proj_rel, root_mod in PURE_LEAN_CHOICE_FREE_SUITES:
+        pdir = ROOT / proj_rel
+        if not pdir.is_dir():
+            errors.append(f"Missing choice-free Pure Lean project: {proj_rel}")
+            continue
+        _, printed, fhits = parse_lean_project(pdir)
+        if fhits:
+            errors.extend(fhits[:5])
+            continue
+        if not printed:
+            errors.append(f"{proj_rel}: zero `#print axioms` targets discovered for choice-free live audit")
+            continue
+        if not (pdir / ".lake" / "build" / "lib").is_dir():
+            bproc = subprocess.run(
+                [lake_exe, "-d", str(pdir), "build"],
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            if bproc.returncode != 0:
+                errors.append(f"lake build failed for {proj_rel}: {(bproc.stderr or bproc.stdout).strip()[:240]}")
+                continue
+        cf_targets = [(decl, set(CHOICE_FREE_AXIOMS)) for decl in sorted(printed)]
+        inspect_project(pdir, [root_mod], cf_targets)
+
     if errors:
         return False, "; ".join(errors[:5]), axiom_map
-    return True, f"{len(axiom_map)} declarations live-audited via Lean.collectAxioms (0 sorryAx, 0 Lean.ofReduceBool, 0 custom axioms)", axiom_map
+    return (
+        True,
+        f"{len(axiom_map)} declarations live-audited via Lean.collectAxioms "
+        f"(incl. {len(PURE_LEAN_CHOICE_FREE_SUITES)} choice-free Horizon Pure Lean suites; "
+        f"0 sorryAx, 0 Lean.ofReduceBool/Nat, 0 custom axioms)",
+        axiom_map,
+    )
 
 
 PALOMAR_KERNEL_ANCHORS: Dict[str, List[str]] = {
@@ -582,23 +697,23 @@ def run_live_lean_meta_semantic_audit(root: pathlib.Path = ROOT) -> Tuple[bool, 
     Verifies across every comparator theorem:
       1. Zero unused non-instance Prop hypotheses in elaborated kernel proof terms;
       2. Zero trivial `True` conclusions;
-      3. Unspoofable `ConstantInfo.type.getUsedConstants` Mathlib semantic anchors;
-      4. Full transitive constant dependency-cone purity scan (0 `isUnsafe`, 0 `sorryAx`/
-         `Lean.ofReduceBool`/`Lean.trustCompiler`/`IO.Process`/`IO.FS`/`Lean.Elab`/`Lean.Meta`);
-      5. Two live MetaM adversarial negative traps (unused Prop hypothesis + impure dep predicate).
+      3. Zero explicit `False` hypotheses, zero vacuous unused universal data binders (`NEG-W29`),
+         and zero syntactic reflexive `x = x` / `P <-> P` conclusions;
+      4. Unspoofable `ConstantInfo.type.getUsedConstants` Mathlib semantic anchors;
+      5. Full transitive constant dependency-cone purity scan (`0 isUnsafe`, `0 sorryAx`/
+         `Lean.ofReduceBool`/`Lean.ofReduceNat`/`Lean.trustCompiler`/`csimp`/`IO.*`/`Lean.Elab`/`Lean.Meta`);
+      6. Eight live MetaM adversarial negative traps per package.
     """
-    errors: List[str] = []
-    total_checked = 0
-    total_anchors = 0
-    total_cone_consts = 0
-    traps_verified = 0
+    lake_exe = _lake_bin()
+    items = sorted(PALOMAR_KERNEL_ANCHORS.items())
 
-    for rel, required_anchors in sorted(PALOMAR_KERNEL_ANCHORS.items()):
+    def inspect_one(entry: Tuple[str, List[str]]) -> Tuple[str, List[str], int, int, int, int]:
+        rel, required_anchors = entry
+        local_errs: List[str] = []
         pkg_dir = root / rel
         cfg_path = pkg_dir / "comparator.json"
         if not cfg_path.is_file():
-            errors.append(f"{rel}/comparator.json missing")
-            continue
+            return rel, [f"{rel}/comparator.json missing"], 0, 0, 0, 0
         cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
         sol_mod = cfg["solution_module"]
         thms = cfg["theorem_names"]
@@ -619,6 +734,23 @@ private partial def morpheusUnusedPropHyps (ty val : Expr) : Meta.MetaM (List Na
       let rest ← morpheusUnusedPropHyps (b.instantiate1 fvar) (body.instantiate1 fvar)
       return hit ++ rest
   | _, _ => return []
+
+private partial def morpheusForallEscapeIssues (ty : Expr) : Meta.MetaM (List String) := do
+  match ty with
+  | .forallE n d b bi =>
+    let isP ← Meta.isProp d
+    let falseHit := if d.isConstOf ``False then [s!"false_hyp:{{n}}"] else []
+    let unusedDataHit :=
+      if !isP && bi != .instImplicit && !b.hasLooseBVar 0 then [s!"unused_data_binder:{{n}}"] else []
+    Meta.withLocalDecl n bi d fun fvar => do
+      let rest ← morpheusForallEscapeIssues (b.instantiate1 fvar)
+      return falseHit ++ unusedDataHit ++ rest
+  | _ =>
+    let hit := match ty.getAppFnArgs with
+      | (``Eq, #[_, lhs, rhs]) => if lhs == rhs then ["refl_eq_tautology"] else []
+      | (``Iff, #[lhs, rhs]) => if lhs == rhs then ["refl_iff_tautology"] else []
+      | _ => []
+    return hit
 
 private partial def morpheusIsTrivialBody (e : Expr) : Bool :=
   e == mkConst ``True ||
@@ -646,7 +778,9 @@ private def morpheusIsForbiddenDep (s : String) : Bool :=
   else
     let badPrefixes : List String := [
       "sorryAx", "Lean.ofReduceBool", "Lean.ofReduceNat", "Lean.trustCompiler",
-      "lcProof", "lcErased", "unsafeCast",
+      "csimp", "Lean.Compiler.CSimp", "lcProof", "lcErased", "lcUnreachable", "lcAny",
+      "unsafeCast", "unsafeIO", "unsafeBaseIO", "unsafeEIO", "reallyUnsafePtrEq",
+      "loadDynlib", "importModules",
       "IO.Process", "IO.FS", "IO.println", "System.FilePath",
       "Lean.Elab", "Lean.Meta"
     ]
@@ -654,7 +788,11 @@ private def morpheusIsForbiddenDep (s : String) : Bool :=
 
 theorem morpheusMetaTrapUnused (x : Nat) (_h_dead : x = 0) : x = x := rfl
 theorem morpheusMetaTrapQuantTrue (_n : Nat) : True := trivial
-theorem morpheusMetaTrapRealRefl (n : Nat) : n = n := rfl
+theorem morpheusMetaTrapNonTrivial (n : Nat) : n + 0 = n := Nat.add_zero n
+theorem morpheusMetaTrapFalseHyp (h : False) : 0 = 1 := False.elim h
+theorem morpheusMetaTrapUnusedData (_ghost : Nat) (n : Nat) : n + 0 = n := Nat.add_zero n
+theorem morpheusMetaTrapReflEq (n : Nat) : n = n := rfl
+theorem morpheusMetaTrapReflIff (P : Prop) : P ↔ P := Iff.rfl
 opaque morpheusMetaTrapOpaque : Nat := 0
 axiom morpheusMetaTrapCustomAxiom : Nat
 
@@ -671,7 +809,7 @@ axiom morpheusMetaTrapCustomAxiom : Nat
   | _ => IO.println "TRAP_MISSING"
 
   -- Live adversarial trap 2: quantified trivial `∀ n, True` detector (and non-trivial control)
-  match env.find? `morpheusMetaTrapQuantTrue, env.find? `morpheusMetaTrapRealRefl with
+  match env.find? `morpheusMetaTrapQuantTrue, env.find? `morpheusMetaTrapNonTrivial with
   | some (.thmInfo qTi), some (.thmInfo rTi) =>
     let qTriv ← morpheusIsTrivialType qTi.type
     let rTriv ← morpheusIsTrivialType rTi.type
@@ -708,13 +846,50 @@ axiom morpheusMetaTrapCustomAxiom : Nat
      && morpheusIsForbiddenDep "sorryAx"
      && morpheusIsForbiddenDep "Lean.ofReduceBool"
      && morpheusIsForbiddenDep "Lean.ofReduceNat"
+     && morpheusIsForbiddenDep "Lean.Compiler.CSimp"
+     && morpheusIsForbiddenDep "reallyUnsafePtrEq"
      && morpheusIsForbiddenDep "lcProof"
+     && morpheusIsForbiddenDep "lcUnreachable"
      && morpheusIsForbiddenDep "unsafeCast"
      && morpheusIsForbiddenDep "Lean.Elab.Command.liftIO"
      && !morpheusIsForbiddenDep "Nat.add" then
     IO.println "PURITY_TRAP_OK"
   else
     IO.println "PURITY_TRAP_FAIL"
+
+  -- Live adversarial trap 6: explicit `False` hypothesis detector
+  match env.find? `morpheusMetaTrapFalseHyp, env.find? `morpheusMetaTrapNonTrivial with
+  | some (.thmInfo fTi), some (.thmInfo okTi) =>
+    let fIss ← morpheusForallEscapeIssues fTi.type
+    let okIss ← morpheusForallEscapeIssues okTi.type
+    if fIss.any (fun s => s.startsWith "false_hyp:") && okIss.isEmpty then
+      IO.println "FALSE_HYP_TRAP_OK"
+    else
+      IO.println s!"FALSE_HYP_TRAP_FAIL\\t{{fIss}}\\t{{okIss}}"
+  | _, _ => IO.println "FALSE_HYP_TRAP_MISSING"
+
+  -- Live adversarial trap 7: vacuous unused universal data binder detector (`NEG-W29`)
+  match env.find? `morpheusMetaTrapUnusedData, env.find? `morpheusMetaTrapNonTrivial with
+  | some (.thmInfo uTi), some (.thmInfo okTi) =>
+    let uIss ← morpheusForallEscapeIssues uTi.type
+    let okIss ← morpheusForallEscapeIssues okTi.type
+    if uIss.any (fun s => s.startsWith "unused_data_binder:") && okIss.isEmpty then
+      IO.println "UNUSED_DATA_TRAP_OK"
+    else
+      IO.println s!"UNUSED_DATA_TRAP_FAIL\\t{{uIss}}\\t{{okIss}}"
+  | _, _ => IO.println "UNUSED_DATA_TRAP_MISSING"
+
+  -- Live adversarial trap 8: syntactic reflexive `x = x` / `P <-> P` conclusion detector
+  match env.find? `morpheusMetaTrapReflEq, env.find? `morpheusMetaTrapReflIff, env.find? `morpheusMetaTrapNonTrivial with
+  | some (.thmInfo eTi), some (.thmInfo iTi), some (.thmInfo okTi) =>
+    let eIss ← morpheusForallEscapeIssues eTi.type
+    let iIss ← morpheusForallEscapeIssues iTi.type
+    let okIss ← morpheusForallEscapeIssues okTi.type
+    if eIss.contains "refl_eq_tautology" && iIss.contains "refl_iff_tautology" && okIss.isEmpty then
+      IO.println "REFL_TRAP_OK"
+    else
+      IO.println s!"REFL_TRAP_FAIL\\t{{eIss}}\\t{{iIss}}\\t{{okIss}}"
+  | _, _, _ => IO.println "REFL_TRAP_MISSING"
 
   let decls : List Name := [{decl_list}]
   let mut checked := 0
@@ -727,10 +902,13 @@ axiom morpheusMetaTrapCustomAxiom : Nat
       checked := checked + 1
       let unused ← morpheusUnusedPropHyps ti.type ti.value
       let isTrivial ← morpheusIsTrivialType ti.type
+      let typeEscapes ← morpheusForallEscapeIssues ti.type
       if !unused.isEmpty then
         IO.println s!"UNUSED_PROP\\t{{d}}\\t{{unused}}"
       if isTrivial then
         IO.println s!"TRIVIAL_TRUE\\t{{d}}"
+      for esc in typeEscapes do
+        IO.println s!"TYPE_ESCAPE\\t{{d}}\\t{{esc}}"
       for c in ti.type.getUsedConstants do
         allConsts := allConsts.insert c.toString
         if !visited.contains c then
@@ -780,105 +958,108 @@ axiom morpheusMetaTrapCustomAxiom : Nat
   IO.println s!"META_SUMMARY\\t{{checked}}\\t{{decls.length}}\\t{{anchorsOk}}\\t{{anchors.length}}"
 """
         proc = subprocess.run(
-            ["lake", "-d", str(pkg_dir), "env", "lean", "--stdin"],
+            [lake_exe, "-d", str(pkg_dir), "env", "lean", "--stdin"],
             input=script,
             text=True,
             capture_output=True,
             check=False,
         )
         if proc.returncode != 0:
-            errors.append(
-                f"Live Lean.Meta auditor failed in {rel}: {(proc.stderr or proc.stdout).strip()[:300]}"
+            return (
+                rel,
+                [f"Live Lean.Meta auditor failed in {rel}: {(proc.stderr or proc.stdout).strip()[:300]}"],
+                0,
+                0,
+                0,
+                0,
             )
-            continue
-        saw_trap = False
-        saw_trivial_trap = False
-        saw_opaque_trap = False
-        saw_axiom_trap = False
-        saw_purity_trap = False
+        expected_ok_tags = {
+            "TRAP_OK",
+            "TRIVIAL_TRAP_OK",
+            "OPAQUE_TRAP_OK",
+            "AXIOM_TRAP_OK",
+            "PURITY_TRAP_OK",
+            "FALSE_HYP_TRAP_OK",
+            "UNUSED_DATA_TRAP_OK",
+            "REFL_TRAP_OK",
+        }
+        seen_ok_tags: Set[str] = set()
         saw_purity_summary = False
         saw_summary = False
+        loc_checked = 0
+        loc_anchors = 0
+        loc_cone = 0
+        loc_traps = 0
         for line in proc.stdout.splitlines():
             parts = line.split("\t")
             tag = parts[0]
-            if tag == "TRAP_OK":
-                saw_trap = True
-                traps_verified += 1
-            elif tag == "TRIVIAL_TRAP_OK":
-                saw_trivial_trap = True
-                traps_verified += 1
-            elif tag == "OPAQUE_TRAP_OK":
-                saw_opaque_trap = True
-                traps_verified += 1
-            elif tag == "AXIOM_TRAP_OK":
-                saw_axiom_trap = True
-                traps_verified += 1
-            elif tag == "PURITY_TRAP_OK":
-                saw_purity_trap = True
-                traps_verified += 1
-            elif tag in (
-                "TRAP_FAIL",
-                "TRAP_MISSING",
-                "TRIVIAL_TRAP_FAIL",
-                "TRIVIAL_TRAP_MISSING",
-                "OPAQUE_TRAP_FAIL",
-                "OPAQUE_TRAP_MISSING",
-                "AXIOM_TRAP_FAIL",
-                "AXIOM_TRAP_MISSING",
-                "PURITY_TRAP_FAIL",
-            ):
-                errors.append(f"{rel}: live MetaM adversarial trap failed ({line})")
+            if tag in expected_ok_tags:
+                seen_ok_tags.add(tag)
+                loc_traps += 1
+            elif tag.endswith("_FAIL") or tag.endswith("_MISSING"):
+                local_errs.append(f"{rel}: live MetaM adversarial trap failed ({line})")
             elif tag == "UNUSED_PROP":
-                errors.append(f"{rel}: unused Prop hypothesis in {parts[1]}: {parts[2]}")
+                local_errs.append(f"{rel}: unused Prop hypothesis in {parts[1]}: {parts[2]}")
             elif tag == "TRIVIAL_TRUE":
-                errors.append(f"{rel}: trivial `True` theorem {parts[1]}")
+                local_errs.append(f"{rel}: trivial `True` theorem {parts[1]}")
+            elif tag == "TYPE_ESCAPE" and len(parts) >= 3:
+                local_errs.append(f"{rel}: theorem type escape in {parts[1]}: {parts[2]}")
             elif tag == "MISSING":
-                errors.append(f"{rel}: missing theorem in Solution.olean: {parts[1]}")
+                local_errs.append(f"{rel}: missing theorem in Solution.olean: {parts[1]}")
             elif tag == "FORBIDDEN_DEP":
-                errors.append(f"{rel}: forbidden transitive dependency `{parts[1]}`")
+                local_errs.append(f"{rel}: forbidden transitive dependency `{parts[1]}`")
             elif tag == "UNSAFE_CONST":
-                errors.append(f"{rel}: unsafe transitive constant `{parts[1]}`")
+                local_errs.append(f"{rel}: unsafe transitive constant `{parts[1]}`")
             elif tag == "CUSTOM_AXIOM":
-                errors.append(f"{rel}: non-whitelisted custom axiom `{parts[1]}` in transitive cone")
+                local_errs.append(f"{rel}: non-whitelisted custom axiom `{parts[1]}` in transitive cone")
             elif tag == "MISSING_ANCHOR":
-                errors.append(f"{rel}: missing required kernel-type Mathlib anchor `{parts[1]}`")
+                local_errs.append(f"{rel}: missing required kernel-type Mathlib anchor `{parts[1]}`")
             elif tag == "PURITY_SUMMARY" and len(parts) == 3:
                 saw_purity_summary = True
                 cone_n, impure_n = int(parts[1]), int(parts[2])
                 if cone_n == 0 or impure_n != 0:
-                    errors.append(f"{rel}: transitive purity cone failed (visited={cone_n}, impure={impure_n})")
-                total_cone_consts += cone_n
+                    local_errs.append(f"{rel}: transitive purity cone failed (visited={cone_n}, impure={impure_n})")
+                loc_cone += cone_n
             elif tag == "META_SUMMARY" and len(parts) == 5:
                 saw_summary = True
                 c_n, c_tot, a_n, a_tot = int(parts[1]), int(parts[2]), int(parts[3]), int(parts[4])
                 if c_n != c_tot:
-                    errors.append(f"{rel}: checked {c_n}/{c_tot} theorems")
+                    local_errs.append(f"{rel}: checked {c_n}/{c_tot} theorems")
                 if a_n != a_tot:
-                    errors.append(f"{rel}: verified {a_n}/{a_tot} kernel-type anchors")
-                total_checked += c_n
-                total_anchors += a_n
-        if not saw_trap:
-            errors.append(f"{rel}: live MetaM adversarial trap did not emit TRAP_OK")
-        if not saw_trivial_trap:
-            errors.append(f"{rel}: live MetaM quantified-True trap did not emit TRIVIAL_TRAP_OK")
-        if not saw_opaque_trap:
-            errors.append(f"{rel}: live MetaM opaque trap did not emit OPAQUE_TRAP_OK")
-        if not saw_axiom_trap:
-            errors.append(f"{rel}: live MetaM custom-axiom trap did not emit AXIOM_TRAP_OK")
-        if not saw_purity_trap:
-            errors.append(f"{rel}: live MetaM purity trap did not emit PURITY_TRAP_OK")
+                    local_errs.append(f"{rel}: verified {a_n}/{a_tot} kernel-type anchors")
+                loc_checked += c_n
+                loc_anchors += a_n
+        for req_tag in sorted(expected_ok_tags):
+            if req_tag not in seen_ok_tags:
+                local_errs.append(f"{rel}: live MetaM adversarial trap did not emit {req_tag}")
         if not saw_purity_summary:
-            errors.append(f"{rel}: live MetaM purity scan did not emit PURITY_SUMMARY")
+            local_errs.append(f"{rel}: live MetaM purity scan did not emit PURITY_SUMMARY")
         if not saw_summary:
-            errors.append(f"{rel}: live MetaM auditor did not emit META_SUMMARY")
+            local_errs.append(f"{rel}: live MetaM auditor did not emit META_SUMMARY")
+        return rel, local_errs, loc_checked, loc_anchors, loc_cone, loc_traps
+
+    errors: List[str] = []
+    total_checked = 0
+    total_anchors = 0
+    total_cone_consts = 0
+    traps_verified = 0
+    workers = max(1, min(4, len(items)))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(pool.map(inspect_one, items))
+    for _, loc_errs, c_n, a_n, cone_n, t_n in results:
+        errors.extend(loc_errs)
+        total_checked += c_n
+        total_anchors += a_n
+        total_cone_consts += cone_n
+        traps_verified += t_n
 
     if errors:
         return False, "; ".join(errors[:5])
     return (
         True,
-        f"{total_checked}/{total_checked} Palomar theorems MetaM-audited (0 unused Prop hyps, 0 trivial True, "
-        f"{total_cone_consts} transitive cone constants 0 unsafe/custom-axiom/IO/Elab, {total_anchors}/{total_anchors} "
-        f"kernel-type anchors, {traps_verified}/{5 * len(PALOMAR_KERNEL_ANCHORS)} live MetaM traps PASS)",
+        f"{total_checked}/{total_checked} Palomar theorems MetaM-audited (0 unused Prop/data binders, 0 False hyps, "
+        f"0 trivial True/refl, {total_cone_consts} transitive cone constants 0 unsafe/custom-axiom/csimp/IO/Elab, "
+        f"{total_anchors}/{total_anchors} kernel-type anchors, {traps_verified}/{8 * len(PALOMAR_KERNEL_ANCHORS)} live MetaM traps PASS)",
     )
 
 
@@ -1052,10 +1233,11 @@ def gate_f5_negative_traps(ledger: Dict[str, Any]) -> Tuple[bool, str]:
     if not ok4:
         caught += 1
 
-    # Trap 5: Forbidden kernel axioms (sorryAx and Lean.ofReduceBool) -> validator must reject
+    # Trap 5: Forbidden kernel axioms (sorryAx, Lean.ofReduceBool, Lean.ofReduceNat) -> validator must reject
     e5a = validate_kernel_axioms("fake_decl", {"propext", "sorryAx"}, STANDARD_AXIOMS)
     e5b = validate_kernel_axioms("fake_decl", {"propext", "Lean.ofReduceBool"}, STANDARD_AXIOMS)
-    if e5a is not None and e5b is not None:
+    e5c = validate_kernel_axioms("fake_decl", {"propext", "Lean.ofReduceNat"}, STANDARD_AXIOMS)
+    if e5a is not None and e5b is not None and e5c is not None:
         caught += 1
 
     # Trap 6: Unquantified / unlinked correspondence contract -> F7 must fail
@@ -1068,7 +1250,7 @@ def gate_f5_negative_traps(ledger: Dict[str, Any]) -> Tuple[bool, str]:
 
     if caught != 6:
         return False, f"Only {caught}/6 adversarial formalization traps caught"
-    return True, "6/6 adversarial traps caught (orphan TeX, phantom Lean, NEG-W29 facade, DAG cycle, sorryAx/ofReduceBool, correspondence)"
+    return True, "6/6 adversarial traps caught (orphan TeX, phantom Lean, NEG-W29 facade, DAG cycle, sorryAx/ofReduceBool/Nat, correspondence)"
 
 
 def gate_f6_splitmix64_digest(ledger: Dict[str, Any]) -> Tuple[bool, str, str, str]:

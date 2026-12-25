@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Author: Ashton Wilson (Ergentics, LLC)
+# Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+# SPDX-License-Identifier: Apache-2.0
 """Morpheus Multi-Language Parser Hardening, Differential & Mutation Fuzz Suite.
 
 Zero-dependency Pure Python 3.12+ harness (`-W error`, zero unsafe constructs)
@@ -8,9 +12,7 @@ oracles to differentially fuzz, harden, and quantitatively measure:
   2. 3-Language Lean 4 lexer differential fuzzing: Python <-> Rust <-> Lean 4
   3. Python AST/tokenize hardening fuzzing against `tests/unsafe_audit.py`
   4. Multi-language comment/string stripper & YAML model scanner mutation fuzzing
-  5. Golden upstream TauCeti (`L15`–`L24`) & Palomar (`L01`–`L14`) regression replay
-
-License: MIT OR Apache-2.0.
+  5. Golden upstream TauCeti (`L15`–`L24`) & Palomar (`L01`–`L14`, `L25`–`L28`) regression replay
 """
 
 from __future__ import annotations
@@ -102,7 +104,7 @@ def strip_lean_comments_and_strings_py(text: str) -> str:
     """Canonical 3-language (Python / Rust / Lean 4) linear-time state-machine lexer.
 
     Strips nested `/- ... -/` block comments, `-- ...` line comments, and the
-    contents of `"..."` string literals (emitting `""` and preserving `\\n`).
+    contents of `"..."` and `r#+"..."#+` string literals (emitting `""` and preserving `\\n`).
     """
     out: List[str] = []
     i = 0
@@ -110,11 +112,14 @@ def strip_lean_comments_and_strings_py(text: str) -> str:
     depth = 0
     in_line = False
     in_str = False
+    raw_hashes = 0
+    prev_ident = False
     while i < n:
         c = text[i]
         if in_line:
             if c == "\n":
                 in_line = False
+                prev_ident = False
                 out.append("\n")
             i += 1
         elif depth > 0:
@@ -123,6 +128,8 @@ def strip_lean_comments_and_strings_py(text: str) -> str:
                 i += 2
             elif c == "-" and i + 1 < n and text[i + 1] == "/":
                 depth -= 1
+                if depth == 0:
+                    prev_ident = False
                 i += 2
             else:
                 if c == "\n":
@@ -133,10 +140,23 @@ def strip_lean_comments_and_strings_py(text: str) -> str:
                 if text[i + 1] == "\n":
                     out.append("\n")
                 i += 2
+            elif c == "\\":
+                i += 1
             elif c == '"':
                 in_str = False
+                prev_ident = False
                 out.append('"')
                 i += 1
+            else:
+                if c == "\n":
+                    out.append("\n")
+                i += 1
+        elif raw_hashes > 0:
+            if c == '"' and i + raw_hashes < n and text[i + 1 : i + 1 + raw_hashes] == "#" * raw_hashes:
+                out.append('"')
+                i += 1 + raw_hashes
+                raw_hashes = 0
+                prev_ident = False
             else:
                 if c == "\n":
                     out.append("\n")
@@ -151,7 +171,20 @@ def strip_lean_comments_and_strings_py(text: str) -> str:
             in_str = True
             out.append('"')
             i += 1
+        elif not prev_ident and c == "r" and i + 1 < n and text[i + 1] == "#":
+            j = i + 1
+            while j < n and text[j] == "#":
+                j += 1
+            if j < n and text[j] == '"':
+                raw_hashes = j - (i + 1)
+                out.append('"')
+                i = j + 1
+            else:
+                prev_ident = True
+                out.append("r")
+                i += 1
         else:
+            prev_ident = ("a" <= c <= "z") or ("A" <= c <= "Z") or ("0" <= c <= "9") or c in ("_", "'")
             out.append(c)
             i += 1
     return "".join(out)
@@ -485,6 +518,9 @@ def run_suite2_lean_lex_3lang(
         '"unterminated string \\" escaped\nline 2',
         "/-/-/- deep -/-/-/\nok",
         "a\r\n-- crlf\r\nb",
+        'def a := r#"\\"#\ntheorem t : 1 = 1 := rfl\ndef b := r#"x"y"#',
+        'def s := r##"foo "# bar"##',
+        'def ident_not_raw := bar#"x"#',
     ]
     atoms = [
         "/-",
@@ -495,6 +531,10 @@ def run_suite2_lean_lex_3lang(
         '"',
         '\\"',
         "\\\\",
+        'r#"',
+        '"#',
+        'r##"',
+        '"##',
         "\n",
         "\r\n",
         "theorem ",
@@ -746,8 +786,8 @@ def run_suite5_golden_regression(
         mismatches.append("extract_module_docstrings_py leaked string literal")
 
     if lean_bin is not None and lean_bin.exists():
-        oracles = "PureLean4(morpheus-palomar-bot L01-L26)"
-        # 1. Self-test 26/26 traps
+        oracles = "PureLean4(morpheus-palomar-bot L01-L28)"
+        # 1. Self-test 28/28 traps
         tested += 1
         proc = subprocess.run(
             [str(lean_bin), "--self-test"],
@@ -756,7 +796,7 @@ def run_suite5_golden_regression(
             timeout=30,
             check=False,
         )
-        if proc.returncode != 0 or "26/26 traps (L01-L26)" not in proc.stdout:
+        if proc.returncode != 0 or "28/28 traps (L01-L28)" not in proc.stdout:
             crashes += 1
             mismatches.append(f"Lean bot --self-test failed: {proc.stdout.strip()}")
 

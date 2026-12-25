@@ -1,3 +1,8 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Author: Ashton Wilson (Ergentics, LLC)
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+
 module
 
 public import PalomarBot.Lexer
@@ -11,8 +16,6 @@ fixture baseline (`L18`), `naming.md` namespace discipline (`L19`), honest
 theorem naming (`L20`), `api-design.md` compat/expose ban (`L21`), rigorous
 `Q2`/`Q3` Quality Pass (`L22`), `proof-quality.md` bare `change`/`show` ban
 (`L23`), and `documentation.md` module docstring process-prose ban (`L24`).
-
-License: MIT OR Apache-2.0.
 -/
 
 @[expose] public section

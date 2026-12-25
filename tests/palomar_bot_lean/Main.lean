@@ -1,3 +1,8 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Author: Ashton Wilson (Ergentics, LLC)
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+
 module
 
 public import PalomarBot
@@ -138,7 +143,7 @@ def runSelfTest (emitJson : Bool := false) : IO UInt32 := do
     if emitJson then
       IO.println s!"\{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"palomar_bot_lean\",\"language\":\"Pure Lean 4.36.0\",\"status\":\"PASS\",\"traps_passed\":{results.length},\"traps_total\":{results.length},\"digest\":\"fnv=0x{receipt}\"}"
     else
-      IO.println s!"[PASS] Morpheus Palomar & TauCeti Bot (Pure Lean 4.36.0): {results.length}/{results.length} traps (L01-L26) OK (fnv=0x{receipt})"
+      IO.println s!"[PASS] Morpheus Palomar & TauCeti Bot (Pure Lean 4.36.0): {results.length}/{results.length} traps (L01-L28) OK (fnv=0x{receipt})"
     pure 0
   else
     if emitJson then
@@ -157,7 +162,7 @@ def main (args : List String) : IO UInt32 := do
     let rep := auditPackage pkg
     let hex := toHex64 rep.receipt
     if rep.passed then
-      IO.println s!"[PASS] Palomar/TauCeti Lean Bot ({rep.pkgName}): 15/15 rules OK (fnv=0x{hex})"
+      IO.println s!"[PASS] Palomar/TauCeti Lean Bot ({rep.pkgName}): 16/16 rules OK (fnv=0x{hex})"
       pure 0
     else
       IO.println s!"[FAIL] Palomar/TauCeti Lean Bot ({rep.pkgName}): {rep.errors.length} failure(s) (fnv=0x{hex})"

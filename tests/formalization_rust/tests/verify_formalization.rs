@@ -1,9 +1,13 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
 #![forbid(unsafe_code)]
 //! Integration & unit test suite for `morpheus-formalization-audit` (`CI-14`).
 //! Covers FIPS 180-4 SHA-256, `SplitMix64`/`FNV-1a64` seam parity, order-preserving
-//! JSON, YAML `v0.4`, Lean 4 lexer, gates `F1`–`F6`, byte-exact `FORMALIZATION_LEDGER.md`
-//! parity, `5/5` formalization negative traps, Palomar static audit, and `6/6`
-//! Palomar adversarial traps (`P1`–`P6`).
+//! JSON, YAML `v0.4`, Lean 4 lexer, gates `F1`–`F7`, byte-exact `FORMALIZATION_LEDGER.md`
+//! parity, `6/6` formalization negative traps, Palomar static audit, and `12/12`
+//! Palomar/TauCeti adversarial traps (`P1`–`P12`).
 
 use std::fs;
 
@@ -170,7 +174,7 @@ fn emitted_markdown_matches_disk_byte_for_byte() {
 }
 
 #[test]
-fn palomar_static_audit_and_eleven_traps_pass() {
+fn palomar_static_audit_and_twelve_traps_pass() {
     let root = find_repo_root(None).expect("repo root");
     let pkgs = find_palomar_packages(&root).expect("discover Palomar packages");
     assert!(
@@ -186,7 +190,7 @@ fn palomar_static_audit_and_eleven_traps_pass() {
 
     let (ok_self, msg_self) = run_palomar_self_test(&root);
     assert!(ok_self, "Palomar self-test failed: {}", msg_self);
-    assert!(msg_self.contains("11/11 adversarial Palomar/TauCeti traps PASS"));
+    assert!(msg_self.contains("12/12 adversarial Palomar/TauCeti traps PASS"));
 }
 
 #[test]
@@ -196,10 +200,14 @@ fn live_lean4_real_vs_fake_proof_soundness() {
     use std::io::Write;
     use std::process::{Command, Stdio};
 
-    // Static check: kernel-bypass tokens must ALL be rejected in Solution.lean.
+    // Static check: kernel-bypass tokens and lexer/module escapes must ALL be rejected in Solution.lean.
     let bypass_samples = [
         concat!("module\n@[implemented_", "by foo] def f : Nat := 0\ntheorem ok (n : Nat) : n = n := rfl\n"),
         concat!("module\nset_option debug.skip", "KernelTC true\ntheorem ok (n : Nat) : n = n := rfl\n"),
+        concat!("module\nset_option debug.byAs", "Sorry true\ntheorem ok (n : Nat) : n = n := by rfl\n"),
+        concat!("module\n@[csi", "mp] theorem s : id = (id : Nat -> Nat) := rfl\ntheorem ok (n : Nat) : n = n := rfl\n"),
+        concat!("module\nimport all Mathlib.Data.Nat.Basic\ntheorem ok (n : Nat) : n = n := rfl\n"),
+        concat!("module\ndef a := r#\"\\\"#\nax", "iom sneak : False\ndef b := r#\"z\"#\ntheorem ok (n : Nat) : n = n := rfl\n"),
         concat!("module\ntheorem ok (n : Nat) : n = n := sor", "ryAx _ false\n"),
         concat!("module\ntheorem ok (n : Nat) : n = n := lc", "Proof\n"),
         concat!("module\ntheorem ok (n : Nat) : n = n := unsafe", "Cast rfl\n"),
