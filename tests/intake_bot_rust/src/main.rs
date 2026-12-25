@@ -16,8 +16,9 @@
 //! intake prompt-injection defense (`I35`), mathematical errata claim-vs-equation guard (`I37`),
 //! cloud/dynamic-loader environment hygiene (`I38`), PRISMA primary subject & cross-link parity (`I39`),
 //! anti-shallow-depth opt-in gate ratchet (`I40`), open-problem attribution & proof-scope/figure-mode
-//! consistency (`I41`), scholarly lexical consistency, bibliography recency, and [OPEN] frontier
-//! citation coverage (41/41 traps I01-I41).
+//! consistency (`I41`), Morpheus PRISMA domain customization (`0` `N/A` evasion, `0` clinical-framing
+//! tropes, & mandatory `apa2020`+`page2021`+`page2021ee` primary-source citations, `I42`), scholarly
+//! lexical consistency, bibliography recency, and [OPEN] frontier citation coverage (42/42 traps I01-I42).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -1597,7 +1598,7 @@ fn render_audit_depth_ledger(rows: &[DepthWorkspaceRow], upstream_reg_count: usi
     for r in &sorted {
         if !r.has_tex {
             md.push_str(&format!(
-                "| `{}` | `{}` | `n/a` | `n/a` | `n/a` | `n/a` | `0` | `n/a` | `n/a` | `n/a` |\n",
+                "| `{}` | `{}` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `0` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` |\n",
                 r.rel, r.tier
             ));
             continue;
@@ -1611,7 +1612,7 @@ fn render_audit_depth_ledger(rows: &[DepthWorkspaceRow], upstream_reg_count: usi
         let bib_cell = if r.has_prisma {
             format!("`{} == {}`", r.prisma_included.unwrap_or(0), r.bib_entries)
         } else {
-            format!("`n/a ({})`", r.bib_entries)
+            format!("`opt-out ({})`", r.bib_entries)
         };
         let i39_cell = if r.subjects_verified && r.crosslinks_verified {
             "**PASS**"
@@ -3522,6 +3523,143 @@ fn check_open_problem_overclaim_and_proof_scope(
     errs
 }
 
+/// Non-expanding list of pre-Morpheus-PRISMA published baselines (`HS-II` `hexagon:2612.02569v1` and
+/// `HS-III` `hexagon:2612.04789v1`, plus `horizon_dynamics_meta_analysis` temporarily until its
+/// `v1.18.0` `.tex`/`.bib` manuscript PR lands) exempt ONLY from the `apa2020`+`page2021`+`page2021ee`
+/// `.bib`/`.tex` citation requirement in `I42`. Zero `N/A` and zero clinical-framing checks apply to ALL.
+const PRE_MORPHEUS_PRISMA_BIB_EXEMPT: &[&str] = &[
+    "papers/horizon_synthesis/piece2_smallbody_crtbp",
+    "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn",
+    "papers/horizon_dynamics_meta_analysis",
+];
+
+const MORPHEUS_PRISMA_CLINICAL_SUBSTRS: &[&str] = &[
+    "clinical trial",
+    "clinical trials",
+    "placebo",
+    "patient blinding",
+    "adverse harms",
+    "prospero",
+    "randomized clinical",
+];
+
+const MORPHEUS_PRISMA_CLINICAL_WORDS: &[&str] = &[
+    "patient",
+    "patients",
+    "pico",
+    "clinician",
+    "clinicians",
+];
+
+fn contains_na_evasion_token(line: &str) -> bool {
+    let lower = line.to_ascii_lowercase();
+    if lower.contains("not applicable") {
+        return true;
+    }
+    let lb = lower.as_bytes();
+    let mut start = 0usize;
+    while let Some(rel) = lower[start..].find("n/a") {
+        let pos = start + rel;
+        let end = pos + 3;
+        let is_path_or_ident = |b: u8| {
+            b.is_ascii_alphanumeric() || matches!(b, b'_' | b'/' | b'\\' | b'-' | b'.')
+        };
+        let prev_ok = pos == 0 || !is_path_or_ident(lb[pos - 1]);
+        let next_ok = end == lb.len() || !is_path_or_ident(lb[end]);
+        if prev_ok && next_ok {
+            return true;
+        }
+        start = pos + 1;
+    }
+    false
+}
+
+/// Rule `I42` (Morpheus PRISMA Domain Customization Guard — `NEG-E44`):
+/// 1. Rejects standalone `N/A` / `n/a` / `not applicable` checklist evasion in PRISMA `AUDIT_INTAKE.md`.
+/// 2. Rejects clinical-trial framing tropes (`clinical trial(s)`, `patient(s)`, `placebo`, `PICO`,
+///    `PROSPERO`, `clinician(s)`) in `AUDIT_INTAKE.md` and active `STRICT-APA+PRISMA` `.tex` prose.
+/// 3. Requires active `STRICT-APA+PRISMA` manuscripts (outside `PRE_MORPHEUS_PRISMA_BIB_EXEMPT`)
+///    to declare and cite `apa2020`, `page2021`, and `page2021ee` in `references.bib` and `.tex`.
+fn check_morpheus_prisma_customization(
+    audit_md: &str,
+    tex_text: Option<&str>,
+    bib_text: Option<&str>,
+    require_canonical_cites: bool,
+    label: &str,
+) -> Vec<String> {
+    let mut errs = Vec::new();
+    for (idx, raw) in audit_md.lines().enumerate() {
+        let line_no = idx + 1;
+        if contains_na_evasion_token(raw) {
+            errs.push(format!(
+                "{label}/AUDIT_INTAKE.md:{line_no}: `N/A` or `not applicable` forbidden in Morpheus PRISMA ledgers; customize every PRISMA item mathematically (I42 / NEG-E44)."
+            ));
+        }
+        let lower = raw.to_ascii_lowercase();
+        for &sub in MORPHEUS_PRISMA_CLINICAL_SUBSTRS {
+            if lower.contains(sub) {
+                errs.push(format!(
+                    "{label}/AUDIT_INTAKE.md:{line_no}: clinical-trial framing `{sub}` forbidden in Morpheus PRISMA mathematical ledger (I42 / NEG-E44)."
+                ));
+            }
+        }
+        for &w in MORPHEUS_PRISMA_CLINICAL_WORDS {
+            if contains_word_boundary(&lower, w) {
+                errs.push(format!(
+                    "{label}/AUDIT_INTAKE.md:{line_no}: clinical-trial framing token `{w}` forbidden in Morpheus PRISMA mathematical ledger (I42 / NEG-E44)."
+                ));
+            }
+        }
+    }
+
+    if let Some(tex) = tex_text {
+        for (idx, raw) in tex.lines().enumerate() {
+            let line_no = idx + 1;
+            let active = strip_tex_comment(raw);
+            let lower = active.to_ascii_lowercase();
+            for &sub in MORPHEUS_PRISMA_CLINICAL_SUBSTRS {
+                if lower.contains(sub) {
+                    errs.push(format!(
+                        "{label}.tex:{line_no}: clinical-trial framing `{sub}` forbidden in mathematical manuscript prose (I42 / NEG-E44)."
+                    ));
+                }
+            }
+            for &w in MORPHEUS_PRISMA_CLINICAL_WORDS {
+                if contains_word_boundary(&lower, w) {
+                    errs.push(format!(
+                        "{label}.tex:{line_no}: clinical-trial framing token `{w}` forbidden in mathematical manuscript prose (I42 / NEG-E44)."
+                    ));
+                }
+            }
+        }
+    }
+
+    if require_canonical_cites {
+        let active_tex: String = tex_text
+            .unwrap_or("")
+            .lines()
+            .map(strip_tex_comment)
+            .collect::<Vec<_>>()
+            .join("\n");
+        let bib = bib_text.unwrap_or("");
+        for key in ["apa2020", "page2021", "page2021ee"] {
+            let bib_pat = format!("{{{key},");
+            if !bib.contains(&bib_pat) {
+                errs.push(format!(
+                    "{label}: `paper/references.bib` missing mandatory Morpheus PRISMA / APA 7th primary source `{key}` (I42)."
+                ));
+            }
+            if !contains_word_boundary(&active_tex, key) {
+                errs.push(format!(
+                    "{label}: manuscript `.tex` must cite mandatory Morpheus PRISMA / APA 7th primary source `{key}` (I42)."
+                ));
+            }
+        }
+    }
+
+    errs
+}
+
 fn render_zfc_egress_ledger(rows: &[ZfcWorkspaceRow]) -> (String, u64, u64) {
     let mut sorted = rows.to_vec();
     sorted.sort_by(|a, b| a.rel.cmp(&b.rel));
@@ -3909,9 +4047,12 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
         is_apa_prisma_edition,
     ));
 
+    let mut combined_bib_text = String::new();
     for bf in &bib_files {
         let bib_text = fs::read_to_string(bf).unwrap_or_default();
         total_bib_entries += count_bib_entries(&bib_text);
+        combined_bib_text.push_str(&bib_text);
+        combined_bib_text.push('\n');
         let blabel = bf
             .strip_prefix(root)
             .unwrap_or(bf)
@@ -3961,6 +4102,14 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
             typ_text.as_deref(),
             &rel,
         ));
+        let require_canonical_cites = !PRE_MORPHEUS_PRISMA_BIB_EXEMPT.contains(&rel.as_str());
+        errs.extend(check_morpheus_prisma_customization(
+            &audit_md,
+            Some(&tex_text),
+            Some(&combined_bib_text),
+            require_canonical_cites,
+            &rel,
+        ));
     } else if audit_md.contains("PRISMA 2020") {
         has_prisma_audit = true;
         let (pm, p_errs) = check_prisma2020_and_governing_derivation_audit(
@@ -3977,6 +4126,13 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
         );
         subject_metrics = sm;
         errs.extend(s_errs);
+        errs.extend(check_morpheus_prisma_customization(
+            &audit_md,
+            None,
+            None,
+            false,
+            &rel,
+        ));
     }
 
     let comp_path = paper_dir.join("formalization/comparator.json");
@@ -4195,7 +4351,7 @@ fn render_comment(infos: &[WorkspaceInfo], findings: &[String]) -> String {
     s.push_str("| Paper Workspace | Cleanroom Intake (Rule 5) | Verification Planes |\n");
     s.push_str("| :--- | :---: | :--- |\n");
     if infos.is_empty() {
-        s.push_str("| *(no `papers/*` workspaces modified)* | n/a | n/a |\n");
+        s.push_str("| *(no `papers/*` workspaces modified)* | none | none |\n");
     } else {
         for info in infos {
             let cr = if info.has_cleanroom { "Verbatim Frozen" } else { "Native Morpheus" };
@@ -4292,7 +4448,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
     let guarded_luatex = "\\ifLuaTeX\n\\usepackage{fontspec}\n\\fi\n";
     let unguarded_luatex = "\\documentclass{amsart}\n\\usepackage{fontspec}\n\\begin{document}\n";
 
-    let traps: [(&str, bool); 41] = [
+    let traps: [(&str, bool); 42] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
@@ -4887,6 +5043,61 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     && !check_open_problem_overclaim_and_proof_scope(bad_fig_mode, &fig_m2, "t").is_empty()
             },
         ),
+        (
+            "I42_MORPHEUS_PRISMA_CUSTOMIZATION_ZERO_NA_AND_CLINICAL",
+            {
+                let good_audit = concat!(
+                    "## 1. Morpheus PRISMA 2020 Customized Mathematical Checklist\n",
+                    "| Item | Domain Customization & Verification |\n",
+                    "| 11. Governing-Equation Risk | Verified directly in `math.NA` and `domain/analysis` |\n",
+                );
+                let good_tex = concat!(
+                    "\\section{Introduction}\n",
+                    "Presentation follows APA 7th \\citep{apa2020} and systematic evidence curation \\citep{page2021,page2021ee}.\n",
+                );
+                let good_bib = concat!(
+                    "@book{apa2020, year={2020}}\n",
+                    "@article{page2021, year={2021}}\n",
+                    "@article{page2021ee, year={2021}}\n",
+                );
+                let bad_na = "| 12. Effect Measures | N/A |\n";
+                let bad_not_app = "| 19. Certainty | Not applicable to pure math |\n";
+                let bad_clin_audit = "| 4. Objectives | PICO question across randomized clinical trials and patient blinding |\n";
+                let bad_clin_tex = "\\section{Method}\nWe compare placebo vs treatment across 18 patients in PROSPERO.\n";
+                let missing_cite_tex = "\\section{Introduction}\nWe cite only \\citep{page2021}.\n";
+                PRE_MORPHEUS_PRISMA_BIB_EXEMPT.len() <= 3
+                    && check_morpheus_prisma_customization(
+                        good_audit,
+                        Some(good_tex),
+                        Some(good_bib),
+                        true,
+                        "t",
+                    )
+                    .is_empty()
+                    && !check_morpheus_prisma_customization(bad_na, None, None, false, "t")
+                        .is_empty()
+                    && !check_morpheus_prisma_customization(bad_not_app, None, None, false, "t")
+                        .is_empty()
+                    && !check_morpheus_prisma_customization(bad_clin_audit, None, None, false, "t")
+                        .is_empty()
+                    && !check_morpheus_prisma_customization(
+                        good_audit,
+                        Some(bad_clin_tex),
+                        Some(good_bib),
+                        true,
+                        "t",
+                    )
+                    .is_empty()
+                    && !check_morpheus_prisma_customization(
+                        good_audit,
+                        Some(missing_cite_tex),
+                        Some(good_bib),
+                        true,
+                        "t",
+                    )
+                    .is_empty()
+            },
+        ),
     ];
 
     let mut failed = Vec::new();
@@ -4903,7 +5114,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     let msg = format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I41) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I42) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     );
@@ -5173,9 +5384,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_41_traps() {
-        let (msg, _, _) = run_self_test_core().expect("all 41 intake traps must pass");
-        assert!(msg.contains("41/41 traps (I01-I41) OK"));
+    fn test_intake_bot_42_traps() {
+        let (msg, _, _) = run_self_test_core().expect("all 42 intake traps must pass");
+        assert!(msg.contains("42/42 traps (I01-I42) OK"));
     }
 
     #[test]

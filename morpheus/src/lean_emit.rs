@@ -1099,7 +1099,10 @@ fn mpoly_int_to_lean_and_mp(
     vnames: &[String],
 ) -> (String, String) {
     if terms.is_empty() {
-        return ("(0 : Int)".to_string(), "MorpheusPrelude.MPExpr.const 0".to_string());
+        return (
+            "(0 : Int)".to_string(),
+            "(MorpheusPrelude.MPExpr.const (0 : Int))".to_string(),
+        );
     }
     let one = BigInt::one();
     let neg_one = BigInt::from_i64(-1);
@@ -1165,7 +1168,10 @@ fn mpoly_int_to_lean_and_mp_subst(
     var_mp: &[String],
 ) -> (String, String) {
     if terms.is_empty() {
-        return ("(0 : Int)".to_string(), "MorpheusPrelude.MPExpr.const 0".to_string());
+        return (
+            "(0 : Int)".to_string(),
+            "(MorpheusPrelude.MPExpr.const (0 : Int))".to_string(),
+        );
     }
     let one = BigInt::one();
     let neg_one = BigInt::from_i64(-1);
@@ -1428,7 +1434,7 @@ fn build_cleared_sos_sum(
         return ClearedSosSum {
             scale_d: total_d,
             let_decls: Vec::new(),
-            rhs_mp: "MorpheusPrelude.MPExpr.const 0".to_string(),
+            rhs_mp: "(MorpheusPrelude.MPExpr.const (0 : Int))".to_string(),
             nonneg_proof: "(Int.le_refl 0)".to_string(),
             pos_proof: None,
         };

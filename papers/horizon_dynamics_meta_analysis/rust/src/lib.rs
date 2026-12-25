@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
 // Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -1342,13 +1343,259 @@ pub fn compute_meta_analysis_summary() -> MetaAnalysisSummary {
 }
 
 // ============================================================================
+// Closed-Form Discharges (v1.18.0): Pairwise REML, Frobenius Fisher, Paule-Mandel,
+// Woltjer-Arnold Cubic Morse Index, Conformal S^2 Collar, & Poncelet Sandwich
+// ============================================================================
+
+#[derive(Clone, Copy, Debug)]
+pub struct RemlPauleMandelSummary {
+    pub tau_sq_reml: f64,
+    pub mu_reml: f64,
+    pub se_reml: f64,
+    pub i_sq_reml_percent: f64,
+    pub reml_score_residual: f64,
+    pub reml_fisher_info_at_opt: f64,
+    pub reml_quad_single_pass_shifted_2p30: f64,
+    pub reml_quad_pairwise_at_opt: f64,
+    pub reml_quad_pairwise_shifted_2p30: f64,
+    pub reml_quad_pairwise_shifted_rel_err: f64,
+    pub tau_sq_pm: f64,
+    pub mu_pm: f64,
+    pub se_pm: f64,
+    pub i_sq_pm_percent: f64,
+    pub pm_q_gen_residual: f64,
+}
+
+/// Evaluates `(U, tr_P, quad_pairwise, fisher_frobenius, q_gen_pairwise, mu_hat, se_hat)` at any
+/// candidate heterogeneity `tau_sq >= 0` using exclusively subtraction-free pairwise differences
+/// and Frobenius sum-of-squares decomposition (`Harville 1977`, `Paule & Mandel 1982`, `Viechtbauer 2005`).
+#[must_use]
+pub fn evaluate_pairwise_reml_and_pm_kernels(
+    effects: &[f64; 18],
+    tau_sq: f64,
+) -> (f64, f64, f64, f64, f64, f64, f64) {
+    let mut u = [0.0_f64; 18];
+    let mut u_sum = 0.0_f64;
+    let mut uy_sum = 0.0_f64;
+    for (i, &(_, _, _, w_i, _)) in COHORT_18.iter().enumerate() {
+        let wf = w_i as f64;
+        let ui = wf / (1.0 + wf * tau_sq);
+        u[i] = ui;
+        u_sum += ui;
+        uy_sum += ui * effects[i];
+    }
+
+    // tr(P) = (1 / U) * sum_{i != j} u_i u_j (zero subtraction)
+    // ||P||_F^2 = (1 / U^2) * [sum_i u_i^2 (sum_{j != i} u_j)^2 + sum_{i != j} u_i^2 u_j^2] (zero subtraction)
+    let mut off_uu_sum = 0.0_f64;
+    let mut frob_diag_num = 0.0_f64;
+    let mut frob_off_num = 0.0_f64;
+    let mut q_gen_double = 0.0_f64;
+    let mut quad_score_num = 0.0_f64;
+
+    for i in 0..18 {
+        let mut u_others = 0.0_f64;
+        let mut inner_diff = 0.0_f64;
+        for j in 0..18 {
+            let dy = effects[i] - effects[j];
+            inner_diff += u[j] * dy;
+            q_gen_double += u[i] * u[j] * dy * dy;
+            if i != j {
+                u_others += u[j];
+                off_uu_sum += u[i] * u[j];
+                frob_off_num += u[i] * u[i] * u[j] * u[j];
+            }
+        }
+        frob_diag_num += u[i] * u[i] * u_others * u_others;
+        quad_score_num += u[i] * u[i] * inner_diff * inner_diff;
+    }
+
+    let tr_p = off_uu_sum / u_sum;
+    let quad_pairwise = quad_score_num / (u_sum * u_sum);
+    let fisher_frobenius = 0.5 * (frob_diag_num + frob_off_num) / (u_sum * u_sum);
+    let q_gen_pairwise = q_gen_double / (2.0 * u_sum);
+    let mu_hat = uy_sum / u_sum;
+    let se_hat = (1.0 / u_sum).sqrt();
+    (
+        u_sum,
+        tr_p,
+        quad_pairwise,
+        fisher_frobenius,
+        q_gen_pairwise,
+        mu_hat,
+        se_hat,
+    )
+}
+
+/// Computes exact subtraction-free pairwise REML (Fisher scoring) and Paule-Mandel (generalized-Q
+/// Newton-Raphson) heterogeneity estimators on `COHORT_18`, plus baseline-shift resilience at `c = 2^30`.
+#[must_use]
+pub fn compute_reml_and_paule_mandel_summary() -> RemlPauleMandelSummary {
+    let mut y0 = [0.0_f64; 18];
+    let mut w_sum = 0.0_f64;
+    let mut w_sq_sum = 0.0_f64;
+    for (i, &(_, _, _, w_i, y_c)) in COHORT_18.iter().enumerate() {
+        y0[i] = (y_c as f64) / 100.0;
+        let wf = w_i as f64;
+        w_sum += wf;
+        w_sq_sum += wf * wf;
+    }
+    let c_scale = (w_sum * w_sum - w_sq_sum) / w_sum;
+    let s2_typical = (17.0_f64) / c_scale; // Higgins-Thompson typical within-study variancedf / C
+
+    // 1. Paule-Mandel: solve Q_gen(tau^2) = df = 17 via Newton-Raphson using dQ_gen/dtau^2 = -y^T P^2 y
+    let mut tau_pm = 3.26_f64;
+    for _ in 0..24 {
+        let (_, _, quad_p, _, q_gen, _, _) = evaluate_pairwise_reml_and_pm_kernels(&y0, tau_pm);
+        let resid = q_gen - 17.0;
+        if resid.abs() < 1.0e-14 {
+            break;
+        }
+        tau_pm = (tau_pm + resid / quad_p).max(0.0);
+    }
+    let (_, _, _, _, q_pm_final, mu_pm, se_pm) = evaluate_pairwise_reml_and_pm_kernels(&y0, tau_pm);
+    let i_sq_pm_percent = 100.0 * tau_pm / (tau_pm + s2_typical);
+
+    // 2. Pairwise REML: solve S_REML(tau^2) = 0.5 * (y^T P^2 y - tr(P)) = 0 via Fisher scoring
+    let mut tau_reml = tau_pm;
+    for _ in 0..32 {
+        let (_, tr_p, quad_p, fisher_i, _, _, _) =
+            evaluate_pairwise_reml_and_pm_kernels(&y0, tau_reml);
+        let score = 0.5 * (quad_p - tr_p);
+        if score.abs() < 1.0e-14 {
+            break;
+        }
+        tau_reml = (tau_reml + score / fisher_i).max(0.0);
+    }
+    let (_, tr_opt, quad_opt, fisher_opt, _, mu_reml, se_reml) =
+        evaluate_pairwise_reml_and_pm_kernels(&y0, tau_reml);
+    let reml_score_residual = (0.5 * (quad_opt - tr_opt)).abs();
+    let i_sq_reml_percent = 100.0 * tau_reml / (tau_reml + s2_typical);
+
+    // 3. Baseline-offset comparison at c = 2^30: single-pass expanded quadratic score vs pairwise
+    let shift = (1_u64 << 30) as f64;
+    let mut y_shifted = [0.0_f64; 18];
+    let (mut u_s, mut uy_s, mut u2_s, mut u2y_s, mut u2yy_s) = (0.0, 0.0, 0.0, 0.0, 0.0);
+    for i in 0..18 {
+        let wf = COHORT_18[i].3 as f64;
+        let ui = wf / (1.0 + wf * tau_reml);
+        let ys = y0[i] + shift;
+        y_shifted[i] = ys;
+        u_s += ui;
+        uy_s += ui * ys;
+        let ui2 = ui * ui;
+        u2_s += ui2;
+        u2y_s += ui2 * ys;
+        u2yy_s += ui2 * ys * ys;
+    }
+    let mu_s = uy_s / u_s;
+    // Textbook single-pass expansion: sum u_i^2 y_i^2 - 2 mu_hat sum u_i^2 y_i + mu_hat^2 sum u_i^2
+    let reml_quad_single_pass_shifted_2p30 = u2yy_s - 2.0 * mu_s * u2y_s + mu_s * mu_s * u2_s;
+    let (_, _, reml_quad_pairwise_shifted_2p30, _, _, _, _) =
+        evaluate_pairwise_reml_and_pm_kernels(&y_shifted, tau_reml);
+    let reml_quad_pairwise_shifted_rel_err =
+        (reml_quad_pairwise_shifted_2p30 - quad_opt).abs() / quad_opt;
+
+    RemlPauleMandelSummary {
+        tau_sq_reml: tau_reml,
+        mu_reml,
+        se_reml,
+        i_sq_reml_percent,
+        reml_score_residual,
+        reml_fisher_info_at_opt: fisher_opt,
+        reml_quad_single_pass_shifted_2p30,
+        reml_quad_pairwise_at_opt: quad_opt,
+        reml_quad_pairwise_shifted_2p30,
+        reml_quad_pairwise_shifted_rel_err,
+        tau_sq_pm: tau_pm,
+        mu_pm,
+        se_pm,
+        i_sq_pm_percent,
+        pm_q_gen_residual: (q_pm_final - 17.0).abs(),
+    }
+}
+
+/// Verifies Woltjer-Arnold Clifford-torus Beltrami helicity coercivity (`m = 1` gap `1/3`),
+/// cubic Morse instability index `(m - 1)(2m - 1)(4m + 3) / 3` vs direct curl-shell summation
+/// `sum_{k=2}^{2m-1} (k^2 - 1)` for `m = 1..=6`, and 3D ideal Euler high-frequency
+/// indefiniteness `1 - (2m + 1)/(2m) < 0` (`Woltjer 1958`, `Arnold 1966`, `Rouchon 1991`, `Sadun & Vishik 1993`).
+#[must_use]
+pub fn beltrami_woltjer_arnold_morse_and_euler_check() -> ([i64; 6], f64, bool) {
+    let mut indices = [0_i64; 6];
+    let mut all_ok = true;
+    for m in 1_i64..=6_i64 {
+        let mut shell_sum = 0_i64;
+        let mut k = 2_i64;
+        while k <= 2 * m - 1 {
+            shell_sum += k * k - 1;
+            k += 1;
+        }
+        let closed_cubic = ((m - 1) * (2 * m - 1) * (4 * m + 3)) / 3;
+        if shell_sum != closed_cubic {
+            all_ok = false;
+        }
+        indices[(m - 1) as usize] = closed_cubic;
+        // 3D Euler next curl shell lambda = 2m + 1 > 2m gives 1 - lambda/(2m) = -1/(2m) < 0
+        let euler_factor = 1.0 - ((2 * m + 1) as f64) / ((2 * m) as f64);
+        if euler_factor >= 0.0 {
+            all_ok = false;
+        }
+    }
+    // At m = 1 (curl eigenvalue 2), lowest orthogonal non-kernel shell k = 2 has lambda = 3 => 1 - 2/3 = 1/3
+    let m1_coercivity_gap = 1.0 - 2.0 / 3.0;
+    (indices, m1_coercivity_gap, all_ok)
+}
+
+/// Verifies free conformal scalar `S^2_R` modular-collar Hilbert-Schmidt norm squared
+/// `sum_{l=0}^infty (2l + 1) exp(-(2l + 1) eta) = cosh(eta) / (2 sinh^2(eta))` and its 3-term
+/// Laurent expansion `1/(2 eta^2) + 1/12 - (7/240) eta^2` (`Giombi, Klebanov, & Tseytlin 2014`).
+#[must_use]
+pub fn conformal_s2_collar_hs_vs_closed(eta: f64) -> (f64, f64, f64, f64) {
+    let mut series = 0.0_f64;
+    for l in 0..=400_u32 {
+        let deg = (2 * l + 1) as f64;
+        series += deg * (-deg * eta).exp();
+    }
+    let sh = eta.sinh();
+    let closed = eta.cosh() / (2.0 * sh * sh);
+    let laurent3 = 1.0 / (2.0 * eta * eta) + 1.0 / 12.0 - (7.0 / 240.0) * eta * eta;
+    (
+        series,
+        closed,
+        (series - closed).abs(),
+        (closed - laurent3).abs(),
+    )
+}
+
+/// Verifies the Poncelet hydrostatic-overburden integrating-factor rational lower bound
+/// `(u - 1) * exp(u) + 1 = int_0^u t exp(t) dt > int_0^u t(1 + t) dt = u^2(3 + 2u)/6 > 0`
+/// valid unconditionally across all `u = 2 k z_max > 0`, and confirms the strict penetration
+/// sandwich `0 < z_max(kappa_z) < z_max(0)`.
+#[must_use]
+pub fn poncelet_overburden_integrating_identity_check(u: f64) -> (f64, f64, bool) {
+    let exact_exp_excess = (u - 1.0) * u.exp() + 1.0;
+    let rational_floor = (u * u * (3.0 + 2.0 * u)) / 6.0;
+    let (z600_cm, _, _) = tag_stopping_depth_rk4_vs_closed(600.0);
+    let (z_overburden_m, _, w_err) = guo_2018_lambert_w_vs_rk4(0.006_234_4, 0.05, 13.571_68, 0.10);
+    let sandwich_ok = u > 0.0
+        && rational_floor > 0.0
+        && exact_exp_excess > rational_floor
+        && z_overburden_m > 0.0
+        && z_overburden_m * 100.0 < z600_cm
+        && w_err < 1.0e-8;
+    (exact_exp_excess, rational_floor, sandwich_ok)
+}
+
+// ============================================================================
 // R1 Adversarial Fault-Injection & P1 SplitMix64 Cross-Plane Seam Engine
 // ============================================================================
 
 /// R1 Runtime Soundness & Adversarial Fault-Injection Suite: verifies that all 6 mechanism
 /// detectors reject classic modelling/numerical traps (sign flip in `P2(0)`, dropped factor of 2
 /// in quadratic drag, unshifted point-mass L2 residual, single-pass shifted Cochran Q collapse,
-/// `r = 3` cycle-dilution violation, and `Classical.choice`/vacuous shrinkage violation).
+/// null-cone `f64` cancellation cliff, domain-vs-mechanism pooling, `L4` intermediate saddle band,
+/// two-regime quantization floor, single-pass REML quadratic score collapse vs pairwise REML/PM,
+/// and `m >= 2` Beltrami MHD instability / 3D Euler indefiniteness + conformal `S^2` collar norm).
 #[must_use]
 pub fn run_adversarial_fault_traps() -> usize {
     let mut caught = 0_usize;
@@ -1405,7 +1652,42 @@ pub fn run_adversarial_fault_traps() -> usize {
     // exceptions to >= 100% error past half-ULP) & Guo (2018) Lambert-W overburden check vs RK4
     let (dyadic_err, floor_violations) = subtractive_quantization_floor_check();
     let (z_w, z_rk4, w_err) = guo_2018_lambert_w_vs_rk4(0.006_234_4, 0.05, 13.571_68, 0.10);
-    if dyadic_err == 0.0 && floor_violations == 0 && z_w > 0.0 && z_rk4 > 0.0 && w_err < 1.0e-8 {
+    let (_, _, sandwich_ok) = poncelet_overburden_integrating_identity_check(0.5);
+    if dyadic_err == 0.0
+        && floor_violations == 0
+        && z_w > 0.0
+        && z_rk4 > 0.0
+        && w_err < 1.0e-8
+        && sandwich_ok
+    {
+        caught += 1;
+    }
+
+    // Trap 9: Single-pass REML quadratic score collapses under c = 2^30 shift, whereas pairwise REML
+    // quadratic score + Frobenius Fisher info + Paule-Mandel generalized-Q root stay stable to ~1e-8
+    let rpm = compute_reml_and_paule_mandel_summary();
+    let single_pass_reml_err =
+        (rpm.reml_quad_single_pass_shifted_2p30 - rpm.reml_quad_pairwise_at_opt).abs();
+    if rpm.reml_score_residual < 1.0e-13
+        && rpm.pm_q_gen_residual < 1.0e-13
+        && rpm.reml_fisher_info_at_opt > 0.0
+        && single_pass_reml_err > 5.0
+        && rpm.reml_quad_pairwise_shifted_rel_err < 5.0e-8
+    {
+        caught += 1;
+    }
+
+    // Trap 10: Higher-harmonic m >= 2 Beltrami modes violate MHD Woltjer-Arnold stability (cubic Morse
+    // index 11, 50, 133, 276, 495 > 0) and 3D Euler indefiniteness, while conformal S^2 collar HS norm
+    // converges without UV cutoff to cosh(eta)/(2 sinh^2(eta))
+    let (morse, gap_m1, morse_ok) = beltrami_woltjer_arnold_morse_and_euler_check();
+    let (_, _, hs_series_err, hs_laurent_err) = conformal_s2_collar_hs_vs_closed(0.05);
+    if morse_ok
+        && morse == [0, 11, 50, 133, 276, 495]
+        && (gap_m1 - 1.0 / 3.0).abs() < 1.0e-15
+        && hs_series_err < 1.0e-12
+        && hs_laurent_err < 5.0e-8
+    {
         caught += 1;
     }
 

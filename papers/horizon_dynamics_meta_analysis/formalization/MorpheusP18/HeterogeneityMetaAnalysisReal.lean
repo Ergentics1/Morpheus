@@ -7,6 +7,10 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
@@ -330,6 +334,131 @@ public theorem p18_stratified_anova_heterogeneity_decomposition_real
     have hyi : y g i = weightedMean (members g) (w g) (y g) := hhom g hg i hi
     rw [hyi]
     ring
+
+/-- Theorem 11 (Paper #18 §5.3, Closed-Form Discharge of Subtraction-Free Pairwise REML & Paule–Mandel Scoring):
+    (1) Universal `Finset` pairwise REML quadratic score identity
+        `W² ∑_i u_i² (y_i - μ̂)² = ∑_i u_i² (∑_j u_j (y_i - y_j))²` and exact shift invariance;
+    (2) Universal `Finset.erase` Frobenius sum-of-squares decomposition and strict positivity
+        `≥ 2 u_a² u_b² > 0` of the REML Fisher-information trace `W² S₂ - 2 W S₃ + S₂²`; and
+    (3) Exact `HasDerivAt` strict descent `-u_0(τ²)² < 0` of each parameterized Paule–Mandel /
+        REML study weight `τ² ↦ w₀ / (1 + w₀ τ²)` over `ℝ`. -/
+public theorem p18_pairwise_reml_score_frobenius_fisher_and_pm_deriv_real
+    (ι : Type) [DecidableEq ι] (s : Finset ι) (u y : ι → ℝ) (a b : ι) (c w0 tauSq : ℝ)
+    (ha : a ∈ s) (hb : b ∈ s) (hab : a ≠ b)
+    (hu_nn : ∀ i ∈ s, 0 ≤ u i) (hua : 0 < u a) (hub : 0 < u b)
+    (hw0 : 0 < w0) (htau : 0 ≤ tauSq) :
+    let W := ∑ i ∈ s, u i
+    (W ^ 2 * (∑ i ∈ s, (u i) ^ 2 * (y i - weightedMean s u y) ^ 2)
+      = ∑ i ∈ s, (u i) ^ 2 * (∑ j ∈ s, u j * (y i - y j)) ^ 2)
+    ∧ (∑ i ∈ s, (u i) ^ 2 * (∑ j ∈ s, u j * ((y i + c) - (y j + c))) ^ 2
+        = ∑ i ∈ s, (u i) ^ 2 * (∑ j ∈ s, u j * (y i - y j)) ^ 2)
+    ∧ (W ^ 2 * (∑ i ∈ s, (u i) ^ 2) - 2 * W * (∑ i ∈ s, (u i) ^ 3) + (∑ i ∈ s, (u i) ^ 2) ^ 2
+        = (∑ i ∈ s, (u i) ^ 2 * (W - u i) ^ 2)
+          + (∑ i ∈ s, ∑ j ∈ s.erase i, (u i) ^ 2 * (u j) ^ 2))
+    ∧ (2 * (u a) ^ 2 * (u b) ^ 2
+        ≤ (∑ i ∈ s, (u i) ^ 2 * (W - u i) ^ 2)
+          + (∑ i ∈ s, ∑ j ∈ s.erase i, (u i) ^ 2 * (u j) ^ 2)
+      ∧ 0 < (∑ i ∈ s, (u i) ^ 2 * (W - u i) ^ 2)
+          + (∑ i ∈ s, ∑ j ∈ s.erase i, (u i) ^ 2 * (u j) ^ 2))
+    ∧ HasDerivAt (fun t : ℝ => w0 / (1 + w0 * t)) (-(w0 / (1 + w0 * tauSq)) ^ 2) tauSq
+    ∧ (-(w0 / (1 + w0 * tauSq)) ^ 2 < 0) := by
+  dsimp only
+  let W := ∑ i ∈ s, u i
+  have hW_pos : 0 < W := by
+    dsimp [W]
+    rw [← Finset.add_sum_erase s u ha]
+    have hrest : 0 ≤ ∑ i ∈ s.erase a, u i :=
+      Finset.sum_nonneg fun i hi => hu_nn i (Finset.mem_of_mem_erase hi)
+    linarith
+  have hW_ne : W ≠ 0 := ne_of_gt hW_pos
+  have hscore :
+      W ^ 2 * (∑ i ∈ s, (u i) ^ 2 * (y i - weightedMean s u y) ^ 2)
+      = ∑ i ∈ s, (u i) ^ 2 * (∑ j ∈ s, u j * (y i - y j)) ^ 2 := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    have hinner : ∑ j ∈ s, u j * (y i - y j) = W * (y i - weightedMean s u y) := by
+      have hsplit :
+          ∑ j ∈ s, u j * (y i - y j)
+          = (∑ j ∈ s, u j) * y i - ∑ j ∈ s, u j * y j := by
+        have h1 : ∀ j ∈ s, u j * (y i - y j) = u j * y i - u j * y j := fun _ _ => by ring
+        rw [Finset.sum_congr rfl h1, Finset.sum_sub_distrib, ← Finset.sum_mul]
+      rw [hsplit]
+      unfold weightedMean
+      dsimp [W] at hW_ne ⊢
+      field_simp
+    rw [hinner]
+    ring
+  have hshift :
+      ∑ i ∈ s, (u i) ^ 2 * (∑ j ∈ s, u j * ((y i + c) - (y j + c))) ^ 2
+      = ∑ i ∈ s, (u i) ^ 2 * (∑ j ∈ s, u j * (y i - y j)) ^ 2 := by
+    refine Finset.sum_congr rfl fun i _ => ?_
+    have hsub : ∀ j ∈ s, u j * ((y i + c) - (y j + c)) = u j * (y i - y j) := fun _ _ => by ring
+    rw [Finset.sum_congr rfl hsub]
+  have hu2_nn : ∀ i ∈ s, 0 ≤ (u i) ^ 2 := fun i _ => sq_nonneg (u i)
+  have hua2 : 0 < (u a) ^ 2 := sq_pos_of_pos hua
+  have hub2 : 0 < (u b) ^ 2 := sq_pos_of_pos hub
+  have hcl :=
+    p18_cauchy_lagrange_scaling_factor_positivity_real
+      ι s (fun i => (u i) ^ 2) a b ha hb hab hu2_nn hua2 hub2
+  have hoff2 :
+      (∑ i ∈ s, (u i) ^ 2) ^ 2 - ∑ i ∈ s, ((u i) ^ 2) ^ 2
+      = ∑ i ∈ s, ∑ j ∈ s.erase i, (u i) ^ 2 * (u j) ^ 2 := hcl.1
+  have hdiag :
+      ∑ i ∈ s, (u i) ^ 2 * (W - u i) ^ 2
+      = W ^ 2 * (∑ i ∈ s, (u i) ^ 2) - 2 * W * (∑ i ∈ s, (u i) ^ 3) + ∑ i ∈ s, ((u i) ^ 2) ^ 2 := by
+    have hexp : ∀ i ∈ s,
+        (u i) ^ 2 * (W - u i) ^ 2
+        = (W ^ 2 * (u i) ^ 2 - 2 * W * (u i) ^ 3) + ((u i) ^ 2) ^ 2 := fun _ _ => by ring
+    rw [Finset.sum_congr rfl hexp, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+        ← Finset.mul_sum, ← Finset.mul_sum]
+  have hfisher :
+      W ^ 2 * (∑ i ∈ s, (u i) ^ 2) - 2 * W * (∑ i ∈ s, (u i) ^ 3) + (∑ i ∈ s, (u i) ^ 2) ^ 2
+      = (∑ i ∈ s, (u i) ^ 2 * (W - u i) ^ 2)
+        + (∑ i ∈ s, ∑ j ∈ s.erase i, (u i) ^ 2 * (u j) ^ 2) := by
+    linarith [hdiag, hoff2]
+  have hdiag_nn : 0 ≤ ∑ i ∈ s, (u i) ^ 2 * (W - u i) ^ 2 :=
+    Finset.sum_nonneg fun i _ => mul_nonneg (sq_nonneg (u i)) (sq_nonneg (W - u i))
+  have hsum2_pos : 0 < ∑ i ∈ s, (u i) ^ 2 := by
+    rw [← Finset.add_sum_erase s (fun i => (u i) ^ 2) ha]
+    have hrest : 0 ≤ ∑ i ∈ s.erase a, (u i) ^ 2 :=
+      Finset.sum_nonneg fun i _ => sq_nonneg (u i)
+    linarith
+  have hoff_lb : 2 * (u a) ^ 2 * (u b) ^ 2 ≤ ∑ i ∈ s, ∑ j ∈ s.erase i, (u i) ^ 2 * (u j) ^ 2 := by
+    have hdl := hcl.2.1
+    unfold dlScalingC at hdl
+    have hdl_eq :
+        (∑ i ∈ s, (u i) ^ 2) - (∑ i ∈ s, ((u i) ^ 2) ^ 2) / (∑ i ∈ s, (u i) ^ 2)
+        = (∑ i ∈ s, ∑ j ∈ s.erase i, (u i) ^ 2 * (u j) ^ 2) / (∑ i ∈ s, (u i) ^ 2) := by
+      rw [← hoff2]
+      have hs2_ne : (∑ i ∈ s, (u i) ^ 2) ≠ 0 := ne_of_gt hsum2_pos
+      field_simp
+    rw [hdl_eq, div_le_div_iff_of_pos_right hsum2_pos] at hdl
+    exact hdl
+  have htot_lb :
+      2 * (u a) ^ 2 * (u b) ^ 2
+      ≤ (∑ i ∈ s, (u i) ^ 2 * (W - u i) ^ 2)
+        + (∑ i ∈ s, ∑ j ∈ s.erase i, (u i) ^ 2 * (u j) ^ 2) := by
+    linarith
+  have h2ab_pos : 0 < 2 * (u a) ^ 2 * (u b) ^ 2 := by positivity
+  have hden_pos : 0 < 1 + w0 * tauSq := by nlinarith
+  have hden_ne : 1 + w0 * tauSq ≠ 0 := ne_of_gt hden_pos
+  have hnum_d : HasDerivAt (fun _ : ℝ => w0) 0 tauSq := hasDerivAt_const tauSq w0
+  have hden_d : HasDerivAt (fun t : ℝ => 1 + w0 * t) w0 tauSq := by
+    have h1 : HasDerivAt (fun _ : ℝ => (1 : ℝ)) 0 tauSq := hasDerivAt_const tauSq 1
+    have h2 : HasDerivAt (fun t : ℝ => w0 * t) (w0 * 1) tauSq := (hasDerivAt_id tauSq).const_mul w0
+    have h12 : HasDerivAt (fun t : ℝ => 1 + w0 * t) (0 + w0 * 1) tauSq := h1.add h2
+    simpa using h12
+  have hquot_d := hnum_d.div hden_d hden_ne
+  have hderiv_eq : (0 * (1 + w0 * tauSq) - w0 * w0) / (1 + w0 * tauSq) ^ 2
+      = -(w0 / (1 + w0 * tauSq)) ^ 2 := by
+    field_simp
+    ring
+  rw [hderiv_eq] at hquot_d
+  have hneg_deriv : -(w0 / (1 + w0 * tauSq)) ^ 2 < 0 := by
+    have hu0_pos : 0 < w0 / (1 + w0 * tauSq) := div_pos hw0 hden_pos
+    have hsq_pos : 0 < (w0 / (1 + w0 * tauSq)) ^ 2 := sq_pos_of_pos hu0_pos
+    linarith
+  exact ⟨hscore, hshift, hfisher, ⟨htot_lb, lt_of_lt_of_le h2ab_pos htot_lb⟩, hquot_d, hneg_deriv⟩
 
 end
 

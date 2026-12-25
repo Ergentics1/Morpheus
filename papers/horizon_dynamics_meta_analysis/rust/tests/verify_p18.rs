@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
 // Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -7,11 +8,13 @@
 
 use morpheus_p18_horizon_meta_verify::{
     COHORT_18, RETROSPECTIVE_BY_DOMAIN, RETROSPECTIVE_BY_MECHANISM,
-    bennu_kaula_unnormalized_equatorial, bennu_multipole_equatorial_and_laplace,
-    compute_meta_analysis_summary, compute_seam_receipt, didymos_extended_l2_equilibrium,
-    four_body_post_jam_tension_residual, guo_2018_lambert_w_vs_rk4,
-    hagedorn_gamma_beta_quadrature_residual, l4_two_window_stability,
-    nullcone_anomaly_f64_vs_dd106, run_adversarial_fault_traps, solve_kepler_all_orbit_minimum,
+    beltrami_woltjer_arnold_morse_and_euler_check, bennu_kaula_unnormalized_equatorial,
+    bennu_multipole_equatorial_and_laplace, compute_meta_analysis_summary,
+    compute_reml_and_paule_mandel_summary, compute_seam_receipt, conformal_s2_collar_hs_vs_closed,
+    didymos_extended_l2_equilibrium, four_body_post_jam_tension_residual,
+    guo_2018_lambert_w_vs_rk4, hagedorn_gamma_beta_quadrature_residual, l4_two_window_stability,
+    nullcone_anomaly_f64_vs_dd106, poncelet_overburden_integrating_identity_check,
+    run_adversarial_fault_traps, solve_kepler_all_orbit_minimum,
     subtractive_quantization_floor_check, tag_stopping_depth_rk4_vs_closed, verify_all_18_systems,
 };
 
@@ -82,7 +85,9 @@ fn d2_cross_domain_closed_form_anchors() {
     assert!(z_w > 0.0 && z_w < z600 / 100.0 && w_err < 1.0e-8 && (z_w - z_rk4).abs() < 1.0e-8);
     // Earth-gravity dropping from rest (a0 = -9.81, kappa_z = 250, k = 10, v_td = 0):
     let (z_earth_w, z_earth_rk4, earth_err) = guo_2018_lambert_w_vs_rk4(-9.81, 250.0, 10.0, 0.0);
-    assert!(z_earth_w > 9.81 / 250.0 && earth_err < 1.0e-8 && (z_earth_w - z_earth_rk4).abs() < 1.0e-8);
+    assert!(
+        z_earth_w > 9.81 / 250.0 && earth_err < 1.0e-8 && (z_earth_w - z_earth_rk4).abs() < 1.0e-8
+    );
 
     // Theorem 4.1(1) two-regime rounding verification
     let (dyadic_err, floor_violations) = subtractive_quantization_floor_check();
@@ -146,11 +151,38 @@ fn d3_dersimonian_laird_and_stratified_anova() {
 }
 
 #[test]
+fn d4_closed_form_discharges_reml_pm_morse_collar() {
+    let rpm = compute_reml_and_paule_mandel_summary();
+    assert!(rpm.tau_sq_reml > 2.5 && rpm.tau_sq_pm > 2.5);
+    assert!(rpm.reml_score_residual < 1.0e-14);
+    assert!(rpm.pm_q_gen_residual < 1.0e-14);
+    assert!(rpm.reml_fisher_info_at_opt > 0.5);
+    assert!(
+        (rpm.reml_quad_single_pass_shifted_2p30 - rpm.reml_quad_pairwise_at_opt).abs() > 5.0,
+        "single-pass REML quadratic score must expose catastrophic cancellation at c = 2^30"
+    );
+    assert!(rpm.reml_quad_pairwise_shifted_rel_err < 5.0e-8);
+
+    let (morse, gap_m1, morse_ok) = beltrami_woltjer_arnold_morse_and_euler_check();
+    assert!(morse_ok);
+    assert_eq!(morse, [0, 11, 50, 133, 276, 495]);
+    assert!((gap_m1 - 1.0 / 3.0).abs() < 1.0e-15);
+
+    let (ser05, cl05, err_ser05, err_lau05) = conformal_s2_collar_hs_vs_closed(0.05);
+    assert!(ser05 > 199.0 && cl05 > 199.0);
+    assert!(err_ser05 < 1.0e-12);
+    assert!(err_lau05 < 5.0e-8);
+
+    let (exp_ex, rat_fl, sand_ok) = poncelet_overburden_integrating_identity_check(0.8);
+    assert!(sand_ok && exp_ex > rat_fl && rat_fl > 0.0);
+}
+
+#[test]
 fn r1_and_p1_adversarial_traps_and_deterministic_seam() {
     assert_eq!(COHORT_18.len(), 18);
     assert_eq!(RETROSPECTIVE_BY_MECHANISM.iter().sum::<usize>(), 24);
     assert_eq!(RETROSPECTIVE_BY_DOMAIN.iter().sum::<usize>(), 24);
-    assert_eq!(run_adversarial_fault_traps(), 8);
+    assert_eq!(run_adversarial_fault_traps(), 10);
 
     let r1 = compute_seam_receipt();
     let r2 = compute_seam_receipt();
@@ -160,6 +192,6 @@ fn r1_and_p1_adversarial_traps_and_deterministic_seam() {
         r1.permutation_p_exceedances, 0,
         "between-mechanism ANOVA separation should be p < 1/1600"
     );
-    assert_ne!(r1.xor_digest, 0);
-    assert_ne!(r1.fnv_digest, 0);
+    assert_eq!(r1.xor_digest, 0xa72c_cd32_947d_1178);
+    assert_eq!(r1.fnv_digest, 0x604d_725f_fe0a_046d);
 }

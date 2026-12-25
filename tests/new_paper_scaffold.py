@@ -172,6 +172,43 @@ LICENSE_BLEED_PATTERNS = (
 
 PRISMA_PHASES = ("Identification", "Screening", "Eligibility", "Included")
 
+NA_EVASION_RE = re.compile(r"(?<![A-Za-z0-9_/\\.-])n/a(?![A-Za-z0-9_/\\.-])|not applicable", re.IGNORECASE)
+CLINICAL_FRAMING_RE = re.compile(
+    r"(?:clinical trials?|placebo|patient blinding|adverse harms|prospero|randomized clinical"
+    r"|\b(?:patients?|pico|clinicians?)\b)",
+    re.IGNORECASE,
+)
+
+MORPHEUS_PRISMA_27_ITEMS: tuple[tuple[str, str, str], ...] = (
+    ("Item 01", "Title", "Self-contained mathematical title (<= 16 words, <= 120 chars) matching exact proved scope"),
+    ("Item 02", "Structured Abstract", "Standalone plain-TeX/MathJax abstract (<= 250 words, 0 custom macros) stating governing equations, theorems, bounds, and assumptions"),
+    ("Item 03", "Rationale", "Mathematical and historical motivation citing foundational and contemporary primary sources (`apa2020`, `page2021`, `page2021ee`)"),
+    ("Item 04", "Objectives", "Explicit mathematical problem statements, unreduced governing equations, and target closed-form theorem hypotheses"),
+    ("Item 05", "Eligibility Criteria", "Primary-source inclusion/exclusion rules requiring verifiable DOI/arXiv/ISBN metadata and zero internal self-archives"),
+    ("Item 06", "Information Sources", "Bibliographic databases, journal archives, and formal-library registries searched through the current publication year"),
+    ("Item 07", "Search Strategy", "Reproducible mathematical keyword, MSC 2020 classification, and citation-chaining queries"),
+    ("Item 08", "Selection Process", "Deterministic 4-stage screening funnel (`Identification -> Screening -> Eligibility -> Included`) synchronized 1-to-1 with `references.bib` and `.mph`"),
+    ("Item 09", "Data & Equation Extraction", "First-principles extraction of unreduced governing equations, physical/normalization conventions, and exact rational parameters"),
+    ("Item 10", "Mathematical Outcomes & Invariants", "Target closed-form identities, stability windows, asymptotic remainders, and dimensionless accuracy functionals"),
+    ("Item 11", "Governing-Equation Derivation Fidelity", "Independent re-derivation from unreduced governing equations prior to arithmetic evaluation (`NEG-E29`)"),
+    ("Item 12", "Quantitative Accuracy & Effect Measures", "Dimensionless residuals, outward-rounded `<cfenv>` interval widths, ULP rounding ceilings, and standardized accuracy gains"),
+    ("Item 13", "Synthesis & Multi-Plane Correspondence", "Cross-plane verification (`Rust Ed. 2024`, `Freestanding C++20 <cfenv>`, `Pure Lean 4.36.0`, `Mathlib4 3-Kernel`, `L4_Sealed .mph`) and subtraction-free estimators"),
+    ("Item 14", "Omitted-Term & Truncation Audit", "Explicit bounds on asymptotic remainders, series tails, and floating-point subtractive-cancellation cliffs"),
+    ("Item 15", "Formal Soundness & Axiom-Cone Certainty", "Literal `#print axioms` disclosure (`0 sorryAx`, `0 Lean.ofReduceBool`) and live `Gate F8` / 3-kernel `bwrap` comparator parity"),
+    ("Item 16", "System & Source Selection Results", "Monotone 4-stage PRISMA count table (`Identified >= Screened >= Eligible >= Included`) with explicit mathematical exclusion reasons"),
+    ("Item 17", "Characteristics of Included Systems", "Governing-equation derivation matrix (`>= 3` rows) mapping every system/source to its derived theorem and verification plane"),
+    ("Item 18", "Discrepancy & Counterexample Assessment", "Itemized audit of pre- and post-derivation mathematical discrepancies, sign/factor traps, and constructive counterexamples"),
+    ("Item 19", "Individual System & Theorem Verdicts", "Exact analytical closed forms, outward interval brackets, and independent numerical residuals per governing system"),
+    ("Item 20", "Results of Syntheses & Seams", "Cross-plane `SplitMix64` seam parity (`0`-bit drift), stratified mechanism analysis, and baseline-shift sensitivity"),
+    ("Item 21", "Boundary-Regime & Non-Vacuity Witnesses", "Explicit non-empty parameter witnesses certifying hypothesis satisfiability and boundary sharpness"),
+    ("Item 22", "Certainty of Formal & Numerical Evidence", "Explicit partition between constructive/choice-free theorems, real-analytic Mathlib4 theorems, interval enclosures, and model assumptions"),
+    ("Item 23", "Contextualized Discussion & Prior Art", "Direct comparison with prior published equations, honest scope boundaries, and contextualized open mathematical frontiers (`I41`)"),
+    ("Item 24", "Workspace Registration & Provenance", "Hexagon `math.*` Primary & Cross-List subjects (`I39`), MSC 2020 codes, companion cross-links, and tracked `AUDIT_INTAKE.md` history"),
+    ("Item 25", "Authorship, Affiliation, & AI Disclosure", "Human authorship (`Ashton Wilson`, `Ergentics, LLC`, `Copyright (c) 2026 Ergentics, LLC. All rights reserved.`) and allowlisted model disclosure"),
+    ("Item 26", "Rights Separation & Competing Interests", "Strict separation between external hosting license metadata and repository `Apache-2.0` code headers (`I29` / `I31`, zero license bleed)"),
+    ("Item 27", "Reproducible Artifacts & Archival", "Self-contained printed equations and APA tables (`0` `github.com` prose bleed) backed by SHA-256 `data/MANIFEST.sha256` and Zenodo DOI registry"),
+)
+
 
 def splitmix64(x: int) -> int:
     x = (x + 0x9E3779B97F4A7C15) & 0xFFFFFFFFFFFFFFFF
@@ -287,6 +324,7 @@ def render_workspace_files(
     spdx_lean = "/-\n" + "\n".join(APACHE_HEADER_LINES) + "\n-/\n"
 
     tex_content = (
+        "% Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n"
         "\\ifdefined\\pdfminorversion\\pdfminorversion=4\\fi\n"
         "\\ifdefined\\pdfobjcompresslevel\\pdfobjcompresslevel=0\\fi\n"
         "\\documentclass[11pt,reqno]{amsart}\n"
@@ -306,10 +344,12 @@ def render_workspace_files(
         "\\newtheorem{remark}[theorem]{Remark}\n"
         "\n"
         f"\\title{{{title}}}\n"
-        "\\author{Ergentics}\n"
+        f"\\author{{{author}}}\n"
+        "\\address{Ergentics, LLC}\n"
+        "\\thanks{\\textcopyright\\ 2026 Ergentics, LLC. All rights reserved.}\n"
         f"\\date{{{date_str}}}\n"
         f"\\subjclass[2020]{{{msc}}}\n"
-        "\\keywords{formal verification, reproducible mathematics, systematic review, author-year citation}\n"
+        "\\keywords{closed-form derivations, governing equations, systematic review, author-year citation}\n"
         "\n"
         "\\begin{document}\n"
         "\n"
@@ -323,9 +363,9 @@ def render_workspace_files(
         "\n"
         "\\section{Introduction}\\label{sec:intro}\n"
         "State the exact mathematical problem, historical context, and main results here. "
-        "Manuscript presentation, author--year citations, and table notes follow the seventh edition "
-        "publication manual \\citep{apa2020}. Literature curation and transparent evidence reporting "
-        "follow established systematic-review guidelines \\citep{page2021,page2021ee}, while formal "
+        "Manuscript presentation, author--year citations, and table notes follow the APA 7th "
+        "publication manual \\citep{apa2020}. Literature curation and transparent mathematical evidence "
+        "reporting follow PRISMA systematic-review guidelines \\citep{page2021,page2021ee}, while formal "
         "proof mechanization builds on the Lean mathematical library \\citep{mathlib2020}.\n"
         "\n"
         "\\begin{theorem}[Main Result]\\label{thm:main}\n"
@@ -350,15 +390,13 @@ def render_workspace_files(
         "\\end{tabular}}\n"
         "\\vspace{0.4em}\n"
         "\\parbox{0.92\\textwidth}{\\footnotesize\\emph{Note.} Expand this table with "
-        "domain-specific primary sources spanning classical foundations through 2026.}\n"
+        "domain-specific primary sources spanning classical foundations through 2026 \\citep{apa2020}.}\n"
         "\\end{table}\n"
         "\n"
         "\\subsection*{Acknowledgments and Disclosure}\n"
-        "Sole human author: Ergentics. "
-        f"Research synthesis, formal proof verification, and manuscript preparation were assisted by {model}. "
-        "Companion numerical evaluations and machine-checked proofs are archived on\n"
-        "\\href{https://github.com/Ergentics1/Morpheus}{GitHub} (\\texttt{Ergentics1/Morpheus})\n"
-        "and \\href{https://doi.org/10.5281/zenodo.24727553}{Zenodo} (\\texttt{10.5281/zenodo.24727553}).\n"
+        f"Sole human author: {author} (Ergentics, LLC). "
+        "\\textcopyright\\ 2026 Ergentics, LLC. All rights reserved. "
+        f"Mathematical synthesis, independent formal verification, and editorial preparation were assisted by {model}.\n"
         "\n"
         "\\bibliographystyle{apalike}\n"
         "\\bibliography{references}\n"
@@ -368,13 +406,15 @@ def render_workspace_files(
     bib_content = "\n".join(src["bib"] for src in CANONICAL_PRIMARY_SOURCES)
 
     typ_content = (
-        f"{spdx_slashes}"
+        "// Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n"
         f"// Deterministic Typst companion for {paper_id} ({slug}).\n"
+        f'#set document(title: "{title}", author: "{author}")\n'
         f'#let calib = json("../data/{slug}_calibration.json")\n'
         '#set page(paper: "us-letter", margin: 1in)\n'
-        '#set text(size: 11pt)\n'
+        '#set text(font: "New Computer Modern", size: 11pt)\n'
         f"= {title}\n"
-        "*Author:* Ergentics #h(1em) *Date:* #calib.date\n\n"
+        f"*Author:* {author} (Ergentics, LLC) #h(1em) *Date:* #calib.date\n\n"
+        "Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n\n"
         "== Calibration Seam\n"
         "- Paper ID: `#calib.paper_id`\n"
         "- Seed: `#calib.seed`\n"
@@ -592,13 +632,17 @@ def render_workspace_files(
         f"| `{s['key']}` | `{s['doi']}` | {s['short_role']} | {s['apa_ascii']} |"
         for s in CANONICAL_PRIMARY_SOURCES
     )
+    prisma_checklist_rows = "\n".join(
+        f"| **{item_id}** | {topic} | {math_adaptation} | `Section 1` / `AUDIT_INTAKE.md` |"
+        for item_id, topic, math_adaptation in MORPHEUS_PRISMA_27_ITEMS
+    )
     cross_codes = parse_cross_list(cross_list)
     cross_md = ", ".join(f"`{c}`" for c in cross_codes)
     msc_md = ", ".join(f"`{m.strip()}`" for m in msc.split(",") if m.strip())
     audit_intake_md = (
         f"# {paper_id} Intake & Audit Ledger — *{title}*\n\n"
-        f"**Date:** `{date_str}` · **Model:** `{model}` · **Workspace:** `papers/{slug}/`\n\n"
-        "## 1. PRISMA 2020 Systematic Literature Flow (`I27`)\n\n"
+        f"**Date:** `{date_str}` · **Author:** `{author} (Ergentics, LLC)` · **Model:** `{model}` · **Workspace:** `papers/{slug}/`\n\n"
+        "## 1. PRISMA 2020 Systematic Literature Flow (`I27` & `I42`)\n\n"
         "Template initialized with the four mandatory foundational primary sources "
         "(`apa2020`, `page2021`, `page2021ee`, `mathlib2020`). Update all counts as "
         "domain-specific peer-reviewed literature through **2026** is screened and added.\n\n"
@@ -620,7 +664,11 @@ def render_workspace_files(
         "| `G-01` | Replace with governing PDE/ODE/identity #1 | `Theorem 1.1` | Pending | Pending | Pending | `day1_nonneg_square` | `OPEN` |\n"
         "| `G-02` | Replace with governing PDE/ODE/identity #2 | `Theorem 2.1` | Pending | Pending | Pending | `day1_nonneg_square` | `OPEN` |\n"
         "| `G-03` | Replace with governing PDE/ODE/identity #3 | `Theorem 3.1` | Pending | Pending | Pending | `day1_nonneg_square` | `OPEN` |\n\n"
-        "## 3. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)\n\n"
+        "## 3. Morpheus PRISMA 27-Item Customized Mathematical Checklist (`I42`, Zero Uncustomized Cells)\n\n"
+        "| Item | PRISMA 2020 Topic | Morpheus Mathematical & Governing-Equation Customization | Verification Location |\n"
+        "| :--- | :--- | :--- | :--- |\n"
+        f"{prisma_checklist_rows}\n\n"
+        "## 4. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)\n\n"
         f"- **Primary Subject:** `{primary_subject.strip()}`\n"
         f"- **Cross-List Subjects:** {cross_md} (`{len(cross_codes)}/8`, disjoint from primary)\n"
         f"- **MSC 2020 Classifications:** {msc_md}\n"
@@ -632,7 +680,7 @@ def render_workspace_files(
 
     readme_md = (
         f"# {paper_id}: *{title}*\n\n"
-        f"- **PRISMA 2020 & Derivation Audit:** [`AUDIT_INTAKE.md`](AUDIT_INTAKE.md)\n"
+        f"- **Morpheus PRISMA & Derivation Audit:** [`AUDIT_INTAKE.md`](AUDIT_INTAKE.md)\n"
         f"- **Canonical APA TeX (`%PDF-1.4`, zero waivers):** [`paper/{slug}.tex`](paper/{slug}.tex)\n"
         f"- **Primary-Source Bibliography (`apa2020`, `page2021`, `page2021ee`, `mathlib2020`):** [`paper/references.bib`](paper/references.bib)\n"
         f"- **Deterministic Typst Companion:** [`paper/{slug}.typ`](paper/{slug}.typ)\n"
@@ -695,12 +743,27 @@ def audit_generated_workspace(dest_dir: Path, slug: str) -> list[str]:
         errs.append("missing hyperref pdfstartview= guard against /OpenAction")
     if "{natbib}" not in tex_text or "authoryear" not in tex_text or "\\bibliographystyle{apalike}" not in tex_text:
         errs.append("missing APA author-year natbib + apalike bibliography setup in .tex")
+    if "github.com" in tex_text.lower():
+        errs.append("github.com URL bleed found in generated .tex manuscript")
+    if "Ergentics, LLC" not in tex_text or "All rights reserved" not in tex_text:
+        errs.append("generated .tex missing Ergentics, LLC and All rights reserved retention (I31/B18)")
+    active_tex = "\n".join(line.split("%", 1)[0] for line in tex_text.splitlines())
+    clin_tex = CLINICAL_FRAMING_RE.search(active_tex)
+    if clin_tex:
+        errs.append(f"clinical-trial framing bleed {clin_tex.group(0)!r} found in generated .tex (I42)")
     for pat in FORBIDDEN_TEX_PATTERNS:
         if pat in tex_text:
             errs.append(f"forbidden TeX pattern {pat!r} found in generated .tex")
     for pat in LICENSE_BLEED_PATTERNS:
         if pat in tex_text:
             errs.append(f"license bleed pattern {pat!r} found in generated .tex (I29)")
+
+    typ_text = (dest_dir / f"paper/{slug}.typ").read_text(encoding="utf-8")
+    for pat in LICENSE_BLEED_PATTERNS:
+        if pat in typ_text:
+            errs.append(f"license bleed pattern {pat!r} found in generated .typ (I31)")
+    if "Ergentics, LLC" not in typ_text or "All rights reserved" not in typ_text:
+        errs.append("generated .typ missing Ergentics, LLC and All rights reserved retention (I31)")
 
     bib_text = (dest_dir / "paper/references.bib").read_text(encoding="utf-8")
     for src in CANONICAL_PRIMARY_SOURCES:
@@ -721,6 +784,15 @@ def audit_generated_workspace(dest_dir: Path, slug: str) -> list[str]:
                 errs.append(f"AUDIT_INTAKE.md missing PRISMA phase {phase!r} (I27)")
         if "Governing-Equation" not in audit_text:
             errs.append("AUDIT_INTAKE.md missing Governing-Equation matrix (I27)")
+        for item_id, _, _ in MORPHEUS_PRISMA_27_ITEMS:
+            if f"**{item_id}**" not in audit_text:
+                errs.append(f"AUDIT_INTAKE.md missing Morpheus PRISMA checklist {item_id} (I42)")
+        na_hit = NA_EVASION_RE.search(audit_text)
+        if na_hit:
+            errs.append(f"AUDIT_INTAKE.md contains forbidden N/A evasion token {na_hit.group(0)!r} (I42)")
+        clin_audit = CLINICAL_FRAMING_RE.search(audit_text)
+        if clin_audit:
+            errs.append(f"AUDIT_INTAKE.md contains clinical-trial framing {clin_audit.group(0)!r} (I42)")
         for req_i39 in ("Primary Subject:", "Cross-List Subjects:", "Cross-Links:"):
             if req_i39 not in audit_text:
                 errs.append(f"AUDIT_INTAKE.md missing {req_i39!r} section (I39)")
@@ -855,8 +927,29 @@ def run_self_test() -> int:
             print("[FAIL] N08_LICENSE_BLEED_IN_TEX: expected audit error", file=sys.stderr)
             return 1
 
+        # Trap N11: detect N/A evasion in Morpheus PRISMA AUDIT_INTAKE.md checklist
+        d_n11 = base / "n11"
+        files_n11 = dict(files)
+        files_n11["AUDIT_INTAKE.md"] = files_n11["AUDIT_INTAKE.md"] + "\n| **Item 12** | Effect | N/A | - |\n"
+        write_workspace(d_n11, files_n11, force=False)
+        if not any("N/A evasion" in e for e in audit_generated_workspace(d_n11, slug)):
+            print("[FAIL] N11_PRISMA_NA_EVASION: expected audit error", file=sys.stderr)
+            return 1
+
+        # Trap N12: detect clinical-trial framing bleed in manuscript or AUDIT_INTAKE.md
+        d_n12 = base / "n12"
+        files_n12 = dict(files)
+        files_n12[f"paper/{slug}.tex"] = files_n12[f"paper/{slug}.tex"].replace(
+            "\\end{document}",
+            "We compare placebo and patient blinding across randomized clinical trials.\n\\end{document}",
+        )
+        write_workspace(d_n12, files_n12, force=False)
+        if not any("clinical-trial framing" in e for e in audit_generated_workspace(d_n12, slug)):
+            print("[FAIL] N12_CLINICAL_FRAMING_BLEED: expected audit error", file=sys.stderr)
+            return 1
+
     print(
-        f"[PASS] new_paper_scaffold self-test: 10/10 traps caught, {len(files)} files verified, "
+        f"[PASS] new_paper_scaffold self-test: 12/12 traps caught, {len(files)} files verified, "
         f"xor=0x{xor1:016x} fnv=0x{fnv1:016x}"
     )
     return 0

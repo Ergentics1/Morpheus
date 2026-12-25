@@ -16,6 +16,9 @@ public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Real
+public import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -352,6 +355,106 @@ public theorem p18_subtractive_error_upper_bound_vs_ulp_quantization_floor_real
       simpa [sq_abs] using hsq_le
     have habs_nn : 0 ≤ |(m : ℝ) * uMin - delta| := abs_nonneg _
     nlinarith
+
+private lemma arnold_icc_sum_real : ∀ m : ℕ, 1 ≤ m →
+    ∑ lam ∈ Finset.Icc 2 (2 * m - 1), ((lam : ℝ) ^ 2 - 1)
+      = ((m : ℝ) - 1) * (2 * (m : ℝ) - 1) * (4 * (m : ℝ) + 3) / 3
+  | 0, h => absurd h (by omega)
+  | 1, _ => by simp
+  | k + 2, _ => by
+      have ih := arnold_icc_sum_real (k + 1) (by omega)
+      have hstep1 : Finset.Icc 2 (2 * (k + 2) - 1)
+          = insert (2 * k + 3) (insert (2 * k + 2) (Finset.Icc 2 (2 * (k + 1) - 1))) := by
+        ext x
+        simp only [Finset.mem_Icc, Finset.mem_insert]
+        omega
+      have hnot1 : (2 * k + 3) ∉ insert (2 * k + 2) (Finset.Icc 2 (2 * (k + 1) - 1)) := by
+        simp only [Finset.mem_insert, Finset.mem_Icc]; omega
+      have hnot2 : (2 * k + 2) ∉ Finset.Icc 2 (2 * (k + 1) - 1) := by
+        simp only [Finset.mem_Icc]; omega
+      rw [hstep1, Finset.sum_insert hnot1, Finset.sum_insert hnot2, ih]
+      push_cast
+      ring
+
+/-- Theorem 12 (Paper #18 §3.3 & §4.2): Clifford-torus Beltrami Woltjer–Arnold helicity
+    coercivity iff `m = 1` (uniform gap `1/3`), exact `Finset.Icc` cubic Morse instability
+    index `(m-1)(2m-1)(4m+3)/3`, 3D ideal Euler isovortical indefiniteness (`1 - λ/(2m) < 0`
+    for `λ > 2m`), and genuine infinite-series `HasSum` conformal `S²` modular collar
+    Hilbert–Schmidt norm `∑_{ℓ=0}^∞ (2ℓ + 1) e^{-2η(ℓ + 1/2)} = cosh η / (2 sinh² η) > 0`. -/
+public theorem p18_beltrami_morse_cubic_and_conformal_collar_hasSum_real
+    (m : ℕ) (hm : 1 ≤ m) (η : ℝ) (hη : 0 < η) :
+    (m = 1 → ∀ lam : ℕ, 3 ≤ lam → (1 : ℝ) / 3 ≤ 1 - (2 * (m : ℝ)) / (lam : ℝ))
+    ∧ (∑ lam ∈ Finset.Icc 2 (2 * m - 1), ((lam : ℝ) ^ 2 - 1)
+        = ((m : ℝ) - 1) * (2 * (m : ℝ) - 1) * (4 * (m : ℝ) + 3) / 3)
+    ∧ (∀ lam : ℕ, 2 * m < lam → 1 - (lam : ℝ) / (2 * (m : ℝ)) < 0)
+    ∧ HasSum (fun ℓ : ℕ => ((2 * (ℓ : ℝ) + 1) * Real.exp (-2 * η * ((ℓ : ℝ) + 1 / 2))))
+        (Real.cosh η / (2 * Real.sinh η ^ 2))
+    ∧ (0 < Real.cosh η / (2 * Real.sinh η ^ 2)) := by
+  have hm_pos : (0 : ℝ) < (m : ℝ) := by
+    exact_mod_cast (Nat.lt_of_lt_of_le Nat.zero_lt_one hm)
+  set r : ℝ := Real.exp (-2 * η) with hr_def
+  have hr_pos : 0 < r := Real.exp_pos _
+  have hr_lt1 : r < 1 := Real.exp_lt_one_iff.mpr (by linarith)
+  have hnorm_lt1 : ‖r‖ < 1 := by
+    rw [Real.norm_of_nonneg (le_of_lt hr_pos)]
+    exact hr_lt1
+  have hgeom : HasSum (fun ℓ : ℕ => r ^ ℓ) (1 - r)⁻¹ :=
+    hasSum_geometric_of_lt_one (le_of_lt hr_pos) hr_lt1
+  have harith : HasSum (fun ℓ : ℕ => (ℓ : ℝ) * r ^ ℓ) (r / (1 - r) ^ 2) :=
+    hasSum_coe_mul_geometric_of_norm_lt_one hnorm_lt1
+  have hcomb : HasSum (fun ℓ : ℕ => 2 * ((ℓ : ℝ) * r ^ ℓ) + r ^ ℓ)
+      (2 * (r / (1 - r) ^ 2) + (1 - r)⁻¹) :=
+    (harith.mul_left 2).add hgeom
+  have hscaled : HasSum (fun ℓ : ℕ => Real.exp (-η) * (2 * ((ℓ : ℝ) * r ^ ℓ) + r ^ ℓ))
+      (Real.exp (-η) * (2 * (r / (1 - r) ^ 2) + (1 - r)⁻¹)) :=
+    hcomb.mul_left (Real.exp (-η))
+  have hterm : (fun ℓ : ℕ => Real.exp (-η) * (2 * ((ℓ : ℝ) * r ^ ℓ) + r ^ ℓ))
+      = (fun ℓ : ℕ => ((2 * (ℓ : ℝ) + 1) * Real.exp (-2 * η * ((ℓ : ℝ) + 1 / 2)))) := by
+    funext ℓ
+    have hexp : Real.exp (-2 * η * ((ℓ : ℝ) + 1 / 2)) = Real.exp (-η) * r ^ ℓ := by
+      rw [hr_def, ← Real.exp_nat_mul, ← Real.exp_add]
+      congr 1
+      ring
+    rw [hexp]
+    ring
+  have hsinh_pos : 0 < Real.sinh η := by
+    rw [Real.sinh_eq]
+    have hlt : Real.exp (-η) < Real.exp η := Real.exp_lt_exp.mpr (by linarith)
+    linarith
+  have hsinh_ne : Real.sinh η ≠ 0 := ne_of_gt hsinh_pos
+  have hval : Real.exp (-η) * (2 * (r / (1 - r) ^ 2) + (1 - r)⁻¹)
+      = Real.cosh η / (2 * Real.sinh η ^ 2) := by
+    rw [Real.cosh_eq, Real.sinh_eq, hr_def]
+    have hexp_pos : Real.exp η ≠ 0 := ne_of_gt (Real.exp_pos η)
+    have hinv_e : Real.exp (-η) = (Real.exp η)⁻¹ := Real.exp_neg η
+    have hinv_2e : Real.exp (-2 * η) = ((Real.exp η) ^ 2)⁻¹ := by
+      have : -2 * η = -(2 * η) := by ring
+      rw [this, Real.exp_neg, show (2 : ℝ) * η = (2 : ℕ) * η by norm_num, Real.exp_nat_mul]
+    rw [hinv_e, hinv_2e]
+    have hsub_ne : (Real.exp η) ^ 2 - 1 ≠ 0 := by
+      have hgt1 : 1 < Real.exp η := Real.one_lt_exp_iff.mpr hη
+      nlinarith
+    have hsub_ne2 : Real.exp η - (Real.exp η)⁻¹ ≠ 0 := by
+      rw [← hinv_e]
+      have : (Real.exp η - Real.exp (-η)) / 2 = Real.sinh η := (Real.sinh_eq η).symm
+      intro h0
+      rw [h0, zero_div] at this
+      exact hsinh_ne this.symm
+    field_simp [hexp_pos, hsub_ne, hsub_ne2]
+    ring
+  rw [hterm, hval] at hscaled
+  refine ⟨?_, arnold_icc_sum_real m hm, ?_, hscaled, div_pos (Real.cosh_pos η) (by positivity)⟩
+  · intro hm1 lam hlam3
+    subst hm1
+    have hlam_ge3 : (3 : ℝ) ≤ (lam : ℝ) := by exact_mod_cast hlam3
+    have hdiv : (2 : ℝ) / (lam : ℝ) ≤ 2 / 3 :=
+      div_le_div_of_nonneg_left (by norm_num) (by norm_num) hlam_ge3
+    norm_num
+    linarith
+  · intro lam hlt
+    have hltR : 2 * (m : ℝ) < (lam : ℝ) := by exact_mod_cast hlt
+    rw [sub_neg, one_lt_div (by positivity)]
+    exact hltR
 
 end
 

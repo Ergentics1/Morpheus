@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
 // Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 // SPDX-License-Identifier: Apache-2.0
 //
@@ -385,10 +386,112 @@ int main() {
         fnv_acc = (fnv_acc ^ word) * 0x00000100000001B3ULL;
     }
 
+    // 6. Outward-rounded Pairwise REML, Frobenius Fisher, & Paule-Mandel sign-change brackets
+    auto eval_reml_pm_iv = [](Interval tau2) -> std::array<Interval, 4> {
+        std::array<Interval, 18> u_iv{};
+        Interval u_tot = iv_point(0.0);
+        for (std::size_t i = 0; i < COHORT_18.size(); ++i) {
+            Interval wi = iv_point(static_cast<double>(COHORT_18[i].w));
+            Interval denom = iv_add(iv_point(1.0), iv_mul_pos(wi, tau2));
+            u_iv[i] = iv_div_pos(wi, denom);
+            u_tot = iv_add(u_tot, u_iv[i]);
+        }
+        Interval off_uu = iv_point(0.0);
+        Interval frob_diag = iv_point(0.0);
+        Interval frob_off = iv_point(0.0);
+        Interval q_gen_double = iv_point(0.0);
+        Interval quad_num = iv_point(0.0);
+        for (std::size_t i = 0; i < COHORT_18.size(); ++i) {
+            Interval u_others = iv_point(0.0);
+            Interval inner_pos = iv_point(0.0);
+            Interval inner_neg = iv_point(0.0);
+            for (std::size_t j = 0; j < COHORT_18.size(); ++j) {
+                std::int64_t dy_c = COHORT_18[i].y_centi - COHORT_18[j].y_centi;
+                Interval dy_abs = iv_div_pos(
+                    iv_point(static_cast<double>(dy_c >= 0 ? dy_c : -dy_c)),
+                    iv_point(100.0));
+                if (dy_c >= 0) {
+                    inner_pos = iv_add(inner_pos, iv_mul_pos(u_iv[j], dy_abs));
+                } else {
+                    inner_neg = iv_add(inner_neg, iv_mul_pos(u_iv[j], dy_abs));
+                }
+                Interval dy_sq = iv_mul_pos(dy_abs, dy_abs);
+                q_gen_double = iv_add(q_gen_double,
+                                      iv_mul_pos(iv_mul_pos(u_iv[i], u_iv[j]), dy_sq));
+                if (i != j) {
+                    u_others = iv_add(u_others, u_iv[j]);
+                    off_uu = iv_add(off_uu, iv_mul_pos(u_iv[i], u_iv[j]));
+                    Interval ui2 = iv_mul_pos(u_iv[i], u_iv[i]);
+                    Interval uj2 = iv_mul_pos(u_iv[j], u_iv[j]);
+                    frob_off = iv_add(frob_off, iv_mul_pos(ui2, uj2));
+                }
+            }
+            Interval ui2 = iv_mul_pos(u_iv[i], u_iv[i]);
+            frob_diag = iv_add(frob_diag, iv_mul_pos(ui2, iv_mul_pos(u_others, u_others)));
+            Interval inner = iv_sub(inner_pos, inner_neg);
+            double a_lo = std::fabs(inner.lo);
+            double a_hi = std::fabs(inner.hi);
+            double min_abs = (inner.lo <= 0.0 && 0.0 <= inner.hi) ? 0.0 : (a_lo < a_hi ? a_lo : a_hi);
+            double max_abs = a_lo > a_hi ? a_lo : a_hi;
+            Interval inner_sq = Interval{mul_dn(min_abs, min_abs), mul_up(max_abs, max_abs)};
+            quad_num = iv_add(quad_num, iv_mul_pos(ui2, inner_sq));
+        }
+        Interval u_tot2 = iv_mul_pos(u_tot, u_tot);
+        Interval tr_p = iv_div_pos(off_uu, u_tot);
+        Interval quad_p = iv_div_pos(quad_num, u_tot2);
+        Interval fisher_i = iv_mul_pos(iv_point(0.5), iv_div_pos(iv_add(frob_diag, frob_off), u_tot2));
+        Interval q_gen = iv_div_pos(q_gen_double, iv_mul_pos(iv_point(2.0), u_tot));
+        return {{tr_p, quad_p, fisher_i, q_gen}};
+    };
+
+    Interval pm_lo = iv_div_pos(iv_point(30734220.0), iv_point(10000000.0));
+    Interval pm_hi = iv_div_pos(iv_point(30734221.0), iv_point(10000000.0));
+    auto pm_at_lo = eval_reml_pm_iv(pm_lo);
+    auto pm_at_hi = eval_reml_pm_iv(pm_hi);
+
+    Interval reml_lo = iv_div_pos(iv_point(30785207.0), iv_point(10000000.0));
+    Interval reml_hi = iv_div_pos(iv_point(30785208.0), iv_point(10000000.0));
+    auto reml_at_lo = eval_reml_pm_iv(reml_lo);
+    auto reml_at_hi = eval_reml_pm_iv(reml_hi);
+
+    bool ok_reml_pm = (pm_at_lo[3].lo > 17.0) && (pm_at_hi[3].hi < 17.0)
+                      && (reml_at_lo[1].lo > reml_at_lo[0].hi)
+                      && (reml_at_hi[1].hi < reml_at_hi[0].lo)
+                      && (reml_at_lo[2].lo > 0.85770 && reml_at_hi[2].hi < 0.85771);
+
+    // 7. Outward-rounded Woltjer-Arnold cubic Morse, Conformal S^2 collar Laurent, & Poncelet floor
+    bool morse_exact = true;
+    constexpr std::array<std::int64_t, 6> EXPECTED_MORSE = {{0, 11, 50, 133, 276, 495}};
+    for (std::int64_t m = 1; m <= 6; ++m) {
+        std::int64_t shell_sum = 0;
+        for (std::int64_t k = 2; k <= 2 * m - 1; ++k) {
+            shell_sum += k * k - 1;
+        }
+        std::int64_t cubic = ((m - 1) * (2 * m - 1) * (4 * m + 3)) / 3;
+        if (shell_sum != cubic || cubic != EXPECTED_MORSE[static_cast<std::size_t>(m - 1)]) {
+            morse_exact = false;
+        }
+    }
+    Interval gap_m1 = iv_sub(iv_point(1.0), iv_div_pos(iv_point(2.0), iv_point(3.0)));
+    Interval eta05 = iv_div_pos(iv_point(1.0), iv_point(20.0));
+    Interval eta05_sq = iv_mul_pos(eta05, eta05);
+    Interval collar_laurent = iv_sub(
+        iv_add(iv_div_pos(iv_point(1.0), iv_mul_pos(iv_point(2.0), eta05_sq)),
+               iv_div_pos(iv_point(1.0), iv_point(12.0))),
+        iv_mul_pos(iv_div_pos(iv_point(7.0), iv_point(240.0)), eta05_sq));
+    Interval u_half = iv_point(0.5);
+    Interval poncelet_floor_half = iv_div_pos(
+        iv_mul_pos(iv_mul_pos(u_half, u_half), iv_add(iv_point(3.0), iv_mul_pos(iv_point(2.0), u_half))),
+        iv_point(6.0));
+    bool ok_discharges = morse_exact
+                         && (gap_m1.lo > 0.333333333333333 && gap_m1.hi < 0.333333333333334)
+                         && (collar_laurent.lo > 200.083260 && collar_laurent.hi < 200.083261)
+                         && (poncelet_floor_half.lo > 0.166666666666666 && poncelet_floor_half.hi < 0.166666666666667);
+
     bool ok_seam = (exceedances == 0)
                    && (xor_acc == 0xA72CCD32947D1178ULL)
                    && (fnv_acc == 0x604D725FFE0A046DULL);
-    bool all_ok = ok_dom1 && ok_dom2 && ok_dom3 && ok_meta && ok_seam;
+    bool all_ok = ok_dom1 && ok_dom2 && ok_dom3 && ok_meta && ok_reml_pm && ok_discharges && ok_seam;
 
     std::printf("[%s] FENV_DOM1 e*=[%.10f, %.10f] T_jam(+0.1)=[%.7f, %.7f] T_jam(-0.1)=[%.7f, %.7f]\n",
                 ok_dom1 ? "PASS" : "FAIL", e_lo.lo, e_hi.hi,
@@ -399,11 +502,15 @@ int main() {
     std::printf("[%s] FENV_META Q=[%.6f, %.6f] tau2=[%.6f, %.6f] I2=[%.4f%%, %.4f%%] mu_RE=[%.6f, %.6f]\n",
                 ok_meta ? "PASS" : "FAIL", q_iv.lo, q_iv.hi, tau2_iv.lo, tau2_iv.hi,
                 i2_pct_iv.lo, i2_pct_iv.hi, mu_re_iv.lo, mu_re_iv.hi);
+    std::printf("[%s] FENV_REML_PM tau2_REML=[%.7f, %.7f] I_Frob=[%.6f, %.6f] tau2_PM=[%.7f, %.7f] S2_lau=[%.6f, %.6f]\n",
+                (ok_reml_pm && ok_discharges) ? "PASS" : "FAIL",
+                reml_lo.lo, reml_hi.hi, reml_at_lo[2].lo, reml_at_hi[2].hi,
+                pm_lo.lo, pm_hi.hi, collar_laurent.lo, collar_laurent.hi);
     std::printf("SEAM_P18 trials=%zu p_exceed=%zu xor=0x%016llx fnv=0x%016llx\n",
                 SEAM_TRIALS, exceedances,
                 static_cast<unsigned long long>(xor_acc),
                 static_cast<unsigned long long>(fnv_acc));
     std::printf("[%s] Morpheus Paper #18 Freestanding C++20 FENV oracle: %s\n",
-                all_ok ? "PASS" : "FAIL", all_ok ? "5/5 enclosures + 0-bit seam PASS" : "FAIL");
+                all_ok ? "PASS" : "FAIL", all_ok ? "7/7 enclosures + 0-bit seam PASS" : "FAIL");
     return all_ok ? 0 : 1;
 }

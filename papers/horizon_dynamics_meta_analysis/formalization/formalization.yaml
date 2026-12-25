@@ -157,12 +157,22 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
+    - declaration: "MorpheusP18Challenge.p18_pairwise_reml_score_frobenius_fisher_and_pm_deriv_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusP18Challenge.p18_beltrami_morse_cubic_and_conformal_collar_hasSum_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
 
 automation:
   methods:
     - method: "agent"
       model: "Gemini 4 Neon"
-      notes: "Authored and verified 10/10 Mathlib4 v4.36.0 real/complex analysis, HasDerivAt, and Finset meta-analysis proofs."
+      notes: "Authored and verified 12/12 Mathlib4 v4.36.0 real/complex analysis, HasDerivAt, HasSum, Finset.Icc, and Finset meta-analysis/REML proofs."
     - method: "autonomous"
       model: "Morpheus-AutoProver-v0.3"
       notes: "Cross-checked native Morpheus Rust/C++20 SEAM_P18 parity."
@@ -171,9 +181,9 @@ fidelity:
   statement_alignment: "exact"
   definition_fidelity: "exact"
   notes: >-
-    All 10 theorem statements carry explicit non-vacuous universal parameters
-    over canonical Mathlib4 v4.36.0 Real/Complex/Matrix/HasDerivAt/Finset types
-    with every Lean file under the 1,250-line cap and byte-identical pure
+    All 12 theorem statements carry explicit non-vacuous universal parameters
+    over canonical Mathlib4 v4.36.0 Real/Complex/Matrix/HasDerivAt/HasSum/Finset
+    types with every Lean file under the 1,250-line cap and byte-identical pure
     term-mode definitions between Challenge.lean and Solution.lean.
 
 review:
@@ -188,9 +198,9 @@ review:
 
 alignment:
   summary: >-
-    All 10 theorems (10/10 = 100% universally quantified over R, C, Matrix, and
-    Finset) align directly with canonical Mathlib4 v4.36.0 definitions and
-    Sections 2-5 of Paper 18 (hexagon:2612.04851, GitHub Release v1.13.6).
+    All 12 theorems (12/12 = 100% universally quantified over R, C, Matrix,
+    HasSum, Finset.Icc, and Finset) align directly with canonical Mathlib4
+    v4.36.0 definitions and Sections 2-5 of Paper 18 (hexagon:2612.04851).
   statements:
     - source_statement: "Theorem 2.1: Complex Hopf fibration norm preservation and zero-spin kinetic wall monotonicity"
       lean: "MorpheusP18Challenge.p18_hopf_clifford_fibration_norm_and_kinetic_wall_real"
@@ -221,6 +231,12 @@ alignment:
       status: "exact"
     - source_statement: "Theorem 5.3: Two-level stratified Finset ANOVA heterogeneity decomposition and homogeneous collapse"
       lean: "MorpheusP18Challenge.p18_stratified_anova_heterogeneity_decomposition_real"
+      status: "exact"
+    - source_statement: "Theorem 5.4: Subtraction-free pairwise REML quadratic score, Frobenius Fisher-information positivity, and Paule-Mandel HasDerivAt strict descent"
+      lean: "MorpheusP18Challenge.p18_pairwise_reml_score_frobenius_fisher_and_pm_deriv_real"
+      status: "exact"
+    - source_statement: "Theorems 3.5 & 4.3: Clifford-torus Beltrami Woltjer-Arnold cubic Morse index, 3D Euler indefiniteness, and HasSum conformal S^2 modular collar Hilbert-Schmidt norm"
+      lean: "MorpheusP18Challenge.p18_beltrami_morse_cubic_and_conformal_collar_hasSum_real"
       status: "exact"
 
 acknowledgements: >-

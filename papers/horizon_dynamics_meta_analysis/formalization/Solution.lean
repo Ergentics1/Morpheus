@@ -13,6 +13,9 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Real
+public import Mathlib.Algebra.BigOperators.Intervals
 public import MorpheusP18
 
 namespace MorpheusP18Challenge
@@ -171,6 +174,40 @@ theorem p18_stratified_anova_heterogeneity_decomposition_real
     ∧ ((∀ g ∈ groups, ∀ i ∈ members g, y g i = mug g) → qWithin = 0) :=
   MorpheusP18.p18_stratified_anova_heterogeneity_decomposition_real
     κ ι groups members w y hWg hWtot
+
+theorem p18_pairwise_reml_score_frobenius_fisher_and_pm_deriv_real
+    (ι : Type) [DecidableEq ι] (s : Finset ι) (u y : ι → ℝ) (a b : ι) (c w0 tauSq : ℝ)
+    (ha : a ∈ s) (hb : b ∈ s) (hab : a ≠ b)
+    (hu_nn : ∀ i ∈ s, 0 ≤ u i) (hua : 0 < u a) (hub : 0 < u b)
+    (hw0 : 0 < w0) (htau : 0 ≤ tauSq) :
+    let W := ∑ i ∈ s, u i
+    (W ^ 2 * (∑ i ∈ s, (u i) ^ 2 * (y i - weightedMean s u y) ^ 2)
+      = ∑ i ∈ s, (u i) ^ 2 * (∑ j ∈ s, u j * (y i - y j)) ^ 2)
+    ∧ (∑ i ∈ s, (u i) ^ 2 * (∑ j ∈ s, u j * ((y i + c) - (y j + c))) ^ 2
+        = ∑ i ∈ s, (u i) ^ 2 * (∑ j ∈ s, u j * (y i - y j)) ^ 2)
+    ∧ (W ^ 2 * (∑ i ∈ s, (u i) ^ 2) - 2 * W * (∑ i ∈ s, (u i) ^ 3) + (∑ i ∈ s, (u i) ^ 2) ^ 2
+        = (∑ i ∈ s, (u i) ^ 2 * (W - u i) ^ 2)
+          + (∑ i ∈ s, ∑ j ∈ s.erase i, (u i) ^ 2 * (u j) ^ 2))
+    ∧ (2 * (u a) ^ 2 * (u b) ^ 2
+        ≤ (∑ i ∈ s, (u i) ^ 2 * (W - u i) ^ 2)
+          + (∑ i ∈ s, ∑ j ∈ s.erase i, (u i) ^ 2 * (u j) ^ 2)
+      ∧ 0 < (∑ i ∈ s, (u i) ^ 2 * (W - u i) ^ 2)
+          + (∑ i ∈ s, ∑ j ∈ s.erase i, (u i) ^ 2 * (u j) ^ 2))
+    ∧ HasDerivAt (fun t : ℝ => w0 / (1 + w0 * t)) (-(w0 / (1 + w0 * tauSq)) ^ 2) tauSq
+    ∧ (-(w0 / (1 + w0 * tauSq)) ^ 2 < 0) :=
+  MorpheusP18.p18_pairwise_reml_score_frobenius_fisher_and_pm_deriv_real
+    ι s u y a b c w0 tauSq ha hb hab hu_nn hua hub hw0 htau
+
+theorem p18_beltrami_morse_cubic_and_conformal_collar_hasSum_real
+    (m : ℕ) (hm : 1 ≤ m) (η : ℝ) (hη : 0 < η) :
+    (m = 1 → ∀ lam : ℕ, 3 ≤ lam → (1 : ℝ) / 3 ≤ 1 - (2 * (m : ℝ)) / (lam : ℝ))
+    ∧ (∑ lam ∈ Finset.Icc 2 (2 * m - 1), ((lam : ℝ) ^ 2 - 1)
+        = ((m : ℝ) - 1) * (2 * (m : ℝ) - 1) * (4 * (m : ℝ) + 3) / 3)
+    ∧ (∀ lam : ℕ, 2 * m < lam → 1 - (lam : ℝ) / (2 * (m : ℝ)) < 0)
+    ∧ HasSum (fun ℓ : ℕ => ((2 * (ℓ : ℝ) + 1) * Real.exp (-2 * η * ((ℓ : ℝ) + 1 / 2))))
+        (Real.cosh η / (2 * Real.sinh η ^ 2))
+    ∧ (0 < Real.cosh η / (2 * Real.sinh η ^ 2)) :=
+  MorpheusP18.p18_beltrami_morse_cubic_and_conformal_collar_hasSum_real m hm η hη
 
 end
 

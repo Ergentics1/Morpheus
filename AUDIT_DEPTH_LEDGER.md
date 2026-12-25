@@ -20,29 +20,29 @@
 
 | Workspace | Tier | `ObjStm=0` | `APA+Jargon` | `PRISMA 4/4` | `Inc == .bib` | `G-Rows` | `Subj/XLink (I39)` | `Palomar (I30)` | `Depth` |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `papers/arithmetic_frontiers_closure` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `n/a (17)` | `0` | `opt-out` | `none` | **`1/10`** |
-| `papers/complete_deg8_nauru_closure` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `n/a (32)` | `0` | `opt-out` | `none` | **`1/10`** |
+| `papers/arithmetic_frontiers_closure` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `opt-out (17)` | `0` | `opt-out` | `none` | **`1/10`** |
+| `papers/complete_deg8_nauru_closure` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `opt-out (32)` | `0` | `opt-out` | `none` | **`1/10`** |
 | `papers/cycle_domination_nikoghosyan` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `35 == 35` | `8` | **PASS** | **PASS** | **`10/10`** |
 | `papers/discrete_time_flatness` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `38 == 38` | `8` | **PASS** | **PASS** | **`10/10`** |
-| `papers/euler_mascheroni_frontier` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `n/a (27)` | `0` | `opt-out` | `none` | **`1/10`** |
-| `papers/even_primitive_octic_closure` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `n/a (19)` | `0` | `opt-out` | `none` | **`1/10`** |
+| `papers/euler_mascheroni_frontier` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `opt-out (27)` | `0` | `opt-out` | `none` | **`1/10`** |
+| `papers/even_primitive_octic_closure` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `opt-out (19)` | `0` | `opt-out` | `none` | **`1/10`** |
 | `papers/horizon_dynamics_meta_analysis` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `67 == 67` | `18` | **PASS** | **PASS** | **`10/10`** |
 | `papers/horizon_synthesis/piece1_propulsion_hardware` | `PRISMA-ONLY-LEGACY` | `YES` | `opt-out` | `4/4` | `21 == 21` | `7` | **PASS** | **PASS** | **`9/10`** |
 | `papers/horizon_synthesis/piece2_smallbody_crtbp` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `43 == 43` | `6` | **PASS** | **PASS** | **`10/10`** |
 | `papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `65 == 65` | `5` | **PASS** | **PASS** | **`10/10`** |
-| `papers/navier_stokes_structure` | `ZERO-OBJSTM-LEGACY` | `YES` | `opt-out` | `opt-out` | `n/a (64)` | `0` | `opt-out` | **PASS** | **`4/10`** |
-| `papers/ramanujan_music_in_numbers` | `ZERO-OBJSTM-LEGACY` | `YES` | `opt-out` | `opt-out` | `n/a (55)` | `0` | `opt-out` | `legacy-no-intake` | **`3/10`** |
-| `papers/realquad_x02116_deg8` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `n/a (30)` | `0` | `opt-out` | `none` | **`1/10`** |
+| `papers/navier_stokes_structure` | `ZERO-OBJSTM-LEGACY` | `YES` | `opt-out` | `opt-out` | `opt-out (64)` | `0` | `opt-out` | **PASS** | **`4/10`** |
+| `papers/ramanujan_music_in_numbers` | `ZERO-OBJSTM-LEGACY` | `YES` | `opt-out` | `opt-out` | `opt-out (55)` | `0` | `opt-out` | `legacy-no-intake` | **`3/10`** |
+| `papers/realquad_x02116_deg8` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `opt-out (30)` | `0` | `opt-out` | `none` | **`1/10`** |
 | `papers/spectral_graph_interlacing_tauceti` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `44 == 44` | `8` | **PASS** | **PASS** | **`10/10`** |
-| `papers/triadic_3adic_frontier` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `n/a (34)` | `0` | `opt-out` | `none` | **`1/10`** |
-| `papers/triadic_open_frontiers` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `n/a (13)` | `0` | `opt-out` | `none` | **`1/10`** |
-| `papers/triadic_wreath_nauru` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `n/a (28)` | `0` | `opt-out` | `legacy-no-intake` | **`1/10`** |
-| `papers/wp030_shape_propulsion` | `ARCHIVED-WP` | `n/a` | `n/a` | `n/a` | `n/a` | `0` | `n/a` | `n/a` | `n/a` |
-| `papers/wp031_3d_j2_hil` | `ARCHIVED-WP` | `n/a` | `n/a` | `n/a` | `n/a` | `0` | `n/a` | `n/a` | `n/a` |
-| `papers/wp032_bennu_3body` | `ARCHIVED-WP` | `n/a` | `n/a` | `n/a` | `n/a` | `0` | `n/a` | `n/a` | `n/a` |
-| `papers/wp033_halo_tag_guidance` | `ARCHIVED-WP` | `n/a` | `n/a` | `n/a` | `n/a` | `0` | `n/a` | `n/a` | `n/a` |
-| `papers/wp034_null_cone_gravity` | `ARCHIVED-WP` | `n/a` | `n/a` | `n/a` | `n/a` | `0` | `n/a` | `n/a` | `n/a` |
-| `papers/wp035_tuft_hagedorn_repair` | `ARCHIVED-WP` | `n/a` | `n/a` | `n/a` | `n/a` | `0` | `n/a` | `n/a` | `n/a` |
+| `papers/triadic_3adic_frontier` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `opt-out (34)` | `0` | `opt-out` | `none` | **`1/10`** |
+| `papers/triadic_open_frontiers` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `opt-out (13)` | `0` | `opt-out` | `none` | **`1/10`** |
+| `papers/triadic_wreath_nauru` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `opt-out (28)` | `0` | `opt-out` | `legacy-no-intake` | **`1/10`** |
+| `papers/wp030_shape_propulsion` | `ARCHIVED-WP` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `0` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` |
+| `papers/wp031_3d_j2_hil` | `ARCHIVED-WP` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `0` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` |
+| `papers/wp032_bennu_3body` | `ARCHIVED-WP` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `0` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` |
+| `papers/wp033_halo_tag_guidance` | `ARCHIVED-WP` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `0` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` |
+| `papers/wp034_null_cone_gravity` | `ARCHIVED-WP` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `0` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` |
+| `papers/wp035_tuft_hagedorn_repair` | `ARCHIVED-WP` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `0` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` |
 
 ## 3. Non-Expanding Legacy Opt-In Ratchets (`I40` / `NEG-E41`)
 
