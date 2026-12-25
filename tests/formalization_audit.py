@@ -676,6 +676,17 @@ PALOMAR_KERNEL_ANCHORS: Dict[str, List[str]] = {
         "Complex",
         "Real",
     ],
+    "papers/horizon_synthesis/piece2_smallbody_crtbp/formalization": [
+        "Real",
+        "Real.sqrt",
+        "Real.cos",
+        "Real.log",
+        "HasDerivAt",
+        "Matrix",
+        "Matrix.trace",
+        "Matrix.transpose",
+        "Finset.sum",
+    ],
     "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization": [
         "Real.pi",
         "Real.sqrt",
@@ -687,6 +698,18 @@ PALOMAR_KERNEL_ANCHORS: Dict[str, List[str]] = {
         "HasSum",
         "Finset.Icc",
         "Real",
+    ],
+    "papers/horizon_dynamics_meta_analysis/formalization": [
+        "Real",
+        "Real.sqrt",
+        "Complex",
+        "Complex.normSq",
+        "HasDerivAt",
+        "Matrix.trace",
+        "Finset",
+        "Finset.sum",
+        "Finset.erase",
+        "Int",
     ],
 }
 

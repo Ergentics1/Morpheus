@@ -1,0 +1,229 @@
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Author: Ashton Wilson (Ergentics, LLC)
+# Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+# SPDX-License-Identifier: Apache-2.0
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "Morpheus Paper 18 (Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and Retrospective) Mathlib4 Formalization — 10/10 Real & Complex Analysis Suite"
+  description: >-
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 10 standalone universally
+    quantified real-analysis, complex Hopf fibration (Complex.normSq), calculus
+    (HasDerivAt), matrix-trace (Matrix.trace), radical (Real.sqrt), and Finset
+    meta-analytic heterogeneity (Finset.sum, Finset.erase) theorems over canonical
+    Mathlib4 Real, Complex, Matrix, and Finset types backing Paper 18
+    (hexagon:2612.04851; Zenodo 10.5281/zenodo.25577613; GitHub Release v1.13.6):
+    (1) complex Hopf fibration norm preservation S^3 -> S^2 and strict positivity
+    and monotonicity of the zero-spin kinetic wall q^2 / (1 - q^2);
+    (2) actual HasDerivAt calculus proof of the squared prescribed-loss orbital
+    dissipation envelope H'(e) on e in (0, 1), strict cubic monotonicity, and
+    certified global floor > 9.32^2;
+    (3) Legendre P_2 pole-to-equator -2:1 ratio, 3x3 Matrix.trace Laplace
+    tracelessness, and HasDerivAt implicit equilibrium-shift sensitivity;
+    (4) complete necessary-and-sufficient pure-imaginary biquadratic mode
+    splitting, real unstable saddle root existence when b_0 < 0 (witnessed at
+    mu = 1/20, k_s = 1 even with b_2 > 0 and Delta > 0), and universal two-window
+    threshold ordering k_Delta(mu) < k_-(mu) < 3/2 < k_+(mu) < 3;
+    (5) worst-case subtractive rounding upper bound vs. unconditional >= 100%
+    half-ULP lattice quantization collapse across m in Z;
+    (6) universal Finset Gauss-Markov quadratic decomposition and cancellation-free
+    Lagrange-Cochran pairwise heterogeneity identity over R;
+    (7) exact translation invariance Q(y + c) = Q(y) and exact two-regime shifted
+    input-quantization perturbation law over R;
+    (8) universal Finset.erase Cauchy-Lagrange off-diagonal weight identity and
+    strict positivity of the DerSimonian-Laird scaling factor C > 0;
+    (9) DerSimonian-Laird tau_DL^2 / Higgins-Thompson I^2 in (0, 1) odds-ratio
+    bijection and random-effects weight ratio compression; and
+    (10) two-level stratified Finset ANOVA heterogeneity decomposition
+    Q_total = Q_within + Q_between, bounds, and homogeneous-strata collapse.
+  authors:
+    - "Ashton Wilson"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Ashton Wilson"
+
+classification:
+  arxiv: ["math-ph", "math.ST"]
+  msc2020: ["62P35", "70H05", "58J52", "83C45", "65G50"]
+
+sources:
+  - title: >-
+      Hopf Gauge Mechanics, Multipole Equilibria, and Horizon Nuclearity:
+      Meta-Analysis and Retrospective
+    authors:
+      - "Ashton Wilson"
+    id: "hexagon:2612.04851"
+    type: "preprint"
+    location: "https://hexagonmath.org/2612.04851"
+    relationship: "formalizes"
+    note: >-
+      Canonical Morpheus Paper 18 cross-domain meta-analysis monograph
+      (Ergentics, LLC), deposited on Hexagon Math as hexagon:2612.04851
+      (Zenodo 10.5281/zenodo.25577613; GitHub Release v1.13.6). All 10 Mathlib4
+      theorems close the real-analysis, complex Hopf, calculus, matrix, and
+      Finset meta-analysis gaps over R and C alongside the 19/19 choice-free
+      Pure Lean 4.36.0 core in papers/horizon_dynamics_meta_analysis/lean/.
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Meta-analysis in clinical trials"
+    authors:
+      - "Rebecca DerSimonian"
+      - "Nan Laird"
+    id: "doi:10.1016/0197-2456(86)90046-2"
+    type: "paper"
+    relationship: "adapts"
+    note: "Controlled Clinical Trials 7(3) (1986), 177-188. Method-of-moments between-study variance estimator."
+  - title: "Quantifying heterogeneity in a meta-analysis"
+    authors:
+      - "Julian P. T. Higgins"
+      - "Simon G. Thompson"
+    id: "doi:10.1002/sim.1186"
+    type: "paper"
+    relationship: "adapts"
+    note: "Statistics in Medicine 21(11) (2002), 1539-1558. I^2 inconsistency index."
+  - title: "The PRISMA 2020 statement: an updated guideline for reporting systematic reviews"
+    authors:
+      - "Matthew J. Page"
+      - "Joanne E. McKenzie"
+      - "Patrick M. Bossuyt"
+    id: "doi:10.1136/bmj.n71"
+    type: "paper"
+    relationship: "adapts"
+    note: "BMJ 372 (2021), n71. PRISMA 2020 systematic review synthesis framework."
+
+status:
+  scope: >-
+    Proves all 10 universally quantified Mathlib4 real-analysis, complex Hopf,
+    HasDerivAt calculus, Matrix.trace, Real.sqrt biquadratic stability, and
+    Finset Cochran/DerSimonian-Laird/ANOVA theorems in Challenge.lean /
+    Solution.lean (audited via #print axioms in Audit.lean) over canonical
+    Mathlib4 v4.36.0 types, closing real-analysis gaps beyond the choice-free
+    Pure Lean 4.36.0 core in ../lean/.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "MorpheusP18Challenge.p18_hopf_clifford_fibration_norm_and_kinetic_wall_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusP18Challenge.p18_dissipation_envelope_cubic_hasDerivAt_and_floor_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusP18Challenge.p18_multipole_equilibrium_shift_hasDerivAt_and_laplace_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusP18Challenge.p18_biquadratic_l4_two_window_eigenvalue_characterization_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusP18Challenge.p18_subtractive_error_upper_bound_vs_ulp_quantization_floor_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusP18Challenge.p18_cochran_gauss_markov_and_lagrange_pairwise_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusP18Challenge.p18_cochran_shift_invariance_and_quantization_law_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusP18Challenge.p18_cauchy_lagrange_scaling_factor_positivity_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusP18Challenge.p18_dersimonian_laird_higgins_bijection_and_shrinkage_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusP18Challenge.p18_stratified_anova_heterogeneity_decomposition_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      model: "Gemini 4 Neon"
+      notes: "Authored and verified 10/10 Mathlib4 v4.36.0 real/complex analysis, HasDerivAt, and Finset meta-analysis proofs."
+    - method: "autonomous"
+      model: "Morpheus-AutoProver-v0.3"
+      notes: "Cross-checked native Morpheus Rust/C++20 SEAM_P18 parity."
+
+fidelity:
+  statement_alignment: "exact"
+  definition_fidelity: "exact"
+  notes: >-
+    All 10 theorem statements carry explicit non-vacuous universal parameters
+    over canonical Mathlib4 v4.36.0 Real/Complex/Matrix/HasDerivAt/Finset types
+    with every Lean file under the 1,250-line cap and byte-identical pure
+    term-mode definitions between Challenge.lean and Solution.lean.
+
+review:
+  status: "reviewed"
+  notes: >-
+    Audited by Morpheus 16-gate CI, 3-kernel lake comparator (Lean 4.36.0 +
+    nanoda_bin + con-ron inside credential-stripped bwrap), dual-language Gate
+    F8 MetaM anti-vacuity/cone-purity check (8/8 MetaM traps), and Pure Lean
+    4.36.0 Palomar & TauCeti Bot (rules L01-L28). Every file carries the
+    immutable Ergentics LLC Apache-2.0 SPDX header and Ashton Wilson author
+    attribution.
+
+alignment:
+  summary: >-
+    All 10 theorems (10/10 = 100% universally quantified over R, C, Matrix, and
+    Finset) align directly with canonical Mathlib4 v4.36.0 definitions and
+    Sections 2-5 of Paper 18 (hexagon:2612.04851, GitHub Release v1.13.6).
+  statements:
+    - source_statement: "Theorem 2.1: Complex Hopf fibration norm preservation and zero-spin kinetic wall monotonicity"
+      lean: "MorpheusP18Challenge.p18_hopf_clifford_fibration_norm_and_kinetic_wall_real"
+      status: "exact"
+    - source_statement: "Theorem 2.2: Prescribed-loss orbital dissipation envelope HasDerivAt calculus and global floor"
+      lean: "MorpheusP18Challenge.p18_dissipation_envelope_cubic_hasDerivAt_and_floor_real"
+      status: "exact"
+    - source_statement: "Theorem 2.4: Legendre P_2 pole-to-equator ratio, Matrix.trace Laplace tracelessness, and HasDerivAt equilibrium shift"
+      lean: "MorpheusP18Challenge.p18_multipole_equilibrium_shift_hasDerivAt_and_laplace_real"
+      status: "exact"
+    - source_statement: "Theorem 2.5 & Example 2.6: Complete two-window L_4 biquadratic pure-imaginary stability and b_0 < 0 saddle instability"
+      lean: "MorpheusP18Challenge.p18_biquadratic_l4_two_window_eigenvalue_characterization_real"
+      status: "exact"
+    - source_statement: "Theorem 4.1: Worst-case subtractive rounding upper bound vs. half-ULP lattice quantization floor"
+      lean: "MorpheusP18Challenge.p18_subtractive_error_upper_bound_vs_ulp_quantization_floor_real"
+      status: "exact"
+    - source_statement: "Theorem 5.1(1)-(2): Finset Gauss-Markov quadratic decomposition and Lagrange-Cochran pairwise heterogeneity"
+      lean: "MorpheusP18Challenge.p18_cochran_gauss_markov_and_lagrange_pairwise_real"
+      status: "exact"
+    - source_statement: "Theorem 5.1(3)-(4): Exact translation invariance and two-regime shifted input-quantization perturbation law"
+      lean: "MorpheusP18Challenge.p18_cochran_shift_invariance_and_quantization_law_real"
+      status: "exact"
+    - source_statement: "Theorem 5.1(5): Finset.erase Cauchy-Lagrange off-diagonal weight identity and DerSimonian-Laird C > 0"
+      lean: "MorpheusP18Challenge.p18_cauchy_lagrange_scaling_factor_positivity_real"
+      status: "exact"
+    - source_statement: "Theorem 5.2: DerSimonian-Laird / Higgins-Thompson I^2 odds-ratio bijection and random-effects weight shrinkage"
+      lean: "MorpheusP18Challenge.p18_dersimonian_laird_higgins_bijection_and_shrinkage_real"
+      status: "exact"
+    - source_statement: "Theorem 5.3: Two-level stratified Finset ANOVA heterogeneity decomposition and homogeneous collapse"
+      lean: "MorpheusP18Challenge.p18_stratified_anova_heterogeneity_decomposition_real"
+      status: "exact"
+
+acknowledgements: >-
+  Copyright (c) 2026 Ergentics LLC. Author: Ashton Wilson (Ergentics, LLC).
+  Released under Apache License 2.0 (LICENSE-APACHE). Formalized in Lean 4.36.0
+  + Mathlib4 v4.36.0 under the Morpheus open-science verification program.
