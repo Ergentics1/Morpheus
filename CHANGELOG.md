@@ -4,6 +4,9 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+### Locked — Paper `#18` (`hexagon:2612.04851`) `v1.18.2` Hexagon Math Submission Receipt SHA-256
+- **Hexagon Math Resubmission Receipt Lock (`data/zenodo/paper_dois.json`, `data/zenodo/MANIFEST.sha256`, `papers/horizon_dynamics_meta_analysis/{README.md,AUDIT_INTAKE.md}`, `PROVENANCE.md`):** Recorded the `2026-12-25` Hexagon Math submission receipt `SHA-256: 3c18d6ceec7cac6dba4db1a692bd39b6783d975f4cc1dac2a92e66a6c38cf2c0` (`hexagon_receipt_sha256`) alongside the immutable `v1.18.2` upload bundle `horizon-dynamics-meta-analysis-hexagon.zip` `SHA-256: 013b1bd5d40b8e293f0b76b1624839b541898147b2f95af4971759585d8f63bc` (`hexagon_sha256`) for `hexagon:2612.04851`. Zero paper `.tex`/`.pdf` manuscripts, frozen baselines, verbatim `cleanroom/` intakes, or release tags modified (`Rules 5 & 11`).
+
 ## [1.18.2] - 2026-12-25
 
 ### Hardened & Elevated — Paper `#18` (`hexagon:2612.04851`, Zenodo `10.5281/zenodo.25577613`) `v1.18.2` Tier-1 Mathematical-Truth Closures, APA 7th Editorial & Educational-Lens Pass (`42 pp` `%PDF-1.4`, `12` APA Tables, Zero Float-Into-References), Permanent `I43` Editorial Guard (`273/273` Fleet Traps), & Fault-Isolated 4-Lane Content-Integrity + Math Pillar Coherence (`tests/integrity_lanes/`, `NEG-E46`, `NEG-M53`; `Ashton Wilson`, `Ergentics, LLC`)
