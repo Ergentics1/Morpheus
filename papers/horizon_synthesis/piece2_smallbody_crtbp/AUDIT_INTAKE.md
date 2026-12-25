@@ -70,12 +70,20 @@ Every referee/moderator comment on `hexagon:2612.02569` was subjected to the **e
 
 ---
 
-## 5. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
+## 5. Palomar 3-Kernel Verification Disclosure (`I30`)
+
+- **Palomar Companion Package:** `papers/horizon_synthesis/piece2_smallbody_crtbp/formalization/` (isolated Mathlib4 `v4.36.0`, `formalization.yaml` `v0.4`, `comparator.json`, `Challenge.lean` / `Solution.lean` / `Audit.lean`).
+- **Registration Status (`palomar_id: null`):** **Unregistered / staged / self-assessed** locally via the Morpheus Palomar 3-kernel verifier (not yet submitted to or registered in the upstream Palomar registry; Section `04 Formalization` on Hexagon Math remains empty until an upstream Palomar entry exists, per `NEG-E14` / `NEG-E30`).
+- **Theorem Count & Live 3-Kernel Result:** `10` theorems in `formalization/comparator.json` (`10/10` real-analysis/calculus/matrix/ODE theorems over `ℝ` closing `Real.sin`, `Real.cos`, `Real.sqrt`, `Real.exp`, `Real.log`, `HasDerivAt`, `Matrix`, `Matrix.trace`, `Matrix.transpose`, and `Finset.sum` across `TriaxialTetherL4Real.lean` and `ExtendedL2SymplecticTAGReal.lean`, complementing the `12/12` choice-free `[propext, Quot.sound]` Pure Lean 4.36.0 theorems in `lean/`). Accepted live by `lake comparator` (`Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap --clearenv --unshare-net`), `morpheus-palomar-bot` (`28/28`), and dual-language live Gate `F8` (`Python + Rust`, `0 sorryAx`, literal `[propext, Classical.choice, Quot.sound]`).
+
+---
+
+## 6. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
 
 - **Primary Subject:** `math.DS`
 - **Cross-List Subjects:** `math.MP`, `math.OC`, `math.CA`, `math.NA` (`4/8`, disjoint from primary)
 - **MSC 2020 Classifications:** `70F07`, `70F15`, `37N05`, `70K20`, `70Q05`
-- **Section 04 Formalization (Allowlisted Hosts Only):** Empty on Hexagon form (`palomar_id: null`; Pure Lean 4.36.0 companion in repository)
+- **Section 04 Formalization (Allowlisted Hosts Only):** Empty on Hexagon form (`palomar_id: null`, staged for submission)
 - **Cross-Links:**
   - Companion Papers: `piece1-propulsion-hardware` ([`hexagon:2612.00613v1`](https://hexagonmath.org/2612.00613v1)), `piece3-nullcone-tuft-hagedorn` ([`hexagon:2612.04789v1`](https://hexagonmath.org/2612.04789v1)), `horizon-dynamics-meta-analysis` ([`hexagon:2612.04851`](https://hexagonmath.org/2612.04851))
   - Preprint & Zenodo DOI: [`hexagon:2612.02569v1`](https://hexagonmath.org/2612.02569v1), [`10.5281/zenodo.25262946`](https://doi.org/10.5281/zenodo.25262946)

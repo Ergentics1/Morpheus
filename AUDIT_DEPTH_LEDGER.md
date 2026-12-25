@@ -3,7 +3,7 @@
 > **Auto-generated from live zero-crate Rust Ed. 2024 enforcement telemetry** by [`tests/intake_bot_rust/src/main.rs`](tests/intake_bot_rust/src/main.rs) (`I27`, `I30`, `I39`, `I40`). Exists specifically to eliminate false-"clean" framing (`G14` / `NEG-E41`): every legacy opt-out, un-graduated workspace, and shallow-depth ceiling is quantified openly here and locked by non-expanding ratchets. Do not hand-edit — regenerate via `morpheus-intake-bot --write-depth-ledger` and verify byte-exact parity in `--audit-all` / CI.
 
 - **Keyed SplitMix64 Ledger Seed:** `0x44455054484c4544`
-- **Deterministic Ledger Seal:** `xor=0x815791417ade4d00`, `fnv=0x8f7f3f8657f33cf1`
+- **Deterministic Ledger Seal:** `xor=0x7ae9ae2231cd38f9`, `fnv=0xf8d111dba4db9afd`
 - **Tracked Public Upstream Scholarly Registry Links (`data/zenodo/paper_dois.json`):** `8` public URLs consolidated into repository source-of-truth (zero durable state stranded solely in ephemeral cloud-VM `/brain` artifacts; `G15`).
 
 ## 1. Honest Enforcement Coverage Summary (Zero False-"Clean" Framing)
@@ -13,8 +13,8 @@
 | **Strict APA + PRISMA + Subjects/Cross-Links** (`I27`–`I29`, `I31`, `I34`, `I39`) | `6/17` | `11/17` *(non-expanding ceiling <= 11)* | `35.3%` |
 | **PRISMA 2020 + Subjects/Cross-Links Total** (`I27` + `I39`, incl. `1` pre-APA `HS-I`) | `7/17` | `10/17` | `41.2%` |
 | **Zero-`/ObjStm` `%PDF-1.4` & Hexagon Format Floor** (`I05`–`I09`, `I22`–`I26`) | `9/17` | `8/17` *(non-expanding ceiling <= 8)* | `52.9%` |
-| **Palomar 3-Kernel Integrated in `AUDIT_INTAKE.md`** (`I30`) | `6/17` | `11/17` | `35.3%` |
-| **Mean Enforcement Depth Score (`0`–`10` across `.tex` workspaces)** | `4.82 / 10.00` | `+6` archived `cleanroom/`-only working papers (`wp030`–`wp035`) + `1` frozen root Paper `#01` (`paper/`) | *honest floor* |
+| **Palomar 3-Kernel Integrated in `AUDIT_INTAKE.md`** (`I30`) | `8/17` | `9/17` | `47.1%` |
+| **Mean Enforcement Depth Score (`0`–`10` across `.tex` workspaces)** | `4.94 / 10.00` | `+6` archived `cleanroom/`-only working papers (`wp030`–`wp035`) + `1` frozen root Paper `#01` (`paper/`) | *honest floor* |
 
 ## 2. Per-Workspace Enforcement Depth & Opt-In Matrix
 
@@ -26,9 +26,9 @@
 | `papers/discrete_time_flatness` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `38 == 38` | `8` | **PASS** | **PASS** | **`10/10`** |
 | `papers/euler_mascheroni_frontier` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `n/a (27)` | `0` | `opt-out` | `none` | **`1/10`** |
 | `papers/even_primitive_octic_closure` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `n/a (19)` | `0` | `opt-out` | `none` | **`1/10`** |
-| `papers/horizon_dynamics_meta_analysis` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `67 == 67` | `18` | **PASS** | `none` | **`9/10`** |
+| `papers/horizon_dynamics_meta_analysis` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `67 == 67` | `18` | **PASS** | **PASS** | **`10/10`** |
 | `papers/horizon_synthesis/piece1_propulsion_hardware` | `PRISMA-ONLY-LEGACY` | `YES` | `opt-out` | `4/4` | `21 == 21` | `7` | **PASS** | **PASS** | **`9/10`** |
-| `papers/horizon_synthesis/piece2_smallbody_crtbp` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `43 == 43` | `6` | **PASS** | `none` | **`9/10`** |
+| `papers/horizon_synthesis/piece2_smallbody_crtbp` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `43 == 43` | `6` | **PASS** | **PASS** | **`10/10`** |
 | `papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `65 == 65` | `5` | **PASS** | **PASS** | **`10/10`** |
 | `papers/navier_stokes_structure` | `ZERO-OBJSTM-LEGACY` | `YES` | `opt-out` | `opt-out` | `n/a (64)` | `0` | `opt-out` | **PASS** | **`4/10`** |
 | `papers/ramanujan_music_in_numbers` | `ZERO-OBJSTM-LEGACY` | `YES` | `opt-out` | `opt-out` | `n/a (55)` | `0` | `opt-out` | `legacy-no-intake` | **`3/10`** |

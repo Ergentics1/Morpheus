@@ -614,7 +614,7 @@ jobs:
           export -f build_and_verify_lean
           printf '%s\n' "${PROJECTS[@]}" | xargs -P "$(nproc)" -I {} bash -c 'build_and_verify_lean "$1"' _ {}
 
-      - name: Run Pure Lean 4.36.0 Palomar & TauCeti Bot across all 8 Mathlib4 packages (determinism + --audit-stdin)
+      - name: Run Pure Lean 4.36.0 Palomar & TauCeti Bot across all 11 Mathlib4 packages (determinism + --audit-stdin)
         run: |
           set -euo pipefail
           BOT="tests/palomar_bot_lean/.lake/build/bin/morpheus-palomar-bot"
@@ -629,12 +629,14 @@ jobs:
               ("formalization", False),
               ("papers/triadic_wreath_nauru/formalization", False),
               ("papers/horizon_synthesis/piece1_propulsion_hardware/formalization", True),
+              ("papers/horizon_synthesis/piece2_smallbody_crtbp/formalization", True),
               ("papers/ramanujan_music_in_numbers/formalization", True),
               ("papers/navier_stokes_structure/formalization", True),
               ("papers/cycle_domination_nikoghosyan/formalization", True),
               ("papers/discrete_time_flatness/formalization", True),
               ("papers/spectral_graph_interlacing_tauceti/formalization", True),
               ("papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization", True),
+              ("papers/horizon_dynamics_meta_analysis/formalization", True),
           ]
           for rel, tauceti in pkgs:
               d = pathlib.Path(rel)
@@ -787,12 +789,24 @@ jobs:
             toml: papers/spectral_graph_interlacing_tauceti/formalization/lakefile.toml
             manifest: papers/spectral_graph_interlacing_tauceti/formalization/lake-manifest.json
             toolchain: papers/spectral_graph_interlacing_tauceti/formalization/lean-toolchain
+          - slug: horizon-hs2
+            pkg: papers/horizon_synthesis/piece2_smallbody_crtbp/formalization
+            lean_glob: "papers/horizon_synthesis/piece2_smallbody_crtbp/formalization/**/*.lean"
+            toml: papers/horizon_synthesis/piece2_smallbody_crtbp/formalization/lakefile.toml
+            manifest: papers/horizon_synthesis/piece2_smallbody_crtbp/formalization/lake-manifest.json
+            toolchain: papers/horizon_synthesis/piece2_smallbody_crtbp/formalization/lean-toolchain
           - slug: horizon-hs3
             pkg: papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization
             lean_glob: "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization/**/*.lean"
             toml: papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization/lakefile.toml
             manifest: papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization/lake-manifest.json
             toolchain: papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization/lean-toolchain
+          - slug: paper18-horizon-meta
+            pkg: papers/horizon_dynamics_meta_analysis/formalization
+            lean_glob: "papers/horizon_dynamics_meta_analysis/formalization/**/*.lean"
+            toml: papers/horizon_dynamics_meta_analysis/formalization/lakefile.toml
+            manifest: papers/horizon_dynamics_meta_analysis/formalization/lake-manifest.json
+            toolchain: papers/horizon_dynamics_meta_analysis/formalization/lean-toolchain
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -930,11 +944,23 @@ jobs:
           path: papers/spectral_graph_interlacing_tauceti/formalization/.lake/build
           key: mathlib4-build-v4.36.0-paper21-spectral-graph-interlacing-${{ hashFiles('papers/spectral_graph_interlacing_tauceti/formalization/**/*.lean', 'papers/spectral_graph_interlacing_tauceti/formalization/lakefile.toml', 'papers/spectral_graph_interlacing_tauceti/formalization/lake-manifest.json', 'papers/spectral_graph_interlacing_tauceti/formalization/lean-toolchain') }}
 
+      - name: Restore HS-II Mathlib4 .lake/build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: papers/horizon_synthesis/piece2_smallbody_crtbp/formalization/.lake/build
+          key: mathlib4-build-v4.36.0-horizon-hs2-${{ hashFiles('papers/horizon_synthesis/piece2_smallbody_crtbp/formalization/**/*.lean', 'papers/horizon_synthesis/piece2_smallbody_crtbp/formalization/lakefile.toml', 'papers/horizon_synthesis/piece2_smallbody_crtbp/formalization/lake-manifest.json', 'papers/horizon_synthesis/piece2_smallbody_crtbp/formalization/lean-toolchain') }}
+
       - name: Restore HS-III Mathlib4 .lake/build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization/.lake/build
           key: mathlib4-build-v4.36.0-horizon-hs3-${{ hashFiles('papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization/**/*.lean', 'papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization/lakefile.toml', 'papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization/lake-manifest.json', 'papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization/lean-toolchain') }}
+
+      - name: Restore Paper 18 Mathlib4 .lake/build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: papers/horizon_dynamics_meta_analysis/formalization/.lake/build
+          key: mathlib4-build-v4.36.0-paper18-horizon-meta-${{ hashFiles('papers/horizon_dynamics_meta_analysis/formalization/**/*.lean', 'papers/horizon_dynamics_meta_analysis/formalization/lakefile.toml', 'papers/horizon_dynamics_meta_analysis/formalization/lake-manifest.json', 'papers/horizon_dynamics_meta_analysis/formalization/lean-toolchain') }}
 
       - name: Cache 6 companion core Lean .lake/build dirs & formalization_rust release target
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -962,18 +988,20 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
           "$HOME/.elan/bin/lean" --version
 
-      - name: Run dual-language live Lean.collectAxioms & Gate F8 Anti-Vacuity (Python + Pure Rust, 9/9 Mathlib4 Packages)
+      - name: Run dual-language live Lean.collectAxioms & Gate F8 Anti-Vacuity (Python + Pure Rust, 11/11 Mathlib4 Packages)
         run: |
           set -euo pipefail
           for pkg in \
             papers/triadic_wreath_nauru/formalization \
             papers/horizon_synthesis/piece1_propulsion_hardware/formalization \
+            papers/horizon_synthesis/piece2_smallbody_crtbp/formalization \
             papers/ramanujan_music_in_numbers/formalization \
             papers/navier_stokes_structure/formalization \
             papers/cycle_domination_nikoghosyan/formalization \
             papers/discrete_time_flatness/formalization \
             papers/spectral_graph_interlacing_tauceti/formalization \
-            papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization; do
+            papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization \
+            papers/horizon_dynamics_meta_analysis/formalization; do
             cmp -s formalization/lake-manifest.json "$pkg/lake-manifest.json"
             mkdir -p "$pkg/.lake"
             rm -rf "$pkg/.lake/packages"

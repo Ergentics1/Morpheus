@@ -1,0 +1,19 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Author: Ashton Wilson (Ergentics, LLC)
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+
+module
+
+import Solution
+
+#print axioms MorpheusHS2Challenge.hs2_triaxial_equatorial_reinforcement_and_kaula_real
+#print axioms MorpheusHS2Challenge.hs2_collinear_triad_tidal_contrast_real
+#print axioms MorpheusHS2Challenge.hs2_four_body_barycentric_inertia_and_tension_inversion_real
+#print axioms MorpheusHS2Challenge.hs2_crtbp_l4_stiffness_discriminant_and_routh_real
+#print axioms MorpheusHS2Challenge.hs2_crtbp_l4_quadrupole_hessian_trace_and_anisotropy_real
+#print axioms MorpheusHS2Challenge.hs2_extended_l2_equilibrium_shift_and_laplace_trace_real
+#print axioms MorpheusHS2Challenge.hs2_rotating_crtbp_hamiltonian_symplecticity_hasDerivAt_real
+#print axioms MorpheusHS2Challenge.hs2_broucke_monodromy_trace_and_floquet_projection_real
+#print axioms MorpheusHS2Challenge.hs2_poncelet_regolith_braking_ode_hasDerivAt_real
+#print axioms MorpheusHS2Challenge.hs2_rotating_asteroid_centrifugal_relief_and_coriolis_hasDerivAt_real

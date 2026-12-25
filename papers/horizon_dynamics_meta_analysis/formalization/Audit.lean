@@ -1,0 +1,19 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Author: Ashton Wilson (Ergentics, LLC)
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+
+module
+
+import Solution
+
+#print axioms MorpheusP18Challenge.p18_hopf_clifford_fibration_norm_and_kinetic_wall_real
+#print axioms MorpheusP18Challenge.p18_dissipation_envelope_cubic_hasDerivAt_and_floor_real
+#print axioms MorpheusP18Challenge.p18_multipole_equilibrium_shift_hasDerivAt_and_laplace_real
+#print axioms MorpheusP18Challenge.p18_biquadratic_l4_two_window_eigenvalue_characterization_real
+#print axioms MorpheusP18Challenge.p18_subtractive_error_upper_bound_vs_ulp_quantization_floor_real
+#print axioms MorpheusP18Challenge.p18_cochran_gauss_markov_and_lagrange_pairwise_real
+#print axioms MorpheusP18Challenge.p18_cochran_shift_invariance_and_quantization_law_real
+#print axioms MorpheusP18Challenge.p18_cauchy_lagrange_scaling_factor_positivity_real
+#print axioms MorpheusP18Challenge.p18_dersimonian_laird_higgins_bijection_and_shrinkage_real
+#print axioms MorpheusP18Challenge.p18_stratified_anova_heterogeneity_decomposition_real

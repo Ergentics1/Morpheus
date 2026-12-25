@@ -1706,7 +1706,7 @@ pub fn run_live_lean_kernel_audit(root: &Path, ledger: &JsonVal) -> (bool, Strin
 }
 
 pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
-    let packages: [(&str, &[&str]); 9] = [
+    let packages: [(&str, &[&str]); 11] = [
         (
             "formalization",
             &[
@@ -1747,6 +1747,21 @@ pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
             ],
         ),
         (
+            "papers/horizon_dynamics_meta_analysis/formalization",
+            &[
+                "Real",
+                "Real.sqrt",
+                "Complex",
+                "Complex.normSq",
+                "HasDerivAt",
+                "Matrix.trace",
+                "Finset",
+                "Finset.sum",
+                "Finset.erase",
+                "Int",
+            ],
+        ),
+        (
             "papers/spectral_graph_interlacing_tauceti/formalization",
             &[
                 "Matrix",
@@ -1759,6 +1774,20 @@ pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
                 "SimpleGraph.adjMatrix",
                 "Complex",
                 "Real",
+            ],
+        ),
+        (
+            "papers/horizon_synthesis/piece2_smallbody_crtbp/formalization",
+            &[
+                "Real",
+                "Real.sqrt",
+                "Real.cos",
+                "Real.log",
+                "HasDerivAt",
+                "Matrix",
+                "Matrix.trace",
+                "Matrix.transpose",
+                "Finset.sum",
             ],
         ),
         (

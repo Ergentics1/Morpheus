@@ -1,0 +1,225 @@
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Author: Ashton Wilson (Ergentics, LLC)
+# Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+# SPDX-License-Identifier: Apache-2.0
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "Morpheus Horizon Synthesis Piece II (Triaxial Small-Body Gravity, Extended-Body CRTBP Equilibria, Cislunar Halo Manifolds, and Bennu Touch-and-Go Guidance) Mathlib4 Formalization — 10/10 Real-Analysis Suite"
+  description: >-
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 10 standalone universally
+    quantified real-analysis, trigonometric (Real.sin, Real.cos), radical
+    (Real.sqrt), matrix-trace/symplectic (Matrix.trace, Matrix.transpose), and
+    ODE calculus (HasDerivAt, Real.exp, Real.log) theorems over canonical
+    Mathlib4 Real and Matrix types backing Horizon Synthesis Piece II
+    (hexagon:2612.02569v1; Zenodo 10.5281/zenodo.25262946; GitHub Release v1.13.5):
+    (1) degree-2 spherical-harmonic equatorial oblateness reinforcement (+J_2/2 + 3 C_22)
+    and Kaula 4*pi-unnormalized (0.030846, 0.030847) Bennu bracket;
+    (2) three-mass collinear monopole tidal acceleration contrast over R;
+    (3) 120-degree 4-body planar tether barycentric inertia 1 - (4/3)d + (7/12)d^2 >= 5/21
+    and universal torque-free post-jam tension sign inversion;
+    (4) planar CRTBP L_4 secular discriminant 4*k_s^2 cancellation and exact
+    Gascheau-Routh critical mass ratio (1 - sqrt(23/27))/2;
+    (5) 3x3 Matrix.trace Laplace tracelessness of the L_4 quadrupole Hessian,
+    11:1 equal-moment diagonal anisotropy, axis-aligned destabilization, and
+    (15*sqrt 3 / 8)(1 - 2*mu) J_0 off-diagonal coupling;
+    (6) extended-body collinear L_2 linear radial equilibrium shift, Matrix.trace
+    3D Laplace tracelessness, and shift-invariant quadrupole asymmetry;
+    (7) rotating 6x6 CRTBP Hamiltonian generator identity A(H)^T Omega + Omega A(H) = 0
+    and continuous-time HasDerivAt Liouville-Poincare symplectic conservation;
+    (8) Broucke reciprocal-pair monodromy trace recovery and Euclidean minimum-norm
+    single-burn Floquet unstable-mode cancellation;
+    (9) actual HasDerivAt solution of the Poncelet-Clark-Behringer quadratic-drag
+    regolith braking ODE over R, exact stopping depth z_stop*ln(1 + 2*chi)/(2*chi),
+    and strict aerodynamic shallowing 0 < z_sink < z_stop; and
+    (10) rotating-asteroid 1/r^2 + equatorial centrifugal relief law, HasDerivAt
+    vertical/Coriolis kinematics, and strict lateral drift increase under weaker gravity.
+  authors:
+    - "Ashton Wilson"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Ashton Wilson"
+
+classification:
+  arxiv: ["math.DS", "math-ph"]
+  msc2020: ["70F07", "70F15", "37N05", "70K20", "70Q05"]
+
+sources:
+  - title: >-
+      Triaxial Small-Body Gravity, Extended-Body CRTBP Equilibria, Cislunar
+      Halo Manifolds, and Bennu Touch-and-Go Guidance
+    authors:
+      - "Ashton Wilson"
+    id: "hexagon:2612.02569v1"
+    type: "preprint"
+    location: "https://hexagonmath.org/2612.02569v1"
+    relationship: "formalizes"
+    note: >-
+      Canonical Morpheus Horizon Synthesis Piece II monograph (Ergentics, LLC),
+      published on Hexagon Math as hexagon:2612.02569v1 (Zenodo 10.5281/zenodo.25262946;
+      GitHub Release v1.13.5). All 10 Mathlib4 theorems close the real-analysis,
+      trigonometric, matrix-symplectic, and ODE calculus gaps over R alongside
+      the 12/12 choice-free Pure Lean 4.36.0 core in
+      papers/horizon_synthesis/piece2_smallbody_crtbp/lean/.
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "The geophysical environment of Bennu"
+    authors:
+      - "Daniel J. Scheeres"
+      - "Stephen R. Chesley"
+      - "Yu Takahashi"
+    id: "doi:10.1016/j.icarus.2016.04.013"
+    type: "paper"
+    relationship: "adapts"
+    note: "Icarus 276 (2016), 116-140. Table 3 Kaula 4*pi-normalized degree-2 harmonics of (101955) Bennu."
+  - title: "Granular impact model as an energy-depth relation"
+    authors:
+      - "Abram H. Clark"
+      - "Robert P. Behringer"
+    id: "doi:10.1209/0295-5075/101/64001"
+    type: "paper"
+    relationship: "adapts"
+    note: "Europhysics Letters 101(6) (2013), 64001. Poncelet quadratic-drag stopping-depth integral."
+  - title: "Stability of periodic orbits in the elliptic, restricted three-body problem"
+    authors:
+      - "Roger Broucke"
+    id: "doi:10.2514/3.5267"
+    type: "paper"
+    relationship: "adapts"
+    note: "AIAA Journal 7(6) (1969), 1003-1009. Symplectic reciprocal-pair monodromy stability invariants."
+
+status:
+  scope: >-
+    Proves all 10 universally quantified Mathlib4 real-analysis, trigonometric,
+    radical, matrix-trace/symplectic, and HasDerivAt ODE theorems in
+    Challenge.lean / Solution.lean (audited via #print axioms in Audit.lean)
+    over canonical Mathlib4 v4.36.0 types, closing real-analysis gaps beyond
+    the choice-free Pure Lean 4.36.0 core in ../lean/.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "MorpheusHS2Challenge.hs2_triaxial_equatorial_reinforcement_and_kaula_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS2Challenge.hs2_collinear_triad_tidal_contrast_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS2Challenge.hs2_four_body_barycentric_inertia_and_tension_inversion_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS2Challenge.hs2_crtbp_l4_stiffness_discriminant_and_routh_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS2Challenge.hs2_crtbp_l4_quadrupole_hessian_trace_and_anisotropy_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS2Challenge.hs2_extended_l2_equilibrium_shift_and_laplace_trace_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS2Challenge.hs2_rotating_crtbp_hamiltonian_symplecticity_hasDerivAt_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS2Challenge.hs2_broucke_monodromy_trace_and_floquet_projection_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS2Challenge.hs2_poncelet_regolith_braking_ode_hasDerivAt_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusHS2Challenge.hs2_rotating_asteroid_centrifugal_relief_and_coriolis_hasDerivAt_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      model: "Gemini 4 Neon"
+      notes: "Authored and verified 10/10 Mathlib4 v4.36.0 real-analysis, Matrix, and HasDerivAt ODE proofs."
+    - method: "autonomous"
+      model: "Morpheus-AutoProver-v0.3"
+      notes: "Cross-checked native Morpheus Rust/C++20 SEAM_HS2 parity."
+
+fidelity:
+  statement_alignment: "exact"
+  definition_fidelity: "exact"
+  notes: >-
+    All 10 theorem statements carry explicit non-vacuous universal parameters
+    over canonical Mathlib4 v4.36.0 Real/Matrix/HasDerivAt types with every
+    Lean file under the 1,250-line cap and byte-identical pure term-mode
+    definitions between Challenge.lean and Solution.lean.
+
+review:
+  status: "reviewed"
+  notes: >-
+    Audited by Morpheus 16-gate CI, 3-kernel lake comparator (Lean 4.36.0 +
+    nanoda_bin + con-ron inside credential-stripped bwrap), dual-language Gate
+    F8 MetaM anti-vacuity/cone-purity check (8/8 MetaM traps), and Pure Lean
+    4.36.0 Palomar & TauCeti Bot (rules L01-L28). Every file carries the
+    immutable Ergentics LLC Apache-2.0 SPDX header and Ashton Wilson author
+    attribution.
+
+alignment:
+  summary: >-
+    All 10 theorems (10/10 = 100% universally quantified over R and Matrix)
+    align directly with canonical Mathlib4 v4.36.0 definitions and Sections 2-5
+    of Horizon Synthesis Piece II (hexagon:2612.02569v1, GitHub Release v1.13.5).
+  statements:
+    - source_statement: "Section 2.1 & Ex. 2.2: Degree-2 spherical-harmonic equatorial oblateness reinforcement (+J_2/2 + 3 C_22) and Kaula 4*pi-unnormalized Bennu bracket"
+      lean: "MorpheusHS2Challenge.hs2_triaxial_equatorial_reinforcement_and_kaula_real"
+      status: "exact"
+    - source_statement: "Section 2.1: Three-mass collinear monopole tidal acceleration contrast over R"
+      lean: "MorpheusHS2Challenge.hs2_collinear_triad_tidal_contrast_real"
+      status: "exact"
+    - source_statement: "Theorems 2.3-2.4: Four-body 120-degree planar tether barycentric inertia and torque-free post-jam tension sign inversion"
+      lean: "MorpheusHS2Challenge.hs2_four_body_barycentric_inertia_and_tension_inversion_real"
+      status: "exact"
+    - source_statement: "Theorem 3.1: Planar CRTBP L_4 secular discriminant 4*k_s^2 cancellation and Gascheau-Routh critical threshold"
+      lean: "MorpheusHS2Challenge.hs2_crtbp_l4_stiffness_discriminant_and_routh_real"
+      status: "exact"
+    - source_statement: "Theorem 3.2: L_4 quadrupole Hessian 3D Laplace Matrix.trace, 11:1 equal-moment diagonal anisotropy, axis-aligned destabilization, and off-diagonal coupling"
+      lean: "MorpheusHS2Challenge.hs2_crtbp_l4_quadrupole_hessian_trace_and_anisotropy_real"
+      status: "exact"
+    - source_statement: "Theorem 3.3: Extended-body collinear L_2 radial equilibrium shift, Matrix.trace 3D Laplace tracelessness, and shift-invariant quadrupole asymmetry"
+      lean: "MorpheusHS2Challenge.hs2_extended_l2_equilibrium_shift_and_laplace_trace_real"
+      status: "exact"
+    - source_statement: "Proposition 4.1: Rotating 6x6 CRTBP Hamiltonian generator identity and HasDerivAt Liouville-Poincare symplectic conservation"
+      lean: "MorpheusHS2Challenge.hs2_rotating_crtbp_hamiltonian_symplecticity_hasDerivAt_real"
+      status: "exact"
+    - source_statement: "Proposition 4.2: Broucke reciprocal-pair monodromy trace recovery and Euclidean minimum-norm Floquet burn"
+      lean: "MorpheusHS2Challenge.hs2_broucke_monodromy_trace_and_floquet_projection_real"
+      status: "exact"
+    - source_statement: "Proposition 5.1: HasDerivAt solution of the Poncelet-Clark-Behringer quadratic-drag regolith braking ODE and exact stopping depth"
+      lean: "MorpheusHS2Challenge.hs2_poncelet_regolith_braking_ode_hasDerivAt_real"
+      status: "exact"
+    - source_statement: "Proposition 5.2: Rotating-asteroid 1/r^2 + centrifugal relief, HasDerivAt Coriolis kinematics, and lateral drift increase"
+      lean: "MorpheusHS2Challenge.hs2_rotating_asteroid_centrifugal_relief_and_coriolis_hasDerivAt_real"
+      status: "exact"
+
+acknowledgements: >-
+  Copyright (c) 2026 Ergentics LLC. Author: Ashton Wilson (Ergentics, LLC).
+  Released under Apache License 2.0 (LICENSE-APACHE). Formalized in Lean 4.36.0
+  + Mathlib4 v4.36.0 under the Morpheus open-science verification program.

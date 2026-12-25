@@ -73,12 +73,20 @@ All five referee items on `hexagon:2612.04851` were audited independently from f
 
 ---
 
-## 5. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
+## 5. Palomar 3-Kernel Verification Disclosure (`I30`)
+
+- **Palomar Companion Package:** `papers/horizon_dynamics_meta_analysis/formalization/` (isolated Mathlib4 `v4.36.0`, `formalization.yaml` `v0.4`, `comparator.json`, `Challenge.lean` / `Solution.lean` / `Audit.lean`).
+- **Registration Status (`palomar_id: null`):** **Unregistered / staged / self-assessed** locally via the Morpheus Palomar 3-kernel verifier (not yet submitted to or registered in the upstream Palomar registry; Section `04 Formalization` on Hexagon Math remains empty until an upstream Palomar entry exists, per `NEG-E14` / `NEG-E30`).
+- **Theorem Count & Live 3-Kernel Result:** `10` theorems in `formalization/comparator.json` (`10/10` real-analysis, complex Hopf fibration `Complex.normSq`, `HasDerivAt` calculus, `Matrix.trace`, `Real.sqrt` two-window `L₄` stability, and `Finset.sum`/`Finset.erase` Gauss–Markov, Lagrange–Cochran, DerSimonian–Laird, and stratified ANOVA theorems over `ℝ` and `ℂ` across `CrossDomainMechanicsReal.lean` and `HeterogeneityMetaAnalysisReal.lean`, complementing the `6`-module choice-free `[propext, Quot.sound]` Pure Lean 4.36.0 suite in `lean/`). Accepted live by `lake comparator` (`Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap --clearenv --unshare-net`), `morpheus-palomar-bot` (`28/28`), and dual-language live Gate `F8` (`Python + Rust`, `0 sorryAx`, literal `[propext, Classical.choice, Quot.sound]`).
+
+---
+
+## 6. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
 
 - **Primary Subject:** `math.MP`
 - **Cross-List Subjects:** `math.DS`, `math.ST`, `math.SP`, `math.NA` (`4/8`, disjoint from primary)
 - **MSC 2020 Classifications:** `62P35`, `70H05`, `58J52`, `83C45`, `65G50`
-- **Section 04 Formalization (Allowlisted Hosts Only):** Empty on Hexagon form (`palomar_id: null`; Pure Lean 4.36.0 companion in repository)
+- **Section 04 Formalization (Allowlisted Hosts Only):** Empty on Hexagon form (`palomar_id: null`, staged for submission)
 - **Cross-Links:**
   - Companion Papers: `piece1-propulsion-hardware` ([`hexagon:2612.00613v1`](https://hexagonmath.org/2612.00613v1)), `piece2-smallbody-crtbp` ([`hexagon:2612.02569v1`](https://hexagonmath.org/2612.02569v1)), `piece3-nullcone-tuft-hagedorn` ([`hexagon:2612.04789v1`](https://hexagonmath.org/2612.04789v1))
-  - Preprint & Repository: [`hexagon:2612.04851`](https://hexagonmath.org/2612.04851), [`https://github.com/Ergentics1/Morpheus/tree/main/papers/horizon_dynamics_meta_analysis`](https://github.com/Ergentics1/Morpheus/tree/main/papers/horizon_dynamics_meta_analysis)
+  - Preprint, Zenodo DOI, & Repository: [`hexagon:2612.04851`](https://hexagonmath.org/2612.04851) · Zenodo [`10.5281/zenodo.25577613`](https://doi.org/10.5281/zenodo.25577613) · [`https://github.com/Ergentics1/Morpheus/tree/main/papers/horizon_dynamics_meta_analysis`](https://github.com/Ergentics1/Morpheus/tree/main/papers/horizon_dynamics_meta_analysis)
