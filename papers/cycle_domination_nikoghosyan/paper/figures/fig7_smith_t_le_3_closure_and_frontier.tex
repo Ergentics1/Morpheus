@@ -1,0 +1,140 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  vdot/.style={circle,draw=black!80,thick,fill=white,minimum size=7.5pt,inner sep=0pt},
+  axis/.style={->,thick,draw=black!80},
+  gridline/.style={very thin,draw=black!14}
+]
+
+% ================= PANEL (a): P4-FREE COMPONENT TAXONOMY (t <= 3) =================
+\begin{scope}[xshift=0cm]
+  \node[font=\small\bfseries,anchor=west] at (-0.15, 6.26)
+    {(a) Smith Closure ($t \le 3$): $P_4$-Free Taxonomy};
+
+  % Card 1: K1 (t = 1)
+  \node[draw=blue!60!black,rounded corners=3pt,fill=blue!6,minimum width=3.30cm,minimum height=2.55cm] at (1.65, 4.375) {};
+  \node[font=\scriptsize\bfseries,blue!75!black] at (1.65, 5.36) {Case 1: $K_1$ ($t = 1$)};
+  \node[vdot,fill=blue!22,draw=blue!75!black] at (1.65, 4.58) {};
+  \node[font=\scriptsize,align=center] at (1.65, 3.70)
+    {$|C| \ge 2k$ (Dirac)\\$2s \ge 2k \implies \mathbf{s \ge k}$};
+
+  % Card 2: K2 (t = 2)
+  \node[draw=teal!65!black,rounded corners=3pt,fill=teal!6,minimum width=3.30cm,minimum height=2.55cm] at (5.20, 4.375) {};
+  \node[font=\scriptsize\bfseries,teal!75!black] at (5.20, 5.36) {Case 2: $K_2$ ($t = 2$)};
+  \node[vdot,fill=teal!22,draw=teal!75!black] (e1) at (4.62, 4.58) {};
+  \node[vdot,fill=teal!22,draw=teal!75!black] (e2) at (5.78, 4.58) {};
+  \draw[very thick,teal!75!black] (e1) -- (e2);
+  \node[font=\scriptsize,align=center] at (5.20, 3.70)
+    {$|C| \ge 3k$ (3-tag)\\$3s \ge 3k \implies \mathbf{s \ge k}$};
+
+  % Card 3: Star K_{1,m} (t = 3)
+  \node[draw=orange!75!black,rounded corners=3pt,fill=orange!7,minimum width=3.30cm,minimum height=2.55cm] at (1.65, 1.575) {};
+  \node[font=\scriptsize\bfseries,orange!80!black] at (1.65, 2.56) {Case 3: Star $K_{1,m}$ ($t{=}3$)};
+  \node[vdot,fill=orange!28,draw=orange!80!black] (sc) at (1.65, 2.02) {};
+  \node[vdot,fill=orange!18,draw=orange!80!black] (sl1) at (0.90, 1.50) {};
+  \node[vdot,fill=orange!18,draw=orange!80!black] (sl2) at (1.65, 1.46) {};
+  \node[vdot,fill=orange!18,draw=orange!80!black] (sl3) at (2.40, 1.50) {};
+  \draw[thick,orange!80!black] (sc)--(sl1) (sc)--(sl2) (sc)--(sl3);
+  \node[font=\scriptsize,align=center] at (1.65, 0.80)
+    {$|C| \ge 4k - 2$ (sharp)\\$4s \ge 4k{-}2 \implies \mathbf{s \ge k}$};
+
+  % Card 4: Triangle K3 (t = 3)
+  \node[draw=teal!75!black,rounded corners=3pt,fill=teal!9,minimum width=3.30cm,minimum height=2.55cm] at (5.20, 1.575) {};
+  \node[font=\scriptsize\bfseries,teal!75!black] at (5.20, 2.56) {Case 4: $K_3$ ($t{=}3$)};
+  \node[vdot,fill=teal!24,draw=teal!75!black] (t1) at (5.20, 2.10) {};
+  \node[vdot,fill=teal!24,draw=teal!75!black] (t2) at (4.58, 1.48) {};
+  \node[vdot,fill=teal!24,draw=teal!75!black] (t3) at (5.82, 1.48) {};
+  \draw[very thick,teal!75!black] (t1)--(t2)--(t3)--(t1);
+  \node[font=\scriptsize,align=center] at (5.20, 0.80)
+    {$|C| \ge 4k$ (3-singleton)\\$4s \ge 4k \implies \mathbf{s \ge k}$};
+
+  % Bottom frontier banner (zero hyphenation)
+  \node[draw=red!70!black,rounded corners=2.5pt,fill=red!7,font=\scriptsize,align=center,inner sep=3.5pt]
+    at (3.425, -0.45)
+    {\textbf{All $t \le 3$ closed ($\forall k \ge 2$, $231/231$ finite cases)}\\
+     Minimal open Smith frontier: $P_4$ ($t = 4$, $k \ge 9$)};
+\end{scope}
+
+% ================= PANEL (b): SMITH THRESHOLD COLLAPSE & FRONTIER =================
+\begin{scope}[xshift=9.05cm,yshift=0.35cm]
+  \node[font=\small\bfseries,anchor=west] at (-0.45, 5.91)
+    {(b) Smith Threshold Collapse ($\delta_{\mathrm{crit}}$ vs.\ Quadratic Wall)};
+
+  % k in [2, 12] -> x = (k - 2)*0.58 (0..5.80)
+  % delta in [0, 68] -> y = delta*0.074 (0..5.03)
+  \def\kx{0.58}
+  \def\dy{0.074}
+
+  % Grötschel k <= 6 classical closure band
+  \fill[blue!9] (0, 0) rectangle (4*\kx, 68*\dy);
+
+  % Linear-degree B2 closure band delta >= 2k - 2 (above y = 2k - 2)
+  \begin{scope}
+    \clip (4*\kx, 0) rectangle (10*\kx, 68*\dy);
+    \fill[teal!13] (4*\kx, 10*\dy) -- (10*\kx, 22*\dy) -- (10*\kx, 68*\dy) -- (4*\kx, 68*\dy) -- cycle;
+  \end{scope}
+
+  \draw[gridline] (0,0) grid[xstep=2*\kx,ystep=10*\dy] (10*\kx, 68*\dy);
+
+  % Quadratic threshold (k^2 + k - 2)/2 from Theorem 13(2) — clipped inside plot frame!
+  \begin{scope}
+    \clip (0, 0) rectangle (10*\kx, 68*\dy);
+    \draw[thick,red!75!black,dashed,smooth,samples=60,domain=2:12]
+      plot ({(\x-2)*\kx}, {((\x*\x + \x - 2)/2)*\dy});
+  \end{scope}
+
+  % Linear threshold delta >= 2k - 2 (t = k - 1, Thm. 17)
+  \draw[very thick,teal!75!black] (0, 2*\dy) -- (10*\kx, 22*\dy);
+
+  % Lower boundary delta = k
+  \draw[thick,black!65,densely dotted] (0, 2*\dy) -- (10*\kx, 12*\dy);
+
+  % Vertical line k = 6 (Grötschel)
+  \draw[thick,blue!70!black,dashed] (4*\kx, 0) -- (4*\kx, 68*\dy);
+  \node[blue!75!black,font=\scriptsize,align=center,fill=white,inner sep=1.5pt,rounded corners=1.5pt]
+    at (2.0*\kx, 34*\dy) {Gr\"otschel\\($k \le 6$)};
+
+  % Highlight minimal open sparse point (7, 7) for B2 pigeonhole vs t=4 frontier at k=9
+  \fill[orange!85!black] (5*\kx, 7*\dy) circle (2.5pt);
+  \draw[<-,orange!85!black,thin] (5*\kx + 0.08, 7*\dy) -- (6.2*\kx, 4.2*\dy)
+    node[right,font=\scriptsize,fill=white,inner sep=1pt] {$(7,7)$ ($\Delta_{\mathrm{link}}{=}2$)};
+
+  % Axes
+  \draw[axis] (0,0) -- (10.45*\kx, 0) node[right] {$k$};
+  \draw[axis] (0,0) -- (0, 71.5*\dy) node[above] {$\delta$};
+
+  \foreach \kv in {2,4,6,8,10,12} {
+    \draw ({(\kv-2)*\kx}, 0.07) -- ({(\kv-2)*\kx}, -0.07) node[below,font=\scriptsize] {$\kv$};
+  }
+  \foreach \dv in {10,20,30,40,50,60} {
+    \draw (0.07, \dv*\dy) -- (-0.07, \dv*\dy) node[left,font=\scriptsize] {$\dv$};
+  }
+
+  % Curve annotations
+  \node[red!75!black,font=\scriptsize,rotate=48,anchor=south,fill=white,inner sep=0.8pt]
+    at (7.15*\kx, 37.5*\dy) {Quadratic $(k^2{+}k{-}2)/2$};
+  \node[teal!75!black,font=\scriptsize\bfseries,rotate=12,anchor=south]
+    at (7.70*\kx, 20.5*\dy) {Linear $2k{-}2$ (Thm.\ 17)};
+  \node[black!70,font=\scriptsize,anchor=west]
+    at (8.10*\kx, 10.6*\dy) {$\delta = k$};
+
+  % Legend / status box top-left (strictly clear of y-axis, Grötschel, and quadratic curve)
+  \node[draw=teal!75!black,rounded corners=2pt,fill=white,font=\scriptsize,align=left,inner sep=3.5pt,anchor=north west]
+    at (0.25*\kx, 66.5*\dy)
+    {\textbf{Thms.\ 22 \& 27 ($H_4, H_9$):}\\
+     $\delta_{\mathrm{crit}} = k{+}t{-}1{-}\lfloor t/k\rfloor$\\
+     All $t \le 3$ closed $\forall k \ge 2$};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

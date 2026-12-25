@@ -7,9 +7,14 @@
 
 \bibitem[Bailey, 2026]{bailey2026nanoda}
 Bailey, C. (2026).
-\newblock \texttt{nanoda\_lib}: External type checker for the {Lean} 4 theorem
-  prover.
+\newblock \texttt{nanoda\_lib}: {External} type checker for the {Lean} 4
+  theorem prover.
 \newblock Software repository (binary \texttt{nanoda\_bin}).
+
+\bibitem[Bauer et~al., 2006]{bauer2006}
+Bauer, D., Broersma, H.~J., and Schmeichel, E.~F. (2006).
+\newblock Toughness in graphs -- a survey.
+\newblock {\em Graphs and Combinatorics}, 22(1):1--35.
 
 \bibitem[Bondy, 1971]{bondy1971}
 Bondy, J.~A. (1971).
@@ -22,11 +27,26 @@ Bondy, J.~A. (1980).
 \newblock Technical Report CORR 80-16, University of Waterloo, Waterloo,
   Ontario.
 
+\bibitem[Bondy and Chv{\'{a}}tal, 1976]{bondy1976}
+Bondy, J.~A. and Chv{\'{a}}tal, V. (1976).
+\newblock A method in graph theory.
+\newblock {\em Discrete Mathematics}, 15(2):111--135.
+
 \bibitem[Breitner, 2026]{breitner2026conron}
 Breitner, J. (2026).
-\newblock \texttt{con-ron}: A {Rust} port of \texttt{con-leche}.
+\newblock \texttt{con-ron}: {A} {Rust} port of \texttt{con-leche}.
 \newblock Software repository, {Lean FRO} (AI-assisted port refined via Aeneas
   under supervision).
+
+\bibitem[Chen et~al., 1998]{chen1998}
+Chen, G., Faudree, R.~J., and Gould, R.~J. (1998).
+\newblock Intersections of longest cycles in $k$-connected graphs.
+\newblock {\em Journal of Combinatorial Theory, Series B}, 72(1):143--149.
+
+\bibitem[Chv{\'{a}}tal, 1973]{chvatal1973}
+Chv{\'{a}}tal, V. (1973).
+\newblock Tough graphs and {Hamiltonian} circuits.
+\newblock {\em Discrete Mathematics}, 5(3):215--228.
 
 \bibitem[Chv{\'{a}}tal and Erd{\H{o}}s, 1972]{chvatal1972}
 Chv{\'{a}}tal, V. and Erd{\H{o}}s, P. (1972).
@@ -49,11 +69,26 @@ Dirac, G.~A. (1952).
 \newblock Some theorems on abstract graphs.
 \newblock {\em Proceedings of the London Mathematical Society}, s3-2(1):69--81.
 
+\bibitem[Egawa et~al., 1991]{egawa1991}
+Egawa, Y., Glas, R., and Locke, S.~C. (1991).
+\newblock Cycles and paths through specified vertices in $k$-connected graphs.
+\newblock {\em Journal of Combinatorial Theory, Series B}, 52(1):20--29.
+
+\bibitem[Enomoto, 1984]{enomoto1984}
+Enomoto, H. (1984).
+\newblock Long paths and large cycles in finite graphs.
+\newblock {\em Journal of Graph Theory}, 8(2):287--301.
+
 \bibitem[Erd{\H{o}}s and Gallai, 1959]{erdos1959}
 Erd{\H{o}}s, P. and Gallai, T. (1959).
 \newblock On maximal paths and circuits of graphs.
 \newblock {\em Acta Mathematica Academiae Scientiarum Hungaricae},
   10(3--4):337--356.
+
+\bibitem[Fan, 1984]{fan1984}
+Fan, G. (1984).
+\newblock New sufficient conditions for cycles in graphs.
+\newblock {\em Journal of Combinatorial Theory, Series B}, 37(3):221--227.
 
 \bibitem[Gao et~al., 2022]{gao2022}
 Gao, J., Huo, Q., Liu, C.-H., and Ma, J. (2022).
@@ -66,6 +101,12 @@ Groenland, C., Longbrake, S., Steiner, R., Turcotte, J., and Yepremyan, L.
   (2025).
 \newblock Longest cycles in vertex-transitive and highly connected graphs.
 \newblock {\em Bulletin of the London Mathematical Society}, 57(10):2975--2990.
+
+\bibitem[Gr{\"{o}}tschel, 1984]{grotschel1984}
+Gr{\"{o}}tschel, M. (1984).
+\newblock On intersections of longest cycles.
+\newblock In Bollob{\'{a}}s, B., editor, {\em Graph Theory and Combinatorics},
+  pages 171--189. Academic Press, London.
 
 \bibitem[Jung, 1978]{jung1978}
 Jung, H.~A. (1978).
@@ -93,7 +134,7 @@ Kopylov, G.~N. (1977).
 
 \bibitem[{Lean FRO}, 2026]{leanfro2026comparator}
 {Lean FRO} (2026).
-\newblock Comparator: Statement--proof separation judge for {Lean}.
+\newblock Comparator: {Statement--Proof} separation judge for {Lean}.
 \newblock Software repository (archived 20 October 2026; merged into {Lean} 4
   v4.35.0 as \texttt{lake comparator} and \texttt{lake check}).
 
@@ -160,6 +201,11 @@ Nikoghosyan, Z.~G. (2024).
   modifications and sharpness.
 \newblock {\em Pattern Recognition and Image Analysis}, 34(1):49--61.
 
+\bibitem[Ning and Yuan, 2025]{ning2025}
+Ning, B. and Yuan, L.-T. (2025).
+\newblock On the {Erd{\H{o}}s--Gallai} theorem for cycles and paths.
+\newblock {\em Journal of Combinatorial Theory, Series B}, 175:213--239.
+
 \bibitem[Ore, 1960]{ore1960}
 Ore, {\O}. (1960).
 \newblock Note on {Hamilton} circuits.
@@ -172,7 +218,7 @@ Page, M.~J., McKenzie, J.~E., Bossuyt, P.~M., Boutron, I., Hoffmann, T.~C.,
   M.~M., Li, T., Loder, E.~W., Mayo-Wilson, E., McDonald, S., McGuinness,
   L.~A., Stewart, L.~A., Thomas, J., Tricco, A.~C., Welch, V.~A., Whiting, P.,
   and Moher, D. (2021a).
-\newblock The {PRISMA} 2020 statement: An updated guideline for reporting
+\newblock The {PRISMA} 2020 statement: {An} updated guideline for reporting
   systematic reviews.
 \newblock {\em BMJ}, 372:n71.
 
@@ -183,9 +229,15 @@ Page, M.~J., Moher, D., Bossuyt, P.~M., Boutron, I., Hoffmann, T.~C., Mulrow,
   Loder, E.~W., Mayo-Wilson, E., McDonald, S., McGuinness, L.~A., Stewart,
   L.~A., Thomas, J., Tricco, A.~C., Welch, V.~A., Whiting, P., and McKenzie,
   J.~E. (2021b).
-\newblock {PRISMA} 2020 explanation and elaboration: Updated guidance and
+\newblock {PRISMA} 2020 explanation and elaboration: {Updated} guidance and
   exemplars for reporting systematic reviews.
 \newblock {\em BMJ}, 372:n160.
+
+\bibitem[P{\'{o}}sa, 1962]{posa1962}
+P{\'{o}}sa, L. (1962).
+\newblock A theorem concerning {Hamilton} lines.
+\newblock {\em Magyar Tudom{\'{a}}nyos Akad{\'{e}}mia Matematikai Kutat{\'{o}}
+  Int{\'{e}}zet{\'{e}}nek K{\"{o}}zlem{\'{e}}nyei}, 7:225--226.
 
 \bibitem[{The mathlib Community}, 2020]{mathlib2020}
 {The mathlib Community} (2020).
@@ -198,6 +250,18 @@ Voss, H.-J. (1991).
 \newblock {\em Cycles and Bridges in Graphs}, volume~49 of {\em Mathematics and
   Its Applications (East European Series)}.
 \newblock Kluwer Academic Publishers, Dordrecht.
+
+\bibitem[Wilson, 2026]{wilson2026prismam}
+Wilson, A. (2026).
+\newblock {PRISMA-M} v1.0: {Preferred} reporting items for systematic reviews
+  and meta-analyses in mathematics and formal verification ({Morpheus}
+  extension).
+\newblock Ergentics, LLC.
+
+\bibitem[Woodall, 1973]{woodall1973}
+Woodall, D.~R. (1973).
+\newblock The binding number of a graph and its {Anderson} number.
+\newblock {\em Journal of Combinatorial Theory, Series B}, 15(3):225--255.
 
 \bibitem[Woodall, 1975]{woodall1975}
 Woodall, D.~R. (1975).

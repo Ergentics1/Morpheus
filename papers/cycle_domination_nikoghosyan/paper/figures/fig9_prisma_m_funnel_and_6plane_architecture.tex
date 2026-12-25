@@ -1,0 +1,81 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  fbox/.style={draw=blue!70!black,thick,rounded corners=3pt,fill=blue!7,minimum width=4.85cm,minimum height=1.02cm,align=center,font=\scriptsize,inner sep=4.5pt},
+  exbox/.style={draw=red!65!black,rounded corners=2.5pt,fill=red!6,minimum width=2.55cm,minimum height=0.80cm,align=left,font=\scriptsize,inner sep=4pt},
+  pbox/.style={draw=teal!75!black,thick,rounded corners=3pt,fill=teal!7,minimum width=7.10cm,minimum height=0.88cm,align=left,font=\scriptsize,inner sep=4.5pt}
+]
+
+% ================= PANEL (a): PRISMA-M v1.0 FOUR-STAGE FUNNEL =================
+\begin{scope}[xshift=0cm]
+  \node[font=\small\bfseries,anchor=west] at (-2.45, 6.25)
+    {(a) PRISMA-M v1.0 Systematic Funnel ($118 \to 47$)};
+
+  \node[fbox] (s1) at (0, 5.15)
+    {\textbf{1.\ Identification (1927--2026)}\\$n = 118$ archival records $+$ PR \#38 lineage};
+  \node[fbox] (s2) at (0, 3.55)
+    {\textbf{2.\ Screening (Deduplicated)}\\$n = 98$ simple-graph \& proof works};
+  \node[fbox] (s3) at (0, 1.95)
+    {\textbf{3.\ Full-Text Eligibility \& Errata}\\$n = 62$ primary audits (ERR-CD-01--13)};
+  \node[fbox,draw=teal!75!black,fill=teal!11] (s4) at (0, 0.35)
+    {\textbf{4.\ Included Verified Corpus}\\$\mathbf{n = 47}$ refs ($38$ graph, $4$ PRISMA-M/APA, $5$ Lean)};
+
+  \node[exbox] (e1) at (4.20, 4.35)
+    {Excluded ($n = 20$):\\duplicates \& surveys};
+  \node[exbox] (e2) at (4.20, 2.75)
+    {Excluded ($n = 36$):\\directed / hypergraph};
+  \node[exbox] (e3) at (4.20, 1.15)
+    {Excluded ($n = 15$):\\superseded drafts};
+
+  \draw[->,thick,blue!75!black] (s1) -- (s2);
+  \draw[->,thick,blue!75!black] (s2) -- (s3);
+  \draw[->,thick,teal!75!black] (s3) -- (s4);
+
+  \draw[->,red!70!black] (0, 4.35) -- (e1.west);
+  \draw[->,red!70!black] (0, 2.75) -- (e2.west);
+  \draw[->,red!70!black] (0, 1.15) -- (e3.west);
+
+  \node[draw=black!35,rounded corners=2pt,fill=white,font=\scriptsize,align=center,inner sep=4pt]
+    at (1.45, -1.05)
+    {Dual-cited standard: \textbf{PRISMA-M v1.0} (Wilson, 2026)\\
+     extending upstream PRISMA (Page et al., 2021)};
+\end{scope}
+
+% ================= PANEL (b): 6-PLANE INDEPENDENT VERIFICATION =================
+\begin{scope}[xshift=10.35cm]
+  \node[font=\small\bfseries,anchor=west] at (-3.55, 6.25)
+    {(b) Six-Plane Independent Formal \& Combinatorial Verification};
+
+  \node[pbox,draw=blue!70!black,fill=blue!7] (p1) at (0, 5.20)
+    {\textbf{Plane 1 -- Compiled Bitmask Verifier (Exact Integer)}\\$128$-graph bank, $H_1$--$H_{10}$ sweeps, $2{,}000$ $v_2$-trials, $16/16$ traps};
+  \node[pbox,draw=blue!70!black,fill=blue!7] (p2) at (0, 3.92)
+    {\textbf{Plane 2 -- Independent Compiled Static Verifier}\\Zero-allocation oracle, dual-build parity, exact cross-check};
+  \node[pbox,draw=blue!70!black,fill=blue!7] (p3) at (0, 2.64)
+    {\textbf{Plane 3 -- Big-Integer \& Differential Oracles}\\Two independent cross-checks matching all invariants exactly};
+  \node[pbox,draw=teal!75!black,fill=teal!9] (p4) at (0, 1.36)
+    {\textbf{Plane 4 -- Pure Lean 4.36.0 Constructive Core}\\$\mathbf{53/53}$ choice-free theorems (\texttt{propext}, \texttt{Quot.sound}), $0$ \texttt{sorry}};
+  \node[pbox,draw=orange!80!black,fill=orange!9] (p5) at (0, 0.08)
+    {\textbf{Planes 5 \& 6 -- Mathlib4 3-Kernel \& Sealed Proof Kernel}\\$\mathbf{14/14}$ universal \texttt{SimpleGraph} (3 kernels) $+$ $\mathbf{16/16}$ sealed certs};
+
+  \draw[->,thick,black!65] (p1.south) -- (p2.north);
+  \draw[->,thick,black!65] (p2.south) -- (p3.north);
+  \draw[->,thick,teal!75!black] (p3.south) -- (p4.north);
+  \draw[->,thick,orange!80!black] (p4.south) -- (p5.north);
+
+  \node[draw=teal!75!black,rounded corners=2pt,fill=teal!8,font=\scriptsize,align=center,inner sep=4pt,minimum width=7.10cm]
+    at (0, -1.05)
+    {\textbf{Total Certified Surface:} $83$ formal theorems $+$ $16/16$ negative controls\\($0$ cross-plane discrepancies across all invariants)};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

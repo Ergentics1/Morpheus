@@ -1,0 +1,138 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  axis/.style={->,thick,draw=black!80},
+  gridline/.style={very thin,draw=black!14}
+]
+
+% ================= PANEL (a): (k, q) LATTICE & SHIFTED HYPERBOLA =================
+\begin{scope}[xshift=0cm]
+  \node[font=\small\bfseries,anchor=west] at (-0.55, 6.25)
+    {(a) Jung Shifted Hyperbola $(k - 5)q \le 8$ on $(k, q)$};
+
+  \def\kx{0.68}
+  \def\qy{0.85}
+
+  \begin{scope}
+    \clip (0, 0) rectangle (9.3*\kx, 6.0*\qy);
+    \fill[teal!16]
+      plot[domain=6.35:15.2,samples=80] ({(\x-6)*\kx}, {(8/(\x-5))*\qy})
+      -- (9.2*\kx, 0) -- (0, 0) -- cycle;
+    \fill[blue!12]
+      plot[domain=6.0:15.2,samples=80] ({(\x-6)*\kx}, {(8/(\x-4))*\qy})
+      -- (9.2*\kx, 0) -- (0, 0) -- cycle;
+  \end{scope}
+
+  \draw[gridline] (0,0) grid[xstep=\kx,ystep=\qy] (9.2*\kx, 6.0*\qy);
+
+  \draw[thick,blue!75!black,dashed,smooth,samples=80,domain=6.0:15.2]
+    plot ({(\x-6)*\kx}, {(8/(\x-4))*\qy});
+  \draw[very thick,teal!75!black,smooth,samples=80,domain=6.34:15.2]
+    plot ({(\x-6)*\kx}, {(8/(\x-5))*\qy});
+
+  \draw[axis] (0,0) -- (9.6*\kx, 0) node[right] {$k$};
+  \draw[axis] (0,0) -- (0, 6.35*\qy) node[above] {$q = \delta - k$};
+
+  \foreach \kv in {7,8,9,10,11,12,13,14,15} {
+    \draw ({(\kv-6)*\kx}, 0.07) -- ({(\kv-6)*\kx}, -0.07) node[below,font=\scriptsize] {$\kv$};
+  }
+  \foreach \qv in {1,2,3,4,5,6} {
+    \draw (0.07, \qv*\qy) -- (-0.07, \qv*\qy) node[left,font=\scriptsize] {$\qv$};
+  }
+
+  \foreach \kv/\qv in {7/1, 7/2, 8/1, 8/2, 9/1, 10/1, 11/1, 12/1} {
+    \fill[blue!75!black] ({(\kv-6)*\kx}, \qv*\qy) circle (2.3pt);
+  }
+
+  \foreach \kv/\qv in {7/3, 7/4, 9/2, 13/1} {
+    \fill[teal!80!black] ({(\kv-6)*\kx}, \qv*\qy) circle (3.2pt);
+    \draw[white,thick] ({(\kv-6)*\kx}, \qv*\qy) circle (3.2pt);
+    \draw[teal!80!black,thick] ({(\kv-6)*\kx}, \qv*\qy) circle (3.4pt);
+  }
+
+  \foreach \kv/\qv in {7/5, 8/3, 10/2, 14/1} {
+    \node[red!80!black,font=\small] at ({(\kv-6)*\kx}, \qv*\qy) {$\blacklozenge$};
+  }
+
+  % Non-overlapping point labels
+  \node[teal!75!black,font=\scriptsize\bfseries,right] at ({(7-6)*\kx + 0.12}, 4.02*\qy) {$(7,4)$};
+  \node[teal!75!black,font=\scriptsize\bfseries,below left,fill=white,inner sep=0.8pt]
+    at ({(7-6)*\kx - 0.06}, 2.94*\qy) {$(7,3)$};
+  \node[teal!75!black,font=\scriptsize\bfseries,above right] at ({(9-6)*\kx + 0.04}, 2.04*\qy) {$(9,2)$};
+  \node[teal!75!black,font=\scriptsize\bfseries,above] at ({(13-6)*\kx}, 1.18*\qy) {$(13,1)$};
+
+  \node[red!80!black,font=\scriptsize\bfseries,above] at ({(7-6)*\kx + 0.35}, 5.18*\qy) {$(7,5)$ barrier};
+  \node[red!80!black,font=\scriptsize\bfseries,above right] at ({(8-6)*\kx + 0.06}, 3.04*\qy) {$(8,3)$ barrier};
+  \node[red!80!black,font=\scriptsize\bfseries,above] at ({(14-6)*\kx + 0.18}, 1.18*\qy) {$(14,1)$};
+
+  % Legend box cleanly positioned in upper right
+  \node[draw=black!35,rounded corners=2pt,fill=white,font=\scriptsize,align=left,inner sep=3.0pt,anchor=east]
+    at ({(15.25-6)*\kx}, 4.88*\qy)
+    {\textcolor{blue!75!black}{$\bullet$} Ed.\ 3: $(k{-}4)q \le 8$ ($8$ pts)\\
+     \textcolor{teal!80!black}{$\bullet$} \textbf{Ed.\ 4 ($H_7$):} $+4$ pts ($12$ total)\\
+     \textcolor{red!80!black}{$\blacklozenge$} Barriers $(k{-}5)q > 8$};
+\end{scope}
+
+% ================= PANEL (b): EXACT MARGIN PROFILE M(k,q) = 8 - (k-5)q =================
+\begin{scope}[xshift=9.35cm]
+  \node[font=\small\bfseries,anchor=west] at (-0.55, 6.25)
+    {(b) Exact Margin $M_{\mathrm{Jung}}(k,q) = 8 - (k - 5)q$};
+
+  \def\mx{0.65}
+  \def\my{0.31}
+
+  \fill[teal!11] (0, 8*\my) rectangle (9*\mx, 16*\my);
+  \fill[red!9]   (0, 0)     rectangle (9*\mx, 8*\my);
+
+  \draw[gridline] (0,0) grid[xstep=\mx,ystep=2*\my] (9*\mx, 16*\my);
+  \draw[thick,black!75,dashed] (0, 8*\my) -- (9.2*\mx, 8*\my);
+
+  \node[font=\scriptsize\bfseries,teal!75!black,anchor=east] at (8.85*\mx, 15.0*\my) {Closed ($M \ge 0$)};
+  \node[font=\scriptsize\bfseries,red!75!black,anchor=east,fill=red!9,inner sep=1.2pt]
+    at (8.85*\mx, 1.3*\my) {Barrier ($M < 0$)};
+
+  \begin{scope}
+    \clip (0, 0) rectangle (9*\mx, 16*\my);
+    \draw[very thick,blue!75!black]      (0, 15*\my) -- (9*\mx, 6*\my);
+    \draw[very thick,teal!75!black]      (0, 14*\my) -- (8*\mx, -2*\my);
+    \draw[very thick,orange!80!black]    (0, 13*\my) -- (5.5*\mx, -3.5*\my);
+    \draw[very thick,red!75!black]       (0, 12*\my) -- (4*\mx, -4*\my);
+    \draw[thick,black!65,densely dotted] (0, 11*\my) -- (3.2*\mx, -5*\my);
+  \end{scope}
+
+  \fill[blue!75!black]   ({(13-6)*\mx}, 8*\my) circle (2.5pt);
+  \fill[teal!75!black]   ({(9-6)*\mx},  8*\my) circle (2.5pt);
+  \fill[red!75!black]    ({(7-6)*\mx},  8*\my) circle (2.5pt);
+  \node[red!80!black,font=\scriptsize] at ({(14-6)*\mx}, 7*\my) {$\blacklozenge$};
+  \node[red!80!black,font=\scriptsize] at ({(8-6)*\mx},  7*\my) {$\blacklozenge$};
+  \node[red!80!black,font=\scriptsize] at ({(7-6)*\mx},  6*\my) {$\blacklozenge$};
+
+  \draw[axis] (0,0) -- (9.4*\mx, 0) node[right] {$k$};
+  \draw[axis] (0,0) -- (0, 17.0*\my) node[above] {$M_{\mathrm{Jung}}$};
+
+  \foreach \kv in {6,7,8,9,10,11,12,13,14,15} {
+    \draw ({(\kv-6)*\mx}, 0.07) -- ({(\kv-6)*\mx}, -0.07) node[below,font=\scriptsize] {$\kv$};
+  }
+  \foreach \mv in {-8,-4,0,4,8} {
+    \draw (0.07, {(\mv+8)*\my}) -- (-0.07, {(\mv+8)*\my}) node[left,font=\scriptsize] {$\mv$};
+  }
+
+  \node[blue!75!black,font=\scriptsize,fill=white,inner sep=1pt]   at (7.5*\mx, 10.6*\my) {$q{=}1$};
+  \node[teal!75!black,font=\scriptsize,fill=white,inner sep=1pt]   at (5.2*\mx, 4.9*\my)  {$q{=}2$};
+  \node[orange!80!black,font=\scriptsize,fill=white,inner sep=1pt] at (3.2*\mx, 3.0*\my)  {$q{=}3$};
+  \node[red!75!black,font=\scriptsize,fill=white,inner sep=1pt]    at (1.9*\mx, 1.5*\my)  {$q{=}4$};
+  \node[black!65,font=\scriptsize,fill=white,inner sep=1pt]        at (0.75*\mx, 3.3*\my) {$q{=}5$};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

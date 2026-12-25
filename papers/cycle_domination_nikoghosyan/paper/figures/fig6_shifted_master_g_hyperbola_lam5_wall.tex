@@ -1,0 +1,132 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  axis/.style={->,thick,draw=black!80},
+  gridline/.style={very thin,draw=black!14}
+]
+
+% ================= PANEL (a): SHIFTED MASTER g-HYPERBOLA (g = 3) =================
+\begin{scope}[xshift=0cm]
+  \node[font=\small\bfseries,anchor=west] at (-0.60, 6.38)
+    {(a) Shifted Master $g$-Hyperbola ($g = 3$, Cacti)};
+
+  \def\lx{0.78}
+  \def\dy{0.325}
+
+  \begin{scope}
+    \clip (0.5*\lx, 0) rectangle (8.0*\lx, 16*\dy);
+    \fill[teal!15]
+      (0.5*\lx, 0) -- (0.5*\lx, 16*\dy)
+      -- plot[domain=5.73:12.5,samples=80] ({(\x-4.5)*\lx}, {((5*\x-17)/(\x-5))*\dy})
+      -- (8.0*\lx, 0) -- cycle;
+
+    \fill[blue!12]
+      (0.5*\lx, 0)
+      -- plot[domain=5.0:12.5,samples=80] ({(\x-4.5)*\lx}, {(4*(\x-3)/(\x-4))*\dy})
+      -- (8.0*\lx, 0) -- cycle;
+  \end{scope}
+
+  \fill[orange!26] (0.38*\lx, 0) rectangle (0.62*\lx, 16*\dy);
+  \draw[very thick,orange!80!black] (0.5*\lx, 0) -- (0.5*\lx, 16*\dy);
+
+  \draw[gridline] (0,0) grid[xstep=\lx,ystep=2*\dy] (8.0*\lx, 16*\dy);
+
+  \draw[thick,blue!75!black,dashed,smooth,samples=80,domain=5.0:12.5]
+    plot ({(\x-4.5)*\lx}, {(4*(\x-3)/(\x-4))*\dy});
+  \draw[very thick,teal!75!black,smooth,samples=80,domain=5.73:12.5]
+    plot ({(\x-4.5)*\lx}, {((5*\x-17)/(\x-5))*\dy});
+
+  \draw[densely dotted,black!55] (0, 5*\dy) -- (8.0*\lx, 5*\dy);
+  \node[font=\scriptsize,teal!75!black,anchor=west] at (6.7*\lx, 5.7*\dy) {$d = 5$};
+
+  \fill[red!80!black] (0.5*\lx, 8*\dy) circle (2.7pt);
+  \draw[<-,red!75!black,thin] (0.5*\lx + 0.10, 8*\dy) -- (1.85*\lx, 10.6*\dy)
+    node[right,font=\scriptsize,align=left,fill=white,inner sep=1.8pt]
+      {Ed.\ 3 tie $(5,8)$\\now $+8$ surplus};
+
+  \draw[axis] (0,0) -- (8.4*\lx, 0) node[right] {$\lambda$};
+  \draw[axis] (0,0) -- (0, 17.0*\dy) node[above] {$d = q - r$};
+
+  \foreach \lv in {5,6,7,8,9,10,11,12} {
+    \draw ({(\lv-4.5)*\lx}, 0.07) -- ({(\lv-4.5)*\lx}, -0.07) node[below,font=\scriptsize] {$\lv$};
+  }
+  \foreach \dv in {2,4,6,8,10,12,14,16} {
+    \draw (0.07, \dv*\dy) -- (-0.07, \dv*\dy) node[left,font=\scriptsize] {$\dv$};
+  }
+
+  \node[orange!75!black,font=\scriptsize\bfseries,rotate=90,fill=white,inner sep=1.2pt]
+    at (0.5*\lx, 13.0*\dy) {$\lambda = 5$ wall ($+8$)};
+
+  \node[draw=black!35,rounded corners=2pt,fill=white,font=\scriptsize,align=left,inner sep=3.0pt]
+    at (5.45*\lx, 13.8*\dy)
+    {\textcolor{blue!75!black}{\rule[2pt]{11pt}{1.1pt}} Ed.\ 3: $(\lambda{-}4)d < 4(\lambda{-}3)$\\
+     \textcolor{teal!75!black}{\rule[2pt]{11pt}{1.5pt}} \textbf{Ed.\ 4 ($H_8$):} $(\lambda{-}5)d{+}2 < 5(\lambda{-}3)$\\
+     \textcolor{orange!80!black}{$\blacksquare$} $813$ grid pts closed};
+\end{scope}
+
+% ================= PANEL (b): SURPLUS PROFILES S_g(lam, d) =================
+\begin{scope}[xshift=9.35cm]
+  \node[font=\small\bfseries,anchor=west] at (-0.55, 6.38)
+    {(b) Surplus $S_g(\lambda,d) = 5(\lambda - g) - 2 - (\lambda - 5)d$};
+
+  \def\dx{0.49}
+  \def\sy{0.162}
+
+  \fill[teal!10] (0, 8*\sy) rectangle (12*\dx, 32*\sy);
+  \fill[red!8]   (0, 0)     rectangle (12*\dx, 8*\sy);
+
+  \draw[gridline] (0,0) grid[xstep=2*\dx,ystep=4*\sy] (12*\dx, 32*\sy);
+  \draw[thick,black!75,dashed] (0, 8*\sy) -- (12.2*\dx, 8*\sy);
+
+  \begin{scope}
+    \clip (0, 0) rectangle (12*\dx, 32*\sy);
+    \draw[thick,blue!60!black,densely dotted]    (0, 21*\sy) -- (12*\dx, 21*\sy);
+    \draw[very thick,orange!80!black]            (0, 16*\sy) -- (12*\dx, 16*\sy);
+    \draw[thick,orange!60!black,densely dashed]  (0, 11*\sy) -- (12*\dx, 11*\sy);
+    \draw[very thick,teal!75!black]              (0, 21*\sy) -- (12*\dx, 9*\sy);
+    \draw[very thick,blue!75!black]              (0, 26*\sy) -- (12*\dx, 2*\sy);
+    \draw[thick,red!75!black]                    (0, 31*\sy) -- (10.33*\dx, 0*\sy);
+  \end{scope}
+
+  \draw[axis] (0,0) -- (12.6*\dx, 0) node[right] {$d = q - r$};
+  \draw[axis] (0,0) -- (0, 33.8*\sy) node[above] {$S_g(\lambda, d)$};
+
+  \foreach \dv in {0,2,4,6,8,10,12} {
+    \draw (\dv*\dx, 0.07) -- (\dv*\dx, -0.07) node[below,font=\scriptsize] {$\dv$};
+  }
+  \foreach \sv in {-8,-4,0,4,8,12,16,20,24} {
+    \draw (0.07, {(\sv+8)*\sy}) -- (-0.07, {(\sv+8)*\sy}) node[left,font=\scriptsize] {$\sv$};
+  }
+
+  \node[blue!60!black,font=\scriptsize,fill=white,inner sep=1pt]
+    at (9.6*\dx, 22.6*\sy) {$\lambda{=}5, g{=}2$ ($+13$)};
+  \node[orange!80!black,font=\scriptsize\bfseries,fill=white,inner sep=1pt]
+    at (9.6*\dx, 17.6*\sy) {$\lambda{=}5, g{=}3$ ($+8$)};
+  \node[orange!65!black,font=\scriptsize,fill=white,inner sep=1pt]
+    at (9.6*\dx, 12.6*\sy) {$\lambda{=}5, g{=}4$ ($+3$)};
+  \node[teal!75!black,font=\scriptsize,fill=white,inner sep=1pt]
+    at (3.5*\dx, 18.8*\sy) {$\lambda{=}6$};
+  \node[blue!75!black,font=\scriptsize,fill=white,inner sep=1pt]
+    at (2.5*\dx, 24.4*\sy) {$\lambda{=}7$};
+  \node[red!75!black,font=\scriptsize,fill=white,inner sep=1pt]
+    at (2.1*\dx, 29.8*\sy) {$\lambda{=}8$};
+
+  % Clean label in empty lower-left positive zone (d in [0.3, 5.2], y in [8.8, 10.6])
+  \node[font=\scriptsize,teal!75!black,anchor=west,fill=teal!10,inner sep=1pt]
+    at (0.25*\dx, 9.4*\sy) {Closed ($S_g > 0$)};
+  \node[font=\scriptsize,red!75!black,anchor=west,fill=red!8,inner sep=1pt]
+    at (0.25*\dx, 2.2*\sy) {Open ($S_g \le 0$)};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

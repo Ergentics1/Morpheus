@@ -1,0 +1,156 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  axis/.style={->,thick,draw=black!80},
+  gridline/.style={very thin,draw=black!14}
+]
+
+% ================= PANEL (a): BONDY k=4 ANNIHILATION =================
+\begin{scope}[xshift=0cm]
+  \node[font=\small\bfseries,anchor=west] at (-0.65, 6.45)
+    {(a) Bondy $k = 4$ Collapse ($198 \to 176 \to 73 \to 0$)};
+
+  % delta in [6, 29] -> x = (delta - 6)*0.275 (0..6.325)
+  % n in [20, 115] -> y = (n - 20)*0.058 (0..5.51)
+  \def\dx{0.275}
+  \def\ny{0.058}
+
+  \draw[gridline] (0,0) grid[xstep=4*\dx,ystep=20*\ny] (23*\dx, 95*\ny);
+
+  % 1. Edition 2 Jung-coupled box (176 pairs: 8 <= delta <= 27)
+  \fill[orange!18]
+    ({(8-6)*\dx}, {(28-20)*\ny})
+    -- ({(23.8-6)*\dx}, {(107-20)*\ny})
+    -- ({(27-6)*\dx}, {(107-20)*\ny})
+    -- ({(27-6)*\dx}, {(104-20)*\ny})
+    -- ({(8-6)*\dx}, {(28-20)*\ny}) -- cycle;
+
+  % 2. Edition 3 H1 3-tag surviving core (73 pairs: 14 <= delta <= 26)
+  \fill[red!24]
+    ({(14-6)*\dx}, {(58-20)*\ny})
+    -- ({(23.8-6)*\dx}, {(107-20)*\ny})
+    -- ({(26-6)*\dx}, {(107-20)*\ny})
+    -- ({(26-6)*\dx}, {(106-20)*\ny})
+    -- ({(14-6)*\dx}, {(58-20)*\ny}) -- cycle;
+
+  % Upper ceiling n = 107 (Ma-Ning-Zhao 5k^2+7k-1)
+  \draw[thick,dashed,black!60] (0, {(107-20)*\ny}) -- (23*\dx, {(107-20)*\ny});
+  \node[font=\scriptsize,black!75,anchor=west,fill=white,inner sep=1pt]
+    at ({(6.4-6)*\dx}, {(111.5-20)*\ny}) {MNZ ceiling $n \le 107$};
+
+  % Bondy upper line n = B1(4,delta)-2 = 5*delta - 12
+  \draw[thick,blue!75!black]
+    ({(7-6)*\dx}, {(23-20)*\ny}) -- ({(24.4-6)*\dx}, {(110-20)*\ny});
+  \node[font=\scriptsize,blue!75!black,rotate=44,anchor=north,fill=white,inner sep=0.8pt]
+    at ({(10.6-6)*\dx}, {(39.5-20)*\ny}) {$B_1{-}2 = 5\delta{-}12$};
+
+  % H1 3-tag lower line n = 4*delta + 2
+  \draw[thick,red!75!black]
+    ({(7-6)*\dx}, {(30-20)*\ny}) -- ({(27-6)*\dx}, {(110-20)*\ny});
+  \node[font=\scriptsize,red!75!black,rotate=38,anchor=north,fill=white,inner sep=0.8pt]
+    at ({(20.6-6)*\dx}, {(80-20)*\ny}) {Ed.\ 3 ($H_1$): $n \ge 4\delta{+}2$};
+
+  % H6 v2-charging + Dirac annihilation boundary n = 5*delta - 3 (+9 above B1-2)
+  \draw[very thick,teal!75!black,densely dashed]
+    ({(7-6)*\dx}, {(32-20)*\ny}) -- ({(22.6-6)*\dx}, {(110-20)*\ny});
+
+  % Axes
+  \draw[axis] (0,0) -- (23.8*\dx,0) node[right] {$\delta$};
+  \draw[axis] (0,0) -- (0, 100*\ny) node[above] {$n$};
+
+  \foreach \dv in {8,12,16,20,24,28} {
+    \draw ({(\dv-6)*\dx}, 0.07) -- ({(\dv-6)*\dx}, -0.07) node[below,font=\scriptsize] {$\dv$};
+  }
+  \foreach \nv in {20,40,60,80,100} {
+    \draw (0.07, {(\nv-20)*\ny}) -- (-0.07, {(\nv-20)*\ny}) node[left,font=\scriptsize] {$\nv$};
+  }
+
+  % Highlight apex (14, 58)
+  \fill[red!80!black] ({(14-6)*\dx}, {(58-20)*\ny}) circle (2.3pt);
+  \draw[<-,red!75!black,thin] ({(14-6)*\dx + 0.08}, {(58-20)*\ny - 0.06})
+    -- ({(18.5-6)*\dx}, {(42-20)*\ny})
+    node[right,font=\scriptsize,align=left,fill=white,inner sep=1.5pt]
+      {Ed.\ 3 apex $(14,58)$\\$73$ pairs};
+
+  % Callout for H6 annihilation (cleanly inside upper-left)
+  \node[draw=teal!75!black,rounded corners=2pt,fill=teal!8,font=\scriptsize,align=left,inner sep=3.0pt]
+    at ({(11.3-6)*\dx}, {(92-20)*\ny})
+    {\textbf{Ed.\ 4 ($H_6$, Thm.\ 24):}\\$v_2$-charging forces\\$n \ge 5\delta{-}3 = (B_1{-}2){+}9$\\$\implies \mathbf{0}$ survivors};
+
+  % Legend strip at bottom right
+  \node[draw=black!35,rounded corners=2pt,fill=white,font=\scriptsize,align=left,inner sep=2.8pt]
+    at ({(18.2-6)*\dx}, {(27-20)*\ny})
+    {\textcolor{orange!85!black}{$\blacksquare$} Jung ($176$) \ \ \textcolor{red!75!black}{$\blacksquare$} $H_1$ ($73$)};
+\end{scope}
+
+% ================= PANEL (b): MULTI-k CASCADE k=4..10 =================
+\begin{scope}[xshift=8.65cm]
+  \node[font=\small\bfseries,anchor=west] at (-0.55, 6.45)
+    {(b) Exact Multi-$k$ Box Collapse Cascade ($k = 4 \dots 10$)};
+
+  % Plot log10(count + 1) on y in [0, 4.7] -> yscale = 1.12
+  \def\kx{0.92}
+  \def\ly{1.12}
+
+  \foreach \lbl/\yv in {0/0, 10/1.041, 100/2.004, 1000/3.000, 10000/4.000} {
+    \draw[gridline] (0, \yv*\ly) -- (7.2*\kx, \yv*\ly);
+    \draw (0.07, \yv*\ly) -- (-0.07, \yv*\ly) node[left,font=\scriptsize] {$\lbl$};
+  }
+
+  \draw[axis] (0,0) -- (7.45*\kx, 0) node[right] {$k$};
+  \draw[axis] (0,0) -- (0, 4.95*\ly) node[above] {Surviving pairs ($\log_{10}$)};
+
+  \def\bw{0.15}
+  \foreach \idx/\kv/\a/\b/\c/\d in {
+    1/4/2.299/2.248/1.869/0.000,
+    2/5/2.894/2.417/2.415/2.179,
+    3/6/3.309/2.558/2.558/2.558,
+    4/7/3.636/3.337/3.312/3.175,
+    5/8/3.907/3.554/3.541/3.438,
+    6/9/4.140/3.740/3.733/3.650,
+    7/10/4.344/3.902/3.899/3.830
+  } {
+    \pgfmathsetmacro{\xc}{\idx*\kx - 0.15}
+    \fill[blue!55!black] (\xc - 2*\bw, 0) rectangle (\xc - \bw, \a*\ly);
+    \fill[orange!75!black] (\xc - \bw, 0) rectangle (\xc, \b*\ly);
+    \fill[red!70!black] (\xc, 0) rectangle (\xc + \bw, \c*\ly);
+    \fill[teal!70!black] (\xc + \bw, 0) rectangle (\xc + 2*\bw, \d*\ly);
+    \draw (\xc, 0.06) -- (\xc, -0.06) node[below,font=\scriptsize] {$\kv$};
+  }
+
+  % Exact key callouts — 100% clear of bars and legend
+  \node[teal!75!black,font=\scriptsize\bfseries] at (1*\kx + 0.07, 0.25) {$0$};
+
+  % Legend box top-left (strictly clear of ERR-CD-13 box)
+  \node[draw=black!35,rounded corners=2pt,fill=white,font=\scriptsize,align=left,inner sep=2.5pt,anchor=west]
+    at (0.18*\kx, 4.54*\ly)
+    {\textcolor{blue!55!black}{$\blacksquare$} $N_{\mathrm{box}}(k)$ \ \textcolor{orange!75!black}{$\blacksquare$} Jung\\
+     \textcolor{red!70!black}{$\blacksquare$} Ed.\ 3 ($H_1$) \ \textcolor{teal!70!black}{$\blacksquare$} Ed.\ 4 ($H_6$)};
+
+  % ERR-CD-13 callout cleanly to the right of legend, pointing to k=6 N_box bar
+  \node[blue!75!black,font=\scriptsize,align=center,fill=white,draw=blue!45!black,rounded corners=2pt,inner sep=2.2pt,anchor=east]
+    at (7.10*\kx, 4.54*\ly) {$N_{\mathrm{box}}(6) = \mathbf{2037}$\\{\tiny (ERR-CD-13: not $2079$)}};
+  \draw[->,blue!75!black,thin] (4.35*\kx, 4.24*\ly) -- (3*\kx - 0.36, 3.35*\ly);
+
+  % Zero-gain k=6 plateau callout cleanly placed in open gap above k=4..5 teal bars
+  \node[teal!75!black,font=\scriptsize,align=center,fill=white,draw=teal!55!black,rounded corners=2pt,inner sep=2.0pt]
+    at (1.50*\kx, 3.45*\ly) {$k{=}6$ plateau\\($360$, zero gain)};
+  \draw[->,teal!75!black,thin] (2.28*\kx, 3.18*\ly) -- (3*\kx + 0.05, 2.60*\ly);
+
+  % k=7..10 cumulative reduction badge cleanly over lower-right bars
+  \node[teal!75!black,font=\scriptsize,align=center,fill=white,draw=teal!65!black,rounded corners=2pt,inner sep=2.5pt]
+    at (5.55*\kx, 1.45*\ly) {$k{=}7\dots 10$:\\$\mathbf{-3{,}400}$ pairs\\vs.\ Jung box};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

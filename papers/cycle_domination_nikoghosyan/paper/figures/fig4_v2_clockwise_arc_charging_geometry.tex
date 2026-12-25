@@ -1,0 +1,154 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  vnode/.style={circle,draw=black!80,thick,minimum size=15pt,inner sep=0pt,fill=white,font=\scriptsize},
+  axis/.style={->,thick,draw=black!80},
+  gridline/.style={very thin,draw=black!14}
+]
+
+% ================= PANEL (a): CYCLIC ARC v2-CHARGING GEOMETRY =================
+\begin{scope}[xshift=0cm]
+  \node[font=\small\bfseries,anchor=west] at (-3.15, 3.85)
+    {(a) Clockwise $v_2$-Attachment Charging on Cycle $C$};
+
+  % Cycle C centered at (0, -0.10) with radius 2.22
+  \def\cx{0}
+  \def\cy{-0.10}
+  \def\crad{2.22}
+  \draw[very thick,blue!60!black] (\cx,\cy) circle (\crad);
+
+  % Clockwise orientation arrow on top-right of cycle
+  \draw[->,thick,blue!75!black] ({\cx + 0.55}, {\cy + \crad + 0.22})
+    arc[start angle=76, end angle=52, radius={\crad + 0.22}]
+    node[midway,above right,font=\scriptsize] {clockwise $C$};
+
+  % 8 attachment vertices around C
+  \node[vnode,fill=blue!16,draw=blue!75!black]    (a1) at ({\cx + \crad*cos(165)}, {\cy + \crad*sin(165)}) {$a_1$};
+  \node[vnode,fill=blue!16,draw=blue!75!black]    (a2) at ({\cx + \crad*cos(125)}, {\cy + \crad*sin(125)}) {$a_2$};
+  \node[vnode,fill=red!18,draw=red!75!black]      (s1) at ({\cx + \crad*cos(82)},  {\cy + \crad*sin(82)})  {$s_1$};
+  \node[vnode,fill=teal!18,draw=teal!75!black]    (b1) at ({\cx + \crad*cos(35)},  {\cy + \crad*sin(35)})  {$b_1$};
+  \node[vnode,fill=teal!18,draw=teal!75!black]    (b2) at ({\cx + \crad*cos(-12)}, {\cy + \crad*sin(-12)}) {$b_2$};
+  \node[vnode,fill=orange!26,draw=orange!80!black](w)  at ({\cx + \crad*cos(-60)}, {\cy + \crad*sin(-60)}) {$w$};
+  \node[vnode,fill=red!18,draw=red!75!black]      (s2) at ({\cx + \crad*cos(-115)},{\cy + \crad*sin(-115)}){$s_2$};
+  \node[vnode,fill=blue!16,draw=blue!75!black]    (a3) at ({\cx + \crad*cos(-155)},{\cy + \crad*sin(-155)}){$a_3$};
+
+  % External residual path P = (v1, v2, ..., vk) cleanly centered
+  \node[vnode,fill=blue!22,draw=blue!80!black]     (v1) at (-1.05, 0.30) {$v_1$};
+  \node[vnode,fill=orange!28,draw=orange!80!black] (v2) at (-0.32, -0.25){$v_2$};
+  \node[vnode,fill=black!8,draw=black!65]          (v3) at (0.42, -0.25) {$\dots$};
+  \node[vnode,fill=teal!22,draw=teal!80!black]     (vk) at (1.08, 0.30)  {$v_k$};
+
+  \draw[very thick,black!80] (v1) -- (v2) -- (v3) -- (vk);
+
+  % Attachment edges
+  \draw[blue!70!black,thin] (v1) -- (a1);
+  \draw[blue!70!black,thin] (v1) -- (a2);
+  \draw[blue!70!black,thin] (v1) -- (a3);
+  \draw[red!70!black,thin]  (v1) -- (s1);
+  \draw[red!70!black,thin]  (vk) -- (s1);
+  \draw[teal!70!black,thin] (vk) -- (b1);
+  \draw[teal!70!black,thin] (vk) -- (b2);
+  \draw[red!70!black,thin]  (v1) -- (s2);
+  \draw[red!70!black,thin]  (vk) -- (s2);
+  \draw[very thick,orange!80!black,densely dashed] (v2) -- (w);
+
+  % Re-draw P label on top of thin edges for crisp legibility
+  \node[font=\scriptsize\bfseries,black!78,fill=white,inner sep=1.5pt,rounded corners=1.5pt]
+    at (0.04, 1.08) {$P$ ($|P| = t \ge k$)};
+
+  % Arc-length annotations outside circle (zero overlaps)
+  \node[font=\scriptsize,blue!75!black,fill=white,inner sep=1pt] at (-2.38, 1.50) {$\ge 2$};
+  \node[font=\scriptsize,red!75!black,fill=white,inner sep=1pt]  at (-0.98, 2.40) {$\ge k{+}1$};
+  \node[font=\scriptsize,red!75!black,fill=white,inner sep=1pt]  at (1.58, 2.02)  {$\ge k{+}1$};
+  \node[font=\scriptsize,teal!75!black,fill=white,inner sep=1pt] at (2.68, 0.38)  {$\ge 2$};
+  \node[font=\scriptsize,red!75!black,fill=white,inner sep=1pt]  at (-0.28, -2.65) {$\ge k{+}1$ (cross)};
+
+  % v2-charge callout cleanly positioned to lower right with crisp arrow to w
+  \node[font=\scriptsize,orange!80!black,fill=orange!10,draw=orange!70!black,rounded corners=2pt,inner sep=2.2pt,align=left]
+    (v2box) at (2.82, -2.05) {$v_2$-charge:\\$+\Delta_{\mathrm{arc}} \ge +2$};
+  \draw[->,orange!80!black,thick] (v2box.west) -- (w.east);
+
+  % Tag legend at bottom
+  \node[draw=black!35,rounded corners=2pt,fill=white,font=\scriptsize,align=center,inner sep=2.8pt]
+    at (0, -3.30)
+    {\textcolor{blue!75!black}{$\bullet$ $A_1$ ($v_1$)} \ \
+     \textcolor{teal!75!black}{$\bullet$ $A_2$ ($v_k$)} \ \
+     \textcolor{red!75!black}{$\bullet$ $S$ (shared)} \ \
+     \textcolor{orange!80!black}{$\bullet$ $N_C(v_2)$}};
+\end{scope}
+
+% ================= PANEL (b): 2000-TRIAL RCT VERIFICATION & SURPLUS =================
+\begin{scope}[xshift=7.15cm,yshift=-2.80cm]
+  \node[font=\small\bfseries,anchor=west] at (-0.65, 6.82)
+    {(b) Exact $v_2$-Charged Floor vs.\ $H_1$ ($2{,}000$ Trials)};
+
+  % Exact n-floors at delta = 3k + 2 for k = 4..8:
+  % H1: 58, 69, 80, 91, 102; H6: 67, 80, 93, 106, 119
+  % y-range [0, 150] -> yscale = 0.039 (0..5.85)
+  \def\kx{1.15}
+  \def\cy{0.039}
+
+  \draw[gridline] (0,0) grid[xstep=\kx,ystep=25*\cy] (5.5*\kx, 150*\cy);
+
+  \fill[teal!14]
+    (1*\kx, 58*\cy) -- (2*\kx, 69*\cy) -- (3*\kx, 80*\cy) -- (4*\kx, 91*\cy) -- (5*\kx, 102*\cy)
+    -- (5*\kx, 119*\cy) -- (4*\kx, 106*\cy) -- (3*\kx, 93*\cy) -- (2*\kx, 80*\cy) -- (1*\kx, 67*\cy) -- cycle;
+
+  \draw[thick,red!75!black,dashed]
+    (1*\kx, 58*\cy) -- (2*\kx, 69*\cy) -- (3*\kx, 80*\cy) -- (4*\kx, 91*\cy) -- (5*\kx, 102*\cy);
+  \foreach \i/\v in {1/58, 2/69, 3/80, 4/91, 5/102} {
+    \fill[red!75!black] (\i*\kx, \v*\cy) circle (2.1pt);
+  }
+
+  \draw[very thick,teal!75!black]
+    (1*\kx, 67*\cy) -- (2*\kx, 80*\cy) -- (3*\kx, 93*\cy) -- (4*\kx, 106*\cy) -- (5*\kx, 119*\cy);
+  \foreach \i/\v in {1/67, 2/80, 3/93, 4/106, 5/119} {
+    \fill[teal!75!black] (\i*\kx, \v*\cy) circle (2.4pt);
+    \node[teal!75!black,font=\scriptsize\bfseries,above left] at (\i*\kx, \v*\cy + 0.03) {$\v$};
+  }
+
+  % Exact gain arrows with clean white pills
+  \draw[<->,orange!80!black,thick] (1*\kx + 0.06, 59*\cy) -- (1*\kx + 0.06, 66*\cy);
+  \node[orange!80!black,font=\scriptsize\bfseries,fill=white,inner sep=1pt,anchor=north west]
+    at (1.16*\kx, 56*\cy) {$+9$};
+  \draw[<->,orange!80!black,thick] (3*\kx + 0.06, 81*\cy) -- (3*\kx + 0.06, 92*\cy);
+  \node[orange!80!black,font=\scriptsize\bfseries,fill=white,inner sep=1pt,anchor=north west]
+    at (3.16*\kx, 79*\cy) {$+13$};
+  \draw[<->,orange!80!black,thick] (5*\kx + 0.14, 103*\cy) -- (5*\kx + 0.14, 118*\cy)
+    node[midway,right,font=\scriptsize\bfseries,fill=white,inner sep=1pt] {$+17$};
+
+  % Axes
+  \draw[axis] (0,0) -- (5.85*\kx,0) node[right] {$k$ ($\delta = 3k{+}2$)};
+  \draw[axis] (0,0) -- (0, 158*\cy) node[above] {Order floor on $n$};
+
+  \foreach \i/\kv in {1/4, 2/5, 3/6, 4/7, 5/8} {
+    \draw (\i*\kx, 0.07) -- (\i*\kx, -0.07) node[below,font=\scriptsize] {$k{=}\kv$};
+  }
+  \foreach \yv in {25,50,75,100,125,150} {
+    \draw (0.07, \yv*\cy) -- (-0.07, \yv*\cy) node[left,font=\scriptsize] {$\yv$};
+  }
+
+  % RCT summary badge cleanly in open upper-left quadrant [0.25..3.25, 118..148]
+  \node[draw=teal!75!black,rounded corners=2pt,fill=white,font=\scriptsize,align=left,inner sep=3.0pt]
+    at (1.85*\kx, 134*\cy)
+    {\textbf{Seeded Cyclic-Arc Audit:}\\$2{,}000 / 2{,}000$ trials satisfy\\$n \ge 5\delta - 2k + 5$ ($0$ violations)};
+
+  % Curve legend bottom-right
+  \node[draw=black!35,rounded corners=2pt,fill=white,font=\scriptsize,align=left,inner sep=2.8pt]
+    at (3.55*\kx, 24*\cy)
+    {\textcolor{teal!75!black}{\rule[2pt]{11pt}{1.5pt}} $H_6$ $v_2$-charged $5\delta - 2k + 5$\\
+     \textcolor{red!75!black}{\rule[2pt]{11pt}{1.1pt}} $H_1$ 3-tag baseline $4\delta - k + 6$};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}
