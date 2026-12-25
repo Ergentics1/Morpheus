@@ -590,7 +590,8 @@ pub fn verify_pillar3_correlational_and_resurgence() -> Pillar3Summary {
         }
     }
 
-    // Escoufier R_V(R1, R2_part) = tr(A^T B) / sqrt(tr(A^T A) tr(B^T B))
+    // Matrix cosine similarity cos_F(R_4, R_{4,part}) = tr(R_4^T R_{4,part}) / sqrt(tr(R_4^2) tr(R_{4,part}^2))
+    // on the full-rank 4x4 sub-cohort (W_s, mu_s, Q_s, y_II_s) (note 6x6 on n=6 rows has rank <= 5).
     let (mut num, mut da, mut db) = (0.0_f64, 0.0_f64, 0.0_f64);
     for i in 0..4 {
         for j in 0..4 {

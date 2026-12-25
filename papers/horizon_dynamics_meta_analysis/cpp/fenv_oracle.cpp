@@ -630,7 +630,7 @@ int main() {
     double stokes_jump = 3.14159265358979323846 * std::exp(-4.0) / 0.25;
     bool ok_p3 = (r1_mat[0][1] > 0.39 && part_w_mu < -0.24)
                  && (r1_mat[2][3] > 0.86 && part_q_yii < -0.66)
-                 && (std::fabs(stokes_jump - 0.23016115) < 1.0e-6);
+                 && (std::fabs(stokes_jump - 0.2301611063) < 1.0e-9);
 
     // Pillar IV: Exact Bethe z_c=6 percolation p_c=1/5, P_inf(0.25), & Volterra discriminant
     auto bethe_h = [](double q, double p) -> double {

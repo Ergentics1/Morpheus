@@ -4,8 +4,8 @@
 
 - **Formal Model:** `ZFC - Inf` Ackermann Hereditarily-Finite (`u64`) defect bitset `D <= 2^8 - 1`; a document or workspace is clean iff `D = 0` (empty set by Extensionality).
 - **Keyed SplitMix64 Ledger Seed:** `0x5a46434547524531`
-- **Deterministic Ledger Seal:** `xor=0x943e3580209ed64e`, `fnv=0x9baf1d3befe2137a`
-- **Portfolio Sweep Totals:** `23/23` paper workspaces clean · `97` PDFs (`56` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `70` TeX/Typst sources · `1445/1445` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
+- **Deterministic Ledger Seal:** `xor=0xb0fe443be844bd0c`, `fnv=0xb331f321ef7143c2`
+- **Portfolio Sweep Totals:** `23/23` paper workspaces clean · `97` PDFs (`56` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `70` TeX/Typst sources · `1453/1453` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
 
 ## 1. ZFC (`ZFC - Inf`) Finite-Set Defect Atoms (`E0`–`E7`)
 
@@ -30,7 +30,7 @@
 | `papers/discrete_time_flatness` | `4` (`4 / 0`) | `120/120` | `0` | `0` | `0/0` | `5` | `0x00` | **PASS** |
 | `papers/euler_mascheroni_frontier` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/even_primitive_octic_closure` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
-| `papers/horizon_dynamics_meta_analysis` | `11` (`11 / 0`) | `309/309` | `0` | `0` | `0/0` | `12` | `0x00` | **PASS** |
+| `papers/horizon_dynamics_meta_analysis` | `11` (`11 / 0`) | `317/317` | `0` | `0` | `0/0` | `12` | `0x00` | **PASS** |
 | `papers/horizon_synthesis/piece1_propulsion_hardware` | `4` (`4 / 0`) | `119/119` | `0` | `0` | `8/8` | `2` | `0x00` | **PASS** |
 | `papers/horizon_synthesis/piece2_smallbody_crtbp` | `4` (`4 / 0`) | `107/107` | `0` | `0` | `0/0` | `5` | `0x00` | **PASS** |
 | `papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn` | `11` (`11 / 0`) | `349/349` | `0` | `0` | `0/0` | `12` | `0x00` | **PASS** |

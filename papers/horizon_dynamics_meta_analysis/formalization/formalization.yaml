@@ -16,7 +16,7 @@ project:
     and Finset meta-analytic heterogeneity / REML / Paule-Mandel / certified
     Log-Cholesky Branch-and-Bound theorems over canonical Mathlib4 Real,
     Complex, Matrix, Set, and Finset types backing Paper 18
-    (hexagon:2612.04851; Zenodo 10.5281/zenodo.25577613; GitHub Release v1.18.1):
+    (hexagon:2612.04851; Zenodo 10.5281/zenodo.25577613; GitHub Release v1.18.2):
     Targets 1-12 cover the baseline cross-domain mechanics, heterogeneity,
     REML, Paule-Mandel, Beltrami Morse index, and conformal collar suite;
     Targets 13-17 discharge the Five-Pillar frontiers:
