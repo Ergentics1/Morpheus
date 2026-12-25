@@ -1,3 +1,8 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Author: Ashton Wilson (Ergentics, LLC)
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+
 module
 
 public import PalomarBot.Lexer
@@ -8,10 +13,9 @@ public import PalomarBot.TauCetiRules
 
 Formally verified, zero-IO, zero-`partial`, zero-`unsafe`, kernel-reducible
 decision engine enforcing Palomar Registry 3-kernel comparator invariants
-(`L01`–`L14`) and upstream TauCeti preflight rules (`L15`–`L24`), backed by
-the token-aware Lean 4 lexer in `PalomarBot.Lexer` and `PalomarBot.TauCetiRules`.
-
-License: MIT OR Apache-2.0.
+(`L01`–`L14`, `L25`–`L28`) and upstream TauCeti preflight rules (`L15`–`L24`),
+backed by the token-aware Lean 4 lexer in `PalomarBot.Lexer` and
+`PalomarBot.TauCetiRules`.
 -/
 
 @[expose] public section
@@ -345,11 +349,15 @@ def collectErrors (pkg : PackageSnapshot) : List String :=
   let e25 := if hasNoKernelBypassTokens pkg.challengeSrc &&
                 hasNoKernelBypassTokens pkg.solutionSrc &&
                 hasNoKernelBypassTokens pkg.auditSrc
-             then [] else ["L25: kernel-bypass escape token (implemented_by/skipKernelTC/sorryAx/trustCompiler/lcProof/unsafeCast) detected"]
+             then [] else ["L25: kernel-bypass escape token (implemented_by/csimp/skipKernelTC/byAsSorry/sorryAx/ofReduceBool/trustCompiler/lcProof/unsafeCast) detected"]
   let e26 := if hasNoVacuousOrTrivialTheorems pkg.challengeSrc &&
                 hasNoVacuousOrTrivialTheorems pkg.solutionSrc
              then [] else ["L26: vacuous (`False →` / `0 = 1`) or trivial (`: True`) theorem statement detected"]
-  e1 ++ e2 ++ e3 ++ e4 ++ e5 ++ e6 ++ e7 ++ e8 ++ e9 ++ e10 ++ e11 ++ e13 ++ e14 ++ e25 ++ e26
+  let e28 := if hasNoModuleImportEscapes pkg.challengeSrc &&
+                hasNoModuleImportEscapes pkg.solutionSrc &&
+                hasNoModuleImportEscapes pkg.auditSrc
+             then [] else ["L28: Lean 4 module-encapsulation escape (`import all` / `meta import`) detected"]
+  e1 ++ e2 ++ e3 ++ e4 ++ e5 ++ e6 ++ e7 ++ e8 ++ e9 ++ e10 ++ e11 ++ e13 ++ e14 ++ e25 ++ e26 ++ e28
 
 def auditPackage (pkg : PackageSnapshot) : AuditReport :=
   let errs := collectErrors pkg
@@ -360,7 +368,7 @@ def auditPackage (pkg : PackageSnapshot) : AuditReport :=
     errors := errs
     receipt := fnv1a64 payload }
 
-/-- Canonical clean baseline fixture for kernel-proved adversarial traps L01-L14 & L25-L26. -/
+/-- Canonical clean baseline fixture for kernel-proved adversarial traps L01-L14 & L25-L28. -/
 def cleanFixture : PackageSnapshot :=
   { name := "clean_fixture"
     challengeSrc :=
@@ -385,7 +393,7 @@ def repeatLines (n : Nat) (line : String) : String :=
     | k' + 1 => go k' (line :: acc)
   go n []
 
-/-- Twenty-six adversarial traps (L01-L26) verifying 100% TPR and 0% FPR across Palomar & upstream TauCeti. -/
+/-- Twenty-eight adversarial traps (L01-L28) verifying 100% TPR and 0% FPR across Palomar & upstream TauCeti. -/
 def runSelfTestTraps : List (String × Bool) :=
   let t01 := !(auditPackage { cleanFixture with challengeSrc := "public import Mathlib.Data.Nat.Prime.Basic\n" }).passed
   let t02 := !(auditPackage { cleanFixture with
@@ -487,7 +495,13 @@ def runSelfTestTraps : List (String × Bool) :=
     !(auditPackage { cleanFixture with
         solutionSrc := cleanFixture.solutionSrc ++ "@[" ++ ("implemented_" ++ "by") ++ " fake] def f : Nat := 0\n" }).passed &&
     !(auditPackage { cleanFixture with
-        challengeSrc := cleanFixture.challengeSrc ++ "set_option debug." ++ ("skip" ++ "KernelTC") ++ " true\n" }).passed
+        challengeSrc := cleanFixture.challengeSrc ++ "set_option debug." ++ ("skip" ++ "KernelTC") ++ " true\n" }).passed &&
+    !(auditPackage { cleanFixture with
+        solutionSrc := cleanFixture.solutionSrc ++ "set_option debug." ++ ("byAs" ++ "Sorry") ++ " true\n" }).passed &&
+    !(auditPackage { cleanFixture with
+        solutionSrc := cleanFixture.solutionSrc ++ "@[" ++ ("cs" ++ "imp") ++ "] theorem swap_fn : 1 = 1 := rfl\n" }).passed &&
+    !(auditPackage { cleanFixture with
+        solutionSrc := cleanFixture.solutionSrc ++ "open Lean in def bad := " ++ ("ofReduce" ++ "Bool") ++ "\n" }).passed
   let trivialQuantSrc :=
     "module\npublic import Mathlib.Data.Nat.Prime.Basic\n@[expose] public section\nnamespace MorpheusFixture\n" ++
     "theorem t1 (n : Nat) : True := trivial\nend MorpheusFixture\n"
@@ -497,13 +511,31 @@ def runSelfTestTraps : List (String × Bool) :=
   let t26 :=
     !(auditPackage { cleanFixture with challengeSrc := trivialQuantSrc, solutionSrc := trivialQuantSrc }).passed &&
     !(auditPackage { cleanFixture with challengeSrc := vacuousFalseSrc, solutionSrc := vacuousFalseSrc }).passed
+  let lGuill := String.ofList [Char.ofNat 0x00AB]
+  let rGuill := String.ofList [Char.ofNat 0x00BB]
+  let rawStrDesyncAttack :=
+    cleanFixture.solutionSrc ++
+    "def a := r#\"\\\"#\n" ++
+    lGuill ++ ("ax" ++ "iom") ++ rGuill ++ " smuggled : False\n" ++
+    "def b := r#\"x\"y\"#\n"
+  let rawStrBenign :=
+    cleanFixture.solutionSrc ++
+    "def doc := r#\"benign raw string with \\\" and " ++ ("sor" ++ "ry") ++ " text\"#\n"
+  let t27 :=
+    !(auditPackage { cleanFixture with solutionSrc := rawStrDesyncAttack }).passed &&
+    (auditPackage { cleanFixture with solutionSrc := rawStrBenign }).passed
+  let importAllAttack :=
+    "module\npublic " ++ ("import " ++ "all ") ++ "Mathlib.Data.Nat.Prime.Basic\n@[expose] public section\n" ++
+    "namespace MorpheusFixture\ntheorem t1 (n : Nat) : n = n := rfl\nend MorpheusFixture\n"
+  let t28 :=
+    !(auditPackage { cleanFixture with challengeSrc := importAllAttack, solutionSrc := importAllAttack }).passed
   [ ("L01", t01), ("L02", t02), ("L03", t03), ("L04", t04)
   , ("L05", t05), ("L06", t06), ("L07", t07), ("L08", t08)
   , ("L09", t09), ("L10", t10), ("L11", t11), ("L12", t12)
   , ("L13", t13), ("L14", t14), ("L15", t15), ("L16", t16)
   , ("L17", t17), ("L18", t18), ("L19", t19), ("L20", t20)
   , ("L21", t21), ("L22", t22), ("L23", t23), ("L24", t24)
-  , ("L25", t25), ("L26", t26) ]
+  , ("L25", t25), ("L26", t26), ("L27", t27), ("L28", t28) ]
 
 /-- Universal soundness & completeness theorem: `passed = true ↔ errors = []`. -/
 theorem auditPackage_pass_iff_empty_errors (pkg : PackageSnapshot) :
@@ -516,7 +548,7 @@ theorem auditPackage_nonempty_errors_fails (pkg : PackageSnapshot) (e : String) 
     (auditPackage pkg).passed = false := by
   simp [auditPackage, h]
 
-/-- Kernel-proved adversarial trap suite (L01-L14 & L25-L26). -/
+/-- Kernel-proved adversarial trap suite (L01-L14 & L25-L28). -/
 theorem trap_L01_missing_module_rejected :
     hasModuleHeader "public import Mathlib.Data.Nat.Prime.Basic\n" = false := by decide
 theorem trap_L02_pr91_import_mismatch_rejected :
@@ -565,10 +597,21 @@ theorem trap_L14_full_universal_or_local_def_accepted :
 theorem trap_L25_kernel_bypass_escape_rejected :
     kernelBypassTokens.all (fun tok => !containsWord ("@[" ++ ("implemented_" ++ "by") ++ " f]") tok) = false ∧
     kernelBypassTokens.all (fun tok => !containsWord ("debug." ++ ("skip" ++ "KernelTC")) tok) = false ∧
+    kernelBypassTokens.all (fun tok => !containsWord ("debug." ++ ("byAs" ++ "Sorry")) tok) = false ∧
+    kernelBypassTokens.all (fun tok => !containsWord ("@[" ++ ("cs" ++ "imp") ++ "]") tok) = false ∧
     kernelBypassTokens.all (fun tok => !containsWord "theorem ok (n : Nat) : n = n := rfl" tok) = true := by decide
 theorem trap_L26_vacuous_or_trivial_theorem_rejected :
     theoremIsVacuousOrTrivial "theorem fake (n : Nat) : True := trivial" = true ∧
     theoremIsVacuousOrTrivial "theorem fake (h : False) : 1 = 2 := h.elim" = true ∧
     theoremIsVacuousOrTrivial "theorem ok (n : Nat) : n = n := rfl" = false := by decide
+theorem trap_L27_raw_string_desync_and_guillemet_rejected :
+    hasNoForbiddenKernelTokens
+      ("def a := r#\"\\\"#\n" ++ String.ofList [Char.ofNat 0x00AB] ++ ("ax" ++ "iom") ++
+       String.ofList [Char.ofNat 0x00BB] ++ " bad : False\ndef b := r#\"x\"y\"#\n") = false ∧
+    hasNoForbiddenKernelTokens
+      ("def ok := r#\"benign \\\" " ++ ("sor" ++ "ry") ++ " raw string\"#\n") = true := by decide
+theorem trap_L28_module_import_all_escape_rejected :
+    hasNoModuleImportEscapes ("module\n" ++ ("import " ++ "all ") ++ "Foo\n") = false ∧
+    hasNoModuleImportEscapes "module\npublic import Mathlib.Data.Nat.Prime.Basic\n" = true := by decide
 
 end MorpheusPalomarBot

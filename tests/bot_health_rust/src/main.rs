@@ -1,13 +1,14 @@
 // Copyright (c) 2026 Ergentics LLC. All rights reserved.
 // Author: Ashton Wilson (Ergentics, LLC)
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
 #![forbid(unsafe_code)]
 #![forbid(deprecated, deprecated_in_future, non_ascii_idents)]
 //! Morpheus Bot Fleet Health, Rule-Consistency & Performance Telemetry Harness.
 //!
 //! Measures and enforces Speed (wall-clock ms vs hard budget ceilings),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
-//! Precision (262/262 adversarial traps across all 16 bot/integrity/soundness/domain/megatheorem/zfc-fuzz engines in 6 languages), and
+//! Precision (264/264 adversarial traps across all 16 bot/integrity/soundness/domain/megatheorem/zfc-fuzz engines in 6 languages), and
 //! Cross-Bot Rule Consistency (RC1-RC14 across AGENTS.md, Rust/C++20/Lean/Swift bots, workflows, env hygiene, and live Rust<->C++20 parity).
 
 use std::collections::BTreeMap;
@@ -435,10 +436,19 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
     let lean_bot_main = fs::read_to_string(root.join("tests/palomar_bot_lean/Main.lean")).unwrap_or_default();
     let lean_bot_toml = fs::read_to_string(root.join("tests/palomar_bot_lean/lakefile.toml")).unwrap_or_default();
     let ct_wf = fs::read_to_string(root.join(".github/workflows/continuous-testing.yml")).unwrap_or_default();
-    let rc7 = lean_bot_core.starts_with("module")
-        && lean_bot_lexer.starts_with("module")
-        && lean_bot_tc.starts_with("module")
-        && lean_bot_main.starts_with("module")
+    let has_lean_mod_and_hdr = |s: &str| -> bool {
+        s.contains("Ergentics LLC. All rights reserved.")
+            && s.lines()
+                .find(|l| {
+                    let t = l.trim();
+                    !t.is_empty() && !t.starts_with("--")
+                })
+                == Some("module")
+    };
+    let rc7 = has_lean_mod_and_hdr(&lean_bot_core)
+        && has_lean_mod_and_hdr(&lean_bot_lexer)
+        && has_lean_mod_and_hdr(&lean_bot_tc)
+        && has_lean_mod_and_hdr(&lean_bot_main)
         && lean_bot_toml.contains("-DwarningAsError=true")
         && lean_bot_toml.contains("-DautoImplicit=false")
         && ct_wf.contains("tests/palomar_bot_lean:morpheus-palomar-bot");
@@ -511,7 +521,10 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && ps_cpp.contains("PS16_FAKE_ZFC_INFINITY_IN_HF_REJECTED")
         && lean_bot_core.contains("trap_L25_kernel_bypass_escape_rejected")
         && lean_bot_core.contains("trap_L26_vacuous_or_trivial_theorem_rejected")
+        && lean_bot_core.contains("trap_L27_raw_string_desync_and_guillemet_rejected")
+        && lean_bot_core.contains("trap_L28_module_import_all_escape_rejected")
         && formal_py.contains("morpheusIsTrivialType")
+        && formal_py.contains("morpheusForallEscapeIssues")
         && formal_py.contains("allowOpaque := true")
         && formal_py.contains("CUSTOM_AXIOM")
         && ct_wf.contains("tests/proof_soundness_cpp/proof_soundness_oracle.cpp");
@@ -961,9 +974,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "palomar_bot_lean",
             "Pure Lean 4.36.0",
-            26,
+            28,
             250,
-            "fnv=0x1b653460fa758c20",
+            "fnv=0x8f6cf8a3f016ff93",
             &lean_bin_s,
             &["--self-test", "--json"],
         )?);

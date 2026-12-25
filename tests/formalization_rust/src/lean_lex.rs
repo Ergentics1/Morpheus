@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
+
 //! Pure-Rust Lean 4 lexical analyzer matching `PalomarTemplate`,
 //! `tests/palomar_audit.py`, and `tests/formalization_audit.py`.
 
@@ -106,78 +111,16 @@ pub fn has_module_header(text: &str) -> bool {
     false
 }
 
-/// Strip `--` and nested `/- ... -/` comments while preserving newlines (Palomar style).
+/// Strip `--` comments, nested `/- ... -/` block comments, `"..."` strings, and
+/// `r#+"..."#+` raw string literals while preserving newlines.
 pub fn strip_lean_comments_preserve_newlines(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut i = 0;
-    let n = text.len();
-    let mut depth: usize = 0;
-    while i < n {
-        if depth > 0 {
-            if text[i..].starts_with("/-") {
-                depth += 1;
-                i += 2;
-            } else if text[i..].starts_with("-/") {
-                depth -= 1;
-                i += 2;
-            } else {
-                let ch = text[i..].chars().next().unwrap();
-                if ch == '\n' {
-                    out.push('\n');
-                }
-                i += ch.len_utf8();
-            }
-        } else if text[i..].starts_with("/-") {
-            depth = 1;
-            i += 2;
-        } else if text[i..].starts_with("--") {
-            match text[i + 2..].find('\n') {
-                Some(rel) => {
-                    out.push('\n');
-                    i = i + 2 + rel + 1;
-                }
-                None => break,
-            }
-        } else {
-            let ch = text[i..].chars().next().unwrap();
-            out.push(ch);
-            i += ch.len_utf8();
-        }
-    }
-    out
+    strip_lean_comments_and_strings(text)
 }
 
-/// Strip `--` and nested `/- ... -/` comments matching `formalization_audit.py`.
+/// Strip `--` comments, nested `/- ... -/` block comments, `"..."` strings, and
+/// `r#+"..."#+` raw string literals matching `formalization_audit.py`.
 pub fn strip_lean_comments_compact(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut i = 0;
-    let n = text.len();
-    let mut depth: usize = 0;
-    while i < n {
-        if depth == 0 && text[i..].starts_with("--") {
-            match text[i..].find('\n') {
-                Some(rel) => i += rel,
-                None => i = n,
-            }
-            continue;
-        }
-        if text[i..].starts_with("/-") {
-            depth += 1;
-            i += 2;
-            continue;
-        }
-        if depth > 0 && text[i..].starts_with("-/") {
-            depth -= 1;
-            i += 2;
-            continue;
-        }
-        let ch = text[i..].chars().next().unwrap();
-        if depth == 0 {
-            out.push(ch);
-        }
-        i += ch.len_utf8();
-    }
-    out
+    strip_lean_comments_and_strings(text)
 }
 
 #[inline]
@@ -536,9 +479,62 @@ pub fn parse_lean_project(root: &Path, proj_dir: &Path) -> Result<LeanProjectSca
             .unwrap_or(false);
 
         let tokens: &[&str] = if is_challenge {
-            &["admit", "native_decide", "unsafe", "axiom"]
+            &[
+                "sorryAx",
+                "admit",
+                "native_decide",
+                "unsafe",
+                "axiom",
+                "partial",
+                "extern",
+                "implemented_by",
+                "csimp",
+                "skipKernelTC",
+                "byAsSorry",
+                "ofReduceBool",
+                "ofReduceNat",
+                "trustCompiler",
+                "lcProof",
+                "lcErased",
+                "lcUnreachable",
+                "lcAny",
+                "unsafeCast",
+                "unsafeIO",
+                "unsafeBaseIO",
+                "unsafeEIO",
+                "reallyUnsafePtrEq",
+                "loadDynlib",
+                "importModules",
+            ]
         } else {
-            &["sorry", "admit", "native_decide", "unsafe", "axiom"]
+            &[
+                "sorry",
+                "sorryAx",
+                "admit",
+                "native_decide",
+                "unsafe",
+                "axiom",
+                "partial",
+                "extern",
+                "implemented_by",
+                "csimp",
+                "skipKernelTC",
+                "byAsSorry",
+                "ofReduceBool",
+                "ofReduceNat",
+                "trustCompiler",
+                "lcProof",
+                "lcErased",
+                "lcUnreachable",
+                "lcAny",
+                "unsafeCast",
+                "unsafeIO",
+                "unsafeBaseIO",
+                "unsafeEIO",
+                "reallyUnsafePtrEq",
+                "loadDynlib",
+                "importModules",
+            ]
         };
         for tok in find_forbidden_tokens(&code, tokens, true) {
             forbidden_hits.push(format!("{}: forbidden token '{}'", rel, tok));
@@ -657,9 +653,14 @@ pub fn parse_lean_project(root: &Path, proj_dir: &Path) -> Result<LeanProjectSca
 }
 
 /// Canonical 3-language (Lean 4 / Rust / Python) linear-time state-machine lexer.
+fn is_lean_ident_char_lex(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_' || c == '\''
+}
+
 /// Matches `PalomarBot.Lexer.stripLeanCommentsAndStrings` byte-for-byte:
-/// strips nested `/- ... -/` block comments, `-- ...` line comments, and the
-/// contents of `"..."` string literals (emitting `""` and preserving `\n`).
+/// strips nested `/- ... -/` block comments, `-- ...` line comments, `"..."`
+/// string literals, and `r#+"..."#+` raw string literals (emitting `""` and
+/// preserving `\n`).
 pub fn strip_lean_comments_and_strings(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let n = chars.len();
@@ -668,12 +669,15 @@ pub fn strip_lean_comments_and_strings(text: &str) -> String {
     let mut depth: usize = 0;
     let mut in_line = false;
     let mut in_str = false;
+    let mut raw_hashes: usize = 0;
+    let mut prev_ident = false;
 
     while i < n {
         let c = chars[i];
         if in_line {
             if c == '\n' {
                 in_line = false;
+                prev_ident = false;
                 out.push('\n');
             }
             i += 1;
@@ -683,6 +687,9 @@ pub fn strip_lean_comments_and_strings(text: &str) -> String {
                 i += 2;
             } else if c == '-' && i + 1 < n && chars[i + 1] == '/' {
                 depth -= 1;
+                if depth == 0 {
+                    prev_ident = false;
+                }
                 i += 2;
             } else {
                 if c == '\n' {
@@ -696,10 +703,25 @@ pub fn strip_lean_comments_and_strings(text: &str) -> String {
                     out.push('\n');
                 }
                 i += 2;
+            } else if c == '\\' {
+                i += 1;
             } else if c == '"' {
                 in_str = false;
+                prev_ident = false;
                 out.push('"');
                 i += 1;
+            } else {
+                if c == '\n' {
+                    out.push('\n');
+                }
+                i += 1;
+            }
+        } else if raw_hashes > 0 {
+            if c == '"' && i + raw_hashes < n && chars[i + 1..=i + raw_hashes].iter().all(|&h| h == '#') {
+                out.push('"');
+                i += 1 + raw_hashes;
+                raw_hashes = 0;
+                prev_ident = false;
             } else {
                 if c == '\n' {
                     out.push('\n');
@@ -716,7 +738,22 @@ pub fn strip_lean_comments_and_strings(text: &str) -> String {
             in_str = true;
             out.push('"');
             i += 1;
+        } else if !prev_ident && c == 'r' && i + 1 < n && chars[i + 1] == '#' {
+            let mut j = i + 1;
+            while j < n && chars[j] == '#' {
+                j += 1;
+            }
+            if j < n && chars[j] == '"' {
+                raw_hashes = j - (i + 1);
+                out.push('"');
+                i = j + 1;
+            } else {
+                prev_ident = true;
+                out.push('r');
+                i += 1;
+            }
         } else {
+            prev_ident = is_lean_ident_char_lex(c);
             out.push(c);
             i += 1;
         }
@@ -745,12 +782,18 @@ mod tests {
         assert_eq!(strip_lean_comments_and_strings("def s := \"-- not comment /- nope\""), "def s := \"\"");
         assert_eq!(strip_lean_comments_and_strings("x -- \"quote\" in comment\ny"), "x \ny");
         assert_eq!(strip_lean_comments_and_strings("s = \"a\\\"b\\\\c\""), "s = \"\"");
+        assert_eq!(
+            strip_lean_comments_and_strings("def a := r#\"\\\"#\ntheorem t : 1 = 1 := rfl\ndef b := r#\"x\"y\"#"),
+            "def a := \"\"\ntheorem t : 1 = 1 := rfl\ndef b := \"\""
+        );
+        assert_eq!(strip_lean_comments_and_strings("def s := r##\"foo \"# bar\"##"), "def s := \"\"");
+        assert_eq!(strip_lean_comments_and_strings("bar#\"x\"#"), "bar#\"\"#");
     }
 
     #[test]
     fn splitmix64_lean_lex_fuzz_preserves_newlines_and_never_panics() {
         let mut rng = SplitMix64(0x1EA4_2026_1212);
-        let atoms = ["/-", "-/", "--", "\"", "\\\"", "\\\\", "\n", "theorem ", "sorry", "change ", "α", "↔", " "];
+        let atoms = ["/-", "-/", "--", "\"", "\\\"", "\\\\", "r#\"", "\"#", "r##\"", "\"##", "\n", "theorem ", "sorry", "change ", "α", "↔", " "];
         for _ in 0..500usize {
             let len = (rng.next() % 24) as usize + 1;
             let mut s = String::new();

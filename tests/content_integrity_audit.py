@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Ergentics LLC. All rights reserved.
-"""Morpheus Repository-Wide Content-Integrity Audit Harness (MIT License).
+# Author: Ashton Wilson (Ergentics, LLC)
+# Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+# SPDX-License-Identifier: Apache-2.0
+"""Morpheus Repository-Wide Content-Integrity Audit Harness.
 
 Zero external dependencies (Python 3.12+ standard library only). Enforces
-14 deterministic repository-wide integrity gates covering Data Model manifests,
+16 deterministic repository-wide integrity gates covering Data Model manifests,
 PROVENANCE.md SHA-256 inventories, arXiv bundle hygiene & byte parity, binary
 metadata privacy, LaTeX/BibTeX cross-reference integrity, Markdown links,
 Lean 4 static trust boundaries, governance ledgers, Code-vs-Data separation,
@@ -767,30 +770,93 @@ def gate_ci6_markdown_links() -> Tuple[bool, str]:
 
 
 def strip_lean_comments(src: str) -> str:
-    # Remove /- ... -/ nested block comments and -- line comments.
+    # Remove /- ... -/ nested block comments, -- line comments, and "..." / r#+"..."#+ string literals while preserving \n.
     out: List[str] = []
     i, n, depth = 0, len(src), 0
+    in_str = False
+    raw_hashes: Optional[int] = None
     while i < n:
-        if depth == 0 and src[i : i + 2] == "--":
-            j = src.find("\n", i)
-            i = n if j == -1 else j
-            continue
-        if src[i : i + 2] == "/-":
-            depth += 1
-            i += 2
-            continue
-        if depth > 0 and src[i : i + 2] == "-/":
-            depth -= 1
-            i += 2
-            continue
-        if depth == 0:
-            out.append(src[i])
-        i += 1
+        if depth > 0:
+            if src[i : i + 2] == "/-":
+                depth += 1
+                i += 2
+            elif src[i : i + 2] == "-/":
+                depth -= 1
+                i += 2
+                if depth == 0:
+                    out.append(" ")
+            else:
+                if src[i] == "\n":
+                    out.append("\n")
+                i += 1
+        elif in_str:
+            if src[i] == "\\" and i + 1 < n:
+                if src[i + 1] == "\n":
+                    out.append("\n")
+                i += 2
+            elif src[i] == '"':
+                in_str = False
+                out.append(" ")
+                i += 1
+            else:
+                if src[i] == "\n":
+                    out.append("\n")
+                i += 1
+        elif raw_hashes is not None:
+            if src[i] == '"':
+                k = i + 1
+                matched = 0
+                while matched < raw_hashes and k < n and src[k] == "#":
+                    matched += 1
+                    k += 1
+                if matched == raw_hashes:
+                    raw_hashes = None
+                    out.append(" ")
+                    i = k
+                else:
+                    i += 1
+            else:
+                if src[i] == "\n":
+                    out.append("\n")
+                i += 1
+        else:
+            if src[i : i + 2] == "--":
+                j = src.find("\n", i + 2)
+                if j == -1:
+                    break
+                out.append("\n")
+                i = j + 1
+            elif src[i : i + 2] == "/-":
+                depth = 1
+                i += 2
+            elif (
+                i + 2 < n
+                and src[i] == "r"
+                and src[i + 1] == "#"
+                and (i == 0 or not (src[i - 1].isalnum() or src[i - 1] in "_'"))
+            ):
+                j = i + 1
+                hashes = 0
+                while j < n and src[j] == "#":
+                    hashes += 1
+                    j += 1
+                if j < n and src[j] == '"':
+                    raw_hashes = hashes
+                    i = j + 1
+                else:
+                    out.append(src[i])
+                    i += 1
+            elif src[i] == '"':
+                in_str = True
+                i += 1
+            else:
+                out.append(src[i])
+                i += 1
     return "".join(out)
 
 
 def gate_ci7_lean_static_trust() -> Tuple[bool, str]:
-    """CI-7: Verify all 17 Lean 4.36.0 projects obey Palomar `module` policy and zero forbidden tokens."""
+    """CI-7: Verify all Lean 4.36.0 projects obey Palomar `module` policy and zero forbidden tokens or escape hatches."""
     lakefiles = find_files_pruned(ROOT, "lakefile.toml")
     if len(lakefiles) < 17:
         return False, f"Expected >= 17 Lean projects, found {len(lakefiles)}"
@@ -800,8 +866,16 @@ def gate_ci7_lean_static_trust() -> Tuple[bool, str]:
     finally:
         if sys.path and sys.path[0] == str(ROOT / "tests"):
             sys.path.pop(0)
-    forbidden_all = re.compile(r"\b(sorry|admit|native_decide|unsafe|axiom)\b")
-    forbidden_challenge = re.compile(r"\b(admit|native_decide|unsafe|axiom)\b")
+    bypass_common = (
+        "sorryAx|byAsSorry|admit|native_decide|unsafe|partial|extern|csimp|axiom|"
+        "implemented_by|skipKernelTC|trustCompiler|ofReduceBool|ofReduceNat|"
+        "lcProof|lcErased|lcUnreachable|lcAny|unsafeCast|unsafeIO|unsafeBaseIO|"
+        "unsafeEIO|reallyUnsafePtrEq|loadDynlib|importModules"
+    )
+    forbidden_all = re.compile(rf"\b(sorry|{bypass_common})\b")
+    forbidden_challenge = re.compile(rf"\b({bypass_common})\b")
+    guillemet_rx = re.compile(r"«([^»\n]+)»")
+    module_escape_rx = re.compile(r"^\s*(?:public\s+)?(?:meta\s+import\b|(?:meta\s+)?import\s+all\b)", flags=re.M)
     lean_files_checked = 0
     challenge_files_checked = 0
     theorem_count = 0
@@ -840,15 +914,15 @@ def gate_ci7_lean_static_trust() -> Tuple[bool, str]:
                 theorem_count += len(re.findall(r"^\s*theorem\s+", code, flags=re.M))
             token_rx = forbidden_challenge if is_challenge else forbidden_all
             for m in token_rx.finditer(code):
-                # Allow string literals inside IO.println diagnostic messages.
                 line_start = code.rfind("\n", 0, m.start()) + 1
                 line_end = code.find("\n", m.end())
                 line = code[line_start : (len(code) if line_end == -1 else line_end)]
-                if '"' in line and line.count('"') >= 2:
-                    stripped_str = re.sub(r'"[^"]*"', "", line)
-                    if not token_rx.search(stripped_str):
-                        continue
                 errors.append(f"Forbidden token '{m.group(1)}' in {lean_file.relative_to(ROOT)}: {line.strip()}")
+            for gm in guillemet_rx.finditer(code):
+                if token_rx.search(gm.group(1)):
+                    errors.append(f"Guillemet-escaped forbidden token '«{gm.group(1)}»' in {lean_file.relative_to(ROOT)}")
+            for mm in module_escape_rx.finditer(code):
+                errors.append(f"Module-encapsulation escape '{mm.group(0).strip()}' in {lean_file.relative_to(ROOT)}")
     if errors:
         return False, "; ".join(errors[:5])
     return (

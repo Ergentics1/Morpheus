@@ -1,3 +1,8 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Author: Ashton Wilson (Ergentics, LLC)
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+
 module
 
 /-!
@@ -5,10 +10,9 @@ module
 
 Total, linear-time (`0 partial`, `0 unsafe`), kernel-reducible Lean 4 lexer
 tracking nested `/- ... -/` block comments, `-- ...` line comments, `"..."`
-string literals (with `\"` and `\\` escapes), and `/-! ... -/` module docstrings.
-Preserves `\n` across stripped comments and strings so line numbers remain exact.
-
-License: MIT OR Apache-2.0.
+string literals (with `\"` and `\\` escapes), `r#+"..."#+` raw string literals,
+and `/-! ... -/` module docstrings. Preserves `\n` across stripped comments and
+strings so line numbers remain exact.
 -/
 
 @[expose] public section
@@ -141,43 +145,66 @@ def toHex64 (x : UInt64) : String :=
 
 /-- Lexer mode for the total, linear-time Lean 4 state machine. -/
 inductive LexState where
-  | code
+  | code (prevIdent : Bool)
   | line
   | str
+  | rawStr (hashes : Nat)
   | block (depth : Nat)
   deriving Repr, DecidableEq
 
+/-- Count leading `#` delimiters in a raw-string opener `r#+"`. -/
+def countLeadingHashes : List Char → Nat × List Char
+  | '#' :: rest =>
+    let (k, tail) := countLeadingHashes rest
+    (k + 1, tail)
+  | rem => (0, rem)
+
+/-- Match `k` consecutive `#` delimiters after a raw-string closing `"`. -/
+def dropPrefixHashes : Nat → List Char → Option (List Char)
+  | 0, rem => some rem
+  | k + 1, '#' :: rest => dropPrefixHashes k rest
+  | _ + 1, _ => none
+
 /-- Canonical 3-language (Lean 4 / Rust / Python) linear-time state-machine lexer.
-    Strips nested block comments, line comments, and the contents of double-quoted
-    string literals (emitting `""` and preserving `\n` so line numbers match). -/
+    Strips nested block comments, line comments, double-quoted string literals, and
+    Lean 4 `r#+"..."#+` raw string literals (emitting `""` and preserving `\n` so
+    physical line counts match and `r#"\"#` never desynchronizes string state). -/
 def stripLeanCommentsAndStringsChars (cs : List Char) : List Char :=
-  let rec go (st : LexState) (rem acc : List Char) : List Char :=
-    match st, rem with
-    | _, [] => acc.reverse
-    | .code, [c] => (c :: acc).reverse
-    | .line, [c] => if c == '\n' then ('\n' :: acc).reverse else acc.reverse
-    | .block _, [c] => if c == '\n' then ('\n' :: acc).reverse else acc.reverse
-    | .str, [c] =>
-      if c == '"' then ('"' :: acc).reverse
-      else if c == '\n' then ('\n' :: acc).reverse
-      else acc.reverse
-    | .line, '\n' :: rest => go .code rest ('\n' :: acc)
-    | .line, _ :: rest => go .line rest acc
-    | .block d, '/' :: '-' :: rest => go (.block (d + 1)) rest acc
-    | .block d, '-' :: '/' :: rest =>
-      if d ≤ 1 then go .code rest acc else go (.block (d - 1)) rest acc
-    | .block d, '\n' :: rest => go (.block d) rest ('\n' :: acc)
-    | .block d, _ :: rest => go (.block d) rest acc
-    | .str, '\\' :: '\n' :: rest => go .str rest ('\n' :: acc)
-    | .str, '\\' :: _ :: rest => go .str rest acc
-    | .str, '"' :: rest => go .code rest ('"' :: acc)
-    | .str, '\n' :: rest => go .str rest ('\n' :: acc)
-    | .str, _ :: rest => go .str rest acc
-    | .code, '/' :: '-' :: rest => go (.block 1) rest acc
-    | .code, '-' :: '-' :: rest => go .line rest acc
-    | .code, '"' :: rest => go .str rest ('"' :: acc)
-    | .code, c :: rest => go .code rest (c :: acc)
-  go .code cs []
+  let rec go (fuel : Nat) (st : LexState) (rem acc : List Char) : List Char :=
+    match fuel with
+    | 0 => acc.reverse
+    | fuel' + 1 =>
+      match st, rem with
+      | _, [] => acc.reverse
+      | .line, '\n' :: rest => go fuel' (.code false) rest ('\n' :: acc)
+      | .line, _ :: rest => go fuel' .line rest acc
+      | .block d, '/' :: '-' :: rest => go fuel' (.block (d + 1)) rest acc
+      | .block d, '-' :: '/' :: rest =>
+        if d ≤ 1 then go fuel' (.code false) rest acc else go fuel' (.block (d - 1)) rest acc
+      | .block d, '\n' :: rest => go fuel' (.block d) rest ('\n' :: acc)
+      | .block d, _ :: rest => go fuel' (.block d) rest acc
+      | .str, '\\' :: '\n' :: rest => go fuel' .str rest ('\n' :: acc)
+      | .str, '\\' :: _ :: rest => go fuel' .str rest acc
+      | .str, '\\' :: [] => acc.reverse
+      | .str, '"' :: rest => go fuel' (.code false) rest ('"' :: acc)
+      | .str, '\n' :: rest => go fuel' .str rest ('\n' :: acc)
+      | .str, _ :: rest => go fuel' .str rest acc
+      | .rawStr k, '"' :: rest =>
+        match dropPrefixHashes k rest with
+        | some afterClose => go fuel' (.code false) afterClose ('"' :: acc)
+        | none => go fuel' (.rawStr k) rest acc
+      | .rawStr k, '\n' :: rest => go fuel' (.rawStr k) rest ('\n' :: acc)
+      | .rawStr k, _ :: rest => go fuel' (.rawStr k) rest acc
+      | .code _, '/' :: '-' :: rest => go fuel' (.block 1) rest acc
+      | .code _, '-' :: '-' :: rest => go fuel' .line rest acc
+      | .code _, '"' :: rest => go fuel' .str rest ('"' :: acc)
+      | .code false, 'r' :: '#' :: rest =>
+        let (more, afterHashes) := countLeadingHashes rest
+        match afterHashes with
+        | '"' :: afterQuote => go fuel' (.rawStr (more + 1)) afterQuote ('"' :: acc)
+        | _ => go fuel' (.code true) ('#' :: rest) ('r' :: acc)
+      | .code _, c :: rest => go fuel' (.code (isIdentChar c)) rest (c :: acc)
+  go (cs.length + 1) (.code false) cs []
 
 def stripLeanCommentsAndStrings (src : String) : String :=
   String.ofList (stripLeanCommentsAndStringsChars src.toList)
@@ -289,12 +316,23 @@ def kernelBypassTokens : List String :=
   , "par" ++ "tial"
   , "ex" ++ "tern"
   , "implemented_" ++ "by"
+  , "cs" ++ "imp"
   , "skip" ++ "KernelTC"
+  , "byAs" ++ "Sorry"
   , "lc" ++ "Proof"
+  , "lc" ++ "Erased"
+  , "lc" ++ "Unreachable"
+  , "lc" ++ "Any"
   , "unsafe" ++ "Cast"
-  , "Lean.of" ++ "ReduceBool"
-  , "Lean.of" ++ "ReduceNat"
-  , "Lean.trust" ++ "Compiler" ]
+  , "unsafe" ++ "IO"
+  , "unsafe" ++ "BaseIO"
+  , "unsafe" ++ "EIO"
+  , "reallyUnsafe" ++ "PtrEq"
+  , "ofReduce" ++ "Bool"
+  , "ofReduce" ++ "Nat"
+  , "trust" ++ "Compiler"
+  , "load" ++ "Dynlib"
+  , "import" ++ "Modules" ]
 
 /-- Constructed pattern lists (avoids literal forbidden tokens in bot source). -/
 def forbiddenKernelTokens : List String :=
@@ -319,6 +357,19 @@ def hasNoForbiddenKernelTokens (src : String) : Bool :=
 def hasNoKernelBypassTokens (src : String) : Bool :=
   let code := stripLeanCommentsAndStrings src
   kernelBypassTokens.all fun tok => !containsWord code tok
+
+/-- L28: Reject Lean 4.36.0 module-encapsulation & compile-time meta import escapes
+    (`import all ...`, `public import all ...`, `meta import ...`, `public meta import ...`). -/
+def isForbiddenModuleImportLine (line : String) : Bool :=
+  let t := trimLine line
+  startsWithStr t ("import " ++ "all ") ||
+  startsWithStr t ("public import " ++ "all ") ||
+  startsWithStr t ("meta " ++ "import ") ||
+  startsWithStr t ("public meta " ++ "import ")
+
+def hasNoModuleImportEscapes (src : String) : Bool :=
+  let code := stripLeanCommentsAndStrings src
+  (splitLines code).all fun l => !isForbiddenModuleImportLine l
 
 /-- L04: Zero TauCeti IO/metaprogramming tokens outside Lean comments & strings. -/
 def hasNoTauCetiIoMeta (src : String) : Bool :=
