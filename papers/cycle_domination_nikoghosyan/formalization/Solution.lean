@@ -131,7 +131,37 @@ def liNingJoinGraph (m : ℕ) : SimpleGraph (Fin (2 * m + 2)) where
 instance liNingJoinGraphDecidable (m : ℕ) : DecidableRel (liNingJoinGraph m).Adj :=
   fun _ _ => instDecidableAnd
 
-/-! ### Complete Discharged Theorem Proofs (8/8 Verified) -/
+/-- Iterated single-step Kelmans circumference floor recurrence `f_0(c) = c`,
+`f_{m+1}(c) = ⌈f_m(c)/2⌉ + 1`. -/
+def kelmansIterRec : ℕ → ℕ → ℕ
+  | c, 0 => c
+  | c, m + 1 => (kelmansIterRec c m + 1) / 2 + 1
+
+/-- 2-step safe Kelmans decay witness `G_12^dbl` on `Fin 12`:
+12-cycle plus chords `{0-6, 3-9, 0-3, 6-3, 6-9}`. -/
+def g12DblGraph : SimpleGraph (Fin 12) where
+  Adj a b :=
+    a ≠ b ∧
+    (((a.val + 1) % 12 = b.val ∨ (b.val + 1) % 12 = a.val) ∨
+     ((a.val = 0 ∧ b.val = 6) ∨ (b.val = 0 ∧ a.val = 6)) ∨
+     ((a.val = 3 ∧ b.val = 9) ∨ (b.val = 3 ∧ a.val = 9)) ∨
+     ((a.val = 0 ∧ b.val = 3) ∨ (b.val = 0 ∧ a.val = 3)) ∨
+     ((a.val = 6 ∧ b.val = 3) ∨ (b.val = 6 ∧ a.val = 3)) ∨
+     ((a.val = 6 ∧ b.val = 9) ∨ (b.val = 6 ∧ a.val = 9)))
+  symm := Std.Symm.mk (fun _ _ h =>
+    And.intro (Ne.symm h.1)
+      (Or.elim h.2 (fun p => Or.inl (Or.symm p)) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inl (Or.symm p))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inl (Or.symm p)))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inr (Or.inl (Or.symm p))))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (Or.symm p))))))
+                 (fun p => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.symm p))))))))))))
+  loopless := Std.Irrefl.mk (fun _ h => h.1 rfl)
+
+instance g12DblGraphDecidable : DecidableRel g12DblGraph.Adj :=
+  fun _ _ => instDecidableAnd
+
+/-! ### Complete Discharged Theorem Proofs (14/14 Verified) -/
 
 theorem nikoghosyan_real_degree_equiv_and_duality (n delta lam : ℕ)
     (hlam1 : 1 ≤ lam) (hlamd : lam ≤ delta) :
@@ -238,5 +268,114 @@ theorem li_ning_woodall_bipartite_sharpness_family (m : ℕ) (hm2 : 2 ≤ m) :
       2 * m + 2 = Fintype.card (Fin (2 * m + 2)) ∧
       ∀ p : G.Walk x y, p.IsPath → p.length ≤ 2 * m) :=
   MorpheusCD19.li_ning_woodall_bipartite_sharpness_family m hm2
+
+theorem kelmans_shift_cut_transfer_kappa_monotone {V : Type*} [DecidableEq V]
+    (G : SimpleGraph V) (S X Y : Set V) (u v : V)
+    (hdisj : Disjoint X Y)
+    (hnoXY : ∀ x ∈ X, ∀ y ∈ Y, ¬ G.Adj x y)
+    (huv : u ≠ v) :
+    ((u ∈ S → v ∈ X → u ∉ Y → ∀ y ∈ Y, ¬ (kelmansShift G u v).Adj u y) ∧
+     (u ∈ X → v ∈ Y → ∀ w ∈ X, ¬ (kelmansShift G u v).Adj u w)) ∧
+    (∀ l1 l2 p1 p2 : ℕ, 1 ≤ p1 → p1 < l1 → 1 ≤ p2 → p2 < l2 →
+      (l1 + l2 + 1) / 2 + 1 ≤ 1 + max p1 (l1 - p1) + max p2 (l2 - p2) ∧
+      (l1 + l2 + 1) / 2 + 2 ≤ 2 + max p1 (l1 - p1) + max p2 (l2 - p2)) :=
+  MorpheusCD19.kelmans_shift_cut_transfer_kappa_monotone G S X Y u v hdisj hnoXY huv
+
+theorem bondy_v2_charging_and_k4_dirac_annihilation :
+    (∀ k delta : ℕ, 4 ≤ k → k ≤ delta →
+      ((k : ℝ) + 1) * (delta : ℝ) - (k : ℝ) * ((k : ℝ) - 1) =
+        (((delta - k + 2) * (k + 1) - 2 : ℕ) : ℝ)) ∧
+    (∀ k delta rCap b t : ℕ,
+      4 ≤ k → k ≤ delta → rCap ≤ delta - k + 1 → rCap + 2 ≤ b → k ≤ t →
+      5 * delta - 2 * k + 5 ≤
+        2 * (2 * (delta - k) + 4 - rCap) + b * (k - 1) + (k - 1) + (delta - k + 1 - rCap)) ∧
+    (∀ {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj],
+      4 ≤ G.minDegree →
+      Fintype.card V ≤ (G.minDegree - 4 + 2) * 5 - 2 →
+      5 * G.minDegree - 3 ≤ Fintype.card V → False) ∧
+    (∀ delta : ℕ, 12 ≤ delta → 5 * delta - 7 < 6 * (delta - 4) + 6) ∧
+    (3 * (27 * 28 / 2) + 21 * (2 * 21 + 2 - 1) = 2037) :=
+  MorpheusCD19.bondy_v2_charging_and_k4_dirac_annihilation
+
+theorem jung_shifted_hyperbola_and_minimal_barriers :
+    (∀ k q : ℕ, 5 ≤ k →
+      (k * (q + 2) ≤ 4 * q + 2 * k + 8 + q ↔ (k - 5) * q ≤ 8)) ∧
+    (∀ k q : ℝ, (4 * q + 2 * k + 8 + q) - k * (q + 2) = 8 - (k - 5) * q) ∧
+    (7 * (3 + 2) ≤ 4 * 3 + 2 * 7 + 8 + 3 ∧
+     7 * (4 + 2) ≤ 4 * 4 + 2 * 7 + 8 + 4 ∧
+     9 * (2 + 2) ≤ 4 * 2 + 2 * 9 + 8 + 2 ∧
+     13 * (1 + 2) ≤ 4 * 1 + 2 * 13 + 8 + 1) ∧
+    (4 * 3 + 2 * 8 + 8 + 3 = 39 ∧ 8 * (3 + 2) = 40 ∧
+     4 * 5 + 2 * 7 + 8 + 5 = 47 ∧ 7 * (5 + 2) = 49 ∧
+     4 * 1 + 2 * 14 + 8 + 1 = 41 ∧ 14 * (1 + 2) = 42) :=
+  MorpheusCD19.jung_shifted_hyperbola_and_minimal_barriers
+
+theorem shifted_master_g_hyperbola_and_lam5_wall :
+    (∀ lam g q r : ℝ,
+      (7 * lam + 5 * q - 5 * g - 2 + r * (lam - 5)) - lam * (q + 2) =
+        5 * (lam - g) - 2 - (lam - 5) * (q - r)) ∧
+    (∀ lam g q rCap : ℕ, 5 ≤ lam → 2 ≤ g → g ≤ lam - 2 → rCap ≤ q →
+      (lam * (q + 2) < 7 * lam + 5 * q - 5 * g - 2 + rCap * (lam - 5) ↔
+        (lam - 5) * (q - rCap) + 2 < 5 * (lam - g))) ∧
+    (∀ q rCap : ℕ, rCap ≤ q →
+      5 * (q + 2) + 8 = 7 * 5 + 5 * q - 5 * 3 - 2 + rCap * (5 - 5)) ∧
+    (∀ q rCap : ℕ, rCap ≤ q →
+      5 * (q + 2) + 13 = 7 * 5 + 5 * q - 5 * 2 - 2 + rCap * (5 - 5)) ∧
+    (∀ lam q rCap : ℕ, 5 ≤ lam → rCap ≤ q → q - rCap ≤ 5 →
+      lam * (q + 2) + 3 ≤ 7 * lam + 5 * q - 5 * 4 - 2 + rCap * (lam - 5)) :=
+  MorpheusCD19.shifted_master_g_hyperbola_and_lam5_wall
+
+theorem unconditional_smith_t_le_3_p4_free_closure :
+    (∀ k c s : ℕ, 2 ≤ k → 2 * k ≤ c → c ≤ 2 * s → k ≤ s) ∧
+    (∀ k a1 a2 r s : ℕ, 2 ≤ k →
+      k - 1 ≤ a1 + r → k - 1 ≤ a2 + r → k ≤ a1 + a2 + r →
+      let b := if 0 < a1 ∧ 0 < a2 then r + 2 else if 0 < a1 ∨ 0 < a2 then r + 1 else r
+      let c := 2 * (a1 + a2 + r) + b
+      3 * k ≤ c ∧ (c ≤ 3 * s → k ≤ s)) ∧
+    (∀ k a1 a2 r s : ℕ, 2 ≤ k →
+      k - 1 ≤ a1 + r → k - 1 ≤ a2 + r →
+      let u := a1 + a2 + r
+      let c := if 0 < a1 ∧ 0 < a2 then 2 * u + 2 * (r + 2)
+               else if 0 < a1 ∨ 0 < a2 then 2 * u + 2 * (r + 1)
+               else if r < k then 4 * r + 2 else 4 * r
+      4 * k - 2 ≤ c ∧ (c ≤ 4 * s → k ≤ s)) ∧
+    (∀ k r1 r2 r3 m s : ℕ, 2 ≤ k →
+      k ≤ r1 + r2 + r3 + m →
+      k ≤ r1 + m + 2 → k ≤ r2 + m + 2 → k ≤ r3 + m + 2 →
+      k ≤ r1 + r2 + m + 1 → k ≤ r1 + r3 + m + 1 → k ≤ r2 + r3 + m + 1 →
+      let sg := (if 0 < r1 then 1 else 0) + (if 0 < r2 then 1 else 0) + (if 0 < r3 then 1 else 0)
+      let c := 2 * (r1 + r2 + r3 + m) + 2 * (m + sg)
+      4 * k ≤ c ∧ (c ≤ 4 * s → k ≤ s)) ∧
+    (∀ k t delta : ℕ, 2 ≤ k → 1 ≤ t → k ≤ delta → delta ≤ k + t - 1 →
+      (k * (delta - k + 2) + t) / (t + 1) + (k * (k + t - 1 - delta)) / (t + 1) = k) ∧
+    (∀ k t delta : ℕ, 2 ≤ k → 1 ≤ t → k ≤ delta →
+      ((k - 1) * (t + 1) < k * (delta - k + 2) ↔ k + t - 1 ≤ delta + t / k)) :=
+  MorpheusCD19.unconditional_smith_t_le_3_p4_free_closure
+
+private theorem kelmansIterRec_eq_morpheus (c : ℕ) :
+    ∀ m : ℕ, kelmansIterRec c m = MorpheusCD19.kelmansIterRec c m
+  | 0 => rfl
+  | m + 1 => by
+    change (kelmansIterRec c m + 1) / 2 + 1 = (MorpheusCD19.kelmansIterRec c m + 1) / 2 + 1
+    rw [kelmansIterRec_eq_morpheus c m]
+
+theorem iterated_kelmans_recurrence_and_g12dbl_witness :
+    (∀ c m : ℕ, 3 ≤ c → kelmansIterRec c m = (c - 2 + (2 ^ m - 1)) / 2 ^ m + 2) ∧
+    (∀ c m : ℕ, 3 ≤ c → c - 2 ≤ 2 ^ m → kelmansIterRec c m = 3) ∧
+    (let G1 := kelmansShift g12DblGraph 0 6
+     let G2 := kelmansShift G1 3 9
+     (∀ z : Fin 12, (g12DblGraph.induce {v : Fin 12 | v ≠ z}).Connected) ∧
+     (∀ z : Fin 12, (G1.induce {v : Fin 12 | v ≠ z}).Connected) ∧
+     (∀ z : Fin 12, (G2.induce {v : Fin 12 | v ≠ z}).Connected) ∧
+     (∑ w : Fin 12, g12DblGraph.degree w ^ 2) = 114 ∧
+     (∑ w : Fin 12, G1.degree w ^ 2) = 126 ∧
+     (∑ w : Fin 12, G2.degree w ^ 2) = 138 ∧
+     (∃ (u : Fin 12) (c : g12DblGraph.Walk u u), c.IsCycle ∧ c.length = 12) ∧
+     (∃ (u : Fin 12) (c : G2.Walk u u), c.IsCycle ∧ c.length = 6) ∧
+     (∀ (u : Fin 12) (c : G2.Walk u u), c.IsCycle → c.length ≤ 6)) := by
+  have h := MorpheusCD19.iterated_kelmans_recurrence_and_g12dbl_witness
+  refine ⟨fun c m hc => (kelmansIterRec_eq_morpheus c m).trans (h.1 c m hc),
+    fun c m hc hle => (kelmansIterRec_eq_morpheus c m).trans (h.2.1 c m hc hle),
+    h.2.2⟩
 
 end MorpheusCD19Challenge

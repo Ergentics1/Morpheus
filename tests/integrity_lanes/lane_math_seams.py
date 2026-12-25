@@ -846,10 +846,11 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("Paper #18 meta-analysis / Five-Pillar / Cochran Q / Pairwise REML / HS-II TAG / SplitMix64 seam failed")
     checks += 1
 
-    # 7f. Paper #19 (v1.14.0 -> Ed.4 H1-H10) Cycle Domination, Kelmans Potential, 4-plane dual seams & sharpness witnesses
+    # 7f. Paper #19 (v1.14.0 -> Ed.4 H1-H10) Cycle Domination, Kelmans Potential, 6-plane formal + numerical seams & sharpness witnesses
     p19_fp = p19.get("formal_planes", {})
     p19_l1 = p19_fp.get("pure_lean4_zero_mathlib", {})
     p19_l2 = p19_fp.get("mathlib4_palomar_3kernel", {})
+    p19_mph = p19_fp.get("morpheus_l4_sealed_mph", {})
     p19_bank = p19.get("rct_correspondence_bank", {})
     p19_w = p19.get("sharpness_witnesses", {})
     p19_ed4 = p19.get("edition4_hypotheses_h1_h10", {})
@@ -859,11 +860,15 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         p19.get("seam_p19") == "0x9281c8cc5c5ce989"
         and p19.get("seam_p19_ed4") == "0x852284b9599ac351"
         and p19.get("upstream_merge_commit") == "1109232f8451"
-        and p19_l1.get("theorems") == 13
+        and p19_l1.get("theorems") == 53
         and p19_l1.get("classical_choice_count") == 0
         and p19_l1.get("sorry_count") == 0
-        and p19_l2.get("theorems") == 8
+        and p19_l2.get("theorems") == 14
         and p19_l2.get("sorry_count") == 0
+        and p19_mph.get("module") == "CycleDominationP19"
+        and p19_mph.get("theorems") == 16
+        and p19_mph.get("seam_xor") == "0xd80b7139ba45b76a"
+        and p19_mph.get("seam_fnv") == "0xeb0f26b36020fb26"
         and p19_bank.get("random_graphs") == 128
         and p19_bank.get("thm1_instances") == 150
         and p19_bank.get("thm2_instances") == 102

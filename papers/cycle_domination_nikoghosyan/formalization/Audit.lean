@@ -8,9 +8,9 @@ module
 import Solution
 
 /-!
-# Compile-Time Axiom Audit (`Audit`) — Paper #19 (8/8 Mathlib4 SimpleGraph Suite)
+# Compile-Time Axiom Audit (`Audit`) — Paper #19 (14/14 Mathlib4 SimpleGraph Suite)
 
-Verifies all 8 universally quantified Mathlib4 `v4.36.0` graph-theoretic and
+Verifies all 14 universally quantified Mathlib4 `v4.36.0` graph-theoretic and
 extremal-combinatorial theorems in `MorpheusCD19Challenge` depend only on standard
 Lean kernel axioms (`propext`, `Classical.choice`, `Quot.sound`) with zero unproved
 obligations and zero compiler-trusted reductions.
@@ -24,3 +24,9 @@ obligations and zero compiler-trusted reductions.
 #print axioms MorpheusCD19Challenge.twoK4_connectivity_sharpness_witness
 #print axioms MorpheusCD19Challenge.pairThreeEdges_degree_sharpness_witness
 #print axioms MorpheusCD19Challenge.li_ning_woodall_bipartite_sharpness_family
+#print axioms MorpheusCD19Challenge.kelmans_shift_cut_transfer_kappa_monotone
+#print axioms MorpheusCD19Challenge.bondy_v2_charging_and_k4_dirac_annihilation
+#print axioms MorpheusCD19Challenge.jung_shifted_hyperbola_and_minimal_barriers
+#print axioms MorpheusCD19Challenge.shifted_master_g_hyperbola_and_lam5_wall
+#print axioms MorpheusCD19Challenge.unconditional_smith_t_le_3_p4_free_closure
+#print axioms MorpheusCD19Challenge.iterated_kelmans_recurrence_and_g12dbl_witness

@@ -8,3 +8,8 @@ module
 
 public import CycleDominationCore.DualityAndThresholds
 public import CycleDominationCore.FiniteSharpnessWitnesses
+public import CycleDominationCore.RefinementsDefs
+public import CycleDominationCore.KelmansPathLifting
+public import CycleDominationCore.RefinementsCore
+public import CycleDominationCore.FrontierReductions
+public import CycleDominationCore.HypothesesH1H10

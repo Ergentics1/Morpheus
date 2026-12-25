@@ -8,6 +8,7 @@ module
 
 import CycleDominationCore
 
+-- Baseline 13/13 Choice-Free Theorems
 #print axioms CycleDominationCore.nikoghosyan_degree_equiv_and_duality
 #print axioms CycleDominationCore.thm2_implies_thm1_quadratic_domination
 #print axioms CycleDominationCore.six_regime_partition_complete
@@ -22,5 +23,47 @@ import CycleDominationCore
 #print axioms CycleDominationCore.exact_finite_kelmans_witness
 #print axioms CycleDominationCore.classical_dirac_nash_williams_jung_hierarchy
 
+-- Edition-4 40/40 Choice-Free Refinements & Hypotheses H1-H10 (sol_01 .. sol_40)
+#print axioms CycleDominationCore.sol_01_dual_involutions_separation
+#print axioms CycleDominationCore.sol_02_tight_quadratic_bridge_and_counterwitness
+#print axioms CycleDominationCore.sol_03_kelmans_universal_path_lifting
+#print axioms CycleDominationCore.sol_04_kelmans_nonadjacent_counterexample
+#print axioms CycleDominationCore.sol_05_H_full_domain_both_branches
+#print axioms CycleDominationCore.sol_06_all_lambda_connectivity_sharpness
+#print axioms CycleDominationCore.sol_07_unit_slack_residual_sharpness
+#print axioms CycleDominationCore.sol_08_li_ning_arbitrary_n_and_even_k
+#print axioms CycleDominationCore.sol_09_open_prob1_bondy_finite_box
+#print axioms CycleDominationCore.sol_10_open_prob1_dual_discharge_strip
+#print axioms CycleDominationCore.sol_11_open_prob2_mu2_duality_discharge
+#print axioms CycleDominationCore.sol_12_open_prob2_cyclic_tv_obstruction
+#print axioms CycleDominationCore.sol_13_open_prob2_endpoint_forcing
+#print axioms CycleDominationCore.sol_14_open_prob3_join_rigidity_and_chains
+#print axioms CycleDominationCore.sol_15_r6_min_order_and_g27
+#print axioms CycleDominationCore.sol_16_non_vacuity_witnesses
+#print axioms CycleDominationCore.sol_17_bondy_crossover_and_left_census
+#print axioms CycleDominationCore.sol_18_bondy_right_census_and_strip_factorization
+#print axioms CycleDominationCore.sol_19_two_endpoint_crossing_arc_discharge
+#print axioms CycleDominationCore.sol_20_shared_neighbor_arc_split_supersaturation
+#print axioms CycleDominationCore.sol_21_cyclic_cross_detour_conservation
+#print axioms CycleDominationCore.sol_22_open_prob3_pd_cd_supersaturation
+#print axioms CycleDominationCore.sol_23_heterogeneous_hub_cut_rigidity
+#print axioms CycleDominationCore.sol_24_open_prob4_longest_cycle_intersection
+#print axioms CycleDominationCore.sol_25_bondy_sqrt_column_annihilation
+#print axioms CycleDominationCore.sol_26_bondy_jung_coupling_and_tail_annihilation
+#print axioms CycleDominationCore.sol_27_jung_crossing_deficit_and_endpoint_barrier
+#print axioms CycleDominationCore.sol_28_pd_cd_r_hyperbola_and_tree_elimination
+#print axioms CycleDominationCore.sol_29_smith_linear_degree_and_dominating_discharge
+#print axioms CycleDominationCore.sol_30_kelmans_multistep_and_exact_2cut_witness
+#print axioms CycleDominationCore.sol_31_h1_bondy_3tag_crossing_floor
+#print axioms CycleDominationCore.sol_32_h2_jung_interior_attachment_detours
+#print axioms CycleDominationCore.sol_33_h3_master_g_hyperbola_and_triangle_cacti
+#print axioms CycleDominationCore.sol_34_h4_smith_euclidean_deficit_and_threshold
+#print axioms CycleDominationCore.sol_35_h5_kelmans_kappa_monotone_and_bridge_refutation
+#print axioms CycleDominationCore.sol_36_h6_bondy_v2_charging_and_k4_annihilation
+#print axioms CycleDominationCore.sol_37_h7_jung_shifted_hyperbola_and_barriers
+#print axioms CycleDominationCore.sol_38_h8_shifted_master_g_hyperbola_and_lam5_wall
+#print axioms CycleDominationCore.sol_39_h9_unconditional_smith_t_le_3_and_frontier
+#print axioms CycleDominationCore.sol_40_h10_iterated_kelmans_decay_and_g12dbl
+
 public def main : IO Unit := do
-  IO.println "CycleDominationCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 13/13 audited theorems verified."
+  IO.println "CycleDominationCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 53/53 audited theorems verified."
