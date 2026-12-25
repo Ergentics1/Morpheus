@@ -585,6 +585,16 @@ open Lean in
         if not printed:
             errors.append(f"{proj_rel}: zero `#print axioms` targets discovered for choice-free live audit")
             continue
+        if not (pdir / ".lake" / "build" / "lib").is_dir():
+            bproc = subprocess.run(
+                [lake_exe, "-d", str(pdir), "build"],
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            if bproc.returncode != 0:
+                errors.append(f"lake build failed for {proj_rel}: {(bproc.stderr or bproc.stdout).strip()[:240]}")
+                continue
         cf_targets = [(decl, set(CHOICE_FREE_AXIOMS)) for decl in sorted(printed)]
         inspect_project(pdir, [root_mod], cf_targets)
 

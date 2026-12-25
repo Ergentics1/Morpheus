@@ -1658,6 +1658,29 @@ pub fn run_live_lean_kernel_audit(root: &Path, ledger: &JsonVal) -> (bool, Strin
                     ));
                     continue;
                 }
+                if !pdir.join(".lake/build/lib").is_dir() {
+                    let bres = Command::new("lake")
+                        .arg("build")
+                        .current_dir(&pdir)
+                        .env("PATH", &path_env)
+                        .output();
+                    match bres {
+                        Err(e) => {
+                            cf_errs.push(format!("lake build failed to launch in {}: {}", proj_rel, e));
+                            continue;
+                        }
+                        Ok(out) if !out.status.success() => {
+                            let stderr = String::from_utf8_lossy(&out.stderr);
+                            cf_errs.push(format!(
+                                "lake build failed in {}: {}",
+                                proj_rel,
+                                stderr.trim().chars().take(240).collect::<String>()
+                            ));
+                            continue;
+                        }
+                        Ok(_) => {}
+                    }
+                }
                 let cf_targets: Vec<(String, BTreeSet<String>)> = parsed
                     .printed
                     .into_iter()
