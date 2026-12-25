@@ -18,6 +18,17 @@ Atick, J.~J. and Witten, E. (1988).
   string theory.
 \newblock {\em Nuclear Physics B}, 310:291--334.
 
+\bibitem[Baumann, 1988]{baumann1988}
+Baumann, E. (1988).
+\newblock Optimal centered forms.
+\newblock {\em BIT Numerical Mathematics}, 28(1):80--87.
+
+\bibitem[Beale et~al., 1984]{bkm1984}
+Beale, J.~T., Kato, T., and Majda, A. (1984).
+\newblock Remarks on the breakdown of smooth solutions for the {3-D} {E}uler
+  equations.
+\newblock {\em Communications in Mathematical Physics}, 94(1):61--66.
+
 \bibitem[Bekenstein, 1973]{bekenstein1973}
 Bekenstein, J.~D. (1973).
 \newblock Black holes and entropy.
@@ -33,6 +44,12 @@ Berry, M.~V. (1984).
 \newblock Quantal phase factors accompanying adiabatic changes.
 \newblock {\em Proceedings of the Royal Society of London A}, 392:45--57.
 
+\bibitem[Bhatia, 2007]{bhatia2007}
+Bhatia, R. (2007).
+\newblock {\em Positive Definite Matrices}.
+\newblock Princeton Series in Applied Mathematics. Princeton University Press,
+  Princeton, NJ.
+
 \bibitem[Bloch, 2015]{bloch2015}
 Bloch, A.~M. (2015).
 \newblock {\em Nonholonomic Mechanics and Control}.
@@ -42,6 +59,17 @@ Bloch, A.~M. (2015).
 Borenstein, M., Hedges, L.~V., Higgins, J. P.~T., and Rothstein, H.~R. (2021).
 \newblock {\em Introduction to Meta-Analysis}.
 \newblock Wiley, 2nd edition.
+
+\bibitem[Broadbent and Hammersley, 1957]{broadbent1957}
+Broadbent, S.~R. and Hammersley, J.~M. (1957).
+\newblock Percolation processes. {I}. {C}rystals and mazes.
+\newblock {\em Mathematical Proceedings of the Cambridge Philosophical
+  Society}, 53(3):629--641.
+
+\bibitem[Bruno, 1971]{bryuno1971}
+Bruno, A.~D. (1971).
+\newblock Analytical form of differential equations.
+\newblock {\em Transactions of the Moscow Mathematical Society}, 25:131--288.
 
 \bibitem[Buchholz and Wichmann, 1986]{buchholz1986}
 Buchholz, D. and Wichmann, E.~H. (1986).
@@ -64,6 +92,11 @@ Chandrasekaran, V. (2026).
 Chandrasekaran, V., Longo, R., Penington, G., and Witten, E. (2023).
 \newblock An algebra of observables for de {S}itter space.
 \newblock {\em Journal of High Energy Physics}, 2023(2):082.
+
+\bibitem[Chirikov, 1979]{chirikov1979}
+Chirikov, B.~V. (1979).
+\newblock A universal instability of many-dimensional oscillator systems.
+\newblock {\em Physics Reports}, 52(5):263--379.
 
 \bibitem[Clark and Behringer, 2013]{clark2013}
 Clark, A.~H. and Behringer, R.~P. (2013).
@@ -98,6 +131,13 @@ Dowker, J.~S. (2005).
 \newblock {\em Journal of Physics A: Mathematical and General},
   38(5):1049--1062.
 
+\bibitem[{\'E}calle, 1981]{ecalle1981}
+{\'E}calle, J. (1981).
+\newblock {\em Les fonctions r{\'e}surgentes, {V}ol.~1: {A}lg{\`e}bres de
+  fonctions r{\'e}surgentes}, volume 81.05 of {\em Publications
+  Math{\'e}matiques d'Orsay}.
+\newblock Universit{\'e} de Paris-Sud, Orsay.
+
 \bibitem[Enciso et~al., 2025]{enciso2025}
 Enciso, A., Kepplinger, W., and Peralta-Salas, D. (2025).
 \newblock Isolated steady solutions of the {3D} {E}uler equations.
@@ -120,6 +160,11 @@ Ergentics (2026).
 Farquhar, R.~W. and Kamel, A.~A. (1973).
 \newblock Quasi-periodic orbits about the translunar libration point.
 \newblock {\em Celestial Mechanics}, 7:458--473.
+
+\bibitem[Fisher and Essam, 1961]{fisher1961}
+Fisher, M.~E. and Essam, J.~W. (1961).
+\newblock Some cluster size and percolation problems.
+\newblock {\em Journal of Mathematical Physics}, 2(4):609--619.
 
 \bibitem[Gascheau, 1843]{gascheau1843}
 Gascheau, G. (1843).
@@ -155,6 +200,11 @@ Guo, J. (2018).
 Hagedorn, R. (1965).
 \newblock Statistical thermodynamics of strong interactions at high energies.
 \newblock {\em Nuovo Cimento Supplemento}, 3:147--186.
+
+\bibitem[Hansen and Walster, 2004]{hansen2004}
+Hansen, E. and Walster, G.~W. (2004).
+\newblock {\em Global Optimization Using Interval Analysis}.
+\newblock Marcel Dekker, New York, NY, 2nd edition.
 
 \bibitem[Harville, 1977]{harville1977}
 Harville, D.~A. (1977).
@@ -254,6 +304,13 @@ Lewin, L. (1981).
 \newblock {\em Polylogarithms and Associated Functions}.
 \newblock North-Holland.
 
+\bibitem[Lin, 2019]{lin2019}
+Lin, Z. (2019).
+\newblock Riemannian geometry of symmetric positive definite matrices via
+  {C}holesky decomposition.
+\newblock {\em SIAM Journal on Matrix Analysis and Applications},
+  40(4):1353--1370.
+
 \bibitem[Littlejohn and Reinsch, 1997]{littlejohn1997}
 Littlejohn, R.~G. and Reinsch, M. (1997).
 \newblock Gauge fields in the separation of rotations and internal motions in
@@ -271,6 +328,11 @@ McCoy, T.~J., Russell, S.~S., Zega, T.~J., Thomas-Keprta, K.~L., Singerling,
   Libourel, G., et~al. (2025).
 \newblock An evaporite sequence from ancient brine recorded in {B}ennu samples.
 \newblock {\em Nature}, 637:1072--1077.
+
+\bibitem[Melnikov, 1963]{melnikov1963}
+Melnikov, V.~K. (1963).
+\newblock On the stability of the center for time-periodic perturbations.
+\newblock {\em Transactions of the Moscow Mathematical Society}, 12:1--57.
 
 \bibitem[Montgomery, 2002]{montgomery2002}
 Montgomery, R. (2002).
@@ -346,6 +408,13 @@ Richardson, D.~L. (1980).
 \newblock Analytic construction of periodic orbits about the collinear points.
 \newblock {\em Celestial Mechanics}, 22:241--253.
 
+\bibitem[Robert and Escoufier, 1976]{robert1976}
+Robert, P. and Escoufier, Y. (1976).
+\newblock A unifying tool for linear multivariate statistical methods: The
+  {$R_V$}-coefficient.
+\newblock {\em Journal of the Royal Statistical Society: Series C (Applied
+  Statistics)}, 25(3):257--265.
+
 \bibitem[Rouchon, 1991]{rouchon1991}
 Rouchon, P. (1991).
 \newblock On the {A}rnol'd stability criterion for steady-state flows of an
@@ -407,6 +476,11 @@ Shapere, A. and Wilczek, F. (1989).
 Simon, B. (1983).
 \newblock Holonomy, the quantum adiabatic theorem, and {B}erry's phase.
 \newblock {\em Physical Review Letters}, 51:2167--2170.
+
+\bibitem[Skelboe, 1974]{skelboe1974}
+Skelboe, S. (1974).
+\newblock Computation of rational interval functions.
+\newblock {\em BIT Numerical Mathematics}, 14(1):87--95.
 
 \bibitem[Sunshine et~al., 2026]{sunshine2026}
 Sunshine, J.~M., Rizos, J.~L., Barnouin, O.~S., Daly, R.~T., Farnham, T.~L.,
