@@ -31,6 +31,13 @@ import HorizonMetaAnalysis
 #print axioms HorizonMetaAnalysis.poncelet_overburden_integrating_identity_and_sandwich
 #print axioms HorizonMetaAnalysis.conformal_s2_collar_square_completion_and_laurent
 #print axioms HorizonMetaAnalysis.pairwise_reml_score_frobenius_fisher_and_paule_mandel
+#print axioms HorizonMetaAnalysis.five_pillar_p1_cassini_and_biquadratic_diophantine_norm
+#print axioms HorizonMetaAnalysis.five_pillar_p2_lamb_perturbation_lagrange_and_helical_cone
+#print axioms HorizonMetaAnalysis.five_pillar_p3_schur_partial_corr_and_resurgent_algebra
+#print axioms HorizonMetaAnalysis.five_pillar_p4_bethe_factorization_and_volterra_discriminant
+#print axioms HorizonMetaAnalysis.five_pillar_p5_log_cholesky_sarrus_sos_and_cancellation_free_identities
+#print axioms HorizonMetaAnalysis.five_pillar_p5_certified_bnb_cover_soundness
+#print axioms HorizonMetaAnalysis.five_pillar_p5_baumann_mean_value_enclosure_soundness
 
 public def main : IO Unit :=
-  IO.println "[PASS] HorizonMetaAnalysis Pure Lean 4.36.0: 23/23 choice-free closed-form theorems verified (0 Classical.choice, 0 sorryAx, 0 ofReduceBool)"
+  IO.println "[PASS] HorizonMetaAnalysis Pure Lean 4.36.0: 30/30 choice-free closed-form theorems verified (0 Classical.choice, 0 sorryAx, 0 ofReduceBool)"

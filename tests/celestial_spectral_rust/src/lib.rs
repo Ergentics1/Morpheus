@@ -1235,8 +1235,135 @@ pub fn run_all_traps() -> Result<SuiteSummary, String> {
             && psf_ab.neural_us <= psf_ab.physics_us.saturating_add(500),
     ));
 
+    // FP1 (Pillar I): Classical Bryuno B(phi) = sum ln(F_{k+2})/F_{k+1} vs flawed 1/2^k corruption + (phi, sqrt(2)) Diophantine floor.
+    let phi = 0.5 * (1.0 + 5.0_f64.sqrt());
+    let sqrt2 = 2.0_f64.sqrt();
+    let (mut f_prev, mut f_curr) = (1.0_f64, 1.0_f64);
+    let mut bryuno_phi = 0.0_f64;
+    let mut bryuno_bad_2k = 0.0_f64;
+    for k in 0..56usize {
+        let f_next = f_prev + f_curr;
+        bryuno_phi += f_next.ln() / f_curr;
+        bryuno_bad_2k += f_next.ln() / (2.0_f64).powi(k as i32);
+        f_prev = f_curr;
+        f_curr = f_next;
+    }
+    let mut dioph_ok = true;
+    for k1 in -10_i64..=10 {
+        for k2 in -10_i64..=10 {
+            if k1 == 0 && k2 == 0 {
+                continue;
+            }
+            let norm = k1.pow(4) - 6 * k1 * k1 * k2 * k2 + 4 * k2.pow(4);
+            let l1 = (k1.abs() + k2.abs()) as f64;
+            let rhs = 1.0 / (2.0 * phi * l1 * l1 * l1);
+            if norm == 0 || ((k1 as f64) * phi + (k2 as f64) * sqrt2).abs() < rhs {
+                dioph_ok = false;
+            }
+        }
+    }
+    results.push((
+        "FP1_BRYUNO_CLASSICAL_QK_VS_2K",
+        (bryuno_phi - 3.286129701).abs() < 1e-8
+            && (bryuno_phi - bryuno_bad_2k).abs() > 1.0
+            && dioph_ok,
+    ));
+
+    // FP2 (Pillar II): Exact S^3 coexact 1-form Sobolev constant C_{S^3} = sqrt((15-pi^2)/270) & near-helical cone check.
+    let c_s3_sq = (15.0 - PI * PI) / 270.0;
+    let c_s3 = c_s3_sq.sqrt();
+    let mut s3_partial = 0.0_f64;
+    for k in 2..=4000usize {
+        let kf = k as f64;
+        s3_partial += (kf * kf - 1.0) / (3.0 * PI * PI * kf * kf * kf * kf);
+    }
+    let eps0_star = 0.1 / (c_s3 * 2.0);
+    let bad_cone_rate = 0.1 - c_s3 * 0.50 * 2.0;
+    results.push((
+        "FP2_S3_SOBOLEV_NEAR_HELICAL_CONE",
+        (c_s3 - 0.137845802).abs() < 1e-8
+            && (c_s3_sq - s3_partial).abs() < 2e-5
+            && (eps0_star - 0.362724).abs() < 1e-5
+            && bad_cone_rate < 0.0,
+    ));
+
+    // FP3 (Pillar V): Bimodal unbalanced missing-data Log-Cholesky REML global peak vs local trap separation.
+    let reml_bimodal_d2 = |u0: f64, u1: f64, l21: f64| -> f64 {
+        // Canonical 12-study BIMODAL_D2_STUDIES: (mask: 0=both, 1=x0 only, 2=x1 only; v0, v1, y0, y1)
+        const STUDIES: [(u8, f64, f64, f64, f64); 12] = [
+            (0, 0.01, 0.01, 0.20, 0.18),
+            (0, 0.01, 0.01, -0.20, -0.18),
+            (0, 0.01, 0.01, 0.15, -0.12),
+            (0, 0.01, 0.01, -0.15, 0.12),
+            (0, 0.01, 0.01, 0.08, 0.09),
+            (0, 0.01, 0.01, -0.08, -0.09),
+            (1, 0.01, 0.0, 0.14, 0.0),
+            (2, 0.0, 0.01, 0.0, -0.16),
+            (0, 4.00, 4.00, 7.00, 6.00),
+            (0, 4.00, 4.00, -7.00, -6.00),
+            (1, 4.00, 0.0, 6.50, 0.0),
+            (2, 0.0, 4.00, 0.0, -6.50),
+        ];
+        let a = u0.exp();
+        let b = u1.exp();
+        let a2 = a * a;
+        let b2 = b * b;
+        let l2 = l21 * l21;
+        let (mut m00, mut m01, mut m11) = (0.0, 0.0, 0.0);
+        let (mut r0, mut r1) = (0.0, 0.0);
+        let mut logdet_sum = 0.0;
+        let mut yt_w_y = 0.0;
+        for &(mask, v0, v1, y0, y1) in &STUDIES {
+            match mask {
+                1 => {
+                    let t0 = v0 + a2;
+                    let w = 1.0 / t0;
+                    m00 += w;
+                    r0 += w * y0;
+                    yt_w_y += w * y0 * y0;
+                    logdet_sum += t0.ln();
+                }
+                2 => {
+                    let t1 = v1 + b2 + l2;
+                    let w = 1.0 / t1;
+                    m11 += w;
+                    r1 += w * y1;
+                    yt_w_y += w * y1 * y1;
+                    logdet_sum += t1.ln();
+                }
+                _ => {
+                    let d = v0 * v1 + v0 * (b2 + l2) + v1 * a2 + a2 * b2;
+                    let w00 = (v1 + b2 + l2) / d;
+                    let w01 = -(a * l21) / d;
+                    let w11 = (v0 + a2) / d;
+                    m00 += w00;
+                    m01 += w01;
+                    m11 += w11;
+                    r0 += w00 * y0 + w01 * y1;
+                    r1 += w01 * y0 + w11 * y1;
+                    yt_w_y += w00 * y0 * y0 + 2.0 * w01 * y0 * y1 + w11 * y1 * y1;
+                    logdet_sum += d.ln();
+                }
+            }
+        }
+        let det_m = m00 * m11 - m01 * m01;
+        let mu0 = (m11 * r0 - m01 * r1) / det_m;
+        let mu1 = (m00 * r1 - m01 * r0) / det_m;
+        let quad = (yt_w_y - (r0 * mu0 + r1 * mu1)).max(0.0);
+        -0.5 * (logdet_sum + det_m.ln() + quad)
+    };
+    let ll_trap = reml_bimodal_d2(-2.0297, -2.4910, 0.0770);
+    let ll_glob = reml_bimodal_d2(1.2289, -2.4424, 2.9329);
+    let delta_ll = ll_glob - ll_trap;
+    results.push((
+        "FP3_BIMODAL_LOG_CHOLESKY_REML_GLOBAL_VS_TRAP",
+        (ll_trap - (-20.870021)).abs() < 1e-3
+            && (ll_glob - (-17.575169)).abs() < 1e-3
+            && delta_ll > 3.29,
+    ));
+
     // Cross-locked SplitMix64 + FNV-1a64 seam digest over shared Rust <-> C++20 quantities.
-    let shared_quants: [u64; 8] = [
+    let shared_quants: [u64; 11] = [
         quantize_i64(c_real, 1e9),
         quantize_i64(ly_star, 1e4),
         quantize_i64(mu_r02, 1e7),
@@ -1245,6 +1372,9 @@ pub fn run_all_traps() -> Result<SuiteSummary, String> {
         quantize_i64(e_time, 1e4),
         quantize_i64(area16_m2, 1e2),
         quantize_i64(rl_flux, 1e3),
+        quantize_i64(bryuno_phi, 1e6),
+        quantize_i64(c_s3, 1e6),
+        quantize_i64(delta_ll, 1e4),
     ];
     let mut seam_state = SEED_CS;
     let mut seam_xor = 0_u64;
@@ -1383,7 +1513,7 @@ pub fn audit_horizon_readonly(root: &Path) -> Result<Vec<String>, String> {
         s3_printed - s3_true
     ));
 
-    // Paper #18 meta-analysis calibration cross-check (shifted Q & Bennu TAG depth consistency).
+    // Paper #18 meta-analysis & Five-Pillar calibration cross-check.
     let p18 = fs::read_to_string(
         root.join("papers/horizon_dynamics_meta_analysis/data/horizon_dynamics_meta_analysis_calibration.json"),
     )
@@ -1396,12 +1526,26 @@ pub fn audit_horizon_readonly(root: &Path) -> Result<Vec<String>, String> {
         .ok_or("Paper #18 missing bennu_tag_z_stop_m")?;
     let p18_chi600 = extract_json_f64(&p18, "bennu_tag_chi_at_600")
         .ok_or("Paper #18 missing bennu_tag_chi_at_600")?;
+    let p18_bryuno = extract_json_f64(&p18, "p1_true_classical_bryuno_phi")
+        .ok_or("Paper #18 missing p1_true_classical_bryuno_phi")?;
+    let p18_cs3 = extract_json_f64(&p18, "p2_s3_coexact_sobolev_c")
+        .ok_or("Paper #18 missing p2_s3_coexact_sobolev_c")?;
+    let p18_bnb_lb = extract_json_f64(&p18, "p5_bimodal_bnb_global_lb")
+        .ok_or("Paper #18 missing p5_bimodal_bnb_global_lb")?;
+    let p18_trap_ll = extract_json_f64(&p18, "p5_bimodal_local_trap_ll")
+        .ok_or("Paper #18 missing p5_bimodal_local_trap_ll")?;
     let chi600_ref = 0.5 * 1.60 * 600.0 * 28.27433388 / 1_000.0 * p18_zstop;
-    let p18_ok = q_exact_err == 0.0 && q_sp == 0.0 && (p18_chi600 - chi600_ref).abs() < 1e-5;
+    let p18_ok = q_exact_err == 0.0
+        && q_sp == 0.0
+        && (p18_chi600 - chi600_ref).abs() < 1e-5
+        && (p18_bryuno - 3.286129701).abs() < 1e-6
+        && (p18_cs3 - ((15.0 - PI * PI) / 270.0).sqrt()).abs() < 1e-6
+        && (p18_bnb_lb - p18_trap_ll) > 3.29;
     report.push(format!(
-        "  [{}] P18   (meta)  : exact_shift_err={q_exact_err:.1e}, single_pass_collapse={q_sp:.1}, chi600_diff={:.3e}",
+        "  [{}] P18   (meta+5P): exact_shift_err={q_exact_err:.1e}, chi600_diff={:.3e}, B(phi)={p18_bryuno:.6}, C_S3={p18_cs3:.6}, dLL={:.3}",
         if p18_ok { "PASS" } else { "DRIFT" },
-        (p18_chi600 - chi600_ref).abs()
+        (p18_chi600 - chi600_ref).abs(),
+        p18_bnb_lb - p18_trap_ll
     ));
 
     if !(hs1_ok && hs2_ok && hs3_ok && p18_ok) {
@@ -1415,10 +1559,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_all_19_domain_traps_and_ab() {
-        let s = run_all_traps().expect("all 19 celestial/spectral/JWST/AB traps must pass");
-        assert_eq!(s.traps_passed, 19);
-        assert_eq!(s.traps_total, 19);
+    fn test_all_22_domain_traps_and_ab() {
+        let s = run_all_traps().expect("all 22 celestial/spectral/JWST/Five-Pillar/AB traps must pass");
+        assert_eq!(s.traps_passed, 22);
+        assert_eq!(s.traps_total, 22);
         assert!(s.ab_reports[0].physics_ood_err < 1e-9);
         assert!(s.ab_reports[0].neural_ood_err > 0.5);
         assert!(s.ab_reports[2].physics_flux_err < 1e-10);

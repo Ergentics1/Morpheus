@@ -204,12 +204,13 @@ jobs:
           cargo run --release --manifest-path tests/megatheorem_bot_rust/Cargo.toml -- --self-test --audit-all | tee /tmp/megatheorem_bot_rust.out
           cargo test --release --manifest-path tests/zfc_redblue_fuzz_rust/Cargo.toml
           cargo run --release --manifest-path tests/zfc_redblue_fuzz_rust/Cargo.toml -- --self-test --fuzz 256 | tee /tmp/zfcrb_rust.out
-          cargo test --release --manifest-path tests/bot_health_rust/Cargo.toml
-          cargo run --release --manifest-path tests/bot_health_rust/Cargo.toml -- --self-test --measure | tee /tmp/bot_health_rust.out
-          echo "=== cargo run --release (Celestial-Spectral-JWST Bot & Physics-vs-Neural A/B + Horizon Audit) ==="
+          echo "=== cargo test & run --release (Celestial-Spectral-JWST Bot & Physics-vs-Neural A/B + Horizon Audit) ==="
+          cargo test --release --manifest-path tests/celestial_spectral_rust/Cargo.toml
           cargo run --release --manifest-path tests/celestial_spectral_rust/Cargo.toml -- --ab-neural --audit-horizon | tee /tmp/cel_rust.out
           echo "=== cargo run --release (Spectral-Wave-Luminosity Bot: Zero Neural Weights + HS-I SRP Cross-Check) ==="
           cargo run --release --manifest-path tests/spectral_wave_lum_rust/Cargo.toml -- --audit-hs1 | tee /tmp/swl_rust.out
+          cargo test --release --manifest-path tests/bot_health_rust/Cargo.toml
+          cargo run --release --manifest-path tests/bot_health_rust/Cargo.toml -- --self-test --measure | tee /tmp/bot_health_rust.out
           echo "=== cargo run --release (Apache-2.0 Morpheus Proof Language & Morpheus-AutoProver-v0.3: 42/42 traps + ZFC Red/Blue Fuzz + 7 proof modules + 5 external benchmark suites) ==="
           cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --zfc-red-blue-fuzz 256 --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-lean /tmp/morpheus-lean --emit-tauceti /tmp/morpheus-tauceti
           rm -rf /tmp/morpheus-lean /tmp/morpheus-tauceti
@@ -724,7 +725,7 @@ jobs:
           cargo build --release --manifest-path tests/formalization_rust/Cargo.toml
           python3 -W error tests/parser_fuzz_audit.py --self-test --measure --require-all-oracles --replay-check
 
-      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 249 theorems, 137 internal + 112 external benchmarks)
+      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 259 theorems, 147 internal + 112 external benchmarks)
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
@@ -740,11 +741,11 @@ jobs:
           done
           echo "=== Lean 4.36.0 TauCeti lake build --iofail (shared MorpheusPrelude + 13 modules) ==="
           lake -d /tmp/morpheus-tauceti-ci build --iofail
-          echo "=== Lean 4.36.0 AxiomAudit.lean (249 theorems) ==="
+          echo "=== Lean 4.36.0 AxiomAudit.lean (259 theorems) ==="
           lake -d /tmp/morpheus-tauceti-ci env lean -DwarningAsError=true -DautoImplicit=false /tmp/morpheus-tauceti-ci/AxiomAudit.lean | tee /tmp/morpheus-tauceti-ci/axioms.txt
           ax_count=$(grep -c "^'" /tmp/morpheus-tauceti-ci/axioms.txt)
-          if (( ax_count != 249 )); then
-            echo "::error::Expected 249 audited theorems in AxiomAudit.lean, got $ax_count"
+          if (( ax_count != 259 )); then
+            echo "::error::Expected 259 audited theorems in AxiomAudit.lean, got $ax_count"
             exit 1
           fi
           if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/morpheus-tauceti-ci/axioms.txt; then

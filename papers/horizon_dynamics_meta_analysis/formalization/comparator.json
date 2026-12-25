@@ -13,7 +13,12 @@
     "MorpheusP18Challenge.p18_dersimonian_laird_higgins_bijection_and_shrinkage_real",
     "MorpheusP18Challenge.p18_stratified_anova_heterogeneity_decomposition_real",
     "MorpheusP18Challenge.p18_pairwise_reml_score_frobenius_fisher_and_pm_deriv_real",
-    "MorpheusP18Challenge.p18_beltrami_morse_cubic_and_conformal_collar_hasSum_real"
+    "MorpheusP18Challenge.p18_beltrami_morse_cubic_and_conformal_collar_hasSum_real",
+    "MorpheusP18Challenge.p18_coupled_bryuno_diophantine_and_melnikov_overlap_real",
+    "MorpheusP18Challenge.p18_near_helical_s3_sobolev_cone_and_riccati_blowup_real",
+    "MorpheusP18Challenge.p18_schur_partial_corr_escoufier_and_resurgent_gluing_real",
+    "MorpheusP18Challenge.p18_bethe_percolation_threshold_and_volterra_ode_real",
+    "MorpheusP18Challenge.p18_log_cholesky_det_cancellation_free_and_certified_bnb_real"
   ],
   "permitted_axioms": [
     "propext",
