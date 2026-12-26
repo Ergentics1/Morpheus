@@ -292,20 +292,24 @@ theorem shifted_master_g_hyperbola_and_lam5_wall :
       (pathJoinGraph (q + 3) 3).minDegree = 4 + q ∧
       (∀ (u : Fin ((q + 3) + (q + 3 + 1) * 3)) (c : (pathJoinGraph (q + 3) 3).Walk u u),
         c.IsCycle → c.length ≤ 4 * (q + 2) + 4 ∧ c.length < 4 * (q + 2) + 8)) ∧
-    (∀ (x y : Fin 7) (tail : List (Fin 7)) (lam g t q e : ℕ),
+    (∀ (x y : Fin 7) (tail : List (Fin 7)) (lam g t q r r2 e : ℕ),
       5 ≤ lam → 2 ≤ g → g ≤ lam - 1 → lam - 1 ≤ t →
-      lam + q + 1 - g ≤ sumB0 (x :: y :: tail) →
-      lam + q + 1 - g ≤ sumB2 (x :: y :: tail) →
-      lam + q - g ≤ sumB1 (x :: y :: tail) + e →
-      lam * (q + 2) + lam * (lam - g - 1) ≤ cyclicWeight t (x :: y :: tail) ∨
-      7 * lam + 5 * q - 5 * g - 2 ≤ cyclicWeight t (x :: y :: tail) + e) ∧
-    (∀ lam g q r e : ℝ,
-      (7 * lam + 5 * q - 5 * g - 2 + r * (lam - 5) - e) - lam * (q + 2) =
-        5 * (lam - g) - 2 - (lam - 5) * (q - r) - e) ∧
+      lam + q + 1 - g + r ≤ sumB0 (x :: y :: tail) →
+      lam + q + 1 - g + r ≤ sumB2 (x :: y :: tail) →
+      lam + q - g + r2 ≤ sumB1 (x :: y :: tail) + e →
+      lam * (q + 2) + lam * (lam - g - 1 + r) ≤ cyclicWeight t (x :: y :: tail) ∨
+      7 * lam + 5 * q - 5 * g - 2 + 4 * r + r2 ≤ cyclicWeight t (x :: y :: tail) + e) ∧
+    (∀ lam g q r r2 e : ℝ,
+      (7 * lam + 5 * q - 5 * g - 2 + 4 * r + r2 - e) - lam * (q + 2) =
+        5 * (lam - g) - 2 + 4 * r + r2 - (lam - 5) * q - e ∧
+      (5 * (lam - g) - 2 - (lam - 5) * (q - r)) - (5 * (lam - g) - 2 + 4 * r - (lam - 5) * q) =
+        (lam - 9) * r ∧
+      (4 * (lam - g) - (lam - 4) * (q - r)) - (4 * (lam - g) + 4 * r - (lam - 4) * q) =
+        (lam - 8) * r) ∧
     (cyclicWeight 4 [4, 6, 6, 6] = 5 * (1 + 2) + 5 ∧
      cyclicWeight 4 [4, 6, 6, 6] < 5 * (1 + 2) + 8) ∧
-    (∀ lam q rCap : ℕ, 6 ≤ lam → rCap ≤ q → q - rCap ≤ 5 →
-      lam * (q + 2) + 3 ≤ 7 * lam + 5 * q - 5 * 4 - 2 + rCap * (lam - 5)) := by
+    (∀ lam q r r2 : ℕ, 6 ≤ lam → (lam - 5) * q ≤ 5 * (lam - 5) + 4 * r + r2 →
+      lam * (q + 2) + 3 ≤ 7 * lam + 5 * q - 5 * 4 - 2 + 4 * r + r2) := by
   refine ⟨?_, ?_, ?_, ?_, by decide, ?_⟩
   · have h54 := nikoghosyan_join_family_exact_extremality 5 4 (by omega) (by omega)
     have hmin : (nikoghosyanJoinGraph 5 4).minDegree = 8 := h54.2.2.1
@@ -321,7 +325,7 @@ theorem shifted_master_g_hyperbola_and_lam5_wall :
       exact ⟨by omega, by omega⟩
     · have hb := pathJoinGraph_cycle_le (q + 3) 3 (by omega) (by omega) u c hc
       exact ⟨by omega, by omega⟩
-  · intro x y tail lam g t q e hlam hg hgl hlt h1 h2 hv2
+  · intro x y tail lam g t q r r2 e hlam hg hgl hlt h1 h2 hv2
     have htel := cyclic_list_telescoping_v2 x y tail t (by omega)
     by_cases hA1 : ∃ u1 ∈ x :: y :: tail, maskIsA1 u1 = true
     · by_cases hA2 : ∃ u2 ∈ x :: y :: tail, maskIsA2 u2 = true
@@ -333,11 +337,11 @@ theorem shifted_master_g_hyperbola_and_lam5_wall :
         have hno2 : ∀ m ∈ x :: y :: tail, maskIsA2 m = false :=
           fun m hm => Bool.eq_false_iff.mpr (hA2 m hm)
         have hns := htel.2.2 (Or.inr hno2)
-        have hmin : lam + q + 1 - g ≤ min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+        have hmin : lam + q + 1 - g + r ≤ min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
           le_min h1 h2
-        have hmul : lam * (lam + q + 1 - g) ≤ (t + 1) * min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+        have hmul : lam * (lam + q + 1 - g + r) ≤ (t + 1) * min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
           Nat.mul_le_mul (by omega) hmin
-        have hadd : lam + q + 1 - g = (q + 2) + (lam - g - 1) := by omega
+        have hadd : lam + q + 1 - g + r = (q + 2) + (lam - g - 1 + r) := by omega
         rw [hadd, Nat.mul_add] at hmul
         omega
     · left
@@ -345,20 +349,19 @@ theorem shifted_master_g_hyperbola_and_lam5_wall :
       have hno1 : ∀ m ∈ x :: y :: tail, maskIsA1 m = false :=
         fun m hm => Bool.eq_false_iff.mpr (hA1 m hm)
       have hns := htel.2.2 (Or.inl hno1)
-      have hmin : lam + q + 1 - g ≤ min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+      have hmin : lam + q + 1 - g + r ≤ min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
         le_min h1 h2
-      have hmul : lam * (lam + q + 1 - g) ≤ (t + 1) * min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+      have hmul : lam * (lam + q + 1 - g + r) ≤ (t + 1) * min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
         Nat.mul_le_mul (by omega) hmin
-      have hadd : lam + q + 1 - g = (q + 2) + (lam - g - 1) := by omega
+      have hadd : lam + q + 1 - g + r = (q + 2) + (lam - g - 1 + r) := by omega
       rw [hadd, Nat.mul_add] at hmul
       omega
-  · intro lam g q r e; ring
-  · intro lam q rCap hlam hr hqr5
+  · intro lam g q r r2 e
+    exact ⟨by ring, by ring, by ring⟩
+  · intro lam q r r2 hlam hqr
     have hlam5 : 5 ≤ lam := by omega
     have h1 : lam * (q + 2) = (lam - 5) * q + 5 * q + 2 * lam := by zify [hlam5]; ring
-    have h2 : (lam - 5) * (q - rCap) + rCap * (lam - 5) = (lam - 5) * q := by
-      zify [hlam5, hr]; ring
-    have h3 : (lam - 5) * (q - rCap) ≤ (lam - 5) * 5 := Nat.mul_le_mul_left (lam - 5) hqr5
+    have h2 : 5 * (lam - 5) = 5 * lam - 25 := by omega
     omega
 
 /-! ### Theorem 13: Unconditional Smith `t ≤ 3` Closure (`P_4`-Free Classification & V2 `K_3` Cyclic Cross-Counting) -/

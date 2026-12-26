@@ -8,10 +8,10 @@ module
 public import MorpheusCD19
 
 /-!
-# Paper #19 Palomar Solution: 14/14 Cycle Domination & Extremal Graph Theory Proofs
+# Paper #19 Palomar Solution: 17/17 Cycle Domination & Extremal Graph Theory Proofs
 
 Complete zero-gap, zero-compiler-trust, `-DwarningAsError=true` Mathlib4 `v4.36.0`
-proofs discharging all 14 research-grade graph-theoretic and extremal-combinatorial
+proofs discharging all 17 research-grade graph-theoretic and extremal-combinatorial
 statements in `Challenge.lean` (`MorpheusCD19Challenge`) by definitional delegation
 to `MorpheusCD19.*`.
 -/
@@ -219,7 +219,46 @@ instance pathJoinGraphDecidable (m a : ℕ) :
     DecidableRel (pathJoinGraph m a).Adj :=
   fun _ _ => instDecidableAnd
 
-/-! ### Complete Discharged Theorem Proofs (14/14 Verified) -/
+/-- Minimal `2`-connected `6`-cycle `C_6 = (0, 1, 2, 3, 4, 5, 0)` on `Fin 6`
+(`x = 0, a = 1, u = 2, y = 3, b = 4, v = 5`, non-adjacent pair `(2, 5)`). -/
+def c6Graph : SimpleGraph (Fin 6) where
+  Adj a b :=
+    a ≠ b ∧ ((a.val + 1) % 6 = b.val ∨ (b.val + 1) % 6 = a.val)
+  symm := Std.Symm.mk (fun _ _ h => And.intro (Ne.symm h.1) (Or.symm h.2))
+  loopless := Std.Irrefl.mk (fun _ h => h.1 rfl)
+
+instance c6GraphDecidable : DecidableRel c6Graph.Adj :=
+  fun _ _ => instDecidableAnd
+
+/-- Negative-control graph reproducing Edition 5's misprinted `8`-edge graph on `Fin 6`
+(`x = 0, b = 1, u = 2, y = 3, a = 4, v = 5`, edges `{04, 02, 05, 34, 31, 24, 51, 41}`). -/
+def ed5OldG6 : SimpleGraph (Fin 6) where
+  Adj a b :=
+    a ≠ b ∧
+    (((a.val = 0 ∧ b.val = 4) ∨ (b.val = 0 ∧ a.val = 4)) ∨
+     ((a.val = 0 ∧ b.val = 2) ∨ (b.val = 0 ∧ a.val = 2)) ∨
+     ((a.val = 0 ∧ b.val = 5) ∨ (b.val = 0 ∧ a.val = 5)) ∨
+     ((a.val = 3 ∧ b.val = 4) ∨ (b.val = 3 ∧ a.val = 4)) ∨
+     ((a.val = 3 ∧ b.val = 1) ∨ (b.val = 3 ∧ a.val = 1)) ∨
+     ((a.val = 2 ∧ b.val = 4) ∨ (b.val = 2 ∧ a.val = 4)) ∨
+     ((a.val = 5 ∧ b.val = 1) ∨ (b.val = 5 ∧ a.val = 1)) ∨
+     ((a.val = 4 ∧ b.val = 1) ∨ (b.val = 4 ∧ a.val = 1)))
+  symm := Std.Symm.mk (fun _ _ h =>
+    And.intro (Ne.symm h.1)
+      (Or.elim h.2 (fun p => Or.inl (Or.symm p)) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inl (Or.symm p))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inl (Or.symm p)))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inr (Or.inl (Or.symm p))))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (Or.symm p)))))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (Or.symm p))))))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (Or.symm p))))))))
+                 (fun p => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.symm p))))))))))))))))
+  loopless := Std.Irrefl.mk (fun _ h => h.1 rfl)
+
+instance ed5OldG6Decidable : DecidableRel ed5OldG6.Adj :=
+  fun _ _ => instDecidableAnd
+
+/-! ### Complete Discharged Theorem Proofs (17/17 Verified) -/
 
 theorem nikoghosyan_real_degree_equiv_and_duality (n delta lam : ℕ)
     (hlam1 : 1 ≤ lam) (hlamd : lam ≤ delta) :
@@ -405,20 +444,24 @@ theorem shifted_master_g_hyperbola_and_lam5_wall :
       (pathJoinGraph (q + 3) 3).minDegree = 4 + q ∧
       (∀ (u : Fin ((q + 3) + (q + 3 + 1) * 3)) (c : (pathJoinGraph (q + 3) 3).Walk u u),
         c.IsCycle → c.length ≤ 4 * (q + 2) + 4 ∧ c.length < 4 * (q + 2) + 8)) ∧
-    (∀ (x y : Fin 7) (tail : List (Fin 7)) (lam g t q e : ℕ),
+    (∀ (x y : Fin 7) (tail : List (Fin 7)) (lam g t q r r2 e : ℕ),
       5 ≤ lam → 2 ≤ g → g ≤ lam - 1 → lam - 1 ≤ t →
-      lam + q + 1 - g ≤ sumB0 (x :: y :: tail) →
-      lam + q + 1 - g ≤ sumB2 (x :: y :: tail) →
-      lam + q - g ≤ sumB1 (x :: y :: tail) + e →
-      lam * (q + 2) + lam * (lam - g - 1) ≤ cyclicWeight t (x :: y :: tail) ∨
-      7 * lam + 5 * q - 5 * g - 2 ≤ cyclicWeight t (x :: y :: tail) + e) ∧
-    (∀ lam g q r e : ℝ,
-      (7 * lam + 5 * q - 5 * g - 2 + r * (lam - 5) - e) - lam * (q + 2) =
-        5 * (lam - g) - 2 - (lam - 5) * (q - r) - e) ∧
+      lam + q + 1 - g + r ≤ sumB0 (x :: y :: tail) →
+      lam + q + 1 - g + r ≤ sumB2 (x :: y :: tail) →
+      lam + q - g + r2 ≤ sumB1 (x :: y :: tail) + e →
+      lam * (q + 2) + lam * (lam - g - 1 + r) ≤ cyclicWeight t (x :: y :: tail) ∨
+      7 * lam + 5 * q - 5 * g - 2 + 4 * r + r2 ≤ cyclicWeight t (x :: y :: tail) + e) ∧
+    (∀ lam g q r r2 e : ℝ,
+      (7 * lam + 5 * q - 5 * g - 2 + 4 * r + r2 - e) - lam * (q + 2) =
+        5 * (lam - g) - 2 + 4 * r + r2 - (lam - 5) * q - e ∧
+      (5 * (lam - g) - 2 - (lam - 5) * (q - r)) - (5 * (lam - g) - 2 + 4 * r - (lam - 5) * q) =
+        (lam - 9) * r ∧
+      (4 * (lam - g) - (lam - 4) * (q - r)) - (4 * (lam - g) + 4 * r - (lam - 4) * q) =
+        (lam - 8) * r) ∧
     (cyclicWeight 4 [4, 6, 6, 6] = 5 * (1 + 2) + 5 ∧
      cyclicWeight 4 [4, 6, 6, 6] < 5 * (1 + 2) + 8) ∧
-    (∀ lam q rCap : ℕ, 6 ≤ lam → rCap ≤ q → q - rCap ≤ 5 →
-      lam * (q + 2) + 3 ≤ 7 * lam + 5 * q - 5 * 4 - 2 + rCap * (lam - 5)) :=
+    (∀ lam q r r2 : ℕ, 6 ≤ lam → (lam - 5) * q ≤ 5 * (lam - 5) + 4 * r + r2 →
+      lam * (q + 2) + 3 ≤ 7 * lam + 5 * q - 5 * 4 - 2 + 4 * r + r2) :=
   MorpheusCD19.shifted_master_g_hyperbola_and_lam5_wall
 
 theorem unconditional_smith_t_le_3_p4_free_closure :
@@ -477,5 +520,48 @@ theorem iterated_kelmans_recurrence_and_g12dbl_witness :
   refine ⟨fun c m hc => (kelmansIterRec_eq_morpheus c m).trans (h.1 c m hc),
     fun c m hc hle => (kelmansIterRec_eq_morpheus c m).trans (h.2.1 c m hc hle),
     h.2.2⟩
+
+theorem c6_kelmans_non_adj_path_lift_refutation :
+    ¬ c6Graph.Adj 2 5 ∧
+    (∀ z : Fin 6, (c6Graph.induce {v : Fin 6 | v ≠ z}).Connected) ∧
+    (∑ w : Fin 6, c6Graph.degree w ^ 2) = 24 ∧
+    (∑ w : Fin 6, (kelmansShift c6Graph 2 5).degree w ^ 2) = 32 ∧
+    (∃ p : c6Graph.Walk 0 3, p.IsPath ∧ p.length = 3) ∧
+    (∀ p : c6Graph.Walk 0 3, p.IsPath → p.length ≤ 3) ∧
+    (∃ p : (kelmansShift c6Graph 2 5).Walk 0 3, p.IsPath ∧ p.length = 4) ∧
+    (∃ p : ed5OldG6.Walk 0 3, p.IsPath ∧ p.length = 4) :=
+  MorpheusCD19.c6_kelmans_non_adj_path_lift_refutation
+
+theorem graph_v2_external_degree_and_order_bridge {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (C P : Finset V) (v2 : V) (k : ℕ)
+    (hdisj : Disjoint C P) (hk1 : 1 ≤ k) (hkP : k ≤ P.card)
+    (hNP : (G.neighborFinset v2 ∩ P).card ≤ k - 1) :
+    let e := (G.neighborFinset v2 \ (C ∪ P)).card
+    G.minDegree + 1 ≤ (G.neighborFinset v2 ∩ C).card + e + k ∧
+    C.card + k + e ≤ Fintype.card V ∧
+    (∀ B : ℕ, B ≤ C.card + e → B + k ≤ Fintype.card V) :=
+  MorpheusCD19.graph_v2_external_degree_and_order_bridge G C P v2 k hdisj hk1 hkP hNP
+
+theorem k3_two_vertex_cut_connectivity_lemma {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (C : Finset V) (x y z : V) (k : ℕ)
+    (hC_ne : C.Nonempty)
+    (hxC : x ∉ C) (hyC : y ∉ C) (hzC : z ∉ C)
+    (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z)
+    (hiso : ∀ u : V, (u = x ∨ u = y ∨ u = z) → ∀ v : V, G.Adj u v →
+      v = x ∨ v = y ∨ v = z ∨ v ∈ C)
+    (hsep : 2 * (C.filter (fun w => G.Adj x w ∨ G.Adj y w ∨ G.Adj z w)).card ≤ C.card)
+    (hconn : ∀ S : Finset V, S.card < k → (G.induce {w : V | w ∉ S}).Connected) :
+    let r1 := (C.filter (fun w => G.Adj x w ∧ ¬ G.Adj y w ∧ ¬ G.Adj z w)).card
+    let r2 := (C.filter (fun w => ¬ G.Adj x w ∧ G.Adj y w ∧ ¬ G.Adj z w)).card
+    let r3 := (C.filter (fun w => ¬ G.Adj x w ∧ ¬ G.Adj y w ∧ G.Adj z w)).card
+    let m := (C.filter (fun w =>
+      (G.Adj x w ∧ G.Adj y w) ∨ (G.Adj x w ∧ G.Adj z w) ∨ (G.Adj y w ∧ G.Adj z w))).card
+    let sg := (if 0 < r1 then 1 else 0) + (if 0 < r2 then 1 else 0) + (if 0 < r3 then 1 else 0)
+    (C.filter (fun w => G.Adj y w ∨ G.Adj z w)).card = r2 + r3 + m ∧
+    k ≤ r1 + r2 + r3 + m ∧
+    (k ≤ r1 + m + 2 ∧ k ≤ r2 + m + 2 ∧ k ≤ r3 + m + 2) ∧
+    (k ≤ r1 + r2 + m + 1 ∧ k ≤ r1 + r3 + m + 1 ∧ k ≤ r2 + r3 + m + 1) ∧
+    4 * k ≤ 2 * (r1 + r2 + r3 + m) + 2 * (m + sg) :=
+  MorpheusCD19.k3_two_vertex_cut_connectivity_lemma G C x y z k hC_ne hxC hyC hzC hxy hxz hyz hiso hsep hconn
 
 end MorpheusCD19Challenge

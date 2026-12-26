@@ -9,6 +9,7 @@ public import MorpheusCD19.DualityAndKelmans
 public import MorpheusCD19.ExtremalFamilies
 public import MorpheusCD19.TelescopingRepairs
 public import MorpheusCD19.FrontierHypotheses
+public import MorpheusCD19.GraphBridges
 
 /-!
 # Morpheus Paper #19 — Mathlib4 `v4.36.0` Formalization Root (`MorpheusCD19`)

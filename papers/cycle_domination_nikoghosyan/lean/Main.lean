@@ -74,5 +74,10 @@ import CycleDominationCore
 #print axioms CycleDominationCore.sol_46_k3_cyclic_cross_counting_v2
 #print axioms CycleDominationCore.sol_47_repaired_thm16_and_err_cd_19_exact_census
 
+-- Edition-6 3/3 Choice-Free Graph Bridges, UD1/UD4 Repairs, & UD3 Refutation (sol_48 .. sol_50)
+#print axioms CycleDominationCore.sol_48_c6_nonadj_kelmans_and_ed5_neg_control
+#print axioms CycleDominationCore.sol_49_exact_ud4_master_g_and_discrepancy
+#print axioms CycleDominationCore.sol_50_k3_two_vertex_cut_refutation_and_4k_floor
+
 public def main : IO Unit := do
-  IO.println "CycleDominationCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 60/60 audited theorems verified."
+  IO.println "CycleDominationCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 63/63 audited theorems verified."

@@ -6,13 +6,13 @@
 version: "v0.4"
 
 project:
-  name: "Morpheus Paper #19 (Cycle Domination & Path-Length Extremal Graph Theory) Mathlib4 Formalization — 14/14 SimpleGraph Suite"
+  name: "Morpheus Paper #19 (Cycle Domination & Path-Length Extremal Graph Theory) Mathlib4 Formalization — 17/17 SimpleGraph Suite"
   description: >-
-    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 14 standalone universally
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 17 standalone universally
     quantified extremal graph theory theorems over canonical Mathlib4
     SimpleGraph, SimpleGraph.Connected, SimpleGraph.induce, SimpleGraph.minDegree,
     SimpleGraph.degree, SimpleGraph.Walk.IsCycle, SimpleGraph.Walk.IsPath,
-    Finset.card, List (Fin 7), and R backing Morpheus Paper #19 Edition 5
+    Finset.card, List (Fin 7), and R backing Morpheus Paper #19 Edition 6
     (Duality, Kelmans Potential, and Exact Sharpness in Cycle Domination and
     Path-Length Extremal Graph Theory), extending google-deepmind/formal-papers
     PR #38 (commit 1109232f8451): (1)-(8) V1/V3 Nikoghosyan real-to-integer
@@ -26,16 +26,19 @@ project:
     general k >= 4 two-branch floor, k = 6 ceiling, and N_box(6) = 2037;
     (11) V2 two-branch Jung charging with explicit e = d_ext(v_2), shifted
     hyperbola (k - 5)q <= 8, and minimal refutation barriers (8,3)/(7,5)/(14,1);
-    (12) V1 SimpleGraph refutations H(5,4) (c <= 25 < 28), K_{q+4} vee (q+5) P_4
-    (c <= 5q + 20 < +13, all q >= 1), and K_{q+3} vee (q+4) P_3 (c <= 4q + 12 < +8,
-    all q >= 1) plus V2 repaired two-branch Shifted Master g-Hyperbola with
-    explicit e, sharp +5 < +8 witness [5, 7, 7, 7], and lam >= 6, g = 4 +3 band;
+    (12) V1 SimpleGraph refutations H(5,4), K_{q+4} vee (q+5) P_4, and
+    K_{q+3} vee (q+4) P_3 plus V2 repaired two-branch Shifted Master g-Hyperbola
+    with exact +4r + r2 excess, exact (lam - 9)r / (lam - 8)r discrepancy laws,
+    sharp +5 < +8 witness [5, 7, 7, 7], and lam >= 6, g = 4 +3 band;
     (13) complete 4-case P_4-free unconditional Smith closure for all t <= 3,
     k >= 2, Euclidean deficit conservation, and V2 List (Fin 7) K_3 cyclic
-    cross-counting theorem; and (14) exact iterated Kelmans recurrence
-    f_m(c) = ceil((c - 2)/2^m) + 2 plus V1 Fin 12 SimpleGraph G_12^dbl proving
-    2-connectivity, potential 114 -> 126 -> 138, 12-cycle, 6-cycle, and universal
-    Walk.IsCycle upper bound c.length <= 6 < 7.
+    cross-counting theorem; (14) exact iterated Kelmans recurrence
+    f_m(c) = ceil((c - 2)/2^m) + 2 plus V1 Fin 12 SimpleGraph G_12^dbl;
+    (15) V1 Fin 6 minimal 2-connected C_6 non-adjacent Kelmans refutation
+    (3 -> 4, tau: 24 -> 32) plus ed5OldG6 negative control; (16) V1 universal
+    SimpleGraph V v_2 external-degree partition and exact -e/+e Bondy order
+    cancellation; and (17) V1 universal SimpleGraph V K_3 2-vertex cut
+    connectivity lemma forcing 4k <= c directly from k-connectivity.
   authors:
     - "Ashton Wilson"
   license: "Apache-2.0"
@@ -57,11 +60,11 @@ sources:
     location: "https://hexagonmath.org/2612.08120"
     relationship: "formalizes"
     note: >-
-      Primary Morpheus Paper #19 Edition 5 monograph (Ergentics, LLC),
-      deposited on Hexagon Math as hexagon:2612.08120. All 14 Mathlib4
+      Primary Morpheus Paper #19 Edition 6 monograph (Ergentics, LLC),
+      deposited on Hexagon Math as hexagon:2612.08120. All 17 Mathlib4
       theorems carry explicit V1 (SimpleGraph) / V2 (List Fin 7) / V3
-      (algebraic) verification tiers alongside the 60 choice-free Pure Lean
-      4.36.0 theorems in papers/cycle_domination_nikoghosyan/lean/ and 16
+      (algebraic) verification tiers alongside the 63 choice-free Pure Lean
+      4.36.0 theorems in papers/cycle_domination_nikoghosyan/lean/ and 17
       L4_Sealed .mph theorems in morpheus/proofs/cycle_domination_p19.mph.
     license: "Apache-2.0"
     author_endorsement: "participated"
@@ -99,14 +102,14 @@ sources:
 
 status:
   scope: >-
-    Proves all 14 universally quantified Mathlib4 theorems in Challenge.lean /
+    Proves all 17 universally quantified Mathlib4 theorems in Challenge.lean /
     Solution.lean (audited via #print axioms in Audit.lean) over canonical
     Mathlib4 v4.36.0 types (SimpleGraph, SimpleGraph.Connected,
     SimpleGraph.induce, SimpleGraph.minDegree, SimpleGraph.degree,
     SimpleGraph.Walk.IsCycle, SimpleGraph.Walk.IsPath, Finset.card, List (Fin 7),
     Real) with explicit V1 (SimpleGraph) / V2 (List Fin 7) / V3 (algebraic) scope
-    and zero hlo shortcuts. Complements the 60 choice-free Pure Lean 4.36.0
-    theorems in papers/cycle_domination_nikoghosyan/lean/ and 16 L4_Sealed .mph
+    and zero hlo shortcuts. Complements the 63 choice-free Pure Lean 4.36.0
+    theorems in papers/cycle_domination_nikoghosyan/lean/ and 17 L4_Sealed .mph
     proofs.
   sorry_count: 0
   sorry_in_definitions: 0
@@ -185,21 +188,36 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
+    - declaration: "MorpheusCD19Challenge.c6_kelmans_non_adj_path_lift_refutation"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusCD19Challenge.graph_v2_external_degree_and_order_bridge"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusCD19Challenge.k3_two_vertex_cut_connectivity_lemma"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
 
 automation:
   methods:
     - method: "agent"
       model: "Gemini 4 Neon"
-      notes: "Authored and verified 14/14 Mathlib4 v4.36.0 V1/V2/V3 cycle-domination, Kelmans potential, extremal sharpness, telescoping, and counterexample proofs."
+      notes: "Authored and verified 17/17 Mathlib4 v4.36.0 V1/V2/V3 cycle-domination, Kelmans potential, extremal sharpness, telescoping, external-degree bridge, K_3 cut connectivity, and counterexample proofs."
     - method: "autonomous"
       model: "Morpheus-AutoProver-v0.3"
-      notes: "Cross-checked native Morpheus deterministic 4-plane SEAM_P19, SEAM_P19_ED4, and SEAM_P19_ED5 verifier parity."
+      notes: "Cross-checked native Morpheus deterministic 4-plane SEAM_P19, SEAM_P19_ED4, SEAM_P19_ED5, and SEAM_P19_ED6 verifier parity."
 
 fidelity:
   statement_alignment: "exact"
   definition_fidelity: "exact"
   notes: >-
-    All 14 theorem statements carry explicit non-vacuous universal parameters
+    All 17 theorem statements carry explicit non-vacuous universal parameters
     over canonical Mathlib4 v4.36.0 SimpleGraph and List (Fin 7) definitions
     with every Lean file under the 1,250-line cap and byte-identical definitions
     between Challenge.lean and Solution.lean. All cycle-length and path-length
@@ -217,9 +235,9 @@ review:
 
 alignment:
   summary: >-
-    All 14 theorems (14/14 = 100% universally quantified) align directly with
+    All 17 theorems (17/17 = 100% universally quantified) align directly with
     canonical Mathlib4 v4.36.0 SimpleGraph and List (Fin 7) definitions,
-    Morpheus Paper #19 Edition 5, Nikoghosyan (2009), Li & Ning (2021),
+    Morpheus Paper #19 Edition 6, Nikoghosyan (2009), Li & Ning (2021),
     Ma, Ning, & Zhao (2026a), and google-deepmind/formal-papers PR #38
     (commit 1109232f8451).
   statements:
@@ -250,20 +268,29 @@ alignment:
     - source_statement: "Theorem 23 (V1, H5): Universal graph-level Kelmans cut-transfer (kappa-monotonicity) over SimpleGraph V and half-arc repaired floors"
       lean: "MorpheusCD19Challenge.kelmans_shift_cut_transfer_kappa_monotone"
       status: "exact"
-    - source_statement: "Theorem 24 (V2, H6 Edition 5): Universal List (Fin 7) 1-bit telescoping, zero-split (+5) and sharp two-branch (5*delta - 6, +6) k = 4 Bondy closure, [5, 7, 7, 7] refutation of 5*delta - 3, general k >= 4 two-branch floor, k = 6 ceiling, and N_box(6) = 2037"
+    - source_statement: "Theorem 24 (V2, H6 Edition 6): Universal List (Fin 7) 1-bit telescoping, zero-split (+5) and sharp two-branch (5*delta - 6, +6) k = 4 Bondy closure, [5, 7, 7, 7] refutation of 5*delta - 3, general k >= 4 two-branch floor, k = 6 ceiling, and N_box(6) = 2037"
       lean: "MorpheusCD19Challenge.bondy_v2_charging_and_k4_dirac_annihilation"
       status: "exact"
-    - source_statement: "Theorem 25 (V2/V3, H7 Edition 5): Universal List (Fin 7) two-branch Jung charging with explicit e = d_ext(v_2), shifted hyperbola (k - 5)q <= 8 over N and R, and minimal refutation barriers (8,3)/(7,5)/(14,1)"
+    - source_statement: "Theorem 25 (V2/V3, H7 Edition 6): Universal List (Fin 7) two-branch Jung charging with explicit e = d_ext(v_2), shifted hyperbola (k - 5)q <= 8 over N and R, and minimal refutation barriers (8,3)/(7,5)/(14,1)"
       lean: "MorpheusCD19Challenge.jung_shifted_hyperbola_and_minimal_barriers"
       status: "exact"
-    - source_statement: "Theorem 26 (V1/V2, H8 Edition 5): V1 SimpleGraph refutations H(5,4), K_{q+4} vee (q+5) P_4, and K_{q+3} vee (q+4) P_3 plus V2 two-branch Shifted Master g-Hyperbola with explicit e, [5, 7, 7, 7] +5 < +8 witness, and lam >= 6, g = 4 +3 band"
+    - source_statement: "Theorem 26 (V1/V2, H8 Edition 6): V1 SimpleGraph refutations H(5,4), K_{q+4} vee (q+5) P_4, and K_{q+3} vee (q+4) P_3 plus V2 two-branch Shifted Master g-Hyperbola with exact +4r + r2 excess, exact (lam - 9)r / (lam - 8)r discrepancy laws, [5, 7, 7, 7] +5 < +8 witness, and lam >= 6, g = 4 +3 band"
       lean: "MorpheusCD19Challenge.shifted_master_g_hyperbola_and_lam5_wall"
       status: "exact"
-    - source_statement: "Theorem 27 (V2/V3, H9 Edition 5): Complete 4-case P_4-free unconditional Smith closure for all t <= 3, k >= 2, Euclidean deficit conservation, and V2 List (Fin 7) K_3 cyclic cross-counting theorem"
+    - source_statement: "Theorem 27 (V2/V3, H9 Edition 6): Complete 4-case P_4-free unconditional Smith closure for all t <= 3, k >= 2, Euclidean deficit conservation, and V2 List (Fin 7) K_3 cyclic cross-counting theorem"
       lean: "MorpheusCD19Challenge.unconditional_smith_t_le_3_p4_free_closure"
       status: "exact"
     - source_statement: "Theorem 28 (V1/V3, H10): Exact iterated Kelmans recurrence f_m(c) = ceil((c - 2)/2^m) + 2 and Fin 12 SimpleGraph G_12^dbl 2-step safe refutation (kappa: 2->2->2, tau: 114->126->138, c: 12->6 < 7)"
       lean: "MorpheusCD19Challenge.iterated_kelmans_recurrence_and_g12dbl_witness"
+      status: "exact"
+    - source_statement: "Theorem 5 (V1, UD1 / ERR-CD-20 Edition 6): Minimal 2-connected Fin 6 C_6 non-adjacent Kelmans refutation (3 -> 4, tau: 24 -> 32) plus ed5OldG6 pre-shift length-4 negative control"
+      lean: "MorpheusCD19Challenge.c6_kelmans_non_adj_path_lift_refutation"
+      status: "exact"
+    - source_statement: "Theorem 24 (V1, Edition 6 Graph Bridge): Universal SimpleGraph V v_2 external-degree partition and exact -e / +e Bondy order cancellation"
+      lean: "MorpheusCD19Challenge.graph_v2_external_degree_and_order_bridge"
+      status: "exact"
+    - source_statement: "Theorem 27(4) (V1, UD3 Refutation Edition 6): Universal SimpleGraph V K_3 2-vertex cut connectivity lemma from k-connectivity proving all 7 cuts and 4k <= 2(r1+r2+r3+m) + 2(m+sg)"
+      lean: "MorpheusCD19Challenge.k3_two_vertex_cut_connectivity_lemma"
       status: "exact"
 
 acknowledgements: >-

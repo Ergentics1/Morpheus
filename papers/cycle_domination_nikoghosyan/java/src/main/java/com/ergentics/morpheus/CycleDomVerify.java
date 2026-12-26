@@ -1157,10 +1157,111 @@ public final class CycleDomVerify {
         check(ed5Traps == 4, "ed5 traps 17..20");
         h5 = fnvMix(h5, ed5Traps);
 
+        // =========================================================================
+        // Edition-6 Bridges: E11 & T21-T22 (SEAM_P19_ED6)
+        // =========================================================================
+        long h6 = fnvMix(FNV_OFFSET, 0x5031395f45443600L);
+        BitGraph c6 = new BitGraph(6);
+        for (int i = 0; i < 6; i++) c6.addEdge(i, (i + 1) % 6);
+        check(!c6.hasEdge(2, 5) && c6.vertexConnectivity() == 2, "C6 basic");
+        long c6TauBefore = c6.quadPotential();
+        int c6PathBefore = c6.exactLongestXYPath(0, 3);
+        check(c6TauBefore == 24L && c6PathBefore == 3, "C6 pre-shift");
+
+        KelmansResult c6Shift = kelmansShift(c6, 2, 5);
+        check(c6Shift.aCnt() == 2 && c6Shift.bCnt() == 2, "C6 shift counts");
+        long c6TauAfter = c6Shift.shifted().quadPotential();
+        int c6PathAfter = c6Shift.shifted().exactLongestXYPath(0, 3);
+        check(c6TauAfter == 32L && c6PathAfter == 4, "C6 post-shift");
+
+        BitGraph ed5OldG6 = new BitGraph(6);
+        int[][] oldG6Edges = {{0, 4}, {0, 2}, {0, 5}, {3, 4}, {3, 1}, {2, 4}, {5, 1}, {4, 1}};
+        for (int[] e : oldG6Edges) ed5OldG6.addEdge(e[0], e[1]);
+        int ed5OldG6Path = ed5OldG6.exactLongestXYPath(0, 3);
+        check(ed5OldG6Path == 4, "Ed5 old G6 neg control");
+
+        h6 = fnvMix(h6, c6TauBefore);
+        h6 = fnvMix(h6, c6TauAfter);
+        h6 = fnvMix(h6, c6PathBefore);
+        h6 = fnvMix(h6, c6PathAfter);
+        h6 = fnvMix(h6, ed5OldG6Path);
+
+        long ud3K = 5L, ud3R1 = 2L, ud3R2 = 0L, ud3R3 = 0L, ud3M = 3L;
+        long ud3CutYZ = ud3R2 + ud3R3 + ud3M + 1L;
+        check(ud3CutYZ == 4L && ud3CutYZ < ud3K, "UD3 cut_yz");
+        check(2 * (ud3R1 + ud3R2 + ud3R3 + ud3M) + 2 * (ud3M + 1L) == 4 * ud3K - 2L, "UD3 4k-2");
+
+        long k3CutChecked = 0L;
+        for (long k = 2; k <= 12; k++) {
+            long bestC = Long.MAX_VALUE;
+            for (long uSz = k; uSz <= 3 * k; uSz++) {
+                for (long m = 0; m <= uSz; m++) {
+                    long rem = uSz - m;
+                    for (long r1 = 0; r1 <= rem; r1++) {
+                        for (long r2 = 0; r2 <= rem - r1; r2++) {
+                            long r3 = rem - r1 - r2;
+                            if (r1 + m + 2 < k || r2 + m + 2 < k || r3 + m + 2 < k) continue;
+                            if (r1 + r2 + m + 1 < k || r1 + r3 + m + 1 < k || r2 + r3 + m + 1 < k) continue;
+                            long sg = (r1 > 0 ? 1L : 0L) + (r2 > 0 ? 1L : 0L) + (r3 > 0 ? 1L : 0L);
+                            long cyc = 2 * uSz + 2 * (m + sg);
+                            check(cyc >= 4 * k, "K3 cut floor 4k");
+                            if (cyc < bestC) bestC = cyc;
+                            k3CutChecked++;
+                        }
+                    }
+                }
+            }
+            check(bestC == 4 * k, "K3 exact 4k");
+        }
+        h6 = fnvMix(h6, ud3CutYZ);
+        h6 = fnvMix(h6, ud3K);
+        h6 = fnvMix(h6, k3CutChecked);
+
+        long ud4R0Positive = 0L;
+        long ud4H3DiffCells = 0L;
+        long ud4H8DiffCells = 0L;
+        for (long lam = 5; lam <= 20; lam++) {
+            for (long g = 2; g < lam; g++) {
+                for (long q = 1; q <= 12; q++) {
+                    if (4 * (lam - g) - (lam - 4) * q > 0) ud4R0Positive++;
+                    long r = 2L, r2 = 1L;
+                    long h3New = 4 * (lam - g) + 4 * r - (lam - 4) * q;
+                    long h3Old = 4 * (lam - g) - (lam - 4) * (q - r);
+                    check(h3Old - h3New == (lam - 8) * r, "UD4 H3 discrep");
+                    if (h3Old != h3New) ud4H3DiffCells++;
+                    long h8NewNoR2 = 5 * (lam - g) - 2 + 4 * r - (lam - 5) * q;
+                    long h8OldNoR2 = 5 * (lam - g) - 2 - (lam - 5) * (q - r);
+                    check(h8OldNoR2 - h8NewNoR2 == (lam - 9) * r, "UD4 H8 discrep");
+                    if (h8OldNoR2 != h8NewNoR2) ud4H8DiffCells++;
+                    long h8New = h8NewNoR2 + r2;
+                    if (g == 4 && lam >= 6) {
+                        boolean wallOk = (lam - 5) * q <= 5 * (lam - 5) + 4 * r + r2;
+                        check((h8New >= 3) == wallOk, "UD4 +3 wall");
+                    }
+                }
+            }
+        }
+        check(ud4R0Positive == 369L && ud4H3DiffCells == 1944L && ud4H8DiffCells == 1932L, "UD4 counts");
+        h6 = fnvMix(h6, ud4R0Positive);
+        h6 = fnvMix(h6, ud4H3DiffCells);
+        h6 = fnvMix(h6, ud4H8DiffCells);
+
+        int ed6Traps = 0;
+        long h3D10 = (4 * (10 - 4) - (10 - 4) * (6 - 2)) - (4 * (10 - 4) + 4 * 2 - (10 - 4) * 6);
+        long h8D10 = (5 * (10 - 4) - 2 - (10 - 5) * (6 - 2)) - (5 * (10 - 4) - 2 + 4 * 2 - (10 - 5) * 6);
+        if (ed5OldG6Path == 4 && c6PathBefore == 3 && c6PathAfter == 4
+            && ud4H3DiffCells == 1944L && ud4H8DiffCells == 1932L && h3D10 == 4L && h8D10 == 2L) {
+            ed6Traps++;
+        }
+        if (ud3CutYZ == 4L && ud3CutYZ < ud3K && k3CutChecked > 0L) ed6Traps++;
+        check(ed6Traps == 2, "ed6 traps 21..22");
+        h6 = fnvMix(h6, ed6Traps);
+
         System.out.println("PLANE=java21_pure_zero_unsafe");
         System.out.printf("SEAM_P19=0x%016x%n", h);
         System.out.printf("SEAM_P19_ED4=0x%016x%n", h4);
         System.out.printf("SEAM_P19_ED5=0x%016x%n", h5);
+        System.out.printf("SEAM_P19_ED6=0x%016x%n", h6);
         System.out.println("THM1_INSTANCES=" + thm1Checked);
         System.out.println("THM2_INSTANCES=" + thm2Checked);
         System.out.println("WOODALL_LINING_INSTANCES=" + liningChecked);
@@ -1179,10 +1280,15 @@ public final class CycleDomVerify {
         System.out.println("ED5_HULIU_SHARP_CHECKED=" + huLiuSharpChecked);
         System.out.println("ED5_DP_CHECKS=" + dpChecks);
         System.out.println("ED5_K3_V2_CHECKED=" + k3V2Checked);
+        System.out.println("ED6_K3_CUT_CHECKED=" + k3CutChecked);
+        System.out.println("ED6_UD4_R0_POSITIVE=" + ud4R0Positive);
+        System.out.println("ED6_UD4_H3_DIFF_CELLS=" + ud4H3DiffCells);
+        System.out.println("ED6_UD4_H8_DIFF_CELLS=" + ud4H8DiffCells);
         System.out.println("ADVERSARIAL_TRAPS=" + trapsPassed + "/8");
         System.out.println("ED4_TRAPS=" + ed4Traps + "/8");
         System.out.println("ED5_TRAPS=" + ed5Traps + "/4");
-        System.out.println("TOTAL_TRAPS=" + (trapsPassed + ed4Traps + ed5Traps) + "/20");
+        System.out.println("ED6_TRAPS=" + ed6Traps + "/2");
+        System.out.println("TOTAL_TRAPS=" + (trapsPassed + ed4Traps + ed5Traps + ed6Traps) + "/22");
         System.out.println("STATUS=PASS");
     }
 

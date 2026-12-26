@@ -521,12 +521,14 @@ def run_verification() -> dict:
 
     ed4 = run_ed4_verification()
     ed5 = run_ed5_verification()
+    ed6 = run_ed6_verification()
 
     return {
         "plane": "python312_stdlib_differential",
         "seam_p19": f"0x{h:016x}",
         "seam_p19_ed4": ed4["seam_p19_ed4"],
         "seam_p19_ed5": ed5["seam_p19_ed5"],
+        "seam_p19_ed6": ed6["seam_p19_ed6"],
         "thm1_instances": thm1_checked,
         "thm2_instances": thm2_checked,
         "woodall_lining_instances": lining_checked,
@@ -545,10 +547,15 @@ def run_verification() -> dict:
         "ed5_huliu_sharp_checked": ed5["huliu_sharp_checked"],
         "ed5_dp_checks": ed5["dp_checks"],
         "ed5_k3_v2_checked": ed5["k3_v2_checked"],
+        "ed6_k3_cut_checked": ed6["k3_cut_checked"],
+        "ed6_ud4_r0_positive": ed6["ud4_r0_positive"],
+        "ed6_ud4_h3_diff_cells": ed6["ud4_h3_diff_cells"],
+        "ed6_ud4_h8_diff_cells": ed6["ud4_h8_diff_cells"],
         "adversarial_traps": f"{traps_passed}/8",
         "ed4_traps": f"{ed4['ed4_traps']}/8",
         "ed5_traps": f"{ed5['ed5_traps']}/4",
-        "total_traps": f"{traps_passed + ed4['ed4_traps'] + ed5['ed5_traps']}/20",
+        "ed6_traps": f"{ed6['ed6_traps']}/2",
+        "total_traps": f"{traps_passed + ed4['ed4_traps'] + ed5['ed5_traps'] + ed6['ed6_traps']}/22",
         "status": "PASS",
     }
 
@@ -1261,6 +1268,125 @@ def run_ed5_verification() -> dict:
     }
 
 
+SEED_P19_ED6 = 0x5031395F45443600
+
+
+def run_ed6_verification() -> dict:
+    h6 = fnv_mix(FNV_OFFSET, SEED_P19_ED6)
+
+    c6 = BitGraph(6)
+    for i in range(6):
+        c6.add_edge(i, (i + 1) % 6)
+    assert not c6.has_edge(2, 5) and c6.vertex_connectivity() == 2
+    c6_tau_before = c6.quad_potential()
+    c6_path_before = c6.exact_longest_xy_path(0, 3)
+    assert c6_tau_before == 24 and c6_path_before == 3
+
+    c6_s, a_cnt, b_cnt = c6.kelmans_shift(2, 5)
+    assert (a_cnt, b_cnt) == (2, 2)
+    c6_tau_after = c6_s.quad_potential()
+    c6_path_after = c6_s.exact_longest_xy_path(0, 3)
+    assert c6_tau_after == 32 and c6_path_after == 4
+
+    ed5_old_g6 = BitGraph(6)
+    for u, v in [(0, 4), (0, 2), (0, 5), (3, 4), (3, 1), (2, 4), (5, 1), (4, 1)]:
+        ed5_old_g6.add_edge(u, v)
+    ed5_old_g6_path = ed5_old_g6.exact_longest_xy_path(0, 3)
+    assert ed5_old_g6_path == 4
+
+    for val in (c6_tau_before, c6_tau_after, c6_path_before, c6_path_after, ed5_old_g6_path):
+        h6 = fnv_mix(h6, val)
+
+    ud3_k, ud3_r1, ud3_r2, ud3_r3, ud3_m = 5, 2, 0, 0, 3
+    ud3_cut_yz = ud3_r2 + ud3_r3 + ud3_m + 1
+    assert ud3_cut_yz == 4 and ud3_cut_yz < ud3_k
+    assert 2 * (ud3_r1 + ud3_r2 + ud3_r3 + ud3_m) + 2 * (ud3_m + 1) == 4 * ud3_k - 2
+
+    k3_cut_checked = 0
+    for k in range(2, 13):
+        best_c = 1 << 60
+        for u_sz in range(k, 3 * k + 1):
+            for m in range(0, u_sz + 1):
+                rem = u_sz - m
+                for r1 in range(0, rem + 1):
+                    for r2 in range(0, rem - r1 + 1):
+                        r3 = rem - r1 - r2
+                        if r1 + m + 2 < k or r2 + m + 2 < k or r3 + m + 2 < k:
+                            continue
+                        if r1 + r2 + m + 1 < k or r1 + r3 + m + 1 < k or r2 + r3 + m + 1 < k:
+                            continue
+                        sg = (1 if r1 > 0 else 0) + (1 if r2 > 0 else 0) + (1 if r3 > 0 else 0)
+                        cyc = 2 * u_sz + 2 * (m + sg)
+                        assert cyc >= 4 * k
+                        if cyc < best_c:
+                            best_c = cyc
+                        k3_cut_checked += 1
+        assert best_c == 4 * k
+
+    for val in (ud3_cut_yz, ud3_k, k3_cut_checked):
+        h6 = fnv_mix(h6, val)
+
+    ud4_r0_positive = 0
+    ud4_h3_diff_cells = 0
+    ud4_h8_diff_cells = 0
+    for lam in range(5, 21):
+        for g in range(2, lam):
+            for q in range(1, 13):
+                if 4 * (lam - g) - (lam - 4) * q > 0:
+                    ud4_r0_positive += 1
+                r, r2 = 2, 1
+                h3_new = 4 * (lam - g) + 4 * r - (lam - 4) * q
+                h3_old = 4 * (lam - g) - (lam - 4) * (q - r)
+                assert h3_old - h3_new == (lam - 8) * r
+                if h3_old != h3_new:
+                    ud4_h3_diff_cells += 1
+                h8_new_no_r2 = 5 * (lam - g) - 2 + 4 * r - (lam - 5) * q
+                h8_old_no_r2 = 5 * (lam - g) - 2 - (lam - 5) * (q - r)
+                assert h8_old_no_r2 - h8_new_no_r2 == (lam - 9) * r
+                if h8_old_no_r2 != h8_new_no_r2:
+                    ud4_h8_diff_cells += 1
+                h8_new = h8_new_no_r2 + r2
+                if g == 4 and lam >= 6:
+                    wall_ok = (lam - 5) * q <= 5 * (lam - 5) + 4 * r + r2
+                    assert (h8_new >= 3) == wall_ok
+    assert ud4_r0_positive == 369 and ud4_h3_diff_cells == 1944 and ud4_h8_diff_cells == 1932
+
+    for val in (ud4_r0_positive, ud4_h3_diff_cells, ud4_h8_diff_cells):
+        h6 = fnv_mix(h6, val)
+
+    ed6_traps = 0
+    h3_d10 = (4 * (10 - 4) - (10 - 4) * (6 - 2)) - (4 * (10 - 4) + 4 * 2 - (10 - 4) * 6)
+    h8_d10 = (5 * (10 - 4) - 2 - (10 - 5) * (6 - 2)) - (5 * (10 - 4) - 2 + 4 * 2 - (10 - 5) * 6)
+    if (
+        ed5_old_g6_path == 4
+        and c6_path_before == 3
+        and c6_path_after == 4
+        and ud4_h3_diff_cells == 1944
+        and ud4_h8_diff_cells == 1932
+        and h3_d10 == 4
+        and h8_d10 == 2
+    ):
+        ed6_traps += 1
+    if ud3_cut_yz == 4 and ud3_cut_yz < ud3_k and k3_cut_checked > 0:
+        ed6_traps += 1
+    assert ed6_traps == 2
+    h6 = fnv_mix(h6, ed6_traps)
+
+    return {
+        "seam_p19_ed6": f"0x{h6:016x}",
+        "c6_tau_before": c6_tau_before,
+        "c6_tau_after": c6_tau_after,
+        "c6_path_before": c6_path_before,
+        "c6_path_after": c6_path_after,
+        "ed5_old_g6_path": ed5_old_g6_path,
+        "k3_cut_checked": k3_cut_checked,
+        "ud4_r0_positive": ud4_r0_positive,
+        "ud4_h3_diff_cells": ud4_h3_diff_cells,
+        "ud4_h8_diff_cells": ud4_h8_diff_cells,
+        "ed6_traps": ed6_traps,
+    }
+
+
 def main(argv: List[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Paper #19 Cycle Domination Pure Python 3.12 Oracle")
     parser.add_argument("--check-only", action="store_true", help="Verify against data/cycle_domination_calibration.json if present")
@@ -1281,6 +1407,10 @@ def main(argv: List[str] | None = None) -> int:
                 assert cal["seam_p19_ed5"] == result["seam_p19_ed5"], (
                     f"SEAM_P19_ED5 drift: {cal['seam_p19_ed5']} != {result['seam_p19_ed5']}"
                 )
+            if "seam_p19_ed6" in cal:
+                assert cal["seam_p19_ed6"] == result["seam_p19_ed6"], (
+                    f"SEAM_P19_ED6 drift: {cal['seam_p19_ed6']} != {result['seam_p19_ed6']}"
+                )
 
     if args.json:
         print(json.dumps(result, indent=2))
@@ -1289,6 +1419,7 @@ def main(argv: List[str] | None = None) -> int:
         print(f"SEAM_P19={result['seam_p19']}")
         print(f"SEAM_P19_ED4={result['seam_p19_ed4']}")
         print(f"SEAM_P19_ED5={result['seam_p19_ed5']}")
+        print(f"SEAM_P19_ED6={result['seam_p19_ed6']}")
         print(f"THM1_INSTANCES={result['thm1_instances']}")
         print(f"THM2_INSTANCES={result['thm2_instances']}")
         print(f"WOODALL_LINING_INSTANCES={result['woodall_lining_instances']}")
@@ -1307,9 +1438,14 @@ def main(argv: List[str] | None = None) -> int:
         print(f"ED5_HULIU_SHARP_CHECKED={result['ed5_huliu_sharp_checked']}")
         print(f"ED5_DP_CHECKS={result['ed5_dp_checks']}")
         print(f"ED5_K3_V2_CHECKED={result['ed5_k3_v2_checked']}")
+        print(f"ED6_K3_CUT_CHECKED={result['ed6_k3_cut_checked']}")
+        print(f"ED6_UD4_R0_POSITIVE={result['ed6_ud4_r0_positive']}")
+        print(f"ED6_UD4_H3_DIFF_CELLS={result['ed6_ud4_h3_diff_cells']}")
+        print(f"ED6_UD4_H8_DIFF_CELLS={result['ed6_ud4_h8_diff_cells']}")
         print(f"ADVERSARIAL_TRAPS={result['adversarial_traps']}")
         print(f"ED4_TRAPS={result['ed4_traps']}")
         print(f"ED5_TRAPS={result['ed5_traps']}")
+        print(f"ED6_TRAPS={result['ed6_traps']}")
         print(f"TOTAL_TRAPS={result['total_traps']}")
         print(f"STATUS={result['status']}")
     return 0

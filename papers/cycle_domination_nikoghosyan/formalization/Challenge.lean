@@ -13,12 +13,12 @@ public import Mathlib.Combinatorics.SimpleGraph.Walk.Basic
 public import Mathlib.Tactic
 
 /-!
-# Paper #19 Palomar Challenge: 14/14 Cycle Domination & Extremal Graph Theory Theorems
+# Paper #19 Palomar Challenge: 17/17 Cycle Domination & Extremal Graph Theory Theorems
 
-Fourteen standalone universally quantified Mathlib4 `v4.36.0` theorems over canonical
+Seventeen standalone universally quantified Mathlib4 `v4.36.0` theorems over canonical
 `SimpleGraph`, `SimpleGraph.Connected`, `SimpleGraph.induce`, `SimpleGraph.minDegree`,
 `SimpleGraph.degree`, `SimpleGraph.Walk.IsCycle`, `SimpleGraph.Walk.IsPath`, `Finset.card`,
-`List (Fin 7)`, and `ℝ` accompanying Paper #19 Edition 5 (*Duality, Kelmans Potential,
+`List (Fin 7)`, and `ℝ` accompanying Paper #19 Edition 6 (*Duality, Kelmans Potential,
 and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph Theory*),
 extending the merged `google-deepmind/formal-papers` PR `#38` (`1109232f8451`) discharge
 of Nikoghosyan (2009) and Li & Ning (2021).
@@ -227,7 +227,46 @@ instance pathJoinGraphDecidable (m a : ℕ) :
     DecidableRel (pathJoinGraph m a).Adj :=
   fun _ _ => instDecidableAnd
 
-/-! ### Challenge Theorem Statements (14/14 Universal Mathlib4 Targets) -/
+/-- Minimal `2`-connected `6`-cycle `C_6 = (0, 1, 2, 3, 4, 5, 0)` on `Fin 6`
+(`x = 0, a = 1, u = 2, y = 3, b = 4, v = 5`, non-adjacent pair `(2, 5)`). -/
+def c6Graph : SimpleGraph (Fin 6) where
+  Adj a b :=
+    a ≠ b ∧ ((a.val + 1) % 6 = b.val ∨ (b.val + 1) % 6 = a.val)
+  symm := Std.Symm.mk (fun _ _ h => And.intro (Ne.symm h.1) (Or.symm h.2))
+  loopless := Std.Irrefl.mk (fun _ h => h.1 rfl)
+
+instance c6GraphDecidable : DecidableRel c6Graph.Adj :=
+  fun _ _ => instDecidableAnd
+
+/-- Negative-control graph reproducing Edition 5's misprinted `8`-edge graph on `Fin 6`
+(`x = 0, b = 1, u = 2, y = 3, a = 4, v = 5`, edges `{04, 02, 05, 34, 31, 24, 51, 41}`). -/
+def ed5OldG6 : SimpleGraph (Fin 6) where
+  Adj a b :=
+    a ≠ b ∧
+    (((a.val = 0 ∧ b.val = 4) ∨ (b.val = 0 ∧ a.val = 4)) ∨
+     ((a.val = 0 ∧ b.val = 2) ∨ (b.val = 0 ∧ a.val = 2)) ∨
+     ((a.val = 0 ∧ b.val = 5) ∨ (b.val = 0 ∧ a.val = 5)) ∨
+     ((a.val = 3 ∧ b.val = 4) ∨ (b.val = 3 ∧ a.val = 4)) ∨
+     ((a.val = 3 ∧ b.val = 1) ∨ (b.val = 3 ∧ a.val = 1)) ∨
+     ((a.val = 2 ∧ b.val = 4) ∨ (b.val = 2 ∧ a.val = 4)) ∨
+     ((a.val = 5 ∧ b.val = 1) ∨ (b.val = 5 ∧ a.val = 1)) ∨
+     ((a.val = 4 ∧ b.val = 1) ∨ (b.val = 4 ∧ a.val = 1)))
+  symm := Std.Symm.mk (fun _ _ h =>
+    And.intro (Ne.symm h.1)
+      (Or.elim h.2 (fun p => Or.inl (Or.symm p)) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inl (Or.symm p))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inl (Or.symm p)))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inr (Or.inl (Or.symm p))))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (Or.symm p)))))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (Or.symm p))))))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (Or.symm p))))))))
+                 (fun p => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.symm p))))))))))))))))
+  loopless := Std.Irrefl.mk (fun _ h => h.1 rfl)
+
+instance ed5OldG6Decidable : DecidableRel ed5OldG6.Adj :=
+  fun _ _ => instDecidableAnd
+
+/-! ### Challenge Theorem Statements (17/17 Universal Mathlib4 Targets) -/
 
 theorem nikoghosyan_real_degree_equiv_and_duality (n delta lam : ℕ)
     (hlam1 : 1 ≤ lam) (hlamd : lam ≤ delta) :
@@ -398,20 +437,24 @@ theorem shifted_master_g_hyperbola_and_lam5_wall :
       (pathJoinGraph (q + 3) 3).minDegree = 4 + q ∧
       (∀ (u : Fin ((q + 3) + (q + 3 + 1) * 3)) (c : (pathJoinGraph (q + 3) 3).Walk u u),
         c.IsCycle → c.length ≤ 4 * (q + 2) + 4 ∧ c.length < 4 * (q + 2) + 8)) ∧
-    (∀ (x y : Fin 7) (tail : List (Fin 7)) (lam g t q e : ℕ),
+    (∀ (x y : Fin 7) (tail : List (Fin 7)) (lam g t q r r2 e : ℕ),
       5 ≤ lam → 2 ≤ g → g ≤ lam - 1 → lam - 1 ≤ t →
-      lam + q + 1 - g ≤ sumB0 (x :: y :: tail) →
-      lam + q + 1 - g ≤ sumB2 (x :: y :: tail) →
-      lam + q - g ≤ sumB1 (x :: y :: tail) + e →
-      lam * (q + 2) + lam * (lam - g - 1) ≤ cyclicWeight t (x :: y :: tail) ∨
-      7 * lam + 5 * q - 5 * g - 2 ≤ cyclicWeight t (x :: y :: tail) + e) ∧
-    (∀ lam g q r e : ℝ,
-      (7 * lam + 5 * q - 5 * g - 2 + r * (lam - 5) - e) - lam * (q + 2) =
-        5 * (lam - g) - 2 - (lam - 5) * (q - r) - e) ∧
+      lam + q + 1 - g + r ≤ sumB0 (x :: y :: tail) →
+      lam + q + 1 - g + r ≤ sumB2 (x :: y :: tail) →
+      lam + q - g + r2 ≤ sumB1 (x :: y :: tail) + e →
+      lam * (q + 2) + lam * (lam - g - 1 + r) ≤ cyclicWeight t (x :: y :: tail) ∨
+      7 * lam + 5 * q - 5 * g - 2 + 4 * r + r2 ≤ cyclicWeight t (x :: y :: tail) + e) ∧
+    (∀ lam g q r r2 e : ℝ,
+      (7 * lam + 5 * q - 5 * g - 2 + 4 * r + r2 - e) - lam * (q + 2) =
+        5 * (lam - g) - 2 + 4 * r + r2 - (lam - 5) * q - e ∧
+      (5 * (lam - g) - 2 - (lam - 5) * (q - r)) - (5 * (lam - g) - 2 + 4 * r - (lam - 5) * q) =
+        (lam - 9) * r ∧
+      (4 * (lam - g) - (lam - 4) * (q - r)) - (4 * (lam - g) + 4 * r - (lam - 4) * q) =
+        (lam - 8) * r) ∧
     (cyclicWeight 4 [4, 6, 6, 6] = 5 * (1 + 2) + 5 ∧
      cyclicWeight 4 [4, 6, 6, 6] < 5 * (1 + 2) + 8) ∧
-    (∀ lam q rCap : ℕ, 6 ≤ lam → rCap ≤ q → q - rCap ≤ 5 →
-      lam * (q + 2) + 3 ≤ 7 * lam + 5 * q - 5 * 4 - 2 + rCap * (lam - 5)) := by
+    (∀ lam q r r2 : ℕ, 6 ≤ lam → (lam - 5) * q ≤ 5 * (lam - 5) + 4 * r + r2 →
+      lam * (q + 2) + 3 ≤ 7 * lam + 5 * q - 5 * 4 - 2 + 4 * r + r2) := by
   sorry
 
 theorem unconditional_smith_t_le_3_p4_free_closure :
@@ -459,6 +502,49 @@ theorem iterated_kelmans_recurrence_and_g12dbl_witness :
      (∃ (u : Fin 12) (c : g12DblGraph.Walk u u), c.IsCycle ∧ c.length = 12) ∧
      (∃ (u : Fin 12) (c : G2.Walk u u), c.IsCycle ∧ c.length = 6) ∧
      (∀ (u : Fin 12) (c : G2.Walk u u), c.IsCycle → c.length ≤ 6)) := by
+  sorry
+
+theorem c6_kelmans_non_adj_path_lift_refutation :
+    ¬ c6Graph.Adj 2 5 ∧
+    (∀ z : Fin 6, (c6Graph.induce {v : Fin 6 | v ≠ z}).Connected) ∧
+    (∑ w : Fin 6, c6Graph.degree w ^ 2) = 24 ∧
+    (∑ w : Fin 6, (kelmansShift c6Graph 2 5).degree w ^ 2) = 32 ∧
+    (∃ p : c6Graph.Walk 0 3, p.IsPath ∧ p.length = 3) ∧
+    (∀ p : c6Graph.Walk 0 3, p.IsPath → p.length ≤ 3) ∧
+    (∃ p : (kelmansShift c6Graph 2 5).Walk 0 3, p.IsPath ∧ p.length = 4) ∧
+    (∃ p : ed5OldG6.Walk 0 3, p.IsPath ∧ p.length = 4) := by
+  sorry
+
+theorem graph_v2_external_degree_and_order_bridge {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (C P : Finset V) (v2 : V) (k : ℕ)
+    (hdisj : Disjoint C P) (hk1 : 1 ≤ k) (hkP : k ≤ P.card)
+    (hNP : (G.neighborFinset v2 ∩ P).card ≤ k - 1) :
+    let e := (G.neighborFinset v2 \ (C ∪ P)).card
+    G.minDegree + 1 ≤ (G.neighborFinset v2 ∩ C).card + e + k ∧
+    C.card + k + e ≤ Fintype.card V ∧
+    (∀ B : ℕ, B ≤ C.card + e → B + k ≤ Fintype.card V) := by
+  sorry
+
+theorem k3_two_vertex_cut_connectivity_lemma {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (C : Finset V) (x y z : V) (k : ℕ)
+    (hC_ne : C.Nonempty)
+    (hxC : x ∉ C) (hyC : y ∉ C) (hzC : z ∉ C)
+    (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z)
+    (hiso : ∀ u : V, (u = x ∨ u = y ∨ u = z) → ∀ v : V, G.Adj u v →
+      v = x ∨ v = y ∨ v = z ∨ v ∈ C)
+    (hsep : 2 * (C.filter (fun w => G.Adj x w ∨ G.Adj y w ∨ G.Adj z w)).card ≤ C.card)
+    (hconn : ∀ S : Finset V, S.card < k → (G.induce {w : V | w ∉ S}).Connected) :
+    let r1 := (C.filter (fun w => G.Adj x w ∧ ¬ G.Adj y w ∧ ¬ G.Adj z w)).card
+    let r2 := (C.filter (fun w => ¬ G.Adj x w ∧ G.Adj y w ∧ ¬ G.Adj z w)).card
+    let r3 := (C.filter (fun w => ¬ G.Adj x w ∧ ¬ G.Adj y w ∧ G.Adj z w)).card
+    let m := (C.filter (fun w =>
+      (G.Adj x w ∧ G.Adj y w) ∨ (G.Adj x w ∧ G.Adj z w) ∨ (G.Adj y w ∧ G.Adj z w))).card
+    let sg := (if 0 < r1 then 1 else 0) + (if 0 < r2 then 1 else 0) + (if 0 < r3 then 1 else 0)
+    (C.filter (fun w => G.Adj y w ∨ G.Adj z w)).card = r2 + r3 + m ∧
+    k ≤ r1 + r2 + r3 + m ∧
+    (k ≤ r1 + m + 2 ∧ k ≤ r2 + m + 2 ∧ k ≤ r3 + m + 2) ∧
+    (k ≤ r1 + r2 + m + 1 ∧ k ≤ r1 + r3 + m + 1 ∧ k ≤ r2 + r3 + m + 1) ∧
+    4 * k ≤ 2 * (r1 + r2 + r3 + m) + 2 * (m + sg) := by
   sorry
 
 end MorpheusCD19Challenge
