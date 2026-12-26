@@ -234,7 +234,7 @@ def clean_latex_to_plain(raw: str) -> str:
         (r"\\not\s*\\in(?![A-Za-z])", "∉"), (r"\\in(?![A-Za-z])", "∈"), (r"\\notin(?![A-Za-z])", "∉"),
         (r"\\forall(?![A-Za-z])", "∀"), (r"\\exists(?![A-Za-z])", "∃"),
         (r"\\not\s*\\mid(?![A-Za-z])", "∤"), (r"\\mid(?![A-Za-z])", "|"), (r"\\nmid(?![A-Za-z])", "∤"),
-        (r"\\parallel(?![A-Za-z])", "∥"), (r"\\cap(?![A-Za-z])", "∩"), (r"\\cup(?![A-Za-z])", "∪"),
+        (r"\\parallel(?![A-Za-z])", "∥"), (r"\\perp(?![A-Za-z])", "⊥"), (r"\\cap(?![A-Za-z])", "∩"), (r"\\cup(?![A-Za-z])", "∪"),
         (r"\\varnothing(?![A-Za-z])", "∅"), (r"\\oplus(?![A-Za-z])", " ⊕ "), (r"\\wedge(?![A-Za-z])", "∧"),
         (r"\\langle(?![A-Za-z])", "⟨"), (r"\\rangle(?![A-Za-z])", "⟩"),
         (r"\\lceil(?![A-Za-z])", "⌈"), (r"\\rceil(?![A-Za-z])", "⌉"),

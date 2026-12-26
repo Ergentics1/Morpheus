@@ -1,0 +1,100 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+% Figure 6: Swap-Duality Operator J_{E_0} vs. Refuted Eq. (5.2) & Strictly Two-Sided (6,4) Direct-Sum Stalls
+\pdfminorversion=4
+\pdfobjcompresslevel=0
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{teal}{HTML}{0E6B74}
+\definecolor{amber}{HTML}{B45309}
+\definecolor{crimson}{HTML}{B91C1C}
+\definecolor{slate}{HTML}{475569}
+\definecolor{bgnavy}{HTML}{EEF3F9}
+\definecolor{bgteal}{HTML}{EBF7F7}
+\definecolor{bgamber}{HTML}{FEF6E7}
+\definecolor{bgrose}{HTML}{FDF2F2}
+
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize, >=Stealth]
+
+% ======================== PANEL (a): Swap-Duality J_{E_0} vs. Refuted Draft II Eq. (5.2) ========================
+\node[font=\small\bfseries, navy, anchor=south] at (4.00, 6.62)
+  {(a) Swap-Duality $\mathfrak{J}_{E_0}$ vs.\ Refuted Eq.\ (5.2) (Thm.\ 10(1))};
+
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=4.5pt, text width=7.85cm, font=\scriptsize] at (4.00, 5.65)
+  {\textbf{Exact Swap-Duality Operator} ($(K, E_0) \leftrightarrow (E_0, K)$):\\[1pt]
+   $P_0^{\mathrm{bwd}} = f^*(T^*\mathcal{X}), \quad R_k = \overline{P_k^{\mathrm{bwd}} \cap E_0^\perp}^{E_0} \subseteq E_0^\perp, \quad P_{k+1}^{\mathrm{bwd}} = \mathfrak{J}_{E_0}(P_k^{\mathrm{bwd}}) := f^*(R_k)$};
+
+\node[draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=center, inner sep=4pt, text width=2.05cm, minimum height=1.24cm, font=\scriptsize] (d0) at (1.15, 3.92)
+  {$\mathbf{P_0^{\mathrm{bwd}}}$\\[-1pt]$\dim = 3$\\[-1pt]$f^*(T^*\mathcal{X})$};
+\node[draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=center, inner sep=4pt, text width=2.15cm, minimum height=1.24cm, font=\scriptsize] (d1) at (4.00, 3.92)
+  {$\mathbf{P_1^{\mathrm{bwd}}}$\\[-1pt]$\dim = 2$\\[-1pt]$R_0{=}\langle \mathrm{d}x_1,\mathrm{d}x_3\rangle$};
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=4pt, text width=2.05cm, minimum height=1.24cm, font=\scriptsize] (d2) at (6.85, 3.92)
+  {$\mathbf{P_2^{\mathrm{bwd}} = \{0\}}$\\[-1pt]$\dim = 0$\\[-1pt]$r = 2 \le 2$};
+
+\draw[->, thick, navy] (d0.east) -- node[above=1pt, font=\scriptsize, navy] {$\mathfrak{J}_{E_0}$} (d1.west);
+\draw[->, thick, teal] (d1.east) -- node[above=1pt, font=\scriptsize, teal] {$\mathfrak{J}_{E_0}$} (d2.west);
+
+\node[draw=navy!60, fill=white, rounded corners=2pt, inner sep=3.5pt, text width=7.85cm, align=center, font=\scriptsize] at (4.00, 2.70)
+  {Exact 2-step descent on $\{1 + 2\lambda s u_2 \neq 0\}$ ($\lambda > 0$): $50{,}000/50{,}000$ verified in $E_{2c}$.};
+
+\node[draw=crimson, thick, fill=bgrose, rounded corners=3pt, align=left, inner sep=5pt, text width=7.85cm, font=\scriptsize] at (4.00, 1.00)
+  {\textbf{Refuted Draft II Eq.\ (5.2) (Defect 3 / Trap T04):}\\[1pt]
+   Omitting $\cap E_0^\perp$ before taking the $E_0$-Lie closure causes two failures:\\[-1pt]
+   1.\ Stalls falsely on SFL systems whenever $f^*(T^*\mathcal{X})$ varies along $E_0$.\\[-1pt]
+   2.\ Fabricates an impossible 3-step drop $3 \to 2 \to 1 \to 0$ on $(3,2)$ ($r{=}3 > 2$).};
+
+% ======================== PANEL (b): Strictly Two-Sided (6, 4) Direct-Sum Plant ========================
+\begin{scope}[xshift=9.65cm]
+\node[font=\small\bfseries, teal, anchor=south] at (4.00, 6.62)
+  {(b) Strictly Two-Sided $(6, 4)$ Plant $F = f \oplus g$ (Thm.\ 10(2))};
+
+\node[draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=left, inner sep=4.5pt, text width=3.58cm, minimum height=2.12cm, font=\scriptsize] (ba) at (1.88, 5.36)
+  {\textbf{Block A: $x_A^+ = f(x_A, u_A)$}\\[1pt]
+   $(n_A, m_A) = (3, 2)$, $\det \partial_{x_A} f \equiv +1$\\
+   Fwd: $D_{0,A} \equiv \{0\}$ (stalls at $2$)\\
+   Bwd: $3 \to 2 \to 0$ ($R_1{=}2, R_2{=}0$)\\
+   Output: $Y_A = (x_{A,1}^+, x_{A,3}^+)$};
+
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=left, inner sep=4.5pt, text width=3.58cm, minimum height=2.12cm, font=\scriptsize] (bb) at (6.12, 5.36)
+  {\textbf{Block B: $x_B^+ = g(x_B, u_B)$}\\[1pt]
+   $(n_B, m_B) = (3, 2)$, time-reversal\\
+   Fwd: saturates $\dim E_{2,B} = 5$\\
+   Bwd: stalls at $\dim P_{\infty,B}^{\mathrm{bwd}} = 3$\\
+   Output: $Y_B = (x_{B,1}, x_{B,3})$};
+
+\node[font=\small\bfseries, slate] at (4.00, 5.36) {$\oplus$};
+
+\node[font=\scriptsize\bfseries, slate, anchor=west] at (0.02, 3.74)
+  {Simultaneous Unilateral Algorithm Stalls on $\mathcal{X}\!\times\!\mathcal{U} = \mathbb{R}^{10}$ (Trap T12):};
+
+% Forward bar: 7 / 10 (bar starts at x=3.68 so text labels clear completely)
+\node[font=\scriptsize, navy, anchor=west] at (0.02, 3.12) {Forward Alg.\ 1 ($\dim E_\infty$)};
+\fill[bgrose] (3.68, 2.94) rectangle (7.95, 3.30);
+\fill[navy] (3.68, 2.94) rectangle (6.67, 3.30);
+\draw[slate!85, thick] (3.68, 2.94) rectangle (7.95, 3.30);
+\node[white, font=\scriptsize\bfseries] at (5.17, 3.12) {$2 + 5 = 7$};
+\node[crimson, font=\scriptsize\bfseries] at (7.31, 3.12) {gap $3$};
+
+% Backward bar: 3 / 6 remaining
+\node[font=\scriptsize, teal, anchor=west] at (0.02, 2.48) {Backward Alg.\ 1 ($\dim P_\infty^{\mathrm{bwd}}$)};
+\fill[bgteal] (3.68, 2.30) rectangle (7.95, 2.66);
+\fill[crimson!85!black] (5.81, 2.30) rectangle (7.95, 2.66);
+\draw[slate!85, thick] (3.68, 2.30) rectangle (7.95, 2.66);
+\node[teal, font=\scriptsize\bfseries] at (4.74, 2.48) {cleared $3$};
+\node[white, font=\scriptsize\bfseries] at (6.88, 2.48) {stall $3 > 0$};
+
+\node[draw=amber, thick, fill=bgamber, rounded corners=3pt, align=left, inner sep=5pt, text width=7.85cm, font=\scriptsize] at (4.00, 1.00)
+  {\textbf{Unified Strictly Two-Sided Flatness Certificate ($\varepsilon = 0$):}\\[1pt]
+   Flat output $Y = (x_{A,1}^+, x_{A,3}^+, x_{B,1}, x_{B,3})$ yields exact bidirectional window $(R_1, R_2) = (2, 2)$\\[-1pt]
+   on $\|Y\|_\infty < \rho_{\mathrm{traj}}(1) = (\sqrt{6}-2)/4$: $25{,}000/25{,}000$ trials pass, max residual $1.25 \times 10^{-16}$.};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

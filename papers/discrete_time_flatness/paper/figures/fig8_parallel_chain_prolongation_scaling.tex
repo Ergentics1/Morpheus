@@ -1,0 +1,103 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+% Figure 8: (4,2) Prolongation Ladder (h_prol = 2) & Universal (L+1, 2) Scaling Law h_prol(L) = L - 1 (H8, E4b)
+\pdfminorversion=4
+\pdfobjcompresslevel=0
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{teal}{HTML}{0E6B74}
+\definecolor{amber}{HTML}{B45309}
+\definecolor{crimson}{HTML}{B91C1C}
+\definecolor{slate}{HTML}{475569}
+\definecolor{gridc}{HTML}{CBD5E1}
+\definecolor{bgnavy}{HTML}{EEF3F9}
+\definecolor{bgteal}{HTML}{EBF7F7}
+\definecolor{bgamber}{HTML}{FEF6E7}
+\definecolor{bgrose}{HTML}{FDF2F2}
+
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize, >=Stealth]
+
+% ======================== PANEL (a): (4, 2) Prolongation Ladder (q = 0, 1, 2) ========================
+\node[font=\small\bfseries, navy, anchor=south] at (4.00, 6.28)
+  {(a) $(4, 2)$ Parallel-Chain Prolongation Ladder (Thm.\ 11, $E_{4b}$)};
+
+% Stage q = 0
+\node[draw=amber, thick, fill=bgamber, rounded corners=3pt, align=left, inner sep=4.5pt, text width=7.75cm, font=\scriptsize] (q0) at (4.00, 5.38)
+  {\textbf{Depth $q = 0$ --- Original $(4, 2)$ Plant} ($x_1^+{=}x_2{+}x_1 u_2,\ x_2^+{=}x_3,\ x_3^+{=}u_1,\ x_4^+{=}u_2$):\\[-1pt]
+   $E_0 \not\subseteq D_1$, $d_0 = d_1 = 1$: globally forward-flat with $y = (x_1, x_4)$, \textbf{NOT} statically feedback linearizable.};
+
+% Stage q = 1
+\node[draw=crimson, thick, fill=bgrose, rounded corners=3pt, align=left, inner sep=4.5pt, text width=7.75cm, font=\scriptsize] (q1) at (4.00, 3.28)
+  {\textbf{Depth $q = 1$ --- One-Step Input Delay $(5, 2)$} ($x_5 := u_2,\ x_5^+ = v_2$, Trap T11):\\[-1pt]
+   Kernel $v_1 = \partial_{x_1} - x_5\partial_{x_2}$ gives $[\partial_{x_5}, v_1] = -\partial_{x_2} \notin E_1^{\mathrm{prol}} + K^{\mathrm{prol}}$: \textbf{STILL NOT SFL} ($25{,}000/25{,}000$).};
+
+% Stage q = 2
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=left, inner sep=4.5pt, text width=7.75cm, font=\scriptsize] (q2) at (4.00, 1.02)
+  {\textbf{Depth $q = 2$ --- Two-Step Prolongation $(6, 2)$} ($x_6 := v_2,\ x_6^+ = w_2$):\\[-1pt]
+   Exact global SFL on $\mathbb{R}^6\!\times\!\mathbb{R}^2$ with balanced Brunovsk\'y indices $(3, 3)$, $\det J \equiv 1$, max residual $1.11 \times 10^{-16}$.\\[-1pt]
+   Certifies sharp minimal prolongation depth $\mathfrak{h}_{\mathrm{prol}} = 2$ ($25{,}000/25{,}000$ exact passes).};
+
+\draw[->, thick, slate] (q0.south) -- node[right=4pt, font=\scriptsize, slate] {append $x_5 = u_2,\ x_5^+ = v_2$} (q1.north);
+\draw[->, thick, teal] (q1.south) -- node[right=4pt, font=\scriptsize, teal] {append $x_6 = v_2,\ x_6^+ = w_2$} (q2.north);
+
+% ======================== PANEL (b): Universal (L+1, 2) Scaling Law h_prol(L) = L - 1 ========================
+\begin{scope}[xshift=10.05cm, yshift=1.08cm]
+\node[font=\small\bfseries, teal, anchor=south] at (3.20, 5.20)
+  {(b) Universal $(L{+}1, 2)$ Law $\mathfrak{h}_{\mathrm{prol}}(L) = L - 1$ ($H_8$)};
+
+\fill[bgrose] (0, {2.0*0.84}) rectangle (6.40, 4.90);
+\fill[bgteal] (0, 0) rectangle (6.40, {2.0*0.84});
+
+\foreach \lv in {2, 3, 4, 5, 6} {
+  \pgfmathsetmacro{\xx}{(\lv - 1.5) * 1.28}
+  \draw[gridc, thin] (\xx, 0) -- (\xx, 4.90);
+  \draw[slate!85] (\xx, -0.08) -- (\xx, 0);
+  \node[below, font=\scriptsize, slate] at (\xx, -0.10) {$L{=}\lv$};
+}
+\foreach \qv in {0, 1, 2, 3, 4, 5} {
+  \pgfmathsetmacro{\yy}{\qv * 0.84}
+  \draw[gridc, thin] (0, \yy) -- (6.40, \yy);
+  \draw[slate!85] (-0.08, \yy) -- (0, \yy);
+  \node[left, font=\scriptsize, slate] at (-0.10, \yy) {\qv};
+}
+\draw[slate!90, thick] (0, 0) rectangle (6.40, 4.90);
+
+% Refuted constant cap q <= 2 cleanly labeled in open upper-left space with arrow to line
+\draw[crimson, thick, dashed] (0, {2.0*0.84}) -- (6.40, {2.0*0.84});
+\node[crimson, font=\scriptsize\bfseries, fill=white, inner sep=1.8pt, anchor=north west] (rcap) at (0.14, 4.72)
+  {Refuted cap $q \le 2$ (Trap T15)};
+\draw[->, crimson, thick] (0.55, 4.24) -- (0.55, {2.0*0.84 + 0.08});
+
+\draw[navy, very thick]
+  ({(2-1.5)*1.28}, {1*0.84}) --
+  ({(3-1.5)*1.28}, {2*0.84}) --
+  ({(4-1.5)*1.28}, {3*0.84}) --
+  ({(5-1.5)*1.28}, {4*0.84}) --
+  ({(6-1.5)*1.28}, {5*0.84});
+
+\foreach \lv/\qv/\lbl in {2/1/{(2,2)}, 3/2/{(3,3)}, 4/3/{(4,4)}, 5/4/{(5,5)}, 6/5/{(6,6)}} {
+  \pgfmathsetmacro{\xx}{(\lv - 1.5) * 1.28}
+  \pgfmathsetmacro{\yy}{\qv * 0.84}
+  \fill[navy] (\xx, \yy) circle (2.4pt);
+  \node[navy, font=\scriptsize\bfseries, anchor=south east] at (\xx - 0.06, \yy + 0.08) {\lbl};
+}
+
+\node[draw=navy!35, rounded corners=2pt, text=navy, font=\scriptsize, fill=white, inner sep=3pt, align=left, text width=4.35cm, anchor=south east] at (6.24, 0.14)
+  {\textbf{Exact $\mathbb{Z}$ Verification ($E_{4b}$):}\\[-1pt]
+   $L \in \{2, 3, 4, 5\}$ ($6{,}250$ each)\\[-1pt]
+   $25{,}000/25{,}000$ zero-residual passes\\[-1pt]
+   $Z_1^{(k)} = x_k + Z_1^{(k-1)} z_{k-1} \equiv y_1^{(k)}$};
+
+\node[font=\scriptsize\bfseries, slate] at (3.20, -0.78) {Chain Length $L$ (Plant Dimension $(n, m) = (L+1, 2)$)};
+\node[rotate=90, font=\scriptsize\bfseries, slate] at (-0.82, 2.45) {Minimal Prolongation Depth $\mathfrak{h}_{\mathrm{prol}}(L)$};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

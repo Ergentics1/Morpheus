@@ -1,0 +1,143 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+% Figure 4: Quartic Rank-Barrier Geometry 2*t*(1+t)^3 = 1 & Exact Certified Radius R_max^{bwd}(0; lambda) (E3)
+\pdfminorversion=4
+\pdfobjcompresslevel=0
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{teal}{HTML}{0E6B74}
+\definecolor{amber}{HTML}{B45309}
+\definecolor{crimson}{HTML}{B91C1C}
+\definecolor{slate}{HTML}{475569}
+\definecolor{gridc}{HTML}{CBD5E1}
+\definecolor{bgnavy}{HTML}{EEF3F9}
+\definecolor{bgteal}{HTML}{EBF7F7}
+
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize, >=Stealth]
+
+% ======================== PANEL (a): Curved Hypersurface Slice & Tangential Euclidean Ball ========================
+\node[font=\small\bfseries, navy, anchor=south] at (3.40, 4.95)
+  {(a) Curved Rank-Barrier Slice $\Sigma_{\mathrm{bwd}}$ ($\lambda = 1$)};
+
+% Plot box mapping t in [-0.75, 0.95] -> x in [0, 6.80] (scale 4.0/unit, x0 = 3.00)
+% u2 in [-0.90, 0.65] -> y in [0, 4.65] (scale 3.0/unit, y0 = 2.70)
+\draw[gridc, thin] (0, 0) rectangle (6.80, 4.65);
+
+\foreach \tv in {-0.5, 0.0, 0.5} {
+  \pgfmathsetmacro{\xx}{3.00 + \tv * 4.0}
+  \draw[gridc, thin] (\xx, 0) -- (\xx, 4.65);
+  \draw[slate!85] (\xx, -0.08) -- (\xx, 0);
+  \node[below, font=\scriptsize, slate] at (\xx, -0.10) {\tv};
+}
+\foreach \uv in {-0.8, -0.4, 0.0, 0.4} {
+  \pgfmathsetmacro{\yy}{2.70 + \uv * 3.0}
+  \draw[gridc, thin] (0, \yy) -- (6.80, \yy);
+  \draw[slate!85] (-0.08, \yy) -- (0, \yy);
+  \node[left, font=\scriptsize, slate] at (-0.10, \yy) {\uv};
+}
+
+\draw[slate!75, thin] (0, 2.70) -- (6.80, 2.70);
+\draw[slate!75, thin] (3.00, 0) -- (3.00, 4.65);
+\draw[slate!90, thick] (0, 0) rectangle (6.80, 4.65);
+
+\begin{scope}
+  \clip (0, 0) rectangle (6.80, 4.65);
+  \draw[amber, thick, dashed, domain=0:360, samples=72]
+    plot ({3.00 + 4.0 * 1.0 * cos(\x)}, {2.70 + 3.0 * 0.707107 * sin(\x)});
+  \fill[bgnavy, domain=0:360, samples=72]
+    plot ({3.00 + 4.0 * 0.618448 * cos(\x)}, {2.70 + 3.0 * 0.437309 * sin(\x)});
+  \draw[navy, very thick, domain=0:360, samples=72]
+    plot ({3.00 + 4.0 * 0.618448 * cos(\x)}, {2.70 + 3.0 * 0.437309 * sin(\x)});
+  \draw[crimson, very thick, domain=-0.44:0.95, samples=80]
+    plot ({3.00 + 4.0 * \x}, {2.70 + 3.0 * (-1.0 / (2.0 * (1.0 + \x)))});
+\end{scope}
+
+% Origin & Tangency Point (t* = 0.253725, u2* = -0.398812)
+\pgfmathsetmacro{\tx}{3.00 + 4.0 * 0.253725}
+\pgfmathsetmacro{\ty}{2.70 + 3.0 * (-0.398812)}
+\draw[navy, thick, dotted] (3.00, 2.70) -- (\tx, \ty);
+\fill[navy] (3.00, 2.70) circle (2.2pt);
+\fill[crimson] (\tx, \ty) circle (2.6pt);
+
+% Clean non-overlapping annotations strictly inside frame
+\node[navy, font=\scriptsize\bfseries, fill=white, inner sep=1.5pt, anchor=west] at (0.35, 3.65)
+  {$R_{\max}^{\mathrm{bwd}}(0) = 0.437309$};
+\node[amber!90!black, font=\scriptsize\bfseries, fill=white, inner sep=1.5pt, anchor=east] at (6.65, 4.30)
+  {Naive $1/\sqrt{2} = 0.7071$};
+\node[crimson, font=\scriptsize\bfseries, fill=white, inner sep=1.2pt, anchor=north east] at (6.66, 1.38)
+  {$(t^*, u_2^*) = (0.2537, -0.3988)$};
+\node[crimson, font=\scriptsize, fill=white, inner sep=1pt, anchor=west] at (0.18, 0.38)
+  {$\Sigma_{\mathrm{bwd}}:\ 2(1{+}t)u_2 = -1$};
+
+\node[font=\scriptsize\bfseries, slate] at (3.40, -0.68) {State-Input Difference $t = x_2 - u_1$};
+\node[rotate=90, font=\scriptsize\bfseries, slate] at (-0.82, 2.32) {Control Input $u_2$};
+
+% ======================== PANEL (b): Quartic Optimality & Certified Bracket ========================
+\begin{scope}[xshift=9.15cm]
+\node[font=\small\bfseries, teal, anchor=south] at (3.40, 4.95)
+  {(b) Quartic Root Bracket $2t(1+t)^3 = 1$ \& $R_{\max}(\lambda)$};
+
+\draw[gridc, thin] (0, 0) rectangle (6.80, 4.65);
+\fill[bgteal] (3.40, 0) rectangle (3.74, 4.65);
+
+\foreach \tv in {0.15, 0.20, 0.25, 0.30, 0.35} {
+  \pgfmathsetmacro{\xx}{(\tv - 0.15) * 34.0}
+  \draw[gridc, thin] (\xx, 0) -- (\xx, 4.65);
+  \draw[slate!85] (\xx, -0.08) -- (\xx, 0);
+  \node[below, font=\scriptsize, slate] at (\xx, -0.10) {\tv};
+}
+\foreach \qv in {-0.4, 0.0, 0.4, 0.8} {
+  \pgfmathsetmacro{\yy}{(\qv + 0.60) * 3.3214}
+  \draw[gridc, thin] (0, \yy) -- (6.80, \yy);
+  \draw[slate!85] (-0.08, \yy) -- (0, \yy);
+  \node[left, font=\scriptsize, slate] at (-0.10, \yy) {\qv};
+}
+
+\draw[slate!80, thick, dashed] (0, 1.993) -- (6.80, 1.993);
+\draw[slate!90, thick] (0, 0) rectangle (6.80, 4.65);
+
+\begin{scope}
+  \clip (0, 0) rectangle (6.80, 4.65);
+  \draw[teal, very thick, domain=0.15:0.35, samples=80]
+    plot ({(\x - 0.15) * 34.0}, {(2.0 * \x * (1.0 + \x)^3 - 1.0 + 0.60) * 3.3214});
+\end{scope}
+
+\pgfmathsetmacro{\xlo}{(0.25 - 0.15) * 34.0}
+\pgfmathsetmacro{\ylo}{(-0.0234375 + 0.60) * 3.3214}
+\pgfmathsetmacro{\xhi}{(0.26 - 0.15) * 34.0}
+\pgfmathsetmacro{\yhi}{(0.0401955 + 0.60) * 3.3214}
+\pgfmathsetmacro{\xrt}{(0.253725 - 0.15) * 34.0}
+\fill[navy] (\xlo, \ylo) circle (2.2pt);
+\fill[navy] (\xhi, \yhi) circle (2.2pt);
+\fill[crimson] (\xrt, 1.993) circle (2.6pt);
+
+\node[draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=left, inner sep=4pt, font=\scriptsize, anchor=north west]
+  at (0.20, 4.46)
+  {\textbf{Exact Cleared-Integer Certificate (Thm.\ 9):}\\
+   $p(1,4) = 2{\cdot}1{\cdot}5^3 - 4^4 = -6 < 0$\\
+   $p(13,50) = 2{\cdot}13{\cdot}63^3 - 50^4 = +251{,}222 > 0$\\
+   $\implies t^* \in (\frac{1}{4}, \frac{13}{50}),\ F(\frac{1}{4}) = \frac{153}{800} < \frac{1}{2}$.};
+
+\node[draw=teal!80!black, thick, fill=white, rounded corners=3pt, align=left, inner sep=4pt, font=\scriptsize, anchor=south east]
+  at (6.60, 0.18)
+  {\textbf{Parametric $R_{\max}^{\mathrm{bwd}}(0;\lambda)$:}\\
+   $\lambda=\frac{1}{4}:\ 0.9030 \quad \lambda=\frac{1}{2}:\ 0.6317$\\
+   $\lambda=1:\ 0.4373 \quad \lambda=2:\ 0.2995$};
+
+\node[crimson, font=\scriptsize\bfseries, fill=white, inner sep=1.2pt, anchor=west] at (\xrt + 0.34, 2.34)
+  {$t^* = 0.253725$};
+\draw[crimson, thin] (\xrt + 0.08, 2.04) -- (\xrt + 0.32, 2.28);
+
+\node[font=\scriptsize\bfseries, slate] at (3.40, -0.68) {Stationary Parameter $t \in [0.15, 0.35]$};
+\node[rotate=90, font=\scriptsize\bfseries, slate] at (-0.82, 2.32) {$q(t) = 2t(1+t)^3 - 1$};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}
