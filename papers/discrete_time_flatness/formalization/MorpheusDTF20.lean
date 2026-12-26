@@ -7,3 +7,4 @@ module
 
 public import MorpheusDTF20.GeometricAndKalman
 public import MorpheusDTF20.CalculusAndWitnesses
+public import MorpheusDTF20.Edition2Frontiers

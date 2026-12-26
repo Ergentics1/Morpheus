@@ -10,18 +10,22 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.Analysis.Calculus.FDeriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Pow
 public import Mathlib.Analysis.Calculus.FDeriv.Prod
+public import Mathlib.Analysis.Real.Sqrt
 
 /-!
-# Palomar Challenge Surface (`Challenge`) — Morpheus Paper #20 (8/8 Mathlib4 Control & Calculus Suite)
+# Palomar Challenge Surface (`Challenge`) — Morpheus Paper #20 Edition 2 (14/14 Mathlib4 Control & Calculus Suite)
 
-Pure term-mode definitions and 8 standalone universally quantified theorems over canonical
-Mathlib4 `v4.36.0` linear algebra and Fréchet calculus (`Submodule.dualAnnihilator`,
-`Module.finrank`, `Matrix.mulVecLin`, `LinearMap`, `HasFDerivAt`, `fderiv`, `ContinuousLinearMap`).
+Pure term-mode definitions and 14 standalone universally quantified theorems over canonical
+Mathlib4 `v4.36.0` linear algebra, matrix determinant/trace, Fréchet calculus, and real square-root
+analysis (`Submodule.dualAnnihilator`, `Module.finrank`, `Matrix.mulVecLin`, `Matrix.det`,
+`Matrix.trace`, `LinearMap`, `HasFDerivAt`, `fderiv`, `ContinuousLinearMap`, `Real.sqrt`).
 -/
 
 namespace MorpheusDTF20Challenge
@@ -82,6 +86,118 @@ public def kolarDF (x : Fin 3 → ℝ) (u : Fin 2 → ℝ) :
     else
       (ContinuousLinearMap.proj (R := ℝ) (1 : Fin 2)).comp
         (ContinuousLinearMap.snd ℝ (Fin 3 → ℝ) (Fin 2 → ℝ))
+
+/-- Pure term-mode redundant-input `(3, 2)` state matrix `x₀⁺ = x₁, x₁⁺ = x₂, x₂⁺ = u₀ + u₁` (`H6b`). -/
+public def redA : Matrix (Fin 3) (Fin 3) ℝ :=
+  Matrix.of (fun i j => if (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 2) then (1 : ℝ) else 0)
+
+/-- Pure term-mode redundant-input `(3, 2)` input matrix `B = [[0,0],[0,0],[1,1]]` (`r_u = 1 < m = 2`). -/
+public def redB : Matrix (Fin 3) (Fin 2) ℝ :=
+  Matrix.of (fun i _ => if i = 2 then (1 : ℝ) else 0)
+
+/-- Pure term-mode globally SFL cubic-input counterexample `x₀⁺ = x₁, x₁⁺ = x₀ + u + u³` (`H1`). -/
+public def sflCubicF (x : Fin 2 → ℝ) (u : Fin 1 → ℝ) : Fin 2 → ℝ :=
+  fun i => if i = 0 then x 1 else x 0 + u 0 + (u 0) ^ 3
+
+/-- Pure term-mode exact global Fréchet derivative of `sflCubicF`. -/
+public def sflCubicDF (_x : Fin 2 → ℝ) (u : Fin 1 → ℝ) :
+    ((Fin 2 → ℝ) × (Fin 1 → ℝ)) →L[ℝ] (Fin 2 → ℝ) :=
+  ContinuousLinearMap.pi fun i =>
+    if i = 0 then
+      (ContinuousLinearMap.proj (R := ℝ) (1 : Fin 2)).comp
+        (ContinuousLinearMap.fst ℝ (Fin 2 → ℝ) (Fin 1 → ℝ))
+    else
+      (ContinuousLinearMap.proj (R := ℝ) (0 : Fin 2)).comp
+        (ContinuousLinearMap.fst ℝ (Fin 2 → ℝ) (Fin 1 → ℝ))
+      + (1 + 3 * (u 0) ^ 2) • ((ContinuousLinearMap.proj (R := ℝ) (0 : Fin 1)).comp
+          (ContinuousLinearMap.snd ℝ (Fin 2 → ℝ) (Fin 1 → ℝ)))
+
+/-- Pure term-mode Draft II plant (4.1) refuted by `H2`. -/
+public def draft2F (x : Fin 3 → ℝ) (u : Fin 2 → ℝ) : Fin 3 → ℝ :=
+  fun i =>
+    if i = 0 then x 2 - (x 1 - u 0 + 1) * u 1
+    else if i = 1 then x 0 - (x 2 - (x 1 - u 0 + 1) * u 1) * u 1
+    else x 1 - u 0
+
+/-- Pure term-mode exact global Fréchet derivative of `draft2F`. -/
+public def draft2DF (x : Fin 3 → ℝ) (u : Fin 2 → ℝ) :
+    ((Fin 3 → ℝ) × (Fin 2 → ℝ)) →L[ℝ] (Fin 3 → ℝ) :=
+  ContinuousLinearMap.pi fun i =>
+    if i = 0 then
+      (ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)).comp
+        (ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 2 → ℝ))
+      - (u 1) • ((ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)).comp
+          (ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+      + (u 1) • ((ContinuousLinearMap.proj (R := ℝ) (0 : Fin 2)).comp
+          (ContinuousLinearMap.snd ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+      - (x 1 - u 0 + 1) • ((ContinuousLinearMap.proj (R := ℝ) (1 : Fin 2)).comp
+          (ContinuousLinearMap.snd ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+    else if i = 1 then
+      (ContinuousLinearMap.proj (R := ℝ) (0 : Fin 3)).comp
+        (ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 2 → ℝ))
+      - (u 1) • ((ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)).comp
+          (ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+      + ((u 1) ^ 2) • ((ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)).comp
+          (ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+      - ((u 1) ^ 2) • ((ContinuousLinearMap.proj (R := ℝ) (0 : Fin 2)).comp
+          (ContinuousLinearMap.snd ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+      + (2 * (x 1 - u 0 + 1) * u 1 - x 2) • ((ContinuousLinearMap.proj (R := ℝ) (1 : Fin 2)).comp
+          (ContinuousLinearMap.snd ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+    else
+      (ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)).comp
+        (ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 2 → ℝ))
+      - (ContinuousLinearMap.proj (R := ℝ) (0 : Fin 2)).comp
+          (ContinuousLinearMap.snd ℝ (Fin 3 → ℝ) (Fin 2 → ℝ))
+
+/-- Pure term-mode parametric curved Axis 4 witness `f_λ` (`H3`, `H7`). -/
+public def axis4F (lam : ℝ) (x : Fin 3 → ℝ) (u : Fin 2 → ℝ) : Fin 3 → ℝ :=
+  fun i =>
+    if i = 0 then x 2 - u 1 - lam * (x 1 - u 0 + 1) * (u 1) ^ 2
+    else if i = 1 then x 0 - (x 1 - u 0 + 1) * u 1
+    else x 1 - u 0
+
+/-- Pure term-mode global polynomial inverse `g_λ` of `axis4F lam`. -/
+public def axis4G (lam : ℝ) (z : Fin 3 → ℝ) (u : Fin 2 → ℝ) : Fin 3 → ℝ :=
+  fun i =>
+    if i = 0 then z 1 + (z 2 + 1) * u 1
+    else if i = 1 then z 2 + u 0
+    else z 0 + u 1 + lam * (z 2 + 1) * (u 1) ^ 2
+
+/-- Pure term-mode exact global Fréchet derivative of `axis4F lam`. -/
+public def axis4DF (lam : ℝ) (x : Fin 3 → ℝ) (u : Fin 2 → ℝ) :
+    ((Fin 3 → ℝ) × (Fin 2 → ℝ)) →L[ℝ] (Fin 3 → ℝ) :=
+  ContinuousLinearMap.pi fun i =>
+    if i = 0 then
+      (ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)).comp
+        (ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 2 → ℝ))
+      - (lam * (u 1) ^ 2) • ((ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)).comp
+          (ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+      + (lam * (u 1) ^ 2) • ((ContinuousLinearMap.proj (R := ℝ) (0 : Fin 2)).comp
+          (ContinuousLinearMap.snd ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+      - (1 + 2 * lam * (x 1 - u 0 + 1) * u 1) • ((ContinuousLinearMap.proj (R := ℝ) (1 : Fin 2)).comp
+          (ContinuousLinearMap.snd ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+    else if i = 1 then
+      (ContinuousLinearMap.proj (R := ℝ) (0 : Fin 3)).comp
+        (ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 2 → ℝ))
+      - (u 1) • ((ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)).comp
+          (ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+      + (u 1) • ((ContinuousLinearMap.proj (R := ℝ) (0 : Fin 2)).comp
+          (ContinuousLinearMap.snd ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+      - (x 1 - u 0 + 1) • ((ContinuousLinearMap.proj (R := ℝ) (1 : Fin 2)).comp
+          (ContinuousLinearMap.snd ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+    else
+      (ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)).comp
+        (ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 2 → ℝ))
+      - (ContinuousLinearMap.proj (R := ℝ) (0 : Fin 2)).comp
+          (ContinuousLinearMap.snd ℝ (Fin 3 → ℝ) (Fin 2 → ℝ))
+
+/-- Pure term-mode 2D unimodular shear matrix `[[1, p*s], [0, 1]]` (`H9`). -/
+public def shearMat2 (p s : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  Matrix.of (fun i j => if i = j then (1 : ℝ) else if i = 0 ∧ j = 1 then p * s else 0)
+
+/-- Pure term-mode recursive Brunovský lift `Z1(k)` over `ℝ` for the `(L+1, 2)` family (`H8`). -/
+public def brunovskyLiftReal (y1 y2 : ℕ → ℝ) : ℕ → ℝ :=
+  Nat.rec (y1 0) (fun k prev => (y1 (k + 1) - y1 k * y2 (k + 1)) + prev * y2 (k + 1))
 
 theorem distribution_codistribution_duality
     {n m : ℕ}
@@ -177,6 +293,100 @@ theorem kolar_nonlinear_triangular_fderiv_and_inversion
          ![y₁ (k + 2) - y₁ (k + 1) * y₂ (k + 2) - y₂ k * y₂ k, y₂ (k + 1)]
        kolarF (xSeq t) (uSeq t) = xSeq (t + 1)
        ∧ xSeq t 0 = y₁ t ∧ xSeq t 2 = y₂ t) := by
+  sorry
+
+theorem universal_nonlinear_horizon_from_pushforward_ascent
+    {n m r_u r : ℕ}
+    (E : ℕ → Submodule ℝ ((Fin n → ℝ) × (Fin m → ℝ)))
+    (hru_pos : 1 ≤ r_u)
+    (hru_le : r_u ≤ n)
+    (h1_lift : m + r_u ≤ Module.finrank ℝ (E 1))
+    (h_strict : ∀ i, i < r → Module.finrank ℝ (E i) < Module.finrank ℝ (E (i + 1))) :
+    (r ≤ n - r_u + 1 ∧ n - r_u + 1 ≤ n ∧ r + 1 ≤ n - r_u + 2)
+    ∧ (Module.finrank ℝ (LinearMap.range (Matrix.mulVecLin redB)) = 1
+        ∧ Module.finrank ℝ (algE redA redB 0) = 2
+        ∧ Module.finrank ℝ (algE redA redB 1) = 3
+        ∧ Module.finrank ℝ (algE redA redB 2) = 4
+        ∧ Module.finrank ℝ (algE redA redB 3) = 5) := by
+  sorry
+
+theorem sfl_cubic_input_intersection_first_duality
+    (x : Fin 2 → ℝ) (u : Fin 1 → ℝ)
+    (E D : Submodule ℝ ((Fin 2 → ℝ) × (Fin 1 → ℝ)))
+    (hDE : D ≤ E) :
+    HasFDerivAt (Function.uncurry sflCubicF) (sflCubicDF x u) (x, u)
+    ∧ (sflCubicDF x u (![1 + 3 * (u 0) ^ 2, 0], ![-1]) = 0)
+    ∧ (1 ≤ 1 + 3 * (u 0) ^ 2)
+    ∧ (u 0 ≠ 0 → 6 * u 0 ≠ 0)
+    ∧ (Module.finrank ℝ E - Module.finrank ℝ D
+        = Module.finrank ℝ (Submodule.dualAnnihilator D)
+          - Module.finrank ℝ (Submodule.dualAnnihilator E)) := by
+  sorry
+
+theorem refute_draft2_axis4_plant_forward_flat
+    (x : Fin 3 → ℝ) (u : Fin 2 → ℝ)
+    (h1 h1p h2 z zp : ℝ) (hzp : zp ≠ 0) (hh : h1 ≠ h1p) :
+    HasFDerivAt (Function.uncurry draft2F) (draft2DF x u) (x, u)
+    ∧ (let s := x 1 - u 0 + 1
+       let z1 := draft2F x u 0
+       draft2DF x u (0, ![s ^ 2, x 2]) = ![-s * z1, -(z1 ^ 2), -(s ^ 2)])
+    ∧ (let xv : Fin 3 → ℝ := ![h1 * z, h2 + h1 ^ 2 * z, z - 1]
+       let uv : Fin 2 → ℝ := ![h2 + h1 ^ 2 * z - (zp - 1), (z - 1 - h1p * zp) / zp]
+       let h2p := draft2F xv uv 1 - h1p ^ 2 * zp
+       h2p = (h1 - h1p) * z + h1p ∧ (h2p - h1p) / (h1 - h1p) = z) := by
+  sorry
+
+theorem parametric_axis4_curved_witness_and_barrier
+    (lam : ℝ) (x z : Fin 3 → ℝ) (u : Fin 2 → ℝ) (ρ a1 a2 b2 : ℝ) :
+    HasFDerivAt (Function.uncurry (axis4F lam)) (axis4DF lam x u) (x, u)
+    ∧ (axis4G lam (axis4F lam x u) u = x ∧ axis4F lam (axis4G lam z u) u = z)
+    ∧ (let s := x 1 - u 0 + 1
+       axis4DF lam x u (![0, 1, 0], ![1, 0]) = 0
+       ∧ axis4DF lam x u (![s, 0, 1 + 2 * lam * s * u 1], ![0, 1]) = 0
+       ∧ (lam ≠ 0 → s ≠ 0 → -(4 * lam ^ 2 * s ^ 3) ≠ 0))
+    ∧ ((1 / 4 : ℝ) ^ 2 / 2 + 1 / (4 * (1 + 1 / 4 : ℝ) ^ 2) < 1 / 2)
+    ∧ (0 < lam → 0 ≤ ρ → ρ < 1 → 8 * lam * ρ * (ρ + 1) < 1 →
+        a1 ≤ ρ → -ρ ≤ a2 → a2 ≤ ρ → -ρ ≤ b2 →
+        0 < 1 + 4 * lam * (a2 + 1) * (b2 - a1))
+    ∧ (0 < lam →
+        let ρf := (Real.sqrt (4 * lam ^ 2 + 2 * lam) - 2 * lam) / (4 * lam)
+        1 + 4 * lam * (ρf + 1) * (-2 * ρf) = 0 ∧ (ρf < 1 ↔ (1 : ℝ) / 16 < lam)) := by
+  sorry
+
+theorem strictly_two_sided_64_and_eps_bifurcation
+    (eps y1 y2 y3 y4 y1p y2p y3p y4p x4p x5p : ℝ)
+    (heps : eps ≠ 0) (hy3p : y3p + 1 ≠ 0) (hy4 : y4 + 1 ≠ 0)
+    (hdisc : 0 ≤ 1 + 4 * (y4 + 1) * (y4p - (y1p - y3 + ((y1 - y2p) / (y3p + 1))
+      + (y3p + 1) * ((y1 - y2p) / (y3p + 1)) ^ 2) / eps)) :
+    (2 + 5 < 10 ∧ 0 < 0 + 3)
+    ∧ (let u1 := y2 - y3p
+       let s0 := y2 - u1 + 1
+       let u2 := (y1 - y2p) / (y3p + 1)
+       let x4 := (y1p - y3 + u2 + (y3p + 1) * u2 ^ 2) / eps
+       let disc := 1 + 4 * (y4 + 1) * (y4p - x4)
+       let u4 := (-1 + Real.sqrt disc) / (2 * (y4 + 1))
+       let x5 := x4p - (y4 + 1) * u4
+       let u3 := x5p - y4
+       (y3 - u2 - s0 * u2 ^ 2 + eps * x4 = y1p)
+       ∧ (y1 - s0 * u2 = y2p)
+       ∧ (y2 - u1 = y3p)
+       ∧ (x5 + (y4 + 1) * u4 = x4p)
+       ∧ (y4 + u3 = x5p)
+       ∧ (x4 + u4 + (y4 + 1) * u4 ^ 2 = y4p)) := by
+  sorry
+
+theorem parallel_chain_prolongation_and_orthogonal_invariance
+    {n m : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin m) ℝ)
+    (Q : Matrix (Fin n) (Fin n) ℝ)
+    (hQ : Q * Q.transpose = 1) (j : ℕ) (p s : ℝ) (y1 y2 : ℕ → ℝ) :
+    ((Q.transpose * A * Q) ^ j * (Q.transpose * B) = Q.transpose * (A ^ j * B))
+    ∧ (kalmanSubspace (Q.transpose * A * Q) (Q.transpose * B) j
+        = Submodule.map (Matrix.mulVecLin Q.transpose) (kalmanSubspace A B j))
+    ∧ (Module.finrank ℝ (kalmanSubspace (Q.transpose * A * Q) (Q.transpose * B) j)
+        = Module.finrank ℝ (kalmanSubspace A B j))
+    ∧ (Matrix.det (shearMat2 p s) = 1)
+    ∧ (Matrix.trace ((shearMat2 p s).transpose * shearMat2 p s) = 2 + (p * s) ^ 2)
+    ∧ (∀ k : ℕ, brunovskyLiftReal y1 y2 k = y1 k) := by
   sorry
 
 end

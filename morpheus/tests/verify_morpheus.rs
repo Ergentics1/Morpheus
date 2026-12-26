@@ -145,6 +145,7 @@ fn test_all_five_proof_modules_and_lean_export() {
         ("horizon_hs3_nullcone_hagedorn.mph", 40usize),
         ("horizon_p18_meta_analysis.mph", 30usize),
         ("cycle_domination_p19.mph", 16usize),
+        ("discrete_time_flatness_p20.mph", 16usize),
         ("morpheus_autoprover_benchmark.mph", 9usize),
     ];
     for (fname, min_certs) in expected {

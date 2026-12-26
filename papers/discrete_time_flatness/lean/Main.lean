@@ -20,6 +20,34 @@ import DiscreteTimeFlatCore
 #print axioms DiscreteTimeFlatCore.bilinear_singular_origin_rank_drop
 #print axioms DiscreteTimeFlatCore.kolar_triangular_exact_zero_residual
 #print axioms DiscreteTimeFlatCore.backward_vs_forward_shift_separation
+#print axioms DiscreteTimeFlatCore.parallel_chain_step_monotone
+#print axioms DiscreteTimeFlatCore.four_state_forward_flat_inversion
+#print axioms DiscreteTimeFlatCore.four_state_e0_not_sub_d1
+#print axioms DiscreteTimeFlatCore.sfl_cubic_counterexample_projectable
+#print axioms DiscreteTimeFlatCore.intersection_first_defect_conservation
+#print axioms DiscreteTimeFlatCore.kolar_global_non_projectable
+#print axioms DiscreteTimeFlatCore.multi_input_linear_horizon
+#print axioms DiscreteTimeFlatCore.universal_nonlinear_horizon_pushforward_ascent
+#print axioms DiscreteTimeFlatCore.redundant_input_horizon_refutation_witness
+#print axioms DiscreteTimeFlatCore.two_sided_endpoint_and_block_inverse
+#print axioms DiscreteTimeFlatCore.axis3_bilinear_refutation_and_replacement
+#print axioms DiscreteTimeFlatCore.single_input_and_sfl_time_symmetry
+#print axioms DiscreteTimeFlatCore.refute_draft2_axis4_w0_projectable
+#print axioms DiscreteTimeFlatCore.refute_draft2_axis4_forward_flat_inversion
+#print axioms DiscreteTimeFlatCore.parametric_axis4_global_inverse
+#print axioms DiscreteTimeFlatCore.parametric_axis4_non_forward_flat_d0_zero
+#print axioms DiscreteTimeFlatCore.parametric_axis4_u2_affine_obstruction
+#print axioms DiscreteTimeFlatCore.parametric_axis4_backward_flat_inversion
+#print axioms DiscreteTimeFlatCore.cubic_barrier_quartic_bracket_and_disk
+#print axioms DiscreteTimeFlatCore.parametric_pole_vs_fold_phase_transition
+#print axioms DiscreteTimeFlatCore.swap_duality_intersection_first_trace
+#print axioms DiscreteTimeFlatCore.strictly_two_sided_64_inversion
+#print axioms DiscreteTimeFlatCore.strictly_two_sided_both_stalls
+#print axioms DiscreteTimeFlatCore.eps_coupled_64_forward_flat_bifurcation
+#print axioms DiscreteTimeFlatCore.prolongation_1step_fails_on_42
+#print axioms DiscreteTimeFlatCore.prolongation_2step_sfl_on_42
+#print axioms DiscreteTimeFlatCore.infinite_parallel_chain_prolongation_scaling
+#print axioms DiscreteTimeFlatCore.orthogonal_kalman_invariance_and_shear_frobenius_bound
 
 public def main : IO Unit := do
-  IO.println "DiscreteTimeFlatCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 12/12 audited theorems verified."
+  IO.println "DiscreteTimeFlatCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 40/40 audited theorems verified."

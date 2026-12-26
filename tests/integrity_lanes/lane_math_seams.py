@@ -890,7 +890,8 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("Paper #19 cycle-domination / Kelmans / H1-H10 dual SEAM_P19 + SEAM_P19_ED4 seam failed")
     checks += 1
 
-    # 7g. Paper #20 (v1.15.0 -> Ed.2 E1-E5/H1-H10) Discrete-Time Nonlinear Forward-Flatness & Dual Seams
+    # 7g. Paper #20 (v1.15.0 -> Ed.2 E1-E5/H1-H10 + 70 Formal Proofs) Discrete-Time Nonlinear Flatness & Dual Seams
+    p20_fp = p20.get("formal_planes", {})
     if not (
         p20.get("seam_p20") == "0x66b6f489d9ee080c"
         and p20.get("seam_p20_ed2") == "0x478874ac22963c6d"
@@ -918,8 +919,15 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p20.get("e5_ortho_fails") == 0
         and p20.get("traps_ed2") == 16
         and p20.get("violations") == 0
+        and p20_fp.get("pure_lean4_zero_mathlib", {}).get("theorems") == 40
+        and p20_fp.get("pure_lean4_zero_mathlib", {}).get("classical_choice_count") == 0
+        and p20_fp.get("mathlib4_palomar_3kernel", {}).get("theorems") == 14
+        and p20_fp.get("morpheus_l4_sealed_mph", {}).get("module") == "DiscreteTimeFlatnessP20"
+        and p20_fp.get("morpheus_l4_sealed_mph", {}).get("theorems") == 16
+        and p20_fp.get("morpheus_l4_sealed_mph", {}).get("seam_xor") == "0xf8aae9e1fe6aef78"
+        and p20_fp.get("morpheus_l4_sealed_mph", {}).get("seam_fnv") == "0xafd250227f7e34ad"
     ):
-        errors.append("Paper #20 discrete-time flatness / E1-E5 / dual SEAM_P20 + SEAM_P20_ED2 seam failed")
+        errors.append("Paper #20 discrete-time flatness / E1-E5 / 70-theorem formal planes / dual SEAM_P20 + SEAM_P20_ED2 seam failed")
     checks += 1
 
     # 7h. Paper #21 (v1.16.0) Spectral Graph Localization, Interlacing Families, Tree Walks & SEAM_P21
