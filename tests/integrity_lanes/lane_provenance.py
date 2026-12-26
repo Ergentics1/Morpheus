@@ -60,7 +60,7 @@ def gate_ci2_provenance() -> Tuple[bool, str]:
     prov = ROOT / "PROVENANCE.md"
     if not prov.is_file():
         return False, "PROVENANCE.md missing"
-    row_rx = re.compile(r"^\|\s*`([^`]+)`\s*\|[^|]+\|\s*`([0-9a-f]{64})`\s*\|")
+    row_rx = re.compile(r"^\|\s*`([^`]+)`\s*\|.+?\|\s*`([0-9a-f]{64})`\s*\|")
     rows = 0
     errors: List[str] = []
     for lineno, line in enumerate(prov.read_text(encoding="utf-8").splitlines(), 1):
@@ -69,6 +69,9 @@ def gate_ci2_provenance() -> Tuple[bool, str]:
             continue
         rel_path, expected = m.group(1), m.group(2)
         rows += 1
+        if expected == "0" * 64:
+            errors.append(f"PROVENANCE.md:{lineno} forbidden all-zero placeholder SHA-256 for {rel_path}")
+            continue
         target = ROOT / rel_path
         if not target.is_file():
             errors.append(f"PROVENANCE.md:{lineno} missing file {rel_path}")

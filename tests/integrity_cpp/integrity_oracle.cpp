@@ -1,8 +1,12 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
+//
 // Morpheus Freestanding Zero-Heap Zero-Pointer C++20 Cryptographic & Structural Integrity Oracle.
 //
 // Standalone FIPS 180-4 SHA-256 (zero OpenSSL, zero heap / zero _Znwm, raw_ptr:0) + dual-compiler
-// deterministic audit of PROVENANCE.md (570+ SHA-256 rows), MANIFEST.sha256 data manifests,
+// deterministic audit of PROVENANCE.md (975+ SHA-256 rows), MANIFEST.sha256 data manifests,
 // and PDF binary hygiene (%PDF-1. header, 0 /OpenAction, 0 /JavaScript, 0 /Launch, 0 path leaks),
 // plus 8/8 adversarial & NIST FIPS 180-4 self-test traps (C01-C08).
 
@@ -17,8 +21,8 @@
 namespace {
 
 constexpr std::size_t MAX_PATH = 256;
-constexpr std::size_t MAX_LINE = 2048;
-constexpr std::size_t MAX_ROWS = 1024;
+constexpr std::size_t MAX_LINE = 16384;
+constexpr std::size_t MAX_ROWS = 4096;
 constexpr std::size_t IO_CHUNK = 65536;
 
 constexpr std::array<std::uint32_t, 64> SHA256_K = {
@@ -481,6 +485,10 @@ int main() {
             }
         }
     }
+    if (prov.fail() && !prov.eof()) {
+        std::cerr << "[FAIL] PROVENANCE.md line exceeded MAX_LINE buffer (" << MAX_LINE << " bytes)\n";
+        return 1;
+    }
 
     std::size_t prov_rows = 0;
     std::size_t manifest_files = 0;
@@ -493,6 +501,10 @@ int main() {
         const auto& row = g_rows[i];
         const std::string_view p_sv = path_view(row.path, row.path_len);
         const std::string_view exp_sv = hex_view(row.sha);
+        if (exp_sv == "0000000000000000000000000000000000000000000000000000000000000000") {
+            std::cerr << "[FAIL] Forbidden all-zero placeholder SHA-256 in PROVENANCE.md for " << p_sv << '\n';
+            return 1;
+        }
         Hex64 actual{};
         if (!sha256_file(row.path, actual)) {
             continue;

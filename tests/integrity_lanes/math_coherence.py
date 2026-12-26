@@ -435,8 +435,30 @@ def check_tex_bib_security_m8(tex_text: str, bib_text: str, label: str) -> List[
     return errs
 
 
+def check_paper19_manuscript_m6(tex_text: str) -> List[str]:
+    """M6 (.tex guard): Forbid retired Paper #19 Edition 5 errata and require Edition 6 repairs."""
+    errs: List[str] = []
+    if re.search(r"xa,\s*xu,\s*xv,\s*ya,\s*yb,\s*ua,\s*vb,\s*ab", tex_text):
+        errs.append("M6: retired 8-edge witness {xa, xu, xv, ya, yb, ua, vb, ab} reintroduced (ERR-CD-20)")
+    if re.search(r"\(\\lambda\s*-\s*4\)\s*\(\s*q\s*-\s*r\s*\)", tex_text):
+        errs.append("M6: stale split-branch r>0 formula (lambda-4)(q-r) reintroduced (ERR-CD-21)")
+    if re.search(r"\(\\lambda\s*-\s*5\)\s*d\b", tex_text):
+        errs.append("M6: stale Master-g (lambda-5)d substitution reintroduced (ERR-CD-22)")
+    for req in (
+        "ERR-CD-20",
+        "ERR-CD-21",
+        "ERR-CD-22",
+        "PRISMA-Math",
+        r"4(\lambda - g) + 4r",
+        r"5(\lambda - g) - 2 + 4r + r_2 - (\lambda - 5)q - e",
+    ):
+        if req not in tex_text:
+            errs.append(f"M6: missing required Edition 6 marker/formula `{req}` in Paper #19 .tex")
+    return errs
+
+
 def run_self_test() -> Tuple[bool, str]:
-    """Verify M1-M8 live first-principles laws plus 1 positive + 8 negative synthetic controls."""
+    """Verify M1-M8 live first-principles laws plus 1 positive + 10 negative synthetic controls."""
     ok_fp, msg_fp = _compute_first_principles_witnesses()
     if not ok_fp:
         return False, msg_fp
@@ -464,6 +486,19 @@ def run_self_test() -> Tuple[bool, str]:
         if not check_manuscript_math_coherence(bad_tex, bad_cpp):
             return False, f"Negative control {label} failed to trigger"
 
+    # M6 Paper #19 .tex positive + 2 negative controls (retired 8-edge G6 & stale (lambda-5)d)
+    good_p19 = (
+        r"PRISMA-Math ERR-CD-20 ERR-CD-21 ERR-CD-22; "
+        r"(\lambda - 4)q < 4(\lambda - g) + 4r; "
+        r"S_g = 5(\lambda - g) - 2 + 4r + r_2 - (\lambda - 5)q - e"
+    )
+    if check_paper19_manuscript_m6(good_p19):
+        return False, f"M6 Paper #19 positive control failed: {check_paper19_manuscript_m6(good_p19)}"
+    if not check_paper19_manuscript_m6(good_p19 + " {xa, xu, xv, ya, yb, ua, vb, ab}"):
+        return False, "M6 retired 8-edge G6 negative control failed to trigger"
+    if not check_paper19_manuscript_m6(good_p19 + r" (\lambda - 5)d"):
+        return False, "M6 stale Master-g (lambda-5)d negative control failed to trigger"
+
     # M7 positive + 2 negative controls (PRISMA count drift & Tier A/B count contradiction)
     good_abs_doc = (
         r"\begin{abstract}PRISMA-Math ($10 \to 8 \to 4 \to 2$); Theorems 1--2; 1 Tier A, 1 Tier B.\end{abstract}"
@@ -487,7 +522,7 @@ def run_self_test() -> Tuple[bool, str]:
     if not check_tex_bib_security_m8(good_abs_doc, bad_bib_exec, "SYNTH-M8-BIB"):
         return False, "M8 BibTeX execution negative control failed to trigger"
 
-    return True, "M1-M8 first-principles laws + 1+8 synthetic math/abstract/TeX controls OK"
+    return True, "M1-M8 first-principles laws + 1+10 synthetic math/abstract/TeX controls OK"
 
 
 def verify_math_pillar_coherence() -> Tuple[bool, str]:
@@ -505,6 +540,11 @@ def verify_math_pillar_coherence() -> Tuple[bool, str]:
         tex_path.read_text(encoding="utf-8"),
         cpp_path.read_text(encoding="utf-8"),
     )
+
+    p19_tex_path = ROOT / "papers/cycle_domination_nikoghosyan/paper/cycle_domination_nikoghosyan.tex"
+    if not p19_tex_path.is_file():
+        return False, "Missing Paper #19 .tex"
+    errs.extend(check_paper19_manuscript_m6(p19_tex_path.read_text(encoding="utf-8")))
 
     if __package__:
         from .common import CANONICAL_PAPERS
@@ -524,7 +564,7 @@ def verify_math_pillar_coherence() -> Tuple[bool, str]:
 
     if errs:
         return False, "; ".join(errs[:5])
-    return True, "8/8 Math & Claims Coherence checks (M1-M8 + 18/18 Abstract/TeX + 1+8 controls)"
+    return True, "8/8 Math & Claims Coherence checks (M1-M8 + 18/18 Abstract/TeX + 1+10 controls)"
 
 
 if __name__ == "__main__":
