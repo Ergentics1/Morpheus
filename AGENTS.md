@@ -1,6 +1,6 @@
 # Agent & Security Guidelines
 
-Instructions for AI coding/research agents and automated tools operating on **Morpheus**. See [`GEMINI.md`](GEMINI.md) for the Gemini 4 Neon (`[G4N]`) operational checklist, [`MORPHEUS.md`](MORPHEUS.md) for the six-language Foundation Integrity & Intake/Reconciliation Playbook, [`LEGION.md`](LEGION.md) for the Morpheus-native isolation charter and in-silico clean-room matrix, and [`SKILLS.md`](SKILLS.md) for the recurring gap taxonomy, precision skill cards, and gap-closure backlog.
+Instructions for AI coding/research agents and automated tools operating on **Morpheus**. See [`GEMINI.md`](GEMINI.md) for the Gemini 4 Neon (`[G4N]`) operational checklist, [`MORPHEUS.md`](MORPHEUS.md) for the six-language Foundation Integrity & Intake/Reconciliation Playbook, [`PRISMA-M.md`](PRISMA-M.md) for the `PRISMA-Math v1.2` mathematical audit, graphical-fidelity, moderation-triage, and zero-trust TeX/arXiv/claims standard, [`LEGION.md`](LEGION.md) for the Morpheus-native isolation charter and `20/20` in-silico clean-room matrix, and [`SKILLS.md`](SKILLS.md) for the recurring gap taxonomy, precision skill cards, and gap-closure backlog.
 
 ## Core Rules
 
@@ -24,6 +24,8 @@ Before committing or opening a pull request, verify:
 - `git status` and `git diff` contain no secrets, tokens, personal info, or local filesystem paths.
 - Code and Data models remain cleanly separated (no stray data blobs dropped into new source directories).
 - Active automation, `.mph` modules, and `formalization.yaml` manifests declare only allowlisted `Gemini*` or `Morpheus*` models (`S11_MODEL_ALLOWLIST`).
+- Every `.tex`, `.bib`, `.bbl`, arXiv `.tar.gz`, and Hexagon `.zip` passes zero-trust TeX execution/obfuscation/macro-bomb hygiene (`CI-3`, `S8`, `I46`, `M8`, `LEGION 20/20`) with mandatory precompiled `.bbl` in arXiv bundles, single-source PDF equivalence (zero Dual-Truth packaging), and verified Abstract-vs-Body claims (`M7`).
+- Every external draft, moderation note, or cross-session bundle is audited under zero trust from first principles (verifying every integer, counterexample, primary citation, and `V1`/`V2`/`V3` formal-proof scope before adopting or refuting any claim).
 - No superseded scaffolding, hardcoded placeholder fixtures, or dead stubs are left behind.
 - Build artifacts (`.lake/`, `target/`, `.build/`, `build/`, `__pycache__/`) are untracked and ignored via [`.gitignore`](.gitignore).
 - Any newly added PNG/PDF assets contain no local path metadata.

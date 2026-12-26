@@ -1520,6 +1520,41 @@ def scan_threat_text(
         if phrase in low:
             viols.append(f"prompt_inj:{phrase}")
 
+    if rel_path.endswith((".tex", ".bib", ".bbl")):
+        viols.extend(_scan_tex_bib_exec_threats(text, rel_path.endswith((".bib", ".bbl"))))
+
+    return viols
+
+
+def _scan_tex_bib_exec_threats(text: str, is_bib_or_bbl: bool) -> List[str]:
+    active = "\n".join(re.sub(r"(?<!\\)%.*$", "", ln) for ln in text.splitlines())
+    viols: List[str] = []
+    for tag, rx in (
+        ("write18", r"\\write18(?![A-Za-z])"),
+        ("lua_exec", r"(?<!\\ifdefined)\\directlua(?![A-Za-z])|\\(?:latelua|luaexec)(?![A-Za-z])"),
+        ("open_io", r"\\(?:openin|openout|newwrite|newread)(?![A-Za-z])"),
+        ("catcode", r"\\catcode(?![A-Za-z])"),
+        ("csname", r"\\csname(?![A-Za-z])"),
+        ("raw_pdf_special", r"\\(?:special|pdfliteral)(?![A-Za-z])"),
+        ("shell_escape", r"\\ShellEscape(?![A-Za-z])"),
+        ("macro_bomb", r"\\(?:edef|gdef|xdef|expandafter)(?![A-Za-z])"),
+    ):
+        if re.search(rx, active):
+            entry = f"tex_exec:{tag}"
+            if entry not in viols:
+                viols.append(entry)
+    if "\\immediate" in active and re.search(r"\\write(?![A-Za-z])", active):
+        viols.append("tex_exec:immediate_write")
+    if re.search(r"\^\^[0-9a-f]{2}", active):
+        viols.append("tex_exec:hex_escape")
+    if re.search(r"\\(?:input|include)\s*(?:\{\s*(?:\||\.{2}|/|~|[^}]*\.\.)|\")", active):
+        viols.append("tex_exec:unsafe_input")
+    for m in re.finditer(r"\\def\s*\\([A-Za-z]+)\s*\{([^{}]*)\}", active):
+        if re.search(rf"\\{re.escape(m.group(1))}(?![A-Za-z])", m.group(2)):
+            viols.append("tex_exec:recursive_def")
+            break
+    if is_bib_or_bbl and re.search(r"\\def(?![A-Za-z])", active):
+        viols.append("tex_exec:bib_def")
     return viols
 
 

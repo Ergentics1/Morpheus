@@ -21,7 +21,7 @@ import math
 import pathlib
 import re
 import sys
-from typing import List, Tuple
+from typing import List, Sequence, Tuple
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 
@@ -246,11 +246,203 @@ def check_manuscript_math_coherence(tex_text: str, cpp_text: str = "") -> List[s
     return errs
 
 
+def _max_simple_path_len(verts: Sequence[int], edges: Sequence[Tuple[int, int]], src: int, dst: int) -> int:
+    """Exact backtracking longest simple (src, dst)-path length (zero cached data)."""
+    adj: dict[int, List[int]] = {v: [] for v in verts}
+    for u, v in edges:
+        adj[u].append(v)
+        adj[v].append(u)
+    best = -1
+
+    def dfs(cur: int, vis: int, depth: int) -> None:
+        nonlocal best
+        if cur == dst:
+            if depth > best:
+                best = depth
+            return
+        for nxt in adj[cur]:
+            bit = 1 << nxt
+            if not (vis & bit):
+                dfs(nxt, vis | bit, depth + 1)
+
+    dfs(src, 1 << src, 0)
+    return best
+
+
+def _kelmans_shift_edges(edges: Sequence[Tuple[int, int]], u: int, v: int) -> List[Tuple[int, int]]:
+    """Exact graph-level Kelmans shift G[u -> v]."""
+    adj: dict[int, set[int]] = {}
+    for a, b in edges:
+        adj.setdefault(a, set()).add(b)
+        adj.setdefault(b, set()).add(a)
+    priv_u = adj.get(u, set()) - adj.get(v, set()) - {v}
+    out: set[Tuple[int, int]] = set()
+    for a, b in edges:
+        if a == u and b in priv_u:
+            out.add((min(v, b), max(v, b)))
+        elif b == u and a in priv_u:
+            out.add((min(v, a), max(v, a)))
+        else:
+            out.add((min(a, b), max(a, b)))
+    return sorted(out)
+
+
+def _compute_m6_paper19_first_principles() -> Tuple[bool, str]:
+    """M6: Independently verify Paper #19 graph witnesses, 49-case telescoping, K3 2-cuts, & Master-g r>0."""
+    # 1. UD1: C_6 (0-1-2-3-4-5-0, shift 2->5, non-adjacent) lifts max (0,3)-path 3 -> 4;
+    #    confirm old 8-edge witness {04,02,05,34,31,24,51,41} already had length-4 path before shifting.
+    v6 = list(range(6))
+    c6 = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0)]
+    c6_s = _kelmans_shift_edges(c6, 2, 5)
+    if _max_simple_path_len(v6, c6, 0, 3) != 3 or _max_simple_path_len(v6, c6_s, 0, 3) != 4:
+        return False, "M6 C6 Kelmans non-adjacent witness drift"
+    old_g6 = [(0, 4), (0, 2), (0, 5), (3, 4), (3, 1), (2, 4), (5, 1), (4, 1)]
+    if _max_simple_path_len(v6, old_g6, 0, 3) != 4:
+        return False, "M6 negative control on refuted 8-edge G6 failed"
+
+    # 2. Exact N_Jung(k) = 4*k*(2*k + 3) across k = 4..10
+    for k in range(4, 11):
+        upper_n = 5 * k * k + 7 * k - 1
+        cnt = 0
+        for d in range(k, 200):
+            hi = min((d - k + 2) * (k + 1) - 2, upper_n)
+            lo = k * (d - k + 2) + k
+            if hi >= lo:
+                cnt += hi - lo + 1
+        if cnt != 4 * k * (2 * k + 3):
+            return False, f"M6 N_Jung({k}) drift: {cnt} != {4 * k * (2 * k + 3)}"
+
+    # 3. Exhaustive 49-case 1-bit telescoping (phi(m) = 1_{m=2}) across t = 4..12 (441 transitions)
+    for t in range(4, 13):
+        for u in range(1, 8):
+            for v in range(1, 8):
+                b0u, b1u, b2u = u & 1, (u >> 1) & 1, (u >> 2) & 1
+                b0v, b1v, b2v = v & 1, (v >> 1) & 1, (v >> 2) & 1
+                if (b0u and b2v) or (b2u and b0v):
+                    wt = t + 1
+                elif (b1u and b2v) or (b2u and b1v):
+                    wt = t
+                elif (b0u and b1v) or (b1u and b0v):
+                    wt = 3
+                else:
+                    wt = 2
+                w_u = 2 * b0u + 2 * b2u + b1u
+                phi_u = 1 if u == 2 else 0
+                phi_v = 1 if v == 2 else 0
+                beta = (1 if (u in (4, 6) and v not in (4, 6)) else 0) + (
+                    1 if (u in (1, 2, 3) and v not in (1, 2, 3)) else 0
+                )
+                if w_u + phi_u + beta * (t - 2) > wt + phi_v:
+                    return False, f"M6 49-case telescoping failed at t={t}, u={u}, v={v}"
+
+    # 4. UD3 refutation: K_3 2-vertex connectivity cuts force c >= 4*k for all k = 2..10
+    for k in range(2, 11):
+        for r1 in range(k + 2):
+            for r2 in range(k + 2 - r1):
+                for r3 in range(k + 2 - r1 - r2):
+                    for m in range(k + 2):
+                        if r1 + r2 + r3 + m < k:
+                            continue
+                        if r1 + m + 2 < k or r2 + m + 2 < k or r3 + m + 2 < k:
+                            continue
+                        if r1 + r2 + m + 1 < k or r1 + r3 + m + 1 < k or r2 + r3 + m + 1 < k:
+                            continue
+                        sg = (1 if r1 else 0) + (1 if r2 else 0) + (1 if r3 else 0)
+                        c_lb = 2 * (r1 + r2 + r3 + m) + 2 * (m + sg)
+                        if c_lb < 4 * k:
+                            return False, f"M6 K3 connectivity-cut violation at k={k}"
+
+    # 5. UD4: Master g-Hyperbola exact r>0 discrepancy = (8 - lam)*r (369 r=0 closed; 1,944 r=2 diff cells)
+    r0_pos = 0
+    r2_diff = 0
+    for lam in range(5, 21):
+        for g in range(2, lam):
+            for q in range(1, 13):
+                if 4 * (lam - g) - (lam - 4) * q > 0:
+                    r0_pos += 1
+                s_exact = 4 * (lam - g) + 4 * 2 - (lam - 4) * q
+                s_old = 4 * (lam - g) - (lam - 4) * (q - 2)
+                if s_exact - s_old != (8 - lam) * 2:
+                    return False, f"M6 Master-g r>0 identity drift at lam={lam}"
+                if s_exact != s_old:
+                    r2_diff += 1
+    if r0_pos != 369 or r2_diff != 1944:
+        return False, f"M6 Master-g counts drift: r0={r0_pos}, r2_diff={r2_diff}"
+
+    return True, "M6 Paper #19 first-principles graph/telescoping/K3/Master-g laws OK"
+
+
+def check_abstract_claims_consistency(
+    tex_text: str, bib_text: str, label: str
+) -> List[str]:
+    """M7: Audit Abstract-vs-Body PRISMA counts, theorem ranges, & Tier A/V1 proxy consistency."""
+    errs: List[str] = []
+    m_abs = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex_text, re.S)
+    if not m_abs:
+        return errs
+    abs_txt = m_abs.group(1)
+    body_txt = tex_text[m_abs.end() :]
+    bib_n = len(re.findall(r"(?m)^\s*@[A-Za-z]+\s*\{", bib_text))
+
+    # 1. PRISMA 4-stage flow in abstract must be monotonic and match references.bib exactly
+    for m_flow in re.finditer(
+        r"PRISMA(?:-[A-Za-z]+)?[^.\n]{0,55}?(\d+)\s*(?:\\to|->|\\rightarrow)\s*(\d+)\s*(?:\\to|->|\\rightarrow)\s*(\d+)\s*(?:\\to|->|\\rightarrow)\s*(\d+)",
+        abs_txt,
+    ):
+        a, b, c, d = (int(m_flow.group(i)) for i in range(1, 5))
+        if not (a >= b >= c >= d > 0):
+            errs.append(f"M7 ({label}): non-monotonic PRISMA abstract flow {a}->{b}->{c}->{d}")
+        if bib_n > 0 and d != bib_n:
+            errs.append(f"M7 ({label}): abstract PRISMA Included={d} != references.bib entries={bib_n}")
+
+    # 2. Abstract theorem upper range must not exceed actual body \begin{theorem} count
+    n_body_thm = len(re.findall(r"\\begin\{theorem\}", body_txt))
+    if n_body_thm > 0:
+        for m_tr in re.finditer(r"Theorems?\s*~?\s*(\d+)\s*(?:--|–|-)\s*(\d+)", abs_txt):
+            hi = int(m_tr.group(2))
+            if hi > n_body_thm:
+                errs.append(
+                    f"M7 ({label}): abstract cites Theorem up to {hi} > body theorem count {n_body_thm}"
+                )
+
+    # 3. Tier A / Tier B self-consistency check (catches abstract claiming X Tier A vs Y body rows)
+    m_tier = re.search(r"(\d+)\s+Tier\s+A\b[^.\n]{0,40}?(\d+)\s+Tier\s+B\b", abs_txt)
+    if m_tier:
+        want_a, want_b = int(m_tier.group(1)), int(m_tier.group(2))
+        got_a = len(re.findall(r"(?:&\s*|\[\s*)Tier\s+A\b", body_txt))
+        got_b = len(re.findall(r"(?:&\s*|\[\s*)Tier\s+B\b", body_txt))
+        if (got_a > 0 or got_b > 0) and (got_a != want_a or got_b != want_b):
+            errs.append(
+                f"M7 ({label}): abstract claims {want_a} Tier A / {want_b} Tier B, "
+                f"body table lists {got_a} Tier A / {got_b} Tier B"
+            )
+
+    return errs
+
+
+def check_tex_bib_security_m8(tex_text: str, bib_text: str, label: str) -> List[str]:
+    """M8: Zero-waiver TeX/BibTeX execution-primitive, obfuscation, & macro-bomb audit."""
+    if __package__:
+        from .lane_publication import scan_tex_or_bib_risks
+    else:
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+        from integrity_lanes.lane_publication import scan_tex_or_bib_risks
+
+    errs: List[str] = []
+    errs.extend(scan_tex_or_bib_risks(tex_text, f"{label}.tex", is_bib_or_bbl=False))
+    if bib_text:
+        errs.extend(scan_tex_or_bib_risks(bib_text, f"{label}.bib", is_bib_or_bbl=True))
+    return errs
+
+
 def run_self_test() -> Tuple[bool, str]:
-    """Verify M1-M5 live numerical laws plus 1 positive + 5 negative synthetic controls."""
+    """Verify M1-M8 live first-principles laws plus 1 positive + 8 negative synthetic controls."""
     ok_fp, msg_fp = _compute_first_principles_witnesses()
     if not ok_fp:
         return False, msg_fp
+    ok_m6, msg_m6 = _compute_m6_paper19_first_principles()
+    if not ok_m6:
+        return False, msg_m6
 
     good_tex = (
         r"\operatorname{rank}(\mathbf{R}_6) \le 5; \cos_F = 0.706456; R_V^{\mathrm{std}} = 0.829331; "
@@ -272,11 +464,34 @@ def run_self_test() -> Tuple[bool, str]:
         if not check_manuscript_math_coherence(bad_tex, bad_cpp):
             return False, f"Negative control {label} failed to trigger"
 
-    return True, "M1-M5 first-principles laws + 1+5 synthetic math controls OK"
+    # M7 positive + 2 negative controls (PRISMA count drift & Tier A/B count contradiction)
+    good_abs_doc = (
+        r"\begin{abstract}PRISMA-Math ($10 \to 8 \to 4 \to 2$); Theorems 1--2; 1 Tier A, 1 Tier B.\end{abstract}"
+        r"\begin{theorem}A\end{theorem}\begin{theorem}B\end{theorem}"
+        r"1 & Tier A \\ 2 & Tier B \\"
+    )
+    good_bib_2 = "@article{a,year={2026}}\n@article{b,year={2026}}\n"
+    if check_abstract_claims_consistency(good_abs_doc, good_bib_2, "SYNTH-M7"):
+        return False, "M7 positive control failed"
+    bad_prisma_doc = good_abs_doc.replace(r"4 \to 2", r"4 \to 3")
+    if not check_abstract_claims_consistency(bad_prisma_doc, good_bib_2, "SYNTH-M7-PRISMA"):
+        return False, "M7 PRISMA drift negative control failed to trigger"
+    bad_tier_doc = good_abs_doc.replace("1 Tier A, 1 Tier B", "2 Tier A, 0 Tier B")
+    if not check_abstract_claims_consistency(bad_tier_doc, good_bib_2, "SYNTH-M7-TIER"):
+        return False, "M7 Tier A/B contradiction negative control failed to trigger"
+
+    # M8 positive + negative control (BibTeX raw TeX execution payload)
+    if check_tex_bib_security_m8(good_abs_doc, good_bib_2, "SYNTH-M8"):
+        return False, "M8 positive control failed"
+    bad_bib_exec = "@article{a,note={\\immediate\\write18{id}},year={2026}}\n"
+    if not check_tex_bib_security_m8(good_abs_doc, bad_bib_exec, "SYNTH-M8-BIB"):
+        return False, "M8 BibTeX execution negative control failed to trigger"
+
+    return True, "M1-M8 first-principles laws + 1+8 synthetic math/abstract/TeX controls OK"
 
 
 def verify_math_pillar_coherence() -> Tuple[bool, str]:
-    """Run M1-M5 synthetic self-test and live Paper #18 manuscript/oracle audit."""
+    """Run M1-M8 synthetic self-test, live Paper #18/#19 math laws, Abstract-vs-Body M7, & TeX M8."""
     ok_st, msg_st = run_self_test()
     if not ok_st:
         return False, msg_st
@@ -290,9 +505,26 @@ def verify_math_pillar_coherence() -> Tuple[bool, str]:
         tex_path.read_text(encoding="utf-8"),
         cpp_path.read_text(encoding="utf-8"),
     )
+
+    if __package__:
+        from .common import CANONICAL_PAPERS
+    else:
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+        from integrity_lanes.common import CANONICAL_PAPERS
+
+    for label, tex_rel, bib_rel, _tar_rel in CANONICAL_PAPERS:
+        tp = ROOT / tex_rel
+        bp = ROOT / bib_rel
+        if not tp.is_file() or not bp.is_file():
+            continue
+        t_txt = tp.read_text(encoding="utf-8", errors="replace")
+        b_txt = bp.read_text(encoding="utf-8", errors="replace")
+        errs.extend(check_abstract_claims_consistency(t_txt, b_txt, label))
+        errs.extend(check_tex_bib_security_m8(t_txt, b_txt, label))
+
     if errs:
         return False, "; ".join(errs[:5])
-    return True, "5/5 Math Pillar Coherence checks (M1-M5 + 1+5 controls)"
+    return True, "8/8 Math & Claims Coherence checks (M1-M8 + 18/18 Abstract/TeX + 1+8 controls)"
 
 
 if __name__ == "__main__":
