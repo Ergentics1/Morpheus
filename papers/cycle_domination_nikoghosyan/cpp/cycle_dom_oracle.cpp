@@ -1238,6 +1238,154 @@ Ed5Report run_ed5_verification() noexcept {
     return rep;
 }
 
+struct Ed6Report {
+    bool ok;
+    std::uint64_t seam_p19_ed6;
+    std::uint64_t c6_tau_before;
+    std::uint64_t c6_tau_after;
+    std::uint32_t c6_path_before;
+    std::uint32_t c6_path_after;
+    std::uint32_t ed5_old_g6_path;
+    std::uint64_t k3_cut_checked;
+    std::uint64_t ud4_r0_positive;
+    std::uint64_t ud4_h3_diff_cells;
+    std::uint64_t ud4_h8_diff_cells;
+    std::uint32_t ed6_traps_passed;
+};
+
+BitGraph build_c6_cycle() noexcept {
+    BitGraph g = BitGraph::empty(6);
+    for (std::size_t i = 0; i < 6; ++i) g.add_edge(i, (i + 1) % 6);
+    return g;
+}
+
+BitGraph build_ed5_old_g6() noexcept {
+    BitGraph g = BitGraph::empty(6);
+    const std::array<std::array<std::size_t, 2>, 8> edges{{
+        {0, 4}, {0, 2}, {0, 5}, {3, 4}, {3, 1}, {2, 4}, {5, 1}, {4, 1}
+    }};
+    for (const auto& e : edges) g.add_edge(e[0], e[1]);
+    return g;
+}
+
+Ed6Report run_ed6_verification() noexcept {
+    Ed6Report rep{false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    constexpr std::uint64_t SEED_P19_ED6 = 0x5031395f45443600ULL;
+    std::uint64_t h6 = fnv_mix(FNV_OFFSET, SEED_P19_ED6);
+
+    const BitGraph c6 = build_c6_cycle();
+    if (c6.has_edge(2, 5) || c6.vertex_connectivity() != 2U) return rep;
+    const std::uint64_t c6_tau_before = c6.quad_potential();
+    const std::uint32_t c6_path_before = c6.exact_longest_xy_path(0, 3);
+    if (c6_tau_before != 24ULL || c6_path_before != 3U) return rep;
+
+    const auto kr = kelmans_shift(c6, 2, 5);
+    if (kr.a_cnt != 2U || kr.b_cnt != 2U) return rep;
+    const std::uint64_t c6_tau_after = kr.shifted.quad_potential();
+    const std::uint32_t c6_path_after = kr.shifted.exact_longest_xy_path(0, 3);
+    if (c6_tau_after != 32ULL || c6_path_after != 4U) return rep;
+
+    const BitGraph ed5_old_g6 = build_ed5_old_g6();
+    const std::uint32_t ed5_old_g6_path = ed5_old_g6.exact_longest_xy_path(0, 3);
+    if (ed5_old_g6_path != 4U) return rep;
+
+    h6 = fnv_mix(h6, c6_tau_before);
+    h6 = fnv_mix(h6, c6_tau_after);
+    h6 = fnv_mix(h6, c6_path_before);
+    h6 = fnv_mix(h6, c6_path_after);
+    h6 = fnv_mix(h6, ed5_old_g6_path);
+
+    const std::uint64_t ud3_k = 5ULL, ud3_r1 = 2ULL, ud3_r2 = 0ULL, ud3_r3 = 0ULL, ud3_m = 3ULL;
+    const std::uint64_t ud3_cut_yz = ud3_r2 + ud3_r3 + ud3_m + 1ULL;
+    if (ud3_cut_yz != 4ULL || ud3_cut_yz >= ud3_k) return rep;
+    if (2ULL * (ud3_r1 + ud3_r2 + ud3_r3 + ud3_m) + 2ULL * (ud3_m + 1ULL) != 4ULL * ud3_k - 2ULL) return rep;
+
+    std::uint64_t k3_cut_checked = 0ULL;
+    for (std::uint64_t k = 2; k <= 12; ++k) {
+        std::uint64_t best_c = 0xffffffffffffffffULL;
+        for (std::uint64_t u_sz = k; u_sz <= 3 * k; ++u_sz) {
+            for (std::uint64_t m = 0; m <= u_sz; ++m) {
+                const std::uint64_t rem = u_sz - m;
+                for (std::uint64_t r1 = 0; r1 <= rem; ++r1) {
+                    for (std::uint64_t r2 = 0; r2 <= rem - r1; ++r2) {
+                        const std::uint64_t r3 = rem - r1 - r2;
+                        if (r1 + m + 2 < k || r2 + m + 2 < k || r3 + m + 2 < k) continue;
+                        if (r1 + r2 + m + 1 < k || r1 + r3 + m + 1 < k || r2 + r3 + m + 1 < k) continue;
+                        const std::uint64_t sg = (r1 > 0 ? 1ULL : 0ULL) + (r2 > 0 ? 1ULL : 0ULL) + (r3 > 0 ? 1ULL : 0ULL);
+                        const std::uint64_t cyc = 2 * u_sz + 2 * (m + sg);
+                        if (cyc < 4 * k) return rep;
+                        if (cyc < best_c) best_c = cyc;
+                        ++k3_cut_checked;
+                    }
+                }
+            }
+        }
+        if (best_c != 4 * k) return rep;
+    }
+
+    h6 = fnv_mix(h6, ud3_cut_yz);
+    h6 = fnv_mix(h6, ud3_k);
+    h6 = fnv_mix(h6, k3_cut_checked);
+
+    std::uint64_t ud4_r0_positive = 0ULL;
+    std::uint64_t ud4_h3_diff_cells = 0ULL;
+    std::uint64_t ud4_h8_diff_cells = 0ULL;
+    for (std::int64_t lam = 5; lam <= 20; ++lam) {
+        for (std::int64_t g = 2; g < lam; ++g) {
+            for (std::int64_t q = 1; q <= 12; ++q) {
+                const std::int64_t h3_r0 = 4 * (lam - g) - (lam - 4) * q;
+                if (h3_r0 > 0) ++ud4_r0_positive;
+                const std::int64_t r = 2, r2 = 1;
+                const std::int64_t h3_new = 4 * (lam - g) + 4 * r - (lam - 4) * q;
+                const std::int64_t h3_old = 4 * (lam - g) - (lam - 4) * (q - r);
+                if (h3_old - h3_new != (lam - 8) * r) return rep;
+                if (h3_old != h3_new) ++ud4_h3_diff_cells;
+                const std::int64_t h8_new_no_r2 = 5 * (lam - g) - 2 + 4 * r - (lam - 5) * q;
+                const std::int64_t h8_old_no_r2 = 5 * (lam - g) - 2 - (lam - 5) * (q - r);
+                if (h8_old_no_r2 - h8_new_no_r2 != (lam - 9) * r) return rep;
+                if (h8_old_no_r2 != h8_new_no_r2) ++ud4_h8_diff_cells;
+                const std::int64_t h8_new = h8_new_no_r2 + r2;
+                if (g == 4 && lam >= 6) {
+                    const bool wall_ok = (lam - 5) * q <= 5 * (lam - 5) + 4 * r + r2;
+                    if ((h8_new >= 3) != wall_ok) return rep;
+                }
+            }
+        }
+    }
+    if (ud4_r0_positive != 369ULL || ud4_h3_diff_cells != 1944ULL || ud4_h8_diff_cells != 1932ULL) return rep;
+
+    h6 = fnv_mix(h6, ud4_r0_positive);
+    h6 = fnv_mix(h6, ud4_h3_diff_cells);
+    h6 = fnv_mix(h6, ud4_h8_diff_cells);
+
+    std::uint32_t ed6_traps = 0U;
+    {
+        const std::int64_t h3_d10 = (4 * (10 - 4) - (10 - 4) * (6 - 2)) - (4 * (10 - 4) + 4 * 2 - (10 - 4) * 6);
+        const std::int64_t h8_d10 = (5 * (10 - 4) - 2 - (10 - 5) * (6 - 2)) - (5 * (10 - 4) - 2 + 4 * 2 - (10 - 5) * 6);
+        if (ed5_old_g6_path == 4U && c6_path_before == 3U && c6_path_after == 4U &&
+            ud4_h3_diff_cells == 1944ULL && ud4_h8_diff_cells == 1932ULL && h3_d10 == 4 && h8_d10 == 2) {
+            ++ed6_traps;
+        }
+    }
+    if (ud3_cut_yz == 4ULL && ud3_cut_yz < ud3_k && k3_cut_checked > 0ULL) ++ed6_traps;
+    if (ed6_traps != 2U) return rep;
+    h6 = fnv_mix(h6, ed6_traps);
+
+    rep.ok = true;
+    rep.seam_p19_ed6 = h6;
+    rep.c6_tau_before = c6_tau_before;
+    rep.c6_tau_after = c6_tau_after;
+    rep.c6_path_before = c6_path_before;
+    rep.c6_path_after = c6_path_after;
+    rep.ed5_old_g6_path = ed5_old_g6_path;
+    rep.k3_cut_checked = k3_cut_checked;
+    rep.ud4_r0_positive = ud4_r0_positive;
+    rep.ud4_h3_diff_cells = ud4_h3_diff_cells;
+    rep.ud4_h8_diff_cells = ud4_h8_diff_cells;
+    rep.ed6_traps_passed = ed6_traps;
+    return rep;
+}
+
 } // namespace
 
 int main() {
@@ -1475,11 +1623,14 @@ int main() {
     if (!ed4.ok) return 14;
     const Ed5Report ed5 = run_ed5_verification();
     if (!ed5.ok) return 15;
+    const Ed6Report ed6 = run_ed6_verification();
+    if (!ed6.ok) return 16;
 
     std::printf("PLANE=cpp20_freestanding_zero_heap\n");
     std::printf("SEAM_P19=0x%016llx\n", static_cast<unsigned long long>(h));
     std::printf("SEAM_P19_ED4=0x%016llx\n", static_cast<unsigned long long>(ed4.seam_p19_ed4));
     std::printf("SEAM_P19_ED5=0x%016llx\n", static_cast<unsigned long long>(ed5.seam_p19_ed5));
+    std::printf("SEAM_P19_ED6=0x%016llx\n", static_cast<unsigned long long>(ed6.seam_p19_ed6));
     std::printf("THM1_INSTANCES=%llu\n", static_cast<unsigned long long>(thm1_checked));
     std::printf("THM2_INSTANCES=%llu\n", static_cast<unsigned long long>(thm2_checked));
     std::printf("WOODALL_LINING_INSTANCES=%llu\n", static_cast<unsigned long long>(lining_checked));
@@ -1498,10 +1649,15 @@ int main() {
     std::printf("ED5_HULIU_SHARP_CHECKED=%llu\n", static_cast<unsigned long long>(ed5.huliu_sharp_checked));
     std::printf("ED5_DP_CHECKS=%llu\n", static_cast<unsigned long long>(ed5.dp_checks));
     std::printf("ED5_K3_V2_CHECKED=%llu\n", static_cast<unsigned long long>(ed5.k3_v2_checked));
+    std::printf("ED6_K3_CUT_CHECKED=%llu\n", static_cast<unsigned long long>(ed6.k3_cut_checked));
+    std::printf("ED6_UD4_R0_POSITIVE=%llu\n", static_cast<unsigned long long>(ed6.ud4_r0_positive));
+    std::printf("ED6_UD4_H3_DIFF_CELLS=%llu\n", static_cast<unsigned long long>(ed6.ud4_h3_diff_cells));
+    std::printf("ED6_UD4_H8_DIFF_CELLS=%llu\n", static_cast<unsigned long long>(ed6.ud4_h8_diff_cells));
     std::printf("ADVERSARIAL_TRAPS=%u/8\n", traps_passed);
     std::printf("ED4_TRAPS=%u/8\n", ed4.ed4_traps_passed);
     std::printf("ED5_TRAPS=%u/4\n", ed5.ed5_traps_passed);
-    std::printf("TOTAL_TRAPS=%u/20\n", traps_passed + ed4.ed4_traps_passed + ed5.ed5_traps_passed);
+    std::printf("ED6_TRAPS=%u/2\n", ed6.ed6_traps_passed);
+    std::printf("TOTAL_TRAPS=%u/22\n", traps_passed + ed4.ed4_traps_passed + ed5.ed5_traps_passed + ed6.ed6_traps_passed);
     std::printf("STATUS=PASS\n");
     return 0;
 }

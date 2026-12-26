@@ -11,6 +11,8 @@
   "seam_p19_ed4": "0x852284b9599ac351",
   "seed_p19_ed5": "0x5031395f45443500",
   "seam_p19_ed5": "0x2060bab0d7700dd0",
+  "seed_p19_ed6": "0x5031395f45443600",
+  "seam_p19_ed6": "0xa0e884a60b002e25",
   "planes_cross_locked": [
     "rust_ed2024_zero_crate",
     "cpp20_freestanding_gpp_asan_ubsan",
@@ -21,14 +23,14 @@
   "formal_planes": {
     "pure_lean4_zero_mathlib": {
       "toolchain": "leanprover/lean4:v4.36.0",
-      "theorems": 60,
+      "theorems": 63,
       "axioms": ["propext", "Quot.sound"],
       "classical_choice_count": 0,
       "sorry_count": 0
     },
     "mathlib4_palomar_3kernel": {
       "toolchain": "leanprover/lean4:v4.36.0",
-      "theorems": 14,
+      "theorems": 17,
       "axioms": ["propext", "Classical.choice", "Quot.sound"],
       "sorry_count": 0,
       "kernels": ["lean4.36.0", "nanoda_bin", "con-ron"]
@@ -36,9 +38,9 @@
     "morpheus_l4_sealed_mph": {
       "module": "CycleDominationP19",
       "level": "L4_Sealed",
-      "theorems": 16,
-      "seam_xor": "0xab5313b3e8986932",
-      "seam_fnv": "0x882ec840f429d019"
+      "theorems": 17,
+      "seam_xor": "0x9e48f9f35b6e470e",
+      "seam_fnv": "0x3cb7f2401fd51a00"
     }
   },
   "rct_correspondence_bank": {
@@ -52,7 +54,8 @@
     "adversarial_traps": "8/8",
     "ed4_traps": "8/8",
     "ed5_traps": "4/4",
-    "total_traps": "20/20",
+    "ed6_traps": "2/2",
+    "total_traps": "22/22",
     "violations": 0
   },
   "edition4_hypotheses_h1_h10": {
@@ -95,6 +98,12 @@
       "pathJoin_2_4": {"n": 14, "kappa": 2, "delta": 3, "circumference": 10, "cbar": 4},
       "pathJoin_3_3": {"n": 15, "kappa": 3, "delta": 4, "circumference": 12, "cbar": 3}
     }
+  },
+  "edition6_bridges_e11": {
+    "c6_nonadj_kelmans": {"n": 6, "kappa": 2, "tau_before": 24, "tau_after": 32, "path_before": 3, "path_after": 4, "ed5_old_g6_path": 4},
+    "ud3_k3_cut_refutation": {"witness": [1, 1, 7, 6, 6], "k": 5, "cut_yz": 4, "k3_cut_checked_k2_to_k12": 126533},
+    "ud4_master_g_census": {"r0_positive": 369, "h3_diff_cells_r2": 1944, "h8_diff_cells_r2": 1932},
+    "v1_simplegraph_bridges_added": 3
   },
   "sharpness_witnesses": {
     "twoK4": {"n": 7, "kappa": 1, "delta": 3, "circumference": 4, "cbar_long": 3},

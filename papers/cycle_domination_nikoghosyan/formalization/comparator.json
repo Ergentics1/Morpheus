@@ -15,7 +15,10 @@
     "MorpheusCD19Challenge.jung_shifted_hyperbola_and_minimal_barriers",
     "MorpheusCD19Challenge.shifted_master_g_hyperbola_and_lam5_wall",
     "MorpheusCD19Challenge.unconditional_smith_t_le_3_p4_free_closure",
-    "MorpheusCD19Challenge.iterated_kelmans_recurrence_and_g12dbl_witness"
+    "MorpheusCD19Challenge.iterated_kelmans_recurrence_and_g12dbl_witness",
+    "MorpheusCD19Challenge.c6_kelmans_non_adj_path_lift_refutation",
+    "MorpheusCD19Challenge.graph_v2_external_degree_and_order_bridge",
+    "MorpheusCD19Challenge.k3_two_vertex_cut_connectivity_lemma"
   ],
   "permitted_axioms": [
     "propext",

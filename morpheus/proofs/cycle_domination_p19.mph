@@ -84,17 +84,17 @@ theorem p19_h7_minimal_barrier_8_3 :
     (4 * 3 + 2 * 8 + 8 + 3) - 8 * (3 + 2) == -1
     by auto
 
--- 5. Master g-Hyperbola (H3) & Repaired Two-Branch Shifted Master g-Hyperbola with Explicit e (H8)
+-- 5. Master g-Hyperbola (H3) & Repaired Two-Branch Shifted Master g-Hyperbola with Exact +4*r / +4*r + r2 (UD4)
 theorem p19_h3_master_g_hyperbola_identity :
     forall lam g q r : Int,
-        (6 * lam + 4 * q - 4 * g + r * (lam - 4)) - lam * (q + 2)
-            == 4 * (lam - g) - (lam - 4) * (q - r)
+        (6 * lam + 4 * q - 4 * g + 4 * r) - lam * (q + 2)
+            == 4 * (lam - g) + 4 * r - (lam - 4) * q
     by auto
 
 theorem p19_h8_shifted_master_g_identity :
-    forall lam g q r e : Int,
-        (7 * lam + 5 * q - 5 * g - 2 + r * (lam - 5) - e) - lam * (q + 2)
-            == 5 * (lam - g) - 2 - (lam - 5) * (q - r) - e
+    forall lam g q r r2 e : Int,
+        (7 * lam + 5 * q - 5 * g - 2 + 4 * r + r2 - e) - lam * (q + 2)
+            == 5 * (lam - g) - 2 + 4 * r + r2 - (lam - 5) * q - e
     by auto
 
 theorem p19_h8_lam5_two_branch_cactus_wall :
@@ -102,7 +102,7 @@ theorem p19_h8_lam5_two_branch_cactus_wall :
         5 * (q + 3) - 5 * (q + 2) == 5
     by auto
 
--- 6. Smith t <= 3 Unconditional Closure (H9) & Iterated Kelmans Decay (H10)
+-- 6. Smith t <= 3 Unconditional Closure (H9), Iterated Kelmans Decay (H10), & Edition-6 UD4/UD3 Locks
 theorem p19_h9_smith_k3_three_singleton_sum :
     forall k u m : Rat, u + 2 * m >= 3 * k - 6, 2 * u + m >= 3 * k - 3 =>
         2 * u + 2 * (m + 3) >= 4 * k
@@ -115,4 +115,11 @@ theorem p19_h9_smith_star_strict_gap :
 
 theorem p19_h10_g12dbl_potential_and_drop :
     114 + 2 * 2 * 3 == 126
+    by auto
+
+theorem p19_ed6_ud4_discrepancy_and_c6_potential :
+    forall lam g q r : Int,
+        (5 * (lam - g) - 2 - (lam - 5) * (q - r))
+            - (5 * (lam - g) - 2 + 4 * r - (lam - 5) * q)
+            == (lam - 9) * r
     by auto

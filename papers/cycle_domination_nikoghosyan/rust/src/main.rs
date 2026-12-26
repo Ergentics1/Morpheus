@@ -20,6 +20,7 @@
 #![forbid(non_ascii_idents)]
 
 mod edition5_repairs;
+mod edition6_bridges;
 mod hypotheses_h1_h10;
 
 const MAX_N: usize = 32;
@@ -304,7 +305,7 @@ impl BitGraph {
     }
 
     /// Exact maximum length (edge count) of a simple `(src, dst)`-path in `self`.
-    fn exact_longest_xy_path(&self, src: usize, dst: usize) -> u32 {
+    pub(crate) fn exact_longest_xy_path(&self, src: usize, dst: usize) -> u32 {
         if src == dst || src >= self.n || dst >= self.n {
             return 0;
         }
@@ -825,10 +826,12 @@ fn main() {
     let r = run_verification();
     let ed4 = hypotheses_h1_h10::run_ed4_verification();
     let ed5 = edition5_repairs::run_ed5_verification();
+    let ed6 = edition6_bridges::run_ed6_verification();
     println!("PLANE=rust_ed2024_zero_crate");
     println!("SEAM_P19=0x{:016x}", r.seam_digest);
     println!("SEAM_P19_ED4=0x{:016x}", ed4.seam_p19_ed4);
     println!("SEAM_P19_ED5=0x{:016x}", ed5.seam_p19_ed5);
+    println!("SEAM_P19_ED6=0x{:016x}", ed6.seam_p19_ed6);
     println!("THM1_INSTANCES={}", r.thm1_checked);
     println!("THM2_INSTANCES={}", r.thm2_checked);
     println!("WOODALL_LINING_INSTANCES={}", r.lining_checked);
@@ -847,10 +850,18 @@ fn main() {
     println!("ED5_HULIU_SHARP_CHECKED={}", ed5.huliu_sharp_checked);
     println!("ED5_DP_CHECKS={}", ed5.dp_checks);
     println!("ED5_K3_V2_CHECKED={}", ed5.k3_v2_checked);
+    println!("ED6_K3_CUT_CHECKED={}", ed6.k3_cut_checked);
+    println!("ED6_UD4_R0_POSITIVE={}", ed6.ud4_r0_positive);
+    println!("ED6_UD4_H3_DIFF_CELLS={}", ed6.ud4_h3_diff_cells);
+    println!("ED6_UD4_H8_DIFF_CELLS={}", ed6.ud4_h8_diff_cells);
     println!("ADVERSARIAL_TRAPS={}/8", r.traps_passed);
     println!("ED4_TRAPS={}/8", ed4.ed4_traps_passed);
     println!("ED5_TRAPS={}/4", ed5.ed5_traps_passed);
-    println!("TOTAL_TRAPS={}/20", r.traps_passed + ed4.ed4_traps_passed + ed5.ed5_traps_passed);
+    println!("ED6_TRAPS={}/2", ed6.ed6_traps_passed);
+    println!(
+        "TOTAL_TRAPS={}/22",
+        r.traps_passed + ed4.ed4_traps_passed + ed5.ed5_traps_passed + ed6.ed6_traps_passed
+    );
     println!("STATUS=PASS");
 }
 
@@ -881,6 +892,12 @@ mod tests {
         assert_eq!(ed5.dp_checks, 19);
         assert_eq!(ed5.k3_v2_checked, 19588);
         assert_eq!(ed5.ed5_traps_passed, 4);
+        let ed6 = edition6_bridges::run_ed6_verification();
+        assert!(ed6.k3_cut_checked > 0);
+        assert_eq!(ed6.ud4_r0_positive, 369);
+        assert_eq!(ed6.ud4_h3_diff_cells, 1944);
+        assert_eq!(ed6.ud4_h8_diff_cells, 1932);
+        assert_eq!(ed6.ed6_traps_passed, 2);
     }
 
     #[test]
