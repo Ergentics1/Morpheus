@@ -77,13 +77,14 @@ abstract: >-
   Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and
   Retrospective, hexagon:2612.04851 / 10.5281/zenodo.25577613), Paper #19
   (Duality, Kelmans Potential, and Exact Sharpness in Cycle Domination and
-  Path-Length Extremal Graph Theory, Edition 4, PRISMA-M v1.0, by Ashton
-  Wilson, Ergentics, LLC), Paper #20 (Geometric Forward-Flatness, Projectable
-  Distributions, and Exact Sharpness in Discrete-Time Nonlinear Control, by
-  Ashton Wilson, Ergentics, LLC), and Paper #21 (Sharp Eigenvalue Localization,
-  Rank-One Interlacing, and Universal-Cover Tree-Walk Obstructions for Regular
-  Graphs, by Ashton Wilson, Ergentics, LLC). Individual papers carry their own
-  standalone Preprint DOIs via the Morpheus two-tier DataCite/Zenodo workflow
+  Path-Length Extremal Graph Theory, Edition 4, PRISMA-M v1.0,
+  hexagon:2612.08120, by Ashton Wilson, Ergentics, LLC), Paper #20 (Geometric
+  Forward-Flatness, Projectable Distributions, and Exact Sharpness in
+  Discrete-Time Nonlinear Control, by Ashton Wilson, Ergentics, LLC), and
+  Paper #21 (Sharp Eigenvalue Localization, Rank-One Interlacing, and
+  Universal-Cover Tree-Walk Obstructions for Regular Graphs, by Ashton
+  Wilson, Ergentics, LLC). Individual papers carry their own standalone
+  Preprint DOIs via the Morpheus two-tier DataCite/Zenodo workflow
   (data/zenodo/paper_dois.json).
 identifiers:
   - type: doi
@@ -152,3 +153,6 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.25577613"
     description: "Paper #18 (Cross-Domain Horizon Meta-Analysis & Retrospective) standalone Zenodo Preprint DOI"
+  - type: url
+    value: "https://hexagonmath.org/2612.08120"
+    description: "Paper #19 (Cycle Domination, Kelmans Potential, and Exact Sharpness, Ed. 4) preprint on Hexagon Math"

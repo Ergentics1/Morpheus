@@ -5,6 +5,7 @@
 **Rights:** © 2026 Ergentics, LLC. All rights reserved.  
 **Slug:** `cycle-domination-nikoghosyan`  
 **Release:** **`v1.19.0`** (2026-12-25)  
+**Hexagon Math:** [`hexagon:2612.08120`](https://hexagonmath.org/2612.08120) (`Hex 1.0`, `cycle-domination-nikoghosyan-hexagon.zip` SHA-256 `549327bc6b5e2f543fdec14da383682eab1f347cfd2a6be8ccc112d35407376a`)  
 **Standard:** APA 7th + **`PRISMA-M v1.0`** ([`PRISMA-M.md`](../../PRISMA-M.md), Wilson 2026 `10.5281/zenodo.24727553`, extending PRISMA 2020 Page et al. 2021)  
 **Upstream Formalization Discharge:** [`google-deepmind/formal-papers` PR `#38`](https://github.com/google-deepmind/formal-papers/pull/38) (merged commit `1109232f8451`, `24` Lean modules / `26,409` lines, approved `"Thanks! LGTM."` by `elkhrt`), discharging Nikoghosyan (2009) Theorems 1–2 and 5 corollaries alongside Li & Ning (2021) Theorem 1.1.
 
