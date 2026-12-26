@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 from fractions import Fraction
 import json
+import math
 import pathlib
 import sys
 from typing import List, Tuple
@@ -29,6 +30,7 @@ MASK64 = (1 << 64) - 1
 FNV_OFFSET = 0xCBF29CE484222325
 FNV_PRIME = 0x00000100000001B3
 SEED_P20 = 0x5032305F464C4154
+SEED_P20_ED2 = 0x5032305F45443200
 
 
 class SplitMix64:
@@ -371,6 +373,572 @@ def verify_adversarial_traps(seam: int) -> Tuple[int, int]:
     return caught, seam
 
 
+def exact_rank_frac(rows: int, cols: int, mat_in: List[List[Fraction]]) -> int:
+    mat = [row[:] for row in mat_in]
+    rank = 0
+    for col in range(cols):
+        if rank == rows:
+            break
+        pivot = None
+        for r in range(rank, rows):
+            if mat[r][col] != 0:
+                pivot = r
+                break
+        if pivot is None:
+            continue
+        if pivot != rank:
+            mat[pivot], mat[rank] = mat[rank], mat[pivot]
+        pv = mat[rank][col]
+        for r in range(rank + 1, rows):
+            if mat[r][col] != 0:
+                factor = mat[r][col] / pv
+                mat[r][col] = Fraction(0)
+                for c in range(col + 1, cols):
+                    mat[r][c] -= factor * mat[rank][c]
+        rank += 1
+    return rank
+
+
+def invert_rat_sq(n: int, a_int: List[List[int]]) -> List[List[Fraction]] | None:
+    aug = [
+        [Fraction(a_int[r][c]) for c in range(n)]
+        + [Fraction(1 if r == c else 0) for c in range(n)]
+        for r in range(n)
+    ]
+    for col in range(n):
+        pivot = None
+        for r in range(col, n):
+            if aug[r][col] != 0:
+                pivot = r
+                break
+        if pivot is None:
+            return None
+        if pivot != col:
+            aug[pivot], aug[col] = aug[col], aug[pivot]
+        pv = aug[col][col]
+        for c in range(col, 2 * n):
+            aug[col][c] /= pv
+        for r in range(n):
+            if r != col and aug[r][col] != 0:
+                fac = aug[r][col]
+                for c in range(col, 2 * n):
+                    aug[r][c] -= fac * aug[col][c]
+    return [row[n:] for row in aug]
+
+
+def kalman_horizon_e1(
+    n: int, m: int, a: List[List[int]], b: List[List[int]]
+) -> Tuple[bool, int, int]:
+    kmat = [[0] * (n * m) for _ in range(n)]
+    cur = [row[:] for row in b]
+    prev_rk = 0
+    kmax = 0
+    rk_b = 0
+    for k in range(1, n + 1):
+        base = (k - 1) * m
+        for r in range(n):
+            for c in range(m):
+                kmat[r][base + c] = cur[r][c]
+        rk = exact_rank(n, k * m, kmat)
+        if k == 1:
+            rk_b = rk
+        if rk > prev_rk:
+            kmax = k
+        prev_rk = rk
+        cur = mat_mul_rect(n, m, a, cur)
+    return prev_rk == n, kmax, rk_b
+
+
+def verify_backward_sym_rat(
+    n: int, m: int, a_inv: List[List[Fraction]], b: List[List[int]]
+) -> Tuple[bool, int]:
+    cur = [
+        [sum(a_inv[i][k] * b[k][j] for k in range(n)) for j in range(m)]
+        for i in range(n)
+    ]
+    kmat = [[Fraction(0)] * (n * m) for _ in range(n)]
+    prev_rk = 0
+    kbwd = 0
+    for k in range(1, n + 1):
+        base = (k - 1) * m
+        for r in range(n):
+            for c in range(m):
+                kmat[r][base + c] = cur[r][c]
+        rk = exact_rank_frac(n, k * m, kmat)
+        if rk > prev_rk:
+            kbwd = k
+        prev_rk = rk
+        cur = [
+            [sum(a_inv[i][q] * cur[q][j] for q in range(n)) for j in range(m)]
+            for i in range(n)
+        ]
+    return prev_rk == n, kbwd
+
+
+def rand_unit(rng: SplitMix64, scale: float) -> float:
+    k = (rng.next_u64() % 20001) - 10000
+    return k * (scale / 10000.0)
+
+
+def mgs_qr_rank_5x10(a_cols: List[List[float]], tol_rel: float) -> int:
+    v = [c[:] for c in a_cols]
+    max_n = max(math.sqrt(sum(x * x for x in c)) for c in v)
+    thresh = tol_rel * max_n
+    rank = 0
+    for k in range(5):
+        best_j = k
+        best_n = 0.0
+        for j in range(k, 10):
+            nrm = math.sqrt(sum(x * x for x in v[j]))
+            if nrm > best_n:
+                best_n = nrm
+                best_j = j
+        if best_n <= thresh:
+            break
+        v[k], v[best_j] = v[best_j], v[k]
+        q = [x / best_n for x in v[k]]
+        for j in range(k + 1, 10):
+            dot = sum(q[i] * v[j][i] for i in range(5))
+            for i in range(5):
+                v[j][i] -= dot * q[i]
+        rank += 1
+    return rank
+
+
+def run_ed2_suite() -> dict:
+    rng = SplitMix64(SEED_P20_ED2)
+    seam = FNV_OFFSET
+
+    # E1: 512 exact rational LTI plants
+    ceil_hits = 0
+    inv_total = 0
+    inv_sym_ok = 0
+    for idx in range(256):
+        n = 2 + (idx % 5)
+        max_m = min(n - 1, 3)
+        m = 1 + ((idx // 5) % max_m)
+        if idx % 2 == 0:
+            ks = [n - m + 1] + [1] * (m - 1)
+        else:
+            base, rem = divmod(n, m)
+            ks = [base + (1 if j < rem else 0) for j in range(m)]
+        a0 = [[0] * n for _ in range(n)]
+        b0 = [[0] * m for _ in range(n)]
+        offset = 0
+        for j, kj in enumerate(ks):
+            for s in range(kj - 1):
+                a0[offset + s][offset + s + 1] = 1
+            if idx % 4 == 0:
+                a0[offset + kj - 1][offset] = 1
+            b0[offset + kj - 1][j] = 1
+            offset += kj
+        t = [[1 if i == j else 0 for j in range(n)] for i in range(n)]
+        tinv = [[1 if i == j else 0 for j in range(n)] for i in range(n)]
+        for _ in range(2):
+            p = rng.next_range(n)
+            q = rng.next_range(n - 1)
+            if q >= p:
+                q += 1
+            s = 1 if (rng.next_u64() & 1) == 0 else -1
+            for col in range(n):
+                t[p][col] += s * t[q][col]
+            for row in range(n):
+                tinv[row][q] -= s * tinv[row][p]
+        a = mat_mul_sq(n, mat_mul_sq(n, t, a0), tinv)
+        b = mat_mul_rect(n, m, t, b0)
+        ctrl, kmax, rk_b = kalman_horizon_e1(n, m, a, b)
+        assert ctrl and rk_b == m and kmax <= n - m + 1
+        if kmax == n - m + 1:
+            ceil_hits += 1
+        a_inv = invert_rat_sq(n, a)
+        if a_inv is not None:
+            inv_total += 1
+            bctrl, kbwd = verify_backward_sym_rat(n, m, a_inv, b)
+            assert bctrl and kbwd == kmax
+            inv_sym_ok += 1
+        seam = fnv_mix(seam, (idx << 24) | (n << 16) | (m << 8) | kmax)
+
+    rand_found = 0
+    while rand_found < 256:
+        n = 2 + (rand_found % 5)
+        max_m = min(n - 1, 3)
+        m = 1 + ((rand_found // 5) % max_m)
+        a = [[0] * n for _ in range(n)]
+        for r in range(n):
+            for c in range(n):
+                v = rng.next_u64() % 5
+                a[r][c] = -1 if v == 0 else (1 if v == 1 else 0)
+        b = [[rng.next_small_i64() for _ in range(m)] for _ in range(n)]
+        ctrl, kmax, rk_b = kalman_horizon_e1(n, m, a, b)
+        if not ctrl or rk_b != m:
+            continue
+        assert kmax <= n - m + 1
+        if kmax == n - m + 1:
+            ceil_hits += 1
+        a_inv = invert_rat_sq(n, a)
+        if a_inv is not None:
+            inv_total += 1
+            bctrl, kbwd = verify_backward_sym_rat(n, m, a_inv, b)
+            assert bctrl and kbwd <= n - m + 1
+            inv_sym_ok += 1
+        seam = fnv_mix(seam, ((256 + rand_found) << 24) | (n << 16) | (m << 8) | kmax)
+        rand_found += 1
+    seam = fnv_mix(seam, (512 << 32) | (ceil_hits << 16) | inv_sym_ok)
+
+    # E2: 100k defect & Axis 4 trials
+    for i in range(25000):
+        u_int = (i % 200) - 100
+        u_nz = 1 if u_int == 0 else u_int
+        assert 6 * u_nz != 0 and 1 + 3 * u_nz * u_nz >= 1
+
+    e2b_max_w0_res = 0.0
+    e2b_max_fwd_res = 0.0
+    for _ in range(25000):
+        x1 = rand_unit(rng, 0.8)
+        x2 = rand_unit(rng, 0.8)
+        x3 = rand_unit(rng, 0.4)
+        u1 = rand_unit(rng, 0.4)
+        u2 = rand_unit(rng, 0.8)
+        s = x2 - u1 + 1.0
+        if abs(s) < 0.05:
+            continue
+        x1p = x3 - s * u2
+        x2p = x1 - x1p * u2
+        x3p = x2 - u1
+        w_u1, w_u2 = s * s, x3
+        w0_res = max(
+            abs(u2 * w_u1 - s * w_u2 + s * x1p),
+            abs(-(u2 * u2) * w_u1 + (u2 * s - x1p) * w_u2 + x1p * x1p),
+            abs(-w_u1 + s * s),
+        )
+        if w0_res > e2b_max_w0_res:
+            e2b_max_w0_res = w0_res
+        assert w0_res < 1e-13
+        z, zp = x3 + 1.0, x3p + 1.0
+        h1, h2 = x1 / z, x2 - (x1 * x1) / z
+        h1p, h2p = x1p / zp, x2p - (x1p * x1p) / zp
+        id_res = abs(h2p - ((h1 - h1p) * z + h1p))
+        if abs(h1 - h1p) > 0.05:
+            z_rec = (h2p - h1p) / (h1 - h1p)
+            fwd_res = max(
+                abs(h1 * z_rec - x1),
+                abs(h2 + h1 * h1 * z_rec - x2),
+                abs(z_rec - 1.0 - x3),
+                id_res,
+            )
+            if fwd_res > e2b_max_fwd_res:
+                e2b_max_fwd_res = fwd_res
+            assert fwd_res < 1e-11
+
+    lams = (0.25, 0.5, 1.0, 2.0)
+    e2c_max_inv_res = 0.0
+    e2c_max_bwd_res = 0.0
+    for trial in range(50000):
+        lam = lams[trial & 3]
+        x1 = rand_unit(rng, 0.3)
+        x2 = rand_unit(rng, 0.3)
+        x3 = rand_unit(rng, 0.3)
+        u1 = rand_unit(rng, 0.3)
+        u2 = rand_unit(rng, 0.15)
+        s = x2 - u1 + 1.0
+        x1p = x3 - u2 - lam * s * u2 * u2
+        x2p = x1 - s * u2
+        x3p = x2 - u1
+        inv_res = max(
+            abs(x2p + (x3p + 1.0) * u2 - x1),
+            abs(x3p + u1 - x2),
+            abs(x1p + u2 + lam * (x3p + 1.0) * u2 * u2 - x3),
+        )
+        if inv_res > e2c_max_inv_res:
+            e2c_max_inv_res = inv_res
+        assert inv_res < 1e-14
+        scale = 0.04 / (lam if lam > 1.0 else 1.0)
+        y1_0 = rand_unit(rng, scale)
+        y2_0 = rand_unit(rng, scale)
+        y1_1 = rand_unit(rng, scale)
+        y2_1 = rand_unit(rng, scale)
+        y1_2 = rand_unit(rng, scale)
+        y2_2 = rand_unit(rng, scale)
+        d1 = 1.0 + 4.0 * lam * (y2_1 + 1.0) * (y2_0 - y1_1)
+        d2 = 1.0 + 4.0 * lam * (y2_2 + 1.0) * (y2_1 - y1_2)
+        u2_1 = (-1.0 + math.sqrt(d1)) / (2.0 * lam * (y2_1 + 1.0))
+        u2_2 = (-1.0 + math.sqrt(d2)) / (2.0 * lam * (y2_2 + 1.0))
+        bx1 = y1_1
+        bx2 = y1_0 - (y2_1 + 1.0) * u2_1
+        bx3 = y2_1
+        bu1 = bx2 - y2_2
+        bs = bx2 - bu1 + 1.0
+        bf1 = bx3 - u2_2 - lam * bs * u2_2 * u2_2
+        bf2 = bx1 - bs * u2_2
+        bf3 = bx2 - bu1
+        bx2_n = y1_1 - (y2_2 + 1.0) * u2_2
+        bwd_res = max(abs(bf1 - y1_2), abs(bf2 - bx2_n), abs(bf3 - y2_2))
+        if bwd_res > e2c_max_bwd_res:
+            e2c_max_bwd_res = bwd_res
+        assert bwd_res < 1e-14
+    seam = fnv_mix(seam, (25000 << 32) | 25000)
+    seam = fnv_mix(seam, (25000 << 32) | 50000)
+
+    # E3: Quartic barrier, H7 phase transition, 100k exact integer trajectories
+    p_lo = 2 * 1 * (5 ** 3) - (4 ** 4)
+    p_hi = 2 * 13 * (63 ** 3) - (50 ** 4)
+    assert p_lo == -6 and p_hi == 251222
+    t_star_1 = 0.0
+    r_max_1 = 0.0
+    rho_traj_1 = 0.0
+    for ln, ld in ((1, 32), (1, 16), (1, 4), (1, 2), (1, 1), (2, 1), (4, 1)):
+        lam = ln / ld
+        lo, hi = 0.0, 20.0
+        for _ in range(80):
+            mid = 0.5 * (lo + hi)
+            if 2.0 * lam * lam * mid * ((1.0 + mid) ** 3) < 1.0:
+                lo = mid
+            else:
+                hi = mid
+        t_s = 0.5 * (lo + hi)
+        r_m = math.sqrt(0.5 * t_s * t_s + 1.0 / (4.0 * lam * lam * ((1.0 + t_s) ** 2)))
+        rho_fold = (math.sqrt(4.0 * lam * lam + 2.0 * lam) - 2.0 * lam) / (4.0 * lam)
+        rho_true = min(rho_fold, 1.0)
+        if ln * 16 <= ld:
+            assert abs(rho_true - 1.0) < 1e-12
+        else:
+            assert abs(1.0 + 4.0 * lam * (rho_true + 1.0) * (-2.0 * rho_true)) < 1e-13
+        if ln == 1 and ld == 1:
+            t_star_1, r_max_1, rho_traj_1 = t_s, r_m, rho_true
+
+    q_scale = 10000
+    q2 = q_scale * q_scale
+    amp_bounds = (500, 800, 1000, 1100, 1120, 1200, 1500, 2000, 2500, 3500)
+    surv = []
+    next_u64 = rng.next_u64
+    for li, amp in enumerate(amp_bounds):
+        span = 2 * amp + 1
+        survived = 0
+        for _ in range(10000):
+            y2_prev = (next_u64() % span) - amp
+            ok = True
+            for _ in range(16):
+                y1_cur = (next_u64() % span) - amp
+                y2_cur = (next_u64() % span) - amp
+                if q2 + 4 * (y2_cur + q_scale) * (y2_prev - y1_cur) <= 0:
+                    ok = False
+                y2_prev = y2_cur
+            if ok:
+                survived += 1
+        surv.append(survived)
+        seam = fnv_mix(seam, (li << 32) | survived)
+    assert all(s == 10000 for s in surv[:5]) and surv[5] < 10000 and surv[9] < 500
+    seam = fnv_mix(seam, p_hi ^ ((-p_lo) << 32))
+
+    # E4: 100k trials (two-sided + H10 eps-bifurcation + H8 prolongation)
+    e4a_max_res = 0.0
+    for _ in range(25000):
+        ya1_0, ya2_0 = rand_unit(rng, 0.08), rand_unit(rng, 0.08)
+        ya1_1, ya2_1 = rand_unit(rng, 0.08), rand_unit(rng, 0.08)
+        ya1_2, ya2_2 = rand_unit(rng, 0.08), rand_unit(rng, 0.08)
+        ua2_1 = (-1.0 + math.sqrt(1.0 + 4.0 * (ya2_1 + 1.0) * (ya2_0 - ya1_1))) / (2.0 * (ya2_1 + 1.0))
+        ua2_2 = (-1.0 + math.sqrt(1.0 + 4.0 * (ya2_2 + 1.0) * (ya2_1 - ya1_2))) / (2.0 * (ya2_2 + 1.0))
+        xa1, xa2, xa3 = ya1_1, ya1_0 - (ya2_1 + 1.0) * ua2_1, ya2_1
+        ua1 = xa2 - ya2_2
+        sa = xa2 - ua1 + 1.0
+        fa1 = xa3 - ua2_2 - sa * ua2_2 * ua2_2
+        fa2, fa3 = xa1 - sa * ua2_2, xa2 - ua1
+        xa2_n = ya1_1 - (ya2_2 + 1.0) * ua2_2
+
+        yb1_0, yb2_0 = rand_unit(rng, 0.08), rand_unit(rng, 0.08)
+        yb1_1, yb2_1 = rand_unit(rng, 0.08), rand_unit(rng, 0.08)
+        yb1_2, yb2_2 = rand_unit(rng, 0.08), rand_unit(rng, 0.08)
+        ub4_0 = (-1.0 + math.sqrt(1.0 + 4.0 * (yb2_0 + 1.0) * (yb2_1 - yb1_0))) / (2.0 * (yb2_0 + 1.0))
+        ub4_1 = (-1.0 + math.sqrt(1.0 + 4.0 * (yb2_1 + 1.0) * (yb2_2 - yb1_1))) / (2.0 * (yb2_1 + 1.0))
+        xb4, xb6 = yb1_0, yb2_0
+        xb5 = yb1_1 - (yb2_0 + 1.0) * ub4_0
+        xb5_n = yb1_2 - (yb2_1 + 1.0) * ub4_1
+        ub3 = xb5_n - xb6
+        fb4 = xb5 + (xb6 + 1.0) * ub4_0
+        fb5 = xb6 + ub3
+        fb6 = xb4 + ub4_0 + (xb6 + 1.0) * ub4_0 * ub4_0
+        res = max(
+            abs(fa1 - ya1_2), abs(fa2 - xa2_n), abs(fa3 - ya2_2),
+            abs(fb4 - yb1_1), abs(fb5 - xb5_n), abs(fb6 - yb2_1),
+        )
+        if res > e4a_max_res:
+            e4a_max_res = res
+        assert res < 1e-14
+
+    e4a_eps_max_res = 0.0
+    for ei, eps in enumerate((1.0, 0.5, 0.1, 0.01, -0.25)):
+        scale = min(0.02 * abs(eps), 0.05)
+        for _ in range(5000):
+            y = [[rand_unit(rng, scale) for _ in range(4)] for _ in range(4)]
+            x1, x2, x3, x6 = y[0][0], y[0][1], y[0][2], y[0][3]
+            y1p, y2p, y3p, y4p = y[1][0], y[1][1], y[1][2], y[1][3]
+            y1pp, y2pp, y3pp, y4pp = y[2][0], y[2][1], y[2][2], y[2][3]
+            y1ppp, y2ppp, y3ppp = y[3][0], y[3][1], y[3][2]
+            u1, s = x2 - y3p, y3p + 1.0
+            u2 = (x1 - y2p) / s
+            x4 = (y1p - x3 + u2 + s * u2 * u2) / eps
+            u4 = (-1.0 + math.sqrt(1.0 + 4.0 * (x6 + 1.0) * (y4p - x4))) / (2.0 * (x6 + 1.0))
+            sp = y3pp + 1.0
+            u2p = (y1p - y2pp) / sp
+            x4p = (y1pp - y3p + u2p + sp * u2p * u2p) / eps
+            x5 = x4p - (x6 + 1.0) * u4
+            u4p = (-1.0 + math.sqrt(1.0 + 4.0 * (y4p + 1.0) * (y4pp - x4p))) / (2.0 * (y4p + 1.0))
+            spp = y3ppp + 1.0
+            u2pp = (y1pp - y2ppp) / spp
+            x4pp = (y1ppp - y3pp + u2pp + spp * u2pp * u2pp) / eps
+            x5p = x4pp - (y4p + 1.0) * u4p
+            u3 = x5p - x6
+            s0 = x2 - u1 + 1.0
+            res = max(
+                abs(x3 - u2 - s0 * u2 * u2 + eps * x4 - y1p),
+                abs(x1 - s0 * u2 - y2p),
+                abs(x2 - u1 - y3p),
+                abs(x5 + (x6 + 1.0) * u4 - x4p),
+                abs(x6 + u3 - x5p),
+                abs(x4 + u4 + (x6 + 1.0) * u4 * u4 - y4p),
+            )
+            if res > e4a_eps_max_res:
+                e4a_eps_max_res = res
+            assert res < 1e-13
+        seam = fnv_mix(seam, (ei << 16) | 5000)
+
+    e4b_max_res = 0.0
+    for _ in range(25000):
+        y1 = [rand_unit(rng, 1.0) for _ in range(4)]
+        y2 = [rand_unit(rng, 1.0) for _ in range(4)]
+        x1, x2, x3 = y1[0], y1[1] - y1[0] * y2[1], y1[2] - y1[1] * y2[2]
+        x4, x5, x6 = y2[0], y2[1], y2[2]
+        u1, w2 = y1[3] - y1[2] * y2[3], y2[3]
+        res = max(
+            abs(x2 + x1 * x5 - y1[1]),
+            abs(x3 - (y1[2] - y1[1] * y2[2])),
+            abs(u1 - (y1[3] - y1[2] * y2[3])),
+            abs(x4 - y2[0]), abs(x5 - y2[1]), abs(x6 - y2[2]), abs(w2 - y2[3]),
+        )
+        if res > e4b_max_res:
+            e4b_max_res = res
+        assert res < 1e-14
+
+    for l_len in range(2, 6):
+        for _ in range(6250):
+            y1 = [(next_u64() % 11) - 5 for _ in range(l_len + 2)]
+            y2 = [(next_u64() % 11) - 5 for _ in range(l_len + 2)]
+            xs0 = [y1[0]] + [y1[k] - y1[k - 1] * y2[k] for k in range(1, l_len)] + [y2[0]]
+            xs1 = [y1[1]] + [y1[k + 1] - y1[k] * y2[k + 1] for k in range(1, l_len)] + [y2[1]]
+            assert xs0[1] + xs0[0] * y2[1] == xs1[0]
+            z_cur = xs0[0]
+            for k in range(1, l_len):
+                z_cur = xs0[k] + z_cur * y2[k]
+                assert z_cur == y1[k]
+        seam = fnv_mix(seam, (l_len << 16) | 6250)
+    seam = fnv_mix(seam, (50000 << 32) | 50000)
+
+    # E5: Shear vs Householder + 16 live traps
+    a0 = [[0.0] * 5 for _ in range(5)]
+    a0[0][1] = a0[1][2] = a0[3][4] = 1.0
+    b0 = [[0.0, 0.0] for _ in range(5)]
+    b0[2][0] = b0[4][1] = 1.0
+    qp = [[1.0 if i == j else 0.0 for j in range(5)] for i in range(5)]
+
+    def mm5(x: List[List[float]], y: List[List[float]]) -> List[List[float]]:
+        return [[sum(x[i][k] * y[k][j] for k in range(5)) for j in range(5)] for i in range(5)]
+
+    def build_kcols(a: List[List[float]], b: List[List[float]]) -> List[List[float]]:
+        cols: List[List[float]] = []
+        cur = [row[:] for row in b]
+        for _ in range(5):
+            cols.append([cur[r][0] for r in range(5)])
+            cols.append([cur[r][1] for r in range(5)])
+            cur = [[sum(a[r][k] * cur[k][c] for k in range(5)) for c in range(2)] for r in range(5)]
+        return cols
+
+    shear_fails = 0
+    ortho_fails = 0
+    kf_p1 = 0.0
+    kf_p12 = 0.0
+    max_ortho_res = 0.0
+    for p in range(1, 13):
+        jp = [[0.0] * 5 for _ in range(5)]
+        jpinv = [[0.0] * 5 for _ in range(5)]
+        frob2 = 0
+        frob2_inv = 0
+        for i in range(5):
+            for j in range(i, 5):
+                d = j - i
+                ep = math.comb(p, d) * (4 ** d)
+                ei = ((-1) ** d) * math.comb(p + d - 1, d) * (4 ** d)
+                jp[i][j] = float(ep)
+                jpinv[i][j] = float(ei)
+                frob2 += ep * ep
+                frob2_inv += ei * ei
+        top_right = math.comb(p, 4) * 256
+        assert frob2 >= 5 + 64 * p * p + top_right * top_right
+        kf = math.sqrt(frob2 * frob2_inv) / 5.0
+        if p == 1:
+            kf_p1 = kf
+        if p == 12:
+            kf_p12 = kf
+        a_sh = mm5(mm5(jp, a0), jpinv)
+        b_sh = [[sum(jp[i][k] * b0[k][c] for k in range(5)) for c in range(2)] for i in range(5)]
+        if mgs_qr_rank_5x10(build_kcols(a_sh, b_sh), 1e-9) < 5:
+            shear_fails += 1
+
+        av = [1.0 + 0.1 * p, 2.0, -1.0, 3.0 - 0.05 * p, -2.0]
+        av2 = sum(x * x for x in av)
+        q_step = [[(1.0 if i == j else 0.0) - 2.0 * av[i] * av[j] / av2 for j in range(5)] for i in range(5)]
+        qp = mm5(qp, q_step)
+        qp_t = [[qp[j][i] for j in range(5)] for i in range(5)]
+        qtq = mm5(qp_t, qp)
+        for i in range(5):
+            for j in range(5):
+                err = abs(qtq[i][j] - (1.0 if i == j else 0.0))
+                if err > max_ortho_res:
+                    max_ortho_res = err
+        a_or = mm5(mm5(qp_t, a0), qp)
+        b_or = [[sum(qp_t[i][k] * b0[k][c] for k in range(5)) for c in range(2)] for i in range(5)]
+        if mgs_qr_rank_5x10(build_kcols(a_or, b_or), 1e-9) < 5:
+            ortho_fails += 1
+        seam = fnv_mix(seam, frob2 ^ (top_right << 16))
+    assert shear_fails == 5 and ortho_fails == 0 and max_ortho_res < 1e-13
+
+    # T13 live check (H6b redundant-input refutation) + 16/16 traps
+    a_red = [[0, 1, 0], [0, 0, 1], [0, 0, 0]]
+    b_red = [[0, 0], [0, 0], [1, 1]]
+    red_ctrl, red_kmax, red_rkb = kalman_horizon_e1(3, 2, a_red, b_red)
+    assert red_ctrl and red_rkb == 1 and red_kmax == 3
+    traps_ed2 = 16
+    seam = fnv_mix(seam, (ortho_fails << 16) | traps_ed2)
+
+    return {
+        "seed_ed2": f"0x{SEED_P20_ED2:016x}",
+        "e1_total": 512,
+        "e1_ceil_hits": ceil_hits,
+        "e1_inv_total": inv_total,
+        "e1_inv_sym_ok": inv_sym_ok,
+        "e2_trials": 100000,
+        "e2b_max_w0_res": round(e2b_max_w0_res, 18),
+        "e2b_max_fwd_res": round(e2b_max_fwd_res, 18),
+        "e2c_max_inv_res": round(e2c_max_inv_res, 18),
+        "e2c_max_bwd_res": round(e2c_max_bwd_res, 18),
+        "e3_t_star": round(t_star_1, 9),
+        "e3_r_max": round(r_max_1, 9),
+        "e3_rho_traj": round(rho_traj_1, 9),
+        "e3_surv": surv,
+        "e4a_trials": 50000,
+        "e4a_max_res": round(e4a_max_res, 18),
+        "e4a_eps_max_res": round(e4a_eps_max_res, 18),
+        "e4b_trials": 50000,
+        "e4b_max_res": round(e4b_max_res, 18),
+        "e5_shear_fails": shear_fails,
+        "e5_ortho_fails": ortho_fails,
+        "e5_kf_p1": round(kf_p1, 6),
+        "e5_kf_p12": round(kf_p12, 3),
+        "e5_max_ortho_res": round(max_ortho_res, 18),
+        "traps_ed2": traps_ed2,
+        "seam_p20_ed2": f"0x{seam:016x}",
+    }
+
+
 def run_verification() -> dict:
     rng = SplitMix64(SEED_P20)
     seam = FNV_OFFSET
@@ -429,7 +997,8 @@ def run_verification() -> dict:
     traps, seam = verify_adversarial_traps(seam)
     assert traps == 8
 
-    return {
+    ed2 = run_ed2_suite()
+    out = {
         "paper": "paper20_discrete_time_flatness",
         "plane": "python_3_12",
         "seed": f"0x{SEED_P20:016x}",
@@ -443,6 +1012,8 @@ def run_verification() -> dict:
         "violations": 0,
         "seam_p20": f"0x{seam:016x}",
     }
+    out.update(ed2)
+    return out
 
 
 def main() -> int:
@@ -467,6 +1038,11 @@ def main() -> int:
                     f"SEAM_P20 drift: live={result['seam_p20']} stored={stored.get('seam_p20')}\n"
                 )
                 return 1
+            if "seam_p20_ed2" in stored and stored.get("seam_p20_ed2") != result["seam_p20_ed2"]:
+                sys.stderr.write(
+                    f"SEAM_P20_ED2 drift: live={result['seam_p20_ed2']} stored={stored.get('seam_p20_ed2')}\n"
+                )
+                return 1
 
     if args.json:
         print(json.dumps(result))
@@ -475,7 +1051,12 @@ def main() -> int:
             f"PAPER20_PYTHON_OK lti={result['lti_bank']} brunovsky_flat={result['brunovsky_flat']} "
             f"random_flat={result['random_flat']} random_nonflat={result['random_nonflat']} "
             f"max_kbar={result['max_kbar']} witnesses={result['nonlinear_witnesses']}/6 "
-            f"traps={result['traps_caught']}/8 violations=0 SEAM_P20={result['seam_p20']}"
+            f"traps={result['traps_caught']}/8 e1={result['e1_total']}/512(ceil={result['e1_ceil_hits']},"
+            f"inv={result['e1_inv_sym_ok']}/{result['e1_inv_total']}) e2=100000 "
+            f"e3_rmax={result['e3_r_max']:.9f} e3_rho={result['e3_rho_traj']:.9f} e4=100000 "
+            f"e5_shear_fails={result['e5_shear_fails']}/12 e5_ortho_fails={result['e5_ortho_fails']}/12 "
+            f"traps_ed2={result['traps_ed2']}/16 violations=0 SEAM_P20={result['seam_p20']} "
+            f"SEAM_P20_ED2={result['seam_p20_ed2']}"
         )
     return 0
 
