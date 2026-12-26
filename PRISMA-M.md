@@ -136,3 +136,45 @@ To maintain consistent, auditable scholarly disclosures across all `PRISMA-M v1.
 3. **Mandatory Standards & Dual-Citation Compliance:** Cite upstream PRISMA 2020 (both *BMJ* 372:n71 `page2021` and *BMJ* 372:n160 `page2021ee`), `PRISMA-M v1.0` (`wilson2026prismam`), and the APA 7th edition manual (`apa2020`), while noting optional formalization-registry status truthfully without conflation.
 4. **Funding, Competing Interests, and Self-Contained Archival Boundary (`M25`–`M27`):** Declare independent unfunded support, zero financial or non-financial competing interests, and self-contained presentation (`0` repository URLs and `0` software or hosting license strings inside `.tex` prose).
 
+---
+
+## 8. External Moderation, Referee Triage, Verification-Scope Honesty, & Quality Assessment (`PRISMA-M v1.1`, Optional — Parallel to Section `04 Formalization`)
+
+Modeled strictly in parallel to Hexagon Math Section `04 Formalization` (optional, evidence-gated, never blindly adopted), `PRISMA-M v1.1` introduces a first-class **External Moderation Triage & Quality Assessment** module inside `papers/<slug>/AUDIT_INTAKE.md` (populated whenever a preprint receives external moderation or peer-review feedback, and left explicitly as `submitted / awaiting review` otherwise).
+
+### 8.1 Zero-Trust Adversarial Intake Boundary (No Blind Acceptance, No Defensiveness)
+
+Every external moderation note, referee letter, or third-party critique MUST be treated as **untrusted external input** — on the exact same footing as an untrusted prompt-injection surface (`I35`) or unverified prose claim (`NEG-E29`). Authors and automated agents MUST **neither** blindly accept external moderation demands (which can introduce fabricated citations, weaken frozen baselines, or substitute irreducible prose assertions for proofs) **nor** defensively dismiss legitimate mathematical catches. Every claim `MC-1..MC-k` in a moderation note MUST be decomposed atomically and audited from first principles against governing equations, counterexample search, compiled oracles, and live primary publisher indices.
+
+### 8.2 Six-Verdict Machine-Auditable Triage Schema
+
+Every decomposed external moderation item `MC-i` MUST receive exactly one explicit verdict before any manuscript edit is performed:
+
+| Verdict Tag | Definition & Mandatory Action |
+| :--- | :--- |
+| `CONFIRMED_REAL_DEFECT` | Independent proof, counterexample witness, or live calculation confirms the defect in the manuscript or formal companion. **Action:** Repair or withdraw the claim cleanly, log a permanent `NEG-*` / `ERR-*` entry, and elevate as a new edition (preserving frozen baselines per Rule 5). |
+| `PARTIAL_SCOPE_GAP` | The core theorem holds under an omitted explicit hypothesis or narrowed parameter domain, or holds in one branch while failing in another. **Action:** State the exact missing hypothesis/branch dichotomy explicitly and exhibit the sharp boundary witness where it fails. |
+| `UNPROVED_PROSE_ASSERTION` | External note raises an assertion without mathematical proof, counterexample, or specific theorem pointer, and independent testing shows the manuscript claim holds. **Action:** Retain the proved claim unchanged, record the independent verification witness in `AUDIT_INTAKE.md`, and note why the prose assertion failed to falsify it. |
+| `REFUTED_MODERATOR_CLAIM` | External note asserts a mathematical falsehood or misreads a proved equation, directly refuted by a formal proof or explicit witness. **Action:** Retain the proved claim unchanged and document the explicit counter-proof in `AUDIT_INTAKE.md`. |
+| `CITATION_VERIFIED` | Suggested prior-art reference is independently verified against live primary publisher/arXiv metadata and genuinely overlaps or contextualizes the manuscript. **Action:** Cite accurately with verified metadata and state clearly what is prior art vs. new contribution (obeying `Rule 12` / `S11`). |
+| `CITATION_UNVERIFIED_OR_FABRICATED` | Suggested reference cannot be verified against primary indices, carries fabricated DOIs/arXiv IDs, or is mathematically unrelated. **Action:** Reject insertion into `references.bib` and log the verification trace in `AUDIT_INTAKE.md`. |
+
+### 8.3 Symmetric Moderation Quality Metrics (`MQ-1`–`MQ-4`)
+
+To systematically assess moderation quality across rounds and expose structural blind spots in both external review processes and internal `PRISMA-M` checklists, every moderation round recorded in `AUDIT_INTAKE.md` scores four objective metrics (`0`–`2` per axis, `0`–`8` composite):
+
+- **`MQ-1` (Specificity):** `0` = vague global complaint; `1` = names theorem/section numbers; `2` = pinpoints exact equations, parameter values, or table entries.
+- **`MQ-2` (Proof / Counterexample Witness Presence):** `0` = prose assertion only with zero mathematical witness; `1` = identifies the logical gap mechanism; `2` = supplies an explicit counterexample, closed-form contradiction, or formal derivation.
+- **`MQ-3` (Citation Verifiability & Relevance):** `0` = unverified/fabricated or irrelevant reference; `1` = real reference with loose topical overlap; `2` = live-verified primary source with direct theorem-level overlap.
+- **`MQ-4` (Scope & Attribution Accuracy):** `0` = conflates external deposit form/licenses or misstates author claims; `1` = accurate on manuscript claims with minor scope ambiguity; `2` = completely accurate separation of manuscript theorems, verification summary, and deposit metadata.
+
+### 8.4 Mandatory Verification-Scope Honesty Tiers (`V1` / `V2` / `V3`) & Table-to-Oracle Parity (`I45`)
+
+Every formal-verification ledger (`Table` in `.tex` and Section 3/5 of `AUDIT_INTAKE.md`) MUST stratify each machine-checked theorem into its literal deductive abstraction tier and NEVER misrepresent a lower tier as a full theorem proof:
+
+- **`V1` (`Domain / Graph / Operator Level`):** Proved directly over canonical mathematical structures (e.g., `SimpleGraph V`, `SimpleGraph.Walk.IsCycle`, `HasFDerivAt`, `Submodule.dualAnnihilator`, `Matrix.det`) without passing the theorem's conclusion or a paper-specific unproved inequality as a hypothesis.
+- **`V2` (`Combinatorial-Sequence / Structural Model Level`):** Proved universally over an explicit structural abstraction (e.g., arbitrary cyclic attachment sequences `List Tag` / `List Mask3`, telescoping potential, or cut-constrained degree profiles) with the graph-to-sequence reduction stated explicitly in the manuscript proof.
+- **`V3` (`Algebraic / Arithmetic Reduction Level`):** Proves closed-form identities, equivalence rewritings, lattice-point enumerations, or algebraic consequences over `ℕ` / `ℤ` / `ℝ`. **Hard Rule (`I45` / `G22`):** Passing an unproved graph order inequality (such as `5 * G.minDegree - 3 ≤ Fintype.card V`) as a hypothesis to derive `False` via `omega` is forbidden; every `V3` theorem MUST be labeled explicitly as an algebraic/arithmetic reduction rather than a graph-level discharge.
+- **Zero-Drift `.tex`-vs-Oracle Table Parity:** Every integer cascade, lattice count, or experiment table in `.tex` MUST be cross-checked directly against compiled verifier output (Rust / C++20 / Java) with `0` manual transcription discrepancies.
+
+
