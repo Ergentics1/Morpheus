@@ -13,40 +13,42 @@
 
 use std::env;
 
-const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
+mod ed2_suite;
+
+pub(crate) const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
 const SEED_P20: u64 = 0x5032_305f_464c_4154;
 const MAX_R: usize = 6;
 const MAX_C: usize = 16;
 
-struct SplitMix64 {
+pub(crate) struct SplitMix64 {
     state: u64,
 }
 
 impl SplitMix64 {
-    const fn new(seed: u64) -> Self {
+    pub(crate) const fn new(seed: u64) -> Self {
         Self { state: seed }
     }
 
-    fn next_u64(&mut self) -> u64 {
+    pub(crate) fn next_u64(&mut self) -> u64 {
         self.state = self.state.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let mut z = self.state;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb1331_11eb);
         z ^ (z >> 31)
     }
 
-    fn next_range(&mut self, bound: usize) -> usize {
+    pub(crate) fn next_range(&mut self, bound: usize) -> usize {
         (self.next_u64() as usize) % bound
     }
 
-    fn next_small_i64(&mut self) -> i64 {
+    pub(crate) fn next_small_i64(&mut self) -> i64 {
         let v = (self.next_u64() % 3) as i64;
         v - 1
     }
 }
 
-fn fnv_mix(mut hash: u64, val: u64) -> u64 {
+pub(crate) fn fnv_mix(mut hash: u64, val: u64) -> u64 {
     for i in 0..8 {
         let byte = (val >> (i * 8)) & 0xff;
         hash ^= byte;
@@ -65,22 +67,22 @@ fn gcd_u128(mut a: u128, mut b: u128) -> u128 {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-struct Rat {
+pub(crate) struct Rat {
     num: i128,
     den: i128,
 }
 
 impl Rat {
-    const ZERO: Self = Self { num: 0, den: 1 };
+    pub(crate) const ZERO: Self = Self { num: 0, den: 1 };
 
-    fn from_i64(v: i64) -> Self {
+    pub(crate) fn from_i64(v: i64) -> Self {
         Self {
             num: v as i128,
             den: 1,
         }
     }
 
-    fn new(mut num: i128, mut den: i128) -> Self {
+    pub(crate) fn new(mut num: i128, mut den: i128) -> Self {
         assert!(den != 0, "Rat division by zero");
         if num == 0 {
             return Self::ZERO;
@@ -96,11 +98,25 @@ impl Rat {
         }
     }
 
-    fn is_zero(self) -> bool {
+    pub(crate) fn is_zero(self) -> bool {
         self.num == 0
     }
 
-    fn sub(self, rhs: Self) -> Self {
+    pub(crate) fn add(self, rhs: Self) -> Self {
+        let g = gcd_u128(self.den.unsigned_abs(), rhs.den.unsigned_abs()) as i128;
+        let ld = self.den / g;
+        let rd = rhs.den / g;
+        let n = self
+            .num
+            .checked_mul(rd)
+            .expect("Rat add mul1")
+            .checked_add(rhs.num.checked_mul(ld).expect("Rat add mul2"))
+            .expect("Rat add sum");
+        let d = ld.checked_mul(rhs.den).expect("Rat add den");
+        Self::new(n, d)
+    }
+
+    pub(crate) fn sub(self, rhs: Self) -> Self {
         let g = gcd_u128(self.den.unsigned_abs(), rhs.den.unsigned_abs()) as i128;
         let ld = self.den / g;
         let rd = rhs.den / g;
@@ -114,7 +130,7 @@ impl Rat {
         Self::new(n, d)
     }
 
-    fn mul(self, rhs: Self) -> Self {
+    pub(crate) fn mul(self, rhs: Self) -> Self {
         if self.num == 0 || rhs.num == 0 {
             return Self::ZERO;
         }
@@ -129,7 +145,7 @@ impl Rat {
         Self::new(n, d)
     }
 
-    fn div(self, rhs: Self) -> Self {
+    pub(crate) fn div(self, rhs: Self) -> Self {
         assert!(rhs.num != 0, "Rat div by zero");
         let inv = if rhs.num < 0 {
             Self {
@@ -753,13 +769,51 @@ fn main() {
     let traps = verify_adversarial_traps(&mut seam);
     assert_eq!(traps, 8);
 
+    let ed2 = ed2_suite::run_ed2_suite();
+
     if json_mode {
         println!(
-            "{{\"paper\":\"paper20_discrete_time_flatness\",\"plane\":\"rust_ed2024\",\"seed\":\"0x{SEED_P20:016x}\",\"lti_bank\":{total_lti},\"brunovsky_flat\":{brunovsky_flat},\"random_flat\":{random_flat},\"random_nonflat\":{random_nonflat},\"max_kbar\":{max_kbar_seen},\"nonlinear_witnesses\":{witnesses},\"traps_caught\":{traps},\"violations\":0,\"seam_p20\":\"0x{seam:016x}\"}}"
+            "{{\"paper\":\"paper20_discrete_time_flatness\",\"plane\":\"rust_ed2024\",\"seed\":\"0x{SEED_P20:016x}\",\"seed_ed2\":\"0x{:016x}\",\"lti_bank\":{total_lti},\"brunovsky_flat\":{brunovsky_flat},\"random_flat\":{random_flat},\"random_nonflat\":{random_nonflat},\"max_kbar\":{max_kbar_seen},\"nonlinear_witnesses\":{witnesses},\"traps_caught\":{traps},\"e1_total\":{},\"e1_ceil_hits\":{},\"e1_inv_total\":{},\"e1_inv_sym_ok\":{},\"e2_trials\":{},\"e2b_max_w0_res\":{:.3e},\"e2b_max_fwd_res\":{:.3e},\"e2c_max_inv_res\":{:.3e},\"e2c_max_bwd_res\":{:.3e},\"e3_t_star\":{:.9},\"e3_r_max\":{:.9},\"e3_rho_traj\":{:.9},\"e3_surv\":{:?},\"e4a_trials\":{},\"e4a_max_res\":{:.3e},\"e4a_eps_max_res\":{:.3e},\"e4b_trials\":{},\"e4b_max_res\":{:.3e},\"e5_shear_fails\":{},\"e5_ortho_fails\":{},\"e5_kf_p1\":{:.6},\"e5_kf_p12\":{:.6e},\"e5_max_ortho_res\":{:.3e},\"traps_ed2\":{},\"violations\":0,\"seam_p20\":\"0x{seam:016x}\",\"seam_p20_ed2\":\"0x{:016x}\"}}",
+            ed2_suite::SEED_P20_ED2,
+            ed2.e1_total,
+            ed2.e1_ceil_hits,
+            ed2.e1_inv_total,
+            ed2.e1_inv_sym_ok,
+            ed2.e2a_trials + ed2.e2b_trials + ed2.e2c_trials,
+            ed2.e2b_max_w0_res,
+            ed2.e2b_max_fwd_res,
+            ed2.e2c_max_inv_res,
+            ed2.e2c_max_bwd_res,
+            ed2.e3_t_star,
+            ed2.e3_r_max,
+            ed2.e3_rho_traj,
+            ed2.e3_surv,
+            ed2.e4a_decoupled_trials + ed2.e4a_eps_trials,
+            ed2.e4a_max_res,
+            ed2.e4a_eps_max_res,
+            ed2.e4b_42_trials + ed2.e4b_family_trials,
+            ed2.e4b_max_res,
+            ed2.e5_shear_fails,
+            ed2.e5_ortho_fails,
+            ed2.e5_kf_p1,
+            ed2.e5_kf_p12,
+            ed2.e5_max_ortho_res,
+            ed2.traps_ed2,
+            ed2.seam_ed2
         );
     } else {
         println!(
-            "PAPER20_RUST_OK lti={total_lti} brunovsky_flat={brunovsky_flat} random_flat={random_flat} random_nonflat={random_nonflat} max_kbar={max_kbar_seen} witnesses={witnesses}/6 traps={traps}/8 violations=0 SEAM_P20=0x{seam:016x}"
+            "PAPER20_RUST_OK lti={total_lti} brunovsky_flat={brunovsky_flat} random_flat={random_flat} random_nonflat={random_nonflat} max_kbar={max_kbar_seen} witnesses={witnesses}/6 traps={traps}/8 e1={}/512(ceil={},inv={}/{}) e2=100000 e3_rmax={:.9} e3_rho={:.9} e4=100000 e5_shear_fails={}/12 e5_ortho_fails={}/12 traps_ed2={}/16 violations=0 SEAM_P20=0x{seam:016x} SEAM_P20_ED2=0x{:016x}",
+            ed2.e1_total,
+            ed2.e1_ceil_hits,
+            ed2.e1_inv_sym_ok,
+            ed2.e1_inv_total,
+            ed2.e3_r_max,
+            ed2.e3_rho_traj,
+            ed2.e5_shear_fails,
+            ed2.e5_ortho_fails,
+            ed2.traps_ed2,
+            ed2.seam_ed2
         );
     }
 }
@@ -793,5 +847,19 @@ mod tests {
         let mut seam = FNV_OFFSET;
         assert_eq!(verify_nonlinear_witnesses(&mut rng, &mut seam), 6);
         assert_eq!(verify_adversarial_traps(&mut seam), 8);
+    }
+
+    #[test]
+    fn test_ed2_suite_zero_violations() {
+        let ed2 = ed2_suite::run_ed2_suite();
+        assert_eq!(ed2.e1_total, 512);
+        assert_eq!(ed2.e1_inv_sym_ok, ed2.e1_inv_total);
+        assert_eq!(ed2.e2a_trials + ed2.e2b_trials + ed2.e2c_trials, 100_000);
+        assert_eq!(ed2.e4a_decoupled_trials + ed2.e4a_eps_trials, 50_000);
+        assert_eq!(ed2.e4b_42_trials + ed2.e4b_family_trials, 50_000);
+        assert_eq!(ed2.e5_ortho_fails, 0);
+        assert_eq!(ed2.traps_ed2, 16);
+        assert!((ed2.e3_r_max - 0.437_308_625).abs() < 1e-6);
+        assert!((ed2.e3_rho_traj - 0.112_372_436).abs() < 1e-6);
     }
 }
