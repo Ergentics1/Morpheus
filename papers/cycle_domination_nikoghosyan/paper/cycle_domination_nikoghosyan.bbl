@@ -108,6 +108,11 @@ Gr{\"{o}}tschel, M. (1984).
 \newblock In Bollob{\'{a}}s, B., editor, {\em Graph Theory and Combinatorics},
   pages 171--189. Academic Press, London.
 
+\bibitem[Hu and Liu, 2026]{huliu2026}
+Hu, J. and Liu, Z. (2026).
+\newblock Longest cycles and equality in the local {Jung} bound.
+\newblock arXiv preprint arXiv:2612.41053.
+
 \bibitem[Jung, 1978]{jung1978}
 Jung, H.~A. (1978).
 \newblock On maximal circuits in finite graphs.
@@ -158,6 +163,14 @@ Ma, J., Ning, B., and Zhao, Z. (2026a).
 Ma, J., Ning, B., and Zhao, Z. (2026b).
 \newblock Longest cycles intersect linearly in highly connected graphs.
 \newblock arXiv preprint arXiv:2609.20724.
+
+\bibitem[Mazur, 2026]{mazur2026}
+Mazur, L. (2026).
+\newblock A formalized proof of {Bondy's} minimum-degree longest-cycle
+  conjecture.
+\newblock ProofAtlas.
+\newblock Public Lean~4 candidate formalization posted August 16, 2026;
+  statement alignment and specialist peer review noted as pending.
 
 \bibitem[Menger, 1927]{menger1927}
 Menger, K. (1927).

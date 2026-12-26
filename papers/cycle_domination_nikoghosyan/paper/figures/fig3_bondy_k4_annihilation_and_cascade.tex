@@ -1,6 +1,7 @@
 % Copyright (c) 2026 Ergentics, LLC. All rights reserved.
 \ifdefined\pdfminorversion\pdfminorversion=4\fi
 \ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\ifdefined\pdfcompresslevel\pdfcompresslevel=0\fi
 \documentclass[tikz,border=8pt]{standalone}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -60,9 +61,13 @@
   \node[font=\scriptsize,red!75!black,rotate=38,anchor=north,fill=white,inner sep=0.8pt]
     at ({(20.6-6)*\dx}, {(80-20)*\ny}) {Ed.\ 3 ($H_1$): $n \ge 4\delta{+}2$};
 
-  % H6 v2-charging + Dirac annihilation boundary n = 5*delta - 3 (+9 above B1-2)
-  \draw[very thick,teal!75!black,densely dashed]
-    ({(7-6)*\dx}, {(32-20)*\ny}) -- ({(22.6-6)*\dx}, {(110-20)*\ny});
+  % Ed. 5 zero-split telescoping floor n = 5*delta - 7 (+5 above B1-2)
+  \draw[very thick,teal!75!black]
+    ({(7-6)*\dx}, {(28-20)*\ny}) -- ({(23.4-6)*\dx}, {(110-20)*\ny});
+
+  % Ed. 5 sharp two-branch floor n = 5*delta - 6 (+6 above B1-2)
+  \draw[thick,teal!55!black,densely dashed]
+    ({(7-6)*\dx}, {(29-20)*\ny}) -- ({(23.2-6)*\dx}, {(110-20)*\ny});
 
   % Axes
   \draw[axis] (0,0) -- (23.8*\dx,0) node[right] {$\delta$};
@@ -82,10 +87,10 @@
     node[right,font=\scriptsize,align=left,fill=white,inner sep=1.5pt]
       {Ed.\ 3 apex $(14,58)$\\$73$ pairs};
 
-  % Callout for H6 annihilation (cleanly inside upper-left)
-  \node[draw=teal!75!black,rounded corners=2pt,fill=teal!8,font=\scriptsize,align=left,inner sep=3.0pt]
-    at ({(11.3-6)*\dx}, {(92-20)*\ny})
-    {\textbf{Ed.\ 4 ($H_6$, Thm.\ 24):}\\$v_2$-charging forces\\$n \ge 5\delta{-}3 = (B_1{-}2){+}9$\\$\implies \mathbf{0}$ survivors};
+  % Callout for Ed. 5 H6 telescoping annihilation (cleanly clear of y-axis and lines)
+  \node[draw=teal!75!black,rounded corners=2pt,fill=teal!8,font=\scriptsize,align=left,inner sep=2.4pt,anchor=west]
+    at ({(6.45-6)*\dx}, {(90-20)*\ny})
+    {\textbf{Ed.\ 5 ($H_6$, Thm.\ 24):}\\$\phi(m){=}\mathbf{1}_{m=2}$ telescoping\\zero-split $5\delta{-}7$ ($+5$);\\two-branch $5\delta{-}6$ ($+6$) $\Rightarrow \mathbf{0}$};
 
   % Legend strip at bottom right
   \node[draw=black!35,rounded corners=2pt,fill=white,font=\scriptsize,align=left,inner sep=2.8pt]
@@ -111,6 +116,14 @@
   \draw[axis] (0,0) -- (0, 4.95*\ly) node[above] {Surviving pairs ($\log_{10}$)};
 
   \def\bw{0.15}
+  % Exact ERR-CD-19 oracle-locked counts:
+  % k=4: 198, 176, 73, 0
+  % k=5: 782, 260, 259, 150
+  % k=6: 2037, 360, 360, 360
+  % k=7: 4323, 2170, 2050, 1495
+  % k=8: 8075, 3580, 3475, 2740
+  % k=9: 13803, 5490, 5410, 4470
+  % k=10: 22092, 7975, 7930, 6760
   \foreach \idx/\kv/\a/\b/\c/\d in {
     1/4/2.299/2.248/1.869/0.000,
     2/5/2.894/2.417/2.415/2.179,
@@ -128,19 +141,19 @@
     \draw (\xc, 0.06) -- (\xc, -0.06) node[below,font=\scriptsize] {$\kv$};
   }
 
-  % Exact key callouts — 100% clear of bars and legend
+  % Exact key callouts -- 100% clear of bars and legend
   \node[teal!75!black,font=\scriptsize\bfseries] at (1*\kx + 0.07, 0.25) {$0$};
 
   % Legend box top-left (strictly clear of ERR-CD-13 box)
   \node[draw=black!35,rounded corners=2pt,fill=white,font=\scriptsize,align=left,inner sep=2.5pt,anchor=west]
     at (0.18*\kx, 4.54*\ly)
     {\textcolor{blue!55!black}{$\blacksquare$} $N_{\mathrm{box}}(k)$ \ \textcolor{orange!75!black}{$\blacksquare$} Jung\\
-     \textcolor{red!70!black}{$\blacksquare$} Ed.\ 3 ($H_1$) \ \textcolor{teal!70!black}{$\blacksquare$} Ed.\ 4 ($H_6$)};
+     \textcolor{red!70!black}{$\blacksquare$} Ed.\ 3 ($H_1$) \ \textcolor{teal!70!black}{$\blacksquare$} Ed.\ 5 ($H_6$)};
 
-  % ERR-CD-13 callout cleanly to the right of legend, pointing to k=6 N_box bar
+  % ERR-CD-13/19 callout cleanly to the right of legend, pointing to k=6 N_box bar
   \node[blue!75!black,font=\scriptsize,align=center,fill=white,draw=blue!45!black,rounded corners=2pt,inner sep=2.2pt,anchor=east]
-    at (7.10*\kx, 4.54*\ly) {$N_{\mathrm{box}}(6) = \mathbf{2037}$\\{\tiny (ERR-CD-13: not $2079$)}};
-  \draw[->,blue!75!black,thin] (4.35*\kx, 4.24*\ly) -- (3*\kx - 0.36, 3.35*\ly);
+    at (7.10*\kx, 4.54*\ly) {$N_{\mathrm{box}}(6) = \mathbf{2037}$\\{\tiny (ERR-CD-13/19 exact)}};
+  \draw[->,blue!75!black,thin] (4.45*\kx, 4.24*\ly) -- (3*\kx - 0.36, 3.35*\ly);
 
   % Zero-gain k=6 plateau callout cleanly placed in open gap above k=4..5 teal bars
   \node[teal!75!black,font=\scriptsize,align=center,fill=white,draw=teal!55!black,rounded corners=2pt,inner sep=2.0pt]
@@ -149,7 +162,7 @@
 
   % k=7..10 cumulative reduction badge cleanly over lower-right bars
   \node[teal!75!black,font=\scriptsize,align=center,fill=white,draw=teal!65!black,rounded corners=2pt,inner sep=2.5pt]
-    at (5.55*\kx, 1.45*\ly) {$k{=}7\dots 10$:\\$\mathbf{-3{,}400}$ pairs\\vs.\ Jung box};
+    at (5.55*\kx, 1.45*\ly) {$k{=}7\dots 10$:\\$\mathbf{-3{,}750}$ vs.\ Jung\\{\tiny ($\mathbf{-3{,}400}$ vs.\ $H_1$)}};
 \end{scope}
 
 \end{tikzpicture}

@@ -187,7 +187,7 @@ def clean_latex_to_plain(raw: str) -> str:
     for cmd in (
         "textbf", "emph", "textit", "texttt", "mathrm", "operatorname",
         "mathcal", "mathbb", "mathfrak", "text", "textnormal",
-        "tilde", "widetilde", "hat", "widehat", "bar", "overline", "vec",
+        "tilde", "widetilde", "hat", "widehat", "bar", "overline", "vec", "mathbf",
     ):
         s = _replace_braced_cmd(s, cmd, keep_arg=1, n_args=1)
 
@@ -235,7 +235,7 @@ def clean_latex_to_plain(raw: str) -> str:
         (r"\\forall(?![A-Za-z])", "∀"), (r"\\exists(?![A-Za-z])", "∃"),
         (r"\\not\s*\\mid(?![A-Za-z])", "∤"), (r"\\mid(?![A-Za-z])", "|"), (r"\\nmid(?![A-Za-z])", "∤"),
         (r"\\parallel(?![A-Za-z])", "∥"), (r"\\perp(?![A-Za-z])", "⊥"), (r"\\cap(?![A-Za-z])", "∩"), (r"\\cup(?![A-Za-z])", "∪"),
-        (r"\\varnothing(?![A-Za-z])", "∅"), (r"\\oplus(?![A-Za-z])", " ⊕ "), (r"\\wedge(?![A-Za-z])", "∧"),
+        (r"\\varnothing(?![A-Za-z])", "∅"), (r"\\oplus(?![A-Za-z])", " ⊕ "), (r"\\wedge(?![A-Za-z])", "∧"), (r"\\vee(?![A-Za-z])", "∨"),
         (r"\\langle(?![A-Za-z])", "⟨"), (r"\\rangle(?![A-Za-z])", "⟩"),
         (r"\\lceil(?![A-Za-z])", "⌈"), (r"\\rceil(?![A-Za-z])", "⌉"),
         (r"\\lfloor(?![A-Za-z])", "⌊"), (r"\\rfloor(?![A-Za-z])", "⌋"),

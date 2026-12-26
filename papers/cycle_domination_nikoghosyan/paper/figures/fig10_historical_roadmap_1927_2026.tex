@@ -1,6 +1,7 @@
 % Copyright (c) 2026 Ergentics, LLC. All rights reserved.
 \ifdefined\pdfminorversion\pdfminorversion=4\fi
 \ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\ifdefined\pdfcompresslevel\pdfcompresslevel=0\fi
 \documentclass[tikz,border=8pt]{standalone}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -11,7 +12,7 @@
 \begin{tikzpicture}[
   font=\footnotesize,
   >=Stealth,
-  eracard/.style={rounded corners=3pt,thick,text width=3.50cm,minimum height=3.85cm,align=flush left,font=\scriptsize,inner sep=5pt,anchor=north},
+  eracard/.style={rounded corners=3pt,thick,text width=3.52cm,minimum height=4.05cm,align=flush left,font=\scriptsize,inner sep=5pt,anchor=north},
   lens/.style={rounded corners=2.5pt,draw=teal!75!black,fill=teal!7,text width=4.75cm,minimum height=1.22cm,align=flush left,font=\scriptsize,inner sep=4.5pt}
 ]
 
@@ -64,15 +65,15 @@
 
 % Era IV Card
 \node[eracard,draw=red!75!black,fill=red!6] (e4) at (14.01, 4.38) {
-  \textbf{Era IV: Synthesis \& Ed.\ 4}\\[4pt]
-  $\bullet$ Ma--Ning (2020),\\
+  \textbf{Era IV: Synthesis \& Ed.\ 5}\\[4pt]
+  $\bullet$ Li--Ning (2021),\\
   \quad Ning--Yuan (2025)\\
-  $\bullet$ Li--Ning (2021): Woodall\\
   $\bullet$ Groenland et al.\ (2025)\\
   $\bullet$ Ma--Ning--Zhao (2026a,b)\\
-  $\bullet$ \textbf{Ed.\ 4 (This Work):}\\
-  \quad $H_1$--$H_{10}$, Thms.\ 1--28,\\
-  \quad $83$ formal proofs
+  $\bullet$ Mazur (2026), Hu--Liu (2026)\\
+  $\bullet$ \textbf{Ed.\ 5 (This Work):}\\
+  \quad 1-bit $\phi$, Thms.\ 1--28,\\
+  \quad $90$ proofs ($V_1/V_2/V_3$)
 };
 
 % Connectors from timeline to era cards
@@ -82,19 +83,19 @@
 \draw[red!75!black,thick]    (14.01, 4.68) -- (e4.north);
 
 % Three Educational Intuition Lenses cleanly spaced below Era cards
-\node[lens] (l1) at (2.55, -0.82) {
+\node[lens] (l1) at (2.55, -1.20) {
   \textbf{Lens 1 -- Dual-Resource Ledger}\\
   Absorption on $C$ vs.\ residual friction\\
-  $\bar{c}, \bar{p}$; involutions $\mu_1,\mu_2$ \& 3-tag law
+  $\bar{c}, \bar{p}$; involutions $\mu_1,\mu_2$ \& 1-bit $\phi$
 };
 
-\node[lens] (l2) at (7.96, -0.82) {
+\node[lens] (l2) at (7.96, -1.20) {
   \textbf{Lens 2 -- Compression Funnel}\\
   Kelmans $\tau(G)$ lifts graphs to $H(s,a)$;\\
   $G_6, G_5^{\mathrm{cut}}, G_8^{\mathrm{bridge}}, G_{12}^{\mathrm{dbl}}$ mark walls
 };
 
-\node[lens] (l3) at (13.38, -0.82) {
+\node[lens] (l3) at (13.38, -1.20) {
   \textbf{Lens 3 -- Segment Harvesting}\\
   Shared pinch-points $I = C_1 \cap C_2$;\\
   $t \le 3$ $P_4$-free closure vs.\ $P_4$ frontier

@@ -37,8 +37,8 @@
       "module": "CycleDominationP19",
       "level": "L4_Sealed",
       "theorems": 16,
-      "seam_xor": "0x78ca304a931fb940",
-      "seam_fnv": "0x67ea17a62e6b2644"
+      "seam_xor": "0xab5313b3e8986932",
+      "seam_fnv": "0x882ec840f429d019"
     }
   },
   "rct_correspondence_bank": {

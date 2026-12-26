@@ -4,7 +4,7 @@ message: "To cite the Morpheus repository (code, formal proofs, and multi-paper 
 title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#21)"
 authors:
   - name: "Ergentics"
-version: "1.20.0"
+version: "1.21.0"
 date-released: "2026-12-26"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"
@@ -36,9 +36,10 @@ abstract: >-
   verification suite by Ergentics (Open Sourced Living), dual-licensed under
   MIT OR Apache-2.0 (legacy code), Apache-2.0 by Ergentics LLC (all newly
   authored code), and CC-BY-4.0 (papers/data), enforcing strict
-  Code-vs-Data separation, ADPIE verification, PRISMA-M v1.0 mathematical
-  systematic-review & pure-vector graphical fidelity standards (PRISMA-M.md),
-  preserved negative-result ledgers (136 logged negatives), six-language
+  Code-vs-Data separation, ADPIE verification, PRISMA-M v1.1 mathematical
+  systematic-review, zero-trust external moderation triage, verification-scope
+  honesty (V1/V2/V3), and pure-vector graphical fidelity standards (PRISMA-M.md),
+  preserved negative-result ledgers (138 logged negatives), six-language
   Correspondence Principle error-bound verification (CI-15), fault-isolated
   4-lane content-integrity and first-principles mathematical coherence
   verification (CI-1 through CI-16), seven-language semantic capability
@@ -59,9 +60,9 @@ abstract: >-
   PALOMAR-2026-12-04-000029, Horizon Synthesis Pieces I-III, Paper #16 Music
   in Numbers, Paper #17 Incompressible Navier-Stokes Structure, Paper #18
   Cross-Domain Horizon Meta-Analysis, Paper #19 Cycle Domination & Kelmans
-  Potential Edition 4, Paper #20 Intersection-First Primal-Dual Flatness &
+  Potential Edition 5, Paper #20 Intersection-First Primal-Dual Flatness &
   Certified Geometry Edition 2, and Paper #21 Spectral Graph Localization,
-  Interlacing & Tree Walks; 0 sorryAx). Through Release v1.20.0, Morpheus spans
+  Interlacing & Tree Walks; 0 sorryAx). Through Release v1.21.0, Morpheus spans
   21 papers (18 canonical AMS/APA LaTeX monographs): Prime Cadences (Paper #01,
   hexagon:2611.01373v1), Horizon Synthesis Pieces I-III (WP 030-WP 035; Piece I
   hexagon:2612.00613v1 / 10.5281/zenodo.24955001, Piece II hexagon:2612.02569v1
@@ -77,22 +78,22 @@ abstract: >-
   Mechanics, Multipole Equilibria, and Horizon Nuclearity: Meta-Analysis and
   Retrospective, hexagon:2612.04851 / 10.5281/zenodo.25577613), Paper #19
   (Duality, Kelmans Potential, and Exact Sharpness in Cycle Domination and
-  Path-Length Extremal Graph Theory, Edition 4, PRISMA-M v1.0,
+  Path-Length Extremal Graph Theory, Edition 5, PRISMA-M v1.1,
   hexagon:2612.08120, by Ashton Wilson, Ergentics, LLC), Paper #20
   (Intersection-First Primal-Dual Flatness, Time-Reversal Symmetry, and
-  Certified Geometry in Discrete-Time Control, Edition 2, PRISMA-M v1.0, by
-  Ashton Wilson, Ergentics, LLC), and Paper #21 (Sharp Eigenvalue Localization,
-  Rank-One Interlacing, and Universal-Cover Tree-Walk Obstructions for Regular
-  Graphs, by Ashton Wilson, Ergentics, LLC). Individual papers carry their own
-  standalone Preprint DOIs via the Morpheus two-tier DataCite/Zenodo workflow
-  (data/zenodo/paper_dois.json).
+  Certified Geometry in Discrete-Time Control, Edition 2, PRISMA-M v1.0,
+  hexagon:2612.08538, by Ashton Wilson, Ergentics, LLC), and Paper #21 (Sharp
+  Eigenvalue Localization, Rank-One Interlacing, and Universal-Cover Tree-Walk
+  Obstructions for Regular Graphs, by Ashton Wilson, Ergentics, LLC).
+  Individual papers carry their own standalone Preprint DOIs via the Morpheus
+  two-tier DataCite/Zenodo workflow (data/zenodo/paper_dois.json).
 identifiers:
   - type: doi
     value: "10.5281/zenodo.24727553"
     description: "Morpheus repository archive (Code, Data, and Formal Proofs)"
   - type: url
-    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.20.0"
-    description: "Immutable GitHub Release v1.20.0"
+    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.21.0"
+    description: "Immutable GitHub Release v1.21.0"
   - type: url
     value: "https://hexagonmath.org/2611.01373v1"
     description: "Paper #01 (Prime Cadences) published preprint on Hexagon Math"
@@ -155,4 +156,7 @@ identifiers:
     description: "Paper #18 (Cross-Domain Horizon Meta-Analysis & Retrospective) standalone Zenodo Preprint DOI"
   - type: url
     value: "https://hexagonmath.org/2612.08120"
-    description: "Paper #19 (Cycle Domination, Kelmans Potential, and Exact Sharpness, Ed. 4) preprint on Hexagon Math"
+    description: "Paper #19 (Cycle Domination, Kelmans Potential, and Exact Sharpness, Ed. 5) preprint on Hexagon Math"
+  - type: url
+    value: "https://hexagonmath.org/2612.08538"
+    description: "Paper #20 (Intersection-First Primal-Dual Flatness, Time-Reversal Symmetry, and Certified Geometry, Ed. 2) preprint on Hexagon Math"
