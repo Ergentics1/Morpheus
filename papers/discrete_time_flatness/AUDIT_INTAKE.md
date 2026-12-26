@@ -87,6 +87,7 @@ Following **PRISMA-M v1.0** (`wilson2026prismam`, `10.5281/zenodo.24727553`), up
 
 ## 5. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
 
+- **Hexagon Math Preprint:** [`hexagon:2612.08538`](https://hexagonmath.org/2612.08538) (`Hex 1.0`, `v1.20.0` upload bundle `discrete-time-flatness-hexagon.zip` SHA-256 `177e5ceb004811fe604e1455da4a5cedd6679e2a33acce41dab3b24087518d04`)
 - **Primary Subject:** `math.OC`
 - **Cross-List Subjects:** `math.DS`, `math.DG`, `math.LO` (`3/8`, disjoint from primary)
 - **MSC 2020 Classifications:** `93B27`, `93C55`, `93B05`, `93B18`, `68V15`
@@ -95,3 +96,10 @@ Following **PRISMA-M v1.0** (`wilson2026prismam`, `10.5281/zenodo.24727553`), up
   - Companion Papers: `piece1-propulsion-hardware` ([`hexagon:2612.00613v1`](https://hexagonmath.org/2612.00613v1)), `cycle-domination-nikoghosyan` ([`hexagon:2612.08120`](https://hexagonmath.org/2612.08120))
   - Upstream Discharge PR: [`https://github.com/google-deepmind/formal-papers/pull/103`](https://github.com/google-deepmind/formal-papers/pull/103)
   - Repository Workspace: [`https://github.com/Ergentics1/Morpheus/tree/main/papers/discrete_time_flatness`](https://github.com/Ergentics1/Morpheus/tree/main/papers/discrete_time_flatness)
+
+---
+
+## 6. External Moderation Triage & Quality Assessment (`PRISMA-M v1.1` §8 / `I45`, Optional — Populated Only Upon External Review)
+
+- **Moderation Status:** `submitted` (`hexagon:2612.08538`, awaiting initial moderation decision — zero external moderation rounds received yet).
+- **Zero-Trust Triage Policy:** Any subsequent external moderation or referee notes will be audited claim-by-claim under [`PRISMA-M.md`](../../PRISMA-M.md) Section 8 (six-verdict triage + `MQ-1`–`MQ-4` moderation quality scores) before modifying any mathematical claim.

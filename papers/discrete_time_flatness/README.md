@@ -4,7 +4,7 @@
 **Author:** Ashton Wilson (Ergentics, LLC)  
 **Rights:** © 2026 Ergentics, LLC. All rights reserved.  
 **Slug:** `discrete-time-flatness`  
-**Release:** `v1.20.0` (`22 pp`, APA 7th + **`PRISMA-M v1.0`** `%PDF-1.4`, `47/47` verified primary references `1960–2026`, `10` visually verified pure-vector `%PDF-1.4` TikZ figures, `15` reconciled errata `ERR-01`–`ERR-15`)  
+**Release:** `v1.20.0` (`22 pp`, APA 7th + **`PRISMA-M v1.0`** `%PDF-1.4`, `47/47` verified primary references `1960–2026`, `10` visually verified pure-vector `%PDF-1.4` TikZ figures, `15` reconciled errata `ERR-01`–`ERR-15`) · **Hexagon Math Preprint:** [`hexagon:2612.08538`](https://hexagonmath.org/2612.08538) (`Hex 1.0`, ZIP SHA-256 `177e5ceb004811fe604e1455da4a5cedd6679e2a33acce41dab3b24087518d04`)  
 **Manuscripts & Ledgers:** [Compiled PDF](paper/discrete_time_flatness.pdf) · [LaTeX Source](paper/discrete_time_flatness.tex) · [BibTeX (`47` refs)](paper/references.bib) · [Typst Companion](paper/discrete_time_flatness.typ) · [GFM Mirror](discrete_time_flatness.md) · [`PRISMA-M v1.0` & Palomar Audit](AUDIT_INTAKE.md) · [Neutral `0/0` arXiv Bundle](arxiv/discrete-time-flatness-arxiv.tar.gz)  
 **Upstream Formalization Discharge:** [`google-deepmind/formal-papers` PR `#103`](https://github.com/google-deepmind/formal-papers/pull/103) (merged commit `2d9a0b705f62`, Copybara `c8286e450b75`, `9` modular `module` Lean files, `405` declarations, `0 sorryAx`), discharging Kolar, Schöberl, & Diwold (2021, *Automatica* 132:109828) and Kolar, Diwold, & Schöberl (2023, *IEEE TAC* 68).
 

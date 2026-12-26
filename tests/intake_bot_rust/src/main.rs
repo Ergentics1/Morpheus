@@ -20,7 +20,7 @@
 //! tropes, & mandatory `apa2020`+`page2021`+`page2021ee` primary-source citations, `I42`), APA 7th
 //! editorial quality, float-barrier, proof-hygiene, American English lexical consistency, & PRISMA
 //! count parity (`I43`), `PRISMA-M v1.0` standard, dual-citation Terms of Use, & pure-vector
-//! graphical fidelity (`I44`), bibliography recency, and [OPEN] frontier citation coverage (44/44 traps I01-I44).
+//! graphical fidelity (`I44`), moderation triage & verification-scope honesty (`I45`), bibliography recency, and [OPEN] frontier citation coverage (45/45 traps I01-I45).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -4068,6 +4068,96 @@ fn check_prisma_m_standard_and_graphical_fidelity(
     errs
 }
 
+/// Rule `I45` (PRISMA-M v1.1 §8 External Moderation Triage, Quality Metrics, & Verification-Scope
+/// Honesty Guard — `G22` / `NEG-E49`):
+///   1. Verifies root `PRISMA-M.md` Section 8 specifies the zero-trust external moderation triage
+///      protocol (`PRISMA-M v1.1`, 6-verdict schema, `MQ-1`–`MQ-4` Moderation Quality Metrics, and
+///      `V1` / `V2` / `V3` Verification-Scope Honesty Tiers).
+///   2. Whenever an `AUDIT_INTAKE.md` logs an active external moderation round (`External Moderation`
+///      heading plus `Changes requested` or `MC-1`), requires explicit six-verdict tagging, all four
+///      symmetric quality axes (`MQ-1`–`MQ-4`), and zero blind-acceptance phrasing.
+///   3. Rejects explicit `V3`-as-`V1` formal-verification scope misrepresentation where a ledger
+///      tags an assumption-passing / scalar-only proof (`hlo` / `assumption-passing`) as `V1`.
+fn check_moderation_triage_and_verification_scope(
+    prisma_m_spec: Option<&str>,
+    audit_md: &str,
+    label: &str,
+) -> Vec<String> {
+    let mut errs = Vec::new();
+    if let Some(spec) = prisma_m_spec {
+        for req in [
+            "PRISMA-M v1.1",
+            "External Moderation",
+            "CONFIRMED_REAL_DEFECT",
+            "PARTIAL_SCOPE_GAP",
+            "UNPROVED_PROSE_ASSERTION",
+            "REFUTED_MODERATOR_CLAIM",
+            "CITATION_VERIFIED",
+            "CITATION_UNVERIFIED_OR_FABRICATED",
+            "MQ-1",
+            "MQ-2",
+            "MQ-3",
+            "MQ-4",
+            "`V1`",
+            "`V2`",
+            "`V3`",
+        ] {
+            if !spec.contains(req) {
+                errs.push(format!(
+                    "PRISMA-M.md: Section 8 missing required moderation-triage or scope-tier clause `{req}` (I45)."
+                ));
+            }
+        }
+    }
+
+    if audit_md.contains("External Moderation")
+        && (audit_md.contains("Changes requested") || audit_md.contains("MC-1"))
+    {
+        let verdicts = [
+            "CONFIRMED_REAL_DEFECT",
+            "PARTIAL_SCOPE_GAP",
+            "UNPROVED_PROSE_ASSERTION",
+            "REFUTED_MODERATOR_CLAIM",
+            "CITATION_VERIFIED",
+            "CITATION_UNVERIFIED_OR_FABRICATED",
+        ];
+        if !verdicts.iter().any(|v| audit_md.contains(v)) {
+            errs.push(format!(
+                "{label}/AUDIT_INTAKE.md: recorded external moderation round lacks explicit PRISMA-M v1.1 six-verdict triage tags (I45)."
+            ));
+        }
+        for mq in ["MQ-1", "MQ-2", "MQ-3", "MQ-4"] {
+            if !audit_md.contains(mq) {
+                errs.push(format!(
+                    "{label}/AUDIT_INTAKE.md: recorded external moderation round missing Moderation Quality Metric `{mq}` (I45)."
+                ));
+            }
+        }
+        let lower = audit_md.to_ascii_lowercase();
+        for bad in ["blindly accepted", "accepted without verification", "accepted as-is without proof"] {
+            if lower.contains(bad) {
+                errs.push(format!(
+                    "{label}/AUDIT_INTAKE.md: forbidden blind-acceptance phrase `{bad}` in external moderation triage (I45)."
+                ));
+            }
+        }
+    }
+
+    for (idx, line) in audit_md.lines().enumerate() {
+        let lower = line.to_ascii_lowercase();
+        if (line.contains("`V1`") || line.contains("Tier V1"))
+            && (lower.contains("assumption-passing") || lower.contains("hlo shortcut"))
+        {
+            errs.push(format!(
+                "{label}/AUDIT_INTAKE.md:{}: mislabels an assumption-passing / V3 shortcut as Tier V1 (I45).",
+                idx + 1
+            ));
+        }
+    }
+
+    errs
+}
+
 fn render_zfc_egress_ledger(rows: &[ZfcWorkspaceRow]) -> (String, u64, u64) {
     let mut sorted = rows.to_vec();
     sorted.sort_by(|a, b| a.rel.cmp(&b.rel));
@@ -4532,6 +4622,11 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
             strict_i43_active,
             &rel,
         ));
+        errs.extend(check_moderation_triage_and_verification_scope(
+            None,
+            &audit_md,
+            &rel,
+        ));
     } else if audit_md.contains("PRISMA 2020") {
         has_prisma_audit = true;
         let (pm, p_errs) = check_prisma2020_and_governing_derivation_audit(
@@ -4870,7 +4965,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
     let guarded_luatex = "\\ifLuaTeX\n\\usepackage{fontspec}\n\\fi\n";
     let unguarded_luatex = "\\documentclass{amsart}\n\\usepackage{fontspec}\n\\begin{document}\n";
 
-    let traps: [(&str, bool); 44] = [
+    let traps: [(&str, bool); 45] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
@@ -5646,6 +5741,69 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     .is_empty()
             },
         ),
+        (
+            "I45_MODERATION_TRIAGE_AND_VERIFICATION_SCOPE_GUARD",
+            {
+                let good_s8 = concat!(
+                    "PRISMA-M v1.1 External Moderation\n",
+                    "CONFIRMED_REAL_DEFECT PARTIAL_SCOPE_GAP UNPROVED_PROSE_ASSERTION ",
+                    "REFUTED_MODERATOR_CLAIM CITATION_VERIFIED CITATION_UNVERIFIED_OR_FABRICATED\n",
+                    "MQ-1 MQ-2 MQ-3 MQ-4 `V1` `V2` `V3`\n",
+                );
+                let bad_s8 = "PRISMA-M v1.1 External Moderation\nMQ-1 `V1`\n";
+                let good_audit = concat!(
+                    "## 7. External Moderation Triage (Changes requested)\n",
+                    "| MC-1 | Theorem 10 | `CONFIRMED_REAL_DEFECT` | Counterexample `[5,5,5]` |\n",
+                    "Quality: `MQ-1=2`, `MQ-2=0`, `MQ-3=2`, `MQ-4=2`.\n",
+                    "Tier `V2` combinatorial proof over `List Mask3`.\n",
+                );
+                let bad_no_verdict = concat!(
+                    "## 7. External Moderation Triage (Changes requested)\n",
+                    "| MC-1 | Theorem 10 | fixed |\n",
+                    "Quality: `MQ-1=2`, `MQ-2=0`, `MQ-3=2`, `MQ-4=2`.\n",
+                );
+                let bad_no_mq = concat!(
+                    "## 7. External Moderation Triage (Changes requested)\n",
+                    "| MC-1 | Theorem 10 | `CONFIRMED_REAL_DEFECT` |\n",
+                );
+                let bad_blind = concat!(
+                    "## 7. External Moderation Triage (Changes requested)\n",
+                    "All moderator notes were blindly accepted (`CONFIRMED_REAL_DEFECT`, MQ-1 MQ-2 MQ-3 MQ-4).\n",
+                );
+                let bad_v1_fake = concat!(
+                    "## 3. Formal Verification Ledger\n",
+                    "| Thm 24 | Tier `V1` graph proof using assumption-passing `hlo` shortcut |\n",
+                );
+                check_moderation_triage_and_verification_scope(Some(good_s8), good_audit, "t")
+                    .is_empty()
+                    && !check_moderation_triage_and_verification_scope(Some(bad_s8), good_audit, "t")
+                        .is_empty()
+                    && !check_moderation_triage_and_verification_scope(
+                        Some(good_s8),
+                        bad_no_verdict,
+                        "t",
+                    )
+                    .is_empty()
+                    && !check_moderation_triage_and_verification_scope(
+                        Some(good_s8),
+                        bad_no_mq,
+                        "t",
+                    )
+                    .is_empty()
+                    && !check_moderation_triage_and_verification_scope(
+                        Some(good_s8),
+                        bad_blind,
+                        "t",
+                    )
+                    .is_empty()
+                    && !check_moderation_triage_and_verification_scope(
+                        Some(good_s8),
+                        bad_v1_fake,
+                        "t",
+                    )
+                    .is_empty()
+            },
+        ),
     ];
 
     let mut failed = Vec::new();
@@ -5662,7 +5820,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     let msg = format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I44) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I45) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     );
@@ -5772,6 +5930,11 @@ fn main() -> ExitCode {
                     "",
                     Some(&spec),
                     false,
+                    "PRISMA-M",
+                ));
+                all_errs.extend(check_moderation_triage_and_verification_scope(
+                    Some(&spec),
+                    "",
                     "PRISMA-M",
                 ));
             }
@@ -5950,9 +6113,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_44_traps() {
-        let (msg, _, _) = run_self_test_core().expect("all 44 intake traps must pass");
-        assert!(msg.contains("44/44 traps (I01-I44) OK"));
+    fn test_intake_bot_45_traps() {
+        let (msg, _, _) = run_self_test_core().expect("all 45 intake traps must pass");
+        assert!(msg.contains("45/45 traps (I01-I45) OK"));
     }
 
     #[test]

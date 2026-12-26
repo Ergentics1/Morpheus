@@ -699,7 +699,9 @@ def render_workspace_files(
         "- **Section 04 Formalization (Allowlisted Hosts Only):** Empty on Hexagon form until registered in `Mathlib` / `Palomar` / `Prove2.me` / `Tau Ceti` (`NEG-E14` / `NEG-E30`)\n"
         "- **Cross-Links:**\n"
         "  - Companion Papers: Add resolved `slug` and `hexagon:*` links matching `data/zenodo/paper_dois.json`\n"
-        f"  - Repository Workspace: [`https://github.com/Ergentics1/Morpheus/tree/main/papers/{slug}`](https://github.com/Ergentics1/Morpheus/tree/main/papers/{slug})\n"
+        f"  - Repository Workspace: [`https://github.com/Ergentics1/Morpheus/tree/main/papers/{slug}`](https://github.com/Ergentics1/Morpheus/tree/main/papers/{slug})\n\n"
+        "## 5. External Moderation Triage & Quality Assessment (`PRISMA-M v1.1` §8 / `I45`, Optional — Populated Only Upon External Review)\n\n"
+        "- **Moderation Status:** `draft / pre-submission` (zero external moderation rounds received yet; populate six-verdict triage + `MQ-1`–`MQ-4` scores upon any external review).\n"
     )
 
     readme_md = (

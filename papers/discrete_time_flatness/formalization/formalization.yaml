@@ -53,9 +53,9 @@ sources:
       Certified Geometry in Discrete-Time Control
     authors:
       - "Ashton Wilson"
-    id: "morpheus:paper20"
+    id: "hexagon:2612.08538"
     type: "preprint"
-    location: "https://github.com/Ergentics1/Morpheus/tree/main/papers/discrete_time_flatness"
+    location: "https://hexagonmath.org/2612.08538"
     relationship: "formalizes"
     note: >-
       Primary Morpheus Paper #20 Edition 2 monograph (Ergentics, LLC). All 14
