@@ -1,8 +1,8 @@
 {
-  "schema_version": "1.2.0",
+  "schema_version": "1.3.0",
   "title": "Morpheus Canonical Primary-Source Citation & Terminology Registry",
   "license": "CC-BY-4.0",
-  "verified_date": "2026-12-25",
+  "verified_date": "2026-12-26",
   "scope": "Authoritative primary-source bibliographic metadata and canonical technical terminology across Morpheus governance docs, scaffolders, and offline auditors. Does not modify frozen or published baselines (Rules 5 & 11).",
   "terminology_rules": [
     {
@@ -61,7 +61,7 @@
       "id": "formalization_yaml_name",
       "canonical": "formalization.yaml",
       "deprecated_forms": [],
-      "note": "Mathlib Initiative self-reporting standard, schema v0.4 (Apache-2.0)."
+      "note": "Mathlib Initiative self-reporting standard, schema v0.4 (Apache-2.0); PalomarPolicy enforces project.license matching repo-root LICENSE and sources[].type in {paper, book, web discussion, folklore, original-proof, other}."
     },
     {
       "id": "apa_7th_name",
@@ -79,12 +79,14 @@
     },
     {
       "id": "prisma_m_name",
-      "canonical": "PRISMA-M",
+      "canonical": "PRISMA-Math",
       "deprecated_forms": [
         "PRISM-M",
-        "Prisma-M"
+        "Prisma-M",
+        "PRISM-Math",
+        "Prisma-Math"
       ],
-      "note": "PRISMA-M v1.0 (Wilson, 2026, Ergentics, LLC, DOI 10.5281/zenodo.24727553): Morpheus extension of PRISMA 2020 for mathematics and formal verification. Terms of Use require mandatory dual citation of both Page et al. (2021) (`page2021`) and Wilson (2026) (`wilson2026prismam`)."
+      "note": "PRISMA-Math v1.3 (pilot PRISMA-M v1.0/v1.1; Wilson, 2026, Ergentics, LLC, DOI 10.5281/zenodo.24727553): Morpheus extension of PRISMA 2020 for deductive mathematics and formal verification (disambiguated from Moxibustion PRISMA-M 2020). Terms of Use require mandatory dual citation of both Page et al. (2021) (`page2021`) and Wilson (2026) (`wilson2026prismam`); frozen v1.0/v1.1 manuscripts retain `PRISMA-M` untouched per Rule 5."
     }
   ],
   "deprecated_urls": [
@@ -173,14 +175,14 @@
       "isbn": [],
       "year": 2026,
       "author": "Wilson, A.",
-      "title": "PRISMA-M v1.0: Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification (Morpheus Extension)",
+      "title": "PRISMA-Math: Preferred Reporting Items for Systematic Reviews, Errata Reconciliations, and Meta-Analyses in Deductive Mathematics and Formal Verification (Morpheus Extension; pilot PRISMA-M v1.0)",
       "venue": "Ergentics, LLC (PRISMA-M.md)",
       "license": null,
       "verified_via": "PRISMA-M.md + umbrella Zenodo Concept DOI 10.5281/zenodo.24727553",
-      "note": "Morpheus mathematical and formal-verification extension of PRISMA 2020 (27 mathematical items M1-M27, zero N/A, governing-equation derivation matrix, falsifiable H_i protocol, pure-vector %PDF-1.4 graphical fidelity standard, and Terms of Use requiring dual citation with Page et al. 2021).",
-      "bib": "@misc{wilson2026prismam,\n  author       = {Wilson, Ashton},\n  title        = {{PRISMA-M} v1.0: Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification ({Morpheus} Extension)},\n  howpublished = {Ergentics, LLC},\n  year         = {2026},\n  doi          = {10.5281/zenodo.24727553}\n}\n",
+      "note": "Morpheus mathematical and formal-verification extension of PRISMA 2020 (27 mathematical items M1-M27, zero N/A, governing-equation derivation matrix, falsifiable H_i protocol, pure-vector %PDF-1.4 graphical fidelity, §8 external moderation triage & V1/V2/V3 honesty, §9 zero-trust TeX/arXiv & abstract-claims audit, §10 optional Palomar submission protocol, and Terms of Use requiring dual citation with Page et al. 2021).",
+      "bib": "@misc{wilson2026prismam,\n  author       = {Wilson, Ashton},\n  title        = {{PRISMA-Math}: Preferred Reporting Items for Systematic Reviews, Errata Reconciliations, and Meta-Analyses in Deductive Mathematics and Formal Verification ({Morpheus} Extension; pilot {PRISMA-M} v1.0)},\n  howpublished = {Ergentics, LLC},\n  year         = {2026},\n  doi          = {10.5281/zenodo.24727553}\n}\n",
       "adoption_status": "template_default_when_prisma_m",
-      "cite_when": "Mandatory under PRISMA-M v1.0 Terms of Use whenever a manuscript applies, adapts, or reports PRISMA-M compliance (paired with upstream PRISMA 2020 `page2021`).",
+      "cite_when": "Mandatory under PRISMA-Math Terms of Use whenever a manuscript applies, adapts, or reports PRISMA-Math / PRISMA-M compliance (paired with upstream PRISMA 2020 `page2021`).",
       "palomar_role": "Not required by Palomar.",
       "morpheus_alternative": "Canonical Morpheus mathematical systematic-review standard (`PRISMA-M.md`)."
     },

@@ -1,9 +1,20 @@
 # Paper #19 — Mathlib4 `v4.36.0` Palomar 3-Kernel Companion (`MorpheusCD19`)
 
 **Author:** Ashton Wilson (Ergentics, LLC)  
-**License:** Apache License 2.0 (`LICENSE-APACHE`)  
-**Toolchain:** `leanprover/lean4:v4.36.0` + `mathlib v4.36.0`  
-**Upstream Discharge Reference:** `google-deepmind/formal-papers` PR `#38` (merged commit `1109232f8451`, `24` Lean modules, `26,409` lines)
+**Repository Snapshot License (`LICENSE`):** MIT (`project.license: "MIT"` per PalomarPolicy §2.5; individual Paper `#19` Lean files also carry `Copyright (c) 2026 Ergentics LLC. All rights reserved.` / `SPDX-License-Identifier: Apache-2.0`)  
+**Toolchain:** `leanprover/lean4:v4.36.0` + `mathlib v4.36.0` (commit `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`)  
+**Primary Preprint:** Morpheus Paper `#19` Edition 6 (*Duality, Kelmans Potential, and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph Theory*, GitHub Release [`v1.22.0`](https://github.com/Ergentics1/Morpheus/releases/tag/v1.22.0), Hexagon Math [`hexagon:2612.08120`](https://hexagonmath.org/2612.08120))  
+**Prior Formalizations (`related_formalizations`):**
+- Builds on merged `google-deepmind/formal-papers` PR `#38` (commit `1109232f8451`, `24` Lean modules, `26,409` lines) discharging Nikoghosyan (2009).
+- Builds on the zero-Mathlib constructive companion [`papers/cycle_domination_nikoghosyan/lean/`](../lean/) (`63/63` choice-free Lean 4.36.0 theorems, `0 Classical.choice`, `0 sorryAx`).
+- Independent of Lech Mazur's August 2026 public Lean 4 candidate proof of Bondy's conjecture on ProofAtlas (cited as concurrent prior art alongside Hu & Liu 2026, `arXiv:2612.41053`).
+
+## Scope & Fidelity Summary (`12/17 proved`, `5/17 partial` — Explicit `V1`/`V2`/`V3` Stratification)
+
+- **Completely proved (`12/17`):** Theorems 1–8 (`nikoghosyan_real_degree_equiv_and_duality`, `nikoghosyan_thm2_implies_thm1_bridge`, `six_regime_parameter_partition`, `kelmans_shift_graph_potential_and_sum`, `nikoghosyan_join_family_exact_extremality`, `twoK4_connectivity_sharpness_witness`, `pairThreeEdges_degree_sharpness_witness`, `li_ning_woodall_bipartite_sharpness_family`), Theorem 14 (`iterated_kelmans_recurrence_and_g12dbl_witness`), Theorem 15 (`c6_kelmans_non_adj_path_lift_refutation`), Theorem 16 (`graph_v2_external_degree_and_order_bridge`), and Theorem 17 (`k3_two_vertex_cut_connectivity_lemma`).
+- **Explicitly marked `partial` (`5/17`):**
+  - Theorem 9 (`kelmans_shift_cut_transfer_kappa_monotone`) proves the Tier-`V1` cross-cut adjacency-exclusion step under `kelmansShift` and the half-arc floor; full Menger vertex-connectivity monotonicity deduction remains in Paper `#19` Edition 6.
+  - Theorems 10–13 (`bondy_v2_charging_and_k4_dirac_annihilation`, `jung_shifted_hyperbola_and_minimal_barriers`, `shifted_master_g_hyperbola_and_lam5_wall`, `unconditional_smith_t_le_3_p4_free_closure`) prove the universal Tier-`V2` `List (Fin 7)` 3-bit attachment-mask charging inequalities and Tier-`V1` `SimpleGraph` counterexamples (`H(5,4)`, `K_{q+4} ∨ (q+5) P_4`, `K_{q+3} ∨ (q+4) P_3`). Tier-`V1` Theorems 16 and 17 prove the graph-level degree-partition, `-e / +e` order, and `K_3` two-vertex cut connectivity inequalities over arbitrary `SimpleGraph V`; the cyclic-order extraction of attachment masks around a longest cycle `C` linking `V1` Theorems 16–17 to `V2` Theorems 10–13 remains in the prose monograph.
 
 ## Verification Commands
 
@@ -12,7 +23,7 @@ lake build
 lake env lean Audit.lean
 ```
 
-Sandboxed 3-kernel replay (`Lean 4.36.0 + nanoda_bin + con-ron`):
+Sandboxed 3-kernel replay (`Lean 4.36.0 + con-ron + nanoda_bin` inside `bwrap --clearenv --unshare-net`):
 
 ```bash
 python3 -W error tests/palomar_audit.py --self-test --run-comparator \
@@ -21,22 +32,38 @@ python3 -W error tests/palomar_audit.py --self-test --run-comparator \
   --package papers/cycle_domination_nikoghosyan/formalization
 ```
 
-## Theorem Inventory (`17/17` Universal Mathlib4 Targets — Explicit `V1`/`V2`/`V3` Scope)
+## Theorem Inventory (`17/17` Comparator Targets — `12/17 proved`, `5/17 partial`)
 
-1. `MorpheusCD19Challenge.nikoghosyan_real_degree_equiv_and_duality` (`V3`)
-2. `MorpheusCD19Challenge.nikoghosyan_thm2_implies_thm1_bridge` (`V1`/`V3`)
-3. `MorpheusCD19Challenge.six_regime_parameter_partition` (`V3`)
-4. `MorpheusCD19Challenge.kelmans_shift_graph_potential_and_sum` (`V1`)
-5. `MorpheusCD19Challenge.nikoghosyan_join_family_exact_extremality` (`V1`)
-6. `MorpheusCD19Challenge.twoK4_connectivity_sharpness_witness` (`V1`)
-7. `MorpheusCD19Challenge.pairThreeEdges_degree_sharpness_witness` (`V1`)
-8. `MorpheusCD19Challenge.li_ning_woodall_bipartite_sharpness_family` (`V1`)
-9. `MorpheusCD19Challenge.kelmans_shift_cut_transfer_kappa_monotone` (`V1`)
-10. `MorpheusCD19Challenge.bondy_v2_charging_and_k4_dirac_annihilation` (`V2`: `List (Fin 7)` 1-bit telescoping, zero-split `+5` & sharp `5*delta - 6` `k = 4` Bondy closure, `[5, 7, 7, 7]` refutation of `5*delta - 3`)
-11. `MorpheusCD19Challenge.jung_shifted_hyperbola_and_minimal_barriers` (`V2`/`V3`: explicit `e = d_ext(v_2)` two-branch charging & barriers)
-12. `MorpheusCD19Challenge.shifted_master_g_hyperbola_and_lam5_wall` (`V1`/`V2`: `SimpleGraph` refutations `H(5,4)`, `K_{q+4} ∨ (q+5) P_4`, `K_{q+3} ∨ (q+4) P_3` + repaired two-branch Master `g`-Hyperbola with exact `+4r + r2` & `(lam - 9)r` / `(lam - 8)r` discrepancy identities)
-13. `MorpheusCD19Challenge.unconditional_smith_t_le_3_p4_free_closure` (`V2`/`V3`: 4-case `P_4`-free closure + `List (Fin 7)` `K_3` cyclic cross-counting)
-14. `MorpheusCD19Challenge.iterated_kelmans_recurrence_and_g12dbl_witness` (`V1`/`V3`: `G_12^dbl` `Fin 12` 2-step safe refutation)
-15. `MorpheusCD19Challenge.c6_kelmans_non_adj_path_lift_refutation` (`V1`: `SimpleGraph (Fin 6)` minimal `2`-connected `C_6` non-adjacent Kelmans refutation `3 -> 4`, `τ: 24 -> 32`, + `ed5OldG6` negative control)
-16. `MorpheusCD19Challenge.graph_v2_external_degree_and_order_bridge` (`V1`: universal `SimpleGraph V` `v_2` external-degree partition and exact `-e / +e` Bondy order cancellation)
-17. `MorpheusCD19Challenge.k3_two_vertex_cut_connectivity_lemma` (`V1`: universal `SimpleGraph V` `K_3` 2-vertex cut connectivity lemma from `k`-connectivity forcing `4k <= c` and refuting non-`k`-connected `4k - 2` claims)
+| # | Declaration (`MorpheusCD19Challenge.*`) | Tier | Alignment | Paper `#19` Edition 6 Target |
+| :---: | :--- | :---: | :---: | :--- |
+| 1 | `nikoghosyan_real_degree_equiv_and_duality` | `V3` | `proved` | Thm 1: `ℝ`-to-`ℕ` equivalence & involution `μ = δ - λ + 1` |
+| 2 | `nikoghosyan_thm2_implies_thm1_bridge` | `V1`/`V3` | `proved` | Thm 2: Quadratic order bound & disjoint-set exclusion over `SimpleGraph V` |
+| 3 | `six_regime_parameter_partition` | `V3` | `proved` | Thm 3: Exhaustive 6-regime partition of `(λ, δ(G), t)` |
+| 4 | `kelmans_shift_graph_potential_and_sum` | `V1` | `proved` | Thm 4: Kelmans degree invariance, sum conservation, `+2|A||B|` potential |
+| 5 | `nikoghosyan_join_family_exact_extremality` | `V1` | `proved` | Thm 6: Parametric `H(λ, a) = K_λ ∨ (λ + 1) K_a` universal `Walk.IsCycle` cap |
+| 6 | `twoK4_connectivity_sharpness_witness` | `V1` | `proved` | Thm 6: `2K_4` (`Fin 7`) cut-vertex sharpness (`c ≤ 4 < 6`) |
+| 7 | `pairThreeEdges_degree_sharpness_witness` | `V1` | `proved` | Thm 6: `K_2 ∨ 3 K_2` (`Fin 8`) `2`-connected degree sharpness (`c ≤ 6`) |
+| 8 | `li_ning_woodall_bipartite_sharpness_family` | `V1` | `proved` | Thm 7: `K_m ∨ (m + 2) K_1` (`m ≥ 2`) universal `Walk.IsPath` cap `≤ 2m` |
+| 9 | `kelmans_shift_cut_transfer_kappa_monotone` | `V1` | `partial` | Thm 23: Cross-cut adjacency-exclusion step & half-arc floor |
+| 10 | `bondy_v2_charging_and_k4_dirac_annihilation` | `V2` | `partial` | Lemma 5.1 & Thm 24: `List (Fin 7)` 1-bit telescoping (`5δ - 7` / `5δ - 6`), `[5,7,7,7]`, `N_box(6) = 2037` |
+| 11 | `jung_shifted_hyperbola_and_minimal_barriers` | `V2`/`V3` | `partial` | Thm 25: Two-branch Jung charging with explicit `e = d_ext(v_2)` & barriers |
+| 12 | `shifted_master_g_hyperbola_and_lam5_wall` | `V1`/`V2` | `partial` | Thm 26: `V1` `H(5,4)`, `K_{q+4} ∨ (q+5)P_4`, `K_{q+3} ∨ (q+4)P_3` + `V2` `+4r + r_2` Master-`g` |
+| 13 | `unconditional_smith_t_le_3_p4_free_closure` | `V2`/`V3` | `partial` | Thm 27: 4-case `P_4`-free closure + `List (Fin 7)` `K_3` cyclic cross-counting |
+| 14 | `iterated_kelmans_recurrence_and_g12dbl_witness` | `V1`/`V3` | `proved` | Thm 28: Closed-form `f_m(c)` + `Fin 12` `G_12^dbl` 2-step safe decay (`12 → 6`) |
+| 15 | `c6_kelmans_non_adj_path_lift_refutation` | `V1` | `proved` | Thm 5 (`ERR-CD-20`): Minimal `2`-connected `C_6` (`3 → 4`, `τ: 24 → 32`) + `ed5OldG6` control |
+| 16 | `graph_v2_external_degree_and_order_bridge` | `V1` | `proved` | Thm 24 Graph Bridge: Universal `SimpleGraph V` `v_2` degree partition & `-e / +e` order bridge |
+| 17 | `k3_two_vertex_cut_connectivity_lemma` | `V1` | `proved` | Thm 27(4) Graph Bridge: Universal `SimpleGraph V` `K_3` 2-vertex cut lemma forcing `4k ≤ c` |
+
+## Palomar Registry Submission Form Paths (`submit.palomar-registry.org`)
+
+| Form Field | Value |
+| :--- | :--- |
+| **Repository** | `https://github.com/Ergentics1/Morpheus` |
+| **Commit SHA** | Full `40`-character commit SHA on `main` (immutable snapshot; never a branch or tag) |
+| **Project directory** | `papers/cycle_domination_nikoghosyan/formalization` |
+| **Comparator config** | `papers/cycle_domination_nikoghosyan/formalization/comparator.json` |
+| **Metadata file** | `papers/cycle_domination_nikoghosyan/formalization/formalization.yaml` |
+| **Root license** | `LICENSE` (verbatim MIT at repository root, matching `project.license: "MIT"`) |
+| **Authorization** | Responsible author & maintainer of the substantive formalization (`Ashton Wilson`) |
+| **Registration target** | Leave **blank** (first registry entry — no existing `PALOMAR-*` ID yet) |
+| **Post-acceptance Hexagon step** | Only **after** Palomar merges its registry DB PR and assigns `PALOMAR-2026-...`, record the versioned ID `PALOMAR-2026-... v1` in `data/zenodo/paper_dois.json` (`palomar_id` / `palomar_url`) and populate Hexagon Section `04 Formalization` → host **`Palomar`** |
