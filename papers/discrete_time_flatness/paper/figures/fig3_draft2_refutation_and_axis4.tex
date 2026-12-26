@@ -1,0 +1,84 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+% Figure 3: Constructive Refutation of Draft II (4.1) (H2) vs. Parametric Curved Axis-4 Witness f_lambda (H3)
+\pdfminorversion=4
+\pdfobjcompresslevel=0
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{teal}{HTML}{0E6B74}
+\definecolor{amber}{HTML}{B45309}
+\definecolor{crimson}{HTML}{991B1B}
+\definecolor{slate}{HTML}{475569}
+\definecolor{bgnavy}{HTML}{EEF3F9}
+\definecolor{bgteal}{HTML}{EBF7F7}
+\definecolor{bgamber}{HTML}{FEF6E7}
+\definecolor{bgrose}{HTML}{FDF2F2}
+
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize, >=Stealth]
+
+% ======================== LEFT PANEL: REFUTED DRAFT II PLANT (4.1) ========================
+\node[draw=crimson, thick, fill=bgrose, rounded corners=4pt, minimum width=8.60cm, minimum height=8.55cm, anchor=south west]
+  at (0.00, 0.00) {};
+\node[font=\footnotesize\bfseries, text=crimson, anchor=north] at (4.30, 8.34)
+  {(a) Refuted Draft II (4.1) --- Affine $u_2$ Collapse ($H_2$)};
+
+\node[draw=crimson!70, fill=white, rounded corners=3pt, align=left, inner sep=4.5pt, text width=7.85cm, font=\scriptsize, anchor=north]
+  at (4.30, 7.78)
+  {\textbf{Governing Equations ($s := x_2 - u_1 + 1$):}\\[1pt]
+   $x_1^+ = x_3 - s\,u_2, \qquad x_2^+ = x_1 - x_1^+ u_2, \qquad x_3^+ = x_2 - u_1$.\\[-1pt]
+   {\color{slate} Affine in $u_2$ across $(x_1^+, x_2^+) \implies$ linear elimination destroys obstruction.}};
+
+\node[draw=amber, thick, fill=bgamber, rounded corners=3pt, align=left, inner sep=4.5pt, text width=7.85cm, font=\scriptsize, anchor=north]
+  at (4.30, 6.08)
+  {\textbf{1.\ Refutation of $D_0 = \{0\}$ (Nonzero Projectable Field $w_0$):}\\[1pt]
+   $w_0 := s^2 \partial_{u_1} + x_3 \partial_{u_2} \in E_0 \implies \mathrm{d}f(w_0) = \bigl(-s x_1^+,\ -(x_1^+)^2,\ -s^2\bigr)$.\\[-1pt]
+   Depends \emph{solely} on $x^+ \implies \dim D_0 \ge 1$ everywhere ($E_{2b}$ max res $8.88{\times}10^{-16}$).};
+
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=left, inner sep=4.5pt, text width=7.85cm, font=\scriptsize, anchor=north]
+  at (4.30, 3.68)
+  {\textbf{2.\ Explicit Forward-Flat Inversion ($R_1 = 0,\ R_2 = 2$):}\\[1pt]
+   Set $z := x_3 + 1$, $h_1 := x_1 / z$, $h_2 := x_2 - x_1^2 / z$. Then identically:\\[1pt]
+   $h_2^+ = (h_1 - h_1^+) z + h_1^+ \implies z = \dfrac{h_2^+ - h_1^+}{h_1 - h_1^+}$ on $\{h_1 \neq h_1^+,\ z^+ \neq 0\}$.\\[-1pt]
+   Recovers $(x_1, x_2, x_3, u_1, u_2)$ purely forward ($E_{2b}$ max res $3.94{\times}10^{-15}$).};
+
+\node[draw=crimson, fill=white, rounded corners=2pt, inner sep=3.5pt, font=\scriptsize\bfseries, text=crimson, anchor=south] at (4.30, 0.24)
+  {Verdict ($H_2$): Refuted Axis-4 Witness --- Purely Forward-Flat};
+
+% ======================== RIGHT PANEL: TRUE CURVED AXIS-4 WITNESS f_lambda ========================
+\begin{scope}[xshift=9.15cm]
+\node[draw=navy, thick, fill=bgnavy, rounded corners=4pt, minimum width=8.60cm, minimum height=8.55cm, anchor=south west]
+  at (0.00, 0.00) {};
+\node[font=\footnotesize\bfseries, text=navy, anchor=north] at (4.30, 8.34)
+  {(b) True Curved Witness $f_\lambda$ --- $u_2^2$ Obstruction ($H_3$)};
+
+\node[draw=navy!70, fill=white, rounded corners=3pt, align=left, inner sep=4.5pt, text width=7.85cm, font=\scriptsize, anchor=north]
+  at (4.30, 7.78)
+  {\textbf{Parametric Family ($\lambda \neq 0$, $s := x_2 - u_1 + 1$, $\det \partial_x f_\lambda \equiv +1$):}\\[1pt]
+   $x_1^+ = x_3 - u_2 - \lambda s u_2^2,\qquad x_2^+ = x_1 - s u_2,\qquad x_3^+ = x_2 - u_1$.\\[-1pt]
+   {\color{slate} Global polynomial inverse $g_\lambda(z, u)$ ($E_{2c}$ max res $8.30{\times}10^{-17}$, $50{,}000$ trials).}};
+
+\node[draw=navy, thick, fill=white, rounded corners=3pt, align=left, inner sep=4.5pt, text width=7.85cm, font=\scriptsize, anchor=north]
+  at (4.30, 6.08)
+  {\textbf{1.\ Complete Forward Obstruction ($D_0(f_\lambda) \equiv \{0\}$ on $\{s \neq 0\}$):}\\[1pt]
+   $P_0 \cap K^\perp = \mathrm{span}\{\eta\}$, $\eta = (1{+}2\lambda s u_2)\mathrm{d}x_1 - s\mathrm{d}x_3$. Iterated $\mathcal{L}_{v_2}$ minor:\\[1pt]
+   $\det\!\begin{pmatrix}-\lambda & -2\lambda s^2 \\ -2\lambda s & 0\end{pmatrix} = -4\lambda^2 s^3 \neq 0\ \forall\,\lambda, s \neq 0 \implies \dim \mathfrak{I}_K(P_0) = 5$.};
+
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=left, inner sep=4.5pt, text width=7.85cm, font=\scriptsize, anchor=north]
+  at (4.30, 3.25)
+  {\textbf{2.\ Exact Backward-Flat Inversion ($R_1 = 2,\ R_2 = 0$):}\\[1pt]
+   Output $Y = (x_1^+, x_3^+)$ solves $\lambda(Y_2 + 1) u_2^2 + u_2 + Y_1 - Y_2^- = 0$:\\[1pt]
+   $u_2 = \dfrac{-1 + \sqrt{1 + 4\lambda(Y_2+1)(Y_2^- - Y_1)}}{2\lambda(Y_2+1)}$ ($E_{2c}$ max res $3.37{\times}10^{-16}$).};
+
+\node[draw=teal, fill=white, rounded corners=2pt, inner sep=3.5pt, font=\scriptsize\bfseries, text=teal, anchor=south] at (4.30, 0.24)
+  {Verdict ($H_3$): Certified Strictly Backward-Flat Axis-4 Witness};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

@@ -124,3 +124,15 @@ Modeled on the attribution and open-reuse principles of the PRISMA 2020 Statemen
   doi          = {10.5281/zenodo.24727553}
 }
 ```
+
+---
+
+## 7. Canonical Governing-Equation-Anchored Acknowledgments, Protocol, and Disclosure Template
+
+To maintain consistent, auditable scholarly disclosures across all `PRISMA-M v1.0` monographs (and align narrative acknowledgments with the same mathematical-consistency discipline that governs every theorem, proof, and equation), manuscripts adopting `PRISMA-M v1.0` SHOULD close their main text immediately before References (separated by a `\FloatBarrier` verified live on `%PDF-1.4`) with an unnumbered top-level `\section*{Acknowledgments, Protocol, and Disclosure}` (American English) containing four explicit elements:
+
+1. **Authorship, Rights, and Equation-Governed Validity:** State sole human authorship (`Ashton Wilson (Ergentics, LLC)`), rights notice (`© 2026 Ergentics, LLC. All rights reserved.`), and the explicit epistemic standard that every mathematical claim, erratum, refutation, and scope boundary in the manuscript is governed strictly by its stated governing equations, deductive proofs, explicit counterexamples, and machine-checked formal certificates — never by informal prose assertions or external authority.
+2. **Transparent Machine-Verification and AI-Assistance Accounting (`Rule 6` & `Rule 12`):** Report literal `#print axioms` footprints across all formal proof planes (`Pure Lean 4`, `Mathlib4` 3-kernel comparator, and `Morpheus .mph`), keyed `SplitMix64` + `FNV-1a64` computational seam hashes, and honest attribution of allowlisted AI assistance (`Gemini 4 Neon`) operating strictly under sole human mathematical direction and independent proof verification.
+3. **Mandatory Standards & Dual-Citation Compliance:** Cite upstream PRISMA 2020 (both *BMJ* 372:n71 `page2021` and *BMJ* 372:n160 `page2021ee`), `PRISMA-M v1.0` (`wilson2026prismam`), and the APA 7th edition manual (`apa2020`), while noting optional formalization-registry status truthfully without conflation.
+4. **Funding, Competing Interests, and Self-Contained Archival Boundary (`M25`–`M27`):** Declare independent unfunded support, zero financial or non-financial competing interests, and self-contained presentation (`0` repository URLs and `0` software or hosting license strings inside `.tex` prose).
+

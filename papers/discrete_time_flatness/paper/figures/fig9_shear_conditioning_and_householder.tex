@@ -1,0 +1,147 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+% Figure 9: Unimodular Shear Conditioning Blowup vs. Orthogonal Householder Staircase & Kalman Rank Collapse (H9, E5)
+\pdfminorversion=4
+\pdfobjcompresslevel=0
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{teal}{HTML}{0E6B74}
+\definecolor{amber}{HTML}{B45309}
+\definecolor{crimson}{HTML}{B91C1C}
+\definecolor{slate}{HTML}{475569}
+\definecolor{gridc}{HTML}{CBD5E1}
+\definecolor{bgnavy}{HTML}{EEF3F9}
+\definecolor{bgteal}{HTML}{EBF7F7}
+\definecolor{bgrose}{HTML}{FDF2F2}
+
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize, >=Stealth]
+
+% ======================== PANEL (a): log10 kappa_F^(5)(J_5^p) vs. Householder Q_p ========================
+\node[font=\small\bfseries, navy, anchor=south] at (3.36, 4.92)
+  {(a) Shear Blowup $\kappa_F^{(5)}(J_5^p)$ vs.\ Householder $Q_p$ ($H_9$)};
+
+\fill[bgteal] (0, 0) rectangle (3.92, 4.60);
+\fill[bgrose] (3.92, 0) rectangle (6.72, 4.60);
+
+\foreach \pv in {1, 2, 4, 6, 8, 10, 12} {
+  \pgfmathsetmacro{\xx}{(\pv - 0.5) * 0.56}
+  \draw[gridc, thin] (\xx, 0) -- (\xx, 4.60);
+  \draw[slate!85] (\xx, -0.08) -- (\xx, 0);
+  \node[below, font=\scriptsize, slate] at (\xx, -0.10) {\pv};
+}
+\foreach \kv in {0, 2, 4, 6, 8, 10} {
+  \pgfmathsetmacro{\yy}{(\kv + 0.5) * 0.4144}
+  \draw[gridc, thin] (0, \yy) -- (6.72, \yy);
+  \draw[slate!85] (-0.08, \yy) -- (0, \yy);
+  \node[left, font=\scriptsize, slate] at (-0.10, \yy) {$10^{\kv}$};
+}
+\draw[slate!90, thick] (0, 0) rectangle (6.72, 4.60);
+\draw[crimson, thick, dashed] (3.92, 0) -- (3.92, 4.60);
+
+\draw[teal, very thick] ({(1-0.5)*0.56}, 0.2072) -- ({(12-0.5)*0.56}, 0.2072);
+\foreach \pv in {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12} {
+  \pgfmathsetmacro{\xx}{(\pv - 0.5) * 0.56}
+  \fill[teal] (\xx, 0.2072) circle (1.9pt);
+}
+
+\draw[crimson, very thick]
+  ({(1-0.5)*0.56}, {(2.66+0.5)*0.4144}) --
+  ({(2-0.5)*0.56}, {(3.93+0.5)*0.4144}) --
+  ({(3-0.5)*0.56}, {(5.00+0.5)*0.4144}) --
+  ({(4-0.5)*0.56}, {(5.94+0.5)*0.4144}) --
+  ({(5-0.5)*0.56}, {(6.76+0.5)*0.4144}) --
+  ({(6-0.5)*0.56}, {(7.45+0.5)*0.4144}) --
+  ({(7-0.5)*0.56}, {(8.01+0.5)*0.4144}) --
+  ({(8-0.5)*0.56}, {(8.50+0.5)*0.4144}) --
+  ({(9-0.5)*0.56}, {(8.93+0.5)*0.4144}) --
+  ({(10-0.5)*0.56}, {(9.31+0.5)*0.4144}) --
+  ({(11-0.5)*0.56}, {(9.65+0.5)*0.4144}) --
+  ({(12-0.5)*0.56}, {(9.95+0.5)*0.4144});
+
+\foreach \pv/\kv in {1/2.66, 2/3.93, 3/5.00, 4/5.94, 5/6.76, 6/7.45, 7/8.01, 8/8.50, 9/8.93, 10/9.31, 11/9.65, 12/9.95} {
+  \pgfmathsetmacro{\xx}{(\pv - 0.5) * 0.56}
+  \pgfmathsetmacro{\yy}{(\kv + 0.5) * 0.4144}
+  \fill[crimson] (\xx, \yy) circle (2.1pt);
+}
+
+\node[draw=crimson!35, rounded corners=2pt, text=crimson, font=\scriptsize\bfseries, fill=white, inner sep=2.2pt, align=left, text width=3.55cm, anchor=north west] at (0.14, 4.46)
+  {Shear $J_5^p=(I_5{+}4N)^p$:\\[-1pt]
+   $\det{\equiv}1$, $\kappa_F^{(5)}: 453.65{\to}9.01{\times}10^9$};
+\node[crimson, font=\scriptsize\bfseries, align=center] at (5.32, 2.35) {QR Rank\\[-1pt]Collapse\\[-1pt]$p \ge 8$\\[-1pt](5/12 fail)};
+\node[teal, font=\scriptsize\bfseries, fill=white, inner sep=1.8pt, anchor=south west] at (0.18, 0.36)
+  {Householder $Q_p$: $\kappa_F^{(5)}{\equiv}1.0$, res $1.11{\times}10^{-15}$};
+
+\node[font=\scriptsize\bfseries, slate] at (3.36, -0.74) {Similarity Power $p$ ($p = 1, \dots, 12$)};
+\node[rotate=90, font=\scriptsize\bfseries, slate] at (-0.96, 2.30) {Normalized Frobenius Condition $\kappa_F^{(5)}$};
+
+% ======================== PANEL (b): Detected Kalman Rank & Exact H9 Lower Bound ========================
+\begin{scope}[xshift=9.65cm]
+\node[font=\small\bfseries, teal, anchor=south] at (3.36, 4.92)
+  {(b) Finite-Precision Kalman Rank ($n{=}5$, $E_5$)};
+
+\fill[bgteal] (0, 0) rectangle (3.92, 4.60);
+\fill[bgrose] (3.92, 0) rectangle (6.72, 4.60);
+
+\foreach \pv in {1, 2, 4, 6, 8, 10, 12} {
+  \pgfmathsetmacro{\xx}{(\pv - 0.5) * 0.56}
+  \draw[gridc, thin] (\xx, 0) -- (\xx, 4.60);
+  \draw[slate!85] (\xx, -0.08) -- (\xx, 0);
+  \node[below, font=\scriptsize, slate] at (\xx, -0.10) {\pv};
+}
+\foreach \rv in {3.5, 4.0, 4.5, 5.0, 5.5} {
+  \pgfmathsetmacro{\yy}{(\rv - 3.2) * 1.9167}
+  \draw[gridc, thin] (0, \yy) -- (6.72, \yy);
+}
+\foreach \rv in {4, 5} {
+  \pgfmathsetmacro{\yy}{(\rv - 3.2) * 1.9167}
+  \draw[slate!85] (-0.08, \yy) -- (0, \yy);
+  \node[left, font=\scriptsize, slate] at (-0.10, \yy) {rank \rv};
+}
+\draw[slate!90, thick] (0, 0) rectangle (6.72, 4.60);
+\draw[crimson, thick, dashed] (3.92, 0) -- (3.92, 4.60);
+
+\pgfmathsetmacro{\yfive}{(5.0 - 3.2) * 1.9167}
+\pgfmathsetmacro{\yfour}{(4.0 - 3.2) * 1.9167}
+\draw[teal, very thick] ({(1-0.5)*0.56}, \yfive + 0.08) -- ({(12-0.5)*0.56}, \yfive + 0.08);
+\foreach \pv in {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12} {
+  \pgfmathsetmacro{\xx}{(\pv - 0.5) * 0.56}
+  \fill[teal] (\xx, \yfive + 0.08) circle (2.1pt);
+}
+
+\draw[crimson, very thick]
+  ({(1-0.5)*0.56}, \yfive - 0.08) --
+  ({(7-0.5)*0.56}, \yfive - 0.08) --
+  ({(8-0.5)*0.56}, \yfour) --
+  ({(12-0.5)*0.56}, \yfour);
+\foreach \pv in {1, 2, 3, 4, 5, 6, 7} {
+  \pgfmathsetmacro{\xx}{(\pv - 0.5) * 0.56}
+  \fill[crimson] (\xx, \yfive - 0.08) circle (2.0pt);
+}
+\foreach \pv in {8, 9, 10, 11, 12} {
+  \pgfmathsetmacro{\xx}{(\pv - 0.5) * 0.56}
+  \fill[crimson] (\xx, \yfour) circle (2.2pt);
+}
+
+\node[teal, font=\scriptsize\bfseries, fill=white, inner sep=1.8pt, anchor=south west] at (0.16, \yfive + 0.24)
+  {Householder $Q_p$: exact rank $5$ ($12/12$, $0$ fail)};
+\node[crimson, font=\scriptsize\bfseries, fill=white, inner sep=1.8pt, anchor=south east] at (6.58, \yfour + 0.22)
+  {Shear $J_5^p$ collapses $5 \to 4$ ($p \ge 8$)};
+
+\node[draw=navy!35, rounded corners=2pt, text=navy, font=\scriptsize, fill=white, inner sep=2.5pt, align=left, text width=4.60cm, anchor=south west] at (0.16, 0.14)
+  {\textbf{Exact $H_9$ Lower Bound:}\\[-1pt]
+   $\|J_5^p\|_F^2 \ge 5 + 64 p^2 + \bigl(256\binom{p}{4}\bigr)^2$\\[-1pt]
+   MGS-QR tol $10^{-9}$, $16/16$ controls};
+
+\node[font=\scriptsize\bfseries, slate] at (3.36, -0.74) {Similarity Power $p$ ($p = 1, \dots, 12$)};
+\node[rotate=90, font=\scriptsize\bfseries, slate] at (-1.28, 2.30) {Detected Kalman Rank (True $= 5$)};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

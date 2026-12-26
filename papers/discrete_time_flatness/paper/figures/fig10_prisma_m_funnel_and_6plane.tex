@@ -1,0 +1,103 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+% Figure 10: PRISMA-M v1.0 Evidence Funnel (78 -> 66 -> 54 -> 47) & Six-Plane Formal/Computational Architecture
+\pdfminorversion=4
+\pdfobjcompresslevel=0
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{teal}{HTML}{0E6B74}
+\definecolor{amber}{HTML}{B45309}
+\definecolor{crimson}{HTML}{B91C1C}
+\definecolor{slate}{HTML}{475569}
+\definecolor{bgnavy}{HTML}{EEF3F9}
+\definecolor{bgteal}{HTML}{EBF7F7}
+\definecolor{bgamber}{HTML}{FEF6E7}
+\definecolor{bgrose}{HTML}{FDF2F2}
+
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize, >=Stealth]
+
+% ======================== PANEL (a): PRISMA-M v1.0 Four-Stage Funnel ========================
+\node[font=\small\bfseries, navy, anchor=south] at (3.95, 6.45)
+  {(a) PRISMA-M v1.0 Funnel ($78 \to 47$, 1960--2026)};
+
+\node[draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=center, inner sep=4pt, text width=3.60cm, minimum height=1.02cm, font=\scriptsize] (f1) at (1.90, 5.65)
+  {\textbf{1.\ Identification}\\[-1pt]$n = 78$ candidate records\\[-1pt]{\tiny IEEE, IFAC, SIAM, Automatica, arXiv, Lean}};
+
+\node[draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=center, inner sep=4pt, text width=3.60cm, minimum height=1.02cm, font=\scriptsize] (f2) at (1.90, 4.02)
+  {\textbf{2.\ Screening}\\[-1pt]$n = 66$ deduplicated records\\[-1pt]{\tiny discrete shift, regularity, formal kernels}};
+
+\node[draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=center, inner sep=4pt, text width=3.60cm, minimum height=1.02cm, font=\scriptsize] (f3) at (1.90, 2.38)
+  {\textbf{3.\ Eligibility}\\[-1pt]$n = 54$ full-text primary items\\[-1pt]{\tiny DOI/ORCID audit + 15 errata tracked}};
+
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=4pt, text width=3.60cm, minimum height=1.04cm, font=\scriptsize] (f4) at (1.90, 0.72)
+  {\textbf{4.\ Included Corpus}\\[-1pt]$\mathbf{n = 47}$ verified sources (100\% cited)\\[-1pt]{\tiny 0 uncited, 0 fabricated DOIs, 15 errata}};
+
+\node[draw=crimson!80!black, fill=bgrose, rounded corners=3pt, align=left, inner sep=3.5pt, text width=3.25cm, font=\scriptsize] (x1) at (6.25, 4.84)
+  {\textbf{Excluded ($n = 12$):}\\[-1pt]Duplicate preprints \& extended abstracts};
+\node[draw=crimson!80!black, fill=bgrose, rounded corners=3pt, align=left, inner sep=3.5pt, text width=3.25cm, font=\scriptsize] (x2) at (6.25, 3.20)
+  {\textbf{Excluded ($n = 12$):}\\[-1pt]Continuous-time-only (no shift operator)};
+\node[draw=crimson!80!black, fill=bgrose, rounded corners=3pt, align=left, inner sep=3.5pt, text width=3.25cm, font=\scriptsize] (x3) at (6.25, 1.55)
+  {\textbf{Excluded ($n = 7$):}\\[-1pt]Superseded drafts or unverified metadata};
+
+\draw[->, thick, navy] (f1.south) -- (f2.north);
+\draw[->, thick, navy] (f2.south) -- (f3.north);
+\draw[->, thick, teal] (f3.south) -- (f4.north);
+
+\draw[->, thick, crimson!80!black] (1.90, 4.84) -- (x1.west);
+\draw[->, thick, crimson!80!black] (1.90, 3.20) -- (x2.west);
+\draw[->, thick, crimson!80!black] (1.90, 1.55) -- (x3.west);
+
+% ======================== PANEL (b): Six-Plane Formal & Computational Correspondence ========================
+\begin{scope}[xshift=9.95cm]
+\node[font=\small\bfseries, teal, anchor=south] at (4.30, 6.45)
+  {(b) Six-Plane Verification Architecture (70 Proofs + 4-Plane Parity)};
+
+\node[font=\scriptsize\bfseries, navy, anchor=west] at (0.00, 6.08)
+  {Formal Proof Planes (70 Machine-Checked Theorems, 0 \texttt{sorry}, 0 Trusted Shortcuts):};
+
+\node[draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=center, inner sep=3.5pt, text width=2.55cm, minimum height=1.52cm, font=\scriptsize] (p1) at (1.35, 5.04)
+  {\textbf{Plane 1}\\[-1pt]Pure Lean 4.36.0\\[-1pt]\textbf{40/40} choice-free\\[-1pt]{\tiny 6 \texttt{[]}, 3 \texttt{[propext]},}\\[-1pt]{\tiny 31 \texttt{[propext,Quot]}}\\[-1pt]{\tiny 0 \texttt{Classical.choice}}};
+
+\node[draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=center, inner sep=3.5pt, text width=2.60cm, minimum height=1.52cm, font=\scriptsize] (p2) at (4.30, 5.04)
+  {\textbf{Plane 2}\\[-1pt]Mathlib4 \texttt{v4.36.0}\\[-1pt]\textbf{14/14} universal\\[-1pt]{\tiny 3-kernel comparator}\\[-1pt]{\tiny Lean, \texttt{nanoda}, \texttt{con-ron}}\\[-1pt]{\tiny isolated sandbox PASS}};
+
+\node[draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=center, inner sep=3.5pt, text width=2.55cm, minimum height=1.52cm, font=\scriptsize] (p3) at (7.25, 5.04)
+  {\textbf{Plane 3}\\[-1pt]Sealed Kernel Core\\[-1pt]\textbf{16/16} sealed certs\\[-1pt]{\tiny Choice-free constructive}\\[-1pt]{\tiny universal certificates}\\[-1pt]{\tiny G-01--G-14 complete}};
+
+\node[font=\scriptsize\bfseries, teal, anchor=west] at (0.00, 3.74)
+  {Independent Computational Planes (Exact $\mathbb{Q}$ + Outward Interval + 0-Bit Parity):};
+
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=3pt, text width=1.88cm, minimum height=1.08cm, font=\scriptsize] (c1) at (1.02, 2.84)
+  {\textbf{Compiled Exact}\\[-1pt]{\tiny Zero-dependency}\\[-1pt]{\tiny memory-safe core}};
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=3pt, text width=1.88cm, minimum height=1.08cm, font=\scriptsize] (c2) at (3.21, 2.84)
+  {\textbf{Static Interval}\\[-1pt]{\tiny Outward rounding}\\[-1pt]{\tiny dual-build parity}};
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=3pt, text width=1.88cm, minimum height=1.08cm, font=\scriptsize] (c3) at (5.39, 2.84)
+  {\textbf{Big-Integer}\\[-1pt]{\tiny Exact rational}\\[-1pt]{\tiny independent JVM}};
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=3pt, text width=1.88cm, minimum height=1.08cm, font=\scriptsize] (c4) at (7.58, 2.84)
+  {\textbf{Ref.\ Oracle}\\[-1pt]{\tiny Zero-dependency}\\[-1pt]{\tiny differential check}};
+
+\draw[->, thick, slate] (p1.south) -- (1.35, 3.94);
+\draw[->, thick, slate] (p2.south) -- (4.30, 3.94);
+\draw[->, thick, slate] (p3.south) -- (7.25, 3.94);
+
+\draw[->, thick, teal] (c1.south) -- (1.02, 1.82);
+\draw[->, thick, teal] (c2.south) -- (3.21, 1.82);
+\draw[->, thick, teal] (c3.south) -- (5.39, 1.82);
+\draw[->, thick, teal] (c4.south) -- (7.58, 1.82);
+
+\node[draw=amber, thick, fill=bgamber, rounded corners=3pt, align=center, inner sep=4pt, text width=8.45cm, font=\scriptsize] at (4.30, 0.90)
+  {\textbf{Deterministic Zero-Discrepancy Cross-Plane Correspondence (Ed.\ 1 + Ed.\ 2):}\\[1pt]
+   Ed.\ 1 baseline: $128$ exact $\mathbb{Q}$ LTI $\cdot$ $6$ nonlinear witnesses $\cdot$ $8$ controls\\[-1pt]
+   Ed.\ 2 frontier: $512$ exact $\mathbb{Q}$ LTI $\cdot$ $300{,}000$ nonlinear trials $\cdot$ $1.6\text{M}$ steps\\[-1pt]
+   $0$ cross-plane discrepancies across all invariants $\cdot$ $16/16$ negative controls};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

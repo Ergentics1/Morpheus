@@ -1,6 +1,6 @@
 % Copyright (c) 2026 Ergentics, LLC. All rights reserved.
 % Author: Ashton Wilson (Ergentics, LLC)
-% Figure 1: Dual Distribution-Codistribution Lattice & Kolar Nonlinear Triangular Trace
+% Figure 1: Intersection-First Primal-Dual Closure I_K vs. Refuted Un-Intersected Closure & Kolar (3,2) Trace
 \pdfminorversion=4
 \pdfobjcompresslevel=0
 \documentclass[border=6pt]{standalone}
@@ -24,35 +24,35 @@
 \begin{tikzpicture}[
   font=\footnotesize,
   >=Stealth,
-  dbox/.style={draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=center, inner sep=4.5pt, text width=2.75cm, minimum height=1.10cm},
-  pbox/.style={draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=4.5pt, text width=2.75cm, minimum height=1.10cm},
-  tbox/.style={draw=amber, thick, fill=bgamber, rounded corners=3pt, align=center, inner sep=4.5pt, text width=3.45cm, minimum height=1.15cm},
+  dbox/.style={draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=center, inner sep=4.5pt, text width=2.80cm, minimum height=1.12cm},
+  pbox/.style={draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=4.5pt, text width=2.80cm, minimum height=1.12cm},
+  tbox/.style={draw=amber, thick, fill=bgamber, rounded corners=3pt, align=center, inner sep=4.5pt, text width=3.55cm, minimum height=1.22cm},
   arr/.style={->, thick, slate},
   darr/.style={<->, thick, dashed, crimson}
 ]
 
 % Panel A Title
-\node[font=\small\bfseries, navy, anchor=west] at (-0.25, 5.35)
-  {(a) Dual Distribution--Codistribution Chain (Algorithm 1, Theorem 2.1)};
+\node[font=\small\bfseries, navy, anchor=west] at (-0.10, 6.25)
+  {(a) Parallel-Chain Lattice \& Exact Intersection-First Primal--Dual Closure $\mathfrak{I}_K$ (Theorems 1--2, $H_1$)};
 
-% Ascending E_k / Delta_k chain (top row: 4.55cm center spacing, 2.95cm box width -> 1.60cm open gap)
-\node[dbox] (e0)  at (1.35, 4.10) {$\mathbf{E_0} = \mathrm{span}\{\partial_u\}$\\[-1pt]{\scriptsize $\Delta_0 = 0,\ \dim E_0 = m$}};
-\node[dbox] (e1)  at (5.90, 4.10) {$\mathbf{E_1} = \pi_x^{-1}(\Delta_1)$\\[-1pt]{\scriptsize $\Delta_1 = f_*(D_0),\ \dim \ge m$}};
-\node[dbox] (ek)  at (10.45, 4.10) {$\mathbf{E_k} = \pi_x^{-1}(\Delta_k)$\\[-1pt]{\scriptsize $\Delta_k = f_*(D_{k-1})$}};
-\node[dbox] (ekb) at (15.00, 4.10) {$\mathbf{E_{\bar{k}}} = T(\mathcal{X}\!\times\!\mathcal{U})$\\[-1pt]{\scriptsize $\dim E_{\bar{k}} = n + m$}};
+% Ascending E_k / D_k chain with generous 2.1cm gaps between boxes
+\node[dbox] (e0)  at (1.50, 4.95) {$\mathbf{E_0} = \mathrm{span}\{\partial_u\}$\\[-1pt]{\scriptsize $D_0 = \mathrm{proj}_f(E_0) \subseteq E_0$}};
+\node[dbox] (e1)  at (6.50, 4.95) {$\mathbf{E_1} = f_*(D_0) + E_0$\\[-1pt]{\scriptsize $D_1 = \mathrm{proj}_f(E_1) \subseteq E_1$}};
+\node[dbox] (ek)  at (11.50, 4.95) {$\mathbf{E_k} = f_*(D_{k-1}) + E_0$\\[-1pt]{\scriptsize $E_k \neq D_k$ generically}};
+\node[dbox] (ekb) at (16.50, 4.95) {$\mathbf{E_{\bar{k}}} = T(\mathcal{X}\!\times\!\mathcal{U})$\\[-1pt]{\scriptsize $\dim E_{\bar{k}} = n + m$}};
 
-\draw[arr, navy] (e0.east) -- node[above=2pt, font=\scriptsize, navy] {$D_0 \subseteq E_0$} (e1.west);
+\draw[arr, navy] (e0.east) -- node[above=2pt, font=\scriptsize, navy] {$D_0 \mapsto f_*$} (e1.west);
 \draw[arr, navy] (e1.east) -- node[above=2pt, font=\scriptsize, navy] {$f_*$ ascent} (ek.west);
-\draw[arr, navy] (ek.east) -- node[above=2pt, font=\scriptsize, navy] {$\bar{k} \le n+1$} (ekb.west);
+\draw[arr, navy] (ek.east) -- node[above=2pt, font=\scriptsize, navy] {$r \le n{-}r_u{+}1$} (ekb.west);
 
-% Descending P_k codistribution chain (bottom row)
-\node[pbox] (p0)  at (1.35, 1.50) {$\mathbf{P_0} = \mathrm{span}\{dx\}$\\[-1pt]{\scriptsize $E_0^\perp,\ \dim P_0 = n$}};
-\node[pbox] (p1)  at (5.90, 1.50) {$\mathbf{P_1} = E_1^\perp$\\[-1pt]{\scriptsize $\dim = n + m - \dim E_1$}};
-\node[pbox] (pk)  at (10.45, 1.50) {$\mathbf{P_k} = E_k^\perp$\\[-1pt]{\scriptsize integrable codist.}};
-\node[pbox] (pkb) at (15.00, 1.50) {$\mathbf{P_{\bar{k}}} = \{0\}$\\[-1pt]{\scriptsize $\dim P_{\bar{k}} = 0$ (flat)}};
+% Descending P_k codistribution chain
+\node[pbox] (p0)  at (1.50, 2.25) {$\mathbf{P_0} = \pi_x^*(T^*\mathcal{X})$\\[-1pt]{\scriptsize $E_0^\perp,\ \dim P_0 = n$}};
+\node[pbox] (p1)  at (6.50, 2.25) {$\mathbf{P_1} = E_1^\perp$\\[-1pt]{\scriptsize $f^*\omega \in \overline{P_0 \cap K^\perp}^K$}};
+\node[pbox] (pk)  at (11.50, 2.25) {$\mathbf{P_k} = E_k^\perp$\\[-1pt]{\scriptsize $D_k^\perp = \mathfrak{I}_K(P_k)$}};
+\node[pbox] (pkb) at (16.50, 2.25) {$\mathbf{P_{\bar{k}}} = \{0\}$\\[-1pt]{\scriptsize $\dim P_{\bar{k}} = 0$ (flat)}};
 
-\draw[arr, teal] (p0.east) -- node[below=2pt, font=\scriptsize, teal] {$\supset$ pullback} (p1.west);
-\draw[arr, teal] (p1.east) -- node[below=2pt, font=\scriptsize, teal] {$\supset$ Lie ext.} (pk.west);
+\draw[arr, teal] (p0.east) -- node[below=2pt, font=\scriptsize, teal] {$\supset$ $\mathfrak{I}_K$ step} (p1.west);
+\draw[arr, teal] (p1.east) -- node[below=2pt, font=\scriptsize, teal] {$\supset$ intersect} (pk.west);
 \draw[arr, teal] (pk.east) -- node[below=2pt, font=\scriptsize, teal] {$\supset$ annihil.} (pkb.west);
 
 % Vertical annihilator duality links
@@ -62,31 +62,41 @@
 \draw[darr] (ekb.south) -- (pkb.north);
 
 % Duality invariant banner centered cleanly between rows
-\node[draw=crimson!75, thick, fill=bgrose, rounded corners=3pt, inner sep=4pt, font=\scriptsize] at (8.18, 2.80)
-  {\textbf{Exact Annihilator Duality (Thm 2.1):}\quad $\dim E_k + \dim P_k = n + m$ \quad and \quad $\dim(E_k \cap \ker df) + \dim f_*(E_k) = \dim E_k$};
+\node[draw=teal!80!black, thick, fill=bgteal, rounded corners=3pt, inner sep=4.5pt, font=\scriptsize] at (9.00, 3.60)
+  {\textbf{Exact Intersection-First Law (Thm.\ 2):}\quad $D_k^\perp = \mathfrak{I}_K(P_k) := P_k + \overline{P_k \cap K^\perp}^K$, \quad $\dim E_k - \dim D_k = \dim \mathfrak{I}_K(P_k) - \dim P_k \ge 0$};
+
+% Comparison strip: Exact I_K vs. Refuted Draft II Defect 1
+\node[draw=teal!80!black, thick, fill=bgteal, rounded corners=3pt, align=left, inner sep=5pt, text width=8.35cm, font=\scriptsize] at (4.35, 0.72)
+  {\textbf{Exact $\mathfrak{I}_K(P_0)$ on SFL $x_1^+{=}x_2,\ x_2^+{=}x_1{+}u{+}u^3$:}\\[-1pt]
+   $K = \mathrm{span}\{w\}$, $w = (1+3u^2)\partial_{x_1} - \partial_u$; $P_0 \cap K^\perp = \mathrm{span}\{\mathrm{d}x_2\}$.\\[-1pt]
+   $\mathcal{L}_w(\mathrm{d}x_2) = 0 \implies \dim \mathfrak{I}_K(P_0) = 2,\ d_0 = 0$ ($25{,}000/25{,}000$ exact).};
+
+\node[draw=crimson, thick, fill=bgrose, rounded corners=3pt, align=left, inner sep=5pt, text width=8.35cm, font=\scriptsize] at (13.65, 0.72)
+  {\textbf{Refuted Draft II $\overline{P_0}^K$ (Defect 1 / $H_1$ Counterexample):}\\[-1pt]
+   Applying $\mathcal{L}_w$ directly to $\mathrm{d}x_1 \in P_0 \setminus K^\perp$ injects spurious input form:\\[-1pt]
+   $\mathcal{L}_w(\mathrm{d}x_1) = 6u\,\mathrm{d}u \notin P_0$ ($u \neq 0$) $\implies$ $100\%$ false-negative collapse.};
 
 % Horizontal separator
-\draw[slate!40, thin] (-0.25, 0.55) -- (16.60, 0.55);
+\draw[slate!40, thin] (-0.10, -0.25) -- (18.10, -0.25);
 
 % Panel B Title
-\node[font=\small\bfseries, amber!90!black, anchor=west] at (-0.25, 0.08)
-  {(b) Nonlinear Triangular Witness ($n=3,\ m=2$):\quad $x_1^+ = x_2 + x_1 u_2,\qquad x_2^+ = u_1 + x_3^2,\qquad x_3^+ = u_2$};
+\node[font=\small\bfseries, amber!90!black, anchor=west] at (-0.10, -0.70)
+  {(b) Nonlinear Triangular Witness ($n=3,\ m=2$):\quad $x_1^+ = x_2 + x_1 u_2,\qquad x_2^+ = u_1 + x_3^2,\qquad x_3^+ = u_2$ (Global Non-Projectability)};
 
-% Panel B Trace Boxes (clean 0.65cm open gaps with crisp arrows)
-\node[tbox] (s0) at (1.70, -1.18) {\textbf{Step $k=0$ ($D_0 \subsetneq E_0$)}\\[-1pt]{\scriptsize $E_0 = \mathrm{span}\{\partial_{u_1},\partial_{u_2}\},\ \dim=2$}\\[-1pt]{\scriptsize $D_0 = \mathrm{span}\{\partial_{u_1}\},\ \dim=1$}};
-\node[tbox] (s1) at (6.15, -1.18) {\textbf{Step $k=1$ (Recovery)}\\[-1pt]{\scriptsize $\Delta_1 = \mathrm{span}\{\partial_{x_2}\},\ \dim E_1 = 3$}\\[-1pt]{\scriptsize $v = \partial_{u_2} - x_1\partial_{x_2} \in D_1$}};
-\node[tbox] (s2) at (10.60, -1.18) {\textbf{Step $k=2$ (Full Rank)}\\[-1pt]{\scriptsize $f_*(v) = \partial_{x_3},\ f_*(\partial_{x_2}) = \partial_{x_1}$}\\[-1pt]{\scriptsize $\Delta_2 = \mathbb{R}^3,\ \dim E_2 = 5$}};
-\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=4.5pt, text width=2.85cm, minimum height=1.15cm] (s3) at (14.85, -1.18)
-  {\textbf{Flat Output}\\[-1pt]{\scriptsize $y = (x_1, x_3)$}\\[-1pt]{\scriptsize state-only, zero resid.}};
+% Panel B Trace Boxes
+\node[tbox] (s0) at (1.85, -1.98) {\textbf{Step $k=0$ ($D_0 \subsetneq E_0$)}\\[-1pt]{\scriptsize $E_0 = \mathrm{span}\{\partial_{u_1},\partial_{u_2}\},\ \dim=2$}\\[-1pt]{\scriptsize $D_0 = \mathrm{span}\{\partial_{u_1}\},\ \dim=1$}};
+\node[tbox] (s1) at (6.65, -1.98) {\textbf{Step $k=1$ (Recovery)}\\[-1pt]{\scriptsize $\Delta_1 = \mathrm{span}\{\partial_{x_2}\},\ \dim E_1 = 3$}\\[-1pt]{\scriptsize $v = \partial_{u_2} - x_1\partial_{x_2} \in D_1$}};
+\node[tbox] (s2) at (11.45, -1.98) {\textbf{Step $k=2$ (Full Rank)}\\[-1pt]{\scriptsize $f_*(v) = \partial_{x_3},\ f_*(\partial_{x_2}) = \partial_{x_1}$}\\[-1pt]{\scriptsize $\Delta_2 = \mathbb{R}^3,\ \dim E_2 = 5$}};
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=4.5pt, text width=3.15cm, minimum height=1.22cm] (s3) at (16.15, -1.98)
+  {\textbf{Flat Output}\\[-1pt]{\scriptsize $y = (x_1, x_3)$}\\[-1pt]{\scriptsize global zero residual}};
 
 \draw[arr, amber!90!black] (s0.east) -- (s1.west);
 \draw[arr, amber!90!black] (s1.east) -- (s2.west);
 \draw[arr, teal] (s2.east) -- (s3.west);
 
-% Nonlinearity caption note under panel B
-\node[font=\scriptsize, slate, align=center] at (8.18, -2.30)
-  {Not static-feedback linearizable ($\dim D_0 = 1 < m = 2$ because $\partial_{u_2} \mapsto x_1\partial_{x_1} + \partial_{x_3}$ fails projectability until $\partial_{x_2} \in \Delta_1$);\\[-1pt]
-   exact zero-residual inversion recovers $(x_t, u_t)$ globally over $\mathbb{R}$ from $(y_1, y_1^+, y_1^{[2]}, y_2, y_2^+, y_2^{[2]})$ (Theorem 4.2).};
+\node[font=\scriptsize, slate, align=center] at (9.00, -3.28)
+  {Bracket obstruction $[\partial_{u_2}, v_1] = -\partial_{x_2} \notin E_0 + K$ holds globally including at equilibrium $x_1 = 0$ (ERR-02 / Theorem 5);\\[-1pt]
+   exact zero-residual forward inversion recovers $(x_t, u_t)$ globally from $(y_1, y_1^+, y_1^{[2]}, y_2, y_2^+, y_2^{[2]})$.};
 
 \end{tikzpicture}
 \end{document}

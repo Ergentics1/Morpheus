@@ -50,7 +50,7 @@ classification:
 sources:
   - title: >-
       Intersection-First Primal-Dual Flatness, Time-Reversal Symmetry, and
-      Certified Geometry in Discrete-Time Nonlinear Control
+      Certified Geometry in Discrete-Time Control
     authors:
       - "Ashton Wilson"
     id: "morpheus:paper20"
