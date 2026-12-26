@@ -7,3 +7,6 @@ module
 
 public import DiscreteTimeFlatCore.GeometricDescent
 public import DiscreteTimeFlatCore.NonlinearWitnesses
+public import DiscreteTimeFlatCore.OperatorDualityAndHorizon
+public import DiscreteTimeFlatCore.Axis4BarrierAndPhase
+public import DiscreteTimeFlatCore.TwoSidedProlongationAndShear

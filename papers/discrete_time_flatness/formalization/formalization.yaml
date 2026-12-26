@@ -6,35 +6,37 @@
 version: "v0.4"
 
 project:
-  name: "Morpheus Paper #20 (Geometric Forward-Flatness of Discrete-Time Nonlinear Control Systems) Mathlib4 Formalization — 8/8 Control & Calculus Suite"
+  name: "Morpheus Paper #20 Edition 2 (Intersection-First Primal-Dual Flatness & Certified Geometry) Mathlib4 Formalization — 14/14 Control & Calculus Suite"
   description: >-
-    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 8 standalone universally
-    quantified geometric control, linear-algebraic, and Fréchet-calculus theorems
-    over canonical Mathlib4 Submodule.dualAnnihilator, Module.finrank,
-    LinearMap.domRestrict, LinearMap.ker, LinearMap.range, Matrix.mulVecLin,
-    HasFDerivAt, fderiv, ContinuousLinearMap, and R backing Morpheus Paper #20
-    (Geometric Forward-Flatness, Projectable Distributions, and Exact Sharpness
-    in Discrete-Time Nonlinear Control) and extending the merged
-    google-deepmind/formal-papers PR #103 (commit 2d9a0b705f62) discharge of
-    Kolar, Schöberl, & Diwold (2021) and Kolar, Diwold, & Schöberl (2023):
-    (1) distribution-codistribution annihilator duality finrank E + finrank (E.dualAnnihilator) = n + m
-    and kernel-intersection rank-nullity on arbitrary linear differentials df;
-    (2) sharp Algorithm 1 stabilization horizon kbar <= n + 1 via ambient finrank
-    upper bound and submersive decomposition conservation with strict descent n1 < n;
-    (3) universal LTI Kalman-Algorithm 1 submodule equality algDelta A B k = kalmanSubspace A B k
-    and forward-flatness iff Kalman controllability over every A, B;
-    (4) Schrotshamer-Kolar-Schöberl (2026) Proposition 12 highest-shift Jacobian rank
-    conservation finrank (range (dfu.comp dFu)) = finrank (range dFu) under injective dfu;
-    (5) HasFDerivAt chain-rule proof that every lifted state-only flat output has
-    identically zero input Fréchet derivative fderiv flatOut (x0, u0) (0, v) = 0;
-    (6) pure 1-step delay plant global HasFDerivAt, equilibrium iff x0 = u0, exact
-    zero-residual trajectory inversion, and non-equilibrium obstruction;
-    (7) decoupled uncontrollable mode x1^+ = x1, x2^+ = u proving finrank (algE 2) = 2 < 3,
-    1-dimensional dual annihilator obstruction, and invariant-mode reachability failure;
-    and (8) genuinely nonlinear (D_0 subsetneq E_0) 3-state 2-input Kolar-Schöberl-Diwold
-    triangular system proving global HasFDerivAt, global surjectivity (submersivity),
-    exact 2D kernel basis, k = 1 projectable recovery vector, and exact zero-residual
-    state-only flat output inversion y = (x0, x2) over arbitrary real trajectories.
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 14 standalone universally
+    quantified geometric control, linear-algebraic, matrix-determinant/trace,
+    Fréchet-calculus, and real square-root theorems over canonical Mathlib4
+    Submodule.dualAnnihilator, Module.finrank, LinearMap.domRestrict,
+    LinearMap.ker, LinearMap.range, Matrix.mulVecLin, Matrix.det, Matrix.trace,
+    HasFDerivAt, fderiv, ContinuousLinearMap, Real.sqrt, and R backing Morpheus
+    Paper #20 Edition 2 and extending the merged google-deepmind/formal-papers
+    PR #103 (commit 2d9a0b705f62) discharge of Kolar, Schöberl, & Diwold (2021)
+    and Kolar, Diwold, & Schöberl (2023):
+    (1)-(8) Edition 1 core duality, stabilization horizon, LTI Kalman-Algorithm 1
+    equality, Prop. 12 shift-Jacobian rank conservation, HasFDerivAt pullback
+    insensitivity, delay/decoupled sharpness, and Kolar (3,2) nonlinear witness;
+    (9) universal nonlinear pushforward-ascent horizon r <= n - r_u + 1 (H6a)
+    and explicit redundant-input (3,2) refutation witness (H6b);
+    (10) SFL cubic-input counterexample global HasFDerivAt, kernel vector,
+    un-intersected 6u != 0 Lie leak, and Submodule.dualAnnihilator defect
+    conservation (H1);
+    (11) global Fréchet refutation of Draft II plant (4.1) via nonzero
+    projectable field w_0 and explicit rational forward-flat inversion (H2);
+    (12) parametric curved Axis 4 polynomial witness f_lambda global HasFDerivAt,
+    global polynomial inverse g_lambda, 2D kernel, -4 lambda^2 s^3 != 0 forward
+    obstruction, curved rank-barrier F(1/4) < 1/2, uniform trajectory-disk
+    positivity, and exact pole-vs-fold phase transition at lambda_c = 1/16 with
+    2-periodic zero-slack witness over Real.sqrt (H3, H7);
+    (13) decoupled strictly two-sided (6,4) stalls and universal eps != 0
+    singular-perturbation forward-flat bifurcation over Real.sqrt (H4, H10);
+    and (14) orthogonal Kalman power and finrank invariance under Q * Q^T = 1,
+    unimodular shear determinant = 1 & Frobenius trace blowup, and universal
+    infinite (L+1, 2) parallel-chain Brunovsky lift (H8, H9).
   authors:
     - "Ashton Wilson"
   license: "Apache-2.0"
@@ -47,8 +49,8 @@ classification:
 
 sources:
   - title: >-
-      Geometric Forward-Flatness, Projectable Distributions, and Exact Sharpness
-      in Discrete-Time Nonlinear Control
+      Intersection-First Primal-Dual Flatness, Time-Reversal Symmetry, and
+      Certified Geometry in Discrete-Time Nonlinear Control
     authors:
       - "Ashton Wilson"
     id: "morpheus:paper20"
@@ -56,11 +58,13 @@ sources:
     location: "https://github.com/Ergentics1/Morpheus/tree/main/papers/discrete_time_flatness"
     relationship: "formalizes"
     note: >-
-      Primary Morpheus Paper #20 monograph (Ergentics, LLC). All 8 Mathlib4
-      theorems formalize and extend the geometric distribution-codistribution
-      duality, Kalman-Brunovsky correspondence, Fréchet pullback invariance,
-      and nonlinear sharpness witnesses alongside the 12 choice-free Pure Lean
-      4.36.0 theorems in papers/discrete_time_flatness/lean/.
+      Primary Morpheus Paper #20 Edition 2 monograph (Ergentics, LLC). All 14
+      Mathlib4 theorems formalize and extend the geometric distribution-codistribution
+      duality, intersection-first primal-dual closure, universal nonlinear horizon,
+      parametric curved Axis 4 barrier and phase transition, singular-perturbation
+      bifurcation, and orthogonal Kalman invariance alongside 40 choice-free Pure
+      Lean 4.36.0 theorems in papers/discrete_time_flatness/lean/ and 16 L4_Sealed
+      .mph certificates in morpheus/proofs/discrete_time_flatness_p20.mph.
     license: "Apache-2.0"
     author_endorsement: "participated"
   - title: >-
@@ -75,10 +79,7 @@ sources:
     note: >-
       Automatica 132 (2021), 109828. Geometric Algorithm 1 decomposition and
       state-only flat output existence discharged upstream in
-      google-deepmind/formal-papers PR #103 (commit 2d9a0b705f62); here extended
-      with universal Mathlib4 Submodule.dualAnnihilator duality, exact LTI
-      Kalman subspace identity, HasFDerivAt pullback invariance, and a global
-      3-state 2-input nonlinear triangular system with strict D_0 subsetneq E_0.
+      google-deepmind/formal-papers PR #103 (commit 2d9a0b705f62).
   - title: >-
       Necessary and Sufficient Conditions for Difference Flatness
     authors:
@@ -91,42 +92,39 @@ sources:
     note: >-
       IEEE Transactions on Automatic Control 68(3) (2023), 1715-1721.
   - title: >-
-      Duality of Geometric Tests for Forward-Flatness
+      A dual geometric test for forward-flatness
     authors:
-      - "Johannes Schrotshamer"
       - "Bernd Kolar"
+      - "Johannes Schrotshamer"
       - "Markus Schöberl"
-    id: "doi:10.1016/j.ifacol.2025.11.047"
+    id: "doi:10.1016/j.automatica.2025.112425"
     type: "paper"
     relationship: "adapts"
     note: >-
-      IFAC-PapersOnLine (2025), arXiv:2408.11143. Proves exact annihilator
-      duality between the E-distribution sequence and the P-codistribution
-      sequence for forward-flat discrete-time systems.
+      Automatica 179 (2025), 112425. Establishes intersection-first dual
+      codistribution forward-flatness testing (Algorithm 15).
   - title: >-
-      Testing Backward-Flatness of Nonlinear Discrete-Time Systems
+      A Geometric Characterization of Backward-flat Nonlinear Discrete-time Systems
     authors:
-      - "Johannes Schrotshamer"
       - "Bernd Kolar"
+      - "Johannes Schrotshamer"
       - "Markus Schöberl"
-    id: "arXiv:2602.08385"
+    id: "arXiv:2612.13286"
     type: "preprint"
     relationship: "adapts"
     note: >-
-      Establishes Proposition 12 highest-shift Jacobian rank conservation
-      rank(d_{y[R2-1]} F_x) = rank(d_{y[R2]} F_u) and forward-vs-backward
-      flatness testing via associated systems.
+      Establishes direct intersection-first backward-flat codistribution testing
+      (Algorithm 9) without associated-system inversion.
 
 status:
   scope: >-
-    Proves all 8 universally quantified Mathlib4 linear-algebraic and
-    Fréchet-calculus theorems in Challenge.lean / Solution.lean (audited via
-    #print axioms in Audit.lean) over canonical Mathlib4 v4.36.0 types
-    (Submodule.dualAnnihilator, Module.finrank, LinearMap.domRestrict,
-    Matrix.mulVecLin, HasFDerivAt, fderiv, ContinuousLinearMap, Real).
-    Complements the 12 choice-free Pure Lean 4.36.0 theorems in
-    papers/discrete_time_flatness/lean/ and the full upstream PR #103
-    discharge (google-deepmind/formal-papers commit 2d9a0b705f62).
+    Proves all 14 universally quantified Mathlib4 linear-algebraic, matrix,
+    Fréchet-calculus, and real square-root theorems in Challenge.lean /
+    Solution.lean (audited via #print axioms in Audit.lean) over canonical
+    Mathlib4 v4.36.0 types. Complements 40 choice-free Pure Lean 4.36.0
+    theorems in papers/discrete_time_flatness/lean/, 16 L4_Sealed .mph
+    certificates in morpheus/proofs/discrete_time_flatness_p20.mph, and the
+    upstream PR #103 discharge (google-deepmind/formal-papers commit 2d9a0b705f62).
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -174,24 +172,55 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
+    - declaration: "MorpheusDTF20Challenge.universal_nonlinear_horizon_from_pushforward_ascent"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusDTF20Challenge.sfl_cubic_input_intersection_first_duality"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusDTF20Challenge.refute_draft2_axis4_plant_forward_flat"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusDTF20Challenge.parametric_axis4_curved_witness_and_barrier"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusDTF20Challenge.strictly_two_sided_64_and_eps_bifurcation"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusDTF20Challenge.parallel_chain_prolongation_and_orthogonal_invariance"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
 
 automation:
   methods:
     - method: "agent"
       model: "Gemini 4 Neon"
-      notes: "Authored and verified 8/8 Mathlib4 v4.36.0 geometric control, Kalman-Algorithm 1, and Fréchet-calculus proofs."
+      notes: "Authored and verified 14/14 Mathlib4 v4.36.0 geometric control, intersection-first duality, curved barrier/phase transition, and orthogonal invariance proofs."
     - method: "autonomous"
       model: "Morpheus-AutoProver-v0.3"
-      notes: "Cross-checked native Morpheus deterministic Rust/C++20/Python SEAM_P20 verifier parity."
+      notes: "Cross-checked native Morpheus deterministic Rust/C++20/Java/Python SEAM_P20 and SEAM_P20_ED2 verifier parity plus 16 L4_Sealed .mph certificates."
 
 fidelity:
   statement_alignment: "exact"
   definition_fidelity: "exact"
   notes: >-
-    All 8 theorem statements carry explicit non-vacuous universal parameters
-    over canonical Mathlib4 v4.36.0 linear-algebraic and Fréchet-calculus
-    definitions with every Lean file under the 1,250-line cap and byte-identical
-    pure term-mode definitions between Challenge.lean and Solution.lean.
+    All 14 theorem statements carry explicit non-vacuous universal parameters
+    over canonical Mathlib4 v4.36.0 linear-algebraic, matrix, Fréchet-calculus,
+    and real square-root definitions with every Lean file under the 1,250-line
+    cap and byte-identical pure term-mode definitions between Challenge.lean and
+    Solution.lean.
 
 review:
   status: "reviewed"
@@ -204,10 +233,10 @@ review:
 
 alignment:
   summary: >-
-    All 8 theorems (8/8 = 100% universally quantified) align directly with
-    canonical Mathlib4 v4.36.0 definitions, Morpheus Paper #20, Kolar et al.
-    (2021, 2023), Schrotshamer et al. (2026), and google-deepmind/formal-papers
-    PR #103 (commit 2d9a0b705f62).
+    All 14 theorems (14/14 = 100% universally quantified) align directly with
+    canonical Mathlib4 v4.36.0 definitions, Morpheus Paper #20 Edition 2,
+    Kolar et al. (2021, 2023, 2025, 2026), Schrotshamer et al. (2025, 2026),
+    and google-deepmind/formal-papers PR #103 (commit 2d9a0b705f62).
   statements:
     - source_statement: "Theorem 1: Distribution-codistribution annihilator duality and kernel-intersection rank-nullity"
       lean: "MorpheusDTF20Challenge.distribution_codistribution_duality"
@@ -232,6 +261,24 @@ alignment:
       status: "exact"
     - source_statement: "Theorem 8: Nonlinear 3-state 2-input Kolar triangular plant global HasFDerivAt, surjectivity, kernel, k=1 projectability, and exact flat inversion"
       lean: "MorpheusDTF20Challenge.kolar_nonlinear_triangular_fderiv_and_inversion"
+      status: "exact"
+    - source_statement: "Theorem 9 (H6a/H6b): Universal nonlinear pushforward-ascent horizon r <= n - r_u + 1 and explicit redundant-input (3,2) refutation witness"
+      lean: "MorpheusDTF20Challenge.universal_nonlinear_horizon_from_pushforward_ascent"
+      status: "exact"
+    - source_statement: "Theorem 10 (H1): SFL cubic-input counterexample global HasFDerivAt, kernel vector, 6u != 0 Lie leak, and Submodule.dualAnnihilator defect conservation"
+      lean: "MorpheusDTF20Challenge.sfl_cubic_input_intersection_first_duality"
+      status: "exact"
+    - source_statement: "Theorem 11 (H2): Global Fréchet refutation of Draft II (4.1) via nonzero projectable field w_0 and explicit forward-flat rational inversion"
+      lean: "MorpheusDTF20Challenge.refute_draft2_axis4_plant_forward_flat"
+      status: "exact"
+    - source_statement: "Theorem 12 (H3/H7): Parametric curved Axis 4 witness f_lambda global inverse, 2D kernel, -4 lambda^2 s^3 != 0, barrier bound, uniform disk, and lambda_c = 1/16 phase transition"
+      lean: "MorpheusDTF20Challenge.parametric_axis4_curved_witness_and_barrier"
+      status: "exact"
+    - source_statement: "Theorem 13 (H4/H10): Strictly two-sided (6,4) stalls and universal eps != 0 singular-perturbation forward-flat bifurcation over Real.sqrt"
+      lean: "MorpheusDTF20Challenge.strictly_two_sided_64_and_eps_bifurcation"
+      status: "exact"
+    - source_statement: "Theorem 14 (H8/H9): Orthogonal Kalman power & finrank invariance, unimodular shear det=1 & Frobenius trace blowup, and universal (L+1, 2) Brunovsky lift"
+      lean: "MorpheusDTF20Challenge.parallel_chain_prolongation_and_orthogonal_invariance"
       status: "exact"
 
 acknowledgements: >-

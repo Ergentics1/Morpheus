@@ -9,7 +9,13 @@
     "MorpheusDTF20Challenge.state_only_flat_lift_zero_input_fderiv",
     "MorpheusDTF20Challenge.delay_plant_equilibrium_and_noneq_obstruction",
     "MorpheusDTF20Challenge.decoupled_plant_rank_deficit_and_obstruction",
-    "MorpheusDTF20Challenge.kolar_nonlinear_triangular_fderiv_and_inversion"
+    "MorpheusDTF20Challenge.kolar_nonlinear_triangular_fderiv_and_inversion",
+    "MorpheusDTF20Challenge.universal_nonlinear_horizon_from_pushforward_ascent",
+    "MorpheusDTF20Challenge.sfl_cubic_input_intersection_first_duality",
+    "MorpheusDTF20Challenge.refute_draft2_axis4_plant_forward_flat",
+    "MorpheusDTF20Challenge.parametric_axis4_curved_witness_and_barrier",
+    "MorpheusDTF20Challenge.strictly_two_sided_64_and_eps_bifurcation",
+    "MorpheusDTF20Challenge.parallel_chain_prolongation_and_orthogonal_invariance"
   ],
   "permitted_axioms": [
     "propext",

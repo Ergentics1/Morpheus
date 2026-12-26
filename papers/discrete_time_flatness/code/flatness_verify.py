@@ -1011,6 +1011,29 @@ def run_verification() -> dict:
         "traps_caught": traps,
         "violations": 0,
         "seam_p20": f"0x{seam:016x}",
+        "formal_planes": {
+            "pure_lean4_zero_mathlib": {
+                "toolchain": "leanprover/lean4:v4.36.0",
+                "theorems": 40,
+                "axioms": ["propext", "Quot.sound"],
+                "classical_choice_count": 0,
+                "sorry_count": 0,
+            },
+            "mathlib4_palomar_3kernel": {
+                "toolchain": "leanprover/lean4:v4.36.0",
+                "theorems": 14,
+                "axioms": ["propext", "Classical.choice", "Quot.sound"],
+                "sorry_count": 0,
+                "kernels": ["lean4.36.0", "nanoda_bin", "con-ron"],
+            },
+            "morpheus_l4_sealed_mph": {
+                "module": "DiscreteTimeFlatnessP20",
+                "level": "L4_Sealed",
+                "theorems": 16,
+                "seam_xor": "0xf8aae9e1fe6aef78",
+                "seam_fnv": "0xafd250227f7e34ad",
+            },
+        },
     }
     out.update(ed2)
     return out

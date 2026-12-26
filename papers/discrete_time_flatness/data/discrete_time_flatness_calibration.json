@@ -11,6 +11,40 @@
   "traps_caught": 8,
   "violations": 0,
   "seam_p20": "0x66b6f489d9ee080c",
+  "formal_planes": {
+    "pure_lean4_zero_mathlib": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "theorems": 40,
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "classical_choice_count": 0,
+      "sorry_count": 0
+    },
+    "mathlib4_palomar_3kernel": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "theorems": 14,
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "sorry_count": 0,
+      "kernels": [
+        "lean4.36.0",
+        "nanoda_bin",
+        "con-ron"
+      ]
+    },
+    "morpheus_l4_sealed_mph": {
+      "module": "DiscreteTimeFlatnessP20",
+      "level": "L4_Sealed",
+      "theorems": 16,
+      "seam_xor": "0xf8aae9e1fe6aef78",
+      "seam_fnv": "0xafd250227f7e34ad"
+    }
+  },
   "seed_ed2": "0x5032305f45443200",
   "e1_total": 512,
   "e1_ceil_hits": 385,

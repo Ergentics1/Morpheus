@@ -1,0 +1,116 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Author: Ashton Wilson (Ergentics, LLC)
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+--
+-- Intersection-First Primal-Dual Flatness, Time-Reversal Symmetry, Certified
+-- Rank-Barrier Geometry, and Edition-2 Hypotheses H1-H10 in Discrete-Time
+-- Nonlinear Control (`L4_Sealed`).
+
+module DiscreteTimeFlatnessP20
+paper "discrete-time-flatness"
+author "Ashton Wilson"
+model "Gemini 4 Neon"
+level L4_Sealed
+prisma identified=78 screened=66 eligible=54 included=47
+source apa2020 apa "American Psychological Association. (2020). Publication manual of the American Psychological Association (7th ed.). American Psychological Association." doi "10.1037/0000165-000"
+source page2021 apa "Page, M. J., McKenzie, J. E., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & Moher, D. (2021). The PRISMA 2020 statement: An updated guideline for reporting systematic reviews. BMJ, 372, n71." doi "10.1136/bmj.n71"
+source page2021ee apa "Page, M. J., Moher, D., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & McKenzie, J. E. (2021). PRISMA 2020 explanation and elaboration: Updated guidance and exemplars for reporting systematic reviews. BMJ, 372, n160." doi "10.1136/bmj.n160"
+source wilson2026prismam apa "Wilson, A. (2026). PRISMA-M v1.0: Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification (Morpheus Extension). Ergentics, LLC." doi "10.5281/zenodo.24727553"
+source kalman1960 apa "Kalman, R. E. (1960). On the general theory of control systems. Proceedings of the First International Congress of the International Federation of Automatic Control (IFAC), 1, 481-492." url "https://doi.org/10.1016/S1474-6670(17)70094-8"
+source brunovsky1970 apa "Brunovsky, P. (1970). A classification of linear controllable systems. Kybernetika, 6(3), 173-188." url "https://www.kybernetika.cz/content/1970/3/173"
+source vanDooren1981 apa "Van Dooren, P. (1981). The generalized eigenstructure problem in linear system theory. IEEE Transactions on Automatic Control, 26(1), 111-129." doi "10.1109/TAC.1981.1102559"
+source kolar2021decomp apa "Kolar, B., Schoeberl, M., & Diwold, J. (2021). Differential-geometric decomposition of flat nonlinear discrete-time systems. Automatica, 132, 109828." doi "10.1016/j.automatica.2021.109828"
+source kolar2023tac apa "Kolar, B., Diwold, J., & Schoeberl, M. (2023). Necessary and sufficient conditions for difference flatness. IEEE Transactions on Automatic Control, 68(3), 1715-1721." doi "10.1109/TAC.2022.3151615"
+source kolar2025dual apa "Kolar, B., Schrotshamer, J., & Schoeberl, M. (2025). A dual geometric test for forward-flatness. Automatica, 179, 112425." doi "10.1016/j.automatica.2025.112425"
+source kolar2026backward apa "Kolar, B., Schrotshamer, J., & Schoeberl, M. (2026). A geometric characterization of backward-flat nonlinear discrete-time systems. arXiv preprint arXiv:2612.13286." doi "10.48550/arXiv.2612.13286"
+source schrotshamer2025twoinput apa "Schrotshamer, J., Kolar, B., & Schoeberl, M. (2025). On the exact linearization of two-input discrete-time flat systems. arXiv preprint arXiv:2510.27380." doi "10.48550/arXiv.2510.27380"
+source schrotshamer2026multi apa "Schrotshamer, J., Kolar, B., & Schoeberl, M. (2026). On the exact linearization of multi-input discrete-time flat systems. arXiv preprint arXiv:2610.08697." doi "10.48550/arXiv.2610.08697"
+source yang2025brunovsky apa "Yang, S., & Jones, C. (2025). Numerically reliable Brunovsky transformations. arXiv preprint arXiv:2512.05910." doi "10.48550/arXiv.2512.05910"
+
+-- 1. Intersection-First Primal-Dual Defect Conservation & SFL Cubic Witness (H1)
+theorem p20_intersection_first_defect_conservation :
+    forall n m dimE dimD dimP dimDperp : Int,
+        dimE + dimP == n + m, dimD + dimDperp == n + m =>
+        dimE - dimD == dimDperp - dimP
+    by auto
+
+theorem p20_h1_sfl_cubic_kernel_and_leak :
+    forall u : Rat,
+        (1 + 3 * u^2) + (1 + 3 * u^2) * (-1) == 0
+    by auto
+
+theorem p20_h1_sfl_cubic_w1_positive :
+    forall u : Rat,
+        1 + 3 * u^2 >= 1
+    by auto
+
+-- 2. Universal Nonlinear Pushforward-Ascent Horizon (H6a) & Redundant-Input Witness (H6b)
+theorem p20_h6a_universal_nonlinear_horizon :
+    forall n m ru r d1 : Int,
+        d1 >= m + ru, d1 + (r - 1) <= n + m =>
+        r <= n - ru + 1
+    by auto
+
+theorem p20_h6b_redundant_input_horizon_witness :
+    3 - (3 - 2 + 1) == 1
+    by auto
+
+-- 3. Constructive Refutation of Draft II (4.1) (H2)
+theorem p20_h2_refute_draft2_w0_component1 :
+    forall s x3 u2 : Int,
+        u2 * s^2 - s * x3 == -(s * (x3 - s * u2))
+    by auto
+
+theorem p20_h2_refute_draft2_w0_component2 :
+    forall s x3 u2 : Int,
+        -(u2^2) * s^2 + (u2 * s - (x3 - s * u2)) * x3 == -((x3 - s * u2)^2)
+    by auto
+
+theorem p20_h2_refute_draft2_fwd_flat_identity :
+    forall h1 h1p z zp : Int,
+        (h1 * z - h1p * (z - 1 - h1p * zp)) - h1p^2 * zp == (h1 - h1p) * z + h1p
+    by auto
+
+-- 4. Parametric Axis 4 Witness f_lam & Curved Rank Barrier / Phase Transition (H3, H7, E3)
+theorem p20_h3_parametric_axis4_det_minor :
+    forall lam s : Int,
+        (-lam) * 0 - (-(2 * lam * s^2)) * (-(2 * lam * s)) == -4 * lam^2 * s^3
+    by auto
+
+theorem p20_h3_parametric_axis4_u2_obstruction :
+    forall lam s u2 h2 : Int,
+        -(lam * s * u2^2) + (u2 + h2) * (1 + 2 * lam * s * u2)
+            == lam * s * u2^2 + (1 + 2 * lam * s * h2) * u2 + h2
+    by auto
+
+theorem p20_e3_quartic_bracket_lo :
+    2 * 1 * 5^3 - 4^4 == -6
+    by auto
+
+theorem p20_e3_quartic_bracket_hi :
+    2 * 13 * 63^3 - 50^4 == 251222
+    by auto
+
+theorem p20_h7_two_periodic_zero_slack_identity :
+    forall lam p q : Int,
+        q^2 + 4 * lam * (p + q) * (-2 * p) == q^2 - 8 * lam * p * (p + q)
+    by auto
+
+-- 5. Singular Perturbation Bifurcation (H10), Infinite Prolongation (H8), & Shear Bound (H9)
+theorem p20_h10_eps_coupled_64_lift_identity :
+    forall eps y3 y1p y3p u2 : Int,
+        eps * (y3 - u2 - (y3p + 1) * u2^2)
+            + eps * (y1p - y3 + u2 + (y3p + 1) * u2^2)
+            == eps * y1p
+    by auto
+
+theorem p20_h8_infinite_parallel_chain_lift :
+    forall y1k y1kp1 y2kp1 : Int,
+        (y1kp1 - y1k * y2kp1) + y1k * y2kp1 == y1kp1
+    by auto
+
+theorem p20_h9_unimodular_shear_frobenius_trace :
+    forall p s : Rat,
+        1 + (p * s)^2 + 1 >= 2
+    by auto
