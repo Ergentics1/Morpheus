@@ -10,18 +10,30 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Paths
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Basic
-public import Mathlib.Tactic
 
 /-!
 # Paper #19 Palomar Challenge: 17/17 Cycle Domination & Extremal Graph Theory Theorems
 
-Seventeen standalone universally quantified Mathlib4 `v4.36.0` theorems over canonical
-`SimpleGraph`, `SimpleGraph.Connected`, `SimpleGraph.induce`, `SimpleGraph.minDegree`,
+Seventeen standalone Mathlib4 `v4.36.0` theorems over canonical `SimpleGraph`,
+`SimpleGraph.Connected`, `SimpleGraph.induce`, `SimpleGraph.minDegree`,
 `SimpleGraph.degree`, `SimpleGraph.Walk.IsCycle`, `SimpleGraph.Walk.IsPath`, `Finset.card`,
-`List (Fin 7)`, and `ℝ` accompanying Paper #19 Edition 6 (*Duality, Kelmans Potential,
-and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph Theory*),
-extending the merged `google-deepmind/formal-papers` PR `#38` (`1109232f8451`) discharge
-of Nikoghosyan (2009) and Li & Ning (2021).
+`List (Fin 7)`, and `ℝ` accompanying Morpheus Paper #19 Edition 6 (*Duality, Kelmans
+Potential, and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph Theory*,
+`hexagon:2612.08120`), extending `google-deepmind/formal-papers` PR `#38` (`1109232f8451`).
+
+Scope stratification (`PRISMA-Math v1.3`):
+- **Tier `V1` (Graph-Level `SimpleGraph`, 12 declarations proved completely on graphs/domains
+  together with `V3` arithmetic equivalences):** Theorems 1–8 (`nikoghosyan_*`, `six_regime_*`,
+  `kelmans_shift_graph_potential_and_sum`, `twoK4_*`, `pairThreeEdges_*`, `li_ning_*`),
+  Theorem 14 (`iterated_kelmans_recurrence_and_g12dbl_witness`), Theorem 15 (`c6_*`),
+  Theorem 16 (`graph_v2_external_degree_and_order_bridge`), and Theorem 17
+  (`k3_two_vertex_cut_connectivity_lemma`).
+- **Tier `V2` / Bridged (`partial` alignment to full graph-theoretic corollaries, 5 declarations):**
+  Theorem 9 (`kelmans_shift_cut_transfer_kappa_monotone`, cut-transfer step + half-arc floor),
+  and Theorems 10–13 (`bondy_*`, `jung_*`, `shifted_master_g_*`, `unconditional_smith_*`,
+  proving universal `List (Fin 7)` 3-bit attachment-mask charging laws and `V1` `SimpleGraph`
+  counterexamples; the cyclic-order extraction from a longest cycle in an arbitrary graph
+  connecting `V1` Theorems 16–17 to `V2` Theorems 10–13 remains in the prose monograph).
 -/
 
 @[expose] public section
@@ -196,16 +208,23 @@ def maskArcW (t : ℕ) (u v : Fin 7) : ℕ :=
 def maskIsK3Cross (u v : Fin 7) : Bool :=
   !(u == v && (u.val == 0 || u.val == 1 || u.val == 3))
 
+/-- Count of attachments hitting `v_1` (bit 0) along cyclic attachment mask sequence `L`. -/
 def sumB0 (L : List (Fin 7)) : ℕ := L.countP maskB0
+/-- Count of attachments hitting `v_2` (bit 1) along cyclic attachment mask sequence `L`. -/
 def sumB1 (L : List (Fin 7)) : ℕ := L.countP maskB1
+/-- Count of attachments hitting `v_t` (bit 2) along cyclic attachment mask sequence `L`. -/
 def sumB2 (L : List (Fin 7)) : ℕ := L.countP maskB2
+/-- Count of multi-attached vertices (at least two of `{v_1, v_2, v_t}`) in `L`. -/
 def countMulti (L : List (Fin 7)) : ℕ := L.countP maskIsMulti
+/-- Number of distinct singleton attachment classes `{1}, {2}, {4}` appearing in `L`. -/
 def singleGroups (L : List (Fin 7)) : ℕ :=
   (if L.any (· == (0 : Fin 7)) then 1 else 0) +
   (if L.any (· == (1 : Fin 7)) then 1 else 0) +
   (if L.any (· == (3 : Fin 7)) then 1 else 0)
+/-- Total cyclic arc-weight lower bound summed over all adjacent pairs of `L`. -/
 def cyclicWeight (t : ℕ) (L : List (Fin 7)) : ℕ :=
   ((cyclicPairs L).map (fun p => maskArcW t p.1 p.2)).sum
+/-- Count of cyclic adjacent pairs in `L` that force a `K_3` crossing arc (length `≥ 4`). -/
 def cyclicK3Cross (L : List (Fin 7)) : ℕ :=
   (cyclicPairs L).countP (fun p => maskIsK3Cross p.1 p.2)
 
@@ -268,6 +287,8 @@ instance ed5OldG6Decidable : DecidableRel ed5OldG6.Adj :=
 
 /-! ### Challenge Theorem Statements (17/17 Universal Mathlib4 Targets) -/
 
+/-- Theorem 1 (`V3`, Nikoghosyan 2009): Exact `ℝ`-to-`ℕ` degree-bound equivalence and
+duality involution `μ = δ - λ + 1` preserving `(δ - λ + 2)(λ + 1)`. -/
 theorem nikoghosyan_real_degree_equiv_and_duality (n delta lam : ℕ)
     (hlam1 : 1 ≤ lam) (hlamd : lam ≤ delta) :
     let mu := delta - lam + 1
@@ -279,6 +300,8 @@ theorem nikoghosyan_real_degree_equiv_and_duality (n delta lam : ℕ)
     (delta - lam + 2 < lam → mu < lam ∧ lam * (delta - lam + 2) = (mu + 1) * (delta - mu + 1)) := by
   sorry
 
+/-- Theorem 2 (`V1`/`V3`, Nikoghosyan 2009 Thm 2 → Thm 1): Quadratic-product order bound
+and disjoint-set cardinality exclusion over any finite `SimpleGraph V`. -/
 theorem nikoghosyan_thm2_implies_thm1_bridge {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (lam t : ℕ)
     (hlam_t : lam ≤ t) (ht_dl : t ≤ G.minDegree - lam) (hlam_d : lam ≤ G.minDegree)
@@ -288,6 +311,8 @@ theorem nikoghosyan_thm2_implies_thm1_bridge {V : Type*} [Fintype V] [DecidableE
       (t + 1) * (G.minDegree - t + 1) ≤ C.card → t + 1 ≤ H.card → False := by
   sorry
 
+/-- Theorem 3 (`V3`, PR `#38` discharge box): Exhaustive six-regime parameter partition
+of `(λ, δ(G), t)` for any finite `SimpleGraph V`. -/
 theorem six_regime_parameter_partition {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (lam t : ℕ)
     (hlam1 : 1 ≤ lam) (hlamd : lam ≤ G.minDegree) (hcbar : lam - 1 ≤ t) :
@@ -301,6 +326,8 @@ theorem six_regime_parameter_partition {V : Type*} [Fintype V] [DecidableEq V]
     | .mixedResidual => 3 ≤ lam ∧ 4 ≤ q ∧ lam ≤ q + 2 ∧ q + 2 ≤ t ∧ t ≤ 2 * q - 2 := by
   sorry
 
+/-- Theorem 4 (`V1`, Kelmans 1981 / Li–Ning 2021): Degree invariance outside `{u, v}`,
+degree-sum conservation, and exact quadratic potential lift `Δτ = 2|A||B|` under `G[u → v]`. -/
 theorem kelmans_shift_graph_potential_and_sum {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (u v : V) (huv : u ≠ v) :
     let G' := kelmansShift G u v
@@ -311,6 +338,9 @@ theorem kelmans_shift_graph_potential_and_sum {V : Type*} [Fintype V] [Decidable
     (∑ w : V, G'.degree w ^ 2) = (∑ w : V, G.degree w ^ 2) + 2 * A.card * B.card := by
   sorry
 
+/-- Theorem 5 (`V1`, Nikoghosyan extremal join `H(λ, a) = K_λ ∨ (λ+1) K_a`): Connectivity,
+exact vertex degrees & `minDegree`, universal `Walk.IsCycle` upper bound `≤ λ(δ - λ + 2)`,
+untouched `K_a` petal, and exact Theorem 1 deficit `1` at `a = λ`. -/
 theorem nikoghosyan_join_family_exact_extremality (lam a : ℕ)
     (hlam2 : 2 ≤ lam) (ha1 : 1 ≤ a) :
     let G := nikoghosyanJoinGraph lam a
@@ -326,6 +356,8 @@ theorem nikoghosyan_join_family_exact_extremality (lam a : ℕ)
       (G.minDegree - lam + 2) * (lam + 1) + 1) := by
   sorry
 
+/-- Theorem 6 (`V1`, `2K_4` cut-vertex witness on `Fin 7`): Sharpness of `2`-connectivity in
+Theorem 1 (`δ = 3` satisfies the degree bound, yet `0` is a cut-vertex and every cycle has length `≤ 4`). -/
 theorem twoK4_connectivity_sharpness_witness :
     twoK4Graph.Connected ∧
     twoK4Graph.minDegree = 3 ∧
@@ -335,6 +367,8 @@ theorem twoK4_connectivity_sharpness_witness :
     (∀ (u : Fin 7) (c : twoK4Graph.Walk u u), c.IsCycle → c.length ≤ 4) := by
   sorry
 
+/-- Theorem 7 (`V1`, `K_2 ∨ 3 K_2` witness on `Fin 8`): Sharpness of the degree threshold
+(`2`-connected, `δ = 3 < 10/3`, maximum cycle length exactly `6`). -/
 theorem pairThreeEdges_degree_sharpness_witness :
     pairThreeEdgesGraph.Connected ∧
     (∀ x : Fin 8, (pairThreeEdgesGraph.induce {v : Fin 8 | v ≠ x}).Connected) ∧
@@ -345,6 +379,8 @@ theorem pairThreeEdges_degree_sharpness_witness :
     (∀ (u : Fin 8) (c : pairThreeEdgesGraph.Walk u u), c.IsCycle → c.length ≤ 6) := by
   sorry
 
+/-- Theorem 8 (`V1`, Li & Ning 2021 Thm 1.1 sharpness `K_m ∨ (m+2) K_1`): `2`-connectivity,
+exact high-degree count `m`, and universal `Walk.IsPath` length ceiling `≤ 2m < 2m + 1`. -/
 theorem li_ning_woodall_bipartite_sharpness_family (m : ℕ) (hm2 : 2 ≤ m) :
     let G := liNingJoinGraph m
     G.Connected ∧
@@ -359,6 +395,9 @@ theorem li_ning_woodall_bipartite_sharpness_family (m : ℕ) (hm2 : 2 ≤ m) :
       ∀ p : G.Walk x y, p.IsPath → p.length ≤ 2 * m) := by
   sorry
 
+/-- Theorem 9 (`V1` cut-transfer step / `partial` to full `κ`-monotonicity, Paper #19 Thm 23):
+Proves that `G[u → v]` introduces no cross-cut adjacency across a separator `S` separating
+`X` and `Y`, together with the repaired half-arc floor inequalities. -/
 theorem kelmans_shift_cut_transfer_kappa_monotone {V : Type*} [DecidableEq V]
     (G : SimpleGraph V) (S X Y : Set V) (u v : V)
     (hdisj : Disjoint X Y)
@@ -371,6 +410,10 @@ theorem kelmans_shift_cut_transfer_kappa_monotone {V : Type*} [DecidableEq V]
       (l1 + l2 + 1) / 2 + 2 ≤ 2 + max p1 (l1 - p1) + max p2 (l2 - p2)) := by
   sorry
 
+/-- Theorem 10 (`V2` cyclic-list model / `partial` to graph-level Bondy `k = 4`, Paper #19 Lemma 5.1 & Thm 24):
+Universal `List (Fin 7)` 1-bit telescoping charging (`ϕ(m) = 1_{m=2}`) yielding zero-split `5δ - 7` (`+5`)
+and sharp two-branch `5δ - 6` (`+6`) bounds, `[5,7,7,7]` refutation of `5δ - 3`, general `k ≥ 4` floor,
+`k = 6` plateau, and exact `N_box(6) = 2,037`; pairs with Tier-`V1` `graph_v2_external_degree_and_order_bridge`. -/
 theorem bondy_v2_charging_and_k4_dirac_annihilation :
     (∀ k delta : ℕ, 4 ≤ k → k ≤ delta →
       ((k : ℝ) + 1) * (delta : ℝ) - (k : ℝ) * ((k : ℝ) - 1) =
@@ -406,6 +449,9 @@ theorem bondy_v2_charging_and_k4_dirac_annihilation :
     (3 * (27 * 28 / 2) + 21 * (2 * 21 + 2 - 1) = 2037) := by
   sorry
 
+/-- Theorem 11 (`V2`/`V3` cyclic-list model / `partial` to graph-level Jung, Paper #19 Thm 25):
+Two-branch `List (Fin 7)` Jung charging with explicit external degree `e = d_ext(v_2)`, exact
+shifted hyperbola `M_Jung = 8 - (k - 5)q - e`, and minimal refutation barriers `(8,3), (7,5), (14,1)`. -/
 theorem jung_shifted_hyperbola_and_minimal_barriers :
     (∀ (x y : Fin 7) (tail : List (Fin 7)) (k t q e : ℕ),
       5 ≤ k → k - 1 ≤ t →
@@ -426,6 +472,10 @@ theorem jung_shifted_hyperbola_and_minimal_barriers :
      4 * 1 + 2 * 14 + 8 + 1 = 41 ∧ 14 * (1 + 2) = 42) := by
   sorry
 
+/-- Theorem 12 (`V1` `SimpleGraph` refutations + `V2` Master-`g` law / `partial` to graph-level Thm 26):
+Proves `V1` cycle-length refutations `H(5,4)`, `K_{q+4} ∨ (q+5) P_4`, and `K_{q+3} ∨ (q+4) P_3`,
+plus repaired `V2` split-branch `+4r + r_2` Master-`g` charging and exact `(λ - 9)r / (λ - 8)r`
+discrepancy laws (`ERR-CD-21`–`ERR-CD-22`). -/
 theorem shifted_master_g_hyperbola_and_lam5_wall :
     ((nikoghosyanJoinGraph 5 4).minDegree = 8 ∧
      ∀ (u : Fin 29) (c : (nikoghosyanJoinGraph 5 4).Walk u u), c.IsCycle →
@@ -457,6 +507,10 @@ theorem shifted_master_g_hyperbola_and_lam5_wall :
       lam * (q + 2) + 3 ≤ 7 * lam + 5 * q - 5 * 4 - 2 + 4 * r + r2) := by
   sorry
 
+/-- Theorem 13 (`V2`/`V3` cyclic-list & arithmetic closure / `partial` to graph-level Smith Thm 27):
+Complete 4-case `P_4`-free (`t ≤ 3`) Smith arithmetic closure, Euclidean deficit conservation, and
+universal `List (Fin 7)` `K_3` cyclic cross-counting bound; pairs with Tier-`V1`
+`k3_two_vertex_cut_connectivity_lemma`. -/
 theorem unconditional_smith_t_le_3_p4_free_closure :
     (∀ k c s : ℕ, 2 ≤ k → 2 * k ≤ c → c ≤ 2 * s → k ≤ s) ∧
     (∀ k a1 a2 r s : ℕ, 2 ≤ k →
@@ -488,6 +542,9 @@ theorem unconditional_smith_t_le_3_p4_free_closure :
         cyclicK3Cross (x :: y :: tail)) := by
   sorry
 
+/-- Theorem 14 (`V1`/`V3`, Paper #19 Thm 28): Exact closed-form iterated Kelmans circumference
+floor `f_m(c) = ⌈(c - 2)/2^m⌉ + 2` and `V1` `SimpleGraph (Fin 12)` 2-step safe decay witness
+`G_12^dbl` (`κ: 2 → 2 → 2`, `τ: 114 → 126 → 138`, `c: 12 → 6`). -/
 theorem iterated_kelmans_recurrence_and_g12dbl_witness :
     (∀ c m : ℕ, 3 ≤ c → kelmansIterRec c m = (c - 2 + (2 ^ m - 1)) / 2 ^ m + 2) ∧
     (∀ c m : ℕ, 3 ≤ c → c - 2 ≤ 2 ^ m → kelmansIterRec c m = 3) ∧
@@ -504,6 +561,9 @@ theorem iterated_kelmans_recurrence_and_g12dbl_witness :
      (∀ (u : Fin 12) (c : G2.Walk u u), c.IsCycle → c.length ≤ 6)) := by
   sorry
 
+/-- Theorem 15 (`V1`, Paper #19 Thm 5 / `ERR-CD-20`): Minimal `2`-connected `SimpleGraph (Fin 6)`
+`C_6` non-adjacent Kelmans path-lift refutation (`3 → 4`, `τ: 24 → 32`) paired with negative control
+showing retired Edition-5 graph `ed5OldG6` already contained a pre-shift length-`4` path. -/
 theorem c6_kelmans_non_adj_path_lift_refutation :
     ¬ c6Graph.Adj 2 5 ∧
     (∀ z : Fin 6, (c6Graph.induce {v : Fin 6 | v ≠ z}).Connected) ∧
@@ -515,6 +575,9 @@ theorem c6_kelmans_non_adj_path_lift_refutation :
     (∃ p : ed5OldG6.Walk 0 3, p.IsPath ∧ p.length = 4) := by
   sorry
 
+/-- Theorem 16 (`V1`, Paper #19 Thm 24 Graph Bridge): Universal `SimpleGraph V` `v_2`
+external-degree partition `δ + 1 ≤ d_C(v_2) + e + k` and exact `-e / +e` Bondy order bridge
+`|C| + k + e ≤ |V|` eliminating unproved external-degree omissions. -/
 theorem graph_v2_external_degree_and_order_bridge {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (C P : Finset V) (v2 : V) (k : ℕ)
     (hdisj : Disjoint C P) (hk1 : 1 ≤ k) (hkP : k ≤ P.card)
@@ -525,6 +588,9 @@ theorem graph_v2_external_degree_and_order_bridge {V : Type*} [Fintype V] [Decid
     (∀ B : ℕ, B ≤ C.card + e → B + k ≤ Fintype.card V) := by
   sorry
 
+/-- Theorem 17 (`V1`, Paper #19 Thm 27(4) Graph Bridge): Universal `SimpleGraph V` `K_3`
+two-vertex cut connectivity lemma proving all `7` separator inequalities directly from
+`k`-connectivity and forcing `4k ≤ 2(r_1 + r_2 + r_3 + m) + 2(m + sg)`. -/
 theorem k3_two_vertex_cut_connectivity_lemma {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (C : Finset V) (x y z : V) (k : ℕ)
     (hC_ne : C.Nonempty)

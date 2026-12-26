@@ -20,7 +20,7 @@
 //! tropes, & mandatory `apa2020`+`page2021`+`page2021ee` primary-source citations, `I42`), APA 7th
 //! editorial quality, float-barrier, proof-hygiene, American English lexical consistency, & PRISMA
 //! count parity (`I43`), `PRISMA-M v1.0` standard, dual-citation Terms of Use, & pure-vector
-//! graphical fidelity (`I44`), moderation triage & verification-scope honesty (`I45`), TeX/BibTeX/arXiv execution-primitive security & Abstract-vs-Body claims consistency (`I46`), bibliography recency, and [OPEN] frontier citation coverage (46/46 traps I01-I46).
+//! graphical fidelity (`I44`), moderation triage & verification-scope honesty (`I45`), TeX/BibTeX/arXiv execution-primitive security & Abstract-vs-Body claims consistency (`I46`), optional Palomar Registry submission & multi-kernel hygiene (`I47`), bibliography recency, and [OPEN] frontier citation coverage (47/47 traps I01-I47).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -4435,6 +4435,306 @@ fn check_tex_security_arxiv_and_abstract_consistency(
     errs
 }
 
+/// Workspaces staged for active Palomar Registry submission under `PRISMA-Math v1.3` §10 (`I47`).
+/// Pre-existing frozen or already-registered Palomar snapshots remain untouched unless elevated.
+const PALOMAR_SUBMIT_READY_WORKSPACES: &[&str] = &[
+    "papers/cycle_domination_nikoghosyan",
+];
+
+fn detect_root_license_spdx(root: &Path) -> &'static str {
+    let Ok(txt) = fs::read_to_string(root.join("LICENSE")) else {
+        return "UNKNOWN";
+    };
+    if txt.contains("Permission is hereby granted, free of charge") {
+        "MIT"
+    } else if txt.contains("Apache License") && txt.contains("Version 2.0") {
+        "Apache-2.0"
+    } else {
+        "UNKNOWN"
+    }
+}
+
+fn clean_yaml_scalar(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if let Some(rest) = trimmed.strip_prefix('"') {
+        if let Some(end) = rest.find('"') {
+            return rest[..end].trim().to_string();
+        }
+    } else if let Some(rest) = trimmed.strip_prefix('\'') {
+        if let Some(end) = rest.find('\'') {
+            return rest[..end].trim().to_string();
+        }
+    }
+    let no_comment = trimmed.split('#').next().unwrap_or(trimmed).trim();
+    no_comment.trim_matches('"').trim_matches('\'').trim().to_string()
+}
+
+fn extract_lakefile_package_name(toml: &str) -> Option<String> {
+    for raw in toml.lines() {
+        let t = raw.trim();
+        if t.is_empty() || t.starts_with('#') {
+            continue;
+        }
+        if t.starts_with('[') {
+            break;
+        }
+        if let Some(rest) = t.strip_prefix("name") {
+            let r = rest.trim_start();
+            if let Some(val) = r.strip_prefix('=') {
+                let name = clean_yaml_scalar(val);
+                if !name.is_empty() {
+                    return Some(name);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn extract_manifest_top_level_name(manifest: &str) -> Option<String> {
+    let b = manifest.as_bytes();
+    let mut i = 0usize;
+    let mut brace_depth = 0usize;
+    let mut bracket_depth = 0usize;
+    while i < b.len() {
+        match b[i] {
+            b'"' => {
+                let start = i + 1;
+                i += 1;
+                while i < b.len() {
+                    if b[i] == b'\\' {
+                        i += 2;
+                    } else if b[i] == b'"' {
+                        break;
+                    } else {
+                        i += 1;
+                    }
+                }
+                let end = i.min(b.len());
+                let key = &manifest[start..end];
+                if i < b.len() {
+                    i += 1;
+                }
+                if brace_depth == 1 && bracket_depth == 0 && key == "name" {
+                    let mut j = i;
+                    while j < b.len() && b[j].is_ascii_whitespace() {
+                        j += 1;
+                    }
+                    if j < b.len() && b[j] == b':' {
+                        j += 1;
+                        while j < b.len() && b[j].is_ascii_whitespace() {
+                            j += 1;
+                        }
+                        if j < b.len() && b[j] == b'"' {
+                            let vs = j + 1;
+                            let mut ve = vs;
+                            while ve < b.len() && b[ve] != b'"' {
+                                if b[ve] == b'\\' {
+                                    ve += 2;
+                                } else {
+                                    ve += 1;
+                                }
+                            }
+                            if ve <= b.len() && ve > vs {
+                                return Some(manifest[vs..ve].to_string());
+                            }
+                        }
+                    }
+                }
+            }
+            b'{' => {
+                brace_depth += 1;
+                i += 1;
+            }
+            b'}' => {
+                brace_depth = brace_depth.saturating_sub(1);
+                i += 1;
+            }
+            b'[' => {
+                bracket_depth += 1;
+                i += 1;
+            }
+            b']' => {
+                bracket_depth = bracket_depth.saturating_sub(1);
+                i += 1;
+            }
+            _ => i += 1,
+        }
+    }
+    None
+}
+
+/// Rule `I47` (PRISMA-Math v1.3 §10 Optional Palomar Registry & Multi-Kernel Formalization
+/// Submission Guard — `NEG-E52`):
+fn check_prisma_math_palomar_submission_guard(
+    prisma_spec: Option<&str>,
+    yaml_opt: Option<&str>,
+    challenge_opt: Option<&str>,
+    lakefile_opt: Option<&str>,
+    manifest_opt: Option<&str>,
+    expected_root_license: &str,
+    enforce_submit_ready: bool,
+    label: &str,
+) -> Vec<String> {
+    let mut errs = Vec::new();
+    if let Some(spec) = prisma_spec {
+        for req in [
+            "PRISMA-Math v1.3",
+            "PalomarPolicy",
+            "project.license",
+            "sources[].type",
+            "related_formalizations",
+            "review.status",
+            "Two-Phase Optional Registration",
+        ] {
+            if !spec.contains(req) {
+                errs.push(format!(
+                    "PRISMA-M.md: Section 10 missing required PRISMA-Math v1.3 clause `{req}` (I47)."
+                ));
+            }
+        }
+    }
+
+    if !enforce_submit_ready {
+        return errs;
+    }
+
+    if let Some(yaml) = yaml_opt {
+        let mut section = "";
+        let mut proj_license: Option<String> = None;
+        let mut review_status: Option<String> = None;
+        let mut has_related = false;
+        let allowed_source_types = [
+            "paper",
+            "book",
+            "web discussion",
+            "folklore",
+            "original-proof",
+            "other",
+        ];
+        let allowed_review_statuses = ["self-assessed", "author-verified", "unchecked"];
+
+        for (idx, raw) in yaml.lines().enumerate() {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() || trimmed.starts_with('#') {
+                continue;
+            }
+            let indent = raw.len() - raw.trim_start_matches(' ').len();
+            if indent == 0 {
+                if let Some((k, _)) = trimmed.split_once(':') {
+                    section = k.trim();
+                    if section == "related_formalizations" {
+                        has_related = true;
+                    }
+                }
+                continue;
+            }
+            let item = trimmed.strip_prefix("- ").unwrap_or(trimmed).trim();
+            if let Some((k, v)) = item.split_once(':') {
+                let key = k.trim();
+                let val = clean_yaml_scalar(v);
+                if section == "project" && key == "license" && proj_license.is_none() {
+                    proj_license = Some(val);
+                } else if section == "sources" && key == "type" && !val.is_empty() {
+                    if !allowed_source_types.contains(&val.as_str()) {
+                        errs.push(format!(
+                            "{label}/formalization.yaml:{}: invalid PalomarPolicy sources[].type `{val}` (allowed: paper, book, web discussion, folklore, original-proof, other) (I47).",
+                            idx + 1
+                        ));
+                    }
+                } else if section == "review" && key == "status" && review_status.is_none() {
+                    review_status = Some(val);
+                }
+            }
+        }
+
+        match proj_license.as_deref() {
+            Some(lic) if lic == expected_root_license => {}
+            Some(lic) => errs.push(format!(
+                "{label}/formalization.yaml: project.license `{lic}` != repo root LICENSE `{expected_root_license}` (PalomarPolicy §2.5, I47)."
+            )),
+            None => errs.push(format!(
+                "{label}/formalization.yaml: missing project.license field (I47)."
+            )),
+        }
+
+        match review_status.as_deref() {
+            Some(st) if allowed_review_statuses.contains(&st) => {}
+            Some(st) => errs.push(format!(
+                "{label}/formalization.yaml: pre-submission review.status `{st}` implies unperformed third-party review (use self-assessed/author-verified/unchecked, I47)."
+            )),
+            None => errs.push(format!(
+                "{label}/formalization.yaml: missing review.status field (I47)."
+            )),
+        }
+
+        if !has_related {
+            errs.push(format!(
+                "{label}/formalization.yaml: missing related_formalizations section separating prior formal developments (I47)."
+            ));
+        }
+    } else {
+        errs.push(format!(
+            "{label}: staged Palomar submission missing formalization/formalization.yaml (I47)."
+        ));
+    }
+
+    if let Some(ch) = challenge_opt {
+        let lines = ch.lines().count();
+        if lines > 1000 || ch.len() > 102_400 {
+            errs.push(format!(
+                "{label}/Challenge.lean: exceeds Palomar hard cap ({lines} lines, {} bytes; max 1000 lines / 100 KiB, I47).",
+                ch.len()
+            ));
+        }
+        let mut has_tactic_bloat = false;
+        let mut thm_count = 0usize;
+        for raw in ch.lines() {
+            let t = raw.trim();
+            if t.starts_with("--") {
+                continue;
+            }
+            if t.starts_with("public import Mathlib.Tactic") || t.starts_with("import Mathlib.Tactic") {
+                has_tactic_bloat = true;
+            }
+            if t.starts_with("theorem ") || t.starts_with("public theorem ") {
+                thm_count += 1;
+            }
+        }
+        if has_tactic_bloat {
+            errs.push(format!(
+                "{label}/Challenge.lean: unnecessary `Mathlib.Tactic` import bloats Verso HTML & trusted cone (I47)."
+            ));
+        }
+        let doc_count = ch.matches("/--").count();
+        if thm_count > 0 && doc_count < thm_count {
+            errs.push(format!(
+                "{label}/Challenge.lean: only {doc_count} `/--` docstrings for {thm_count} theorems (document every declaration for Palomar editorial review, I47)."
+            ));
+        }
+    } else {
+        errs.push(format!(
+            "{label}: staged Palomar submission missing formalization/Challenge.lean (I47)."
+        ));
+    }
+
+    if let (Some(lf), Some(mf)) = (lakefile_opt, manifest_opt) {
+        let lf_name = extract_lakefile_package_name(lf);
+        let mf_name = extract_manifest_top_level_name(mf);
+        match (lf_name, mf_name) {
+            (Some(a), Some(b)) if a == b => {}
+            (Some(a), Some(b)) => errs.push(format!(
+                "{label}/lake-manifest.json: top-level name `{b}` != lakefile.toml name `{a}` (I47)."
+            )),
+            _ => errs.push(format!(
+                "{label}: could not verify package name parity between lakefile.toml and lake-manifest.json (I47)."
+            )),
+        }
+    }
+
+    errs
+}
+
 fn render_zfc_egress_ledger(rows: &[ZfcWorkspaceRow]) -> (String, u64, u64) {
     let mut sorted = rows.to_vec();
     sorted.sort_by(|a, b| a.rel.cmp(&b.rel));
@@ -4951,8 +5251,32 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
             &audit_md,
             &rel,
         );
-        palomar_integrated = !audit_md.trim().is_empty() && pal_errs.is_empty();
+        let enforce_palomar_submit = PALOMAR_SUBMIT_READY_WORKSPACES.contains(&rel.as_str());
+        let submit_errs = if enforce_palomar_submit {
+            let challenge_txt =
+                fs::read_to_string(paper_dir.join("formalization/Challenge.lean")).ok();
+            let lakefile_txt =
+                fs::read_to_string(paper_dir.join("formalization/lakefile.toml")).ok();
+            let manifest_txt =
+                fs::read_to_string(paper_dir.join("formalization/lake-manifest.json")).ok();
+            let root_lic = detect_root_license_spdx(root);
+            check_prisma_math_palomar_submission_guard(
+                None,
+                yaml_text.as_deref(),
+                challenge_txt.as_deref(),
+                lakefile_txt.as_deref(),
+                manifest_txt.as_deref(),
+                root_lic,
+                true,
+                &rel,
+            )
+        } else {
+            Vec::new()
+        };
+        palomar_integrated =
+            !audit_md.trim().is_empty() && pal_errs.is_empty() && submit_errs.is_empty();
         errs.extend(pal_errs);
+        errs.extend(submit_errs);
     }
 
     for pf in &pdf_files {
@@ -5250,7 +5574,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
     let guarded_luatex = "\\ifLuaTeX\n\\usepackage{fontspec}\n\\fi\n";
     let unguarded_luatex = "\\documentclass{amsart}\n\\usepackage{fontspec}\n\\begin{document}\n";
 
-    let traps: [(&str, bool); 46] = [
+    let traps: [(&str, bool); 47] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
@@ -6158,6 +6482,142 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     .is_empty()
             },
         ),
+        (
+            "I47_PRISMA_MATH_PALOMAR_SUBMISSION_GUARD",
+            {
+                let good_s10 = concat!(
+                    "PRISMA-Math v1.3 PalomarPolicy project.license sources[].type ",
+                    "related_formalizations review.status Two-Phase Optional Registration\n",
+                );
+                let bad_s10 = "PRISMA-Math v1.3\n";
+                let good_yaml = concat!(
+                    "schema_version: \"0.4\"\n",
+                    "project:\n",
+                    "  license: \"MIT\"\n",
+                    "sources:\n",
+                    "  - type: \"paper\"\n",
+                    "    relationship: \"formalizes\"\n",
+                    "related_formalizations:\n",
+                    "  - relationship: \"builds-on\"\n",
+                    "review:\n",
+                    "  status: \"self-assessed\"\n",
+                );
+                let bad_yaml_lic = good_yaml.replace("license: \"MIT\"", "license: \"Apache-2.0\"");
+                let bad_yaml_src = good_yaml.replace("type: \"paper\"", "type: \"preprint\"");
+                let bad_yaml_rev = good_yaml.replace("status: \"self-assessed\"", "status: \"reviewed\"");
+                let bad_yaml_rel = good_yaml.replace("related_formalizations:\n  - relationship: \"builds-on\"\n", "");
+                let good_ch = concat!(
+                    "module\n",
+                    "public import Mathlib.Combinatorics.SimpleGraph.Basic\n",
+                    "/-- Main theorem doc. -/\n",
+                    "theorem main_thm : True := by sorry\n",
+                );
+                let bad_ch_tactic = format!("public import Mathlib.Tactic\n{good_ch}");
+                let bad_ch_undoc = "module\ntheorem main_thm : True := by sorry\n";
+                let good_lf = "name = \"morpheus_demo\"\nversion = \"0.1.0\"\n";
+                let good_mf = "{\"packages\":[{\"name\":\"mathlib\"}],\"name\":\"morpheus_demo\"}\n";
+                let bad_mf = "{\"packages\":[{\"name\":\"mathlib\"}],\"name\":\"morpheus_wrong\"}\n";
+                check_prisma_math_palomar_submission_guard(
+                    Some(good_s10),
+                    Some(good_yaml),
+                    Some(good_ch),
+                    Some(good_lf),
+                    Some(good_mf),
+                    "MIT",
+                    true,
+                    "t",
+                )
+                .is_empty()
+                    && !check_prisma_math_palomar_submission_guard(
+                        Some(bad_s10),
+                        Some(good_yaml),
+                        Some(good_ch),
+                        Some(good_lf),
+                        Some(good_mf),
+                        "MIT",
+                        true,
+                        "t",
+                    )
+                    .is_empty()
+                    && !check_prisma_math_palomar_submission_guard(
+                        None,
+                        Some(&bad_yaml_lic),
+                        Some(good_ch),
+                        Some(good_lf),
+                        Some(good_mf),
+                        "MIT",
+                        true,
+                        "t",
+                    )
+                    .is_empty()
+                    && !check_prisma_math_palomar_submission_guard(
+                        None,
+                        Some(&bad_yaml_src),
+                        Some(good_ch),
+                        Some(good_lf),
+                        Some(good_mf),
+                        "MIT",
+                        true,
+                        "t",
+                    )
+                    .is_empty()
+                    && !check_prisma_math_palomar_submission_guard(
+                        None,
+                        Some(&bad_yaml_rev),
+                        Some(good_ch),
+                        Some(good_lf),
+                        Some(good_mf),
+                        "MIT",
+                        true,
+                        "t",
+                    )
+                    .is_empty()
+                    && !check_prisma_math_palomar_submission_guard(
+                        None,
+                        Some(&bad_yaml_rel),
+                        Some(good_ch),
+                        Some(good_lf),
+                        Some(good_mf),
+                        "MIT",
+                        true,
+                        "t",
+                    )
+                    .is_empty()
+                    && !check_prisma_math_palomar_submission_guard(
+                        None,
+                        Some(good_yaml),
+                        Some(&bad_ch_tactic),
+                        Some(good_lf),
+                        Some(good_mf),
+                        "MIT",
+                        true,
+                        "t",
+                    )
+                    .is_empty()
+                    && !check_prisma_math_palomar_submission_guard(
+                        None,
+                        Some(good_yaml),
+                        Some(bad_ch_undoc),
+                        Some(good_lf),
+                        Some(good_mf),
+                        "MIT",
+                        true,
+                        "t",
+                    )
+                    .is_empty()
+                    && !check_prisma_math_palomar_submission_guard(
+                        None,
+                        Some(good_yaml),
+                        Some(good_ch),
+                        Some(good_lf),
+                        Some(bad_mf),
+                        "MIT",
+                        true,
+                        "t",
+                    )
+                    .is_empty()
+            },
+        ),
     ];
 
     let mut failed = Vec::new();
@@ -6174,7 +6634,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     let msg = format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I46) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I47) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     );
@@ -6296,6 +6756,16 @@ fn main() -> ExitCode {
                     "",
                     "",
                     0,
+                    false,
+                    "PRISMA-Math",
+                ));
+                all_errs.extend(check_prisma_math_palomar_submission_guard(
+                    Some(&spec),
+                    None,
+                    None,
+                    None,
+                    None,
+                    detect_root_license_spdx(root),
                     false,
                     "PRISMA-Math",
                 ));
@@ -6475,9 +6945,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_46_traps() {
-        let (msg, _, _) = run_self_test_core().expect("all 46 intake traps must pass");
-        assert!(msg.contains("46/46 traps (I01-I46) OK"));
+    fn test_intake_bot_47_traps() {
+        let (msg, _, _) = run_self_test_core().expect("all 47 intake traps must pass");
+        assert!(msg.contains("47/47 traps (I01-I47) OK"));
     }
 
     #[test]

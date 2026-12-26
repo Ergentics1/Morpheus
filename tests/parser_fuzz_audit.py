@@ -12,7 +12,7 @@ oracles to differentially fuzz, harden, and quantitatively measure:
   2. 3-Language Lean 4 lexer differential fuzzing: Python <-> Rust <-> Lean 4
   3. Python AST/tokenize hardening fuzzing against `tests/unsafe_audit.py`
   4. Multi-language comment/string stripper & YAML model scanner mutation fuzzing
-  5. Golden upstream TauCeti (`L15`–`L24`) & Palomar (`L01`–`L14`, `L25`–`L28`) regression replay
+  5. Golden upstream TauCeti (`L15`–`L24`) & Palomar (`L01`–`L14`, `L25`–`L30`) regression replay
 """
 
 from __future__ import annotations
@@ -786,8 +786,8 @@ def run_suite5_golden_regression(
         mismatches.append("extract_module_docstrings_py leaked string literal")
 
     if lean_bin is not None and lean_bin.exists():
-        oracles = "PureLean4(morpheus-palomar-bot L01-L28)"
-        # 1. Self-test 28/28 traps
+        oracles = "PureLean4(morpheus-palomar-bot L01-L30)"
+        # 1. Self-test 30/30 traps
         tested += 1
         proc = subprocess.run(
             [str(lean_bin), "--self-test"],
@@ -796,7 +796,7 @@ def run_suite5_golden_regression(
             timeout=30,
             check=False,
         )
-        if proc.returncode != 0 or "28/28 traps (L01-L28)" not in proc.stdout:
+        if proc.returncode != 0 or "30/30 traps (L01-L30)" not in proc.stdout:
             crashes += 1
             mismatches.append(f"Lean bot --self-test failed: {proc.stdout.strip()}")
 

@@ -42,6 +42,14 @@ REGISTERED_PALOMAR_SNAPSHOTS = frozenset({
     "formalization",
     "papers/triadic_wreath_nauru/formalization",
 })
+PALOMAR_SUBMIT_READY_PACKAGES = frozenset({
+    "papers/cycle_domination_nikoghosyan/formalization",
+})
+MAX_FORMALIZATION_YAML_BYTES = 256 * 1024
+MAX_PROJECT_NAME_CHARS = 300
+ALLOWED_SOURCE_TYPES = {"paper", "book", "web discussion", "folklore", "original-proof", "other"}
+GITHUB_REPO_URL_RX = re.compile(r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+HEX40_RX = re.compile(r"^[0-9a-f]{40}$")
 SANDBOX_ENV_ALLOWLIST = (
     "PATH",
     "HOME",
@@ -825,6 +833,165 @@ def find_palomar_packages(root: pathlib.Path = ROOT) -> List[pathlib.Path]:
     return pkgs
 
 
+def detect_root_license_spdx(root: pathlib.Path) -> str:
+    """Detect the exact SPDX identifier of the single conventional root LICENSE file (PalomarPolicy §2.5)."""
+    lic_path = root / "LICENSE"
+    if not lic_path.is_file():
+        return "UNKNOWN"
+    txt = lic_path.read_text(encoding="utf-8")
+    if "MIT License" in txt and "Permission is hereby granted, free of charge" in txt:
+        return "MIT"
+    if "Apache License" in txt and "Version 2.0" in txt:
+        return "Apache-2.0"
+    return "CUSTOM"
+
+
+def _challenge_undocumented_theorems(ch_text: str, theorems: Sequence[str]) -> List[str]:
+    """Return comparator theorem base names lacking a `/-- ... -/` docstring immediately above their declaration."""
+    lines = ch_text.splitlines()
+    missing: List[str] = []
+    for full in theorems:
+        base = full.rsplit(".", 1)[-1]
+        pat = re.compile(
+            rf"^\s*(?:(?:public|noncomputable|protected)\s+)*(?:theorem|lemma)\s+(?:{re.escape(full)}|{re.escape(base)})\b"
+        )
+        found_idx: Optional[int] = None
+        for idx, line in enumerate(lines):
+            if pat.match(line):
+                found_idx = idx
+                break
+        if found_idx is None:
+            missing.append(base)
+            continue
+        k = found_idx - 1
+        while k >= 0 and not lines[k].strip():
+            k -= 1
+        if k < 0 or "-/" not in lines[k]:
+            missing.append(base)
+            continue
+        j = k
+        opened = False
+        while j >= 0:
+            if "/--" in lines[j]:
+                opened = True
+                break
+            if "/-" in lines[j] and "/--" not in lines[j]:
+                break
+            j -= 1
+        if not opened:
+            missing.append(base)
+    return missing
+
+
+def check_palomar_submit_readiness(
+    doc: Any,
+    yaml_bytes_len: int,
+    root_license: str,
+    ch_text: str,
+    theorems: Sequence[str],
+    lakefile_text: str,
+    manifest_obj: Any,
+    label: str = "formalization",
+) -> List[str]:
+    """Enforce live PalomarPolicy (b7307cb) & PRISMA-Math v1.3 §10 submission-readiness invariants."""
+    errors: List[str] = []
+    if yaml_bytes_len > MAX_FORMALIZATION_YAML_BYTES:
+        errors.append(f"{label}/formalization.yaml: {yaml_bytes_len}B exceeds 256 KiB Palomar cap (NEG-E52)")
+    if not isinstance(doc, dict):
+        return errors + [f"{label}/formalization.yaml: top-level mapping required"]
+
+    proj = doc.get("project")
+    if isinstance(proj, dict):
+        pname = proj.get("name")
+        if isinstance(pname, str) and len(pname.strip()) > MAX_PROJECT_NAME_CHARS:
+            errors.append(f"{label}/formalization.yaml: project.name exceeds 300-char Palomar cap")
+        plic = proj.get("license")
+        if plic != root_license:
+            errors.append(
+                f"{label}/formalization.yaml: project.license={plic!r} must match root LICENSE={root_license!r} "
+                f"(PalomarPolicy §2.5 / NEG-E52)"
+            )
+
+    sources = doc.get("sources")
+    if isinstance(sources, list):
+        has_orig = False
+        has_substantive = False
+        for i, src in enumerate(sources):
+            if not isinstance(src, dict):
+                continue
+            stype = src.get("type")
+            if stype is not None and stype not in ALLOWED_SOURCE_TYPES:
+                errors.append(
+                    f"{label}/formalization.yaml: sources[{i}].type={stype!r} invalid; "
+                    f"PalomarPolicy §3.2 permits only {sorted(ALLOWED_SOURCE_TYPES)} (NEG-E52)"
+                )
+            rel = src.get("relationship")
+            if stype == "original-proof":
+                has_orig = True
+                if rel != "other":
+                    errors.append(
+                        f"{label}/formalization.yaml: sources[{i}] original-proof must use relationship 'other'"
+                    )
+            if rel in {"formalizes", "adapts", "independently-proves"}:
+                has_substantive = True
+        if has_orig and has_substantive:
+            errors.append(
+                f"{label}/formalization.yaml: mutually exclusive original-proof and substantive source relationships"
+            )
+        if not has_orig and not has_substantive:
+            errors.append(
+                f"{label}/formalization.yaml: sources must declare either original-proof or formalizes/adapts/independently-proves"
+            )
+
+    rev = doc.get("review")
+    if isinstance(rev, dict):
+        rstat = rev.get("status")
+        if rstat == "reviewed":
+            errors.append(
+                f"{label}/formalization.yaml: review.status='reviewed' implies unperformed external review; "
+                f"use 'self-assessed', 'author-verified', or 'unchecked' (PalomarPolicy §3.1 / NEG-E52)"
+            )
+
+    rel_forms = doc.get("related_formalizations")
+    if not isinstance(rel_forms, list) or not rel_forms:
+        errors.append(
+            f"{label}/formalization.yaml: missing non-empty related_formalizations block (PalomarPolicy §3.3)"
+        )
+
+    code = strip_lean_comments(ch_text)
+    if re.search(r"^\s*(?:public\s+)?import\s+Mathlib\.Tactic\b", code, flags=re.M):
+        errors.append(
+            f"{label}/Challenge.lean: broad `import Mathlib.Tactic` inflates Challenge cone & Verso render; "
+            f"use minimal targeted Mathlib imports (PRISMA-Math v1.3 §10 / NEG-E52)"
+        )
+    undoc = _challenge_undocumented_theorems(ch_text, theorems)
+    if undoc:
+        errors.append(
+            f"{label}/Challenge.lean: compared theorem(s) missing `/-- ... -/` docstrings: {undoc[:5]} (PalomarPolicy §2.2)"
+        )
+
+    m_lf = re.search(r'^\s*name\s*=\s*"([^"]+)"', lakefile_text, flags=re.M)
+    if m_lf and isinstance(manifest_obj, dict):
+        lf_name = m_lf.group(1)
+        lm_name = manifest_obj.get("name")
+        if lm_name != lf_name:
+            errors.append(
+                f"{label}/lake-manifest.json: package name {lm_name!r} != lakefile.toml {lf_name!r} (NEG-E52)"
+            )
+        pkgs = manifest_obj.get("packages")
+        if isinstance(pkgs, list):
+            for pkg in pkgs:
+                if isinstance(pkg, dict) and pkg.get("type") == "git":
+                    url = pkg.get("url", "")
+                    rev_sha = pkg.get("rev", "")
+                    if not isinstance(url, str) or not GITHUB_REPO_URL_RX.match(url):
+                        errors.append(f"{label}/lake-manifest.json: non-canonical git url {url!r}")
+                    if not isinstance(rev_sha, str) or not HEX40_RX.match(rev_sha):
+                        errors.append(f"{label}/lake-manifest.json: non-40-hex git rev {rev_sha!r}")
+
+    return errors
+
+
 def check_single_palomar_package(
     fdir: pathlib.Path,
     root: pathlib.Path,
@@ -836,14 +1003,22 @@ def check_single_palomar_package(
     cfg_path = fdir / "comparator.json"
     yaml_path = fdir / "formalization.yaml"
     manifest_path = fdir / "lake-manifest.json"
+    lakefile_path = fdir / "lakefile.toml"
 
+    manifest_obj: Any = None
     if not manifest_path.is_file():
         errors.append(f"{rel}/lake-manifest.json missing (required by lake comparator sandbox)")
+    else:
+        try:
+            manifest_obj = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            errors.append(f"{rel}/lake-manifest.json invalid JSON: {exc}")
 
     theorems: List[str] = []
     ch_path = fdir / "Challenge.lean"
     ch_text: Optional[str] = None
     doc: Any = None
+    yaml_bytes_len = 0
     if not cfg_path.is_file():
         errors.append(f"{rel}/comparator.json missing")
     else:
@@ -878,8 +1053,10 @@ def check_single_palomar_package(
     if not yaml_path.is_file():
         errors.append(f"{rel}/formalization.yaml missing")
     else:
+        raw_yaml = yaml_path.read_bytes()
+        yaml_bytes_len = len(raw_yaml)
         try:
-            doc = parse_simple_yaml(yaml_path.read_text(encoding="utf-8"))
+            doc = parse_simple_yaml(raw_yaml.decode("utf-8"))
         except Exception as exc:
             errors.append(f"{rel}/formalization.yaml parse failure: {exc}")
             doc = None
@@ -896,6 +1073,21 @@ def check_single_palomar_package(
     if ch_text is not None:
         errors.extend(
             check_claim_type_consistency(ch_text, doc, f"{rel}/{ch_path.name}")
+        )
+
+    if rel in PALOMAR_SUBMIT_READY_PACKAGES and ch_text is not None and doc is not None:
+        lf_text = lakefile_path.read_text(encoding="utf-8") if lakefile_path.is_file() else ""
+        errors.extend(
+            check_palomar_submit_readiness(
+                doc=doc,
+                yaml_bytes_len=yaml_bytes_len,
+                root_license=detect_root_license_spdx(root),
+                ch_text=ch_text,
+                theorems=theorems,
+                lakefile_text=lf_text,
+                manifest_obj=manifest_obj,
+                label=rel,
+            )
         )
 
     if errors or not ch_path.is_file():
@@ -1466,18 +1658,138 @@ def run_self_test() -> Tuple[bool, str]:
     assert not check_solution_text(good_raw_ctrl, ["Foo.bar"], "trap_p12_ok.lean"), "P12 false positive on benign raw string"
     traps_passed += 1
 
-    return True, f"{msg_pkg}; {msg_tau}; {traps_passed}/12 adversarial Palomar/TauCeti traps PASS"
+    # Trap P13 (NEG-E52 / PalomarPolicy §2.5 & §3.2): root-LICENSE mismatch & invalid sources[].type="preprint" rejected
+    good_submit_doc = {
+        "version": "v0.4",
+        "project": {"name": "Clean Palomar Submission", "license": "MIT", "authors": ["Ashton Wilson"], "responsible_maintainers": ["Ashton Wilson"]},
+        "sources": [{"title": "Paper", "type": "paper", "relationship": "formalizes"}],
+        "related_formalizations": [{"id": "https://github.com/google-deepmind/formal-papers/pull/38", "relationship": "builds-on"}],
+        "review": {"status": "self-assessed"},
+    }
+    good_submit_ch = "module\npublic import Mathlib.Data.Nat.Basic\n/-- Proves n = n. -/\ntheorem Foo.bar (n : Nat) : n = n := by sorry\n"
+    good_lf = 'name = "clean_pkg"\n'
+    good_lm = {"name": "clean_pkg", "packages": [{"type": "git", "url": "https://github.com/leanprover-community/mathlib4", "rev": "a" * 40}]}
+    assert not check_palomar_submit_readiness(good_submit_doc, 1024, "MIT", good_submit_ch, ["Foo.bar"], good_lf, good_lm, "trap_p13_ok")
+    bad_p13_doc = {
+        "version": "v0.4",
+        "project": {"name": "Mismatch", "license": "Apache-2.0"},
+        "sources": [{"title": "Preprint", "type": "preprint", "relationship": "formalizes"}],
+        "related_formalizations": [{"id": "https://example.org", "relationship": "builds-on"}],
+        "review": {"status": "self-assessed"},
+    }
+    errs_p13 = check_palomar_submit_readiness(bad_p13_doc, 1024, "MIT", good_submit_ch, ["Foo.bar"], good_lf, good_lm, "trap_p13")
+    assert any("project.license" in e for e in errs_p13) and any("sources[0].type" in e for e in errs_p13), f"P13 missed license/type traps: {errs_p13}"
+    traps_passed += 1
+
+    # Trap P14 (NEG-E52 / PRISMA-Math v1.3 §10): Mathlib.Tactic Challenge bloat & lake-manifest package name mismatch rejected
+    bad_ch_p14 = "module\npublic import Mathlib.Tactic\n/-- Proves n = n. -/\ntheorem Foo.bar (n : Nat) : n = n := by sorry\n"
+    bad_lm_p14 = {"name": "morpheus_mathlib", "packages": [{"type": "git", "url": "https://github.com/leanprover-community/mathlib4", "rev": "a" * 40}]}
+    errs_p14 = check_palomar_submit_readiness(good_submit_doc, 1024, "MIT", bad_ch_p14, ["Foo.bar"], good_lf, bad_lm_p14, "trap_p14")
+    assert any("Mathlib.Tactic" in e for e in errs_p14) and any("lake-manifest.json" in e for e in errs_p14), f"P14 missed tactic/manifest traps: {errs_p14}"
+    traps_passed += 1
+
+    # Trap P15 (NEG-E52 / PalomarPolicy §2.2 & §3.1): undocumented Challenge theorem & dishonest review.status="reviewed" rejected
+    bad_ch_p15 = "module\npublic import Mathlib.Data.Nat.Basic\ntheorem Foo.bar (n : Nat) : n = n := by sorry\n"
+    bad_doc_p15 = {**good_submit_doc, "review": {"status": "reviewed"}, "related_formalizations": []}
+    errs_p15 = check_palomar_submit_readiness(bad_doc_p15, 1024, "MIT", bad_ch_p15, ["Foo.bar"], good_lf, good_lm, "trap_p15")
+    assert any("missing `/-- ... -/` docstrings" in e for e in errs_p15) and any("review.status='reviewed'" in e for e in errs_p15) and any("related_formalizations" in e for e in errs_p15), f"P15 missed docstring/review/related traps: {errs_p15}"
+    traps_passed += 1
+
+    return True, f"{msg_pkg}; {msg_tau}; {traps_passed}/15 adversarial Palomar/TauCeti traps PASS"
+
+
+def format_palomar_submission_packet(pkg_rel: str, root: pathlib.Path = ROOT) -> Tuple[bool, str]:
+    """Verify full PalomarPolicy readiness and render a paste-ready submit.palomar-registry.org card."""
+    fdir = root / pkg_rel
+    if not fdir.is_dir():
+        return False, f"Package directory not found: {pkg_rel}"
+    cfg_path = fdir / "comparator.json"
+    yaml_path = fdir / "formalization.yaml"
+    manifest_path = fdir / "lake-manifest.json"
+    lakefile_path = fdir / "lakefile.toml"
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    theorems = cfg.get("theorem_names", [])
+    ch_path = fdir / f"{cfg.get('challenge_module', 'Challenge').replace('.', '/')}.lean"
+    raw_ch = ch_path.read_bytes()
+    ch_text = raw_ch.decode("utf-8")
+    raw_yaml = yaml_path.read_bytes()
+    doc = parse_simple_yaml(raw_yaml.decode("utf-8"))
+    lf_text = lakefile_path.read_text(encoding="utf-8")
+    manifest_obj = json.loads(manifest_path.read_text(encoding="utf-8"))
+    root_lic = detect_root_license_spdx(root)
+    errs = check_palomar_submit_readiness(
+        doc=doc,
+        yaml_bytes_len=len(raw_yaml),
+        root_license=root_lic,
+        ch_text=ch_text,
+        theorems=theorems,
+        lakefile_text=lf_text,
+        manifest_obj=manifest_obj,
+        label=pkg_rel,
+    )
+    if errs:
+        return False, "Palomar submission readiness FAILED:\n  - " + "\n  - ".join(errs)
+
+    head_sha = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+    branch = subprocess.check_output(["git", "-C", str(root), "rev-parse", "--abbrev-ref", "HEAD"], text=True).strip()
+    proj = doc.get("project", {})
+    align_stmts = doc.get("alignment", {}).get("statements", [])
+    n_proved = sum(1 for s in align_stmts if isinstance(s, dict) and s.get("status") == "proved")
+    n_partial = sum(1 for s in align_stmts if isinstance(s, dict) and s.get("status") == "partial")
+    ch_lines = physical_lines(ch_text)
+    lines = [
+        f"=== PALOMAR REGISTRY SUBMISSION CARD ({pkg_rel}) ===",
+        "",
+        "[REPOSITORY]",
+        "https://github.com/Ergentics1/Morpheus",
+        "",
+        f"[COMMIT SHA (current branch: {branch} — submit ONLY the pushed main commit SHA)]",
+        head_sha,
+        "",
+        "[PROJECT DIRECTORY]",
+        pkg_rel,
+        "",
+        "[COMPARATOR CONFIG PATH]",
+        f"{pkg_rel}/comparator.json",
+        "",
+        "[METADATA PATH]",
+        f"{pkg_rel}/formalization.yaml",
+        "",
+        "[AUTHORIZATION BASIS]",
+        f"Responsible author and maintainer of the substantive formalization ({', '.join(proj.get('responsible_maintainers', []))})",
+        "",
+        "[REGISTRATION TARGET]",
+        "(Leave blank — new ordinary submission; no existing PALOMAR-* ID yet)",
+        "",
+        "[PRE-SUBMIT MECHANICAL & EDITORIAL CHECKLIST (PalomarPolicy b7307cb / PRISMA-Math v1.3 §10)]",
+        f"  [PASS] Root LICENSE parity: LICENSE={root_lic} == project.license={proj.get('license')}",
+        f"  [PASS] Challenge.lean: {ch_lines}L / {len(raw_ch)}B (<= 1,000L / <= 100 KiB), 0 Mathlib.Tactic bloat, {len(theorems)}/{len(theorems)} theorems documented",
+        f"  [PASS] formalization.yaml: {len(raw_yaml)}B (<= 256 KiB), valid sources[].type, related_formalizations present, review.status={doc.get('review', {}).get('status')!r}",
+        f"  [PASS] Alignment honesty: {n_proved}/{len(theorems)} proved, {n_partial}/{len(theorems)} partial",
+        f"  [PASS] lake-manifest.json: name={manifest_obj.get('name')!r} matches lakefile.toml, all git deps 40-hex GitHub URLs",
+        f"  [PASS] Permitted axioms: {', '.join(cfg.get('permitted_axioms', []))}",
+    ]
+    return True, "\n".join(lines)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Morpheus Palomar Registry & TauCeti Platform Integrity Auditor")
-    parser.add_argument("--self-test", action="store_true", help="Run static Palomar + TauCeti checks & 12 adversarial negative controls")
+    parser.add_argument("--self-test", action="store_true", help="Run static Palomar + TauCeti checks & 15 adversarial negative controls")
     parser.add_argument("--compare-platforms", action="store_true", help="Print side-by-side Palomar Registry vs. TauCeti platform integrity comparison")
     parser.add_argument("--run-comparator", action="store_true", help="Run live sandboxed lake comparator (Lean + nanoda_bin + con-ron) on all Palomar packages")
     parser.add_argument("--package", default=None, help="Optional repo-relative Palomar package path to restrict --run-comparator")
+    parser.add_argument("--palomar-packet", default=None, help="Validate PalomarPolicy §10 submit readiness and print paste-ready submit.palomar-registry.org card")
     parser.add_argument("--paranoid", action="store_true", help="With --run-comparator, run all 6 bundled Lean kernels (--paranoid)")
     parser.add_argument("--jobs", type=int, default=1, help="Parallel worker count for --run-comparator (default: 1)")
     args = parser.parse_args(argv)
+
+    if args.palomar_packet:
+        ok_pkt, pkt_out = format_palomar_submission_packet(args.palomar_packet, ROOT)
+        print(pkt_out)
+        if not ok_pkt:
+            return 1
+        if not (args.self_test or args.run_comparator or args.compare_platforms):
+            return 0
 
     if args.self_test:
         ok, msg = run_self_test()

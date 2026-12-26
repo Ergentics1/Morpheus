@@ -36,6 +36,7 @@ def parseFramedPayload (input : String) : PackageSnapshot :=
           match curKey with
           | "name" => { pkg with name := trimLine l }
           | "tauceti_cap" => { pkg with enforceTauCetiLineCap := trimLine l != "false" }
+          | "submit_ready" => { pkg with enforceSubmitReadiness := trimLine l == "true" }
           | "Challenge.lean" => { pkg with challengeSrc := appendField pkg.challengeSrc }
           | "Solution.lean" => { pkg with solutionSrc := appendField pkg.solutionSrc }
           | "Audit.lean" => { pkg with auditSrc := appendField pkg.auditSrc }
@@ -54,7 +55,8 @@ def parseFramedPayload (input : String) : PackageSnapshot :=
       manifestSrc := ""
       yamlSrc := ""
       comparatorSrc := ""
-      enforceTauCetiLineCap := true }
+      enforceTauCetiLineCap := true
+      enforceSubmitReadiness := false }
 
 def readAllStdin : IO String := do
   let stdin ← IO.getStdin
@@ -143,7 +145,7 @@ def runSelfTest (emitJson : Bool := false) : IO UInt32 := do
     if emitJson then
       IO.println s!"\{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"palomar_bot_lean\",\"language\":\"Pure Lean 4.36.0\",\"status\":\"PASS\",\"traps_passed\":{results.length},\"traps_total\":{results.length},\"digest\":\"fnv=0x{receipt}\"}"
     else
-      IO.println s!"[PASS] Morpheus Palomar & TauCeti Bot (Pure Lean 4.36.0): {results.length}/{results.length} traps (L01-L28) OK (fnv=0x{receipt})"
+      IO.println s!"[PASS] Morpheus Palomar & TauCeti Bot (Pure Lean 4.36.0): {results.length}/{results.length} traps (L01-L30) OK (fnv=0x{receipt})"
     pure 0
   else
     if emitJson then
@@ -162,7 +164,7 @@ def main (args : List String) : IO UInt32 := do
     let rep := auditPackage pkg
     let hex := toHex64 rep.receipt
     if rep.passed then
-      IO.println s!"[PASS] Palomar/TauCeti Lean Bot ({rep.pkgName}): 16/16 rules OK (fnv=0x{hex})"
+      IO.println s!"[PASS] Palomar/TauCeti Lean Bot ({rep.pkgName}): 18/18 rules OK (fnv=0x{hex})"
       pure 0
     else
       IO.println s!"[FAIL] Palomar/TauCeti Lean Bot ({rep.pkgName}): {rep.errors.length} failure(s) (fnv=0x{hex})"

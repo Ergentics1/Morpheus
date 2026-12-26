@@ -33,6 +33,7 @@ structure PackageSnapshot where
   yamlSrc : String
   comparatorSrc : String
   enforceTauCetiLineCap : Bool := true
+  enforceSubmitReadiness : Bool := false
   deriving Repr, DecidableEq
 
 /-- L02: Extract ordered `public import` lines and verify `@[expose] public section` parity. -/
@@ -308,7 +309,58 @@ def hasNoVacuousOrTrivialTheorems (src : String) : Bool :=
   let blocks := extractTheoremBlocks src
   blocks.all fun blk => !theoremIsVacuousOrTrivial blk
 
-/-- L01-L14 + L25-L26: Full 15-rule Palomar & TauCeti package audit with deterministic FNV-1a receipt. -/
+/-- L29: PalomarPolicy §2.5/§3.1/§3.2 submission-readiness metadata guard
+    (root-LICENSE `MIT` parity, valid `sources[].type` rejecting `"preprint"`,
+    honest pre-submission `review.status`, and `related_formalizations`). -/
+def isAllowedPalomarSourceType (raw : List Char) : Bool :=
+  let clean := String.ofList (stripQuotes (trimChars raw))
+  clean == "paper" || clean == "book" || clean == "web discussion" ||
+  clean == "folklore" || clean == "original-proof" || clean == "other"
+
+def hasValidPalomarSubmitYaml (yamlSrc : String) : Bool :=
+  let lines := splitLines yamlSrc
+  let hasMitLicense := lines.any fun l =>
+    let t := trimLine l
+    t == "license: \"MIT\"" || t == "license: MIT" || t == "license: 'MIT'"
+  let validSourceTypes := lines.all fun l =>
+    let t := trimChars (stripDashDash l.toList)
+    if isPrefixChars "type:".toList t then
+      isAllowedPalomarSourceType (t.drop 5)
+    else
+      true
+  let honestReview := !(lines.any fun l =>
+    let t := trimLine l
+    t == "status: \"reviewed\"" || t == "status: reviewed" || t == "status: 'reviewed'")
+  let hasRelated := lines.any fun l =>
+    startsWithStr (trimLine l) "related_formalizations:"
+  hasMitLicense && validSourceTypes && honestReview && hasRelated
+
+/-- L30: PalomarPolicy §2.2 & PRISMA-Math v1.3 §10 minimal Challenge import cone
+    (`0` `Mathlib.Tactic` bloat) and `/-- ... -/` docstring presence on every theorem. -/
+def hasNoChallengeTacticBloat (challengeSrc : String) : Bool :=
+  let imports := extractPublicImports challengeSrc
+  !(imports.any fun imp => imp == "public import Mathlib.Tactic" || startsWithStr imp "public import Mathlib.Tactic ")
+
+def hasDocumentedChallengeTheorems (challengeSrc : String) : Bool :=
+  let lines := splitLines challengeSrc
+  let rec go (rem : List String) (prevDocClose : Bool) (seenThm : Bool) (allDoc : Bool) : Bool :=
+    match rem with
+    | [] => seenThm && allDoc
+    | l :: ls =>
+      let t := trimLine l
+      if t.isEmpty then
+        go ls prevDocClose seenThm allDoc
+      else if isTheoremDeclLine t then
+        go ls false true (allDoc && prevDocClose)
+      else
+        let closesDoc := containsSubstr t "-/"
+        go ls closesDoc seenThm allDoc
+  go lines false false true
+
+def hasMinimalDocumentedChallenge (challengeSrc : String) : Bool :=
+  hasNoChallengeTacticBloat challengeSrc && hasDocumentedChallengeTheorems challengeSrc
+
+/-- L01-L14 + L25-L30: Full Palomar & TauCeti package audit with deterministic FNV-1a receipt. -/
 def collectErrors (pkg : PackageSnapshot) : List String :=
   let e1 := if hasModuleHeader pkg.challengeSrc &&
                hasModuleHeader pkg.solutionSrc &&
@@ -357,7 +409,11 @@ def collectErrors (pkg : PackageSnapshot) : List String :=
                 hasNoModuleImportEscapes pkg.solutionSrc &&
                 hasNoModuleImportEscapes pkg.auditSrc
              then [] else ["L28: Lean 4 module-encapsulation escape (`import all` / `meta import`) detected"]
-  e1 ++ e2 ++ e3 ++ e4 ++ e5 ++ e6 ++ e7 ++ e8 ++ e9 ++ e10 ++ e11 ++ e13 ++ e14 ++ e25 ++ e26 ++ e28
+  let e29 := if !pkg.enforceSubmitReadiness || hasValidPalomarSubmitYaml pkg.yamlSrc
+             then [] else ["L29: PalomarPolicy submit-readiness metadata failure (root MIT license, valid sources[].type, honest review.status, or related_formalizations)"]
+  let e30 := if !pkg.enforceSubmitReadiness || hasMinimalDocumentedChallenge pkg.challengeSrc
+             then [] else ["L30: Challenge.lean fails minimal-cone (0 Mathlib.Tactic) or theorem docstring requirement"]
+  e1 ++ e2 ++ e3 ++ e4 ++ e5 ++ e6 ++ e7 ++ e8 ++ e9 ++ e10 ++ e11 ++ e13 ++ e14 ++ e25 ++ e26 ++ e28 ++ e29 ++ e30
 
 def auditPackage (pkg : PackageSnapshot) : AuditReport :=
   let errs := collectErrors pkg
@@ -393,7 +449,7 @@ def repeatLines (n : Nat) (line : String) : String :=
     | k' + 1 => go k' (line :: acc)
   go n []
 
-/-- Twenty-eight adversarial traps (L01-L28) verifying 100% TPR and 0% FPR across Palomar & upstream TauCeti. -/
+/-- Thirty adversarial traps (L01-L30) verifying 100% TPR and 0% FPR across Palomar & upstream TauCeti. -/
 def runSelfTestTraps : List (String × Bool) :=
   let t01 := !(auditPackage { cleanFixture with challengeSrc := "public import Mathlib.Data.Nat.Prime.Basic\n" }).passed
   let t02 := !(auditPackage { cleanFixture with
@@ -529,13 +585,31 @@ def runSelfTestTraps : List (String × Bool) :=
     "namespace MorpheusFixture\ntheorem t1 (n : Nat) : n = n := rfl\nend MorpheusFixture\n"
   let t28 :=
     !(auditPackage { cleanFixture with challengeSrc := importAllAttack, solutionSrc := importAllAttack }).passed
+  let submitReadyClean : PackageSnapshot :=
+    { cleanFixture with
+        enforceSubmitReadiness := true
+        challengeSrc :=
+          "module\npublic import Mathlib.Data.Nat.Prime.Basic\n@[expose] public section\nnamespace MorpheusFixture\n/-- Proves n = n. -/\ntheorem t1 (n : Nat) : n = n := rfl\nend MorpheusFixture\n"
+        yamlSrc :=
+          "project:\n  license: \"MIT\"\nsources:\n  - title: \"Paper\"\n    type: \"paper\"\nrelated_formalizations:\n  - id: \"https://example.org\"\nautomation:\n  methods:\n    - method: agent\n      model: \"Gemini 4 Neon\"\nreview:\n  status: \"self-assessed\"\n" }
+  let badPreprintYaml :=
+    "project:\n  license: \"Apache-2.0\"\nsources:\n  - title: \"Paper\"\n    type: \"preprint\"\nrelated_formalizations:\n  - id: \"https://example.org\"\nautomation:\n  methods:\n    - method: agent\n      model: \"Gemini 4 Neon\"\nreview:\n  status: \"reviewed\"\n"
+  let t29 :=
+    (auditPackage submitReadyClean).passed &&
+    !(auditPackage { submitReadyClean with yamlSrc := badPreprintYaml }).passed
+  let tacticBloatChallenge :=
+    "module\npublic import Mathlib.Tactic\n@[expose] public section\nnamespace MorpheusFixture\n/-- Doc. -/\ntheorem t1 (n : Nat) : n = n := rfl\nend MorpheusFixture\n"
+  let t30 :=
+    !(auditPackage { submitReadyClean with challengeSrc := tacticBloatChallenge, solutionSrc := tacticBloatChallenge }).passed &&
+    !(auditPackage { submitReadyClean with challengeSrc := cleanFixture.challengeSrc }).passed
   [ ("L01", t01), ("L02", t02), ("L03", t03), ("L04", t04)
   , ("L05", t05), ("L06", t06), ("L07", t07), ("L08", t08)
   , ("L09", t09), ("L10", t10), ("L11", t11), ("L12", t12)
   , ("L13", t13), ("L14", t14), ("L15", t15), ("L16", t16)
   , ("L17", t17), ("L18", t18), ("L19", t19), ("L20", t20)
   , ("L21", t21), ("L22", t22), ("L23", t23), ("L24", t24)
-  , ("L25", t25), ("L26", t26), ("L27", t27), ("L28", t28) ]
+  , ("L25", t25), ("L26", t26), ("L27", t27), ("L28", t28)
+  , ("L29", t29), ("L30", t30) ]
 
 /-- Universal soundness & completeness theorem: `passed = true ↔ errors = []`. -/
 theorem auditPackage_pass_iff_empty_errors (pkg : PackageSnapshot) :
@@ -548,7 +622,7 @@ theorem auditPackage_nonempty_errors_fails (pkg : PackageSnapshot) (e : String) 
     (auditPackage pkg).passed = false := by
   simp [auditPackage, h]
 
-/-- Kernel-proved adversarial trap suite (L01-L14 & L25-L28). -/
+/-- Kernel-proved adversarial trap suite (L01-L14 & L25-L30). -/
 theorem trap_L01_missing_module_rejected :
     hasModuleHeader "public import Mathlib.Data.Nat.Prime.Basic\n" = false := by decide
 theorem trap_L02_pr91_import_mismatch_rejected :
@@ -613,5 +687,12 @@ theorem trap_L27_raw_string_desync_and_guillemet_rejected :
 theorem trap_L28_module_import_all_escape_rejected :
     hasNoModuleImportEscapes ("module\n" ++ ("import " ++ "all ") ++ "Foo\n") = false ∧
     hasNoModuleImportEscapes "module\npublic import Mathlib.Data.Nat.Prime.Basic\n" = true := by decide
+theorem trap_L29_palomar_license_and_source_type_rejected :
+    hasValidPalomarSubmitYaml "license: \"Apache-2.0\"\ntype: \"preprint\"\nrelated_formalizations:\nstatus: \"reviewed\"\n" = false ∧
+    hasValidPalomarSubmitYaml "license: \"MIT\"\ntype: \"paper\"\nrelated_formalizations:\nstatus: \"self-assessed\"\n" = true := by decide
+theorem trap_L30_challenge_tactic_bloat_and_undoc_rejected :
+    hasMinimalDocumentedChallenge "module\npublic import Mathlib.Tactic\n/-- ok -/\ntheorem t (n : Nat) : n = n := rfl\n" = false ∧
+    hasMinimalDocumentedChallenge "module\npublic import Mathlib.Data.Nat.Basic\ntheorem t (n : Nat) : n = n := rfl\n" = false ∧
+    hasMinimalDocumentedChallenge "module\npublic import Mathlib.Data.Nat.Basic\n/-- ok -/\ntheorem t (n : Nat) : n = n := rfl\n" = true := by decide
 
 end MorpheusPalomarBot
