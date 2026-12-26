@@ -4,6 +4,9 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+### Locked — Paper `#19` (`hexagon:2612.08120`) Hexagon Math Preprint Lock & `latest_release_tag` `v1.19.0` Sync
+- **Hexagon Math Preprint Lock (`11/18` Canonical Papers Live on Hexagon Math; Zero Manuscript Edits -> No Release Tag per Rule 11):** Locked Paper `#19` Edition 4 (`cycle-domination-nikoghosyan`, `v1.19.0`, `Ashton Wilson`, `Ergentics, LLC`, `PRISMA-M v1.0`) to [`hexagon:2612.08120`](https://hexagonmath.org/2612.08120) (`Hex 1.0`, upload ZIP `cycle-domination-nikoghosyan-hexagon.zip` SHA-256 `549327bc6b5e2f543fdec14da383682eab1f347cfd2a6be8ccc112d35407376a`) and synced `morpheus_repo_archive.latest_release_tag` to `v1.19.0` across [`data/zenodo/paper_dois.json`](data/zenodo/paper_dois.json) (+ [`MANIFEST.sha256`](data/zenodo/MANIFEST.sha256)), [`CITATION.cff`](CITATION.cff), [`papers/cycle_domination_nikoghosyan/formalization/formalization.yaml`](papers/cycle_domination_nikoghosyan/formalization/formalization.yaml), [`papers/cycle_domination_nikoghosyan/{README.md,AUDIT_INTAKE.md}`](papers/cycle_domination_nikoghosyan/README.md), [`README.md`](README.md), [`papers/README.md`](papers/README.md), [`MORPHEUS.md`](MORPHEUS.md), [`SKILLS.md`](SKILLS.md), [`tests/README.md`](tests/README.md), and [`PROVENANCE.md`](PROVENANCE.md).
+
 ## [1.19.0] - 2026-12-25
 
 ### Elevated & Released — Paper `#19` Edition 4 `v1.19.0` `PRISMA-M v1.0` Monograph (`22 pp` `%PDF-1.4`, `0` Warnings, `10` Visually Verified Pure-Vector Figures, `47/47` Primary Refs `1927–2026`, `Theorems 1–28`, `H1`–`H10`, `ERR-CD-01`–`ERR-CD-13`, Verbatim `cleanroom/` Intake, & `I43` Graduation `5 -> 4`; `Ashton Wilson`, `Ergentics, LLC`)

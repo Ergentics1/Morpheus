@@ -115,6 +115,7 @@ All 27 mathematical items of [`PRISMA-M.md`](../../PRISMA-M.md) (`PRISMA-M v1.0`
 
 ## 6. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
 
+- **Hexagon Math Preprint:** [`hexagon:2612.08120`](https://hexagonmath.org/2612.08120) (`Hex 1.0`, `v1.19.0` upload bundle `cycle-domination-nikoghosyan-hexagon.zip` SHA-256 `549327bc6b5e2f543fdec14da383682eab1f347cfd2a6be8ccc112d35407376a`)
 - **Primary Subject:** `math.CO`
 - **Cross-List Subjects:** `math.LO`, `math.GM` (`2/8`, disjoint from primary)
 - **MSC 2020 Classifications:** `05C38`, `05C45`, `05C35`, `05C40`, `68V20`

@@ -46,12 +46,13 @@ sources:
       Path-Length Extremal Graph Theory
     authors:
       - "Ashton Wilson"
-    id: "morpheus:paper19"
+    id: "hexagon:2612.08120"
     type: "preprint"
-    location: "https://github.com/Ergentics1/Morpheus/tree/main/papers/cycle_domination_nikoghosyan"
+    location: "https://hexagonmath.org/2612.08120"
     relationship: "formalizes"
     note: >-
-      Primary Morpheus Paper #19 Edition 4 monograph (Ergentics, LLC). All 14
+      Primary Morpheus Paper #19 Edition 4 monograph (Ergentics, LLC),
+      deposited on Hexagon Math as hexagon:2612.08120 (v1.19.0). All 14
       Mathlib4 theorems formalize and extend the structural duality, Kelmans
       potential, extremal sharpness, and H6-H10 frontier results alongside the
       53 choice-free Pure Lean 4.36.0 theorems in papers/cycle_domination_nikoghosyan/lean/
