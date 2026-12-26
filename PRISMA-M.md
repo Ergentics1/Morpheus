@@ -1,21 +1,23 @@
-# PRISMA-M v1.0 — Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification (Morpheus Extension)
+# PRISMA-Math v1.2 (Pilot Lineage: PRISMA-M v1.0/v1.1) — Preferred Reporting Items for Systematic Reviews, Errata Reconciliations, and Meta-Analyses in Deductive Mathematics and Formal Verification
 
-**Standard Identifier:** `PRISMA-M v1.0`  
+**Canonical Standard Identifier (v1.2+):** `PRISMA-Math v1.2` *(superseding internal pilot shorthand `PRISMA-M v1.0`/`v1.1` to eliminate acronym collision with the published `PRISMA-M 2020` Moxibustion extension, Zhang et al., 2020, Chinese Medicine 15:111, PMID 33100229, and aligning with the PRISMA Executive registration proposal; frozen v1.0/v1.1 manuscripts remain untouched per Rule 5)*  
 **Author:** Ashton Wilson (Ergentics, LLC)  
 **Copyright:** © 2026 Ergentics, LLC. All rights reserved.  
-**Publication Date:** December 25, 2026  
-**Canonical Archival DOI:** [`10.5281/zenodo.24727553`](https://doi.org/10.5281/zenodo.24727553)  
+**Publication Date:** December 25, 2026 *(v1.2 update: December 26, 2026)*  
+**Canonical Archival Pilot DOI:** [`10.5281/zenodo.24727553`](https://doi.org/10.5281/zenodo.24727553)  
 **Upstream Foundations Extended:** PRISMA 2020 Statement (Page et al., 2021a, *BMJ*, 372, n71) & Explanation and Elaboration (Page et al., 2021b, *BMJ*, 372, n160); *Publication Manual of the American Psychological Association* (7th ed., American Psychological Association, 2020).
 
 ---
 
-## 1. Purpose, Scope, and Non-Substitution Boundary
+## 1. Purpose, Scope, Acronym Disambiguation, and Non-Substitution Boundary
 
-**PRISMA-M** (*Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification — Morpheus Extension*) is a formal, domain-customized reporting extension of **PRISMA 2020** (Page et al., 2021a, 2021b) engineered specifically for deductive mathematical monographs, systematic literature syntheses, cross-domain meta-analyses, errata reconciliations, and multi-plane formal-verification companions.
+**PRISMA-Math** (*Preferred Reporting Items for Systematic Reviews, Errata Reconciliations, and Meta-Analyses in Deductive Mathematics and Formal Verification — Morpheus Extension*, piloted internally as `PRISMA-M v1.0`/`v1.1`) is a formal, domain-customized reporting extension of **PRISMA 2020** (Page et al., 2021a, 2021b) engineered specifically for deductive mathematical monographs, systematic literature syntheses, cross-domain meta-analyses, errata reconciliations, and multi-plane formal-verification companions.
 
-Upstream PRISMA 2020 explicitly encourages discipline-specific tailoring for non-intervention reviews whenever modifications are reported transparently (Page et al., 2021b). Naive clinical-template copying into mathematics produces pervasive `"N/A"` placeholders and misapplied trial-bias terminology (`GRADE`, `PROSPERO`, `RoB 2`, `PICOS`, `clinical trial`, `patient`). **PRISMA-M v1.0** eliminates those failure modes by mapping all **27 numbered items** onto rigorous mathematical, proof-auditing, falsifiable-hypothesis, graphical-fidelity, and machine-checked verification requirements while keeping external formalization registries (e.g., Palomar Registry, Hexagon Math Section `04 Formalization`) strictly optional and cited only when used ([`data/citations/canonical_primary_sources.json`](data/citations/canonical_primary_sources.json)).
+**Acronym Disambiguation (`PRISMA-Math` vs. Pilot `PRISMA-M`):** Because `PRISMA-M 2020` is already registered and published for Moxibustion (Zhang et al., 2020), all new and elevated Morpheus editions from `v1.2` onward adopt the non-colliding canonical identifier **`PRISMA-Math`** (paralleling `PRISMA-EcoEvo`) so repository workflows, manuscripts, and formalization gates will not collide with an approved official PRISMA Executive extension. Previously published/frozen manuscripts referencing pilot `PRISMA-M v1.0`/`v1.1` remain immutable (`AGENTS.md` Rule 5) and supported by `I44`.
 
-**Non-Substitution Boundary:** `PRISMA-M v1.0` **extends** — and never replaces or supersedes — PRISMA 2020 (Page et al., 2021a, 2021b). Every manuscript adopting `PRISMA-M v1.0` MUST cite both upstream PRISMA 2020 and `PRISMA-M v1.0` per Section 6 below.
+Upstream PRISMA 2020 explicitly encourages discipline-specific tailoring for non-intervention reviews whenever modifications are reported transparently (Page et al., 2021b). Naive clinical-template copying into mathematics produces pervasive `"N/A"` placeholders and misapplied trial-bias terminology (`GRADE`, `PROSPERO`, `RoB 2`, `PICOS`, `clinical trial`, `patient`). **PRISMA-Math** (`v1.0`–`v1.2`) eliminates those failure modes by mapping all **27 numbered items** onto rigorous mathematical, proof-auditing, falsifiable-hypothesis, graphical-fidelity, moderation-triage, TeX/arXiv-security, abstract-consistency, and machine-checked verification requirements while keeping external formalization registries (e.g., Palomar Registry, Hexagon Math Section `04 Formalization`) strictly optional and cited only when used ([`data/citations/canonical_primary_sources.json`](data/citations/canonical_primary_sources.json)).
+
+**Non-Substitution Boundary:** `PRISMA-Math` / `PRISMA-M v1.0` **extends** — and never replaces or supersedes — PRISMA 2020 (Page et al., 2021a, 2021b). Every manuscript adopting `PRISMA-Math` or `PRISMA-M` MUST cite both upstream PRISMA 2020 and `wilson2026prismam` per Section 6 below.
 
 ---
 
@@ -177,4 +179,21 @@ Every formal-verification ledger (`Table` in `.tex` and Section 3/5 of `AUDIT_IN
 - **`V3` (`Algebraic / Arithmetic Reduction Level`):** Proves closed-form identities, equivalence rewritings, lattice-point enumerations, or algebraic consequences over `ℕ` / `ℤ` / `ℝ`. **Hard Rule (`I45` / `G22`):** Passing an unproved graph order inequality (such as `5 * G.minDegree - 3 ≤ Fintype.card V`) as a hypothesis to derive `False` via `omega` is forbidden; every `V3` theorem MUST be labeled explicitly as an algebraic/arithmetic reduction rather than a graph-level discharge.
 - **Zero-Drift `.tex`-vs-Oracle Table Parity:** Every integer cascade, lattice count, or experiment table in `.tex` MUST be cross-checked directly against compiled verifier output (Rust / C++20 / Java) with `0` manual transcription discrepancies.
 
+---
 
+## 9. Zero-Trust TeX/arXiv Source Security, Source-to-PDF Provenance, & Abstract-vs-Body Claims Audit (`PRISMA-Math v1.2`, `I46`, `M6`–`M8`)
+
+Because TeX is Turing-complete and preprints are distributed across multiple compilers (`pdfLaTeX`, arXiv AutoTeX, Hexagon Math `pdfLaTeX`, and Typst mirrors), **`PRISMA-Math v1.2`** codifies four mandatory-by-construction hardening invariants enforced mechanically by `I46_TEX_SECURITY_ARXIV_AND_ABSTRACT_CONSISTENCY_GUARD` (`tests/intake_bot_rust`), `CI-3` / `CI-5` (`tests/integrity_lanes/lane_publication.py`), `M6`–`M8` (`tests/integrity_lanes/math_coherence.py`), `tests/build_hexagon_bundles.py`, and `LEGION V17`–`V20` (`tests/safety_rust`):
+
+1. **TeX, BibTeX, `.bbl`, & arXiv Execution-Primitive / Obfuscation / Macro-Bomb Ban:**
+   - Every active `.tex`, `figures/*.tex`, `references.bib`, `<main>.bbl`, Hexagon ZIP, and `*-arxiv.tar.gz` tarball MUST contain **zero** Turing-complete execution, file-I/O, obfuscation, or macro-bomb primitives: `\write18`, `\immediate\write`, LuaTeX execution (`\directlua` outside `\ifdefined\directlua`, `\latelua`, `\luaexec`), `\openin` / `\openout` / `\read` / `\newwrite` / `\newread` / `\closein` / `\closeout`, `\catcode` obfuscation, `\csname` / `\endcsname` dynamic command synthesis, `^^[0-9a-f]{2}` hex-escaped control sequences, `\special` / `\pdfliteral`, unsafe `\input` / `\include` (`|` pipe, `..` traversal, leading `/`, `~`), `\edef` / `\gdef` / `\xdef` / `\expandafter` / `\global\def` / `\long\def`, recursive `\def\<cmd>{...\<cmd>...}`, or ANY `\def\` hidden inside `.bib` / `.bbl` fields (`note`, `title`, `howpublished`).
+2. **Source-to-PDF Equivalence & arXiv AutoTeX `.bbl` Contract (Zero "Dual-Truth" Packaging):**
+   - Never ship a Typst-compiled PDF paired with an uncompiled or condensed `.tex` stub inside the same submission bundle. The canonical `paper/<main>.pdf` MUST be compiled directly from `paper/<main>.tex` with exact page-count and theorem parity.
+   - **arXiv vs. Hexagon Packaging Parity (`NEG-E12`):** Every `*-arxiv.tar.gz` whose `.tex` calls `\bibliography{...}` MUST bundle its precompiled `<main>.bbl` (arXiv AutoTeX does not run `bibtex` on `.bib` submissions) and compile cleanly with `pdflatex -no-shell-escape` alone (`0` undefined citations, `0` warnings); every `*-hexagon.zip` MUST exclude `.bbl` and supply `references.bib`.
+   - Every `\begin{figure}` environment MUST preserve a non-empty `\caption{...}` (no stripped captions during packaging), and any `fancyhdr` usage at `11pt`+ MUST declare `\headheight`.
+3. **Automated Abstract-vs-Body Mathematical Claims & Planted-Value Audit (`M7`, `I46`):**
+   - Every quantitative PRISMA 4-stage flow (`Identified -> Screened -> Eligible -> Included`) in `\begin{abstract}` MUST be monotonic and match `paper/references.bib` (`Included == .bib` entries) and `AUDIT_INTAKE.md` identically.
+   - Every theorem-range or formal-scope claim (`Theorems 1--N`, `X Tier A / Y Tier B`, `V1/V2/V3`) in `\begin{abstract}` MUST match the exact theorem count and verification table rows in the body — preventing abstract-vs-body contradictions and arithmetic-proxy mislabeling (`V3` integer inequalities misrepresented as `V1`/`Tier A` structural proofs).
+   - Every concrete witness graph named in prose (e.g., $C_6$, $H(\lambda, a)$, $G_8^{\mathrm{bridge}}$, $G_{12}^{\mathrm{dbl}}$) MUST be independently verified by exact compiled graph solvers AND/OR Tier `V1 SimpleGraph` proofs — never accepted from prose alone.
+4. **Zero-Trust Cross-Session External Bundle Audit (`M6`–`M8`, `NEG-E50`):**
+   - Any bundle, patch, or manuscript draft produced by another AI session or external contributor MUST undergo full zero-trust first-principles verification: recompute every reported table, count, graph witness, and stochastic/combinatorial number from scratch (watching explicitly for planted values, unverified edge sets, Tier-A/V1 proxy inflation, and false citation quarantines), preserve verified real catches as `ERR-*`/`NEG-*` repairs, and refute unproved or false claims with explicit formal witnesses.

@@ -116,3 +116,12 @@ Just as §2 enforces strict separation between the **Code Model** and the **Data
 4. **Verification One-Liner (1 sentence):** Summarize independent multi-language recomputation and machine-checked Lean 4 / Mathlib4 formalization (`0 sorry`) in a single clean sentence.
 
 All hard bounds and negative traps for Papers `#16+` are enforced automatically on every PR by Gate `CI-5` in [`tests/content_integrity_audit.py`](tests/content_integrity_audit.py) ([`POLICY.md`](POLICY.md) §5.7).
+
+### Abstract-vs-Body Claims Parity & Zero-Trust TeX/arXiv Security (`PRISMA-Math v1.2`)
+
+To prevent "Dual-Truth" packaging, abstract inflation, and Turing-complete TeX supply-chain risks across arXiv and Hexagon Math submissions ([`PRISMA-M.md`](PRISMA-M.md) §9, `NEG-E50`):
+
+1. **Abstract-vs-Body Quantitative & Scope Parity (`M7`, `I46`):** Every PRISMA funnel count, theorem range, trial total, and formal-proof tier (`V1`/`V2`/`V3` or `Tier A`/`Tier B`) advertised in `\begin{abstract}` must agree verbatim with the body text, tables, and appendix ledgers; pure integer `omega` proxies (`V3`) may never be advertised as domain-graph or analytical theorems (`V1`).
+2. **Single-Source PDF Equivalence & AutoTeX `.bbl` Integrity (`CI-3`, `build_hexagon_bundles.py`):** Every published PDF must compile directly from the shipped `.tex` source (never shipping a Typst-compiled PDF alongside an uncompiled or condensed `.tex` file), and every arXiv `.tar.gz` bundle using `\bibliography{...}` must ship a precompiled `<main>.bbl` verified under `pdflatex -no-shell-escape`.
+3. **Zero-Trust TeX/BibTeX Execution Hygiene (`S8`, `M8`, `LEGION` `V17`–`V20`):** All `.tex`, `.bib`, and `.bbl` sources are scanned across Rust (`morpheus-safety-rust`, `morpheus-intake-bot`) and Python (`unsafe_audit.py`, `lane_publication.py`, `math_coherence.py`, `build_hexagon_bundles.py`) for shell-escape, Lua execution, host file I/O, `\catcode`/`\csname`/`^^` obfuscation, unsafe `\input`, and recursive macro bombs (`0` findings required).
+

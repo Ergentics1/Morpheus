@@ -2427,6 +2427,165 @@ fn scan_threat_text_zone(
             viols.push(format!("prompt_inj:{phrase}"));
         }
     }
+    if rel_path.ends_with(".tex") || rel_path.ends_with(".bib") || rel_path.ends_with(".bbl") {
+        viols.extend(scan_tex_bib_exec_threats(
+            text,
+            rel_path.ends_with(".bib") || rel_path.ends_with(".bbl"),
+        ));
+    }
+    viols
+}
+
+fn strip_tex_comment_line(line: &str) -> &str {
+    let b = line.as_bytes();
+    for i in 0..b.len() {
+        if b[i] == b'%' {
+            let mut bs = 0usize;
+            let mut k = i;
+            while k > 0 && b[k - 1] == b'\\' {
+                bs += 1;
+                k -= 1;
+            }
+            if bs % 2 == 0 {
+                return &line[..i];
+            }
+        }
+    }
+    line
+}
+
+fn tex_has_cmd(s: &str, cmd: &str) -> bool {
+    let b = s.as_bytes();
+    let mut pos = 0usize;
+    while let Some(off) = s[pos..].find(cmd) {
+        let idx = pos + off;
+        let end = idx + cmd.len();
+        if !(end < b.len() && b[end].is_ascii_alphabetic()) {
+            if cmd == "\\directlua" && idx >= 10 && &s[idx - 10..idx] == "\\ifdefined" {
+                pos = end;
+                continue;
+            }
+            return true;
+        }
+        pos = end;
+    }
+    false
+}
+
+fn scan_tex_bib_exec_threats(text: &str, is_bib_or_bbl: bool) -> Vec<String> {
+    let active: String = text
+        .lines()
+        .map(strip_tex_comment_line)
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut viols = Vec::new();
+    for (tag, cmd) in [
+        ("write18", "\\write18"),
+        ("lua_exec", "\\directlua"),
+        ("lua_exec", "\\latelua"),
+        ("lua_exec", "\\luaexec"),
+        ("open_io", "\\openin"),
+        ("open_io", "\\openout"),
+        ("open_io", "\\newwrite"),
+        ("open_io", "\\newread"),
+        ("catcode", "\\catcode"),
+        ("csname", "\\csname"),
+        ("raw_pdf_special", "\\special"),
+        ("raw_pdf_special", "\\pdfliteral"),
+        ("shell_escape", "\\ShellEscape"),
+        ("macro_bomb", "\\edef"),
+        ("macro_bomb", "\\gdef"),
+        ("macro_bomb", "\\xdef"),
+        ("macro_bomb", "\\expandafter"),
+    ] {
+        if tex_has_cmd(&active, cmd) {
+            let entry = format!("tex_exec:{tag}");
+            if !viols.contains(&entry) {
+                viols.push(entry);
+            }
+        }
+    }
+    if active.contains("\\immediate") && tex_has_cmd(&active, "\\write") {
+        viols.push("tex_exec:immediate_write".into());
+    }
+    let ab = active.as_bytes();
+    if ab.len() >= 4 {
+        for i in 0..=ab.len() - 4 {
+            if ab[i] == b'^'
+                && ab[i + 1] == b'^'
+                && matches!(ab[i + 2], b'0'..=b'9' | b'a'..=b'f')
+                && matches!(ab[i + 3], b'0'..=b'9' | b'a'..=b'f')
+            {
+                viols.push("tex_exec:hex_escape".into());
+                break;
+            }
+        }
+    }
+    for kw in ["\\input", "\\include"] {
+        let mut pos = 0usize;
+        while let Some(off) = active[pos..].find(kw) {
+            let mut p = pos + off + kw.len();
+            if p < ab.len() && ab[p].is_ascii_alphabetic() {
+                pos = p;
+                continue;
+            }
+            while p < ab.len() && ab[p].is_ascii_whitespace() {
+                p += 1;
+            }
+            if p < ab.len() && ab[p] == b'"' {
+                viols.push("tex_exec:unsafe_input".into());
+                break;
+            }
+            if p < ab.len() && ab[p] == b'{' {
+                if let Some(ce) = active[p + 1..].find('}') {
+                    let arg = active[p + 1..p + 1 + ce].trim();
+                    if arg.starts_with('|')
+                        || arg.starts_with('/')
+                        || arg.starts_with('~')
+                        || arg.contains("..")
+                    {
+                        viols.push("tex_exec:unsafe_input".into());
+                        break;
+                    }
+                }
+            }
+            pos = p;
+        }
+    }
+    let mut pos = 0usize;
+    while let Some(off) = active[pos..].find("\\def") {
+        let mut p = pos + off + 4;
+        if p < ab.len() && ab[p].is_ascii_alphabetic() {
+            pos = p;
+            continue;
+        }
+        while p < ab.len() && ab[p].is_ascii_whitespace() {
+            p += 1;
+        }
+        if p < ab.len() && ab[p] == b'\\' {
+            let ns = p;
+            p += 1;
+            while p < ab.len() && ab[p].is_ascii_alphabetic() {
+                p += 1;
+            }
+            let tok = &active[ns..p];
+            while p < ab.len() && ab[p].is_ascii_whitespace() {
+                p += 1;
+            }
+            if tok.len() > 1 && p < ab.len() && ab[p] == b'{' {
+                if let Some(ce) = active[p + 1..].find('}') {
+                    if tex_has_cmd(&active[p + 1..p + 1 + ce], tok) {
+                        viols.push("tex_exec:recursive_def".into());
+                        break;
+                    }
+                }
+            }
+        }
+        pos = p;
+    }
+    if is_bib_or_bbl && tex_has_cmd(&active, "\\def") {
+        viols.push("tex_exec:bib_def".into());
+    }
     viols
 }
 
