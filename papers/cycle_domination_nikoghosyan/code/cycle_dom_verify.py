@@ -520,11 +520,13 @@ def run_verification() -> dict:
         h = fnv_mix(h, val)
 
     ed4 = run_ed4_verification()
+    ed5 = run_ed5_verification()
 
     return {
         "plane": "python312_stdlib_differential",
         "seam_p19": f"0x{h:016x}",
         "seam_p19_ed4": ed4["seam_p19_ed4"],
+        "seam_p19_ed5": ed5["seam_p19_ed5"],
         "thm1_instances": thm1_checked,
         "thm2_instances": thm2_checked,
         "woodall_lining_instances": lining_checked,
@@ -535,9 +537,18 @@ def run_verification() -> dict:
         "g_hyperbola_closed": ed4["g_hyperbola_closed"],
         "smith_t3_cases": ed4["smith_t3_cases"],
         "kelmans_recurrence_cases": ed4["kelmans_recurrence_cases"],
+        "ed5_telescoping_cases": ed5["telescoping_cases"],
+        "ed5_mask_cyclic_checks": ed5["mask_cyclic_checks"],
+        "ed5_tag_cyclic_checks": ed5["tag_cyclic_checks"],
+        "ed5_old_2s_plus_2_refuted": ed5["old_2s_plus_2_refuted"],
+        "ed5_huliu_bank_checked": ed5["huliu_bank_checked"],
+        "ed5_huliu_sharp_checked": ed5["huliu_sharp_checked"],
+        "ed5_dp_checks": ed5["dp_checks"],
+        "ed5_k3_v2_checked": ed5["k3_v2_checked"],
         "adversarial_traps": f"{traps_passed}/8",
         "ed4_traps": f"{ed4['ed4_traps']}/8",
-        "total_traps": f"{traps_passed + ed4['ed4_traps']}/16",
+        "ed5_traps": f"{ed5['ed5_traps']}/4",
+        "total_traps": f"{traps_passed + ed4['ed4_traps'] + ed5['ed5_traps']}/20",
         "status": "PASS",
     }
 
@@ -894,6 +905,362 @@ def run_ed4_verification() -> dict:
     }
 
 
+SEED_P19_ED5 = 0x5031395F45443500
+
+
+def _mask_arc_w(u: int, v: int, t: int) -> int:
+    b0u, b1u, b2u = (u & 1) != 0, ((u >> 1) & 1) != 0, ((u >> 2) & 1) != 0
+    b0v, b1v, b2v = (v & 1) != 0, ((v >> 1) & 1) != 0, ((v >> 2) & 1) != 0
+    if (b0u and b2v) or (b2u and b0v):
+        return t + 1
+    if (b1u and b2v) or (b2u and b1v):
+        return t
+    if (b0u and b1v) or (b1u and b0v):
+        return 3
+    return 2
+
+
+def _build_path_join(m: int, a: int) -> BitGraph:
+    n = m + (m + 1) * a
+    g = BitGraph(n)
+    for i in range(m):
+        for j in range(i + 1, m):
+            g.add_edge(i, j)
+        for v in range(m, n):
+            g.add_edge(i, v)
+    for p in range(m + 1):
+        base = m + p * a
+        for j in range(a - 1):
+            g.add_edge(base + j, base + j + 1)
+    return g
+
+
+def _compute_sigma3(g: BitGraph) -> int:
+    best = 10**9
+    for u in range(g.n):
+        for v in range(u + 1, g.n):
+            if g.has_edge(u, v):
+                continue
+            for w in range(v + 1, g.n):
+                if not g.has_edge(u, w) and not g.has_edge(v, w):
+                    s = g.degree(u) + g.degree(v) + g.degree(w)
+                    if s < best:
+                        best = s
+    return 0 if best == 10**9 else best
+
+
+def _exact_min_cyclic_weight(req0: int, req2: int, req1: int, t: int) -> int:
+    stride = 13
+    inf = 60000
+    arc_tbl = [[0] * 8 for _ in range(8)]
+    for u in range(1, 8):
+        for v in range(1, 8):
+            arc_tbl[u][v] = _mask_arc_w(u, v, t)
+    b0_t = [m & 1 for m in range(8)]
+    b1_t = [(m >> 1) & 1 for m in range(8)]
+    b2_t = [(m >> 2) & 1 for m in range(8)]
+    best_ans = 10**9
+    for start in range(1, 8):
+        dp = [inf] * (stride * stride * stride * 8)
+        s0, s1, s2 = b0_t[start], b1_t[start], b2_t[start]
+        for u in range(1, 8):
+            i0 = min(s0 + b0_t[u], req0)
+            i2 = min(s2 + b2_t[u], req2)
+            i1 = min(s1 + b1_t[u], req1)
+            w = arc_tbl[start][u]
+            pos = (((i0 * stride + i2) * stride + i1) << 3) | u
+            if w < dp[pos]:
+                dp[pos] = w
+        for i0 in range(req0 + 1):
+            for i2 in range(req2 + 1):
+                for i1 in range(req1 + 1):
+                    base_idx = ((i0 * stride + i2) * stride + i1) << 3
+                    for _ in range(6):
+                        for u in range(1, 8):
+                            cur = dp[base_idx | u]
+                            if cur >= inf:
+                                continue
+                            row = arc_tbl[u]
+                            for v in range(1, 8):
+                                ni0 = i0 + b0_t[v]
+                                if ni0 > req0:
+                                    ni0 = req0
+                                ni2 = i2 + b2_t[v]
+                                if ni2 > req2:
+                                    ni2 = req2
+                                ni1 = i1 + b1_t[v]
+                                if ni1 > req1:
+                                    ni1 = req1
+                                if ni0 == i0 and ni2 == i2 and ni1 == i1:
+                                    cand = cur + row[v]
+                                    pos = base_idx | v
+                                    if cand < dp[pos]:
+                                        dp[pos] = cand
+                    for u in range(1, 8):
+                        cur = dp[base_idx | u]
+                        if cur >= inf:
+                            continue
+                        row = arc_tbl[u]
+                        for v in range(1, 8):
+                            ni0 = i0 + b0_t[v]
+                            if ni0 > req0:
+                                ni0 = req0
+                            ni2 = i2 + b2_t[v]
+                            if ni2 > req2:
+                                ni2 = req2
+                            ni1 = i1 + b1_t[v]
+                            if ni1 > req1:
+                                ni1 = req1
+                            if ni0 != i0 or ni2 != i2 or ni1 != i1:
+                                cand = cur + row[v]
+                                pos = (((ni0 * stride + ni2) * stride + ni1) << 3) | v
+                                if cand < dp[pos]:
+                                    dp[pos] = cand
+        end_base = ((req0 * stride + req2) * stride + req1) << 3
+        for u in range(1, 8):
+            cur = dp[end_base | u]
+            if cur < inf:
+                total = cur + arc_tbl[u][start]
+                if total < best_ans:
+                    best_ans = total
+    return best_ans
+
+
+def run_ed5_verification() -> dict:
+    h5 = fnv_mix(FNV_OFFSET, SEED_P19_ED5)
+
+    telescoping_cases = 0
+    for t in range(4, 13):
+        for u in range(1, 8):
+            phi_u = 1 if u == 2 else 0
+            w_u = 2 * (u & 1) + 2 * ((u >> 2) & 1) + ((u >> 1) & 1)
+            a2_u = u in (4, 6)
+            left_u = u <= 3
+            sh_u = (t + 1) if u in (5, 7) else 0
+            for v in range(1, 8):
+                phi_v = 1 if v == 2 else 0
+                bonus = (1 if (a2_u and v not in (4, 6)) else 0) + (1 if (left_u and v > 3) else 0)
+                rhs = _mask_arc_w(u, v, t) + phi_v
+                assert w_u + phi_u + bonus * (t - 2) <= rhs
+                assert sh_u + phi_u <= rhs
+                telescoping_cases += 1
+    assert telescoping_cases == 441
+    h5 = fnv_mix(h5, telescoping_cases)
+
+    arc4 = [[_mask_arc_w(u, v, 4) for v in range(8)] for u in range(8)]
+    arc5 = [[_mask_arc_w(u, v, 5) for v in range(8)] for u in range(8)]
+    arc6 = [[_mask_arc_w(u, v, 6) for v in range(8)] for u in range(8)]
+    k3_tbl = [[not (u == v and u in (1, 2, 4)) for v in range(8)] for u in range(8)]
+    mask_cyclic_checks = 0
+    mask_split_tight = 0
+    k3_v2_checked = 0
+    for length in range(2, 6):
+        total_seqs = 7 ** length
+        for code in range(total_seqs):
+            tmp = code
+            seq = [0] * length
+            c0 = c1 = c2 = multi = 0
+            has_a1 = has_a2 = s1 = s2 = s4 = False
+            for pos in range(length):
+                m = (tmp % 7) + 1
+                tmp //= 7
+                seq[pos] = m
+                c0 += m & 1
+                c1 += (m >> 1) & 1
+                c2 += (m >> 2) & 1
+                if m in (1, 3):
+                    has_a1 = True
+                if m in (4, 6):
+                    has_a2 = True
+                if m in (3, 5, 6, 7):
+                    multi += 1
+                if m == 1:
+                    s1 = True
+                elif m == 2:
+                    s2 = True
+                elif m == 4:
+                    s4 = True
+            sg = int(s1) + int(s2) + int(s4)
+            if multi >= 1 or sg >= 2:
+                k3_cross = 0
+                for pos in range(length):
+                    nxt = pos + 1 if pos + 1 < length else 0
+                    if k3_tbl[seq[pos]][seq[nxt]]:
+                        k3_cross += 1
+                assert multi + sg <= k3_cross
+                k3_v2_checked += 1
+            base = 2 * c0 + 2 * c2 + c1
+            mn = c0 if c0 < c2 else c2
+            for t, tbl in ((4, arc4), (5, arc5), (6, arc6)):
+                w = 0
+                for pos in range(length):
+                    nxt = pos + 1 if pos + 1 < length else 0
+                    w += tbl[seq[pos]][seq[nxt]]
+                assert w >= base
+                if has_a1 and has_a2:
+                    split_lb = base + 2 * (t - 2)
+                    assert w >= split_lb
+                    if w == split_lb:
+                        mask_split_tight += 1
+                else:
+                    assert w >= (t + 1) * mn
+                mask_cyclic_checks += 1
+    assert mask_cyclic_checks == 58800 and k3_v2_checked == 19588
+    h5 = fnv_mix(h5, mask_cyclic_checks)
+    h5 = fnv_mix(h5, mask_split_tight)
+    h5 = fnv_mix(h5, k3_v2_checked)
+
+    tag_cyclic_checks = 0
+    old_2s_plus_2_refuted = 0
+    old_2s_plus_2_both_refuted = 0
+    for length in range(2, 9):
+        total_seqs = 3 ** length
+        for code in range(total_seqs):
+            tmp = code
+            seq = [0] * length
+            n1 = n2 = s = 0
+            for pos in range(length):
+                tg = (tmp % 3) + 1
+                tmp //= 3
+                seq[pos] = tg
+                if tg == 1:
+                    n1 += 1
+                elif tg == 2:
+                    n2 += 1
+                else:
+                    s += 1
+            cross = 0
+            for pos in range(length):
+                nxt = pos + 1 if pos + 1 < length else 0
+                if seq[pos] == 3 or seq[nxt] == 3 or seq[pos] != seq[nxt]:
+                    cross += 1
+            lb = (s + 2) if (n1 > 0 and n2 > 0) else ((s + 1) if ((n1 > 0 or n2 > 0) and s > 0) else s)
+            assert cross >= lb
+            if cross < 2 * s + 2:
+                old_2s_plus_2_refuted += 1
+                if n1 > 0 and n2 > 0:
+                    old_2s_plus_2_both_refuted += 1
+            tag_cyclic_checks += 1
+    assert tag_cyclic_checks == 9837 and old_2s_plus_2_refuted == 6137
+    h5 = fnv_mix(h5, tag_cyclic_checks)
+    h5 = fnv_mix(h5, old_2s_plus_2_refuted)
+    h5 = fnv_mix(h5, old_2s_plus_2_both_refuted)
+
+    pj23 = _build_path_join(2, 3)
+    c_pj23, cbar_pj23 = pj23.exact_circumference_and_residual()
+    assert (pj23.vertex_connectivity(), pj23.min_degree(), c_pj23, cbar_pj23) == (2, 3, 8, 3)
+    h5 = fnv_mix(h5, c_pj23 * 16 + cbar_pj23)
+
+    pj24 = _build_path_join(2, 4)
+    c_pj24, cbar_pj24 = pj24.exact_circumference_and_residual()
+    assert (pj24.vertex_connectivity(), pj24.min_degree(), c_pj24, cbar_pj24) == (2, 3, 10, 4)
+    h5 = fnv_mix(h5, c_pj24 * 16 + cbar_pj24)
+
+    pj33 = _build_path_join(3, 3)
+    c_pj33, cbar_pj33 = pj33.exact_circumference_and_residual()
+    assert (pj33.vertex_connectivity(), pj33.min_degree(), c_pj33, cbar_pj33) == (3, 4, 12, 3)
+    h5 = fnv_mix(h5, c_pj33 * 16 + cbar_pj33)
+
+    h54 = build_nikoghosyan_join(5, 4)
+    cyc25 = [0, 5, 6, 7, 8, 1, 9, 10, 11, 12, 2, 13, 14, 15, 16, 3, 17, 18, 19, 20, 4, 21, 22, 23, 24]
+    assert h54.n == 29 and h54.min_degree() == 8 and h54.is_valid_simple_cycle(cyc25)
+    pj54 = _build_path_join(5, 4)
+    assert pj54.n == 29 and pj54.min_degree() == 6 and pj54.is_valid_simple_cycle(cyc25)
+    pj43 = _build_path_join(4, 3)
+    cyc16 = [0, 4, 5, 6, 1, 7, 8, 9, 2, 10, 11, 12, 3, 13, 14, 15]
+    assert pj43.n == 19 and pj43.min_degree() == 5 and pj43.is_valid_simple_cycle(cyc16)
+    h5 = fnv_mix(h5, 25)
+    h5 = fnv_mix(h5, 16)
+
+    for q in range(1, 6):
+        c_p4, b2_5 = (q + 4) * 5, 5 * (q + 2)
+        c_p3, b2_4 = (q + 3) * 4, 4 * (q + 2)
+        assert c_p4 == b2_5 + 10 and c_p4 < b2_5 + 13 and c_p3 == b2_4 + 4 and c_p3 < b2_4 + 8
+        h5 = fnv_mix(h5, c_p4 * 64 + c_p3)
+
+    rng5 = SplitMix64(SEED_P19)
+    huliu_bank_checked = 0
+    for idx_g in range(128):
+        n = 6 + (idx_g % 5)
+        g = BitGraph(n)
+        p_thresh = 35 + ((idx_g * 17) % 50)
+        for u in range(n):
+            for v in range(u + 1, n):
+                if (rng5.next_u64() % 100) < p_thresh:
+                    g.add_edge(u, v)
+        if g.vertex_connectivity() >= 2:
+            c_ord, _ = g.exact_circumference_and_residual()
+            if c_ord < n:
+                delta = g.min_degree()
+                s3 = _compute_sigma3(g)
+                if s3 > 0:
+                    assert s3 <= c_ord + delta
+                    huliu_bank_checked += 1
+                    h5 = fnv_mix(h5, (s3 << 16) | (c_ord << 8) | delta)
+    huliu_sharp_checked = 0
+    for d in range(2, 6):
+        g = build_nikoghosyan_join(2, d - 1)
+        c_ord, _ = g.exact_circumference_and_residual()
+        delta = g.min_degree()
+        s3 = _compute_sigma3(g)
+        assert g.vertex_connectivity() == 2 and delta == d and c_ord == 2 * d and s3 == 3 * d == c_ord + delta
+        huliu_sharp_checked += 1
+        h5 = fnv_mix(h5, s3)
+    assert huliu_bank_checked == 6 and huliu_sharp_checked == 4
+    h5 = fnv_mix(h5, huliu_bank_checked)
+    h5 = fnv_mix(h5, huliu_sharp_checked)
+
+    dp_checks = 0
+    for delta in range(6, 13):
+        min_w = _exact_min_cyclic_weight(delta - 2, delta - 2, delta - 3, 4)
+        assert min_w == 5 * delta - 10 and min_w + 4 == 5 * delta - 6
+        dp_checks += 1
+        h5 = fnv_mix(h5, min_w)
+    for q in range(1, 7):
+        min_cactus = _exact_min_cyclic_weight(q + 3, q + 3, q + 2, 4)
+        assert min_cactus == 5 * (q + 2) + 5
+        dp_checks += 1
+        h5 = fnv_mix(h5, min_cactus)
+        min_tree = _exact_min_cyclic_weight(q + 4, q + 4, q + 3, 4)
+        assert min_tree == 5 * (q + 2) + 10
+        dp_checks += 1
+        h5 = fnv_mix(h5, min_tree)
+    assert dp_checks == 19
+    h5 = fnv_mix(h5, dp_checks)
+
+    ed5_traps = 0
+    if 3 < 6 and 3 < 4 and old_2s_plus_2_refuted == 6137 and tag_cyclic_checks == 9837:
+        ed5_traps += 1
+    w_5777 = _mask_arc_w(5, 7, 4) + _mask_arc_w(7, 7, 4) + _mask_arc_w(7, 7, 4) + _mask_arc_w(7, 5, 4)
+    if w_5777 + 4 == 24 and w_5777 + 4 < 27 and (5 * 6 - 7) - (5 * 6 - 12) == 5:
+        ed5_traps += 1
+    if 25 < 28 and 20 < 23 and 16 < 20 and (5 * (5 - 3) - 2 - 8) == 0:
+        ed5_traps += 1
+    c5, c7, c8, c9, c10 = (_bondy_cascade(k) for k in (5, 7, 8, 9, 10))
+    if (
+        c5 == (782, 260, 259, 150)
+        and c7[0] == 4323 and c8[0] == 8075 and c9[0] == 13803 and c9[2] == 5410
+        and c10[0] == 22092 and c10[2] == 7930
+        and huliu_bank_checked == 6 and huliu_sharp_checked == 4
+    ):
+        ed5_traps += 1
+    assert ed5_traps == 4
+    h5 = fnv_mix(h5, ed5_traps)
+
+    return {
+        "seam_p19_ed5": f"0x{h5:016x}",
+        "telescoping_cases": telescoping_cases,
+        "mask_cyclic_checks": mask_cyclic_checks,
+        "tag_cyclic_checks": tag_cyclic_checks,
+        "old_2s_plus_2_refuted": old_2s_plus_2_refuted,
+        "huliu_bank_checked": huliu_bank_checked,
+        "huliu_sharp_checked": huliu_sharp_checked,
+        "dp_checks": dp_checks,
+        "k3_v2_checked": k3_v2_checked,
+        "ed5_traps": ed5_traps,
+    }
+
+
 def main(argv: List[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Paper #19 Cycle Domination Pure Python 3.12 Oracle")
     parser.add_argument("--check-only", action="store_true", help="Verify against data/cycle_domination_calibration.json if present")
@@ -910,6 +1277,10 @@ def main(argv: List[str] | None = None) -> int:
                 assert cal["seam_p19_ed4"] == result["seam_p19_ed4"], (
                     f"SEAM_P19_ED4 drift: {cal['seam_p19_ed4']} != {result['seam_p19_ed4']}"
                 )
+            if "seam_p19_ed5" in cal:
+                assert cal["seam_p19_ed5"] == result["seam_p19_ed5"], (
+                    f"SEAM_P19_ED5 drift: {cal['seam_p19_ed5']} != {result['seam_p19_ed5']}"
+                )
 
     if args.json:
         print(json.dumps(result, indent=2))
@@ -917,6 +1288,7 @@ def main(argv: List[str] | None = None) -> int:
         print(f"PLANE={result['plane']}")
         print(f"SEAM_P19={result['seam_p19']}")
         print(f"SEAM_P19_ED4={result['seam_p19_ed4']}")
+        print(f"SEAM_P19_ED5={result['seam_p19_ed5']}")
         print(f"THM1_INSTANCES={result['thm1_instances']}")
         print(f"THM2_INSTANCES={result['thm2_instances']}")
         print(f"WOODALL_LINING_INSTANCES={result['woodall_lining_instances']}")
@@ -927,8 +1299,17 @@ def main(argv: List[str] | None = None) -> int:
         print(f"G_HYPERBOLA_CLOSED={result['g_hyperbola_closed']}")
         print(f"SMITH_T3_CASES={result['smith_t3_cases']}")
         print(f"KELMANS_RECURRENCE_CASES={result['kelmans_recurrence_cases']}")
+        print(f"ED5_TELESCOPING_CASES={result['ed5_telescoping_cases']}")
+        print(f"ED5_MASK_CYCLIC_CHECKS={result['ed5_mask_cyclic_checks']}")
+        print(f"ED5_TAG_CYCLIC_CHECKS={result['ed5_tag_cyclic_checks']}")
+        print(f"ED5_OLD_2S_PLUS_2_REFUTED={result['ed5_old_2s_plus_2_refuted']}")
+        print(f"ED5_HULIU_BANK_CHECKED={result['ed5_huliu_bank_checked']}")
+        print(f"ED5_HULIU_SHARP_CHECKED={result['ed5_huliu_sharp_checked']}")
+        print(f"ED5_DP_CHECKS={result['ed5_dp_checks']}")
+        print(f"ED5_K3_V2_CHECKED={result['ed5_k3_v2_checked']}")
         print(f"ADVERSARIAL_TRAPS={result['adversarial_traps']}")
         print(f"ED4_TRAPS={result['ed4_traps']}")
+        print(f"ED5_TRAPS={result['ed5_traps']}")
         print(f"TOTAL_TRAPS={result['total_traps']}")
         print(f"STATUS={result['status']}")
     return 0

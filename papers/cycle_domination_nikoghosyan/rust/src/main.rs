@@ -19,12 +19,13 @@
 #![forbid(deprecated)]
 #![forbid(non_ascii_idents)]
 
+mod edition5_repairs;
 mod hypotheses_h1_h10;
 
 const MAX_N: usize = 32;
 pub(crate) const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
-const SEED_P19: u64 = 0x5031_395f_4e49_4b4f; // "P19_NIKO"
+pub(crate) const SEED_P19: u64 = 0x5031_395f_4e49_4b4f; // "P19_NIKO"
 
 #[derive(Clone, Copy)]
 pub(crate) struct SplitMix64 {
@@ -59,7 +60,7 @@ pub(crate) const fn fnv_mix(hash: u64, val: u64) -> u64 {
 
 #[derive(Clone, Copy)]
 pub(crate) struct BitGraph {
-    n: usize,
+    pub(crate) n: usize,
     adj: [u32; MAX_N],
 }
 
@@ -75,15 +76,15 @@ impl BitGraph {
         }
     }
 
-    fn has_edge(&self, u: usize, v: usize) -> bool {
+    pub(crate) fn has_edge(&self, u: usize, v: usize) -> bool {
         u < self.n && v < self.n && ((self.adj[u] >> v) & 1) != 0
     }
 
-    fn degree(&self, u: usize) -> u32 {
+    pub(crate) fn degree(&self, u: usize) -> u32 {
         self.adj[u].count_ones()
     }
 
-    fn min_degree(&self) -> u32 {
+    pub(crate) fn min_degree(&self) -> u32 {
         let mut best = u32::MAX;
         for u in 0..self.n {
             let d = self.degree(u);
@@ -364,7 +365,7 @@ impl BitGraph {
     }
 
     /// Validate a candidate vertex sequence as a genuine simple cycle of length >= 3.
-    fn is_valid_simple_cycle(&self, verts: &[usize]) -> bool {
+    pub(crate) fn is_valid_simple_cycle(&self, verts: &[usize]) -> bool {
         let k = verts.len();
         if k < 3 {
             return false;
@@ -443,7 +444,7 @@ fn build_pair_three_edges() -> BitGraph {
 }
 
 /// Construct Nikoghosyan extremal join graph `H(lam, a) = K_lam vee (lam+1) K_a`.
-fn build_nikoghosyan_join(lam: usize, a: usize) -> BitGraph {
+pub(crate) fn build_nikoghosyan_join(lam: usize, a: usize) -> BitGraph {
     let n = lam + (lam + 1) * a;
     let mut g = BitGraph::empty(n);
     for i in 0..lam {
@@ -823,9 +824,11 @@ fn run_verification() -> VerificationReport {
 fn main() {
     let r = run_verification();
     let ed4 = hypotheses_h1_h10::run_ed4_verification();
+    let ed5 = edition5_repairs::run_ed5_verification();
     println!("PLANE=rust_ed2024_zero_crate");
     println!("SEAM_P19=0x{:016x}", r.seam_digest);
     println!("SEAM_P19_ED4=0x{:016x}", ed4.seam_p19_ed4);
+    println!("SEAM_P19_ED5=0x{:016x}", ed5.seam_p19_ed5);
     println!("THM1_INSTANCES={}", r.thm1_checked);
     println!("THM2_INSTANCES={}", r.thm2_checked);
     println!("WOODALL_LINING_INSTANCES={}", r.lining_checked);
@@ -836,9 +839,18 @@ fn main() {
     println!("G_HYPERBOLA_CLOSED={}", ed4.g_hyperbola_closed);
     println!("SMITH_T3_CASES={}", ed4.smith_t3_cases);
     println!("KELMANS_RECURRENCE_CASES={}", ed4.kelmans_recurrence_cases);
+    println!("ED5_TELESCOPING_CASES={}", ed5.telescoping_cases);
+    println!("ED5_MASK_CYCLIC_CHECKS={}", ed5.mask_cyclic_checks);
+    println!("ED5_TAG_CYCLIC_CHECKS={}", ed5.tag_cyclic_checks);
+    println!("ED5_OLD_2S_PLUS_2_REFUTED={}", ed5.old_2s_plus_2_refuted);
+    println!("ED5_HULIU_BANK_CHECKED={}", ed5.huliu_bank_checked);
+    println!("ED5_HULIU_SHARP_CHECKED={}", ed5.huliu_sharp_checked);
+    println!("ED5_DP_CHECKS={}", ed5.dp_checks);
+    println!("ED5_K3_V2_CHECKED={}", ed5.k3_v2_checked);
     println!("ADVERSARIAL_TRAPS={}/8", r.traps_passed);
     println!("ED4_TRAPS={}/8", ed4.ed4_traps_passed);
-    println!("TOTAL_TRAPS={}/16", r.traps_passed + ed4.ed4_traps_passed);
+    println!("ED5_TRAPS={}/4", ed5.ed5_traps_passed);
+    println!("TOTAL_TRAPS={}/20", r.traps_passed + ed4.ed4_traps_passed + ed5.ed5_traps_passed);
     println!("STATUS=PASS");
 }
 
@@ -859,6 +871,16 @@ mod tests {
         let ed4 = hypotheses_h1_h10::run_ed4_verification();
         assert_eq!(ed4.v2_charging_trials, 2000);
         assert_eq!(ed4.ed4_traps_passed, 8);
+        let ed5 = edition5_repairs::run_ed5_verification();
+        assert_eq!(ed5.telescoping_cases, 441);
+        assert_eq!(ed5.mask_cyclic_checks, 58800);
+        assert_eq!(ed5.tag_cyclic_checks, 9837);
+        assert_eq!(ed5.old_2s_plus_2_refuted, 6137);
+        assert_eq!(ed5.huliu_bank_checked, 6);
+        assert_eq!(ed5.huliu_sharp_checked, 4);
+        assert_eq!(ed5.dp_checks, 19);
+        assert_eq!(ed5.k3_v2_checked, 19588);
+        assert_eq!(ed5.ed5_traps_passed, 4);
     }
 
     #[test]

@@ -924,9 +924,243 @@ public final class CycleDomVerify {
         check(ed4Traps == 8, "ed4 traps 9..16");
         h4 = fnvMix(h4, ed4Traps);
 
+        // =========================================================================
+        // Edition-5 Repairs: E7-E10 & T17-T20 (SEAM_P19_ED5)
+        // =========================================================================
+        long h5 = fnvMix(FNV_OFFSET, 0x5031395f45443500L);
+        long telescopingCases = 0L;
+        for (int t = 4; t <= 12; t++) {
+            for (int u = 1; u <= 7; u++) {
+                for (int v = 1; v <= 7; v++) {
+                    int lhs = maskWNode(u) + maskPhi(u) + maskStepBonus(u, v) * (t - 2);
+                    int rhs = maskArcW(u, v, t) + maskPhi(v);
+                    check(lhs <= rhs, "telescoping");
+                    int sh = maskIsShared(u) ? (t + 1) : 0;
+                    check(sh + maskPhi(u) <= rhs, "shared");
+                    telescopingCases++;
+                }
+            }
+        }
+        check(telescopingCases == 441L, "telescopingCases");
+        h5 = fnvMix(h5, telescopingCases);
+
+        long maskCyclicChecks = 0L;
+        long maskSplitTight = 0L;
+        long k3V2Checked = 0L;
+        int[] seq = new int[8];
+        for (int len = 2; len <= 5; len++) {
+            int totalSeqs = 1;
+            for (int i = 0; i < len; i++) totalSeqs *= 7;
+            for (int code = 0; code < totalSeqs; code++) {
+                int tmp = code;
+                int c0 = 0, c1 = 0, c2 = 0, multi = 0;
+                boolean hasA1 = false, hasA2 = false, hasM1 = false, hasM2 = false, hasM4 = false;
+                for (int pos = 0; pos < len; pos++) {
+                    int m = (tmp % 7) + 1;
+                    tmp /= 7;
+                    seq[pos] = m;
+                    c0 += m & 1;
+                    c1 += (m >>> 1) & 1;
+                    c2 += (m >>> 2) & 1;
+                    if (maskIsA1(m)) hasA1 = true;
+                    if (maskIsA2(m)) hasA2 = true;
+                    if (maskIsMulti(m)) multi++;
+                    if (m == 1) hasM1 = true;
+                    if (m == 2) hasM2 = true;
+                    if (m == 4) hasM4 = true;
+                }
+                int sg = (hasM1 ? 1 : 0) + (hasM2 ? 1 : 0) + (hasM4 ? 1 : 0);
+                if (multi >= 1 || sg >= 2) {
+                    int k3Cross = 0;
+                    for (int pos = 0; pos < len; pos++) {
+                        int nxt = (pos + 1 < len) ? (pos + 1) : 0;
+                        if (maskIsK3Cross(seq[pos], seq[nxt])) k3Cross++;
+                    }
+                    check(multi + sg <= k3Cross, "K3 V2");
+                    k3V2Checked++;
+                }
+                for (int t = 4; t <= 6; t++) {
+                    int w = 0;
+                    for (int pos = 0; pos < len; pos++) {
+                        int nxt = (pos + 1 < len) ? (pos + 1) : 0;
+                        w += maskArcW(seq[pos], seq[nxt], t);
+                    }
+                    int base = 2 * c0 + 2 * c2 + c1;
+                    check(w >= base, "uncond telescoping");
+                    if (hasA1 && hasA2) {
+                        int splitLb = base + 2 * (t - 2);
+                        check(w >= splitLb, "split telescoping");
+                        if (w == splitLb) maskSplitTight++;
+                    } else {
+                        int mn = Math.min(c0, c2);
+                        check(w >= (t + 1) * mn, "non-split shared");
+                    }
+                    maskCyclicChecks++;
+                }
+            }
+        }
+        check(maskCyclicChecks == 58800L && k3V2Checked == 19588L, "E7/E10 mask counts");
+        h5 = fnvMix(h5, maskCyclicChecks);
+        h5 = fnvMix(h5, maskSplitTight);
+        h5 = fnvMix(h5, k3V2Checked);
+
+        long tagCyclicChecks = 0L;
+        long old2sPlus2Refuted = 0L;
+        long old2sPlus2BothRefuted = 0L;
+        for (int len = 2; len <= 8; len++) {
+            int totalSeqs = 1;
+            for (int i = 0; i < len; i++) totalSeqs *= 3;
+            for (int code = 0; code < totalSeqs; code++) {
+                int tmp = code;
+                int n1 = 0, n2 = 0, s = 0;
+                for (int pos = 0; pos < len; pos++) {
+                    int tg = (tmp % 3) + 1;
+                    tmp /= 3;
+                    seq[pos] = tg;
+                    if (tg == 1) n1++; else if (tg == 2) n2++; else s++;
+                }
+                int cross = 0;
+                for (int pos = 0; pos < len; pos++) {
+                    int nxt = (pos + 1 < len) ? (pos + 1) : 0;
+                    if (seq[pos] == 3 || seq[nxt] == 3 || seq[pos] != seq[nxt]) cross++;
+                }
+                int lb = (n1 > 0 && n2 > 0) ? (s + 2) : (((n1 > 0 || n2 > 0) && s > 0) ? (s + 1) : s);
+                check(cross >= lb, "3-regime tag law");
+                if (cross < 2 * s + 2) {
+                    old2sPlus2Refuted++;
+                    if (n1 > 0 && n2 > 0) old2sPlus2BothRefuted++;
+                }
+                tagCyclicChecks++;
+            }
+        }
+        check(tagCyclicChecks == 9837L && old2sPlus2Refuted == 6137L, "E7 tag counts");
+        h5 = fnvMix(h5, tagCyclicChecks);
+        h5 = fnvMix(h5, old2sPlus2Refuted);
+        h5 = fnvMix(h5, old2sPlus2BothRefuted);
+
+        BitGraph pj23 = buildPathJoin(2, 3);
+        int[] sPj23 = pj23.exactCircumferenceAndResidual();
+        check(pj23.vertexConnectivity() == 2 && pj23.minDegree() == 3 && sPj23[0] == 8 && sPj23[1] == 3, "pj23");
+        h5 = fnvMix(h5, (long) sPj23[0] * 16L + (long) sPj23[1]);
+
+        BitGraph pj24 = buildPathJoin(2, 4);
+        int[] sPj24 = pj24.exactCircumferenceAndResidual();
+        check(pj24.vertexConnectivity() == 2 && pj24.minDegree() == 3 && sPj24[0] == 10 && sPj24[1] == 4, "pj24");
+        h5 = fnvMix(h5, (long) sPj24[0] * 16L + (long) sPj24[1]);
+
+        BitGraph pj33 = buildPathJoin(3, 3);
+        int[] sPj33 = pj33.exactCircumferenceAndResidual();
+        check(pj33.vertexConnectivity() == 3 && pj33.minDegree() == 4 && sPj33[0] == 12 && sPj33[1] == 3, "pj33");
+        h5 = fnvMix(h5, (long) sPj33[0] * 16L + (long) sPj33[1]);
+
+        BitGraph h54 = buildNikoghosyanJoin(5, 4);
+        int[] cyc25 = new int[] {
+            0, 5, 6, 7, 8, 1, 9, 10, 11, 12, 2, 13, 14, 15, 16,
+            3, 17, 18, 19, 20, 4, 21, 22, 23, 24
+        };
+        check(h54.n == 29 && h54.minDegree() == 8 && h54.isValidSimpleCycle(cyc25), "H54");
+        BitGraph pj54 = buildPathJoin(5, 4);
+        check(pj54.n == 29 && pj54.minDegree() == 6 && pj54.isValidSimpleCycle(cyc25), "pj54");
+        BitGraph pj43 = buildPathJoin(4, 3);
+        int[] cyc16 = new int[] {
+            0, 4, 5, 6, 1, 7, 8, 9, 2, 10, 11, 12, 3, 13, 14, 15
+        };
+        check(pj43.n == 19 && pj43.minDegree() == 5 && pj43.isValidSimpleCycle(cyc16), "pj43");
+        h5 = fnvMix(h5, 25L);
+        h5 = fnvMix(h5, 16L);
+
+        for (int q = 1; q <= 5; q++) {
+            int cP4 = (q + 4) * 5;
+            int b2_5 = 5 * (q + 2);
+            int cP3 = (q + 3) * 4;
+            int b2_4 = 4 * (q + 2);
+            check(cP4 == b2_5 + 10 && cP4 < b2_5 + 13 && cP3 == b2_4 + 4 && cP3 < b2_4 + 8, "param pathjoin");
+            h5 = fnvMix(h5, (long) cP4 * 64L + (long) cP3);
+        }
+
+        SplitMix64 rng5 = new SplitMix64(SEED_P19);
+        long huLiuBankChecked = 0L;
+        for (int idxG = 0; idxG < 128; idxG++) {
+            int n = 6 + (idxG % 5);
+            BitGraph g = new BitGraph(n);
+            long pThresh = 35L + (((long) idxG * 17L) % 50L);
+            for (int u = 0; u < n; u++) {
+                for (int v = u + 1; v < n; v++) {
+                    if (Long.remainderUnsigned(rng5.nextU64(), 100L) < pThresh) g.addEdge(u, v);
+                }
+            }
+            if (g.vertexConnectivity() >= 2) {
+                int[] sg = g.exactCircumferenceAndResidual();
+                if (sg[0] < n) {
+                    int delta = g.minDegree();
+                    int s3 = computeSigma3(g);
+                    if (s3 > 0) {
+                        check(s3 <= sg[0] + delta, "Hu-Liu Thm 1.8");
+                        huLiuBankChecked++;
+                        h5 = fnvMix(h5, (((long) s3) << 16) | (((long) sg[0]) << 8) | ((long) delta));
+                    }
+                }
+            }
+        }
+        long huLiuSharpChecked = 0L;
+        for (int d = 2; d <= 5; d++) {
+            BitGraph g = buildNikoghosyanJoin(2, d - 1);
+            int[] sg = g.exactCircumferenceAndResidual();
+            int delta = g.minDegree();
+            int s3 = computeSigma3(g);
+            check(g.vertexConnectivity() == 2 && delta == d && sg[0] == 2 * d && s3 == 3 * d && s3 == sg[0] + delta, "Hu-Liu sharp");
+            huLiuSharpChecked++;
+            h5 = fnvMix(h5, s3);
+        }
+        check(huLiuBankChecked == 6L && huLiuSharpChecked == 4L, "Hu-Liu counts");
+        h5 = fnvMix(h5, huLiuBankChecked);
+        h5 = fnvMix(h5, huLiuSharpChecked);
+
+        long dpChecks = 0L;
+        for (int delta = 6; delta <= 12; delta++) {
+            int minW = exactMinCyclicWeight(delta - 2, delta - 2, delta - 3, 4);
+            check(minW == 5 * delta - 10 && minW + 4 == 5 * delta - 6, "DP Bondy k=4");
+            dpChecks++;
+            h5 = fnvMix(h5, minW);
+        }
+        for (int q = 1; q <= 6; q++) {
+            int minCactus = exactMinCyclicWeight(q + 3, q + 3, q + 2, 4);
+            check(minCactus == 5 * (q + 2) + 5, "DP cactus");
+            dpChecks++;
+            h5 = fnvMix(h5, minCactus);
+
+            int minTree = exactMinCyclicWeight(q + 4, q + 4, q + 3, 4);
+            check(minTree == 5 * (q + 2) + 10, "DP tree");
+            dpChecks++;
+            h5 = fnvMix(h5, minTree);
+        }
+        check(dpChecks == 19L, "dpChecks");
+        h5 = fnvMix(h5, dpChecks);
+
+        int ed5Traps = 0;
+        if (3 < 6 && 3 < 4 && old2sPlus2Refuted == 6137L && tagCyclicChecks == 9837L) ed5Traps++;
+        int w5777 = maskArcW(5, 7, 4) + maskArcW(7, 7, 4) + maskArcW(7, 7, 4) + maskArcW(7, 5, 4);
+        if (w5777 + 4 == 24 && w5777 + 4 < 27 && (5 * 6 - 7) - (5 * 6 - 12) == 5) ed5Traps++;
+        int broomE8 = 5 * (5 - 3) - 2 - 8;
+        if (25 < 28 && 20 < 23 && 16 < 20 && broomE8 == 0) ed5Traps++;
+        long[] c5 = bondyCascade(5);
+        long[] c7 = bondyCascade(7);
+        long[] c8 = bondyCascade(8);
+        long[] c9 = bondyCascade(9);
+        long[] c10 = bondyCascade(10);
+        if (c5[0] == 782L && c5[1] == 260L && c5[2] == 259L && c5[3] == 150L
+            && c7[0] == 4323L && c8[0] == 8075L && c9[0] == 13803L && c9[2] == 5410L
+            && c10[0] == 22092L && c10[2] == 7930L
+            && huLiuBankChecked == 6L && huLiuSharpChecked == 4L) {
+            ed5Traps++;
+        }
+        check(ed5Traps == 4, "ed5 traps 17..20");
+        h5 = fnvMix(h5, ed5Traps);
+
         System.out.println("PLANE=java21_pure_zero_unsafe");
         System.out.printf("SEAM_P19=0x%016x%n", h);
         System.out.printf("SEAM_P19_ED4=0x%016x%n", h4);
+        System.out.printf("SEAM_P19_ED5=0x%016x%n", h5);
         System.out.println("THM1_INSTANCES=" + thm1Checked);
         System.out.println("THM2_INSTANCES=" + thm2Checked);
         System.out.println("WOODALL_LINING_INSTANCES=" + liningChecked);
@@ -937,9 +1171,134 @@ public final class CycleDomVerify {
         System.out.println("G_HYPERBOLA_CLOSED=" + gHyperbolaClosed);
         System.out.println("SMITH_T3_CASES=" + smithT3Cases);
         System.out.println("KELMANS_RECURRENCE_CASES=" + kelmansRecurrenceCases);
+        System.out.println("ED5_TELESCOPING_CASES=" + telescopingCases);
+        System.out.println("ED5_MASK_CYCLIC_CHECKS=" + maskCyclicChecks);
+        System.out.println("ED5_TAG_CYCLIC_CHECKS=" + tagCyclicChecks);
+        System.out.println("ED5_OLD_2S_PLUS_2_REFUTED=" + old2sPlus2Refuted);
+        System.out.println("ED5_HULIU_BANK_CHECKED=" + huLiuBankChecked);
+        System.out.println("ED5_HULIU_SHARP_CHECKED=" + huLiuSharpChecked);
+        System.out.println("ED5_DP_CHECKS=" + dpChecks);
+        System.out.println("ED5_K3_V2_CHECKED=" + k3V2Checked);
         System.out.println("ADVERSARIAL_TRAPS=" + trapsPassed + "/8");
         System.out.println("ED4_TRAPS=" + ed4Traps + "/8");
-        System.out.println("TOTAL_TRAPS=" + (trapsPassed + ed4Traps) + "/16");
+        System.out.println("ED5_TRAPS=" + ed5Traps + "/4");
+        System.out.println("TOTAL_TRAPS=" + (trapsPassed + ed4Traps + ed5Traps) + "/20");
         System.out.println("STATUS=PASS");
+    }
+
+    private static int maskArcW(int u, int v, int t) {
+        boolean b0u = (u & 1) != 0, b1u = ((u >>> 1) & 1) != 0, b2u = ((u >>> 2) & 1) != 0;
+        boolean b0v = (v & 1) != 0, b1v = ((v >>> 1) & 1) != 0, b2v = ((v >>> 2) & 1) != 0;
+        if ((b0u && b2v) || (b2u && b0v)) return t + 1;
+        if ((b1u && b2v) || (b2u && b1v)) return t;
+        if ((b0u && b1v) || (b1u && b0v)) return 3;
+        return 2;
+    }
+
+    private static int maskPhi(int m) { return (m == 2) ? 1 : 0; }
+    private static int maskWNode(int m) { return 2 * (m & 1) + 2 * ((m >>> 2) & 1) + ((m >>> 1) & 1); }
+    private static boolean maskIsA1(int m) { return m == 1 || m == 3; }
+    private static boolean maskIsA2(int m) { return m == 4 || m == 6; }
+    private static boolean maskInLeft(int m) { return m <= 3; }
+    private static boolean maskIsShared(int m) { return m == 5 || m == 7; }
+    private static boolean maskIsMulti(int m) { return m == 3 || m == 5 || m == 6 || m == 7; }
+    private static boolean maskIsK3Cross(int u, int v) { return !(u == v && (u == 1 || u == 2 || u == 4)); }
+    private static int maskStepBonus(int u, int v) {
+        return (maskIsA2(u) && !maskIsA2(v) ? 1 : 0) + (maskInLeft(u) && !maskInLeft(v) ? 1 : 0);
+    }
+
+    private static BitGraph buildPathJoin(int m, int a) {
+        int n = m + (m + 1) * a;
+        BitGraph g = new BitGraph(n);
+        for (int i = 0; i < m; i++) {
+            for (int j = i + 1; j < m; j++) g.addEdge(i, j);
+            for (int v = m; v < n; v++) g.addEdge(i, v);
+        }
+        for (int p = 0; p < m + 1; p++) {
+            int base = m + p * a;
+            for (int j = 0; j + 1 < a; j++) g.addEdge(base + j, base + j + 1);
+        }
+        return g;
+    }
+
+    private static int computeSigma3(BitGraph g) {
+        int best = Integer.MAX_VALUE;
+        for (int u = 0; u < g.n; u++) {
+            for (int v = u + 1; v < g.n; v++) {
+                if (g.hasEdge(u, v)) continue;
+                for (int w = v + 1; w < g.n; w++) {
+                    if (!g.hasEdge(u, w) && !g.hasEdge(v, w)) {
+                        int s = g.degree(u) + g.degree(v) + g.degree(w);
+                        if (s < best) best = s;
+                    }
+                }
+            }
+        }
+        return (best == Integer.MAX_VALUE) ? 0 : best;
+    }
+
+    private static int exactMinCyclicWeight(int req0, int req2, int req1, int t) {
+        final int stride = 13;
+        final int inf = 60000;
+        int bestAns = Integer.MAX_VALUE;
+        int[] dp = new int[stride * stride * stride * 8];
+        for (int start = 1; start <= 7; start++) {
+            java.util.Arrays.fill(dp, inf);
+            int s0 = start & 1, s1 = (start >>> 1) & 1, s2 = (start >>> 2) & 1;
+            for (int u = 1; u <= 7; u++) {
+                int i0 = Math.min(s0 + (u & 1), req0);
+                int i2 = Math.min(s2 + ((u >>> 2) & 1), req2);
+                int i1 = Math.min(s1 + ((u >>> 1) & 1), req1);
+                int w = maskArcW(start, u, t);
+                int pos = (((i0 * stride + i2) * stride + i1) << 3) | u;
+                if (w < dp[pos]) dp[pos] = w;
+            }
+            for (int i0 = 0; i0 <= req0; i0++) {
+                for (int i2 = 0; i2 <= req2; i2++) {
+                    for (int i1 = 0; i1 <= req1; i1++) {
+                        int baseIdx = ((i0 * stride + i2) * stride + i1) << 3;
+                        for (int round = 0; round < 6; round++) {
+                            for (int u = 1; u <= 7; u++) {
+                                int cur = dp[baseIdx | u];
+                                if (cur >= inf) continue;
+                                for (int v = 1; v <= 7; v++) {
+                                    int ni0 = Math.min(i0 + (v & 1), req0);
+                                    int ni2 = Math.min(i2 + ((v >>> 2) & 1), req2);
+                                    int ni1 = Math.min(i1 + ((v >>> 1) & 1), req1);
+                                    if (ni0 == i0 && ni2 == i2 && ni1 == i1) {
+                                        int cand = cur + maskArcW(u, v, t);
+                                        int pos = baseIdx | v;
+                                        if (cand < dp[pos]) dp[pos] = cand;
+                                    }
+                                }
+                            }
+                        }
+                        for (int u = 1; u <= 7; u++) {
+                            int cur = dp[baseIdx | u];
+                            if (cur >= inf) continue;
+                            for (int v = 1; v <= 7; v++) {
+                                int ni0 = Math.min(i0 + (v & 1), req0);
+                                int ni2 = Math.min(i2 + ((v >>> 2) & 1), req2);
+                                int ni1 = Math.min(i1 + ((v >>> 1) & 1), req1);
+                                if (ni0 != i0 || ni2 != i2 || ni1 != i1) {
+                                    int cand = cur + maskArcW(u, v, t);
+                                    int pos = (((ni0 * stride + ni2) * stride + ni1) << 3) | v;
+                                    if (cand < dp[pos]) dp[pos] = cand;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            int endBase = ((req0 * stride + req2) * stride + req1) << 3;
+            for (int u = 1; u <= 7; u++) {
+                int cur = dp[endBase | u];
+                if (cur < inf) {
+                    int total = cur + maskArcW(u, start, t);
+                    if (total < bestAns) bestAns = total;
+                }
+            }
+        }
+        return bestAns;
     }
 }

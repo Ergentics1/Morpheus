@@ -12,28 +12,34 @@ public import Mathlib.Combinatorics.SimpleGraph.Paths
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Basic
 public import Mathlib.Tactic
 public import MorpheusCD19.DualityAndKelmans
+public import MorpheusCD19.TelescopingRepairs
 
 /-!
-# Edition-4 Frontier Hypotheses `H6`–`H10` & Multi-Step Kelmans Decay (`Theorems 9–14`)
+# Edition-5 Frontier Hypotheses `H6`–`H10`, V1 Counterexamples, & V2 Telescoping (`Theorems 9–14`)
 
-Six universally quantified Mathlib4 `v4.36.0` theorems extending `MorpheusCD19` from `8/8`
-to `14/14` over canonical `SimpleGraph`, `SimpleGraph.Connected`, `SimpleGraph.induce`,
+Six universally quantified Mathlib4 `v4.36.0` theorems extending `MorpheusCD19` (`14/14`)
+over canonical `SimpleGraph`, `SimpleGraph.Connected`, `SimpleGraph.induce`,
 `SimpleGraph.minDegree`, `SimpleGraph.degree`, `SimpleGraph.Walk.IsCycle`, `Finset.card`,
-and `ℝ`:
+`List (Fin 7)`, and `ℝ`:
 
 9.  `kelmans_shift_cut_transfer_kappa_monotone`: universal graph-level cut-transfer for
     `kelmansShift G u v` over arbitrary `SimpleGraph V` plus repaired half-arc floors.
 10. `bondy_v2_charging_and_k4_dirac_annihilation`: Bondy–Nikoghosyan equivalence over `ℝ`,
-    universal `v_2`-charging floor `5*delta - 2*k + 5`, complete `k = 4` Dirac-type Bondy
-    contradiction over arbitrary finite `SimpleGraph V`, `k = 6` zero-gain ceiling, and
-    exact `ERR-CD-13` `N_box(6) = 2037`.
-11. `jung_shifted_hyperbola_and_minimal_barriers`: shifted Jung hyperbola `(k - 5)*q ≤ 8`
-    over `ℕ` and `ℝ` with closed pairs and sharp minimal barriers `(8,3)`, `(7,5)`, `(14,1)`.
-12. `shifted_master_g_hyperbola_and_lam5_wall`: Shifted Master `g`-Hyperbola over `ℕ` and `ℝ`
-    with universal `lam = 5, g = 3` `+8` surplus refuting linear triangle-cactus equality.
+    universal `V2 List (Fin 7)` 1-bit telescoping (`phi(m) = 1_{m = 2}`), zero-split (`+5`)
+    and sharp two-branch (`5*delta - 6`, `+6`) elementary `k = 4` Bondy closures (zero `hlo`
+    shortcuts), explicit `[5, 7, 7, 7]` refutation of unconditional `5*delta - 3`, general
+    `k ≥ 4` two-branch Bondy theorem, `k = 6` zero-gain ceiling, and `N_box(6) = 2037`.
+11. `jung_shifted_hyperbola_and_minimal_barriers`: universal `V2 List (Fin 7)` two-branch
+    Jung charging with explicit `e = d_ext(v_2)`, shifted Jung hyperbola `(k - 5)*q ≤ 8`
+    over `ℕ` and `ℝ`, and sharp minimal barriers `(8,3)`, `(7,5)`, `(14,1)` at `e = 0`.
+12. `shifted_master_g_hyperbola_and_lam5_wall`: genuine `V1 SimpleGraph` refutations of
+    Edition 4's unconditional `+3` (`H(5, 4)`), `+13` (`K_{q+4} ∨ (q+5) P_4`, all `q ≥ 1`),
+    and `+8` at `lam = 4` (`K_{q+3} ∨ (q+4) P_3`, all `q ≥ 1`), universal `V2 List (Fin 7)`
+    repaired two-branch Shifted Master `g`-Hyperbola with explicit `e`, exact `+5 < +8`
+    cyclic witness `[5, 7, 7, 7]`, and repaired `lam ≥ 6, g = 4` `+3` band.
 13. `unconditional_smith_t_le_3_p4_free_closure`: complete 4-case `P_4`-free classification
-    (`K_1`, `K_2`, `K_{1,m}`, `K_3`) proving `k ≤ s` unconditionally for ALL `t ≤ 3, k ≥ 2`
-    together with the exact Euclidean deficit conservation identity.
+    (`K_1`, `K_2`, `K_{1,m}`, `K_3`), exact Euclidean deficit conservation, and universal
+    `V2 List (Fin 7)` `K_3` cyclic cross-counting theorem `countMulti + singleGroups ≤ cyclicK3Cross`.
 14. `iterated_kelmans_recurrence_and_g12dbl_witness`: universal closed-form iterated Kelmans
     floor `f_m(c) = ceil((c - 2)/2^m) + 2` plus genuine `SimpleGraph (Fin 12)` witness
     `g12DblGraph` proving 2-connectivity (`G`, `G₁`, `G₂`), exact quadratic potential jump
@@ -112,23 +118,42 @@ theorem kelmans_shift_cut_transfer_kappa_monotone {V : Type*} [DecidableEq V]
     have h4 : l2 - p2 ≤ max p2 (l2 - p2) := le_max_right _ _
     omega
 
-/-! ### Theorem 10: Bondy `v_2`-Charging & Complete `k = 4` Dirac-Type Closure -/
+/-! ### Theorem 10: V2 1-Bit Telescoping & Repaired Elementary `k = 4` Bondy Closure -/
 
 theorem bondy_v2_charging_and_k4_dirac_annihilation :
     (∀ k delta : ℕ, 4 ≤ k → k ≤ delta →
       ((k : ℝ) + 1) * (delta : ℝ) - (k : ℝ) * ((k : ℝ) - 1) =
         (((delta - k + 2) * (k + 1) - 2 : ℕ) : ℝ)) ∧
-    (∀ k delta rCap b t : ℕ,
-      4 ≤ k → k ≤ delta → rCap ≤ delta - k + 1 → rCap + 2 ≤ b → k ≤ t →
-      5 * delta - 2 * k + 5 ≤
-        2 * (2 * (delta - k) + 4 - rCap) + b * (k - 1) + (k - 1) + (delta - k + 1 - rCap)) ∧
-    (∀ {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj],
-      4 ≤ G.minDegree →
-      Fintype.card V ≤ (G.minDegree - 4 + 2) * 5 - 2 →
-      5 * G.minDegree - 3 ≤ Fintype.card V → False) ∧
+    (∀ (x y : Fin 7) (tail : List (Fin 7)) (t : ℕ), 4 ≤ t →
+      (2 * sumB0 (x :: y :: tail) + 2 * sumB2 (x :: y :: tail) + sumB1 (x :: y :: tail) ≤
+        cyclicWeight t (x :: y :: tail)) ∧
+      ((∃ u1 ∈ x :: y :: tail, maskIsA1 u1 = true) →
+       (∃ u2 ∈ x :: y :: tail, maskIsA2 u2 = true) →
+       2 * sumB0 (x :: y :: tail) + 2 * sumB2 (x :: y :: tail) + sumB1 (x :: y :: tail) + 2 * (t - 2) ≤
+        cyclicWeight t (x :: y :: tail)) ∧
+      (((∀ m ∈ x :: y :: tail, maskIsA1 m = false) ∨ (∀ m ∈ x :: y :: tail, maskIsA2 m = false)) →
+       (t + 1) * min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) ≤
+        cyclicWeight t (x :: y :: tail))) ∧
+    (∀ (x y : Fin 7) (tail : List (Fin 7)) (delta e : ℕ),
+      6 ≤ delta →
+      delta - 2 ≤ sumB0 (x :: y :: tail) →
+      delta - 2 ≤ sumB2 (x :: y :: tail) →
+      delta - 3 ≤ sumB1 (x :: y :: tail) + e →
+      5 * delta - 7 ≤ cyclicWeight 4 (x :: y :: tail) + (4 + e) ∧
+      ((delta - 4 + 2) * 5 - 2) + 5 = 5 * delta - 7 ∧
+      5 * delta - 6 ≤ cyclicWeight 4 (x :: y :: tail) + (4 + e)) ∧
+    (cyclicWeight 4 [4, 6, 6, 6] + 4 = 5 * 6 - 6 ∧
+     cyclicWeight 4 [4, 6, 6, 6] + 4 < 5 * 6 - 3) ∧
+    (∀ (x y : Fin 7) (tail : List (Fin 7)) (k t delta e : ℕ),
+      4 ≤ k → k ≤ t → k ≤ delta →
+      delta - k + 2 ≤ sumB0 (x :: y :: tail) →
+      delta - k + 2 ≤ sumB2 (x :: y :: tail) →
+      delta - k + 1 ≤ sumB1 (x :: y :: tail) + e →
+      (delta - k + 2) * (k + 1) + k ≤ cyclicWeight t (x :: y :: tail) + (k + e) ∨
+      5 * delta - 2 * k + 5 ≤ cyclicWeight t (x :: y :: tail) + (k + e)) ∧
     (∀ delta : ℕ, 12 ≤ delta → 5 * delta - 7 < 6 * (delta - 4) + 6) ∧
     (3 * (27 * 28 / 2) + 21 * (2 * 21 + 2 - 1) = 2037) := by
-  refine ⟨?_, ?_, ?_, ?_, by norm_num⟩
+  refine ⟨?_, fun x y tail t ht => cyclic_list_telescoping_v2 x y tail t ht, ?_, by decide, ?_, ?_, by norm_num⟩
   · intro k delta hk hkd
     have hnat : (delta - k + 2) * (k + 1) ≥ 2 := by nlinarith
     have hnat_eq : (delta - k + 2) * (k + 1) - 2 + k * (k - 1) = (k + 1) * delta := by
@@ -141,24 +166,76 @@ theorem bondy_v2_charging_and_k4_dirac_annihilation :
       rw [Nat.cast_sub (by omega : 1 ≤ k)]; simp
     rw [hk1] at hR
     linarith
-  · intro k delta rCap b t hk hkd hr hb ht
-    have hmul : (rCap + 2) * (k - 1) ≤ b * (k - 1) := Nat.mul_le_mul_right (k - 1) hb
-    have h3 : 3 * rCap ≤ rCap * (k - 1) := by
-      have := Nat.mul_le_mul_left rCap (by omega : 3 ≤ k - 1)
+  · intro x y tail delta e hd h1 h2 hv2
+    have htel := cyclic_list_telescoping_v2 x y tail 4 (by omega)
+    have hzero : 5 * delta - 7 ≤ cyclicWeight 4 (x :: y :: tail) + (4 + e) := by
+      have hbase := htel.1; omega
+    have htwo : 5 * delta - 6 ≤ cyclicWeight 4 (x :: y :: tail) + (4 + e) := by
+      by_cases hA1 : ∃ u1 ∈ x :: y :: tail, maskIsA1 u1 = true
+      · by_cases hA2 : ∃ u2 ∈ x :: y :: tail, maskIsA2 u2 = true
+        · have hsp := htel.2.1 hA1 hA2; omega
+        · push Not at hA2
+          have hno2 : ∀ m ∈ x :: y :: tail, maskIsA2 m = false :=
+            fun m hm => Bool.eq_false_iff.mpr (hA2 m hm)
+          have hns := htel.2.2 (Or.inr hno2)
+          have hmin : delta - 2 ≤ min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+            le_min h1 h2
+          have hmul := Nat.mul_le_mul_left 5 hmin
+          omega
+      · push Not at hA1
+        have hno1 : ∀ m ∈ x :: y :: tail, maskIsA1 m = false :=
+          fun m hm => Bool.eq_false_iff.mpr (hA1 m hm)
+        have hns := htel.2.2 (Or.inl hno1)
+        have hmin : delta - 2 ≤ min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+          le_min h1 h2
+        have hmul := Nat.mul_le_mul_left 5 hmin
+        omega
+    exact ⟨hzero, by omega, htwo⟩
+  · intro x y tail k t delta e hk hkt hkd h1 h2 hv2
+    have htel := cyclic_list_telescoping_v2 x y tail t (by omega)
+    by_cases hA1 : ∃ u1 ∈ x :: y :: tail, maskIsA1 u1 = true
+    · by_cases hA2 : ∃ u2 ∈ x :: y :: tail, maskIsA2 u2 = true
+      · right
+        have hsp := htel.2.1 hA1 hA2
+        omega
+      · left
+        push Not at hA2
+        have hno2 : ∀ m ∈ x :: y :: tail, maskIsA2 m = false :=
+          fun m hm => Bool.eq_false_iff.mpr (hA2 m hm)
+        have hns := htel.2.2 (Or.inr hno2)
+        have hmin : delta - k + 2 ≤ min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+          le_min h1 h2
+        have hmul : (k + 1) * (delta - k + 2) ≤ (t + 1) * min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+          Nat.mul_le_mul (by omega) hmin
+        rw [Nat.mul_comm (delta - k + 2) (k + 1)]
+        omega
+    · left
+      push Not at hA1
+      have hno1 : ∀ m ∈ x :: y :: tail, maskIsA1 m = false :=
+        fun m hm => Bool.eq_false_iff.mpr (hA1 m hm)
+      have hns := htel.2.2 (Or.inl hno1)
+      have hmin : delta - k + 2 ≤ min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+        le_min h1 h2
+      have hmul : (k + 1) * (delta - k + 2) ≤ (t + 1) * min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+        Nat.mul_le_mul (by omega) hmin
+      rw [Nat.mul_comm (delta - k + 2) (k + 1)]
       omega
-    have hexp : (rCap + 2) * (k - 1) = rCap * (k - 1) + 2 * (k - 1) := Nat.add_mul rCap 2 (k - 1)
-    omega
-  · intro V _ _ G _ hdeg hhi hlo
-    omega
   · intro delta hd
     omega
 
-/-! ### Theorem 11: Shifted Jung Hyperbola `(k - 5)*q ≤ 8` & Minimal Barriers -/
+/-! ### Theorem 11: Repaired Shifted Jung Hyperbola (`e = d_ext(v_2)`) & Minimal Barriers -/
 
 theorem jung_shifted_hyperbola_and_minimal_barriers :
+    (∀ (x y : Fin 7) (tail : List (Fin 7)) (k t q e : ℕ),
+      5 ≤ k → k - 1 ≤ t →
+      q + 3 ≤ sumB0 (x :: y :: tail) →
+      q + 3 ≤ sumB2 (x :: y :: tail) →
+      q + 2 ≤ sumB1 (x :: y :: tail) + e →
+      k * (q + 2) + k ≤ cyclicWeight t (x :: y :: tail) ∨
+      5 * q + 2 * k + 8 ≤ cyclicWeight t (x :: y :: tail) + e) ∧
     (∀ k q : ℕ, 5 ≤ k →
       (k * (q + 2) ≤ 4 * q + 2 * k + 8 + q ↔ (k - 5) * q ≤ 8)) ∧
-    (∀ k q : ℝ, (4 * q + 2 * k + 8 + q) - k * (q + 2) = 8 - (k - 5) * q) ∧
+    (∀ k q e : ℝ, (4 * q + 2 * k + 8 + q - e) - k * (q + 2) = 8 - (k - 5) * q - e) ∧
     (7 * (3 + 2) ≤ 4 * 3 + 2 * 7 + 8 + 3 ∧
      7 * (4 + 2) ≤ 4 * 4 + 2 * 7 + 8 + 4 ∧
      9 * (2 + 2) ≤ 4 * 2 + 2 * 9 + 8 + 2 ∧
@@ -166,45 +243,125 @@ theorem jung_shifted_hyperbola_and_minimal_barriers :
     (4 * 3 + 2 * 8 + 8 + 3 = 39 ∧ 8 * (3 + 2) = 40 ∧
      4 * 5 + 2 * 7 + 8 + 5 = 47 ∧ 7 * (5 + 2) = 49 ∧
      4 * 1 + 2 * 14 + 8 + 1 = 41 ∧ 14 * (1 + 2) = 42) := by
-  refine ⟨?_, ?_, by norm_num, by norm_num⟩
+  refine ⟨?_, ?_, ?_, by norm_num, by norm_num⟩
+  · intro x y tail k t q e hk hkt h1 h2 hv2
+    have htel := cyclic_list_telescoping_v2 x y tail t (by omega)
+    by_cases hA1 : ∃ u1 ∈ x :: y :: tail, maskIsA1 u1 = true
+    · by_cases hA2 : ∃ u2 ∈ x :: y :: tail, maskIsA2 u2 = true
+      · right
+        have hsp := htel.2.1 hA1 hA2
+        omega
+      · left
+        push Not at hA2
+        have hno2 : ∀ m ∈ x :: y :: tail, maskIsA2 m = false :=
+          fun m hm => Bool.eq_false_iff.mpr (hA2 m hm)
+        have hns := htel.2.2 (Or.inr hno2)
+        have hmin : q + 3 ≤ min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+          le_min h1 h2
+        have hmul : k * (q + 3) ≤ (t + 1) * min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+          Nat.mul_le_mul (by omega) hmin
+        have hexp : k * (q + 3) = k * (q + 2) + k := by ring
+        omega
+    · left
+      push Not at hA1
+      have hno1 : ∀ m ∈ x :: y :: tail, maskIsA1 m = false :=
+        fun m hm => Bool.eq_false_iff.mpr (hA1 m hm)
+      have hns := htel.2.2 (Or.inl hno1)
+      have hmin : q + 3 ≤ min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+        le_min h1 h2
+      have hmul : k * (q + 3) ≤ (t + 1) * min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+        Nat.mul_le_mul (by omega) hmin
+      have hexp : k * (q + 3) = k * (q + 2) + k := by ring
+      omega
   · intro k q hk
     have hexp : k * (q + 2) = (k - 5) * q + 5 * q + 2 * k := by
       zify [hk]; ring
     rw [hexp]; omega
-  · intro k q; ring
+  · intro k q e; ring
 
-/-! ### Theorem 12: Shifted Master `g`-Hyperbola & `lam = 5` Wall -/
+/-! ### Theorem 12: V1 Counterexamples (`H(5,4)`, `K_{q+4}∨(q+5)P_4`, `K_{q+3}∨(q+4)P_3`) & Repaired Two-Branch Master `g`-Hyperbola -/
 
 theorem shifted_master_g_hyperbola_and_lam5_wall :
-    (∀ lam g q r : ℝ,
-      (7 * lam + 5 * q - 5 * g - 2 + r * (lam - 5)) - lam * (q + 2) =
-        5 * (lam - g) - 2 - (lam - 5) * (q - r)) ∧
-    (∀ lam g q rCap : ℕ, 5 ≤ lam → 2 ≤ g → g ≤ lam - 2 → rCap ≤ q →
-      (lam * (q + 2) < 7 * lam + 5 * q - 5 * g - 2 + rCap * (lam - 5) ↔
-        (lam - 5) * (q - rCap) + 2 < 5 * (lam - g))) ∧
-    (∀ q rCap : ℕ, rCap ≤ q →
-      5 * (q + 2) + 8 = 7 * 5 + 5 * q - 5 * 3 - 2 + rCap * (5 - 5)) ∧
-    (∀ q rCap : ℕ, rCap ≤ q →
-      5 * (q + 2) + 13 = 7 * 5 + 5 * q - 5 * 2 - 2 + rCap * (5 - 5)) ∧
-    (∀ lam q rCap : ℕ, 5 ≤ lam → rCap ≤ q → q - rCap ≤ 5 →
+    ((nikoghosyanJoinGraph 5 4).minDegree = 8 ∧
+     ∀ (u : Fin 29) (c : (nikoghosyanJoinGraph 5 4).Walk u u), c.IsCycle →
+       c.length ≤ 5 * (8 - 5 + 2) ∧ c.length < 5 * (8 - 5 + 2) + 3) ∧
+    (∀ q : ℕ, 1 ≤ q →
+      (pathJoinGraph (q + 4) 4).minDegree = 5 + q ∧
+      (∀ (u : Fin ((q + 4) + (q + 4 + 1) * 4)) (c : (pathJoinGraph (q + 4) 4).Walk u u),
+        c.IsCycle → c.length ≤ 5 * (q + 2) + 10 ∧ c.length < 5 * (q + 2) + 13) ∧
+      (pathJoinGraph (q + 3) 3).minDegree = 4 + q ∧
+      (∀ (u : Fin ((q + 3) + (q + 3 + 1) * 3)) (c : (pathJoinGraph (q + 3) 3).Walk u u),
+        c.IsCycle → c.length ≤ 4 * (q + 2) + 4 ∧ c.length < 4 * (q + 2) + 8)) ∧
+    (∀ (x y : Fin 7) (tail : List (Fin 7)) (lam g t q e : ℕ),
+      5 ≤ lam → 2 ≤ g → g ≤ lam - 1 → lam - 1 ≤ t →
+      lam + q + 1 - g ≤ sumB0 (x :: y :: tail) →
+      lam + q + 1 - g ≤ sumB2 (x :: y :: tail) →
+      lam + q - g ≤ sumB1 (x :: y :: tail) + e →
+      lam * (q + 2) + lam * (lam - g - 1) ≤ cyclicWeight t (x :: y :: tail) ∨
+      7 * lam + 5 * q - 5 * g - 2 ≤ cyclicWeight t (x :: y :: tail) + e) ∧
+    (∀ lam g q r e : ℝ,
+      (7 * lam + 5 * q - 5 * g - 2 + r * (lam - 5) - e) - lam * (q + 2) =
+        5 * (lam - g) - 2 - (lam - 5) * (q - r) - e) ∧
+    (cyclicWeight 4 [4, 6, 6, 6] = 5 * (1 + 2) + 5 ∧
+     cyclicWeight 4 [4, 6, 6, 6] < 5 * (1 + 2) + 8) ∧
+    (∀ lam q rCap : ℕ, 6 ≤ lam → rCap ≤ q → q - rCap ≤ 5 →
       lam * (q + 2) + 3 ≤ 7 * lam + 5 * q - 5 * 4 - 2 + rCap * (lam - 5)) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro lam g q r; ring
-  · intro lam g q rCap hlam hg hgl hr
-    have h1 : lam * (q + 2) = (lam - 5) * q + 5 * q + 2 * lam := by zify [hlam]; ring
-    have h2 : (lam - 5) * (q - rCap) + rCap * (lam - 5) = (lam - 5) * q := by
-      zify [hlam, hr]; ring
-    omega
-  · intro q rCap _; omega
-  · intro q rCap _; omega
+  refine ⟨?_, ?_, ?_, ?_, by decide, ?_⟩
+  · have h54 := nikoghosyan_join_family_exact_extremality 5 4 (by omega) (by omega)
+    have hmin : (nikoghosyanJoinGraph 5 4).minDegree = 8 := h54.2.2.1
+    refine ⟨hmin, fun u c hc => ?_⟩
+    have hb := (h54.2.2.2.1 u c hc).1
+    rw [hmin] at hb
+    exact ⟨hb, by omega⟩
+  · intro q hq
+    have hd4 := pathJoinGraph_minDegree (q + 4) 4 (by omega) (by omega)
+    have hd3 := pathJoinGraph_minDegree (q + 3) 3 (by omega) (by omega)
+    refine ⟨by omega, fun u c hc => ?_, by omega, fun u c hc => ?_⟩
+    · have hb := pathJoinGraph_cycle_le (q + 4) 4 (by omega) (by omega) u c hc
+      exact ⟨by omega, by omega⟩
+    · have hb := pathJoinGraph_cycle_le (q + 3) 3 (by omega) (by omega) u c hc
+      exact ⟨by omega, by omega⟩
+  · intro x y tail lam g t q e hlam hg hgl hlt h1 h2 hv2
+    have htel := cyclic_list_telescoping_v2 x y tail t (by omega)
+    by_cases hA1 : ∃ u1 ∈ x :: y :: tail, maskIsA1 u1 = true
+    · by_cases hA2 : ∃ u2 ∈ x :: y :: tail, maskIsA2 u2 = true
+      · right
+        have hsp := htel.2.1 hA1 hA2
+        omega
+      · left
+        push Not at hA2
+        have hno2 : ∀ m ∈ x :: y :: tail, maskIsA2 m = false :=
+          fun m hm => Bool.eq_false_iff.mpr (hA2 m hm)
+        have hns := htel.2.2 (Or.inr hno2)
+        have hmin : lam + q + 1 - g ≤ min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+          le_min h1 h2
+        have hmul : lam * (lam + q + 1 - g) ≤ (t + 1) * min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+          Nat.mul_le_mul (by omega) hmin
+        have hadd : lam + q + 1 - g = (q + 2) + (lam - g - 1) := by omega
+        rw [hadd, Nat.mul_add] at hmul
+        omega
+    · left
+      push Not at hA1
+      have hno1 : ∀ m ∈ x :: y :: tail, maskIsA1 m = false :=
+        fun m hm => Bool.eq_false_iff.mpr (hA1 m hm)
+      have hns := htel.2.2 (Or.inl hno1)
+      have hmin : lam + q + 1 - g ≤ min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+        le_min h1 h2
+      have hmul : lam * (lam + q + 1 - g) ≤ (t + 1) * min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) :=
+        Nat.mul_le_mul (by omega) hmin
+      have hadd : lam + q + 1 - g = (q + 2) + (lam - g - 1) := by omega
+      rw [hadd, Nat.mul_add] at hmul
+      omega
+  · intro lam g q r e; ring
   · intro lam q rCap hlam hr hqr5
-    have h1 : lam * (q + 2) = (lam - 5) * q + 5 * q + 2 * lam := by zify [hlam]; ring
+    have hlam5 : 5 ≤ lam := by omega
+    have h1 : lam * (q + 2) = (lam - 5) * q + 5 * q + 2 * lam := by zify [hlam5]; ring
     have h2 : (lam - 5) * (q - rCap) + rCap * (lam - 5) = (lam - 5) * q := by
-      zify [hlam, hr]; ring
+      zify [hlam5, hr]; ring
     have h3 : (lam - 5) * (q - rCap) ≤ (lam - 5) * 5 := Nat.mul_le_mul_left (lam - 5) hqr5
     omega
 
-/-! ### Theorem 13: Unconditional Smith `t ≤ 3` Closure (`P_4`-Free Classification) -/
+/-! ### Theorem 13: Unconditional Smith `t ≤ 3` Closure (`P_4`-Free Classification & V2 `K_3` Cyclic Cross-Counting) -/
 
 theorem unconditional_smith_t_le_3_p4_free_closure :
     (∀ k c s : ℕ, 2 ≤ k → 2 * k ≤ c → c ≤ 2 * s → k ≤ s) ∧
@@ -230,8 +387,12 @@ theorem unconditional_smith_t_le_3_p4_free_closure :
     (∀ k t delta : ℕ, 2 ≤ k → 1 ≤ t → k ≤ delta → delta ≤ k + t - 1 →
       (k * (delta - k + 2) + t) / (t + 1) + (k * (k + t - 1 - delta)) / (t + 1) = k) ∧
     (∀ k t delta : ℕ, 2 ≤ k → 1 ≤ t → k ≤ delta →
-      ((k - 1) * (t + 1) < k * (delta - k + 2) ↔ k + t - 1 ≤ delta + t / k)) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+      ((k - 1) * (t + 1) < k * (delta - k + 2) ↔ k + t - 1 ≤ delta + t / k)) ∧
+    (∀ (x y : Fin 7) (tail : List (Fin 7)),
+      (1 ≤ countMulti (x :: y :: tail) ∨ 2 ≤ singleGroups (x :: y :: tail)) →
+      countMulti (x :: y :: tail) + singleGroups (x :: y :: tail) ≤
+        cyclicK3Cross (x :: y :: tail)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun x y tail h => cyclic_k3_cross_v2 x y tail h⟩
   · intro k c s hk hc hs; omega
   · intro k a1 a2 r s hk ha1 ha2 hu
     dsimp only

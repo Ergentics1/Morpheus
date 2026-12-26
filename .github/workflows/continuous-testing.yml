@@ -429,6 +429,7 @@ jobs:
           p19_obj = json.loads(pathlib.Path("papers/cycle_domination_nikoghosyan/data/cycle_domination_calibration.json").read_text(encoding="utf-8"))
           p19_json = p19_obj["seam_p19"].lower()
           p19_ed4_json = p19_obj["seam_p19_ed4"].lower()
+          p19_ed5_json = p19_obj["seam_p19_ed5"].lower()
           p19_py_out = subprocess.check_output(
               ["python3", "-W", "error", "papers/cycle_domination_nikoghosyan/code/cycle_dom_verify.py", "--check-only"],
               text=True,
@@ -454,7 +455,14 @@ jobs:
           assert p19_ed4_json == p19_ed4_py == p19_ed4_rs == p19_ed4_cpp == p19_ed4_java, (
               f"Paper #19 Ed4 seam mismatch: json={p19_ed4_json} py={p19_ed4_py} rust={p19_ed4_rs} cpp={p19_ed4_cpp} java={p19_ed4_java}"
           )
-          print(f"  [PASS] Paper #19 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) <-> Java 21 dual seams exact: SEAM_P19={p19_rs} SEAM_P19_ED4={p19_ed4_rs}")
+          p19_ed5_py = extract_seam_p19_key(p19_py_out, "SEAM_P19_ED5", "p19_py")
+          p19_ed5_rs = extract_seam_p19_key(p19_rs_txt, "SEAM_P19_ED5", "p19_rust")
+          p19_ed5_cpp = extract_seam_p19_key(p19_cpp_txt, "SEAM_P19_ED5", "p19_gxx")
+          p19_ed5_java = extract_seam_p19_key(p19_java_txt, "SEAM_P19_ED5", "p19_java")
+          assert p19_ed5_json == p19_ed5_py == p19_ed5_rs == p19_ed5_cpp == p19_ed5_java, (
+              f"Paper #19 Ed5 seam mismatch: json={p19_ed5_json} py={p19_ed5_py} rust={p19_ed5_rs} cpp={p19_ed5_cpp} java={p19_ed5_java}"
+          )
+          print(f"  [PASS] Paper #19 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) <-> Java 21 triple seams exact: SEAM_P19={p19_rs} SEAM_P19_ED4={p19_ed4_rs} SEAM_P19_ED5={p19_ed5_rs}")
 
           p20_obj = json.loads(pathlib.Path("papers/discrete_time_flatness/data/discrete_time_flatness_calibration.json").read_text(encoding="utf-8"))
           p20_json = p20_obj["seam_p20"].lower()

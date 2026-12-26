@@ -9,6 +9,8 @@
   "seam_p19": "0x9281c8cc5c5ce989",
   "seed_p19_ed4": "0x5031395f45443400",
   "seam_p19_ed4": "0x852284b9599ac351",
+  "seed_p19_ed5": "0x5031395f45443500",
+  "seam_p19_ed5": "0x2060bab0d7700dd0",
   "planes_cross_locked": [
     "rust_ed2024_zero_crate",
     "cpp20_freestanding_gpp_asan_ubsan",
@@ -19,7 +21,7 @@
   "formal_planes": {
     "pure_lean4_zero_mathlib": {
       "toolchain": "leanprover/lean4:v4.36.0",
-      "theorems": 53,
+      "theorems": 60,
       "axioms": ["propext", "Quot.sound"],
       "classical_choice_count": 0,
       "sorry_count": 0
@@ -35,8 +37,8 @@
       "module": "CycleDominationP19",
       "level": "L4_Sealed",
       "theorems": 16,
-      "seam_xor": "0xd80b7139ba45b76a",
-      "seam_fnv": "0xeb0f26b36020fb26"
+      "seam_xor": "0x78ca304a931fb940",
+      "seam_fnv": "0x67ea17a62e6b2644"
     }
   },
   "rct_correspondence_bank": {
@@ -49,7 +51,8 @@
     "join_family_verified": 6,
     "adversarial_traps": "8/8",
     "ed4_traps": "8/8",
-    "total_traps": "16/16",
+    "ed5_traps": "4/4",
+    "total_traps": "20/20",
     "violations": 0
   },
   "edition4_hypotheses_h1_h10": {
@@ -73,6 +76,24 @@
       "G12_dbl": {"n": 12, "kappa_seq": [2, 2, 2], "tau_seq": [114, 126, 138], "c_seq": [12, 7, 6]},
       "G16_dbl": {"n": 16, "kappa_seq": [2, 2, 2], "c_seq": [16, 9, 8]},
       "G16_tri": {"n": 16, "kappa_seq": [2, 2, 2, 2], "tau_seq": [290, 318, 354, 378], "c_seq": [16, 11, 8, 6]}
+    }
+  },
+  "edition5_repairs_e7_e10": {
+    "telescoping_cases": 441,
+    "mask_cyclic_checks": 58800,
+    "tag_cyclic_checks": 9837,
+    "old_2s_plus_2_refuted": 6137,
+    "huliu_bank_checked": 6,
+    "huliu_sharp_checked": 4,
+    "dp_checks": 19,
+    "k3_v2_checked": 19588,
+    "counterexample_witnesses": {
+      "H_5_4": {"n": 29, "delta": 8, "cycle_ub": 25, "b2": 25, "surplus": 0},
+      "K5_vee_6P4": {"n": 29, "delta": 6, "cycle_ub": 25, "b2": 15, "surplus": 10},
+      "K4_vee_5P3": {"n": 19, "delta": 5, "cycle_ub": 16, "b2": 12, "surplus": 4},
+      "pathJoin_2_3": {"n": 11, "kappa": 2, "delta": 3, "circumference": 8, "cbar": 3},
+      "pathJoin_2_4": {"n": 14, "kappa": 2, "delta": 3, "circumference": 10, "cbar": 4},
+      "pathJoin_3_3": {"n": 15, "kappa": 3, "delta": 4, "circumference": 12, "cbar": 3}
     }
   },
   "sharpness_witnesses": {

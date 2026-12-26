@@ -140,7 +140,7 @@ const fn iterated_fm(mut c: u64, m: u32) -> u64 {
 }
 
 /// Exact Bondy (1980) surviving-pair cascade `(N_box, jung_dual, after_h1, after_h6)`.
-fn bondy_cascade(k: i64) -> (u64, u64, u64, u64) {
+pub(crate) fn bondy_cascade(k: i64) -> (u64, u64, u64, u64) {
     let n_cap = 5 * k * k + 7 * k - 1;
     let dmax = (5 * k * k + 7 * k + 4) / 4;
     let mut base = 0u64;

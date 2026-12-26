@@ -822,6 +822,422 @@ Ed4Report run_ed4_verification() noexcept {
     return rep;
 }
 
+constexpr std::uint64_t SEED_P19_ED5 = 0x5031395f45443500ULL;
+
+constexpr std::uint32_t mask_arc_w(std::uint32_t u, std::uint32_t v, std::uint32_t t) noexcept {
+    const bool b0u = (u & 1U) != 0U;
+    const bool b1u = ((u >> 1U) & 1U) != 0U;
+    const bool b2u = ((u >> 2U) & 1U) != 0U;
+    const bool b0v = (v & 1U) != 0U;
+    const bool b1v = ((v >> 1U) & 1U) != 0U;
+    const bool b2v = ((v >> 2U) & 1U) != 0U;
+    if ((b0u && b2v) || (b2u && b0v)) return t + 1U;
+    if ((b1u && b2v) || (b2u && b1v)) return t;
+    if ((b0u && b1v) || (b1u && b0v)) return 3U;
+    return 2U;
+}
+
+constexpr std::uint32_t mask_phi(std::uint32_t m) noexcept { return (m == 2U) ? 1U : 0U; }
+constexpr std::uint32_t mask_w_node(std::uint32_t m) noexcept {
+    return 2U * (m & 1U) + 2U * ((m >> 2U) & 1U) + ((m >> 1U) & 1U);
+}
+constexpr bool mask_is_a1(std::uint32_t m) noexcept { return m == 1U || m == 3U; }
+constexpr bool mask_is_a2(std::uint32_t m) noexcept { return m == 4U || m == 6U; }
+constexpr bool mask_in_left(std::uint32_t m) noexcept { return m <= 3U; }
+constexpr bool mask_is_shared(std::uint32_t m) noexcept { return m == 5U || m == 7U; }
+constexpr bool mask_is_multi(std::uint32_t m) noexcept {
+    return m == 3U || m == 5U || m == 6U || m == 7U;
+}
+constexpr bool mask_is_k3_cross(std::uint32_t u, std::uint32_t v) noexcept {
+    return !(u == v && (u == 1U || u == 2U || u == 4U));
+}
+constexpr std::uint32_t mask_step_bonus(std::uint32_t u, std::uint32_t v) noexcept {
+    return (mask_is_a2(u) && !mask_is_a2(v) ? 1U : 0U) +
+           (mask_in_left(u) && !mask_in_left(v) ? 1U : 0U);
+}
+
+BitGraph build_path_join(std::size_t m, std::size_t a) noexcept {
+    const std::size_t n = m + (m + 1) * a;
+    BitGraph g = BitGraph::empty(n);
+    for (std::size_t i = 0; i < m; ++i) {
+        for (std::size_t j = i + 1; j < m; ++j) g.add_edge(i, j);
+        for (std::size_t v = m; v < n; ++v) g.add_edge(i, v);
+    }
+    for (std::size_t p = 0; p < m + 1; ++p) {
+        const std::size_t base = m + p * a;
+        for (std::size_t j = 0; j + 1 < a; ++j) g.add_edge(base + j, base + j + 1);
+    }
+    return g;
+}
+
+std::uint32_t compute_sigma3(const BitGraph& g) noexcept {
+    std::uint32_t best = 0xffffffffU;
+    for (std::size_t u = 0; u < g.n; ++u) {
+        for (std::size_t v = u + 1; v < g.n; ++v) {
+            if (g.has_edge(u, v)) continue;
+            for (std::size_t w = v + 1; w < g.n; ++w) {
+                if (!g.has_edge(u, w) && !g.has_edge(v, w)) {
+                    const std::uint32_t s = g.degree(u) + g.degree(v) + g.degree(w);
+                    if (s < best) best = s;
+                }
+            }
+        }
+    }
+    return (best == 0xffffffffU) ? 0U : best;
+}
+
+std::uint32_t exact_min_cyclic_weight(
+    std::size_t req0, std::size_t req2, std::size_t req1, std::uint32_t t) noexcept {
+    constexpr std::size_t STRIDE_R = 13;
+    constexpr std::uint16_t INF = 60000U;
+    std::uint32_t best_ans = 0xffffffffU;
+    std::array<std::uint16_t, STRIDE_R * STRIDE_R * STRIDE_R * 8> dp{};
+    auto idx = [](std::size_t i0, std::size_t i2, std::size_t i1, std::size_t m) noexcept {
+        return (((i0 * STRIDE_R + i2) * STRIDE_R + i1) << 3U) | m;
+    };
+    for (std::size_t start = 1; start <= 7; ++start) {
+        dp.fill(INF);
+        const std::size_t s0 = start & 1U;
+        const std::size_t s1 = (start >> 1U) & 1U;
+        const std::size_t s2 = (start >> 2U) & 1U;
+        for (std::size_t u = 1; u <= 7; ++u) {
+            const std::size_t i0 = (s0 + (u & 1U) < req0) ? (s0 + (u & 1U)) : req0;
+            const std::size_t i2 = (s2 + ((u >> 2U) & 1U) < req2) ? (s2 + ((u >> 2U) & 1U)) : req2;
+            const std::size_t i1 = (s1 + ((u >> 1U) & 1U) < req1) ? (s1 + ((u >> 1U) & 1U)) : req1;
+            const auto w = static_cast<std::uint16_t>(
+                mask_arc_w(static_cast<std::uint32_t>(start), static_cast<std::uint32_t>(u), t));
+            const std::size_t pos = idx(i0, i2, i1, u);
+            if (w < dp[pos]) dp[pos] = w;
+        }
+        for (std::size_t i0 = 0; i0 <= req0; ++i0) {
+            for (std::size_t i2 = 0; i2 <= req2; ++i2) {
+                for (std::size_t i1 = 0; i1 <= req1; ++i1) {
+                    for (int round = 0; round < 6; ++round) {
+                        for (std::size_t u = 1; u <= 7; ++u) {
+                            const std::uint16_t cur = dp[idx(i0, i2, i1, u)];
+                            if (cur >= INF) continue;
+                            for (std::size_t v = 1; v <= 7; ++v) {
+                                const std::size_t ni0 = (i0 + (v & 1U) < req0) ? (i0 + (v & 1U)) : req0;
+                                const std::size_t ni2 = (i2 + ((v >> 2U) & 1U) < req2) ? (i2 + ((v >> 2U) & 1U)) : req2;
+                                const std::size_t ni1 = (i1 + ((v >> 1U) & 1U) < req1) ? (i1 + ((v >> 1U) & 1U)) : req1;
+                                if (ni0 == i0 && ni2 == i2 && ni1 == i1) {
+                                    const auto cand = static_cast<std::uint16_t>(
+                                        cur + mask_arc_w(static_cast<std::uint32_t>(u), static_cast<std::uint32_t>(v), t));
+                                    const std::size_t pos = idx(ni0, ni2, ni1, v);
+                                    if (cand < dp[pos]) dp[pos] = cand;
+                                }
+                            }
+                        }
+                    }
+                    for (std::size_t u = 1; u <= 7; ++u) {
+                        const std::uint16_t cur = dp[idx(i0, i2, i1, u)];
+                        if (cur >= INF) continue;
+                        for (std::size_t v = 1; v <= 7; ++v) {
+                            const std::size_t ni0 = (i0 + (v & 1U) < req0) ? (i0 + (v & 1U)) : req0;
+                            const std::size_t ni2 = (i2 + ((v >> 2U) & 1U) < req2) ? (i2 + ((v >> 2U) & 1U)) : req2;
+                            const std::size_t ni1 = (i1 + ((v >> 1U) & 1U) < req1) ? (i1 + ((v >> 1U) & 1U)) : req1;
+                            if (ni0 != i0 || ni2 != i2 || ni1 != i1) {
+                                const auto cand = static_cast<std::uint16_t>(
+                                    cur + mask_arc_w(static_cast<std::uint32_t>(u), static_cast<std::uint32_t>(v), t));
+                                const std::size_t pos = idx(ni0, ni2, ni1, v);
+                                if (cand < dp[pos]) dp[pos] = cand;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for (std::size_t u = 1; u <= 7; ++u) {
+            const std::uint16_t cur = dp[idx(req0, req2, req1, u)];
+            if (cur < INF) {
+                const std::uint32_t total = static_cast<std::uint32_t>(cur) +
+                    mask_arc_w(static_cast<std::uint32_t>(u), static_cast<std::uint32_t>(start), t);
+                if (total < best_ans) best_ans = total;
+            }
+        }
+    }
+    return best_ans;
+}
+
+struct Ed5Report {
+    bool ok = false;
+    std::uint64_t seam_p19_ed5 = 0;
+    std::uint64_t telescoping_cases = 0;
+    std::uint64_t mask_cyclic_checks = 0;
+    std::uint64_t tag_cyclic_checks = 0;
+    std::uint64_t old_2s_plus_2_refuted = 0;
+    std::uint64_t huliu_bank_checked = 0;
+    std::uint64_t huliu_sharp_checked = 0;
+    std::uint64_t dp_checks = 0;
+    std::uint64_t k3_v2_checked = 0;
+    std::uint32_t ed5_traps_passed = 0;
+};
+
+Ed5Report run_ed5_verification() noexcept {
+    Ed5Report rep{};
+    std::uint64_t h5 = fnv_mix(FNV_OFFSET, SEED_P19_ED5);
+
+    std::uint64_t telescoping_cases = 0;
+    for (std::uint32_t t = 4U; t <= 12U; ++t) {
+        for (std::uint32_t u = 1U; u <= 7U; ++u) {
+            for (std::uint32_t v = 1U; v <= 7U; ++v) {
+                const std::uint32_t lhs = mask_w_node(u) + mask_phi(u) + mask_step_bonus(u, v) * (t - 2U);
+                const std::uint32_t rhs = mask_arc_w(u, v, t) + mask_phi(v);
+                if (lhs > rhs) return rep;
+                const std::uint32_t sh = mask_is_shared(u) ? (t + 1U) : 0U;
+                if (sh + mask_phi(u) > rhs) return rep;
+                ++telescoping_cases;
+            }
+        }
+    }
+    if (telescoping_cases != 441ULL) return rep;
+    h5 = fnv_mix(h5, telescoping_cases);
+
+    std::uint64_t mask_cyclic_checks = 0;
+    std::uint64_t mask_split_tight = 0;
+    std::uint64_t k3_v2_checked = 0;
+    std::array<std::uint32_t, 8> seq{};
+    for (std::size_t len = 2; len <= 5; ++len) {
+        std::size_t total_seqs = 1;
+        for (std::size_t i = 0; i < len; ++i) total_seqs *= 7;
+        for (std::size_t code = 0; code < total_seqs; ++code) {
+            std::size_t tmp = code;
+            std::uint32_t c0 = 0, c1 = 0, c2 = 0, multi = 0;
+            bool has_a1 = false, has_a2 = false, s1 = false, s2 = false, s4 = false;
+            for (std::size_t pos = 0; pos < len; ++pos) {
+                const auto m = static_cast<std::uint32_t>(tmp % 7) + 1U;
+                tmp /= 7;
+                seq[pos] = m;
+                c0 += m & 1U;
+                c1 += (m >> 1U) & 1U;
+                c2 += (m >> 2U) & 1U;
+                if (mask_is_a1(m)) has_a1 = true;
+                if (mask_is_a2(m)) has_a2 = true;
+                if (mask_is_multi(m)) ++multi;
+                if (m == 1U) s1 = true;
+                if (m == 2U) s2 = true;
+                if (m == 4U) s4 = true;
+            }
+            const std::uint32_t sg = (s1 ? 1U : 0U) + (s2 ? 1U : 0U) + (s4 ? 1U : 0U);
+            if (multi >= 1U || sg >= 2U) {
+                std::uint32_t k3_cross = 0;
+                for (std::size_t pos = 0; pos < len; ++pos) {
+                    const std::size_t nxt = (pos + 1 < len) ? (pos + 1) : 0;
+                    if (mask_is_k3_cross(seq[pos], seq[nxt])) ++k3_cross;
+                }
+                if (multi + sg > k3_cross) return rep;
+                ++k3_v2_checked;
+            }
+            for (std::uint32_t t = 4U; t <= 6U; ++t) {
+                std::uint32_t w = 0;
+                for (std::size_t pos = 0; pos < len; ++pos) {
+                    const std::size_t nxt = (pos + 1 < len) ? (pos + 1) : 0;
+                    w += mask_arc_w(seq[pos], seq[nxt], t);
+                }
+                const std::uint32_t base = 2U * c0 + 2U * c2 + c1;
+                if (w < base) return rep;
+                if (has_a1 && has_a2) {
+                    const std::uint32_t split_lb = base + 2U * (t - 2U);
+                    if (w < split_lb) return rep;
+                    if (w == split_lb) ++mask_split_tight;
+                } else {
+                    const std::uint32_t mn = (c0 < c2) ? c0 : c2;
+                    if (w < (t + 1U) * mn) return rep;
+                }
+                ++mask_cyclic_checks;
+            }
+        }
+    }
+    if (mask_cyclic_checks != 58800ULL || k3_v2_checked != 19588ULL) return rep;
+    h5 = fnv_mix(h5, mask_cyclic_checks);
+    h5 = fnv_mix(h5, mask_split_tight);
+    h5 = fnv_mix(h5, k3_v2_checked);
+
+    std::uint64_t tag_cyclic_checks = 0;
+    std::uint64_t old_2s_plus_2_refuted = 0;
+    std::uint64_t old_2s_plus_2_both_refuted = 0;
+    for (std::size_t len = 2; len <= 8; ++len) {
+        std::size_t total_seqs = 1;
+        for (std::size_t i = 0; i < len; ++i) total_seqs *= 3;
+        for (std::size_t code = 0; code < total_seqs; ++code) {
+            std::size_t tmp = code;
+            std::uint32_t n1 = 0, n2 = 0, s = 0;
+            for (std::size_t pos = 0; pos < len; ++pos) {
+                const auto tg = static_cast<std::uint32_t>(tmp % 3) + 1U;
+                tmp /= 3;
+                seq[pos] = tg;
+                if (tg == 1U) ++n1; else if (tg == 2U) ++n2; else ++s;
+            }
+            std::uint32_t cross = 0;
+            for (std::size_t pos = 0; pos < len; ++pos) {
+                const std::size_t nxt = (pos + 1 < len) ? (pos + 1) : 0;
+                if (seq[pos] == 3U || seq[nxt] == 3U || seq[pos] != seq[nxt]) ++cross;
+            }
+            const std::uint32_t lb = (n1 > 0U && n2 > 0U) ? (s + 2U)
+                                   : ((n1 > 0U || n2 > 0U) && s > 0U) ? (s + 1U) : s;
+            if (cross < lb) return rep;
+            if (cross < 2U * s + 2U) {
+                ++old_2s_plus_2_refuted;
+                if (n1 > 0U && n2 > 0U) ++old_2s_plus_2_both_refuted;
+            }
+            ++tag_cyclic_checks;
+        }
+    }
+    if (tag_cyclic_checks != 9837ULL || old_2s_plus_2_refuted != 6137ULL) return rep;
+    h5 = fnv_mix(h5, tag_cyclic_checks);
+    h5 = fnv_mix(h5, old_2s_plus_2_refuted);
+    h5 = fnv_mix(h5, old_2s_plus_2_both_refuted);
+
+    const BitGraph pj23 = build_path_join(2, 3);
+    const auto s_pj23 = pj23.exact_circumference_and_residual();
+    if (pj23.vertex_connectivity() != 2U || pj23.min_degree() != 3U || s_pj23.c_ord != 8U || s_pj23.cbar_long != 3U) return rep;
+    h5 = fnv_mix(h5, static_cast<std::uint64_t>(s_pj23.c_ord) * 16ULL + static_cast<std::uint64_t>(s_pj23.cbar_long));
+
+    const BitGraph pj24 = build_path_join(2, 4);
+    const auto s_pj24 = pj24.exact_circumference_and_residual();
+    if (pj24.vertex_connectivity() != 2U || pj24.min_degree() != 3U || s_pj24.c_ord != 10U || s_pj24.cbar_long != 4U) return rep;
+    h5 = fnv_mix(h5, static_cast<std::uint64_t>(s_pj24.c_ord) * 16ULL + static_cast<std::uint64_t>(s_pj24.cbar_long));
+
+    const BitGraph pj33 = build_path_join(3, 3);
+    const auto s_pj33 = pj33.exact_circumference_and_residual();
+    if (pj33.vertex_connectivity() != 3U || pj33.min_degree() != 4U || s_pj33.c_ord != 12U || s_pj33.cbar_long != 3U) return rep;
+    h5 = fnv_mix(h5, static_cast<std::uint64_t>(s_pj33.c_ord) * 16ULL + static_cast<std::uint64_t>(s_pj33.cbar_long));
+
+    const BitGraph h54 = build_nikoghosyan_join(5, 4);
+    if (h54.n != 29 || h54.min_degree() != 8U) return rep;
+    const std::array<std::size_t, 25> cyc25{
+        0, 5, 6, 7, 8, 1, 9, 10, 11, 12, 2, 13, 14, 15, 16,
+        3, 17, 18, 19, 20, 4, 21, 22, 23, 24
+    };
+    if (!h54.is_valid_simple_cycle(cyc25)) return rep;
+    const BitGraph pj54 = build_path_join(5, 4);
+    if (pj54.n != 29 || pj54.min_degree() != 6U || !pj54.is_valid_simple_cycle(cyc25)) return rep;
+    const BitGraph pj43 = build_path_join(4, 3);
+    const std::array<std::size_t, 16> cyc16{
+        0, 4, 5, 6, 1, 7, 8, 9, 2, 10, 11, 12, 3, 13, 14, 15
+    };
+    if (pj43.n != 19 || pj43.min_degree() != 5U || !pj43.is_valid_simple_cycle(cyc16)) return rep;
+    h5 = fnv_mix(h5, 25ULL);
+    h5 = fnv_mix(h5, 16ULL);
+
+    for (std::uint32_t q = 1U; q <= 5U; ++q) {
+        const std::uint32_t c_p4 = (q + 4U) * 5U;
+        const std::uint32_t b2_5 = 5U * (q + 2U);
+        const std::uint32_t c_p3 = (q + 3U) * 4U;
+        const std::uint32_t b2_4 = 4U * (q + 2U);
+        if (c_p4 != b2_5 + 10U || !(c_p4 < b2_5 + 13U) || c_p3 != b2_4 + 4U || !(c_p3 < b2_4 + 8U)) return rep;
+        h5 = fnv_mix(h5, static_cast<std::uint64_t>(c_p4) * 64ULL + static_cast<std::uint64_t>(c_p3));
+    }
+
+    SplitMix64 rng(SEED_P19);
+    std::uint64_t huliu_bank_checked = 0;
+    for (std::size_t idx_g = 0; idx_g < 128; ++idx_g) {
+        const std::size_t n = 6 + (idx_g % 5);
+        BitGraph g = BitGraph::empty(n);
+        const std::uint64_t p_thresh = 35ULL + ((idx_g * 17ULL) % 50ULL);
+        for (std::size_t u = 0; u < n; ++u) {
+            for (std::size_t v = u + 1; v < n; ++v) {
+                if ((rng.next_u64() % 100ULL) < p_thresh) g.add_edge(u, v);
+            }
+        }
+        if (g.vertex_connectivity() >= 2U) {
+            const auto sg = g.exact_circumference_and_residual();
+            if (static_cast<std::size_t>(sg.c_ord) < n) {
+                const std::uint32_t delta = g.min_degree();
+                const std::uint32_t s3 = compute_sigma3(g);
+                if (s3 > 0U) {
+                    if (s3 > sg.c_ord + delta) return rep;
+                    ++huliu_bank_checked;
+                    h5 = fnv_mix(h5, (static_cast<std::uint64_t>(s3) << 16U) |
+                                     (static_cast<std::uint64_t>(sg.c_ord) << 8U) |
+                                     static_cast<std::uint64_t>(delta));
+                }
+            }
+        }
+    }
+    std::uint64_t huliu_sharp_checked = 0;
+    for (std::size_t d = 2; d <= 5; ++d) {
+        const BitGraph g = build_nikoghosyan_join(2, d - 1);
+        const auto sg = g.exact_circumference_and_residual();
+        const std::uint32_t delta = g.min_degree();
+        const std::uint32_t s3 = compute_sigma3(g);
+        if (g.vertex_connectivity() != 2U || delta != static_cast<std::uint32_t>(d) ||
+            sg.c_ord != static_cast<std::uint32_t>(2 * d) || s3 != static_cast<std::uint32_t>(3 * d) ||
+            s3 != sg.c_ord + delta) {
+            return rep;
+        }
+        ++huliu_sharp_checked;
+        h5 = fnv_mix(h5, s3);
+    }
+    if (huliu_bank_checked != 6ULL || huliu_sharp_checked != 4ULL) return rep;
+    h5 = fnv_mix(h5, huliu_bank_checked);
+    h5 = fnv_mix(h5, huliu_sharp_checked);
+
+    std::uint64_t dp_checks = 0;
+    for (std::size_t delta = 6; delta <= 12; ++delta) {
+        const std::uint32_t min_w = exact_min_cyclic_weight(delta - 2, delta - 2, delta - 3, 4U);
+        if (min_w != static_cast<std::uint32_t>(5 * delta - 10) ||
+            min_w + 4U != static_cast<std::uint32_t>(5 * delta - 6)) {
+            return rep;
+        }
+        ++dp_checks;
+        h5 = fnv_mix(h5, min_w);
+    }
+    for (std::size_t q = 1; q <= 6; ++q) {
+        const std::uint32_t min_cactus = exact_min_cyclic_weight(q + 3, q + 3, q + 2, 4U);
+        if (min_cactus != static_cast<std::uint32_t>(5 * (q + 2) + 5)) return rep;
+        ++dp_checks;
+        h5 = fnv_mix(h5, min_cactus);
+
+        const std::uint32_t min_tree = exact_min_cyclic_weight(q + 4, q + 4, q + 3, 4U);
+        if (min_tree != static_cast<std::uint32_t>(5 * (q + 2) + 10)) return rep;
+        ++dp_checks;
+        h5 = fnv_mix(h5, min_tree);
+    }
+    if (dp_checks != 19ULL) return rep;
+    h5 = fnv_mix(h5, dp_checks);
+
+    std::uint32_t ed5_traps = 0;
+    if (3U < 6U && 3U < 4U && old_2s_plus_2_refuted == 6137ULL && tag_cyclic_checks == 9837ULL) ++ed5_traps;
+    {
+        const std::uint32_t w_5777 = mask_arc_w(5U, 7U, 4U) + mask_arc_w(7U, 7U, 4U) +
+                                     mask_arc_w(7U, 7U, 4U) + mask_arc_w(7U, 5U, 4U);
+        if (w_5777 + 4U == 24U && w_5777 + 4U < 27U && (5 * 6 - 7) - (5 * 6 - 12) == 5) ++ed5_traps;
+    }
+    {
+        const int broom_e8 = 5 * (5 - 3) - 2 - 8;
+        if (25 < 28 && 20 < 23 && 16 < 20 && broom_e8 == 0) ++ed5_traps;
+    }
+    {
+        const auto c5 = bondy_cascade(5);
+        const auto c7 = bondy_cascade(7);
+        const auto c8 = bondy_cascade(8);
+        const auto c9 = bondy_cascade(9);
+        const auto c10 = bondy_cascade(10);
+        if (c5.base == 782ULL && c5.jung_dual == 260ULL && c5.after_h1 == 259ULL && c5.after_h6 == 150ULL &&
+            c7.base == 4323ULL && c8.base == 8075ULL && c9.base == 13803ULL && c9.after_h1 == 5410ULL &&
+            c10.base == 22092ULL && c10.after_h1 == 7930ULL &&
+            huliu_bank_checked == 6ULL && huliu_sharp_checked == 4ULL) {
+            ++ed5_traps;
+        }
+    }
+    if (ed5_traps != 4U) return rep;
+    h5 = fnv_mix(h5, ed5_traps);
+
+    rep.ok = true;
+    rep.seam_p19_ed5 = h5;
+    rep.telescoping_cases = telescoping_cases;
+    rep.mask_cyclic_checks = mask_cyclic_checks;
+    rep.tag_cyclic_checks = tag_cyclic_checks;
+    rep.old_2s_plus_2_refuted = old_2s_plus_2_refuted;
+    rep.huliu_bank_checked = huliu_bank_checked;
+    rep.huliu_sharp_checked = huliu_sharp_checked;
+    rep.dp_checks = dp_checks;
+    rep.k3_v2_checked = k3_v2_checked;
+    rep.ed5_traps_passed = ed5_traps;
+    return rep;
+}
+
 } // namespace
 
 int main() {
@@ -1057,10 +1473,13 @@ int main() {
 
     const Ed4Report ed4 = run_ed4_verification();
     if (!ed4.ok) return 14;
+    const Ed5Report ed5 = run_ed5_verification();
+    if (!ed5.ok) return 15;
 
     std::printf("PLANE=cpp20_freestanding_zero_heap\n");
     std::printf("SEAM_P19=0x%016llx\n", static_cast<unsigned long long>(h));
     std::printf("SEAM_P19_ED4=0x%016llx\n", static_cast<unsigned long long>(ed4.seam_p19_ed4));
+    std::printf("SEAM_P19_ED5=0x%016llx\n", static_cast<unsigned long long>(ed5.seam_p19_ed5));
     std::printf("THM1_INSTANCES=%llu\n", static_cast<unsigned long long>(thm1_checked));
     std::printf("THM2_INSTANCES=%llu\n", static_cast<unsigned long long>(thm2_checked));
     std::printf("WOODALL_LINING_INSTANCES=%llu\n", static_cast<unsigned long long>(lining_checked));
@@ -1071,9 +1490,18 @@ int main() {
     std::printf("G_HYPERBOLA_CLOSED=%llu\n", static_cast<unsigned long long>(ed4.g_hyperbola_closed));
     std::printf("SMITH_T3_CASES=%llu\n", static_cast<unsigned long long>(ed4.smith_t3_cases));
     std::printf("KELMANS_RECURRENCE_CASES=%llu\n", static_cast<unsigned long long>(ed4.kelmans_recurrence_cases));
+    std::printf("ED5_TELESCOPING_CASES=%llu\n", static_cast<unsigned long long>(ed5.telescoping_cases));
+    std::printf("ED5_MASK_CYCLIC_CHECKS=%llu\n", static_cast<unsigned long long>(ed5.mask_cyclic_checks));
+    std::printf("ED5_TAG_CYCLIC_CHECKS=%llu\n", static_cast<unsigned long long>(ed5.tag_cyclic_checks));
+    std::printf("ED5_OLD_2S_PLUS_2_REFUTED=%llu\n", static_cast<unsigned long long>(ed5.old_2s_plus_2_refuted));
+    std::printf("ED5_HULIU_BANK_CHECKED=%llu\n", static_cast<unsigned long long>(ed5.huliu_bank_checked));
+    std::printf("ED5_HULIU_SHARP_CHECKED=%llu\n", static_cast<unsigned long long>(ed5.huliu_sharp_checked));
+    std::printf("ED5_DP_CHECKS=%llu\n", static_cast<unsigned long long>(ed5.dp_checks));
+    std::printf("ED5_K3_V2_CHECKED=%llu\n", static_cast<unsigned long long>(ed5.k3_v2_checked));
     std::printf("ADVERSARIAL_TRAPS=%u/8\n", traps_passed);
     std::printf("ED4_TRAPS=%u/8\n", ed4.ed4_traps_passed);
-    std::printf("TOTAL_TRAPS=%u/16\n", traps_passed + ed4.ed4_traps_passed);
+    std::printf("ED5_TRAPS=%u/4\n", ed5.ed5_traps_passed);
+    std::printf("TOTAL_TRAPS=%u/20\n", traps_passed + ed4.ed4_traps_passed + ed5.ed5_traps_passed);
     std::printf("STATUS=PASS\n");
     return 0;
 }

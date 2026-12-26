@@ -52,7 +52,7 @@ theorem p19_kelmans_quadratic_potential_universal :
         (du - a)^2 + (du + b)^2 == du^2 + (du + b - a)^2 + 2 * a * b
     by auto
 
--- 3. Bondy = Nikoghosyan Equivalence, Exact ERR-CD-13 N_box(6) = 2037, & H1/H6 Annihilation
+-- 3. Bondy = Nikoghosyan Equivalence, Exact ERR-CD-13 N_box(6) = 2037, & Repaired Zero-Split k=4 Closure
 theorem p19_bondy_nikoghosyan_identity :
     forall k delta : Int,
         (k + 1) * delta - k * (k - 1) == (delta - k + 2) * (k + 1) - 2
@@ -62,9 +62,9 @@ theorem p19_err_cd_13_exact_nbox6 :
     3 * (27 * 28) / 2 + 21 * (2 * 21 + 2 - 1) == 2037
     by auto
 
-theorem p19_h6_k4_dirac_bondy_closure_margin :
+theorem p19_h6_k4_zero_split_telescoping_margin :
     forall delta : Int,
-        (5 * delta - 2 * 4 + 5) - ((delta - 4 + 2) * (4 + 1) - 2) == 9
+        (5 * delta - 7) - ((delta - 4 + 2) * (4 + 1) - 2) == 5
     by auto
 
 theorem p19_h6_k6_zero_gain_ceiling :
@@ -72,17 +72,17 @@ theorem p19_h6_k6_zero_gain_ceiling :
         (6 * (delta - 6 + 2) + 6) - (5 * delta - 2 * 6 + 5) >= 1
     by auto
 
--- 4. Jung Crossing Deficit (H2) & Shifted Hyperbola (H7)
+-- 4. Jung Crossing Deficit (H2) & Repaired Shifted Hyperbola with Explicit e = d_ext(v_2) (H7)
 theorem p19_h7_shifted_jung_identity :
-    forall k q : Int,
-        (4 * q + 2 * k + 8 + q) - k * (q + 2) == 8 - (k - 5) * q
+    forall k q e : Int,
+        (4 * q + 2 * k + 8 + q - e) - k * (q + 2) == 8 - (k - 5) * q - e
     by auto
 
 theorem p19_h7_minimal_barrier_8_3 :
     (4 * 3 + 2 * 8 + 8 + 3) - 8 * (3 + 2) == -1
     by auto
 
--- 5. Master g-Hyperbola (H3) & Shifted Master g-Hyperbola lam = 5 Wall (H8)
+-- 5. Master g-Hyperbola (H3) & Repaired Two-Branch Shifted Master g-Hyperbola with Explicit e (H8)
 theorem p19_h3_master_g_hyperbola_identity :
     forall lam g q r : Int,
         (6 * lam + 4 * q - 4 * g + r * (lam - 4)) - lam * (q + 2)
@@ -90,14 +90,14 @@ theorem p19_h3_master_g_hyperbola_identity :
     by auto
 
 theorem p19_h8_shifted_master_g_identity :
-    forall lam g q r : Int,
-        (7 * lam + 5 * q - 5 * g - 2 + r * (lam - 5)) - lam * (q + 2)
-            == 5 * (lam - g) - 2 - (lam - 5) * (q - r)
+    forall lam g q r e : Int,
+        (7 * lam + 5 * q - 5 * g - 2 + r * (lam - 5) - e) - lam * (q + 2)
+            == 5 * (lam - g) - 2 - (lam - 5) * (q - r) - e
     by auto
 
-theorem p19_h8_lam5_cactus_uniform_plus8 :
-    forall q r : Int,
-        (7 * 5 + 5 * q - 5 * 3 - 2 + r * (5 - 5)) - 5 * (q + 2) == 8
+theorem p19_h8_lam5_two_branch_cactus_wall :
+    forall q : Int,
+        5 * (q + 3) - 5 * (q + 2) == 5
     by auto
 
 -- 6. Smith t <= 3 Unconditional Closure (H9) & Iterated Kelmans Decay (H10)

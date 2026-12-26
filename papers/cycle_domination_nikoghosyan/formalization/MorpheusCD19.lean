@@ -7,6 +7,7 @@ module
 
 public import MorpheusCD19.DualityAndKelmans
 public import MorpheusCD19.ExtremalFamilies
+public import MorpheusCD19.TelescopingRepairs
 public import MorpheusCD19.FrontierHypotheses
 
 /-!

@@ -13,15 +13,15 @@ public import Mathlib.Combinatorics.SimpleGraph.Walk.Basic
 public import Mathlib.Tactic
 
 /-!
-# Paper #19 Palomar Challenge: 8/8 Cycle Domination & Extremal Graph Theory Theorems
+# Paper #19 Palomar Challenge: 14/14 Cycle Domination & Extremal Graph Theory Theorems
 
-Eight standalone universally quantified Mathlib4 `v4.36.0` theorems over canonical
+Fourteen standalone universally quantified Mathlib4 `v4.36.0` theorems over canonical
 `SimpleGraph`, `SimpleGraph.Connected`, `SimpleGraph.induce`, `SimpleGraph.minDegree`,
 `SimpleGraph.degree`, `SimpleGraph.Walk.IsCycle`, `SimpleGraph.Walk.IsPath`, `Finset.card`,
-and `ℝ` accompanying Paper #19 (*Duality, Kelmans Potential, and Exact Sharpness in Cycle
-Domination and Path-Length Extremal Graph Theory*), extending the merged
-`google-deepmind/formal-papers` PR `#38` (`1109232f8451`) discharge of Nikoghosyan (2009)
-and Li & Ning (2021).
+`List (Fin 7)`, and `ℝ` accompanying Paper #19 Edition 5 (*Duality, Kelmans Potential,
+and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph Theory*),
+extending the merged `google-deepmind/formal-papers` PR `#38` (`1109232f8451`) discharge
+of Nikoghosyan (2009) and Li & Ning (2021).
 -/
 
 @[expose] public section
@@ -170,6 +170,63 @@ def g12DblGraph : SimpleGraph (Fin 12) where
 instance g12DblGraphDecidable : DecidableRel g12DblGraph.Adj :=
   fun _ _ => instDecidableAnd
 
+/-- Non-recursive cyclic adjacent-pair decomposition of a list of length `≥ 2`. -/
+def cyclicPairs {α : Type*} : List α → List (α × α)
+  | [] => []
+  | [_] => []
+  | x :: y :: rest => (x :: y :: rest).zip (y :: rest ++ [x])
+
+/-- Bit `0` (`v_1`), bit `1` (`v_2`), and bit `2` (`v_t`) of a 3-bit mask `m : Fin 7` (`m.val + 1 ∈ {1..7}`). -/
+def maskB0 (m : Fin 7) : Bool := (m.val + 1) % 2 == 1
+def maskB1 (m : Fin 7) : Bool := ((m.val + 1) / 2) % 2 == 1
+def maskB2 (m : Fin 7) : Bool := ((m.val + 1) / 4) % 2 == 1
+def maskIsA1 (m : Fin 7) : Bool := maskB0 m && !maskB2 m
+def maskIsA2 (m : Fin 7) : Bool := maskB2 m && !maskB0 m
+def maskIsMulti (m : Fin 7) : Bool :=
+  (maskB0 m && maskB1 m) || (maskB0 m && maskB2 m) || (maskB1 m && maskB2 m)
+
+/-- Exact longest-path arc weight on `P = v_1 v_2 ... v_t` (`t ≥ 4`) for 3-bit masks. -/
+def maskArcW (t : ℕ) (u v : Fin 7) : ℕ :=
+  if (maskB0 u && maskB2 v) || (maskB2 u && maskB0 v) then t + 1
+  else if (maskB1 u && maskB2 v) || (maskB2 u && maskB1 v) then t
+  else if (maskB0 u && maskB1 v) || (maskB1 u && maskB0 v) then 3
+  else 2
+
+/-- `K_3` crossing-arc predicate: every adjacent pair except identical singletons `{1, 2, 4}`. -/
+def maskIsK3Cross (u v : Fin 7) : Bool :=
+  !(u == v && (u.val == 0 || u.val == 1 || u.val == 3))
+
+def sumB0 (L : List (Fin 7)) : ℕ := L.countP maskB0
+def sumB1 (L : List (Fin 7)) : ℕ := L.countP maskB1
+def sumB2 (L : List (Fin 7)) : ℕ := L.countP maskB2
+def countMulti (L : List (Fin 7)) : ℕ := L.countP maskIsMulti
+def singleGroups (L : List (Fin 7)) : ℕ :=
+  (if L.any (· == (0 : Fin 7)) then 1 else 0) +
+  (if L.any (· == (1 : Fin 7)) then 1 else 0) +
+  (if L.any (· == (3 : Fin 7)) then 1 else 0)
+def cyclicWeight (t : ℕ) (L : List (Fin 7)) : ℕ :=
+  ((cyclicPairs L).map (fun p => maskArcW t p.1 p.2)).sum
+def cyclicK3Cross (L : List (Fin 7)) : ℕ :=
+  (cyclicPairs L).countP (fun p => maskIsK3Cross p.1 p.2)
+
+/-- Parametric path-petal extremal join family `K_m ∨ (m + 1) P_a` on `Fin (m + (m + 1) * a)`. -/
+def pathJoinGraph (m a : ℕ) : SimpleGraph (Fin (m + (m + 1) * a)) where
+  Adj x y :=
+    x ≠ y ∧
+    (x.val < m ∨ y.val < m ∨
+      ((x.val - m) / a = (y.val - m) / a ∧
+       ((x.val - m) % a + 1 = (y.val - m) % a ∨ (y.val - m) % a + 1 = (x.val - m) % a)))
+  symm := Std.Symm.mk (fun _ _ h =>
+    And.intro (Ne.symm h.1)
+      (Or.elim h.2 (fun hx => Or.inr (Or.inl hx))
+        (fun h2 => Or.elim h2 (fun hy => Or.inl hy)
+          (fun hp => Or.inr (Or.inr (And.intro (Eq.symm hp.1) (Or.symm hp.2)))))))
+  loopless := Std.Irrefl.mk (fun _ h => h.1 rfl)
+
+instance pathJoinGraphDecidable (m a : ℕ) :
+    DecidableRel (pathJoinGraph m a).Adj :=
+  fun _ _ => instDecidableAnd
+
 /-! ### Challenge Theorem Statements (14/14 Universal Mathlib4 Targets) -/
 
 theorem nikoghosyan_real_degree_equiv_and_duality (n delta lam : ℕ)
@@ -279,22 +336,48 @@ theorem bondy_v2_charging_and_k4_dirac_annihilation :
     (∀ k delta : ℕ, 4 ≤ k → k ≤ delta →
       ((k : ℝ) + 1) * (delta : ℝ) - (k : ℝ) * ((k : ℝ) - 1) =
         (((delta - k + 2) * (k + 1) - 2 : ℕ) : ℝ)) ∧
-    (∀ k delta rCap b t : ℕ,
-      4 ≤ k → k ≤ delta → rCap ≤ delta - k + 1 → rCap + 2 ≤ b → k ≤ t →
-      5 * delta - 2 * k + 5 ≤
-        2 * (2 * (delta - k) + 4 - rCap) + b * (k - 1) + (k - 1) + (delta - k + 1 - rCap)) ∧
-    (∀ {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj],
-      4 ≤ G.minDegree →
-      Fintype.card V ≤ (G.minDegree - 4 + 2) * 5 - 2 →
-      5 * G.minDegree - 3 ≤ Fintype.card V → False) ∧
+    (∀ (x y : Fin 7) (tail : List (Fin 7)) (t : ℕ), 4 ≤ t →
+      (2 * sumB0 (x :: y :: tail) + 2 * sumB2 (x :: y :: tail) + sumB1 (x :: y :: tail) ≤
+        cyclicWeight t (x :: y :: tail)) ∧
+      ((∃ u1 ∈ x :: y :: tail, maskIsA1 u1 = true) →
+       (∃ u2 ∈ x :: y :: tail, maskIsA2 u2 = true) →
+       2 * sumB0 (x :: y :: tail) + 2 * sumB2 (x :: y :: tail) + sumB1 (x :: y :: tail) + 2 * (t - 2) ≤
+        cyclicWeight t (x :: y :: tail)) ∧
+      (((∀ m ∈ x :: y :: tail, maskIsA1 m = false) ∨ (∀ m ∈ x :: y :: tail, maskIsA2 m = false)) →
+       (t + 1) * min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) ≤
+        cyclicWeight t (x :: y :: tail))) ∧
+    (∀ (x y : Fin 7) (tail : List (Fin 7)) (delta e : ℕ),
+      6 ≤ delta →
+      delta - 2 ≤ sumB0 (x :: y :: tail) →
+      delta - 2 ≤ sumB2 (x :: y :: tail) →
+      delta - 3 ≤ sumB1 (x :: y :: tail) + e →
+      5 * delta - 7 ≤ cyclicWeight 4 (x :: y :: tail) + (4 + e) ∧
+      ((delta - 4 + 2) * 5 - 2) + 5 = 5 * delta - 7 ∧
+      5 * delta - 6 ≤ cyclicWeight 4 (x :: y :: tail) + (4 + e)) ∧
+    (cyclicWeight 4 [4, 6, 6, 6] + 4 = 5 * 6 - 6 ∧
+     cyclicWeight 4 [4, 6, 6, 6] + 4 < 5 * 6 - 3) ∧
+    (∀ (x y : Fin 7) (tail : List (Fin 7)) (k t delta e : ℕ),
+      4 ≤ k → k ≤ t → k ≤ delta →
+      delta - k + 2 ≤ sumB0 (x :: y :: tail) →
+      delta - k + 2 ≤ sumB2 (x :: y :: tail) →
+      delta - k + 1 ≤ sumB1 (x :: y :: tail) + e →
+      (delta - k + 2) * (k + 1) + k ≤ cyclicWeight t (x :: y :: tail) + (k + e) ∨
+      5 * delta - 2 * k + 5 ≤ cyclicWeight t (x :: y :: tail) + (k + e)) ∧
     (∀ delta : ℕ, 12 ≤ delta → 5 * delta - 7 < 6 * (delta - 4) + 6) ∧
     (3 * (27 * 28 / 2) + 21 * (2 * 21 + 2 - 1) = 2037) := by
   sorry
 
 theorem jung_shifted_hyperbola_and_minimal_barriers :
+    (∀ (x y : Fin 7) (tail : List (Fin 7)) (k t q e : ℕ),
+      5 ≤ k → k - 1 ≤ t →
+      q + 3 ≤ sumB0 (x :: y :: tail) →
+      q + 3 ≤ sumB2 (x :: y :: tail) →
+      q + 2 ≤ sumB1 (x :: y :: tail) + e →
+      k * (q + 2) + k ≤ cyclicWeight t (x :: y :: tail) ∨
+      5 * q + 2 * k + 8 ≤ cyclicWeight t (x :: y :: tail) + e) ∧
     (∀ k q : ℕ, 5 ≤ k →
       (k * (q + 2) ≤ 4 * q + 2 * k + 8 + q ↔ (k - 5) * q ≤ 8)) ∧
-    (∀ k q : ℝ, (4 * q + 2 * k + 8 + q) - k * (q + 2) = 8 - (k - 5) * q) ∧
+    (∀ k q e : ℝ, (4 * q + 2 * k + 8 + q - e) - k * (q + 2) = 8 - (k - 5) * q - e) ∧
     (7 * (3 + 2) ≤ 4 * 3 + 2 * 7 + 8 + 3 ∧
      7 * (4 + 2) ≤ 4 * 4 + 2 * 7 + 8 + 4 ∧
      9 * (2 + 2) ≤ 4 * 2 + 2 * 9 + 8 + 2 ∧
@@ -305,17 +388,29 @@ theorem jung_shifted_hyperbola_and_minimal_barriers :
   sorry
 
 theorem shifted_master_g_hyperbola_and_lam5_wall :
-    (∀ lam g q r : ℝ,
-      (7 * lam + 5 * q - 5 * g - 2 + r * (lam - 5)) - lam * (q + 2) =
-        5 * (lam - g) - 2 - (lam - 5) * (q - r)) ∧
-    (∀ lam g q rCap : ℕ, 5 ≤ lam → 2 ≤ g → g ≤ lam - 2 → rCap ≤ q →
-      (lam * (q + 2) < 7 * lam + 5 * q - 5 * g - 2 + rCap * (lam - 5) ↔
-        (lam - 5) * (q - rCap) + 2 < 5 * (lam - g))) ∧
-    (∀ q rCap : ℕ, rCap ≤ q →
-      5 * (q + 2) + 8 = 7 * 5 + 5 * q - 5 * 3 - 2 + rCap * (5 - 5)) ∧
-    (∀ q rCap : ℕ, rCap ≤ q →
-      5 * (q + 2) + 13 = 7 * 5 + 5 * q - 5 * 2 - 2 + rCap * (5 - 5)) ∧
-    (∀ lam q rCap : ℕ, 5 ≤ lam → rCap ≤ q → q - rCap ≤ 5 →
+    ((nikoghosyanJoinGraph 5 4).minDegree = 8 ∧
+     ∀ (u : Fin 29) (c : (nikoghosyanJoinGraph 5 4).Walk u u), c.IsCycle →
+       c.length ≤ 5 * (8 - 5 + 2) ∧ c.length < 5 * (8 - 5 + 2) + 3) ∧
+    (∀ q : ℕ, 1 ≤ q →
+      (pathJoinGraph (q + 4) 4).minDegree = 5 + q ∧
+      (∀ (u : Fin ((q + 4) + (q + 4 + 1) * 4)) (c : (pathJoinGraph (q + 4) 4).Walk u u),
+        c.IsCycle → c.length ≤ 5 * (q + 2) + 10 ∧ c.length < 5 * (q + 2) + 13) ∧
+      (pathJoinGraph (q + 3) 3).minDegree = 4 + q ∧
+      (∀ (u : Fin ((q + 3) + (q + 3 + 1) * 3)) (c : (pathJoinGraph (q + 3) 3).Walk u u),
+        c.IsCycle → c.length ≤ 4 * (q + 2) + 4 ∧ c.length < 4 * (q + 2) + 8)) ∧
+    (∀ (x y : Fin 7) (tail : List (Fin 7)) (lam g t q e : ℕ),
+      5 ≤ lam → 2 ≤ g → g ≤ lam - 1 → lam - 1 ≤ t →
+      lam + q + 1 - g ≤ sumB0 (x :: y :: tail) →
+      lam + q + 1 - g ≤ sumB2 (x :: y :: tail) →
+      lam + q - g ≤ sumB1 (x :: y :: tail) + e →
+      lam * (q + 2) + lam * (lam - g - 1) ≤ cyclicWeight t (x :: y :: tail) ∨
+      7 * lam + 5 * q - 5 * g - 2 ≤ cyclicWeight t (x :: y :: tail) + e) ∧
+    (∀ lam g q r e : ℝ,
+      (7 * lam + 5 * q - 5 * g - 2 + r * (lam - 5) - e) - lam * (q + 2) =
+        5 * (lam - g) - 2 - (lam - 5) * (q - r) - e) ∧
+    (cyclicWeight 4 [4, 6, 6, 6] = 5 * (1 + 2) + 5 ∧
+     cyclicWeight 4 [4, 6, 6, 6] < 5 * (1 + 2) + 8) ∧
+    (∀ lam q rCap : ℕ, 6 ≤ lam → rCap ≤ q → q - rCap ≤ 5 →
       lam * (q + 2) + 3 ≤ 7 * lam + 5 * q - 5 * 4 - 2 + rCap * (lam - 5)) := by
   sorry
 
@@ -343,7 +438,11 @@ theorem unconditional_smith_t_le_3_p4_free_closure :
     (∀ k t delta : ℕ, 2 ≤ k → 1 ≤ t → k ≤ delta → delta ≤ k + t - 1 →
       (k * (delta - k + 2) + t) / (t + 1) + (k * (k + t - 1 - delta)) / (t + 1) = k) ∧
     (∀ k t delta : ℕ, 2 ≤ k → 1 ≤ t → k ≤ delta →
-      ((k - 1) * (t + 1) < k * (delta - k + 2) ↔ k + t - 1 ≤ delta + t / k)) := by
+      ((k - 1) * (t + 1) < k * (delta - k + 2) ↔ k + t - 1 ≤ delta + t / k)) ∧
+    (∀ (x y : Fin 7) (tail : List (Fin 7)),
+      (1 ≤ countMulti (x :: y :: tail) ∨ 2 ≤ singleGroups (x :: y :: tail)) →
+      countMulti (x :: y :: tail) + singleGroups (x :: y :: tail) ≤
+        cyclicK3Cross (x :: y :: tail)) := by
   sorry
 
 theorem iterated_kelmans_recurrence_and_g12dbl_witness :
