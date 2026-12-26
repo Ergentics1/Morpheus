@@ -65,5 +65,14 @@ import CycleDominationCore
 #print axioms CycleDominationCore.sol_39_h9_unconditional_smith_t_le_3_and_frontier
 #print axioms CycleDominationCore.sol_40_h10_iterated_kelmans_decay_and_g12dbl
 
+-- Edition-5 7/7 Choice-Free 1-Bit Telescoping & Moderation-Repair Theorems (sol_41 .. sol_47)
+#print axioms CycleDominationCore.sol_41_telescoping_potential_49cases
+#print axioms CycleDominationCore.sol_42_cyclic_list_telescoping_and_split
+#print axioms CycleDominationCore.sol_43_exact_three_regime_tag_law_and_refutations
+#print axioms CycleDominationCore.sol_44_bondy_k4_zero_split_and_sharp_two_branch
+#print axioms CycleDominationCore.sol_45_repaired_jung_and_master_g_two_branch
+#print axioms CycleDominationCore.sol_46_k3_cyclic_cross_counting_v2
+#print axioms CycleDominationCore.sol_47_repaired_thm16_and_err_cd_19_exact_census
+
 public def main : IO Unit := do
-  IO.println "CycleDominationCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 53/53 audited theorems verified."
+  IO.println "CycleDominationCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 60/60 audited theorems verified."

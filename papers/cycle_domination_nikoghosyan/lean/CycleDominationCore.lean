@@ -13,3 +13,4 @@ public import CycleDominationCore.KelmansPathLifting
 public import CycleDominationCore.RefinementsCore
 public import CycleDominationCore.FrontierReductions
 public import CycleDominationCore.HypothesesH1H10
+public import CycleDominationCore.TelescopingAndRepairs

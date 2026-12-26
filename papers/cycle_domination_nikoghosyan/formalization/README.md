@@ -21,19 +21,19 @@ python3 -W error tests/palomar_audit.py --self-test --run-comparator \
   --package papers/cycle_domination_nikoghosyan/formalization
 ```
 
-## Theorem Inventory (`14/14` Universal Mathlib4 `SimpleGraph` Targets)
+## Theorem Inventory (`14/14` Universal Mathlib4 Targets — Explicit `V1`/`V2`/`V3` Scope)
 
-1. `MorpheusCD19Challenge.nikoghosyan_real_degree_equiv_and_duality`
-2. `MorpheusCD19Challenge.nikoghosyan_thm2_implies_thm1_bridge`
-3. `MorpheusCD19Challenge.six_regime_parameter_partition`
-4. `MorpheusCD19Challenge.kelmans_shift_graph_potential_and_sum`
-5. `MorpheusCD19Challenge.nikoghosyan_join_family_exact_extremality`
-6. `MorpheusCD19Challenge.twoK4_connectivity_sharpness_witness`
-7. `MorpheusCD19Challenge.pairThreeEdges_degree_sharpness_witness`
-8. `MorpheusCD19Challenge.li_ning_woodall_bipartite_sharpness_family`
-9. `MorpheusCD19Challenge.kelmans_shift_cut_transfer_kappa_monotone`
-10. `MorpheusCD19Challenge.bondy_v2_charging_and_k4_dirac_annihilation`
-11. `MorpheusCD19Challenge.jung_shifted_hyperbola_and_minimal_barriers`
-12. `MorpheusCD19Challenge.shifted_master_g_hyperbola_and_lam5_wall`
-13. `MorpheusCD19Challenge.unconditional_smith_t_le_3_p4_free_closure`
-14. `MorpheusCD19Challenge.iterated_kelmans_recurrence_and_g12dbl_witness`
+1. `MorpheusCD19Challenge.nikoghosyan_real_degree_equiv_and_duality` (`V3`)
+2. `MorpheusCD19Challenge.nikoghosyan_thm2_implies_thm1_bridge` (`V1`/`V3`)
+3. `MorpheusCD19Challenge.six_regime_parameter_partition` (`V3`)
+4. `MorpheusCD19Challenge.kelmans_shift_graph_potential_and_sum` (`V1`)
+5. `MorpheusCD19Challenge.nikoghosyan_join_family_exact_extremality` (`V1`)
+6. `MorpheusCD19Challenge.twoK4_connectivity_sharpness_witness` (`V1`)
+7. `MorpheusCD19Challenge.pairThreeEdges_degree_sharpness_witness` (`V1`)
+8. `MorpheusCD19Challenge.li_ning_woodall_bipartite_sharpness_family` (`V1`)
+9. `MorpheusCD19Challenge.kelmans_shift_cut_transfer_kappa_monotone` (`V1`)
+10. `MorpheusCD19Challenge.bondy_v2_charging_and_k4_dirac_annihilation` (`V2`: `List (Fin 7)` 1-bit telescoping, zero-split `+5` & sharp `5*delta - 6` `k = 4` Bondy closure, `[5, 7, 7, 7]` refutation of `5*delta - 3`)
+11. `MorpheusCD19Challenge.jung_shifted_hyperbola_and_minimal_barriers` (`V2`/`V3`: explicit `e = d_ext(v_2)` two-branch charging & barriers)
+12. `MorpheusCD19Challenge.shifted_master_g_hyperbola_and_lam5_wall` (`V1`/`V2`: `SimpleGraph` refutations `H(5,4)`, `K_{q+4} ∨ (q+5) P_4`, `K_{q+3} ∨ (q+4) P_3` + two-branch Master `g`-Hyperbola)
+13. `MorpheusCD19Challenge.unconditional_smith_t_le_3_p4_free_closure` (`V2`/`V3`: 4-case `P_4`-free closure + `List (Fin 7)` `K_3` cyclic cross-counting)
+14. `MorpheusCD19Challenge.iterated_kelmans_recurrence_and_g12dbl_witness` (`V1`/`V3`: `G_12^dbl` `Fin 12` 2-step safe refutation)

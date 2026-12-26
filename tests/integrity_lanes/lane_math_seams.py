@@ -846,7 +846,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("Paper #18 meta-analysis / Five-Pillar / Cochran Q / Pairwise REML / HS-II TAG / SplitMix64 seam failed")
     checks += 1
 
-    # 7f. Paper #19 (v1.14.0 -> Ed.4 H1-H10) Cycle Domination, Kelmans Potential, 6-plane formal + numerical seams & sharpness witnesses
+    # 7f. Paper #19 (v1.14.0 -> Ed.5 E7-E10 / 90 Formal Proofs) Cycle Domination, Kelmans Potential, 6-plane formal + numerical seams
     p19_fp = p19.get("formal_planes", {})
     p19_l1 = p19_fp.get("pure_lean4_zero_mathlib", {})
     p19_l2 = p19_fp.get("mathlib4_palomar_3kernel", {})
@@ -854,40 +854,50 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
     p19_bank = p19.get("rct_correspondence_bank", {})
     p19_w = p19.get("sharpness_witnesses", {})
     p19_ed4 = p19.get("edition4_hypotheses_h1_h10", {})
+    p19_ed5 = p19.get("edition5_repairs_e7_e10", {})
     p19_bc = p19_ed4.get("bondy_cascade_k4_to_k10", {})
     p19_km = p19_ed4.get("kelmans_multistep_witnesses", {})
     if not (
         p19.get("seam_p19") == "0x9281c8cc5c5ce989"
         and p19.get("seam_p19_ed4") == "0x852284b9599ac351"
+        and p19.get("seam_p19_ed5") == "0x2060bab0d7700dd0"
         and p19.get("upstream_merge_commit") == "1109232f8451"
-        and p19_l1.get("theorems") == 53
+        and p19_l1.get("theorems") == 60
         and p19_l1.get("classical_choice_count") == 0
         and p19_l1.get("sorry_count") == 0
         and p19_l2.get("theorems") == 14
         and p19_l2.get("sorry_count") == 0
         and p19_mph.get("module") == "CycleDominationP19"
         and p19_mph.get("theorems") == 16
-        and p19_mph.get("seam_xor") == "0xd80b7139ba45b76a"
-        and p19_mph.get("seam_fnv") == "0xeb0f26b36020fb26"
+        and p19_mph.get("seam_xor") == "0x78ca304a931fb940"
+        and p19_mph.get("seam_fnv") == "0x67ea17a62e6b2644"
         and p19_bank.get("random_graphs") == 128
         and p19_bank.get("thm1_instances") == 150
         and p19_bank.get("thm2_instances") == 102
         and p19_bank.get("woodall_lining_instances") == 3134
         and p19_bank.get("kelmans_shifts") == 121
-        and p19_bank.get("total_traps") == "16/16"
+        and p19_bank.get("total_traps") == "20/20"
         and p19_bank.get("violations") == 0
         and p19_bc.get("k4", {}).get("after_h6") == 0
         and p19_bc.get("k5", {}).get("after_h6") == 150
         and p19_bc.get("k6", {}).get("n_box") == 2037
         and p19_bc.get("k6", {}).get("after_h6") == 360
         and p19_ed4.get("v2_charging_trials") == 2000
+        and p19_ed5.get("telescoping_cases") == 441
+        and p19_ed5.get("mask_cyclic_checks") == 58800
+        and p19_ed5.get("tag_cyclic_checks") == 9837
+        and p19_ed5.get("old_2s_plus_2_refuted") == 6137
+        and p19_ed5.get("huliu_bank_checked") == 6
+        and p19_ed5.get("huliu_sharp_checked") == 4
+        and p19_ed5.get("dp_checks") == 19
+        and p19_ed5.get("k3_v2_checked") == 19588
         and p19_km.get("G12_dbl", {}).get("c_seq") == [12, 7, 6]
         and p19_km.get("G16_tri", {}).get("c_seq") == [16, 11, 8, 6]
         and p19_w.get("twoK4", {}).get("n") == 7
         and p19_w.get("twoK4", {}).get("kappa") == 1
         and p19_w.get("kelmans_fin6", {}).get("delta_tau") == 4
     ):
-        errors.append("Paper #19 cycle-domination / Kelmans / H1-H10 dual SEAM_P19 + SEAM_P19_ED4 seam failed")
+        errors.append("Paper #19 cycle-domination / Kelmans / Ed.5 SEAM_P19 + SEAM_P19_ED4 + SEAM_P19_ED5 seam failed")
     checks += 1
 
     # 7g. Paper #20 (v1.15.0 -> Ed.2 E1-E5/H1-H10 + 70 Formal Proofs) Discrete-Time Nonlinear Flatness & Dual Seams
