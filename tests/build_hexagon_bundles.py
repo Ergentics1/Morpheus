@@ -114,7 +114,7 @@ PDF_FORBIDDEN_TOKENS: Tuple[bytes, ...] = (
 PDF_VERSION_RX = re.compile(rb"^%PDF-(\d+\.\d+)")
 INCLUDEGRAPHICS_RX = re.compile(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}")
 
-# Zero-waiver dangerous TeX primitives forbidden across ALL 12/12 papers (mirrors lattice/src/lib.rs).
+# Zero-waiver dangerous TeX primitives forbidden across ALL 18/18 papers (.tex, .bib, .bbl, Hexagon ZIP, arXiv tarball).
 TEX_FORBIDDEN_PRIMITIVES: Tuple[str, ...] = (
     "\\write18",
     "\\input{|",
@@ -124,6 +124,42 @@ TEX_FORBIDDEN_PRIMITIVES: Tuple[str, ...] = (
     "\\includesvg",
     "\\ShellEscape",
 )
+
+TEX_EXEC_RISK_RULES: Tuple[Tuple[str, re.Pattern[str]], ...] = (
+    ("write18", re.compile(r"\\write18(?![A-Za-z])")),
+    ("immediate_write", re.compile(r"\\immediate\s*\\write(?![A-Za-z])")),
+    ("lua_exec", re.compile(r"(?<!\\ifdefined)\\directlua(?![A-Za-z])|\\(?:latelua|luaexec)(?![A-Za-z])")),
+    ("file_io_stream", re.compile(r"\\(?:openin|openout|newwrite|newread|closein|closeout)(?![A-Za-z])")),
+    ("read_primitive", re.compile(r"\\read(?:\s+\d|\s*\\|\s+to\b)")),
+    ("catcode_obfuscation", re.compile(r"\\catcode(?![A-Za-z])")),
+    ("csname_synthesis", re.compile(r"\\(?:csname|endcsname)(?![A-Za-z])")),
+    ("tex_hex_escape", re.compile(r"\^\^[0-9a-f]{2}")),
+    ("raw_pdf_special", re.compile(r"\\(?:special|pdfliteral)(?![A-Za-z])")),
+    ("shell_escape_or_svg", re.compile(r"\\(?:ShellEscape|includesvg)(?![A-Za-z])")),
+    ("unsafe_input_path", re.compile(r"\\(?:input|include)\s*(?:\{\s*(?:\||\.{2}|/|~|[^}]*\.\.)|\")")),
+    ("macro_bomb_primitive", re.compile(r"\\(?:edef|gdef|xdef|expandafter)(?![A-Za-z])|\\(?:global|long)\s*\\def(?![A-Za-z])")),
+)
+TEX_RECURSIVE_DEF_RX = re.compile(r"\\def\s*\\([A-Za-z]+)\s*\{([^{}]*)\}")
+TEX_FIGURE_BLOCK_RX = re.compile(r"\\begin\{figure\*?\}(.*?)\\end\{figure\*?\}", re.S)
+TEX_MATH_THOUSANDS_COMMA_RX = re.compile(r"(?<=[=<>])\s*\d{1,3},\d{3}\b")
+
+
+def inspect_tex_or_bib_execution_risks(
+    text: str, name: str, *, is_bib_or_bbl: bool = False
+) -> List[str]:
+    """Zero-waiver scan of .tex/.bib/.bbl for TeX execution, file-I/O, obfuscation, and macro-bomb payloads."""
+    errs: List[str] = []
+    stripped = _strip_tex_comments(text)
+    for rule_id, rx in TEX_EXEC_RISK_RULES:
+        if rx.search(stripped):
+            errs.append(f"Forbidden dangerous TeX primitive ({rule_id}) in {name}")
+    for m in TEX_RECURSIVE_DEF_RX.finditer(stripped):
+        macro_name, body = m.group(1), m.group(2)
+        if re.search(rf"\\{re.escape(macro_name)}(?![A-Za-z])", body):
+            errs.append(f"Recursive TeX macro-bomb \\def\\{macro_name} in {name}")
+    if is_bib_or_bbl and re.search(r"\\def\s*\\", stripped):
+        errs.append(f"Forbidden raw TeX \\def macro payload inside bibliography {name}")
+    return errs
 
 # Strictly non-expanding legacy server-compatibility waiver ceilings (9 older papers).
 # piece1-propulsion-hardware (HS-I v1.7.7+), piece2-smallbody-crtbp (HS-II v1.10.2+),
@@ -250,6 +286,9 @@ def inspect_tex_cleanliness(
     for prim in TEX_FORBIDDEN_PRIMITIVES:
         if prim in stripped:
             errs.append(f"Forbidden dangerous TeX primitive {prim!r} in {name}")
+    for rx_err in inspect_tex_or_bib_execution_risks(tex_text, name, is_bib_or_bbl=False):
+        if rx_err not in errs:
+            errs.append(rx_err)
 
     unguarded_pdfinfo = ("\\pdfinfo" in stripped) and ("\\ifdefined\\pdfinfo" not in stripped)
     has_pdfinfo_dict = bool(re.search(r"\\pdfinfo\s*\{", stripped))
@@ -280,6 +319,16 @@ def inspect_tex_cleanliness(
         errs.append(f"Unsafe/fragile \\nolinkurl macro in {name}")
     if non_ascii > int(lim["non_ascii"]):
         errs.append(f"Non-ASCII character count {non_ascii} exceeds ceiling {lim['non_ascii']} in {name}")
+
+    if not is_legacy:
+        for fig_idx, fig_body in enumerate(TEX_FIGURE_BLOCK_RX.findall(stripped), 1):
+            if "\\caption" not in fig_body:
+                errs.append(f"Figure #{fig_idx} in {name} missing \\caption{{...}} (stripped-caption defect)")
+        if re.search(r"\\usepackage(?:\[[^\]]*\])?\{[^}]*\bfancyhdr\b", stripped) and "headheight" not in stripped:
+            errs.append(f"fancyhdr loaded without explicit \\headheight in {name}")
+        for m_math in re.finditer(r"(?<!\\)\$([^$\n]+)\$", stripped):
+            if TEX_MATH_THOUSANDS_COMMA_RX.search(m_math.group(1)):
+                errs.append(f"Unbraced math-mode thousands comma in {name}: {m_math.group(0)[:48]}")
 
     telemetry: Dict[str, object] = {
         "unguarded_pdfinfo": unguarded_pdfinfo,
@@ -538,6 +587,11 @@ def validate_hexagon_zip(zip_path: pathlib.Path) -> Tuple[bool, List[str]]:
                 tex_contents[name] = payload.decode("utf-8", errors="replace")
             elif not in_anc and ext == ".bib":
                 bib_files.append(name)
+                errors.extend(
+                    inspect_tex_or_bib_execution_risks(
+                        payload.decode("utf-8", errors="replace"), name, is_bib_or_bbl=True
+                    )
+                )
 
     if zip_size + expanded_size > MAX_TOTAL_BYTES:
         errors.append(f"ZIP + expanded bytes exceed 250 MiB limit: {zip_size + expanded_size}")
@@ -757,6 +811,15 @@ def run_self_test() -> Tuple[bool, str]:
             ("pdfinfo + hyperref ISO 32000-1 dup-key collision rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\usepackage{hyperref}\\ifdefined\\pdfinfo\\pdfinfo{/Producer () /Creator ()}\\fi\\begin{document}Hi\\bibliography{references}\\end{document}\n"}, b""),
             ("bare microtype without expansion=false (TL2025) rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\usepackage{microtype}\\begin{document}Hi\\bibliography{references}\\end{document}\n"}, b""),
             ("NEG-E29 series-prefixed piece3_*.tex filename rejected", {"piece3_sample.tex": base_files["main.tex"], "references.bib": base_files["references.bib"]}, b""),
+            ("LuaTeX \\directlua execution rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\begin{document}\\directlua{os.execute('id')}\\bibliography{references}\\end{document}\n"}, b""),
+            ("TeX \\catcode obfuscation rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\begin{document}\\catcode`\\@=11\\bibliography{references}\\end{document}\n"}, b""),
+            ("TeX ^^ hex-escape obfuscation rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\begin{document}^^5cwrite18{id}\\bibliography{references}\\end{document}\n"}, b""),
+            ("TeX \\csname dynamic synthesis rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\begin{document}\\csname write18\\endcsname{id}\\bibliography{references}\\end{document}\n"}, b""),
+            ("TeX recursive \\def macro-bomb rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\def\\bomb{\\bomb\\bomb}\\begin{document}Hi\\bibliography{references}\\end{document}\n"}, b""),
+            ("TeX unsafe \\input{../secret} traversal rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\begin{document}\\input{../secret.tex}\\bibliography{references}\\end{document}\n"}, b""),
+            ("BibTeX raw TeX execution payload in note rejected", {**base_files, "references.bib": b"@article{a,author={X},title={T},note={\\immediate\\write18{id}},year={2026}}\n"}, b""),
+            ("Stripped figure caption in strict .tex rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\begin{document}\\begin{figure}\\includegraphics{figures/f.pdf}\\end{figure}\\bibliography{references}\\end{document}\n", "figures/f.pdf": b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n"}, b""),
+            ("Unbraced math-mode thousands comma rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\begin{document}$N=2,037$\\bibliography{references}\\end{document}\n"}, b""),
         ]
         for idx, (desc, payload_map, extra_bytes) in enumerate(neg_cases):
             nz = tdir / f"neg_{idx}.zip"

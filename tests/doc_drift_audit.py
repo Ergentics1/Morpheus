@@ -47,7 +47,12 @@ DEPRECATED_SPELLING_RULES: Tuple[Tuple[str, re.Pattern[str], str], ...] = (
     (
         "PRISM-M / Prisma-M",
         re.compile(r"\b(?:PRISM-M|Prisma-M)\b"),
-        "use `PRISMA-M` (Morpheus mathematical extension, Wilson 2026)",
+        "use `PRISMA-Math` (or `PRISMA-M` on archived v1.0/v1.1 manuscripts)",
+    ),
+    (
+        "PRISM-Math / Prisma-Math",
+        re.compile(r"\b(?:PRISM-Math|Prisma-Math)\b"),
+        "use `PRISMA-Math` (Morpheus mathematical extension, Wilson 2026)",
     ),
 )
 
@@ -100,7 +105,15 @@ def _git_ls_files() -> List[str]:
 def collect_live_counts() -> Dict[str, int]:
     tracked = _git_ls_files()
     rust_crates = sum(1 for p in tracked if p == "Cargo.toml" or p.endswith("/Cargo.toml"))
+    rust_files = sum(1 for p in tracked if p.endswith(".rs"))
     lean_projects = sum(1 for p in tracked if p == "lakefile.toml" or p.endswith("/lakefile.toml"))
+    lean_files = sum(1 for p in tracked if p.endswith(".lean"))
+    java_files = sum(1 for p in tracked if p.endswith(".java"))
+    py_maintained = sum(
+        1
+        for p in tracked
+        if p.endswith(".py") and not p.startswith("code/") and "/cleanroom/" not in p
+    )
     sh_files = sum(1 for p in tracked if p.endswith(".sh"))
     manifests = sum(1 for p in tracked if p == "MANIFEST.sha256" or p.endswith("/MANIFEST.sha256"))
     dois = json.loads((ROOT / "data/zenodo/paper_dois.json").read_text(encoding="utf-8"))
@@ -110,7 +123,11 @@ def collect_live_counts() -> Dict[str, int]:
     neg_ids = set(re.findall(r"^\|\s*\*\*(NEG-[MEW]\d+)\*\*\s*\|", neg_text, flags=re.M))
     return {
         "rust_crates": rust_crates,
+        "rust_files": rust_files,
         "lean_projects": lean_projects,
+        "lean_files": lean_files,
+        "java_files": java_files,
+        "py_maintained": py_maintained,
         "sh_files": sh_files,
         "manifests": manifests,
         "papers": papers_total,
@@ -134,8 +151,12 @@ def check_doc_inline_paths(rel: str, text: str, root: pathlib.Path = ROOT) -> Li
 def check_doc_counts(rel: str, text: str, live: Dict[str, int]) -> List[str]:
     """Validate structured live headline counts in summary docs."""
     patterns: List[Tuple[str, str, int]] = [
-        ("rust_crates", r"`(\d+)(?:/\d+)?`(?:\s+zero-crate)?\s+Rust(?:\s+Edition\s+`?2024`?)?\s+crates", live["rust_crates"]),
+        ("rust_crates", r"`(\d+)(?:/\d+)?`(?:\s+zero-crate)?\s+Rust(?:\s+Edition\s+`?2024`?|\s+Ed\.\s+`?2024`?)?\s+crates", live["rust_crates"]),
+        ("rust_files", r"`([1-9]\d+)`\s+`\.rs`(?:\s+files)?", live["rust_files"]),
         ("lean_projects", r"`(\d+)(?:/\d+)?`\s+Lean(?:\s+4\.36\.0)?\s+projects", live["lean_projects"]),
+        ("lean_files", r"`([1-9]\d+)`\s+`\.lean`(?:\s+files)?", live["lean_files"]),
+        ("java_files", r"`(\d+)`\s+(?:Pure\s+)?Java\s+21(?:\s+files)?", live["java_files"]),
+        ("py_maintained", r"`(\d+)`\s+maintained\s+(?:Python(?:\s+3\.12)?|`\.py`)", live["py_maintained"]),
         ("manifests", r"`(\d+)/\d+`\s+(?:Data Model\s+)?`MANIFEST\.sha256`", live["manifests"]),
         ("neg_ids", r"`(\d+)`\s+unique\s+`NEG-\*`\s+IDs", live["neg_ids"]),
         ("sh_files", r"`(\d+)`\s+`\.sh`(?:\s+(?:files|scripts))?", live["sh_files"]),
@@ -211,7 +232,7 @@ def audit_all_docs() -> Tuple[bool, str]:
         text = path.read_text(encoding="utf-8")
         checked_paths += len(set(_extract_inline_paths(text)))
         findings.extend(check_doc_inline_paths(rel, text, ROOT))
-        if rel in ("MORPHEUS.md", "SKILLS.md", "tests/README.md"):
+        if rel in ("LEGION.md", "MORPHEUS.md", "SKILLS.md", "tests/README.md"):
             findings.extend(check_doc_counts(rel, text, live))
     for rel in LEXICAL_DOC_FILES:
         path = ROOT / rel
@@ -225,25 +246,31 @@ def audit_all_docs() -> Tuple[bool, str]:
         True,
         f"{len(DOC_FILES)} governance docs + README.md clean ({checked_paths} inline paths, "
         f"canonical sources + lexical rules OK, "
-        f"live={live['rust_crates']}c/{live['lean_projects']}L/{live['manifests']}m/"
+        f"live={live['rust_crates']}c/{live['rust_files']}rs/{live['lean_projects']}L/{live['lean_files']}ln/"
+        f"{live['java_files']}j/{live['py_maintained']}py/{live['manifests']}m/"
         f"{live['neg_ids']}neg/{live['hexagon_locked']}/{live['papers']}hex/{live['sh_files']}sh)",
     )
 
 
 def run_self_test() -> Tuple[bool, str]:
     fake_live = {
-        "rust_crates": 31,
-        "lean_projects": 28,
+        "rust_crates": 38,
+        "rust_files": 127,
+        "lean_projects": 37,
+        "lean_files": 219,
+        "java_files": 6,
+        "py_maintained": 54,
         "sh_files": 0,
-        "manifests": 28,
-        "papers": 15,
-        "hexagon_locked": 10,
-        "neg_ids": 116,
+        "manifests": 33,
+        "papers": 18,
+        "hexagon_locked": 12,
+        "neg_ids": 140,
     }
     clean = (
-        "Uses `tests/README.md` with `31` Rust crates, `28` Lean projects, and `0` `.sh` files. "
+        "Uses `tests/README.md` with `38` Rust crates (`127` `.rs`), `37` Lean projects (`219` `.lean`), "
+        "`6` Pure Java 21, `54` maintained Python, and `0` `.sh` files. "
         "Cites [`PALOMAR-2026-12-03-000102 v1`](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-03-000102&version=1), "
-        "`nanoda` (`https://github.com/ammkrn/nanoda_lib`), `lake comparator`, and APA 7th.\n"
+        "`nanoda` (`https://github.com/ammkrn/nanoda_lib`), `lake comparator`, PRISMA-Math, and APA 7th.\n"
     )
     if (
         check_doc_inline_paths("t.md", clean, ROOT)
@@ -256,20 +283,23 @@ def run_self_test() -> Tuple[bool, str]:
     if not any("tests/ramanujan_java/" in f for f in check_doc_inline_paths("t.md", bad_path, ROOT)):
         return False, "missed broken inline path trap"
 
-    bad_count = "Covers `23` zero-crate Rust crates and `109` unique `NEG-*` IDs.\n"
+    bad_count = (
+        "Covers `23` zero-crate Rust crates (`123` `.rs`), `182` `.lean` files, `5` Java 21, "
+        "`47` maintained `.py`, and `109` unique `NEG-*` IDs.\n"
+    )
     c_errs = check_doc_counts("t.md", bad_count, fake_live)
-    if len(c_errs) != 2:
-        return False, f"expected 2 stale count catches, got {c_errs}"
+    if len(c_errs) != 6:
+        return False, f"expected 6 stale count catches, got {c_errs}"
 
     bad_lex = (
         "See [`PALOMAR-2026-12-03-000102`](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-03-000102&version=1), "
-        "NanoDa at https://github.com/ammkrn/nanoda, Lean Comparator, APA~7, and PRISM-M.\n"
+        "NanoDa at https://github.com/ammkrn/nanoda, Lean Comparator, APA~7, PRISM-M, and PRISM-Math.\n"
     )
     l_errs = check_doc_lexical_consistency("t.md", bad_lex)
-    if len(l_errs) != 6:
-        return False, f"expected 6 lexical drift catches, got {l_errs}"
+    if len(l_errs) != 7:
+        return False, f"expected 7 lexical drift catches, got {l_errs}"
 
-    return True, "1+8 doc-drift & lexical controls OK"
+    return True, "1+13 doc-drift & lexical controls OK"
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

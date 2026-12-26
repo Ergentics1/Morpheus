@@ -20,7 +20,7 @@
 //! tropes, & mandatory `apa2020`+`page2021`+`page2021ee` primary-source citations, `I42`), APA 7th
 //! editorial quality, float-barrier, proof-hygiene, American English lexical consistency, & PRISMA
 //! count parity (`I43`), `PRISMA-M v1.0` standard, dual-citation Terms of Use, & pure-vector
-//! graphical fidelity (`I44`), moderation triage & verification-scope honesty (`I45`), bibliography recency, and [OPEN] frontier citation coverage (45/45 traps I01-I45).
+//! graphical fidelity (`I44`), moderation triage & verification-scope honesty (`I45`), TeX/BibTeX/arXiv execution-primitive security & Abstract-vs-Body claims consistency (`I46`), bibliography recency, and [OPEN] frontier citation coverage (46/46 traps I01-I46).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -3996,40 +3996,40 @@ fn check_prisma_m_standard_and_graphical_fidelity(
         .map(strip_tex_comment)
         .collect::<Vec<_>>()
         .join("\n");
-    for bad in ["PRISM-M", "Prisma-M"] {
+    for bad in ["PRISM-M", "Prisma-M", "PRISM-Math", "Prisma-Math"] {
         if active_tex.contains(bad) {
             errs.push(format!(
-                "{label}.tex: non-canonical spelling `{bad}` — use canonical `PRISMA-M` (I44)."
+                "{label}.tex: non-canonical spelling `{bad}` — use canonical `PRISMA-Math` (or legacy `PRISMA-M`) (I44)."
             ));
         }
     }
 
-    if active_tex.contains("PRISMA-M") {
+    if active_tex.contains("PRISMA-Math") || active_tex.contains("PRISMA-M") {
         let cite_re_page = active_tex.contains("page2021");
         let cite_re_pm = active_tex.contains("wilson2026prismam");
         if !cite_re_page {
             errs.push(format!(
-                "{label}.tex: declares `PRISMA-M` without citing upstream PRISMA 2020 (`page2021`) as required by PRISMA-M v1.0 Terms of Use (I44)."
+                "{label}.tex: declares `PRISMA-Math`/`PRISMA-M` without citing upstream PRISMA 2020 (`page2021`) as required by Terms of Use (I44)."
             ));
         }
         if !cite_re_pm {
             errs.push(format!(
-                "{label}.tex: declares `PRISMA-M` without citing `wilson2026prismam` as required by PRISMA-M v1.0 Terms of Use (I44)."
+                "{label}.tex: declares `PRISMA-Math`/`PRISMA-M` without citing `wilson2026prismam` as required by Terms of Use (I44)."
             ));
         }
         if !bib.contains("{page2021,") {
             errs.push(format!(
-                "{label}.bib: missing upstream PRISMA 2020 entry `page2021` required by PRISMA-M v1.0 Terms of Use (I44)."
+                "{label}.bib: missing upstream PRISMA 2020 entry `page2021` required by Terms of Use (I44)."
             ));
         }
         if !bib.contains("{wilson2026prismam,") {
             errs.push(format!(
-                "{label}.bib: missing `wilson2026prismam` entry required by PRISMA-M v1.0 Terms of Use (I44)."
+                "{label}.bib: missing `wilson2026prismam` entry required by Terms of Use (I44)."
             ));
         }
     }
 
-    if strict_graphical_active || active_tex.contains("PRISMA-M") {
+    if strict_graphical_active || active_tex.contains("PRISMA-Math") || active_tex.contains("PRISMA-M") {
         let bytes = active_tex.as_bytes();
         let needle = b"\\includegraphics";
         let mut pos = 0usize;
@@ -4152,6 +4152,283 @@ fn check_moderation_triage_and_verification_scope(
                 "{label}/AUDIT_INTAKE.md:{}: mislabels an assumption-passing / V3 shortcut as Tier V1 (I45).",
                 idx + 1
             ));
+        }
+    }
+
+    errs
+}
+
+fn has_tex_hex_escape(s: &str) -> bool {
+    let b = s.as_bytes();
+    if b.len() < 4 {
+        return false;
+    }
+    for i in 0..=b.len() - 4 {
+        if b[i] == b'^'
+            && b[i + 1] == b'^'
+            && matches!(b[i + 2], b'0'..=b'9' | b'a'..=b'f')
+            && matches!(b[i + 3], b'0'..=b'9' | b'a'..=b'f')
+        {
+            return true;
+        }
+    }
+    false
+}
+
+fn has_tex_cmd(s: &str, cmd: &str) -> bool {
+    let b = s.as_bytes();
+    let mut pos = 0usize;
+    while let Some(off) = s[pos..].find(cmd) {
+        let idx = pos + off;
+        let end = idx + cmd.len();
+        let next_alpha = end < b.len() && b[end].is_ascii_alphabetic();
+        if !next_alpha {
+            if cmd == "\\directlua" && idx >= 10 && &s[idx - 10..idx] == "\\ifdefined" {
+                pos = end;
+                continue;
+            }
+            return true;
+        }
+        pos = end;
+    }
+    false
+}
+
+fn has_unsafe_tex_input(s: &str) -> bool {
+    for kw in ["\\input", "\\include"] {
+        let mut pos = 0usize;
+        while let Some(off) = s[pos..].find(kw) {
+            let mut p = pos + off + kw.len();
+            let b = s.as_bytes();
+            if p < b.len() && b[p].is_ascii_alphabetic() {
+                pos = p;
+                continue;
+            }
+            while p < b.len() && b[p].is_ascii_whitespace() {
+                p += 1;
+            }
+            if p < b.len() && b[p] == b'"' {
+                return true;
+            }
+            if p < b.len() && b[p] == b'{' {
+                if let Some(ce) = s[p + 1..].find('}') {
+                    let arg = s[p + 1..p + 1 + ce].trim();
+                    if arg.starts_with('|')
+                        || arg.starts_with('/')
+                        || arg.starts_with('~')
+                        || arg.contains("..")
+                    {
+                        return true;
+                    }
+                }
+            }
+            pos = p;
+        }
+    }
+    false
+}
+
+fn has_recursive_tex_def(s: &str) -> bool {
+    let b = s.as_bytes();
+    let mut pos = 0usize;
+    while let Some(off) = s[pos..].find("\\def") {
+        let mut p = pos + off + 4;
+        if p < b.len() && b[p].is_ascii_alphabetic() {
+            pos = p;
+            continue;
+        }
+        while p < b.len() && b[p].is_ascii_whitespace() {
+            p += 1;
+        }
+        if p < b.len() && b[p] == b'\\' {
+            let name_start = p;
+            p += 1;
+            while p < b.len() && b[p].is_ascii_alphabetic() {
+                p += 1;
+            }
+            let macro_tok = &s[name_start..p];
+            while p < b.len() && b[p].is_ascii_whitespace() {
+                p += 1;
+            }
+            if macro_tok.len() > 1 && p < b.len() && b[p] == b'{' {
+                if let Some(ce) = s[p + 1..].find('}') {
+                    let body = &s[p + 1..p + 1 + ce];
+                    if has_tex_cmd(body, macro_tok) {
+                        return true;
+                    }
+                }
+            }
+        }
+        pos = p;
+    }
+    false
+}
+
+fn scan_tex_or_bib_exec_primitives(text: &str, name: &str, is_bib_or_bbl: bool) -> Vec<String> {
+    let active: String = text
+        .lines()
+        .map(strip_tex_comment)
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut errs = Vec::new();
+    for cmd in [
+        "\\write18",
+        "\\directlua",
+        "\\latelua",
+        "\\luaexec",
+        "\\openin",
+        "\\openout",
+        "\\newwrite",
+        "\\newread",
+        "\\closein",
+        "\\closeout",
+        "\\catcode",
+        "\\csname",
+        "\\endcsname",
+        "\\special",
+        "\\pdfliteral",
+        "\\ShellEscape",
+        "\\includesvg",
+        "\\edef",
+        "\\gdef",
+        "\\xdef",
+        "\\expandafter",
+    ] {
+        if has_tex_cmd(&active, cmd) {
+            errs.push(format!("{name}: forbidden TeX execution/obfuscation/macro-bomb primitive `{cmd}` (I46)."));
+        }
+    }
+    if active.contains("\\immediate") && has_tex_cmd(&active, "\\write") {
+        errs.push(format!("{name}: forbidden `\\immediate\\write` file-write primitive (I46)."));
+    }
+    if has_tex_hex_escape(&active) {
+        errs.push(format!("{name}: forbidden TeX `^^xx` hex-escape obfuscation (I46)."));
+    }
+    if has_unsafe_tex_input(&active) {
+        errs.push(format!("{name}: forbidden unsafe `\\input`/`\\include` pipe/traversal/absolute path (I46)."));
+    }
+    if has_recursive_tex_def(&active) {
+        errs.push(format!("{name}: forbidden recursive `\\def` macro-bomb (I46)."));
+    }
+    if is_bib_or_bbl && has_tex_cmd(&active, "\\def") {
+        errs.push(format!("{name}: forbidden raw TeX `\\def` macro inside bibliography (I46)."));
+    }
+    errs
+}
+
+/// Rule `I46` (PRISMA-Math v1.2 §9 TeX/BibTeX/arXiv Execution-Primitive Security, Source-to-PDF
+/// Provenance, & Abstract-vs-Body Claims Consistency Guard — `NEG-E50`):
+fn check_tex_security_arxiv_and_abstract_consistency(
+    prisma_spec: Option<&str>,
+    tex: &str,
+    bib: &str,
+    bib_entry_count: usize,
+    strict_abstract_claims: bool,
+    label: &str,
+) -> Vec<String> {
+    let mut errs = Vec::new();
+    if let Some(spec) = prisma_spec {
+        for req in [
+            "PRISMA-Math v1.2",
+            "Source-to-PDF",
+            "Abstract-vs-Body",
+            "Zero-Trust Cross-Session",
+            "\\write18",
+            "\\catcode",
+            "\\csname",
+        ] {
+            if !spec.contains(req) {
+                errs.push(format!(
+                    "PRISMA-M.md: Section 9 missing required PRISMA-Math v1.2 clause `{req}` (I46)."
+                ));
+            }
+        }
+    }
+
+    if !tex.is_empty() {
+        errs.extend(scan_tex_or_bib_exec_primitives(tex, &format!("{label}.tex"), false));
+    }
+    if !bib.is_empty() {
+        errs.extend(scan_tex_or_bib_exec_primitives(bib, &format!("{label}.bib"), true));
+    }
+
+    if strict_abstract_claims && !tex.is_empty() {
+        if let (Some(a_start), Some(a_end)) = (tex.find("\\begin{abstract}"), tex.find("\\end{abstract}")) {
+            if a_end > a_start {
+                let abs_txt = &tex[a_start..a_end];
+                let body_txt = &tex[a_end..];
+                let body_theorems = body_txt.matches("\\begin{theorem}").count();
+                if body_theorems > 0 {
+                    let mut pos = 0usize;
+                    while let Some(off) = abs_txt[pos..].find("Theorems") {
+                        let slice = &abs_txt[pos + off..];
+                        let limit = slice.len().min(32);
+                        let win = &slice[..limit];
+                        if let Some(dash) = win.find("--").or_else(|| win.find('\u{2013}')) {
+                            let step = if win[dash..].starts_with("--") {
+                                2
+                            } else {
+                                '\u{2013}'.len_utf8()
+                            };
+                            let digits: String = win[dash + step..]
+                                .trim_start()
+                                .chars()
+                                .take_while(|c| c.is_ascii_digit())
+                                .collect();
+                            if let Ok(hi) = digits.parse::<usize>() {
+                                if hi > body_theorems {
+                                    errs.push(format!(
+                                        "{label}.tex: abstract claims `Theorems ...--{hi}` exceeding body theorem count `{body_theorems}` (I46)."
+                                    ));
+                                }
+                            }
+                        }
+                        pos += off + 8;
+                    }
+                }
+                if bib_entry_count > 0 && abs_txt.contains("PRISMA") {
+                    let parts: Vec<&str> = abs_txt.split("\\to").collect();
+                    if parts.len() >= 4 {
+                        let parse_first = |s: &str| -> Option<usize> {
+                            let d: String = s
+                                .trim_start()
+                                .trim_start_matches('$')
+                                .trim_start()
+                                .chars()
+                                .take_while(|c| c.is_ascii_digit())
+                                .collect();
+                            d.parse::<usize>().ok()
+                        };
+                        let parse_last = |s: &str| -> Option<usize> {
+                            let rev: String = s
+                                .trim_end()
+                                .trim_end_matches('$')
+                                .trim_end()
+                                .chars()
+                                .rev()
+                                .take_while(|c| c.is_ascii_digit())
+                                .collect();
+                            rev.chars().rev().collect::<String>().parse::<usize>().ok()
+                        };
+                        if let (Some(n1), Some(n2), Some(n3), Some(n4)) = (
+                            parse_last(parts[0]),
+                            parse_first(parts[1]),
+                            parse_first(parts[2]),
+                            parse_first(parts[3]),
+                        ) {
+                            if !(n1 >= n2 && n2 >= n3 && n3 >= n4 && n4 > 0) {
+                                errs.push(format!(
+                                    "{label}.tex: non-monotonic abstract PRISMA flow `{n1}->{n2}->{n3}->{n4}` (I46)."
+                                ));
+                            } else if n4 != bib_entry_count {
+                                errs.push(format!(
+                                    "{label}.tex: abstract PRISMA Included `{n4}` != references.bib `{bib_entry_count}` (I46)."
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -4651,6 +4928,14 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
             &rel,
         ));
     }
+    errs.extend(check_tex_security_arxiv_and_abstract_consistency(
+        None,
+        &tex_text,
+        &combined_bib_text,
+        total_bib_entries,
+        is_apa_prisma_edition,
+        &rel,
+    ));
 
     let comp_path = paper_dir.join("formalization/comparator.json");
     let has_palomar = comp_path.is_file();
@@ -4965,7 +5250,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
     let guarded_luatex = "\\ifLuaTeX\n\\usepackage{fontspec}\n\\fi\n";
     let unguarded_luatex = "\\documentclass{amsart}\n\\usepackage{fontspec}\n\\begin{document}\n";
 
-    let traps: [(&str, bool); 45] = [
+    let traps: [(&str, bool); 46] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
@@ -5804,6 +6089,75 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     .is_empty()
             },
         ),
+        (
+            "I46_TEX_SECURITY_ARXIV_AND_ABSTRACT_CONSISTENCY_GUARD",
+            {
+                let good_s9 = concat!(
+                    "PRISMA-Math v1.2 Source-to-PDF Abstract-vs-Body Zero-Trust Cross-Session ",
+                    "\\write18 \\catcode \\csname\n",
+                );
+                let bad_s9 = "PRISMA-Math v1.2\n";
+                let good_tex = concat!(
+                    "\\ifdefined\\directlua\\else\\usepackage[T1]{fontenc}\\fi\n",
+                    "\\begin{abstract}PRISMA-Math ($10 \\to 8 \\to 4 \\to 2$); Theorems 1--2.\\end{abstract}\n",
+                    "\\begin{theorem}A\\end{theorem}\\begin{theorem}B\\end{theorem}\n",
+                );
+                let good_bib = "@article{a,year={2026}}\n@article{b,year={2026}}\n";
+                let bad_lua = "\\directlua{os.execute('id')}\n";
+                let bad_hex = "^^5cwrite18{id}\n";
+                let bad_cat = "\\catcode`\\@=11\n";
+                let bad_cs = "\\csname write18\\endcsname\n";
+                let bad_bomb = "\\def\\a{\\a\\a}\n";
+                let bad_in = "\\input{../etc/passwd}\n";
+                let bad_bib_exec = "@article{a,note={\\immediate\\write18{id}},year={2026}}\n";
+                let bad_abs_thm = good_tex.replace("Theorems 1--2", "Theorems 1--9");
+                let bad_abs_prisma = good_tex.replace("4 \\to 2", "4 \\to 5");
+                check_tex_security_arxiv_and_abstract_consistency(
+                    Some(good_s9), good_tex, good_bib, 2, true, "t",
+                )
+                .is_empty()
+                    && !check_tex_security_arxiv_and_abstract_consistency(
+                        Some(bad_s9), good_tex, good_bib, 2, true, "t",
+                    )
+                    .is_empty()
+                    && !check_tex_security_arxiv_and_abstract_consistency(
+                        None, bad_lua, good_bib, 2, false, "t",
+                    )
+                    .is_empty()
+                    && !check_tex_security_arxiv_and_abstract_consistency(
+                        None, bad_hex, good_bib, 2, false, "t",
+                    )
+                    .is_empty()
+                    && !check_tex_security_arxiv_and_abstract_consistency(
+                        None, bad_cat, good_bib, 2, false, "t",
+                    )
+                    .is_empty()
+                    && !check_tex_security_arxiv_and_abstract_consistency(
+                        None, bad_cs, good_bib, 2, false, "t",
+                    )
+                    .is_empty()
+                    && !check_tex_security_arxiv_and_abstract_consistency(
+                        None, bad_bomb, good_bib, 2, false, "t",
+                    )
+                    .is_empty()
+                    && !check_tex_security_arxiv_and_abstract_consistency(
+                        None, bad_in, good_bib, 2, false, "t",
+                    )
+                    .is_empty()
+                    && !check_tex_security_arxiv_and_abstract_consistency(
+                        None, good_tex, bad_bib_exec, 2, false, "t",
+                    )
+                    .is_empty()
+                    && !check_tex_security_arxiv_and_abstract_consistency(
+                        None, &bad_abs_thm, good_bib, 2, true, "t",
+                    )
+                    .is_empty()
+                    && !check_tex_security_arxiv_and_abstract_consistency(
+                        None, &bad_abs_prisma, good_bib, 2, true, "t",
+                    )
+                    .is_empty()
+            },
+        ),
     ];
 
     let mut failed = Vec::new();
@@ -5820,7 +6174,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     let msg = format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I45) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I46) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     );
@@ -5936,6 +6290,14 @@ fn main() -> ExitCode {
                     Some(&spec),
                     "",
                     "PRISMA-M",
+                ));
+                all_errs.extend(check_tex_security_arxiv_and_abstract_consistency(
+                    Some(&spec),
+                    "",
+                    "",
+                    0,
+                    false,
+                    "PRISMA-Math",
                 ));
             }
             Err(_) => {
@@ -6113,9 +6475,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_45_traps() {
-        let (msg, _, _) = run_self_test_core().expect("all 45 intake traps must pass");
-        assert!(msg.contains("45/45 traps (I01-I45) OK"));
+    fn test_intake_bot_46_traps() {
+        let (msg, _, _) = run_self_test_core().expect("all 46 intake traps must pass");
+        assert!(msg.contains("46/46 traps (I01-I46) OK"));
     }
 
     #[test]

@@ -26,8 +26,42 @@ from .common import (
     strip_tex_comments,
 )
 
+_ARXIV_TEX_RISK_RULES: Tuple[Tuple[str, re.Pattern[str]], ...] = (
+    ("write18", re.compile(r"\\write18(?![A-Za-z])")),
+    ("immediate_write", re.compile(r"\\immediate\s*\\write(?![A-Za-z])")),
+    ("lua_exec", re.compile(r"(?<!\\ifdefined)\\directlua(?![A-Za-z])|\\(?:latelua|luaexec)(?![A-Za-z])")),
+    ("file_io_stream", re.compile(r"\\(?:openin|openout|newwrite|newread|closein|closeout)(?![A-Za-z])")),
+    ("read_primitive", re.compile(r"\\read(?:\s+\d|\s*\\|\s+to\b)")),
+    ("catcode_obfuscation", re.compile(r"\\catcode(?![A-Za-z])")),
+    ("csname_synthesis", re.compile(r"\\(?:csname|endcsname)(?![A-Za-z])")),
+    ("tex_hex_escape", re.compile(r"\^\^[0-9a-f]{2}")),
+    ("raw_pdf_special", re.compile(r"\\(?:special|pdfliteral)(?![A-Za-z])")),
+    ("shell_escape_or_svg", re.compile(r"\\(?:ShellEscape|includesvg)(?![A-Za-z])")),
+    ("unsafe_input_path", re.compile(r"\\(?:input|include)\s*(?:\{\s*(?:\||\.{2}|/|~|[^}]*\.\.)|\")")),
+    ("macro_bomb_primitive", re.compile(r"\\(?:edef|gdef|xdef|expandafter)(?![A-Za-z])|\\(?:global|long)\s*\\def(?![A-Za-z])")),
+)
+_ARXIV_RECURSIVE_DEF_RX = re.compile(r"\\def\s*\\([A-Za-z]+)\s*\{([^{}]*)\}")
+_ARXIV_FIG_BLOCK_RX = re.compile(r"\\begin\{figure\*?\}(.*?)\\end\{figure\*?\}", re.S)
+
+
+def scan_tex_or_bib_risks(text: str, name: str, *, is_bib_or_bbl: bool = False) -> List[str]:
+    """Scan .tex/.bib/.bbl text for TeX execution, file-read, obfuscation, or macro-bomb payloads."""
+    stripped = strip_tex_comments(text)
+    errs: List[str] = []
+    for rid, rx in _ARXIV_TEX_RISK_RULES:
+        if rx.search(stripped):
+            errs.append(f"TeX execution/obfuscation risk ({rid}) in {name}")
+    for m in _ARXIV_RECURSIVE_DEF_RX.finditer(stripped):
+        mname, body = m.group(1), m.group(2)
+        if re.search(rf"\\{re.escape(mname)}(?![A-Za-z])", body):
+            errs.append(f"Recursive TeX macro-bomb \\def\\{mname} in {name}")
+    if is_bib_or_bbl and re.search(r"\\def\s*\\", stripped):
+        errs.append(f"Forbidden raw TeX \\def payload in bibliography {name}")
+    return errs
+
+
 def gate_ci3_arxiv_bundles() -> Tuple[bool, str]:
-    """CI-3: Verify neutral 0/0 tar headers and byte-for-byte paper/ parity on all 5 arXiv bundles."""
+    """CI-3: Verify neutral 0/0 tar headers, byte-exact paper/ parity, mandatory AutoTeX .bbl, 0 TeX/BibTeX/.bbl execution primitives, and 0 stripped captions on all 18 arXiv bundles."""
     total_members = 0
     errors: List[str] = []
     for label, tex_rel, _bib_rel, tar_rel in CANONICAL_PAPERS:
@@ -41,8 +75,11 @@ def gate_ci3_arxiv_bundles() -> Tuple[bool, str]:
             if not members:
                 errors.append(f"Empty tarball: {tar_rel}")
                 continue
+            member_names: Set[str] = set()
+            uses_bib_cmd = False
             for m in members:
                 total_members += 1
+                member_names.add(m.name)
                 if m.uid != 0 or m.gid != 0 or m.uname != "" or m.gname != "":
                     errors.append(f"Non-neutral tar header in {tar_rel}: {m.name} ({m.uid}/{m.gid} {m.uname}/{m.gname})")
                 disk_file = paper_dir / m.name
@@ -51,11 +88,27 @@ def gate_ci3_arxiv_bundles() -> Tuple[bool, str]:
                     continue
                 ef = tf.extractfile(m)
                 assert ef is not None
-                if sha256_bytes(ef.read()) != sha256_file(disk_file):
+                raw = ef.read()
+                if sha256_bytes(raw) != sha256_file(disk_file):
                     errors.append(f"Parity mismatch in {label}: {m.name}")
+                low_name = m.name.lower()
+                if low_name.endswith(".tex"):
+                    txt = raw.decode("utf-8", errors="replace")
+                    errors.extend(scan_tex_or_bib_risks(txt, f"{tar_rel}:{m.name}", is_bib_or_bbl=False))
+                    stripped = strip_tex_comments(txt)
+                    if "\\bibliography{" in stripped:
+                        uses_bib_cmd = True
+                    for fi, fbody in enumerate(_ARXIV_FIG_BLOCK_RX.findall(stripped), 1):
+                        if "\\caption" not in fbody:
+                            errors.append(f"Stripped \\caption in figure #{fi} of {tar_rel}:{m.name}")
+                elif low_name.endswith((".bib", ".bbl")):
+                    txt = raw.decode("utf-8", errors="replace")
+                    errors.extend(scan_tex_or_bib_risks(txt, f"{tar_rel}:{m.name}", is_bib_or_bbl=True))
+            if uses_bib_cmd and not any(n.endswith(".bbl") for n in member_names):
+                errors.append(f"arXiv AutoTeX missing precompiled .bbl in {tar_rel} (\\bibliography requires .bbl on arXiv)")
     if errors:
         return False, "; ".join(errors[:5])
-    return True, f"{len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} arXiv tarballs ({total_members} members) 0/0 headers & byte-exact parity"
+    return True, f"{len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} arXiv tarballs ({total_members} members) 0/0 headers, byte-exact parity, .bbl AutoTeX-ready, & 0 TeX/BibTeX/.bbl exec risks"
 
 
 def gate_ci4_binary_privacy() -> Tuple[bool, str]:

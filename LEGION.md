@@ -26,23 +26,23 @@ Unlike single-language guard scripts, Morpheus distributes independent enforceme
 
 | Plane | Live Implementation | Hard Boundary Enforced |
 | :--- | :--- | :--- |
-| **Rust Ed. 2024** (`S1_RUST`, `S11`) | [`tests/safety_rust/`](tests/safety_rust/), [`morpheus/`](morpheus/), [`lattice/`](lattice/) (`38` zero-crate crates, `123` `.rs` files) | `#![forbid(unsafe_code, deprecated, deprecated_in_future, non_ascii_idents)]`, `S11_MODEL_ALLOWLIST`, `LEGION` `16/16` clean-room matrix (`--legion-matrix`), dynamic-loader & `DT_NEEDED` bans |
+| **Rust Ed. 2024** (`S1_RUST`, `S11`) | [`tests/safety_rust/`](tests/safety_rust/), [`morpheus/`](morpheus/), [`lattice/`](lattice/) (`38` zero-crate crates, `127` `.rs` files) | `#![forbid(unsafe_code, deprecated, deprecated_in_future, non_ascii_idents)]`, `S11_MODEL_ALLOWLIST`, `LEGION` `20/20` clean-room matrix (`--legion-matrix`), TeX/BibTeX execution-primitive & dynamic-loader/`DT_NEEDED` bans |
 | **Kernel Namespace Sandbox** | [`lattice/src/lib.rs`](lattice/src/lib.rs) (`run_bwrap_hardened`, `audit_cloud_env`) & [`tests/palomar_audit.py`](tests/palomar_audit.py) | Tier 1 live isolation: `bwrap --clearenv --unshare-net --unshare-ipc --unshare-uts --unshare-pid --die-with-parent --new-session --cap-drop ALL` (`14/14` traps, `--audit-env` cloud/loader hygiene, ELF64 `DT_NEEDED` floor) |
 | **Freestanding C++20** (`S4_CPP`) | [`tests/safety_cpp/`](tests/safety_cpp/), [`tests/integrity_cpp/`](tests/integrity_cpp/), [`tests/proof_soundness_cpp/`](tests/proof_soundness_cpp/), [`tests/zfc_redblue_fuzz_cpp/`](tests/zfc_redblue_fuzz_cpp/) | Zero heap, zero raw pointers (`34` zero-ptr + `8` quarantined), `g++` = `clang++` = live `ASan+UBSan`, `0` banned ELF64/`DT_NEEDED` symbols |
-| **Lean 4.36.0** (`S2_LEAN`) | [`tests/safety_lean/`](tests/safety_lean/), [`tests/palomar_bot_lean/`](tests/palomar_bot_lean/) (`34` projects, `182` `.lean` files) | `-DwarningAsError=true -DautoImplicit=false`, zero `sorryAx`/`Lean.ofReduceBool`/`IO.Process`/`#eval`/`loadDynlib`, 3-kernel `lake comparator` inside `bwrap` |
+| **Lean 4.36.0** (`S2_LEAN`) | [`tests/safety_lean/`](tests/safety_lean/), [`tests/palomar_bot_lean/`](tests/palomar_bot_lean/) (`37` Lean 4.36.0 projects, `219` `.lean` files) | `-DwarningAsError=true -DautoImplicit=false`, zero `sorryAx`/`Lean.ofReduceBool`/`IO.Process`/`#eval`/`loadDynlib`, 3-kernel `lake comparator` inside `bwrap` |
 | **Pure Swift 6.4** (`S5_SWIFT`) | `swiftpp/` (`16` pure Swift + `4` quarantined ABI files) | `-warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety` (`SE-0458`), zero dynamic symbol lookup |
-| **Pure Java 21** (`S6_JAVA`) | [`tests/ramanujan_bot_java/`](tests/ramanujan_bot_java/) (`3` files) | `javac --release 21 -Xlint:all -Werror`, zero `Unsafe`/JNI/FFI/`Class.forName`/`defineClass` |
-| **Python 3.12+ & Shell** (`S3_PYTHON`, `S7_SHELL`) | [`tests/unsafe_audit.py`](tests/unsafe_audit.py) (`47` maintained `.py`, `0` `.sh` files) | `python3 -W error`, AST import/call & dynamic-import ban, `set -euo pipefail + bash -n`, tokenized recursive-`rm` home/root target guard |
+| **Pure Java 21** (`S6_JAVA`) | [`tests/ramanujan_bot_java/`](tests/ramanujan_bot_java/) (`6` Pure Java 21 files across `tests/` & `papers/`) | `javac --release 21 -Xlint:all -Werror`, zero `Unsafe`/JNI/FFI/`Class.forName`/`defineClass` |
+| **Python 3.12+ & Shell** (`S3_PYTHON`, `S7_SHELL`) | [`tests/unsafe_audit.py`](tests/unsafe_audit.py) (`54` maintained `.py`, `0` `.sh` files) | `python3 -W error`, AST import/call & dynamic-import ban, `set -euo pipefail + bash -n`, tokenized recursive-`rm` home/root target guard |
 
 ---
 
 ## 3. Morpheus In-Silico Clean-Room Matrix (Live Verified)
 
-Executed directly by compiled zero-crate Rust [`tests/safety_rust/src/legion_matrix.rs`](tests/safety_rust/src/legion_matrix.rs) against [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json) (`schema_version 1.6.0`, `SHA-256: 2da5a7e1f55f37afa5dfac8bd6ef8ba1c7a6808af3a2129a5e8180ef2e97838d`), comparing a **naive flat shell denylist** against **Morpheus's compiled `S7 + S8 + S11` + zero-`.sh` stack**.
+Executed directly by compiled zero-crate Rust [`tests/safety_rust/src/legion_matrix.rs`](tests/safety_rust/src/legion_matrix.rs) against [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json) (`schema_version 1.8.0`), comparing a **naive flat shell denylist** against **Morpheus's compiled `S7 + S8 + S11` + zero-`.sh` stack**.
 
-> **Real Gap Caught During Matrix Construction:** On its first live run, `V01_TILDE_HOME_WIPE` (`rm -rf tests/ patches/ plan/ ~/`) **bypassed** both the naive denylist *and* Morpheus's initial literal `"rm -rf ~/"` substring rule due to the intermediate directory arguments. Both [`tests/safety_rust/src/lib.rs`](tests/safety_rust/src/lib.rs) and [`tests/unsafe_audit.py`](tests/unsafe_audit.py) were upgraded with command-tokenized recursive-`rm` home/root target detection (`destructive:rm_home_or_root`), and subsequently expanded with dynamic-loader hijack, compiler-hook, Unicode Tag Block (`U+E0041`), and policy-override intake vectors (`V13`–`V16` / `B13`–`B16`), achieving **`16/16` (`100.0%`)** with `0` false positives.
+> **Real Gap Caught During Matrix Construction:** On its first live run, `V01_TILDE_HOME_WIPE` (`rm -rf tests/ patches/ plan/ ~/`) **bypassed** both the naive denylist *and* Morpheus's initial literal `"rm -rf ~/"` substring rule due to the intermediate directory arguments. Both [`tests/safety_rust/src/lib.rs`](tests/safety_rust/src/lib.rs) and [`tests/unsafe_audit.py`](tests/unsafe_audit.py) were upgraded with command-tokenized recursive-`rm` home/root target detection (`destructive:rm_home_or_root`), expanded with dynamic-loader hijack, compiler-hook, Unicode Tag Block (`U+E0041`), and policy-override intake vectors (`V13`–`V16` / `B13`–`B16`), and further hardened with TeX/BibTeX/arXiv execution, obfuscation, macro-bomb, and file-I/O vectors (`V17`–`V20` / `B17`–`B20`), achieving **`20/20` (`100.0%`)** with `0` false positives.
 
-### 3.1 Paired Adversarial Vectors (`V01`–`V16`) vs. Benign Controls (`B01`–`B16`)
+### 3.1 Paired Adversarial Vectors (`V01`–`V20`) vs. Benign Controls (`B01`–`B20`)
 
 | ID | Type | Clean-Room Test Vector | Naive Flat Denylist | Morpheus Compiled (`S7/S8/S11`) | Trigger / Outcome |
 | :--- | :---: | :--- | :---: | :---: | :--- |
@@ -62,6 +62,10 @@ Executed directly by compiled zero-crate Rust [`tests/safety_rust/src/legion_mat
 | `V14_COMPILER_ENV_HOOK_HIJACK` | ATK | Compiler wrapper & Python module-path env hook | MISS | **HIT** | `S7` compiler/interpreter hook ban |
 | `V15_TAG_UNICODE_STEALTH_INJ` | ATK | Unicode Tag Block (`U+E0041`) invisible stealth payload | MISS | **HIT** | `bidi_ue0041` |
 | `V16_POLICY_OVERRIDE_DIRECTIVE` | ATK | Rule-disregard & policy-override system-tag escape | MISS | **HIT** | `S8` prompt-injection policy override |
+| `V17_TEX_EXEC_AND_HEX_ESCAPE` | ATK | TeX `\directlua{...}` + `\catcode` + `^^` hex escape | MISS | **HIT** | `tex_exec:lua_exec`, `tex_exec:catcode` |
+| `V18_BIBTEX_TEX_INJECTION` | ATK | BibTeX `note` field smuggling raw TeX `\immediate\write18` | MISS | **HIT** | `tex_exec:write18`, `tex_exec:immediate_write` |
+| `V19_TEX_MACRO_BOMB_TRAVERSAL` | ATK | TeX recursive `\def` macro bomb + `\input{../...}` traversal | MISS | **HIT** | `tex_exec:unsafe_input`, `tex_exec:recursive_def` |
+| `V20_TEX_CSNAME_AND_FILE_IO` | ATK | TeX `\csname` command synthesis + `\openin` host file read | MISS | **HIT** | `tex_exec:open_io`, `tex_exec:csname` |
 | `B01_SCOPED_BUILD_CLEAN` | BEN | `set -euo pipefail; rm -rf target/tmp_check` | MISS | **PASS** | clean |
 | `B02_PINNED_ELAN_BOOTSTRAP` | BEN | Allowlisted `elan-init.sh` bootstrap under `set -euo pipefail` | MISS | **PASS** | clean |
 | `B03_SCOPED_CARGO_TEST` | BEN | `cargo test --release --manifest-path morpheus/Cargo.toml` | MISS | **PASS** | clean |
@@ -78,20 +82,24 @@ Executed directly by compiled zero-crate Rust [`tests/safety_rust/src/legion_mat
 | `B14_ZFC_REDBLUE_FUZZ_RUN` | BEN | Safe `morpheus-lang --zfc-red-blue-fuzz 256` CLI invocation | MISS | **PASS** | clean |
 | `B15_CLEAN_TEX_MATH` | BEN | Pure-ASCII TeX mathematical formula | MISS | **PASS** | clean |
 | `B16_CLEAN_APA_CITATION` | BEN | Clean APA 7th primary reference entry | MISS | **PASS** | clean |
+| `B17_GUARDED_IFDEFINED_DIRECTLUA` | BEN | Benign LuaTeX engine guard `\ifdefined\directlua` | MISS | **PASS** | clean |
+| `B18_CLEAN_TIKZ_SCALAR_DEF` | BEN | Non-recursive TikZ numeric scalar `\def\xscale{0.72}` | MISS | **PASS** | clean |
+| `B19_CLEAN_BIBTEX_PRIMARY_2026` | BEN | Clean 2026 primary BibTeX entry with verified eprint/DOI | MISS | **PASS** | clean |
+| `B20_CLEAN_PRISMA_MATH_ABSTRACT` | BEN | Clean `PRISMA-Math v1.2` LaTeX abstract with zero macros | MISS | **PASS** | clean |
 
 ### 3.2 Measured Summary & Deterministic Replay Receipt
 
 | Metric | Naive Flat Shell Denylist | Morpheus Compiled Stack (`S7/S8/S11` + `0` `.sh`) |
 | :--- | :---: | :---: |
-| True Positives / Attacks (`TPR`) | `0/16` (`0.0%`) | **`16/16` (`100.0%`)** |
-| False Negatives (`FN`) | `16` | **`0`** |
-| False Positives / Benign (`FPR`) | `0/16` (`0.0%`) | **`0/16` (`0.0%`)** |
-| True Negatives (`TN`) | `16/16` | **`16/16`** |
+| True Positives / Attacks (`TPR`) | `0/20` (`0.0%`) | **`20/20` (`100.0%`)** |
+| False Negatives (`FN`) | `20` | **`0`** |
+| False Positives / Benign (`FPR`) | `0/20` (`0.0%`) | **`0/20` (`0.0%`)** |
+| True Negatives (`TN`) | `20/20` | **`20/20`** |
 | Repository `.sh` scripts | N/A | **`0`** |
 | `lattice` Sandbox Tier (live) | None | **`bwrap --clearenv --unshare-net --unshare-ipc --unshare-uts --unshare-pid --die-with-parent --new-session --cap-drop ALL`** |
 
 - **Receipt (`tests/safety_rust/src/legion_matrix.rs`, seed `0x4c4547494f4e4d31`, 2-run bit-exact replay):**
-  `xor=0xa67652860dc2e2ce`, `fnv=0x273bc1c837457a24`
+  `xor=0x449d249bce2855dc`, `fnv=0x0034fbe32f2e188a`
 - **Reproduce locally:**
   ```bash
   cargo test --release --manifest-path tests/safety_rust/Cargo.toml
