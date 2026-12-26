@@ -3,7 +3,7 @@
 -- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 -- SPDX-License-Identifier: Apache-2.0
 --
--- Duality, Kelmans Potential, Exact Sharpness, and Edition-4 Hypotheses H1-H10
+-- Duality, Kelmans Potential, Exact Sharpness, and Edition-5 Repaired Proofs
 -- in Cycle Domination and Path-Length Extremal Graph Theory (`L4_Sealed`).
 
 module CycleDominationP19
@@ -11,7 +11,7 @@ paper "cycle-domination-nikoghosyan"
 author "Ashton Wilson"
 model "Gemini 4 Neon"
 level L4_Sealed
-prisma identified=118 screened=98 eligible=62 included=47
+prisma identified=120 screened=100 eligible=64 included=49
 source apa2020 apa "American Psychological Association. (2020). Publication manual of the American Psychological Association (7th ed.). American Psychological Association." doi "10.1037/0000165-000"
 source page2021 apa "Page, M. J., McKenzie, J. E., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & Moher, D. (2021). The PRISMA 2020 statement: An updated guideline for reporting systematic reviews. BMJ, 372, n71." doi "10.1136/bmj.n71"
 source page2021ee apa "Page, M. J., Moher, D., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & McKenzie, J. E. (2021). PRISMA 2020 explanation and elaboration: Updated guidance and exemplars for reporting systematic reviews. BMJ, 372, n160." doi "10.1136/bmj.n160"
@@ -26,6 +26,8 @@ source nikoghosyan2009 apa "Nikoghosyan, Zh. G. (2009). Dirac-type generalizatio
 source lining2021 apa "Li, B., & Ning, B. (2021). A strengthening of Erdos-Gallai Theorem and proof of Woodall's conjecture. Journal of Combinatorial Theory, Series B, 146, 76-95." doi "10.1016/j.jctb.2020.08.003"
 source maningzhao2026a apa "Ma, J., Ning, B., & Zhao, Z. (2026). Proof of Bondy's conjecture on dominating cycles for large order. International Mathematics Research Notices, 2026(21), rnag249." doi "10.1093/imrn/rnag249"
 source maningzhao2026b apa "Ma, J., Ning, B., & Zhao, Z. (2026). On intersections of longest cycles in k-connected graphs. arXiv preprint arXiv:2609.20724." url "https://arxiv.org/abs/2609.20724"
+source mazur2026 apa "Mazur, L. (2026). A formalized proof of Bondy's minimum-degree longest-cycle conjecture (posted August 16, 2026). ProofAtlas." url "https://www.proofatlas.ai/research/bondy-longest-cycle-proof/"
+source huliu2026 apa "Hu, J., & Liu, Z. (2026). Longest cycles and equality in the local Jung bound. arXiv preprint arXiv:2612.41053." doi "10.48550/arXiv.2612.41053"
 
 -- 1. Nikoghosyan Dual Involutions (B1 & B2) and Tight Quadratic Bridge
 theorem p19_b1_involution_universal :

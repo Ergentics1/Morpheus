@@ -1,6 +1,7 @@
 % Copyright (c) 2026 Ergentics, LLC. All rights reserved.
 \ifdefined\pdfminorversion\pdfminorversion=4\fi
 \ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\ifdefined\pdfcompresslevel\pdfcompresslevel=0\fi
 \documentclass[tikz,border=8pt]{standalone}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -18,7 +19,7 @@
 % ================= PANEL (a): (k, q) LATTICE & SHIFTED HYPERBOLA =================
 \begin{scope}[xshift=0cm]
   \node[font=\small\bfseries,anchor=west] at (-0.55, 6.25)
-    {(a) Jung Shifted Hyperbola $(k - 5)q \le 8$ on $(k, q)$};
+    {(a) Jung Shifted Hyperbola $(k - 5)q \le 8$ ($e = 0$, Split)};
 
   \def\kx{0.68}
   \def\qy{0.85}
@@ -77,16 +78,17 @@
 
   % Legend box cleanly positioned in upper right
   \node[draw=black!35,rounded corners=2pt,fill=white,font=\scriptsize,align=left,inner sep=3.0pt,anchor=east]
-    at ({(15.25-6)*\kx}, 4.88*\qy)
+    at ({(15.25-6)*\kx}, 4.82*\qy)
     {\textcolor{blue!75!black}{$\bullet$} Ed.\ 3: $(k{-}4)q \le 8$ ($8$ pts)\\
-     \textcolor{teal!80!black}{$\bullet$} \textbf{Ed.\ 4 ($H_7$):} $+4$ pts ($12$ total)\\
-     \textcolor{red!80!black}{$\blacklozenge$} Barriers $(k{-}5)q > 8$};
+     \textcolor{teal!80!black}{$\bullet$} \textbf{Ed.\ 5 ($H_7, e{=}0$):} $+4$ pts ($12$)\\
+     \textcolor{red!80!black}{$\blacklozenge$} Barriers $(k{-}5)q{+}e > 8$\\
+     {\tiny Non-split branch: $|C| \ge B_2 + k$}};
 \end{scope}
 
-% ================= PANEL (b): EXACT MARGIN PROFILE M(k,q) = 8 - (k-5)q =================
+% ================= PANEL (b): EXACT MARGIN PROFILE M(k,q,e=0) = 8 - (k-5)q =================
 \begin{scope}[xshift=9.35cm]
   \node[font=\small\bfseries,anchor=west] at (-0.55, 6.25)
-    {(b) Exact Margin $M_{\mathrm{Jung}}(k,q) = 8 - (k - 5)q$};
+    {(b) Margin $M_{\mathrm{Jung}}(k,q,e) = 8 - (k - 5)q - e$ ($e = 0$)};
 
   \def\mx{0.65}
   \def\my{0.31}

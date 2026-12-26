@@ -869,8 +869,8 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p19_l2.get("sorry_count") == 0
         and p19_mph.get("module") == "CycleDominationP19"
         and p19_mph.get("theorems") == 16
-        and p19_mph.get("seam_xor") == "0x78ca304a931fb940"
-        and p19_mph.get("seam_fnv") == "0x67ea17a62e6b2644"
+        and p19_mph.get("seam_xor") == "0xab5313b3e8986932"
+        and p19_mph.get("seam_fnv") == "0x882ec840f429d019"
         and p19_bank.get("random_graphs") == 128
         and p19_bank.get("thm1_instances") == 150
         and p19_bank.get("thm2_instances") == 102
