@@ -449,7 +449,7 @@ def repeatLines (n : Nat) (line : String) : String :=
     | k' + 1 => go k' (line :: acc)
   go n []
 
-/-- Twenty-eight adversarial traps (L01-L28) verifying 100% TPR and 0% FPR across Palomar & upstream TauCeti. -/
+/-- Thirty adversarial traps (L01-L30) verifying 100% TPR and 0% FPR across Palomar & upstream TauCeti. -/
 def runSelfTestTraps : List (String × Bool) :=
   let t01 := !(auditPackage { cleanFixture with challengeSrc := "public import Mathlib.Data.Nat.Prime.Basic\n" }).passed
   let t02 := !(auditPackage { cleanFixture with
