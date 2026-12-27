@@ -226,13 +226,19 @@ External formalization registration (**Palomar Registry**, **`Prove2.me`**, **Ma
 
 ### 10.6 Optional Upstream Mathematical Library Readiness (e.g., Mathlib4)
 
-When a research monograph yields general-purpose mathematical definitions or lemmas of broad interest beyond a single paper (such as polymorphic graph transformations or dual graph operations), authors may optionally factor those results into standalone upstream-ready library modules governed by five clean-room library criteria:
+When a research monograph yields general-purpose mathematical definitions or lemmas of broad interest beyond a single paper (such as polymorphic graph transformations or dual graph operations), authors may optionally factor those results into standalone upstream-ready library modules governed by nine clean-room library criteria:
 
 1. **Polymorphic Generality:** State definitions and theorems over general mathematical structures (e.g., arbitrary vertex types without unnecessary finiteness or decidability hypotheses on the core definition) rather than paper-specific concrete sizes.
 2. **Zero Manuscript Coupling:** Omit paper-specific theorem numbering, edition labels, errata tags, and repository-internal terminology from module names, identifiers, and docstrings.
 3. **Minimal Import Cone & Style Fidelity:** Import only the exact upstream modules required (zero catch-all tactic imports), observe upstream naming, visibility, and line-width conventions, and prove canonical API lemmas (functoriality, duality, isomorphisms, invariants) alongside main theorems.
 4. **Direct Delegation (Zero Duplication):** Refactor the paper's specialized formalization to import and delegate directly to the general library modules rather than maintaining duplicated proof scripts.
-5. **Unbundled Upstream Contribution:** Keep pure mathematical library modules cleanly separated from software-engineering, CI, or manuscript-formatting changes so upstream library maintainers can review pure mathematics on its own merits.
+5. **Unbundled Upstream Contribution:** Keep pure mathematical library modules cleanly separated from software-engineering, build-automation, or manuscript-formatting changes so upstream library maintainers can review pure mathematics on its own merits.
+6. **Upstream Precedent & Duality Audit:** Before proposing a new library module, inspect the target library's current mainline for existing dual constructions or generalizations (such as disjoint graph sum dual to graph join) so new results compose through canonical duality rather than duplicating long standalone proofs.
+7. **Atomic Type-Signature Hygiene (Library Modules Only):** Strip unused decidability or finiteness typeclass arguments and dead paper-context hypotheses from exported library signatures, and split compound conjunction conclusions into atomic reusable lemmas. *(This criterion applies exclusively to optional general-purpose library modules and never restricts paper-level bundled summary theorems whose multi-part statements trace a monograph's numbered theorems 1-to-1.)*
+8. **Reviewable Granularity & Primary Bibliography Traceability:** Partition large upstream library developments into small, independently reviewable units and trace classical definitions or theorems to primary literature entries in the target library's bibliography whenever that library requires citation linkage.
+9. **Host-Specific Governance & Human Ownership (Cite-As-Used):** When voluntarily contributing to a community-curated mathematical library that enforces explicit AI-assistance disclosure, human-authored correspondence, or design-ownership policies, adhere strictly to that host's stated disclosure and review rules while observing Two-Phase registration (link the upstream library host in optional preprint metadata only after upstream acceptance/merge).
+
+**Containment & Non-Propagation Boundary:** Section 10.6 is **strictly opt-in and host-conditional**. None of criteria 1–9 alter core `PRISMA-Math` Sections 1–9, mandatory verification tiers (`V1`–`V3`), frozen published editions, standalone self-contained paper formalizations, or existing local verification frameworks; external library conventions apply exclusively to modules voluntarily prepared for submission to that upstream host.
 
 ---
 
