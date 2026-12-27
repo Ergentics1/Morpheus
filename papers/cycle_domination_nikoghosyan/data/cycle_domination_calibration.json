@@ -35,12 +35,19 @@
       "sorry_count": 0,
       "kernels": ["lean4.36.0", "nanoda_bin", "con-ron"]
     },
+    "mathlib4_upstream_libraries": {
+      "kelmans_theorems": 30,
+      "join_theorems": 26,
+      "total_lean4_theorems": 136,
+      "sorry_count": 0
+    },
     "morpheus_l4_sealed_mph": {
       "module": "CycleDominationP19",
       "level": "L4_Sealed",
       "theorems": 17,
-      "seam_xor": "0x9e48f9f35b6e470e",
-      "seam_fnv": "0x3cb7f2401fd51a00"
+      "prisma_included": 46,
+      "seam_xor": "0xa9a1314c45774631",
+      "seam_fnv": "0x8e7913998eb96db9"
     }
   },
   "rct_correspondence_bank": {

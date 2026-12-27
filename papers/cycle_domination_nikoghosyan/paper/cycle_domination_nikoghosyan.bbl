@@ -5,12 +5,6 @@
 \newblock {\em Publication Manual of the {American Psychological Association}}.
 \newblock American Psychological Association, Washington, DC, 7th edition.
 
-\bibitem[Bailey, 2026]{bailey2026nanoda}
-Bailey, C. (2026).
-\newblock \texttt{nanoda\_lib}: {External} type checker for the {Lean} 4
-  theorem prover.
-\newblock Software repository (binary \texttt{nanoda\_bin}).
-
 \bibitem[Bauer et~al., 2006]{bauer2006}
 Bauer, D., Broersma, H.~J., and Schmeichel, E.~F. (2006).
 \newblock Toughness in graphs -- a survey.
@@ -31,12 +25,6 @@ Bondy, J.~A. (1980).
 Bondy, J.~A. and Chv{\'{a}}tal, V. (1976).
 \newblock A method in graph theory.
 \newblock {\em Discrete Mathematics}, 15(2):111--135.
-
-\bibitem[Breitner, 2026]{breitner2026conron}
-Breitner, J. (2026).
-\newblock \texttt{con-ron}: {A} {Rust} port of \texttt{con-leche}.
-\newblock Software repository, {Lean FRO} (AI-assisted port refined via Aeneas
-  under supervision).
 
 \bibitem[Chen et~al., 1998]{chen1998}
 Chen, G., Faudree, R.~J., and Gould, R.~J. (1998).
@@ -136,12 +124,6 @@ Kopylov, G.~N. (1977).
 \newblock {\em Doklady Akademii Nauk SSSR}, 234:19--21.
 \newblock English translation in Soviet Mathematics Doklady 18, 593--596
   (1977).
-
-\bibitem[{Lean FRO}, 2026]{leanfro2026comparator}
-{Lean FRO} (2026).
-\newblock Comparator: {Statement--Proof} separation judge for {Lean}.
-\newblock Software repository (archived 20 October 2026; merged into {Lean} 4
-  v4.35.0 as \texttt{lake comparator} and \texttt{lake check}).
 
 \bibitem[Li and Ning, 2021]{lining2021}
 Li, B. and Ning, B. (2021).
