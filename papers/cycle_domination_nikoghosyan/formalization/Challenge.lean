@@ -17,11 +17,11 @@ public import Mathlib.Combinatorics.SimpleGraph.Walk.Basic
 Seventeen standalone Mathlib4 `v4.36.0` theorems over canonical `SimpleGraph`,
 `SimpleGraph.Connected`, `SimpleGraph.induce`, `SimpleGraph.minDegree`,
 `SimpleGraph.degree`, `SimpleGraph.Walk.IsCycle`, `SimpleGraph.Walk.IsPath`, `Finset.card`,
-`List (Fin 7)`, and `ℝ` accompanying Morpheus Paper #19 Edition 6 (*Duality, Kelmans
+`List (Fin 7)`, and `ℝ` accompanying Morpheus Paper #19 Edition 7 (*Duality, Kelmans
 Potential, and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph Theory*,
 `hexagon:2612.08120`), extending `google-deepmind/formal-papers` PR `#38` (`1109232f8451`).
 
-Scope stratification (`PRISMA-Math v1.3`):
+Scope stratification (`PRISMA-Math v1.4`):
 - **Tier `V1` (Graph-Level `SimpleGraph`, 12 declarations proved completely on graphs/domains
   together with `V3` arithmetic equivalences):** Theorems 1–8 (`nikoghosyan_*`, `six_regime_*`,
   `kelmans_shift_graph_potential_and_sum`, `twoK4_*`, `pairThreeEdges_*`, `li_ning_*`),
