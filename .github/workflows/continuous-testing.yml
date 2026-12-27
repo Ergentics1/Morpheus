@@ -431,6 +431,7 @@ jobs:
           p19_ed4_json = p19_obj["seam_p19_ed4"].lower()
           p19_ed5_json = p19_obj["seam_p19_ed5"].lower()
           p19_ed6_json = p19_obj["seam_p19_ed6"].lower()
+          p19_ed8_json = p19_obj["seam_p19_ed8"].lower()
           p19_py_out = subprocess.check_output(
               ["python3", "-W", "error", "papers/cycle_domination_nikoghosyan/code/cycle_dom_verify.py", "--check-only"],
               text=True,
@@ -470,7 +471,14 @@ jobs:
           assert p19_ed6_json == p19_ed6_py == p19_ed6_rs == p19_ed6_cpp == p19_ed6_java, (
               f"Paper #19 Ed6 seam mismatch: json={p19_ed6_json} py={p19_ed6_py} rust={p19_ed6_rs} cpp={p19_ed6_cpp} java={p19_ed6_java}"
           )
-          print(f"  [PASS] Paper #19 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) <-> Java 21 quad seams exact: SEAM_P19={p19_rs} SEAM_P19_ED4={p19_ed4_rs} SEAM_P19_ED5={p19_ed5_rs} SEAM_P19_ED6={p19_ed6_rs}")
+          p19_ed8_py = extract_seam_p19_key(p19_py_out, "SEAM_P19_ED8", "p19_py")
+          p19_ed8_rs = extract_seam_p19_key(p19_rs_txt, "SEAM_P19_ED8", "p19_rust")
+          p19_ed8_cpp = extract_seam_p19_key(p19_cpp_txt, "SEAM_P19_ED8", "p19_gxx")
+          p19_ed8_java = extract_seam_p19_key(p19_java_txt, "SEAM_P19_ED8", "p19_java")
+          assert p19_ed8_json == p19_ed8_py == p19_ed8_rs == p19_ed8_cpp == p19_ed8_java, (
+              f"Paper #19 Ed8 seam mismatch: json={p19_ed8_json} py={p19_ed8_py} rust={p19_ed8_rs} cpp={p19_ed8_cpp} java={p19_ed8_java}"
+          )
+          print(f"  [PASS] Paper #19 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) <-> Java 21 quintuple seams exact: SEAM_P19={p19_rs} SEAM_P19_ED4={p19_ed4_rs} SEAM_P19_ED5={p19_ed5_rs} SEAM_P19_ED6={p19_ed6_rs} SEAM_P19_ED8={p19_ed8_rs}")
 
           p20_obj = json.loads(pathlib.Path("papers/discrete_time_flatness/data/discrete_time_flatness_calibration.json").read_text(encoding="utf-8"))
           p20_json = p20_obj["seam_p20"].lower()
@@ -792,7 +800,7 @@ jobs:
           cargo build --release --manifest-path tests/formalization_rust/Cargo.toml
           python3 -W error tests/parser_fuzz_audit.py --self-test --measure --require-all-oracles --replay-check
 
-      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 292 theorems, 180 internal + 112 external benchmarks)
+      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 294 theorems, 182 internal + 112 external benchmarks)
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
@@ -808,11 +816,11 @@ jobs:
           done
           echo "=== Lean 4.36.0 TauCeti lake build --iofail (shared MorpheusPrelude + 15 modules) ==="
           lake -d /tmp/morpheus-tauceti-ci build --iofail
-          echo "=== Lean 4.36.0 AxiomAudit.lean (292 theorems) ==="
+          echo "=== Lean 4.36.0 AxiomAudit.lean (294 theorems) ==="
           lake -d /tmp/morpheus-tauceti-ci env lean -DwarningAsError=true -DautoImplicit=false /tmp/morpheus-tauceti-ci/AxiomAudit.lean | tee /tmp/morpheus-tauceti-ci/axioms.txt
           ax_count=$(grep -c "^'" /tmp/morpheus-tauceti-ci/axioms.txt)
-          if (( ax_count != 292 )); then
-            echo "::error::Expected 292 audited theorems in AxiomAudit.lean, got $ax_count"
+          if (( ax_count != 294 )); then
+            echo "::error::Expected 294 audited theorems in AxiomAudit.lean, got $ax_count"
             exit 1
           fi
           if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/morpheus-tauceti-ci/axioms.txt; then

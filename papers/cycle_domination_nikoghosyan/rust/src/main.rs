@@ -21,6 +21,7 @@
 
 mod edition5_repairs;
 mod edition6_bridges;
+mod edition8_realizability;
 mod hypotheses_h1_h10;
 
 const MAX_N: usize = 32;
@@ -149,7 +150,11 @@ impl BitGraph {
         best
     }
 
-    fn is_connected_mask(&self, active_mask: u32) -> bool {
+    pub(crate) fn adj_mask(&self, u: usize) -> u32 {
+        self.adj[u]
+    }
+
+    pub(crate) fn is_connected_mask(&self, active_mask: u32) -> bool {
         if active_mask == 0 {
             return true;
         }
@@ -827,11 +832,13 @@ fn main() {
     let ed4 = hypotheses_h1_h10::run_ed4_verification();
     let ed5 = edition5_repairs::run_ed5_verification();
     let ed6 = edition6_bridges::run_ed6_verification();
+    let ed8 = edition8_realizability::run_ed8_verification();
     println!("PLANE=rust_ed2024_zero_crate");
     println!("SEAM_P19=0x{:016x}", r.seam_digest);
     println!("SEAM_P19_ED4=0x{:016x}", ed4.seam_p19_ed4);
     println!("SEAM_P19_ED5=0x{:016x}", ed5.seam_p19_ed5);
     println!("SEAM_P19_ED6=0x{:016x}", ed6.seam_p19_ed6);
+    println!("SEAM_P19_ED8=0x{:016x}", ed8.seam_p19_ed8);
     println!("THM1_INSTANCES={}", r.thm1_checked);
     println!("THM2_INSTANCES={}", r.thm2_checked);
     println!("WOODALL_LINING_INSTANCES={}", r.lining_checked);
@@ -854,13 +861,23 @@ fn main() {
     println!("ED6_UD4_R0_POSITIVE={}", ed6.ud4_r0_positive);
     println!("ED6_UD4_H3_DIFF_CELLS={}", ed6.ud4_h3_diff_cells);
     println!("ED6_UD4_H8_DIFF_CELLS={}", ed6.ud4_h8_diff_cells);
+    println!("ED8_PATH4_NO_C4_COUNT={}", ed8.path4_no_c4_count);
+    println!("ED8_DP_CHECKS={}", ed8.ed8_dp_checks);
+    println!("ED8_FIN5_CUT_CASE_A={}", ed8.fin5_cut_case_a);
+    println!("ED8_FIN5_CUT_CASE_B={}", ed8.fin5_cut_case_b);
+    println!("ED8_FIN5_IFF_CHECKED={}", ed8.fin5_iff_checked);
     println!("ADVERSARIAL_TRAPS={}/8", r.traps_passed);
     println!("ED4_TRAPS={}/8", ed4.ed4_traps_passed);
     println!("ED5_TRAPS={}/4", ed5.ed5_traps_passed);
     println!("ED6_TRAPS={}/2", ed6.ed6_traps_passed);
+    println!("ED8_TRAPS={}/3", ed8.ed8_traps_passed);
     println!(
-        "TOTAL_TRAPS={}/22",
-        r.traps_passed + ed4.ed4_traps_passed + ed5.ed5_traps_passed + ed6.ed6_traps_passed
+        "TOTAL_TRAPS={}/25",
+        r.traps_passed
+            + ed4.ed4_traps_passed
+            + ed5.ed5_traps_passed
+            + ed6.ed6_traps_passed
+            + ed8.ed8_traps_passed
     );
     println!("STATUS=PASS");
 }
@@ -898,6 +915,12 @@ mod tests {
         assert_eq!(ed6.ud4_h3_diff_cells, 1944);
         assert_eq!(ed6.ud4_h8_diff_cells, 1932);
         assert_eq!(ed6.ed6_traps_passed, 2);
+        let ed8 = edition8_realizability::run_ed8_verification();
+        assert_eq!(ed8.path4_no_c4_count, 3);
+        assert_eq!(ed8.ed8_dp_checks, 28);
+        assert!(ed8.fin5_cut_case_a > 0 && ed8.fin5_cut_case_b > 0);
+        assert!(ed8.fin5_iff_checked > 0);
+        assert_eq!(ed8.ed8_traps_passed, 3);
     }
 
     #[test]

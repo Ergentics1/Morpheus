@@ -560,6 +560,105 @@ theorem cyclic_list_telescoping_v2 (x y : Fin 7) (tail : List (Fin 7)) (t : ℕ)
         rw [← heq]; exact Nat.min_le_right _ _
       exact le_trans (Nat.mul_le_mul_left (t + 1) hmin) hsh
 
+/-! ### Part 2b (Edition 8): Universal One-Sided `a_2 = 0` Telescoping Bound -/
+
+private def maskWOne (t : ℕ) (m : Fin 7) : ℕ :=
+  2 * b2n (maskB0 m) + (t - 1) * b2n (maskB2 m)
+
+private lemma pointwise_onesided_noA2 (u v : Fin 7) (t : ℕ) (ht : 4 ≤ t)
+    (hu : maskIsA2 u = false) (hv : maskIsA2 v = false) :
+    maskWOne t u + maskPhi u + b2n (!maskB2 u && maskB2 v) * (t - 1) ≤
+      maskArcW t u v + maskPhi v := by
+  fin_cases u <;> fin_cases v <;>
+    simp [maskIsA2, maskWOne, maskPhi, maskArcW, maskB0, maskB1, maskB2, b2n] at hu hv ⊢ <;>
+    omega
+
+private lemma path_onesided_noA2 (t : ℕ) (ht : 4 ≤ t) :
+    ∀ (x : Fin 7) (rest : List (Fin 7)),
+      (∀ m ∈ x :: rest, maskIsA2 m = false) →
+      2 * sumB0 (x :: rest) + (t - 1) * sumB2 (x :: rest) + maskPhi x +
+        ((pathPairs (x :: rest)).countP (fun p => !maskB2 p.1 && maskB2 p.2)) * (t - 1)
+      ≤ ((pathPairs (x :: rest)).map (fun p => maskArcW t p.1 p.2)).sum +
+        maskPhi (rest.getLastD x) + maskWOne t (rest.getLastD x)
+  | x, [], _ => by
+    fin_cases x <;>
+      simp [sumB0, sumB2, pathPairs, maskWOne, maskPhi, maskB0, maskB2, b2n]
+  | x, y :: tail, hall => by
+    have hx : maskIsA2 x = false := hall x List.mem_cons_self
+    have hy : maskIsA2 y = false := hall y (List.mem_cons_of_mem x List.mem_cons_self)
+    have hrest : ∀ m ∈ y :: tail, maskIsA2 m = false :=
+      fun m hm => hall m (List.mem_cons_of_mem x hm)
+    have ih := path_onesided_noA2 t ht y tail hrest
+    have hpt := pointwise_onesided_noA2 x y t ht hx hy
+    simp only [pathPairs, List.map_cons, List.sum_cons, List.countP_cons, List.getLastD_cons,
+      sumB0, sumB2] at ih ⊢
+    have hmul : (((pathPairs (y :: tail)).countP (fun p => !maskB2 p.1 && maskB2 p.2)) +
+        if (!maskB2 x && maskB2 y) = true then 1 else 0) * (t - 1) =
+        ((pathPairs (y :: tail)).countP (fun p => !maskB2 p.1 && maskB2 p.2)) * (t - 1) +
+        b2n (!maskB2 x && maskB2 y) * (t - 1) := by
+      rw [Nat.add_mul]; rfl
+    have hmul0 : (t - 1) * ((tail.countP maskB2 + if maskB2 y = true then 1 else 0) +
+        if maskB2 x = true then 1 else 0) =
+        (t - 1) * (tail.countP maskB2 + if maskB2 y = true then 1 else 0) +
+        (t - 1) * b2n (maskB2 x) := by
+      rw [Nat.mul_add]; rfl
+    rw [hmul, hmul0]
+    have hwx : maskWOne t x = 2 * b2n (maskB0 x) + (t - 1) * b2n (maskB2 x) := rfl
+    have hb0 : b2n (maskB0 x) = if maskB0 x = true then 1 else 0 := rfl
+    omega
+
+private lemma mem_getLastD : ∀ (x : Fin 7) (rest : List (Fin 7)), rest.getLastD x ∈ x :: rest
+  | _, [] => List.mem_cons_self
+  | x, y :: tail => by
+    simp only [List.getLastD_cons]
+    exact List.mem_cons_of_mem x (mem_getLastD y tail)
+
+/-- Universal one-sided `a_2 = 0` cyclic telescoping bound: when no mask lies in `A_2 = {4, 6}`,
+at least one mask lies in `A_1 = {1, 3}`, and `sumB2 L ≥ 1`, every cyclic sequence satisfies
+`2 * sumB0 L + (t - 1) * sumB2 L + (t - 1) ≤ cyclicWeight t L` (`t ≥ 4`). -/
+theorem cyclic_list_onesided_noA2_v2 (x y : Fin 7) (tail : List (Fin 7)) (t : ℕ) (ht : 4 ≤ t)
+    (hno2 : ∀ m ∈ x :: y :: tail, maskIsA2 m = false)
+    (hA1 : ∃ u1 ∈ x :: y :: tail, maskIsA1 u1 = true)
+    (hB2 : 1 ≤ sumB2 (x :: y :: tail)) :
+    2 * sumB0 (x :: y :: tail) + (t - 1) * sumB2 (x :: y :: tail) + (t - 1) ≤
+      cyclicWeight t (x :: y :: tail) := by
+  have hp := path_onesided_noA2 t ht x (y :: tail) hno2
+  have hlast_mem : (y :: tail).getLastD x ∈ x :: y :: tail := mem_getLastD x (y :: tail)
+  have hcl := pointwise_onesided_noA2 ((y :: tail).getLastD x) x t ht
+    (hno2 _ hlast_mem) (hno2 x List.mem_cons_self)
+  have hcyc : 2 * sumB0 (x :: y :: tail) + (t - 1) * sumB2 (x :: y :: tail) +
+      ((cyclicPairs (x :: y :: tail)).countP (fun p => !maskB2 p.1 && maskB2 p.2)) * (t - 1)
+      ≤ cyclicWeight t (x :: y :: tail) := by
+    rw [cyclicWeight, cyclicPairs_eq_pathPairs]
+    simp only [List.map_append, List.sum_append, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, List.countP_append, List.countP_cons, List.countP_nil]
+    have hmul : (((pathPairs (x :: y :: tail)).countP (fun p => !maskB2 p.1 && maskB2 p.2)) +
+        (0 + if (!maskB2 ((y :: tail).getLastD x) && maskB2 x) = true then 1 else 0)) * (t - 1) =
+        ((pathPairs (x :: y :: tail)).countP (fun p => !maskB2 p.1 && maskB2 p.2)) * (t - 1) +
+        b2n (!maskB2 ((y :: tail).getLastD x) && maskB2 x) * (t - 1) := by
+      rw [Nat.zero_add, Nat.add_mul]; rfl
+    rw [hmul]
+    omega
+  rcases hA1 with ⟨u1, hu1, h1⟩
+  have hu1_nb2 : (!maskB2 u1) = true := by
+    fin_cases u1 <;> simp [maskIsA1, maskB0, maskB2] at h1 ⊢
+  have hex_b2 : ∃ u2 ∈ x :: y :: tail, (!maskB2 u2) = false := by
+    by_contra hno
+    push Not at hno
+    have hz : sumB2 (x :: y :: tail) = 0 := by
+      rw [sumB2, List.countP_eq_zero]
+      intro m hm
+      have hfm : (!maskB2 m) = true := Bool.eq_true_of_not_eq_false (hno m hm)
+      cases hb : maskB2 m <;> simp [hb] at hfm ⊢
+    omega
+  have htr := cyclic_trans_ge_one (fun m => !maskB2 m) x y tail ⟨u1, hu1, hu1_nb2⟩ hex_b2
+  have htr' : 1 ≤ (cyclicPairs (x :: y :: tail)).countP (fun p => !maskB2 p.1 && maskB2 p.2) := by
+    simpa [Bool.not_not] using htr
+  have hmul : 1 * (t - 1) ≤
+      ((cyclicPairs (x :: y :: tail)).countP (fun p => !maskB2 p.1 && maskB2 p.2)) * (t - 1) :=
+    Nat.mul_le_mul_right (t - 1) htr'
+  omega
+
 /-! ### Part 3: Universal `V2 List (Fin 7)` `K_3` Cyclic Cross-Counting -/
 
 private lemma pointwise_k3_cross (u v : Fin 7) :

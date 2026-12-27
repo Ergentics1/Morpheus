@@ -8,9 +8,9 @@ module
 import Solution
 
 /-!
-# Compile-Time Axiom Audit (`Audit`) — Paper #19 (17/17 Mathlib4 SimpleGraph Suite)
+# Compile-Time Axiom Audit (`Audit`) — Paper #19 (19/19 Mathlib4 SimpleGraph Suite)
 
-Verifies all 17 universally quantified Mathlib4 `v4.36.0` graph-theoretic and
+Verifies all 19 universally quantified Mathlib4 `v4.36.0` graph-theoretic and
 extremal-combinatorial theorems in `MorpheusCD19Challenge` depend only on standard
 Lean kernel axioms (`propext`, `Classical.choice`, `Quot.sound`) with zero unproved
 obligations and zero compiler-trusted reductions.
@@ -33,6 +33,8 @@ obligations and zero compiler-trusted reductions.
 #print axioms MorpheusCD19Challenge.c6_kelmans_non_adj_path_lift_refutation
 #print axioms MorpheusCD19Challenge.graph_v2_external_degree_and_order_bridge
 #print axioms MorpheusCD19Challenge.k3_two_vertex_cut_connectivity_lemma
+#print axioms MorpheusCD19Challenge.li_ning_multilobe_and_even_k_sharpness_families
+#print axioms MorpheusCD19Challenge.four_vertex_longest_path_no_c4_endpoint_deg
 
 -- Upstream Mathlib4-ready SimpleGraph.Kelmans and SimpleGraph.Join theorems
 #print axioms SimpleGraph.kelmans_idem
