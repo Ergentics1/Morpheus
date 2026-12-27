@@ -201,41 +201,55 @@ theorem neighborSet_kelmans_sdiff_subset :
   rw [kelmans_adj_right_iff G u v hwne_u hwv]
   exact Or.inl hwu.2
 
+private lemma kelmans_adj_eq_of_subset (hsub : G.neighborSet u \ {v} ⊆ G.neighborSet v)
+    {a b : V} (hab : a ≠ b) : (G.kelmans u v).Adj a b ↔ G.Adj a b := by
+  by_cases hau : a = u
+  · subst hau
+    by_cases hbv : b = v
+    · subst hbv; exact kelmans_adj_left_right G a b
+    · rw [kelmans_adj_left_iff G a v hbv]
+      exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, hsub ⟨h, hbv⟩⟩⟩
+  · by_cases hbu : b = u
+    · subst hbu
+      rw [adj_comm, G.adj_comm]
+      by_cases hav : a = v
+      · subst hav; exact kelmans_adj_left_right G b a
+      · rw [kelmans_adj_left_iff G b v hav]
+        exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, hsub ⟨h, hav⟩⟩⟩
+    · by_cases hav : a = v
+      · subst hav
+        rw [kelmans_adj_right_iff G u a hbu (Ne.symm hab)]
+        exact ⟨fun h ↦ h.elim id (fun hub ↦ hsub ⟨hub, Ne.symm hab⟩), Or.inl⟩
+      · by_cases hbv : b = v
+        · subst hbv
+          rw [adj_comm, G.adj_comm, kelmans_adj_right_iff G u b hau hab]
+          exact ⟨fun h ↦ h.elim id (fun hua ↦ hsub ⟨hua, hab⟩), Or.inl⟩
+        · exact kelmans_adj_of_ne G u v hau hav hbu hbv
+
 theorem kelmans_eq_self_iff : G.kelmans u v = G ↔ G.neighborSet u \ {v} ⊆ G.neighborSet v := by
-  constructor
-  · intro h
-    rw [← h]
-    exact neighborSet_kelmans_sdiff_subset G u v
-  · intro hsub
-    ext a b
-    by_cases hab : a = b
-    · subst hab; simp
-    · by_cases hau : a = u
-      · subst hau
-        by_cases hbv : b = v
-        · subst hbv; exact kelmans_adj_left_right G a b
-        · rw [kelmans_adj_left_iff G a v hbv]
-          exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, hsub ⟨h, hbv⟩⟩⟩
-      · by_cases hbu : b = u
-        · subst hbu
-          rw [adj_comm, G.adj_comm]
-          by_cases hav : a = v
-          · subst hav; exact kelmans_adj_left_right G b a
-          · rw [kelmans_adj_left_iff G b v hav]
-            exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, hsub ⟨h, hav⟩⟩⟩
-        · by_cases hav : a = v
-          · subst hav
-            rw [kelmans_adj_right_iff G u a hbu (Ne.symm hab)]
-            exact ⟨fun h ↦ h.elim id (fun hub ↦ hsub ⟨hub, Ne.symm hab⟩), Or.inl⟩
-          · by_cases hbv : b = v
-            · subst hbv
-              rw [adj_comm, G.adj_comm, kelmans_adj_right_iff G u b hau hab]
-              exact ⟨fun h ↦ h.elim id (fun hua ↦ hsub ⟨hua, hab⟩), Or.inl⟩
-            · exact kelmans_adj_of_ne G u v hau hav hbu hbv
+  refine ⟨fun h ↦ h ▸ neighborSet_kelmans_sdiff_subset G u v, fun hsub ↦ ?_⟩
+  ext a b
+  by_cases hab : a = b
+  · subst hab; simp
+  · exact kelmans_adj_eq_of_subset G u v hsub hab
 
 @[simp]
 theorem kelmans_idem : (G.kelmans u v).kelmans u v = G.kelmans u v :=
   (kelmans_eq_self_iff (G.kelmans u v) u v).mpr (neighborSet_kelmans_sdiff_subset G u v)
+
+private lemma kelmans_compl_adj_left {b : V} (hab : u ≠ b) :
+    (Gᶜ.kelmans u v).Adj u b ↔ (G.kelmans v u)ᶜ.Adj u b := by
+  by_cases hbv : b = v
+  · subst hbv; simp [hab]
+  · rw [kelmans_adj_left_iff Gᶜ u v hbv, compl_adj, compl_adj, compl_adj,
+      kelmans_adj_right_iff G v u hbv (Ne.symm hab)]
+    simp [hab, Ne.symm hbv, not_or]
+
+private lemma kelmans_compl_adj_right {b : V} (hab : v ≠ b) (hbu : b ≠ u) :
+    (Gᶜ.kelmans u v).Adj v b ↔ (G.kelmans v u)ᶜ.Adj v b := by
+  rw [kelmans_adj_right_iff Gᶜ u v hbu (Ne.symm hab), compl_adj, compl_adj, compl_adj,
+    kelmans_adj_left_iff G v u hbu]
+  simp [hab, Ne.symm hbu, imp_iff_not_or]
 
 /-- De Morgan duality for the Kelmans transformation: shifting `u → v` in the complement `Gᶜ`
 equals the complement of shifting `v → u` in `G`. -/
@@ -244,33 +258,33 @@ theorem kelmans_compl : Gᶜ.kelmans u v = (G.kelmans v u)ᶜ := by
   by_cases hab : a = b
   · subst hab; simp
   · by_cases hau : a = u
-    · subst hau
-      by_cases hbv : b = v
-      · subst hbv; simp [hab]
-      · rw [kelmans_adj_left_iff Gᶜ a v hbv, compl_adj, compl_adj, compl_adj,
-          kelmans_adj_right_iff G v a hbv (Ne.symm hab)]
-        simp [hab, Ne.symm hbv, not_or]
+    · subst hau; exact kelmans_compl_adj_left G a v hab
     · by_cases hbu : b = u
       · subst hbu
         rw [adj_comm, (G.kelmans v b)ᶜ.adj_comm]
-        by_cases hav : a = v
-        · subst hav; simp [Ne.symm hab]
-        · rw [kelmans_adj_left_iff Gᶜ b v hav, compl_adj, compl_adj, compl_adj,
-            kelmans_adj_right_iff G v b hav hab]
-          simp [Ne.symm hab, Ne.symm hav, not_or]
+        exact kelmans_compl_adj_left G b v (Ne.symm hab)
       · by_cases hav : a = v
-        · subst hav
-          rw [kelmans_adj_right_iff Gᶜ u a hbu (Ne.symm hab), compl_adj, compl_adj, compl_adj,
-            kelmans_adj_left_iff G a u hbu]
-          simp [hab, Ne.symm hbu, imp_iff_not_or]
+        · subst hav; exact kelmans_compl_adj_right G u a hab hbu
         · by_cases hbv : b = v
           · subst hbv
-            rw [adj_comm, (G.kelmans b u)ᶜ.adj_comm,
-              kelmans_adj_right_iff Gᶜ u b hau hab, compl_adj, compl_adj, compl_adj,
-              kelmans_adj_left_iff G b u hau]
-            simp [Ne.symm hab, Ne.symm hau, imp_iff_not_or]
+            rw [adj_comm, (G.kelmans b u)ᶜ.adj_comm]
+            exact kelmans_compl_adj_right G u b (Ne.symm hab) hau
           · rw [kelmans_adj_of_ne Gᶜ u v hau hav hbu hbv, compl_adj, compl_adj,
               kelmans_adj_of_ne G v u hav hau hbv hbu]
+
+private lemma kelmans_swap_adj_left [DecidableEq V] {b : V} (huv : u ≠ v) (hub : u ≠ b) :
+    (G.kelmans v u).Adj (Equiv.swap u v u) (Equiv.swap u v b) ↔ (G.kelmans u v).Adj u b := by
+  by_cases hbv : b = v
+  · subst hbv
+    simp [Equiv.swap_apply_left, Equiv.swap_apply_right, G.adj_comm]
+  · simp only [Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne (Ne.symm hub) hbv]
+    rw [kelmans_adj_left_iff G v u (Ne.symm hub), kelmans_adj_left_iff G u v hbv, and_comm]
+
+private lemma kelmans_swap_adj_right [DecidableEq V] {b : V} (hvb : v ≠ b) (hbu : b ≠ u) :
+    (G.kelmans v u).Adj (Equiv.swap u v v) (Equiv.swap u v b) ↔ (G.kelmans u v).Adj v b := by
+  simp only [Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne hbu (Ne.symm hvb)]
+  rw [kelmans_adj_right_iff G v u (Ne.symm hvb) hbu,
+    kelmans_adj_right_iff G u v hbu (Ne.symm hvb), or_comm]
 
 /-- Swapping `u` and `v` gives a canonical graph isomorphism between `G.kelmans u v` and
 `G.kelmans v u`. -/
@@ -282,33 +296,17 @@ def Iso.kelmansSwap [DecidableEq V] : G.kelmans u v ≃g G.kelmans v u where
     · by_cases hab : a = b
       · subst hab; simp
       · by_cases hau : a = u
-        · rw [hau]
-          by_cases hbv : b = v
-          · rw [hbv]
-            simp [Equiv.swap_apply_left, Equiv.swap_apply_right, G.adj_comm]
-          · have hbu : b ≠ u := fun h ↦ hab (hau.trans h.symm)
-            simp only [Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne hbu hbv]
-            rw [kelmans_adj_left_iff G v u hbu, kelmans_adj_left_iff G u v hbv, and_comm]
+        · subst hau; exact kelmans_swap_adj_left G a v huv hab
         · by_cases hbu : b = u
-          · rw [hbu]
-            by_cases hav : a = v
-            · rw [hav]
-              simp [Equiv.swap_apply_left, Equiv.swap_apply_right, G.adj_comm]
-            · simp only [Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne hau hav]
-              rw [(G.kelmans v u).adj_comm, (G.kelmans u v).adj_comm,
-                kelmans_adj_left_iff G v u hau, kelmans_adj_left_iff G u v hav, and_comm]
+          · subst hbu
+            rw [(G.kelmans v b).adj_comm, (G.kelmans b v).adj_comm]
+            exact kelmans_swap_adj_left G b v huv (Ne.symm hab)
           · by_cases hav : a = v
-            · rw [hav]
-              have hbv : b ≠ v := fun h ↦ hab (hav.trans h.symm)
-              simp only [Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne hbu hbv]
-              rw [kelmans_adj_right_iff G v u hbv hbu,
-                kelmans_adj_right_iff G u v hbu hbv, or_comm]
+            · subst hav; exact kelmans_swap_adj_right G u a hab hbu
             · by_cases hbv : b = v
-              · rw [hbv]
-                simp only [Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne hau hav]
-                rw [(G.kelmans v u).adj_comm, (G.kelmans u v).adj_comm,
-                  kelmans_adj_right_iff G v u hav hau,
-                  kelmans_adj_right_iff G u v hau hav, or_comm]
+              · subst hbv
+                rw [(G.kelmans b u).adj_comm, (G.kelmans u b).adj_comm]
+                exact kelmans_swap_adj_right G u b (Ne.symm hab) hau
               · simp only [Equiv.swap_apply_of_ne_of_ne hau hav,
                   Equiv.swap_apply_of_ne_of_ne hbu hbv]
                 rw [kelmans_adj_of_ne G v u hav hau hbv hbu,
@@ -337,9 +335,7 @@ private theorem reachable_kelmans_right_of_walk {x y : V} (p : G.Walk x y)
             rw [adj_comm, kelmans_adj_right_iff G u b hxu hav]
             exact Or.inl hab.symm
           exact hstep.reachable
-        · have hstep : (G.kelmans u v).Adj a b :=
-            (kelmans_adj_of_ne G u v hxu hav hbu hbv).mpr hab
-          exact hstep.reachable.trans (ih hy hbu)
+        · exact ((kelmans_adj_of_ne G u v hxu hav hbu hbv).mpr hab).reachable.trans (ih hy hbu)
 
 /-- Exact characterization of when a Kelmans shift preserves connectivity: for a connected graph
 `G`, `G.kelmans u v` is connected if and only if `u = v`, `G.Adj u v`, or `u` and `v` share a
@@ -357,114 +353,104 @@ theorem Connected.kelmans_iff (hG : G.Connected) :
       | nil => exact (huv rfl).elim
       | @cons _ w _ huw _ =>
         by_cases hwv : w = v
-        · subst hwv
-          exact Or.inl ((kelmans_adj_left_right G u w).mp huw)
+        · subst hwv; exact Or.inl ((kelmans_adj_left_right G u w).mp huw)
         · exact Or.inr ⟨w, (kelmans_adj_left_iff G u v hwv).mp huw⟩
   · intro h
     have huv_reach : (G.kelmans u v).Reachable u v := by
       rcases h with rfl | huv | ⟨w, huw, hvw⟩
       · exact Reachable.refl u
       · exact ((kelmans_adj_left_right G u v).mpr huv).reachable
-      · have h1 : (G.kelmans u v).Adj u w :=
-          (kelmans_adj_left_iff G u v hvw.ne.symm).mpr ⟨huw, hvw⟩
-        have h2 : (G.kelmans u v).Adj v w :=
-          (kelmans_adj_right_iff G u v huw.ne.symm hvw.ne.symm).mpr (Or.inl hvw)
-        exact h1.reachable.trans h2.symm.reachable
-    refine ⟨fun x y ↦ ?_⟩
-    have hx : (G.kelmans u v).Reachable x v := by
+      · exact ((kelmans_adj_left_iff G u v hvw.ne.symm).mpr ⟨huw, hvw⟩).reachable.trans
+          ((kelmans_adj_right_iff G u v huw.ne.symm hvw.ne.symm).mpr (Or.inl hvw)).symm.reachable
+    have to_v : ∀ x : V, (G.kelmans u v).Reachable x v := fun x ↦ by
       by_cases hxu : x = u
       · exact hxu ▸ huv_reach
       · obtain ⟨p⟩ := hG x v
         exact reachable_kelmans_right_of_walk G u v p rfl hxu
-    have hy : (G.kelmans u v).Reachable y v := by
-      by_cases hyu : y = u
-      · exact hyu ▸ huv_reach
-      · obtain ⟨q⟩ := hG y v
-        exact reachable_kelmans_right_of_walk G u v q rfl hyu
-    exact hx.trans hy.symm
+    exact ⟨fun x y ↦ (to_v x).trans (to_v y).symm⟩
 
-/-- A Kelmans shift creates no edges crossing a cut separating disjoint sets `X` and `Y`. -/
-theorem kelmans_not_adj_of_separator {S X Y : Set V}
-    (hdisj : Disjoint X Y) (hnoXY : ∀ x ∈ X, ∀ y ∈ Y, ¬ G.Adj x y) :
-    (u ∈ S → v ∈ X → ∀ y ∈ Y, ¬ (G.kelmans u v).Adj u y) ∧
-    (u ∈ X → v ∈ Y → ∀ x ∈ X, ¬ (G.kelmans u v).Adj u x) := by
-  constructor
-  · intro _ hvX y hyY hadj
-    by_cases hyv : y = v
-    · exact Set.disjoint_left.mp hdisj hvX (hyv ▸ hyY)
-    · exact hnoXY v hvX y hyY ((kelmans_adj_left_iff G u v hyv).mp hadj).2
-  · intro huX hvY x hxX hadj
-    by_cases hxv : x = v
-    · exact Set.disjoint_left.mp hdisj hxX (hxv ▸ hvY)
-    · exact hnoXY x hxX v hvY ((kelmans_adj_left_iff G u v hxv).mp hadj).2.symm
+/-- Any vertex other than `v` that is non-adjacent to `v` in `G` is non-adjacent to `u` in
+`G.kelmans u v`. -/
+theorem kelmans_not_adj_left_of_not_adj {w : V} (hwv : w ≠ v) (hvw : ¬ G.Adj v w) :
+    ¬ (G.kelmans u v).Adj u w :=
+  fun hadj ↦ hvw ((kelmans_adj_left_iff G u v hwv).mp hadj).2
 
-/-- Every `n`-clique in `G` maps to an `n`-clique in `G.kelmans u v` (either unchanged, or by
-replacing `u` with `v` when `u ∈ t` and `v ∉ t`). -/
-theorem exists_isNClique_kelmans [DecidableEq V] {t : Finset V} {n : ℕ}
-    (ht : G.IsNClique n t) : ∃ t' : Finset V, (G.kelmans u v).IsNClique n t' := by
-  by_cases huv : u = v
-  · subst huv; exact ⟨t, by simpa using ht⟩
-  · by_cases hu : u ∈ t
-    · by_cases hv : v ∈ t
-      · refine ⟨t, fun a ha b hb hab ↦ ?_, ht.2⟩
-        have hadj := ht.1 ha hb hab
-        by_cases hau : a = u
-        · subst hau
-          by_cases hbv : b = v
-          · exact hbv ▸ (kelmans_adj_left_right G a v).mpr (hbv ▸ hadj)
-          · exact (kelmans_adj_left_iff G a v hbv).mpr ⟨hadj, ht.1 hv hb (Ne.symm hbv)⟩
-        · by_cases hbu : b = u
-          · subst hbu
-            rw [adj_comm]
-            by_cases hav : a = v
-            · exact hav ▸ (kelmans_adj_left_right G b v).mpr (hav ▸ hadj.symm)
-            · exact (kelmans_adj_left_iff G b v hav).mpr ⟨hadj.symm, ht.1 hv ha (Ne.symm hav)⟩
-          · by_cases hav : a = v
-            · exact hav ▸ (kelmans_adj_right_iff G u v hbu (hav ▸ hab.symm)).mpr
-                (Or.inl (hav ▸ hadj))
-            · by_cases hbv : b = v
-              · rw [adj_comm]
-                exact hbv ▸ (kelmans_adj_right_iff G u v hau (hbv ▸ hab)).mpr
-                  (Or.inl (hbv ▸ hadj.symm))
-              · exact (kelmans_adj_of_ne G u v hau hav hbu hbv).mpr hadj
-      · refine ⟨insert v (t.erase u), ?_, ?_⟩
-        · intro a ha b hb hab
-          simp only [coe_insert, coe_erase, Set.mem_insert_iff, Set.mem_sdiff,
-            Set.mem_singleton_iff] at ha hb
-          rcases ha with ha_v | ⟨hat, hau⟩ <;> rcases hb with hb_v | ⟨hbt, hbu⟩
-          · exact (hab (ha_v.trans hb_v.symm)).elim
-          · rw [ha_v]
-            exact (kelmans_adj_right_iff G u v hbu (fun h ↦ hv (h ▸ hbt))).mpr
-              (Or.inr (ht.1 hu hbt (Ne.symm hbu)))
-          · rw [hb_v, adj_comm]
-            exact (kelmans_adj_right_iff G u v hau (fun h ↦ hv (h ▸ hat))).mpr
-              (Or.inr (ht.1 hu hat (Ne.symm hau)))
-          · exact (kelmans_adj_of_ne G u v hau (fun h ↦ hv (h ▸ hat))
-              hbu (fun h ↦ hv (h ▸ hbt))).mpr (ht.1 hat hbt hab)
-        · rw [card_insert_of_notMem (fun h ↦ hv (mem_of_mem_erase h)),
-            card_erase_add_one hu, ht.2]
-    · refine ⟨t, fun a ha b hb hab ↦ ?_, ht.2⟩
-      have hadj := ht.1 ha hb hab
-      have hau : a ≠ u := fun h ↦ hu (h ▸ ha)
-      have hbu : b ≠ u := fun h ↦ hu (h ▸ hb)
+/-- A Kelmans shift `G.kelmans u v` with `v ∈ X` creates no edge from `u` to any vertex `y ∈ Y`
+whenever `X` and `Y` are disjoint with no crossing edges in `G`. -/
+theorem kelmans_not_adj_left_of_disjoint {X Y : Set V}
+    (hdisj : Disjoint X Y) (hnoXY : ∀ x ∈ X, ∀ y ∈ Y, ¬ G.Adj x y)
+    (hvX : v ∈ X) {y : V} (hyY : y ∈ Y) :
+    ¬ (G.kelmans u v).Adj u y :=
+  kelmans_not_adj_left_of_not_adj G u v
+    (fun hyv ↦ Set.disjoint_left.mp hdisj hvX (hyv ▸ hyY)) (hnoXY v hvX y hyY)
+
+private lemma isClique_kelmans_of_notMem {t : Finset V} (ht : G.IsClique (t : Set V))
+    (hu : u ∉ t) : (G.kelmans u v).IsClique (t : Set V) := by
+  intro a ha b hb hab
+  have hadj := ht ha hb hab
+  have hau : a ≠ u := fun h ↦ hu (h ▸ ha)
+  have hbu : b ≠ u := fun h ↦ hu (h ▸ hb)
+  by_cases hav : a = v
+  · exact hav ▸ (kelmans_adj_right_iff G u v hbu (hav ▸ hab.symm)).mpr (Or.inl (hav ▸ hadj))
+  · by_cases hbv : b = v
+    · rw [adj_comm]
+      exact hbv ▸ (kelmans_adj_right_iff G u v hau (hbv ▸ hab)).mpr (Or.inl (hbv ▸ hadj.symm))
+    · exact (kelmans_adj_of_ne G u v hau hav hbu hbv).mpr hadj
+
+private lemma isClique_kelmans_of_mem_mem {t : Finset V} (ht : G.IsClique (t : Set V))
+    (hv : v ∈ t) : (G.kelmans u v).IsClique (t : Set V) := by
+  intro a ha b hb hab
+  have hadj := ht ha hb hab
+  by_cases hau : a = u
+  · subst hau
+    by_cases hbv : b = v
+    · exact hbv ▸ (kelmans_adj_left_right G a v).mpr (hbv ▸ hadj)
+    · exact (kelmans_adj_left_iff G a v hbv).mpr ⟨hadj, ht hv hb (Ne.symm hbv)⟩
+  · by_cases hbu : b = u
+    · subst hbu; rw [adj_comm]
       by_cases hav : a = v
+      · exact hav ▸ (kelmans_adj_left_right G b v).mpr (hav ▸ hadj.symm)
+      · exact (kelmans_adj_left_iff G b v hav).mpr ⟨hadj.symm, ht hv ha (Ne.symm hav)⟩
+    · by_cases hav : a = v
       · exact hav ▸ (kelmans_adj_right_iff G u v hbu (hav ▸ hab.symm)).mpr (Or.inl (hav ▸ hadj))
       · by_cases hbv : b = v
         · rw [adj_comm]
           exact hbv ▸ (kelmans_adj_right_iff G u v hau (hbv ▸ hab)).mpr (Or.inl (hbv ▸ hadj.symm))
         · exact (kelmans_adj_of_ne G u v hau hav hbu hbv).mpr hadj
 
+/-- Every `n`-clique in `G` maps to an `n`-clique in `G.kelmans u v` (either unchanged, or by
+replacing `u` with `v` when `u ∈ t` and `v ∉ t`). -/
+theorem exists_isNClique_kelmans {t : Finset V} {n : ℕ}
+    (ht : G.IsNClique n t) : ∃ t' : Finset V, (G.kelmans u v).IsNClique n t' := by
+  classical
+  by_cases hu : u ∈ t
+  · by_cases hv : v ∈ t
+    · exact ⟨t, isClique_kelmans_of_mem_mem G u v ht.1 hv, ht.2⟩
+    · refine ⟨insert v (t.erase u), fun a ha b hb hab ↦ ?_, ?_⟩
+      · simp only [coe_insert, coe_erase, Set.mem_insert_iff, Set.mem_sdiff,
+          Set.mem_singleton_iff] at ha hb
+        rcases ha with ha_v | ⟨hat, hau⟩ <;> rcases hb with hb_v | ⟨hbt, hbu⟩
+        · exact (hab (ha_v.trans hb_v.symm)).elim
+        · rw [ha_v]
+          exact (kelmans_adj_right_iff G u v hbu (fun h ↦ hv (h ▸ hbt))).mpr
+            (Or.inr (ht.1 hu hbt (Ne.symm hbu)))
+        · rw [hb_v, adj_comm]
+          exact (kelmans_adj_right_iff G u v hau (fun h ↦ hv (h ▸ hat))).mpr
+            (Or.inr (ht.1 hu hat (Ne.symm hau)))
+        · exact (kelmans_adj_of_ne G u v hau (fun h ↦ hv (h ▸ hat))
+            hbu (fun h ↦ hv (h ▸ hbt))).mpr (ht.1 hat hbt hab)
+      · rw [card_insert_of_notMem (fun h ↦ hv (mem_of_mem_erase h)), card_erase_add_one hu, ht.2]
+  · exact ⟨t, isClique_kelmans_of_notMem G u v ht.1 hu, ht.2⟩
+
 /-- The Kelmans transformation never decreases the clique number: if `G.kelmans u v` is
 `n`-clique-free, then `G` is `n`-clique-free. -/
 theorem CliqueFree.of_kelmans {n : ℕ} (h : (G.kelmans u v).CliqueFree n) : G.CliqueFree n := by
-  classical
   intro t ht
   obtain ⟨t', ht'⟩ := exists_isNClique_kelmans G u v ht
   exact h t' ht'
 
 /-- The clique number is non-decreasing under any Kelmans transformation. -/
 theorem cliqueNum_le_kelmans [Finite V] : G.cliqueNum ≤ (G.kelmans u v).cliqueNum := by
-  classical
   obtain ⟨t, ht⟩ := G.exists_isNClique_cliqueNum
   obtain ⟨t', ht'⟩ := exists_isNClique_kelmans G u v ht
   exact ht'.card_eq ▸ ht'.isClique.card_le_cliqueNum
@@ -472,7 +458,6 @@ theorem cliqueNum_le_kelmans [Finite V] : G.cliqueNum ≤ (G.kelmans u v).clique
 /-- By complement duality, the independence number is also non-decreasing under any Kelmans
 transformation. -/
 theorem indepNum_le_kelmans [Finite V] : G.indepNum ≤ (G.kelmans u v).indepNum := by
-  classical
   rw [← cliqueNum_compl, ← cliqueNum_compl]
   have hle : Gᶜ.cliqueNum ≤ (Gᶜ.kelmans v u).cliqueNum := cliqueNum_le_kelmans Gᶜ v u
   rwa [kelmans_compl] at hle
@@ -483,42 +468,42 @@ section Finite
 
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 
+private lemma degree_kelmans_of_ne_private {w : V} (hwu : w ≠ u) (hwv : w ≠ v)
+    (hA : G.Adj u w ∧ ¬ G.Adj v w) :
+    #((G.kelmans u v).neighborFinset w) = #(G.neighborFinset w) := by
+  have hne_u : ∀ x, (G.kelmans u v).Adj w x → x ≠ u := fun x hx h ↦ by
+    rw [h, adj_comm, kelmans_adj_left_iff G u v hwv] at hx
+    exact hA.2 hx.2
+  refine Finset.card_bij (fun x _ ↦ if x = v then u else x) ?_ ?_ ?_
+  · intro x hx
+    rw [mem_neighborFinset] at hx ⊢
+    by_cases hxv : x = v
+    · simpa [hxv] using hA.1.symm
+    · simpa [hxv] using (kelmans_adj_of_ne G u v hwu hwv (hne_u x hx) hxv).mp hx
+  · intro x₁ hx₁ x₂ hx₂ heq
+    rw [mem_neighborFinset] at hx₁ hx₂
+    by_cases h1 : x₁ = v <;> by_cases h2 : x₂ = v
+    · rw [h1, h2]
+    · simp only [h1, h2, ↓reduceIte] at heq; exact (hne_u x₂ hx₂ heq.symm).elim
+    · simp only [h1, h2, ↓reduceIte] at heq; exact (hne_u x₁ hx₁ heq).elim
+    · simpa [h1, h2] using heq
+  · intro y hy
+    rw [mem_neighborFinset] at hy
+    by_cases hyu : y = u
+    · refine ⟨v, ?_, by simp [hyu]⟩
+      rw [mem_neighborFinset, adj_comm, kelmans_adj_right_iff G u v hwu hwv]
+      exact Or.inr hA.1
+    · have hyv : y ≠ v := fun h ↦ hA.2 (h ▸ hy).symm
+      refine ⟨y, ?_, by simp [hyv]⟩
+      rw [mem_neighborFinset]
+      exact (kelmans_adj_of_ne G u v hwu hwv hyu hyv).mpr hy
+
 /-- Every vertex outside `{u, v}` preserves its exact degree under `G.kelmans u v`. -/
 theorem degree_kelmans_of_ne {w : V} (hwu : w ≠ u) (hwv : w ≠ v) :
     (G.kelmans u v).degree w = G.degree w := by
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
   by_cases hA : G.Adj u w ∧ ¬ G.Adj v w
-  · refine Finset.card_bij (fun x _ ↦ if x = v then u else x) ?_ ?_ ?_
-    · intro x hx
-      rw [mem_neighborFinset] at hx ⊢
-      by_cases hxv : x = v
-      · simpa [hxv] using hA.1.symm
-      · have hxu : x ≠ u := fun h ↦ by
-          rw [h, adj_comm, kelmans_adj_left_iff G u v hwv] at hx
-          exact hA.2 hx.2
-        simpa [hxv] using (kelmans_adj_of_ne G u v hwu hwv hxu hxv).mp hx
-    · intro x₁ hx₁ x₂ hx₂ heq
-      rw [mem_neighborFinset] at hx₁ hx₂
-      have hne_u : ∀ x, (G.kelmans u v).Adj w x → x ≠ u := fun x hx h ↦ by
-        rw [h, adj_comm, kelmans_adj_left_iff G u v hwv] at hx
-        exact hA.2 hx.2
-      by_cases h1 : x₁ = v <;> by_cases h2 : x₂ = v
-      · rw [h1, h2]
-      · simp only [h1, h2, ↓reduceIte] at heq
-        exact (hne_u x₂ hx₂ heq.symm).elim
-      · simp only [h1, h2, ↓reduceIte] at heq
-        exact (hne_u x₁ hx₁ heq).elim
-      · simpa [h1, h2] using heq
-    · intro y hy
-      rw [mem_neighborFinset] at hy
-      by_cases hyu : y = u
-      · refine ⟨v, ?_, by simp [hyu]⟩
-        rw [mem_neighborFinset, adj_comm, kelmans_adj_right_iff G u v hwu hwv]
-        exact Or.inr hA.1
-      · have hyv : y ≠ v := fun h ↦ hA.2 (h ▸ hy).symm
-        refine ⟨y, ?_, by simp [hyv]⟩
-        rw [mem_neighborFinset]
-        exact (kelmans_adj_of_ne G u v hwu hwv hyu hyv).mpr hy
+  · exact degree_kelmans_of_ne_private G u v hwu hwv hA
   · congr 1
     ext x
     simp only [mem_neighborFinset]
@@ -540,7 +525,7 @@ theorem neighborFinset_kelmans_left :
   by_cases hxv : x = v
   · subst hxv; simp
   · rw [kelmans_adj_left_iff G u v hxv]
-    tauto
+    grind
 
 theorem neighborFinset_kelmans_right (huv : u ≠ v) :
     (G.kelmans u v).neighborFinset v =
@@ -554,7 +539,7 @@ theorem neighborFinset_kelmans_right (huv : u ≠ v) :
   · by_cases hxv : x = v
     · subst hxv; simp
     · rw [kelmans_adj_right_iff G u v hxu hxv]
-      tauto
+      grind
 
 theorem degree_kelmans_left_add_card :
     (G.kelmans u v).degree u + #((G.neighborFinset u \ G.neighborFinset v).erase v) =

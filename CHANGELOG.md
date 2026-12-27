@@ -4,6 +4,11 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+### Polished — Mathlib4 `linter.mathlibStandardSet` Zero-Warning Readiness on `SimpleGraph.Join` & `SimpleGraph.Kelmans` (`papers/cycle_domination_nikoghosyan/formalization/`)
+- **Upstream Library Polish (`Join.lean` `597L`, `Kelmans.lean` `664L`):** Hardened both general-purpose `SimpleGraph` modules to **0 warnings** under Mathlib4 `v4.36.0`'s exact `linter.mathlibStandardSet=true` (`-DwarningAsError=true`, excluding only the Morpheus repository SPDX header), **0 errors** across all `15` `#lint` environment linters (`71+57` decls in `Join.lean`, `42+34` decls in `Kelmans.lean`), `0` lines `> 100` chars, `0` declarations `> 30` lines, and `0` `tauto` / `set_option` escapes.
+- **`SimpleGraph/Join.lean`:** Trimmed imports to minimal `SimpleGraph.Finite` + `SimpleGraph.Sum` (dropping `Clique` and `DegreeSum`), added full `Sum.lean` functorial parity (`sum_sup_completeBipartiteGraph`, `Hom.join`, `Embedding.join`, `Iso.joinCongr` coherence lemmas, `edgeSetJoinEquiv`, `LocallyFinite`, polymorphic `Coloring.join`), collapsed `indepNum_join` from `75L` to `2L` via `cliqueNum_sum` and De Morgan duality (adding `indepNum_sum`), fixed both `linter.flexible` warnings, and eliminated all `4` `linter.unusedDecidableInType` warnings via `Finset.disjUnion` and `edgeSetJoinEquiv`.
+- **`SimpleGraph/Kelmans.lean`:** Eliminated the unused `[DecidableEq V]` instance on `exists_isNClique_kelmans`, replaced `kelmans_not_adj_of_separator` (dead `u ∈ S` / `u ∈ X` hypotheses + compound conjunction) with atomic `kelmans_not_adj_left_of_not_adj` and `kelmans_not_adj_left_of_disjoint`, replaced both `tauto` calls with `grind`, factored all `> 30L` proofs cleanly, and verified `17/17` Paper `#19` Palomar 3-kernel `lake comparator` + Gate `F8` parity intact.
+
 ## [1.23.0] - 2026-12-27
 
 ### Elevated, Purified & Released — Paper `#19` Edition 7 `v1.23.0` Pure `PRISMA-Math v1.4` Monograph (`26 pp` `%PDF-1.4`, `0` Warnings, `46/46` Pure Academic Refs, `Theorems 1–30` incl. Part V Kelmans & Join, `136` Lean 4 Proofs, `0` Layer-B Jargon, `I48` Graduated `6 -> 5`; `Ashton Wilson`, `Ergentics, LLC`)
