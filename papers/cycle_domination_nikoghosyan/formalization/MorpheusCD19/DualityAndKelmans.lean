@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Tactic
+public import MorpheusCD19.SimpleGraph.Kelmans
 
 /-!
 # Duality, Quadratic Domination, Six-Regime Partition, and Graph-Level Kelmans Shift
@@ -231,230 +232,43 @@ theorem six_regime_parameter_partition {V : Type*} [Fintype V] [DecidableEq V]
           · rw [ite_eq_left h5]; exact ⟨by omega, by omega, by omega, h5⟩
           · rw [ite_eq_right h5]; exact ⟨by omega, by omega, by omega, by omega, by omega⟩
 
-/-- Helper: under `kelmansShift G u v` (`u ≠ v`), every vertex `w ∉ {u, v}` preserves its
-exact degree in `G`. -/
-private theorem kelmansShift_degree_eq_other {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] {u v w : V}
-    (huv : u ≠ v) (hwu : w ≠ u) (hwv : w ≠ v) :
-    (kelmansShift G u v).degree w = G.degree w := by
-  classical
-  rw [← SimpleGraph.card_neighborFinset_eq_degree, ← SimpleGraph.card_neighborFinset_eq_degree]
-  by_cases hA : G.Adj u w ∧ ¬ G.Adj v w
-  · refine Finset.card_bij (fun x _ => if x = v then u else x) ?_ ?_ ?_
-    · intro x hx
-      rw [SimpleGraph.mem_neighborFinset] at hx ⊢
-      by_cases hxv : x = v
-      · subst hxv
-        simp only [↓reduceIte]
-        exact (G.adj_comm _ _).mp hA.1
-      · simp only [hxv, ↓reduceIte]
-        have hxu : x ≠ u := by
-          intro hEq
-          rw [hEq] at hx
-          dsimp only [kelmansShift] at hx
-          simp only [hwu, ↓reduceIte] at hx
-          rcases hx.2 with ⟨_, hvw | hvw⟩
-          · exact hwv hvw
-          · exact hA.2 hvw
-        dsimp only [kelmansShift] at hx
-        simp only [hwu, hxu, hwv, hxv, ↓reduceIte] at hx
-        exact hx.2
-    · intro x₁ hx₁ x₂ hx₂ heq
-      rw [SimpleGraph.mem_neighborFinset] at hx₁ hx₂
-      have hne_u : ∀ x, (kelmansShift G u v).Adj w x → x ≠ u := by
-        intro x hx hEq
-        rw [hEq] at hx
-        dsimp only [kelmansShift] at hx
-        simp only [hwu, ↓reduceIte] at hx
-        rcases hx.2 with ⟨_, hvw | hvw⟩
-        · exact hwv hvw
-        · exact hA.2 hvw
-      by_cases h1 : x₁ = v <;> by_cases h2 : x₂ = v
-      · rw [h1, h2]
-      · simp only [h1, h2, ↓reduceIte] at heq
-        exact absurd heq.symm (hne_u x₂ hx₂)
-      · simp only [h1, h2, ↓reduceIte] at heq
-        exact absurd heq (hne_u x₁ hx₁)
-      · simpa [h1, h2] using heq
-    · intro y hy
-      rw [SimpleGraph.mem_neighborFinset] at hy
-      by_cases hyu : y = u
-      · rw [hyu]
-        refine ⟨v, ?_, by simp⟩
-        rw [SimpleGraph.mem_neighborFinset]
-        dsimp only [kelmansShift]
-        refine ⟨hwv, ?_⟩
-        simp only [hwu, huv.symm, hwv, ↓reduceIte]
-        exact Or.inr hA.1
-      · have hyv : y ≠ v := by
-          intro hEq
-          rw [hEq] at hy
-          exact hA.2 ((G.adj_comm _ _).mp hy)
-        refine ⟨y, ?_, by simp [hyv]⟩
-        rw [SimpleGraph.mem_neighborFinset]
-        dsimp only [kelmansShift]
-        refine ⟨G.ne_of_adj hy, ?_⟩
-        simp only [hwu, hyu, hwv, hyv, ↓reduceIte]
-        exact hy
-  · congr 1
-    ext x
-    simp only [SimpleGraph.mem_neighborFinset]
-    dsimp only [kelmansShift]
-    by_cases hxu : x = u
-    · rw [hxu]
-      simp only [hwu, ↓reduceIte]
-      constructor
-      · intro ⟨_, h1, _⟩; exact (G.adj_comm _ _).mp h1
-      · intro hwx
-        have huw : G.Adj u w := (G.adj_comm _ _).mp hwx
-        have hvw : G.Adj v w := by
-          by_contra hnv
-          exact hA ⟨huw, hnv⟩
-        exact ⟨hwu, huw, Or.inr hvw⟩
-    · by_cases hxv : x = v
-      · rw [hxv]
-        simp only [hwu, huv.symm, hwv, ↓reduceIte]
-        constructor
-        · intro ⟨_, h1⟩
-          rcases h1 with hvw | huw
-          · exact (G.adj_comm _ _).mp hvw
-          · by_contra hnv
-            exact hA ⟨huw, fun h => hnv ((G.adj_comm _ _).mp h)⟩
-        · intro hwx
-          exact ⟨hwv, Or.inl ((G.adj_comm _ _).mp hwx)⟩
-      · simp only [hwu, hxu, hwv, hxv, ↓reduceIte]
-        exact ⟨fun h => h.2, fun h => ⟨G.ne_of_adj h, h⟩⟩
-
-/-- Helper: exact degree identities at `u` and `v` under `kelmansShift G u v` (`u ≠ v`). -/
-private theorem kelmansShift_degrees_u_v {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] {u v : V} (huv : u ≠ v) :
-    let A := (G.neighborFinset u \ G.neighborFinset v).erase v
-    let B := (G.neighborFinset v \ G.neighborFinset u).erase u
-    (kelmansShift G u v).degree u + A.card = G.degree u ∧
-    (kelmansShift G u v).degree v = G.degree v + A.card ∧
-    G.degree v + A.card = G.degree u + B.card := by
-  classical
-  intro A B
-  let Nu := G.neighborFinset u
-  let Nv := G.neighborFinset v
-  let Nu' := (kelmansShift G u v).neighborFinset u
-  let Nv' := (kelmansShift G u v).neighborFinset v
-  have hNu'_eq : Nu' = Nu \ A := by
-    ext x
-    simp only [Nu', Nu, A, SimpleGraph.mem_neighborFinset, Finset.mem_sdiff, Finset.mem_erase]
-    dsimp only [kelmansShift]
-    constructor
-    · intro ⟨_, h⟩
-      simp only [↓reduceIte] at h
-      refine ⟨h.1, ?_⟩
-      intro ⟨hxv, _, hnv⟩
-      rcases h.2 with rfl | hvx
-      · exact hxv rfl
-      · exact hnv hvx
-    · intro ⟨hux, hnot⟩
-      refine ⟨G.ne_of_adj hux, ?_⟩
-      simp only [↓reduceIte]
-      refine ⟨hux, ?_⟩
-      by_cases hxv : x = v
-      · exact Or.inl hxv
-      · right
-        by_contra hnv
-        exact hnot ⟨hxv, hux, hnv⟩
-  have hA_sub_Nu : A ⊆ Nu := by
-    intro x hx
-    simp only [A, Finset.mem_erase, Finset.mem_sdiff] at hx
-    exact hx.2.1
-  have hNv'_eq : Nv' = Nv ∪ A := by
-    ext x
-    simp only [Nv', Nv, A, SimpleGraph.mem_neighborFinset, Finset.mem_union, Finset.mem_erase,
-      Finset.mem_sdiff]
-    dsimp only [kelmansShift]
-    constructor
-    · intro ⟨hne, h⟩
-      by_cases hxu : x = u
-      · rw [hxu] at h ⊢
-        simp only [huv.symm, ↓reduceIte] at h
-        exact Or.inl ((G.adj_comm _ _).mp h.1)
-      · simp only [huv.symm, hxu, ↓reduceIte] at h
-        rcases h with hvx | hux
-        · exact Or.inl hvx
-        · by_cases hvx2 : G.Adj v x
-          · exact Or.inl hvx2
-          · exact Or.inr ⟨hne.symm, hux, hvx2⟩
-    · intro h
-      rcases h with hvx | ⟨hxv, hux, _⟩
-      · refine ⟨G.ne_of_adj hvx, ?_⟩
-        by_cases hxu : x = u
-        · rw [hxu] at hvx ⊢
-          simp only [huv.symm, ↓reduceIte]
-          exact ⟨(G.adj_comm _ _).mp hvx, Or.inl trivial⟩
-        · simp only [huv.symm, hxu, ↓reduceIte]
-          exact Or.inl hvx
-      · refine ⟨hxv.symm, ?_⟩
-        have hxu : x ≠ u := (G.ne_of_adj hux).symm
-        simp only [huv.symm, hxu, ↓reduceIte]
-        exact Or.inr hux
-  have hdisj_Nv_A : Disjoint Nv A := by
-    rw [Finset.disjoint_left]
-    intro x hxNv hxA
-    simp only [A, Finset.mem_erase, Finset.mem_sdiff] at hxA
-    exact hxA.2.2 hxNv
-  have hdu : (kelmansShift G u v).degree u + A.card = G.degree u := by
-    rw [← SimpleGraph.card_neighborFinset_eq_degree, ← SimpleGraph.card_neighborFinset_eq_degree]
-    change Nu'.card + A.card = Nu.card
-    rw [hNu'_eq, Finset.card_sdiff_add_card_eq_card hA_sub_Nu]
-  have hdv : (kelmansShift G u v).degree v = G.degree v + A.card := by
-    rw [← SimpleGraph.card_neighborFinset_eq_degree, ← SimpleGraph.card_neighborFinset_eq_degree]
-    change Nv'.card = Nv.card + A.card
-    rw [hNv'_eq, Finset.card_union_of_disjoint hdisj_Nv_A]
-  have hbal : G.degree v + A.card = G.degree u + B.card := by
-    rw [← SimpleGraph.card_neighborFinset_eq_degree, ← SimpleGraph.card_neighborFinset_eq_degree]
-    change Nv.card + A.card = Nu.card + B.card
-    have hdisj_Nve_A : Disjoint (Nv.erase u) A := by
-      rw [Finset.disjoint_left]
-      intro x hx1 hx2
-      simp only [Finset.mem_erase, A, Finset.mem_sdiff] at hx1 hx2
-      exact hx2.2.2 hx1.2
-    have hdisj_Nue_B : Disjoint (Nu.erase v) B := by
-      rw [Finset.disjoint_left]
-      intro x hx1 hx2
-      simp only [Finset.mem_erase, B, Finset.mem_sdiff] at hx1 hx2
-      exact hx2.2.2 hx1.2
-    have hunion_eq : Nv.erase u ∪ A = Nu.erase v ∪ B := by
-      ext x
-      simp only [Finset.mem_union, Finset.mem_erase, A, B, Nu, Nv, Finset.mem_sdiff,
-        SimpleGraph.mem_neighborFinset]
-      constructor
-      · intro h
-        rcases h with ⟨hxu, hvx⟩ | ⟨hxv, hux, _⟩
-        · by_cases hux : G.Adj u x
-          · exact Or.inl ⟨(G.ne_of_adj hvx).symm, hux⟩
-          · exact Or.inr ⟨hxu, hvx, hux⟩
-        · exact Or.inl ⟨hxv, hux⟩
-      · intro h
-        rcases h with ⟨hxv, hux⟩ | ⟨hxu, hvx, _⟩
-        · by_cases hvx : G.Adj v x
-          · exact Or.inl ⟨(G.ne_of_adj hux).symm, hvx⟩
-          · exact Or.inr ⟨hxv, hux, hvx⟩
-        · exact Or.inl ⟨hxu, hvx⟩
-    have hcard_eq : (Nv.erase u).card + A.card = (Nu.erase v).card + B.card := by
-      rw [← Finset.card_union_of_disjoint hdisj_Nve_A, ← Finset.card_union_of_disjoint hdisj_Nue_B,
-        hunion_eq]
-    by_cases hadj : G.Adj u v
-    · have hu_mem : u ∈ Nv := by
-        rw [SimpleGraph.mem_neighborFinset]; exact (G.adj_comm _ _).mp hadj
-      have hv_mem : v ∈ Nu := by
-        rw [SimpleGraph.mem_neighborFinset]; exact hadj
-      have hNv_c : (Nv.erase u).card + 1 = Nv.card := Finset.card_erase_add_one hu_mem
-      have hNu_c : (Nu.erase v).card + 1 = Nu.card := Finset.card_erase_add_one hv_mem
-      omega
-    · have hu_nmem : u ∉ Nv := by
-        rw [SimpleGraph.mem_neighborFinset]; exact fun h => hadj ((G.adj_comm _ _).mp h)
-      have hv_nmem : v ∉ Nu := by
-        rw [SimpleGraph.mem_neighborFinset]; exact hadj
-      rw [Finset.erase_eq_of_notMem hu_nmem, Finset.erase_eq_of_notMem hv_nmem] at hcard_eq
-      exact hcard_eq
-  exact ⟨hdu, hdv, hbal⟩
+/-- Paper #19's `kelmansShift G u v` coincides definitionally-extensionally with the general
+Mathlib4-style `SimpleGraph.kelmans G u v`. -/
+theorem kelmansShift_eq_kelmans {V : Type*} [DecidableEq V] (G : SimpleGraph V) (u v : V) :
+    kelmansShift G u v = G.kelmans u v := by
+  ext a b
+  by_cases hab : a = b
+  · subst hab; simp [kelmansShift]
+  · by_cases hau : a = u
+    · subst hau
+      by_cases hbv : b = v
+      · subst hbv
+        simp only [kelmansShift, SimpleGraph.kelmans_adj_left_right]
+        exact ⟨fun h ↦ h.2.1, fun h ↦ ⟨hab, h, Or.inl trivial⟩⟩
+      · simp only [kelmansShift, SimpleGraph.kelmans_adj_left_iff G a v hbv, hbv, false_or]
+        exact ⟨fun h ↦ h.2, fun h ↦ ⟨hab, h⟩⟩
+    · by_cases hbu : b = u
+      · subst hbu
+        rw [(kelmansShift G b v).adj_comm, (G.kelmans b v).adj_comm]
+        by_cases hav : a = v
+        · subst hav
+          simp only [kelmansShift, SimpleGraph.kelmans_adj_left_right]
+          exact ⟨fun h ↦ h.2.1, fun h ↦ ⟨Ne.symm hab, h, Or.inl trivial⟩⟩
+        · simp only [kelmansShift, SimpleGraph.kelmans_adj_left_iff G b v hav, hav, false_or]
+          exact ⟨fun h ↦ h.2, fun h ↦ ⟨Ne.symm hab, h⟩⟩
+      · by_cases hav : a = v
+        · subst hav
+          simp only [kelmansShift, hau, hbu, ↓reduceIte,
+            SimpleGraph.kelmans_adj_right_iff G u a hbu (Ne.symm hab)]
+          exact ⟨fun h ↦ h.2, fun h ↦ ⟨hab, h⟩⟩
+        · by_cases hbv : b = v
+          · subst hbv
+            simp only [kelmansShift, hau, hbu, hav, ↓reduceIte]
+            rw [(G.kelmans u b).adj_comm, SimpleGraph.kelmans_adj_right_iff G u b hau hab]
+            exact ⟨fun h ↦ h.2, fun h ↦ ⟨hab, h⟩⟩
+          · simp only [kelmansShift, hau, hbu, hav, hbv, ↓reduceIte,
+              SimpleGraph.kelmans_adj_of_ne G u v hau hav hbu hbv]
+            exact ⟨fun h ↦ h.2, fun h ↦ ⟨hab, h⟩⟩
 
 /-- Theorem 4: Graph-level Kelmans transformation `G' = kelmansShift G u v` for any finite
 `SimpleGraph V` and any distinct vertices `u ≠ v : V`:
@@ -471,47 +285,13 @@ theorem kelmans_shift_graph_potential_and_sum {V : Type*} [Fintype V] [Decidable
     (∀ w : V, w ≠ u → w ≠ v → G'.degree w = G.degree w) ∧
     (∑ w : V, G'.degree w) = (∑ w : V, G.degree w) ∧
     (∑ w : V, G'.degree w ^ 2) = (∑ w : V, G.degree w ^ 2) + 2 * A.card * B.card := by
-  intro G' A B
-  have hother : ∀ w : V, w ≠ u → w ≠ v → G'.degree w = G.degree w :=
-    fun w hwu hwv => kelmansShift_degree_eq_other G huv hwu hwv
-  obtain ⟨hdu, hdv, hbal⟩ := kelmansShift_degrees_u_v G huv
-  let R : Finset V := (Finset.univ.erase u).erase v
-  have hv_not_R : v ∉ R := Finset.notMem_erase v _
-  have hu_not_ins : u ∉ insert v R := by
-    simp only [Finset.mem_insert, R, Finset.mem_erase, not_or, not_and]
-    exact ⟨huv, fun _ hu _ => hu rfl⟩
-  have huniv_eq : (Finset.univ : Finset V) = insert u (insert v R) := by
+  have hdeg : ∀ w : V, (kelmansShift G u v).degree w = (G.kelmans u v).degree w := fun w ↦ by
+    rw [← SimpleGraph.card_neighborFinset_eq_degree, ← SimpleGraph.card_neighborFinset_eq_degree]
+    congr 1
     ext x
-    simp only [Finset.mem_univ, Finset.mem_insert, R, Finset.mem_erase, true_iff]
-    by_cases hxu : x = u
-    · exact Or.inl hxu
-    · by_cases hxv : x = v
-      · exact Or.inr (Or.inl hxv)
-      · exact Or.inr (Or.inr ⟨hxv, hxu, trivial⟩)
-  have hsum_R_deg : ∑ w ∈ R, G'.degree w = ∑ w ∈ R, G.degree w := by
-    refine Finset.sum_congr rfl ?_
-    intro w hw
-    simp only [R, Finset.mem_erase] at hw
-    exact hother w hw.2.1 hw.1
-  have hsum_R_sq : ∑ w ∈ R, G'.degree w ^ 2 = ∑ w ∈ R, G.degree w ^ 2 := by
-    refine Finset.sum_congr rfl ?_
-    intro w hw
-    simp only [R, Finset.mem_erase] at hw
-    rw [hother w hw.2.1 hw.1]
-  have hsum_deg : (∑ w : V, G'.degree w) = (∑ w : V, G.degree w) := by
-    rw [huniv_eq, Finset.sum_insert hu_not_ins, Finset.sum_insert hv_not_R,
-      Finset.sum_insert hu_not_ins, Finset.sum_insert hv_not_R, hsum_R_deg]
-    dsimp only [G']
-    omega
-  have hpair_sq : (kelmansShift G u v).degree u ^ 2 + (kelmansShift G u v).degree v ^ 2 =
-      G.degree u ^ 2 + G.degree v ^ 2 + 2 * A.card * B.card := by
-    zify at hdu hdv hbal ⊢
-    nlinarith
-  have hsum_sq : (∑ w : V, G'.degree w ^ 2) = (∑ w : V, G.degree w ^ 2) + 2 * A.card * B.card := by
-    rw [huniv_eq, Finset.sum_insert hu_not_ins, Finset.sum_insert hv_not_R,
-      Finset.sum_insert hu_not_ins, Finset.sum_insert hv_not_R, hsum_R_sq]
-    dsimp only [G']
-    omega
-  exact ⟨hother, hsum_deg, hsum_sq⟩
+    simp [kelmansShift_eq_kelmans]
+  refine ⟨fun w hwu hwv ↦ (hdeg w).trans (SimpleGraph.degree_kelmans_of_ne G u v hwu hwv), ?_, ?_⟩
+  · simpa only [hdeg] using SimpleGraph.sum_degrees_kelmans G u v
+  · simpa only [hdeg] using SimpleGraph.sum_sq_degrees_kelmans G u v huv
 
 end MorpheusCD19

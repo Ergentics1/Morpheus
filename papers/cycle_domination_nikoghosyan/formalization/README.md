@@ -54,9 +54,20 @@ python3 -W error tests/palomar_audit.py --self-test --run-comparator \
 | 16 | `graph_v2_external_degree_and_order_bridge` | `V1` | `proved` | Thm 24 Graph Bridge: Universal `SimpleGraph V` `v_2` degree partition & `-e / +e` order bridge |
 | 17 | `k3_two_vertex_cut_connectivity_lemma` | `V1` | `proved` | Thm 27(4) Graph Bridge: Universal `SimpleGraph V` `K_3` 2-vertex cut lemma forcing `4k ≤ c` |
 
-## Optional External Registry Status (`palomar_id: null` — Withdrawn Prior to Registration)
+## Upstream Mathlib4-Ready Library Modules (`PRISMA-Math v1.4` §10.6)
 
-The optional Palomar Registry submission prepared at commit `ebc9fe790b277e7e4f87bea98bb255bd1e62e3ba` was **voluntarily withdrawn by the author prior to registration** while independently evaluating `Prove2.me`. All `17/17` comparator targets, `formalization.yaml` (`v0.4`), and `lake-manifest.json` locks remain intact and 3-kernel reproducible; Hexagon Section `04 Formalization` remains empty unless an allowlisted external host (`Mathlib`, `Palomar`, `Prove2.me`, or `Tau Ceti`) merges and assigns a permanent identifier.
+Two general, polymorphic, Mathlib4-idiomatic `SimpleGraph` modules extracted from Paper `#19` sit directly inside `MorpheusCD19/SimpleGraph/` — with zero `Mathlib.Tactic` catch-all imports, lines `<= 100` chars, `module` + `@[expose] public section`, zero paper-meta jargon, and compile-time `#print axioms` verification in `Audit.lean` — ready for optional upstream PRs to `leanprover-community/mathlib4`:
+
+| Module | Drop-In Mathlib4 Target | Lines | Core General Definitions & Theorems (`{V W : Type*}`, Zero `sorry`) |
+| :--- | :--- | :---: | :--- |
+| [`MorpheusCD19/SimpleGraph/Kelmans.lean`](MorpheusCD19/SimpleGraph/Kelmans.lean) | `Mathlib/Combinatorics/SimpleGraph/Kelmans.lean` | `679` | `SimpleGraph.kelmans` (no `[DecidableEq]` on def), `kelmans_idem`, `kelmans_mono`, De Morgan `kelmans_compl : Gᶜ.kelmans u v = (G.kelmans v u)ᶜ`, `Iso.kelmansSwap : G.kelmans u v ≃g G.kelmans v u`, `kelmans_eq_self_iff`, exact `Connected.kelmans_iff`, `kelmans_not_adj_of_separator`, `CliqueFree.of_kelmans`, `cliqueNum_le_kelmans`, `indepNum_le_kelmans`, `degree_kelmans_of_ne`, `sum_degrees_kelmans`, `card_edgeFinset_kelmans`, `sum_sq_degrees_kelmans` (`+ 2 * #A * #B`), `sum_sq_degrees_lt_kelmans_iff` |
+| [`MorpheusCD19/SimpleGraph/Join.lean`](MorpheusCD19/SimpleGraph/Join.lean) | `Mathlib/Combinatorics/SimpleGraph/Join.lean` | `527` | `SimpleGraph.join` (`G ∨g H`, dual to `Sum.lean` `G ⊕g H`), `compl_join` / `compl_sum`, `top_join_top`, `bot_join_bot : ⊥ ∨g ⊥ = completeBipartiteGraph V W`, `Iso.joinComm`, `Iso.joinAssoc`, `Iso.joinCongr`, `Embedding.joinInl` / `joinInr`, `connected_join`, `isClique_join_iff`, `cliqueNum_join`, `isIndepSet_join_iff`, `indepNum_join`, `colorable_join_iff`, unconditional `chromaticNumber_join : (G ∨g H).chromaticNumber = G.chromaticNumber + H.chromaticNumber`, `degree_join_inl` / `inr`, `card_edgeFinset_join`, `minDegree_join` |
+
+Paper `#19`'s `MorpheusCD19/DualityAndKelmans.lean` proves `kelmansShift_eq_kelmans : kelmansShift G u v = G.kelmans u v` and delegates Theorem 4 directly to `SimpleGraph.Kelmans` without altering `Challenge.lean` or `comparator.json`.
+
+## Optional External Registry Status (`palomar_id: null` — Mathlib Focus, Palomar Re-Submittable Later)
+
+The optional Palomar Registry submission prepared at commit `ebc9fe790b277e7e4f87bea98bb255bd1e62e3ba` was **voluntarily withdrawn by the author prior to registration** to prioritize upstream Mathlib4 library extraction and `PRISMA-Math v1.4` research hygiene, while keeping all `17/17` comparator targets, `formalization.yaml` (`v0.4`), and `lake-manifest.json` locks 100% intact and 3-kernel reproducible for potential Palomar submission later. Hexagon Section `04 Formalization` remains empty unless an allowlisted external host (`Mathlib`, `Palomar`, `Prove2.me`, or `Tau Ceti`) merges and assigns a permanent identifier.
 
 | Package Reference Field | Value |
 | :--- | :--- |
@@ -66,5 +77,5 @@ The optional Palomar Registry submission prepared at commit `ebc9fe790b277e7e4f8
 | **Metadata file** | `papers/cycle_domination_nikoghosyan/formalization/formalization.yaml` |
 | **Root license** | `LICENSE` (verbatim MIT at repository root, matching `project.license: "MIT"`) |
 | **Responsible author** | `Ashton Wilson` (`Ergentics, LLC`) |
-| **Registration status** | Unregistered (`palomar_id: null`; optional Palomar submission withdrawn prior to registration; evaluating `Prove2.me`) |
-| **Post-acceptance Hexagon step** | Only **after** an allowlisted external host assigns a permanent ID (e.g., `PALOMAR-YYYY-MM-DD-NNNNNN v1`), record it in `data/zenodo/paper_dois.json` and optionally populate Hexagon Section `04 Formalization` |
+| **Registration status** | Unregistered (`palomar_id: null`; upstream Mathlib4 modules staged in `MorpheusCD19/SimpleGraph/`; Palomar 3-kernel package preserved for later) |
+| **Post-acceptance Hexagon step** | Only **after** an allowlisted external host assigns a permanent ID (e.g., Mathlib PR merge or `PALOMAR-YYYY-MM-DD-NNNNNN v1`), record it in `data/zenodo/paper_dois.json` and optionally populate Hexagon Section `04 Formalization` |

@@ -5,6 +5,8 @@
 
 module
 
+public import MorpheusCD19.SimpleGraph.Kelmans
+public import MorpheusCD19.SimpleGraph.Join
 public import MorpheusCD19.DualityAndKelmans
 public import MorpheusCD19.ExtremalFamilies
 public import MorpheusCD19.TelescopingRepairs
