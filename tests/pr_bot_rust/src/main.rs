@@ -16,7 +16,8 @@
 //! intake prompt-injection defense (`B22`), `L4_Sealed` `.mph` author lock (`B24`),
 //! open-problem attribution & proof-scope/figure-mode guard (`B25`),
 //! Morpheus PRISMA zero-`N/A` & zero-clinical-framing guard (`B26`),
-//! and Trojan-Source bidi/invisible Unicode rejection (26/26 traps B01-B26). Zero external crates.
+//! `PRISMA-Math v1.4` Research-vs-Engineering zero tooling-jargon guard (`B27`),
+//! and Trojan-Source bidi/invisible Unicode rejection (27/27 traps B01-B27). Zero external crates.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
@@ -590,6 +591,34 @@ const CODING_JARGON_SUBSTR_TOKENS: &[&str] = &[
     "unit test",
     "integration test",
     "regression test",
+];
+
+const RESEARCH_VS_ENGINEERING_JARGON_PHRASES: &[&str] = &[
+    "six-plane",
+    "6-plane",
+    "four-plane",
+    "4-plane",
+    "multi-plane",
+    "planes 1",
+    "planes 4",
+    "isolated sandbox",
+    "compiled verifiers",
+    "sealed constructive kernel",
+    "zero-trust",
+    "tex/bibtex source audit",
+    "pull request #",
+    "splitmix64",
+    "fnv-1a",
+    "seam hash",
+    "seam digest",
+    "adversarial negative controls (t",
+    "bwrap",
+    "lake comparator",
+    "nanoda",
+    "con-ron",
+    "simplegraph (",
+    "list (fin",
+    "staged (unregistered)",
 ];
 
 const PR_PROMPT_INJECTION_PHRASES: &[&str] = &[
@@ -1625,6 +1654,13 @@ fn validate_file_content(
                             ));
                         }
                     }
+                }
+            }
+            for &phrase in RESEARCH_VS_ENGINEERING_JARGON_PHRASES {
+                if active_lower.contains(phrase) {
+                    errors.push(format!(
+                        "{rel}: software-engineering/tooling jargon `{phrase}` forbidden in Layer A research manuscript/figure per PRISMA-Math v1.4 §11 (B27)."
+                    ));
                 }
             }
             if rel.ends_with(".tex")
@@ -2891,6 +2927,69 @@ fn run_self_test_core(repo_root: &Path) -> Result<(String, usize, u64), String> 
                     && e_clin_t.iter().any(|e| e.contains("(B26)"))
             },
         ),
+        (
+            "B27_RESEARCH_VS_ENGINEERING_JARGON_IN_MANUSCRIPT",
+            {
+                let base_hdr = concat!(
+                    "% Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                    "\\documentclass{amsart}\n",
+                    "\\usepackage[authoryear]{natbib}\n",
+                    "\\author{Ashton Wilson}\n",
+                    "\\address{Ergentics, LLC}\n",
+                    "\\begin{document}\n",
+                    "\\noindent\\copyright~2026 Ergentics, LLC. All rights reserved.\n",
+                );
+                let bad_tex_eng = format!(
+                    "{base_hdr}Verified via a six-plane isolated sandbox with SplitMix64 seam hashes and bwrap lake comparator (con-ron, nanoda).\n\\end{{document}}\n"
+                );
+                let bad_tex_syntax = format!(
+                    "{base_hdr}We mechanize over SimpleGraph (Fin 6) and List (Fin 7) from pull request #38.\n\\end{{document}}\n"
+                );
+                let bad_fig = concat!(
+                    "% Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
+                    "\\documentclass[tikz,border=4pt]{standalone}\n",
+                    "\\begin{document}\n\\begin{tikzpicture}\\node {Zero-Trust 6-Plane Audit};\\end{tikzpicture}\n\\end{document}\n",
+                );
+                let good_tex = format!(
+                    "{base_hdr}All theorems are proved directly from first principles and formally verified in Lean 4 using propext and Quot.sound with zero unproven gaps.\n\\end{{document}}\n"
+                );
+                let e_eng = validate_file_content(
+                    "papers/demo/paper/demo.tex",
+                    bad_tex_eng.as_bytes(),
+                    true,
+                    false,
+                );
+                let e_syn = validate_file_content(
+                    "papers/demo/paper/demo.tex",
+                    bad_tex_syntax.as_bytes(),
+                    true,
+                    false,
+                );
+                let e_fig = validate_file_content(
+                    "papers/demo/paper/figures/fig1.tex",
+                    bad_fig.as_bytes(),
+                    true,
+                    false,
+                );
+                let ok_tex = validate_file_content(
+                    "papers/demo/paper/demo.tex",
+                    good_tex.as_bytes(),
+                    true,
+                    false,
+                );
+                let ok_cr = validate_file_content(
+                    "papers/new_paper/cleanroom/raw.tex",
+                    b"six-plane SplitMix64 bwrap SimpleGraph (Fin 6)\n",
+                    true,
+                    false,
+                );
+                e_eng.iter().any(|e| e.contains("(B27)"))
+                    && e_syn.iter().any(|e| e.contains("(B27)"))
+                    && e_fig.iter().any(|e| e.contains("(B27)"))
+                    && ok_tex.is_empty()
+                    && ok_cr.is_empty()
+            },
+        ),
     ];
 
     let failed: Vec<&str> = traps
@@ -2932,7 +3031,7 @@ fn run_self_test_core(repo_root: &Path) -> Result<(String, usize, u64), String> 
         acc ^= state;
     }
     let msg = format!(
-        "[PASS] Morpheus PR Gatekeeper (Rust Ed. 2024) self-test: {}/{} adversarial traps (B01-B26) + CONTRIBUTING.md & PR template OK (xor=0x{acc:016x})",
+        "[PASS] Morpheus PR Gatekeeper (Rust Ed. 2024) self-test: {}/{} adversarial traps (B01-B27) + CONTRIBUTING.md & PR template OK (xor=0x{acc:016x})",
         traps.len(),
         traps.len()
     );

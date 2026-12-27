@@ -1,8 +1,8 @@
 {
-  "schema_version": "2.0.0",
+  "schema_version": "2.1.0",
   "policy_id": "MORPHEUS-FORBID-UNSAFE-7PLANE",
   "license": "CC-BY-4.0",
-  "title": "Morpheus Seven-Plane Semantic Capability Forbid-Unsafe-Code, Dynamic-Loading, Prompt-Injection, Deprecation-as-CVE, Active Model Allowlist, Security Lattice & Threat SWE-Sweep Policy (CI-16 v2.0.0)",
+  "title": "Morpheus Seven-Plane Semantic Capability Forbid-Unsafe-Code, Python Sabotage Defense, Dynamic-Loading, Prompt-Injection, Deprecation-as-CVE, Active Model Allowlist, Security Lattice & Threat SWE-Sweep Policy (CI-16 v2.1.0)",
   "seed_hex": "0x8750c10520260016",
   "languages": {
     "rust": {
@@ -211,6 +211,83 @@
         "extractall"
       ],
       "forbid_subprocess_shell_true": true,
+      "sabotage_forbidden_imports": [
+        "builtins",
+        "types",
+        "inspect",
+        "gc",
+        "codecs",
+        "base64",
+        "binascii",
+        "site"
+      ],
+      "sabotage_forbidden_calls": [
+        "getattr",
+        "setattr",
+        "delattr",
+        "globals",
+        "locals",
+        "vars",
+        "breakpoint"
+      ],
+      "sabotage_forbidden_dunders": [
+        "__builtins__",
+        "__subclasses__",
+        "__globals__",
+        "__code__",
+        "__loader__",
+        "__mro__"
+      ],
+      "sabotage_forbidden_sys_hooks": [
+        "modules",
+        "meta_path",
+        "path_hooks",
+        "settrace",
+        "setprofile",
+        "addaudithook"
+      ],
+      "sabotage_sensitive_modules": [
+        "os",
+        "sys",
+        "subprocess",
+        "warnings",
+        "tempfile",
+        "hashlib",
+        "ssl"
+      ],
+      "sabotage_forbidden_from_os": [
+        "system",
+        "popen",
+        "environ",
+        "getenv",
+        "fork",
+        "kill",
+        "tmpnam",
+        "tempnam",
+        "execl",
+        "execle",
+        "execlp",
+        "execlpe",
+        "execv",
+        "execve",
+        "execvp",
+        "execvpe",
+        "spawnl",
+        "spawnle",
+        "spawnlp",
+        "spawnlpe",
+        "spawnv",
+        "spawnve",
+        "spawnvp",
+        "spawnvpe"
+      ],
+      "forbid_bare_or_silent_broad_except": true,
+      "forbid_non_false_shell_kwarg": true,
+      "forbidden_python_startup_hooks": [
+        ".pth",
+        "sitecustomize.py",
+        "usercustomize.py"
+      ],
       "legacy_baseline": {
         "prefix": "code/",
         "rule_ref": "AGENTS.md Rule 5 / METHODOLOGY.md §2.3 (immutable upstream baseline, strictly non-expanding)",

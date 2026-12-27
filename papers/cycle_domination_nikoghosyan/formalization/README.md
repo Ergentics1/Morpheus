@@ -54,16 +54,17 @@ python3 -W error tests/palomar_audit.py --self-test --run-comparator \
 | 16 | `graph_v2_external_degree_and_order_bridge` | `V1` | `proved` | Thm 24 Graph Bridge: Universal `SimpleGraph V` `v_2` degree partition & `-e / +e` order bridge |
 | 17 | `k3_two_vertex_cut_connectivity_lemma` | `V1` | `proved` | Thm 27(4) Graph Bridge: Universal `SimpleGraph V` `K_3` 2-vertex cut lemma forcing `4k ≤ c` |
 
-## Palomar Registry Submission Form Paths (`submit.palomar-registry.org`)
+## Optional External Registry Status (`palomar_id: null` — Withdrawn Prior to Registration)
 
-| Form Field | Value |
+The optional Palomar Registry submission prepared at commit `ebc9fe790b277e7e4f87bea98bb255bd1e62e3ba` was **voluntarily withdrawn by the author prior to registration** while independently evaluating `Prove2.me`. All `17/17` comparator targets, `formalization.yaml` (`v0.4`), and `lake-manifest.json` locks remain intact and 3-kernel reproducible; Hexagon Section `04 Formalization` remains empty unless an allowlisted external host (`Mathlib`, `Palomar`, `Prove2.me`, or `Tau Ceti`) merges and assigns a permanent identifier.
+
+| Package Reference Field | Value |
 | :--- | :--- |
 | **Repository** | `https://github.com/Ergentics1/Morpheus` |
-| **Commit SHA** | Full `40`-character commit SHA on `main` (immutable snapshot; never a branch or tag) |
 | **Project directory** | `papers/cycle_domination_nikoghosyan/formalization` |
 | **Comparator config** | `papers/cycle_domination_nikoghosyan/formalization/comparator.json` |
 | **Metadata file** | `papers/cycle_domination_nikoghosyan/formalization/formalization.yaml` |
 | **Root license** | `LICENSE` (verbatim MIT at repository root, matching `project.license: "MIT"`) |
-| **Authorization** | Responsible author & maintainer of the substantive formalization (`Ashton Wilson`) |
-| **Registration target** | Leave **blank** (first registry entry — no existing `PALOMAR-*` ID yet) |
-| **Post-acceptance Hexagon step** | Only **after** Palomar merges its registry DB PR and assigns `PALOMAR-2026-...`, record the versioned ID `PALOMAR-2026-... v1` in `data/zenodo/paper_dois.json` (`palomar_id` / `palomar_url`) and populate Hexagon Section `04 Formalization` → host **`Palomar`** |
+| **Responsible author** | `Ashton Wilson` (`Ergentics, LLC`) |
+| **Registration status** | Unregistered (`palomar_id: null`; optional Palomar submission withdrawn prior to registration; evaluating `Prove2.me`) |
+| **Post-acceptance Hexagon step** | Only **after** an allowlisted external host assigns a permanent ID (e.g., `PALOMAR-YYYY-MM-DD-NNNNNN v1`), record it in `data/zenodo/paper_dois.json` and optionally populate Hexagon Section `04 Formalization` |

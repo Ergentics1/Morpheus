@@ -3,21 +3,21 @@
 # Author: Ashton Wilson (Ergentics, LLC)
 # Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 # SPDX-License-Identifier: Apache-2.0
-"""Morpheus Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist & Threat SWE-Sweep Auditor (CI-16).
+"""Morpheus Seven-Plane Forbid-Unsafe-Code, Python Sabotage Defense, Deprecation-as-CVE, Active Model Allowlist & Threat SWE-Sweep Auditor (CI-16).
 
 Zero external dependencies (Python 3.12+ standard library only). Enforces
-Morpheus's cross-language zero-unsafe-code, deprecation-as-CVE, and active model
-allowlist (`Gemini*` & first-party `Morpheus*` only) policy across all seven
-repository planes (Rust Edition 2024, Lean 4.36.0, Python 3.12+, C++20, Swift
-6.4, Java 21, Shell/CI), runs a repository-wide Threat SWE-Sweep
-(S8_THREAT_SWEEP: credential harvesting, host fingerprinting, API harvesting /
-unauthorized sockets, unsafe instructions & Lean IO/metaprogramming, deprecation
-/ warning suppression & weak-crypto/OS backdoors, Trojan-Source bidi Unicode &
-prompt injections), verifies Active Model Allowlist (S11_MODEL_ALLOWLIST), checks
-Data Model MANIFEST.sha256 & SAFETY_LEDGER.md parity (S9_LEDGER_PARITY), runs
-17/17 adversarial negative traps (including semantic capability non-blindness
-and env-injection vs read-only key checks), and seals every audited artifact into a keyed
-SplitMix64 + FNV-1a-64 order-invariant seam digest matching tests/safety_rust/.
+Morpheus's cross-language zero-unsafe-code, Python sabotage defense, deprecation-as-CVE,
+and active model allowlist (`Gemini*` & first-party `Morpheus*` only) policy across all
+seven repository planes (Rust Edition 2024, Lean 4.36.0, Python 3.12+, C++20, Swift 6.4,
+Java 21, Shell/CI), runs a repository-wide Threat SWE-Sweep (S8_THREAT_SWEEP: credential
+harvesting, host fingerprinting, API harvesting / unauthorized sockets, unsafe
+instructions & Lean IO/metaprogramming, deprecation / warning suppression &
+weak-crypto/OS backdoors, Trojan-Source bidi Unicode & prompt injections), verifies
+Active Model Allowlist (S11_MODEL_ALLOWLIST), checks Data Model MANIFEST.sha256 &
+SAFETY_LEDGER.md parity (S9_LEDGER_PARITY), runs 20/20 adversarial negative traps
+(including semantic capability non-blindness, env-injection vs read-only key checks, and
+Python sabotage controls), and seals every audited artifact into a keyed SplitMix64 +
+FNV-1a-64 order-invariant seam digest matching tests/safety_rust/.
 
 Usage:
     python3 -W error tests/unsafe_audit.py
@@ -721,6 +721,17 @@ def audit_lean_gate(all_files: List[str], policy_lean: Dict[str, Any]) -> Tuple[
     )
 
 
+def is_python_startup_hook(rel_path: str, hooks: List[str]) -> bool:
+    fname = pathlib.PurePosixPath(rel_path).name
+    for h in hooks:
+        if h.startswith("."):
+            if fname.endswith(h):
+                return True
+        elif fname == h:
+            return True
+    return False
+
+
 def scan_python_ast(
     src: str,
     filename: str,
@@ -737,7 +748,23 @@ def scan_python_ast(
     bad_attrs = set(policy_py["forbidden_attr_calls"])
     bad_methods = set(policy_py["forbidden_method_names"])
     forbid_shell = bool(policy_py["forbid_subprocess_shell_true"])
+    sab_imports = set(policy_py.get("sabotage_forbidden_imports", []))
+    sab_calls = set(policy_py.get("sabotage_forbidden_calls", []))
+    sab_dunders = set(policy_py.get("sabotage_forbidden_dunders", []))
+    sab_sys_hooks = set(policy_py.get("sabotage_forbidden_sys_hooks", []))
+    sab_sens_mods = set(policy_py.get("sabotage_sensitive_modules", []))
+    sab_from_os = set(policy_py.get("sabotage_forbidden_from_os", []))
+    forbid_silent_except = bool(policy_py.get("forbid_bare_or_silent_broad_except", False))
+    forbid_non_false_shell = bool(policy_py.get("forbid_non_false_shell_kwarg", False))
     violations: List[str] = []
+
+    mod_aliases: Dict[str, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                top = alias.name.split(".")[0]
+                if alias.asname:
+                    mod_aliases[alias.asname] = top
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -745,35 +772,93 @@ def scan_python_ast(
                 top = alias.name.split(".")[0]
                 if top in bad_imports:
                     violations.append(f"import:{top}")
+                elif not is_legacy and top in sab_imports:
+                    violations.append(f"sabotage_import:{top}")
                 elif top in net_imports and (is_legacy or filename not in net_allow):
                     violations.append(f"net_import:{top}")
+                if not is_legacy and alias.asname and alias.asname != top and top in sab_sens_mods:
+                    violations.append(f"sabotage_alias:{top}->{alias.asname}")
         elif isinstance(node, ast.ImportFrom):
             if node.module:
                 top = node.module.split(".")[0]
                 if top in bad_imports:
                     violations.append(f"from:{top}")
+                elif not is_legacy and top in sab_imports:
+                    violations.append(f"sabotage_from:{top}")
                 elif top in net_imports and (is_legacy or filename not in net_allow):
                     violations.append(f"net_from:{top}")
+                if not is_legacy and top in ("os", "sys", "warnings"):
+                    for alias in node.names:
+                        sym = alias.name
+                        if sym == "*":
+                            violations.append(f"sabotage_from_{top}:*")
+                        elif top == "os" and sym in sab_from_os:
+                            violations.append(f"sabotage_from_os:{sym}")
+                        elif top == "sys" and sym in sab_sys_hooks:
+                            violations.append(f"sabotage_from_sys:{sym}")
+                        elif top == "warnings" and sym in ("filterwarnings", "simplefilter"):
+                            violations.append(f"sabotage_from_warnings:{sym}")
         elif isinstance(node, ast.Call):
-            if isinstance(node.func, ast.Name) and node.func.id in bad_calls:
-                violations.append(f"call:{node.func.id}")
+            if isinstance(node.func, ast.Name):
+                if node.func.id in bad_calls:
+                    violations.append(f"call:{node.func.id}")
+                elif not is_legacy and node.func.id in sab_calls:
+                    violations.append(f"sabotage_call:{node.func.id}")
             elif isinstance(node.func, ast.Attribute):
                 if node.func.attr in bad_methods:
                     violations.append(f"method:{node.func.attr}")
                 if isinstance(node.func.value, ast.Name):
-                    dotted = f"{node.func.value.id}.{node.func.attr}"
+                    resolved = mod_aliases.get(node.func.value.id, node.func.value.id)
+                    dotted = f"{resolved}.{node.func.attr}"
                     if dotted in bad_attrs:
                         violations.append(f"attr:{dotted}")
                     elif not is_legacy and dotted == "os.getenv" and filename not in env_allow:
                         violations.append("env:os.getenv")
-            if forbid_shell:
-                for kw in node.keywords:
-                    if kw.arg == "shell" and isinstance(kw.value, ast.Constant) and kw.value.value is True:
+            for kw in node.keywords:
+                if kw.arg == "shell":
+                    if forbid_shell and isinstance(kw.value, ast.Constant) and kw.value.value is True:
                         violations.append("shell=True")
+                    elif not is_legacy and forbid_non_false_shell and not (
+                        isinstance(kw.value, ast.Constant) and kw.value.value is False
+                    ):
+                        violations.append("sabotage_shell_non_false")
         elif isinstance(node, ast.Attribute):
-            if not is_legacy and isinstance(node.value, ast.Name):
-                if node.value.id == "os" and node.attr == "environ" and filename not in env_allow:
-                    violations.append("env:os.environ")
+            if not is_legacy:
+                if node.attr in sab_dunders:
+                    violations.append(f"sabotage_dunder:{node.attr}")
+                if isinstance(node.value, ast.Name):
+                    resolved = mod_aliases.get(node.value.id, node.value.id)
+                    if resolved == "os" and node.attr == "environ" and filename not in env_allow:
+                        violations.append("env:os.environ")
+                    if resolved == "sys" and node.attr in sab_sys_hooks:
+                        violations.append(f"sabotage_hook:sys.{node.attr}")
+        elif isinstance(node, ast.Name):
+            if not is_legacy and node.id in sab_dunders:
+                violations.append(f"sabotage_dunder:{node.id}")
+        elif isinstance(node, ast.ExceptHandler):
+            if not is_legacy and forbid_silent_except:
+                if node.type is None:
+                    violations.append("sabotage_except:bare_except")
+                else:
+                    broad = False
+                    if isinstance(node.type, ast.Name) and node.type.id in ("Exception", "BaseException"):
+                        broad = True
+                    elif isinstance(node.type, ast.Tuple):
+                        for elt in node.type.elts:
+                            if isinstance(elt, ast.Name) and elt.id in ("Exception", "BaseException"):
+                                broad = True
+                    if broad:
+                        effective = [
+                            stmt
+                            for stmt in node.body
+                            if not (
+                                isinstance(stmt, ast.Expr)
+                                and isinstance(stmt.value, ast.Constant)
+                                and (stmt.value.value is Ellipsis or isinstance(stmt.value.value, str))
+                            )
+                        ]
+                        if all(isinstance(stmt, (ast.Pass, ast.Continue)) for stmt in effective):
+                            violations.append("sabotage_except:silent_broad_except")
     return violations
 
 
@@ -781,6 +866,7 @@ def audit_python_gate(all_files: List[str], policy_py: Dict[str, Any]) -> Tuple[
     py_files = [f for f in all_files if f.endswith(".py")]
     leg_cfg = policy_py["legacy_baseline"]
     leg_prefix = leg_cfg["prefix"]
+    hooks = policy_py.get("forbidden_python_startup_hooks", [])
     errors: List[str] = []
     records: List[str] = []
     maintained_count = 0
@@ -800,6 +886,11 @@ def audit_python_gate(all_files: List[str], policy_py: Dict[str, Any]) -> Tuple[
             records.append(f"S3_PYTHON|{pf}|maintained|{len(viols)}|0")
             for v in viols:
                 errors.append(f"{pf}: {v}")
+
+    for f in all_files:
+        if is_python_startup_hook(f, hooks):
+            records.append(f"S3_PYTHON|{f}|startup_hook|1|0")
+            errors.append(f"sabotage_startup_hook:{f}")
 
     if maintained_count < policy_py["min_maintained_files"]:
         errors.append(f"Expected >= {policy_py['min_maintained_files']} maintained Python files, found {maintained_count}")
@@ -2081,13 +2172,74 @@ def run_adversarial_traps(policy: Dict[str, Any]) -> Tuple[bool, str, List[str]]
     )
     traps.append(("T17_SEMANTIC_ENV_INJECT_VS_READONLY", t17_ok))
 
+    # Trap 18: Python aliased sensitive imports, `from os import ...`, resolved alias sinks, & non-False `shell=`
+    p18_bad = (
+        "import os as _o, subprocess as _sp\n"
+        "from os import system, environ\n"
+        "_o.system('true')\n"
+        "_sp.run(['true'], shell=1)\n"
+        "_sp.run(['true'], shell=flag)\n"
+    )
+    p18_clean = "import subprocess\nsubprocess.run(['true'], shell=False)\n"
+    t18_vb = scan_python_ast(p18_bad, "tests/trap18.py", langs["python"])
+    t18_vc = scan_python_ast(p18_clean, "tests/trap18_ok.py", langs["python"])
+    t18_ok = (
+        "sabotage_alias:os->_o" in t18_vb
+        and "sabotage_alias:subprocess->_sp" in t18_vb
+        and "sabotage_from_os:system" in t18_vb
+        and "sabotage_from_os:environ" in t18_vb
+        and "attr:os.system" in t18_vb
+        and t18_vb.count("sabotage_shell_non_false") >= 2
+        and len(t18_vc) == 0
+    )
+    traps.append(("T18_PY_ALIASED_IMPORT_AND_NONFALSE_SHELL", t18_ok))
+
+    # Trap 19: Python reflection/encoding imports, getattr, __subclasses__ MRO gadget, & sys import/trace hooks
+    p19_bad = (
+        "import builtins, base64, sys\n"
+        "x = getattr(builtins, 'eval')\n"
+        "y = ().__class__.__base__.__subclasses__()\n"
+        "sys.modules['x'] = None\n"
+        "sys.settrace(None)\n"
+    )
+    p19_clean = "import hashlib, json, pathlib\ndef digest(b: bytes) -> str:\n    return hashlib.sha256(b).hexdigest()\n"
+    t19_vb = scan_python_ast(p19_bad, "tests/trap19.py", langs["python"])
+    t19_vc = scan_python_ast(p19_clean, "tests/trap19_ok.py", langs["python"])
+    t19_ok = (
+        "sabotage_import:builtins" in t19_vb
+        and "sabotage_import:base64" in t19_vb
+        and "sabotage_call:getattr" in t19_vb
+        and "sabotage_dunder:__subclasses__" in t19_vb
+        and "sabotage_hook:sys.modules" in t19_vb
+        and "sabotage_hook:sys.settrace" in t19_vb
+        and len(t19_vc) == 0
+    )
+    traps.append(("T19_PY_BUILTIN_REFLECT_GADGET_AND_HOOKS", t19_ok))
+
+    # Trap 20: Python silent bare/broad except gate-swallowing & .pth / sitecustomize.py startup hooks
+    p20_bad = "try:\n    x = 1\nexcept:\n    pass\ntry:\n    y = 2\nexcept Exception:\n    pass\n"
+    p20_clean = "errs = []\ntry:\n    x = 1\nexcept Exception as exc:\n    errs.append(str(exc))\n"
+    t20_vb = scan_python_ast(p20_bad, "tests/trap20.py", langs["python"])
+    t20_vc = scan_python_ast(p20_clean, "tests/trap20_ok.py", langs["python"])
+    py_hooks = langs["python"].get("forbidden_python_startup_hooks", [])
+    t20_ok = (
+        "sabotage_except:bare_except" in t20_vb
+        and "sabotage_except:silent_broad_except" in t20_vb
+        and len(t20_vc) == 0
+        and is_python_startup_hook("tests/evil.pth", py_hooks)
+        and is_python_startup_hook("sitecustomize.py", py_hooks)
+        and is_python_startup_hook("pkg/usercustomize.py", py_hooks)
+        and not is_python_startup_hook("tests/unsafe_audit.py", py_hooks)
+    )
+    traps.append(("T20_PY_SILENT_EXCEPT_AND_STARTUP_HOOK", t20_ok))
+
     records = [f"TRAP|{tid}|{1 if ok else 0}" for tid, ok in traps]
     failed = [tid for tid, ok in traps if not ok]
     if failed:
         return False, f"Adversarial safety traps missed: {failed}", records
     return (
         True,
-        f"{len(traps)}/{len(traps)} adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine/deprecation-as-CVE/backdoor-suppression/model-allowlist/auditor-non-blindness/semantic-env-sink)",
+        f"{len(traps)}/{len(traps)} adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine/deprecation-as-CVE/backdoor-suppression/model-allowlist/auditor-non-blindness/semantic-env-sink/py-sabotage)",
         records,
     )
 
@@ -2143,7 +2295,7 @@ def render_safety_ledger_md(
         ),
         (
             f"| `S3_PYTHON` | {langs['python']['label']} | `{p_st['maintained_files']}` maintained `.py` files (+ `{p_st['legacy_files']}` immutable `code/` baseline) | "
-            "`python3 -W error` + stdlib-only AST/lexer ban on `eval`/`exec`/`ctypes`/`pickle`/`socket`/`extractall`/`shell=True`, PEP 594 deprecated stdlib, deprecated APIs (`datetime.utcnow`, `tempfile.mktemp`), weak crypto (`SHA-1`/`MD5`), and warning suppressions + scoped HTTPS/env allowlist | "
+            "`python3 -W error` + stdlib-only AST/lexer ban on `eval`/`exec`/`ctypes`/`pickle`/`socket`/`extractall`, aliased sensitive imports, `from os import ...`, reflection/encoding (`builtins`/`getattr`/`__subclasses__`/`base64`), `sys.modules`/trace hooks, silent bare/broad `except`, non-`False` `shell=`, `.pth`/`sitecustomize.py` hooks, PEP 594 deprecated stdlib, deprecated APIs (`datetime.utcnow`, `tempfile.mktemp`), weak crypto (`SHA-1`/`MD5`), and warning suppressions + scoped HTTPS/env allowlist | "
             f"`{p_st['violations']}` | **PASS** |"
         ),
         (
@@ -2216,7 +2368,7 @@ def render_safety_ledger_md(
     lines.extend(
         [
             "",
-            "## 3. Adversarial Negative Controls (`17/17` Verified Live)",
+            "## 3. Adversarial Negative Controls (`20/20` Verified Live)",
             "",
             "- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, Edition 2021 downgrade, external crate dependency, and missing `[lints.rust]` forbid rules (plus clean string-literal negative control).",
             "- `T2_LEAN`: Injects `@[implemented_by]`, `unsafe def`, `partial def`, and `axiom` (plus clean string-literal negative control).",
@@ -2235,6 +2387,9 @@ def render_safety_ledger_md(
             "- `T15_DISALLOWED_MODEL_BACKEND`: Injects disallowed external models (`Claude 3.7`, `Grok Bot`, `GPT-5`) in `formalization.yaml` and `.mph` headers plus forbidden third-party agent backends (`tauceti-fleet`, `claude-code`, `openai.OpenAI`), paired with clean `Gemini 4 Neon` and `Morpheus-AutoProver-v0.1` negative controls.",
             "- `T16_AUDITOR_NON_BLINDNESS`: Injects executable `#[allow(deprecated)]`, `std::env::vars()`, and `std::fs::read(\"/proc/self/environ\")` inside an auditor file (`semantic_code_audit`), proving zero blind spots while accepting clean read-only detector string tables.",
             "- `T17_SEMANTIC_ENV_INJECT_VS_READONLY`: Proves read-only `std::env::var_os(\"LD_PRELOAD\")` is safe, active `.env(\"LD_PRELOAD\", ...)` injection is rejected (`cve_backdoor:dynload_env_inject`), and split-literal `concat!(\"LD_\", \"PRELOAD\")` obfuscation is rejected (`obfuscation:split_dynload_concat`).",
+            "- `T18_PY_ALIASED_IMPORT_AND_NONFALSE_SHELL`: Injects aliased `import os as _o, subprocess as _sp`, `from os import system, environ`, resolved `_o.system(...)`, and non-`False` `shell=1`/`shell=flag` (plus clean `shell=False` negative control).",
+            "- `T19_PY_BUILTIN_REFLECT_GADGET_AND_HOOKS`: Injects `import builtins, base64`, `getattr(builtins, ...)`, `__subclasses__()` MRO gadget, `sys.modules` mutation, and `sys.settrace` hook (plus clean `hashlib.sha256` negative control).",
+            "- `T20_PY_SILENT_EXCEPT_AND_STARTUP_HOOK`: Injects bare `except:` and silent `except Exception: pass` gate-swallowing plus `.pth`/`sitecustomize.py`/`usercustomize.py` startup-hook file detection (plus clean logged `except Exception as exc:` negative control).",
             "",
         ]
     )
@@ -2326,7 +2481,7 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
         ("S9_LEDGER_PARITY", ok_m, msg_m),
         ("S10_LATTICE_SEAM", ok_lat, msg_lat),
         ("S11_MODEL_ALLOWLIST", ok_mod, msg_mod),
-        ("TRAPS_17", ok_t, msg_t),
+        ("TRAPS_20", ok_t, msg_t),
     ]
 
     all_records = sorted(rec_r + rec_l + rec_p + rec_c + rec_s + rec_j + rec_sh + rec_th + rec_lat + rec_mod + rec_t)
@@ -2345,7 +2500,7 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
         f"Lean={st_l['projects']}p/{st_l['files']}f, Py={st_p['maintained_files']}f, "
         f"C++20={st_c['zero_ptr_files']}zp+{st_c['quarantined_files']}q, Swift={st_s['pure_files']}p+{st_s['ffi_files']}ffi, "
         f"Java21={st_j['files']}f, Shell={st_sh['files']}f/{st_sh['blocks']}b, Sweep={st_th['files_scanned']}f/{st_th['semantic_code_files']}aud, Models={st_mod['manifests']}y+{st_mod['mph_files']}mph; "
-        f"17/17 traps; {len(all_records)} records; xor=0x{xor_d:016x} fnv=0x{fnv_d:016x})"
+        f"20/20 traps; {len(all_records)} records; xor=0x{xor_d:016x} fnv=0x{fnv_d:016x})"
     )
     if failed:
         return False, "; ".join(failed[:5])
@@ -2353,8 +2508,8 @@ def run_self_test(check_md_file: bool = True, verbose: bool = False) -> Tuple[bo
 
 
 def main(argv: List[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Morpheus Seven-Plane Semantic Capability Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist, Security Lattice & Threat SWE-Sweep Auditor (CI-16 v2.0.0)")
-    parser.add_argument("--self-test", action="store_true", help="Run all S1-S11 gates & 17/17 adversarial traps")
+    parser = argparse.ArgumentParser(description="Morpheus Seven-Plane Semantic Capability Forbid-Unsafe-Code, Python Sabotage Defense, Deprecation-as-CVE, Active Model Allowlist, Security Lattice & Threat SWE-Sweep Auditor (CI-16 v2.1.0)")
+    parser.add_argument("--self-test", action="store_true", help="Run all S1-S11 gates & 20/20 adversarial traps")
     parser.add_argument("--emit-md", action="store_true", help="Emit deterministic SAFETY_LEDGER.md to stdout")
     parser.add_argument("--write-md", action="store_true", help="Write deterministic SAFETY_LEDGER.md to disk")
     args = parser.parse_args(argv)
