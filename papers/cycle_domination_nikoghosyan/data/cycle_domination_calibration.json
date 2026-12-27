@@ -1,5 +1,5 @@
 {
-  "paper": "Paper #19 — Duality, Kelmans Potential, and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph Theory",
+  "paper": "Paper #19 — Duality, Kelmans Potential, and Extremal Bounds in Cycle Domination and Path-Length Graph Theory",
   "slug": "cycle-domination-nikoghosyan",
   "author": "Ashton Wilson",
   "affiliation": "Ergentics, LLC",
@@ -47,9 +47,9 @@
       "module": "CycleDominationP19",
       "level": "L4_Sealed",
       "theorems": 19,
-      "prisma_included": 46,
-      "seam_xor": "0xb7edb416b79cbc63",
-      "seam_fnv": "0xc31e418c61881c1c"
+      "prisma_included": 48,
+      "seam_xor": "0xa1d1eab3e9d936a4",
+      "seam_fnv": "0x5fafe6a2b30cf908"
     }
   },
   "rct_correspondence_bank": {

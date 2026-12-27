@@ -46,6 +46,12 @@ Csikv{\'{a}}ri, P. (2009).
 \newblock On a conjecture of {V. Nikiforov}.
 \newblock {\em Discrete Mathematics}, 309(13):4522--4526.
 
+\bibitem[Csikv{\'{a}}ri, 2011]{csikvari2011}
+Csikv{\'{a}}ri, P. (2011).
+\newblock Applications of the {Kelmans} transformation: {Extremality} of the
+  threshold graphs.
+\newblock {\em The Electronic Journal of Combinatorics}, 18(1):P182.
+
 \bibitem[de~Moura and Ullrich, 2021]{demoura2021lean4}
 de~Moura, L. and Ullrich, S. (2021).
 \newblock The {Lean} 4 theorem prover and programming language.
@@ -95,6 +101,12 @@ Gr{\"{o}}tschel, M. (1984).
 \newblock On intersections of longest cycles.
 \newblock In Bollob{\'{a}}s, B., editor, {\em Graph Theory and Combinatorics},
   pages 171--189. Academic Press, London.
+
+\bibitem[Guti{\'{e}}rrez, 2026]{gutierrez2026}
+Guti{\'{e}}rrez, J. (2026).
+\newblock An improved bound for the intersection of two longest cycles in
+  $k$-connected graphs.
+\newblock arXiv preprint arXiv:2611.07145.
 
 \bibitem[Hu and Liu, 2026]{huliu2026}
 Hu, J. and Liu, Z. (2026).

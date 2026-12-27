@@ -107,7 +107,7 @@ CANONICAL_PAPERS: List[Tuple[str, str, str, str]] = [
         "papers/horizon_dynamics_meta_analysis/arxiv/horizon-dynamics-meta-analysis-arxiv.tar.gz",
     ),
     (
-        "Paper #19 (Cycle Domination, Kelmans Potential, and Exact Sharpness)",
+        "Paper #19 (Cycle Domination, Kelmans Potential, and Extremal Bounds)",
         "papers/cycle_domination_nikoghosyan/paper/cycle_domination_nikoghosyan.tex",
         "papers/cycle_domination_nikoghosyan/paper/references.bib",
         "papers/cycle_domination_nikoghosyan/arxiv/cycle-domination-nikoghosyan-arxiv.tar.gz",
