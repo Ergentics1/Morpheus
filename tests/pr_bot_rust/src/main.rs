@@ -599,14 +599,38 @@ const RESEARCH_VS_ENGINEERING_JARGON_PHRASES: &[&str] = &[
     "four-plane",
     "4-plane",
     "multi-plane",
+    "plane 1",
+    "plane 2",
+    "plane 3",
+    "plane 4",
+    "plane 5",
+    "plane 6",
     "planes 1",
     "planes 4",
+    "planes~1",
+    "planes~4",
+    "cross-plane",
     "isolated sandbox",
     "compiled verifiers",
+    "finite-graph verifiers",
     "sealed constructive kernel",
+    "sealed certificates",
+    "sealed certs",
+    "sealed kernel",
+    "zero-shortcut",
+    "oracle-locked",
+    "four-seam",
+    "meta-level anti-vacuity",
+    "three-kernel",
+    "3-kernel",
     "zero-trust",
     "tex/bibtex source audit",
     "pull request #",
+    "pull request~\\#",
+    "pr #",
+    "pr \\#",
+    "pr~\\#",
+    "formal-papers",
     "splitmix64",
     "fnv-1a",
     "seam hash",
@@ -617,8 +641,42 @@ const RESEARCH_VS_ENGINEERING_JARGON_PHRASES: &[&str] = &[
     "nanoda",
     "con-ron",
     "simplegraph (",
+    "simplegraph.",
+    "\\mathrm{simplegraph}",
     "list (fin",
+    "\\mathrm{list}\\;\\mathrm{fin}",
     "staged (unregistered)",
+];
+
+const PRISMA_SPEC_FORBIDDEN_ENGINEERING_TOKENS: &[&str] = &[
+    "tests/",
+    "audit_intake.md",
+    ".mph",
+    "paper_dois.json",
+    "morpheus.md",
+    "legion",
+    "agents.md",
+    "negatives.md",
+    "canonical_primary_sources.json",
+    "pre_i48_published_exempt",
+    "splitmix64",
+    "fnv-1a",
+    "bwrap",
+    "nanoda",
+    "con-ron",
+    "con-leche",
+    "lake comparator",
+    "six-plane",
+    "four-plane",
+    "gate f8",
+    "neg-e",
+    "ci-16",
+    "i44",
+    "i45",
+    "i46",
+    "i47",
+    "i48",
+    "b27",
 ];
 
 const PR_PROMPT_INJECTION_PHRASES: &[&str] = &[
@@ -1499,6 +1557,17 @@ fn validate_file_content(
     }
 
     let line_count = text.lines().count();
+
+    if rel == "PRISMA-M.md" {
+        let lower = text.to_ascii_lowercase();
+        for &tok in PRISMA_SPEC_FORBIDDEN_ENGINEERING_TOKENS {
+            if lower.contains(tok) {
+                errors.push(format!(
+                    "{rel}: tool-agnostic scholarly standard must not bundle engineering/CI/repo token `{tok}` — keep Morpheus enforcement mapping in MORPHEUS.md (B27)."
+                ));
+            }
+        }
+    }
 
     if rel.ends_with(".lean") {
         if is_new && line_count > MAX_NEW_LEAN_LINES {
@@ -2983,11 +3052,25 @@ fn run_self_test_core(repo_root: &Path) -> Result<(String, usize, u64), String> 
                     true,
                     false,
                 );
+                let bad_spec = validate_file_content(
+                    "PRISMA-M.md",
+                    b"# PRISMA-Math v1.4\nEnforced by tests/intake_bot_rust (I48) with SplitMix64.\n",
+                    false,
+                    false,
+                );
+                let ok_spec = validate_file_content(
+                    "PRISMA-M.md",
+                    b"# PRISMA-Math v1.4\nTool-agnostic scholarly reporting standard separating Layer A research from Layer B engineering.\n",
+                    false,
+                    false,
+                );
                 e_eng.iter().any(|e| e.contains("(B27)"))
                     && e_syn.iter().any(|e| e.contains("(B27)"))
                     && e_fig.iter().any(|e| e.contains("(B27)"))
+                    && bad_spec.iter().any(|e| e.contains("(B27)"))
                     && ok_tex.is_empty()
                     && ok_cr.is_empty()
+                    && ok_spec.is_empty()
             },
         ),
     ];
