@@ -169,9 +169,9 @@ pub struct Pillar1Summary {
 
 #[must_use]
 pub fn verify_pillar1_coupled_bryuno_melnikov() -> Pillar1Summary {
-    // 1. Exact Cassini-Fibonacci invariant |F_{k+2}^2 - F_{k+2} F_{k+1} - F_{k+1}^2| = 1
+    // 1. Exact signed Cassini-Fibonacci invariant F_{k+2}^2 - F_{k+2} F_{k+1} - F_{k+1}^2 = (-1)^{k+1} (F_0 = 0, F_1 = 1)
     let mut fib: [i128; 50] = [0; 50];
-    fib[0] = 1;
+    fib[0] = 0;
     fib[1] = 1;
     for i in 2..50 {
         fib[i] = fib[i - 1] + fib[i - 2];
@@ -181,7 +181,7 @@ pub fn verify_pillar1_coupled_bryuno_melnikov() -> Pillar1Summary {
         let a = fib[k + 1];
         let b = fib[k + 2];
         let q = b * b - a * b - a * a;
-        let expected = if k % 2 == 0 { 1_i128 } else { -1_i128 };
+        let expected = if k % 2 == 0 { -1_i128 } else { 1_i128 };
         if q != expected {
             cassini_ok = false;
         }

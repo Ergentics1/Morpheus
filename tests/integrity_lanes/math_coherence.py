@@ -166,10 +166,15 @@ def _compute_first_principles_witnesses() -> Tuple[bool, str]:
     if not (abs(cos_f - 0.706456) < 1e-5 and abs(rv_std - 0.829331) < 1e-5 and abs(rv_cent - 0.320402) < 1e-5):
         return False, f"M1 cos_F/RV drift: cos_F={cos_f}, rv_std={rv_std}, rv_cent={rv_cent}"
 
-    # M2: Bryuno continued-fraction vs unshifted & shifted dyadic factor-of-2 parity
+    # M2: Signed Cassini (-1)^{k+1} (F_0=0, F_1=1) + Bryuno continued-fraction vs dyadic parity
     fib = [0, 1]
     for _ in range(75):
         fib.append(fib[-1] + fib[-2])
+    for k in range(70):
+        cass = fib[k + 2] ** 2 - fib[k + 2] * fib[k + 1] - fib[k + 1] ** 2
+        expected = -1 if (k % 2 == 0) else 1
+        if cass != expected:
+            return False, f"M2 Cassini sign drift at k={k}: got {cass}, expected {expected}"
     b_phi = sum(math.log(fib[k + 2]) / fib[k + 1] for k in range(70))
     s_k2 = sum((2.0 ** (-k)) * math.log(fib[k + 2]) for k in range(70))
     s_k3 = sum((2.0 ** (-k)) * math.log(fib[k + 3]) for k in range(70))
@@ -218,7 +223,11 @@ def check_manuscript_math_coherence(tex_text: str, cpp_text: str = "") -> List[s
     if "cos_F" not in tex_text or "0.829331" not in tex_text or r"\operatorname{rank}(\mathbf{R}_6)" not in tex_text:
         errs.append("M1: missing explicit rank(R_6) <= 5 boundary, cos_F=0.706456, or R_V^std=0.829331")
 
-    # M2: Reject unshifted dyadic Bryuno index misattribution (2^{-k} ln F_{k+2} = 2.285427)
+    # M2: Reject Cassini (-1)^k sign flip under F_0=0, F_1=1 and unshifted dyadic Bryuno index misattribution
+    if re.search(r"F_\{k\+2\}\^2\s*-\s*F_\{k\+2\}\s*F_\{k\+1\}\s*-\s*F_\{k\+1\}\^2\s*=\s*\(-1\)\^k\b", tex_text):
+        errs.append("M2: Cassini sign error for F_0=0, F_1=1 (at k=0, 1^2 - 1*1 - 1^2 = -1 = (-1)^{k+1}, not (-1)^k)")
+    if not re.search(r"F_\{k\+2\}\^2\s*-\s*F_\{k\+2\}\s*F_\{k\+1\}\s*-\s*F_\{k\+1\}\^2\s*=\s*\(-1\)\^\{k\+1\}", tex_text):
+        errs.append("M2: missing anchored signed Cassini identity F_{k+2}^2 - F_{k+2} F_{k+1} - F_{k+1}^2 = (-1)^{k+1}")
     if re.search(r"2\^\{-k\}\s*\\ln\s*F_\{k\+2\}\s*=\s*2\.285", tex_text):
         errs.append("M2: unshifted sum 2^{-k} ln F_{k+2} equals 1.142714, not 2.285427 (factor-of-2 index error)")
     if "1.142713578" not in tex_text or "2.285427155" not in tex_text:
@@ -468,6 +477,7 @@ def run_self_test() -> Tuple[bool, str]:
 
     good_tex = (
         r"\operatorname{rank}(\mathbf{R}_6) \le 5; \cos_F = 0.706456; R_V^{\mathrm{std}} = 0.829331; "
+        r"F_{k+2}^2 - F_{k+2} F_{k+1} - F_{k+1}^2 = (-1)^{k+1}; "
         r"\sum 2^{-k}\ln F_{k+2} = 1.142713578; \sum 2^{-k}\ln F_{k+3} = 2.285427155; "
         r"\Delta_{\mathrm{Stokes}} = 0.23016111; \mathbf{f} = \nu\lambda^2\bar{\mathbf{u}}; M_0 = 0.225079; "
         r"W_{00}^{\mathcal{C}}, W_{11}^{\mathcal{C}}, S_{v0}, S_{v1}, \label{tab:p5_dataset}, \mathbf{5.3932}"
@@ -477,6 +487,7 @@ def run_self_test() -> Tuple[bool, str]:
 
     negatives = [
         ("M1_rv_conflation", good_tex + " Escoufier R_V = 0.706456", "0.2301611063"),
+        ("M2_cassini_sign", good_tex.replace("(-1)^{k+1}", "(-1)^k"), "0.2301611063"),
         ("M2_bryuno_index", good_tex.replace("1.142713578", "2.285427"), "0.2301611063"),
         ("M3_stokes_stale", good_tex, "0.23016115"),
         ("M4_apery_misattrib", good_tex + r" exact Basel--Ap\'ery telescoping sum", "0.2301611063"),
@@ -522,7 +533,7 @@ def run_self_test() -> Tuple[bool, str]:
     if not check_tex_bib_security_m8(good_abs_doc, bad_bib_exec, "SYNTH-M8-BIB"):
         return False, "M8 BibTeX execution negative control failed to trigger"
 
-    return True, "M1-M8 first-principles laws + 1+10 synthetic math/abstract/TeX controls OK"
+    return True, "M1-M8 first-principles laws + 1+11 synthetic math/abstract/TeX controls OK"
 
 
 def verify_math_pillar_coherence() -> Tuple[bool, str]:
@@ -564,7 +575,7 @@ def verify_math_pillar_coherence() -> Tuple[bool, str]:
 
     if errs:
         return False, "; ".join(errs[:5])
-    return True, "8/8 Math & Claims Coherence checks (M1-M8 + 18/18 Abstract/TeX + 1+10 controls)"
+    return True, "8/8 Math & Claims Coherence checks (M1-M8 + 18/18 Abstract/TeX + 1+11 controls)"
 
 
 if __name__ == "__main__":

@@ -16,7 +16,9 @@ zero `Lean.ofReduceBool`) formalization of the algebraic, combinatorial, and cer
 branch-and-bound soundness foundations across all Five Pillars of Paper #18:
 
 1. Pillar I (`five_pillar_p1_cassini_and_biquadratic_diophantine_norm`):
-   Exact Cassini shift invariant, exact biquadratic field norm factorization
+   Exact Cassini shift invariant, anchored signed Cassini identity
+   `fibInt (k + 2)^2 - fibInt (k + 2) * fibInt (k + 1) - fibInt (k + 1)^2 = (-1)^(k + 1)`
+   for `F_0 = 0, F_1 = 1`, exact biquadratic field norm factorization
    `k1^4 - 6 k1^2 k2^2 + 4 k2^4 = (k1^2 - 3 k2^2)^2 - 5 k2^4`, and constructive `5`-adic
    descent proving `k1^4 - 6 k1^2 k2^2 + 4 k2^4 ≠ 0` for every nonzero `(k1, k2) ∈ ℤ² \ {(0,0)}`.
 2. Pillar II (`five_pillar_p2_lamb_perturbation_lagrange_and_helical_cone`):
@@ -122,6 +124,12 @@ private theorem int_sq_eq_five_sq_zero {x y : Int} (h : x * x = 5 * (y * y)) : x
   have hzero := nat_sq_eq_five_sq_zero (x.natAbs + y.natAbs) x.natAbs y.natAbs (Nat.le_refl _) hnat
   exact ⟨Int.natAbs_eq_zero.mp hzero.1, Int.natAbs_eq_zero.mp hzero.2⟩
 
+/-- Standard Fibonacci sequence indexed from `F_0 = 0, F_1 = 1`. -/
+public def fibInt : Nat → Int
+  | 0 => 0
+  | 1 => 1
+  | n + 2 => fibInt (n + 1) + fibInt n
+
 -- ============================================================================
 -- Theorem 24 (Pillar I): Cassini Shift Invariant & Coupled 2-Freq Biquadratic Norm
 -- ============================================================================
@@ -134,7 +142,10 @@ public theorem five_pillar_p1_cassini_and_biquadratic_diophantine_norm :
         (k1 * k1 - 3 * (k2 * k2)) * (k1 * k1 - 3 * (k2 * k2)) - 5 * ((k2 * k2) * (k2 * k2))) ∧
     (∀ k1 k2 : Int, (k1 ≠ 0 ∨ k2 ≠ 0) →
       k1 * k1 * k1 * k1 - 6 * (k1 * k1) * (k2 * k2) + 4 * (k2 * k2 * k2 * k2) ≠ 0) ∧
-    (∀ p q : Int, p * q - q * p = 0) := by
+    (∀ k : Nat,
+      fibInt (k + 2) * fibInt (k + 2) - fibInt (k + 2) * fibInt (k + 1) -
+          fibInt (k + 1) * fibInt (k + 1) =
+        (-1 : Int) ^ (k + 1)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro a b
     have h1 : (a + b) * (a + b) = a * a + a * b + b * a + b * b := by
@@ -209,9 +220,27 @@ public theorem five_pillar_p1_cassini_and_biquadratic_diophantine_norm :
     rcases hnz with hk1 | hk2
     · exact mul_ne_zero_int hk1 hk1 hA0
     · exact mul_ne_zero_int hk2 hk2 hB0
-  · intro p q
-    rw [Int.mul_comm p q]
-    omega
+  · intro k
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      change (fibInt (k + 2) + fibInt (k + 1)) * (fibInt (k + 2) + fibInt (k + 1)) -
+          (fibInt (k + 2) + fibInt (k + 1)) * fibInt (k + 2) -
+          fibInt (k + 2) * fibInt (k + 2) = (-1 : Int) ^ (k + 2)
+      have hstep : ∀ a b : Int,
+          (b + a) * (b + a) - (b + a) * b - b * b = -(b * b - b * a - a * a) := by
+        intro a b
+        have h1 : (b + a) * (b + a) = b * b + b * a + a * b + a * a := by
+          rw [Int.add_mul, Int.mul_add, Int.mul_add]
+          omega
+        have h2 : (b + a) * b = b * b + a * b := Int.add_mul b a b
+        have h3 : a * b = b * a := Int.mul_comm a b
+        rw [h1, h2, h3]
+        omega
+      have hpow : (-1 : Int) ^ (k + 2) = -((-1 : Int) ^ (k + 1)) := by
+        rw [Int.pow_succ (-1) (k + 1)]
+        omega
+      rw [hstep (fibInt (k + 1)) (fibInt (k + 2)), ih, hpow]
 
 -- ============================================================================
 -- Theorem 25 (Pillar II): 3D Lamb Perturbation Decomposition & Lagrange Identity
