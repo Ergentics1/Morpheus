@@ -616,74 +616,130 @@ fn verify_nonlinear_witnesses(rng: &mut SplitMix64, seam: &mut u64) -> usize {
     passed
 }
 
-fn verify_adversarial_traps(seam: &mut u64) -> usize {
-    let mut caught = 0usize;
+struct PairedConfusion {
+    tp: usize,
+    tn: usize,
+    fp: usize,
+    fn_cnt: usize,
+}
 
-    // T1: Non-equilibrium delay (x0=1, u0=0) falsely claimed equilibrium forward-flat
-    let t1_eq = 0i64 == 1i64;
-    if !t1_eq {
-        caught += 1;
+impl PairedConfusion {
+    fn new() -> Self {
+        Self { tp: 0, tn: 0, fp: 0, fn_cnt: 0 }
+    }
+
+    fn record(&mut self, pos_ok: bool, neg_ok: bool) -> bool {
+        if pos_ok { self.tp += 1; } else { self.fn_cnt += 1; }
+        if !neg_ok { self.tn += 1; } else { self.fp += 1; }
+        pos_ok && !neg_ok
+    }
+
+    fn mcc(&self) -> f64 {
+        let tp = self.tp as f64;
+        let tn = self.tn as f64;
+        let fp = self.fp as f64;
+        let fn_c = self.fn_cnt as f64;
+        let denom = ((tp + fp) * (tp + fn_c) * (tn + fp) * (tn + fn_c)).sqrt();
+        if denom == 0.0 { 0.0 } else { (tp * tn - fp * fn_c) / denom }
+    }
+}
+
+fn delay_is_equilibrium(x0: i64, u0: i64) -> bool {
+    let x_next = u0;
+    x_next == x0
+}
+
+fn kolar_vec_projectable(c_x1: i64, c_const: i64) -> bool {
+    let v_at_0 = c_x1 * 0 + c_const;
+    let v_at_1 = c_x1 * 1 + c_const;
+    v_at_0 == v_at_1
+}
+
+fn output_is_input_independent(x1: i64, c_u: i64) -> bool {
+    let y_u0 = x1 + c_u * 0;
+    let y_u1 = x1 + c_u * 1;
+    y_u0 == y_u1
+}
+
+fn elimination_conservation_valid(n1: usize, n2: usize, m1: usize, m2: usize, mu: usize) -> bool {
+    if mu > m2 {
+        return false;
+    }
+    let n = n1 + n2;
+    let m = m1 + m2;
+    let n_hat = n1;
+    let m_hat = m1 + (m2 - mu);
+    n_hat + m_hat + n2 + mu == n + m && n_hat < n
+}
+
+fn verify_adversarial_traps(seam: &mut u64) -> PairedConfusion {
+    let mut cm = PairedConfusion::new();
+
+    // T1: Delay plant equilibrium classifier (pos: (3,3) equilibrium; neg: (1,0) non-equilibrium)
+    if cm.record(delay_is_equilibrium(3, 3), delay_is_equilibrium(1, 0)) {
         *seam = fnv_mix(*seam, 0x7101);
     }
 
-    // T2: Decoupled mode x1^+=x1, x2^+=u falsely claimed dimE = n + m
-    let t2_flat = 2usize == 3usize;
-    if !t2_flat {
-        caught += 1;
+    // T2: LTI forward-flatness via live analyze_lti (pos: controllable 2-chain; neg: decoupled mode)
+    let mut p_pos = LtiPlant { n: 2, m: 1, a: [[0; MAX_R]; MAX_R], b: [[0; MAX_R]; MAX_R] };
+    p_pos.a[0][1] = 1;
+    p_pos.b[1][0] = 1;
+    let mut p_neg = LtiPlant { n: 2, m: 1, a: [[0; MAX_R]; MAX_R], b: [[0; MAX_R]; MAX_R] };
+    p_neg.a[0][0] = 1;
+    p_neg.b[1][0] = 1;
+    if cm.record(analyze_lti(&p_pos).is_forward_flat, analyze_lti(&p_neg).is_forward_flat) {
         *seam = fnv_mix(*seam, 0x7102);
     }
 
-    // T3: Bilinear singular origin u=0 falsely claimed constant-rank regular
-    let mut t3_sub = [[0i64; MAX_C]; MAX_R];
-    t3_sub[0][0] = 0; // u = 0
-    t3_sub[0][1] = 2; // x2 = 2
-    t3_sub[1][1] = 1;
-    if exact_rank(2, 2, &t3_sub) < 2 {
-        caught += 1;
+    // T3: Bilinear sub-Jacobian full-rank detector via live exact_rank (pos: u=3; neg: singular u=0)
+    let mut t3_pos = [[0i64; MAX_C]; MAX_R];
+    t3_pos[0][0] = 3; t3_pos[0][1] = 2; t3_pos[1][1] = 1;
+    let mut t3_neg = [[0i64; MAX_C]; MAX_R];
+    t3_neg[0][0] = 0; t3_neg[0][1] = 2; t3_neg[1][1] = 1;
+    if cm.record(exact_rank(2, 2, &t3_pos) == 2, exact_rank(2, 2, &t3_neg) == 2) {
         *seam = fnv_mix(*seam, 0x7103);
     }
 
-    // T4: Nonlinear Kolar plant naively treating non-projectable d_{u2} as in D_0
-    // Lie derivative L_{k1}(df(d_{u2})) = d/dx1 (x1) = 1 != 0 -> must reject!
-    let lie_k1_x1 = 1i64;
-    if lie_k1_x1 != 0 {
-        caught += 1;
+    // T4: Kolar nonlinear triangular projectability detector (pos: df(du1) const; neg: df(du2) x1-dep)
+    if cm.record(kolar_vec_projectable(0, 1), kolar_vec_projectable(1, 0)) {
         *seam = fnv_mix(*seam, 0x7104);
     }
 
-    // T5: Input-dependent fake state-only flat output y_fake(x, u) = (x1 + u1, x3)
-    let y_at_u0 = 3i64 + 0i64;
-    let y_at_u1 = 3i64 + 1i64;
-    if y_at_u0 != y_at_u1 {
-        caught += 1;
+    // T5: State-only flat output input-independence detector (pos: y=x1; neg: y=x1+u1)
+    if cm.record(output_is_input_independent(3, 0), output_is_input_independent(3, 1)) {
         *seam = fnv_mix(*seam, 0x7105);
     }
 
-    // T6: Stabilization horizon exceeding sharp bound kbar <= n + 1
-    let n_t6 = 4usize;
-    let fake_kbar = 6usize;
-    if fake_kbar > n_t6 + 1 {
-        caught += 1;
+    // T6: Algorithm 1 horizon bound kbar <= n + 1 via live analyze_lti on 4-state SISO chain
+    let mut chain4 = LtiPlant { n: 4, m: 1, a: [[0; MAX_R]; MAX_R], b: [[0; MAX_R]; MAX_R] };
+    chain4.a[0][1] = 1; chain4.a[1][2] = 1; chain4.a[2][3] = 1;
+    chain4.b[3][0] = 1;
+    let res4 = analyze_lti(&chain4);
+    if cm.record(res4.kbar <= chain4.n + 1, (res4.kbar + 1) <= chain4.n + 1) {
         *seam = fnv_mix(*seam, 0x7106);
     }
 
-    // T7: Broken redundant-input elimination conservation (mu > m2)
-    let m2_t7 = 2usize;
-    let fake_mu = 3usize;
-    if fake_mu > m2_t7 {
-        caught += 1;
+    // T7: Submersive elimination conservation validator (pos: mu=1 <= m2=2; neg: mu=3 > m2=2)
+    if cm.record(
+        elimination_conservation_valid(2, 1, 1, 2, 1),
+        elimination_conservation_valid(2, 1, 1, 2, 3),
+    ) {
         *seam = fnv_mix(*seam, 0x7107);
     }
 
-    // T8: Broken highest-shift Jacobian rank equality under injective d_u f
-    let rank_fx_top = 1usize;
-    let rank_fu_top = 2usize;
-    if rank_fx_top != rank_fu_top {
-        caught += 1;
+    // T8: Highest-shift Jacobian rank conservation via live exact_rank (pos: invertible Phi; neg: singular Phi)
+    let mut ju = [[0i64; MAX_C]; MAX_R];
+    ju[0][0] = 1; ju[1][1] = 1;
+    let mut phi_pos = [[0i64; MAX_C]; MAX_R];
+    phi_pos[0][0] = 1; phi_pos[0][1] = 2; phi_pos[1][1] = 1;
+    let mut phi_neg = [[0i64; MAX_C]; MAX_R];
+    phi_neg[0][0] = 1;
+    let rk_ju = exact_rank(2, 2, &ju);
+    if cm.record(exact_rank(2, 2, &phi_pos) == rk_ju, exact_rank(2, 2, &phi_neg) == rk_ju) {
         *seam = fnv_mix(*seam, 0x7108);
     }
 
-    caught
+    cm
 }
 
 fn main() {
@@ -766,54 +822,85 @@ fn main() {
 
     let witnesses = verify_nonlinear_witnesses(&mut rng, &mut seam);
     assert_eq!(witnesses, 6);
-    let traps = verify_adversarial_traps(&mut seam);
-    assert_eq!(traps, 8);
+    let cm_base = verify_adversarial_traps(&mut seam);
+    assert_eq!(cm_base.tp, 8);
+    assert_eq!(cm_base.tn, 8);
+    assert_eq!(cm_base.fp, 0);
+    assert_eq!(cm_base.fn_cnt, 0);
 
-    let ed2 = ed2_suite::run_ed2_suite();
+    let ed3 = ed2_suite::run_ed3_suite();
+    let total_cm = PairedConfusion {
+        tp: cm_base.tp + ed3.tp_ed3,
+        tn: cm_base.tn + ed3.tn_ed3,
+        fp: cm_base.fp + ed3.fp_ed3,
+        fn_cnt: cm_base.fn_cnt + ed3.fn_ed3,
+    };
+    assert_eq!(total_cm.tp, 24);
+    assert_eq!(total_cm.tn, 24);
+    assert_eq!(total_cm.fp, 0);
+    assert_eq!(total_cm.fn_cnt, 0);
+    let mcc = total_cm.mcc();
+    assert!((mcc - 1.0).abs() < 1e-12);
 
     if json_mode {
         println!(
-            "{{\"paper\":\"paper20_discrete_time_flatness\",\"plane\":\"rust_ed2024\",\"seed\":\"0x{SEED_P20:016x}\",\"seed_ed2\":\"0x{:016x}\",\"lti_bank\":{total_lti},\"brunovsky_flat\":{brunovsky_flat},\"random_flat\":{random_flat},\"random_nonflat\":{random_nonflat},\"max_kbar\":{max_kbar_seen},\"nonlinear_witnesses\":{witnesses},\"traps_caught\":{traps},\"e1_total\":{},\"e1_ceil_hits\":{},\"e1_inv_total\":{},\"e1_inv_sym_ok\":{},\"e2_trials\":{},\"e2b_max_w0_res\":{:.3e},\"e2b_max_fwd_res\":{:.3e},\"e2c_max_inv_res\":{:.3e},\"e2c_max_bwd_res\":{:.3e},\"e3_t_star\":{:.9},\"e3_r_max\":{:.9},\"e3_rho_traj\":{:.9},\"e3_surv\":{:?},\"e4a_trials\":{},\"e4a_max_res\":{:.3e},\"e4a_eps_max_res\":{:.3e},\"e4b_trials\":{},\"e4b_max_res\":{:.3e},\"e5_shear_fails\":{},\"e5_ortho_fails\":{},\"e5_kf_p1\":{:.6},\"e5_kf_p12\":{:.6e},\"e5_max_ortho_res\":{:.3e},\"traps_ed2\":{},\"violations\":0,\"seam_p20\":\"0x{seam:016x}\",\"seam_p20_ed2\":\"0x{:016x}\"}}",
+            "{{\"paper\":\"paper20_discrete_time_flatness\",\"plane\":\"rust_ed2024\",\"seed\":\"0x{SEED_P20:016x}\",\"seed_ed3\":\"0x{:016x}\",\"lti_bank\":{total_lti},\"brunovsky_flat\":{brunovsky_flat},\"random_flat\":{random_flat},\"random_nonflat\":{random_nonflat},\"max_kbar\":{max_kbar_seen},\"nonlinear_witnesses\":{witnesses},\"traps_caught\":{},\"e1_total\":{},\"e1_ceil_hits\":{},\"e1_inv_total\":{},\"e1_inv_sym_ok\":{},\"e2_trials\":{},\"e2b_max_w0_res\":{:.3e},\"e2b_max_fwd_res\":{:.3e},\"e2c_max_inv_res\":{:.3e},\"e2c_max_bwd_res\":{:.3e},\"e3_t_star\":{:.9},\"e3_r_max\":{:.9},\"e3_rho_traj\":{:.9},\"e3_surv\":{:?},\"e3_cross_surv\":{},\"e3_cross_steps_neg\":{},\"e3_cross_exact_m1\":{},\"e3_cross_max_res\":{:.3e},\"e4a_trials\":{},\"e4a_max_res\":{:.3e},\"e4a_eps_max_res\":{:.3e},\"e4b_trials\":{},\"e4b_max_res\":{:.3e},\"e5_shear_fails\":{},\"e5_ortho_fails\":{},\"e5_kf_p1\":{:.6},\"e5_kf_p12\":{:.6e},\"e5_max_ortho_res\":{:.3e},\"paired_controls_tp\":{},\"paired_controls_tn\":{},\"paired_controls_fp\":{},\"paired_controls_fn\":{},\"paired_controls_mcc\":{:.6},\"violations\":0,\"seam_p20\":\"0x{seam:016x}\",\"seam_p20_ed3\":\"0x{:016x}\"}}",
             ed2_suite::SEED_P20_ED2,
-            ed2.e1_total,
-            ed2.e1_ceil_hits,
-            ed2.e1_inv_total,
-            ed2.e1_inv_sym_ok,
-            ed2.e2a_trials + ed2.e2b_trials + ed2.e2c_trials,
-            ed2.e2b_max_w0_res,
-            ed2.e2b_max_fwd_res,
-            ed2.e2c_max_inv_res,
-            ed2.e2c_max_bwd_res,
-            ed2.e3_t_star,
-            ed2.e3_r_max,
-            ed2.e3_rho_traj,
-            ed2.e3_surv,
-            ed2.e4a_decoupled_trials + ed2.e4a_eps_trials,
-            ed2.e4a_max_res,
-            ed2.e4a_eps_max_res,
-            ed2.e4b_42_trials + ed2.e4b_family_trials,
-            ed2.e4b_max_res,
-            ed2.e5_shear_fails,
-            ed2.e5_ortho_fails,
-            ed2.e5_kf_p1,
-            ed2.e5_kf_p12,
-            ed2.e5_max_ortho_res,
-            ed2.traps_ed2,
-            ed2.seam_ed2
+            cm_base.tn,
+            ed3.e1_total,
+            ed3.e1_ceil_hits,
+            ed3.e1_inv_total,
+            ed3.e1_inv_sym_ok,
+            ed3.e2a_trials + ed3.e2b_trials + ed3.e2c_trials,
+            ed3.e2b_max_w0_res,
+            ed3.e2b_max_fwd_res,
+            ed3.e2c_max_inv_res,
+            ed3.e2c_max_bwd_res,
+            ed3.e3_t_star,
+            ed3.e3_r_max,
+            ed3.e3_rho_traj,
+            ed3.e3_surv,
+            ed3.e3_cross_surv,
+            ed3.e3_cross_steps_neg,
+            ed3.e3_cross_exact_m1,
+            ed3.e3_cross_max_res,
+            ed3.e4a_decoupled_trials + ed3.e4a_eps_trials,
+            ed3.e4a_max_res,
+            ed3.e4a_eps_max_res,
+            ed3.e4b_42_trials + ed3.e4b_family_trials,
+            ed3.e4b_max_res,
+            ed3.e5_shear_fails,
+            ed3.e5_ortho_fails,
+            ed3.e5_kf_p1,
+            ed3.e5_kf_p12,
+            ed3.e5_max_ortho_res,
+            total_cm.tp,
+            total_cm.tn,
+            total_cm.fp,
+            total_cm.fn_cnt,
+            mcc,
+            ed3.seam_ed3
         );
     } else {
         println!(
-            "PAPER20_RUST_OK lti={total_lti} brunovsky_flat={brunovsky_flat} random_flat={random_flat} random_nonflat={random_nonflat} max_kbar={max_kbar_seen} witnesses={witnesses}/6 traps={traps}/8 e1={}/512(ceil={},inv={}/{}) e2=100000 e3_rmax={:.9} e3_rho={:.9} e4=100000 e5_shear_fails={}/12 e5_ortho_fails={}/12 traps_ed2={}/16 violations=0 SEAM_P20=0x{seam:016x} SEAM_P20_ED2=0x{:016x}",
-            ed2.e1_total,
-            ed2.e1_ceil_hits,
-            ed2.e1_inv_sym_ok,
-            ed2.e1_inv_total,
-            ed2.e3_r_max,
-            ed2.e3_rho_traj,
-            ed2.e5_shear_fails,
-            ed2.e5_ortho_fails,
-            ed2.traps_ed2,
-            ed2.seam_ed2
+            "PAPER20_RUST_OK lti={total_lti} brunovsky_flat={brunovsky_flat} random_flat={random_flat} random_nonflat={random_nonflat} max_kbar={max_kbar_seen} witnesses={witnesses}/6 e1={}/512(ceil={},inv={}/{}) e2=100000 e3_rmax={:.9} e3_rho={:.9} e3_cross={}/10000(neg={},m1={}) e4=100000 e5_shear_fails={}/12 e5_ortho_fails={}/12 paired_cm=TP:{}/TN:{}/FP:{}/FN:{}/MCC:{:.3} violations=0 SEAM_P20=0x{seam:016x} SEAM_P20_ED3=0x{:016x}",
+            ed3.e1_total,
+            ed3.e1_ceil_hits,
+            ed3.e1_inv_sym_ok,
+            ed3.e1_inv_total,
+            ed3.e3_r_max,
+            ed3.e3_rho_traj,
+            ed3.e3_cross_surv,
+            ed3.e3_cross_steps_neg,
+            ed3.e3_cross_exact_m1,
+            ed3.e5_shear_fails,
+            ed3.e5_ortho_fails,
+            total_cm.tp,
+            total_cm.tn,
+            total_cm.fp,
+            total_cm.fn_cnt,
+            mcc,
+            ed3.seam_ed3
         );
     }
 }
@@ -836,7 +923,7 @@ mod tests {
     }
 
     #[test]
-    fn test_brunovsky_and_traps() {
+    fn test_brunovsky_and_paired_controls() {
         let mut rng = SplitMix64::new(SEED_P20);
         let (plant, ks) = build_brunovsky_conjugated(&mut rng);
         let res = analyze_lti(&plant);
@@ -846,20 +933,23 @@ mod tests {
 
         let mut seam = FNV_OFFSET;
         assert_eq!(verify_nonlinear_witnesses(&mut rng, &mut seam), 6);
-        assert_eq!(verify_adversarial_traps(&mut seam), 8);
+        let cm = verify_adversarial_traps(&mut seam);
+        assert_eq!((cm.tp, cm.tn, cm.fp, cm.fn_cnt), (8, 8, 0, 0));
     }
 
     #[test]
-    fn test_ed2_suite_zero_violations() {
-        let ed2 = ed2_suite::run_ed2_suite();
-        assert_eq!(ed2.e1_total, 512);
-        assert_eq!(ed2.e1_inv_sym_ok, ed2.e1_inv_total);
-        assert_eq!(ed2.e2a_trials + ed2.e2b_trials + ed2.e2c_trials, 100_000);
-        assert_eq!(ed2.e4a_decoupled_trials + ed2.e4a_eps_trials, 50_000);
-        assert_eq!(ed2.e4b_42_trials + ed2.e4b_family_trials, 50_000);
-        assert_eq!(ed2.e5_ortho_fails, 0);
-        assert_eq!(ed2.traps_ed2, 16);
-        assert!((ed2.e3_r_max - 0.437_308_625).abs() < 1e-6);
-        assert!((ed2.e3_rho_traj - 0.112_372_436).abs() < 1e-6);
+    fn test_ed3_suite_zero_violations() {
+        let ed3 = ed2_suite::run_ed3_suite();
+        assert_eq!(ed3.e1_total, 512);
+        assert_eq!(ed3.e1_inv_sym_ok, ed3.e1_inv_total);
+        assert_eq!(ed3.e2a_trials + ed3.e2b_trials + ed3.e2c_trials, 100_000);
+        assert_eq!(ed3.e3_cross_surv, 10_000);
+        assert!(ed3.e3_cross_steps_neg > 10_000);
+        assert_eq!(ed3.e4a_decoupled_trials + ed3.e4a_eps_trials, 50_000);
+        assert_eq!(ed3.e4b_42_trials + ed3.e4b_family_trials, 50_000);
+        assert_eq!(ed3.e5_ortho_fails, 0);
+        assert_eq!((ed3.tp_ed3, ed3.tn_ed3, ed3.fp_ed3, ed3.fn_ed3), (16, 16, 0, 0));
+        assert!((ed3.e3_r_max - 0.437_308_625).abs() < 1e-6);
+        assert!((ed3.e3_rho_traj - 0.112_372_436).abs() < 1e-6);
     }
 }

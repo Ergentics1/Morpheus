@@ -5,7 +5,7 @@
 **Rights:** © 2026 Ergentics, LLC. All rights reserved.  
 **Slug:** `cycle-domination-nikoghosyan`  
 **Release:** **`v1.25.0`** (2026-12-27)  
-**Hexagon Math:** [`hexagon:2612.08120`](https://hexagonmath.org/2612.08120) (`Hex 1.0`, `cycle-domination-nikoghosyan-hexagon.zip` SHA-256 `c444fcd2d1842ae8e969239bf8daabef353a065e83a97e569f3e217cfb1b49cc`)  
+**Hexagon Math:** [`hexagon:2612.08120`](https://hexagonmath.org/2612.08120) (`Hex 1.0`, Edition 8 `v1.25.0` received Dec 27, 2026, 10:53 PM UTC; `cycle-domination-nikoghosyan-hexagon.zip` SHA-256 `c444fcd2d1842ae8e969239bf8daabef353a065e83a97e569f3e217cfb1b49cc`)  
 **Standard:** APA 7th + **`PRISMA-Math v1.4`** ([`PRISMA-M.md`](../../PRISMA-M.md), Wilson 2026 `10.5281/zenodo.24727553`, extending PRISMA 2020 Page et al. 2021a, 2021b, incl. §8 zero-trust external moderation triage `MQ = 6/8, 8/8`, `V1/V2/V3` scope stratification, §9 TeX/BibTeX/arXiv & abstract-claims auditing, §10 optional registry & upstream Mathlib4 readiness, & §11 Layer A/B Research-vs-Engineering hygiene — graduated from `PRE_I48_PUBLISHED_EXEMPT`)  
 **Upstream Formalization Discharge:** [`google-deepmind/formal-papers` PR `#38`](https://github.com/google-deepmind/formal-papers/pull/38) (merged commit `1109232f8451`, `24` Lean modules / `26,409` lines, approved `"Thanks! LGTM."` by `elkhrt`), discharging Nikoghosyan (2009) Theorems 1–2 and 5 corollaries alongside Li & Ning (2021) Theorem 1.1.
 

@@ -482,7 +482,7 @@ jobs:
 
           p20_obj = json.loads(pathlib.Path("papers/discrete_time_flatness/data/discrete_time_flatness_calibration.json").read_text(encoding="utf-8"))
           p20_json = p20_obj["seam_p20"].lower()
-          p20_ed2_json = p20_obj["seam_p20_ed2"].lower()
+          p20_ed3_json = p20_obj["seam_p20_ed3"].lower()
           p20_py_out = subprocess.check_output(
               ["python3", "-W", "error", "papers/discrete_time_flatness/code/flatness_verify.py", "--check-only"],
               text=True,
@@ -501,14 +501,14 @@ jobs:
           assert p20_json == p20_py == p20_rs == p20_cpp == p20_java, (
               f"Paper #20 seam mismatch: json={p20_json} py={p20_py} rust={p20_rs} cpp={p20_cpp} java={p20_java}"
           )
-          p20_ed2_py = extract_seam_p20_key(p20_py_out, "SEAM_P20_ED2", "p20_py")
-          p20_ed2_rs = extract_seam_p20_key(p20_rs_txt, "SEAM_P20_ED2", "p20_rust")
-          p20_ed2_cpp = extract_seam_p20_key(p20_cpp_txt, "SEAM_P20_ED2", "p20_gxx")
-          p20_ed2_java = extract_seam_p20_key(p20_java_txt, "SEAM_P20_ED2", "p20_java")
-          assert p20_ed2_json == p20_ed2_py == p20_ed2_rs == p20_ed2_cpp == p20_ed2_java, (
-              f"Paper #20 Ed2 seam mismatch: json={p20_ed2_json} py={p20_ed2_py} rust={p20_ed2_rs} cpp={p20_ed2_cpp} java={p20_ed2_java}"
+          p20_ed3_py = extract_seam_p20_key(p20_py_out, "SEAM_P20_ED3", "p20_py")
+          p20_ed3_rs = extract_seam_p20_key(p20_rs_txt, "SEAM_P20_ED3", "p20_rust")
+          p20_ed3_cpp = extract_seam_p20_key(p20_cpp_txt, "SEAM_P20_ED3", "p20_gxx")
+          p20_ed3_java = extract_seam_p20_key(p20_java_txt, "SEAM_P20_ED3", "p20_java")
+          assert p20_ed3_json == p20_ed3_py == p20_ed3_rs == p20_ed3_cpp == p20_ed3_java, (
+              f"Paper #20 Ed3 seam mismatch: json={p20_ed3_json} py={p20_ed3_py} rust={p20_ed3_rs} cpp={p20_ed3_cpp} java={p20_ed3_java}"
           )
-          print(f"  [PASS] Paper #20 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) <-> Java 21 dual seams exact: SEAM_P20={p20_rs} SEAM_P20_ED2={p20_ed2_rs}")
+          print(f"  [PASS] Paper #20 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) <-> Java 21 dual seams exact: SEAM_P20={p20_rs} SEAM_P20_ED3={p20_ed3_rs}")
 
           p21_obj = json.loads(pathlib.Path("papers/spectral_graph_interlacing_tauceti/data/spectral_graph_interlacing_calibration.json").read_text(encoding="utf-8"))
           p21_json = (p21_obj["seam_xor_hex"].lower(), p21_obj["seam_fnv_hex"].lower())

@@ -460,15 +460,21 @@ private theorem axis4F_hasFDerivAt (lam : ℝ) (x : Fin 3 → ℝ) (u : Fin 2 �
     simp only [Fin.reduceFinMk, h20, h21, ↓reduceIte, Function.uncurry, axis4F]
     exact hx1.sub hu0
 
-/-- Theorem 12 (Hypotheses `H3` & `H7` — Parametric Curved Axis 4 Witness `f_λ`, Global Inverse,
-    Kernel Basis, Curved Barrier Bound, Uniform Disk Positivity, and Exact `λ_c = 1/16` Phase Transition):
+/-- Theorem 12 (Hypotheses `H3` & `H7` repaired — Parametric Curved Axis 4 Witness `f_λ`,
+    Global Inverse, Kernel Basis, Curved Barrier Bound, Unrestricted Global Disk Positivity,
+    Citardauq Smooth Branch Across `Y_2 = -1`, & Positive-Fiber Chart Crossing at `λ_c = 1/16`):
     For EVERY real `lam`, `(x, u)`, `(z, u)`, and trajectory parameters `(ρ, a1, a2, b2)`:
     (1) `HasFDerivAt (Function.uncurry (axis4F lam)) (axis4DF lam x u) (x, u)`;
     (2) global inverse `axis4G lam (axis4F lam x u) u = x ∧ axis4F lam (axis4G lam z u) u = z`;
     (3) exact 2D kernel basis `v₁, v₂ ∈ ker(axis4DF lam x u)` and nonvanishing `D_0 ≡ {0}` minor `-4 λ² s³ ≠ 0`;
-    (4) certified barrier `F(1/4) < 1/2`, uniform trajectory-disk positivity `1 + 4 λ (a2 + 1)(b2 - a1) > 0`;
-    (5) exact `H7` pole-vs-fold phase transition: `ρ_fold(λ) = (√(4λ² + 2λ) - 2λ)/(4λ)` attains exact
-        2-periodic zero slack `1 + 4 λ (ρ_fold + 1)(-2 ρ_fold) = 0` and obeys `ρ_fold < 1 ↔ 1/16 < λ`. -/
+    (4) quartic barrier bound `F(1/4) < 1/2`;
+    (5) unrestricted global `ℓ^∞` disk positivity for ALL `ρ ≥ 0` (including `ρ ≥ 1`, dropping `ρ < 1`!):
+        `8 λ ρ (ρ + 1) < 1 ∧ |a1|, |a2|, |b2| ≤ ρ → 0 < 1 + 4 λ (a2 + 1)(b2 - a1)`;
+    (6) Citardauq smooth branch `u2c = 2(y2m - y1)/(1 + √Δ)` satisfies the quadratic equation for
+        EVERY `y2 ∈ ℝ` (including `y2 = -1`, where `u2c = y2m - y1` smoothly with no pole!), and
+        equals `(-1 + √Δ)/(2 λ (y2 + 1))` away from `y2 = -1`;
+    (7) 2-periodic fold witness attains `Δ_even = 0` at `ρ_fold(λ)`, and `ρ_fold(λ) < 1 ↔ 1/16 < λ`
+        marks solely the positive-fiber chart-boundary crossing (`Y_2 > -1`), not a pole. -/
 public theorem parametric_axis4_curved_witness_and_barrier
     (lam : ℝ) (x z : Fin 3 → ℝ) (u : Fin 2 → ℝ) (ρ a1 a2 b2 : ℝ) :
     HasFDerivAt (Function.uncurry (axis4F lam)) (axis4DF lam x u) (x, u)
@@ -478,13 +484,20 @@ public theorem parametric_axis4_curved_witness_and_barrier
        ∧ axis4DF lam x u (![s, 0, 1 + 2 * lam * s * u 1], ![0, 1]) = 0
        ∧ (lam ≠ 0 → s ≠ 0 → -(4 * lam ^ 2 * s ^ 3) ≠ 0))
     ∧ ((1 / 4 : ℝ) ^ 2 / 2 + 1 / (4 * (1 + 1 / 4 : ℝ) ^ 2) < 1 / 2)
-    ∧ (0 < lam → 0 ≤ ρ → ρ < 1 → 8 * lam * ρ * (ρ + 1) < 1 →
-        a1 ≤ ρ → -ρ ≤ a2 → a2 ≤ ρ → -ρ ≤ b2 →
+    ∧ (0 < lam → 0 ≤ ρ → 8 * lam * ρ * (ρ + 1) < 1 →
+        -ρ ≤ a1 → a1 ≤ ρ → -ρ ≤ a2 → a2 ≤ ρ → -ρ ≤ b2 → b2 ≤ ρ →
         0 < 1 + 4 * lam * (a2 + 1) * (b2 - a1))
+    ∧ (∀ y1 y2 y2m : ℝ,
+        let Δ := 1 + 4 * lam * (y2 + 1) * (y2m - y1)
+        0 ≤ Δ →
+        let u2c := 2 * (y2m - y1) / (1 + Real.sqrt Δ)
+        (lam * (y2 + 1) * u2c ^ 2 + u2c + y1 - y2m = 0)
+        ∧ (y2 = -1 → u2c = y2m - y1)
+        ∧ (lam ≠ 0 → y2 + 1 ≠ 0 → u2c = (-1 + Real.sqrt Δ) / (2 * lam * (y2 + 1))))
     ∧ (0 < lam →
         let ρf := (Real.sqrt (4 * lam ^ 2 + 2 * lam) - 2 * lam) / (4 * lam)
         1 + 4 * lam * (ρf + 1) * (-2 * ρf) = 0 ∧ (ρf < 1 ↔ (1 : ℝ) / 16 < lam)) := by
-  refine ⟨axis4F_hasFDerivAt lam x u, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨axis4F_hasFDerivAt lam x u, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · constructor
     · ext i; fin_cases i <;> simp [axis4G, axis4F]; ring
     · ext i; fin_cases i <;> simp [axis4F, axis4G]; ring
@@ -497,14 +510,42 @@ public theorem parametric_axis4_curved_witness_and_barrier
       have h2 : (x 1 - u 0 + 1) ^ 3 ≠ 0 := pow_ne_zero 3 hs
       exact neg_ne_zero.mpr (mul_ne_zero (mul_ne_zero (by norm_num) h1) h2)
   · norm_num
-  · intro hlam hρ0 hρ1 hdisk ha1 ha2l ha2u hb2
-    have hpos : 0 ≤ a2 + 1 := by linarith
-    have hle : a2 + 1 ≤ ρ + 1 := by linarith
-    have hdiff : -(2 * ρ) ≤ b2 - a1 := by linarith
-    have h1 : (a2 + 1) * (-(2 * ρ)) ≤ (a2 + 1) * (b2 - a1) :=
-      mul_le_mul_of_nonneg_left hdiff hpos
-    have h2 : (ρ + 1) * (-(2 * ρ)) ≤ (a2 + 1) * (-(2 * ρ)) := by nlinarith
+  · intro hlam hρ0 hdisk ha1l ha1u ha2l ha2u hb2l hb2u
+    have hprod : -(2 * ρ * (ρ + 1)) ≤ (a2 + 1) * (b2 - a1) := by
+      by_cases hpos : 0 ≤ a2 + 1
+      · have hle : a2 + 1 ≤ ρ + 1 := by linarith
+        have hdiff : -(2 * ρ) ≤ b2 - a1 := by linarith
+        have h1 : (a2 + 1) * (-(2 * ρ)) ≤ (a2 + 1) * (b2 - a1) :=
+          mul_le_mul_of_nonneg_left hdiff hpos
+        nlinarith
+      · have hneg : 0 ≤ -(a2 + 1) := by linarith
+        have hle : -(a2 + 1) ≤ ρ - 1 := by linarith
+        have hdiff : b2 - a1 ≤ 2 * ρ := by linarith
+        have h1 : -(a2 + 1) * (b2 - a1) ≤ -(a2 + 1) * (2 * ρ) :=
+          mul_le_mul_of_nonneg_left hdiff hneg
+        nlinarith
     nlinarith
+  · intro y1 y2 y2m
+    dsimp only
+    intro hΔ
+    set Δ : ℝ := 1 + 4 * lam * (y2 + 1) * (y2m - y1)
+    set r : ℝ := Real.sqrt Δ
+    have hr0 : 0 ≤ r := Real.sqrt_nonneg _
+    have hsq : r ^ 2 = 1 + 4 * lam * (y2 + 1) * (y2m - y1) := Real.sq_sqrt hΔ
+    have h1r : (1 + r : ℝ) ≠ 0 := by linarith
+    refine ⟨?_, ?_, ?_⟩
+    · field_simp [h1r]
+      linear_combination -(y2m - y1) * hsq
+    · intro hy2
+      have hΔ1 : Δ = 1 := by simp [Δ, hy2]
+      have hr1 : r = 1 := by simp [r, hΔ1]
+      rw [hr1]
+      ring
+    · intro hlam hy2ne
+      have hden : (2 * lam * (y2 + 1) : ℝ) ≠ 0 :=
+        mul_ne_zero (mul_ne_zero (by norm_num) hlam) hy2ne
+      field_simp [h1r, hden]
+      linear_combination -hsq
   · intro hlam
     dsimp only
     have hrad : 0 ≤ 4 * lam ^ 2 + 2 * lam := by positivity
@@ -525,15 +566,16 @@ public theorem parametric_axis4_curved_witness_and_barrier
       · intro h16
         nlinarith [hr0, hsq]
 
-/-- Theorem 13 (Hypotheses `H4` & `H10` — Decoupled Strictly Two-Sided `(6, 4)` Stalls &
-    Universal `ε ≠ 0` Singular-Perturbation Forward-Flat Bifurcation over `ℝ`):
-    (1) At `ε = 0`, the direct-sum `(6, 4)` plant stalls forward at `2 + 5 = 7 < 10` and backward at `0 + 3 = 3 > 0`.
-    (2) For EVERY `ε ≠ 0` and any shifted forward output jet `(y1..y4, y1p..y4p, x4p, x5p)` with
-        `y3p + 1 ≠ 0`, `y4 + 1 ≠ 0`, and nonnegative quadratic discriminant, the explicit forward-flat
-        parameterization via `Real.sqrt` and `1/ε` satisfies all six nonlinear state equations identically! -/
+/-- Theorem 13 (Hypotheses `H4` & `H10` — Direct-Sum Arithmetic Stall Check & Universal `ε ≠ 0`
+    Singular-Perturbation Forward-Flat Bifurcation via Smooth Citardauq Branch over `ℝ`):
+    (1) Given the direct-sum dimensions `(2, 5, 0, 3)` proved geometrically in Theorem 8/10(2),
+        the `(6, 4)` direct sum satisfies `2 + 5 < 10` (forward stall) and `0 < 0 + 3` (backward stall).
+    (2) For EVERY `ε ≠ 0` and ANY `y4 ∈ ℝ` (dropping `y4 + 1 ≠ 0` via Citardauq rationalization!),
+        with `y3p + 1 ≠ 0` and nonnegative discriminant, the explicit forward-flat parameterization
+        `u4 = 2(y4p - x4)/(1 + √disc)` satisfies all six nonlinear state equations identically. -/
 public theorem strictly_two_sided_64_and_eps_bifurcation
     (eps y1 y2 y3 y4 y1p y2p y3p y4p x4p x5p : ℝ)
-    (heps : eps ≠ 0) (hy3p : y3p + 1 ≠ 0) (hy4 : y4 + 1 ≠ 0)
+    (heps : eps ≠ 0) (hy3p : y3p + 1 ≠ 0)
     (hdisc : 0 ≤ 1 + 4 * (y4 + 1) * (y4p - (y1p - y3 + ((y1 - y2p) / (y3p + 1))
       + (y3p + 1) * ((y1 - y2p) / (y3p + 1)) ^ 2) / eps)) :
     (2 + 5 < 10 ∧ 0 < 0 + 3)
@@ -542,7 +584,7 @@ public theorem strictly_two_sided_64_and_eps_bifurcation
        let u2 := (y1 - y2p) / (y3p + 1)
        let x4 := (y1p - y3 + u2 + (y3p + 1) * u2 ^ 2) / eps
        let disc := 1 + 4 * (y4 + 1) * (y4p - x4)
-       let u4 := (-1 + Real.sqrt disc) / (2 * (y4 + 1))
+       let u4 := 2 * (y4p - x4) / (1 + Real.sqrt disc)
        let x5 := x4p - (y4 + 1) * u4
        let u3 := x5p - y4
        (y3 - u2 - s0 * u2 ^ 2 + eps * x4 = y1p)
@@ -563,13 +605,13 @@ public theorem strictly_two_sided_64_and_eps_bifurcation
     ring
   · set x4 : ℝ := (y1p - y3 + (y1 - y2p) / (y3p + 1)
       + (y3p + 1) * ((y1 - y2p) / (y3p + 1)) ^ 2) / eps
-    set d : ℝ := 1 + 4 * (y4 + 1) * (y4p - x4)
-    set r : ℝ := Real.sqrt d
-    have hsq : r ^ 2 = d := Real.sq_sqrt hdisc
-    have h2ne : (2 * (y4 + 1) : ℝ) ≠ 0 := mul_ne_zero (by norm_num) hy4
-    change x4 + (-1 + r) / (2 * (y4 + 1)) + (y4 + 1) * ((-1 + r) / (2 * (y4 + 1))) ^ 2 = y4p
-    field_simp [h2ne]
-    nlinarith [hsq]
+    set r : ℝ := Real.sqrt (1 + 4 * (y4 + 1) * (y4p - x4))
+    have hr0 : 0 ≤ r := Real.sqrt_nonneg _
+    have hsq : r ^ 2 = 1 + 4 * (y4 + 1) * (y4p - x4) := Real.sq_sqrt hdisc
+    have h1r : (1 + r : ℝ) ≠ 0 := by linarith
+    change x4 + 2 * (y4p - x4) / (1 + r) + (y4 + 1) * (2 * (y4p - x4) / (1 + r)) ^ 2 = y4p
+    field_simp [h1r]
+    linear_combination -(y4p - x4) * hsq
 
 private theorem ortho_conj_pow {n : ℕ} (A Q : Matrix (Fin n) (Fin n) ℝ)
     (hQ : Q * Q.transpose = 1) (j : ℕ) :

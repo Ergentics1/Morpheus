@@ -3,9 +3,9 @@
 -- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 -- SPDX-License-Identifier: Apache-2.0
 --
--- Intersection-First Primal-Dual Flatness, Time-Reversal Symmetry, Certified
--- Rank-Barrier Geometry, and Edition-2 Hypotheses H1-H10 in Discrete-Time
--- Nonlinear Control (`L4_Sealed`).
+-- Intersection-First Primal-Dual Flatness, Time-Reversal Symmetry,
+-- Rank-Barrier Geometry, and Citardauq Smooth-Branch Edition-3 Certificates
+-- in Discrete-Time Nonlinear Control (`L4_Sealed`).
 
 module DiscreteTimeFlatnessP20
 paper "discrete-time-flatness"
@@ -16,7 +16,7 @@ prisma identified=78 screened=66 eligible=54 included=47
 source apa2020 apa "American Psychological Association. (2020). Publication manual of the American Psychological Association (7th ed.). American Psychological Association." doi "10.1037/0000165-000"
 source page2021 apa "Page, M. J., McKenzie, J. E., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & Moher, D. (2021). The PRISMA 2020 statement: An updated guideline for reporting systematic reviews. BMJ, 372, n71." doi "10.1136/bmj.n71"
 source page2021ee apa "Page, M. J., Moher, D., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & McKenzie, J. E. (2021). PRISMA 2020 explanation and elaboration: Updated guidance and exemplars for reporting systematic reviews. BMJ, 372, n160." doi "10.1136/bmj.n160"
-source wilson2026prismam apa "Wilson, A. (2026). PRISMA-M v1.0: Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification (Morpheus Extension). Ergentics, LLC." doi "10.5281/zenodo.24727553"
+source wilson2026prismam apa "Wilson, A. (2026). PRISMA-Math v1.5: Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification (Morpheus Extension). Ergentics, LLC." doi "10.5281/zenodo.24727553"
 source kalman1960 apa "Kalman, R. E. (1960). On the general theory of control systems. Proceedings of the First International Congress of the International Federation of Automatic Control (IFAC), 1, 481-492." url "https://doi.org/10.1016/S1474-6670(17)70094-8"
 source brunovsky1970 apa "Brunovsky, P. (1970). A classification of linear controllable systems. Kybernetika, 6(3), 173-188." url "https://www.kybernetika.cz/content/1970/3/173"
 source vanDooren1981 apa "Van Dooren, P. (1981). The generalized eigenstructure problem in linear system theory. IEEE Transactions on Automatic Control, 26(1), 111-129." doi "10.1109/TAC.1981.1102559"
@@ -72,7 +72,7 @@ theorem p20_h2_refute_draft2_fwd_flat_identity :
         (h1 * z - h1p * (z - 1 - h1p * zp)) - h1p^2 * zp == (h1 - h1p) * z + h1p
     by auto
 
--- 4. Parametric Axis 4 Witness f_lam & Curved Rank Barrier / Phase Transition (H3, H7, E3)
+-- 4. Parametric Axis 4 Witness f_lam, Curved Rank Barrier, & Citardauq Smooth Branch (H3, H7, E3)
 theorem p20_h3_parametric_axis4_det_minor :
     forall lam s : Int,
         (-lam) * 0 - (-(2 * lam * s^2)) * (-(2 * lam * s)) == -4 * lam^2 * s^3

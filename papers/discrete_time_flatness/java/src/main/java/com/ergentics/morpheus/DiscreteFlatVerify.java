@@ -465,11 +465,89 @@ public final class DiscreteFlatVerify {
             long mHat = m1 + (m2 - mu);
             seam = fnvMix(seam, (nHat << 32) | (mHat << 16) | mu);
         }
-        // 8 Ed1 Traps
-        for (long code = 0x7101L; code <= 0x7108L; code++) {
-            seam = fnvMix(seam, code);
-        }
+        // 8 Live Paired Positive/Negative Baseline Controls (T1-T8)
+        int tpBase = 0, tnBase = 0, fpBase = 0, fnBase = 0;
+        // T1: Delay equilibrium
+        boolean t1Pos = delayIsEquilibrium(3L, 3L);
+        boolean t1Neg = delayIsEquilibrium(1L, 0L);
+        if (t1Pos) tpBase++; else fnBase++;
+        if (!t1Neg) tnBase++; else fpBase++;
+        if (t1Pos && !t1Neg) seam = fnvMix(seam, 0x7101L);
+
+        // T2: LTI forward-flatness via live analyzeLti
+        long[][] aPos2 = new long[MAX_R][MAX_R]; aPos2[0][1] = 1;
+        long[][] bPos2 = new long[MAX_R][MAX_R]; bPos2[1][0] = 1;
+        long[][] aNeg2 = new long[MAX_R][MAX_R]; aNeg2[0][0] = 1;
+        long[][] bNeg2 = new long[MAX_R][MAX_R]; bNeg2[1][0] = 1;
+        boolean t2Pos = analyzeLti(new LtiPlant(2, 1, aPos2, bPos2, null)).isForwardFlat;
+        boolean t2Neg = analyzeLti(new LtiPlant(2, 1, aNeg2, bNeg2, null)).isForwardFlat;
+        if (t2Pos) tpBase++; else fnBase++;
+        if (!t2Neg) tnBase++; else fpBase++;
+        if (t2Pos && !t2Neg) seam = fnvMix(seam, 0x7102L);
+
+        // T3: Bilinear sub-Jacobian rank via live exactRank
+        boolean t3Pos = exactRank(2, 2, new long[][]{{3, 2}, {0, 1}}) == 2;
+        boolean t3Neg = exactRank(2, 2, new long[][]{{0, 2}, {0, 1}}) == 2;
+        if (t3Pos) tpBase++; else fnBase++;
+        if (!t3Neg) tnBase++; else fpBase++;
+        if (t3Pos && !t3Neg) seam = fnvMix(seam, 0x7103L);
+
+        // T4: Kolar nonlinear projectability (df(du1) const vs df(du2) x1-dep)
+        boolean t4Pos = kolarVecProjectable(0, 1);
+        boolean t4Neg = kolarVecProjectable(1, 0);
+        if (t4Pos) tpBase++; else fnBase++;
+        if (!t4Neg) tnBase++; else fpBase++;
+        if (t4Pos && !t4Neg) seam = fnvMix(seam, 0x7104L);
+
+        // T5: State-only output input-independence
+        boolean t5Pos = outputInputIndependent(3, 0);
+        boolean t5Neg = outputInputIndependent(3, 1);
+        if (t5Pos) tpBase++; else fnBase++;
+        if (!t5Neg) tnBase++; else fpBase++;
+        if (t5Pos && !t5Neg) seam = fnvMix(seam, 0x7105L);
+
+        // T6: Algorithm 1 horizon bound via live analyzeLti on 4-state SISO chain
+        long[][] aCh4 = new long[MAX_R][MAX_R]; aCh4[0][1] = 1; aCh4[1][2] = 1; aCh4[2][3] = 1;
+        long[][] bCh4 = new long[MAX_R][MAX_R]; bCh4[3][0] = 1;
+        var rCh4 = analyzeLti(new LtiPlant(4, 1, aCh4, bCh4, null));
+        boolean t6Pos = rCh4.kbar <= 5;
+        boolean t6Neg = (rCh4.kbar + 1) <= 5;
+        if (t6Pos) tpBase++; else fnBase++;
+        if (!t6Neg) tnBase++; else fpBase++;
+        if (t6Pos && !t6Neg) seam = fnvMix(seam, 0x7106L);
+
+        // T7: Submersive elimination conservation validator
+        boolean t7Pos = eliminationValid(2, 1, 1, 2, 1);
+        boolean t7Neg = eliminationValid(2, 1, 1, 2, 3);
+        if (t7Pos) tpBase++; else fnBase++;
+        if (!t7Neg) tnBase++; else fpBase++;
+        if (t7Pos && !t7Neg) seam = fnvMix(seam, 0x7107L);
+
+        // T8: Highest-shift Jacobian rank conservation via live exactRank
+        int rkJu = exactRank(2, 2, new long[][]{{1, 0}, {0, 1}});
+        boolean t8Pos = exactRank(2, 2, new long[][]{{1, 2}, {0, 1}}) == rkJu;
+        boolean t8Neg = exactRank(2, 2, new long[][]{{1, 0}, {0, 0}}) == rkJu;
+        if (t8Pos) tpBase++; else fnBase++;
+        if (!t8Neg) tnBase++; else fpBase++;
+        if (t8Pos && !t8Neg) seam = fnvMix(seam, 0x7108L);
+
+        require(tpBase == 8 && tnBase == 8 && fpBase == 0 && fnBase == 0, "Base paired controls 8/8");
         return seam;
+    }
+
+    private static boolean kolarVecProjectable(long cX1, long cConst) {
+        return (cX1 * 0L + cConst) == (cX1 * 1L + cConst);
+    }
+
+    private static boolean outputInputIndependent(long x1, long cU) {
+        return (x1 + cU * 0L) == (x1 + cU * 1L);
+    }
+
+    private static boolean eliminationValid(int n1, int n2, int m1, int m2, int mu) {
+        if (mu > m2) return false;
+        int n = n1 + n2, m = m1 + m2;
+        int nHat = n1, mHat = m1 + (m2 - mu);
+        return (nHat + mHat + n2 + mu == n + m) && (nHat < n);
     }
 
     private static int[] kalmanHorizonE1(int n, int m, long[][] a, long[][] b) {
@@ -768,8 +846,8 @@ public final class DiscreteFlatVerify {
             double y12 = randUnit(rng, scale), y22 = randUnit(rng, scale);
             double d1 = 1.0 + 4.0 * lam * (y21 + 1.0) * (y20 - y11);
             double d2 = 1.0 + 4.0 * lam * (y22 + 1.0) * (y21 - y12);
-            double u21 = (-1.0 + StrictMath.sqrt(d1)) / (2.0 * lam * (y21 + 1.0));
-            double u22 = (-1.0 + StrictMath.sqrt(d2)) / (2.0 * lam * (y22 + 1.0));
+            double u21 = 2.0 * (y20 - y11) / (1.0 + StrictMath.sqrt(d1));
+            double u22 = 2.0 * (y21 - y12) / (1.0 + StrictMath.sqrt(d2));
             double bx1 = y11, bx2 = y10 - (y21 + 1.0) * u21, bx3 = y21;
             double bu1 = bx2 - y22, bs = bx2 - bu1 + 1.0;
             double bf1 = bx3 - u22 - lam * bs * u22 * u22;
@@ -778,7 +856,7 @@ public final class DiscreteFlatVerify {
         seam = fnvMix(seam, (25000L << 32) | 25000L);
         seam = fnvMix(seam, (25000L << 32) | 50000L);
 
-        // E3: Exact bracket, H7, and 100k exact integer trajectories
+        // E3: Exact bracket, H7 repaired global fold & Citardauq smoothness, 100k exact integer trajectories
         long pLo = 2L * 1L * 125L - 256L;
         long pHi = 2L * 13L * 250047L - 6250000L;
         require(pLo == -6L && pHi == 251222L, "E3 bracket");
@@ -786,13 +864,18 @@ public final class DiscreteFlatVerify {
         for (long[] lf : lamFracs) {
             double lam = ((double) lf[0]) / ((double) lf[1]);
             double rhoFold = (StrictMath.sqrt(4.0 * lam * lam + 2.0 * lam) - 2.0 * lam) / (4.0 * lam);
-            double rhoTrue = StrictMath.min(rhoFold, 1.0);
+            double deltaEven = 1.0 + 4.0 * lam * (rhoFold + 1.0) * (-2.0 * rhoFold);
+            require(StrictMath.abs(deltaEven) < 1e-13, "H7 global fold");
             if (lf[0] * 16 <= lf[1]) {
-                require(StrictMath.abs(rhoTrue - 1.0) < 1e-12, "H7 pole");
+                require(rhoFold >= 1.0 - 1e-12, "H7 rhoFold >= 1");
             } else {
-                double deltaEven = 1.0 + 4.0 * lam * (rhoTrue + 1.0) * (-2.0 * rhoTrue);
-                require(StrictMath.abs(deltaEven) < 1e-13, "H7 fold");
+                require(rhoFold < 1.0, "H7 rhoFold < 1");
             }
+            double y1c = 0.25, y2c = -1.0, y2mc = 0.75;
+            double discC = 1.0 + 4.0 * lam * (y2c + 1.0) * (y2mc - y1c);
+            double u2c = 2.0 * (y2mc - y1c) / (1.0 + StrictMath.sqrt(discC));
+            require(StrictMath.abs(u2c - (y2mc - y1c)) < 1e-15
+                    && StrictMath.abs(lam * (y2c + 1.0) * u2c * u2c + u2c + y1c - y2mc) < 1e-15, "H7 smooth");
         }
         long qScale = 10000L;
         long[] ampBounds = new long[]{500, 800, 1000, 1100, 1120, 1200, 1500, 2000, 2500, 3500};
@@ -817,6 +900,37 @@ public final class DiscreteFlatVerify {
         }
         seam = fnvMix(seam, pHi ^ ((-pLo) << 32));
 
+        // E3b (MC-1 smooth crossing): 10,000 16-step trajectories at lam = 1/32, rho = 1.25 > 1
+        SplitMix64 rngCross = new SplitMix64(0x5032305f43524f53L);
+        long ampCross = 12500L;
+        long spanCross = 2L * ampCross + 1L;
+        double lam32 = 1.0 / 32.0;
+        long crossSurv = 0, crossStepsNeg = 0, crossExactM1 = 0;
+        for (int tr = 0; tr < 10000; tr++) {
+            long y2Prev = Long.remainderUnsigned(rngCross.nextU64(), spanCross) - ampCross;
+            boolean ok = true;
+            for (int st = 0; st < 16; st++) {
+                long y1Cur = Long.remainderUnsigned(rngCross.nextU64(), spanCross) - ampCross;
+                long y2Cur = Long.remainderUnsigned(rngCross.nextU64(), spanCross) - ampCross;
+                long discNum32 = 8L * qScale * qScale + (y2Cur + qScale) * (y2Prev - y1Cur);
+                if (discNum32 <= 0L) ok = false;
+                if (y2Cur <= -qScale) crossStepsNeg++;
+                if (y2Cur == -qScale) crossExactM1++;
+                double y1f = ((double) y1Cur) / ((double) qScale);
+                double y2f = ((double) y2Cur) / ((double) qScale);
+                double y2mf = ((double) y2Prev) / ((double) qScale);
+                double discF = 1.0 + 4.0 * lam32 * (y2f + 1.0) * (y2mf - y1f);
+                double u2c = 2.0 * (y2mf - y1f) / (1.0 + StrictMath.sqrt(discF));
+                double res = StrictMath.abs(lam32 * (y2f + 1.0) * u2c * u2c + u2c + y1f - y2mf);
+                require(res < 1e-13, "E3b Citardauq residual");
+                y2Prev = y2Cur;
+            }
+            if (ok) crossSurv++;
+        }
+        require(crossSurv == 10000L && crossStepsNeg > 10000L, "E3b smooth crossing");
+        seam = fnvMix(seam, (crossSurv << 32) | crossStepsNeg);
+        seam = fnvMix(seam, crossExactM1);
+
         // E4: 100k trials (two-sided + H10 + H8)
         for (int tr = 0; tr < 25000; tr++) {
             double ya10 = randUnit(rng, 0.08), ya20 = randUnit(rng, 0.08);
@@ -824,8 +938,8 @@ public final class DiscreteFlatVerify {
             double ya12 = randUnit(rng, 0.08), ya22 = randUnit(rng, 0.08);
             double da1 = 1.0 + 4.0 * (ya21 + 1.0) * (ya20 - ya11);
             double da2 = 1.0 + 4.0 * (ya22 + 1.0) * (ya21 - ya12);
-            double ua21 = (-1.0 + StrictMath.sqrt(da1)) / (2.0 * (ya21 + 1.0));
-            double ua22 = (-1.0 + StrictMath.sqrt(da2)) / (2.0 * (ya22 + 1.0));
+            double ua21 = 2.0 * (ya20 - ya11) / (1.0 + StrictMath.sqrt(da1));
+            double ua22 = 2.0 * (ya21 - ya12) / (1.0 + StrictMath.sqrt(da2));
             double xa1 = ya11, xa2 = ya10 - (ya21 + 1.0) * ua21, xa3 = ya21;
             double ua1 = xa2 - ya22, sa = xa2 - ua1 + 1.0;
             require(StrictMath.abs(xa3 - ua22 - sa * ua22 * ua22 - ya12) < 1e-14, "E4a A");
@@ -834,8 +948,8 @@ public final class DiscreteFlatVerify {
             double yb12 = randUnit(rng, 0.08), yb22 = randUnit(rng, 0.08);
             double db0 = 1.0 + 4.0 * (yb20 + 1.0) * (yb21 - yb10);
             double db1 = 1.0 + 4.0 * (yb21 + 1.0) * (yb22 - yb11);
-            double ub40 = (-1.0 + StrictMath.sqrt(db0)) / (2.0 * (yb20 + 1.0));
-            double ub41 = (-1.0 + StrictMath.sqrt(db1)) / (2.0 * (yb21 + 1.0));
+            double ub40 = 2.0 * (yb21 - yb10) / (1.0 + StrictMath.sqrt(db0));
+            double ub41 = 2.0 * (yb22 - yb11) / (1.0 + StrictMath.sqrt(db1));
             double xb4 = yb10, xb6 = yb20, xb5 = yb11 - (yb20 + 1.0) * ub40;
             double xb5n = yb12 - (yb21 + 1.0) * ub41;
             require(StrictMath.abs(xb5 + (xb6 + 1.0) * ub40 - yb11) < 1e-14
@@ -858,12 +972,12 @@ public final class DiscreteFlatVerify {
                 double u1 = x2 - y3p, s = y3p + 1.0, u2 = (x1 - y2p) / s;
                 double x4 = (y1p - x3 + u2 + s * u2 * u2) / eps;
                 double disc = 1.0 + 4.0 * (x6 + 1.0) * (y4p - x4);
-                double u4 = (-1.0 + StrictMath.sqrt(disc)) / (2.0 * (x6 + 1.0));
+                double u4 = 2.0 * (y4p - x4) / (1.0 + StrictMath.sqrt(disc));
                 double sp = y3pp + 1.0, u2p = (y1p - y2pp) / sp;
                 double x4p = (y1pp - y3p + u2p + sp * u2p * u2p) / eps;
                 double x5 = x4p - (x6 + 1.0) * u4;
                 double discP = 1.0 + 4.0 * (y4p + 1.0) * (y4pp - x4p);
-                double u4p = (-1.0 + StrictMath.sqrt(discP)) / (2.0 * (y4p + 1.0));
+                double u4p = 2.0 * (y4pp - x4p) / (1.0 + StrictMath.sqrt(discP));
                 double spp = y3ppp + 1.0, u2pp = (y1pp - y2ppp) / spp;
                 double x4pp = (y1ppp - y3pp + u2pp + spp * u2pp * u2pp) / eps;
                 double x5p = x4pp - (y4p + 1.0) * u4p;
@@ -963,22 +1077,158 @@ public final class DiscreteFlatVerify {
             seam = fnvMix(seam, frob2Int ^ (topRight << 16));
         }
         require(shearFails == 5 && orthoFails == 0, "E5 shear/ortho");
-        int traps = 16;
-        long[][] aRed = new long[E1_MAX_N][E1_MAX_N];
-        aRed[0][1] = 1; aRed[1][2] = 1;
-        long[][] bRed = new long[E1_MAX_N][3];
-        bRed[2][0] = 1; bRed[2][1] = 1;
-        int[] rRed = kalmanHorizonE1(3, 2, aRed, bRed);
-        require(rRed[0] == 1 && rRed[2] == 1 && rRed[1] == 3, "T13 H6b");
-        seam = fnvMix(seam, ((long) orthoFails << 16) | traps);
+
+        // 16 Live Paired Positive/Negative Frontier Controls (T01-T16)
+        int[] cm = new int[4]; // [tp, tn, fp, fn]
+        seam = recPair(cm, seam, 0x7201L, sflProjectable(0, 1), sflProjectable(1, 1));
+        seam = recPair(cm, seam, 0x7202L,
+                exactRank(2, 2, new long[][]{{0, 1, 1}, {0, 0, 0}}) == exactRank(2, 3, new long[][]{{0, 1, 1}, {0, 0, 0}}),
+                exactRank(2, 2, new long[][]{{0, 1, 0}, {0, 0, -1}}) == exactRank(2, 3, new long[][]{{0, 1, 0}, {0, 0, -1}}));
+        seam = recPair(cm, seam, 0x7203L, draft2W0Projectable(0), draft2W0Projectable(1));
+        long[][] a04 = new long[E1_MAX_N][E1_MAX_N]; a04[0][1] = 1;
+        long[][] b04 = new long[E1_MAX_N][3]; b04[1][0] = 1; b04[2][1] = 1;
+        int[] r04 = kalmanHorizonE1(3, 2, a04, b04);
+        seam = recPair(cm, seam, 0x7204L,
+                r04[0] == 1 && r04[1] <= 3 - r04[2] + 1,
+                r04[0] == 1 && (r04[1] + 1) <= 3 - r04[2] + 1);
+        seam = recPair(cm, seam, 0x7205L, barrierInsideExact(2, 5), barrierInsideExact(7, 10));
+        seam = recPair(cm, seam, 0x7206L,
+                exactRank(3, 3, new long[][]{{1, 0, 0}, {0, 1, 0}, {0, 0, 0}}) == exactRank(3, 2, new long[][]{{1, 0, 0}, {0, 1, 0}, {0, 0, 0}}),
+                exactRank(3, 3, new long[][]{{1, 0, 0}, {0, 1, 0}, {0, 0, -1}}) == exactRank(3, 2, new long[][]{{1, 0, 0}, {0, 1, 0}, {0, 0, -1}}));
+        seam = recPair(cm, seam, 0x7207L,
+                exactRank(2, 2, new long[][]{{2, 1}, {0, 1}}) == 2,
+                exactRank(2, 2, new long[][]{{0, 0}, {0, 1}}) == 2);
+        long t08Min = Long.MAX_VALUE;
+        for (long x2 = -3; x2 <= 3; x2++) {
+            long jmp = x2 * x2 - 1;
+            if (jmp < t08Min) t08Min = jmp;
+        }
+        seam = recPair(cm, seam, 0x7208L, 0L >= t08Min, -2L >= t08Min);
+        seam = recPair(cm, seam, 0x7209L, checkTimeRev(1), checkTimeRev(0));
+        seam = recPair(cm, seam, 0x720aL, axis4MinorNonzero(1, 1), axis4MinorNonzero(0, 1));
+        seam = recPair(cm, seam, 0x720bL, prolFullRank(4, 2), prolFullRank(4, 1));
+        seam = recPair(cm, seam, 0x720cL, couplingRankFull(1), couplingRankFull(0));
+        seam = recPair(cm, seam, 0x720dL, satisfiesNaiveNm1(1, 1), satisfiesNaiveNm1(1, 0));
+        seam = recPair(cm, seam, 0x720eL, evalBwdAtY2M1(true), evalBwdAtY2M1(false));
+        seam = recPair(cm, seam, 0x720fL, prolFullRank(6, 4), prolFullRank(6, 2));
+        seam = recPair(cm, seam, 0x7210L, evalEps64AtY4M1(0.0), evalEps64AtY4M1(0.25));
+
+        require(cm[0] == 16 && cm[1] == 16 && cm[2] == 0 && cm[3] == 0, "T01-T16 paired controls");
+        seam = fnvMix(seam, ((long) orthoFails << 24) | ((long) cm[0] << 16) | ((long) cm[1] << 8) | (cm[2] + cm[3]));
         return seam;
+    }
+
+    private static boolean delayIsEquilibrium(long x0, long u0) {
+        long xNext = u0;
+        return xNext == x0;
+    }
+
+    private static long recPair(int[] cm, long seam, long code, boolean posOk, boolean negOk) {
+        if (posOk) cm[0]++; else cm[3]++;
+        if (!negOk) cm[1]++; else cm[2]++;
+        return (posOk && !negOk) ? fnvMix(seam, code) : seam;
+    }
+
+    private static boolean sflProjectable(long cCubic, long uPt) {
+        long w1u = 1L + 3L * cCubic * uPt * uPt;
+        long w1up = 1L + 3L * cCubic * (uPt + 1L) * (uPt + 1L);
+        return w1up == w1u;
+    }
+
+    private static boolean draft2W0Projectable(long dx3Bias) {
+        long s = 2L, x3 = 3L;
+        long x3c = x3 + dx3Bias;
+        long k0 = x3;
+        long df20 = (-k0) * x3c + k0 * k0;
+        long k1 = x3 - s;
+        long df21 = -(s * s) + (s - k1) * x3c + k1 * k1;
+        return df20 == df21;
+    }
+
+    private static boolean barrierInsideExact(long rNum, long rDen) {
+        return rNum * rNum * 800L < 153L * rDen * rDen;
+    }
+
+    private static boolean checkTimeRev(long a20) {
+        long[][] aM = new long[E1_MAX_N][E1_MAX_N];
+        aM[0][1] = 1; aM[1][2] = 1; aM[2][0] = a20;
+        long[][] bM = new long[E1_MAX_N][3];
+        bM[2][0] = 1;
+        int[] kf = kalmanHorizonE1(3, 1, aM, bM);
+        Rat[][] aInv = invertRatSq(3, aM);
+        if (aInv == null) return false;
+        int[] kb = verifyBackwardSymRat(3, 1, aInv, bM);
+        return kf[0] == 1 && kb[0] == 1 && kf[1] == kb[1];
+    }
+
+    private static boolean axis4MinorNonzero(long lam, long s) {
+        long m00 = -lam, m01 = -2L * lam * s * s, m10 = -2L * lam * s, m11 = 0L;
+        return (m00 * m11 - m01 * m10) != 0L;
+    }
+
+    private static boolean prolFullRank(int stateDim, int q) {
+        long[][] jm = new long[stateDim][stateDim];
+        int active = Math.min(q + 2, stateDim);
+        for (int i = 0; i < active; i++) jm[i][i] = 1L;
+        return exactRank(stateDim, stateDim, jm) == stateDim;
+    }
+
+    private static boolean couplingRankFull(long epsI) {
+        long[][] jc = new long[6][6];
+        jc[0][3] = epsI; jc[1][0] = 1; jc[2][1] = 1; jc[3][2] = 1; jc[4][4] = 1; jc[5][5] = 1;
+        return exactRank(6, 6, jc) == 6;
+    }
+
+    private static boolean satisfiesNaiveNm1(long b21, long b10) {
+        long[][] aM = new long[E1_MAX_N][E1_MAX_N];
+        aM[0][1] = 1; aM[1][2] = 1;
+        long[][] bM = new long[E1_MAX_N][3];
+        bM[1][0] = b10; bM[2][0] = 1L - b10; bM[2][1] = b21;
+        int[] kr = kalmanHorizonE1(3, 2, aM, bM);
+        return kr[0] == 1 && kr[1] <= 3 - 2 + 1;
+    }
+
+    private static boolean evalBwdAtY2M1(boolean useCitardauq) {
+        double lam = 1.0 / 32.0, y1 = 0.25, y2 = -1.0, y2m = 0.75;
+        double disc = 1.0 + 4.0 * lam * (y2 + 1.0) * (y2m - y1);
+        if (disc < 0.0) return false;
+        double u2;
+        if (useCitardauq) {
+            u2 = 2.0 * (y2m - y1) / (1.0 + StrictMath.sqrt(disc));
+        } else {
+            double den = 2.0 * lam * (y2 + 1.0);
+            if (StrictMath.abs(den) < 1e-15) return false;
+            u2 = (-1.0 + StrictMath.sqrt(disc)) / den;
+        }
+        return StrictMath.abs(lam * (y2 + 1.0) * u2 * u2 + u2 + y1 - y2m) < 1e-13;
+    }
+
+    private static boolean evalEps64AtY4M1(double u4Pert) {
+        double eps = 0.1;
+        double y1 = 0.1, y2 = 0.2, y3 = 0.15, y4 = -1.0;
+        double y1p = 0.12, y2p = 0.18, y3p = 0.25, y4p = 0.3;
+        double x4p = 0.05, x5p = -0.1;
+        double u1 = y2 - y3p, s0 = y2 - u1 + 1.0;
+        double u2 = (y1 - y2p) / (y3p + 1.0);
+        double x4 = (y1p - y3 + u2 + (y3p + 1.0) * u2 * u2) / eps;
+        double disc = 1.0 + 4.0 * (y4 + 1.0) * (y4p - x4);
+        if (disc < 0.0) return false;
+        double u4 = 2.0 * (y4p - x4) / (1.0 + StrictMath.sqrt(disc)) + u4Pert;
+        double x5 = x4p - (y4 + 1.0) * u4;
+        double u3 = x5p - y4;
+        return StrictMath.abs(y3 - u2 - s0 * u2 * u2 + eps * x4 - y1p) < 1e-12
+                && StrictMath.abs(y1 - s0 * u2 - y2p) < 1e-12
+                && StrictMath.abs(y2 - u1 - y3p) < 1e-12
+                && StrictMath.abs(x5 + (y4 + 1.0) * u4 - x4p) < 1e-12
+                && StrictMath.abs(y4 + u3 - x5p) < 1e-12
+                && StrictMath.abs(x4 + u4 + (y4 + 1.0) * u4 * u4 - y4p) < 1e-12;
     }
 
     public static void main(String[] args) {
         long seam1 = runEdition1Seam();
-        long seam2 = runEdition2Seam();
+        long seam3 = runEdition2Seam();
         System.out.printf(
-                "PAPER20_JAVA_OK lti=128 witnesses=6/6 traps=8/8 e1=512/512 e2=100000 e3=100000 e4=100000 e5_shear_fails=5/12 e5_ortho_fails=0/12 traps_ed2=16/16 violations=0 SEAM_P20=0x%016x SEAM_P20_ED2=0x%016x%n",
-                seam1, seam2);
+                "PAPER20_JAVA_OK lti=128 witnesses=6/6 e1=512/512 e2=100000 e3=100000 e3_cross=10000/10000 e4=100000 e5_shear_fails=5/12 e5_ortho_fails=0/12 paired_cm=TP:24/TN:24/FP:0/FN:0/MCC:1.000 violations=0 SEAM_P20=0x%016x SEAM_P20_ED3=0x%016x%n",
+                seam1, seam3);
     }
 }

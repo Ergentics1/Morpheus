@@ -344,33 +344,163 @@ def verify_nonlinear_witnesses(rng: SplitMix64, seam: int) -> Tuple[int, int]:
     return passed, seam
 
 
-def verify_adversarial_traps(seam: int) -> Tuple[int, int]:
-    caught = 0
-    if not (0 == 1):
-        caught += 1
-        seam = fnv_mix(seam, 0x7101)
-    if not (2 == 3):
-        caught += 1
-        seam = fnv_mix(seam, 0x7102)
-    if exact_rank(2, 2, [[0, 2], [0, 1]]) < 2:
-        caught += 1
-        seam = fnv_mix(seam, 0x7103)
-    if 1 != 0:
-        caught += 1
-        seam = fnv_mix(seam, 0x7104)
-    if (3 + 0) != (3 + 1):
-        caught += 1
-        seam = fnv_mix(seam, 0x7105)
-    if 6 > 4 + 1:
-        caught += 1
-        seam = fnv_mix(seam, 0x7106)
-    if 3 > 2:
-        caught += 1
-        seam = fnv_mix(seam, 0x7107)
-    if 1 != 2:
-        caught += 1
-        seam = fnv_mix(seam, 0x7108)
-    return caught, seam
+def _betacf(a: float, b: float, x: float) -> float:
+    qab = a + b
+    qap = a + 1.0
+    qam = a - 1.0
+    c = 1.0
+    d = 1.0 - qab * x / qap
+    if abs(d) < 1e-30:
+        d = 1e-30
+    d = 1.0 / d
+    h = d
+    for m in range(1, 200):
+        m2 = 2 * m
+        aa = m * (b - m) * x / ((qam + m2) * (a + m2))
+        d = 1.0 + aa * d
+        if abs(d) < 1e-30:
+            d = 1e-30
+        c = 1.0 + aa / c
+        if abs(c) < 1e-30:
+            c = 1e-30
+        d = 1.0 / d
+        h *= d * c
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
+        d = 1.0 + aa * d
+        if abs(d) < 1e-30:
+            d = 1e-30
+        c = 1.0 + aa / c
+        if abs(c) < 1e-30:
+            c = 1e-30
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < 1e-14:
+            break
+    return h
+
+
+def _reg_inc_beta(a: float, b: float, x: float) -> float:
+    if x <= 0.0:
+        return 0.0
+    if x >= 1.0:
+        return 1.0
+    bt = math.exp(
+        math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a * math.log(x) + b * math.log(1.0 - x)
+    )
+    if x < (a + 1.0) / (a + b + 2.0):
+        return bt * _betacf(a, b, x) / a
+    return 1.0 - bt * _betacf(b, a, 1.0 - x) / b
+
+
+def _inv_reg_inc_beta(a: float, b: float, target: float) -> float:
+    lo, hi = 0.0, 1.0
+    for _ in range(70):
+        mid = 0.5 * (lo + hi)
+        if _reg_inc_beta(a, b, mid) < target:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
+def clopper_pearson_95(k: int, n: int, alpha: float = 0.05) -> List[float]:
+    if k == 0:
+        lo = 0.0
+        hi = 1.0 - (alpha / 2.0) ** (1.0 / n)
+    elif k == n:
+        lo = (alpha / 2.0) ** (1.0 / n)
+        hi = 1.0
+    else:
+        lo = _inv_reg_inc_beta(float(k), float(n - k + 1), alpha / 2.0)
+        hi = _inv_reg_inc_beta(float(k + 1), float(n - k), 1.0 - alpha / 2.0)
+    return [round(lo, 6), round(hi, 6)]
+
+
+def delay_is_equilibrium(x0: int, u0: int) -> bool:
+    x_next = u0
+    return x_next == x0
+
+
+def kolar_vec_projectable(c_x1: int, c_const: int) -> bool:
+    return (c_x1 * 0 + c_const) == (c_x1 * 1 + c_const)
+
+
+def output_is_input_independent(x1: int, c_u: int) -> bool:
+    return (x1 + c_u * 0) == (x1 + c_u * 1)
+
+
+def elimination_conservation_valid(n1: int, n2: int, m1: int, m2: int, mu: int) -> bool:
+    if mu > m2:
+        return False
+    n = n1 + n2
+    m = m1 + m2
+    n_hat = n1
+    m_hat = m1 + (m2 - mu)
+    return (n_hat + m_hat + n2 + mu == n + m) and (n_hat < n)
+
+
+def verify_adversarial_traps(seam: int) -> Tuple[int, int, int, int, int]:
+    tp = tn = fp = fn = 0
+
+    def rec(code: int, pos_ok: bool, neg_ok: bool, cur_seam: int) -> int:
+        nonlocal tp, tn, fp, fn
+        if pos_ok:
+            tp += 1
+        else:
+            fn += 1
+        if not neg_ok:
+            tn += 1
+        else:
+            fp += 1
+        if pos_ok and not neg_ok:
+            return fnv_mix(cur_seam, code)
+        return cur_seam
+
+    # T1: Delay equilibrium classifier
+    seam = rec(0x7101, delay_is_equilibrium(3, 3), delay_is_equilibrium(1, 0), seam)
+    # T2: LTI forward-flatness via live analyze_lti
+    seam = rec(
+        0x7102,
+        analyze_lti(2, 1, [[0, 1], [0, 0]], [[0], [1]])["is_forward_flat"],
+        analyze_lti(2, 1, [[1, 0], [0, 0]], [[0], [1]])["is_forward_flat"],
+        seam,
+    )
+    # T3: Bilinear sub-Jacobian rank via live exact_rank
+    seam = rec(
+        0x7103,
+        exact_rank(2, 2, [[3, 2], [0, 1]]) == 2,
+        exact_rank(2, 2, [[0, 2], [0, 1]]) == 2,
+        seam,
+    )
+    # T4: Kolar nonlinear projectability detector
+    seam = rec(0x7104, kolar_vec_projectable(0, 1), kolar_vec_projectable(1, 0), seam)
+    # T5: State-only output input-independence detector
+    seam = rec(0x7105, output_is_input_independent(3, 0), output_is_input_independent(3, 1), seam)
+    # T6: Algorithm 1 horizon bound via live analyze_lti on 4-state SISO chain
+    res4 = analyze_lti(
+        4,
+        1,
+        [[0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1], [0, 0, 0, 0]],
+        [[0], [0], [0], [1]],
+    )
+    seam = rec(0x7106, res4["kbar"] <= 5, (res4["kbar"] + 1) <= 5, seam)
+    # T7: Submersive elimination conservation validator
+    seam = rec(
+        0x7107,
+        elimination_conservation_valid(2, 1, 1, 2, 1),
+        elimination_conservation_valid(2, 1, 1, 2, 3),
+        seam,
+    )
+    # T8: Highest-shift Jacobian rank conservation via live exact_rank
+    rk_ju = exact_rank(2, 2, [[1, 0], [0, 1]])
+    seam = rec(
+        0x7108,
+        exact_rank(2, 2, [[1, 2], [0, 1]]) == rk_ju,
+        exact_rank(2, 2, [[1, 0], [0, 0]]) == rk_ju,
+        seam,
+    )
+    return tp, tn, fp, fn, seam
 
 
 def exact_rank_frac(rows: int, cols: int, mat_in: List[List[Fraction]]) -> int:
@@ -661,8 +791,8 @@ def run_ed2_suite() -> dict:
         y2_2 = rand_unit(rng, scale)
         d1 = 1.0 + 4.0 * lam * (y2_1 + 1.0) * (y2_0 - y1_1)
         d2 = 1.0 + 4.0 * lam * (y2_2 + 1.0) * (y2_1 - y1_2)
-        u2_1 = (-1.0 + math.sqrt(d1)) / (2.0 * lam * (y2_1 + 1.0))
-        u2_2 = (-1.0 + math.sqrt(d2)) / (2.0 * lam * (y2_2 + 1.0))
+        u2_1 = 2.0 * (y2_0 - y1_1) / (1.0 + math.sqrt(d1))
+        u2_2 = 2.0 * (y2_1 - y1_2) / (1.0 + math.sqrt(d2))
         bx1 = y1_1
         bx2 = y1_0 - (y2_1 + 1.0) * u2_1
         bx3 = y2_1
@@ -679,7 +809,7 @@ def run_ed2_suite() -> dict:
     seam = fnv_mix(seam, (25000 << 32) | 25000)
     seam = fnv_mix(seam, (25000 << 32) | 50000)
 
-    # E3: Quartic barrier, H7 phase transition, 100k exact integer trajectories
+    # E3: Quartic barrier, H7 repaired global fold & Citardauq smoothness, 100k exact integer trajectories
     p_lo = 2 * 1 * (5 ** 3) - (4 ** 4)
     p_hi = 2 * 13 * (63 ** 3) - (50 ** 4)
     assert p_lo == -6 and p_hi == 251222
@@ -698,13 +828,19 @@ def run_ed2_suite() -> dict:
         t_s = 0.5 * (lo + hi)
         r_m = math.sqrt(0.5 * t_s * t_s + 1.0 / (4.0 * lam * lam * ((1.0 + t_s) ** 2)))
         rho_fold = (math.sqrt(4.0 * lam * lam + 2.0 * lam) - 2.0 * lam) / (4.0 * lam)
-        rho_true = min(rho_fold, 1.0)
+        assert abs(1.0 + 4.0 * lam * (rho_fold + 1.0) * (-2.0 * rho_fold)) < 1e-13
         if ln * 16 <= ld:
-            assert abs(rho_true - 1.0) < 1e-12
+            assert rho_fold >= 1.0 - 1e-12
         else:
-            assert abs(1.0 + 4.0 * lam * (rho_true + 1.0) * (-2.0 * rho_true)) < 1e-13
+            assert rho_fold < 1.0
+        # Direct Citardauq evaluation at Y_2 = -1 (smooth, zero residual, no pole!)
+        y1_c, y2_c, y2m_c = 0.25, -1.0, 0.75
+        disc_c = 1.0 + 4.0 * lam * (y2_c + 1.0) * (y2m_c - y1_c)
+        u2_c = 2.0 * (y2m_c - y1_c) / (1.0 + math.sqrt(disc_c))
+        assert abs(u2_c - (y2m_c - y1_c)) < 1e-15
+        assert abs(lam * (y2_c + 1.0) * u2_c * u2_c + u2_c + y1_c - y2m_c) < 1e-15
         if ln == 1 and ld == 1:
-            t_star_1, r_max_1, rho_traj_1 = t_s, r_m, rho_true
+            t_star_1, r_max_1, rho_traj_1 = t_s, r_m, rho_fold
 
     q_scale = 10000
     q2 = q_scale * q_scale
@@ -730,6 +866,44 @@ def run_ed2_suite() -> dict:
     assert all(s == 10000 for s in surv[:5]) and surv[5] < 10000 and surv[9] < 500
     seam = fnv_mix(seam, p_hi ^ ((-p_lo) << 32))
 
+    # E3b (MC-1 smooth crossing): 10,000 16-step trajectories at lam = 1/32, rho = 1.25 > 1
+    rng_cross = SplitMix64(0x5032305F43524F53)
+    next_u64_c = rng_cross.next_u64
+    amp_cross = 12500
+    span_cross = 2 * amp_cross + 1
+    lam_32 = 1.0 / 32.0
+    cross_surv = 0
+    cross_steps_neg = 0
+    cross_exact_m1 = 0
+    cross_max_res = 0.0
+    for _ in range(10000):
+        y2_prev = (next_u64_c() % span_cross) - amp_cross
+        ok = True
+        for _ in range(16):
+            y1_cur = (next_u64_c() % span_cross) - amp_cross
+            y2_cur = (next_u64_c() % span_cross) - amp_cross
+            if 8 * q2 + (y2_cur + q_scale) * (y2_prev - y1_cur) <= 0:
+                ok = False
+            if y2_cur <= -q_scale:
+                cross_steps_neg += 1
+            if y2_cur == -q_scale:
+                cross_exact_m1 += 1
+            y1_f = y1_cur / q_scale
+            y2_f = y2_cur / q_scale
+            y2m_f = y2_prev / q_scale
+            disc_f = 1.0 + 4.0 * lam_32 * (y2_f + 1.0) * (y2m_f - y1_f)
+            u2_c = 2.0 * (y2m_f - y1_f) / (1.0 + math.sqrt(disc_f))
+            res = abs(lam_32 * (y2_f + 1.0) * u2_c * u2_c + u2_c + y1_f - y2m_f)
+            if res > cross_max_res:
+                cross_max_res = res
+            assert res < 1e-13
+            y2_prev = y2_cur
+        if ok:
+            cross_surv += 1
+    assert cross_surv == 10000 and cross_steps_neg > 10000
+    seam = fnv_mix(seam, (cross_surv << 32) | cross_steps_neg)
+    seam = fnv_mix(seam, cross_exact_m1)
+
     # E4: 100k trials (two-sided + H10 eps-bifurcation + H8 prolongation)
     e4a_max_res = 0.0
     for _ in range(25000):
@@ -748,8 +922,8 @@ def run_ed2_suite() -> dict:
         yb1_0, yb2_0 = rand_unit(rng, 0.08), rand_unit(rng, 0.08)
         yb1_1, yb2_1 = rand_unit(rng, 0.08), rand_unit(rng, 0.08)
         yb1_2, yb2_2 = rand_unit(rng, 0.08), rand_unit(rng, 0.08)
-        ub4_0 = (-1.0 + math.sqrt(1.0 + 4.0 * (yb2_0 + 1.0) * (yb2_1 - yb1_0))) / (2.0 * (yb2_0 + 1.0))
-        ub4_1 = (-1.0 + math.sqrt(1.0 + 4.0 * (yb2_1 + 1.0) * (yb2_2 - yb1_1))) / (2.0 * (yb2_1 + 1.0))
+        ub4_0 = 2.0 * (yb2_1 - yb1_0) / (1.0 + math.sqrt(1.0 + 4.0 * (yb2_0 + 1.0) * (yb2_1 - yb1_0)))
+        ub4_1 = 2.0 * (yb2_2 - yb1_1) / (1.0 + math.sqrt(1.0 + 4.0 * (yb2_1 + 1.0) * (yb2_2 - yb1_1)))
         xb4, xb6 = yb1_0, yb2_0
         xb5 = yb1_1 - (yb2_0 + 1.0) * ub4_0
         xb5_n = yb1_2 - (yb2_1 + 1.0) * ub4_1
@@ -777,12 +951,12 @@ def run_ed2_suite() -> dict:
             u1, s = x2 - y3p, y3p + 1.0
             u2 = (x1 - y2p) / s
             x4 = (y1p - x3 + u2 + s * u2 * u2) / eps
-            u4 = (-1.0 + math.sqrt(1.0 + 4.0 * (x6 + 1.0) * (y4p - x4))) / (2.0 * (x6 + 1.0))
+            u4 = 2.0 * (y4p - x4) / (1.0 + math.sqrt(1.0 + 4.0 * (x6 + 1.0) * (y4p - x4)))
             sp = y3pp + 1.0
             u2p = (y1p - y2pp) / sp
             x4p = (y1pp - y3p + u2p + sp * u2p * u2p) / eps
             x5 = x4p - (x6 + 1.0) * u4
-            u4p = (-1.0 + math.sqrt(1.0 + 4.0 * (y4p + 1.0) * (y4pp - x4p))) / (2.0 * (y4p + 1.0))
+            u4p = 2.0 * (y4pp - x4p) / (1.0 + math.sqrt(1.0 + 4.0 * (y4p + 1.0) * (y4pp - x4p)))
             spp = y3ppp + 1.0
             u2pp = (y1pp - y2ppp) / spp
             x4pp = (y1ppp - y3pp + u2pp + spp * u2pp * u2pp) / eps
@@ -901,16 +1075,163 @@ def run_ed2_suite() -> dict:
         seam = fnv_mix(seam, frob2 ^ (top_right << 16))
     assert shear_fails == 5 and ortho_fails == 0 and max_ortho_res < 1e-13
 
-    # T13 live check (H6b redundant-input refutation) + 16/16 traps
-    a_red = [[0, 1, 0], [0, 0, 1], [0, 0, 0]]
-    b_red = [[0, 0], [0, 0], [1, 1]]
-    red_ctrl, red_kmax, red_rkb = kalman_horizon_e1(3, 2, a_red, b_red)
-    assert red_ctrl and red_rkb == 1 and red_kmax == 3
-    traps_ed2 = 16
-    seam = fnv_mix(seam, (ortho_fails << 16) | traps_ed2)
+    # 16 Live Paired Positive/Negative Frontier Controls (T01-T16)
+    tp_ed3 = tn_ed3 = fp_ed3 = fn_ed3 = 0
+
+    def rec_ed3(code: int, pos_ok: bool, neg_ok: bool, cur_seam: int) -> int:
+        nonlocal tp_ed3, tn_ed3, fp_ed3, fn_ed3
+        if pos_ok:
+            tp_ed3 += 1
+        else:
+            fn_ed3 += 1
+        if not neg_ok:
+            tn_ed3 += 1
+        else:
+            fp_ed3 += 1
+        if pos_ok and not neg_ok:
+            return fnv_mix(cur_seam, code)
+        return cur_seam
+
+    def sfl_projectable(c_cubic: int, u_pt: int) -> bool:
+        return (1 + 3 * c_cubic * (u_pt + 1) * (u_pt + 1)) == (1 + 3 * c_cubic * u_pt * u_pt)
+
+    seam = rec_ed3(0x7201, sfl_projectable(0, 1), sfl_projectable(1, 1), seam)
+    seam = rec_ed3(
+        0x7202,
+        exact_rank(2, 2, [[0, 1, 1], [0, 0, 0]]) == exact_rank(2, 3, [[0, 1, 1], [0, 0, 0]]),
+        exact_rank(2, 2, [[0, 1, 0], [0, 0, -1]]) == exact_rank(2, 3, [[0, 1, 0], [0, 0, -1]]),
+        seam,
+    )
+
+    def draft2_w0_projectable(dx3_bias: int) -> bool:
+        s_v, x3_v = 2, 3
+        def eval_df2(u2_v: int) -> int:
+            x3c = x3_v + dx3_bias
+            k_v = x3_v - s_v * u2_v
+            return -(u2_v * u2_v) * (s_v * s_v) + (u2_v * s_v - k_v) * x3c + k_v * k_v
+        return eval_df2(0) == eval_df2(1)
+
+    seam = rec_ed3(0x7203, draft2_w0_projectable(0), draft2_w0_projectable(1), seam)
+    r04_ctrl, r04_kmax, r04_rkb = kalman_horizon_e1(3, 2, [[0, 1, 0], [0, 0, 0], [0, 0, 0]], [[0, 0], [1, 0], [0, 1]])
+    seam = rec_ed3(
+        0x7204,
+        r04_ctrl and r04_kmax <= 3 - r04_rkb + 1,
+        r04_ctrl and (r04_kmax + 1) <= 3 - r04_rkb + 1,
+        seam,
+    )
+
+    def barrier_inside_exact(r_num: int, r_den: int) -> bool:
+        return r_num * r_num * 800 < 153 * r_den * r_den
+
+    seam = rec_ed3(0x7205, barrier_inside_exact(2, 5), barrier_inside_exact(7, 10), seam)
+    seam = rec_ed3(
+        0x7206,
+        exact_rank(3, 3, [[1, 0, 0], [0, 1, 0], [0, 0, 0]]) == exact_rank(3, 2, [[1, 0, 0], [0, 1, 0], [0, 0, 0]]),
+        exact_rank(3, 3, [[1, 0, 0], [0, 1, 0], [0, 0, -1]]) == exact_rank(3, 2, [[1, 0, 0], [0, 1, 0], [0, 0, -1]]),
+        seam,
+    )
+    seam = rec_ed3(
+        0x7207,
+        exact_rank(2, 2, [[2, 1], [0, 1]]) == 2,
+        exact_rank(2, 2, [[0, 0], [0, 1]]) == 2,
+        seam,
+    )
+    t08_min = min(x2 * x2 - 1 for x2 in range(-3, 4))
+    seam = rec_ed3(0x7208, 0 >= t08_min, -2 >= t08_min, seam)
+
+    def check_time_rev(a20: int) -> bool:
+        a_m = [[0, 1, 0], [0, 0, 1], [a20, 0, 0]]
+        b_m = [[0], [0], [1]]
+        fwd, kf, _ = kalman_horizon_e1(3, 1, a_m, b_m)
+        ainv = invert_rat_sq(3, a_m)
+        if ainv is None:
+            return False
+        bwd, kb = verify_backward_sym_rat(3, 1, ainv, b_m)
+        return fwd and bwd and kf == kb
+
+    seam = rec_ed3(0x7209, check_time_rev(1), check_time_rev(0), seam)
+
+    def axis4_minor_nonzero(lam_i: int, s_i: int) -> bool:
+        m00, m01, m10, m11 = -lam_i, -2 * lam_i * s_i * s_i, -2 * lam_i * s_i, 0
+        return (m00 * m11 - m01 * m10) != 0
+
+    seam = rec_ed3(0x720a, axis4_minor_nonzero(1, 1), axis4_minor_nonzero(0, 1), seam)
+
+    def prol_full_rank(state_dim: int, q_val: int) -> bool:
+        jm = [[0] * state_dim for _ in range(state_dim)]
+        for idx_i in range(min(q_val + 2, state_dim)):
+            jm[idx_i][idx_i] = 1
+        return exact_rank(state_dim, state_dim, jm) == state_dim
+
+    seam = rec_ed3(0x720b, prol_full_rank(4, 2), prol_full_rank(4, 1), seam)
+
+    def coupling_rank_full(eps_i: int) -> bool:
+        jc = [[0] * 6 for _ in range(6)]
+        jc[0][3] = eps_i
+        jc[1][0] = jc[2][1] = jc[3][2] = jc[4][4] = jc[5][5] = 1
+        return exact_rank(6, 6, jc) == 6
+
+    seam = rec_ed3(0x720c, coupling_rank_full(1), coupling_rank_full(0), seam)
+
+    def satisfies_naive_nm1(b21: int, b10: int) -> bool:
+        a_m = [[0, 1, 0], [0, 0, 1], [0, 0, 0]]
+        b_m = [[0, 0], [b10, 0], [1 - b10, b21]]
+        ctrl_v, kmax_v, _ = kalman_horizon_e1(3, 2, a_m, b_m)
+        return ctrl_v and kmax_v <= 3 - 2 + 1
+
+    seam = rec_ed3(0x720d, satisfies_naive_nm1(1, 1), satisfies_naive_nm1(1, 0), seam)
+
+    def eval_bwd_at_y2_m1(use_citardauq: bool) -> bool:
+        lam_v, y1_v, y2_v, y2m_v = 1.0 / 32.0, 0.25, -1.0, 0.75
+        disc_v = 1.0 + 4.0 * lam_v * (y2_v + 1.0) * (y2m_v - y1_v)
+        if disc_v < 0.0:
+            return False
+        if use_citardauq:
+            u2_v = 2.0 * (y2m_v - y1_v) / (1.0 + math.sqrt(disc_v))
+        else:
+            den_v = 2.0 * lam_v * (y2_v + 1.0)
+            if abs(den_v) < 1e-15:
+                return False
+            u2_v = (-1.0 + math.sqrt(disc_v)) / den_v
+        return abs(lam_v * (y2_v + 1.0) * u2_v * u2_v + u2_v + y1_v - y2m_v) < 1e-13
+
+    seam = rec_ed3(0x720e, eval_bwd_at_y2_m1(True), eval_bwd_at_y2_m1(False), seam)
+    seam = rec_ed3(0x720f, prol_full_rank(6, 4), prol_full_rank(6, 2), seam)
+
+    def eval_eps_64_at_y4_m1(u4_pert: float) -> bool:
+        eps_v = 0.1
+        y1_v, y2_v, y3_v, y4_v = 0.1, 0.2, 0.15, -1.0
+        y1p_v, y2p_v, y3p_v, y4p_v = 0.12, 0.18, 0.25, 0.3
+        x4p_v, x5p_v = 0.05, -0.1
+        u1_v = y2_v - y3p_v
+        s0_v = y2_v - u1_v + 1.0
+        u2_v = (y1_v - y2p_v) / (y3p_v + 1.0)
+        x4_v = (y1p_v - y3_v + u2_v + (y3p_v + 1.0) * u2_v * u2_v) / eps_v
+        disc_v = 1.0 + 4.0 * (y4_v + 1.0) * (y4p_v - x4_v)
+        if disc_v < 0.0:
+            return False
+        u4_v = 2.0 * (y4p_v - x4_v) / (1.0 + math.sqrt(disc_v)) + u4_pert
+        x5_v = x4p_v - (y4_v + 1.0) * u4_v
+        u3_v = x5p_v - y4_v
+        return (
+            abs(y3_v - u2_v - s0_v * u2_v * u2_v + eps_v * x4_v - y1p_v) < 1e-12
+            and abs(y1_v - s0_v * u2_v - y2p_v) < 1e-12
+            and abs(y2_v - u1_v - y3p_v) < 1e-12
+            and abs(x5_v + (y4_v + 1.0) * u4_v - x4p_v) < 1e-12
+            and abs(y4_v + u3_v - x5p_v) < 1e-12
+            and abs(x4_v + u4_v + (y4_v + 1.0) * u4_v * u4_v - y4p_v) < 1e-12
+        )
+
+    seam = rec_ed3(0x7210, eval_eps_64_at_y4_m1(0.0), eval_eps_64_at_y4_m1(0.25), seam)
+    assert tp_ed3 == 16 and tn_ed3 == 16 and fp_ed3 == 0 and fn_ed3 == 0
+    seam = fnv_mix(seam, (ortho_fails << 24) | (tp_ed3 << 16) | (tn_ed3 << 8) | (fp_ed3 + fn_ed3))
+
+    e3_surv_ci95 = [clopper_pearson_95(s_cnt, 10000) for s_cnt in surv]
+    e3_cross_ci95 = clopper_pearson_95(cross_surv, 10000)
 
     return {
-        "seed_ed2": f"0x{SEED_P20_ED2:016x}",
+        "seed_ed3": f"0x{SEED_P20_ED2:016x}",
+        "seed_cross": "0x5032305f43524f53",
         "e1_total": 512,
         "e1_ceil_hits": ceil_hits,
         "e1_inv_total": inv_total,
@@ -924,6 +1245,14 @@ def run_ed2_suite() -> dict:
         "e3_r_max": round(r_max_1, 9),
         "e3_rho_traj": round(rho_traj_1, 9),
         "e3_surv": surv,
+        "e3_surv_ci95": e3_surv_ci95,
+        "e3_cross_lam": 0.03125,
+        "e3_cross_rho": 1.25,
+        "e3_cross_surv": cross_surv,
+        "e3_cross_ci95": e3_cross_ci95,
+        "e3_cross_steps_neg": cross_steps_neg,
+        "e3_cross_exact_m1": cross_exact_m1,
+        "e3_cross_max_res": round(cross_max_res, 18),
         "e4a_trials": 50000,
         "e4a_max_res": round(e4a_max_res, 18),
         "e4a_eps_max_res": round(e4a_eps_max_res, 18),
@@ -934,8 +1263,11 @@ def run_ed2_suite() -> dict:
         "e5_kf_p1": round(kf_p1, 6),
         "e5_kf_p12": round(kf_p12, 3),
         "e5_max_ortho_res": round(max_ortho_res, 18),
-        "traps_ed2": traps_ed2,
-        "seam_p20_ed2": f"0x{seam:016x}",
+        "tp_ed3": tp_ed3,
+        "tn_ed3": tn_ed3,
+        "fp_ed3": fp_ed3,
+        "fn_ed3": fn_ed3,
+        "seam_p20_ed3": f"0x{seam:016x}",
     }
 
 
@@ -994,12 +1326,21 @@ def run_verification() -> dict:
 
     witnesses, seam = verify_nonlinear_witnesses(rng, seam)
     assert witnesses == 6
-    traps, seam = verify_adversarial_traps(seam)
-    assert traps == 8
+    tp_b, tn_b, fp_b, fn_b, seam = verify_adversarial_traps(seam)
+    assert tp_b == 8 and tn_b == 8 and fp_b == 0 and fn_b == 0
 
-    ed2 = run_ed2_suite()
+    ed3 = run_ed2_suite()
+    tp_tot = tp_b + ed3["tp_ed3"]
+    tn_tot = tn_b + ed3["tn_ed3"]
+    fp_tot = fp_b + ed3["fp_ed3"]
+    fn_tot = fn_b + ed3["fn_ed3"]
+    denom = math.sqrt((tp_tot + fp_tot) * (tp_tot + fn_tot) * (tn_tot + fp_tot) * (tn_tot + fn_tot))
+    mcc = (tp_tot * tn_tot - fp_tot * fn_tot) / denom if denom > 0.0 else 0.0
+    assert tp_tot == 24 and tn_tot == 24 and fp_tot == 0 and fn_tot == 0 and abs(mcc - 1.0) < 1e-12
+
     out = {
         "paper": "paper20_discrete_time_flatness",
+        "edition": 3,
         "plane": "python_3_12",
         "seed": f"0x{SEED_P20:016x}",
         "lti_bank": total_lti,
@@ -1008,13 +1349,23 @@ def run_verification() -> dict:
         "random_nonflat": random_nonflat,
         "max_kbar": max_kbar_seen,
         "nonlinear_witnesses": witnesses,
-        "traps_caught": traps,
+        "paired_controls": {
+            "total_pairs": 24,
+            "baseline_pairs": 8,
+            "frontier_pairs": 16,
+            "tp": tp_tot,
+            "tn": tn_tot,
+            "fp": fp_tot,
+            "fn": fn_tot,
+            "mcc": round(mcc, 6),
+        },
         "violations": 0,
         "seam_p20": f"0x{seam:016x}",
         "formal_planes": {
             "pure_lean4_zero_mathlib": {
                 "toolchain": "leanprover/lean4:v4.36.0",
                 "theorems": 40,
+                "scope": "algebraic_dimensional_V2_V3",
                 "axioms": ["propext", "Quot.sound"],
                 "classical_choice_count": 0,
                 "sorry_count": 0,
@@ -1022,6 +1373,8 @@ def run_verification() -> dict:
             "mathlib4_palomar_3kernel": {
                 "toolchain": "leanprover/lean4:v4.36.0",
                 "theorems": 14,
+                "proved_count": 10,
+                "partial_count": 4,
                 "axioms": ["propext", "Classical.choice", "Quot.sound"],
                 "sorry_count": 0,
                 "kernels": ["lean4.36.0", "nanoda_bin", "con-ron"],
@@ -1030,12 +1383,13 @@ def run_verification() -> dict:
                 "module": "DiscreteTimeFlatnessP20",
                 "level": "L4_Sealed",
                 "theorems": 16,
-                "seam_xor": "0xf8aae9e1fe6aef78",
-                "seam_fnv": "0xafd250227f7e34ad",
+                "layer": "Layer_B_internal_only",
+                "seam_xor": "0xea62a2db04116190",
+                "seam_fnv": "0x376519670ae60a4f",
             },
         },
     }
-    out.update(ed2)
+    out.update(ed3)
     return out
 
 
@@ -1061,25 +1415,27 @@ def main() -> int:
                     f"SEAM_P20 drift: live={result['seam_p20']} stored={stored.get('seam_p20')}\n"
                 )
                 return 1
-            if "seam_p20_ed2" in stored and stored.get("seam_p20_ed2") != result["seam_p20_ed2"]:
+            if "seam_p20_ed3" in stored and stored.get("seam_p20_ed3") != result["seam_p20_ed3"]:
                 sys.stderr.write(
-                    f"SEAM_P20_ED2 drift: live={result['seam_p20_ed2']} stored={stored.get('seam_p20_ed2')}\n"
+                    f"SEAM_P20_ED3 drift: live={result['seam_p20_ed3']} stored={stored.get('seam_p20_ed3')}\n"
                 )
                 return 1
 
     if args.json:
         print(json.dumps(result))
     else:
+        pc = result["paired_controls"]
         print(
             f"PAPER20_PYTHON_OK lti={result['lti_bank']} brunovsky_flat={result['brunovsky_flat']} "
             f"random_flat={result['random_flat']} random_nonflat={result['random_nonflat']} "
             f"max_kbar={result['max_kbar']} witnesses={result['nonlinear_witnesses']}/6 "
-            f"traps={result['traps_caught']}/8 e1={result['e1_total']}/512(ceil={result['e1_ceil_hits']},"
+            f"e1={result['e1_total']}/512(ceil={result['e1_ceil_hits']},"
             f"inv={result['e1_inv_sym_ok']}/{result['e1_inv_total']}) e2=100000 "
-            f"e3_rmax={result['e3_r_max']:.9f} e3_rho={result['e3_rho_traj']:.9f} e4=100000 "
-            f"e5_shear_fails={result['e5_shear_fails']}/12 e5_ortho_fails={result['e5_ortho_fails']}/12 "
-            f"traps_ed2={result['traps_ed2']}/16 violations=0 SEAM_P20={result['seam_p20']} "
-            f"SEAM_P20_ED2={result['seam_p20_ed2']}"
+            f"e3_rmax={result['e3_r_max']:.9f} e3_rho={result['e3_rho_traj']:.9f} "
+            f"e3_cross={result['e3_cross_surv']}/10000(neg={result['e3_cross_steps_neg']},m1={result['e3_cross_exact_m1']}) "
+            f"e4=100000 e5_shear_fails={result['e5_shear_fails']}/12 e5_ortho_fails={result['e5_ortho_fails']}/12 "
+            f"paired_cm=TP:{pc['tp']}/TN:{pc['tn']}/FP:{pc['fp']}/FN:{pc['fn']}/MCC:{pc['mcc']:.3f} "
+            f"violations=0 SEAM_P20={result['seam_p20']} SEAM_P20_ED3={result['seam_p20_ed3']}"
         )
     return 0
 
