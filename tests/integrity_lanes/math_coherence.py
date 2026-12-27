@@ -378,7 +378,47 @@ def _compute_m6_paper19_first_principles() -> Tuple[bool, str]:
     if r0_pos != 369 or r2_diff != 1944:
         return False, f"M6 Master-g counts drift: r0={r0_pos}, r2_diff={r2_diff}"
 
-    return True, "M6 Paper #19 first-principles graph/telescoping/K3/Master-g laws OK"
+    # 6. Edition 8 ERR-CD-23: Exhaustive 64-mask 4-vertex no-C4 check on path 0-1-2-3
+    pair_edges = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]
+    no_c4_count = 0
+    for mask in range(64):
+        es = {pair_edges[i] for i in range(6) if (mask >> i) & 1}
+        if not ({(0, 1), (1, 2), (2, 3)} <= es):
+            continue
+        has_c4 = (
+            {(0, 1), (1, 2), (2, 3), (0, 3)} <= es
+            or {(0, 1), (1, 3), (2, 3), (0, 2)} <= es
+            or {(0, 2), (1, 2), (1, 3), (0, 3)} <= es
+        )
+        if has_c4:
+            continue
+        no_c4_count += 1
+        d0 = sum(1 for a, b in es if 0 in (a, b))
+        d3 = sum(1 for a, b in es if 3 in (a, b))
+        if min(d0, d3) > 1:
+            return False, f"M6 4-vertex no-C4 endpoint violation at mask={mask}: d0={d0}, d3={d3}"
+    if no_c4_count != 3:
+        return False, f"M6 4-vertex no-C4 graph count drift: {no_c4_count} != 3"
+
+    # 7. Edition 8 ERR-CD-25: Repaired Li-Ning Theorem 7 families M(1,2), E_3, and E_2*
+    m12_edges = [
+        (0, 2), (0, 3), (1, 2), (1, 3), (2, 3), (2, 4), (2, 5), (3, 4), (3, 5),
+    ]
+    if _max_simple_path_len(list(range(6)), m12_edges, 0, 1) != 4:
+        return False, "M6 M(1,2) max (0,1)-path drift"
+    e2_star = [(0, 1), (0, 2), (0, 3), (0, 4), (1, 3), (2, 3), (3, 4)]
+    if _max_simple_path_len(list(range(5)), e2_star, 3, 4) != 3:
+        return False, "M6 E_2* max (3,4)-path drift"
+
+    # 8. Edition 8 ERR-CD-26: G_5^cut = C_5 (0->3) realizes Case (b) of Theorem 23(1) (3 not in S={1})
+    c5 = [(0, 1), (0, 2), (1, 3), (2, 4), (3, 4)]
+    c5_s = _kelmans_shift_edges(c5, 0, 3)
+    deg0_after = sum(1 for a, b in c5_s if 0 in (a, b))
+    nbr0_after = {b if a == 0 else a for a, b in c5_s if 0 in (a, b)}
+    if deg0_after != 1 or nbr0_after != {1}:
+        return False, f"M6 C5 Kelmans cut witness drift: deg0={deg0_after}, nbr0={nbr0_after}"
+
+    return True, "M6 Paper #19 first-principles graph/telescoping/K3/Master-g/Ed8 laws OK"
 
 
 def check_abstract_claims_consistency(
@@ -445,7 +485,7 @@ def check_tex_bib_security_m8(tex_text: str, bib_text: str, label: str) -> List[
 
 
 def check_paper19_manuscript_m6(tex_text: str) -> List[str]:
-    """M6 (.tex guard): Forbid retired Paper #19 Edition 5 errata and require Edition 6 repairs."""
+    """M6 (.tex guard): Forbid retired Paper #19 Edition 5/7 errata and require Edition 6/8 repairs."""
     errs: List[str] = []
     if re.search(r"xa,\s*xu,\s*xv,\s*ya,\s*yb,\s*ua,\s*vb,\s*ab", tex_text):
         errs.append("M6: retired 8-edge witness {xa, xu, xv, ya, yb, ua, vb, ab} reintroduced (ERR-CD-20)")
@@ -453,21 +493,41 @@ def check_paper19_manuscript_m6(tex_text: str) -> List[str]:
         errs.append("M6: stale split-branch r>0 formula (lambda-4)(q-r) reintroduced (ERR-CD-21)")
     if re.search(r"\(\\lambda\s*-\s*5\)\s*d\b", tex_text):
         errs.append("M6: stale Master-g (lambda-5)d substitution reintroduced (ERR-CD-22)")
+    if re.search(
+        r"realized by \[5,\s*7,\s*7,\s*7\]|refuting \$?n \\ge 5\\delta - 3|sharp at \$?5\\delta - 6",
+        tex_text,
+    ):
+        errs.append("M6: retired non-realizable [5,7,7,7] / 5delta-6 sharpness claim reintroduced (ERR-CD-23)")
+    if re.search(r"sharp two-branch walls|sharp \$\\lambda = 5,\s*r = r_2 = e = 0\$ walls", tex_text):
+        errs.append("M6: overstated +5/0 lambda=5 sharpness on r=r2=e=0 reintroduced (ERR-CD-24)")
+    if re.search(r"On \$n = 2r\(m - 1\) \+ 2\$ vertices", tex_text):
+        errs.append("M6: stale Theorem 7 mixed convention n=2r(m-1)+2 reintroduced (ERR-CD-25)")
+    if re.search(r"either separate \$?G\$? directly or isolate \$?u\$? via \$?v \\in S", tex_text):
+        errs.append("M6: incomplete Theorem 23(1) cut transfer omitting Case (b) reintroduced (ERR-CD-26)")
     for req in (
         "ERR-CD-20",
         "ERR-CD-21",
         "ERR-CD-22",
+        "ERR-CD-23",
+        "ERR-CD-24",
+        "ERR-CD-25",
+        "ERR-CD-26",
         "PRISMA-Math",
+        "lem:path4_no_c4",
+        r"5\delta - 1",
         r"4(\lambda - g) + 4r",
         r"5(\lambda - g) - 2 + 4r + r_2 - (\lambda - 5)q - e",
+        r"\min\{q + 8, 10\}",
+        "gutierrez2026",
+        "csikvari2011",
     ):
         if req not in tex_text:
-            errs.append(f"M6: missing required Edition 6 marker/formula `{req}` in Paper #19 .tex")
+            errs.append(f"M6: missing required Edition 6/8 marker/formula `{req}` in Paper #19 .tex")
     return errs
 
 
 def run_self_test() -> Tuple[bool, str]:
-    """Verify M1-M8 live first-principles laws plus 1 positive + 10 negative synthetic controls."""
+    """Verify M1-M8 live first-principles laws plus 1 positive + 14 negative synthetic controls."""
     ok_fp, msg_fp = _compute_first_principles_witnesses()
     if not ok_fp:
         return False, msg_fp
@@ -497,9 +557,11 @@ def run_self_test() -> Tuple[bool, str]:
         if not check_manuscript_math_coherence(bad_tex, bad_cpp):
             return False, f"Negative control {label} failed to trigger"
 
-    # M6 Paper #19 .tex positive + 2 negative controls (retired 8-edge G6 & stale (lambda-5)d)
+    # M6 Paper #19 .tex positive + 5 negative controls (Ed.5/7 errata: ERR-CD-20, 22, 23, 25, 26)
     good_p19 = (
-        r"PRISMA-Math ERR-CD-20 ERR-CD-21 ERR-CD-22; "
+        r"PRISMA-Math ERR-CD-20 ERR-CD-21 ERR-CD-22 ERR-CD-23 ERR-CD-24 ERR-CD-25 ERR-CD-26; "
+        r"\label{lem:path4_no_c4}; n \ge 5\delta - 1; \min\{q + 8, 10\}; "
+        r"\citet{gutierrez2026} \citet{csikvari2011}; "
         r"(\lambda - 4)q < 4(\lambda - g) + 4r; "
         r"S_g = 5(\lambda - g) - 2 + 4r + r_2 - (\lambda - 5)q - e"
     )
@@ -509,6 +571,12 @@ def run_self_test() -> Tuple[bool, str]:
         return False, "M6 retired 8-edge G6 negative control failed to trigger"
     if not check_paper19_manuscript_m6(good_p19 + r" (\lambda - 5)d"):
         return False, "M6 stale Master-g (lambda-5)d negative control failed to trigger"
+    if not check_paper19_manuscript_m6(good_p19 + r" realized by [5, 7, 7, 7]"):
+        return False, "M6 retired [5,7,7,7] realizability negative control failed to trigger"
+    if not check_paper19_manuscript_m6(good_p19 + r" On $n = 2r(m - 1) + 2$ vertices"):
+        return False, "M6 stale Theorem 7 mixed convention negative control failed to trigger"
+    if not check_paper19_manuscript_m6(good_p19 + r" either separate $G$ directly or isolate $u$ via $v \in S$"):
+        return False, "M6 incomplete Theorem 23(1) cut transfer negative control failed to trigger"
 
     # M7 positive + 2 negative controls (PRISMA count drift & Tier A/B count contradiction)
     good_abs_doc = (
@@ -533,7 +601,7 @@ def run_self_test() -> Tuple[bool, str]:
     if not check_tex_bib_security_m8(good_abs_doc, bad_bib_exec, "SYNTH-M8-BIB"):
         return False, "M8 BibTeX execution negative control failed to trigger"
 
-    return True, "M1-M8 first-principles laws + 1+11 synthetic math/abstract/TeX controls OK"
+    return True, "M1-M8 first-principles laws + 1+14 synthetic math/abstract/TeX controls OK"
 
 
 def verify_math_pillar_coherence() -> Tuple[bool, str]:
@@ -575,7 +643,7 @@ def verify_math_pillar_coherence() -> Tuple[bool, str]:
 
     if errs:
         return False, "; ".join(errs[:5])
-    return True, "8/8 Math & Claims Coherence checks (M1-M8 + 18/18 Abstract/TeX + 1+11 controls)"
+    return True, "8/8 Math & Claims Coherence checks (M1-M8 + 18/18 Abstract/TeX + 1+14 controls)"
 
 
 if __name__ == "__main__":

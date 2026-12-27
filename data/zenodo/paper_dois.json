@@ -6,7 +6,7 @@
   "morpheus_repo_archive": {
     "github_repo": "Ergentics1/Morpheus",
     "github_url": "https://github.com/Ergentics1/Morpheus",
-    "latest_release_tag": "v1.24.0",
+    "latest_release_tag": "v1.25.0",
     "version_doi": "10.5281/zenodo.24727553",
     "concept_doi": null,
     "resource_type": "software",
@@ -748,9 +748,9 @@
     {
       "slug": "cycle-domination-nikoghosyan",
       "paper_id": "Paper #19",
-      "title": "Duality, Kelmans Potential, and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph Theory",
+      "title": "Duality, Kelmans Potential, and Extremal Bounds in Cycle Domination and Path-Length Graph Theory",
       "author": "Ashton Wilson",
-      "version": "1.23.0",
+      "version": "1.25.0",
       "publication_date": "2026-12-27",
       "msc_2020": "Primary 05C38, 05C45; Secondary 05C35, 05C40, 68V20",
       "keywords": [
@@ -772,7 +772,7 @@
       "repo_subpath": "papers/cycle_domination_nikoghosyan",
       "hexagon_id": "hexagon:2612.08120",
       "hexagon_url": "https://hexagonmath.org/2612.08120",
-      "hexagon_sha256": "9f20c385ec66f892aba0c3c4583bbcc6c7df69f52915283ccb41d86f3f504b95",
+      "hexagon_sha256": "c444fcd2d1842ae8e969239bf8daabef353a065e83a97e569f3e217cfb1b49cc",
       "palomar_id": null,
       "palomar_url": null,
       "zenodo_concept_doi": null,
