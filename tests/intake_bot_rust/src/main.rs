@@ -4752,14 +4752,38 @@ const RESEARCH_VS_ENGINEERING_JARGON_PHRASES: &[&str] = &[
     "four-plane",
     "4-plane",
     "multi-plane",
+    "plane 1",
+    "plane 2",
+    "plane 3",
+    "plane 4",
+    "plane 5",
+    "plane 6",
     "planes 1",
     "planes 4",
+    "planes~1",
+    "planes~4",
+    "cross-plane",
     "isolated sandbox",
     "compiled verifiers",
+    "finite-graph verifiers",
     "sealed constructive kernel",
+    "sealed certificates",
+    "sealed certs",
+    "sealed kernel",
+    "zero-shortcut",
+    "oracle-locked",
+    "four-seam",
+    "meta-level anti-vacuity",
+    "three-kernel",
+    "3-kernel",
     "zero-trust",
     "tex/bibtex source audit",
     "pull request #",
+    "pull request~\\#",
+    "pr #",
+    "pr \\#",
+    "pr~\\#",
+    "formal-papers",
     "splitmix64",
     "fnv-1a",
     "seam hash",
@@ -4770,15 +4794,51 @@ const RESEARCH_VS_ENGINEERING_JARGON_PHRASES: &[&str] = &[
     "nanoda",
     "con-ron",
     "simplegraph (",
+    "simplegraph.",
+    "\\mathrm{simplegraph}",
     "list (fin",
+    "\\mathrm{list}\\;\\mathrm{fin}",
     "staged (unregistered)",
+];
+
+/// Software-engineering, CI/bot-gate, and repository-internal tokens forbidden inside
+/// the standalone tool-agnostic scholarly standard `PRISMA-M.md` (`I48` / `B27`).
+const PRISMA_SPEC_FORBIDDEN_ENGINEERING_TOKENS: &[&str] = &[
+    "tests/",
+    "audit_intake.md",
+    ".mph",
+    "paper_dois.json",
+    "morpheus.md",
+    "legion",
+    "agents.md",
+    "negatives.md",
+    "canonical_primary_sources.json",
+    "pre_i48_published_exempt",
+    "splitmix64",
+    "fnv-1a",
+    "bwrap",
+    "nanoda",
+    "con-ron",
+    "con-leche",
+    "lake comparator",
+    "six-plane",
+    "four-plane",
+    "gate f8",
+    "neg-e",
+    "ci-16",
+    "i44",
+    "i45",
+    "i46",
+    "i47",
+    "i48",
+    "b27",
 ];
 
 /// Rule `I48` (PRISMA-Math v1.4 §11 Research-vs-Engineering Hygiene & Zero Tooling-Jargon
 /// Bundling — `G26` / `NEG-E53`):
 ///   1. Verifies root `PRISMA-M.md` defines `PRISMA-Math v1.4` Section 11 (`Layer A` vs. `Layer B`
-///      separation) and that Section 7 no longer instructs manuscripts to embed PRNG/hash/checker
-///      jargon (`SplitMix64`, `FNV-1a64`, `seam hashes`, `3-kernel comparator`, `Morpheus .mph`).
+///      separation), keeps Section 7 clean of PRNG/hash/checker directives, and itself contains
+///      zero Morpheus repo paths, CI/bot gate IDs, or software-engineering tooling tokens.
 ///   2. On every active non-exempt `.tex` manuscript and standalone vector figure (`strict_i48_active`),
 ///      rejects software-engineering, DevOps, sandbox, PRNG-hash, and Lean-syntax jargon.
 fn check_research_vs_engineering_hygiene(
@@ -4800,6 +4860,14 @@ fn check_research_vs_engineering_hygiene(
             if !spec.contains(req) {
                 errs.push(format!(
                     "PRISMA-M.md: Section 11 missing required PRISMA-Math v1.4 clause `{req}` (I48)."
+                ));
+            }
+        }
+        let spec_lower = spec.to_ascii_lowercase();
+        for &bad in PRISMA_SPEC_FORBIDDEN_ENGINEERING_TOKENS {
+            if spec_lower.contains(bad) {
+                errs.push(format!(
+                    "PRISMA-M.md: tool-agnostic scholarly standard must not bundle engineering/CI/repo token `{bad}` — move implementation mapping to MORPHEUS.md (I48)."
                 ));
             }
         }
@@ -6768,6 +6836,12 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     "## 11. Research-vs-Engineering Hygiene & Zero Tooling-Jargon Bundling (PRISMA-Math v1.4)\n",
                     "Layer A vs Layer B.\n",
                 );
+                let bad_spec_bundled = concat!(
+                    "## 7. Acknowledgments\nClean.\n",
+                    "## 8. External Moderation\n",
+                    "## 11. Research-vs-Engineering Hygiene & Zero Tooling-Jargon Bundling (PRISMA-Math v1.4)\n",
+                    "Layer A vs Layer B enforced by tests/intake_bot_rust (I48) and bwrap.\n",
+                );
                 let clean_tex = "\\section{Proof}\nAll theorems are proved directly from first principles and formally checked in Lean 4 using propext and Quot.sound.\n";
                 let bad_tex_plane = "\\section{Verification}\nVerified across six-plane compiled verifiers in an isolated sandbox using bwrap and lake comparator (nanoda, con-ron).\n";
                 let bad_tex_syntax = "\\section{Formalization}\nProved over SimpleGraph (Fin 6) and List (Fin 7) from pull request #38.\n";
@@ -6778,6 +6852,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     && check_research_vs_engineering_hygiene(Some(good_s11), clean_tex, &clean_figs, true, "t").is_empty()
                     && !check_research_vs_engineering_hygiene(Some(bad_s11_missing), clean_tex, &clean_figs, true, "t").is_empty()
                     && !check_research_vs_engineering_hygiene(Some(bad_s7_jargon), clean_tex, &clean_figs, true, "t").is_empty()
+                    && !check_research_vs_engineering_hygiene(Some(bad_spec_bundled), clean_tex, &clean_figs, true, "t").is_empty()
                     && !check_research_vs_engineering_hygiene(None, bad_tex_plane, &clean_figs, true, "t").is_empty()
                     && !check_research_vs_engineering_hygiene(None, bad_tex_syntax, &clean_figs, true, "t").is_empty()
                     && !check_research_vs_engineering_hygiene(None, bad_tex_hash, &clean_figs, true, "t").is_empty()
