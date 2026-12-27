@@ -13,10 +13,13 @@ project:
     over canonical Mathlib4 types (SimpleGraph, SimpleGraph.Connected,
     SimpleGraph.induce, SimpleGraph.minDegree, SimpleGraph.degree,
     SimpleGraph.Walk.IsCycle, SimpleGraph.Walk.IsPath, Finset.card,
-    List (Fin 7), and R) accompanying Morpheus Paper #19 Edition 6 (Duality,
+    List (Fin 7), and R) accompanying Morpheus Paper #19 Edition 7 (Duality,
     Kelmans Potential, and Exact Sharpness in Cycle Domination and Path-Length
-    Extremal Graph Theory, GitHub Release v1.22.0, hexagon:2612.08120),
-    extending google-deepmind/formal-papers PR #38 (commit 1109232f8451).
+    Extremal Graph Theory, GitHub Release v1.23.0, hexagon:2612.08120),
+    extending google-deepmind/formal-papers PR #38 (commit 1109232f8451) and
+    backed by two standalone Mathlib4-idiomatic library modules
+    (SimpleGraph/Kelmans.lean with 30 theorems and SimpleGraph/Join.lean with
+    26 theorems, Theorems 29-30 of Edition 7).
     Scope qualification: 12/17 compared theorems completely discharge their
     stated graph-theoretic, extremal-witness, or arithmetic claims directly on
     Mathlib4 types (including Tier-V1 SimpleGraph proofs of Kelmans quadratic
@@ -62,11 +65,13 @@ sources:
     location: "https://hexagonmath.org/2612.08120"
     relationship: "formalizes"
     note: >-
-      Primary Morpheus Paper #19 Edition 6 monograph (Ergentics, LLC, GitHub
-      Release v1.22.0, deposited on Hexagon Math as hexagon:2612.08120 under
-      Hex 1.0). All 17 Mathlib4 theorems carry explicit V1 (SimpleGraph) /
-      V2 (List Fin 7) / V3 (algebraic) verification tiers (12/17 proved, 5/17
-      partial) alongside 63 choice-free Pure Lean 4.36.0 theorems in
+      Primary Morpheus Paper #19 Edition 7 monograph (Ergentics, LLC, GitHub
+      Release v1.23.0, deposited on Hexagon Math as hexagon:2612.08120 under
+      Hex 1.0). All 17 compared Mathlib4 theorems carry explicit V1
+      (SimpleGraph) / V2 (List Fin 7) / V3 (algebraic) verification tiers
+      (12/17 proved, 5/17 partial) backed by 56 general polymorphic library
+      theorems in SimpleGraph/Kelmans.lean and SimpleGraph/Join.lean alongside
+      63 choice-free Pure Lean 4.36.0 theorems in
       papers/cycle_domination_nikoghosyan/lean/ and 17 L4_Sealed .mph
       certificates in morpheus/proofs/cycle_domination_p19.mph.
     author_endorsement: "participated"
