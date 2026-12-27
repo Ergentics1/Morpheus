@@ -33,3 +33,21 @@ obligations and zero compiler-trusted reductions.
 #print axioms MorpheusCD19Challenge.c6_kelmans_non_adj_path_lift_refutation
 #print axioms MorpheusCD19Challenge.graph_v2_external_degree_and_order_bridge
 #print axioms MorpheusCD19Challenge.k3_two_vertex_cut_connectivity_lemma
+
+-- Upstream Mathlib4-ready SimpleGraph.Kelmans and SimpleGraph.Join theorems
+#print axioms SimpleGraph.kelmans_idem
+#print axioms SimpleGraph.kelmans_compl
+#print axioms SimpleGraph.Iso.kelmansSwap
+#print axioms SimpleGraph.Connected.kelmans_iff
+#print axioms SimpleGraph.cliqueNum_le_kelmans
+#print axioms SimpleGraph.indepNum_le_kelmans
+#print axioms SimpleGraph.card_edgeFinset_kelmans
+#print axioms SimpleGraph.sum_sq_degrees_kelmans
+#print axioms SimpleGraph.sum_sq_degrees_lt_kelmans_iff
+#print axioms SimpleGraph.compl_join
+#print axioms SimpleGraph.connected_join
+#print axioms SimpleGraph.cliqueNum_join
+#print axioms SimpleGraph.indepNum_join
+#print axioms SimpleGraph.chromaticNumber_join
+#print axioms SimpleGraph.card_edgeFinset_join
+#print axioms SimpleGraph.minDegree_join
