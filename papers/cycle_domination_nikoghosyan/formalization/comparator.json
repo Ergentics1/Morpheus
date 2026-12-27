@@ -18,7 +18,9 @@
     "MorpheusCD19Challenge.iterated_kelmans_recurrence_and_g12dbl_witness",
     "MorpheusCD19Challenge.c6_kelmans_non_adj_path_lift_refutation",
     "MorpheusCD19Challenge.graph_v2_external_degree_and_order_bridge",
-    "MorpheusCD19Challenge.k3_two_vertex_cut_connectivity_lemma"
+    "MorpheusCD19Challenge.k3_two_vertex_cut_connectivity_lemma",
+    "MorpheusCD19Challenge.li_ning_multilobe_and_even_k_sharpness_families",
+    "MorpheusCD19Challenge.four_vertex_longest_path_no_c4_endpoint_deg"
   ],
   "permitted_axioms": [
     "propext",

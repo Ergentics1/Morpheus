@@ -292,13 +292,16 @@ theorem sol_07_unit_slack_residual_sharpness :
   rw [hd]
   exact ⟨heq, by omega, fun h => by omega⟩
 
-/-- `sol_08`: Arbitrary-`n` multi-lobe Li–Ning sharpness (odd `k`) and even-`k` sharpness. -/
+/-- `sol_08` (`MC-3` repaired): Arbitrary-`n` multi-lobe Li–Ning sharpness `M(r, m)`
+(`m >= 2, r >= 1, k = 2m + 1 < n = 2rm + 2`), even-`k >= 6` sharpness `E_m` (`n = 2m + 1`),
+and minimal even `k = 4` sharpness `E_2^*` (`n = 5`), with explicit `k < n` degree feasibility. -/
 theorem sol_08_li_ning_arbitrary_n_and_even_k :
-    (forall m r : Nat, 3 <= m -> 1 <= r ->
-      let k := 2 * m - 1
-      let n := 2 * r * (m - 1) + 2
-      let highCount := r * (m - 1)
-      let maxPathLen := 2 * (m - 1)
+    (forall m r : Nat, 2 <= m -> 1 <= r ->
+      let k := 2 * m + 1
+      let n := 2 * r * m + 2
+      let highCount := r * m
+      let maxPathLen := 2 * m
+      k < n /\
       2 * highCount = n - 2 /\
       2 * highCount < n - 1 /\
       maxPathLen + 1 = k) /\
@@ -306,16 +309,26 @@ theorem sol_08_li_ning_arbitrary_n_and_even_k :
       let k := 2 * m
       let n := 2 * m + 1
       let highCount := m - 1
-      let maxPathLen := 2 * (m - 1) + 1
+      let maxPathLen := 2 * m - 1
+      k < n /\
       2 * highCount + 2 = n - 1 /\
-      maxPathLen + 1 = k) := by
-  constructor
+      maxPathLen + 1 = k) /\
+    (let k := 4; let n := 5; let highCount := 1; let maxPathLen := 3
+     k < n /\ 2 * highCount + 2 = n - 1 /\ maxPathLen + 1 = k) := by
+  refine ⟨?_, ?_, by decide⟩
   · intro m r hm hr
-    have h1 : 2 * (r * (m - 1)) = 2 * r * (m - 1) := by rw [Nat.mul_assoc]
-    have hpos : 1 <= r * (m - 1) := Nat.mul_pos (by omega) (by omega)
-    refine ⟨by omega, by omega, by omega⟩
+    have hrm : 2 <= r * m := by
+      calc 2 <= m := hm
+        _ = 1 * m := (Nat.one_mul m).symm
+        _ <= r * m := Nat.mul_le_mul_right m hr
+    have h1 : 2 * (r * m) = 2 * r * m := by rw [Nat.mul_assoc]
+    have h2 : 2 * m <= 2 * r * m := by
+      have hm1 : 1 * m <= r * m := Nat.mul_le_mul_right m hr
+      rw [Nat.one_mul] at hm1
+      omega
+    refine ⟨by omega, by omega, by omega, by omega⟩
   · intro m hm
-    exact ⟨by omega, by omega⟩
+    exact ⟨by omega, by omega, by omega⟩
 
 /-- `sol_09`: Bondy = Nikoghosyan identity and exact trapped finite box. -/
 theorem sol_09_open_prob1_bondy_finite_box :

@@ -79,5 +79,10 @@ import CycleDominationCore
 #print axioms CycleDominationCore.sol_49_exact_ud4_master_g_and_discrepancy
 #print axioms CycleDominationCore.sol_50_k3_two_vertex_cut_refutation_and_4k_floor
 
+-- Edition-8 3/3 Choice-Free Realizability, Cut Dichotomy, & Strengthened Bounds (sol_51 .. sol_53)
+#print axioms CycleDominationCore.sol_51_no_c4_4vertex_and_e2star_and_onesided_telescoping
+#print axioms CycleDominationCore.sol_52_c5_cut_dichotomy_witness
+#print axioms CycleDominationCore.sol_53_h54_r2_one_and_m_rm_feasibility
+
 public def main : IO Unit := do
-  IO.println "CycleDominationCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 63/63 audited theorems verified."
+  IO.println "CycleDominationCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 66/66 audited theorems verified."

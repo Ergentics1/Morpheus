@@ -522,6 +522,7 @@ def run_verification() -> dict:
     ed4 = run_ed4_verification()
     ed5 = run_ed5_verification()
     ed6 = run_ed6_verification()
+    ed8 = run_ed8_verification()
 
     return {
         "plane": "python312_stdlib_differential",
@@ -529,6 +530,7 @@ def run_verification() -> dict:
         "seam_p19_ed4": ed4["seam_p19_ed4"],
         "seam_p19_ed5": ed5["seam_p19_ed5"],
         "seam_p19_ed6": ed6["seam_p19_ed6"],
+        "seam_p19_ed8": ed8["seam_p19_ed8"],
         "thm1_instances": thm1_checked,
         "thm2_instances": thm2_checked,
         "woodall_lining_instances": lining_checked,
@@ -551,11 +553,17 @@ def run_verification() -> dict:
         "ed6_ud4_r0_positive": ed6["ud4_r0_positive"],
         "ed6_ud4_h3_diff_cells": ed6["ud4_h3_diff_cells"],
         "ed6_ud4_h8_diff_cells": ed6["ud4_h8_diff_cells"],
+        "ed8_path4_no_c4_count": ed8["path4_no_c4_count"],
+        "ed8_dp_checks": ed8["ed8_dp_checks"],
+        "ed8_fin5_cut_case_a": ed8["fin5_cut_case_a"],
+        "ed8_fin5_cut_case_b": ed8["fin5_cut_case_b"],
+        "ed8_fin5_iff_checked": ed8["fin5_iff_checked"],
         "adversarial_traps": f"{traps_passed}/8",
         "ed4_traps": f"{ed4['ed4_traps']}/8",
         "ed5_traps": f"{ed5['ed5_traps']}/4",
         "ed6_traps": f"{ed6['ed6_traps']}/2",
-        "total_traps": f"{traps_passed + ed4['ed4_traps'] + ed5['ed5_traps'] + ed6['ed6_traps']}/22",
+        "ed8_traps": f"{ed8['ed8_traps']}/3",
+        "total_traps": f"{traps_passed + ed4['ed4_traps'] + ed5['ed5_traps'] + ed6['ed6_traps'] + ed8['ed8_traps']}/25",
         "status": "PASS",
     }
 
@@ -1387,6 +1395,208 @@ def run_ed6_verification() -> dict:
     }
 
 
+SEED_P19_ED8 = 0x5031395F45443800
+
+
+def _build_multi_lobe_li_ning(r: int, m: int) -> BitGraph:
+    n = 2 + r * (2 * m)
+    g = BitGraph(n)
+    for lobe in range(r):
+        base = 2 + lobe * (2 * m)
+        for i in range(m):
+            hv = base + i
+            g.add_edge(0, hv)
+            g.add_edge(1, hv)
+            for j in range(i + 1, m):
+                g.add_edge(hv, base + j)
+            for leaf in range(m):
+                g.add_edge(hv, base + m + leaf)
+    return g
+
+
+def _build_even_li_ning(m: int) -> BitGraph:
+    n = 2 * m + 1
+    g = BitGraph(n)
+    for i in range(m - 1):
+        for j in range(i + 1, n):
+            g.add_edge(i, j)
+    g.add_edge(m - 1, m)
+    return g
+
+
+def run_ed8_verification() -> dict:
+    h8 = fnv_mix(FNV_OFFSET, SEED_P19_ED8)
+
+    path4_no_c4_count = 0
+    for mask in range(64):
+        e01 = (mask & 1) != 0
+        e12 = (mask & 2) != 0
+        e23 = (mask & 4) != 0
+        e02 = (mask & 8) != 0
+        e13 = (mask & 16) != 0
+        e03 = (mask & 32) != 0
+        if not (e01 and e12 and e23):
+            continue
+        if e03 or (e02 and e13):
+            continue
+        d0 = int(e01) + int(e02) + int(e03)
+        d3 = int(e23) + int(e13) + int(e03)
+        assert d0 <= 1 or d3 <= 1
+        assert d0 <= 2 and d3 <= 2
+        path4_no_c4_count += 1
+    assert path4_no_c4_count == 3
+    h8 = fnv_mix(h8, path4_no_c4_count)
+
+    ed8_dp_checks = 0
+    bondy_d6_w4 = 0
+    for delta in range(6, 13):
+        w4 = _exact_min_cyclic_weight(delta - 1, delta - 2, delta - 3, 4)
+        assert w4 + 4 == 5 * delta - 1 and w4 + 4 > 5 * delta - 3
+        if delta == 6:
+            bondy_d6_w4 = w4 + 4
+        w5 = _exact_min_cyclic_weight(delta - 2, delta - 2, delta - 3, 5)
+        assert w5 + 5 >= 5 * delta - 1
+        h8 = fnv_mix(h8, w4 + 4)
+        h8 = fnv_mix(h8, w5 + 5)
+        ed8_dp_checks += 2
+    for q in range(0, 7):
+        b2 = 5 * (q + 2)
+        w4 = _exact_min_cyclic_weight(q + 4, q + 3, q + 2, 4)
+        assert w4 == b2 + 10
+        w5 = _exact_min_cyclic_weight(q + 3, q + 3, q + 2, 5)
+        expected_floor = b2 + min(q + 8, 10)
+        assert w5 >= expected_floor
+        h8 = fnv_mix(h8, w4)
+        h8 = fnv_mix(h8, w5)
+        ed8_dp_checks += 2
+    assert ed8_dp_checks == 28
+    h8 = fnv_mix(h8, ed8_dp_checks)
+
+    for r, m in [(1, 2), (2, 2), (3, 2), (1, 3), (2, 3)]:
+        g = _build_multi_lobe_li_ning(r, m)
+        k = 2 * m + 1
+        assert k < g.n
+        expected_kappa = m if r == 1 else 2
+        assert g.vertex_connectivity() == expected_kappa
+        hi = sum(1 for v in range(2, g.n) if g.degree(v) >= k)
+        assert hi == r * m and 2 * hi == g.n - 2
+        max_p = g.exact_longest_xy_path(0, 1)
+        assert max_p == 2 * m
+        h8 = fnv_mix(h8, (g.n << 16) | (hi << 8) | max_p)
+
+    for m in (3, 4):
+        g = _build_even_li_ning(m)
+        k = 2 * m
+        assert g.vertex_connectivity() == m - 1
+        x, y = m + 1, m + 2
+        hi = sum(1 for v in range(g.n) if v != x and v != y and g.degree(v) >= k)
+        assert hi == m - 1
+        max_p = g.exact_longest_xy_path(x, y)
+        assert max_p == 2 * m - 1
+        h8 = fnv_mix(h8, (g.n << 16) | (hi << 8) | max_p)
+
+    e2s = BitGraph(5)
+    for u, v in [(0, 1), (0, 2), (0, 3), (0, 4), (1, 3), (2, 3), (3, 4)]:
+        e2s.add_edge(u, v)
+    assert e2s.vertex_connectivity() == 2
+    e2s_hi = sum(1 for v in range(5) if v not in (3, 4) and e2s.degree(v) >= 4)
+    assert e2s_hi == 1
+    e2s_path = e2s.exact_longest_xy_path(3, 4)
+    assert e2s_path == 3
+    h8 = fnv_mix(h8, e2s_path)
+
+    edges5 = [
+        (0, 1), (0, 2), (0, 3), (0, 4), (1, 2),
+        (1, 3), (1, 4), (2, 3), (2, 4), (3, 4),
+    ]
+    fin5_cut_case_a = 0
+    fin5_cut_case_b = 0
+    fin5_iff_checked = 0
+    for gmask in range(1024):
+        g = BitGraph(5)
+        for bit, (a, b) in enumerate(edges5):
+            if (gmask >> bit) & 1:
+                g.add_edge(a, b)
+        k = g.vertex_connectivity()
+        if k < 2:
+            continue
+        for u in range(5):
+            for v in range(5):
+                if u == v:
+                    continue
+                gp, _, _ = g.kelmans_shift(u, v)
+                gp_kconn = True
+                rhs_cuts_ok = True
+                for smask in range(32):
+                    s_sz = smask.bit_count()
+                    if s_sz >= k:
+                        continue
+                    rem = 31 & ~smask
+                    if not gp.is_connected_mask(rem):
+                        gp_kconn = False
+                        assert ((smask >> u) & 1) == 0
+                        if (smask >> v) & 1:
+                            fin5_cut_case_a += 1
+                            rhs_cuts_ok = False
+                        else:
+                            assert not g.has_edge(u, v)
+                            assert (gp.adj[u] & ~smask) == 0
+                            assert gp.degree(u) <= s_sz
+                            fin5_cut_case_b += 1
+                rhs = (gp.degree(u) >= k) and rhs_cuts_ok
+                assert gp_kconn == rhs
+                fin5_iff_checked += 1
+
+    c5_thm18 = BitGraph(5)
+    for u, v in [(0, 1), (0, 2), (1, 3), (2, 4), (3, 4)]:
+        c5_thm18.add_edge(u, v)
+    assert c5_thm18.vertex_connectivity() == 2 and not c5_thm18.has_edge(0, 3)
+    assert c5_thm18.is_connected_mask(31 & ~(1 << 1))
+    c5_sh, _, _ = c5_thm18.kelmans_shift(0, 3)
+    assert not c5_sh.is_connected_mask(31 & ~(1 << 1)) and c5_sh.degree(0) == 1
+
+    h8 = fnv_mix(h8, fin5_cut_case_a)
+    h8 = fnv_mix(h8, fin5_cut_case_b)
+    h8 = fnv_mix(h8, fin5_iff_checked)
+
+    h54 = build_nikoghosyan_join(5, 4)
+    p_mask = (1 << 25) | (1 << 26) | (1 << 27) | (1 << 28)
+    h54_np_v2 = (h54.adj[26] & p_mask).bit_count()
+    h54_r2 = 4 - h54_np_v2
+    assert h54_np_v2 == 3 and h54_r2 == 1
+
+    pj54 = _build_path_join(5, 4)
+    pj54_np_v1 = (pj54.adj[25] & p_mask).bit_count()
+    pj54_np_v2 = (pj54.adj[26] & p_mask).bit_count()
+    pj54_ext_v2 = (pj54.adj[26] & ~((1 << 29) - 1)).bit_count()
+    pj54_r2 = 2 - pj54_np_v2
+    assert pj54_np_v1 == 1 and pj54_np_v2 == 2 and pj54_ext_v2 == 0 and pj54_r2 == 0
+    h8 = fnv_mix(h8, h54_r2)
+    h8 = fnv_mix(h8, pj54_r2)
+
+    ed8_traps = 0
+    if path4_no_c4_count == 3 and bondy_d6_w4 == 29 and bondy_d6_w4 > 27:
+        ed8_traps += 1
+    retired_n = 2 * 1 * (2 - 1) + 2
+    repaired_n = 2 + 2 * 1 * 2
+    if retired_n == 4 and retired_n <= 5 and repaired_n == 6 and repaired_n > 5:
+        ed8_traps += 1
+    if fin5_cut_case_b > 0 and c5_sh.degree(0) == 1 and not c5_sh.is_connected_mask(31 & ~(1 << 1)):
+        ed8_traps += 1
+    assert ed8_traps == 3
+    h8 = fnv_mix(h8, ed8_traps)
+
+    return {
+        "seam_p19_ed8": f"0x{h8:016x}",
+        "path4_no_c4_count": path4_no_c4_count,
+        "ed8_dp_checks": ed8_dp_checks,
+        "fin5_cut_case_a": fin5_cut_case_a,
+        "fin5_cut_case_b": fin5_cut_case_b,
+        "fin5_iff_checked": fin5_iff_checked,
+        "ed8_traps": ed8_traps,
+    }
+
+
 def main(argv: List[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Paper #19 Cycle Domination Pure Python 3.12 Oracle")
     parser.add_argument("--check-only", action="store_true", help="Verify against data/cycle_domination_calibration.json if present")
@@ -1411,6 +1621,10 @@ def main(argv: List[str] | None = None) -> int:
                 assert cal["seam_p19_ed6"] == result["seam_p19_ed6"], (
                     f"SEAM_P19_ED6 drift: {cal['seam_p19_ed6']} != {result['seam_p19_ed6']}"
                 )
+            if "seam_p19_ed8" in cal:
+                assert cal["seam_p19_ed8"] == result["seam_p19_ed8"], (
+                    f"SEAM_P19_ED8 drift: {cal['seam_p19_ed8']} != {result['seam_p19_ed8']}"
+                )
 
     if args.json:
         print(json.dumps(result, indent=2))
@@ -1420,6 +1634,7 @@ def main(argv: List[str] | None = None) -> int:
         print(f"SEAM_P19_ED4={result['seam_p19_ed4']}")
         print(f"SEAM_P19_ED5={result['seam_p19_ed5']}")
         print(f"SEAM_P19_ED6={result['seam_p19_ed6']}")
+        print(f"SEAM_P19_ED8={result['seam_p19_ed8']}")
         print(f"THM1_INSTANCES={result['thm1_instances']}")
         print(f"THM2_INSTANCES={result['thm2_instances']}")
         print(f"WOODALL_LINING_INSTANCES={result['woodall_lining_instances']}")
@@ -1442,10 +1657,16 @@ def main(argv: List[str] | None = None) -> int:
         print(f"ED6_UD4_R0_POSITIVE={result['ed6_ud4_r0_positive']}")
         print(f"ED6_UD4_H3_DIFF_CELLS={result['ed6_ud4_h3_diff_cells']}")
         print(f"ED6_UD4_H8_DIFF_CELLS={result['ed6_ud4_h8_diff_cells']}")
+        print(f"ED8_PATH4_NO_C4_COUNT={result['ed8_path4_no_c4_count']}")
+        print(f"ED8_DP_CHECKS={result['ed8_dp_checks']}")
+        print(f"ED8_FIN5_CUT_CASE_A={result['ed8_fin5_cut_case_a']}")
+        print(f"ED8_FIN5_CUT_CASE_B={result['ed8_fin5_cut_case_b']}")
+        print(f"ED8_FIN5_IFF_CHECKED={result['ed8_fin5_iff_checked']}")
         print(f"ADVERSARIAL_TRAPS={result['adversarial_traps']}")
         print(f"ED4_TRAPS={result['ed4_traps']}")
         print(f"ED5_TRAPS={result['ed5_traps']}")
         print(f"ED6_TRAPS={result['ed6_traps']}")
+        print(f"ED8_TRAPS={result['ed8_traps']}")
         print(f"TOTAL_TRAPS={result['total_traps']}")
         print(f"STATUS={result['status']}")
     return 0

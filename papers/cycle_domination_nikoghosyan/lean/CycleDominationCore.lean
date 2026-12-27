@@ -15,3 +15,4 @@ public import CycleDominationCore.FrontierReductions
 public import CycleDominationCore.HypothesesH1H10
 public import CycleDominationCore.TelescopingAndRepairs
 public import CycleDominationCore.Edition6GraphBridges
+public import CycleDominationCore.Edition8Realizability

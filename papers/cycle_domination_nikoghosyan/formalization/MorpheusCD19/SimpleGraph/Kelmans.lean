@@ -47,6 +47,8 @@ outside `{u, v}`, `u` retains the common neighborhood `N(u) ∩ N(v)`, `v` acqui
 * [A. K. Kelmans, *On graphs with randomly deleted edges*, Acta Math. Acad. Sci. Hungar. 37
   (1981), 77–88]
 * [P. Csikvári, *On a conjecture of V. Nikiforov*, Discrete Math. 309 (2009), 4522–4526]
+* [P. Csikvári, *Applications of the Kelmans transformation: Extremality of the threshold graphs*,
+  Electron. J. Combin. 18(1) (2011), #P182, Remark 2.4 & Theorem 5.10]
 * [B. Li and B. Ning, *A strengthening of Erdős–Gallai Theorem and proof of Woodall's conjecture*,
   J. Combin. Theory Ser. B 146 (2021), 76–95]
 -/

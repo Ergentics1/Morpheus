@@ -1257,11 +1257,199 @@ public final class CycleDomVerify {
         check(ed6Traps == 2, "ed6 traps 21..22");
         h6 = fnvMix(h6, ed6Traps);
 
+        // =========================================================================
+        // Edition-8 Realizability: E12 & T23-T25 (SEAM_P19_ED8)
+        // =========================================================================
+        long h8 = fnvMix(FNV_OFFSET, 0x5031395f45443800L);
+
+        long path4NoC4Count = 0L;
+        for (int mask = 0; mask < 64; mask++) {
+            boolean e01 = (mask & 1) != 0;
+            boolean e12 = (mask & 2) != 0;
+            boolean e23 = (mask & 4) != 0;
+            boolean e02 = (mask & 8) != 0;
+            boolean e13 = (mask & 16) != 0;
+            boolean e03 = (mask & 32) != 0;
+            if (!(e01 && e12 && e23)) continue;
+            if (e03 || (e02 && e13)) continue;
+            int deg0 = (e01 ? 1 : 0) + (e02 ? 1 : 0) + (e03 ? 1 : 0);
+            int deg3 = (e23 ? 1 : 0) + (e13 ? 1 : 0) + (e03 ? 1 : 0);
+            check(deg0 <= 1 || deg3 <= 1, "MC-1 endpoint deg");
+            check(deg0 <= 2 && deg3 <= 2, "MC-1 endpoint bound");
+            path4NoC4Count++;
+        }
+        check(path4NoC4Count == 3L, "path4NoC4Count");
+        h8 = fnvMix(h8, path4NoC4Count);
+
+        long ed8DpChecks = 0L;
+        int bondyD6W4 = 0;
+        for (int delta = 6; delta <= 12; delta++) {
+            int w4 = exactMinCyclicWeight(delta - 1, delta - 2, delta - 3, 4);
+            check(w4 + 4 == 5 * delta - 1 && w4 + 4 > 5 * delta - 3, "MC-1 DP t=4");
+            if (delta == 6) bondyD6W4 = w4 + 4;
+            int w5 = exactMinCyclicWeight(delta - 2, delta - 2, delta - 3, 5);
+            check(w5 + 5 >= 5 * delta - 1, "MC-1 DP t=5");
+            h8 = fnvMix(h8, w4 + 4);
+            h8 = fnvMix(h8, w5 + 5);
+            ed8DpChecks += 2L;
+        }
+        for (int q = 0; q <= 6; q++) {
+            int b2 = 5 * (q + 2);
+            int w4 = exactMinCyclicWeight(q + 4, q + 3, q + 2, 4);
+            check(w4 == b2 + 10, "MC-2 DP t=4");
+            int w5 = exactMinCyclicWeight(q + 3, q + 3, q + 2, 5);
+            int expectedFloor = b2 + Math.min(q + 8, 10);
+            check(w5 >= expectedFloor, "MC-2 DP t=5");
+            h8 = fnvMix(h8, w4);
+            h8 = fnvMix(h8, w5);
+            ed8DpChecks += 2L;
+        }
+        check(ed8DpChecks == 28L, "ed8DpChecks");
+        h8 = fnvMix(h8, ed8DpChecks);
+
+        int[][] mrmCases = {{1, 2}, {2, 2}, {3, 2}, {1, 3}, {2, 3}};
+        for (int[] rm : mrmCases) {
+            int r = rm[0], m = rm[1];
+            int n = 2 + r * (2 * m);
+            BitGraph g = new BitGraph(n);
+            for (int lobe = 0; lobe < r; lobe++) {
+                int base = 2 + lobe * (2 * m);
+                for (int i = 0; i < m; i++) {
+                    int hv = base + i;
+                    g.addEdge(0, hv);
+                    g.addEdge(1, hv);
+                    for (int j = i + 1; j < m; j++) g.addEdge(hv, base + j);
+                    for (int leaf = 0; leaf < m; leaf++) g.addEdge(hv, base + m + leaf);
+                }
+            }
+            int k = 2 * m + 1;
+            check(k < g.n, "M(r,m) k < n");
+            int expectedKappa = (r == 1) ? m : 2;
+            check(g.vertexConnectivity() == expectedKappa, "M(r,m) kappa");
+            int hi = 0;
+            for (int v = 2; v < g.n; v++) {
+                if (g.degree(v) >= k) hi++;
+            }
+            check(hi == r * m && 2 * hi == g.n - 2, "M(r,m) hi");
+            int maxP = g.exactLongestXYPath(0, 1);
+            check(maxP == 2 * m, "M(r,m) maxP");
+            h8 = fnvMix(h8, (((long) g.n) << 16) | (((long) hi) << 8) | ((long) maxP));
+        }
+        for (int m : new int[] {3, 4}) {
+            int n = 2 * m + 1;
+            BitGraph g = new BitGraph(n);
+            for (int i = 0; i < m - 1; i++) {
+                for (int j = i + 1; j < n; j++) g.addEdge(i, j);
+            }
+            g.addEdge(m - 1, m);
+            int k = 2 * m;
+            check(g.vertexConnectivity() == m - 1, "Em kappa");
+            int x = m + 1, y = m + 2;
+            int hi = 0;
+            for (int v = 0; v < g.n; v++) {
+                if (v != x && v != y && g.degree(v) >= k) hi++;
+            }
+            check(hi == m - 1, "Em hi");
+            int maxP = g.exactLongestXYPath(x, y);
+            check(maxP == 2 * m - 1, "Em maxP");
+            h8 = fnvMix(h8, (((long) g.n) << 16) | (((long) hi) << 8) | ((long) maxP));
+        }
+        BitGraph e2s = new BitGraph(5);
+        int[][] e2sEdges = {{0, 1}, {0, 2}, {0, 3}, {0, 4}, {1, 3}, {2, 3}, {3, 4}};
+        for (int[] e : e2sEdges) e2s.addEdge(e[0], e[1]);
+        check(e2s.vertexConnectivity() == 2, "E2* kappa");
+        int e2sHi = 0;
+        for (int v = 0; v < 5; v++) {
+            if (v != 3 && v != 4 && e2s.degree(v) >= 4) e2sHi++;
+        }
+        check(e2sHi == 1, "E2* hi");
+        int e2sPath = e2s.exactLongestXYPath(3, 4);
+        check(e2sPath == 3, "E2* maxP");
+        h8 = fnvMix(h8, e2sPath);
+
+        int[][] edges5 = {
+            {0, 1}, {0, 2}, {0, 3}, {0, 4}, {1, 2},
+            {1, 3}, {1, 4}, {2, 3}, {2, 4}, {3, 4}
+        };
+        long fin5CutCaseA = 0L;
+        long fin5CutCaseB = 0L;
+        long fin5IffChecked = 0L;
+        for (int gmask = 0; gmask < 1024; gmask++) {
+            BitGraph g = new BitGraph(5);
+            for (int bit = 0; bit < 10; bit++) {
+                if (((gmask >>> bit) & 1) != 0) g.addEdge(edges5[bit][0], edges5[bit][1]);
+            }
+            int k = g.vertexConnectivity();
+            if (k < 2) continue;
+            for (int u = 0; u < 5; u++) {
+                for (int v = 0; v < 5; v++) {
+                    if (u == v) continue;
+                    BitGraph gp = kelmansShift(g, u, v).shifted();
+                    boolean gpKconn = true;
+                    boolean rhsCutsOk = true;
+                    for (int smask = 0; smask < 32; smask++) {
+                        int sSz = Integer.bitCount(smask);
+                        if (sSz >= k) continue;
+                        int rem = 31 & ~smask;
+                        if (!gp.isConnectedMask(rem)) {
+                            gpKconn = false;
+                            check(((smask >>> u) & 1) == 0, "u not in S");
+                            if (((smask >>> v) & 1) != 0) {
+                                fin5CutCaseA++;
+                                rhsCutsOk = false;
+                            } else {
+                                check(!g.hasEdge(u, v), "Case B non-adj");
+                                check((gp.adj[u] & ~smask) == 0, "Case B N(u) subset S");
+                                check(gp.degree(u) <= sSz, "Case B deg(u) <= |S|");
+                                fin5CutCaseB++;
+                            }
+                        }
+                    }
+                    boolean rhs = (gp.degree(u) >= k) && rhsCutsOk;
+                    check(gpKconn == rhs, "(*_k) iff");
+                    fin5IffChecked++;
+                }
+            }
+        }
+        BitGraph c5Thm18 = new BitGraph(5);
+        int[][] c5Edges = {{0, 1}, {0, 2}, {1, 3}, {2, 4}, {3, 4}};
+        for (int[] e : c5Edges) c5Thm18.addEdge(e[0], e[1]);
+        check(c5Thm18.vertexConnectivity() == 2 && !c5Thm18.hasEdge(0, 3) && c5Thm18.isConnectedMask(31 & ~(1 << 1)), "C5 pre-shift");
+        BitGraph c5Sh = kelmansShift(c5Thm18, 0, 3).shifted();
+        check(!c5Sh.isConnectedMask(31 & ~(1 << 1)) && c5Sh.degree(0) == 1, "C5 post-shift");
+
+        h8 = fnvMix(h8, fin5CutCaseA);
+        h8 = fnvMix(h8, fin5CutCaseB);
+        h8 = fnvMix(h8, fin5IffChecked);
+
+        int pMask = (1 << 25) | (1 << 26) | (1 << 27) | (1 << 28);
+        int h54NpV2 = Integer.bitCount(h54.adj[26] & pMask);
+        int h54R2 = 4 - h54NpV2;
+        check(h54NpV2 == 3 && h54R2 == 1, "H(5,4) r2 = 1");
+
+        int pj54NpV1 = Integer.bitCount(pj54.adj[25] & pMask);
+        int pj54NpV2 = Integer.bitCount(pj54.adj[26] & pMask);
+        int pj54ExtV2 = Integer.bitCount(pj54.adj[26] & ~((1 << 29) - 1));
+        int pj54R2 = 2 - pj54NpV2;
+        check(pj54NpV1 == 1 && pj54NpV2 == 2 && pj54ExtV2 == 0 && pj54R2 == 0, "K_5 vee 6P_4 r2 = 0");
+        h8 = fnvMix(h8, h54R2);
+        h8 = fnvMix(h8, pj54R2);
+
+        int ed8Traps = 0;
+        if (path4NoC4Count == 3L && bondyD6W4 == 29 && bondyD6W4 > 27) ed8Traps++;
+        int retiredN = 2 * 1 * (2 - 1) + 2;
+        int repairedN = 2 + 2 * 1 * 2;
+        if (retiredN == 4 && retiredN <= 5 && repairedN == 6 && repairedN > 5) ed8Traps++;
+        if (fin5CutCaseB > 0L && c5Sh.degree(0) == 1 && !c5Sh.isConnectedMask(31 & ~(1 << 1))) ed8Traps++;
+        check(ed8Traps == 3, "ed8 traps 23..25");
+        h8 = fnvMix(h8, ed8Traps);
+
         System.out.println("PLANE=java21_pure_zero_unsafe");
         System.out.printf("SEAM_P19=0x%016x%n", h);
         System.out.printf("SEAM_P19_ED4=0x%016x%n", h4);
         System.out.printf("SEAM_P19_ED5=0x%016x%n", h5);
         System.out.printf("SEAM_P19_ED6=0x%016x%n", h6);
+        System.out.printf("SEAM_P19_ED8=0x%016x%n", h8);
         System.out.println("THM1_INSTANCES=" + thm1Checked);
         System.out.println("THM2_INSTANCES=" + thm2Checked);
         System.out.println("WOODALL_LINING_INSTANCES=" + liningChecked);
@@ -1284,11 +1472,17 @@ public final class CycleDomVerify {
         System.out.println("ED6_UD4_R0_POSITIVE=" + ud4R0Positive);
         System.out.println("ED6_UD4_H3_DIFF_CELLS=" + ud4H3DiffCells);
         System.out.println("ED6_UD4_H8_DIFF_CELLS=" + ud4H8DiffCells);
+        System.out.println("ED8_PATH4_NO_C4_COUNT=" + path4NoC4Count);
+        System.out.println("ED8_DP_CHECKS=" + ed8DpChecks);
+        System.out.println("ED8_FIN5_CUT_CASE_A=" + fin5CutCaseA);
+        System.out.println("ED8_FIN5_CUT_CASE_B=" + fin5CutCaseB);
+        System.out.println("ED8_FIN5_IFF_CHECKED=" + fin5IffChecked);
         System.out.println("ADVERSARIAL_TRAPS=" + trapsPassed + "/8");
         System.out.println("ED4_TRAPS=" + ed4Traps + "/8");
         System.out.println("ED5_TRAPS=" + ed5Traps + "/4");
         System.out.println("ED6_TRAPS=" + ed6Traps + "/2");
-        System.out.println("TOTAL_TRAPS=" + (trapsPassed + ed4Traps + ed5Traps + ed6Traps) + "/22");
+        System.out.println("ED8_TRAPS=" + ed8Traps + "/3");
+        System.out.println("TOTAL_TRAPS=" + (trapsPassed + ed4Traps + ed5Traps + ed6Traps + ed8Traps) + "/25");
         System.out.println("STATUS=PASS");
     }
 

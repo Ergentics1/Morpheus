@@ -105,7 +105,7 @@ const fn mask_step_bonus(u: u32, v: u32) -> u32 {
 }
 
 /// Builds `K_m vee (m + 1) P_a` on `m + (m + 1) * a` vertices (`<= 32`).
-fn build_path_join(m: usize, a: usize) -> BitGraph {
+pub(crate) fn build_path_join(m: usize, a: usize) -> BitGraph {
     let n = m + (m + 1) * a;
     let mut g = BitGraph::empty(n);
     for i in 0..m {
@@ -148,7 +148,7 @@ fn compute_sigma3(g: &BitGraph) -> u32 {
 
 /// Exact zero-heap stack-only layered DP computing `min cyclicWeight(t, L)` over all
 /// cyclic `Mask3` sequences `L` of length `>= 2` with `sumB0 >= req0, sumB2 >= req2, sumB1 >= req1`.
-fn exact_min_cyclic_weight(req0: usize, req2: usize, req1: usize, t: u32) -> u32 {
+pub(crate) fn exact_min_cyclic_weight(req0: usize, req2: usize, req1: usize, t: u32) -> u32 {
     const MAX_R: usize = 12;
     const STRIDE_R: usize = MAX_R + 1;
     const INF: u16 = 60000;

@@ -12,28 +12,32 @@ public import Mathlib.Combinatorics.SimpleGraph.Paths
 public import Mathlib.Combinatorics.SimpleGraph.Walk.Basic
 
 /-!
-# Paper #19 Palomar Challenge: 17/17 Cycle Domination & Extremal Graph Theory Theorems
+# Paper #19 Palomar Challenge: 19/19 Cycle Domination & Extremal Graph Theory Theorems
 
-Seventeen standalone Mathlib4 `v4.36.0` theorems over canonical `SimpleGraph`,
+Nineteen standalone Mathlib4 `v4.36.0` theorems over canonical `SimpleGraph`,
 `SimpleGraph.Connected`, `SimpleGraph.induce`, `SimpleGraph.minDegree`,
 `SimpleGraph.degree`, `SimpleGraph.Walk.IsCycle`, `SimpleGraph.Walk.IsPath`, `Finset.card`,
-`List (Fin 7)`, and `ℝ` accompanying Morpheus Paper #19 Edition 7 (*Duality, Kelmans
-Potential, and Exact Sharpness in Cycle Domination and Path-Length Extremal Graph Theory*,
+`List (Fin 7)`, and `ℝ` accompanying Morpheus Paper #19 Edition 8 (*Duality, Kelmans
+Potential, and Extremal Bounds in Cycle Domination and Path-Length Graph Theory*,
 `hexagon:2612.08120`), extending `google-deepmind/formal-papers` PR `#38` (`1109232f8451`).
 
 Scope stratification (`PRISMA-Math v1.4`):
-- **Tier `V1` (Graph-Level `SimpleGraph`, 12 declarations proved completely on graphs/domains
-  together with `V3` arithmetic equivalences):** Theorems 1–8 (`nikoghosyan_*`, `six_regime_*`,
-  `kelmans_shift_graph_potential_and_sum`, `twoK4_*`, `pairThreeEdges_*`, `li_ning_*`),
+- **Tier `V1` (Graph-Level `SimpleGraph`, 15 declarations proved completely on graphs/domains
+  together with `V3` arithmetic equivalences):** Theorems 1–9 (`nikoghosyan_*`, `six_regime_*`,
+  `kelmans_shift_graph_potential_and_sum`, `twoK4_*`, `pairThreeEdges_*`, `li_ning_*`,
+  `kelmans_shift_cut_transfer_kappa_monotone` — now upgraded to the complete universal `SimpleGraph V`
+  Kelmans cut dichotomy, exact `(*_k)` iff, and `G_5^cut = C_5` `S = {1}` witness),
   Theorem 14 (`iterated_kelmans_recurrence_and_g12dbl_witness`), Theorem 15 (`c6_*`),
-  Theorem 16 (`graph_v2_external_degree_and_order_bridge`), and Theorem 17
-  (`k3_two_vertex_cut_connectivity_lemma`).
-- **Tier `V2` / Bridged (`partial` alignment to full graph-theoretic corollaries, 5 declarations):**
-  Theorem 9 (`kelmans_shift_cut_transfer_kappa_monotone`, cut-transfer step + half-arc floor),
-  and Theorems 10–13 (`bondy_*`, `jung_*`, `shifted_master_g_*`, `unconditional_smith_*`,
-  proving universal `List (Fin 7)` 3-bit attachment-mask charging laws and `V1` `SimpleGraph`
-  counterexamples; the cyclic-order extraction from a longest cycle in an arbitrary graph
-  connecting `V1` Theorems 16–17 to `V2` Theorems 10–13 remains in the prose monograph).
+  Theorem 16 (`graph_v2_external_degree_and_order_bridge`), Theorem 17
+  (`k3_two_vertex_cut_connectivity_lemma`), Theorem 18 (`li_ning_multilobe_and_even_k_sharpness_families`),
+  and Theorem 19 (`four_vertex_longest_path_no_c4_endpoint_deg`).
+- **Tier `V2` / Bridged (`partial` alignment to full graph-theoretic corollaries, 4 declarations):**
+  Theorems 10–13 (`bondy_*`, `jung_*`, `shifted_master_g_*`, `unconditional_smith_*`,
+  proving universal `List (Fin 7)` 3-bit attachment-mask charging laws including one-sided
+  `a_2 = 0` telescoping giving `n ≥ 5δ - 1 > 5δ - 3` and `V1` `SimpleGraph` witnesses/separations
+  `H(5, 4)` `r_2 = 1` vs `K_{q+4} ∨ (q+5) P_4` `r = r_2 = e = 0`; the cyclic-order extraction
+  from a longest cycle in an arbitrary graph connecting `V1` Theorems 16, 17, 19 to `V2`
+  Theorems 10–13 remains in the prose monograph).
 -/
 
 @[expose] public section
@@ -285,7 +289,98 @@ def ed5OldG6 : SimpleGraph (Fin 6) where
 instance ed5OldG6Decidable : DecidableRel ed5OldG6.Adj :=
   fun _ _ => instDecidableAnd
 
-/-! ### Challenge Theorem Statements (17/17 Universal Mathlib4 Targets) -/
+/-- `5`-cycle `G_5^cut = C_5 = (0, 1, 3, 4, 2, 0)` on `Fin 5` (edges `{01, 02, 13, 24, 34}`
+matching Theorem 18), witnessing Case (a) of repaired Theorem 23(1) under shift `0 → 3` with
+`1`-separator `S = {1}` (`3 ∉ S`). -/
+def c5Graph : SimpleGraph (Fin 5) where
+  Adj a b :=
+    a ≠ b ∧
+    (((a.val = 0 ∧ b.val = 1) ∨ (b.val = 0 ∧ a.val = 1)) ∨
+     ((a.val = 0 ∧ b.val = 2) ∨ (b.val = 0 ∧ a.val = 2)) ∨
+     ((a.val = 1 ∧ b.val = 3) ∨ (b.val = 1 ∧ a.val = 3)) ∨
+     ((a.val = 2 ∧ b.val = 4) ∨ (b.val = 2 ∧ a.val = 4)) ∨
+     ((a.val = 3 ∧ b.val = 4) ∨ (b.val = 3 ∧ a.val = 4)))
+  symm := Std.Symm.mk (fun _ _ h =>
+    And.intro (Ne.symm h.1)
+      (Or.elim h.2 (fun p => Or.inl (Or.symm p)) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inl (Or.symm p))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inl (Or.symm p)))) (fun h =>
+       Or.elim h (fun p => Or.inr (Or.inr (Or.inr (Or.inl (Or.symm p)))))
+                 (fun p => Or.inr (Or.inr (Or.inr (Or.inr (Or.symm p))))))))))
+  loopless := Std.Irrefl.mk (fun _ h => h.1 rfl)
+
+instance c5GraphDecidable : DecidableRel c5Graph.Adj :=
+  fun _ _ => instDecidableAnd
+
+/-- Repaired arbitrary-order `r`-lobe Li–Ning sharpness family `M(r, m)` on
+`Fin (2 + r * (2 * m))` (`r ≥ 1, m ≥ 2`, odd `k = 2 * m + 1 < n`). Vertices `0, 1` are
+non-adjacent terminals; each lobe `ℓ ∈ {0, …, r - 1}` consists of an `m`-clique hub
+`(v - 2) % (2 * m) < m` joined to `{0, 1}` and to `m` private leaves `m ≤ (v - 2) % (2 * m)`. -/
+def multiLobeLiNingGraph (r m : ℕ) : SimpleGraph (Fin (2 + r * (2 * m))) where
+  Adj a b :=
+    a ≠ b ∧
+    ((a.val < 2 ∧ 2 ≤ b.val ∧ (b.val - 2) % (2 * m) < m) ∨
+     (b.val < 2 ∧ 2 ≤ a.val ∧ (a.val - 2) % (2 * m) < m) ∨
+     (2 ≤ a.val ∧ 2 ≤ b.val ∧ (a.val - 2) / (2 * m) = (b.val - 2) / (2 * m) ∧
+       ((a.val - 2) % (2 * m) < m ∨ (b.val - 2) % (2 * m) < m)))
+  symm := Std.Symm.mk (fun _ _ h =>
+    And.intro (Ne.symm h.1)
+      (Or.elim h.2
+        (fun h1 => Or.inr (Or.inl h1))
+        (fun h2 => Or.elim h2
+          (fun h2a => Or.inl h2a)
+          (fun h2b => Or.inr (Or.inr
+            (And.intro h2b.2.1 (And.intro h2b.1 (And.intro (Eq.symm h2b.2.2.1) (Or.symm h2b.2.2.2)))))))))
+  loopless := Std.Irrefl.mk (fun _ h => h.1 rfl)
+
+instance multiLobeLiNingGraphDecidable (r m : ℕ) :
+    DecidableRel (multiLobeLiNingGraph r m).Adj :=
+  fun _ _ => instDecidableAnd
+
+/-- Even-`k` (`k = 2 * m ≥ 6`, `m ≥ 3`) unit-slack Li–Ning sharpness family
+`E_m = K_{m - 1} ∨ (K_2 ⊔ m K_1)` on `Fin (2 * m + 1)`. Vertices `< m - 1` form the
+universal hub `K_{m - 1}`; `{m - 1, m}` form the single `K_2` edge; vertices `≥ m + 1`
+form the independent set `m K_1` containing non-adjacent terminals `x, y`. -/
+def evenLiNingGraph (m : ℕ) : SimpleGraph (Fin (2 * m + 1)) where
+  Adj a b :=
+    a ≠ b ∧
+    (a.val < m - 1 ∨ b.val < m - 1 ∨
+      (a.val = m - 1 ∧ b.val = m) ∨ (a.val = m ∧ b.val = m - 1))
+  symm := Std.Symm.mk (fun _ _ h =>
+    And.intro (Ne.symm h.1)
+      (Or.elim h.2
+        (fun ha => Or.inr (Or.inl ha))
+        (fun h2 => Or.elim h2
+          (fun hb => Or.inl hb)
+          (fun h3 => Or.inr (Or.inr
+            (Or.elim h3
+              (fun p => Or.inr (And.intro p.2 p.1))
+              (fun p => Or.inl (And.intro p.2 p.1))))))))
+  loopless := Std.Irrefl.mk (fun _ h => h.1 rfl)
+
+instance evenLiNingGraphDecidable (m : ℕ) :
+    DecidableRel (evenLiNingGraph m).Adj :=
+  fun _ _ => instDecidableAnd
+
+/-- Minimal `2`-connected `k = 4` unit-slack Li–Ning witness `E_2^*` on `Fin 5`
+with terminals `x = 3, y = 4` and edges `{01, 02, 03, 04, 13, 23, 34}` (degrees `[4, 2, 2, 4, 2]`). -/
+def evenK4LiNingGraph : SimpleGraph (Fin 5) where
+  Adj a b :=
+    a ≠ b ∧
+    (a.val = 0 ∨ b.val = 0 ∨ a.val = 3 ∨ b.val = 3)
+  symm := Std.Symm.mk (fun _ _ h =>
+    And.intro (Ne.symm h.1)
+      (Or.elim h.2
+        (fun ha => Or.inr (Or.inl ha))
+        (fun h2 => Or.elim h2
+          (fun hb => Or.inl hb)
+          (fun h3 => Or.inr (Or.inr (Or.symm h3))))))
+  loopless := Std.Irrefl.mk (fun _ h => h.1 rfl)
+
+instance evenK4LiNingGraphDecidable : DecidableRel evenK4LiNingGraph.Adj :=
+  fun _ _ => instDecidableAnd
+
+/-! ### Challenge Theorem Statements (19/19 Universal Mathlib4 Targets) -/
 
 /-- Theorem 1 (`V3`, Nikoghosyan 2009): Exact `ℝ`-to-`ℕ` degree-bound equivalence and
 duality involution `μ = δ - λ + 1` preserving `(δ - λ + 2)(λ + 1)`. -/
@@ -395,25 +490,40 @@ theorem li_ning_woodall_bipartite_sharpness_family (m : ℕ) (hm2 : 2 ≤ m) :
       ∀ p : G.Walk x y, p.IsPath → p.length ≤ 2 * m) := by
   sorry
 
-/-- Theorem 9 (`V1` cut-transfer step / `partial` to full `κ`-monotonicity, Paper #19 Thm 23):
-Proves that `G[u → v]` introduces no cross-cut adjacency across a separator `S` separating
-`X` and `Y`, together with the repaired half-arc floor inequalities. -/
-theorem kelmans_shift_cut_transfer_kappa_monotone {V : Type*} [DecidableEq V]
-    (G : SimpleGraph V) (S X Y : Set V) (u v : V)
-    (hdisj : Disjoint X Y)
-    (hnoXY : ∀ x ∈ X, ∀ y ∈ Y, ¬ G.Adj x y)
-    (huv : u ≠ v) :
-    ((u ∈ S → v ∈ X → u ∉ Y → ∀ y ∈ Y, ¬ (kelmansShift G u v).Adj u y) ∧
-     (u ∈ X → v ∈ Y → ∀ w ∈ X, ¬ (kelmansShift G u v).Adj u w)) ∧
+/-- Theorem 9 (`V1`, `MC-4` repaired Paper #19 Thm 23): Complete universal `SimpleGraph V`
+Kelmans cut dichotomy (`u ∉ S`, and either `v ∈ S` or `¬ G.Adj u v ∧ N_{G'}(u) ⊆ S ∧ d_{G'}(u) ≤ |S|`),
+exact necessary and sufficient `(*_k)` `k`-connectivity characterization, concrete `G_5^cut = C_5`
+witness (`S = {1}`, `3 ∉ S`, `C_5 - {1}` connected), plus repaired half-arc floor inequalities. -/
+theorem kelmans_shift_cut_transfer_kappa_monotone {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (u v : V) (k : ℕ) (huv : u ≠ v)
+    (hkV : k < Fintype.card V)
+    (hconn : ∀ T : Finset V, T.card < k → (G.induce {w : V | w ∉ T}).Connected) :
+    (∀ S : Finset V, S.card < k →
+      ¬ ((kelmansShift G u v).induce {w : V | w ∉ S}).Connected →
+      u ∉ S ∧
+      (v ∈ S ∨
+        (¬ G.Adj u v ∧
+         (∀ w : V, (kelmansShift G u v).Adj u w → w ∈ S) ∧
+         (kelmansShift G u v).degree u ≤ S.card))) ∧
+    ((∀ S : Finset V, S.card < k → ((kelmansShift G u v).induce {w : V | w ∉ S}).Connected) ↔
+      (k ≤ (kelmansShift G u v).degree u ∧
+       ∀ S : Finset V, S.card < k → v ∈ S → u ∉ S →
+         ((kelmansShift G u v).induce {w : V | w ∉ S}).Connected)) ∧
+    ((∀ z : Fin 5, (c5Graph.induce {w : Fin 5 | w ≠ z}).Connected) ∧
+     (3 : Fin 5) ∉ ({1} : Finset (Fin 5)) ∧
+     (c5Graph.induce {w : Fin 5 | w ∉ ({1} : Finset (Fin 5))}).Connected ∧
+     ¬ ((kelmansShift c5Graph 0 3).induce {w : Fin 5 | w ∉ ({1} : Finset (Fin 5))}).Connected ∧
+     (kelmansShift c5Graph 0 3).degree 0 = 1) ∧
     (∀ l1 l2 p1 p2 : ℕ, 1 ≤ p1 → p1 < l1 → 1 ≤ p2 → p2 < l2 →
       (l1 + l2 + 1) / 2 + 1 ≤ 1 + max p1 (l1 - p1) + max p2 (l2 - p2) ∧
       (l1 + l2 + 1) / 2 + 2 ≤ 2 + max p1 (l1 - p1) + max p2 (l2 - p2)) := by
   sorry
 
-/-- Theorem 10 (`V2` cyclic-list model / `partial` to graph-level Bondy `k = 4`, Paper #19 Lemma 5.1 & Thm 24):
-Universal `List (Fin 7)` 1-bit telescoping charging (`ϕ(m) = 1_{m=2}`) yielding zero-split `5δ - 7` (`+5`)
-and sharp two-branch `5δ - 6` (`+6`) bounds, `[5,7,7,7]` refutation of `5δ - 3`, general `k ≥ 4` floor,
-`k = 6` plateau, and exact `N_box(6) = 2,037`; pairs with Tier-`V1` `graph_v2_external_degree_and_order_bridge`. -/
+/-- Theorem 10 (`V2` cyclic-list model / `partial` to graph-level Bondy `k = 4`, `MC-1` repaired
+Paper #19 Lemma 5.1 & Thm 24): Universal `List (Fin 7)` 1-bit telescoping (including one-sided
+`a_2 = 0` regime) yielding strengthened unconditional `k = 4` Bondy bound `n ≥ 5δ - 1 > 5δ - 3`
+(`+11` margin) across both `t = 4` (under Tier-`V1` Theorem 19 asymmetric endpoints) and `t ≥ 5`,
+general `k ≥ 4` floor, `k = 6` plateau, and exact `N_box(6) = 2,037`. -/
 theorem bondy_v2_charging_and_k4_dirac_annihilation :
     (∀ k delta : ℕ, 4 ≤ k → k ≤ delta →
       ((k : ℝ) + 1) * (delta : ℝ) - (k : ℝ) * ((k : ℝ) - 1) =
@@ -427,17 +537,28 @@ theorem bondy_v2_charging_and_k4_dirac_annihilation :
         cyclicWeight t (x :: y :: tail)) ∧
       (((∀ m ∈ x :: y :: tail, maskIsA1 m = false) ∨ (∀ m ∈ x :: y :: tail, maskIsA2 m = false)) →
        (t + 1) * min (sumB0 (x :: y :: tail)) (sumB2 (x :: y :: tail)) ≤
+        cyclicWeight t (x :: y :: tail)) ∧
+      ((∀ m ∈ x :: y :: tail, maskIsA2 m = false) →
+       (∃ u1 ∈ x :: y :: tail, maskIsA1 u1 = true) →
+       1 ≤ sumB2 (x :: y :: tail) →
+       2 * sumB0 (x :: y :: tail) + (t - 1) * sumB2 (x :: y :: tail) + (t - 1) ≤
         cyclicWeight t (x :: y :: tail))) ∧
     (∀ (x y : Fin 7) (tail : List (Fin 7)) (delta e : ℕ),
       6 ≤ delta →
+      delta - 1 ≤ sumB0 (x :: y :: tail) →
+      delta - 2 ≤ sumB2 (x :: y :: tail) →
+      delta - 3 ≤ sumB1 (x :: y :: tail) + e →
+      5 * delta - 5 ≤ cyclicWeight 4 (x :: y :: tail) + (4 + e) ∧
+      5 * delta - 1 ≤ cyclicWeight 4 (x :: y :: tail) + (4 + e) ∧
+      ((delta - 4 + 2) * 5 - 2) + 11 = 5 * delta - 1 ∧
+      5 * delta - 3 < 5 * delta - 1) ∧
+    (∀ (x y : Fin 7) (tail : List (Fin 7)) (t delta e : ℕ),
+      5 ≤ t → 6 ≤ delta →
       delta - 2 ≤ sumB0 (x :: y :: tail) →
       delta - 2 ≤ sumB2 (x :: y :: tail) →
       delta - 3 ≤ sumB1 (x :: y :: tail) + e →
-      5 * delta - 7 ≤ cyclicWeight 4 (x :: y :: tail) + (4 + e) ∧
-      ((delta - 4 + 2) * 5 - 2) + 5 = 5 * delta - 7 ∧
-      5 * delta - 6 ≤ cyclicWeight 4 (x :: y :: tail) + (4 + e)) ∧
-    (cyclicWeight 4 [4, 6, 6, 6] + 4 = 5 * 6 - 6 ∧
-     cyclicWeight 4 [4, 6, 6, 6] + 4 < 5 * 6 - 3) ∧
+      5 * delta - 6 ≤ cyclicWeight t (x :: y :: tail) + (t + e) ∧
+      5 * delta - 1 ≤ cyclicWeight t (x :: y :: tail) + (t + e)) ∧
     (∀ (x y : Fin 7) (tail : List (Fin 7)) (k t delta e : ℕ),
       4 ≤ k → k ≤ t → k ≤ delta →
       delta - k + 2 ≤ sumB0 (x :: y :: tail) →
@@ -472,17 +593,28 @@ theorem jung_shifted_hyperbola_and_minimal_barriers :
      4 * 1 + 2 * 14 + 8 + 1 = 41 ∧ 14 * (1 + 2) = 42) := by
   sorry
 
-/-- Theorem 12 (`V1` `SimpleGraph` refutations + `V2` Master-`g` law / `partial` to graph-level Thm 26):
-Proves `V1` cycle-length refutations `H(5,4)`, `K_{q+4} ∨ (q+5) P_4`, and `K_{q+3} ∨ (q+4) P_3`,
-plus repaired `V2` split-branch `+4r + r_2` Master-`g` charging and exact `(λ - 9)r / (λ - 8)r`
-discrepancy laws (`ERR-CD-21`–`ERR-CD-22`). -/
+/-- Theorem 12 (`V1` `SimpleGraph` witnesses + `V2` Master-`g` law / `partial` to graph-level
+`MC-2` repaired Paper #19 Thm 26): Certifies `H(5,4)` has `|N_P(26)| = 3` (`r_2 = 1 ≠ 0`, outside
+`r_2 = 0`), while `K_{q+4} ∨ (q+5) P_4` satisfies `r = r_2 = e = 0` (the unique proved sharp `+10`
+wall on `r = r_2 = e = 0`), plus `K_{q+3} ∨ (q+4) P_3` (`+4`), repaired `V2` `+4r + r_2` Master-`g`
+charging, and graph-realizable `g = 3, e = 0` bound `B_2(5, 5 + q) + min (q + 8) 10`. -/
 theorem shifted_master_g_hyperbola_and_lam5_wall :
     ((nikoghosyanJoinGraph 5 4).minDegree = 8 ∧
+     ((nikoghosyanJoinGraph 5 4).neighborFinset 26 ∩ ({25, 26, 27, 28} : Finset (Fin 29))).card = 3 ∧
      ∀ (u : Fin 29) (c : (nikoghosyanJoinGraph 5 4).Walk u u), c.IsCycle →
        c.length ≤ 5 * (8 - 5 + 2) ∧ c.length < 5 * (8 - 5 + 2) + 3) ∧
     (∀ q : ℕ, 1 ≤ q →
-      (pathJoinGraph (q + 4) 4).minDegree = 5 + q ∧
-      (∀ (u : Fin ((q + 4) + (q + 4 + 1) * 4)) (c : (pathJoinGraph (q + 4) 4).Walk u u),
+      let m := q + 4
+      let N := m + (m + 1) * 4
+      let G := pathJoinGraph m 4
+      let C : Finset (Fin N) := Finset.univ.filter (fun w : Fin N => w.val < m + m * 4)
+      let P : Finset (Fin N) := Finset.univ.filter (fun w : Fin N => m + m * 4 ≤ w.val)
+      G.minDegree = 5 + q ∧
+      (∀ p0 p1 : Fin N, p0.val = m + m * 4 → p1.val = m + m * 4 + 1 →
+        (G.neighborFinset p0 ∩ P).card = 1 ∧
+        (G.neighborFinset p1 ∩ P).card = 2 ∧
+        (G.neighborFinset p1 \ (C ∪ P)).card = 0) ∧
+      (∀ (u : Fin N) (c : G.Walk u u),
         c.IsCycle → c.length ≤ 5 * (q + 2) + 10 ∧ c.length < 5 * (q + 2) + 13) ∧
       (pathJoinGraph (q + 3) 3).minDegree = 4 + q ∧
       (∀ (u : Fin ((q + 3) + (q + 3 + 1) * 3)) (c : (pathJoinGraph (q + 3) 3).Walk u u),
@@ -501,8 +633,17 @@ theorem shifted_master_g_hyperbola_and_lam5_wall :
         (lam - 9) * r ∧
       (4 * (lam - g) - (lam - 4) * (q - r)) - (4 * (lam - g) + 4 * r - (lam - 4) * q) =
         (lam - 8) * r) ∧
-    (cyclicWeight 4 [4, 6, 6, 6] = 5 * (1 + 2) + 5 ∧
-     cyclicWeight 4 [4, 6, 6, 6] < 5 * (1 + 2) + 8) ∧
+    ((∀ (x y : Fin 7) (tail : List (Fin 7)) (q : ℕ),
+        q + 4 ≤ sumB0 (x :: y :: tail) →
+        q + 3 ≤ sumB2 (x :: y :: tail) →
+        q + 2 ≤ sumB1 (x :: y :: tail) →
+        5 * (q + 2) + 10 ≤ cyclicWeight 4 (x :: y :: tail)) ∧
+     (∀ (x y : Fin 7) (tail : List (Fin 7)) (t q : ℕ),
+        5 ≤ t →
+        q + 3 ≤ sumB0 (x :: y :: tail) →
+        q + 3 ≤ sumB2 (x :: y :: tail) →
+        q + 2 ≤ sumB1 (x :: y :: tail) →
+        5 * (q + 2) + min (q + 8) 10 ≤ cyclicWeight t (x :: y :: tail))) ∧
     (∀ lam q r r2 : ℕ, 6 ≤ lam → (lam - 5) * q ≤ 5 * (lam - 5) + 4 * r + r2 →
       lam * (q + 2) + 3 ≤ 7 * lam + 5 * q - 5 * 4 - 2 + 4 * r + r2) := by
   sorry
@@ -611,6 +752,69 @@ theorem k3_two_vertex_cut_connectivity_lemma {V : Type*} [Fintype V] [DecidableE
     (k ≤ r1 + m + 2 ∧ k ≤ r2 + m + 2 ∧ k ≤ r3 + m + 2) ∧
     (k ≤ r1 + r2 + m + 1 ∧ k ≤ r1 + r3 + m + 1 ∧ k ≤ r2 + r3 + m + 1) ∧
     4 * k ≤ 2 * (r1 + r2 + r3 + m) + 2 * (m + sg) := by
+  sorry
+
+/-- Theorem 18 (`V1`, `MC-3` repaired Paper #19 Thm 7): Complete `SimpleGraph` verification of all
+three repaired Li–Ning (2021) Theorem 1.1 sharpness families: arbitrary-order odd-`k` `M(r, m)`
+(`r ≥ 1, m ≥ 2, k = 2m + 1 < n = 2 + 2rm`), even-`k ≥ 6` `E_m = K_{m-1} ∨ (K_2 ⊔ m K_1)`, and
+minimal `2`-connected `k = 4` witness `E_2^*` on `Fin 5`. -/
+theorem li_ning_multilobe_and_even_k_sharpness_families :
+    (∀ (r m : ℕ) (_hr : 1 ≤ r) (_hm : 2 ≤ m),
+      let G := multiLobeLiNingGraph r m
+      2 * m + 1 < 2 + r * (2 * m) ∧
+      (∀ z : Fin (2 + r * (2 * m)), (G.induce {v : Fin (2 + r * (2 * m)) | v ≠ z}).Connected) ∧
+      (∀ v : Fin (2 + r * (2 * m)),
+        (v.val < 2 → G.degree v = r * m) ∧
+        (2 ≤ v.val ∧ (v.val - 2) % (2 * m) < m → G.degree v = 2 * m + 1) ∧
+        (2 ≤ v.val ∧ m ≤ (v.val - 2) % (2 * m) → G.degree v = m)) ∧
+      (∀ x y : Fin (2 + r * (2 * m)), x.val = 0 → y.val = 1 →
+        (Finset.univ.filter (fun z : Fin (2 + r * (2 * m)) =>
+          z ≠ x ∧ z ≠ y ∧ 2 * m + 1 ≤ G.degree z)).card = r * m ∧
+        (∀ p : G.Walk x y, p.IsPath → p.length ≤ 2 * m))) ∧
+    (∀ (m : ℕ) (_hm : 3 ≤ m),
+      let G := evenLiNingGraph m
+      (∀ z : Fin (2 * m + 1), (G.induce {v : Fin (2 * m + 1) | v ≠ z}).Connected) ∧
+      (∀ v : Fin (2 * m + 1),
+        (v.val < m - 1 → G.degree v = 2 * m) ∧
+        ((v.val = m - 1 ∨ v.val = m) → G.degree v = m) ∧
+        (m + 1 ≤ v.val → G.degree v = m - 1)) ∧
+      (∀ x y : Fin (2 * m + 1), x.val = m + 1 → y.val = m + 2 →
+        (Finset.univ.filter (fun z : Fin (2 * m + 1) =>
+          z ≠ x ∧ z ≠ y ∧ 2 * m ≤ G.degree z)).card = m - 1 ∧
+        (∀ p : G.Walk x y, p.IsPath → p.length ≤ 2 * m - 1))) ∧
+    ((∀ z : Fin 5, (evenK4LiNingGraph.induce {v : Fin 5 | v ≠ z}).Connected) ∧
+     (Finset.univ.filter (fun z : Fin 5 =>
+       z ≠ 3 ∧ z ≠ 4 ∧ 4 ≤ evenK4LiNingGraph.degree z)).card = 1 ∧
+     (∃ p : evenK4LiNingGraph.Walk 3 4, p.IsPath ∧ p.length = 3) ∧
+     (∀ p : evenK4LiNingGraph.Walk 3 4, p.IsPath → p.length ≤ 3)) := by
+  sorry
+
+/-- Theorem 19 (`V1`, `MC-1`/`MC-2` Paper #19 Thm 24 Graph Bridge): Universal `SimpleGraph V`
+4-vertex longest residual path no-`C_4` endpoint-asymmetry lemma proving `¬ G.Adj v1 v4`,
+`¬ (G.Adj v1 v3 ∧ G.Adj v2 v4)`, at least one endpoint has `|N_R(v_i)| ≤ 1`, and at least one
+endpoint has `≥ δ(G) - 1` cycle neighbors while the other has `≥ δ(G) - 2`. -/
+theorem four_vertex_longest_path_no_c4_endpoint_deg {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (C R : Finset V)
+    (v1 v2 v3 v4 : V)
+    (hdisj : Disjoint C R)
+    (hv1R : v1 ∈ R) (hv2R : v2 ∈ R) (hv3R : v3 ∈ R) (hv4R : v4 ∈ R)
+    (h12_ne : v1 ≠ v2) (h13_ne : v1 ≠ v3) (h14_ne : v1 ≠ v4)
+    (h23_ne : v2 ≠ v3) (h24_ne : v2 ≠ v4) (h34_ne : v3 ≠ v4)
+    (he12 : G.Adj v1 v2) (he23 : G.Adj v2 v3) (he34 : G.Adj v3 v4)
+    (hno_c4 : ∀ (u : {w : V | w ∈ R}) (c : (G.induce {w : V | w ∈ R}).Walk u u),
+      c.IsCycle → c.length ≤ 3)
+    (hmax1 : G.neighborFinset v1 ∩ R ⊆ {v2, v3, v4})
+    (hmax4 : G.neighborFinset v4 ∩ R ⊆ {v1, v2, v3})
+    (hcov1 : ∀ w ∈ G.neighborFinset v1, w ∈ C ∨ w ∈ R)
+    (hcov4 : ∀ w ∈ G.neighborFinset v4, w ∈ C ∨ w ∈ R) :
+    ¬ G.Adj v1 v4 ∧
+    ¬ (G.Adj v1 v3 ∧ G.Adj v2 v4) ∧
+    ((G.neighborFinset v1 ∩ R).card ≤ 1 ∨ (G.neighborFinset v4 ∩ R).card ≤ 1) ∧
+    ((G.neighborFinset v1 ∩ R).card ≤ 2 ∧ (G.neighborFinset v4 ∩ R).card ≤ 2) ∧
+    ((G.minDegree - 1 ≤ (G.neighborFinset v1 ∩ C).card ∧
+      G.minDegree - 2 ≤ (G.neighborFinset v4 ∩ C).card) ∨
+     (G.minDegree - 1 ≤ (G.neighborFinset v4 ∩ C).card ∧
+      G.minDegree - 2 ≤ (G.neighborFinset v1 ∩ C).card)) := by
   sorry
 
 end MorpheusCD19Challenge

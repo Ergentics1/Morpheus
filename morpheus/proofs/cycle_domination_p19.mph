@@ -97,12 +97,12 @@ theorem p19_h8_shifted_master_g_identity :
             == 5 * (lam - g) - 2 + 4 * r + r2 - (lam - 5) * q - e
     by auto
 
-theorem p19_h8_lam5_two_branch_cactus_wall :
-    forall q : Int,
-        5 * (q + 3) - 5 * (q + 2) == 5
+theorem p19_ed8_bondy_k4_onesided_margin :
+    forall delta : Int,
+        (5 * delta - 1) - ((delta - 4 + 2) * (4 + 1) - 2) == 11
     by auto
 
--- 6. Smith t <= 3 Unconditional Closure (H9), Iterated Kelmans Decay (H10), & Edition-6 UD4/UD3 Locks
+-- 6. Smith t <= 3 Unconditional Closure (H9), Iterated Kelmans Decay (H10), & Edition-6/8 Locks
 theorem p19_h9_smith_k3_three_singleton_sum :
     forall k u m : Rat, u + 2 * m >= 3 * k - 6, 2 * u + m >= 3 * k - 3 =>
         2 * u + 2 * (m + 3) >= 4 * k
@@ -122,4 +122,14 @@ theorem p19_ed6_ud4_discrepancy_and_c6_potential :
         (5 * (lam - g) - 2 - (lam - 5) * (q - r))
             - (5 * (lam - g) - 2 + 4 * r - (lam - 5) * q)
             == (lam - 9) * r
+    by auto
+
+theorem p19_ed8_m_rm_strict_feasibility :
+    forall r m : Int,
+        (2 + 2 * r * m) - (2 * m + 1) == 1 + 2 * (r - 1) * m
+    by auto
+
+theorem p19_ed8_gutierrez_lemma9_threshold :
+    forall n k : Rat, 9 * k >= n + 30 =>
+        10 * k - n - 30 >= k
     by auto

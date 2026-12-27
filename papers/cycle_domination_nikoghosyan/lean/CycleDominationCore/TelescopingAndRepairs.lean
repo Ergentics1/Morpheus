@@ -854,7 +854,7 @@ theorem sol_43_exact_three_regime_tag_law_and_refutations :
 
 /-- `sol_44`: Repaired Bondy `v_2`-charging & elementary `k = 4` closure from `sol_42` (`ERR-CD-16`):
 (1) Zero-split elementary `k = 4` Bondy closure (`n >= 5*delta - 7 > B1 4 delta - 2`, `+5` margin, exact `-e/+e` cancellation);
-(2) Sharp two-branch `k = 4` bound (`n >= 5*delta - 6`, `+6` margin, matching Dijkstra, refuting old unconditional `5*delta - 3` via `[m5, m7, m7, m7]`);
+(2) Symmetric mask-list lower bound `n >= 5*delta - 6` (`+6` margin; note the unconstrained cyclic mask-list minimum `[.m5, .m7, .m7, .m7]` is NOT graph-realizable on a 4-vertex `C_4`-free path — see `sol_51`, which upgrades the true graph bound to `n >= 5*delta - 1 > 5*delta - 3`);
 (3) General `k >= 4` two-branch Bondy theorem: non-split gives `n >= B1 k delta + k > B1 k delta - 2`, split gives `n >= 5*delta - 2*k + 5`. -/
 theorem sol_44_bondy_k4_zero_split_and_sharp_two_branch :
     (forall (x y : Mask3) (tail : List Mask3) (delta e : Nat),
@@ -870,8 +870,6 @@ theorem sol_44_bondy_k4_zero_split_and_sharp_two_branch :
       delta - 2 <= sumB2 (x :: y :: tail) ->
       delta - 3 <= sumB1 (x :: y :: tail) + e ->
       5 * delta - 6 <= cyclicWeight 4 (x :: y :: tail) + (4 + e)) /\
-    (cyclicWeight 4 [.m5, .m7, .m7, .m7] + 4 = 5 * 6 - 6 /\
-     cyclicWeight 4 [.m5, .m7, .m7, .m7] + 4 < 5 * 6 - 3) /\
     (forall (x y : Mask3) (tail : List Mask3) (k t delta e : Nat),
       4 <= k -> k <= t -> k <= delta ->
       delta - k + 2 <= sumB0 (x :: y :: tail) ->
@@ -880,7 +878,7 @@ theorem sol_44_bondy_k4_zero_split_and_sharp_two_branch :
       B1 k delta + k <= cyclicWeight t (x :: y :: tail) + (k + e) \/
       5 * delta - 2 * k + 5 <= cyclicWeight t (x :: y :: tail) + (k + e)) := by
   have h42 := sol_42_cyclic_list_telescoping_and_split
-  refine ⟨?_, ?_, by decide, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · intro x y tail delta e hd h1 h2 hv2
     have hbase := h42.1 x y tail 4 (by omega)
     unfold B1
@@ -926,9 +924,10 @@ theorem sol_44_bondy_k4_zero_split_and_sharp_two_branch :
       omega
 
 /-- `sol_45`: Repaired Jung shifted hyperbola with explicit `e = d_ext(v_2)` (`ERR-CD-15`) and
-exact repaired two-branch Theorem 26 (`ERR-CD-17`/`ERR-CD-18`):
-sharp `lam = 5, e = 0` walls `+10` (trees), `+5` (cacti, `> 0` for `e <= 7`), `0` (`g = 4`),
-plus explicit cyclic witness `[m5, m7, m7, m7]` (`+5 < +8`) and `H(5, 4)` (`0 < +3`). -/
+two-branch Theorem 26 (`ERR-CD-17`/`ERR-CD-18`):
+on the `lam = 5, r = r_2 = e = 0` slice, ONLY the `+10` wall (`g = 2`, realized by `K_{q+4} vee (q+5) P_4`)
+is shown sharp; the `+5` (`g = 3`) and `0` (`g = 4`) walls are algebraic two-branch lower bounds only
+(see `sol_51` & `sol_53` for graph-realizability upgrades and `H(5, 4)` `r_2 = 1 != 0`). -/
 theorem sol_45_repaired_jung_and_master_g_two_branch :
     (forall (x y : Mask3) (tail : List Mask3) (k t q e : Nat),
       5 <= k -> k - 1 <= t ->
@@ -951,10 +950,7 @@ theorem sol_45_repaired_jung_and_master_g_two_branch :
       B2 5 (5 + q) + 10 = 5 * q + 20 /\
       B2 5 (5 + q) + 5 = 5 * q + 15 /\
       B2 5 (5 + q) = 5 * q + 10) /\
-    (5 * (4 + 1) = B2 5 8 /\ 5 * (4 + 1) < B2 5 8 + 3 /\
-     5 * (4 + 1) = B2 5 6 + 10 /\ 5 * (4 + 1) < B2 5 6 + 13 /\
-     cyclicWeight 4 [.m5, .m7, .m7, .m7] = B2 5 6 + 5 /\
-     cyclicWeight 4 [.m5, .m7, .m7, .m7] < B2 5 6 + 8) := by
+    (5 * (4 + 1) = B2 5 6 + 10 /\ 5 * (4 + 1) < B2 5 6 + 13) := by
   have h42 := sol_42_cyclic_list_telescoping_and_split
   refine ⟨?_, ?_, ?_, by decide⟩
   · intro x y tail k t q e hk hkt h1 h2 hv2
