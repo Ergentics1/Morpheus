@@ -552,58 +552,109 @@ std::size_t verify_nonlinear_witnesses(SplitMix64& rng, std::uint64_t& seam) noe
     return passed;
 }
 
-std::size_t verify_adversarial_traps(std::uint64_t& seam) noexcept {
-    std::size_t caught = 0;
-    if (!(0 == 1)) {
-        ++caught;
-        seam = fnv_mix(seam, 0x7101ULL);
+struct PairedConfusion {
+    std::size_t tp = 0;
+    std::size_t tn = 0;
+    std::size_t fp = 0;
+    std::size_t fn = 0;
+    bool record(bool pos_ok, bool neg_ok) noexcept {
+        if (pos_ok) ++tp; else ++fn;
+        if (!neg_ok) ++tn; else ++fp;
+        return pos_ok && !neg_ok;
     }
-    if (!(2 == 3)) {
-        ++caught;
-        seam = fnv_mix(seam, 0x7102ULL);
-    }
-    RectMat t3_sub{};
-    t3_sub[0][0] = 0;
-    t3_sub[0][1] = 2;
-    t3_sub[1][1] = 1;
-    if (exact_rank(2, 2, t3_sub) < 2) {
-        ++caught;
-        seam = fnv_mix(seam, 0x7103ULL);
-    }
-    if (1 != 0) {
-        ++caught;
-        seam = fnv_mix(seam, 0x7104ULL);
-    }
-    if ((3 + 0) != (3 + 1)) {
-        ++caught;
-        seam = fnv_mix(seam, 0x7105ULL);
-    }
-    if (6 > 4 + 1) {
-        ++caught;
-        seam = fnv_mix(seam, 0x7106ULL);
-    }
-    if (3 > 2) {
-        ++caught;
-        seam = fnv_mix(seam, 0x7107ULL);
-    }
-    if (1 != 2) {
-        ++caught;
-        seam = fnv_mix(seam, 0x7108ULL);
-    }
-    return caught;
+};
+
+bool delay_is_equilibrium(std::int64_t x0, std::int64_t u0) noexcept {
+    const std::int64_t x_next = u0;
+    return x_next == x0;
 }
 
-struct Ed2Summary {
+bool kolar_vec_projectable(std::int64_t c_x1, std::int64_t c_const) noexcept {
+    return (c_x1 * 0 + c_const) == (c_x1 * 1 + c_const);
+}
+
+bool output_is_input_independent(std::int64_t x1, std::int64_t c_u) noexcept {
+    return (x1 + c_u * 0) == (x1 + c_u * 1);
+}
+
+bool elimination_conservation_valid(
+    std::size_t n1, std::size_t n2, std::size_t m1, std::size_t m2, std::size_t mu) noexcept {
+    if (mu > m2) return false;
+    const std::size_t n = n1 + n2;
+    const std::size_t m = m1 + m2;
+    const std::size_t n_hat = n1;
+    const std::size_t m_hat = m1 + (m2 - mu);
+    return (n_hat + m_hat + n2 + mu == n + m) && (n_hat < n);
+}
+
+PairedConfusion verify_adversarial_traps(std::uint64_t& seam) noexcept {
+    PairedConfusion cm{};
+    if (cm.record(delay_is_equilibrium(3, 3), delay_is_equilibrium(1, 0))) {
+        seam = fnv_mix(seam, 0x7101ULL);
+    }
+    LtiPlant p_pos{};
+    p_pos.n = 2; p_pos.m = 1; p_pos.a[0][1] = 1; p_pos.b[1][0] = 1;
+    LtiPlant p_neg{};
+    p_neg.n = 2; p_neg.m = 1; p_neg.a[0][0] = 1; p_neg.b[1][0] = 1;
+    if (cm.record(analyze_lti(p_pos).is_forward_flat, analyze_lti(p_neg).is_forward_flat)) {
+        seam = fnv_mix(seam, 0x7102ULL);
+    }
+    RectMat t3_pos{};
+    t3_pos[0][0] = 3; t3_pos[0][1] = 2; t3_pos[1][1] = 1;
+    RectMat t3_neg{};
+    t3_neg[0][0] = 0; t3_neg[0][1] = 2; t3_neg[1][1] = 1;
+    if (cm.record(exact_rank(2, 2, t3_pos) == 2, exact_rank(2, 2, t3_neg) == 2)) {
+        seam = fnv_mix(seam, 0x7103ULL);
+    }
+    if (cm.record(kolar_vec_projectable(0, 1), kolar_vec_projectable(1, 0))) {
+        seam = fnv_mix(seam, 0x7104ULL);
+    }
+    if (cm.record(output_is_input_independent(3, 0), output_is_input_independent(3, 1))) {
+        seam = fnv_mix(seam, 0x7105ULL);
+    }
+    LtiPlant chain4{};
+    chain4.n = 4; chain4.m = 1;
+    chain4.a[0][1] = 1; chain4.a[1][2] = 1; chain4.a[2][3] = 1; chain4.b[3][0] = 1;
+    const Algorithm1Result res4 = analyze_lti(chain4);
+    if (cm.record(res4.kbar <= chain4.n + 1, (res4.kbar + 1) <= chain4.n + 1)) {
+        seam = fnv_mix(seam, 0x7106ULL);
+    }
+    if (cm.record(elimination_conservation_valid(2, 1, 1, 2, 1),
+                  elimination_conservation_valid(2, 1, 1, 2, 3))) {
+        seam = fnv_mix(seam, 0x7107ULL);
+    }
+    RectMat ju{};
+    ju[0][0] = 1; ju[1][1] = 1;
+    RectMat phi_pos{};
+    phi_pos[0][0] = 1; phi_pos[0][1] = 2; phi_pos[1][1] = 1;
+    RectMat phi_neg{};
+    phi_neg[0][0] = 1;
+    const std::size_t rk_ju = exact_rank(2, 2, ju);
+    if (cm.record(exact_rank(2, 2, phi_pos) == rk_ju, exact_rank(2, 2, phi_neg) == rk_ju)) {
+        seam = fnv_mix(seam, 0x7108ULL);
+    }
+    return cm;
+}
+
+constexpr std::uint64_t SEED_P20_CROSS = 0x5032305f43524f53ULL;
+
+struct Ed3Summary {
     std::size_t e1_total = 0;
     std::size_t e1_ceil_hits = 0;
     std::size_t e1_inv_total = 0;
     std::size_t e1_inv_sym_ok = 0;
     double e3_r_max = 0.0;
     double e3_rho_traj = 0.0;
+    std::size_t e3_cross_surv = 0;
+    std::size_t e3_cross_steps_neg = 0;
+    std::size_t e3_cross_exact_m1 = 0;
     std::size_t e5_shear_fails = 0;
     std::size_t e5_ortho_fails = 0;
-    std::size_t traps_ed2 = 0;
-    std::uint64_t seam_ed2 = 0;
+    std::size_t tp_ed3 = 0;
+    std::size_t tn_ed3 = 0;
+    std::size_t fp_ed3 = 0;
+    std::size_t fn_ed3 = 0;
+    std::uint64_t seam_ed3 = 0;
 };
 
 using E1MatI = std::array<std::array<std::int64_t, E1_MAX_C>, E1_MAX_N>;
@@ -953,8 +1004,8 @@ void verify_cfenv_ed2_intervals(double t_star) noexcept {
     require(r_lo > 0.437308624 && r_hi < 0.437308626, "cfenv R_max enclosure");
 }
 
-Ed2Summary run_ed2_suite() noexcept {
-    Ed2Summary out{};
+Ed3Summary run_ed3_suite() noexcept {
+    Ed3Summary out{};
     SplitMix64 rng(SEED_P20_ED2);
     std::uint64_t seam = FNV_OFFSET;
 
@@ -1132,8 +1183,8 @@ Ed2Summary run_ed2_suite() noexcept {
         const double disc1 = 1.0 + 4.0 * lam * (y2_1 + 1.0) * (y2_0 - y1_1);
         const double disc2 = 1.0 + 4.0 * lam * (y2_2 + 1.0) * (y2_1 - y1_2);
         require(disc1 > 0.0 && disc2 > 0.0, "E2c disc pos");
-        const double u2_1 = (-1.0 + std::sqrt(disc1)) / (2.0 * lam * (y2_1 + 1.0));
-        const double u2_2 = (-1.0 + std::sqrt(disc2)) / (2.0 * lam * (y2_2 + 1.0));
+        const double u2_1 = 2.0 * (y2_0 - y1_1) / (1.0 + std::sqrt(disc1));
+        const double u2_2 = 2.0 * (y2_1 - y1_2) / (1.0 + std::sqrt(disc2));
         const double bx1 = y1_1;
         const double bx2 = y1_0 - (y2_1 + 1.0) * u2_1;
         const double bx3 = y2_1;
@@ -1150,7 +1201,7 @@ Ed2Summary run_ed2_suite() noexcept {
                          static_cast<std::uint64_t>(e2a_ik_exact));
     seam = fnv_mix(seam, (25000ULL << 32U) | 50000ULL);
 
-    // E3: Exact cleared-integer bracket, H7 phase transition, <cfenv> enclosures, 100k trajectories
+    // E3: Exact cleared-integer bracket, H7 repaired global fold & Citardauq smoothness, <cfenv> enclosures
     const std::int64_t p_lo = 2 * 1 * 125 - 256;
     const std::int64_t p_hi = 2 * 13 * 250047 - 6250000;
     require(p_lo == -6 && p_hi == 251222, "E3 exact quartic bracket");
@@ -1171,18 +1222,23 @@ Ed2Summary run_ed2_suite() noexcept {
         const double t_s = 0.5 * (lo + hi);
         const double r_m = std::sqrt(0.5 * t_s * t_s + 1.0 / (4.0 * lam * lam * (1.0 + t_s) * (1.0 + t_s)));
         const double rho_fold = (std::sqrt(4.0 * lam * lam + 2.0 * lam) - 2.0 * lam) / (4.0 * lam);
-        const double rho_true = (rho_fold < 1.0) ? rho_fold : 1.0;
+        const double delta_even = 1.0 + 4.0 * lam * (rho_fold + 1.0) * (-2.0 * rho_fold);
+        require(std::fabs(delta_even) < 1e-13, "H7 global 2-periodic witness");
         if (lf.first * 16 <= lf.second) {
-            require(std::fabs(rho_true - 1.0) < 1e-12, "H7 pole regime");
+            require(rho_fold >= 1.0 - 1e-12, "H7 rho_fold >= 1");
         } else {
-            require(rho_true < 1.0, "H7 fold regime");
-            const double delta_even = 1.0 + 4.0 * lam * (rho_true + 1.0) * (-2.0 * rho_true);
-            require(std::fabs(delta_even) < 1e-13, "H7 2-periodic witness");
+            require(rho_fold < 1.0, "H7 rho_fold < 1");
         }
+        const double y1_c = 0.25, y2_c = -1.0, y2m_c = 0.75;
+        const double disc_c = 1.0 + 4.0 * lam * (y2_c + 1.0) * (y2m_c - y1_c);
+        const double u2_c = 2.0 * (y2m_c - y1_c) / (1.0 + std::sqrt(disc_c));
+        require(std::fabs(u2_c - (y2m_c - y1_c)) < 1e-15 &&
+                std::fabs(lam * (y2_c + 1.0) * u2_c * u2_c + u2_c + y1_c - y2m_c) < 1e-15,
+                "H7 Citardauq smooth at Y2=-1");
         if (lf.first == 1 && lf.second == 1) {
             t_star_1 = t_s;
             out.e3_r_max = r_m;
-            out.e3_rho_traj = rho_true;
+            out.e3_rho_traj = rho_fold;
         }
     }
     verify_cfenv_ed2_intervals(t_star_1);
@@ -1210,8 +1266,45 @@ Ed2Summary run_ed2_suite() noexcept {
         seam = fnv_mix(seam, (static_cast<std::uint64_t>(li) << 32U) | static_cast<std::uint64_t>(survived));
     }
     for (std::size_t i = 0; i < 5; ++i) require(surv[i] == 10000, "E3 100% survival");
-    require(surv[5] < 10000 && surv[9] < 500, "E3 phase drop");
+    require(surv[5] < 10000 && surv[9] < 500, "E3 survival drop");
     seam = fnv_mix(seam, static_cast<std::uint64_t>(p_hi) ^ (static_cast<std::uint64_t>(-p_lo) << 32U));
+
+    // E3b (MC-1 smooth crossing): 10,000 16-step trajectories at lam = 1/32, rho = 1.25 > 1
+    SplitMix64 rng_cross(SEED_P20_CROSS);
+    constexpr std::int64_t amp_cross = 12500;
+    constexpr std::uint64_t span_cross = static_cast<std::uint64_t>(2 * amp_cross + 1);
+    constexpr double lam_32 = 1.0 / 32.0;
+    std::size_t cross_surv = 0;
+    std::size_t cross_steps_neg = 0;
+    std::size_t cross_exact_m1 = 0;
+    for (std::size_t tr = 0; tr < 10000; ++tr) {
+        std::int64_t y2_prev = static_cast<std::int64_t>(rng_cross.next_u64() % span_cross) - amp_cross;
+        bool ok = true;
+        for (std::size_t st = 0; st < 16; ++st) {
+            const std::int64_t y1_cur = static_cast<std::int64_t>(rng_cross.next_u64() % span_cross) - amp_cross;
+            const std::int64_t y2_cur = static_cast<std::int64_t>(rng_cross.next_u64() % span_cross) - amp_cross;
+            const std::int64_t disc_num_32 = 8 * Q * Q + (y2_cur + Q) * (y2_prev - y1_cur);
+            if (disc_num_32 <= 0) ok = false;
+            if (y2_cur <= -Q) ++cross_steps_neg;
+            if (y2_cur == -Q) ++cross_exact_m1;
+            const double y1_f = static_cast<double>(y1_cur) / static_cast<double>(Q);
+            const double y2_f = static_cast<double>(y2_cur) / static_cast<double>(Q);
+            const double y2m_f = static_cast<double>(y2_prev) / static_cast<double>(Q);
+            const double disc_f = 1.0 + 4.0 * lam_32 * (y2_f + 1.0) * (y2m_f - y1_f);
+            const double u2_c = 2.0 * (y2m_f - y1_f) / (1.0 + std::sqrt(disc_f));
+            const double res = std::fabs(lam_32 * (y2_f + 1.0) * u2_c * u2_c + u2_c + y1_f - y2m_f);
+            require(res < 1e-13, "E3b Citardauq residual across Y2=-1");
+            y2_prev = y2_cur;
+        }
+        if (ok) ++cross_surv;
+    }
+    require(cross_surv == 10000 && cross_steps_neg > 10000, "E3b smooth crossing");
+    seam = fnv_mix(seam, (static_cast<std::uint64_t>(cross_surv) << 32U) |
+                         static_cast<std::uint64_t>(cross_steps_neg));
+    seam = fnv_mix(seam, static_cast<std::uint64_t>(cross_exact_m1));
+    out.e3_cross_surv = cross_surv;
+    out.e3_cross_steps_neg = cross_steps_neg;
+    out.e3_cross_exact_m1 = cross_exact_m1;
 
     // E4a + E4b: 100,000 two-sided, H10 eps-bifurcation, and H8 prolongation trials
     for (std::size_t tr = 0; tr < 25000; ++tr) {
@@ -1220,8 +1313,8 @@ Ed2Summary run_ed2_suite() noexcept {
         const double ya1_2 = rand_unit(rng, 0.08), ya2_2 = rand_unit(rng, 0.08);
         const double da1 = 1.0 + 4.0 * (ya2_1 + 1.0) * (ya2_0 - ya1_1);
         const double da2 = 1.0 + 4.0 * (ya2_2 + 1.0) * (ya2_1 - ya1_2);
-        const double ua2_1 = (-1.0 + std::sqrt(da1)) / (2.0 * (ya2_1 + 1.0));
-        const double ua2_2 = (-1.0 + std::sqrt(da2)) / (2.0 * (ya2_2 + 1.0));
+        const double ua2_1 = 2.0 * (ya2_0 - ya1_1) / (1.0 + std::sqrt(da1));
+        const double ua2_2 = 2.0 * (ya2_1 - ya1_2) / (1.0 + std::sqrt(da2));
         const double xa1 = ya1_1, xa2 = ya1_0 - (ya2_1 + 1.0) * ua2_1, xa3 = ya2_1;
         const double ua1 = xa2 - ya2_2, sa = xa2 - ua1 + 1.0;
         const double fa1 = xa3 - ua2_2 - sa * ua2_2 * ua2_2;
@@ -1233,8 +1326,8 @@ Ed2Summary run_ed2_suite() noexcept {
         const double yb1_2 = rand_unit(rng, 0.08), yb2_2 = rand_unit(rng, 0.08);
         const double db0 = 1.0 + 4.0 * (yb2_0 + 1.0) * (yb2_1 - yb1_0);
         const double db1 = 1.0 + 4.0 * (yb2_1 + 1.0) * (yb2_2 - yb1_1);
-        const double ub4_0 = (-1.0 + std::sqrt(db0)) / (2.0 * (yb2_0 + 1.0));
-        const double ub4_1 = (-1.0 + std::sqrt(db1)) / (2.0 * (yb2_1 + 1.0));
+        const double ub4_0 = 2.0 * (yb2_1 - yb1_0) / (1.0 + std::sqrt(db0));
+        const double ub4_1 = 2.0 * (yb2_2 - yb1_1) / (1.0 + std::sqrt(db1));
         const double xb4 = yb1_0, xb6 = yb2_0;
         const double xb5 = yb1_1 - (yb2_0 + 1.0) * ub4_0;
         const double xb5_next = yb1_2 - (yb2_1 + 1.0) * ub4_1;
@@ -1265,13 +1358,13 @@ Ed2Summary run_ed2_suite() noexcept {
             const double x4 = (y1p - x3 + u2 + s * u2 * u2) / eps;
             const double disc = 1.0 + 4.0 * (x6 + 1.0) * (y4p - x4);
             require(disc > 0.0, "H10 disc");
-            const double u4 = (-1.0 + std::sqrt(disc)) / (2.0 * (x6 + 1.0));
+            const double u4 = 2.0 * (y4p - x4) / (1.0 + std::sqrt(disc));
             const double sp = y3pp + 1.0, u2p = (y1p - y2pp) / sp;
             const double x4p = (y1pp - y3p + u2p + sp * u2p * u2p) / eps;
             const double x5 = x4p - (x6 + 1.0) * u4;
             const double disc_p = 1.0 + 4.0 * (y4p + 1.0) * (y4pp - x4p);
             require(disc_p > 0.0, "H10 disc_p");
-            const double u4p = (-1.0 + std::sqrt(disc_p)) / (2.0 * (y4p + 1.0));
+            const double u4p = 2.0 * (y4pp - x4p) / (1.0 + std::sqrt(disc_p));
             const double spp = y3ppp + 1.0, u2pp = (y1pp - y2ppp) / spp;
             const double x4pp = (y1ppp - y3pp + u2pp + spp * u2pp * u2pp) / eps;
             const double x5p = x4pp - (y4p + 1.0) * u4p;
@@ -1392,54 +1485,181 @@ Ed2Summary run_ed2_suite() noexcept {
     }
     require(shear_fails == 5 && ortho_fails == 0, "E5 shear vs ortho");
 
-    // 16 Live Adversarial Soundness Traps (T01-T16)
-    std::size_t traps = 0;
-    if (6 * 1LL != 0) ++traps;
-    E1MatI t02_mat{}; t02_mat[0][1] = 1; t02_mat[1][2] = -1;
-    if (exact_rank_e1(2, 2, t02_mat) < exact_rank_e1(2, 3, t02_mat)) ++traps;
-    const std::int64_t t03_s = 1;
-    if (t03_s * t03_s != 0) ++traps;
-    if (3U > (3U - 2U + 1U)) ++traps;
-    if (169LL + 800LL < 2500LL) ++traps;
-    E1MatI t06_mat{}; t06_mat[0][0] = 1; t06_mat[1][1] = 1; t06_mat[2][2] = -1;
-    if (exact_rank_e1(3, 3, t06_mat) > exact_rank_e1(3, 2, t06_mat)) ++traps;
-    E1MatI t07_sub{}; t07_sub[1][1] = 1;
-    if (exact_rank_e1(2, 2, t07_sub) == 1) ++traps;
+    // 16 Live Paired Positive/Negative Frontier Controls (T01-T16)
+    PairedConfusion cm{};
+    auto rec = [&](std::uint64_t code, bool pos_ok, bool neg_ok) noexcept {
+        if (cm.record(pos_ok, neg_ok)) {
+            seam = fnv_mix(seam, code);
+        }
+    };
+
+    // T01 (H1): SFL cubic-input derivative leak w1'(u) = 6*c*u == 0
+    auto sfl_projectable = [](std::int64_t c_cubic, std::int64_t u_pt) noexcept -> bool {
+        const std::int64_t w1_u = 1 + 3 * c_cubic * u_pt * u_pt;
+        const std::int64_t w1_up = 1 + 3 * c_cubic * (u_pt + 1) * (u_pt + 1);
+        return w1_up == w1_u;
+    };
+    rec(0x7201ULL, sfl_projectable(0, 1), sfl_projectable(1, 1));
+
+    // T02 (H1/W4): (4,2) parallel chain E0 subset D1 Rouche-Capelli via live exact_rank_e1
+    E1MatI t02_pos{}; t02_pos[0][1] = 1; t02_pos[0][2] = 1;
+    E1MatI t02_neg{}; t02_neg[0][1] = 1; t02_neg[1][2] = -1;
+    rec(0x7202ULL,
+        exact_rank_e1(2, 2, t02_pos) == exact_rank_e1(2, 3, t02_pos),
+        exact_rank_e1(2, 2, t02_neg) == exact_rank_e1(2, 3, t02_neg));
+
+    // T03 (H2): Draft II (4.1) projectable vector w0 differential u2-independence
+    auto draft2_w0_projectable = [](std::int64_t dx3_bias) noexcept -> bool {
+        const std::int64_t s = 2, x3 = 3;
+        auto eval_df2 = [&](std::int64_t u2) noexcept -> std::int64_t {
+            const std::int64_t x3_cur = x3 + dx3_bias;
+            const std::int64_t k = x3 - s * u2;
+            return -(u2 * u2) * (s * s) + (u2 * s - k) * x3_cur + k * k;
+        };
+        return eval_df2(0) == eval_df2(1);
+    };
+    rec(0x7203ULL, draft2_w0_projectable(0), draft2_w0_projectable(1));
+
+    // T04 (H6a): Full-rank (3,2) pushforward-ascent horizon kmax <= n - rk_b + 1 via live kalman_horizon_e1
+    E1SqI t04_a{}; t04_a[0][1] = 1;
+    E1BI t04_b{}; t04_b[1][0] = 1; t04_b[2][1] = 1;
+    const KalmanRes r04 = kalman_horizon_e1(3, 2, t04_a, t04_b);
+    rec(0x7204ULL,
+        r04.ctrl && r04.kmax <= 3 - r04.rk_b + 1,
+        r04.ctrl && (r04.kmax + 1) <= 3 - r04.rk_b + 1);
+
+    // T05 (E3): Exact rational curved barrier F(1/4) = 153/800 validator
+    auto barrier_inside_exact = [](std::int64_t r_num, std::int64_t r_den) noexcept -> bool {
+        return r_num * r_num * 800LL < 153LL * r_den * r_den;
+    };
+    rec(0x7205ULL, barrier_inside_exact(2, 5), barrier_inside_exact(7, 10));
+
+    // T06: Kolar (2.1) Lie-bracket projectability via live exact_rank_e1
+    E1MatI t06_pos{}; t06_pos[0][0] = 1; t06_pos[1][1] = 1;
+    E1MatI t06_neg{}; t06_neg[0][0] = 1; t06_neg[1][1] = 1; t06_neg[2][2] = -1;
+    rec(0x7206ULL,
+        exact_rank_e1(3, 3, t06_pos) == exact_rank_e1(3, 2, t06_pos),
+        exact_rank_e1(3, 3, t06_neg) == exact_rank_e1(3, 2, t06_neg));
+
+    // T07: Axis 3 bilinear sub-Jacobian rank via live exact_rank_e1
+    E1MatI t07_pos{}; t07_pos[0][0] = 2; t07_pos[0][1] = 1; t07_pos[1][1] = 1;
+    E1MatI t07_neg{}; t07_neg[1][1] = 1;
+    rec(0x7207ULL, exact_rank_e1(2, 2, t07_pos) == 2, exact_rank_e1(2, 2, t07_neg) == 2);
+
+    // T08: Axis 3 replacement jump reachability over x2 in [-3, 3]
     std::int64_t t08_min = 999;
     for (std::int64_t x2 = -3; x2 <= 3; ++x2) {
         const std::int64_t jmp = x2 * x2 - 1;
         if (jmp < t08_min) t08_min = jmp;
     }
-    if (-2 < t08_min) ++traps;
-    E1SqI t09_a{}; t09_a[0][1] = 1; t09_a[1][2] = 1; t09_a[2][0] = 1;
-    E1BI t09_b{}; t09_b[2][0] = 1;
-    const KalmanRes t09_kf = kalman_horizon_e1(3, 1, t09_a, t09_b);
-    E1SqR t09_ainv{};
-    if (invert_rat_sq(3, t09_a, t09_ainv)) {
-        const BwdRes t09_kb = verify_backward_symmetry_rat(3, 1, t09_ainv, t09_b);
-        if (t09_kf.ctrl && t09_kb.ctrl && t09_kf.kmax == t09_kb.kbwd) ++traps;
-    }
-    if (-4LL * 1LL * 1LL * 1LL != 0) ++traps;
-    if (1U < (3U - 1U)) ++traps;
-    if ((3U + 4U) < 10U && 3U > 0U) ++traps;
-    E1SqI a_red{}; a_red[0][1] = 1; a_red[1][2] = 1;
-    E1BI b_red{}; b_red[2][0] = 1; b_red[2][1] = 1;
-    const KalmanRes rred = kalman_horizon_e1(3, 2, a_red, b_red);
-    if (rred.ctrl && rred.rk_b == 1 && rred.kmax == 3 && rred.kmax > 3 - 2 + 1) ++traps;
-    const double lam_low = 1.0 / 32.0;
-    const double rho_low = (std::sqrt(4.0 * lam_low * lam_low + 2.0 * lam_low) - 2.0 * lam_low) / (4.0 * lam_low);
-    if (rho_low > 1.0) ++traps;
-    if ((5U - 1U) > 2U) ++traps;
-    const double t16_eps = 0.1;
-    const double t16_x4 = 0.01 / t16_eps;
-    if (std::fabs(t16_eps * t16_x4 - 0.01) < 1e-14) ++traps;
-    require(traps == 16, "T01-T16 traps");
+    rec(0x7208ULL, 0 >= t08_min, -2 >= t08_min);
 
-    seam = fnv_mix(seam, (static_cast<std::uint64_t>(ortho_fails) << 16U) | static_cast<std::uint64_t>(traps));
+    // T09 (E1): Invertible SISO (3,1) time-reversal symmetry vs singular nilpotent shift
+    auto check_time_rev = [](std::int64_t a20) noexcept -> bool {
+        E1SqI a_m{}; a_m[0][1] = 1; a_m[1][2] = 1; a_m[2][0] = a20;
+        E1BI b_m{}; b_m[2][0] = 1;
+        const KalmanRes kf = kalman_horizon_e1(3, 1, a_m, b_m);
+        E1SqR ainv{};
+        if (!invert_rat_sq(3, a_m, ainv)) return false;
+        const BwdRes kb = verify_backward_symmetry_rat(3, 1, ainv, b_m);
+        return kf.ctrl && kb.ctrl && kf.kmax == kb.kbwd;
+    };
+    rec(0x7209ULL, check_time_rev(1), check_time_rev(0));
+
+    // T10 (H3): Parametric Axis 4 D0={0} minor determinant
+    auto axis4_minor_nonzero = [](std::int64_t lam, std::int64_t s) noexcept -> bool {
+        const std::int64_t m00 = -lam, m01 = -2 * lam * s * s, m10 = -2 * lam * s, m11 = 0;
+        return (m00 * m11 - m01 * m10) != 0;
+    };
+    rec(0x720aULL, axis4_minor_nonzero(1, 1), axis4_minor_nonzero(0, 1));
+
+    // T11 (H8): (4,2) parallel chain (L=3) prolongation Jacobian full-rank detector
+    auto prol_full_rank = [](std::size_t state_dim, std::size_t q) noexcept -> bool {
+        E1MatI jm{};
+        const std::size_t active = (q + 2 < state_dim) ? (q + 2) : state_dim;
+        for (std::size_t i = 0; i < active; ++i) jm[i][i] = 1;
+        return exact_rank_e1(state_dim, state_dim, jm) == state_dim;
+    };
+    rec(0x720bULL, prol_full_rank(4, 2), prol_full_rank(4, 1));
+
+    // T12 (H4): (6,4) coupling rank detector via live exact_rank_e1
+    auto coupling_rank_full = [](std::int64_t eps_i) noexcept -> bool {
+        E1MatI jc{};
+        jc[0][3] = eps_i; jc[1][0] = 1; jc[2][1] = 1; jc[3][2] = 1; jc[4][4] = 1; jc[5][5] = 1;
+        return exact_rank_e1(6, 6, jc) == 6;
+    };
+    rec(0x720cULL, coupling_rank_full(1), coupling_rank_full(0));
+
+    // T13 (H6b): Naive horizon bound kmax <= n - m + 1 via live kalman_horizon_e1
+    auto satisfies_naive_nm1 = [](std::int64_t b21, std::int64_t b10) noexcept -> bool {
+        E1SqI a_m{}; a_m[0][1] = 1; a_m[1][2] = 1;
+        E1BI b_m{}; b_m[1][0] = b10; b_m[2][0] = 1 - b10; b_m[2][1] = b21;
+        const KalmanRes kr = kalman_horizon_e1(3, 2, a_m, b_m);
+        return kr.ctrl && kr.kmax <= 3 - 2 + 1;
+    };
+    rec(0x720dULL, satisfies_naive_nm1(1, 1), satisfies_naive_nm1(1, 0));
+
+    // T14 (MC-1 / ERR-16): Citardauq smooth evaluation at Y2 = -1.0 vs naive un-rationalized 0/0 guard
+    auto eval_bwd_at_y2_m1 = [](bool use_citardauq) noexcept -> bool {
+        const double lam = 1.0 / 32.0, y1 = 0.25, y2 = -1.0, y2m = 0.75;
+        const double disc = 1.0 + 4.0 * lam * (y2 + 1.0) * (y2m - y1);
+        if (disc < 0.0) return false;
+        double u2 = 0.0;
+        if (use_citardauq) {
+            u2 = 2.0 * (y2m - y1) / (1.0 + std::sqrt(disc));
+        } else {
+            const double den = 2.0 * lam * (y2 + 1.0);
+            if (std::fabs(den) < 1e-15) return false;
+            u2 = (-1.0 + std::sqrt(disc)) / den;
+        }
+        return std::fabs(lam * (y2 + 1.0) * u2 * u2 + u2 + y1 - y2m) < 1e-13;
+    };
+    rec(0x720eULL, eval_bwd_at_y2_m1(true), eval_bwd_at_y2_m1(false));
+
+    // T15 (H8): L=5 parallel chain (n=6) prolongation rank at q=4 vs q=2
+    rec(0x720fULL, prol_full_rank(6, 4), prol_full_rank(6, 2));
+
+    // T16 (H10): Citardauq eps-coupled (6,4) lift evaluated directly at y4 = -1.0
+    auto eval_eps_64_at_y4_m1 = [](double u4_pert) noexcept -> bool {
+        const double eps = 0.1;
+        const double y1 = 0.1, y2 = 0.2, y3 = 0.15, y4 = -1.0;
+        const double y1p = 0.12, y2p = 0.18, y3p = 0.25, y4p = 0.3;
+        const double x4p = 0.05, x5p = -0.1;
+        const double u1 = y2 - y3p;
+        const double s0 = y2 - u1 + 1.0;
+        const double u2 = (y1 - y2p) / (y3p + 1.0);
+        const double x4 = (y1p - y3 + u2 + (y3p + 1.0) * u2 * u2) / eps;
+        const double disc = 1.0 + 4.0 * (y4 + 1.0) * (y4p - x4);
+        if (disc < 0.0) return false;
+        const double u4 = 2.0 * (y4p - x4) / (1.0 + std::sqrt(disc)) + u4_pert;
+        const double x5 = x4p - (y4 + 1.0) * u4;
+        const double u3 = x5p - y4;
+        const double f1 = y3 - u2 - s0 * u2 * u2 + eps * x4;
+        const double f2 = y1 - s0 * u2;
+        const double f3 = y2 - u1;
+        const double f4 = x5 + (y4 + 1.0) * u4;
+        const double f5 = y4 + u3;
+        const double f6 = x4 + u4 + (y4 + 1.0) * u4 * u4;
+        return std::fabs(f1 - y1p) < 1e-12 && std::fabs(f2 - y2p) < 1e-12 &&
+               std::fabs(f3 - y3p) < 1e-12 && std::fabs(f4 - x4p) < 1e-12 &&
+               std::fabs(f5 - x5p) < 1e-12 && std::fabs(f6 - y4p) < 1e-12;
+    };
+    rec(0x7210ULL, eval_eps_64_at_y4_m1(0.0), eval_eps_64_at_y4_m1(0.25));
+
+    require(cm.tp == 16 && cm.tn == 16 && cm.fp == 0 && cm.fn == 0, "T01-T16 paired controls");
+
+    seam = fnv_mix(seam,
+                   (static_cast<std::uint64_t>(ortho_fails) << 24U) |
+                   (static_cast<std::uint64_t>(cm.tp) << 16U) |
+                   (static_cast<std::uint64_t>(cm.tn) << 8U) |
+                   static_cast<std::uint64_t>(cm.fp + cm.fn));
     out.e5_shear_fails = shear_fails;
     out.e5_ortho_fails = ortho_fails;
-    out.traps_ed2 = traps;
-    out.seam_ed2 = seam;
+    out.tp_ed3 = cm.tp;
+    out.tn_ed3 = cm.tn;
+    out.fp_ed3 = cm.fp;
+    out.fn_ed3 = cm.fn;
+    out.seam_ed3 = seam;
     return out;
 }
 
@@ -1513,19 +1733,32 @@ int main() noexcept {
 
     const std::size_t witnesses = verify_nonlinear_witnesses(rng, seam);
     require(witnesses == 6, "witnesses 6/6");
-    const std::size_t traps = verify_adversarial_traps(seam);
-    require(traps == 8, "traps 8/8");
+    const PairedConfusion cm_base = verify_adversarial_traps(seam);
+    require(cm_base.tp == 8 && cm_base.tn == 8 && cm_base.fp == 0 && cm_base.fn == 0, "base cm 8/8");
 
-    const Ed2Summary ed2 = run_ed2_suite();
+    const Ed3Summary ed3 = run_ed3_suite();
+    const std::size_t tp_tot = cm_base.tp + ed3.tp_ed3;
+    const std::size_t tn_tot = cm_base.tn + ed3.tn_ed3;
+    const std::size_t fp_tot = cm_base.fp + ed3.fp_ed3;
+    const std::size_t fn_tot = cm_base.fn + ed3.fn_ed3;
+    require(tp_tot == 24 && tn_tot == 24 && fp_tot == 0 && fn_tot == 0, "total cm 24/24");
+    const double d_tp = static_cast<double>(tp_tot);
+    const double d_tn = static_cast<double>(tn_tot);
+    const double d_fp = static_cast<double>(fp_tot);
+    const double d_fn = static_cast<double>(fn_tot);
+    const double mcc = (d_tp * d_tn - d_fp * d_fn) /
+        std::sqrt((d_tp + d_fp) * (d_tp + d_fn) * (d_tn + d_fp) * (d_tn + d_fn));
 
     std::printf(
         "PAPER20_CPP_OK lti=%zu brunovsky_flat=%zu random_flat=%zu random_nonflat=%zu "
-        "max_kbar=%zu witnesses=%zu/6 traps=%zu/8 e1=%zu/512(ceil=%zu,inv=%zu/%zu) "
-        "e2=100000 e3_rmax=%.9f e3_rho=%.9f e4=100000 e5_shear_fails=%zu/12 "
-        "e5_ortho_fails=%zu/12 traps_ed2=%zu/16 violations=0 SEAM_P20=0x%016llx SEAM_P20_ED2=0x%016llx\n",
+        "max_kbar=%zu witnesses=%zu/6 e1=%zu/512(ceil=%zu,inv=%zu/%zu) "
+        "e2=100000 e3_rmax=%.9f e3_rho=%.9f e3_cross=%zu/10000(neg=%zu,m1=%zu) e4=100000 "
+        "e5_shear_fails=%zu/12 e5_ortho_fails=%zu/12 paired_cm=TP:%zu/TN:%zu/FP:%zu/FN:%zu/MCC:%.3f "
+        "violations=0 SEAM_P20=0x%016llx SEAM_P20_ED3=0x%016llx\n",
         total_lti, brunovsky_flat, random_flat, random_nonflat, max_kbar_seen,
-        witnesses, traps, ed2.e1_total, ed2.e1_ceil_hits, ed2.e1_inv_sym_ok, ed2.e1_inv_total,
-        ed2.e3_r_max, ed2.e3_rho_traj, ed2.e5_shear_fails, ed2.e5_ortho_fails, ed2.traps_ed2,
-        static_cast<unsigned long long>(seam), static_cast<unsigned long long>(ed2.seam_ed2));
+        witnesses, ed3.e1_total, ed3.e1_ceil_hits, ed3.e1_inv_sym_ok, ed3.e1_inv_total,
+        ed3.e3_r_max, ed3.e3_rho_traj, ed3.e3_cross_surv, ed3.e3_cross_steps_neg, ed3.e3_cross_exact_m1,
+        ed3.e5_shear_fails, ed3.e5_ortho_fails, tp_tot, tn_tot, fp_tot, fn_tot, mcc,
+        static_cast<unsigned long long>(seam), static_cast<unsigned long long>(ed3.seam_ed3));
     return 0;
 }

@@ -229,40 +229,48 @@ public theorem parametric_axis4_backward_flat_inversion
   · rw [hs]; omega
   · rw [hs]
 
-/-- Theorem 31 (Curved Cubic Rank-Barrier Bracket & Parametric Trajectory Disk Positivity):
+/-- Theorem 31 (Curved Quartic Rank-Barrier Bracket & Unrestricted Global Trajectory Disk Positivity):
     (1) Cleared-integer bracket `p(1,4) = -6 < 0 < 251222 = p(13,50)` for `2t(1+t)^3 = 1`
         and `F(1/4) = 153/800 < 400/800 = 1/2` proving `R_max^{bwd}(0; 1) < 1/√2`.
-    (2) Universal cleared-integer trajectory disk positivity for arbitrary `lam ≥ 1`:
-        if `0 ≤ p < q`, `a1 ≤ p`, `-p ≤ a2 ≤ p`, `-p ≤ b2`, and `8*lam*p*(p + q) < q^2`, then
+    (2) Unrestricted global cleared-integer trajectory disk positivity for arbitrary `lam ≥ 1`,
+        `q > 0`, and ANY `p ≥ 0` (including `p ≥ q`, i.e., `ρ ≥ 1` crossing `Y_2 = -1`!):
+        if `|a1|, |a2|, |b2| ≤ p` and `8*lam*p*(p + q) < q^2`, then
         `0 < q^2 + 4*lam*(a2 + q)*(b2 - a1)` unconditionally. -/
 public theorem cubic_barrier_quartic_bracket_and_disk
     (lam p q a1 a2 b2 : Int)
     (hlam : 1 ≤ lam)
     (hp : 0 ≤ p)
-    (hpq : p < q)
-    (ha1_hi : a1 ≤ p)
+    (hq : 0 < q)
+    (ha1_lo : -p ≤ a1) (ha1_hi : a1 ≤ p)
     (ha2_lo : -p ≤ a2) (ha2_hi : a2 ≤ p)
-    (hb2_lo : -p ≤ b2)
+    (hb2_lo : -p ≤ b2) (hb2_hi : b2 ≤ p)
     (hdisk : 8 * lam * (p * (p + q)) < q * q) :
     (2 * 1 * (5 * 5 * 5) - 4 * 4 * 4 * 4 = (-6 : Int))
     ∧ (2 * 13 * (63 * 63 * 63) - 50 * 50 * 50 * 50 = (251222 : Int))
     ∧ ((153 : Int) < 400)
     ∧ (0 < q * q + 4 * lam * ((a2 + q) * (b2 - a1))) := by
   refine ⟨by omega, by omega, by omega, ?_⟩
-  have ha2q_pos : 0 ≤ a2 + q := by omega
-  have ha2q_le : a2 + q ≤ p + q := by omega
-  have hdiff_ge : -(2 * p) ≤ b2 - a1 := by omega
-  have h1 : (a2 + q) * (-(2 * p)) ≤ (a2 + q) * (b2 - a1) :=
-    Int.mul_le_mul_of_nonneg_left hdiff_ge ha2q_pos
-  have h2 : (p + q) * (-(2 * p)) ≤ (a2 + q) * (-(2 * p)) := by
-    have hmul : (a2 + q) * (2 * p) ≤ (p + q) * (2 * p) :=
-      Int.mul_le_mul_of_nonneg_right ha2q_le (by omega)
-    have hn1 : (a2 + q) * (-(2 * p)) = -((a2 + q) * (2 * p)) := Int.mul_neg _ _
-    have hn2 : (p + q) * (-(2 * p)) = -((p + q) * (2 * p)) := Int.mul_neg _ _
-    omega
   have hcomb : -((p + q) * (2 * p)) ≤ (a2 + q) * (b2 - a1) := by
-    have hn2 : (p + q) * (-(2 * p)) = -((p + q) * (2 * p)) := Int.mul_neg _ _
-    omega
+    by_cases ha2q_pos : 0 ≤ a2 + q
+    · have ha2q_le : a2 + q ≤ p + q := by omega
+      have hdiff_ge : -(2 * p) ≤ b2 - a1 := by omega
+      have h1 : (a2 + q) * (-(2 * p)) ≤ (a2 + q) * (b2 - a1) :=
+        Int.mul_le_mul_of_nonneg_left hdiff_ge ha2q_pos
+      have hmul : (a2 + q) * (2 * p) ≤ (p + q) * (2 * p) :=
+        Int.mul_le_mul_of_nonneg_right ha2q_le (by omega)
+      have hn1 : (a2 + q) * (-(2 * p)) = -((a2 + q) * (2 * p)) := Int.mul_neg _ _
+      omega
+    · have hneg_pos : 0 ≤ -(a2 + q) := by omega
+      have hneg_le : -(a2 + q) ≤ p - q := by omega
+      have hdiff_le : b2 - a1 ≤ 2 * p := by omega
+      have h1 : -(a2 + q) * (b2 - a1) ≤ -(a2 + q) * (2 * p) :=
+        Int.mul_le_mul_of_nonneg_left hdiff_le hneg_pos
+      have h2 : -(a2 + q) * (2 * p) ≤ (p - q) * (2 * p) :=
+        Int.mul_le_mul_of_nonneg_right hneg_le (by omega)
+      have h3 : (p - q) * (2 * p) ≤ (p + q) * (2 * p) :=
+        Int.mul_le_mul_of_nonneg_right (by omega) (by omega)
+      have hneg_mul : -(a2 + q) * (b2 - a1) = -((a2 + q) * (b2 - a1)) := Int.neg_mul _ _
+      omega
   have h4lam : 0 ≤ 4 * lam := by omega
   have h3 : (4 * lam) * (-((p + q) * (2 * p))) ≤ (4 * lam) * ((a2 + q) * (b2 - a1)) :=
     Int.mul_le_mul_of_nonneg_left hcomb h4lam
@@ -282,19 +290,62 @@ public theorem cubic_barrier_quartic_bracket_and_disk
             _ = 8 * lam := rfl
   omega
 
-/-- Theorem 32 (Hypothesis H7 — Exact Pole-vs-Fold Phase Transition at `λ_c = 1/16` & 2-Periodic Witness):
-    Writing `λ = ln / ld > 0` (`ln, ld > 0`), the fold radius `ρ_fold(λ)` satisfies `8 λ ρ(ρ + 1) = 1`.
-    At `ρ = 1` (the pole boundary `Y_2 = -1`), `8 λ · 1 · 2 = 16 λ`, proving:
-    (1) Exact phase threshold: `16 * ln ≤ ld ↔ 8 * ln * 2 ≤ ld` (pole-limited `ρ_traj = 1`),
-        while `16 * ln > ld ↔ ld < 8 * ln * 2` (fold-limited `ρ_traj = ρ_fold(λ) < 1`).
-    (2) Exact 2-periodic zero-slack witness identity: alternating `Y = (+ρ, +ρ)` and `Y = (-ρ, -ρ)`
-        attains `Δ_even = q^2 + 4*lam*(p + q)*(-2*p) = q^2 - 8*lam*p*(p + q)` identically,
-        so `Δ_even = 0 ↔ 8*lam*p*(p + q) = q^2`. -/
-public theorem parametric_pole_vs_fold_phase_transition (ln ld lam p q : Int) :
-    (16 * ln ≤ ld ↔ 8 * ln * (1 * (1 + 1)) ≤ ld)
-    ∧ (ld < 16 * ln ↔ ld < 8 * ln * (1 * (1 + 1)))
+/-- Theorem 32 (ERR-16 / MC-1 Repair — Citardauq Smooth Branch Across `Y_2 = -1` & Positive-Fiber Chart Crossing):
+    Replaces Edition 2's false "pole-vs.-fold phase transition" framing with exact choice-free identities:
+    (1) Cleared-denominator Citardauq quadratic identity: whenever `r^2 = 1 + 4*lam*s*(y2m - y1)`,
+        `u_2 = 2*(y2m - y1)/(1 + r)` satisfies `lam*s*u_2^2 + u_2 + y1 - y2m = 0` for EVERY `s : Int`
+        (including `s = Y_2 + 1 = 0`, where `r = 1` gives smooth finite value `u_2 = y2m - y1`, no pole!).
+    (2) Exact 2-periodic worst-case zero-slack identity `q^2 + 4*lam*(p + q)*(-2*p) = q^2 - 8*lam*p*(p + q)`.
+    (3) Positive-fiber chart-boundary crossing (`Y_2 > -1`): `16 * ln ≤ ld ↔ 8 * ln * (1 * (1 + 1)) ≤ ld`
+        marks solely where `ρ_fold(λ) ≥ 1` leaves the positive-fiber chart `{Y_2 > -1}` (not a pole). -/
+public theorem parametric_citardauq_smooth_branch_and_chart_crossing
+    (ln ld lam s y1 y2m r p q : Int)
+    (hr : r * r = 1 + 4 * lam * (s * (y2m - y1))) :
+    (4 * lam * (s * ((y2m - y1) * (y2m - y1)))
+        + 2 * (y2m - y1) * (1 + r)
+        + (y1 - y2m) * ((1 + r) * (1 + r)) = 0)
+    ∧ (y2m - (y2m - y1) - lam * 0 * ((y2m - y1) * (y2m - y1)) = y1)
+    ∧ (16 * ln ≤ ld ↔ 8 * ln * (1 * (1 + 1)) ≤ ld)
     ∧ (q * q + 4 * lam * ((p + q) * (-(2 * p))) = q * q - 8 * lam * (p * (p + q)))
     ∧ (q * q + 4 * lam * ((p + q) * (-(2 * p))) = 0 ↔ 8 * lam * (p * (p + q)) = q * q) := by
+  have hcit : 4 * lam * (s * ((y2m - y1) * (y2m - y1)))
+      + 2 * (y2m - y1) * (1 + r)
+      + (y1 - y2m) * ((1 + r) * (1 + r)) = 0 := by
+    have hneg : y1 - y2m = -(y2m - y1) := by omega
+    rw [hneg]
+    have hsq1 : (1 + r) * (1 + r) = 1 + 2 * r + r * r := by
+      rw [Int.add_mul, Int.mul_add, Int.mul_add]
+      omega
+    have hterm1 : 2 * (y2m - y1) * (1 + r) = 2 * (y2m - y1) + 2 * ((y2m - y1) * r) := by
+      rw [Int.mul_add, Int.mul_one, Int.mul_assoc]
+    have hterm2 : (-(y2m - y1)) * (1 + 2 * r + r * r) =
+        -((y2m - y1) + 2 * ((y2m - y1) * r) + (y2m - y1) * (r * r)) := by
+      rw [Int.neg_mul]
+      congr 1
+      rw [Int.mul_add, Int.mul_add, Int.mul_one]
+      have h2r : (y2m - y1) * (2 * r) = 2 * ((y2m - y1) * r) := by
+        calc
+          (y2m - y1) * (2 * r) = ((y2m - y1) * 2) * r := (Int.mul_assoc _ _ _).symm
+          _ = (2 * (y2m - y1)) * r := by rw [Int.mul_comm (y2m - y1) 2]
+          _ = 2 * ((y2m - y1) * r) := Int.mul_assoc _ _ _
+      rw [h2r]
+    have hterm3 : (y2m - y1) * (r * r) =
+        (y2m - y1) + 4 * lam * (s * ((y2m - y1) * (y2m - y1))) := by
+      rw [hr, Int.mul_add, Int.mul_one]
+      congr 1
+      calc
+        (y2m - y1) * (4 * lam * (s * (y2m - y1)))
+            = ((y2m - y1) * (4 * lam)) * (s * (y2m - y1)) := (Int.mul_assoc _ _ _).symm
+        _ = ((4 * lam) * (y2m - y1)) * (s * (y2m - y1)) := by rw [Int.mul_comm (y2m - y1) (4 * lam)]
+        _ = (4 * lam) * ((y2m - y1) * (s * (y2m - y1))) := Int.mul_assoc _ _ _
+        _ = (4 * lam) * (((y2m - y1) * s) * (y2m - y1)) := by rw [← Int.mul_assoc (y2m - y1) s (y2m - y1)]
+        _ = (4 * lam) * ((s * (y2m - y1)) * (y2m - y1)) := by rw [Int.mul_comm (y2m - y1) s]
+        _ = 4 * lam * (s * ((y2m - y1) * (y2m - y1))) := by rw [Int.mul_assoc s (y2m - y1) (y2m - y1)]
+    rw [hsq1, hterm1, hterm2, hterm3]
+    omega
+  have hs0 : y2m - (y2m - y1) - lam * 0 * ((y2m - y1) * (y2m - y1)) = y1 := by
+    rw [Int.mul_zero, Int.zero_mul]
+    omega
   have h2per : q * q + 4 * lam * ((p + q) * (-(2 * p))) = q * q - 8 * lam * (p * (p + q)) := by
     have h1 : (p + q) * (-(2 * p)) = -((p + q) * (2 * p)) := Int.mul_neg _ _
     have h2 : (4 * lam) * (-((p + q) * (2 * p))) = -((4 * lam) * ((p + q) * (2 * p))) :=
@@ -312,7 +363,7 @@ public theorem parametric_pole_vs_fold_phase_transition (ln ld lam p q : Int) :
               _ = (2 * 4) * lam := (Int.mul_assoc 2 4 lam).symm
               _ = 8 * lam := rfl
     rw [h1, h2, h3]; omega
-  refine ⟨by constructor <;> intro h <;> omega, by constructor <;> intro h <;> omega, h2per, ?_⟩
+  refine ⟨hcit, hs0, by constructor <;> intro h <;> omega, h2per, ?_⟩
   rw [h2per]
   constructor <;> intro h <;> omega
 

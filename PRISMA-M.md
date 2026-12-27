@@ -1,9 +1,9 @@
-# PRISMA-Math v1.4 (Pilot Lineage: PRISMA-M v1.0/v1.1; v1.2; v1.3) — Preferred Reporting Items for Systematic Reviews, Errata Reconciliations, and Meta-Analyses in Deductive Mathematics and Formal Verification
+# PRISMA-Math v1.5 (Pilot Lineage: PRISMA-M v1.0/v1.1; v1.2–v1.4) — Preferred Reporting Items for Systematic Reviews, Errata Reconciliations, and Meta-Analyses in Deductive Mathematics and Formal Verification
 
-**Canonical Standard Identifier (v1.2+):** `PRISMA-Math v1.4` *(superseding internal pilot shorthand `PRISMA-M v1.0`/`v1.1` to eliminate acronym collision with the published `PRISMA-M 2020` Moxibustion extension, Zhang et al., 2020, Chinese Medicine 15:111, PMID 33100229, and aligning with the PRISMA Executive registration proposal; frozen v1.0/v1.1 editions remain unaltered)*  
+**Canonical Standard Identifier (v1.2+):** `PRISMA-Math v1.5` *(superseding internal pilot shorthand `PRISMA-M v1.0`/`v1.1` to eliminate acronym collision with the published `PRISMA-M 2020` Moxibustion extension, Zhang et al., 2020, Chinese Medicine 15:111, PMID 33100229, and aligning with the PRISMA Executive registration proposal; frozen v1.0–v1.4 editions remain unaltered)*  
 **Author:** Ashton Wilson (Ergentics, LLC)  
 **Copyright:** © 2026 Ergentics, LLC. All rights reserved.  
-**Publication Date:** December 25, 2026 *(v1.2 & v1.3 updates: December 26, 2026; v1.4 Research-vs-Engineering Hygiene & Pure Scholarly Decoupling: December 27, 2026)*  
+**Publication Date:** December 25, 2026 *(v1.2 & v1.3: December 26, 2026; v1.4 Layer A/B Hygiene & v1.5 Constructive Regression Invariants, Calibrations Metric, and Statistical Rigor: December 27, 2026)*  
 **Canonical Archival Pilot DOI:** [`10.5281/zenodo.24727553`](https://doi.org/10.5281/zenodo.24727553)  
 **Upstream Foundations Extended:** PRISMA 2020 Statement (Page et al., 2021a, *BMJ*, 372, n71) & Explanation and Elaboration (Page et al., 2021b, *BMJ*, 372, n160); *Publication Manual of the American Psychological Association* (7th ed., American Psychological Association, 2020).
 
@@ -15,7 +15,7 @@
 
 **Acronym Disambiguation (`PRISMA-Math` vs. Pilot `PRISMA-M`):** Because `PRISMA-M 2020` is already registered and published for Moxibustion (Zhang et al., 2020), all new and elevated editions from `v1.2` onward adopt the non-colliding canonical identifier **`PRISMA-Math`** (paralleling `PRISMA-EcoEvo`) so scholarly records, preprints, and formalization companions do not collide with an existing PRISMA extension. Previously published or frozen manuscripts referencing pilot `PRISMA-M v1.0`/`v1.1` remain preserved verbatim.
 
-Upstream PRISMA 2020 explicitly encourages discipline-specific tailoring for non-intervention reviews whenever modifications are reported transparently (Page et al., 2021b). Copying clinical-trial templates directly into mathematics produces pervasive `"N/A"` placeholders and misapplied medical-trial terminology (`GRADE`, `PROSPERO`, `RoB 2`, `PICOS`, `clinical trial`, `patient`). **PRISMA-Math** (`v1.0`–`v1.4`) eliminates those failure modes by mapping all **27 numbered items** onto rigorous mathematical, proof-auditing, falsifiable-hypothesis, graphical-fidelity, moderation-triage, and research-vs-engineering separation requirements while keeping external formalization registries (e.g., Palomar Registry, `Prove2.me`, Mathlib, Tau Ceti) strictly optional, platform-neutral, and cited only when actually used.
+Upstream PRISMA 2020 explicitly encourages discipline-specific tailoring for non-intervention reviews whenever modifications are reported transparently (Page et al., 2021b). Copying clinical-trial templates directly into mathematics produces pervasive `"N/A"` placeholders and misapplied medical-trial terminology (`GRADE`, `PROSPERO`, `RoB 2`, `PICOS`, `clinical trial`, `patient`). **PRISMA-Math** (`v1.0`–`v1.5`) eliminates those failure modes by mapping all **27 numbered items** onto rigorous mathematical, proof-auditing, falsifiable-hypothesis, graphical-fidelity, moderation-triage, research-vs-engineering separation, constructive regression-invariant, and statistical-calibration requirements while keeping external formalization registries (e.g., Palomar Registry, `Prove2.me`, Mathlib, Tau Ceti) strictly optional, platform-neutral, and cited only when actually used.
 
 **Tool-Agnostic Specification Boundary:** This document defines the **pure scholarly reporting standard** independently of any particular repository layout, programming language, build system, or software pipeline. Repository-specific automation profiles belong exclusively in external Layer B implementation guides.
 
@@ -23,7 +23,7 @@ Upstream PRISMA 2020 explicitly encourages discipline-specific tailoring for non
 
 ---
 
-## 2. Core Architectural Pillars of PRISMA-Math (v1.0–v1.4)
+## 2. Core Architectural Pillars of PRISMA-Math (v1.0–v1.5)
 
 Every `PRISMA-Math`-compliant monograph and companion review dossier enforces six orthogonal scholarly requirements:
 
@@ -90,8 +90,8 @@ Implementations and repositories adopting `PRISMA-Math` may enforce these dossie
 
 ## 5. Versioning & Immutable Edition Policy
 
-- `PRISMA-Math` uses semantic versioning (`v1.0`/`v1.1` pilot as `PRISMA-M`, `v1.2`, `v1.3`, `v1.4`, `v2.0`).
-- Prior published papers using earlier conventions, pilot `PRISMA-M v1.0`/`v1.1`, `v1.2`/`v1.3`, or pre-PRISMA frozen baselines remain permanently preserved and are never retroactively altered to force compliance.
+- `PRISMA-Math` uses semantic versioning (`v1.0`/`v1.1` pilot as `PRISMA-M`, `v1.2`, `v1.3`, `v1.4`, `v1.5`, `v2.0`).
+- Prior published papers using earlier conventions, pilot `PRISMA-M v1.0`/`v1.1`, `v1.2`–`v1.4`, or pre-PRISMA frozen baselines remain permanently preserved and are never retroactively altered to force compliance.
 - Substantive updates to existing manuscripts adopt the latest `PRISMA-Math` version cleanly as new, elevated editions referencing their preserved predecessor.
 
 ---
@@ -100,14 +100,14 @@ Implementations and repositories adopting `PRISMA-Math` may enforce these dossie
 
 Modeled on the attribution and open-reuse principles of the PRISMA 2020 Statement (Page et al., 2021a), **PRISMA-Math** (piloted as `PRISMA-M v1.0`) is made openly available for academic, educational, research, and formal-verification use subject to the following **Terms of Use**:
 
-1. **Permitted Use & Tailoring:** Researchers, authors, reviewers, and verification workflows may freely apply, reproduce, and adapt the `PRISMA-Math` 27-item checklist, 4-stage mathematical evidence flow diagram, Governing-Equation Derivation Matrix, Hypothesis–Experiment Falsification Protocol, External Moderation Triage schema (§8), Source-Integrity & Claims Audit Contract (§9), Optional Formalization Registry Protocol (§10), and Research-vs-Engineering Hygiene boundary (§11) in preprints, journal articles, theses, formalization audits, and technical reports.
+1. **Permitted Use & Tailoring:** Researchers, authors, reviewers, and verification workflows may freely apply, reproduce, and adapt the `PRISMA-Math` 27-item checklist, 4-stage mathematical evidence flow diagram, Governing-Equation Derivation Matrix, Hypothesis–Experiment Falsification Protocol, External Moderation Triage schema (§8), Source-Integrity & Claims Audit Contract (§9), Optional Formalization Registry Protocol (§10), Research-vs-Engineering Hygiene boundary (§11), and Constructive Regression Invariants & Calibrations Metric (§12) in preprints, journal articles, theses, formalization audits, and technical reports.
 2. **Mandatory Dual Citation (Required Condition of Use):** Any work that applies, adapts, or reports compliance with `PRISMA-Math` (or pilot `PRISMA-M v1.0`/`v1.1`) **MUST** cite **both**:
    - **Upstream PRISMA 2020 Statement:** Page, M. J., et al. (2021). The PRISMA 2020 statement: An updated guideline for reporting systematic reviews. *BMJ*, *372*, n71. `https://doi.org/10.1136/bmj.n71` (BibTeX key: `page2021`; optionally paired with `page2021ee`, *BMJ*, *372*, n160); **and**
    - **PRISMA-Math Morpheus Extension:** Wilson, A. (2026). *PRISMA-Math: Preferred Reporting Items for Systematic Reviews, Errata Reconciliations, and Meta-Analyses in Deductive Mathematics and Formal Verification (Morpheus Extension; pilot PRISMA-M v1.0)*. Ergentics, LLC. `https://doi.org/10.5281/zenodo.24727553` (BibTeX key: `wilson2026prismam`).
    - Where APA 7th edition manuscript formatting is also used, cite American Psychological Association (2020), `https://doi.org/10.1037/0000165-000` (BibTeX key: `apa2020`).
-3. **Version & Modification Transparency:** Users must state the exact standard version (`PRISMA-Math v1.4`, or earlier exact version applied) and disclose any discipline-specific additions or omissions transparently without substituting `"N/A"` placeholders.
+3. **Version & Modification Transparency:** Users must state the exact standard version (`PRISMA-Math v1.5`, or earlier exact version applied) and disclose any discipline-specific additions or omissions transparently without substituting `"N/A"` placeholders.
 4. **No Implied Endorsement or Conflation:** Using `PRISMA-Math` does not constitute endorsement by the PRISMA Group, the American Psychological Association, the Palomar Registry, `Prove2.me`, the Mathlib community, or Ergentics, LLC, and must not be represented as a clinical-trial registration or an external formalization-registry acceptance certificate.
-5. **Preservation of Rights Notice:** Redistributions of this specification document must retain the author attribution (`Ashton Wilson, Ergentics, LLC`), version tag (`PRISMA-Math v1.4`), and copyright notice (`© 2026 Ergentics, LLC. All rights reserved.`).
+5. **Preservation of Rights Notice:** Redistributions of this specification document must retain the author attribution (`Ashton Wilson, Ergentics, LLC`), version tag (`PRISMA-Math v1.5`), and copyright notice (`© 2026 Ergentics, LLC. All rights reserved.`).
 
 ### Canonical Copy-Paste Citations
 
@@ -257,3 +257,36 @@ A recurring failure mode in AI-assisted formal-mathematics publishing is **archi
 2. **Pure Layer A Reporting Standard:** This specification (`PRISMA-M.md`) itself obeys the same Layer A separation rule: it remains strictly tool-agnostic, containing zero repository-internal file paths, internal CI/bot gate identifiers, or low-level container/PRNG/checker tool names (which belong exclusively in Layer B implementation guides).
 3. **Unbundled Mathematical vs. Engineering Changes:** Pure mathematical library contributions, scholarly standard updates, and manuscript editions SHOULD be developed and reviewed independently from software-engineering, build-pipeline, or CI-tooling refactors.
 4. **Platform-Neutral Formalization Stance:** External formalization platforms (`Palomar`, `Prove2.me`, `Mathlib`, `Tau Ceti`) remain strictly optional Layer B targets; no research manuscript may be burdened with platform-specific staging jargon, checker executable names, or pull-request numbers.
+
+---
+
+## 12. Constructive Regression Invariants, Calibrations Metric ($C_{\mathrm{cal}}$), & Statistical-Parameter Rigor (`PRISMA-Math v1.5`)
+
+Rather than accumulating unbounded per-paper prose rules across peer-review cycles, **`PRISMA-Math v1.5`** distills recurring moderation and mathematical-audit findings into **five finite constructive regression invariants (`RG-1`–`RG-5`)** paired with **one normalized Calibrations Metric ($C_{\mathrm{cal}} \in [0, 1]$)** and explicit statistical reporting parameters.
+
+### 12.1 Five Universal Constructive Regression Invariants (`RG-1`–`RG-5`)
+
+| Invariant | Recurring Failure Mode Prevented | Constructive Verification Requirement |
+| :---: | :--- | :--- |
+| **`RG-1`** | **Removable-Singularity / Chart Conflation** | Before asserting a pole, blow-up, or phase transition at a denominator zero $a(x) = 0$, test algebraic rationalization (e.g., Citardauq form $2c/(-b - \sqrt{\Delta})$) and evaluate smoothness and plant residuals directly across $a(x) = 0$; separate intrinsic fold/domain limits from coordinate-chart restrictions. |
+| **`RG-2`** | **Abstract-vs.-Domain Realizability Gap** | Never present an abstract combinatorial, mask, or algebraic parameter tuple as a sharpness witness or lower-bound refutation until an explicit domain object (finite graph, dynamical system, matrix, or trajectory) instantiating that tuple is constructed and verified against every side condition of the theorem. |
+| **`RG-3`** | **Assigned or Tautological Negative Controls** | Every computational negative control MUST invoke the live decision or verification predicate on a **paired valid input (true positive)** and a **mutated adversarial input (true negative)**, confirming that the mutation flips accept to reject. Direct counter assignments and constant-literal tautologies are prohibited. |
+| **`RG-4`** | **Assumed-Hypothesis & Count-Inflation Blind Spot** | Every formal-verification summary MUST state each theorem's `V1`/`V2`/`V3` tier, literal logical axioms, and **explicit assumed hypotheses vs. mechanically constructed scope** (distinguishing proofs that assume dimensions or verify algebraic identities from full domain/geometric proofs), without padding theorem totals with internal algebraic identity certificates. |
+| **`RG-5`** | **Uncalibrated Parameters & Bare Point Statistics** | Every empirical trial bank, survival sweep, or quantitative meta-analysis MUST report exact sample size $N$, explicit parameter domain and physical/geometric calibration (distinguishing hypothetical models from physical measurements), exact worst-case/quantile residuals, exact **Clopper–Pearson 95% binomial confidence intervals** on empirical proportions, and confusion-matrix metrics (`TP`, `TN`, `FP`, `FN`, `TPR`, `TNR`, `MCC`) on paired controls. |
+
+### 12.2 Unified Calibrations Metric ($C_{\mathrm{cal}} \in [0, 1]$)
+
+To quantify calibration rigor across editions without proliferating disconnected checklists, every `PRISMA-Math v1.5` companion dossier evaluates a five-axis composite calibration score:
+$$C_{\mathrm{cal}} = \frac{1}{5}\bigl(c_{\mathrm{scope}} + c_{\mathrm{det}} + c_{\mathrm{stat}} + c_{\mathrm{real}} + c_{\mathrm{lex}}\bigr) \in [0, 1],$$
+where each component lies in $[0, 1]$ and is computed from directly auditable invariants:
+
+1. **$c_{\mathrm{scope}}$ (Formal-Scope Honesty):** Fraction of mechanized claims whose stated scope in title, abstract, and verification table matches literal proof premises with explicit `V1`/`V2`/`V3` stratification and assumed-vs.-proved disclosure (`1.00` iff zero overstated claims and zero unstratified count padding).
+2. **$c_{\mathrm{det}}$ (Detector Discrimination Calibration):** Live Matthews Correlation Coefficient $\mathrm{MCC} = \frac{\mathrm{TP}\cdot\mathrm{TN} - \mathrm{FP}\cdot\mathrm{FN}}{\sqrt{(\mathrm{TP}+\mathrm{FP})(\mathrm{TP}+\mathrm{FN})(\mathrm{TN}+\mathrm{FP})(\mathrm{TN}+\mathrm{FN})}}$ across all paired positive/negative mutation controls (`0.00` if any control is assigned directly or tautological; `1.00` iff every paired control discriminates cleanly with $\mathrm{FP} = \mathrm{FN} = 0$).
+3. **$c_{\mathrm{stat}}$ (Statistical & Parameter Calibration):** Fraction of empirical or computational tables reporting exact sample sizes $N$, explicit parameter justifications, exact Clopper–Pearson 95% binomial confidence intervals on proportions/survival curves (or exact outward interval enclosures / heterogeneity statistics $I^2, \tau^2$ where applicable), and worst-case residuals.
+4. **$c_{\mathrm{real}}$ (Domain Realizability & Singularity Calibration):** Fraction of sharpness, boundary, and singularity claims backed by domain-level witnesses and verified against removable-singularity rationalization (`RG-1` + `RG-2`).
+5. **$c_{\mathrm{lex}}$ (Lexical & Research-Representation Purity):** `1.00` iff canonical standard terminology, American English, APA 7th tabular/figure formatting, `100%` bibliography-to-citation parity, pure-vector visual fidelity, and strict Layer A / Layer B separation (§11) all hold with zero defects.
+
+### 12.3 Lexical Foundations & Peer-Review Gain Consolidation
+
+Every external peer-review or moderation round (§8) closes a constructive feedback loop: once a real defect (`CONFIRMED_REAL_DEFECT` or `PARTIAL_SCOPE_GAP`) is verified from first principles, authors map it to its governing invariant (`RG-1`–`RG-5`), record the permanent negative entry in Layer B, add a paired positive/negative regression guard in Layer B so the failure class cannot re-enter any future edition, and keep Layer A manuscripts expressed strictly in clean, lexically uniform mathematical prose.
+

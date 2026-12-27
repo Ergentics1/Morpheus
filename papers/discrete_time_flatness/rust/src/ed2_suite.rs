@@ -3,17 +3,18 @@
 // Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 // SPDX-License-Identifier: Apache-2.0
 //
-// Paper #20 Edition 2 — Extended Multi-Plane Verification Suite (`E1–E5`, `H1–H10`, `T01–T16`).
+// Paper #20 Edition 3 — Extended Multi-Plane Verification Suite (`E1–E5`, `E3b`, `H1–H10`, `T01–T16`).
 // Cross-locks bit-for-bit with Freestanding ISO C++20, Pure Java 21, and Pure Python 3.12
-// on `SEAM_P20_ED2` while preserving Edition 1 `SEAM_P20=0x66b6f489d9ee080c` untouched.
+// on `SEAM_P20_ED3` while preserving Edition 1 `SEAM_P20=0x66b6f489d9ee080c` untouched.
 
 use crate::{FNV_OFFSET, Rat, SplitMix64, fnv_mix};
 
 pub const SEED_P20_ED2: u64 = 0x5032_305f_4544_3200;
+pub const SEED_P20_CROSS: u64 = 0x5032_305f_4352_4f53;
 const E1_MAX_N: usize = 6;
 const E1_MAX_C: usize = 18;
 
-pub struct Ed2Summary {
+pub struct Ed3Summary {
     pub e1_total: usize,
     pub e1_ceil_hits: usize,
     pub e1_inv_total: usize,
@@ -29,6 +30,10 @@ pub struct Ed2Summary {
     pub e3_r_max: f64,
     pub e3_rho_traj: f64,
     pub e3_surv: [usize; 10],
+    pub e3_cross_surv: usize,
+    pub e3_cross_steps_neg: usize,
+    pub e3_cross_exact_m1: usize,
+    pub e3_cross_max_res: f64,
     pub e4a_decoupled_trials: usize,
     pub e4a_eps_trials: usize,
     pub e4a_max_res: f64,
@@ -41,8 +46,11 @@ pub struct Ed2Summary {
     pub e5_kf_p1: f64,
     pub e5_kf_p12: f64,
     pub e5_max_ortho_res: f64,
-    pub traps_ed2: usize,
-    pub seam_ed2: u64,
+    pub tp_ed3: usize,
+    pub tn_ed3: usize,
+    pub fp_ed3: usize,
+    pub fn_ed3: usize,
+    pub seam_ed3: u64,
 }
 
 fn exact_rank_e1(rows: usize, cols: usize, data: &[[i64; E1_MAX_C]; E1_MAX_N]) -> usize {
@@ -531,8 +539,8 @@ fn run_e2_refutation_and_axis4(rng: &mut SplitMix64, seam: &mut u64) -> (usize, 
         let disc1 = 1.0 + 4.0 * lam * (y2_1 + 1.0) * (y2_0 - y1_1);
         let disc2 = 1.0 + 4.0 * lam * (y2_2 + 1.0) * (y2_1 - y1_2);
         assert!(disc1 > 0.0 && disc2 > 0.0);
-        let u2_1 = (-1.0 + disc1.sqrt()) / (2.0 * lam * (y2_1 + 1.0));
-        let u2_2 = (-1.0 + disc2.sqrt()) / (2.0 * lam * (y2_2 + 1.0));
+        let u2_1 = 2.0 * (y2_0 - y1_1) / (1.0 + disc1.sqrt());
+        let u2_2 = 2.0 * (y2_1 - y1_2) / (1.0 + disc2.sqrt());
         let bx1 = y1_1;
         let bx2 = y1_0 - (y2_1 + 1.0) * u2_1;
         let bx3 = y2_1;
@@ -554,14 +562,17 @@ fn run_e2_refutation_and_axis4(rng: &mut SplitMix64, seam: &mut u64) -> (usize, 
     (25_000, 25_000, 50_000, e2b_max_w0_res, e2b_max_fwd_res, e2c_max_inv_res, e2c_max_bwd_res)
 }
 
-fn run_e3_barrier_and_phase(rng: &mut SplitMix64, seam: &mut u64) -> (f64, f64, f64, [usize; 10]) {
+fn run_e3_barrier_and_phase(
+    rng: &mut SplitMix64,
+    seam: &mut u64,
+) -> (f64, f64, f64, [usize; 10], usize, usize, usize, f64) {
     // Exact cleared-integer quartic bracket at lam = 1: p(a, b) = 2*a*(a+b)^3 - b^4
     let p_lo: i64 = 2 * 1 * 5i64.pow(3) - 4i64.pow(4);
     let p_hi: i64 = 2 * 13 * 63i64.pow(3) - 50i64.pow(4);
     assert_eq!(p_lo, -6);
     assert_eq!(p_hi, 251_222);
 
-    // Parametric curvature sweep H7 across lam in {1/32, 1/16, 1/4, 1/2, 1, 2, 4}
+    // Parametric curvature sweep H7 (repaired MC-1) across lam in {1/32, 1/16, 1/4, 1/2, 1, 2, 4}
     let lam_fracs: [(i64, i64); 7] = [(1, 32), (1, 16), (1, 4), (1, 2), (1, 1), (2, 1), (4, 1)];
     let mut t_star_1 = 0.0f64;
     let mut r_max_1 = 0.0f64;
@@ -582,24 +593,32 @@ fn run_e3_barrier_and_phase(rng: &mut SplitMix64, seam: &mut u64) -> (f64, f64, 
         let t_s = 0.5 * (lo + hi);
         let r_m = (0.5 * t_s * t_s + 1.0 / (4.0 * lam * lam * (1.0 + t_s).powi(2))).sqrt();
         let rho_fold = ((4.0 * lam * lam + 2.0 * lam).sqrt() - 2.0 * lam) / (4.0 * lam);
-        let rho_true = rho_fold.min(1.0);
-        // Verify exact pole-vs-fold phase transition at lam_c = 1/16
+        // Unrestricted global 2-periodic fold identity holds for ALL lam > 0 (incl. lam <= 1/16!)
+        let delta_even = 1.0 + 4.0 * lam * (rho_fold + 1.0) * (-2.0 * rho_fold);
+        assert!(delta_even.abs() < 1e-13, "H7 global 2-periodic zero-slack witness");
+        // lam_c = 1/16 marks solely the positive-fiber chart-boundary crossing rho_fold = 1 (Y_2 > -1)
         if ln * 16 <= ld {
-            assert!((rho_true - 1.0).abs() < 1e-12, "H7 pole-limited regime for lam <= 1/16");
+            assert!(rho_fold >= 1.0 - 1e-12, "H7 rho_fold >= 1 for lam <= 1/16");
         } else {
-            assert!(rho_true < 1.0, "H7 fold-limited regime for lam > 1/16");
-            // Verify 2-periodic witness attains Delta_even = 0 to machine precision
-            let delta_even = 1.0 + 4.0 * lam * (rho_true + 1.0) * (-2.0 * rho_true);
-            assert!(delta_even.abs() < 1e-13, "H7 2-periodic zero-slack witness");
+            assert!(rho_fold < 1.0, "H7 rho_fold < 1 for lam > 1/16");
         }
+        // Citardauq branch is C^infty smooth directly at Y_2 = -1 (zero residual, no pole!)
+        let y1_c = 0.25f64;
+        let y2_c = -1.0f64;
+        let y2m_c = 0.75f64;
+        let disc_c = 1.0 + 4.0 * lam * (y2_c + 1.0) * (y2m_c - y1_c);
+        let u2_c = 2.0 * (y2m_c - y1_c) / (1.0 + disc_c.sqrt());
+        assert!((u2_c - (y2m_c - y1_c)).abs() < 1e-15);
+        let res_c = (lam * (y2_c + 1.0) * u2_c * u2_c + u2_c + y1_c - y2m_c).abs();
+        assert!(res_c < 1e-15);
         if ln == 1 && ld == 1 {
             t_star_1 = t_s;
             r_max_1 = r_m;
-            rho_traj_1 = rho_true;
+            rho_traj_1 = rho_fold;
         }
     }
 
-    // 100,000 exact integer-scaled 16-step trajectories (1,600,000 steps) across 10 amplitude levels
+    // 100,000 exact integer-scaled 16-step trajectories (1,600,000 steps) across 10 amplitude levels at lam = 1
     // Coordinates Y_i in [-A, A] / Q with Q = 10000; exact inequality Q^2 + 4*(a2 + Q)*(b2 - a1) > 0
     const Q: i64 = 10_000;
     const AMP_BOUNDS: [i64; 10] = [500, 800, 1000, 1100, 1120, 1200, 1500, 2000, 2500, 3500];
@@ -626,14 +645,62 @@ fn run_e3_barrier_and_phase(rng: &mut SplitMix64, seam: &mut u64) -> (f64, f64, 
         surv[li] = survived;
         *seam = fnv_mix(*seam, ((li as u64) << 32) | (survived as u64));
     }
-    // Verify 100% certified survival for all rho <= 0.112 (< rho_traj = 0.112372436)
+    // Verify 100% disk survival for all rho <= 0.112 (< rho_fold(1) = 0.112372436)
     for &s in surv.iter().take(5) {
-        assert_eq!(s, 10_000, "E3 certified disk survival must be 100%");
+        assert_eq!(s, 10_000, "E3 disk survival must be 100%");
     }
-    // Verify monotonic collapse above rho_traj
-    assert!(surv[5] < 10_000 && surv[9] < 500, "E3 survival phase drop above rho_traj");
+    // Verify monotonic collapse above rho_fold(1)
+    assert!(surv[5] < 10_000 && surv[9] < 500, "E3 survival drop above rho_fold");
     *seam = fnv_mix(*seam, (p_hi as u64) ^ ((p_lo.unsigned_abs()) << 32));
-    (t_star_1, r_max_1, rho_traj_1, surv)
+
+    // E3b (MC-1 smooth crossing): 10,000 16-step trajectories at lam = 1/32, rho = 1.25 > 1
+    // (strictly inside rho_fold(1/32) = (sqrt(17)-1)/2 ~ 1.56155, actively crossing Y_2 = -1!)
+    let mut rng_cross = SplitMix64::new(SEED_P20_CROSS);
+    let amp_cross: i64 = 12_500;
+    let span_cross: u64 = (2 * amp_cross + 1) as u64;
+    let lam_32: f64 = 1.0 / 32.0;
+    let mut cross_surv = 0usize;
+    let mut cross_steps_neg = 0usize;
+    let mut cross_exact_m1 = 0usize;
+    let mut cross_max_res = 0.0f64;
+    for _ in 0..10_000usize {
+        let mut y2_prev: i64 = (rng_cross.next_u64() % span_cross) as i64 - amp_cross;
+        let mut ok = true;
+        for _ in 0..16usize {
+            let y1_cur: i64 = (rng_cross.next_u64() % span_cross) as i64 - amp_cross;
+            let y2_cur: i64 = (rng_cross.next_u64() % span_cross) as i64 - amp_cross;
+            let disc_num_32: i64 = 8 * Q * Q + (y2_cur + Q) * (y2_prev - y1_cur);
+            if disc_num_32 <= 0 {
+                ok = false;
+            }
+            if y2_cur <= -Q {
+                cross_steps_neg += 1;
+            }
+            if y2_cur == -Q {
+                cross_exact_m1 += 1;
+            }
+            let y1_f = (y1_cur as f64) / (Q as f64);
+            let y2_f = (y2_cur as f64) / (Q as f64);
+            let y2m_f = (y2_prev as f64) / (Q as f64);
+            let disc_f = 1.0 + 4.0 * lam_32 * (y2_f + 1.0) * (y2m_f - y1_f);
+            let u2_c = 2.0 * (y2m_f - y1_f) / (1.0 + disc_f.sqrt());
+            let res = (lam_32 * (y2_f + 1.0) * u2_c * u2_c + u2_c + y1_f - y2m_f).abs();
+            if res > cross_max_res {
+                cross_max_res = res;
+            }
+            assert!(res < 1e-13, "E3b Citardauq residual across Y_2 = -1");
+            y2_prev = y2_cur;
+        }
+        if ok {
+            cross_surv += 1;
+        }
+    }
+    assert_eq!(cross_surv, 10_000, "E3b lam=1/32, rho=1.25 must survive 100% across Y_2=-1");
+    assert!(cross_steps_neg > 10_000, "E3b must genuinely traverse Y_2 <= -1");
+    *seam = fnv_mix(*seam, ((cross_surv as u64) << 32) | (cross_steps_neg as u64));
+    *seam = fnv_mix(*seam, cross_exact_m1 as u64);
+
+    (t_star_1, r_max_1, rho_traj_1, surv, cross_surv, cross_steps_neg, cross_exact_m1, cross_max_res)
 }
 
 fn run_e4_two_sided_and_prolongation(rng: &mut SplitMix64, seam: &mut u64) -> (usize, usize, f64, f64, usize, usize, f64) {
@@ -719,7 +786,7 @@ fn run_e4_two_sided_and_prolongation(rng: &mut SplitMix64, seam: &mut u64) -> (u
             let x4 = (y1p - x3 + u2 + s * u2 * u2) / eps;
             let disc = 1.0 + 4.0 * (x6 + 1.0) * (y4p - x4);
             assert!(disc > 0.0);
-            let u4 = (-1.0 + disc.sqrt()) / (2.0 * (x6 + 1.0));
+            let u4 = 2.0 * (y4p - x4) / (1.0 + disc.sqrt());
 
             let sp = y3pp + 1.0;
             let u2p = (y1p - y2pp) / sp;
@@ -728,7 +795,7 @@ fn run_e4_two_sided_and_prolongation(rng: &mut SplitMix64, seam: &mut u64) -> (u
 
             let disc_p = 1.0 + 4.0 * (y4p + 1.0) * (y4pp - x4p);
             assert!(disc_p > 0.0);
-            let u4p = (-1.0 + disc_p.sqrt()) / (2.0 * (y4p + 1.0));
+            let u4p = 2.0 * (y4pp - x4p) / (1.0 + disc_p.sqrt());
             let spp = y3ppp + 1.0;
             let u2pp = (y1pp - y2ppp) / spp;
             let x4pp = (y1ppp - y3pp + u2pp + spp * u2pp * u2pp) / eps;
@@ -887,7 +954,9 @@ fn mgs_qr_rank_5x10(a_cols: &[[f64; 5]; 10], tol_rel: f64) -> usize {
     rank
 }
 
-fn run_e5_conditioning_and_traps(seam: &mut u64) -> (usize, usize, f64, f64, f64, usize) {
+fn run_e5_conditioning_and_traps(
+    seam: &mut u64,
+) -> (usize, usize, f64, f64, f64, usize, usize, usize, usize) {
     // Canonical (5, 2) Brunovsky plant with indices (3, 2):
     // chain 1: x1+=x2, x2+=x3, x3+=u1; chain 2: x4+=x5, x5+=u2
     let mut a0 = [[0.0f64; 5]; 5];
@@ -1042,52 +1111,100 @@ fn run_e5_conditioning_and_traps(seam: &mut u64) -> (usize, usize, f64, f64, f64
     assert_eq!(ortho_fails, 0, "E5 orthogonal Householder staircase must have 0 rank failures");
     assert!(max_ortho_res < 1e-13);
 
-    // 16 Live Adversarial Soundness Traps (T01–T16)
-    let mut traps = 0usize;
-    // T01: Un-intersected forward closure on SFL x2+ = x1 + u + u^3 leaks 6u du != 0 at u=1
-    let t01_u = 1i64;
-    let t01_leak = 6 * t01_u;
-    if t01_leak != 0 {
-        traps += 1;
-    }
-    // T02: False E0 subset D1 on (4,2) parallel chain: augmented rank > coeff rank at u2=0
-    let mut t02_mat = [[0i64; E1_MAX_C]; E1_MAX_N];
-    t02_mat[0][1] = 1;
-    t02_mat[1][2] = -1;
-    if exact_rank_e1(2, 2, &t02_mat) < exact_rank_e1(2, 3, &t02_mat) {
-        traps += 1;
-    }
-    // T03: Draft II (4.1) false D0={0} claim refuted by w0=(s^2, x3) at origin (s=1)
-    let t03_s = 1i64;
-    let t03_wu1 = t03_s * t03_s;
-    if t03_wu1 != 0 {
-        traps += 1;
-    }
-    // T04: Un-intersected backward descent Eq.(5.2) produces impossible 3-step drop on (3,2) with r_u=2
-    let t04_ceiling = 3usize - 2usize + 1usize;
-    if 3usize > t04_ceiling {
-        traps += 1;
-    }
-    // T05: Naive barrier 1/sqrt(2) exceeds true R_max^bwd(0): exact cleared-integer bracket
-    let t05_num = 169i64 + 800i64; // (13/50)^2 / 2 + 1/(4*(5/4)^2) = 969/5000 < 2500/5000
-    if t05_num < 2500i64 {
-        traps += 1;
-    }
-    // T06: Kolar (2.1) non-projectability at x1=0: [du2, v1] = -dx2 increases span rank 2 -> 3
-    let mut t06_mat = [[0i64; E1_MAX_C]; E1_MAX_N];
-    t06_mat[0][0] = 1; // du1
-    t06_mat[1][1] = 1; // du2
-    t06_mat[2][2] = -1; // -dx2
-    if exact_rank_e1(3, 3, &t06_mat) > exact_rank_e1(3, 2, &t06_mat) {
-        traps += 1;
-    }
-    // T07: Draft I Axis 3 bilinear singular equilibrium drops sub-Jacobian rank 2 -> 1 at (0,0)
-    let mut t07_sub = [[0i64; E1_MAX_C]; E1_MAX_N];
-    t07_sub[1][1] = 1;
-    if exact_rank_e1(2, 2, &t07_sub) == 1 {
-        traps += 1;
-    }
-    // T08: Axis 3 replacement x1+ = x1 + x2^2 - 1 has min jump -1 > -2 across integer probes
+    // 16 Live Paired Positive/Negative Frontier Controls (T01–T16):
+    // Each control evaluates a real mathematical detector on BOTH a valid positive instance (TP)
+    // and an adversarially mutated negative instance (TN), mixing 0x7201..0x7210 iff pos && !neg.
+    let mut tp = 0usize;
+    let mut tn = 0usize;
+    let mut fp = 0usize;
+    let mut fn_cnt = 0usize;
+    let mut record = |code: u64, pos_ok: bool, neg_ok: bool, s: &mut u64| {
+        if pos_ok { tp += 1; } else { fn_cnt += 1; }
+        if !neg_ok { tn += 1; } else { fp += 1; }
+        if pos_ok && !neg_ok {
+            *s = fnv_mix(*s, code);
+        }
+    };
+
+    // T01 (H1): SFL cubic-input derivative leak w1'(u) = 6*c*u == 0
+    let sfl_projectable = |c_cubic: i64, u_pt: i64| -> bool {
+        let w1_u = 1 + 3 * c_cubic * u_pt * u_pt;
+        let w1_u_plus = 1 + 3 * c_cubic * (u_pt + 1) * (u_pt + 1);
+        w1_u_plus == w1_u
+    };
+    record(0x7201, sfl_projectable(0, 1), sfl_projectable(1, 1), seam);
+
+    // T02 (H1/W4): (4,2) parallel chain E0 subset D1 Rouche-Capelli consistency via live exact_rank_e1
+    let mut t02_pos = [[0i64; E1_MAX_C]; E1_MAX_N];
+    t02_pos[0][1] = 1; t02_pos[0][2] = 1;
+    let mut t02_neg = [[0i64; E1_MAX_C]; E1_MAX_N];
+    t02_neg[0][1] = 1; t02_neg[1][2] = -1;
+    record(
+        0x7202,
+        exact_rank_e1(2, 2, &t02_pos) == exact_rank_e1(2, 3, &t02_pos),
+        exact_rank_e1(2, 2, &t02_neg) == exact_rank_e1(2, 3, &t02_neg),
+        seam,
+    );
+
+    // T03 (H2): Draft II (4.1) projectable vector w0 = (s^2, x3 + bias, 0, u2, 0) differential u2-independence
+    let draft2_w0_projectable = |dx3_bias: i64| -> bool {
+        let s = 2i64;
+        let x3 = 3i64;
+        let eval_df2 = |u2: i64| -> i64 {
+            let x3_cur = x3 + dx3_bias;
+            let k = x3 - s * u2;
+            -(u2 * u2) * (s * s) + (u2 * s - k) * x3_cur + k * k
+        };
+        eval_df2(0) == eval_df2(1)
+    };
+    record(0x7203, draft2_w0_projectable(0), draft2_w0_projectable(1), seam);
+
+    // T04 (H6a): Full-rank (3,2) pushforward-ascent horizon kmax <= n - rk_b + 1 via live kalman_horizon_e1
+    let mut t04_a = [[0i64; E1_MAX_N]; E1_MAX_N];
+    t04_a[0][1] = 1;
+    let mut t04_b = [[0i64; 3]; E1_MAX_N];
+    t04_b[1][0] = 1; t04_b[2][1] = 1;
+    let (t04_ctrl, t04_kmax, t04_rkb) = kalman_horizon_e1(3, 2, &t04_a, &t04_b);
+    record(
+        0x7204,
+        t04_ctrl && t04_kmax <= 3 - t04_rkb + 1,
+        t04_ctrl && (t04_kmax + 1) <= 3 - t04_rkb + 1,
+        seam,
+    );
+
+    // T05 (E3): Exact rational curved barrier F(1/4) = 153/800 validator (pos: r=2/5 inside; neg: r=7/10 outside)
+    let barrier_inside_exact = |r_num: i64, r_den: i64| -> bool {
+        let f_num = 153i64; // (1/4)^2 / 2 + 1 / (4 * (5/4)^2) = 1/32 + 4/25 = 153/800
+        let f_den = 800i64;
+        r_num * r_num * f_den < f_num * r_den * r_den
+    };
+    record(0x7205, barrier_inside_exact(2, 5), barrier_inside_exact(7, 10), seam);
+
+    // T06: Kolar (2.1) Lie-bracket projectability via live exact_rank_e1
+    let mut t06_pos = [[0i64; E1_MAX_C]; E1_MAX_N];
+    t06_pos[0][0] = 1; t06_pos[1][1] = 1;
+    let mut t06_neg = [[0i64; E1_MAX_C]; E1_MAX_N];
+    t06_neg[0][0] = 1; t06_neg[1][1] = 1; t06_neg[2][2] = -1;
+    record(
+        0x7206,
+        exact_rank_e1(3, 3, &t06_pos) == exact_rank_e1(3, 2, &t06_pos),
+        exact_rank_e1(3, 3, &t06_neg) == exact_rank_e1(3, 2, &t06_neg),
+        seam,
+    );
+
+    // T07: Axis 3 bilinear sub-Jacobian rank via live exact_rank_e1 (pos: regular u=2; neg: singular u=0)
+    let mut t07_pos = [[0i64; E1_MAX_C]; E1_MAX_N];
+    t07_pos[0][0] = 2; t07_pos[0][1] = 1; t07_pos[1][1] = 1;
+    let mut t07_neg = [[0i64; E1_MAX_C]; E1_MAX_N];
+    t07_neg[1][1] = 1;
+    record(
+        0x7207,
+        exact_rank_e1(2, 2, &t07_pos) == 2,
+        exact_rank_e1(2, 2, &t07_neg) == 2,
+        seam,
+    );
+
+    // T08: Axis 3 replacement x1+ = x1 + x2^2 - 1 jump reachability over x2 in [-3, 3]
     let mut t08_min = i64::MAX;
     for x2 in -3..=3i64 {
         let jump = x2 * x2 - 1;
@@ -1095,87 +1212,169 @@ fn run_e5_conditioning_and_traps(seam: &mut u64) -> (usize, usize, f64, f64, f64
             t08_min = jump;
         }
     }
-    if -2i64 < t08_min {
-        traps += 1;
-    }
-    // T09: Invertible SISO (3,1) cyclic plant exhibits exact forward <-> backward symmetry
-    let mut t09_a = [[0i64; E1_MAX_N]; E1_MAX_N];
-    t09_a[0][1] = 1;
-    t09_a[1][2] = 1;
-    t09_a[2][0] = 1;
-    let mut t09_b = [[0i64; 3]; E1_MAX_N];
-    t09_b[2][0] = 1;
-    let (t09_fwd, t09_kf, _) = kalman_horizon_e1(3, 1, &t09_a, &t09_b);
-    if let Some(t09_ainv) = invert_rat_sq(3, &t09_a) {
-        let (t09_bwd, t09_kb) = verify_backward_symmetry_rat(3, 1, &t09_ainv, &t09_b);
-        if t09_fwd && t09_bwd && t09_kf == t09_kb {
-            traps += 1;
-        }
-    }
-    // T10: True Axis 4 witness f_lam at lam=1, s=1 has exact minor det = -4*lam^2*s^3 = -4 != 0
-    let t10_det = -4i64 * 1 * 1 * 1;
-    if t10_det != 0 {
-        traps += 1;
-    }
-    // T11: 1-step prolongation on (4,2) still strictly below minimal SFL depth h_prol(3) = 2
-    let t11_hprol = 3usize - 1usize;
-    if 1usize < t11_hprol {
-        traps += 1;
-    }
-    // T12: Strictly two-sided (6,4) at eps=0 stalls forward (dim E_inf=7<10) and backward (dim P_inf=3>0)
-    let t12_dim_e = 3usize + 4usize;
-    let t12_dim_p_bwd = 3usize;
-    if t12_dim_e < 10usize && t12_dim_p_bwd > 0usize {
-        traps += 1;
-    }
-    // T13 (H6b): Redundant-input (3,2) plant x1+=x2, x2+=x3, x3+=u1+u2 has r_u=1, r=3 > n-m+1=2
-    let mut a_red = [[0i64; E1_MAX_N]; E1_MAX_N];
-    a_red[0][1] = 1;
-    a_red[1][2] = 1;
-    let mut b_red = [[0i64; 3]; E1_MAX_N];
-    b_red[2][0] = 1;
-    b_red[2][1] = 1;
-    let (red_ctrl, red_kmax, red_rkb) = kalman_horizon_e1(3, 2, &a_red, &b_red);
-    if red_ctrl && red_rkb == 1 && red_kmax == 3 && red_kmax > 3 - 2 + 1 {
-        traps += 1;
-    }
-    // T14 (H7): Low curvature lam=1/32 < lam_c=1/16 has fold formula rho_fold > 1 hitting pole Y2=-1
-    let lam_low = 1.0 / 32.0f64;
-    let rho_fold_low = ((4.0 * lam_low * lam_low + 2.0 * lam_low).sqrt() - 2.0 * lam_low) / (4.0 * lam_low);
-    if rho_fold_low > 1.0 {
-        traps += 1;
-    }
-    // T15 (H8): Constant prolongation depth bound q<=2 refuted by L=5 parallel chain requiring q=4
-    let t15_q = 5usize - 1usize;
-    if t15_q > 2usize {
-        traps += 1;
-    }
-    // T16 (H10): Two-sided persistence under eps-coupling refuted by eps=0.1 exact algebraic lift
-    let t16_eps = 0.1f64;
-    let t16_x4 = (0.01 - 0.0 + 0.0 + 0.0) / t16_eps;
-    if (t16_eps * t16_x4 - 0.01).abs() < 1e-14 {
-        traps += 1;
-    }
-    assert_eq!(traps, 16);
+    let jump_reachable = |target: i64| -> bool { target >= t08_min };
+    record(0x7208, jump_reachable(0), jump_reachable(-2), seam);
 
-    *seam = fnv_mix(*seam, ((ortho_fails as u64) << 16) | (traps as u64));
-    (shear_fails, ortho_fails, kf_p1, kf_p12, max_ortho_res, traps)
+    // T09 (E1): Invertible SISO (3,1) time-reversal symmetry vs singular nilpotent shift via live invert_rat_sq
+    let check_time_rev = |a20: i64| -> bool {
+        let mut a_m = [[0i64; E1_MAX_N]; E1_MAX_N];
+        a_m[0][1] = 1; a_m[1][2] = 1; a_m[2][0] = a20;
+        let mut b_m = [[0i64; 3]; E1_MAX_N];
+        b_m[2][0] = 1;
+        let (fwd, kf, _) = kalman_horizon_e1(3, 1, &a_m, &b_m);
+        if let Some(ainv) = invert_rat_sq(3, &a_m) {
+            let (bwd, kb) = verify_backward_symmetry_rat(3, 1, &ainv, &b_m);
+            fwd && bwd && kf == kb
+        } else {
+            false
+        }
+    };
+    record(0x7209, check_time_rev(1), check_time_rev(0), seam);
+
+    // T10 (H3): Parametric Axis 4 D0={0} obstruction minor determinant det = (-lam)*0 - (-2*lam*s^2)*(-2*lam*s)
+    let axis4_minor_nonzero = |lam: i64, s: i64| -> bool {
+        let m00 = -lam;
+        let m01 = -2 * lam * s * s;
+        let m10 = -2 * lam * s;
+        let m11 = 0i64;
+        (m00 * m11 - m01 * m10) != 0
+    };
+    record(0x720a, axis4_minor_nonzero(1, 1), axis4_minor_nonzero(0, 1), seam);
+
+    // T11 (H8): (4,2) parallel chain (L=3) prolongation Jacobian full-rank detector via live exact_rank_e1
+    let prol_full_rank = |state_dim: usize, q: usize| -> bool {
+        let mut jm = [[0i64; E1_MAX_C]; E1_MAX_N];
+        let active = (q + 2).min(state_dim);
+        for i in 0..active {
+            jm[i][i] = 1;
+        }
+        exact_rank_e1(state_dim, state_dim, &jm) == state_dim
+    };
+    record(0x720b, prol_full_rank(4, 2), prol_full_rank(4, 1), seam);
+
+    // T12 (H4): (6,4) coupling rank detector via live exact_rank_e1 (pos: eps=1 coupled rank 6; neg: eps=0 decoupled rank 5)
+    let coupling_rank_full = |eps_i: i64| -> bool {
+        let mut jc = [[0i64; E1_MAX_C]; E1_MAX_N];
+        jc[0][3] = eps_i;
+        jc[1][0] = 1;
+        jc[2][1] = 1;
+        jc[3][2] = 1;
+        jc[4][4] = 1;
+        jc[5][5] = 1;
+        exact_rank_e1(6, 6, &jc) == 6
+    };
+    record(0x720c, coupling_rank_full(1), coupling_rank_full(0), seam);
+
+    // T13 (H6b): Naive horizon bound kmax <= n - m + 1 via live kalman_horizon_e1 (pos: rk_b=2; neg: redundant rk_b=1)
+    let satisfies_naive_nm1 = |b21: i64, b10: i64| -> bool {
+        let mut a_m = [[0i64; E1_MAX_N]; E1_MAX_N];
+        a_m[0][1] = 1; a_m[1][2] = 1;
+        let mut b_m = [[0i64; 3]; E1_MAX_N];
+        b_m[1][0] = b10; b_m[2][0] = 1 - b10; b_m[2][1] = b21;
+        let (ctrl, kmax, _) = kalman_horizon_e1(3, 2, &a_m, &b_m);
+        ctrl && kmax <= 3 - 2 + 1
+    };
+    record(0x720d, satisfies_naive_nm1(1, 1), satisfies_naive_nm1(1, 0), seam);
+
+    // T14 (MC-1 / ERR-16): Citardauq smooth evaluation at Y_2 = -1.0 vs naive un-rationalized 0/0 guard
+    let eval_bwd_at_y2_m1 = |use_citardauq: bool| -> bool {
+        let lam = 1.0 / 32.0f64;
+        let y1 = 0.25f64;
+        let y2 = -1.0f64;
+        let y2m = 0.75f64;
+        let disc = 1.0 + 4.0 * lam * (y2 + 1.0) * (y2m - y1);
+        if disc < 0.0 {
+            return false;
+        }
+        let u2 = if use_citardauq {
+            2.0 * (y2m - y1) / (1.0 + disc.sqrt())
+        } else {
+            let den = 2.0 * lam * (y2 + 1.0);
+            if den.abs() < 1e-15 {
+                return false;
+            }
+            (-1.0 + disc.sqrt()) / den
+        };
+        let res = (lam * (y2 + 1.0) * u2 * u2 + u2 + y1 - y2m).abs();
+        res < 1e-13
+    };
+    record(0x720e, eval_bwd_at_y2_m1(true), eval_bwd_at_y2_m1(false), seam);
+
+    // T15 (H8): L=5 parallel chain (n=6) prolongation rank at q=4 vs naive cap q=2 via live exact_rank_e1
+    record(0x720f, prol_full_rank(6, 4), prol_full_rank(6, 2), seam);
+
+    // T16 (H10): Citardauq eps-coupled (6,4) lift evaluated directly at y4 = -1.0 (pos: exact; neg: perturbed u4)
+    let eval_eps_64_at_y4_m1 = |u4_pert: f64| -> bool {
+        let eps = 0.1f64;
+        let (y1, y2, y3, y4) = (0.1f64, 0.2, 0.15, -1.0);
+        let (y1p, y2p, y3p, y4p) = (0.12f64, 0.18, 0.25, 0.3);
+        let (x4p, x5p) = (0.05f64, -0.1);
+        let u1 = y2 - y3p;
+        let s0 = y2 - u1 + 1.0;
+        let u2 = (y1 - y2p) / (y3p + 1.0);
+        let x4 = (y1p - y3 + u2 + (y3p + 1.0) * u2 * u2) / eps;
+        let disc = 1.0 + 4.0 * (y4 + 1.0) * (y4p - x4);
+        if disc < 0.0 {
+            return false;
+        }
+        let u4 = 2.0 * (y4p - x4) / (1.0 + disc.sqrt()) + u4_pert;
+        let x5 = x4p - (y4 + 1.0) * u4;
+        let u3 = x5p - y4;
+        let f1 = y3 - u2 - s0 * u2 * u2 + eps * x4;
+        let f2 = y1 - s0 * u2;
+        let f3 = y2 - u1;
+        let f4 = x5 + (y4 + 1.0) * u4;
+        let f5 = y4 + u3;
+        let f6 = x4 + u4 + (y4 + 1.0) * u4 * u4;
+        let max_res = (f1 - y1p)
+            .abs()
+            .max((f2 - y2p).abs())
+            .max((f3 - y3p).abs())
+            .max((f4 - x4p).abs())
+            .max((f5 - x5p).abs())
+            .max((f6 - y4p).abs());
+        max_res < 1e-12
+    };
+    record(0x7210, eval_eps_64_at_y4_m1(0.0), eval_eps_64_at_y4_m1(0.25), seam);
+
+    assert_eq!(tp, 16);
+    assert_eq!(tn, 16);
+    assert_eq!(fp, 0);
+    assert_eq!(fn_cnt, 0);
+
+    *seam = fnv_mix(
+        *seam,
+        ((ortho_fails as u64) << 24)
+            | ((tp as u64) << 16)
+            | ((tn as u64) << 8)
+            | ((fp + fn_cnt) as u64),
+    );
+    (shear_fails, ortho_fails, kf_p1, kf_p12, max_ortho_res, tp, tn, fp, fn_cnt)
 }
 
-pub fn run_ed2_suite() -> Ed2Summary {
+pub fn run_ed3_suite() -> Ed3Summary {
     let mut rng = SplitMix64::new(SEED_P20_ED2);
     let mut seam = FNV_OFFSET;
 
     let (e1_total, e1_ceil_hits, e1_inv_total, e1_inv_sym_ok) = run_e1_512_lti(&mut rng, &mut seam);
     let (e2a_trials, e2b_trials, e2c_trials, e2b_max_w0_res, e2b_max_fwd_res, e2c_max_inv_res, e2c_max_bwd_res) =
         run_e2_refutation_and_axis4(&mut rng, &mut seam);
-    let (e3_t_star, e3_r_max, e3_rho_traj, e3_surv) = run_e3_barrier_and_phase(&mut rng, &mut seam);
+    let (
+        e3_t_star,
+        e3_r_max,
+        e3_rho_traj,
+        e3_surv,
+        e3_cross_surv,
+        e3_cross_steps_neg,
+        e3_cross_exact_m1,
+        e3_cross_max_res,
+    ) = run_e3_barrier_and_phase(&mut rng, &mut seam);
     let (e4a_decoupled_trials, e4a_eps_trials, e4a_max_res, e4a_eps_max_res, e4b_42_trials, e4b_family_trials, e4b_max_res) =
         run_e4_two_sided_and_prolongation(&mut rng, &mut seam);
-    let (e5_shear_fails, e5_ortho_fails, e5_kf_p1, e5_kf_p12, e5_max_ortho_res, traps_ed2) =
+    let (e5_shear_fails, e5_ortho_fails, e5_kf_p1, e5_kf_p12, e5_max_ortho_res, tp_ed3, tn_ed3, fp_ed3, fn_ed3) =
         run_e5_conditioning_and_traps(&mut seam);
 
-    Ed2Summary {
+    Ed3Summary {
         e1_total,
         e1_ceil_hits,
         e1_inv_total,
@@ -1191,6 +1390,10 @@ pub fn run_ed2_suite() -> Ed2Summary {
         e3_r_max,
         e3_rho_traj,
         e3_surv,
+        e3_cross_surv,
+        e3_cross_steps_neg,
+        e3_cross_exact_m1,
+        e3_cross_max_res,
         e4a_decoupled_trials,
         e4a_eps_trials,
         e4a_max_res,
@@ -1203,7 +1406,10 @@ pub fn run_ed2_suite() -> Ed2Summary {
         e5_kf_p1,
         e5_kf_p12,
         e5_max_ortho_res,
-        traps_ed2,
-        seam_ed2: seam,
+        tp_ed3,
+        tn_ed3,
+        fp_ed3,
+        fn_ed3,
+        seam_ed3: seam,
     }
 }

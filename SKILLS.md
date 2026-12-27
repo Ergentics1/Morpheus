@@ -18,7 +18,7 @@ Canonical repository-tracked skillbook turning **Morpheus**'s real historical re
 
 ## 1. Root-Cause Gap Taxonomy & Enforcement Status
 
-Every row below traces to a real failure mode verified in [`NEGATIVES.md`](NEGATIVES.md) (`147` unique `NEG-*` IDs), [`LEGION.md`](LEGION.md), or live repository audits — never hypothetical filler.
+Every row below traces to a real failure mode verified in [`NEGATIVES.md`](NEGATIVES.md) (`149` unique `NEG-*` IDs), [`LEGION.md`](LEGION.md), or live repository audits — never hypothetical filler.
 
 | Gap ID | Recurring Failure Mode | Evidence / Trigger | Live Gate Status | Mandatory Skill |
 | :--- | :--- | :--- | :---: | :---: |
@@ -174,7 +174,7 @@ Measured against `main` + `[Unreleased]` (`2026-12-27`):
 | Formal Soundness (Gate `F8` + 3-Kernel) | `11/11` Mathlib4 Palomar packages (`88/88` live MetaM traps + `15/15` static Palomar/TauCeti traps + `--palomar-packet`) + `3/3` choice-free Horizon Pure Lean `Lean.collectAxioms` suites (`30/30` on `P18`, `17/17` on `MorpheusP18`, `66/66` on `P19`, `19/19` zero-shortcut `V1/V2` on `MorpheusCD19`, `40/40` on `P20`, `14/14` on `MorpheusDTF20`), `Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap`, dual-language Python + Rust `F8` | **Yes** (`continuous-testing.yml`) |
 | `.mph` Proof Language (`morpheus/`) | `42/42` traps incl. `L4_Sealed` human `author`, APA 7th & PRISMA 2020, lexer prompt-injection/dynload guards, `--zfc-red-blue-fuzz`, & `294` TauCeti-verified theorems (`182` internal + `112` benchmarks) | **Yes** (`continuous-testing.yml`) |
 | PR Gatekeeper (`pr-gatekeeper.yml`) | `Track:`/`Model:`/`Scope-Guard:`/`Q1`–`Q5` + diff-scoped header/copyright/author-rights, ZFC `E0`–`E7`, coding-jargon firewall (`B21`), prompt-injection defense (`B22`), `L4_Sealed` author (`B24`), open-problem/proof-scope/figure-mode guard (`B25`), Morpheus PRISMA zero-`N/A`/zero-clinical guard (`B26`), & Research-vs-Engineering zero tooling-jargon guard (`B27`) (`27/27` `B01`–`B27`) | **Yes** (`pr-gatekeeper.yml`) |
-| Permanent Negative Registry | `147` unique `NEG-*` IDs in [`NEGATIVES.md`](NEGATIVES.md) | **Yes** (`CI-8` uniqueness) |
+| Permanent Negative Registry | `149` unique `NEG-*` IDs in [`NEGATIVES.md`](NEGATIVES.md) | **Yes** (`CI-8` uniqueness) |
 | Hexagon Portfolio & Waivers | `12/18` papers with Hexagon IDs (`18/18` `math.*` primary/cross-list + cross-links locked) · `1` ready (`P21`) + `5` backlog (`PC-III`–`VII`) · `8` zero-`/ObjStm` & `11` APA/PRISMA opt-out ceilings (`3` pre-`I43` published exempt; `4` pre-`I48` published exempt) | **Partial** (non-expanding `I40`/`I48` ratchets enforced) |
 | External Workspace Skills | `morpheus-pr-ci-preflight`, `morpheus-paper-intake-hexagon`, `morpheus-cosmos-lens` | **No** (outside git; manual sync) |
 

@@ -345,9 +345,16 @@ theorem parametric_axis4_curved_witness_and_barrier
        ∧ axis4DF lam x u (![s, 0, 1 + 2 * lam * s * u 1], ![0, 1]) = 0
        ∧ (lam ≠ 0 → s ≠ 0 → -(4 * lam ^ 2 * s ^ 3) ≠ 0))
     ∧ ((1 / 4 : ℝ) ^ 2 / 2 + 1 / (4 * (1 + 1 / 4 : ℝ) ^ 2) < 1 / 2)
-    ∧ (0 < lam → 0 ≤ ρ → ρ < 1 → 8 * lam * ρ * (ρ + 1) < 1 →
-        a1 ≤ ρ → -ρ ≤ a2 → a2 ≤ ρ → -ρ ≤ b2 →
+    ∧ (0 < lam → 0 ≤ ρ → 8 * lam * ρ * (ρ + 1) < 1 →
+        -ρ ≤ a1 → a1 ≤ ρ → -ρ ≤ a2 → a2 ≤ ρ → -ρ ≤ b2 → b2 ≤ ρ →
         0 < 1 + 4 * lam * (a2 + 1) * (b2 - a1))
+    ∧ (∀ y1 y2 y2m : ℝ,
+        let Δ := 1 + 4 * lam * (y2 + 1) * (y2m - y1)
+        0 ≤ Δ →
+        let u2c := 2 * (y2m - y1) / (1 + Real.sqrt Δ)
+        (lam * (y2 + 1) * u2c ^ 2 + u2c + y1 - y2m = 0)
+        ∧ (y2 = -1 → u2c = y2m - y1)
+        ∧ (lam ≠ 0 → y2 + 1 ≠ 0 → u2c = (-1 + Real.sqrt Δ) / (2 * lam * (y2 + 1))))
     ∧ (0 < lam →
         let ρf := (Real.sqrt (4 * lam ^ 2 + 2 * lam) - 2 * lam) / (4 * lam)
         1 + 4 * lam * (ρf + 1) * (-2 * ρf) = 0 ∧ (ρf < 1 ↔ (1 : ℝ) / 16 < lam)) :=
@@ -355,7 +362,7 @@ theorem parametric_axis4_curved_witness_and_barrier
 
 theorem strictly_two_sided_64_and_eps_bifurcation
     (eps y1 y2 y3 y4 y1p y2p y3p y4p x4p x5p : ℝ)
-    (heps : eps ≠ 0) (hy3p : y3p + 1 ≠ 0) (hy4 : y4 + 1 ≠ 0)
+    (heps : eps ≠ 0) (hy3p : y3p + 1 ≠ 0)
     (hdisc : 0 ≤ 1 + 4 * (y4 + 1) * (y4p - (y1p - y3 + ((y1 - y2p) / (y3p + 1))
       + (y3p + 1) * ((y1 - y2p) / (y3p + 1)) ^ 2) / eps)) :
     (2 + 5 < 10 ∧ 0 < 0 + 3)
@@ -364,7 +371,7 @@ theorem strictly_two_sided_64_and_eps_bifurcation
        let u2 := (y1 - y2p) / (y3p + 1)
        let x4 := (y1p - y3 + u2 + (y3p + 1) * u2 ^ 2) / eps
        let disc := 1 + 4 * (y4 + 1) * (y4p - x4)
-       let u4 := (-1 + Real.sqrt disc) / (2 * (y4 + 1))
+       let u4 := 2 * (y4p - x4) / (1 + Real.sqrt disc)
        let x5 := x4p - (y4 + 1) * u4
        let u3 := x5p - y4
        (y3 - u2 - s0 * u2 ^ 2 + eps * x4 = y1p)
@@ -373,7 +380,7 @@ theorem strictly_two_sided_64_and_eps_bifurcation
        ∧ (x5 + (y4 + 1) * u4 = x4p)
        ∧ (y4 + u3 = x5p)
        ∧ (x4 + u4 + (y4 + 1) * u4 ^ 2 = y4p)) :=
-  MorpheusDTF20.strictly_two_sided_64_and_eps_bifurcation eps y1 y2 y3 y4 y1p y2p y3p y4p x4p x5p heps hy3p hy4 hdisc
+  MorpheusDTF20.strictly_two_sided_64_and_eps_bifurcation eps y1 y2 y3 y4 y1p y2p y3p y4p x4p x5p heps hy3p hdisc
 
 theorem parallel_chain_prolongation_and_orthogonal_invariance
     {n m : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin m) ℝ)
