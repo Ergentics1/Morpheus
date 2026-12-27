@@ -210,13 +210,14 @@ public final class HorizonMetaVerify {
     }
 
     private static boolean verifyBigIntFivePillars() {
-        // Pillar I: Cassini invariant & biquadratic field norm k1^4 - 6 k1^2 k2^2 + 4 k2^4 != 0
-        BigInteger fa = BigInteger.ONE;
+        // Pillar I: Exact signed Cassini invariant F_{k+2}^2 - F_{k+2} F_{k+1} - F_{k+1}^2 = (-1)^{k+1} (F_0 = 0, F_1 = 1)
+        BigInteger fa = BigInteger.ZERO;
         BigInteger fb = BigInteger.ONE;
         for (int k = 0; k < 60; k++) {
             BigInteger fc = fa.add(fb);
             BigInteger cass = fc.multiply(fc).subtract(fc.multiply(fb)).subtract(fb.multiply(fb));
-            if (!cass.abs().equals(BigInteger.ONE)) {
+            BigInteger expected = (k % 2 == 0) ? BigInteger.valueOf(-1L) : BigInteger.ONE;
+            if (!cass.equals(expected)) {
                 return false;
             }
             fa = fb;

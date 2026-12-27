@@ -4735,11 +4735,10 @@ fn check_prisma_math_palomar_submission_guard(
     errs
 }
 
-/// Pre-v1.4 already-published `STRICT-APA+PRISMA` papers frozen read-only under Rule 5 (`<= 5` ratchet).
+/// Pre-v1.4 already-published `STRICT-APA+PRISMA` papers frozen read-only under Rule 5 (`<= 4` ratchet).
 /// Every newly created or elevated edition MUST obey `PRISMA-Math v1.4` §11 (`I48` / `B27`) cleanly.
 const PRE_I48_PUBLISHED_EXEMPT: &[&str] = &[
     "papers/discrete_time_flatness",
-    "papers/horizon_dynamics_meta_analysis",
     "papers/horizon_synthesis/piece2_smallbody_crtbp",
     "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn",
     "papers/spectral_graph_interlacing_tauceti",
@@ -6847,7 +6846,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                 let bad_tex_hash = "\\section*{Acknowledgments}\nKeyed SplitMix64 and FNV-1a seam hashes certify zero drift.\n";
                 let clean_figs = vec![("fig1".to_string(), "\\begin{tikzpicture}\\node {$f(x) = x^2$};\\end{tikzpicture}\n".to_string())];
                 let bad_figs = vec![("fig1".to_string(), "\\begin{tikzpicture}\\node {Zero-Trust 6-Plane Sandbox};\\end{tikzpicture}\n".to_string())];
-                PRE_I48_PUBLISHED_EXEMPT.len() <= 5
+                PRE_I48_PUBLISHED_EXEMPT.len() <= 4
                     && check_research_vs_engineering_hygiene(Some(good_s11), clean_tex, &clean_figs, true, "t").is_empty()
                     && !check_research_vs_engineering_hygiene(Some(bad_s11_missing), clean_tex, &clean_figs, true, "t").is_empty()
                     && !check_research_vs_engineering_hygiene(Some(bad_s7_jargon), clean_tex, &clean_figs, true, "t").is_empty()
