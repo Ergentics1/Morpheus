@@ -19,7 +19,7 @@ fn test_ci16_all_seven_planes_lattice_threat_sweep_and_traps() {
     let report = run_self_test(&root, true).expect("run CI-16 self-test");
     assert!(report.ok, "CI-16 failed: {}", report.summary);
     assert!(report.order_invariant, "SplitMix64 XOR seam must be order-invariant");
-    assert_eq!(report.gates.len(), 12, "Expected 12 gates (S1..S11 + TRAPS_17)");
+    assert_eq!(report.gates.len(), 12, "Expected 12 gates (S1..S11 + TRAPS_20)");
 }
 
 #[test]
@@ -56,11 +56,11 @@ fn test_legion_in_silico_cleanroom_matrix() {
     let r1 = morpheus_safety_rust::legion_matrix::run_legion_matrix(&root).expect("matrix run 1");
     let r2 = morpheus_safety_rust::legion_matrix::run_legion_matrix(&root).expect("matrix run 2");
     assert!(r1.ok, "LEGION clean-room matrix failed");
-    assert_eq!(r1.morpheus_tp, 20);
+    assert_eq!(r1.morpheus_tp, 24);
     assert_eq!(r1.morpheus_fn, 0);
     assert_eq!(r1.morpheus_fp, 0);
-    assert_eq!(r1.morpheus_tn, 20);
-    assert!(r1.naive_fn >= 14, "naive flat denylist must miss expansion/codename/IO/dynload/prompt bypasses");
+    assert_eq!(r1.morpheus_tn, 24);
+    assert!(r1.naive_fn >= 18, "naive flat denylist must miss expansion/codename/IO/dynload/prompt/TeX/Python-sabotage bypasses");
     assert!(r1.shell_script_files.is_empty(), "zero .sh policy scripts allowed in repo");
     assert_eq!(r1.seam_xor, r2.seam_xor);
     assert_eq!(r1.seam_fnv, r2.seam_fnv);

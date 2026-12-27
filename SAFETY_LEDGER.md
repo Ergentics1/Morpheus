@@ -2,8 +2,8 @@
 
 > **Auto-generated from [`data/safety/unsafe_policy.json`](data/safety/unsafe_policy.json)** by [`tests/unsafe_audit.py`](tests/unsafe_audit.py) and zero-crate Pure Rust [`tests/safety_rust/`](tests/safety_rust/), cross-checked against Lean 4.36.0 [`tests/safety_lean/`](tests/safety_lean/), dual-compiler C++20 [`tests/safety_cpp/safety_oracle.cpp`](tests/safety_cpp/safety_oracle.cpp), and Apache-2.0 [`lattice/`](lattice/). Do not hand-edit — regenerate via `--write-md` and verify byte-exact parity in `CI-16`.
 
-- **Policy ID:** `MORPHEUS-FORBID-UNSAFE-7PLANE` (`schema_version 2.0.0`)
-- **Policy SHA-256:** `355abe91b7a5414585b5a0290c86aac880db63532b25e1d70b92f2e4def89a46`
+- **Policy ID:** `MORPHEUS-FORBID-UNSAFE-7PLANE` (`schema_version 2.1.0`)
+- **Policy SHA-256:** `f45b3b3a602a796ca293b0051e1f9664c03044cb77e3046950294dc1eec8854d`
 - **Keyed SplitMix64 Seam Seed:** `0x8750c10520260016`
 - **4-Plane Security Lattice Digest:** `xor=0x75950c92efd35aae`, `fnv=0xbd422c360c18531f` (seed `0x4d4f52504c415431`)
 
@@ -13,7 +13,7 @@
 | :--- | :--- | :--- | :--- | :---: | :---: |
 | `S1_RUST` | Rust Edition 2024 (Zero-Crate Pure Rust + Apache-2.0 Proof OS & Language) | `38` zero-crate crates, `128` `.rs` files (`82` crate roots) | `edition = "2024"` (`rust-version = "1.85"`) + `[lints.rust]` `unsafe_code`/`deprecated`/`deprecated_in_future`/`non_ascii_idents = "forbid"` + `#![forbid(unsafe_code)]` + `RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"` | `0` | **PASS** |
 | `S2_LEAN` | Lean 4.36.0 (Core Oracles, Safety Lattice Kernel & Mathlib4 Companions) | `37` projects, `221` `.lean` files (`11` Palomar Challenge) | `-DwarningAsError=true` + `-DautoImplicit=false` across `21/21` projects + `lake build` zero `sorryAx`/`Lean.ofReduceBool` + live `Lean.collectAxioms` + `Lean.Meta` anti-vacuity & transitive cone purity + 3-kernel Palomar Comparator | `0` | **PASS** |
-| `S3_PYTHON` | Python 3.12+ (-W error, Zero-Dep Verification & Audit Suites) | `54` maintained `.py` files (+ `76` immutable `code/` baseline) | `python3 -W error` + stdlib-only AST/lexer ban on `eval`/`exec`/`ctypes`/`pickle`/`socket`/`extractall`/`shell=True`, PEP 594 deprecated stdlib, deprecated APIs (`datetime.utcnow`, `tempfile.mktemp`), weak crypto (`SHA-1`/`MD5`), and warning suppressions + scoped HTTPS/env allowlist | `0` | **PASS** |
+| `S3_PYTHON` | Python 3.12+ (-W error, Zero-Dep Verification & Audit Suites) | `54` maintained `.py` files (+ `76` immutable `code/` baseline) | `python3 -W error` + stdlib-only AST/lexer ban on `eval`/`exec`/`ctypes`/`pickle`/`socket`/`extractall`, aliased sensitive imports, `from os import ...`, reflection/encoding (`builtins`/`getattr`/`__subclasses__`/`base64`), `sys.modules`/trace hooks, silent bare/broad `except`, non-`False` `shell=`, `.pth`/`sitecustomize.py` hooks, PEP 594 deprecated stdlib, deprecated APIs (`datetime.utcnow`, `tempfile.mktemp`), weak crypto (`SHA-1`/`MD5`), and warning suppressions + scoped HTTPS/env allowlist | `0` | **PASS** |
 | `S4_CPP` | C++20 (Hardened PIE/NX/Full-RELRO Freestanding Oracles & std::span ErgenticsCXX) | `42` `.cpp`/`.hpp` files (`34` zero-pointer + `8` quarantined) | `g++` & `clang++` `-Wall -Wextra -Werror -Werror=deprecated -Werror=deprecated-declarations -fstack-protector-strong -fstack-clash-protection -fcf-protection=full -D_FORTIFY_SOURCE=3 -fPIE -pie -Wl,-z,relro,-z,now -Wl,-z,noexecstack` + live `ASan + UBSan` on `11/11` oracles + `lattice --audit-elf` PIE/NX/Full-RELRO + `nm -u` zero-heap + pointer quarantine | `0` | **PASS** |
 | `S5_SWIFT` | Swift 6.4 (SE-0458 Strict Memory Safety + -warnings-as-errors + Isolated C++ ABI) | `16` Pure Swift files + `4` isolated Lane-3 C++ ABI files | `swiftc -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety` (`SE-0458`) + non-expanding FFI ceiling | `0` | **PASS** |
 | `S6_JAVA` | Java 21 / Apache Maven JVM (StrictMath + BigInteger, Zero-Dep) | `6` Pure Java 21 `.java` file(s) (`tests/correspondence_java/` Apache Maven POM) | `javac --release 21 -Xlint:all -Werror` + zero `sun.misc.Unsafe`/`java.lang.foreign`/`native`/`loadLibrary`/`setAccessible`/`ObjectInputStream`/`ScriptEngineManager`/`InitialContext`/`@SuppressWarnings("deprecation")` | `0` | **PASS** |
@@ -49,7 +49,7 @@ Every exception to zero-unsafe or zero-raw-pointer is explicitly bounded, non-ex
 | `swiftpp/Tests/RuntimeTests/RuntimeTests.swift` | `<= 5` | `0` (strictly forbidden) |
 | `swiftpp/Tests/SeamTests/SeamTests.swift` | `<= 1` | `0` (strictly forbidden) |
 
-## 3. Adversarial Negative Controls (`17/17` Verified Live)
+## 3. Adversarial Negative Controls (`20/20` Verified Live)
 
 - `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, Edition 2021 downgrade, external crate dependency, and missing `[lints.rust]` forbid rules (plus clean string-literal negative control).
 - `T2_LEAN`: Injects `@[implemented_by]`, `unsafe def`, `partial def`, and `axiom` (plus clean string-literal negative control).
@@ -68,3 +68,6 @@ Every exception to zero-unsafe or zero-raw-pointer is explicitly bounded, non-ex
 - `T15_DISALLOWED_MODEL_BACKEND`: Injects disallowed external models (`Claude 3.7`, `Grok Bot`, `GPT-5`) in `formalization.yaml` and `.mph` headers plus forbidden third-party agent backends (`tauceti-fleet`, `claude-code`, `openai.OpenAI`), paired with clean `Gemini 4 Neon` and `Morpheus-AutoProver-v0.1` negative controls.
 - `T16_AUDITOR_NON_BLINDNESS`: Injects executable `#[allow(deprecated)]`, `std::env::vars()`, and `std::fs::read("/proc/self/environ")` inside an auditor file (`semantic_code_audit`), proving zero blind spots while accepting clean read-only detector string tables.
 - `T17_SEMANTIC_ENV_INJECT_VS_READONLY`: Proves read-only `std::env::var_os("LD_PRELOAD")` is safe, active `.env("LD_PRELOAD", ...)` injection is rejected (`cve_backdoor:dynload_env_inject`), and split-literal `concat!("LD_", "PRELOAD")` obfuscation is rejected (`obfuscation:split_dynload_concat`).
+- `T18_PY_ALIASED_IMPORT_AND_NONFALSE_SHELL`: Injects aliased `import os as _o, subprocess as _sp`, `from os import system, environ`, resolved `_o.system(...)`, and non-`False` `shell=1`/`shell=flag` (plus clean `shell=False` negative control).
+- `T19_PY_BUILTIN_REFLECT_GADGET_AND_HOOKS`: Injects `import builtins, base64`, `getattr(builtins, ...)`, `__subclasses__()` MRO gadget, `sys.modules` mutation, and `sys.settrace` hook (plus clean `hashlib.sha256` negative control).
+- `T20_PY_SILENT_EXCEPT_AND_STARTUP_HOOK`: Injects bare `except:` and silent `except Exception: pass` gate-swallowing plus `.pth`/`sitecustomize.py`/`usercustomize.py` startup-hook file detection (plus clean logged `except Exception as exc:` negative control).

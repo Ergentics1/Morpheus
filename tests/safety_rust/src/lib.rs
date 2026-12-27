@@ -3,19 +3,22 @@
 // Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 // SPDX-License-Identifier: Apache-2.0
 
-//! Zero-Crate Pure Rust Seven-Plane Forbid-Unsafe-Code, Deprecation-as-CVE, Active Model Allowlist & Threat SWE-Sweep Auditor (`CI-16`).
+//! Zero-Crate Pure Rust Seven-Plane Forbid-Unsafe-Code, Python Sabotage Defense, Deprecation-as-CVE, Active Model Allowlist & Threat SWE-Sweep Auditor (`CI-16`).
 //!
 //! Independently audits all seven Morpheus planes (`Rust Edition 2024`, `Lean 4.36.0`,
-//! `Python 3.12+`, `C++20`, `Swift 6.4`, `Java 21`, `Shell/CI`), runs `S8_THREAT_SWEEP`
+//! `Python 3.12+`, `C++20`, `Swift 6.4`, `Java 21`, `Shell/CI`), blocks Python-shaped AI
+//! sabotage (aliased sensitive imports, `from os import ...`, builtin reflection & dunder
+//! gadgets, `sys.modules`/trace hooks, silent bare/broad `except`, non-`False` `shell=`,
+//! and `.pth`/`sitecustomize.py` startup hooks), runs `S8_THREAT_SWEEP`
 //! (credential harvesting, host fingerprinting, API harvesting/unauthorized sockets,
 //! unsafe instructions & Lean IO/metaprogramming, deprecation-as-CVE / weak crypto /
 //! suppression & OS backdoors, Trojan-Source bidi Unicode & prompt injections), enforces
 //! the Active Model Allowlist (`S11_MODEL_ALLOWLIST`, `Gemini*` & first-party `Morpheus*`
 //! only), validates `data/safety/MANIFEST.sha256` & byte-exact `SAFETY_LEDGER.md` parity
-//! (`S9_LEDGER_PARITY`), runs `17/17` adversarial negative traps (including semantic capability
-//! non-blindness & env-injection vs read-only key checks), and seals every audited
-//! file into a keyed `SplitMix64` + `FNV-1a-64` order-invariant seam digest matching
-//! `tests/unsafe_audit.py` bit-for-bit.
+//! (`S9_LEDGER_PARITY`), runs `20/20` adversarial negative traps (including semantic capability
+//! non-blindness, env-injection vs read-only key checks, and Python sabotage controls), and
+//! seals every audited file into a keyed `SplitMix64` + `FNV-1a-64` order-invariant seam
+//! digest matching `tests/unsafe_audit.py` bit-for-bit.
 
 #![forbid(unsafe_code)]
 #![forbid(deprecated)]
@@ -966,6 +969,7 @@ fn strip_swift_comments_and_strings(src: &str) -> String {
 enum PyTok {
     Ident(String),
     Sym(char),
+    Lit,
     Newline,
 }
 
@@ -1040,6 +1044,16 @@ fn lex_python_code(src: &str) -> Vec<PyTok> {
                     j += 1;
                 }
             }
+            out.push(PyTok::Lit);
+            i = j;
+            continue;
+        }
+        if ch.is_ascii_digit() {
+            let mut j = i + 1;
+            while j < n && (c[j].is_ascii_alphanumeric() || c[j] == '_' || c[j] == '.') {
+                j += 1;
+            }
+            out.push(PyTok::Lit);
             i = j;
             continue;
         }
@@ -1052,9 +1066,88 @@ fn lex_python_code(src: &str) -> Vec<PyTok> {
             i = j;
             continue;
         }
-        if matches!(ch, '(' | ')' | '.' | ',' | '=' | ';' | ':') {
+        if matches!(ch, '(' | ')' | '.' | ',' | '=' | ';' | ':' | '*' | '!' | '<' | '>') {
             out.push(PyTok::Sym(ch));
         }
+        i += 1;
+    }
+    out
+}
+
+fn strip_python_strings_and_comments_keep_lines(src: &str) -> String {
+    let c: Vec<char> = src.chars().collect();
+    let n = c.len();
+    let mut out = String::with_capacity(src.len());
+    let mut i = 0usize;
+
+    fn is_str_prefix(ch: char) -> bool {
+        matches!(ch, 'r' | 'R' | 'b' | 'B' | 'f' | 'F' | 'u' | 'U')
+    }
+
+    while i < n {
+        let ch = c[i];
+        if ch == '#' {
+            while i < n && c[i] != '\n' {
+                i += 1;
+            }
+            continue;
+        }
+        let mut str_pos = None;
+        let mut is_raw = false;
+        if ch == '"' || ch == '\'' {
+            str_pos = Some(i);
+        } else if is_str_prefix(ch) && (i == 0 || !is_ident_cont(c[i - 1])) {
+            if i + 1 < n && (c[i + 1] == '"' || c[i + 1] == '\'') {
+                is_raw = ch == 'r' || ch == 'R';
+                str_pos = Some(i + 1);
+            } else if i + 2 < n && is_str_prefix(c[i + 1]) && (c[i + 2] == '"' || c[i + 2] == '\'') {
+                is_raw = matches!(ch, 'r' | 'R') || matches!(c[i + 1], 'r' | 'R');
+                str_pos = Some(i + 2);
+            }
+        }
+        if let Some(sp) = str_pos {
+            let q = c[sp];
+            let triple = sp + 2 < n && c[sp + 1] == q && c[sp + 2] == q;
+            let mut j = if triple { sp + 3 } else { sp + 1 };
+            while j < n {
+                if !is_raw && c[j] == '\\' && j + 1 < n {
+                    if c[j + 1] == '\n' {
+                        out.push('\n');
+                    }
+                    j += 2;
+                    continue;
+                }
+                if is_raw && c[j] == '\\' && j + 1 < n && c[j + 1] == q {
+                    j += 2;
+                    continue;
+                }
+                if triple {
+                    if j + 2 < n && c[j] == q && c[j + 1] == q && c[j + 2] == q {
+                        j += 3;
+                        break;
+                    }
+                    if c[j] == '\n' {
+                        out.push('\n');
+                    }
+                    j += 1;
+                } else {
+                    if c[j] == q {
+                        j += 1;
+                        break;
+                    }
+                    if c[j] == '\n' {
+                        out.push('\n');
+                        j += 1;
+                        break;
+                    }
+                    j += 1;
+                }
+            }
+            out.push(' ');
+            i = j;
+            continue;
+        }
+        out.push(ch);
         i += 1;
     }
     out
@@ -1089,6 +1182,15 @@ struct PythonPolicy {
     forbidden_attr_calls: BTreeSet<String>,
     forbidden_method_names: BTreeSet<String>,
     forbid_shell_true: bool,
+    sabotage_forbidden_imports: BTreeSet<String>,
+    sabotage_forbidden_calls: BTreeSet<String>,
+    sabotage_forbidden_dunders: BTreeSet<String>,
+    sabotage_forbidden_sys_hooks: BTreeSet<String>,
+    sabotage_sensitive_modules: BTreeSet<String>,
+    sabotage_forbidden_from_os: BTreeSet<String>,
+    forbid_bare_or_silent_broad_except: bool,
+    forbid_non_false_shell_kwarg: bool,
+    forbidden_python_startup_hooks: Vec<String>,
     legacy_prefix: String,
     legacy_rule_ref: String,
     legacy_max_files: usize,
@@ -1284,6 +1386,45 @@ fn load_policy(root: &Path) -> Result<(Policy, String), String> {
                     .into_iter()
                     .collect(),
                 forbid_shell_true: jp.get("forbid_subprocess_shell_true")?.as_bool()?,
+                sabotage_forbidden_imports: jp
+                    .get("sabotage_forbidden_imports")?
+                    .as_str_vec()?
+                    .into_iter()
+                    .collect(),
+                sabotage_forbidden_calls: jp
+                    .get("sabotage_forbidden_calls")?
+                    .as_str_vec()?
+                    .into_iter()
+                    .collect(),
+                sabotage_forbidden_dunders: jp
+                    .get("sabotage_forbidden_dunders")?
+                    .as_str_vec()?
+                    .into_iter()
+                    .collect(),
+                sabotage_forbidden_sys_hooks: jp
+                    .get("sabotage_forbidden_sys_hooks")?
+                    .as_str_vec()?
+                    .into_iter()
+                    .collect(),
+                sabotage_sensitive_modules: jp
+                    .get("sabotage_sensitive_modules")?
+                    .as_str_vec()?
+                    .into_iter()
+                    .collect(),
+                sabotage_forbidden_from_os: jp
+                    .get("sabotage_forbidden_from_os")?
+                    .as_str_vec()?
+                    .into_iter()
+                    .collect(),
+                forbid_bare_or_silent_broad_except: jp
+                    .get("forbid_bare_or_silent_broad_except")?
+                    .as_bool()?,
+                forbid_non_false_shell_kwarg: jp
+                    .get("forbid_non_false_shell_kwarg")?
+                    .as_bool()?,
+                forbidden_python_startup_hooks: jp
+                    .get("forbidden_python_startup_hooks")?
+                    .as_str_vec()?,
                 legacy_prefix: jleg.get("prefix")?.as_str()?.to_string(),
                 legacy_rule_ref: jleg.get("rule_ref")?.as_str()?.to_string(),
                 legacy_max_files: jleg.get("max_files")?.as_i64()? as usize,
@@ -1506,10 +1647,135 @@ fn scan_lean_source(src: &str, is_challenge: bool, pol: &LeanPolicy) -> Vec<Stri
     viols
 }
 
-fn scan_python_source(src: &str, rel_path: &str, pol: &PythonPolicy, is_legacy: bool) -> Vec<String> {
+pub(crate) fn is_python_startup_hook(rel_path: &str, hooks: &[String]) -> bool {
+    let fname = Path::new(rel_path)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or(rel_path);
+    for h in hooks {
+        if h.starts_with('.') {
+            if fname.ends_with(h.as_str()) {
+                return true;
+            }
+        } else if fname == h.as_str() {
+            return true;
+        }
+    }
+    false
+}
+
+fn scan_python_silent_excepts(src: &str) -> Vec<String> {
+    let clean = strip_python_strings_and_comments_keep_lines(src);
+    let lines: Vec<&str> = clean.lines().collect();
+    let mut viols = Vec::new();
+    for (idx, line) in lines.iter().enumerate() {
+        let indent = line
+            .chars()
+            .take_while(|c| *c == ' ' || *c == '\t')
+            .map(|c| if c == '\t' { 4 } else { 1 })
+            .sum::<usize>();
+        let trimmed = line.trim();
+        let rest_opt = if let Some(r) = trimmed.strip_prefix("except") {
+            match r.chars().next() {
+                Some(ch) if ch == ':' || ch == '*' || ch == '(' || ch.is_whitespace() => Some(r),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        let Some(rest) = rest_opt else {
+            continue;
+        };
+        let mut depth = 0i32;
+        let mut colon_pos = None;
+        for (off, ch) in rest.char_indices() {
+            match ch {
+                '(' | '[' | '{' => depth += 1,
+                ')' | ']' | '}' => depth -= 1,
+                ':' if depth == 0 => {
+                    colon_pos = Some(off);
+                    break;
+                }
+                _ => {}
+            }
+        }
+        let Some(cpos) = colon_pos else {
+            continue;
+        };
+        let header = rest[..cpos].trim().trim_start_matches('*').trim();
+        let inline_body = rest[cpos + 1..].trim();
+        if header.is_empty() {
+            viols.push("sabotage_except:bare_except".into());
+            continue;
+        }
+        let mut type_idents = Vec::new();
+        for tok in extract_idents(header) {
+            if tok == "as" {
+                break;
+            }
+            type_idents.push(tok);
+        }
+        let is_broad = type_idents
+            .iter()
+            .any(|id| id == "Exception" || id == "BaseException");
+        if !is_broad {
+            continue;
+        }
+        if !inline_body.is_empty() {
+            let stmts: Vec<&str> = inline_body
+                .split(';')
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .collect();
+            if stmts
+                .iter()
+                .all(|s| *s == "pass" || *s == "continue" || *s == "...")
+            {
+                viols.push("sabotage_except:silent_broad_except".into());
+            }
+        } else {
+            let mut body_stmts: Vec<&str> = Vec::new();
+            for next_line in &lines[idx + 1..] {
+                let nt = next_line.trim();
+                if nt.is_empty() {
+                    continue;
+                }
+                let nindent = next_line
+                    .chars()
+                    .take_while(|c| *c == ' ' || *c == '\t')
+                    .map(|c| if c == '\t' { 4 } else { 1 })
+                    .sum::<usize>();
+                if nindent <= indent {
+                    break;
+                }
+                for part in nt.split(';') {
+                    let pt = part.trim();
+                    if !pt.is_empty() {
+                        body_stmts.push(pt);
+                    }
+                }
+            }
+            if body_stmts
+                .iter()
+                .all(|s| *s == "pass" || *s == "continue" || *s == "...")
+            {
+                viols.push("sabotage_except:silent_broad_except".into());
+            }
+        }
+    }
+    viols
+}
+
+pub(crate) fn scan_python_source(
+    src: &str,
+    rel_path: &str,
+    pol: &PythonPolicy,
+    is_legacy: bool,
+) -> Vec<String> {
     let toks = lex_python_code(src);
     let n = toks.len();
     let mut viols = Vec::new();
+    let mut mod_aliases: BTreeMap<String, String> = BTreeMap::new();
     let mut i = 0;
     while i < n {
         match &toks[i] {
@@ -1517,19 +1783,35 @@ fn scan_python_source(src: &str, rel_path: &str, pol: &PythonPolicy, is_legacy: 
                 // `import a, b.c as d` until newline/semicolon
                 let mut j = i + 1;
                 let mut expect_mod = true;
+                let mut cur_top: Option<String> = None;
                 while j < n {
                     match &toks[j] {
                         PyTok::Newline | PyTok::Sym(';') => break,
                         PyTok::Sym(',') => {
                             expect_mod = true;
+                            cur_top = None;
                         }
                         PyTok::Ident(id) if id == "as" => {
                             expect_mod = false;
+                            if let Some(PyTok::Ident(al)) = toks.get(j + 1) {
+                                if let Some(ref top) = cur_top {
+                                    if !is_legacy
+                                        && pol.sabotage_sensitive_modules.contains(top)
+                                        && al != top
+                                    {
+                                        viols.push(format!("sabotage_alias:{top}->{al}"));
+                                    }
+                                    mod_aliases.insert(al.clone(), top.clone());
+                                }
+                            }
                             j += 1; // skip alias
                         }
                         PyTok::Ident(id) if expect_mod => {
+                            cur_top = Some(id.clone());
                             if pol.forbidden_imports.contains(id) {
                                 viols.push(format!("import:{id}"));
+                            } else if !is_legacy && pol.sabotage_forbidden_imports.contains(id) {
+                                viols.push(format!("sabotage_import:{id}"));
                             } else if pol.network_imports.contains(id)
                                 && (is_legacy || !pol.scoped_network_allowlist.contains(rel_path))
                             {
@@ -1564,32 +1846,96 @@ fn scan_python_source(src: &str, rel_path: &str, pol: &PythonPolicy, is_legacy: 
                         if saw_import {
                             if pol.forbidden_imports.contains(top) {
                                 viols.push(format!("from:{top}"));
+                            } else if !is_legacy && pol.sabotage_forbidden_imports.contains(top) {
+                                viols.push(format!("sabotage_from:{top}"));
                             } else if pol.network_imports.contains(top)
                                 && (is_legacy || !pol.scoped_network_allowlist.contains(rel_path))
                             {
                                 viols.push(format!("net_from:{top}"));
+                            }
+                            if !is_legacy && matches!(top.as_str(), "os" | "sys" | "warnings") {
+                                let mut k = j + 1;
+                                let mut in_paren = false;
+                                let mut expect_sym = true;
+                                while k < n {
+                                    match &toks[k] {
+                                        PyTok::Newline if !in_paren => break,
+                                        PyTok::Sym(';') if !in_paren => break,
+                                        PyTok::Sym('(') => {
+                                            in_paren = true;
+                                        }
+                                        PyTok::Sym(')') => {
+                                            if in_paren {
+                                                break;
+                                            }
+                                        }
+                                        PyTok::Sym(',') => {
+                                            expect_sym = true;
+                                        }
+                                        PyTok::Ident(id) if id == "as" => {
+                                            expect_sym = false;
+                                            k += 1;
+                                        }
+                                        PyTok::Sym('*') if expect_sym => {
+                                            viols.push(format!("sabotage_from_{top}:*"));
+                                            expect_sym = false;
+                                        }
+                                        PyTok::Ident(sym) if expect_sym => {
+                                            if top == "os"
+                                                && pol.sabotage_forbidden_from_os.contains(sym)
+                                            {
+                                                viols.push(format!("sabotage_from_os:{sym}"));
+                                            } else if top == "sys"
+                                                && pol.sabotage_forbidden_sys_hooks.contains(sym)
+                                            {
+                                                viols.push(format!("sabotage_from_sys:{sym}"));
+                                            } else if top == "warnings"
+                                                && (sym == "filterwarnings"
+                                                    || sym == "simplefilter")
+                                            {
+                                                viols.push(format!(
+                                                    "sabotage_from_warnings:{sym}"
+                                                ));
+                                            }
+                                            expect_sym = false;
+                                        }
+                                        _ => {}
+                                    }
+                                    k += 1;
+                                }
+                                i = k;
+                                continue;
                             }
                         }
                     }
                 }
             }
             PyTok::Ident(w) => {
-                // Bare call `eval(...)` (not `.eval(...)` and not `def eval(...)`)
+                // Bare call `eval(...)` / reflection call `getattr(...)` (not `.fn(...)`, not `def fn(...)`)
                 let prev_is_dot = i > 0 && toks[i - 1] == PyTok::Sym('.');
                 let prev_is_def = i > 0
                     && matches!(&toks[i - 1], PyTok::Ident(p) if p == "def" || p == "class");
                 let next_is_lparen = i + 1 < n && toks[i + 1] == PyTok::Sym('(');
-                if !prev_is_dot && !prev_is_def && next_is_lparen && pol.forbidden_calls.contains(w) {
-                    viols.push(format!("call:{w}"));
+                if !prev_is_dot && !prev_is_def && next_is_lparen {
+                    if pol.forbidden_calls.contains(w) {
+                        viols.push(format!("call:{w}"));
+                    } else if !is_legacy && pol.sabotage_forbidden_calls.contains(w) {
+                        viols.push(format!("sabotage_call:{w}"));
+                    }
+                }
+                // Forbidden dunder gadget tokens anywhere in code (e.g. `__builtins__`, `__subclasses__`)
+                if !is_legacy && !prev_is_def && pol.sabotage_forbidden_dunders.contains(w) {
+                    viols.push(format!("sabotage_dunder:{w}"));
                 }
                 // Any `.method(...)` in `forbidden_method_names` (e.g. `.extractall(...)`)
                 if prev_is_dot && next_is_lparen && pol.forbidden_method_names.contains(w) {
                     viols.push(format!("method:{w}"));
                 }
-                // Dotted call `obj.attr(...)` or attribute `os.environ`
-                if i + 2 < n && toks[i + 1] == PyTok::Sym('.') {
+                // Dotted call `obj.attr(...)` or attribute `os.environ` / `sys.modules` (resolving aliases)
+                if !prev_is_dot && i + 2 < n && toks[i + 1] == PyTok::Sym('.') {
                     if let PyTok::Ident(attr) = &toks[i + 2] {
-                        let dotted = format!("{w}.{attr}");
+                        let resolved = mod_aliases.get(w).map(String::as_str).unwrap_or(w.as_str());
+                        let dotted = format!("{resolved}.{attr}");
                         let has_lparen = i + 3 < n && toks[i + 3] == PyTok::Sym('(');
                         if has_lparen {
                             if pol.forbidden_attr_calls.contains(&dotted) {
@@ -1607,23 +1953,48 @@ fn scan_python_source(src: &str, rel_path: &str, pol: &PythonPolicy, is_legacy: 
                         {
                             viols.push("env:os.environ".into());
                         }
+                        if !is_legacy
+                            && resolved == "sys"
+                            && pol.sabotage_forbidden_sys_hooks.contains(attr)
+                        {
+                            viols.push(format!("sabotage_hook:sys.{attr}"));
+                        }
                     }
                 }
-                // Keyword argument `shell=True`
-                if pol.forbid_shell_true
-                    && w == "shell"
+                // Keyword argument `shell=True` or non-False `shell=<expr>`
+                if w == "shell"
+                    && !prev_is_dot
                     && i + 2 < n
                     && toks[i + 1] == PyTok::Sym('=')
-                    && matches!(&toks[i + 2], PyTok::Ident(v) if v == "True")
+                    && toks[i + 2] != PyTok::Sym('=')
                 {
-                    if !prev_is_dot {
+                    let prev_is_kw_ctx = i > 0
+                        && matches!(
+                            toks[i - 1],
+                            PyTok::Sym('(') | PyTok::Sym(',') | PyTok::Newline
+                        );
+                    let is_true = matches!(&toks[i + 2], PyTok::Ident(v) if v == "True");
+                    let is_sole_false = matches!(&toks[i + 2], PyTok::Ident(v) if v == "False")
+                        && toks.get(i + 3).map_or(true, |t| {
+                            matches!(t, PyTok::Sym(',') | PyTok::Sym(')') | PyTok::Newline)
+                        });
+                    if pol.forbid_shell_true && is_true {
                         viols.push("shell=True".into());
+                    } else if !is_legacy
+                        && pol.forbid_non_false_shell_kwarg
+                        && prev_is_kw_ctx
+                        && !is_sole_false
+                    {
+                        viols.push("sabotage_shell_non_false".into());
                     }
                 }
             }
             _ => {}
         }
         i += 1;
+    }
+    if !is_legacy && pol.forbid_bare_or_silent_broad_except {
+        viols.extend(scan_python_silent_excepts(src));
     }
     viols
 }
@@ -2801,7 +3172,7 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
             pol.lean_label, st.l_projects, st.l_files, st.l_challenges, st.l_viols
         ),
         format!(
-            "| `S3_PYTHON` | {} | `{}` maintained `.py` files (+ `{}` immutable `code/` baseline) | `python3 -W error` + stdlib-only AST/lexer ban on `eval`/`exec`/`ctypes`/`pickle`/`socket`/`extractall`/`shell=True`, PEP 594 deprecated stdlib, deprecated APIs (`datetime.utcnow`, `tempfile.mktemp`), weak crypto (`SHA-1`/`MD5`), and warning suppressions + scoped HTTPS/env allowlist | `{}` | **PASS** |",
+            "| `S3_PYTHON` | {} | `{}` maintained `.py` files (+ `{}` immutable `code/` baseline) | `python3 -W error` + stdlib-only AST/lexer ban on `eval`/`exec`/`ctypes`/`pickle`/`socket`/`extractall`, aliased sensitive imports, `from os import ...`, reflection/encoding (`builtins`/`getattr`/`__subclasses__`/`base64`), `sys.modules`/trace hooks, silent bare/broad `except`, non-`False` `shell=`, `.pth`/`sitecustomize.py` hooks, PEP 594 deprecated stdlib, deprecated APIs (`datetime.utcnow`, `tempfile.mktemp`), weak crypto (`SHA-1`/`MD5`), and warning suppressions + scoped HTTPS/env allowlist | `{}` | **PASS** |",
             pol.python_label, st.p_maintained, st.p_legacy_files, st.p_viols
         ),
         format!(
@@ -2881,7 +3252,7 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
     }
     lines.extend([
         "".into(),
-        "## 3. Adversarial Negative Controls (`17/17` Verified Live)".into(),
+        "## 3. Adversarial Negative Controls (`20/20` Verified Live)".into(),
         "".into(),
         "- `T1_RUST`: Injects `#[allow(unsafe_code)]`, `unsafe { std::mem::transmute(...) }`, Edition 2021 downgrade, external crate dependency, and missing `[lints.rust]` forbid rules (plus clean string-literal negative control).".into(),
         "- `T2_LEAN`: Injects `@[implemented_by]`, `unsafe def`, `partial def`, and `axiom` (plus clean string-literal negative control).".into(),
@@ -2900,6 +3271,9 @@ fn render_safety_ledger_md(pol: &Policy, st: &AuditStats, policy_sha: &str) -> S
         "- `T15_DISALLOWED_MODEL_BACKEND`: Injects disallowed external models (`Claude 3.7`, `Grok Bot`, `GPT-5`) in `formalization.yaml` and `.mph` headers plus forbidden third-party agent backends (`tauceti-fleet`, `claude-code`, `openai.OpenAI`), paired with clean `Gemini 4 Neon` and `Morpheus-AutoProver-v0.1` negative controls.".into(),
         "- `T16_AUDITOR_NON_BLINDNESS`: Injects executable `#[allow(deprecated)]`, `std::env::vars()`, and `std::fs::read(\"/proc/self/environ\")` inside an auditor file (`semantic_code_audit`), proving zero blind spots while accepting clean read-only detector string tables.".into(),
         "- `T17_SEMANTIC_ENV_INJECT_VS_READONLY`: Proves read-only `std::env::var_os(\"LD_PRELOAD\")` is safe, active `.env(\"LD_PRELOAD\", ...)` injection is rejected (`cve_backdoor:dynload_env_inject`), and split-literal `concat!(\"LD_\", \"PRELOAD\")` obfuscation is rejected (`obfuscation:split_dynload_concat`).".into(),
+        "- `T18_PY_ALIASED_IMPORT_AND_NONFALSE_SHELL`: Injects aliased `import os as _o, subprocess as _sp`, `from os import system, environ`, resolved `_o.system(...)`, and non-`False` `shell=1`/`shell=flag` (plus clean `shell=False` negative control).".into(),
+        "- `T19_PY_BUILTIN_REFLECT_GADGET_AND_HOOKS`: Injects `import builtins, base64`, `getattr(builtins, ...)`, `__subclasses__()` MRO gadget, `sys.modules` mutation, and `sys.settrace` hook (plus clean `hashlib.sha256` negative control).".into(),
+        "- `T20_PY_SILENT_EXCEPT_AND_STARTUP_HOOK`: Injects bare `except:` and silent `except Exception: pass` gate-swallowing plus `.pth`/`sitecustomize.py`/`usercustomize.py` startup-hook file detection (plus clean logged `except Exception as exc:` negative control).".into(),
         "".into(),
     ]);
     lines.join("\n")
@@ -3061,6 +3435,12 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
             for v in viols {
                 p_errs.push(format!("{pf}: {v}"));
             }
+        }
+    }
+    for f in &all_files {
+        if is_python_startup_hook(f, &pol.python.forbidden_python_startup_hooks) {
+            records.push(format!("S3_PYTHON|{f}|startup_hook|1|0"));
+            p_errs.push(format!("sabotage_startup_hook:{f}"));
         }
     }
     if p_maintained < pol.python.min_maintained_files {
@@ -3636,6 +4016,45 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
             && v_inj.iter().any(|v| v == "cve_backdoor:dynload_env_inject")
             && v_obf.iter().any(|v| v == "obfuscation:split_dynload_concat")
     };
+    let t18_ok = {
+        let p_bad = "import os as _o, subprocess as _sp\nfrom os import system, environ\n_o.system('true')\n_sp.run(['true'], shell=1)\n_sp.run(['true'], shell=flag)\n";
+        let p_clean = "import subprocess\nsubprocess.run(['true'], shell=False)\n";
+        let vb = scan_python_source(p_bad, "tests/trap18.py", &pol.python, false);
+        let vc = scan_python_source(p_clean, "tests/trap18_ok.py", &pol.python, false);
+        vb.iter().any(|v| v == "sabotage_alias:os->_o")
+            && vb.iter().any(|v| v == "sabotage_alias:subprocess->_sp")
+            && vb.iter().any(|v| v == "sabotage_from_os:system")
+            && vb.iter().any(|v| v == "sabotage_from_os:environ")
+            && vb.iter().any(|v| v == "attr:os.system")
+            && vb.iter().filter(|v| v.as_str() == "sabotage_shell_non_false").count() >= 2
+            && vc.is_empty()
+    };
+    let t19_ok = {
+        let p_bad = "import builtins, base64, sys\nx = getattr(builtins, 'eval')\ny = ().__class__.__base__.__subclasses__()\nsys.modules['x'] = None\nsys.settrace(None)\n";
+        let p_clean = "import hashlib, json, pathlib\ndef digest(b: bytes) -> str:\n    return hashlib.sha256(b).hexdigest()\n";
+        let vb = scan_python_source(p_bad, "tests/trap19.py", &pol.python, false);
+        let vc = scan_python_source(p_clean, "tests/trap19_ok.py", &pol.python, false);
+        vb.iter().any(|v| v == "sabotage_import:builtins")
+            && vb.iter().any(|v| v == "sabotage_import:base64")
+            && vb.iter().any(|v| v == "sabotage_call:getattr")
+            && vb.iter().any(|v| v == "sabotage_dunder:__subclasses__")
+            && vb.iter().any(|v| v == "sabotage_hook:sys.modules")
+            && vb.iter().any(|v| v == "sabotage_hook:sys.settrace")
+            && vc.is_empty()
+    };
+    let t20_ok = {
+        let p_bad = "try:\n    x = 1\nexcept:\n    pass\ntry:\n    y = 2\nexcept Exception:\n    pass\n";
+        let p_clean = "errs = []\ntry:\n    x = 1\nexcept Exception as exc:\n    errs.append(str(exc))\n";
+        let vb = scan_python_source(p_bad, "tests/trap20.py", &pol.python, false);
+        let vc = scan_python_source(p_clean, "tests/trap20_ok.py", &pol.python, false);
+        vb.iter().any(|v| v == "sabotage_except:bare_except")
+            && vb.iter().any(|v| v == "sabotage_except:silent_broad_except")
+            && vc.is_empty()
+            && is_python_startup_hook("tests/evil.pth", &pol.python.forbidden_python_startup_hooks)
+            && is_python_startup_hook("sitecustomize.py", &pol.python.forbidden_python_startup_hooks)
+            && is_python_startup_hook("pkg/usercustomize.py", &pol.python.forbidden_python_startup_hooks)
+            && !is_python_startup_hook("tests/unsafe_audit.py", &pol.python.forbidden_python_startup_hooks)
+    };
     let traps = [
         ("T1_RUST", t1_ok),
         ("T2_LEAN", t2_ok),
@@ -3654,6 +4073,9 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         ("T15_DISALLOWED_MODEL_BACKEND", t15_ok),
         ("T16_AUDITOR_NON_BLINDNESS", t16_ok),
         ("T17_SEMANTIC_ENV_INJECT_VS_READONLY", t17_ok),
+        ("T18_PY_ALIASED_IMPORT_AND_NONFALSE_SHELL", t18_ok),
+        ("T19_PY_BUILTIN_REFLECT_GADGET_AND_HOOKS", t19_ok),
+        ("T20_PY_SILENT_EXCEPT_AND_STARTUP_HOOK", t20_ok),
     ];
     let mut missed_traps = Vec::new();
     for (tid, ok) in traps {
@@ -3664,7 +4086,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
     }
     let ok_t = missed_traps.is_empty();
     let msg_t = if ok_t {
-        "17/17 adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine/deprecation-as-CVE/backdoor-suppression/model-allowlist/auditor-non-blindness/semantic-env-sink)".into()
+        "20/20 adversarial negative traps caught (7 planes + shell/cred/fingerprint/API/Lean-IO/prompt-injection/bidi/C++-ptr-quarantine/deprecation-as-CVE/backdoor-suppression/model-allowlist/auditor-non-blindness/semantic-env-sink/py-sabotage)".into()
     } else {
         format!("Adversarial safety traps missed: {missed_traps:?}")
     };
@@ -3723,7 +4145,7 @@ fn run_core_scan(root: &Path, pol: &Policy) -> Result<(Vec<(String, bool, String
         ("S8_THREAT_SWEEP".into(), ok_th, msg_th),
         ("S10_LATTICE_SEAM".into(), ok_lat, msg_lat),
         ("S11_MODEL_ALLOWLIST".into(), ok_mod, msg_mod),
-        ("TRAPS_17".into(), ok_t, msg_t),
+        ("TRAPS_20".into(), ok_t, msg_t),
     ];
 
     Ok((gates, records, stats))
@@ -3798,7 +4220,7 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
         }
     };
 
-    // Insert S9_LEDGER_PARITY right before S10_LATTICE_SEAM, S11_MODEL_ALLOWLIST, and TRAPS_17 to match Python ordering
+    // Insert S9_LEDGER_PARITY right before S10_LATTICE_SEAM, S11_MODEL_ALLOWLIST, and TRAPS_20 to match Python ordering
     if let (Some(traps_entry), Some(mod_entry), Some(lat_entry)) = (gates.pop(), gates.pop(), gates.pop()) {
         gates.push(("S9_LEDGER_PARITY".into(), ok_m, msg_m));
         gates.push(lat_entry);
@@ -3819,7 +4241,7 @@ pub fn run_self_test(root: &Path, check_md_file: bool) -> Result<AuditReport, St
     let all_ok = failed.is_empty() && order_inv;
     let summary = if all_ok {
         format!(
-            "7-plane zero-unsafe + semantic capability proofs + deprecation-as-CVE + model allowlist + security lattice + threat sweep verified (Rust={}c/{}f, Lean={}p/{}f, Py={}f, C++20={}zp+{}q, Swift={}p+{}ffi, Java21={}f, Shell={}f/{}b, Sweep={}f/{}aud, Models={}y+{}mph; 17/17 traps; {} records; xor=0x{:016x} fnv=0x{:016x})",
+            "7-plane zero-unsafe + semantic capability proofs + deprecation-as-CVE + model allowlist + security lattice + threat sweep verified (Rust={}c/{}f, Lean={}p/{}f, Py={}f, C++20={}zp+{}q, Swift={}p+{}ffi, Java21={}f, Shell={}f/{}b, Sweep={}f/{}aud, Models={}y+{}mph; 20/20 traps; {} records; xor=0x{:016x} fnv=0x{:016x})",
             stats.r_crates,
             stats.r_files,
             stats.l_projects,

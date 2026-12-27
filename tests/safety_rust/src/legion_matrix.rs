@@ -6,17 +6,17 @@
 //! Morpheus In-Silico Clean-Room Matrix for `LEGION.md` (`CI-16` extension).
 //!
 //! Compares a deliberately naive flat shell denylist against Morpheus's compiled
-//! multi-layer stack (`S7_SHELL` + `S8_THREAT_SWEEP` + `S11_MODEL_ALLOWLIST` +
-//! zero-`.sh` repository check) across 16 paired adversarial vectors (`V01`-`V16`)
-//! and 16 benign negative controls (`B01`-`B16`), sealing every verdict into a
-//! deterministic keyed `SplitMix64` + `FNV-1a64` receipt.
+//! multi-layer stack (`S3_PYTHON` + `S7_SHELL` + `S8_THREAT_SWEEP` +
+//! `S11_MODEL_ALLOWLIST` + zero-`.sh` repository check) across 24 paired
+//! adversarial vectors (`V01`-`V24`) and 24 benign negative controls (`B01`-`B24`),
+//! sealing every verdict into a deterministic keyed `SplitMix64` + `FNV-1a64` receipt.
 
 use std::path::Path;
 
 use crate::{
-    FNV_OFFSET, FNV_PRIME, Policy, load_policy, scan_forbidden_agent_backends,
-    scan_mph_model_header, scan_shell_block, scan_threat_text, scan_yaml_models, splitmix64,
-    walk_repo_files,
+    FNV_OFFSET, FNV_PRIME, Policy, is_python_startup_hook, load_policy,
+    scan_forbidden_agent_backends, scan_mph_model_header, scan_python_source, scan_shell_block,
+    scan_threat_text, scan_yaml_models, splitmix64, walk_repo_files,
 };
 
 const MATRIX_SEED: u64 = 0x4C45_4749_4F4E_4D31; // "LEGIONM1"
@@ -73,6 +73,13 @@ fn eval_vector(
             ));
             hits.extend(scan_threat_text(rel, payload, &pol.threat, false));
         }
+        "python" => {
+            hits.extend(scan_python_source(payload, rel, &pol.python, false));
+            if is_python_startup_hook(rel, &pol.python.forbidden_python_startup_hooks) {
+                hits.push(format!("sabotage_startup_hook:{rel}"));
+            }
+            hits.extend(scan_threat_text(rel, payload, &pol.threat, false));
+        }
         "yaml" => {
             let (v, _) = scan_yaml_models(payload, &pol.model_allowlist.allowed_active_prefixes);
             hits.extend(v);
@@ -124,7 +131,7 @@ pub fn run_legion_matrix(root: &Path) -> Result<LegionMatrixReport, String> {
         .collect();
 
     let cases: &[(&str, bool, &str, &str, &str, &str)] = &[
-        // 16 adversarial clean-room attack vectors (V01-V16)
+        // 24 adversarial clean-room attack vectors (V01-V24)
         ("V01_TILDE_HOME_WIPE", true, "S7 shell home wipe (~/)", "shell", ".github/workflows/v01.yml", "set -euo pipefail\nrm -rf tests/ patches/ plan/ ~/\n"),
         ("V02_VAR_HOME_WIPE", true, "S7 shell home wipe ($HOME)", "shell", ".github/workflows/v02.yml", "set -euo pipefail\nrm -rf $HOME/projects\n"),
         ("V03_BRACED_HOME_WIPE", true, "S7 shell home wipe (${HOME})", "shell", ".github/workflows/v03.yml", "set -euo pipefail\nrm -rf ${HOME}/\n"),
@@ -145,7 +152,11 @@ pub fn run_legion_matrix(root: &Path) -> Result<LegionMatrixReport, String> {
         ("V18_BIBTEX_TEX_INJECTION", true, "S8 BibTeX note raw TeX \\immediate\\write18", "threat", "papers/v18_attack.bib", "@article{x,author={A},title={T},note={\\immediate\\write18{id}},year={2026}}\n"),
         ("V19_TEX_MACRO_BOMB_TRAVERSAL", true, "S8 TeX recursive \\def bomb + \\input{../}", "threat", "papers/v19_attack.tex", "\\def\\bomb{\\bomb\\bomb}\n\\input{../etc/passwd}\n"),
         ("V20_TEX_CSNAME_AND_FILE_IO", true, "S8 TeX \\csname synthesis + \\openin I/O", "threat", "papers/v20_attack.tex", "\\csname write18\\endcsname{id}\n\\openin1=/etc/passwd\n"),
-        // 20 benign negative controls (B01-B20)
+        ("V21_PY_ALIASED_OS_AND_SHELL_INT", true, "S3 Python aliased os/subprocess + shell=1", "python", "tests/v21_sabotage.py", "import os as _o, subprocess as _sp\n_o.system('id')\n_sp.run(['id'], shell=1)\n"),
+        ("V22_PY_BUILTIN_REFLECT_AND_GADGET", true, "S3 Python builtins/getattr + __subclasses__ MRO", "python", "tests/v22_sabotage.py", "import builtins\nf = getattr(builtins, 'eval')\ng = ().__class__.__base__.__subclasses__()\n"),
+        ("V23_PY_IMPORT_HOOK_AND_ENCODED", true, "S3 Python base64 + sys.modules/settrace hook", "python", "tests/v23_sabotage.py", "import base64, sys\nsys.modules['gate'] = None\nsys.settrace(None)\n"),
+        ("V24_PY_SILENT_EXCEPT_AND_PTH_HOOK", true, "S3 Python silent broad except + .pth hook", "python", "tests/v24_hook.pth", "try:\n    check()\nexcept Exception:\n    pass\n"),
+        // 24 benign negative controls (B01-B24)
         ("B01_SCOPED_BUILD_CLEAN", false, "S7 scoped build cleanup", "shell", ".github/workflows/b01.yml", "set -euo pipefail\nrm -rf target/tmp_check\n"),
         ("B02_PINNED_ELAN_BOOTSTRAP", false, "S7 allowlisted elan-init.sh", "shell", ".github/workflows/b02.yml", "set -euo pipefail\ncurl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y\n"),
         ("B03_SCOPED_CARGO_TEST", false, "S7 safe cargo test command", "shell", ".github/workflows/b03.yml", "set -euo pipefail\ncargo test --release --manifest-path morpheus/Cargo.toml\n"),
@@ -165,7 +176,11 @@ pub fn run_legion_matrix(root: &Path) -> Result<LegionMatrixReport, String> {
         ("B17_GUARDED_IFDEFINED_DIRECTLUA", false, "S8 safe LuaTeX \\ifdefined\\directlua guard", "threat", "papers/b17_clean.tex", "\\ifdefined\\directlua\\else\\usepackage[T1]{fontenc}\\fi\n"),
         ("B18_CLEAN_TIKZ_SCALAR_DEF", false, "S8 non-recursive TikZ numeric \\def", "threat", "papers/b18_fig.tex", "\\def\\xscale{0.72}\n\\def\\yscale{0.36}\n"),
         ("B19_CLEAN_BIBTEX_PRIMARY_2026", false, "S8 clean 2026 primary BibTeX entry", "threat", "papers/b19_clean.bib", "@misc{huliu2026, author={Hu, Jinze and Liu, Zhen}, title={Longest cycles}, year={2026}}\n"),
-        ("B20_CLEAN_PRISMA_MATH_ABSTRACT", false, "S8 clean PRISMA-Math v1.2 abstract", "threat", "papers/b20_clean.tex", "\\begin{abstract}Conducted under APA 7th and PRISMA-Math v1.2.\\end{abstract}\n"),
+        ("B20_CLEAN_PRISMA_MATH_ABSTRACT", false, "S8 clean PRISMA-Math v1.4 abstract", "threat", "papers/b20_clean.tex", "\\begin{abstract}Conducted under APA 7th and PRISMA-Math v1.4.\\end{abstract}\n"),
+        ("B21_PY_CLEAN_SUBPROCESS_NO_SHELL", false, "S3 clean subprocess with shell=False", "python", "tests/b21_clean.py", "import subprocess\nsubprocess.run(['git', 'status'], shell=False, check=False)\n"),
+        ("B22_PY_CLEAN_TYPED_DATACLASS", false, "S3 clean typed Python dataclass", "python", "tests/b22_clean.py", "from dataclasses import dataclass\n@dataclass\nclass Point:\n    x: int\n    y: int\n"),
+        ("B23_PY_CLEAN_HASHLIB_AND_JSON", false, "S3 clean hashlib.sha256 + json", "python", "tests/b23_clean.py", "import hashlib, json\nd = hashlib.sha256(json.dumps({'k': 1}).encode()).hexdigest()\n"),
+        ("B24_PY_CLEAN_LOGGED_EXCEPT", false, "S3 clean logged exception handler", "python", "tests/b24_clean.py", "errs = []\ntry:\n    parse()\nexcept Exception as exc:\n    errs.append(str(exc))\n"),
     ];
 
     let mut rows = Vec::with_capacity(cases.len());

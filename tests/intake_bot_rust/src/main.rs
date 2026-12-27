@@ -20,7 +20,7 @@
 //! tropes, & mandatory `apa2020`+`page2021`+`page2021ee` primary-source citations, `I42`), APA 7th
 //! editorial quality, float-barrier, proof-hygiene, American English lexical consistency, & PRISMA
 //! count parity (`I43`), `PRISMA-M v1.0` standard, dual-citation Terms of Use, & pure-vector
-//! graphical fidelity (`I44`), moderation triage & verification-scope honesty (`I45`), TeX/BibTeX/arXiv execution-primitive security & Abstract-vs-Body claims consistency (`I46`), optional Palomar Registry submission & multi-kernel hygiene (`I47`), bibliography recency, and [OPEN] frontier citation coverage (47/47 traps I01-I47).
+//! graphical fidelity (`I44`), moderation triage & verification-scope honesty (`I45`), TeX/BibTeX/arXiv execution-primitive security & Abstract-vs-Body claims consistency (`I46`), optional Palomar Registry submission & multi-kernel hygiene (`I47`), `PRISMA-Math v1.4` Research-vs-Engineering Hygiene & zero tooling-jargon bundling (`I48`), bibliography recency, and [OPEN] frontier citation coverage (48/48 traps I01-I48).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -4735,6 +4735,132 @@ fn check_prisma_math_palomar_submission_guard(
     errs
 }
 
+/// Pre-v1.4 already-published `STRICT-APA+PRISMA` papers frozen read-only under Rule 5 (`<= 6` ratchet).
+/// Every newly created or elevated edition MUST obey `PRISMA-Math v1.4` §11 (`I48` / `B27`) cleanly.
+const PRE_I48_PUBLISHED_EXEMPT: &[&str] = &[
+    "papers/cycle_domination_nikoghosyan",
+    "papers/discrete_time_flatness",
+    "papers/horizon_dynamics_meta_analysis",
+    "papers/horizon_synthesis/piece2_smallbody_crtbp",
+    "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn",
+    "papers/spectral_graph_interlacing_tauceti",
+];
+
+const RESEARCH_VS_ENGINEERING_JARGON_PHRASES: &[&str] = &[
+    "six-plane",
+    "6-plane",
+    "four-plane",
+    "4-plane",
+    "multi-plane",
+    "planes 1",
+    "planes 4",
+    "isolated sandbox",
+    "compiled verifiers",
+    "sealed constructive kernel",
+    "zero-trust",
+    "tex/bibtex source audit",
+    "pull request #",
+    "splitmix64",
+    "fnv-1a",
+    "seam hash",
+    "seam digest",
+    "adversarial negative controls (t",
+    "bwrap",
+    "lake comparator",
+    "nanoda",
+    "con-ron",
+    "simplegraph (",
+    "list (fin",
+    "staged (unregistered)",
+];
+
+/// Rule `I48` (PRISMA-Math v1.4 §11 Research-vs-Engineering Hygiene & Zero Tooling-Jargon
+/// Bundling — `G26` / `NEG-E53`):
+///   1. Verifies root `PRISMA-M.md` defines `PRISMA-Math v1.4` Section 11 (`Layer A` vs. `Layer B`
+///      separation) and that Section 7 no longer instructs manuscripts to embed PRNG/hash/checker
+///      jargon (`SplitMix64`, `FNV-1a64`, `seam hashes`, `3-kernel comparator`, `Morpheus .mph`).
+///   2. On every active non-exempt `.tex` manuscript and standalone vector figure (`strict_i48_active`),
+///      rejects software-engineering, DevOps, sandbox, PRNG-hash, and Lean-syntax jargon.
+fn check_research_vs_engineering_hygiene(
+    prisma_spec: Option<&str>,
+    tex: &str,
+    fig_sources: &[(String, String)],
+    strict_i48_active: bool,
+    label: &str,
+) -> Vec<String> {
+    let mut errs = Vec::new();
+    if let Some(spec) = prisma_spec {
+        for req in [
+            "PRISMA-Math v1.4",
+            "Research-vs-Engineering Hygiene",
+            "Zero Tooling-Jargon Bundling",
+            "Layer A",
+            "Layer B",
+        ] {
+            if !spec.contains(req) {
+                errs.push(format!(
+                    "PRISMA-M.md: Section 11 missing required PRISMA-Math v1.4 clause `{req}` (I48)."
+                ));
+            }
+        }
+        if let Some(s7_pos) = spec.find("## 7.") {
+            let s7_rest = &spec[s7_pos..];
+            let s7_body = match s7_rest.find("## 8.") {
+                Some(e) => &s7_rest[..e],
+                None => s7_rest,
+            };
+            for bad in [
+                "SplitMix64",
+                "FNV-1a64",
+                "seam hashes",
+                "3-kernel comparator",
+                "Morpheus .mph",
+            ] {
+                if s7_body.contains(bad) {
+                    errs.push(format!(
+                        "PRISMA-M.md: Section 7 must not direct manuscripts to embed tooling jargon `{bad}` inside .tex prose (I48)."
+                    ));
+                }
+            }
+        }
+    }
+
+    if strict_i48_active {
+        if !tex.is_empty() {
+            let active: String = tex
+                .lines()
+                .map(strip_tex_comment)
+                .collect::<Vec<_>>()
+                .join("\n")
+                .to_ascii_lowercase();
+            for &phrase in RESEARCH_VS_ENGINEERING_JARGON_PHRASES {
+                if active.contains(phrase) {
+                    errs.push(format!(
+                        "{label}.tex: software-engineering/tooling jargon `{phrase}` forbidden inside Layer A research manuscript (PRISMA-Math v1.4 §11, I48)."
+                    ));
+                }
+            }
+        }
+        for (stem, fsrc) in fig_sources {
+            let active: String = fsrc
+                .lines()
+                .map(strip_tex_comment)
+                .collect::<Vec<_>>()
+                .join("\n")
+                .to_ascii_lowercase();
+            for &phrase in RESEARCH_VS_ENGINEERING_JARGON_PHRASES {
+                if active.contains(phrase) {
+                    errs.push(format!(
+                        "{label}/figures/{stem}.tex: software-engineering/tooling jargon `{phrase}` forbidden inside Layer A vector figure (PRISMA-Math v1.4 §11, I48)."
+                    ));
+                }
+            }
+        }
+    }
+
+    errs
+}
+
 fn render_zfc_egress_ledger(rows: &[ZfcWorkspaceRow]) -> (String, u64, u64) {
     let mut sorted = rows.to_vec();
     sorted.sort_by(|a, b| a.rel.cmp(&b.rel));
@@ -5339,6 +5465,14 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
             &fig_sources,
             &rel,
         ));
+        let strict_i48_active = !PRE_I48_PUBLISHED_EXEMPT.contains(&rel.as_str());
+        errs.extend(check_research_vs_engineering_hygiene(
+            None,
+            &tex_text,
+            &fig_sources,
+            strict_i48_active,
+            &rel,
+        ));
     }
     for fp in &fig_pdfs {
         if let Ok(pdf_bytes) = fs::read(fp) {
@@ -5574,7 +5708,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
     let guarded_luatex = "\\ifLuaTeX\n\\usepackage{fontspec}\n\\fi\n";
     let unguarded_luatex = "\\documentclass{amsart}\n\\usepackage{fontspec}\n\\begin{document}\n";
 
-    let traps: [(&str, bool); 47] = [
+    let traps: [(&str, bool); 48] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
@@ -6618,6 +6752,38 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     .is_empty()
             },
         ),
+        (
+            "I48_RESEARCH_VS_ENGINEERING_HYGIENE_GUARD",
+            {
+                let good_s11 = concat!(
+                    "## 7. Acknowledgments\nReport literal logical axioms in clean scholarly prose.\n",
+                    "## 8. External Moderation\n",
+                    "## 11. Research-vs-Engineering Hygiene & Zero Tooling-Jargon Bundling (PRISMA-Math v1.4)\n",
+                    "Layer A vs Layer B separation.\n",
+                );
+                let bad_s11_missing = "## 7. Acknowledgments\nClean.\n## 8. External Moderation\nPRISMA-Math v1.4\n";
+                let bad_s7_jargon = concat!(
+                    "## 7. Acknowledgments\nReport SplitMix64 seam hashes and Morpheus .mph in .tex.\n",
+                    "## 8. External Moderation\n",
+                    "## 11. Research-vs-Engineering Hygiene & Zero Tooling-Jargon Bundling (PRISMA-Math v1.4)\n",
+                    "Layer A vs Layer B.\n",
+                );
+                let clean_tex = "\\section{Proof}\nAll theorems are proved directly from first principles and formally checked in Lean 4 using propext and Quot.sound.\n";
+                let bad_tex_plane = "\\section{Verification}\nVerified across six-plane compiled verifiers in an isolated sandbox using bwrap and lake comparator (nanoda, con-ron).\n";
+                let bad_tex_syntax = "\\section{Formalization}\nProved over SimpleGraph (Fin 6) and List (Fin 7) from pull request #38.\n";
+                let bad_tex_hash = "\\section*{Acknowledgments}\nKeyed SplitMix64 and FNV-1a seam hashes certify zero drift.\n";
+                let clean_figs = vec![("fig1".to_string(), "\\begin{tikzpicture}\\node {$f(x) = x^2$};\\end{tikzpicture}\n".to_string())];
+                let bad_figs = vec![("fig1".to_string(), "\\begin{tikzpicture}\\node {Zero-Trust 6-Plane Sandbox};\\end{tikzpicture}\n".to_string())];
+                PRE_I48_PUBLISHED_EXEMPT.len() <= 6
+                    && check_research_vs_engineering_hygiene(Some(good_s11), clean_tex, &clean_figs, true, "t").is_empty()
+                    && !check_research_vs_engineering_hygiene(Some(bad_s11_missing), clean_tex, &clean_figs, true, "t").is_empty()
+                    && !check_research_vs_engineering_hygiene(Some(bad_s7_jargon), clean_tex, &clean_figs, true, "t").is_empty()
+                    && !check_research_vs_engineering_hygiene(None, bad_tex_plane, &clean_figs, true, "t").is_empty()
+                    && !check_research_vs_engineering_hygiene(None, bad_tex_syntax, &clean_figs, true, "t").is_empty()
+                    && !check_research_vs_engineering_hygiene(None, bad_tex_hash, &clean_figs, true, "t").is_empty()
+                    && !check_research_vs_engineering_hygiene(None, clean_tex, &bad_figs, true, "t").is_empty()
+            },
+        ),
     ];
 
     let mut failed = Vec::new();
@@ -6634,7 +6800,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     let msg = format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I47) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I48) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     );
@@ -6766,6 +6932,13 @@ fn main() -> ExitCode {
                     None,
                     None,
                     detect_root_license_spdx(root),
+                    false,
+                    "PRISMA-Math",
+                ));
+                all_errs.extend(check_research_vs_engineering_hygiene(
+                    Some(&spec),
+                    "",
+                    &[],
                     false,
                     "PRISMA-Math",
                 ));
@@ -6945,9 +7118,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_47_traps() {
-        let (msg, _, _) = run_self_test_core().expect("all 47 intake traps must pass");
-        assert!(msg.contains("47/47 traps (I01-I47) OK"));
+    fn test_intake_bot_48_traps() {
+        let (msg, _, _) = run_self_test_core().expect("all 48 intake traps must pass");
+        assert!(msg.contains("48/48 traps (I01-I48) OK"));
     }
 
     #[test]

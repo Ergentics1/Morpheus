@@ -8,7 +8,7 @@
 //!
 //! Measures and enforces Speed (wall-clock ms vs hard budget ceilings),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
-//! Precision (279/279 adversarial traps across all 16 bot/integrity/soundness/domain/megatheorem/zfc-fuzz engines in 6 languages), and
+//! Precision (281/281 adversarial traps across all 16 bot/integrity/soundness/domain/megatheorem/zfc-fuzz engines in 6 languages), and
 //! Cross-Bot Rule Consistency (RC1-RC14 across AGENTS.md, Rust/C++20/Lean/Swift bots, workflows, env hygiene, and live Rust<->C++20 parity).
 
 use std::collections::BTreeMap;
@@ -485,6 +485,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && intake_rs.contains("I45_MODERATION_TRIAGE_AND_VERIFICATION_SCOPE_GUARD")
         && intake_rs.contains("I46_TEX_SECURITY_ARXIV_AND_ABSTRACT_CONSISTENCY_GUARD")
         && intake_rs.contains("I47_PRISMA_MATH_PALOMAR_SUBMISSION_GUARD")
+        && intake_rs.contains("I48_RESEARCH_VS_ENGINEERING_HYGIENE_GUARD")
         && root.join("PRISMA-M.md").is_file()
         && root.join("AUDIT_DEPTH_LEDGER.md").is_file()
         && pr_rs.contains("B15_NEW_CODE_IMMUTABLE_ERGENTICS_APACHE_HEADER")
@@ -498,9 +499,14 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && pr_rs.contains("B23_ZFC_E6_E7_DYNAMIC_LOAD_AND_FONT_FALLBACK")
         && pr_rs.contains("B24_L4_SEALED_MPH_AUTHOR_REQUIRED")
         && pr_rs.contains("B25_OPEN_PROBLEM_OVERCLAIM_AND_PROOF_SCOPE")
+        && pr_rs.contains("B26_MORPHEUS_PRISMA_ZERO_NA_AND_CLINICAL_FRAMING")
+        && pr_rs.contains("B27_RESEARCH_VS_ENGINEERING_JARGON_IN_MANUSCRIPT")
         && lean_bot_core.contains("hasNoGroundInstanceStubs")
         && lean_bot_core.contains("trap_L29_palomar_license_and_source_type_rejected")
-        && lean_bot_core.contains("trap_L30_challenge_tactic_bloat_and_undoc_rejected");
+        && lean_bot_core.contains("trap_L30_challenge_tactic_bloat_and_undoc_rejected")
+        && safety_rs.contains("T18_PY_ALIASED_IMPORT_AND_NONFALSE_SHELL")
+        && safety_rs.contains("T19_PY_BUILTIN_REFLECT_GADGET_AND_HOOKS")
+        && safety_rs.contains("T20_PY_SILENT_EXCEPT_AND_STARTUP_HOOK");
 
     let swift_bot = fs::read_to_string(root.join("tests/core_thesis_bot_swift/core_thesis_bot.swift")).unwrap_or_default();
     let rc9 = swift_bot.contains("SEED_CORR")
@@ -837,9 +843,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "pr_bot_rust",
             "Rust Ed. 2024",
-            26,
+            27,
             250,
-            "xor=0xa837b540ff560860",
+            "xor=0x25ad4ac28500eb9d",
             &pr_bin_s,
             &["--self-test", "--json"],
         )?,
@@ -847,9 +853,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "intake_bot_rust",
             "Rust Ed. 2024",
-            47,
+            48,
             750,
-            "xor=0x8f2e6bba9ec04823",
+            "xor=0x3b9c210c9cf2eae1",
             &intake_bin_s,
             &["--self-test", "--audit-all", "--json"],
         )?,
