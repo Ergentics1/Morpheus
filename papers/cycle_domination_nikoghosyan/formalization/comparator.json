@@ -20,7 +20,10 @@
     "MorpheusCD19Challenge.graph_v2_external_degree_and_order_bridge",
     "MorpheusCD19Challenge.k3_two_vertex_cut_connectivity_lemma",
     "MorpheusCD19Challenge.li_ning_multilobe_and_even_k_sharpness_families",
-    "MorpheusCD19Challenge.four_vertex_longest_path_no_c4_endpoint_deg"
+    "MorpheusCD19Challenge.four_vertex_longest_path_no_c4_endpoint_deg",
+    "MorpheusCD19Challenge.kelmans_unit_band_lift_and_c4_c5_c6_minimality",
+    "MorpheusCD19Challenge.cycle_mask_extraction_and_end_to_end_graph_bounds",
+    "MorpheusCD19Challenge.lam5_op3_paw_sharp_plus10_and_g4_plus7_closures"
   ],
   "permitted_axioms": [
     "propext",

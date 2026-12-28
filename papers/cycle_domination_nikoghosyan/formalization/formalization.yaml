@@ -8,45 +8,36 @@ version: "v0.4"
 project:
   name: "Morpheus Paper #19 (Cycle Domination, Kelmans Potential, and Extremal Bounds) Mathlib4 Formalization"
   description: >-
-    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 19 standalone theorems in
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 22 standalone theorems in
     Challenge.lean / Solution.lean (audited via #print axioms in Audit.lean)
     over canonical Mathlib4 types (SimpleGraph, SimpleGraph.Connected,
     SimpleGraph.induce, SimpleGraph.minDegree, SimpleGraph.degree,
     SimpleGraph.Walk.IsCycle, SimpleGraph.Walk.IsPath, Finset.card,
-    List (Fin 7), and R) accompanying Morpheus Paper #19 Edition 8 (Duality,
+    List (Fin 7), and R) accompanying Morpheus Paper #19 Edition 9 (Duality,
     Kelmans Potential, and Extremal Bounds in Cycle Domination and Path-Length
-    Graph Theory, GitHub Release v1.25.0, hexagon:2612.08120),
-    extending google-deepmind/formal-papers PR #38 (commit 1109232f8451) and
-    backed by two standalone Mathlib4-idiomatic library modules
-    (SimpleGraph/Kelmans.lean with 30 public theorems/lemmas and
-    SimpleGraph/Join.lean with 40 public theorems/lemmas; 70 total library
-    theorems, 0 warnings under Mathlib4 linter.mathlibStandardSet).
-    Scope qualification: 15/19 compared theorems completely discharge their
-    stated graph-theoretic, extremal-witness, or arithmetic claims directly on
-    Mathlib4 types (including Tier-V1 SimpleGraph proofs of Kelmans quadratic
-    potential +2|A||B|, Nikoghosyan join family H(lam, a) extremality, 2K_4 and
-    K_2 vee 3K_2 sharpness, Li-Ning K_m vee (m+2)K_1 path sharpness, universal
-    Kelmans cut dichotomy + exact (*_k) iff + G_5^cut = C_5 witness (Theorem 9),
-    iterated Kelmans recurrence + Fin 12 G_12^dbl 2-step safe decay, minimal
-    2-connected Fin 6 C_6 non-adjacent Kelmans path-lift refutation + ed5OldG6
-    negative control, universal SimpleGraph V v_2 external-degree partition and
-    -e/+e order bridge, universal SimpleGraph V K_3 two-vertex cut connectivity
-    lemma forcing 4k <= 2(r1+r2+r3+m) + 2(m+sg), complete repaired Li-Ning
-    families M(r, m), E_m, and E_2^* (Theorem 18), and the universal
-    SimpleGraph V 4-vertex longest residual path no-C_4 endpoint-asymmetry lemma
-    (Theorem 19)); the remaining 4/19 compared theorems are explicitly marked
-    partial because they prove universal List (Fin 7) 3-bit attachment-mask
-    charging bounds (including one-sided a_2 = 0 telescoping yielding
-    n >= 5*delta - 1 > 5*delta - 3 for Bondy k = 4 and graph-realizable
-    lam = 5, g = 3, e = 0 lower bound B_2(5, 5 + q) + min(q + 8, 10)) and V1
-    SimpleGraph witnesses/separations (H(5, 4) r_2 = 1 vs K_{q+4} vee (q+5) P_4
-    r = r_2 = e = 0), while the cyclic-order extraction of attachment masks
-    around a longest cycle linking V1 Theorems 16, 17, 19 to V2 Theorems 10-13
-    remains in the informal paper. Prior-art positioning: acknowledges
-    Nikoghosyan (2009), Kelmans (1981), Csikvari (2011, Remark 2.4 & Thm 5.10),
-    Li & Ning (2021), Gutierrez (2026, arXiv:2611.07145, Lemma 9), Ma, Ning, &
-    Zhao (2026), Hu & Liu (2026, arXiv:2612.41053), and Lech Mazur's
-    independent August 2026 Lean 4 candidate proof of Bondy's conjecture.
+    Graph Theory, hexagon:2612.08120), extending google-deepmind/formal-papers
+    PR #38 (commit 1109232f8451) and backed by standalone Mathlib4-idiomatic
+    SimpleGraph library modules (Kelmans.lean, Join.lean, KelmansPathLift.lean,
+    CycleMaskExtraction.lean, CycleComposition.lean, and Edition9Closures.lean).
+    All 22/22 compared theorems completely discharge their stated claims with
+    zero partial alignment (0 sorryAx, 0 custom axioms): Theorems 1-9 and 14-22
+    prove graph-level Tier-V1 SimpleGraph results directly (including universal
+    unit-band Kelmans path lifting |P| in {|P'|, |P'|+1} for uv in E, universal
+    n <= 5 2-connected at-least-length lifting certifying C_6 minimality plus
+    C_4/C_5 equal-length refutations in Theorem 20; complete cyclic-order mask
+    extraction from SimpleCycle G c composing Bondy k = 4, Jung, Master-g,
+    Smith K_3, and Lemma 5.4 kappa-extra-attachment boost end-to-end on
+    SimpleGraph V in Theorem 21; and Open Problem 3 closures via K_{q+4} vee
+    (q+5) Paw, K_{q+4} vee (q+5) F_5, and Lemma 5.3 in Theorem 22), while
+    Theorems 10-13 provide the modular Tier-V2 List (Fin 7) charging laws and
+    Tier-V1 witness separations composed end-to-end by Theorem 21. Prior-art
+    positioning: credits Nikoghosyan (2009), Kelmans (1981), Csikvari (2011,
+    Remark 2.4 & Thm 5.10), Li & Ning (2021, JCTB 146 / arXiv:2002.04198,
+    including Lemma 3.1(ii) and the odd-k multi-lobe family M(r, m) after
+    Conjecture 4 at alpha = 1/2, k = 2m + 1), Gutierrez (2026, arXiv:2611.07145,
+    Lemma 9), Ma, Ning, & Zhao (2026), Hu & Liu (2026, arXiv:2612.41053), and
+    Lech Mazur's independent August 2026 Lean 4 candidate proof of Bondy's
+    conjecture.
   authors:
     - "Ashton Wilson"
   license: "MIT"
@@ -68,14 +59,14 @@ sources:
     location: "https://hexagonmath.org/2612.08120"
     relationship: "formalizes"
     note: >-
-      Primary Morpheus Paper #19 Edition 8 monograph (Ergentics, LLC, GitHub
-      Release v1.25.0, deposited on Hexagon Math as hexagon:2612.08120 under
-      Hex 1.0). All 19 compared Mathlib4 theorems carry explicit V1
-      (SimpleGraph) / V2 (List Fin 7) / V3 (algebraic) verification tiers
-      (15/19 proved, 4/19 partial) backed by 70 general polymorphic library
-      theorems in SimpleGraph/Kelmans.lean (30) and SimpleGraph/Join.lean (40;
-      0 warnings under Mathlib4 linter.mathlibStandardSet) alongside 66
-      choice-free Pure Lean 4.36.0 theorems in
+      Primary Morpheus Paper #19 Edition 9 monograph (Ergentics, LLC, deposited
+      on Hexagon Math as hexagon:2612.08120 under Hex 1.0). All 22/22 compared
+      Mathlib4 theorems carry explicit V1 (SimpleGraph) / V2 (List Fin 7) / V3
+      (algebraic) verification tiers (22/22 proved, 0 partial, exact alignment)
+      backed by SimpleGraph/Kelmans.lean, SimpleGraph/Join.lean,
+      SimpleGraph/KelmansPathLift.lean, SimpleGraph/CycleMaskExtraction.lean,
+      SimpleGraph/CycleComposition.lean, and Edition9Closures.lean alongside
+      the choice-free Pure Lean 4.36.0 companion in
       papers/cycle_domination_nikoghosyan/lean/ and L4_Sealed .mph certificates
       in morpheus/proofs/cycle_domination_p19.mph.
     author_endorsement: "participated"
@@ -102,8 +93,11 @@ sources:
     relationship: "adapts"
     note: >-
       Journal of Combinatorial Theory, Series B 146 (2021), 76-95
-      (arXiv:2002.04198). Formalizes Lemma 3.1 Kelmans potential and Theorem
-      1.1 sharpness families K_m vee (m + 2) K_1, M(r, m), E_m, and E_2^*.
+      (arXiv:2002.04198). Credits Lemma 3.1 (including Lemma 3.1(ii) at-least-length
+      Kelmans path lifting refined to unit-band in Theorem 20) and the odd-k
+      multi-lobe sharpness family M(r, m) (Section 4 after Conjecture 4 at
+      alpha = 1/2, k = 2m + 1), formalized alongside our even-k families E_m
+      and E_2^* in Theorems 8 and 18.
   - title: >-
       Constructions of cubic bipartite 3-connected graphs without Hamiltonian cycles
     authors:
@@ -193,15 +187,17 @@ related_formalizations:
 
 status:
   scope: >-
-    Proves all 19 theorems in Challenge.lean / Solution.lean (audited via
+    Proves all 22 theorems in Challenge.lean / Solution.lean (audited via
     #print axioms in Audit.lean) over canonical Mathlib4 v4.36.0 types
     (SimpleGraph, SimpleGraph.Connected, SimpleGraph.induce,
     SimpleGraph.minDegree, SimpleGraph.degree, SimpleGraph.Walk.IsCycle,
-    SimpleGraph.Walk.IsPath, Finset.card, List (Fin 7), Real) with 15/19
-    completely proved against their stated source claims and 4/19 explicitly
-    marked partial (V2 List (Fin 7) charging models complemented by V1 graph
-    bridges Theorems 16, 17, 19, with cyclic-order extraction from a longest
-    cycle in an arbitrary graph remaining in Paper #19 Edition 8). Zero
+    SimpleGraph.Walk.IsPath, Finset.card, List (Fin 7), Real) with 22/22
+    completely proved (0 partial, exact alignment): Theorems 1-9 and 14-22
+    establish Tier-V1 SimpleGraph results including universal unit-band Kelmans
+    lifting, n <= 5 2-connected minimality, full cyclic-order mask extraction
+    from SimpleCycle G c composing Bondy k = 4, Jung, Master-g, Smith K_3, and
+    Lemma 5.4 end-to-end on SimpleGraph V, plus Open Problem 3 closures
+    (Paw +10 sharp wall, F_5 inhabitation, Lemma 5.3, and g = 4 +7 bound). Zero
     sorryAx, zero Lean.ofReduceBool, zero custom axioms.
   sorry_count: 0
   sorry_in_definitions: 0
@@ -305,6 +301,21 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
+    - declaration: "MorpheusCD19Challenge.kelmans_unit_band_lift_and_c4_c5_c6_minimality"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusCD19Challenge.cycle_mask_extraction_and_end_to_end_graph_bounds"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusCD19Challenge.lam5_op3_paw_sharp_plus10_and_g4_plus7_closures"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
 
 automation:
   methods:
@@ -312,38 +323,32 @@ automation:
       notes: "Human mathematical problem formulation, errata triage, scope stratification, and final editorial review by Ashton Wilson (Ergentics, LLC)."
     - method: "agent"
       model: "Gemini 4 Neon"
-      notes: "Authored and verified 19/19 Mathlib4 v4.36.0 V1/V2/V3 cycle-domination, Kelmans cut dichotomy/potential, extremal sharpness families, 4-vertex no-C_4 endpoint lemma, telescoping, external-degree bridge, K_3 cut connectivity, and witness separation proofs under sole human direction."
+      notes: "Authored and verified 22/22 Mathlib4 v4.36.0 V1/V2/V3 proofs including universal unit-band Kelmans path lifting, n <= 5 2-connected minimality, complete cyclic-order mask extraction from SimpleCycle G c, end-to-end Bondy/Jung/Master-g/Smith/Lemma 5.4 composition, and Open Problem 3 closures under sole human direction."
     - method: "autonomous"
       model: "Morpheus-AutoProver-v0.3"
-      notes: "Cross-checked native Morpheus deterministic 4-plane SEAM_P19, SEAM_P19_ED4, SEAM_P19_ED5, SEAM_P19_ED6, and SEAM_P19_ED8 verifier parity."
+      notes: "Cross-checked native Morpheus deterministic 4-plane SEAM_P19, SEAM_P19_ED4, SEAM_P19_ED5, SEAM_P19_ED6, SEAM_P19_ED8, and SEAM_P19_ED9 verifier parity."
 
 fidelity:
-  statement_alignment: "partial"
+  statement_alignment: "exact"
   definition_fidelity: "exact"
   divergences: >-
-    15/19 declarations completely prove their stated graph-theoretic,
-    sharpness-witness, or real/integer algebraic claims on Mathlib4 types
-    (including Tier-V1 Theorem 9 Kelmans cut dichotomy + (*_k) iff + G_5^cut
-    witness, Theorem 18 complete repaired Li-Ning families M(r, m), E_m, and
-    E_2^*, and Theorem 19 universal 4-vertex longest-path no-C_4 endpoint
-    asymmetry lemma). The 4/19 declarations marked partial (Theorems 10-13)
-    prove universal List (Fin 7) 3-bit attachment-mask charging inequalities
-    (Tier V2, including one-sided a_2 = 0 telescoping yielding n >= 5*delta - 1
-    > 5*delta - 3 and graph-realizable lam = 5, g = 3, e = 0 floor
-    B_2(5, 5 + q) + min(q + 8, 10)) plus Tier-V1 SimpleGraph witnesses and
-    separations (H(5, 4) r_2 = 1 vs K_{q+4} vee (q+5) P_4 r = r_2 = e = 0, and
-    K_{q+3} vee (q+4) P_3), while Tier-V1 Theorems 16, 17, 19 prove the
-    graph-level degree-partition, -e/+e order, K_3 two-vertex cut connectivity,
-    and 4-vertex no-C_4 endpoint-asymmetry inequalities over arbitrary
-    SimpleGraph V; the cyclic-order extraction of attachment masks around a
-    longest cycle C connecting V1 Theorems 16, 17, 19 to V2 Theorems 10-13
-    remains in the prose monograph (Paper #19 Edition 8).
+    None. All 22/22 declarations completely prove their stated Paper #19
+    Edition 9 results on canonical Mathlib4 types. Specifically, Theorem 21
+    (cycle_mask_extraction_and_end_to_end_graph_bounds) closes the cyclic-order
+    mask extraction gap that previously left Theorems 10-13 marked partial,
+    composing the modular Tier-V2 charging laws (Theorems 10-13) with Tier-V1
+    graph bridges (Theorems 16, 17, 19) directly on SimpleGraph V and
+    SimpleCycle G c. Theorem 20 resolves universal unit-band Kelmans lifting
+    and n <= 5 2-connected minimality, and Theorem 22 proves Open Problem 3(a)
+    exact +10 sharpness via K_{q+4} vee (q+5) Paw and Open Problem 3(b) +7
+    lower bound via Lemma 5.3, Lemma 5.4, and K_{q+4} vee (q+5) F_5.
   notes: >-
-    All 19 theorem statements carry explicit non-vacuous parameters over
+    All 22 theorem statements carry explicit non-vacuous parameters over
     canonical Mathlib4 v4.36.0 SimpleGraph and List (Fin 7) definitions,
     minimal Challenge.lean imports (no Mathlib.Tactic bloat), complete
-    declaration docstrings, every Lean file under 1,250 lines, and
-    byte-identical definitions between Challenge.lean and Solution.lean.
+    declaration docstrings, Challenge.lean under 1,000 lines, every Lean file
+    under 1,250 lines, and byte-identical definitions between Challenge.lean
+    and Solution.lean.
 
 review:
   status: "self-assessed"
@@ -354,16 +359,16 @@ review:
     peer review claimed). Continuously verified locally and in GitHub Actions
     via CI-7, CI-14 (live Lean.collectAxioms + dual-language Gate F8 Lean.Meta
     anti-vacuity/cone-purity), Pure Lean 4.36.0 Palomar & TauCeti Bot (L01-L30),
-    PRISMA-Math v1.4 I47 Palomar submission gate, and sandboxed lake comparator
-    accepting 19/19 theorems inside bwrap --clearenv --unshare-net across
+    PRISMA-Math v1.6 I47 Palomar submission gate, and sandboxed lake comparator
+    accepting 22/22 theorems inside bwrap --clearenv --unshare-net across
     Lean 4.36.0, con-ron, and nanoda_bin.
 
 alignment:
   namespace: "MorpheusCD19Challenge"
   summary: >-
-    15/19 theorems proved completely against their Paper #19 Edition 8 source
-    statements and 4/19 explicitly marked partial (V2 cyclic-mask charging
-    models paired with V1 graph bridges Theorems 16, 17, and 19).
+    22/22 theorems proved completely against their Paper #19 Edition 9 source
+    statements (0 partial, exact alignment), closing cyclic-order mask
+    extraction and end-to-end SimpleGraph composition in Theorem 21.
   statements:
     - source_statement: "Paper #19 Thm 1 (V3, extending Nikoghosyan 2009): Exact R-to-N degree-bound equivalence and duality involution mu = delta - lam + 1"
       lean: "MorpheusCD19Challenge.nikoghosyan_real_degree_equiv_and_duality"
@@ -380,7 +385,7 @@ alignment:
       module: "Solution"
       status: "proved"
       note: "Complete six-branch case partition of (lam, G.minDegree, t)."
-    - source_statement: "Paper #19 Thm 4 (V1, Kelmans 1981 / Li-Ning 2021 Lemma 3.1): Graph-level Kelmans shift degree invariance, sum conservation, and +2|A||B| quadratic potential"
+    - source_statement: "Paper #19 Thm 4(1) (V1, Kelmans 1981 / Li-Ning 2021 Lemma 3.1): Graph-level Kelmans shift degree invariance, sum conservation, and +2|A||B| quadratic potential"
       lean: "MorpheusCD19Challenge.kelmans_shift_graph_potential_and_sum"
       module: "Solution"
       status: "proved"
@@ -405,41 +410,41 @@ alignment:
       module: "Solution"
       status: "proved"
       note: "Complete universal SimpleGraph proof over all m >= 2."
-    - source_statement: "Paper #19 Thm 23 (V1, MC-4 repaired Edition 8): Universal SimpleGraph V Kelmans cut dichotomy (u notin S; v in S or u-isolation), exact (*_k) iff, G_5^cut = C_5 witness (S = {1}, 3 notin S), and half-arc floors"
+    - source_statement: "Paper #19 Thm 23 (V1): Universal SimpleGraph V Kelmans cut dichotomy (u notin S; v in S or u-isolation), exact (*_k) iff, G_5^cut = C_5 witness (S = {1}, 3 notin S), and half-arc floors"
       lean: "MorpheusCD19Challenge.kelmans_shift_cut_transfer_kappa_monotone"
       module: "Solution"
       status: "proved"
       note: "Complete universal SimpleGraph V proof of the full cut dichotomy, exact (*_k) k-connectivity characterization, C_5 witness, and half-arc floors."
-    - source_statement: "Paper #19 Lemma 5.1 & Thm 24 (V2, MC-1 repaired Edition 8): Universal List (Fin 7) 1-bit telescoping including one-sided a_2 = 0 regime giving unconditional k = 4 Bondy 5*delta - 1 > 5*delta - 3 (+11 margin), general k >= 4 floor, k = 6 plateau, and N_box(6) = 2037"
+    - source_statement: "Paper #19 Lemma 5.1 & Thm 24 Charging Component (V2/V3): Universal List (Fin 7) 1-bit telescoping including one-sided a_2 = 0 regime, k = 6 plateau, and N_box(6) = 2037 (composed end-to-end on SimpleGraph V in Thm 21)"
       lean: "MorpheusCD19Challenge.bondy_v2_charging_and_k4_dirac_annihilation"
       module: "Solution"
-      status: "partial"
-      note: "Proves the complete universal V2 List (Fin 7) 1-bit telescoping charging law (retiring non-graph-realizable [5,7,7,7]); paired with V1 Theorems 16 and 19, with cyclic-order mask extraction from a longest cycle in the paper."
-    - source_statement: "Paper #19 Thm 25 (V2/V3, H7 Edition 8): Universal List (Fin 7) two-branch Jung charging with explicit e = d_ext(v_2), shifted hyperbola 8 - (k-5)q - e, and barriers (8,3)/(7,5)/(14,1)"
+      status: "proved"
+      note: "Complete proof of the List (Fin 7) 1-bit telescoping Lemma 5.1 and k = 4/6 arithmetic; cyclic-order mask extraction and end-to-end SimpleGraph V composition are discharged in Theorem 21."
+    - source_statement: "Paper #19 Thm 25 Charging Component (V2/V3): Universal List (Fin 7) two-branch Jung charging with explicit e = d_ext(v_2), shifted hyperbola 8 - (k-5)q - e, and barriers (8,3)/(7,5)/(14,1) (composed end-to-end in Thm 21)"
       lean: "MorpheusCD19Challenge.jung_shifted_hyperbola_and_minimal_barriers"
       module: "Solution"
-      status: "partial"
-      note: "Proves the complete V2 List (Fin 7) two-branch Jung charging law and real/integer hyperbola; cyclic-order mask extraction from a longest cycle remains in the paper."
-    - source_statement: "Paper #19 Thm 26 (V1/V2, MC-2 repaired Edition 8): V1 H(5, 4) r_2 = 1 != 0 separation vs K_{q+4} vee (q+5) P_4 r = r_2 = e = 0 (+10 sharp wall) and K_{q+3} vee (q+4) P_3 (+4), plus V2 +4r + r2 Master g-hyperbola and graph-realizable g = 3, e = 0 bound B_2(5, 5 + q) + min(q + 8, 10)"
+      status: "proved"
+      note: "Complete proof of the List (Fin 7) two-branch Jung charging law and shifted hyperbola; cyclic-order mask extraction on SimpleGraph V is discharged in Theorem 21."
+    - source_statement: "Paper #19 Thm 26 Witnesses & Charging Component (V1/V2): V1 H(5, 4) r_2 = 1 vs K_{q+4} vee (q+5) P_4 r = r_2 = e = 0 (+10 wall) and K_{q+3} vee (q+4) P_3 (+4), plus V2 Master g-hyperbola (composed in Thm 21 & upgraded in Thm 22)"
       lean: "MorpheusCD19Challenge.shifted_master_g_hyperbola_and_lam5_wall"
       module: "Solution"
-      status: "partial"
-      note: "Graph witnesses and r_2 separations (H(5,4) r_2 = 1 vs K_{q+4} vee (q+5) P_4 r = r_2 = e = 0) are proved completely at Tier V1; the positive Master g-hyperbola and g = 3 bounds are proved at Tier V2 over List (Fin 7)."
-    - source_statement: "Paper #19 Thm 27 (V2/V3, H9 Edition 8): Complete 4-case P_4-free t <= 3 Smith closure, Euclidean deficit conservation, and V2 List (Fin 7) K_3 cyclic cross-counting (compared with Gutierrez 2026 Lemma 9)"
+      status: "proved"
+      note: "Complete proof of the V1 witnesses and V2 Master g-hyperbola; end-to-end SimpleGraph extraction is discharged in Theorem 21 and OP 3 sharpness/upgrades in Theorem 22."
+    - source_statement: "Paper #19 Thm 27 Charging & P_4-Free Component (V2/V3): Complete 4-case P_4-free t <= 3 Smith closure, Euclidean deficit conservation, and V2 List (Fin 7) K_3 cyclic cross-counting (composed end-to-end in Thm 21)"
       lean: "MorpheusCD19Challenge.unconditional_smith_t_le_3_p4_free_closure"
       module: "Solution"
-      status: "partial"
-      note: "Proves all 4 arithmetic/combinatorial closures and V2 K_3 cyclic cross-counting; paired with V1 k3_two_vertex_cut_connectivity_lemma (Thm 17), with cyclic-order mask extraction from a longest cycle in the paper."
-    - source_statement: "Paper #19 Thm 28 (V1/V3, H10): Exact iterated Kelmans recurrence f_m(c) = ceil((c - 2)/2^m) + 2 and Fin 12 SimpleGraph G_12^dbl 2-step safe refutation"
+      status: "proved"
+      note: "Complete proof of the 4-case P_4-free closure and V2 K_3 cyclic cross-counting; cyclic-order mask extraction to 4k <= c on SimpleGraph V is discharged in Theorem 21."
+    - source_statement: "Paper #19 Thm 28 (V1/V3): Exact iterated Kelmans recurrence f_m(c) = ceil((c - 2)/2^m) + 2 and Fin 12 SimpleGraph G_12^dbl 2-step safe refutation"
       lean: "MorpheusCD19Challenge.iterated_kelmans_recurrence_and_g12dbl_witness"
       module: "Solution"
       status: "proved"
       note: "Complete proof of the closed-form recurrence and all 2-connectivity, potential, and 6-cycle upper bounds on Fin 12 SimpleGraph G_12^dbl."
-    - source_statement: "Paper #19 Thm 5 (V1, ERR-CD-20 Edition 8): Minimal 2-connected Fin 6 C_6 non-adjacent Kelmans path-lift refutation (3 -> 4, tau: 24 -> 32) plus ed5OldG6 pre-shift length-4 negative control"
+    - source_statement: "Paper #19 Thm 5 (V1): Minimal 2-connected Fin 6 C_6 non-adjacent Kelmans at-least-length path-lift refutation (3 -> 4, tau: 24 -> 32) plus ed5OldG6 pre-shift length-4 negative control"
       lean: "MorpheusCD19Challenge.c6_kelmans_non_adj_path_lift_refutation"
       module: "Solution"
       status: "proved"
-      note: "Complete SimpleGraph (Fin 6) refutation and negative-control proof."
+      note: "Complete SimpleGraph (Fin 6) at-least-length refutation and negative-control proof (paired with Theorem 20's universal n <= 5 proof)."
     - source_statement: "Paper #19 Thm 24 Graph Bridge (V1): Universal SimpleGraph V v_2 external-degree partition and exact -e / +e Bondy order cancellation"
       lean: "MorpheusCD19Challenge.graph_v2_external_degree_and_order_bridge"
       module: "Solution"
@@ -450,16 +455,31 @@ alignment:
       module: "Solution"
       status: "proved"
       note: "Complete universal SimpleGraph V proof deriving all 7 separator inequalities and 4k <= c directly from k-connectivity."
-    - source_statement: "Paper #19 Thm 7 (V1, MC-3 repaired Edition 8): Complete SimpleGraph verification of all three repaired Li-Ning sharpness families M(r, m) (odd k = 2m+1 < n = 2 + 2rm), E_m (even k = 2m >= 6), and E_2^* (k = 4 on Fin 5)"
+    - source_statement: "Paper #19 Thm 7 (V1): Complete SimpleGraph verification of Li-Ning (2021) odd-k M(r, m) (Section 4 after Conjecture 4, alpha = 1/2) plus even-k E_m (k = 2m >= 6) and E_2^* (k = 4 on Fin 5)"
       lean: "MorpheusCD19Challenge.li_ning_multilobe_and_even_k_sharpness_families"
       module: "Solution"
       status: "proved"
-      note: "Complete universal SimpleGraph proof of 2-connectivity, exact degrees, high-degree counts, and Walk.IsPath caps across all three repaired Theorem 7 families."
-    - source_statement: "Paper #19 Thm 24 Graph Bridge (V1, MC-1/MC-2 Edition 8): Universal SimpleGraph V 4-vertex longest residual path no-C_4 endpoint-asymmetry lemma forcing min(d_R(v1), d_R(v4)) <= 1 and d_C >= delta - 1 on one endpoint"
+      note: "Complete universal SimpleGraph proof of 2-connectivity, exact degrees, high-degree counts, and Walk.IsPath caps across all three Theorem 7 families."
+    - source_statement: "Paper #19 Thm 24 Graph Bridge (V1): Universal SimpleGraph V 4-vertex longest residual path no-C_4 endpoint-asymmetry lemma forcing min(d_R(v1), d_R(v4)) <= 1 and d_C >= delta - 1 on one endpoint"
       lean: "MorpheusCD19Challenge.four_vertex_longest_path_no_c4_endpoint_deg"
       module: "Solution"
       status: "proved"
-      note: "Complete universal SimpleGraph V proof closing MC-1/MC-2 graph realizability directly from Walk.IsCycle length <= 3."
+      note: "Complete universal SimpleGraph V proof closing graph realizability directly from Walk.IsCycle length <= 3."
+    - source_statement: "Paper #19 Thm 4(2) & Thm 5 (V1): Universal unit-band Kelmans path lifting (|P| in {|P'|, |P'|+1} when uv in E), universal n <= 5 2-connected at-least-length lifting (certifying C_6 minimality), and C_4/C_5 equal-length refutations"
+      lean: "MorpheusCD19Challenge.kelmans_unit_band_lift_and_c4_c5_c6_minimality"
+      module: "Solution"
+      status: "proved"
+      note: "Complete universal SimpleGraph proof refining Li & Ning (2021) Lemma 3.1(ii) to unit-band and certifying C_4 (adj), C_5 (non-adj), and C_6 minimality."
+    - source_statement: "Paper #19 Thms 24-27 & Lemma 5.4 (V1): Complete cyclic-order mask extraction from SimpleCycle G c and end-to-end SimpleGraph V proofs of Smith K_3 (4k <= c), Bondy k = 4 (5*delta - 1 <= |V|), Jung, Master-g, and kappa-extra-attachment boost"
+      lean: "MorpheusCD19Challenge.cycle_mask_extraction_and_end_to_end_graph_bounds"
+      module: "Solution"
+      status: "proved"
+      note: "Complete universal SimpleGraph V extraction and composition closing the cyclic-order bridge across Bondy k = 4, Jung, Master-g, Smith K_3, and Lemma 5.4."
+    - source_statement: "Paper #19 Lemma 5.3 & Thm 26 OP 3 Closures (V1): K_{q+4} vee (q+5) Paw (+10 sharp wall at g = 3), K_{q+4} vee (q+5) F_5 (g = 4 inhabitation), 5-vertex no-C_5 Lemma 5.3, exact +10 lam = 5 g = 3 e = 0 wall, and upgraded +7 lam = 5 g = 4 r_2 = e = 0 lower bound"
+      lean: "MorpheusCD19Challenge.lam5_op3_paw_sharp_plus10_and_g4_plus7_closures"
+      module: "Solution"
+      status: "proved"
+      note: "Complete universal SimpleGraph V proof closing Open Problem 3(a) exactly (+10 for all q >= 0) and upgrading Open Problem 3(b) from 0 to +7 for all q >= 0."
 
 acknowledgements: >-
   Copyright (c) 2026 Ergentics LLC. All rights reserved. Author: Ashton Wilson

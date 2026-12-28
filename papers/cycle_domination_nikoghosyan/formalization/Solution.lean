@@ -349,7 +349,74 @@ def evenK4LiNingGraph : SimpleGraph (Fin 5) where
 instance evenK4LiNingGraphDecidable : DecidableRel evenK4LiNingGraph.Adj :=
   fun _ _ => instDecidableAnd
 
-/-! ### Complete Discharged Theorem Proofs (19/19 Verified) -/
+/-- `4`-cycle `C_4 = (0, 1, 2, 3, 0)` on `Fin 4` refuting equal-length Kelmans lifting. -/
+def c4Graph : SimpleGraph (Fin 4) where
+  Adj a b := a ≠ b ∧ ((a.val + 1) % 4 = b.val ∨ (b.val + 1) % 4 = a.val)
+  symm := Std.Symm.mk (fun _ _ h => And.intro (Ne.symm h.1) (Or.symm h.2))
+  loopless := Std.Irrefl.mk (fun _ h => h.1 rfl)
+
+instance c4GraphDecidable : DecidableRel c4Graph.Adj := fun _ _ => instDecidableAnd
+
+/-- Consecutive adjacency along a vertex list in `G`. -/
+def IsAdjChain {V : Type*} (G : SimpleGraph V) : List V → Prop
+  | [] => True
+  | [_] => True
+  | a :: b :: rest => G.Adj a b ∧ IsAdjChain G (b :: rest)
+
+/-- Simple cycle of order `c ≥ 3` given by injective cyclic map `vert : Fin c → V`. -/
+structure SimpleCycle {V : Type*} (G : SimpleGraph V) (c : ℕ) where
+  hc3 : 3 ≤ c
+  vert : Fin c → V
+  inj : Function.Injective vert
+  adj_next : ∀ i : Fin c,
+    G.Adj (vert i) (vert ⟨(i.val + 1) % c, Nat.mod_lt _ (Nat.lt_of_lt_of_le (Nat.zero_lt_succ 2) hc3)⟩)
+
+/-- Vertex set of a `SimpleCycle` as a `Finset V`. -/
+def SimpleCycle.vertexFinset {V : Type*} [DecidableEq V] {G : SimpleGraph V} {c : ℕ}
+    (C : SimpleCycle G c) : Finset V := Finset.univ.image C.vert
+
+/-- Parametric `Paw`-petal join family `K_m ∨ (m + 1) Paw` (`c_bar(R) = 3, r = r_2 = e = 0`). -/
+def pawJoinGraph (m : ℕ) : SimpleGraph (Fin (m + (m + 1) * 4)) where
+  Adj x y := x ≠ y ∧ (x.val < m ∨ y.val < m ∨
+    ((x.val - m) / 4 = (y.val - m) / 4 ∧
+      ((x.val - m) % 4 + 1 = (y.val - m) % 4 ∨ (y.val - m) % 4 + 1 = (x.val - m) % 4 ∨
+       ((x.val - m) % 4 = 1 ∧ (y.val - m) % 4 = 3) ∨ ((x.val - m) % 4 = 3 ∧ (y.val - m) % 4 = 1))))
+  symm := Std.Symm.mk (fun _ _ h => And.intro (Ne.symm h.1) (Or.elim h.2 (fun hx => Or.inr (Or.inl hx))
+    (fun h2 => Or.elim h2 (fun hy => Or.inl hy) (fun hp => Or.inr (Or.inr (And.intro (Eq.symm hp.1)
+      (Or.elim hp.2 (fun a => Or.inr (Or.inl a)) (fun h3 => Or.elim h3 (fun b => Or.inl b)
+        (fun h4 => Or.elim h4 (fun c => Or.inr (Or.inr (Or.inr (And.intro c.2 c.1))))
+          (fun d => Or.inr (Or.inr (Or.inl (And.intro d.2 d.1)))))))))))))
+  loopless := Std.Irrefl.mk (fun _ h => h.1 rfl)
+
+instance pawJoinGraphDecidable (m : ℕ) : DecidableRel (pawJoinGraph m).Adj :=
+  fun _ _ => instDecidableAnd
+
+/-- Parametric `F_5`-petal join family `K_m ∨ (m + 1) F_5` (`c_bar(R) = 4, r = r_2 = e = 0`). -/
+def k4PendantJoinGraph (m : ℕ) : SimpleGraph (Fin (m + (m + 1) * 5)) where
+  Adj x y := x ≠ y ∧ (x.val < m ∨ y.val < m ∨
+    ((x.val - m) / 5 = (y.val - m) / 5 ∧
+      ((1 ≤ (x.val - m) % 5 ∧ 1 ≤ (y.val - m) % 5) ∨
+       ((x.val - m) % 5 = 0 ∧ (y.val - m) % 5 = 1) ∨ ((y.val - m) % 5 = 0 ∧ (x.val - m) % 5 = 1))))
+  symm := Std.Symm.mk (fun _ _ h => And.intro (Ne.symm h.1) (Or.elim h.2 (fun hx => Or.inr (Or.inl hx))
+    (fun h2 => Or.elim h2 (fun hy => Or.inl hy) (fun hp => Or.inr (Or.inr (And.intro (Eq.symm hp.1)
+      (Or.elim hp.2 (fun a => Or.inl (And.intro a.2 a.1))
+        (fun h3 => Or.elim h3 (fun b => Or.inr (Or.inr b)) (fun c => Or.inr (Or.inl c))))))))))
+  loopless := Std.Irrefl.mk (fun _ h => h.1 rfl)
+
+instance k4PendantJoinGraphDecidable (m : ℕ) : DecidableRel (k4PendantJoinGraph m).Adj :=
+  fun _ _ => instDecidableAnd
+
+private lemma isAdjChain_to_morpheus {V : Type*} {G : SimpleGraph V} :
+    ∀ {L : List V}, IsAdjChain G L → MorpheusCD19.IsAdjChain G L
+  | [], _ => trivial
+  | [_], _ => trivial
+  | _ :: _ :: _, ⟨h, hr⟩ => ⟨h, isAdjChain_to_morpheus hr⟩
+
+private def toMorpheusCycle {V : Type*} {G : SimpleGraph V} {c : ℕ}
+    (C : SimpleCycle G c) : MorpheusCD19.SimpleCycle G c :=
+  ⟨C.hc3, C.vert, C.inj, C.adj_next⟩
+
+/-! ### Complete Discharged Theorem Proofs (22/22 Verified) -/
 
 theorem nikoghosyan_real_degree_equiv_and_duality (n delta lam : ℕ)
     (hlam1 : 1 ≤ lam) (hlamd : lam ≤ delta) :
@@ -754,5 +821,171 @@ theorem four_vertex_longest_path_no_c4_endpoint_deg {V : Type*} [Fintype V] [Dec
   MorpheusCD19.four_vertex_longest_path_no_c4_endpoint_deg G C R v1 v2 v3 v4 hdisj
     hv1R hv2R hv3R hv4R h12_ne h13_ne h14_ne h23_ne h24_ne h34_ne he12 he23 he34
     hno_c4 hmax1 hmax4 hcov1 hcov4
+
+theorem kelmans_unit_band_lift_and_c4_c5_c6_minimality {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) :
+    (∀ u v x y : V, u ≠ v → u ≠ x → u ≠ y → v ≠ x → v ≠ y → G.Adj u v →
+      ∀ p : (kelmansShift G u v).Walk x y, p.IsPath →
+        ∃ q : G.Walk x y, q.IsPath ∧ (q.length = p.length ∨ q.length = p.length + 1)) ∧
+    ((∀ z : V, (G.induce {w : V | w ≠ z}).Connected) → Fintype.card V ≤ 5 →
+      ∀ u v x y : V, u ≠ v → u ≠ x → u ≠ y → v ≠ x → v ≠ y → x ≠ y →
+        ∀ p : (kelmansShift G u v).Walk x y, p.IsPath → ∃ q : G.Walk x y, q.IsPath ∧ p.length ≤ q.length) ∧
+    (c4Graph.Adj 1 2 ∧ (∀ z : Fin 4, (c4Graph.induce {v : Fin 4 | v ≠ z}).Connected) ∧
+     (∃ p' : (kelmansShift c4Graph 1 2).Walk 0 3, p'.IsPath ∧ p'.length = 2) ∧
+     (∀ p : c4Graph.Walk 0 3, p.IsPath → p.length ≠ 2) ∧ (∃ p : c4Graph.Walk 0 3, p.IsPath ∧ p.length = 3)) ∧
+    (¬ c5Graph.Adj 0 4 ∧ (∀ z : Fin 5, (c5Graph.induce {v : Fin 5 | v ≠ z}).Connected) ∧
+     (∃ p' : (kelmansShift c5Graph 0 4).Walk 1 3, p'.IsPath ∧ p'.length = 2) ∧
+     (∀ p : c5Graph.Walk 1 3, p.IsPath → p.length ≠ 2) ∧ (∃ p : c5Graph.Walk 1 3, p.IsPath ∧ p.length = 4)) :=
+  ⟨fun u v x y huv hux huy hvx hvy hadj p hp =>
+      MorpheusCD19.kelmansShift_walk_lift_unit_band G u v x y huv hux huy hvx hvy hadj p hp,
+   fun h2 hcard u v x y huv hux huy hvx hvy hxy p hp =>
+      MorpheusCD19.n_le_5_2conn_kelmans_at_least_length_lift G h2 hcard u v x y huv hux huy hvx hvy hxy p hp,
+   MorpheusCD19.kelmans_path_lift_c4_c5_c6_minimality.1,
+   MorpheusCD19.kelmans_path_lift_c4_c5_c6_minimality.2⟩
+
+theorem cycle_mask_extraction_and_end_to_end_graph_bounds {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] {c : ℕ} (C : SimpleCycle G c)
+    (hmax : ∀ (u : V) (w : G.Walk u u), w.IsCycle → w.length ≤ c) :
+    ((∃ (u : V) (w : G.Walk u u), w.IsCycle ∧ w.length = c) ∧ C.vertexFinset.card = c) ∧
+    (∀ (x y z : V) (k : ℕ), 2 ≤ k → x ≠ y → x ≠ z → y ≠ z → G.Adj x y → G.Adj x z → G.Adj y z →
+      x ∉ C.vertexFinset → y ∉ C.vertexFinset → z ∉ C.vertexFinset →
+      (∀ u : V, (u = x ∨ u = y ∨ u = z) → ∀ v : V, G.Adj u v → v = x ∨ v = y ∨ v = z ∨ v ∈ C.vertexFinset) →
+      2 * (C.vertexFinset.filter (fun w => G.Adj x w ∨ G.Adj y w ∨ G.Adj z w)).card ≤ c →
+      (∀ S : Finset V, S.card < k → (G.induce {w : V | w ∉ S}).Connected) → 4 * k ≤ c) ∧
+    (∀ (R : Finset V) (P : List V) (ht4 : 4 ≤ P.length),
+      let v0 := P[0]'(Nat.lt_of_lt_of_le (Nat.zero_lt_succ 3) ht4)
+      let v1 := P[1]'(Nat.lt_of_lt_of_le (Nat.succ_lt_succ (Nat.zero_lt_succ 2)) ht4)
+      let v2 := P[2]'(Nat.lt_of_lt_of_le (Nat.succ_lt_succ (Nat.succ_lt_succ (Nat.zero_lt_succ 1))) ht4)
+      let v3 := P[3]'(Nat.lt_of_lt_of_le (Nat.lt_succ_self 3) ht4)
+      let vt := P[P.length - 1]'(Nat.sub_lt (Nat.lt_of_lt_of_le (Nat.zero_lt_succ 3) ht4) Nat.zero_lt_one)
+      Disjoint C.vertexFinset R → P.Nodup → IsAdjChain G P → (∀ w ∈ P, w ∈ R) → 6 ≤ G.minDegree →
+      (∀ w ∈ G.neighborFinset v0, w ∈ C.vertexFinset ∨ w ∈ R) →
+      (∀ w ∈ G.neighborFinset vt, w ∈ C.vertexFinset ∨ w ∈ R) →
+      (P.length = 4 → (∀ (u : {w : V | w ∈ R}) (cyc : (G.induce {w : V | w ∈ R}).Walk u u), cyc.IsCycle → cyc.length ≤ 3) ∧
+        G.neighborFinset v0 ∩ R ⊆ {v1, v2, v3} ∧ G.neighborFinset v3 ∩ R ⊆ {v0, v1, v2}) →
+      (5 ≤ P.length → (G.neighborFinset v0 ∩ R).card ≤ 2 ∧
+        (G.neighborFinset vt ∩ R).card ≤ 2 ∧ (G.neighborFinset v1 ∩ P.toFinset).card ≤ 3) →
+      5 * G.minDegree - 1 ≤ Fintype.card V) ∧
+    (∀ (P : List V) (ht4 : 4 ≤ P.length),
+      let v0 := P[0]'(Nat.lt_of_lt_of_le (Nat.zero_lt_succ 3) ht4)
+      let v1 := P[1]'(Nat.lt_of_lt_of_le (Nat.succ_lt_succ (Nat.zero_lt_succ 2)) ht4)
+      let vt := P[P.length - 1]'(Nat.sub_lt (Nat.lt_of_lt_of_le (Nat.zero_lt_succ 3) ht4) Nat.zero_lt_one)
+      P.Nodup → IsAdjChain G P → (∀ w ∈ P, w ∉ C.vertexFinset) →
+      (∀ k q e : ℕ, 5 ≤ k → k - 1 ≤ P.length → q + 3 ≤ (G.neighborFinset v0 ∩ C.vertexFinset).card →
+        q + 3 ≤ (G.neighborFinset vt ∩ C.vertexFinset).card →
+        q + 2 ≤ (G.neighborFinset v1 ∩ C.vertexFinset).card + e → k * (q + 2) + k ≤ c ∨ 5 * q + 2 * k + 8 ≤ c + e) ∧
+      (∀ lam g q r r2 e : ℕ, 5 ≤ lam → 2 ≤ g → g ≤ lam - 1 → lam - 1 ≤ P.length →
+        lam + q + 1 - g + r ≤ (G.neighborFinset v0 ∩ C.vertexFinset).card →
+        lam + q + 1 - g + r ≤ (G.neighborFinset vt ∩ C.vertexFinset).card →
+        lam + q - g + r2 ≤ (G.neighborFinset v1 ∩ C.vertexFinset).card + e →
+        lam * (q + 2) + lam * (lam - g - 1 + r) ≤ c ∨ 7 * lam + 5 * q - 5 * g - 2 + 4 * r + r2 ≤ c + e)) ∧
+    (∀ (H : Finset V) (P : List V) (ht2 : 2 ≤ P.length),
+      let v0 := P[0]'(Nat.lt_of_lt_of_le (Nat.zero_lt_succ 1) ht2)
+      let vt := P[P.length - 1]'(Nat.sub_lt (Nat.lt_of_lt_of_le (Nat.zero_lt_succ 1) ht2) Nat.zero_lt_one)
+      Disjoint C.vertexFinset H → (G.induce {w : V | w ∈ H}).Connected → P.Nodup → IsAdjChain G P → (∀ w ∈ P, w ∈ H) →
+      let S0 := C.vertexFinset.filter (fun w => G.Adj v0 w ∧ G.Adj vt w)
+      let NH := C.vertexFinset.filter (fun w => ∃ h ∈ H, G.Adj h w)
+      2 ≤ S0.card → (P.length + 1) * S0.card + 2 * (NH \ S0).card ≤ c ∧
+      (∀ κ : ℕ, (∀ h ∈ H, ∀ w : V, G.Adj h w → w ∈ H ∨ w ∈ C.vertexFinset) →
+        (∀ S : Finset V, S.card < κ → (G.induce {w : V | w ∉ S}).Connected) →
+        κ ≤ NH.card ∧ (P.length + 1) * S0.card + 2 * (κ - S0.card) ≤ c)) :=
+  let Cm := toMorpheusCycle C
+  ⟨⟨Cm.toWalkIsCycle, Cm.card_vertexFinset⟩,
+   fun x y z k hk2 hxy hxz hyz hexy hexz heyz hxC hyC hzC hiso hsep hconn =>
+      MorpheusCD19.k3_smith_end_to_end_graph_bound G Cm hmax x y z k hk2
+        hxy hxz hyz hexy hexz heyz hxC hyC hzC hiso hsep hconn,
+   fun R P ht4 hdisj hnd hch hsub hd6 hcov0 hcovt ht4c ht5c =>
+      MorpheusCD19.bondy_k4_end_to_end_graph_bound G Cm hmax R hdisj P ht4 hnd
+        (isAdjChain_to_morpheus hch) hsub hd6 hcov0 hcovt ht4c ht5c,
+   fun P ht4 hnd hch hPdisj =>
+      MorpheusCD19.jung_and_master_g_end_to_end_graph_bounds G Cm hmax P ht4 hnd
+        (isAdjChain_to_morpheus hch) hPdisj,
+   fun H P ht2 hdisj hHconn hnd hch hsub hS0 =>
+      MorpheusCD19.kappa_extra_attachment_boost G Cm hmax H hdisj hHconn P ht2 hnd
+        (isAdjChain_to_morpheus hch) hsub hS0⟩
+
+theorem lam5_op3_paw_sharp_plus10_and_g4_plus7_closures {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] {c : ℕ} (C : SimpleCycle G c)
+    (hmax : ∀ (u : V) (w : G.Walk u u), w.IsCycle → w.length ≤ c) :
+    (∀ q : ℕ, 1 ≤ q →
+      let m := q + 4; let N := m + (m + 1) * 4; let GP := pawJoinGraph m
+      let CP : Finset (Fin N) := Finset.univ.filter (fun w : Fin N => w.val < m + m * 4)
+      let PP : Finset (Fin N) := Finset.univ.filter (fun w : Fin N => m + m * 4 ≤ w.val)
+      (∀ S : Finset (Fin N), S.card < m → (GP.induce {w : Fin N | w ∉ S}).Connected) ∧ GP.minDegree = 5 + q ∧
+      (∀ (u : Fin N) (w : GP.Walk u u), w.IsCycle → w.length ≤ 5 * (q + 2) + 10) ∧
+      (∃ (u : Fin N) (w : GP.Walk u u), w.IsCycle ∧ w.length = 5 * (q + 2) + 10) ∧
+      (∃ (u : {w : Fin N | w ∈ PP}) (w : (GP.induce {w : Fin N | w ∈ PP}).Walk u u), w.IsCycle ∧ w.length = 3) ∧
+      (∀ p0 p1 p3 : Fin N, p0.val = m + m * 4 → p1.val = m + m * 4 + 1 → p3.val = m + m * 4 + 3 →
+        (GP.neighborFinset p0 ∩ PP).card = 1 ∧ (GP.neighborFinset p1 ∩ PP).card = 3 ∧
+        (GP.neighborFinset p3 ∩ PP).card = 2 ∧ (GP.neighborFinset p1 \ (CP ∪ PP)).card = 0)) ∧
+    (∀ q : ℕ, 1 ≤ q →
+      let m := q + 4; let N := m + (m + 1) * 5; let GF := k4PendantJoinGraph m
+      let CF : Finset (Fin N) := Finset.univ.filter (fun w : Fin N => w.val < m + m * 5)
+      let PF : Finset (Fin N) := Finset.univ.filter (fun w : Fin N => m + m * 5 ≤ w.val)
+      (∀ S : Finset (Fin N), S.card < m → (GF.induce {w : Fin N | w ∉ S}).Connected) ∧ GF.minDegree = 5 + q ∧
+      (∃ (u : {w : Fin N | w ∈ PF}) (w : (GF.induce {w : Fin N | w ∈ PF}).Walk u u), w.IsCycle ∧ w.length = 4) ∧
+      (∀ p0 p1 p4 : Fin N, p0.val = m + m * 5 → p1.val = m + m * 5 + 1 → p4.val = m + m * 5 + 4 →
+        (GF.neighborFinset p0 ∩ PF).card = 1 ∧ (GF.neighborFinset p1 ∩ PF).card = 4 ∧
+        (GF.neighborFinset p4 ∩ PF).card = 3 ∧ (GF.neighborFinset p1 \ (CF ∪ PF)).card = 0)) ∧
+    (∀ (R : Finset V) (v1 v2 v3 v4 v5 : V), Disjoint C.vertexFinset R →
+      v1 ∈ R → v2 ∈ R → v3 ∈ R → v4 ∈ R → v5 ∈ R →
+      v1 ≠ v2 → v1 ≠ v3 → v1 ≠ v4 → v1 ≠ v5 → v2 ≠ v3 → v2 ≠ v4 → v2 ≠ v5 → v3 ≠ v4 → v3 ≠ v5 → v4 ≠ v5 →
+      G.Adj v1 v2 → G.Adj v2 v3 → G.Adj v3 v4 → G.Adj v4 v5 → G.Adj v2 v5 →
+      (∀ (u : {w : V | w ∈ R}) (cyc : (G.induce {w : V | w ∈ R}).Walk u u), cyc.IsCycle → cyc.length ≤ 4) →
+      G.neighborFinset v1 ∩ R ⊆ {v2, v3, v4, v5} → G.neighborFinset v5 ∩ R ⊆ {v1, v2, v3, v4} →
+      (∀ w ∈ G.neighborFinset v1, w ∈ C.vertexFinset ∨ w ∈ R) → (∀ w ∈ G.neighborFinset v5, w ∈ C.vertexFinset ∨ w ∈ R) →
+      ¬ G.Adj v1 v5 ∧ ¬ G.Adj v1 v3 ∧ ¬ (G.Adj v1 v4 ∧ G.Adj v3 v5) ∧
+      (G.neighborFinset v1 ∩ R).card ≤ 2 ∧ (G.neighborFinset v5 ∩ R).card ≤ 3 ∧
+      (G.neighborFinset v1 ∩ R).card + (G.neighborFinset v5 ∩ R).card ≤ 4 ∧
+      G.minDegree - 2 ≤ (G.neighborFinset v1 ∩ C.vertexFinset).card ∧ G.minDegree - 3 ≤ (G.neighborFinset v5 ∩ C.vertexFinset).card ∧
+      2 * G.minDegree - 4 ≤ (G.neighborFinset v1 ∩ C.vertexFinset).card + (G.neighborFinset v5 ∩ C.vertexFinset).card) ∧
+    (∀ (H : Finset V) (q : ℕ) (P : List V) (ht4 : 4 ≤ P.length),
+      let v0 := P[0]'(Nat.lt_of_lt_of_le (Nat.zero_lt_succ 3) ht4)
+      let v1 := P[1]'(Nat.lt_of_lt_of_le (Nat.succ_lt_succ (Nat.zero_lt_succ 2)) ht4)
+      let v2 := P[2]'(Nat.lt_of_lt_of_le (Nat.succ_lt_succ (Nat.succ_lt_succ (Nat.zero_lt_succ 1))) ht4)
+      let v3 := P[3]'(Nat.lt_of_lt_of_le (Nat.lt_succ_self 3) ht4)
+      let vt := P[P.length - 1]'(Nat.sub_lt (Nat.lt_of_lt_of_le (Nat.zero_lt_succ 3) ht4) Nat.zero_lt_one)
+      Disjoint C.vertexFinset H → (G.induce {w : V | w ∈ H}).Connected →
+      (∀ h ∈ H, ∀ w : V, G.Adj h w → w ∈ H ∨ w ∈ C.vertexFinset) →
+      (∀ S : Finset V, S.card < 5 → (G.induce {w : V | w ∉ S}).Connected) →
+      G.minDegree = 5 + q → P.Nodup → IsAdjChain G P → (∀ w ∈ P, w ∈ H) →
+      (P.length = 4 → (∀ (u : {w : V | w ∈ H}) (cyc : (G.induce {w : V | w ∈ H}).Walk u u), cyc.IsCycle → cyc.length ≤ 3) ∧
+        G.neighborFinset v0 ∩ H ⊆ {v1, v2, v3} ∧ G.neighborFinset v3 ∩ H ⊆ {v0, v1, v2} ∧
+        q + 2 ≤ (G.neighborFinset v1 ∩ C.vertexFinset).card ∧ q + 2 ≤ (G.neighborFinset v2 ∩ C.vertexFinset).card) →
+      (5 ≤ P.length → q + 3 ≤ (G.neighborFinset v0 ∩ C.vertexFinset).card ∧
+        q + 3 ≤ (G.neighborFinset vt ∩ C.vertexFinset).card ∧ q + 2 ≤ (G.neighborFinset v1 ∩ C.vertexFinset).card) →
+      5 * (q + 2) + 10 ≤ c) ∧
+    (∀ (H : Finset V) (q : ℕ) (P : List V) (ht5 : 5 ≤ P.length),
+      let v0 := P[0]'(Nat.lt_of_lt_of_le (Nat.zero_lt_succ 4) ht5)
+      let v1 := P[1]'(Nat.lt_of_lt_of_le (Nat.succ_lt_succ (Nat.zero_lt_succ 3)) ht5)
+      let v2 := P[2]'(Nat.lt_of_lt_of_le (Nat.succ_lt_succ (Nat.succ_lt_succ (Nat.zero_lt_succ 2))) ht5)
+      let v3 := P[3]'(Nat.lt_of_lt_of_le (Nat.succ_lt_succ (Nat.succ_lt_succ (Nat.succ_lt_succ (Nat.zero_lt_succ 1)))) ht5)
+      let v4 := P[4]'(Nat.lt_of_lt_of_le (Nat.lt_succ_self 4) ht5)
+      let vt := P[P.length - 1]'(Nat.sub_lt (Nat.lt_of_lt_of_le (Nat.zero_lt_succ 4) ht5) Nat.zero_lt_one)
+      Disjoint C.vertexFinset H → (G.induce {w : V | w ∈ H}).Connected →
+      (∀ h ∈ H, ∀ w : V, G.Adj h w → w ∈ H ∨ w ∈ C.vertexFinset) →
+      (∀ S : Finset V, S.card < 5 → (G.induce {w : V | w ∉ S}).Connected) →
+      G.minDegree = 5 + q → P.Nodup → IsAdjChain G P → (∀ w ∈ P, w ∈ H) →
+      q + 1 ≤ (G.neighborFinset v1 ∩ C.vertexFinset).card →
+      (P.length = 5 → G.Adj v1 v4 ∧
+        (∀ (u : {w : V | w ∈ H}) (cyc : (G.induce {w : V | w ∈ H}).Walk u u), cyc.IsCycle → cyc.length ≤ 4) ∧
+        G.neighborFinset v0 ∩ H ⊆ {v1, v2, v3, v4} ∧ G.neighborFinset v4 ∩ H ⊆ {v0, v1, v2, v3}) →
+      (6 ≤ P.length → q + 2 ≤ (G.neighborFinset v0 ∩ C.vertexFinset).card ∧
+        q + 2 ≤ (G.neighborFinset vt ∩ C.vertexFinset).card) →
+      5 * (q + 2) + 7 ≤ c) :=
+  let Cm := toMorpheusCycle C
+  ⟨fun q hq => MorpheusCD19.pawJoinGraph_sharp_witness q hq,
+   fun q hq => MorpheusCD19.k4PendantJoinGraph_inhabits_g4 q hq,
+   fun R v1 v2 v3 v4 v5 hdisj hv1 hv2 hv3 hv4 hv5 h12 h13 h14 h15 h23 h24 h25 h34 h35 h45
+       e12 e23 e34 e45 e25 hno5 hmax1 hmax5 hcov1 hcov5 =>
+      MorpheusCD19.five_vertex_no_c5_saturated_v2_endpoint_bound G C.vertexFinset R v1 v2 v3 v4 v5
+        hdisj hv1 hv2 hv3 hv4 hv5 h12 h13 h14 h15 h23 h24 h25 h34 h35 h45
+        e12 e23 e34 e45 e25 hno5 hmax1 hmax5 hcov1 hcov5,
+   fun H q P ht4 hdisj hHc hHiso h5 hdel hnd hch hsub ht4c ht5c =>
+      MorpheusCD19.lam5_g3_sharp_plus10_all_q G Cm hmax H hdisj hHc hHiso h5 q hdel
+        P ht4 hnd (isAdjChain_to_morpheus hch) hsub ht4c ht5c,
+   fun H q P ht5 hdisj hHc hHiso h5 hdel hnd hch hsub hdv2 ht5c ht6c =>
+      MorpheusCD19.lam5_g4_r2_zero_plus7_all_q G Cm hmax H hdisj hHc hHiso h5 q hdel
+        P ht5 hnd (isAdjChain_to_morpheus hch) hsub hdv2 ht5c ht6c⟩
 
 end MorpheusCD19Challenge
