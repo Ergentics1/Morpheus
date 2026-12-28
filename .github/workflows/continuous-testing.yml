@@ -134,14 +134,14 @@ jobs:
           git diff --exit-code
 
   rust-and-cpp-verifiers:
-    name: Rust (38 Crates) & Dual-Compiler C++20 (g++ ASan+UBSan & clang++)
+    name: Rust (39 Crates) & Dual-Compiler C++20 (g++ ASan+UBSan & clang++)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Cache Rust Edition 2024 release targets (38 zero-crate builds)
+      - name: Cache Rust Edition 2024 release targets (39 zero-crate builds)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -157,7 +157,7 @@ jobs:
           restore-keys: |
             rust-ed2024-release-${{ runner.os }}-
 
-      - name: Build and test all 38 zero-crate Rust Edition 2024 verifiers, Morpheus Proof Language & Apache-2.0 Proof OS (forbid unsafe_code + deprecated)
+      - name: Build and test all 39 zero-crate Rust Edition 2024 verifiers, Morpheus Proof Language & Apache-2.0 Proof OS (forbid unsafe_code + deprecated)
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
@@ -204,6 +204,9 @@ jobs:
           echo "=== cargo test & run --release (Paper #21 Spectral Graph Interlacing & Tree Walks 64/32/32 banks + 8/8 traps) ==="
           cargo test --release --manifest-path papers/spectral_graph_interlacing_tauceti/rust/Cargo.toml
           cargo run --release --manifest-path papers/spectral_graph_interlacing_tauceti/rust/Cargo.toml | tee /tmp/p21_rust.out
+          echo "=== cargo test & run --release (Paper #22 Yang-Mills Correspondence S1-S6 + 24/24 RG-3 + 8/8 Hybrid) ==="
+          cargo test --release --manifest-path papers/yang_mills_correspondence/rust/Cargo.toml
+          cargo run --release --manifest-path papers/yang_mills_correspondence/rust/Cargo.toml | tee /tmp/p22_rust.out
           echo "=== cargo run --release (Deg8Closure 6 core suites) ==="
           cargo run --release --manifest-path reconciliation/deg8_imprimitive_solvable_closure/rust/Cargo.toml | tee /tmp/d8_rust.out
           echo "=== cargo run --release (CI-12 Universal Lexicon 6 gates) ==="
@@ -314,6 +317,7 @@ jobs:
             "p19:papers/cycle_domination_nikoghosyan/cpp/cycle_dom_oracle.cpp" \
             "p20:papers/discrete_time_flatness/cpp/flatness_oracle.cpp" \
             "p21:papers/spectral_graph_interlacing_tauceti/cpp/spectral_interlacing_oracle.cpp" \
+            "p22:papers/yang_mills_correspondence/cpp/yang_mills_verify.cpp" \
             "d8:reconciliation/deg8_imprimitive_solvable_closure/cpp/fenv_oracle.cpp" \
             "corr:tests/correspondence_cpp/correspondence_fenv.cpp" \
             "safety:tests/safety_cpp/safety_oracle.cpp" \
@@ -344,9 +348,9 @@ jobs:
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.DiscreteFlatVerify | tee /tmp/p20_java.out
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.SpectralInterlacingVerify | tee /tmp/p21_java.out
 
-          rm -f /tmp/corr_swift.out /tmp/corr_swift /tmp/core_thesis_swift /tmp/dim_verifier_swift /tmp/p17_swift.out /tmp/p17_swift
+          rm -f /tmp/corr_swift.out /tmp/corr_swift /tmp/core_thesis_swift /tmp/dim_verifier_swift /tmp/p17_swift.out /tmp/p17_swift /tmp/p22_swift.out /tmp/p22_swift
           if command -v swiftc >/dev/null 2>&1; then
-            echo "=== CI-15/CI-16 & Paper #17 Pure Swift Strict Memory Safety (SE-0458, -warnings-as-errors), Core Thesis Bot, & Dimension Verifier Bot ==="
+            echo "=== CI-15/CI-16 & Papers #17/#22 Pure Swift Strict Memory Safety (SE-0458, -warnings-as-errors), Core Thesis Bot, & Dimension Verifier Bot ==="
             swiftc -O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety \
               tests/correspondence_swift/correspondence_verify.swift -o /tmp/corr_swift
             /tmp/corr_swift | tee /tmp/corr_swift.out
@@ -354,12 +358,15 @@ jobs:
               papers/navier_stokes_structure/swift/navier_stokes_verify.swift -o /tmp/p17_swift
             /tmp/p17_swift | tee /tmp/p17_swift.out
             swiftc -O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety \
+              papers/yang_mills_correspondence/swift/yang_mills_verify.swift -o /tmp/p22_swift
+            /tmp/p22_swift | tee /tmp/p22_swift.out
+            swiftc -O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety \
               tests/core_thesis_bot_swift/core_thesis_bot.swift -o /tmp/core_thesis_swift
             /tmp/core_thesis_swift --self-test --audit-repo
             swiftc -O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety \
               tests/dimension_bot_swift/dimension_verifier_bot.swift -o /tmp/dim_verifier_swift
             /tmp/dim_verifier_swift --self-test --audit-repo
-            rm -f /tmp/core_thesis_swift /tmp/dim_verifier_swift /tmp/p17_swift
+            rm -f /tmp/core_thesis_swift /tmp/dim_verifier_swift /tmp/p17_swift /tmp/p22_swift
             swiftc -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety -typecheck \
               swiftpp/Sources/ErgenticsSwift/*.swift
           fi
@@ -558,6 +565,39 @@ jobs:
               f"Paper #21 OP1-OP3 seam mismatch: json={p21_op_json} py={p21_op_py} rust={p21_op_rs} cpp={p21_op_cpp} java={p21_op_java}"
           )
           print(f"  [PASS] Paper #21 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) <-> Java 21 quadruple seams exact: SEAM_P21={p21_rs} SEAM_P21_ED2={p21_ed2_rs} SEAM_P21_HYBRID={p21_hyb_java} SEAM_P21_OP={p21_op_rs}")
+
+          p22_obj = json.loads(pathlib.Path("papers/yang_mills_correspondence/data/yang_mills_correspondence_calibration.json").read_text(encoding="utf-8"))
+          p22_json = (p22_obj["seam_p22_xor_hex"].lower(), p22_obj["seam_p22_fnv_hex"].lower())
+          p22_hyb_json = (p22_obj["seam_p22_hybrid_xor_hex"].lower(), p22_obj["seam_p22_hybrid_fnv_hex"].lower())
+          p22_py_out = subprocess.check_output(
+              ["python3", "-W", "error", "papers/yang_mills_correspondence/code/yang_mills_verify.py", "--check-only"],
+              text=True,
+          )
+          p22_rs_txt = pathlib.Path("/tmp/p22_rust.out").read_text(encoding="utf-8")
+          p22_cpp_txt = pathlib.Path("/tmp/p22_gxx.out").read_text(encoding="utf-8")
+          p22_py = extract_seam_p21_key(p22_py_out, "SEAM_P22", "p22_py")
+          p22_rs = extract_seam_p21_key(p22_rs_txt, "SEAM_P22", "p22_rust")
+          p22_cpp = extract_seam_p21_key(p22_cpp_txt, "SEAM_P22", "p22_gxx")
+          assert p22_json == p22_py == p22_rs == p22_cpp, (
+              f"Paper #22 seam mismatch: json={p22_json} py={p22_py} rust={p22_rs} cpp={p22_cpp}"
+          )
+          p22_hyb_py = extract_seam_p21_key(p22_py_out, "SEAM_P22_HYBRID", "p22_py")
+          p22_hyb_rs = extract_seam_p21_key(p22_rs_txt, "SEAM_P22_HYBRID", "p22_rust")
+          p22_hyb_cpp = extract_seam_p21_key(p22_cpp_txt, "SEAM_P22_HYBRID", "p22_gxx")
+          assert p22_hyb_json == p22_hyb_py == p22_hyb_rs == p22_hyb_cpp, (
+              f"Paper #22 Hybrid seam mismatch: json={p22_hyb_json} py={p22_hyb_py} rust={p22_hyb_rs} cpp={p22_hyb_cpp}"
+          )
+          p22_planes = "Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan)"
+          p22_sw = pathlib.Path("/tmp/p22_swift.out")
+          if p22_sw.is_file():
+              p22_sw_txt = p22_sw.read_text(encoding="utf-8")
+              p22_sw_main = extract_seam_p21_key(p22_sw_txt, "SEAM_P22", "p22_swift")
+              p22_sw_hyb = extract_seam_p21_key(p22_sw_txt, "SEAM_P22_HYBRID", "p22_swift")
+              assert p22_sw_main == p22_rs and p22_sw_hyb == p22_hyb_rs, (
+                  f"Paper #22 Swift seam mismatch: sw={(p22_sw_main, p22_sw_hyb)} vs rs={(p22_rs, p22_hyb_rs)}"
+              )
+              p22_planes += " <-> Swift 6.4(SE-0458)"
+          print(f"  [PASS] Paper #22 live {p22_planes} dual seams exact: SEAM_P22={p22_rs} SEAM_P22_HYBRID={p22_hyb_rs}")
 
           p17_jx, p17_jf = extract_digests("/tmp/p17_java.out")
           p17_rx, p17_rf = extract_digests("/tmp/p17_rust.out")
