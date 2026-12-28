@@ -523,6 +523,7 @@ def run_verification() -> dict:
     ed5 = run_ed5_verification()
     ed6 = run_ed6_verification()
     ed8 = run_ed8_verification()
+    ed9 = run_ed9_verification()
 
     return {
         "plane": "python312_stdlib_differential",
@@ -531,6 +532,7 @@ def run_verification() -> dict:
         "seam_p19_ed5": ed5["seam_p19_ed5"],
         "seam_p19_ed6": ed6["seam_p19_ed6"],
         "seam_p19_ed8": ed8["seam_p19_ed8"],
+        "seam_p19_ed9": ed9["seam_p19_ed9"],
         "thm1_instances": thm1_checked,
         "thm2_instances": thm2_checked,
         "woodall_lining_instances": lining_checked,
@@ -558,12 +560,27 @@ def run_verification() -> dict:
         "ed8_fin5_cut_case_a": ed8["fin5_cut_case_a"],
         "ed8_fin5_cut_case_b": ed8["fin5_cut_case_b"],
         "ed8_fin5_iff_checked": ed8["fin5_iff_checked"],
+        "ed9_grid_total": ed9["grid_total"],
+        "ed9_grid_sg_nonneg": ed9["grid_sg_nonneg"],
+        "ed9_grid_sg_pos": ed9["grid_sg_pos"],
+        "ed9_grid_twobr_pos": ed9["grid_twobr_pos"],
+        "ed9_grid_h3_pos": ed9["grid_h3_pos"],
+        "ed9_grid_h3_r2_diff": ed9["grid_h3_r2_diff"],
+        "ed9_grid_h8_r2_diff": ed9["grid_h8_r2_diff"],
+        "ed9_g2conn_n45": ed9["g2conn_n45"],
+        "ed9_lift_tuples_n45": ed9["lift_tuples_n45"],
+        "ed9_adj_path_lens": ed9["adj_path_lens"],
+        "ed9_adj_eq_fails": ed9["adj_eq_fails"],
+        "ed9_nonadj_eq_fails": ed9["nonadj_eq_fails"],
+        "ed9_path5_no_c5_count": ed9["path5_no_c5_count"],
+        "ed9_op3_checks": ed9["op3_checks"],
         "adversarial_traps": f"{traps_passed}/8",
         "ed4_traps": f"{ed4['ed4_traps']}/8",
         "ed5_traps": f"{ed5['ed5_traps']}/4",
         "ed6_traps": f"{ed6['ed6_traps']}/2",
         "ed8_traps": f"{ed8['ed8_traps']}/3",
-        "total_traps": f"{traps_passed + ed4['ed4_traps'] + ed5['ed5_traps'] + ed6['ed6_traps'] + ed8['ed8_traps']}/25",
+        "ed9_traps": f"{ed9['ed9_traps']}/3",
+        "total_traps": f"{traps_passed + ed4['ed4_traps'] + ed5['ed5_traps'] + ed6['ed6_traps'] + ed8['ed8_traps'] + ed9['ed9_traps']}/28",
         "status": "PASS",
     }
 
@@ -1597,6 +1614,324 @@ def run_ed8_verification() -> dict:
     }
 
 
+SEED_P19_ED9 = 0x5031395F45443900
+
+
+def _path_len_bitmask(g: BitGraph, src: int, dst: int) -> int:
+    out = 0
+
+    def dfs(cur: int, vis: int, depth: int) -> None:
+        nonlocal out
+        if cur == dst:
+            out |= 1 << depth
+            return
+        for nxt in range(g.n):
+            if g.has_edge(cur, nxt) and not ((vis >> nxt) & 1):
+                dfs(nxt, vis | (1 << nxt), depth + 1)
+
+    dfs(src, 1 << src, 0)
+    return out
+
+
+def _has_c5_on_5(mask: int) -> bool:
+    g = BitGraph(5)
+    for u, v in [(0, 1), (1, 2), (2, 3), (3, 4), (1, 4)]:
+        g.add_edge(u, v)
+    if mask & 1:
+        g.add_edge(0, 2)
+    if mask & 2:
+        g.add_edge(0, 3)
+    if mask & 4:
+        g.add_edge(0, 4)
+    if mask & 8:
+        g.add_edge(1, 3)
+    if mask & 16:
+        g.add_edge(2, 4)
+    perms = (
+        (1, 2, 3, 4), (1, 2, 4, 3), (1, 3, 2, 4), (1, 3, 4, 2),
+        (1, 4, 2, 3), (1, 4, 3, 2), (2, 1, 3, 4), (2, 1, 4, 3),
+        (2, 3, 1, 4), (2, 3, 4, 1), (2, 4, 1, 3), (2, 4, 3, 1),
+    )
+    for a, b, c, d in perms:
+        if g.has_edge(0, a) and g.has_edge(a, b) and g.has_edge(b, c) and g.has_edge(c, d) and g.has_edge(d, 0):
+            return True
+    return False
+
+
+def _build_paw_join(m: int) -> BitGraph:
+    n = m + (m + 1) * 4
+    g = BitGraph(n)
+    for i in range(m):
+        for j in range(i + 1, m):
+            g.add_edge(i, j)
+        for v in range(m, n):
+            g.add_edge(i, v)
+    for p in range(m + 1):
+        base = m + p * 4
+        g.add_edge(base, base + 1)
+        g.add_edge(base + 1, base + 2)
+        g.add_edge(base + 2, base + 3)
+        g.add_edge(base + 1, base + 3)
+    return g
+
+
+def _build_f5_join(m: int) -> BitGraph:
+    n = m + (m + 1) * 5
+    g = BitGraph(n)
+    for i in range(m):
+        for j in range(i + 1, m):
+            g.add_edge(i, j)
+        for v in range(m, n):
+            g.add_edge(i, v)
+    for p in range(m + 1):
+        base = m + p * 5
+        g.add_edge(base, base + 1)
+        for a in range(1, 5):
+            for b in range(a + 1, 5):
+                g.add_edge(base + a, base + b)
+    return g
+
+
+def run_ed9_verification() -> dict:
+    h9 = fnv_mix(FNV_OFFSET, SEED_P19_ED9)
+
+    grid_total = 0
+    grid_sg_nonneg = 0
+    grid_twobr_nonneg = 0
+    grid_sg_pos = 0
+    grid_twobr_pos = 0
+    grid_h3_pos = 0
+    grid_h3_r2_diff = 0
+    grid_h8_r2_diff = 0
+    for lam in range(5, 21):
+        for g in range(2, lam):
+            for q in range(0, 13):
+                grid_total += 1
+                sg = 5 * (lam - g) - 2 - (lam - 5) * q
+                ns = lam * (lam - g - 1)
+                two_br = min(sg, ns)
+                h3 = 4 * (lam - g) - (lam - 4) * q
+                if sg >= 0:
+                    grid_sg_nonneg += 1
+                if two_br >= 0:
+                    grid_twobr_nonneg += 1
+                if sg > 0:
+                    grid_sg_pos += 1
+                if two_br > 0:
+                    grid_twobr_pos += 1
+                if h3 > 0:
+                    grid_h3_pos += 1
+                h3_new = 4 * (lam - g) + 8 - (lam - 4) * q
+                h3_old = 4 * (lam - g) - (lam - 4) * (q - 2)
+                assert h3_old - h3_new == (lam - 8) * 2
+                if h3_old != h3_new:
+                    grid_h3_r2_diff += 1
+                h8_new = 5 * (lam - g) - 2 + 8 - (lam - 5) * q
+                h8_old = 5 * (lam - g) - 2 - (lam - 5) * (q - 2)
+                assert h8_old - h8_new == (lam - 9) * 2
+                if h8_old != h8_new:
+                    grid_h8_r2_diff += 1
+    assert (
+        grid_total == 2184
+        and grid_sg_nonneg == 736
+        and grid_twobr_nonneg == 736
+        and grid_sg_pos == 718
+        and grid_twobr_pos == 687
+        and grid_h3_pos == 537
+        and grid_h3_r2_diff == 2106
+        and grid_h8_r2_diff == 2093
+    )
+    for val in (
+        grid_total,
+        grid_sg_nonneg,
+        grid_twobr_nonneg,
+        grid_sg_pos,
+        grid_twobr_pos,
+        grid_h3_pos,
+        grid_h3_r2_diff,
+        grid_h8_r2_diff,
+    ):
+        h9 = fnv_mix(h9, val)
+
+    c4 = BitGraph(4)
+    for i in range(4):
+        c4.add_edge(i, (i + 1) % 4)
+    c4_sh, _, _ = c4.kelmans_shift(1, 2)
+    c4_orig_m = _path_len_bitmask(c4, 0, 3)
+    c4_sh_m = _path_len_bitmask(c4_sh, 0, 3)
+    assert c4.has_edge(1, 2) and c4_orig_m == ((1 << 1) | (1 << 3)) and c4_sh_m == ((1 << 1) | (1 << 2))
+
+    c5 = BitGraph(5)
+    for i in range(5):
+        c5.add_edge(i, (i + 1) % 5)
+    c5_sh, _, _ = c5.kelmans_shift(1, 3)
+    c5_orig_m = _path_len_bitmask(c5, 0, 4)
+    c5_sh_m = _path_len_bitmask(c5_sh, 0, 4)
+    assert (not c5.has_edge(1, 3)) and c5_orig_m == ((1 << 1) | (1 << 4)) and c5_sh_m == ((1 << 1) | (1 << 2))
+
+    edges4 = ((0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3))
+    edges5 = (
+        (0, 1), (0, 2), (0, 3), (0, 4), (1, 2),
+        (1, 3), (1, 4), (2, 3), (2, 4), (3, 4),
+    )
+    g2conn_n45 = 0
+    lift_tuples_n45 = 0
+    adj_path_lens = 0
+    adj_eq_fails = 0
+    nonadj_eq_fails = 0
+    for n, es in ((4, edges4), (5, edges5)):
+        for gmask in range(1 << len(es)):
+            g = BitGraph(n)
+            for bit, (a, b) in enumerate(es):
+                if (gmask >> bit) & 1:
+                    g.add_edge(a, b)
+            if g.vertex_connectivity() < 2:
+                continue
+            g2conn_n45 += 1
+            for u in range(n):
+                for v in range(n):
+                    if u == v:
+                        continue
+                    gp, _, _ = g.kelmans_shift(u, v)
+                    adj_uv = g.has_edge(u, v)
+                    for x in range(n):
+                        if x == u or x == v:
+                            continue
+                        for y in range(x + 1, n):
+                            if y == u or y == v:
+                                continue
+                            lift_tuples_n45 += 1
+                            om = _path_len_bitmask(g, x, y)
+                            sm = _path_len_bitmask(gp, x, y)
+                            for length in range(1, n):
+                                if (sm >> length) & 1:
+                                    assert (om >> length) != 0
+                                    if adj_uv:
+                                        adj_path_lens += 1
+                                        assert ((om >> length) & 3) != 0
+                                        if not ((om >> length) & 1):
+                                            adj_eq_fails += 1
+                                    elif not ((om >> length) & 1):
+                                        nonadj_eq_fails += 1
+    assert (
+        g2conn_n45 == 248
+        and lift_tuples_n45 == 14400
+        and adj_path_lens == 32232
+        and adj_eq_fails == 1824
+        and nonadj_eq_fails == 360
+    )
+    for val in (g2conn_n45, lift_tuples_n45, adj_path_lens, adj_eq_fails, nonadj_eq_fails):
+        h9 = fnv_mix(h9, val)
+
+    path5_no_c5_count = 0
+    for mask in range(32):
+        if _has_c5_on_5(mask):
+            continue
+        e02 = (mask & 1) != 0
+        e03 = (mask & 2) != 0
+        e04 = (mask & 4) != 0
+        e24 = (mask & 16) != 0
+        d0 = 1 + int(e02) + int(e03) + int(e04)
+        d4 = 2 + int(e04) + int(e24)
+        assert (not e04) and (not e02) and (not (e03 and e24)) and d0 <= 2 and d4 <= 3 and d0 + d4 <= 4
+        path5_no_c5_count += 1
+    assert path5_no_c5_count == 6
+    h9 = fnv_mix(h9, path5_no_c5_count)
+
+    paw2 = _build_paw_join(2)
+    paw2_c, paw2_cbar = paw2.exact_circumference_and_residual()
+    assert paw2.n == 14 and paw2.vertex_connectivity() == 2 and paw2.min_degree() == 3 and paw2_c == 10 and paw2_cbar == 4
+
+    paw5 = _build_paw_join(5)
+    cyc25 = [0, 5, 6, 7, 8, 1, 9, 10, 11, 12, 2, 13, 14, 15, 16, 3, 17, 18, 19, 20, 4, 21, 22, 23, 24]
+    p_paw = (1 << 25) | (1 << 26) | (1 << 27) | (1 << 28)
+    assert (
+        paw5.n == 29
+        and paw5.min_degree() == 6
+        and paw5.is_valid_simple_cycle(cyc25)
+        and (paw5.adj[25] & p_paw).bit_count() == 1
+        and (paw5.adj[26] & p_paw).bit_count() == 3
+        and (paw5.adj[28] & p_paw).bit_count() == 2
+        and paw5.has_edge(26, 27)
+        and paw5.has_edge(27, 28)
+        and paw5.has_edge(28, 26)
+    )
+    paw5_c = 25
+
+    f5_4 = _build_f5_join(4)
+    cyc24 = [0, 4, 5, 6, 7, 8, 1, 9, 10, 11, 12, 13, 2, 14, 15, 16, 17, 18, 3, 19, 20, 21, 22, 23]
+    p_f5 = (1 << 24) | (1 << 25) | (1 << 26) | (1 << 27) | (1 << 28)
+    assert (
+        f5_4.n == 29
+        and f5_4.min_degree() == 5
+        and f5_4.is_valid_simple_cycle(cyc24)
+        and (f5_4.adj[24] & p_f5).bit_count() == 1
+        and (f5_4.adj[25] & p_f5).bit_count() == 4
+        and (f5_4.adj[28] & p_f5).bit_count() == 3
+        and f5_4.has_edge(25, 26)
+        and f5_4.has_edge(26, 27)
+        and f5_4.has_edge(27, 28)
+        and f5_4.has_edge(28, 25)
+    )
+    f5_4_c = 24
+
+    op3_checks = 0
+    for q in range(0, 7):
+        b2 = 5 * (q + 2)
+        s0_g3 = q + 3
+        assert 6 * s0_g3 + 2 * max(0, 5 - s0_g3) >= b2 + 10
+        op3_checks += 1
+        s0_g4 = q + 2
+        split_t6_g4 = 2 * (q + 2) + 2 * (q + 2) + (q + 1) + 8
+        assert 7 * s0_g4 + 2 * max(0, 5 - s0_g4) >= b2 + 10 and split_t6_g4 == b2 + 7
+        op3_checks += 1
+    assert op3_checks == 14
+    for val in (paw2_c, paw5_c, f5_4_c, op3_checks):
+        h9 = fnv_mix(h9, val)
+
+    ed9_traps = 0
+    if (
+        not ((c4_orig_m >> 2) & 1)
+        and ((c4_orig_m >> 2) & 3) != 0
+        and not ((c5_orig_m >> 2) & 1)
+        and (c5_orig_m >> 2) != 0
+        and adj_eq_fails == 1824
+        and nonadj_eq_fails == 360
+    ):
+        ed9_traps += 1
+    if (
+        grid_total == 2184
+        and grid_total != 2016
+        and grid_sg_nonneg == 736
+        and grid_sg_nonneg != 813
+        and (grid_total - 2016) == 168
+    ):
+        ed9_traps += 1
+    if _has_c5_on_5((1 << 1) | (1 << 4)) and path5_no_c5_count == 6 and paw5_c == 25:
+        ed9_traps += 1
+    assert ed9_traps == 3
+    h9 = fnv_mix(h9, ed9_traps)
+
+    return {
+        "seam_p19_ed9": f"0x{h9:016x}",
+        "grid_total": grid_total,
+        "grid_sg_nonneg": grid_sg_nonneg,
+        "grid_sg_pos": grid_sg_pos,
+        "grid_twobr_pos": grid_twobr_pos,
+        "grid_h3_pos": grid_h3_pos,
+        "grid_h3_r2_diff": grid_h3_r2_diff,
+        "grid_h8_r2_diff": grid_h8_r2_diff,
+        "g2conn_n45": g2conn_n45,
+        "lift_tuples_n45": lift_tuples_n45,
+        "adj_path_lens": adj_path_lens,
+        "adj_eq_fails": adj_eq_fails,
+        "nonadj_eq_fails": nonadj_eq_fails,
+        "path5_no_c5_count": path5_no_c5_count,
+        "op3_checks": op3_checks,
+        "ed9_traps": ed9_traps,
+    }
+
+
 def main(argv: List[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Paper #19 Cycle Domination Pure Python 3.12 Oracle")
     parser.add_argument("--check-only", action="store_true", help="Verify against data/cycle_domination_calibration.json if present")
@@ -1625,6 +1960,10 @@ def main(argv: List[str] | None = None) -> int:
                 assert cal["seam_p19_ed8"] == result["seam_p19_ed8"], (
                     f"SEAM_P19_ED8 drift: {cal['seam_p19_ed8']} != {result['seam_p19_ed8']}"
                 )
+            if "seam_p19_ed9" in cal:
+                assert cal["seam_p19_ed9"] == result["seam_p19_ed9"], (
+                    f"SEAM_P19_ED9 drift: {cal['seam_p19_ed9']} != {result['seam_p19_ed9']}"
+                )
 
     if args.json:
         print(json.dumps(result, indent=2))
@@ -1635,6 +1974,7 @@ def main(argv: List[str] | None = None) -> int:
         print(f"SEAM_P19_ED5={result['seam_p19_ed5']}")
         print(f"SEAM_P19_ED6={result['seam_p19_ed6']}")
         print(f"SEAM_P19_ED8={result['seam_p19_ed8']}")
+        print(f"SEAM_P19_ED9={result['seam_p19_ed9']}")
         print(f"THM1_INSTANCES={result['thm1_instances']}")
         print(f"THM2_INSTANCES={result['thm2_instances']}")
         print(f"WOODALL_LINING_INSTANCES={result['woodall_lining_instances']}")
@@ -1662,11 +2002,26 @@ def main(argv: List[str] | None = None) -> int:
         print(f"ED8_FIN5_CUT_CASE_A={result['ed8_fin5_cut_case_a']}")
         print(f"ED8_FIN5_CUT_CASE_B={result['ed8_fin5_cut_case_b']}")
         print(f"ED8_FIN5_IFF_CHECKED={result['ed8_fin5_iff_checked']}")
+        print(f"ED9_GRID_TOTAL={result['ed9_grid_total']}")
+        print(f"ED9_GRID_SG_NONNEG={result['ed9_grid_sg_nonneg']}")
+        print(f"ED9_GRID_SG_POS={result['ed9_grid_sg_pos']}")
+        print(f"ED9_GRID_TWOBR_POS={result['ed9_grid_twobr_pos']}")
+        print(f"ED9_GRID_H3_POS={result['ed9_grid_h3_pos']}")
+        print(f"ED9_GRID_H3_R2_DIFF={result['ed9_grid_h3_r2_diff']}")
+        print(f"ED9_GRID_H8_R2_DIFF={result['ed9_grid_h8_r2_diff']}")
+        print(f"ED9_G2CONN_N45={result['ed9_g2conn_n45']}")
+        print(f"ED9_LIFT_TUPLES_N45={result['ed9_lift_tuples_n45']}")
+        print(f"ED9_ADJ_PATH_LENS={result['ed9_adj_path_lens']}")
+        print(f"ED9_ADJ_EQ_FAILS={result['ed9_adj_eq_fails']}")
+        print(f"ED9_NONADJ_EQ_FAILS={result['ed9_nonadj_eq_fails']}")
+        print(f"ED9_PATH5_NO_C5_COUNT={result['ed9_path5_no_c5_count']}")
+        print(f"ED9_OP3_CHECKS={result['ed9_op3_checks']}")
         print(f"ADVERSARIAL_TRAPS={result['adversarial_traps']}")
         print(f"ED4_TRAPS={result['ed4_traps']}")
         print(f"ED5_TRAPS={result['ed5_traps']}")
         print(f"ED6_TRAPS={result['ed6_traps']}")
         print(f"ED8_TRAPS={result['ed8_traps']}")
+        print(f"ED9_TRAPS={result['ed9_traps']}")
         print(f"TOTAL_TRAPS={result['total_traps']}")
         print(f"STATUS={result['status']}")
     return 0

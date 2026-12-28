@@ -315,7 +315,7 @@ private theorem lift_u_before_v {V : Type} [DecidableEq V] (adj : V -> V -> Bool
       (adj v s0 = false /\ (M = [] \/ exists M' m_last, M = M' ++ [m_last] /\ adj v m_last = true)) \/
       (adj v s0 = true /\ exists M' m_last, M = M' ++ [m_last] /\ adj v m_last = false)) :
     exists q : List V, IsSimplePath adj x y q /\
-      ((L ++ [l0]) ++ (u :: (M ++ (v :: s0 :: suff)))).length <= q.length := by
+      q.length = ((L ++ [l0]) ++ (u :: (M ++ (v :: s0 :: suff)))).length := by
   have ⟨hndL, hndM, hndS, huL, huM, huS, hvL, hvM, hvS, _, hL_MS, hMS⟩ :=
     nodup_5part_decompose (L ++ [l0]) M (s0 :: suff) u v hnd
   have hw_L_u := (walk_split_mid (kelmansAdj adj u v) (L ++ [l0]) (M ++ (v :: s0 :: suff)) u hw).1
@@ -423,7 +423,6 @@ private theorem lift_u_before_v {V : Type} [DecidableEq V] (adj : V -> V -> Bool
           (fun z hz => (hL_MS z hz).2)
           (fun z hz => hMS z (List.mem_reverse.mp hz))
     · simp only [List.length_append, List.length_cons, List.length_reverse]
-      omega
 
 private theorem lift_swap_two_new {V : Type} [DecidableEq V] (adj : V -> V -> Bool)
     (hsymm : forall a b, adj a b = adj b a) (hloop : forall a, adj a a = false)
@@ -435,7 +434,7 @@ private theorem lift_swap_two_new {V : Type} [DecidableEq V] (adj : V -> V -> Bo
     (hnd : IsNodup ((L ++ [l0]) ++ (u :: ((M ++ [m_last]) ++ (v :: s0 :: suff)))))
     (hmlast_new : adj v m_last = false) (hs0_new : adj v s0 = false) :
     exists q : List V, IsSimplePath adj x y q /\
-      ((L ++ [l0]) ++ (u :: ((M ++ [m_last]) ++ (v :: s0 :: suff)))).length <= q.length := by
+      q.length = ((L ++ [l0]) ++ (u :: ((M ++ [m_last]) ++ (v :: s0 :: suff)))).length := by
   have ⟨hndL, hndM, hndS, huL, huM, huS, hvL, hvM, hvS, _, hL_MS, hMS⟩ :=
     nodup_5part_decompose (L ++ [l0]) (M ++ [m_last]) (s0 :: suff) u v hnd
   have hw_L_u := (walk_split_mid (kelmansAdj adj u v) (L ++ [l0]) ((M ++ [m_last]) ++ (v :: s0 :: suff)) u hw).1
@@ -493,7 +492,7 @@ private theorem lift_when_u_in_pref {V : Type} [DecidableEq V] (adj : V -> V -> 
     (u v x y : V) (huv : u ≠ v) (hux : u ≠ x) (hvy : v ≠ y)
     (pref suff : List V) (hp : IsSimplePath (kelmansAdj adj u v) x y (pref ++ v :: suff))
     (hu_pref : u ∈ pref) :
-    exists q : List V, IsSimplePath adj x y q /\ (pref ++ v :: suff).length <= q.length := by
+    exists q : List V, IsSimplePath adj x y q /\ q.length = (pref ++ v :: suff).length := by
   rcases mem_split_list pref u hu_pref with ⟨L0, M, rfl⟩
   have ⟨hh, hl, hw, hnd⟩ := hp
   have hLne_ne : L0 ≠ [] := by intro heq; subst heq; simp at hh; exact hux hh
@@ -562,7 +561,7 @@ private theorem lift_when_u_in_pref {V : Type} [DecidableEq V] (adj : V -> V -> 
               have hw_S_orig : IsWalk adj (s0 :: suff') := walk_no_v_transfer adj u v _ hvS hw_uvS.2.2
               have hw_all := walk_append adj (L ++ [l0]) (s0 :: suff') u v hw_Lu_orig ⟨hs0, hw_S_orig⟩ huv_orig
               exact ⟨((L ++ [l0]) ++ u :: []) ++ v :: s0 :: suff',
-                     ⟨hh, hl, by simpa [List.append_assoc] using hw_all, hnd⟩, Nat.le_refl _⟩
+                     ⟨hh, hl, by simpa [List.append_assoc] using hw_all, hnd⟩, rfl⟩
           | cons m_hd m_tl =>
               rcases list_split_last (m_hd :: m_tl) (by simp) with ⟨M', m_last, hMeq⟩
               subst hM
@@ -595,11 +594,15 @@ private theorem lift_when_u_in_pref {V : Type} [DecidableEq V] (adj : V -> V -> 
                   have hw_all := walk_append adj ((L ++ [l0]) ++ u :: M') (s0 :: suff') m_last v
                     (by simpa [List.append_assoc] using hw_p_orig) ⟨hs0, hw_S_orig⟩ hml_v
                   exact ⟨((L ++ [l0]) ++ u :: (m_hd :: m_tl)) ++ v :: s0 :: suff',
-                         ⟨hh, hl, by simpa [hMeq, List.append_assoc] using hw_all, hnd⟩, Nat.le_refl _⟩
+                         ⟨hh, hl, by simpa [hMeq, List.append_assoc] using hw_all, hnd⟩, rfl⟩
 
-/-- `sol_03`: Universal 4-case constructive Kelmans simple-path lifting theorem over
-arbitrary simple graphs (`uv ∈ E(G)`). -/
-theorem sol_03_kelmans_universal_path_lifting :
+/-- Universal 4-case constructive **unit-band** Kelmans simple-path lifting theorem over
+arbitrary simple graphs (`uv ∈ E(G)`): every simple `(x, y)`-path `p` in `G[u → v]` lifts to
+a simple `(x, y)`-path `q` in `G` with `q.length = p.length ∨ q.length = p.length + 1`
+(specifically `q.length = p.length` whenever `v ∉ p`, `u ∈ p`, or both neighbors of `v` on `p`
+lie in the same side, and `q.length = p.length + 1` only when `u ∉ p` and `v` traverses one
+original edge and one shifted edge, splicing `u` via `uv ∈ E(G)`). -/
+theorem kelmans_universal_unit_band_path_lifting :
     forall (V : Type) [DecidableEq V] (adj : V -> V -> Bool),
       (forall a b, adj a b = adj b a) ->
       (forall a, adj a a = false) ->
@@ -607,7 +610,8 @@ theorem sol_03_kelmans_universal_path_lifting :
         Ne u v -> Ne u x -> Ne u y -> Ne v x -> Ne v y ->
         adj u v = true ->
         IsSimplePath (kelmansAdj adj u v) x y p ->
-        exists q : List V, IsSimplePath adj x y q /\ p.length <= q.length := by
+        exists q : List V, IsSimplePath adj x y q /\
+          (q.length = p.length \/ q.length = p.length + 1) := by
   intro V _ adj hsymm hloop u v x y p huv hux huy hvx hvy huv_e hp
   rcases dec_split (P := v ∈ p) with hv_mem | hv_mem
   · rcases mem_split_list p v hv_mem with ⟨pref, suff, rfl⟩
@@ -625,7 +629,8 @@ theorem sol_03_kelmans_universal_path_lifting :
           | head => exact absurd rfl huv
           | tail _ h3 => exact Or.inr h3
       rcases hu_split with hu_pref | hu_suff
-      · exact lift_when_u_in_pref adj hsymm hloop u v x y huv hux hvy pref suff ⟨hh, hl, hw, hnd⟩ hu_pref
+      · have ⟨q, hq, hlen⟩ := lift_when_u_in_pref adj hsymm hloop u v x y huv hux hvy pref suff ⟨hh, hl, hw, hnd⟩ hu_pref
+        exact ⟨q, hq, Or.inl hlen⟩
       · have hp_rev := simplePath_reverse (kelmansAdj adj u v) (kelmansAdj_symm adj hsymm u v)
           x y (pref ++ v :: suff) ⟨hh, hl, hw, hnd⟩
         have hrev_eq : (pref ++ v :: suff).reverse = suff.reverse ++ v :: pref.reverse := by
@@ -634,7 +639,7 @@ theorem sol_03_kelmans_universal_path_lifting :
         have hu_srev : u ∈ suff.reverse := List.mem_reverse.mpr hu_suff
         have ⟨q', hq', hlen'⟩ := lift_when_u_in_pref adj hsymm hloop u v y x huv huy hvx
           suff.reverse pref.reverse hp_rev hu_srev
-        refine ⟨q'.reverse, simplePath_reverse adj hsymm y x q' hq', ?_⟩
+        refine ⟨q'.reverse, simplePath_reverse adj hsymm y x q' hq', Or.inl ?_⟩
         simp only [List.length_reverse, List.length_append, List.length_cons] at hlen' ⊢
         omega
     · rcases list_split_last pref hpref_ne with ⟨P', p_prev, rfl⟩
@@ -668,12 +673,12 @@ theorem sol_03_kelmans_universal_path_lifting :
                   have hp_v : adj p_prev v = true := by rw [hsymm]; exact hvp
                   have hw_all := walk_append adj P' (s0 :: suff') p_prev v hw_P_orig ⟨hvs, hw_S_orig⟩ hp_v
                   exact ⟨(P' ++ [p_prev]) ++ v :: s0 :: suff',
-                         ⟨hh, hl, by simpa [List.append_assoc] using hw_all, hnd⟩, Nat.le_refl _⟩
+                         ⟨hh, hl, by simpa [List.append_assoc] using hw_all, hnd⟩, Or.inl rfl⟩
               | false =>
                   have ⟨hu_s0, _, _⟩ := kelmansAdj_v_new adj hloop u v s0 huv hvs_k hvs
                   have hp_v : adj p_prev v = true := by rw [hsymm]; exact hvp
                   have hvu : adj v u = true := by rw [hsymm]; exact huv_e
-                  refine ⟨(P' ++ [p_prev]) ++ (v :: ([] ++ (u :: s0 :: suff'))), ?_, ?_⟩
+                  refine ⟨(P' ++ [p_prev]) ++ (v :: ([] ++ (u :: s0 :: suff'))), ?_, Or.inr ?_⟩
                   · refine ⟨head?_append_left (P' ++ [p_prev]) _ x hP_hd, ?_, ?_, ?_⟩
                     · have h1 := getLast?_append_right ((P' ++ [p_prev]) ++ [v, u]) (s0 :: suff') (by simp)
                       simpa [List.append_assoc] using h1.trans hS_lt
@@ -684,13 +689,13 @@ theorem sol_03_kelmans_universal_path_lifting :
                         hndP trivial hndS hvP (by simp) hvS huP (by simp) huS (fun e => huv e.symm)
                         (fun _ _ => by simp) (fun z hz hc => hPS z hz (List.mem_cons_of_mem v hc))
                         (fun _ hm => nomatch hm)
-                  · simp [List.length_append]
+                  · simp [List.length_append]; omega
           | false =>
               cases hvs : adj v s0 with
               | true =>
                   have ⟨hu_p, _, _⟩ := kelmansAdj_v_new adj hloop u v p_prev huv hvp_k hvp
                   have hp_u : adj p_prev u = true := by rw [hsymm]; exact hu_p
-                  refine ⟨(P' ++ [p_prev]) ++ (u :: ([] ++ (v :: s0 :: suff'))), ?_, ?_⟩
+                  refine ⟨(P' ++ [p_prev]) ++ (u :: ([] ++ (v :: s0 :: suff'))), ?_, Or.inr ?_⟩
                   · refine ⟨head?_append_left (P' ++ [p_prev]) _ x hP_hd, ?_, ?_, ?_⟩
                     · have h1 := getLast?_append_right ((P' ++ [p_prev]) ++ [u, v]) (s0 :: suff') (by simp)
                       simpa [List.append_assoc] using h1.trans hS_lt
@@ -701,12 +706,12 @@ theorem sol_03_kelmans_universal_path_lifting :
                         hndP trivial hndS huP (by simp) huS hvP (by simp) hvS huv
                         (fun _ _ => by simp) (fun z hz hc => hPS z hz (List.mem_cons_of_mem v hc))
                         (fun _ hm => nomatch hm)
-                  · simp [List.length_append]
+                  · simp [List.length_append]; omega
               | false =>
                   have ⟨hu_p, _, _⟩ := kelmansAdj_v_new adj hloop u v p_prev huv hvp_k hvp
                   have ⟨hu_s0, _, _⟩ := kelmansAdj_v_new adj hloop u v s0 huv hvs_k hvs
                   have hp_u : adj p_prev u = true := by rw [hsymm]; exact hu_p
-                  refine ⟨(P' ++ [p_prev]) ++ u :: s0 :: suff', ?_, ?_⟩
+                  refine ⟨(P' ++ [p_prev]) ++ u :: s0 :: suff', ?_, Or.inl ?_⟩
                   · refine ⟨head?_append_left (P' ++ [p_prev]) _ x hP_hd, ?_, ?_, ?_⟩
                     · have h1 := getLast?_append_right ((P' ++ [p_prev]) ++ [u]) (s0 :: suff') (by simp)
                       simpa [List.append_assoc] using h1.trans hS_lt
@@ -720,7 +725,24 @@ theorem sol_03_kelmans_universal_path_lifting :
                       | head => exact huP hz
                       | tail _ hc => exact hPS z hz (List.mem_cons_of_mem v hc)
                   · simp [List.length_append]
-  · exact ⟨p, ⟨hp.1, hp.2.1, walk_no_v_transfer adj u v p hv_mem hp.2.2.1, hp.2.2.2⟩, Nat.le_refl _⟩
+  · exact ⟨p, ⟨hp.1, hp.2.1, walk_no_v_transfer adj u v p hv_mem hp.2.2.1, hp.2.2.2⟩, Or.inl rfl⟩
+
+/-- `sol_03`: Universal 4-case constructive Kelmans simple-path lifting theorem over
+arbitrary simple graphs (`uv ∈ E(G)`). -/
+theorem sol_03_kelmans_universal_path_lifting :
+    forall (V : Type) [DecidableEq V] (adj : V -> V -> Bool),
+      (forall a b, adj a b = adj b a) ->
+      (forall a, adj a a = false) ->
+      forall (u v x y : V) (p : List V),
+        Ne u v -> Ne u x -> Ne u y -> Ne v x -> Ne v y ->
+        adj u v = true ->
+        IsSimplePath (kelmansAdj adj u v) x y p ->
+        exists q : List V, IsSimplePath adj x y q /\ p.length <= q.length := by
+  intro V _ adj hsymm hloop u v x y p huv hux huy hvx hvy huv_e hp
+  rcases kelmans_universal_unit_band_path_lifting V adj hsymm hloop u v x y p
+    huv hux huy hvx hvy huv_e hp with ⟨q, hq, hlen | hlen⟩
+  · exact ⟨q, hq, by omega⟩
+  · exact ⟨q, hq, by omega⟩
 
 /-- `sol_04`: Sharpness of `uv ∈ E(G)` via the 6-vertex 2-connected counterexample `G_6`. -/
 theorem sol_04_kelmans_nonadjacent_counterexample :

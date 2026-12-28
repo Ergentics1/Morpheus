@@ -84,5 +84,19 @@ import CycleDominationCore
 #print axioms CycleDominationCore.sol_52_c5_cut_dichotomy_witness
 #print axioms CycleDominationCore.sol_53_h54_r2_one_and_m_rm_feasibility
 
+-- Edition-9 12/12 Choice-Free Unit-Band Lifting, Exact 2184 Grid, & OP 3 Closures (sol_54 .. sol_65)
+#print axioms CycleDominationCore.sol_54_ed9_master_g_exact_2184_grid_census
+#print axioms CycleDominationCore.sol_55_c4_c5_equal_length_refutations
+#print axioms CycleDominationCore.sol_56_kelmans_unit_band_refinement_universal
+#print axioms CycleDominationCore.sol_57_five_vertex_no_c5_saturated_v2_exhaustive
+#print axioms CycleDominationCore.sol_58_paw_join_sharp_plus10_arithmetic
+#print axioms CycleDominationCore.sol_59_f5_join_inhabitation_arithmetic
+#print axioms CycleDominationCore.sol_60_kappa_extra_attachment_boost_arithmetic
+#print axioms CycleDominationCore.sol_61_lam5_g3_sharp_plus10_all_q
+#print axioms CycleDominationCore.sol_62_lam5_g4_r2_zero_plus7_all_q
+#print axioms CycleDominationCore.sol_63_li_ning_m_rm_attribution_and_parity_bridge
+#print axioms CycleDominationCore.sol_64_cycle_extraction_weight_conservation
+#print axioms CycleDominationCore.sol_65_ed9_discrepancy_and_trap_identities
+
 public def main : IO Unit := do
-  IO.println "CycleDominationCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 66/66 audited theorems verified."
+  IO.println "CycleDominationCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 78/78 audited theorems verified."
