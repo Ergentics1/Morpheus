@@ -8,7 +8,7 @@ module
 
 namespace SpectralInterlacingCore
 
-public section
+@[expose] public section
 
 /-- Oriented dart `(u, v)` in a graph with Serre's reverse-orientation involution. -/
 public structure Dart where

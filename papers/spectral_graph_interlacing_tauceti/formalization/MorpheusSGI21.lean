@@ -7,3 +7,4 @@ module
 
 public import MorpheusSGI21.LocalizationTheorems
 public import MorpheusSGI21.InterlacingAndWalks
+public import MorpheusSGI21.Edition2SpectralClosures

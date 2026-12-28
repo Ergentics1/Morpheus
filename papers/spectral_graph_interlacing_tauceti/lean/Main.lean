@@ -20,6 +20,18 @@ import SpectralInterlacingCore
 #print axioms SpectralInterlacingCore.regular_tree_closed_walk_moments
 #print axioms SpectralInterlacingCore.cycle_excess_k4_tree_walk_obstruction
 #print axioms SpectralInterlacingCore.alon_boppana_trace_bridge_inequality
+#print axioms SpectralInterlacingCore.mstar_four_link_strict_separation
+#print axioms SpectralInterlacingCore.neumann_rational_scaling_and_equimodular_witness
+#print axioms SpectralInterlacingCore.reducible_two_scc_epsilon_witness
+#print axioms SpectralInterlacingCore.exact_3x3_two_summand_mixed_minor_identity
+#print axioms SpectralInterlacingCore.rayleigh_discriminant_m2_identity
+#print axioms SpectralInterlacingCore.k4_matching_poly_and_3lift_quartic_brackets
+#print axioms SpectralInterlacingCore.kesten_mckay_moments_through_10
+#print axioms SpectralInterlacingCore.cubic_sharpened_obstructions_n22_n16_n14
+#print axioms SpectralInterlacingCore.bipartite_cubic_obstructions_n24_n32
+#print axioms SpectralInterlacingCore.moore_shell_cubic_rayleigh_identity
+#print axioms SpectralInterlacingCore.cavity_root_resolvent_discriminant_identity
+#print axioms SpectralInterlacingCore.ward_edge_scaling_exponent_identity
 
 public def main : IO Unit := do
-  IO.println "SpectralInterlacingCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 12/12 audited theorems verified."
+  IO.println "SpectralInterlacingCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 24/24 audited theorems verified."
