@@ -97,6 +97,7 @@ Following **PRISMA-Math v1.6** (Wilson, 2026, `10.5281/zenodo.24727553`), **PRIS
 - **Primary Subject:** `math.MP`
 - **Cross-List Subjects:** `math.DG`, `math.GR`, `math.SP`, `math.CO` (`4/8`, disjoint from primary)
 - **MSC 2020 Classifications:** `81T13`, `81T25`, `22E70`, `58J35`, `82B20`, `68V15`
+- **Hexagon Math Receipt:** [`hexagon:2612.10506`](https://hexagonmath.org/2612.10506) (submitted `v1.28.0` `yang-mills-correspondence-hexagon.zip`, `SHA-256: 2e48b82363adfe9e0a59a733e4ef03b2e4850fd822ade10abb4a2a6a73674376`)
 - **Two-Phase Optional Registration (`I47`):** `palomar_id: null` (Hexagon Section `04 Formalization` remains empty until an external registry assigns a verified ID)
 - **Cross-Links:**
   - Companion Papers: `horizon-dynamics-meta-analysis` ([`hexagon:2612.04851v1`](https://hexagonmath.org/2612.04851v1)), `piece3-nullcone-tuft-hagedorn` ([`hexagon:2612.04789v1`](https://hexagonmath.org/2612.04789v1)), `navier-stokes-structure` ([`hexagon:2612.01910v2`](https://hexagonmath.org/2612.01910v2)), `spectral-graph-interlacing-tauceti` ([`hexagon:2612.10018`](https://hexagonmath.org/2612.10018))
