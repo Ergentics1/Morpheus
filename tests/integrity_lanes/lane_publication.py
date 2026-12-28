@@ -111,8 +111,169 @@ def gate_ci3_arxiv_bundles() -> Tuple[bool, str]:
     return True, f"{len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} arXiv tarballs ({total_members} members) 0/0 headers, byte-exact parity, .bbl AutoTeX-ready, & 0 TeX/BibTeX/.bbl exec risks"
 
 
+# Strictly non-expanding legacy PNG pHYs exemption set (Rule 5 / CI-10 frozen Paper #01 baselines + 2 existing 1080p video posters).
+# Every newly added non-baseline PNG MUST pass full CRC-32/IHDR/IDAT/IEND validation, carry 0 metadata chunks,
+# and embed a physical pHYs chunk with >= 300 DPI (>= 11811 pixels/meter, unit=1).
+MIN_PNG_DPI = 300
+MIN_PNG_PPM = 11811  # round(300 / 0.0254) = 11811 pixels/meter (299.9994 DPI)
+MAX_PNG_DIM = 16384
+MAX_PNG_PIXELS = 64_000_000
+_VALID_PNG_BIT_DEPTHS: Dict[int, Set[int]] = {
+    0: {1, 2, 4, 8, 16},
+    2: {8, 16},
+    3: {1, 2, 4, 8},
+    4: {8, 16},
+    6: {8, 16},
+}
+LEGACY_PNG_NO_PHYS_EXEMPTIONS: Set[str] = {
+    "figures/fig1_tonnetz_fourier.png",
+    "figures/fig2_prime_cadences_poles.png",
+    "figures/fig3_flux_winding.png",
+    "figures/fig4_reduction_graph_cover.png",
+    "figures/fig5_genus2_curve_theta.png",
+    "media/gemini4_neon_cycle5_poster.png",
+    "media/gemini4_neon_poster.png",
+}
+
+
+LEGACY_PNG_FROZEN_EXIF_EXEMPTIONS: Set[str] = {
+    "figures/fig2_prime_cadences_poles.png",
+    "figures/fig3_flux_winding.png",
+    "figures/fig4_reduction_graph_cover.png",
+    "figures/fig5_genus2_curve_theta.png",
+}
+
+
+def inspect_png_bytes(
+    data: bytes,
+    rel: str,
+    *,
+    require_300_dpi: bool = True,
+    allow_frozen_dim_exif: bool = False,
+) -> List[str]:
+    """Validate PNG signature, IHDR/IDAT/IEND structure, chunk CRC-32, zero metadata leaks, and >= 300 DPI pHYs."""
+    errs: List[str] = []
+    if len(data) < 33 or data[:8] != b"\x89PNG\r\n\x1a\n":
+        return [f"Invalid PNG signature/header in {rel}"]
+    pos = 8
+    chunk_idx = 0
+    saw_ihdr = False
+    saw_idat = False
+    saw_iend = False
+    phys_ok = False
+    while pos + 12 <= len(data):
+        length = struct.unpack(">I", data[pos : pos + 4])[0]
+        if pos + 12 + length > len(data):
+            errs.append(f"Truncated PNG chunk at offset {pos} in {rel}")
+            break
+        ctype_b = data[pos + 4 : pos + 8]
+        cdata = data[pos + 8 : pos + 8 + length]
+        crc_stored = struct.unpack(">I", data[pos + 8 + length : pos + 12 + length])[0]
+        crc_calc = zlib.crc32(ctype_b + cdata) & 0xFFFFFFFF
+        ctype = ctype_b.decode("ascii", errors="replace")
+        if crc_stored != crc_calc:
+            errs.append(f"PNG CRC-32 mismatch in chunk {ctype} of {rel}")
+        if chunk_idx == 0 and ctype != "IHDR":
+            errs.append(f"PNG missing leading IHDR chunk in {rel}")
+        if ctype == "IHDR":
+            if saw_ihdr or length != 13:
+                errs.append(f"Malformed/duplicate PNG IHDR in {rel}")
+            else:
+                saw_ihdr = True
+                w, h, bd, ct, comp, filt, interl = struct.unpack(">IIBBBBB", cdata)
+                if w == 0 or h == 0 or w > MAX_PNG_DIM or h > MAX_PNG_DIM or w * h > MAX_PNG_PIXELS:
+                    errs.append(f"PNG dimension/bomb violation ({w}x{h}) in {rel}")
+                if ct not in _VALID_PNG_BIT_DEPTHS or bd not in _VALID_PNG_BIT_DEPTHS[ct]:
+                    errs.append(f"Invalid PNG color_type={ct}/bit_depth={bd} in {rel}")
+                if comp != 0 or filt != 0 or interl not in (0, 1):
+                    errs.append(f"Unsupported PNG compression/filter/interlace in {rel}")
+        elif ctype == "IDAT":
+            saw_idat = True
+        elif ctype == "pHYs":
+            if length != 9:
+                errs.append(f"Malformed PNG pHYs chunk in {rel}")
+            else:
+                px, py, unit = struct.unpack(">IIB", cdata)
+                if unit == 1 and px >= MIN_PNG_PPM and py >= MIN_PNG_PPM:
+                    phys_ok = True
+                elif require_300_dpi:
+                    dpi_x = px * 0.0254 if unit == 1 else 0.0
+                    dpi_y = py * 0.0254 if unit == 1 else 0.0
+                    errs.append(
+                        f"PNG physical resolution below {MIN_PNG_DPI} DPI "
+                        f"({dpi_x:.1f}x{dpi_y:.1f} DPI, unit={unit}) in {rel}"
+                    )
+        elif ctype in ("tEXt", "iTXt", "zTXt"):
+            errs.append(f"PNG metadata chunk {ctype} in {rel}")
+        elif ctype == "eXIf":
+            if not (allow_frozen_dim_exif and length == 56 and b"/" not in cdata and b"\\" not in cdata):
+                errs.append(f"PNG metadata chunk eXIf in {rel}")
+        elif ctype == "IEND":
+            saw_iend = True
+            pos += 12 + length
+            if pos != len(data):
+                errs.append(f"Trailing bytes after PNG IEND ({len(data) - pos} B) in {rel}")
+            break
+        pos += 12 + length
+        chunk_idx += 1
+    if not saw_ihdr:
+        errs.append(f"PNG missing IHDR in {rel}")
+    if not saw_idat:
+        errs.append(f"PNG missing IDAT in {rel}")
+    if not saw_iend:
+        errs.append(f"PNG missing IEND in {rel}")
+    if require_300_dpi and not phys_ok and not any("resolution below" in e for e in errs):
+        errs.append(f"PNG missing >= {MIN_PNG_DPI} DPI pHYs chunk (require >= {MIN_PNG_PPM} ppm, unit=1) in {rel}")
+    return errs
+
+
+def _build_synthetic_png(
+    *,
+    phys: Optional[Tuple[int, int, int]] = (MIN_PNG_PPM, MIN_PNG_PPM, 1),
+    text_chunk: Optional[bytes] = None,
+    exif_chunk: Optional[bytes] = None,
+    corrupt_crc: bool = False,
+) -> bytes:
+    """Construct a minimal valid 1x1 RGB PNG in pure stdlib for CI-4 adversarial self-tests."""
+    def _chunk(ctype: bytes, payload: bytes, bad_crc: bool = False) -> bytes:
+        crc = zlib.crc32(ctype + payload) & 0xFFFFFFFF
+        if bad_crc:
+            crc ^= 0x1
+        return struct.pack(">I", len(payload)) + ctype + payload + struct.pack(">I", crc)
+
+    parts = [b"\x89PNG\r\n\x1a\n"]
+    parts.append(_chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)))
+    if phys is not None:
+        parts.append(_chunk(b"pHYs", struct.pack(">IIB", phys[0], phys[1], phys[2])))
+    if text_chunk is not None:
+        parts.append(_chunk(b"tEXt", text_chunk))
+    if exif_chunk is not None:
+        parts.append(_chunk(b"eXIf", exif_chunk))
+    parts.append(_chunk(b"IDAT", zlib.compress(b"\x00\x00\x00\x00"), bad_crc=corrupt_crc))
+    parts.append(_chunk(b"IEND", b""))
+    return b"".join(parts)
+
+
+def _self_test_ci4_png_dpi() -> Tuple[bool, str]:
+    """Run 1 positive + 5 adversarial negative controls on CI-4 PNG structural/CRC/metadata/300-DPI validator."""
+    ok_300 = _build_synthetic_png(phys=(MIN_PNG_PPM, MIN_PNG_PPM, 1))
+    if inspect_png_bytes(ok_300, "synthetic_300dpi.png", require_300_dpi=True):
+        return False, "clean 300-DPI PNG falsely rejected"
+    neg_cases = [
+        ("bad CRC-32", _build_synthetic_png(corrupt_crc=True)),
+        ("tEXt metadata leak", _build_synthetic_png(text_chunk=b"Author\x00leak")),
+        ("eXIf metadata leak", _build_synthetic_png(exif_chunk=b"MM\x00*\x00\x00\x00\x08")),
+        ("missing pHYs chunk", _build_synthetic_png(phys=None)),
+        ("sub-300 DPI (96 DPI)", _build_synthetic_png(phys=(3780, 3780, 1))),
+    ]
+    for label, blob in neg_cases:
+        if not inspect_png_bytes(blob, f"bad_{label}.png", require_300_dpi=True):
+            return False, f"CI-4 PNG trap FAILED to reject: {label}"
+    return True, "1+5 PNG CRC/metadata/300-DPI controls OK"
+
+
 def gate_ci4_binary_privacy() -> Tuple[bool, str]:
-    """CI-4: Verify zero PNG text metadata chunks and zero local-path leaks in PDFs."""
+    """CI-4: Verify PNG structural/CRC/300-DPI hygiene, zero metadata chunks, and zero local-path leaks in PDFs."""
     # Construct URI prefix dynamically so security.yml does not self-trigger on this script.
     pdf_leak_rx = re.compile(
         rb"(/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\|"
@@ -120,6 +281,7 @@ def gate_ci4_binary_privacy() -> Tuple[bool, str]:
         + b"///)"
     )
     png_count = 0
+    png_exempt = 0
     pdf_count = 0
     errors: List[str] = []
     for rel in git_tracked_files():
@@ -129,21 +291,28 @@ def gate_ci4_binary_privacy() -> Tuple[bool, str]:
         ext = p.suffix.lower()
         if ext == ".png":
             png_count += 1
-            data = p.read_bytes()
-            pos = 8
-            while pos + 8 <= len(data):
-                length = struct.unpack(">I", data[pos : pos + 4])[0]
-                ctype = data[pos + 4 : pos + 8].decode("ascii", errors="replace")
-                if ctype in ("tEXt", "iTXt", "zTXt"):
-                    errors.append(f"PNG metadata chunk {ctype} in {rel}")
-                pos += 12 + length
+            is_exempt = rel in LEGACY_PNG_NO_PHYS_EXEMPTIONS
+            if is_exempt:
+                png_exempt += 1
+            errors.extend(
+                inspect_png_bytes(
+                    p.read_bytes(),
+                    rel,
+                    require_300_dpi=not is_exempt,
+                    allow_frozen_dim_exif=rel in LEGACY_PNG_FROZEN_EXIF_EXEMPTIONS,
+                )
+            )
         elif ext == ".pdf":
             pdf_count += 1
             if pdf_leak_rx.search(p.read_bytes()):
                 errors.append(f"Local path leak in PDF {rel}")
     if errors:
         return False, "; ".join(errors[:5])
-    return True, f"{png_count} PNGs & {pdf_count} PDFs clean (0 metadata/path leaks)"
+    return (
+        True,
+        f"{png_count} PNGs (CRC/IHDR clean, 0 metadata leaks, 300-DPI enforced on new PNGs / "
+        f"{png_exempt} frozen legacy exempt) & {pdf_count} PDFs clean (0 path leaks)",
+    )
 
 
 # POLICY.md §5.7 & METHODOLOGY.md §6 Title & Abstract Editorial ceilings (Papers #16+).

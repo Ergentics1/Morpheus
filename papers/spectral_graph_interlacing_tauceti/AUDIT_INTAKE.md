@@ -74,10 +74,11 @@ All four merged upstream pull requests and their critical review exchanges were 
 
 ## 5. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
 
+- **Hexagon Preprint Receipt:** [`hexagon:2612.10018`](https://hexagonmath.org/2612.10018) (`Hex 1.0`, Release `v1.27.0`, `spectral-graph-interlacing-tauceti-hexagon.zip` SHA-256 `2593c4f8f0d27edbe58394123458813f4d5807ec22bb9574a99b88393698f787`)
 - **Primary Subject:** `math.SP`
 - **Cross-List Subjects:** `math.CO`, `math.CA`, `math.NA`, `math.LO` (`4/8`, disjoint from primary)
 - **MSC 2020 Classifications:** `15A42`, `05C50`, `15A18`, `26C10`, `60B20`, `68V15`
-- **Section 04 Formalization (Allowlisted Hosts Only):** `Tau Ceti` — [`#54991`](https://github.com/TauCetiProject/TauCeti/pull/54991), [`#59188`](https://github.com/TauCetiProject/TauCeti/pull/59188), [`#59228`](https://github.com/TauCetiProject/TauCeti/pull/59228), [`#59222`](https://github.com/TauCetiProject/TauCeti/pull/59222)
+- **Section 04 Formalization (Allowlisted Hosts Only — Immutable 40-Hex `Tau Ceti` Commit URLs, `NEG-E57`):** `Tau Ceti` — [`#54991` (`0b83c4658b6c`)](https://github.com/TauCetiProject/TauCeti/commit/0b83c4658b6c5caf8ca2ab35223a1020d2526e81), [`#59188` (`44fb815a9b4d`)](https://github.com/TauCetiProject/TauCeti/commit/44fb815a9b4dcb234c1e71c1f8566b295de58592), [`#59228` (`449f36297135`)](https://github.com/TauCetiProject/TauCeti/commit/449f362971357bbac1563c23703c4be768978693), [`#59222` (`9e10a3ff2bef`)](https://github.com/TauCetiProject/TauCeti/commit/9e10a3ff2bef794409eaffe069213100d8d0b8f3)
 - **Cross-Links:**
   - Companion Papers: `prime-cadences` ([`hexagon:2611.01373v1`](https://hexagonmath.org/2611.01373v1)), `triadic-wreath-nauru` ([`hexagon:2612.00371`](https://hexagonmath.org/2612.00371)), `cycle-domination-nikoghosyan` ([`hexagon:2612.08120`](https://hexagonmath.org/2612.08120)), `discrete-time-flatness` ([`hexagon:2612.08538`](https://hexagonmath.org/2612.08538))
   - Upstream Cooperative Registry: [`https://github.com/TauCetiProject/tauceti-claims`](https://github.com/TauCetiProject/tauceti-claims)

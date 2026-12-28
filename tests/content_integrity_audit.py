@@ -47,6 +47,7 @@ from integrity_lanes import (  # noqa: E402
     ROOT,
     _check_pdf_float_into_references,
     _extract_pdf_page_lines_uncompressed,
+    _self_test_ci4_png_dpi,
     _self_test_ci5_editorial,
     check_manuscript_math_coherence,
     check_title_abstract_editorial,
@@ -68,6 +69,7 @@ from integrity_lanes import (  # noqa: E402
     gate_ci15_correspondence_principle,
     gate_ci16_forbid_unsafe_code,
     git_tracked_files,
+    inspect_png_bytes,
     iter_lean_files,
     math_coherence_self_test,
     sha256_bytes,
@@ -97,7 +99,7 @@ def run_isolated_gates(entries: Sequence[GateEntry]) -> Tuple[int, List[Tuple[st
 
 
 def run_orchestrator_self_test() -> Tuple[bool, str]:
-    """Verify multi-lane completeness, zero-SPoF exception isolation, CI-5 editorial, and M1-M5 math controls."""
+    """Verify multi-lane completeness, zero-SPoF exception isolation, CI-4 PNG 300-DPI, CI-5 editorial, and M1-M10 math controls."""
     # 1. Verify exact 16-gate partition across the 4 lanes (no missing or duplicate gate IDs)
     lane_gids = [gid for lane in LANE_ORDER for gid, _, _ in LANES[lane]]
     ordered_gids = [gid for gid, _, _, _ in ALL_GATES_ORDERED]
@@ -118,17 +120,22 @@ def run_orchestrator_self_test() -> Tuple[bool, str]:
     if passed != 1 or res[0][3] or not res[1][3] or "ISOLATED EXCEPTION" not in res[0][4]:
         return False, f"Fault isolation failed: passed={passed}, res={res}"
 
-    # 3. Verify CI-5 editorial + PDF float-barrier synthetic controls
+    # 3. Verify CI-4 PNG structural/CRC/metadata/300-DPI synthetic controls
+    ok_ci4, msg_ci4 = _self_test_ci4_png_dpi()
+    if not ok_ci4:
+        return False, f"CI-4 PNG self-test failed: {msg_ci4}"
+
+    # 4. Verify CI-5 editorial + PDF float-barrier synthetic controls
     ok_ci5, msg_ci5 = _self_test_ci5_editorial()
     if not ok_ci5:
         return False, f"CI-5 self-test failed: {msg_ci5}"
 
-    # 4. Verify M1-M5 mathematical pillar coherence synthetic controls
+    # 5. Verify M1-M10 mathematical pillar coherence synthetic controls
     ok_mc, msg_mc = math_coherence_self_test()
     if not ok_mc:
         return False, f"Math coherence self-test failed: {msg_mc}"
 
-    return True, f"4 lanes / 16 gates partitioned, zero-SPoF isolation OK, {msg_mc}"
+    return True, f"4 lanes / 16 gates partitioned, zero-SPoF isolation OK, {msg_ci4}, {msg_mc}"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
