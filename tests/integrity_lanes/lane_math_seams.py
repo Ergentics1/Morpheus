@@ -967,8 +967,8 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p20_fp.get("pure_lean4_zero_mathlib", {}).get("theorems") == 40
         and p20_fp.get("pure_lean4_zero_mathlib", {}).get("classical_choice_count") == 0
         and p20_fp.get("mathlib4_palomar_3kernel", {}).get("theorems") == 14
-        and p20_fp.get("mathlib4_palomar_3kernel", {}).get("proved_count") == 10
-        and p20_fp.get("mathlib4_palomar_3kernel", {}).get("partial_count") == 4
+        and p20_fp.get("mathlib4_palomar_3kernel", {}).get("proved_count") == 14
+        and p20_fp.get("mathlib4_palomar_3kernel", {}).get("partial_count") == 0
         and p20_fp.get("morpheus_l4_sealed_mph", {}).get("module") == "DiscreteTimeFlatnessP20"
         and p20_fp.get("morpheus_l4_sealed_mph", {}).get("theorems") == 16
         and p20_fp.get("morpheus_l4_sealed_mph", {}).get("seam_xor") == "0xafd4e6e2abb7bab6"

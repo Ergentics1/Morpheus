@@ -751,6 +751,7 @@ def verify_math_pillar_coherence() -> Tuple[bool, str]:
     p20_verifiers = [
         ("p20_rust_main", ROOT / "papers/discrete_time_flatness/rust/src/main.rs"),
         ("p20_rust_ed2", ROOT / "papers/discrete_time_flatness/rust/src/ed2_suite.rs"),
+        ("p20_rust_hybrid", ROOT / "papers/discrete_time_flatness/rust/src/hybrid_bound_test.rs"),
         ("p20_cpp", ROOT / "papers/discrete_time_flatness/cpp/flatness_oracle.cpp"),
         ("p20_java", ROOT / "papers/discrete_time_flatness/java/src/main/java/com/ergentics/morpheus/DiscreteFlatVerify.java"),
         ("p20_python", ROOT / "papers/discrete_time_flatness/code/flatness_verify.py"),

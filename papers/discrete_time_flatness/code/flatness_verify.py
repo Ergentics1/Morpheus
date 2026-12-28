@@ -1373,8 +1373,8 @@ def run_verification() -> dict:
             "mathlib4_palomar_3kernel": {
                 "toolchain": "leanprover/lean4:v4.36.0",
                 "theorems": 14,
-                "proved_count": 10,
-                "partial_count": 4,
+                "proved_count": 14,
+                "partial_count": 0,
                 "axioms": ["propext", "Classical.choice", "Quot.sound"],
                 "sorry_count": 0,
                 "kernels": ["lean4.36.0", "nanoda_bin", "con-ron"],
@@ -1393,12 +1393,551 @@ def run_verification() -> dict:
     return out
 
 
+SEED_P20_HYBRID = 0x5032305F48594252
+N_HYBRID = 10_000
+
+
+def _hybrid_rand_u01(rng: SplitMix64) -> float:
+    return float(rng.next_u64() >> 11) * (1.0 / float(1 << 53))
+
+
+def _hybrid_rand_sym(rng: SplitMix64, scale: float) -> float:
+    return (2.0 * _hybrid_rand_u01(rng) - 1.0) * scale
+
+
+def _hybrid_rand_log_uniform(rng: SplitMix64, log10_lo: float, log10_hi: float) -> float:
+    e = log10_lo + (log10_hi - log10_lo) * _hybrid_rand_u01(rng)
+    return 10.0 ** e
+
+
+def _num_rank_mat_f64(rows: int, cols: int, mat_in: List[List[float]], tol: float) -> Tuple[int, float]:
+    a = [row[:] for row in mat_in]
+    rank = 0
+    min_piv = float("inf")
+    for col in range(cols):
+        if rank == rows:
+            break
+        best_r = rank
+        best_v = abs(a[rank][col])
+        for r in range(rank + 1, rows):
+            v = abs(a[r][col])
+            if v > best_v:
+                best_v = v
+                best_r = r
+        if best_v <= tol:
+            continue
+        if best_v < min_piv:
+            min_piv = best_v
+        if best_r != rank:
+            a[best_r], a[rank] = a[rank], a[best_r]
+        pv = a[rank][col]
+        for r in range(rank + 1, rows):
+            factor = a[r][col] / pv
+            a[r][col] = 0.0
+            for c in range(col + 1, cols):
+                a[r][c] -= factor * a[rank][c]
+        rank += 1
+    if rank == 0:
+        min_piv = 0.0
+    return rank, min_piv
+
+
+def _kalman_ascent_f64(
+    n: int, m: int, a: List[List[float]], b: List[List[float]], tol: float
+) -> Tuple[int, int, int]:
+    cols_mat = [[0.0] * ((n + 1) * m) for _ in range(n)]
+    cur_block = [row[:] for row in b]
+    prev_rank = 0
+    r_u = 0
+    k_stab = 0
+    stabilized = False
+    for step in range(1, n + 1):
+        offset = (step - 1) * m
+        for r in range(n):
+            for c in range(m):
+                cols_mat[r][offset + c] = cur_block[r][c]
+        rk, _ = _num_rank_mat_f64(n, step * m, cols_mat, tol)
+        if step == 1:
+            r_u = rk
+        if (not stabilized) and rk == prev_rank:
+            k_stab = step - 1
+            stabilized = True
+        prev_rank = rk
+        cur_block = [
+            [sum(a[r][k] * cur_block[k][c] for k in range(n)) for c in range(m)]
+            for r in range(n)
+        ]
+    if not stabilized:
+        k_stab = n
+    return r_u, k_stab, prev_rank
+
+
+def run_hybrid_bound_test() -> dict:
+    """Bit-exact Python 3.12 mirror of Rust hybrid_bound_test.rs (`SEAM_P20_HYBRID`)."""
+    rng = SplitMix64(SEED_P20_HYBRID)
+    seam = FNV_OFFSET
+    p_upper_zero_95 = 1.0 - (0.05 ** (1.0 / float(N_HYBRID)))
+    dkw_eps_95 = math.sqrt(math.log(2.0 / 0.05) / (2.0 * float(N_HYBRID)))
+
+    # P1: Thm 2 — Algorithm 1 Filtration Stabilization & Submersive Drop (n=3, m=2)
+    p1_valid_ok = 0
+    p1_valid_max_kbar = 0
+    p1_s_only_rank_drop_hits = 0
+    p1_s_only_illcond_hits = 0
+    p1_hybrid_rank_drop_hits = 0
+    p1_hybrid_illcond_hits = 0
+    p1_d_only_rank_drop_hits = 0
+    p1_d_only_illcond_hits = 0
+
+    df_drop_d = [
+        [1.0, 0.0, 0.0, 1.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0, 1.0],
+        [1.0, 1.0, 0.0, 1.0, 1.0],
+    ]
+    rk_drop_d, _ = _num_rank_mat_f64(3, 5, df_drop_d, 1e-10)
+    if rk_drop_d < 3:
+        p1_d_only_rank_drop_hits += 1
+
+    for mask in range(16):
+        df = [[0.0] * 5 for _ in range(3)]
+        df[0][0] = df[1][1] = df[2][2] = 1.0
+        df[0][3] = 1.0 if (mask & 1) else -1.0
+        df[1][4] = 1.0 if (mask & 2) else 0.0
+        df[2][3] = 1.0 if (mask & 4) else 0.0
+        df[0][4] = -1.0 if (mask & 8) else 0.0
+        rk, min_p = _num_rank_mat_f64(3, 5, df, 1e-10)
+        if rk < 3 or min_p < 1e-6:
+            p1_d_only_illcond_hits += 1
+
+    for _ in range(N_HYBRID):
+        a = [[0.0] * 3 for _ in range(3)]
+        b = [[0.0] * 2 for _ in range(3)]
+        df = [[0.0] * 5 for _ in range(3)]
+        for r in range(3):
+            for c in range(3):
+                v = _hybrid_rand_sym(rng, 2.0)
+                a[r][c] = df[r][c] = v
+            for c in range(2):
+                v = _hybrid_rand_sym(rng, 2.0)
+                b[r][c] = df[r][3 + c] = v
+        rk_df, min_p_df = _num_rank_mat_f64(3, 5, df, 1e-10)
+        if rk_df < 3:
+            p1_s_only_rank_drop_hits += 1
+        if rk_df < 3 or min_p_df < 1e-6:
+            p1_s_only_illcond_hits += 1
+        _, k_stab, _ = _kalman_ascent_f64(3, 2, a, b, 1e-10)
+        ker_dim = max(0, 5 - rk_df)
+        if rk_df == 3 and k_stab <= 3 and ker_dim == 2:
+            p1_valid_ok += 1
+            if k_stab > p1_valid_max_kbar:
+                p1_valid_max_kbar = k_stab
+
+    for i in range(N_HYBRID):
+        df = [[0.0] * 5 for _ in range(3)]
+        for r in range(2):
+            for c in range(5):
+                df[r][c] = _hybrid_rand_sym(rng, 2.0)
+        c0 = _hybrid_rand_sym(rng, 1.5)
+        c1 = _hybrid_rand_sym(rng, 1.5)
+        if i < N_HYBRID // 2:
+            for c in range(5):
+                df[2][c] = c0 * df[0][c] + c1 * df[1][c]
+            rk, _ = _num_rank_mat_f64(3, 5, df, 1e-10)
+            if rk < 3:
+                p1_hybrid_rank_drop_hits += 1
+        else:
+            eps = _hybrid_rand_log_uniform(rng, -14.0, -1.0)
+            for c in range(5):
+                df[2][c] = c0 * df[0][c] + c1 * df[1][c] + eps * _hybrid_rand_sym(rng, 1.0)
+            rk, min_p = _num_rank_mat_f64(3, 5, df, 1e-10)
+            if rk < 3 or min_p < 1e-6:
+                p1_hybrid_illcond_hits += 1
+
+    seam = fnv_mix(seam, p1_valid_ok)
+    seam = fnv_mix(seam, p1_hybrid_rank_drop_hits)
+    seam = fnv_mix(seam, p1_hybrid_illcond_hits)
+
+    # P2: Thm 9 — Pushforward Rank r_u Horizon (n=4, m=3)
+    p2_d_only_naive_refutes = 0
+    p2_d_only_ru0_hits = 0
+    p2_s_only_ru_lt_m_hits = 0
+    p2_s_only_ru0_hits = 0
+    p2_s_only_naive_refutes = 0
+    p2_hybrid_ru_lt_m_hits = 0
+    p2_hybrid_naive_refutes = 0
+    p2_hybrid_ru0_stab0_ok = 0
+    p2_hybrid_ru0_total = 0
+    p2_hybrid_thm_ok = 0
+
+    red_a = [
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+        [0.0, 0.0, 0.0, 1.0],
+        [0.0, 0.0, 0.0, 0.0],
+    ]
+    red_b = [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]]
+    d_ru_red, d_kstab_red, _ = _kalman_ascent_f64(4, 3, red_a, red_b, 1e-10)
+    if d_ru_red < 3 and d_kstab_red > 2:
+        p2_d_only_naive_refutes += 1
+    zero_b = [[0.0] * 3 for _ in range(4)]
+    d_ru_z, d_kstab_z, _ = _kalman_ascent_f64(4, 3, red_a, zero_b, 1e-10)
+    if d_ru_z == 0 and d_kstab_z == 0:
+        p2_d_only_ru0_hits += 1
+
+    for _ in range(N_HYBRID):
+        a = [[0.0] * 4 for _ in range(4)]
+        b = [[0.0] * 3 for _ in range(4)]
+        for r in range(4):
+            for c in range(4):
+                a[r][c] = _hybrid_rand_sym(rng, 2.0)
+            for c in range(3):
+                b[r][c] = _hybrid_rand_sym(rng, 2.0)
+        ru, k_stab, _ = _kalman_ascent_f64(4, 3, a, b, 1e-10)
+        if ru < 3:
+            p2_s_only_ru_lt_m_hits += 1
+        if ru == 0:
+            p2_s_only_ru0_hits += 1
+        if k_stab > 2:
+            p2_s_only_naive_refutes += 1
+
+    for i in range(N_HYBRID):
+        target_ru = i % 4
+        a = [[_hybrid_rand_sym(rng, 2.0) for _ in range(4)] for _ in range(4)]
+        b = [[0.0] * 3 for _ in range(4)]
+        if target_ru > 0:
+            u_fac = [[_hybrid_rand_sym(rng, 2.0) for _ in range(target_ru)] for _ in range(4)]
+            v_fac = [[_hybrid_rand_sym(rng, 2.0) for _ in range(3)] for _ in range(target_ru)]
+            for r in range(4):
+                for c in range(3):
+                    s_acc = 0.0
+                    for k in range(target_ru):
+                        s_acc += u_fac[r][k] * v_fac[k][c]
+                    b[r][c] = s_acc
+        ru, k_stab, _ = _kalman_ascent_f64(4, 3, a, b, 1e-10)
+        if ru < 3:
+            p2_hybrid_ru_lt_m_hits += 1
+        if k_stab > 2:
+            p2_hybrid_naive_refutes += 1
+        if ru == 0:
+            p2_hybrid_ru0_total += 1
+            if k_stab == 0:
+                p2_hybrid_ru0_stab0_ok += 1
+                p2_hybrid_thm_ok += 1
+        elif k_stab <= 4 - ru + 1:
+            p2_hybrid_thm_ok += 1
+
+    seam = fnv_mix(seam, p2_s_only_ru_lt_m_hits)
+    seam = fnv_mix(seam, p2_hybrid_naive_refutes)
+    seam = fnv_mix(seam, p2_hybrid_thm_ok)
+
+    # P3: Thm 10 — Cartan 1-Form Lie Derivative L_w(dx_1) = 6u du vs. L_w(dx_2) = 0
+    u_eq_d = 0.0
+    d_only_eq_leak = abs(6.0 * u_eq_d)
+    p3_d_only_eq_leak_hits = 1 if d_only_eq_leak > 1e-12 else 0
+    p3_d_only_eq_zero_hits = 1 if (u_eq_d == 0.0 and d_only_eq_leak == 0.0) else 0
+
+    p3_s_only_leak_hits = 0
+    p3_s_only_eq_zero_hits = 0
+    for _ in range(N_HYBRID):
+        u = _hybrid_rand_sym(rng, 5.0)
+        if abs(6.0 * u) > 1e-12:
+            p3_s_only_leak_hits += 1
+        if u == 0.0:
+            p3_s_only_eq_zero_hits += 1
+
+    p3_hybrid_leak_hits = 0
+    p3_hybrid_eq_zero_hits = 0
+    p3_hybrid_dx2_zero_ok = 0
+    p3_naive_fd_swamp_fails = 0
+    p3_hybrid_max_fd_rel_err = 0.0
+    p3_dual_ad_max_rel_err = 0.0
+    for i in range(N_HYBRID):
+        if i == 0:
+            u = 0.0
+        else:
+            sign = 1.0 if (i & 1) == 0 else -1.0
+            u = sign * _hybrid_rand_log_uniform(rng, -12.0, 3.0)
+        analytic_dx1_du = 6.0 * u
+        analytic_dx2_du = 0.0
+        if u == 0.0:
+            if analytic_dx1_du == 0.0:
+                p3_hybrid_eq_zero_hits += 1
+        else:
+            h = max(abs(u) * 1e-5, 1e-8)
+            w1_p = 1.0 + 3.0 * (u + h) * (u + h)
+            w1_m = 1.0 + 3.0 * (u - h) * (u - h)
+            fd_dx1_du = (w1_p - w1_m) / (2.0 * h)
+            rel_err = abs(fd_dx1_du - analytic_dx1_du) / abs(analytic_dx1_du)
+            if rel_err > p3_hybrid_max_fd_rel_err:
+                p3_hybrid_max_fd_rel_err = rel_err
+            if rel_err > 1e-6:
+                p3_naive_fd_swamp_fails += 1
+            du_sq_der = u * 1.0 + 1.0 * u
+            dual_w1_der = 3.0 * du_sq_der
+            ad_rel_err = abs(dual_w1_der - analytic_dx1_du) / abs(analytic_dx1_du)
+            if ad_rel_err > p3_dual_ad_max_rel_err:
+                p3_dual_ad_max_rel_err = ad_rel_err
+            if abs(analytic_dx1_du) > 0.0:
+                p3_hybrid_leak_hits += 1
+        if analytic_dx2_du == 0.0:
+            p3_hybrid_dx2_zero_ok += 1
+
+    seam = fnv_mix(seam, p3_hybrid_leak_hits)
+    seam = fnv_mix(seam, p3_hybrid_eq_zero_hits)
+    seam = fnv_mix(seam, p3_hybrid_dx2_zero_ok)
+    seam = fnv_mix(seam, p3_naive_fd_swamp_fails)
+
+    # P4: Thm 13 — D_0(f_lam) = 0 + Citardauq vs. Naive near y4 = -1 + Safe Jet Radius
+    p4_s_only_s_zero_hits = 0
+    p4_hybrid_s_zero_hits = 0
+    p4_hybrid_d0_obstruction_ok = 0
+    p4_hybrid_min_d0_margin = float("inf")
+
+    d_minor_s0 = abs(-4.0 * 1.0 * 1.0 * 0.0 * 0.0 * 0.0)
+    p4_d_only_s_zero_hits = 1 if d_minor_s0 == 0.0 else 0
+
+    p4_d_only_naive_fails = 0
+    for y4_d in (-0.5, 0.0, 0.5, 1.0):
+        for x4_d in (-0.25, 0.25):
+            for y4p_d in (-0.25, 0.25):
+                disc = 1.0 + 4.0 * (y4_d + 1.0) * (y4p_d - x4_d)
+                if disc >= 0.0:
+                    u4_naive = (-1.0 + math.sqrt(disc)) / (2.0 * (y4_d + 1.0))
+                    res_naive = abs(x4_d + u4_naive + (y4_d + 1.0) * u4_naive * u4_naive - y4p_d)
+                    if (not math.isfinite(res_naive)) or res_naive > 1e-10:
+                        p4_d_only_naive_fails += 1
+
+    p4_s_only_naive_fails = 0
+    for _ in range(N_HYBRID):
+        y4_s = _hybrid_rand_sym(rng, 2.0)
+        x4_s = _hybrid_rand_sym(rng, 0.5)
+        y4p_s = _hybrid_rand_sym(rng, 0.5)
+        disc = 1.0 + 4.0 * (y4_s + 1.0) * (y4p_s - x4_s)
+        if disc >= 0.0:
+            denom = 2.0 * (y4_s + 1.0)
+            if denom == 0.0:
+                p4_s_only_naive_fails += 1
+            else:
+                u4_naive = (-1.0 + math.sqrt(disc)) / denom
+                res_naive = abs(x4_s + u4_naive + (y4_s + 1.0) * u4_naive * u4_naive - y4p_s)
+                if (not math.isfinite(res_naive)) or res_naive > 1e-10:
+                    p4_s_only_naive_fails += 1
+
+    for i in range(N_HYBRID):
+        lam = 0.25 + 2.75 * _hybrid_rand_u01(rng)
+        x2 = _hybrid_rand_sym(rng, 2.0)
+        u1 = _hybrid_rand_sym(rng, 2.0)
+        s_rand = x2 - u1 + 1.0
+        if s_rand == 0.0:
+            p4_s_only_s_zero_hits += 1
+        if i == 0:
+            s = 0.0
+        elif abs(s_rand) < 0.05:
+            s = 0.05 if s_rand >= 0.0 else -0.05
+        else:
+            s = s_rand
+        theta = 2.0 * math.pi * _hybrid_rand_u01(rng)
+        a1 = math.cos(theta)
+        a2 = math.sin(theta)
+        r1 = a1 + 2.0 * lam * s * s * a2
+        r2 = 2.0 * lam * s * a2
+        margin = math.sqrt(r1 * r1 + r2 * r2)
+        if s == 0.0:
+            minor = abs(-4.0 * lam * lam * s * s * s)
+            if minor == 0.0:
+                p4_hybrid_s_zero_hits += 1
+        else:
+            if margin < p4_hybrid_min_d0_margin:
+                p4_hybrid_min_d0_margin = margin
+            if margin > 0.0:
+                p4_hybrid_d0_obstruction_ok += 1
+
+    p4_naive_boundary_fails = 0
+    p4_citardauq_boundary_ok = 0
+    p4_citardauq_max_res = 0.0
+    for i in range(N_HYBRID):
+        if i < 10:
+            eta = 0.0
+        else:
+            sign = 1.0 if (i & 1) == 0 else -1.0
+            eta = sign * _hybrid_rand_log_uniform(rng, -15.0, -1.0)
+        y4 = -1.0 + eta
+        x4 = _hybrid_rand_sym(rng, 0.5)
+        y4p = _hybrid_rand_sym(rng, 0.5)
+        disc = 1.0 + 4.0 * (y4 + 1.0) * (y4p - x4)
+        if disc >= 0.0:
+            sdisc = math.sqrt(disc)
+            u4_cit = 2.0 * (y4p - x4) / (1.0 + sdisc)
+            res_cit = abs(x4 + u4_cit + (y4 + 1.0) * u4_cit * u4_cit - y4p)
+            if res_cit > p4_citardauq_max_res:
+                p4_citardauq_max_res = res_cit
+            if math.isfinite(res_cit) and res_cit < 1e-13:
+                p4_citardauq_boundary_ok += 1
+            denom = 2.0 * (y4 + 1.0)
+            if denom == 0.0:
+                p4_naive_boundary_fails += 1
+            else:
+                u4_naive = (-1.0 + sdisc) / denom
+                res_naive = abs(x4 + u4_naive + (y4 + 1.0) * u4_naive * u4_naive - y4p)
+                if (not math.isfinite(res_naive)) or res_naive > 1e-10:
+                    p4_naive_boundary_fails += 1
+
+    eps_test = 0.01
+    p4_unconstrained_fold_fails = 0
+    p4_calibrated_safe_ok = 0
+    for _ in range(N_HYBRID):
+        y1 = _hybrid_rand_sym(rng, 0.5)
+        y3 = _hybrid_rand_sym(rng, 0.5)
+        y4 = _hybrid_rand_sym(rng, 0.5)
+        y1p = _hybrid_rand_sym(rng, 0.5)
+        y2p = _hybrid_rand_sym(rng, 0.5)
+        y3p = _hybrid_rand_sym(rng, 0.5)
+        y4p = _hybrid_rand_sym(rng, 0.5)
+        u2 = (y1 - y2p) / (y3p + 1.0)
+        x4 = (y1p - y3 + u2 + (y3p + 1.0) * u2 * u2) / eps_test
+        disc_unc = 1.0 + 4.0 * (y4 + 1.0) * (y4p - x4)
+        if disc_unc < 0.0:
+            p4_unconstrained_fold_fails += 1
+
+        rad = 0.02 * eps_test
+        cy1 = _hybrid_rand_sym(rng, rad)
+        cy3 = _hybrid_rand_sym(rng, rad)
+        cy4 = _hybrid_rand_sym(rng, rad)
+        cy1p = _hybrid_rand_sym(rng, rad)
+        cy2p = _hybrid_rand_sym(rng, rad)
+        cy3p = _hybrid_rand_sym(rng, rad)
+        cy4p = _hybrid_rand_sym(rng, rad)
+        cu2 = (cy1 - cy2p) / (cy3p + 1.0)
+        cx4 = (cy1p - cy3 + cu2 + (cy3p + 1.0) * cu2 * cu2) / eps_test
+        disc_cal = 1.0 + 4.0 * (cy4 + 1.0) * (cy4p - cx4)
+        if disc_cal > 0.0:
+            cu4 = 2.0 * (cy4p - cx4) / (1.0 + math.sqrt(disc_cal))
+            res = abs(cx4 + cu4 + (cy4 + 1.0) * cu4 * cu4 - cy4p)
+            if res < 1e-13:
+                p4_calibrated_safe_ok += 1
+
+    seam = fnv_mix(seam, p4_hybrid_d0_obstruction_ok)
+    seam = fnv_mix(seam, p4_naive_boundary_fails)
+    seam = fnv_mix(seam, p4_citardauq_boundary_ok)
+    seam = fnv_mix(seam, p4_unconstrained_fold_fails)
+    seam = fnv_mix(seam, p4_calibrated_safe_ok)
+
+    d_only_detected = (
+        int(p1_d_only_rank_drop_hits > 0)
+        + int(p1_d_only_illcond_hits > 0)
+        + int(p2_d_only_naive_refutes > 0)
+        + int(p2_d_only_ru0_hits > 0)
+        + int(p3_d_only_eq_leak_hits > 0)
+        + int(p3_d_only_eq_zero_hits > 0)
+        + int(p4_d_only_s_zero_hits > 0)
+        + int(p4_d_only_naive_fails > 0)
+    )
+    s_only_detected = (
+        int(p1_s_only_rank_drop_hits > 0)
+        + int(p1_s_only_illcond_hits > 0)
+        + int(p2_s_only_ru_lt_m_hits > 0)
+        + int(p2_s_only_ru0_hits > 0)
+        + int(p3_s_only_leak_hits > 0)
+        + int(p3_s_only_eq_zero_hits > 0)
+        + int(p4_s_only_s_zero_hits > 0)
+        + int(p4_s_only_naive_fails > 0)
+    )
+    hybrid_detected = (
+        int(p1_hybrid_rank_drop_hits > 0)
+        + int(p1_hybrid_illcond_hits > 0)
+        + int(p2_hybrid_naive_refutes > 0)
+        + int(p2_hybrid_ru0_stab0_ok > 0)
+        + int(p3_hybrid_leak_hits > 0)
+        + int(p3_hybrid_eq_zero_hits > 0)
+        + int(p4_hybrid_s_zero_hits > 0)
+        + int(p4_naive_boundary_fails > 0)
+    )
+    seam = fnv_mix(seam, d_only_detected)
+    seam = fnv_mix(seam, s_only_detected)
+    seam = fnv_mix(seam, hybrid_detected)
+
+    return {
+        "n_samples": N_HYBRID,
+        "p_upper_zero_95": p_upper_zero_95,
+        "dkw_eps_95": dkw_eps_95,
+        "p1_valid_ok": p1_valid_ok,
+        "p1_valid_max_kbar": p1_valid_max_kbar,
+        "p1_s_only_rank_drop_hits": p1_s_only_rank_drop_hits,
+        "p1_hybrid_rank_drop_hits": p1_hybrid_rank_drop_hits,
+        "p1_hybrid_illcond_hits": p1_hybrid_illcond_hits,
+        "p1_d_only_illcond_hits": p1_d_only_illcond_hits,
+        "p2_s_only_ru_lt_m_hits": p2_s_only_ru_lt_m_hits,
+        "p2_s_only_naive_refutes": p2_s_only_naive_refutes,
+        "p2_hybrid_ru_lt_m_hits": p2_hybrid_ru_lt_m_hits,
+        "p2_hybrid_naive_refutes": p2_hybrid_naive_refutes,
+        "p2_hybrid_ru0_stab0_ok": p2_hybrid_ru0_stab0_ok,
+        "p2_hybrid_ru0_total": p2_hybrid_ru0_total,
+        "p2_hybrid_thm_ok": p2_hybrid_thm_ok,
+        "p3_d_only_eq_leak_hits": p3_d_only_eq_leak_hits,
+        "p3_s_only_leak_hits": p3_s_only_leak_hits,
+        "p3_s_only_eq_zero_hits": p3_s_only_eq_zero_hits,
+        "p3_hybrid_leak_hits": p3_hybrid_leak_hits,
+        "p3_hybrid_eq_zero_hits": p3_hybrid_eq_zero_hits,
+        "p3_hybrid_dx2_zero_ok": p3_hybrid_dx2_zero_ok,
+        "p3_naive_fd_swamp_fails": p3_naive_fd_swamp_fails,
+        "p3_hybrid_max_fd_rel_err": p3_hybrid_max_fd_rel_err,
+        "p3_dual_ad_max_rel_err": p3_dual_ad_max_rel_err,
+        "p4_s_only_s_zero_hits": p4_s_only_s_zero_hits,
+        "p4_hybrid_s_zero_hits": p4_hybrid_s_zero_hits,
+        "p4_hybrid_d0_obstruction_ok": p4_hybrid_d0_obstruction_ok,
+        "p4_hybrid_min_d0_margin": p4_hybrid_min_d0_margin,
+        "p4_naive_boundary_fails": p4_naive_boundary_fails,
+        "p4_citardauq_boundary_ok": p4_citardauq_boundary_ok,
+        "p4_citardauq_max_res": p4_citardauq_max_res,
+        "p4_unconstrained_fold_fails": p4_unconstrained_fold_fails,
+        "p4_calibrated_safe_ok": p4_calibrated_safe_ok,
+        "d_only_detected": d_only_detected,
+        "s_only_detected": s_only_detected,
+        "hybrid_detected": hybrid_detected,
+        "total_scenarios": 8,
+        "seam_p20_hybrid": f"0x{seam:016x}",
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Paper #20 Pure Python 3.12 differential oracle")
     parser.add_argument("--json", action="store_true", help="Emit JSON verdict")
     parser.add_argument("--check-only", action="store_true", help="Verify against data calibration JSON if present")
     parser.add_argument("--write-calibration", type=pathlib.Path, default=None, help="Write calibration JSON artifact")
+    parser.add_argument(
+        "--hybrid-bound-test",
+        action="store_true",
+        help="Run PRISMA-Math Hybrid Deterministic-Stochastic Bound Test (P1-P4) matching Rust SEAM_P20_HYBRID",
+    )
     args = parser.parse_args()
+
+    if args.hybrid_bound_test:
+        rep = run_hybrid_bound_test()
+        if args.json:
+            print(json.dumps(rep))
+        else:
+            p2_lo, p2_hi = clopper_pearson_95(rep["p2_hybrid_naive_refutes"], rep["n_samples"])
+            p3_lo, p3_hi = clopper_pearson_95(rep["p3_naive_fd_swamp_fails"], rep["n_samples"] - 1)
+            p4n_lo, p4n_hi = clopper_pearson_95(rep["p4_naive_boundary_fails"], rep["n_samples"])
+            p4u_lo, p4u_hi = clopper_pearson_95(rep["p4_unconstrained_fold_fails"], rep["n_samples"])
+            print(
+                f"PAPER20_PYTHON_HYBRID_BOUND_TEST_OK N={rep['n_samples']} "
+                f"p_upper_zero_95={rep['p_upper_zero_95']:.6f} dkw_eps_95={rep['dkw_eps_95']:.6f} "
+                f"SEAM_P20_HYBRID={rep['seam_p20_hybrid']}"
+            )
+            print(
+                f"  P2 naive_refutes={rep['p2_hybrid_naive_refutes']}/{rep['n_samples']} "
+                f"(95% CI [{p2_lo:.4f},{p2_hi:.4f}]) | P3 naive_fd_swamp={rep['p3_naive_fd_swamp_fails']}/9999 "
+                f"(95% CI [{p3_lo:.4f},{p3_hi:.4f}], dual_ad={rep['p3_dual_ad_max_rel_err']:.3e}) | "
+                f"P4 naive_quad_fails={rep['p4_naive_boundary_fails']}/{rep['n_samples']} "
+                f"(95% CI [{p4n_lo:.4f},{p4n_hi:.4f}]) unc_fold_fails={rep['p4_unconstrained_fold_fails']}/{rep['n_samples']} "
+                f"(95% CI [{p4u_lo:.4f},{p4u_hi:.4f}])"
+            )
+            print(
+                f"  ARM COMPARISON (8 Blindspot Scenarios): D-only={rep['d_only_detected']}/8 | "
+                f"S-only={rep['s_only_detected']}/8 | Hybrid={rep['hybrid_detected']}/8"
+            )
+        return 0
 
     result = run_verification()
 

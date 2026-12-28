@@ -199,6 +199,112 @@ public def shearMat2 (p s : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
 public def brunovskyLiftReal (y1 y2 : ℕ → ℝ) : ℕ → ℝ :=
   Nat.rec (y1 0) (fun k prev => (y1 (k + 1) - y1 k * y2 (k + 1)) + prev * y2 (k + 1))
 
+/-- Canonical vertical input distribution `E_0 = ker(π_x) = {0} × ℝ^m ⊆ ℝ^n × ℝ^m`. -/
+public def verticalInputSubspace (n m : ℕ) : Submodule ℝ ((Fin n → ℝ) × (Fin m → ℝ)) :=
+  LinearMap.ker (LinearMap.fst ℝ (Fin n → ℝ) (Fin m → ℝ))
+
+/-- Pointwise Algorithm 1 distribution filtration `E_k ⊆ ℝ^n × ℝ^m` generated directly by a
+    differential `df : ℝ^n × ℝ^m →ₗ[ℝ] ℝ^n`: `E_0 = ker(π_x)` and `E_{k+1} = π_x⁻¹(df(E_k))`. -/
+public def alg1Filtration {n m : ℕ}
+    (df : (Fin n → ℝ) × (Fin m → ℝ) →ₗ[ℝ] (Fin n → ℝ)) :
+    ℕ → Submodule ℝ ((Fin n → ℝ) × (Fin m → ℝ)) :=
+  Nat.rec (verticalInputSubspace n m) (fun _ prev =>
+    Submodule.comap (LinearMap.fst ℝ (Fin n → ℝ) (Fin m → ℝ)) (Submodule.map df prev))
+
+/-- Exact step-1 input pushforward rank `r_u(df) = rank(∂_u f) = finrank (im (df ∘ inr))`. -/
+public noncomputable def inputPushforwardRank {n m : ℕ}
+    (df : (Fin n → ℝ) × (Fin m → ℝ) →ₗ[ℝ] (Fin n → ℝ)) : ℕ :=
+  Module.finrank ℝ (LinearMap.range (df.comp (LinearMap.inr ℝ (Fin n → ℝ) (Fin m → ℝ))))
+
+/-- Linearized LTI differential `df(dx, du) = A dx + B du` over `ℝ^n × ℝ^m`. -/
+public def ltiDF {n m : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin m) ℝ) :
+    (Fin n → ℝ) × (Fin m → ℝ) →ₗ[ℝ] (Fin n → ℝ) :=
+  (Matrix.mulVecLin A).comp (LinearMap.fst ℝ (Fin n → ℝ) (Fin m → ℝ))
+    + (Matrix.mulVecLin B).comp (LinearMap.snd ℝ (Fin n → ℝ) (Fin m → ℝ))
+
+/-- Exact Cartan Lie derivative `(ℒ_w ω)_z(v) = (Dω_z(w(z)))(v) + ω(z)(Dw_z(v))` of a
+    differential 1-form `ω : V → (V →L[ℝ] ℝ)` along a vector field `w : V → V` at `z ∈ V`. -/
+public noncomputable def lieDeriv1Form {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (w : V → V) (ω : V → (V →L[ℝ] ℝ)) (z : V) : V →L[ℝ] ℝ :=
+  (fderiv ℝ ω z (w z)) + (ω z).comp (fderiv ℝ w z)
+
+/-- Exact Fréchet Lie bracket `[X, Y](z) = DY_z(X(z)) - DX_z(Y(z))` of vector fields on `V`. -/
+public noncomputable def lieBracket {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (X Y : V → V) (z : V) : V :=
+  fderiv ℝ Y z (X z) - fderiv ℝ X z (Y z)
+
+/-- Global kernel vector field `w(x, u) = (1 + 3 u², 0; -1)` spanning `ker (sflCubicDF x u)`. -/
+public def sflKerVec (z : (Fin 2 → ℝ) × (Fin 1 → ℝ)) : (Fin 2 → ℝ) × (Fin 1 → ℝ) :=
+  (![1 + 3 * (z.2 0) ^ 2, 0], ![-1])
+
+/-- Coordinate differential 1-form `dx_i` on `ℝ^2 × ℝ^1`. -/
+public def sflDx (i : Fin 2) :
+    ((Fin 2 → ℝ) × (Fin 1 → ℝ)) → (((Fin 2 → ℝ) × (Fin 1 → ℝ)) →L[ℝ] ℝ) :=
+  fun _ => (ContinuousLinearMap.proj (R := ℝ) i).comp
+    (ContinuousLinearMap.fst ℝ (Fin 2 → ℝ) (Fin 1 → ℝ))
+
+/-- Coordinate differential 1-form `du` on `ℝ^2 × ℝ^1`. -/
+public def sflDu :
+    ((Fin 2 → ℝ) × (Fin 1 → ℝ)) → (((Fin 2 → ℝ) × (Fin 1 → ℝ)) →L[ℝ] ℝ) :=
+  fun _ => (ContinuousLinearMap.proj (R := ℝ) (0 : Fin 1)).comp
+    (ContinuousLinearMap.snd ℝ (Fin 2 → ℝ) (Fin 1 → ℝ))
+
+/-- First kernel basis vector field `k_1(x, u) = (0, 1, 0; 1, 0)` of `axis4F lam`. -/
+public def axis4Ker1 (_p : (Fin 3 → ℝ) × (Fin 2 → ℝ)) : (Fin 3 → ℝ) × (Fin 2 → ℝ) :=
+  (![0, 1, 0], ![1, 0])
+
+/-- Second kernel basis vector field `k_2(x, u) = (s, 0, 1 + 2 λ s u_2; 0, 1)` of `axis4F lam`. -/
+public def axis4Ker2 (lam : ℝ) (p : (Fin 3 → ℝ) × (Fin 2 → ℝ)) : (Fin 3 → ℝ) × (Fin 2 → ℝ) :=
+  let s := p.1 1 - p.2 0 + 1
+  (![s, 0, 1 + 2 * lam * s * p.2 1], ![0, 1])
+
+/-- Pure term-mode exact global Fréchet derivative of the time-reversed polynomial inverse `axis4G lam`. -/
+public def axis4GDF (lam : ℝ) (z : Fin 3 → ℝ) (u : Fin 2 → ℝ) :
+    ((Fin 3 → ℝ) × (Fin 2 → ℝ)) →L[ℝ] (Fin 3 → ℝ) :=
+  ContinuousLinearMap.pi fun i =>
+    if i = 0 then
+      (ContinuousLinearMap.proj (R := ℝ) (1 : Fin 3)).comp
+        (ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 2 → ℝ))
+      + (u 1) • ((ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)).comp
+          (ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+      + (z 2 + 1) • ((ContinuousLinearMap.proj (R := ℝ) (1 : Fin 2)).comp
+          (ContinuousLinearMap.snd ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+    else if i = 1 then
+      (ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)).comp
+        (ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 2 → ℝ))
+      + (ContinuousLinearMap.proj (R := ℝ) (0 : Fin 2)).comp
+          (ContinuousLinearMap.snd ℝ (Fin 3 → ℝ) (Fin 2 → ℝ))
+    else
+      (ContinuousLinearMap.proj (R := ℝ) (0 : Fin 3)).comp
+        (ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 2 → ℝ))
+      + (lam * (u 1) ^ 2) • ((ContinuousLinearMap.proj (R := ℝ) (2 : Fin 3)).comp
+          (ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+      + (1 + 2 * lam * (z 2 + 1) * u 1) • ((ContinuousLinearMap.proj (R := ℝ) (1 : Fin 2)).comp
+          (ContinuousLinearMap.snd ℝ (Fin 3 → ℝ) (Fin 2 → ℝ)))
+
+/-- Pure term-mode decoupled `(6, 4)` direct-sum nonlinear plant `F_0 = f_1 ⊕ g_1` (`H4`). -/
+public def directSumF0 (x : (Fin 3 → ℝ) × (Fin 3 → ℝ)) (u : (Fin 2 → ℝ) × (Fin 2 → ℝ)) :
+    (Fin 3 → ℝ) × (Fin 3 → ℝ) :=
+  (axis4F 1 x.1 u.1, axis4G 1 x.2 u.2)
+
+/-- Pure term-mode exact global Fréchet derivative of `directSumF0 = f_1 ⊕ g_1`. -/
+public def directSumDF0 (x : (Fin 3 → ℝ) × (Fin 3 → ℝ)) (u : (Fin 2 → ℝ) × (Fin 2 → ℝ)) :
+    (((Fin 3 → ℝ) × (Fin 3 → ℝ)) × ((Fin 2 → ℝ) × (Fin 2 → ℝ))) →L[ℝ]
+      ((Fin 3 → ℝ) × (Fin 3 → ℝ)) :=
+  ContinuousLinearMap.prod
+    ((axis4DF 1 x.1 u.1).comp
+      (ContinuousLinearMap.prod
+        ((ContinuousLinearMap.fst ℝ (Fin 3 → ℝ) (Fin 3 → ℝ)).comp
+          (ContinuousLinearMap.fst ℝ ((Fin 3 → ℝ) × (Fin 3 → ℝ)) ((Fin 2 → ℝ) × (Fin 2 → ℝ))))
+        ((ContinuousLinearMap.fst ℝ (Fin 2 → ℝ) (Fin 2 → ℝ)).comp
+          (ContinuousLinearMap.snd ℝ ((Fin 3 → ℝ) × (Fin 3 → ℝ)) ((Fin 2 → ℝ) × (Fin 2 → ℝ))))))
+    ((axis4GDF 1 x.2 u.2).comp
+      (ContinuousLinearMap.prod
+        ((ContinuousLinearMap.snd ℝ (Fin 3 → ℝ) (Fin 3 → ℝ)).comp
+          (ContinuousLinearMap.fst ℝ ((Fin 3 → ℝ) × (Fin 3 → ℝ)) ((Fin 2 → ℝ) × (Fin 2 → ℝ))))
+        ((ContinuousLinearMap.snd ℝ (Fin 2 → ℝ) (Fin 2 → ℝ)).comp
+          (ContinuousLinearMap.snd ℝ ((Fin 3 → ℝ) × (Fin 3 → ℝ)) ((Fin 2 → ℝ) × (Fin 2 → ℝ))))))
+
 theorem distribution_codistribution_duality
     {n m : ℕ}
     (df : (Fin n → ℝ) × (Fin m → ℝ) →ₗ[ℝ] (Fin n → ℝ))
@@ -210,19 +316,26 @@ theorem distribution_codistribution_duality
   MorpheusDTF20.distribution_codistribution_duality df E
 
 theorem algorithm_ascent_termination_and_submersive_drop
-    {n m n₁ n₂ m₁ m₂ μ r : ℕ}
-    (E : ℕ → Submodule ℝ ((Fin n → ℝ) × (Fin m → ℝ)))
-    (h0 : m ≤ Module.finrank ℝ (E 0))
-    (h_strict : ∀ i, i < r → Module.finrank ℝ (E i) < Module.finrank ℝ (E (i + 1)))
-    (hn : n₁ + n₂ = n)
-    (hm : m₁ + m₂ = m)
-    (hμ : μ ≤ m₂)
-    (hn₂ : 1 ≤ n₂) :
-    (r ≤ n)
-    ∧ (r + 1 ≤ n + 1)
-    ∧ (n₁ + (m₁ + (m₂ - μ)) + (n₂ + μ) = n + m)
-    ∧ (n₁ < n) :=
-  MorpheusDTF20.algorithm_ascent_termination_and_submersive_drop E h0 h_strict hn hm hμ hn₂
+    {n m : ℕ}
+    (df : (Fin n → ℝ) × (Fin m → ℝ) →ₗ[ℝ] (Fin n → ℝ))
+    (hsurj : Function.Surjective df)
+    (Δ₁ : Submodule ℝ (Fin n → ℝ))
+    (hΔ₁ : Δ₁ ≠ ⊥) :
+    (Module.finrank ℝ (alg1Filtration df 0) = m)
+    ∧ (∀ k : ℕ, alg1Filtration df k ≤ alg1Filtration df (k + 1))
+    ∧ (∃ k : ℕ, k ≤ n ∧ alg1Filtration df k = alg1Filtration df (k + 1)
+        ∧ ∀ j : ℕ, k ≤ j → alg1Filtration df j = alg1Filtration df k)
+    ∧ (Module.finrank ℝ (LinearMap.ker df) = m
+        ∧ Module.finrank ℝ (Submodule.dualAnnihilator Δ₁) < n
+        ∧ Module.finrank ℝ (Submodule.dualAnnihilator Δ₁) + Module.finrank ℝ Δ₁ = n
+        ∧ Module.finrank ℝ (Submodule.comap (LinearMap.fst ℝ (Fin n → ℝ) (Fin m → ℝ)) Δ₁)
+            = Module.finrank ℝ Δ₁ + m
+        ∧ Module.finrank ℝ (Submodule.dualAnnihilator Δ₁)
+            + (m - Module.finrank ℝ (LinearMap.ker (df.comp (LinearMap.inr ℝ (Fin n → ℝ) (Fin m → ℝ)))))
+            + (Module.finrank ℝ Δ₁
+                + Module.finrank ℝ (LinearMap.ker (df.comp (LinearMap.inr ℝ (Fin n → ℝ) (Fin m → ℝ)))))
+            = n + m) :=
+  MorpheusDTF20.algorithm_ascent_termination_and_submersive_drop df hsurj Δ₁ hΔ₁
 
 theorem kalman_controllability_forward_flat_iff
     {n m : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin m) ℝ) (k : ℕ) :
@@ -296,28 +409,34 @@ theorem kolar_nonlinear_triangular_fderiv_and_inversion
   MorpheusDTF20.kolar_nonlinear_triangular_fderiv_and_inversion x u y₁ y₂ t
 
 theorem universal_nonlinear_horizon_from_pushforward_ascent
-    {n m r_u r : ℕ}
-    (E : ℕ → Submodule ℝ ((Fin n → ℝ) × (Fin m → ℝ)))
-    (hru_pos : 1 ≤ r_u)
-    (hru_le : r_u ≤ n)
-    (h1_lift : m + r_u ≤ Module.finrank ℝ (E 1))
-    (h_strict : ∀ i, i < r → Module.finrank ℝ (E i) < Module.finrank ℝ (E (i + 1))) :
-    (r ≤ n - r_u + 1 ∧ n - r_u + 1 ≤ n ∧ r + 1 ≤ n - r_u + 2)
-    ∧ (Module.finrank ℝ (LinearMap.range (Matrix.mulVecLin redB)) = 1
-        ∧ Module.finrank ℝ (algE redA redB 0) = 2
-        ∧ Module.finrank ℝ (algE redA redB 1) = 3
-        ∧ Module.finrank ℝ (algE redA redB 2) = 4
-        ∧ Module.finrank ℝ (algE redA redB 3) = 5) :=
-  MorpheusDTF20.universal_nonlinear_horizon_from_pushforward_ascent E hru_pos hru_le h1_lift h_strict
+    {n m : ℕ}
+    (df : (Fin n → ℝ) × (Fin m → ℝ) →ₗ[ℝ] (Fin n → ℝ)) :
+    (Module.finrank ℝ (alg1Filtration df 1) = inputPushforwardRank df + m
+        ∧ inputPushforwardRank df ≤ n
+        ∧ inputPushforwardRank df ≤ m
+        ∧ (inputPushforwardRank df = 0 → alg1Filtration df 0 = alg1Filtration df 1)
+        ∧ (1 ≤ inputPushforwardRank df →
+            ∃ k : ℕ, k ≤ n - inputPushforwardRank df + 1
+              ∧ alg1Filtration df k = alg1Filtration df (k + 1)
+              ∧ ∀ j : ℕ, k ≤ j → alg1Filtration df j = alg1Filtration df k))
+    ∧ (inputPushforwardRank (ltiDF redA redB) = 1
+        ∧ Module.finrank ℝ (alg1Filtration (ltiDF redA redB) 0) = 2
+        ∧ Module.finrank ℝ (alg1Filtration (ltiDF redA redB) 1) = 3
+        ∧ Module.finrank ℝ (alg1Filtration (ltiDF redA redB) 2) = 4
+        ∧ Module.finrank ℝ (alg1Filtration (ltiDF redA redB) 3) = 5) :=
+  MorpheusDTF20.universal_nonlinear_horizon_from_pushforward_ascent df
 
 theorem sfl_cubic_input_intersection_first_duality
     (x : Fin 2 → ℝ) (u : Fin 1 → ℝ)
     (E D : Submodule ℝ ((Fin 2 → ℝ) × (Fin 1 → ℝ)))
     (hDE : D ≤ E) :
     HasFDerivAt (Function.uncurry sflCubicF) (sflCubicDF x u) (x, u)
-    ∧ (sflCubicDF x u (![1 + 3 * (u 0) ^ 2, 0], ![-1]) = 0)
+    ∧ (sflCubicDF x u (sflKerVec (x, u)) = 0)
     ∧ (1 ≤ 1 + 3 * (u 0) ^ 2)
-    ∧ (u 0 ≠ 0 → 6 * u 0 ≠ 0)
+    ∧ (lieDeriv1Form sflKerVec (sflDx 0) (x, u) = (6 * u 0) • sflDu (x, u))
+    ∧ (u 0 ≠ 0 → lieDeriv1Form sflKerVec (sflDx 0) (x, u) (0, ![1]) ≠ 0)
+    ∧ (sflDx 1 (x, u) (sflKerVec (x, u)) = 0
+        ∧ lieDeriv1Form sflKerVec (sflDx 1) (x, u) = 0)
     ∧ (Module.finrank ℝ E - Module.finrank ℝ D
         = Module.finrank ℝ (Submodule.dualAnnihilator D)
           - Module.finrank ℝ (Submodule.dualAnnihilator E)) :=
@@ -361,26 +480,48 @@ theorem parametric_axis4_curved_witness_and_barrier
   MorpheusDTF20.parametric_axis4_curved_witness_and_barrier lam x z u ρ a1 a2 b2
 
 theorem strictly_two_sided_64_and_eps_bifurcation
+    (lam : ℝ) (p : (Fin 3 → ℝ) × (Fin 2 → ℝ))
+    (hlam : lam ≠ 0) (hs : p.1 1 - p.2 0 + 1 ≠ 0)
+    (x6 : (Fin 3 → ℝ) × (Fin 3 → ℝ)) (u4 : (Fin 2 → ℝ) × (Fin 2 → ℝ))
     (eps y1 y2 y3 y4 y1p y2p y3p y4p x4p x5p : ℝ)
     (heps : eps ≠ 0) (hy3p : y3p + 1 ≠ 0)
     (hdisc : 0 ≤ 1 + 4 * (y4 + 1) * (y4p - (y1p - y3 + ((y1 - y2p) / (y3p + 1))
       + (y3p + 1) * ((y1 - y2p) / (y3p + 1)) ^ 2) / eps)) :
-    (2 + 5 < 10 ∧ 0 < 0 + 3)
+    (lieBracket (fun _ => (0, ![1, 0])) (axis4Ker2 lam) p
+        ∉ verticalInputSubspace 3 2 ⊔ LinearMap.ker (axis4DF lam p.1 p.2).toLinearMap)
+    ∧ (∀ v : ((Fin 3 → ℝ) × (Fin 2 → ℝ)) → ((Fin 3 → ℝ) × (Fin 2 → ℝ)),
+        (v p).1 = 0 →
+        fderiv ℝ v p (axis4Ker2 lam p) ∈ Submodule.span ℝ {v p} →
+        lieBracket v (axis4Ker2 lam) p
+          ∈ Submodule.span ℝ {v p} ⊔ LinearMap.ker (axis4DF lam p.1 p.2).toLinearMap →
+        v p = 0)
+    ∧ (HasFDerivAt (Function.uncurry directSumF0) (directSumDF0 x6 u4) (x6, u4)
+        ∧ Function.Surjective (directSumDF0 x6 u4))
+    ∧ (Module.finrank ℝ ((verticalInputSubspace 3 2).prod
+          (⊤ : Submodule ℝ ((Fin 3 → ℝ) × (Fin 2 → ℝ)))) = 7
+        ∧ Module.finrank ℝ ((verticalInputSubspace 3 2).prod
+            (⊤ : Submodule ℝ ((Fin 3 → ℝ) × (Fin 2 → ℝ))))
+            < Module.finrank ℝ (((Fin 3 → ℝ) × (Fin 2 → ℝ)) × ((Fin 3 → ℝ) × (Fin 2 → ℝ)))
+        ∧ Module.finrank ℝ ((⊥ : Submodule ℝ (Module.Dual ℝ ((Fin 3 → ℝ) × (Fin 2 → ℝ)))).prod
+            (Submodule.dualAnnihilator (verticalInputSubspace 3 2))) = 3
+        ∧ 0 < Module.finrank ℝ ((⊥ : Submodule ℝ (Module.Dual ℝ ((Fin 3 → ℝ) × (Fin 2 → ℝ)))).prod
+            (Submodule.dualAnnihilator (verticalInputSubspace 3 2))))
     ∧ (let u1 := y2 - y3p
        let s0 := y2 - u1 + 1
        let u2 := (y1 - y2p) / (y3p + 1)
        let x4 := (y1p - y3 + u2 + (y3p + 1) * u2 ^ 2) / eps
        let disc := 1 + 4 * (y4 + 1) * (y4p - x4)
-       let u4 := 2 * (y4p - x4) / (1 + Real.sqrt disc)
-       let x5 := x4p - (y4 + 1) * u4
+       let u4c := 2 * (y4p - x4) / (1 + Real.sqrt disc)
+       let x5 := x4p - (y4 + 1) * u4c
        let u3 := x5p - y4
        (y3 - u2 - s0 * u2 ^ 2 + eps * x4 = y1p)
        ∧ (y1 - s0 * u2 = y2p)
        ∧ (y2 - u1 = y3p)
-       ∧ (x5 + (y4 + 1) * u4 = x4p)
+       ∧ (x5 + (y4 + 1) * u4c = x4p)
        ∧ (y4 + u3 = x5p)
-       ∧ (x4 + u4 + (y4 + 1) * u4 ^ 2 = y4p)) :=
-  MorpheusDTF20.strictly_two_sided_64_and_eps_bifurcation eps y1 y2 y3 y4 y1p y2p y3p y4p x4p x5p heps hy3p hdisc
+       ∧ (x4 + u4c + (y4 + 1) * u4c ^ 2 = y4p)) :=
+  MorpheusDTF20.strictly_two_sided_64_and_eps_bifurcation lam p hlam hs x6 u4
+    eps y1 y2 y3 y4 y1p y2p y3p y4p x4p x5p heps hy3p hdisc
 
 theorem parallel_chain_prolongation_and_orthogonal_invariance
     {n m : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin m) ℝ)
