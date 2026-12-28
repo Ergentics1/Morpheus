@@ -1706,7 +1706,7 @@ pub fn run_live_lean_kernel_audit(root: &Path, ledger: &JsonVal) -> (bool, Strin
 }
 
 pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
-    let packages: [(&str, &[&str]); 11] = [
+    let packages: [(&str, &[&str]); 12] = [
         (
             "formalization",
             &[
@@ -1786,6 +1786,19 @@ pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
                 "SimpleGraph.adjMatrix",
                 "Complex",
                 "Real",
+            ],
+        ),
+        (
+            "papers/yang_mills_correspondence/formalization",
+            &[
+                "Real",
+                "Real.sqrt",
+                "Real.exp",
+                "Real.log",
+                "HasDerivAt",
+                "Matrix",
+                "Matrix.trace",
+                "Nat",
             ],
         ),
         (
