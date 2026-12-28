@@ -99,6 +99,18 @@ sources:
       Journal of High Energy Physics 2004(06), 012. Table 16 SU(4)/SU(6)/SU(8)
       k-string tension ratios cross-checked against Casimir and sine laws in Target 10 (NEG-M71).
 
+related_formalizations:
+  - id: "https://github.com/Ergentics1/Morpheus/tree/main/papers/yang_mills_correspondence/lean"
+    relationship: "builds-on"
+    note: >-
+      Builds on the zero-Mathlib Pure Lean 4.36.0 constructive companion
+      (papers/yang_mills_correspondence/lean, 32/32 choice-free audited
+      theorems: 7 [], 2 [propext], 23 [propext, Quot.sound], 0 Classical.choice,
+      0 sorryAx); this isolated Mathlib4 v4.36.0 package lifts all 16
+      universally quantified theorems onto canonical Mathlib4 Real, HasDerivAt,
+      Matrix.trace, Real.sqrt, Real.sin, Real.log, Real.exp, Real.rpow, and
+      Finset.prod types atop three reusable API modules.
+
 status:
   scope: >-
     Proves all 16/16 standalone universally quantified Mathlib4 theorems in
