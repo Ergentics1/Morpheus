@@ -516,6 +516,7 @@ jobs:
           p21_json = (p21_obj["seam_xor_hex"].lower(), p21_obj["seam_fnv_hex"].lower())
           p21_ed2_json = (p21_obj["edition2"]["ed2_seam_xor_hex"].lower(), p21_obj["edition2"]["ed2_seam_fnv_hex"].lower())
           p21_hyb_json = (p21_obj["hybrid_bound_test"]["hybrid_seam_xor_hex"].lower(), p21_obj["hybrid_bound_test"]["hybrid_seam_fnv_hex"].lower())
+          p21_op_json = (p21_obj["open_problems"]["seam_op_xor_hex"].lower(), p21_obj["open_problems"]["seam_op_fnv_hex"].lower())
           p21_py_out = subprocess.check_output(
               ["python3", "-W", "error", "papers/spectral_graph_interlacing_tauceti/code/spectral_interlacing_verify.py", "--check-only"],
               text=True,
@@ -545,7 +546,14 @@ jobs:
           assert p21_hyb_json == p21_hyb_java, (
               f"Paper #21 Hybrid seam mismatch: json={p21_hyb_json} java={p21_hyb_java}"
           )
-          print(f"  [PASS] Paper #21 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) <-> Java 21 triple seams exact: SEAM_P21={p21_rs} SEAM_P21_ED2={p21_ed2_rs} SEAM_P21_HYBRID={p21_hyb_java}")
+          p21_op_py = extract_seam_p21_key(p21_py_out, "SEAM_P21_OP", "p21_py")
+          p21_op_rs = extract_seam_p21_key(p21_rs_txt, "SEAM_P21_OP", "p21_rust")
+          p21_op_cpp = extract_seam_p21_key(p21_cpp_txt, "SEAM_P21_OP", "p21_gxx")
+          p21_op_java = extract_seam_p21_key(p21_java_txt, "SEAM_P21_OP", "p21_java")
+          assert p21_op_json == p21_op_py == p21_op_rs == p21_op_cpp == p21_op_java, (
+              f"Paper #21 OP1-OP3 seam mismatch: json={p21_op_json} py={p21_op_py} rust={p21_op_rs} cpp={p21_op_cpp} java={p21_op_java}"
+          )
+          print(f"  [PASS] Paper #21 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) <-> Java 21 quadruple seams exact: SEAM_P21={p21_rs} SEAM_P21_ED2={p21_ed2_rs} SEAM_P21_HYBRID={p21_hyb_java} SEAM_P21_OP={p21_op_rs}")
 
           p17_jx, p17_jf = extract_digests("/tmp/p17_java.out")
           p17_rx, p17_rf = extract_digests("/tmp/p17_rust.out")
@@ -819,7 +827,7 @@ jobs:
           cargo build --release --manifest-path tests/formalization_rust/Cargo.toml
           python3 -W error tests/parser_fuzz_audit.py --self-test --measure --require-all-oracles --replay-check
 
-      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 308 theorems, 196 internal + 112 external benchmarks)
+      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 318 theorems, 206 internal + 112 external benchmarks)
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
@@ -835,11 +843,11 @@ jobs:
           done
           echo "=== Lean 4.36.0 TauCeti lake build --iofail (shared MorpheusPrelude + 16 modules) ==="
           lake -d /tmp/morpheus-tauceti-ci build --iofail
-          echo "=== Lean 4.36.0 AxiomAudit.lean (308 theorems) ==="
+          echo "=== Lean 4.36.0 AxiomAudit.lean (318 theorems) ==="
           lake -d /tmp/morpheus-tauceti-ci env lean -DwarningAsError=true -DautoImplicit=false /tmp/morpheus-tauceti-ci/AxiomAudit.lean | tee /tmp/morpheus-tauceti-ci/axioms.txt
           ax_count=$(grep -c "^'" /tmp/morpheus-tauceti-ci/axioms.txt)
-          if (( ax_count != 308 )); then
-            echo "::error::Expected 308 audited theorems in AxiomAudit.lean, got $ax_count"
+          if (( ax_count != 318 )); then
+            echo "::error::Expected 318 audited theorems in AxiomAudit.lean, got $ax_count"
             exit 1
           fi
           if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/morpheus-tauceti-ci/axioms.txt; then

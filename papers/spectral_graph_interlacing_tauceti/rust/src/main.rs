@@ -8,6 +8,7 @@
 
 mod ed2;
 mod hybrid;
+mod op123;
 
 const SEED_P21: u64 = 0x5032_315f_5350_4543;
 const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
@@ -564,6 +565,7 @@ fn main() {
     seam.mix(0xDEAD_0021, (traps_caught << 32) ^ (bank_a_strict_bk << 16) ^ bank_a_strict_kg);
 
     let ed2 = ed2::run_ed2_suite();
+    let op = op123::run_op123_suite();
     println!(
         "[PASS] Paper #21 Rust Ed. 2024 Verifier: bankA=64 (strict_BK={} strict_KG={} viol=0), bankB=32/32 real-rooted, bankC=32/32 Serre-OK (K4/Petersen/MobiusKantor exact), traps={}/8, SEAM_P21 xor=0x{:016x} fnv=0x{:016x}",
         bank_a_strict_bk,
@@ -587,6 +589,28 @@ fn main() {
         ed2.seam_xor,
         ed2.seam_fnv
     );
+    println!(
+        "[PASS] Paper #21 Open Problems 1-3 Rust Suite: OP1=({}/{},{}/{},{}/{},pos_fail={},twist=0x{:x},r5={}/{}) OP2=(orders={},tr4={:?}) OP3=(ward={}/20,mid={}/216,edge={}/216,max_ward={:.2e},max_loop={:.2e}) SEAM_P21_OP xor=0x{:016x} fnv=0x{:016x}",
+        op.r2_ram,
+        op.r2_conn,
+        op.r3_ram,
+        op.r3_conn,
+        op.r4_ram,
+        op.r4_conn,
+        op.pos_fail_le4,
+        op.twist_mask,
+        op.r5_rayleigh_num,
+        op.r5_rayleigh_den,
+        op.op2_orders_checked,
+        op.op2_tr4,
+        op.op3_ward_checks,
+        op.op3_mid_hits,
+        op.op3_edge_hits,
+        op.op3_max_ward_res,
+        op.op3_max_loop_res,
+        op.seam_xor,
+        op.seam_fnv
+    );
 }
 
 #[cfg(test)]
@@ -604,5 +628,20 @@ mod tests {
         assert_eq!(h.d_only_detected, 4);
         assert_eq!(h.s_only_detected, 0);
         assert_eq!(h.hybrid_detected, 8);
+    }
+
+    #[test]
+    fn test_op123_suite() {
+        let op = op123::run_op123_suite();
+        assert_eq!((op.r2_ram, op.r2_conn), (6, 7));
+        assert_eq!((op.r3_ram, op.r3_conn), (158, 194));
+        assert_eq!((op.r4_ram, op.r4_conn), (11808, 12858));
+        assert_eq!(op.pos_fail_le4, 0);
+        assert_eq!(op.twist_mask, 0b0_1111);
+        assert_eq!((op.r5_rayleigh_num, op.r5_rayleigh_den), (790, 278));
+        assert_eq!(op.op2_orders_checked, 25);
+        assert_eq!(op.op2_tr4, [240, 270, 300]);
+        assert_eq!((op.op3_ward_checks, op.op3_mid_hits, op.op3_edge_hits), (20, 114, 0));
+        assert!(op.op3_max_ward_res < 1.0e-11 && op.op3_max_loop_res < 1.0e-11);
     }
 }

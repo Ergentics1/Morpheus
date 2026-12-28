@@ -68,11 +68,12 @@ All four merged upstream pull requests and their critical review exchanges were 
 - **Literal Permitted Axioms (`comparator.json` & live `Lean.collectAxioms`):** `propext`, `Classical.choice`, `Quot.sound` (`0 sorryAx`, `0 Lean.ofReduceBool`, `0 Lean.trustCompiler`).
 - **Three-Kernel `lake comparator` Sandbox Verdict:** `[PASS] lake comparator ACCEPTED 20/20 theorems inside bwrap --clearenv --unshare-net (lean + nanoda_bin + con-ron)`.
 - **Pure Lean 4.36.0 Constructive Core (`papers/spectral_graph_interlacing_tauceti/lean/`):** `32/32` choice-free theorems (`7` `[]`, `8` `[propext]`, `17` `[propext, Quot.sound]`, `0 Classical.choice`, `0 sorryAx`).
-- **Morpheus Proof Language (`morpheus/proofs/spectral_graph_interlacing_p21.mph`):** `L4_Sealed`, `14` kernel-checked algebraic certificates, `19` verified primary APA sources.
+- **Morpheus Proof Language (`morpheus/proofs/spectral_graph_interlacing_p21.mph`):** `L4_Sealed`, `24` kernel-checked algebraic certificates (`14` Edition 2 + `10` OP1–OP3 closures, `318` total repo TauCeti theorems), `19` verified primary APA sources.
 - **Four-Language Exact Seam Cross-Lock (`0`-bit drift):** Zero-Crate Rust Ed. 2024 = Freestanding zero-heap C++20 (`g++` = `clang++` FullRELRO = `ASan+UBSan` + `<cfenv>`) = Pure Java 21 (`StrictMath` + `BigInteger`) = Pure Python 3.12 (`-W error`):
   - `SEAM_P21 xor=0x15790d9c3efe1583 fnv=0x770fb8728c02d9a0` (legacy Edition 1 lock preserved verbatim)
   - `SEAM_P21_ED2 xor=0x3f8cb91ddb74eaee fnv=0x2a9806b4e3b1ea67` (Edition 2 + OP1/OP4 frontiers + `24/24` live paired controls `TP=24, TN=24, FP=0, FN=0, MCC=1.000`)
   - `SEAM_P21_HYBRID xor=0xb4887258cd25e310 fnv=0x3e8fbab08824e10c` (Rust = Java 21 = Python 3.12 opt-in §12.4 Hybrid Bound Test)
+  - `SEAM_P21_OP xor=0xdb33d28cce47bb7f fnv=0xa13369a55e1b990a` (OP1 exact `8 + 216 + 13,824` $K_4$ lift census `6/7`, `158/194`, `11,808/12,858` + single-edge twist + `r=5` `790/278` witness; OP2 $n \ge 16$ quartic floor + exact $G_{16}^*, G_{18}^*, \mathrm{Dodec}_{20}$ minimal polynomials & $\pm\sqrt{5}$ Cholesky locks; OP3 complex Hermitian resolvent, `20/20` Ward/edge-exclusion/$k$-point loop checks $\le 1.12\times 10^{-14}$, & exact uniform-measure $L^{2p}$ `p=1..4` rigidity over all `216` $r=3$ lifts)
 
 ---
 

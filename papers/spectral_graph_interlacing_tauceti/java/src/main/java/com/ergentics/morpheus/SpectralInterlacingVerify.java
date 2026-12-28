@@ -1274,10 +1274,562 @@ public final class SpectralInterlacingVerify {
 
         long[] ed2 = runEd2();
         long[] hyb = runHybridBoundTest();
+        long[] op = runOp123();
         System.out.printf(
                 "[PASS] Paper #21 Pure Java 21 Verifier: SEAM_P21 xor=0x%016x fnv=0x%016x | "
                         + "SEAM_P21_ED2 xor=0x%016x fnv=0x%016x | "
-                        + "SEAM_P21_HYBRID xor=0x%016x fnv=0x%016x%n",
-                seam.xorDigest, seam.fnvDigest, ed2[0], ed2[1], hyb[0], hyb[1]);
+                        + "SEAM_P21_HYBRID xor=0x%016x fnv=0x%016x | "
+                        + "SEAM_P21_OP xor=0x%016x fnv=0x%016x%n",
+                seam.xorDigest, seam.fnvDigest, ed2[0], ed2[1], hyb[0], hyb[1], op[0], op[1]);
+    }
+
+    // =========================================================================
+    // Open Problems 1-3 Deterministic Cross-Plane Verification Suite (SEAM_P21_OP)
+    // =========================================================================
+
+    private static boolean opCholeskyPd(double[][] mat) {
+        int n = mat.length;
+        double[][] l = new double[n][n];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j <= i; j++) {
+                double s = mat[i][j];
+                for (int k = 0; k < j; k++) s -= l[i][k] * l[j][k];
+                if (i == j) {
+                    if (!(s > 0.0) || !Double.isFinite(s)) return false;
+                    l[i][j] = StrictMath.sqrt(s);
+                } else {
+                    l[i][j] = s / l[j][j];
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean[] opCheckCubicBounds(int[][] adj, double bound) {
+        int n = adj.length;
+        double shift = 3.0 / (double) n;
+        double[][] mp = new double[n][n];
+        double[][] mn = new double[n][n];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                mp[i][j] = shift;
+                mn[i][j] = -shift;
+            }
+            mp[i][i] += bound;
+            mn[i][i] += bound;
+            for (int j : adj[i]) {
+                mp[i][j] -= 1.0;
+                mn[i][j] += 1.0;
+            }
+        }
+        return new boolean[]{opCholeskyPd(mp), opCholeskyPd(mn)};
+    }
+
+    private static boolean opIsConnected(int[][] adj) {
+        int n = adj.length;
+        boolean[] seen = new boolean[n];
+        int[] stack = new int[n];
+        int top = 0;
+        seen[0] = true;
+        stack[top++] = 0;
+        int cnt = 1;
+        while (top > 0) {
+            int u = stack[--top];
+            for (int v : adj[u]) {
+                if (!seen[v]) {
+                    seen[v] = true;
+                    cnt++;
+                    stack[top++] = v;
+                }
+            }
+        }
+        return cnt == n;
+    }
+
+    private static boolean opIsBipartite(int[][] adj) {
+        int n = adj.length;
+        int[] color = new int[n];
+        int[] stack = new int[n];
+        for (int start = 0; start < n; start++) {
+            if (color[start] != 0) continue;
+            color[start] = 1;
+            int top = 0;
+            stack[top++] = start;
+            while (top > 0) {
+                int u = stack[--top];
+                int cu = color[u];
+                for (int v : adj[u]) {
+                    if (color[v] == 0) {
+                        color[v] = -cu;
+                        stack[top++] = v;
+                    } else if (color[v] == cu) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    private static void opCheckSimpleSymm(int[][] adj) {
+        int n = adj.length;
+        int[][] m = new int[n][n];
+        for (int i = 0; i < n; i++) {
+            int[] nb = adj[i];
+            require(nb.length == 3 && nb[0] != nb[1] && nb[0] != nb[2] && nb[1] != nb[2], "distinct nbrs");
+            for (int j : nb) {
+                require(j >= 0 && j < n && j != i, "valid nbr");
+                m[i][j]++;
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            int deg = 0;
+            for (int j = 0; j < n; j++) {
+                require(m[i][j] == m[j][i] && (m[i][j] == 0 || m[i][j] == 1), "symm simple");
+                deg += m[i][j];
+            }
+            require(deg == 3, "cubic");
+        }
+    }
+
+    private static int[][] opGenPerms(int r) {
+        int fact = 1;
+        for (int i = 2; i <= r; i++) fact *= i;
+        int[][] out = new int[fact][r];
+        int[] a = new int[r];
+        for (int i = 0; i < r; i++) a[i] = i;
+        int[] idx = {0};
+        opGenPermsRec(0, r, a, out, idx);
+        return out;
+    }
+
+    private static void opGenPermsRec(int k, int r, int[] a, int[][] out, int[] idx) {
+        if (k == r) {
+            System.arraycopy(a, 0, out[idx[0]++], 0, r);
+            return;
+        }
+        for (int i = k; i < r; i++) {
+            int t = a[k]; a[k] = a[i]; a[i] = t;
+            opGenPermsRec(k + 1, r, a, out, idx);
+            t = a[k]; a[k] = a[i]; a[i] = t;
+        }
+    }
+
+    private static long[] opK4LiftCensus(int r, int[][] reps, long[] weights) {
+        int[][] perms = opGenPerms(r);
+        int n = 4 * r;
+        double bound = StrictMath.sqrt(8.0) + 1.0e-11;
+        long conn = 0L, ram = 0L, posFail = 0L, negFail = 0L;
+        int[][] adj = new int[n][3];
+        int[] deg = new int[n];
+        for (int ri = 0; ri < reps.length; ri++) {
+            int[] p1 = reps[ri];
+            long w = weights[ri];
+            for (int[] p2 : perms) {
+                for (int[] p3 : perms) {
+                    for (int i = 0; i < n; i++) deg[i] = 0;
+                    for (int s = 0; s < r; s++) {
+                        int v0 = s, v1 = r + s, v2 = 2 * r + s, v3 = 3 * r + s;
+                        adj[v0][deg[v0]++] = v1; adj[v1][deg[v1]++] = v0;
+                        adj[v0][deg[v0]++] = v2; adj[v2][deg[v2]++] = v0;
+                        adj[v0][deg[v0]++] = v3; adj[v3][deg[v3]++] = v0;
+                        int t1 = 2 * r + p1[s];
+                        adj[v1][deg[v1]++] = t1; adj[t1][deg[t1]++] = v1;
+                        int t2 = 3 * r + p2[s];
+                        adj[v1][deg[v1]++] = t2; adj[t2][deg[t2]++] = v1;
+                        int t3 = 3 * r + p3[s];
+                        adj[v2][deg[v2]++] = t3; adj[t3][deg[t3]++] = v2;
+                    }
+                    if (opIsConnected(adj)) {
+                        conn += w;
+                        boolean[] bnd = opCheckCubicBounds(adj, bound);
+                        if (!bnd[0]) posFail += w;
+                        if (!bnd[1]) negFail += w;
+                        if (bnd[0] && bnd[1]) ram += w;
+                    }
+                }
+            }
+        }
+        return new long[]{conn, ram, posFail, negFail};
+    }
+
+    private static C64 opCdet4(C64[][] a) {
+        C64[][] m = new C64[4][4];
+        for (int i = 0; i < 4; i++) System.arraycopy(a[i], 0, m[i], 0, 4);
+        C64 det = new C64(1.0, 0.0);
+        for (int i = 0; i < 4; i++) {
+            int piv = i;
+            double best = m[i][i].norm();
+            for (int r = i + 1; r < 4; r++) {
+                double v = m[r][i].norm();
+                if (v > best) { best = v; piv = r; }
+            }
+            if (best == 0.0) return new C64(0.0, 0.0);
+            if (piv != i) {
+                C64[] tmp = m[i]; m[i] = m[piv]; m[piv] = tmp;
+                det = new C64(-det.re, -det.im);
+            }
+            det = det.mul(m[i][i]);
+            C64 d = m[i][i];
+            for (int r = i + 1; r < 4; r++) {
+                C64 f = m[r][i].div(d);
+                for (int c = i; c < 4; c++) m[r][c] = m[r][c].sub(f.mul(m[i][c]));
+            }
+        }
+        return det;
+    }
+
+    private static long[][] opMmInt(long[][] a, long[][] b) {
+        int n = a.length;
+        long[][] c = new long[n][n];
+        for (int i = 0; i < n; i++) {
+            for (int k = 0; k < n; k++) {
+                long aik = a[i][k];
+                if (aik == 0L) continue;
+                for (int j = 0; j < n; j++) c[i][j] += aik * b[k][j];
+            }
+        }
+        return c;
+    }
+
+    private static C64[][] opCinv(C64[][] mat) {
+        int n = mat.length;
+        C64[][] aug = new C64[n][2 * n];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                aug[i][j] = mat[i][j];
+                aug[i][n + j] = (i == j) ? new C64(1.0, 0.0) : new C64(0.0, 0.0);
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            int piv = i;
+            double best = aug[i][i].norm();
+            for (int r = i + 1; r < n; r++) {
+                double v = aug[r][i].norm();
+                if (v > best) { best = v; piv = r; }
+            }
+            require(best > 1.0e-15, "singular resolvent");
+            if (piv != i) {
+                C64[] tmp = aug[i]; aug[i] = aug[piv]; aug[piv] = tmp;
+            }
+            C64 d = aug[i][i];
+            for (int c = 0; c < 2 * n; c++) aug[i][c] = aug[i][c].div(d);
+            for (int r = 0; r < n; r++) {
+                if (r != i) {
+                    C64 f = aug[r][i];
+                    for (int c = 0; c < 2 * n; c++) aug[r][c] = aug[r][c].sub(f.mul(aug[i][c]));
+                }
+            }
+        }
+        C64[][] inv = new C64[n][n];
+        for (int i = 0; i < n; i++) System.arraycopy(aug[i], n, inv[i], 0, n);
+        return inv;
+    }
+
+    private static C64[][] opCmm(C64[][] a, C64[][] b) {
+        int n = a.length;
+        C64[][] c = new C64[n][n];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                C64 s = new C64(0.0, 0.0);
+                for (int k = 0; k < n; k++) s = s.add(a[i][k].mul(b[k][j]));
+                c[i][j] = s;
+            }
+        }
+        return c;
+    }
+
+    private static C64 opCtrace(C64[][] a) {
+        C64 s = new C64(0.0, 0.0);
+        for (int i = 0; i < a.length; i++) s = s.add(a[i][i]);
+        return s;
+    }
+
+    private static C64[][] opResolvent(C64[][] h, C64 z) {
+        int n = h.length;
+        C64[][] m = new C64[n][n];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                m[i][j] = (i == j) ? h[i][j].sub(z) : h[i][j];
+            }
+        }
+        return opCinv(m);
+    }
+
+    private static C64 opKestenMcKayD3(C64 z) {
+        C64 z2 = z.mul(z);
+        C64 sq = z2.sub(new C64(8.0, 0.0)).sqrt();
+        if (sq.im < 0.0) sq = new C64(-sq.re, -sq.im);
+        C64 denom = new C64(2.0, 0.0).mul(new C64(9.0, 0.0).sub(z2));
+        C64 negZ = new C64(-z.re, -z.im);
+        C64 c1 = negZ.add(new C64(3.0, 0.0).mul(sq)).div(denom);
+        if (c1.im >= 0.0) return c1;
+        return negZ.sub(new C64(3.0, 0.0).mul(sq)).div(denom);
+    }
+
+    private static long[] runOp123() {
+        SeamAccumulator seam = new SeamAccumulator();
+
+        int[][] reps2 = {{0, 1}, {1, 0}};
+        long[] w2 = {1L, 1L};
+        int[][] reps3 = {{0, 1, 2}, {1, 0, 2}, {1, 2, 0}};
+        long[] w3 = {1L, 3L, 2L};
+        int[][] reps4 = {{0, 1, 2, 3}, {1, 0, 2, 3}, {1, 0, 3, 2}, {1, 2, 0, 3}, {1, 2, 3, 0}};
+        long[] w4 = {1L, 6L, 3L, 8L, 6L};
+
+        long[] c2 = opK4LiftCensus(2, reps2, w2);
+        long[] c3 = opK4LiftCensus(3, reps3, w3);
+        long[] c4 = opK4LiftCensus(4, reps4, w4);
+        require(c2[0] == 7L && c2[1] == 6L && c2[2] == 0L && c2[3] == 1L, "OP1 r=2");
+        require(c3[0] == 194L && c3[1] == 158L && c3[2] == 0L && c3[3] == 36L, "OP1 r=3");
+        require(c4[0] == 12858L && c4[1] == 11808L && c4[2] == 0L && c4[3] == 1050L, "OP1 r=4");
+        require(c3[1] * c2[0] < c2[1] * c3[0] && c2[1] * c4[0] < c4[1] * c2[0], "OP1 peak chain");
+        seam.mix(0x0F100002L, (c2[0] << 32) ^ (c2[1] << 16) ^ (c2[2] << 8) ^ c2[3]);
+        seam.mix(0x0F100003L, (c3[0] << 32) ^ (c3[1] << 16) ^ (c3[2] << 8) ^ c3[3]);
+        seam.mix(0x0F100004L, (c4[0] << 32) ^ (c4[1] << 16) ^ (c4[2] << 8) ^ c4[3]);
+
+        double xEdge = StrictMath.sqrt(8.0);
+        long[] rs = {2L, 3L, 4L, 5L, 6L};
+        long twistMask = 0L;
+        for (int idx = 0; idx < rs.length; idx++) {
+            double theta = (2.0 * StrictMath.PI) / (double) rs[idx];
+            double c = StrictMath.cos(theta);
+            double s = StrictMath.sin(theta);
+            double gVal = 3.0 * xEdge - 7.0 - 4.0 * c;
+            double gCubic = xEdge * xEdge * xEdge - xEdge * xEdge - 5.0 * xEdge + 1.0 - 4.0 * c;
+            require(StrictMath.abs(gVal - gCubic) < 1.0e-12, "OP1b cubic eq");
+            double expDet = (xEdge + 1.0) * gCubic;
+            C64 n1 = new C64(-1.0, 0.0);
+            C64 xd = new C64(xEdge, 0.0);
+            C64[][] mat = {
+                {xd, new C64(-c, -s), n1, n1},
+                {new C64(-c, s), xd, n1, n1},
+                {n1, n1, xd, n1},
+                {n1, n1, n1, xd}
+            };
+            C64 det = opCdet4(mat);
+            require(StrictMath.abs(det.re - expDet) < 1.0e-11 && StrictMath.abs(det.im) < 1.0e-11, "OP1b det");
+            if (gVal > 0.0) twistMask |= (1L << idx);
+        }
+        require(twistMask == 0x0fL, "OP1b twistMask");
+        seam.mix(0x0F110000L, twistMask);
+
+        int[][] adjR5 = {
+            {5, 10, 15}, {6, 11, 16}, {7, 12, 17}, {8, 13, 18}, {9, 14, 19},
+            {0, 11, 15}, {1, 10, 17}, {2, 13, 16}, {3, 12, 19}, {4, 14, 18},
+            {0, 6, 15},  {1, 5, 16},  {2, 8, 17},  {3, 7, 18},  {4, 9, 19},
+            {0, 5, 10},  {1, 7, 11},  {2, 6, 12},  {3, 9, 13},  {4, 8, 14}
+        };
+        long[] v5 = {-5, -3, 0, 3, 5, -5, -3, 0, 3, 5, -5, -4, 1, 2, 5, -5, -2, -1, 4, 5};
+        opCheckSimpleSymm(adjR5);
+        require(opIsConnected(adjR5), "OP1c r5 conn");
+        long sumV5 = 0L, v5Norm2 = 0L, v5Av = 0L;
+        for (int i = 0; i < 20; i++) {
+            sumV5 += v5[i];
+            v5Norm2 += v5[i] * v5[i];
+            long av = 0L;
+            for (int j : adjR5[i]) av += v5[j];
+            v5Av += v5[i] * av;
+        }
+        boolean[] r5Bnd = opCheckCubicBounds(adjR5, StrictMath.sqrt(8.0) + 1.0e-11);
+        require(sumV5 == 0L && v5Av == 790L && v5Norm2 == 278L
+                && v5Av * v5Av > 8L * v5Norm2 * v5Norm2 && !r5Bnd[0] && r5Bnd[1], "OP1c r5 witness");
+        seam.mix(0x0F120005L, (v5Av << 32) ^ (v5Norm2 << 1) ^ 1L);
+
+        long op2Orders = 0L;
+        for (long n = 16L; n <= 64L; n += 2L) {
+            require(5L * n - 27L > 4L * (n - 3L), "OP2a quartic floor");
+            op2Orders++;
+        }
+        require(op2Orders == 25L, "OP2a orders");
+        seam.mix(0x0F200000L, op2Orders);
+
+        int[][] adj16 = {
+            {3, 8, 14},  {2, 3, 4},   {1, 3, 13},  {0, 1, 2},
+            {1, 5, 6},   {4, 10, 11}, {4, 8, 9},   {9, 11, 15},
+            {0, 6, 9},   {6, 7, 8},   {5, 11, 13}, {5, 7, 10},
+            {13, 14, 15},{2, 10, 12}, {0, 12, 15}, {7, 12, 14}
+        };
+        long[] v16 = {0, 0, -1, -1, -1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0};
+        int[][] adj18 = {
+            {6, 7, 16},  {12, 13, 17},{14, 15, 17},{5, 7, 12},
+            {5, 8, 9},   {3, 4, 14},  {0, 7, 11},  {0, 3, 6},
+            {4, 9, 16},  {4, 8, 10},  {9, 11, 13}, {6, 10, 15},
+            {1, 3, 13},  {1, 10, 12}, {2, 5, 15},  {2, 11, 14},
+            {0, 8, 17},  {1, 2, 16}
+        };
+        long[] v18 = {-3, -1, 1, -3, 2, 3, -4, -2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0};
+        int[][] adj20 = {
+            {10, 12, 16},{15, 17, 18},{3, 5, 18},  {2, 10, 17},
+            {5, 6, 19},  {2, 4, 11},  {4, 7, 8},   {6, 11, 12},
+            {6, 9, 13},  {8, 15, 19}, {0, 3, 11},  {5, 7, 10},
+            {0, 7, 13},  {8, 12, 14}, {13, 15, 16},{1, 9, 14},
+            {0, 14, 17}, {1, 3, 16},  {1, 2, 19},  {4, 9, 18}
+        };
+        long[] v20 = {0, 1, 0, 0, 0, -1, 0, -1, 0, 1, -1, 0, 0, 0, 1, 0, 0, 0, 0, 0};
+
+        int[][][] gList = {adj16, adj18, adj20};
+        long[][] vList = {v16, v18, v20};
+        long[] expVv = {6L, 78L, 6L};
+        long[] expAv = {-2L, 110L, 0L};
+        double sqrt5 = StrictMath.sqrt(5.0);
+
+        for (int idx = 0; idx < 3; idx++) {
+            int[][] adj = gList[idx];
+            long[] vw = vList[idx];
+            int n = adj.length;
+            opCheckSimpleSymm(adj);
+            require(opIsConnected(adj) && !opIsBipartite(adj), "OP2b conn nonbip");
+            long[][] a = new long[n][n];
+            for (int i = 0; i < n; i++) for (int j : adj[i]) a[i][j] = 1L;
+            long[][] a2 = opMmInt(a, a);
+            long[][] a3 = opMmInt(a2, a);
+            long[][] a4 = opMmInt(a2, a2);
+            long tr2 = 0L, tr4 = 0L;
+            for (int i = 0; i < n; i++) { tr2 += a2[i][i]; tr4 += a4[i][i]; }
+            require(tr2 == 3L * n && tr4 == 15L * n, "OP2b traces");
+            long[][] lhs = new long[n][n];
+            long[][] rhs = new long[n][n];
+            for (int i = 0; i < n; i++) {
+                for (int j = 0; j < n; j++) {
+                    long id = (i == j) ? 1L : 0L;
+                    if (n == 16) {
+                        lhs[i][j] = a3[i][j] - 3L * a2[i][j] - a[i][j] + 3L * id;
+                        rhs[i][j] = a2[i][j] - 5L * id;
+                    } else if (n == 18) {
+                        lhs[i][j] = a3[i][j] - 2L * a2[i][j] - 3L * a[i][j];
+                        rhs[i][j] = a4[i][j] - 8L * a2[i][j] + 15L * id;
+                    } else {
+                        lhs[i][j] = a3[i][j] - 2L * a2[i][j] - 5L * a[i][j] + 6L * id;
+                        rhs[i][j] = a3[i][j] - 5L * a[i][j];
+                    }
+                }
+            }
+            long[][] prod = opMmInt(lhs, rhs);
+            for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) require(prod[i][j] == 0L, "OP2b minpoly");
+            long sumV = 0L, vv = 0L, avDot = 0L;
+            for (int i = 0; i < n; i++) {
+                sumV += vw[i];
+                vv += vw[i] * vw[i];
+                long av = 0L, a2v = 0L;
+                for (int j = 0; j < n; j++) {
+                    av += a[i][j] * vw[j];
+                    a2v += a2[i][j] * vw[j];
+                }
+                require(a2v == 5L * vw[i], "OP2b A^2v=5v");
+                avDot += vw[i] * av;
+            }
+            require(sumV == 0L && vv == expVv[idx] && avDot == expAv[idx], "OP2b witness");
+            boolean[] up = opCheckCubicBounds(adj, sqrt5 + 1.0e-11);
+            boolean[] dn = opCheckCubicBounds(adj, sqrt5 - 1.0e-6);
+            require(up[0] && up[1] && !dn[0] && !dn[1], "OP2b sqrt5 lock");
+            seam.mix(0x0F210000L + n, (tr4 << 32) ^ (vv << 16) ^ (avDot & 0xffffL));
+        }
+
+        C64[][] hK4 = new C64[4][4];
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) hK4[i][j] = (i != j) ? new C64(1.0, 0.0) : new C64(0.0, 0.0);
+        double theta5 = 2.0 * StrictMath.PI / 5.0;
+        C64[][] hTwist = new C64[4][4];
+        for (int i = 0; i < 4; i++) System.arraycopy(hK4[i], 0, hTwist[i], 0, 4);
+        hTwist[0][1] = new C64(StrictMath.cos(theta5), StrictMath.sin(theta5));
+        hTwist[1][0] = new C64(StrictMath.cos(theta5), -StrictMath.sin(theta5));
+        C64[][] hG16 = new C64[16][16];
+        for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) hG16[i][j] = new C64(0.0, 0.0);
+        for (int i = 0; i < 16; i++) for (int j : adj16[i]) hG16[i][j] = new C64(1.0, 0.0);
+
+        C64[][][] ops = {hK4, hTwist, hG16};
+        C64 z1 = new C64(2.6, 0.05), z2 = new C64(2.5, 0.15), z3 = new C64(-2.6, 0.10), z4 = new C64(0.3, 0.25);
+        C64 dz = z1.sub(z2);
+        long wardChecks = 0L;
+        for (C64[][] h : ops) {
+            int n = h.length;
+            C64[][] g1 = opResolvent(h, z1), g2 = opResolvent(h, z2), g3 = opResolvent(h, z3), g4 = opResolvent(h, z4);
+            C64[][] hz1 = new C64[n][n];
+            for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) hz1[i][j] = (i == j) ? h[i][j].sub(z1) : h[i][j];
+            C64[][] pr = opCmm(hz1, g1), pl = opCmm(g1, hz1);
+            for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) {
+                C64 id = (i == j) ? new C64(1.0, 0.0) : new C64(0.0, 0.0);
+                require(pr[i][j].sub(id).norm() < 1.0e-11 && pl[i][j].sub(id).norm() < 1.0e-11, "OP3a inv");
+            }
+            wardChecks++;
+            C64[][] g12 = opCmm(g1, g2);
+            for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) {
+                require(g1[i][j].sub(g2[i][j]).sub(dz.mul(g12[i][j])).norm() < 1.0e-11, "OP3a FRI");
+            }
+            wardChecks++;
+            double totalSq = 0.0;
+            for (int j = 0; j < n; j++) {
+                double rowSq = 0.0;
+                for (int k = 0; k < n; k++) rowSq += g1[j][k].re * g1[j][k].re + g1[j][k].im * g1[j][k].im;
+                totalSq += rowSq;
+                require(StrictMath.abs(rowSq - g1[j][j].im / z1.im) < 1.0e-11, "OP3a row Ward");
+            }
+            C64 m1 = opCtrace(g1).div(new C64(n, 0.0));
+            require(StrictMath.abs(totalSq / n - m1.im / z1.im) < 1.0e-11, "OP3a tracial Ward");
+            wardChecks += 2L;
+            C64[][] g13 = opCmm(g1, g3), g23 = opCmm(g2, g3), g123 = opCmm(g12, g3);
+            C64 rhs3 = opCtrace(g13).sub(opCtrace(g23)).div(dz);
+            require(opCtrace(g123).sub(rhs3).norm() < 1.0e-11, "OP3a 3pt loop");
+            C64[][] g134 = opCmm(g13, g4), g234 = opCmm(g23, g4), g1234 = opCmm(g123, g4);
+            C64 rhs4 = opCtrace(g134).sub(opCtrace(g234)).div(dz);
+            require(opCtrace(g1234).sub(rhs4).norm() < 1.0e-11, "OP3a 4pt loop");
+            wardChecks += 2L;
+        }
+        double poleFloor = 1.0 / (16.0 * 0.05);
+        double imOut = opCtrace(opResolvent(hG16, new C64(2.6, 0.05))).im / 16.0;
+        double imIn = opCtrace(opResolvent(hG16, new C64(3.0, 0.05))).im / 16.0;
+        require(imOut < poleFloor && imIn >= poleFloor, "OP3a edge excl");
+        wardChecks += 2L;
+        require(wardChecks == 20L, "OP3a count");
+        seam.mix(0x0F300000L, (3L << 32) ^ wardChecks);
+
+        C64 zProb = new C64(2.86, 0.05);
+        C64 mKm = opKestenMcKayD3(zProb);
+        C64 mDet = new C64(11.0 / 12.0, 0.0).mul(mKm)
+                .add(new C64(1.0 / 12.0, 0.0).div(new C64(3.0, 0.0).sub(zProb)));
+        double thr12 = 1.0 / (12.0 * 0.05);
+        double epsEdge = thr12 - mDet.im;
+        double epsMid = 0.20;
+        require(epsEdge > 1.0, "OP3b epsEdge");
+        int[][] perms3 = opGenPerms(3);
+        long edgeHits = 0L, midHits = 0L;
+        double[] moments = new double[4];
+        for (int ri = 0; ri < reps3.length; ri++) {
+            int[] p1 = reps3[ri];
+            long w = w3[ri];
+            for (int[] p2 : perms3) {
+                for (int[] p3 : perms3) {
+                    C64[][] h12 = new C64[12][12];
+                    for (int i = 0; i < 12; i++) for (int j = 0; j < 12; j++) h12[i][j] = new C64(0.0, 0.0);
+                    C64 one = new C64(1.0, 0.0);
+                    for (int s = 0; s < 3; s++) {
+                        int v0 = s, v1 = 3 + s, v2 = 6 + s, v3 = 9 + s;
+                        h12[v0][v1] = one; h12[v1][v0] = one;
+                        h12[v0][v2] = one; h12[v2][v0] = one;
+                        h12[v0][v3] = one; h12[v3][v0] = one;
+                        int t1 = 6 + p1[s], t2 = 9 + p2[s], t3 = 9 + p3[s];
+                        h12[v1][t1] = one; h12[t1][v1] = one;
+                        h12[v1][t2] = one; h12[t2][v1] = one;
+                        h12[v2][t3] = one; h12[t3][v2] = one;
+                    }
+                    C64 m = opCtrace(opResolvent(h12, zProb)).div(new C64(12.0, 0.0));
+                    if (m.im >= thr12) edgeHits += w;
+                    double d = m.sub(mDet).norm();
+                    if (d >= epsMid) midHits += w;
+                    double wf = (double) w, d2 = d * d, dp = d2;
+                    for (int pi = 0; pi < 4; pi++) { moments[pi] += wf * dp; dp *= d2; }
+                }
+            }
+        }
+        require(edgeHits == 0L && midHits == 114L, "OP3b hits");
+        double pMid = (double) midHits / 216.0;
+        for (int pi = 0; pi < 4; pi++) {
+            double mom = moments[pi] / 216.0;
+            double em = StrictMath.pow(epsMid, 2.0 * (pi + 1));
+            double ee = StrictMath.pow(epsEdge, 2.0 * (pi + 1));
+            require(pMid <= mom / em + 1.0e-12 && mom / ee < 1.0, "OP3b Markov");
+        }
+        seam.mix(0x0F310000L, (216L << 32) ^ (midHits << 16) ^ (edgeHits << 8) ^ 4L);
+        return new long[]{seam.xorDigest, seam.fnvDigest};
     }
 }

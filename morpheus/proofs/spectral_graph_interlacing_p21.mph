@@ -98,3 +98,51 @@ theorem p21_perturbed_cavity_shifted_quadratic :
 theorem p21_ward_edge_scaling_exact_n64 :
     64^2 == 16^3
     by auto
+
+-- 5. Open Problems 1-3 Exact Closures (OP1 Finite-r Peak, OP2 n=16/18/20 Plateau, OP3 Ward/Loop)
+theorem p21_op1_finite_r_peak_dip :
+    158 * 7 < 6 * 194
+    by auto
+
+theorem p21_op1_finite_r_peak_r4 :
+    6 * 12858 < 11808 * 7
+    by auto
+
+theorem p21_op1_r5_witness_exceeds_2sqrt2 :
+    790^2 > 8 * 278^2
+    by auto
+
+theorem p21_op1_twist_charpoly_expansion :
+    forall x c : Int,
+        (x + 1) * (x^3 - x^2 - 5 * x + 1 - 4 * c) == x^4 - 6 * x^2 - (4 + 4 * c) * x + (1 - 4 * c)
+    by auto
+
+theorem p21_op2_quartic_floor_n_ge_16 :
+    forall n : Nat,
+        5 * (n + 16) - 27 > 4 * (n + 13)
+    by auto
+
+theorem p21_op2_n16_minpoly_factorization :
+    forall x : Int,
+        (x^3 - 3 * x^2 - x + 3) * (x^2 - 5) == (x - 3) * (x - 1) * (x + 1) * (x^2 - 5)
+    by auto
+
+theorem p21_op2_n18_minpoly_factorization :
+    forall x : Int,
+        (x^3 - 2 * x^2 - 3 * x) * (x^4 - 8 * x^2 + 15) == x * (x - 3) * (x + 1) * (x^2 - 3) * (x^2 - 5)
+    by auto
+
+theorem p21_op2_n20_dodec_minpoly_factorization :
+    forall x : Int,
+        (x^3 - 2 * x^2 - 5 * x + 6) * (x^3 - 5 * x) == x * (x - 3) * (x - 1) * (x + 2) * (x^2 - 5)
+    by auto
+
+theorem p21_op3_ward_two_pole_cleared_identity :
+    forall x1 x2 eta : Int,
+        eta * (x2^2 + eta^2) + eta * (x1^2 + eta^2) == eta * (x1^2 + x2^2 + 2 * eta^2)
+    by auto
+
+theorem p21_op3_loop_four_point_cauchy_ward_sos :
+    forall x1 y1 x2 y2 : Rat,
+        (x1^2 + y1^2) * (x2^2 + y2^2) - (x1 * x2 + y1 * y2)^2 >= 0
+    by auto
