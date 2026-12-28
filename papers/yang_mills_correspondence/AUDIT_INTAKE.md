@@ -24,7 +24,7 @@ Following **PRISMA-Math v1.6** (Wilson, 2026, `10.5281/zenodo.24727553`), **PRIS
 | **1. Identification** | `105` cleanroom bibliography candidates + `2` verbatim cleanroom sources + `4` mandatory methodological standards (`page2021`, `page2021ee`, `wilson2026prismam`, `apa2020`) + primary published dataset articles (`Creutz 1980`, `Lucini–Teper–Wenger 2004`, `Athenodorou–Teper 2020/2021`, `Teper 1999`, `Sommer 1994`, `Necco–Sommer 2002`, `PDG 2024`) | Quarantined `cleanroom/` verbatim; audited all `13` sections & Appendix A line-by-line |
 | **2. Screening** | Screened all claimed closed-form equations, dimensional laws, chiral anomalies, lattice benchmarks, and theorem counts | Flagged **9 distinct defects (`NEG-M63`–`NEG-M71`)** across spectral asymptotics, $2I$ character arithmetic, dimensional anomalies (`RG-6`), Derrick spatial-vs.-spacetime scaling (`RG-6`), $\mathrm{SU}(3)$ fusion bars, count-padding (`RG-4`), and misquoted primary published benchmarks |
 | **3. Eligibility** | Re-derived every surviving law from first principles; checked every published number directly against archival `JHEP` / `PRD` / `arXiv` tables | Repaired `9/9` defects (`NEG-M63`–`NEG-M71`), replaced un-derived cleanroom fractions with derived universal theorems, and built open deterministic 4D/5D/6D/3D lattice MC + RK3 Wilson flow + DMCG verifiers |
-| **4. Included (Part 1A Live Core)** | `6` verification pillars (`S1`–`S6`), `24/24` live paired positive/negative controls (`TP=24, TN=24, FP=0, FN=0, MCC=1.000`, 95% CI `[0.8575, 1.0000]`), `8/8` opt-in §12.4 Hybrid Bound Test (`D-only = 4/8 | S-only = 0/8 | Hybrid = 8/8`) | Six-axis $C_{\mathrm{cal}}$ staged at Part 1A (`c_scope, c_det, c_stat, c_real, c_dim, c_lex` targeting `1.00` upon Part 1B compiled 3-language lock, Part 1C Pure Lean + Mathlib4 3-kernel + `.mph`, and Part 2 reconciled `%PDF-1.4` monograph) |
+| **4. Included (Part 1A + 1B Live 4-Language Core)** | `6` verification pillars (`S1`–`S6`), `24/24` live paired positive/negative controls (`TP=24, TN=24, FP=0, FN=0, MCC=1.000`, 95% CI `[0.8575, 1.0000]`), `8/8` opt-in §12.4 Hybrid Bound Test (`D-only = 4/8 | S-only = 0/8 | Hybrid = 8/8`), locked at `0`-bit parity across Pure Python `3.12`, Zero-Crate Rust Ed. 2024, Freestanding C++20 `<cfenv>`, and Pure Swift `6.4` `SE-0458` | Six-axis $C_{\mathrm{cal}}$ staged through Part 1B (`c_det, c_stat, c_dim` locked across 4 compiled/oracle planes; `c_scope, c_real, c_lex` targeting `1.00` upon Part 1C Pure Lean + Mathlib4 3-kernel + `.mph` and Part 2 reconciled `%PDF-1.4` monograph) |
 
 ---
 
@@ -44,9 +44,10 @@ Following **PRISMA-Math v1.6** (Wilson, 2026, `10.5281/zenodo.24727553`), **PRIS
 
 ---
 
-## 4. Live Multi-Scale Verification Seams & §12.4 Hybrid Bound Test (Part 1A)
+## 4. Live Multi-Scale Verification Seams & §12.4 Hybrid Bound Test (4-Language 0-Bit Lock: Part 1A + 1B)
 
 - **Calibration Artifact:** `data/yang_mills_correspondence_calibration.json` (`MANIFEST.sha256` SHA-256 `3c57deecba2a96c5f1f61de965ce1c5f855b9db711ee4ea117d78508cedd2b8a`)
+- **Four-Language 0-Bit Parity Planes:** Pure Python `3.12 -W error` (`code/yang_mills_verify.py`) ↔ Zero-Crate Rust Ed. 2024 (`rust/`, `#![forbid(unsafe_code, deprecated, deprecated_in_future, non_ascii_idents)]`) ↔ Freestanding Zero-Heap C++20 `<cfenv>` (`cpp/yang_mills_verify.cpp`, `g++` = `clang++` FullRELRO = `ASan+UBSan`, `0` banned ELF64 symbols) ↔ Pure Swift `6.4` `SE-0458` (`swift/yang_mills_verify.swift`, `-O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety`)
 - **Primary Seam (`SEAM_P22`):** `xor=0xcb2225386afd9e86 fnv=0xf4a4ab687248f663` (Seed `0x5032325f594d3232`, Pillars `S1`–`S6` + `24/24` live paired controls `TP=24, TN=24, FP=0, FN=0, MCC=1.000`, Clopper–Pearson 95% CI `[0.857526, 1.000000]`)
 - **Hybrid Bound Seam (`SEAM_P22_HYBRID`):** `xor=0x0d30e6061bc9107a fnv=0x7801cd60cf6c88e0` (Seed `0x5032325f48594231`, `N = 2,000` trials across `H1`–`H8`: **`D-only = 4/8 | S-only = 0/8 | Hybrid = 8/8`**)
 - **Live Lattice Highlights (`det_exp_neg` IEEE-754 Bit-Exact Engine):**
