@@ -62,7 +62,7 @@ python3 -W error tests/build_hexagon_bundles.py --hexagon-packet meta
 
 ## Per-Paper Zenodo Preprint DOI Publisher ([`zenodo_paper_publisher.py`](zenodo_paper_publisher.py))
 
-Reads [`data/zenodo/paper_dois.json`](../data/zenodo/paper_dois.json) (`19/19` canonical papers, SHA-256 manifested; `13/19` papers with Hexagon IDs, `19/19` `math.*` primary/cross-list subjects & cross-links, plus `8` consolidated public `upstream_scholarly_registries`) and stages strictly 3 files per paper (PDF + arXiv `.tar.gz` + Hexagon `.zip`) with DataCite cleaning, PDF cleanliness inspection, and MD5 round-trip checks via [`.github/workflows/zenodo-paper-dois.yml`](../.github/workflows/zenodo-paper-dois.yml).
+Reads [`data/zenodo/paper_dois.json`](../data/zenodo/paper_dois.json) (`19/19` canonical papers, SHA-256 manifested; `14/19` papers with Hexagon IDs, `19/19` `math.*` primary/cross-list subjects & cross-links, plus `8` consolidated public `upstream_scholarly_registries`) and stages strictly 3 files per paper (PDF + arXiv `.tar.gz` + Hexagon `.zip`) with DataCite cleaning, PDF cleanliness inspection, and MD5 round-trip checks via [`.github/workflows/zenodo-paper-dois.yml`](../.github/workflows/zenodo-paper-dois.yml).
 
 ```bash
 python3 -W error tests/zenodo_paper_publisher.py --self-test

@@ -4,6 +4,9 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+- **Paper `#22` Hexagon Receipt Lock (`hexagon:2612.10506`) & Palomar `§3.3` Metadata Parity (`Ashton Wilson`, `Ergentics, LLC`):**
+  - Locked Paper `#22` (*Yang–Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification*, `v1.28.0`, `yang-mills-correspondence-hexagon.zip` `SHA-256: 2e48b82363ad...`) Hexagon Math receipt [`hexagon:2612.10506`](https://hexagonmath.org/2612.10506) (`14/19` live Hexagon IDs) across [`data/zenodo/paper_dois.json`](data/zenodo/paper_dois.json) (+ [`MANIFEST.sha256`](data/zenodo/MANIFEST.sha256)), [`papers/yang_mills_correspondence/AUDIT_INTAKE.md`](papers/yang_mills_correspondence/AUDIT_INTAKE.md), [`papers/yang_mills_correspondence/README.md`](papers/yang_mills_correspondence/README.md), [`README.md`](README.md), [`papers/README.md`](papers/README.md), [`MORPHEUS.md`](MORPHEUS.md), [`tests/README.md`](tests/README.md), [`CITATION.cff`](CITATION.cff), and [`PROVENANCE.md`](PROVENANCE.md), alongside Palomar Policy `§3.3` `related_formalizations:` parity in [`formalization.yaml`](papers/yang_mills_correspondence/formalization/formalization.yaml) (zero paper `.tex`/`.pdf` edits -> no release tag per Rule 11).
+
 ## [1.28.0] - 2026-12-28
 
 ### Discharged, Audited, Graduated & Released — Paper `#22` `v1.28.0` (*Yang–Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification*; `PRISMA-Math v1.6`, `RG-6`, Pure Swift `6.4` Dimension Verifier Bot `17/17` Fleet / `297` Traps, `NEG-M63`–`NEG-M71` / `ERR-YM-01`–`ERR-YM-09`, `4`-Language `0`-Bit Lattice Core, `48` Lean 4 Proofs [`32` Choice-Free + `16/16` Mathlib4 3-Kernel atop `3` API Modules], `16` `.mph` Certs, `19 pp` `%PDF-1.4` + `8` Pure-Vector Figures, `M12` `1+26` Controls, & `19/19` Canonical Papers; `Ashton Wilson`, `Ergentics, LLC`)

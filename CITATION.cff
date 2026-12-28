@@ -181,3 +181,6 @@ identifiers:
   - type: url
     value: "https://hexagonmath.org/2612.10018"
     description: "Paper #21 (Sharp Eigenvalue Localization, Rank-One Interlacing, and Universal-Cover Spectral Obstructions, Ed. 2) preprint on Hexagon Math"
+  - type: url
+    value: "https://hexagonmath.org/2612.10506"
+    description: "Paper #22 (Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification) preprint on Hexagon Math"

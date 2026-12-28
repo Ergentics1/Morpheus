@@ -2,7 +2,7 @@
 
 **Author:** Ashton Wilson (Ergentics, LLC)  
 **Standard:** `PRISMA-Math v1.6` (`RG-1`–`RG-6`, 6-axis $C_{\mathrm{cal}}$, Pure Swift `6.4` Dimensional Analysis Verification, Opt-In §12.4 Hybrid Bound Testing)  
-**Status:** **`v1.28.0` Complete & Release-Ready** — Verbatim Rule-5 cleanroom intake + zero-trust `NEG-M63`–`NEG-M71` audit (`ERR-YM-01`–`ERR-YM-09`) + 4-language `0`-bit numerical parity (`Python 3.12`, `Rust Ed. 2024`, `Freestanding C++20 <cfenv>`, `Pure Swift 6.4 SE-0458`) + `32/32` choice-free Pure Lean `4.36.0` + `16/16` Mathlib4 `v4.36.0` 3-kernel Palomar package atop `3` reusable API modules + `16`-cert `L4_Sealed` `.mph` + `19 pp` APA 7th single-source `%PDF-1.4` monograph + `8/8` visually verified pure-vector TikZ figures + `48`-entry verified pure academic bibliography + neutral `0/0` arXiv AutoTeX bundle + deterministic Hexagon `.zip` + `M12` mathematical coherence guard.
+**Status:** **`v1.28.0` Released · [`hexagon:2612.10506`](https://hexagonmath.org/2612.10506) Received** — Verbatim Rule-5 cleanroom intake + zero-trust `NEG-M63`–`NEG-M71` audit (`ERR-YM-01`–`ERR-YM-09`) + 4-language `0`-bit numerical parity (`Python 3.12`, `Rust Ed. 2024`, `Freestanding C++20 <cfenv>`, `Pure Swift 6.4 SE-0458`) + `32/32` choice-free Pure Lean `4.36.0` + `16/16` Mathlib4 `v4.36.0` 3-kernel Palomar package atop `3` reusable API modules + `16`-cert `L4_Sealed` `.mph` + `19 pp` APA 7th single-source `%PDF-1.4` monograph + `8/8` visually verified pure-vector TikZ figures + `48`-entry verified pure academic bibliography + neutral `0/0` arXiv AutoTeX bundle + deterministic Hexagon `.zip` + `M12` mathematical coherence guard.
 
 ## Workspace Architecture
 
