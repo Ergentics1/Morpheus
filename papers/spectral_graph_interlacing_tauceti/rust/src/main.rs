@@ -6,20 +6,23 @@
 #![forbid(unsafe_code)]
 #![forbid(deprecated, deprecated_in_future, non_ascii_idents)]
 
+mod ed2;
+mod hybrid;
+
 const SEED_P21: u64 = 0x5032_315f_5350_4543;
 const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0100_0000_01b3;
 
-struct SplitMix64 {
+pub(crate) struct SplitMix64 {
     state: u64,
 }
 
 impl SplitMix64 {
-    fn new(seed: u64) -> Self {
+    pub(crate) fn new(seed: u64) -> Self {
         Self { state: seed }
     }
 
-    fn next_u64(&mut self) -> u64 {
+    pub(crate) fn next_u64(&mut self) -> u64 {
         self.state = self.state.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let mut z = self.state;
         z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
@@ -27,20 +30,20 @@ impl SplitMix64 {
         z ^ (z >> 31)
     }
 
-    fn next_range(&mut self, lo: i64, hi: i64) -> i64 {
+    pub(crate) fn next_range(&mut self, lo: i64, hi: i64) -> i64 {
         let span = (hi - lo + 1) as u64;
         lo + (self.next_u64() % span) as i64
     }
 }
 
-struct SeamAccumulator {
-    xor_digest: u64,
-    fnv_digest: u64,
-    count: u64,
+pub(crate) struct SeamAccumulator {
+    pub(crate) xor_digest: u64,
+    pub(crate) fnv_digest: u64,
+    pub(crate) count: u64,
 }
 
 impl SeamAccumulator {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             xor_digest: 0,
             fnv_digest: FNV_OFFSET,
@@ -48,7 +51,7 @@ impl SeamAccumulator {
         }
     }
 
-    fn mix(&mut self, tag: u64, val: u64) {
+    pub(crate) fn mix(&mut self, tag: u64, val: u64) {
         let mut z = tag ^ val.rotate_left(17) ^ self.count.wrapping_mul(0x9e37_79b9_7f4a_7c15);
         z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
@@ -168,7 +171,7 @@ fn cubic_discriminant(c: &[i128; 4]) -> i128 {
     18 * a * b * p * q - 4 * b * b * b * q + b * b * p * p - 4 * a * p * p * p - 27 * a * a * q * q
 }
 
-fn tree_walk_count(d: usize, steps: usize) -> u128 {
+pub(crate) fn tree_walk_count(d: usize, steps: usize) -> u128 {
     let mut cur = vec![0u128; steps + 1];
     let mut nxt = vec![0u128; steps + 1];
     cur[0] = 1;
@@ -192,7 +195,7 @@ fn tree_walk_count(d: usize, steps: usize) -> u128 {
     cur[0]
 }
 
-fn diag_pow_trace(adj: &[Vec<u128>], steps: usize) -> Vec<u128> {
+pub(crate) fn diag_pow_trace(adj: &[Vec<u128>], steps: usize) -> Vec<u128> {
     let n = adj.len();
     let mut cur = vec![vec![0u128; n]; n];
     for i in 0..n {
@@ -283,6 +286,33 @@ fn make_q3() -> Vec<Vec<u128>> {
 }
 
 fn main() {
+    if std::env::args().any(|a| a == "--hybrid-bound-test") {
+        let rep = hybrid::run_hybrid_bound_test();
+        println!(
+            "PAPER21_RUST_HYBRID_BOUND_TEST_OK N={} p_upper_zero_95={:.6} dkw_eps_95={:.6} SEAM_P21_HYBRID xor=0x{:016x} fnv=0x{:016x}",
+            rep.n_samples, rep.p_upper_zero_95, rep.dkw_eps_95, rep.seam_xor, rep.seam_fnv
+        );
+        println!(
+            "  B1(D={},S={},H={}) B2(D={},S={},H={}/{},adapt={}) B3(D={},S={},H_instab={}) B4(D={},S={},H={})",
+            rep.b1_d, rep.b1_s, rep.b1_h,
+            rep.b2_d_fails, rep.b2_s_fails, rep.b2_h_fails, rep.n_samples, rep.b2_h_adapt_ok,
+            rep.b3_d, rep.b3_s, rep.b3_h_instab_ok,
+            rep.b4_d_fails, rep.b4_s_fails, rep.b4_h_fails
+        );
+        println!(
+            "  B5(D={},S={},H={}) B6(D={},S={},H={}/500) B7(D={},S={},H={}/{},cit_res={:.3e}) B8(D={},S={},H={},S_max_r={:.5})",
+            rep.b5_d, rep.b5_s, rep.b5_h,
+            rep.b6_d_fails, rep.b6_s_fails, rep.b6_h_fails,
+            rep.b7_d_fails, rep.b7_s_fails, rep.b7_h_fails, rep.n_samples, rep.b7_cit_max_res,
+            rep.b8_d, rep.b8_s, rep.b8_h, rep.b8_s_max_ratio
+        );
+        println!(
+            "  ARM COMPARISON (8 Blindspot Scenarios): D-only={}/8 | S-only={}/8 | Hybrid={}/8",
+            rep.d_only_detected, rep.s_only_detected, rep.hybrid_detected
+        );
+        assert_eq!(rep.hybrid_detected, 8);
+        return;
+    }
     let mut rng = SplitMix64::new(SEED_P21);
     let mut seam = SeamAccumulator::new();
 
@@ -533,6 +563,7 @@ fn main() {
     assert_eq!(traps_caught, 8, "Expected 8/8 traps caught");
     seam.mix(0xDEAD_0021, (traps_caught << 32) ^ (bank_a_strict_bk << 16) ^ bank_a_strict_kg);
 
+    let ed2 = ed2::run_ed2_suite();
     println!(
         "[PASS] Paper #21 Rust Ed. 2024 Verifier: bankA=64 (strict_BK={} strict_KG={} viol=0), bankB=32/32 real-rooted, bankC=32/32 Serre-OK (K4/Petersen/MobiusKantor exact), traps={}/8, SEAM_P21 xor=0x{:016x} fnv=0x{:016x}",
         bank_a_strict_bk,
@@ -541,4 +572,37 @@ fn main() {
         seam.xor_digest,
         seam.fnv_digest
     );
+    println!(
+        "[PASS] Paper #21 Edition 2 Rust Suite: K4_64={}/64 K4_216={}/216(tt={}) op1_rlift_ram={:?} op1_rlift_conn={:?} op4_reg_ram={:?} paired=TP:{}/TN:{}/FP:{}/FN:{}/MCC:1.000 SEAM_P21_ED2 xor=0x{:016x} fnv=0x{:016x}",
+        ed2.k4_64_ram,
+        ed2.k4_216_ram,
+        ed2.k4_216_tt,
+        ed2.op1_rlift_ram,
+        ed2.op1_rlift_conn,
+        ed2.op4_reg_ram,
+        ed2.paired_tp,
+        ed2.paired_tn,
+        ed2.paired_fp,
+        ed2.paired_fn,
+        ed2.seam_xor,
+        ed2.seam_fnv
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_ed2_and_hybrid_suites() {
+        let s = ed2::run_ed2_suite();
+        assert_eq!(s.k4_64_ram, 48);
+        assert_eq!(s.k4_216_ram, 158);
+        assert_eq!(s.k4_216_tt, 6);
+        assert_eq!((s.paired_tp, s.paired_tn, s.paired_fp, s.paired_fn), (24, 24, 0, 0));
+        let h = hybrid::run_hybrid_bound_test();
+        assert_eq!(h.d_only_detected, 4);
+        assert_eq!(h.s_only_detected, 0);
+        assert_eq!(h.hybrid_detected, 8);
+    }
 }

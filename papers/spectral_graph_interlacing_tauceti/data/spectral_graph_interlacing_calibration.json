@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "paper_slug": "spectral-graph-interlacing-tauceti",
   "author": "Ashton Wilson",
   "affiliation": "Ergentics, LLC",
@@ -58,5 +58,340 @@
   "traps_caught": 8,
   "seam_xor_hex": "0x15790d9c3efe1583",
   "seam_fnv_hex": "0x770fb8728c02d9a0",
-  "seam_count": 129
+  "seam_count": 129,
+  "edition2": {
+    "seed_ed2_hex": "0x5032315f45443232",
+    "k4_64_ramanujan": 48,
+    "k4_216_ramanujan": 158,
+    "k4_216_truncated_tet": 6,
+    "tree_walks_d3_0_to_10": [
+      1,
+      0,
+      3,
+      0,
+      15,
+      0,
+      87,
+      0,
+      543,
+      0,
+      3543
+    ],
+    "tree_walks_d4_0_to_8": [
+      1,
+      0,
+      4,
+      0,
+      28,
+      0,
+      232,
+      0,
+      2092
+    ],
+    "hashimoto_traces_k4": [
+      0,
+      0,
+      24,
+      24,
+      0,
+      96
+    ],
+    "hashimoto_traces_k4_minus_e": [
+      0,
+      0,
+      12,
+      8,
+      0,
+      24
+    ],
+    "hashimoto_traces_petersen": [
+      0,
+      0,
+      0,
+      0,
+      120,
+      120
+    ],
+    "hashimoto_traces_gp83": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      288
+    ],
+    "stieltjes_girth_excess": {
+      "k4_g3": 6,
+      "petersen_g5": 12,
+      "gp83_g6": 18
+    },
+    "hoffman_singleton_subgraphs_k_out": [
+      0,
+      8,
+      18,
+      18,
+      0
+    ],
+    "n14_cubic_min_lambda": 2.30277564,
+    "op1_rlift_ram": [
+      300,
+      290,
+      337,
+      321,
+      285,
+      193,
+      166
+    ],
+    "op1_rlift_conn": [
+      354,
+      358,
+      370,
+      383,
+      384,
+      199,
+      199
+    ],
+    "op1_rlift_details": [
+      {
+        "label": "K4_r2",
+        "n_vertices": 8,
+        "r": 2,
+        "trials": 400,
+        "connected": 354,
+        "ramanujan_nonbip": 300,
+        "rate_all": 0.75,
+        "ci95_all": [
+          0.704558,
+          0.791698
+        ],
+        "rate_given_conn": 0.847458,
+        "ci95_given_conn": [
+          0.805699,
+          0.883281
+        ]
+      },
+      {
+        "label": "K4_r3",
+        "n_vertices": 12,
+        "r": 3,
+        "trials": 400,
+        "connected": 358,
+        "ramanujan_nonbip": 290,
+        "rate_all": 0.725,
+        "ci95_all": [
+          0.678433,
+          0.768202
+        ],
+        "rate_given_conn": 0.810056,
+        "ci95_given_conn": [
+          0.765521,
+          0.849375
+        ]
+      },
+      {
+        "label": "K4_r4",
+        "n_vertices": 16,
+        "r": 4,
+        "trials": 400,
+        "connected": 370,
+        "ramanujan_nonbip": 337,
+        "rate_all": 0.8425,
+        "ci95_all": [
+          0.803036,
+          0.8768
+        ],
+        "rate_given_conn": 0.910811,
+        "ci95_given_conn": [
+          0.877026,
+          0.937811
+        ]
+      },
+      {
+        "label": "K4_r5",
+        "n_vertices": 20,
+        "r": 5,
+        "trials": 400,
+        "connected": 383,
+        "ramanujan_nonbip": 321,
+        "rate_all": 0.8025,
+        "ci95_all": [
+          0.760054,
+          0.840402
+        ],
+        "rate_given_conn": 0.83812,
+        "ci95_given_conn": [
+          0.797337,
+          0.873578
+        ]
+      },
+      {
+        "label": "K4_r6",
+        "n_vertices": 24,
+        "r": 6,
+        "trials": 400,
+        "connected": 384,
+        "ramanujan_nonbip": 285,
+        "rate_all": 0.7125,
+        "ci95_all": [
+          0.665435,
+          0.756388
+        ],
+        "rate_given_conn": 0.742188,
+        "ci95_given_conn": [
+          0.69537,
+          0.785227
+        ]
+      },
+      {
+        "label": "Pet_r2",
+        "n_vertices": 20,
+        "r": 2,
+        "trials": 200,
+        "connected": 199,
+        "ramanujan_nonbip": 193,
+        "rate_all": 0.965,
+        "ci95_all": [
+          0.929219,
+          0.985814
+        ],
+        "rate_given_conn": 0.969849,
+        "ci95_given_conn": [
+          0.935533,
+          0.988856
+        ]
+      },
+      {
+        "label": "Pet_r3",
+        "n_vertices": 30,
+        "r": 3,
+        "trials": 200,
+        "connected": 199,
+        "ramanujan_nonbip": 166,
+        "rate_all": 0.83,
+        "ci95_all": [
+          0.770628,
+          0.879304
+        ],
+        "rate_given_conn": 0.834171,
+        "ci95_given_conn": [
+          0.775072,
+          0.883017
+        ]
+      }
+    ],
+    "op4_reg_ram": [
+      190,
+      177,
+      193,
+      198
+    ],
+    "op4_reg_details": [
+      {
+        "d": 3,
+        "n": 20,
+        "trials": 200,
+        "ramanujan": 190,
+        "rate": 0.95,
+        "ci95": [
+          0.909972,
+          0.975766
+        ]
+      },
+      {
+        "d": 3,
+        "n": 30,
+        "trials": 200,
+        "ramanujan": 177,
+        "rate": 0.885,
+        "ci95": [
+          0.832453,
+          0.925687
+        ]
+      },
+      {
+        "d": 4,
+        "n": 20,
+        "trials": 200,
+        "ramanujan": 193,
+        "rate": 0.965,
+        "ci95": [
+          0.929219,
+          0.985814
+        ]
+      },
+      {
+        "d": 5,
+        "n": 20,
+        "trials": 200,
+        "ramanujan": 198,
+        "rate": 0.99,
+        "ci95": [
+          0.964345,
+          0.998787
+        ]
+      }
+    ],
+    "paired_controls": {
+      "tp": 24,
+      "tn": 24,
+      "fp": 0,
+      "fn": 0,
+      "mcc": 1.0
+    },
+    "ed2_seam_xor_hex": "0x3f8cb91ddb74eaee",
+    "ed2_seam_fnv_hex": "0x2a9806b4e3b1ea67"
+  },
+  "hybrid_bound_test": {
+    "n_samples": 10000,
+    "p_upper_zero_95": 0.0003,
+    "dkw_eps_95": 0.013581,
+    "d_only_detected": 4,
+    "s_only_detected": 0,
+    "hybrid_detected": 8,
+    "b1": {
+      "d": 1,
+      "s": 0,
+      "h": 1
+    },
+    "b2": {
+      "d_fails": 0,
+      "s_fails": 0,
+      "h_fails": 8337,
+      "h_adapt_ok": 10000
+    },
+    "b3": {
+      "d": 1,
+      "s": 0,
+      "h_instab_ok": 10000
+    },
+    "b4": {
+      "d_fails": 0,
+      "s_fails": 0,
+      "h_fails": 5685
+    },
+    "b5": {
+      "d": 1,
+      "s": 0,
+      "h": 1
+    },
+    "b6": {
+      "d_fails": 0,
+      "s_fails": 0,
+      "h_fails": 303
+    },
+    "b7": {
+      "d_fails": 0,
+      "s_fails": 0,
+      "h_fails": 6065,
+      "cit_max_res": 4.450705331120945e-16
+    },
+    "b8": {
+      "d": 1,
+      "s": 0,
+      "h": 1,
+      "s_max_ratio": 0.906314
+    },
+    "hybrid_seam_xor_hex": "0xb4887258cd25e310",
+    "hybrid_seam_fnv_hex": "0x3e8fbab08824e10c"
+  }
 }

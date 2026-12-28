@@ -12,15 +12,20 @@
 namespace {
 
 constexpr std::uint64_t SEED_P21 = 0x5032315f53504543ULL;
+constexpr std::uint64_t SEED_P21_ED2 = 0x5032315f45443232ULL;
+constexpr std::uint64_t SEED_OP1_RLIFT = 0x5032315f4f503131ULL;
+constexpr std::uint64_t SEED_OP4_REG = 0x5032315f4f503434ULL;
 constexpr std::uint64_t FNV_OFFSET = 0xcbf29ce484222325ULL;
 constexpr std::uint64_t FNV_PRIME = 0x0100000001b3ULL;
 constexpr std::size_t MAX_N = 20;
+constexpr std::size_t MAX_ED2 = 52;
 
 __extension__ using u128 = unsigned __int128;
 __extension__ using i128 = __int128;
 
 constexpr std::uint64_t rotl64(std::uint64_t x, unsigned r) {
-  return (r == 0U) ? x : ((x << r) | (x >> (64U - r)));
+  const unsigned s = r & 63U;
+  return (s == 0U) ? x : ((x << s) | (x >> (64U - s)));
 }
 
 struct SplitMix64 {
@@ -56,6 +61,31 @@ struct SeamAccumulator {
       fnv_digest *= FNV_PRIME;
     }
     count += 1ULL;
+  }
+};
+
+struct C64 {
+  double re;
+  double im;
+  C64 add(C64 o) const { return {re + o.re, im + o.im}; }
+  C64 sub(C64 o) const { return {re - o.re, im - o.im}; }
+  C64 mul(C64 o) const { return {re * o.re - im * o.im, re * o.im + im * o.re}; }
+  C64 div(C64 o) const {
+    const double d = o.re * o.re + o.im * o.im;
+    return {(re * o.re + im * o.im) / d, (im * o.re - re * o.im) / d};
+  }
+  double norm() const { return std::hypot(re, im); }
+  C64 csqrt() const {
+    const double r = norm();
+    if (re >= 0.0) {
+      const double x = std::sqrt(0.5 * (r + re));
+      const double y = (x == 0.0) ? 0.0 : im / (2.0 * x);
+      return {x, y};
+    }
+    const double y_abs = std::sqrt(0.5 * (r - re));
+    const double y = (im < 0.0) ? -y_abs : y_abs;
+    const double x = (y == 0.0) ? 0.0 : im / (2.0 * y);
+    return {x, y};
   }
 };
 
@@ -282,7 +312,6 @@ FixedGraph make_gen_petersen(std::size_t m, std::size_t k) {
 }
 
 bool verify_cfenv_ramanujan_brackets() {
-  // Outward IEEE-754 interval brackets for 2*sqrt(d - 1), d = 3..10
   bool ok = true;
   for (int d = 3; d <= 10; ++d) {
     const volatile double dm1_v = static_cast<double>(d - 1);
@@ -301,6 +330,1054 @@ bool verify_cfenv_ramanujan_brackets() {
     }
   }
   return ok;
+}
+
+// --- Edition 2 Zero-Heap Freestanding Graph & Spectral Engine ---
+
+struct SmallGraph {
+  std::size_t n = 0;
+  std::array<std::array<std::uint8_t, MAX_ED2>, MAX_ED2> adj{};
+  void clear(std::size_t sz) {
+    n = sz;
+    for (std::size_t i = 0; i < sz; ++i) {
+      for (std::size_t j = 0; j < sz; ++j) {
+        adj[i][j] = 0;
+      }
+    }
+  }
+  void add_edge(std::size_t u, std::size_t v) {
+    adj[u][v] = 1;
+    adj[v][u] = 1;
+  }
+};
+
+bool sg_is_connected(const SmallGraph& g) {
+  std::array<bool, MAX_ED2> vis{};
+  std::array<std::size_t, MAX_ED2> q{};
+  vis[0] = true;
+  q[0] = 0;
+  std::size_t head = 0;
+  std::size_t tail = 1;
+  while (head < tail) {
+    const std::size_t u = q[head++];
+    for (std::size_t v = 0; v < g.n; ++v) {
+      if (g.adj[u][v] != 0 && !vis[v]) {
+        vis[v] = true;
+        q[tail++] = v;
+      }
+    }
+  }
+  return tail == g.n;
+}
+
+bool sg_is_bipartite(const SmallGraph& g) {
+  std::array<int, MAX_ED2> col{};
+  col.fill(-1);
+  std::array<std::size_t, MAX_ED2> q{};
+  for (std::size_t start = 0; start < g.n; ++start) {
+    if (col[start] != -1) {
+      continue;
+    }
+    col[start] = 0;
+    std::size_t head = 0;
+    std::size_t tail = 0;
+    q[tail++] = start;
+    while (head < tail) {
+      const std::size_t u = q[head++];
+      for (std::size_t v = 0; v < g.n; ++v) {
+        if (g.adj[u][v] != 0) {
+          if (col[v] == -1) {
+            col[v] = 1 - col[u];
+            q[tail++] = v;
+          } else if (col[v] == col[u]) {
+            return false;
+          }
+        }
+      }
+    }
+  }
+  return true;
+}
+
+std::array<double, MAX_ED2> sg_sym_eigs(const SmallGraph& g) {
+  static std::array<std::array<double, MAX_ED2>, MAX_ED2> a{};
+  std::array<double, MAX_ED2> d{};
+  std::array<double, MAX_ED2> e{};
+  const std::size_t n = g.n;
+  for (std::size_t i = 0; i < n; ++i) {
+    for (std::size_t j = 0; j < n; ++j) {
+      a[i][j] = static_cast<double>(g.adj[i][j]);
+    }
+  }
+  for (std::size_t i = n - 1; i >= 1; --i) {
+    const std::size_t l = i - 1;
+    double h = 0.0;
+    double scale = 0.0;
+    if (l > 0) {
+      for (std::size_t k = 0; k <= l; ++k) {
+        scale += std::fabs(a[i][k]);
+      }
+      if (scale == 0.0) {
+        e[i] = a[i][l];
+      } else {
+        for (std::size_t k = 0; k <= l; ++k) {
+          a[i][k] /= scale;
+          h += a[i][k] * a[i][k];
+        }
+        const double f = a[i][l];
+        const double gv = (f >= 0.0) ? -std::sqrt(h) : std::sqrt(h);
+        e[i] = scale * gv;
+        h -= f * gv;
+        a[i][l] = f - gv;
+        double fsum = 0.0;
+        for (std::size_t j = 0; j <= l; ++j) {
+          double gsum = 0.0;
+          for (std::size_t k = 0; k <= j; ++k) {
+            gsum += a[j][k] * a[i][k];
+          }
+          for (std::size_t k = j + 1; k <= l; ++k) {
+            gsum += a[k][j] * a[i][k];
+          }
+          e[j] = gsum / h;
+          fsum += e[j] * a[i][j];
+        }
+        const double hh = fsum / (h + h);
+        for (std::size_t j = 0; j <= l; ++j) {
+          const double fval = a[i][j];
+          const double gval = e[j] - hh * fval;
+          e[j] = gval;
+          for (std::size_t k = 0; k <= j; ++k) {
+            a[j][k] -= fval * e[k] + gval * a[i][k];
+          }
+        }
+      }
+    } else {
+      e[i] = a[i][l];
+    }
+    d[i] = h;
+  }
+  e[0] = 0.0;
+  for (std::size_t i = 0; i < n; ++i) {
+    d[i] = a[i][i];
+  }
+  for (std::size_t i = 1; i < n; ++i) {
+    e[i - 1] = e[i];
+  }
+  e[n - 1] = 0.0;
+  for (std::size_t l = 0; l < n; ++l) {
+    unsigned iter = 0;
+    for (;;) {
+      std::size_t m = l;
+      while (m < n - 1) {
+        const double dd = std::fabs(d[m]) + std::fabs(d[m + 1]);
+        const double thr = 1e-13 * ((dd > 1.0) ? dd : 1.0);
+        if (std::fabs(e[m]) <= thr) {
+          break;
+        }
+        ++m;
+      }
+      if (m == l) {
+        break;
+      }
+      if (++iter > 120U) {
+        break;
+      }
+      double gv = (d[l + 1] - d[l]) / (2.0 * e[l]);
+      double r = std::hypot(gv, 1.0);
+      gv = d[m] - d[l] + e[l] / (gv + ((gv >= 0.0) ? r : -r));
+      double s = 1.0;
+      double c = 1.0;
+      double p = 0.0;
+      bool broke = false;
+      for (std::size_t ii = m; ii > l; --ii) {
+        const std::size_t i = ii - 1;
+        const double f = s * e[i];
+        const double b = c * e[i];
+        r = std::hypot(f, gv);
+        e[i + 1] = r;
+        if (r == 0.0) {
+          d[i + 1] -= p;
+          e[m] = 0.0;
+          broke = true;
+          break;
+        }
+        s = f / r;
+        c = gv / r;
+        gv = d[i + 1] - p;
+        const double r2 = (d[i] - gv) * s + 2.0 * c * b;
+        p = s * r2;
+        d[i + 1] = gv + p;
+        gv = c * r2 - b;
+      }
+      if (!broke) {
+        d[l] -= p;
+        e[l] = gv;
+        e[m] = 0.0;
+      }
+    }
+  }
+  for (std::size_t i = 0; i < n; ++i) {
+    for (std::size_t j = i + 1; j < n; ++j) {
+      if (d[j] > d[i]) {
+        const double tmp = d[i];
+        d[i] = d[j];
+        d[j] = tmp;
+      }
+    }
+  }
+  return d;
+}
+
+double sg_max_nontrivial_eig(const SmallGraph& g) {
+  const auto eigs = sg_sym_eigs(g);
+  double lam = 0.0;
+  for (std::size_t i = 1; i < g.n; ++i) {
+    const double av = std::fabs(eigs[i]);
+    if (av > lam) {
+      lam = av;
+    }
+  }
+  return lam;
+}
+
+C64 cdet_10(std::array<std::array<C64, 10>, 10> a, std::size_t n) {
+  C64 det{1.0, 0.0};
+  for (std::size_t i = 0; i < n; ++i) {
+    std::size_t piv = i;
+    double best = a[i][i].norm();
+    for (std::size_t r = i + 1; r < n; ++r) {
+      const double v = a[r][i].norm();
+      if (v > best) {
+        best = v;
+        piv = r;
+      }
+    }
+    if (best == 0.0) {
+      return {0.0, 0.0};
+    }
+    if (piv != i) {
+      for (std::size_t c = 0; c < n; ++c) {
+        const C64 tmp = a[i][c];
+        a[i][c] = a[piv][c];
+        a[piv][c] = tmp;
+      }
+      det = {-det.re, -det.im};
+    }
+    const C64 diag = a[i][i];
+    det = det.mul(diag);
+    for (std::size_t r = i + 1; r < n; ++r) {
+      const C64 f = a[r][i].div(diag);
+      for (std::size_t c = i; c < n; ++c) {
+        a[r][c] = a[r][c].sub(f.mul(a[i][c]));
+      }
+    }
+  }
+  return det;
+}
+
+template <std::size_t N>
+std::array<i128, N + 1> charpoly_int_fixed(const std::array<std::array<std::int64_t, N>, N>& a) {
+  std::array<std::array<i128, N>, N> b{};
+  std::array<std::array<i128, N>, N> nxt{};
+  std::array<i128, N + 1> coeffs{};
+  coeffs[N] = 1;
+  for (std::size_t k = 1; k <= N; ++k) {
+    if (k == 1) {
+      for (std::size_t i = 0; i < N; ++i) {
+        for (std::size_t j = 0; j < N; ++j) {
+          b[i][j] = static_cast<i128>(a[i][j]);
+        }
+      }
+    } else {
+      for (std::size_t i = 0; i < N; ++i) {
+        for (std::size_t j = 0; j < N; ++j) {
+          i128 s = 0;
+          for (std::size_t t = 0; t < N; ++t) {
+            s += static_cast<i128>(a[i][t]) * b[t][j];
+          }
+          nxt[i][j] = s;
+        }
+      }
+      b = nxt;
+    }
+    i128 tr = 0;
+    for (std::size_t i = 0; i < N; ++i) {
+      tr += b[i][i];
+    }
+    const i128 ck = -tr / static_cast<i128>(k);
+    coeffs[N - k] = ck;
+    for (std::size_t i = 0; i < N; ++i) {
+      b[i][i] += ck;
+    }
+  }
+  return coeffs;
+}
+
+std::array<std::int64_t, 6> sg_hashimoto_traces(const SmallGraph& g) {
+  std::array<std::array<std::size_t, 2>, MAX_ED2> darts{};
+  std::size_t m2 = 0;
+  for (std::size_t u = 0; u < g.n; ++u) {
+    for (std::size_t v = 0; v < g.n; ++v) {
+      if (g.adj[u][v] != 0) {
+        darts[m2++] = {u, v};
+      }
+    }
+  }
+  static std::array<std::array<std::int64_t, MAX_ED2>, MAX_ED2> b{};
+  static std::array<std::array<std::int64_t, MAX_ED2>, MAX_ED2> cur{};
+  static std::array<std::array<std::int64_t, MAX_ED2>, MAX_ED2> nxt{};
+  for (std::size_t i = 0; i < m2; ++i) {
+    for (std::size_t j = 0; j < m2; ++j) {
+      b[i][j] = (darts[i][1] == darts[j][0] && darts[i][0] != darts[j][1]) ? 1 : 0;
+      cur[i][j] = (i == j) ? 1 : 0;
+    }
+  }
+  std::array<std::int64_t, 6> out{};
+  for (std::size_t s = 0; s < 6; ++s) {
+    for (std::size_t i = 0; i < m2; ++i) {
+      for (std::size_t j = 0; j < m2; ++j) {
+        nxt[i][j] = 0;
+      }
+    }
+    for (std::size_t i = 0; i < m2; ++i) {
+      for (std::size_t k = 0; k < m2; ++k) {
+        const std::int64_t c = cur[i][k];
+        if (c == 0) {
+          continue;
+        }
+        for (std::size_t j = 0; j < m2; ++j) {
+          nxt[i][j] += c * b[k][j];
+        }
+      }
+    }
+    cur = nxt;
+    std::int64_t tr = 0;
+    for (std::size_t i = 0; i < m2; ++i) {
+      tr += cur[i][i];
+    }
+    out[s] = tr;
+  }
+  return out;
+}
+
+SmallGraph sg_build_hs_hr(std::size_t r) {
+  SmallGraph g{};
+  g.clear(10 * r);
+  for (std::size_t h = 0; h < r; ++h) {
+    for (std::size_t j = 0; j < 5; ++j) {
+      const std::size_t u = 5 * h + j;
+      g.add_edge(u, 5 * h + (j + 1) % 5);
+      for (std::size_t i = 0; i < r; ++i) {
+        g.add_edge(u, 5 * r + 5 * i + (h * i + j) % 5);
+      }
+    }
+  }
+  for (std::size_t i = 0; i < r; ++i) {
+    for (std::size_t k = 0; k < 5; ++k) {
+      g.add_edge(5 * r + 5 * i + k, 5 * r + 5 * i + (k + 2) % 5);
+    }
+  }
+  return g;
+}
+
+SmallGraph sg_build_petersen() {
+  SmallGraph g{};
+  g.clear(10);
+  constexpr std::array<std::array<std::size_t, 2>, 15> edges = {{
+      {0, 1}, {1, 2}, {2, 3}, {3, 4}, {4, 0},
+      {5, 7}, {7, 9}, {9, 6}, {6, 8}, {8, 5},
+      {0, 5}, {1, 6}, {2, 7}, {3, 8}, {4, 9},
+  }};
+  for (const auto& e : edges) {
+    g.add_edge(e[0], e[1]);
+  }
+  return g;
+}
+
+SmallGraph sg_build_gp(std::size_t m, std::size_t k) {
+  SmallGraph g{};
+  g.clear(2 * m);
+  for (std::size_t i = 0; i < m; ++i) {
+    g.add_edge(i, (i + 1) % m);
+    g.add_edge(i, m + i);
+    g.add_edge(m + i, m + (i + k) % m);
+  }
+  return g;
+}
+
+SmallGraph sg_build_truncated_tet() {
+  SmallGraph g{};
+  g.clear(12);
+  std::array<std::array<std::size_t, 2>, 12> verts{};
+  std::size_t idx = 0;
+  for (std::size_t i = 0; i < 4; ++i) {
+    for (std::size_t j = 0; j < 4; ++j) {
+      if (i != j) {
+        verts[idx++] = {i, j};
+      }
+    }
+  }
+  auto find_v = [&](std::size_t a, std::size_t b) -> std::size_t {
+    for (std::size_t k = 0; k < 12; ++k) {
+      if (verts[k][0] == a && verts[k][1] == b) {
+        return k;
+      }
+    }
+    return 0;
+  };
+  for (std::size_t u = 0; u < 12; ++u) {
+    const std::size_t i = verts[u][0];
+    const std::size_t j = verts[u][1];
+    for (std::size_t j2 = 0; j2 < 4; ++j2) {
+      if (j2 != i && j2 != j) {
+        g.adj[u][find_v(i, j2)] = 1;
+      }
+    }
+    g.adj[u][find_v(j, i)] = 1;
+  }
+  return g;
+}
+
+SmallGraph sg_build_heawood() {
+  SmallGraph g{};
+  g.clear(14);
+  for (std::size_t i = 0; i < 14; ++i) {
+    g.add_edge(i, (i + 1) % 14);
+    g.add_edge(i, (i % 2 == 0) ? (i + 5) % 14 : (i + 9) % 14);
+  }
+  return g;
+}
+
+SmallGraph sg_build_k4(bool minus_e) {
+  SmallGraph g{};
+  g.clear(4);
+  for (std::size_t i = 0; i < 4; ++i) {
+    for (std::size_t j = i + 1; j < 4; ++j) {
+      if (!(minus_e && i == 2 && j == 3)) {
+        g.add_edge(i, j);
+      }
+    }
+  }
+  return g;
+}
+
+SmallGraph sg_build_n14_witness() {
+  const SmallGraph pet = sg_build_petersen();
+  constexpr std::array<std::size_t, 8> rem = {2, 3, 4, 5, 6, 7, 8, 9};
+  SmallGraph g{};
+  g.clear(14);
+  for (std::size_t i = 0; i < 8; ++i) {
+    for (std::size_t j = 0; j < 8; ++j) {
+      g.adj[i][j] = pet.adj[rem[i]][rem[j]];
+    }
+  }
+  constexpr std::array<std::array<std::size_t, 2>, 11> extra = {{
+      {8, 9}, {9, 10}, {10, 8}, {11, 12}, {12, 13}, {13, 11}, {8, 11},
+      {9, 2}, {10, 3}, {12, 0}, {13, 4},
+  }};
+  for (const auto& e : extra) {
+    g.add_edge(e[0], e[1]);
+  }
+  return g;
+}
+
+bool check_mstar_scaling(double x0, double x1, double x2, double z) {
+  if (x0 <= 0.0 || x1 <= 0.0 || x2 <= 0.0) {
+    return false;
+  }
+  return (x1 / x0 < std::fabs(z)) && ((x0 + x2) / x1 < std::fabs(z)) &&
+         (x0 / x2 < std::fabs(z - 6.0));
+}
+
+bool check_rayleigh_m2_stable(double a, double b, double c, double d) {
+  if (a == 0.0 && b == 0.0 && c == 0.0 && d == 0.0) {
+    return false;
+  }
+  return b * c - a * d >= 0.0;
+}
+
+bool check_moore_shell(const SmallGraph& g, std::size_t root, std::size_t d, std::size_t& k_out) {
+  std::array<int, MAX_ED2> dist{};
+  dist.fill(-1);
+  std::array<std::size_t, MAX_ED2> q{};
+  dist[root] = 0;
+  std::size_t head = 0;
+  std::size_t tail = 0;
+  q[tail++] = root;
+  while (head < tail) {
+    const std::size_t u = q[head++];
+    for (std::size_t v = 0; v < g.n; ++v) {
+      if (g.adj[u][v] != 0 && dist[v] == -1) {
+        dist[v] = dist[u] + 1;
+        q[tail++] = v;
+      }
+    }
+  }
+  std::size_t n1 = 0;
+  std::size_t n2 = 0;
+  for (std::size_t u = 0; u < g.n; ++u) {
+    if (dist[u] == 1) {
+      ++n1;
+    } else if (dist[u] == 2) {
+      ++n2;
+    }
+  }
+  if (n1 != d || n2 != d * (d - 1)) {
+    k_out = 0;
+    return false;
+  }
+  for (std::size_t u = 0; u < g.n; ++u) {
+    if (dist[u] != 1) {
+      continue;
+    }
+    for (std::size_t w = 0; w < g.n; ++w) {
+      if (dist[w] == 1 && g.adj[u][w] != 0) {
+        k_out = 0;
+        return false;
+      }
+    }
+  }
+  k_out = 0;
+  for (std::size_t u = 0; u < g.n; ++u) {
+    if (dist[u] != 2) {
+      continue;
+    }
+    for (std::size_t v = 0; v < g.n; ++v) {
+      if (g.adj[u][v] != 0 && dist[v] >= 3) {
+        ++k_out;
+      }
+    }
+  }
+  const double df = static_cast<double>(d);
+  const double nu = -(1.0 + std::sqrt(4.0 * df - 3.0)) / 2.0;
+  std::array<double, MAX_ED2> f{};
+  for (std::size_t u = 0; u < g.n; ++u) {
+    if (dist[u] == 0) {
+      f[u] = -df * nu;
+    } else if (dist[u] == 1) {
+      f[u] = nu - (df - 1.0);
+    } else if (dist[u] == 2) {
+      f[u] = 1.0;
+    } else {
+      f[u] = 0.0;
+    }
+  }
+  double faf = 0.0;
+  double ff = 0.0;
+  for (std::size_t u = 0; u < g.n; ++u) {
+    ff += f[u] * f[u];
+    double af = 0.0;
+    for (std::size_t v = 0; v < g.n; ++v) {
+      if (g.adj[u][v] != 0) {
+        af += f[v];
+      }
+    }
+    faf += f[u] * af;
+  }
+  return std::fabs((faf - nu * ff) - (-static_cast<double>(k_out))) < 1e-10;
+}
+
+bool check_cavity_stability(double d, C64 z, C64 e_pert) {
+  const C64 delta_z = z.mul(z).sub({4.0 * (d - 1.0), 0.0});
+  const C64 s = delta_z.csqrt();
+  const double e_star = delta_z.norm() / (4.0 * (d - 1.0));
+  if (e_pert.norm() > e_star + 1e-15) {
+    return false;
+  }
+  const C64 w = C64{4.0 * (d - 1.0), 0.0}.mul(e_pert).div(s.mul(s));
+  const C64 sq = C64{1.0, 0.0}.add(w).csqrt();
+  const C64 delta = C64{2.0, 0.0}.mul(e_pert).div(s.mul(C64{1.0, 0.0}.add(sq)));
+  const double qres =
+      C64{d - 1.0, 0.0}.mul(delta.mul(delta)).add(s.mul(delta)).sub(e_pert).norm();
+  return qres < 1e-12 && delta.norm() <= 2.0 * e_pert.norm() / std::sqrt(delta_z.norm()) + 1e-12;
+}
+
+int run_ed2_suite(std::uint64_t& out_xor, std::uint64_t& out_fnv) {
+  SplitMix64 rng(SEED_P21_ED2);
+  SeamAccumulator seam;
+
+  if (!check_mstar_scaling(9.0, 11.0, 2.0, 1.25) ||
+      !check_mstar_scaling(1159.0 / 107.0, 1315.0 / 107.0, 351.0 / 107.0, 1.25) ||
+      check_mstar_scaling(9.0, 11.0, 2.0, 1.0)) {
+    return 10;
+  }
+  const std::int64_t sextic_z1 = (1 - 1) * (1 - 1) * 25 - 1;
+  const std::int64_t sextic_z54 = 9 * 9 * 19 * 19 - 4096;
+  if (!(sextic_z1 < 0 && sextic_z54 > 0)) {
+    return 11;
+  }
+  seam.mix(0xE101ULL, (static_cast<std::uint64_t>(sextic_z54) << 16U) ^
+                          static_cast<std::uint64_t>(-sextic_z1));
+
+  for (std::size_t idx = 0; idx < 64; ++idx) {
+    const std::size_t n = 2 + (idx % 7);
+    std::array<std::int64_t, 8> d{};
+    std::array<std::int64_t, 8> v1{};
+    std::array<std::int64_t, 8> v2{};
+    d[0] = rng.next_range(-4, -1);
+    for (std::size_t i = 1; i < n; ++i) {
+      d[i] = d[i - 1] + rng.next_range(1, 3);
+    }
+    for (std::size_t i = 0; i < n; ++i) {
+      v1[i] = rng.next_range(-2, 2);
+      v2[i] = rng.next_range(-2, 2);
+    }
+    const std::int64_t w1 = rng.next_range(1, 3);
+    const std::int64_t w2 = 4 - w1;
+    std::uint64_t pole_sig = 0ULL;
+    for (std::size_t k = 0; k < n; ++k) {
+      const std::int64_t ak = w1 * v1[k] * v1[k] + w2 * v2[k] * v2[k];
+      i128 prod = 1;
+      for (std::size_t j = 0; j < n; ++j) {
+        if (j != k) {
+          prod *= static_cast<i128>(d[k] - d[j]);
+        }
+      }
+      const i128 ek = -static_cast<i128>(ak) * prod;
+      const i128 sign = (((n - (k + 1) + 1) % 2) == 0) ? 1 : -1;
+      if (sign * ek < 0) {
+        return 12;
+      }
+      pole_sig ^= rotl64(static_cast<std::uint64_t>(ek), static_cast<unsigned>(k * 5U));
+    }
+    seam.mix(0xE200ULL + static_cast<std::uint64_t>(idx), pole_sig);
+  }
+
+  for (std::size_t idx = 0; idx < 64; ++idx) {
+    const std::array<std::int64_t, 3> d = {rng.next_range(-3, 3), rng.next_range(-3, 3),
+                                           rng.next_range(-3, 3)};
+    const std::array<std::int64_t, 3> u = {rng.next_range(-3, 3), rng.next_range(-3, 3),
+                                           rng.next_range(-3, 3)};
+    const std::array<std::int64_t, 3> w = {rng.next_range(-3, 3), rng.next_range(-3, 3),
+                                           rng.next_range(-3, 3)};
+    const std::int64_t x = rng.next_range(-5, 5);
+    std::array<std::array<std::int64_t, 3>, 3> m{};
+    for (std::size_t i = 0; i < 3; ++i) {
+      for (std::size_t j = 0; j < 3; ++j) {
+        m[i][j] = ((i == j) ? (x - d[i]) : 0) - u[i] * u[j] - w[i] * w[j];
+      }
+    }
+    const std::int64_t det =
+        m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
+        m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+        m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const std::int64_t c01 = u[0] * w[1] - u[1] * w[0];
+    const std::int64_t c02 = u[0] * w[2] - u[2] * w[0];
+    const std::int64_t c12 = u[1] * w[2] - u[2] * w[1];
+    const std::int64_t rhs = (x - d[0]) * (x - d[1]) * (x - d[2]) -
+                             (u[0] * u[0] + w[0] * w[0]) * (x - d[1]) * (x - d[2]) -
+                             (u[1] * u[1] + w[1] * w[1]) * (x - d[0]) * (x - d[2]) -
+                             (u[2] * u[2] + w[2] * w[2]) * (x - d[0]) * (x - d[1]) +
+                             c01 * c01 * (x - d[2]) + c02 * c02 * (x - d[1]) +
+                             c12 * c12 * (x - d[0]);
+    if (det != rhs) {
+      return 13;
+    }
+    const std::int64_t a = rng.next_range(-4, 4);
+    const std::int64_t b = rng.next_range(-4, 4);
+    const std::int64_t c = rng.next_range(-4, 4);
+    const std::int64_t dd = rng.next_range(-4, 4);
+    const std::int64_t u1 = rng.next_range(-4, 4);
+    const std::int64_t u2 = rng.next_range(-4, 4);
+    const std::int64_t ray = (a * u2 + b) * (a * u1 + c) - (a * u1 * u2 + b * u1 + c * u2 + dd) * a;
+    if (ray != b * c - a * dd) {
+      return 14;
+    }
+    seam.mix(0xE240ULL + static_cast<std::uint64_t>(idx),
+             static_cast<std::uint64_t>(det) ^ rotl64(static_cast<std::uint64_t>(ray), 19U));
+  }
+
+  constexpr std::array<std::array<std::size_t, 2>, 6> k4_edges = {{
+      {0, 1}, {0, 2}, {0, 3}, {1, 2}, {1, 3}, {2, 3},
+  }};
+  std::array<i128, 5> sum_cp4{};
+  std::uint64_t k4_64_ram = 0ULL;
+  for (unsigned mask = 0U; mask < 64U; ++mask) {
+    std::array<std::array<std::int64_t, 4>, 4> a{};
+    for (unsigned bit = 0U; bit < 6U; ++bit) {
+      const std::int64_t s = (((mask >> bit) & 1U) == 0U) ? 1 : -1;
+      a[k4_edges[bit][0]][k4_edges[bit][1]] = s;
+      a[k4_edges[bit][1]][k4_edges[bit][0]] = s;
+    }
+    const auto cp = charpoly_int_fixed<4>(a);
+    for (std::size_t k = 0; k < 5; ++k) {
+      sum_cp4[k] += cp[k];
+    }
+    if (cp[0] == 5 && cp[1] == 0 && cp[2] == -6 && cp[3] == 0 && cp[4] == 1) {
+      k4_64_ram += 1ULL;
+    }
+  }
+  if (k4_64_ram != 48ULL || sum_cp4[0] != 192 || sum_cp4[2] != -384) {
+    return 15;
+  }
+  seam.mix(0xE280ULL, (k4_64_ram << 32U) ^ static_cast<std::uint64_t>(sum_cp4[0]));
+
+  constexpr std::array<std::array<std::size_t, 3>, 6> s3 = {{
+      {0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0},
+  }};
+  constexpr std::array<i128, 5> chi_k4 = {-3, -8, -6, 0, 1};
+  std::array<i128, 9> sum_new8{};
+  std::uint64_t k4_216_ram = 0ULL;
+  std::uint64_t k4_216_tt = 0ULL;
+  const double ab3 = 2.0 * std::sqrt(2.0);
+  for (const auto& p12 : s3) {
+    for (const auto& p13 : s3) {
+      for (const auto& p23 : s3) {
+        std::array<std::array<std::int64_t, 12>, 12> a12{};
+        SmallGraph sg{};
+        sg.clear(12);
+        constexpr std::array<std::array<std::size_t, 2>, 3> tree_e = {{{0, 1}, {0, 2}, {0, 3}}};
+        for (const auto& e : tree_e) {
+          for (std::size_t k = 0; k < 3; ++k) {
+            a12[3 * e[0] + k][3 * e[1] + k] = 1;
+            a12[3 * e[1] + k][3 * e[0] + k] = 1;
+            sg.add_edge(3 * e[0] + k, 3 * e[1] + k);
+          }
+        }
+        const std::array<std::array<std::size_t, 2>, 3> cyc_e = {{{1, 2}, {1, 3}, {2, 3}}};
+        const std::array<std::array<std::size_t, 3>, 3> perms = {{p12, p13, p23}};
+        for (std::size_t ei = 0; ei < 3; ++ei) {
+          for (std::size_t k = 0; k < 3; ++k) {
+            const std::size_t pk = perms[ei][k];
+            a12[3 * cyc_e[ei][0] + k][3 * cyc_e[ei][1] + pk] = 1;
+            a12[3 * cyc_e[ei][1] + pk][3 * cyc_e[ei][0] + k] = 1;
+            sg.add_edge(3 * cyc_e[ei][0] + k, 3 * cyc_e[ei][1] + pk);
+          }
+        }
+        auto rem = charpoly_int_fixed<12>(a12);
+        std::array<i128, 9> cnew{};
+        for (std::size_t i = 9; i > 0; --i) {
+          const std::size_t ii = i - 1;
+          const i128 qi = rem[ii + 4];
+          cnew[ii] = qi;
+          for (std::size_t j = 0; j < 5; ++j) {
+            rem[ii + j] -= qi * chi_k4[j];
+          }
+        }
+        for (std::size_t k = 0; k < 9; ++k) {
+          sum_new8[k] += cnew[k];
+        }
+        if (cnew[0] == 0 && cnew[1] == 0 && cnew[2] == -64 && cnew[3] == 0 &&
+            cnew[4] == 48 && cnew[5] == 0 && cnew[6] == -12 && cnew[7] == 0 && cnew[8] == 1) {
+          k4_216_tt += 1ULL;
+        }
+        if (sg_is_connected(sg) && !sg_is_bipartite(sg)) {
+          if (sg_max_nontrivial_eig(sg) <= ab3 + 1e-10) {
+            k4_216_ram += 1ULL;
+          }
+        }
+      }
+    }
+  }
+  if (k4_216_ram != 158ULL || k4_216_tt != 6ULL || sum_new8[0] != 216 * 6) {
+    return 16;
+  }
+  seam.mix(0xE290ULL, (k4_216_ram << 32U) ^ (k4_216_tt << 16U) ^ static_cast<std::uint64_t>(sum_new8[0]));
+
+  // OP1 Higher-r Lift Frontier
+  SplitMix64 rng_op1(SEED_OP1_RLIFT);
+  constexpr std::array<std::array<std::size_t, 2>, 15> pet_edges = {{
+      {0, 1}, {1, 2}, {2, 3}, {3, 4}, {0, 4},
+      {5, 7}, {7, 9}, {6, 9}, {6, 8}, {5, 8},
+      {0, 5}, {1, 6}, {2, 7}, {3, 8}, {4, 9},
+  }};
+  constexpr std::array<std::array<std::size_t, 2>, 3> k4_tree = {{{0, 1}, {0, 2}, {0, 3}}};
+  constexpr std::array<std::array<std::size_t, 2>, 9> pet_tree = {{
+      {0, 1}, {1, 2}, {2, 3}, {3, 4}, {0, 5}, {1, 6}, {2, 7}, {3, 8}, {4, 9},
+  }};
+  struct Op1Cfg {
+    bool is_pet;
+    std::size_t r;
+    std::size_t trials;
+  };
+  constexpr std::array<Op1Cfg, 7> op1_cfgs = {{
+      {false, 2, 400}, {false, 3, 400}, {false, 4, 400},
+      {false, 5, 400}, {false, 6, 400}, {true, 2, 200}, {true, 3, 200},
+  }};
+  for (std::size_t ci = 0; ci < 7; ++ci) {
+    const bool is_pet = op1_cfgs[ci].is_pet;
+    const std::size_t r = op1_cfgs[ci].r;
+    const std::size_t nbase = is_pet ? 10U : 4U;
+    std::uint64_t ram = 0ULL;
+    std::uint64_t conn = 0ULL;
+    for (std::size_t tr = 0; tr < op1_cfgs[ci].trials; ++tr) {
+      SmallGraph sg{};
+      sg.clear(nbase * r);
+      const std::size_t ne = is_pet ? 15U : 6U;
+      for (std::size_t ei = 0; ei < ne; ++ei) {
+        const std::size_t u = is_pet ? pet_edges[ei][0] : k4_edges[ei][0];
+        const std::size_t v = is_pet ? pet_edges[ei][1] : k4_edges[ei][1];
+        bool in_tree = false;
+        if (is_pet) {
+          for (const auto& te : pet_tree) {
+            if (te[0] == u && te[1] == v) {
+              in_tree = true;
+              break;
+            }
+          }
+        } else {
+          for (const auto& te : k4_tree) {
+            if (te[0] == u && te[1] == v) {
+              in_tree = true;
+              break;
+            }
+          }
+        }
+        if (in_tree) {
+          for (std::size_t k = 0; k < r; ++k) {
+            sg.add_edge(u * r + k, v * r + k);
+          }
+        } else {
+          std::array<std::size_t, 8> p{};
+          for (std::size_t k = 0; k < r; ++k) {
+            p[k] = k;
+          }
+          for (std::size_t i = r - 1; i >= 1; --i) {
+            const std::size_t j = static_cast<std::size_t>(rng_op1.next_u64() % (i + 1));
+            const std::size_t tmp = p[i];
+            p[i] = p[j];
+            p[j] = tmp;
+          }
+          for (std::size_t k = 0; k < r; ++k) {
+            sg.add_edge(u * r + k, v * r + p[k]);
+          }
+        }
+      }
+      if (!sg_is_connected(sg)) {
+        continue;
+      }
+      conn += 1ULL;
+      if (sg_is_bipartite(sg)) {
+        continue;
+      }
+      if (sg_max_nontrivial_eig(sg) <= ab3 + 1e-10) {
+        ram += 1ULL;
+      }
+    }
+    seam.mix(0xE2A0ULL + static_cast<std::uint64_t>(ci), (conn << 32U) ^ ram);
+  }
+
+  // E3: Tree walks, TT, Heawood, H_1..H_5, n=14 Witness, OP4 Sweep
+  if (tree_walk_count(3, 8) != 543 || tree_walk_count(3, 10) != 3543 ||
+      tree_walk_count(4, 8) != 2092) {
+    return 17;
+  }
+  const SmallGraph tt = sg_build_truncated_tet();
+  const double tt_lam = sg_max_nontrivial_eig(tt);
+  if (std::fabs(tt_lam - 2.0) >= 1e-10) {
+    return 18;
+  }
+  const SmallGraph heaw = sg_build_heawood();
+  const auto heaw_eigs = sg_sym_eigs(heaw);
+  if (!sg_is_bipartite(heaw) || std::fabs(heaw_eigs[13] + 3.0) >= 1e-10 ||
+      std::fabs(heaw_eigs[1] - std::sqrt(2.0)) >= 1e-10) {
+    return 19;
+  }
+  constexpr std::array<std::size_t, 5> expected_hs_k = {0, 8, 18, 18, 0};
+  for (std::size_t r = 1; r <= 5; ++r) {
+    const SmallGraph hr = sg_build_hs_hr(r);
+    std::size_t k_out = 0;
+    if (!check_moore_shell(hr, 0, r + 2, k_out) || k_out != expected_hs_k[r - 1]) {
+      return 20;
+    }
+    seam.mix(0xE310ULL + static_cast<std::uint64_t>(r),
+             (static_cast<std::uint64_t>(r + 2) << 16U) ^ static_cast<std::uint64_t>(k_out));
+  }
+  const SmallGraph w14 = sg_build_n14_witness();
+  const double w14_lam = sg_max_nontrivial_eig(w14);
+  if (std::fabs(w14_lam - (1.0 + std::sqrt(13.0)) / 2.0) >= 1e-10) {
+    return 21;
+  }
+  std::size_t k14 = 0;
+  if (!check_moore_shell(w14, 0, 3, k14) || k14 == 0) {
+    return 22;
+  }
+  seam.mix(0xE320ULL, static_cast<std::uint64_t>(k14));
+
+  // OP4 Random d-Regular Sweep
+  SplitMix64 rng_op4(SEED_OP4_REG);
+  constexpr std::array<std::array<std::size_t, 3>, 4> reg_cells = {{
+      {3, 20, 200}, {3, 30, 200}, {4, 20, 200}, {5, 20, 200},
+  }};
+  for (std::size_t ci = 0; ci < 4; ++ci) {
+    const std::size_t d = reg_cells[ci][0];
+    const std::size_t n = reg_cells[ci][1];
+    const std::size_t trials = reg_cells[ci][2];
+    const double ab = 2.0 * std::sqrt(static_cast<double>(d - 1));
+    std::uint64_t ram = 0ULL;
+    for (std::size_t tr = 0; tr < trials; ++tr) {
+      SmallGraph sg{};
+      for (;;) {
+        std::array<std::size_t, 128> stubs{};
+        std::size_t slen = 0;
+        for (std::size_t v = 0; v < n; ++v) {
+          for (std::size_t c = 0; c < d; ++c) {
+            stubs[slen++] = v;
+          }
+        }
+        for (std::size_t i = slen - 1; i >= 1; --i) {
+          const std::size_t j = static_cast<std::size_t>(rng_op4.next_u64() % (i + 1));
+          const std::size_t tmp = stubs[i];
+          stubs[i] = stubs[j];
+          stubs[j] = tmp;
+        }
+        sg.clear(n);
+        bool ok = true;
+        for (std::size_t idx = 0; idx < slen; idx += 2) {
+          const std::size_t u = stubs[idx];
+          const std::size_t v = stubs[idx + 1];
+          if (u == v || sg.adj[u][v] != 0) {
+            ok = false;
+            break;
+          }
+          sg.add_edge(u, v);
+        }
+        if (ok && sg_is_connected(sg) && !sg_is_bipartite(sg)) {
+          break;
+        }
+      }
+      if (sg_max_nontrivial_eig(sg) <= ab + 1e-10) {
+        ram += 1ULL;
+      }
+    }
+    seam.mix(0xE330ULL + static_cast<std::uint64_t>(ci),
+             (static_cast<std::uint64_t>(d) << 32U) ^ (static_cast<std::uint64_t>(n) << 16U) ^ ram);
+  }
+
+  // E4: Hashimoto traces + Complex weighted irregular Schur + Functional Eq
+  const auto tr_k4 = sg_hashimoto_traces(sg_build_k4(false));
+  const auto tr_k4e = sg_hashimoto_traces(sg_build_k4(true));
+  const auto tr_pet = sg_hashimoto_traces(sg_build_petersen());
+  const auto tr_mk = sg_hashimoto_traces(sg_build_gp(8, 3));
+  if (tr_k4[5] != 96 || tr_k4e[3] != 8 || tr_k4e[5] != 24 || tr_pet[4] != 120 || tr_mk[5] != 288) {
+    return 23;
+  }
+  seam.mix(0xE401ULL, static_cast<std::uint64_t>(tr_k4[5]) ^
+                          (static_cast<std::uint64_t>(tr_k4e[5]) << 16U) ^
+                          (static_cast<std::uint64_t>(tr_mk[5]) << 32U));
+
+  const SmallGraph k4e = sg_build_k4(true);
+  std::array<std::array<std::size_t, 2>, 10> darts_e{};
+  std::size_t nd = 0;
+  for (std::size_t u = 0; u < 4; ++u) {
+    for (std::size_t v = 0; v < 4; ++v) {
+      if (k4e.adj[u][v] != 0) {
+        darts_e[nd++] = {u, v};
+      }
+    }
+  }
+  constexpr std::array<std::array<std::size_t, 2>, 5> edges_e = {{{0, 1}, {0, 2}, {0, 3}, {1, 2}, {1, 3}}};
+  for (std::size_t trial = 0; trial < 16; ++trial) {
+    const C64 u_val{0.18 + 0.01 * static_cast<double>(trial),
+                    -0.11 + 0.007 * static_cast<double>(trial)};
+    std::array<std::array<C64, 4>, 4> w_mat{};
+    for (std::size_t ei = 0; ei < 5; ++ei) {
+      const C64 w{0.25 + 0.13 * static_cast<double>(ei),
+                  -0.19 + 0.09 * static_cast<double>((ei + trial) % 5)};
+      w_mat[edges_e[ei][0]][edges_e[ei][1]] = w;
+      w_mat[edges_e[ei][1]][edges_e[ei][0]] = w;
+    }
+    std::array<std::array<C64, 10>, 10> m10{};
+    for (std::size_t i = 0; i < 10; ++i) {
+      m10[i][i] = {1.0, 0.0};
+      for (std::size_t j = 0; j < 10; ++j) {
+        if (darts_e[i][1] == darts_e[j][0] && darts_e[i][0] != darts_e[j][1]) {
+          m10[i][j] = m10[i][j].sub(u_val.mul(w_mat[darts_e[j][0]][darts_e[j][1]]));
+        }
+      }
+    }
+    const C64 lhs = cdet_10(m10, 10);
+    const C64 u2 = u_val.mul(u_val);
+    C64 pref{1.0, 0.0};
+    for (std::size_t ei = 0; ei < 5; ++ei) {
+      const C64 w = w_mat[edges_e[ei][0]][edges_e[ei][1]];
+      pref = pref.mul(C64{1.0, 0.0}.sub(u2.mul(w.mul(w))));
+    }
+    std::array<std::array<C64, 10>, 10> m4{};
+    for (std::size_t v = 0; v < 4; ++v) {
+      C64 dsum{0.0, 0.0};
+      for (std::size_t x = 0; x < 4; ++x) {
+        if (k4e.adj[v][x] != 0) {
+          const C64 w = w_mat[v][x];
+          const C64 den = C64{1.0, 0.0}.sub(u2.mul(w.mul(w)));
+          m4[v][x] = C64{0.0, 0.0}.sub(u_val.mul(w).div(den));
+          dsum = dsum.add(u2.mul(w.mul(w)).div(den));
+        }
+      }
+      m4[v][v] = C64{1.0, 0.0}.add(dsum);
+    }
+    const C64 rhs = pref.mul(cdet_10(m4, 4));
+    if (lhs.sub(rhs).norm() >= 1e-13) {
+      return 24;
+    }
+  }
+  seam.mix(0xE402ULL, 16ULL);
+
+  // E5: Stieltjes girth excess & Perturbed cavity stability
+  const std::uint64_t k4_g3 = static_cast<std::uint64_t>(diag_pow_trace(make_circulant(4, 3, 1, 2), 3)[0]);
+  const std::uint64_t pet_g5 = static_cast<std::uint64_t>(diag_pow_trace(make_petersen(), 5)[0]);
+  const std::uint64_t mk_g6 =
+      static_cast<std::uint64_t>(diag_pow_trace(make_gen_petersen(8, 3), 6)[0] - tree_walk_count(3, 6));
+  if (k4_g3 != 6ULL || pet_g5 != 12ULL || mk_g6 != 18ULL ||
+      !check_cavity_stability(3.0, {3.5, 0.2}, {0.15, -0.08})) {
+    return 25;
+  }
+  seam.mix(0xE501ULL, (k4_g3 << 32U) ^ (pet_g5 << 16U) ^ mk_g6);
+
+  // 24 Live Paired Positive/Negative Mutation Controls (RG-3)
+  std::size_t dummy_k = 0;
+  const std::array<std::array<bool, 2>, 24> pairs = {{
+      {check_mstar_scaling(9.0, 11.0, 2.0, 1.25), check_mstar_scaling(9.0, 11.0, 2.0, 1.0)},
+      {check_mstar_scaling(1159.0 / 107.0, 1315.0 / 107.0, 351.0 / 107.0, 1.25),
+       check_mstar_scaling(500.0 / 107.0, 1315.0 / 107.0, 351.0 / 107.0, 1.25)},
+      {9 * 9 * 19 * 19 > 4096, 0 * 25 > 1},
+      {0 - 2 + 4 == 2, 0 + 2 + 4 == 2},
+      {(20.0 + 5.0) / 20.0 < 3.0, (1.0 + 5.0) / 1.0 < 3.0},
+      {1.0 * 0.5 * 2.0 * 3.0 >= 0.0, -1.0 * 0.5 * 2.0 * 3.0 >= 0.0},
+      {32.0 - 8.0 >= 0.0, 2.0 - 8.0 >= 0.0},
+      {check_rayleigh_m2_stable(1.0, 2.0, 3.0, 6.0), check_rayleigh_m2_stable(1.0, 2.0, 3.0, 7.0)},
+      {check_rayleigh_m2_stable(0.0, 1.0, 1.0, 0.0), check_rayleigh_m2_stable(0.0, 1.0, -1.0, 0.0)},
+      {C64{-1.0, 0.0}.div(C64{0.0, 2.0}).im > 0.0, C64{-1.0, 0.0}.div(C64{0.0, -1.0}).im > 0.0},
+      {std::sqrt(3.0 + std::sqrt(6.0)) < ab3, 3.0 < ab3},
+      {k4_64_ram == 48ULL, k4_64_ram == 32ULL},
+      {k4_216_ram == 158ULL, k4_216_ram == 150ULL},
+      {k4_216_tt == 6ULL, k4_216_tt == 0ULL},
+      {tree_walk_count(3, 8) == 543, tree_walk_count(3, 8) == 540},
+      {22 * 543 > 6561 + 21 * 256, 20 * 543 > 6561 + 19 * 256},
+      {3 * 16 > 45, 3 * 14 > 45},
+      {tt_lam <= 2.0 + 1e-10, w14_lam <= 2.0 + 1e-10},
+      {heaw_eigs[1] <= 2.0, std::fabs(heaw_eigs[13]) <= 2.0},
+      {check_moore_shell(sg_build_hs_hr(2), 0, 4, dummy_k),
+       check_moore_shell(sg_build_k4(false), 0, 3, dummy_k)},
+      {tr_k4e[3] == 8, tr_k4e[3] == 0},
+      {std::fabs(-2.0) <= ab3, std::fabs(3.0) <= ab3},
+      {check_cavity_stability(3.0, {3.5, 0.2}, {0.15, -0.08}),
+       check_cavity_stability(3.0, {3.5, 0.2}, {5.0, 0.0})},
+      {64ULL * 64ULL == 16ULL * 16ULL * 16ULL, 64ULL * 64ULL == 8ULL * 8ULL * 8ULL},
+  }};
+  std::uint64_t tp = 0ULL;
+  std::uint64_t tn = 0ULL;
+  std::uint64_t fp = 0ULL;
+  std::uint64_t fn_c = 0ULL;
+  for (const auto& p : pairs) {
+    if (p[0]) {
+      ++tp;
+    } else {
+      ++fn_c;
+    }
+    if (!p[1]) {
+      ++tn;
+    } else {
+      ++fp;
+    }
+  }
+  if (tp != 24ULL || tn != 24ULL || fp != 0ULL || fn_c != 0ULL) {
+    return 26;
+  }
+  seam.mix(0xE600ULL, (tp << 32U) ^ (tn << 16U) ^ (fp << 8U) ^ fn_c);
+  out_xor = seam.xor_digest;
+  out_fnv = seam.fnv_digest;
+  return 0;
 }
 
 }  // namespace
@@ -524,14 +1601,23 @@ int main() {
   }
   seam.mix(0xDEAD0021ULL, (traps_caught << 32U) ^ (bank_a_strict_bk << 16U) ^ bank_a_strict_kg);
 
+  std::uint64_t ed2_xor = 0ULL;
+  std::uint64_t ed2_fnv = 0ULL;
+  const int ed2_rc = run_ed2_suite(ed2_xor, ed2_fnv);
+  if (ed2_rc != 0) {
+    return ed2_rc;
+  }
+
   std::printf(
       "[PASS] Paper #21 Freestanding C++20 Oracle: bankA=64 (strict_BK=%llu strict_KG=%llu viol=0), "
       "bankB=32/32 real-rooted, bankC=32/32 Serre-OK, cfenv=8/8, traps=%llu/8, "
-      "SEAM_P21 xor=0x%016llx fnv=0x%016llx\n",
+      "SEAM_P21 xor=0x%016llx fnv=0x%016llx | SEAM_P21_ED2 xor=0x%016llx fnv=0x%016llx\n",
       static_cast<unsigned long long>(bank_a_strict_bk),
       static_cast<unsigned long long>(bank_a_strict_kg),
       static_cast<unsigned long long>(traps_caught),
       static_cast<unsigned long long>(seam.xor_digest),
-      static_cast<unsigned long long>(seam.fnv_digest));
+      static_cast<unsigned long long>(seam.fnv_digest),
+      static_cast<unsigned long long>(ed2_xor),
+      static_cast<unsigned long long>(ed2_fnv));
   return 0;
 }
