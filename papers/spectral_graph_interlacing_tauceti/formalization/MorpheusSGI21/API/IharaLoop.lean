@@ -514,6 +514,142 @@ public theorem kesten_mckay_principal_branch_unconditional (d : ℕ) (hd : 2 ≤
     linarith
   exact ⟨m, hquad, hm_im, hm_lt_inv_sqrt, by linarith, hstab_le⟩
 
+/-- Explicit algebraic right-half-plane square root of `w : ℂ`:
+    always satisfies `(rightHalfSqrt w)^2 = w` and `0 ≤ (rightHalfSqrt w).re`. -/
+public noncomputable def rightHalfSqrt (w : ℂ) : ℂ :=
+  let r : ℝ := Real.sqrt (w.re ^ 2 + w.im ^ 2)
+  let u : ℝ := Real.sqrt ((r + w.re) / 2)
+  let v : ℝ := Real.sqrt ((r - w.re) / 2)
+  (u : ℂ) + (((if 0 ≤ w.im then v else -v) : ℝ) : ℂ) * Complex.I
+
+private lemma rightHalfSqrt_sq_and_re (w : ℂ) :
+    (rightHalfSqrt w) ^ 2 = w ∧ 0 ≤ (rightHalfSqrt w).re := by
+  set a : ℝ := w.re
+  set b : ℝ := w.im
+  set r : ℝ := Real.sqrt (a ^ 2 + b ^ 2)
+  have hr_nn : 0 ≤ r := Real.sqrt_nonneg _
+  have hr_sq : r ^ 2 = a ^ 2 + b ^ 2 := Real.sq_sqrt (by positivity)
+  have ha_le_r : |a| ≤ r := by
+    have h1 : a ^ 2 ≤ r ^ 2 := by nlinarith [sq_nonneg b]
+    have h2 : |a| ^ 2 ≤ r ^ 2 := by rwa [sq_abs]
+    nlinarith [abs_nonneg a]
+  have hra_nn : 0 ≤ (r + a) / 2 := by have := neg_abs_le a; linarith
+  have hrma_nn : 0 ≤ (r - a) / 2 := by have := le_abs_self a; linarith
+  set u : ℝ := Real.sqrt ((r + a) / 2)
+  set v : ℝ := Real.sqrt ((r - a) / 2)
+  have hu_nn : 0 ≤ u := Real.sqrt_nonneg _
+  have hu_sq : u ^ 2 = (r + a) / 2 := Real.sq_sqrt hra_nn
+  have hv_sq : v ^ 2 = (r - a) / 2 := Real.sq_sqrt hrma_nn
+  have huv_sq : (2 * u * v) ^ 2 = b ^ 2 := by
+    have : (2 * u * v) ^ 2 = 4 * u ^ 2 * v ^ 2 := by ring
+    rw [this, hu_sq, hv_sq]; nlinarith [hr_sq]
+  have huv_nn : 0 ≤ 2 * u * v := by positivity
+  have huv_eq_abs : 2 * u * v = |b| := by
+    have h1 : (2 * u * v) ^ 2 = |b| ^ 2 := by rwa [sq_abs]
+    nlinarith [abs_nonneg b]
+  have hre : (rightHalfSqrt w).re = u := by simp [rightHalfSqrt, u, r, a, b]
+  have him : (rightHalfSqrt w).im = if 0 ≤ b then v else -v := by
+    simp [rightHalfSqrt, v, r, a, b]
+  refine ⟨?_, by rw [hre]; exact hu_nn⟩
+  apply Complex.ext
+  · rw [sq, Complex.mul_re, hre, him]
+    by_cases hb : 0 ≤ b <;> simp only [hb, ↓reduceIte] <;> nlinarith [hu_sq, hv_sq]
+  · rw [sq, Complex.mul_im, hre, him]
+    by_cases hb : 0 ≤ b
+    · simp only [hb, ↓reduceIte]
+      rw [abs_of_nonneg hb] at huv_eq_abs; linarith
+    · simp only [hb, ↓reduceIte]
+      rw [abs_of_neg (lt_of_not_ge hb)] at huv_eq_abs; linarith
+
+/-- **Unconditional Perturbed Cavity Citardauq Construction & Stability Bound (Theorem 15(i)):**
+    With **ZERO** external square-root, branch, or smallness hypothesis:
+    1. For ANY `(d ≥ 2)` and ANY `z, m, E : ℂ` with `(d - 1) m^2 + z m + 1 = 0` and
+       `s = 2(d - 1) m + z ≠ 0`, constructs `w, δ : ℂ` explicitly with `w^2 = s^2 + 4(d-1)E`,
+       `s + w ≠ 0`, exact Citardauq formula `δ = 2 E / (s + w)`, exact perturbed cavity equation
+       `(d - 1)(m + δ)^2 + z(m + δ) + 1 = E`, AND global bound `‖δ‖ ≤ 2 ‖E‖ / ‖s‖`.
+    2. For ANY small-branch solution `δ'` of `(d - 1) δ'^2 + s δ' - E = 0` with
+       `‖δ'‖ ≤ ‖s‖ / (2(d - 1))`, proves unconditionally `‖δ'‖ ≤ 2 ‖E‖ / ‖s‖`. -/
+public theorem kesten_mckay_perturbed_citardauq_unconditional (d : ℕ) (hd : 2 ≤ d)
+    (z m E : ℂ) (hm : ((d - 1 : ℝ) : ℂ) * m ^ 2 + z * m + 1 = 0)
+    (hs : 2 * ((d - 1 : ℝ) : ℂ) * m + z ≠ 0) :
+    let s : ℂ := 2 * ((d - 1 : ℝ) : ℂ) * m + z
+    (∃ w δ : ℂ,
+      w ^ 2 = s ^ 2 + 4 * ((d - 1 : ℝ) : ℂ) * E
+      ∧ s + w ≠ 0
+      ∧ δ = 2 * E / (s + w)
+      ∧ ((d - 1 : ℝ) : ℂ) * δ ^ 2 + s * δ - E = 0
+      ∧ ((d - 1 : ℝ) : ℂ) * (m + δ) ^ 2 + z * (m + δ) + 1 = E
+      ∧ ‖δ‖ ≤ 2 * ‖E‖ / ‖s‖)
+    ∧ (∀ δ' : ℂ,
+        ((d - 1 : ℝ) : ℂ) * δ' ^ 2 + s * δ' - E = 0 →
+        ‖δ'‖ ≤ ‖s‖ / (2 * ((d : ℝ) - 1)) →
+        ‖δ'‖ ≤ 2 * ‖E‖ / ‖s‖) := by
+  intro s
+  set q : ℝ := (d : ℝ) - 1
+  have hq_pos : 0 < q := by
+    have : (2 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
+    linarith
+  have hs_pos : 0 < ‖s‖ := norm_pos_iff.mpr hs
+  refine ⟨?_, ?_⟩
+  · set u : ℂ := 4 * (q : ℂ) * E / s ^ 2
+    set r1 : ℂ := rightHalfSqrt (1 + u)
+    have hr1 := rightHalfSqrt_sq_and_re (1 + u)
+    set w : ℂ := s * r1
+    have hw_sq : w ^ 2 = s ^ 2 + 4 * (q : ℂ) * E := by
+      have hs2_ne : s ^ 2 ≠ 0 := pow_ne_zero 2 hs
+      calc
+        w ^ 2 = s ^ 2 * r1 ^ 2 := by simp only [w]; ring
+        _ = s ^ 2 * (1 + 4 * (q : ℂ) * E / s ^ 2) := by rw [hr1.1]
+        _ = s ^ 2 + 4 * (q : ℂ) * E := by rw [mul_add, mul_one, mul_div_cancel₀ _ hs2_ne]
+    have h1r1_ge : 1 ≤ ‖1 + r1‖ := by
+      have hre_ge : 1 ≤ (1 + r1).re := by
+        simp only [Complex.add_re, Complex.one_re]
+        linarith [hr1.2]
+      exact le_trans hre_ge (Complex.re_le_norm (1 + r1))
+    have hsw_norm : ‖s‖ ≤ ‖s + w‖ := by
+      have hfac : s + w = s * (1 + r1) := by simp only [w]; ring
+      rw [hfac, norm_mul]
+      nlinarith
+    have hsw_ne : s + w ≠ 0 := by
+      intro h0
+      rw [h0, norm_zero] at hsw_norm
+      linarith
+    set δ : ℂ := 2 * E / (s + w)
+    have hquad_d : (q : ℂ) * δ ^ 2 + s * δ - E = 0 := by
+      have hmul : (s + w) ^ 2 * ((q : ℂ) * δ ^ 2 + s * δ - E) = 0 := by
+        simp only [δ]
+        field_simp [hsw_ne]
+        linear_combination -E * hw_sq
+      exact (mul_eq_zero.mp hmul).resolve_left (pow_ne_zero 2 hsw_ne)
+    have hpert : (q : ℂ) * (m + δ) ^ 2 + z * (m + δ) + 1 = E := by
+      have hshift :
+          (q : ℂ) * (m + δ) ^ 2 + z * (m + δ) + 1 - E =
+            ((q : ℂ) * m ^ 2 + z * m + 1) + ((q : ℂ) * δ ^ 2 + s * δ - E) := by
+        simp only [s]; ring
+      exact sub_eq_zero.mp (by rw [hshift, hm, hquad_d, add_zero])
+    have hbound : ‖δ‖ ≤ 2 * ‖E‖ / ‖s‖ := by
+      simp only [δ, norm_div, norm_mul, Complex.norm_ofNat]
+      exact div_le_div_of_nonneg_left (by positivity) hs_pos hsw_norm
+    exact ⟨w, δ, hw_sq, hsw_ne, rfl, hquad_d, hpert, hbound⟩
+  · intro δ' hq' hsmall
+    have hsd : s * δ' = E - (q : ℂ) * δ' ^ 2 := by linear_combination hq'
+    have hnorm : ‖s‖ * ‖δ'‖ ≤ ‖E‖ + q * ‖δ'‖ ^ 2 := by
+      calc
+        ‖s‖ * ‖δ'‖ = ‖s * δ'‖ := (norm_mul s δ').symm
+        _ = ‖E - (q : ℂ) * δ' ^ 2‖ := by rw [hsd]
+        _ ≤ ‖E‖ + ‖(q : ℂ) * δ' ^ 2‖ := norm_sub_le _ _
+        _ = ‖E‖ + q * ‖δ'‖ ^ 2 := by
+            rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hq_pos.le]
+    have hq_sq : q * ‖δ'‖ ^ 2 ≤ (‖s‖ / 2) * ‖δ'‖ := by
+      have hmul : q * ‖δ'‖ ≤ ‖s‖ / 2 := by
+        have := mul_le_mul_of_nonneg_left hsmall hq_pos.le
+        have hsimpl : q * (‖s‖ / (2 * q)) = ‖s‖ / 2 := by field_simp [hq_pos.ne']
+        linarith
+      nlinarith [norm_nonneg δ']
+    have hhalf : (‖s‖ / 2) * ‖δ'‖ ≤ ‖E‖ := by linarith
+    rw [le_div_iff₀ hs_pos]
+    linarith
+
 /-- **Universal Real-Exponent Ward Edge Crossover (`η_edge = n^{-2/3} < n^{-1/2}`):**
     For EVERY real `n > 1`, `n ^ (-2/3) < n ^ (-1/2)` (strictly separating the Tracy–Widom edge
     scale `n^{-2/3}` from the naive global Ward floor `n^{-1/2}`), with exact `n = 64` witness

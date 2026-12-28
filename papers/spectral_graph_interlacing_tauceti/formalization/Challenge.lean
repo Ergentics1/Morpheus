@@ -11,6 +11,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Algebra.Polynomial.Eval.Defs
@@ -21,17 +22,15 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
-# Palomar Challenge Surface (`Challenge`) — Morpheus Paper #21 Edition 2 (20/20 Spectral & Open-Problem Suite)
+# Palomar Challenge Surface (`Challenge`) — Morpheus Paper #21 Edition 3 (20/20 Spectral & Open-Problem Suite)
 
 Pure term-mode definitions and 20 standalone universally quantified theorems over
-canonical Mathlib4 `v4.36.0` matrix localization, polynomial interlacing,
-simple-graph adjacency powers, Ihara–Bass root-circle / functional symmetry,
-universal Moore-shell Rayleigh obstructions, perturbed Kesten–McKay resolvent
-loop stability, and complete end-to-end closures of Open Problems 1–3 (`K_4`
-random `r`-lift peak mechanism and `r = 5` positive-edge onset, exact `√5`
-extremal cubic plateau at `n = 16, 18, 20`, Hermitian spectral resolvent / Ward
-identity / deterministic edge exclusion, and full `MeasureTheory.IsProbabilityMeasure`
-`L^{2p}(ℙ)` loop-hierarchy probabilistic edge rigidity).
+canonical Mathlib4 `v4.36.0` matrix localization, two-summand and arbitrary-dimension
+interlacing families, arbitrary-degree Pólya–Schur preservation, kernel-checked `64`-signing
+and `216`-lift `K_4` censuses, universal `SimpleGraph` closed-walk / Alon–Boppana / girth-`≥ 5`
+Moore-shell obstructions (plus minimal `8`-vertex `ERR-SGI-05` witness and `n = 12, 14` sharp
+extremizers), full `n`-eigenvalue Ihara–Bass / Hashimoto traces, unconditional algebraic
+Kesten–McKay principal branch, and Open Problems 1–3 closures.
 -/
 
 namespace MorpheusSGI21Challenge
@@ -56,33 +55,59 @@ public def memBrauer {n : Type*} [Fintype n] [DecidableEq n]
     (A : Matrix n n ℂ) (z : ℂ) : Prop :=
   ∃ i j : n, i ≠ j ∧ ‖z - A i i‖ * ‖z - A j j‖ ≤ deletedRowSum A i * deletedRowSum A j
 
+/-- Pure term-mode Varga minimal Geršgorin containment `z ∈ G^ℝ(A)`. -/
+public def memMinimalGersgorin {n : Type*} [Fintype n] [DecidableEq n]
+    (A : Matrix n n ℂ) (z : ℂ) : Prop :=
+  ∀ x : n → ℝ, (∀ i, 0 < x i) →
+    ∃ i : n, ‖z - A i i‖ * x i ≤ ∑ j ∈ Finset.univ.erase i, ‖A i j‖ * x j
+
 /-- Pure term-mode cyclic successor on `Fin k` (`k ≥ 2`). -/
 public def cyclicSucc {k : ℕ} (hk : 2 ≤ k) (i : Fin k) : Fin k :=
   ⟨(i.1 + 1) % k, Nat.mod_lt _ (Nat.lt_of_lt_of_le Nat.zero_lt_two hk)⟩
 
-/-- Pure term-mode Brauer strict-sharpening witness matrix. -/
+/-- Existence of a directed cycle of length `k ≥ 2` in the off-diagonal digraph `Γ(A)`. -/
+public def HasDirectedCycle {n : Type*} (A : Matrix n n ℂ) : Prop :=
+  ∃ (k : ℕ) (hk : 2 ≤ k) (γ : Fin k → n),
+    ∀ i : Fin k, γ i ≠ γ (cyclicSucc hk i) ∧ A (γ i) (γ (cyclicSucc hk i)) ≠ 0
+
+/-- Pure term-mode Brauer strict-sharpening witness matrix `M_1`. -/
 public def brauerWitnessMat : Matrix (Fin 3) (Fin 3) ℂ :=
   !![0, 1, 0; 1, 4, 1; 0, 1, 0]
 
-/-- Pure term-mode Brualdi directed 3-cycle witness matrix. -/
+/-- Pure term-mode Brualdi directed 3-cycle witness matrix `M_2`. -/
 public def brualdiCycleWitnessMat : Matrix (Fin 3) (Fin 3) ℂ :=
   !![0, 1, 0; 0, 0, 1; 1, 0, 4]
 
-/-- Pure term-mode reducible Axis-1 witness matrix. -/
-public def reducibleWitnessMat : Matrix (Fin 3) (Fin 3) ℂ :=
-  !![5, 0, 0; 0, 0, 1; 0, 1, 0]
+/-- Pure term-mode Theorem 3 reducible acyclic upper-triangular witness matrix `M_red`. -/
+public def reducibleAcyclicMat : Matrix (Fin 3) (Fin 3) ℂ :=
+  !![0, 1, 0; 0, 0, 1; 0, 0, 4]
+
+/-- Pure term-mode weakly irreducible 3×3 matrix `M_*` separating all four localization links. -/
+public def mStarMat : Matrix (Fin 3) (Fin 3) ℂ :=
+  !![0, 1, 0; 1, 0, 1; 1, 0, 6]
+
+/-- Pure term-mode strongly connected 3×3 integer witness `M_b` for equimodular realization. -/
+public def mbBoundaryMat : Matrix (Fin 3) (Fin 3) ℂ :=
+  !![0, 2, 0; 1, 0, 1; 0, 2, 4]
+
+/-- Pure term-mode equimodular sign-flip matrix `B ∈ Ω(M_b)` realizing `z = 2` on `(1, 1, 1)`. -/
+public def mbEquimodularMat : Matrix (Fin 3) (Fin 3) ℂ :=
+  !![0, 2, 0; 1, 0, 1; 0, -2, 4]
+
+/-- Pure term-mode reducible 4×4 two-SCC block-upper-triangular matrix `A_{2SCC}(α)`. -/
+public def twoSccMat (α : ℝ) : Matrix (Fin 4) (Fin 4) ℂ :=
+  !![0, 1, (α : ℂ), 0; 1, 0, 0, 0; 0, 0, 6, 2; 0, 0, 2, 6]
 
 /-- Pure term-mode 2×2 symmetric diagonal-plus-rank-one matrix. -/
 public def diagPlusRankOne (d1 d2 u1 u2 : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![d1 + u1 * u1, u1 * u2; u2 * u1, d2 + u2 * u2]
 
-/-- Pure term-mode weakly irreducible 3×3 matrix `M_*` strictly separating all four
-    localization inclusions `σ(M_*) ⊊ G^ℝ(M_*) ⊊ B(M_*) ⊊ K(M_*) ⊊ G(M_*)`. -/
-public def mStarMat : Matrix (Fin 3) (Fin 3) ℂ :=
-  !![0, 1, 0; 1, 0, 1; 1, 0, 6]
+/-- Pure term-mode 2×2 symmetric diagonal-plus-two-rank-one matrix `D + u u^T + w w^T`. -/
+public def diagPlusTwoRankOne2 (d1 d2 u1 u2 w1 w2 : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  !![d1 + u1 * u1 + w1 * w1, u1 * u2 + w1 * w2;
+     u2 * u1 + w2 * w1, d2 + u2 * u2 + w2 * w2]
 
-/-- Pure term-mode `n`-dimensional rank-one secular polynomial
-    `∏ i, (X - C (d i)) - ∑ i, C (a i) * ∏ j ∈ univ.erase i, (X - C (d j))`. -/
+/-- Pure term-mode `n`-dimensional rank-one secular polynomial. -/
 public noncomputable def secularPoly {n : ℕ} (d a : Fin n → ℝ) : ℝ[X] :=
   (∏ i : Fin n, (X - C (d i))) -
     ∑ i : Fin n, C (a i) * ∏ j ∈ Finset.univ.erase i, (X - C (d j))
@@ -91,217 +116,126 @@ public noncomputable def secularPoly {n : ℕ} (d a : Fin n → ℝ) : ℝ[X] :=
 public def diagPlusTwoRankOne3 (d u w : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j => (if i = j then d i else 0) + u i * u j + w i * w j
 
-/-- Pure term-mode reduced quartic `Q(y) = y^4 - 12 y^3 + 42 y^2 - 40 y + 6` for `K_4` 3-lifts. -/
-public def k4ThreeLiftQuartic (y : ℝ) : ℝ :=
-  y ^ 4 - 12 * y ^ 3 + 42 * y ^ 2 - 40 * y + 6
+/-- Pure term-mode sign helper `true ↦ 1`, `false ↦ -1`. -/
+public def boolSign (b : Bool) : ℤ := if b then 1 else -1
 
-/-- Target 1: Universal Brauer ⊆ Geršgorin containment & strict `K(M) ⊊ G(M)` witness. -/
-theorem brauer_oval_subset_gersgorin_and_strict_sharpening :
-    (∀ (n : Type) [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) (z : ℂ),
-      memBrauer A z → memGersgorin A z)
-    ∧ (memGersgorin brauerWitnessMat (5 : ℂ) ∧ ¬ memBrauer brauerWitnessMat (5 : ℂ)) := by
-  sorry
+/-- Pure term-mode literal `4×4` signed adjacency matrix of `K_4`. -/
+public def signedK4Mat (s : Fin 6 → Bool) : Matrix (Fin 4) (Fin 4) ℤ :=
+  let a := boolSign (s 0); let b := boolSign (s 1); let c := boolSign (s 2)
+  let d := boolSign (s 3); let e := boolSign (s 4); let f := boolSign (s 5)
+  !![0, a, b, c; a, 0, d, e; b, d, 0, f; c, e, f, 0]
 
-/-- Target 2: Universal Brualdi cycle ⊆ Brauer ovals & strict `B(A) ⊊ K(A)` witness. -/
-theorem brualdi_cycle_subset_brauer_and_strict_sharpening :
-    (∀ (k : ℕ) (_hk : 2 ≤ k) (d r : Fin k → ℝ),
-      (∀ i, 0 ≤ d i) → (∀ i, 0 ≤ r i) →
-      (∏ i : Fin k, d i ≤ ∏ i : Fin k, r i) →
-      ∃ i j : Fin k, i ≠ j ∧ d i * d j ≤ r i * r j)
-    ∧ (memBrauer brualdiCycleWitnessMat (1 : ℂ)
-      ∧ (∏ i : Fin 3, deletedRowSum brualdiCycleWitnessMat i)
-        < (∏ i : Fin 3, ‖(1 : ℂ) - brualdiCycleWitnessMat i i‖)) := by
-  sorry
+/-- Pure term-mode enumeration of `S_3` (`Fin 6 → Fin 3 → Fin 3`). -/
+public def s3Perm (p : Fin 6) : Fin 3 → Fin 3 :=
+  match p.1 with
+  | 0 => ![0, 1, 2] | 1 => ![0, 2, 1] | 2 => ![1, 0, 2]
+  | 3 => ![1, 2, 0] | 4 => ![2, 0, 1] | _ => ![2, 1, 0]
 
-/-- Target 3: Constructive Varga–Brualdi diagonal scaling & Axis-1 reducible obstruction. -/
-theorem varga_scaling_outside_brualdi_and_reducible_obstruction :
-    (∀ (k : ℕ) (hk : 2 ≤ k) (d r : Fin k → ℝ),
-      (∀ i, 0 < d i) → (∀ i, 0 < r i) →
-      (∏ i : Fin k, r i < ∏ i : Fin k, d i) →
-      ∃ x : Fin k → ℝ, (∀ i, 0 < x i) ∧ ∀ i, r i * x (cyclicSucc hk i) < d i * x i)
-    ∧ (reducibleWitnessMat.mulVec ![1, 0, 0] = (5 : ℂ) • ![1, 0, 0]
-      ∧ deletedRowSum reducibleWitnessMat 1 * deletedRowSum reducibleWitnessMat 2
-        < ‖(5 : ℂ) - reducibleWitnessMat 1 1‖ * ‖(5 : ℂ) - reducibleWitnessMat 2 2‖) := by
-  sorry
+/-- Pure term-mode inverse in `S_3`. -/
+public def s3Inv (p : Fin 6) : Fin 6 :=
+  match p.1 with | 3 => 4 | 4 => 3 | _ => p
 
-/-- Target 4: Universal 2×2 rank-one expected characteristic polynomial real splitting (MSS core). -/
-theorem rank_one_expected_charpoly_splits_2x2
-    (d1 d2 u1 u2 v1 v2 p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    let E : ℝ[X] :=
-      C p * (diagPlusRankOne d1 d2 u1 u2).charpoly
-        + C (1 - p) * (diagPlusRankOne d1 d2 v1 v2).charpoly
-    ∃ r1 r2 : ℝ, r1 ≤ r2 ∧ E = (X - C r1) * (X - C r2) := by
-  sorry
+/-- Pure term-mode decoding of `t : Fin 216` into its three non-tree `S_3` permutations. -/
+public def liftEdgePerm (t : Fin 216) (u v : Fin 4) : Fin 6 :=
+  let p12 : Fin 6 := Fin.ofNat 6 (t.1 / 36)
+  let p13 : Fin 6 := Fin.ofNat 6 (t.1 / 6)
+  let p23 : Fin 6 := Fin.ofNat 6 t.1
+  match u.1, v.1 with
+  | 1, 2 => p12 | 2, 1 => s3Inv p12
+  | 1, 3 => p13 | 3, 1 => s3Inv p13
+  | 2, 3 => p23 | 3, 2 => s3Inv p23
+  | _, _ => 0
 
-/-- Target 5: Universal 2×2 Cauchy rank-one interlacing theorem. -/
-theorem cauchy_rank_one_interlacing_2x2 (d1 d2 u1 u2 : ℝ) (hd : d1 ≤ d2) :
-    let q : ℝ[X] := (diagPlusRankOne d1 d2 u1 u2).charpoly
-    (0 ≤ q.eval d1 ∧ q.eval d2 ≤ 0)
-    ∧ ∃ lam1 lam2 : ℝ, d1 ≤ lam1 ∧ lam1 ≤ d2 ∧ d2 ≤ lam2 ∧ q = (X - C lam1) * (X - C lam2) := by
-  sorry
+/-- Pure term-mode literal `12×12` symmetric adjacency matrix of `3`-lift `t : Fin 216` of `K_4`. -/
+public def lift3AdjMat (t : Fin 216) : Matrix (Fin 12) (Fin 12) ℤ :=
+  Matrix.of fun i j =>
+    let u : Fin 4 := Fin.ofNat 4 (i.1 / 3)
+    let v : Fin 4 := Fin.ofNat 4 (j.1 / 3)
+    let fi : Fin 3 := Fin.ofNat 3 i.1
+    let fj : Fin 3 := Fin.ofNat 3 j.1
+    if u ≠ v ∧ fj = s3Perm (liftEdgePerm t u v) fi then 1 else 0
 
-/-- Target 6: Axis-2 sharpness — rank-two symmetric mixture breaks real splitting. -/
-theorem rank_two_mixture_breaks_real_splitting :
-    let A0 : Matrix (Fin 2) (Fin 2) ℝ := 0
-    let A1 : Matrix (Fin 2) (Fin 2) ℝ := (2 : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ)
-    let p : ℝ[X] := C (1 / 2 : ℝ) * A0.charpoly + C (1 / 2 : ℝ) * A1.charpoly
-    (p = X ^ 2 - C 2 * X + C 2)
-    ∧ (∀ x : ℝ, 1 ≤ p.eval x)
-    ∧ (¬ ∃ r1 r2 : ℝ, p = (X - C r1) * (X - C r2)) := by
-  sorry
+/-- Pure term-mode `2×2` irreducible `S_3` fiber block in the `{e_0 - e_1, e_0 - e_2}` basis. -/
+public def s3NewBlock (p : Fin 6) : Matrix (Fin 2) (Fin 2) ℤ :=
+  match p.1 with
+  | 0 => !![1, 0; 0, 1]   | 1 => !![0, 1; 1, 0]   | 2 => !![-1, -1; 0, 1]
+  | 3 => !![0, 1; -1, -1] | 4 => !![-1, -1; 1, 0] | _ => !![1, 0; -1, -1]
 
-/-- Target 7: Axis-3 sharpness — universal vertexwise `K_4` closed-walk excess over `SimpleGraph.adjMatrix`. -/
-theorem k4_universal_cover_walk_excess (v : Fin 4) :
-    let A : Matrix (Fin 4) (Fin 4) ℕ := (⊤ : SimpleGraph (Fin 4)).adjMatrix ℕ
-    ((A ^ 2) v v = 3)
-    ∧ ((A ^ 3) v v = 6)
-    ∧ ((A ^ 4) v v = 21 ∧ 15 < (A ^ 4) v v)
-    ∧ ((A ^ 6) v v = 183 ∧ 87 < (A ^ 6) v v) := by
-  sorry
+/-- Pure term-mode `8×8` new-eigenvalue adjacency matrix of `3`-lift `t : Fin 216` of `K_4`. -/
+public def lift3NewMat (t : Fin 216) : Matrix (Fin 8) (Fin 8) ℤ :=
+  Matrix.of fun i j =>
+    let u : Fin 4 := Fin.ofNat 4 (i.1 / 2)
+    let v : Fin 4 := Fin.ofNat 4 (j.1 / 2)
+    let r : Fin 2 := Fin.ofNat 2 i.1
+    let c : Fin 2 := Fin.ofNat 2 j.1
+    if u = v then 0 else s3NewBlock (liftEdgePerm t u v) r c
 
-/-- Target 8: Universal Alon–Boppana trace spectral floor & sixth-moment `n ≥ 30` cubic bound. -/
-theorem alon_boppana_trace_spectral_floor :
-    (∀ (n : ℕ) (hn : 2 ≤ n) (d ℓ : ℕ) (T lam : ℝ) (μ : Fin n → ℝ),
-      0 ≤ lam →
-      μ ⟨0, Nat.lt_of_lt_of_le Nat.zero_lt_two hn⟩ = (d : ℝ) →
-      (∀ i : Fin n, i ≠ ⟨0, Nat.lt_of_lt_of_le Nat.zero_lt_two hn⟩ → |μ i| ≤ lam) →
-      ((n : ℝ) * T ≤ ∑ i : Fin n, (μ i) ^ (2 * ℓ)) →
-      (n : ℝ) * T ≤ (d : ℝ) ^ (2 * ℓ) + ((n : ℝ) - 1) * lam ^ (2 * ℓ))
-    ∧ (∀ n : ℕ, 30 ≤ n → (3 : ℝ) ^ 6 + ((n : ℝ) - 1) * (2 : ℝ) ^ 6 < (n : ℝ) * 87) := by
-  sorry
+/-- Pure term-mode radial walk count `u_r(k)` on the infinite `d`-regular Bethe tree `𝕋_d`. -/
+public def treeWalkAux (d : ℕ) : ℕ → ℕ → ℕ
+  | 0, 0 => 1
+  | 0, _ + 1 => 0
+  | k + 1, 0 => treeWalkAux d k 1
+  | k + 1, 1 => d * treeWalkAux d k 0 + treeWalkAux d k 2
+  | k + 1, r + 2 => (d - 1) * treeWalkAux d k (r + 1) + treeWalkAux d k (r + 3)
 
-/-- Target 9: Simultaneous four-link strict separation on `M_*` and universal multi-cycle Neumann scaling residual identity. -/
-theorem mstar_four_link_separation_and_global_neumann_residual :
-    (∀ (n : Type) [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) (z : ℂ) (x : n → ℝ),
-      (∀ i, 0 < x i) →
-      (∀ i, 0 < ‖z - A i i‖) →
-      (∀ i, ∑ j ∈ Finset.univ.erase i, ‖A i j‖ * x j = ‖z - A i i‖ * (x i - 1)) →
-      ∀ i, (∑ j ∈ Finset.univ.erase i, ‖A i j‖ * x j) / x i = ‖z - A i i‖ * (1 - (x i)⁻¹)
-        ∧ (∑ j ∈ Finset.univ.erase i, ‖A i j‖ * x j) / x i < ‖z - A i i‖)
-    ∧ (memGersgorin mStarMat (2 : ℂ) ∧ ¬ memBrauer mStarMat (2 : ℂ))
-    ∧ (memBrauer mStarMat ((23 / 4 : ℝ) : ℂ)
-        ∧ deletedRowSum mStarMat 0 * deletedRowSum mStarMat 1
-            < ‖((23 / 4 : ℝ) : ℂ) - mStarMat 0 0‖ * ‖((23 / 4 : ℝ) : ℂ) - mStarMat 1 1‖
-        ∧ (∏ i : Fin 3, deletedRowSum mStarMat i)
-            < ∏ i : Fin 3, ‖((23 / 4 : ℝ) : ℂ) - mStarMat i i‖)
-    ∧ (‖((5 / 4 : ℝ) : ℂ) - mStarMat 0 0‖ * ‖((5 / 4 : ℝ) : ℂ) - mStarMat 1 1‖
-          ≤ deletedRowSum mStarMat 0 * deletedRowSum mStarMat 1
-        ∧ ∃ x : Fin 3 → ℝ, (∀ i, 0 < x i) ∧
-          ∀ i, (∑ j ∈ Finset.univ.erase i, ‖mStarMat i j‖ * x j) / x i
-            < ‖((5 / 4 : ℝ) : ℂ) - mStarMat i i‖)
-    ∧ ((∀ x : Fin 3 → ℝ, (∀ i, 0 < x i) →
-          ∃ i : Fin 3, ‖(1 : ℂ) - mStarMat i i‖ * x i
-            ≤ ∑ j ∈ Finset.univ.erase i, ‖mStarMat i j‖ * x j)
-        ∧ ((1 : Matrix (Fin 3) (Fin 3) ℂ) - mStarMat).det = (-1 : ℂ)) := by
-  sorry
-
-/-- Target 10: Universal equimodular boundary realization over arbitrary `Matrix n n ℂ`. -/
-theorem equimodular_boundary_realization_universal
-    {n : Type*} [Fintype n] [DecidableEq n]
-    (A : Matrix n n ℂ) (z : ℂ) (u : n → ℝ)
-    (hu : ∀ i, 0 < u i) (hz : ∀ i, z ≠ A i i)
-    (hperron : ∀ i, ∑ j ∈ Finset.univ.erase i, ‖A i j‖ * u j = ‖z - A i i‖ * u i) :
-    ∃ B : Matrix n n ℂ,
-      (∀ i, B i i = A i i)
-      ∧ (∀ i j, ‖B i j‖ = ‖A i j‖)
-      ∧ (∀ i, (u i : ℂ) ≠ 0)
-      ∧ B.mulVec (fun j => (u j : ℂ)) = z • (fun j => (u j : ℂ)) := by
-  sorry
-
-/-- Target 11: Universal `n`-dimensional rank-one secular collapse, diagonal pole sign alternation, and exact `3×3` two-summand mixed-minor identity. -/
-theorem rank_one_secular_collapse_and_pole_alternation :
-    (∀ (n m : ℕ) (d : Fin n → ℝ) (p : Fin m → ℝ) (v : Fin m → Fin n → ℝ),
-      (∑ s : Fin m, p s = 1) →
-      (∑ s : Fin m, C (p s) * secularPoly d (fun i => (v s i) ^ 2))
-        = secularPoly d (fun i => ∑ s : Fin m, p s * (v s i) ^ 2))
-    ∧ (∀ (n : ℕ) (d A : Fin n → ℝ) (k : Fin n),
-      (secularPoly d A).eval (d k) = -(A k) * ∏ j ∈ Finset.univ.erase k, (d k - d j))
-    ∧ (∀ (d u w : Fin 3 → ℝ) (x : ℝ),
-      (x • (1 : Matrix (Fin 3) (Fin 3) ℝ) - diagPlusTwoRankOne3 d u w).det =
-        (x - d 0) * (x - d 1) * (x - d 2)
-        - (u 0 ^ 2 + w 0 ^ 2) * (x - d 1) * (x - d 2)
-        - (u 1 ^ 2 + w 1 ^ 2) * (x - d 0) * (x - d 2)
-        - (u 2 ^ 2 + w 2 ^ 2) * (x - d 0) * (x - d 1)
-        + (u 0 * w 1 - u 1 * w 0) ^ 2 * (x - d 2)
-        + (u 0 * w 2 - u 2 * w 0) ^ 2 * (x - d 1)
-        + (u 1 * w 2 - u 2 * w 1) ^ 2 * (x - d 0)) := by
-  sorry
-
-/-- Target 12: Unconditional `m = 2` real multiaffine Rayleigh equivalence (`bc - ad ≥ 0`) and elementary Pólya–Schur `(1 - ∂_z)` stability step. -/
-theorem rayleigh_m2_unconditional_iff_and_polya_schur_step :
-    (∀ (a b c d : ℝ), (a ≠ 0 ∨ b ≠ 0 ∨ c ≠ 0 ∨ d ≠ 0) →
-      ((∀ u1 u2 : ℂ, 0 < u1.im → 0 < u2.im →
-          (a : ℂ) * u1 * u2 + (b : ℂ) * u1 + (c : ℂ) * u2 + (d : ℂ) ≠ 0)
-        ↔ 0 ≤ b * c - a * d))
-    ∧ (∀ z ζ : ℂ, 0 < z.im → ζ.im ≤ 0 →
-      z - ζ ≠ 0 ∧ 0 < (-(1 / (z - ζ))).im) := by
-  sorry
-
-/-- Target 13: Universal `d`-regular Moore-shell Rayleigh identity, sharp `n ≥ 14` cubic closure, and bipartite cubic obstructions (`n ≥ 24, 32`). -/
-theorem universal_moore_shell_obstruction_and_exact_n14_cubic_closure :
-    (∀ (d nu k : ℝ), nu ^ 2 + nu = d - 1 →
-      let a0 := -(d * nu)
-      let a1 := nu - (d - 1)
-      (a0 + d * a1 + d * (d - 1) = 0)
-      ∧ ((2 * d * a0 * a1 + 2 * d * (d - 1) * a1 + (d * (d - 1) ^ 2 - k))
-          - nu * (a0 ^ 2 + d * a1 ^ 2 + d * (d - 1)) = -k))
-    ∧ (∀ μ : ℝ, |μ| ≤ 2 → μ ^ 4 - 4 * μ ^ 2 ≤ 0)
-    ∧ (∀ (k : ℝ), 0 < k → (-2 : ℝ) - k / 90 < -2)
-    ∧ (∀ (n : ℕ), 24 ≤ n → 2 * (3 : ℝ) ^ 6 + ((n : ℝ) - 2) * (Real.sqrt 3) ^ 6 < (n : ℝ) * 87)
-    ∧ (∀ (n : ℕ), 32 ≤ n → 2 * ((3 : ℝ) ^ 4 - 4 * (3 : ℝ) ^ 2) < 3 * (n : ℝ)) := by
-  sorry
-
-/-- Target 14: Ramanujan–Ihara root-circle equivalence, completed spectral functional equation `Ξ_G(1/((d-1)u)) = Ξ_G(u)`, and weighted 2×2 Schur edge block. -/
-theorem ihara_bass_ramanujan_circle_and_completed_functional_eq :
-    (∀ (d μ : ℝ) (ν : ℂ), 2 ≤ d →
-      ν ^ 2 - (μ : ℂ) * ν + ((d - 1 : ℝ) : ℂ) = 0 →
-      (‖ν‖ = Real.sqrt (d - 1) ↔ |μ| ≤ 2 * Real.sqrt (d - 1)))
-    ∧ (∀ (d μ : ℝ) (u : ℂ), 2 ≤ d → u ≠ 0 →
-      let s : ℂ := ((Real.sqrt (d - 1) : ℝ) : ℂ)
-      let v : ℂ := 1 / (((d - 1 : ℝ) : ℂ) * u)
-      (s * v)⁻¹ * (1 - (μ : ℂ) * v + ((d - 1 : ℝ) : ℂ) * v ^ 2)
-        = (s * u)⁻¹ * (1 - (μ : ℂ) * u + ((d - 1 : ℝ) : ℂ) * u ^ 2))
-    ∧ (∀ (u w : ℂ), (!![(1 : ℂ), u * w; u * w, 1]).det = 1 - u ^ 2 * w ^ 2) := by
-  sorry
-
-/-- Target 15: Exact Kesten–McKay cavity/root resolvent loop equations and non-perturbative bulk stability bound `‖δ‖ ≤ 2‖E‖/‖s‖`. -/
-theorem kesten_mckay_loop_equations_and_perturbed_stability_bound :
-    (∀ (d z m_cav m_d : ℂ),
-      (d - 1) * m_cav ^ 2 + z * m_cav + 1 = 0 →
-      (z + d * m_cav) * m_d + 1 = 0 →
-      (d ^ 2 - z ^ 2) * m_d ^ 2 + (d - 2) * z * m_d + (d - 1) = 0
-      ∧ ((d - 2) * z) ^ 2 - 4 * (d ^ 2 - z ^ 2) * (d - 1) = d ^ 2 * (z ^ 2 - 4 * (d - 1)))
-    ∧ (∀ (d z m_cav m E : ℂ),
-      (d - 1) * m_cav ^ 2 + z * m_cav + 1 = 0 →
-      (d - 1) * m ^ 2 + z * m + 1 = E →
-      let s := 2 * (d - 1) * m_cav + z
-      let δ := m - m_cav
-      s ^ 2 = z ^ 2 - 4 * (d - 1) ∧ (d - 1) * δ ^ 2 + s * δ = E)
-    ∧ (∀ (d : ℝ) (s E w sq : ℂ),
-      2 ≤ d → s ≠ 0 →
-      ‖E‖ ≤ ‖s‖ ^ 2 / (4 * (d - 1)) →
-      w = 4 * ((d - 1 : ℝ) : ℂ) * E / s ^ 2 →
-      sq ^ 2 = 1 + w → 0 ≤ sq.re →
-      let δ := 2 * E / (s * (1 + sq))
-      ‖w‖ ≤ 1 ∧ ((d - 1 : ℝ) : ℂ) * δ ^ 2 + s * δ = E ∧ ‖δ‖ ≤ 2 * ‖E‖ / ‖s‖) := by
-  sorry
-
-/-- Target 16: `K_4` matching polynomial root separation and exact 216-covering 3-lift Ramanujan strip root enclosure `(-√7, √7) ⊊ (-2√2, 2√2)`. -/
-theorem k4_matching_poly_and_3lift_ramanujan_root_enclosure :
-    (Real.sqrt 5 < Real.sqrt (3 + Real.sqrt 6)
-      ∧ Real.sqrt (3 + Real.sqrt 6) < 2 * Real.sqrt 2)
-    ∧ (∀ x : ℝ, (x ^ 4 - 6 * x ^ 2 + 3) ^ 2 - 4 * x ^ 2 - 3
-        = x ^ 8 - 12 * x ^ 6 + 42 * x ^ 4 - 40 * x ^ 2 + 6)
-    ∧ (∃ y1 y2 y3 y4 : ℝ,
-        0 < y1 ∧ y1 < 1 ∧ 1 < y2 ∧ y2 < 2 ∧ 2 < y3 ∧ y3 < 5 ∧ 5 < y4 ∧ y4 < 7
-        ∧ k4ThreeLiftQuartic y1 = 0 ∧ k4ThreeLiftQuartic y2 = 0
-        ∧ k4ThreeLiftQuartic y3 = 0 ∧ k4ThreeLiftQuartic y4 = 0)
-    ∧ (Real.sqrt 7 < 2 * Real.sqrt 2) := by
-  sorry
+/-- Pure term-mode closed walk count `T_d(k)` from a fixed root on `𝕋_d`. -/
+public def treeWalkCount (d k : ℕ) : ℕ :=
+  treeWalkAux d k 0
 
 /-- Pure term-mode real adjacency matrix of a 3-regular graph from its neighbor function. -/
 public def cubicAdjMat {m : ℕ} (nbr : Fin m → Fin 3 → Fin m) : Matrix (Fin m) (Fin m) ℝ :=
   Matrix.of fun i j => if j = nbr i 0 ∨ j = nbr i 1 ∨ j = nbr i 2 then 1 else 0
+
+/-- Pure term-mode minimal `8`-vertex connected cubic counterexample `G_8^tri` (`ERR-SGI-05`). -/
+public def g8TriNbr (i : Fin 8) : Fin 3 → Fin 8 :=
+  match i.1 with
+  | 0 => ![1, 2, 3] | 1 => ![0, 2, 4] | 2 => ![0, 1, 5]
+  | 3 => ![0, 6, 7] | 4 => ![1, 6, 7] | 5 => ![2, 6, 7]
+  | 6 => ![3, 4, 5] | _ => ![3, 4, 5]
+
+/-- Pure term-mode Petersen graph neighbor table (`10` vertices, girth `5`). -/
+public def petersenNbr (i : Fin 10) : Fin 3 → Fin 10 :=
+  match i.1 with
+  | 0 => ![1, 4, 5] | 1 => ![0, 2, 6] | 2 => ![1, 3, 7] | 3 => ![2, 4, 8] | 4 => ![0, 3, 9]
+  | 5 => ![0, 7, 8] | 6 => ![1, 8, 9] | 7 => ![2, 5, 9] | 8 => ![3, 5, 6] | _ => ![4, 6, 7]
+
+/-- Pure term-mode `12`-vertex Truncated Tetrahedron neighbor table (`λ = 2`). -/
+public def truncatedTetraNbr (i : Fin 12) : Fin 3 → Fin 12 :=
+  match i.1 with
+  | 0 => ![1, 2, 3] | 1 => ![0, 2, 6] | 2 => ![0, 1, 9]
+  | 3 => ![0, 4, 5] | 4 => ![3, 5, 7] | 5 => ![3, 4, 10]
+  | 6 => ![1, 7, 8] | 7 => ![4, 6, 8] | 8 => ![6, 7, 11]
+  | 9 => ![2, 10, 11] | 10 => ![5, 9, 11] | _ => ![8, 9, 10]
+
+/-- Pure term-mode `14`-vertex cubic minimizer `G_{14}^*` (`λ = (1 + √13)/2`). -/
+public def cubicMin14Nbr (i : Fin 14) : Fin 3 → Fin 14 :=
+  match i.1 with
+  | 0 => ![1, 5, 12] | 1 => ![0, 2, 6] | 2 => ![1, 7, 9] | 3 => ![5, 6, 10]
+  | 4 => ![6, 7, 13] | 5 => ![0, 3, 7] | 6 => ![1, 3, 4] | 7 => ![2, 4, 5]
+  | 8 => ![9, 10, 11] | 9 => ![2, 8, 10] | 10 => ![3, 8, 9] | 11 => ![8, 12, 13]
+  | 12 => ![0, 11, 13] | _ => ![4, 11, 12]
+
+/-- Pure term-mode `n`-eigenvalue Ihara–Bass spectral product `∏_i (1 - μ_i u + (d - 1) u^2)`. -/
+public noncomputable def iharaSpectralProd {n : Type*} [Fintype n]
+    (d : ℕ) (μ : n → ℝ) (u : ℂ) : ℂ :=
+  ∏ i : n, (1 - (μ i : ℂ) * u + ((d - 1 : ℝ) : ℂ) * u ^ 2)
+
+/-- Pure term-mode Hashimoto non-backtracking operator `B` on an oriented arc table. -/
+public def hashimotoMatInt {v m : ℕ} (arcs : Fin m → Fin v × Fin v) :
+    Matrix (Fin m) (Fin m) ℤ :=
+  Matrix.of fun e f => if (arcs e).2 = (arcs f).1 ∧ (arcs f).2 ≠ (arcs e).1 then 1 else 0
+
+/-- Pure term-mode `12`-arc directed table for `K_4`. -/
+public def k4Arcs (e : Fin 12) : Fin 4 × Fin 4 :=
+  match e.1 with
+  | 0 => (0, 1) | 1 => (0, 2) | 2 => (0, 3) | 3 => (1, 0) | 4 => (1, 2) | 5 => (1, 3)
+  | 6 => (2, 0) | 7 => (2, 1) | 8 => (2, 3) | 9 => (3, 0) | 10 => (3, 1) | _ => (3, 2)
+
+/-- Pure term-mode `10`-arc directed table for irregular `K_4 - e`. -/
+public def k4MinusEArcs (e : Fin 10) : Fin 4 × Fin 4 :=
+  match e.1 with
+  | 0 => (0, 1) | 1 => (0, 2) | 2 => (0, 3) | 3 => (1, 0) | 4 => (1, 2)
+  | 5 => (1, 3) | 6 => (2, 0) | 7 => (2, 1) | 8 => (3, 0) | _ => (3, 1)
 
 /-- Pure term-mode `4×4` Hermitian single-edge twisted `K_4` adjacency matrix `H(θ)`. -/
 public noncomputable def twistedK4Mat (θ : ℝ) : Matrix (Fin 4) (Fin 4) ℂ :=
@@ -374,6 +308,377 @@ public noncomputable def multiResolvent {n : Type*} [Fintype n] [DecidableEq n]
     {H : Matrix n n ℂ} (hH : H.IsHermitian) : List ℂ → Matrix n n ℂ
   | [] => 1
   | z :: zs => hermitianResolvent hH z * multiResolvent hH zs
+
+/-- Target 1 (Theorem 1): Universal Brauer ⊆ Geršgorin containment & strict `K(M_1) ⊊ G(M_1)` witness. -/
+theorem brauer_oval_subset_gersgorin_and_strict_sharpening :
+    (∀ (n : Type) [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) (z : ℂ),
+      memBrauer A z → memGersgorin A z)
+    ∧ (memGersgorin brauerWitnessMat (5 : ℂ) ∧ ¬ memBrauer brauerWitnessMat (5 : ℂ)) := by
+  sorry
+
+/-- Target 2 (Theorem 2): Universal Brualdi cycle ⊆ Brauer ovals & strict `B(M_2) ⊊ K(M_2)` witness. -/
+theorem brualdi_cycle_subset_brauer_and_strict_sharpening :
+    (∀ (k : ℕ) (_hk : 2 ≤ k) (d r : Fin k → ℝ),
+      (∀ i, 0 ≤ d i) → (∀ i, 0 ≤ r i) →
+      (∏ i : Fin k, d i ≤ ∏ i : Fin k, r i) →
+      ∃ i j : Fin k, i ≠ j ∧ d i * d j ≤ r i * r j)
+    ∧ (memBrauer brualdiCycleWitnessMat (1 : ℂ)
+      ∧ (∏ i : Fin 3, deletedRowSum brualdiCycleWitnessMat i)
+        < (∏ i : Fin 3, ‖(1 : ℂ) - brualdiCycleWitnessMat i i‖)) := by
+  sorry
+
+/-- Target 3 (Theorem 3): Constructive Varga cycle scaling, universal strict-upper-triangular
+    acyclicity, and exact manuscript witness `M_red = !![0, 1, 0; 0, 0, 1; 0, 0, 4]` with
+    `¬ HasDirectedCycle M_red` and explicit eigenvalues `0, 4`. -/
+theorem varga_scaling_outside_brualdi_and_reducible_obstruction :
+    (∀ (k : ℕ) (hk : 2 ≤ k) (d r : Fin k → ℝ),
+      (∀ i, 0 < d i) → (∀ i, 0 < r i) →
+      (∏ i : Fin k, r i < ∏ i : Fin k, d i) →
+      ∃ x : Fin k → ℝ, (∀ i, 0 < x i) ∧ ∀ i, r i * x (cyclicSucc hk i) < d i * x i)
+    ∧ (∀ (m : ℕ) (A : Matrix (Fin m) (Fin m) ℂ),
+        (∀ i j : Fin m, i ≠ j → A i j ≠ 0 → i.1 < j.1) → ¬ HasDirectedCycle A)
+    ∧ (¬ HasDirectedCycle reducibleAcyclicMat)
+    ∧ (∀ z : ℂ, (z • (1 : Matrix (Fin 3) (Fin 3) ℂ) - reducibleAcyclicMat).det = z ^ 2 * (z - 4))
+    ∧ (reducibleAcyclicMat *ᵥ ![1, 0, 0] = (0 : ℂ) • ![1, 0, 0])
+    ∧ (reducibleAcyclicMat *ᵥ ![1, 4, 16] = (4 : ℂ) • ![1, 4, 16]) := by
+  sorry
+
+/-- Target 4 (Theorem 6(i)): Universal single-summand AND arbitrary-finite-support two-summand
+    independent `2×2` expected characteristic polynomial real splitting (`D + u u^T + w w^T`). -/
+theorem rank_one_expected_charpoly_splits_2x2 (d1 d2 : ℝ) :
+    (∀ (u1 u2 u1' u2' p : ℝ), 0 ≤ p → p ≤ 1 →
+      let E1 : ℝ[X] :=
+        C p * (diagPlusRankOne d1 d2 u1 u2).charpoly
+          + C (1 - p) * (diagPlusRankOne d1 d2 u1' u2').charpoly
+      ∃ r1 r2 : ℝ, r1 ≤ r2 ∧ E1 = (X - C r1) * (X - C r2))
+    ∧ (∀ (ι κ : Type) [Fintype ι] [Fintype κ]
+        (p : ι → ℝ) (q : κ → ℝ) (u1 u2 : ι → ℝ) (w1 w2 : κ → ℝ),
+        (∀ i, 0 ≤ p i) → (∑ i : ι, p i = 1) →
+        (∀ j, 0 ≤ q j) → (∑ j : κ, q j = 1) →
+        let E2 : ℝ[X] :=
+          ∑ i : ι, ∑ j : κ,
+            C (p i * q j) * (diagPlusTwoRankOne2 d1 d2 (u1 i) (u2 i) (w1 j) (w2 j)).charpoly
+        ∃ r1 r2 : ℝ, r1 ≤ r2 ∧ E2 = (X - C r1) * (X - C r2)) := by
+  sorry
+
+/-- Target 5 (Theorem 7): Universal 2×2 Cauchy rank-one interlacing theorem. -/
+theorem cauchy_rank_one_interlacing_2x2 (d1 d2 u1 u2 : ℝ) (hd : d1 ≤ d2) :
+    let q : ℝ[X] := (diagPlusRankOne d1 d2 u1 u2).charpoly
+    (0 ≤ q.eval d1 ∧ q.eval d2 ≤ 0)
+    ∧ ∃ lam1 lam2 : ℝ, d1 ≤ lam1 ∧ lam1 ≤ d2 ∧ d2 ≤ lam2 ∧ q = (X - C lam1) * (X - C lam2) := by
+  sorry
+
+/-- Target 6 (Theorem 6(ii) & `ERR-SGI-04`): Symmetric rank-2 mixture `0, 2I_2` breaks real
+    splitting (`X^2 - 2X + 2 ≥ 1`) AND explicit refutation of retired Edition 2 non-symmetric pair
+    `diag(0, 2), !![1, 1; -1, 1]` whose average is `(X - 1)^2`. -/
+theorem rank_two_mixture_breaks_real_splitting :
+    (let A0 : Matrix (Fin 2) (Fin 2) ℝ := 0
+     let A1 : Matrix (Fin 2) (Fin 2) ℝ := (2 : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ)
+     let p : ℝ[X] := C (1 / 2 : ℝ) * A0.charpoly + C (1 / 2 : ℝ) * A1.charpoly
+     (p = X ^ 2 - C 2 * X + C 2)
+     ∧ (∀ x : ℝ, 1 ≤ p.eval x)
+     ∧ (¬ ∃ r1 r2 : ℝ, p = (X - C r1) * (X - C r2)))
+    ∧ (let B1 : Matrix (Fin 2) (Fin 2) ℝ := !![0, 0; 0, 2]
+       let B2 : Matrix (Fin 2) (Fin 2) ℝ := !![1, 1; -1, 1]
+       C (1 / 2 : ℝ) * B1.charpoly + C (1 / 2 : ℝ) * B2.charpoly = (X - C 1) * (X - C 1)) := by
+  sorry
+
+/-- Target 7 (Theorem 11 & `ERR-SGI-05`): Serre parity, `T_3(0..10)` & `T_4(0..8)` tables,
+    universal `SimpleGraph` closed-walk floor `T_d(k) ≤ (A^k)_{vv}`, exact `k = 3` triangle excess
+    equivalence, minimal `8`-vertex connected cubic counterexample `G_8^tri` (`(A^3)_{3,3} = 0`),
+    and `K_4`/`Petersen` girth-excess benchmarks. -/
+theorem k4_universal_cover_walk_excess :
+    (∀ d m : ℕ, treeWalkCount d (2 * m + 1) = 0)
+    ∧ (treeWalkCount 3 0 = 1 ∧ treeWalkCount 3 2 = 3 ∧ treeWalkCount 3 4 = 15
+        ∧ treeWalkCount 3 6 = 87 ∧ treeWalkCount 3 8 = 543 ∧ treeWalkCount 3 10 = 3543)
+    ∧ (treeWalkCount 4 0 = 1 ∧ treeWalkCount 4 2 = 4 ∧ treeWalkCount 4 4 = 28
+        ∧ treeWalkCount 4 6 = 232 ∧ treeWalkCount 4 8 = 2092)
+    ∧ (∀ (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+        (d : ℕ), (∀ u : V, (Finset.univ.filter (G.Adj u)).card = d) →
+        ∀ (v : V) (k : ℕ), treeWalkCount d k ≤ (G.adjMatrix ℕ ^ k) v v)
+    ∧ (∀ (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] (v : V),
+        0 < (G.adjMatrix ℕ ^ 3) v v ↔ ∃ u w : V, G.Adj v u ∧ G.Adj u w ∧ G.Adj w v)
+    ∧ (∃ (G : SimpleGraph (Fin 8)) (_ : DecidableRel G.Adj),
+        (∀ i j : Fin 8, G.Adj i j ↔ j = g8TriNbr i 0 ∨ j = g8TriNbr i 1 ∨ j = g8TriNbr i 2)
+        ∧ (∀ v : Fin 8, (Finset.univ.filter (G.Adj v)).card = 3)
+        ∧ (∀ v : Fin 8, 0 < (((1 : Matrix (Fin 8) (Fin 8) ℕ) + G.adjMatrix ℕ) ^ 3) 0 v)
+        ∧ (G.adjMatrix ℕ ^ 3) 0 0 = 2
+        ∧ (G.adjMatrix ℕ ^ 3).trace = 6
+        ∧ (G.adjMatrix ℕ ^ 3) 3 3 = treeWalkCount 3 3)
+    ∧ (∀ v : Fin 4, ((⊤ : SimpleGraph (Fin 4)).adjMatrix ℕ ^ 3) v v - treeWalkCount 3 3 = 6)
+    ∧ (∀ v : Fin 10,
+        let A := Matrix.of fun i j : Fin 10 =>
+          if j = petersenNbr i 0 ∨ j = petersenNbr i 1 ∨ j = petersenNbr i 2 then (1 : ℕ) else 0
+        (A ^ 5) v v - treeWalkCount 3 5 = 12) := by
+  sorry
+
+/-- Target 8 (Theorem 12): Universal `SimpleGraph` Alon–Boppana trace floor over ALL finite
+    `d`-regular graphs, unconditional cubic `n ≤ 15` Tier-2 theorem directly on `SimpleGraph V`,
+    and analytic `n ≥ 30` / `n ≥ 22` / bipartite `n ≥ 24, 32` cascade bounds. -/
+theorem alon_boppana_trace_spectral_floor :
+    (∀ (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ),
+      (∀ v : V, (Finset.univ.filter (G.Adj v)).card = d) →
+      ∃ hA : (G.adjMatrix ℝ).IsHermitian,
+        (∀ (ℓ : ℕ) (lam : ℝ) (i0 : V), 0 ≤ lam →
+          hA.eigenvalues i0 = (d : ℝ) →
+          (∀ i : V, i ≠ i0 → |hA.eigenvalues i| ≤ lam) →
+          (Fintype.card V : ℝ) * (treeWalkCount d (2 * ℓ) : ℝ) ≤
+            (d : ℝ) ^ (2 * ℓ) + ((Fintype.card V : ℝ) - 1) * lam ^ (2 * ℓ))
+        ∧ (d = 3 → ∀ (i0 : V), hA.eigenvalues i0 = 3 →
+            (∀ i : V, i ≠ i0 → |hA.eigenvalues i| ≤ 2) → Fintype.card V ≤ 15))
+    ∧ (∀ n : ℕ, 30 ≤ n → (3 : ℝ) ^ 6 + ((n : ℝ) - 1) * (2 : ℝ) ^ 6 < (n : ℝ) * 87)
+    ∧ (∀ n : ℕ, 22 ≤ n → (3 : ℝ) ^ 8 + ((n : ℝ) - 1) * (2 : ℝ) ^ 8 < (n : ℝ) * 543)
+    ∧ (∀ n : ℕ, 24 ≤ n → 2 * (3 : ℝ) ^ 6 + ((n : ℝ) - 2) * (Real.sqrt 3) ^ 6 < (n : ℝ) * 87)
+    ∧ (∀ n : ℕ, 32 ≤ n → 2 * ((3 : ℝ) ^ 4 - 4 * (3 : ℝ) ^ 2) < 3 * (n : ℝ)) := by
+  sorry
+
+/-- Target 9 (Theorem 4): Simultaneous four-link strict separation on `M_*` (including exact
+    Neumann vector `(1159, 1315, 351)/107` and sextic boundary) and universal Neumann contraction. -/
+theorem mstar_four_link_separation_and_global_neumann_residual :
+    (∀ (n : Type) [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) (z : ℂ) (x : n → ℝ),
+      (∀ i, 0 < x i) →
+      (∀ i, 0 < ‖z - A i i‖) →
+      (∀ i, ∑ j ∈ Finset.univ.erase i, ‖A i j‖ * x j = ‖z - A i i‖ * (x i - 1)) →
+      ∀ i, (∑ j ∈ Finset.univ.erase i, ‖A i j‖ * x j) / x i = ‖z - A i i‖ * (1 - (x i)⁻¹)
+        ∧ (∑ j ∈ Finset.univ.erase i, ‖A i j‖ * x j) / x i < ‖z - A i i‖)
+    ∧ (memGersgorin mStarMat (2 : ℂ) ∧ ¬ memBrauer mStarMat (2 : ℂ))
+    ∧ (memBrauer mStarMat ((23 / 4 : ℝ) : ℂ)
+        ∧ deletedRowSum mStarMat 0 * deletedRowSum mStarMat 1
+            < ‖((23 / 4 : ℝ) : ℂ) - mStarMat 0 0‖ * ‖((23 / 4 : ℝ) : ℂ) - mStarMat 1 1‖
+        ∧ (∏ i : Fin 3, deletedRowSum mStarMat i)
+            < ∏ i : Fin 3, ‖((23 / 4 : ℝ) : ℂ) - mStarMat i i‖)
+    ∧ (‖((5 / 4 : ℝ) : ℂ) - mStarMat 0 0‖ * ‖((5 / 4 : ℝ) : ℂ) - mStarMat 1 1‖
+          ≤ deletedRowSum mStarMat 0 * deletedRowSum mStarMat 1
+        ∧ (∀ i : Fin 3,
+            (∑ j ∈ Finset.univ.erase i, ‖mStarMat i j‖ * (![9, 11, 2] : Fin 3 → ℝ) j)
+              / (![9, 11, 2] : Fin 3 → ℝ) i < ‖((5 / 4 : ℝ) : ℂ) - mStarMat i i‖)
+        ∧ (∀ i : Fin 3,
+            ∑ j ∈ Finset.univ.erase i,
+                ‖mStarMat i j‖ * (![1159 / 107, 1315 / 107, 351 / 107] : Fin 3 → ℝ) j
+              = ‖((5 / 4 : ℝ) : ℂ) - mStarMat i i‖
+                  * ((![1159 / 107, 1315 / 107, 351 / 107] : Fin 3 → ℝ) i - 1)))
+    ∧ (memMinimalGersgorin mStarMat (1 : ℂ)
+        ∧ ((1 : Matrix (Fin 3) (Fin 3) ℂ) - mStarMat).det = (-1 : ℂ)
+        ∧ (((1 : ℝ) ^ 2 - 1) ^ 2 * ((1 : ℝ) - 6) ^ 2 < 1
+            ∧ (1 : ℝ) < (((5 / 4 : ℝ) ^ 2 - 1) ^ 2 * ((5 / 4 : ℝ) - 6) ^ 2))) := by
+  sorry
+
+/-- Target 10 (Theorem 5): Universal equimodular phase-alignment construction, UNCONDITIONAL
+    `M_b` / `B` boundary witness (zero Perron assumption), and complete reducible `A_{2SCC}(α)`
+    adaptive scaling equivalence `ε < 2 / α`. -/
+theorem equimodular_boundary_realization_universal :
+    (∀ (n : Type) [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) (z : ℂ) (u : n → ℝ),
+      (∀ i, 0 < u i) → (∀ i, z ≠ A i i) →
+      (∀ i, ∑ j ∈ Finset.univ.erase i, ‖A i j‖ * u j = ‖z - A i i‖ * u i) →
+      ∃ B : Matrix n n ℂ,
+        (∀ i, B i i = A i i) ∧ (∀ i j, ‖B i j‖ = ‖A i j‖) ∧ (∀ i, (u i : ℂ) ≠ 0)
+        ∧ B.mulVec (fun j => (u j : ℂ)) = z • (fun j => (u j : ℂ)))
+    ∧ (memMinimalGersgorin mbBoundaryMat (2 : ℂ)
+        ∧ ((2 : ℂ) • (1 : Matrix (Fin 3) (Fin 3) ℂ) - mbBoundaryMat).det = (-8 : ℂ)
+        ∧ (∀ i, mbEquimodularMat i i = mbBoundaryMat i i)
+        ∧ (∀ i j, ‖mbEquimodularMat i j‖ = ‖mbBoundaryMat i j‖)
+        ∧ mbEquimodularMat *ᵥ ![1, 1, 1] = (2 : ℂ) • ![1, 1, 1])
+    ∧ (∀ (α : ℝ) (x : ℂ),
+        (x • (1 : Matrix (Fin 4) (Fin 4) ℂ) - twoSccMat α).det =
+          (x - 1) * (x + 1) * (x - 4) * (x - 8))
+    ∧ (memGersgorin (twoSccMat 5) (3 : ℂ)
+        ∧ ∀ i : Fin 4,
+            (∑ j ∈ Finset.univ.erase i, ‖twoSccMat 5 i j‖ * (![20, 20, 1, 1] : Fin 4 → ℝ) j)
+              / (![20, 20, 1, 1] : Fin 4 → ℝ) i < ‖(3 : ℂ) - twoSccMat 5 i i‖)
+    ∧ (∀ (α ε : ℝ), 0 < α → 0 < ε →
+        ((∀ i : Fin 4,
+            (∑ j ∈ Finset.univ.erase i, ‖twoSccMat α i j‖ * (![1, 1, ε, ε] : Fin 4 → ℝ) j)
+              / (![1, 1, ε, ε] : Fin 4 → ℝ) i < ‖(3 : ℂ) - twoSccMat α i i‖)
+          ↔ ε < 2 / α)) := by
+  sorry
+
+/-- Target 11 (Theorem 8): Universal `n`-dimensional Matrix Determinant Lemma, secular convex
+    collapse, strict pole sign alternation & IVT existence of ALL `n` interlacing roots, and exact
+    `3×3` two-summand mixed-minor identity. -/
+theorem rank_one_secular_collapse_and_pole_alternation :
+    (∀ (n : ℕ) (d u : Fin n → ℝ) (x : ℝ),
+      (Matrix.of fun i j : Fin n =>
+        (if i = j then x - d i else 0) - u i * u j).det
+        = (secularPoly d (fun i => (u i) ^ 2)).eval x)
+    ∧ (∀ (n m : ℕ) (d : Fin n → ℝ) (p : Fin m → ℝ) (v : Fin m → Fin n → ℝ),
+      (∑ s : Fin m, p s = 1) →
+      (∑ s : Fin m, C (p s) * secularPoly d (fun i => (v s i) ^ 2))
+        = secularPoly d (fun i => ∑ s : Fin m, p s * (v s i) ^ 2))
+    ∧ (∀ (n : ℕ) (d A : Fin n → ℝ) (k : Fin n),
+      (secularPoly d A).eval (d k) = -(A k) * ∏ j ∈ Finset.univ.erase k, (d k - d j))
+    ∧ (∀ (n : ℕ) (hn : 1 ≤ n) (d a : Fin n → ℝ), StrictMono d → (∀ i, 0 < a i) →
+      (∀ (k : Fin n) (hk : k.1 + 1 < n),
+        ∃ r ∈ Set.Ioo (d k) (d ⟨k.1 + 1, hk⟩), (secularPoly d a).eval r = 0)
+      ∧ (∃ r ∈ Set.Ioo
+            (d ⟨n - 1, Nat.sub_lt (Nat.lt_of_lt_of_le Nat.zero_lt_one hn) Nat.one_pos⟩)
+            (d ⟨n - 1, Nat.sub_lt (Nat.lt_of_lt_of_le Nat.zero_lt_one hn) Nat.one_pos⟩
+              + (∑ i : Fin n, a i) + 1),
+          (secularPoly d a).eval r = 0))
+    ∧ (∀ (d u w : Fin 3 → ℝ) (x : ℝ),
+      (x • (1 : Matrix (Fin 3) (Fin 3) ℝ) - diagPlusTwoRankOne3 d u w).det =
+        (x - d 0) * (x - d 1) * (x - d 2)
+        - (u 0 ^ 2 + w 0 ^ 2) * (x - d 1) * (x - d 2)
+        - (u 1 ^ 2 + w 1 ^ 2) * (x - d 0) * (x - d 2)
+        - (u 2 ^ 2 + w 2 ^ 2) * (x - d 0) * (x - d 1)
+        + (u 0 * w 1 - u 1 * w 0) ^ 2 * (x - d 2)
+        + (u 0 * w 2 - u 2 * w 0) ^ 2 * (x - d 1)
+        + (u 1 * w 2 - u 2 * w 1) ^ 2 * (x - d 0)) := by
+  sorry
+
+/-- Target 12 (Theorem 9): Unconditional `m = 2` real multiaffine Rayleigh equivalence
+    (`bc - ad ≥ 0`) AND full arbitrary-degree Pólya–Schur real-rootedness preserver `f + α f'`. -/
+theorem rayleigh_m2_unconditional_iff_and_polya_schur_step :
+    (∀ (a b c d : ℝ), (a ≠ 0 ∨ b ≠ 0 ∨ c ≠ 0 ∨ d ≠ 0) →
+      ((∀ u1 u2 : ℂ, 0 < u1.im → 0 < u2.im →
+          (a : ℂ) * u1 * u2 + (b : ℂ) * u1 + (c : ℂ) * u2 + (d : ℂ) ≠ 0)
+        ↔ 0 ≤ b * c - a * d))
+    ∧ (∀ (ι : Type) [DecidableEq ι] (s : Finset ι) (c : ℝ), c ≠ 0 →
+      ∀ (r : ι → ℝ) (α : ℝ),
+      let f : ℝ[X] := C c * ∏ i ∈ s, (X - C (r i))
+      let g : ℝ[X] := f + C α * f.derivative
+      ∀ z : ℂ, z.im ≠ 0 → (g.map (algebraMap ℝ ℂ)).eval z ≠ 0) := by
+  sorry
+
+/-- Target 13 (Theorem 13): Universal `SimpleGraph` girth-`≥ 5` Moore-shell Rayleigh theorem
+    yielding a genuine nontrivial eigenvector on `1^⊥`, exact `n = 12` Truncated Tetrahedron
+    (`λ = 2`), and exact `n = 14` cubic minimizer `G_{14}^*` (`λ = (1 + √13)/2`). -/
+theorem universal_moore_shell_obstruction_and_exact_n14_cubic_closure :
+    (∀ (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+      (d : ℕ), 3 ≤ d →
+      (∀ x : V, (Finset.univ.filter (G.Adj x)).card = d) →
+      (∀ a b c : V, G.Adj a b → G.Adj b c → ¬ G.Adj a c) →
+      (∀ a b : V, a ≠ b → (Finset.univ.filter (fun u => G.Adj a u ∧ G.Adj u b)).card ≤ 1) →
+      ∀ v : V,
+        let ν : ℝ := (-1 - Real.sqrt (4 * (d : ℝ) - 3)) / 2
+        let S1 : Finset V := Finset.univ.filter (G.Adj v)
+        let S2 : Finset V := Finset.univ.filter (fun w => w ≠ v ∧ ¬ G.Adj v w ∧ ∃ u ∈ S1, G.Adj u w)
+        let f : V → ℝ := fun x =>
+          if x = v then -((d : ℝ) * ν)
+          else if x ∈ S1 then ν - ((d : ℝ) - 1)
+          else if x ∈ S2 then 1
+          else 0
+        let k_out : ℕ := ∑ w ∈ S2, (Finset.univ.filter (fun z => G.Adj w z ∧ z ∉ S1 ∧ z ∉ S2)).card
+        (∑ x : V, f x = 0)
+        ∧ (0 < dotProduct f f)
+        ∧ (dotProduct f (G.adjMatrix ℝ *ᵥ f) - ν * dotProduct f f = -(k_out : ℝ))
+        ∧ (∃ (μ : ℝ) (u : V → ℝ), u ≠ 0 ∧ (∑ x : V, u x = 0)
+            ∧ G.adjMatrix ℝ *ᵥ u = μ • u
+            ∧ μ ≤ ν - (k_out : ℝ) / dotProduct f f))
+    ∧ (∃ hA : (cubicAdjMat truncatedTetraNbr).IsHermitian,
+        cubicAdjMat truncatedTetraNbr *ᵥ (fun _ => (1 : ℝ)) = (3 : ℝ) • (fun _ => (1 : ℝ))
+        ∧ (∀ k : Fin 12, hA.eigenvalues k ≠ 3 → |hA.eigenvalues k| ≤ 2)
+        ∧ (∃ u : Fin 12 → ℝ, u ≠ 0 ∧ (∑ i : Fin 12, u i = 0)
+            ∧ cubicAdjMat truncatedTetraNbr *ᵥ u = (-2 : ℝ) • u))
+    ∧ (∃ hA : (cubicAdjMat cubicMin14Nbr).IsHermitian,
+        cubicAdjMat cubicMin14Nbr *ᵥ (fun _ => (1 : ℝ)) = (3 : ℝ) • (fun _ => (1 : ℝ))
+        ∧ (∀ k : Fin 14, hA.eigenvalues k ≠ 3 → |hA.eigenvalues k| ≤ (1 + Real.sqrt 13) / 2)
+        ∧ (∃ u : Fin 14 → ℝ, u ≠ 0 ∧ (∑ i : Fin 14, u i = 0)
+            ∧ cubicAdjMat cubicMin14Nbr *ᵥ u = (-((1 + Real.sqrt 13) / 2)) • u)) := by
+  sorry
+
+/-- Target 14 (Theorem 14): Full `n`-eigenvalue Ihara–Bass Ramanujan circle & completed product
+    functional equation, weighted `2×2` Schur block, and exact `12×12` `K_4` & `10×10` `K_4 - e`
+    Hashimoto non-backtracking operator traces `tr(B^1..B^6)`. -/
+theorem ihara_bass_ramanujan_circle_and_completed_functional_eq :
+    (∀ (d : ℕ), 2 ≤ d → ∀ lam : ℝ,
+      (∀ u : ℂ, 1 - (lam : ℂ) * u + ((d - 1 : ℝ) : ℂ) * u ^ 2 = 0 →
+        ‖u‖ = (Real.sqrt ((d : ℝ) - 1))⁻¹)
+      ↔ |lam| ≤ 2 * Real.sqrt ((d : ℝ) - 1))
+    ∧ (∀ (n : Type) [Fintype n] (d : ℕ), 2 ≤ d → ∀ (μ : n → ℝ),
+        (∀ u : ℂ, u ≠ 0 →
+          (((d - 1 : ℝ) : ℂ) ^ Fintype.card n * u ^ (2 * Fintype.card n)) *
+            iharaSpectralProd d μ ((((d - 1 : ℝ) : ℂ) * u)⁻¹) = iharaSpectralProd d μ u)
+        ∧ ((∀ i : n, |μ i| ≤ 2 * Real.sqrt ((d : ℝ) - 1)) →
+            ∀ u : ℂ, iharaSpectralProd d μ u = 0 → ‖u‖ = (Real.sqrt ((d : ℝ) - 1))⁻¹))
+    ∧ (∀ (u w12 q1 q2 : ℂ),
+        let W : Matrix (Fin 2) (Fin 2) ℂ := !![0, w12; w12, 0]
+        let Q : Matrix (Fin 2) (Fin 2) ℂ := !![q1, 0; 0, q2]
+        ((1 : Matrix (Fin 2) (Fin 2) ℂ) - u • W + u ^ 2 • Q).det =
+          (1 + q1 * u ^ 2) * (1 + q2 * u ^ 2) - w12 ^ 2 * u ^ 2)
+    ∧ (let B4 := hashimotoMatInt k4Arcs
+       let B4e := hashimotoMatInt k4MinusEArcs
+       ((B4 ^ 1).trace = 0 ∧ (B4 ^ 2).trace = 0 ∧ (B4 ^ 3).trace = 24
+         ∧ (B4 ^ 4).trace = 24 ∧ (B4 ^ 5).trace = 0 ∧ (B4 ^ 6).trace = 96)
+       ∧ ((B4e ^ 1).trace = 0 ∧ (B4e ^ 2).trace = 0 ∧ (B4e ^ 3).trace = 12
+         ∧ (B4e ^ 4).trace = 8 ∧ (B4e ^ 5).trace = 0 ∧ (B4e ^ 6).trace = 24)) := by
+  sorry
+
+/-- Target 15 (Theorem 15): Exact Kesten–McKay cavity/root elimination, UNCONDITIONAL principal
+    Stieltjes branch construction, UNCONDITIONAL perturbed cavity Citardauq construction & stability
+    bound (`‖δ‖ ≤ 2 ‖E‖ / ‖s‖`, zero branch assumption!), and universal real-exponent Ward edge
+    crossover `n^{-2/3} < n^{-1/2}`. -/
+theorem kesten_mckay_loop_equations_and_perturbed_stability_bound :
+    (∀ (d : ℕ) (z m mG : ℂ), 2 ≤ d →
+      z - ((d - 1 : ℝ) : ℂ) * m ≠ 0 → z - (d : ℂ) * m ≠ 0 →
+      m = (z - ((d - 1 : ℝ) : ℂ) * m)⁻¹ → mG = (z - (d : ℂ) * m)⁻¹ →
+      ((d - 1 : ℝ) : ℂ) * m ^ 2 - z * m + 1 = 0
+      ∧ 2 * (z ^ 2 - ((d : ℂ) ^ 2)) * mG =
+          (d : ℂ) * (z - 2 * ((d - 1 : ℝ) : ℂ) * m) - ((d - 2 : ℝ) : ℂ) * z)
+    ∧ (∀ (d : ℕ), 2 ≤ d → ∀ (z : ℂ), 0 < z.im →
+        ∃ m : ℂ,
+          ((d - 1 : ℝ) : ℂ) * m ^ 2 - z * m + 1 = 0
+          ∧ m.im < 0
+          ∧ ‖m‖ < (Real.sqrt ((d : ℝ) - 1))⁻¹
+          ∧ 0 < 1 - ((d : ℝ) - 1) * ‖m‖ ^ 2
+          ∧ 1 - ((d : ℝ) - 1) * ‖m‖ ^ 2 ≤ ‖1 - ((d - 1 : ℝ) : ℂ) * m ^ 2‖)
+    ∧ (∀ (d : ℕ), 2 ≤ d → ∀ (z m E : ℂ),
+        ((d - 1 : ℝ) : ℂ) * m ^ 2 + z * m + 1 = 0 →
+        2 * ((d - 1 : ℝ) : ℂ) * m + z ≠ 0 →
+        let s : ℂ := 2 * ((d - 1 : ℝ) : ℂ) * m + z
+        (∃ w δ : ℂ,
+          w ^ 2 = s ^ 2 + 4 * ((d - 1 : ℝ) : ℂ) * E
+          ∧ s + w ≠ 0
+          ∧ δ = 2 * E / (s + w)
+          ∧ ((d - 1 : ℝ) : ℂ) * δ ^ 2 + s * δ - E = 0
+          ∧ ((d - 1 : ℝ) : ℂ) * (m + δ) ^ 2 + z * (m + δ) + 1 = E
+          ∧ ‖δ‖ ≤ 2 * ‖E‖ / ‖s‖)
+        ∧ (∀ δ' : ℂ,
+            ((d - 1 : ℝ) : ℂ) * δ' ^ 2 + s * δ' - E = 0 →
+            ‖δ'‖ ≤ ‖s‖ / (2 * ((d : ℝ) - 1)) →
+            ‖δ'‖ ≤ 2 * ‖E‖ / ‖s‖))
+    ∧ (∀ n : ℝ, 1 < n → n ^ (-(2 / 3 : ℝ)) < n ^ (-(1 / 2 : ℝ)))
+    ∧ ((64 : ℝ) ^ (-(2 / 3 : ℝ)) = 1 / 16 ∧ (64 : ℝ) ^ (-(1 / 2 : ℝ)) = 1 / 8
+      ∧ (1 / 16 : ℝ) < 1 / 8) := by
+  sorry
+
+open Classical in
+/-- Target 16 (Theorem 10): Complete kernel-checked `64`-signing census AND `216`-lift `3`-lift
+    census of `K_4` directly from literal `4×4` and `12×12` adjacency matrices (`48+8+8 = 64`;
+    `158` Ramanujan incl. `6` TT + `36` non-Ramanujan + `22` disconnected + `0` bipartite = `216`;
+    exact expected polynomials and `4`-root IVT enclosure inside `(0, 7) ⊂ (0, 8)`). -/
+theorem k4_matching_poly_and_3lift_ramanujan_root_enclosure :
+    ((Finset.univ.filter fun s : Fin 6 → Bool =>
+        (signedK4Mat s).charpoly = (X ^ 2 - C 5) * (X ^ 2 - C 1)).card = 48)
+    ∧ ((Finset.univ.filter fun s : Fin 6 → Bool =>
+        (signedK4Mat s).charpoly = (X - C 3) * (X + C 1) ^ 3).card = 8)
+    ∧ ((Finset.univ.filter fun s : Fin 6 → Bool =>
+        (signedK4Mat s).charpoly = (X + C 3) * (X - C 1) ^ 3).card = 8)
+    ∧ ((∑ s : Fin 6 → Bool, (signedK4Mat s).charpoly) = C 64 * (X ^ 4 - C 6 * X ^ 2 + C 3))
+    ∧ (∀ x : ℝ, x ^ 4 - 6 * x ^ 2 + 3 = 0 → |x| < 2 * Real.sqrt 2)
+    ∧ (∀ t : Fin 216,
+        (lift3AdjMat t).charpoly = (X - C 3) * (X + C 1) ^ 3 * (lift3NewMat t).charpoly)
+    ∧ ((Finset.univ.filter fun t : Fin 216 =>
+        ((lift3NewMat t).charpoly.map (Int.castRingHom ℝ)).eval 3 = 0).card = 22)
+    ∧ ((Finset.univ.filter fun t : Fin 216 =>
+        ((lift3NewMat t).charpoly.map (Int.castRingHom ℝ)).eval 3 ≠ 0 ∧
+        ((lift3NewMat t).charpoly.map (Int.castRingHom ℝ)).eval (-3) = 0).card = 0)
+    ∧ ((Finset.univ.filter fun t : Fin 216 =>
+        ∀ x : ℝ, 2 * Real.sqrt 2 ≤ |x| →
+          ((lift3NewMat t).charpoly.map (Int.castRingHom ℝ)).eval x ≠ 0).card = 158)
+    ∧ ((Finset.univ.filter fun t : Fin 216 =>
+        (lift3NewMat t).charpoly = X ^ 2 * (X - C 2) ^ 3 * (X + C 2) ^ 3).card = 6)
+    ∧ ((Finset.univ.filter fun t : Fin 216 =>
+        ((lift3NewMat t).charpoly.map (Int.castRingHom ℝ)).eval 3 ≠ 0 ∧
+        ∃ r : ℝ, 2 * Real.sqrt 2 < |r| ∧ |r| < 3 ∧
+          ((lift3NewMat t).charpoly.map (Int.castRingHom ℝ)).eval r = 0).card = 36)
+    ∧ ((∑ t : Fin 216, (lift3NewMat t).charpoly) =
+        C 216 * (X ^ 8 - C 12 * X ^ 6 + C 42 * X ^ 4 - C 40 * X ^ 2 + C 6))
+    ∧ (let Q : ℝ[X] := X ^ 4 - C 12 * X ^ 3 + C 42 * X ^ 2 - C 40 * X + C 6
+       (∃ y1 ∈ Set.Ioo (0 : ℝ) (1 / 2), Q.eval y1 = 0)
+       ∧ (∃ y2 ∈ Set.Ioo (1 / 2 : ℝ) 2, Q.eval y2 = 0)
+       ∧ (∃ y3 ∈ Set.Ioo (2 : ℝ) 5, Q.eval y3 = 0)
+       ∧ (∃ y4 ∈ Set.Ioo (5 : ℝ) 7, Q.eval y4 = 0)) := by
+  sorry
 
 /-- Target 17 (OP1): Analytic single-edge twist `K_4` determinant, `r ∈ {2,3,4,5}` vs. `r = 6`
     positive-edge threshold separation, `r = 3, 4` negative-edge IVT roots, non-Abelian `r = 5`

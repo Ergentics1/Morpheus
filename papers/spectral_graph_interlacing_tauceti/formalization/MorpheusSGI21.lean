@@ -5,11 +5,9 @@
 
 module
 
-public import MorpheusSGI21.LocalizationTheorems
-public import MorpheusSGI21.InterlacingAndWalks
-public import MorpheusSGI21.Edition2SpectralClosures
 public import MorpheusSGI21.API.MatrixLocalization
 public import MorpheusSGI21.API.InterlacingTheory
+public import MorpheusSGI21.API.K4LiftCensus
 public import MorpheusSGI21.API.RegularGraphWalks
 public import MorpheusSGI21.API.IharaLoop
 public import MorpheusSGI21.API.ResolventWard

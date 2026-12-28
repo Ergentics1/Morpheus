@@ -1,16 +1,21 @@
-# Paper #21 Edition 2 Mathlib4 `v4.36.0` Palomar 3-Kernel Companion (`MorpheusSGI21`)
+# Paper #21 Edition 3 Mathlib4 `v4.36.0` Palomar 3-Kernel Companion (`MorpheusSGI21`)
 
 **Author:** Ashton Wilson (Ergentics, LLC)  
 **Repository License:** MIT (`LICENSE` at repository root); individual Lean source files carry Apache License 2.0 (`LICENSE-APACHE`, `Copyright (c) 2026 Ergentics LLC. All rights reserved.`)  
 **Toolchain:** `leanprover/lean4:v4.36.0` + `Mathlib4 v4.36.0` (`-DwarningAsError=true`, `-DautoImplicit=false`)
 
-Isolated Mathlib4 `v4.36.0` statement–proof separated formalization backing **Morpheus Paper #21 Edition 2** (*Sharp Eigenvalue Localization, Rank-One Interlacing Families, and Universal-Cover Tree-Walk Obstructions for Regular Graphs*) and unifying all four merged upstream `TauCetiProject/TauCeti` pull requests (`#54991`, `#59188`, `#59228`, `#59222`).
+Isolated Mathlib4 `v4.36.0` statement–proof separated formalization backing **Morpheus Paper #21 Edition 3** (*Sharp Eigenvalue Localization, Rank-One Interlacing, and Universal-Cover Spectral Obstructions*) and unifying all four merged upstream `TauCetiProject/TauCeti` pull requests (`#54991`, `#59188`, `#59228`, `#59222`).
 
-## Reusable Library API (`MorpheusSGI21/API/`)
+## Modular Reusable Library API (`MorpheusSGI21/API/`, `8` Modules)
 
+- `MorpheusSGI21.API.MatrixLocalization` — Universal Brauer-in-Geršgorin, division-free cyclic-shift Brualdi-in-Brauer, constructive Varga cycle scaling, strict-upper-triangular acyclicity & exact Theorem 3 `M_red`, simultaneous 4-link separation on `M_*`, universal equimodular phase alignment, unconditional `M_b`/`B` boundary witness, and complete `A_{2SCC}(α)` adaptive scaling equivalence `ε < 2/α`.
+- `MorpheusSGI21.API.InterlacingTheory` — Single-summand and arbitrary-finite-support two-summand independent `2×2` expected characteristic polynomial splitting, symmetric rank-2 obstruction (`0`, `2I_2`) + `ERR-SGI-04` refutation, universal `2×2` Cauchy interlacing, arbitrary-$n$ Matrix Determinant Lemma + pole alternation + IVT root existence, exact `3×3` mixed minors, unconditional $m = 2$ Rayleigh equivalence, and arbitrary-degree Pólya–Schur real-rootedness preservation.
+- `MorpheusSGI21.API.K4LiftCensus` — Complete kernel-checked `64`-signing census and `216`-lift `3`-lift census of `K_4` directly from literal `4×4` and `12×12` adjacency matrices (`48+8+8=64`; `22` disconnected, `0` bipartite, `158` Ramanujan incl. `6` truncated tetrahedra, `36` non-Ramanujan; exact expected polynomials and 4-root IVT enclosure).
+- `MorpheusSGI21.API.RegularGraphWalks` — Serre parity, Kesten–McKay tree-walk tables `T_3(0..10)` & `T_4(0..8)`, universal `SimpleGraph` closed-walk floor `T_d(k) ≤ (A^k)_{vv}`, exact `k = 3` triangle excess iff, minimal `8`-vertex connected cubic `ERR-SGI-05` witness `G_8^tri`, universal `SimpleGraph` Alon–Boppana trace floor & cubic `n ≤ 15` Tier-2 bound, universal `SimpleGraph` girth-`≥ 5` Moore-shell Rayleigh eigenvector theorem, and exact `n = 12` Truncated Tetrahedron & `n = 14` $G_{14}^*$ extremizers.
+- `MorpheusSGI21.API.IharaLoop` — Local & $n$-eigenvalue Ihara–Bass Ramanujan circle iff and completed functional equation, weighted `2×2` Schur block, exact `12×12` `K_4` & `10×10` `K_4 - e` Hashimoto traces, Kesten–McKay cavity/root elimination, unconditional `upperHalfSqrt` principal Stieltjes branch, unconditional `rightHalfSqrt` perturbed cavity Citardauq construction & stability bound, and universal real-exponent Ward crossover `n^{-2/3} < n^{-1/2}`.
 - `MorpheusSGI21.API.ResolventWard` — Polymorphic Hermitian spectral resolvent (`hermitianResolvent`, `normalizedStieltjes`), two-sided inverse, First Resolvent Identity, exact row-wise & tracial Ward identities, and universal deterministic edge-exclusion theorem (`eigenvalue_exclusion_of_stieltjes_im_lt`).
 - `MorpheusSGI21.API.LoopHierarchy` — Arbitrary-order `k`-point resolvent loop products (`multiResolvent`), spectral trace collapse, recursive divided-difference loop-hierarchy identity, full `MeasureTheory.IsProbabilityMeasure` `L^{2p}(ℙ)` Markov loop-stability tail bound, end-to-end probabilistic spectral-edge rigidity theorem, and `N → ∞` asymptotic moment vanishing.
-- `MorpheusSGI21.API.GraphSpectrum` — Minimal-polynomial spectral containment (`eigenvalue_isRoot_of_aeval_eq_zero`), Rayleigh–Ritz bounds, deflated `d`-regular Rayleigh–Ritz on `1^⊥`, exact `±√c` eigenvector extraction from `A^2 v = c v`, universal `SimpleGraph.adjMatrix` `d`-regular quartic-moment spectral floor, and sparse `O(1)` 3-regular adjacency power bridges.
+- `MorpheusSGI21.API.GraphSpectrum` — Minimal-polynomial spectral containment (`eigenvalue_isRoot_of_aeval_eq_zero`), Rayleigh–Ritz bounds, deflated `d`-regular Rayleigh–Ritz on `1^⊥`, exact `±√c` eigenvector extraction from `A^2 v = c v`, universal `SimpleGraph.adjMatrix` `d`-regular quartic-moment spectral floor, and `O(m)` sparse `Vec20` + `PolyFactor` polynomial annihilation engine.
 
 ## Targets (`20/20` Complete `proved` `V1`, Accepted under 3-Kernel `lake comparator`)
 

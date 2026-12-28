@@ -6,37 +6,20 @@
 version: "v0.4"
 
 project:
-  name: "Morpheus Paper #21 Edition 2 (Sharp Eigenvalue Localization, Rank-One Interlacing Families, Universal-Cover Obstructions, and Open Problems 1–3 Closures) Mathlib4 Formalization — 20/20 Spectral & Probabilistic Suite"
+  name: "Morpheus Paper #21 Edition 3 (Sharp Eigenvalue Localization, Rank-One Interlacing, Universal-Cover Spectral Obstructions, and Open Problems 1–3 Closures) Mathlib4 Formalization — 20/20 Modular Spectral Suite"
   description: >-
     Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 20 standalone universally
-    quantified matrix-localization, polynomial-interlacing, Ihara-Bass zeta,
-    Kesten-McKay loop-equation, universal-cover spectral-graph, and full
-    probabilistic loop-hierarchy theorems over canonical Mathlib4 Complex, Real,
-    Real[X], Finset.prod, SimpleGraph, Matrix.IsHermitian.eigenvalues, and
-    MeasureTheory.IsProbabilityMeasure types backing Morpheus Paper #21 Edition 2
-    and unifying all four merged upstream TauCetiProject/TauCeti pull requests
-    (#54991, #59188, #59228, #59222), structured atop three reusable library API
-    modules (MorpheusSGI21.API.ResolventWard, MorpheusSGI21.API.LoopHierarchy,
-    MorpheusSGI21.API.GraphSpectrum):
-    (1)-(16) complete localization, interlacing, Ihara-Bass, Moore-shell,
-    Kesten-McKay, and K_4 3-lift spectral suite;
-    (17) Open Problem 1 closure: universal 4x4 Hermitian single-edge twist
-    K_4 determinant (x+1)(x^3 - x^2 - 5x + 1 - 4 cos theta), exact positive-edge
-    threshold separation for r in {2,3,4,5} vs. r = 6, IVT negative-edge root
-    isolations for r = 3, 4, explicit 20x20 non-Abelian 5-lift positive-edge
-    exceedance witness (lambda_2 > 2 sqrt(2)), and exact finite-r peak chain;
-    (18) Open Problem 2 closure: universal d-regular SimpleGraph quartic-moment
-    floor (lambda > 2 for all cubic graphs with n >= 16) and exact sqrt(5)
-    extremal plateau at n = 16 (V_4-lift of K_4), n = 18 (4-inflated Petersen),
-    and n = 20 (Regular Dodecahedron) via minimal-polynomial annihilation and
-    explicit +-sqrt(5) nontrivial eigenvectors on 1^perp;
-    (19) Open Problem 3 Part A: universal finite-dimensional Hermitian spectral
-    resolvent two-sided inverse, first resolvent identity, exact row-wise and
-    tracial Ward identities, and deterministic spectral-edge exclusion theorem;
-    and (20) Open Problem 3 Part B: arbitrary-order k-point resolvent
-    loop-hierarchy divided-difference recursion, full MeasureTheory
-    IsProbabilityMeasure L^(2p)(P) probabilistic spectral-edge rigidity theorem,
-    and universal N -> infty asymptotic high-moment loop-error vanishing.
+    quantified matrix-localization, interlacing-polynomial, K_4 lift-census,
+    universal SimpleGraph tree-walk/Alon-Boppana/Moore-shell, Ihara-Bass zeta,
+    unconditional Kesten-McKay cavity/Citardauq stability, and probabilistic
+    loop-hierarchy theorems over canonical Mathlib4 Complex, Real, Real[X],
+    Finset, SimpleGraph, Matrix.IsHermitian.eigenvalues, and
+    MeasureTheory.IsProbabilityMeasure types backing Morpheus Paper #21
+    Edition 3 (v1.30.0) and unifying all four merged upstream
+    TauCetiProject/TauCeti pull requests (#54991, #59188, #59228, #59222),
+    structured atop eight modular reusable API libraries
+    (MorpheusSGI21.API.{MatrixLocalization, InterlacingTheory, K4LiftCensus,
+    RegularGraphWalks, IharaLoop, ResolventWard, LoopHierarchy, GraphSpectrum}).
   authors:
     - "Ashton Wilson"
   license: "MIT"
@@ -49,21 +32,26 @@ classification:
 
 sources:
   - title: >-
-      Sharp Eigenvalue Localization, Rank-One Interlacing Families, and
-      Universal-Cover Tree-Walk Obstructions for Regular Graphs
+      Sharp Eigenvalue Localization, Rank-One Interlacing, and
+      Universal-Cover Spectral Obstructions
     authors:
       - "Ashton Wilson"
-    id: "morpheus:paper21-ed2"
+    id: "morpheus:paper21-ed3"
     type: "paper"
     location: "https://github.com/Ergentics1/Morpheus/tree/main/papers/spectral_graph_interlacing_tauceti"
     relationship: "formalizes"
     note: >-
-      Primary Morpheus Paper #21 Edition 2 monograph (Ergentics, LLC, Hexagon
-      hexagon:2612.10018, PRISMA-Math v1.5) together with end-to-end formal
-      closures of Section 7 Open Problems 1-3. All 20/20 Mathlib4 theorems are
-      proved completely (0 partial, 0 sorryAx) over canonical Mathlib4 v4.36.0
-      types alongside 32 choice-free Pure Lean 4.36.0 theorems in
-      papers/spectral_graph_interlacing_tauceti/lean/.
+      Primary Morpheus Paper #21 Edition 3 monograph (Ergentics, LLC, Hexagon
+      hexagon:2612.10018, PRISMA-Math v1.6, v1.30.0) together with Section 7
+      Open Problems 1-3 closures. All 20/20 Mathlib4 declarations are proved
+      completely (0 partial, 0 sorryAx) alongside 36 choice-free Pure Lean
+      4.36.0 theorems in papers/spectral_graph_interlacing_tauceti/lean/.
+      Classical external theorems invoked in prose (Perron-Frobenius existence
+      in Theorem 5(i), Bass's general 2|E|x2|E| determinant factorization in
+      Theorem 14) and exhaustive computational enumerations (509 connected
+      14-vertex cubic graphs and Hoffman-Singleton H_1..H_5 in Theorem 13;
+      3,200 empirical samples and B1-B8 hybrid probes in Theorem 16) are
+      explicitly separated from the 20 deductive Lean declarations below.
     author_endorsement: "participated"
   - title: >-
       Limits for the characteristic roots of a matrix. II
@@ -118,7 +106,8 @@ sources:
     relationship: "adapts"
     note: >-
       Inventiones Mathematicae 177(3) (2009), 541-569 (arXiv:0809.0401).
-      Rayleigh stability criterion and Polya-Schur step formalized in Theorem 12.
+      Rayleigh stability criterion and arbitrary-degree Polya-Schur step
+      formalized in Target 12 (Theorem 9).
 
 related_formalizations:
   - name: "TauCetiProject/TauCeti PR #54991 (Brauer Ovals of Cassini)"
@@ -140,14 +129,14 @@ related_formalizations:
 
 status:
   scope: >-
-    Proves all 20/20 standalone universally quantified Mathlib4 theorems in
+    Proves all 20/20 standalone universally quantified Mathlib4 declarations in
     Challenge.lean / Solution.lean (audited via #print axioms in Audit.lean)
     over canonical Mathlib4 v4.36.0 types (0 partial, 0 sorryAx), structured
-    atop three reusable API modules (MorpheusSGI21.API.ResolventWard,
-    MorpheusSGI21.API.LoopHierarchy, MorpheusSGI21.API.GraphSpectrum).
-    Complements the 32 choice-free Pure Lean 4.36.0 theorems in
-    papers/spectral_graph_interlacing_tauceti/lean/ and unifies all four
-    merged upstream TauCetiProject/TauCeti commits.
+    atop eight modular API libraries (MatrixLocalization, InterlacingTheory,
+    K4LiftCensus, RegularGraphWalks, IharaLoop, ResolventWard, LoopHierarchy,
+    GraphSpectrum). Complements the 36 choice-free Pure Lean 4.36.0 theorems in
+    papers/spectral_graph_interlacing_tauceti/lean/ and unifies all four merged
+    upstream TauCetiProject/TauCeti commits.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -259,26 +248,45 @@ status:
 automation:
   methods:
     - method: "manual"
-      notes: "Human mathematical problem formulation, zero-trust audit, open-problem frontier design, and editorial review by Ashton Wilson (Ergentics, LLC)."
+      notes: "Human mathematical problem formulation, zero-trust moderation audit, open-problem frontier design, and editorial review by Ashton Wilson (Ergentics, LLC)."
     - method: "agent"
       model: "Gemini 4 Neon"
-      notes: "Authored and verified 20/20 complete Mathlib4 v4.36.0 spectral-graph, extremal-cubic, Hermitian resolvent/Ward, and probabilistic loop-hierarchy theorems atop three reusable API modules under sole human direction."
+      notes: "Authored and verified 20/20 complete Mathlib4 v4.36.0 theorems atop eight modular reusable API libraries under sole human direction."
     - method: "autonomous"
       model: "Morpheus-AutoProver-v0.3"
-      notes: "Cross-checked native Morpheus deterministic Rust/C++20/Java/Python SEAM_P21, SEAM_P21_ED2, and Hybrid Bound Test SEAM_P21_HYBRID parity."
+      notes: "Cross-checked native Morpheus deterministic Rust/C++20/Java/Python SEAM_P21, SEAM_P21_ED2, SEAM_P21_HYBRID, and SEAM_P21_OP parity."
 
 fidelity:
   statement_alignment: "exact"
   definition_fidelity: "exact"
   divergences: >-
-    None on the 20 formalized finite-dimensional algebraic, spectral-graph,
-    analytic, and measure-theoretic theorems: all 20/20 declarations are proved
-    completely (0 partial, 0 sorryAx) over canonical Mathlib4 v4.36.0 types.
-    Exhaustive graph censuses (such as all 509 connected 14-vertex cubic graphs,
-    all 555,850 connected cubic graphs at n in {16, 18, 20}, and all 14,048
-    K_4 lifts at r in {2, 3, 4}) and finite-sample random-graph experiments are
-    audited independently in the multi-language deterministic verifiers and
-    documented separately from the universal formal theorems.
+    All 20/20 declared Lean 4 theorems are proved completely (0 sorryAx, 0
+    partial) over canonical Mathlib4 v4.36.0 types, closing every Edition 2
+    formalization gap (exact manuscript acyclic M_red in Theorem 3;
+    unconditional M_b/B & A_{2SCC}(alpha) iff in Theorem 5; arbitrary-finite-
+    support two-summand splitting & symmetric 0/2I_2 in Theorem 6; universal
+    n-dim Matrix Determinant Lemma & IVT root existence in Theorem 8;
+    arbitrary-degree Polya-Schur in Theorem 9; complete kernel-checked 64
+    signings & 216 3-lifts in Theorem 10; universal SimpleGraph walk floor,
+    k=3 triangle iff, and 8-vertex G_8^tri witness in Theorem 11; universal
+    SimpleGraph Alon-Boppana & cubic n<=15 in Theorem 12; universal SimpleGraph
+    girth>=5 Moore-shell eigenvector plus n=12 TT & n=14 G_14* in Theorem 13;
+    n-eigenvalue Ihara-Bass & K_4/K_4-e Hashimoto traces in Theorem 14; and
+    unconditional principal Kesten-McKay branch, unconditional perturbed
+    Citardauq stability, and real-exponent Ward crossover in Theorem 15).
+    Explicit external boundaries not formalized inside Lean 4: (a) existence of
+    a positive Perron-Frobenius eigenvector for general irreducible z in
+    partial G^R(A) in Theorem 5(i) (invokes Varga 1965 / Perron-Frobenius;
+    phase alignment given u > 0 and concrete M_b/B witness are proved);
+    (b) general 2|E|x2|E| Bass and weighted irregular determinant factorizations
+    in Theorem 14 (classical Bass 1992; n-factor functional equation, Ramanujan
+    circle iff, 2x2 Schur block, and K_4/K_4-e traces are proved); (c)
+    exhaustive completeness over all 509 connected 14-vertex cubic graphs and
+    Hoffman-Singleton H_1..H_5 cut counts in Theorem 13 (verified by exact
+    multi-language computational enumeration; universal Moore-shell bound and
+    exact n=12 TT & n=14 G_14* spectra are proved); and (d) empirical 3,200-
+    sample random-graph sweeps and B1-B8 hybrid probes in Theorem 16
+    (computational calibration, separate from deductive Lean proofs).
   notes: >-
     All 20 theorem statements carry explicit non-vacuous universal parameters
     over canonical Mathlib4 v4.36.0 definitions, minimal Challenge.lean imports,
@@ -302,86 +310,86 @@ alignment:
   summary: >-
     All 20/20 theorems (100% universally quantified, 0 partial, 0 sorryAx) align
     directly with canonical Mathlib4 v4.36.0 definitions, Morpheus Paper #21
-    Edition 2 plus Section 7 Open Problems 1-3, and merged upstream
+    Edition 3 (Theorems 1-15 + Section 7 Open Problems 1-3), and merged upstream
     TauCetiProject/TauCeti commits (#54991, #59188, #59228, #59222).
   statements:
-    - source_statement: "Paper #21 Thm 2.2 (V1): Universal Brauer-in-Gersgorin containment K(A) subseteq G(A) and strict witness M_1 at z = 5"
+    - source_statement: "Paper #21 Thm 1 (V1, Complete): Universal Brauer-in-Gersgorin containment K(A) subseteq G(A) and strict witness M_1 at z = 5"
       lean: "MorpheusSGI21Challenge.brauer_oval_subset_gersgorin_and_strict_sharpening"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Thm 2.3 (V1): Division-free cyclic-shift Brualdi-in-Brauer containment B(A) subseteq K(A) and strict witness M_2 at z = 1"
+    - source_statement: "Paper #21 Thm 2 (V1, Complete): Division-free cyclic-shift Brualdi-in-Brauer containment B(A) subseteq K(A) and strict witness M_2 at z = 1"
       lean: "MorpheusSGI21Challenge.brualdi_cycle_subset_brauer_and_strict_sharpening"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Thms 2.5 & 5.1(i) (V1): Constructive Varga diagonal scaling outside directed cycles and reducible M_red Brualdi obstruction"
+    - source_statement: "Paper #21 Thm 3 (V1, Complete): Constructive Varga cycle scaling, universal strict-upper-triangular acyclicity, and exact manuscript reducible M_red = [[0,1,0],[0,0,1],[0,0,4]] with no directed cycles and eigenvalues 0, 4"
       lean: "MorpheusSGI21Challenge.varga_scaling_outside_brualdi_and_reducible_obstruction"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Thm 3.1 (V1): Universal 2x2 independent rank-one expected characteristic polynomial real splitting"
+    - source_statement: "Paper #21 Thm 6(i) (V1, Complete): Universal single-summand and arbitrary-finite-support two-summand independent 2x2 expected charpoly real splitting"
       lean: "MorpheusSGI21Challenge.rank_one_expected_charpoly_splits_2x2"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Thm 3.2 (V1): Universal 2x2 Cauchy rank-one interlacing d_1 <= lambda_1 <= d_2 <= lambda_2"
+    - source_statement: "Paper #21 Thm 7 (V1, Complete): Universal 2x2 Cauchy rank-one interlacing d_1 <= lambda_1 <= d_2 <= lambda_2"
       lean: "MorpheusSGI21Challenge.cauchy_rank_one_interlacing_2x2"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Thm 5.1(ii) (V1): Rank-two convex mixture x^2 - 2x + 2 non-splitting obstruction over R[X]"
+    - source_statement: "Paper #21 Thm 6(ii) & ERR-SGI-04 (V1, Complete): Symmetric rank-two obstruction (0, 2I_2 -> x^2 - 2x + 2 >= 1) and refutation of retired Edition 2 non-symmetric pair (diag(0,2), [[1,1],[-1,1]] -> (x-1)^2)"
       lean: "MorpheusSGI21Challenge.rank_two_mixture_breaks_real_splitting"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Thms 4.2 & 5.1(iii) (V1): Exact K_4 closed-walk matrix powers vs. T_3(k) tree-walk floor"
+    - source_statement: "Paper #21 Thm 11 & ERR-SGI-05 (V1, Scoped): Serre parity, T_3(0..10) & T_4(0..8), universal SimpleGraph walk floor T_d(k) <= (A^k)_vv, exact k=3 triangle iff, minimal 8-vertex cubic G_8^tri counterexample ((A^3)_33 = 0), and K_4/Petersen girth excess (general k<g equality and GP(8,3) +18 documented in API & verifiers)"
       lean: "MorpheusSGI21Challenge.k4_universal_cover_walk_excess"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Thm 4.3 (V1): Universal Alon-Boppana trace spectral floor and baseline n >= 30 degree-6 threshold"
+    - source_statement: "Paper #21 Thm 12 (V1, Complete): Universal SimpleGraph Alon-Boppana trace floor over all d-regular graphs, unconditional cubic n <= 15 Tier-2 bound directly on SimpleGraph V, and n >= 30, 22, 24, 32 cascade"
       lean: "MorpheusSGI21Challenge.alon_boppana_trace_spectral_floor"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Ed. 2 Thm 2.6 (V1): Strict 4-link localization separation on M_* and global Neumann-series contraction residual"
+    - source_statement: "Paper #21 Thm 4 (V1, Complete): Universal Neumann contraction residual and simultaneous 4-link strict separation on M_* (z=2, 23/4, 5/4, 1; scaling (9,11,2) & (1159,1315,351)/107; sextic boundary)"
       lean: "MorpheusSGI21Challenge.mstar_four_link_separation_and_global_neumann_residual"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Ed. 2 Thm 2.7 (V1): Universal equimodular boundary realization on circles |z - a_ii| = r_i"
+    - source_statement: "Paper #21 Thm 5 (V1, Scoped on Perron existence): Universal equimodular phase-alignment given positive Perron vector u > 0, unconditional M_b/B boundary witness, and complete A_{2SCC}(alpha) iff epsilon < 2/alpha (general Perron-Frobenius existence cited from Varga 1965)"
       lean: "MorpheusSGI21Challenge.equimodular_boundary_realization_universal"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Ed. 2 Thm 3.3 (V1): Universal rank-one secular collapse and pole sign-alternation"
+    - source_statement: "Paper #21 Thm 8 (V1, Complete): Universal n-dim Matrix Determinant Lemma, secular convex collapse, pole sign alternation, IVT existence of all n strictly interlacing roots, and exact 3x3 two-summand mixed-minor identity"
       lean: "MorpheusSGI21Challenge.rank_one_secular_collapse_and_pole_alternation"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Ed. 2 Thm 3.4 (V1): Unconditional m=2 real multiaffine Rayleigh stability iff bc - ad >= 0 and Polya-Schur real-rootedness step"
+    - source_statement: "Paper #21 Thm 9 (V1, Complete): Unconditional m=2 real multiaffine Rayleigh iff (bc - ad >= 0) and arbitrary-degree Polya-Schur real-rootedness preserver f + alpha f'"
       lean: "MorpheusSGI21Challenge.rayleigh_m2_unconditional_iff_and_polya_schur_step"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Ed. 2 Thm 4.4 (V1): Universal Moore-shell algebraic obstruction identity and exact n >= 14 cubic spectral floor lambda > 2"
+    - source_statement: "Paper #21 Thm 13 (V1, Scoped on 509-graph census & H_1..H_5): Universal SimpleGraph girth>=5 Moore-shell Rayleigh eigenvector theorem, exact n=12 Truncated Tetrahedron (lambda=2), and exact n=14 minimizer G_14* (lambda=(1+sqrt(13))/2) (509-graph completeness & H_1..H_5 verified computationally)"
       lean: "MorpheusSGI21Challenge.universal_moore_shell_obstruction_and_exact_n14_cubic_closure"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Ed. 2 Thm 4.5 (V1): Ihara-Bass Ramanujan root circle |u| = (d-1)^(-1/2) and completed functional equation"
+    - source_statement: "Paper #21 Thm 14 (V1, Scoped on general Bass factorization): Local & n-eigenvalue Ihara-Bass Ramanujan circle iff and completed functional equation, weighted 2x2 Schur block, and exact 12x12 K_4 & 10x10 K_4-e Hashimoto traces (general 2|E|x2|E| Bass factorization cited from Bass 1992)"
       lean: "MorpheusSGI21Challenge.ihara_bass_ramanujan_circle_and_completed_functional_eq"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Ed. 2 Thm 4.6 (V1): Kesten-McKay cavity/root loop equations and perturbed stability bound with repaired Ward edge scale"
+    - source_statement: "Paper #21 Thm 15 (V1, Complete): Exact Kesten-McKay cavity/root elimination, unconditional principal Stieltjes branch, unconditional perturbed Citardauq construction & stability bound ||delta|| <= 2||E||/||s||, and universal real-exponent Ward crossover n^(-2/3) < n^(-1/2)"
       lean: "MorpheusSGI21Challenge.kesten_mckay_loop_equations_and_perturbed_stability_bound"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Ed. 2 Thm 3.5 (V1): K_4 matching polynomial and exhaustive 216 3-lift Ramanujan root enclosure"
+    - source_statement: "Paper #21 Thm 10 (V1, Complete): Kernel-checked 64-signing K_4 census (48+8+8=64, sum = 64 mu_{K_4}) and 216-lift 3-lift census (22 disc, 0 bip, 158 Ram incl. 6 TT, 36 non-Ram; sum = 216 Q(x^2); 4 IVT roots in (0,7))"
       lean: "MorpheusSGI21Challenge.k4_matching_poly_and_3lift_ramanujan_root_enclosure"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Sec. 7 OP1 (V1): Analytic 4x4 twisted K_4 single-edge determinant, r in {2,3,4,5} vs. r=6 threshold, r=3,4 IVT obstructions, and 20x20 non-Abelian r=5 positive-edge exceedance witness"
+    - source_statement: "Paper #21 Sec. 7 OP1 (V1, Complete): Analytic 4x4 twisted K_4 single-edge determinant, r in {2,3,4,5} vs. r=6 threshold, r=3,4 IVT obstructions, and 20x20 non-Abelian r=5 positive-edge exceedance witness"
       lean: "MorpheusSGI21Challenge.op1_k4_lift_peak_mechanism_and_r5_onset"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Sec. 7 OP2 (V1): Universal d-regular SimpleGraph quartic-moment floor (n >= 16) and exact sqrt(5) extremal cubic plateau at n = 16, 18, 20 with minimal-polynomial containment and +-sqrt(5) eigenvectors on 1^perp"
+    - source_statement: "Paper #21 Sec. 7 OP2 (V1, Scoped on 555,850-graph census): Universal d-regular SimpleGraph quartic-moment floor (n >= 16) and exact sqrt(5) extremal cubic plateau at n = 16, 18, 20 with minimal-polynomial containment and +-sqrt(5) eigenvectors on 1^perp"
       lean: "MorpheusSGI21Challenge.op2_extremal_cubic_n16_n18_n20_exact_sqrt5_plateau"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Sec. 7 OP3 Part A (V1): Universal Hermitian spectral resolvent two-sided inverse, first resolvent identity, exact row-wise and tracial Ward identities, and deterministic edge exclusion"
+    - source_statement: "Paper #21 Sec. 7 OP3 Part A (V1, Complete): Universal Hermitian spectral resolvent two-sided inverse, first resolvent identity, exact row-wise and tracial Ward identities, and deterministic edge exclusion"
       lean: "MorpheusSGI21Challenge.op3_hermitian_resolvent_ward_and_edge_exclusion"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #21 Sec. 7 OP3 Part B (V1): Arbitrary-order k-point loop-hierarchy divided-difference recursion, full MeasureTheory IsProbabilityMeasure L^(2p)(P) probabilistic spectral-edge rigidity, and asymptotic N -> infty moment vanishing"
+    - source_statement: "Paper #21 Sec. 7 OP3 Part B (V1, Complete): Arbitrary-order k-point loop-hierarchy divided-difference recursion, full MeasureTheory IsProbabilityMeasure L^(2p)(P) probabilistic spectral-edge rigidity, and asymptotic N -> infty moment vanishing"
       lean: "MorpheusSGI21Challenge.op3_probabilistic_loop_hierarchy_edge_rigidity"
       module: "Solution"
       status: "proved"
