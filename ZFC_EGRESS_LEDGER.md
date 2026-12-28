@@ -4,8 +4,8 @@
 
 - **Formal Model:** `ZFC - Inf` Ackermann Hereditarily-Finite (`u64`) defect bitset `D <= 2^8 - 1`; a document or workspace is clean iff `D = 0` (empty set by Extensionality).
 - **Keyed SplitMix64 Ledger Seed:** `0x5a46434547524531`
-- **Deterministic Ledger Seal:** `xor=0x5d9bca5b9812744a`, `fnv=0x52ba7abb2d9d3aa4`
-- **Portfolio Sweep Totals:** `23/23` paper workspaces clean · `111` PDFs (`70` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `84` TeX/Typst sources · `1909/1909` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
+- **Deterministic Ledger Seal:** `xor=0x3e472e77e9ca3258`, `fnv=0xa4da4cdd525a928c`
+- **Portfolio Sweep Totals:** `23/23` paper workspaces clean · `111` PDFs (`70` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `84` TeX/Typst sources · `1927/1927` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
 
 ## 1. ZFC (`ZFC - Inf`) Finite-Set Defect Atoms (`E0`–`E7`)
 
@@ -27,7 +27,7 @@
 | `papers/arithmetic_frontiers_closure` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/complete_deg8_nauru_closure` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/cycle_domination_nikoghosyan` | `11` (`11 / 0`) | `335/335` | `0` | `0` | `0/0` | `12` | `0x00` | **PASS** |
-| `papers/discrete_time_flatness` | `11` (`11 / 0`) | `336/336` | `0` | `0` | `0/0` | `12` | `0x00` | **PASS** |
+| `papers/discrete_time_flatness` | `11` (`11 / 0`) | `354/354` | `0` | `0` | `0/0` | `12` | `0x00` | **PASS** |
 | `papers/euler_mascheroni_frontier` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/even_primitive_octic_closure` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/horizon_dynamics_meta_analysis` | `11` (`11 / 0`) | `316/316` | `0` | `0` | `0/0` | `12` | `0x00` | **PASS** |

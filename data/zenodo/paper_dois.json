@@ -6,7 +6,7 @@
   "morpheus_repo_archive": {
     "github_repo": "Ergentics1/Morpheus",
     "github_url": "https://github.com/Ergentics1/Morpheus",
-    "latest_release_tag": "v1.25.0",
+    "latest_release_tag": "v1.26.0",
     "version_doi": "10.5281/zenodo.24727553",
     "concept_doi": null,
     "resource_type": "software",
@@ -796,10 +796,10 @@
     {
       "slug": "discrete-time-flatness",
       "paper_id": "Paper #20",
-      "title": "Intersection-First Primal-Dual Flatness, Time-Reversal Symmetry, and Certified Geometry in Discrete-Time Control",
+      "title": "Intersection-First Primal-Dual Flatness, Time-Reversal Symmetry, and Rank-Barrier Geometry in Discrete-Time Control",
       "author": "Ashton Wilson",
-      "version": "1.20.0",
-      "publication_date": "2026-12-26",
+      "version": "1.26.0",
+      "publication_date": "2026-12-27",
       "msc_2020": "Primary 93B27, 93C55; Secondary 93B05, 93B18, 68V15",
       "keywords": [
         "discrete-time flatness",
@@ -810,7 +810,7 @@
         "singular perturbation",
         "prolongation depth",
         "orthogonal staircase",
-        "PRISMA-M",
+        "PRISMA-Math",
         "formal verification"
       ],
       "tex_path": "papers/discrete_time_flatness/paper/discrete_time_flatness.tex",
@@ -820,7 +820,7 @@
       "repo_subpath": "papers/discrete_time_flatness",
       "hexagon_id": "hexagon:2612.08538",
       "hexagon_url": "https://hexagonmath.org/2612.08538",
-      "hexagon_sha256": "177e5ceb004811fe604e1455da4a5cedd6679e2a33acce41dab3b24087518d04",
+      "hexagon_sha256": "0a6105a815a3943329beb4025ec872c1b4e4f8dd02026397fdde266732cde56c",
       "palomar_id": null,
       "palomar_url": null,
       "zenodo_concept_doi": null,

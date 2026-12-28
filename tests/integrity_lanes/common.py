@@ -113,7 +113,7 @@ CANONICAL_PAPERS: List[Tuple[str, str, str, str]] = [
         "papers/cycle_domination_nikoghosyan/arxiv/cycle-domination-nikoghosyan-arxiv.tar.gz",
     ),
     (
-        "Paper #20 (Geometric Forward-Flatness of Discrete-Time Nonlinear Control Systems)",
+        "Paper #20 (Intersection-First Primal-Dual Flatness and Rank-Barrier Geometry)",
         "papers/discrete_time_flatness/paper/discrete_time_flatness.tex",
         "papers/discrete_time_flatness/paper/references.bib",
         "papers/discrete_time_flatness/arxiv/discrete-time-flatness-arxiv.tar.gz",

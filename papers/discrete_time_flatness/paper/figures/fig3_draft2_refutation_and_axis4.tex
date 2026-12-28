@@ -72,12 +72,12 @@
 
 \node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=left, inner sep=4.5pt, text width=7.85cm, font=\scriptsize, anchor=north]
   at (4.30, 3.25)
-  {\textbf{2.\ Exact Backward-Flat Inversion ($R_1 = 2,\ R_2 = 0$):}\\[1pt]
+  {\textbf{2.\ Exact Smooth Backward-Flat Inversion ($R_1 = 2,\ R_2 = 0$):}\\[1pt]
    Output $Y = (x_1^+, x_3^+)$ solves $\lambda(Y_2 + 1) u_2^2 + u_2 + Y_1 - Y_2^- = 0$:\\[1pt]
-   $u_2 = \dfrac{-1 + \sqrt{1 + 4\lambda(Y_2+1)(Y_2^- - Y_1)}}{2\lambda(Y_2+1)}$ ($E_{2c}$ max res $3.37{\times}10^{-16}$).};
+   $u_2 = \dfrac{2(Y_2^- - Y_1)}{1 + \sqrt{1 + 4\lambda(Y_2+1)(Y_2^- - Y_1)}}$ (smooth at $Y_2{=}-1$; $E_{2c}$ res $2.80{\times}10^{-17}$).};
 
 \node[draw=teal, fill=white, rounded corners=2pt, inner sep=3.5pt, font=\scriptsize\bfseries, text=teal, anchor=south] at (4.30, 0.24)
-  {Verdict ($H_3$): Certified Strictly Backward-Flat Axis-4 Witness};
+  {Verdict ($H_3$): Proved Strictly Backward-Flat Axis-4 Witness};
 \end{scope}
 
 \end{tikzpicture}

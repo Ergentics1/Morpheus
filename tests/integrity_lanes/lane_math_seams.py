@@ -971,8 +971,8 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p20_fp.get("mathlib4_palomar_3kernel", {}).get("partial_count") == 4
         and p20_fp.get("morpheus_l4_sealed_mph", {}).get("module") == "DiscreteTimeFlatnessP20"
         and p20_fp.get("morpheus_l4_sealed_mph", {}).get("theorems") == 16
-        and p20_fp.get("morpheus_l4_sealed_mph", {}).get("seam_xor") == "0xea62a2db04116190"
-        and p20_fp.get("morpheus_l4_sealed_mph", {}).get("seam_fnv") == "0x376519670ae60a4f"
+        and p20_fp.get("morpheus_l4_sealed_mph", {}).get("seam_xor") == "0xafd4e6e2abb7bab6"
+        and p20_fp.get("morpheus_l4_sealed_mph", {}).get("seam_fnv") == "0x7ea73cb5dda84991"
     ):
         errors.append("Paper #20 Ed.3 discrete-time flatness / Citardauq E3b / 24-pair CM / SEAM_P20 + SEAM_P20_ED3 seam failed")
     checks += 1

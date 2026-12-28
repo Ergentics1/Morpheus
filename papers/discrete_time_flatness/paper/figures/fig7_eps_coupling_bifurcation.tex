@@ -43,7 +43,7 @@
 
 % Middle row: y = 2.90
 \node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=4pt, text width=2.75cm, minimum height=1.52cm, font=\scriptsize] (n4) at (7.45, 2.90)
-  {\textbf{4.\ Quadratic Branch}\\[1pt]$u_4 = \dfrac{-1 + \sqrt{\Delta_4}}{2(x_6+1)}$\\$\Delta_4 = 1{+}4(x_6{+}1)(y_4^+{-}x_4)$};
+  {\textbf{4.\ Smooth Branch}\\[1pt]$u_4 = \dfrac{2(y_4^+ - x_4)}{1 + \sqrt{\Delta_4}}$\\Citardauq ($x_6 \in \mathbb{R}$)};
 
 \node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=4pt, text width=2.45cm, minimum height=1.52cm, font=\scriptsize] (n5) at (4.20, 2.90)
   {\textbf{5.\ Block-B State $x_5$}\\[1pt]$x_5 = x_4^+ - (x_6+1)u_4$\\uses $y^{[2]}$ via $x_4^+$};
@@ -57,7 +57,7 @@
 
 % Bottom summary card: y = 0.88
 \node[draw=amber, thick, fill=bgamber, rounded corners=3pt, align=left, inner sep=5pt, text width=8.65cm, font=\scriptsize] at (4.45, 0.88)
-  {\textbf{Refutation of Persistent Two-Sidedness (Hypothesis $H_{10}$ / Trap T16):}\\[1pt]
+  {\textbf{Refutation of Persistent Two-Sidedness (Hypothesis $H_{10}$ / Control T16):}\\[1pt]
    The decoupled $(6,4)$ two-sided class ($\varepsilon = 0$) is structurally fragile under arbitrary nonzero coupling $\varepsilon x_4$:\\[-1pt]
    shift horizon collapses discontinuously $(R_1, R_2) = (2, 2) \to (0, 3)$ for every $\varepsilon \neq 0$, with $O(|\varepsilon|^{-1})$ sensitivity.};
 
@@ -106,7 +106,7 @@
   {\textbf{5 Couplings ($5{,}000$ each):}\\[-1pt]
    $\varepsilon \in \{1, 0.5, -0.25, 0.1, 0.01\}$\\[-1pt]
    $25{,}000/25{,}000$ exact passes\\[-1pt]
-   max residual: $9.20 \times 10^{-17}$};
+   max residual: $2.10 \times 10^{-17}$};
 
 \node[font=\scriptsize\bfseries, slate] at (3.20, -0.78) {Coupling Magnitude $|\varepsilon|$ ($\log_{10}$ Scale)};
 \node[rotate=90, font=\scriptsize\bfseries, slate] at (-0.98, 2.45) {Lift Gain $|\varepsilon|^{-1}$ \& Jet Scale $\delta(\varepsilon)$};

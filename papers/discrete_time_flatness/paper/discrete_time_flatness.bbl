@@ -15,22 +15,16 @@ Aranda-Bricaire, E. and Moog, C.~H. (2008).
 \newblock Linearization of discrete-time systems by exogenous dynamic feedback.
 \newblock {\em Automatica}, 44(7):1707--1717.
 
-\bibitem[Bailey, 2026]{bailey2026nanoda}
-Bailey, C. (2026).
-\newblock \texttt{nanoda\_lib}: External type checker for the {Lean} 4 theorem
-  prover.
-\newblock Software repository (binary \texttt{nanoda\_bin}).
-
-\bibitem[Breitner, 2026]{breitner2026conron}
-Breitner, J. (2026).
-\newblock \texttt{con-ron}: A {Rust} port of \texttt{con-leche}.
-\newblock Software repository, {Lean FRO} (AI-assisted port refined via Aeneas
-  under supervision).
-
 \bibitem[Brunovsk{\'y}, 1970]{brunovsky1970}
 Brunovsk{\'y}, P. (1970).
 \newblock A classification of linear controllable systems.
 \newblock {\em Kybernetika}, 6(3):173--188.
+
+\bibitem[Clopper and Pearson, 1934]{clopper1934}
+Clopper, C.~J. and Pearson, E.~S. (1934).
+\newblock The use of confidence or fiducial limits illustrated in the case of
+  the binomial.
+\newblock {\em Biometrika}, 26(4):404--413.
 
 \bibitem[de~Moura and Ullrich, 2021]{demoura2021lean4}
 de~Moura, L. and Ullrich, S. (2021).
@@ -176,23 +170,18 @@ Kolar, B., Schrotshamer, J., and Sch{\"o}berl, M. (2026).
   systems.
 \newblock arXiv preprint arXiv:2612.13286 [math.OC].
 
-\bibitem[{Lean FRO}, 2026]{leanfro2026comparator}
-{Lean FRO} (2026).
-\newblock Comparator: Statement--proof separation judge for {Lean}.
-\newblock Software repository (archived 20 October 2026; merged into {Lean} 4
-  v4.35.0 as \texttt{lake comparator} and \texttt{lake check}).
-
 \bibitem[L{\'e}vine, 2009]{levine2009}
 L{\'e}vine, J. (2009).
 \newblock {\em Analysis and Control of Nonlinear Systems: A Flatness-Based
   Approach}.
 \newblock Mathematical Engineering. Springer, Berlin.
 
-\bibitem[{Mathlib Initiative}, 2026]{mathlibinit2026formalizationyaml}
-{Mathlib Initiative} (2026).
-\newblock \texttt{formalization.yaml}: A self-reporting standard for
-  formalization projects (v0.4).
-\newblock Software and schema repository.
+\bibitem[Matthews, 1975]{matthews1975}
+Matthews, B.~W. (1975).
+\newblock Comparison of the predicted and observed secondary structure of {T4}
+  phage lysozyme.
+\newblock {\em Biochimica et Biophysica Acta (BBA) -- Protein Structure},
+  405(2):442--451.
 
 \bibitem[Nijmeijer and van~der Schaft, 1990]{nijmeijer1990}
 Nijmeijer, H. and van~der Schaft, A. (1990).
@@ -266,8 +255,9 @@ van Nieuwstadt, M., Rathinam, M., and Murray, R.~M. (1998).
 
 \bibitem[Wilson, 2026]{wilson2026prismam}
 Wilson, A. (2026).
-\newblock {PRISMA-M} v1.0: Preferred reporting items for systematic reviews and
-  meta-analyses in mathematics and formal verification ({Morpheus} extension).
+\newblock {PRISMA-Math}: Preferred reporting items for systematic reviews,
+  errata reconciliations, and meta-analyses in deductive mathematics and formal
+  verification ({Morpheus} extension; pilot {PRISMA-M} v1.0).
 \newblock Ergentics, LLC.
 
 \bibitem[Yang and Jones, 2025]{yang2025brunovsky}
