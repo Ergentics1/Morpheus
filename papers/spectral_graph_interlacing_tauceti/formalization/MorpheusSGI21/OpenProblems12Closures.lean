@@ -356,40 +356,66 @@ private lemma cubicMin20DodecNbr_dist :
       ∧ cubicMin20DodecNbr i 1 ≠ cubicMin20DodecNbr i 2 := by
   decide
 
--- Fast O(1)-factor kernel-checked minimal polynomial annihilators for n = 16, 18, 20
-private def p16LeftInt (i k : Fin 16) : ℤ :=
-  API.cubicCubeInt cubicMin16Nbr i k - 3 * API.cubicSqInt cubicMin16Nbr i k
-    - API.cubicAdjInt cubicMin16Nbr i k + (if i = k then 3 else 0)
+-- Ultra-fast O(1)-lookup Vec20 sparse step operators & factorized minimal-polynomial checks
+private def step16 (v : API.Vec20) : API.Vec20 :=
+  ⟨v.x3 + v.x8 + v.x14, v.x2 + v.x3 + v.x4, v.x1 + v.x3 + v.x13, v.x0 + v.x1 + v.x2,
+   v.x1 + v.x5 + v.x6, v.x4 + v.x10 + v.x11, v.x4 + v.x8 + v.x9, v.x9 + v.x11 + v.x15,
+   v.x0 + v.x6 + v.x9, v.x6 + v.x7 + v.x8, v.x5 + v.x11 + v.x13, v.x5 + v.x7 + v.x10,
+   v.x13 + v.x14 + v.x15, v.x2 + v.x10 + v.x12, v.x0 + v.x12 + v.x15, v.x7 + v.x12 + v.x14,
+   0, 0, 0, 0⟩
 
-private def p16RightInt (k j : Fin 16) : ℤ :=
-  API.cubicSqInt cubicMin16Nbr k j - (if k = j then 5 else 0)
+private def step18 (v : API.Vec20) : API.Vec20 :=
+  ⟨v.x6 + v.x7 + v.x16, v.x12 + v.x13 + v.x17, v.x14 + v.x15 + v.x17, v.x5 + v.x7 + v.x12,
+   v.x5 + v.x8 + v.x9, v.x3 + v.x4 + v.x14, v.x0 + v.x7 + v.x11, v.x0 + v.x3 + v.x6,
+   v.x4 + v.x9 + v.x16, v.x4 + v.x8 + v.x10, v.x9 + v.x11 + v.x13, v.x6 + v.x10 + v.x15,
+   v.x1 + v.x3 + v.x13, v.x1 + v.x10 + v.x12, v.x2 + v.x5 + v.x15, v.x2 + v.x11 + v.x14,
+   v.x0 + v.x8 + v.x17, v.x1 + v.x2 + v.x16, 0, 0⟩
 
-private lemma cubicMin16_minpoly_int :
-    ∀ i j : Fin 16, ∑ k : Fin 16, p16LeftInt i k * p16RightInt k j = 0 := by
-  decide
+private def step20 (v : API.Vec20) : API.Vec20 :=
+  ⟨v.x10 + v.x12 + v.x16, v.x15 + v.x17 + v.x18, v.x3 + v.x5 + v.x18, v.x2 + v.x10 + v.x17,
+   v.x5 + v.x6 + v.x19, v.x2 + v.x4 + v.x11, v.x4 + v.x7 + v.x8, v.x6 + v.x11 + v.x12,
+   v.x6 + v.x9 + v.x13, v.x8 + v.x15 + v.x19, v.x0 + v.x3 + v.x11, v.x5 + v.x7 + v.x10,
+   v.x0 + v.x7 + v.x13, v.x8 + v.x12 + v.x14, v.x13 + v.x15 + v.x16, v.x1 + v.x9 + v.x14,
+   v.x0 + v.x14 + v.x17, v.x1 + v.x3 + v.x16, v.x1 + v.x2 + v.x19, v.x4 + v.x9 + v.x18⟩
 
-private def p18LeftInt (i k : Fin 18) : ℤ :=
-  API.cubicCubeInt cubicMin18Nbr i k - 2 * API.cubicSqInt cubicMin18Nbr i k
-    - 3 * API.cubicAdjInt cubicMin18Nbr i k
+private def factors16 : List API.PolyFactor :=
+  [.lin (-3), .quad 0 (-1), .quad 0 (-5)]
 
-private def p18RightInt (k j : Fin 18) : ℤ :=
-  API.cubicFourthInt cubicMin18Nbr k j - 8 * API.cubicSqInt cubicMin18Nbr k j
-    + (if k = j then 15 else 0)
+private def factors18 : List API.PolyFactor :=
+  [.lin (-3), .lin 1, .lin 0, .quad 0 (-3), .quad 0 (-5)]
 
-private lemma cubicMin18_minpoly_int :
-    ∀ i j : Fin 18, ∑ k : Fin 18, p18LeftInt i k * p18RightInt k j = 0 := by
-  decide
+private def factors20 : List API.PolyFactor :=
+  [.lin (-3), .lin (-1), .lin 2, .lin 0, .quad 0 (-5)]
 
-private def p20LeftInt (i k : Fin 20) : ℤ :=
-  API.cubicCubeInt cubicMin20DodecNbr i k - 2 * API.cubicSqInt cubicMin20DodecNbr i k
-    - 5 * API.cubicAdjInt cubicMin20DodecNbr i k + (if i = k then 6 else 0)
+private lemma cubicMin16_minpoly_vec20 :
+    ∀ j : Fin 16, API.PolyFactor.evalVec step16 factors16 (API.Vec20.basis j.1) = API.Vec20.zero := by
+  decide +kernel
 
-private def p20RightInt (k j : Fin 20) : ℤ :=
-  API.cubicCubeInt cubicMin20DodecNbr k j - 5 * API.cubicAdjInt cubicMin20DodecNbr k j
+private lemma cubicMin18_minpoly_vec20 :
+    ∀ j : Fin 18, API.PolyFactor.evalVec step18 factors18 (API.Vec20.basis j.1) = API.Vec20.zero := by
+  decide +kernel
 
-private lemma cubicMin20_minpoly_int :
-    ∀ i j : Fin 20, ∑ k : Fin 20, p20LeftInt i k * p20RightInt k j = 0 := by
-  decide
+private lemma cubicMin20_minpoly_vec20 :
+    ∀ j : Fin 20, API.PolyFactor.evalVec step20 factors20 (API.Vec20.basis j.1) = API.Vec20.zero := by
+  decide +kernel
+
+private lemma step16_spec (v : API.Vec20) (i : Fin 16) :
+    ((step16 v).get i.1 : ℝ) =
+      (API.cubicAdjMat cubicMin16Nbr *ᵥ fun k : Fin 16 => (v.get k.1 : ℝ)) i := by
+  rw [API.cubicAdjMat_mulVec cubicMin16Nbr cubicMin16Nbr_dist]
+  fin_cases i <;> simp [step16, cubicMin16Nbr, API.Vec20.get]
+
+private lemma step18_spec (v : API.Vec20) (i : Fin 18) :
+    ((step18 v).get i.1 : ℝ) =
+      (API.cubicAdjMat cubicMin18Nbr *ᵥ fun k : Fin 18 => (v.get k.1 : ℝ)) i := by
+  rw [API.cubicAdjMat_mulVec cubicMin18Nbr cubicMin18Nbr_dist]
+  fin_cases i <;> simp [step18, cubicMin18Nbr, API.Vec20.get]
+
+private lemma step20_spec (v : API.Vec20) (i : Fin 20) :
+    ((step20 v).get i.1 : ℝ) =
+      (API.cubicAdjMat cubicMin20DodecNbr *ᵥ fun k : Fin 20 => (v.get k.1 : ℝ)) i := by
+  rw [API.cubicAdjMat_mulVec cubicMin20DodecNbr cubicMin20DodecNbr_dist]
+  fin_cases i <;> simp [step20, cubicMin20DodecNbr, API.Vec20.get]
 
 -- Exact A^2 v = 5v integer witnesses on 1^⊥ for n = 16, 18, 20
 private def v16Int (i : Fin 16) : ℤ :=
@@ -455,54 +481,21 @@ private lemma v20_witness_checks :
     ∧ (∑ i : Fin 20, v20Int i * v20Int i = 6) := by
   decide
 
-private lemma aeval_C_apply {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) (c : ℝ) (i j : Fin m) :
-    (Polynomial.aeval A (C c)) i j = if i = j then c else 0 := by
-  simp only [Polynomial.aeval_C, Matrix.algebraMap_eq_diagonal, Matrix.diagonal_apply]
-  by_cases h : i = j <;> simp [h]
-
 private lemma cubicMin16_eigenvalues_le_sqrt5 :
     ∀ k : Fin 16,
       (API.cubicAdjMat_isHermitian cubicMin16Nbr cubicMin16Nbr_sym).eigenvalues k ≠ 3 →
       |(API.cubicAdjMat_isHermitian cubicMin16Nbr cubicMin16Nbr_sym).eigenvalues k| ≤ Real.sqrt 5 := by
-  let A := API.cubicAdjMat cubicMin16Nbr
   have hA := API.cubicAdjMat_isHermitian cubicMin16Nbr cubicMin16Nbr_sym
-  have hpows := API.cubicAdjMat_pows_eq_cast cubicMin16Nbr cubicMin16Nbr_dist
-  set pL : ℝ[X] := X ^ 3 - C 3 * X ^ 2 - X + C 3
-  set pR : ℝ[X] := X ^ 2 - C 5
-  have hcmul : ∀ (c : ℝ) (M : Matrix (Fin 16) (Fin 16) ℝ) (i j : Fin 16),
-      (Polynomial.aeval A (C c) * M) i j = c * M i j := by
-    intro c M i j
-    rw [Matrix.mul_apply, Finset.sum_eq_single i]
-    · simp [aeval_C_apply]
-    · intro b _ hbi; simp [aeval_C_apply, hbi.symm]
-    · intro hi; exact absurd (Finset.mem_univ i) hi
-  have hL_apply : ∀ i k : Fin 16, (Polynomial.aeval A pL) i k = (p16LeftInt i k : ℝ) := by
-    intro i k
-    simp only [pL, map_add, map_sub, map_mul, map_pow, aeval_X, Matrix.add_apply, Matrix.sub_apply,
-      hcmul, aeval_C_apply, p16LeftInt, Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_ofNat]
-    dsimp only [A]
-    rw [hpows.1, hpows.2.1, hpows.2.2.1]
-    split_ifs <;> simp
-  have hR_apply : ∀ k j : Fin 16, (Polynomial.aeval A pR) k j = (p16RightInt k j : ℝ) := by
-    intro k j
-    simp only [pR, map_sub, map_pow, aeval_X, Matrix.sub_apply, aeval_C_apply, p16RightInt,
-      Int.cast_sub]
-    dsimp only [A]
-    rw [hpows.2.1]
-    split_ifs <;> simp
-  have hann : Polynomial.aeval A (pL * pR) = 0 := by
-    rw [map_mul]
-    ext i j
-    rw [Matrix.mul_apply, Matrix.zero_apply]
-    have h0 := congrArg (Int.cast (R := ℝ)) (cubicMin16_minpoly_int i j)
-    simp only [Int.cast_sum, Int.cast_mul, Int.cast_zero] at h0
-    simpa [hL_apply, hR_apply] using h0
+  have hann := API.aeval_eq_zero_of_vec20 (by omega) (API.cubicAdjMat cubicMin16Nbr)
+    step16 step16_spec factors16 cubicMin16_minpoly_vec20
   intro k hne3
   have hroot := API.eigenvalue_isRoot_of_aeval_eq_zero hA hann k
   set μ := hA.eigenvalues k
-  have hfact : (pL * pR).eval μ = (μ - 3) * (μ ^ 2 - 1) * (μ ^ 2 - 5) := by
-    simp only [pL, pR, Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_sub,
-      Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C]
+  have hfact : (API.PolyFactor.toPoly factors16).eval μ =
+      (μ - 3) * (μ ^ 2 - 1) * (μ ^ 2 - 5) := by
+    simp only [factors16, API.PolyFactor.toPoly, Polynomial.eval_mul, Polynomial.eval_add,
+      Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_one,
+      Int.cast_neg, Int.cast_ofNat, Int.cast_one, Int.cast_zero]
     ring
   rw [hfact] at hroot
   have hsq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
@@ -523,44 +516,17 @@ private lemma cubicMin18_eigenvalues_le_sqrt5 :
     ∀ k : Fin 18,
       (API.cubicAdjMat_isHermitian cubicMin18Nbr cubicMin18Nbr_sym).eigenvalues k ≠ 3 →
       |(API.cubicAdjMat_isHermitian cubicMin18Nbr cubicMin18Nbr_sym).eigenvalues k| ≤ Real.sqrt 5 := by
-  let A := API.cubicAdjMat cubicMin18Nbr
   have hA := API.cubicAdjMat_isHermitian cubicMin18Nbr cubicMin18Nbr_sym
-  have hpows := API.cubicAdjMat_pows_eq_cast cubicMin18Nbr cubicMin18Nbr_dist
-  set pL : ℝ[X] := X ^ 3 - C 2 * X ^ 2 - C 3 * X
-  set pR : ℝ[X] := X ^ 4 - C 8 * X ^ 2 + C 15
-  have hcmul : ∀ (c : ℝ) (M : Matrix (Fin 18) (Fin 18) ℝ) (i j : Fin 18),
-      (Polynomial.aeval A (C c) * M) i j = c * M i j := by
-    intro c M i j
-    rw [Matrix.mul_apply, Finset.sum_eq_single i]
-    · simp [aeval_C_apply]
-    · intro b _ hbi; simp [aeval_C_apply, hbi.symm]
-    · intro hi; exact absurd (Finset.mem_univ i) hi
-  have hL_apply : ∀ i k : Fin 18, (Polynomial.aeval A pL) i k = (p18LeftInt i k : ℝ) := by
-    intro i k
-    simp only [pL, map_sub, map_mul, map_pow, aeval_X, Matrix.sub_apply, hcmul,
-      p18LeftInt, Int.cast_sub, Int.cast_mul, Int.cast_ofNat]
-    dsimp only [A]
-    rw [hpows.1, hpows.2.1, hpows.2.2.1]
-  have hR_apply : ∀ k j : Fin 18, (Polynomial.aeval A pR) k j = (p18RightInt k j : ℝ) := by
-    intro k j
-    simp only [pR, map_add, map_sub, map_mul, map_pow, aeval_X, Matrix.add_apply, Matrix.sub_apply,
-      hcmul, aeval_C_apply, p18RightInt, Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_ofNat]
-    dsimp only [A]
-    rw [hpows.2.1, hpows.2.2.2]
-    split_ifs <;> simp
-  have hann : Polynomial.aeval A (pL * pR) = 0 := by
-    rw [map_mul]
-    ext i j
-    rw [Matrix.mul_apply, Matrix.zero_apply]
-    have h0 := congrArg (Int.cast (R := ℝ)) (cubicMin18_minpoly_int i j)
-    simp only [Int.cast_sum, Int.cast_mul, Int.cast_zero] at h0
-    simpa [hL_apply, hR_apply] using h0
+  have hann := API.aeval_eq_zero_of_vec20 (by omega) (API.cubicAdjMat cubicMin18Nbr)
+    step18 step18_spec factors18 cubicMin18_minpoly_vec20
   intro k hne3
   have hroot := API.eigenvalue_isRoot_of_aeval_eq_zero hA hann k
   set μ := hA.eigenvalues k
-  have hfact : (pL * pR).eval μ = (μ - 3) * (μ + 1) * μ * (μ ^ 2 - 3) * (μ ^ 2 - 5) := by
-    simp only [pL, pR, Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_sub,
-      Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C]
+  have hfact : (API.PolyFactor.toPoly factors18).eval μ =
+      (μ - 3) * (μ + 1) * μ * (μ ^ 2 - 3) * (μ ^ 2 - 5) := by
+    simp only [factors18, API.PolyFactor.toPoly, Polynomial.eval_mul, Polynomial.eval_add,
+      Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_one,
+      Int.cast_neg, Int.cast_ofNat, Int.cast_one, Int.cast_zero]
     ring
   rw [hfact] at hroot
   have hsq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
@@ -583,44 +549,17 @@ private lemma cubicMin20_eigenvalues_le_sqrt5 :
       (API.cubicAdjMat_isHermitian cubicMin20DodecNbr cubicMin20DodecNbr_sym).eigenvalues k ≠ 3 →
       |(API.cubicAdjMat_isHermitian cubicMin20DodecNbr cubicMin20DodecNbr_sym).eigenvalues k| ≤
         Real.sqrt 5 := by
-  let A := API.cubicAdjMat cubicMin20DodecNbr
   have hA := API.cubicAdjMat_isHermitian cubicMin20DodecNbr cubicMin20DodecNbr_sym
-  have hpows := API.cubicAdjMat_pows_eq_cast cubicMin20DodecNbr cubicMin20DodecNbr_dist
-  set pL : ℝ[X] := X ^ 3 - C 2 * X ^ 2 - C 5 * X + C 6
-  set pR : ℝ[X] := X ^ 3 - C 5 * X
-  have hcmul : ∀ (c : ℝ) (M : Matrix (Fin 20) (Fin 20) ℝ) (i j : Fin 20),
-      (Polynomial.aeval A (C c) * M) i j = c * M i j := by
-    intro c M i j
-    rw [Matrix.mul_apply, Finset.sum_eq_single i]
-    · simp [aeval_C_apply]
-    · intro b _ hbi; simp [aeval_C_apply, hbi.symm]
-    · intro hi; exact absurd (Finset.mem_univ i) hi
-  have hL_apply : ∀ i k : Fin 20, (Polynomial.aeval A pL) i k = (p20LeftInt i k : ℝ) := by
-    intro i k
-    simp only [pL, map_add, map_sub, map_mul, map_pow, aeval_X, Matrix.add_apply, Matrix.sub_apply,
-      hcmul, aeval_C_apply, p20LeftInt, Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_ofNat]
-    dsimp only [A]
-    rw [hpows.1, hpows.2.1, hpows.2.2.1]
-    split_ifs <;> simp
-  have hR_apply : ∀ k j : Fin 20, (Polynomial.aeval A pR) k j = (p20RightInt k j : ℝ) := by
-    intro k j
-    simp only [pR, map_sub, map_mul, map_pow, aeval_X, Matrix.sub_apply, hcmul,
-      p20RightInt, Int.cast_sub, Int.cast_mul, Int.cast_ofNat]
-    dsimp only [A]
-    rw [hpows.1, hpows.2.2.1]
-  have hann : Polynomial.aeval A (pL * pR) = 0 := by
-    rw [map_mul]
-    ext i j
-    rw [Matrix.mul_apply, Matrix.zero_apply]
-    have h0 := congrArg (Int.cast (R := ℝ)) (cubicMin20_minpoly_int i j)
-    simp only [Int.cast_sum, Int.cast_mul, Int.cast_zero] at h0
-    simpa [hL_apply, hR_apply] using h0
+  have hann := API.aeval_eq_zero_of_vec20 (by omega) (API.cubicAdjMat cubicMin20DodecNbr)
+    step20 step20_spec factors20 cubicMin20_minpoly_vec20
   intro k hne3
   have hroot := API.eigenvalue_isRoot_of_aeval_eq_zero hA hann k
   set μ := hA.eigenvalues k
-  have hfact : (pL * pR).eval μ = (μ - 3) * (μ - 1) * (μ + 2) * μ * (μ ^ 2 - 5) := by
-    simp only [pL, pR, Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_sub,
-      Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C]
+  have hfact : (API.PolyFactor.toPoly factors20).eval μ =
+      (μ - 3) * (μ - 1) * (μ + 2) * μ * (μ ^ 2 - 5) := by
+    simp only [factors20, API.PolyFactor.toPoly, Polynomial.eval_mul, Polynomial.eval_add,
+      Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_one,
+      Int.cast_neg, Int.cast_ofNat, Int.cast_one, Int.cast_zero]
     ring
   rw [hfact] at hroot
   have hsq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)

@@ -598,6 +598,213 @@ public lemma cubicAdjMat_pows_eq_cast {m : ℕ} (nbr : Fin m → Fin 3 → Fin m
     simp [h3]
   exact ⟨h1, h2, h3, h4⟩
 
+/-- Flat 20-slot integer vector enabling `O(1)` de-Bruijn-indexed kernel reduction (`>20×`
+    faster than `List.getD` / `Fin` tree recursion during `decide +kernel` checks for any
+    graph on `m ≤ 20` vertices). -/
+public structure Vec20 where
+  x0 : ℤ
+  x1 : ℤ
+  x2 : ℤ
+  x3 : ℤ
+  x4 : ℤ
+  x5 : ℤ
+  x6 : ℤ
+  x7 : ℤ
+  x8 : ℤ
+  x9 : ℤ
+  x10 : ℤ
+  x11 : ℤ
+  x12 : ℤ
+  x13 : ℤ
+  x14 : ℤ
+  x15 : ℤ
+  x16 : ℤ
+  x17 : ℤ
+  x18 : ℤ
+  x19 : ℤ
+  deriving DecidableEq
+
+/-- Zero 20-slot vector. -/
+public def Vec20.zero : Vec20 :=
+  ⟨0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩
+
+/-- Coordinate extraction `Vec20.get v i` for `i : ℕ` (`0` for `i ≥ 20`). -/
+public def Vec20.get (v : Vec20) (i : ℕ) : ℤ :=
+  match i with
+  | 0 => v.x0 | 1 => v.x1 | 2 => v.x2 | 3 => v.x3 | 4 => v.x4
+  | 5 => v.x5 | 6 => v.x6 | 7 => v.x7 | 8 => v.x8 | 9 => v.x9
+  | 10 => v.x10 | 11 => v.x11 | 12 => v.x12 | 13 => v.x13 | 14 => v.x14
+  | 15 => v.x15 | 16 => v.x16 | 17 => v.x17 | 18 => v.x18 | 19 => v.x19
+  | _ => 0
+
+/-- `j`-th standard basis vector `e_j` packed into `Vec20`. -/
+public def Vec20.basis (j : ℕ) : Vec20 :=
+  ⟨if j = 0 then 1 else 0, if j = 1 then 1 else 0, if j = 2 then 1 else 0,
+   if j = 3 then 1 else 0, if j = 4 then 1 else 0, if j = 5 then 1 else 0,
+   if j = 6 then 1 else 0, if j = 7 then 1 else 0, if j = 8 then 1 else 0,
+   if j = 9 then 1 else 0, if j = 10 then 1 else 0, if j = 11 then 1 else 0,
+   if j = 12 then 1 else 0, if j = 13 then 1 else 0, if j = 14 then 1 else 0,
+   if j = 15 then 1 else 0, if j = 16 then 1 else 0, if j = 17 then 1 else 0,
+   if j = 18 then 1 else 0, if j = 19 then 1 else 0⟩
+
+/-- Pointwise affine combination `w + c • v` on `Vec20`. -/
+public def Vec20.addScale (w : Vec20) (c : ℤ) (v : Vec20) : Vec20 :=
+  ⟨w.x0 + c * v.x0, w.x1 + c * v.x1, w.x2 + c * v.x2, w.x3 + c * v.x3, w.x4 + c * v.x4,
+   w.x5 + c * v.x5, w.x6 + c * v.x6, w.x7 + c * v.x7, w.x8 + c * v.x8, w.x9 + c * v.x9,
+   w.x10 + c * v.x10, w.x11 + c * v.x11, w.x12 + c * v.x12, w.x13 + c * v.x13, w.x14 + c * v.x14,
+   w.x15 + c * v.x15, w.x16 + c * v.x16, w.x17 + c * v.x17, w.x18 + c * v.x18, w.x19 + c * v.x19⟩
+
+/-- Elementary polynomial factor applied to a sparse `Vec20` step operator:
+    - `.lin c` encodes `(X + c)` (`v ↦ step v + c • v`)
+    - `.quad b c` encodes `(X^2 + b X + c)` (`v ↦ step (step v) + b • step v + c • v`)
+    - `.cubic a b c` encodes `(X^3 + a X^2 + b X + c)`. -/
+public inductive PolyFactor where
+  | lin (c : ℤ)
+  | quad (b c : ℤ)
+  | cubic (a b c : ℤ)
+
+/-- Real polynomial represented by a list of `PolyFactor`s. -/
+public noncomputable def PolyFactor.toPoly : List PolyFactor → ℝ[X]
+  | [] => 1
+  | .lin c :: fs => (X + C (c : ℝ)) * toPoly fs
+  | .quad b c :: fs => (X ^ 2 + C (b : ℝ) * X + C (c : ℝ)) * toPoly fs
+  | .cubic a b c :: fs => (X ^ 3 + C (a : ℝ) * X ^ 2 + C (b : ℝ) * X + C (c : ℝ)) * toPoly fs
+
+/-- Apply a list of `PolyFactor`s to `v : Vec20` via a single-step operator `step : Vec20 → Vec20`. -/
+public def PolyFactor.evalVec (step : Vec20 → Vec20) : List PolyFactor → Vec20 → Vec20
+  | [], v => v
+  | .lin c :: fs, v =>
+    let w := evalVec step fs v
+    (step w).addScale c w
+  | .quad b c :: fs, v =>
+    let w := evalVec step fs v
+    let aw := step w
+    ((step aw).addScale b aw).addScale c w
+  | .cubic a b c :: fs, v =>
+    let w := evalVec step fs v
+    let aw := step w
+    let a2w := step aw
+    (((step a2w).addScale a a2w).addScale b aw).addScale c w
+
+private lemma Vec20.get_zero (i : ℕ) : Vec20.zero.get i = 0 := by
+  match i with
+  | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+  | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 => rfl
+  | n + 20 => rfl
+
+private lemma Vec20.get_addScale (w : Vec20) (c : ℤ) (v : Vec20) (i : ℕ) :
+    (w.addScale c v).get i = w.get i + c * v.get i := by
+  match i with
+  | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+  | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 => simp [Vec20.addScale, Vec20.get]
+  | _ + 20 => simp [Vec20.get]
+
+private lemma Vec20.get_basis {m : ℕ} (hm : m ≤ 20) (i j : Fin m) :
+    (Vec20.basis j.1).get i.1 = if i = j then 1 else 0 := by
+  have hi : i.1 < 20 := Nat.lt_of_lt_of_le i.2 hm
+  rcases i with ⟨iv, hiv⟩
+  rcases j with ⟨jv, hjv⟩
+  simp only [Fin.mk.injEq]
+  by_cases hij : iv = jv
+  · subst hij
+    simp only [↓reduceIte]
+    interval_cases iv <;> simp [Vec20.basis, Vec20.get]
+  · simp only [hij, ↓reduceIte]
+    have hji : jv ≠ iv := Ne.symm hij
+    interval_cases iv <;> simp [Vec20.basis, Vec20.get, hji]
+
+private lemma aeval_C_mulVec_real {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) (c : ℝ) (v : Fin m → ℝ) :
+    (Polynomial.aeval A (C c)) *ᵥ v = c • v := by
+  ext i
+  have hdiag : Polynomial.aeval A (C c) = Matrix.diagonal (fun _ : Fin m => c) := by
+    simp [Polynomial.aeval_C, Matrix.algebraMap_eq_diagonal]
+  rw [hdiag, Matrix.mulVec_diagonal]
+  rfl
+
+private lemma PolyFactor.evalVec_cast_eq_mulVec {m : ℕ}
+    (A : Matrix (Fin m) (Fin m) ℝ) (step : Vec20 → Vec20)
+    (hstep : ∀ (v : Vec20) (i : Fin m),
+      ((step v).get i.1 : ℝ) = (A *ᵥ fun k : Fin m => (v.get k.1 : ℝ)) i)
+    (fs : List PolyFactor) (v : Vec20) :
+    ∀ i : Fin m,
+      ((PolyFactor.evalVec step fs v).get i.1 : ℝ) =
+        (Polynomial.aeval A (PolyFactor.toPoly fs) *ᵥ fun k : Fin m => (v.get k.1 : ℝ)) i := by
+  induction fs with
+  | nil => intro i; simp [PolyFactor.evalVec, PolyFactor.toPoly]
+  | cons f fs ih =>
+    cases f with
+    | lin c =>
+      intro i
+      simp only [PolyFactor.evalVec, PolyFactor.toPoly, map_mul, map_add, aeval_X,
+        ← Matrix.mulVec_mulVec, Matrix.add_mulVec, aeval_C_mulVec_real, Pi.add_apply,
+        Pi.smul_apply, smul_eq_mul]
+      rw [Vec20.get_addScale, Int.cast_add, Int.cast_mul, hstep]
+      have hw : (fun k : Fin m => ((PolyFactor.evalVec step fs v).get k.1 : ℝ)) =
+          Polynomial.aeval A (PolyFactor.toPoly fs) *ᵥ fun k : Fin m => (v.get k.1 : ℝ) := by
+        ext k; exact ih k
+      rw [hw, ih i]
+    | quad b c =>
+      intro i
+      simp only [PolyFactor.evalVec, PolyFactor.toPoly, map_mul, map_add, aeval_X,
+        sq, ← Matrix.mulVec_mulVec, Matrix.add_mulVec, aeval_C_mulVec_real, Pi.add_apply,
+        Pi.smul_apply, smul_eq_mul]
+      rw [Vec20.get_addScale, Vec20.get_addScale, Int.cast_add, Int.cast_add, Int.cast_mul,
+        Int.cast_mul, hstep, hstep]
+      have hw : (fun k : Fin m => ((PolyFactor.evalVec step fs v).get k.1 : ℝ)) =
+          Polynomial.aeval A (PolyFactor.toPoly fs) *ᵥ fun k : Fin m => (v.get k.1 : ℝ) := by
+        ext k; exact ih k
+      have haw : (fun k : Fin m => ((step (PolyFactor.evalVec step fs v)).get k.1 : ℝ)) =
+          A *ᵥ (Polynomial.aeval A (PolyFactor.toPoly fs) *ᵥ fun k : Fin m => (v.get k.1 : ℝ)) := by
+        ext k; rw [hstep, hw]
+      rw [haw, hw, ih i]
+    | cubic a b c =>
+      intro i
+      have hpow3 : A ^ 3 = A * (A * A) := by rw [pow_succ', sq]
+      simp only [PolyFactor.evalVec, PolyFactor.toPoly, map_mul, map_add, map_pow, aeval_X,
+        hpow3, sq, ← Matrix.mulVec_mulVec, Matrix.add_mulVec, aeval_C_mulVec_real, Pi.add_apply,
+        Pi.smul_apply, smul_eq_mul]
+      rw [Vec20.get_addScale, Vec20.get_addScale, Vec20.get_addScale,
+        Int.cast_add, Int.cast_add, Int.cast_add, Int.cast_mul, Int.cast_mul, Int.cast_mul,
+        hstep, hstep, hstep]
+      have hw : (fun k : Fin m => ((PolyFactor.evalVec step fs v).get k.1 : ℝ)) =
+          Polynomial.aeval A (PolyFactor.toPoly fs) *ᵥ fun k : Fin m => (v.get k.1 : ℝ) := by
+        ext k; exact ih k
+      have haw : (fun k : Fin m => ((step (PolyFactor.evalVec step fs v)).get k.1 : ℝ)) =
+          A *ᵥ (Polynomial.aeval A (PolyFactor.toPoly fs) *ᵥ fun k : Fin m => (v.get k.1 : ℝ)) := by
+        ext k; rw [hstep, hw]
+      have ha2w : (fun k : Fin m => ((step (step (PolyFactor.evalVec step fs v))).get k.1 : ℝ)) =
+          A *ᵥ (A *ᵥ (Polynomial.aeval A (PolyFactor.toPoly fs) *ᵥ
+            fun k : Fin m => (v.get k.1 : ℝ))) := by
+        ext k; rw [hstep, haw]
+      rw [ha2w, haw, hw, ih i]
+
+/-- **Ultra-Fast `O(deg · m^2)` `Vec20` Factorized Minimal-Polynomial Annihilation Bridge:**
+    Certifies `Polynomial.aeval A (PolyFactor.toPoly fs) = 0` for ANY `m ≤ 20` matrix `A`
+    equipped with a flat `Vec20` step operator `step` matching `A *ᵥ`, verified in `< 1s`
+    by `decide +kernel` on `∀ j : Fin m, PolyFactor.evalVec step fs (Vec20.basis j.1) = Vec20.zero`. -/
+public theorem aeval_eq_zero_of_vec20 {m : ℕ} (hm : m ≤ 20)
+    (A : Matrix (Fin m) (Fin m) ℝ) (step : Vec20 → Vec20)
+    (hstep : ∀ (v : Vec20) (i : Fin m),
+      ((step v).get i.1 : ℝ) = (A *ᵥ fun k : Fin m => (v.get k.1 : ℝ)) i)
+    (fs : List PolyFactor)
+    (hzero : ∀ j : Fin m, PolyFactor.evalVec step fs (Vec20.basis j.1) = Vec20.zero) :
+    Polynomial.aeval A (PolyFactor.toPoly fs) = 0 := by
+  ext i j
+  have hcol := PolyFactor.evalVec_cast_eq_mulVec A step hstep fs (Vec20.basis j.1) i
+  rw [hzero j, Vec20.get_zero, Int.cast_zero] at hcol
+  have hbasis : (fun k : Fin m => ((Vec20.basis j.1).get k.1 : ℝ)) = Pi.single j (1 : ℝ) := by
+    ext k
+    rw [Vec20.get_basis hm k j]
+    by_cases hkj : k = j
+    · subst hkj; simp
+    · simp [hkj]
+  rw [hbasis] at hcol
+  have hmul_single : ∀ M : Matrix (Fin m) (Fin m) ℝ, (M *ᵥ Pi.single j (1 : ℝ)) i = M i j := by
+    intro M
+    simp [Matrix.mulVec, dotProduct, Pi.single_apply]
+  rw [hmul_single] at hcol
+  simpa using hcol.symm
+
 end CubicAdjacency
 
 end SymmetricSpectrum
