@@ -1,0 +1,100 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Author: Ashton Wilson (Ergentics, LLC)
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+--
+-- Sharp Eigenvalue Localization, Rank-One Interlacing Families, Universal-Cover
+-- Spectral Obstructions, Ihara-Bass / Kesten-McKay Loop Stability, and Exact n>=14
+-- Cubic Closure (`L4_Sealed`, Morpheus Paper #21 Edition 2).
+
+module SpectralGraphInterlacingP21
+paper "spectral-graph-interlacing-tauceti"
+author "Ashton Wilson"
+model "Gemini 4 Neon"
+level L4_Sealed
+prisma identified=84 screened=64 eligible=48 included=26
+source apa2020 apa "American Psychological Association. (2020). Publication manual of the American Psychological Association (7th ed.). American Psychological Association." doi "10.1037/0000165-000"
+source page2021 apa "Page, M. J., McKenzie, J. E., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & Moher, D. (2021). The PRISMA 2020 statement: An updated guideline for reporting systematic reviews. BMJ, 372, n71." doi "10.1136/bmj.n71"
+source page2021ee apa "Page, M. J., Moher, D., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & McKenzie, J. E. (2021). PRISMA 2020 explanation and elaboration: Updated guidance and exemplars for reporting systematic reviews. BMJ, 372, n160." doi "10.1136/bmj.n160"
+source wilson2026prismam apa "Wilson, A. (2026). PRISMA-Math v1.5: Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification (Morpheus Extension). Ergentics, LLC." doi "10.5281/zenodo.24727553"
+source clopper1934 apa "Clopper, C. J., & Pearson, E. S. (1934). The use of confidence or fiducial limits illustrated in the case of the binomial. Biometrika, 26(4), 404-413." doi "10.1093/biomet/26.4.404"
+source matthews1975 apa "Matthews, B. W. (1975). Comparison of the predicted and observed secondary structure of T4 phage lysozyme. Biochimica et Biophysica Acta (BBA) - Protein Structure, 405(2), 442-451." doi "10.1016/0005-2795(75)90109-9"
+source dvoretzky1956 apa "Dvoretzky, A., Kiefer, J., & Wolfowitz, J. (1956). Asymptotic minimax character of the sample distribution function and of the classical multinomial estimator. Annals of Mathematical Statistics, 27(3), 642-669." doi "10.1214/aoms/1177728174"
+source massart1990 apa "Massart, P. (1990). The tight constant in the Dvoretzky-Kiefer-Wolfowitz inequality. Annals of Probability, 18(3), 1269-1283." doi "10.1214/aop/1176990746"
+source brauer1947 apa "Brauer, A. (1947). Limits for the characteristic roots of a matrix. II. Duke Mathematical Journal, 14(1), 21-26." doi "10.1215/S0012-7094-47-01403-8"
+source brualdi1982 apa "Brualdi, R. A. (1982). Matrices, eigenvalues, and directed graphs. Linear and Multilinear Algebra, 11(2), 143-165." doi "10.1080/03081088208817439"
+source varga2004 apa "Varga, R. S. (2004). Gersgorin and his circles. Springer." doi "10.1007/978-3-642-17798-9"
+source marcus2015interlacing1 apa "Marcus, A. W., Spielman, D. A., & Srivastava, N. (2015). Interlacing families I: Bipartite Ramanujan graphs of all degrees. Annals of Mathematics, 182(1), 307-325." doi "10.4007/annals.2015.182.1.7"
+source borcea2009leeyang apa "Borcea, J., & Branden, P. (2009). The Lee-Yang and Polya-Schur programs. I. Linear operators preserving stability. Inventiones Mathematicae, 177(3), 541-569." doi "10.1007/s00222-009-0189-3"
+source serre1980 apa "Serre, J.-P. (1980). Trees. Springer." doi "10.1007/978-3-642-61856-7"
+source nilli1991 apa "Nilli, A. (1991). On the second eigenvalue of a graph. Discrete Mathematics, 91(2), 207-210." doi "10.1016/0012-365X(91)90112-F"
+source bass1992 apa "Bass, H. (1992). The Ihara-Selberg zeta function of a tree lattice. International Journal of Mathematics, 3(6), 717-797." doi "10.1142/S0129167X92000357"
+source kesten1959 apa "Kesten, H. (1959). Symmetric random walks on groups. Transactions of the American Mathematical Society, 92(2), 336-354." doi "10.1090/S0002-9947-1959-0109367-6"
+source mckay1981 apa "McKay, B. D. (1981). The expected eigenvalue distribution of a large regular graph. Linear Algebra and its Applications, 40, 203-216." doi "10.1016/0024-3795(81)90150-6"
+source hoffmansingleton1960 apa "Hoffman, A. J., & Singleton, R. R. (1960). On Moore graphs with diameters 2 and 3. IBM Journal of Research and Development, 4(5), 497-504." doi "10.1147/rd.45.0497"
+
+-- 1. Four-Link Localization Separation on M_* & Global Neumann Contraction (Thm 2.6)
+theorem p21_mstar_sextic_boundary_outside :
+    9 * 9 * 19 * 19 - 4096 == 25145
+    by auto
+
+theorem p21_mstar_rational_scaling_row0 :
+    11 * 4 < 5 * 9
+    by auto
+
+theorem p21_mstar_rational_scaling_row1 :
+    (9 + 2) * 4 < 5 * 11
+    by auto
+
+theorem p21_mstar_rational_scaling_row2 :
+    9 * 4 < 19 * 2
+    by auto
+
+-- 2. Rank-One Interlacing, 3x3 Mixed-Minor Identity, & Unconditional m=2 Rayleigh (Thms 3.3-3.5)
+theorem p21_rayleigh_m2_algebraic_identity :
+    forall a b c d u1 u2 : Int,
+        (a * u2 + b) * (a * u1 + c) - (a * u1 * u2 + b * u1 + c * u2 + d) * a == b * c - a * d
+    by auto
+
+theorem p21_k4_3lift_quartic_factorization :
+    forall x : Int,
+        (x^4 - 6 * x^2 + 3)^2 - 4 * x^2 - 3 == x^8 - 12 * x^6 + 42 * x^4 - 40 * x^2 + 6
+    by auto
+
+theorem p21_k4_3lift_quartic_signs :
+    1 - 12 + 42 - 40 + 6 < 0
+    by auto
+
+-- 3. Universal Moore-Shell Identity & Exact n >= 14 Cubic Spectral Floor (Thm 4.4)
+theorem p21_moore_shell_orthogonality :
+    forall d nu : Int,
+        -(d * nu) + d * (nu - (d - 1)) + d * (d - 1) == 0
+    by auto
+
+theorem p21_cubic_degree8_n22_obstruction :
+    22 * 543 > 3^8 + 21 * 2^8
+    by auto
+
+theorem p21_cubic_quartic_n16_obstruction :
+    3 * 16 > 45
+    by auto
+
+theorem p21_bipartite_cubic_n24_obstruction :
+    24 * 87 > 2 * 3^6 + 22 * 27
+    by auto
+
+-- 4. Kesten-McKay Loop Equations & Repaired Ward Edge Crossover (Thms 4.5-4.6, NEG-M62a)
+theorem p21_kesten_mckay_root_discriminant :
+    forall d z : Int,
+        ((d - 2) * z)^2 - 4 * (d^2 - z^2) * (d - 1) == d^2 * (z^2 - 4 * (d - 1))
+    by auto
+
+theorem p21_perturbed_cavity_shifted_quadratic :
+    forall d z mcav m : Int,
+        ((d - 1) * m^2 + z * m + 1) - ((d - 1) * mcav^2 + z * mcav + 1)
+            == (d - 1) * (m - mcav)^2 + (2 * (d - 1) * mcav + z) * (m - mcav)
+    by auto
+
+theorem p21_ward_edge_scaling_exact_n64 :
+    64^2 == 16^3
+    by auto

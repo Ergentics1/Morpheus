@@ -9,7 +9,15 @@
     "MorpheusSGI21Challenge.cauchy_rank_one_interlacing_2x2",
     "MorpheusSGI21Challenge.rank_two_mixture_breaks_real_splitting",
     "MorpheusSGI21Challenge.k4_universal_cover_walk_excess",
-    "MorpheusSGI21Challenge.alon_boppana_trace_spectral_floor"
+    "MorpheusSGI21Challenge.alon_boppana_trace_spectral_floor",
+    "MorpheusSGI21Challenge.mstar_four_link_separation_and_global_neumann_residual",
+    "MorpheusSGI21Challenge.equimodular_boundary_realization_universal",
+    "MorpheusSGI21Challenge.rank_one_secular_collapse_and_pole_alternation",
+    "MorpheusSGI21Challenge.rayleigh_m2_unconditional_iff_and_polya_schur_step",
+    "MorpheusSGI21Challenge.universal_moore_shell_obstruction_and_exact_n14_cubic_closure",
+    "MorpheusSGI21Challenge.ihara_bass_ramanujan_circle_and_completed_functional_eq",
+    "MorpheusSGI21Challenge.kesten_mckay_loop_equations_and_perturbed_stability_bound",
+    "MorpheusSGI21Challenge.k4_matching_poly_and_3lift_ramanujan_root_enclosure"
   ],
   "permitted_axioms": [
     "propext",

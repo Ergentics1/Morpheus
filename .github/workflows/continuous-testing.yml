@@ -324,8 +324,8 @@ jobs:
             "zfcrb:tests/zfc_redblue_fuzz_cpp/zfc_redblue_fuzz.cpp" \
             | xargs -P "$(nproc)" -I {} bash -c 'build_and_verify_cpp "$1"' _ {}
 
-          echo "=== CI-15/CI-16 & Papers #17/#18/#19/#20 Pure Java 21 / Apache Maven JVM (StrictMath + BigInteger, Zero-Dep) ==="
-          rm -rf /tmp/morpheus-java-build /tmp/corr_java.out /tmp/p17_java.out /tmp/p18_java.out /tmp/p19_java.out /tmp/p20_java.out
+          echo "=== CI-15/CI-16 & Papers #17/#18/#19/#20/#21 Pure Java 21 / Apache Maven JVM (StrictMath + BigInteger, Zero-Dep) ==="
+          rm -rf /tmp/morpheus-java-build /tmp/corr_java.out /tmp/p17_java.out /tmp/p18_java.out /tmp/p19_java.out /tmp/p20_java.out /tmp/p21_java.out
           mkdir -p /tmp/morpheus-java-build
           javac --release 21 -Xlint:all -Werror -d /tmp/morpheus-java-build \
             tests/correspondence_java/src/main/java/com/ergentics/morpheus/CorrespondenceVerify.java \
@@ -333,13 +333,15 @@ jobs:
             papers/navier_stokes_structure/java/src/main/java/com/ergentics/morpheus/NavierStokesVerify.java \
             papers/horizon_dynamics_meta_analysis/java/src/main/java/com/ergentics/morpheus/HorizonMetaVerify.java \
             papers/cycle_domination_nikoghosyan/java/src/main/java/com/ergentics/morpheus/CycleDomVerify.java \
-            papers/discrete_time_flatness/java/src/main/java/com/ergentics/morpheus/DiscreteFlatVerify.java
+            papers/discrete_time_flatness/java/src/main/java/com/ergentics/morpheus/DiscreteFlatVerify.java \
+            papers/spectral_graph_interlacing_tauceti/java/src/main/java/com/ergentics/morpheus/SpectralInterlacingVerify.java
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.CorrespondenceVerify | tee /tmp/corr_java.out
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.RamanujanBotTrainer | tee /tmp/ramanujan_java.out
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.NavierStokesVerify | tee /tmp/p17_java.out
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.HorizonMetaVerify | tee /tmp/p18_java.out
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.CycleDomVerify | tee /tmp/p19_java.out
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.DiscreteFlatVerify | tee /tmp/p20_java.out
+          java -cp /tmp/morpheus-java-build com.ergentics.morpheus.SpectralInterlacingVerify | tee /tmp/p21_java.out
 
           rm -f /tmp/corr_swift.out /tmp/corr_swift /tmp/core_thesis_swift /tmp/p17_swift.out /tmp/p17_swift
           if command -v swiftc >/dev/null 2>&1; then
@@ -512,21 +514,38 @@ jobs:
 
           p21_obj = json.loads(pathlib.Path("papers/spectral_graph_interlacing_tauceti/data/spectral_graph_interlacing_calibration.json").read_text(encoding="utf-8"))
           p21_json = (p21_obj["seam_xor_hex"].lower(), p21_obj["seam_fnv_hex"].lower())
+          p21_ed2_json = (p21_obj["edition2"]["ed2_seam_xor_hex"].lower(), p21_obj["edition2"]["ed2_seam_fnv_hex"].lower())
+          p21_hyb_json = (p21_obj["hybrid_bound_test"]["hybrid_seam_xor_hex"].lower(), p21_obj["hybrid_bound_test"]["hybrid_seam_fnv_hex"].lower())
           p21_py_out = subprocess.check_output(
               ["python3", "-W", "error", "papers/spectral_graph_interlacing_tauceti/code/spectral_interlacing_verify.py", "--check-only"],
               text=True,
           )
-          def extract_seam_p21(txt, label):
-              m = re.search(r"SEAM_P21\s+xor=(0x[0-9a-fA-F]{16})\s+fnv=(0x[0-9a-fA-F]{16})", txt)
-              assert m, f"Missing SEAM_P21 in {label}"
+          def extract_seam_p21_key(txt, key, label):
+              m = re.search(rf"{key}\s+xor=(0x[0-9a-fA-F]{{16}})\s+fnv=(0x[0-9a-fA-F]{{16}})", txt)
+              assert m, f"Missing {key} in {label}"
               return (m.group(1).lower(), m.group(2).lower())
-          p21_py = extract_seam_p21(p21_py_out, "p21_py")
-          p21_rs = extract_seam_p21(pathlib.Path("/tmp/p21_rust.out").read_text(encoding="utf-8"), "p21_rust")
-          p21_cpp = extract_seam_p21(pathlib.Path("/tmp/p21_gxx.out").read_text(encoding="utf-8"), "p21_gxx")
-          assert p21_json == p21_py == p21_rs == p21_cpp, (
-              f"Paper #21 seam mismatch: json={p21_json} py={p21_py} rust={p21_rs} cpp={p21_cpp}"
+          p21_rs_txt = pathlib.Path("/tmp/p21_rust.out").read_text(encoding="utf-8")
+          p21_cpp_txt = pathlib.Path("/tmp/p21_gxx.out").read_text(encoding="utf-8")
+          p21_java_txt = pathlib.Path("/tmp/p21_java.out").read_text(encoding="utf-8")
+          p21_py = extract_seam_p21_key(p21_py_out, "SEAM_P21", "p21_py")
+          p21_rs = extract_seam_p21_key(p21_rs_txt, "SEAM_P21", "p21_rust")
+          p21_cpp = extract_seam_p21_key(p21_cpp_txt, "SEAM_P21", "p21_gxx")
+          p21_java = extract_seam_p21_key(p21_java_txt, "SEAM_P21", "p21_java")
+          assert p21_json == p21_py == p21_rs == p21_cpp == p21_java, (
+              f"Paper #21 seam mismatch: json={p21_json} py={p21_py} rust={p21_rs} cpp={p21_cpp} java={p21_java}"
           )
-          print(f"  [PASS] Paper #21 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) seam exact: SEAM_P21 xor={p21_rs[0]} fnv={p21_rs[1]}")
+          p21_ed2_py = extract_seam_p21_key(p21_py_out, "SEAM_P21_ED2", "p21_py")
+          p21_ed2_rs = extract_seam_p21_key(p21_rs_txt, "SEAM_P21_ED2", "p21_rust")
+          p21_ed2_cpp = extract_seam_p21_key(p21_cpp_txt, "SEAM_P21_ED2", "p21_gxx")
+          p21_ed2_java = extract_seam_p21_key(p21_java_txt, "SEAM_P21_ED2", "p21_java")
+          assert p21_ed2_json == p21_ed2_py == p21_ed2_rs == p21_ed2_cpp == p21_ed2_java, (
+              f"Paper #21 Ed2 seam mismatch: json={p21_ed2_json} py={p21_ed2_py} rust={p21_ed2_rs} cpp={p21_ed2_cpp} java={p21_ed2_java}"
+          )
+          p21_hyb_java = extract_seam_p21_key(p21_java_txt, "SEAM_P21_HYBRID", "p21_java")
+          assert p21_hyb_json == p21_hyb_java, (
+              f"Paper #21 Hybrid seam mismatch: json={p21_hyb_json} java={p21_hyb_java}"
+          )
+          print(f"  [PASS] Paper #21 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) <-> Java 21 triple seams exact: SEAM_P21={p21_rs} SEAM_P21_ED2={p21_ed2_rs} SEAM_P21_HYBRID={p21_hyb_java}")
 
           p17_jx, p17_jf = extract_digests("/tmp/p17_java.out")
           p17_rx, p17_rf = extract_digests("/tmp/p17_rust.out")
@@ -800,7 +819,7 @@ jobs:
           cargo build --release --manifest-path tests/formalization_rust/Cargo.toml
           python3 -W error tests/parser_fuzz_audit.py --self-test --measure --require-all-oracles --replay-check
 
-      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 294 theorems, 182 internal + 112 external benchmarks)
+      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 308 theorems, 196 internal + 112 external benchmarks)
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
@@ -814,13 +833,13 @@ jobs:
               exit 1
             fi
           done
-          echo "=== Lean 4.36.0 TauCeti lake build --iofail (shared MorpheusPrelude + 15 modules) ==="
+          echo "=== Lean 4.36.0 TauCeti lake build --iofail (shared MorpheusPrelude + 16 modules) ==="
           lake -d /tmp/morpheus-tauceti-ci build --iofail
-          echo "=== Lean 4.36.0 AxiomAudit.lean (294 theorems) ==="
+          echo "=== Lean 4.36.0 AxiomAudit.lean (308 theorems) ==="
           lake -d /tmp/morpheus-tauceti-ci env lean -DwarningAsError=true -DautoImplicit=false /tmp/morpheus-tauceti-ci/AxiomAudit.lean | tee /tmp/morpheus-tauceti-ci/axioms.txt
           ax_count=$(grep -c "^'" /tmp/morpheus-tauceti-ci/axioms.txt)
-          if (( ax_count != 294 )); then
-            echo "::error::Expected 294 audited theorems in AxiomAudit.lean, got $ax_count"
+          if (( ax_count != 308 )); then
+            echo "::error::Expected 308 audited theorems in AxiomAudit.lean, got $ax_count"
             exit 1
           fi
           if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/morpheus-tauceti-ci/axioms.txt; then

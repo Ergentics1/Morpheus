@@ -91,6 +91,6 @@
    "inputRev": "v4.36.0",
    "inherited": true,
    "configFile": "lakefile.toml"}],
- "name": "morpheus_mathlib",
+ "name": "morpheus_spectral_graph_interlacing",
  "lakeDir": ".lake",
  "fixedToolchain": false}

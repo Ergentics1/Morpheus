@@ -8,3 +8,4 @@ module
 
 public import SpectralInterlacingCore.LocalizationAndInterlacing
 public import SpectralInterlacingCore.UniversalCoverWalks
+public import SpectralInterlacingCore.Edition2Closures
