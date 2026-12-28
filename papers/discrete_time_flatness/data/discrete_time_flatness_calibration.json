@@ -36,8 +36,8 @@
     "mathlib4_palomar_3kernel": {
       "toolchain": "leanprover/lean4:v4.36.0",
       "theorems": 14,
-      "proved_count": 10,
-      "partial_count": 4,
+      "proved_count": 14,
+      "partial_count": 0,
       "axioms": [
         "propext",
         "Classical.choice",

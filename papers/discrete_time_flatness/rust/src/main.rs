@@ -14,6 +14,7 @@
 use std::env;
 
 mod ed2_suite;
+mod hybrid_bound_test;
 
 pub(crate) const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
@@ -744,6 +745,11 @@ fn verify_adversarial_traps(seam: &mut u64) -> PairedConfusion {
 
 fn main() {
     let args: Vec<String> = env::args().collect();
+    if args.iter().any(|a| a == "--hybrid-bound-test") {
+        let rep = hybrid_bound_test::run_hybrid_bound_test();
+        hybrid_bound_test::print_hybrid_report(&rep);
+        return;
+    }
     let json_mode = args.iter().any(|a| a == "--json");
 
     let mut rng = SplitMix64::new(SEED_P20);
@@ -951,5 +957,41 @@ mod tests {
         assert_eq!((ed3.tp_ed3, ed3.tn_ed3, ed3.fp_ed3, ed3.fn_ed3), (16, 16, 0, 0));
         assert!((ed3.e3_r_max - 0.437_308_625).abs() < 1e-6);
         assert!((ed3.e3_rho_traj - 0.112_372_436).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_hybrid_bound_test_dominance() {
+        let rep = hybrid_bound_test::run_hybrid_bound_test();
+        assert_eq!(rep.n_samples, 10_000);
+        assert_eq!(rep.p1_valid_ok, 10_000);
+        assert!(rep.p1_valid_max_kbar <= 3);
+        assert_eq!(rep.p1_s_only_rank_drop_hits, 0);
+        assert_eq!(rep.p1_hybrid_rank_drop_hits, 5_000);
+        assert!(rep.p1_hybrid_illcond_hits > 1_000);
+        assert_eq!(rep.p1_d_only_illcond_hits, 0);
+        assert_eq!(rep.p2_s_only_ru_lt_m_hits, 0);
+        assert_eq!(rep.p2_s_only_naive_refutes, 0);
+        assert_eq!(rep.p2_hybrid_thm_ok, 10_000);
+        assert_eq!(rep.p2_hybrid_ru0_stab0_ok, rep.p2_hybrid_ru0_total);
+        assert!(rep.p2_hybrid_naive_refutes > 2_000);
+        assert_eq!(rep.p3_d_only_eq_leak_hits, 0);
+        assert_eq!(rep.p3_s_only_eq_zero_hits, 0);
+        assert_eq!(rep.p3_hybrid_eq_zero_hits, 1);
+        assert_eq!(rep.p3_hybrid_leak_hits, 9_999);
+        assert_eq!(rep.p3_hybrid_dx2_zero_ok, 10_000);
+        assert!(rep.p3_naive_fd_swamp_fails > 2_000);
+        assert!(rep.p3_dual_ad_max_rel_err < 1e-15);
+        assert_eq!(rep.p4_s_only_s_zero_hits, 0);
+        assert_eq!(rep.p4_hybrid_s_zero_hits, 1);
+        assert_eq!(rep.p4_hybrid_d0_obstruction_ok, 9_999);
+        assert!(rep.p4_hybrid_min_d0_margin > 0.0);
+        assert!(rep.p4_naive_boundary_fails > 1_000);
+        assert_eq!(rep.p4_citardauq_boundary_ok, 10_000);
+        assert!(rep.p4_citardauq_max_res < 1e-13);
+        assert!(rep.p4_unconstrained_fold_fails > 2_000);
+        assert_eq!(rep.p4_calibrated_safe_ok, 10_000);
+        assert_eq!(rep.hybrid_detected, 8);
+        assert!(rep.hybrid_detected > rep.d_only_detected);
+        assert!(rep.hybrid_detected > rep.s_only_detected);
     }
 }

@@ -44,7 +44,7 @@ abstract: >-
   constructive regression guards (RG-1 through RG-5), five-axis Calibrations
   Metric (C_cal), exact finite-sample Clopper-Pearson confidence intervals,
   paired positive/negative mutation controls (MCC), and pure-vector graphical
-  fidelity standards (PRISMA-M.md), preserved negative-result ledgers (149
+  fidelity standards (PRISMA-M.md), preserved negative-result ledgers (150
   logged negatives), six-language Correspondence Principle error-bound
   verification (CI-15), fault-isolated 4-lane content-integrity and
   first-principles mathematical coherence verification (CI-1 through CI-16,
