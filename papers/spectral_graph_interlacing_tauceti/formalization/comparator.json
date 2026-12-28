@@ -17,7 +17,11 @@
     "MorpheusSGI21Challenge.universal_moore_shell_obstruction_and_exact_n14_cubic_closure",
     "MorpheusSGI21Challenge.ihara_bass_ramanujan_circle_and_completed_functional_eq",
     "MorpheusSGI21Challenge.kesten_mckay_loop_equations_and_perturbed_stability_bound",
-    "MorpheusSGI21Challenge.k4_matching_poly_and_3lift_ramanujan_root_enclosure"
+    "MorpheusSGI21Challenge.k4_matching_poly_and_3lift_ramanujan_root_enclosure",
+    "MorpheusSGI21Challenge.op1_k4_lift_peak_mechanism_and_r5_onset",
+    "MorpheusSGI21Challenge.op2_extremal_cubic_n16_n18_n20_exact_sqrt5_plateau",
+    "MorpheusSGI21Challenge.op3_hermitian_resolvent_ward_and_edge_exclusion",
+    "MorpheusSGI21Challenge.op3_probabilistic_loop_hierarchy_edge_rigidity"
   ],
   "permitted_axioms": [
     "propext",
