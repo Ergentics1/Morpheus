@@ -1,0 +1,106 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colPurple}{RGB}{135,40,125}
+
+  % ===== LEFT PANEL: 4D 4^4 SU(2) Wilson Loops & Creutz Ratio (beta=2.30) =====
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.25, 5.32) {(a) 4D $4^4$ $\mathrm{SU}(2)$ Observables ($\beta{=}2.30$)};
+    % y in [0, 0.70] -> y*5.5 + 0.65
+    \draw[gray!55, thin, ->] (0.0, 0.65) -- (5.80, 0.65);
+    \draw[gray!55, thin, ->] (0.0, 0.65) -- (0.0, 4.70) node[above=1pt, black] {Value};
+
+    \foreach \yv in {0.0, 0.2, 0.4, 0.6} {
+      \pgfmathsetmacro{\yy}{\yv*5.5 + 0.65}
+      \draw[gray!60] (-0.06, \yy) -- (0.06, \yy) node[left=2pt, font=\tiny, black] {\yv};
+      \draw[gray!18, very thin] (0.06, \yy) -- (5.60, \yy);
+    }
+
+    \foreach \i/\lbl/\val/\col in {
+      1/{$W(1,1)$}/0.6172/colBlue,
+      2/{$W(1,2)$}/0.4167/colTeal,
+      3/{$W(2,2)$}/0.2271/colOrange,
+      4/{$\chi(2,2)$}/0.2145/colPurple%
+    } {
+      \pgfmathsetmacro{\xx}{\i * 1.25 - 0.30}
+      \pgfmathsetmacro{\yh}{\val * 5.5 + 0.65}
+      \fill[\col!78] (\xx - 0.36, 0.65) rectangle (\xx + 0.36, \yh);
+      \draw[\col, thick] (\xx - 0.36, 0.65) rectangle (\xx + 0.36, \yh);
+      \node[font=\tiny, anchor=north] at (\xx, 0.56) {\lbl};
+      \node[\col, font=\tiny\bfseries, anchor=south] at (\xx, \yh + 0.04) {\val};
+    }
+
+    % Glueball variance & gauge invariance callout
+    \node[draw=colBlue, fill=white, rounded corners=2pt, font=\tiny, align=left, inner sep=3pt, anchor=north east] at (5.58, 4.52) {
+      $\mathrm{Var}(\mathcal{O}_{0^{++}}) = 0.008005$\\
+      $\mathrm{Var}(\mathcal{O}_{2^{++}}) = 0.002222$ ($3.60\times$)\\
+      Gauge inv.\ err: $1.11{\times}10^{-16}$
+    };
+  \end{scope}
+
+  % ===== RIGHT PANEL: 4D Luescher RK3 Wilson Flow E(t) & t^2 E(t) =====
+  \begin{scope}[xshift=7.45cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.25, 5.32) {(b) 4D $\mathrm{SU}(2)$ RK3 Wilson Flow ($dt{=}0.04$)};
+    % x: t in [0, 0.44] -> t*12.0, y1: E(t) in [0, 2.5] -> E*1.52 + 0.65
+    \draw[gray!55, thin] (0.0, 0.65) -- (5.28, 0.65);
+    \node[font=\scriptsize, black] at (2.64, 0.08) {Flow time $t$};
+    \draw[colBlue, thin, ->] (0.0, 0.65) -- (0.0, 4.65) node[above=1pt, colBlue] {$E(t)$};
+    % Right axis for t^2 E(t) in [0, 0.08] -> (t2E / 0.08)*3.80 + 0.65
+    \draw[colOrange, thin, ->] (5.28, 0.65) -- (5.28, 4.65) node[above=1pt, colOrange] {$t^2 E(t)$};
+
+    \foreach \tv in {0.0, 0.1, 0.2, 0.3, 0.4} {
+      \pgfmathsetmacro{\xx}{\tv * 12.0}
+      \draw[gray!60] (\xx, 0.59) -- (\xx, 0.71) node[below=2pt, font=\tiny, black] {\tv};
+    }
+    \foreach \ev in {0.0, 0.5, 1.0, 1.5, 2.0, 2.5} {
+      \pgfmathsetmacro{\yy}{\ev * 1.52 + 0.65}
+      \draw[colBlue!70] (-0.06, \yy) -- (0.06, \yy) node[left=2pt, font=\tiny, colBlue] {\ev};
+      \draw[gray!18, very thin] (0.06, \yy) -- (5.22, \yy);
+    }
+    \foreach \sv in {0.00, 0.02, 0.04, 0.06, 0.08} {
+      \pgfmathsetmacro{\yy}{(\sv / 0.08) * 3.80 + 0.65}
+      \draw[colOrange!70] (5.22, \yy) -- (5.34, \yy) node[right=2pt, font=\tiny, colOrange] {\sv};
+    }
+
+    % E(t): (0, 2.3509), (0.20, 0.9790), (0.40, 0.4254)
+    \draw[colBlue, very thick, smooth] plot coordinates {
+      (0.0, {2.3509*1.52 + 0.65})
+      (1.20, {1.50*1.52 + 0.65})
+      (2.40, {0.9790*1.52 + 0.65})
+      (3.60, {0.645*1.52 + 0.65})
+      (4.80, {0.4254*1.52 + 0.65})
+    };
+    \fill[colBlue] (0.0, {2.3509*1.52 + 0.65}) circle (2.0pt);
+    \fill[colBlue] (2.40, {0.9790*1.52 + 0.65}) circle (2.0pt);
+    \fill[colBlue] (4.80, {0.4254*1.52 + 0.65}) circle (2.0pt);
+    \node[colBlue, font=\tiny\bfseries, anchor=west] at (0.14, {2.3509*1.52 + 0.65}) {$2.351$};
+    \node[colBlue, font=\tiny\bfseries, anchor=south west] at (2.45, {0.9790*1.52 + 0.68}) {$0.979$};
+    \node[colBlue, font=\tiny\bfseries, anchor=north east] at (4.76, {0.4254*1.52 + 0.56}) {$0.425$ ($5.53\times\downarrow$)};
+
+    % t^2 E(t): (0, 0), (0.20, 0.03916), (0.40, 0.06806)
+    \draw[colOrange, very thick, dashed, smooth] plot coordinates {
+      (0.0, 0.65)
+      (1.20, {(0.015/0.08)*3.80 + 0.65})
+      (2.40, {(0.03916/0.08)*3.80 + 0.65})
+      (3.60, {(0.0565/0.08)*3.80 + 0.65})
+      (4.80, {(0.06806/0.08)*3.80 + 0.65})
+    };
+    \fill[colOrange] (2.40, {(0.03916/0.08)*3.80 + 0.65}) circle (2.0pt);
+    \fill[colOrange] (4.80, {(0.06806/0.08)*3.80 + 0.65}) circle (2.0pt);
+    \node[colOrange, font=\tiny\bfseries, anchor=south east] at (2.35, {(0.03916/0.08)*3.80 + 0.68}) {$0.0392$};
+    \node[colOrange, font=\tiny\bfseries, anchor=south east] at (4.76, {(0.06806/0.08)*3.80 + 0.68}) {$0.0681$};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

@@ -677,7 +677,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p15_g4.get("degree8_groups_total") == 50
         and p15_g4.get("canonical_papers_total") == 15
         and p15_g4.get("canonical_ams_latex_papers") == 12
-        and len(CANONICAL_PAPERS) == 18
+        and len(CANONICAL_PAPERS) == 19
         and p15_g4.get("total_logged_negatives") == 95
         and p15_r1.get("pass") is True
         and p15_r1.get("guards_passed") == 12

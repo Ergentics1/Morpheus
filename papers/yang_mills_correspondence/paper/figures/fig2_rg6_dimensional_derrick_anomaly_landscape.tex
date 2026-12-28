@@ -1,0 +1,112 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+  \definecolor{colPurple}{RGB}{135,40,125}
+
+  % ===== LEFT PANEL: Coupling [g](d) & Derrick Euclidean vs Spatial Exponents =====
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.30, 5.28) {(a) Yang--Mills Scaling \& Derrick Criticality ($p{=}2$)};
+    % x: d in [2, 10] -> (d - 2)*0.68, y: val in [-6, 4] -> (val + 6)*0.40 + 0.55
+    \draw[gray!55, thin, ->] (0.0, 2.95) -- (5.85, 2.95) node[right, black] {$d$};
+    \draw[gray!55, thin, ->] (0.0, 0.45) -- (0.0, 4.72) node[above=1pt, black] {Exponent};
+
+    \foreach \d in {2,3,4,5,6,7,8,9,10} {
+      \pgfmathsetmacro{\xx}{(\d - 2)*0.68}
+      \draw[gray!60] (\xx, 2.89) -- (\xx, 3.01);
+      \node[font=\tiny, anchor=north] at (\xx, 0.42) {\d};
+      \draw[gray!18, very thin] (\xx, 0.55) -- (\xx, 4.55);
+    }
+    \foreach \yv in {-6,-4,-2,0,2,4} {
+      \pgfmathsetmacro{\yy}{(\yv + 6)*0.40 + 0.55}
+      \draw[gray!60] (-0.06, \yy) -- (0.06, \yy) node[left=2pt, font=\tiny, black] {\yv};
+      \draw[gray!18, very thin] (0.06, \yy) -- (5.55, \yy);
+    }
+
+    % [g] = (4 - d)/2
+    \draw[colBlue, very thick]
+      (0.0, {1.0*0.40 + 2.95}) -- (5.44, {-3.0*0.40 + 2.95});
+    % Euclidean Derrick 2p - d = 4 - d
+    \draw[colTeal, very thick, dashed]
+      (0.0, {2.0*0.40 + 2.95}) -- (5.44, {-6.0*0.40 + 2.95});
+    % Static spatial Derrick 2p - (d-1) = 5 - d
+    \draw[colOrange, very thick]
+      (0.0, {3.0*0.40 + 2.95}) -- (5.44, {-5.0*0.40 + 2.95});
+
+    % Highlight critical points d=4 (Euclidean instanton) and d=5 (static soliton)
+    \fill[colTeal] (1.36, 2.95) circle (2.2pt);
+    \fill[colOrange] (2.04, 2.95) circle (2.2pt);
+    \draw[colTeal, thin, ->] (1.36, 3.80) -- (1.36, 3.05);
+    \node[colTeal, font=\tiny\bfseries, align=center, fill=white, inner sep=1pt] at (1.36, 4.02) {$d{=}4$: Instanton\\\& $[g]{=}0$};
+    \draw[colOrange, thin, ->] (2.75, 3.65) -- (2.11, 3.02);
+    \node[colOrange, font=\tiny\bfseries, align=center, fill=white, inner sep=1pt] at (3.25, 3.92) {$d{=}5$ ($d_s{=}4$):\\Static soliton};
+
+    % Mark d=6 values (-2 Euclidean, -1 Spatial)
+    \fill[colTeal] (2.72, {2.95 - 2*0.40}) circle (1.8pt);
+    \fill[colOrange] (2.72, {2.95 - 1*0.40}) circle (1.8pt);
+    \node[colRed, font=\tiny, align=left, fill=white, inner sep=1pt] at (4.42, 2.28) {$d{=}6$: $2p{-}d{=}{-}2$\\$2p{-}(d{-}1){=}{-}1$};
+
+    % Legend box
+    \node[draw=gray!50, fill=white, rounded corners=2pt, font=\tiny, align=left, inner sep=2.5pt, anchor=south west] at (0.14, 0.62) {
+      \textcolor{colBlue}{\rule{0.35cm}{1.2pt}} $[g] = (4-d)/2$\\
+      \textcolor{colTeal}{\rule{0.14cm}{1.2pt}\hspace{0.06cm}\rule{0.14cm}{1.2pt}} Euclidean $2p-d$\\
+      \textcolor{colOrange}{\rule{0.35cm}{1.2pt}} Spatial $2p-(d-1)$
+    };
+  \end{scope}
+
+  % ===== RIGHT PANEL: Even-d Chiral Anomaly Degree & SU(N) Invariants =====
+  \begin{scope}[xshift=7.35cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.10, 5.28) {(b) Even-$d$ Chiral Anomaly Degree \& $\mathrm{SU}(N)$ Traces};
+
+    % Table-like clean matrix inside TikZ (zero overlap)
+    \node[font=\tiny\bfseries] at (0.72, 4.58) {Group};
+    \node[font=\tiny\bfseries, align=center] at (2.22, 4.58) {$d{=}4$ Cubic\\$\mathrm{Tr}(X^3)$};
+    \node[font=\tiny\bfseries, align=center] at (4.42, 4.58) {$d{=}6$ Quartic\\$2\mathrm{Tr}(X^4) - (\mathrm{Tr}\,X^2)^2$};
+    \node[font=\tiny\bfseries, align=center] at (6.58, 4.58) {Separates\\from $\mathrm{SU}(2)$?};
+    \draw[black, thick] (0.05, 4.26) -- (7.38, 4.26);
+
+    % Row SU(2)
+    \node[font=\tiny\bfseries, colBlue] at (0.72, 3.82) {$\mathrm{SU}(2)$};
+    \fill[colTeal!15] (1.45, 3.58) rectangle (2.99, 4.06);
+    \node[font=\tiny] at (2.22, 3.82) {$0$ (identically)};
+    \fill[colTeal!15] (3.18, 3.58) rectangle (5.66, 4.06);
+    \node[font=\tiny] at (4.42, 3.82) {$0$ (reducible)};
+    \node[font=\tiny, gray] at (6.58, 3.82) {Baseline};
+
+    % Row SU(3)
+    \node[font=\tiny\bfseries, colOrange] at (0.72, 3.16) {$\mathrm{SU}(3)$};
+    \fill[colOrange!20] (1.45, 2.92) rectangle (2.99, 3.40);
+    \node[font=\tiny\bfseries, colOrange] at (2.22, 3.16) {$-6 \neq 0$};
+    \fill[colTeal!15] (3.18, 2.92) rectangle (5.66, 3.40);
+    \node[font=\tiny\bfseries, colTeal] at (4.42, 3.16) {$0$ (identical!)};
+    \node[font=\tiny, align=center] at (6.58, 3.16) {$d{=}4$: Yes\\$d{=}6$: \textcolor{colRed}{\textbf{No}}};
+
+    % Row SU(4)
+    \node[font=\tiny\bfseries, colPurple] at (0.72, 2.50) {$\mathrm{SU}(4)$};
+    \fill[colOrange!20] (1.45, 2.26) rectangle (2.99, 2.74);
+    \node[font=\tiny\bfseries, colOrange] at (2.22, 2.50) {Nonzero};
+    \fill[colPurple!20] (3.18, 2.26) rectangle (5.66, 2.74);
+    \node[font=\tiny\bfseries, colPurple] at (4.42, 2.50) {$8 - 16 = -8 \neq 0$};
+    \node[font=\tiny\bfseries, colPurple, align=center] at (6.58, 2.50) {$d{=}4$: Yes\\$d{=}6$: Yes};
+
+    % Bottom explanatory callout box
+    \node[draw=colBlue, thick, fill=colBlue!6, rounded corners=2pt, text width=7.05cm, align=left, inner sep=4pt, font=\tiny] at (3.72, 1.24) {
+      \textbf{Even-$d$ Anomaly Law ($\deg = d/2 + 1$):}\\
+      $\bullet$ $d{=}4$ ($n{=}2$): cubic triangle $\mathrm{Tr}(X^3) = -3ab(a+b)$ separates $\mathrm{SU}(2)$ from $\mathrm{SU}(3)$.\\
+      $\bullet$ $d{=}6$ ($n{=}3$): quartic box satisfies $2\mathrm{Tr}(X^4) = (\mathrm{Tr}\,X^2)^2$ identically on \emph{both} $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$; an independent quartic Casimir $d_4$ first appears at $\mathrm{SU}(4)$.
+    };
+  \end{scope}
+\end{tikzpicture}
+\end{document}

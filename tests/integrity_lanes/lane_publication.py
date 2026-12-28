@@ -61,7 +61,7 @@ def scan_tex_or_bib_risks(text: str, name: str, *, is_bib_or_bbl: bool = False) 
 
 
 def gate_ci3_arxiv_bundles() -> Tuple[bool, str]:
-    """CI-3: Verify neutral 0/0 tar headers, byte-exact paper/ parity, mandatory AutoTeX .bbl, 0 TeX/BibTeX/.bbl execution primitives, and 0 stripped captions on all 18 arXiv bundles."""
+    """CI-3: Verify neutral 0/0 tar headers, byte-exact paper/ parity, mandatory AutoTeX .bbl, 0 TeX/BibTeX/.bbl execution primitives, and 0 stripped captions on all 19 arXiv bundles."""
     total_members = 0
     errors: List[str] = []
     for label, tex_rel, _bib_rel, tar_rel in CANONICAL_PAPERS:

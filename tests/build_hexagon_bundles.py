@@ -114,7 +114,7 @@ PDF_FORBIDDEN_TOKENS: Tuple[bytes, ...] = (
 PDF_VERSION_RX = re.compile(rb"^%PDF-(\d+\.\d+)")
 INCLUDEGRAPHICS_RX = re.compile(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}")
 
-# Zero-waiver dangerous TeX primitives forbidden across ALL 18/18 papers (.tex, .bib, .bbl, Hexagon ZIP, arXiv tarball).
+# Zero-waiver dangerous TeX primitives forbidden across ALL 19/19 papers (.tex, .bib, .bbl, Hexagon ZIP, arXiv tarball).
 TEX_FORBIDDEN_PRIMITIVES: Tuple[str, ...] = (
     "\\write18",
     "\\input{|",

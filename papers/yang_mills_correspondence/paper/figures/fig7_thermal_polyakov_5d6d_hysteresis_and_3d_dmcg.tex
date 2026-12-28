@@ -1,0 +1,96 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colPurple}{RGB}{135,40,125}
+  \definecolor{colRed}{RGB}{185,45,35}
+
+  % ===== PANEL (a): Thermal 2 x 4^3 Polyakov Loop =====
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.25, 4.88) {(a) 4D $2{\times}4^3$ Deconfinement};
+    % y in [0, 0.80] -> y*4.3 + 0.65
+    \draw[gray!55, thin, ->] (0.0, 0.65) -- (4.10, 0.65);
+    \draw[gray!55, thin, ->] (0.0, 0.65) -- (0.0, 4.30) node[above=1pt, black] {$\langle |P| \rangle$};
+    \foreach \yv in {0.0, 0.2, 0.4, 0.6, 0.8} {
+      \pgfmathsetmacro{\yy}{\yv*4.3 + 0.65}
+      \draw[gray!60] (-0.05, \yy) -- (0.05, \yy) node[left=2pt, font=\tiny, black] {\yv};
+      \draw[gray!18, very thin] (0.05, \yy) -- (3.95, \yy);
+    }
+    \foreach \i/\lbl/\val/\col in {
+      1/{$\beta{=}1.30$}/0.0991/colBlue,
+      2/{$\beta{=}1.88$}/0.4984/colTeal,
+      3/{$\beta{=}2.50$}/0.6627/colOrange%
+    } {
+      \pgfmathsetmacro{\xx}{\i * 1.18 - 0.35}
+      \pgfmathsetmacro{\yh}{\val*4.3 + 0.65}
+      \fill[\col!78] (\xx - 0.32, 0.65) rectangle (\xx + 0.32, \yh);
+      \draw[\col, thick] (\xx - 0.32, 0.65) rectangle (\xx + 0.32, \yh);
+      \node[font=\tiny, anchor=north] at (\xx, 0.56) {\lbl};
+      \node[\col, font=\tiny\bfseries, anchor=south] at (\xx, \yh + 0.04) {\val};
+    }
+    \node[font=\tiny, colBlue, align=center] at (1.98, 3.88) {$\mathbb{Z}_2$ slice-flip exactness: $0.0$};
+  \end{scope}
+
+  % ===== PANEL (b): 5D 3^5 vs 6D 2^6 Hysteresis Gap =====
+  \begin{scope}[xshift=5.15cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.25, 4.88) {(b) 5D vs.\ 6D Bulk Hysteresis};
+    % y in [0, 0.35] -> (y/0.35)*3.44 + 0.65
+    \draw[gray!55, thin, ->] (0.0, 0.65) -- (3.95, 0.65);
+    \draw[gray!55, thin, ->] (0.0, 0.65) -- (0.0, 4.30) node[above=1pt, black] {$\Delta P$};
+    \foreach \yv in {0.0, 0.1, 0.2, 0.3} {
+      \pgfmathsetmacro{\yy}{(\yv/0.35)*3.44 + 0.65}
+      \draw[gray!60] (-0.05, \yy) -- (0.05, \yy) node[left=2pt, font=\tiny, black] {\yv};
+      \draw[gray!18, very thin] (0.05, \yy) -- (3.80, \yy);
+    }
+    \foreach \i/\lbl/\val/\col in {
+      1/{5D $3^5$\\($\beta{=}1.60$)}/0.2114/colTeal,
+      2/{6D $2^6$\\($\beta{=}1.35$)}/0.2871/colRed%
+    } {
+      \pgfmathsetmacro{\xx}{\i * 1.55 - 0.45}
+      \pgfmathsetmacro{\yh}{(\val/0.35)*3.44 + 0.65}
+      \fill[\col!78] (\xx - 0.42, 0.65) rectangle (\xx + 0.42, \yh);
+      \draw[\col, thick] (\xx - 0.42, 0.65) rectangle (\xx + 0.42, \yh);
+      \node[font=\tiny, anchor=north, align=center] at (\xx, 0.56) {\lbl};
+      \node[\col, font=\tiny\bfseries, anchor=south] at (\xx, \yh + 0.04) {\val};
+    }
+    \node[font=\tiny, colRed, align=center] at (1.92, 3.88) {$\Delta P_{6D} > \Delta P_{5D}$ ($1.36\times$)};
+  \end{scope}
+
+  % ===== PANEL (c): 3D 4^3 DMCG Center Vortices =====
+  \begin{scope}[xshift=10.25cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.25, 4.88) {(c) 3D $4^3$ DMCG Center Vortices};
+    % y in [0, 0.35] -> (y/0.35)*3.44 + 0.65
+    \draw[gray!55, thin, ->] (0.0, 0.65) -- (4.35, 0.65);
+    \draw[gray!55, thin, ->] (0.0, 0.65) -- (0.0, 4.30) node[above=1pt, black] {$\chi(2,2)$};
+    \foreach \yv in {0.0, 0.1, 0.2, 0.3} {
+      \pgfmathsetmacro{\yy}{(\yv/0.35)*3.44 + 0.65}
+      \draw[gray!60] (-0.05, \yy) -- (0.05, \yy) node[left=2pt, font=\tiny, black] {\yv};
+      \draw[gray!18, very thin] (0.05, \yy) -- (4.20, \yy);
+    }
+    \foreach \i/\lbl/\val/\col in {
+      1/{Full\\$\mathrm{SU}(2)$}/0.2865/colBlue,
+      2/{Center\\$\mathbb{Z}_2$}/0.1504/colPurple,
+      3/{Vortex-\\removed}/0.2123/colOrange%
+    } {
+      \pgfmathsetmacro{\xx}{\i * 1.25 - 0.35}
+      \pgfmathsetmacro{\yh}{(\val/0.35)*3.44 + 0.65}
+      \fill[\col!78] (\xx - 0.34, 0.65) rectangle (\xx + 0.34, \yh);
+      \draw[\col, thick] (\xx - 0.34, 0.65) rectangle (\xx + 0.34, \yh);
+      \node[font=\tiny, anchor=north, align=center] at (\xx, 0.56) {\lbl};
+      \node[\col, font=\tiny\bfseries, anchor=south] at (\xx, \yh + 0.04) {\val};
+    }
+    \node[font=\tiny, colPurple, align=center] at (2.15, 3.88) {Center captures $52.5\%$ ($\beta_3{=}3.20$)};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

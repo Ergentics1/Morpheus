@@ -1,0 +1,99 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+
+  % ===== LEFT PANEL: Kogut-Susskind SU(2) Spectrum E0, E1, Gap =====
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.30, 5.32) {(a) Single-Plaquette $\mathrm{SU}(2)$ Spectrum ($N{=}120$)};
+    % x: beta in [0, 5.2] -> beta * 1.05, y: E in [-4.5, 3.5] -> (E + 4.5)*0.50 + 0.50
+    \draw[gray!55, thin, ->] (0.0, 2.75) -- (5.65, 2.75) node[right, black] {$\beta$};
+    \draw[gray!55, thin, ->] (0.0, 0.45) -- (0.0, 4.70) node[above=1pt, black] {$E(\beta)$};
+
+    \foreach \b in {0,1,2,3,4,5} {
+      \pgfmathsetmacro{\xx}{\b * 1.05}
+      \draw[gray!60] (\xx, 2.69) -- (\xx, 2.81);
+      \node[font=\tiny, anchor=north] at (\xx, 0.42) {\b};
+      \draw[gray!18, very thin] (\xx, 0.50) -- (\xx, 4.50);
+    }
+    \foreach \ev in {-4,-2,0,2,3} {
+      \pgfmathsetmacro{\yy}{(\ev + 4.5)*0.50 + 0.50}
+      \draw[gray!60] (-0.06, \yy) -- (0.06, \yy) node[left=2pt, font=\tiny, black] {\ev};
+      \draw[gray!18, very thin] (0.06, \yy) -- (5.45, \yy);
+    }
+
+    % E0(beta): (0.25, -0.0052), (1.0, -0.2743), (2.3, -1.3833), (5.0, -4.0052)
+    \draw[colBlue, very thick, smooth] plot coordinates {
+      (0.2625, 2.747) (0.63, 2.705) (1.05, 2.613) (1.68, 2.385) (2.415, 2.058) (3.675, 1.425) (5.25, 0.747)
+    };
+    % E1(beta): (0.25, 3.0021), (1.0, 0.8239), (2.3, -0.1184), (5.0, -2.6560)
+    \draw[colOrange, very thick, smooth] plot coordinates {
+      (0.2625, 4.251) (0.525, 3.55) (1.05, 3.162) (1.68, 2.92) (2.415, 2.691) (3.675, 2.07) (5.25, 1.422)
+    };
+    % Gap Delta E = E1 - E0: (0.25, 3.007), (1.0, 1.098), (2.3, 1.265), (5.0, 1.349)
+    \draw[colTeal, thick, dashed, smooth] plot coordinates {
+      (0.2625, 4.254) (0.63, 3.45) (1.05, 3.299) (1.68, 3.335) (2.415, 3.382) (3.675, 3.410) (5.25, 3.425)
+    };
+
+    \foreach \bx/\by in {0.2625/2.747, 1.05/2.613, 2.415/2.058, 5.25/0.747} {
+      \fill[colBlue] (\bx, \by) circle (1.8pt);
+    }
+    \foreach \bx/\by in {0.2625/4.251, 1.05/3.162, 2.415/2.691, 5.25/1.422} {
+      \fill[colOrange] (\bx, \by) circle (1.8pt);
+    }
+
+    \node[draw=gray!50, fill=white, rounded corners=2pt, font=\tiny, align=left, inner sep=2.5pt, anchor=south west] at (0.14, 0.60) {
+      \textcolor{colBlue}{\rule{0.35cm}{1.2pt}} $E_0(\beta)$ (ground)\\
+      \textcolor{colOrange}{\rule{0.35cm}{1.2pt}} $E_1(\beta)$ (1st excited)\\
+      \textcolor{colTeal}{\rule{0.14cm}{1.2pt}\hspace{0.06cm}\rule{0.14cm}{1.2pt}} Gap $\Delta E(\beta) \to \sqrt{2}$
+    };
+  \end{scope}
+
+  % ===== RIGHT PANEL: Weak-Coupling Shift & 2x2 Curvature Repair =====
+  \begin{scope}[xshift=7.35cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.10, 5.32) {(b) Asymptotic $1/\beta$ Coefficient \& Curvature Repair};
+
+    % Top sub-box: 1/beta coefficient comparison (anchored cleanly below title)
+    \node[draw=colBlue, thick, fill=colBlue!6, rounded corners=2pt, text width=6.90cm, align=left, inner sep=3.5pt, font=\tiny, anchor=north west] at (0.0, 5.10) {
+      \textbf{1.\ Weak-Coupling $O(\beta^{-1})$ Ground-State Coefficient:}\\[1pt]
+      $E_0(\beta) = -\beta + \frac{3}{2\sqrt{2}} + \frac{c_{-1}}{\beta} + O(\beta^{-2})$\\[1pt]
+      $\bullet$ Exact (harmonic $-\frac{1}{4}$ $+$ quartic $-\frac{5}{64}$): $c_{-1} = -\frac{21}{64} = \mathbf{-0.328125}$\\
+      $\bullet$ Live $N{=}120$ matrix at $\beta{=}100$: $\hat{c}_{-1} = \mathbf{-0.328187}$ (err $6.2{\times}10^{-5}$)\\
+      $\bullet$ \textcolor{colRed}{Refuted draft value}: $-\frac{1}{4} = -0.250000$ (omits quartic $-\frac{5}{64}$)
+    };
+
+    % Bottom bar contrast: Raw-beta 2x2 Convexity (+0.0360) vs Affine Concavity (-0.00184)
+    \node[font=\tiny\bfseries, anchor=west] at (0.0, 2.52) {2.\ $2{\times}2$ Block Curvature at $\beta = 2.30$ ($\lambda = \beta^2 = 5.29$):};
+
+    % Zero line at x = 3.25
+    \draw[black, thick] (3.25, 0.72) -- (3.25, 2.26);
+    \node[font=\tiny, anchor=north] at (3.25, 0.68) {$0$};
+
+    % Raw-beta bar (+0.036024 -> +2.35 cm right)
+    \fill[colRed!75] (3.25, 1.68) rectangle (5.60, 2.08);
+    \draw[colRed, thick] (3.25, 1.68) rectangle (5.60, 2.08);
+    \node[font=\tiny, anchor=east, align=right] at (3.15, 1.88) {Raw $E_0^{(2)\prime\prime}(\beta)$\\(convex!)};
+    \node[colRed, font=\tiny\bfseries, anchor=west] at (5.68, 1.88) {$+0.0360$};
+
+    % Rescaled affine bar (-0.001844 -> shown cleanly with explicit scale label)
+    \fill[colTeal!80] (1.85, 0.96) rectangle (3.25, 1.36);
+    \draw[colTeal, thick] (1.85, 0.96) rectangle (3.25, 1.36);
+    \node[font=\tiny, anchor=west, align=left] at (3.35, 1.16) {Rescaled $\frac{d^2}{d\lambda^2}(\beta E_0)$\\(concave, $\times 10$ vis.)};
+    \node[colTeal, font=\tiny\bfseries, anchor=east] at (1.78, 1.16) {$-0.00184$};
+
+    \node[font=\tiny, colTeal, align=center] at (3.50, 0.24) {$\tilde{H}(\lambda) = \beta H(\beta) = \hat{E}^2 - \lambda\cos\theta$ is affine $\implies (\beta E_0)''(\lambda) \le 0$ unconditionally};
+  \end{scope}
+\end{tikzpicture}
+\end{document}
