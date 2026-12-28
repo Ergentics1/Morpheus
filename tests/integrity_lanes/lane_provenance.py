@@ -86,6 +86,71 @@ def gate_ci2_provenance() -> Tuple[bool, str]:
     return True, f"{rows}/{rows} PROVENANCE.md SHA-256 rows match disk"
 
 
+def sync_provenance_sha256() -> Tuple[bool, str]:
+    """Refresh stale SHA-256 entries in PROVENANCE.md and MANIFEST.sha256 for non-frozen files only.
+
+    Strictly refuses to update any frozen baseline listed in `FROZEN_BASELINE_SHA256` (Rule 5).
+    """
+    frozen = set(FROZEN_BASELINE_SHA256.keys())
+    updated_manifests = 0
+    for mf in find_files_pruned(ROOT, "MANIFEST.sha256"):
+        orig_lines = mf.read_text(encoding="utf-8").splitlines()
+        new_lines: List[str] = []
+        changed = False
+        for ln in orig_lines:
+            m = re.match(r"^([0-9a-f]{64})(\s+\*?)(.+)$", ln.strip())
+            if not m:
+                new_lines.append(ln)
+                continue
+            old_hash, sep, rel_target = m.group(1), m.group(2), m.group(3)
+            if rel_target in frozen:
+                new_lines.append(ln)
+                continue
+            target = ROOT / rel_target
+            if not target.is_file():
+                new_lines.append(ln)
+                continue
+            actual = sha256_file(target)
+            if actual != old_hash:
+                new_lines.append(f"{actual}{sep}{rel_target}")
+                changed = True
+                updated_manifests += 1
+            else:
+                new_lines.append(ln)
+        if changed:
+            mf.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+
+    prov = ROOT / "PROVENANCE.md"
+    if not prov.is_file():
+        return False, "PROVENANCE.md missing"
+    row_rx = re.compile(r"^(\|\s*`([^`]+)`\s*\|.+?\|\s*`)([0-9a-f]{64})(`\s*\|.*)$")
+    orig_prov = prov.read_text(encoding="utf-8").splitlines()
+    new_prov: List[str] = []
+    updated_prov = 0
+    for line in orig_prov:
+        m = row_rx.match(line)
+        if not m:
+            new_prov.append(line)
+            continue
+        prefix, rel_path, old_hash, suffix = m.group(1), m.group(2), m.group(3), m.group(4)
+        if rel_path in frozen:
+            new_prov.append(line)
+            continue
+        target = ROOT / rel_path
+        if not target.is_file():
+            new_prov.append(line)
+            continue
+        actual = sha256_file(target)
+        if actual != old_hash:
+            new_prov.append(f"{prefix}{actual}{suffix}")
+            updated_prov += 1
+        else:
+            new_prov.append(line)
+    if updated_prov:
+        prov.write_text("\n".join(new_prov) + "\n", encoding="utf-8")
+    return True, f"Synced {updated_manifests} MANIFEST.sha256 entries and {updated_prov} PROVENANCE.md rows (0 frozen baselines touched)"
+
+
 def gate_ci9_code_data_separation() -> Tuple[bool, str]:
     """CI-9: Verify zero data blobs live inside maintained Code Model directories (Rule 2)."""
     data_exts = {".json", ".csv", ".tsv", ".parquet", ".pkl", ".npy", ".npz"}

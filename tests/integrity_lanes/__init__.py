@@ -52,6 +52,7 @@ from .lane_provenance import (
     gate_ci2_provenance,
     gate_ci9_code_data_separation,
     gate_ci10_frozen_baselines,
+    sync_provenance_sha256,
 )
 from .lane_publication import (
     LANE_GATES as PUBLICATION_GATES,
@@ -144,5 +145,6 @@ __all__ = [
     "sha256_file",
     "strip_lean_comments",
     "strip_tex_comments",
+    "sync_provenance_sha256",
     "verify_math_pillar_coherence",
 ]

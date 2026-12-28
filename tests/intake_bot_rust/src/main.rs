@@ -3668,6 +3668,14 @@ const PRE_I43_PUBLISHED_EXEMPT: &[&str] = &[
     "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn",
 ];
 
+/// Non-expanding `<= 1` exemption for already-submitted Paper `#19` `v1.29.0` (where Table 3
+/// floated across `\subsection{Five Sharpened Open Problems Beyond Edition~9}`, preserved
+/// unmodified post-submission). All new/revised manuscripts must place `\FloatBarrier` before
+/// Open-Problems / Conclusion subsections preceded by floats in the same section (`I43b`).
+const PRE_I43B_SUBSEC_EXEMPT: &[&str] = &[
+    "papers/cycle_domination_nikoghosyan",
+];
+
 const BRITISH_SPELLING_DRIFT_TOKENS: &[&str] = &[
     "barycentre",
     "modelling",
@@ -3880,6 +3888,53 @@ fn check_apa_editorial_float_barrier_lexical_and_prisma_parity(
                     "{label}.tex: missing `\\FloatBarrier` between final float and `\\bibliography{{` to prevent floats intruding into References (I43b)."
                 ));
             }
+        }
+    }
+    if !PRE_I43B_SUBSEC_EXEMPT.contains(&label) {
+        let mut sscan = 0usize;
+        while let Some(rel) = active_tex[sscan..].find("\\subsection") {
+            let sub_pos = sscan + rel;
+            let after_cmd = sub_pos + "\\subsection".len();
+            let rest = &active_tex[after_cmd..];
+            let brace_rel = if rest.starts_with('*') {
+                rest[1..].find('{').map(|i| i + 1)
+            } else {
+                rest.find('{')
+            };
+            if let Some(br) = brace_rel
+                && let Some((heading, next_after)) = extract_balanced_braces(rest, br)
+            {
+                let h_low = heading.to_ascii_lowercase();
+                let is_open_or_conc = h_low.contains("open problem")
+                    || h_low.contains("open frontier")
+                    || h_low.contains("open question")
+                    || h_low.contains("conclusion");
+                if is_open_or_conc {
+                    let before_sub = &active_tex[..sub_pos];
+                    let sec_start = before_sub
+                        .rfind("\\section{")
+                        .into_iter()
+                        .chain(before_sub.rfind("\\section*{"))
+                        .max()
+                        .unwrap_or(0);
+                    let in_sec = &before_sub[sec_start..];
+                    let last_float = in_sec
+                        .rfind("\\end{table}")
+                        .into_iter()
+                        .chain(in_sec.rfind("\\end{figure}"))
+                        .max();
+                    if let Some(lf) = last_float
+                        && !in_sec[lf..].contains("\\FloatBarrier")
+                    {
+                        errs.push(format!(
+                            "{label}.tex: missing `\\FloatBarrier` between preceding float and `\\subsection{{{heading}}}` to prevent floats cutting through Open Problems/Conclusion (I43b)."
+                        ));
+                    }
+                }
+                sscan = after_cmd + next_after;
+                continue;
+            }
+            sscan = after_cmd;
         }
     }
 
@@ -6436,6 +6491,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     "\\emph{Note.} APA note.\\end{table}\n",
                     "\\begin{figure}\\caption{F}\\emph{Note.} APA figure note.\\end{figure}\n",
                     "\\FloatBarrier\n",
+                    "\\subsection{Open Problems}\n",
                     "\\bibliography{references}\n",
                     "\\end{document}\n",
                 );
@@ -6445,6 +6501,10 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     "A 1,600-trial Marsaglia--Tsang Monte Carlo check",
                 );
                 let bad_no_barrier = good_tex.replace("\\FloatBarrier\n", "");
+                let bad_subsec_cut = good_tex.replace(
+                    "\\FloatBarrier\n\\subsection{Open Problems}\n",
+                    "\\subsection{Open Problems}\n\\FloatBarrier\n",
+                );
                 let bad_no_placeins = good_tex.replace("\\usepackage[section]{placeins}\n", "");
                 let bad_long_rh = good_tex.replace(
                     "Hopf Mechanics and Horizon Nuclearity",
@@ -6455,8 +6515,13 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                 let bad_uk = good_tex.replace("barycenter modeling.", "barycentre modelling.");
                 let bad_prisma = good_tex.replace("105", "99");
                 PRE_I43_PUBLISHED_EXEMPT.len() <= 2
+                    && PRE_I43B_SUBSEC_EXEMPT.len() <= 1
                     && check_apa_editorial_float_barrier_lexical_and_prisma_parity(
                         good_tex, counts, true, "t",
+                    )
+                    .is_empty()
+                    && !check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+                        &bad_subsec_cut, counts, true, "t",
                     )
                     .is_empty()
                     && !check_apa_editorial_float_barrier_lexical_and_prisma_parity(

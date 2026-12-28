@@ -76,6 +76,7 @@ from integrity_lanes import (  # noqa: E402
     sha256_file,
     strip_lean_comments,
     strip_tex_comments,
+    sync_provenance_sha256,
     verify_math_pillar_coherence,
 )
 
@@ -154,7 +155,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--self-test",
         action="store_true",
-        help="Run multi-lane partition, fault-isolation, editorial, and M1-M5 math negative controls.",
+        help="Run multi-lane partition, fault-isolation, editorial, and M1-M12 math negative controls.",
+    )
+    parser.add_argument(
+        "--sync-provenance",
+        action="store_true",
+        help="Refresh stale SHA-256 digests in PROVENANCE.md and MANIFEST.sha256 for non-frozen files only.",
     )
     args = parser.parse_args(argv)
 
@@ -163,6 +169,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             gids = ", ".join(gid for gid, _, _ in LANES[lane])
             print(f"  {lane:12s} -> {gids}")
         return 0
+
+    if args.sync_provenance:
+        ok, msg = sync_provenance_sha256()
+        print(f"[{'PASS' if ok else 'FAIL'}] Provenance SHA-256 sync: {msg}")
+        return 0 if ok else 1
 
     if args.self_test:
         ok, msg = run_orchestrator_self_test()
