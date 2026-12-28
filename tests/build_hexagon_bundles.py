@@ -881,13 +881,14 @@ def run_self_test() -> Tuple[bool, str]:
             ("primary duplicated in cross-list rejected", {"papers": [{**base_entry, "hexagon_cross_list_subjects": ["math.DS", "math.MP"]}, peer_entry]}),
             ("> 8 cross-list subjects rejected", {"papers": [{**base_entry, "hexagon_cross_list_subjects": ["math.MP", "math.OC", "math.CA", "math.NA", "math.DG", "math.SP", "math.AP", "math.FA", "math.LO"]}, peer_entry]}),
             ("dangling cross-link slug rejected", {"papers": [{**base_entry, "cross_link_slugs": ["nonexistent-slug"]}, peer_entry]}),
+            ("mutable Tau Ceti /pull/ URL rejected (NEG-E57)", {"papers": [{**base_entry, "tauceti_urls": ["https://github.com/TauCetiProject/TauCeti/pull/54991"]}, peer_entry]}),
         ]
         for desc, bad_reg in meta_neg_cases:
             m_ok, _ = validate_hexagon_subjects_and_crosslinks(bad_reg, require_all_canonical=False)
             if m_ok:
                 return False, f"Subject/cross-link negative control FAILED to reject: {desc}"
 
-        # NEG-E14 / NEG-E30 control: Section 04 Formalization accepts ONLY Mathlib | Palomar | Prove2.me | Tau Ceti
+        # NEG-E14 / NEG-E30 / NEG-E57 control: Section 04 Formalization accepts ONLY Mathlib | Palomar | Prove2.me | Tau Ceti (immutable commit URL)
         ok_p15, pkt_p15 = generate_hexagon_packet("complete-deg8-nauru-closure")
         ok_p18, pkt_p18 = generate_hexagon_packet("horizon-dynamics-meta-analysis")
         ok_p21, pkt_p21 = generate_hexagon_packet("spectral-graph-interlacing-tauceti")
@@ -906,8 +907,12 @@ def run_self_test() -> Tuple[bool, str]:
             return False, "p15 packet missing registered Palomar Formalization entry"
         if "Leave empty on Hexagon form" not in pkt_p18:
             return False, "p18 packet missing explicit empty-Section-04 instruction when unregistered"
-        if "Host 4    : Tau Ceti" not in pkt_p21 or "TauCeti/pull/59222" not in pkt_p21:
-            return False, "p21 packet missing all 4 merged Tau Ceti PR entries in [04 FORMALIZATION]"
+        if (
+            "Host 4    : Tau Ceti" not in pkt_p21
+            or "TauCeti/commit/9e10a3ff2bef794409eaffe069213100d8d0b8f3" not in pkt_p21
+            or "hexagon:2612.10018" not in pkt_p21
+        ):
+            return False, "p21 packet missing locked hexagon:2612.10018 or immutable 40-hex Tau Ceti commit entries in [04 FORMALIZATION]"
 
     return (
         True,
@@ -1085,25 +1090,44 @@ def validate_hexagon_subjects_and_crosslinks(
                 else:
                     seen_u.add(url)
 
+        tauceti_commit_rx = re.compile(
+            r"^https://github\.com/TauCetiProject/TauCeti/commit/[0-9a-f]{40}$"
+        )
         for field_key, req_prefix in (
             ("palomar_url", "https://palomar-registry.org/"),
             ("mathlib_url", "https://github.com/leanprover-community/mathlib4"),
             ("prove2me_url", "https://prove2.me/"),
-            ("tauceti_url", "https://github.com/TauCetiProject/TauCeti/"),
+            ("tauceti_url", "https://github.com/TauCetiProject/TauCeti/commit/"),
         ):
             val = entry.get(field_key)
-            if isinstance(val, str) and val.strip() and not val.strip().startswith(req_prefix):
-                errs.append(f"{slug}: {field_key} must start with {req_prefix}")
+            if isinstance(val, str) and val.strip():
+                sval = val.strip()
+                if field_key == "tauceti_url":
+                    if not tauceti_commit_rx.match(sval):
+                        errs.append(
+                            f"{slug}: {field_key} must be an immutable 40-hex Tau Ceti commit URL "
+                            f"(https://github.com/TauCetiProject/TauCeti/commit/<40-hex>; NEG-E57), got {val!r}"
+                        )
+                elif not sval.startswith(req_prefix):
+                    errs.append(f"{slug}: {field_key} must start with {req_prefix}")
         for field_key, req_prefix in (
             ("palomar_urls", "https://palomar-registry.org/"),
             ("mathlib_urls", "https://github.com/leanprover-community/mathlib4"),
             ("prove2me_urls", "https://prove2.me/"),
-            ("tauceti_urls", "https://github.com/TauCetiProject/TauCeti/"),
+            ("tauceti_urls", "https://github.com/TauCetiProject/TauCeti/commit/"),
         ):
             vals = entry.get(field_key)
             if isinstance(vals, list):
                 for val in vals:
-                    if not isinstance(val, str) or not val.strip().startswith(req_prefix):
+                    if not isinstance(val, str):
+                        errs.append(f"{slug}: {field_key} entry {val!r} must be a string")
+                    elif field_key == "tauceti_urls":
+                        if not tauceti_commit_rx.match(val.strip()):
+                            errs.append(
+                                f"{slug}: {field_key} entry {val!r} must be an immutable 40-hex Tau Ceti commit URL "
+                                f"(https://github.com/TauCetiProject/TauCeti/commit/<40-hex>; NEG-E57)"
+                            )
+                    elif not val.strip().startswith(req_prefix):
                         errs.append(f"{slug}: {field_key} entry {val!r} must start with {req_prefix}")
 
     return len(errs) == 0, errs
