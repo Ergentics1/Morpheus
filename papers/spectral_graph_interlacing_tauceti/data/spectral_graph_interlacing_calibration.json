@@ -393,5 +393,66 @@
     },
     "hybrid_seam_xor_hex": "0xb4887258cd25e310",
     "hybrid_seam_fnv_hex": "0x3e8fbab08824e10c"
+  },
+  "open_problems": {
+    "op1_k4_lift_census": {
+      "r2": {
+        "total": 8,
+        "connected": 7,
+        "ramanujan_nonbip": 6,
+        "pos_fail": 0,
+        "neg_fail": 1
+      },
+      "r3": {
+        "total": 216,
+        "connected": 194,
+        "ramanujan_nonbip": 158,
+        "pos_fail": 0,
+        "neg_fail": 36
+      },
+      "r4": {
+        "total": 13824,
+        "connected": 12858,
+        "ramanujan_nonbip": 11808,
+        "pos_fail": 0,
+        "neg_fail": 1050
+      }
+    },
+    "op1_twist_mask_hex": "0xf",
+    "op1_r5_witness": {
+      "n": 20,
+      "rayleigh_num": 790,
+      "rayleigh_den": 278
+    },
+    "op2_quartic_floor_orders_checked": 25,
+    "op2_extremal_plateau": {
+      "orders": [
+        16,
+        18,
+        20
+      ],
+      "exact_lambda_max": "sqrt(5)",
+      "tr4": [
+        240,
+        270,
+        300
+      ]
+    },
+    "op3_resolvent_ward_checks": 20,
+    "op3_max_ward_residual": 2.6645352591003757e-15,
+    "op3_max_loop_residual": 3.078022006371032e-14,
+    "op3_l2p_r3_lifts": {
+      "space_size": 216,
+      "mid_hits": 114,
+      "edge_hits": 0,
+      "markov_edge_bounds_p1_to_p4": [
+        0.102824,
+        0.047331,
+        0.039089,
+        0.043813
+      ]
+    },
+    "seam_op_xor_hex": "0xdb33d28cce47bb7f",
+    "seam_op_fnv_hex": "0xa13369a55e1b990a"
   }
 }

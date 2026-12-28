@@ -1380,6 +1380,787 @@ int run_ed2_suite(std::uint64_t& out_xor, std::uint64_t& out_fnv) {
   return 0;
 }
 
+// =============================================================================
+// Open Problems 1-3 Deterministic Cross-Plane Verification Suite (SEAM_P21_OP)
+// =============================================================================
+
+constexpr std::size_t OP_MAX_N = 20;
+
+struct OpCubicGraph {
+  std::size_t n = 0;
+  std::array<std::array<std::size_t, 3>, OP_MAX_N> nbr{};
+};
+
+bool op_cholesky_pd(const std::array<std::array<double, OP_MAX_N>, OP_MAX_N>& mat, std::size_t n) {
+  std::array<std::array<double, OP_MAX_N>, OP_MAX_N> l{};
+  for (std::size_t i = 0; i < n; ++i) {
+    for (std::size_t j = 0; j <= i; ++j) {
+      double s = mat[i][j];
+      for (std::size_t k = 0; k < j; ++k) {
+        s -= l[i][k] * l[j][k];
+      }
+      if (i == j) {
+        if (!(s > 0.0) || !std::isfinite(s)) {
+          return false;
+        }
+        l[i][j] = std::sqrt(s);
+      } else {
+        l[i][j] = s / l[j][j];
+      }
+    }
+  }
+  return true;
+}
+
+std::array<bool, 2> op_check_cubic_bounds(const OpCubicGraph& g, double bound) {
+  const double shift = 3.0 / static_cast<double>(g.n);
+  std::array<std::array<double, OP_MAX_N>, OP_MAX_N> mp{};
+  std::array<std::array<double, OP_MAX_N>, OP_MAX_N> mn{};
+  for (std::size_t i = 0; i < g.n; ++i) {
+    for (std::size_t j = 0; j < g.n; ++j) {
+      mp[i][j] = shift;
+      mn[i][j] = -shift;
+    }
+    mp[i][i] += bound;
+    mn[i][i] += bound;
+    for (std::size_t k = 0; k < 3; ++k) {
+      const std::size_t j = g.nbr[i][k];
+      mp[i][j] -= 1.0;
+      mn[i][j] += 1.0;
+    }
+  }
+  return {op_cholesky_pd(mp, g.n), op_cholesky_pd(mn, g.n)};
+}
+
+bool op_is_connected(const OpCubicGraph& g) {
+  std::array<bool, OP_MAX_N> seen{};
+  std::array<std::size_t, OP_MAX_N> stack{};
+  std::size_t top = 0;
+  seen[0] = true;
+  stack[top++] = 0;
+  std::size_t cnt = 1;
+  while (top > 0) {
+    const std::size_t u = stack[--top];
+    for (std::size_t k = 0; k < 3; ++k) {
+      const std::size_t v = g.nbr[u][k];
+      if (!seen[v]) {
+        seen[v] = true;
+        ++cnt;
+        stack[top++] = v;
+      }
+    }
+  }
+  return cnt == g.n;
+}
+
+bool op_is_bipartite(const OpCubicGraph& g) {
+  std::array<int, OP_MAX_N> color{};
+  std::array<std::size_t, OP_MAX_N> stack{};
+  for (std::size_t start = 0; start < g.n; ++start) {
+    if (color[start] != 0) {
+      continue;
+    }
+    color[start] = 1;
+    std::size_t top = 0;
+    stack[top++] = start;
+    while (top > 0) {
+      const std::size_t u = stack[--top];
+      const int cu = color[u];
+      for (std::size_t k = 0; k < 3; ++k) {
+        const std::size_t v = g.nbr[u][k];
+        if (color[v] == 0) {
+          color[v] = -cu;
+          stack[top++] = v;
+        } else if (color[v] == cu) {
+          return false;
+        }
+      }
+    }
+  }
+  return true;
+}
+
+bool op_check_simple_symm(const OpCubicGraph& g) {
+  std::array<std::array<std::int64_t, OP_MAX_N>, OP_MAX_N> mat{};
+  for (std::size_t i = 0; i < g.n; ++i) {
+    const std::size_t a = g.nbr[i][0];
+    const std::size_t b = g.nbr[i][1];
+    const std::size_t c = g.nbr[i][2];
+    if (a == b || a == c || b == c) {
+      return false;
+    }
+    for (std::size_t k = 0; k < 3; ++k) {
+      const std::size_t j = g.nbr[i][k];
+      if (j >= g.n || j == i) {
+        return false;
+      }
+      mat[i][j] += 1;
+    }
+  }
+  for (std::size_t i = 0; i < g.n; ++i) {
+    std::int64_t deg = 0;
+    for (std::size_t j = 0; j < g.n; ++j) {
+      if (mat[i][j] != mat[j][i] || (mat[i][j] != 0 && mat[i][j] != 1)) {
+        return false;
+      }
+      deg += mat[i][j];
+    }
+    if (deg != 3) {
+      return false;
+    }
+  }
+  return true;
+}
+
+struct OpPermList {
+  std::size_t len = 0;
+  std::array<std::array<std::size_t, 4>, 24> perms{};
+};
+
+void op_gen_perms_rec(std::size_t k, std::size_t r, std::array<std::size_t, 4>& a,
+                      OpPermList& out) {
+  if (k == r) {
+    out.perms[out.len++] = a;
+    return;
+  }
+  for (std::size_t i = k; i < r; ++i) {
+    const std::size_t tmp = a[k];
+    a[k] = a[i];
+    a[i] = tmp;
+    op_gen_perms_rec(k + 1, r, a, out);
+    a[i] = a[k];
+    a[k] = tmp;
+  }
+}
+
+OpPermList op_gen_perms(std::size_t r) {
+  OpPermList out{};
+  std::array<std::size_t, 4> a = {0, 1, 2, 3};
+  op_gen_perms_rec(0, r, a, out);
+  return out;
+}
+
+struct OpCensusRes {
+  std::uint64_t conn = 0;
+  std::uint64_t ram = 0;
+  std::uint64_t pos_fail = 0;
+  std::uint64_t neg_fail = 0;
+};
+
+OpCensusRes op_k4_lift_census(std::size_t r,
+                              const std::array<std::array<std::size_t, 4>, 5>& reps,
+                              const std::array<std::uint64_t, 5>& weights,
+                              std::size_t n_reps) {
+  const OpPermList perms = op_gen_perms(r);
+  const double bound = std::sqrt(8.0) + 1.0e-11;
+  OpCensusRes res{};
+  OpCubicGraph g{};
+  g.n = 4 * r;
+  std::array<std::size_t, OP_MAX_N> deg{};
+  for (std::size_t ri = 0; ri < n_reps; ++ri) {
+    const auto& p1 = reps[ri];
+    const std::uint64_t w = weights[ri];
+    for (std::size_t i2 = 0; i2 < perms.len; ++i2) {
+      const auto& p2 = perms.perms[i2];
+      for (std::size_t i3 = 0; i3 < perms.len; ++i3) {
+        const auto& p3 = perms.perms[i3];
+        deg.fill(0);
+        auto add_e = [&](std::size_t a, std::size_t b) {
+          g.nbr[a][deg[a]++] = b;
+          g.nbr[b][deg[b]++] = a;
+        };
+        for (std::size_t s = 0; s < r; ++s) {
+          add_e(s, r + s);
+          add_e(s, 2 * r + s);
+          add_e(s, 3 * r + s);
+          add_e(r + s, 2 * r + p1[s]);
+          add_e(r + s, 3 * r + p2[s]);
+          add_e(2 * r + s, 3 * r + p3[s]);
+        }
+        if (op_is_connected(g)) {
+          res.conn += w;
+          const auto bnd = op_check_cubic_bounds(g, bound);
+          if (!bnd[0]) {
+            res.pos_fail += w;
+          }
+          if (!bnd[1]) {
+            res.neg_fail += w;
+          }
+          if (bnd[0] && bnd[1]) {
+            res.ram += w;
+          }
+        }
+      }
+    }
+  }
+  return res;
+}
+
+C64 op_cdet_4x4(std::array<std::array<C64, 4>, 4> a) {
+  C64 det = {1.0, 0.0};
+  for (std::size_t i = 0; i < 4; ++i) {
+    std::size_t piv = i;
+    double best = a[i][i].norm();
+    for (std::size_t r = i + 1; r < 4; ++r) {
+      const double v = a[r][i].norm();
+      if (v > best) {
+        best = v;
+        piv = r;
+      }
+    }
+    if (best == 0.0) {
+      return {0.0, 0.0};
+    }
+    if (piv != i) {
+      const auto tmp = a[i];
+      a[i] = a[piv];
+      a[piv] = tmp;
+      det = {-det.re, -det.im};
+    }
+    det = det.mul(a[i][i]);
+    const C64 d = a[i][i];
+    for (std::size_t r = i + 1; r < 4; ++r) {
+      const C64 f = a[r][i].div(d);
+      for (std::size_t c = i; c < 4; ++c) {
+        a[r][c] = a[r][c].sub(f.mul(a[i][c]));
+      }
+    }
+  }
+  return det;
+}
+
+using OpIntMat = std::array<std::array<std::int64_t, OP_MAX_N>, OP_MAX_N>;
+using OpCMat = std::array<std::array<C64, OP_MAX_N>, OP_MAX_N>;
+
+OpIntMat op_mm_int(const OpIntMat& a, const OpIntMat& b, std::size_t n) {
+  OpIntMat c{};
+  for (std::size_t i = 0; i < n; ++i) {
+    for (std::size_t k = 0; k < n; ++k) {
+      const std::int64_t aik = a[i][k];
+      if (aik == 0) {
+        continue;
+      }
+      for (std::size_t j = 0; j < n; ++j) {
+        c[i][j] += aik * b[k][j];
+      }
+    }
+  }
+  return c;
+}
+
+bool op_cinv(const OpCMat& mat, std::size_t n, OpCMat& inv) {
+  std::array<std::array<C64, 2 * OP_MAX_N>, OP_MAX_N> aug{};
+  for (std::size_t i = 0; i < n; ++i) {
+    for (std::size_t j = 0; j < n; ++j) {
+      aug[i][j] = mat[i][j];
+      aug[i][n + j] = (i == j) ? C64{1.0, 0.0} : C64{0.0, 0.0};
+    }
+  }
+  for (std::size_t i = 0; i < n; ++i) {
+    std::size_t piv = i;
+    double best = aug[i][i].norm();
+    for (std::size_t r = i + 1; r < n; ++r) {
+      const double v = aug[r][i].norm();
+      if (v > best) {
+        best = v;
+        piv = r;
+      }
+    }
+    if (best <= 1.0e-15) {
+      return false;
+    }
+    if (piv != i) {
+      const auto tmp = aug[i];
+      aug[i] = aug[piv];
+      aug[piv] = tmp;
+    }
+    const C64 d = aug[i][i];
+    for (std::size_t c = 0; c < 2 * n; ++c) {
+      aug[i][c] = aug[i][c].div(d);
+    }
+    for (std::size_t r = 0; r < n; ++r) {
+      if (r != i) {
+        const C64 f = aug[r][i];
+        for (std::size_t c = 0; c < 2 * n; ++c) {
+          aug[r][c] = aug[r][c].sub(f.mul(aug[i][c]));
+        }
+      }
+    }
+  }
+  for (std::size_t i = 0; i < n; ++i) {
+    for (std::size_t j = 0; j < n; ++j) {
+      inv[i][j] = aug[i][n + j];
+    }
+  }
+  return true;
+}
+
+OpCMat op_cmm(const OpCMat& a, const OpCMat& b, std::size_t n) {
+  OpCMat c{};
+  for (std::size_t i = 0; i < n; ++i) {
+    for (std::size_t k = 0; k < n; ++k) {
+      const C64 aik = a[i][k];
+      for (std::size_t j = 0; j < n; ++j) {
+        c[i][j] = c[i][j].add(aik.mul(b[k][j]));
+      }
+    }
+  }
+  return c;
+}
+
+C64 op_ctrace(const OpCMat& a, std::size_t n) {
+  C64 s = {0.0, 0.0};
+  for (std::size_t i = 0; i < n; ++i) {
+    s = s.add(a[i][i]);
+  }
+  return s;
+}
+
+bool op_resolvent(const OpCMat& h, std::size_t n, C64 z, OpCMat& out) {
+  OpCMat m = h;
+  for (std::size_t i = 0; i < n; ++i) {
+    m[i][i] = m[i][i].sub(z);
+  }
+  return op_cinv(m, n, out);
+}
+
+C64 op_kesten_mckay_d3(C64 z) {
+  const C64 z2 = z.mul(z);
+  C64 sq = z2.sub({8.0, 0.0}).csqrt();
+  if (sq.im < 0.0) {
+    sq = {-sq.re, -sq.im};
+  }
+  const C64 denom = C64{2.0, 0.0}.mul(C64{9.0, 0.0}.sub(z2));
+  const C64 neg_z = {-z.re, -z.im};
+  const C64 c1 = neg_z.add(C64{3.0, 0.0}.mul(sq)).div(denom);
+  if (c1.im >= 0.0) {
+    return c1;
+  }
+  return neg_z.sub(C64{3.0, 0.0}.mul(sq)).div(denom);
+}
+
+int run_op123_suite(std::uint64_t& op_xor, std::uint64_t& op_fnv) {
+  SeamAccumulator seam;
+
+  const std::array<std::array<std::size_t, 4>, 5> reps2 = {{{0, 1, 2, 3}, {1, 0, 2, 3}, {}, {}, {}}};
+  const std::array<std::uint64_t, 5> w2 = {1, 1, 0, 0, 0};
+  const std::array<std::array<std::size_t, 4>, 5> reps3 = {{{0, 1, 2, 3}, {1, 0, 2, 3}, {1, 2, 0, 3}, {}, {}}};
+  const std::array<std::uint64_t, 5> w3 = {1, 3, 2, 0, 0};
+  const std::array<std::array<std::size_t, 4>, 5> reps4 = {{
+      {0, 1, 2, 3}, {1, 0, 2, 3}, {1, 0, 3, 2}, {1, 2, 0, 3}, {1, 2, 3, 0},
+  }};
+  const std::array<std::uint64_t, 5> w4 = {1, 6, 3, 8, 6};
+
+  const OpCensusRes c2 = op_k4_lift_census(2, reps2, w2, 2);
+  const OpCensusRes c3 = op_k4_lift_census(3, reps3, w3, 3);
+  const OpCensusRes c4 = op_k4_lift_census(4, reps4, w4, 5);
+  if (c2.conn != 7ULL || c2.ram != 6ULL || c2.pos_fail != 0ULL || c2.neg_fail != 1ULL ||
+      c3.conn != 194ULL || c3.ram != 158ULL || c3.pos_fail != 0ULL || c3.neg_fail != 36ULL ||
+      c4.conn != 12858ULL || c4.ram != 11808ULL || c4.pos_fail != 0ULL || c4.neg_fail != 1050ULL) {
+    return 41;
+  }
+  if (!(c3.ram * c2.conn < c2.ram * c3.conn && c2.ram * c4.conn < c4.ram * c2.conn)) {
+    return 42;
+  }
+  seam.mix(0x0F100002ULL, (c2.conn << 32U) ^ (c2.ram << 16U) ^ (c2.pos_fail << 8U) ^ c2.neg_fail);
+  seam.mix(0x0F100003ULL, (c3.conn << 32U) ^ (c3.ram << 16U) ^ (c3.pos_fail << 8U) ^ c3.neg_fail);
+  seam.mix(0x0F100004ULL, (c4.conn << 32U) ^ (c4.ram << 16U) ^ (c4.pos_fail << 8U) ^ c4.neg_fail);
+
+  constexpr double kPi = 3.141592653589793238462643383279502884;
+  const double x_edge = std::sqrt(8.0);
+  const std::array<std::uint64_t, 5> rs = {2, 3, 4, 5, 6};
+  std::uint64_t twist_mask = 0ULL;
+  for (std::size_t idx = 0; idx < 5; ++idx) {
+    const double theta = (2.0 * kPi) / static_cast<double>(rs[idx]);
+    const double c = std::cos(theta);
+    const double s = std::sin(theta);
+    const double g_val = 3.0 * x_edge - 7.0 - 4.0 * c;
+    const double g_cubic = x_edge * x_edge * x_edge - x_edge * x_edge - 5.0 * x_edge + 1.0 - 4.0 * c;
+    if (std::fabs(g_val - g_cubic) >= 1.0e-12) {
+      return 43;
+    }
+    const double expected_det = (x_edge + 1.0) * g_cubic;
+    const C64 neg1 = {-1.0, 0.0};
+    const C64 xd = {x_edge, 0.0};
+    const std::array<std::array<C64, 4>, 4> mat = {{
+        {{xd, C64{-c, -s}, neg1, neg1}},
+        {{C64{-c, s}, xd, neg1, neg1}},
+        {{neg1, neg1, xd, neg1}},
+        {{neg1, neg1, neg1, xd}},
+    }};
+    const C64 det = op_cdet_4x4(mat);
+    if (std::fabs(det.re - expected_det) >= 1.0e-11 || std::fabs(det.im) >= 1.0e-11) {
+      return 44;
+    }
+    if (g_val > 0.0) {
+      twist_mask |= (1ULL << idx);
+    }
+  }
+  if (twist_mask != 0x0fULL) {
+    return 45;
+  }
+  seam.mix(0x0F110000ULL, twist_mask);
+
+  OpCubicGraph gr5{};
+  gr5.n = 20;
+  gr5.nbr = {{
+      {5, 10, 15}, {6, 11, 16}, {7, 12, 17}, {8, 13, 18}, {9, 14, 19},
+      {0, 11, 15}, {1, 10, 17}, {2, 13, 16}, {3, 12, 19}, {4, 14, 18},
+      {0, 6, 15},  {1, 5, 16},  {2, 8, 17},  {3, 7, 18},  {4, 9, 19},
+      {0, 5, 10},  {1, 7, 11},  {2, 6, 12},  {3, 9, 13},  {4, 8, 14},
+  }};
+  const std::array<std::int64_t, 20> v5 = {
+      -5, -3, 0, 3, 5, -5, -3, 0, 3, 5, -5, -4, 1, 2, 5, -5, -2, -1, 4, 5,
+  };
+  if (!op_check_simple_symm(gr5) || !op_is_connected(gr5)) {
+    return 46;
+  }
+  std::int64_t sum_v5 = 0;
+  std::int64_t v5_norm2 = 0;
+  std::int64_t v5_av = 0;
+  for (std::size_t i = 0; i < 20; ++i) {
+    sum_v5 += v5[i];
+    v5_norm2 += v5[i] * v5[i];
+    std::int64_t av = 0;
+    for (std::size_t k = 0; k < 3; ++k) {
+      av += v5[gr5.nbr[i][k]];
+    }
+    v5_av += v5[i] * av;
+  }
+  const auto r5_bnd = op_check_cubic_bounds(gr5, std::sqrt(8.0) + 1.0e-11);
+  if (sum_v5 != 0 || v5_av != 790 || v5_norm2 != 278 ||
+      !(v5_av * v5_av > 8 * v5_norm2 * v5_norm2) || r5_bnd[0] || !r5_bnd[1]) {
+    return 47;
+  }
+  seam.mix(0x0F120005ULL,
+           (static_cast<std::uint64_t>(v5_av) << 32U) ^
+               (static_cast<std::uint64_t>(v5_norm2) << 1U) ^ 1ULL);
+
+  std::uint64_t op2_orders = 0ULL;
+  for (std::uint64_t n = 16; n <= 64; n += 2) {
+    if (!(5ULL * n - 27ULL > 4ULL * (n - 3ULL))) {
+      return 48;
+    }
+    op2_orders += 1ULL;
+  }
+  if (op2_orders != 25ULL) {
+    return 49;
+  }
+  seam.mix(0x0F200000ULL, op2_orders);
+
+  OpCubicGraph g16{};
+  g16.n = 16;
+  g16.nbr = {{
+      {3, 8, 14},  {2, 3, 4},   {1, 3, 13},  {0, 1, 2},
+      {1, 5, 6},   {4, 10, 11}, {4, 8, 9},   {9, 11, 15},
+      {0, 6, 9},   {6, 7, 8},   {5, 11, 13}, {5, 7, 10},
+      {13, 14, 15},{2, 10, 12}, {0, 12, 15}, {7, 12, 14},
+      {0, 0, 0},   {0, 0, 0},   {0, 0, 0},   {0, 0, 0},
+  }};
+  const std::array<std::int64_t, OP_MAX_N> v16 = {
+      0, 0, -1, -1, -1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  };
+
+  OpCubicGraph g18{};
+  g18.n = 18;
+  g18.nbr = {{
+      {6, 7, 16},  {12, 13, 17},{14, 15, 17},{5, 7, 12},
+      {5, 8, 9},   {3, 4, 14},  {0, 7, 11},  {0, 3, 6},
+      {4, 9, 16},  {4, 8, 10},  {9, 11, 13}, {6, 10, 15},
+      {1, 3, 13},  {1, 10, 12}, {2, 5, 15},  {2, 11, 14},
+      {0, 8, 17},  {1, 2, 16},  {0, 0, 0},   {0, 0, 0},
+  }};
+  const std::array<std::int64_t, OP_MAX_N> v18 = {
+      -3, -1, 1, -3, 2, 3, -4, -2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  };
+
+  OpCubicGraph g20{};
+  g20.n = 20;
+  g20.nbr = {{
+      {10, 12, 16},{15, 17, 18},{3, 5, 18},  {2, 10, 17},
+      {5, 6, 19},  {2, 4, 11},  {4, 7, 8},   {6, 11, 12},
+      {6, 9, 13},  {8, 15, 19}, {0, 3, 11},  {5, 7, 10},
+      {0, 7, 13},  {8, 12, 14}, {13, 15, 16},{1, 9, 14},
+      {0, 14, 17}, {1, 3, 16},  {1, 2, 19},  {4, 9, 18},
+  }};
+  const std::array<std::int64_t, OP_MAX_N> v20 = {
+      0, 1, 0, 0, 0, -1, 0, -1, 0, 1, -1, 0, 0, 0, 1, 0, 0, 0, 0, 0,
+  };
+
+  const std::array<OpCubicGraph, 3> g_list = {g16, g18, g20};
+  const std::array<std::array<std::int64_t, OP_MAX_N>, 3> v_list = {v16, v18, v20};
+  const std::array<std::int64_t, 3> exp_vv = {6, 78, 6};
+  const std::array<std::int64_t, 3> exp_av = {-2, 110, 0};
+  const double sqrt5 = std::sqrt(5.0);
+
+  for (std::size_t idx = 0; idx < 3; ++idx) {
+    const auto& g = g_list[idx];
+    const auto& vw = v_list[idx];
+    const std::size_t n = g.n;
+    if (!op_check_simple_symm(g) || !op_is_connected(g) || op_is_bipartite(g)) {
+      return 50;
+    }
+    OpIntMat a{};
+    for (std::size_t i = 0; i < n; ++i) {
+      for (std::size_t k = 0; k < 3; ++k) {
+        a[i][g.nbr[i][k]] = 1;
+      }
+    }
+    const OpIntMat a2 = op_mm_int(a, a, n);
+    const OpIntMat a3 = op_mm_int(a2, a, n);
+    const OpIntMat a4 = op_mm_int(a2, a2, n);
+    std::int64_t tr2 = 0;
+    std::int64_t tr4 = 0;
+    for (std::size_t i = 0; i < n; ++i) {
+      tr2 += a2[i][i];
+      tr4 += a4[i][i];
+    }
+    if (tr2 != 3 * static_cast<std::int64_t>(n) || tr4 != 15 * static_cast<std::int64_t>(n)) {
+      return 51;
+    }
+    OpIntMat lhs{};
+    OpIntMat rhs{};
+    for (std::size_t i = 0; i < n; ++i) {
+      for (std::size_t j = 0; j < n; ++j) {
+        const std::int64_t id = (i == j) ? 1 : 0;
+        if (n == 16) {
+          lhs[i][j] = a3[i][j] - 3 * a2[i][j] - a[i][j] + 3 * id;
+          rhs[i][j] = a2[i][j] - 5 * id;
+        } else if (n == 18) {
+          lhs[i][j] = a3[i][j] - 2 * a2[i][j] - 3 * a[i][j];
+          rhs[i][j] = a4[i][j] - 8 * a2[i][j] + 15 * id;
+        } else {
+          lhs[i][j] = a3[i][j] - 2 * a2[i][j] - 5 * a[i][j] + 6 * id;
+          rhs[i][j] = a3[i][j] - 5 * a[i][j];
+        }
+      }
+    }
+    const OpIntMat prod = op_mm_int(lhs, rhs, n);
+    for (std::size_t i = 0; i < n; ++i) {
+      for (std::size_t j = 0; j < n; ++j) {
+        if (prod[i][j] != 0) {
+          return 52;
+        }
+      }
+    }
+    std::int64_t sum_v = 0;
+    std::int64_t vv = 0;
+    std::int64_t av_dot = 0;
+    for (std::size_t i = 0; i < n; ++i) {
+      sum_v += vw[i];
+      vv += vw[i] * vw[i];
+      std::int64_t av = 0;
+      std::int64_t a2v = 0;
+      for (std::size_t j = 0; j < n; ++j) {
+        av += a[i][j] * vw[j];
+        a2v += a2[i][j] * vw[j];
+      }
+      if (a2v != 5 * vw[i]) {
+        return 53;
+      }
+      av_dot += vw[i] * av;
+    }
+    if (sum_v != 0 || vv != exp_vv[idx] || av_dot != exp_av[idx]) {
+      return 54;
+    }
+    const auto up = op_check_cubic_bounds(g, sqrt5 + 1.0e-11);
+    const auto dn = op_check_cubic_bounds(g, sqrt5 - 1.0e-6);
+    if (!up[0] || !up[1] || dn[0] || dn[1]) {
+      return 55;
+    }
+    seam.mix(0x0F210000ULL + static_cast<std::uint64_t>(n),
+             (static_cast<std::uint64_t>(tr4) << 32U) ^
+                 (static_cast<std::uint64_t>(vv) << 16U) ^
+                 (static_cast<std::uint64_t>(av_dot) & 0xffffULL));
+  }
+
+  OpCMat h_k4{};
+  for (std::size_t i = 0; i < 4; ++i) {
+    for (std::size_t j = 0; j < 4; ++j) {
+      h_k4[i][j] = (i != j) ? C64{1.0, 0.0} : C64{0.0, 0.0};
+    }
+  }
+  const double theta5 = 2.0 * kPi / 5.0;
+  OpCMat h_twist = h_k4;
+  h_twist[0][1] = {std::cos(theta5), std::sin(theta5)};
+  h_twist[1][0] = {std::cos(theta5), -std::sin(theta5)};
+  OpCMat h_g16{};
+  for (std::size_t i = 0; i < 16; ++i) {
+    for (std::size_t k = 0; k < 3; ++k) {
+      h_g16[i][g16.nbr[i][k]] = {1.0, 0.0};
+    }
+  }
+  const std::array<std::size_t, 3> h_dims = {4, 4, 16};
+  const C64 z1 = {2.6, 0.05};
+  const C64 z2 = {2.5, 0.15};
+  const C64 z3 = {-2.6, 0.10};
+  const C64 z4 = {0.3, 0.25};
+  const C64 dz = z1.sub(z2);
+  std::uint64_t ward_checks = 0ULL;
+
+  for (std::size_t hi = 0; hi < 3; ++hi) {
+    const OpCMat& h = (hi == 0) ? h_k4 : ((hi == 1) ? h_twist : h_g16);
+    const std::size_t n = h_dims[hi];
+    OpCMat g1{};
+    OpCMat g2{};
+    OpCMat g3{};
+    OpCMat g4{};
+    if (!op_resolvent(h, n, z1, g1) || !op_resolvent(h, n, z2, g2) ||
+        !op_resolvent(h, n, z3, g3) || !op_resolvent(h, n, z4, g4)) {
+      return 56;
+    }
+    OpCMat hz1 = h;
+    for (std::size_t i = 0; i < n; ++i) {
+      hz1[i][i] = hz1[i][i].sub(z1);
+    }
+    const OpCMat pr = op_cmm(hz1, g1, n);
+    const OpCMat pl = op_cmm(g1, hz1, n);
+    for (std::size_t i = 0; i < n; ++i) {
+      for (std::size_t j = 0; j < n; ++j) {
+        const C64 id = (i == j) ? C64{1.0, 0.0} : C64{0.0, 0.0};
+        if (pr[i][j].sub(id).norm() >= 1.0e-11 || pl[i][j].sub(id).norm() >= 1.0e-11) {
+          return 57;
+        }
+      }
+    }
+    ward_checks += 1ULL;
+
+    const OpCMat g12 = op_cmm(g1, g2, n);
+    for (std::size_t i = 0; i < n; ++i) {
+      for (std::size_t j = 0; j < n; ++j) {
+        if (g1[i][j].sub(g2[i][j]).sub(dz.mul(g12[i][j])).norm() >= 1.0e-11) {
+          return 58;
+        }
+      }
+    }
+    ward_checks += 1ULL;
+
+    double total_sq = 0.0;
+    for (std::size_t j = 0; j < n; ++j) {
+      double row_sq = 0.0;
+      for (std::size_t k = 0; k < n; ++k) {
+        row_sq += g1[j][k].re * g1[j][k].re + g1[j][k].im * g1[j][k].im;
+      }
+      total_sq += row_sq;
+      if (std::fabs(row_sq - g1[j][j].im / z1.im) >= 1.0e-11) {
+        return 59;
+      }
+    }
+    const C64 m1 = op_ctrace(g1, n).div({static_cast<double>(n), 0.0});
+    if (std::fabs(total_sq / static_cast<double>(n) - m1.im / z1.im) >= 1.0e-11) {
+      return 60;
+    }
+    ward_checks += 2ULL;
+
+    const OpCMat g13 = op_cmm(g1, g3, n);
+    const OpCMat g23 = op_cmm(g2, g3, n);
+    const OpCMat g123 = op_cmm(g12, g3, n);
+    const C64 rhs3 = op_ctrace(g13, n).sub(op_ctrace(g23, n)).div(dz);
+    if (op_ctrace(g123, n).sub(rhs3).norm() >= 1.0e-11) {
+      return 61;
+    }
+    const OpCMat g134 = op_cmm(g13, g4, n);
+    const OpCMat g234 = op_cmm(g23, g4, n);
+    const OpCMat g1234 = op_cmm(g123, g4, n);
+    const C64 rhs4 = op_ctrace(g134, n).sub(op_ctrace(g234, n)).div(dz);
+    if (op_ctrace(g1234, n).sub(rhs4).norm() >= 1.0e-11) {
+      return 62;
+    }
+    ward_checks += 2ULL;
+  }
+
+  OpCMat g16_out{};
+  OpCMat g16_in{};
+  if (!op_resolvent(h_g16, 16, {2.6, 0.05}, g16_out) ||
+      !op_resolvent(h_g16, 16, {3.0, 0.05}, g16_in)) {
+    return 63;
+  }
+  const double pole_floor = 1.0 / (16.0 * 0.05);
+  const double im_out = op_ctrace(g16_out, 16).im / 16.0;
+  const double im_in = op_ctrace(g16_in, 16).im / 16.0;
+  if (!(im_out < pole_floor && im_in >= pole_floor)) {
+    return 64;
+  }
+  ward_checks += 2ULL;
+  if (ward_checks != 20ULL) {
+    return 65;
+  }
+  seam.mix(0x0F300000ULL, (3ULL << 32U) ^ ward_checks);
+
+  const C64 z_prob = {2.86, 0.05};
+  const C64 m_km = op_kesten_mckay_d3(z_prob);
+  const C64 m_det = C64{11.0 / 12.0, 0.0}.mul(m_km).add(
+      C64{1.0 / 12.0, 0.0}.div(C64{3.0, 0.0}.sub(z_prob)));
+  const double thr_12 = 1.0 / (12.0 * 0.05);
+  const double eps_edge = thr_12 - m_det.im;
+  const double eps_mid = 0.20;
+  if (!(eps_edge > 1.0)) {
+    return 66;
+  }
+  const OpPermList perms3 = op_gen_perms(3);
+  std::uint64_t edge_hits = 0ULL;
+  std::uint64_t mid_hits = 0ULL;
+  std::array<double, 4> moments = {0.0, 0.0, 0.0, 0.0};
+  for (std::size_t ri = 0; ri < 3; ++ri) {
+    const auto& p1 = reps3[ri];
+    const std::uint64_t w = w3[ri];
+    for (std::size_t i2 = 0; i2 < perms3.len; ++i2) {
+      const auto& p2 = perms3.perms[i2];
+      for (std::size_t i3 = 0; i3 < perms3.len; ++i3) {
+        const auto& p3 = perms3.perms[i3];
+        OpCMat h12{};
+        auto set_e = [&](std::size_t a, std::size_t b) {
+          h12[a][b] = {1.0, 0.0};
+          h12[b][a] = {1.0, 0.0};
+        };
+        for (std::size_t s = 0; s < 3; ++s) {
+          set_e(s, 3 + s);
+          set_e(s, 6 + s);
+          set_e(s, 9 + s);
+          set_e(3 + s, 6 + p1[s]);
+          set_e(3 + s, 9 + p2[s]);
+          set_e(6 + s, 9 + p3[s]);
+        }
+        OpCMat g12{};
+        if (!op_resolvent(h12, 12, z_prob, g12)) {
+          return 67;
+        }
+        const C64 m = op_ctrace(g12, 12).div({12.0, 0.0});
+        if (m.im >= thr_12) {
+          edge_hits += w;
+        }
+        const double d = m.sub(m_det).norm();
+        if (d >= eps_mid) {
+          mid_hits += w;
+        }
+        const double wf = static_cast<double>(w);
+        const double d2 = d * d;
+        double dp = d2;
+        for (std::size_t pi = 0; pi < 4; ++pi) {
+          moments[pi] += wf * dp;
+          dp *= d2;
+        }
+      }
+    }
+  }
+  if (edge_hits != 0ULL || mid_hits != 114ULL) {
+    return 68;
+  }
+  const double p_mid = static_cast<double>(mid_hits) / 216.0;
+  for (std::size_t pi = 0; pi < 4; ++pi) {
+    const double mom = moments[pi] / 216.0;
+    const double em = std::pow(eps_mid, static_cast<double>(2 * (pi + 1)));
+    const double ee = std::pow(eps_edge, static_cast<double>(2 * (pi + 1)));
+    if (!(p_mid <= mom / em + 1.0e-12 && mom / ee < 1.0)) {
+      return 69;
+    }
+  }
+  seam.mix(0x0F310000ULL, (216ULL << 32U) ^ (mid_hits << 16U) ^ (edge_hits << 8U) ^ 4ULL);
+  op_xor = seam.xor_digest;
+  op_fnv = seam.fnv_digest;
+  return 0;
+}
+
 }  // namespace
 
 int main() {
@@ -1608,16 +2389,26 @@ int main() {
     return ed2_rc;
   }
 
+  std::uint64_t op_xor = 0ULL;
+  std::uint64_t op_fnv = 0ULL;
+  const int op_rc = run_op123_suite(op_xor, op_fnv);
+  if (op_rc != 0) {
+    return op_rc;
+  }
+
   std::printf(
       "[PASS] Paper #21 Freestanding C++20 Oracle: bankA=64 (strict_BK=%llu strict_KG=%llu viol=0), "
       "bankB=32/32 real-rooted, bankC=32/32 Serre-OK, cfenv=8/8, traps=%llu/8, "
-      "SEAM_P21 xor=0x%016llx fnv=0x%016llx | SEAM_P21_ED2 xor=0x%016llx fnv=0x%016llx\n",
+      "SEAM_P21 xor=0x%016llx fnv=0x%016llx | SEAM_P21_ED2 xor=0x%016llx fnv=0x%016llx | "
+      "SEAM_P21_OP xor=0x%016llx fnv=0x%016llx\n",
       static_cast<unsigned long long>(bank_a_strict_bk),
       static_cast<unsigned long long>(bank_a_strict_kg),
       static_cast<unsigned long long>(traps_caught),
       static_cast<unsigned long long>(seam.xor_digest),
       static_cast<unsigned long long>(seam.fnv_digest),
       static_cast<unsigned long long>(ed2_xor),
-      static_cast<unsigned long long>(ed2_fnv));
+      static_cast<unsigned long long>(ed2_fnv),
+      static_cast<unsigned long long>(op_xor),
+      static_cast<unsigned long long>(op_fnv));
   return 0;
 }

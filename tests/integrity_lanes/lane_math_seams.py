@@ -977,7 +977,11 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("Paper #20 Ed.3 discrete-time flatness / Citardauq E3b / 24-pair CM / SEAM_P20 + SEAM_P20_ED3 seam failed")
     checks += 1
 
-    # 7h. Paper #21 (v1.16.0) Spectral Graph Localization, Interlacing Families, Tree Walks & SEAM_P21
+    # 7h. Paper #21 (v1.16.0 -> Ed.2 + OP1-OP3) Spectral Graph Localization, Interlacing, Tree Walks & SEAM_P21/SEAM_P21_OP
+    p21_op = p21.get("open_problems", {})
+    p21_op1 = p21_op.get("op1_k4_lift_census", {})
+    p21_op2 = p21_op.get("op2_extremal_plateau", {})
+    p21_op3 = p21_op.get("op3_l2p_r3_lifts", {})
     if not (
         p21.get("seam_xor_hex") == "0x15790d9c3efe1583"
         and p21.get("seam_fnv_hex") == "0x770fb8728c02d9a0"
@@ -993,8 +997,17 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p21.get("k4_walks_0_to_6") == [1, 0, 3, 6, 21, 60, 183]
         and p21.get("petersen_walks_0_to_6") == [1, 0, 3, 0, 15, 12, 99]
         and p21.get("mobius_kantor_walks_0_to_6") == [1, 0, 3, 0, 15, 0, 105]
+        and p21_op.get("seam_op_xor_hex") == "0xdb33d28cce47bb7f"
+        and p21_op.get("seam_op_fnv_hex") == "0xa13369a55e1b990a"
+        and p21_op1.get("r2", {}).get("ramanujan_nonbip") == 6
+        and p21_op1.get("r3", {}).get("ramanujan_nonbip") == 158
+        and p21_op1.get("r4", {}).get("ramanujan_nonbip") == 11808
+        and p21_op2.get("tr4") == [240, 270, 300]
+        and p21_op.get("op3_resolvent_ward_checks") == 20
+        and p21_op3.get("mid_hits") == 114
+        and p21_op3.get("edge_hits") == 0
     ):
-        errors.append("Paper #21 (v1.16.0) spectral localization / interlacing / tree-walk / SEAM_P21 seam failed")
+        errors.append("Paper #21 spectral localization / interlacing / tree-walk / OP1-OP3 SEAM_P21 + SEAM_P21_OP seam failed")
     checks += 1
 
     # 8. Lean 4.36.0 #print axioms coverage guard across all Lean projects (core + Mathlib4 companions)

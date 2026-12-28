@@ -1513,6 +1513,7 @@ def run_verification() -> dict[str, object]:
 
     ed2 = run_ed2_suite()
     hyb = run_hybrid_bound_test()
+    op123 = run_op123_suite()
 
     return {
         "schema_version": "2.0.0",
@@ -1537,6 +1538,497 @@ def run_verification() -> dict[str, object]:
         "seam_count": seam.count,
         "edition2": ed2,
         "hybrid_bound_test": hyb,
+        "open_problems": op123,
+    }
+
+
+def _op_cholesky_pd(mat: list[list[float]]) -> bool:
+    n = len(mat)
+    lmat = [[0.0] * n for _ in range(n)]
+    for i in range(n):
+        for j in range(i + 1):
+            s = mat[i][j]
+            for k in range(j):
+                s -= lmat[i][k] * lmat[j][k]
+            if i == j:
+                if not (s > 0.0 and math.isfinite(s)):
+                    return False
+                lmat[i][j] = math.sqrt(s)
+            else:
+                lmat[i][j] = s / lmat[j][j]
+    return True
+
+
+def _op_check_cubic_bounds(adj: list[list[int]], bound: float) -> tuple[bool, bool]:
+    n = len(adj)
+    shift = 3.0 / n
+    mp = [[shift] * n for _ in range(n)]
+    mn = [[-shift] * n for _ in range(n)]
+    for i in range(n):
+        mp[i][i] += bound
+        mn[i][i] += bound
+        for j in adj[i]:
+            mp[i][j] -= 1.0
+            mn[i][j] += 1.0
+    return (_op_cholesky_pd(mp), _op_cholesky_pd(mn))
+
+
+def _op_is_connected(adj: list[list[int]]) -> bool:
+    n = len(adj)
+    seen = [False] * n
+    seen[0] = True
+    stack = [0]
+    cnt = 1
+    while stack:
+        u = stack.pop()
+        for v in adj[u]:
+            if not seen[v]:
+                seen[v] = True
+                cnt += 1
+                stack.append(v)
+    return cnt == n
+
+
+def _op_is_bipartite(adj: list[list[int]]) -> bool:
+    n = len(adj)
+    color = [0] * n
+    for start in range(n):
+        if color[start] != 0:
+            continue
+        color[start] = 1
+        stack = [start]
+        while stack:
+            u = stack.pop()
+            cu = color[u]
+            for v in adj[u]:
+                if color[v] == 0:
+                    color[v] = -cu
+                    stack.append(v)
+                elif color[v] == cu:
+                    return False
+    return True
+
+
+def _op_check_simple_symm(adj: list[list[int]]) -> None:
+    n = len(adj)
+    m = [[0] * n for _ in range(n)]
+    for i, nbrs in enumerate(adj):
+        assert len(nbrs) == 3 and len(set(nbrs)) == 3
+        for j in nbrs:
+            assert 0 <= j < n and j != i
+            m[i][j] += 1
+    for i in range(n):
+        assert sum(m[i]) == 3
+        for j in range(n):
+            assert m[i][j] == m[j][i] and m[i][j] in (0, 1)
+
+
+def _op_gen_perms(r: int) -> list[tuple[int, ...]]:
+    out: list[tuple[int, ...]] = []
+    a = list(range(r))
+
+    def rec(k: int) -> None:
+        if k == r:
+            out.append(tuple(a))
+            return
+        for i in range(k, r):
+            a[k], a[i] = a[i], a[k]
+            rec(k + 1)
+            a[k], a[i] = a[i], a[k]
+
+    rec(0)
+    return out
+
+
+def _op_k4_lift_census(
+    r: int, reps: list[tuple[tuple[int, ...], int]]
+) -> tuple[int, int, int, int]:
+    perms = _op_gen_perms(r)
+    n = 4 * r
+    bound = math.sqrt(8.0) + 1.0e-11
+    conn = ram = pos_fail = neg_fail = 0
+    for p1, w in reps:
+        for p2 in perms:
+            for p3 in perms:
+                adj: list[list[int]] = [[] for _ in range(n)]
+                for s in range(r):
+                    v0, v1, v2, v3 = s, r + s, 2 * r + s, 3 * r + s
+                    adj[v0].extend((v1, v2, v3))
+                    adj[v1].append(v0)
+                    adj[v2].append(v0)
+                    adj[v3].append(v0)
+                    t1, t2, t3 = 2 * r + p1[s], 3 * r + p2[s], 3 * r + p3[s]
+                    adj[v1].append(t1)
+                    adj[t1].append(v1)
+                    adj[v1].append(t2)
+                    adj[t2].append(v1)
+                    adj[v2].append(t3)
+                    adj[t3].append(v2)
+                if _op_is_connected(adj):
+                    conn += w
+                    pok, nok = _op_check_cubic_bounds(adj, bound)
+                    if not pok:
+                        pos_fail += w
+                    if not nok:
+                        neg_fail += w
+                    if pok and nok:
+                        ram += w
+    return (conn, ram, pos_fail, neg_fail)
+
+
+def _op_cdet4(a: list[list[complex]]) -> complex:
+    m = [row[:] for row in a]
+    det = 1.0 + 0.0j
+    for i in range(4):
+        piv = max(range(i, 4), key=lambda r: abs(m[r][i]))
+        if abs(m[piv][i]) == 0.0:
+            return 0.0 + 0.0j
+        if piv != i:
+            m[i], m[piv] = m[piv], m[i]
+            det = -det
+        det *= m[i][i]
+        d = m[i][i]
+        for r in range(i + 1, 4):
+            f = m[r][i] / d
+            for c in range(i, 4):
+                m[r][c] -= f * m[i][c]
+    return det
+
+
+def _op_mm_int(a: list[list[int]], b: list[list[int]]) -> list[list[int]]:
+    n = len(a)
+    c = [[0] * n for _ in range(n)]
+    for i in range(n):
+        for k in range(n):
+            aik = a[i][k]
+            if aik == 0:
+                continue
+            for j in range(n):
+                c[i][j] += aik * b[k][j]
+    return c
+
+
+def _op_cinv(mat: list[list[complex]]) -> list[list[complex]]:
+    n = len(mat)
+    aug = [
+        mat[i][:] + [1.0 + 0.0j if i == j else 0.0 + 0.0j for j in range(n)]
+        for i in range(n)
+    ]
+    for i in range(n):
+        piv = max(range(i, n), key=lambda r: abs(aug[r][i]))
+        assert abs(aug[piv][i]) > 1.0e-15
+        if piv != i:
+            aug[i], aug[piv] = aug[piv], aug[i]
+        d = aug[i][i]
+        aug[i] = [x / d for x in aug[i]]
+        for r in range(n):
+            if r != i:
+                f = aug[r][i]
+                aug[r] = [aug[r][c] - f * aug[i][c] for c in range(2 * n)]
+    return [row[n:] for row in aug]
+
+
+def _op_cmm(a: list[list[complex]], b: list[list[complex]]) -> list[list[complex]]:
+    n = len(a)
+    return [
+        [sum(a[i][k] * b[k][j] for k in range(n)) for j in range(n)]
+        for i in range(n)
+    ]
+
+
+def _op_resolvent(h: list[list[complex]], z: complex) -> list[list[complex]]:
+    n = len(h)
+    return _op_cinv(
+        [[h[i][j] - (z if i == j else 0.0j) for j in range(n)] for i in range(n)]
+    )
+
+
+def _op_kesten_mckay_d3(z: complex) -> complex:
+    z2 = z * z
+    sq = cmath.sqrt(z2 - 8.0)
+    if sq.imag < 0.0:
+        sq = -sq
+    denom = 2.0 * (9.0 - z2)
+    c1 = (-z + 3.0 * sq) / denom
+    return c1 if c1.imag >= 0.0 else (-z - 3.0 * sq) / denom
+
+
+def run_op123_suite() -> dict[str, object]:
+    """Open Problems 1-3 deterministic verification suite (SEAM_P21_OP)."""
+    seam = SeamAccumulator()
+
+    reps2 = [((0, 1), 1), ((1, 0), 1)]
+    reps3 = [((0, 1, 2), 1), ((1, 0, 2), 3), ((1, 2, 0), 2)]
+    reps4 = [
+        ((0, 1, 2, 3), 1),
+        ((1, 0, 2, 3), 6),
+        ((1, 0, 3, 2), 3),
+        ((1, 2, 0, 3), 8),
+        ((1, 2, 3, 0), 6),
+    ]
+    r2_conn, r2_ram, r2_pf, r2_nf = _op_k4_lift_census(2, reps2)
+    r3_conn, r3_ram, r3_pf, r3_nf = _op_k4_lift_census(3, reps3)
+    r4_conn, r4_ram, r4_pf, r4_nf = _op_k4_lift_census(4, reps4)
+    assert (r2_conn, r2_ram, r2_pf, r2_nf) == (7, 6, 0, 1)
+    assert (r3_conn, r3_ram, r3_pf, r3_nf) == (194, 158, 0, 36)
+    assert (r4_conn, r4_ram, r4_pf, r4_nf) == (12858, 11808, 0, 1050)
+    assert r3_ram * r2_conn < r2_ram * r3_conn and r2_ram * r4_conn < r4_ram * r2_conn
+    seam.mix(0x0F100002, (r2_conn << 32) ^ (r2_ram << 16) ^ (r2_pf << 8) ^ r2_nf)
+    seam.mix(0x0F100003, (r3_conn << 32) ^ (r3_ram << 16) ^ (r3_pf << 8) ^ r3_nf)
+    seam.mix(0x0F100004, (r4_conn << 32) ^ (r4_ram << 16) ^ (r4_pf << 8) ^ r4_nf)
+
+    x_edge = math.sqrt(8.0)
+    twist_mask = 0
+    for idx, r in enumerate((2, 3, 4, 5, 6)):
+        theta = 2.0 * math.pi / r
+        c, s = math.cos(theta), math.sin(theta)
+        g_val = 3.0 * x_edge - 7.0 - 4.0 * c
+        g_cubic = x_edge**3 - x_edge**2 - 5.0 * x_edge + 1.0 - 4.0 * c
+        assert abs(g_val - g_cubic) < 1.0e-12
+        exp_det = (x_edge + 1.0) * g_cubic
+        xd = complex(x_edge, 0.0)
+        n1 = complex(-1.0, 0.0)
+        mat = [
+            [xd, complex(-c, -s), n1, n1],
+            [complex(-c, s), xd, n1, n1],
+            [n1, n1, xd, n1],
+            [n1, n1, n1, xd],
+        ]
+        det = _op_cdet4(mat)
+        assert abs(det.real - exp_det) < 1.0e-11 and abs(det.imag) < 1.0e-11
+        if g_val > 0.0:
+            twist_mask |= 1 << idx
+    assert twist_mask == 0x0F
+    seam.mix(0x0F110000, twist_mask)
+
+    adj_r5 = [
+        [5, 10, 15], [6, 11, 16], [7, 12, 17], [8, 13, 18], [9, 14, 19],
+        [0, 11, 15], [1, 10, 17], [2, 13, 16], [3, 12, 19], [4, 14, 18],
+        [0, 6, 15],  [1, 5, 16],  [2, 8, 17],  [3, 7, 18],  [4, 9, 19],
+        [0, 5, 10],  [1, 7, 11],  [2, 6, 12],  [3, 9, 13],  [4, 8, 14],
+    ]
+    v5 = [-5, -3, 0, 3, 5, -5, -3, 0, 3, 5, -5, -4, 1, 2, 5, -5, -2, -1, 4, 5]
+    _op_check_simple_symm(adj_r5)
+    assert _op_is_connected(adj_r5) and sum(v5) == 0
+    v5_norm2 = sum(x * x for x in v5)
+    v5_av = sum(v5[i] * sum(v5[j] for j in adj_r5[i]) for i in range(20))
+    r5_pok, r5_nok = _op_check_cubic_bounds(adj_r5, math.sqrt(8.0) + 1.0e-11)
+    assert (v5_av, v5_norm2) == (790, 278) and v5_av * v5_av > 8 * v5_norm2 * v5_norm2
+    assert not r5_pok and r5_nok
+    seam.mix(0x0F120005, (v5_av << 32) ^ (v5_norm2 << 1) ^ 1)
+
+    op2_orders = 0
+    for n in range(16, 65, 2):
+        assert 5 * n - 27 > 4 * (n - 3)
+        op2_orders += 1
+    assert op2_orders == 25
+    seam.mix(0x0F200000, op2_orders)
+
+    adj16 = [
+        [3, 8, 14],  [2, 3, 4],   [1, 3, 13],  [0, 1, 2],
+        [1, 5, 6],   [4, 10, 11], [4, 8, 9],   [9, 11, 15],
+        [0, 6, 9],   [6, 7, 8],   [5, 11, 13], [5, 7, 10],
+        [13, 14, 15],[2, 10, 12], [0, 12, 15], [7, 12, 14],
+    ]
+    v16 = [0, 0, -1, -1, -1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]
+    adj18 = [
+        [6, 7, 16],  [12, 13, 17],[14, 15, 17],[5, 7, 12],
+        [5, 8, 9],   [3, 4, 14],  [0, 7, 11],  [0, 3, 6],
+        [4, 9, 16],  [4, 8, 10],  [9, 11, 13], [6, 10, 15],
+        [1, 3, 13],  [1, 10, 12], [2, 5, 15],  [2, 11, 14],
+        [0, 8, 17],  [1, 2, 16],
+    ]
+    v18 = [-3, -1, 1, -3, 2, 3, -4, -2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0]
+    adj20 = [
+        [10, 12, 16],[15, 17, 18],[3, 5, 18],  [2, 10, 17],
+        [5, 6, 19],  [2, 4, 11],  [4, 7, 8],   [6, 11, 12],
+        [6, 9, 13],  [8, 15, 19], [0, 3, 11],  [5, 7, 10],
+        [0, 7, 13],  [8, 12, 14], [13, 15, 16],[1, 9, 14],
+        [0, 14, 17], [1, 3, 16],  [1, 2, 19],  [4, 9, 18],
+    ]
+    v20 = [0, 1, 0, 0, 0, -1, 0, -1, 0, 1, -1, 0, 0, 0, 1, 0, 0, 0, 0, 0]
+
+    sqrt5 = math.sqrt(5.0)
+    op2_tr4: list[int] = []
+    for adj, vw, exp_vv, exp_av in (
+        (adj16, v16, 6, -2),
+        (adj18, v18, 78, 110),
+        (adj20, v20, 6, 0),
+    ):
+        n = len(adj)
+        _op_check_simple_symm(adj)
+        assert _op_is_connected(adj) and not _op_is_bipartite(adj)
+        a = [[0] * n for _ in range(n)]
+        for i, nbrs in enumerate(adj):
+            for j in nbrs:
+                a[i][j] = 1
+        a2 = _op_mm_int(a, a)
+        a3 = _op_mm_int(a2, a)
+        a4 = _op_mm_int(a2, a2)
+        tr2 = sum(a2[i][i] for i in range(n))
+        tr4 = sum(a4[i][i] for i in range(n))
+        assert tr2 == 3 * n and tr4 == 15 * n
+        op2_tr4.append(tr4)
+        if n == 16:
+            lhs = [[a3[i][j] - 3 * a2[i][j] - a[i][j] + (3 if i == j else 0) for j in range(n)] for i in range(n)]
+            rhs = [[a2[i][j] - (5 if i == j else 0) for j in range(n)] for i in range(n)]
+        elif n == 18:
+            lhs = [[a3[i][j] - 2 * a2[i][j] - 3 * a[i][j] for j in range(n)] for i in range(n)]
+            rhs = [[a4[i][j] - 8 * a2[i][j] + (15 if i == j else 0) for j in range(n)] for i in range(n)]
+        else:
+            lhs = [[a3[i][j] - 2 * a2[i][j] - 5 * a[i][j] + (6 if i == j else 0) for j in range(n)] for i in range(n)]
+            rhs = [[a3[i][j] - 5 * a[i][j] for j in range(n)] for i in range(n)]
+        prod = _op_mm_int(lhs, rhs)
+        assert all(x == 0 for row in prod for x in row)
+        assert sum(vw) == 0
+        vv = sum(x * x for x in vw)
+        av_dot = sum(vw[i] * sum(a[i][j] * vw[j] for j in range(n)) for i in range(n))
+        for i in range(n):
+            assert sum(a2[i][j] * vw[j] for j in range(n)) == 5 * vw[i]
+        assert (vv, av_dot) == (exp_vv, exp_av)
+        up_p, up_n = _op_check_cubic_bounds(adj, sqrt5 + 1.0e-11)
+        dn_p, dn_n = _op_check_cubic_bounds(adj, sqrt5 - 1.0e-6)
+        assert up_p and up_n and not dn_p and not dn_n
+        seam.mix(0x0F210000 + n, (tr4 << 32) ^ (vv << 16) ^ (av_dot & 0xFFFF))
+
+    h_k4 = [[1.0 + 0.0j if i != j else 0.0j for j in range(4)] for i in range(4)]
+    theta5 = 2.0 * math.pi / 5.0
+    h_twist = [row[:] for row in h_k4]
+    h_twist[0][1] = complex(math.cos(theta5), math.sin(theta5))
+    h_twist[1][0] = complex(math.cos(theta5), -math.sin(theta5))
+    h_g16 = [[0.0j] * 16 for _ in range(16)]
+    for i, nbrs in enumerate(adj16):
+        for j in nbrs:
+            h_g16[i][j] = 1.0 + 0.0j
+
+    z1, z2, z3, z4 = 2.6 + 0.05j, 2.5 + 0.15j, -2.6 + 0.10j, 0.3 + 0.25j
+    dz = z1 - z2
+    max_ward_res = 0.0
+    max_loop_res = 0.0
+    ward_checks = 0
+    for h in (h_k4, h_twist, h_g16):
+        n = len(h)
+        g1 = _op_resolvent(h, z1)
+        g2 = _op_resolvent(h, z2)
+        g3 = _op_resolvent(h, z3)
+        g4 = _op_resolvent(h, z4)
+        hz1 = [[h[i][j] - (z1 if i == j else 0.0j) for j in range(n)] for i in range(n)]
+        pr, pl = _op_cmm(hz1, g1), _op_cmm(g1, hz1)
+        for i in range(n):
+            for j in range(n):
+                id_v = 1.0 + 0.0j if i == j else 0.0j
+                assert abs(pr[i][j] - id_v) < 1.0e-11 and abs(pl[i][j] - id_v) < 1.0e-11
+        ward_checks += 1
+        g12 = _op_cmm(g1, g2)
+        for i in range(n):
+            for j in range(n):
+                assert abs(g1[i][j] - g2[i][j] - dz * g12[i][j]) < 1.0e-11
+        ward_checks += 1
+        total_sq = 0.0
+        for j in range(n):
+            row_sq = sum(g1[j][k].real**2 + g1[j][k].imag**2 for k in range(n))
+            total_sq += row_sq
+            max_ward_res = max(max_ward_res, abs(row_sq - g1[j][j].imag / z1.imag))
+        m1 = sum(g1[i][i] for i in range(n)) / n
+        max_ward_res = max(max_ward_res, abs(total_sq / n - m1.imag / z1.imag))
+        assert max_ward_res < 1.0e-11
+        ward_checks += 2
+        g13, g23, g123 = _op_cmm(g1, g3), _op_cmm(g2, g3), _op_cmm(g12, g3)
+        tr_g13 = sum(g13[i][i] for i in range(n))
+        tr_g23 = sum(g23[i][i] for i in range(n))
+        tr_g123 = sum(g123[i][i] for i in range(n))
+        max_loop_res = max(max_loop_res, abs(tr_g123 - (tr_g13 - tr_g23) / dz))
+        g134, g234, g1234 = _op_cmm(g13, g4), _op_cmm(g23, g4), _op_cmm(g123, g4)
+        tr_g134 = sum(g134[i][i] for i in range(n))
+        tr_g234 = sum(g234[i][i] for i in range(n))
+        tr_g1234 = sum(g1234[i][i] for i in range(n))
+        max_loop_res = max(max_loop_res, abs(tr_g1234 - (tr_g134 - tr_g234) / dz))
+        assert max_loop_res < 1.0e-11
+        ward_checks += 2
+
+    pole_floor = 1.0 / (16.0 * 0.05)
+    im_out = sum(_op_resolvent(h_g16, 2.6 + 0.05j)[i][i].imag for i in range(16)) / 16.0
+    im_in = sum(_op_resolvent(h_g16, 3.0 + 0.05j)[i][i].imag for i in range(16)) / 16.0
+    assert im_out < pole_floor and im_in >= pole_floor
+    ward_checks += 2
+    assert ward_checks == 20
+    seam.mix(0x0F300000, (3 << 32) ^ ward_checks)
+
+    z_prob = 2.86 + 0.05j
+    m_km = _op_kesten_mckay_d3(z_prob)
+    m_det = (11.0 / 12.0) * m_km + 1.0 / (12.0 * (3.0 - z_prob))
+    thr_12 = 1.0 / (12.0 * 0.05)
+    eps_edge = thr_12 - m_det.imag
+    eps_mid = 0.20
+    assert eps_edge > 1.0
+    perms3 = _op_gen_perms(3)
+    edge_hits = 0
+    mid_hits = 0
+    moments = [0.0, 0.0, 0.0, 0.0]
+    for p1, w in reps3:
+        for p2 in perms3:
+            for p3 in perms3:
+                h12 = [[0.0j] * 12 for _ in range(12)]
+                for s in range(3):
+                    v0, v1, v2, v3 = s, 3 + s, 6 + s, 9 + s
+                    for a_i, b_i in (
+                        (v0, v1),
+                        (v0, v2),
+                        (v0, v3),
+                        (v1, 6 + p1[s]),
+                        (v1, 9 + p2[s]),
+                        (v2, 9 + p3[s]),
+                    ):
+                        h12[a_i][b_i] = 1.0 + 0.0j
+                        h12[b_i][a_i] = 1.0 + 0.0j
+                g12 = _op_resolvent(h12, z_prob)
+                m = sum(g12[i][i] for i in range(12)) / 12.0
+                if m.imag >= thr_12:
+                    edge_hits += w
+                d = abs(m - m_det)
+                if d >= eps_mid:
+                    mid_hits += w
+                d2 = d * d
+                dp = d2
+                for pi in range(4):
+                    moments[pi] += w * dp
+                    dp *= d2
+    assert edge_hits == 0 and mid_hits == 114
+    p_mid = mid_hits / 216.0
+    markov_edge_bounds: list[float] = []
+    for pi in range(4):
+        mom = moments[pi] / 216.0
+        em = eps_mid ** (2 * (pi + 1))
+        ee = eps_edge ** (2 * (pi + 1))
+        assert p_mid <= mom / em + 1.0e-12 and mom / ee < 1.0
+        markov_edge_bounds.append(round(mom / ee, 6))
+    seam.mix(0x0F310000, (216 << 32) ^ (mid_hits << 16) ^ (edge_hits << 8) ^ 4)
+
+    return {
+        "op1_k4_lift_census": {
+            "r2": {"total": 8, "connected": r2_conn, "ramanujan_nonbip": r2_ram, "pos_fail": r2_pf, "neg_fail": r2_nf},
+            "r3": {"total": 216, "connected": r3_conn, "ramanujan_nonbip": r3_ram, "pos_fail": r3_pf, "neg_fail": r3_nf},
+            "r4": {"total": 13824, "connected": r4_conn, "ramanujan_nonbip": r4_ram, "pos_fail": r4_pf, "neg_fail": r4_nf},
+        },
+        "op1_twist_mask_hex": f"0x{twist_mask:x}",
+        "op1_r5_witness": {"n": 20, "rayleigh_num": v5_av, "rayleigh_den": v5_norm2},
+        "op2_quartic_floor_orders_checked": op2_orders,
+        "op2_extremal_plateau": {
+            "orders": [16, 18, 20],
+            "exact_lambda_max": "sqrt(5)",
+            "tr4": op2_tr4,
+        },
+        "op3_resolvent_ward_checks": ward_checks,
+        "op3_max_ward_residual": max_ward_res,
+        "op3_max_loop_residual": max_loop_res,
+        "op3_l2p_r3_lifts": {
+            "space_size": 216,
+            "mid_hits": mid_hits,
+            "edge_hits": edge_hits,
+            "markov_edge_bounds_p1_to_p4": markov_edge_bounds,
+        },
+        "seam_op_xor_hex": f"0x{seam.xor_digest:016x}",
+        "seam_op_fnv_hex": f"0x{seam.fnv_digest:016x}",
     }
 
 
@@ -1566,6 +2058,8 @@ def main() -> int:
     assert isinstance(ed2, dict)
     pc = ed2["paired_controls"]
     assert isinstance(pc, dict)
+    op = res["open_problems"]
+    assert isinstance(op, dict)
     print(
         f"[PASS] Paper #21 Python 3.12 Oracle: bankA=64 (strict_BK={res['bank_a_strict_bk']} "
         f"strict_KG={res['bank_a_strict_kg']} viol=0), bankB=32/32 real-rooted, "
@@ -1579,6 +2073,11 @@ def main() -> int:
         f"op4_reg_ram={ed2['op4_reg_ram']} "
         f"paired=TP:{pc['tp']}/TN:{pc['tn']}/FP:{pc['fp']}/FN:{pc['fn']}/MCC:1.000 "
         f"SEAM_P21_ED2 xor={ed2['ed2_seam_xor_hex']} fnv={ed2['ed2_seam_fnv_hex']}"
+    )
+    print(
+        f"[PASS] Paper #21 Open Problems 1-3 Python Suite: "
+        f"ward={op['op3_resolvent_ward_checks']}/20 "
+        f"SEAM_P21_OP xor={op['seam_op_xor_hex']} fnv={op['seam_op_fnv_hex']}"
     )
     return 0
 
