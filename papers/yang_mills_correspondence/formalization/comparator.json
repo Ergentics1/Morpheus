@@ -1,0 +1,27 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "MorpheusYM22Challenge.ym_dimensional_homogeneity_and_4d_marginality",
+    "MorpheusYM22Challenge.derrick_scale_variation_euclidean_vs_static_spatial",
+    "MorpheusYM22Challenge.trF3_odd_parity_indefiniteness_and_6d_power_counting",
+    "MorpheusYM22Challenge.su2_su3_cubic_anomaly_separation_and_quartic_factorization",
+    "MorpheusYM22Challenge.one_loop_asymptotic_freedom_and_banks_zaks_sign_flip",
+    "MorpheusYM22Challenge.luscher_weisz_symanzik_tree_uniqueness_real",
+    "MorpheusYM22Challenge.binary_icosahedral_j6_real_golden_orthogonality",
+    "MorpheusYM22Challenge.su3_triality_additivity_and_fusion_dimensions",
+    "MorpheusYM22Challenge.casimir_kstring_symmetry_concavity_and_subadditivity_real",
+    "MorpheusYM22Challenge.casimir_strictly_below_sine_law_su4_su6_and_ltw04",
+    "MorpheusYM22Challenge.creutz_ratio_exact_perimeter_corner_cancellation_real",
+    "MorpheusYM22Challenge.kogut_susskind_2x2_raw_convexity_and_affine_concavity_repair",
+    "MorpheusYM22Challenge.os_correlator_cauchy_schwarz_log_convexity_and_monotone_meff",
+    "MorpheusYM22Challenge.spd_block_schur_contraction_and_rk3_wilson_flow_damping",
+    "MorpheusYM22Challenge.su2_heat_kernel_casimir_shift_and_positivity",
+    "MorpheusYM22Challenge.prisma_math_v16_six_axis_cal_rpow_bounds_and_mcc_unity"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}

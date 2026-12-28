@@ -1,0 +1,25 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Author: Ashton Wilson (Ergentics, LLC)
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+
+module
+
+import Solution
+
+#print axioms MorpheusYM22Challenge.ym_dimensional_homogeneity_and_4d_marginality
+#print axioms MorpheusYM22Challenge.derrick_scale_variation_euclidean_vs_static_spatial
+#print axioms MorpheusYM22Challenge.trF3_odd_parity_indefiniteness_and_6d_power_counting
+#print axioms MorpheusYM22Challenge.su2_su3_cubic_anomaly_separation_and_quartic_factorization
+#print axioms MorpheusYM22Challenge.one_loop_asymptotic_freedom_and_banks_zaks_sign_flip
+#print axioms MorpheusYM22Challenge.luscher_weisz_symanzik_tree_uniqueness_real
+#print axioms MorpheusYM22Challenge.binary_icosahedral_j6_real_golden_orthogonality
+#print axioms MorpheusYM22Challenge.su3_triality_additivity_and_fusion_dimensions
+#print axioms MorpheusYM22Challenge.casimir_kstring_symmetry_concavity_and_subadditivity_real
+#print axioms MorpheusYM22Challenge.casimir_strictly_below_sine_law_su4_su6_and_ltw04
+#print axioms MorpheusYM22Challenge.creutz_ratio_exact_perimeter_corner_cancellation_real
+#print axioms MorpheusYM22Challenge.kogut_susskind_2x2_raw_convexity_and_affine_concavity_repair
+#print axioms MorpheusYM22Challenge.os_correlator_cauchy_schwarz_log_convexity_and_monotone_meff
+#print axioms MorpheusYM22Challenge.spd_block_schur_contraction_and_rk3_wilson_flow_damping
+#print axioms MorpheusYM22Challenge.su2_heat_kernel_casimir_shift_and_positivity
+#print axioms MorpheusYM22Challenge.prisma_math_v16_six_axis_cal_rpow_bounds_and_mcc_unity

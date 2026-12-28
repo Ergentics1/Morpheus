@@ -1,0 +1,317 @@
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Author: Ashton Wilson (Ergentics, LLC)
+# Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+# SPDX-License-Identifier: Apache-2.0
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "Morpheus Paper #22 (Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification) Mathlib4 Formalization — 16/16 PRISMA-Math v1.6 Suite"
+  description: >-
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 16 standalone universally
+    quantified dimensional-scaling, Derrick-variation, Cartan anomaly-trace,
+    gauge-representation, k-string Casimir/sine-law, Kogut-Susskind variational
+    concavity, arbitrary-channel Osterwalder-Schrader reflection-positivity,
+    Luescher-Weisz Symanzik improvement, RK3 Wilson-flow contraction, SU(2)
+    heat-kernel, and PRISMA-Math v1.6 six-axis calibration theorems over
+    canonical Mathlib4 Real, HasDerivAt, Matrix.trace, Real.sqrt, Real.sin,
+    Real.log, Real.exp, Real.rpow, and Finset.prod types backing Morpheus Paper
+    #22, structured atop three reusable polymorphic API modules
+    (MorpheusYM22.API.DimensionalAlgebra, MorpheusYM22.API.GaugeRepresentations,
+    MorpheusYM22.API.LatticeSpectralBounds).
+  authors:
+    - "Ashton Wilson"
+  license: "MIT"
+  responsible_maintainers:
+    - "Ashton Wilson"
+
+classification:
+  arxiv: ["math.MP", "math.DG"]
+  msc2020: ["81T13", "81T25", "22E70", "58J35", "82B20", "68V15"]
+
+sources:
+  - title: >-
+      Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice
+      Verification
+    authors:
+      - "Ashton Wilson"
+    id: "morpheus:paper22"
+    type: "paper"
+    location: "https://github.com/Ergentics1/Morpheus/tree/main/papers/yang_mills_correspondence"
+    relationship: "formalizes"
+    note: >-
+      Primary Morpheus Paper #22 monograph (Ergentics, LLC, PRISMA-Math v1.6).
+      All 16/16 Mathlib4 theorems are proved completely (0 partial, 0 sorryAx)
+      over canonical Mathlib4 v4.36.0 types alongside 32 choice-free Pure Lean
+      4.36.0 theorems in papers/yang_mills_correspondence/lean/.
+    author_endorsement: "participated"
+  - title: >-
+      Confinement of quarks
+    authors:
+      - "Kenneth G. Wilson"
+    id: "doi:10.1103/PhysRevD.10.2445"
+    type: "paper"
+    relationship: "adapts"
+    note: >-
+      Physical Review D 10(8) (1974), 2445-2459. Wilson plaquette lattice gauge
+      action and strong-coupling area law.
+  - title: >-
+      Hamiltonian formulation of Wilson's lattice gauge theories
+    authors:
+      - "John Kogut"
+      - "Leonard Susskind"
+    id: "doi:10.1103/PhysRevD.11.395"
+    type: "paper"
+    relationship: "adapts"
+    note: >-
+      Physical Review D 11(2) (1975), 395-408. Single-plaquette SU(2) Kogut-Susskind
+      Hamiltonian analyzed in Target 12 (repairing NEG-M63).
+  - title: >-
+      Comments on nonlinear wave equations as models for elementary particles
+    authors:
+      - "G. H. Derrick"
+    id: "doi:10.1063/1.1704233"
+    type: "paper"
+    relationship: "adapts"
+    note: >-
+      Journal of Mathematical Physics 5(9) (1964), 1252-1254. Derrick scale
+      variation separated cleanly into Euclidean vs. static spatial in Target 2 (NEG-M66).
+  - title: >-
+      Properties and uses of the Wilson flow in lattice QCD
+    authors:
+      - "Martin Luescher"
+    id: "doi:10.1007/JHEP08(2010)071"
+    type: "paper"
+    relationship: "adapts"
+    note: >-
+      Journal of High Energy Physics 2010(08), 071. 3-stage RK3 Wilson flow
+      contraction formalized in Target 14.
+  - title: >-
+      Glueballs and k-strings in SU(N) gauge theories: Calculations with improved operators
+    authors:
+      - "Biagio Lucini"
+      - "Michael Teper"
+      - "Urs Wenger"
+    id: "doi:10.1088/1126-6708/2004/06/012"
+    type: "paper"
+    relationship: "adapts"
+    note: >-
+      Journal of High Energy Physics 2004(06), 012. Table 16 SU(4)/SU(6)/SU(8)
+      k-string tension ratios cross-checked against Casimir and sine laws in Target 10 (NEG-M71).
+
+status:
+  scope: >-
+    Proves all 16/16 standalone universally quantified Mathlib4 theorems in
+    Challenge.lean / Solution.lean (audited via #print axioms in Audit.lean)
+    over canonical Mathlib4 v4.36.0 types (0 partial, 0 sorryAx), structured
+    atop three reusable API modules (MorpheusYM22.API.DimensionalAlgebra,
+    MorpheusYM22.API.GaugeRepresentations, MorpheusYM22.API.LatticeSpectralBounds).
+    Complements the 32 choice-free Pure Lean 4.36.0 theorems in
+    papers/yang_mills_correspondence/lean/ and the 4-language bit-exact
+    lattice/spectral verifiers (SEAM_P22, SEAM_P22_HYBRID).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "MorpheusYM22Challenge.ym_dimensional_homogeneity_and_4d_marginality"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusYM22Challenge.derrick_scale_variation_euclidean_vs_static_spatial"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusYM22Challenge.trF3_odd_parity_indefiniteness_and_6d_power_counting"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusYM22Challenge.su2_su3_cubic_anomaly_separation_and_quartic_factorization"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusYM22Challenge.one_loop_asymptotic_freedom_and_banks_zaks_sign_flip"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusYM22Challenge.luscher_weisz_symanzik_tree_uniqueness_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusYM22Challenge.binary_icosahedral_j6_real_golden_orthogonality"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusYM22Challenge.su3_triality_additivity_and_fusion_dimensions"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusYM22Challenge.casimir_kstring_symmetry_concavity_and_subadditivity_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusYM22Challenge.casimir_strictly_below_sine_law_su4_su6_and_ltw04"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusYM22Challenge.creutz_ratio_exact_perimeter_corner_cancellation_real"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusYM22Challenge.kogut_susskind_2x2_raw_convexity_and_affine_concavity_repair"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusYM22Challenge.os_correlator_cauchy_schwarz_log_convexity_and_monotone_meff"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusYM22Challenge.spd_block_schur_contraction_and_rk3_wilson_flow_damping"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusYM22Challenge.su2_heat_kernel_casimir_shift_and_positivity"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusYM22Challenge.prisma_math_v16_six_axis_cal_rpow_bounds_and_mcc_unity"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "manual"
+      notes: "Human mathematical problem formulation, zero-trust cleanroom audit (NEG-M63 through NEG-M71), and editorial review by Ashton Wilson (Ergentics, LLC)."
+    - method: "agent"
+      model: "Gemini 4 Neon"
+      notes: "Authored and verified 16/16 complete Mathlib4 v4.36.0 Yang-Mills correspondence, dimensional-scaling, Cartan-trace, variational-concavity, and OS reflection-positivity theorems atop three reusable API modules under sole human direction."
+    - method: "autonomous"
+      model: "Morpheus-AutoProver-v0.3"
+      notes: "Cross-checked native Morpheus deterministic Python/Rust/C++20/Swift SEAM_P22 and SEAM_P22_HYBRID parity."
+
+fidelity:
+  statement_alignment: "exact"
+  definition_fidelity: "exact"
+  divergences: >-
+    None on the 16 formalized analytic, algebraic, representation-theoretic,
+    variational, and calibration theorems: all 16/16 declarations are proved
+    completely (0 partial, 0 sorryAx) over canonical Mathlib4 v4.36.0 types.
+    Finite-lattice SU(2) Monte Carlo simulations (4D 4^4, 2x4^3 thermal,
+    5D 3^5, 6D 2^6, 3D 4^3 DMCG), RK3 Wilson-flow runs, and 2,000-trial §12.4
+    Hybrid Bound tests are verified separately across four compiled/oracle
+    languages at 0-bit parity (SEAM_P22, SEAM_P22_HYBRID) and kept strictly
+    distinguished from the universal formal theorems.
+  notes: >-
+    All 16 theorem statements carry explicit non-vacuous universal parameters
+    over canonical Mathlib4 v4.36.0 definitions, minimal Challenge.lean imports,
+    complete declaration docstrings, every Lean file under 1,250 lines, and
+    byte-identical definitions between Challenge.lean and Solution.lean.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Ashton Wilson"
+  notes: >-
+    Author self-assessment (staged/unregistered under Two-Phase Optional
+    Registration, palomar_id: null). Continuously verified locally and in
+    GitHub Actions via CI-7, CI-14 (live Lean.collectAxioms + dual-language
+    Gate F8 anti-vacuity and cone-purity), Pure Lean 4.36.0 Palomar & TauCeti
+    Bot (L01-L30), and sandboxed 3-kernel lake comparator (Lean 4.36.0 +
+    nanoda_bin + con-ron).
+
+alignment:
+  namespace: "MorpheusYM22Challenge"
+  summary: >-
+    All 16/16 theorems (100% universally quantified, 0 partial, 0 sorryAx) align
+    directly with canonical Mathlib4 v4.36.0 definitions and Morpheus Paper #22
+    (PRISMA-Math v1.6, NEG-M63 through NEG-M71).
+  statements:
+    - source_statement: "Paper #22 Thm 1 (V1, RG-6): Yang-Mills dimensional homogeneity, 4D unique marginality, and 1PI superficial divergence power-counting"
+      lean: "MorpheusYM22Challenge.ym_dimensional_homogeneity_and_4d_marginality"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #22 Thm 2 (V1, NEG-M66): Exact HasDerivAt Derrick scale variation separating Euclidean instanton (2p-d) vs. static spatial soliton (2p-(d-1)) criticality"
+      lean: "MorpheusYM22Challenge.derrick_scale_variation_euclidean_vs_static_spatial"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #22 Thm 3 (V1, NEG-M66): Tr(F^3) odd-parity sign-indefiniteness and 6D derivative-shift superficial divergence"
+      lean: "MorpheusYM22Challenge.trF3_odd_parity_indefiniteness_and_6d_power_counting"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #22 Thm 4 (V1, NEG-M65): Universal SU(2)/SU(3) cubic anomaly separation, universal SU(2)/SU(3) quartic trace factorization, and SU(4) irreducibility witness"
+      lean: "MorpheusYM22Challenge.su2_su3_cubic_anomaly_separation_and_quartic_factorization"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #22 Thm 5 (V1): One-loop asymptotic freedom ceiling and two-loop Caswell-Jones / Banks-Zaks infrared sign flip"
+      lean: "MorpheusYM22Challenge.one_loop_asymptotic_freedom_and_banks_zaks_sign_flip"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #22 Thm 6 (V1, NEG-M68): Uniqueness of tree-level O(a^2) Luescher-Weisz Symanzik improvement coefficients (5/3, -1/12)"
+      lean: "MorpheusYM22Challenge.luscher_weisz_symanzik_tree_uniqueness_real"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #22 Thm 7 (V1, NEG-M64): Exact real golden-ratio 2I spin j=6 character orthogonality (120/120 = 1) vs. cleanroom 96/120 refutation"
+      lean: "MorpheusYM22Challenge.binary_icosahedral_j6_real_golden_orthogonality"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #22 Thm 8 (V1, NEG-M67): Universal SU(3) Z/3Z triality conservation and exact Clebsch-Gordan fusion dimensions"
+      lean: "MorpheusYM22Challenge.su3_triality_additivity_and_fusion_dimensions"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #22 Thm 9 (V1): Universal Casimir k-string charge-conjugation symmetry, strict discrete concavity, and strict binding subadditivity"
+      lean: "MorpheusYM22Challenge.casimir_kstring_symmetry_concavity_and_subadditivity_real"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #22 Thm 10 (V1, NEG-M71): Exact analytic R_Cas < R_Sin separation on SU(4) and SU(6) via Real.sin and LTW04 Table 16 interior compatibility"
+      lean: "MorpheusYM22Challenge.casimir_strictly_below_sine_law_su4_su6_and_ltw04"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #22 Thm 11 (V1): Universal real Creutz ratio exact perimeter and corner cancellation"
+      lean: "MorpheusYM22Challenge.creutz_ratio_exact_perimeter_corner_cancellation_real"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #22 Thm 12 (V1, NEG-M63): Exact -21/64 Kogut-Susskind quartic shift, 2x2 raw-beta strict convexity refutation, and universal affine variational concavity repair"
+      lean: "MorpheusYM22Challenge.kogut_susskind_2x2_raw_convexity_and_affine_concavity_repair"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #22 Thm 13 (V1): Universal arbitrary-channel Osterwalder-Schrader Cauchy-Schwarz log-convexity and monotone effective-mass descent"
+      lean: "MorpheusYM22Challenge.os_correlator_cauchy_schwarz_log_convexity_and_monotone_meff"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #22 Thm 14 (V1, NEG-M68): Universal SPD 2x2 block-Schur complement contraction and Luescher RK3 Wilson-flow UV damping for h in (0, 1]"
+      lean: "MorpheusYM22Challenge.spd_block_schur_contraction_and_rk3_wilson_flow_damping"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #22 Thm 15 (V1): SU(2) ~ S^3 Peter-Weyl heat-kernel Casimir shift exp(t/4) and strict positivity"
+      lean: "MorpheusYM22Challenge.su2_heat_kernel_casimir_shift_and_positivity"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #22 Thm 16 (V1, RG-3 / §12.5): PRISMA-Math v1.6 six-axis C_cal = (prod c_i)^(1/6) bounds, zero-axis veto, and exact MCC = 1 identity"
+      lean: "MorpheusYM22Challenge.prisma_math_v16_six_axis_cal_rpow_bounds_and_mcc_unity"
+      module: "Solution"
+      status: "proved"
+
+acknowledgements: >-
+  Copyright (c) 2026 Ergentics LLC. Author: Ashton Wilson (Ergentics, LLC).
+  Repository root LICENSE is MIT; individual source files carry Apache-2.0
+  headers (LICENSE-APACHE). Formalized in Lean 4.36.0 + Mathlib4 v4.36.0 under
+  the Morpheus open-science verification program.

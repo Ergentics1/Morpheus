@@ -723,6 +723,16 @@ PALOMAR_KERNEL_ANCHORS: Dict[str, List[str]] = {
         "Finset.Icc",
         "Int",
     ],
+    "papers/yang_mills_correspondence/formalization": [
+        "Real",
+        "Real.sqrt",
+        "Real.exp",
+        "Real.log",
+        "HasDerivAt",
+        "Matrix",
+        "Matrix.trace",
+        "Nat",
+    ],
 }
 
 
