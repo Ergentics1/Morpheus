@@ -1,0 +1,108 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+
+  % ===== LEFT PANEL: 3-Arm Detection Matrix across B1-B8 =====
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.25, 3.60) {(a) Hybrid Bound Test Detection (B1--B8, $N{=}10^4$)};
+    % 8 rows (B1..B8) x 3 columns (D-only, S-only, Hybrid)
+    \node[font=\tiny\bfseries] at (2.25, 3.12) {D-only};
+    \node[font=\tiny\bfseries] at (3.45, 3.12) {S-only};
+    \node[font=\tiny\bfseries] at (4.65, 3.12) {Hybrid};
+
+    \foreach \i/\lbl/\d/\s/\h in {
+      1/B1: $\varepsilon{=}0$ locus/1/0/1,
+      2/B2: 2-SCC scale/0/0/1,
+      3/B3: $bc{-}ad{=}0$/1/0/1,
+      4/B4: Pole collide/0/0/1,
+      5/B5: Moore $k{=}0$/1/0/1,
+      6/B6: IB pole/0/0/1,
+      7/B7: Cavity quad./0/0/1,
+      8/B8: $w{=}{-}1$ phase/1/0/1
+    } {
+      \pgfmathsetmacro{\yy}{3.12 - \i*0.31}
+      \node[font=\tiny, anchor=east] at (1.72, \yy) {\lbl};
+      % D-only cell
+      \ifnum\d=1
+        \fill[colTeal!25] (1.82, \yy-0.12) rectangle (2.68, \yy+0.12);
+        \draw[colTeal] (1.82, \yy-0.12) rectangle (2.68, \yy+0.12);
+        \node[colTeal, font=\tiny\bfseries] at (2.25, \yy) {PASS};
+      \else
+        \fill[colRed!18] (1.82, \yy-0.12) rectangle (2.68, \yy+0.12);
+        \draw[colRed] (1.82, \yy-0.12) rectangle (2.68, \yy+0.12);
+        \node[colRed, font=\tiny] at (2.25, \yy) {MISS};
+      \fi
+      % S-only cell (all 0)
+      \fill[colRed!18] (3.02, \yy-0.12) rectangle (3.88, \yy+0.12);
+      \draw[colRed] (3.02, \yy-0.12) rectangle (3.88, \yy+0.12);
+      \node[colRed, font=\tiny] at (3.45, \yy) {MISS};
+      % Hybrid cell (all 1)
+      \fill[colBlue!22] (4.22, \yy-0.12) rectangle (5.08, \yy+0.12);
+      \draw[colBlue, thick] (4.22, \yy-0.12) rectangle (5.08, \yy+0.12);
+      \node[colBlue, font=\tiny\bfseries] at (4.65, \yy) {PASS};
+    }
+    % Totals row (cleanly stacked, zero horizontal overlap)
+    \draw[black, thick] (0.0, 0.44) -- (5.12, 0.44);
+    \node[font=\tiny\bfseries, anchor=east] at (1.72, 0.22) {Detected:};
+    \node[colOrange, font=\tiny\bfseries, align=center] at (2.25, 0.20) {4/8\\(50\%)};
+    \node[colRed, font=\tiny\bfseries, align=center] at (3.45, 0.20) {0/8\\(0\%)};
+    \node[colBlue, font=\tiny\bfseries, align=center] at (4.65, 0.20) {8/8\\(100\%)};
+  \end{scope}
+
+  % ===== RIGHT PANEL: B7 Naive Quadratic vs Citardauq Cancellation Profile =====
+  \begin{scope}[xshift=7.75cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.25, 3.60) {(b) B7 Cavity Loop: Naive vs.\ Citardauq Residual};
+    % x = log10(|E|) in [-16, -1] -> (x + 16)*0.32, y = log10(rel_err) in [-17, 1] -> (y + 17)*0.15 + 0.42
+    \draw[gray!55, thin, ->] (0.0, 0.42) -- (5.05, 0.42) node[right, black] {$\log_{10}|\mathcal{E}|$};
+    \draw[gray!55, thin, ->] (0.0, 0.42) -- (0.0, 3.16) node[above=1pt, black] {$\log_{10}(\mathrm{err})$};
+    \foreach \x in {-16,-13,-10,-7,-4,-1} {
+      \draw[gray!60] ({(\x+16)*0.32}, 0.36) -- ({(\x+16)*0.32}, 0.48) node[below=2pt, font=\tiny, black] {\x};
+    }
+    \foreach \y in {-16,-12,-8,-4,0} {
+      \draw[gray!60] (-0.06, {0.42 + (\y+17)*0.15}) -- (0.06, {0.42 + (\y+17)*0.15}) node[left=2pt, font=\tiny, black] {\y};
+      \draw[gray!20, very thin] (0.06, {0.42 + (\y+17)*0.15}) -- (4.90, {0.42 + (\y+17)*0.15});
+    }
+
+    % Tolerance threshold 10^{-4}
+    \draw[colOrange, thick, dotted] (0.05, {0.42 + (-4+17)*0.15}) -- (4.85, {0.42 + (-4+17)*0.15});
+    \node[colOrange, font=\tiny, anchor=north east] at (4.85, {0.42 + (-4+17)*0.15 - 0.02}) {Tol $10^{-4}$};
+
+    % Shaded log-scale hybrid failure zone [-16, -12.3]
+    \fill[colRed!12] (0.05, 0.43) rectangle ({(-12.3+16)*0.32}, 3.05);
+
+    % Naive quadratic branch error
+    \draw[colRed, very thick]
+      ({(-16+16)*0.32}, {0.42 + (0.0+17)*0.15}) --
+      ({(-15.5+16)*0.32}, {0.42 + (0.0+17)*0.15}) --
+      ({(-12.3+16)*0.32}, {0.42 + (-4.0+17)*0.15}) --
+      ({(-10+16)*0.32}, {0.42 + (-6.3+17)*0.15}) --
+      ({(-6+16)*0.32}, {0.42 + (-10.3+17)*0.15}) --
+      ({(-1+16)*0.32}, {0.42 + (-15.3+17)*0.15});
+    \node[colRed, font=\tiny\bfseries, anchor=south west] at (0.20, 2.98) {Naive $(-s+\sqrt{s^2+8\mathcal{E}})/4$};
+    \node[colRed, font=\tiny, anchor=west] at (1.30, 2.66) {fails $6{,}065/10^4$ ($60.7\%$)};
+
+    % Citardauq branch residual <= 4.45e-16 across all 15 decades
+    \draw[colTeal, very thick]
+      ({(-16+16)*0.32}, {0.42 + (-15.4+17)*0.15}) --
+      ({(-1+16)*0.32}, {0.42 + (-15.4+17)*0.15});
+    \node[colTeal, font=\tiny\bfseries, anchor=south west] at (0.10, {0.42 + (-15.4+17)*0.15 + 0.05}) {Citardauq $\le 4.45{\times}10^{-16}$ ($15$ decades)};
+
+    % Uniform sampling region marker [-1, -4]
+    \draw[colBlue, thick, <->] ({(-4+16)*0.32}, 1.32) -- ({(-1+16)*0.32}, 1.32);
+    \node[colBlue, font=\tiny, above=1pt] at ({(-2.5+16)*0.32}, 1.32) {Uniform $S$-only};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,134 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,positioning}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  % Palette (opaque PDF-1.4 safe)
+  \definecolor{colG}{RGB}{210,224,242}
+  \definecolor{colGedge}{RGB}{30,90,165}
+  \definecolor{colK}{RGB}{252,226,195}
+  \definecolor{colKedge}{RGB}{195,95,10}
+  \definecolor{colB}{RGB}{204,235,212}
+  \definecolor{colBedge}{RGB}{20,125,65}
+  \definecolor{colGR}{RGB}{235,208,228}
+  \definecolor{colGRedge}{RGB}{140,30,115}
+
+  % ===== LEFT PANEL: Full complex plane for M_* =====
+  \begin{scope}[xshift=0cm, yshift=0cm, scale=0.66]
+    \node[font=\footnotesize\bfseries, anchor=south west] at (-2.4, 3.05) {(a) Full Four-Link Localization Chain on $M_*$};
+    % Axes
+    \draw[gray!55, thin] (-2.4,0) -- (7.6,0) node[right, black] {$\operatorname{Re} z$};
+    \draw[gray!55, thin] (0,-2.6) -- (0,2.8) node[above, black] {$\operatorname{Im} z$};
+    \foreach \x in {-2,-1,1,2,3,4,5,7} {
+      \draw[gray!60] (\x,-0.08) -- (\x,0.08) node[below=2pt, font=\tiny, black] {\x};
+    }
+    \draw[gray!60] (6,-0.08) -- (6,0.08);
+    \node[font=\tiny, black] at (6,-0.55) {6};
+    \foreach \y in {-2,-1,1,2} {
+      \draw[gray!60] (-0.08,\y) -- (0.08,\y) node[left=2pt, font=\tiny, black] {\y};
+    }
+
+    % G(M_*): disks |z|<=2 and |z-6|<=1
+    \fill[colG] (0,0) circle (2.0);
+    \fill[colG] (6,0) circle (1.0);
+    \draw[colGedge, thick, dashed] (0,0) circle (2.0);
+    \draw[colGedge, thick, dashed] (6,0) circle (1.0);
+
+    % K(M_*): |z|^2 <= 2 (r=sqrt(2)=1.414) and |z||z-6| <= 2
+    \fill[colK] (0,0) circle (1.4142);
+    \fill[colK] (5.981,0) ellipse (0.335 and 0.333);
+    \draw[colKedge, thick] (0,0) circle (1.4142);
+    \draw[colKedge, thick] (5.981,0) ellipse (0.335 and 0.333);
+
+    % B(M_*): 2-cycle |z|^2 <= 2 + 3-cycle |z|^2|z-6| <= 2
+    \fill[colB] (0,0) circle (1.4142);
+    \fill[colB] (6.0,0) circle (0.06);
+    \draw[colBedge, thick] (0,0) circle (1.4142);
+    \draw[colBedge, thick] (6.0,0) circle (0.06);
+
+    % G^R(M_*): sextic (|z|^2-1)^2|z-6|^2 <= 1
+    \fill[colGR] (0.03,0) ellipse (1.155 and 1.14);
+    \fill[colGR] (6.0,0) circle (0.03);
+    \draw[colGRedge, thick] (0.03,0) ellipse (1.155 and 1.14);
+
+    % Eigenvalues of M_*: approx -0.976, 0.946, 6.030
+    \fill[black] (-0.976,0) circle (2.2pt);
+    \fill[black] (0.946,0) circle (2.2pt);
+    \fill[black] (6.030,0) circle (2.2pt);
+
+    % Rational witness markers
+    \fill[colGedge] (2.0,0) circle (2.6pt);
+    \draw[colGedge, thin] (2.0,0.08) -- (2.25,1.42) node[above, align=center, font=\tiny, black] {$z_1 = 2$\\$G \setminus K$};
+
+    \fill[colKedge] (5.75,0) circle (2.6pt);
+    \draw[colKedge, thin] (5.75,-0.08) -- (4.7,-1.55) node[below, align=center, font=\tiny, black] {$z_2 = \tfrac{23}{4}$\\$K \setminus B$};
+
+    \fill[colBedge] (1.25,0) circle (2.6pt);
+    \draw[colBedge, thin] (1.25,-0.08) -- (2.35,-1.65) node[below, align=center, font=\tiny, black] {$z_3 = \tfrac{5}{4}$\\$B \setminus G^{\mathbb{R}}$};
+
+    \fill[colGRedge] (1.0,0) circle (2.4pt);
+    \draw[colGRedge, thin] (1.0,0.08) -- (1.15,2.22) node[above, align=center, font=\tiny, black] {$z_4 = 1$\\$G^{\mathbb{R}} \setminus \sigma$};
+
+    % Legend box
+    \begin{scope}[shift={(3.35,1.25)}]
+      \fill[white] (-0.15,-0.15) rectangle (4.15,1.55);
+      \draw[gray!60] (-0.15,-0.15) rectangle (4.15,1.55);
+      \fill[colG] (0.05,1.18) rectangle (0.45,1.38); \draw[colGedge, dashed] (0.05,1.18) rectangle (0.45,1.38);
+      \node[right, font=\tiny] at (0.55,1.28) {$G(M_*)$ (Ger\v{s}gorin)};
+      \fill[colK] (0.05,0.82) rectangle (0.45,1.02); \draw[colKedge] (0.05,0.82) rectangle (0.45,1.02);
+      \node[right, font=\tiny] at (0.55,0.92) {$K(M_*)$ (Brauer ovals)};
+      \fill[colB] (0.05,0.46) rectangle (0.45,0.66); \draw[colBedge] (0.05,0.46) rectangle (0.45,0.66);
+      \node[right, font=\tiny] at (0.55,0.56) {$B(M_*)$ (Brualdi cycles)};
+      \fill[colGR] (0.05,0.10) rectangle (0.45,0.30); \draw[colGRedge] (0.05,0.10) rectangle (0.45,0.30);
+      \node[right, font=\tiny] at (0.55,0.20) {$G^{\mathbb{R}}(M_*)$ (Minimal)};
+    \end{scope}
+  \end{scope}
+
+  % ===== RIGHT PANEL: Zoom on [0.50, 2.36] x [-0.98, 0.98] =====
+  \begin{scope}[xshift=6.55cm, yshift=0cm, scale=2.05]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (0.48, 1.02) {(b) Zoom: $z_4 = 1$, $z_3 = 5/4$, $z_1 = 2$};
+    \clip (0.50,-0.98) rectangle (2.36,0.98);
+    % Regions clipped
+    \fill[colG] (0,0) circle (2.0);
+    \fill[colB] (0,0) circle (1.4142);
+    \fill[colGR] (0.03,0) ellipse (1.155 and 1.14);
+    \draw[colGedge, thick, dashed] (0,0) circle (2.0);
+    \draw[colBedge, thick] (0,0) circle (1.4142);
+    \draw[colGRedge, thick] (0.03,0) ellipse (1.155 and 1.14);
+
+    % Axes
+    \draw[gray!55, thin] (0.50,0) -- (2.34,0);
+    \foreach \x/\lab in {0.8/0.8, 1.0/1.0, 1.25/1.25, 1.5/1.5, 2.0/2.0} {
+      \draw[gray!65] (\x,-0.03) -- (\x,0.03) node[below=2pt, font=\tiny, black] {\lab};
+    }
+
+    % Eigenvalue & Witnesses (well inside clip margins, zero overlap)
+    \fill[black] (0.946,0) circle (1.0pt);
+    \draw[black, thin] (0.946,0.04) -- (0.86,0.62) node[above, font=\tiny, align=center] {$\lambda_2 \approx 0.946$};
+
+    \fill[colGRedge] (1.0,0) circle (1.1pt);
+    \draw[colGRedge, thin] (1.0,-0.04) -- (0.95,-0.52);
+    \node[anchor=north west, font=\tiny, align=left, black] at (0.53,-0.50) {$z_4{=}1 \in G^{\mathbb{R}}\!\setminus\!\sigma$\\$\det(I{-}M_*){=}{-}1$};
+
+    \fill[colBedge] (1.25,0) circle (1.1pt);
+    \draw[colBedge, thin] (1.25,0.04) -- (1.66,0.52) node[above=2pt, font=\tiny, align=center, black] {$z_3 = \tfrac{5}{4} \in B \setminus G^{\mathbb{R}}$\\$x = (9,11,2)$};
+
+    \fill[colGedge] (2.0,0) circle (1.1pt);
+    \draw[colGedge, thin] (2.0,-0.04) -- (1.92,-0.52);
+    \node[anchor=north east, font=\tiny, align=right, black] at (2.33,-0.50) {$z_1{=}2 \in G \!\setminus\! K$\\$r_0 r_1 = 2 < 4$};
+
+    % Boundary tags
+    \node[colGRedge, font=\tiny, rotate=-78] at (1.09,0.24) {$\partial G^{\mathbb{R}}$};
+    \node[colBedge, font=\tiny, rotate=-74] at (1.37,0.25) {$\partial B = \partial K$};
+    \node[colGedge, font=\tiny, rotate=-75] at (1.96,0.34) {$\partial G$};
+  \end{scope}
+  \draw[gray!70, thin] (7.575,-2.009) rectangle (11.388,2.009);
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,93 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colRed}{RGB}{190,45,35}
+  \definecolor{colGreen}{RGB}{25,135,75}
+  \definecolor{colOrange}{RGB}{210,115,15}
+
+  % ===== LEFT PANEL: 3x3 Secular Pole Alternation vs Rank-2 Failure =====
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.3, 3.35) {(a) Rank-One Pole Alternation vs.\ Rank-Two Failure};
+    % Axes: x in [-0.5, 6.8] mapped *0.75, y in [-12, 12] mapped *0.11 + 1.5
+    \draw[gray!55, thin, ->] (-0.35, 1.50) -- (5.35, 1.50) node[right, black] {$x$};
+    \draw[gray!55, thin, ->] (0.0, 0.10) -- (0.0, 3.10) node[above, black] {$E(x)$};
+    \foreach \x in {0,1,2,3,4,5,6} {
+      \draw[gray!60] (\x*0.75, 1.44) -- (\x*0.75, 1.56) node[below=4pt, font=\tiny, black] {\x};
+    }
+    % Diagonal poles d=(0,2,5)
+    \foreach \d/\lab in {0/$d_1$, 2/$d_2$, 5/$d_3$} {
+      \draw[gray!45, densely dotted] (\d*0.75, 0.18) -- (\d*0.75, 2.95);
+    }
+
+    % Plot E(x)
+    \begin{scope}
+      \clip (-0.35, 0.15) rectangle (5.25, 3.05);
+      \draw[colBlue, very thick, domain=-0.3:6.7, samples=120]
+        plot ({\x*0.75}, {1.50 + 0.08*(\x*(\x-2)*(\x-5) - 1.0*(\x-2)*(\x-5) - 0.5*\x*(\x-5) - 1.0*\x*(\x-2))});
+      % Rank-2 non-splitting mixture p(x) = x^2 - 2x + 2 >= 1
+      \draw[colRed, thick, dashed, domain=-0.3:4.4, samples=80]
+        plot ({\x*0.75}, {1.50 + 0.18*(\x*\x - 2*\x + 2)});
+    \end{scope}
+
+    % Mark pole evaluations E(d_k)
+    \fill[colBlue] (0.0, {1.50 + 0.08*(-10)}) circle (2pt) node[right=2pt, font=\tiny] {$E(d_1)=-10 < 0$};
+    \fill[colBlue] (1.50, {1.50 + 0.08*(3)}) circle (2pt);
+    \node[colBlue, font=\tiny, anchor=south east] at (1.50, 1.98) {$E(d_2)=+3 > 0$};
+    \fill[colBlue] (3.75, {1.50 + 0.08*(-15)}) circle (2pt) node[left=4pt, font=\tiny] {$E(d_3)=-15 < 0$};
+
+    % Mark real roots of E(x)
+    \fill[colGreen] (0.719*0.75, 1.50) circle (2.2pt);
+    \fill[colGreen] (2.384*0.75, 1.50) circle (2.2pt);
+    \fill[colGreen] (6.397*0.75, 1.50) circle (2.2pt);
+    \node[colGreen, font=\tiny] at (2.40, 0.92) {$3$ real roots interlacing $d_1 < d_2 < d_3$};
+
+    % Rank-2 annotation
+    \node[colRed, font=\tiny, align=left, fill=white, inner sep=1pt] at (3.72, 2.74) {Rank-2 mixture $x^2 - 2x + 2 \ge 1$\\(strictly positive, roots $1 \pm i$)};
+  \end{scope}
+
+  % ===== RIGHT PANEL: Exhaustive 64 Edge Signings of K_4 =====
+  \begin{scope}[xshift=7.85cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.2, 3.35) {(b) Exhaustive $64$ Edge Signings of $K_4$};
+    % Axes: x is spectral radius in [1.8, 3.25], y is count in [0, 56]
+    \draw[gray!55, thin, ->] (0.0, 0.35) -- (4.95, 0.35) node[right, black] {$\rho(A_s)$};
+    \draw[gray!55, thin, ->] (0.0, 0.35) -- (0.0, 3.10) node[above, black] {Count};
+    \foreach \v/\x in {2.0/0.55, 2.24/1.38, 2.5/2.30, 2.83/3.45, 3.0/4.05} {
+      \draw[gray!60] (\x, 0.29) -- (\x, 0.41) node[below=2pt, font=\tiny, black] {\v};
+    }
+    \foreach \c in {0,16,32,48} {
+      \draw[gray!60] (-0.06, {0.35 + \c*0.048}) -- (0.06, {0.35 + \c*0.048}) node[left=2pt, font=\tiny, black] {\c};
+    }
+
+    % Shaded Ramanujan strip <= 2*sqrt(2)
+    \fill[colGreen!14] (0.05, 0.36) rectangle (3.45, 3.00);
+    \draw[colGreen, thick, densely dashed] (3.45, 0.35) -- (3.45, 3.02);
+    \node[colGreen, font=\tiny, anchor=south, align=center] at (3.45, 2.98) {$2\sqrt{2}$};
+
+    % Matching polynomial root sqrt(3+sqrt(6)) = 2.3344 -> x = 1.72
+    \draw[colOrange, thick, dotted] (1.72, 0.35) -- (1.72, 2.88);
+    \node[colOrange, font=\tiny, anchor=west, align=left] at (1.78, 2.15) {$\rho(\mu_{K_4})$\\$=\sqrt{3+\sqrt{6}}$\\$\approx 2.334$};
+
+    % Bar 1: 48/64 at sqrt(5) = 2.236 -> x = 1.38
+    \fill[colBlue!75] (1.13, 0.35) rectangle (1.63, {0.35 + 48*0.048});
+    \draw[colBlue, thick] (1.13, 0.35) rectangle (1.63, {0.35 + 48*0.048});
+    \node[colBlue, font=\tiny\bfseries, above=1pt] at (1.38, {0.35 + 48*0.048}) {$48/64$ ($75\%$)};
+    \node[font=\tiny, rotate=90, white] at (1.38, 1.48) {$\sqrt{5}\approx 2.236$};
+
+    % Bar 2: 16/64 at 3.0 -> x = 4.05
+    \fill[colRed!75] (3.80, 0.35) rectangle (4.30, {0.35 + 16*0.048});
+    \draw[colRed, thick] (3.80, 0.35) rectangle (4.30, {0.35 + 16*0.048});
+    \node[colRed, font=\tiny\bfseries, above=1pt] at (4.22, {0.35 + 16*0.048}) {$16/64$ ($25\%$)};
+    \node[font=\tiny, below=12pt] at (4.05, 0.35) {(balanced)};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

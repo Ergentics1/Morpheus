@@ -1,0 +1,104 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+  \definecolor{colPurple}{RGB}{135,40,125}
+
+  % ===== LEFT PANEL: Exact Cubic Obstruction Cascade (n >= 30 -> 22 -> 16 -> 14) =====
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.25, 3.40) {(a) Cubic Threshold Cascade ($30 \to 22 \to 16 \to 14$)};
+    % x: n in [2, 32] -> (n - 2)*0.17, y: lambda in [0.8, 3.1] -> (y - 0.8)*1.15 + 0.40
+    \draw[gray!55, thin, ->] (0.0, 0.40) -- (5.35, 0.40) node[right, black] {$n$};
+    \draw[gray!55, thin, ->] (0.0, 0.40) -- (0.0, 3.15) node[above, black] {$\lambda(G)$};
+    \foreach \n in {4,10,12,14,16,22,30} {
+      \draw[gray!60] ({(\n-2)*0.17}, 0.34) -- ({(\n-2)*0.17}, 0.46) node[below=2pt, font=\tiny, black] {\n};
+    }
+    \foreach \y in {1.0, 1.5, 2.0, 2.5, 3.0} {
+      \draw[gray!60] (-0.06, {0.40 + (\y-0.8)*1.15}) -- (0.06, {0.40 + (\y-0.8)*1.15}) node[left=2pt, font=\tiny, black] {\y};
+    }
+
+    % Horizontal thresholds: lambda = 2.0 and 2*sqrt(2) = 2.828
+    \draw[colRed, thick, dashed] (0.05, {0.40 + (2.0-0.8)*1.15}) -- (5.20, {0.40 + (2.0-0.8)*1.15});
+    \node[colRed, font=\tiny, anchor=south west] at (0.08, {0.40 + (2.0-0.8)*1.15 + 0.02}) {$\lambda = 2$};
+    \draw[colTeal, thick, densely dotted] (0.05, {0.40 + (2.828-0.8)*1.15}) -- (5.20, {0.40 + (2.828-0.8)*1.15});
+    \node[colTeal, font=\tiny, anchor=south east] at (5.20, {0.40 + (2.828-0.8)*1.15}) {$2\sqrt{2}$};
+
+    % Shaded forbidden region n >= 14, lambda <= 2
+    \fill[colRed!12] ({(14-2)*0.17}, 0.41) rectangle (5.20, {0.40 + (2.0-0.8)*1.15});
+    \node[colRed, font=\tiny\bfseries, align=center] at (3.62, 1.05) {Forbidden ($\lambda > 2$)\\for ALL cubic $n \ge 14$};
+
+    % Vertical proof-method cascade lines: n=30 (l=3), n=22 (l=4), n=16 (Q), n=14 (exact)
+    \draw[gray, thin, dashed] ({(30-2)*0.17}, 0.40) -- ({(30-2)*0.17}, 3.05);
+    \node[gray, font=\tiny, above=1pt] at ({(30-2)*0.17}, 3.03) {$\ell{=}3$};
+    \draw[colOrange, thin, dashed] ({(22-2)*0.17}, 0.40) -- ({(22-2)*0.17}, 3.05);
+    \node[colOrange, font=\tiny, above=1pt] at ({(22-2)*0.17}, 3.03) {$\ell{=}4$};
+    \draw[colPurple, thin, dashed] ({(16-2)*0.17}, 0.40) -- ({(16-2)*0.17}, 3.05);
+    \node[colPurple, font=\tiny, anchor=south west] at ({(16-2)*0.17 - 0.04}, 3.03) {$Q(x)$};
+    \draw[colRed, thin, dashed] ({(14-2)*0.17}, 0.40) -- ({(14-2)*0.17}, 3.05);
+    \node[colRed, font=\tiny, anchor=south east] at ({(14-2)*0.17 + 0.04}, 3.03) {Exact};
+
+    % Known extremal cubic witnesses: K_4 (4, 1.0), Petersen (10, 2.0), Truncated Tet (12, 2.0), n=14 min (14, 2.303)
+    \fill[colBlue] ({(4-2)*0.17}, {0.40 + (1.0-0.8)*1.15}) circle (2.3pt) node[right=2pt, font=\tiny] {$K_4$ ($1$)};
+    \fill[colBlue] ({(10-2)*0.17}, {0.40 + (2.0-0.8)*1.15}) circle (2.3pt) node[below left=2pt, font=\tiny] {Pet ($2$)};
+    \fill[colTeal] ({(12-2)*0.17}, {0.40 + (2.0-0.8)*1.15}) circle (2.5pt);
+    \draw[colTeal, thin] ({(12-2)*0.17}, {0.40 + (2.0-0.8)*1.15 + 0.05}) -- (1.05, 2.26) node[above, font=\tiny, align=center] {TT ($n{=}12$, $\lambda{=}2$)};
+    \fill[colRed] ({(14-2)*0.17}, {0.40 + (2.3028-0.8)*1.15}) circle (2.6pt);
+    \draw[colRed, thin] ({(14-2)*0.17 + 0.05}, {0.40 + (2.3028-0.8)*1.15}) -- (3.08, 2.26) node[right, font=\tiny, align=left, fill=white, inner sep=1pt] {$\min_{n=14}\lambda = \frac{1+\sqrt{13}}{2}$\\$\approx 2.303$ ($509/509$)};
+  \end{scope}
+
+  % ===== RIGHT PANEL: Universal Moore-Shell Floor vs Alon-Boppana (d = 3..8) =====
+  \begin{scope}[xshift=7.85cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.25, 3.40) {(b) Universal Moore-Shell Floor $|\nu_d|$ vs.\ $2\sqrt{d-1}$};
+    % d in [3, 8] -> (d - 2.5)*0.88, y in [1.5, 5.6] -> (y - 1.5)*0.63 + 0.40
+    \draw[gray!55, thin, ->] (0.0, 0.40) -- (5.30, 0.40) node[right, black] {$d$};
+    \draw[gray!55, thin, ->] (0.0, 0.40) -- (0.0, 3.15) node[above, black] {Value};
+    \foreach \d in {3,4,5,6,7,8} {
+      \draw[gray!60] ({(\d-2.5)*0.88}, 0.34) -- ({(\d-2.5)*0.88}, 0.46) node[below=2pt, font=\tiny, black] {\d};
+    }
+    \foreach \y in {2,3,4,5} {
+      \draw[gray!60] (-0.06, {0.40 + (\y-1.5)*0.63}) -- (0.06, {0.40 + (\y-1.5)*0.63}) node[left=2pt, font=\tiny, black] {\y};
+    }
+
+    % Alon-Boppana 2*sqrt(d-1)
+    \draw[colTeal, very thick, domain=3:8, samples=50]
+      plot ({(\x-2.5)*0.88}, {0.40 + (2*sqrt(\x-1) - 1.5)*0.63});
+    \node[colTeal, font=\tiny\bfseries, anchor=south east] at (4.95, {0.40 + (2*sqrt(7) - 1.5)*0.63 + 0.06}) {$2\sqrt{d-1}$};
+
+    % Moore-shell floor |nu_d| = (1 + sqrt(4d-3))/2
+    \draw[colBlue, very thick, domain=3:8, samples=50]
+      plot ({(\x-2.5)*0.88}, {0.40 + ((1 + sqrt(4*\x-3))/2 - 1.5)*0.63});
+    \node[colBlue, font=\tiny\bfseries, anchor=east] at (5.15, 2.02) {$|\nu_d| = \frac{1+\sqrt{4d-3}}{2}$};
+
+    % Mark Hoffman-Singleton subgraphs H_1..H_5 at d=3..7
+    \foreach \d/\nu in {3/2.000, 4/2.303, 5/2.562, 6/2.791, 7/3.000} {
+      \fill[colOrange] ({(\d-2.5)*0.88}, {0.40 + (\nu - 1.5)*0.63}) circle (2.3pt);
+    }
+    \node[colOrange, font=\tiny, below=3pt] at ({0.5*0.88}, {0.40 + (2.0-1.5)*0.63}) {$H_1$};
+    \node[colOrange, font=\tiny, below=3pt] at ({1.5*0.88}, {0.40 + (2.303-1.5)*0.63}) {$H_2$};
+    \node[colOrange, font=\tiny, below=3pt] at ({2.5*0.88}, {0.40 + (2.562-1.5)*0.63}) {$H_3$};
+    \node[colOrange, font=\tiny, above=3pt] at ({3.5*0.88}, {0.40 + (2.791-1.5)*0.63}) {$H_4$};
+    \node[colOrange, font=\tiny, above=3pt] at ({4.5*0.88}, {0.40 + (3.0-1.5)*0.63}) {$H_5$ ($50$ vtx)};
+
+    % Note box (compact, cleanly above teal curve)
+    \fill[white] (0.14, 2.38) rectangle (3.30, 3.12);
+    \draw[gray!60] (0.14, 2.38) rectangle (3.30, 3.12);
+    \node[font=\tiny, align=left, anchor=north west] at (0.20, 3.08) {
+      Girth $\ge 5$: $Q_f(\nu_d) = -k$\\
+      $k = 0 \iff$ Moore ($H_1, H_5$)\\
+      $k > 0 \implies \lambda_{\min}(G) < \nu_d$
+    };
+  \end{scope}
+\end{tikzpicture}
+\end{document}

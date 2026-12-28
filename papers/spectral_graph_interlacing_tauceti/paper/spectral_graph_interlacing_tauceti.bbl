@@ -10,12 +10,6 @@ Alon, N. (1986).
 \newblock {\em Publication Manual of the {American Psychological Association}}.
 \newblock American Psychological Association, Washington, DC, 7th edition.
 
-\bibitem[Bailey, 2026]{bailey2026nanoda}
-Bailey, C. (2026).
-\newblock \texttt{nanoda\_lib}: External type checker for the {Lean} 4 theorem
-  prover.
-\newblock Software repository (binary \texttt{nanoda\_bin}).
-
 \bibitem[Bass, 1992]{bass1992}
 Bass, H. (1992).
 \newblock The {I}hara--{S}elberg zeta function of a tree lattice.
@@ -26,8 +20,14 @@ Bilu, Y. and Linial, N. (2006).
 \newblock Lifts, discrepancy and nearly optimal spectral gap.
 \newblock {\em Combinatorica}, 26(5):495--519.
 
-\bibitem[Borcea and Br{\"a}nd{\'e}n, 2009]{borcea2009}
-Borcea, J. and Br{\"a}nd{\'e}n, P. (2009).
+\bibitem[Borcea and Br{\"a}nd{\'e}n, 2009a]{borcea2009leeyang}
+Borcea, J. and Br{\"a}nd{\'e}n, P. (2009a).
+\newblock The {L}ee--{Y}ang and {P}{\'o}lya--{S}chur programs. {I}. {L}inear
+  operators preserving stability.
+\newblock {\em Inventiones Mathematicae}, 177(3):541--569.
+
+\bibitem[Borcea and Br{\"a}nd{\'e}n, 2009b]{borcea2009}
+Borcea, J. and Br{\"a}nd{\'e}n, P. (2009b).
 \newblock P{\'o}lya--{S}chur master theorems for circular domains and their
   boundaries.
 \newblock {\em Annals of Mathematics}, 170(1):465--492.
@@ -55,12 +55,6 @@ Brauer, A. (1947).
 \newblock Limits for the characteristic roots of a matrix. {II}.
 \newblock {\em Duke Mathematical Journal}, 14(1):21--26.
 
-\bibitem[Breitner, 2026]{breitner2026conron}
-Breitner, J. (2026).
-\newblock \texttt{con-ron}: A {Rust} port of \texttt{con-leche}.
-\newblock Software repository, {Lean FRO} (AI-assisted port refined via Aeneas
-  under supervision).
-
 \bibitem[Brouwer and Haemers, 2012]{brouwer2012}
 Brouwer, A.~E. and Haemers, W.~H. (2012).
 \newblock {\em Spectra of Graphs}.
@@ -71,11 +65,23 @@ Brualdi, R.~A. (1982).
 \newblock Matrices, eigenvalues, and directed graphs.
 \newblock {\em Linear and Multilinear Algebra}, 11(2):143--165.
 
+\bibitem[Clopper and Pearson, 1934]{clopper1934}
+Clopper, C.~J. and Pearson, E.~S. (1934).
+\newblock The use of confidence or fiducial limits illustrated in the case of
+  the binomial.
+\newblock {\em Biometrika}, 26(4):404--413.
+
 \bibitem[de~Moura and Ullrich, 2021]{demoura2021lean4}
 de~Moura, L. and Ullrich, S. (2021).
 \newblock The {Lean} 4 theorem prover and programming language.
 \newblock In {\em Automated Deduction -- CADE 28}, volume 12699 of {\em Lecture
   Notes in Computer Science}, pages 625--635. Springer.
+
+\bibitem[Dvoretzky et~al., 1956]{dvoretzky1956}
+Dvoretzky, A., Kiefer, J., and Wolfowitz, J. (1956).
+\newblock Asymptotic minimax character of the sample distribution function and
+  of the classical multinomial estimator.
+\newblock {\em The Annals of Mathematical Statistics}, 27(3):642--669.
 
 \bibitem[Friedman, 2008]{friedman2008}
 Friedman, J. (2008).
@@ -99,6 +105,11 @@ Hall, C., Puder, D., and Sawin, W.~F. (2018).
 Heilmann, O.~J. and Lieb, E.~H. (1972).
 \newblock Theory of monomer-dimer systems.
 \newblock {\em Communications in Mathematical Physics}, 25(3):190--232.
+
+\bibitem[Hoffman and Singleton, 1960]{hoffmansingleton1960}
+Hoffman, A.~J. and Singleton, R.~R. (1960).
+\newblock On {M}oore graphs with diameters $2$ and $3$.
+\newblock {\em IBM Journal of Research and Development}, 4(5):497--504.
 
 \bibitem[Hoory et~al., 2006]{hoory2006}
 Hoory, S., Linial, N., and Wigderson, A. (2006).
@@ -138,12 +149,6 @@ Kesten, H. (1959).
 \newblock {\em Transactions of the American Mathematical Society},
   92(2):336--354.
 
-\bibitem[{Lean FRO}, 2026]{leanfro2026comparator}
-{Lean FRO} (2026).
-\newblock Comparator: Statement--proof separation judge for {Lean}.
-\newblock Software repository (archived 20 October 2026; merged into {Lean} 4
-  v4.35.0 as \texttt{lake comparator} and \texttt{lake check}).
-
 \bibitem[Lubotzky et~al., 1988]{lubotzky1988}
 Lubotzky, A., Phillips, R., and Sarnak, P. (1988).
 \newblock Ramanujan graphs.
@@ -178,11 +183,18 @@ Margulis, G.~A. (1988).
   their applications in the construction of expanders and concentrators.
 \newblock {\em Problems of Information Transmission}, 24(1):39--46.
 
-\bibitem[{Mathlib Initiative}, 2026]{mathlibinit2026formalizationyaml}
-{Mathlib Initiative} (2026).
-\newblock \texttt{formalization.yaml}: A self-reporting standard for
-  formalization projects (v0.4).
-\newblock Software and schema repository.
+\bibitem[Massart, 1990]{massart1990}
+Massart, P. (1990).
+\newblock The tight constant in the {D}voretzky--{K}iefer--{W}olfowitz
+  inequality.
+\newblock {\em The Annals of Probability}, 18(3):1269--1283.
+
+\bibitem[Matthews, 1975]{matthews1975}
+Matthews, B.~W. (1975).
+\newblock Comparison of the predicted and observed secondary structure of {T4}
+  phage lysozyme.
+\newblock {\em Biochimica et Biophysica Acta (BBA) -- Protein Structure},
+  405(2):442--451.
 
 \bibitem[McKay, 1981]{mckay1981}
 McKay, B.~D. (1981).
@@ -227,13 +239,6 @@ Serre, J.-P. (1980).
 \newblock {\em Trees}.
 \newblock Springer, Berlin, Heidelberg.
 
-\bibitem[{TauCeti Contributors}, 2026]{tauceti2026}
-{TauCeti Contributors} (2026).
-\newblock Tauceti: Collaborative formalization benchmarks for matrix
-  localization and {R}amanujan graphs.
-\newblock Public Lean 4 formalization repository (merged pull requests 54991,
-  59188, 59228, and 59222).
-
 \bibitem[Taussky, 1949]{taussky1949}
 Taussky, O. (1949).
 \newblock A recurring theorem on determinants.
@@ -255,5 +260,13 @@ Varga, R.~S. (2004).
 \newblock {\em Ger{\v s}gorin and His Circles}, volume~36 of {\em Springer
   Series in Computational Mathematics}.
 \newblock Springer, Berlin, Heidelberg.
+
+\bibitem[Wilson, 2026]{wilson2026prismam}
+Wilson, A. (2026).
+\newblock {PRISMA-Math}: Preferred reporting items for systematic reviews,
+  errata reconciliations, and meta-analyses in deductive mathematics and formal
+  verification ({Morpheus} extension; pilot {PRISMA-M} v1.0).
+\newblock Ergentics, LLC.
+\newblock DOI: 10.5281/zenodo.24727553.
 
 \end{thebibliography}
