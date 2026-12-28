@@ -1,0 +1,103 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+% Figure 10: PRISMA-Math v1.5 Evidence Funnel (80 -> 45) & Scope-Stratified Formal Proofs + Calibrations Profile (Pure Layer A)
+\pdfminorversion=4
+\pdfobjcompresslevel=0
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{teal}{HTML}{0E6B74}
+\definecolor{amber}{HTML}{B45309}
+\definecolor{crimson}{HTML}{B91C1C}
+\definecolor{slate}{HTML}{475569}
+\definecolor{bgnavy}{HTML}{EEF3F9}
+\definecolor{bgteal}{HTML}{EBF7F7}
+\definecolor{bgamber}{HTML}{FEF6E7}
+\definecolor{bgrose}{HTML}{FDF2F2}
+
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize, >=Stealth]
+
+% ======================== PANEL (a): PRISMA-Math v1.5 Four-Stage Funnel ========================
+\node[font=\small\bfseries, navy, anchor=south] at (3.95, 6.55)
+  {(a) PRISMA-Math v1.5 Funnel ($80 \to 45$, 1934--2026)};
+
+\node[draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=center, inner sep=4pt, text width=3.60cm, minimum height=1.02cm, font=\scriptsize] (f1) at (1.90, 5.72)
+  {\textbf{1.\ Identification}\\[-1pt]$n = 80$ candidate records\\[-1pt]{\tiny IEEE, IFAC, SIAM, Automatica, arXiv, Lean}};
+
+\node[draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=center, inner sep=4pt, text width=3.60cm, minimum height=1.02cm, font=\scriptsize] (f2) at (1.90, 4.06)
+  {\textbf{2.\ Screening}\\[-1pt]$n = 68$ deduplicated records\\[-1pt]{\tiny discrete shift, regularity, exact inference}};
+
+\node[draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=center, inner sep=4pt, text width=3.60cm, minimum height=1.02cm, font=\scriptsize] (f3) at (1.90, 2.40)
+  {\textbf{3.\ Eligibility}\\[-1pt]$n = 56$ full-text primary items\\[-1pt]{\tiny DOI/ORCID audit + 18 errata tracked}};
+
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=4pt, text width=3.60cm, minimum height=1.04cm, font=\scriptsize] (f4) at (1.90, 0.72)
+  {\textbf{4.\ Included Corpus}\\[-1pt]$\mathbf{n = 45}$ primary sources (100\% cited)\\[-1pt]{\tiny 0 uncited, 0 fabricated DOIs, 18 errata}};
+
+\node[draw=crimson!80!black, fill=bgrose, rounded corners=3pt, align=left, inner sep=3.5pt, text width=3.25cm, font=\scriptsize] (x1) at (6.25, 4.89)
+  {\textbf{Excluded ($n = 12$):}\\[-1pt]Duplicate preprints \& extended abstracts};
+\node[draw=crimson!80!black, fill=bgrose, rounded corners=3pt, align=left, inner sep=3.5pt, text width=3.25cm, font=\scriptsize] (x2) at (6.25, 3.23)
+  {\textbf{Excluded ($n = 12$):}\\[-1pt]Continuous-time-only (no shift operator)};
+\node[draw=crimson!80!black, fill=bgrose, rounded corners=3pt, align=left, inner sep=3.5pt, text width=3.25cm, font=\scriptsize] (x3) at (6.25, 1.56)
+  {\textbf{Excluded ($n = 11$):}\\[-1pt]Superseded drafts or software-only notes};
+
+\draw[->, thick, navy] (f1.south) -- (f2.north);
+\draw[->, thick, navy] (f2.south) -- (f3.north);
+\draw[->, thick, teal] (f3.south) -- (f4.north);
+
+\draw[->, thick, crimson!80!black] (1.90, 4.89) -- (x1.west);
+\draw[->, thick, crimson!80!black] (1.90, 3.23) -- (x2.west);
+\draw[->, thick, crimson!80!black] (1.90, 1.56) -- (x3.west);
+
+% ======================== PANEL (b): Scope-Stratified Formal Proofs (54) & Calibrations Profile ========================
+\begin{scope}[xshift=9.95cm]
+\node[font=\small\bfseries, teal, anchor=south] at (4.30, 6.55)
+  {(b) Formal Proof Scope ($54$ Theorems) \& Calibrations ($C_{\mathrm{cal}} = 1.00$)};
+
+\node[font=\scriptsize\bfseries, navy, anchor=west] at (0.00, 6.24)
+  {Scope-Stratified Lean 4 Formalization (54 Machine-Checked Theorems, 0 \texttt{sorry}):};
+
+\node[draw=navy, thick, fill=bgnavy, rounded corners=3pt, align=center, inner sep=3pt, text width=2.66cm, minimum height=1.28cm, font=\scriptsize] (p1) at (1.38, 5.14)
+  {\textbf{Mathlib4 Proved}\\[-1pt]\textbf{10/14} full ($V_1/V_2$)\\[-1pt]{\tiny Duality, Kalman, Fr\'echet,}\\[-1pt]{\tiny Citardauq, Householder}};
+
+\node[draw=amber, thick, fill=bgamber, rounded corners=3pt, align=center, inner sep=3pt, text width=2.66cm, minimum height=1.28cm, font=\scriptsize] (p2) at (4.30, 5.14)
+  {\textbf{Mathlib4 Partial}\\[-1pt]\textbf{4/14} scoped ($V_2$)\\[-1pt]{\tiny Ascent/dim hypotheses,}\\[-1pt]{\tiny $6u{\neq}0$ leak, $(6,4)$ lift}};
+
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=3pt, text width=2.66cm, minimum height=1.28cm, font=\scriptsize] (p3) at (7.22, 5.14)
+  {\textbf{Choice-Free Core}\\[-1pt]\textbf{40/40} algebraic ($V_2/V_3$)\\[-1pt]{\tiny 6 \texttt{[]}, 3 \texttt{[propext]}, 31 \texttt{Quot},}\\[-1pt]{\tiny 0 \texttt{Classical.choice}}};
+
+\node[font=\scriptsize\bfseries, teal, anchor=west] at (0.00, 3.84)
+  {Quantitative Validation, Exact 95\% CIs, \& Paired Positive/Negative Controls:};
+
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=2.5pt, text width=1.90cm, minimum height=1.08cm, font=\scriptsize] (c1) at (1.02, 2.86)
+  {\textbf{Exact Linear}\\[-1pt]{\tiny $E_1$: $512$ $\mathbb{Q}$ plants}\\[-1pt]{\tiny $385$ ceil., $163$ sym.}};
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=2.5pt, text width=1.90cm, minimum height=1.08cm, font=\scriptsize] (c2) at (3.21, 2.86)
+  {\textbf{Smooth $E_{3b}$}\\[-1pt]{\tiny $10\text{k}/10\text{k}$ at $\rho{=}1.25$}\\[-1pt]{\tiny $8$ exact $Y_2{=}-1$ hits}};
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=2.5pt, text width=1.90cm, minimum height=1.08cm, font=\scriptsize] (c3) at (5.39, 2.86)
+  {\textbf{Paired Controls}\\[-1pt]{\tiny $24$ live pos/neg pairs}\\[-1pt]{\tiny $\mathrm{TP}{=}24,\ \mathrm{TN}{=}24$}};
+\node[draw=teal, thick, fill=bgteal, rounded corners=3pt, align=center, inner sep=2.5pt, text width=1.90cm, minimum height=1.08cm, font=\scriptsize] (c4) at (7.58, 2.86)
+  {\textbf{Statistical Rigor}\\[-1pt]{\tiny Clopper--Pearson 95\%}\\[-1pt]{\tiny $\mathrm{MCC} = 1.000$}};
+
+\draw[->, thick, slate] (p1.south) -- (1.38, 4.04);
+\draw[->, thick, slate] (p2.south) -- (4.30, 4.04);
+\draw[->, thick, slate] (p3.south) -- (7.22, 4.04);
+
+\draw[->, thick, teal] (c1.south) -- (1.02, 1.78);
+\draw[->, thick, teal] (c2.south) -- (3.21, 1.78);
+\draw[->, thick, teal] (c3.south) -- (5.39, 1.78);
+\draw[->, thick, teal] (c4.south) -- (7.58, 1.78);
+
+\node[draw=amber, thick, fill=bgamber, rounded corners=3pt, align=center, inner sep=4pt, text width=8.45cm, font=\scriptsize] at (4.30, 0.90)
+  {\textbf{PRISMA-Math v1.5 Calibrations Profile ($C_{\mathrm{cal}} = 1.00$):}\\[1pt]
+   $c_{\mathrm{scope}} = 1.00 \;\cdot\; c_{\mathrm{det}} = 1.00 \;\cdot\; c_{\mathrm{stat}} = 1.00 \;\cdot\; c_{\mathrm{real}} = 1.00 \;\cdot\; c_{\mathrm{lex}} = 1.00$\\[-1pt]
+   $300{,}000$ nonlinear trials $\cdot$ $1.76\text{M}$ steps $\cdot$ $24$ paired controls ($\mathrm{FP}{=}\mathrm{FN}{=}0$)\\[-1pt]
+   Four independent exact/interval implementations agree with $0$ discrepancies};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

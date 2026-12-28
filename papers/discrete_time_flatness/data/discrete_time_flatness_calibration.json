@@ -55,8 +55,8 @@
       "level": "L4_Sealed",
       "theorems": 16,
       "layer": "Layer_B_internal_only",
-      "seam_xor": "0xea62a2db04116190",
-      "seam_fnv": "0x376519670ae60a4f"
+      "seam_xor": "0xafd4e6e2abb7bab6",
+      "seam_fnv": "0x7ea73cb5dda84991"
     }
   },
   "seed_ed3": "0x5032305f45443200",

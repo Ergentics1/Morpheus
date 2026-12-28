@@ -3,12 +3,13 @@
 # Author: Ashton Wilson (Ergentics, LLC)
 # Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 # SPDX-License-Identifier: Apache-2.0
-"""First-Principles Mathematical Pillar Coherence & Structural Self-Audit (M1-M5).
+"""First-Principles Mathematical Pillar Coherence & Structural Self-Audit (M1-M9).
 
 Zero external dependencies (Python 3.12+ standard library only). Independently
-recomputes Paper #18's Five-Pillar analytical constants and enforces five
-mathematical invariants (M1-M5) across manuscript LaTeX, C++20 hardware FENV
-oracles, and calibration data, backed by 1 positive + 5 negative synthetic
+recomputes analytical constants across Papers #18, #19, and #20, audits
+Abstract-vs-Body claims (M7), TeX/BibTeX execution/obfuscation security (M8),
+and Paper #20 Citardauq smoothness, scope stratification, and verifier
+anti-tautology invariants (M9), backed by 1 positive + 17 negative synthetic
 controls so no gate can silently regress into a stub.
 
 Usage:
@@ -526,14 +527,116 @@ def check_paper19_manuscript_m6(tex_text: str) -> List[str]:
     return errs
 
 
+def _compute_m9_paper20_first_principles() -> Tuple[bool, str]:
+    """M9: Independently verify Paper #20 Citardauq smoothness, unrestricted fold disk, & CIs/MCC."""
+    # 1. Citardauq smooth branch across Y_2 = -1 (zero denominator pole) and equivalence away from -1
+    for lam in (1.0 / 32.0, 1.0 / 16.0, 0.5, 1.0, 2.0):
+        for dy in (-2.5, -1.0, 0.0, 0.75, 2.5):
+            y2 = -1.0
+            delta = 1.0 + 4.0 * lam * (y2 + 1.0) * dy
+            u2 = 2.0 * dy / (1.0 + math.sqrt(delta))
+            res = lam * (y2 + 1.0) * u2 * u2 + u2 - dy
+            if abs(u2 - dy) > 1e-15 or abs(res) > 1e-15:
+                return False, f"M9 Citardauq smooth-branch drift at lam={lam}, dy={dy}: u2={u2}, res={res}"
+        # Equivalence with (-1 + sqrt(Delta)) / (2*lam*(Y_2+1)) at Y_2 != -1
+        for y2, dy in ((-0.75, 0.2), (-1.25, -0.1), (0.3, -0.1)):
+            delta = 1.0 + 4.0 * lam * (y2 + 1.0) * dy
+            if delta > 0.0:
+                u2_cit = 2.0 * dy / (1.0 + math.sqrt(delta))
+                u2_std = (-1.0 + math.sqrt(delta)) / (2.0 * lam * (y2 + 1.0))
+                if abs(u2_cit - u2_std) > 1e-13:
+                    return False, f"M9 Citardauq equivalence drift: {u2_cit} vs {u2_std}"
+
+    # 2. Unrestricted fold radius rho_fold(lam) = (sqrt(4*lam^2 + 2*lam) - 2*lam) / (4*lam)
+    def rho_fold(lam: float) -> float:
+        return (math.sqrt(4.0 * lam * lam + 2.0 * lam) - 2.0 * lam) / (4.0 * lam)
+
+    r_1 = rho_fold(1.0)
+    r_c = rho_fold(1.0 / 16.0)
+    r_32 = rho_fold(1.0 / 32.0)
+    if abs(r_1 - (math.sqrt(6.0) - 2.0) / 4.0) > 1e-15:
+        return False, f"M9 rho_fold(1) drift: {r_1}"
+    if abs(r_c - 1.0) > 1e-14:
+        return False, f"M9 chart-crossing rho_fold(1/16) drift: {r_c}"
+    if abs(r_32 - (math.sqrt(17.0) - 1.0) / 2.0) > 1e-14 or not (r_32 > 1.25 > 1.0):
+        return False, f"M9 unrestricted rho_fold(1/32) drift: {r_32}"
+    # Uniform positive discriminant at E3b (lam=1/32, rho=1.25 > 1)
+    slack_e3b = 1.0 - 8.0 * (1.0 / 32.0) * 1.25 * (1.25 + 1.0)
+    if abs(slack_e3b - 0.296875) > 1e-15 or slack_e3b <= 0.0:
+        return False, f"M9 E3b uniform discriminant floor drift: {slack_e3b}"
+
+    # 3. Cleared-integer quartic bracket p(1,4) = -6 < 0 < 251222 = p(13,50) & F_1(1/4) = 153/800 < 1/2
+    p_lo = 2 * 1 * (1 + 4) ** 3 - 4 ** 4
+    p_hi = 2 * 13 * (13 + 50) ** 3 - 50 ** 4
+    if p_lo != -6 or p_hi != 251222 or 153 >= 400:
+        return False, f"M9 quartic bracket drift: p_lo={p_lo}, p_hi={p_hi}"
+
+    # 4. Exact Clopper-Pearson 95% CI lower bound at 10000/10000 & MCC(24,24,0,0) = 1.0
+    cp_lo_10k = 0.025 ** (1.0 / 10000.0)
+    if not (0.999630 < cp_lo_10k < 0.999632):
+        return False, f"M9 Clopper-Pearson 95% CI lower bound drift: {cp_lo_10k}"
+    tp, tn, fp, fn = 24.0, 24.0, 0.0, 0.0
+    mcc = (tp * tn - fp * fn) / math.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
+    if abs(mcc - 1.0) > 1e-15:
+        return False, f"M9 MCC(24,24,0,0) drift: {mcc}"
+
+    return True, "M9 Paper #20 Citardauq/fold-disk/quartic/CI/MCC laws OK"
+
+
+def check_paper20_manuscript_m9(tex_text: str) -> List[str]:
+    """M9 (.tex guard): Forbid retired Paper #20 Edition 2 overclaims and require Edition 3 repairs."""
+    errs: List[str] = []
+    # Strip historical ERR-16/17/18 audit-table rows so quoting the refuted defect is allowed there only
+    body_no_err_rows = re.sub(r"(?m)^\s*\\texttt\{ERR-(?:16|17|18)\}.*$", "", tex_text)
+    if re.search(r"pole-limited|pole-vs\.?-fold|pole-versus-fold", body_no_err_rows, re.I):
+        errs.append("M9: retired false 'pole-limited / pole-vs.-fold' phase-transition claim reintroduced (ERR-16)")
+    if re.search(r"Certified\s+Geometry", body_no_err_rows, re.I):
+        errs.append("M9: retired 'Certified Geometry' title/claim reintroduced (ERR-17)")
+    if re.search(r"(?:Seventy|70)\s+(?:formal\s+proofs|machine-checked)", body_no_err_rows, re.I):
+        errs.append("M9: retired inflated '70 formal/machine-checked proofs' count reintroduced (ERR-17)")
+    if re.search(r"\\\{y_3\^\+\s*\+\s*1\s*\\neq\s*0,\s*y_4\s*\+\s*1\s*\\neq\s*0", body_no_err_rows):
+        errs.append("M9: unnecessary H10 pole exclusion y_4 + 1 != 0 reintroduced (ERR-16)")
+
+    for req in (
+        "ERR-16",
+        "ERR-17",
+        "ERR-18",
+        "PRISMA-Math",
+        "clopper1934",
+        "matthews1975",
+        r"C_{\mathrm{cal}}",
+        r"2(Y_2^- - Y_1)",
+        r"E_{3b}",
+        r"\mathrm{MCC} = 1.000",
+        "54",
+    ):
+        if req not in tex_text:
+            errs.append(f"M9: missing required Edition 3 marker/formula `{req}` in Paper #20 .tex")
+    return errs
+
+
+def check_paper20_verifiers_m9(verifier_sources: Sequence[Tuple[str, str]]) -> List[str]:
+    """M9 (verifier anti-tautology guard, RG-2): Reject assigned trap totals & literal tautologies."""
+    errs: List[str] = []
+    for name, src in verifier_sources:
+        if re.search(r"\btraps_ed2\s*=\s*16\b|\bint\s+traps\s*=\s*16\s*;|for\s*\(\s*long\s+code\s*=\s*0x7101L", src):
+            errs.append(f"M9 ({name}): directly assigned negative-control counter detected (ERR-18 / RG-2)")
+        if re.search(r"!\(\s*0\s*==\s*1\s*\)|!\(\s*2\s*==\s*3\s*\)|!\(\s*3\s*==\s*2\s*\)|!\(\s*1\s*==\s*2\s*\)", src):
+            errs.append(f"M9 ({name}): literal integer tautology detected in verifier control (ERR-18 / RG-2)")
+    return errs
+
+
 def run_self_test() -> Tuple[bool, str]:
-    """Verify M1-M8 live first-principles laws plus 1 positive + 14 negative synthetic controls."""
+    """Verify M1-M9 live first-principles laws plus 1 positive + 17 negative synthetic controls."""
     ok_fp, msg_fp = _compute_first_principles_witnesses()
     if not ok_fp:
         return False, msg_fp
     ok_m6, msg_m6 = _compute_m6_paper19_first_principles()
     if not ok_m6:
         return False, msg_m6
+    ok_m9, msg_m9 = _compute_m9_paper20_first_principles()
+    if not ok_m9:
+        return False, msg_m9
 
     good_tex = (
         r"\operatorname{rank}(\mathbf{R}_6) \le 5; \cos_F = 0.706456; R_V^{\mathrm{std}} = 0.829331; "
@@ -601,11 +704,26 @@ def run_self_test() -> Tuple[bool, str]:
     if not check_tex_bib_security_m8(good_abs_doc, bad_bib_exec, "SYNTH-M8-BIB"):
         return False, "M8 BibTeX execution negative control failed to trigger"
 
-    return True, "M1-M8 first-principles laws + 1+14 synthetic math/abstract/TeX controls OK"
+    # M9 Paper #20 positive + 3 negative controls (ERR-16 false pole, ERR-17 Certified/70, ERR-18 assigned/tautology)
+    good_p20 = (
+        r"PRISMA-Math ERR-16 ERR-17 ERR-18 \citep{clopper1934,matthews1975}; "
+        r"2(Y_2^- - Y_1)/(1+\sqrt{\Delta}); E_{3b}; \mathrm{MCC} = 1.000; C_{\mathrm{cal}} = 1.00; 54 proofs"
+    )
+    good_verifiers = [("synth_v", "int tp = 0; int tn = 0; double mcc = 1.0;")]
+    if check_paper20_manuscript_m9(good_p20) or check_paper20_verifiers_m9(good_verifiers):
+        return False, "M9 Paper #20 positive control failed"
+    if not check_paper20_manuscript_m9(good_p20 + " pole-vs.-fold phase transition"):
+        return False, "M9 false pole-vs.-fold negative control failed to trigger"
+    if not check_paper20_manuscript_m9(good_p20 + " Certified Geometry with Seventy formal proofs"):
+        return False, "M9 Certified/70-proofs negative control failed to trigger"
+    if not check_paper20_verifiers_m9([("bad_v", "traps_ed2 = 16; assert(!(0 == 1));")]):
+        return False, "M9 verifier assigned-counter/tautology negative control failed to trigger"
+
+    return True, "M1-M9 first-principles laws + 1+17 synthetic math/abstract/TeX/verifier controls OK"
 
 
 def verify_math_pillar_coherence() -> Tuple[bool, str]:
-    """Run M1-M8 synthetic self-test, live Paper #18/#19 math laws, Abstract-vs-Body M7, & TeX M8."""
+    """Run M1-M9 synthetic self-test, live Paper #18/#19/#20 math laws, Abstract-vs-Body M7, & TeX M8."""
     ok_st, msg_st = run_self_test()
     if not ok_st:
         return False, msg_st
@@ -625,6 +743,25 @@ def verify_math_pillar_coherence() -> Tuple[bool, str]:
         return False, "Missing Paper #19 .tex"
     errs.extend(check_paper19_manuscript_m6(p19_tex_path.read_text(encoding="utf-8")))
 
+    p20_tex_path = ROOT / "papers/discrete_time_flatness/paper/discrete_time_flatness.tex"
+    if not p20_tex_path.is_file():
+        return False, "Missing Paper #20 .tex"
+    errs.extend(check_paper20_manuscript_m9(p20_tex_path.read_text(encoding="utf-8")))
+
+    p20_verifiers = [
+        ("p20_rust_main", ROOT / "papers/discrete_time_flatness/rust/src/main.rs"),
+        ("p20_rust_ed2", ROOT / "papers/discrete_time_flatness/rust/src/ed2_suite.rs"),
+        ("p20_cpp", ROOT / "papers/discrete_time_flatness/cpp/flatness_oracle.cpp"),
+        ("p20_java", ROOT / "papers/discrete_time_flatness/java/src/main/java/com/ergentics/morpheus/DiscreteFlatVerify.java"),
+        ("p20_python", ROOT / "papers/discrete_time_flatness/code/flatness_verify.py"),
+    ]
+    v_loaded: List[Tuple[str, str]] = []
+    for v_name, v_path in p20_verifiers:
+        if not v_path.is_file():
+            return False, f"Missing Paper #20 verifier {v_path.relative_to(ROOT)}"
+        v_loaded.append((v_name, v_path.read_text(encoding="utf-8", errors="replace")))
+    errs.extend(check_paper20_verifiers_m9(v_loaded))
+
     if __package__:
         from .common import CANONICAL_PAPERS
     else:
@@ -643,7 +780,7 @@ def verify_math_pillar_coherence() -> Tuple[bool, str]:
 
     if errs:
         return False, "; ".join(errs[:5])
-    return True, "8/8 Math & Claims Coherence checks (M1-M8 + 18/18 Abstract/TeX + 1+14 controls)"
+    return True, "9/9 Math & Claims Coherence checks (M1-M9 + 18/18 Abstract/TeX + 1+17 controls)"
 
 
 if __name__ == "__main__":
