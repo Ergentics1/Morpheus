@@ -230,6 +230,120 @@ public theorem two_summand_independent_expected_charpoly_2x2
   rw [hΔ]
   linarith [sq_nonneg (d1 - d2 + U11 - U22 + W11 - W22), sq_nonneg (U12 + W12), hU_psd, hW_psd]
 
+private lemma weighted_cauchy_schwarz {ι : Type*} [Fintype ι] (p x y : ι → ℝ)
+    (hp : ∀ i, 0 ≤ p i) :
+    (∑ i : ι, p i * (x i * y i)) ^ 2 ≤
+      (∑ i : ι, p i * (x i) ^ 2) * (∑ i : ι, p i * (y i) ^ 2) := by
+  have hnn : 0 ≤ ∑ i : ι, ∑ j : ι, p i * p j * (x i * y j - x j * y i) ^ 2 := by
+    refine Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => ?_
+    exact mul_nonneg (mul_nonneg (hp i) (hp j)) (sq_nonneg _)
+  have hid :
+      (∑ i : ι, ∑ j : ι, p i * p j * (x i * y j - x j * y i) ^ 2) =
+        2 * ((∑ i : ι, p i * (x i) ^ 2) * (∑ i : ι, p i * (y i) ^ 2)
+          - (∑ i : ι, p i * (x i * y i)) ^ 2) := by
+    have hsplit : ∀ i j : ι,
+        p i * p j * (x i * y j - x j * y i) ^ 2 =
+          (p i * x i ^ 2) * (p j * y j ^ 2)
+          + (p i * y i ^ 2) * (p j * x j ^ 2)
+          - 2 * ((p i * (x i * y i)) * (p j * (x j * y j))) := by
+      intro i j; ring
+    simp_rw [hsplit, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
+      ← Finset.sum_mul]
+    ring
+  linarith
+
+/-- **Theorem 6(i-c): Arbitrary-Finite-Support Independent Two-Summand `2×2` Real Splitting:**
+    For ANY finite probability distributions `(ι, p)` on `u` and `(κ, q)` on `w`, the exact
+    expected characteristic polynomial `∑ i, ∑ j, (p i * q j) * charpoly(D + u_i u_i^T + w_j w_j^T)`
+    splits completely over `ℝ` (`Δ ≥ 0` via exact weighted Cauchy–Schwarz). -/
+public theorem two_summand_independent_expected_charpoly_2x2_finite
+    {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (d1 d2 : ℝ) (p : ι → ℝ) (q : κ → ℝ)
+    (u1 u2 : ι → ℝ) (w1 w2 : κ → ℝ)
+    (hp0 : ∀ i, 0 ≤ p i) (hp1 : ∑ i : ι, p i = 1)
+    (hq0 : ∀ j, 0 ≤ q j) (hq1 : ∑ j : κ, q j = 1) :
+    let E : ℝ[X] :=
+      ∑ i : ι, ∑ j : κ,
+        C (p i * q j) * (diagPlusTwoRankOne2 d1 d2 (u1 i) (u2 i) (w1 j) (w2 j)).charpoly
+    ∃ r1 r2 : ℝ, r1 ≤ r2 ∧ E = (X - C r1) * (X - C r2) := by
+  intro E
+  have hcp : ∀ a1 a2 b1 b2 : ℝ,
+      (diagPlusTwoRankOne2 d1 d2 a1 a2 b1 b2).charpoly =
+        X ^ 2 - C (d1 + d2 + a1 ^ 2 + a2 ^ 2 + b1 ^ 2 + b2 ^ 2) * X
+          + C (d1 * d2 + d1 * (a2 ^ 2 + b2 ^ 2) + d2 * (a1 ^ 2 + b1 ^ 2)
+              + (a1 * b2 - a2 * b1) ^ 2) := by
+    intro a1 a2 b1 b2
+    rw [charpoly_fin_two_explicit]
+    simp only [diagPlusTwoRankOne2, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+      map_add, map_sub, map_mul, map_pow]
+    ring
+  set U1 : ℝ := ∑ i : ι, p i * (u1 i) ^ 2
+  set U2 : ℝ := ∑ i : ι, p i * (u2 i) ^ 2
+  set U12 : ℝ := ∑ i : ι, p i * (u1 i * u2 i)
+  set W1 : ℝ := ∑ j : κ, q j * (w1 j) ^ 2
+  set W2 : ℝ := ∑ j : κ, q j * (w2 j) ^ 2
+  set W12 : ℝ := ∑ j : κ, q j * (w1 j * w2 j)
+  have hCSu : U12 ^ 2 ≤ U1 * U2 := weighted_cauchy_schwarz p u1 u2 hp0
+  have hCSw : W12 ^ 2 ≤ W1 * W2 := weighted_cauchy_schwarz q w1 w2 hq0
+  have hsum_pq : ∑ i : ι, ∑ j : κ, p i * q j = 1 := by
+    simp_rw [← Finset.mul_sum, hq1, mul_one, hp1]
+  have hsum_b :
+      (∑ i : ι, ∑ j : κ, p i * q j * (d1 + d2 + u1 i ^ 2 + u2 i ^ 2 + w1 j ^ 2 + w2 j ^ 2)) =
+        d1 + d2 + (U1 + W1) + (U2 + W2) := by
+    have hterm : ∀ i j,
+        p i * q j * (d1 + d2 + u1 i ^ 2 + u2 i ^ 2 + w1 j ^ 2 + w2 j ^ 2) =
+          (p i * q j) * (d1 + d2) + (p i * u1 i ^ 2) * q j + (p i * u2 i ^ 2) * q j
+          + p i * (q j * w1 j ^ 2) + p i * (q j * w2 j ^ 2) := fun i j => by ring
+    simp_rw [hterm, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul,
+      hsum_pq, hq1, mul_one, hp1, one_mul]
+    simp only [U1, U2, W1, W2]; ring
+  have hsum_c :
+      (∑ i : ι, ∑ j : κ,
+        p i * q j * (d1 * d2 + d1 * (u2 i ^ 2 + w2 j ^ 2) + d2 * (u1 i ^ 2 + w1 j ^ 2)
+          + (u1 i * w2 j - u2 i * w1 j) ^ 2)) =
+        d1 * d2 + d1 * (U2 + W2) + d2 * (U1 + W1) + (U1 * W2 + U2 * W1 - 2 * U12 * W12) := by
+    have hterm : ∀ i j,
+        p i * q j * (d1 * d2 + d1 * (u2 i ^ 2 + w2 j ^ 2) + d2 * (u1 i ^ 2 + w1 j ^ 2)
+          + (u1 i * w2 j - u2 i * w1 j) ^ 2) =
+          (p i * q j) * (d1 * d2)
+          + d1 * ((p i * u2 i ^ 2) * q j) + d1 * (p i * (q j * w2 j ^ 2))
+          + d2 * ((p i * u1 i ^ 2) * q j) + d2 * (p i * (q j * w1 j ^ 2))
+          + (p i * u1 i ^ 2) * (q j * w2 j ^ 2)
+          + (p i * u2 i ^ 2) * (q j * w1 j ^ 2)
+          - 2 * ((p i * (u1 i * u2 i)) * (q j * (w1 j * w2 j))) := fun i j => by ring
+    simp_rw [hterm, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
+      ← Finset.sum_mul, hsum_pq, hq1, mul_one, hp1, one_mul]
+    simp only [U1, U2, U12, W1, W2, W12]; ring
+  have hE : E =
+      X ^ 2 - C (d1 + d2 + (U1 + W1) + (U2 + W2)) * X
+        + C (d1 * d2 + d1 * (U2 + W2) + d2 * (U1 + W1) + (U1 * W2 + U2 * W1 - 2 * U12 * W12)) := by
+    have hrew : E =
+        (∑ i : ι, ∑ j : κ, C (p i * q j) * X ^ 2)
+        - (∑ i : ι, ∑ j : κ,
+            C (p i * q j * (d1 + d2 + u1 i ^ 2 + u2 i ^ 2 + w1 j ^ 2 + w2 j ^ 2)) * X)
+        + (∑ i : ι, ∑ j : κ,
+            C (p i * q j * (d1 * d2 + d1 * (u2 i ^ 2 + w2 j ^ 2) + d2 * (u1 i ^ 2 + w1 j ^ 2)
+              + (u1 i * w2 j - u2 i * w1 j) ^ 2))) := by
+      simp only [E, hcp, mul_add, mul_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+      congr 1
+      · congr 1
+        refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+        rw [← mul_assoc, ← map_mul]; congr 1; congr 1; ring
+      · refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+        rw [← map_mul]; congr 1; ring
+    rw [hrew]
+    simp_rw [← Finset.sum_mul, ← map_sum, hsum_pq, hsum_b, hsum_c, map_one, one_mul]
+  rw [hE]
+  apply quadratic_splits_of_nonneg_disc
+  have hΔ :
+      (d1 + d2 + (U1 + W1) + (U2 + W2)) ^ 2
+        - 4 * (d1 * d2 + d1 * (U2 + W2) + d2 * (U1 + W1)
+              + (U1 * W2 + U2 * W1 - 2 * U12 * W12)) =
+      (d1 - d2 + (U1 + W1) - (U2 + W2)) ^ 2
+        + 4 * (U1 * U2 - U12 ^ 2) + 4 * (W1 * W2 - W12 ^ 2) + 4 * (U12 + W12) ^ 2 := by ring
+  rw [hΔ]
+  linarith [sq_nonneg (d1 - d2 + (U1 + W1) - (U2 + W2)), sq_nonneg (U12 + W12), hCSu, hCSw]
+
 /-- **Theorem 6(ii) Repaired Symmetric Rank-2 Obstruction (`0` and `2I_2`) AND Refutation of
     Edition 2's Non-Symmetric Matrix Pair (`ERR-SGI-04`):**
     1. Symmetric `A_0 = 0`, `A_1 = 2I_2`: average charpoly is `X^2 - 2X + 2 = (X - 1)^2 + 1 ≥ 1`,
