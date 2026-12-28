@@ -343,9 +343,9 @@ jobs:
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.DiscreteFlatVerify | tee /tmp/p20_java.out
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.SpectralInterlacingVerify | tee /tmp/p21_java.out
 
-          rm -f /tmp/corr_swift.out /tmp/corr_swift /tmp/core_thesis_swift /tmp/p17_swift.out /tmp/p17_swift
+          rm -f /tmp/corr_swift.out /tmp/corr_swift /tmp/core_thesis_swift /tmp/dim_verifier_swift /tmp/p17_swift.out /tmp/p17_swift
           if command -v swiftc >/dev/null 2>&1; then
-            echo "=== CI-15/CI-16 & Paper #17 Pure Swift Strict Memory Safety (SE-0458, -warnings-as-errors) & Core Thesis Bot ==="
+            echo "=== CI-15/CI-16 & Paper #17 Pure Swift Strict Memory Safety (SE-0458, -warnings-as-errors), Core Thesis Bot, & Dimension Verifier Bot ==="
             swiftc -O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety \
               tests/correspondence_swift/correspondence_verify.swift -o /tmp/corr_swift
             /tmp/corr_swift | tee /tmp/corr_swift.out
@@ -355,7 +355,10 @@ jobs:
             swiftc -O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety \
               tests/core_thesis_bot_swift/core_thesis_bot.swift -o /tmp/core_thesis_swift
             /tmp/core_thesis_swift --self-test --audit-repo
-            rm -f /tmp/core_thesis_swift /tmp/p17_swift
+            swiftc -O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety \
+              tests/dimension_bot_swift/dimension_verifier_bot.swift -o /tmp/dim_verifier_swift
+            /tmp/dim_verifier_swift --self-test --audit-repo
+            rm -f /tmp/core_thesis_swift /tmp/dim_verifier_swift /tmp/p17_swift
             swiftc -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety -typecheck \
               swiftpp/Sources/ErgenticsSwift/*.swift
           fi

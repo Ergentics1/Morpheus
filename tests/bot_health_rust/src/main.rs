@@ -8,8 +8,8 @@
 //!
 //! Measures and enforces Speed (wall-clock ms vs hard budget ceilings),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
-//! Precision (281/281 adversarial traps across all 16 bot/integrity/soundness/domain/megatheorem/zfc-fuzz engines in 6 languages), and
-//! Cross-Bot Rule Consistency (RC1-RC14 across AGENTS.md, Rust/C++20/Lean/Swift bots, workflows, env hygiene, and live Rust<->C++20 parity).
+//! Precision (297/297 adversarial traps across all 17 bot/integrity/soundness/domain/megatheorem/zfc-fuzz/dimension engines in 6 languages), and
+//! Cross-Bot Rule Consistency (RC1-RC15 across AGENTS.md, Rust/C++20/Lean/Swift bots, PRISMA-Math v1.6 RG-6, workflows, env hygiene, and live Rust<->C++20 parity).
 
 use std::collections::BTreeMap;
 use std::env;
@@ -554,6 +554,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         "tests/cve_watchdog.py",
         "tests/palomar_bot_lean/Main.lean",
         "tests/core_thesis_bot_swift/core_thesis_bot.swift",
+        "tests/dimension_bot_swift/dimension_verifier_bot.swift",
         "tests/celestial_spectral_rust/src/main.rs",
         "tests/celestial_spectral_cpp/celestial_spectral_oracle.cpp",
         "tests/spectral_wave_lum_rust/src/main.rs",
@@ -574,6 +575,20 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && mega_rs.contains("run_audit_all")
         && ct_wf.contains("tests/megatheorem_bot_rust/Cargo.toml");
 
+    let prisma_md = fs::read_to_string(root.join("PRISMA-M.md")).unwrap_or_default();
+    let dim_swift = fs::read_to_string(root.join("tests/dimension_bot_swift/dimension_verifier_bot.swift"))
+        .unwrap_or_default();
+    let math_coh_py = fs::read_to_string(root.join("tests/integrity_lanes/math_coherence.py")).unwrap_or_default();
+    let rc15 = prisma_md.contains("PRISMA-Math v1.6")
+        && prisma_md.contains("RG-6")
+        && prisma_md.contains("c_{\\mathrm{dim}}")
+        && dim_swift.contains("Ergentics LLC. All rights reserved.")
+        && dim_swift.contains("D08_DERRICK_EUCLIDEAN_VS_SPATIAL_SOLITON")
+        && dim_swift.contains("D10_CHIRAL_ANOMALY_DEGREE_D6_QUARTIC_VS_D4_CUBIC")
+        && dim_swift.contains("morpheus.verdict.v1")
+        && math_coh_py.contains("_compute_m11_dimensional_coherence")
+        && ct_wf.contains("tests/dimension_bot_swift/dimension_verifier_bot.swift");
+
     let checks = [
         ("RC1_AGENTS_CLEANROOM_AND_ALLOWLIST", rc1),
         ("RC2_CLEANROOM_INTAKE_PARITY", rc2),
@@ -587,6 +602,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         ("RC10_PROOF_SOUNDNESS_REAL_VS_FAKE_PARITY", rc10),
         ("RC11_VERDICT_V1_SCHEMA_PARITY", rc11),
         ("RC13_MEGATHEOREM_OBSTRUCTION_COVERAGE", rc13),
+        ("RC15_PRISMA_V16_DIMENSION_VERIFIER_PARITY", rc15),
     ];
 
     let mut passed = Vec::new();
@@ -999,6 +1015,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
     }
 
     let swift_bin = "/tmp/morpheus_health_core_thesis_swift";
+    let dim_swift_bin = "/tmp/morpheus_health_dimension_verifier_swift";
     if let Some(swiftc) = find_swiftc(root) {
         let sst = Command::new(&swiftc)
             .args([
@@ -1027,6 +1044,34 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             swift_bin,
             &["--self-test", "--audit-repo", "--json"],
         )?);
+
+        let dst = Command::new(&swiftc)
+            .args([
+                "-O",
+                "-warnings-as-errors",
+                "-strict-memory-safety",
+                "-Werror",
+                "StrictMemorySafety",
+                "tests/dimension_bot_swift/dimension_verifier_bot.swift",
+                "-o",
+                dim_swift_bin,
+            ])
+            .current_dir(root)
+            .status()
+            .map_err(|e| format!("swiftc failed to spawn for dimension_verifier_bot.swift: {e}"))?;
+        if !dst.success() {
+            return Err("swiftc failed compiling dimension_verifier_bot.swift".to_string());
+        }
+        metrics.push(measure_cmd(
+            root,
+            "dimension_verifier_swift",
+            "Pure Swift 6.4",
+            16,
+            500,
+            "xor=0xb45613a4c8b063dc",
+            dim_swift_bin,
+            &["--self-test", "--audit-repo", "--json"],
+        )?);
         lang_count += 1;
     }
 
@@ -1037,6 +1082,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
     let _ = fs::remove_file(swl_cpp_bin);
     let _ = fs::remove_file(zfcrb_cpp_bin);
     let _ = fs::remove_file(swift_bin);
+    let _ = fs::remove_file(dim_swift_bin);
     let _ = fs::remove_dir_all(java_dir);
 
     let find_digest = |eng: &str| -> Option<&str> {
@@ -1068,7 +1114,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
     let mut lines = Vec::new();
     for m in &metrics {
         lines.push(format!(
-            "  [OK] {:<22} ({:<18}) traps={:>2}/{:<2} latency={:>4}ms/{:<4}ms det={} schema_v1={}",
+            "  [OK] {:<24} ({:<18}) traps={:>2}/{:<2} latency={:>4}ms/{:<4}ms det={} schema_v1={}",
             m.name,
             m.lang,
             m.traps,
@@ -1080,7 +1126,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         ));
     }
     lines.push(format!(
-        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {rc_total}/{rc_total} rule-consistency invariants (RC1-RC14), morpheus.verdict.v1 RFC 8259 verified, 100% 2-run bit-exact determinism"
+        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {rc_total}/{rc_total} rule-consistency invariants (RC1-RC15), morpheus.verdict.v1 RFC 8259 verified, 100% 2-run bit-exact determinism"
     ));
     Ok(lines.join("\n"))
 }
