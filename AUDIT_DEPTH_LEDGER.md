@@ -3,7 +3,7 @@
 > **Auto-generated from live zero-crate Rust Ed. 2024 enforcement telemetry** by [`tests/intake_bot_rust/src/main.rs`](tests/intake_bot_rust/src/main.rs) (`I27`, `I30`, `I39`, `I40`). Exists specifically to eliminate false-"clean" framing (`G14` / `NEG-E41`): every legacy opt-out, un-graduated workspace, and shallow-depth ceiling is quantified openly here and locked by non-expanding ratchets. Do not hand-edit — regenerate via `morpheus-intake-bot --write-depth-ledger` and verify byte-exact parity in `--audit-all` / CI.
 
 - **Keyed SplitMix64 Ledger Seed:** `0x44455054484c4544`
-- **Deterministic Ledger Seal:** `xor=0xaf0d02cfdee5c0b4`, `fnv=0x33c9425dfab1ba54`
+- **Deterministic Ledger Seal:** `xor=0xd6fb8ec994e50b9a`, `fnv=0x25d6ec13761a0eaf`
 - **Tracked Public Upstream Scholarly Registry Links (`data/zenodo/paper_dois.json`):** `8` public URLs consolidated into repository source-of-truth (zero durable state stranded solely in ephemeral cloud-VM `/brain` artifacts; `G15`).
 
 ## 1. Honest Enforcement Coverage Summary (Zero False-"Clean" Framing)
@@ -22,7 +22,7 @@
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `papers/arithmetic_frontiers_closure` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `opt-out (17)` | `0` | `opt-out` | `none` | **`1/10`** |
 | `papers/complete_deg8_nauru_closure` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `opt-out (32)` | `0` | `opt-out` | `none` | **`1/10`** |
-| `papers/cycle_domination_nikoghosyan` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `48 == 48` | `14` | **PASS** | **PASS** | **`10/10`** |
+| `papers/cycle_domination_nikoghosyan` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `48 == 48` | `17` | **PASS** | **PASS** | **`10/10`** |
 | `papers/discrete_time_flatness` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `45 == 45` | `14` | **PASS** | **PASS** | **`10/10`** |
 | `papers/euler_mascheroni_frontier` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `opt-out (27)` | `0` | `opt-out` | `none` | **`1/10`** |
 | `papers/even_primitive_octic_closure` | `LEGACY-OPT-OUT` | `opt-out` | `opt-out` | `opt-out` | `opt-out (19)` | `0` | `opt-out` | `none` | **`1/10`** |

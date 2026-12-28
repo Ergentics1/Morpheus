@@ -10,7 +10,7 @@ recomputes analytical constants across Papers #18-#22, audits Abstract-vs-Body
 claims (M7), TeX/BibTeX execution/obfuscation security (M8), Paper #20/#21/#22
 invariants (M9-M10, M12), and PRISMA-Math v1.6 RG-6 dimensional homogeneity,
 Euclidean-vs-spatial Derrick scaling, chiral anomaly degree, and normalization
-parity (M11), backed by 1 positive + 26 negative synthetic controls so no gate
+parity (M11), backed by 1 positive + 29 negative synthetic controls so no gate
 can silently regress into a stub.
 
 Usage:
@@ -280,6 +280,27 @@ def _max_simple_path_len(verts: Sequence[int], edges: Sequence[Tuple[int, int]],
     return best
 
 
+def _all_simple_path_lens(verts: Sequence[int], edges: Sequence[Tuple[int, int]], src: int, dst: int) -> set[int]:
+    """Exact backtracking set of all simple (src, dst)-path lengths."""
+    adj: dict[int, List[int]] = {v: [] for v in verts}
+    for u, v in edges:
+        adj[u].append(v)
+        adj[v].append(u)
+    lens: set[int] = set()
+
+    def dfs(cur: int, vis: int, depth: int) -> None:
+        if cur == dst:
+            lens.add(depth)
+            return
+        for nxt in adj[cur]:
+            bit = 1 << nxt
+            if not (vis & bit):
+                dfs(nxt, vis | bit, depth + 1)
+
+    dfs(src, 1 << src, 0)
+    return lens
+
+
 def _kelmans_shift_edges(edges: Sequence[Tuple[int, int]], u: int, v: int) -> List[Tuple[int, int]]:
     """Exact graph-level Kelmans shift G[u -> v]."""
     adj: dict[int, set[int]] = {}
@@ -420,7 +441,97 @@ def _compute_m6_paper19_first_principles() -> Tuple[bool, str]:
     if deg0_after != 1 or nbr0_after != {1}:
         return False, f"M6 C5 Kelmans cut witness drift: deg0={deg0_after}, nbr0={nbr0_after}"
 
-    return True, "M6 Paper #19 first-principles graph/telescoping/K3/Master-g/Ed8 laws OK"
+    # 9. Edition 9 ERR-CD-27: C_4 (adj shift 1->2) & C_5 (non-adj shift 1->3) refute equal-length lifting
+    c4 = [(0, 1), (1, 2), (2, 3), (3, 0)]
+    c4_s = _kelmans_shift_edges(c4, 1, 2)
+    c4_lens = _all_simple_path_lens(list(range(4)), c4, 0, 3)
+    c4_s_lens = _all_simple_path_lens(list(range(4)), c4_s, 0, 3)
+    if c4_lens != {1, 3} or 2 not in c4_s_lens:
+        return False, f"M6 ERR-CD-27 C4 refutation drift: G={c4_lens}, G'={c4_s_lens}"
+    c5_ring = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0)]
+    c5_ring_s = _kelmans_shift_edges(c5_ring, 1, 3)
+    c5_lens = _all_simple_path_lens(list(range(5)), c5_ring, 0, 4)
+    c5_s_lens = _all_simple_path_lens(list(range(5)), c5_ring_s, 0, 4)
+    if c5_lens != {1, 4} or 2 not in c5_s_lens:
+        return False, f"M6 ERR-CD-27 C5 refutation drift: G={c5_lens}, G'={c5_s_lens}"
+
+    # 10. Edition 9 ERR-CD-29: Exact Master-g grid over lam in [5,20], g in [2,lam-1], q in [0,12]
+    ed9_total = 0
+    ed9_sg_nonneg = 0
+    ed9_sg_pos = 0
+    ed9_twobr_pos = 0
+    ed9_h3_pos = 0
+    ed9_h3_r2_diff = 0
+    ed9_h8_r2_diff = 0
+    for lam in range(5, 21):
+        for g in range(2, lam):
+            for q in range(0, 13):
+                ed9_total += 1
+                sg = 5 * (lam - g) - 2 - (lam - 5) * q
+                ns = lam * (lam - g - 1)
+                if sg >= 0:
+                    ed9_sg_nonneg += 1
+                if (sg >= 0) != (min(sg, ns) >= 0):
+                    return False, f"M6 ERR-CD-29 two-branch nonneg mismatch at ({lam},{g},{q})"
+                if sg > 0:
+                    ed9_sg_pos += 1
+                if min(sg, ns) > 0:
+                    ed9_twobr_pos += 1
+                if 4 * (lam - g) - (lam - 4) * q > 0:
+                    ed9_h3_pos += 1
+                if (8 - lam) * 2 != 0:
+                    ed9_h3_r2_diff += 1
+                if (9 - lam) * 2 != 0:
+                    ed9_h8_r2_diff += 1
+    if (
+        ed9_total != 2184
+        or ed9_sg_nonneg != 736
+        or ed9_sg_pos != 718
+        or ed9_twobr_pos != 687
+        or ed9_h3_pos != 537
+        or ed9_h3_r2_diff != 2106
+        or ed9_h8_r2_diff != 2093
+    ):
+        return (
+            False,
+            f"M6 ERR-CD-29 Master-g census drift: total={ed9_total}, nonneg={ed9_sg_nonneg}, "
+            f"sg_pos={ed9_sg_pos}, twobr_pos={ed9_twobr_pos}, h3_pos={ed9_h3_pos}",
+        )
+
+    # 11. Edition 9 Lemma 5.3: 32-mask 5-vertex no-C5 saturated-v2 check on 0-1-2-3-4 with forced chord (1,4)
+    chords5 = [(0, 2), (0, 3), (0, 4), (1, 3), (2, 4)]
+    base5 = {(0, 1), (1, 2), (2, 3), (3, 4), (1, 4)}
+    c5_cycles = [
+        {(0, 1), (1, 2), (2, 3), (3, 4), (0, 4)},
+        {(0, 1), (1, 2), (2, 4), (3, 4), (0, 3)},
+        {(0, 1), (1, 3), (2, 3), (2, 4), (0, 4)},
+        {(0, 1), (1, 3), (3, 4), (2, 4), (0, 2)},
+        {(0, 1), (1, 4), (3, 4), (2, 3), (0, 2)},
+        {(0, 1), (1, 4), (2, 4), (2, 3), (0, 3)},
+        {(0, 2), (1, 2), (1, 3), (3, 4), (0, 4)},
+        {(0, 2), (1, 2), (1, 4), (3, 4), (0, 3)},
+        {(0, 2), (2, 3), (1, 3), (1, 4), (0, 4)},
+        {(0, 3), (1, 3), (1, 2), (2, 4), (0, 4)},
+        {(0, 3), (2, 3), (1, 2), (1, 4), (0, 4)},
+        {(0, 2), (2, 4), (1, 4), (1, 3), (0, 3)},
+    ]
+    no_c5_count = 0
+    for mask in range(32):
+        es = set(base5)
+        for i in range(5):
+            if (mask >> i) & 1:
+                es.add(chords5[i])
+        if any(cyc <= es for cyc in c5_cycles):
+            continue
+        no_c5_count += 1
+        d0 = sum(1 for a, b in es if 0 in (a, b))
+        d4 = sum(1 for a, b in es if 4 in (a, b))
+        if d0 > 2 or d4 > 3 or d0 + d4 > 4:
+            return False, f"M6 Lemma 5.3 violation at mask={mask}: d0={d0}, d4={d4}"
+    if no_c5_count != 6:
+        return False, f"M6 Lemma 5.3 survivor count drift: {no_c5_count} != 6"
+
+    return True, "M6 Paper #19 first-principles graph/telescoping/K3/Master-g/Ed8/Ed9 laws OK"
 
 
 def check_abstract_claims_consistency(
@@ -487,8 +598,9 @@ def check_tex_bib_security_m8(tex_text: str, bib_text: str, label: str) -> List[
 
 
 def check_paper19_manuscript_m6(tex_text: str) -> List[str]:
-    """M6 (.tex guard): Forbid retired Paper #19 Edition 5/7 errata and require Edition 6/8 repairs."""
+    """M6 (.tex guard): Forbid retired Paper #19 Edition 5/7/8 errata and require Edition 6/8/9 repairs."""
     errs: List[str] = []
+    body_no_err_rows = re.sub(r"(?m)^\s*\\texttt\{ERR-CD-(?:27|28|29)\}.*$", "", tex_text)
     if re.search(r"xa,\s*xu,\s*xv,\s*ya,\s*yb,\s*ua,\s*vb,\s*ab", tex_text):
         errs.append("M6: retired 8-edge witness {xa, xu, xv, ya, yb, ua, vb, ab} reintroduced (ERR-CD-20)")
     if re.search(r"\(\\lambda\s*-\s*4\)\s*\(\s*q\s*-\s*r\s*\)", tex_text):
@@ -506,6 +618,17 @@ def check_paper19_manuscript_m6(tex_text: str) -> List[str]:
         errs.append("M6: stale Theorem 7 mixed convention n=2r(m-1)+2 reintroduced (ERR-CD-25)")
     if re.search(r"either separate \$?G\$? directly or isolate \$?u\$? via \$?v \\in S", tex_text):
         errs.append("M6: incomplete Theorem 23(1) cut transfer omitting Case (b) reintroduced (ERR-CD-26)")
+    if re.search(
+        r"minimal\s+among\s+\$?2\$?-connected\s+graphs\s+for\s+(?:the\s+)?equal-length|"
+        r"always\s+lifts\s+to\s+an?\s+equal-length",
+        body_no_err_rows,
+        re.I,
+    ):
+        errs.append("M6: refuted equal-length Kelmans lifting / C6 equal-length minimality claim reintroduced (ERR-CD-27)")
+    if re.search(r"813\s+(?:split\s+pts|closed|cells|points)|all\s+\$?813\$?", body_no_err_rows, re.I):
+        errs.append("M6: stale Master-g 813 closed-point count reintroduced (ERR-CD-29)")
+    if re.search(r"15/19\s+proved\s*\+\s*4/19\s+partial|4/19\s+partial\s+Mathlib4", body_no_err_rows, re.I):
+        errs.append("M6: stale 4/19 partial Mathlib4 formalization scope reintroduced (ERR-CD-29)")
     for req in (
         "ERR-CD-20",
         "ERR-CD-21",
@@ -514,17 +637,27 @@ def check_paper19_manuscript_m6(tex_text: str) -> List[str]:
         "ERR-CD-24",
         "ERR-CD-25",
         "ERR-CD-26",
+        "ERR-CD-27",
+        "ERR-CD-28",
+        "ERR-CD-29",
         "PRISMA-Math",
         "lem:path4_no_c4",
+        "lem:path5_no_c5",
+        "lem:kappa_boost",
         r"5\delta - 1",
         r"4(\lambda - g) + 4r",
         r"5(\lambda - g) - 2 + 4r + r_2 - (\lambda - 5)q - e",
-        r"\min\{q + 8, 10\}",
+        r"\min\{q+8, 10\}",
+        r"2{,}184",
+        "736",
+        "170",
+        r"H_{\mathrm{Paw}}",
+        "F_5",
         "gutierrez2026",
         "csikvari2011",
     ):
         if req not in tex_text:
-            errs.append(f"M6: missing required Edition 6/8 marker/formula `{req}` in Paper #19 .tex")
+            errs.append(f"M6: missing required Edition 6/8/9 marker/formula `{req}` in Paper #19 .tex")
     return errs
 
 
@@ -872,7 +1005,7 @@ def check_paper22_verifiers_m12(verifier_sources: List[Tuple[str, str]]) -> List
 
 
 def run_self_test() -> Tuple[bool, str]:
-    """Verify M1-M12 live first-principles laws plus 1 positive + 26 negative synthetic controls."""
+    """Verify M1-M12 live first-principles laws plus 1 positive + 29 negative synthetic controls."""
     ok_fp, msg_fp = _compute_first_principles_witnesses()
     if not ok_fp:
         return False, msg_fp
@@ -914,10 +1047,12 @@ def run_self_test() -> Tuple[bool, str]:
         if not check_manuscript_math_coherence(bad_tex, bad_cpp):
             return False, f"Negative control {label} failed to trigger"
 
-    # M6 Paper #19 .tex positive + 5 negative controls (Ed.5/7 errata: ERR-CD-20, 22, 23, 25, 26)
+    # M6 Paper #19 .tex positive + 8 negative controls (Ed.5/7/8 errata: ERR-CD-20,22,23,25,26,27,29)
     good_p19 = (
-        r"PRISMA-Math ERR-CD-20 ERR-CD-21 ERR-CD-22 ERR-CD-23 ERR-CD-24 ERR-CD-25 ERR-CD-26; "
-        r"\label{lem:path4_no_c4}; n \ge 5\delta - 1; \min\{q + 8, 10\}; "
+        r"PRISMA-Math ERR-CD-20 ERR-CD-21 ERR-CD-22 ERR-CD-23 ERR-CD-24 ERR-CD-25 ERR-CD-26 "
+        r"ERR-CD-27 ERR-CD-28 ERR-CD-29; "
+        r"\label{lem:path4_no_c4}; \label{lem:path5_no_c5}; \label{lem:kappa_boost}; "
+        r"n \ge 5\delta - 1; \min\{q+8, 10\}; H_{\mathrm{Paw}}; F_5; 2{,}184; 736; 170; "
         r"\citet{gutierrez2026} \citet{csikvari2011}; "
         r"(\lambda - 4)q < 4(\lambda - g) + 4r; "
         r"S_g = 5(\lambda - g) - 2 + 4r + r_2 - (\lambda - 5)q - e"
@@ -934,6 +1069,12 @@ def run_self_test() -> Tuple[bool, str]:
         return False, "M6 stale Theorem 7 mixed convention negative control failed to trigger"
     if not check_paper19_manuscript_m6(good_p19 + r" either separate $G$ directly or isolate $u$ via $v \in S$"):
         return False, "M6 incomplete Theorem 23(1) cut transfer negative control failed to trigger"
+    if not check_paper19_manuscript_m6(good_p19 + " C6 is minimal among $2$-connected graphs for equal-length lifting"):
+        return False, "M6 refuted equal-length minimality negative control failed to trigger"
+    if not check_paper19_manuscript_m6(good_p19 + " closes 813 closed cells"):
+        return False, "M6 stale Master-g 813 closed count negative control failed to trigger"
+    if not check_paper19_manuscript_m6(good_p19 + " 15/19 proved + 4/19 partial"):
+        return False, "M6 stale 4/19 partial Mathlib4 scope negative control failed to trigger"
 
     # M7 positive + 2 negative controls (PRISMA count drift & Tier A/B count contradiction)
     good_abs_doc = (
@@ -1011,7 +1152,7 @@ def run_self_test() -> Tuple[bool, str]:
     if not check_paper22_verifiers_m12([("bad_v22", "paired_tn = 24; assert(!(1 == 2));")]):
         return False, "M12 verifier assigned-counter/tautology negative control failed to trigger"
 
-    return True, "M1-M12 first-principles laws + 1+26 synthetic math/abstract/TeX/verifier/dimensional controls OK"
+    return True, "M1-M12 first-principles laws + 1+29 synthetic math/abstract/TeX/verifier/dimensional controls OK"
 
 
 def verify_math_pillar_coherence() -> Tuple[bool, str]:
@@ -1119,7 +1260,7 @@ def verify_math_pillar_coherence() -> Tuple[bool, str]:
 
     if errs:
         return False, "; ".join(errs[:5])
-    return True, f"12/12 Math & Claims Coherence checks (M1-M12 + {len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} Abstract/TeX + 1+26 controls)"
+    return True, f"12/12 Math & Claims Coherence checks (M1-M12 + {len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} Abstract/TeX + 1+29 controls)"
 
 
 if __name__ == "__main__":

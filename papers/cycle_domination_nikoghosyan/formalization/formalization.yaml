@@ -175,7 +175,7 @@ related_formalizations:
     relationship: "builds-on"
     note: >-
       Zero-Mathlib Lean 4.36.0 constructive companion in this repository
-      (66/66 choice-free theorems, 0 Classical.choice, 0 sorryAx); this
+      (78/78 choice-free theorems, 0 Classical.choice, 0 sorryAx); this
       Mathlib4 package lifts the graph-theoretic and real-analytic core onto
       canonical Mathlib4 SimpleGraph, Walk.IsCycle, Walk.IsPath, and R types.
   - id: "https://proofatlas.org"
