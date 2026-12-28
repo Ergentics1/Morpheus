@@ -3,14 +3,14 @@
 # Author: Ashton Wilson (Ergentics, LLC)
 # Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 # SPDX-License-Identifier: Apache-2.0
-"""First-Principles Mathematical Pillar Coherence & Structural Self-Audit (M1-M11).
+"""First-Principles Mathematical Pillar Coherence & Structural Self-Audit (M1-M12).
 
 Zero external dependencies (Python 3.12+ standard library only). Independently
-recomputes analytical constants across Papers #18-#21, audits Abstract-vs-Body
-claims (M7), TeX/BibTeX execution/obfuscation security (M8), Paper #20/#21
-invariants (M9-M10), and PRISMA-Math v1.6 RG-6 dimensional homogeneity,
+recomputes analytical constants across Papers #18-#22, audits Abstract-vs-Body
+claims (M7), TeX/BibTeX execution/obfuscation security (M8), Paper #20/#21/#22
+invariants (M9-M10, M12), and PRISMA-Math v1.6 RG-6 dimensional homogeneity,
 Euclidean-vs-spatial Derrick scaling, chiral anomaly degree, and normalization
-parity (M11), backed by 1 positive + 23 negative synthetic controls so no gate
+parity (M11), backed by 1 positive + 26 negative synthetic controls so no gate
 can silently regress into a stub.
 
 Usage:
@@ -774,8 +774,105 @@ def check_dimensional_claim_m11(
     return errs
 
 
+def _compute_m12_paper22_first_principles() -> Tuple[bool, str]:
+    """M12 (Paper #22): Exact Symanzik, 2I golden-ratio, KS -21/64 & 2x2 concavity, LTW04 eta, & 24-pair CI laws."""
+    # 1. Dual Luscher-Weisz uniqueness: c0 + 8 c1 = 1, c0 + 20 c1 = 0 => (c0, c1) = (5/3, -1/12)
+    c0, c1 = 5.0 / 3.0, -1.0 / 12.0
+    if not (math.isclose(c0 + 8.0 * c1, 1.0, abs_tol=1e-15) and math.isclose(c0 + 20.0 * c1, 0.0, abs_tol=1e-15)):
+        return False, "M12 Luscher-Weisz (5/3, -1/12) identity drift"
+
+    # 2. Binary icosahedral 2I spin-6 golden-ratio orthogonality vs superseded [1,-1,-1,1] failure (ERR-YM-02)
+    phi = (1.0 + math.sqrt(5.0)) / 2.0
+    j6_exact = (96.0 + 24.0 * (phi - 1.0 / phi)) / 120.0
+    if not math.isclose(j6_exact, 1.0, abs_tol=1e-15):
+        return False, f"M12 2I j=6 golden-ratio orthogonality drift: {j6_exact}"
+
+    # 3. Kogut-Susskind -21/64 weak-coupling shift and exact 2x2 raw-beta convexity vs affine concavity (ERR-YM-01)
+    if not math.isclose(-0.25 - 5.0 / 64.0, -21.0 / 64.0, abs_tol=1e-15):
+        return False, "M12 Kogut-Susskind -21/64 perturbation drift"
+    beta = 2.30
+    def e0_2x2(b: float) -> float:
+        return (1.0 / b) * (3.0 / 8.0 - math.sqrt(9.0 / 64.0 + (b**4) / 4.0))
+    h = 1e-4
+    d2_raw = (e0_2x2(beta + h) - 2.0 * e0_2x2(beta) + e0_2x2(beta - h)) / (h * h)
+    if not (0.035 < d2_raw < 0.037):
+        return False, f"M12 KS 2x2 raw-beta convexity witness drift: {d2_raw}"
+    lam = beta * beta
+    def f_aff(lv: float) -> float:
+        return 3.0 / 8.0 - math.sqrt(9.0 / 64.0 + (lv * lv) / 4.0)
+    d2_aff = (f_aff(lam + h) - 2.0 * f_aff(lam) + f_aff(lam - h)) / (h * h)
+    if not (-0.0020 < d2_aff < -0.0017):
+        return False, f"M12 KS 2x2 affine concavity witness drift: {d2_aff}"
+
+    # 4. SU(4) quartic Casimir breaking (ERR-YM-03) and 2-loop Banks-Zaks sign flip at (N, n_f) = (3, 16)
+    if 2 * (1**4 + 1**4 + (-1)**4 + (-1)**4) == (1**2 + 1**2 + (-1)**2 + (-1)**2) ** 2:
+        return False, "M12 SU(4) quartic witness failed to separate from SU(3)"
+    if (11 * 3 - 2 * 16) != 1 or (34 * 27 - (13 * 9 - 3) * 16) != -906:
+        return False, "M12 2-loop Banks-Zaks (N=3, n_f=16) sign-flip drift"
+
+    # 5. LTW04 Table 16 N=6, k=3 interpolation ratio eta_{6,3} = (1.886 - 1.8) / (2.0 - 1.8) = 0.430 (ERR-YM-09)
+    r_cas_63 = (3.0 * (6.0 - 3.0)) / (6.0 - 1.0)
+    r_sin_63 = math.sin(3.0 * math.pi / 6.0) / math.sin(math.pi / 6.0)
+    eta_63 = (1.886 - r_cas_63) / (r_sin_63 - r_cas_63)
+    if not math.isclose(eta_63, 0.430, abs_tol=1e-12):
+        return False, f"M12 LTW04 eta_63 drift: {eta_63}"
+
+    # 6. Exact 24/24 two-sided 95% Clopper-Pearson lower bound 0.025^(1/24) = 0.857526...
+    cp_lo_24 = 0.025 ** (1.0 / 24.0)
+    if not (0.8575 < cp_lo_24 < 0.8576):
+        return False, f"M12 Clopper-Pearson 24/24 lower bound drift: {cp_lo_24}"
+
+    return True, "M12 Paper #22 Symanzik/2I/KS/SU(4)/LTW04/RG/CP95 first-principles laws OK"
+
+
+def check_paper22_manuscript_m12(tex_text: str) -> List[str]:
+    """M12 Paper #22 .tex regression guard: ERR-YM-01..09 disclosures, exact laws, & zero stale regressions."""
+    errs: List[str] = []
+    # Strip historical ERR-YM-01..09 audit-table rows and explicit refutation clauses citing ERR-YM-01..09
+    body_no_err_rows = re.sub(
+        r"(?m)^(?:\s*\\texttt\{ERR-YM-0[1-9]\}|.*refuting.*\\texttt\{ERR-YM-0[1-9]\}).*$",
+        "",
+        tex_text,
+    )
+    if re.search(r"\\eta_\{6,3\}\s*=\s*0\.04\b|Casimir floor\s*\(0\.04\)", body_no_err_rows):
+        errs.append("M12: regressed to misquoted LTW04 eta_{6,3} = 0.04 Casimir floor (ERR-YM-09)")
+    if re.search(r"\b106\s+choice-free\b|\b325\s+cumulative\b", body_no_err_rows):
+        errs.append("M12: regressed to padded 106/325 proof count (ERR-YM-07 / RG-4)")
+    if re.search(r"large-\$?N\$?\s+glueball\s+ratio\s+(?:of\s+)?3\.307\b", body_no_err_rows):
+        errs.append("M12: regressed to misquoted Athenodorou-Teper 3.307 ratio instead of 3.072(14) (ERR-YM-09)")
+    for req in (
+        "PRISMA-Math v1.6",
+        "ERR-YM-01",
+        "ERR-YM-09",
+        "clopper1934",
+        "matthews1975",
+        "dvoretzky1956",
+        "massart1990",
+        "-21/64",
+        "0.430",
+        "3.072(14)",
+        "91.1880(20)",
+        r"\mathrm{MCC} = 1.000",
+        r"C_{\mathrm{cal}} = 1.00",
+    ):
+        if req not in tex_text:
+            errs.append(f"M12: Paper #22 .tex missing required token `{req}`")
+    return errs
+
+
+def check_paper22_verifiers_m12(verifier_sources: List[Tuple[str, str]]) -> List[str]:
+    """M12 Paper #22 verifier anti-tautology & live-evaluation guard (RG-2 across Py/Rust/C++20/Swift)."""
+    errs: List[str] = []
+    for name, src in verifier_sources:
+        if re.search(r"\b(?:paired_tp|paired_tn)\s*=\s*24\b|\bint\s+traps_p22\s*=\s*24\s*;", src):
+            errs.append(f"M12 ({name}): directly assigned paired-control total detected (RG-2)")
+        if re.search(r"!\(\s*0\s*==\s*1\s*\)|!\(\s*2\s*==\s*3\s*\)|!\(\s*3\s*==\s*2\s*\)|!\(\s*1\s*==\s*2\s*\)", src):
+            errs.append(f"M12 ({name}): literal integer tautology detected in verifier control (RG-2)")
+    return errs
+
+
 def run_self_test() -> Tuple[bool, str]:
-    """Verify M1-M11 live first-principles laws plus 1 positive + 23 negative synthetic controls."""
+    """Verify M1-M12 live first-principles laws plus 1 positive + 26 negative synthetic controls."""
     ok_fp, msg_fp = _compute_first_principles_witnesses()
     if not ok_fp:
         return False, msg_fp
@@ -791,6 +888,9 @@ def run_self_test() -> Tuple[bool, str]:
     ok_m11, msg_m11 = _compute_m11_dimensional_coherence()
     if not ok_m11:
         return False, msg_m11
+    ok_m12, msg_m12 = _compute_m12_paper22_first_principles()
+    if not ok_m12:
+        return False, msg_m12
 
     good_tex = (
         r"\operatorname{rank}(\mathbf{R}_6) \le 5; \cos_F = 0.706456; R_V^{\mathrm{std}} = 0.829331; "
@@ -897,11 +997,25 @@ def run_self_test() -> Tuple[bool, str]:
     if not check_dimensional_claim_m11(4, 3, False, 2, 0, 3.0, 1.0, 3):
         return False, "M11 Wilson/KS 2N_c normalization negative control failed to trigger"
 
-    return True, "M1-M11 first-principles laws + 1+23 synthetic math/abstract/TeX/verifier/dimensional controls OK"
+    # M12 Paper #22 positive + 3 negative controls (ERR-YM-09 stale 0.04, ERR-YM-07 106-padding, RG-2 assigned/tautology)
+    good_p22 = (
+        r"PRISMA-Math v1.6 ERR-YM-01 ERR-YM-09 \citep{clopper1934,matthews1975,dvoretzky1956,massart1990}; "
+        r"-21/64; 0.430; 3.072(14); 91.1880(20); \mathrm{MCC} = 1.000; C_{\mathrm{cal}} = 1.00"
+    )
+    if check_paper22_manuscript_m12(good_p22) or check_paper22_verifiers_m12(good_verifiers):
+        return False, "M12 Paper #22 positive control failed"
+    if not check_paper22_manuscript_m12(good_p22 + r" gives $\eta_{6,3} = 0.04$"):
+        return False, "M12 misquoted LTW04 eta_{6,3}=0.04 negative control failed to trigger"
+    if not check_paper22_manuscript_m12(good_p22 + " proves 106 choice-free lemmas"):
+        return False, "M12 padded 106 choice-free negative control failed to trigger"
+    if not check_paper22_verifiers_m12([("bad_v22", "paired_tn = 24; assert(!(1 == 2));")]):
+        return False, "M12 verifier assigned-counter/tautology negative control failed to trigger"
+
+    return True, "M1-M12 first-principles laws + 1+26 synthetic math/abstract/TeX/verifier/dimensional controls OK"
 
 
 def verify_math_pillar_coherence() -> Tuple[bool, str]:
-    """Run M1-M11 synthetic self-test, live Paper #18/#19/#20/#21 math laws, Abstract-vs-Body M7, TeX M8, & RG-6 M11."""
+    """Run M1-M12 synthetic self-test, live Paper #18-#22 math laws, Abstract-vs-Body M7, TeX M8, & RG-6 M11."""
     ok_st, msg_st = run_self_test()
     if not ok_st:
         return False, msg_st
@@ -961,6 +1075,24 @@ def verify_math_pillar_coherence() -> Tuple[bool, str]:
         v21_loaded.append((v_name, v_path.read_text(encoding="utf-8", errors="replace")))
     errs.extend(check_paper21_verifiers_m10(v21_loaded))
 
+    p22_tex_path = ROOT / "papers/yang_mills_correspondence/paper/yang_mills_correspondence.tex"
+    if not p22_tex_path.is_file():
+        return False, "Missing Paper #22 .tex"
+    errs.extend(check_paper22_manuscript_m12(p22_tex_path.read_text(encoding="utf-8")))
+
+    p22_verifiers = [
+        ("p22_python", ROOT / "papers/yang_mills_correspondence/code/yang_mills_verify.py"),
+        ("p22_rust", ROOT / "papers/yang_mills_correspondence/rust/src/main.rs"),
+        ("p22_cpp", ROOT / "papers/yang_mills_correspondence/cpp/yang_mills_verify.cpp"),
+        ("p22_swift", ROOT / "papers/yang_mills_correspondence/swift/yang_mills_verify.swift"),
+    ]
+    v22_loaded: List[Tuple[str, str]] = []
+    for v_name, v_path in p22_verifiers:
+        if not v_path.is_file():
+            return False, f"Missing Paper #22 verifier {v_path.relative_to(ROOT)}"
+        v22_loaded.append((v_name, v_path.read_text(encoding="utf-8", errors="replace")))
+    errs.extend(check_paper22_verifiers_m12(v22_loaded))
+
     prisma_path = ROOT / "PRISMA-M.md"
     if not prisma_path.is_file():
         return False, "Missing PRISMA-M.md"
@@ -987,7 +1119,7 @@ def verify_math_pillar_coherence() -> Tuple[bool, str]:
 
     if errs:
         return False, "; ".join(errs[:5])
-    return True, "11/11 Math & Claims Coherence checks (M1-M11 + 18/18 Abstract/TeX + 1+23 controls)"
+    return True, f"12/12 Math & Claims Coherence checks (M1-M12 + {len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} Abstract/TeX + 1+26 controls)"
 
 
 if __name__ == "__main__":

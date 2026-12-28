@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       paper:
-        description: "Canonical paper slug to mint/update (or 'all' for all 18 papers)"
+        description: "Canonical paper slug to mint/update (or 'all' for all 19 papers)"
         required: true
-        default: "spectral-graph-interlacing-tauceti"
+        default: "yang-mills-correspondence"
         type: choice
         options:
+          - yang-mills-correspondence
           - spectral-graph-interlacing-tauceti
           - discrete-time-flatness
           - cycle-domination-nikoghosyan

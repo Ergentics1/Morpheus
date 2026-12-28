@@ -4,8 +4,8 @@
 
 - **Formal Model:** `ZFC - Inf` Ackermann Hereditarily-Finite (`u64`) defect bitset `D <= 2^8 - 1`; a document or workspace is clean iff `D = 0` (empty set by Extensionality).
 - **Keyed SplitMix64 Ledger Seed:** `0x5a46434547524531`
-- **Deterministic Ledger Seal:** `xor=0x3b3a404295834234`, `fnv=0xec9f4dc8d3db644d`
-- **Portfolio Sweep Totals:** `24/24` paper workspaces clean · `116` PDFs (`75` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `89` TeX/Typst sources · `2040/2040` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
+- **Deterministic Ledger Seal:** `xor=0x34c2552d5e603294`, `fnv=0x560521ebe0f3b0cf`
+- **Portfolio Sweep Totals:** `24/24` paper workspaces clean · `125` PDFs (`84` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `99` TeX/Typst sources · `2221/2221` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
 
 ## 1. ZFC (`ZFC - Inf`) Finite-Set Defect Atoms (`E0`–`E7`)
 
@@ -47,11 +47,11 @@
 | `papers/wp033_halo_tag_guidance` | `1` (`1 / 0`) | `10/10` | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/wp034_null_cone_gravity` | `1` (`1 / 0`) | `16/16` | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/wp035_tuft_hagedorn_repair` | `1` (`1 / 0`) | `10/10` | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
-| `papers/yang_mills_correspondence` | `0` (`0 / 0`) | `0/0` | `0` | `0` | `0/0` | `0` | `0x00` | **PASS** |
+| `papers/yang_mills_correspondence` | `9` (`9 / 0`) | `181/181` | `0` | `0` | `0/0` | `10` | `0x00` | **PASS** |
 
 ## 3. Frozen-Baseline Scope & Epistemic Boundaries (`Rule 5` & `NEG-E36`)
 
-1. **Uncompressed `%PDF-1.4` (`0 /ObjStm`) vs. Legacy `/ObjStm` Baselines:** All `75` zero-`ObjStm` PDFs across graduated `%PDF-1.4` manuscripts and vector TikZ figures undergo complete indirect-object `/Font` -> `/FontDescriptor` -> `/FontFile*` inspection (`E0`–`E4`). Earlier frozen `%PDF-1.5` baselines (`41` PDFs across `PC-II`..`PC-VIII` & Paper `#14`) store indirect font dictionaries inside FlateDecode `/ObjStm` streams; per `AGENTS.md` Rule 5 & Rule 6, they are preserved untouched and audited honestly on uncompressed top-level dictionaries (`E2`–`E4`) plus their `.tex`/`.typ` sources (`E4`–`E7`).
+1. **Uncompressed `%PDF-1.4` (`0 /ObjStm`) vs. Legacy `/ObjStm` Baselines:** All `84` zero-`ObjStm` PDFs across graduated `%PDF-1.4` manuscripts and vector TikZ figures undergo complete indirect-object `/Font` -> `/FontDescriptor` -> `/FontFile*` inspection (`E0`–`E4`). Earlier frozen `%PDF-1.5` baselines (`41` PDFs across `PC-II`..`PC-VIII` & Paper `#14`) store indirect font dictionaries inside FlateDecode `/ObjStm` streams; per `AGENTS.md` Rule 5 & Rule 6, they are preserved untouched and audited honestly on uncompressed top-level dictionaries (`E2`–`E4`) plus their `.tex`/`.typ` sources (`E4`–`E7`).
 2. **Root Frozen Paper `#01` Figures & Verbatim `cleanroom/` Intakes:** Root `paper/figures/*.pdf` (`8` legacy `/Type3` matplotlib figures from frozen Paper `#01`) and `papers/*/cleanroom/` verbatim intakes are strictly exempted from diff-scoped PR mutation gates (`B19`–`B23`) per `AGENTS.md` Rule 5.
 3. **Exact PDF Name Delimiter Boundary (`NEG-E36`):** PDF Name tokens are checked strictly on ISO 32000-1 delimiter boundaries outside `stream...endstream`, eliminating `/JS` false positives on real embedded subset font names (e.g. `/BaseFont/JSBZKE+DejaVuSansMono-Bold` in `wp031_3d_j2_hil`) while deterministically trapping every genuine `/JS` or `/JavaScript` dictionary key.
 

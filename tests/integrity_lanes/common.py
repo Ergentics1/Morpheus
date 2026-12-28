@@ -124,6 +124,12 @@ CANONICAL_PAPERS: List[Tuple[str, str, str, str]] = [
         "papers/spectral_graph_interlacing_tauceti/paper/references.bib",
         "papers/spectral_graph_interlacing_tauceti/arxiv/spectral-graph-interlacing-tauceti-arxiv.tar.gz",
     ),
+    (
+        "Paper #22 (Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification)",
+        "papers/yang_mills_correspondence/paper/yang_mills_correspondence.tex",
+        "papers/yang_mills_correspondence/paper/references.bib",
+        "papers/yang_mills_correspondence/arxiv/yang-mills-correspondence-arxiv.tar.gz",
+    ),
 ]
 
 # Rule 5 frozen-baseline waiver map (Horizon Synthesis Piece II graduated in v1.10.0: 0 waivers remaining).

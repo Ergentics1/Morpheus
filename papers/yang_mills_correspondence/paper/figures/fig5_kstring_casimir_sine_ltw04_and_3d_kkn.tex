@@ -1,0 +1,120 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+
+  % ===== LEFT PANEL: LTW04 Table 16 k-Strings vs Casimir & Sine Law =====
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.30, 5.32) {(a) 4D $k$-Strings: LTW04 Table~16 vs.\ Casimir \& Sine};
+    % 6 channels x = 1..6 -> x*0.90, y in [1.0, 3.0] -> (y - 1.0)*1.95 + 0.65
+    \draw[gray!55, thin, ->] (0.0, 0.65) -- (5.95, 0.65);
+    \draw[gray!55, thin, ->] (0.0, 0.65) -- (0.0, 4.72) node[above=1pt, black] {$\sigma_k / \sigma_1$};
+
+    \foreach \yv in {1.0, 1.5, 2.0, 2.5, 3.0} {
+      \pgfmathsetmacro{\yy}{(\yv - 1.0)*1.95 + 0.65}
+      \draw[gray!60] (-0.06, \yy) -- (0.06, \yy) node[left=2pt, font=\tiny, black] {\yv};
+      \draw[gray!18, very thin] (0.06, \yy) -- (5.75, \yy);
+    }
+
+    % Channel data: idx / label / R_Cas / R_Sin / meas / err
+    \foreach \i/\lbl/\rc/\rs/\mm/\ee in {
+      1/{(4,2)}/1.3333/1.4142/1.358/0.033,
+      2/{(6,2)}/1.6000/1.7321/1.675/0.031,
+      3/{(6,3)}/1.8000/2.0000/1.886/0.061,
+      4/{(8,2)}/1.7143/1.8478/1.779/0.051,
+      5/{(8,3)}/2.1429/2.4142/2.380/0.100,
+      6/{(8,4)}/2.2857/2.6131/2.690/0.170
+    } {
+      \pgfmathsetmacro{\xx}{\i * 0.90}
+      \pgfmathsetmacro{\yc}{(\rc - 1.0)*1.95 + 0.65}
+      \pgfmathsetmacro{\ys}{(\rs - 1.0)*1.95 + 0.65}
+      \pgfmathsetmacro{\ym}{(\mm - 1.0)*1.95 + 0.65}
+      \pgfmathsetmacro{\ylo}{(\mm - \ee - 1.0)*1.95 + 0.65}
+      \pgfmathsetmacro{\yhi}{(\mm + \ee - 1.0)*1.95 + 0.65}
+
+      \node[font=\tiny, anchor=north] at (\xx, 0.56) {\lbl};
+      % Vertical band [R_Cas, R_Sin]
+      \fill[colTeal!18] (\xx - 0.16, \yc) rectangle (\xx + 0.16, \ys);
+      \draw[colBlue, very thick] (\xx - 0.22, \yc) -- (\xx + 0.22, \yc);
+      \draw[colOrange, very thick] (\xx - 0.22, \ys) -- (\xx + 0.22, \ys);
+      % LTW04 error bar + central dot
+      \draw[black, thick] (\xx, \ylo) -- (\xx, \yhi);
+      \draw[black, thick] (\xx - 0.07, \ylo) -- (\xx + 0.07, \ylo);
+      \draw[black, thick] (\xx - 0.07, \yhi) -- (\xx + 0.07, \yhi);
+      \fill[colRed] (\xx, \ym) circle (2.0pt);
+    }
+
+    \node[draw=gray!50, fill=white, rounded corners=2pt, font=\tiny, align=left, inner sep=2.5pt, anchor=north west] at (0.14, 4.58) {
+      \textcolor{colOrange}{\rule{0.32cm}{1.4pt}} MQCD Sine $R_{\mathrm{Sin}}$\\
+      \textcolor{colBlue}{\rule{0.32cm}{1.4pt}} Casimir $R_{\mathrm{Cas}}$\\
+      \textcolor{colRed}{$\bullet$} LTW04 Table~16 ($\pm 1\sigma$)\\
+      $6/6$ $1\sigma$-band compatible; $\eta_{6,3}{=}0.430$
+    };
+  \end{scope}
+
+  % ===== RIGHT PANEL: 3D SU(N) String Tension sqrt(sigma)/(g^2 N): KKN vs Teper (1999) =====
+  \begin{scope}[xshift=8.25cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.25, 5.32) {(b) 3D $\mathrm{SU}(N)$ $\sqrt{\sigma}/(g^2 N)$: KKN vs.\ Teper~(1999)};
+    % x: 1/N^2 in [0, 0.28] -> x*19.5; y in [0.160, 0.205] -> (y - 0.160)*85.0 + 0.65
+    \draw[gray!55, thin, ->] (0.0, 0.65) -- (5.80, 0.65) node[right, black] {$1/N^2$};
+    \draw[gray!55, thin, ->] (0.0, 0.65) -- (0.0, 4.72) node[above=1pt, black] {$\sqrt{\sigma}/(g^2 N)$};
+
+    \foreach \xv/\xl in {0.0/0, 0.0625/{1/16}, 0.1111/{1/9}, 0.25/{1/4}} {
+      \pgfmathsetmacro{\xx}{\xv * 19.5}
+      \draw[gray!60] (\xx, 0.59) -- (\xx, 0.71) node[below=2pt, font=\tiny, black] {\xl};
+      \draw[gray!18, very thin] (\xx, 0.71) -- (\xx, 4.50);
+    }
+    \foreach \yv in {0.16, 0.17, 0.18, 0.19, 0.20} {
+      \pgfmathsetmacro{\yy}{(\yv - 0.160)*85.0 + 0.65}
+      \draw[gray!60] (-0.06, \yy) -- (0.06, \yy) node[left=2pt, font=\tiny, black] {\yv};
+      \draw[gray!18, very thin] (0.06, \yy) -- (5.55, \yy);
+    }
+
+    % Exact KKN analytic curve: sqrt((1 - x)/(8*pi))
+    \draw[colBlue, very thick, smooth] plot coordinates {
+      (0.000, {(0.19947 - 0.160)*85.0 + 0.65})
+      (0.780, {(0.19549 - 0.160)*85.0 + 0.65})
+      (1.219, {(0.19317 - 0.160)*85.0 + 0.65})
+      (2.167, {(0.18806 - 0.160)*85.0 + 0.65})
+      (3.500, {(0.18065 - 0.160)*85.0 + 0.65})
+      (4.875, {(0.17275 - 0.160)*85.0 + 0.65})
+    };
+    \fill[colBlue] (0.0, {(0.19947 - 0.160)*85.0 + 0.65}) circle (1.8pt);
+    \node[font=\tiny, colBlue, anchor=west] at (0.14, {(0.19947 - 0.160)*85.0 + 0.94}) {$N{=}\infty\ (1/\sqrt{8\pi})$};
+
+    % Exact Teper (1999, Eq. 44) points from Table 4 Panel B + KKN markers
+    \foreach \xinv/\kkn/\tep/\tag/\dx/\dy in {
+      0.0400/0.19549/0.19320/{5}/-0.02/-0.52,
+      0.0625/0.19317/0.18950/{4}/0.16/0.12,
+      0.1111/0.18806/0.18433/{3}/0.14/0.12,
+      0.2500/0.17275/0.16750/{2}/0.00/0.18%
+    } {
+      \pgfmathsetmacro{\xx}{\xinv * 19.5}
+      \pgfmathsetmacro{\yk}{(\kkn - 0.160)*85.0 + 0.65}
+      \pgfmathsetmacro{\yt}{(\tep - 0.160)*85.0 + 0.65}
+      \draw[gray!55, densely dotted] (\xx, \yt) -- (\xx, \yk);
+      \fill[colBlue] (\xx, \yk) circle (1.6pt);
+      \fill[colOrange] (\xx, \yt) circle (2.2pt);
+      \node[font=\tiny, anchor=south] at (\xx + \dx, \yk + \dy) {$N{=}\tag$};
+    }
+
+    \node[draw=gray!50, fill=white, rounded corners=2pt, font=\tiny, align=left, inner sep=2.5pt, anchor=south west] at (0.18, 0.78) {
+      \textcolor{colBlue}{\rule{0.35cm}{1.2pt}} KKN exact $\sqrt{(N^2{-}1)/(8\pi N^2)}$\\
+      \textcolor{colOrange}{$\bullet$} Teper~(1999), \textit{PRD} 59, 014512\\
+      Max rel.\ discrepancy $3.13\%$ ($N{=}2$)
+    };
+  \end{scope}
+\end{tikzpicture}
+\end{document}

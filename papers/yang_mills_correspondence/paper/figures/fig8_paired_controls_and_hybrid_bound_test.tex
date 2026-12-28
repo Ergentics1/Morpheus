@@ -1,0 +1,100 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+
+  % ===== LEFT PANEL: 24/24 Live Paired Confusion Matrix =====
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.15, 4.35) {(a) Paired Controls Across Pillars S1--S6 ($24$ Pairs)};
+
+    % 2x2 confusion matrix grid (wide cells for zero CI edge touch)
+    \node[font=\tiny\bfseries] at (2.28, 3.92) {Predicted Valid};
+    \node[font=\tiny\bfseries] at (4.96, 3.92) {Predicted Defect};
+    \node[font=\tiny\bfseries, rotate=90] at (0.58, 3.04) {True Valid};
+    \node[font=\tiny\bfseries, rotate=90] at (0.58, 1.54) {True Defect};
+
+    \fill[colTeal!22] (1.00, 2.42) rectangle (3.56, 3.66);
+    \draw[colTeal, thick] (1.00, 2.42) rectangle (3.56, 3.66);
+    \node[colTeal, font=\small\bfseries] at (2.28, 3.18) {$\mathrm{TP} = 24$};
+    \node[colTeal, font=\tiny] at (2.28, 2.74) {$95\%$ CI $[0.858, 1.000]$};
+
+    \fill[gray!10] (3.68, 2.42) rectangle (6.24, 3.66);
+    \draw[gray!60] (3.68, 2.42) rectangle (6.24, 3.66);
+    \node[gray, font=\small\bfseries] at (4.96, 3.04) {$\mathrm{FN} = 0$};
+
+    \fill[gray!10] (1.00, 0.92) rectangle (3.56, 2.16);
+    \draw[gray!60] (1.00, 0.92) rectangle (3.56, 2.16);
+    \node[gray, font=\small\bfseries] at (2.28, 1.54) {$\mathrm{FP} = 0$};
+
+    \fill[colBlue!22] (3.68, 0.92) rectangle (6.24, 2.16);
+    \draw[colBlue, thick] (3.68, 0.92) rectangle (6.24, 2.16);
+    \node[colBlue, font=\small\bfseries] at (4.96, 1.68) {$\mathrm{TN} = 24$};
+    \node[colBlue, font=\tiny] at (4.96, 1.24) {$95\%$ CI $[0.858, 1.000]$};
+
+    \node[draw=colBlue, fill=colBlue!6, rounded corners=2pt, text width=5.20cm, align=center, inner sep=3pt, font=\tiny] at (3.62, 0.34)
+      {$\mathrm{MCC} = 1.000$ (all $24$ adversarial mutations\\independently detected with zero false outcomes)};
+  \end{scope}
+
+  % ===== RIGHT PANEL: 3-Arm Hybrid Bound Test Matrix H1-H8 (N=2,000) =====
+  \begin{scope}[xshift=7.75cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.15, 4.35) {(b) Hybrid Bound Test Detection (H1--H8, $N{=}2{,}000$)};
+
+    \node[font=\tiny\bfseries] at (2.42, 3.92) {D-only};
+    \node[font=\tiny\bfseries] at (3.80, 3.92) {S-only};
+    \node[font=\tiny\bfseries] at (5.12, 3.92) {Hybrid};
+    \node[font=\tiny\bfseries] at (6.48, 3.92) {Stoch.\ Hits};
+
+    \foreach \i/\lbl/\d/\hits in {
+      1/{H1: Weyl wall}/1/{$0/2000$},
+      2/{H2: KS trunc.}/0/{$163/200$},
+      3/{H3: Derrick crit.}/1/{$0/2000$},
+      4/{H4: TwoSum loss}/0/{$1813/2000$},
+      5/{H5: $\mathrm{SU}(3)$ $d_4$}/1/{$0/2000$},
+      6/{H6: Twist cancel}/0/{$1208/2000$},
+      7/{H7: Dashen cusp}/1/{$0/2000$},
+      8/{H8: Log hazard}/0/{$588/2000$}%
+    } {
+      \pgfmathsetmacro{\yy}{3.90 - \i*0.36}
+      \node[font=\tiny, anchor=east] at (1.84, \yy) {\lbl};
+      \ifnum\d=1
+        \fill[colTeal!25] (1.99, \yy-0.13) rectangle (2.85, \yy+0.13);
+        \draw[colTeal] (1.99, \yy-0.13) rectangle (2.85, \yy+0.13);
+        \node[colTeal, font=\tiny\bfseries] at (2.42, \yy) {PASS};
+        \fill[colRed!18] (3.37, \yy-0.13) rectangle (4.23, \yy+0.13);
+        \draw[colRed] (3.37, \yy-0.13) rectangle (4.23, \yy+0.13);
+        \node[colRed, font=\tiny] at (3.80, \yy) {MISS};
+      \else
+        \fill[colRed!18] (1.99, \yy-0.13) rectangle (2.85, \yy+0.13);
+        \draw[colRed] (1.99, \yy-0.13) rectangle (2.85, \yy+0.13);
+        \node[colRed, font=\tiny] at (2.42, \yy) {MISS};
+        \fill[colOrange!25] (3.37, \yy-0.13) rectangle (4.23, \yy+0.13);
+        \draw[colOrange] (3.37, \yy-0.13) rectangle (4.23, \yy+0.13);
+        \node[colOrange, font=\tiny\bfseries] at (3.80, \yy) {PASS};
+      \fi
+      \fill[colBlue!22] (4.69, \yy-0.13) rectangle (5.55, \yy+0.13);
+      \draw[colBlue, thick] (4.69, \yy-0.13) rectangle (5.55, \yy+0.13);
+      \node[colBlue, font=\tiny\bfseries] at (5.12, \yy) {PASS};
+      \node[font=\tiny] at (6.48, \yy) {\hits};
+    }
+
+    \draw[black, thick] (0.08, 0.78) -- (7.12, 0.78);
+    \node[font=\tiny\bfseries, anchor=east] at (1.84, 0.44) {Detected:};
+    \node[colOrange, font=\tiny\bfseries, align=center] at (2.42, 0.42) {4/8\\(0/4 stoch.)};
+    \node[colRed, font=\tiny\bfseries, align=center] at (3.80, 0.42) {4/8\\(0/4 walls)};
+    \node[colBlue, font=\tiny\bfseries, align=center] at (5.12, 0.42) {8/8\\(100\%)};
+    \node[font=\tiny, gray, align=center] at (6.48, 0.42) {DKW $\varepsilon_{95}$\\$0.0304$};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

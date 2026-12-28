@@ -2,14 +2,17 @@
 
 **Author:** Ashton Wilson (Ergentics, LLC)  
 **Standard:** `PRISMA-Math v1.6` (`RG-1`–`RG-6`, 6-axis $C_{\mathrm{cal}}$, Pure Swift `6.4` Dimensional Analysis Verification, Opt-In §12.4 Hybrid Bound Testing)  
-**Status:** Part 1A + Part 1B + Part 1C complete (verbatim Rule-5 cleanroom intake + zero-trust `NEG-M63`–`NEG-M71` audit + 4-language `0`-bit parity across Pure Python `3.12`, Zero-Crate Rust Ed. 2024, Freestanding C++20 `<cfenv>`, and Pure Swift `6.4` `SE-0458` + `32/32` choice-free Pure Lean `4.36.0` + `16/16` Mathlib4 `v4.36.0` 3-kernel Palomar package atop `3` reusable API modules + `16`-cert `L4_Sealed` `.mph`; Part 2 reconciled `%PDF-1.4` monograph + `8` pure-vector TikZ figures + `v1.28.0` release follows next).
+**Status:** **`v1.28.0` Complete & Release-Ready** — Verbatim Rule-5 cleanroom intake + zero-trust `NEG-M63`–`NEG-M71` audit (`ERR-YM-01`–`ERR-YM-09`) + 4-language `0`-bit numerical parity (`Python 3.12`, `Rust Ed. 2024`, `Freestanding C++20 <cfenv>`, `Pure Swift 6.4 SE-0458`) + `32/32` choice-free Pure Lean `4.36.0` + `16/16` Mathlib4 `v4.36.0` 3-kernel Palomar package atop `3` reusable API modules + `16`-cert `L4_Sealed` `.mph` + `19 pp` APA 7th single-source `%PDF-1.4` monograph + `8/8` visually verified pure-vector TikZ figures + `48`-entry verified pure academic bibliography + neutral `0/0` arXiv AutoTeX bundle + deterministic Hexagon `.zip` + `M12` mathematical coherence guard.
 
 ## Workspace Architecture
 
 | Directory / File | Role | Model |
 | :--- | :--- | :--- |
+| `paper/` | Reconciled `19 pp` APA 7th + `PRISMA-Math v1.6` `%PDF-1.4` monograph (`yang_mills_correspondence.{tex,pdf,bbl,typ}`, `48`-entry `references.bib`, `8` pure-vector TikZ `figures/*.{tex,pdf}`) | Publication |
+| `arxiv/` | Neutral `0/0` deterministic arXiv AutoTeX tarball (`yang-mills-correspondence-arxiv.tar.gz`, `11` members incl. precompiled `.bbl`) | Publication |
+| `yang_mills_correspondence.md` | GitHub-Flavored Markdown companion mirror of the reconciled monograph | Publication |
 | `cleanroom/` | Verbatim frozen Rule-5 intake (`ym_correspondence_omnibus_v22.typ`, `references.bib`) | Frozen Intake |
-| `AUDIT_INTAKE.md` | `PRISMA-Math v1.6` zero-trust audit ledger (`NEG-M63`–`NEG-M71`, subjects, seams) | Governance |
+| `AUDIT_INTAKE.md` | `PRISMA-Math v1.6` zero-trust audit ledger (`111 -> 72 -> 50 -> 48`, `G-01`–`G-16`, `NEG-M63`–`NEG-M71`, `I39` subjects/cross-links, seams) | Governance |
 | `code/yang_mills_verify.py` | Zero-dependency Python `3.12 -W error` verifier (`S1`–`S6`, `24/24` `RG-3`, `H1`–`H8`) | Code Model (`Apache-2.0`) |
 | `rust/` | Zero-crate Rust Edition 2024 verifier (`#![forbid(unsafe_code, deprecated, ...)]`) | Code Model (`Apache-2.0`) |
 | `cpp/yang_mills_verify.cpp` | Freestanding zero-heap C++20 (`<cfenv>`, `g++` = `clang++` = `ASan+UBSan`, `0` banned ELF64) | Code Model (`Apache-2.0`) |
