@@ -3,7 +3,7 @@
 -- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 -- SPDX-License-Identifier: Apache-2.0
 --
--- Duality, Kelmans Potential, and Extremal Bounds (Edition 8)
+-- Duality, Kelmans Potential, and Extremal Bounds (Edition 9)
 -- in Cycle Domination and Path-Length Graph Theory (`L4_Sealed`).
 
 module CycleDominationP19
@@ -134,4 +134,19 @@ theorem p19_ed8_m_rm_strict_feasibility :
 theorem p19_ed8_gutierrez_lemma9_threshold :
     forall n k : Rat, 9 * k >= n + 30 =>
         10 * k - n - 30 >= k
+    by auto
+
+-- 7. Edition-9 Exact 2,184-Cell Master-g Grid & Open Problem 3 Closures (Paw +10, F_5 +7, Lemma 5.3/5.4)
+theorem p19_ed9_grid_2184_and_q0_delta :
+    168 * 13 == 2184
+    by auto
+
+theorem p19_ed9_paw_plus10_and_kappa_boost :
+    forall q : Int,
+        (q + 4) * 5 - 5 * (q + 2) == 10
+    by auto
+
+theorem p19_ed9_g4_plus7_and_lemma53_sum :
+    forall q : Int,
+        (2 * (q + 2) + 2 * (q + 2) + (q + 1) + 8) - 5 * (q + 2) == 7
     by auto

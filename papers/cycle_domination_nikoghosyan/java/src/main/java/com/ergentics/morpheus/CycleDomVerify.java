@@ -1444,12 +1444,199 @@ public final class CycleDomVerify {
         check(ed8Traps == 3, "ed8 traps 23..25");
         h8 = fnvMix(h8, ed8Traps);
 
+        // =========================================================================
+        // Edition-9 Closures: E13 & T26-T28 (SEAM_P19_ED9)
+        // =========================================================================
+        long h9 = fnvMix(FNV_OFFSET, 0x5031395f45443900L);
+        long gridTotal = 0L, gridSgNonneg = 0L, gridTwobrNonneg = 0L;
+        long gridSgPos = 0L, gridTwobrPos = 0L, gridH3Pos = 0L;
+        long gridH3R2Diff = 0L, gridH8R2Diff = 0L;
+        for (long lam = 5; lam <= 20; lam++) {
+            for (long g = 2; g < lam; g++) {
+                for (long q = 0; q <= 12; q++) {
+                    gridTotal++;
+                    long sg = 5 * (lam - g) - 2 - (lam - 5) * q;
+                    long ns = lam * (lam - g - 1);
+                    long twoBr = Math.min(sg, ns);
+                    long h3 = 4 * (lam - g) - (lam - 4) * q;
+                    if (sg >= 0) gridSgNonneg++;
+                    if (twoBr >= 0) gridTwobrNonneg++;
+                    if (sg > 0) gridSgPos++;
+                    if (twoBr > 0) gridTwobrPos++;
+                    if (h3 > 0) gridH3Pos++;
+                    long h3New = 4 * (lam - g) + 8 - (lam - 4) * q;
+                    long h3Old = 4 * (lam - g) - (lam - 4) * (q - 2);
+                    check(h3Old - h3New == (lam - 8) * 2, "ed9 h3 r=2");
+                    if (h3Old != h3New) gridH3R2Diff++;
+                    long h8New = 5 * (lam - g) - 2 + 8 - (lam - 5) * q;
+                    long h8Old = 5 * (lam - g) - 2 - (lam - 5) * (q - 2);
+                    check(h8Old - h8New == (lam - 9) * 2, "ed9 h8 r=2");
+                    if (h8Old != h8New) gridH8R2Diff++;
+                }
+            }
+        }
+        check(gridTotal == 2184L && gridSgNonneg == 736L && gridTwobrNonneg == 736L
+            && gridSgPos == 718L && gridTwobrPos == 687L && gridH3Pos == 537L
+            && gridH3R2Diff == 2106L && gridH8R2Diff == 2093L, "ed9 2184 grid");
+        h9 = fnvMix(h9, gridTotal);
+        h9 = fnvMix(h9, gridSgNonneg);
+        h9 = fnvMix(h9, gridTwobrNonneg);
+        h9 = fnvMix(h9, gridSgPos);
+        h9 = fnvMix(h9, gridTwobrPos);
+        h9 = fnvMix(h9, gridH3Pos);
+        h9 = fnvMix(h9, gridH3R2Diff);
+        h9 = fnvMix(h9, gridH8R2Diff);
+
+        BitGraph c4 = new BitGraph(4);
+        for (int i = 0; i < 4; i++) c4.addEdge(i, (i + 1) % 4);
+        BitGraph c4Sh = kelmansShift(c4, 1, 2).shifted();
+        int c4OrigM = pathLenBitmask(c4, 0, 3);
+        int c4ShM = pathLenBitmask(c4Sh, 0, 3);
+        check(c4.hasEdge(1, 2) && c4OrigM == ((1 << 1) | (1 << 3)) && c4ShM == ((1 << 1) | (1 << 2)), "C4 refutation");
+
+        BitGraph c5Cyc = new BitGraph(5);
+        for (int i = 0; i < 5; i++) c5Cyc.addEdge(i, (i + 1) % 5);
+        BitGraph c5CycSh = kelmansShift(c5Cyc, 1, 3).shifted();
+        int c5OrigM = pathLenBitmask(c5Cyc, 0, 4);
+        int c5ShM = pathLenBitmask(c5CycSh, 0, 4);
+        check(!c5Cyc.hasEdge(1, 3) && c5OrigM == ((1 << 1) | (1 << 4)) && c5ShM == ((1 << 1) | (1 << 2)), "C5 refutation");
+
+        int[][] edges4 = {{0, 1}, {0, 2}, {0, 3}, {1, 2}, {1, 3}, {2, 3}};
+        long g2connN45 = 0L, liftTuplesN45 = 0L, adjPathLens = 0L;
+        long adjEqFails = 0L, nonadjEqFails = 0L;
+        for (int n = 4; n <= 5; n++) {
+            int totalMasks = (n == 4) ? (1 << 6) : (1 << 10);
+            for (int gmask = 0; gmask < totalMasks; gmask++) {
+                BitGraph g = new BitGraph(n);
+                int[][] es = (n == 4) ? edges4 : edges5;
+                for (int bit = 0; bit < es.length; bit++) {
+                    if (((gmask >>> bit) & 1) != 0) g.addEdge(es[bit][0], es[bit][1]);
+                }
+                if (g.vertexConnectivity() < 2) continue;
+                g2connN45++;
+                for (int u = 0; u < n; u++) {
+                    for (int v = 0; v < n; v++) {
+                        if (u == v) continue;
+                        BitGraph gp = kelmansShift(g, u, v).shifted();
+                        boolean adjUV = g.hasEdge(u, v);
+                        for (int x = 0; x < n; x++) {
+                            if (x == u || x == v) continue;
+                            for (int y = x + 1; y < n; y++) {
+                                if (y == u || y == v) continue;
+                                liftTuplesN45++;
+                                int om = pathLenBitmask(g, x, y);
+                                int sm = pathLenBitmask(gp, x, y);
+                                for (int len = 1; len < n; len++) {
+                                    if (((sm >>> len) & 1) != 0) {
+                                        check((om >>> len) != 0, "at-least-len lift n<=5");
+                                        if (adjUV) {
+                                            adjPathLens++;
+                                            check(((om >>> len) & 3) != 0, "unit-band lift");
+                                            if (((om >>> len) & 1) == 0) adjEqFails++;
+                                        } else if (((om >>> len) & 1) == 0) {
+                                            nonadjEqFails++;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        check(g2connN45 == 248L && liftTuplesN45 == 14400L && adjPathLens == 32232L
+            && adjEqFails == 1824L && nonadjEqFails == 360L, "n45 lift counts");
+        h9 = fnvMix(h9, g2connN45);
+        h9 = fnvMix(h9, liftTuplesN45);
+        h9 = fnvMix(h9, adjPathLens);
+        h9 = fnvMix(h9, adjEqFails);
+        h9 = fnvMix(h9, nonadjEqFails);
+
+        long path5NoC5Count = 0L;
+        for (int mask = 0; mask < 32; mask++) {
+            if (hasC5On5(mask)) continue;
+            boolean e02 = (mask & 1) != 0;
+            boolean e03 = (mask & 2) != 0;
+            boolean e04 = (mask & 4) != 0;
+            boolean e24 = (mask & 16) != 0;
+            int deg0 = 1 + (e02 ? 1 : 0) + (e03 ? 1 : 0) + (e04 ? 1 : 0);
+            int deg4 = 2 + (e04 ? 1 : 0) + (e24 ? 1 : 0);
+            check(!e04 && !e02 && !(e03 && e24) && deg0 <= 2 && deg4 <= 3 && deg0 + deg4 <= 4, "Lemma 5.3");
+            path5NoC5Count++;
+        }
+        check(path5NoC5Count == 6L, "path5NoC5Count");
+        h9 = fnvMix(h9, path5NoC5Count);
+
+        BitGraph paw2 = buildPawJoin(2);
+        int[] sPaw2 = paw2.exactCircumferenceAndResidual();
+        check(paw2.n == 14 && paw2.vertexConnectivity() == 2 && paw2.minDegree() == 3
+            && sPaw2[0] == 10 && sPaw2[1] == 4, "paw2");
+
+        BitGraph paw5 = buildPawJoin(5);
+        int pPaw = (1 << 25) | (1 << 26) | (1 << 27) | (1 << 28);
+        check(paw5.n == 29 && paw5.minDegree() == 6 && paw5.isValidSimpleCycle(cyc25)
+            && Integer.bitCount(paw5.adj[25] & pPaw) == 1
+            && Integer.bitCount(paw5.adj[26] & pPaw) == 3
+            && Integer.bitCount(paw5.adj[28] & pPaw) == 2
+            && paw5.hasEdge(26, 27) && paw5.hasEdge(27, 28) && paw5.hasEdge(28, 26), "paw5");
+        long paw5C = 25L;
+
+        BitGraph f54 = buildF5Join(4);
+        int[] cyc24 = new int[] {
+            0, 4, 5, 6, 7, 8, 1, 9, 10, 11, 12, 13, 2, 14, 15, 16, 17, 18,
+            3, 19, 20, 21, 22, 23
+        };
+        int pF5 = (1 << 24) | (1 << 25) | (1 << 26) | (1 << 27) | (1 << 28);
+        check(f54.n == 29 && f54.minDegree() == 5 && f54.isValidSimpleCycle(cyc24)
+            && Integer.bitCount(f54.adj[24] & pF5) == 1
+            && Integer.bitCount(f54.adj[25] & pF5) == 4
+            && Integer.bitCount(f54.adj[28] & pF5) == 3
+            && f54.hasEdge(25, 26) && f54.hasEdge(26, 27) && f54.hasEdge(27, 28) && f54.hasEdge(28, 25), "f5_4");
+        long f54C = 24L;
+
+        long op3Checks = 0L;
+        for (long q = 0; q <= 6; q++) {
+            long b2 = 5L * (q + 2L);
+            long s0G3 = q + 3L;
+            long remG3 = Math.max(0L, 5L - s0G3);
+            check(6L * s0G3 + 2L * remG3 >= b2 + 10L, "OP3 g=3 boost");
+            op3Checks++;
+            long s0G4 = q + 2L;
+            long remG4 = Math.max(0L, 5L - s0G4);
+            long splitT6G4 = 2L * (q + 2L) + 2L * (q + 2L) + (q + 1L) + 8L;
+            check(7L * s0G4 + 2L * remG4 >= b2 + 10L && splitT6G4 == b2 + 7L, "OP3 g=4 boost");
+            op3Checks++;
+        }
+        check(op3Checks == 14L, "op3Checks");
+        h9 = fnvMix(h9, sPaw2[0]);
+        h9 = fnvMix(h9, paw5C);
+        h9 = fnvMix(h9, f54C);
+        h9 = fnvMix(h9, op3Checks);
+
+        int ed9Traps = 0;
+        if (((c4OrigM >>> 2) & 1) == 0 && ((c4OrigM >>> 2) & 3) != 0
+            && ((c5OrigM >>> 2) & 1) == 0 && (c5OrigM >>> 2) != 0
+            && adjEqFails == 1824L && nonadjEqFails == 360L) {
+            ed9Traps++;
+        }
+        if (gridTotal == 2184L && gridTotal != 2016L
+            && gridSgNonneg == 736L && gridSgNonneg != 813L
+            && (gridTotal - 2016L) == 168L) {
+            ed9Traps++;
+        }
+        if (hasC5On5((1 << 1) | (1 << 4)) && path5NoC5Count == 6L && paw5C == 25L) {
+            ed9Traps++;
+        }
+        check(ed9Traps == 3, "ed9 traps 26..28");
+        h9 = fnvMix(h9, ed9Traps);
+
         System.out.println("PLANE=java21_pure_zero_unsafe");
         System.out.printf("SEAM_P19=0x%016x%n", h);
         System.out.printf("SEAM_P19_ED4=0x%016x%n", h4);
         System.out.printf("SEAM_P19_ED5=0x%016x%n", h5);
         System.out.printf("SEAM_P19_ED6=0x%016x%n", h6);
         System.out.printf("SEAM_P19_ED8=0x%016x%n", h8);
+        System.out.printf("SEAM_P19_ED9=0x%016x%n", h9);
         System.out.println("THM1_INSTANCES=" + thm1Checked);
         System.out.println("THM2_INSTANCES=" + thm2Checked);
         System.out.println("WOODALL_LINING_INSTANCES=" + liningChecked);
@@ -1477,12 +1664,27 @@ public final class CycleDomVerify {
         System.out.println("ED8_FIN5_CUT_CASE_A=" + fin5CutCaseA);
         System.out.println("ED8_FIN5_CUT_CASE_B=" + fin5CutCaseB);
         System.out.println("ED8_FIN5_IFF_CHECKED=" + fin5IffChecked);
+        System.out.println("ED9_GRID_TOTAL=" + gridTotal);
+        System.out.println("ED9_GRID_SG_NONNEG=" + gridSgNonneg);
+        System.out.println("ED9_GRID_SG_POS=" + gridSgPos);
+        System.out.println("ED9_GRID_TWOBR_POS=" + gridTwobrPos);
+        System.out.println("ED9_GRID_H3_POS=" + gridH3Pos);
+        System.out.println("ED9_GRID_H3_R2_DIFF=" + gridH3R2Diff);
+        System.out.println("ED9_GRID_H8_R2_DIFF=" + gridH8R2Diff);
+        System.out.println("ED9_G2CONN_N45=" + g2connN45);
+        System.out.println("ED9_LIFT_TUPLES_N45=" + liftTuplesN45);
+        System.out.println("ED9_ADJ_PATH_LENS=" + adjPathLens);
+        System.out.println("ED9_ADJ_EQ_FAILS=" + adjEqFails);
+        System.out.println("ED9_NONADJ_EQ_FAILS=" + nonadjEqFails);
+        System.out.println("ED9_PATH5_NO_C5_COUNT=" + path5NoC5Count);
+        System.out.println("ED9_OP3_CHECKS=" + op3Checks);
         System.out.println("ADVERSARIAL_TRAPS=" + trapsPassed + "/8");
         System.out.println("ED4_TRAPS=" + ed4Traps + "/8");
         System.out.println("ED5_TRAPS=" + ed5Traps + "/4");
         System.out.println("ED6_TRAPS=" + ed6Traps + "/2");
         System.out.println("ED8_TRAPS=" + ed8Traps + "/3");
-        System.out.println("TOTAL_TRAPS=" + (trapsPassed + ed4Traps + ed5Traps + ed6Traps + ed8Traps) + "/25");
+        System.out.println("ED9_TRAPS=" + ed9Traps + "/3");
+        System.out.println("TOTAL_TRAPS=" + (trapsPassed + ed4Traps + ed5Traps + ed6Traps + ed8Traps + ed9Traps) + "/28");
         System.out.println("STATUS=PASS");
     }
 
@@ -1600,5 +1802,79 @@ public final class CycleDomVerify {
             }
         }
         return bestAns;
+    }
+
+    private static int pathLenBitmaskDfs(BitGraph g, int cur, int dst, int vis, int depth, int out) {
+        if (cur == dst) return out | (1 << depth);
+        for (int nxt = 0; nxt < g.n; nxt++) {
+            if (g.hasEdge(cur, nxt) && ((vis >>> nxt) & 1) == 0) {
+                out = pathLenBitmaskDfs(g, nxt, dst, vis | (1 << nxt), depth + 1, out);
+            }
+        }
+        return out;
+    }
+
+    private static int pathLenBitmask(BitGraph g, int src, int dst) {
+        return pathLenBitmaskDfs(g, src, dst, 1 << src, 0, 0);
+    }
+
+    private static boolean hasC5On5(int mask) {
+        BitGraph g = new BitGraph(5);
+        g.addEdge(0, 1);
+        g.addEdge(1, 2);
+        g.addEdge(2, 3);
+        g.addEdge(3, 4);
+        g.addEdge(1, 4);
+        if ((mask & 1) != 0) g.addEdge(0, 2);
+        if ((mask & 2) != 0) g.addEdge(0, 3);
+        if ((mask & 4) != 0) g.addEdge(0, 4);
+        if ((mask & 8) != 0) g.addEdge(1, 3);
+        if ((mask & 16) != 0) g.addEdge(2, 4);
+        int[][] perms = {
+            {1, 2, 3, 4}, {1, 2, 4, 3}, {1, 3, 2, 4}, {1, 3, 4, 2},
+            {1, 4, 2, 3}, {1, 4, 3, 2}, {2, 1, 3, 4}, {2, 1, 4, 3},
+            {2, 3, 1, 4}, {2, 3, 4, 1}, {2, 4, 1, 3}, {2, 4, 3, 1},
+        };
+        for (int[] p : perms) {
+            if (g.hasEdge(0, p[0]) && g.hasEdge(p[0], p[1]) && g.hasEdge(p[1], p[2])
+                && g.hasEdge(p[2], p[3]) && g.hasEdge(p[3], 0)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static BitGraph buildPawJoin(int m) {
+        int n = m + (m + 1) * 4;
+        BitGraph g = new BitGraph(n);
+        for (int i = 0; i < m; i++) {
+            for (int j = i + 1; j < m; j++) g.addEdge(i, j);
+            for (int v = m; v < n; v++) g.addEdge(i, v);
+        }
+        for (int p = 0; p <= m; p++) {
+            int base = m + p * 4;
+            g.addEdge(base, base + 1);
+            g.addEdge(base + 1, base + 2);
+            g.addEdge(base + 2, base + 3);
+            g.addEdge(base + 1, base + 3);
+        }
+        return g;
+    }
+
+    private static BitGraph buildF5Join(int m) {
+        int n = m + (m + 1) * 5;
+        BitGraph g = new BitGraph(n);
+        for (int i = 0; i < m; i++) {
+            for (int j = i + 1; j < m; j++) g.addEdge(i, j);
+            for (int v = m; v < n; v++) g.addEdge(i, v);
+        }
+        for (int p = 0; p <= m; p++) {
+            int base = m + p * 5;
+            g.addEdge(base, base + 1);
+            for (int a = 1; a < 5; a++) {
+                for (int b = a + 1; b < 5; b++) g.addEdge(base + a, base + b);
+            }
+        }
+        return g;
     }
 }

@@ -15,6 +15,8 @@
   "seam_p19_ed6": "0xa0e884a60b002e25",
   "seed_p19_ed8": "0x5031395f45443800",
   "seam_p19_ed8": "0xda641bc9a43230e5",
+  "seed_p19_ed9": "0x5031395f45443900",
+  "seam_p19_ed9": "0x2b4b1fcb2628d730",
   "planes_cross_locked": [
     "rust_ed2024_zero_crate",
     "cpp20_freestanding_gpp_asan_ubsan",
@@ -25,14 +27,14 @@
   "formal_planes": {
     "pure_lean4_zero_mathlib": {
       "toolchain": "leanprover/lean4:v4.36.0",
-      "theorems": 66,
+      "theorems": 78,
       "axioms": ["propext", "Quot.sound"],
       "classical_choice_count": 0,
       "sorry_count": 0
     },
     "mathlib4_palomar_3kernel": {
       "toolchain": "leanprover/lean4:v4.36.0",
-      "theorems": 19,
+      "theorems": 22,
       "axioms": ["propext", "Classical.choice", "Quot.sound"],
       "sorry_count": 0,
       "kernels": ["lean4.36.0", "nanoda_bin", "con-ron"]
@@ -40,16 +42,16 @@
     "mathlib4_upstream_libraries": {
       "kelmans_theorems": 30,
       "join_theorems": 40,
-      "total_lean4_theorems": 155,
+      "total_lean4_theorems": 170,
       "sorry_count": 0
     },
     "morpheus_l4_sealed_mph": {
       "module": "CycleDominationP19",
       "level": "L4_Sealed",
-      "theorems": 19,
+      "theorems": 22,
       "prisma_included": 48,
-      "seam_xor": "0xa1d1eab3e9d936a4",
-      "seam_fnv": "0x5fafe6a2b30cf908"
+      "seam_xor": "0x214dc9b980624bf7",
+      "seam_fnv": "0x33984519ef23509e"
     }
   },
   "rct_correspondence_bank": {
@@ -65,7 +67,8 @@
     "ed5_traps": "4/4",
     "ed6_traps": "2/2",
     "ed8_traps": "3/3",
-    "total_traps": "25/25",
+    "ed9_traps": "3/3",
+    "total_traps": "28/28",
     "violations": 0
   },
   "edition4_hypotheses_h1_h10": {
@@ -127,6 +130,27 @@
     "c5_cut_witness_deg_u_after": 1,
     "li_ning_families_verified": ["M(r,m)", "E_m", "E_2*"],
     "v1_simplegraph_bridges_added": 2
+  },
+  "edition9_closures_e13": {
+    "grid_total": 2184,
+    "grid_sg_nonneg": 736,
+    "grid_twobr_nonneg": 736,
+    "grid_sg_pos": 718,
+    "grid_twobr_pos": 687,
+    "grid_h3_pos": 537,
+    "grid_h3_r2_diff": 2106,
+    "grid_h8_r2_diff": 2093,
+    "g2conn_n45": 248,
+    "lift_tuples_n45": 14400,
+    "adj_path_lens": 32232,
+    "adj_eq_fails": 1824,
+    "nonadj_eq_fails": 360,
+    "path5_no_c5_count": 6,
+    "op3_checks": 14,
+    "paw_join_sharp_surplus": 10,
+    "f5_join_g4_lower_bound": 7,
+    "partial_theorems_remaining": 0,
+    "v1_simplegraph_bridges_added": 3
   },
   "sharpness_witnesses": {
     "twoK4": {"n": 7, "kappa": 1, "delta": 3, "circumference": 4, "cbar_long": 3},

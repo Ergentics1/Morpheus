@@ -22,6 +22,7 @@
 mod edition5_repairs;
 mod edition6_bridges;
 mod edition8_realizability;
+mod edition9_closures;
 mod hypotheses_h1_h10;
 
 const MAX_N: usize = 32;
@@ -833,12 +834,14 @@ fn main() {
     let ed5 = edition5_repairs::run_ed5_verification();
     let ed6 = edition6_bridges::run_ed6_verification();
     let ed8 = edition8_realizability::run_ed8_verification();
+    let ed9 = edition9_closures::run_ed9_verification();
     println!("PLANE=rust_ed2024_zero_crate");
     println!("SEAM_P19=0x{:016x}", r.seam_digest);
     println!("SEAM_P19_ED4=0x{:016x}", ed4.seam_p19_ed4);
     println!("SEAM_P19_ED5=0x{:016x}", ed5.seam_p19_ed5);
     println!("SEAM_P19_ED6=0x{:016x}", ed6.seam_p19_ed6);
     println!("SEAM_P19_ED8=0x{:016x}", ed8.seam_p19_ed8);
+    println!("SEAM_P19_ED9=0x{:016x}", ed9.seam_p19_ed9);
     println!("THM1_INSTANCES={}", r.thm1_checked);
     println!("THM2_INSTANCES={}", r.thm2_checked);
     println!("WOODALL_LINING_INSTANCES={}", r.lining_checked);
@@ -866,18 +869,34 @@ fn main() {
     println!("ED8_FIN5_CUT_CASE_A={}", ed8.fin5_cut_case_a);
     println!("ED8_FIN5_CUT_CASE_B={}", ed8.fin5_cut_case_b);
     println!("ED8_FIN5_IFF_CHECKED={}", ed8.fin5_iff_checked);
+    println!("ED9_GRID_TOTAL={}", ed9.grid_total);
+    println!("ED9_GRID_SG_NONNEG={}", ed9.grid_sg_nonneg);
+    println!("ED9_GRID_SG_POS={}", ed9.grid_sg_pos);
+    println!("ED9_GRID_TWOBR_POS={}", ed9.grid_twobr_pos);
+    println!("ED9_GRID_H3_POS={}", ed9.grid_h3_pos);
+    println!("ED9_GRID_H3_R2_DIFF={}", ed9.grid_h3_r2_diff);
+    println!("ED9_GRID_H8_R2_DIFF={}", ed9.grid_h8_r2_diff);
+    println!("ED9_G2CONN_N45={}", ed9.g2conn_n45);
+    println!("ED9_LIFT_TUPLES_N45={}", ed9.lift_tuples_n45);
+    println!("ED9_ADJ_PATH_LENS={}", ed9.adj_path_lens);
+    println!("ED9_ADJ_EQ_FAILS={}", ed9.adj_eq_fails);
+    println!("ED9_NONADJ_EQ_FAILS={}", ed9.nonadj_eq_fails);
+    println!("ED9_PATH5_NO_C5_COUNT={}", ed9.path5_no_c5_count);
+    println!("ED9_OP3_CHECKS={}", ed9.op3_checks);
     println!("ADVERSARIAL_TRAPS={}/8", r.traps_passed);
     println!("ED4_TRAPS={}/8", ed4.ed4_traps_passed);
     println!("ED5_TRAPS={}/4", ed5.ed5_traps_passed);
     println!("ED6_TRAPS={}/2", ed6.ed6_traps_passed);
     println!("ED8_TRAPS={}/3", ed8.ed8_traps_passed);
+    println!("ED9_TRAPS={}/3", ed9.ed9_traps_passed);
     println!(
-        "TOTAL_TRAPS={}/25",
+        "TOTAL_TRAPS={}/28",
         r.traps_passed
             + ed4.ed4_traps_passed
             + ed5.ed5_traps_passed
             + ed6.ed6_traps_passed
             + ed8.ed8_traps_passed
+            + ed9.ed9_traps_passed
     );
     println!("STATUS=PASS");
 }
@@ -921,6 +940,22 @@ mod tests {
         assert!(ed8.fin5_cut_case_a > 0 && ed8.fin5_cut_case_b > 0);
         assert!(ed8.fin5_iff_checked > 0);
         assert_eq!(ed8.ed8_traps_passed, 3);
+        let ed9 = edition9_closures::run_ed9_verification();
+        assert_eq!(ed9.grid_total, 2184);
+        assert_eq!(ed9.grid_sg_nonneg, 736);
+        assert_eq!(ed9.grid_sg_pos, 718);
+        assert_eq!(ed9.grid_twobr_pos, 687);
+        assert_eq!(ed9.grid_h3_pos, 537);
+        assert_eq!(ed9.grid_h3_r2_diff, 2106);
+        assert_eq!(ed9.grid_h8_r2_diff, 2093);
+        assert_eq!(ed9.g2conn_n45, 248);
+        assert_eq!(ed9.lift_tuples_n45, 14400);
+        assert_eq!(ed9.adj_path_lens, 32232);
+        assert_eq!(ed9.adj_eq_fails, 1824);
+        assert_eq!(ed9.nonadj_eq_fails, 360);
+        assert_eq!(ed9.path5_no_c5_count, 6);
+        assert_eq!(ed9.op3_checks, 14);
+        assert_eq!(ed9.ed9_traps_passed, 3);
     }
 
     #[test]
