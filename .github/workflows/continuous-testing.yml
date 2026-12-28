@@ -80,6 +80,7 @@ jobs:
           python3 -W error papers/euler_mascheroni_frontier/code/euler_mascheroni_verify.py --check-only --no-figs
           python3 -W error papers/complete_deg8_nauru_closure/code/complete_deg8_verify.py --check-only --no-figs
           python3 -W error papers/ramanujan_music_in_numbers/code/verify_ramanujan_music_in_numbers.py --check-only
+          python3 -W error papers/yang_mills_correspondence/code/yang_mills_verify.py --check-only
           python3 -W error reconciliation/deg8_imprimitive_solvable_closure/code/deg8_closure_verify.py --check-only
           python3 -W error reconciliation/horizon_round1/code/g4n_r1_xcheck.py
           for script in papers/wp03*/code/wp03*_audit.py; do

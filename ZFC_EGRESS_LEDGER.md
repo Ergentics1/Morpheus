@@ -4,8 +4,8 @@
 
 - **Formal Model:** `ZFC - Inf` Ackermann Hereditarily-Finite (`u64`) defect bitset `D <= 2^8 - 1`; a document or workspace is clean iff `D = 0` (empty set by Extensionality).
 - **Keyed SplitMix64 Ledger Seed:** `0x5a46434547524531`
-- **Deterministic Ledger Seal:** `xor=0x63ac392d6100c6c2`, `fnv=0xbdeb1109e02ed179`
-- **Portfolio Sweep Totals:** `23/23` paper workspaces clean · `116` PDFs (`75` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `89` TeX/Typst sources · `2040/2040` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
+- **Deterministic Ledger Seal:** `xor=0x3b3a404295834234`, `fnv=0xec9f4dc8d3db644d`
+- **Portfolio Sweep Totals:** `24/24` paper workspaces clean · `116` PDFs (`75` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `89` TeX/Typst sources · `2040/2040` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
 
 ## 1. ZFC (`ZFC - Inf`) Finite-Set Defect Atoms (`E0`–`E7`)
 
@@ -47,6 +47,7 @@
 | `papers/wp033_halo_tag_guidance` | `1` (`1 / 0`) | `10/10` | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/wp034_null_cone_gravity` | `1` (`1 / 0`) | `16/16` | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/wp035_tuft_hagedorn_repair` | `1` (`1 / 0`) | `10/10` | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
+| `papers/yang_mills_correspondence` | `0` (`0 / 0`) | `0/0` | `0` | `0` | `0/0` | `0` | `0x00` | **PASS** |
 
 ## 3. Frozen-Baseline Scope & Epistemic Boundaries (`Rule 5` & `NEG-E36`)
 

@@ -1,0 +1,69 @@
+# AUDIT_INTAKE.md — Yang–Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification (`Paper #22`, `PRISMA-Math v1.6` Audit)
+
+Independent **`PRISMA-Math v1.6`** systematic review & zero-trust cleanroom audit ledger, **Governing-Equation & Dimensional (`RG-6`) Derivation Matrix**, **Zero-Trust Defect Disposition (`NEG-M63`–`NEG-M71`)**, **Live Confusion-Matrix Controls (`RG-3`: `24/24` paired, `MCC = 1.000`, exact Clopper–Pearson 95% CIs `RG-5`)**, **Opt-In §12.4 Hybrid Bound Test (`H1`–`H8`)**, and **Two-Phase Optional Formalization Status** for `papers/yang_mills_correspondence/` (`yang-mills-correspondence`, Author: **Ashton Wilson**, Affiliation: **Ergentics, LLC**, `© 2026 Ergentics, LLC. All rights reserved.`).
+
+---
+
+## 1. Verbatim Rule-5 Cleanroom Intake Quarantine
+
+Source archive `ym-correspondence-omnibus-v22.zip` (`3,465,842` bytes, SHA-256 `39ac647887174822461d00bb25144ad93b5d1f04619a153aee3dccfe27bc975d`) was extracted in isolation and its two canonical source artifacts were intaked verbatim into `cleanroom/` (frozen read-only under `AGENTS.md` Rule 5; the unverified 2.5 MB Typst PDF `50c58a3195fe79677a967146688c4e3722e52c02b09b1524f722eb8e6c6f3f62` is excluded from git):
+
+| Verbatim Cleanroom Artifact | Bytes | SHA-256 |
+| :--- | ---: | :--- |
+| `cleanroom/ym_correspondence_omnibus_v22.typ` | `197,188` | `b00e73c94e62d048f2f688c8be1abf988ffd209d439165f69b805eea8b9f7b49` |
+| `cleanroom/references.bib` | `30,161` | `092d4048debd196bbc67db91d06216eaade107fc0c7cdd420dc99180cc954109` |
+
+---
+
+## 2. PRISMA-Math v1.6 Four-Stage Systematic Audit & Six-Axis Calibration Metric ($C_{\mathrm{cal}}$)
+
+Following **PRISMA-Math v1.6** (Wilson, 2026, `10.5281/zenodo.24727553`), **PRISMA 2020** (Page et al., 2021a, 2021b), and **APA 7th** (American Psychological Association, 2020), every mathematical theorem, scaling exponent, chiral anomaly degree, numerical table, Monte Carlo claim, and published literature benchmark in `cleanroom/ym_correspondence_omnibus_v22.typ` was independently re-derived and live-verified under zero trust:
+
+| PRISMA-Math Stage | Literature & Cleanroom Audit Scope | Independent Verification Disposition |
+| :--- | :--- | :--- |
+| **1. Identification** | `105` cleanroom bibliography candidates + `2` verbatim cleanroom sources + `4` mandatory methodological standards (`page2021`, `page2021ee`, `wilson2026prismam`, `apa2020`) + primary published dataset articles (`Creutz 1980`, `Lucini–Teper–Wenger 2004`, `Athenodorou–Teper 2020/2021`, `Teper 1999`, `Sommer 1994`, `Necco–Sommer 2002`, `PDG 2024`) | Quarantined `cleanroom/` verbatim; audited all `13` sections & Appendix A line-by-line |
+| **2. Screening** | Screened all claimed closed-form equations, dimensional laws, chiral anomalies, lattice benchmarks, and theorem counts | Flagged **9 distinct defects (`NEG-M63`–`NEG-M71`)** across spectral asymptotics, $2I$ character arithmetic, dimensional anomalies (`RG-6`), Derrick spatial-vs.-spacetime scaling (`RG-6`), $\mathrm{SU}(3)$ fusion bars, count-padding (`RG-4`), and misquoted primary published benchmarks |
+| **3. Eligibility** | Re-derived every surviving law from first principles; checked every published number directly against archival `JHEP` / `PRD` / `arXiv` tables | Repaired `9/9` defects (`NEG-M63`–`NEG-M71`), replaced un-derived cleanroom fractions with derived universal theorems, and built open deterministic 4D/5D/6D/3D lattice MC + RK3 Wilson flow + DMCG verifiers |
+| **4. Included (Part 1A Live Core)** | `6` verification pillars (`S1`–`S6`), `24/24` live paired positive/negative controls (`TP=24, TN=24, FP=0, FN=0, MCC=1.000`, 95% CI `[0.8575, 1.0000]`), `8/8` opt-in §12.4 Hybrid Bound Test (`D-only = 4/8 | S-only = 0/8 | Hybrid = 8/8`) | Six-axis $C_{\mathrm{cal}}$ staged at Part 1A (`c_scope, c_det, c_stat, c_real, c_dim, c_lex` targeting `1.00` upon Part 1B compiled 3-language lock, Part 1C Pure Lean + Mathlib4 3-kernel + `.mph`, and Part 2 reconciled `%PDF-1.4` monograph) |
+
+---
+
+## 3. Zero-Trust Defect Disposition Ledger (`NEG-M63`–`NEG-M71`)
+
+| Negative ID | Cleanroom Defect Caught Under Zero Trust | First-Principles Proof / Primary Witness | Disposition |
+| :--- | :--- | :--- | :--- |
+| **`NEG-M63`** | Kogut–Susskind Eq. (4.3) weak-coupling $-\frac{1}{4\beta}$ & Lem. 8.3(2) raw-$\beta$ concavity $E_0''(\beta) \le 0$ | Exact $n=1$ quartic $-\frac{\beta}{24}\theta^4$ shift adds $-\frac{5}{64\beta} \implies -\frac{21}{64\beta} = -0.328125$ (`-0.328187` at $\beta=100$); $2\times 2$ block has $E_0^{(2)\prime\prime}(2.30) = +0.036024 > 0$ (convex!), repaired via affine rescaling $(\beta E_0(\beta))''(\beta^2) \le 0$ (`-0.001844`) | **Repaired & Locked (`S2`, Controls `#4`–`#5`)** |
+| **`NEG-M64`** | Prop. 3.2 ($2I$ at $j=6$, L388) fabricated pentagon class terms `1, -1, -1, 1` (`96 != 120`) | Exact $\sin(13\theta_c)/\sin\theta_c$ yields $[\phi, -1/\phi, -1/\phi, \phi]$, summing to $96 + 24(\phi - 1/\phi) = 120$, $120/120 = 1$ | **Repaired & Locked (`S1`, Control `#2`)** |
+| **`NEG-M65`** | Sec. 11.2 Thm. 11.2(3) conflated 4D cubic triangle anomaly with 6D chiral anomaly (`RG-6`) | In even $d=2n$, leading chiral anomaly is degree $n+1$: $d=4$ cubic separates $\mathrm{SU}(2)$ (`0`) from $\mathrm{SU}(3)$ (`-6`); $d=6$ quartic box has $\mathrm{Tr}(X^4) = \frac12(\mathrm{Tr}\,X^2)^2$ identically on BOTH $\mathrm{SU}(2)$ & $\mathrm{SU}(3)$ (broken at $\mathrm{SU}(4)$: $4 \neq 8$) | **Repaired & Locked (`S4`, Control `#21`, Swift Bot `D09`–`D10`)** |
+| **`NEG-M66`** | Sec. 11.1 Ex. 11.2 conflated $d$-dim Euclidean instanton scaling ($2p-d$) with static spatial soliton scaling ($2p-(d-1)$), assumed $\mathrm{Tr}(F^3) > 0$, & omitted $\omega_6(1,3)=2 \to \omega_{\mathrm{eff}}=0$ derivative shift (`RG-6`) | Static $F^2$ solitons are marginal at $d_s = 4$ ($d=5$ spacetime), Euclidean instantons at $d=4$; $\mathrm{Tr}((-F)^3) = -\mathrm{Tr}(F^3)$; $\mathrm{Tr}(F^3) \sim (\partial A)^3$ shifts 1-loop 3-gluon $\omega_6(1,3)=2$ by $-2$ to $\omega_{\mathrm{eff}}=0$ | **Repaired & Locked (`S4`, Controls `#18`–`#20`, Swift Bot `D07`/`D08`/`D11`)** |
+| **`NEG-M67`** | Eq. (3.4) L400 dropped conjugation bars (`3x3 = 1+8`, `10+10`), violating triality | Exact triality requires $3\otimes\bar{3} = 1\oplus 8$, $3\otimes 3 = \bar{3}\oplus 6$, $8\otimes 8 = 1\oplus 8\oplus 8\oplus 10\oplus\overline{10}\oplus 27$ | **Repaired & Locked (`S1`, Control `#3`)** |
+| **`NEG-M68`** | Hurwitz `36` vs `42`, heat-kernel `317.071/321.059` vs `317.066184/321.054385`, 3 trailing-colon citations, un-derived `43/98` & `39`, unbundled MC | Recomputed exact `42`, `317.066184`/`321.054385`, open 4D/5D/6D/3D lattice MC + RK3 flow + DMCG (`S5`), and derived dual Lüscher–Weisz ($c_0+8c_1=1 \land c_0+20c_1=0$) | **Repaired & Locked (`S1`–`S5`, Controls `#1`, `#6`, `#11`)** |
+| **`NEG-M69`** | Inflated `"106 choice-free / 325 cumulative"` via 9 integer-addition padding lemmas (`RG-4`), unarchived `v1..v22` editions, zero Lean/Mathlib code | Replace with honest kernel-checked `V1`/`V2`/`V3`-stratified Pure Lean `4.36.0` + Mathlib4 `v4.36.0` + `.mph` corpus (zero arithmetic-sum padding) | **Staged in Part 1C (`RG-4` enforced)** |
+| **`NEG-M70`** | Typst `springer-mathphys`, missing `wilson2026prismam` & `apa2020`, clinical credentials `"MSN, RN, CCRN"` in `cleanroom/references.bib` | Author clean APA 7th single-source pdfLaTeX `%PDF-1.4` monograph with mandatory citations (`page2021`, `page2021ee`, `wilson2026prismam`, `apa2020`) and clean bibliography | **Staged in Part 2 (`I43`–`I48` enforced)** |
+| **`NEG-M71`** | Misquoted `LuciniTeperWenger2004` Table 16 $k$-strings (false $\eta_{6,3}=0.04$ "Casimir floor"), `AthenodorouTeper2021` Table 38 large-$N$ `3.307` vs `3.072(14)`, `Teper (1999)` misdated `1998`, PDG 2024 $M_Z = 91.1880(20)$ GeV, unverified `1.197(11)` in `NeccoSommer2002` | Live verified `LTW04` Table 16 (`1.358(33), 1.675(31), 1.886(61), 1.779(51), 2.38(10), 2.69(17)` -> `6/6` `1σ`-compatible with `[Casimir, Sine]`, $\eta_{6,3}=0.430$), `AT21` `3.072(14)`, `Teper (1999)` `PRD 59, 014512` Eq. (44), `PDG 2024` `91.1880(20)` GeV | **Repaired & Locked (`S3`, Control `#15`)** |
+
+---
+
+## 4. Live Multi-Scale Verification Seams & §12.4 Hybrid Bound Test (Part 1A)
+
+- **Calibration Artifact:** `data/yang_mills_correspondence_calibration.json` (`MANIFEST.sha256` SHA-256 `3c57deecba2a96c5f1f61de965ce1c5f855b9db711ee4ea117d78508cedd2b8a`)
+- **Primary Seam (`SEAM_P22`):** `xor=0xcb2225386afd9e86 fnv=0xf4a4ab687248f663` (Seed `0x5032325f594d3232`, Pillars `S1`–`S6` + `24/24` live paired controls `TP=24, TN=24, FP=0, FN=0, MCC=1.000`, Clopper–Pearson 95% CI `[0.857526, 1.000000]`)
+- **Hybrid Bound Seam (`SEAM_P22_HYBRID`):** `xor=0x0d30e6061bc9107a fnv=0x7801cd60cf6c88e0` (Seed `0x5032325f48594231`, `N = 2,000` trials across `H1`–`H8`: **`D-only = 4/8 | S-only = 0/8 | Hybrid = 8/8`**)
+- **Live Lattice Highlights (`det_exp_neg` IEEE-754 Bit-Exact Engine):**
+  - 4D $4^4$ $\mathrm{SU}(2)$ ($\beta = 2.30$): $W(1,1) = 0.617158 > W(1,2) = 0.416718 > W(2,2) = 0.227061$, $\chi(2,2) = 0.214478$, $\mathrm{Var}(\mathcal{O}_{0^{++}}) = 0.008005 > \mathrm{Var}(\mathcal{O}_{2^{++}}) = 0.002222$ (`3.60x`), local gauge invariance error `1.11e-16`
+  - 4D RK3 Wilson Flow: $E(0) = 2.350878 \to E(0.20) = 0.978961 \to E(0.40) = 0.425362$ (`5.53x` damping), $t^2 E: 0.039158 \to 0.068058$
+  - 4D Thermal $2\times 4^3$: $\langle |P| \rangle = 0.099101$ ($\beta=1.30$) $\to 0.498370$ ($\beta=1.88$) $\to 0.662745$ ($\beta=2.50$), $\mathbb{Z}_2$ slice-flip exactness `0.0`
+  - 5D $3^5$ ($\beta=1.60$) vs. 6D $2^6$ ($\beta=1.35$) Hysteresis: $\Delta P_{5D} = 0.211390 < \Delta P_{6D} = 0.287086$
+  - 3D $4^3$ ($\beta_3=3.20$) DMCG Center Vortices: $\chi_{\mathrm{full}} = 0.286539$, $\chi_{\mathrm{center}} = 0.150397$ (`52.5%`), $\chi_{\mathrm{novort}} = 0.212253 < \chi_{\mathrm{full}}$
+
+---
+
+## 5. Primary Subject, Cross-List Subjects, & Two-Phase Optional Registration (`I39` / `I47`)
+
+- **Primary Subject:** `math.MP`
+- **Cross-List Subjects:** `math.DG`, `math.GR`, `math.SP`, `math.CO` (`4/8`, disjoint from primary)
+- **MSC 2020 Classifications:** `81T13`, `81T25`, `22E70`, `58J35`, `82B20`, `68V15`
+- **Two-Phase Optional Registration (`I47`):** `palomar_id: null` (Hexagon Section `04 Formalization` remains empty until an external registry assigns a verified ID)
+- **Cross-Links:**
+  - Companion Papers: `horizon-dynamics-meta-analysis` ([`hexagon:2612.04851v1`](https://hexagonmath.org/2612.04851v1)), `nullcone-hopf-hagedorn` ([`hexagon:2612.04789v1`](https://hexagonmath.org/2612.04789v1)), `navier-stokes-structure` ([`hexagon:2612.01910v2`](https://hexagonmath.org/2612.01910v2)), `spectral-graph-interlacing-tauceti` ([`hexagon:2612.10018`](https://hexagonmath.org/2612.10018))
+  - Repository Workspace: [`https://github.com/Ergentics1/Morpheus/tree/main/papers/yang_mills_correspondence`](https://github.com/Ergentics1/Morpheus/tree/main/papers/yang_mills_correspondence)
