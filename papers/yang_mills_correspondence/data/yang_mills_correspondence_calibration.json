@@ -1,0 +1,180 @@
+{
+  "schema_version": "1.0.0",
+  "paper": "Paper #22 \u2014 Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification",
+  "seed_p22_hex": "0x5032325f594d3232",
+  "seed_hybrid_hex": "0x5032325f48594231",
+  "seam_p22_xor_hex": "0xcb2225386afd9e86",
+  "seam_p22_fnv_hex": "0xf4a4ab687248f663",
+  "seam_p22_hybrid_xor_hex": "0x0d30e6061bc9107a",
+  "seam_p22_hybrid_fnv_hex": "0x7801cd60cf6c88e0",
+  "s1_arithmetic": {
+    "hurwitz_pairs_ok": 1000,
+    "eisenstein_pairs_ok": 1000,
+    "binary_icosahedral_design_ok": 11,
+    "binary_icosahedral_j6_exact": 1.0,
+    "su3_weyl_triality_ok": 121,
+    "su3_max_dim": 1331,
+    "su2_cg_pairs_ok": 169
+  },
+  "s2_spectral": {
+    "ks_spectrum": {
+      "0.25": {
+        "E0": -0.005202696,
+        "E1": 3.002077615,
+        "gap": 3.007280311
+      },
+      "1.00": {
+        "E0": -0.274335111,
+        "E1": 0.823907986,
+        "gap": 1.098243096
+      },
+      "2.30": {
+        "E0": -1.383308998,
+        "E1": -0.118437541,
+        "gap": 1.264871458
+      },
+      "5.00": {
+        "E0": -4.005225149,
+        "E1": -2.65600081,
+        "gap": 1.349224338
+      }
+    },
+    "ks_inv_beta_coeff_at_100": -0.328187283,
+    "ks_inv_beta_exact_minus_21_64": -0.328125,
+    "ks_2x2_raw_beta_d2_at_2_30": 0.036024428,
+    "ks_2x2_rescaled_affine_d2_at_2_30": -0.001844036,
+    "heat_kernel_t005_exact": 321.054385437,
+    "heat_kernel_t005_flat": 317.066183808,
+    "heat_kernel_t005_ratio": 1.0,
+    "heat_kernel_semigroup_k080": 6.051023616
+  },
+  "s3_geometry_harmonic_benchmarks": {
+    "su3_vandermonde_integral": 6.0,
+    "su3_vandermonde_peak": 27.0,
+    "peter_weyl_beta2_norm2": 4.879732577,
+    "witten_2d_area1": [
+      11.361527807,
+      2.273807725,
+      1.224680784
+    ],
+    "conflict_dims": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      12
+    ],
+    "conflict_ih1": [
+      16,
+      162,
+      836,
+      2806,
+      7224,
+      15626,
+      29932,
+      198036
+    ],
+    "conflict_scaled_fp": [
+      0.421875,
+      0.446417161,
+      0.439529926,
+      0.435281698,
+      0.432622105,
+      0.430826744,
+      0.429539429,
+      0.42673111
+    ],
+    "mean_field_hc": 11.096649669,
+    "mean_field_uc": 0.868182762,
+    "mean_field_c_mf": 16.957366238,
+    "ltw04_kstring_etas": [
+      0.304978,
+      0.567963,
+      0.43,
+      0.484848,
+      0.873917,
+      1.234793
+    ],
+    "kkn_vs_teper99_max_rel_err": 0.031326,
+    "sommer_cornell_luscher_r0_sqrt_sigma": 1.178219255,
+    "witten_veneziano_chi_fourth_root_mev": 190.07765
+  },
+  "s4_dimensional_anomaly": {
+    "rg6_dims_verified": 11,
+    "su3_quartic_trace_identity_ok": 100,
+    "su4_quartic_counterexample_broken": true
+  },
+  "s5_lattice_mc": {
+    "su2_4d_w11": 0.617157597,
+    "su2_4d_w12": 0.416718041,
+    "su2_4d_w22": 0.227060604,
+    "su2_4d_chi22": 0.214478288,
+    "su2_4d_var_0pp": 0.008005465,
+    "su2_4d_var_2pp": 0.002221659,
+    "su2_4d_gauge_inv_err": 1.1102230246251565e-16,
+    "wilson_flow_e0": 2.350877623,
+    "wilson_flow_e20": 0.97896056,
+    "wilson_flow_e40": 0.425362361,
+    "wilson_flow_t2e20": 0.039158422,
+    "wilson_flow_t2e40": 0.068057978,
+    "thermal_polyakov_abs": [
+      0.09910115,
+      0.498370467,
+      0.662744706
+    ],
+    "thermal_z2_plaq_err": 0.0,
+    "thermal_z2_poly_err": 0.0,
+    "hysteresis_5d_gap": 0.211389949,
+    "hysteresis_6d_gap": 0.287086471,
+    "dmcg_3d_chi_full": 0.286538613,
+    "dmcg_3d_chi_center": 0.150397204,
+    "dmcg_3d_chi_novort": 0.212253497
+  },
+  "paired_controls": {
+    "total_pairs": 24,
+    "tp": 24,
+    "tn": 24,
+    "fp": 0,
+    "fn": 0,
+    "mcc": 1.0,
+    "tp_ci95": [
+      0.857526,
+      1.0
+    ],
+    "tn_ci95": [
+      0.857526,
+      1.0
+    ]
+  },
+  "hybrid_bound_test": {
+    "n_trials": 2000,
+    "d_only_score": 4,
+    "s_only_score": 0,
+    "hybrid_score": 8,
+    "scenarios": {
+      "H1_weyl_wall_det_sto": [
+        1,
+        0
+      ],
+      "H2_ks_truncation_drift_sto": 163,
+      "H3_derrick_critical_det_sto": [
+        1,
+        0
+      ],
+      "H4_twosum_loss_sto": 1813,
+      "H5_su3_quartic_det_sto": [
+        1,
+        0
+      ],
+      "H6_twist_cancel_sto": 1208,
+      "H7_dashen_cusp_det_sto": [
+        1,
+        0
+      ],
+      "H8_single_shot_log_hazard_sto": 588
+    }
+  }
+}

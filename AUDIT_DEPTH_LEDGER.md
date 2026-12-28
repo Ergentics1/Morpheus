@@ -3,7 +3,7 @@
 > **Auto-generated from live zero-crate Rust Ed. 2024 enforcement telemetry** by [`tests/intake_bot_rust/src/main.rs`](tests/intake_bot_rust/src/main.rs) (`I27`, `I30`, `I39`, `I40`). Exists specifically to eliminate false-"clean" framing (`G14` / `NEG-E41`): every legacy opt-out, un-graduated workspace, and shallow-depth ceiling is quantified openly here and locked by non-expanding ratchets. Do not hand-edit — regenerate via `morpheus-intake-bot --write-depth-ledger` and verify byte-exact parity in `--audit-all` / CI.
 
 - **Keyed SplitMix64 Ledger Seed:** `0x44455054484c4544`
-- **Deterministic Ledger Seal:** `xor=0x1bf55682a82dba24`, `fnv=0x72d0bc59bf8d0387`
+- **Deterministic Ledger Seal:** `xor=0x394f09fb3809957b`, `fnv=0x6d3fa64c8d082e75`
 - **Tracked Public Upstream Scholarly Registry Links (`data/zenodo/paper_dois.json`):** `8` public URLs consolidated into repository source-of-truth (zero durable state stranded solely in ephemeral cloud-VM `/brain` artifacts; `G15`).
 
 ## 1. Honest Enforcement Coverage Summary (Zero False-"Clean" Framing)
@@ -14,7 +14,7 @@
 | **PRISMA 2020 + Subjects/Cross-Links Total** (`I27` + `I39`, incl. `1` pre-APA `HS-I`) | `7/17` | `10/17` | `41.2%` |
 | **Zero-`/ObjStm` `%PDF-1.4` & Hexagon Format Floor** (`I05`–`I09`, `I22`–`I26`) | `9/17` | `8/17` *(non-expanding ceiling <= 8)* | `52.9%` |
 | **Palomar 3-Kernel Integrated in `AUDIT_INTAKE.md`** (`I30`) | `8/17` | `9/17` | `47.1%` |
-| **Mean Enforcement Depth Score (`0`–`10` across `.tex` workspaces)** | `4.94 / 10.00` | `+6` archived `cleanroom/`-only working papers (`wp030`–`wp035`) + `1` frozen root Paper `#01` (`paper/`) | *honest floor* |
+| **Mean Enforcement Depth Score (`0`–`10` across `.tex` workspaces)** | `4.94 / 10.00` | `+7` archived `cleanroom/`-only working papers (`wp030`–`wp035`) + `1` frozen root Paper `#01` (`paper/`) | *honest floor* |
 
 ## 2. Per-Workspace Enforcement Depth & Opt-In Matrix
 
@@ -43,6 +43,7 @@
 | `papers/wp033_halo_tag_guidance` | `ARCHIVED-WP` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `0` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` |
 | `papers/wp034_null_cone_gravity` | `ARCHIVED-WP` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `0` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` |
 | `papers/wp035_tuft_hagedorn_repair` | `ARCHIVED-WP` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `0` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` |
+| `papers/yang_mills_correspondence` | `ARCHIVED-WP` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `0` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` |
 
 ## 3. Non-Expanding Legacy Opt-In Ratchets (`I40` / `NEG-E41`)
 
