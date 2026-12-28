@@ -4,8 +4,8 @@ message: "To cite the Morpheus repository (code, formal proofs, and multi-paper 
 title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#21)"
 authors:
   - name: "Ergentics"
-version: "1.26.0"
-date-released: "2026-12-27"
+version: "1.27.0"
+date-released: "2026-12-28"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"
 url: "https://github.com/Ergentics1/Morpheus"
@@ -42,13 +42,14 @@ abstract: >-
   abstract-vs-body claims auditing, optional external registry & upstream
   mathematical library readiness, Layer A/B research-vs-engineering hygiene,
   constructive regression guards (RG-1 through RG-5), five-axis Calibrations
-  Metric (C_cal), exact finite-sample Clopper-Pearson confidence intervals,
-  paired positive/negative mutation controls (MCC), and pure-vector graphical
-  fidelity standards (PRISMA-M.md), preserved negative-result ledgers (150
+  Metric (C_cal), opt-in hybrid deterministic-stochastic bound testing (§12.4),
+  exact finite-sample Clopper-Pearson confidence intervals, paired
+  positive/negative mutation controls (MCC), and pure-vector graphical
+  fidelity standards (PRISMA-M.md), preserved negative-result ledgers (151
   logged negatives), six-language Correspondence Principle error-bound
   verification (CI-15), fault-isolated 4-lane content-integrity and
   first-principles mathematical coherence verification (CI-1 through CI-16,
-  M1-M9), seven-language semantic capability forbid-unsafe-code, dual-plane
+  M1-M10), seven-language semantic capability forbid-unsafe-code, dual-plane
   Python-shaped AI sabotage defense, crash-hardened FFI ceilings,
   warnings-as-errors across every compiler/CI plane, and zero-unsafe
   TeX/PDF/Typst paper formatting enforcement (CI-16 v2.1.0 + LEGION 24/24 +
@@ -68,11 +69,12 @@ abstract: >-
   Paper #18 Cross-Domain Horizon Meta-Analysis, Paper #19 Cycle Domination,
   Kelmans Potential & Extremal Bounds Edition 8 with upstream Mathlib4-ready
   SimpleGraph.Kelmans & SimpleGraph.Join libraries, Paper #20 Intersection-First
-  Primal-Dual Flatness & Rank-Barrier Geometry Edition 3, and Paper #21
-  Spectral Graph Localization, Interlacing & Tree Walks; 0 sorryAx). Through
-  Release v1.26.0, Morpheus spans 21 papers (18 canonical AMS/APA LaTeX
-  monographs): Prime Cadences (Paper #01, hexagon:2611.01373v1), Horizon
-  Synthesis Pieces I-III (WP 030-WP 035; Piece I hexagon:2612.00613v1 /
+  Primal-Dual Flatness & Rank-Barrier Geometry Edition 3 (14/14 complete
+  Mathlib4), and Paper #21 Sharp Eigenvalue Localization, Rank-One Interlacing,
+  and Universal-Cover Spectral Obstructions Edition 2 (16/16 complete Mathlib4);
+  0 sorryAx). Through Release v1.27.0, Morpheus spans 21 papers (18 canonical
+  AMS/APA LaTeX monographs): Prime Cadences (Paper #01, hexagon:2611.01373v1),
+  Horizon Synthesis Pieces I-III (WP 030-WP 035; Piece I hexagon:2612.00613v1 /
   10.5281/zenodo.24955001, Piece II hexagon:2612.02569v1 /
   10.5281/zenodo.25262946, and Piece III hexagon:2612.04789v1 /
   10.5281/zenodo.25577611), Paper #14 (The Euler-Mascheroni Frontier,
@@ -92,9 +94,9 @@ abstract: >-
   Time-Reversal Symmetry, and Rank-Barrier Geometry in Discrete-Time Control,
   Edition 3, PRISMA-Math v1.5, hexagon:2612.08538, by Ashton Wilson, Ergentics,
   LLC), and Paper #21 (Sharp Eigenvalue Localization, Rank-One Interlacing, and
-  Universal-Cover Tree-Walk Obstructions for Regular Graphs, by Ashton Wilson,
-  Ergentics, LLC). Individual papers carry their own standalone Preprint DOIs
-  via the Morpheus two-tier DataCite/Zenodo workflow
+  Universal-Cover Spectral Obstructions, Edition 2, PRISMA-Math v1.5, by Ashton
+  Wilson, Ergentics, LLC). Individual papers carry their own standalone Preprint
+  DOIs via the Morpheus two-tier DataCite/Zenodo workflow
   (data/zenodo/paper_dois.json).
 identifiers:
   - type: doi

@@ -222,7 +222,7 @@ def clean_latex_to_plain(raw: str) -> str:
         (r"\\le(?![A-Za-z])", "≤"), (r"\\leq(?![A-Za-z])", "≤"), (r"\\ge(?![A-Za-z])", "≥"),
         (r"\\geq(?![A-Za-z])", "≥"), (r"\\ne(?![A-Za-z])", "≠"), (r"\\neq(?![A-Za-z])", "≠"),
         (r"\\lesssim(?![A-Za-z])", "≲"), (r"\\gtrsim(?![A-Za-z])", "≳"),
-        (r"\\approx(?![A-Za-z])", "≈"), (r"\\sim(?![A-Za-z])", "~"), (r"\\simeq(?![A-Za-z])", "≃"),
+        (r"\\approx(?![A-Za-z])", "≈"), (r"\\sim(?![A-Za-z])", "~"), (r"\\simeq(?![A-Za-z])", "≃"), (r"\\asymp(?![A-Za-z])", "≍"),
         (r"\\not\s*\\cong(?![A-Za-z])", "≇"), (r"\\cong(?![A-Za-z])", "≅"),
         (r"\\not\s*\\equiv(?![A-Za-z])", "≢"), (r"\\equiv(?![A-Za-z])", "≡"),
         (r"\\to(?![A-Za-z])", "→"), (r"\\rightarrow(?![A-Za-z])", "→"), (r"\\Rightarrow(?![A-Za-z])", "⇒"),

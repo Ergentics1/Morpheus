@@ -1,0 +1,109 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+  \definecolor{colPurple}{RGB}{135,40,125}
+
+  % ===== LEFT PANEL: Ihara-Bass Ramanujan Circle |u| = 1/sqrt(2) (d=3) =====
+  \begin{scope}[xshift=2.35cm, yshift=1.65cm, scale=1.35]
+    \node[font=\footnotesize\bfseries, anchor=south west] at (-1.85, 1.38) {(a) Ihara--Bass Ramanujan Circle ($d=3$)};
+    % Axes
+    \draw[gray!55, thin, ->] (-1.35, 0) -- (1.35, 0) node[right, black] {$\operatorname{Re} u$};
+    \draw[gray!55, thin, ->] (0, -1.16) -- (0, 1.15) node[above, black] {$\operatorname{Im} u$};
+
+    % Unit circle (dashed gray) & Ramanujan circle r = 1/sqrt(2) = 0.7071
+    \draw[gray!45, dashed] (0,0) circle (1.0);
+    \fill[colTeal!12] (0,0) circle (0.7071);
+    \draw[colTeal, very thick] (0,0) circle (0.7071);
+    \node[colTeal, font=\tiny\bfseries, anchor=south west] at (0.50, 0.52) {$|u|=\tfrac{1}{\sqrt{2}}$};
+
+    % Trivial poles u = 1, 1/2 (and -1, -1/2 for bipartite GP(8,3))
+    \fill[colRed] (1.0, 0) circle (1.8pt) node[below=2pt, font=\tiny] {$1$};
+    \fill[colRed] (0.5, 0) circle (1.8pt) node[below=2pt, font=\tiny] {$\tfrac{1}{2}$};
+    \fill[colPurple] (-1.0, 0) circle (1.6pt) node[below=2pt, font=\tiny] {$-1$};
+    \fill[colPurple] (-0.5, 0) circle (1.6pt) node[below=2pt, font=\tiny] {$-\tfrac{1}{2}$};
+
+    % Non-trivial Ihara poles on |u| = 1/sqrt(2)
+    \fill[colBlue] (-0.25, 0.6614) circle (2.0pt);
+    \fill[colBlue] (-0.25, -0.6614) circle (2.0pt);
+    \fill[colOrange] (0.25, 0.6614) circle (2.0pt);
+    \fill[colOrange] (0.25, -0.6614) circle (2.0pt);
+    \fill[colOrange] (-0.50, 0.50) circle (2.0pt);
+    \fill[colOrange] (-0.50, -0.50) circle (2.0pt);
+    \fill[colPurple] (0.4330, 0.5590) circle (1.7pt);
+    \fill[colPurple] (0.4330, -0.5590) circle (1.7pt);
+    \fill[colPurple] (-0.4330, 0.5590) circle (1.7pt);
+    \fill[colPurple] (-0.4330, -0.5590) circle (1.7pt);
+
+    % Functional equation cleanly placed above real axis inside disk
+    \node[font=\tiny, fill=colTeal!12, inner sep=1.2pt] at (0, 0.24) {$\Xi_G\!\bigl(\tfrac{1}{2u}\bigr)=\Xi_G(u)$};
+
+    % Compact legend cleanly below unit circle
+    \node[font=\tiny, align=center, anchor=north] at (0.0, -1.16) {
+      \textcolor{colBlue}{$\bullet$ $K_4$ ($\mu{=}{-}1$)} \;\;
+      \textcolor{colOrange}{$\bullet$ Pet ($\mu{=}1,{-}2$)} \;\;
+      \textcolor{colPurple}{$\bullet$ $GP(8,3)$}
+    };
+  \end{scope}
+
+  % ===== RIGHT PANEL: Cavity Stability Ceiling & Repaired Ward Edge Crossover =====
+  \begin{scope}[xshift=7.35cm, yshift=0cm]
+    \node[font=\footnotesize\bfseries, anchor=south west] at (-0.25, 3.52) {(b) Cavity Stability Ceiling \& Repaired Ward Scale};
+    % Log-log plot: x = log10(n) in [1, 6] -> (x - 1)*0.95, y = log10(eta) in [-4.2, -0.4] -> (y + 4.2)*0.72 + 0.40
+    \draw[gray!55, thin, ->] (0.0, 0.40) -- (5.05, 0.40) node[right, black] {$\log_{10} n$};
+    \draw[gray!55, thin, ->] (0.0, 0.40) -- (0.0, 3.22) node[above, black] {$\log_{10} \eta$};
+    \foreach \x in {1,2,3,4,5,6} {
+      \draw[gray!60] ({(\x-1)*0.95}, 0.34) -- ({(\x-1)*0.95}, 0.46) node[below=2pt, font=\tiny, black] {\x};
+    }
+    \foreach \y in {-4,-3,-2,-1} {
+      \draw[gray!60] (-0.06, {0.40 + (\y+4.2)*0.72}) -- (0.06, {0.40 + (\y+4.2)*0.72}) node[left=2pt, font=\tiny, black] {\y};
+      \draw[gray!20, very thin] (0.06, {0.40 + (\y+4.2)*0.72}) -- (4.90, {0.40 + (\y+4.2)*0.72});
+    }
+
+    % Shaded microscopic edge stability zone above eta = n^{-2/3}
+    \fill[colTeal!14]
+      (0.0, {0.40 + (-0.667 + 4.2)*0.72}) --
+      (4.75, {0.40 + (-4.000 + 4.2)*0.72}) --
+      (4.75, 3.05) -- (0.0, 3.05) -- cycle;
+
+    % Repaired Ward crossover: log10(eta) = -(2/3) log10(n)
+    \draw[colBlue, very thick]
+      (0.0, {0.40 + (-0.6667 + 4.2)*0.72}) --
+      (4.75, {0.40 + (-4.000 + 4.2)*0.72});
+    \node[colBlue, font=\tiny\bfseries, rotate=-27, anchor=south] at (3.70, 1.16) {Repaired: $\eta \asymp n^{-2/3}$};
+
+    % Erroneous naive (n eta)^{-1} = eta -> eta = n^{-1/2}
+    \draw[colRed, very thick, dashed]
+      (0.0, {0.40 + (-0.500 + 4.2)*0.72}) --
+      (4.75, {0.40 + (-3.000 + 4.2)*0.72});
+    \node[colRed, font=\tiny, rotate=-21, anchor=south] at (3.65, 2.08) {Naive $(n\eta)^{-1} = \eta \Rightarrow n^{-1/2}$};
+
+    % Exact n=64 witness: log10(64)=1.806, log10(1/16)=-1.204 vs log10(1/8)=-0.903
+    \fill[colBlue] ({(1.806-1)*0.95}, {0.40 + (-1.204 + 4.2)*0.72}) circle (2.2pt);
+    \fill[colRed] ({(1.806-1)*0.95}, {0.40 + (-0.903 + 4.2)*0.72}) circle (2.0pt);
+    \draw[gray!60, densely dotted] ({(1.806-1)*0.95}, 1.62) -- ({(1.806-1)*0.95}, 3.04);
+    \node[font=\tiny, anchor=west] at ({(1.806-1)*0.95 + 0.06}, 2.98) {$n{=}64$: $\tfrac{1}{16}$ vs.\ $\tfrac{1}{8}$};
+
+    % Formula callout box (3 short lines, generous border margin)
+    \fill[white] (0.10, 0.48) rectangle (2.48, 1.62);
+    \draw[gray!60] (0.10, 0.48) rectangle (2.48, 1.62);
+    \node[font=\tiny, align=left, anchor=north west, inner sep=2pt] at (0.14, 1.59) {
+      $\operatorname{Im} m_d \asymp \sqrt{\eta},\; |\mathcal{E}_*| \asymp \eta$\\[2pt]
+      $\frac{\sqrt{\eta}}{n\eta} + \frac{1}{(n\eta)^2} = \eta$\\[2pt]
+      $\implies \eta \asymp n^{-2/3}$
+    };
+  \end{scope}
+\end{tikzpicture}
+\end{document}

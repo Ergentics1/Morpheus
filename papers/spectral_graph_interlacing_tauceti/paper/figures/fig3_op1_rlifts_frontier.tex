@@ -1,0 +1,126 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+  \definecolor{colGray}{RGB}{120,125,130}
+
+  % ===== LEFT PANEL: Exhaustive 216 3-Lifts of K_4 =====
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[font=\footnotesize\bfseries, anchor=south west] at (-0.25, 3.40) {(a) Exhaustive $216$ Gauge-Fixed $3$-Lifts of $K_4$};
+    % Axes: 4 bars, max 170 -> scale y * 0.0155 + 0.45
+    \draw[gray!55, thin, ->] (0.0, 0.45) -- (5.55, 0.45);
+    \draw[gray!55, thin, ->] (0.0, 0.45) -- (0.0, 3.15) node[above, black] {Lifts};
+    \foreach \c in {0,50,100,150} {
+      \draw[gray!60] (-0.06, {0.45 + \c*0.0155}) -- (0.06, {0.45 + \c*0.0155}) node[left=2pt, font=\tiny, black] {\c};
+    }
+
+    % Bars: 158 Ramanujan (incl. 6 TT), 6 TT, 32 disconnected, 20 non-Ram
+    % Bar 1: 158
+    \fill[colBlue!75] (0.42, 0.45) rectangle (1.28, {0.45 + 158*0.0155});
+    \fill[colTeal!90] (0.42, 0.45) rectangle (1.28, {0.45 + 6*0.0155});
+    \draw[colBlue, thick] (0.42, 0.45) rectangle (1.28, {0.45 + 158*0.0155});
+    \node[colBlue, font=\tiny\bfseries, above=1pt] at (0.85, {0.45 + 158*0.0155}) {$158/216$};
+    \node[font=\tiny, below=2pt, align=center] at (0.85, 0.45) {Conn.\ Ram.\\($73.1\%$)};
+
+    % Bar 2: 6 Truncated Tetrahedron (lambda=2)
+    \fill[colTeal!80] (1.72, 0.45) rectangle (2.58, {0.45 + 6*0.0155});
+    \draw[colTeal, thick] (1.72, 0.45) rectangle (2.58, {0.45 + 6*0.0155});
+    \node[colTeal, font=\tiny\bfseries, above=1pt] at (2.15, {0.45 + 6*0.0155}) {$6$ ($\lambda\!=\!2$)};
+    \node[font=\tiny, below=2pt, align=center] at (2.15, 0.45) {Trunc.\ Tet.\\(subset)};
+
+    % Bar 3: 22 Disconnected (10.2%)
+    \fill[colGray!55] (3.02, 0.45) rectangle (3.88, {0.45 + 22*0.0155});
+    \draw[colGray, thick] (3.02, 0.45) rectangle (3.88, {0.45 + 22*0.0155});
+    \node[colGray, font=\tiny\bfseries, above=1pt] at (3.45, {0.45 + 22*0.0155}) {$22$};
+    \node[font=\tiny, below=2pt, align=center] at (3.45, 0.45) {Disconn.\\($10.2\%$)};
+
+    % Bar 4: 36 Connected Non-Ramanujan (16.7%)
+    \fill[colRed!75] (4.32, 0.45) rectangle (5.18, {0.45 + 36*0.0155});
+    \draw[colRed, thick] (4.32, 0.45) rectangle (5.18, {0.45 + 36*0.0155});
+    \node[colRed, font=\tiny\bfseries, above=1pt] at (4.75, {0.45 + 36*0.0155}) {$36$};
+    \node[font=\tiny, below=2pt, align=center] at (4.75, 0.45) {Non-Ram.\\($16.7\%$)};
+
+    % Callout box for expected new-poly root strip
+    \fill[white] (1.72, 1.56) rectangle (5.82, 2.98);
+    \draw[gray!65] (1.72, 1.56) rectangle (5.82, 2.98);
+    \node[font=\tiny, align=left, text width=3.95cm, anchor=north west] at (1.82, 2.92) {
+      \textbf{Expected new poly $\mathbb{E}[\chi_{\mathrm{new}}]$:}\\
+      $Q(y) = y^4 - 12y^3 + 42y^2 - 40y + 6$\\
+      All $4$ roots $y_k \in (0,7) \subset (0,8)$\\
+      $\implies$ all $8$ roots in $(-\sqrt{7},\sqrt{7})$\\
+      strictly inside $(-2\sqrt{2}, 2\sqrt{2})$
+    };
+  \end{scope}
+
+  % ===== RIGHT PANEL: OP1 Higher-r Lift Ramanujan Rate (Given Connected) w/ 95% Clopper-Pearson CIs =====
+  \begin{scope}[xshift=7.85cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.25, 3.40) {(b) OP1 Higher-$r$ Lift Frontier ($95\%$ Clopper--Pearson CI)};
+    % Axes: y in [0.55, 1.02] mapped (y - 0.55)*5.5 + 0.45
+    \draw[gray!55, thin, ->] (0.0, 0.45) -- (5.55, 0.45);
+    \draw[gray!55, thin, ->] (0.0, 0.45) -- (0.0, 3.15) node[above, black] {Ram.\ Rate};
+    \foreach \p/\lab in {0.60/60\%, 0.70/70\%, 0.80/80\%, 0.90/90\%, 1.00/100\%} {
+      \draw[gray!60] (-0.06, {0.45 + (\p - 0.55)*5.5}) -- (0.06, {0.45 + (\p - 0.55)*5.5}) node[left=2pt, font=\tiny, black] {\lab};
+      \draw[gray!20, very thin] (0.06, {0.45 + (\p - 0.55)*5.5}) -- (5.45, {0.45 + (\p - 0.55)*5.5});
+    }
+
+    % 69% GOE asymptotic benchmark line
+    \draw[colOrange, thick, densely dashed] (0.05, {0.45 + (0.69 - 0.55)*5.5}) -- (5.45, {0.45 + (0.69 - 0.55)*5.5});
+    \node[colOrange, font=\tiny, anchor=north east] at (5.42, {0.45 + (0.69 - 0.55)*5.5}) {GOE $\approx 69\%$};
+
+    % K_4 r=2..6 (connected conditional rates & 95% CIs)
+    % x coords: 0.55, 1.30, 2.05, 2.80, 3.55
+    \draw[colBlue, thick]
+      (0.55, {0.45 + (0.8475 - 0.55)*5.5}) --
+      (1.30, {0.45 + (0.8101 - 0.55)*5.5}) --
+      (2.05, {0.45 + (0.9108 - 0.55)*5.5}) --
+      (2.80, {0.45 + (0.8381 - 0.55)*5.5}) --
+      (3.55, {0.45 + (0.7422 - 0.55)*5.5});
+
+    \foreach \x/\r/\lo/\hi/\lab in {
+      0.55/0.8475/0.8057/0.8833/$K_4$\\$r{=}2$,
+      1.30/0.8101/0.7655/0.8494/$K_4$\\$r{=}3$,
+      2.05/0.9108/0.8770/0.9378/$K_4$\\$r{=}4$,
+      2.80/0.8381/0.7973/0.8736/$K_4$\\$r{=}5$,
+      3.55/0.7422/0.6954/0.7852/$K_4$\\$r{=}6$
+    } {
+      \draw[colBlue, thick] (\x, {0.45 + (\lo - 0.55)*5.5}) -- (\x, {0.45 + (\hi - 0.55)*5.5});
+      \draw[colBlue, thick] (\x-0.08, {0.45 + (\lo - 0.55)*5.5}) -- (\x+0.08, {0.45 + (\lo - 0.55)*5.5});
+      \draw[colBlue, thick] (\x-0.08, {0.45 + (\hi - 0.55)*5.5}) -- (\x+0.08, {0.45 + (\hi - 0.55)*5.5});
+      \fill[colBlue] (\x, {0.45 + (\r - 0.55)*5.5}) circle (2.2pt);
+      \node[font=\tiny, below=2pt, align=center] at (\x, 0.45) {\lab};
+    }
+
+    % Divider between K_4 and Petersen
+    \draw[gray!50, densely dotted] (4.00, 0.45) -- (4.00, 3.05);
+
+    % Petersen r=2, 3 (x=4.45, 5.15)
+    \draw[colTeal, thick]
+      (4.45, {0.45 + (0.9698 - 0.55)*5.5}) --
+      (5.15, {0.45 + (0.8342 - 0.55)*5.5});
+    \foreach \x/\r/\lo/\hi/\lab in {
+      4.45/0.9698/0.9355/0.9889/Pet\\$r{=}2$,
+      5.15/0.8342/0.7751/0.8830/Pet\\$r{=}3$
+    } {
+      \draw[colTeal, thick] (\x, {0.45 + (\lo - 0.55)*5.5}) -- (\x, {0.45 + (\hi - 0.55)*5.5});
+      \draw[colTeal, thick] (\x-0.08, {0.45 + (\lo - 0.55)*5.5}) -- (\x+0.08, {0.45 + (\lo - 0.55)*5.5});
+      \draw[colTeal, thick] (\x-0.08, {0.45 + (\hi - 0.55)*5.5}) -- (\x+0.08, {0.45 + (\hi - 0.55)*5.5});
+      \fill[colTeal] (\x, {0.45 + (\r - 0.55)*5.5}) circle (2.2pt);
+      \node[font=\tiny, below=2pt, align=center] at (\x, 0.45) {\lab};
+    }
+    \node[colBlue, font=\tiny\bfseries] at (2.05, 2.95) {$K_4$ ($N=400$ each)};
+    \node[colTeal, font=\tiny\bfseries] at (4.80, 2.95) {Pet ($N=200$)};
+  \end{scope}
+\end{tikzpicture}
+\end{document}
