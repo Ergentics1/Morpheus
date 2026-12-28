@@ -812,12 +812,19 @@ int main() {
   const std::uint64_t d_only = h1_det + h3_det + h5_det + h7_det;
   const std::uint64_t s_only = (h1_sto > 0 ? 1ULL : 0ULL) + (h3_sto > 0 ? 1ULL : 0ULL) + (h5_sto > 0 ? 1ULL : 0ULL) + (h7_sto > 0 ? 1ULL : 0ULL);
   const std::uint64_t hybrid = d_only + (h2_sto > 0 ? 1ULL : 0ULL) + (h4_sto > 0 ? 1ULL : 0ULL) + (h6_sto > 0 ? 1ULL : 0ULL) + (h8_sto > 0 ? 1ULL : 0ULL);
-  const std::array<std::uint64_t, 15> hv{{h1_det, h1_sto, h2_sto, h3_det, h3_sto, h4_sto, h5_det, h5_sto, h6_sto, h7_det, h7_sto, h8_sto, d_only, s_only, hybrid}};
+  std::array<std::uint64_t, 64> hv{};
+  std::size_t hn = 0;
+  auto push_hv = [&](std::uint64_t v) { if (hn < hv.size()) hv[hn++] = v; };
+  push_hv(h1_det); push_hv(h1_sto); push_hv(h2_sto);
+  push_hv(h3_det); push_hv(h3_sto); push_hv(h4_sto);
+  push_hv(h5_det); push_hv(h5_sto); push_hv(h6_sto);
+  push_hv(h7_det); push_hv(h7_sto); push_hv(h8_sto);
+  push_hv(d_only); push_hv(s_only); push_hv(hybrid);
 
   const std::uint64_t sx = xor_u64(sv, sn);
   const std::uint64_t sf = fnv1a_u64(sv, sn);
-  const std::uint64_t hx = xor_u64(hv, 15);
-  const std::uint64_t hf = fnv1a_u64(hv, 15);
+  const std::uint64_t hx = xor_u64(hv, hn);
+  const std::uint64_t hf = fnv1a_u64(hv, hn);
   if (sx != EXP_SEAM_XOR || sf != EXP_SEAM_FNV || hx != EXP_HYB_XOR || hf != EXP_HYB_FNV) {
     std::printf("[FAIL] Paper #22 C++20 seam mismatch: SEAM=(0x%016llx,0x%016llx) HYB=(0x%016llx,0x%016llx)\n",
                 static_cast<unsigned long long>(sx), static_cast<unsigned long long>(sf),
