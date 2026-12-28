@@ -4,7 +4,10 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
-*(No unreleased changes yet.)*
+- **Paper `#19` Edition 9 Confirmed Hexagon Receipt (`hexagon:2612.08120`, `v1.29.0`) & Workflow Bottleneck Hardening (`I43b` Subsection Float-Barrier Guard + `--sync-provenance`):**
+  - Locked Paper `#19` Edition 9 (`v1.29.0`) confirmed Hexagon Math submission receipt (`cycle-domination-nikoghosyan-hexagon.zip`, SHA-256 `ecb26afca6b327beb93c1c736a8732768bbdd16bcd39ee7e3b42d80b40e9e6f4`) in [`data/zenodo/paper_dois.json`](data/zenodo/paper_dois.json) (+ [`MANIFEST.sha256`](data/zenodo/MANIFEST.sha256)) and [`papers/cycle_domination_nikoghosyan/AUDIT_INTAKE.md`](papers/cycle_domination_nikoghosyan/AUDIT_INTAKE.md) without modifying the submitted `.tex`/`.pdf`.
+  - Hardened `I43b` in [`tests/intake_bot_rust/src/main.rs`](tests/intake_bot_rust/src/main.rs) to enforce an explicit `\FloatBarrier` before any Open Problems / Open Frontiers / Conclusion `\subsection` preceded by a table or figure in the same section (preventing Table-3-cuts-Open-Problems pagination regressions structurally across all future manuscripts, with a non-expanding `<= 1` exemption `PRE_I43B_SUBSEC_EXEMPT` strictly for already-submitted Paper `#19` `v1.29.0` and live synthetic positive/negative self-tests).
+  - Added `--sync-provenance` (`sync_provenance_sha256` in [`tests/integrity_lanes/lane_provenance.py`](tests/integrity_lanes/lane_provenance.py) and [`tests/content_integrity_audit.py`](tests/content_integrity_audit.py)) to refresh stale non-frozen SHA-256 rows in `PROVENANCE.md` and `MANIFEST.sha256` deterministically while refusing to modify any frozen baseline in `FROZEN_BASELINE_SHA256` (zero paper `.tex`/`.pdf` edits -> no release tag per Rule 11).
 
 ## [1.29.0] - 2026-12-28
 
