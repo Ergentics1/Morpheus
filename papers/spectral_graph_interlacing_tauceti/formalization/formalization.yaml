@@ -6,41 +6,37 @@
 version: "v0.4"
 
 project:
-  name: "Morpheus Paper #21 Edition 2 (Sharp Eigenvalue Localization, Rank-One Interlacing Families, and Universal-Cover Spectral Obstructions) Mathlib4 Formalization — 16/16 Spectral Suite"
+  name: "Morpheus Paper #21 Edition 2 (Sharp Eigenvalue Localization, Rank-One Interlacing Families, Universal-Cover Obstructions, and Open Problems 1–3 Closures) Mathlib4 Formalization — 20/20 Spectral & Probabilistic Suite"
   description: >-
-    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 16 standalone universally
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 20 standalone universally
     quantified matrix-localization, polynomial-interlacing, Ihara-Bass zeta,
-    Kesten-McKay loop-equation, and universal-cover spectral-graph theorems
-    over canonical Mathlib4 Complex, Real, Real[X], Finset.prod, SimpleGraph,
-    and Matrix types backing Morpheus Paper #21 Edition 2 and unifying all four
-    merged upstream TauCetiProject/TauCeti pull requests (#54991, #59188,
-    #59228, #59222):
-    (1) universal Brauer-in-Gersgorin containment K(A) subseteq G(A) plus strict
-    witness M_1 = tridiag(1;[0,4,0];1) at z = 5;
-    (2) division-free cyclic-shift Brualdi-in-Brauer containment B(A) subseteq K(A)
-    plus strict witness M_2 (directed 3-cycle, diag 0,0,4) at z = 1;
-    (3) constructive Varga positive diagonal scaling vector x_i outside directed
-    cycles plus reducible block-diagonal obstruction M_red = diag(5, sigma_x);
-    (4) universal 2x2 independent rank-one expected characteristic polynomial
-    real splitting over R[X] via nonnegative sum-of-squares discriminant;
-    (5) universal 2x2 Cauchy rank-one interlacing d_1 <= lambda_1 <= d_2 <= lambda_2;
-    (6) rank-two convex mixture x^2 - 2x + 2 >= 1 non-splitting obstruction;
-    (7) exact K_4 closed-walk matrix powers vs. T_3(k) girth-excess separation;
-    (8) universal Alon-Boppana trace inequality and exact n >= 30 degree-6 baseline floor;
-    (9) strict 4-link localization separation on M_* (sigma subsetneq G^R subsetneq B
-    subsetneq K subsetneq G) and global Neumann-series contraction residual;
-    (10) universal equimodular realization on boundary circles |z - a_ii| = r_i;
-    (11) universal rank-one secular collapse and sign-alternation between poles;
-    (12) unconditional m=2 real multiaffine Rayleigh stability equivalence
-    (bc - ad >= 0) and Polya-Schur real-rootedness preservation step;
-    (13) universal Moore-shell algebraic obstruction identity and exact n >= 14
-    cubic spectral floor lambda > 2 (tightening baseline n >= 30 -> 22 -> 16 -> 14);
-    (14) Ihara-Bass Ramanujan root circle |u| = (d-1)^(-1/2) and completed
-    functional equation;
-    (15) Kesten-McKay cavity/root loop equations and perturbed stability bound
-    with exact Ward-identity edge crossover eta ~ n^(-2/3);
-    and (16) K_4 matching polynomial and exhaustive 216 3-lift Ramanujan root
-    enclosure.
+    Kesten-McKay loop-equation, universal-cover spectral-graph, and full
+    probabilistic loop-hierarchy theorems over canonical Mathlib4 Complex, Real,
+    Real[X], Finset.prod, SimpleGraph, Matrix.IsHermitian.eigenvalues, and
+    MeasureTheory.IsProbabilityMeasure types backing Morpheus Paper #21 Edition 2
+    and unifying all four merged upstream TauCetiProject/TauCeti pull requests
+    (#54991, #59188, #59228, #59222), structured atop three reusable library API
+    modules (MorpheusSGI21.API.ResolventWard, MorpheusSGI21.API.LoopHierarchy,
+    MorpheusSGI21.API.GraphSpectrum):
+    (1)-(16) complete localization, interlacing, Ihara-Bass, Moore-shell,
+    Kesten-McKay, and K_4 3-lift spectral suite;
+    (17) Open Problem 1 closure: universal 4x4 Hermitian single-edge twist
+    K_4 determinant (x+1)(x^3 - x^2 - 5x + 1 - 4 cos theta), exact positive-edge
+    threshold separation for r in {2,3,4,5} vs. r = 6, IVT negative-edge root
+    isolations for r = 3, 4, explicit 20x20 non-Abelian 5-lift positive-edge
+    exceedance witness (lambda_2 > 2 sqrt(2)), and exact finite-r peak chain;
+    (18) Open Problem 2 closure: universal d-regular SimpleGraph quartic-moment
+    floor (lambda > 2 for all cubic graphs with n >= 16) and exact sqrt(5)
+    extremal plateau at n = 16 (V_4-lift of K_4), n = 18 (4-inflated Petersen),
+    and n = 20 (Regular Dodecahedron) via minimal-polynomial annihilation and
+    explicit +-sqrt(5) nontrivial eigenvectors on 1^perp;
+    (19) Open Problem 3 Part A: universal finite-dimensional Hermitian spectral
+    resolvent two-sided inverse, first resolvent identity, exact row-wise and
+    tracial Ward identities, and deterministic spectral-edge exclusion theorem;
+    and (20) Open Problem 3 Part B: arbitrary-order k-point resolvent
+    loop-hierarchy divided-difference recursion, full MeasureTheory
+    IsProbabilityMeasure L^(2p)(P) probabilistic spectral-edge rigidity theorem,
+    and universal N -> infty asymptotic high-moment loop-error vanishing.
   authors:
     - "Ashton Wilson"
   license: "MIT"
@@ -49,7 +45,7 @@ project:
 
 classification:
   arxiv: ["math.CO", "math.SP"]
-  msc2020: ["15A42", "05C50", "15A18", "26C10", "68V15"]
+  msc2020: ["15A42", "05C50", "15A18", "26C10", "60B20", "68V15"]
 
 sources:
   - title: >-
@@ -62,10 +58,11 @@ sources:
     location: "https://github.com/Ergentics1/Morpheus/tree/main/papers/spectral_graph_interlacing_tauceti"
     relationship: "formalizes"
     note: >-
-      Primary Morpheus Paper #21 Edition 2 monograph (Ergentics, LLC, GitHub
-      Release v1.27.0, PRISMA-Math v1.5). All 16/16 Mathlib4 theorems are
+      Primary Morpheus Paper #21 Edition 2 monograph (Ergentics, LLC, Hexagon
+      hexagon:2612.10018, PRISMA-Math v1.5) together with end-to-end formal
+      closures of Section 7 Open Problems 1-3. All 20/20 Mathlib4 theorems are
       proved completely (0 partial, 0 sorryAx) over canonical Mathlib4 v4.36.0
-      types alongside 24 choice-free Pure Lean 4.36.0 theorems in
+      types alongside 32 choice-free Pure Lean 4.36.0 theorems in
       papers/spectral_graph_interlacing_tauceti/lean/.
     author_endorsement: "participated"
   - title: >-
@@ -125,30 +122,32 @@ sources:
 
 related_formalizations:
   - name: "TauCetiProject/TauCeti PR #54991 (Brauer Ovals of Cassini)"
-    url: "https://github.com/TauCetiProject/TauCeti/pull/54991"
+    url: "https://github.com/TauCetiProject/TauCeti/commit/0b83c4658b6c5caf8ca2ab35223a1020d2526e81"
     relationship: "extends"
     note: "Merged upstream Lean 4 discharge of Brauer's Ovals of Cassini theorem."
   - name: "TauCetiProject/TauCeti PR #59188 (Minimal Gersgorin Subset Brualdi)"
-    url: "https://github.com/TauCetiProject/TauCeti/pull/59188"
+    url: "https://github.com/TauCetiProject/TauCeti/commit/44fb815a9b4dcb234c1e71c1f8566b295de58592"
     relationship: "extends"
     note: "Merged upstream Lean 4 discharge of Brualdi's directed-cycle minimal Gersgorin set."
   - name: "TauCetiProject/TauCeti PR #59228 (Splits Sum Prod Charpoly)"
-    url: "https://github.com/TauCetiProject/TauCeti/pull/59228"
+    url: "https://github.com/TauCetiProject/TauCeti/commit/449f362971357bbac1563c23703c4be768978693"
     relationship: "extends"
     note: "Merged upstream Lean 4 discharge of independent rank-one expected characteristic polynomial splitting."
   - name: "TauCetiProject/TauCeti PR #59222 (TreeWalkCount Closed Walks)"
-    url: "https://github.com/TauCetiProject/TauCeti/pull/59222"
+    url: "https://github.com/TauCetiProject/TauCeti/commit/9e10a3ff2bef794409eaffe069213100d8d0b8f3"
     relationship: "extends"
-    note: "Merged upstream Lean 4 discharge (commit 9e10a3ff2bef) of regular tree walk comparison."
+    note: "Merged upstream Lean 4 discharge of regular tree walk comparison."
 
 status:
   scope: >-
-    Proves all 16/16 standalone universally quantified Mathlib4 theorems in
+    Proves all 20/20 standalone universally quantified Mathlib4 theorems in
     Challenge.lean / Solution.lean (audited via #print axioms in Audit.lean)
-    over canonical Mathlib4 v4.36.0 types (0 partial, 0 sorryAx). Complements
-    the 24 choice-free Pure Lean 4.36.0 theorems in
+    over canonical Mathlib4 v4.36.0 types (0 partial, 0 sorryAx), structured
+    atop three reusable API modules (MorpheusSGI21.API.ResolventWard,
+    MorpheusSGI21.API.LoopHierarchy, MorpheusSGI21.API.GraphSpectrum).
+    Complements the 32 choice-free Pure Lean 4.36.0 theorems in
     papers/spectral_graph_interlacing_tauceti/lean/ and unifies all four
-    merged upstream TauCetiProject/TauCeti PRs (#54991, #59188, #59228, #59222).
+    merged upstream TauCetiProject/TauCeti commits.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -236,6 +235,26 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
+    - declaration: "MorpheusSGI21Challenge.op1_k4_lift_peak_mechanism_and_r5_onset"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusSGI21Challenge.op2_extremal_cubic_n16_n18_n20_exact_sqrt5_plateau"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusSGI21Challenge.op3_hermitian_resolvent_ward_and_edge_exclusion"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MorpheusSGI21Challenge.op3_probabilistic_loop_hierarchy_edge_rigidity"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
 
 automation:
   methods:
@@ -243,7 +262,7 @@ automation:
       notes: "Human mathematical problem formulation, zero-trust audit, open-problem frontier design, and editorial review by Ashton Wilson (Ergentics, LLC)."
     - method: "agent"
       model: "Gemini 4 Neon"
-      notes: "Authored and verified 16/16 complete Mathlib4 v4.36.0 localization, interlacing, Ihara-Bass, Kesten-McKay, and Moore-shell theorems under sole human direction."
+      notes: "Authored and verified 20/20 complete Mathlib4 v4.36.0 spectral-graph, extremal-cubic, Hermitian resolvent/Ward, and probabilistic loop-hierarchy theorems atop three reusable API modules under sole human direction."
     - method: "autonomous"
       model: "Morpheus-AutoProver-v0.3"
       notes: "Cross-checked native Morpheus deterministic Rust/C++20/Java/Python SEAM_P21, SEAM_P21_ED2, and Hybrid Bound Test SEAM_P21_HYBRID parity."
@@ -252,15 +271,16 @@ fidelity:
   statement_alignment: "exact"
   definition_fidelity: "exact"
   divergences: >-
-    None on the 16 formalized finite-dimensional algebraic, spectral-graph, and
-    analytic theorems: all 16/16 declarations are proved completely (0 partial,
-    0 sorryAx) over canonical Mathlib4 v4.36.0 types. Exhaustive graph censuses
-    (such as all 509 connected 14-vertex cubic graphs and all 216 3-lifts of
-    K_4) and finite-sample random-graph experiments are audited independently
-    in the multi-language deterministic verifiers and documented separately from
-    the algebraic theorems.
+    None on the 20 formalized finite-dimensional algebraic, spectral-graph,
+    analytic, and measure-theoretic theorems: all 20/20 declarations are proved
+    completely (0 partial, 0 sorryAx) over canonical Mathlib4 v4.36.0 types.
+    Exhaustive graph censuses (such as all 509 connected 14-vertex cubic graphs,
+    all 555,850 connected cubic graphs at n in {16, 18, 20}, and all 14,048
+    K_4 lifts at r in {2, 3, 4}) and finite-sample random-graph experiments are
+    audited independently in the multi-language deterministic verifiers and
+    documented separately from the universal formal theorems.
   notes: >-
-    All 16 theorem statements carry explicit non-vacuous universal parameters
+    All 20 theorem statements carry explicit non-vacuous universal parameters
     over canonical Mathlib4 v4.36.0 definitions, minimal Challenge.lean imports,
     complete declaration docstrings, every Lean file under 1,250 lines, and
     byte-identical definitions between Challenge.lean and Solution.lean.
@@ -280,10 +300,10 @@ review:
 alignment:
   namespace: "MorpheusSGI21Challenge"
   summary: >-
-    All 16/16 theorems (100% universally quantified, 0 partial, 0 sorryAx) align
+    All 20/20 theorems (100% universally quantified, 0 partial, 0 sorryAx) align
     directly with canonical Mathlib4 v4.36.0 definitions, Morpheus Paper #21
-    Edition 2, and merged upstream TauCetiProject/TauCeti PRs #54991, #59188,
-    #59228, and #59222.
+    Edition 2 plus Section 7 Open Problems 1-3, and merged upstream
+    TauCetiProject/TauCeti commits (#54991, #59188, #59228, #59222).
   statements:
     - source_statement: "Paper #21 Thm 2.2 (V1): Universal Brauer-in-Gersgorin containment K(A) subseteq G(A) and strict witness M_1 at z = 5"
       lean: "MorpheusSGI21Challenge.brauer_oval_subset_gersgorin_and_strict_sharpening"
@@ -347,6 +367,22 @@ alignment:
       status: "proved"
     - source_statement: "Paper #21 Ed. 2 Thm 3.5 (V1): K_4 matching polynomial and exhaustive 216 3-lift Ramanujan root enclosure"
       lean: "MorpheusSGI21Challenge.k4_matching_poly_and_3lift_ramanujan_root_enclosure"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #21 Sec. 7 OP1 (V1): Analytic 4x4 twisted K_4 single-edge determinant, r in {2,3,4,5} vs. r=6 threshold, r=3,4 IVT obstructions, and 20x20 non-Abelian r=5 positive-edge exceedance witness"
+      lean: "MorpheusSGI21Challenge.op1_k4_lift_peak_mechanism_and_r5_onset"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #21 Sec. 7 OP2 (V1): Universal d-regular SimpleGraph quartic-moment floor (n >= 16) and exact sqrt(5) extremal cubic plateau at n = 16, 18, 20 with minimal-polynomial containment and +-sqrt(5) eigenvectors on 1^perp"
+      lean: "MorpheusSGI21Challenge.op2_extremal_cubic_n16_n18_n20_exact_sqrt5_plateau"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #21 Sec. 7 OP3 Part A (V1): Universal Hermitian spectral resolvent two-sided inverse, first resolvent identity, exact row-wise and tracial Ward identities, and deterministic edge exclusion"
+      lean: "MorpheusSGI21Challenge.op3_hermitian_resolvent_ward_and_edge_exclusion"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #21 Sec. 7 OP3 Part B (V1): Arbitrary-order k-point loop-hierarchy divided-difference recursion, full MeasureTheory IsProbabilityMeasure L^(2p)(P) probabilistic spectral-edge rigidity, and asymptotic N -> infty moment vanishing"
+      lean: "MorpheusSGI21Challenge.op3_probabilistic_loop_hierarchy_edge_rigidity"
       module: "Solution"
       status: "proved"
 

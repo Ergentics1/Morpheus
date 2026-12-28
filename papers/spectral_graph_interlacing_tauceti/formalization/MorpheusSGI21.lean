@@ -8,3 +8,7 @@ module
 public import MorpheusSGI21.LocalizationTheorems
 public import MorpheusSGI21.InterlacingAndWalks
 public import MorpheusSGI21.Edition2SpectralClosures
+public import MorpheusSGI21.API.ResolventWard
+public import MorpheusSGI21.API.LoopHierarchy
+public import MorpheusSGI21.API.GraphSpectrum
+public import MorpheusSGI21.OpenProblems12Closures

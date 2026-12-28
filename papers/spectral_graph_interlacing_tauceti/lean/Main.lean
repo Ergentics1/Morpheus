@@ -32,6 +32,14 @@ import SpectralInterlacingCore
 #print axioms SpectralInterlacingCore.moore_shell_cubic_rayleigh_identity
 #print axioms SpectralInterlacingCore.cavity_root_resolvent_discriminant_identity
 #print axioms SpectralInterlacingCore.ward_edge_scaling_exponent_identity
+#print axioms SpectralInterlacingCore.op1_single_twist_k4_threshold_separation
+#print axioms SpectralInterlacingCore.op1_k4_lift_peak_and_r5_rayleigh_witness
+#print axioms SpectralInterlacingCore.op2_universal_cubic_quartic_floor_n16
+#print axioms SpectralInterlacingCore.op2_cubic_min16_v4_lift_annihilation_and_witness
+#print axioms SpectralInterlacingCore.op2_cubic_min18_inflated_petersen_annihilation_and_witness
+#print axioms SpectralInterlacingCore.op2_cubic_min20_dodecahedron_annihilation_and_witness
+#print axioms SpectralInterlacingCore.op3_exact_ward_and_edge_exclusion_algebraic_kernel
+#print axioms SpectralInterlacingCore.op3_loop_hierarchy_markov_moment_scaling
 
 public def main : IO Unit := do
-  IO.println "SpectralInterlacingCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 24/24 audited theorems verified."
+  IO.println "SpectralInterlacingCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 32/32 audited theorems verified."

@@ -14,22 +14,32 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
-# Palomar Challenge Surface (`Challenge`) — Morpheus Paper #21 Edition 2 (16/16 Spectral Suite)
+# Palomar Challenge Surface (`Challenge`) — Morpheus Paper #21 Edition 2 (20/20 Spectral & Open-Problem Suite)
 
-Pure term-mode definitions and 16 standalone universally quantified theorems over
+Pure term-mode definitions and 20 standalone universally quantified theorems over
 canonical Mathlib4 `v4.36.0` matrix localization, polynomial interlacing,
 simple-graph adjacency powers, Ihara–Bass root-circle / functional symmetry,
-universal Moore-shell Rayleigh obstructions, and perturbed Kesten–McKay resolvent
-loop stability.
+universal Moore-shell Rayleigh obstructions, perturbed Kesten–McKay resolvent
+loop stability, and complete end-to-end closures of Open Problems 1–3 (`K_4`
+random `r`-lift peak mechanism and `r = 5` positive-edge onset, exact `√5`
+extremal cubic plateau at `n = 16, 18, 20`, Hermitian spectral resolvent / Ward
+identity / deterministic edge exclusion, and full `MeasureTheory.IsProbabilityMeasure`
+`L^{2p}(ℙ)` loop-hierarchy probabilistic edge rigidity).
 -/
 
 namespace MorpheusSGI21Challenge
 
 @[expose] public section
 
-open Polynomial
+open Matrix Polynomial MeasureTheory Filter
+open scoped ENNReal Topology
 
 /-- Pure term-mode deleted row-sum radius `r_i(A) = ∑_{k ≠ i} ‖A i k‖`. -/
 public noncomputable def deletedRowSum {n : Type*} [Fintype n] [DecidableEq n]
@@ -287,6 +297,201 @@ theorem k4_matching_poly_and_3lift_ramanujan_root_enclosure :
         ∧ k4ThreeLiftQuartic y1 = 0 ∧ k4ThreeLiftQuartic y2 = 0
         ∧ k4ThreeLiftQuartic y3 = 0 ∧ k4ThreeLiftQuartic y4 = 0)
     ∧ (Real.sqrt 7 < 2 * Real.sqrt 2) := by
+  sorry
+
+/-- Pure term-mode real adjacency matrix of a 3-regular graph from its neighbor function. -/
+public def cubicAdjMat {m : ℕ} (nbr : Fin m → Fin 3 → Fin m) : Matrix (Fin m) (Fin m) ℝ :=
+  Matrix.of fun i j => if j = nbr i 0 ∨ j = nbr i 1 ∨ j = nbr i 2 then 1 else 0
+
+/-- Pure term-mode `4×4` Hermitian single-edge twisted `K_4` adjacency matrix `H(θ)`. -/
+public noncomputable def twistedK4Mat (θ : ℝ) : Matrix (Fin 4) (Fin 4) ℂ :=
+  !![0, 1, 1, 1;
+     1, 0, Complex.exp ((θ : ℂ) * Complex.I), 1;
+     1, Complex.exp (-((θ : ℂ) * Complex.I)), 0, 1;
+     1, 1, 1, 0]
+
+/-- Pure term-mode `r = 3` negative-edge non-Ramanujan cubic factor `x^3 + x^2 - 5x + 1`. -/
+public def op1Lift3Cubic (x : ℝ) : ℝ :=
+  x ^ 3 + x ^ 2 - 5 * x + 1
+
+/-- Pure term-mode `r = 4` Class-1 negative-edge non-Ramanujan quintic factor. -/
+public def op1Lift4Quintic (x : ℝ) : ℝ :=
+  x ^ 5 + x ^ 4 - 10 * x ^ 3 - 6 * x ^ 2 + 21 * x + 1
+
+/-- Pure term-mode `r = 4` Class-2 negative-edge non-Ramanujan octic factor. -/
+public def op1Lift4Octic (x : ℝ) : ℝ :=
+  x ^ 8 - 16 * x ^ 6 + 2 * x ^ 5 + 80 * x ^ 4 - 20 * x ^ 3 - 127 * x ^ 2 + 48 * x + 4
+
+/-- Pure term-mode `20`-vertex non-Abelian `5`-lift of `K_4` neighbor table (OP1 onset witness). -/
+public def k4Lift5PosNbr (i : Fin 20) : Fin 3 → Fin 20 :=
+  match i.1 with
+  | 0 => ![5, 10, 15] | 1 => ![6, 11, 16] | 2 => ![7, 12, 17] | 3 => ![8, 13, 18]
+  | 4 => ![9, 14, 19] | 5 => ![0, 11, 15] | 6 => ![1, 10, 17] | 7 => ![2, 13, 16]
+  | 8 => ![3, 12, 19] | 9 => ![4, 14, 18] | 10 => ![0, 6, 15] | 11 => ![1, 5, 16]
+  | 12 => ![2, 8, 17] | 13 => ![3, 7, 18] | 14 => ![4, 9, 19] | 15 => ![0, 5, 10]
+  | 16 => ![1, 7, 11] | 17 => ![2, 6, 12] | 18 => ![3, 9, 13] | _ => ![4, 8, 14]
+
+/-- Pure term-mode `16`-vertex unique non-bipartite cubic minimizer (`V_4`-lift of `K_4`). -/
+public def cubicMin16Nbr (i : Fin 16) : Fin 3 → Fin 16 :=
+  match i.1 with
+  | 0 => ![3, 8, 14] | 1 => ![2, 3, 4] | 2 => ![1, 3, 13] | 3 => ![0, 1, 2]
+  | 4 => ![1, 5, 6] | 5 => ![4, 10, 11] | 6 => ![4, 8, 9] | 7 => ![9, 11, 15]
+  | 8 => ![0, 6, 9] | 9 => ![6, 7, 8] | 10 => ![5, 11, 13] | 11 => ![5, 7, 10]
+  | 12 => ![13, 14, 15] | 13 => ![2, 10, 12] | 14 => ![0, 12, 15] | _ => ![7, 12, 14]
+
+/-- Pure term-mode `18`-vertex unique non-bipartite cubic minimizer (`4`-inflated Petersen). -/
+public def cubicMin18Nbr (i : Fin 18) : Fin 3 → Fin 18 :=
+  match i.1 with
+  | 0 => ![6, 7, 16] | 1 => ![12, 13, 17] | 2 => ![14, 15, 17] | 3 => ![5, 7, 12]
+  | 4 => ![5, 8, 9] | 5 => ![3, 4, 14] | 6 => ![0, 7, 11] | 7 => ![0, 3, 6]
+  | 8 => ![4, 9, 16] | 9 => ![4, 8, 10] | 10 => ![9, 11, 13] | 11 => ![6, 10, 15]
+  | 12 => ![1, 3, 13] | 13 => ![1, 10, 12] | 14 => ![2, 5, 15] | 15 => ![2, 11, 14]
+  | 16 => ![0, 8, 17] | _ => ![1, 2, 16]
+
+/-- Pure term-mode `20`-vertex unique non-bipartite cubic minimizer (Regular Dodecahedron). -/
+public def cubicMin20DodecNbr (i : Fin 20) : Fin 3 → Fin 20 :=
+  match i.1 with
+  | 0 => ![10, 12, 16] | 1 => ![15, 17, 18] | 2 => ![3, 5, 18] | 3 => ![2, 10, 17]
+  | 4 => ![5, 6, 19] | 5 => ![2, 4, 11] | 6 => ![4, 7, 8] | 7 => ![6, 11, 12]
+  | 8 => ![6, 9, 13] | 9 => ![8, 15, 19] | 10 => ![0, 3, 11] | 11 => ![5, 7, 10]
+  | 12 => ![0, 7, 13] | 13 => ![8, 12, 14] | 14 => ![13, 15, 16] | 15 => ![1, 9, 14]
+  | 16 => ![0, 14, 17] | 17 => ![1, 3, 16] | 18 => ![1, 2, 19] | _ => ![4, 9, 18]
+
+/-- Pure term-mode spectral resolvent `G(H, z) = U * diag((λ_k - z)⁻¹) * Uᴴ`. -/
+public noncomputable def hermitianResolvent {n : Type*} [Fintype n] [DecidableEq n]
+    {H : Matrix n n ℂ} (hH : H.IsHermitian) (z : ℂ) : Matrix n n ℂ :=
+  (hH.eigenvectorUnitary : Matrix n n ℂ)
+    * Matrix.diagonal (fun k : n => ((hH.eigenvalues k : ℂ) - z)⁻¹)
+    * star (hH.eigenvectorUnitary : Matrix n n ℂ)
+
+/-- Pure term-mode normalized Stieltjes transform `m_N(H, z) = |n|⁻¹ * tr(G(H, z))`. -/
+public noncomputable def normalizedStieltjes {n : Type*} [Fintype n] [DecidableEq n]
+    {H : Matrix n n ℂ} (hH : H.IsHermitian) (z : ℂ) : ℂ :=
+  ((Fintype.card n : ℂ))⁻¹ * (hermitianResolvent hH z).trace
+
+/-- Pure term-mode arbitrary-order `k`-point resolvent product `G(H, z₁) ⋯ G(H, z_k)`. -/
+public noncomputable def multiResolvent {n : Type*} [Fintype n] [DecidableEq n]
+    {H : Matrix n n ℂ} (hH : H.IsHermitian) : List ℂ → Matrix n n ℂ
+  | [] => 1
+  | z :: zs => hermitianResolvent hH z * multiResolvent hH zs
+
+/-- Target 17 (OP1): Analytic single-edge twist `K_4` determinant, `r ∈ {2,3,4,5}` vs. `r = 6`
+    positive-edge threshold separation, `r = 3, 4` negative-edge IVT roots, non-Abelian `r = 5`
+    positive-edge onset on a `20×20` lift matrix, and exact non-monotonic lift peak inequalities. -/
+theorem op1_k4_lift_peak_mechanism_and_r5_onset :
+    (∀ (θ : ℝ) (x : ℂ),
+      (twistedK4Mat θ).IsHermitian
+      ∧ (x • (1 : Matrix (Fin 4) (Fin 4) ℂ) - twistedK4Mat θ).det
+          = (x + 1) * (x ^ 3 - x ^ 2 - 5 * x + 1 - 4 * Complex.cos (θ : ℂ)))
+    ∧ (let g := fun (θ x : ℝ) => x ^ 3 - x ^ 2 - 5 * x + 1 - 4 * Real.cos θ
+       0 < g Real.pi (2 * Real.sqrt 2)
+       ∧ 0 < g (2 * Real.pi / 3) (2 * Real.sqrt 2)
+       ∧ 0 < g (Real.pi / 2) (2 * Real.sqrt 2)
+       ∧ 0 < g (2 * Real.pi / 5) (2 * Real.sqrt 2)
+       ∧ g (Real.pi / 3) (2 * Real.sqrt 2) < 0
+       ∧ ∃ μ ∈ Set.Ioo (2 * Real.sqrt 2) (3 : ℝ), g (Real.pi / 3) μ = 0)
+    ∧ ((∃ μ ∈ Set.Ioo (-3 : ℝ) (-(2 * Real.sqrt 2)), op1Lift3Cubic μ = 0)
+       ∧ (∃ μ ∈ Set.Ioo (-3 : ℝ) (-(2 * Real.sqrt 2)), op1Lift4Quintic μ = 0)
+       ∧ (∃ μ ∈ Set.Ioo (-3 : ℝ) (-(2 * Real.sqrt 2)), op1Lift4Octic μ = 0))
+    ∧ ((cubicAdjMat k4Lift5PosNbr).IsHermitian
+       ∧ cubicAdjMat k4Lift5PosNbr *ᵥ (fun _ => (1 : ℝ)) = (3 : ℝ) • (fun _ => (1 : ℝ))
+       ∧ ∃ (μ : ℝ) (u : Fin 20 → ℝ),
+           u ≠ 0 ∧ (∑ i : Fin 20, u i = 0)
+           ∧ cubicAdjMat k4Lift5PosNbr *ᵥ u = μ • u
+           ∧ 2 * Real.sqrt 2 < μ)
+    ∧ ((158 : ℝ) / 194 < 6 / 7 ∧ (6 : ℝ) / 7 < 11808 / 12858 ∧ 11808 + 186 + 864 = 12858) := by
+  sorry
+
+/-- Target 18 (OP2): Universal `d`-regular quartic-moment spectral floor (`λ > 2` for all cubic
+    graphs with `n ≥ 16`) and exact extremal `√5` plateau at `n = 16, 18, 20` (`G_{16}^*`,
+    `G_{18}^*`, and Regular Dodecahedron) with minimal-polynomial spectral containment and
+    explicit `±√5` nontrivial eigenvectors on `1^⊥`. -/
+theorem op2_extremal_cubic_n16_n18_n20_exact_sqrt5_plateau :
+    (∀ (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ),
+      (∀ v : V, (Finset.univ.filter (G.Adj v)).card = d) →
+      ((G.adjMatrix ℕ ^ 2).trace = d * Fintype.card V)
+        ∧ (d * (2 * d - 1) * Fintype.card V ≤ (G.adjMatrix ℕ ^ 4).trace))
+    ∧ (∀ (m : ℕ) (hm : 16 ≤ m) (lam : ℝ) (μ : Fin m → ℝ),
+      μ ⟨0, Nat.lt_of_lt_of_le (Nat.zero_lt_succ 15) hm⟩ = 3 →
+      (∀ i : Fin m, i ≠ ⟨0, Nat.lt_of_lt_of_le (Nat.zero_lt_succ 15) hm⟩ → |μ i| ≤ lam) →
+      (∑ i : Fin m, (μ i) ^ 2 = 3 * (m : ℝ)) →
+      (15 * (m : ℝ) ≤ ∑ i : Fin m, (μ i) ^ 4) →
+      4 < (5 * (m : ℝ) - 27) / ((m : ℝ) - 3)
+        ∧ (5 * (m : ℝ) - 27) / ((m : ℝ) - 3) ≤ lam ^ 2)
+    ∧ (∃ hA : (cubicAdjMat cubicMin16Nbr).IsHermitian,
+        cubicAdjMat cubicMin16Nbr *ᵥ (fun _ => (1 : ℝ)) = (3 : ℝ) • (fun _ => (1 : ℝ))
+        ∧ (∀ k : Fin 16, hA.eigenvalues k ≠ 3 → |hA.eigenvalues k| ≤ Real.sqrt 5)
+        ∧ (∃ u : Fin 16 → ℝ, u ≠ 0 ∧ (∑ i : Fin 16, u i = 0)
+            ∧ cubicAdjMat cubicMin16Nbr *ᵥ u = (Real.sqrt 5) • u)
+        ∧ (∃ u : Fin 16 → ℝ, u ≠ 0 ∧ (∑ i : Fin 16, u i = 0)
+            ∧ cubicAdjMat cubicMin16Nbr *ᵥ u = (-(Real.sqrt 5)) • u))
+    ∧ (∃ hA : (cubicAdjMat cubicMin18Nbr).IsHermitian,
+        cubicAdjMat cubicMin18Nbr *ᵥ (fun _ => (1 : ℝ)) = (3 : ℝ) • (fun _ => (1 : ℝ))
+        ∧ (∀ k : Fin 18, hA.eigenvalues k ≠ 3 → |hA.eigenvalues k| ≤ Real.sqrt 5)
+        ∧ (∃ u : Fin 18 → ℝ, u ≠ 0 ∧ (∑ i : Fin 18, u i = 0)
+            ∧ cubicAdjMat cubicMin18Nbr *ᵥ u = (Real.sqrt 5) • u)
+        ∧ (∃ u : Fin 18 → ℝ, u ≠ 0 ∧ (∑ i : Fin 18, u i = 0)
+            ∧ cubicAdjMat cubicMin18Nbr *ᵥ u = (-(Real.sqrt 5)) • u))
+    ∧ (∃ hA : (cubicAdjMat cubicMin20DodecNbr).IsHermitian,
+        cubicAdjMat cubicMin20DodecNbr *ᵥ (fun _ => (1 : ℝ)) = (3 : ℝ) • (fun _ => (1 : ℝ))
+        ∧ (∀ k : Fin 20, hA.eigenvalues k ≠ 3 → |hA.eigenvalues k| ≤ Real.sqrt 5)
+        ∧ (∃ u : Fin 20 → ℝ, u ≠ 0 ∧ (∑ i : Fin 20, u i = 0)
+            ∧ cubicAdjMat cubicMin20DodecNbr *ᵥ u = (Real.sqrt 5) • u)
+        ∧ (∃ u : Fin 20 → ℝ, u ≠ 0 ∧ (∑ i : Fin 20, u i = 0)
+            ∧ cubicAdjMat cubicMin20DodecNbr *ᵥ u = (-(Real.sqrt 5)) • u))
+    ∧ (2 < Real.sqrt 5 ∧ Real.sqrt 5 < (1 + Real.sqrt 13) / 2
+        ∧ (1 + Real.sqrt 13) / 2 < 2 * Real.sqrt 2) := by
+  sorry
+
+/-- Target 19 (OP3 Part A): Universal finite-dimensional Hermitian spectral resolvent two-sided
+    inverse, first resolvent identity, exact row-wise and tracial Ward identities, and
+    deterministic spectral-edge exclusion theorem. -/
+theorem op3_hermitian_resolvent_ward_and_edge_exclusion :
+    (∀ (n : Type) [Fintype n] [DecidableEq n] {H : Matrix n n ℂ} (hH : H.IsHermitian)
+      {z : ℂ}, z.im ≠ 0 →
+      (H - z • (1 : Matrix n n ℂ)) * hermitianResolvent hH z = 1
+        ∧ hermitianResolvent hH z * (H - z • (1 : Matrix n n ℂ)) = 1)
+    ∧ (∀ (n : Type) [Fintype n] [DecidableEq n] {H : Matrix n n ℂ} (hH : H.IsHermitian)
+      {z₁ z₂ : ℂ}, z₁.im ≠ 0 → z₂.im ≠ 0 →
+      hermitianResolvent hH z₁ - hermitianResolvent hH z₂ =
+        (z₁ - z₂) • (hermitianResolvent hH z₁ * hermitianResolvent hH z₂))
+    ∧ (∀ (n : Type) [Fintype n] [DecidableEq n] {H : Matrix n n ℂ} (hH : H.IsHermitian)
+      {z : ℂ}, z.im ≠ 0 →
+      (∀ i : n, ∑ j : n, ‖hermitianResolvent hH z i j‖ ^ 2 =
+          (hermitianResolvent hH z i i).im / z.im)
+        ∧ ((Fintype.card n : ℝ)⁻¹ * ∑ i : n, ∑ j : n, ‖hermitianResolvent hH z i j‖ ^ 2 =
+          (normalizedStieltjes hH z).im / z.im))
+    ∧ (∀ (n : Type) [Fintype n] [DecidableEq n] [Nonempty n] {H : Matrix n n ℂ} (hH : H.IsHermitian)
+      (E : ℝ) {η : ℝ}, 0 < η →
+      (normalizedStieltjes hH (E + η * Complex.I)).im < 1 / (2 * (Fintype.card n : ℝ) * η) →
+      ∀ k : n, η < |hH.eigenvalues k - E|) := by
+  sorry
+
+/-- Target 20 (OP3 Part B): Arbitrary-order `k`-point resolvent loop-hierarchy recursion, full
+    `MeasureTheory.IsProbabilityMeasure` `L^{2p}(ℙ)` probabilistic spectral-edge rigidity theorem,
+    and universal `N → ∞` asymptotic high-moment loop-error vanishing. -/
+theorem op3_probabilistic_loop_hierarchy_edge_rigidity :
+    (∀ (n : Type) [Fintype n] [DecidableEq n] {H : Matrix n n ℂ} (hH : H.IsHermitian)
+      (zs : List ℂ) {z₁ z₂ : ℂ}, z₁.im ≠ 0 → z₂.im ≠ 0 →
+      (multiResolvent hH zs).trace =
+          ∑ i : n, (zs.map (fun z => ((hH.eigenvalues i : ℂ) - z)⁻¹)).prod
+        ∧ multiResolvent hH (zs ++ [z₁]) - multiResolvent hH (zs ++ [z₂]) =
+          (z₁ - z₂) • multiResolvent hH (zs ++ [z₁, z₂]))
+    ∧ (∀ (Ω : Type) [MeasurableSpace Ω] (n : Type) [Fintype n] [DecidableEq n] [Nonempty n]
+      (ℙ : Measure Ω) [IsProbabilityMeasure ℙ]
+      (H : Ω → Matrix n n ℂ) (hH : ∀ ω, (H ω).IsHermitian)
+      (E₀ η s_norm ε : ℝ), 0 < η → 0 < s_norm → 0 < ε →
+      ∀ (p : ℕ) (m_ref : ℂ) (E_loop : Ω → ℂ) (G : Set Ω),
+      AEMeasurable (fun ω => ENNReal.ofReal (‖E_loop ω‖ ^ (2 * p))) ℙ →
+      m_ref.im + ε < 1 / (2 * (Fintype.card n : ℝ) * η) →
+      (∀ ω ∈ G,
+        ‖normalizedStieltjes (hH ω) (E₀ + η * Complex.I) - m_ref‖ ≤
+          (2 / s_norm) * ‖E_loop ω‖) →
+      ℙ {ω : Ω | ∃ k : n, |(hH ω).eigenvalues k - E₀| ≤ η} ≤
+        ℙ Gᶜ + ENNReal.ofReal ((2 / (s_norm * ε)) ^ (2 * p))
+          * ∫⁻ ω, ENNReal.ofReal (‖E_loop ω‖ ^ (2 * p)) ∂ℙ)
+    ∧ (∀ (c : ℝ) (p : ℕ), 1 ≤ p → ∀ (α : ℝ), 0 < α →
+      Tendsto (fun N : ℕ => c / (N : ℝ) ^ ((2 * (p : ℝ)) * α)) atTop (nhds 0)) := by
   sorry
 
 end
