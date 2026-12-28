@@ -13,11 +13,11 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Algebra.BigOperators.Fin
-import MorpheusYM22
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.FieldSimp
+public import MorpheusYM22
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.NormNum
+public import Mathlib.Tactic.FieldSimp
 
 /-!
 # Palomar Solution Surface (`Solution`) — Morpheus Paper #22 (16/16 Proved, 0 Sorry, 0 Partial)
@@ -158,16 +158,23 @@ theorem luscher_weisz_symanzik_tree_uniqueness_real :
   intro c0 c1
   exact MorpheusYM22.API.luscher_weisz_unique c0 c1
 
-/-- Target 7 (`NEG-M64` Exact Binary Icosahedral `2I` Spin `j = 6` Golden-Ratio Character Orthogonality). -/
+/-- Target 7 (`NEG-M64` Universal Golden-Ratio Character Law & Exact Binary Icosahedral `2I` Spin `j = 6` Orthogonality). -/
 theorem binary_icosahedral_j6_real_golden_orthogonality :
-    (goldenPhi - goldenPhi⁻¹ = 1)
+    (∀ (x : ℝ), x ^ 2 = x + 1 → 0 < x → (96 + 24 * (x - x⁻¹)) / 120 = 1)
+    ∧ (goldenPhi - goldenPhi⁻¹ = 1)
     ∧ ((1 * (13 : ℝ) + 1 * 13 + 12 * goldenPhi + 12 * (-goldenPhi⁻¹)
         + 20 * 1 + 20 * 1 + 30 * 1 + 12 * (-goldenPhi⁻¹) + 12 * goldenPhi) / 120 = 1)
     ∧ ((1 * (13 : ℝ) + 1 * 13 + 12 * 1 + 12 * (-1)
         + 20 * 1 + 20 * 1 + 30 * 1 + 12 * (-1) + 12 * 1) / 120 ≠ 1) := by
-  exact ⟨MorpheusYM22.API.goldenPhi_sub_inv,
-         MorpheusYM22.API.binary_icosahedral_j6_orthogonality_real,
-         by norm_num⟩
+  refine ⟨?_, MorpheusYM22.API.goldenPhi_sub_inv,
+          MorpheusYM22.API.binary_icosahedral_j6_orthogonality_real, by norm_num⟩
+  intro x hx hpos
+  have hxne : x ≠ 0 := ne_of_gt hpos
+  have hinv : x - x⁻¹ = 1 := by
+    field_simp [hxne]
+    linarith
+  rw [hinv]
+  norm_num
 
 /-- Target 8 (`NEG-M67` Universal `SU(3)` Triality Conservation & Exact Fusion Dimensions). -/
 theorem su3_triality_additivity_and_fusion_dimensions :
@@ -192,9 +199,11 @@ theorem casimir_kstring_symmetry_concavity_and_subadditivity_real :
   intro N k k1 k2 hN hk1 hk2
   exact MorpheusYM22.API.casimirRatio_universal_properties N k k1 k2 hN hk1 hk2
 
-/-- Target 10 (`NEG-M71` Exact Analytic `R_Cas < R_Sin` Separation on `SU(4), SU(6)` & `LTW04` Compatibility). -/
+/-- Target 10 (`NEG-M71` Universal Bracket Interpolation, Exact Analytic `R_Cas < R_Sin` on `SU(4), SU(6)`, & `LTW04` Compatibility). -/
 theorem casimir_strictly_below_sine_law_su4_su6_and_ltw04 :
-    (sineLawRatio 4 2 = Real.sqrt 2 ∧ casimirRatio 4 2 < sineLawRatio 4 2)
+    (∀ (m c s : ℝ), c < s →
+      ((c < m ∧ m < s) ↔ (0 < (m - c) / (s - c) ∧ (m - c) / (s - c) < 1)))
+    ∧ (sineLawRatio 4 2 = Real.sqrt 2 ∧ casimirRatio 4 2 < sineLawRatio 4 2)
     ∧ (sineLawRatio 6 2 = Real.sqrt 3 ∧ casimirRatio 6 2 < sineLawRatio 6 2)
     ∧ (sineLawRatio 6 3 = 2 ∧ casimirRatio 6 3 < sineLawRatio 6 3)
     ∧ (casimirRatio 6 3 < (1886 : ℝ) / 1000 ∧ (1886 : ℝ) / 1000 < sineLawRatio 6 3)
@@ -202,7 +211,11 @@ theorem casimir_strictly_below_sine_law_su4_su6_and_ltw04 :
   have h := MorpheusYM22.API.casimir_lt_sine_law_su4_su6
   have hs63 : sineLawRatio 6 3 = 2 := h.2.2.1
   have hc63 : casimirRatio 6 3 = 9 / 5 := by unfold casimirRatio; norm_num
-  refine ⟨h.1, h.2.1, h.2.2, ?_, ?_⟩
+  refine ⟨?_, h.1, h.2.1, h.2.2, ?_, ?_⟩
+  · intro m c s hcs
+    have hpos : 0 < s - c := sub_pos.mpr hcs
+    rw [div_pos_iff_of_pos_right hpos, div_lt_one hpos]
+    constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
   · rw [hc63, hs63]; norm_num
   · rw [hc63, hs63]; norm_num
 

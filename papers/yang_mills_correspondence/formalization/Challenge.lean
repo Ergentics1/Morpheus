@@ -161,12 +161,13 @@ theorem luscher_weisz_symanzik_tree_uniqueness_real :
       (c0 + 8 * c1 = 1 ∧ c0 + 20 * c1 = 0) ↔ (c0 = 5 / 3 ∧ c1 = -1 / 12) := by
   sorry
 
-/-- Target 7 (`NEG-M64` Exact Binary Icosahedral `2I` Spin `j = 6` Golden-Ratio Character Orthogonality):
-    Over `ℝ` with `φ = (1 + √5)/2`, `φ - φ⁻¹ = 1` and the exact 9-class character inner product
-    `(1/120) ∑_c |c| χ_6(c) = 1`, whereas cleanroom's fabricated integer pentagon signs `[1,-1,-1,1]`
-    yield `96 / 120 ≠ 1`. -/
+/-- Target 7 (`NEG-M64` Universal Golden-Ratio Character Law & Exact Binary Icosahedral `2I` Spin `j = 6` Orthogonality):
+    For every positive root `x > 0` of `x^2 = x + 1`, `(96 + 24 * (x - x⁻¹)) / 120 = 1`; specializing to
+    `φ = (1 + √5)/2` gives `φ - φ⁻¹ = 1` and the exact 9-class character inner product `1`, whereas
+    cleanroom's fabricated integer pentagon signs `[1,-1,-1,1]` yield `96 / 120 ≠ 1`. -/
 theorem binary_icosahedral_j6_real_golden_orthogonality :
-    (goldenPhi - goldenPhi⁻¹ = 1)
+    (∀ (x : ℝ), x ^ 2 = x + 1 → 0 < x → (96 + 24 * (x - x⁻¹)) / 120 = 1)
+    ∧ (goldenPhi - goldenPhi⁻¹ = 1)
     ∧ ((1 * (13 : ℝ) + 1 * 13 + 12 * goldenPhi + 12 * (-goldenPhi⁻¹)
         + 20 * 1 + 20 * 1 + 30 * 1 + 12 * (-goldenPhi⁻¹) + 12 * goldenPhi) / 120 = 1)
     ∧ ((1 * (13 : ℝ) + 1 * 13 + 12 * 1 + 12 * (-1)
@@ -197,12 +198,15 @@ theorem casimir_kstring_symmetry_concavity_and_subadditivity_real :
       ∧ (casimirRatio N (k1 + k2) < casimirRatio N k1 + casimirRatio N k2) := by
   sorry
 
-/-- Target 10 (`NEG-M71` Exact Analytic `R_Cas < R_Sin` Separation on `SU(4), SU(6)` & `LTW04` Compatibility):
-    Evaluates `R_Sin(4, 2) = √2`, `R_Sin(6, 2) = √3`, and `R_Sin(6, 3) = 2` via `Real.sin`, proves
+/-- Target 10 (`NEG-M71` Universal Bracket Interpolation, Exact Analytic `R_Cas < R_Sin` on `SU(4), SU(6)`, & `LTW04` Compatibility):
+    For any strict bracket `c < s`, `m ∈ (c, s) ↔ (m - c) / (s - c) ∈ (0, 1)`; evaluates
+    `R_Sin(4, 2) = √2`, `R_Sin(6, 2) = √3`, and `R_Sin(6, 3) = 2` via `Real.sin`, proves
     `R_Cas < R_Sin` on all three channels, and certifies that `LTW04` Table 16 central value `1.886`
     at `(N, k) = (6, 3)` satisfies `R_Cas(6, 3) < 1.886 < R_Sin(6, 3)` with `η_{6,3} = 0.43`. -/
 theorem casimir_strictly_below_sine_law_su4_su6_and_ltw04 :
-    (sineLawRatio 4 2 = Real.sqrt 2 ∧ casimirRatio 4 2 < sineLawRatio 4 2)
+    (∀ (m c s : ℝ), c < s →
+      ((c < m ∧ m < s) ↔ (0 < (m - c) / (s - c) ∧ (m - c) / (s - c) < 1)))
+    ∧ (sineLawRatio 4 2 = Real.sqrt 2 ∧ casimirRatio 4 2 < sineLawRatio 4 2)
     ∧ (sineLawRatio 6 2 = Real.sqrt 3 ∧ casimirRatio 6 2 < sineLawRatio 6 2)
     ∧ (sineLawRatio 6 3 = 2 ∧ casimirRatio 6 3 < sineLawRatio 6 3)
     ∧ (casimirRatio 6 3 < (1886 : ℝ) / 1000 ∧ (1886 : ℝ) / 1000 < sineLawRatio 6 3)
