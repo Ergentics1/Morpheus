@@ -13,4 +13,9 @@ public import MorpheusSGI21.API.IharaLoop
 public import MorpheusSGI21.API.ResolventWard
 public import MorpheusSGI21.API.LoopHierarchy
 public import MorpheusSGI21.API.GraphSpectrum
+public import MorpheusSGI21.API.RegularEnsemble
+public import MorpheusSGI21.API.CavitySchur
+public import MorpheusSGI21.API.SwitchingIBP
+public import MorpheusSGI21.API.HighMomentLoop
+public import MorpheusSGI21.API.StochasticBootstrap
 public import MorpheusSGI21.OpenProblems12Closures

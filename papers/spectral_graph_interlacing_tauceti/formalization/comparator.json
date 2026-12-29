@@ -21,7 +21,9 @@
     "MorpheusSGI21Challenge.op1_k4_lift_peak_mechanism_and_r5_onset",
     "MorpheusSGI21Challenge.op2_extremal_cubic_n16_n18_n20_exact_sqrt5_plateau",
     "MorpheusSGI21Challenge.op3_hermitian_resolvent_ward_and_edge_exclusion",
-    "MorpheusSGI21Challenge.op3_probabilistic_loop_hierarchy_edge_rigidity"
+    "MorpheusSGI21Challenge.op3_probabilistic_loop_hierarchy_edge_rigidity",
+    "MorpheusSGI21Challenge.op3_mckay_switching_schur_cavity_and_ibp",
+    "MorpheusSGI21Challenge.op3_ward_young_closure_bootstrap_and_regular_ensemble_rigidity"
   ],
   "permitted_axioms": [
     "propext",

@@ -20,6 +20,8 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Data.Set.Card
+public import Mathlib.MeasureTheory.Measure.Count
 public import MorpheusSGI21
 
 namespace MorpheusSGI21Challenge
@@ -297,6 +299,85 @@ public noncomputable def multiResolvent {n : Type*} [Fintype n] [DecidableEq n]
     {H : Matrix n n ℂ} (hH : H.IsHermitian) : List ℂ → Matrix n n ℂ
   | [] => 1
   | z :: zs => hermitianResolvent hH z * multiResolvent hH zs
+
+/-- Pure term-mode finite ensemble `𝒢_{n,d}` of `d`-regular simple graphs on `Fin n`. -/
+public abbrev RegularGraph (n d : ℕ) : Type :=
+  { G : SimpleGraph (Fin n) // ∀ v : Fin n, (G.neighborSet v).ncard = d }
+
+/-- Pure term-mode discrete measurable space `⊤` on `𝒢_{n,d}`. -/
+public abbrev regGraphMeasurableSpace (n d : ℕ) : MeasurableSpace (RegularGraph n d) := ⊤
+
+/-- Pure term-mode uniform probability measure `ℙ_{n,d}` on `𝒢_{n,d}`. -/
+public noncomputable def uniformRegularProb (n d : ℕ) :
+    @Measure (RegularGraph n d) (regGraphMeasurableSpace n d) :=
+  ((Nat.card (RegularGraph n d) : ℝ≥0∞))⁻¹ •
+    @Measure.count (RegularGraph n d) (regGraphMeasurableSpace n d)
+
+/-- Pure term-mode real uniform expectation `𝔼_{n,d}[f]` on `𝒢_{n,d}`. -/
+public noncomputable def uniformRegularExpectTsum {n d : ℕ} (f : RegularGraph n d → ℝ) : ℝ :=
+  ((Nat.card (RegularGraph n d) : ℝ))⁻¹ * ∑' G : RegularGraph n d, f G
+
+/-- Pure term-mode complex uniform expectation `𝔼_{n,d}[f]` on `𝒢_{n,d}`. -/
+public noncomputable def uniformRegularExpectComplexTsum {n d : ℕ} (f : RegularGraph n d → ℂ) : ℂ :=
+  ((Nat.card (RegularGraph n d) : ℂ))⁻¹ * ∑' G : RegularGraph n d, f G
+
+/-- Pure term-mode principal submatrix `H^{(T)}` obtained by deleting index subset `T`. -/
+public def deletedMatrix {n : Type*} [DecidableEq n] (H : Matrix n n ℂ) (T : Finset n) :
+    Matrix {x : n // x ∉ T} {x : n // x ∉ T} ℂ :=
+  Matrix.of fun i j => H i.1 j.1
+
+/-- Pure term-mode complex adjacency matrix `A(G)` on `Fin n`. -/
+public noncomputable def adjMatrixComplex {n : ℕ} (G : SimpleGraph (Fin n)) :
+    Matrix (Fin n) (Fin n) ℂ :=
+  Matrix.of fun i j => open Classical in if G.Adj i j then (1 : ℂ) else 0
+
+/-- Pure term-mode scaled Hermitian adjacency matrix `(√(d-1))⁻¹ • A(G)` on `Fin n`. -/
+public noncomputable def scaledAdj {n : ℕ} (d : ℕ) (G : SimpleGraph (Fin n)) :
+    Matrix (Fin n) (Fin n) ℂ :=
+  (((Real.sqrt ((d : ℝ) - 1))⁻¹ : ℝ) : ℂ) • adjMatrixComplex G
+
+/-- Pure term-mode unordered pair predicate `{x, y} = {a, b}`. -/
+public def isPair {α : Type*} (a b x y : α) : Prop :=
+  (x = a ∧ y = b) ∨ (x = b ∧ y = a)
+
+/-- Pure term-mode admissibility of McKay 2-edge switching `(u₁,v₁),(u₂,v₂) ↦ (u₁,u₂),(v₁,v₂)`. -/
+public def SwitchAdmissible {n : ℕ} (G : SimpleGraph (Fin n)) (u₁ v₁ u₂ v₂ : Fin n) : Prop :=
+  u₁ ≠ v₁ ∧ u₁ ≠ u₂ ∧ u₁ ≠ v₂ ∧ v₁ ≠ u₂ ∧ v₁ ≠ v₂ ∧ u₂ ≠ v₂
+    ∧ G.Adj u₁ v₁ ∧ G.Adj u₂ v₂ ∧ ¬ G.Adj u₁ u₂ ∧ ¬ G.Adj v₁ v₂
+
+/-- Pure term-mode adjacency relation after McKay 2-edge switching `(u₁, v₁, u₂, v₂)`. -/
+public def mckaySwitchAdj {n : ℕ} (G : SimpleGraph (Fin n)) (u₁ v₁ u₂ v₂ x y : Fin n) : Prop :=
+  (G.Adj x y ∧ ¬ isPair u₁ v₁ x y ∧ ¬ isPair u₂ v₂ x y)
+    ∨ ((isPair u₁ u₂ x y ∨ isPair v₁ v₂ x y) ∧ x ≠ y)
+
+/-- Pure term-mode count of switching-forbidden partner directed edges `(u₂, v₂)` for `(u₁, v₁)`. -/
+public noncomputable def switchDefect {n d : ℕ} (G : RegularGraph n d) (u₁ v₁ : Fin n) : ℕ :=
+  open Classical in
+  n * d - (Finset.univ.filter fun p : Fin n × Fin n => SwitchAdmissible G.1 u₁ v₁ p.1 p.2).card
+
+/-- Pure term-mode Ward fluctuation control scale `Ψ(N, η, y) = √(y / (N η)) + 1 / (N η)`. -/
+public noncomputable def wardScaleReal (N η y : ℝ) : ℝ :=
+  Real.sqrt (y / (N * η)) + 1 / (N * η)
+
+private lemma uniformRegularProb_eq_api (n d : ℕ) :
+    uniformRegularProb n d = MorpheusSGI21.API.uniformRegularMeasure n d := by
+  simp only [uniformRegularProb, MorpheusSGI21.API.uniformRegularMeasure,
+    Nat.card_eq_fintype_card]
+
+private lemma uniformRegularExpectTsum_eq_api {n d : ℕ} (f : RegularGraph n d → ℝ) :
+    uniformRegularExpectTsum f = MorpheusSGI21.API.uniformRegularExpectReal f := by
+  simp only [uniformRegularExpectTsum, MorpheusSGI21.API.uniformRegularExpectReal,
+    Nat.card_eq_fintype_card, tsum_fintype]
+
+private lemma uniformRegularExpectComplexTsum_eq_api {n d : ℕ} (f : RegularGraph n d → ℂ) :
+    uniformRegularExpectComplexTsum f = MorpheusSGI21.API.uniformRegularExpect f := by
+  simp only [uniformRegularExpectComplexTsum, MorpheusSGI21.API.uniformRegularExpect,
+    Nat.card_eq_fintype_card, tsum_fintype]
+
+private lemma switchDefect_eq_api {n d : ℕ} (G : RegularGraph n d) (u₁ v₁ : Fin n) :
+    switchDefect G u₁ v₁ = MorpheusSGI21.API.switchDefect G u₁ v₁ := by
+  classical
+  rfl
 
 private lemma treeWalkAux_eq_api (d k r : ℕ) :
     treeWalkAux d k r = MorpheusSGI21.API.treeWalkAux d k r := by
@@ -833,6 +914,185 @@ theorem op3_probabilistic_loop_hierarchy_edge_rigidity :
   refine ⟨?_, h.2.1, h.2.2⟩
   intro n _ _ H hH zs z₁ z₂ hz₁ hz₂
   simpa only [multiResolvent_eq_api] using h.1 n hH zs hz₁ hz₂
+
+theorem op3_mckay_switching_schur_cavity_and_ibp :
+    (Nonempty (RegularGraph 4 3) ∧ Nonempty (RegularGraph 6 3) ∧ 2 ≤ Nat.card (RegularGraph 6 3))
+    ∧ (∀ (n d : ℕ) (G : RegularGraph n d) (u₁ v₁ u₂ v₂ : Fin n),
+      SwitchAdmissible G.1 u₁ v₁ u₂ v₂ →
+      ∃ G' : RegularGraph n d,
+        (∀ x y, G'.1.Adj x y ↔ mckaySwitchAdj G.1 u₁ v₁ u₂ v₂ x y)
+          ∧ SwitchAdmissible G'.1 u₁ u₂ v₁ v₂
+          ∧ (∀ x y, mckaySwitchAdj G'.1 u₁ u₂ v₁ v₂ x y ↔ G.1.Adj x y))
+    ∧ (∀ (n d : ℕ), 1 ≤ n → 1 ≤ d → ∀ (G : RegularGraph n d) (u₁ v₁ : Fin n),
+      G.1.Adj u₁ v₁ →
+      switchDefect G u₁ v₁ ≤ 2 * d ^ 2 + 4 * d
+        ∧ (switchDefect G u₁ v₁ : ℝ) / ((n * d : ℕ) : ℝ) ≤ (2 * (d : ℝ) + 4) / (n : ℝ))
+    ∧ (∀ (n : Type) [Fintype n] [DecidableEq n] {H : Matrix n n ℂ} (hH : H.IsHermitian)
+      {z : ℂ}, z.im ≠ 0 → ∀ (i : n) (hHi : (deletedMatrix H {i}).IsHermitian),
+      (hermitianResolvent hH z i i *
+          (H i i - z - ∑ j : {x : n // x ∉ ({i} : Finset n)},
+            ∑ k : {x : n // x ∉ ({i} : Finset n)},
+              H i j.1 * hermitianResolvent hHi z j k * H k.1 i) = 1
+        ∧ hermitianResolvent hH z i i ≠ 0)
+      ∧ (∀ j k : {x : n // x ∉ ({i} : Finset n)},
+        hermitianResolvent hH z j.1 k.1 - hermitianResolvent hHi z j k =
+          hermitianResolvent hH z j.1 i * hermitianResolvent hH z i k.1 /
+            hermitianResolvent hH z i i))
+    ∧ (∀ (n : Type) [Fintype n] [DecidableEq n] {H H' : Matrix n n ℂ}
+      (hH : H.IsHermitian) (hH' : H'.IsHermitian) {z : ℂ}, z.im ≠ 0 → ∀ M : ℕ,
+      let G := hermitianResolvent hH z
+      let G' := hermitianResolvent hH' z
+      let K := G * (H' - H)
+      G' - G =
+        (∑ r ∈ Finset.range M, ((-1 : ℂ) ^ (r + 1)) • (K ^ (r + 1) * G))
+          + ((-1 : ℂ) ^ (M + 1)) • (K ^ (M + 1) * G'))
+    ∧ (∀ (n d : ℕ), 1 ≤ n → 1 ≤ d → ∀ (u₁ v₁ : Fin n)
+      (T : Fin n → Fin n → RegularGraph n d → RegularGraph n d),
+      (∀ u₂ v₂ G, SwitchAdmissible G.1 u₁ u₂ v₁ v₂ →
+        ∀ x y, (T u₂ v₂ G).1.Adj x y ↔ mckaySwitchAdj G.1 u₁ u₂ v₁ v₂ x y) →
+      ∀ (F : RegularGraph n d → ℂ),
+      uniformRegularExpectComplexTsum (fun G => adjMatrixComplex G.1 u₁ v₁ * F G) =
+        (((n * d : ℕ) : ℂ))⁻¹ *
+          (∑ u₂ : Fin n, ∑ v₂ : Fin n,
+            uniformRegularExpectComplexTsum (fun G =>
+              open Classical in
+              (if SwitchAdmissible G.1 u₁ u₂ v₁ v₂ then (1 : ℂ) else 0) *
+                (F G + (F (T u₂ v₂ G) - F G))))
+        + (((n * d : ℕ) : ℂ))⁻¹ *
+            uniformRegularExpectComplexTsum (fun G =>
+              (switchDefect G u₁ v₁ : ℂ) * adjMatrixComplex G.1 u₁ v₁ * F G)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · have hw := MorpheusSGI21.API.regularEnsemble_concrete_witnesses
+    refine ⟨hw.1, hw.2.1, ?_⟩
+    rw [Nat.card_eq_fintype_card]
+    exact hw.2.2.2.2.2
+  · intro n d G u₁ v₁ u₂ v₂ hadm
+    let q : MorpheusSGI21.API.SwitchQuad n := ⟨u₁, v₁, u₂, v₂⟩
+    have hadm' : MorpheusSGI21.API.SwitchAdmissible G.1 q := hadm
+    refine ⟨MorpheusSGI21.API.mckaySwitch G q, ?_, ?_, ?_⟩
+    · intro x y
+      rw [MorpheusSGI21.API.mckaySwitch_val_of_admissible hadm']
+      exact Iff.rfl
+    · exact MorpheusSGI21.API.mckaySwitch_admissible hadm'
+    · intro x y
+      have hinv := MorpheusSGI21.API.mckaySwitch_involutive hadm'
+      have hadm_sw := MorpheusSGI21.API.mckaySwitch_admissible hadm'
+      have hval := MorpheusSGI21.API.mckaySwitch_val_of_admissible hadm_sw
+      have hEq : MorpheusSGI21.API.mckaySwitchGraph (MorpheusSGI21.API.mckaySwitch G q).1 q.partner =
+          G.1 := by
+        rw [← hval, hinv]
+      change (MorpheusSGI21.API.mckaySwitchGraph (MorpheusSGI21.API.mckaySwitch G q).1 q.partner).Adj x y ↔
+        G.1.Adj x y
+      rw [hEq]
+  · intro n d hn hd G u₁ v₁ hadj
+    have hbd := MorpheusSGI21.API.switching_boundary_defect_bound G hadj
+    rw [switchDefect_eq_api]
+    refine ⟨hbd.2.2.1, ?_⟩
+    simpa [Nat.cast_mul] using hbd.2.2.2 hn hd
+  · intro n _ _ H hH z hz i hHi
+    exact ⟨MorpheusSGI21.API.schur_complement_cavity_identity hH hz i,
+      fun j k => MorpheusSGI21.API.resolvent_vertex_removal_identity hH hz i j k⟩
+  · intro n _ _ H H' hH hH' z hz M
+    exact MorpheusSGI21.API.resolvent_born_expansion hH hH' hz M
+  · intro n d hn hd u₁ v₁ T hT F
+    have hibp := MorpheusSGI21.API.mckay_switching_ibp_exact hn hd u₁ v₁ F
+    simp only [uniformRegularExpectComplexTsum_eq_api]
+    have hterm : ∀ u₂ v₂ : Fin n,
+        MorpheusSGI21.API.uniformRegularExpect (fun G =>
+          open Classical in
+          (if SwitchAdmissible G.1 u₁ u₂ v₁ v₂ then (1 : ℂ) else 0) *
+            (F G + (F (T u₂ v₂ G) - F G))) =
+        MorpheusSGI21.API.uniformRegularExpect (fun G =>
+          MorpheusSGI21.API.switchInd ⟨u₁, u₂, v₁, v₂⟩ G *
+            (F G + MorpheusSGI21.API.switchDeriv ⟨u₁, u₂, v₁, v₂⟩ F G)) := by
+      intro u₂ v₂
+      classical
+      simp only [MorpheusSGI21.API.uniformRegularExpect]
+      congr 1
+      refine Finset.sum_congr rfl fun G _ => ?_
+      by_cases hadm : SwitchAdmissible G.1 u₁ u₂ v₁ v₂
+      · have hadm' : MorpheusSGI21.API.SwitchAdmissible G.1 ⟨u₁, u₂, v₁, v₂⟩ := hadm
+        have hTeq : T u₂ v₂ G = MorpheusSGI21.API.mckaySwitch G ⟨u₁, u₂, v₁, v₂⟩ := by
+          apply Subtype.ext
+          ext x y
+          rw [hT u₂ v₂ G hadm x y, MorpheusSGI21.API.mckaySwitch_val_of_admissible hadm']
+          rfl
+        simp only [MorpheusSGI21.API.switchInd, MorpheusSGI21.API.switchDeriv, hadm, hadm',
+          ↓reduceIte, hTeq]
+      · have hadm' : ¬ MorpheusSGI21.API.SwitchAdmissible G.1 ⟨u₁, u₂, v₁, v₂⟩ := hadm
+        simp only [MorpheusSGI21.API.switchInd, hadm, hadm', ↓reduceIte, zero_mul]
+    have hdef : ∀ G : RegularGraph n d,
+        (switchDefect G u₁ v₁ : ℂ) * adjMatrixComplex G.1 u₁ v₁ * F G =
+          (MorpheusSGI21.API.switchDefect G u₁ v₁ : ℂ) *
+            MorpheusSGI21.API.adjMatrixComplex G.1 u₁ v₁ * F G := by
+      intro G; rw [switchDefect_eq_api]; rfl
+    simp_rw [hterm, hdef]
+    exact hibp
+
+theorem op3_ward_young_closure_bootstrap_and_regular_ensemble_rigidity :
+    ((∀ (N : ℝ), 0 < N → ∀ ε : ℝ,
+      let η := N ^ (-(2 / 3 : ℝ) + ε)
+      wardScaleReal N η (Real.sqrt η) / Real.sqrt η =
+        N ^ (-(3 / 4 : ℝ) * ε) + N ^ (-(3 / 2 : ℝ) * ε))
+      ∧ (∀ (N : ℝ), 0 < N →
+        wardScaleReal N (N ^ (-(2 / 3 : ℝ))) (Real.sqrt (N ^ (-(2 / 3 : ℝ)))) /
+          Real.sqrt (N ^ (-(2 / 3 : ℝ))) = 2)
+      ∧ (∀ ε : ℝ, 0 < ε →
+        Tendsto (fun N : ℕ =>
+          let η := (N : ℝ) ^ (-(2 / 3 : ℝ) + ε)
+          wardScaleReal (N : ℝ) η (Real.sqrt η) / Real.sqrt η) atTop (nhds 0)))
+    ∧ (∀ (Ω : Type) [Fintype Ω] [Nonempty Ω] (X : Ω → ℝ),
+      (∀ ω, 0 ≤ X ω) → ∀ (m : ℕ), 1 ≤ m → ∀ (B Ψ : ℝ), 0 ≤ B → 0 ≤ Ψ →
+      ∀ (C : ℕ → ℝ), (∀ r, 0 ≤ C r) → (∀ r ∈ Finset.Icc 1 m, C r ≤ B ^ r) →
+      ((Fintype.card Ω : ℝ)⁻¹ * ∑ ω : Ω, X ω ^ m ≤
+        ∑ r ∈ Finset.Icc 1 m,
+          C r * Ψ ^ r * ((Fintype.card Ω : ℝ)⁻¹ * ∑ ω : Ω, X ω ^ (m - r))) →
+      (Fintype.card Ω : ℝ)⁻¹ * ∑ ω : Ω, X ω ^ m ≤ (3 * B * Ψ) ^ m)
+    ∧ (∀ (η_min η_max : ℝ), η_min ≤ η_max → ∀ (z m q E : ℝ → ℂ),
+      ContinuousOn z (Set.Icc η_min η_max) → ContinuousOn m (Set.Icc η_min η_max) →
+      ContinuousOn q (Set.Icc η_min η_max) →
+      (∀ η ∈ Set.Icc η_min η_max, m η ^ 2 + z η * m η + 1 = 0) →
+      (∀ η ∈ Set.Icc η_min η_max, q η ^ 2 + z η * q η + 1 = E η) →
+      (∀ η ∈ Set.Icc η_min η_max, 2 * m η + z η ≠ 0) →
+      (∀ η ∈ Set.Icc η_min η_max, 4 * ‖E η‖ < ‖2 * m η + z η‖ ^ 2) →
+      ‖q η_max - m η_max‖ ≤ ‖2 * m η_max + z η_max‖ / 2 →
+      ∀ η ∈ Set.Icc η_min η_max,
+        ‖q η - m η‖ < ‖2 * m η + z η‖ / 2 ∧ ‖q η - m η‖ ≤ 2 * ‖E η‖ / ‖2 * m η + z η‖)
+    ∧ (∀ (n d : ℕ) (G : RegularGraph n d), (scaledAdj d G.1).IsHermitian)
+    ∧ (∀ (n d p : ℕ) [NeZero n] [Nonempty (RegularGraph n d)], 1 ≤ p →
+      ∀ (hH : ∀ G : RegularGraph n d, (scaledAdj d G.1).IsHermitian)
+        (E₀ η s_norm ε B Ψ : ℝ), 0 < η → 0 < s_norm → 0 < ε → 0 ≤ B → 0 ≤ Ψ →
+      ∀ (m_ref : ℂ) (E_loop : RegularGraph n d → ℂ) (Ω_good : Set (RegularGraph n d))
+        (C : ℕ → ℝ), (∀ r, 0 ≤ C r) → (∀ r ∈ Finset.Icc 1 (2 * p), C r ≤ B ^ r) →
+      m_ref.im + ε < 1 / (2 * (n : ℝ) * η) →
+      (∀ G ∈ Ω_good,
+        ‖normalizedStieltjes (hH G) (E₀ + η * Complex.I) - m_ref‖ ≤ (2 / s_norm) * ‖E_loop G‖) →
+      (open Classical in
+        let X : RegularGraph n d → ℝ := fun G => if G ∈ Ω_good then ‖E_loop G‖ else 0
+        uniformRegularExpectTsum (fun G => X G ^ (2 * p)) ≤
+          ∑ r ∈ Finset.Icc 1 (2 * p),
+            C r * Ψ ^ r * uniformRegularExpectTsum (fun G => X G ^ (2 * p - r))) →
+      uniformRegularProb n d
+          {G : RegularGraph n d | ∃ k : Fin n, |(hH G).eigenvalues k - E₀| ≤ η} ≤
+        uniformRegularProb n d Ω_goodᶜ
+          + ENNReal.ofReal ((6 * B * Ψ / (s_norm * ε)) ^ (2 * p))) := by
+  refine ⟨MorpheusSGI21.API.ward_edge_critical_scaling_trichotomy,
+    fun _ _ _ X hX m hm B Ψ hB hΨ C hC hCB hrec =>
+      MorpheusSGI21.API.subgaussian_recursive_moment_closure_finset X hX m hm B Ψ hB hΨ C hC hCB hrec,
+    fun η_min η_max hle z m q E hz hm hq hmeq hqeq hs hbar htop =>
+      MorpheusSGI21.API.citardauq_continuity_bootstrap η_min η_max hle z m q E hz hm hq hmeq hqeq hs hbar htop,
+    fun _ d G => MorpheusSGI21.API.scaledAdj_isHermitian d G.1, ?_⟩
+  intro n d p _ _ hp hH E₀ η s_norm ε B Ψ hη hs hε hB hΨ m_ref E_loop Ω_good C hC hCB hgap hstab hrec
+  rw [uniformRegularProb_eq_api]
+  have hrec' :
+      open Classical in
+      let X : RegularGraph n d → ℝ := fun G => if G ∈ Ω_good then ‖E_loop G‖ else 0
+      MorpheusSGI21.API.uniformRegularExpectReal (fun G => X G ^ (2 * p)) ≤
+        ∑ r ∈ Finset.Icc 1 (2 * p),
+          C r * Ψ ^ r * MorpheusSGI21.API.uniformRegularExpectReal (fun G => X G ^ (2 * p - r)) := by
+    simpa only [uniformRegularExpectTsum_eq_api] using hrec
+  exact MorpheusSGI21.API.regular_ensemble_edge_rigidity_end_to_end
+    n d p hp E₀ η s_norm ε B Ψ hη hs hε hB hΨ m_ref E_loop Ω_good C hC hCB hgap hstab hrec'
 
 end
 
