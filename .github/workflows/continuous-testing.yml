@@ -135,14 +135,14 @@ jobs:
           git diff --exit-code
 
   rust-and-cpp-verifiers:
-    name: Rust (39 Crates) & Dual-Compiler C++20 (g++ ASan+UBSan & clang++)
+    name: Rust (40 Crates) & Dual-Compiler C++20 (g++ ASan+UBSan & clang++)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Cache Rust Edition 2024 release targets (39 zero-crate builds)
+      - name: Cache Rust Edition 2024 release targets (40 zero-crate builds)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -158,7 +158,7 @@ jobs:
           restore-keys: |
             rust-ed2024-release-${{ runner.os }}-
 
-      - name: Build and test all 39 zero-crate Rust Edition 2024 verifiers, Morpheus Proof Language & Apache-2.0 Proof OS (forbid unsafe_code + deprecated)
+      - name: Build and test all 40 zero-crate Rust Edition 2024 verifiers, Morpheus Proof Language & Apache-2.0 Proof OS (forbid unsafe_code + deprecated)
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
@@ -224,6 +224,7 @@ jobs:
           cargo run --release --manifest-path tests/pr_bot_rust/Cargo.toml -- --self-test | tee /tmp/pr_bot_rust.out
           cargo test --release --manifest-path tests/intake_bot_rust/Cargo.toml
           cargo run --release --manifest-path tests/intake_bot_rust/Cargo.toml -- --self-test --audit-all | tee /tmp/intake_bot_rust.out
+          cargo run --release --manifest-path tests/zenodo_publisher_rust/Cargo.toml -- --self-test | tee /tmp/zenodo_rust.out
           cargo test --release --manifest-path tests/megatheorem_bot_rust/Cargo.toml
           cargo run --release --manifest-path tests/megatheorem_bot_rust/Cargo.toml -- --self-test --audit-all | tee /tmp/megatheorem_bot_rust.out
           cargo test --release --manifest-path tests/zfc_redblue_fuzz_rust/Cargo.toml

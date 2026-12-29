@@ -46,6 +46,19 @@ on:
           - dry-run
           - draft
           - publish
+      bundle_policy:
+        description: "Asset bundle policy ('triad' = PDF+arXiv+Hexagon, 'pdf-only' = compiled PDF only)"
+        required: true
+        default: "triad"
+        type: choice
+        options:
+          - triad
+          - pdf-only
+      retry_idempotent:
+        description: "Opt-in bounded retries strictly for idempotent GET/PUT/DELETE (mutating POST is always single-shot)"
+        required: true
+        default: false
+        type: boolean
 
 concurrency:
   group: ${{ github.workflow }}-${{ inputs.environment }}-${{ inputs.paper }}
@@ -75,12 +88,20 @@ jobs:
           INPUT_PAPER: ${{ inputs.paper }}
           INPUT_ENV: ${{ inputs.environment }}
           INPUT_MODE: ${{ inputs.mode }}
+          INPUT_BUNDLE_POLICY: ${{ inputs.bundle_policy }}
+          INPUT_RETRY_IDEMPOTENT: ${{ inputs.retry_idempotent }}
         run: |
           set -euo pipefail
+          RETRY_FLAG=()
+          if [[ "$INPUT_RETRY_IDEMPOTENT" == "true" ]]; then
+            RETRY_FLAG+=(--retry-idempotent)
+          fi
           python3 -W error tests/zenodo_paper_publisher.py \
             --paper "$INPUT_PAPER" \
             --env "$INPUT_ENV" \
             --mode "$INPUT_MODE" \
+            --bundle-policy "$INPUT_BUNDLE_POLICY" \
+            "${RETRY_FLAG[@]}" \
             --out-dir zenodo-out \
             --summary-md "$GITHUB_STEP_SUMMARY"
 
