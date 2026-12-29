@@ -8,8 +8,8 @@
 //!
 //! Measures and enforces Speed (wall-clock ms vs hard budget ceilings),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
-//! Precision (297/297 adversarial traps across all 17 bot/integrity/soundness/domain/megatheorem/zfc-fuzz/dimension engines in 6 languages), and
-//! Cross-Bot Rule Consistency (RC1-RC15 across AGENTS.md, Rust/C++20/Lean/Swift bots, PRISMA-Math v1.6 RG-6, workflows, env hygiene, and live Rust<->C++20 parity).
+//! Precision (318/318 adversarial traps across all 18 bot/integrity/soundness/domain/megatheorem/zfc-fuzz/dimension/mph-intake engines in 6 languages), and
+//! Cross-Bot Rule Consistency (RC1-RC16 across AGENTS.md, MORPHEUS.md, Rust/C++20/Lean/Swift bots, Morpheus .mph Auto-Prover v0.4 & DataCite DC01-DC13, PRISMA-Math v1.6 RG-6, workflows, env hygiene, and live Rust<->C++20 parity).
 
 use std::collections::BTreeMap;
 use std::env;
@@ -486,6 +486,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && intake_rs.contains("I46_TEX_SECURITY_ARXIV_AND_ABSTRACT_CONSISTENCY_GUARD")
         && intake_rs.contains("I47_PRISMA_MATH_PALOMAR_SUBMISSION_GUARD")
         && intake_rs.contains("I48_RESEARCH_VS_ENGINEERING_HYGIENE_GUARD")
+        && intake_rs.contains("I49_MPH_ZERO_TRUST_INTAKE_AND_DATACITE_ASSISTANT")
         && root.join("PRISMA-M.md").is_file()
         && root.join("AUDIT_DEPTH_LEDGER.md").is_file()
         && pr_rs.contains("B15_NEW_CODE_IMMUTABLE_ERGENTICS_APACHE_HEADER")
@@ -562,6 +563,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         "tests/megatheorem_bot_rust/src/main.rs",
         "tests/zfc_redblue_fuzz_rust/src/main.rs",
         "tests/zfc_redblue_fuzz_cpp/zfc_redblue_fuzz.cpp",
+        "morpheus/src/main.rs",
     ]
     .iter()
     .all(|p| fs::read_to_string(root.join(p)).unwrap_or_default().contains("morpheus.verdict.v1"));
@@ -589,6 +591,31 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         && math_coh_py.contains("_compute_m11_dimensional_coherence")
         && ct_wf.contains("tests/dimension_bot_swift/dimension_verifier_bot.swift");
 
+    let morpheus_md = fs::read_to_string(root.join("MORPHEUS.md")).unwrap_or_default();
+    let mph_intake = fs::read_to_string(root.join("morpheus/src/intake.rs")).unwrap_or_default();
+    let mph_datacite = fs::read_to_string(root.join("morpheus/src/datacite.rs")).unwrap_or_default();
+    let mph_changelog = fs::read_to_string(root.join("morpheus/CHANGELOG.md")).unwrap_or_default();
+    let intake_wf = fs::read_to_string(root.join(".github/workflows/paper-intake-bot.yml")).unwrap_or_default();
+    let rc16 = morpheus_md.contains("## 6. Morpheus")
+        && morpheus_md.contains("Morpheus-AutoProver-v0.4")
+        && morpheus_md.contains("DC01")
+        && morpheus_md.contains("DC13")
+        && mph_intake.contains("MPH-I1")
+        && mph_intake.contains("MPH-I6")
+        && mph_intake.contains("MA20_")
+        && mph_datacite.contains("DC01")
+        && mph_datacite.contains("DC13")
+        && mph_datacite.contains("emit_datacite_json")
+        && mph_changelog.contains("0.4.0")
+        && mph_changelog.contains("DC01")
+        && mph_changelog.contains("DC13")
+        && intake_wf.contains("--intake-self-test")
+        && intake_wf.contains("--datacite-audit")
+        && intake_wf.contains("--intake-pr")
+        && ct_wf.contains("--intake-self-test")
+        && ct_wf.contains("--datacite-audit")
+        && ct_wf.contains("--intake-all");
+
     let checks = [
         ("RC1_AGENTS_CLEANROOM_AND_ALLOWLIST", rc1),
         ("RC2_CLEANROOM_INTAKE_PARITY", rc2),
@@ -603,6 +630,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         ("RC11_VERDICT_V1_SCHEMA_PARITY", rc11),
         ("RC13_MEGATHEOREM_OBSTRUCTION_COVERAGE", rc13),
         ("RC15_PRISMA_V16_DIMENSION_VERIFIER_PARITY", rc15),
+        ("RC16_MPH_AUTOPROVER_V04_INTAKE_AND_DATACITE_PARITY", rc16),
     ];
 
     let mut passed = Vec::new();
@@ -815,6 +843,23 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         }
     }
 
+    let mph_bin = root.join("morpheus/target/release/morpheus-lang");
+    if !mph_bin.is_file() {
+        let st = Command::new("cargo")
+            .args([
+                "build",
+                "--release",
+                "--manifest-path",
+                "morpheus/Cargo.toml",
+            ])
+            .current_dir(root)
+            .status()
+            .map_err(|e| format!("cargo build morpheus failed: {e}"))?;
+        if !st.success() {
+            return Err("cargo build morpheus exited non-zero".to_string());
+        }
+    }
+
     let rel_bin = "/tmp/morpheus_health_release_bot";
     let int_bin = "/tmp/morpheus_health_integrity_oracle";
     let ps_bin = "/tmp/morpheus_health_proof_soundness_cpp";
@@ -834,6 +879,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
     let swl_bin_s = swl_bin.to_string_lossy().to_string();
     let mega_bin_s = mega_bin.to_string_lossy().to_string();
     let zfcrb_bin_s = zfcrb_bin.to_string_lossy().to_string();
+    let mph_bin_s = mph_bin.to_string_lossy().to_string();
 
     let java_dir = "/tmp/morpheus_health_java";
     let _ = fs::create_dir_all(java_dir);
@@ -869,11 +915,21 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             root,
             "intake_bot_rust",
             "Rust Ed. 2024",
-            48,
+            49,
             750,
-            "xor=0x3b9c210c9cf2eae1",
+            "xor=0xe665ede1dc62f1d1",
             &intake_bin_s,
             &["--self-test", "--audit-all", "--json"],
+        )?,
+        measure_cmd(
+            root,
+            "mph_intake_assistant_rust",
+            "Rust Ed. 2024",
+            20,
+            500,
+            "xor=0xe50ccfd1543e07b7",
+            &mph_bin_s,
+            &["--intake-self-test", "--json"],
         )?,
         measure_cmd(
             root,
@@ -1114,7 +1170,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
     let mut lines = Vec::new();
     for m in &metrics {
         lines.push(format!(
-            "  [OK] {:<24} ({:<18}) traps={:>2}/{:<2} latency={:>4}ms/{:<4}ms det={} schema_v1={}",
+            "  [OK] {:<26} ({:<18}) traps={:>2}/{:<2} latency={:>4}ms/{:<4}ms det={} schema_v1={}",
             m.name,
             m.lang,
             m.traps,
@@ -1126,7 +1182,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         ));
     }
     lines.push(format!(
-        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {rc_total}/{rc_total} rule-consistency invariants (RC1-RC15), morpheus.verdict.v1 RFC 8259 verified, 100% 2-run bit-exact determinism"
+        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {rc_total}/{rc_total} rule-consistency invariants (RC1-RC16), morpheus.verdict.v1 RFC 8259 verified, 100% 2-run bit-exact determinism"
     ));
     Ok(lines.join("\n"))
 }

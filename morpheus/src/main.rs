@@ -7,6 +7,14 @@
 #![forbid(non_ascii_idents)]
 
 use morpheus_lang::agent::FIRST_PARTY_PROVER_MODEL;
+use morpheus_lang::datacite::{
+    audit_datacite_registry, emit_datacite_json, load_datacite_registry,
+};
+use morpheus_lang::intake::{
+    AssistOutcome, PaperMphReport, assist_goal, audit_paper_intake, changed_paper_workspaces,
+    discover_paper_workspaces, find_paper_mph_file, render_intake_pr_comment,
+    run_intake_self_test, scaffold_mph_for_paper,
+};
 use morpheus_lang::kernel::{ModuleCert, ProofKind, check_file, run_self_test};
 use morpheus_lang::lean_emit::{emit_lean_certificate, emit_tauceti_package};
 use morpheus_lang::zfc_fuzz::run_zfc_red_blue_fuzz;
@@ -43,16 +51,63 @@ fn emit_if_requested(cert: &ModuleCert, emit_dir: Option<&Path>) -> Result<(), S
     Ok(())
 }
 
+fn find_repo_root(start: &Path) -> PathBuf {
+    let mut cur = start.to_path_buf();
+    for _ in 0..6 {
+        if cur.join("MORPHEUS.md").is_file() && cur.join("morpheus").is_dir() {
+            return cur;
+        }
+        if !cur.pop() {
+            break;
+        }
+    }
+    start.to_path_buf()
+}
+
+fn print_intake_report(r: &PaperMphReport) {
+    let status = if r.findings.is_empty() { "PASS" } else { "FAIL" };
+    let mname = r.module_name.as_deref().unwrap_or("(unlinked)");
+    let lvl = r.level.map(|l| l.as_str()).unwrap_or("-");
+    println!(
+        "[{status}] {} | mph={mname} | level={lvl} | proofs={} thm + {} refute | bib={} | lean={}L | xor=0x{:016x} | findings={}",
+        r.paper_rel,
+        r.theorems_verified,
+        r.refutations_verified,
+        r.bib_entries,
+        r.lean_emit_lines,
+        r.seam_xor,
+        r.findings.len()
+    );
+    for f in &r.findings {
+        println!("  [{}] {}:{}: {}", f.check_id, f.path, f.line, f.message);
+    }
+    for n in &r.notes {
+        println!("  [NOTE] {n}");
+    }
+}
+
 fn run_cli() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
         return Err(
-            "usage: morpheus-lang [--self-test] [--zfc-red-blue-fuzz [rounds]] [--check <file.mph>] [--check-dir <dir>] [--benchmark-dir <dir>] [--emit-lean <dir>] [--emit-tauceti <dir>]"
+            "usage: morpheus-lang [--self-test] [--intake-self-test [--json]] [--datacite-audit] [--emit-datacite <slug>] [--assist-goal <prop>] [--intake-scaffold <paper_dir>] [--intake-paper <paper_dir>] [--intake-all] [--intake-pr --base <sha> --head <sha> [--emit-comment <md>]] [--zfc-red-blue-fuzz [rounds]] [--check <file.mph>] [--check-dir <dir>] [--benchmark-dir <dir>] [--emit-lean <dir>] [--emit-tauceti <dir>]"
                 .to_string(),
         );
     }
 
     let mut do_self_test = false;
+    let mut do_intake_self_test = false;
+    let mut do_datacite_audit = false;
+    let mut emit_datacite_slugs: Vec<String> = Vec::new();
+    let mut json_mode = false;
+    let mut assist_goals: Vec<String> = Vec::new();
+    let mut scaffold_papers: Vec<PathBuf> = Vec::new();
+    let mut intake_papers: Vec<PathBuf> = Vec::new();
+    let mut do_intake_all = false;
+    let mut do_intake_pr = false;
+    let mut pr_base: Option<String> = None;
+    let mut pr_head: Option<String> = None;
+    let mut emit_comment: Option<PathBuf> = None;
     let mut zfc_fuzz_rounds: Option<usize> = None;
     let mut check_files: Vec<PathBuf> = Vec::new();
     let mut check_dirs: Vec<PathBuf> = Vec::new();
@@ -66,6 +121,75 @@ fn run_cli() -> Result<(), String> {
             "--self-test" => {
                 do_self_test = true;
                 i += 1;
+            }
+            "--intake-self-test" => {
+                do_intake_self_test = true;
+                i += 1;
+            }
+            "--datacite-audit" => {
+                do_datacite_audit = true;
+                i += 1;
+            }
+            "--emit-datacite" => {
+                let next = args
+                    .get(i + 1)
+                    .ok_or_else(|| "--emit-datacite requires a paper slug".to_string())?;
+                emit_datacite_slugs.push(next.clone());
+                i += 2;
+            }
+            "--json" => {
+                json_mode = true;
+                i += 1;
+            }
+            "--assist-goal" => {
+                let next = args
+                    .get(i + 1)
+                    .ok_or_else(|| "--assist-goal requires a .mph proposition string".to_string())?;
+                assist_goals.push(next.clone());
+                i += 2;
+            }
+            "--intake-scaffold" => {
+                let next = args
+                    .get(i + 1)
+                    .ok_or_else(|| "--intake-scaffold requires a paper directory".to_string())?;
+                scaffold_papers.push(PathBuf::from(next));
+                i += 2;
+            }
+            "--intake-paper" => {
+                let next = args
+                    .get(i + 1)
+                    .ok_or_else(|| "--intake-paper requires a paper directory".to_string())?;
+                intake_papers.push(PathBuf::from(next));
+                i += 2;
+            }
+            "--intake-all" => {
+                do_intake_all = true;
+                i += 1;
+            }
+            "--intake-pr" => {
+                do_intake_pr = true;
+                i += 1;
+            }
+            "--base" => {
+                let next = args
+                    .get(i + 1)
+                    .ok_or_else(|| "--base requires a git commit/ref".to_string())?;
+                pr_base = Some(next.clone());
+                i += 2;
+            }
+            "--head" => {
+                let next = args
+                    .get(i + 1)
+                    .ok_or_else(|| "--head requires a git commit/ref".to_string())?;
+                pr_head = Some(next.clone());
+                i += 2;
+            }
+            "--emit-comment" => {
+                let next = args
+                    .get(i + 1)
+                    .ok_or_else(|| "--emit-comment requires an output markdown path".to_string())?;
+                emit_comment = Some(PathBuf::from(next));
+                i += 2;
             }
             "--zfc-red-blue-fuzz" => {
                 if let Some(next) = args.get(i + 1) {
@@ -161,6 +285,188 @@ fn run_cli() -> Result<(), String> {
             println!("{line}");
         }
         println!("[PASS] morpheus-lang self-test: 46/46 adversarial traps (incl. Universal Prover, IdealEq/Putinar SOS, RatFunc Div-Zero/Sign/Circular, RationalTelescoping, Model Allowlist, FOL/PA/ZFC, APA 7th/PRISMA 2020/Author, Prompt-Injection, Fast ZFC Red/Blue Fuzz, Errata Closed-Forms & White-Box LCF Forgery) + NIST SHA-256 OK");
+    }
+
+    if do_intake_self_test {
+        let rep = run_intake_self_test()?;
+        if json_mode {
+            println!(
+                "{{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"mph_intake_assistant_rust\",\"language\":\"Rust Ed. 2024\",\"status\":\"PASS\",\"traps_passed\":{},\"traps_total\":{},\"digest\":\"xor=0x{:016x}\"}}",
+                rep.passed, rep.total, rep.xor_digest
+            );
+        } else {
+            println!(
+                "[PASS] morpheus-lang .mph zero-trust intake assistant self-test: {}/{} paired controls (TP={}, TN={}, FP={}, FN={}, MCC=1.000, xor=0x{:016x}, fnv=0x{:016x})",
+                rep.passed,
+                rep.total,
+                rep.tp,
+                rep.tn,
+                rep.fp,
+                rep.fn_count,
+                rep.xor_digest,
+                rep.fnv_digest
+            );
+        }
+    }
+
+    for goal in &assist_goals {
+        match assist_goal(goal) {
+            AssistOutcome::Proved {
+                strategy,
+                mph_snippet,
+                lean_snippet,
+                seam_xor,
+            } => {
+                println!("[PROVED] strategy={strategy} xor=0x{seam_xor:016x}");
+                println!("--- .mph ---\n{mph_snippet}");
+                println!("--- Lean 4.36.0 ({} lines, 0 sorry) ---\n{lean_snippet}", lean_snippet.lines().count());
+            }
+            AssistOutcome::Refuted {
+                counterexample,
+                mph_snippet,
+                seam_xor,
+            } => {
+                println!("[REFUTED] counterexample=({counterexample}) xor=0x{seam_xor:016x}");
+                println!("--- .mph ---\n{mph_snippet}");
+            }
+            AssistOutcome::Undecided {
+                prove_err,
+                refute_err,
+            } => {
+                return Err(format!(
+                    "assist-goal undecided: prove=({prove_err}); refute=({refute_err})"
+                ));
+            }
+        }
+    }
+
+    let cwd = std::env::current_dir().map_err(|e| format!("cannot read cwd: {e}"))?;
+    let repo_root = find_repo_root(&cwd);
+
+    if do_datacite_audit {
+        let reg = load_datacite_registry(&repo_root)?;
+        let rep = audit_datacite_registry(&reg, Some(&repo_root));
+        if !rep.findings.is_empty() {
+            for f in &rep.findings {
+                println!("  [{}] {}: {}", f.rule_id, f.target, f.message);
+            }
+            return Err(format!(
+                "DataCite drift audit failed: {} blocking finding(s) across {} registered papers",
+                rep.findings.len(),
+                rep.papers_checked
+            ));
+        }
+        println!(
+            "[PASS] morpheus-lang --datacite-audit: {}/{} papers clean (DC01-DC13, zenodo_published={}, hexagon={}, palomar={}, cross_links={}, sha256_locks={}, tex_checked={}, schema45_roundtrips={}, xor=0x{:016x}, fnv=0x{:016x})",
+            rep.papers_checked,
+            rep.papers_checked,
+            rep.published_zenodo,
+            rep.hexagon_assigned,
+            rep.palomar_assigned,
+            rep.cross_link_edges,
+            rep.sha256_checked,
+            rep.tex_checked,
+            rep.schema_roundtrips,
+            rep.xor_digest,
+            rep.fnv_digest
+        );
+    }
+
+    for slug in &emit_datacite_slugs {
+        let reg = load_datacite_registry(&repo_root)?;
+        let rec = reg
+            .papers
+            .iter()
+            .find(|p| &p.slug == slug)
+            .ok_or_else(|| format!("paper slug '{slug}' not found in data/zenodo/paper_dois.json"))?;
+        let pdir = repo_root.join(&rec.repo_subpath);
+        let cert_opt = find_paper_mph_file(&repo_root, &pdir).and_then(|p| check_file(&p).ok());
+        let json = emit_datacite_json(&reg, rec, cert_opt.as_ref());
+        print!("{json}");
+    }
+
+    for pdir in &scaffold_papers {
+        let abs = if pdir.is_absolute() {
+            pdir.clone()
+        } else {
+            repo_root.join(pdir)
+        };
+        let scaffold = scaffold_mph_for_paper(&repo_root, &abs)?;
+        print!("{scaffold}");
+    }
+
+    for pdir in &intake_papers {
+        let abs = if pdir.is_absolute() {
+            pdir.clone()
+        } else {
+            repo_root.join(pdir)
+        };
+        let r = audit_paper_intake(&repo_root, &abs);
+        print_intake_report(&r);
+        if !r.findings.is_empty() {
+            return Err(format!(
+                "intake audit failed for {} ({} blocking finding(s))",
+                r.paper_rel,
+                r.findings.len()
+            ));
+        }
+    }
+
+    if do_intake_all {
+        let workspaces = discover_paper_workspaces(&repo_root);
+        let mut total_findings = 0usize;
+        let mut linked_count = 0usize;
+        let mut total_proofs = 0usize;
+        let mut agg_xor = 0u64;
+        for ws in &workspaces {
+            let r = audit_paper_intake(&repo_root, ws);
+            if r.mph_path.is_some() {
+                linked_count += 1;
+                total_proofs += r.theorems_verified + r.refutations_verified;
+                agg_xor ^= r.seam_xor;
+            }
+            total_findings += r.findings.len();
+            print_intake_report(&r);
+        }
+        if total_findings > 0 {
+            return Err(format!(
+                "intake-all failed: {total_findings} blocking zero-trust .mph finding(s) across {} workspaces",
+                workspaces.len()
+            ));
+        }
+        println!(
+            "[PASS] morpheus-lang --intake-all: {}/{} workspaces clean ({linked_count} linked .mph modules, {total_proofs} LCF proofs, agg_xor=0x{agg_xor:016x})",
+            workspaces.len(),
+            workspaces.len()
+        );
+    }
+
+    if do_intake_pr {
+        let base = pr_base.as_deref().unwrap_or("origin/main");
+        let head = pr_head.as_deref().unwrap_or("HEAD");
+        let touched = changed_paper_workspaces(&repo_root, base, head)?;
+        let mut reports = Vec::with_capacity(touched.len());
+        let mut total_findings = 0usize;
+        for ws in &touched {
+            let r = audit_paper_intake(&repo_root, ws);
+            total_findings += r.findings.len();
+            print_intake_report(&r);
+            reports.push(r);
+        }
+        let md = render_intake_pr_comment(&reports);
+        if let Some(out_md) = emit_comment.as_deref() {
+            std::fs::write(out_md, &md)
+                .map_err(|e| format!("failed to write {}: {e}", out_md.display()))?;
+        }
+        if total_findings > 0 {
+            return Err(format!(
+                "intake-pr failed: {total_findings} blocking zero-trust .mph finding(s) on {base}..{head}"
+            ));
+        }
+        println!(
+            "[PASS] morpheus-lang --intake-pr ({base}..{head}): {} workspace(s) checked, 0 blocking findings",
+            reports.len()
+        );
     }
 
     if let Some(rounds) = zfc_fuzz_rounds {

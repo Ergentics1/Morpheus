@@ -696,6 +696,7 @@
       "lattice/tests/verify_lattice.rs",
       "morpheus/src/lang/lexer.rs",
       "morpheus/src/kernel.rs",
+      "morpheus/src/intake.rs",
       "morpheus/tests/verify_morpheus.rs",
       ".github/workflows/security.yml"
     ],

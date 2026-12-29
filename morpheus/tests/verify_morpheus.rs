@@ -366,8 +366,8 @@ fn test_all_morpheus_rust_files_have_immutable_ergentics_header() {
     collect_rs(&manifest_dir.join("tests"), &mut rs_files);
     rs_files.sort();
     assert!(
-        rs_files.len() >= 32,
-        "expected >= 32 .rs files in morpheus/, found {}",
+        rs_files.len() >= 34,
+        "expected >= 34 .rs files in morpheus/, found {}",
         rs_files.len()
     );
     for path in rs_files {
@@ -378,6 +378,50 @@ fn test_all_morpheus_rust_files_have_immutable_ergentics_header() {
             path.display()
         );
     }
+}
+
+#[test]
+fn test_datacite_dc01_dc13_and_paper21_first_live_intake() {
+    let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let repo_root = manifest_dir.parent().expect("morpheus repo root");
+
+    let reg = morpheus_lang::datacite::load_datacite_registry(repo_root)
+        .expect("load data/zenodo/paper_dois.json");
+    let dc_rep = morpheus_lang::datacite::audit_datacite_registry(&reg, Some(repo_root));
+    assert!(
+        dc_rep.findings.is_empty(),
+        "DataCite DC01-DC13 audit found drift: {:?}",
+        dc_rep.findings
+    );
+    assert_eq!(dc_rep.papers_checked, 19);
+    assert_eq!(dc_rep.tex_checked, 19);
+    assert_eq!(dc_rep.schema_roundtrips, 19);
+    assert!(dc_rep.sha256_checked >= 1);
+
+    // First live intake test on published Tau Ceti Paper #21 (Sharp Eigenvalue Localization).
+    let p21_dir = repo_root.join("papers/spectral_graph_interlacing_tauceti");
+    let p21_rep = morpheus_lang::intake::audit_paper_intake(repo_root, &p21_dir);
+    assert!(
+        p21_rep.findings.is_empty(),
+        "Paper #21 live intake findings: {:?}",
+        p21_rep.findings
+    );
+    assert_eq!(p21_rep.theorems_verified, 60);
+    assert_eq!(p21_rep.refutations_verified, 4);
+
+    // Deterministic DataCite Schema 4.5 emission with live LCF kernel seal on Paper #21.
+    let p21_rec = reg
+        .papers
+        .iter()
+        .find(|p| p.slug == "spectral-graph-interlacing-tauceti")
+        .expect("Paper #21 in paper_dois.json");
+    let p21_cert = check_file(&manifest_dir.join("proofs/spectral_graph_interlacing_p21.mph"))
+        .expect("check Paper #21 .mph");
+    let dc_json = morpheus_lang::datacite::emit_datacite_json(&reg, p21_rec, Some(&p21_cert));
+    morpheus_lang::datacite::validate_datacite_json_payload(&dc_json)
+        .expect("Paper #21 DataCite 4.5 payload must pass strict round-trip validation");
+    assert!(dc_json.contains("hexagon:2612.10018v2"));
+    assert!(dc_json.contains("SpectralGraphInterlacingP21"));
 }
 
 
