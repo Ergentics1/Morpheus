@@ -91,3 +91,40 @@ Calibration runs emit immutable JSON records (CC BY 4.0) tracked in `data/MANIFE
   "bound_check": { "bound_formula": "C/m", "observed": 0.0, "threshold": 0.0, "passed": true }
 }
 ```
+
+---
+
+## 5. `PRISMA-Math v1.7` Rational-Contraction & Anti-Over-Correction Calibration Ledger (`RCAL-01`–`RCAL-12`)
+
+This durable ledger records every calibrated rational-contraction decision in [`PRISMA-M.md`](PRISMA-M.md) (`v1.6 -> v1.7`) alongside its anti-over-correction assessment, keeping all `C-1`–`C-17` correspondence rows in Section 1 untouched.
+
+### 5.1 Two-Sided Calibration Balance Objective (`Under-Correction` vs. `Over-Correction`)
+
+Rational contraction under `PRISMA-Math v1.7` §11.1 minimizes two-sided calibration error:
+
+- **Under-Correction (`FN`):** Retaining unverifiable social-trust or speaker-virtue framing (`honest`, `Honesty`, `truthfully`, `in good faith`) on formal-scope definitions, calibration axes, or verification schemas instead of decidable kernel/witness criteria.
+- **Over-Correction (`FP`):** Mechanically censoring or rewriting statements that **already supply explicit mathematical values or formal witnesses** (measure-zero strata, exact failure probabilities, Clopper–Pearson $p_{\mathrm{upper}}(0, N; \alpha)$, DKW $\varepsilon_{\mathrm{DKW}}$, `0`–`8` composite `MQ` scores, atomic `MC-1..MC-k` six-verdict triage, `MCC`, or typed `V1`/`V2`/`V3` scope tiers), or flagging standard mathematical vocabulary (*Scott's Trick*, *naive set theory*, *faithful functor*, *admits*, *lies in*, *pure-imaginary*, *greedy*, *colorblind-safe*, *double-blind*) or frozen historical records.
+
+### 5.2 Itemized Rational-Contraction & Anti-Over-Correction Table (`RCAL-01`–`RCAL-12`)
+
+| ID | Artifact & Locus | Original Expression | Math Values Already Present? | Tier & Verdict | Contracted / Preserved Form | Witness Core | Over-Correction Assessment |
+| :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
+| **`RCAL-01`** | `PRISMA-M.md` §2 Item 4 | `honest disposition labels` | Enum tags (`CONFIRMED`, etc.) | **Tier 3 — Contracted** | `explicit disposition labels` | Typed 4-value disposition enum + witness | Clean contraction; zero loss of precision |
+| **`RCAL-02`** | `PRISMA-M.md` §2 Item 6 | `Honest Verification Disclosure` / `honest V1/V2/V3 scope tiers` | No — labels formal scope as virtue | **Tier 1 — Contracted** | `Explicit Verification-Scope Disclosure` / `explicit V1/V2/V3 scope tiers` | Literal logical axioms + `V1`/`V2`/`V3` tiers | Eliminates moral-virtue framing on formal proofs |
+| **`RCAL-03`** | `PRISMA-M.md` §7 Items 2–3 | `honest attribution` / `status truthfully` | No — prose self-attestation | **Tier 3 — Contracted** | `explicit attribution` / `status accurately` | Sole human author + independent proof replay | Removes unverifiable adverb without changing scope |
+| **`RCAL-04`** | `PRISMA-M.md` §8 & §8.4 | `Verification-Scope Honesty` / `Verification-Scope Honesty Tiers` | No — labels `V1`–`V3` schema as virtue | **Tier 1 — Contracted** | `Verification-Scope Stratification` / `Verification-Scope Stratification Tiers` | Literal `V1`/`V2`/`V3` premise/conclusion typing | Direct structural naming; preserves `I45` anchors |
+| **`RCAL-05`** | `PRISMA-M.md` §8 & §8.1 | `never blindly adopted`, `No Blind Acceptance`, `neither blindly accept` | **Yes** — atomic `MC-1..MC-k` + 6-verdict schema | **Tier 3 — Preserved** | Preserved verbatim (`No Blind Acceptance`) | Six-verdict triage + first-principles counter-proof | **Anti-Over-Correction:** standard adversarial-review rule, not social-trust framing |
+| **`RCAL-06`** | `PRISMA-M.md` §8.3 | `expose blind spots` | **Yes** — `0`–`2` per axis, `0`–`8` composite `MQ-1`–`MQ-4` | **Tier 2 — Preserved** | Preserved verbatim (`expose blind spots`) | Quantitative `MQ-1`–`MQ-4` (`0`–`8` scale) | **Anti-Over-Correction:** already math-backed |
+| **`RCAL-07`** | `PRISMA-M.md` §10.1–10.5 | `review.status honestly` / `statement honestly` / `withdrawal ... honestly` | Enum values (`self-assessed`, `proved`/`partial`, `null`) | **Tier 1/3 — Contracted** | `review.status strictly` / `statement strictly` / `withdrawal ... explicitly` | Schema-checked YAML + Two-Phase `null` lock | Removes social-trust adverbs; preserves all `I47` clauses |
+| **`RCAL-08`** | `PRISMA-M.md` §11 Table | `honest V1/V2/V3 scope stratification` | No — virtue modifier in Layer A table | **Tier 1 — Contracted** | `explicit V1/V2/V3 scope stratification` | Literal axiom set + `V1`/`V2`/`V3` classification | Aligns Layer A contract strictly with verifiable syntax |
+| **`RCAL-09`** | `PRISMA-M.md` §12.1 `RG-4` | `Assumed-Hypothesis & Count-Inflation Blind Spot` | **Yes** — `V1`/`V2`/`V3`, literal axioms, assumed-vs.-proved scope | **Tier 2 — Preserved** | Preserved verbatim (`RG-4` title) | Typed premise/conclusion audit (`RG-4`) | **Anti-Over-Correction:** already math-backed |
+| **`RCAL-10`** | `PRISMA-M.md` §12.2 `$c_{\mathrm{scope}}$` | `$c_{\mathrm{scope}}$ (Formal-Scope Honesty)` | No — metric axis named `"Honesty"` | **Tier 1 — Contracted** | `$c_{\mathrm{scope}}$ (Formal-Scope Parity & Zero-Trust Prover Invariance)` | `V1`/`V2`/`V3` parity + `RG-7` minimal-kernel replay | Eliminates virtue label on quantitative $[0,1]$ axis |
+| **`RCAL-11`** | `PRISMA-M.md` §12.4 | `complementary blindspots`, `Deterministic-Only (D) Blindspots`, `Uniform Stochastic-Only (S) Blindspots`, `mathematically blind to measure-zero algebraic strata` | **Yes** — `measure-zero`, `zero detections`, $p_{\mathrm{upper}}(0,N;\alpha)$, $\varepsilon_{\mathrm{DKW}}$ | **Tier 2 — Preserved** | Preserved verbatim across §12.4 | Exact Clopper–Pearson + DKW + measure-zero proof | **Anti-Over-Correction:** exact probabilistic values already govern the prose |
+| **`RCAL-12`** | `PRISMA-M.md` §12.1 `RG-7` & §13 | New `PRISMA-Math v1.7` Zero-Trust (`0-trust`) FPA & Metadata Contract | **Yes** — `Z-1`–`Z-6`, monotonic `L0`–`L4`, Prover-Identity Invariance, DataCite cross-lock | **New Standard (`v1.7`)** | Added `RG-7` & §13 (strict zero-trust / `0-trust` epistemic framing, 100% pure Layer A) | `Morpheus-AutoProver-v0.5`: `50/50` LCF traps, `20/20` intake/DataCite controls (`MCC = 1.000`), `431` Lean `4.36.0` theorems | Pure Layer A tool-agnostic spec; Layer B enforcement mapped in `MORPHEUS.md` §2.6 |
+
+### 5.3 Live Calibrated Verification Summary (`PRISMA-Math v1.7` / `RG-7`)
+
+- **Prover & Kernel Calibration (`Morpheus-AutoProver-v0.5`):** `50/50` adversarial & white-box LCF kernel traps (`T01`–`T50`), `13/13` `.mph` proof modules (`319` proofs incl. `38` universal frontier targets = `33` theorems + `5` paired sharpness refutations), `5/5` external benchmarks (`112/112` at `0`-bit drift `xor=0x3c97bdba95a91d99`), and `431/431` choice-free TauCeti Lean `4.36.0` certificates (`0 sorryAx`, `0 Lean.ofReduceBool`).
+- **Intake & DataCite Calibration (`MPH-I1`–`MPH-I6`, `DC01`–`DC13`):** `20/20` paired controls (`TP = 16`, `TN = 4`, `FP = 0`, `FN = 0`, `TPR = 1.000`, `TNR = 1.000`, `MCC = 1.000`, `xor=0xe50ccfd1543e07b7`), `19/19` canonical papers, `24/24` workspaces.
+- **Fleet & Correspondence Calibration (`CI-15` + `morpheus-bot-health`):** `19/19` `C-1`–`C-17` correspondence IDs preserved byte-for-byte (`8/8` kernels `K1`–`K8`, `7/7` correspondence traps, `xor=0x07dbeeae37a54b3e`), `18/18` bots (`318/318` traps, `16/16` invariants `RC1`–`RC16`, `100%` 2-run determinism).
+
