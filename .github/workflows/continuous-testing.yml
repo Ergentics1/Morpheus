@@ -602,6 +602,7 @@ jobs:
           p22_obj = json.loads(pathlib.Path("papers/yang_mills_correspondence/data/yang_mills_correspondence_calibration.json").read_text(encoding="utf-8"))
           p22_json = (p22_obj["seam_p22_xor_hex"].lower(), p22_obj["seam_p22_fnv_hex"].lower())
           p22_hyb_json = (p22_obj["seam_p22_hybrid_xor_hex"].lower(), p22_obj["seam_p22_hybrid_fnv_hex"].lower())
+          p22_ed2_json = (p22_obj["seam_p22_ed2_xor_hex"].lower(), p22_obj["seam_p22_ed2_fnv_hex"].lower())
           p22_py_out = subprocess.check_output(
               ["python3", "-W", "error", "papers/yang_mills_correspondence/code/yang_mills_verify.py", "--check-only"],
               text=True,
@@ -620,17 +621,24 @@ jobs:
           assert p22_hyb_json == p22_hyb_py == p22_hyb_rs == p22_hyb_cpp, (
               f"Paper #22 Hybrid seam mismatch: json={p22_hyb_json} py={p22_hyb_py} rust={p22_hyb_rs} cpp={p22_hyb_cpp}"
           )
+          p22_ed2_py = extract_seam_p21_key(p22_py_out, "SEAM_P22_ED2", "p22_py")
+          p22_ed2_rs = extract_seam_p21_key(p22_rs_txt, "SEAM_P22_ED2", "p22_rust")
+          p22_ed2_cpp = extract_seam_p21_key(p22_cpp_txt, "SEAM_P22_ED2", "p22_gxx")
+          assert p22_ed2_json == p22_ed2_py == p22_ed2_rs == p22_ed2_cpp, (
+              f"Paper #22 Ed2 seam mismatch: json={p22_ed2_json} py={p22_ed2_py} rust={p22_ed2_rs} cpp={p22_ed2_cpp}"
+          )
           p22_planes = "Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan)"
           p22_sw = pathlib.Path("/tmp/p22_swift.out")
           if p22_sw.is_file():
               p22_sw_txt = p22_sw.read_text(encoding="utf-8")
               p22_sw_main = extract_seam_p21_key(p22_sw_txt, "SEAM_P22", "p22_swift")
               p22_sw_hyb = extract_seam_p21_key(p22_sw_txt, "SEAM_P22_HYBRID", "p22_swift")
-              assert p22_sw_main == p22_rs and p22_sw_hyb == p22_hyb_rs, (
-                  f"Paper #22 Swift seam mismatch: sw={(p22_sw_main, p22_sw_hyb)} vs rs={(p22_rs, p22_hyb_rs)}"
+              p22_sw_ed2 = extract_seam_p21_key(p22_sw_txt, "SEAM_P22_ED2", "p22_swift")
+              assert p22_sw_main == p22_rs and p22_sw_hyb == p22_hyb_rs and p22_sw_ed2 == p22_ed2_rs, (
+                  f"Paper #22 Swift seam mismatch: sw={(p22_sw_main, p22_sw_hyb, p22_sw_ed2)} vs rs={(p22_rs, p22_hyb_rs, p22_ed2_rs)}"
               )
               p22_planes += " <-> Swift 6.4(SE-0458)"
-          print(f"  [PASS] Paper #22 live {p22_planes} dual seams exact: SEAM_P22={p22_rs} SEAM_P22_HYBRID={p22_hyb_rs}")
+          print(f"  [PASS] Paper #22 live {p22_planes} triple seams exact: SEAM_P22={p22_rs} SEAM_P22_HYBRID={p22_hyb_rs} SEAM_P22_ED2={p22_ed2_rs}")
 
           p17_jx, p17_jf = extract_digests("/tmp/p17_java.out")
           p17_rx, p17_rf = extract_digests("/tmp/p17_rust.out")

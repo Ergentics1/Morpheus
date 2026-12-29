@@ -905,8 +905,8 @@ int main() {
     for (int it = 0; it < 50; ++it) {
       const double ew = std::exp(w);
       const double f = w * ew - z;
-      const double fp = ew * (w + 1.0);
-      const double dw = f / (fp - (w + 2.0) * f / (2.0 * w + 2.0));
+      const double f_deriv = ew * (w + 1.0);
+      const double dw = f / (f_deriv - (w + 2.0) * f / (2.0 * w + 2.0));
       w -= dw;
       if (std::fabs(dw) < 1e-15 * (1.0 + std::fabs(w))) break;
     }
@@ -919,8 +919,8 @@ int main() {
     for (int it = 0; it < 60; ++it) {
       const double ew = std::exp(w);
       const double f = w * ew - z;
-      const double fp = ew * (w + 1.0);
-      const double dw = f / (fp - (w + 2.0) * f / (2.0 * w + 2.0));
+      const double f_deriv = ew * (w + 1.0);
+      const double dw = f / (f_deriv - (w + 2.0) * f / (2.0 * w + 2.0));
       w -= dw;
       if (std::fabs(dw) < 1e-15 * (1.0 + std::fabs(w))) break;
     }
@@ -1395,14 +1395,14 @@ int main() {
   const double dx32 = 2.0 * PI_VAL / 32.0;
   for (int ix = 0; ix < 32; ++ix) {
     const double x = (static_cast<double>(ix) + 0.5) * dx32;
-    const double sx = std::sin(x), cx = std::cos(x), s2x = std::sin(2.0 * x), c2x = std::cos(2.0 * x);
+    const double sin_x = std::sin(x), cx = std::cos(x), s2x = std::sin(2.0 * x), c2x = std::cos(2.0 * x);
     for (int iy = 0; iy < 32; ++iy) {
       const double y = (static_cast<double>(iy) + 0.5) * dx32;
       const double sy = std::sin(y), cy = std::cos(y), s2y = std::sin(2.0 * y), c2y = std::cos(2.0 * y);
       for (int iz = 0; iz < 32; ++iz) {
         const double z = (static_cast<double>(iz) + 0.5) * dx32;
         const double sz = std::sin(z), cz = std::cos(z), s2z = std::sin(2.0 * z), c2z = std::cos(2.0 * z);
-        const double wxv = -cx * sy * sz, wyv = -sx * cy * sz, wzv = 2.0 * sx * sy * cz;
+        const double wxv = -cx * sy * sz, wyv = -sin_x * cy * sz, wzv = 2.0 * sin_x * sy * cz;
         const double w2 = wxv * wxv + wyv * wyv + wzv * wzv;
         if (w2 < 1e-30) continue;
         const double hxx = -0.25 * c2x * (c2z + 2.0), hyy = -0.25 * c2y * (c2z + 2.0), hzz = -0.25 * (c2x + c2y) * c2z;
@@ -1431,14 +1431,14 @@ int main() {
   std::uint64_t cnt16 = 0;
   for (int ix = 0; ix < 16; ++ix) {
     const double x = 2.0 * PI_VAL * static_cast<double>(ix) / 16.0;
-    const double sx = std::sin(x), cx = std::cos(x), s2x = std::sin(2.0 * x), c2x = std::cos(2.0 * x);
+    const double sin_x = std::sin(x), cx = std::cos(x), s2x = std::sin(2.0 * x), c2x = std::cos(2.0 * x);
     for (int iy = 0; iy < 16; ++iy) {
       const double y = 2.0 * PI_VAL * static_cast<double>(iy) / 16.0;
       const double sy = std::sin(y), cy = std::cos(y), s2y = std::sin(2.0 * y), c2y = std::cos(2.0 * y);
       for (int iz = 0; iz < 16; ++iz) {
         const double z = 2.0 * PI_VAL * static_cast<double>(iz) / 16.0;
         const double sz = std::sin(z), cz = std::cos(z), s2z = std::sin(2.0 * z), c2z = std::cos(2.0 * z);
-        const double wxv = -cx * sy * sz, wyv = -sx * cy * sz, wzv = 2.0 * sx * sy * cz;
+        const double wxv = -cx * sy * sz, wyv = -sin_x * cy * sz, wzv = 2.0 * sin_x * sy * cz;
         const double w2 = wxv * wxv + wyv * wyv + wzv * wzv;
         if (w2 > 1.125) {
           ++cnt16;
