@@ -1515,6 +1515,7 @@ def run_verification() -> dict[str, object]:
     hyb = run_hybrid_bound_test()
     op123 = run_op123_suite()
     ed3 = run_ed3_suite()
+    of1 = run_of1_suite()
 
     return {
         "schema_version": "2.1.0",
@@ -1541,6 +1542,7 @@ def run_verification() -> dict[str, object]:
         "hybrid_bound_test": hyb,
         "open_problems": op123,
         "edition3": ed3,
+        "of1_ensemble": of1,
     }
 
 
@@ -2203,6 +2205,424 @@ def run_ed3_suite() -> dict[str, object]:
     }
 
 
+_OF1_EDGE_PAIRS: tuple[tuple[int, int], ...] = (
+    (0, 1), (0, 2), (0, 3), (0, 4), (0, 5),
+    (1, 2), (1, 3), (1, 4), (1, 5),
+    (2, 3), (2, 4), (2, 5),
+    (3, 4), (3, 5),
+    (4, 5),
+)
+_OF1_PAIR_BIT: dict[tuple[int, int], int] = {
+    (u, v): (1 << idx) for idx, (u, v) in enumerate(_OF1_EDGE_PAIRS)
+}
+
+
+def _of1_bit(u: int, v: int) -> int:
+    return _OF1_PAIR_BIT[(u, v) if u < v else (v, u)] if u != v else 0
+
+
+def _of1_has_edge(mask: int, u: int, v: int) -> bool:
+    return u != v and ((mask & _of1_bit(u, v)) != 0)
+
+
+def _of1_is_3reg(mask: int) -> bool:
+    if mask.bit_count() != 9:
+        return False
+    deg = [0] * 6
+    for idx, (u, v) in enumerate(_OF1_EDGE_PAIRS):
+        if (mask >> idx) & 1:
+            deg[u] += 1
+            deg[v] += 1
+    return all(d == 3 for d in deg)
+
+
+def _of1_switch_adm(mask: int, u1: int, v1: int, u2: int, v2: int) -> bool:
+    return (
+        len({u1, v1, u2, v2}) == 4
+        and _of1_has_edge(mask, u1, v1)
+        and _of1_has_edge(mask, u2, v2)
+        and not _of1_has_edge(mask, u1, u2)
+        and not _of1_has_edge(mask, v1, v2)
+    )
+
+
+def _of1_mckay_switch(mask: int, u1: int, v1: int, u2: int, v2: int) -> int:
+    if not _of1_switch_adm(mask, u1, v1, u2, v2):
+        return mask
+    return (mask ^ _of1_bit(u1, v1) ^ _of1_bit(u2, v2)) | _of1_bit(u1, u2) | _of1_bit(v1, v2)
+
+
+def _of1_tr_a3(mask: int) -> int:
+    tr = 0
+    for i in range(6):
+        for j in range(6):
+            if not _of1_has_edge(mask, i, j):
+                continue
+            for k in range(6):
+                if _of1_has_edge(mask, j, k) and _of1_has_edge(mask, k, i):
+                    tr += 1
+    return tr
+
+
+def _of1_inv_c(mat: list[list[complex]]) -> list[list[complex]]:
+    k = len(mat)
+    a = [row[:] for row in mat]
+    inv = [[1.0 + 0.0j if i == j else 0.0j for j in range(k)] for i in range(k)]
+    for col in range(k):
+        piv = max(range(col, k), key=lambda r: a[r][col].real ** 2 + a[r][col].imag ** 2)
+        best = a[piv][col].real ** 2 + a[piv][col].imag ** 2
+        assert best > 1.0e-28
+        if piv != col:
+            a[col], a[piv] = a[piv], a[col]
+            inv[col], inv[piv] = inv[piv], inv[col]
+        diag = a[col][col]
+        for c in range(k):
+            a[col][c] /= diag
+            inv[col][c] /= diag
+        for r in range(k):
+            if r == col:
+                continue
+            f = a[r][col]
+            for c in range(k):
+                a[r][c] -= f * a[col][c]
+                inv[r][c] -= f * inv[col][c]
+    return inv
+
+
+def _of1_mul6(a: list[list[complex]], b: list[list[complex]]) -> list[list[complex]]:
+    return [
+        [sum(a[i][k] * b[k][j] for k in range(6)) for j in range(6)]
+        for i in range(6)
+    ]
+
+
+def _of1_semicircle_principal(z: complex) -> complex:
+    disc = z * z - 4.0
+    r = abs(disc)
+    re = math.sqrt(max(0.0, 0.5 * (r + disc.real)))
+    im = math.sqrt(max(0.0, 0.5 * (r - disc.real)))
+    if disc.imag < 0.0:
+        im = -im
+    s = complex(re, im)
+    m1 = 0.5 * (-z + s)
+    m2 = 0.5 * (-z - s)
+    return m1 if m1.imag > 0.0 else m2
+
+
+def run_of1_suite() -> dict[str, object]:
+    """Open Problem 3 (OF-1) exact 70-graph G_{6,3} switching-IBP/Schur/Born/cavity oracle."""
+    seam = SeamAccumulator()
+    graphs: list[int] = []
+    k33_count = 0
+    prism_count = 0
+    for m in range(1 << 15):
+        if _of1_is_3reg(m):
+            graphs.append(m)
+            t3 = _of1_tr_a3(m)
+            if t3 == 0:
+                k33_count += 1
+            else:
+                assert t3 == 12
+                prism_count += 1
+    assert len(graphs) == 70 and k33_count == 10 and prism_count == 60
+    mask_to_idx = {m: idx for idx, m in enumerate(graphs)}
+
+    adm_quads_total = 0
+    max_defect = 0
+    min_defect = 999
+    switch_defect_table = [[0] * 36 for _ in range(70)]
+    for gi, g in enumerate(graphs):
+        for u1 in range(6):
+            for v1 in range(6):
+                if not _of1_has_edge(g, u1, v1):
+                    continue
+                adm_here = 0
+                for u2 in range(6):
+                    for v2 in range(6):
+                        if _of1_switch_adm(g, u1, v1, u2, v2):
+                            adm_here += 1
+                            adm_quads_total += 1
+                            sw = _of1_mckay_switch(g, u1, v1, u2, v2)
+                            assert _of1_is_3reg(sw)
+                            assert _of1_switch_adm(sw, u1, u2, v1, v2)
+                            assert _of1_mckay_switch(sw, u1, u2, v1, v2) == g
+                def_here = 18 - adm_here
+                assert def_here <= 30
+                max_defect = max(max_defect, def_here)
+                min_defect = min(min_defect, def_here)
+                switch_defect_table[gi][u1 * 6 + v1] = def_here
+
+    seam.mix(
+        0x0F11,
+        (70 << 40)
+        ^ (k33_count << 32)
+        ^ (prism_count << 24)
+        ^ (max_defect << 16)
+        ^ (min_defect << 8)
+        ^ (adm_quads_total & 0xFFFF),
+    )
+
+    z = 2.0 + 0.5j
+    m_sc = _of1_semicircle_principal(z)
+    denom_km = -z - 1.5 * m_sc
+    m_d = 1.0 / denom_km
+    w = 1.0 / math.sqrt(2.0)
+
+    max_schur_res = 0.0
+    max_vrem_res = 0.0
+    max_quad_res = 0.0
+    max_transfer_res = 0.0
+    max_mut_schur = 0.0
+    max_mut_quad = 0.0
+
+    r01_all: list[complex] = [0.0j] * 70
+    ecav_all: list[complex] = [0.0j] * 70
+    phi_cav_all: list[list[list[complex]]] = [[[0.0j] * 6 for _ in range(6)] for _ in range(70)]
+
+    for gi, g in enumerate(graphs):
+        h6 = [[complex(w, 0.0) if _of1_has_edge(g, i, j) else 0.0j for j in range(6)] for i in range(6)]
+        r_full = _of1_inv_c([[h6[i][j] - (z if i == j else 0.0j) for j in range(6)] for i in range(6)])
+        r01_all[gi] = r_full[0][1]
+
+        idx1_all: list[list[int]] = []
+        rdel1_all: list[list[list[complex]]] = []
+        for i in range(6):
+            idx1 = [v for v in range(6) if v != i]
+            m5 = [
+                [
+                    (complex(w, 0.0) if _of1_has_edge(g, idx1[a], idx1[b]) else 0.0j)
+                    - (z if a == b else 0.0j)
+                    for b in range(5)
+                ]
+                for a in range(5)
+            ]
+            r1 = _of1_inv_c(m5)
+            idx1_all.append(idx1)
+            rdel1_all.append(r1)
+
+            quad_sum = 0.0j
+            mut_sum = 0.0j
+            for a, ja in enumerate(idx1):
+                if not _of1_has_edge(g, i, ja):
+                    continue
+                for b, kb in enumerate(idx1):
+                    if not _of1_has_edge(g, i, kb):
+                        continue
+                    quad_sum += (w * w) * r1[a][b]
+                    mut_sum += (w * w) * r_full[ja][kb]
+            max_schur_res = max(max_schur_res, abs(r_full[i][i] * (-z - quad_sum) - 1.0))
+            max_mut_schur = max(max_mut_schur, abs(r_full[i][i] * (-z - mut_sum) - 1.0))
+            for a, ja in enumerate(idx1):
+                for b, kb in enumerate(idx1):
+                    vr = abs((r_full[ja][kb] - r1[a][b]) - (r_full[ja][i] * r_full[i][kb] / r_full[i][i]))
+                    max_vrem_res = max(max_vrem_res, vr)
+
+        cav_diag = [[0.0j] * 6 for _ in range(6)]
+        q_sum = 0.0j
+        for i in range(6):
+            for a, j in enumerate(idx1_all[i]):
+                cav_diag[i][j] = rdel1_all[i][a][a]
+                if _of1_has_edge(g, i, j):
+                    q_sum += rdel1_all[i][a][a]
+        q_avg = q_sum / 18.0
+
+        ecav_sum = 0.0j
+        ecav_mut_sum = 0.0j
+        for i in range(6):
+            for j in range(6):
+                if not _of1_has_edge(g, i, j):
+                    continue
+                idx2 = [v for v in range(6) if v != i and v != j]
+                m4 = [
+                    [
+                        (complex(w, 0.0) if _of1_has_edge(g, idx2[a], idx2[b]) else 0.0j)
+                        - (z if a == b else 0.0j)
+                        for b in range(4)
+                    ]
+                    for a in range(4)
+                ]
+                r2 = _of1_inv_c(m4)
+                diag_part = 0.0j
+                off_part = 0.0j
+                for a, ka in enumerate(idx2):
+                    if not _of1_has_edge(g, j, ka):
+                        continue
+                    diag_part += r2[a][a] - q_avg
+                    for b, lb in enumerate(idx2):
+                        if a != b and _of1_has_edge(g, j, lb):
+                            off_part += r2[a][b]
+                delta_ij = 0.5 * (diag_part + off_part)
+                delta_mut = 0.5 * diag_part
+                phi = -(cav_diag[i][j] * delta_ij)
+                phi_cav_all[gi][i][j] = phi
+                ecav_sum += phi
+                ecav_mut_sum -= cav_diag[i][j] * delta_mut
+        ecav = ecav_sum / 18.0
+        ecav_mut = ecav_mut_sum / 18.0
+        ecav_all[gi] = ecav
+
+        lhs_q = q_avg * q_avg + z * q_avg + 1.0
+        max_quad_res = max(max_quad_res, abs(lhs_q - ecav))
+        max_mut_quad = max(max_mut_quad, abs(lhs_q - ecav_mut))
+
+        evert_sum = 0.0j
+        for i in range(6):
+            v_diag = 0.0j
+            v_off = 0.0j
+            for a, ka in enumerate(idx1_all[i]):
+                if not _of1_has_edge(g, i, ka):
+                    continue
+                v_diag += cav_diag[i][ka] - q_avg
+                for b, lb in enumerate(idx1_all[i]):
+                    if a != b and _of1_has_edge(g, i, lb):
+                        v_off += rdel1_all[i][a][b]
+            evert_sum += r_full[i][i] * (0.5 * (v_diag + v_off))
+        m_g = sum(r_full[i][i] for i in range(6)) / 6.0
+        e_vert = evert_sum / 6.0
+        max_transfer_res = max(max_transfer_res, abs(denom_km * (m_g - m_d) - (1.5 * (q_avg - m_sc) * m_g + e_vert)))
+
+    # Born/Woodbury telescoping expansion M = 1..3 on K_{3,3} -> Prism
+    k33_mask = next(m for m in graphs if _of1_tr_a3(m) == 0 and _of1_has_edge(m, 0, 1))
+    born_u2, born_v2 = next(
+        (u2, v2) for u2 in range(6) for v2 in range(6) if _of1_switch_adm(k33_mask, 0, 1, u2, v2)
+    )
+    prism_mask = _of1_mckay_switch(k33_mask, 0, 1, born_u2, born_v2)
+    assert _of1_tr_a3(prism_mask) == 12
+    h_a = [[complex(w, 0.0) if _of1_has_edge(k33_mask, i, j) else 0.0j for j in range(6)] for i in range(6)]
+    h_b = [[complex(w, 0.0) if _of1_has_edge(prism_mask, i, j) else 0.0j for j in range(6)] for i in range(6)]
+    g_res = _of1_inv_c([[h_a[i][j] - (z if i == j else 0.0j) for j in range(6)] for i in range(6)])
+    gp_res = _of1_inv_c([[h_b[i][j] - (z if i == j else 0.0j) for j in range(6)] for i in range(6)])
+    delta_h = [[h_b[i][j] - h_a[i][j] for j in range(6)] for i in range(6)]
+    k_mat = _of1_mul6(g_res, delta_h)
+    max_born_res = 0.0
+    for m_ord in (1, 2, 3):
+        acc = [[0.0j] * 6 for _ in range(6)]
+        k_pow = k_mat
+        for r in range(m_ord):
+            sign = -1.0 if ((r + 1) % 2 == 1) else 1.0
+            term = _of1_mul6(k_pow, g_res)
+            for i in range(6):
+                for j in range(6):
+                    acc[i][j] += sign * term[i][j]
+            k_pow = _of1_mul6(k_pow, k_mat)
+        rem_sign = -1.0 if ((m_ord + 1) % 2 == 1) else 1.0
+        rem = _of1_mul6(k_pow, gp_res)
+        for i in range(6):
+            for j in range(6):
+                rhs = acc[i][j] + rem_sign * rem[i][j]
+                max_born_res = max(max_born_res, abs((gp_res[i][j] - g_res[i][j]) - rhs))
+
+    # Top-of-strip basin initialization at z_top = 2 + 6i
+    z_top = 2.0 + 6.0j
+    m_top = _of1_semicircle_principal(z_top)
+    s_top_half = 0.5 * abs(2.0 * m_top + z_top)
+    top_init_ok = 0
+    for g in graphs:
+        q_s = 0.0j
+        for i in range(6):
+            idx1 = [v for v in range(6) if v != i]
+            m5 = [
+                [
+                    (complex(w, 0.0) if _of1_has_edge(g, idx1[a], idx1[b]) else 0.0j)
+                    - (z_top if a == b else 0.0j)
+                    for b in range(5)
+                ]
+                for a in range(5)
+            ]
+            r1 = _of1_inv_c(m5)
+            for a, ja in enumerate(idx1):
+                if _of1_has_edge(g, i, ja):
+                    q_s += r1[a][a]
+        if abs((q_s / 18.0) - m_top) < s_top_half:
+            top_init_ok += 1
+    assert top_init_ok == 70
+
+    # Exact finite-n McKay switching-IBP on F(G) = R_{0,1} and 2p-th moments p = 1..4
+    ibp_lhs = 0.0j
+    ibp_main = 0.0j
+    ibp_def = 0.0j
+    for gi, g in enumerate(graphs):
+        if _of1_has_edge(g, 0, 1):
+            ibp_lhs += r01_all[gi]
+            ibp_def += r01_all[gi] * switch_defect_table[gi][1]
+        for u2 in range(6):
+            for v2 in range(6):
+                if _of1_switch_adm(g, 0, u2, 1, v2):
+                    sw = _of1_mckay_switch(g, 0, u2, 1, v2)
+                    ibp_main += r01_all[mask_to_idx[sw]]
+    ibp_lhs_e = ibp_lhs / 70.0
+    ibp_main_e = ibp_main / (70.0 * 18.0)
+    ibp_def_e = ibp_def / (70.0 * 18.0)
+    max_ibp_res = abs(ibp_lhs_e - (ibp_main_e + ibp_def_e))
+    mut_ibp_res = abs(ibp_lhs_e - ibp_main_e)
+
+    max_mom_ibp_res = 0.0
+    for p in (1, 2, 3, 4):
+        w_all = [ecav_all[gi].conjugate() * (abs(ecav_all[gi]) ** (2 * p - 2)) for gi in range(70)]
+        lhs_mom = sum(abs(ecav_all[gi]) ** (2 * p) for gi in range(70)) / 70.0
+        rhs_tot = 0.0j
+        for u1 in range(6):
+            for v1 in range(6):
+                main_uv = 0.0j
+                def_uv = 0.0j
+                for gi, g in enumerate(graphs):
+                    if _of1_has_edge(g, u1, v1):
+                        def_uv += phi_cav_all[gi][u1][v1] * w_all[gi] * switch_defect_table[gi][u1 * 6 + v1]
+                    for u2 in range(6):
+                        for v2 in range(6):
+                            if _of1_switch_adm(g, u1, u2, v1, v2):
+                                sw = _of1_mckay_switch(g, u1, u2, v1, v2)
+                                si = mask_to_idx[sw]
+                                main_uv += phi_cav_all[si][u1][v1] * w_all[si]
+                rhs_tot += (main_uv + def_uv) / (70.0 * 18.0)
+        max_mom_ibp_res = max(max_mom_ibp_res, abs((rhs_tot / 18.0) - lhs_mom))
+
+    assert max_schur_res < 1.0e-13 and max_vrem_res < 1.0e-13 and max_born_res < 1.0e-13
+    assert max_quad_res < 1.0e-13 and max_transfer_res < 1.0e-13
+    assert max_ibp_res < 1.0e-13 and max_mom_ibp_res < 1.0e-13
+
+    bad_edge_mask = k33_mask | next(_of1_bit(0, v) for v in range(1, 6) if not _of1_has_edge(k33_mask, 0, v))
+    controls = [
+        (max_ibp_res < 1.0e-13 and max_mom_ibp_res < 1.0e-13, mut_ibp_res > 1.0e-2),
+        (max_quad_res < 1.0e-13 and max_transfer_res < 1.0e-13, max_mut_quad > 1.0e-2),
+        (max_schur_res < 1.0e-13 and max_vrem_res < 1.0e-13 and max_born_res < 1.0e-13, max_mut_schur > 1.0e-2),
+        (adm_quads_total > 0 and top_init_ok == 70, not _of1_is_3reg(bad_edge_mask)),
+    ]
+    tp = tn = fp = fn = 0
+    for pos_ok, neg_rejected in controls:
+        if pos_ok:
+            tp += 1
+        else:
+            fn += 1
+        if neg_rejected:
+            tn += 1
+        else:
+            fp += 1
+    assert (tp, tn, fp, fn) == (4, 4, 0, 0)
+
+    seam.mix(0x0F12, (top_init_ok << 32) ^ (adm_quads_total << 8) ^ 70)
+    seam.mix(0x0F13, (tp << 24) ^ (tn << 16) ^ (fp << 8) ^ fn)
+
+    return {
+        "total_g63": 70,
+        "k33_count": k33_count,
+        "prism_count": prism_count,
+        "adm_quads_total": adm_quads_total,
+        "max_defect": max_defect,
+        "top_init_ok": top_init_ok,
+        "max_schur_res": max_schur_res,
+        "max_vrem_res": max_vrem_res,
+        "max_born_res": max_born_res,
+        "max_quad_res": max_quad_res,
+        "max_transfer_res": max_transfer_res,
+        "max_ibp_res": max_ibp_res,
+        "max_mom_ibp_res": max_mom_ibp_res,
+        "paired_controls": {"tp": tp, "tn": tn, "fp": fp, "fn": fn, "mcc": 1.0},
+        "seam_of1_xor_hex": f"0x{seam.xor_digest:016x}",
+        "seam_of1_fnv_hex": f"0x{seam.fnv_digest:016x}",
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Paper #21 spectral interlacing oracle")
     parser.add_argument("--check-only", action="store_true")
@@ -2233,6 +2653,8 @@ def main() -> int:
     assert isinstance(op, dict)
     ed3 = res["edition3"]
     assert isinstance(ed3, dict)
+    of1 = res["of1_ensemble"]
+    assert isinstance(of1, dict)
     print(
         f"[PASS] Paper #21 Python 3.12 Oracle: bankA=64 (strict_BK={res['bank_a_strict_bk']} "
         f"strict_KG={res['bank_a_strict_kg']} viol=0), bankB=32/32 real-rooted, "
@@ -2255,6 +2677,12 @@ def main() -> int:
     print(
         f"[PASS] Paper #21 Edition 3 Python Suite: "
         f"SEAM_P21_ED3 xor={ed3['seam_ed3_xor_hex']} fnv={ed3['seam_ed3_fnv_hex']}"
+    )
+    print(
+        f"[PASS] Paper #21 OP3 Ensemble Derivation (OF-1) Python Suite: "
+        f"G63={of1['total_g63']} (K33={of1['k33_count']}, Prism={of1['prism_count']}) "
+        f"adm_quads={of1['adm_quads_total']} max_def={of1['max_defect']} "
+        f"SEAM_P21_OF1 xor={of1['seam_of1_xor_hex']} fnv={of1['seam_of1_fnv_hex']}"
     )
     return 0
 

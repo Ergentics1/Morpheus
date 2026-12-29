@@ -580,7 +580,13 @@ jobs:
           assert p21_ed3_json == p21_ed3_py == p21_ed3_rs == p21_ed3_cpp == p21_ed3_java, (
               f"Paper #21 Ed3 seam mismatch: json={p21_ed3_json} py={p21_ed3_py} rust={p21_ed3_rs} cpp={p21_ed3_cpp} java={p21_ed3_java}"
           )
-          print(f"  [PASS] Paper #21 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) <-> Java 21 quintuple seams exact: SEAM_P21={p21_rs} SEAM_P21_ED2={p21_ed2_rs} SEAM_P21_HYBRID={p21_hyb_java} SEAM_P21_OP={p21_op_rs} SEAM_P21_ED3={p21_ed3_rs}")
+          p21_of1_py = extract_seam_p21_key(p21_py_out, "SEAM_P21_OF1", "p21_py")
+          p21_of1_rs = extract_seam_p21_key(p21_rs_txt, "SEAM_P21_OF1", "p21_rust")
+          p21_of1_cpp = extract_seam_p21_key(p21_cpp_txt, "SEAM_P21_OF1", "p21_gxx")
+          assert p21_of1_py == p21_of1_rs == p21_of1_cpp == ("0x525a07f2183152e8", "0x4a60c23637457dd5"), (
+              f"Paper #21 OF-1 seam mismatch: py={p21_of1_py} rust={p21_of1_rs} cpp={p21_of1_cpp}"
+          )
+          print(f"  [PASS] Paper #21 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) <-> Java 21 sextuple seams exact: SEAM_P21={p21_rs} SEAM_P21_ED2={p21_ed2_rs} SEAM_P21_HYBRID={p21_hyb_java} SEAM_P21_OP={p21_op_rs} SEAM_P21_ED3={p21_ed3_rs} SEAM_P21_OF1={p21_of1_rs}")
 
           p22_obj = json.loads(pathlib.Path("papers/yang_mills_correspondence/data/yang_mills_correspondence_calibration.json").read_text(encoding="utf-8"))
           p22_json = (p22_obj["seam_p22_xor_hex"].lower(), p22_obj["seam_p22_fnv_hex"].lower())

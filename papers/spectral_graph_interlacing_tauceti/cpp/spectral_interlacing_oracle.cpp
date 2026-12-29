@@ -2456,6 +2456,685 @@ int run_ed3_suite(std::uint64_t& out_xor, std::uint64_t& out_fnv) {
   return 0;
 }
 
+constexpr std::array<std::array<std::size_t, 2>, 15> OF1_EDGE_PAIRS = {{
+    {0U, 1U}, {0U, 2U}, {0U, 3U}, {0U, 4U}, {0U, 5U},
+    {1U, 2U}, {1U, 3U}, {1U, 4U}, {1U, 5U},
+    {2U, 3U}, {2U, 4U}, {2U, 5U},
+    {3U, 4U}, {3U, 5U},
+    {4U, 5U},
+}};
+
+std::uint16_t of1_pair_bit(std::size_t u, std::size_t v) {
+  const std::size_t a = (u < v) ? u : v;
+  const std::size_t b = (u < v) ? v : u;
+  for (std::size_t idx = 0U; idx < 15U; ++idx) {
+    if (OF1_EDGE_PAIRS[idx][0] == a && OF1_EDGE_PAIRS[idx][1] == b) {
+      return static_cast<std::uint16_t>(1U << idx);
+    }
+  }
+  return 0U;
+}
+
+bool of1_has_edge(std::uint16_t mask, std::size_t u, std::size_t v) {
+  return u != v && ((mask & of1_pair_bit(u, v)) != 0U);
+}
+
+bool of1_is_3regular_6(std::uint16_t mask) {
+  std::size_t edges = 0U;
+  std::array<std::uint8_t, 6> deg{};
+  for (std::size_t idx = 0U; idx < 15U; ++idx) {
+    if (((mask >> idx) & 1U) != 0U) {
+      ++edges;
+      deg[OF1_EDGE_PAIRS[idx][0]] += 1U;
+      deg[OF1_EDGE_PAIRS[idx][1]] += 1U;
+    }
+  }
+  if (edges != 9U) {
+    return false;
+  }
+  for (std::size_t i = 0U; i < 6U; ++i) {
+    if (deg[i] != 3U) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool of1_switch_admissible(std::uint16_t mask, std::size_t u1, std::size_t v1,
+                           std::size_t u2, std::size_t v2) {
+  return u1 != v1 && u1 != u2 && u1 != v2 && v1 != u2 && v1 != v2 && u2 != v2 &&
+         of1_has_edge(mask, u1, v1) && of1_has_edge(mask, u2, v2) &&
+         !of1_has_edge(mask, u1, u2) && !of1_has_edge(mask, v1, v2);
+}
+
+std::uint16_t of1_mckay_switch(std::uint16_t mask, std::size_t u1, std::size_t v1,
+                               std::size_t u2, std::size_t v2) {
+  if (!of1_switch_admissible(mask, u1, v1, u2, v2)) {
+    return mask;
+  }
+  return static_cast<std::uint16_t>((mask ^ of1_pair_bit(u1, v1) ^ of1_pair_bit(u2, v2)) |
+                                    of1_pair_bit(u1, u2) | of1_pair_bit(v1, v2));
+}
+
+std::uint64_t of1_tr_a3_6(std::uint16_t mask) {
+  std::uint64_t tr = 0ULL;
+  for (std::size_t i = 0U; i < 6U; ++i) {
+    for (std::size_t j = 0U; j < 6U; ++j) {
+      if (!of1_has_edge(mask, i, j)) {
+        continue;
+      }
+      for (std::size_t k = 0U; k < 6U; ++k) {
+        if (of1_has_edge(mask, j, k) && of1_has_edge(mask, k, i)) {
+          tr += 1ULL;
+        }
+      }
+    }
+  }
+  return tr;
+}
+
+template <std::size_t K>
+bool of1_invert_complex(std::array<std::array<C64, K>, K> a,
+                        std::array<std::array<C64, K>, K>& inv) {
+  for (std::size_t i = 0U; i < K; ++i) {
+    for (std::size_t j = 0U; j < K; ++j) {
+      inv[i][j] = (i == j) ? C64{1.0, 0.0} : C64{0.0, 0.0};
+    }
+  }
+  for (std::size_t col = 0U; col < K; ++col) {
+    std::size_t piv = col;
+    double best = a[col][col].re * a[col][col].re + a[col][col].im * a[col][col].im;
+    for (std::size_t r = col + 1U; r < K; ++r) {
+      const double v = a[r][col].re * a[r][col].re + a[r][col].im * a[r][col].im;
+      if (v > best) {
+        best = v;
+        piv = r;
+      }
+    }
+    if (best <= 1.0e-28) {
+      return false;
+    }
+    if (piv != col) {
+      for (std::size_t c = 0U; c < K; ++c) {
+        const C64 ta = a[col][c];
+        a[col][c] = a[piv][c];
+        a[piv][c] = ta;
+        const C64 ti = inv[col][c];
+        inv[col][c] = inv[piv][c];
+        inv[piv][c] = ti;
+      }
+    }
+    const C64 diag = a[col][col];
+    for (std::size_t c = 0U; c < K; ++c) {
+      a[col][c] = a[col][c].div(diag);
+      inv[col][c] = inv[col][c].div(diag);
+    }
+    for (std::size_t r = 0U; r < K; ++r) {
+      if (r == col) {
+        continue;
+      }
+      const C64 f = a[r][col];
+      for (std::size_t c = 0U; c < K; ++c) {
+        a[r][c] = a[r][c].sub(f.mul(a[col][c]));
+        inv[r][c] = inv[r][c].sub(f.mul(inv[col][c]));
+      }
+    }
+  }
+  return true;
+}
+
+std::array<std::array<C64, 6>, 6> of1_mul_mat6(
+    const std::array<std::array<C64, 6>, 6>& a,
+    const std::array<std::array<C64, 6>, 6>& b) {
+  std::array<std::array<C64, 6>, 6> out{};
+  for (std::size_t i = 0U; i < 6U; ++i) {
+    for (std::size_t j = 0U; j < 6U; ++j) {
+      C64 s{0.0, 0.0};
+      for (std::size_t k = 0U; k < 6U; ++k) {
+        s = s.add(a[i][k].mul(b[k][j]));
+      }
+      out[i][j] = s;
+    }
+  }
+  return out;
+}
+
+std::array<std::array<C64, 6>, 6> of1_scaled_h6(std::uint16_t mask) {
+  const double w = 1.0 / std::sqrt(2.0);
+  std::array<std::array<C64, 6>, 6> h{};
+  for (std::size_t i = 0U; i < 6U; ++i) {
+    for (std::size_t j = 0U; j < 6U; ++j) {
+      h[i][j] = of1_has_edge(mask, i, j) ? C64{w, 0.0} : C64{0.0, 0.0};
+    }
+  }
+  return h;
+}
+
+bool of1_resolvent6(std::uint16_t mask, C64 z, std::array<std::array<C64, 6>, 6>& out) {
+  auto m = of1_scaled_h6(mask);
+  for (std::size_t i = 0U; i < 6U; ++i) {
+    m[i][i] = m[i][i].sub(z);
+  }
+  return of1_invert_complex<6>(m, out);
+}
+
+bool of1_resolvent_del1(std::uint16_t mask, std::size_t del, C64 z,
+                        std::array<std::size_t, 5>& idx,
+                        std::array<std::array<C64, 5>, 5>& out) {
+  const double w = 1.0 / std::sqrt(2.0);
+  std::size_t pos = 0U;
+  for (std::size_t v = 0U; v < 6U; ++v) {
+    if (v != del) {
+      idx[pos++] = v;
+    }
+  }
+  std::array<std::array<C64, 5>, 5> m{};
+  for (std::size_t a = 0U; a < 5U; ++a) {
+    for (std::size_t b = 0U; b < 5U; ++b) {
+      m[a][b] = of1_has_edge(mask, idx[a], idx[b]) ? C64{w, 0.0} : C64{0.0, 0.0};
+    }
+    m[a][a] = m[a][a].sub(z);
+  }
+  return of1_invert_complex<5>(m, out);
+}
+
+bool of1_resolvent_del2(std::uint16_t mask, std::size_t del1, std::size_t del2, C64 z,
+                        std::array<std::size_t, 4>& idx,
+                        std::array<std::array<C64, 4>, 4>& out) {
+  const double w = 1.0 / std::sqrt(2.0);
+  std::size_t pos = 0U;
+  for (std::size_t v = 0U; v < 6U; ++v) {
+    if (v != del1 && v != del2) {
+      idx[pos++] = v;
+    }
+  }
+  std::array<std::array<C64, 4>, 4> m{};
+  for (std::size_t a = 0U; a < 4U; ++a) {
+    for (std::size_t b = 0U; b < 4U; ++b) {
+      m[a][b] = of1_has_edge(mask, idx[a], idx[b]) ? C64{w, 0.0} : C64{0.0, 0.0};
+    }
+    m[a][a] = m[a][a].sub(z);
+  }
+  return of1_invert_complex<4>(m, out);
+}
+
+C64 of1_semicircle_principal(C64 z) {
+  const C64 disc = z.mul(z).sub(C64{4.0, 0.0});
+  const C64 s = disc.csqrt();
+  const C64 m1 = C64{-z.re, -z.im}.add(s).mul(C64{0.5, 0.0});
+  const C64 m2 = C64{-z.re, -z.im}.sub(s).mul(C64{0.5, 0.0});
+  return (m1.im > 0.0) ? m1 : m2;
+}
+
+int run_of1_suite(std::uint64_t& out_xor, std::uint64_t& out_fnv) {
+  SeamAccumulator seam{};
+
+  // OF1-1: Exhaustive enumeration of all 70 labeled 3-regular graphs on Fin 6.
+  std::array<std::uint16_t, 70> graphs{};
+  std::size_t g_count = 0U;
+  std::uint64_t k33_count = 0ULL;
+  std::uint64_t prism_count = 0ULL;
+  for (std::uint32_t m = 0U; m < (1U << 15U); ++m) {
+    const std::uint16_t mask = static_cast<std::uint16_t>(m);
+    if (of1_is_3regular_6(mask)) {
+      if (g_count >= 70U) {
+        return 71;
+      }
+      graphs[g_count++] = mask;
+      const std::uint64_t t3 = of1_tr_a3_6(mask);
+      if (t3 == 0ULL) {
+        k33_count += 1ULL;
+      } else if (t3 == 12ULL) {
+        prism_count += 1ULL;
+      } else {
+        return 72;
+      }
+    }
+  }
+  if (g_count != 70U || k33_count != 10ULL || prism_count != 60ULL) {
+    return 73;
+  }
+
+  static std::array<std::uint8_t, 32768> mask_to_idx{};
+  mask_to_idx.fill(255U);
+  for (std::size_t idx = 0U; idx < 70U; ++idx) {
+    mask_to_idx[graphs[idx]] = static_cast<std::uint8_t>(idx);
+  }
+
+  std::uint64_t adm_quads_total = 0ULL;
+  std::uint64_t max_defect = 0ULL;
+  std::uint64_t min_defect = 999ULL;
+  std::array<std::array<std::uint64_t, 36>, 70> switch_defect_table{};
+  for (std::size_t gi = 0U; gi < 70U; ++gi) {
+    const std::uint16_t g = graphs[gi];
+    for (std::size_t u1 = 0U; u1 < 6U; ++u1) {
+      for (std::size_t v1 = 0U; v1 < 6U; ++v1) {
+        if (!of1_has_edge(g, u1, v1)) {
+          continue;
+        }
+        std::uint64_t adm_here = 0ULL;
+        for (std::size_t u2 = 0U; u2 < 6U; ++u2) {
+          for (std::size_t v2 = 0U; v2 < 6U; ++v2) {
+            if (of1_switch_admissible(g, u1, v1, u2, v2)) {
+              adm_here += 1ULL;
+              adm_quads_total += 1ULL;
+              const std::uint16_t sw = of1_mckay_switch(g, u1, v1, u2, v2);
+              if (!of1_is_3regular_6(sw) || !of1_switch_admissible(sw, u1, u2, v1, v2) ||
+                  of1_mckay_switch(sw, u1, u2, v1, v2) != g) {
+                return 74;
+              }
+            }
+          }
+        }
+        const std::uint64_t def_here = 18ULL - adm_here;
+        if (def_here > 30ULL) {
+          return 75;
+        }
+        if (def_here > max_defect) {
+          max_defect = def_here;
+        }
+        if (def_here < min_defect) {
+          min_defect = def_here;
+        }
+        switch_defect_table[gi][u1 * 6U + v1] = def_here;
+      }
+    }
+  }
+  seam.mix(0x0F11ULL,
+           (static_cast<std::uint64_t>(g_count) << 40U) ^
+               (k33_count << 32U) ^
+               (prism_count << 24U) ^
+               (max_defect << 16U) ^
+               (min_defect << 8U) ^
+               (adm_quads_total & 0xFFFFULL));
+
+  const C64 z{2.0, 0.5};
+  const C64 m_sc = of1_semicircle_principal(z);
+  const C64 denom_km = C64{-z.re, -z.im}.sub(C64{1.5, 0.0}.mul(m_sc));
+  const C64 m_d = C64{1.0, 0.0}.div(denom_km);
+  const double w = 1.0 / std::sqrt(2.0);
+
+  double max_schur_res = 0.0;
+  double max_vrem_res = 0.0;
+  double max_quad_res = 0.0;
+  double max_transfer_res = 0.0;
+  double max_mut_schur = 0.0;
+  double max_mut_quad = 0.0;
+
+  std::array<C64, 70> r01_all{};
+  std::array<C64, 70> ecav_all{};
+  static std::array<std::array<std::array<C64, 6>, 6>, 70> phi_cav_all{};
+
+  for (std::size_t gi = 0U; gi < 70U; ++gi) {
+    const std::uint16_t g = graphs[gi];
+    std::array<std::array<C64, 6>, 6> r_full{};
+    if (!of1_resolvent6(g, z, r_full)) {
+      return 76;
+    }
+    r01_all[gi] = r_full[0][1];
+
+    std::array<std::array<std::size_t, 5>, 6> idx1_all{};
+    std::array<std::array<std::array<C64, 5>, 5>, 6> rdel1_all{};
+    for (std::size_t i = 0U; i < 6U; ++i) {
+      if (!of1_resolvent_del1(g, i, z, idx1_all[i], rdel1_all[i])) {
+        return 77;
+      }
+      C64 quad_sum{0.0, 0.0};
+      C64 mut_sum{0.0, 0.0};
+      for (std::size_t a = 0U; a < 5U; ++a) {
+        const std::size_t ja = idx1_all[i][a];
+        if (!of1_has_edge(g, i, ja)) {
+          continue;
+        }
+        for (std::size_t b = 0U; b < 5U; ++b) {
+          const std::size_t kb = idx1_all[i][b];
+          if (!of1_has_edge(g, i, kb)) {
+            continue;
+          }
+          const C64 coeff{w * w, 0.0};
+          quad_sum = quad_sum.add(coeff.mul(rdel1_all[i][a][b]));
+          mut_sum = mut_sum.add(coeff.mul(r_full[ja][kb]));
+        }
+      }
+      const double s_res =
+          r_full[i][i].mul(C64{-z.re, -z.im}.sub(quad_sum)).sub(C64{1.0, 0.0}).norm();
+      if (s_res > max_schur_res) {
+        max_schur_res = s_res;
+      }
+      const double ms_res =
+          r_full[i][i].mul(C64{-z.re, -z.im}.sub(mut_sum)).sub(C64{1.0, 0.0}).norm();
+      if (ms_res > max_mut_schur) {
+        max_mut_schur = ms_res;
+      }
+      for (std::size_t a = 0U; a < 5U; ++a) {
+        const std::size_t ja = idx1_all[i][a];
+        for (std::size_t b = 0U; b < 5U; ++b) {
+          const std::size_t kb = idx1_all[i][b];
+          const C64 lhs = r_full[ja][kb].sub(rdel1_all[i][a][b]);
+          const C64 rhs = r_full[ja][i].mul(r_full[i][kb]).div(r_full[i][i]);
+          const double vr = lhs.sub(rhs).norm();
+          if (vr > max_vrem_res) {
+            max_vrem_res = vr;
+          }
+        }
+      }
+    }
+
+    C64 q_sum{0.0, 0.0};
+    std::array<std::array<C64, 6>, 6> cav_diag{};
+    for (std::size_t i = 0U; i < 6U; ++i) {
+      for (std::size_t a = 0U; a < 5U; ++a) {
+        const std::size_t j = idx1_all[i][a];
+        cav_diag[i][j] = rdel1_all[i][a][a];
+        if (of1_has_edge(g, i, j)) {
+          q_sum = q_sum.add(rdel1_all[i][a][a]);
+        }
+      }
+    }
+    const C64 q_avg = q_sum.mul(C64{1.0 / 18.0, 0.0});
+
+    C64 ecav_sum{0.0, 0.0};
+    C64 ecav_mut_sum{0.0, 0.0};
+    for (std::size_t i = 0U; i < 6U; ++i) {
+      for (std::size_t j = 0U; j < 6U; ++j) {
+        phi_cav_all[gi][i][j] = C64{0.0, 0.0};
+        if (!of1_has_edge(g, i, j)) {
+          continue;
+        }
+        std::array<std::size_t, 4> idx2{};
+        std::array<std::array<C64, 4>, 4> r2{};
+        if (!of1_resolvent_del2(g, i, j, z, idx2, r2)) {
+          return 78;
+        }
+        C64 diag_part{0.0, 0.0};
+        C64 off_part{0.0, 0.0};
+        for (std::size_t a = 0U; a < 4U; ++a) {
+          const std::size_t ka = idx2[a];
+          if (!of1_has_edge(g, j, ka)) {
+            continue;
+          }
+          diag_part = diag_part.add(r2[a][a].sub(q_avg));
+          for (std::size_t b = 0U; b < 4U; ++b) {
+            if (a == b) {
+              continue;
+            }
+            const std::size_t lb = idx2[b];
+            if (of1_has_edge(g, j, lb)) {
+              off_part = off_part.add(r2[a][b]);
+            }
+          }
+        }
+        const C64 delta_ij = diag_part.add(off_part).mul(C64{0.5, 0.0});
+        const C64 delta_mut = diag_part.mul(C64{0.5, 0.0});
+        const C64 phi = C64{0.0, 0.0}.sub(cav_diag[i][j].mul(delta_ij));
+        phi_cav_all[gi][i][j] = phi;
+        ecav_sum = ecav_sum.add(phi);
+        ecav_mut_sum = ecav_mut_sum.sub(cav_diag[i][j].mul(delta_mut));
+      }
+    }
+    const C64 ecav = ecav_sum.mul(C64{1.0 / 18.0, 0.0});
+    const C64 ecav_mut = ecav_mut_sum.mul(C64{1.0 / 18.0, 0.0});
+    ecav_all[gi] = ecav;
+
+    const C64 lhs_q = q_avg.mul(q_avg).add(z.mul(q_avg)).add(C64{1.0, 0.0});
+    const double qr = lhs_q.sub(ecav).norm();
+    if (qr > max_quad_res) {
+      max_quad_res = qr;
+    }
+    const double mqr = lhs_q.sub(ecav_mut).norm();
+    if (mqr > max_mut_quad) {
+      max_mut_quad = mqr;
+    }
+
+    C64 tr_r{0.0, 0.0};
+    C64 evert_sum{0.0, 0.0};
+    for (std::size_t i = 0U; i < 6U; ++i) {
+      tr_r = tr_r.add(r_full[i][i]);
+      C64 v_diag{0.0, 0.0};
+      C64 v_off{0.0, 0.0};
+      for (std::size_t a = 0U; a < 5U; ++a) {
+        const std::size_t ka = idx1_all[i][a];
+        if (!of1_has_edge(g, i, ka)) {
+          continue;
+        }
+        v_diag = v_diag.add(cav_diag[i][ka].sub(q_avg));
+        for (std::size_t b = 0U; b < 5U; ++b) {
+          if (a == b) {
+            continue;
+          }
+          const std::size_t lb = idx1_all[i][b];
+          if (of1_has_edge(g, i, lb)) {
+            v_off = v_off.add(rdel1_all[i][a][b]);
+          }
+        }
+      }
+      const C64 ups_i = v_diag.add(v_off).mul(C64{0.5, 0.0});
+      evert_sum = evert_sum.add(r_full[i][i].mul(ups_i));
+    }
+    const C64 m_g = tr_r.mul(C64{1.0 / 6.0, 0.0});
+    const C64 e_vert = evert_sum.mul(C64{1.0 / 6.0, 0.0});
+    const C64 lhs_tr = denom_km.mul(m_g.sub(m_d));
+    const C64 rhs_tr = C64{1.5, 0.0}.mul(q_avg.sub(m_sc)).mul(m_g).add(e_vert);
+    const double tr_res = lhs_tr.sub(rhs_tr).norm();
+    if (tr_res > max_transfer_res) {
+      max_transfer_res = tr_res;
+    }
+  }
+
+  // Born/Woodbury telescoping expansion M = 1..3 on K_{3,3} -> Prism
+  std::uint16_t k33_mask = 0U;
+  for (std::size_t gi = 0U; gi < 70U; ++gi) {
+    if (of1_tr_a3_6(graphs[gi]) == 0ULL && of1_has_edge(graphs[gi], 0U, 1U)) {
+      k33_mask = graphs[gi];
+      break;
+    }
+  }
+  if (k33_mask == 0U) {
+    return 79;
+  }
+  std::size_t born_u2 = 0U;
+  std::size_t born_v2 = 0U;
+  bool found_born = false;
+  for (std::size_t u2 = 0U; u2 < 6U && !found_born; ++u2) {
+    for (std::size_t v2 = 0U; v2 < 6U && !found_born; ++v2) {
+      if (of1_switch_admissible(k33_mask, 0U, 1U, u2, v2)) {
+        born_u2 = u2;
+        born_v2 = v2;
+        found_born = true;
+      }
+    }
+  }
+  const std::uint16_t prism_mask = of1_mckay_switch(k33_mask, 0U, 1U, born_u2, born_v2);
+  if (of1_tr_a3_6(prism_mask) != 12ULL) {
+    return 80;
+  }
+  std::array<std::array<C64, 6>, 6> g_res{};
+  std::array<std::array<C64, 6>, 6> gp_res{};
+  if (!of1_resolvent6(k33_mask, z, g_res) || !of1_resolvent6(prism_mask, z, gp_res)) {
+    return 81;
+  }
+  const auto h_a = of1_scaled_h6(k33_mask);
+  const auto h_b = of1_scaled_h6(prism_mask);
+  std::array<std::array<C64, 6>, 6> delta_h{};
+  for (std::size_t i = 0U; i < 6U; ++i) {
+    for (std::size_t j = 0U; j < 6U; ++j) {
+      delta_h[i][j] = h_b[i][j].sub(h_a[i][j]);
+    }
+  }
+  const auto k_mat = of1_mul_mat6(g_res, delta_h);
+  double max_born_res = 0.0;
+  for (std::size_t m_ord = 1U; m_ord <= 3U; ++m_ord) {
+    std::array<std::array<C64, 6>, 6> acc{};
+    auto k_pow = k_mat;
+    for (std::size_t r = 0U; r < m_ord; ++r) {
+      const double sign = (((r + 1U) % 2U) == 1U) ? -1.0 : 1.0;
+      const auto term = of1_mul_mat6(k_pow, g_res);
+      for (std::size_t i = 0U; i < 6U; ++i) {
+        for (std::size_t j = 0U; j < 6U; ++j) {
+          acc[i][j] = acc[i][j].add(term[i][j].mul(C64{sign, 0.0}));
+        }
+      }
+      k_pow = of1_mul_mat6(k_pow, k_mat);
+    }
+    const double rem_sign = (((m_ord + 1U) % 2U) == 1U) ? -1.0 : 1.0;
+    const auto rem = of1_mul_mat6(k_pow, gp_res);
+    for (std::size_t i = 0U; i < 6U; ++i) {
+      for (std::size_t j = 0U; j < 6U; ++j) {
+        const C64 rhs = acc[i][j].add(rem[i][j].mul(C64{rem_sign, 0.0}));
+        const double d = gp_res[i][j].sub(g_res[i][j]).sub(rhs).norm();
+        if (d > max_born_res) {
+          max_born_res = d;
+        }
+      }
+    }
+  }
+
+  // Top-of-strip basin initialization at z_top = 2 + 6i
+  const C64 z_top{2.0, 6.0};
+  const C64 m_top = of1_semicircle_principal(z_top);
+  const double s_top_half = m_top.mul(C64{2.0, 0.0}).add(z_top).norm() * 0.5;
+  std::uint64_t top_init_ok = 0ULL;
+  for (std::size_t gi = 0U; gi < 70U; ++gi) {
+    const std::uint16_t g = graphs[gi];
+    C64 q_s{0.0, 0.0};
+    for (std::size_t i = 0U; i < 6U; ++i) {
+      std::array<std::size_t, 5> idx1{};
+      std::array<std::array<C64, 5>, 5> r1{};
+      if (!of1_resolvent_del1(g, i, z_top, idx1, r1)) {
+        return 82;
+      }
+      for (std::size_t a = 0U; a < 5U; ++a) {
+        if (of1_has_edge(g, i, idx1[a])) {
+          q_s = q_s.add(r1[a][a]);
+        }
+      }
+    }
+    if (q_s.mul(C64{1.0 / 18.0, 0.0}).sub(m_top).norm() < s_top_half) {
+      top_init_ok += 1ULL;
+    }
+  }
+  if (top_init_ok != 70ULL) {
+    return 83;
+  }
+
+  // OF1-4: Exact finite-n McKay switching-IBP on F(G) = R(G,z)_{0,1} and 2p-th moments p = 1..4
+  C64 ibp_lhs{0.0, 0.0};
+  C64 ibp_main{0.0, 0.0};
+  C64 ibp_def{0.0, 0.0};
+  for (std::size_t gi = 0U; gi < 70U; ++gi) {
+    const std::uint16_t g = graphs[gi];
+    if (of1_has_edge(g, 0U, 1U)) {
+      ibp_lhs = ibp_lhs.add(r01_all[gi]);
+      ibp_def = ibp_def.add(
+          r01_all[gi].mul(C64{static_cast<double>(switch_defect_table[gi][1U]), 0.0}));
+    }
+    for (std::size_t u2 = 0U; u2 < 6U; ++u2) {
+      for (std::size_t v2 = 0U; v2 < 6U; ++v2) {
+        if (of1_switch_admissible(g, 0U, u2, 1U, v2)) {
+          const std::uint16_t sw = of1_mckay_switch(g, 0U, u2, 1U, v2);
+          const std::size_t si = static_cast<std::size_t>(mask_to_idx[sw]);
+          ibp_main = ibp_main.add(r01_all[si]);
+        }
+      }
+    }
+  }
+  const C64 inv_70{1.0 / 70.0, 0.0};
+  const C64 inv_18{1.0 / 18.0, 0.0};
+  const C64 ibp_lhs_e = ibp_lhs.mul(inv_70);
+  const C64 ibp_main_e = ibp_main.mul(inv_70).mul(inv_18);
+  const C64 ibp_def_e = ibp_def.mul(inv_70).mul(inv_18);
+  const double max_ibp_res = ibp_lhs_e.sub(ibp_main_e.add(ibp_def_e)).norm();
+  const double mut_ibp_res = ibp_lhs_e.sub(ibp_main_e).norm();
+
+  double max_mom_ibp_res = 0.0;
+  for (std::size_t p = 1U; p <= 4U; ++p) {
+    std::array<C64, 70> w_all{};
+    double lhs_mom = 0.0;
+    for (std::size_t gi = 0U; gi < 70U; ++gi) {
+      const C64 e = ecav_all[gi];
+      const double en = e.norm();
+      lhs_mom += std::pow(en, static_cast<double>(2U * p));
+      w_all[gi] = C64{e.re, -e.im}.mul(C64{std::pow(en, static_cast<double>(2U * p - 2U)), 0.0});
+    }
+    lhs_mom /= 70.0;
+    C64 rhs_tot{0.0, 0.0};
+    for (std::size_t u1 = 0U; u1 < 6U; ++u1) {
+      for (std::size_t v1 = 0U; v1 < 6U; ++v1) {
+        C64 main_uv{0.0, 0.0};
+        C64 def_uv{0.0, 0.0};
+        for (std::size_t gi = 0U; gi < 70U; ++gi) {
+          const std::uint16_t g = graphs[gi];
+          if (of1_has_edge(g, u1, v1)) {
+            const double d_uv = static_cast<double>(switch_defect_table[gi][u1 * 6U + v1]);
+            def_uv = def_uv.add(phi_cav_all[gi][u1][v1].mul(w_all[gi]).mul(C64{d_uv, 0.0}));
+          }
+          for (std::size_t u2 = 0U; u2 < 6U; ++u2) {
+            for (std::size_t v2 = 0U; v2 < 6U; ++v2) {
+              if (of1_switch_admissible(g, u1, u2, v1, v2)) {
+                const std::uint16_t sw = of1_mckay_switch(g, u1, u2, v1, v2);
+                const std::size_t si = static_cast<std::size_t>(mask_to_idx[sw]);
+                main_uv = main_uv.add(phi_cav_all[si][u1][v1].mul(w_all[si]));
+              }
+            }
+          }
+        }
+        rhs_tot = rhs_tot.add(main_uv.add(def_uv).mul(inv_70).mul(inv_18));
+      }
+    }
+    const double res_p = rhs_tot.mul(inv_18).sub(C64{lhs_mom, 0.0}).norm();
+    if (res_p > max_mom_ibp_res) {
+      max_mom_ibp_res = res_p;
+    }
+  }
+
+  if (!(max_schur_res < 1.0e-13 && max_vrem_res < 1.0e-13 && max_born_res < 1.0e-13 &&
+        max_quad_res < 1.0e-13 && max_transfer_res < 1.0e-13 && max_ibp_res < 1.0e-13 &&
+        max_mom_ibp_res < 1.0e-13)) {
+    return 84;
+  }
+
+  // OF1-5: Live paired positive/negative controls (RG-2)
+  std::uint16_t bad_edge_mask = k33_mask;
+  for (std::size_t v = 1U; v < 6U; ++v) {
+    if (!of1_has_edge(k33_mask, 0U, v)) {
+      bad_edge_mask = static_cast<std::uint16_t>(bad_edge_mask | of1_pair_bit(0U, v));
+      break;
+    }
+  }
+  const std::array<std::array<bool, 2>, 4> controls = {{
+      {max_ibp_res < 1.0e-13 && max_mom_ibp_res < 1.0e-13, mut_ibp_res > 1.0e-2},
+      {max_quad_res < 1.0e-13 && max_transfer_res < 1.0e-13, max_mut_quad > 1.0e-2},
+      {max_schur_res < 1.0e-13 && max_vrem_res < 1.0e-13 && max_born_res < 1.0e-13,
+       max_mut_schur > 1.0e-2},
+      {adm_quads_total > 0ULL && top_init_ok == 70ULL, !of1_is_3regular_6(bad_edge_mask)},
+  }};
+  std::uint64_t tp = 0ULL;
+  std::uint64_t tn = 0ULL;
+  std::uint64_t fp = 0ULL;
+  std::uint64_t fn_cnt = 0ULL;
+  for (std::size_t idx = 0U; idx < 4U; ++idx) {
+    if (controls[idx][0]) {
+      tp += 1ULL;
+    } else {
+      fn_cnt += 1ULL;
+    }
+    if (controls[idx][1]) {
+      tn += 1ULL;
+    } else {
+      fp += 1ULL;
+    }
+  }
+  if (tp != 4ULL || tn != 4ULL || fp != 0ULL || fn_cnt != 0ULL) {
+    return 85;
+  }
+
+  seam.mix(0x0F12ULL, (top_init_ok << 32U) ^ (adm_quads_total << 8U) ^ 70ULL);
+  seam.mix(0x0F13ULL, (tp << 24U) ^ (tn << 16U) ^ (fp << 8U) ^ fn_cnt);
+  out_xor = seam.xor_digest;
+  out_fnv = seam.fnv_digest;
+  return 0;
+}
+
 }  // namespace
 
 int main() {
@@ -2698,11 +3377,19 @@ int main() {
     return ed3_rc;
   }
 
+  std::uint64_t of1_xor = 0ULL;
+  std::uint64_t of1_fnv = 0ULL;
+  const int of1_rc = run_of1_suite(of1_xor, of1_fnv);
+  if (of1_rc != 0) {
+    return of1_rc;
+  }
+
   std::printf(
       "[PASS] Paper #21 Freestanding C++20 Oracle: bankA=64 (strict_BK=%llu strict_KG=%llu viol=0), "
       "bankB=32/32 real-rooted, bankC=32/32 Serre-OK, cfenv=8/8, traps=%llu/8, "
       "SEAM_P21 xor=0x%016llx fnv=0x%016llx | SEAM_P21_ED2 xor=0x%016llx fnv=0x%016llx | "
-      "SEAM_P21_OP xor=0x%016llx fnv=0x%016llx | SEAM_P21_ED3 xor=0x%016llx fnv=0x%016llx\n",
+      "SEAM_P21_OP xor=0x%016llx fnv=0x%016llx | SEAM_P21_ED3 xor=0x%016llx fnv=0x%016llx | "
+      "SEAM_P21_OF1 xor=0x%016llx fnv=0x%016llx\n",
       static_cast<unsigned long long>(bank_a_strict_bk),
       static_cast<unsigned long long>(bank_a_strict_kg),
       static_cast<unsigned long long>(traps_caught),
@@ -2713,6 +3400,8 @@ int main() {
       static_cast<unsigned long long>(op_xor),
       static_cast<unsigned long long>(op_fnv),
       static_cast<unsigned long long>(ed3_xor),
-      static_cast<unsigned long long>(ed3_fnv));
+      static_cast<unsigned long long>(ed3_fnv),
+      static_cast<unsigned long long>(of1_xor),
+      static_cast<unsigned long long>(of1_fnv));
   return 0;
 }

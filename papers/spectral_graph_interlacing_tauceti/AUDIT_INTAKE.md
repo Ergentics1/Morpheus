@@ -82,18 +82,19 @@ Every point of the December 28, 2026 Hexagon Math external moderation note on `h
 - **Three-Kernel `lake comparator` Sandbox Verdict:** `[PASS] lake comparator ACCEPTED 22/22 theorems inside bwrap --clearenv --unshare-net (lean + nanoda_bin + con-ron)`.
 - **Pure Lean 4.36.0 Constructive Core (`papers/spectral_graph_interlacing_tauceti/lean/`):** **`36/36` choice-free theorems** (`8` `[]`, `9` `[propext]`, `19` `[propext, Quot.sound]`, `0 Classical.choice`, `0 sorryAx`).
 - **Morpheus Proof Language (`morpheus/proofs/spectral_graph_interlacing_p21.mph`):** `L4_Sealed`, **`28` kernel-checked algebraic certificates** (`14` Edition 2 + `10` OP1–OP3 + `4` Edition 3 closures, `341` total repo TauCeti theorems), `19` verified primary APA sources.
-- **Four-Language Exact Quintuple-Seam Cross-Lock (`0`-bit drift):** Zero-Crate Rust Ed. 2024 = Freestanding zero-heap C++20 (`g++` = `clang++` FullRELRO = `ASan+UBSan` + `<cfenv>`) = Pure Java 21 (`StrictMath` + `BigInteger`) = Pure Python 3.12 (`-W error`):
+- **Multi-Language Exact Sextuple-Seam Cross-Lock (`0`-bit drift):** Zero-Crate Rust Ed. 2024 = Freestanding zero-heap C++20 (`g++` = `clang++` FullRELRO = `ASan+UBSan` + `<cfenv>`) = Pure Java 21 (`StrictMath` + `BigInteger` on Edition 1–3 seams) = Pure Python 3.12 (`-W error`):
   - `SEAM_P21 xor=0x15790d9c3efe1583 fnv=0x770fb8728c02d9a0` (legacy Edition 1 lock preserved verbatim)
   - `SEAM_P21_ED2 xor=0x3f8cb91ddb74eaee fnv=0x2a9806b4e3b1ea67` (Edition 2 + OP1/OP4 frontiers + `24/24` live core paired controls)
   - `SEAM_P21_HYBRID xor=0xb4887258cd25e310 fnv=0x3e8fbab08824e10c` (Rust = Java 21 = Python 3.12 opt-in §12.4 Hybrid Bound Test)
   - `SEAM_P21_OP xor=0xdb33d28cce47bb7f fnv=0xa13369a55e1b990a` (OP1 `14,048` lift census + `r=5` `790/278` witness; OP2 $n=16,18,20$ $\sqrt{5}$ plateau; OP3 Hermitian Ward + $L^{2p}$ rigidity)
-  - `SEAM_P21_ED3 xor=0xb120bc6a8d95e69a fnv=0xdedf28f47bef012e` (Edition 3 `ERR-SGI-04`–`07` closures, `n <= 6` cubic minimality, `6`-dec `6,065/10,000` vs. `15`-dec `2,423/10,000` B7 sweep, & `+4` live paired controls -> **`28/28` total paired controls `TP=28, TN=28, FP=0, FN=0, MCC=1.000`**)
+  - `SEAM_P21_ED3 xor=0xb120bc6a8d95e69a fnv=0xdedf28f47bef012e` (Edition 3 `ERR-SGI-04`–`07` closures, `n <= 6` cubic minimality, `6`-dec `6,065/10,000` vs. `15`-dec `2,423/10,000` B7 sweep, & `+4` live paired controls -> **`28/28` Edition 3 paired controls `TP=28, TN=28, FP=0, FN=0, MCC=1.000`**)
+  - `SEAM_P21_OF1 xor=0x525a07f2183152e8 fnv=0x4a60c23637457dd5` (Post-submission OP3 `OF-1` exact `70`-graph $\mathcal{G}_{6,3}$ verification across Rust Ed. 2024 = Freestanding C++20 = Python 3.12: `10` $K_{3,3}$ + `60` triangular prism, `3,600` involutive admissible switching quadruples, `switchDefect` $\in \{14, 16\} \le 30$, Schur/vertex-removal/Born/cavity-quadratic/Stieltjes-transfer/switching-IBP/$2p$-th moment residuals $\le 6.28 \times 10^{-16}$, `70/70` top-of-strip basin entry at $z = 2 + 6i$, & `+4` live paired controls `TP=4, TN=4, FP=0, FN=0, MCC=1.000`)
 
 ---
 
 ## 5. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
 
-- **Hexagon Preprint Identifier:** [`hexagon:2612.10018`](https://hexagonmath.org/2612.10018) (`Hex 1.0`, Edition 3 Release `v1.30.0`, resubmitting under `hexagon:2612.10018v1`; Edition 2 `v1.27.0` prior receipt SHA-256 `2593c4f8f0d27edbe58394123458813f4d5807ec22bb9574a99b88393698f787`)
+- **Hexagon Preprint Receipt:** [`hexagon:2612.10018`](https://hexagonmath.org/2612.10018) (`Hex 1.0`, Edition 3 Release `v1.30.0` confirmed received by Hexagon, `spectral-graph-interlacing-tauceti-hexagon.zip` SHA-256 `4488e28d111523cdc00e2337e00c49fef0f1feb038b75b97d0880820870bedec`; Edition 2 `v1.27.0` prior receipt SHA-256 `2593c4f8f0d27edbe58394123458813f4d5807ec22bb9574a99b88393698f787`)
 - **Primary Subject:** `math.SP`
 - **Cross-List Subjects:** `math.CO`, `math.CA`, `math.NA`, `math.LO` (`4/8`, disjoint from primary)
 - **MSC 2020 Classifications:** `15A42`, `05C50`, `15A18`, `26C10`, `60B20`, `68V15`

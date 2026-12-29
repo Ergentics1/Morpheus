@@ -1270,6 +1270,7 @@ def verify_math_pillar_coherence() -> Tuple[bool, str]:
         ("p21_rust_ed2", ROOT / "papers/spectral_graph_interlacing_tauceti/rust/src/ed2.rs"),
         ("p21_rust_hybrid", ROOT / "papers/spectral_graph_interlacing_tauceti/rust/src/hybrid.rs"),
         ("p21_rust_ed3", ROOT / "papers/spectral_graph_interlacing_tauceti/rust/src/ed3.rs"),
+        ("p21_rust_of1", ROOT / "papers/spectral_graph_interlacing_tauceti/rust/src/of1.rs"),
         ("p21_cpp", ROOT / "papers/spectral_graph_interlacing_tauceti/cpp/spectral_interlacing_oracle.cpp"),
         ("p21_java", ROOT / "papers/spectral_graph_interlacing_tauceti/java/src/main/java/com/ergentics/morpheus/SpectralInterlacingVerify.java"),
         ("p21_python", ROOT / "papers/spectral_graph_interlacing_tauceti/code/spectral_interlacing_verify.py"),
