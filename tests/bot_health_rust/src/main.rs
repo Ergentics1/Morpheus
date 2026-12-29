@@ -6,16 +6,17 @@
 #![forbid(deprecated, deprecated_in_future, non_ascii_idents)]
 //! Morpheus Bot Fleet Health, Rule-Consistency & Performance Telemetry Harness.
 //!
-//! Measures and enforces Speed (wall-clock ms vs hard budget ceilings),
+//! Measures and enforces Speed (wall-clock ms vs hard budget ceilings + <85% headroom guard),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
-//! Precision (318/318 adversarial traps across all 18 bot/integrity/soundness/domain/megatheorem/zfc-fuzz/dimension/mph-intake engines in 6 languages), and
-//! Cross-Bot Rule Consistency (RC1-RC16 across AGENTS.md, MORPHEUS.md, Rust/C++20/Lean/Swift bots, Morpheus .mph Auto-Prover v0.4 & DataCite DC01-DC13, PRISMA-Math v1.6 RG-6, workflows, env hygiene, and live Rust<->C++20 parity).
+//! Precision (354/354 adversarial traps across all 20 bot/integrity/soundness/domain/megatheorem/zfc-fuzz/dimension/mph-intake/zenodo engines in 6 languages), and
+//! Cross-Bot Rule Consistency (RC1-RC18 across AGENTS.md, MORPHEUS.md, PRISMA-M.md v1.7, CALIBRATIONS.md, Rust/C++20/Lean/Swift bots, Morpheus .mph Auto-Prover v0.5 & DataCite DC01-DC13, Zenodo 3-language parity, workflows, env hygiene, and live cross-plane parity).
 
 use std::collections::BTreeMap;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
 fn splitmix64(x: u64) -> u64 {
@@ -261,6 +262,23 @@ fn check_budget(elapsed_ms: u128, budget_ms: u128) -> bool {
     elapsed_ms <= budget_ms
 }
 
+fn check_headroom(elapsed_ms: u128, budget_ms: u128) -> bool {
+    budget_ms > 0 && elapsed_ms.saturating_mul(100) < budget_ms.saturating_mul(85)
+}
+
+fn check_cross_plane_parity(digest_a: &str, digest_b: &str) -> bool {
+    !digest_a.is_empty() && digest_a == digest_b
+}
+
+fn check_fleet_floor(
+    engines: usize,
+    traps: usize,
+    min_engines: usize,
+    min_traps: usize,
+) -> bool {
+    engines >= min_engines && traps >= min_traps
+}
+
 fn check_determinism(run1: &[u8], run2: &[u8]) -> bool {
     run1 == run2 && !run1.is_empty()
 }
@@ -398,6 +416,7 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         "tests/spectral_wave_lum_rust",
         "tests/megatheorem_bot_rust",
         "tests/zfc_redblue_fuzz_rust",
+        "tests/zenodo_publisher_rust",
     ];
     let mut rc5 = true;
     for c in rust_crates {
@@ -563,6 +582,8 @@ fn check_rule_consistency(root: &Path) -> Result<Vec<&'static str>, String> {
         "tests/megatheorem_bot_rust/src/main.rs",
         "tests/zfc_redblue_fuzz_rust/src/main.rs",
         "tests/zfc_redblue_fuzz_cpp/zfc_redblue_fuzz.cpp",
+        "tests/zenodo_publisher_rust/src/main.rs",
+        "tests/zenodo_publisher_swift/zenodo_publisher_bot.swift",
         "morpheus/src/main.rs",
     ]
     .iter()
@@ -686,6 +707,22 @@ fn run_self_test() -> Result<String, String> {
             "H09_VERDICT_DUPLICATE_KEY_REJECT",
             validate_verdict_v1(dup_key, "pr_bot_rust", "Rust Ed. 2024", 25, "xor=0x2fe8c32ad86081fc").is_err(),
         ),
+        (
+            "H10_BUDGET_HEADROOM_SATURATION_REJECT",
+            !check_headroom(672, 750) && !check_headroom(638, 750) && check_headroom(260, 500),
+        ),
+        (
+            "H11_CROSS_PLANE_DIGEST_DRIFT_REJECT",
+            !check_cross_plane_parity("xor=0x1111", "xor=0x2222")
+                && !check_cross_plane_parity("", "")
+                && check_cross_plane_parity("xor=0xd71b34694f784e9e", "xor=0xd71b34694f784e9e"),
+        ),
+        (
+            "H12_FLEET_FLOOR_REGRESSION_REJECT",
+            !check_fleet_floor(19, 336, 20, 354)
+                && !check_fleet_floor(20, 353, 20, 354)
+                && check_fleet_floor(20, 354, 20, 354),
+        ),
     ];
 
     let mut state: u64 = 0x424F_5448_4C54_4831;
@@ -698,207 +735,418 @@ fn run_self_test() -> Result<String, String> {
         acc ^= state;
     }
     Ok(format!(
-        "[PASS] Morpheus Bot Fleet Health self-test: {}/{} meta-traps (H01-H09) OK (xor=0x{acc:016x})",
+        "[PASS] Morpheus Bot Fleet Health self-test: {}/{} meta-traps (H01-H12) OK (xor=0x{acc:016x})",
         traps.len(),
         traps.len()
     ))
 }
 
-fn ensure_cpp_bin(root: &Path, src: &str, out_bin: &str) -> Result<(), String> {
-    let status = Command::new("g++")
-        .args([
-            "-std=c++20",
-            "-O2",
-            "-Wall",
-            "-Wextra",
-            "-Wpedantic",
-            "-Werror",
-            "-DMORPHEUS_VERDICT_JSON=1",
+fn compiler_version_fingerprint(program: &str, flag: &str) -> String {
+    match Command::new(program).arg(flag).output() {
+        Ok(o) => {
+            let mut s = String::from_utf8_lossy(&o.stdout).into_owned();
+            s.push_str(&String::from_utf8_lossy(&o.stderr));
+            s
+        }
+        Err(_) => String::new(),
+    }
+}
+
+fn cache_key_hex(
+    root: &Path,
+    src_rel: &str,
+    flags: &[&str],
+    compiler_ver: &str,
+) -> Result<String, String> {
+    let bytes = fs::read(root.join(src_rel))
+        .map_err(|e| format!("Cannot read source for cache key ({src_rel}): {e}"))?;
+    let mut h1 = fnv1a_64(src_rel.as_bytes());
+    h1 = splitmix64(h1 ^ fnv1a_64(&bytes));
+    for f in flags {
+        h1 = splitmix64(h1 ^ fnv1a_64(f.as_bytes()));
+    }
+    h1 = splitmix64(h1 ^ fnv1a_64(compiler_ver.as_bytes()));
+    let h2 = splitmix64(h1 ^ (bytes.len() as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
+    Ok(format!("{h1:016x}{h2:016x}"))
+}
+
+enum CompileKind {
+    Cpp {
+        src: &'static str,
+        out_path: PathBuf,
+    },
+    Java {
+        src: &'static str,
+        out_dir: PathBuf,
+    },
+    Swift {
+        swiftc: String,
+        src: &'static str,
+        out_path: PathBuf,
+    },
+    Cargo {
+        manifest: &'static str,
+    },
+}
+
+struct CompileJob {
+    label: &'static str,
+    kind: CompileKind,
+}
+
+fn execute_compile_job(root: &Path, job: &CompileJob) -> Result<(), String> {
+    let pid = std::process::id();
+    match &job.kind {
+        CompileKind::Cpp { src, out_path } => {
+            let tmp_path = out_path.with_extension(format!("tmp.{pid}"));
+            let status = Command::new("g++")
+                .args([
+                    "-std=c++20",
+                    "-O2",
+                    "-Wall",
+                    "-Wextra",
+                    "-Wpedantic",
+                    "-Werror",
+                    "-DMORPHEUS_VERDICT_JSON=1",
+                    src,
+                    "-o",
+                ])
+                .arg(&tmp_path)
+                .current_dir(root)
+                .status()
+                .map_err(|e| format!("g++ failed to spawn for {src}: {e}"))?;
+            if !status.success() {
+                let _ = fs::remove_file(&tmp_path);
+                return Err(format!("g++ failed compiling {src}"));
+            }
+            if fs::rename(&tmp_path, out_path).is_err() && !out_path.is_file() {
+                let _ = fs::remove_file(&tmp_path);
+                return Err(format!("failed installing compiled binary {}", job.label));
+            }
+            Ok(())
+        }
+        CompileKind::Java { src, out_dir } => {
+            let tmp_dir = out_dir.with_extension(format!("tmp.{pid}"));
+            let _ = fs::remove_dir_all(&tmp_dir);
+            fs::create_dir_all(&tmp_dir)
+                .map_err(|e| format!("mkdir failed for {}: {e}", tmp_dir.display()))?;
+            let jst = Command::new("javac")
+                .args(["--release", "21", "-Xlint:all", "-Werror", "-d"])
+                .arg(&tmp_dir)
+                .arg(src)
+                .current_dir(root)
+                .status()
+                .map_err(|e| format!("javac failed for {src}: {e}"))?;
+            if !jst.success() {
+                let _ = fs::remove_dir_all(&tmp_dir);
+                return Err(format!("javac failed compiling {src}"));
+            }
+            if fs::rename(&tmp_dir, out_dir).is_err() {
+                let _ = fs::remove_dir_all(&tmp_dir);
+                if !out_dir.is_dir() {
+                    return Err(format!("failed installing compiled Java dir {}", job.label));
+                }
+            }
+            Ok(())
+        }
+        CompileKind::Swift {
+            swiftc,
             src,
-            "-o",
-            out_bin,
-        ])
-        .current_dir(root)
-        .status()
-        .map_err(|e| format!("g++ failed to spawn for {src}: {e}"))?;
-    if !status.success() {
-        return Err(format!("g++ failed compiling {src}"));
+            out_path,
+        } => {
+            let tmp_path = out_path.with_extension(format!("tmp.{pid}"));
+            let sst = Command::new(swiftc)
+                .args([
+                    "-O",
+                    "-warnings-as-errors",
+                    "-strict-memory-safety",
+                    "-Werror",
+                    "StrictMemorySafety",
+                    src,
+                    "-o",
+                ])
+                .arg(&tmp_path)
+                .current_dir(root)
+                .status()
+                .map_err(|e| format!("swiftc failed to spawn for {src}: {e}"))?;
+            if !sst.success() {
+                let _ = fs::remove_file(&tmp_path);
+                return Err(format!("swiftc failed compiling {src}"));
+            }
+            if fs::rename(&tmp_path, out_path).is_err() && !out_path.is_file() {
+                let _ = fs::remove_file(&tmp_path);
+                return Err(format!("failed installing compiled Swift binary {}", job.label));
+            }
+            Ok(())
+        }
+        CompileKind::Cargo { manifest } => {
+            let st = Command::new("cargo")
+                .args(["build", "--release", "--manifest-path", manifest])
+                .current_dir(root)
+                .status()
+                .map_err(|e| format!("cargo build {manifest} failed: {e}"))?;
+            if !st.success() {
+                return Err(format!("cargo build {manifest} exited non-zero"));
+            }
+            Ok(())
+        }
+    }
+}
+
+fn run_parallel_compiles(root: &Path, jobs: &[CompileJob]) -> Result<(), String> {
+    if jobs.is_empty() {
+        return Ok(());
+    }
+    let n_workers = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(2)
+        .min(jobs.len());
+    if n_workers <= 1 {
+        for job in jobs {
+            execute_compile_job(root, job)?;
+        }
+        return Ok(());
+    }
+    let next_idx = AtomicUsize::new(0);
+    let next_ref = &next_idx;
+    let errs: Vec<String> = std::thread::scope(|s| {
+        let mut handles = Vec::with_capacity(n_workers);
+        for _ in 0..n_workers {
+            handles.push(s.spawn(move || {
+                let mut local_errs = Vec::new();
+                loop {
+                    let idx = next_ref.fetch_add(1, Ordering::Relaxed);
+                    if idx >= jobs.len() {
+                        break;
+                    }
+                    if let Err(e) = execute_compile_job(root, &jobs[idx]) {
+                        local_errs.push(e);
+                    }
+                }
+                local_errs
+            }));
+        }
+        let mut all = Vec::new();
+        for h in handles {
+            all.extend(h.join().expect("compiler worker panicked"));
+        }
+        all
+    });
+    if let Some(first) = errs.into_iter().next() {
+        return Err(first);
     }
     Ok(())
 }
 
-fn find_swiftc(root: &Path) -> Option<String> {
-    if Command::new("swiftc")
-        .arg("--version")
-        .output()
-        .is_ok_and(|o| o.status.success())
-    {
-        return Some("swiftc".to_string());
+fn find_swiftc(root: &Path) -> Option<(String, String)> {
+    if let Ok(o) = Command::new("swiftc").arg("--version").output() {
+        if o.status.success() {
+            let mut v = String::from_utf8_lossy(&o.stdout).into_owned();
+            v.push_str(&String::from_utf8_lossy(&o.stderr));
+            return Some(("swiftc".to_string(), v));
+        }
     }
     for anc in root.ancestors() {
         let cand = anc.join(".local/share/swiftly/bin/swiftc");
-        if cand.is_file()
-            && Command::new(&cand)
-                .arg("--version")
-                .output()
-                .is_ok_and(|o| o.status.success())
-        {
-            return Some(cand.to_string_lossy().to_string());
+        if cand.is_file() {
+            if let Ok(o) = Command::new(&cand).arg("--version").output() {
+                if o.status.success() {
+                    let mut v = String::from_utf8_lossy(&o.stdout).into_owned();
+                    v.push_str(&String::from_utf8_lossy(&o.stderr));
+                    return Some((cand.to_string_lossy().to_string(), v));
+                }
+            }
         }
     }
     None
 }
 
-fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
+fn resolve_python3() -> String {
+    if let Ok(o) = Command::new("python3")
+        .args(["-c", "import sys; print(sys.executable)"])
+        .output()
+    {
+        if o.status.success() {
+            let exe = String::from_utf8_lossy(&o.stdout).trim().to_string();
+            if !exe.is_empty() && Path::new(&exe).is_file() {
+                return exe;
+            }
+        }
+    }
+    "python3".to_string()
+}
+
+fn run_fleet_telemetry(root: &Path, use_cache: bool) -> Result<String, String> {
+    let total_t0 = Instant::now();
     let rc_passed = check_rule_consistency(root)?;
+
+    let compile_t0 = Instant::now();
+    let work_dir = if use_cache {
+        env::temp_dir().join("morpheus_health_cache")
+    } else {
+        env::temp_dir().join(format!("morpheus_health_nocache_{}", std::process::id()))
+    };
+    fs::create_dir_all(&work_dir)
+        .map_err(|e| format!("Cannot create build dir {}: {e}", work_dir.display()))?;
+
+    let (swiftc_opt, javac_ver, gpp_ver, python3_exe) = std::thread::scope(|s| {
+        let h_sw = s.spawn(|| find_swiftc(root));
+        let h_jv = s.spawn(|| compiler_version_fingerprint("javac", "-version"));
+        let h_gp = s.spawn(|| compiler_version_fingerprint("g++", "--version"));
+        let h_py = s.spawn(resolve_python3);
+        (
+            h_sw.join().expect("swiftc probe panicked"),
+            h_jv.join().expect("javac probe panicked"),
+            h_gp.join().expect("g++ probe panicked"),
+            h_py.join().expect("python3 probe panicked"),
+        )
+    });
 
     let pr_bin = root.join("tests/pr_bot_rust/target/release/morpheus-pr-bot");
     let intake_bin = root.join("tests/intake_bot_rust/target/release/morpheus-intake-bot");
-    if !pr_bin.is_file() {
-        let st = Command::new("cargo")
-            .args(["build", "--release", "--manifest-path", "tests/pr_bot_rust/Cargo.toml"])
-            .current_dir(root)
-            .status()
-            .map_err(|e| format!("cargo build pr_bot_rust failed: {e}"))?;
-        if !st.success() {
-            return Err("cargo build pr_bot_rust exited non-zero".to_string());
-        }
-    }
-    if !intake_bin.is_file() {
-        let st = Command::new("cargo")
-            .args(["build", "--release", "--manifest-path", "tests/intake_bot_rust/Cargo.toml"])
-            .current_dir(root)
-            .status()
-            .map_err(|e| format!("cargo build intake_bot_rust failed: {e}"))?;
-        if !st.success() {
-            return Err("cargo build intake_bot_rust exited non-zero".to_string());
-        }
-    }
-
     let cel_bin = root.join("tests/celestial_spectral_rust/target/release/morpheus-celestial-spectral");
-    if !cel_bin.is_file() {
-        let st = Command::new("cargo")
-            .args([
-                "build",
-                "--release",
-                "--manifest-path",
-                "tests/celestial_spectral_rust/Cargo.toml",
-            ])
-            .current_dir(root)
-            .status()
-            .map_err(|e| format!("cargo build celestial_spectral_rust failed: {e}"))?;
-        if !st.success() {
-            return Err("cargo build celestial_spectral_rust exited non-zero".to_string());
-        }
-    }
-
     let swl_bin = root.join("tests/spectral_wave_lum_rust/target/release/morpheus-spectral-wave-lum");
-    if !swl_bin.is_file() {
-        let st = Command::new("cargo")
-            .args([
-                "build",
-                "--release",
-                "--manifest-path",
-                "tests/spectral_wave_lum_rust/Cargo.toml",
-            ])
-            .current_dir(root)
-            .status()
-            .map_err(|e| format!("cargo build spectral_wave_lum_rust failed: {e}"))?;
-        if !st.success() {
-            return Err("cargo build spectral_wave_lum_rust exited non-zero".to_string());
-        }
-    }
-
     let mega_bin = root.join("tests/megatheorem_bot_rust/target/release/morpheus-megatheorem-bot");
-    if !mega_bin.is_file() {
-        let st = Command::new("cargo")
-            .args([
-                "build",
-                "--release",
-                "--manifest-path",
-                "tests/megatheorem_bot_rust/Cargo.toml",
-            ])
-            .current_dir(root)
-            .status()
-            .map_err(|e| format!("cargo build megatheorem_bot_rust failed: {e}"))?;
-        if !st.success() {
-            return Err("cargo build megatheorem_bot_rust exited non-zero".to_string());
-        }
-    }
-
     let zfcrb_bin = root.join("tests/zfc_redblue_fuzz_rust/target/release/morpheus-zfc-redblue-fuzz");
-    if !zfcrb_bin.is_file() {
-        let st = Command::new("cargo")
-            .args([
-                "build",
-                "--release",
-                "--manifest-path",
-                "tests/zfc_redblue_fuzz_rust/Cargo.toml",
-            ])
-            .current_dir(root)
-            .status()
-            .map_err(|e| format!("cargo build zfc_redblue_fuzz_rust failed: {e}"))?;
-        if !st.success() {
-            return Err("cargo build zfc_redblue_fuzz_rust exited non-zero".to_string());
-        }
-    }
-
+    let zenodo_rust_bin = root.join("tests/zenodo_publisher_rust/target/release/morpheus-zenodo-publisher");
     let mph_bin = root.join("morpheus/target/release/morpheus-lang");
-    if !mph_bin.is_file() {
-        let st = Command::new("cargo")
-            .args([
-                "build",
-                "--release",
-                "--manifest-path",
-                "morpheus/Cargo.toml",
-            ])
-            .current_dir(root)
-            .status()
-            .map_err(|e| format!("cargo build morpheus failed: {e}"))?;
-        if !st.success() {
-            return Err("cargo build morpheus exited non-zero".to_string());
+
+    let mut compile_jobs: Vec<CompileJob> = Vec::new();
+    let mut compile_total = 0usize;
+    let mut cache_hits = 0usize;
+
+    // Schedule longest jobs first (LPT) so parallel makespan is minimized.
+    let mut swift_bins: Option<(PathBuf, PathBuf, PathBuf)> = None;
+    if let Some((ref swiftc, ref swift_ver)) = swiftc_opt {
+        let swift_flags = [
+            "-O",
+            "-warnings-as-errors",
+            "-strict-memory-safety",
+            "-Werror",
+            "StrictMemorySafety",
+        ];
+        let swift_specs = [
+            ("zenodo_publisher_swift", "tests/zenodo_publisher_swift/zenodo_publisher_bot.swift"),
+            ("core_thesis_swift", "tests/core_thesis_bot_swift/core_thesis_bot.swift"),
+            ("dimension_verifier_swift", "tests/dimension_bot_swift/dimension_verifier_bot.swift"),
+        ];
+        let mut resolved = Vec::with_capacity(3);
+        for (lbl, src) in swift_specs {
+            compile_total += 1;
+            let key = cache_key_hex(root, src, &swift_flags, swift_ver)?;
+            let out_path = work_dir.join(format!("{lbl}_{key}"));
+            if use_cache && out_path.is_file() {
+                cache_hits += 1;
+            } else {
+                compile_jobs.push(CompileJob {
+                    label: lbl,
+                    kind: CompileKind::Swift {
+                        swiftc: swiftc.clone(),
+                        src,
+                        out_path: out_path.clone(),
+                    },
+                });
+            }
+            resolved.push(out_path);
+        }
+        swift_bins = Some((resolved[0].clone(), resolved[1].clone(), resolved[2].clone()));
+    }
+
+    let cargo_specs = [
+        ("pr_bot_rust", &pr_bin, "tests/pr_bot_rust/Cargo.toml"),
+        ("intake_bot_rust", &intake_bin, "tests/intake_bot_rust/Cargo.toml"),
+        ("celestial_spectral_rust", &cel_bin, "tests/celestial_spectral_rust/Cargo.toml"),
+        ("spectral_wave_lum_rust", &swl_bin, "tests/spectral_wave_lum_rust/Cargo.toml"),
+        ("megatheorem_bot_rust", &mega_bin, "tests/megatheorem_bot_rust/Cargo.toml"),
+        ("zfc_redblue_fuzz_rust", &zfcrb_bin, "tests/zfc_redblue_fuzz_rust/Cargo.toml"),
+        ("zenodo_publisher_rust", &zenodo_rust_bin, "tests/zenodo_publisher_rust/Cargo.toml"),
+        ("morpheus_lang", &mph_bin, "morpheus/Cargo.toml"),
+    ];
+    for (lbl, bin_path, manifest) in cargo_specs {
+        if !bin_path.is_file() {
+            compile_total += 1;
+            compile_jobs.push(CompileJob {
+                label: lbl,
+                kind: CompileKind::Cargo { manifest },
+            });
         }
     }
 
-    let rel_bin = "/tmp/morpheus_health_release_bot";
-    let int_bin = "/tmp/morpheus_health_integrity_oracle";
-    let ps_bin = "/tmp/morpheus_health_proof_soundness_cpp";
-    let cel_cpp_bin = "/tmp/morpheus_health_celestial_spec_cpp";
-    let swl_cpp_bin = "/tmp/morpheus_health_swl_cpp";
-    let zfcrb_cpp_bin = "/tmp/morpheus_health_zfcrb_cpp";
-    ensure_cpp_bin(root, "tests/release_bot_cpp/release_bot.cpp", rel_bin)?;
-    ensure_cpp_bin(root, "tests/integrity_cpp/integrity_oracle.cpp", int_bin)?;
-    ensure_cpp_bin(root, "tests/proof_soundness_cpp/proof_soundness_oracle.cpp", ps_bin)?;
-    ensure_cpp_bin(root, "tests/celestial_spectral_cpp/celestial_spectral_oracle.cpp", cel_cpp_bin)?;
-    ensure_cpp_bin(root, "tests/spectral_wave_lum_cpp/spectral_wave_lum_oracle.cpp", swl_cpp_bin)?;
-    ensure_cpp_bin(root, "tests/zfc_redblue_fuzz_cpp/zfc_redblue_fuzz.cpp", zfcrb_cpp_bin)?;
+    let java_src =
+        "tests/ramanujan_bot_java/src/main/java/com/ergentics/morpheus/RamanujanBotTrainer.java";
+    let java_flags = ["--release", "21", "-Xlint:all", "-Werror"];
+    compile_total += 1;
+    let java_key = cache_key_hex(root, java_src, &java_flags, &javac_ver)?;
+    let java_dir = work_dir.join(format!("ramanujan_java_{java_key}"));
+    let java_class_marker =
+        java_dir.join("com/ergentics/morpheus/RamanujanBotTrainer.class");
+    if use_cache && java_class_marker.is_file() {
+        cache_hits += 1;
+    } else {
+        compile_jobs.push(CompileJob {
+            label: "ramanujan_java",
+            kind: CompileKind::Java {
+                src: java_src,
+                out_dir: java_dir.clone(),
+            },
+        });
+    }
 
+    let cpp_flags = [
+        "-std=c++20",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Werror",
+        "-DMORPHEUS_VERDICT_JSON=1",
+    ];
+    let cpp_specs = [
+        ("integrity_cpp", "tests/integrity_cpp/integrity_oracle.cpp"),
+        ("celestial_spec_cpp", "tests/celestial_spectral_cpp/celestial_spectral_oracle.cpp"),
+        ("swl_cpp", "tests/spectral_wave_lum_cpp/spectral_wave_lum_oracle.cpp"),
+        ("release_bot_cpp", "tests/release_bot_cpp/release_bot.cpp"),
+        ("zfcrb_cpp", "tests/zfc_redblue_fuzz_cpp/zfc_redblue_fuzz.cpp"),
+        ("proof_sound_cpp", "tests/proof_soundness_cpp/proof_soundness_oracle.cpp"),
+    ];
+    let mut cpp_bins: BTreeMap<&'static str, PathBuf> = BTreeMap::new();
+    for (lbl, src) in cpp_specs {
+        compile_total += 1;
+        let key = cache_key_hex(root, src, &cpp_flags, &gpp_ver)?;
+        let out_path = work_dir.join(format!("{lbl}_{key}"));
+        if use_cache && out_path.is_file() {
+            cache_hits += 1;
+        } else {
+            compile_jobs.push(CompileJob {
+                label: lbl,
+                kind: CompileKind::Cpp {
+                    src,
+                    out_path: out_path.clone(),
+                },
+            });
+        }
+        cpp_bins.insert(lbl, out_path);
+    }
+
+    run_parallel_compiles(root, &compile_jobs)?;
+    let compile_ms = compile_t0.elapsed().as_millis();
+
+    let run_t0 = Instant::now();
     let pr_bin_s = pr_bin.to_string_lossy().to_string();
     let intake_bin_s = intake_bin.to_string_lossy().to_string();
     let cel_bin_s = cel_bin.to_string_lossy().to_string();
     let swl_bin_s = swl_bin.to_string_lossy().to_string();
     let mega_bin_s = mega_bin.to_string_lossy().to_string();
     let zfcrb_bin_s = zfcrb_bin.to_string_lossy().to_string();
+    let zenodo_rust_bin_s = zenodo_rust_bin.to_string_lossy().to_string();
     let mph_bin_s = mph_bin.to_string_lossy().to_string();
-
-    let java_dir = "/tmp/morpheus_health_java";
-    let _ = fs::create_dir_all(java_dir);
-    let jst = Command::new("javac")
-        .args([
-            "--release",
-            "21",
-            "-Xlint:all",
-            "-Werror",
-            "-d",
-            java_dir,
-            "tests/ramanujan_bot_java/src/main/java/com/ergentics/morpheus/RamanujanBotTrainer.java",
-        ])
-        .current_dir(root)
-        .status()
-        .map_err(|e| format!("javac failed for RamanujanBotTrainer.java: {e}"))?;
-    if !jst.success() {
-        return Err("javac failed compiling RamanujanBotTrainer.java".to_string());
-    }
+    let rel_bin_s = cpp_bins["release_bot_cpp"].to_string_lossy().to_string();
+    let int_bin_s = cpp_bins["integrity_cpp"].to_string_lossy().to_string();
+    let ps_bin_s = cpp_bins["proof_sound_cpp"].to_string_lossy().to_string();
+    let cel_cpp_bin_s = cpp_bins["celestial_spec_cpp"].to_string_lossy().to_string();
+    let swl_cpp_bin_s = cpp_bins["swl_cpp"].to_string_lossy().to_string();
+    let zfcrb_cpp_bin_s = cpp_bins["zfcrb_cpp"].to_string_lossy().to_string();
+    let java_dir_s = java_dir.to_string_lossy().to_string();
 
     let mut metrics = vec![
         measure_cmd(
@@ -916,7 +1164,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             "intake_bot_rust",
             "Rust Ed. 2024",
             49,
-            750,
+            600,
             "xor=0xe665ede1dc62f1d1",
             &intake_bin_s,
             &["--self-test", "--audit-all", "--json"],
@@ -936,7 +1184,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             "celestial_spectral_rust",
             "Rust Ed. 2024",
             22,
-            1000,
+            350,
             "xor=0x098d36b436ff727d",
             &cel_bin_s,
             &["--audit-horizon", "--json"],
@@ -973,12 +1221,22 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         )?,
         measure_cmd(
             root,
+            "zenodo_publisher_rust",
+            "Rust Ed. 2024",
+            18,
+            250,
+            "xor=0xd71b34694f784e9e",
+            &zenodo_rust_bin_s,
+            &["--verdict-json"],
+        )?,
+        measure_cmd(
+            root,
             "release_bot_cpp",
             "Freestanding C++20",
             8,
             250,
             "xor=0x5d36c3ac389e3001",
-            rel_bin,
+            &rel_bin_s,
             &[],
         )?,
         measure_cmd(
@@ -986,9 +1244,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             "integrity_cpp",
             "Freestanding C++20",
             8,
-            3000,
+            1500,
             "xor=0xa7d7e57864a936f6",
-            int_bin,
+            &int_bin_s,
             &[],
         )?,
         measure_cmd(
@@ -998,7 +1256,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             16,
             250,
             "xor=0xe3e72848c7f5edb1",
-            ps_bin,
+            &ps_bin_s,
             &[],
         )?,
         measure_cmd(
@@ -1008,7 +1266,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             12,
             500,
             "xor=0x098d36b436ff727d",
-            cel_cpp_bin,
+            &cel_cpp_bin_s,
             &[],
         )?,
         measure_cmd(
@@ -1018,7 +1276,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             12,
             500,
             "xor=0x5890b8cb194a878c",
-            swl_cpp_bin,
+            &swl_cpp_bin_s,
             &[],
         )?,
         measure_cmd(
@@ -1028,7 +1286,7 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             16,
             500,
             "xor=0xe5ad49f430265e16",
-            zfcrb_cpp_bin,
+            &zfcrb_cpp_bin_s,
             &[],
         )?,
         measure_cmd(
@@ -1039,23 +1297,24 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             2000,
             "xor=0x5f9eb9d0d6e1ed49",
             "java",
-            &["-cp", java_dir, "com.ergentics.morpheus.RamanujanBotTrainer", "--json"],
+            &["-cp", &java_dir_s, "com.ergentics.morpheus.RamanujanBotTrainer", "--json"],
         )?,
         measure_cmd(
             root,
             "cve_watchdog_py",
             "Python 3.12",
             8,
-            1500,
+            600,
             "xor=0x91075df55f50d19f",
-            "python3",
+            &python3_exe,
             &["-W", "error", "tests/cve_watchdog.py", "--self-test", "--json"],
         )?,
     ];
 
     let mut lang_count = 4usize;
     let lean_bin = root.join("tests/palomar_bot_lean/.lake/build/bin/morpheus-palomar-bot");
-    if lean_bin.is_file() {
+    let has_lean = lean_bin.is_file();
+    if has_lean {
         let lean_bin_s = lean_bin.to_string_lossy().to_string();
         metrics.push(measure_cmd(
             root,
@@ -1070,26 +1329,11 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         lang_count += 1;
     }
 
-    let swift_bin = "/tmp/morpheus_health_core_thesis_swift";
-    let dim_swift_bin = "/tmp/morpheus_health_dimension_verifier_swift";
-    if let Some(swiftc) = find_swiftc(root) {
-        let sst = Command::new(&swiftc)
-            .args([
-                "-O",
-                "-warnings-as-errors",
-                "-strict-memory-safety",
-                "-Werror",
-                "StrictMemorySafety",
-                "tests/core_thesis_bot_swift/core_thesis_bot.swift",
-                "-o",
-                swift_bin,
-            ])
-            .current_dir(root)
-            .status()
-            .map_err(|e| format!("swiftc failed to spawn: {e}"))?;
-        if !sst.success() {
-            return Err("swiftc failed compiling core_thesis_bot.swift".to_string());
-        }
+    let has_swift = swift_bins.is_some();
+    if let Some((zenodo_swift_bin, core_swift_bin, dim_swift_bin)) = swift_bins {
+        let core_s = core_swift_bin.to_string_lossy().to_string();
+        let dim_s = dim_swift_bin.to_string_lossy().to_string();
+        let zen_s = zenodo_swift_bin.to_string_lossy().to_string();
         metrics.push(measure_cmd(
             root,
             "core_thesis_swift",
@@ -1097,27 +1341,9 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             12,
             500,
             "xor=0xf1f89e369eab5917",
-            swift_bin,
+            &core_s,
             &["--self-test", "--audit-repo", "--json"],
         )?);
-
-        let dst = Command::new(&swiftc)
-            .args([
-                "-O",
-                "-warnings-as-errors",
-                "-strict-memory-safety",
-                "-Werror",
-                "StrictMemorySafety",
-                "tests/dimension_bot_swift/dimension_verifier_bot.swift",
-                "-o",
-                dim_swift_bin,
-            ])
-            .current_dir(root)
-            .status()
-            .map_err(|e| format!("swiftc failed to spawn for dimension_verifier_bot.swift: {e}"))?;
-        if !dst.success() {
-            return Err("swiftc failed compiling dimension_verifier_bot.swift".to_string());
-        }
         metrics.push(measure_cmd(
             root,
             "dimension_verifier_swift",
@@ -1125,31 +1351,36 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
             16,
             500,
             "xor=0xb45613a4c8b063dc",
-            dim_swift_bin,
+            &dim_s,
             &["--self-test", "--audit-repo", "--json"],
+        )?);
+        metrics.push(measure_cmd(
+            root,
+            "zenodo_publisher_swift",
+            "Pure Swift 6.4",
+            18,
+            600,
+            "xor=0xd71b34694f784e9e",
+            &zen_s,
+            &["--verdict-json"],
         )?);
         lang_count += 1;
     }
+    let run_ms = run_t0.elapsed().as_millis();
 
-    let _ = fs::remove_file(rel_bin);
-    let _ = fs::remove_file(int_bin);
-    let _ = fs::remove_file(ps_bin);
-    let _ = fs::remove_file(cel_cpp_bin);
-    let _ = fs::remove_file(swl_cpp_bin);
-    let _ = fs::remove_file(zfcrb_cpp_bin);
-    let _ = fs::remove_file(swift_bin);
-    let _ = fs::remove_file(dim_swift_bin);
-    let _ = fs::remove_dir_all(java_dir);
+    if !use_cache {
+        let _ = fs::remove_dir_all(&work_dir);
+    }
 
     let find_digest = |eng: &str| -> Option<&str> {
         metrics.iter().find(|m| m.name == eng).map(|m| m.digest.as_str())
     };
     let cs_parity = match (find_digest("celestial_spectral_rust"), find_digest("celestial_spec_cpp")) {
-        (Some(a), Some(b)) if a == b => true,
+        (Some(a), Some(b)) if check_cross_plane_parity(a, b) => true,
         _ => return Err("RC12_DOMAIN_BOT_CROSS_PLANE_PARITY failed: celestial_spectral Rust != C++20 digest".to_string()),
     };
     let swl_parity = match (find_digest("spectral_wave_lum_rust"), find_digest("swl_cpp")) {
-        (Some(a), Some(b)) if a == b => true,
+        (Some(a), Some(b)) if check_cross_plane_parity(a, b) => true,
         _ => return Err("RC12_DOMAIN_BOT_CROSS_PLANE_PARITY failed: spectral_wave_lum Rust != C++20 digest".to_string()),
     };
     let ct_wf = fs::read_to_string(root.join(".github/workflows/continuous-testing.yml")).unwrap_or_default();
@@ -1158,31 +1389,104 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
         && ct_wf.contains("tests/zfc_redblue_fuzz_cpp/zfc_redblue_fuzz.cpp")
         && ct_wf.contains("--audit-env");
     let zfcrb_parity = match (find_digest("zfc_redblue_fuzz_rust"), find_digest("zfc_redblue_fuzz_cpp")) {
-        (Some(a), Some(b)) if a == b && zfcrb_wiring => true,
+        (Some(a), Some(b)) if check_cross_plane_parity(a, b) && zfcrb_wiring => true,
         _ => return Err("RC14_ZFC_REDBLUE_CROSS_PLANE_PARITY_AND_ENV failed: zfc_redblue_fuzz Rust != C++20 digest or CI env wiring missing".to_string()),
     };
-    let rc_total = rc_passed.len()
-        + usize::from(cs_parity && swl_parity)
-        + usize::from(zfcrb_parity);
+
+    let zen_py = fs::read_to_string(root.join("tests/zenodo_paper_publisher.py")).unwrap_or_default();
+    let zen_swift_src =
+        fs::read_to_string(root.join("tests/zenodo_publisher_swift/zenodo_publisher_bot.swift"))
+            .unwrap_or_default();
+    let zen_wf =
+        fs::read_to_string(root.join(".github/workflows/zenodo-paper-dois.yml")).unwrap_or_default();
+    let zen_static_ok = zen_py.contains("E_POST_RETRY_FORBIDDEN")
+        && zen_py.contains("verify_no_midrun_mutation")
+        && zen_py.contains("bundle_policy")
+        && zen_swift_src.contains("E_POST_RETRY_FORBIDDEN")
+        && zen_swift_src.contains("Ergentics LLC. All rights reserved.")
+        && zen_wf.contains("bundle_policy")
+        && zen_wf.contains("retry_idempotent")
+        && ct_wf.contains("tests/zenodo_publisher_rust/Cargo.toml")
+        && ct_wf.contains("tests/zenodo_publisher_swift/zenodo_publisher_bot.swift");
+    let zen_parity = match (
+        find_digest("zenodo_publisher_rust"),
+        find_digest("zenodo_publisher_swift"),
+    ) {
+        (Some(a), Some(b)) if check_cross_plane_parity(a, b) && zen_static_ok => true,
+        (Some(a), None) if !has_swift && a == "xor=0xd71b34694f784e9e" && zen_static_ok => true,
+        _ => {
+            return Err(
+                "RC17_ZENODO_THREE_LANGUAGE_PARITY_AND_SINGLE_SHOT_POST failed: Zenodo Rust/Swift parity or single-shot POST guard missing"
+                    .to_string(),
+            );
+        }
+    };
+
+    let prisma_md = fs::read_to_string(root.join("PRISMA-M.md")).unwrap_or_default();
+    let calib_md = fs::read_to_string(root.join("CALIBRATIONS.md")).unwrap_or_default();
+    let mph_toml = fs::read_to_string(root.join("morpheus/Cargo.toml")).unwrap_or_default();
+    let prisma_v17_ok = prisma_md.contains("PRISMA-Math v1.7")
+        && prisma_md.contains("RG-7")
+        && prisma_md.contains("§11.1")
+        && prisma_md.contains("§13")
+        && calib_md.contains("RCAL-01")
+        && calib_md.contains("RCAL-12")
+        && mph_toml.contains("0.5.0")
+        && root
+            .join("morpheus/proofs/spectral_graph_p21_frontier_targets.mph")
+            .is_file();
 
     let total_traps: usize = metrics.iter().map(|m| m.traps).sum();
     let engine_count = metrics.len();
+    let min_engines = 16 + usize::from(has_lean) + 3 * usize::from(has_swift);
+    let min_traps = 278 + 30 * usize::from(has_lean) + 46 * usize::from(has_swift);
+    if !check_fleet_floor(engine_count, total_traps, min_engines, min_traps) {
+        return Err(format!(
+            "RC18_PRISMA_V17_ZERO_TRUST_AND_BOT_BUDGET_HEADROOM failed: fleet floor regression ({engine_count}/{min_engines} engines, {total_traps}/{min_traps} traps)"
+        ));
+    }
+    for m in &metrics {
+        if !check_headroom(m.min_ms, m.budget_ms) {
+            let pct = (m.min_ms.saturating_mul(100)) / m.budget_ms.max(1);
+            return Err(format!(
+                "RC18_PRISMA_V17_ZERO_TRUST_AND_BOT_BUDGET_HEADROOM failed: {} at {}ms/{}ms ({}% >= 85% headroom ceiling)",
+                m.name, m.min_ms, m.budget_ms, pct
+            ));
+        }
+    }
+    if !prisma_v17_ok {
+        return Err(
+            "RC18_PRISMA_V17_ZERO_TRUST_AND_BOT_BUDGET_HEADROOM failed: PRISMA-Math v1.7 / CALIBRATIONS.md / morpheus v0.5.0 parity missing"
+                .to_string(),
+        );
+    }
+    let rc18_ok = true;
+
+    let rc_total = rc_passed.len()
+        + usize::from(cs_parity && swl_parity)
+        + usize::from(zfcrb_parity)
+        + usize::from(zen_parity)
+        + usize::from(rc18_ok);
+
+    let total_ms = total_t0.elapsed().as_millis();
     let mut lines = Vec::new();
     for m in &metrics {
+        let util_pct = (m.min_ms.saturating_mul(100)) / m.budget_ms.max(1);
         lines.push(format!(
-            "  [OK] {:<26} ({:<18}) traps={:>2}/{:<2} latency={:>4}ms/{:<4}ms det={} schema_v1={}",
+            "  [OK] {:<26} ({:<18}) traps={:>2}/{:<2} latency={:>4}ms/{:<4}ms util={:>2}% det={} schema_v1={}",
             m.name,
             m.lang,
             m.traps,
             m.traps,
             m.min_ms,
             m.budget_ms,
+            util_pct,
             m.deterministic,
             m.schema_ok
         ));
     }
     lines.push(format!(
-        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {rc_total}/{rc_total} rule-consistency invariants (RC1-RC16), morpheus.verdict.v1 RFC 8259 verified, 100% 2-run bit-exact determinism"
+        "[PASS] Morpheus Bot Fleet Health: {engine_count}/{engine_count} engines ({lang_count} languages), {total_traps}/{total_traps} traps (100% TPR, 0% FPR), {rc_total}/{rc_total} rule-consistency invariants (RC1-RC18), morpheus.verdict.v1 RFC 8259 verified, 100% 2-run bit-exact determinism (compile={compile_ms}ms cached={cache_hits}/{compile_total}, run={run_ms}ms, total={total_ms}ms)"
     ));
     Ok(lines.join("\n"))
 }
@@ -1190,8 +1494,10 @@ fn run_fleet_telemetry(root: &Path) -> Result<String, String> {
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     let root = find_repo_root();
-    let do_self_test = args.is_empty() || args.iter().any(|a| a == "--self-test");
-    let do_measure = args.is_empty() || args.iter().any(|a| a == "--measure");
+    let no_cache = args.iter().any(|a| a == "--no-cache");
+    let has_mode_flag = args.iter().any(|a| a == "--self-test" || a == "--measure");
+    let do_self_test = !has_mode_flag || args.iter().any(|a| a == "--self-test");
+    let do_measure = !has_mode_flag || args.iter().any(|a| a == "--measure");
 
     if do_self_test {
         match run_self_test() {
@@ -1203,7 +1509,7 @@ fn main() -> ExitCode {
         }
     }
     if do_measure {
-        match run_fleet_telemetry(&root) {
+        match run_fleet_telemetry(&root, !no_cache) {
             Ok(msg) => println!("{msg}"),
             Err(err) => {
                 eprintln!("[FAIL] {err}");
@@ -1220,7 +1526,7 @@ mod tests {
 
     #[test]
     fn test_bot_health_meta_traps() {
-        let msg = run_self_test().expect("all 9 health meta-traps must pass");
-        assert!(msg.contains("9/9 meta-traps (H01-H09) OK"));
+        let msg = run_self_test().expect("all 12 health meta-traps must pass");
+        assert!(msg.contains("12/12 meta-traps (H01-H12) OK"));
     }
 }

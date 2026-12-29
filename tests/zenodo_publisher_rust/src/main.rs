@@ -10,11 +10,12 @@
 use std::process::ExitCode;
 
 use morpheus_zenodo_publisher::bundle::{BundlePolicy, load_registry, seal_upload_plan};
-use morpheus_zenodo_publisher::{find_repo_root, run_benchmark, run_self_test};
+use morpheus_zenodo_publisher::{find_repo_root, run_benchmark, run_fleet_verdict, run_self_test};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut self_test = false;
+    let mut verdict_json = false;
     let mut bench_iters: Option<usize> = None;
     let mut paper_slug: Option<String> = None;
     let mut policy = BundlePolicy::Triad;
@@ -24,6 +25,7 @@ fn main() -> ExitCode {
     while i < args.len() {
         match args[i].as_str() {
             "--self-test" => self_test = true,
+            "--verdict-json" => verdict_json = true,
             "--json" => json_mode = true,
             "--bench" => {
                 i += 1;
@@ -66,7 +68,7 @@ fn main() -> ExitCode {
         i += 1;
     }
 
-    if !self_test && bench_iters.is_none() && paper_slug.is_none() {
+    if !self_test && !verdict_json && bench_iters.is_none() && paper_slug.is_none() {
         self_test = true;
     }
 
@@ -77,6 +79,21 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
+
+    if verdict_json {
+        match run_fleet_verdict(&root) {
+            Ok((passed, total, xor_digest)) => {
+                println!(
+                    "{{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"zenodo_publisher_rust\",\"language\":\"Rust Ed. 2024\",\"status\":\"PASS\",\"traps_passed\":{passed},\"traps_total\":{total},\"digest\":\"xor=0x{xor_digest:016x}\"}}"
+                );
+                return ExitCode::SUCCESS;
+            }
+            Err(e) => {
+                eprintln!("[FAIL] Zenodo Per-Paper Publisher (Pure Rust): {e}");
+                return ExitCode::from(1);
+            }
+        }
+    }
 
     if self_test {
         match run_self_test(&root) {

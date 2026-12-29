@@ -2244,45 +2244,70 @@ func findRepoRoot() throws -> URL {
     throw ZenodoError("Could not locate repository root containing data/zenodo/paper_dois.json")
 }
 
+func splitmix64(_ x: UInt64) -> UInt64 {
+    var z = x &+ 0x9E37_79B9_7F4A_7C15
+    z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+    z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+    return z ^ (z >> 31)
+}
+
 func run18EdgeTraps(root: URL, reg: ZenodoRegistry, samplePlan: SealedUploadPlan) throws -> Int {
+    let res = try run18EdgeTrapsDetailed(root: root, reg: reg, samplePlan: samplePlan)
+    return res.0
+}
+
+func run18EdgeTrapsDetailed(root: URL, reg: ZenodoRegistry, samplePlan: SealedUploadPlan) throws -> (Int, UInt64) {
     var caught = 0
+    var state: UInt64 = 0x5A45_4E4F_444F_3138
+    var acc: UInt64 = 0
     let base = reg.papers[0]
 
-    func expectFail(_ fn: () throws -> Void) {
-        do { try fn() } catch { caught += 1 }
+    func record(_ name: String, _ ok: Bool) {
+        if ok {
+            caught += 1
+            state = splitmix64(state ^ fnv1a64String(name))
+            acc ^= state
+        }
+    }
+
+    func expectFail(_ name: String, _ fn: () throws -> Void) {
+        var failed = false
+        do { try fn() } catch { failed = true }
+        record(name, failed)
     }
 
     // E01-E07
     var e01 = base; e01.author = "Ergentics and Gemini 4 Neon"
-    expectFail { _ = try buildZenodoMetadata(root: root, entry: e01, repoMeta: reg.repoMeta, allPapers: reg.papers) }
+    expectFail("E01_AI_AUTHOR_REJECT") { _ = try buildZenodoMetadata(root: root, entry: e01, repoMeta: reg.repoMeta, allPapers: reg.papers) }
     var e02 = base; e02.title = "Title with \\texorpdfstring{$x$}{x} leak"
-    expectFail { _ = try buildZenodoMetadata(root: root, entry: e02, repoMeta: reg.repoMeta, allPapers: reg.papers) }
+    expectFail("E02_TEXORPDFSTRING_LEAK_REJECT") { _ = try buildZenodoMetadata(root: root, entry: e02, repoMeta: reg.repoMeta, allPapers: reg.papers) }
     var e03 = base; e03.title = "Title with unmapped \\calX custom macro"
-    expectFail { _ = try buildZenodoMetadata(root: root, entry: e03, repoMeta: reg.repoMeta, allPapers: reg.papers) }
+    expectFail("E03_UNMAPPED_MACRO_REJECT") { _ = try buildZenodoMetadata(root: root, entry: e03, repoMeta: reg.repoMeta, allPapers: reg.papers) }
     var e04 = base; e04.publicationDate = "November 2026"
-    expectFail { _ = try buildZenodoMetadata(root: root, entry: e04, repoMeta: reg.repoMeta, allPapers: reg.papers) }
+    expectFail("E04_INVALID_ISO_DATE_REJECT") { _ = try buildZenodoMetadata(root: root, entry: e04, repoMeta: reg.repoMeta, allPapers: reg.papers) }
     var e05 = base; e05.keywords = (0..<11).map { "tag-\($0)" }
-    expectFail { _ = try buildZenodoMetadata(root: root, entry: e05, repoMeta: reg.repoMeta, allPapers: reg.papers) }
+    expectFail("E05_TOO_MANY_KEYWORDS_REJECT") { _ = try buildZenodoMetadata(root: root, entry: e05, repoMeta: reg.repoMeta, allPapers: reg.papers) }
     var e06 = base; e06.palomarId = "PALOMAR-2026-12-04-000029"; e06.palomarUrl = "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-03-000102&version=1"
-    expectFail { _ = try buildZenodoMetadata(root: root, entry: e06, repoMeta: reg.repoMeta, allPapers: reg.papers) }
+    expectFail("E06_PALOMAR_ID_URL_MISMATCH_REJECT") { _ = try buildZenodoMetadata(root: root, entry: e06, repoMeta: reg.repoMeta, allPapers: reg.papers) }
     var badRepo = reg.repoMeta; badRepo.versionDoi = "not-a-doi"
-    expectFail { _ = try buildZenodoMetadata(root: root, entry: base, repoMeta: badRepo, allPapers: reg.papers) }
+    expectFail("E07_INVALID_REPO_DOI_REJECT") { _ = try buildZenodoMetadata(root: root, entry: base, repoMeta: badRepo, allPapers: reg.papers) }
 
     // E08: Active PDF /JavaScript
-    expectFail { try inspectPdfCleanliness(Array("%PDF-1.5\n1 0 obj<</JavaScript (alert(1))>>endobj\n".utf8), name: "trap.pdf", maxDupKeys: 0) }
+    expectFail("E08_PDF_ACTIVE_JAVASCRIPT_REJECT") { try inspectPdfCleanliness(Array("%PDF-1.5\n1 0 obj<</JavaScript (alert(1))>>endobj\n".utf8), name: "trap.pdf", maxDupKeys: 0) }
 
     // E09: Forbidden .bbl inside Hexagon ZIP
     let badZip = buildDeterministicStoredZip([
         "main.tex": Array("\\documentclass{article}".utf8),
         "main.bbl": Array("\\begin{thebibliography}".utf8),
     ])
-    expectFail { _ = try validateStoredHexagonZip(badZip) }
+    expectFail("E09_HEXAGON_ZIP_BBL_MEMBER_REJECT") { _ = try validateStoredHexagonZip(badZip) }
 
     // E10: Token/query/newline redaction
     let red = sanitizeZenodoText("Bearer tok_secret_999 https://zenodo.org/api/deposit?access_token=tok_secret_999\nline2", secretToken: "tok_secret_999")
-    if !red.contains("tok_secret_999") && !red.contains("access_token=") && !red.contains("\n") && red.contains("Bearer [REDACTED]") {
-        caught += 1
-    }
+    record(
+        "E10_SECRET_TOKEN_REDACTION",
+        !red.contains("tok_secret_999") && !red.contains("access_token=") && !red.contains("\n") && red.contains("Bearer [REDACTED]")
+    )
 
     // E11 & E12: Mid-run TOCTOU file mutation & registry drift
     let tmpDir = FileManager.default.temporaryDirectory.appendingPathComponent("morpheus-zenodo-swift-toctou-\(UUID().uuidString)", isDirectory: true)
@@ -2297,14 +2322,18 @@ func run18EdgeTraps(root: URL, reg: ZenodoRegistry, samplePlan: SealedUploadPlan
     let fSealed = try makeSealedFile(filename: "paper.pdf", diskSource: mutPdf, bytes: origPdf)
     let mutPlan = try finalizeSealedPlan(slug: "toctou", paperId: "Test", version: "1.0.0", policy: .pdfOnly, registrySha256: sha256Hex(origReg), metadataJson: "{}", payloadFnv64: 0, files: [fSealed])
     try Data(Array("%PDF-1.4\n1 0 obj<<>>endobj!\n".utf8)).write(to: mutPdf)
+    var e11Ok = false
     do { try mutPlan.verifyNoMidrunMutation(registryPath: mutReg) } catch let e as ZenodoError {
-        if e.message.contains("E_MIDRUN_MUTATION") { caught += 1 }
+        e11Ok = e.message.contains("E_MIDRUN_MUTATION")
     }
+    record("E11_MIDRUN_TOCTOU_FILE_MUTATION", e11Ok)
     try Data(origPdf).write(to: mutPdf)
     try Data(Array("{\"schema_version\":\"1.0.0\",\"drifted\":true}".utf8)).write(to: mutReg)
+    var e12Ok = false
     do { try mutPlan.verifyNoMidrunMutation(registryPath: mutReg) } catch let e as ZenodoError {
-        if e.message.contains("E_REGISTRY_DRIFT") { caught += 1 }
+        e12Ok = e.message.contains("E_REGISTRY_DRIFT")
     }
+    record("E12_MIDRUN_REGISTRY_DRIFT", e12Ok)
 
     // E13: Non-idempotent POST retry forbidden + POST 504 fails loud in 1 shot
     var polRej = false
@@ -2315,16 +2344,19 @@ func run18EdgeTraps(root: URL, reg: ZenodoRegistry, samplePlan: SealedUploadPlan
     mockPost504.injectFault(.post, "/deposit/depositions", .http(code: 504, body: "Gateway Time-out"))
     var fsmPost504 = try TransportFsm(policy: try TransportPolicy.idempotentRetryOnly(3))
     let repPost504 = fsmPost504.runDraft(mockPost504, plan: samplePlan)
-    if polRej && repPost504.postCalls == 1 && repPost504.bytesUploaded == 0 && mockPost504.createdDraftsTotal == 0 && repPost504.finalState == .haltedFailLoud && (repPost504.error?.contains("E_POST_SINGLE_SHOT") ?? false) {
-        caught += 1
-    }
+    record(
+        "E13_POST_SINGLE_SHOT_NO_RETRY",
+        polRej && repPost504.postCalls == 1 && repPost504.bytesUploaded == 0 && mockPost504.createdDraftsTotal == 0 && repPost504.finalState == .haltedFailLoud && (repPost504.error?.contains("E_POST_SINGLE_SHOT") ?? false)
+    )
 
     // E14: Upload-before-metadata structurally rejected
     var fsmOrder = try TransportFsm(policy: .strictFailLoud)
     fsmOrder.state = .draftCreated(30_000_001)
+    var e14Ok = false
     do { _ = try fsmOrder.guardUploadOrder() } catch let e as ZenodoError {
-        if e.message.contains("E_UPLOAD_BEFORE_METADATA") { caught += 1 }
+        e14Ok = e.message.contains("E_UPLOAD_BEFORE_METADATA")
     }
+    record("E14_UPLOAD_BEFORE_METADATA_GUARD", e14Ok)
 
     // E15: Excessive / duplicate / empty files rejected
     let sf1 = try makeSealedFile(filename: "a.pdf", diskSource: nil, bytes: Array("%PDF-1.4\n".utf8))
@@ -2337,25 +2369,27 @@ func run18EdgeTraps(root: URL, reg: ZenodoRegistry, samplePlan: SealedUploadPlan
     if (try? finalizeSealedPlan(slug: "s", paperId: "p", version: "1.0.0", policy: .pdfOnly, registrySha256: "0", metadataJson: "{}", payloadFnv64: 0, files: [sf1, sf2])) != nil { e15Ok = false }
     if (try? finalizeSealedPlan(slug: "s", paperId: "p", version: "1.0.0", policy: .triad, registrySha256: "0", metadataJson: "{}", payloadFnv64: 0, files: [sf1, dup1, sf3])) != nil { e15Ok = false }
     if (try? makeSealedFile(filename: "empty.pdf", diskSource: nil, bytes: [])) != nil { e15Ok = false }
-    if e15Ok { caught += 1 }
+    record("E15_EXCESSIVE_DUPLICATE_EMPTY_FILE", e15Ok)
 
     // E16: Wire MD5 mismatch halts + rolls back
     let mockMd5 = MockZenodoTransport(startDepId: 30_000_010)
     mockMd5.corruptMd5ForFile = samplePlan.files[0].filename
     var fsmMd5 = try TransportFsm(policy: .strictFailLoud)
     let repMd5 = fsmMd5.runDraft(mockMd5, plan: samplePlan)
-    if repMd5.deleteCalls == 1 && mockMd5.activeDrafts.isEmpty && repMd5.finalState == .rolledBack(30_000_010) && (repMd5.error?.contains("E_WIRE_MD5_MISMATCH") ?? false) {
-        caught += 1
-    }
+    record(
+        "E16_WIRE_MD5_MISMATCH_ROLLBACK",
+        repMd5.deleteCalls == 1 && mockMd5.activeDrafts.isEmpty && repMd5.finalState == .rolledBack(30_000_010) && (repMd5.error?.contains("E_WIRE_MD5_MISMATCH") ?? false)
+    )
 
     // E17: Metadata HTTP 400 fails BEFORE uploading files + rolls back
     let mock400 = MockZenodoTransport(startDepId: 30_000_020)
     mock400.injectFault(.put, "/deposit/depositions/", .http(code: 400, body: "Validation error"))
     var fsm400 = try TransportFsm(policy: .strictFailLoud)
     let rep400 = fsm400.runDraft(mock400, plan: samplePlan)
-    if rep400.putFileCalls == 0 && rep400.bytesUploaded == 0 && rep400.deleteCalls == 1 && mock400.activeDrafts.isEmpty && rep400.finalState == .rolledBack(30_000_020) {
-        caught += 1
-    }
+    record(
+        "E17_METADATA_400_ZERO_BYTES_ROLLBACK",
+        rep400.putFileCalls == 0 && rep400.bytesUploaded == 0 && rep400.deleteCalls == 1 && mock400.activeDrafts.isEmpty && rep400.finalState == .rolledBack(30_000_020)
+    )
 
     // E18: Idempotent PUT 504: strict fail-loud rolls back; opt-in retry recovers with warning & 0 duplicate drafts
     let mockStrict = MockZenodoTransport(startDepId: 30_000_030)
@@ -2368,15 +2402,41 @@ func run18EdgeTraps(root: URL, reg: ZenodoRegistry, samplePlan: SealedUploadPlan
     var fsmRetry = try TransportFsm(policy: try TransportPolicy.idempotentRetryOnly(3))
     let repRetry = fsmRetry.runDraft(mockRetry, plan: samplePlan)
 
-    if repStrict.finalState == .rolledBack(30_000_030) && mockStrict.activeDrafts.isEmpty && repStrict.retryWarnings.isEmpty
-        && repRetry.finalState == .completeDraft(30_000_040, "10.5281/zenodo.30000040")
-        && repRetry.postCalls == 1 && repRetry.retryWarnings.count == 1
-        && mockRetry.createdDraftsTotal == 1 && mockRetry.activeDrafts.count == 1
-    {
-        caught += 1
-    }
+    record(
+        "E18_PUT_504_STRICT_VS_IDEMPOTENT_RETRY",
+        repStrict.finalState == .rolledBack(30_000_030) && mockStrict.activeDrafts.isEmpty && repStrict.retryWarnings.isEmpty
+            && repRetry.finalState == .completeDraft(30_000_040, "10.5281/zenodo.30000040")
+            && repRetry.postCalls == 1 && repRetry.retryWarnings.count == 1
+            && mockRetry.createdDraftsTotal == 1 && mockRetry.activeDrafts.count == 1
+    )
 
-    return caught
+    return (caught, acc)
+}
+
+func runFleetVerdict(root: URL) throws {
+    guard sha256Hex(Array("abc".utf8)) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          sha256Hex([]) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          wireMd5Hex(Array("abc".utf8)) == "900150983cd24fb0d6963f7d28e17f72",
+          wireMd5Hex([]) == "d41d8cd98f00b204e9800998ecf8427e" else {
+        throw ZenodoError("Crypto vector self-check failed")
+    }
+    let regUrl = root.appendingPathComponent("data/zenodo/paper_dois.json")
+    let reg = try loadRegistry(at: regUrl)
+    guard reg.papers.count >= 19 else { throw ZenodoError("Expected >= 19 canonical papers") }
+    let lastIdx = reg.papers.count - 1
+    for (idx, entry) in reg.papers.enumerated() {
+        let p1 = try buildZenodoMetadata(root: root, entry: entry, repoMeta: reg.repoMeta, allPapers: reg.papers).toCanonicalJson()
+        if idx == 0 || idx == lastIdx {
+            let p2 = try buildZenodoMetadata(root: root, entry: entry, repoMeta: reg.repoMeta, allPapers: reg.papers).toCanonicalJson()
+            if p1 != p2 { throw ZenodoError("Z6 FAIL: nondeterministic metadata JSON on \(entry.slug)") }
+        }
+    }
+    let samplePlan = try sealUploadPlan(root: root, reg: reg, entry: reg.papers[0], policy: .pdfOnly)
+    try samplePlan.verifyNoMidrunMutation(registryPath: regUrl)
+    if samplePlan.files.count != 1 { throw ZenodoError("Z4 FAIL: pdf-only expected 1 file") }
+    let (traps, trapXor) = try run18EdgeTrapsDetailed(root: root, reg: reg, samplePlan: samplePlan)
+    guard traps == 18 else { throw ZenodoError("Edge traps failed: \(traps)/18") }
+    print("{\"schema\":\"morpheus.verdict.v1\",\"engine\":\"zenodo_publisher_swift\",\"language\":\"Pure Swift 6.4\",\"status\":\"PASS\",\"traps_passed\":\(traps),\"traps_total\":18,\"digest\":\"xor=\(hex16(trapXor))\"}")
 }
 
 func runSelfTest(root: URL, jsonMode: Bool) throws {
@@ -2469,6 +2529,7 @@ func runBenchmark(root: URL, iters: Int, policy: BundlePolicy) throws {
 do {
     let args = Array(CommandLine.arguments.dropFirst())
     var selfTest = false
+    var verdictJson = false
     var jsonMode = false
     var benchIters: Int? = nil
     var paperSlug: String? = nil
@@ -2478,6 +2539,7 @@ do {
     while idx < args.count {
         switch args[idx] {
         case "--self-test": selfTest = true
+        case "--verdict-json": verdictJson = true
         case "--json": jsonMode = true
         case "--bench":
             idx += 1
@@ -2498,9 +2560,13 @@ do {
         }
         idx += 1
     }
-    if !selfTest && benchIters == nil && paperSlug == nil { selfTest = true }
+    if !selfTest && !verdictJson && benchIters == nil && paperSlug == nil { selfTest = true }
 
     let root = try findRepoRoot()
+    if verdictJson {
+        try runFleetVerdict(root: root)
+        exit(0)
+    }
     if selfTest {
         try runSelfTest(root: root, jsonMode: jsonMode)
     }
