@@ -351,9 +351,9 @@ jobs:
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.DiscreteFlatVerify | tee /tmp/p20_java.out
           java -cp /tmp/morpheus-java-build com.ergentics.morpheus.SpectralInterlacingVerify | tee /tmp/p21_java.out
 
-          rm -f /tmp/corr_swift.out /tmp/corr_swift /tmp/core_thesis_swift /tmp/dim_verifier_swift /tmp/p17_swift.out /tmp/p17_swift /tmp/p22_swift.out /tmp/p22_swift
+          rm -f /tmp/corr_swift.out /tmp/corr_swift /tmp/core_thesis_swift /tmp/dim_verifier_swift /tmp/zenodo_swift.out /tmp/zenodo_swift /tmp/p17_swift.out /tmp/p17_swift /tmp/p22_swift.out /tmp/p22_swift
           if command -v swiftc >/dev/null 2>&1; then
-            echo "=== CI-15/CI-16 & Papers #17/#22 Pure Swift Strict Memory Safety (SE-0458, -warnings-as-errors), Core Thesis Bot, & Dimension Verifier Bot ==="
+            echo "=== CI-15/CI-16 & Papers #17/#22 Pure Swift Strict Memory Safety (SE-0458, -warnings-as-errors), Core Thesis Bot, Dimension Verifier Bot, & Zenodo Publisher Engine ==="
             swiftc -O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety \
               tests/correspondence_swift/correspondence_verify.swift -o /tmp/corr_swift
             /tmp/corr_swift | tee /tmp/corr_swift.out
@@ -369,7 +369,10 @@ jobs:
             swiftc -O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety \
               tests/dimension_bot_swift/dimension_verifier_bot.swift -o /tmp/dim_verifier_swift
             /tmp/dim_verifier_swift --self-test --audit-repo
-            rm -f /tmp/core_thesis_swift /tmp/dim_verifier_swift /tmp/p17_swift /tmp/p22_swift
+            swiftc -O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety \
+              tests/zenodo_publisher_swift/zenodo_publisher_bot.swift -o /tmp/zenodo_swift
+            /tmp/zenodo_swift --self-test | tee /tmp/zenodo_swift.out
+            rm -f /tmp/core_thesis_swift /tmp/dim_verifier_swift /tmp/zenodo_swift /tmp/p17_swift /tmp/p22_swift
             swiftc -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety -typecheck \
               swiftpp/Sources/ErgenticsSwift/*.swift
           fi
@@ -706,11 +709,32 @@ jobs:
               f"CI-16 4-plane Security Lattice mismatch: rust={(lat_rs_x, lat_rs_f)} cpp={(lat_cpp_x, lat_cpp_f)} exp={lat_exp}"
           )
           print(f"  [PASS] CI-16 4-Plane Security Lattice live Apache-2.0 Rust <-> C++20(g++/clang++) <-> Lean4 <-> Python exact: xor={lat_rs_x} fnv={lat_rs_f}")
+
+          def extract_zenodo_digests(text, label):
+              keys = ("payload_xor", "pdf_sha_xor", "pdf_md5_xor", "tar_sha_xor", "tar_md5_xor")
+              out = []
+              for k in keys:
+                  m = re.search(rf"{k}=(0x[0-9a-fA-F]{{16}})", text)
+                  assert m, f"Missing {k} in {label}"
+                  out.append(m.group(1).lower())
+              return tuple(out)
+
+          zen_py = subprocess.check_output(["python3", "-W", "error", "tests/zenodo_paper_publisher.py", "--self-test"], text=True)
+          z_py = extract_zenodo_digests(zen_py, "zenodo_py")
+          z_rs = extract_zenodo_digests(pathlib.Path("/tmp/zenodo_rust.out").read_text(encoding="utf-8"), "zenodo_rust")
+          assert z_py == z_rs, f"Zenodo Python vs Rust 0-bit parity mismatch: py={z_py} rust={z_rs}"
+          z_planes = "Python <-> Rust"
+          zen_sw_path = pathlib.Path("/tmp/zenodo_swift.out")
+          if zen_sw_path.is_file():
+              z_sw = extract_zenodo_digests(zen_sw_path.read_text(encoding="utf-8"), "zenodo_swift")
+              assert z_sw == z_py, f"Zenodo Swift vs Python 0-bit parity mismatch: swift={z_sw} py={z_py}"
+              z_planes += " <-> Swift"
+          print(f"  [PASS] Zenodo Publisher live {z_planes} 0-bit parity exact: payload_xor={z_rs[0]} pdf_md5_xor={z_rs[2]}")
           PY
 
           rm -rf /tmp/ergentics-cxx-gxx /tmp/ergentics-cxx-clang /tmp/ergentics-cxx-ubsan /tmp/morpheus-java-build \
             /tmp/hs1_* /tmp/hs2_* /tmp/hs3_* /tmp/pc3_* /tmp/pc4_* /tmp/pc5_* /tmp/pc6_* /tmp/pc7_* /tmp/em_* /tmp/pc8_* /tmp/p16_* /tmp/p17_* /tmp/p18_* /tmp/p19_* /tmp/p20_* /tmp/p21_* /tmp/d8_* \
-            /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_* /tmp/safe_rust.out /tmp/lattice_rust.out /tmp/safety_* /tmp/zfcrb_*
+            /tmp/lex_rust.out /tmp/for_rust.out /tmp/corr_* /tmp/safe_rust.out /tmp/lattice_rust.out /tmp/safety_* /tmp/zfcrb_* /tmp/zenodo_rust.out /tmp/zenodo_swift.out
 
   lean-formal-oracles:
     name: Lean 4.36.0 Formal Oracles (27 Core Projects)
