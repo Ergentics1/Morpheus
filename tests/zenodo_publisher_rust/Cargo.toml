@@ -1,0 +1,21 @@
+[package]
+name = "morpheus-zenodo-publisher"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0"
+description = "Self-contained zero-crate Pure Rust Ed. 2024 Zenodo Per-Paper Preprint Preflight, Sealed Bundle Compiler, and Fail-Loud Transport State Machine for Morpheus"
+
+[lib]
+name = "morpheus_zenodo_publisher"
+path = "src/lib.rs"
+
+[[bin]]
+name = "morpheus-zenodo-publisher"
+path = "src/main.rs"
+
+[lints.rust]
+unsafe_code = "forbid"
+deprecated = "forbid"
+deprecated_in_future = "forbid"
+non_ascii_idents = "forbid"
