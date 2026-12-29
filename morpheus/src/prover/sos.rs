@@ -36,6 +36,7 @@ pub enum SosStrategy {
     CyclicOrderCone,
     PositivstellensatzCone,
     PutinarIdealSos,
+    PosMultPositivstellensatz,
     ArtinHilbert17,
 }
 
@@ -49,6 +50,7 @@ impl SosStrategy {
             Self::CyclicOrderCone => "cyclic_order_cone",
             Self::PositivstellensatzCone => "positivstellensatz_cone",
             Self::PutinarIdealSos => "putinar_ideal_sos",
+            Self::PosMultPositivstellensatz => "pos_mult_positivstellensatz",
             Self::ArtinHilbert17 => "artin_hilbert17",
         }
     }
@@ -66,6 +68,31 @@ pub enum SosCertKind {
     IdealDirect {
         eq_cofactors: Vec<(usize, MPoly)>,
         terms: Vec<SosTerm>,
+    },
+    /// Positive-Multiplier Stengle / Positivstellensatz certificate (`v0.5`):
+    /// `mult_poly` is strictly positive (`mult_poly == sum mult_terms > 0`), and
+    /// `mult_poly * goal_poly == sum_{(j, cof)} cof * hyp_j + sum prod_terms` (`>= 0` or `> 0`),
+    /// canceling `mult_poly > 0` unconditionally over ordered fields / integral domains.
+    PosMult {
+        mult_poly: MPoly,
+        mult_terms: Vec<SosTerm>,
+        eq_cofactors: Vec<(usize, MPoly)>,
+        prod_terms: Vec<SosTerm>,
+    },
+    /// Nonnegative Difference-of-Squares Positive-Multiplier Positivstellensatz (`v0.5`):
+    /// For non-strict `goal_poly >= 0`, `hyps[idx_a] = A >= 0`, `hyps[idx_b] = B >= 0`,
+    /// `scale > 0`, `scale * (A - B) == goal_poly`, `mult_poly == sum mult_terms > 0`, and
+    /// `mult_poly * (A + B) * goal_poly == sum_{(j, cof)} cof * hyp_j + sum prod_terms >= 0`.
+    /// When `A + B == 0`, `A == B == 0` forces `goal_poly == 0`; when `A + B > 0`,
+    /// canceling `mult_poly * (A + B) > 0` yields `goal_poly >= 0`.
+    DiffSqPosMult {
+        idx_a: usize,
+        idx_b: usize,
+        scale: BigRat,
+        mult_poly: MPoly,
+        mult_terms: Vec<SosTerm>,
+        eq_cofactors: Vec<(usize, MPoly)>,
+        prod_terms: Vec<SosTerm>,
     },
     /// `goal_poly` is fully S_n symmetric (when `terms_in_diffs_alt` is `None`) OR
     /// C_3 cyclic symmetric (when `terms_in_diffs_alt` is `Some`), hypotheses guarantee `x_i >= 0`,
@@ -519,6 +546,195 @@ fn find_poly_counterexample_grid(
     None
 }
 
+/// Extracts an explicit linear-in-`v` binding `x_v = rhs(other_vars)` from `hp == 0`,
+/// where `v` appears ONLY in a single degree-1 term `c * x_v` (`c != 0`) and nowhere else in `hp`.
+fn extract_linear_var_binding(hp: &MPoly, prefer_free: &[bool]) -> Option<(usize, MPoly)> {
+    let nvars = hp.nvars();
+    if hp.terms().len() < 2 {
+        return None;
+    }
+    for v in 0..nvars {
+        if !prefer_free.get(v).copied().unwrap_or(false) {
+            continue;
+        }
+        let mut lin_coeff: Option<BigRat> = None;
+        let mut valid = true;
+        let mut rest = MPoly::zero(nvars);
+        for (exp, c) in hp.terms() {
+            if exp[v] == 0 {
+                rest.add_term(exp.clone(), c.clone());
+            } else if exp[v] == 1 && exp.iter().sum::<u32>() == 1 {
+                lin_coeff = Some(c.clone());
+            } else {
+                valid = false;
+                break;
+            }
+        }
+        if let (true, Some(c)) = (valid, lin_coeff) {
+            if !c.is_zero() {
+                if let Ok(neg_inv) = c.neg().inv() {
+                    return Some((v, rest.scale(&neg_inv)));
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Stage 0d: Equality-eliminated & active-face rational counterexample falsifier for
+/// high-dimensional (`2..=10` vars) semialgebraic refutations (e.g., Ward threshold sharpness).
+/// Every returned witness is independently verified in exact `BigRat` arithmetic via `is_counterexample`.
+fn find_active_face_counterexample(
+    nvars: usize,
+    domain: Domain,
+    hyps: &[(MPoly, bool, bool)],
+    goal_poly: &MPoly,
+    goal_strict: bool,
+) -> Option<Vec<BigRat>> {
+    if domain != Domain::Rat || !(2..=10).contains(&nvars) || hyps.is_empty() {
+        return None;
+    }
+    let mut is_free = vec![true; nvars];
+    let mut raw_bindings: Vec<(usize, MPoly)> = Vec::new();
+
+    // Pass 1: Mandatory explicit equalities (`x_v == rhs(others)`).
+    for (hp, is_eq, _) in hyps {
+        if *is_eq {
+            if let Some((v, rhs)) = extract_linear_var_binding(hp, &is_free) {
+                is_free[v] = false;
+                raw_bindings.push((v, rhs));
+            }
+        }
+    }
+
+    // Pass 2: Candidate tight non-strict boundary faces (`h_i == 0`) to reduce free dimension to <= 4.
+    for (hp, is_eq, is_strict) in hyps {
+        if *is_eq || *is_strict {
+            continue;
+        }
+        let free_cnt = is_free.iter().filter(|&&f| f).count();
+        if free_cnt <= 3 {
+            break;
+        }
+        if let Some((v, rhs)) = extract_linear_var_binding(hp, &is_free) {
+            // Avoid creating a binding cycle against already-bound variables.
+            let mut dep_ok = true;
+            let mut test_bindings = raw_bindings.clone();
+            test_bindings.push((v, rhs.clone()));
+            let mut resolved = is_free.clone();
+            resolved[v] = false;
+            let mut rem = test_bindings.len();
+            let mut done = vec![false; test_bindings.len()];
+            while rem > 0 {
+                let mut progressed = false;
+                for (bi, (bv, brhs)) in test_bindings.iter().enumerate() {
+                    if done[bi] {
+                        continue;
+                    }
+                    let deps_ready = brhs.terms().keys().all(|exp| {
+                        exp.iter()
+                            .enumerate()
+                            .all(|(k, &e)| e == 0 || resolved[k])
+                    });
+                    if deps_ready {
+                        resolved[*bv] = true;
+                        done[bi] = true;
+                        rem -= 1;
+                        progressed = true;
+                    }
+                }
+                if !progressed {
+                    dep_ok = false;
+                    break;
+                }
+            }
+            if dep_ok {
+                is_free[v] = false;
+                raw_bindings.push((v, rhs));
+            }
+        }
+    }
+
+    let free_vars: Vec<usize> = (0..nvars).filter(|&v| is_free[v]).collect();
+    if free_vars.is_empty() || free_vars.len() > 4 {
+        return None;
+    }
+
+    // Topological sort of `raw_bindings` so dependencies are evaluated before dependents.
+    let mut resolved = is_free.clone();
+    let mut ordered_bindings: Vec<(usize, MPoly)> = Vec::with_capacity(raw_bindings.len());
+    let mut used = vec![false; raw_bindings.len()];
+    while ordered_bindings.len() < raw_bindings.len() {
+        let mut progressed = false;
+        for (bi, (bv, brhs)) in raw_bindings.iter().enumerate() {
+            if used[bi] {
+                continue;
+            }
+            let deps_ready = brhs.terms().keys().all(|exp| {
+                exp.iter()
+                    .enumerate()
+                    .all(|(k, &e)| e == 0 || resolved[k])
+            });
+            if deps_ready {
+                resolved[*bv] = true;
+                used[bi] = true;
+                ordered_bindings.push((*bv, brhs.clone()));
+                progressed = true;
+            }
+        }
+        if !progressed {
+            return None;
+        }
+    }
+
+    let q = |p: i64, d: i64| BigRat::new(BigInt::from_i64(p), BigInt::from_i64(d)).ok();
+    let grid: Vec<BigRat> = if free_vars.len() <= 3 {
+        [(1, 2), (2, 3), (1, 1), (4, 3), (2, 1), (4, 1), (8, 1)]
+            .into_iter()
+            .filter_map(|(p, d)| q(p, d))
+            .collect()
+    } else {
+        [(1, 2), (2, 3), (1, 1), (4, 3), (2, 1)]
+            .into_iter()
+            .filter_map(|(p, d)| q(p, d))
+            .collect()
+    };
+
+    let fdim = free_vars.len();
+    let total = grid.len().checked_pow(fdim as u32).unwrap_or(usize::MAX);
+    if total > 1000 {
+        return None;
+    }
+    let mut idx = vec![0usize; fdim];
+    let mut pt = vec![BigRat::zero(); nvars];
+    for _ in 0..total {
+        for (pos, &fv) in free_vars.iter().enumerate() {
+            pt[fv] = grid[idx[pos]].clone();
+        }
+        let mut eval_ok = true;
+        for (bv, brhs) in &ordered_bindings {
+            match brhs.eval(&pt) {
+                Ok(val) => pt[*bv] = val,
+                Err(_) => {
+                    eval_ok = false;
+                    break;
+                }
+            }
+        }
+        if eval_ok && is_counterexample(hyps, goal_poly, goal_strict, domain, &pt) {
+            return Some(pt);
+        }
+        for pos in (0..fdim).rev() {
+            idx[pos] += 1;
+            if idx[pos] < grid.len() {
+                break;
+            }
+            idx[pos] = 0;
+        }
+    }
+    None
+}
+
 fn find_poly_counterexample_deep(
     nvars: usize,
     domain: Domain,
@@ -534,7 +750,15 @@ fn find_poly_counterexample_deep(
             return Some(pt);
         }
     }
-    // Stage 0c: Multivariate damped diagonal-Newton descent + exact CF rational snap
+    // Stage 0c: Equality-eliminated & active-face rational counterexample falsifier
+    if nvars >= 2 {
+        if let Some(pt) =
+            find_active_face_counterexample(nvars, domain, hyps, goal_poly, goal_strict)
+        {
+            return Some(pt);
+        }
+    }
+    // Stage 0d: Multivariate damped diagonal-Newton descent + exact CF rational snap
     if nvars >= 2 {
         if let Some(pt) =
             find_multivariate_gradient_counterexample(nvars, domain, hyps, goal_poly, goal_strict)
@@ -1592,9 +1816,13 @@ fn try_conic_hyp_combination(
         .map(|(hp, _, _)| hp.total_degree())
         .max()
         .unwrap_or(0);
-    // Permit degree-canceling conic combinations (e.g., degree-3 cavity/Citardauq hypotheses
-    // and symbolic n-dependent McKay/configuration-model denominators).
-    let gen_deg = deg.max(max_hyp_deg).min(6).max(deg);
+    // Permit degree-canceling conic combinations (e.g., degree-3 cavity/Citardauq hypotheses,
+    // symbolic n-dependent McKay denominators, and degree-5/6 Ward-to-Citardauq edge bootstraps).
+    let gen_deg = if deg <= 5 && max_hyp_deg <= 5 {
+        (deg.max(max_hyp_deg) + 1).min(6).max(deg)
+    } else {
+        deg.max(max_hyp_deg).min(6).max(deg)
+    };
 
     // Candidate generators: `(is_eq, hyp_mask, base_sq_poly, gen_poly)` where
     // `gen_poly == base_sq_poly^2 * prod_{idx in hyp_mask} hyps[idx]` for inequalities.
@@ -1640,12 +1868,12 @@ fn try_conic_hyp_combination(
             if hyps[i].0.total_degree() + hyps[j].0.total_degree() <= gen_deg {
                 gens.push((false, vec![i, j], one.clone(), hyps[i].0.mul(&hyps[j].0)));
                 pair_count += 1;
-                if pair_count >= 48 {
+                if pair_count >= 120 {
                     break;
                 }
             }
         }
-        if pair_count >= 48 {
+        if pair_count >= 120 {
             break;
         }
     }
@@ -1680,19 +1908,190 @@ fn try_conic_hyp_combination(
                     }
                     gens.push((false, vec![i, j, k], one.clone(), hij.mul(&hyps[k].0)));
                     triple_count += 1;
-                    if triple_count >= 64 {
+                    if triple_count >= 144 {
                         break;
                     }
                 }
-                if triple_count >= 64 {
+                if triple_count >= 144 {
                     break;
                 }
             }
-            if triple_count >= 64 {
+            if triple_count >= 144 {
                 break;
             }
         }
     }
+    // Include monomial-weighted inequality products `(prod of nonnegative single-var hyps) * h_j`
+    // and `(prod of nonnegative single-var hyps) * h_lin * h_j` for variables active in `poly`
+    // (closes multi-factor bootstrap chains like Ward-to-Citardauq in degree <= 6).
+    if gen_deg >= 4 && gen_deg <= 6 {
+        let mut active_vars = vec![false; nvars];
+        for exp in poly.terms().keys() {
+            for (v, &e) in exp.iter().enumerate() {
+                if e > 0 {
+                    active_vars[v] = true;
+                }
+            }
+        }
+        // Single-variable nonnegative hypotheses `c * x_v >= 0` (or `> 0`) for active variables.
+        let mut var_hyps: Vec<(usize, MPoly)> = Vec::new();
+        for (idx, (hp, is_eq, _)) in hyps.iter().enumerate() {
+            if *is_eq || hp.terms().len() != 1 || hp.total_degree() != 1 {
+                continue;
+            }
+            let (exp, c) = hp.terms().iter().next().unwrap();
+            if c.is_pos() {
+                if let Some(v) = exp.iter().position(|&e| e == 1) {
+                    if active_vars[v] && var_hyps.len() < 5 {
+                        var_hyps.push((idx, hp.clone()));
+                    }
+                }
+            }
+        }
+        if !var_hyps.is_empty() {
+            // Build degree-2 and degree-3 monomials of active nonnegative single-var hypotheses,
+            // prioritizing distinct-variable (square-free) products like `n * sigma` and `n * sigma * delta`.
+            let mut mono_weights: Vec<(Vec<usize>, MPoly)> = Vec::new();
+            for a in 0..var_hyps.len() {
+                for b in (a + 1)..var_hyps.len() {
+                    let mab = var_hyps[a].1.mul(&var_hyps[b].1);
+                    mono_weights.push((vec![var_hyps[a].0, var_hyps[b].0], mab.clone()));
+                    if gen_deg >= 5 {
+                        for c in (b + 1)..var_hyps.len() {
+                            mono_weights.push((
+                                vec![var_hyps[a].0, var_hyps[b].0, var_hyps[c].0],
+                                mab.mul(&var_hyps[c].1),
+                            ));
+                        }
+                    }
+                }
+            }
+            for a in 0..var_hyps.len() {
+                let maa = var_hyps[a].1.mul(&var_hyps[a].1);
+                mono_weights.push((vec![var_hyps[a].0, var_hyps[a].0], maa.clone()));
+                if gen_deg >= 5 {
+                    for b in 0..var_hyps.len() {
+                        if b != a && mono_weights.len() < 32 {
+                            let mut mask = vec![var_hyps[a].0, var_hyps[a].0, var_hyps[b].0];
+                            mask.sort_unstable();
+                            mono_weights.push((mask, maa.mul(&var_hyps[b].1)));
+                        }
+                    }
+                }
+            }
+            let single_var_set: BTreeSet<usize> = var_hyps.iter().map(|(i, _)| *i).collect();
+            let lin_nonmono: Vec<usize> = hyps
+                .iter()
+                .enumerate()
+                .filter(|(i, (hp, is_eq, _))| {
+                    !*is_eq
+                        && !single_var_set.contains(i)
+                        && hp.total_degree() == 1
+                        && !hp.is_zero()
+                })
+                .map(|(i, _)| i)
+                .take(4)
+                .collect();
+            let mut weighted_count = 0usize;
+            for (m_mask, m_poly) in &mono_weights {
+                let md = m_poly.total_degree();
+                for (j, (hj, is_eq, _)) in hyps.iter().enumerate() {
+                    if *is_eq || hj.is_zero() || single_var_set.contains(&j) {
+                        continue;
+                    }
+                    let dj = hj.total_degree();
+                    if dj == 0 {
+                        continue;
+                    }
+                    if md + dj <= gen_deg && weighted_count < 360 {
+                        let mut mask = m_mask.clone();
+                        mask.push(j);
+                        mask.sort_unstable();
+                        gens.push((false, mask, one.clone(), m_poly.mul(hj)));
+                        weighted_count += 1;
+                    }
+                    for &li in &lin_nonmono {
+                        if weighted_count >= 360 {
+                            continue;
+                        }
+                        if md + dj + 1 <= gen_deg {
+                            let mut mask = m_mask.clone();
+                            mask.push(li);
+                            mask.push(j);
+                            mask.sort_unstable();
+                            gens.push((
+                                false,
+                                mask,
+                                one.clone(),
+                                m_poly.mul(&hyps[li].0).mul(hj),
+                            ));
+                            weighted_count += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if gens.is_empty() {
+        return Ok(None);
+    }
+
+    // Exact fixed-point nonnegative-cone deductive pruning:
+    // Any monomial row `alpha` untouched by equality columns where `poly[alpha] == 0`
+    // and all active inequality generators have the same sign forces those weights to `0`.
+    let mut active = vec![true; gens.len()];
+    loop {
+        let mut monom_flags: BTreeMap<&Vec<u32>, (bool, bool, bool)> = BTreeMap::new();
+        for (c_idx, (is_eq, _, _, gp)) in gens.iter().enumerate() {
+            if !active[c_idx] {
+                continue;
+            }
+            for (exp, coeff) in gp.terms() {
+                let entry = monom_flags.entry(exp).or_insert((false, false, false));
+                if *is_eq {
+                    entry.0 = true;
+                } else if coeff.is_pos() {
+                    entry.1 = true;
+                } else if coeff.is_neg() {
+                    entry.2 = true;
+                }
+            }
+        }
+        // Check immediate infeasibility on target monomials of `poly`.
+        for (exp, rhs_c) in poly.terms() {
+            let (has_eq, has_pos, has_neg) =
+                monom_flags.get(exp).copied().unwrap_or((false, false, false));
+            if !has_eq && ((rhs_c.is_pos() && !has_pos) || (rhs_c.is_neg() && !has_neg)) {
+                return Ok(None);
+            }
+        }
+        let mut changed = false;
+        for (c_idx, (is_eq, _, _, gp)) in gens.iter().enumerate() {
+            if !active[c_idx] || *is_eq {
+                continue;
+            }
+            let forced_zero = gp.terms().keys().any(|exp| {
+                if !poly.coeff(exp).is_zero() {
+                    return false;
+                }
+                let (has_eq, has_pos, has_neg) =
+                    monom_flags.get(exp).copied().unwrap_or((false, false, false));
+                !has_eq && (has_pos ^ has_neg)
+            });
+            if forced_zero {
+                active[c_idx] = false;
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    let gens: Vec<(bool, Vec<usize>, MPoly, MPoly)> = gens
+        .into_iter()
+        .zip(active.into_iter())
+        .filter_map(|(g, keep)| if keep { Some(g) } else { None })
+        .collect();
     if gens.is_empty() {
         return Ok(None);
     }
@@ -1711,7 +2110,7 @@ fn try_conic_hyp_combination(
     }
     let nrows = row_map.len();
     let ncols = gens.len();
-    if nrows == 0 || nrows > 192 {
+    if nrows == 0 || nrows > 320 {
         return Ok(None);
     }
 
@@ -2767,6 +3166,568 @@ fn try_artin_hilbert17(poly: &MPoly) -> Result<Option<SosCert>, String> {
 }
 
 // ---------------------------------------------------------------------------
+// 7b. Positive-Multiplier Stengle / Positivstellensatz (v0.5)
+// ---------------------------------------------------------------------------
+
+fn sos_terms_strict_ok(terms: &[SosTerm], hyps: &[(MPoly, bool, bool)]) -> bool {
+    terms.iter().any(|t| {
+        t.coeff.is_pos()
+            && t.poly.is_constant()
+            && !t.poly.const_term().is_zero()
+            && t.hyp_mask.iter().all(|&idx| {
+                hyps.get(idx)
+                    .is_some_and(|(_, is_eq, is_strict)| !*is_eq && *is_strict)
+            })
+    })
+}
+
+fn mul_sos_terms(a: &[SosTerm], b: &[SosTerm]) -> Vec<SosTerm> {
+    let mut out = Vec::with_capacity(a.len() * b.len());
+    for ta in a {
+        for tb in b {
+            let mut mask = Vec::with_capacity(ta.hyp_mask.len() + tb.hyp_mask.len());
+            mask.extend_from_slice(&ta.hyp_mask);
+            mask.extend_from_slice(&tb.hyp_mask);
+            mask.sort_unstable();
+            out.push(SosTerm {
+                coeff: ta.coeff.mul(&tb.coeff),
+                hyp_mask: mask,
+                poly: ta.poly.mul(&tb.poly),
+            });
+        }
+    }
+    out
+}
+
+fn pow_sos_terms(base: &[SosTerm], exp: u32, nvars: usize) -> Vec<SosTerm> {
+    let mut acc = vec![SosTerm {
+        coeff: BigRat::one(),
+        hyp_mask: Vec::new(),
+        poly: MPoly::one(nvars),
+    }];
+    for _ in 0..exp {
+        acc = mul_sos_terms(&acc, base);
+    }
+    acc
+}
+
+/// Public wrapper exposing strict inequality-cone positivity certification (`p > 0`).
+pub fn certify_strict_pos_cone_pub(
+    p: &MPoly,
+    hyps: &[(MPoly, bool, bool)],
+) -> Result<Option<Vec<SosTerm>>, String> {
+    certify_strict_pos_cone(p, hyps)
+}
+
+/// Certifies `p > 0` strictly from inequality hypotheses ONLY (no equality cofactors).
+fn certify_strict_pos_cone(
+    p: &MPoly,
+    hyps: &[(MPoly, bool, bool)],
+) -> Result<Option<Vec<SosTerm>>, String> {
+    if p.is_zero() {
+        return Ok(None);
+    }
+    let nvars = p.nvars();
+    if p.is_constant() {
+        if p.const_term().is_pos() {
+            return Ok(Some(vec![SosTerm {
+                coeff: p.const_term(),
+                hyp_mask: Vec::new(),
+                poly: MPoly::one(nvars),
+            }]));
+        }
+        return Ok(None);
+    }
+    // Fast path: direct positive scalar multiple of a single strict hypothesis.
+    for (idx, (hp, is_eq, is_strict)) in hyps.iter().enumerate() {
+        if *is_eq || !*is_strict || hp.terms().len() != p.terms().len() {
+            continue;
+        }
+        if let Some((e0, c0)) = hp.terms().iter().next() {
+            let cp = p.coeff(e0);
+            if !c0.is_zero() && !cp.is_zero() {
+                if let Ok(scale) = cp.div(c0) {
+                    if scale.is_pos() && hp.scale(&scale) == *p {
+                        return Ok(Some(vec![SosTerm {
+                            coeff: scale,
+                            hyp_mask: vec![idx],
+                            poly: MPoly::one(nvars),
+                        }]));
+                    }
+                }
+            }
+        }
+    }
+    if let Some((eq_cofs, terms)) = try_conic_hyp_combination(p, hyps, true)? {
+        if eq_cofs.is_empty() && sos_terms_strict_ok(&terms, hyps) {
+            return Ok(Some(terms));
+        }
+    }
+    Ok(None)
+}
+
+fn gcd_u32(mut a: u32, mut b: u32) -> u32 {
+    while b != 0 {
+        let t = a % b;
+        a = b;
+        b = t;
+    }
+    a
+}
+
+fn lcm_u32(a: u32, b: u32) -> u32 {
+    if a == 0 || b == 0 {
+        0
+    } else {
+        (a / gcd_u32(a, b)) * b
+    }
+}
+
+/// Extracts a 2-term equality hypothesis `h_i == 0` of pure-power binomial form:
+/// `sign * h_i == monom_p * x_target^deg_p - q_poly`, where `deg_p >= 2` and `monom_p` is
+/// a unit-coefficient monomial over strictly positive variables disjoint from `{target_v, forbid_v}`.
+fn extract_binomial_power_hyp(
+    hp: &MPoly,
+    target_v: usize,
+    forbid_v: usize,
+    strict_vars: &[Option<Vec<SosTerm>>],
+) -> Option<(u32, Vec<u32>, MPoly, BigRat)> {
+    if hp.terms().len() != 2 {
+        return None;
+    }
+    let nvars = hp.nvars();
+    let mut iter = hp.terms().iter();
+    let (e1, c1) = iter.next()?;
+    let (e2, c2) = iter.next()?;
+    let try_orient = |ep: &Vec<u32>, cp: &BigRat, eq: &Vec<u32>, cq: &BigRat| -> Option<(u32, Vec<u32>, MPoly, BigRat)> {
+        let deg_p = ep[target_v];
+        if deg_p < 2 || ep[forbid_v] > 0 || eq[target_v] > 0 || eq[forbid_v] > 0 {
+            return None;
+        }
+        let ratio = cq.neg().div(cp).ok()?;
+        let mut p_exps = ep.clone();
+        p_exps[target_v] = 0;
+        for (v, &ev) in p_exps.iter().enumerate() {
+            if ev > 0 && strict_vars.get(v).and_then(|o| o.as_ref()).is_none() {
+                return None;
+            }
+        }
+        let mut q_poly = MPoly::zero(nvars);
+        q_poly.add_term(eq.clone(), ratio);
+        let sign_scale = BigRat::one().div(cp).ok()?;
+        Some((deg_p, p_exps, q_poly, sign_scale))
+    };
+    try_orient(e1, c1, e2, c2).or_else(|| try_orient(e2, c2, e1, c1))
+}
+
+fn monom_from_exps(exps: &[u32]) -> MPoly {
+    let mut m = MPoly::zero(exps.len());
+    m.add_term(exps.to_vec(), BigRat::one());
+    m
+}
+
+fn strict_terms_for_monom(
+    exps: &[u32],
+    strict_vars: &[Option<Vec<SosTerm>>],
+) -> Option<Vec<SosTerm>> {
+    let nvars = exps.len();
+    let mut acc = vec![SosTerm {
+        coeff: BigRat::one(),
+        hyp_mask: Vec::new(),
+        poly: MPoly::one(nvars),
+    }];
+    for (v, &e) in exps.iter().enumerate() {
+        if e > 0 {
+            let base = strict_vars.get(v)?.as_ref()?;
+            let pe = pow_sos_terms(base, e, nvars);
+            acc = mul_sos_terms(&acc, &pe);
+        }
+    }
+    Some(acc)
+}
+
+fn telescoping_power_cofactor(a: &MPoly, b: &MPoly, r: u32) -> MPoly {
+    let nvars = a.nvars();
+    let mut acc = MPoly::zero(nvars);
+    for j in 0..r {
+        let term = a.pow_u32(r - 1 - j).mul(&b.pow_u32(j));
+        acc = acc.add(&term);
+    }
+    acc
+}
+
+/// Strategy B: Power-difference geometric-series ideal multiplier for symbolic crossover laws
+/// (e.g., `n^2 * e_edge^3 == 1, n * e_bulk^2 == 1, n > 1 => e_bulk > e_edge`).
+fn try_power_diff_pos_mult(
+    goal_poly: &MPoly,
+    hyps: &[(MPoly, bool, bool)],
+    goal_strict: bool,
+    strict_vars: &[Option<Vec<SosTerm>>],
+) -> Result<Option<SosCert>, String> {
+    if goal_poly.terms().len() != 2 || goal_poly.total_degree() != 1 {
+        return Ok(None);
+    }
+    let nvars = goal_poly.nvars();
+    let mut pos_v = None;
+    let mut neg_v = None;
+    let mut c_pos = BigRat::zero();
+    let mut c_neg = BigRat::zero();
+    for (exp, c) in goal_poly.terms() {
+        if let Some(v) = exp.iter().position(|&e| e == 1) {
+            if c.is_pos() {
+                pos_v = Some(v);
+                c_pos = c.clone();
+            } else if c.is_neg() {
+                neg_v = Some(v);
+                c_neg = c.neg();
+            }
+        }
+    }
+    let (Some(u_v), Some(v_v)) = (pos_v, neg_v) else {
+        return Ok(None);
+    };
+    if c_pos != c_neg {
+        return Ok(None);
+    }
+    let (Some(u_terms), Some(v_terms)) = (strict_vars[u_v].as_ref(), strict_vars[v_v].as_ref()) else {
+        return Ok(None);
+    };
+
+    let mut u_eqs = Vec::new();
+    let mut v_eqs = Vec::new();
+    for (h_idx, (hp, is_eq, _)) in hyps.iter().enumerate() {
+        if !*is_eq {
+            continue;
+        }
+        if let Some(info) = extract_binomial_power_hyp(hp, u_v, v_v, strict_vars) {
+            u_eqs.push((h_idx, info));
+        }
+        if let Some(info) = extract_binomial_power_hyp(hp, v_v, u_v, strict_vars) {
+            v_eqs.push((h_idx, info));
+        }
+    }
+
+    let xu = MPoly::var(nvars, u_v)?;
+    let xv = MPoly::var(nvars, v_v)?;
+    for (h1_idx, (p, p1_exp, q1, s1)) in &u_eqs {
+        for (h2_idx, (q, p2_exp, q2, s2)) in &v_eqs {
+            if h1_idx == h2_idx {
+                continue;
+            }
+            let cap_l = lcm_u32(*p, *q);
+            if cap_l < 2 || cap_l > 8 {
+                continue;
+            }
+            let r1 = cap_l / *p;
+            let r2 = cap_l / *q;
+            let mut p1r_exp = vec![0u32; nvars];
+            let mut p2r_exp = vec![0u32; nvars];
+            let mut lcm_exp = vec![0u32; nvars];
+            let mut rem1_exp = vec![0u32; nvars];
+            let mut rem2_exp = vec![0u32; nvars];
+            for k in 0..nvars {
+                p1r_exp[k] = p1_exp[k] * r1;
+                p2r_exp[k] = p2_exp[k] * r2;
+                lcm_exp[k] = p1r_exp[k].max(p2r_exp[k]);
+                rem1_exp[k] = lcm_exp[k] - p1r_exp[k];
+                rem2_exp[k] = lcm_exp[k] - p2r_exp[k];
+            }
+            let Some(p_lcm_terms) = strict_terms_for_monom(&lcm_exp, strict_vars) else {
+                continue;
+            };
+            let p_lcm = monom_from_exps(&lcm_exp);
+            let rem1 = monom_from_exps(&rem1_exp);
+            let rem2 = monom_from_exps(&rem2_exp);
+            let p1_m = monom_from_exps(p1_exp);
+            let p2_m = monom_from_exps(p2_exp);
+
+            let mut geom_poly = MPoly::zero(nvars);
+            let mut geom_terms = Vec::new();
+            for k in 0..cap_l {
+                geom_poly = geom_poly.add(&xu.pow_u32(cap_l - 1 - k).mul(&xv.pow_u32(k)));
+                let tu = pow_sos_terms(u_terms, cap_l - 1 - k, nvars);
+                let tv = pow_sos_terms(v_terms, k, nvars);
+                geom_terms.extend(mul_sos_terms(&tu, &tv));
+            }
+            let mult_poly = p_lcm.mul(&geom_poly);
+            let mult_terms = mul_sos_terms(&p_lcm_terms, &geom_terms);
+            if !sos_terms_strict_ok(&mult_terms, hyps) {
+                continue;
+            }
+
+            let a1 = p1_m.mul(&xu.pow_u32(*p));
+            let a2 = p2_m.mul(&xv.pow_u32(*q));
+            let cof1 = rem1
+                .mul(&telescoping_power_cofactor(&a1, q1, r1))
+                .scale(&c_pos.mul(s1));
+            let cof2 = rem2
+                .mul(&telescoping_power_cofactor(&a2, q2, r2))
+                .scale(&c_pos.mul(s2).neg());
+            let remainder = rem1
+                .mul(&q1.pow_u32(r1))
+                .sub(&rem2.mul(&q2.pow_u32(r2)))
+                .scale(&c_pos);
+
+            let rem_res = if let Some(t) = try_positivstellensatz_linear_hyps(&remainder, hyps)? {
+                if !goal_strict || sos_terms_strict_ok(&t, hyps) {
+                    Some((Vec::new(), t))
+                } else {
+                    try_putinar_ideal_and_sos(&remainder, hyps, goal_strict)?
+                }
+            } else {
+                try_putinar_ideal_and_sos(&remainder, hyps, goal_strict)?
+            };
+            if let Some((mut eq_cofs, prod_terms)) = rem_res {
+                if goal_strict && !sos_terms_strict_ok(&prod_terms, hyps) {
+                    continue;
+                }
+                eq_cofs.push((*h1_idx, cof1));
+                eq_cofs.push((*h2_idx, cof2));
+                let mut merged: BTreeMap<usize, MPoly> = BTreeMap::new();
+                for (hi, c) in eq_cofs {
+                    merged
+                        .entry(hi)
+                        .and_modify(|e| *e = e.add(&c))
+                        .or_insert(c);
+                }
+                let eq_cofactors: Vec<(usize, MPoly)> =
+                    merged.into_iter().filter(|(_, c)| !c.is_zero()).collect();
+                return Ok(Some(SosCert {
+                    strategy: SosStrategy::PosMultPositivstellensatz,
+                    nvars,
+                    goal_strict,
+                    kind: SosCertKind::PosMult {
+                        mult_poly,
+                        mult_terms,
+                        eq_cofactors,
+                        prod_terms,
+                    },
+                }));
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// Stage 5c: Positive-Multiplier Positivstellensatz (`M > 0` and `M * goal_poly >= 0` / `> 0`).
+fn try_pos_multiplier_sos(
+    goal_poly: &MPoly,
+    hyps: &[(MPoly, bool, bool)],
+    nonneg_vars: &[Option<Option<usize>>],
+    goal_strict: bool,
+) -> Result<Option<SosCert>, String> {
+    if hyps.is_empty() || goal_poly.total_degree() > 5 {
+        return Ok(None);
+    }
+    let nvars = goal_poly.nvars();
+
+    let mut strict_vars: Vec<Option<Vec<SosTerm>>> = vec![None; nvars];
+    for v in 0..nvars {
+        let xv = MPoly::var(nvars, v)?;
+        strict_vars[v] = certify_strict_pos_cone(&xv, hyps)?;
+    }
+
+    if let Some(cert) = try_power_diff_pos_mult(goal_poly, hyps, goal_strict, &strict_vars)? {
+        return Ok(Some(cert));
+    }
+
+    let mut cands: Vec<(MPoly, Vec<SosTerm>)> = Vec::new();
+    let mut push_cand = |p: MPoly, t: Vec<SosTerm>| {
+        if !p.is_zero()
+            && !p.is_constant()
+            && p.total_degree() <= 4
+            && !cands.iter().any(|(existing, _)| *existing == p)
+        {
+            cands.push((p, t));
+        }
+    };
+
+    for (v, opt_t) in strict_vars.iter().enumerate() {
+        if let Some(t) = opt_t {
+            push_cand(MPoly::var(nvars, v)?, t.clone());
+        }
+    }
+
+    let mut goal_vars = vec![false; nvars];
+    for exp in goal_poly.terms().keys() {
+        for (v, &e) in exp.iter().enumerate() {
+            if e > 0 {
+                goal_vars[v] = true;
+            }
+        }
+    }
+    for (hp, is_eq, _) in hyps {
+        if *is_eq || hp.total_degree() < 2 {
+            continue;
+        }
+        for v in 0..nvars {
+            if !goal_vars[v] {
+                continue;
+            }
+            let mut coef = MPoly::zero(nvars);
+            for (exp, c) in hp.terms() {
+                if exp[v] == 1 {
+                    let mut rem = exp.clone();
+                    rem[v] = 0;
+                    if rem.iter().sum::<u32>() <= 1 {
+                        coef.add_term(rem, c.clone());
+                    }
+                }
+            }
+            if !coef.is_zero() && !coef.is_constant() {
+                if let Some(t) = certify_strict_pos_cone(&coef, hyps)? {
+                    push_cand(coef.clone(), t);
+                } else {
+                    let neg_c = coef.neg();
+                    if let Some(t) = certify_strict_pos_cone(&neg_c, hyps)? {
+                        push_cand(neg_c, t);
+                    }
+                }
+            }
+        }
+    }
+
+    for (idx, (hp, is_eq, is_strict)) in hyps.iter().enumerate() {
+        if !*is_eq && *is_strict && hp.total_degree() >= 1 && hp.total_degree() <= 2 {
+            push_cand(
+                hp.clone(),
+                vec![SosTerm {
+                    coeff: BigRat::one(),
+                    hyp_mask: vec![idx],
+                    poly: MPoly::one(nvars),
+                }],
+            );
+        }
+    }
+
+    let pos_v_list: Vec<(usize, MPoly, Vec<SosTerm>)> = strict_vars
+        .iter()
+        .enumerate()
+        .filter_map(|(v, ot)| {
+            ot.as_ref()
+                .and_then(|t| MPoly::var(nvars, v).ok().map(|p| (v, p, t.clone())))
+        })
+        .take(6)
+        .collect();
+    let mut triple_cands = 0usize;
+    for i in 0..pos_v_list.len() {
+        for j in (i + 1)..pos_v_list.len() {
+            let pij = pos_v_list[i].1.mul(&pos_v_list[j].1);
+            let tij = mul_sos_terms(&pos_v_list[i].2, &pos_v_list[j].2);
+            push_cand(pij.clone(), tij.clone());
+            for k in (j + 1)..pos_v_list.len() {
+                if triple_cands >= 16 {
+                    break;
+                }
+                push_cand(
+                    pij.mul(&pos_v_list[k].1),
+                    mul_sos_terms(&tij, &pos_v_list[k].2),
+                );
+                triple_cands += 1;
+            }
+        }
+    }
+
+    for (mult_poly, mult_terms) in &cands {
+        let lifted = mult_poly.mul(goal_poly);
+        if lifted.total_degree() > 6 {
+            continue;
+        }
+        if let Some((eq_cofactors, mut prod_terms)) =
+            try_putinar_ideal_and_sos(&lifted, hyps, goal_strict)?
+        {
+            if goal_strict && !sos_terms_strict_ok(&prod_terms, hyps) {
+                promote_strict_monomial_squares(&mut prod_terms, hyps, nonneg_vars);
+            }
+            if !goal_strict || sos_terms_strict_ok(&prod_terms, hyps) {
+                return Ok(Some(SosCert {
+                    strategy: SosStrategy::PosMultPositivstellensatz,
+                    nvars,
+                    goal_strict,
+                    kind: SosCertKind::PosMult {
+                        mult_poly: mult_poly.clone(),
+                        mult_terms: mult_terms.clone(),
+                        eq_cofactors,
+                        prod_terms,
+                    },
+                }));
+            }
+        }
+    }
+
+    // Strategy C: Nonnegative Difference-of-Squares cancellation (`!goal_strict`):
+    // If `hyps[idx_a] = A >= 0`, `hyps[idx_b] = B >= 0`, and `scale * (A - B) == goal_poly` (`scale > 0`),
+    // prove `M_pos * (A + B) * goal_poly >= 0` for `M_pos > 0` (`1` or any candidate in `cands`).
+    if !goal_strict && !goal_poly.is_zero() {
+        let Some((g_exp, g_coeff)) = goal_poly.terms().iter().next() else {
+            return Ok(None);
+        };
+        let one_poly = MPoly::one(nvars);
+        let one_terms = vec![SosTerm {
+            coeff: BigRat::one(),
+            hyp_mask: Vec::new(),
+            poly: one_poly.clone(),
+        }];
+        for idx_a in 0..hyps.len() {
+            if hyps[idx_a].1 || hyps[idx_a].0.is_zero() {
+                continue;
+            }
+            for idx_b in 0..hyps.len() {
+                if idx_a == idx_b || hyps[idx_b].1 || hyps[idx_b].0.is_zero() {
+                    continue;
+                }
+                let diff = hyps[idx_a].0.sub(&hyps[idx_b].0);
+                if diff.terms().len() != goal_poly.terms().len() {
+                    continue;
+                }
+                let dc = diff.coeff(g_exp);
+                if dc.is_zero() {
+                    continue;
+                }
+                let Ok(scale) = g_coeff.div(&dc) else {
+                    continue;
+                };
+                if !scale.is_pos() || diff.scale(&scale) != *goal_poly {
+                    continue;
+                }
+                let sum_ab = hyps[idx_a].0.add(&hyps[idx_b].0);
+                let base_ds = sum_ab.mul(goal_poly);
+                let mut m_iter: Vec<(&MPoly, &[SosTerm])> = Vec::with_capacity(cands.len() + 1);
+                m_iter.push((&one_poly, &one_terms));
+                for (mp, mt) in &cands {
+                    m_iter.push((mp, mt));
+                }
+                for (mult_poly, mult_terms) in m_iter {
+                    let lifted = mult_poly.mul(&base_ds);
+                    if lifted.total_degree() > 6 {
+                        continue;
+                    }
+                    if let Some((eq_cofactors, prod_terms)) =
+                        try_putinar_ideal_and_sos(&lifted, hyps, false)?
+                    {
+                        return Ok(Some(SosCert {
+                            strategy: SosStrategy::PosMultPositivstellensatz,
+                            nvars,
+                            goal_strict: false,
+                            kind: SosCertKind::DiffSqPosMult {
+                                idx_a,
+                                idx_b,
+                                scale,
+                                mult_poly: mult_poly.clone(),
+                                mult_terms: mult_terms.to_vec(),
+                                eq_cofactors,
+                                prod_terms,
+                            },
+                        }));
+                    }
+                }
+            }
+        }
+    }
+    Ok(None)
+}
+
+// ---------------------------------------------------------------------------
 // 8. Top-Level Portfolio Orchestrator for Polynomial Inequalities
 // ---------------------------------------------------------------------------
 
@@ -2997,6 +3958,11 @@ pub fn prove_or_refute_poly_ineq(
                 kind,
             }));
         }
+    }
+
+    // Stage 5c: Positive-Multiplier Positivstellensatz (`M > 0`, `M * P >= 0` / `> 0`, v0.5)
+    if let Some(cert) = try_pos_multiplier_sos(goal_poly, hyps, &nonneg_vars, goal_strict)? {
+        return Ok(SosOutcome::Proved(cert));
     }
 
     // Stage 6: Artin Hilbert's 17th Problem Multiplier `(sum x_i^2) * P(x) == SOS` (Motzkin, Robinson!)
