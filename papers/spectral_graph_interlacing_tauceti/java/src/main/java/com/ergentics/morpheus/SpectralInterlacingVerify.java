@@ -1275,12 +1275,14 @@ public final class SpectralInterlacingVerify {
         long[] ed2 = runEd2();
         long[] hyb = runHybridBoundTest();
         long[] op = runOp123();
+        long[] ed3 = runEd3();
         System.out.printf(
                 "[PASS] Paper #21 Pure Java 21 Verifier: SEAM_P21 xor=0x%016x fnv=0x%016x | "
                         + "SEAM_P21_ED2 xor=0x%016x fnv=0x%016x | "
                         + "SEAM_P21_HYBRID xor=0x%016x fnv=0x%016x | "
-                        + "SEAM_P21_OP xor=0x%016x fnv=0x%016x%n",
-                seam.xorDigest, seam.fnvDigest, ed2[0], ed2[1], hyb[0], hyb[1], op[0], op[1]);
+                        + "SEAM_P21_OP xor=0x%016x fnv=0x%016x | "
+                        + "SEAM_P21_ED3 xor=0x%016x fnv=0x%016x%n",
+                seam.xorDigest, seam.fnvDigest, ed2[0], ed2[1], hyb[0], hyb[1], op[0], op[1], ed3[0], ed3[1]);
     }
 
     // =========================================================================
@@ -1830,6 +1832,178 @@ public final class SpectralInterlacingVerify {
             require(pMid <= mom / em + 1.0e-12 && mom / ee < 1.0, "OP3b Markov");
         }
         seam.mix(0x0F310000L, (216L << 32) ^ (midHits << 16) ^ (edgeHits << 8) ^ 4L);
+        return new long[]{seam.xorDigest, seam.fnvDigest};
+    }
+
+    // =========================================================================
+    // Edition 3 Deterministic Closure Suite (SEAM_P21_ED3)
+    // =========================================================================
+
+    private static long[] ed3Charpoly2(long[][] m) {
+        long tr = m[0][0] + m[1][1];
+        long det = m[0][0] * m[1][1] - m[0][1] * m[1][0];
+        return new long[]{det, -tr, 1L};
+    }
+
+    private static long ed3CountCycles3x3(long[][] m) {
+        long cnt = 0L;
+        for (int i = 0; i < 3; i++) {
+            for (int j = i + 1; j < 3; j++) {
+                if (m[i][j] != 0L && m[j][i] != 0L) cnt++;
+            }
+        }
+        if (m[0][1] != 0L && m[1][2] != 0L && m[2][0] != 0L) cnt++;
+        if (m[0][2] != 0L && m[2][1] != 0L && m[1][0] != 0L) cnt++;
+        return cnt;
+    }
+
+    private static long[] ed3CubeDiagStats(int[][] adj) {
+        int n = adj.length;
+        long[][] a = new long[n][n];
+        for (int i = 0; i < n; i++) {
+            for (int j : adj[i]) {
+                require(j >= 0 && j < n && j != i, "ed3 valid nbr");
+                a[i][j] += 1L;
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            long deg = 0L;
+            for (int j = 0; j < n; j++) {
+                require(a[i][j] == a[j][i] && a[i][j] <= 1L, "ed3 simple symm");
+                deg += a[i][j];
+            }
+            require(deg == 3L, "ed3 cubic");
+        }
+        require(opIsConnected(adj), "ed3 connected");
+        long[][] a2 = new long[n][n];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                long s = 0L;
+                for (int k = 0; k < n; k++) s += a[i][k] * a[k][j];
+                a2[i][j] = s;
+            }
+        }
+        long tr3 = 0L, pos = 0L, zero = 0L;
+        for (int i = 0; i < n; i++) {
+            long d3 = 0L;
+            for (int k = 0; k < n; k++) d3 += a2[i][k] * a[k][i];
+            tr3 += d3;
+            if (d3 > 0L) pos++; else zero++;
+        }
+        return new long[]{tr3, pos, zero};
+    }
+
+    private static double[] ed3B7GridSweep(double log10HiAbs, double decades, int nPts) {
+        double sVal = StrictMath.sqrt(3.5 * 3.5 - 8.0);
+        long fails = 0L;
+        double maxCitRes = 0.0;
+        for (int k = 0; k < nPts; k++) {
+            double u = ((double) k + 0.5) / (double) nPts;
+            double t = log10HiAbs + decades * u;
+            double ev = StrictMath.pow(10.0, -t);
+            double dn = (-sVal + StrictMath.sqrt(sVal * sVal + 8.0 * ev)) / 4.0;
+            double dc = 2.0 * ev / (sVal * (1.0 + StrictMath.sqrt(1.0 + 8.0 * ev / (sVal * sVal))));
+            if (StrictMath.abs(dn - dc) / StrictMath.abs(dc) > 1.0e-4) fails++;
+            double res = StrictMath.abs(2.0 * dc * dc + sVal * dc - ev) / ev;
+            if (res > maxCitRes) maxCitRes = res;
+        }
+        return new double[]{(double) fails, maxCitRes};
+    }
+
+    private static long[] runEd3() {
+        SeamAccumulator seam = new SeamAccumulator();
+
+        // E3-1 (ERR-SGI-04)
+        long[] cpB1 = ed3Charpoly2(new long[][]{{0, 0}, {0, 2}});
+        long[] cpB2 = ed3Charpoly2(new long[][]{{1, 1}, {-1, 1}});
+        long[] retHalf = {(cpB1[0] + cpB2[0]) / 2, (cpB1[1] + cpB2[1]) / 2, (cpB1[2] + cpB2[2]) / 2};
+        long retDisc = retHalf[1] * retHalf[1] - 4L * retHalf[2] * retHalf[0];
+        long retEval1 = retHalf[2] + retHalf[1] + retHalf[0];
+        require(retHalf[0] == 1L && retHalf[1] == -2L && retHalf[2] == 1L && retDisc == 0L && retEval1 == 0L, "E3-1 ret");
+
+        long[] cpA0 = ed3Charpoly2(new long[][]{{0, 0}, {0, 0}});
+        long[] cpA1 = ed3Charpoly2(new long[][]{{2, 0}, {0, 2}});
+        long[] symHalf = {(cpA0[0] + cpA1[0]) / 2, (cpA0[1] + cpA1[1]) / 2, (cpA0[2] + cpA1[2]) / 2};
+        long symDisc = symHalf[1] * symHalf[1] - 4L * symHalf[2] * symHalf[0];
+        long symMinInt = Long.MAX_VALUE;
+        for (long x = -10L; x <= 10L; x++) {
+            long v = symHalf[2] * x * x + symHalf[1] * x + symHalf[0];
+            if (v < symMinInt) symMinInt = v;
+        }
+        require(symHalf[0] == 2L && symHalf[1] == -2L && symHalf[2] == 1L && symDisc == -4L && symMinInt == 1L, "E3-1 sym");
+        seam.mix(0xE301L, ((retDisc == 0L ? 1L : 0L) << 16) ^ ((symDisc < 0L ? 1L : 0L) << 8) ^ symMinInt);
+
+        // E3-2 (ERR-SGI-05)
+        int[][] g8Tri = {
+            {1, 2, 3}, {0, 2, 4}, {0, 1, 5}, {0, 6, 7},
+            {1, 6, 7}, {2, 6, 7}, {3, 4, 5}, {3, 4, 5}
+        };
+        long[] g8 = ed3CubeDiagStats(g8Tri);
+        require(g8[0] == 6L && g8[1] == 3L && g8[2] == 5L, "E3-2 g8");
+        long[] sk4 = ed3CubeDiagStats(new int[][]{{1, 2, 3}, {0, 2, 3}, {0, 1, 3}, {0, 1, 2}});
+        long[] sk33 = ed3CubeDiagStats(new int[][]{{3, 4, 5}, {3, 4, 5}, {3, 4, 5}, {0, 1, 2}, {0, 1, 2}, {0, 1, 2}});
+        long[] spr3 = ed3CubeDiagStats(new int[][]{{1, 2, 3}, {0, 2, 4}, {0, 1, 5}, {0, 4, 5}, {1, 3, 5}, {2, 3, 4}});
+        require(sk4[0] == 24L && sk4[2] == 0L && sk33[0] == 0L && sk33[2] == 6L && spr3[0] == 12L && spr3[2] == 0L, "E3-2 n<=6");
+        seam.mix(0xE302L, (g8[0] << 24) ^ (g8[1] << 16) ^ (g8[2] << 8) ^ 3L);
+
+        // E3-3 (ERR-SGI-06)
+        long[][] mRed = {{0, 1, 0}, {0, 0, 1}, {0, 0, 4}};
+        long[][] mCyc = {{0, 1, 0}, {0, 0, 1}, {1, 0, 4}};
+        long mredCycles = ed3CountCycles3x3(mRed);
+        long mcycCycles = ed3CountCycles3x3(mCyc);
+        require(mredCycles == 0L && mcycCycles == 1L, "E3-3 cycles");
+        long[] v0 = {1, 0, 0}, v4 = {1, 4, 16};
+        boolean ok0 = true, ok4 = true;
+        for (int i = 0; i < 3; i++) {
+            long s0 = 0L, s4 = 0L;
+            for (int j = 0; j < 3; j++) {
+                s0 += mRed[i][j] * v0[j];
+                s4 += mRed[i][j] * v4[j];
+            }
+            if (s0 != 0L) ok0 = false;
+            if (s4 != 4L * v4[i]) ok4 = false;
+        }
+        long eigOk = (ok0 ? 1L : 0L) + (ok4 ? 1L : 0L);
+        long[][] mb = {{0, 2, 0}, {1, 0, 1}, {0, 2, 4}};
+        long[][] bEq = {{0, 2, 0}, {1, 0, 1}, {0, -2, 4}};
+        long mbOk = 1L;
+        for (int i = 0; i < 3; i++) {
+            if (bEq[i][i] != mb[i][i]) mbOk = 0L;
+            long rs = 0L;
+            for (int j = 0; j < 3; j++) {
+                if (StrictMath.abs(bEq[i][j]) != StrictMath.abs(mb[i][j])) mbOk = 0L;
+                rs += bEq[i][j];
+            }
+            if (rs != 2L) mbOk = 0L;
+        }
+        require(eigOk == 2L && mbOk == 1L, "E3-3 eig/mb");
+        seam.mix(0xE303L, (mredCycles << 16) ^ (eigOk << 8) ^ mbOk);
+
+        // E3-4 (ERR-SGI-07)
+        double[] sw6 = ed3B7GridSweep(10.0, 6.0, 10000);
+        double[] sw15 = ed3B7GridSweep(1.0, 15.0, 10000);
+        long b7_6dec = (long) sw6[0];
+        long b7_15dec = (long) sw15[0];
+        double cit6 = sw6[1], cit15 = sw15[1];
+        require(b7_6dec > 5900L && b7_6dec < 6200L && b7_15dec > 2200L && b7_15dec < 2700L
+                && cit6 < 1.0e-15 && cit15 < 1.0e-15, "E3-4 sweep");
+        seam.mix(0xE304L, (6L << 32) ^ (b7_6dec << 16) ^ b7_15dec);
+
+        // E3-5: Live paired positive/negative controls
+        boolean[][] controls = {
+            {symDisc < 0L && symMinInt == 1L, !(retDisc < 0L)},
+            {g8[0] > 0L && g8[2] == 5L, !(g8[2] == 0L)},
+            {mredCycles == 0L && eigOk == 2L, !(mcycCycles == 0L)},
+            {b7_6dec > 5900L && cit6 < 1.0e-15, !(b7_15dec > 5900L)}
+        };
+        long tp = 0L, tn = 0L, fp = 0L, fn = 0L;
+        for (boolean[] c : controls) {
+            if (c[0]) tp++; else fn++;
+            if (c[1]) tn++; else fp++;
+        }
+        require(tp == 4L && tn == 4L && fp == 0L && fn == 0L, "E3-5 paired");
+        seam.mix(0xE305L, (tp << 24) ^ (tn << 16) ^ (fp << 8) ^ fn);
+
         return new long[]{seam.xorDigest, seam.fnvDigest};
     }
 }

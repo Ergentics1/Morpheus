@@ -40,6 +40,10 @@ import SpectralInterlacingCore
 #print axioms SpectralInterlacingCore.op2_cubic_min20_dodecahedron_annihilation_and_witness
 #print axioms SpectralInterlacingCore.op3_exact_ward_and_edge_exclusion_algebraic_kernel
 #print axioms SpectralInterlacingCore.op3_loop_hierarchy_markov_moment_scaling
+#print axioms SpectralInterlacingCore.ed3_err_sgi_04_nonsym_vs_symmetric_rank2
+#print axioms SpectralInterlacingCore.ed3_err_sgi_05_g8tri_zero_vertexwise_excess
+#print axioms SpectralInterlacingCore.ed3_thm3_acyclic_mred_no_directed_cycle
+#print axioms SpectralInterlacingCore.ed3_err_sgi_07_b7_six_decade_failure_consistency
 
 public def main : IO Unit := do
-  IO.println "SpectralInterlacingCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 32/32 audited theorems verified."
+  IO.println "SpectralInterlacingCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 36/36 audited theorems verified."

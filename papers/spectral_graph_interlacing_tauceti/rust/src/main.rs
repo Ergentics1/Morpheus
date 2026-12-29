@@ -7,6 +7,7 @@
 #![forbid(deprecated, deprecated_in_future, non_ascii_idents)]
 
 mod ed2;
+mod ed3;
 mod hybrid;
 mod op123;
 
@@ -611,6 +612,27 @@ fn main() {
         op.seam_xor,
         op.seam_fnv
     );
+    let ed3 = ed3::run_ed3_suite();
+    println!(
+        "[PASS] Paper #21 Edition 3 Rust Suite: ERR04=(ret_disc={},sym_disc={},min={}) ERR05=(g8_tr3={},pos={},zero={},le6={}) ERR06=(mred_cyc={}) ERR07=(6dec={}/10000,15dec={}/10000,cit={:.2e}) paired=TP:{}/TN:{}/FP:{}/FN:{} SEAM_P21_ED3 xor=0x{:016x} fnv=0x{:016x}",
+        ed3.ret_disc,
+        ed3.sym_disc,
+        ed3.sym_min_int,
+        ed3.g8_tr3,
+        ed3.g8_pos_verts,
+        ed3.g8_zero_verts,
+        ed3.n_le6_checked,
+        ed3.mred_cycles,
+        ed3.b7_6dec_fails,
+        ed3.b7_15dec_fails,
+        ed3.b7_cit_max_res,
+        ed3.paired_tp,
+        ed3.paired_tn,
+        ed3.paired_fp,
+        ed3.paired_fn,
+        ed3.seam_xor,
+        ed3.seam_fnv
+    );
 }
 
 #[cfg(test)]
@@ -643,5 +665,14 @@ mod tests {
         assert_eq!(op.op2_tr4, [240, 270, 300]);
         assert_eq!((op.op3_ward_checks, op.op3_mid_hits, op.op3_edge_hits), (20, 114, 0));
         assert!(op.op3_max_ward_res < 1.0e-11 && op.op3_max_loop_res < 1.0e-11);
+    }
+
+    #[test]
+    fn test_ed3_suite() {
+        let e3 = ed3::run_ed3_suite();
+        assert_eq!((e3.ret_disc, e3.sym_disc, e3.sym_min_int), (0, -4, 1));
+        assert_eq!((e3.g8_tr3, e3.g8_pos_verts, e3.g8_zero_verts, e3.n_le6_checked), (6, 3, 5, 3));
+        assert_eq!(e3.mred_cycles, 0);
+        assert_eq!((e3.paired_tp, e3.paired_tn, e3.paired_fp, e3.paired_fn), (4, 4, 0, 0));
     }
 }

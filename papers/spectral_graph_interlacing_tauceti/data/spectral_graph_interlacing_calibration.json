@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.0.0",
+  "schema_version": "2.1.0",
   "paper_slug": "spectral-graph-interlacing-tauceti",
   "author": "Ashton Wilson",
   "affiliation": "Ergentics, LLC",
@@ -454,5 +454,42 @@
     },
     "seam_op_xor_hex": "0xdb33d28cce47bb7f",
     "seam_op_fnv_hex": "0xa13369a55e1b990a"
+  },
+  "edition3": {
+    "err_sgi_04": {
+      "retired_disc": 0,
+      "symmetric_disc": -4,
+      "symmetric_min_int": 1
+    },
+    "err_sgi_05": {
+      "g8_tr3": 6,
+      "g8_pos_verts": 3,
+      "g8_zero_verts": 5,
+      "n_le6_cubic_checked": 3
+    },
+    "err_sgi_06": {
+      "mred_cycles": 0,
+      "mred_eig_ok": 2,
+      "mb_equimodular_ok": 1
+    },
+    "err_sgi_07": {
+      "b7_decades": 6,
+      "b7_log10_range": [
+        -16,
+        -10
+      ],
+      "b7_grid_6dec_fails": 6065,
+      "b7_grid_15dec_fails": 2423,
+      "b7_cit_max_res": 4.606824441347054e-16
+    },
+    "paired_controls": {
+      "tp": 4,
+      "tn": 4,
+      "fp": 0,
+      "fn": 0,
+      "mcc": 1.0
+    },
+    "seam_ed3_xor_hex": "0xb120bc6a8d95e69a",
+    "seam_ed3_fnv_hex": "0xdedf28f47bef012e"
   }
 }

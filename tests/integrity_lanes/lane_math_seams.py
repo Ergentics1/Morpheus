@@ -1002,11 +1002,17 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("Paper #20 Ed.3 discrete-time flatness / Citardauq E3b / 24-pair CM / SEAM_P20 + SEAM_P20_ED3 seam failed")
     checks += 1
 
-    # 7h. Paper #21 (v1.16.0 -> Ed.2 + OP1-OP3) Spectral Graph Localization, Interlacing, Tree Walks & SEAM_P21/SEAM_P21_OP
+    # 7h. Paper #21 (v1.16.0 -> Ed.2 + OP1-OP3 + Ed.3) Spectral Graph Localization, Interlacing, Tree Walks & SEAM_P21/OP/ED3
     p21_op = p21.get("open_problems", {})
     p21_op1 = p21_op.get("op1_k4_lift_census", {})
     p21_op2 = p21_op.get("op2_extremal_plateau", {})
     p21_op3 = p21_op.get("op3_l2p_r3_lifts", {})
+    p21_ed3 = p21.get("edition3", {})
+    p21_ed3_04 = p21_ed3.get("err_sgi_04", {})
+    p21_ed3_05 = p21_ed3.get("err_sgi_05", {})
+    p21_ed3_06 = p21_ed3.get("err_sgi_06", {})
+    p21_ed3_07 = p21_ed3.get("err_sgi_07", {})
+    p21_ed3_pc = p21_ed3.get("paired_controls", {})
     if not (
         p21.get("seam_xor_hex") == "0x15790d9c3efe1583"
         and p21.get("seam_fnv_hex") == "0x770fb8728c02d9a0"
@@ -1031,8 +1037,22 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p21_op.get("op3_resolvent_ward_checks") == 20
         and p21_op3.get("mid_hits") == 114
         and p21_op3.get("edge_hits") == 0
+        and p21_ed3.get("seam_ed3_xor_hex") == "0xb120bc6a8d95e69a"
+        and p21_ed3.get("seam_ed3_fnv_hex") == "0xdedf28f47bef012e"
+        and p21_ed3_04.get("retired_disc") == 0
+        and p21_ed3_04.get("symmetric_disc") == -4
+        and p21_ed3_05.get("g8_tr3") == 6
+        and p21_ed3_05.get("g8_zero_verts") == 5
+        and p21_ed3_06.get("mred_cycles") == 0
+        and p21_ed3_07.get("b7_decades") == 6
+        and p21_ed3_07.get("b7_grid_6dec_fails") == 6065
+        and p21_ed3_07.get("b7_grid_15dec_fails") == 2423
+        and p21_ed3_pc.get("tp") == 4
+        and p21_ed3_pc.get("tn") == 4
+        and p21_ed3_pc.get("fp") == 0
+        and p21_ed3_pc.get("fn") == 0
     ):
-        errors.append("Paper #21 spectral localization / interlacing / tree-walk / OP1-OP3 SEAM_P21 + SEAM_P21_OP seam failed")
+        errors.append("Paper #21 spectral localization / interlacing / tree-walk / OP1-OP3 / Ed3 SEAM_P21 + SEAM_P21_OP + SEAM_P21_ED3 seam failed")
     checks += 1
 
     # 7i. Paper #22 (v1.28.0) Yang-Mills Correspondence, RG-6 Dimensional Scaling, 24/24 Paired Controls & 8/8 Hybrid Seams

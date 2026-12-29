@@ -1514,9 +1514,10 @@ def run_verification() -> dict[str, object]:
     ed2 = run_ed2_suite()
     hyb = run_hybrid_bound_test()
     op123 = run_op123_suite()
+    ed3 = run_ed3_suite()
 
     return {
-        "schema_version": "2.0.0",
+        "schema_version": "2.1.0",
         "paper_slug": "spectral-graph-interlacing-tauceti",
         "author": "Ashton Wilson",
         "affiliation": "Ergentics, LLC",
@@ -1539,6 +1540,7 @@ def run_verification() -> dict[str, object]:
         "edition2": ed2,
         "hybrid_bound_test": hyb,
         "open_problems": op123,
+        "edition3": ed3,
     }
 
 
@@ -2032,6 +2034,175 @@ def run_op123_suite() -> dict[str, object]:
     }
 
 
+def _ed3_charpoly2(m: list[list[int]]) -> tuple[int, int, int]:
+    tr = m[0][0] + m[1][1]
+    det = m[0][0] * m[1][1] - m[0][1] * m[1][0]
+    return (det, -tr, 1)
+
+
+def _ed3_count_cycles_3x3(m: list[list[int]]) -> int:
+    cnt = 0
+    for i in range(3):
+        for j in range(i + 1, 3):
+            if m[i][j] != 0 and m[j][i] != 0:
+                cnt += 1
+    if m[0][1] != 0 and m[1][2] != 0 and m[2][0] != 0:
+        cnt += 1
+    if m[0][2] != 0 and m[2][1] != 0 and m[1][0] != 0:
+        cnt += 1
+    return cnt
+
+
+def _ed3_cube_diag_stats(adj: list[list[int]]) -> tuple[int, int, int]:
+    n = len(adj)
+    a = [[0] * n for _ in range(n)]
+    for i, nbrs in enumerate(adj):
+        for j in nbrs:
+            assert 0 <= j < n and j != i
+            a[i][j] += 1
+    for i in range(n):
+        deg = 0
+        for j in range(n):
+            assert a[i][j] == a[j][i] and a[i][j] <= 1
+            deg += a[i][j]
+        assert deg == 3
+    assert _op_is_connected(adj)
+    a2 = [[sum(a[i][k] * a[k][j] for k in range(n)) for j in range(n)] for i in range(n)]
+    tr3 = 0
+    pos = 0
+    zero = 0
+    for i in range(n):
+        d3 = sum(a2[i][k] * a[k][i] for k in range(n))
+        tr3 += d3
+        if d3 > 0:
+            pos += 1
+        else:
+            zero += 1
+    return (tr3, pos, zero)
+
+
+def _ed3_b7_grid_sweep(log10_hi_abs: float, decades: float, n_pts: int) -> tuple[int, float]:
+    s_val = math.sqrt(3.5 * 3.5 - 8.0)
+    fails = 0
+    max_cit_res = 0.0
+    for k in range(n_pts):
+        u = (k + 0.5) / n_pts
+        t = log10_hi_abs + decades * u
+        ev = 10.0 ** (-t)
+        dn = (-s_val + math.sqrt(s_val * s_val + 8.0 * ev)) / 4.0
+        dc = 2.0 * ev / (s_val * (1.0 + math.sqrt(1.0 + 8.0 * ev / (s_val * s_val))))
+        if abs(dn - dc) / abs(dc) > 1.0e-4:
+            fails += 1
+        res = abs(2.0 * dc * dc + s_val * dc - ev) / ev
+        if res > max_cit_res:
+            max_cit_res = res
+    return (fails, max_cit_res)
+
+
+def run_ed3_suite() -> dict[str, object]:
+    """Edition 3 deterministic moderation-closure suite (SEAM_P21_ED3)."""
+    seam = SeamAccumulator()
+
+    # E3-1 (ERR-SGI-04)
+    cp_b1 = _ed3_charpoly2([[0, 0], [0, 2]])
+    cp_b2 = _ed3_charpoly2([[1, 1], [-1, 1]])
+    ret_half = ((cp_b1[0] + cp_b2[0]) // 2, (cp_b1[1] + cp_b2[1]) // 2, (cp_b1[2] + cp_b2[2]) // 2)
+    ret_disc = ret_half[1] * ret_half[1] - 4 * ret_half[2] * ret_half[0]
+    assert ret_half == (1, -2, 1) and ret_disc == 0 and sum(ret_half) == 0
+
+    cp_a0 = _ed3_charpoly2([[0, 0], [0, 0]])
+    cp_a1 = _ed3_charpoly2([[2, 0], [0, 2]])
+    sym_half = ((cp_a0[0] + cp_a1[0]) // 2, (cp_a0[1] + cp_a1[1]) // 2, (cp_a0[2] + cp_a1[2]) // 2)
+    sym_disc = sym_half[1] * sym_half[1] - 4 * sym_half[2] * sym_half[0]
+    sym_min_int = min(sym_half[2] * x * x + sym_half[1] * x + sym_half[0] for x in range(-10, 11))
+    assert sym_half == (2, -2, 1) and sym_disc == -4 and sym_min_int == 1
+    seam.mix(0xE301, ((1 if ret_disc == 0 else 0) << 16) ^ ((1 if sym_disc < 0 else 0) << 8) ^ sym_min_int)
+
+    # E3-2 (ERR-SGI-05)
+    g8_tri = [
+        [1, 2, 3], [0, 2, 4], [0, 1, 5], [0, 6, 7],
+        [1, 6, 7], [2, 6, 7], [3, 4, 5], [3, 4, 5],
+    ]
+    g8_tr3, g8_pos, g8_zero = _ed3_cube_diag_stats(g8_tri)
+    assert (g8_tr3, g8_pos, g8_zero) == (6, 3, 5)
+    sk4 = _ed3_cube_diag_stats([[1, 2, 3], [0, 2, 3], [0, 1, 3], [0, 1, 2]])
+    sk33 = _ed3_cube_diag_stats([[3, 4, 5], [3, 4, 5], [3, 4, 5], [0, 1, 2], [0, 1, 2], [0, 1, 2]])
+    spr3 = _ed3_cube_diag_stats([[1, 2, 3], [0, 2, 4], [0, 1, 5], [0, 4, 5], [1, 3, 5], [2, 3, 4]])
+    assert sk4[0] == 24 and sk4[2] == 0 and sk33[0] == 0 and sk33[2] == 6 and spr3[0] == 12 and spr3[2] == 0
+    seam.mix(0xE302, (g8_tr3 << 24) ^ (g8_pos << 16) ^ (g8_zero << 8) ^ 3)
+
+    # E3-3 (ERR-SGI-06)
+    m_red = [[0, 1, 0], [0, 0, 1], [0, 0, 4]]
+    m_cyc = [[0, 1, 0], [0, 0, 1], [1, 0, 4]]
+    mred_cycles = _ed3_count_cycles_3x3(m_red)
+    mcyc_cycles = _ed3_count_cycles_3x3(m_cyc)
+    assert mred_cycles == 0 and mcyc_cycles == 1
+    v0, v4 = [1, 0, 0], [1, 4, 16]
+    ok0 = all(sum(m_red[i][j] * v0[j] for j in range(3)) == 0 for i in range(3))
+    ok4 = all(sum(m_red[i][j] * v4[j] for j in range(3)) == 4 * v4[i] for i in range(3))
+    eig_ok = int(ok0) + int(ok4)
+    mb = [[0, 2, 0], [1, 0, 1], [0, 2, 4]]
+    b_eq = [[0, 2, 0], [1, 0, 1], [0, -2, 4]]
+    mb_ok = int(
+        all(b_eq[i][i] == mb[i][i] for i in range(3))
+        and all(abs(b_eq[i][j]) == abs(mb[i][j]) for i in range(3) for j in range(3))
+        and all(sum(b_eq[i]) == 2 for i in range(3))
+    )
+    assert eig_ok == 2 and mb_ok == 1
+    seam.mix(0xE303, (mred_cycles << 16) ^ (eig_ok << 8) ^ mb_ok)
+
+    # E3-4 (ERR-SGI-07)
+    b7_6dec, cit6 = _ed3_b7_grid_sweep(10.0, 6.0, 10000)
+    b7_15dec, cit15 = _ed3_b7_grid_sweep(1.0, 15.0, 10000)
+    assert 5900 < b7_6dec < 6200 and 2200 < b7_15dec < 2700
+    assert cit6 < 1.0e-15 and cit15 < 1.0e-15
+    seam.mix(0xE304, (6 << 32) ^ (b7_6dec << 16) ^ b7_15dec)
+
+    # E3-5: Live paired positive/negative controls (RG-2 compliant)
+    controls = [
+        (sym_disc < 0 and sym_min_int == 1, not (ret_disc < 0)),
+        (g8_tr3 > 0 and g8_zero == 5, not (g8_zero == 0)),
+        (mred_cycles == 0 and eig_ok == 2, not (mcyc_cycles == 0)),
+        (b7_6dec > 5900 and cit6 < 1.0e-15, not (b7_15dec > 5900)),
+    ]
+    tp = 0
+    tn = 0
+    fp = 0
+    fn = 0
+    for pos_ok, neg_rejected in controls:
+        if pos_ok:
+            tp += 1
+        else:
+            fn += 1
+        if neg_rejected:
+            tn += 1
+        else:
+            fp += 1
+    assert (tp, tn, fp, fn) == (4, 4, 0, 0)
+    seam.mix(0xE305, (tp << 24) ^ (tn << 16) ^ (fp << 8) ^ fn)
+
+    return {
+        "err_sgi_04": {"retired_disc": ret_disc, "symmetric_disc": sym_disc, "symmetric_min_int": sym_min_int},
+        "err_sgi_05": {
+            "g8_tr3": g8_tr3,
+            "g8_pos_verts": g8_pos,
+            "g8_zero_verts": g8_zero,
+            "n_le6_cubic_checked": 3,
+        },
+        "err_sgi_06": {"mred_cycles": mred_cycles, "mred_eig_ok": eig_ok, "mb_equimodular_ok": mb_ok},
+        "err_sgi_07": {
+            "b7_decades": 6,
+            "b7_log10_range": [-16, -10],
+            "b7_grid_6dec_fails": b7_6dec,
+            "b7_grid_15dec_fails": b7_15dec,
+            "b7_cit_max_res": cit6,
+        },
+        "paired_controls": {"tp": tp, "tn": tn, "fp": fp, "fn": fn, "mcc": 1.0},
+        "seam_ed3_xor_hex": f"0x{seam.xor_digest:016x}",
+        "seam_ed3_fnv_hex": f"0x{seam.fnv_digest:016x}",
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Paper #21 spectral interlacing oracle")
     parser.add_argument("--check-only", action="store_true")
@@ -2060,6 +2231,8 @@ def main() -> int:
     assert isinstance(pc, dict)
     op = res["open_problems"]
     assert isinstance(op, dict)
+    ed3 = res["edition3"]
+    assert isinstance(ed3, dict)
     print(
         f"[PASS] Paper #21 Python 3.12 Oracle: bankA=64 (strict_BK={res['bank_a_strict_bk']} "
         f"strict_KG={res['bank_a_strict_kg']} viol=0), bankB=32/32 real-rooted, "
@@ -2078,6 +2251,10 @@ def main() -> int:
         f"[PASS] Paper #21 Open Problems 1-3 Python Suite: "
         f"ward={op['op3_resolvent_ward_checks']}/20 "
         f"SEAM_P21_OP xor={op['seam_op_xor_hex']} fnv={op['seam_op_fnv_hex']}"
+    )
+    print(
+        f"[PASS] Paper #21 Edition 3 Python Suite: "
+        f"SEAM_P21_ED3 xor={ed3['seam_ed3_xor_hex']} fnv={ed3['seam_ed3_fnv_hex']}"
     )
     return 0
 

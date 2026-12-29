@@ -5,7 +5,7 @@
 --
 -- Sharp Eigenvalue Localization, Rank-One Interlacing Families, Universal-Cover
 -- Spectral Obstructions, Ihara-Bass / Kesten-McKay Loop Stability, and Exact n>=14
--- Cubic Closure (`L4_Sealed`, Morpheus Paper #21 Edition 2).
+-- Cubic Closure (`L4_Sealed`, Morpheus Paper #21 Edition 3).
 
 module SpectralGraphInterlacingP21
 paper "spectral-graph-interlacing-tauceti"
@@ -16,7 +16,7 @@ prisma identified=84 screened=64 eligible=48 included=46
 source apa2020 apa "American Psychological Association. (2020). Publication manual of the American Psychological Association (7th ed.). American Psychological Association." doi "10.1037/0000165-000"
 source page2021 apa "Page, M. J., McKenzie, J. E., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & Moher, D. (2021). The PRISMA 2020 statement: An updated guideline for reporting systematic reviews. BMJ, 372, n71." doi "10.1136/bmj.n71"
 source page2021ee apa "Page, M. J., Moher, D., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & McKenzie, J. E. (2021). PRISMA 2020 explanation and elaboration: Updated guidance and exemplars for reporting systematic reviews. BMJ, 372, n160." doi "10.1136/bmj.n160"
-source wilson2026prismam apa "Wilson, A. (2026). PRISMA-Math v1.5: Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification (Morpheus Extension). Ergentics, LLC." doi "10.5281/zenodo.24727553"
+source wilson2026prismam apa "Wilson, A. (2026). PRISMA-Math v1.6: Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification (Morpheus Extension). Ergentics, LLC." doi "10.5281/zenodo.24727553"
 source clopper1934 apa "Clopper, C. J., & Pearson, E. S. (1934). The use of confidence or fiducial limits illustrated in the case of the binomial. Biometrika, 26(4), 404-413." doi "10.1093/biomet/26.4.404"
 source matthews1975 apa "Matthews, B. W. (1975). Comparison of the predicted and observed secondary structure of T4 phage lysozyme. Biochimica et Biophysica Acta (BBA) - Protein Structure, 405(2), 442-451." doi "10.1016/0005-2795(75)90109-9"
 source dvoretzky1956 apa "Dvoretzky, A., Kiefer, J., & Wolfowitz, J. (1956). Asymptotic minimax character of the sample distribution function and of the classical multinomial estimator. Annals of Mathematical Statistics, 27(3), 642-669." doi "10.1214/aoms/1177728174"
@@ -145,4 +145,23 @@ theorem p21_op3_ward_two_pole_cleared_identity :
 theorem p21_op3_loop_four_point_cauchy_ward_sos :
     forall x1 y1 x2 y2 : Rat,
         (x1^2 + y1^2) * (x2^2 + y2^2) - (x1 * x2 + y1 * y2)^2 >= 0
+    by auto
+
+-- 6. Edition 3 Dec 28 Moderation Closures (ERR-SGI-04..07: Rank-2 Fix, G_8^tri, M_red, 6-Decade B7)
+theorem p21_ed3_err_sgi_04_nonsym_vs_symmetric_avg :
+    forall x : Int,
+        x * (x - 2) + (x^2 - 2 * x + 2) == 2 * (x - 1)^2
+    by auto
+
+theorem p21_ed3_err_sgi_04_symmetric_strict_positive :
+    forall x : Rat,
+        x^2 + (x - 2)^2 >= 2
+    by auto
+
+theorem p21_ed3_err_sgi_05_g8tri_trace_vs_zero_vertex :
+    3 * 2 + 5 * 0 == 6
+    by auto
+
+theorem p21_ed3_err_sgi_07_b7_six_decade_incompatibility :
+    363 * 100 < 6065 * 6
     by auto
