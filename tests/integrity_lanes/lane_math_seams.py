@@ -1123,8 +1123,141 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
     return True, f"{checks} cross-paper seams + {msg_mc} verified (Paper#01<->PC-II..PC-VIII<->Deg8Closure, Paper#14, WP030-035<->HS-I..III<->P18, {ax_total} Lean #print axioms)"
 
 
+def check_workflow_bottleneck_guards(wf_name: str, wf_text: str) -> List[str]:
+    """By-construction CI bottleneck guards across all GitHub Actions workflows.
+
+    Blocks two measured regression classes:
+      1. Serial `needs: [mathlib-formalization]` downstream jobs that re-restore Mathlib4
+         caches instead of running Gate F8 inline inside each warm shard;
+      2. Steps named `Restore ...` using read+write `actions/cache@` instead of read-only
+         `actions/cache/restore@` (which triggers redundant Post Restore uploads).
+    """
+    errs: List[str] = []
+    lines = wf_text.splitlines()
+
+    # Guard B1: scan per-job blocks under `jobs:`
+    in_jobs = False
+    cur_job: str | None = None
+    cur_job_lines: List[str] = []
+
+    def _flush_job(job_id: str | None, jlines: List[str]) -> None:
+        if not job_id:
+            return
+        body = "\n".join(jlines)
+        has_mathlib_needs = bool(
+            re.search(
+                r"^\s+needs:\s*(?:\[[^\]]*\bmathlib-formalization\b[^\]]*\]|mathlib-formalization\b)",
+                body,
+                flags=re.M,
+            )
+            or re.search(
+                r"^\s+needs:\s*\n(?:\s+-\s+[^\n]+\n)*\s+-\s+mathlib-formalization\b",
+                body,
+                flags=re.M,
+            )
+        )
+        restores_mathlib = any(
+            tok in body
+            for tok in ("mathlib4-build-", "formalization/.lake/packages", "formalization/.lake/build")
+        )
+        if has_mathlib_needs and restores_mathlib:
+            errs.append(
+                f"{wf_name}: serial job '{job_id}' has needs:[mathlib-formalization] and re-restores Mathlib4 "
+                f"(run Gate F8 inline inside each mathlib-formalization shard instead)"
+            )
+
+    for line in lines:
+        if re.match(r"^jobs:\s*$", line):
+            in_jobs = True
+            continue
+        if in_jobs and re.match(r"^[A-Za-z0-9_-]+:", line):
+            _flush_job(cur_job, cur_job_lines)
+            in_jobs = False
+            cur_job = None
+            cur_job_lines = []
+            continue
+        if in_jobs:
+            m_job = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+            if m_job:
+                _flush_job(cur_job, cur_job_lines)
+                cur_job = m_job.group(1)
+                cur_job_lines = []
+            elif cur_job is not None:
+                cur_job_lines.append(line)
+    _flush_job(cur_job, cur_job_lines)
+
+    # Guard B2: scan step blocks (`- name: Restore ...` must NOT use read+write `actions/cache@`)
+    cur_step_name: str | None = None
+    cur_step_line = 0
+    for lineno, line in enumerate(lines, 1):
+        m_step = re.match(r"^\s*-\s+name:\s*(.+?)\s*$", line)
+        if m_step:
+            cur_step_name = m_step.group(1).strip().strip('"').strip("'")
+            cur_step_line = lineno
+            continue
+        if re.match(r"^\s*-\s+uses:\s*", line):
+            cur_step_name = None
+        m_uses = re.match(r"^\s*uses:\s*([^\s#]+)", line)
+        if m_uses and cur_step_name and cur_step_name.lower().startswith("restore "):
+            ref = m_uses.group(1)
+            if ref.startswith("actions/cache@"):
+                errs.append(
+                    f"{wf_name}:{cur_step_line}: step '{cur_step_name}' uses read+write 'actions/cache@' "
+                    f"instead of read-only 'actions/cache/restore@'"
+                )
+    return errs
+
+
+def _self_test_ci13_bottleneck_guards() -> Tuple[bool, str]:
+    """Synthetic positive/negative self-test for CI-13 workflow bottleneck guards."""
+    bad_serial = """
+permissions:
+  contents: read
+jobs:
+  mathlib-formalization:
+    runs-on: ubuntu-latest
+    steps: []
+  mathlib-live-axioms:
+    needs: [mathlib-formalization]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cache Mathlib4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: formalization/.lake/packages
+          key: mathlib4-v4.36.0
+"""
+    errs_b1 = check_workflow_bottleneck_guards("trap_serial.yml", bad_serial)
+    if not any("needs:[mathlib-formalization]" in e for e in errs_b1):
+        return False, f"CI-13 B1 trap missed serial Mathlib4 tail job: {errs_b1}"
+
+    bad_restore = """
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore Paper 15 Mathlib4 .lake/build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: formalization/.lake/build
+          key: mathlib4-build-v4.36.0-paper15-pc8
+"""
+    errs_b2 = check_workflow_bottleneck_guards("trap_restore.yml", bad_restore)
+    if not any("actions/cache/restore@" in e for e in errs_b2):
+        return False, f"CI-13 B2 trap missed read+write Restore cache step: {errs_b2}"
+
+    good_restore = bad_restore.replace("actions/cache@", "actions/cache/restore@")
+    errs_ok = check_workflow_bottleneck_guards("clean_restore.yml", good_restore)
+    if errs_ok:
+        return False, f"CI-13 B2 false positive on read-only actions/cache/restore@: {errs_ok}"
+
+    return True, "CI-13 bottleneck guards (2/2 traps + 1 clean control) OK"
+
+
 def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
-    """CI-13: Verify GitHub Actions SHA pinning, least-privilege permissions, Lean/Rust CI coverage, release-assets.yml & zenodo-paper-dois.yml parity."""
+    """CI-13: Verify GitHub Actions SHA pinning, least-privilege permissions, Lean/Mathlib4/Rust CI coverage, bottleneck guards, release-assets.yml & zenodo-paper-dois.yml parity."""
     errors: List[str] = []
     wf_dir = ROOT / ".github" / "workflows"
     workflows = sorted(wf_dir.glob("*.yml"))
@@ -1139,6 +1272,7 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
         text = wf.read_text(encoding="utf-8")
         if not re.search(r"^permissions:", text, flags=re.M):
             errors.append(f"{wf.name}: missing top-level permissions declaration")
+        errors.extend(check_workflow_bottleneck_guards(wf.name, text))
         for lineno, line in enumerate(text.splitlines(), 1):
             m = sha_uses_rx.match(line)
             if m:
@@ -1146,7 +1280,7 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
                 ref, comment = m.group(1), m.group(2)
                 if not pin_rx.match(ref):
                     errors.append(f"{wf.name}:{lineno}: unpinned GitHub Action '{ref}' (must pin 40-hex commit SHA)")
-                if ref.startswith(("actions/checkout@", "actions/cache@", "actions/upload-artifact@")) and dep_action_rx.search(comment):
+                if ref.startswith(("actions/checkout@", "actions/cache@", "actions/cache/restore@", "actions/upload-artifact@")) and dep_action_rx.search(comment):
                     errors.append(f"{wf.name}:{lineno}: deprecated GitHub Action major version '{ref} {comment.strip()}' (treated as CVE)")
 
     # 1. release-assets.yml parity against CANONICAL_PAPERS (both Bash and Python arrays!)
@@ -1186,18 +1320,29 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
             if not re.search(rf"^\s*-\s+{re.escape(slug)}\s*$", zen_text, flags=re.M):
                 errors.append(f"zenodo-paper-dois.yml missing workflow_dispatch option '{slug}'")
 
-    # 2. Every Lean lakefile.toml project is wired into continuous-testing.yml PROJECTS=(...) or mathlib-formalization
+    # 2. Core Lean & verifiers in continuous-testing.yml + path-filtered Mathlib4 3-kernel/Gate F8 in mathlib-formalization.yml
     ct_text = (wf_dir / "continuous-testing.yml").read_text(encoding="utf-8")
+    mf_wf = wf_dir / "mathlib-formalization.yml"
+    if not mf_wf.is_file():
+        errors.append("Missing dedicated .github/workflows/mathlib-formalization.yml")
+        mf_text = ""
+    else:
+        mf_text = mf_wf.read_text(encoding="utf-8")
+
     if "python3 -W error tests/build_hexagon_bundles.py --self-test" not in ct_text:
         errors.append("continuous-testing.yml missing Hexagon ZIP --self-test (with -W error)")
     if "python3 -W error tests/zenodo_paper_publisher.py --self-test" not in ct_text:
         errors.append("continuous-testing.yml missing Zenodo per-paper publisher --self-test (with -W error)")
     if "python3 -W error tests/formalization_audit.py --self-test" not in ct_text:
         errors.append("continuous-testing.yml missing formalization_audit.py --self-test (with -W error)")
+    if "python3 -W error tests/formalization_audit.py --self-test --live-lean --core-only" not in ct_text:
+        errors.append("continuous-testing.yml missing core-only live formalization_audit.py --live-lean --core-only check")
+    if "morpheus-formalization-audit --self-test --live-lean --core-only" not in ct_text:
+        errors.append("continuous-testing.yml missing core-only live Rust morpheus-formalization-audit --live-lean --core-only check")
     if "python3 -W error tests/palomar_audit.py --self-test" not in ct_text:
         errors.append("continuous-testing.yml missing palomar_audit.py --self-test (with -W error)")
-    if "python3 -W error tests/palomar_audit.py --self-test --run-comparator" not in ct_text:
-        errors.append("continuous-testing.yml missing live palomar_audit.py --run-comparator check (with -W error)")
+    if "mathlib-formalization:" in ct_text or "mathlib-live-axioms:" in ct_text:
+        errors.append("continuous-testing.yml must not duplicate decoupled mathlib-formalization / mathlib-live-axioms jobs")
     if "python3 -W error tests/correspondence_audit.py --self-test" not in ct_text:
         errors.append("continuous-testing.yml missing correspondence_audit.py --self-test (with -W error)")
     if "tests/correspondence_cpp/correspondence_fenv.cpp" not in ct_text:
@@ -1218,16 +1363,52 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
         errors.append("continuous-testing.yml missing C++20 ASan+UBSan (-fsanitize=address,undefined -fno-sanitize-recover=all) lock")
     if "--audit-elf" not in ct_text:
         errors.append("continuous-testing.yml missing lattice --audit-elf ELF64 PIE/NX/Full-RELRO lock")
+
+    if mf_text:
+        if "python3 -W error tests/palomar_audit.py" not in mf_text or "--plan-ci-matrix" not in mf_text:
+            errors.append("mathlib-formalization.yml missing palomar_audit.py --plan-ci-matrix planner step")
+        if 'python3 -W error tests/palomar_audit.py --self-test --run-comparator --package "${{ matrix.pkg }}"' not in mf_text:
+            errors.append("mathlib-formalization.yml missing per-shard palomar_audit.py --run-comparator check")
+        if 'python3 -W error tests/formalization_audit.py --self-test --live-lean --package "${{ matrix.pkg }}"' not in mf_text:
+            errors.append("mathlib-formalization.yml missing inline Python Gate F8 (--live-lean --package)")
+        if 'cargo run --release --manifest-path tests/formalization_rust/Cargo.toml -- --self-test --live-lean --package "${{ matrix.pkg }}"' not in mf_text:
+            errors.append("mathlib-formalization.yml missing inline Pure Rust Gate F8 (--live-lean --package)")
+        if 'RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"' not in mf_text:
+            errors.append("mathlib-formalization.yml missing raised RUSTFLAGS lock")
+        if "schedule:" not in mf_text:
+            errors.append("mathlib-formalization.yml missing weekly schedule full-sweep trigger")
+        for shared_glob in (
+            '"data/formalization/statement_ledger.json"',
+            '"tests/palomar_audit.py"',
+            '"tests/formalization_audit.py"',
+            '"tests/formalization_rust/**"',
+            '".github/workflows/mathlib-formalization.yml"',
+        ):
+            if mf_text.count(shared_glob) < 2:
+                errors.append(f"mathlib-formalization.yml missing {shared_glob} in both push.paths and pull_request.paths")
+
+    sys.path.insert(0, str(ROOT / "tests"))
+    try:
+        import palomar_audit as _palomar_audit  # type: ignore[import-not-found]
+        ci_pkg_map = {pkg: slug for slug, pkg in _palomar_audit.MATHLIB_CI_PACKAGES}
+    finally:
+        if sys.path and sys.path[0] == str(ROOT / "tests"):
+            sys.path.pop(0)
+
     lakefiles = find_files_pruned(ROOT, "lakefile.toml")
     for lf in lakefiles:
         proj_rel = lf.parent.relative_to(ROOT).as_posix()
         if proj_rel == "formalization" or (lf.parent / "comparator.json").is_file():
-            if "mathlib-formalization:" not in ct_text or (
-                f"cd {proj_rel}" not in ct_text and f"pkg: {proj_rel}" not in ct_text
-            ):
-                errors.append(
-                    f"continuous-testing.yml missing mathlib-formalization build for '{proj_rel}'"
-                )
+            if proj_rel not in ci_pkg_map:
+                errors.append(f"tests/palomar_audit.py MATHLIB_CI_PACKAGES missing '{proj_rel}'")
+            if mf_text:
+                if mf_text.count(f'"{proj_rel}/**"') < 2:
+                    errors.append(
+                        f"mathlib-formalization.yml missing '{proj_rel}/**' in both push.paths and pull_request.paths"
+                    )
+                slug = ci_pkg_map.get(proj_rel, "")
+                if slug and not re.search(rf"^\s*-\s+{re.escape(slug)}\s*$", mf_text, flags=re.M):
+                    errors.append(f"mathlib-formalization.yml missing workflow_dispatch option '{slug}'")
         elif f'"{proj_rel}:' not in ct_text:
             errors.append(f"continuous-testing.yml missing Lean project '{proj_rel}'")
 
@@ -1251,7 +1432,8 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
         return False, "; ".join(errors[:5])
     return (
         True,
-        f"{len(workflows)} workflows ({uses_checked} SHA-pinned actions), {len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} release-asset & Zenodo DOI triplets (PDF+arXiv+Hexagon), "
+        f"{len(workflows)} workflows ({uses_checked} SHA-pinned actions, 0 bottleneck regressions), "
+        f"{len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} release-asset & Zenodo DOI triplets (PDF+arXiv+Hexagon), "
         f"{len(lakefiles)} Lean projects & {len(cargos)} Rust crates synchronized",
     )
 

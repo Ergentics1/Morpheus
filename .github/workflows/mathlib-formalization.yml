@@ -1,0 +1,192 @@
+name: Mathlib4 & Palomar 3-Kernel Verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "formalization/**"
+      - "papers/triadic_wreath_nauru/formalization/**"
+      - "papers/horizon_synthesis/piece1_propulsion_hardware/formalization/**"
+      - "papers/ramanujan_music_in_numbers/formalization/**"
+      - "papers/navier_stokes_structure/formalization/**"
+      - "papers/cycle_domination_nikoghosyan/formalization/**"
+      - "papers/discrete_time_flatness/formalization/**"
+      - "papers/spectral_graph_interlacing_tauceti/formalization/**"
+      - "papers/yang_mills_correspondence/formalization/**"
+      - "papers/horizon_synthesis/piece2_smallbody_crtbp/formalization/**"
+      - "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization/**"
+      - "papers/horizon_dynamics_meta_analysis/formalization/**"
+      - "data/formalization/statement_ledger.json"
+      - "tests/palomar_audit.py"
+      - "tests/formalization_audit.py"
+      - "tests/formalization_rust/**"
+      - ".github/workflows/mathlib-formalization.yml"
+  pull_request:
+    paths:
+      - "formalization/**"
+      - "papers/triadic_wreath_nauru/formalization/**"
+      - "papers/horizon_synthesis/piece1_propulsion_hardware/formalization/**"
+      - "papers/ramanujan_music_in_numbers/formalization/**"
+      - "papers/navier_stokes_structure/formalization/**"
+      - "papers/cycle_domination_nikoghosyan/formalization/**"
+      - "papers/discrete_time_flatness/formalization/**"
+      - "papers/spectral_graph_interlacing_tauceti/formalization/**"
+      - "papers/yang_mills_correspondence/formalization/**"
+      - "papers/horizon_synthesis/piece2_smallbody_crtbp/formalization/**"
+      - "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization/**"
+      - "papers/horizon_dynamics_meta_analysis/formalization/**"
+      - "data/formalization/statement_ledger.json"
+      - "tests/palomar_audit.py"
+      - "tests/formalization_audit.py"
+      - "tests/formalization_rust/**"
+      - ".github/workflows/mathlib-formalization.yml"
+  schedule:
+    - cron: "0 9 * * 0"
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Target Mathlib4 package slug ('all' for full 12-package sweep)"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - paper15-pc8
+          - paper08-pc2
+          - horizon-hs1
+          - paper16-ramanujan
+          - paper17-navier-stokes
+          - paper19-cycle-domination
+          - paper20-discrete-time-flatness
+          - paper21-spectral-graph-interlacing
+          - paper22-yang-mills-correspondence
+          - horizon-hs2
+          - horizon-hs3
+          - paper18-horizon-meta
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Plan Affected Mathlib4 Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      has_packages: ${{ steps.plan.outputs.has_packages }}
+      count: ${{ steps.plan.outputs.count }}
+      reason: ${{ steps.plan.outputs.reason }}
+    steps:
+      - name: Checkout repository (full history for exact delta planning)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Compute minimal sound Mathlib4 package matrix
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          DISPATCH_PKG: ${{ inputs.package }}
+        run: |
+          set -euo pipefail
+          python3 -W error tests/palomar_audit.py \
+            --plan-ci-matrix \
+            --event "$EVENT_NAME" \
+            --base-sha "$BASE_SHA" \
+            --head-sha "$HEAD_SHA" \
+            --dispatch-package "$DISPATCH_PKG" \
+            --github-output "$GITHUB_OUTPUT"
+
+  mathlib-formalization:
+    name: Mathlib4 3-Kernel & Gate F8 (${{ matrix.slug }})
+    needs: [plan]
+    if: needs.plan.outputs.has_packages == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Cache elan Lean 4.36.0 toolchain
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.elan
+          key: elan-linux-v4.36.0
+
+      - name: Cache Mathlib4 v4.36.0 Lake packages & prebuilt oleans
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: formalization/.lake/packages
+          key: mathlib4-v4.36.0-${{ hashFiles('formalization/lake-manifest.json') }}
+
+      - name: Cache ${{ matrix.slug }} .lake/build oleans (invalidated on any .lean/manifest change)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ matrix.pkg }}/.lake/build
+          key: mathlib4-build-v4.36.0-${{ matrix.slug }}-${{ hashFiles(matrix.lean_glob, matrix.toml, matrix.manifest, matrix.toolchain) }}
+
+      - name: Install bubblewrap sandbox & enable unprivileged user namespaces
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --ro-bind / / /bin/true
+
+      - name: Install elan and Lean 4.36.0
+        run: |
+          set -euo pipefail
+          if [[ ! -x "$HOME/.elan/bin/elan" ]]; then
+            curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+              | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0 --no-modify-path
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.36.0
+          "$HOME/.elan/bin/lean" --version
+
+      - name: Build ${{ matrix.slug }}, run 3-kernel Palomar Comparator, & inline Dual-Language Gate F8 (Python + Pure Rust)
+        run: |
+          set -euo pipefail
+          export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
+          t0=$(date +%s)
+          if [[ ! -f formalization/.lake/packages/mathlib/.lake/build/lib/lean/Mathlib.olean ]]; then
+            (
+              cd formalization
+              lake exe cache get
+            )
+          else
+            echo "=== Mathlib4 .olean cache hit — skipping redundant lake exe cache get ==="
+          fi
+          if [[ "${{ matrix.pkg }}" != "formalization" ]]; then
+            python3 -W error -c 'import json, pathlib, sys; a, b = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")), json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")); assert a["version"] == b["version"] and a["packages"] == b["packages"], f"manifest dependency mismatch: {sys.argv[2]}"' formalization/lake-manifest.json "${{ matrix.pkg }}/lake-manifest.json"
+            mkdir -p "${{ matrix.pkg }}/.lake"
+            rm -rf "${{ matrix.pkg }}/.lake/packages"
+            cp -al formalization/.lake/packages "${{ matrix.pkg }}/.lake/packages"
+          fi
+          (
+            cd "${{ matrix.pkg }}"
+            lake build 2>&1 | tee "/tmp/mathlib_build_${{ matrix.slug }}.log"
+            if grep -E "sorryAx|Lean\.ofReduceBool" "/tmp/mathlib_build_${{ matrix.slug }}.log"; then
+              echo "::error::Forbidden axiom detected during lake build of ${{ matrix.pkg }}"
+              exit 1
+            fi
+          )
+          t1=$(date +%s)
+          python3 -W error tests/palomar_audit.py --self-test --run-comparator --package "${{ matrix.pkg }}"
+          t2=$(date +%s)
+          python3 -W error tests/formalization_audit.py --self-test --live-lean --package "${{ matrix.pkg }}"
+          t3=$(date +%s)
+          cargo run --release --manifest-path tests/formalization_rust/Cargo.toml -- --self-test --live-lean --package "${{ matrix.pkg }}"
+          t4=$(date +%s)
+          echo "=== Timing (${{ matrix.slug }}): lake_build=$((t1 - t0))s | comparator_3kernel=$((t2 - t1))s | gate_f8_py=$((t3 - t2))s | gate_f8_rs=$((t4 - t3))s | total=$((t4 - t0))s ==="
