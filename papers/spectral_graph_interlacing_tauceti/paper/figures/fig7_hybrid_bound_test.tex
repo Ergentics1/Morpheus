@@ -17,11 +17,11 @@
 
   % ===== LEFT PANEL: 3-Arm Detection Matrix across B1-B8 =====
   \begin{scope}[xshift=0cm, yshift=0cm]
-    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.25, 3.60) {(a) Hybrid Bound Test Detection (B1--B8, $N{=}10^4$)};
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.25, 3.68) {(a) Hybrid Bound Test Detection (B1--B8, $N{=}10^4$)};
     % 8 rows (B1..B8) x 3 columns (D-only, S-only, Hybrid)
-    \node[font=\tiny\bfseries] at (2.25, 3.12) {D-only};
-    \node[font=\tiny\bfseries] at (3.45, 3.12) {S-only};
-    \node[font=\tiny\bfseries] at (4.65, 3.12) {Hybrid};
+    \node[font=\tiny\bfseries] at (2.25, 3.16) {D-only};
+    \node[font=\tiny\bfseries] at (3.45, 3.16) {S-only};
+    \node[font=\tiny\bfseries] at (4.65, 3.16) {Hybrid};
 
     \foreach \i/\lbl/\d/\s/\h in {
       1/B1: $\varepsilon{=}0$ locus/1/0/1,
@@ -33,7 +33,7 @@
       7/B7: Cavity quad./0/0/1,
       8/B8: $w{=}{-}1$ phase/1/0/1
     } {
-      \pgfmathsetmacro{\yy}{3.12 - \i*0.31}
+      \pgfmathsetmacro{\yy}{3.16 - \i*0.31}
       \node[font=\tiny, anchor=east] at (1.72, \yy) {\lbl};
       % D-only cell
       \ifnum\d=1
@@ -55,54 +55,67 @@
       \node[colBlue, font=\tiny\bfseries] at (4.65, \yy) {PASS};
     }
     % Totals row (cleanly stacked, zero horizontal overlap)
-    \draw[black, thick] (0.0, 0.44) -- (5.12, 0.44);
-    \node[font=\tiny\bfseries, anchor=east] at (1.72, 0.22) {Detected:};
-    \node[colOrange, font=\tiny\bfseries, align=center] at (2.25, 0.20) {4/8\\(50\%)};
-    \node[colRed, font=\tiny\bfseries, align=center] at (3.45, 0.20) {0/8\\(0\%)};
-    \node[colBlue, font=\tiny\bfseries, align=center] at (4.65, 0.20) {8/8\\(100\%)};
+    \draw[black, thick] (0.0, 0.48) -- (5.12, 0.48);
+    \node[font=\tiny\bfseries, anchor=east] at (1.72, 0.25) {Detected:};
+    \node[colOrange, font=\tiny\bfseries, align=center] at (2.25, 0.23) {4/8\\(50\%)};
+    \node[colRed, font=\tiny\bfseries, align=center] at (3.45, 0.23) {0/8\\(0\%)};
+    \node[colBlue, font=\tiny\bfseries, align=center] at (4.65, 0.23) {8/8\\(100\%)};
   \end{scope}
 
   % ===== RIGHT PANEL: B7 Naive Quadratic vs Citardauq Cancellation Profile =====
-  \begin{scope}[xshift=7.75cm, yshift=0cm]
-    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.25, 3.60) {(b) B7 Cavity Loop: Naive vs.\ Citardauq Residual};
-    % x = log10(|E|) in [-16, -1] -> (x + 16)*0.32, y = log10(rel_err) in [-17, 1] -> (y + 17)*0.15 + 0.42
-    \draw[gray!55, thin, ->] (0.0, 0.42) -- (5.05, 0.42) node[right, black] {$\log_{10}|\mathcal{E}|$};
-    \draw[gray!55, thin, ->] (0.0, 0.42) -- (0.0, 3.16) node[above=1pt, black] {$\log_{10}(\mathrm{err})$};
+  \begin{scope}[xshift=7.55cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.30, 3.68) {(b) B7 Cavity Loop: $6$-Decade Probe vs.\ $15$-Decade Range};
+    % x = log10(|E|) in [-16, -1] -> (x + 16)*0.35, y = log10(rel_err) in [-17, 1] -> (y + 17)*0.14 + 0.42
+    \draw[gray!55, thin, ->] (0.0, 0.42) -- (5.50, 0.42) node[right, black] {$\log_{10}|\mathcal{E}|$};
+    \draw[gray!55, thin, ->] (0.0, 0.42) -- (0.0, 3.06);
+    \node[font=\tiny, black, rotate=90] at (-0.64, 1.74) {$\log_{10}(\mathrm{rel.\ err.})$};
     \foreach \x in {-16,-13,-10,-7,-4,-1} {
-      \draw[gray!60] ({(\x+16)*0.32}, 0.36) -- ({(\x+16)*0.32}, 0.48) node[below=2pt, font=\tiny, black] {\x};
+      \draw[gray!60] ({(\x+16)*0.35}, 0.36) -- ({(\x+16)*0.35}, 0.48) node[below=2pt, font=\tiny, black] {\x};
     }
     \foreach \y in {-16,-12,-8,-4,0} {
-      \draw[gray!60] (-0.06, {0.42 + (\y+17)*0.15}) -- (0.06, {0.42 + (\y+17)*0.15}) node[left=2pt, font=\tiny, black] {\y};
-      \draw[gray!20, very thin] (0.06, {0.42 + (\y+17)*0.15}) -- (4.90, {0.42 + (\y+17)*0.15});
+      \draw[gray!60] (-0.06, {0.42 + (\y+17)*0.14}) -- (0.06, {0.42 + (\y+17)*0.14}) node[left=2pt, font=\tiny, black] {\y};
+      \draw[gray!20, very thin] (0.06, {0.42 + (\y+17)*0.14}) -- (5.35, {0.42 + (\y+17)*0.14});
     }
 
-    % Tolerance threshold 10^{-4}
-    \draw[colOrange, thick, dotted] (0.05, {0.42 + (-4+17)*0.15}) -- (4.85, {0.42 + (-4+17)*0.15});
-    \node[colOrange, font=\tiny, anchor=north east] at (4.85, {0.42 + (-4+17)*0.15 - 0.02}) {Tol $10^{-4}$};
+    % Shaded 6-decade Hybrid probe band [-16, -10] and failure sub-zone [-16, -12.36]
+    \fill[colBlue!8] ({(-12.36+16)*0.35}, 0.43) rectangle ({(-10+16)*0.35}, 2.94);
+    \fill[colRed!13] (0.04, 0.43) rectangle ({(-12.36+16)*0.35}, 2.94);
+    \draw[colBlue, dashed, thin] ({(-10+16)*0.35}, 0.43) -- ({(-10+16)*0.35}, 2.94);
 
-    % Shaded log-scale hybrid failure zone [-16, -12.3]
-    \fill[colRed!12] (0.05, 0.43) rectangle ({(-12.3+16)*0.32}, 3.05);
+    % Top bracket for 6-decade Hybrid probe [-16, -10]
+    \draw[colBlue, thick, <->] (0.04, 3.08) -- ({(-10+16)*0.35}, 3.08);
+    \node[colBlue, font=\tiny\bfseries, anchor=south west] at (-0.34, 3.11) {Hybrid $6$-dec $[-16,-10]$};
+
+    % Tolerance threshold 10^{-4}
+    \draw[colOrange, thick, dotted] (0.04, {0.42 + (-4+17)*0.14}) -- (5.35, {0.42 + (-4+17)*0.14});
+    \node[colOrange, font=\tiny, anchor=north east] at (5.35, {0.42 + (-4+17)*0.14 - 0.04}) {Tol $10^{-4}$};
 
     % Naive quadratic branch error
     \draw[colRed, very thick]
-      ({(-16+16)*0.32}, {0.42 + (0.0+17)*0.15}) --
-      ({(-15.5+16)*0.32}, {0.42 + (0.0+17)*0.15}) --
-      ({(-12.3+16)*0.32}, {0.42 + (-4.0+17)*0.15}) --
-      ({(-10+16)*0.32}, {0.42 + (-6.3+17)*0.15}) --
-      ({(-6+16)*0.32}, {0.42 + (-10.3+17)*0.15}) --
-      ({(-1+16)*0.32}, {0.42 + (-15.3+17)*0.15});
-    \node[colRed, font=\tiny\bfseries, anchor=south west] at (0.20, 2.98) {Naive $(-s+\sqrt{s^2+8\mathcal{E}})/4$};
-    \node[colRed, font=\tiny, anchor=west] at (1.30, 2.66) {fails $6{,}065/10^4$ ($60.7\%$)};
+      ({(-16+16)*0.35}, {0.42 + (0.0+17)*0.14}) --
+      ({(-15.5+16)*0.35}, {0.42 + (0.0+17)*0.14}) --
+      ({(-12.36+16)*0.35}, {0.42 + (-4.0+17)*0.14}) --
+      ({(-10+16)*0.35}, {0.42 + (-6.3+17)*0.14}) --
+      ({(-6+16)*0.35}, {0.42 + (-10.3+17)*0.14}) --
+      ({(-1+16)*0.35}, {0.42 + (-15.3+17)*0.14});
 
-    % Citardauq branch residual <= 4.45e-16 across all 15 decades
+    % Auto-sized callout box strictly in upper-right empty quadrant with clean gap above Tol 10^{-4}
+    \node[draw=colRed!75, fill=white, text=colRed, rounded corners=1.5pt, inner sep=2.2pt,
+          font=\tiny, align=left, anchor=north east] at (5.58, 3.24)
+      {\textbf{Naive} $((s^2{+}8\mathcal{E})^{1/2}{-}s)/4$:\\
+       $6$-dec: $6{,}065/10^4$ ($60.7\%$)\\
+       $15$-dec ctrl: $2{,}423/10^4$ ($24.2\%$)};
+
+    % Citardauq branch residual <= 4.45e-16 (6-dec), <= 4.61e-16 (15-dec)
     \draw[colTeal, very thick]
-      ({(-16+16)*0.32}, {0.42 + (-15.4+17)*0.15}) --
-      ({(-1+16)*0.32}, {0.42 + (-15.4+17)*0.15});
-    \node[colTeal, font=\tiny\bfseries, anchor=south west] at (0.10, {0.42 + (-15.4+17)*0.15 + 0.05}) {Citardauq $\le 4.45{\times}10^{-16}$ ($15$ decades)};
+      ({(-16+16)*0.35}, {0.42 + (-15.35+17)*0.14}) --
+      ({(-1+16)*0.35}, {0.42 + (-15.35+17)*0.14});
+    \node[text=colTeal, font=\tiny\bfseries, align=left, anchor=south west, fill=white, fill opacity=0.88, text opacity=1, inner sep=1.5pt]
+      at (0.08, 0.72) {Citardauq $\le 4.45{\times}10^{-16}$ ($6$-dec)\\($\le 4.61{\times}10^{-16}$ across $15$ dec)};
 
-    % Uniform sampling region marker [-1, -4]
-    \draw[colBlue, thick, <->] ({(-4+16)*0.32}, 1.32) -- ({(-1+16)*0.32}, 1.32);
-    \node[colBlue, font=\tiny, above=1pt] at ({(-2.5+16)*0.32}, 1.32) {Uniform $S$-only};
+    % Uniform sampling region marker [-4, -1]
+    \draw[colBlue, thick, <->] ({(-4+16)*0.35}, 1.44) -- ({(-1+16)*0.35}, 1.44);
+    \node[colBlue, font=\tiny, above=1pt] at ({(-2.5+16)*0.35}, 1.44) {Uniform $S$-only};
   \end{scope}
 \end{tikzpicture}
 \end{document}

@@ -6,7 +6,7 @@
   "morpheus_repo_archive": {
     "github_repo": "Ergentics1/Morpheus",
     "github_url": "https://github.com/Ergentics1/Morpheus",
-    "latest_release_tag": "v1.29.0",
+    "latest_release_tag": "v1.30.0",
     "version_doi": "10.5281/zenodo.24727553",
     "concept_doi": null,
     "resource_type": "software",
@@ -849,8 +849,8 @@
       "paper_id": "Paper #21",
       "title": "Sharp Eigenvalue Localization, Rank-One Interlacing, and Universal-Cover Spectral Obstructions",
       "author": "Ashton Wilson",
-      "version": "1.27.0",
-      "publication_date": "2026-12-28",
+      "version": "1.30.0",
+      "publication_date": "2026-12-29",
       "msc_2020": "Primary 15A42, 05C50; Secondary 15A18, 26C10, 60B20, 68V15",
       "keywords": [
         "eigenvalue localization",
