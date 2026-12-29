@@ -90,11 +90,26 @@ MAX_ZIP_BYTES = 100 * 1024 * 1024
 MAX_TOTAL_BYTES = 250 * 1024 * 1024
 FIXED_ZIP_DT = (2026, 1, 1, 0, 0, 0)
 
+_FILE_SCHEME_BYTES = b"file:" + b"///"
 LOCAL_PATH_RX = re.compile(
     rb"(/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\|"
-    + b"file:"
-    + b"///)"
+    + _FILE_SCHEME_BYTES
+    + b")"
 )
+
+
+def has_local_path_leak(payload: bytes) -> bool:
+    """C-speed memmem pre-filter followed by exact LOCAL_PATH_RX match (0 false positives/negatives)."""
+    if (
+        b"/home/" not in payload
+        and b"/Users/" not in payload
+        and b":\\Users\\" not in payload
+        and _FILE_SCHEME_BYTES not in payload
+    ):
+        return False
+    return bool(LOCAL_PATH_RX.search(payload))
+
+
 PDF_FORBIDDEN_TOKENS: Tuple[bytes, ...] = (
     b"/JavaScript",
     b"/JS ",
@@ -111,7 +126,26 @@ PDF_FORBIDDEN_TOKENS: Tuple[bytes, ...] = (
     b"/ImportData",
     b"/GoToR",
 )
+_PDF_LONG_FORBIDDEN_TOKENS: Tuple[bytes, ...] = (
+    b"/JavaScript",
+    b"/OpenAction",
+    b"/Launch",
+    b"/RichMedia",
+    b"/EmbeddedFile",
+    b"/XFA",
+    b"/SubmitForm",
+    b"/ImportData",
+    b"/GoToR",
+)
+_PDF_JS_TOKENS: Tuple[bytes, ...] = (b"/JS ", b"/JS(", b"/JS<")
+_PDF_AA_TOKENS: Tuple[bytes, ...] = (b"/AA ", b"/AA<<")
 PDF_VERSION_RX = re.compile(rb"^%PDF-(\d+\.\d+)")
+_PDF_DICT_RX = re.compile(rb"<<([^<>]*)>>")
+_PDF_PAREN_RX = re.compile(rb"\((?:\\.|[^\\()])*\)")
+_PDF_CHECKED_KEY_RX = re.compile(
+    rb"/(Producer|Creator|Author|Title|Subject|Keywords|CreationDate|ModDate|Trapped|Type|Pages|Root|Info)(?![A-Za-z0-9_.+-])"
+)
+_PDF_SVG_RX = re.compile(rb"<svg", re.I)
 INCLUDEGRAPHICS_RX = re.compile(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}")
 
 # Zero-waiver dangerous TeX primitives forbidden across ALL 19/19 papers (.tex, .bib, .bbl, Hexagon ZIP, arXiv tarball).
@@ -139,26 +173,40 @@ TEX_EXEC_RISK_RULES: Tuple[Tuple[str, re.Pattern[str]], ...] = (
     ("unsafe_input_path", re.compile(r"\\(?:input|include)\s*(?:\{\s*(?:\||\.{2}|/|~|[^}]*\.\.)|\")")),
     ("macro_bomb_primitive", re.compile(r"\\(?:edef|gdef|xdef|expandafter)(?![A-Za-z])|\\(?:global|long)\s*\\def(?![A-Za-z])")),
 )
+_TEX_EXEC_ANY_RX = re.compile("|".join(f"(?:{rx.pattern})" for _, rx in TEX_EXEC_RISK_RULES))
+_TEX_BIB_DEF_RX = re.compile(r"\\def\s*\\")
 TEX_RECURSIVE_DEF_RX = re.compile(r"\\def\s*\\([A-Za-z]+)\s*\{([^{}]*)\}")
 TEX_FIGURE_BLOCK_RX = re.compile(r"\\begin\{figure\*?\}(.*?)\\end\{figure\*?\}", re.S)
 TEX_MATH_THOUSANDS_COMMA_RX = re.compile(r"(?<=[=<>])\s*\d{1,3},\d{3}\b")
+_TEX_PDFINFO_DICT_RX = re.compile(r"\\pdfinfo\s*\{")
+_TEX_HYPERREF_RX = re.compile(r"\\usepackage(?:\[[^\]]*\])?\{[^}]*\bhyperref\b")
+_TEX_MICROTYPE_OPT_RX = re.compile(r"\\usepackage\[([^\]]*)\]\{[^}]*\bmicrotype\b")
+_TEX_MICROTYPE_BARE_RX = re.compile(r"\\usepackage\{[^}]*\bmicrotype\b")
+_TEX_FANCYHDR_RX = re.compile(r"\\usepackage(?:\[[^\]]*\])?\{[^}]*\bfancyhdr\b")
+_TEX_INLINE_MATH_RX = re.compile(r"(?<!\\)\$([^$\n]+)\$")
 
 
 def inspect_tex_or_bib_execution_risks(
-    text: str, name: str, *, is_bib_or_bbl: bool = False
+    text: str,
+    name: str,
+    *,
+    is_bib_or_bbl: bool = False,
+    _stripped: Optional[str] = None,
 ) -> List[str]:
     """Zero-waiver scan of .tex/.bib/.bbl for TeX execution, file-I/O, obfuscation, and macro-bomb payloads."""
     errs: List[str] = []
-    stripped = _strip_tex_comments(text)
-    for rule_id, rx in TEX_EXEC_RISK_RULES:
-        if rx.search(stripped):
-            errs.append(f"Forbidden dangerous TeX primitive ({rule_id}) in {name}")
-    for m in TEX_RECURSIVE_DEF_RX.finditer(stripped):
-        macro_name, body = m.group(1), m.group(2)
-        if re.search(rf"\\{re.escape(macro_name)}(?![A-Za-z])", body):
-            errs.append(f"Recursive TeX macro-bomb \\def\\{macro_name} in {name}")
-    if is_bib_or_bbl and re.search(r"\\def\s*\\", stripped):
-        errs.append(f"Forbidden raw TeX \\def macro payload inside bibliography {name}")
+    stripped = _strip_tex_comments(text) if _stripped is None else _stripped
+    if _TEX_EXEC_ANY_RX.search(stripped):
+        for rule_id, rx in TEX_EXEC_RISK_RULES:
+            if rx.search(stripped):
+                errs.append(f"Forbidden dangerous TeX primitive ({rule_id}) in {name}")
+    if "\\def" in stripped:
+        for m in TEX_RECURSIVE_DEF_RX.finditer(stripped):
+            macro_name, body = m.group(1), m.group(2)
+            if re.search(rf"\\{re.escape(macro_name)}(?![A-Za-z])", body):
+                errs.append(f"Recursive TeX macro-bomb \\def\\{macro_name} in {name}")
+        if is_bib_or_bbl and _TEX_BIB_DEF_RX.search(stripped):
+            errs.append(f"Forbidden raw TeX \\def macro payload inside bibliography {name}")
     return errs
 
 # Strictly non-expanding legacy server-compatibility waiver ceilings (9 older papers).
@@ -265,9 +313,15 @@ PDF_CHECKED_UNIQUE_KEYS: Tuple[bytes, ...] = (
 def detect_duplicate_pdf_dict_keys(payload: bytes) -> List[str]:
     """Detect ISO 32000-1 §7.3.7 duplicate dictionary keys inside PDF objects."""
     dups: List[str] = []
-    for m in re.finditer(rb"<<([^<>]*)>>", payload, re.S):
-        cleaned = re.sub(rb"\((?:\\.|[^\\()])*\)", b"()", m.group(1))
-        keys = re.findall(rb"/([A-Za-z0-9_.+-]+)", cleaned)
+    for m in _PDF_DICT_RX.finditer(payload):
+        body = m.group(1)
+        if body.count(b"/") < 2:
+            continue
+        if b"(" in body:
+            body = _PDF_PAREN_RX.sub(b"()", body)
+        keys = _PDF_CHECKED_KEY_RX.findall(body)
+        if len(keys) < 2 or len(keys) == len(set(keys)):
+            continue
         for target in PDF_CHECKED_UNIQUE_KEYS:
             cnt = keys.count(target)
             if cnt > 1:
@@ -276,31 +330,35 @@ def detect_duplicate_pdf_dict_keys(payload: bytes) -> List[str]:
 
 
 def inspect_tex_cleanliness(
-    tex_text: str, name: str, ceiling: Optional[Dict[str, object]] = None
+    tex_text: str,
+    name: str,
+    ceiling: Optional[Dict[str, object]] = None,
+    *,
+    _stripped: Optional[str] = None,
 ) -> Tuple[List[str], Dict[str, object]]:
     """Enforce zero-unsafe TeX formatting rules (strict by default; non-expanding ceiling for legacy)."""
     lim = STRICT_FORMAT_CEILING if ceiling is None else ceiling
     is_legacy = ceiling is not None and ceiling is not STRICT_FORMAT_CEILING
     errs: List[str] = []
-    stripped = _strip_tex_comments(tex_text)
+    stripped = _strip_tex_comments(tex_text) if _stripped is None else _stripped
     for prim in TEX_FORBIDDEN_PRIMITIVES:
         if prim in stripped:
             errs.append(f"Forbidden dangerous TeX primitive {prim!r} in {name}")
-    for rx_err in inspect_tex_or_bib_execution_risks(tex_text, name, is_bib_or_bbl=False):
+    for rx_err in inspect_tex_or_bib_execution_risks(tex_text, name, is_bib_or_bbl=False, _stripped=stripped):
         if rx_err not in errs:
             errs.append(rx_err)
 
     unguarded_pdfinfo = ("\\pdfinfo" in stripped) and ("\\ifdefined\\pdfinfo" not in stripped)
-    has_pdfinfo_dict = bool(re.search(r"\\pdfinfo\s*\{", stripped))
-    has_hyperref = bool(re.search(r"\\usepackage(?:\[[^\]]*\])?\{[^}]*\bhyperref\b", stripped))
+    has_pdfinfo_dict = bool(_TEX_PDFINFO_DICT_RX.search(stripped))
+    has_hyperref = bool(_TEX_HYPERREF_RX.search(stripped))
     pdfinfo_hyperref_collision = has_pdfinfo_dict and has_hyperref
-    m_mt_opt = re.search(r"\\usepackage\[([^\]]*)\]\{[^}]*\bmicrotype\b", stripped)
-    bare_microtype = bool(re.search(r"\\usepackage\{[^}]*\bmicrotype\b", stripped)) or (
+    m_mt_opt = _TEX_MICROTYPE_OPT_RX.search(stripped)
+    bare_microtype = bool(_TEX_MICROTYPE_BARE_RX.search(stripped)) or (
         bool(m_mt_opt) and ("expansion=false" not in m_mt_opt.group(1))
     )
     uses_xurl = ("\\usepackage{xurl}" in stripped) or (",xurl" in stripped) or ("xurl," in stripped)
     uses_nolinkurl = "\\nolinkurl" in stripped
-    non_ascii = sum(1 for c in tex_text if ord(c) > 127)
+    non_ascii = 0 if tex_text.isascii() else (len(tex_text) - len(tex_text.encode("ascii", "ignore")))
 
     if unguarded_pdfinfo and not bool(lim["unguarded_pdfinfo"]):
         errs.append(f"Unguarded \\pdfinfo (fails LuaLaTeX/XeLaTeX) in {name}")
@@ -324,11 +382,12 @@ def inspect_tex_cleanliness(
         for fig_idx, fig_body in enumerate(TEX_FIGURE_BLOCK_RX.findall(stripped), 1):
             if "\\caption" not in fig_body:
                 errs.append(f"Figure #{fig_idx} in {name} missing \\caption{{...}} (stripped-caption defect)")
-        if re.search(r"\\usepackage(?:\[[^\]]*\])?\{[^}]*\bfancyhdr\b", stripped) and "headheight" not in stripped:
+        if _TEX_FANCYHDR_RX.search(stripped) and "headheight" not in stripped:
             errs.append(f"fancyhdr loaded without explicit \\headheight in {name}")
-        for m_math in re.finditer(r"(?<!\\)\$([^$\n]+)\$", stripped):
-            if TEX_MATH_THOUSANDS_COMMA_RX.search(m_math.group(1)):
-                errs.append(f"Unbraced math-mode thousands comma in {name}: {m_math.group(0)[:48]}")
+        if TEX_MATH_THOUSANDS_COMMA_RX.search(stripped):
+            for m_math in _TEX_INLINE_MATH_RX.finditer(stripped):
+                if TEX_MATH_THOUSANDS_COMMA_RX.search(m_math.group(1)):
+                    errs.append(f"Unbraced math-mode thousands comma in {name}: {m_math.group(0)[:48]}")
 
     telemetry: Dict[str, object] = {
         "unguarded_pdfinfo": unguarded_pdfinfo,
@@ -342,7 +401,11 @@ def inspect_tex_cleanliness(
 
 
 def inspect_pdf_cleanliness(
-    payload: bytes, name: str, max_dup_keys: int = 0
+    payload: bytes,
+    name: str,
+    max_dup_keys: int = 0,
+    *,
+    telemetry_mode: str = "full",
 ) -> Tuple[List[str], Dict[str, object]]:
     """Inspect a PDF payload for active-content/SVG/local-path/ISO-32000-1 dup-key cleanliness."""
     errs: List[str] = []
@@ -350,27 +413,52 @@ def inspect_pdf_cleanliness(
     version = m_ver.group(1).decode("ascii") if m_ver else "invalid"
     if not m_ver:
         errs.append(f"Invalid PDF header in {name}")
-    if LOCAL_PATH_RX.search(payload):
+    if has_local_path_leak(payload):
         errs.append(f"Local filesystem path metadata leak in {name}")
-    for tok in PDF_FORBIDDEN_TOKENS:
+    for tok in _PDF_LONG_FORBIDDEN_TOKENS:
         if tok in payload:
             errs.append(f"Forbidden active/unsafe PDF token {tok.decode('ascii', errors='replace')} in {name}")
-    if b"<svg" in payload.lower():
+    if b"/JS" in payload:
+        for tok in _PDF_JS_TOKENS:
+            if tok in payload:
+                errs.append(f"Forbidden active/unsafe PDF token {tok.decode('ascii', errors='replace')} in {name}")
+    if b"/AA" in payload:
+        for tok in _PDF_AA_TOKENS:
+            if tok in payload:
+                errs.append(f"Forbidden active/unsafe PDF token {tok.decode('ascii', errors='replace')} in {name}")
+    if _PDF_SVG_RX.search(payload):
         errs.append(f"Embedded SVG markup detected inside PDF {name}")
     dup_keys = detect_duplicate_pdf_dict_keys(payload)
     if len(dup_keys) > max_dup_keys:
         errs.append(
             f"ISO 32000-1 duplicate PDF dictionary keys in {name}: {', '.join(dup_keys)} (ceiling {max_dup_keys})"
         )
-    telemetry: Dict[str, object] = {
-        "name": name,
-        "bytes": len(payload),
-        "pdf_version": version,
-        "has_objstm": b"/ObjStm" in payload,
-        "has_smask": b"/SMask" in payload,
-        "has_transparency": (b"/CA " in payload or b"/ca " in payload or b"/SMask" in payload),
-        "dup_pdf_keys": len(dup_keys),
-    }
+    if telemetry_mode == "none":
+        telemetry: Dict[str, object] = {
+            "name": name,
+            "bytes": len(payload),
+            "pdf_version": version,
+            "dup_pdf_keys": len(dup_keys),
+        }
+    elif telemetry_mode == "objstm":
+        telemetry = {
+            "name": name,
+            "bytes": len(payload),
+            "pdf_version": version,
+            "has_objstm": b"/ObjStm" in payload,
+            "dup_pdf_keys": len(dup_keys),
+        }
+    else:
+        has_smask = b"/SMask" in payload
+        telemetry = {
+            "name": name,
+            "bytes": len(payload),
+            "pdf_version": version,
+            "has_objstm": b"/ObjStm" in payload,
+            "has_smask": has_smask,
+            "has_transparency": (has_smask or b"/CA " in payload or b"/ca " in payload),
+            "dup_pdf_keys": len(dup_keys),
+        }
     return errs, telemetry
 
 
@@ -390,26 +478,45 @@ def hexagon_zip_name_from_tar(tar_rel: str) -> str:
 
 
 def _strip_tex_comments(tex: str) -> str:
+    if "%" not in tex:
+        return "\n".join(tex.splitlines())
     lines: List[str] = []
     for line in tex.splitlines():
-        out: List[str] = []
-        i = 0
-        while i < len(line):
+        pct = line.find("%")
+        if pct == -1:
+            lines.append(line)
+            continue
+        bs = line.find("\\", 0, pct)
+        if bs == -1:
+            lines.append(line[:pct])
+            continue
+        out: List[str] = [line[:bs]]
+        i = bs
+        n = len(line)
+        while i < n:
             ch = line[i]
-            if ch == "\\" and i + 1 < len(line):
+            if ch == "\\" and i + 1 < n:
                 out.append(line[i : i + 2])
                 i += 2
                 continue
             if ch == "%":
                 break
-            out.append(ch)
-            i += 1
+            next_pct = line.find("%", i)
+            if next_pct == -1:
+                out.append(line[i:])
+                break
+            next_bs = line.find("\\", i, next_pct)
+            if next_bs == -1:
+                out.append(line[i:next_pct])
+                break
+            out.append(line[i:next_bs])
+            i = next_bs
         lines.append("".join(out))
     return "\n".join(lines)
 
 
-def _referenced_figures(tex_text: str) -> List[str]:
-    clean = _strip_tex_comments(tex_text)
+def _referenced_figures(tex_text: str, *, _stripped: Optional[str] = None) -> List[str]:
+    clean = _strip_tex_comments(tex_text) if _stripped is None else _stripped
     refs: List[str] = []
     for raw in INCLUDEGRAPHICS_RX.findall(clean):
         ref = raw.strip()
@@ -571,11 +678,11 @@ def validate_hexagon_zip(zip_path: pathlib.Path) -> Tuple[bool, List[str]]:
 
             payload = zf.read(zi)
             if ext == ".pdf":
-                pdf_errs, pdf_tel = inspect_pdf_cleanliness(payload, name)
+                pdf_errs, pdf_tel = inspect_pdf_cleanliness(payload, name, telemetry_mode="objstm")
                 errors.extend(pdf_errs)
                 if pdf_tel["has_objstm"]:
                     fig_objstm_count += 1
-            elif ext in {".tex", ".bib"} and LOCAL_PATH_RX.search(payload):
+            elif ext in {".tex", ".bib"} and has_local_path_leak(payload):
                 errors.append(f"Local filesystem path metadata leak in {name}")
 
             if not in_anc and ext == ".tex":
@@ -606,9 +713,10 @@ def validate_hexagon_zip(zip_path: pathlib.Path) -> Tuple[bool, List[str]]:
         )
 
     for tname, ttext in tex_contents.items():
-        tex_errs, _ = inspect_tex_cleanliness(ttext, tname, ceiling=ceiling)
+        stripped_tex = _strip_tex_comments(ttext)
+        tex_errs, _ = inspect_tex_cleanliness(ttext, tname, ceiling=ceiling, _stripped=stripped_tex)
         errors.extend(tex_errs)
-        for fig_rel in _referenced_figures(ttext):
+        for fig_rel in _referenced_figures(ttext, _stripped=stripped_tex):
             if fig_rel not in all_names:
                 errors.append(f"Missing figure {fig_rel} referenced by {tname}")
 

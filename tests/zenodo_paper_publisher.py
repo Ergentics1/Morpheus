@@ -133,21 +133,22 @@ def md5_file(path: pathlib.Path) -> str:
 
 
 def _strip_tex_comments(tex: str) -> str:
+    if "%" not in tex:
+        return "\n".join(tex.splitlines())
     out_lines: List[str] = []
     for line in tex.splitlines():
-        i = 0
-        while i < len(line):
-            if line[i] == "%" and (i == 0 or line[i - 1] != "\\"):
-                line = line[:i]
-                break
-            i += 1
-        out_lines.append(line)
+        pct = line.find("%")
+        while pct != -1 and pct > 0 and line[pct - 1] == "\\":
+            pct = line.find("%", pct + 1)
+        out_lines.append(line if pct == -1 else line[:pct])
     return "\n".join(out_lines)
 
 
 def _replace_braced_cmd(text: str, cmd: str, keep_arg: int = 1, n_args: int = 1) -> str:
     """Replace LaTeX command with balanced brace arguments (1-indexed keep_arg)."""
     token = "\\" + cmd
+    if token not in text:
+        return text
     out: List[str] = []
     i = 0
     n = len(text)
@@ -206,124 +207,134 @@ def _replace_braced_cmd(text: str, cmd: str, keep_arg: int = 1, n_args: int = 1)
     return "".join(out)
 
 
+_BRACED_STRIP_CMDS: Tuple[str, ...] = (
+    "textbf", "emph", "textit", "texttt", "mathrm", "operatorname",
+    "mathcal", "mathbb", "mathfrak", "text", "textnormal",
+    "tilde", "widetilde", "hat", "widehat", "bar", "overline", "vec", "mathbf",
+)
+_REF_PAREN_RX = re.compile(
+    r"\(\s*(?:Theorem|Proposition|Lemma|Corollary|Section|Remark)[~\s]+\\(?:eq)?ref\{[^}]+\}\s*\)"
+)
+_REF_CMD_RX = re.compile(r"\\(?:eq)?ref\{[^}]+\}")
+_ACCENT_LITERAL_MAP: Tuple[Tuple[str, str], ...] = (
+    ("\\'e", "é"), ("\\'E", "É"), ("\\'a", "á"), ("\\'o", "ó"), ("\\'c", "ć"),
+    ("\\`e", "è"), ('\\"o', "ö"), ('\\"u', "ü"), ('\\"a', "ä"),
+    ("\\H{o}", "ő"), ("\\v{C}", "Č"), ("\\v{c}", "č"),
+    ("\\v{S}", "Š"), ("\\v{s}", "š"),
+)
+_NEGATED_MACRO_RULES: Tuple[Tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\\not\s*\\cong(?![A-Za-z])"), "≇"),
+    (re.compile(r"\\not\s*\\equiv(?![A-Za-z])"), "≢"),
+    (re.compile(r"\\not\s*\\subset(?![A-Za-z])"), "⊄"),
+    (re.compile(r"\\not\s*\\in(?![A-Za-z])"), "∉"),
+    (re.compile(r"\\not\s*\\mid(?![A-Za-z])"), "∤"),
+    (re.compile(r"\\not\s*\\twoheadrightarrow(?![A-Za-z])"), "↛"),
+)
+_SIMPLE_WORD_MACRO_MAP: Dict[str, str] = {
+    "gamma": "γ", "zeta": "ζ", "pi": "π", "lambda": "λ", "delta": "δ", "sigma": "σ",
+    "rho": "ρ", "beta": "β", "alpha": "α", "tau": "τ", "chi": "χ", "mu": "μ",
+    "nu": "ν", "xi": "ξ", "kappa": "κ", "eta": "η", "theta": "θ", "phi": "φ",
+    "varphi": "φ", "psi": "ψ", "omega": "ω", "varepsilon": "ε", "epsilon": "ε",
+    "nabla": "∇", "Delta": "Δ", "Gamma": "Γ", "Lambda": "Λ", "Omega": "Ω",
+    "Phi": "Φ", "Psi": "Ψ", "Theta": "Θ", "Sigma": "Σ", "Pi": "Π",
+    "infty": "∞", "times": "×", "cdot": "·", "pm": "±", "mp": "∓",
+    "le": "≤", "leq": "≤", "ge": "≥", "geq": "≥", "ne": "≠", "neq": "≠",
+    "lesssim": "≲", "gtrsim": "≳", "approx": "≈", "sim": "~", "simeq": "≃", "asymp": "≍",
+    "cong": "≅", "equiv": "≡", "to": "→", "rightarrow": "→", "Rightarrow": "⇒",
+    "leftrightarrow": "↔", "mapsto": "↦", "subsetneq": "⊊", "subset": "⊂", "subseteq": "⊆",
+    "supsetneq": "⊋", "supset": "⊃", "supseteq": "⊇", "setminus": " ∖ ",
+    "partial": "∂", "ell": "ℓ", "in": "∈", "notin": "∉", "forall": "∀", "exists": "∃",
+    "mid": "|", "nmid": "∤", "parallel": "∥", "perp": "⊥", "cap": "∩", "cup": "∪",
+    "varnothing": "∅", "oplus": " ⊕ ", "wedge": "∧", "vee": "∨",
+    "langle": "⟨", "rangle": "⟩", "lceil": "⌈", "rceil": "⌉", "lfloor": "⌊", "rfloor": "⌋",
+    "twoheadrightarrow": "↠", "circ": "°", "dagger": "†", "rtimes": "⋊", "ltimes": "⋉",
+    "wr": " ≀ ", "ldots": "...", "dots": "...", "cdots": "···",
+    "Q": "Q", "Z": "Z", "R": "R", "N": "N", "C": "C", "F": "F",
+    "UTT": "UTT", "GP": "GP", "SU": "SU", "Dic": "Dic", "AGL": "AGL", "PSL": "PSL",
+    "PGL": "PGL", "SL": "SL", "Aut": "Aut", "Ein": "Ein", "TV": "TV", "JS": "JS",
+    "frP": "P", "frQ": "Q", "frp": "p", "frq": "q", "Ocal": "O", "calO": "O",
+    "calC": "C", "calE": "E", "calM": "M", "calS": "S", "Gal": "Gal",
+    "Ad": "Ad", "Cay": "Cay", "Ram": "Ram", "dgon": "dgon", "gon": "gon", "sn": "sn",
+    "ker": "ker", "dim": "dim", "deg": "deg", "sgn": "sgn",
+    "liminf": "lim inf", "limsup": "lim sup", "lim": "lim", "inf": "inf", "sup": "sup",
+    "sum": "∑", "prod": "∏", "int": "∫",
+    "ln": "ln", "log": "log", "exp": "exp", "cosh": "cosh", "sinh": "sinh", "tanh": "tanh",
+    "cos": "cos", "sin": "sin", "sech": "sech", "max": "max", "min": "min",
+    "det": "det", "tr": "tr", "Tr": "Tr", "iff": " ⇔ ", "gcd": "gcd", "lcm": "lcm",
+    "bmod": " mod ", "left": " ", "right": " ", "quad": " ", "qquad": " ",
+}
+_SIMPLE_WORD_MACRO_RX = re.compile(
+    r"\\(" + "|".join(sorted(_SIMPLE_WORD_MACRO_MAP.keys(), key=len, reverse=True)) + r")(?![A-Za-z])"
+)
+_STRUCTURAL_MACRO_RULES: Tuple[Tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\\sqrt\s*([0-9])"), r"sqrt(\1)"),
+    (re.compile(r"\\sqrt\{([^{}]+)\}"), r"sqrt(\1)"),
+    (re.compile(r"\\sqrt\{([^{}]+)\}"), r"sqrt(\1)"),
+    (re.compile(r"\\binom\{([^}]+)\}\{([^}]+)\}"), r"C(\1,\2)"),
+    (re.compile(r"\\[td]?frac\{([^}]+)\}\{([^}]+)\}"), r"(\1)/(\2)"),
+    (re.compile(r"\\[td]?frac\s*([0-9])([0-9])"), r"\1/\2"),
+    (re.compile(r"\\tilde\s*([A-Za-z])"), r"\1"),
+    (re.compile(r"\\pmod\s*\{([^}]+)\}"), r" (mod \1)"),
+    (re.compile(r"\\pmod\s+([A-Za-z0-9^_()]+)"), r" (mod \1)"),
+    (re.compile(r"\\[,;:!]"), " "),
+    (re.compile(r"\\\|"), "‖"),
+    (re.compile(r"\\\{"), "\x00LB\x00"),
+    (re.compile(r"\\\}"), "\x00RB\x00"),
+    (re.compile(r"\\_"), "_"),
+    (re.compile(r"\\%"), "%"),
+    (re.compile(r"\\&"), "&"),
+    (re.compile(r"\\#"), "#"),
+    (re.compile(r"\\\s+"), " "),
+)
+_PARA_SPLIT_RX = re.compile(r"\n\s*\n")
+_WS_RX = re.compile(r"\s+")
+_PUNCT_SPACE_RX = re.compile(r"\s+([,.;:)])")
+_OPEN_PAREN_SPACE_RX = re.compile(r"\(\s+")
+_ABSTRACT_RX = re.compile(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", re.S)
+_ORPHAN_SUB_RX = re.compile(r"(?:^|\s|\()_[A-Za-z0-9]+")
+
+
+def _replace_simple_word_macro(m: re.Match[str]) -> str:
+    return _SIMPLE_WORD_MACRO_MAP[m.group(1)]
+
+
 def clean_latex_to_plain(raw: str) -> str:
     """Convert a LaTeX abstract fragment into crisp UTF-8 prose for DataCite/Zenodo."""
     s = _strip_tex_comments(raw)
-    s = _replace_braced_cmd(s, "texorpdfstring", keep_arg=2, n_args=2)
-    s = _replace_braced_cmd(s, "cite", keep_arg=0, n_args=1)
-    s = _replace_braced_cmd(s, "label", keep_arg=0, n_args=1)
-    s = re.sub(r"\(\s*(?:Theorem|Proposition|Lemma|Corollary|Section|Remark)[~\s]+\\(?:eq)?ref\{[^}]+\}\s*\)", "", s)
-    s = re.sub(r"\\(?:eq)?ref\{[^}]+\}", "(see manuscript)", s)
-    for cmd in (
-        "textbf", "emph", "textit", "texttt", "mathrm", "operatorname",
-        "mathcal", "mathbb", "mathfrak", "text", "textnormal",
-        "tilde", "widetilde", "hat", "widehat", "bar", "overline", "vec", "mathbf",
-    ):
-        s = _replace_braced_cmd(s, cmd, keep_arg=1, n_args=1)
-
-    accents = [
-        (r"\\'e", "é"), (r"\\'E", "É"), (r"\\'a", "á"), (r"\\'o", "ó"), (r"\\'c", "ć"),
-        (r"\\`e", "è"), (r"\\\"o", "ö"), (r"\\\"u", "ü"), (r"\\\"a", "ä"),
-        (r"\\H\{o\}", "ő"), (r"\\v\{C\}", "Č"), (r"\\v\{c\}", "č"),
-        (r"\\v\{S\}", "Š"), (r"\\v\{s\}", "š"),
-    ]
-    for pat, rep in accents:
-        s = re.sub(pat, rep, s)
+    if "\\" in s:
+        s = _replace_braced_cmd(s, "texorpdfstring", keep_arg=2, n_args=2)
+        s = _replace_braced_cmd(s, "cite", keep_arg=0, n_args=1)
+        s = _replace_braced_cmd(s, "label", keep_arg=0, n_args=1)
+        if "ref{" in s:
+            s = _REF_PAREN_RX.sub("", s)
+            s = _REF_CMD_RX.sub("(see manuscript)", s)
+        for cmd in _BRACED_STRIP_CMDS:
+            s = _replace_braced_cmd(s, cmd, keep_arg=1, n_args=1)
+        for pat, rep in _ACCENT_LITERAL_MAP:
+            if pat in s:
+                s = s.replace(pat, rep)
 
     # Convert non-breaking spaces and dashes BEFORE inserting '~' for \sim.
     s = s.replace("~", " ").replace("---", " — ").replace("--", "–")
 
-    # Use (?![A-Za-z]) so subscripted commands like \gamma_0, \rho_R, \zeta_X match cleanly.
-    macros = [
-        (r"\\gamma(?![A-Za-z])", "γ"), (r"\\zeta(?![A-Za-z])", "ζ"), (r"\\pi(?![A-Za-z])", "π"),
-        (r"\\lambda(?![A-Za-z])", "λ"), (r"\\delta(?![A-Za-z])", "δ"), (r"\\sigma(?![A-Za-z])", "σ"),
-        (r"\\rho(?![A-Za-z])", "ρ"), (r"\\beta(?![A-Za-z])", "β"), (r"\\alpha(?![A-Za-z])", "α"),
-        (r"\\tau(?![A-Za-z])", "τ"), (r"\\chi(?![A-Za-z])", "χ"), (r"\\mu(?![A-Za-z])", "μ"),
-        (r"\\nu(?![A-Za-z])", "ν"), (r"\\xi(?![A-Za-z])", "ξ"), (r"\\kappa(?![A-Za-z])", "κ"),
-        (r"\\eta(?![A-Za-z])", "η"), (r"\\theta(?![A-Za-z])", "θ"), (r"\\phi(?![A-Za-z])", "φ"),
-        (r"\\varphi(?![A-Za-z])", "φ"), (r"\\psi(?![A-Za-z])", "ψ"), (r"\\omega(?![A-Za-z])", "ω"),
-        (r"\\varepsilon(?![A-Za-z])", "ε"), (r"\\epsilon(?![A-Za-z])", "ε"),
-        (r"\\nabla(?![A-Za-z])", "∇"),
-        (r"\\Delta(?![A-Za-z])", "Δ"), (r"\\Gamma(?![A-Za-z])", "Γ"), (r"\\Lambda(?![A-Za-z])", "Λ"),
-        (r"\\Omega(?![A-Za-z])", "Ω"), (r"\\Phi(?![A-Za-z])", "Φ"), (r"\\Psi(?![A-Za-z])", "Ψ"),
-        (r"\\Theta(?![A-Za-z])", "Θ"), (r"\\Sigma(?![A-Za-z])", "Σ"), (r"\\Pi(?![A-Za-z])", "Π"),
-        (r"\\infty(?![A-Za-z])", "∞"), (r"\\times(?![A-Za-z])", "×"), (r"\\cdot(?![A-Za-z])", "·"),
-        (r"\\pm(?![A-Za-z])", "±"), (r"\\mp(?![A-Za-z])", "∓"),
-        (r"\\le(?![A-Za-z])", "≤"), (r"\\leq(?![A-Za-z])", "≤"), (r"\\ge(?![A-Za-z])", "≥"),
-        (r"\\geq(?![A-Za-z])", "≥"), (r"\\ne(?![A-Za-z])", "≠"), (r"\\neq(?![A-Za-z])", "≠"),
-        (r"\\lesssim(?![A-Za-z])", "≲"), (r"\\gtrsim(?![A-Za-z])", "≳"),
-        (r"\\approx(?![A-Za-z])", "≈"), (r"\\sim(?![A-Za-z])", "~"), (r"\\simeq(?![A-Za-z])", "≃"), (r"\\asymp(?![A-Za-z])", "≍"),
-        (r"\\not\s*\\cong(?![A-Za-z])", "≇"), (r"\\cong(?![A-Za-z])", "≅"),
-        (r"\\not\s*\\equiv(?![A-Za-z])", "≢"), (r"\\equiv(?![A-Za-z])", "≡"),
-        (r"\\to(?![A-Za-z])", "→"), (r"\\rightarrow(?![A-Za-z])", "→"), (r"\\Rightarrow(?![A-Za-z])", "⇒"),
-        (r"\\leftrightarrow(?![A-Za-z])", "↔"), (r"\\mapsto(?![A-Za-z])", "↦"),
-        (r"\\not\s*\\subset(?![A-Za-z])", "⊄"), (r"\\subsetneq(?![A-Za-z])", "⊊"),
-        (r"\\subset(?![A-Za-z])", "⊂"), (r"\\subseteq(?![A-Za-z])", "⊆"),
-        (r"\\supsetneq(?![A-Za-z])", "⊋"), (r"\\supset(?![A-Za-z])", "⊃"), (r"\\supseteq(?![A-Za-z])", "⊇"),
-        (r"\\setminus(?![A-Za-z])", " ∖ "), (r"\\partial(?![A-Za-z])", "∂"), (r"\\ell(?![A-Za-z])", "ℓ"),
-        (r"\\not\s*\\in(?![A-Za-z])", "∉"), (r"\\in(?![A-Za-z])", "∈"), (r"\\notin(?![A-Za-z])", "∉"),
-        (r"\\forall(?![A-Za-z])", "∀"), (r"\\exists(?![A-Za-z])", "∃"),
-        (r"\\not\s*\\mid(?![A-Za-z])", "∤"), (r"\\mid(?![A-Za-z])", "|"), (r"\\nmid(?![A-Za-z])", "∤"),
-        (r"\\parallel(?![A-Za-z])", "∥"), (r"\\perp(?![A-Za-z])", "⊥"), (r"\\cap(?![A-Za-z])", "∩"), (r"\\cup(?![A-Za-z])", "∪"),
-        (r"\\varnothing(?![A-Za-z])", "∅"), (r"\\oplus(?![A-Za-z])", " ⊕ "), (r"\\wedge(?![A-Za-z])", "∧"), (r"\\vee(?![A-Za-z])", "∨"),
-        (r"\\langle(?![A-Za-z])", "⟨"), (r"\\rangle(?![A-Za-z])", "⟩"),
-        (r"\\lceil(?![A-Za-z])", "⌈"), (r"\\rceil(?![A-Za-z])", "⌉"),
-        (r"\\lfloor(?![A-Za-z])", "⌊"), (r"\\rfloor(?![A-Za-z])", "⌋"),
-        (r"\\not\s*\\twoheadrightarrow(?![A-Za-z])", "↛"), (r"\\twoheadrightarrow(?![A-Za-z])", "↠"),
-        (r"\\circ(?![A-Za-z])", "°"), (r"\\dagger(?![A-Za-z])", "†"),
-        (r"\\rtimes(?![A-Za-z])", "⋊"), (r"\\ltimes(?![A-Za-z])", "⋉"), (r"\\wr(?![A-Za-z])", " ≀ "),
-        (r"\\ldots(?![A-Za-z])", "..."), (r"\\dots(?![A-Za-z])", "..."), (r"\\cdots(?![A-Za-z])", "···"),
-        (r"\\Q(?![A-Za-z])", "Q"), (r"\\Z(?![A-Za-z])", "Z"), (r"\\R(?![A-Za-z])", "R"),
-        (r"\\N(?![A-Za-z])", "N"), (r"\\C(?![A-Za-z])", "C"), (r"\\F(?![A-Za-z])", "F"),
-        (r"\\UTT(?![A-Za-z])", "UTT"), (r"\\GP(?![A-Za-z])", "GP"), (r"\\SU(?![A-Za-z])", "SU"),
-        (r"\\Dic(?![A-Za-z])", "Dic"), (r"\\AGL(?![A-Za-z])", "AGL"), (r"\\PSL(?![A-Za-z])", "PSL"),
-        (r"\\PGL(?![A-Za-z])", "PGL"), (r"\\SL(?![A-Za-z])", "SL"), (r"\\Aut(?![A-Za-z])", "Aut"),
-        (r"\\Ein(?![A-Za-z])", "Ein"), (r"\\TV(?![A-Za-z])", "TV"), (r"\\JS(?![A-Za-z])", "JS"),
-        (r"\\frP(?![A-Za-z])", "P"), (r"\\frQ(?![A-Za-z])", "Q"), (r"\\frp(?![A-Za-z])", "p"),
-        (r"\\frq(?![A-Za-z])", "q"), (r"\\Ocal(?![A-Za-z])", "O"), (r"\\calO(?![A-Za-z])", "O"),
-        (r"\\calC(?![A-Za-z])", "C"), (r"\\calE(?![A-Za-z])", "E"), (r"\\calM(?![A-Za-z])", "M"),
-        (r"\\calS(?![A-Za-z])", "S"), (r"\\Gal(?![A-Za-z])", "Gal"),
-        (r"\\Ad(?![A-Za-z])", "Ad"), (r"\\Cay(?![A-Za-z])", "Cay"), (r"\\Ram(?![A-Za-z])", "Ram"),
-        (r"\\dgon(?![A-Za-z])", "dgon"), (r"\\gon(?![A-Za-z])", "gon"), (r"\\sn(?![A-Za-z])", "sn"),
-        (r"\\ker(?![A-Za-z])", "ker"), (r"\\dim(?![A-Za-z])", "dim"), (r"\\deg(?![A-Za-z])", "deg"),
-        (r"\\sgn(?![A-Za-z])", "sgn"), (r"\\liminf(?![A-Za-z])", "lim inf"), (r"\\limsup(?![A-Za-z])", "lim sup"),
-        (r"\\lim(?![A-Za-z])", "lim"), (r"\\inf(?![A-Za-z])", "inf"), (r"\\sup(?![A-Za-z])", "sup"),
-        (r"\\sum(?![A-Za-z])", "∑"), (r"\\prod(?![A-Za-z])", "∏"), (r"\\int(?![A-Za-z])", "∫"),
-        (r"\\sqrt\s*([0-9])", r"sqrt(\1)"),
-        (r"\\sqrt\{([^{}]+)\}", r"sqrt(\1)"),
-        (r"\\sqrt\{([^{}]+)\}", r"sqrt(\1)"),
-        (r"\\binom\{([^}]+)\}\{([^}]+)\}", r"C(\1,\2)"),
-        (r"\\[td]?frac\{([^}]+)\}\{([^}]+)\}", r"(\1)/(\2)"),
-        (r"\\[td]?frac\s*([0-9])([0-9])", r"\1/\2"),
-        (r"\\tilde\s*([A-Za-z])", r"\1"),
-        (r"\\ln(?![A-Za-z])", "ln"), (r"\\log(?![A-Za-z])", "log"), (r"\\exp(?![A-Za-z])", "exp"),
-        (r"\\cosh(?![A-Za-z])", "cosh"), (r"\\sinh(?![A-Za-z])", "sinh"), (r"\\tanh(?![A-Za-z])", "tanh"),
-        (r"\\cos(?![A-Za-z])", "cos"), (r"\\sin(?![A-Za-z])", "sin"), (r"\\sech(?![A-Za-z])", "sech"),
-        (r"\\max(?![A-Za-z])", "max"), (r"\\min(?![A-Za-z])", "min"),
-        (r"\\det(?![A-Za-z])", "det"), (r"\\tr(?![A-Za-z])", "tr"), (r"\\Tr(?![A-Za-z])", "Tr"),
-        (r"\\iff(?![A-Za-z])", " ⇔ "),
-        (r"\\gcd(?![A-Za-z])", "gcd"), (r"\\lcm(?![A-Za-z])", "lcm"),
-        (r"\\bmod(?![A-Za-z])", " mod "),
-        (r"\\pmod\s*\{([^}]+)\}", r" (mod \1)"),
-        (r"\\pmod\s+([A-Za-z0-9^_()]+)", r" (mod \1)"),
-        (r"\\left|\\right|\\,|\\;|\\:|\\!|\\quad|\\qquad", " "),
-        (r"\\\|", "‖"),
-        (r"\\\{", "\x00LB\x00"), (r"\\\}", "\x00RB\x00"),
-        (r"\\_", "_"), (r"\\%", "%"), (r"\\&", "&"), (r"\\#", "#"),
-        (r"\\\s+", " "),
-    ]
-    for pat, rep in macros:
-        s = re.sub(pat, rep, s)
+    if "\\" in s:
+        if "\\not" in s:
+            for rx, rep in _NEGATED_MACRO_RULES:
+                s = rx.sub(rep, s)
+        s = _SIMPLE_WORD_MACRO_RX.sub(_replace_simple_word_macro, s)
+        if "\\" in s:
+            for rx, rep in _STRUCTURAL_MACRO_RULES:
+                s = rx.sub(rep, s)
 
     # Strip math/grouping delimiters cleanly; restore literal set braces; do NOT strip unknown \macros.
     s = s.replace("$", "").replace("``", '"').replace("''", '"')
     s = s.replace("{", "").replace("}", "")
     s = s.replace("\x00LB\x00", "{").replace("\x00RB\x00", "}")
     paragraphs = []
-    for para in re.split(r"\n\s*\n", s.strip()):
-        cleaned = re.sub(r"\s+", " ", para).strip()
-        cleaned = re.sub(r"\s+([,.;:)])", r"\1", cleaned)
-        cleaned = re.sub(r"\(\s+", "(", cleaned)
+    for para in _PARA_SPLIT_RX.split(s.strip()):
+        cleaned = _WS_RX.sub(" ", para).strip()
+        cleaned = _PUNCT_SPACE_RX.sub(r"\1", cleaned)
+        cleaned = _OPEN_PAREN_SPACE_RX.sub("(", cleaned)
         if cleaned:
             paragraphs.append(cleaned)
     return "\n\n".join(paragraphs)
@@ -332,7 +343,7 @@ def clean_latex_to_plain(raw: str) -> str:
 def extract_clean_abstract_html(tex_path: pathlib.Path) -> Tuple[str, str]:
     """Extract and clean a manuscript's LaTeX abstract to plain UTF-8 and safe HTML."""
     tex = tex_path.read_text(encoding="utf-8")
-    m = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex, re.S)
+    m = _ABSTRACT_RX.search(tex)
     if not m:
         raise ValueError(f"Missing \\begin{{abstract}}...\\end{{abstract}} in {tex_path}")
     plain = clean_latex_to_plain(m.group(1))
@@ -340,7 +351,7 @@ def extract_clean_abstract_html(tex_path: pathlib.Path) -> Tuple[str, str]:
         raise ValueError(f"Extracted abstract unexpectedly short ({len(plain)} chars) in {tex_path}")
     if LEAKED_MACRO_RX.search(plain):
         raise ValueError(f"Leaked raw LaTeX macro in cleaned abstract of {tex_path}")
-    orphans = re.findall(r"(?:^|\s|\()_[A-Za-z0-9]+", plain)
+    orphans = _ORPHAN_SUB_RX.findall(plain)
     if orphans:
         raise ValueError(f"Orphaned subscript(s) {orphans[:3]} from stripped macro in {tex_path}")
     html_desc = "\n".join(f"<p>{html.escape(p)}</p>" for p in plain.split("\n\n"))
@@ -532,7 +543,13 @@ class SealedFile:
         self.size = len(raw_bytes)
         self.sha256 = hashlib.sha256(raw_bytes).hexdigest()
         self.md5 = hashlib.md5(raw_bytes, usedforsecurity=False).hexdigest()
-        self.fnv64 = fnv1a64_bytes(raw_bytes)
+        self._fnv64: Optional[int] = None
+
+    @property
+    def fnv64(self) -> int:
+        if self._fnv64 is None:
+            self._fnv64 = fnv1a64_bytes(self.raw_bytes)
+        return self._fnv64
 
 
 class SealedUploadPlan:
@@ -610,13 +627,13 @@ class SealedUploadPlan:
                     )
 
 
-def stage_paper_assets(
+def _stage_paper_assets_with_bytes(
     entry: Dict[str, Any],
     staging_dir: pathlib.Path,
     *,
     policy: str = "triad",
-) -> List[pathlib.Path]:
-    """Stage clean assets for one paper: 3-file 'triad' (PDF + arXiv + Hexagon) or 1-file 'pdf-only'."""
+) -> List[Tuple[pathlib.Path, bytes, Optional[pathlib.Path]]]:
+    """Stage clean assets and return (path, bytes, toctou_disk_source) without double-reading disk."""
     if policy not in BUNDLE_POLICIES:
         raise ValueError(f"E_BUNDLE_POLICY_VIOLATION: unknown bundle policy {policy!r}")
     slug = str(entry["slug"])
@@ -625,14 +642,15 @@ def stage_paper_assets(
         raise ValueError(f"{slug}: missing paper artifact {pdf_src.relative_to(ROOT)}")
     expected_hex_name = str(entry["hexagon_zip_name"])
     ceiling = LEGACY_PAPER_FORMAT_WAIVERS.get(expected_hex_name, STRICT_FORMAT_CEILING)
+    pdf_bytes = pdf_src.read_bytes()
     pdf_errs, _ = inspect_pdf_cleanliness(
-        pdf_src.read_bytes(), str(entry["pdf_path"]), max_dup_keys=int(ceiling["dup_pdf_keys"])
+        pdf_bytes, str(entry["pdf_path"]), max_dup_keys=int(ceiling["dup_pdf_keys"]), telemetry_mode="none"
     )
     if pdf_errs:
         raise ValueError(f"{slug}: PDF cleanliness check failed: {'; '.join(pdf_errs)}")
 
     if policy == "pdf-only":
-        return [pdf_src]
+        return [(pdf_src, pdf_bytes, pdf_src)]
 
     tar_src = ROOT / entry["arxiv_tar_path"]
     tex_rel = str(entry["tex_path"])
@@ -654,7 +672,21 @@ def stage_paper_assets(
     if not ok:
         raise ValueError(f"{slug}: Hexagon ZIP validation failed: {errs}")
 
-    return [pdf_src, tar_src, hex_zip]
+    return [
+        (pdf_src, pdf_bytes, pdf_src),
+        (tar_src, tar_src.read_bytes(), tar_src),
+        (hex_zip, hex_zip.read_bytes(), None),
+    ]
+
+
+def stage_paper_assets(
+    entry: Dict[str, Any],
+    staging_dir: pathlib.Path,
+    *,
+    policy: str = "triad",
+) -> List[pathlib.Path]:
+    """Stage clean assets for one paper: 3-file 'triad' (PDF + arXiv + Hexagon) or 1-file 'pdf-only'."""
+    return [fpath for fpath, _, _ in _stage_paper_assets_with_bytes(entry, staging_dir, policy=policy)]
 
 
 def seal_upload_plan(
@@ -668,19 +700,11 @@ def seal_upload_plan(
 ) -> SealedUploadPlan:
     """Build metadata, stage assets under `policy`, and freeze immutable in-memory byte snapshots."""
     payload = build_zenodo_metadata(entry, repo_meta, all_papers=all_papers)
-    file_paths = stage_paper_assets(entry, staging_dir, policy=policy)
-    sealed_files: List[SealedFile] = []
-    for idx, fpath in enumerate(file_paths):
-        # Disk-backed inputs (PDF and arXiv tarball) retain disk_source for pre-upload TOCTOU re-check;
-        # ephemeral freshly staged Hexagon ZIP is already bound by immutable snapshot bytes.
-        is_repo_source = (idx == 0) or (policy == "triad" and idx == 1)
-        sealed_files.append(
-            SealedFile(
-                filename=fpath.name,
-                raw_bytes=fpath.read_bytes(),
-                disk_source=fpath if is_repo_source else None,
-            )
-        )
+    staged = _stage_paper_assets_with_bytes(entry, staging_dir, policy=policy)
+    sealed_files = [
+        SealedFile(filename=fpath.name, raw_bytes=raw_bytes, disk_source=disk_src)
+        for fpath, raw_bytes, disk_src in staged
+    ]
     return SealedUploadPlan(
         slug=str(entry["slug"]),
         paper_id=str(entry["paper_id"]),
