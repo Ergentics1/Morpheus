@@ -2161,6 +2161,301 @@ int run_op123_suite(std::uint64_t& op_xor, std::uint64_t& op_fnv) {
   return 0;
 }
 
+std::array<std::int64_t, 3> ed3_charpoly2(const std::array<std::array<std::int64_t, 2>, 2>& m) {
+  const std::int64_t tr = m[0][0] + m[1][1];
+  const std::int64_t det = m[0][0] * m[1][1] - m[0][1] * m[1][0];
+  return {det, -tr, 1};
+}
+
+std::uint64_t ed3_count_cycles_3x3(const std::array<std::array<std::int64_t, 3>, 3>& m) {
+  std::uint64_t cnt = 0ULL;
+  for (std::size_t i = 0; i < 3; ++i) {
+    for (std::size_t j = i + 1; j < 3; ++j) {
+      if (m[i][j] != 0 && m[j][i] != 0) {
+        cnt += 1ULL;
+      }
+    }
+  }
+  if (m[0][1] != 0 && m[1][2] != 0 && m[2][0] != 0) {
+    cnt += 1ULL;
+  }
+  if (m[0][2] != 0 && m[2][1] != 0 && m[1][0] != 0) {
+    cnt += 1ULL;
+  }
+  return cnt;
+}
+
+template <std::size_t N>
+bool ed3_cube_diag_stats(
+    const std::array<std::array<std::size_t, 3>, N>& adj,
+    std::uint64_t& tr3_out,
+    std::uint64_t& pos_out,
+    std::uint64_t& zero_out) {
+  std::array<std::array<std::uint64_t, N>, N> a{};
+  for (std::size_t i = 0; i < N; ++i) {
+    for (std::size_t s = 0; s < 3; ++s) {
+      const std::size_t j = adj[i][s];
+      if (j >= N || j == i) {
+        return false;
+      }
+      a[i][j] += 1ULL;
+    }
+  }
+  for (std::size_t i = 0; i < N; ++i) {
+    std::uint64_t deg = 0ULL;
+    for (std::size_t j = 0; j < N; ++j) {
+      if (a[i][j] != a[j][i] || a[i][j] > 1ULL) {
+        return false;
+      }
+      deg += a[i][j];
+    }
+    if (deg != 3ULL) {
+      return false;
+    }
+  }
+  std::array<bool, N> seen{};
+  std::array<std::size_t, N> queue{};
+  std::size_t head = 0U;
+  std::size_t tail = 0U;
+  seen[0] = true;
+  queue[tail++] = 0U;
+  while (head < tail) {
+    const std::size_t u = queue[head++];
+    for (std::size_t s = 0; s < 3; ++s) {
+      const std::size_t v = adj[u][s];
+      if (!seen[v]) {
+        seen[v] = true;
+        queue[tail++] = v;
+      }
+    }
+  }
+  if (tail != N) {
+    return false;
+  }
+  std::array<std::array<std::uint64_t, N>, N> a2{};
+  for (std::size_t i = 0; i < N; ++i) {
+    for (std::size_t j = 0; j < N; ++j) {
+      std::uint64_t s = 0ULL;
+      for (std::size_t k = 0; k < N; ++k) {
+        s += a[i][k] * a[k][j];
+      }
+      a2[i][j] = s;
+    }
+  }
+  tr3_out = 0ULL;
+  pos_out = 0ULL;
+  zero_out = 0ULL;
+  for (std::size_t i = 0; i < N; ++i) {
+    std::uint64_t d3 = 0ULL;
+    for (std::size_t k = 0; k < N; ++k) {
+      d3 += a2[i][k] * a[k][i];
+    }
+    tr3_out += d3;
+    if (d3 > 0ULL) {
+      pos_out += 1ULL;
+    } else {
+      zero_out += 1ULL;
+    }
+  }
+  return true;
+}
+
+void ed3_b7_grid_sweep(
+    double log10_hi_abs,
+    double decades,
+    std::size_t n_pts,
+    std::uint64_t& fails_out,
+    double& max_cit_res_out) {
+  const double s_val = std::sqrt(3.5 * 3.5 - 8.0);
+  fails_out = 0ULL;
+  max_cit_res_out = 0.0;
+  for (std::size_t k = 0; k < n_pts; ++k) {
+    const double u = (static_cast<double>(k) + 0.5) / static_cast<double>(n_pts);
+    const double t = log10_hi_abs + decades * u;
+    const double ev = std::pow(10.0, -t);
+    const double dn = (-s_val + std::sqrt(s_val * s_val + 8.0 * ev)) / 4.0;
+    const double dc = 2.0 * ev / (s_val * (1.0 + std::sqrt(1.0 + 8.0 * ev / (s_val * s_val))));
+    if (std::fabs(dn - dc) / std::fabs(dc) > 1e-4) {
+      fails_out += 1ULL;
+    }
+    const double res = std::fabs(2.0 * dc * dc + s_val * dc - ev) / ev;
+    if (res > max_cit_res_out) {
+      max_cit_res_out = res;
+    }
+  }
+}
+
+int run_ed3_suite(std::uint64_t& out_xor, std::uint64_t& out_fnv) {
+  SeamAccumulator seam{};
+
+  // E3-1 (ERR-SGI-04)
+  const std::array<std::array<std::int64_t, 2>, 2> b1 = {{{0, 0}, {0, 2}}};
+  const std::array<std::array<std::int64_t, 2>, 2> b2 = {{{1, 1}, {-1, 1}}};
+  const auto cp_b1 = ed3_charpoly2(b1);
+  const auto cp_b2 = ed3_charpoly2(b2);
+  const std::array<std::int64_t, 3> ret_half = {
+      (cp_b1[0] + cp_b2[0]) / 2, (cp_b1[1] + cp_b2[1]) / 2, (cp_b1[2] + cp_b2[2]) / 2};
+  const std::int64_t ret_disc = ret_half[1] * ret_half[1] - 4 * ret_half[2] * ret_half[0];
+  const std::int64_t ret_eval1 = ret_half[2] + ret_half[1] + ret_half[0];
+  if (ret_half[0] != 1 || ret_half[1] != -2 || ret_half[2] != 1 || ret_disc != 0 || ret_eval1 != 0) {
+    return 61;
+  }
+
+  const std::array<std::array<std::int64_t, 2>, 2> a0 = {{{0, 0}, {0, 0}}};
+  const std::array<std::array<std::int64_t, 2>, 2> a1 = {{{2, 0}, {0, 2}}};
+  const auto cp_a0 = ed3_charpoly2(a0);
+  const auto cp_a1 = ed3_charpoly2(a1);
+  const std::array<std::int64_t, 3> sym_half = {
+      (cp_a0[0] + cp_a1[0]) / 2, (cp_a0[1] + cp_a1[1]) / 2, (cp_a0[2] + cp_a1[2]) / 2};
+  const std::int64_t sym_disc = sym_half[1] * sym_half[1] - 4 * sym_half[2] * sym_half[0];
+  std::int64_t sym_min_int = 1000000;
+  for (std::int64_t x = -10; x <= 10; ++x) {
+    const std::int64_t v = sym_half[2] * x * x + sym_half[1] * x + sym_half[0];
+    if (v < sym_min_int) {
+      sym_min_int = v;
+    }
+  }
+  if (sym_half[0] != 2 || sym_half[1] != -2 || sym_half[2] != 1 || sym_disc != -4 || sym_min_int != 1) {
+    return 62;
+  }
+  seam.mix(
+      0xE301ULL,
+      (static_cast<std::uint64_t>(ret_disc == 0) << 16U) ^
+          (static_cast<std::uint64_t>(sym_disc < 0) << 8U) ^
+          static_cast<std::uint64_t>(sym_min_int));
+
+  // E3-2 (ERR-SGI-05)
+  const std::array<std::array<std::size_t, 3>, 8> g8_tri = {{
+      {1, 2, 3}, {0, 2, 4}, {0, 1, 5}, {0, 6, 7},
+      {1, 6, 7}, {2, 6, 7}, {3, 4, 5}, {3, 4, 5},
+  }};
+  std::uint64_t g8_tr3 = 0ULL;
+  std::uint64_t g8_pos = 0ULL;
+  std::uint64_t g8_zero = 0ULL;
+  if (!ed3_cube_diag_stats(g8_tri, g8_tr3, g8_pos, g8_zero) || g8_tr3 != 6ULL || g8_pos != 3ULL ||
+      g8_zero != 5ULL) {
+    return 63;
+  }
+  const std::array<std::array<std::size_t, 3>, 4> k4_adj = {{{1, 2, 3}, {0, 2, 3}, {0, 1, 3}, {0, 1, 2}}};
+  const std::array<std::array<std::size_t, 3>, 6> k33_adj = {{
+      {3, 4, 5}, {3, 4, 5}, {3, 4, 5}, {0, 1, 2}, {0, 1, 2}, {0, 1, 2},
+  }};
+  const std::array<std::array<std::size_t, 3>, 6> pr3_adj = {{
+      {1, 2, 3}, {0, 2, 4}, {0, 1, 5}, {0, 4, 5}, {1, 3, 5}, {2, 3, 4},
+  }};
+  std::uint64_t t_k4 = 0ULL, p_k4 = 0ULL, z_k4 = 0ULL;
+  std::uint64_t t_k33 = 0ULL, p_k33 = 0ULL, z_k33 = 0ULL;
+  std::uint64_t t_pr3 = 0ULL, p_pr3 = 0ULL, z_pr3 = 0ULL;
+  if (!ed3_cube_diag_stats(k4_adj, t_k4, p_k4, z_k4) || t_k4 != 24ULL || z_k4 != 0ULL) {
+    return 64;
+  }
+  if (!ed3_cube_diag_stats(k33_adj, t_k33, p_k33, z_k33) || t_k33 != 0ULL || z_k33 != 6ULL) {
+    return 65;
+  }
+  if (!ed3_cube_diag_stats(pr3_adj, t_pr3, p_pr3, z_pr3) || t_pr3 != 12ULL || z_pr3 != 0ULL) {
+    return 66;
+  }
+  const std::uint64_t n_le6_checked = 3ULL;
+  seam.mix(0xE302ULL, (g8_tr3 << 24U) ^ (g8_pos << 16U) ^ (g8_zero << 8U) ^ n_le6_checked);
+
+  // E3-3 (ERR-SGI-06)
+  const std::array<std::array<std::int64_t, 3>, 3> m_red = {{{0, 1, 0}, {0, 0, 1}, {0, 0, 4}}};
+  const std::array<std::array<std::int64_t, 3>, 3> m_cyc = {{{0, 1, 0}, {0, 0, 1}, {1, 0, 4}}};
+  const std::uint64_t mred_cycles = ed3_count_cycles_3x3(m_red);
+  const std::uint64_t mcyc_cycles = ed3_count_cycles_3x3(m_cyc);
+  if (mred_cycles != 0ULL || mcyc_cycles != 1ULL) {
+    return 67;
+  }
+  const std::array<std::int64_t, 3> v0 = {1, 0, 0};
+  const std::array<std::int64_t, 3> v4 = {1, 4, 16};
+  bool ok0 = true;
+  bool ok4 = true;
+  for (std::size_t i = 0; i < 3; ++i) {
+    std::int64_t s0 = 0;
+    std::int64_t s4 = 0;
+    for (std::size_t j = 0; j < 3; ++j) {
+      s0 += m_red[i][j] * v0[j];
+      s4 += m_red[i][j] * v4[j];
+    }
+    if (s0 != 0) {
+      ok0 = false;
+    }
+    if (s4 != 4 * v4[i]) {
+      ok4 = false;
+    }
+  }
+  const std::uint64_t eig_ok = static_cast<std::uint64_t>(ok0) + static_cast<std::uint64_t>(ok4);
+  const std::array<std::array<std::int64_t, 3>, 3> mb = {{{0, 2, 0}, {1, 0, 1}, {0, 2, 4}}};
+  const std::array<std::array<std::int64_t, 3>, 3> b_eq = {{{0, 2, 0}, {1, 0, 1}, {0, -2, 4}}};
+  std::uint64_t mb_ok = 1ULL;
+  for (std::size_t i = 0; i < 3; ++i) {
+    if (b_eq[i][i] != mb[i][i]) {
+      mb_ok = 0ULL;
+    }
+    std::int64_t row_s = 0;
+    for (std::size_t j = 0; j < 3; ++j) {
+      const std::int64_t ab = b_eq[i][j] < 0 ? -b_eq[i][j] : b_eq[i][j];
+      const std::int64_t am = mb[i][j] < 0 ? -mb[i][j] : mb[i][j];
+      if (ab != am) {
+        mb_ok = 0ULL;
+      }
+      row_s += b_eq[i][j];
+    }
+    if (row_s != 2) {
+      mb_ok = 0ULL;
+    }
+  }
+  if (eig_ok != 2ULL || mb_ok != 1ULL) {
+    return 68;
+  }
+  seam.mix(0xE303ULL, (mred_cycles << 16U) ^ (eig_ok << 8U) ^ mb_ok);
+
+  // E3-4 (ERR-SGI-07)
+  std::uint64_t b7_6dec = 0ULL;
+  std::uint64_t b7_15dec = 0ULL;
+  double cit6 = 0.0;
+  double cit15 = 0.0;
+  ed3_b7_grid_sweep(10.0, 6.0, 10000U, b7_6dec, cit6);
+  ed3_b7_grid_sweep(1.0, 15.0, 10000U, b7_15dec, cit15);
+  if (!(b7_6dec > 5900ULL && b7_6dec < 6200ULL && b7_15dec > 2200ULL && b7_15dec < 2700ULL &&
+        cit6 < 1.0e-15 && cit15 < 1.0e-15)) {
+    return 69;
+  }
+  seam.mix(0xE304ULL, (6ULL << 32U) ^ (b7_6dec << 16U) ^ b7_15dec);
+
+  // E3-5: Live paired positive/negative controls
+  const std::array<std::array<bool, 2>, 4> controls = {{
+      {sym_disc < 0 && sym_min_int == 1, !(ret_disc < 0)},
+      {g8_tr3 > 0ULL && g8_zero == 5ULL, !(g8_zero == 0ULL)},
+      {mred_cycles == 0ULL && eig_ok == 2ULL, !(mcyc_cycles == 0ULL)},
+      {b7_6dec > 5900ULL && cit6 < 1.0e-15, !(b7_15dec > 5900ULL)},
+  }};
+  std::uint64_t tp = 0ULL;
+  std::uint64_t tn = 0ULL;
+  std::uint64_t fp = 0ULL;
+  std::uint64_t fn_cnt = 0ULL;
+  for (std::size_t idx = 0; idx < 4; ++idx) {
+    if (controls[idx][0]) {
+      tp += 1ULL;
+    } else {
+      fn_cnt += 1ULL;
+    }
+    if (controls[idx][1]) {
+      tn += 1ULL;
+    } else {
+      fp += 1ULL;
+    }
+  }
+  if (tp != 4ULL || tn != 4ULL || fp != 0ULL || fn_cnt != 0ULL) {
+    return 70;
+  }
+  seam.mix(0xE305ULL, (tp << 24U) ^ (tn << 16U) ^ (fp << 8U) ^ fn_cnt);
+
+  out_xor = seam.xor_digest;
+  out_fnv = seam.fnv_digest;
+  return 0;
+}
+
 }  // namespace
 
 int main() {
@@ -2396,11 +2691,18 @@ int main() {
     return op_rc;
   }
 
+  std::uint64_t ed3_xor = 0ULL;
+  std::uint64_t ed3_fnv = 0ULL;
+  const int ed3_rc = run_ed3_suite(ed3_xor, ed3_fnv);
+  if (ed3_rc != 0) {
+    return ed3_rc;
+  }
+
   std::printf(
       "[PASS] Paper #21 Freestanding C++20 Oracle: bankA=64 (strict_BK=%llu strict_KG=%llu viol=0), "
       "bankB=32/32 real-rooted, bankC=32/32 Serre-OK, cfenv=8/8, traps=%llu/8, "
       "SEAM_P21 xor=0x%016llx fnv=0x%016llx | SEAM_P21_ED2 xor=0x%016llx fnv=0x%016llx | "
-      "SEAM_P21_OP xor=0x%016llx fnv=0x%016llx\n",
+      "SEAM_P21_OP xor=0x%016llx fnv=0x%016llx | SEAM_P21_ED3 xor=0x%016llx fnv=0x%016llx\n",
       static_cast<unsigned long long>(bank_a_strict_bk),
       static_cast<unsigned long long>(bank_a_strict_kg),
       static_cast<unsigned long long>(traps_caught),
@@ -2409,6 +2711,8 @@ int main() {
       static_cast<unsigned long long>(ed2_xor),
       static_cast<unsigned long long>(ed2_fnv),
       static_cast<unsigned long long>(op_xor),
-      static_cast<unsigned long long>(op_fnv));
+      static_cast<unsigned long long>(op_fnv),
+      static_cast<unsigned long long>(ed3_xor),
+      static_cast<unsigned long long>(ed3_fnv));
   return 0;
 }
