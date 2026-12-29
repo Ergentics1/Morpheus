@@ -20,7 +20,7 @@
 //! tropes, & mandatory `apa2020`+`page2021`+`page2021ee` primary-source citations, `I42`), APA 7th
 //! editorial quality, float-barrier, proof-hygiene, American English lexical consistency, & PRISMA
 //! count parity (`I43`), `PRISMA-M v1.0` standard, dual-citation Terms of Use, & pure-vector
-//! graphical fidelity (`I44`), moderation triage & verification-scope honesty (`I45`), TeX/BibTeX/arXiv execution-primitive security & Abstract-vs-Body claims consistency (`I46`), optional Palomar Registry submission & multi-kernel hygiene (`I47`), `PRISMA-Math v1.4` Research-vs-Engineering Hygiene & zero tooling-jargon bundling (`I48`), bibliography recency, and [OPEN] frontier citation coverage (48/48 traps I01-I48).
+//! graphical fidelity (`I44`), moderation triage & verification-scope honesty (`I45`), TeX/BibTeX/arXiv execution-primitive security & Abstract-vs-Body claims consistency (`I46`), optional Palomar Registry submission & multi-kernel hygiene (`I47`), `PRISMA-Math v1.4` Research-vs-Engineering Hygiene & zero tooling-jargon bundling (`I48`), first-party `.mph` Auto-Prover v0.4 zero-trust intake assistant & DataCite Schema 4.5 drift guard (`I49`), bibliography recency, and [OPEN] frontier citation coverage (49/49 traps I01-I49).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -4979,6 +4979,87 @@ fn check_research_vs_engineering_hygiene(
     errs
 }
 
+/// Rule `I49` (First-Party `.mph` Auto-Prover v0.4 Zero-Trust Intake Assistant & DataCite
+/// Schema 4.5 Drift Guard):
+/// Verifies `MORPHEUS.md` §6, zero-crate `morpheus/src/{intake,datacite}.rs`, durable
+/// `morpheus/CHANGELOG.md`, and automatic CI wiring across `paper-intake-bot.yml` and
+/// `continuous-testing.yml`.
+fn check_mph_zero_trust_intake_and_datacite_assistant(
+    morpheus_md: &str,
+    intake_rs: &str,
+    datacite_rs: &str,
+    mph_changelog: &str,
+    intake_wf: &str,
+    ct_wf: &str,
+) -> Vec<String> {
+    let mut errs = Vec::new();
+    for req in [
+        "## 6. Morpheus",
+        "Morpheus-AutoProver-v0.4",
+        "MPH-I1",
+        "MPH-I6",
+        "DC01",
+        "DC13",
+        "--datacite-audit",
+        "--intake-pr",
+        "zero-trust",
+    ] {
+        if !morpheus_md.contains(req) {
+            errs.push(format!(
+                "MORPHEUS.md: Section 6 missing required Auto-Prover v0.4 / DataCite clause `{req}` (I49)."
+            ));
+        }
+    }
+    for req in [
+        "Ergentics LLC. All rights reserved.",
+        "MPH-I1",
+        "MPH-I6",
+        "MA01_",
+        "MA20_",
+    ] {
+        if !intake_rs.contains(req) {
+            errs.push(format!(
+                "morpheus/src/intake.rs: missing required zero-trust intake assistant token `{req}` (I49)."
+            ));
+        }
+    }
+    for req in [
+        "Ergentics LLC. All rights reserved.",
+        "DC01",
+        "DC13",
+        "emit_datacite_json",
+        "schemaVersion",
+    ] {
+        if !datacite_rs.contains(req) {
+            errs.push(format!(
+                "morpheus/src/datacite.rs: missing required DataCite Schema 4.5 drift guard token `{req}` (I49)."
+            ));
+        }
+    }
+    for req in ["0.4.0", "DC01", "DC13"] {
+        if !mph_changelog.contains(req) {
+            errs.push(format!(
+                "morpheus/CHANGELOG.md: missing durable Auto-Prover v0.4 / DataCite token `{req}` (I49)."
+            ));
+        }
+    }
+    for req in ["--intake-self-test", "--datacite-audit", "--intake-all", "--intake-pr"] {
+        if !intake_wf.contains(req) {
+            errs.push(format!(
+                ".github/workflows/paper-intake-bot.yml: missing automatic .mph intake/DataCite CLI flag `{req}` (I49)."
+            ));
+        }
+    }
+    for req in ["--intake-self-test", "--datacite-audit", "--intake-all"] {
+        if !ct_wf.contains(req) {
+            errs.push(format!(
+                ".github/workflows/continuous-testing.yml: missing continuous .mph intake/DataCite CLI flag `{req}` (I49)."
+            ));
+        }
+    }
+    errs
+}
+
 fn render_zfc_egress_ledger(rows: &[ZfcWorkspaceRow]) -> (String, u64, u64) {
     let mut sorted = rows.to_vec();
     sorted.sort_by(|a, b| a.rel.cmp(&b.rel));
@@ -5826,7 +5907,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
     let guarded_luatex = "\\ifLuaTeX\n\\usepackage{fontspec}\n\\fi\n";
     let unguarded_luatex = "\\documentclass{amsart}\n\\usepackage{fontspec}\n\\begin{document}\n";
 
-    let traps: [(&str, bool); 48] = [
+    let traps: [(&str, bool); 49] = [
         (
             "I01_CLEAN_FULL_EDITION_PASSES",
             check_cleanroom_vs_reconciled(good_cr, good_tex, "t").is_empty()
@@ -6919,6 +7000,62 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     && !check_research_vs_engineering_hygiene(None, clean_tex, &bad_figs, true, "t").is_empty()
             },
         ),
+        (
+            "I49_MPH_ZERO_TRUST_INTAKE_AND_DATACITE_ASSISTANT",
+            {
+                let good_morpheus = "## 6. Morpheus .mph Auto-Prover\nMorpheus-AutoProver-v0.4 zero-trust MPH-I1..MPH-I6 DC01..DC13 --datacite-audit --intake-pr\n";
+                let good_intake = "// Copyright (c) 2026 Ergentics LLC. All rights reserved.\nMPH-I1 MPH-I6 MA01_ MA20_\n";
+                let good_dc = "// Copyright (c) 2026 Ergentics LLC. All rights reserved.\nDC01 DC13 emit_datacite_json schemaVersion\n";
+                let good_cl = "## [0.4.0] - 2026-12-29\nDC01..DC13\n";
+                let good_wf = "--intake-self-test --datacite-audit --intake-all --intake-pr\n";
+                let good_ct = "--intake-self-test --datacite-audit --intake-all\n";
+                check_mph_zero_trust_intake_and_datacite_assistant(
+                    good_morpheus,
+                    good_intake,
+                    good_dc,
+                    good_cl,
+                    good_wf,
+                    good_ct,
+                )
+                .is_empty()
+                    && !check_mph_zero_trust_intake_and_datacite_assistant(
+                        "## 5. Other\n",
+                        good_intake,
+                        good_dc,
+                        good_cl,
+                        good_wf,
+                        good_ct,
+                    )
+                    .is_empty()
+                    && !check_mph_zero_trust_intake_and_datacite_assistant(
+                        good_morpheus,
+                        good_intake,
+                        "// no header\nDC01\n",
+                        good_cl,
+                        good_wf,
+                        good_ct,
+                    )
+                    .is_empty()
+                    && !check_mph_zero_trust_intake_and_datacite_assistant(
+                        good_morpheus,
+                        good_intake,
+                        good_dc,
+                        "## [0.3.0]\n",
+                        good_wf,
+                        good_ct,
+                    )
+                    .is_empty()
+                    && !check_mph_zero_trust_intake_and_datacite_assistant(
+                        good_morpheus,
+                        good_intake,
+                        good_dc,
+                        good_cl,
+                        "--audit-all\n",
+                        good_ct,
+                    )
+                    .is_empty()
+            },
+        ),
     ];
 
     let mut failed = Vec::new();
@@ -6935,7 +7072,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
         return Err(format!("Intake bot traps failed: {}", failed.join(", ")));
     }
     let msg = format!(
-        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I48) OK (xor=0x{xor_acc:016x})",
+        "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) self-test: {}/{} traps (I01-I49) OK (xor=0x{xor_acc:016x})",
         traps.len(),
         traps.len()
     );
@@ -7085,6 +7222,27 @@ fn main() -> ExitCode {
                 );
             }
         }
+        let morpheus_md_str = fs::read_to_string(root.join("MORPHEUS.md")).unwrap_or_default();
+        let mph_intake_str =
+            fs::read_to_string(root.join("morpheus/src/intake.rs")).unwrap_or_default();
+        let mph_dc_str =
+            fs::read_to_string(root.join("morpheus/src/datacite.rs")).unwrap_or_default();
+        let mph_cl_str =
+            fs::read_to_string(root.join("morpheus/CHANGELOG.md")).unwrap_or_default();
+        let intake_wf_str =
+            fs::read_to_string(root.join(".github/workflows/paper-intake-bot.yml"))
+                .unwrap_or_default();
+        let ct_wf_str =
+            fs::read_to_string(root.join(".github/workflows/continuous-testing.yml"))
+                .unwrap_or_default();
+        all_errs.extend(check_mph_zero_trust_intake_and_datacite_assistant(
+            &morpheus_md_str,
+            &mph_intake_str,
+            &mph_dc_str,
+            &mph_cl_str,
+            &intake_wf_str,
+            &ct_wf_str,
+        ));
         let dirs = discover_paper_dirs(root);
         for (_, d) in &dirs {
             let (errs, info) = audit_paper_dir(root, d);
@@ -7253,9 +7411,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_intake_bot_48_traps() {
-        let (msg, _, _) = run_self_test_core().expect("all 48 intake traps must pass");
-        assert!(msg.contains("48/48 traps (I01-I48) OK"));
+    fn test_intake_bot_49_traps() {
+        let (msg, _, _) = run_self_test_core().expect("all 49 intake traps must pass");
+        assert!(msg.contains("49/49 traps (I01-I49) OK"));
     }
 
     #[test]

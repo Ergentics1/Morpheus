@@ -604,7 +604,7 @@
       "author": "Ergentics",
       "version": "1.8.3",
       "publication_date": "2026-12-08",
-      "msc_2020": "Primary 11P83, 11F11, 11Y40; Secondary 11E20, 11B68, 68V15",
+      "msc_2020": "Primary 01A70, 11P83, 11F11; Secondary 11E20, 11B68, 68V15",
       "keywords": [
         "Srinivasa Ramanujan",
         "highly composite numbers",

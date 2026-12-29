@@ -5,6 +5,8 @@ on:
     types: [opened, edited, synchronize, reopened]
     paths:
       - "papers/**"
+      - "morpheus/**"
+      - "data/zenodo/**"
       - "tests/intake_bot_rust/**"
       - ".github/workflows/paper-intake-bot.yml"
 
@@ -17,7 +19,7 @@ permissions:
 
 jobs:
   paper-intake-bot:
-    name: Paper Intake & Full-Edition Reconciliation Bot (Rust Ed. 2024)
+    name: Paper Intake & .mph Zero-Trust Formal Assistant (Rust Ed. 2024)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -28,21 +30,37 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Build, test, and run Rust Edition 2024 Paper Intake Bot
+      - name: Build, test, and run Rust Edition 2024 Paper Intake Bot + .mph Zero-Trust Formal Assistant
         id: intake
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
           cargo test --release --manifest-path tests/intake_bot_rust/Cargo.toml
           cargo run --release --manifest-path tests/intake_bot_rust/Cargo.toml -- --self-test --audit-all
+          cargo test --release --manifest-path morpheus/Cargo.toml
+          cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --intake-self-test --datacite-audit --intake-all
           set +e
           tests/intake_bot_rust/target/release/morpheus-intake-bot \
             --base "${{ github.event.pull_request.base.sha }}" \
             --head "${{ github.event.pull_request.head.sha }}" \
             --emit-comment /tmp/intake-bot-comment.md
-          rc=$?
+          rc_intake=$?
+          morpheus/target/release/morpheus-lang \
+            --intake-pr \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --head "${{ github.event.pull_request.head.sha }}" \
+            --emit-comment /tmp/morpheus-mph-intake.md
+          rc_mph=$?
           set -e
-          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          if [ -s /tmp/morpheus-mph-intake.md ]; then
+            printf '\n---\n\n' >> /tmp/intake-bot-comment.md
+            cat /tmp/morpheus-mph-intake.md >> /tmp/intake-bot-comment.md
+          fi
+          if [ "$rc_intake" != "0" ] || [ "$rc_mph" != "0" ]; then
+            echo "rc=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "rc=0" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Post sticky Paper Intake Bot scoreboard (same-repo PRs)
         if: github.event.pull_request.head.repo.full_name == github.repository
@@ -62,10 +80,10 @@ jobs:
             fi
           fi
 
-      - name: Enforce Paper Intake Bot result
+      - name: Enforce Paper Intake Bot + .mph Assistant result
         run: |
           set -euo pipefail
           if [ "${{ steps.intake.outputs.rc }}" != "0" ]; then
-            echo "::error::Morpheus Paper Intake Bot (Rust) found cleanroom/reconciliation issues."
+            echo "::error::Morpheus Paper Intake Bot or .mph Zero-Trust Formal Assistant / DataCite Drift Guard found blocking issues."
             exit 1
           fi

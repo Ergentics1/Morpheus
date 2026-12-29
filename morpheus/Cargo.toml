@@ -1,10 +1,10 @@
 [package]
 name = "morpheus-lang"
-version = "0.1.0"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.85"
 license = "Apache-2.0"
-description = "First-party Apache-2.0 Morpheus mathematical proof language (.mph), zero-crate exact math primitives, small LCF proof kernel, and Lean 4.36.0 certificate emitter."
+description = "First-party Apache-2.0 Morpheus mathematical proof language (.mph), zero-crate exact math primitives, Morpheus-AutoProver-v0.4, small LCF proof kernel, zero-trust intake & DataCite drift guard, and Lean 4.36.0 certificate emitter."
 
 [lints.rust]
 unsafe_code = "forbid"
