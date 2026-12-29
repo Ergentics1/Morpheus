@@ -376,8 +376,69 @@ pub fn lomb_scargle_peak_period(times: &[f64], vals: &[f64], p_min: f64, p_max: 
     (best_p, best_pow)
 }
 
+fn fft_1d_in_place(re: &mut [f64], im: &mut [f64], inverse: bool) {
+    let n = re.len();
+    debug_assert!(n > 0 && n.is_power_of_two() && im.len() == n);
+    let mut j = 0usize;
+    for i in 1..n {
+        let mut bit = n >> 1;
+        while j & bit != 0 {
+            j ^= bit;
+            bit >>= 1;
+        }
+        j ^= bit;
+        if i < j {
+            re.swap(i, j);
+            im.swap(i, j);
+        }
+    }
+    let sign = if inverse { 1.0_f64 } else { -1.0_f64 };
+    let mut len = 2usize;
+    while len <= n {
+        let half = len >> 1;
+        let ang = sign * 2.0 * PI / (len as f64);
+        let (wlen_i, wlen_r) = ang.sin_cos();
+        let mut start = 0usize;
+        while start < n {
+            let mut wr = 1.0_f64;
+            let mut wi = 0.0_f64;
+            for k in 0..half {
+                let u = start + k;
+                let v = u + half;
+                let tr = re[v] * wr - im[v] * wi;
+                let ti = re[v] * wi + im[v] * wr;
+                let ur = re[u];
+                let ui = im[u];
+                re[u] = ur + tr;
+                im[u] = ui + ti;
+                re[v] = ur - tr;
+                im[v] = ui - ti;
+                let nwr = wr * wlen_r - wi * wlen_i;
+                let nwi = wr * wlen_i + wi * wlen_r;
+                wr = nwr;
+                wi = nwi;
+            }
+            start += len;
+        }
+        len <<= 1;
+    }
+    if inverse {
+        let scale = 1.0 / (n as f64);
+        for i in 0..n {
+            re[i] *= scale;
+            im[i] *= scale;
+        }
+    }
+}
+
 pub fn dft_1d(re_in: &[f64], im_in: &[f64], inverse: bool) -> (Vec<f64>, Vec<f64>) {
     let n = re_in.len();
+    if n > 0 && n.is_power_of_two() && im_in.len() == n {
+        let mut re_out = re_in.to_vec();
+        let mut im_out = im_in.to_vec();
+        fft_1d_in_place(&mut re_out, &mut im_out, inverse);
+        return (re_out, im_out);
+    }
     let sign = if inverse { 1.0_f64 } else { -1.0_f64 };
     let scale = if inverse { 1.0 / (n as f64) } else { 1.0 };
     let mut re_out = vec![0.0_f64; n];
@@ -397,7 +458,46 @@ pub fn dft_1d(re_in: &[f64], im_in: &[f64], inverse: bool) -> (Vec<f64>, Vec<f64
     (re_out, im_out)
 }
 
+fn dft_2d_in_place(
+    re: &mut [f64],
+    im: &mut [f64],
+    col_r: &mut [f64],
+    col_i: &mut [f64],
+    n: usize,
+    inverse: bool,
+) {
+    if n > 0 && n.is_power_of_two() {
+        for y in 0..n {
+            let row = y * n..(y + 1) * n;
+            fft_1d_in_place(&mut re[row.clone()], &mut im[row], inverse);
+        }
+        for x in 0..n {
+            for y in 0..n {
+                col_r[y] = re[y * n + x];
+                col_i[y] = im[y * n + x];
+            }
+            fft_1d_in_place(col_r, col_i, inverse);
+            for y in 0..n {
+                re[y * n + x] = col_r[y];
+                im[y * n + x] = col_i[y];
+            }
+        }
+    } else {
+        let (or, oi) = dft_2d(re, im, n, inverse);
+        re.copy_from_slice(&or);
+        im.copy_from_slice(&oi);
+    }
+}
+
 fn dft_2d(re: &[f64], im: &[f64], n: usize, inverse: bool) -> (Vec<f64>, Vec<f64>) {
+    if n > 0 && n.is_power_of_two() {
+        let mut out_r = re.to_vec();
+        let mut out_i = im.to_vec();
+        let mut col_r = vec![0.0_f64; n];
+        let mut col_i = vec![0.0_f64; n];
+        dft_2d_in_place(&mut out_r, &mut out_i, &mut col_r, &mut col_i, n, inverse);
+        return (out_r, out_i);
+    }
     let mut tr = vec![0.0_f64; n * n];
     let mut ti = vec![0.0_f64; n * n];
     for y in 0..n {
@@ -563,18 +663,47 @@ pub fn convolve_circular_2d(img: &[f64], psf: &[f64], n: usize, correlate_adjoin
 }
 
 pub fn richardson_lucy_2d(obs: &[f64], psf: &[f64], n: usize, iters: usize) -> Vec<f64> {
+    let nn = n * n;
     let flux_sum: f64 = obs.iter().sum();
-    let init = (flux_sum / ((n * n) as f64)).max(1e-9);
-    let mut est = vec![init; n * n];
+    let init = (flux_sum / (nn as f64)).max(1e-9);
+    let mut est = vec![init; nn];
+    let mut pr = psf.to_vec();
+    let mut pi = vec![0.0_f64; nn];
+    let mut col_r = vec![0.0_f64; n];
+    let mut col_i = vec![0.0_f64; n];
+    dft_2d_in_place(&mut pr, &mut pi, &mut col_r, &mut col_i, n, false);
+
+    let mut buf_r = vec![0.0_f64; nn];
+    let mut buf_i = vec![0.0_f64; nn];
+    let mut ratio = vec![0.0_f64; nn];
     for _ in 0..iters {
-        let conv = convolve_circular_2d(&est, psf, n, false);
-        let mut ratio = vec![0.0_f64; n * n];
-        for i in 0..n * n {
-            ratio[i] = obs[i].max(0.0) / conv[i].max(1e-12);
+        buf_r.copy_from_slice(&est);
+        buf_i.fill(0.0);
+        dft_2d_in_place(&mut buf_r, &mut buf_i, &mut col_r, &mut col_i, n, false);
+        for i in 0..nn {
+            let ir = buf_r[i];
+            let ii = buf_i[i];
+            buf_r[i] = ir * pr[i] - ii * pi[i];
+            buf_i[i] = ir * pi[i] + ii * pr[i];
         }
-        let corr = convolve_circular_2d(&ratio, psf, n, true);
-        for i in 0..n * n {
-            est[i] = (est[i] * corr[i]).max(0.0);
+        dft_2d_in_place(&mut buf_r, &mut buf_i, &mut col_r, &mut col_i, n, true);
+        for i in 0..nn {
+            ratio[i] = obs[i].max(0.0) / buf_r[i].max(1e-12);
+        }
+
+        buf_r.copy_from_slice(&ratio);
+        buf_i.fill(0.0);
+        dft_2d_in_place(&mut buf_r, &mut buf_i, &mut col_r, &mut col_i, n, false);
+        for i in 0..nn {
+            let ir = buf_r[i];
+            let ii = buf_i[i];
+            let p_im = -pi[i];
+            buf_r[i] = ir * pr[i] - ii * p_im;
+            buf_i[i] = ir * p_im + ii * pr[i];
+        }
+        dft_2d_in_place(&mut buf_r, &mut buf_i, &mut col_r, &mut col_i, n, true);
+        for i in 0..nn {
+            est[i] = (est[i] * buf_r[i]).max(0.0);
         }
     }
     est
@@ -680,11 +809,14 @@ impl TinyMlp {
 
     fn train_sgd(&mut self, xs: &[(f64, f64)], ys: &[f64], epochs: usize, lr: f64) {
         let mut hid = vec![0.0_f64; self.h];
+        let mut gw1 = vec![0.0_f64; 2 * self.h];
+        let mut gb1 = vec![0.0_f64; self.h];
+        let mut gw2 = vec![0.0_f64; self.h];
         let n = xs.len() as f64;
         for _ in 0..epochs {
-            let mut gw1 = vec![0.0_f64; 2 * self.h];
-            let mut gb1 = vec![0.0_f64; self.h];
-            let mut gw2 = vec![0.0_f64; self.h];
+            gw1.fill(0.0);
+            gb1.fill(0.0);
+            gw2.fill(0.0);
             let mut gb2 = 0.0_f64;
             for (&(x0, x1), &y) in xs.iter().zip(ys.iter()) {
                 let pred = self.forward(x0, x1, &mut hid);

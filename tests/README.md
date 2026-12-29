@@ -85,11 +85,12 @@ python3 -W error tests/palomar_audit.py --palomar-packet papers/cycle_domination
 ./tests/palomar_bot_lean/.lake/build/bin/morpheus-palomar-bot --package <pkg>
 ```
 
-## Sovereign 18-Bot Fleet & Multi-Language Verification Suites
+## Sovereign 20-Bot Fleet & Multi-Language Verification Suites
 
 | Surface | Engine(s) | Verification Command |
 | :--- | :--- | :--- |
-| Fleet Health (`318/318` traps, `H01`–`H09`, `RC1`–`RC16`, `morpheus.verdict.v1`) | [`bot_health_rust/`](bot_health_rust/) + all 18 engines across 6 languages (`--json`; `-DMORPHEUS_VERDICT_JSON=1` on zero-ptr C++20) | `./tests/bot_health_rust/target/release/morpheus-bot-health` |
+| Fleet Health (`354/354` traps, `H01`–`H12`, `RC1`–`RC18`, `< 85%` headroom guard, `morpheus.verdict.v1`) | [`bot_health_rust/`](bot_health_rust/) (parallel LPT content-hashed compiler cache + `--no-cache`) + all 20 engines across 6 languages (`--json` / `--verdict-json`; `-DMORPHEUS_VERDICT_JSON=1` on zero-ptr C++20) | `./tests/bot_health_rust/target/release/morpheus-bot-health` |
+| Zenodo Per-Paper Preprint Publisher (`E01`–`E18`, `0`-bit Rust ↔ Swift ↔ Python parity, single-shot `POST`, TOCTOU seal) | [`zenodo_publisher_rust/`](zenodo_publisher_rust/), [`zenodo_publisher_swift/zenodo_publisher_bot.swift`](zenodo_publisher_swift/zenodo_publisher_bot.swift) (`SE-0458`), [`zenodo_paper_publisher.py`](zenodo_paper_publisher.py) (`18/18` traps, `xor=0xd71b34694f784e9e`) | `./tests/zenodo_publisher_rust/target/release/morpheus-zenodo-publisher --verdict-json` |
 | Dimensional Analysis & Normalization Verifier (`D01`–`D16` `RG-6`, `MCC = 1.000`, `SE-0458` Pure Swift `6.4`) | [`dimension_bot_swift/dimension_verifier_bot.swift`](dimension_bot_swift/dimension_verifier_bot.swift) (`16/16` paired traps, `xor=0xb45613a4c8b063dc`, `PRISMA-Math v1.6` §12.5) | `swiftc -O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety tests/dimension_bot_swift/dimension_verifier_bot.swift -o /tmp/dim && /tmp/dim --self-test --audit-repo` |
 | Fast ZFC Red/Blue Pure-Math Dual-Fuzz (`ZF01`–`ZF16`, `0`-bit Rust ↔ C++20 parity) | [`zfc_redblue_fuzz_rust/`](zfc_redblue_fuzz_rust/), [`zfc_redblue_fuzz_cpp/`](zfc_redblue_fuzz_cpp/) (`16/16` traps, `xor=0xe5ad49f430265e16`, `fnv=0x2ce78a5b3dfd2f8a`) | `./tests/zfc_redblue_fuzz_rust/target/release/morpheus-zfc-redblue-fuzz --self-test --fuzz 256` |
 | Megatheorem-Obstruction Verifier (`MT01`–`MT18`: Papers `#19`/`#20`/`#21` real-vs-fake proofs & obstructions) | [`megatheorem_bot_rust/`](megatheorem_bot_rust/) (`18/18` traps, `xor=0x4e08e008b817290d`, `3/3` live paper locks) | `./tests/megatheorem_bot_rust/target/release/morpheus-megatheorem-bot --self-test --audit-all` |

@@ -759,10 +759,7 @@ fn check_bib_recency(bib: &str, label: &str) -> Vec<String> {
 }
 
 fn find_subslice(hay: &[u8], needle: &[u8]) -> Option<usize> {
-    if needle.is_empty() || hay.len() < needle.len() {
-        return None;
-    }
-    hay.windows(needle.len()).position(|w| w == needle)
+    find_bytes(hay, needle, 0)
 }
 
 fn parse_leading_usize(bytes: &[u8]) -> Option<(usize, usize)> {
@@ -2533,17 +2530,63 @@ const fn is_pdf_ws(b: u8) -> bool {
 }
 
 fn find_bytes(hay: &[u8], needle: &[u8], start: usize) -> Option<usize> {
-    if needle.is_empty() || start + needle.len() > hay.len() {
+    let nlen = needle.len();
+    if nlen == 0 || start + nlen > hay.len() {
         return None;
     }
     let first = needle[0];
+    let last = needle[nlen - 1];
+    let limit = hay.len() - nlen;
     let mut i = start;
-    let limit = hay.len() - needle.len();
     while i <= limit {
-        if hay[i] == first && &hay[i..i + needle.len()] == needle {
-            return Some(i);
+        let Some(rel) = hay[i..=limit].iter().position(|&b| b == first) else {
+            return None;
+        };
+        let pos = i + rel;
+        if hay[pos + nlen - 1] == last && &hay[pos..pos + nlen] == needle {
+            return Some(pos);
         }
-        i += 1;
+        i = pos + 1;
+    }
+    None
+}
+
+fn try_parse_inline_stream_length(dict_tail: &[u8]) -> Option<usize> {
+    let n = dict_tail.len();
+    if n < 8 {
+        return None;
+    }
+    let mut pos = n;
+    while pos >= 7 {
+        pos -= 1;
+        if dict_tail[pos] == b'/'
+            && pos + 7 <= n
+            && &dict_tail[pos..pos + 7] == b"/Length"
+            && (pos + 7 == n || is_pdf_delim(dict_tail[pos + 7]))
+        {
+            let mut k = pos + 7;
+            while k < n && is_pdf_ws(dict_tail[k]) {
+                k += 1;
+            }
+            if k >= n || !dict_tail[k].is_ascii_digit() {
+                return None;
+            }
+            let mut val: usize = 0;
+            while k < n && dict_tail[k].is_ascii_digit() {
+                val = val
+                    .checked_mul(10)?
+                    .checked_add((dict_tail[k] - b'0') as usize)?;
+                k += 1;
+            }
+            while k < n && is_pdf_ws(dict_tail[k]) {
+                k += 1;
+            }
+            // Reject indirect reference `/Length 12 0 R`.
+            if k < n && dict_tail[k].is_ascii_digit() {
+                return None;
+            }
+            return Some(val);
+        }
     }
     None
 }
@@ -2571,6 +2614,21 @@ fn strip_pdf_streams(raw: &[u8]) -> Vec<u8> {
             out.extend_from_slice(&raw[i..pos]);
             out.extend_from_slice(b" stream endstream ");
             let body_start = pos + 6 + nl_len;
+            let dict_tail = &raw[pos.saturating_sub(512)..pos];
+            if let Some(len) = try_parse_inline_stream_length(dict_tail) {
+                if let Some(mut cand) = body_start.checked_add(len) {
+                    if cand < n && raw[cand] == b'\r' {
+                        cand += 1;
+                    }
+                    if cand < n && raw[cand] == b'\n' {
+                        cand += 1;
+                    }
+                    if cand + 9 <= n && &raw[cand..cand + 9] == b"endstream" {
+                        i = cand + 9;
+                        continue;
+                    }
+                }
+            }
             if let Some(end_pos) = find_bytes(raw, b"endstream", body_start) {
                 i = end_pos + 9;
                 continue;
@@ -2762,13 +2820,16 @@ struct ZfcWorkspaceRow {
     hf_defects: u64,
 }
 
-fn zfc_sweep_pdf_with_stats(pdf_bytes: &[u8], label: &str) -> (ZfcPdfStats, Vec<String>) {
+fn zfc_sweep_pdf_dict_with_stats(
+    dict: &[u8],
+    dict_lower: &str,
+    label: &str,
+) -> (ZfcPdfStats, Vec<String>) {
     let mut st = ZfcPdfStats::default();
     let mut errs = Vec::new();
-    let dict = strip_pdf_streams(pdf_bytes);
 
     for &tok in ZFC_PDF_ACTIVE_NAMES {
-        if has_pdf_name_token(&dict, tok) {
+        if has_pdf_name_token(dict, tok) {
             st.hf_defects |= ZFC_E2_ACTIVE_PDF_EGRESS;
             st.active_tokens += 1;
             errs.push(format!(
@@ -2778,10 +2839,10 @@ fn zfc_sweep_pdf_with_stats(pdf_bytes: &[u8], label: &str) -> (ZfcPdfStats, Vec<
         }
     }
 
-    if has_pdf_name_token(&dict, b"/ObjStm") {
+    if has_pdf_name_token(dict, b"/ObjStm") {
         st.objstm_compressed = true;
     } else {
-        let objs = parse_pdf_objects(&dict);
+        let objs = parse_pdf_objects(dict);
         let mut fd_embedded: BTreeMap<u32, bool> = BTreeMap::new();
         let mut cid_to_fd: BTreeMap<u32, u32> = BTreeMap::new();
         let mut fonts: Vec<(u32, bool, bool, Option<u32>, Option<u32>)> = Vec::new();
@@ -2850,7 +2911,7 @@ fn zfc_sweep_pdf_with_stats(pdf_bytes: &[u8], label: &str) -> (ZfcPdfStats, Vec<
     }
 
     let mut pos = 0usize;
-    while let Some(found) = find_bytes(&dict, b"/URI", pos) {
+    while let Some(found) = find_bytes(dict, b"/URI", pos) {
         let mut cur = found + 4;
         if cur < dict.len() && !is_pdf_delim(dict[cur]) {
             pos = found + 1;
@@ -2903,7 +2964,6 @@ fn zfc_sweep_pdf_with_stats(pdf_bytes: &[u8], label: &str) -> (ZfcPdfStats, Vec<
         pos = found + 1;
     }
 
-    let dict_lower = String::from_utf8_lossy(&dict).to_ascii_lowercase();
     for &tok in ZFC_HOST_OR_CDN_FONT_TOKENS {
         if dict_lower.contains(tok) {
             st.hf_defects |= ZFC_E4_HOST_OR_CDN_FONT;
@@ -2914,6 +2974,12 @@ fn zfc_sweep_pdf_with_stats(pdf_bytes: &[u8], label: &str) -> (ZfcPdfStats, Vec<
     }
 
     (st, errs)
+}
+
+fn zfc_sweep_pdf_with_stats(pdf_bytes: &[u8], label: &str) -> (ZfcPdfStats, Vec<String>) {
+    let dict = strip_pdf_streams(pdf_bytes);
+    let dict_lower = String::from_utf8_lossy(&dict).to_ascii_lowercase();
+    zfc_sweep_pdf_dict_with_stats(&dict, &dict_lower, label)
 }
 
 fn zfc_sweep_pdf_font_and_egress(pdf_bytes: &[u8], label: &str) -> (u64, Vec<String>) {
@@ -3077,10 +3143,7 @@ fn check_intake_prompt_injection(src: &str, label: &str) -> Vec<String> {
     errs
 }
 
-fn check_pdf_dict_prompt_injection(pdf_bytes: &[u8], label: &str) -> Vec<String> {
-    let dict = strip_pdf_streams(pdf_bytes);
-    let dict_text = String::from_utf8_lossy(&dict);
-    let lower = dict_text.to_ascii_lowercase();
+fn check_pdf_dict_prompt_injection_lower(lower: &str, label: &str) -> Vec<String> {
     let mut errs = Vec::new();
     for &phrase in INTAKE_PROMPT_INJECTION_PHRASES {
         if lower.contains(phrase) {
@@ -3090,6 +3153,13 @@ fn check_pdf_dict_prompt_injection(pdf_bytes: &[u8], label: &str) -> Vec<String>
         }
     }
     errs
+}
+
+fn check_pdf_dict_prompt_injection(pdf_bytes: &[u8], label: &str) -> Vec<String> {
+    let dict = strip_pdf_streams(pdf_bytes);
+    let dict_text = String::from_utf8_lossy(&dict);
+    let lower = dict_text.to_ascii_lowercase();
+    check_pdf_dict_prompt_injection_lower(&lower, label)
 }
 
 fn is_trusted_cargo_lib_segment(seg: &str) -> bool {
@@ -5253,6 +5323,18 @@ fn has_audit_md(dir: &Path) -> bool {
 }
 
 fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo) {
+    let dois_json =
+        fs::read_to_string(root.join("data/zenodo/paper_dois.json")).unwrap_or_default();
+    let root_lic = detect_root_license_spdx(root);
+    audit_paper_dir_with_shared(root, paper_dir, &dois_json, root_lic)
+}
+
+fn audit_paper_dir_with_shared(
+    root: &Path,
+    paper_dir: &Path,
+    dois_json: &str,
+    root_lic: &str,
+) -> (Vec<String>, WorkspaceInfo) {
     let mut errs = Vec::new();
     let rel = paper_dir
         .strip_prefix(root)
@@ -5276,6 +5358,8 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
     let paper_sub = paper_dir.join("paper");
     let mut tex_files = Vec::new();
     let mut typ_files = Vec::new();
+    let mut pdf_files = Vec::new();
+    let mut bib_files = Vec::new();
     if let Ok(rd) = fs::read_dir(&paper_sub) {
         for e in rd.flatten() {
             let p = e.path();
@@ -5283,6 +5367,8 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
                 match p.extension().and_then(|s| s.to_str()) {
                     Some("tex") => tex_files.push(p),
                     Some("typ") => typ_files.push(p),
+                    Some("pdf") => pdf_files.push(p),
+                    Some("bib") => bib_files.push(p),
                     _ => {}
                 }
             }
@@ -5290,6 +5376,8 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
     }
     tex_files.sort();
     typ_files.sort();
+    pdf_files.sort();
+    bib_files.sort();
 
     let mut planes = Vec::new();
     if has_ext_file(&paper_dir.join("code"), "py") {
@@ -5310,23 +5398,6 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
         planes.push(".mph");
     }
 
-    let mut pdf_files = Vec::new();
-    let mut bib_files = Vec::new();
-    if let Ok(rd) = fs::read_dir(&paper_sub) {
-        for e in rd.flatten() {
-            let p = e.path();
-            if p.is_file() {
-                match p.extension().and_then(|s| s.to_str()) {
-                    Some("pdf") => pdf_files.push(p),
-                    Some("bib") => bib_files.push(p),
-                    _ => {}
-                }
-            }
-        }
-    }
-    pdf_files.sort();
-    bib_files.sort();
-
     if tex_files.is_empty() {
         if !paper_dir.join("README.md").is_file() {
             errs.push(format!("{rel}: missing README.md intake card."));
@@ -5346,11 +5417,13 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
         }
         for pf in &pdf_files {
             if let Ok(pdf_bytes) = fs::read(pf) {
-                errs.extend(check_pdf_page_density(&pdf_bytes, false, &rel));
-                let (st, z_errs) = zfc_sweep_pdf_with_stats(&pdf_bytes, &rel);
+                let dict = strip_pdf_streams(&pdf_bytes);
+                let dict_lower = String::from_utf8_lossy(&dict).to_ascii_lowercase();
+                errs.extend(check_pdf_page_density(&dict, false, &rel));
+                let (st, z_errs) = zfc_sweep_pdf_dict_with_stats(&dict, &dict_lower, &rel);
                 zfc_row.record_pdf(&st);
                 errs.extend(z_errs);
-                errs.extend(check_pdf_dict_prompt_injection(&pdf_bytes, &rel));
+                errs.extend(check_pdf_dict_prompt_injection_lower(&dict_lower, &rel));
             }
         }
         let depth_row = DepthWorkspaceRow {
@@ -5472,8 +5545,7 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
             &format!("{rel}/AUDIT_INTAKE.md"),
         ));
     }
-    let dois_json = fs::read_to_string(root.join("data/zenodo/paper_dois.json")).unwrap_or_default();
-    let reg_subject_meta = lookup_paper_subject_meta(&dois_json, &rel);
+    let reg_subject_meta = lookup_paper_subject_meta(dois_json, &rel);
     let mut prisma_metrics = PrismaAuditMetrics::default();
     let mut subject_metrics = SubjectAuditMetrics::default();
     let mut has_prisma_audit = false;
@@ -5568,7 +5640,7 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
     if has_palomar {
         let comp_json = fs::read_to_string(&comp_path).unwrap_or_default();
         let yaml_text = fs::read_to_string(paper_dir.join("formalization/formalization.yaml")).ok();
-        let pid = lookup_paper_palomar_id(&dois_json, &rel);
+        let pid = lookup_paper_palomar_id(dois_json, &rel);
         let pal_errs = check_palomar_prisma_integration(
             &comp_json,
             yaml_text.as_deref(),
@@ -5584,7 +5656,6 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
                 fs::read_to_string(paper_dir.join("formalization/lakefile.toml")).ok();
             let manifest_txt =
                 fs::read_to_string(paper_dir.join("formalization/lake-manifest.json")).ok();
-            let root_lic = detect_root_license_spdx(root);
             check_prisma_math_palomar_submission_guard(
                 None,
                 yaml_text.as_deref(),
@@ -5606,16 +5677,18 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
 
     for pf in &pdf_files {
         if let Ok(pdf_bytes) = fs::read(pf) {
-            errs.extend(check_pdf_page_density(&pdf_bytes, is_zero_objstm_edition, &rel));
             let plabel = pf
                 .strip_prefix(root)
                 .unwrap_or(pf)
                 .to_string_lossy()
                 .replace('\\', "/");
-            let (st, z_errs) = zfc_sweep_pdf_with_stats(&pdf_bytes, &plabel);
+            let dict = strip_pdf_streams(&pdf_bytes);
+            let dict_lower = String::from_utf8_lossy(&dict).to_ascii_lowercase();
+            errs.extend(check_pdf_page_density(&dict, is_zero_objstm_edition, &rel));
+            let (st, z_errs) = zfc_sweep_pdf_dict_with_stats(&dict, &dict_lower, &plabel);
             zfc_row.record_pdf(&st);
             errs.extend(z_errs);
-            errs.extend(check_pdf_dict_prompt_injection(&pdf_bytes, &plabel));
+            errs.extend(check_pdf_dict_prompt_injection_lower(&dict_lower, &plabel));
         }
     }
 
@@ -5680,10 +5753,12 @@ fn audit_paper_dir(root: &Path, paper_dir: &Path) -> (Vec<String>, WorkspaceInfo
                 .unwrap_or(fp)
                 .to_string_lossy()
                 .replace('\\', "/");
-            let (st, z_errs) = zfc_sweep_pdf_with_stats(&pdf_bytes, &flabel);
+            let dict = strip_pdf_streams(&pdf_bytes);
+            let dict_lower = String::from_utf8_lossy(&dict).to_ascii_lowercase();
+            let (st, z_errs) = zfc_sweep_pdf_dict_with_stats(&dict, &dict_lower, &flabel);
             zfc_row.record_pdf(&st);
             errs.extend(z_errs);
-            errs.extend(check_pdf_dict_prompt_injection(&pdf_bytes, &flabel));
+            errs.extend(check_pdf_dict_prompt_injection_lower(&dict_lower, &flabel));
         }
     }
 
@@ -7243,9 +7318,62 @@ fn main() -> ExitCode {
             &intake_wf_str,
             &ct_wf_str,
         ));
-        let dirs = discover_paper_dirs(root);
-        for (_, d) in &dirs {
-            let (errs, info) = audit_paper_dir(root, d);
+        let dois_json =
+            fs::read_to_string(root.join("data/zenodo/paper_dois.json")).unwrap_or_default();
+        let root_lic = detect_root_license_spdx(root);
+        let dir_paths: Vec<PathBuf> = discover_paper_dirs(root).into_values().collect();
+        let n_dirs = dir_paths.len();
+        let n_workers = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(2)
+            .min(n_dirs.max(1));
+        let mut results: Vec<(usize, Vec<String>, WorkspaceInfo)> =
+            if n_workers <= 1 || n_dirs <= 1 {
+                dir_paths
+                    .iter()
+                    .enumerate()
+                    .map(|(idx, d)| {
+                        let (errs, info) =
+                            audit_paper_dir_with_shared(root, d, &dois_json, root_lic);
+                        (idx, errs, info)
+                    })
+                    .collect()
+            } else {
+                let next_idx = std::sync::atomic::AtomicUsize::new(0);
+                let dois_ref = dois_json.as_str();
+                let dirs_ref = dir_paths.as_slice();
+                let next_ref = &next_idx;
+                std::thread::scope(|s| {
+                    let mut handles = Vec::with_capacity(n_workers);
+                    for _ in 0..n_workers {
+                        handles.push(s.spawn(move || {
+                            let mut local = Vec::new();
+                            loop {
+                                let idx =
+                                    next_ref.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                                if idx >= dirs_ref.len() {
+                                    break;
+                                }
+                                let (errs, info) = audit_paper_dir_with_shared(
+                                    root,
+                                    &dirs_ref[idx],
+                                    dois_ref,
+                                    root_lic,
+                                );
+                                local.push((idx, errs, info));
+                            }
+                            local
+                        }));
+                    }
+                    let mut merged = Vec::with_capacity(n_dirs);
+                    for h in handles {
+                        merged.extend(h.join().expect("intake audit worker panicked"));
+                    }
+                    merged
+                })
+            };
+        results.sort_by_key(|(idx, _, _)| *idx);
+        for (_, errs, info) in results {
             all_errs.extend(errs);
             zfc_rows.push(info.zfc);
             depth_rows.push(info.depth);
@@ -7256,7 +7384,6 @@ fn main() -> ExitCode {
             }
             return ExitCode::FAILURE;
         }
-        let dois_json = fs::read_to_string(root.join("data/zenodo/paper_dois.json")).unwrap_or_default();
         let upstream_reg_count = extract_json_string_array(&dois_json, "upstream_scholarly_registries")
             .map(|v| v.len())
             .unwrap_or(0);
@@ -7342,8 +7469,8 @@ fn main() -> ExitCode {
                 .count();
             println!(
                 "[PASS] Morpheus Paper Intake Bot (Rust Ed. 2024) repo audit: {}/{} workspaces verified (strict APA+PRISMA+I39={strict_apa}/{tex_n}, PRISMA+I39-only={prisma_only}/{tex_n}, zero-ObjStm={zero_obj}/{tex_n}, legacy-no-PRISMA={legacy_no_prisma}/{tex_n} non-expanding) + ZFC_EGRESS_LEDGER.md + AUDIT_DEPTH_LEDGER.md parity exact (zfc_xor=0x{zfc_xor:016x}, depth_xor=0x{depth_xor:016x})",
-                dirs.len(),
-                dirs.len()
+                n_dirs,
+                n_dirs
             );
         } else if do_check_egress_ledger && !do_audit_all && !do_json {
             println!(

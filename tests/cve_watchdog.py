@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Ergentics LLC. All rights reserved.
+# Author: Ashton Wilson (Ergentics, LLC)
+# Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+# SPDX-License-Identifier: Apache-2.0
 """Morpheus CVE & News-Advisory Watchdog Bot (OSV.dev + CISA KEV).
 
 Keeps Morpheus's security posture from becoming stale by:
@@ -26,8 +30,6 @@ from pathlib import Path
 import re
 import sys
 from typing import Any
-import urllib.error
-import urllib.request
 
 ROOT = Path(__file__).resolve().parent.parent
 WATCHLIST_PATH = ROOT / "data" / "security" / "cve_watchlist.json"
@@ -210,6 +212,8 @@ def evaluate_cisa_kev(
 
 
 def fetch_json_https(url: str, body: bytes | None = None, timeout: int = 30) -> dict[str, Any]:
+    import urllib.request
+
     validate_feed_url(url)
     headers = {"User-Agent": "Morpheus-CVE-Watchdog/1.0"}
     method = "GET"
@@ -376,6 +380,8 @@ def run_live(emit_issue_md: str) -> int:
         {"package": {"name": pkg, "ecosystem": "PyPI"}, "version": ver}
         for pkg, ver in sorted(req_pkgs.items())
     ]
+    import urllib.error
+
     osv_body = json.dumps({"queries": queries}).encode("utf-8")
     try:
         osv_data = fetch_json_https(feeds["osv_querybatch"], body=osv_body)

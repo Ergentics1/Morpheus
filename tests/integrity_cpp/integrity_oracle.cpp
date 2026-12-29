@@ -23,6 +23,8 @@ namespace {
 constexpr std::size_t MAX_PATH = 256;
 constexpr std::size_t MAX_LINE = 16384;
 constexpr std::size_t MAX_ROWS = 4096;
+constexpr std::size_t HASH_CAP = 8192;
+constexpr std::size_t HASH_MASK = HASH_CAP - 1;
 constexpr std::size_t IO_CHUNK = 65536;
 
 constexpr std::array<std::uint32_t, 64> SHA256_K = {
@@ -47,9 +49,10 @@ struct Row {
 };
 
 std::array<Row, MAX_ROWS> g_rows{};
+std::array<std::size_t, HASH_CAP> g_row_hash{};
 std::size_t g_row_count = 0;
 std::array<char, IO_CHUNK> g_io_buf{};
-std::array<char, IO_CHUNK + 64> g_pdf_win{};
+std::array<char, 64> g_pdf_seam{};
 std::array<char, MAX_LINE> g_line_buf{};
 
 constexpr std::uint32_t rotr32(std::uint32_t x, std::uint32_t n) noexcept {
@@ -63,19 +66,7 @@ struct Sha256 {
     std::size_t block_len{0};
     std::uint64_t total_bits{0};
 
-    void compress_block() noexcept {
-        std::array<std::uint32_t, 64> w{};
-        for (std::size_t i = 0; i < 16; ++i) {
-            w[i] = (static_cast<std::uint32_t>(block[i * 4]) << 24) |
-                   (static_cast<std::uint32_t>(block[i * 4 + 1]) << 16) |
-                   (static_cast<std::uint32_t>(block[i * 4 + 2]) << 8) |
-                   static_cast<std::uint32_t>(block[i * 4 + 3]);
-        }
-        for (std::size_t i = 16; i < 64; ++i) {
-            const std::uint32_t s0 = rotr32(w[i - 15], 7) ^ rotr32(w[i - 15], 18) ^ (w[i - 15] >> 3);
-            const std::uint32_t s1 = rotr32(w[i - 2], 17) ^ rotr32(w[i - 2], 19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16] + s0 + w[i - 7] + s1;
-        }
+    void compress_words(std::array<std::uint32_t, 16>& w) noexcept {
         std::uint32_t a = state[0];
         std::uint32_t b = state[1];
         std::uint32_t c = state[2];
@@ -84,21 +75,51 @@ struct Sha256 {
         std::uint32_t f = state[5];
         std::uint32_t g = state[6];
         std::uint32_t h = state[7];
-        for (std::size_t i = 0; i < 64; ++i) {
-            const std::uint32_t S1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
-            const std::uint32_t ch = (e & f) ^ ((~e) & g);
-            const std::uint32_t t1 = h + S1 + ch + SHA256_K[i] + w[i];
-            const std::uint32_t S0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22);
-            const std::uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
-            const std::uint32_t t2 = S0 + maj;
-            h = g;
-            g = f;
-            f = e;
-            e = d + t1;
-            d = c;
-            c = b;
-            b = a;
-            a = t1 + t2;
+        const auto rnd = [](std::uint32_t ra, std::uint32_t rb, std::uint32_t rc, std::uint32_t& rd,
+                            std::uint32_t re, std::uint32_t rf, std::uint32_t rg, std::uint32_t& rh,
+                            std::uint32_t ki, std::uint32_t wi) noexcept {
+            const std::uint32_t S1 = rotr32(re, 6) ^ rotr32(re, 11) ^ rotr32(re, 25);
+            const std::uint32_t ch = (re & rf) ^ ((~re) & rg);
+            const std::uint32_t t1 = rh + S1 + ch + ki + wi;
+            const std::uint32_t S0 = rotr32(ra, 2) ^ rotr32(ra, 13) ^ rotr32(ra, 22);
+            const std::uint32_t maj = (ra & rb) ^ (ra & rc) ^ (rb & rc);
+            rd += t1;
+            rh = t1 + S0 + maj;
+        };
+        const auto next_w = [&](std::size_t idx) noexcept -> std::uint32_t {
+            const std::uint32_t w15 = w[(idx + 1) & 15U];
+            const std::uint32_t w2 = w[(idx + 14) & 15U];
+            const std::uint32_t s0 = rotr32(w15, 7) ^ rotr32(w15, 18) ^ (w15 >> 3);
+            const std::uint32_t s1 = rotr32(w2, 17) ^ rotr32(w2, 19) ^ (w2 >> 10);
+            w[idx] = w[idx] + s0 + w[(idx + 9) & 15U] + s1;
+            return w[idx];
+        };
+        rnd(a, b, c, d, e, f, g, h, SHA256_K[0], w[0]);
+        rnd(h, a, b, c, d, e, f, g, SHA256_K[1], w[1]);
+        rnd(g, h, a, b, c, d, e, f, SHA256_K[2], w[2]);
+        rnd(f, g, h, a, b, c, d, e, SHA256_K[3], w[3]);
+        rnd(e, f, g, h, a, b, c, d, SHA256_K[4], w[4]);
+        rnd(d, e, f, g, h, a, b, c, SHA256_K[5], w[5]);
+        rnd(c, d, e, f, g, h, a, b, SHA256_K[6], w[6]);
+        rnd(b, c, d, e, f, g, h, a, SHA256_K[7], w[7]);
+        rnd(a, b, c, d, e, f, g, h, SHA256_K[8], w[8]);
+        rnd(h, a, b, c, d, e, f, g, SHA256_K[9], w[9]);
+        rnd(g, h, a, b, c, d, e, f, SHA256_K[10], w[10]);
+        rnd(f, g, h, a, b, c, d, e, SHA256_K[11], w[11]);
+        rnd(e, f, g, h, a, b, c, d, SHA256_K[12], w[12]);
+        rnd(d, e, f, g, h, a, b, c, SHA256_K[13], w[13]);
+        rnd(c, d, e, f, g, h, a, b, SHA256_K[14], w[14]);
+        rnd(b, c, d, e, f, g, h, a, SHA256_K[15], w[15]);
+        for (std::size_t r = 16; r < 64; r += 8) {
+            const std::size_t base = r & 15U;
+            rnd(a, b, c, d, e, f, g, h, SHA256_K[r + 0], next_w(base + 0));
+            rnd(h, a, b, c, d, e, f, g, SHA256_K[r + 1], next_w(base + 1));
+            rnd(g, h, a, b, c, d, e, f, SHA256_K[r + 2], next_w(base + 2));
+            rnd(f, g, h, a, b, c, d, e, SHA256_K[r + 3], next_w(base + 3));
+            rnd(e, f, g, h, a, b, c, d, SHA256_K[r + 4], next_w(base + 4));
+            rnd(d, e, f, g, h, a, b, c, SHA256_K[r + 5], next_w(base + 5));
+            rnd(c, d, e, f, g, h, a, b, SHA256_K[r + 6], next_w(base + 6));
+            rnd(b, c, d, e, f, g, h, a, SHA256_K[r + 7], next_w(base + 7));
         }
         state[0] += a;
         state[1] += b;
@@ -108,6 +129,50 @@ struct Sha256 {
         state[5] += f;
         state[6] += g;
         state[7] += h;
+    }
+
+    void compress_block() noexcept {
+        std::array<std::uint32_t, 16> w{};
+        for (std::size_t i = 0; i < 16; ++i) {
+            w[i] = (static_cast<std::uint32_t>(block[i * 4]) << 24) |
+                   (static_cast<std::uint32_t>(block[i * 4 + 1]) << 16) |
+                   (static_cast<std::uint32_t>(block[i * 4 + 2]) << 8) |
+                   static_cast<std::uint32_t>(block[i * 4 + 3]);
+        }
+        compress_words(w);
+    }
+
+    void compress_io_block(const std::array<char, IO_CHUNK>& buf, std::size_t off) noexcept {
+        std::array<std::uint32_t, 16> w{};
+        for (std::size_t i = 0; i < 16; ++i) {
+            const std::size_t p = off + i * 4;
+            w[i] = (static_cast<std::uint32_t>(static_cast<std::uint8_t>(buf[p])) << 24) |
+                   (static_cast<std::uint32_t>(static_cast<std::uint8_t>(buf[p + 1])) << 16) |
+                   (static_cast<std::uint32_t>(static_cast<std::uint8_t>(buf[p + 2])) << 8) |
+                   static_cast<std::uint32_t>(static_cast<std::uint8_t>(buf[p + 3]));
+        }
+        compress_words(w);
+    }
+
+    void update_io_buf(const std::array<char, IO_CHUNK>& buf, std::size_t len) noexcept {
+        total_bits += static_cast<std::uint64_t>(len) * 8ULL;
+        std::size_t off = 0;
+        if (block_len > 0) {
+            while (off < len && block_len < 64) {
+                block[block_len++] = static_cast<std::uint8_t>(buf[off++]);
+            }
+            if (block_len == 64) {
+                compress_block();
+                block_len = 0;
+            }
+        }
+        while (off + 64 <= len) {
+            compress_io_block(buf, off);
+            off += 64;
+        }
+        while (off < len) {
+            block[block_len++] = static_cast<std::uint8_t>(buf[off++]);
+        }
     }
 
     void update_byte(std::uint8_t byte) noexcept {
@@ -207,9 +272,9 @@ bool sha256_file(const PathBuf& path, Hex64& hex_out) {
     Sha256 h;
     while (ifs) {
         ifs.read(g_io_buf.data(), static_cast<std::streamsize>(g_io_buf.size()));
-        const std::streamsize n = ifs.gcount();
-        for (std::streamsize i = 0; i < n; ++i) {
-            h.update_byte(static_cast<std::uint8_t>(g_io_buf[static_cast<std::size_t>(i)]));
+        const std::size_t n = static_cast<std::size_t>(ifs.gcount());
+        if (n > 0) {
+            h.update_io_buf(g_io_buf, n);
         }
     }
     hex_out = h.finalize_hex();
@@ -244,54 +309,104 @@ bool check_pdf_chunk_clean(std::string_view data, bool is_first, std::string_vie
         reason = "invalid PDF header";
         return false;
     }
-    if (data.find("/OpenAction") != std::string_view::npos) {
-        reason = "contains /OpenAction";
-        return false;
-    }
-    if (data.find("/JavaScript") != std::string_view::npos) {
-        reason = "contains /JavaScript";
-        return false;
-    }
-    if (data.find("/Launch") != std::string_view::npos) {
-        reason = "contains /Launch";
-        return false;
-    }
-    if (data.find("/home/") != std::string_view::npos ||
-        data.find("/Users/") != std::string_view::npos) {
-        reason = "contains local filesystem path leak";
-        return false;
+    const std::size_t n = data.size();
+    std::size_t pos = data.find('/');
+    while (pos != std::string_view::npos) {
+        if (pos + 1 < n) {
+            switch (data[pos + 1]) {
+                case 'O':
+                    if (pos + 11 <= n && data.substr(pos, 11) == "/OpenAction") {
+                        reason = "contains /OpenAction";
+                        return false;
+                    }
+                    break;
+                case 'J':
+                    if (pos + 11 <= n && data.substr(pos, 11) == "/JavaScript") {
+                        reason = "contains /JavaScript";
+                        return false;
+                    }
+                    break;
+                case 'L':
+                    if (pos + 7 <= n && data.substr(pos, 7) == "/Launch") {
+                        reason = "contains /Launch";
+                        return false;
+                    }
+                    break;
+                case 'h':
+                    if (pos + 6 <= n && data.substr(pos, 6) == "/home/") {
+                        reason = "contains local filesystem path leak";
+                        return false;
+                    }
+                    break;
+                case 'U':
+                    if (pos + 7 <= n && data.substr(pos, 7) == "/Users/") {
+                        reason = "contains local filesystem path leak";
+                        return false;
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+        pos = data.find('/', pos + 1);
     }
     return true;
 }
 
-bool audit_pdf_file(const PathBuf& path, std::string_view& reason) {
+bool sha256_and_audit_pdf_file(const PathBuf& path, Hex64& hex_out, bool& pdf_clean, std::string_view& reason) {
     std::ifstream ifs(path.data(), std::ios::binary);
     if (!ifs.is_open()) {
-        reason = "cannot open PDF";
         return false;
     }
+    Sha256 h;
     std::size_t carry = 0;
     bool is_first = true;
+    pdf_clean = true;
     while (ifs) {
         ifs.read(g_io_buf.data(), static_cast<std::streamsize>(g_io_buf.size()));
         const std::size_t n = static_cast<std::size_t>(ifs.gcount());
         if (n == 0) {
             break;
         }
-        for (std::size_t i = 0; i < n; ++i) {
-            g_pdf_win[carry + i] = g_io_buf[i];
-        }
-        const std::size_t total = carry + n;
-        if (!check_pdf_chunk_clean(std::string_view(g_pdf_win.data(), total), is_first, reason)) {
-            return false;
+        h.update_io_buf(g_io_buf, n);
+        if (pdf_clean) {
+            if (carry > 0) {
+                const std::size_t head = n < 32 ? n : 32;
+                for (std::size_t i = 0; i < head; ++i) {
+                    g_pdf_seam[carry + i] = g_io_buf[i];
+                }
+                if (!check_pdf_chunk_clean(std::string_view(g_pdf_seam.data(), carry + head), false, reason)) {
+                    pdf_clean = false;
+                }
+            }
+            if (pdf_clean && !check_pdf_chunk_clean(std::string_view(g_io_buf.data(), n), is_first, reason)) {
+                pdf_clean = false;
+            }
+            if (n >= 32) {
+                for (std::size_t i = 0; i < 32; ++i) {
+                    g_pdf_seam[i] = g_io_buf[n - 32 + i];
+                }
+                carry = 32;
+            } else {
+                const std::size_t keep = carry + n <= 32 ? carry : 32 - n;
+                const std::size_t drop = carry - keep;
+                for (std::size_t i = 0; i < keep; ++i) {
+                    g_pdf_seam[i] = g_pdf_seam[drop + i];
+                }
+                for (std::size_t i = 0; i < n; ++i) {
+                    g_pdf_seam[keep + i] = g_io_buf[i];
+                }
+                carry = keep + n;
+            }
         }
         is_first = false;
-        carry = total >= 32 ? 32 : total;
-        for (std::size_t i = 0; i < carry; ++i) {
-            g_pdf_win[i] = g_pdf_win[total - carry + i];
-        }
     }
-    return !is_first;
+    if (is_first) {
+        pdf_clean = false;
+        reason = "empty PDF file";
+    }
+    hex_out = h.finalize_hex();
+    return true;
 }
 
 bool parse_provenance_row(std::string_view line, std::string_view& path_out, std::string_view& sha_out) noexcept {
@@ -332,14 +447,21 @@ bool parse_provenance_row(std::string_view line, std::string_view& path_out, std
 }
 
 bool upsert_row(std::string_view path_sv, std::string_view sha_sv) noexcept {
-    for (std::size_t i = 0; i < g_row_count; ++i) {
-        if (path_view(g_rows[i].path, g_rows[i].path_len) == path_sv) {
+    std::size_t slot = static_cast<std::size_t>(fnv1a_64(path_sv)) & HASH_MASK;
+    for (std::size_t probe = 0; probe < HASH_CAP; ++probe) {
+        const std::size_t entry = g_row_hash[slot];
+        if (entry == 0) {
+            break;
+        }
+        const std::size_t idx = entry - 1;
+        if (path_view(g_rows[idx].path, g_rows[idx].path_len) == path_sv) {
             for (std::size_t k = 0; k < 64; ++k) {
-                g_rows[i].sha[k] = sha_sv[k];
+                g_rows[idx].sha[k] = sha_sv[k];
             }
-            g_rows[i].sha[64] = '\0';
+            g_rows[idx].sha[64] = '\0';
             return true;
         }
+        slot = (slot + 1) & HASH_MASK;
     }
     if (g_row_count >= MAX_ROWS) {
         return false;
@@ -351,6 +473,7 @@ bool upsert_row(std::string_view path_sv, std::string_view sha_sv) noexcept {
         g_rows[g_row_count].sha[k] = sha_sv[k];
     }
     g_rows[g_row_count].sha[64] = '\0';
+    g_row_hash[slot] = g_row_count + 1;
     ++g_row_count;
     return true;
 }
@@ -475,6 +598,7 @@ int main() {
     }
 
     g_row_count = 0;
+    g_row_hash.fill(0);
     while (prov.getline(g_line_buf.data(), static_cast<std::streamsize>(g_line_buf.size()))) {
         std::string_view p_sv;
         std::string_view s_sv;
@@ -505,8 +629,14 @@ int main() {
             std::cerr << "[FAIL] Forbidden all-zero placeholder SHA-256 in PROVENANCE.md for " << p_sv << '\n';
             return 1;
         }
+        const bool is_pdf = p_sv.size() >= 4 && p_sv.substr(p_sv.size() - 4) == ".pdf";
         Hex64 actual{};
-        if (!sha256_file(row.path, actual)) {
+        bool pdf_clean = true;
+        std::string_view pdf_reason;
+        const bool read_ok = is_pdf
+                                 ? sha256_and_audit_pdf_file(row.path, actual, pdf_clean, pdf_reason)
+                                 : sha256_file(row.path, actual);
+        if (!read_ok) {
             continue;
         }
         if (hex_view(actual) != exp_sv) {
@@ -524,10 +654,9 @@ int main() {
             }
             ++manifest_files;
         }
-        if (p_sv.size() >= 4 && p_sv.substr(p_sv.size() - 4) == ".pdf") {
-            std::string_view reason;
-            if (!audit_pdf_file(row.path, reason)) {
-                std::cerr << "[FAIL] PDF hygiene violation in " << p_sv << ": " << reason << '\n';
+        if (is_pdf) {
+            if (!pdf_clean) {
+                std::cerr << "[FAIL] PDF hygiene violation in " << p_sv << ": " << pdf_reason << '\n';
                 return 1;
             }
             ++pdf_files;
