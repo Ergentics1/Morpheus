@@ -71,13 +71,14 @@ python3 -W error tests/zenodo_paper_publisher.py --paper piece2-smallbody-crtbp 
 
 ## End-to-End Formalization & Palomar Auditors ([`formalization_audit.py`](formalization_audit.py), [`palomar_audit.py`](palomar_audit.py), [`formalization_rust/`](formalization_rust/), [`palomar_bot_lean/`](palomar_bot_lean/))
 
-Dual-plane Python + zero-crate Pure Rust auditors plus Pure Lean 4.36.0 `morpheus-palomar-bot` (`30/30` kernel-proved traps `L01`–`L30`) checking `12/12` Mathlib4 `v4.36.0` companion packages (`formalization/`, `HS-I`, `HS-II`, `HS-III`, `Paper #18`, `Paper #08`, `Paper #16`, `Paper #17`, `Paper #19`, `Paper #20`, `Paper #21`, `Paper #22`), `PRISMA-Math v1.6` §10 / `PalomarPolicy` readiness (`15/15` traps + `--palomar-packet`), Gate `F8` live `Lean.Meta` anti-vacuity & transitive cone purity (`96/96` live `MetaM` traps), and `bwrap --clearenv --unshare-net` 3-kernel `lake comparator` (`Lean 4.36.0 + nanoda_bin + con-ron`).
+Dual-plane Python + zero-crate Pure Rust auditors plus Pure Lean 4.36.0 `morpheus-palomar-bot` (`30/30` kernel-proved traps `L01`–`L30`) checking `12/12` Mathlib4 `v4.36.0` companion packages (`formalization/`, `HS-I`, `HS-II`, `HS-III`, `Paper #18`, `Paper #08`, `Paper #16`, `Paper #17`, `Paper #19`, `Paper #20`, `Paper #21`, `Paper #22`), `PRISMA-Math v1.6` §10 / `PalomarPolicy` readiness (`16/16` traps + `--palomar-packet` + `--plan-ci-matrix`), Gate `F8` live `Lean.Meta` anti-vacuity & transitive cone purity (`96/96` live `MetaM` traps, shardable via `--package <pkg>` or `--core-only`), and `bwrap --clearenv --unshare-net` 3-kernel `lake comparator` (`Lean 4.36.0 + nanoda_bin + con-ron`).
 
 ```bash
-python3 -W error tests/formalization_audit.py --self-test --live-lean
-python3 -W error tests/palomar_audit.py --self-test --compare-platforms --run-comparator
+python3 -W error tests/formalization_audit.py --self-test --live-lean --core-only
+python3 -W error tests/formalization_audit.py --self-test --live-lean --package <pkg>
+python3 -W error tests/palomar_audit.py --self-test --compare-platforms --run-comparator --package <pkg>
 python3 -W error tests/palomar_audit.py --palomar-packet papers/cycle_domination_nikoghosyan/formalization
-./tests/formalization_rust/target/release/morpheus-formalization-audit --self-test --live-lean
+./tests/formalization_rust/target/release/morpheus-formalization-audit --self-test --live-lean --core-only
 ./tests/palomar_bot_lean/.lake/build/bin/morpheus-palomar-bot --package <pkg>
 ```
 
@@ -97,6 +98,7 @@ python3 -W error tests/palomar_audit.py --palomar-packet papers/cycle_domination
 | Lexicon (`CI-12`) & Soundness C++20 / Swift / Java | [`lexicon_rust/`](lexicon_rust/), [`integrity_cpp/`](integrity_cpp/), [`release_bot_cpp/`](release_bot_cpp/), [`proof_soundness_cpp/`](proof_soundness_cpp/), [`core_thesis_bot_swift/`](core_thesis_bot_swift/), [`dimension_bot_swift/`](dimension_bot_swift/), [`ramanujan_bot_java/`](ramanujan_bot_java/) | `python3 -W error tests/lexicon_audit.py --self-test` |
 | Proof OS & `.mph` Language (`14/14` + `42/42` traps incl. `L4_Sealed` `author`, `--audit-env`, `--zfc-red-blue-fuzz`) | [`lattice/`](../lattice/), [`morpheus/`](../morpheus/) | `make lattice && make morpheus` |
 
-## Continuous Integration ([`.github/workflows/continuous-testing.yml`](../.github/workflows/continuous-testing.yml) & [`.github/workflows/pr-gatekeeper.yml`](../.github/workflows/pr-gatekeeper.yml))
+## Continuous Integration ([`.github/workflows/continuous-testing.yml`](../.github/workflows/continuous-testing.yml), [`.github/workflows/mathlib-formalization.yml`](../.github/workflows/mathlib-formalization.yml) & [`.github/workflows/pr-gatekeeper.yml`](../.github/workflows/pr-gatekeeper.yml))
 
-Runs automatically on every push to `main`, every pull request, weekly schedule, and manual dispatch across parallel jobs (`content-integrity-lanes` 4-lane fault-isolated matrix [`provenance`, `publication`, `formal`, `math_seams`], `content-integrity` incl. `bib_audit.py`, `doc_drift_audit.py`, and `math_coherence.py`, `python-verifiers`, `rust-and-cpp-verifiers`, `lean-formal-oracles`, `mathlib-formalization` 3-kernel matrix, and **Morpheus PR Gatekeeper** `Track:`/`Model:`/`Scope-Guard:`/`Q1`–`Q5`).
+- **`continuous-testing.yml`:** Runs automatically on every push to `main`, every pull request, weekly schedule, and manual dispatch across parallel jobs (`content-integrity-lanes` 4-lane fault-isolated matrix [`provenance`, `publication`, `formal`, `math_seams`], `content-integrity` incl. `bib_audit.py`, `doc_drift_audit.py`, and `math_coherence.py`, `python-verifiers`, `rust-and-cpp-verifiers`, `lean-formal-oracles` incl. dual-language `--live-lean --core-only`, and **Morpheus PR Gatekeeper** `Track:`/`Model:`/`Scope-Guard:`/`Q1`–`Q5`).
+- **`mathlib-formalization.yml`:** Path-filtered dedicated workflow triggering on `pull_request` / `push: main` only when Mathlib4 packages, `statement_ledger.json`, or formalization auditors change (plus unconditional weekly `schedule` and `workflow_dispatch`). Its `plan` job runs `palomar_audit.py --plan-ci-matrix` (expanding fail-safe to all `12/12` packages on shared verifier/manifest changes, or scoping strictly to changed package(s)), and each warm `mathlib-formalization` shard runs `lake build`, 3-kernel `lake comparator`, and **inline dual-language Gate `F8`** (`--live-lean --package`) with zero serial downstream tail runner.

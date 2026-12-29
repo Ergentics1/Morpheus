@@ -371,3 +371,34 @@ theorem fake_unused_hyp (n : Nat) (_h : n = 0) : n = n := rfl
     );
 }
 
+#[test]
+fn scoped_live_lean_rejects_invalid_and_conflicting_flags() {
+    use morpheus_formalization_audit::ledger::{
+        run_formalization_self_test_scoped, run_live_lean_kernel_audit_scoped,
+        run_live_lean_meta_semantic_audit_scoped,
+    };
+
+    let root = find_repo_root(None).expect("repo root");
+    let ledger = load_ledger(&root).expect("load ledger");
+
+    let (ok_conflict, msg_conflict) =
+        run_formalization_self_test_scoped(&root, true, true, Some("formalization"), true);
+    assert!(
+        !ok_conflict && msg_conflict.contains("Cannot combine --package with --core-only"),
+        "expected mutual-exclusion error, got ok={ok_conflict} msg={msg_conflict}"
+    );
+
+    let (ok_bad_k, msg_bad_k) =
+        run_live_lean_kernel_audit_scoped(&root, &ledger, Some("nonexistent/pkg"), false);
+    assert!(
+        !ok_bad_k && msg_bad_k.contains("Unknown Mathlib4 package"),
+        "expected unknown package error in kernel audit, got ok={ok_bad_k} msg={msg_bad_k}"
+    );
+
+    let (ok_bad_m, msg_bad_m) =
+        run_live_lean_meta_semantic_audit_scoped(&root, Some("nonexistent/pkg"));
+    assert!(
+        !ok_bad_m && msg_bad_m.contains("Unknown Mathlib4 package"),
+        "expected unknown package error in MetaM audit, got ok={ok_bad_m} msg={msg_bad_m}"
+    );
+}

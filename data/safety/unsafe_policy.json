@@ -534,6 +534,7 @@
       "enforcement_flag": "set -euo pipefail + bash -n",
       "workflow_files": [
         ".github/workflows/continuous-testing.yml",
+        ".github/workflows/mathlib-formalization.yml",
         ".github/workflows/pr-gatekeeper.yml",
         ".github/workflows/release-assets.yml",
         ".github/workflows/security.yml",

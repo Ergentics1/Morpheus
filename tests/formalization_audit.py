@@ -497,10 +497,30 @@ def validate_kernel_axioms(decl: str, actual_axioms: Set[str], allowed_axioms: S
     return None
 
 
-def run_live_lean_kernel_audit(ledger: Dict[str, Any]) -> Tuple[bool, str, Dict[str, List[str]]]:
+def _normalize_pkg_rel(package: str) -> str:
+    return package.strip().replace("\\", "/").rstrip("/")
+
+
+def run_live_lean_kernel_audit(
+    ledger: Dict[str, Any],
+    package: Optional[str] = None,
+    core_only: bool = False,
+) -> Tuple[bool, str, Dict[str, List[str]]]:
     """Query compiled `.olean` environments directly via Lean 4 `Lean.collectAxioms`."""
+    if package is not None and core_only:
+        return False, "Cannot combine --package with --core-only in live Lean kernel audit", {}
+    norm_pkg = _normalize_pkg_rel(package) if package is not None else None
+    if norm_pkg is not None and norm_pkg not in PALOMAR_KERNEL_ANCHORS:
+        return (
+            False,
+            f"Unknown Mathlib4 package '{norm_pkg}' for --live-lean --package "
+            f"(expected one of {sorted(PALOMAR_KERNEL_ANCHORS)})",
+            {},
+        )
+
     errors: List[str] = []
     axiom_map: Dict[str, List[str]] = {}
+    lake_exe = _lake_bin()
 
     def inspect_project(proj_dir: pathlib.Path, imports: Sequence[str], targets: List[Tuple[str, Set[str]]]) -> None:
         imp_lines = "\n".join(f"import {m}" for m in imports)
@@ -521,7 +541,7 @@ open Lean in
       IO.println s!"OK\\t{{d}}\\t{{s}}"
 """
         proc = subprocess.run(
-            [_lake_bin(), "-d", str(proj_dir), "env", "lean", "--stdin"],
+            [lake_exe, "-d", str(proj_dir), "env", "lean", "--stdin"],
             input=script,
             text=True,
             capture_output=True,
@@ -568,38 +588,62 @@ open Lean in
                 if item["decl"] not in seen_m:
                     seen_m.add(item["decl"])
                     math_targets.append((item["decl"], set(item["allowed_axioms"])))
-        if core_targets:
+        if core_targets and norm_pkg is None:
             inspect_project(ROOT / paper["zero_mathlib_lean_project"], sorted(core_mods), core_targets)
-        if math_targets:
-            inspect_project(ROOT / paper["mathlib_lean_project"], sorted(math_mods), math_targets)
+        math_proj_rel = _normalize_pkg_rel(paper["mathlib_lean_project"])
+        if math_targets and not core_only and (norm_pkg is None or norm_pkg == math_proj_rel):
+            inspect_project(ROOT / math_proj_rel, sorted(math_mods), math_targets)
 
-    for proj_rel, root_mod in PURE_LEAN_CHOICE_FREE_SUITES:
-        pdir = ROOT / proj_rel
-        if not pdir.is_dir():
-            errors.append(f"Missing choice-free Pure Lean project: {proj_rel}")
-            continue
-        _, printed, fhits = parse_lean_project(pdir)
-        if fhits:
-            errors.extend(fhits[:5])
-            continue
-        if not printed:
-            errors.append(f"{proj_rel}: zero `#print axioms` targets discovered for choice-free live audit")
-            continue
-        if not (pdir / ".lake" / "build" / "lib").is_dir():
-            bproc = subprocess.run(
-                [lake_exe, "-d", str(pdir), "build"],
-                text=True,
-                capture_output=True,
-                check=False,
-            )
-            if bproc.returncode != 0:
-                errors.append(f"lake build failed for {proj_rel}: {(bproc.stderr or bproc.stdout).strip()[:240]}")
+    if norm_pkg is None:
+        for proj_rel, root_mod in PURE_LEAN_CHOICE_FREE_SUITES:
+            pdir = ROOT / proj_rel
+            if not pdir.is_dir():
+                errors.append(f"Missing choice-free Pure Lean project: {proj_rel}")
                 continue
-        cf_targets = [(decl, set(CHOICE_FREE_AXIOMS)) for decl in sorted(printed)]
-        inspect_project(pdir, [root_mod], cf_targets)
+            _, printed, fhits = parse_lean_project(pdir)
+            if fhits:
+                errors.extend(fhits[:5])
+                continue
+            if not printed:
+                errors.append(f"{proj_rel}: zero `#print axioms` targets discovered for choice-free live audit")
+                continue
+            if not (pdir / ".lake" / "build" / "lib").is_dir():
+                bproc = subprocess.run(
+                    [lake_exe, "-d", str(pdir), "build"],
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                )
+                if bproc.returncode != 0:
+                    errors.append(f"lake build failed for {proj_rel}: {(bproc.stderr or bproc.stdout).strip()[:240]}")
+                    continue
+            cf_targets = [(decl, set(CHOICE_FREE_AXIOMS)) for decl in sorted(printed)]
+            inspect_project(pdir, [root_mod], cf_targets)
 
     if errors:
         return False, "; ".join(errors[:5]), axiom_map
+    if norm_pkg is not None:
+        if axiom_map:
+            return (
+                True,
+                f"{len(axiom_map)} declarations live-audited via Lean.collectAxioms for package '{norm_pkg}' "
+                f"(0 sorryAx, 0 Lean.ofReduceBool/Nat, 0 custom axioms)",
+                axiom_map,
+            )
+        return (
+            True,
+            f"0 ledger mathlib_lean declarations scoped to '{norm_pkg}' "
+            f"(covered by F8 Lean.Meta & 3-kernel comparator)",
+            axiom_map,
+        )
+    if core_only:
+        return (
+            True,
+            f"{len(axiom_map)} core Pure Lean declarations live-audited via Lean.collectAxioms "
+            f"(incl. {len(PURE_LEAN_CHOICE_FREE_SUITES)} choice-free Horizon suites; "
+            f"0 sorryAx, 0 Lean.ofReduceBool/Nat, 0 custom axioms)",
+            axiom_map,
+        )
     return (
         True,
         f"{len(axiom_map)} declarations live-audited via Lean.collectAxioms "
@@ -736,7 +780,10 @@ PALOMAR_KERNEL_ANCHORS: Dict[str, List[str]] = {
 }
 
 
-def run_live_lean_meta_semantic_audit(root: pathlib.Path = ROOT) -> Tuple[bool, str]:
+def run_live_lean_meta_semantic_audit(
+    root: pathlib.Path = ROOT,
+    package: Optional[str] = None,
+) -> Tuple[bool, str]:
     """F8 (--live-lean): Live Lean.Meta proof-term & transitive-cone audit over Palomar Solution.olean environments.
 
     Verifies across every comparator theorem:
@@ -750,7 +797,17 @@ def run_live_lean_meta_semantic_audit(root: pathlib.Path = ROOT) -> Tuple[bool, 
       6. Eight live MetaM adversarial negative traps per package.
     """
     lake_exe = _lake_bin()
-    items = sorted(PALOMAR_KERNEL_ANCHORS.items())
+    if package is not None:
+        norm_pkg = _normalize_pkg_rel(package)
+        if norm_pkg not in PALOMAR_KERNEL_ANCHORS:
+            return (
+                False,
+                f"Unknown Mathlib4 package '{norm_pkg}' for F8 Lean.Meta audit "
+                f"(expected one of {sorted(PALOMAR_KERNEL_ANCHORS)})",
+            )
+        items = [(norm_pkg, PALOMAR_KERNEL_ANCHORS[norm_pkg])]
+    else:
+        items = sorted(PALOMAR_KERNEL_ANCHORS.items())
 
     def inspect_one(entry: Tuple[str, List[str]]) -> Tuple[str, List[str], int, int, int, int]:
         rel, required_anchors = entry
@@ -1100,11 +1157,15 @@ axiom morpheusMetaTrapCustomAxiom : Nat
 
     if errors:
         return False, "; ".join(errors[:5])
+    expected_traps = 8 * len(items)
+    if traps_verified != expected_traps:
+        return False, f"F8 MetaM trap count mismatch: verified {traps_verified}/{expected_traps}"
+    scope_tag = f" [{items[0][0]}]" if package is not None else f" [{len(items)} packages]"
     return (
         True,
-        f"{total_checked}/{total_checked} Palomar theorems MetaM-audited (0 unused Prop/data binders, 0 False hyps, "
+        f"{total_checked}/{total_checked} Palomar theorems MetaM-audited{scope_tag} (0 unused Prop/data binders, 0 False hyps, "
         f"0 trivial True/refl, {total_cone_consts} transitive cone constants 0 unsafe/custom-axiom/csimp/IO/Elab, "
-        f"{total_anchors}/{total_anchors} kernel-type anchors, {traps_verified}/{8 * len(PALOMAR_KERNEL_ANCHORS)} live MetaM traps PASS)",
+        f"{total_anchors}/{total_anchors} kernel-type anchors, {traps_verified}/{expected_traps} live MetaM traps PASS)",
     )
 
 
@@ -1418,7 +1479,14 @@ def render_markdown(ledger: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def run_self_test(check_md_file: bool = True, live_lean: bool = False) -> Tuple[bool, str]:
+def run_self_test(
+    check_md_file: bool = True,
+    live_lean: bool = False,
+    package: Optional[str] = None,
+    core_only: bool = False,
+) -> Tuple[bool, str]:
+    if package is not None and core_only:
+        return False, "Cannot combine --package with --core-only"
     ledger = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))
     results: List[Tuple[str, bool, str]] = []
 
@@ -1437,25 +1505,43 @@ def run_self_test(check_md_file: bool = True, live_lean: bool = False) -> Tuple[
     ok7, d7 = gate_f7_correspondence_contract(ledger)
     results.append(("F7", ok7, d7))
 
+    live_notes: List[str] = []
     if live_lean:
-        okl, dl, _ = run_live_lean_kernel_audit(ledger)
+        okl, dl, _ = run_live_lean_kernel_audit(ledger, package=package, core_only=core_only)
         results.append(("LIVE-LEAN", okl, dl))
-        ok8, d8 = run_live_lean_meta_semantic_audit(ROOT)
-        results.append(("F8-LEAN-META", ok8, d8))
+        live_notes.append(f"LIVE-LEAN: {dl}")
+        if not core_only:
+            ok8, d8 = run_live_lean_meta_semantic_audit(ROOT, package=package)
+            results.append(("F8-LEAN-META", ok8, d8))
+            live_notes.append(f"F8-LEAN-META: {d8}")
 
     failed = [(g, d) for g, ok, d in results if not ok]
     if failed:
         return False, "; ".join(f"{g}: {d}" for g, d in failed)
-    suffix = " + LIVE Lean.collectAxioms + F8 Lean.Meta Anti-Vacuity OK" if live_lean else ""
+    suffix = (" + " + " | ".join(live_notes)) if live_notes else ""
     return True, f"{len(results)}/{len(results)} gates PASS ({d1}; {d2}; xor={xhex}, fnv={fhex}{suffix})"
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Morpheus End-to-End Formalization Auditor")
     ap.add_argument("--self-test", action="store_true", help="Run all formalization audit gates F1-F7")
-    ap.add_argument("--live-lean", action="store_true", help="Also run live Lean 4.36.0 .olean Lean.collectAxioms audit")
+    ap.add_argument("--live-lean", action="store_true", help="Also run live Lean 4.36.0 .olean Lean.collectAxioms & F8 MetaM audit")
+    ap.add_argument(
+        "--package",
+        default=None,
+        help="Scope --live-lean (kernel + F8 MetaM) to a single repo-relative Mathlib4 package",
+    )
+    ap.add_argument(
+        "--core-only",
+        action="store_true",
+        help="Scope --live-lean strictly to the 6 core Pure Lean projects (skip Mathlib4 packages)",
+    )
     ap.add_argument("--emit-md", action="store_true", help="Deterministically emit FORMALIZATION_LEDGER.md")
     args = ap.parse_args()
+
+    if args.package is not None and args.core_only:
+        print("[FAIL] Cannot combine --package with --core-only", file=sys.stderr)
+        return 2
 
     ledger = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))
     if args.emit_md:
@@ -1464,7 +1550,12 @@ def main() -> int:
         print(f"[EMIT] Wrote {MD_PATH.relative_to(ROOT)} (SHA-256: {sha})")
 
     if args.self_test or args.live_lean or not args.emit_md:
-        ok, summary = run_self_test(check_md_file=True, live_lean=args.live_lean)
+        ok, summary = run_self_test(
+            check_md_file=True,
+            live_lean=args.live_lean,
+            package=args.package,
+            core_only=args.core_only,
+        )
         tag = "PASS" if ok else "FAIL"
         print(f"[{tag}] Morpheus End-to-End Formalization Audit: {summary}")
         return 0 if ok else 1

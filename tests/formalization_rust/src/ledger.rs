@@ -1464,9 +1464,61 @@ pub fn build_elan_path() -> String {
     cur
 }
 
+const KNOWN_MATHLIB_PACKAGES: [&str; 12] = [
+    "formalization",
+    "papers/cycle_domination_nikoghosyan/formalization",
+    "papers/discrete_time_flatness/formalization",
+    "papers/horizon_dynamics_meta_analysis/formalization",
+    "papers/horizon_synthesis/piece1_propulsion_hardware/formalization",
+    "papers/horizon_synthesis/piece2_smallbody_crtbp/formalization",
+    "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization",
+    "papers/navier_stokes_structure/formalization",
+    "papers/ramanujan_music_in_numbers/formalization",
+    "papers/spectral_graph_interlacing_tauceti/formalization",
+    "papers/triadic_wreath_nauru/formalization",
+    "papers/yang_mills_correspondence/formalization",
+];
+
+fn normalize_pkg_rel(package: &str) -> String {
+    package
+        .trim()
+        .replace('\\', "/")
+        .trim_end_matches('/')
+        .to_string()
+}
+
 /// Live `.olean` kernel introspection directly via `lake -d <proj> env lean --stdin`
 /// executing Lean 4's `Lean.collectAxioms`.
 pub fn run_live_lean_kernel_audit(root: &Path, ledger: &JsonVal) -> (bool, String) {
+    run_live_lean_kernel_audit_scoped(root, ledger, None, false)
+}
+
+/// Scoped live `.olean` kernel audit supporting `--package <relpath>` and `--core-only`.
+pub fn run_live_lean_kernel_audit_scoped(
+    root: &Path,
+    ledger: &JsonVal,
+    package: Option<&str>,
+    core_only: bool,
+) -> (bool, String) {
+    if package.is_some() && core_only {
+        return (
+            false,
+            "Cannot combine --package with --core-only in live Lean kernel audit".to_string(),
+        );
+    }
+    let norm_pkg = package.map(normalize_pkg_rel);
+    if let Some(ref pkg) = norm_pkg {
+        if !KNOWN_MATHLIB_PACKAGES.contains(&pkg.as_str()) {
+            return (
+                false,
+                format!(
+                    "Unknown Mathlib4 package '{}' for --live-lean --package (expected one of {:?})",
+                    pkg, KNOWN_MATHLIB_PACKAGES
+                ),
+            );
+        }
+    }
+
     let mut errors = Vec::new();
     let mut audited_count = 0usize;
     let path_env = build_elan_path();
@@ -1618,7 +1670,7 @@ pub fn run_live_lean_kernel_audit(root: &Path, ledger: &JsonVal) -> (bool, Strin
                 }
             }
         }
-        if !core_targets.is_empty() {
+        if !core_targets.is_empty() && norm_pkg.is_none() {
             let mods: Vec<String> = core_mods.into_iter().collect();
             inspect_project(
                 &root.join(req_str(paper, "zero_mathlib_lean_project")),
@@ -1626,74 +1678,110 @@ pub fn run_live_lean_kernel_audit(root: &Path, ledger: &JsonVal) -> (bool, Strin
                 &core_targets,
             );
         }
-        if !math_targets.is_empty() {
+        let math_proj_rel = normalize_pkg_rel(req_str(paper, "mathlib_lean_project"));
+        let match_math = !core_only
+            && match norm_pkg.as_deref() {
+                None => true,
+                Some(p) => p == math_proj_rel,
+            };
+        if !math_targets.is_empty() && match_math {
             let mods: Vec<String> = math_mods.into_iter().collect();
-            inspect_project(
-                &root.join(req_str(paper, "mathlib_lean_project")),
-                &mods,
-                &math_targets,
-            );
+            inspect_project(&root.join(&math_proj_rel), &mods, &math_targets);
         }
     }
 
-    let cf_allowed: BTreeSet<String> = CHOICE_FREE_AXIOMS.iter().map(|s| s.to_string()).collect();
-    let mut cf_errs: Vec<String> = Vec::new();
-    for &(proj_rel, root_mod) in PURE_LEAN_CHOICE_FREE_SUITES {
-        let pdir = root.join(proj_rel);
-        if !pdir.is_dir() {
-            cf_errs.push(format!("Missing choice-free Pure Lean project: {}", proj_rel));
-            continue;
-        }
-        match parse_lean_project(root, &pdir) {
-            Err(e) => cf_errs.push(e),
-            Ok(parsed) => {
-                if !parsed.forbidden_hits.is_empty() {
-                    cf_errs.extend(parsed.forbidden_hits.into_iter().take(5));
-                    continue;
-                }
-                if parsed.printed.is_empty() {
-                    cf_errs.push(format!(
-                        "{}: zero `#print axioms` targets discovered for choice-free live audit",
-                        proj_rel
-                    ));
-                    continue;
-                }
-                if !pdir.join(".lake/build/lib").is_dir() {
-                    let bres = Command::new("lake")
-                        .arg("build")
-                        .current_dir(&pdir)
-                        .env("PATH", &path_env)
-                        .output();
-                    match bres {
-                        Err(e) => {
-                            cf_errs.push(format!("lake build failed to launch in {}: {}", proj_rel, e));
-                            continue;
-                        }
-                        Ok(out) if !out.status.success() => {
-                            let stderr = String::from_utf8_lossy(&out.stderr);
-                            cf_errs.push(format!(
-                                "lake build failed in {}: {}",
-                                proj_rel,
-                                stderr.trim().chars().take(240).collect::<String>()
-                            ));
-                            continue;
-                        }
-                        Ok(_) => {}
+    if norm_pkg.is_none() {
+        let cf_allowed: BTreeSet<String> =
+            CHOICE_FREE_AXIOMS.iter().map(|s| s.to_string()).collect();
+        let mut cf_errs: Vec<String> = Vec::new();
+        for &(proj_rel, root_mod) in PURE_LEAN_CHOICE_FREE_SUITES {
+            let pdir = root.join(proj_rel);
+            if !pdir.is_dir() {
+                cf_errs.push(format!("Missing choice-free Pure Lean project: {}", proj_rel));
+                continue;
+            }
+            match parse_lean_project(root, &pdir) {
+                Err(e) => cf_errs.push(e),
+                Ok(parsed) => {
+                    if !parsed.forbidden_hits.is_empty() {
+                        cf_errs.extend(parsed.forbidden_hits.into_iter().take(5));
+                        continue;
                     }
+                    if parsed.printed.is_empty() {
+                        cf_errs.push(format!(
+                            "{}: zero `#print axioms` targets discovered for choice-free live audit",
+                            proj_rel
+                        ));
+                        continue;
+                    }
+                    if !pdir.join(".lake/build/lib").is_dir() {
+                        let bres = Command::new("lake")
+                            .arg("build")
+                            .current_dir(&pdir)
+                            .env("PATH", &path_env)
+                            .output();
+                        match bres {
+                            Err(e) => {
+                                cf_errs.push(format!(
+                                    "lake build failed to launch in {}: {}",
+                                    proj_rel, e
+                                ));
+                                continue;
+                            }
+                            Ok(out) if !out.status.success() => {
+                                let stderr = String::from_utf8_lossy(&out.stderr);
+                                cf_errs.push(format!(
+                                    "lake build failed in {}: {}",
+                                    proj_rel,
+                                    stderr.trim().chars().take(240).collect::<String>()
+                                ));
+                                continue;
+                            }
+                            Ok(_) => {}
+                        }
+                    }
+                    let cf_targets: Vec<(String, BTreeSet<String>)> = parsed
+                        .printed
+                        .into_iter()
+                        .map(|d| (d, cf_allowed.clone()))
+                        .collect();
+                    inspect_project(&pdir, &[root_mod.to_string()], &cf_targets);
                 }
-                let cf_targets: Vec<(String, BTreeSet<String>)> = parsed
-                    .printed
-                    .into_iter()
-                    .map(|d| (d, cf_allowed.clone()))
-                    .collect();
-                inspect_project(&pdir, &[root_mod.to_string()], &cf_targets);
             }
         }
+        errors.extend(cf_errs);
     }
-    errors.extend(cf_errs);
 
     if !errors.is_empty() {
         return (false, errors.into_iter().take(5).collect::<Vec<_>>().join("; "));
+    }
+    if let Some(pkg) = norm_pkg {
+        if audited_count > 0 {
+            return (
+                true,
+                format!(
+                    "{} declarations live-audited via Lean.collectAxioms for package '{}' (0 sorryAx, 0 Lean.ofReduceBool/Nat, 0 custom axioms)",
+                    audited_count, pkg
+                ),
+            );
+        }
+        return (
+            true,
+            format!(
+                "0 ledger mathlib_lean declarations scoped to '{}' (covered by F8 Lean.Meta & 3-kernel comparator)",
+                pkg
+            ),
+        );
+    }
+    if core_only {
+        return (
+            true,
+            format!(
+                "{} core Pure Lean declarations live-audited via Lean.collectAxioms (incl. {} choice-free Horizon suites; 0 sorryAx, 0 Lean.ofReduceBool/Nat, 0 custom axioms)",
+                audited_count,
+                PURE_LEAN_CHOICE_FREE_SUITES.len()
+            ),
+        );
     }
     (
         true,
@@ -1706,6 +1794,13 @@ pub fn run_live_lean_kernel_audit(root: &Path, ledger: &JsonVal) -> (bool, Strin
 }
 
 pub fn run_live_lean_meta_semantic_audit(root: &Path) -> (bool, String) {
+    run_live_lean_meta_semantic_audit_scoped(root, None)
+}
+
+pub fn run_live_lean_meta_semantic_audit_scoped(
+    root: &Path,
+    package: Option<&str>,
+) -> (bool, String) {
     let packages: [(&str, &[&str]); 12] = [
         (
             "formalization",
@@ -2311,13 +2406,35 @@ axiom morpheusMetaTrapCustomAxiom : Nat
         (local_errs, loc_checked, loc_anchors, loc_cone, loc_traps)
     };
 
+    let selected_packages: Vec<(&str, &[&str])> = match package {
+        Some(raw) => {
+            let norm = normalize_pkg_rel(raw);
+            let found: Vec<(&str, &[&str])> = packages
+                .iter()
+                .copied()
+                .filter(|&(rel, _)| rel == norm)
+                .collect();
+            if found.is_empty() {
+                return (
+                    false,
+                    format!(
+                        "Unknown Mathlib4 package '{}' for F8 Lean.Meta audit (expected one of {:?})",
+                        norm, KNOWN_MATHLIB_PACKAGES
+                    ),
+                );
+            }
+            found
+        }
+        None => packages.to_vec(),
+    };
+
     let mut errors: Vec<String> = Vec::new();
     let mut total_checked: usize = 0;
     let mut total_anchors: usize = 0;
     let mut total_cone_consts: usize = 0;
     let mut traps_verified: usize = 0;
 
-    for chunk in packages.chunks(4) {
+    for chunk in selected_packages.chunks(4) {
         let chunk_res: Vec<(Vec<String>, usize, usize, usize, usize)> = std::thread::scope(|s| {
             let handles: Vec<_> = chunk
                 .iter()
@@ -2344,17 +2461,33 @@ axiom morpheusMetaTrapCustomAxiom : Nat
     if !errors.is_empty() {
         return (false, errors.into_iter().take(5).collect::<Vec<_>>().join("; "));
     }
+    let expected_traps = 8 * selected_packages.len();
+    if traps_verified != expected_traps {
+        return (
+            false,
+            format!(
+                "F8 MetaM trap count mismatch: verified {}/{}",
+                traps_verified, expected_traps
+            ),
+        );
+    }
+    let scope_tag = if package.is_some() {
+        format!(" [{}]", selected_packages[0].0)
+    } else {
+        format!(" [{} packages]", selected_packages.len())
+    };
     (
         true,
         format!(
-            "{}/{} Palomar theorems MetaM-audited (0 unused Prop/data binders, 0 False hyps, 0 trivial True/refl, {} transitive cone constants 0 unsafe/custom-axiom/csimp/IO/Elab, {}/{} kernel-type anchors, {}/{} live MetaM traps PASS)",
+            "{}/{} Palomar theorems MetaM-audited{} (0 unused Prop/data binders, 0 False hyps, 0 trivial True/refl, {} transitive cone constants 0 unsafe/custom-axiom/csimp/IO/Elab, {}/{} kernel-type anchors, {}/{} live MetaM traps PASS)",
             total_checked,
             total_checked,
+            scope_tag,
             total_cone_consts,
             total_anchors,
             total_anchors,
             traps_verified,
-            8 * packages.len()
+            expected_traps
         ),
     )
 }
@@ -2364,6 +2497,22 @@ pub fn run_formalization_self_test(
     check_md_file: bool,
     live_lean: bool,
 ) -> (bool, String) {
+    run_formalization_self_test_scoped(root, check_md_file, live_lean, None, false)
+}
+
+pub fn run_formalization_self_test_scoped(
+    root: &Path,
+    check_md_file: bool,
+    live_lean: bool,
+    package: Option<&str>,
+    core_only: bool,
+) -> (bool, String) {
+    if package.is_some() && core_only {
+        return (
+            false,
+            "Cannot combine --package with --core-only".to_string(),
+        );
+    }
     let ledger = match load_ledger(root) {
         Ok(l) => l,
         Err(e) => return (false, e),
@@ -2388,11 +2537,16 @@ pub fn run_formalization_self_test(
     let (ok7, d7) = gate_f7_correspondence_contract(root, &ledger);
     results.push(("F7", ok7, d7));
 
+    let mut live_notes: Vec<String> = Vec::new();
     if live_lean {
-        let (okl, dl) = run_live_lean_kernel_audit(root, &ledger);
+        let (okl, dl) = run_live_lean_kernel_audit_scoped(root, &ledger, package, core_only);
+        live_notes.push(format!("LIVE-LEAN: {}", dl));
         results.push(("LIVE-LEAN", okl, dl));
-        let (ok8, d8) = run_live_lean_meta_semantic_audit(root);
-        results.push(("F8-LEAN-META", ok8, d8));
+        if !core_only {
+            let (ok8, d8) = run_live_lean_meta_semantic_audit_scoped(root, package);
+            live_notes.push(format!("F8-LEAN-META: {}", d8));
+            results.push(("F8-LEAN-META", ok8, d8));
+        }
     }
 
     let failed: Vec<String> = results
@@ -2403,10 +2557,10 @@ pub fn run_formalization_self_test(
     if !failed.is_empty() {
         return (false, failed.join("; "));
     }
-    let suffix = if live_lean {
-        " + LIVE Lean.collectAxioms + F8 Lean.Meta Anti-Vacuity OK"
+    let suffix = if live_notes.is_empty() {
+        String::new()
     } else {
-        ""
+        format!(" + {}", live_notes.join(" | "))
     };
     (
         true,

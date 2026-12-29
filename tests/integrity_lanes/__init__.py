@@ -41,6 +41,8 @@ from .lane_formal import (
 )
 from .lane_math_seams import (
     LANE_GATES as MATH_SEAMS_GATES,
+    _self_test_ci13_bottleneck_guards,
+    check_workflow_bottleneck_guards,
     gate_ci8_governance_ledgers,
     gate_ci11_cross_paper_seam_parity,
     gate_ci13_workflow_release_sync,
@@ -118,8 +120,10 @@ __all__ = [
     "_extract_pdf_page_lines_uncompressed",
     "_self_test_ci4_png_dpi",
     "_self_test_ci5_editorial",
+    "_self_test_ci13_bottleneck_guards",
     "check_manuscript_math_coherence",
     "check_title_abstract_editorial",
+    "check_workflow_bottleneck_guards",
     "find_files_pruned",
     "gate_ci1_manifests",
     "inspect_png_bytes",

@@ -49,8 +49,10 @@ from integrity_lanes import (  # noqa: E402
     _extract_pdf_page_lines_uncompressed,
     _self_test_ci4_png_dpi,
     _self_test_ci5_editorial,
+    _self_test_ci13_bottleneck_guards,
     check_manuscript_math_coherence,
     check_title_abstract_editorial,
+    check_workflow_bottleneck_guards,
     find_files_pruned,
     gate_ci1_manifests,
     gate_ci2_provenance,
@@ -100,7 +102,7 @@ def run_isolated_gates(entries: Sequence[GateEntry]) -> Tuple[int, List[Tuple[st
 
 
 def run_orchestrator_self_test() -> Tuple[bool, str]:
-    """Verify multi-lane completeness, zero-SPoF exception isolation, CI-4 PNG 300-DPI, CI-5 editorial, and M1-M10 math controls."""
+    """Verify multi-lane completeness, zero-SPoF exception isolation, CI-4 PNG 300-DPI, CI-5 editorial, CI-13 bottleneck guards, and M1-M12 math controls."""
     # 1. Verify exact 16-gate partition across the 4 lanes (no missing or duplicate gate IDs)
     lane_gids = [gid for lane in LANE_ORDER for gid, _, _ in LANES[lane]]
     ordered_gids = [gid for gid, _, _, _ in ALL_GATES_ORDERED]
@@ -131,12 +133,17 @@ def run_orchestrator_self_test() -> Tuple[bool, str]:
     if not ok_ci5:
         return False, f"CI-5 self-test failed: {msg_ci5}"
 
-    # 5. Verify M1-M10 mathematical pillar coherence synthetic controls
+    # 5. Verify CI-13 workflow bottleneck regression guards
+    ok_ci13, msg_ci13 = _self_test_ci13_bottleneck_guards()
+    if not ok_ci13:
+        return False, f"CI-13 bottleneck self-test failed: {msg_ci13}"
+
+    # 6. Verify M1-M12 mathematical pillar coherence synthetic controls
     ok_mc, msg_mc = math_coherence_self_test()
     if not ok_mc:
         return False, f"Math coherence self-test failed: {msg_mc}"
 
-    return True, f"4 lanes / 16 gates partitioned, zero-SPoF isolation OK, {msg_ci4}, {msg_mc}"
+    return True, f"4 lanes / 16 gates partitioned, zero-SPoF isolation OK, {msg_ci4}, {msg_ci13}, {msg_mc}"
 
 
 def main(argv: Sequence[str] | None = None) -> int:

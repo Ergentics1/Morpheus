@@ -1,3 +1,7 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
 #![forbid(unsafe_code)]
 //! Standalone zero-dependency Pure Rust CLI for Morpheus End-to-End
 //! Formalization Ledger & Palomar Registry verification (`CI-14`).
@@ -13,7 +17,7 @@ use morpheus_formalization_audit::find_repo_root;
 use morpheus_formalization_audit::json::parse_json;
 use morpheus_formalization_audit::lean_lex::strip_lean_comments_and_strings;
 use morpheus_formalization_audit::ledger::{
-    load_ledger, render_markdown, run_formalization_self_test, verify_ledger_manifest,
+    load_ledger, render_markdown, run_formalization_self_test_scoped, verify_ledger_manifest,
 };
 use morpheus_formalization_audit::palomar::{
     find_palomar_packages, run_live_comparator, run_palomar_self_test,
@@ -101,11 +105,12 @@ fn print_usage() {
         "Usage: morpheus-formalization-audit [OPTIONS]\n\
          \n\
          Options:\n\
-           --self-test            Run F1-F6 ledger audit, MANIFEST.sha256, and Palomar audit + traps (default)\n\
+           --self-test            Run F1-F7 ledger audit, MANIFEST.sha256, and Palomar audit + traps (default)\n\
            --emit-md              Deterministically regenerate FORMALIZATION_LEDGER.md\n\
-           --live-lean            Also run live Lean.collectAxioms over compiled .olean artifacts\n\
+           --live-lean            Also run live Lean.collectAxioms & F8 MetaM over compiled .olean artifacts\n\
+           --core-only            Scope --live-lean strictly to the 6 core Pure Lean projects\n\
            --run-comparator       Execute live sandboxed bwrap lake comparator (3-kernel default)\n\
-           --package <relpath>    Restrict --run-comparator to one Palomar package directory\n\
+           --package <relpath>    Restrict --live-lean and/or --run-comparator to one Palomar package directory\n\
            --paranoid             Escalate --run-comparator to all 6 kernels (--paranoid)\n\
            --parse-json-batch     Read escaped JSON lines from stdin; emit OK <canonical> or ERR\n\
            --lex-lean-batch       Read escaped Lean 4 lines from stdin; emit stripped Lean 4\n\
@@ -119,6 +124,7 @@ fn main() {
     let mut do_self_test = false;
     let mut do_emit_md = false;
     let mut live_lean = false;
+    let mut core_only = false;
     let mut do_comparator = false;
     let mut paranoid = false;
     let mut package: Option<String> = None;
@@ -132,6 +138,7 @@ fn main() {
             "--self-test" => do_self_test = true,
             "--emit-md" => do_emit_md = true,
             "--live-lean" => live_lean = true,
+            "--core-only" => core_only = true,
             "--run-comparator" => do_comparator = true,
             "--paranoid" => paranoid = true,
             "--package" => {
@@ -161,6 +168,11 @@ fn main() {
             }
         }
         i += 1;
+    }
+
+    if package.is_some() && core_only {
+        eprintln!("[FAIL] Cannot combine --package with --core-only");
+        process::exit(2);
     }
 
     if !do_self_test && !do_emit_md && !do_comparator {
@@ -208,7 +220,13 @@ fn main() {
             }
         }
 
-        let (ok_for, msg_for) = run_formalization_self_test(&root, true, live_lean);
+        let (ok_for, msg_for) = run_formalization_self_test_scoped(
+            &root,
+            true,
+            live_lean,
+            package.as_deref(),
+            core_only,
+        );
         if ok_for {
             println!("[PASS] Formalization Ledger (Rust): {}", msg_for);
         } else {
@@ -226,8 +244,8 @@ fn main() {
     }
 
     if do_comparator {
-        let targets: Vec<PathBuf> = if let Some(pkg) = package {
-            let p = PathBuf::from(&pkg);
+        let targets: Vec<PathBuf> = if let Some(ref pkg) = package {
+            let p = PathBuf::from(pkg);
             vec![if p.is_absolute() { p } else { root.join(p) }]
         } else {
             match find_palomar_packages(&root) {

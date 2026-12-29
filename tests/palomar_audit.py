@@ -45,6 +45,32 @@ REGISTERED_PALOMAR_SNAPSHOTS = frozenset({
 PALOMAR_SUBMIT_READY_PACKAGES = frozenset({
     "papers/cycle_domination_nikoghosyan/formalization",
 })
+# Single source of truth for the Mathlib4 & Palomar 3-kernel + Gate F8 CI matrix.
+MATHLIB_CI_PACKAGES: Tuple[Tuple[str, str], ...] = (
+    ("paper15-pc8", "formalization"),
+    ("paper08-pc2", "papers/triadic_wreath_nauru/formalization"),
+    ("horizon-hs1", "papers/horizon_synthesis/piece1_propulsion_hardware/formalization"),
+    ("paper16-ramanujan", "papers/ramanujan_music_in_numbers/formalization"),
+    ("paper17-navier-stokes", "papers/navier_stokes_structure/formalization"),
+    ("paper19-cycle-domination", "papers/cycle_domination_nikoghosyan/formalization"),
+    ("paper20-discrete-time-flatness", "papers/discrete_time_flatness/formalization"),
+    ("paper21-spectral-graph-interlacing", "papers/spectral_graph_interlacing_tauceti/formalization"),
+    ("paper22-yang-mills-correspondence", "papers/yang_mills_correspondence/formalization"),
+    ("horizon-hs2", "papers/horizon_synthesis/piece2_smallbody_crtbp/formalization"),
+    ("horizon-hs3", "papers/horizon_synthesis/piece3_nullcone_tuft_hagedorn/formalization"),
+    ("paper18-horizon-meta", "papers/horizon_dynamics_meta_analysis/formalization"),
+)
+MATHLIB_CI_SHARED_PATHS = frozenset({
+    "formalization/lake-manifest.json",
+    "formalization/lean-toolchain",
+    "tests/palomar_audit.py",
+    "tests/formalization_audit.py",
+    "data/formalization/statement_ledger.json",
+    ".github/workflows/mathlib-formalization.yml",
+})
+MATHLIB_CI_SHARED_PREFIXES: Tuple[str, ...] = (
+    "tests/formalization_rust/",
+)
 MAX_FORMALIZATION_YAML_BYTES = 256 * 1024
 MAX_PROJECT_NAME_CHARS = 300
 ALLOWED_SOURCE_TYPES = {"paper", "book", "web discussion", "folklore", "original-proof", "other"}
@@ -1744,7 +1770,181 @@ def run_self_test() -> Tuple[bool, str]:
     assert errs_p16_yaml and any("quarantined social-trust" in e for e in errs_p16_yaml), f"P16 missed YAML trap: {errs_p16_yaml}"
     traps_passed += 1
 
-    return True, f"{msg_pkg}; {msg_tau}; {traps_passed}/16 adversarial Palomar/TauCeti traps PASS"
+    # Verify MATHLIB_CI_PACKAGES exact 1-to-1 parity with discovered repo Palomar packages
+    discovered_rels = {p.relative_to(ROOT).as_posix() for p in find_palomar_packages(ROOT)}
+    configured_rels = {pkg for _, pkg in MATHLIB_CI_PACKAGES}
+    assert discovered_rels == configured_rels, (
+        f"MATHLIB_CI_PACKAGES drift: missing={sorted(discovered_rels - configured_rels)} "
+        f"extra={sorted(configured_rels - discovered_rels)}"
+    )
+    # Planner regression tests: metadata-only -> 0, single pkg -> 1, root pkg -> 1, shared -> 12/12, schedule -> 12/12, dispatch -> 1 or 12, diff-missing -> 12/12
+    p_meta = plan_mathlib_ci_matrix("pull_request", changed_files=["README.md", "data/zenodo/paper_dois.json"])
+    assert p_meta["count"] == 0 and not p_meta["has_packages"], f"metadata diff must select 0 packages: {p_meta}"
+    p_one = plan_mathlib_ci_matrix(
+        "pull_request",
+        changed_files=["papers/spectral_graph_interlacing_tauceti/formalization/Audit.lean"],
+    )
+    assert p_one["count"] == 1 and p_one["include"][0]["slug"] == "paper21-spectral-graph-interlacing", f"single-pkg mismatch: {p_one}"
+    p_root = plan_mathlib_ci_matrix("pull_request", changed_files=["formalization/Solution.lean"])
+    assert p_root["count"] == 1 and p_root["include"][0]["slug"] == "paper15-pc8", f"root-pkg mismatch: {p_root}"
+    for shared_file in (
+        "formalization/lake-manifest.json",
+        "formalization/lean-toolchain",
+        "tests/palomar_audit.py",
+        "tests/formalization_audit.py",
+        "tests/formalization_rust/src/ledger.rs",
+        "data/formalization/statement_ledger.json",
+        ".github/workflows/mathlib-formalization.yml",
+    ):
+        p_sh = plan_mathlib_ci_matrix("pull_request", changed_files=[shared_file])
+        assert p_sh["count"] == len(MATHLIB_CI_PACKAGES), f"shared change {shared_file} failed to expand to all packages: {p_sh}"
+    p_sched = plan_mathlib_ci_matrix("schedule", changed_files=[])
+    assert p_sched["count"] == len(MATHLIB_CI_PACKAGES), f"schedule failed to select all packages: {p_sched}"
+    p_disp_all = plan_mathlib_ci_matrix("workflow_dispatch", dispatch_package="all")
+    assert p_disp_all["count"] == len(MATHLIB_CI_PACKAGES), f"dispatch all failed: {p_disp_all}"
+    p_disp_one = plan_mathlib_ci_matrix("workflow_dispatch", dispatch_package="paper15-pc8")
+    assert p_disp_one["count"] == 1 and p_disp_one["include"][0]["pkg"] == "formalization", f"dispatch single failed: {p_disp_one}"
+    p_failsafe = plan_mathlib_ci_matrix("pull_request", changed_files=None)
+    assert p_failsafe["count"] == len(MATHLIB_CI_PACKAGES), f"diff-unavailable must fail-safe to all packages: {p_failsafe}"
+    bad_disp_caught = False
+    try:
+        plan_mathlib_ci_matrix("workflow_dispatch", dispatch_package="nonexistent-slug")
+    except ValueError:
+        bad_disp_caught = True
+    assert bad_disp_caught, "invalid workflow_dispatch package must raise ValueError"
+
+    return True, f"{msg_pkg}; {msg_tau}; {traps_passed}/16 adversarial Palomar/TauCeti traps PASS; CI matrix planner ({len(MATHLIB_CI_PACKAGES)} pkgs) OK"
+
+
+def _ci_matrix_entry(slug: str, pkg: str) -> Dict[str, str]:
+    return {
+        "slug": slug,
+        "pkg": pkg,
+        "lean_glob": f"{pkg}/**/*.lean",
+        "toml": f"{pkg}/lakefile.toml",
+        "manifest": f"{pkg}/lake-manifest.json",
+        "toolchain": f"{pkg}/lean-toolchain",
+    }
+
+
+def _normalize_ci_path(path: str) -> str:
+    norm = path.strip().replace("\\", "/")
+    while norm.startswith("./"):
+        norm = norm[2:]
+    return norm
+
+
+def _is_shared_mathlib_ci_path(path: str) -> bool:
+    norm = _normalize_ci_path(path)
+    if norm in MATHLIB_CI_SHARED_PATHS:
+        return True
+    return any(norm.startswith(prefix) for prefix in MATHLIB_CI_SHARED_PREFIXES)
+
+
+def plan_mathlib_ci_matrix(
+    event_name: str,
+    changed_files: Optional[Sequence[str]] = None,
+    dispatch_package: Optional[str] = None,
+    force_all: bool = False,
+) -> Dict[str, Any]:
+    """Deterministically plan the minimal sound Mathlib4 CI package matrix.
+
+    Fail-safe guarantees:
+      - `schedule` or `force_all` -> ALL 12/12 packages.
+      - `workflow_dispatch` -> `all` (default) or exact single slug/path (ValueError on unknown).
+      - `pull_request` / `push` with unavailable git diff -> ALL 12/12 packages.
+      - Any shared verifier, ledger, manifest, toolchain, or workflow change -> ALL 12/12 packages.
+      - Otherwise -> exact subset of Mathlib4 packages whose directory files changed.
+    """
+    all_entries = [_ci_matrix_entry(slug, pkg) for slug, pkg in MATHLIB_CI_PACKAGES]
+
+    if force_all or event_name == "schedule":
+        return {
+            "include": all_entries,
+            "has_packages": True,
+            "count": len(all_entries),
+            "reason": "schedule-or-forced-full-sweep",
+        }
+
+    if event_name == "workflow_dispatch":
+        sel = (dispatch_package or "all").strip()
+        if not sel or sel.lower() == "all":
+            return {
+                "include": all_entries,
+                "has_packages": True,
+                "count": len(all_entries),
+                "reason": "workflow_dispatch:all",
+            }
+        norm_sel = _normalize_ci_path(sel).rstrip("/")
+        matched = [
+            _ci_matrix_entry(slug, pkg)
+            for slug, pkg in MATHLIB_CI_PACKAGES
+            if slug == norm_sel or pkg == norm_sel
+        ]
+        if not matched:
+            valid = [slug for slug, _ in MATHLIB_CI_PACKAGES]
+            raise ValueError(f"Unknown workflow_dispatch package '{sel}' (expected 'all' or one of {valid})")
+        return {
+            "include": matched,
+            "has_packages": True,
+            "count": len(matched),
+            "reason": f"workflow_dispatch:{matched[0]['slug']}",
+        }
+
+    if changed_files is None:
+        return {
+            "include": all_entries,
+            "has_packages": True,
+            "count": len(all_entries),
+            "reason": "failsafe:diff-unavailable",
+        }
+
+    normalized = [_normalize_ci_path(f) for f in changed_files if f.strip()]
+    for path in normalized:
+        if _is_shared_mathlib_ci_path(path):
+            return {
+                "include": all_entries,
+                "has_packages": True,
+                "count": len(all_entries),
+                "reason": f"shared-trigger:{path}",
+            }
+
+    selected: List[Dict[str, str]] = []
+    for slug, pkg in MATHLIB_CI_PACKAGES:
+        prefix = pkg + "/"
+        if any(p == pkg or p.startswith(prefix) for p in normalized):
+            selected.append(_ci_matrix_entry(slug, pkg))
+
+    return {
+        "include": selected,
+        "has_packages": bool(selected),
+        "count": len(selected),
+        "reason": "delta-packages" if selected else "no-mathlib-changes",
+    }
+
+
+def _git_changed_files(
+    root: pathlib.Path,
+    event_name: str,
+    base_sha: Optional[str],
+    head_sha: Optional[str],
+) -> Optional[List[str]]:
+    """Compute changed file list via git diff; return None on missing/invalid commits (triggers fail-safe)."""
+    zero_sha = "0" * 40
+    base = (base_sha or "").strip()
+    head = (head_sha or "HEAD").strip() or "HEAD"
+    if not base or base == zero_sha:
+        return None
+    diff_spec = f"{base}...{head}" if event_name == "pull_request" else f"{base}..{head}"
+    proc = subprocess.run(
+        ["git", "-C", str(root), "diff", "--name-only", diff_spec],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        return None
+    return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
 
 
 def format_palomar_submission_packet(pkg_rel: str, root: pathlib.Path = ROOT) -> Tuple[bool, str]:
@@ -1823,14 +2023,44 @@ def format_palomar_submission_packet(pkg_rel: str, root: pathlib.Path = ROOT) ->
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Morpheus Palomar Registry & TauCeti Platform Integrity Auditor")
-    parser.add_argument("--self-test", action="store_true", help="Run static Palomar + TauCeti checks & 15 adversarial negative controls")
+    parser.add_argument("--self-test", action="store_true", help="Run static Palomar + TauCeti checks & 16 adversarial negative controls")
     parser.add_argument("--compare-platforms", action="store_true", help="Print side-by-side Palomar Registry vs. TauCeti platform integrity comparison")
     parser.add_argument("--run-comparator", action="store_true", help="Run live sandboxed lake comparator (Lean + nanoda_bin + con-ron) on all Palomar packages")
     parser.add_argument("--package", default=None, help="Optional repo-relative Palomar package path to restrict --run-comparator")
     parser.add_argument("--palomar-packet", default=None, help="Validate PalomarPolicy §10 submit readiness and print paste-ready submit.palomar-registry.org card")
+    parser.add_argument("--plan-ci-matrix", action="store_true", help="Emit deterministic Mathlib4 CI matrix JSON from git diff / workflow event")
+    parser.add_argument("--event", default="pull_request", help="GitHub Actions event name for --plan-ci-matrix")
+    parser.add_argument("--base-sha", default=None, help="Base commit SHA for --plan-ci-matrix git diff")
+    parser.add_argument("--head-sha", default="HEAD", help="Head commit SHA for --plan-ci-matrix git diff")
+    parser.add_argument("--dispatch-package", default=None, help="workflow_dispatch package selector ('all' or package slug/path)")
+    parser.add_argument("--github-output", default=None, help="Optional $GITHUB_OUTPUT file path to write matrix/has_packages/count/reason")
     parser.add_argument("--paranoid", action="store_true", help="With --run-comparator, run all 6 bundled Lean kernels (--paranoid)")
     parser.add_argument("--jobs", type=int, default=1, help="Parallel worker count for --run-comparator (default: 1)")
     args = parser.parse_args(argv)
+
+    if args.plan_ci_matrix:
+        changed: Optional[List[str]] = None
+        if args.event not in ("schedule", "workflow_dispatch"):
+            changed = _git_changed_files(ROOT, args.event, args.base_sha, args.head_sha)
+        try:
+            plan = plan_mathlib_ci_matrix(
+                event_name=args.event,
+                changed_files=changed,
+                dispatch_package=args.dispatch_package,
+            )
+        except ValueError as exc:
+            print(f"[FAIL] Mathlib4 CI matrix planner: {exc}", file=sys.stderr)
+            return 2
+        matrix_json = json.dumps({"include": plan["include"]}, separators=(",", ":"))
+        has_pkgs_str = "true" if plan["has_packages"] else "false"
+        if args.github_output:
+            with pathlib.Path(args.github_output).open("a", encoding="utf-8") as fh:
+                fh.write(f"matrix={matrix_json}\n")
+                fh.write(f"has_packages={has_pkgs_str}\n")
+                fh.write(f"count={plan['count']}\n")
+                fh.write(f"reason={plan['reason']}\n")
+        print(json.dumps(plan, separators=(",", ":")))
+        return 0
 
     if args.palomar_packet:
         ok_pkt, pkt_out = format_palomar_submission_packet(args.palomar_packet, ROOT)
