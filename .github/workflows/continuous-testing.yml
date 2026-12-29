@@ -233,7 +233,7 @@ jobs:
           cargo run --release --manifest-path tests/celestial_spectral_rust/Cargo.toml -- --ab-neural --audit-horizon | tee /tmp/cel_rust.out
           echo "=== cargo run --release (Spectral-Wave-Luminosity Bot: Zero Neural Weights + HS-I SRP Cross-Check) ==="
           cargo run --release --manifest-path tests/spectral_wave_lum_rust/Cargo.toml -- --audit-hs1 | tee /tmp/swl_rust.out
-          echo "=== cargo test & run --release (Apache-2.0 Morpheus Proof Language v0.4.0 & Morpheus-AutoProver-v0.4: 46/46 traps + 20/20 Intake/DataCite DC01-DC13 + ZFC Red/Blue Fuzz + 12 proof modules + 5 external suites) ==="
+          echo "=== cargo test & run --release (Apache-2.0 Morpheus Proof Language v0.5.0 & Morpheus-AutoProver-v0.5: 50/50 traps + 20/20 Intake/DataCite DC01-DC13 + ZFC Red/Blue Fuzz + 13 proof modules + 5 external suites) ==="
           cargo test --release --manifest-path morpheus/Cargo.toml
           cargo run --release --manifest-path morpheus/Cargo.toml -- --self-test --intake-self-test --datacite-audit --intake-all --zfc-red-blue-fuzz 256 --check-dir morpheus/proofs --benchmark-dir morpheus/benchmarks --emit-lean /tmp/morpheus-lean --emit-tauceti /tmp/morpheus-tauceti
           rm -rf /tmp/morpheus-lean /tmp/morpheus-tauceti
@@ -922,13 +922,13 @@ jobs:
               exit 1
             fi
           done
-          echo "=== Lean 4.36.0 TauCeti lake build --iofail (shared MorpheusPrelude + 17 modules) ==="
+          echo "=== Lean 4.36.0 TauCeti lake build --iofail (shared MorpheusPrelude + 18 modules) ==="
           lake -d /tmp/morpheus-tauceti-ci build --iofail
-          echo "=== Lean 4.36.0 AxiomAudit.lean (393 theorems) ==="
+          echo "=== Lean 4.36.0 AxiomAudit.lean (431 theorems) ==="
           lake -d /tmp/morpheus-tauceti-ci env lean -DwarningAsError=true -DautoImplicit=false /tmp/morpheus-tauceti-ci/AxiomAudit.lean | tee /tmp/morpheus-tauceti-ci/axioms.txt
           ax_count=$(grep -c "^'" /tmp/morpheus-tauceti-ci/axioms.txt)
-          if (( ax_count != 393 )); then
-            echo "::error::Expected 393 audited theorems in AxiomAudit.lean, got $ax_count"
+          if (( ax_count != 431 )); then
+            echo "::error::Expected 431 audited theorems in AxiomAudit.lean, got $ax_count"
             exit 1
           fi
           if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/morpheus-tauceti-ci/axioms.txt; then

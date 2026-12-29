@@ -21,6 +21,10 @@ use crate::prover::induction::{
     is_univariate_pos_from, pow_mod_bigint,
 };
 use crate::prover::number_theory::{BezoutCert, IrrationalSqrtCert};
+use crate::prover::power_ind::{
+    PowerIndCert, PowerIndKind, find_var_lt_hyp, find_var_sign_hyp, parse_linear_nat_exp,
+    split_multi_binders,
+};
 use crate::prover::rat_func::{
     ClearedGoalCert, RatFuncCert, StrictPosProof, clear_pending_rat_hyps, lower_expr_to_rat_func,
     lower_hyps_and_goal_rat_func, reconstruct_den_from_factors, sign_from_factors,
@@ -151,6 +155,9 @@ pub enum ProofWitness {
     },
     SumInduction {
         cert: SumInductionCert,
+    },
+    PowerInduction {
+        cert: PowerIndCert,
     },
     ModDivInduction {
         cert: ModDivCert,
@@ -802,6 +809,7 @@ pub fn verify_prop(
         | Tactic::SosCert
         | Tactic::FarkasLinear
         | Tactic::SumInduction
+        | Tactic::PowerInduction
         | Tactic::ModDivInduction
         | Tactic::BezoutCoprime
         | Tactic::IrrationalSqrt
@@ -2315,6 +2323,713 @@ pub fn verify_auto_plan(
                 }
             }
         }
+        AutoPlan::PowerInd(cert) => {
+            if refuted {
+                return Err(format!("{name}: power_induction cannot certify refute"));
+            }
+            let (p_nat_vars, p_val_vars, p_val_dom, p_hyps, p_body): (
+                Vec<String>,
+                Vec<String>,
+                Domain,
+                &[PropExpr],
+                &PropExpr,
+            ) = match prop {
+                PropExpr::MultiForall {
+                    binders,
+                    hyps,
+                    body,
+                } => {
+                    let (nv, vv, vd) = split_multi_binders(binders)?;
+                    (nv, vv, vd, hyps.as_slice(), body.as_ref())
+                }
+                PropExpr::Forall {
+                    vars,
+                    domain: Domain::Nat,
+                    hyps,
+                    body,
+                } => (vars.clone(), Vec::new(), Domain::Rat, hyps.as_slice(), body.as_ref()),
+                _ => {
+                    return Err(format!(
+                        "{name}: power_induction requires MultiForall or Nat Forall"
+                    ));
+                }
+            };
+            let mut combined_vars = p_nat_vars.clone();
+            combined_vars.extend_from_slice(&p_val_vars);
+            if p_nat_vars != cert.nat_vars
+                || p_val_vars != cert.val_vars
+                || p_val_dom != cert.val_domain
+                || !has_distinct_vars(&combined_vars)
+            {
+                return Err(format!(
+                    "{name}: kernel rejected power_induction variable/domain mismatch"
+                ));
+            }
+            let check_var_pow = |e: &Expr, v_idx: usize, exp: &crate::prover::power_ind::LinearNatExp| -> bool {
+                if let Expr::Bin(BinOp::Pow, b, ex) = e {
+                    if let Expr::Var(s) = b.as_ref() {
+                        return p_val_vars.get(v_idx).map(String::as_str) == Some(s.as_str())
+                            && parse_linear_nat_exp(ex, &p_nat_vars, env).as_ref() == Some(exp);
+                    }
+                }
+                false
+            };
+            let check_ratio_pow =
+                |e: &Expr, n_idx: usize, d_idx: usize, exp: &crate::prover::power_ind::LinearNatExp| -> bool {
+                    if let Expr::Bin(BinOp::Pow, b, ex) = e {
+                        if let Expr::Bin(BinOp::Div, ln, ld) = b.as_ref() {
+                            if let (Expr::Var(ns), Expr::Var(ds)) = (ln.as_ref(), ld.as_ref()) {
+                                return p_val_vars.get(n_idx).map(String::as_str)
+                                    == Some(ns.as_str())
+                                    && p_val_vars.get(d_idx).map(String::as_str)
+                                        == Some(ds.as_str())
+                                    && parse_linear_nat_exp(ex, &p_nat_vars, env).as_ref()
+                                        == Some(exp);
+                            }
+                        }
+                    }
+                    false
+                };
+            let check_const_pow =
+                |e: &Expr, num: &BigInt, den: &BigInt, exp: &crate::prover::power_ind::LinearNatExp| -> bool {
+                    if let Expr::Bin(BinOp::Pow, b, ex) = e {
+                        if let (Ok(r), Ok(exp_r)) = (
+                            eval_expr(b, env).and_then(|v| v.as_rat()),
+                            BigRat::new(num.clone(), den.clone()),
+                        ) {
+                            return r == exp_r
+                                && parse_linear_nat_exp(ex, &p_nat_vars, env).as_ref() == Some(exp);
+                        }
+                    }
+                    false
+                };
+            let verify_sign_hyp_idx =
+                |opt_idx: Option<usize>, v_idx: usize, strict_req: bool| -> Result<(), String> {
+                    match opt_idx {
+                        None => {
+                            if !strict_req && p_val_dom == Domain::Nat {
+                                Ok(())
+                            } else {
+                                Err(format!(
+                                    "{name}: kernel rejected power_induction missing sign hypothesis for var {v_idx}"
+                                ))
+                            }
+                        }
+                        Some(hi) => {
+                            let Some(h) = p_hyps.get(hi) else {
+                                return Err(format!("{name}: invalid sign hypothesis index {hi}"));
+                            };
+                            let (hp, is_eq, is_strict) = lower_poly_hyp_or_goal(h, &p_val_vars, env)?;
+                            let tv = MPoly::var(p_val_vars.len(), v_idx)?;
+                            if is_eq || (strict_req && !is_strict) || hp != tv {
+                                return Err(format!(
+                                    "{name}: hypothesis {hi} does not certify required sign for var {v_idx}"
+                                ));
+                            }
+                            Ok(())
+                        }
+                    }
+                };
+            let verify_lt_hyp_idx = |hi: usize, lo_v: usize, hi_v: usize| -> Result<(), String> {
+                let Some(h) = p_hyps.get(hi) else {
+                    return Err(format!("{name}: invalid lt hypothesis index {hi}"));
+                };
+                let (hp, is_eq, is_strict) = lower_poly_hyp_or_goal(h, &p_val_vars, env)?;
+                let diff = MPoly::var(p_val_vars.len(), hi_v)?.sub(&MPoly::var(p_val_vars.len(), lo_v)?);
+                if is_eq || !is_strict || hp != diff {
+                    return Err(format!(
+                        "{name}: hypothesis {hi} does not certify strict order var {lo_v} < var {hi_v}"
+                    ));
+                }
+                Ok(())
+            };
+
+            let summary = match &cert.kind {
+                PowerIndKind::PowerSplitYoung {
+                    e1,
+                    e2,
+                    x_var,
+                    y_var,
+                    x_nonneg_hyp,
+                    y_nonneg_hyp,
+                    swapped_rhs,
+                } => {
+                    if x_var == y_var || *x_var >= p_val_vars.len() || *y_var >= p_val_vars.len() {
+                        return Err(format!("{name}: kernel rejected PowerSplitYoung var indices"));
+                    }
+                    verify_sign_hyp_idx(*x_nonneg_hyp, *x_var, false)?;
+                    verify_sign_hyp_idx(*y_nonneg_hyp, *y_var, false)?;
+                    let (lhs, rhs) = match p_body {
+                        PropExpr::Rel(RelOp::Le, l, r) => (l, r),
+                        PropExpr::Rel(RelOp::Ge, l, r) => (r, l),
+                        _ => return Err(format!("{name}: PowerSplitYoung requires <= or >=")),
+                    };
+                    let (Expr::Bin(BinOp::Mul, l1, l2), Expr::Bin(BinOp::Add, r1, r2)) = (lhs, rhs)
+                    else {
+                        return Err(format!("{name}: PowerSplitYoung body shape mismatch"));
+                    };
+                    let e_sum = e1.add(e2);
+                    let lhs_ok = check_var_pow(l1, *x_var, e1) && check_var_pow(l2, *y_var, e2);
+                    let rhs_ok = if *swapped_rhs {
+                        check_var_pow(r1, *y_var, &e_sum) && check_var_pow(r2, *x_var, &e_sum)
+                    } else {
+                        check_var_pow(r1, *x_var, &e_sum) && check_var_pow(r2, *y_var, &e_sum)
+                    };
+                    if !lhs_ok || !rhs_ok {
+                        return Err(format!("{name}: kernel rejected PowerSplitYoung exponent/var mismatch"));
+                    }
+                    "universal arbitrary-exponent power-splitting Young inequality".to_string()
+                }
+                PowerIndKind::WeightedPolyYoung {
+                    exp,
+                    x_var,
+                    y_var,
+                    x_nonneg_hyp,
+                    y_nonneg_hyp,
+                } => {
+                    if exp.offset < 2
+                        || x_var == y_var
+                        || *x_var >= p_val_vars.len()
+                        || *y_var >= p_val_vars.len()
+                    {
+                        return Err(format!("{name}: kernel rejected WeightedPolyYoung parameters"));
+                    }
+                    verify_sign_hyp_idx(*x_nonneg_hyp, *x_var, false)?;
+                    verify_sign_hyp_idx(*y_nonneg_hyp, *y_var, false)?;
+                    let exp_m1 = exp
+                        .sub_const(1)
+                        .ok_or_else(|| format!("{name}: WeightedPolyYoung exponent < 2"))?;
+                    let (lhs, rhs) = match p_body {
+                        PropExpr::Rel(RelOp::Le, l, r) => (l, r),
+                        PropExpr::Rel(RelOp::Ge, l, r) => (r, l),
+                        _ => return Err(format!("{name}: WeightedPolyYoung requires <= or >=")),
+                    };
+                    let Expr::Bin(BinOp::Add, r1, r2) = rhs else {
+                        return Err(format!("{name}: WeightedPolyYoung RHS must be sum"));
+                    };
+                    let Expr::Bin(BinOp::Mul, r2_c, r2_p) = r2.as_ref() else {
+                        return Err(format!("{name}: WeightedPolyYoung RHS second term mismatch"));
+                    };
+                    let rhs_ok = check_var_pow(r1, *x_var, exp)
+                        && parse_linear_nat_exp(r2_c, &p_nat_vars, env).as_ref() == Some(&exp_m1)
+                        && check_var_pow(r2_p, *y_var, exp);
+                    let x_name = &p_val_vars[*x_var];
+                    let lhs_ok = match lhs {
+                        Expr::Bin(BinOp::Mul, a, b) => {
+                            let c1 = match a.as_ref() {
+                                Expr::Bin(BinOp::Mul, ce, xe) => {
+                                    parse_linear_nat_exp(ce, &p_nat_vars, env).as_ref() == Some(exp)
+                                        && matches!(xe.as_ref(), Expr::Var(s) if s == x_name)
+                                        && check_var_pow(b, *y_var, &exp_m1)
+                                }
+                                _ => false,
+                            };
+                            let c2 = match b.as_ref() {
+                                Expr::Bin(BinOp::Mul, xe, yp) => {
+                                    parse_linear_nat_exp(a, &p_nat_vars, env).as_ref() == Some(exp)
+                                        && matches!(xe.as_ref(), Expr::Var(s) if s == x_name)
+                                        && check_var_pow(yp, *y_var, &exp_m1)
+                                }
+                                _ => false,
+                            };
+                            c1 || c2
+                        }
+                        _ => false,
+                    };
+                    if !lhs_ok || !rhs_ok {
+                        return Err(format!("{name}: kernel rejected WeightedPolyYoung shape mismatch"));
+                    }
+                    "universal arbitrary-p>=2 weighted polynomial Young inequality".to_string()
+                }
+                PowerIndKind::LoopGeoTail {
+                    exp,
+                    num,
+                    den,
+                    div_scale,
+                } => {
+                    if !p_hyps.is_empty()
+                        || !num.is_pos()
+                        || den <= num
+                        || !div_scale.is_pos()
+                    {
+                        return Err(format!("{name}: kernel rejected LoopGeoTail bounds"));
+                    }
+                    let (lhs, rhs) = match p_body {
+                        PropExpr::Rel(RelOp::Lt, l, r) => (l, r),
+                        PropExpr::Rel(RelOp::Gt, l, r) => (r, l),
+                        _ => return Err(format!("{name}: LoopGeoTail requires strict < or >")),
+                    };
+                    let Expr::Bin(BinOp::Div, ln, ld) = lhs else {
+                        return Err(format!("{name}: LoopGeoTail LHS must be division"));
+                    };
+                    let Expr::Bin(BinOp::Sub, one_e, pow_e) = ln.as_ref() else {
+                        return Err(format!("{name}: LoopGeoTail numerator must be 1 - r^e"));
+                    };
+                    let ok = eval_expr(one_e, env)?.as_rat()? == BigRat::one()
+                        && eval_expr(ld, env)?.as_int()? == *div_scale
+                        && eval_expr(rhs, env)?.as_rat()?
+                            == BigRat::new(BigInt::one(), div_scale.clone())?
+                        && check_const_pow(pow_e, num, den, exp);
+                    if !ok {
+                        return Err(format!("{name}: kernel rejected LoopGeoTail proposition mismatch"));
+                    }
+                    format!("universal arbitrary-2p geometric tail bound (r={num}/{den})")
+                }
+                PowerIndKind::LoopSelfBounding {
+                    exp,
+                    num,
+                    den,
+                    m_var,
+                    lam_var,
+                    m_nonneg_hyp,
+                    lam_nonneg_hyp,
+                    bound_hyp_idx,
+                } => {
+                    if !num.is_pos()
+                        || den <= num
+                        || exp.offset == 0
+                        || m_var == lam_var
+                        || *m_var >= p_val_vars.len()
+                        || *lam_var >= p_val_vars.len()
+                    {
+                        return Err(format!("{name}: kernel rejected LoopSelfBounding parameters"));
+                    }
+                    verify_sign_hyp_idx(*m_nonneg_hyp, *m_var, false)?;
+                    verify_sign_hyp_idx(*lam_nonneg_hyp, *lam_var, false)?;
+                    let (m_e, lp_e) = match p_body {
+                        PropExpr::Rel(RelOp::Le, l, r) => (l, r),
+                        PropExpr::Rel(RelOp::Ge, l, r) => (r, l),
+                        _ => return Err(format!("{name}: LoopSelfBounding requires <= or >=")),
+                    };
+                    if !matches!(m_e, Expr::Var(s) if s == &p_val_vars[*m_var])
+                        || !check_var_pow(lp_e, *lam_var, exp)
+                    {
+                        return Err(format!("{name}: kernel rejected LoopSelfBounding goal mismatch"));
+                    }
+                    let Some(bh) = p_hyps.get(*bound_hyp_idx) else {
+                        return Err(format!("{name}: invalid LoopSelfBounding hyp index"));
+                    };
+                    let (hl, hr) = match bh {
+                        PropExpr::Rel(RelOp::Le, l, r) => (l, r),
+                        PropExpr::Rel(RelOp::Ge, l, r) => (r, l),
+                        _ => return Err(format!("{name}: LoopSelfBounding hyp must be <= or >=")),
+                    };
+                    let Expr::Bin(BinOp::Mul, coef_e, sum_e) = hr else {
+                        return Err(format!("{name}: LoopSelfBounding hyp RHS shape mismatch"));
+                    };
+                    let Expr::Bin(BinOp::Div, num_p, den_p) = coef_e.as_ref() else {
+                        return Err(format!("{name}: LoopSelfBounding hyp factor shape mismatch"));
+                    };
+                    let Expr::Bin(BinOp::Sub, one_e, pow_e) = num_p.as_ref() else {
+                        return Err(format!("{name}: LoopSelfBounding hyp numerator mismatch"));
+                    };
+                    let sum_ok = match sum_e.as_ref() {
+                        Expr::Bin(BinOp::Add, s1, s2) => {
+                            (s1.as_ref() == m_e && s2.as_ref() == lp_e)
+                                || (s2.as_ref() == m_e && s1.as_ref() == lp_e)
+                        }
+                        _ => false,
+                    };
+                    let hyp_ok = hl == m_e
+                        && sum_ok
+                        && eval_expr(den_p, env)?.as_int()? == BigInt::from_i64(2)
+                        && eval_expr(one_e, env)?.as_rat()? == BigRat::one()
+                        && check_const_pow(pow_e, num, den, exp);
+                    if !hyp_ok {
+                        return Err(format!("{name}: kernel rejected LoopSelfBounding hyp mismatch"));
+                    }
+                    format!("universal arbitrary-2p Huang-Yau loop-error closure (r={num}/{den})")
+                }
+                PowerIndKind::MarkovMomentDom {
+                    exp,
+                    prob_var,
+                    eps_var,
+                    mom_var,
+                    lam_var,
+                    eps_pos_hyp,
+                    prob_nonneg_hyp,
+                    lam_nonneg_hyp,
+                    markov_hyp,
+                    mom_hyp,
+                } => {
+                    let ids = [*prob_var, *eps_var, *mom_var, *lam_var];
+                    if exp.offset < 1
+                        || ids.iter().any(|&i| i >= p_val_vars.len())
+                        || (0..4).any(|i| ((i + 1)..4).any(|j| ids[i] == ids[j]))
+                    {
+                        return Err(format!("{name}: kernel rejected MarkovMomentDom parameters"));
+                    }
+                    verify_sign_hyp_idx(Some(*eps_pos_hyp), *eps_var, true)?;
+                    verify_sign_hyp_idx(Some(*prob_nonneg_hyp), *prob_var, false)?;
+                    verify_sign_hyp_idx(Some(*lam_nonneg_hyp), *lam_var, false)?;
+                    let (gl, gr) = match p_body {
+                        PropExpr::Rel(RelOp::Le, l, r) => (l, r),
+                        PropExpr::Rel(RelOp::Ge, l, r) => (r, l),
+                        _ => return Err(format!("{name}: MarkovMomentDom requires <= or >=")),
+                    };
+                    if !matches!(gl, Expr::Var(s) if s == &p_val_vars[*prob_var])
+                        || !check_ratio_pow(gr, *lam_var, *eps_var, exp)
+                    {
+                        return Err(format!("{name}: kernel rejected MarkovMomentDom goal mismatch"));
+                    }
+                    let Some(h1) = p_hyps.get(*markov_hyp) else {
+                        return Err(format!("{name}: invalid markov_hyp index"));
+                    };
+                    let (h1l, h1r) = match h1 {
+                        PropExpr::Rel(RelOp::Le, l, r) => (l, r),
+                        PropExpr::Rel(RelOp::Ge, l, r) => (r, l),
+                        _ => return Err(format!("{name}: markov_hyp must be <= or >=")),
+                    };
+                    let Expr::Bin(BinOp::Mul, p1, p2) = h1l else {
+                        return Err(format!("{name}: markov_hyp LHS must be product"));
+                    };
+                    let p_name = &p_val_vars[*prob_var];
+                    let m_name = &p_val_vars[*mom_var];
+                    let prod_ok = (matches!(p1.as_ref(), Expr::Var(s) if s == p_name)
+                        && check_var_pow(p2, *eps_var, exp))
+                        || (matches!(p2.as_ref(), Expr::Var(s) if s == p_name)
+                            && check_var_pow(p1, *eps_var, exp));
+                    if !prod_ok || !matches!(h1r, Expr::Var(s) if s == m_name) {
+                        return Err(format!("{name}: kernel rejected MarkovMomentDom markov_hyp"));
+                    }
+                    let Some(h2) = p_hyps.get(*mom_hyp) else {
+                        return Err(format!("{name}: invalid mom_hyp index"));
+                    };
+                    let (h2l, h2r) = match h2 {
+                        PropExpr::Rel(RelOp::Le, l, r) => (l, r),
+                        PropExpr::Rel(RelOp::Ge, l, r) => (r, l),
+                        _ => return Err(format!("{name}: mom_hyp must be <= or >=")),
+                    };
+                    if !matches!(h2l, Expr::Var(s) if s == m_name)
+                        || !check_var_pow(h2r, *lam_var, exp)
+                    {
+                        return Err(format!("{name}: kernel rejected MarkovMomentDom mom_hyp"));
+                    }
+                    "universal arbitrary-2p Markov stochastic domination".to_string()
+                }
+                PowerIndKind::MarkovTailContract {
+                    exp,
+                    base_exp,
+                    lam_var,
+                    eps_var,
+                    eps_pos_hyp,
+                    lam_nonneg_hyp,
+                    lt_hyp,
+                } => {
+                    if lam_var == eps_var
+                        || *lam_var >= p_val_vars.len()
+                        || *eps_var >= p_val_vars.len()
+                        || exp.offset < *base_exp
+                    {
+                        return Err(format!("{name}: kernel rejected MarkovTailContract params"));
+                    }
+                    verify_sign_hyp_idx(Some(*eps_pos_hyp), *eps_var, true)?;
+                    verify_sign_hyp_idx(Some(*lam_nonneg_hyp), *lam_var, false)?;
+                    verify_lt_hyp_idx(*lt_hyp, *lam_var, *eps_var)?;
+                    let (gl, gr) = match p_body {
+                        PropExpr::Rel(RelOp::Le, l, r) => (l, r),
+                        PropExpr::Rel(RelOp::Ge, l, r) => (r, l),
+                        _ => return Err(format!("{name}: MarkovTailContract requires <= or >=")),
+                    };
+                    let base_lin = crate::prover::power_ind::LinearNatExp {
+                        coeffs: vec![0u32; p_nat_vars.len()],
+                        offset: *base_exp,
+                    };
+                    if !check_ratio_pow(gl, *lam_var, *eps_var, exp)
+                        || !check_ratio_pow(gr, *lam_var, *eps_var, &base_lin)
+                    {
+                        return Err(format!("{name}: kernel rejected MarkovTailContract goal"));
+                    }
+                    "universal arbitrary-2p Markov exponential tail contraction".to_string()
+                }
+                PowerIndKind::MarkovStrictStepDecay {
+                    exp,
+                    step,
+                    lam_var,
+                    eps_var,
+                    eps_pos_hyp,
+                    lam_pos_hyp,
+                    lt_hyp,
+                } => {
+                    if *step == 0
+                        || lam_var == eps_var
+                        || *lam_var >= p_val_vars.len()
+                        || *eps_var >= p_val_vars.len()
+                    {
+                        return Err(format!("{name}: kernel rejected MarkovStrictStepDecay params"));
+                    }
+                    verify_sign_hyp_idx(Some(*eps_pos_hyp), *eps_var, true)?;
+                    verify_sign_hyp_idx(Some(*lam_pos_hyp), *lam_var, true)?;
+                    verify_lt_hyp_idx(*lt_hyp, *lam_var, *eps_var)?;
+                    let (gl, gr) = match p_body {
+                        PropExpr::Rel(RelOp::Lt, l, r) => (l, r),
+                        PropExpr::Rel(RelOp::Gt, l, r) => (r, l),
+                        _ => return Err(format!("{name}: MarkovStrictStepDecay requires < or >")),
+                    };
+                    let exp_hi = exp.add_const(*step);
+                    if !check_ratio_pow(gl, *lam_var, *eps_var, &exp_hi)
+                        || !check_ratio_pow(gr, *lam_var, *eps_var, exp)
+                    {
+                        return Err(format!("{name}: kernel rejected MarkovStrictStepDecay goal"));
+                    }
+                    "universal arbitrary-2p Markov strict exponential tail decay".to_string()
+                }
+                PowerIndKind::SymbolicRatioScaling {
+                    exp,
+                    base_poly,
+                    n_var,
+                    n_pos_hyp,
+                } => {
+                    if exp.offset < 2 || *n_var >= p_val_vars.len() {
+                        return Err(format!("{name}: kernel rejected SymbolicRatioScaling params"));
+                    }
+                    verify_sign_hyp_idx(Some(*n_pos_hyp), *n_var, true)?;
+                    let PropExpr::Rel(RelOp::Eq, lhs, rhs) = p_body else {
+                        return Err(format!("{name}: SymbolicRatioScaling requires =="));
+                    };
+                    let n_name = &p_val_vars[*n_var];
+                    let exp_m1 = exp.sub_const(1).unwrap();
+                    let check_dir = |a: &Expr, b: &Expr| -> bool {
+                        let (Expr::Bin(BinOp::Mul, m1, m2), Expr::Bin(BinOp::Div, rp, rn)) = (a, b)
+                        else {
+                            return false;
+                        };
+                        let Expr::Bin(BinOp::Pow, rc, re) = rp.as_ref() else {
+                            return false;
+                        };
+                        if !matches!(rn.as_ref(), Expr::Var(s) if s == n_name)
+                            || expr_to_mpoly(rc, &p_val_vars, env).ok().as_ref() != Some(base_poly)
+                            || parse_linear_nat_exp(re, &p_nat_vars, env).as_ref() != Some(exp)
+                        {
+                            return false;
+                        }
+                        let pair_ok = |r_part: &Expr, n_part: &Expr| -> bool {
+                            if let Expr::Bin(BinOp::Pow, rb, re2) = r_part {
+                                if let Expr::Bin(BinOp::Div, lc, ln) = rb.as_ref() {
+                                    return expr_to_mpoly(lc, &p_val_vars, env).ok().as_ref()
+                                        == Some(base_poly)
+                                        && matches!(ln.as_ref(), Expr::Var(s) if s == n_name)
+                                        && parse_linear_nat_exp(re2, &p_nat_vars, env).as_ref()
+                                            == Some(exp)
+                                        && check_var_pow(n_part, *n_var, &exp_m1);
+                                }
+                            }
+                            false
+                        };
+                        pair_ok(m1, m2) || pair_ok(m2, m1)
+                    };
+                    if !check_dir(lhs, rhs) && !check_dir(rhs, lhs) {
+                        return Err(format!("{name}: kernel rejected SymbolicRatioScaling mismatch"));
+                    }
+                    "universal symbolic (n, d, l) configuration-model O_d(n^-1) ratio scaling"
+                        .to_string()
+                }
+                PowerIndKind::SymbolicMonotoneDecay {
+                    exp,
+                    base_poly,
+                    base_pos_terms,
+                    n1_var,
+                    n2_var,
+                    n1_pos_hyp,
+                    n2_gt_n1_hyp,
+                    rat_hyps,
+                } => {
+                    if n1_var == n2_var
+                        || *n1_var >= p_val_vars.len()
+                        || *n2_var >= p_val_vars.len()
+                    {
+                        return Err(format!("{name}: kernel rejected SymbolicMonotoneDecay vars"));
+                    }
+                    verify_sign_hyp_idx(Some(*n1_pos_hyp), *n1_var, true)?;
+                    verify_lt_hyp_idx(*n2_gt_n1_hyp, *n1_var, *n2_var)?;
+                    let mut k_rat_hyps = Vec::with_capacity(p_hyps.len());
+                    for h in p_hyps {
+                        k_rat_hyps.push(lower_poly_hyp_or_goal(h, &p_val_vars, env)?);
+                    }
+                    if k_rat_hyps != *rat_hyps {
+                        return Err(format!(
+                            "{name}: kernel rejected SymbolicMonotoneDecay hypotheses mismatch"
+                        ));
+                    }
+                    verify_direct_sos_terms_kernel(
+                        name,
+                        p_val_vars.len(),
+                        &k_rat_hyps,
+                        base_poly,
+                        true,
+                        base_pos_terms,
+                    )?;
+                    let (gl, gr) = match p_body {
+                        PropExpr::Rel(RelOp::Lt, l, r) => (l, r),
+                        PropExpr::Rel(RelOp::Gt, l, r) => (r, l),
+                        _ => return Err(format!("{name}: SymbolicMonotoneDecay requires < or >")),
+                    };
+                    let (Expr::Bin(BinOp::Div, lp, ln2), Expr::Bin(BinOp::Div, rp, rn1)) = (gl, gr)
+                    else {
+                        return Err(format!("{name}: SymbolicMonotoneDecay division shape mismatch"));
+                    };
+                    let (Expr::Bin(BinOp::Pow, lc, le), Expr::Bin(BinOp::Pow, rc, re)) =
+                        (lp.as_ref(), rp.as_ref())
+                    else {
+                        return Err(format!("{name}: SymbolicMonotoneDecay power shape mismatch"));
+                    };
+                    let ok = matches!(ln2.as_ref(), Expr::Var(s) if s == &p_val_vars[*n2_var])
+                        && matches!(rn1.as_ref(), Expr::Var(s) if s == &p_val_vars[*n1_var])
+                        && expr_to_mpoly(lc, &p_val_vars, env)? == *base_poly
+                        && expr_to_mpoly(rc, &p_val_vars, env)? == *base_poly
+                        && parse_linear_nat_exp(le, &p_nat_vars, env).as_ref() == Some(exp)
+                        && parse_linear_nat_exp(re, &p_nat_vars, env).as_ref() == Some(exp);
+                    if !ok {
+                        return Err(format!(
+                            "{name}: kernel rejected SymbolicMonotoneDecay goal mismatch"
+                        ));
+                    }
+                    "universal symbolic (n, d, l) Bollobas-McKay strict O_d(n^-1) decay".to_string()
+                }
+                PowerIndKind::InvolutionSumReversal {
+                    sum_var,
+                    m_nat_idx,
+                    rhs_body,
+                    lhs_body,
+                } => {
+                    if !p_hyps.is_empty() || p_nat_vars.len() != 1 || *m_nat_idx != 0 {
+                        return Err(format!(
+                            "{name}: kernel rejected InvolutionSumReversal signature"
+                        ));
+                    }
+                    let m_name = &p_nat_vars[0];
+                    let PropExpr::Rel(
+                        RelOp::Eq,
+                        Expr::Sum {
+                            var: v1,
+                            lo: lo1,
+                            hi: hi1,
+                            body: b1,
+                        },
+                        Expr::Sum {
+                            var: v2,
+                            lo: lo2,
+                            hi: hi2,
+                            body: b2,
+                        },
+                    ) = p_body
+                    else {
+                        return Err(format!("{name}: InvolutionSumReversal requires sum == sum"));
+                    };
+                    if v1 != sum_var
+                        || v2 != sum_var
+                        || eval_expr(lo1, env)?.as_int()? != BigInt::zero()
+                        || eval_expr(lo2, env)?.as_int()? != BigInt::zero()
+                        || !matches!(hi1.as_ref(), Expr::Var(s) if s == m_name)
+                        || !matches!(hi2.as_ref(), Expr::Var(s) if s == m_name)
+                    {
+                        return Err(format!(
+                            "{name}: kernel rejected InvolutionSumReversal bounds/var mismatch"
+                        ));
+                    }
+                    let mut all_v = p_val_vars.clone();
+                    all_v.push(sum_var.clone());
+                    all_v.push(m_name.clone());
+                    let kl = expr_to_mpoly(b1, &all_v, env)?;
+                    let kr = expr_to_mpoly(b2, &all_v, env)?;
+                    if kl != *lhs_body || kr != *rhs_body {
+                        return Err(format!(
+                            "{name}: kernel rejected InvolutionSumReversal summand mismatch"
+                        ));
+                    }
+                    let total = all_v.len();
+                    let k_idx = p_val_vars.len();
+                    let m_idx = p_val_vars.len() + 1;
+                    let mut imgs = Vec::with_capacity(total);
+                    for v in 0..p_val_vars.len() {
+                        imgs.push(MPoly::var(total, v)?);
+                    }
+                    imgs.push(MPoly::var(total, m_idx)?.sub(&MPoly::var(total, k_idx)?));
+                    imgs.push(MPoly::var(total, m_idx)?);
+                    if kr.substitute(&imgs, total)? != kl {
+                        return Err(format!(
+                            "{name}: kernel rejected InvolutionSumReversal (R(m-k) != L(k))"
+                        ));
+                    }
+                    "universal finite-ensemble involution sum reversal".to_string()
+                }
+                PowerIndKind::InvolutionAntisymmZero {
+                    sum_var,
+                    m_nat_idx,
+                    body: cert_body,
+                } => {
+                    if !p_hyps.is_empty() || p_nat_vars.len() != 1 || *m_nat_idx != 0 {
+                        return Err(format!(
+                            "{name}: kernel rejected InvolutionAntisymmZero signature"
+                        ));
+                    }
+                    let m_name = &p_nat_vars[0];
+                    let PropExpr::Rel(RelOp::Eq, lhs, rhs) = p_body else {
+                        return Err(format!("{name}: InvolutionAntisymmZero requires =="));
+                    };
+                    let sum_expr = if eval_expr(rhs, env).and_then(|v| v.as_rat()).ok()
+                        == Some(BigRat::zero())
+                    {
+                        lhs
+                    } else if eval_expr(lhs, env).and_then(|v| v.as_rat()).ok()
+                        == Some(BigRat::zero())
+                    {
+                        rhs
+                    } else {
+                        return Err(format!("{name}: InvolutionAntisymmZero requires zero side"));
+                    };
+                    let Expr::Sum {
+                        var: sv,
+                        lo,
+                        hi,
+                        body: sb,
+                    } = sum_expr
+                    else {
+                        return Err(format!("{name}: InvolutionAntisymmZero requires sum(...)"));
+                    };
+                    if sv != sum_var
+                        || eval_expr(lo, env)?.as_int()? != BigInt::zero()
+                        || !matches!(hi.as_ref(), Expr::Var(s) if s == m_name)
+                    {
+                        return Err(format!(
+                            "{name}: kernel rejected InvolutionAntisymmZero bounds/var mismatch"
+                        ));
+                    }
+                    let mut all_v = p_val_vars.clone();
+                    all_v.push(sum_var.clone());
+                    all_v.push(m_name.clone());
+                    let kg = expr_to_mpoly(sb, &all_v, env)?;
+                    if kg != *cert_body {
+                        return Err(format!(
+                            "{name}: kernel rejected InvolutionAntisymmZero body mismatch"
+                        ));
+                    }
+                    let total = all_v.len();
+                    let k_idx = p_val_vars.len();
+                    let m_idx = p_val_vars.len() + 1;
+                    let mut imgs = Vec::with_capacity(total);
+                    for v in 0..p_val_vars.len() {
+                        imgs.push(MPoly::var(total, v)?);
+                    }
+                    imgs.push(MPoly::var(total, m_idx)?.sub(&MPoly::var(total, k_idx)?));
+                    imgs.push(MPoly::var(total, m_idx)?);
+                    let kg_rev = kg.substitute(&imgs, total)?;
+                    if !kg.add(&kg_rev).is_zero() {
+                        return Err(format!(
+                            "{name}: kernel rejected InvolutionAntisymmZero (G(k) + G(m-k) != 0)"
+                        ));
+                    }
+                    "universal finite-ensemble involution zero-drift antisymmetry".to_string()
+                }
+            };
+            let _ = find_var_sign_hyp;
+            let _ = find_var_lt_hyp;
+            Ok((
+                Tactic::PowerInduction,
+                ProofWitness::PowerInduction { cert },
+                summary,
+            ))
+        }
         AutoPlan::ModDiv(cert) => {
             if refuted {
                 return Err(format!("{name}: mod_div_induction cannot certify refute"));
@@ -2543,21 +3258,48 @@ pub fn verify_auto_plan(
             if !refuted {
                 return Err(format!("{name}: counterexample can only certify 'refute'"));
             }
-            let PropExpr::Forall {
-                vars: pvars,
-                domain: pdomain,
-                hyps,
-                body,
-            } = prop
-            else {
-                return Err(format!("{name}: counterexample requires forall"));
-            };
-            if *pvars != vars || *pdomain != domain || point.len() != vars.len() || !has_distinct_vars(pvars) {
-                return Err(format!("{name}: counterexample arity or domain mismatch"));
+            let (pvars, var_domains, hyps, body): (Vec<String>, Vec<Domain>, &[PropExpr], &PropExpr) =
+                match prop {
+                    PropExpr::Forall {
+                        vars: pv,
+                        domain: pd,
+                        hyps,
+                        body,
+                    } => {
+                        if *pd != domain {
+                            return Err(format!("{name}: counterexample domain mismatch"));
+                        }
+                        (pv.clone(), vec![*pd; pv.len()], hyps.as_slice(), body.as_ref())
+                    }
+                    PropExpr::MultiForall {
+                        binders,
+                        hyps,
+                        body,
+                    } => {
+                        let (nv, vv, vd) = split_multi_binders(binders)?;
+                        if vd != domain {
+                            return Err(format!("{name}: counterexample value domain mismatch"));
+                        }
+                        let mut av = Vec::with_capacity(nv.len() + vv.len());
+                        let mut ad = Vec::with_capacity(nv.len() + vv.len());
+                        for v in nv {
+                            av.push(v);
+                            ad.push(Domain::Nat);
+                        }
+                        for v in vv {
+                            av.push(v);
+                            ad.push(vd);
+                        }
+                        (av, ad, hyps.as_slice(), body.as_ref())
+                    }
+                    _ => return Err(format!("{name}: counterexample requires forall")),
+                };
+            if pvars != vars || point.len() != vars.len() || !has_distinct_vars(&pvars) {
+                return Err(format!("{name}: counterexample arity or variable mismatch"));
             }
             let mut local = env.clone();
-            for (v, val) in vars.iter().zip(point.iter()) {
-                match *pdomain {
+            for ((v, val), vdom) in vars.iter().zip(point.iter()).zip(var_domains.iter()) {
+                match *vdom {
                     Domain::Nat => {
                         if !val.is_integer() || val.is_neg() {
                             return Err(format!("{name}: counterexample {v}={val} not in Nat"));
@@ -2594,7 +3336,7 @@ pub fn verify_auto_plan(
                 .collect();
             let summary_eq = assign.join(", ");
             let ce_prop = (|| -> Option<CounterexampleProp> {
-                if let PropExpr::Rel(goal_op, gl, gr) = body.as_ref() {
+                if let PropExpr::Rel(goal_op, gl, gr) = body {
                     let g_lhs = expr_to_mpoly(gl, &vars, env).ok()?;
                     let g_rhs = expr_to_mpoly(gr, &vars, env).ok()?;
                     let goal_poly = g_lhs.sub(&g_rhs);
@@ -2614,7 +3356,7 @@ pub fn verify_auto_plan(
                     });
                 }
                 if hyps.is_empty() && vars.len() == 1 {
-                    match body.as_ref() {
+                    match body {
                         PropExpr::Dvd(m_e, t_e) => {
                             let modulus = eval_expr(m_e, env).ok()?.as_int().ok()?;
                             return Some(CounterexampleProp::ModDiv {
@@ -4070,6 +4812,187 @@ theorem t : 1 == 1 by exact_rat_eq
     match verify_auto_plan("T47", &p_t47, forged_t47, false, &empty_env) {
         Ok(_) => return Err("SELF-TEST FAILURE: T47 forged PosMult non-strict multiplier x^2 accepted!".to_string()),
         Err(e) => report.push(format!("[TRAP PASS] T47_FORGED_POS_MULT_NONSTRICT_MULTIPLIER: rejected ({e})")),
+    }
+
+    // T48: Forged WeightedPolyYoung omitting `x >= 0` (`y >= 0` only, FALSE at k=1, x=-2, y=1!).
+    let k_plus_2 = Expr::Bin(
+        BinOp::Add,
+        Box::new(Expr::Var("k".to_string())),
+        Box::new(Expr::IntLit(BigInt::from_i64(2))),
+    );
+    let k_plus_1 = Expr::Bin(
+        BinOp::Add,
+        Box::new(Expr::Var("k".to_string())),
+        Box::new(Expr::IntLit(BigInt::one())),
+    );
+    let p_t48 = PropExpr::MultiForall {
+        binders: vec![
+            (vec!["k".to_string()], Domain::Nat),
+            (vec!["x".to_string(), "y".to_string()], Domain::Rat),
+        ],
+        hyps: vec![PropExpr::Rel(
+            RelOp::Ge,
+            Expr::Var("y".to_string()),
+            Expr::IntLit(BigInt::zero()),
+        )],
+        body: Box::new(PropExpr::Rel(
+            RelOp::Le,
+            Expr::Bin(
+                BinOp::Mul,
+                Box::new(Expr::Bin(
+                    BinOp::Mul,
+                    Box::new(k_plus_2.clone()),
+                    Box::new(Expr::Var("x".to_string())),
+                )),
+                Box::new(Expr::Bin(
+                    BinOp::Pow,
+                    Box::new(Expr::Var("y".to_string())),
+                    Box::new(k_plus_1.clone()),
+                )),
+            ),
+            Expr::Bin(
+                BinOp::Add,
+                Box::new(Expr::Bin(
+                    BinOp::Pow,
+                    Box::new(Expr::Var("x".to_string())),
+                    Box::new(k_plus_2.clone()),
+                )),
+                Box::new(Expr::Bin(
+                    BinOp::Mul,
+                    Box::new(k_plus_1),
+                    Box::new(Expr::Bin(
+                        BinOp::Pow,
+                        Box::new(Expr::Var("y".to_string())),
+                        Box::new(k_plus_2),
+                    )),
+                )),
+            ),
+        )),
+    };
+    let forged_t48 = AutoPlan::PowerInd(PowerIndCert {
+        nat_vars: vec!["k".to_string()],
+        val_vars: vec!["x".to_string(), "y".to_string()],
+        val_domain: Domain::Rat,
+        kind: PowerIndKind::WeightedPolyYoung {
+            exp: crate::prover::power_ind::LinearNatExp {
+                coeffs: vec![1],
+                offset: 2,
+            },
+            x_var: 0,
+            y_var: 1,
+            x_nonneg_hyp: Some(0),
+            y_nonneg_hyp: Some(0),
+        },
+    });
+    match verify_auto_plan("T48", &p_t48, forged_t48, false, &empty_env) {
+        Ok(_) => return Err("SELF-TEST FAILURE: T48 forged WeightedPolyYoung missing x>=0 accepted!".to_string()),
+        Err(e) => report.push(format!("[TRAP PASS] T48_FORGED_WEIGHTED_YOUNG_MISSING_NONNEG: rejected ({e})")),
+    }
+
+    // T49: Forged MarkovStrictStepDecay omitting `lam < eps` (FALSE at lam=2, eps=1!).
+    let lam_over_eps = Expr::Bin(
+        BinOp::Div,
+        Box::new(Expr::Var("lam".to_string())),
+        Box::new(Expr::Var("eps".to_string())),
+    );
+    let p_t49 = PropExpr::MultiForall {
+        binders: vec![
+            (vec!["p".to_string()], Domain::Nat),
+            (vec!["lam".to_string(), "eps".to_string()], Domain::Rat),
+        ],
+        hyps: vec![
+            PropExpr::Rel(
+                RelOp::Gt,
+                Expr::Var("eps".to_string()),
+                Expr::IntLit(BigInt::zero()),
+            ),
+            PropExpr::Rel(
+                RelOp::Gt,
+                Expr::Var("lam".to_string()),
+                Expr::IntLit(BigInt::zero()),
+            ),
+        ],
+        body: Box::new(PropExpr::Rel(
+            RelOp::Lt,
+            Expr::Bin(
+                BinOp::Pow,
+                Box::new(lam_over_eps.clone()),
+                Box::new(Expr::Bin(
+                    BinOp::Add,
+                    Box::new(Expr::Bin(
+                        BinOp::Mul,
+                        Box::new(Expr::IntLit(BigInt::from_i64(2))),
+                        Box::new(Expr::Var("p".to_string())),
+                    )),
+                    Box::new(Expr::IntLit(BigInt::from_i64(4))),
+                )),
+            ),
+            Expr::Bin(
+                BinOp::Pow,
+                Box::new(lam_over_eps),
+                Box::new(Expr::Bin(
+                    BinOp::Add,
+                    Box::new(Expr::Bin(
+                        BinOp::Mul,
+                        Box::new(Expr::IntLit(BigInt::from_i64(2))),
+                        Box::new(Expr::Var("p".to_string())),
+                    )),
+                    Box::new(Expr::IntLit(BigInt::from_i64(2))),
+                )),
+            ),
+        )),
+    };
+    let forged_t49 = AutoPlan::PowerInd(PowerIndCert {
+        nat_vars: vec!["p".to_string()],
+        val_vars: vec!["lam".to_string(), "eps".to_string()],
+        val_domain: Domain::Rat,
+        kind: PowerIndKind::MarkovStrictStepDecay {
+            exp: crate::prover::power_ind::LinearNatExp {
+                coeffs: vec![2],
+                offset: 2,
+            },
+            step: 2,
+            lam_var: 0,
+            eps_var: 1,
+            eps_pos_hyp: 0,
+            lam_pos_hyp: 1,
+            lt_hyp: 1,
+        },
+    });
+    match verify_auto_plan("T49", &p_t49, forged_t49, false, &empty_env) {
+        Ok(_) => return Err("SELF-TEST FAILURE: T49 forged MarkovStrictStepDecay missing lam<eps accepted!".to_string()),
+        Err(e) => report.push(format!("[TRAP PASS] T49_FORGED_MARKOV_MISSING_LT_EPS: rejected ({e})")),
+    }
+
+    // T50: Forged InvolutionAntisymmZero claiming `sum(k, 0, m, k) == 0` (FALSE at m=1!).
+    let p_t50 = PropExpr::Forall {
+        vars: vec!["m".to_string()],
+        domain: Domain::Nat,
+        hyps: vec![],
+        body: Box::new(PropExpr::Rel(
+            RelOp::Eq,
+            Expr::Sum {
+                var: "k".to_string(),
+                lo: Box::new(Expr::IntLit(BigInt::zero())),
+                hi: Box::new(Expr::Var("m".to_string())),
+                body: Box::new(Expr::Var("k".to_string())),
+            },
+            Expr::IntLit(BigInt::zero()),
+        )),
+    };
+    let forged_t50 = AutoPlan::PowerInd(PowerIndCert {
+        nat_vars: vec!["m".to_string()],
+        val_vars: vec![],
+        val_domain: Domain::Rat,
+        kind: PowerIndKind::InvolutionAntisymmZero {
+            sum_var: "k".to_string(),
+            m_nat_idx: 0,
+            body: MPoly::var(2, 0)?,
+        },
+    });
+    match verify_auto_plan("T50", &p_t50, forged_t50, false, &empty_env) {
+        Ok(_) => return Err("SELF-TEST FAILURE: T50 forged non-antisymmetric InvolutionAntisymmZero accepted!".to_string()),
+        Err(e) => report.push(format!("[TRAP PASS] T50_FORGED_INVOLUTION_NON_ANTISYMMETRIC: rejected ({e})")),
     }
 
     // Verify NIST FIPS 180-4 SHA-256("abc")

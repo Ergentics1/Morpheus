@@ -284,7 +284,7 @@ fn run_cli() -> Result<(), String> {
         for line in &report {
             println!("{line}");
         }
-        println!("[PASS] morpheus-lang self-test: 47/47 adversarial traps (incl. Universal Prover, IdealEq/Putinar SOS, PosMult/DiffSqPosMult, RatFunc Div-Zero/Sign/Circular, RationalTelescoping, Model Allowlist, FOL/PA/ZFC, APA 7th/PRISMA 2020/Author, Prompt-Injection, Fast ZFC Red/Blue Fuzz, Errata Closed-Forms & White-Box LCF Forgery) + NIST SHA-256 OK");
+        println!("[PASS] morpheus-lang self-test: 50/50 adversarial traps (incl. Universal Prover, IdealEq/Putinar SOS, PosMult/DiffSqPosMult, PowerInduction/InvolutionSum, RatFunc Div-Zero/Sign/Circular, RationalTelescoping, Model Allowlist, FOL/PA/ZFC, APA 7th/PRISMA 2020/Author, Prompt-Injection, Fast ZFC Red/Blue Fuzz, Errata Closed-Forms & White-Box LCF Forgery) + NIST SHA-256 OK");
     }
 
     if do_intake_self_test {

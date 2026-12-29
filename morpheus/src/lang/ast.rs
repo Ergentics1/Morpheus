@@ -121,6 +121,12 @@ pub enum PropExpr {
         hyps: Vec<PropExpr>,
         body: Box<PropExpr>,
     },
+    /// Multi-domain universal quantifier `forall (p : Nat) (x y : Rat), hyps => body` (`v0.5`).
+    MultiForall {
+        binders: Vec<(Vec<String>, Domain)>,
+        hyps: Vec<PropExpr>,
+        body: Box<PropExpr>,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -144,6 +150,7 @@ pub enum Tactic {
     SosCert,
     FarkasLinear,
     SumInduction,
+    PowerInduction,
     ModDivInduction,
     BezoutCoprime,
     IrrationalSqrt,
@@ -174,6 +181,7 @@ impl Tactic {
             "sos_cert" => Some(Self::SosCert),
             "farkas_linear" => Some(Self::FarkasLinear),
             "sum_induction" => Some(Self::SumInduction),
+            "power_induction" => Some(Self::PowerInduction),
             "mod_div_induction" => Some(Self::ModDivInduction),
             "bezout_coprime" => Some(Self::BezoutCoprime),
             "irrational_sqrt" => Some(Self::IrrationalSqrt),
@@ -205,6 +213,7 @@ impl Tactic {
             Self::SosCert => "sos_cert",
             Self::FarkasLinear => "farkas_linear",
             Self::SumInduction => "sum_induction",
+            Self::PowerInduction => "power_induction",
             Self::ModDivInduction => "mod_div_induction",
             Self::BezoutCoprime => "bezout_coprime",
             Self::IrrationalSqrt => "irrational_sqrt",
