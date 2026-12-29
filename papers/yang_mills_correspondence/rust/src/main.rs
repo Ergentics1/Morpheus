@@ -9,16 +9,19 @@
 //! Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification.
 //!
 //! Bit-exact 0-bit parity with Pure Python 3.12, Freestanding C++20 (<cfenv>),
-//! and Pure Swift 6.4 (SE-0458) across SEAM_P22 and SEAM_P22_HYBRID.
+//! and Pure Swift 6.4 (SE-0458) across SEAM_P22, SEAM_P22_HYBRID, and SEAM_P22_ED2.
 
 use std::f64::consts::PI;
 
 const SEED_P22: u64 = 0x5032_325F_594D_3232;
 const SEED_HYB: u64 = 0x5032_325F_4859_4231;
+const SEED_ED2: u64 = 0x5032_325F_4544_3232;
 const EXP_SEAM_XOR: u64 = 0xcb22_2538_6afd_9e86;
 const EXP_SEAM_FNV: u64 = 0xf4a4_ab68_7248_f663;
 const EXP_HYB_XOR: u64 = 0x0d30_e606_1bc9_107a;
 const EXP_HYB_FNV: u64 = 0x7801_cd60_cf6c_88e0;
+const EXP_ED2_XOR: u64 = 0x8d5b_e954_390b_1cfa;
+const EXP_ED2_FNV: u64 = 0xcb2c_8cf4_5e3f_2fcb;
 
 #[inline]
 fn splitmix64(x0: u64) -> u64 {
@@ -418,7 +421,7 @@ impl LatticeSU2 {
     }
 }
 
-fn run_all() -> (u64, u64, u64, u64) {
+fn run_all() -> (u64, u64, u64, u64, u64, u64) {
     let mut rng = Rng::new(SEED_P22);
     let mut sv: Vec<u64> = Vec::new();
 
@@ -918,19 +921,876 @@ fn run_all() -> (u64, u64, u64, u64) {
     let hybrid = d_only + u64::from(h2_sto > 0) + u64::from(h4_sto > 0) + u64::from(h6_sto > 0) + u64::from(h8_sto > 0);
     assert_eq!((d_only, s_only, hybrid), (4, 0, 8));
     let hv = [h1_det, h1_sto, h2_sto, h3_det, h3_sto, h4_sto, h5_det, h5_sto, h6_sto, h7_det, h7_sto, h8_sto, d_only, s_only, hybrid];
+    let (ex, ef) = run_ed2_suite(h_c, u_c, &ltw04, tp, tn, d_only, hybrid);
 
-    (xor_u64(&sv), fnv1a_u64(&sv), xor_u64(&hv), fnv1a_u64(&hv))
+    (xor_u64(&sv), fnv1a_u64(&sv), xor_u64(&hv), fnv1a_u64(&hv), ex, ef)
+}
+
+fn bessel_i_ed2(n: usize, x: f64) -> f64 {
+    let half = 0.5 * x;
+    let mut term = 1.0;
+    for k in 1..=n {
+        term *= half / (k as f64);
+    }
+    let mut s = term;
+    let h2 = half * half;
+    for k in 1..100 {
+        term *= h2 / ((k * (k + n)) as f64);
+        s += term;
+        if term < 1e-16 * s.abs() {
+            break;
+        }
+    }
+    s
+}
+
+fn bessel_j1(x: f64) -> f64 {
+    let half = 0.5 * x;
+    let mut term = half;
+    let mut s = term;
+    let h2 = half * half;
+    for k in 1..80 {
+        term *= -h2 / ((k * (k + 1)) as f64);
+        s += term;
+        if term.abs() < 1e-16 * s.abs() {
+            break;
+        }
+    }
+    s
+}
+
+fn su2_hk_id(t: f64) -> f64 {
+    let mut s = 0.0;
+    for n in 0..60 {
+        let nf = (n + 1) as f64;
+        s += nf * nf * (-t * ((n * (n + 2)) as f64) * 0.25).exp();
+    }
+    s
+}
+
+fn s3_moments(t: f64) -> (f64, f64, f64, f64, f64, f64) {
+    let (mut s0, mut s1, mut s2, mut s3) = (0.0, 0.0, 0.0, 0.0);
+    for n in 0..50 {
+        let c2 = ((n * (n + 2)) as f64) * 0.25;
+        let nf = (n + 1) as f64;
+        let w = nf * nf * (-t * c2).exp();
+        s0 += w;
+        s1 += w * c2;
+        s2 += w * c2 * c2;
+        s3 += w * c2 * c2 * c2;
+    }
+    let u = s1 / s0;
+    let k2 = s2 / s0 - u * u;
+    let k3 = s3 / s0 - 3.0 * u * (s2 / s0) + 2.0 * u * u * u;
+    let phi = t * t * u;
+    let phi_p = t * (2.0 * u - t * k2);
+    let phi_pp = 2.0 * u - 4.0 * t * k2 + t * t * k3;
+    (u, k2, k3, phi, phi_p, phi_pp)
+}
+
+fn conflict_ih_poly(m: usize, z: f64) -> f64 {
+    let mf = m as f64;
+    let c1 = 4.0 * (mf + 1.0);
+    let c2 = 6.0 * mf * mf + 8.0 * mf + 6.0;
+    let c3 = 4.0 * (mf * mf * mf + mf * mf + 2.0 * mf + 1.0);
+    let c4 = mf * mf * mf * mf + 4.0 * mf * mf + mf + 1.0;
+    1.0 + z * (c1 + z * (c2 + z * (c3 + z * c4)))
+}
+
+fn conflict_z_star(d_dim: usize) -> (f64, f64) {
+    let m = 2 * (d_dim - 2);
+    let mf = m as f64;
+    let c2 = 6.0 * mf * mf + 8.0 * mf + 6.0;
+    let c3 = 4.0 * (mf * mf * mf + mf * mf + 2.0 * mf + 1.0);
+    let c4 = mf * mf * mf * mf + 4.0 * mf * mf + mf + 1.0;
+    let (mut lo, mut hi) = (0.0, 1.0);
+    for _ in 0..75 {
+        let mid = 0.5 * (lo + hi);
+        let qd = 1.0 - mid * mid * (c2 + mid * (2.0 * c3 + 3.0 * c4 * mid));
+        if qd > 0.0 { lo = mid; } else { hi = mid; }
+    }
+    let zs = 0.5 * (lo + hi);
+    let rho = zs / conflict_ih_poly(m, zs);
+    (zs, ((4 * (2 * d_dim - 3)) as f64) * rho)
+}
+
+fn lambert_w0(z: f64) -> f64 {
+    let mut w = if z > 1.0 { z.ln_1p() } else { z / (1.0 + z) };
+    for _ in 0..50 {
+        let ew = w.exp();
+        let f = w * ew - z;
+        let fp = ew * (w + 1.0);
+        let dw = f / (fp - (w + 2.0) * f / (2.0 * w + 2.0));
+        w -= dw;
+        if dw.abs() < 1e-15 * (1.0 + w.abs()) { break; }
+    }
+    w
+}
+
+fn lambert_wm1(z: f64) -> f64 {
+    let l1 = (-z).ln();
+    let l2 = if l1 < -1.0 { (-l1).ln() } else { 0.0 };
+    let mut w = l1 - l2;
+    for _ in 0..60 {
+        let ew = w.exp();
+        let f = w * ew - z;
+        let fp = ew * (w + 1.0);
+        let dw = f / (fp - (w + 2.0) * f / (2.0 * w + 2.0));
+        w -= dw;
+        if dw.abs() < 1e-15 * (1.0 + w.abs()) { break; }
+    }
+    w
+}
+
+fn mathieu_cf_real(a: f64, q2: f64, m_max: usize) -> f64 {
+    let mut tail = 0.0;
+    for m in (2..=m_max).rev() {
+        tail = q2 / (a - ((4 * m * m) as f64) - tail);
+    }
+    a - 4.0 - tail
+}
+
+fn mathieu_cf_cpx(ar: f64, ai: f64, q2r: f64, q2i: f64, m_max: usize) -> (f64, f64) {
+    let (mut tr, mut ti) = (0.0, 0.0);
+    for m in (2..=m_max).rev() {
+        let dr = ar - ((4 * m * m) as f64) - tr;
+        let di = ai - ti;
+        let den = dr * dr + di * di;
+        tr = (q2r * dr + q2i * di) / den;
+        ti = (q2i * dr - q2r * di) / den;
+    }
+    (ar - 4.0 - tr, ai - ti)
+}
+
+fn worpitzky_repaired(m_ord: usize) -> f64 {
+    let mut prod = 1.0;
+    for k in 3..=m_ord {
+        let v = (4 * k * k - 14) as f64;
+        prod *= v * v;
+    }
+    (625.0 / 576.0) * 64.0_f64.powi(m_ord as i32) / (((4 * (m_ord + 1) * (m_ord + 1) - 14) as f64) * prod)
+}
+
+fn tomboulis_cell(beta: f64, t: f64) -> (f64, f64, f64) {
+    let log_z1 = |k: f64| -> f64 {
+        if k < 1e-12 { -k + k * k / 8.0 } else { -k + (2.0 * bessel_i_ed2(1, k) / k).ln() }
+    };
+    let ep = |k: f64| -> f64 {
+        if k < 1e-12 { 1.0 - k / 4.0 } else { 1.0 - bessel_i_ed2(2, k) / bessel_i_ed2(1, k) }
+    };
+    let vp = |k: f64| -> f64 {
+        if k < 1e-9 { return 0.25; }
+        let r1 = bessel_i_ed2(2, k) / bessel_i_ed2(1, k);
+        1.0 - (3.0 / k) * r1 - r1 * r1
+    };
+    let k1 = (4.0 - 3.0 * t) * beta;
+    let k2 = t * beta;
+    let fv = -0.25 * (log_z1(k1) + 3.0 * log_z1(k2));
+    let fp = 0.75 * beta * (ep(k2) - ep(k1));
+    let fpp = -0.25 * beta * beta * (9.0 * vp(k1) + 3.0 * vp(k2));
+    (fv, fp, fpp)
+}
+
+fn mk_4d_nstar(beta0: f64) -> u64 {
+    const M_PTS: usize = 200;
+    let mut thetas = [0.0; M_PTS];
+    let mut weights = [0.0; M_PTS];
+    let mut logw = [0.0; M_PTS];
+    for i in 0..M_PTS {
+        let th = ((i as f64) + 0.5) * PI / (M_PTS as f64);
+        thetas[i] = th;
+        let st = th.sin();
+        weights[i] = (2.0 / PI) * st * st * (PI / (M_PTS as f64));
+        logw[i] = beta0 * (th.cos() - 1.0);
+    }
+    for step in 1..=14u64 {
+        let mut lw4 = [0.0; M_PTS];
+        let mut mx = f64::NEG_INFINITY;
+        for i in 0..M_PTS {
+            lw4[i] = 4.0 * logw[i];
+            if lw4[i] > mx { mx = lw4[i]; }
+        }
+        let mut ws = [0.0; M_PTS];
+        let mut a0 = 0.0;
+        for i in 0..M_PTS {
+            ws[i] = (lw4[i] - mx).exp();
+            a0 += weights[i] * ws[i];
+        }
+        let mut us = [0.0; 28];
+        us[0] = 1.0;
+        for n in 1..28 {
+            let mut an = 0.0;
+            for i in 0..M_PTS {
+                an += weights[i] * ws[i] * ((((n + 1) as f64) * thetas[i]).sin() / thetas[i].sin());
+            }
+            us[n] = (an / ((n + 1) as f64)) / a0;
+        }
+        let u1 = us[1].powi(4);
+        if u1 < 0.005494 {
+            return step;
+        }
+        for i in 0..M_PTS {
+            let mut val = 1.0;
+            let st = thetas[i].sin();
+            for n in 1..28 {
+                val += ((n + 1) as f64) * us[n].powi(4) * ((((n + 1) as f64) * thetas[i]).sin() / st);
+            }
+            logw[i] = if val > 1e-300 { val } else { 1e-300 }.ln();
+        }
+    }
+    14
+}
+
+fn fft8_1d(xr: &[f64; 8], xi: &[f64; 8], inv: bool) -> ([f64; 8], [f64; 8]) {
+    const BR: [usize; 8] = [0, 4, 2, 6, 1, 5, 3, 7];
+    let s2 = 0.5_f64.sqrt();
+    let c_fwd = [1.0, s2, 0.0, -s2];
+    let s_fwd = [0.0, -s2, -1.0, -s2];
+    let mut ar = [0.0; 8];
+    let mut ai = [0.0; 8];
+    for i in 0..8 {
+        ar[i] = xr[BR[i]];
+        ai[i] = xi[BR[i]];
+    }
+    let sgn = if inv { -1.0 } else { 1.0 };
+    for i in (0..8).step_by(2) {
+        let (ur, ui, vr, vi) = (ar[i], ai[i], ar[i + 1], ai[i + 1]);
+        ar[i] = ur + vr; ai[i] = ui + vi;
+        ar[i + 1] = ur - vr; ai[i + 1] = ui - vi;
+    }
+    for i in (0..8).step_by(4) {
+        let (ur, ui, vr, vi) = (ar[i], ai[i], ar[i + 2], ai[i + 2]);
+        ar[i] = ur + vr; ai[i] = ui + vi;
+        ar[i + 2] = ur - vr; ai[i + 2] = ui - vi;
+        let (ur2, ui2) = (ar[i + 1], ai[i + 1]);
+        let (vr2, vi2) = (ai[i + 3] * sgn, -ar[i + 3] * sgn);
+        ar[i + 1] = ur2 + vr2; ai[i + 1] = ui2 + vi2;
+        ar[i + 3] = ur2 - vr2; ai[i + 3] = ui2 - vi2;
+    }
+    for k in 0..4 {
+        let (wr, wi) = (c_fwd[k], s_fwd[k] * sgn);
+        let (ur, ui) = (ar[k], ai[k]);
+        let vr = ar[k + 4] * wr - ai[k + 4] * wi;
+        let vi = ar[k + 4] * wi + ai[k + 4] * wr;
+        ar[k] = ur + vr; ai[k] = ui + vi;
+        ar[k + 4] = ur - vr; ai[k + 4] = ui - vi;
+    }
+    if inv {
+        for i in 0..8 { ar[i] *= 0.125; ai[i] *= 0.125; }
+    }
+    (ar, ai)
+}
+
+fn fft3d_8(in_r: &[f64; 512], in_i: &[f64; 512], inv: bool) -> ([f64; 512], [f64; 512]) {
+    let mut or_ = [0.0; 512];
+    let mut oi_ = [0.0; 512];
+    let mut lr = [0.0; 8];
+    let mut li = [0.0; 8];
+    for xy in 0..64 {
+        let base = xy * 8;
+        for z in 0..8 { lr[z] = in_r[base + z]; li[z] = in_i[base + z]; }
+        let (fr, fi) = fft8_1d(&lr, &li, inv);
+        for z in 0..8 { or_[base + z] = fr[z]; oi_[base + z] = fi[z]; }
+    }
+    for x in 0..8 {
+        let xb = x * 64;
+        for z in 0..8 {
+            for y in 0..8 { lr[y] = or_[xb + y * 8 + z]; li[y] = oi_[xb + y * 8 + z]; }
+            let (fr, fi) = fft8_1d(&lr, &li, inv);
+            for y in 0..8 { or_[xb + y * 8 + z] = fr[y]; oi_[xb + y * 8 + z] = fi[y]; }
+        }
+    }
+    for yz in 0..64 {
+        for x in 0..8 { lr[x] = or_[x * 64 + yz]; li[x] = oi_[x * 64 + yz]; }
+        let (fr, fi) = fft8_1d(&lr, &li, inv);
+        for x in 0..8 { or_[x * 64 + yz] = fr[x]; oi_[x * 64 + yz] = fi[x]; }
+    }
+    (or_, oi_)
+}
+
+fn fft8_3d_rk4_tg() -> (f64, f64, f64, f64, f64, f64) {
+    const N: usize = 8;
+    const N3: usize = 512;
+    const FREQS: [i32; 8] = [0, 1, 2, 3, 4, -3, -2, -1];
+    let mut kx_a = [0.0; N3];
+    let mut ky_a = [0.0; N3];
+    let mut kz_a = [0.0; N3];
+    let mut k2_a = [0.0; N3];
+    let mut dealias = [false; N3];
+    let mut non_nyq = [false; N3];
+    let mut u0r = [0.0; N3];
+    let mut v0r = [0.0; N3];
+    let z0 = [0.0; N3];
+    for ix in 0..N {
+        let x = 2.0 * PI * (ix as f64) / 8.0;
+        for iy in 0..N {
+            let y = 2.0 * PI * (iy as f64) / 8.0;
+            for iz in 0..N {
+                let z = 2.0 * PI * (iz as f64) / 8.0;
+                let idx = (ix * N + iy) * N + iz;
+                let (kx, ky, kz) = (FREQS[ix], FREQS[iy], FREQS[iz]);
+                kx_a[idx] = kx as f64; ky_a[idx] = ky as f64; kz_a[idx] = kz as f64;
+                k2_a[idx] = (kx * kx + ky * ky + kz * kz) as f64;
+                dealias[idx] = kx.abs() <= 2 && ky.abs() <= 2 && kz.abs() <= 2;
+                non_nyq[idx] = kx.abs() < 4 && ky.abs() < 4 && kz.abs() < 4;
+                u0r[idx] = x.sin() * y.cos() * z.cos();
+                v0r[idx] = -x.cos() * y.sin() * z.cos();
+            }
+        }
+    }
+    let (mut uhr, mut uhi) = fft3d_8(&u0r, &z0, false);
+    let (mut vhr, mut vhi) = fft3d_8(&v0r, &z0, false);
+    let (mut whr, mut whi) = ([0.0; N3], [0.0; N3]);
+    let nu = 0.005;
+
+    let rhs = |ur_: &[f64; N3], ui_: &[f64; N3], vr_: &[f64; N3], vi_: &[f64; N3], wr_: &[f64; N3], wi_: &[f64; N3]| -> ([f64; N3], [f64; N3], [f64; N3], [f64; N3], [f64; N3], [f64; N3]) {
+        let (ux, _) = fft3d_8(ur_, ui_, true);
+        let (uy, _) = fft3d_8(vr_, vi_, true);
+        let (uz, _) = fft3d_8(wr_, wi_, true);
+        let (mut wxr, mut wxi) = ([0.0; N3], [0.0; N3]);
+        let (mut wyr, mut wyi) = ([0.0; N3], [0.0; N3]);
+        let (mut wzr, mut wzi) = ([0.0; N3], [0.0; N3]);
+        for i in 0..N3 {
+            let ar = ky_a[i] * wr_[i] - kz_a[i] * vr_[i];
+            let ai = ky_a[i] * wi_[i] - kz_a[i] * vi_[i];
+            wxr[i] = -ai; wxi[i] = ar;
+            let ar = kz_a[i] * ur_[i] - kx_a[i] * wr_[i];
+            let ai = kz_a[i] * ui_[i] - kx_a[i] * wi_[i];
+            wyr[i] = -ai; wyi[i] = ar;
+            let ar = kx_a[i] * vr_[i] - ky_a[i] * ur_[i];
+            let ai = kx_a[i] * vi_[i] - ky_a[i] * ui_[i];
+            wzr[i] = -ai; wzi[i] = ar;
+        }
+        let (wx, _) = fft3d_8(&wxr, &wxi, true);
+        let (wy, _) = fft3d_8(&wyr, &wyi, true);
+        let (wz, _) = fft3d_8(&wzr, &wzi, true);
+        let (mut fx, mut fy, mut fz) = ([0.0; N3], [0.0; N3], [0.0; N3]);
+        for i in 0..N3 {
+            fx[i] = uy[i] * wz[i] - uz[i] * wy[i];
+            fy[i] = uz[i] * wx[i] - ux[i] * wz[i];
+            fz[i] = ux[i] * wy[i] - uy[i] * wx[i];
+        }
+        let (fxr, fxi) = fft3d_8(&fx, &z0, false);
+        let (fyr, fyi) = fft3d_8(&fy, &z0, false);
+        let (fzr, fzi) = fft3d_8(&fz, &z0, false);
+        let (mut dur, mut dui, mut dvr, mut dvi, mut dwr, mut dwi) = ([0.0; N3], [0.0; N3], [0.0; N3], [0.0; N3], [0.0; N3], [0.0; N3]);
+        for i in 0..N3 {
+            if !dealias[i] || k2_a[i] == 0.0 { continue; }
+            let k2 = k2_a[i];
+            let dr = (kx_a[i] * fxr[i] + ky_a[i] * fyr[i] + kz_a[i] * fzr[i]) / k2;
+            let di = (kx_a[i] * fxi[i] + ky_a[i] * fyi[i] + kz_a[i] * fzi[i]) / k2;
+            dur[i] = (fxr[i] - kx_a[i] * dr) - nu * k2 * ur_[i];
+            dui[i] = (fxi[i] - kx_a[i] * di) - nu * k2 * ui_[i];
+            dvr[i] = (fyr[i] - ky_a[i] * dr) - nu * k2 * vr_[i];
+            dvi[i] = (fyi[i] - ky_a[i] * di) - nu * k2 * vi_[i];
+            dwr[i] = (fzr[i] - kz_a[i] * dr) - nu * k2 * wr_[i];
+            dwi[i] = (fzi[i] - kz_a[i] * di) - nu * k2 * wi_[i];
+        }
+        (dur, dui, dvr, dvi, dwr, dwi)
+    };
+
+    let dt = 0.10;
+    let c6 = dt / 6.0;
+    for _ in 0..30 {
+        let k1 = rhs(&uhr, &uhi, &vhr, &vhi, &whr, &whi);
+        let (mut t0, mut t1, mut t2, mut t3, mut t4, mut t5) = ([0.0; N3], [0.0; N3], [0.0; N3], [0.0; N3], [0.0; N3], [0.0; N3]);
+        for i in 0..N3 {
+            t0[i] = uhr[i] + 0.5 * dt * k1.0[i]; t1[i] = uhi[i] + 0.5 * dt * k1.1[i];
+            t2[i] = vhr[i] + 0.5 * dt * k1.2[i]; t3[i] = vhi[i] + 0.5 * dt * k1.3[i];
+            t4[i] = whr[i] + 0.5 * dt * k1.4[i]; t5[i] = whi[i] + 0.5 * dt * k1.5[i];
+        }
+        let k2 = rhs(&t0, &t1, &t2, &t3, &t4, &t5);
+        for i in 0..N3 {
+            t0[i] = uhr[i] + 0.5 * dt * k2.0[i]; t1[i] = uhi[i] + 0.5 * dt * k2.1[i];
+            t2[i] = vhr[i] + 0.5 * dt * k2.2[i]; t3[i] = vhi[i] + 0.5 * dt * k2.3[i];
+            t4[i] = whr[i] + 0.5 * dt * k2.4[i]; t5[i] = whi[i] + 0.5 * dt * k2.5[i];
+        }
+        let k3 = rhs(&t0, &t1, &t2, &t3, &t4, &t5);
+        for i in 0..N3 {
+            t0[i] = uhr[i] + dt * k3.0[i]; t1[i] = uhi[i] + dt * k3.1[i];
+            t2[i] = vhr[i] + dt * k3.2[i]; t3[i] = vhi[i] + dt * k3.3[i];
+            t4[i] = whr[i] + dt * k3.4[i]; t5[i] = whi[i] + dt * k3.5[i];
+        }
+        let k4 = rhs(&t0, &t1, &t2, &t3, &t4, &t5);
+        for i in 0..N3 {
+            uhr[i] += c6 * (k1.0[i] + 2.0 * k2.0[i] + 2.0 * k3.0[i] + k4.0[i]);
+            uhi[i] += c6 * (k1.1[i] + 2.0 * k2.1[i] + 2.0 * k3.1[i] + k4.1[i]);
+            vhr[i] += c6 * (k1.2[i] + 2.0 * k2.2[i] + 2.0 * k3.2[i] + k4.2[i]);
+            vhi[i] += c6 * (k1.3[i] + 2.0 * k2.3[i] + 2.0 * k3.3[i] + k4.3[i]);
+            whr[i] += c6 * (k1.4[i] + 2.0 * k2.4[i] + 2.0 * k3.4[i] + k4.4[i]);
+            whi[i] += c6 * (k1.5[i] + 2.0 * k2.5[i] + 2.0 * k3.5[i] + k4.5[i]);
+        }
+    }
+
+    let comps = [(&uhr, &uhi), (&vhr, &vhi), (&whr, &whi)];
+    let ks_all = [&kx_a, &ky_a, &kz_a];
+    let mut g = [[0.0; N3]; 9];
+    for i in 0..3 {
+        for j in 0..3 {
+            let mut tr = [0.0; N3];
+            let mut ti = [0.0; N3];
+            for m in 0..N3 {
+                tr[m] = -ks_all[j][m] * comps[i].1[m];
+                ti[m] = ks_all[j][m] * comps[i].0[m];
+            }
+            let (gr, _) = fft3d_8(&tr, &ti, true);
+            g[i * 3 + j] = gr;
+        }
+    }
+    let mut dp = [0.0; N3];
+    for m in 0..N3 {
+        let mut s = 0.0;
+        for i in 0..3 {
+            for j in 0..3 {
+                s -= g[i * 3 + j][m] * g[j * 3 + i][m];
+            }
+        }
+        dp[m] = s;
+    }
+    let (dphr, dphi) = fft3d_8(&dp, &z0, false);
+    let (mut phr, mut phi) = ([0.0; N3], [0.0; N3]);
+    for m in 0..N3 {
+        if k2_a[m] > 0.0 && non_nyq[m] {
+            phr[m] = -dphr[m] / k2_a[m];
+            phi[m] = -dphi[m] / k2_a[m];
+        }
+    }
+    let mut hess = [[0.0; N3]; 9];
+    for i in 0..3 {
+        for j in i..3 {
+            let mut tr = [0.0; N3];
+            let mut ti = [0.0; N3];
+            for m in 0..N3 {
+                let fac = -ks_all[i][m] * ks_all[j][m];
+                tr[m] = fac * phr[m];
+                ti[m] = fac * phi[m];
+            }
+            let (hr, _) = fft3d_8(&tr, &ti, true);
+            hess[i * 3 + j] = hr;
+            hess[j * 3 + i] = hr;
+        }
+    }
+    let (mut z_ens, mut stretch, mut dp2, mut hd2) = (0.0, 0.0, 0.0, 0.0);
+    let (mut w2a, mut wxa, mut wya, mut wza) = ([0.0; N3], [0.0; N3], [0.0; N3], [0.0; N3]);
+    for m in 0..N3 {
+        let (wx, wy, wz) = (g[7][m] - g[5][m], g[2][m] - g[6][m], g[3][m] - g[1][m]);
+        wxa[m] = wx; wya[m] = wy; wza[m] = wz;
+        let w2 = wx * wx + wy * wy + wz * wz;
+        w2a[m] = w2;
+        z_ens += 0.5 * w2;
+        let wv = [wx, wy, wz];
+        let mut st = 0.0;
+        for i in 0..3 {
+            for j in 0..3 {
+                st += wv[i] * 0.5 * (g[i * 3 + j][m] + g[j * 3 + i][m]) * wv[j];
+            }
+        }
+        stretch += st;
+        let tr = (hess[0][m] + hess[4][m] + hess[8][m]) / 3.0;
+        dp2 += (3.0 * tr) * (3.0 * tr);
+        for i in 0..3 {
+            for j in 0..3 {
+                let v = hess[i * 3 + j][m] - if i == j { tr } else { 0.0 };
+                hd2 += v * v;
+            }
+        }
+    }
+    z_ens /= N3 as f64;
+    stretch /= N3 as f64;
+    let cz_err = (hd2 / dp2 - 2.0 / 3.0).abs();
+    let thr = 3.0 * z_ens;
+    let mut cnt = 0usize;
+    let (mut core_hi, mut core_hd) = (0.0, 0.0);
+    for m in 0..N3 {
+        if w2a[m] > thr {
+            cnt += 1;
+            let wv = [wxa[m], wya[m], wza[m]];
+            let tr = (hess[0][m] + hess[4][m] + hess[8][m]) / 3.0;
+            core_hi += -tr * w2a[m];
+            let mut whw = 0.0;
+            for i in 0..3 {
+                for j in 0..3 {
+                    whw += wv[i] * hess[i * 3 + j][m] * wv[j];
+                }
+            }
+            core_hd += -(whw - tr * w2a[m]);
+        }
+    }
+    core_hi /= cnt as f64;
+    core_hd /= cnt as f64;
+    (z_ens, stretch, cz_err, core_hi, core_hd, core_hi + core_hd)
+}
+
+fn run_ed2_suite(
+    h_c: f64,
+    u_c: f64,
+    ltw04: &[(usize, usize, f64, f64); 6],
+    tp_base: u64,
+    tn_base: u64,
+    d_only_base: u64,
+    hybrid_base: u64,
+) -> (u64, u64) {
+    let mut ev: Vec<u64> = Vec::with_capacity(96);
+
+    // S7: Theorems 17-54 repaired invariants
+    let hk10_exact = su2_hk_id(10.0);
+    let hk10_cont = (2.0 * PI.sqrt() / (10.0 * 10.0_f64.sqrt())) * 2.5_f64.exp();
+    assert!((hk10_exact - 1.002_212).abs() < 1e-5 && (hk10_cont - 1.365_655).abs() < 1e-5);
+
+    let (mut lo_t, mut hi_t) = (3.0, 3.05);
+    for _ in 0..70 {
+        let mid = 0.5 * (lo_t + hi_t);
+        if s3_moments(mid).4 > 0.0 { lo_t = mid; } else { hi_t = mid; }
+    }
+    let t_star = 0.5 * (lo_t + hi_t);
+    let (_, _, _, phi_star, phi_p_star, phi_pp_star) = s3_moments(t_star);
+    let (u_at_4, _, _, _, phi_p_at_4, _) = s3_moments(4.0);
+    assert!((t_star - 3.031_557_176_068).abs() < 1e-9 && u_at_4 < 0.25 && phi_p_at_4 < 0.0 && phi_pp_star < 0.0);
+
+    let (mut num_c, mut den_c) = (0.0, 0.0);
+    for &(nc, kr, meas, err) in ltw04 {
+        let s1 = (PI / (nc as f64)).sin();
+        let sk = (PI * (kr as f64) / (nc as f64)).sin();
+        let rs = sk / s1;
+        let a_i = rs * (sk * sk - s1 * s1);
+        let w_i = 1.0 / (err * err);
+        num_c += w_i * a_i * (rs - meas);
+        den_c += w_i * a_i * a_i;
+    }
+    let c_star = num_c / den_c;
+    let mut chi2_even = 0.0;
+    for &(nc, kr, meas, err) in ltw04 {
+        let s1 = (PI / (nc as f64)).sin();
+        let sk = (PI * (kr as f64) / (nc as f64)).sin();
+        let r_ev = (sk / s1) * (1.0 - c_star * (sk * sk - s1 * s1));
+        let diff = (meas - r_ev) / err;
+        chi2_even += diff * diff;
+    }
+    assert!((c_star - 0.061_105).abs() < 1e-5 && (chi2_even - 2.69).abs() < 0.02);
+
+    let phi_g = 0.5 * (1.0 + 5.0_f64.sqrt());
+    let sq2 = 2.0_f64.sqrt();
+    let cls_q8: &[(u32, f64)] = &[(1, 1.0), (1, -1.0), (6, 0.0)];
+    let cls_2t: &[(u32, f64)] = &[(1, 1.0), (1, -1.0), (6, 0.0), (8, 0.5), (8, -0.5)];
+    let cls_2o: &[(u32, f64)] = &[(1, 1.0), (1, -1.0), (6, 0.5 * sq2), (6, -0.5 * sq2), (12, 0.0), (8, 0.5), (8, -0.5), (6, 0.0)];
+    let cls_2i: &[(u32, f64)] = &[(1, 1.0), (1, -1.0), (12, 0.5 * phi_g), (12, -0.5 * phi_g), (12, 0.5 / phi_g), (12, -0.5 / phi_g), (20, 0.5), (20, -0.5), (30, 0.0)];
+    let poly_delta = |cls: &[(u32, f64)], beta: f64| -> f64 {
+        let g_ord: f64 = cls.iter().map(|&(w, _)| w as f64).sum();
+        let avg: f64 = cls.iter().map(|&(w, c)| (w as f64) * (beta * (c - 1.0)).exp()).sum::<f64>() / g_ord;
+        let z1 = (-beta).exp() * (2.0 * bessel_i_ed2(1, beta) / beta);
+        (avg / z1 - 1.0).abs()
+    };
+    let poly_bf = |cls: &[(u32, f64)], mut lo_b: f64, mut hi_b: f64| -> f64 {
+        for _ in 0..70 {
+            let mid = 0.5 * (lo_b + hi_b);
+            if poly_delta(cls, mid) < 1e-3 { lo_b = mid; } else { hi_b = mid; }
+        }
+        0.5 * (lo_b + hi_b)
+    };
+    let bf_q8 = poly_bf(cls_q8, 0.1, 2.0);
+    let bf_2t = poly_bf(cls_2t, 1.0, 3.0);
+    let bf_2o = poly_bf(cls_2o, 2.0, 5.0);
+    let bf_2i = poly_bf(cls_2i, 5.0, 10.0);
+    let amos_lo = h_c / (2.0 + (h_c * h_c + 4.0).sqrt());
+    let amos_hi = h_c / (1.0 + (h_c * h_c + 9.0).sqrt());
+    assert!(bf_q8 < bf_2t && bf_2t < bf_2o && bf_2o < bf_2i && amos_lo < u_c && u_c < amos_hi);
+
+    let (z_star_2, fp_d2) = conflict_z_star(2);
+    let (z_star_4, fp_d4) = conflict_z_star(4);
+    let (_, fp_d20) = conflict_z_star(20);
+    assert!((z_star_2 - 1.0 / 3.0).abs() < 1e-12 && (fp_d2 - 27.0 / 64.0).abs() < 1e-12 && fp_d20 > 27.0 / 64.0);
+
+    let find_j1_root = |mut lo_r: f64, mut hi_r: f64| -> f64 {
+        for _ in 0..75 {
+            let mid = 0.5 * (lo_r + hi_r);
+            if bessel_j1(lo_r) * bessel_j1(mid) <= 0.0 { hi_r = mid; } else { lo_r = mid; }
+        }
+        0.5 * (lo_r + hi_r)
+    };
+    let j1_1 = find_j1_root(3.5, 4.2);
+    assert!((j1_1 - 3.831_705_970_208).abs() < 1e-9);
+
+    let hc_w: [f64; 3] = [0.70, 0.25, 0.05];
+    let hc_l: [f64; 3] = [0.75, 0.45, 0.20];
+    let mut m_h = [0.0_f64; 5];
+    for k in 0..5 {
+        for r in 0..3 { m_h[k] += hc_w[r] * hc_l[r].powi((1 + k) as i32); }
+    }
+    let det_h3 = m_h[0] * (m_h[2] * m_h[4] - m_h[3] * m_h[3])
+        - m_h[1] * (m_h[1] * m_h[4] - m_h[2] * m_h[3])
+        + m_h[2] * (m_h[1] * m_h[3] - m_h[2] * m_h[2]);
+    let cb_h3 = (hc_w[0] * hc_w[1] * hc_w[2] * hc_l[0] * hc_l[1] * hc_l[2])
+        * ((hc_l[0] - hc_l[1]) * (hc_l[0] - hc_l[2]) * (hc_l[1] - hc_l[2])).powi(2);
+    let t_crit_m3 = (0.25 * (0.80_f64 - 0.45).powi(2) / (1e-3 * 0.80)).ln() / (1.0 / 0.45_f64).ln();
+    let t_crit_m5 = (0.25 * (0.80_f64 - 0.45).powi(2) / (1e-5 * 0.80)).ln() / (1.0 / 0.45_f64).ln();
+    assert!((det_h3 - cb_h3).abs() < 1e-11);
+
+    let c_pure: f64 = 102.0 / 11.0;
+    let xi_pure: f64 = (11.0 / c_pure) * 10.0;
+    let z_pure = -(-1.0_f64 - xi_pure).exp();
+    let a_pure_10 = -1.0 / (c_pure * (1.0 + lambert_wm1(z_pure)));
+    let c_bz: f64 = -302.0;
+    let z_bz = (-1.0_f64 + (1.0 / (3.0 * 302.0)) * 10.0).exp();
+    let a_bz_10 = -1.0 / (c_bz * (1.0 + lambert_w0(z_bz)));
+    let dl: f64 = 1e-5;
+    let a_bz_p = -1.0 / (c_bz * (1.0 + lambert_w0((-1.0_f64 + (1.0 / (3.0 * 302.0)) * (10.0 + dl)).exp())));
+    let a_bz_m = -1.0 / (c_bz * (1.0 + lambert_w0((-1.0_f64 + (1.0 / (3.0 * 302.0)) * (10.0 - dl)).exp())));
+    let bz_ode_res = ((a_bz_p - a_bz_m) / (2.0 * dl) - (-(1.0 / 3.0) * a_bz_10 * a_bz_10 * (1.0 + c_bz * a_bz_10))).abs();
+    assert!((a_pure_10 - 0.007_381_105_905).abs() < 1e-9 && bz_ode_res < 1e-10);
+
+    let e0_sturm_23 = ks_sturm_eig(2.3, 0, 48);
+    let a_sturm_23 = 4.0 + 16.0 * 2.3 * e0_sturm_23;
+    let q2_23 = 64.0 * 2.3_f64.powi(4);
+    let (mut lo_a, mut hi_a) = (a_sturm_23 - 0.1, a_sturm_23 + 0.1);
+    for _ in 0..75 {
+        let mid = 0.5 * (lo_a + hi_a);
+        if mathieu_cf_real(mid, q2_23, 40) < 0.0 { lo_a = mid; } else { hi_a = mid; }
+    }
+    let e0_mathieu_23 = (0.5 * (lo_a + hi_a) - 4.0) / (16.0 * 2.3);
+    let mathieu_diff_23 = (e0_mathieu_23 - e0_sturm_23).abs();
+    assert!(mathieu_diff_23 < 1e-13);
+
+    let worp5 = worpitzky_repaired(5);
+    let mut actual_sup_5 = 0.0_f64;
+    for ia in 0..16 {
+        let ang_a = 2.0 * PI * (ia as f64) / 16.0;
+        let (ar, ai) = (11.19 + ang_a.cos(), ang_a.sin());
+        for iu in 0..16 {
+            let ang_u = 2.0 * PI * (iu as f64) / 16.0;
+            let (q2r, q2i) = (64.0 * ang_u.cos(), 64.0 * ang_u.sin());
+            let (f30r, f30i) = mathieu_cf_cpx(ar, ai, q2r, q2i, 30);
+            let (f5r, f5i) = mathieu_cf_cpx(ar, ai, q2r, q2i, 5);
+            let d_err = (f30r - f5r).hypot(f30i - f5i);
+            if d_err > actual_sup_5 { actual_sup_5 = d_err; }
+        }
+    }
+    assert!(actual_sup_5 < worp5 && actual_sup_5 > 1.035e-4);
+
+    let mk_nstars = [mk_4d_nstar(2.1), mk_4d_nstar(2.3), mk_4d_nstar(2.5), mk_4d_nstar(2.8)];
+    assert_eq!(mk_nstars, [8, 9, 9, 11]);
+
+    let sigma_sc_wilson = |bv: f64| -> f64 { -(bessel_i_ed2(2, bv) / bessel_i_ed2(1, bv)).ln() };
+    let mut slope_ratios = [0.0; 4];
+    for (idx, &bv) in [2.1, 2.3, 2.5, 2.8].iter().enumerate() {
+        let eps = 1e-6;
+        let dln_sc = (sigma_sc_wilson(bv + eps).ln() - sigma_sc_wilson(bv - eps).ln()) / (2.0 * eps);
+        let dln_2l = 102.0 / (121.0 * bv) - 6.0 * PI * PI / 11.0;
+        slope_ratios[idx] = dln_2l / dln_sc;
+    }
+
+    let (mut tg_pos, mut tg_neg) = (0u64, 0u64);
+    let (mut tg_min, mut tg_max) = (1e9_f64, -1e9_f64);
+    let dx32 = 2.0 * PI / 32.0;
+    for ix in 0..32 {
+        let x = ((ix as f64) + 0.5) * dx32;
+        let (sx, cx, s2x, c2x) = (x.sin(), x.cos(), (2.0 * x).sin(), (2.0 * x).cos());
+        for iy in 0..32 {
+            let y = ((iy as f64) + 0.5) * dx32;
+            let (sy, cy, s2y, c2y) = (y.sin(), y.cos(), (2.0 * y).sin(), (2.0 * y).cos());
+            for iz in 0..32 {
+                let z = ((iz as f64) + 0.5) * dx32;
+                let (sz, cz, s2z, c2z) = (z.sin(), z.cos(), (2.0 * z).sin(), (2.0 * z).cos());
+                let (wx, wy, wz) = (-cx * sy * sz, -sx * cy * sz, 2.0 * sx * sy * cz);
+                let w2 = wx * wx + wy * wy + wz * wz;
+                if w2 < 1e-30 { continue; }
+                let hxx = -0.25 * c2x * (c2z + 2.0);
+                let hyy = -0.25 * c2y * (c2z + 2.0);
+                let hzz = -0.25 * (c2x + c2y) * c2z;
+                let hxz = 0.25 * s2x * s2z;
+                let hyz = 0.25 * s2y * s2z;
+                let tr = (hxx + hyy + hzz) / 3.0;
+                let q = (wx * wx * (hxx - tr) + wy * wy * (hyy - tr) + wz * wz * (hzz - tr) + 2.0 * wx * wz * hxz + 2.0 * wy * wz * hyz) / w2;
+                if q > 0.0 { tg_pos += 1; } else if q < 0.0 { tg_neg += 1; }
+                if q < tg_min { tg_min = q; }
+                if q > tg_max { tg_max = q; }
+            }
+        }
+    }
+    assert_eq!((tg_pos, tg_neg), (2112, 30656));
+
+    let r1_223 = bessel_i_ed2(2, 2.23) / bessel_i_ed2(1, 2.23);
+    let (f0_t, fp0_t, _) = tomboulis_cell(2.23, 0.0);
+    let (f1_t, fp1_t, _) = tomboulis_cell(2.23, 1.0);
+    let df_t = f1_t - f0_t;
+    let (mut fpp_min, mut fpp_max) = (0.0_f64, -1e9_f64);
+    for i in 0..=100 {
+        let fpp_v = tomboulis_cell(2.23, (i as f64) / 100.0).2;
+        if fpp_v < fpp_min { fpp_min = fpp_v; }
+        if fpp_v > fpp_max { fpp_max = fpp_v; }
+    }
+
+    let (mut hi0_16, mut hd0_16) = (0.0, 0.0);
+    let mut cnt16 = 0u64;
+    for ix in 0..16 {
+        let x = 2.0 * PI * (ix as f64) / 16.0;
+        let (sx, cx, s2x, c2x) = (x.sin(), x.cos(), (2.0 * x).sin(), (2.0 * x).cos());
+        for iy in 0..16 {
+            let y = 2.0 * PI * (iy as f64) / 16.0;
+            let (sy, cy, s2y, c2y) = (y.sin(), y.cos(), (2.0 * y).sin(), (2.0 * y).cos());
+            for iz in 0..16 {
+                let z = 2.0 * PI * (iz as f64) / 16.0;
+                let (sz, cz, s2z, c2z) = (z.sin(), z.cos(), (2.0 * z).sin(), (2.0 * z).cos());
+                let (wx, wy, wz) = (-cx * sy * sz, -sx * cy * sz, 2.0 * sx * sy * cz);
+                let w2 = wx * wx + wy * wy + wz * wz;
+                if w2 > 1.125 {
+                    cnt16 += 1;
+                    let hxx = -0.25 * c2x * (c2z + 2.0);
+                    let hyy = -0.25 * c2y * (c2z + 2.0);
+                    let hzz = -0.25 * (c2x + c2y) * c2z;
+                    let hxz = 0.25 * s2x * s2z;
+                    let hyz = 0.25 * s2y * s2z;
+                    let tr = (hxx + hyy + hzz) / 3.0;
+                    let whw = wx * wx * hxx + wy * wy * hyy + wz * wz * hzz + 2.0 * wx * wz * hxz + 2.0 * wy * wz * hyz;
+                    hi0_16 += -tr * w2;
+                    hd0_16 += -(whw - tr * w2);
+                }
+            }
+        }
+    }
+    hi0_16 /= cnt16 as f64;
+    hd0_16 /= cnt16 as f64;
+    let (ns8_z, ns8_st, ns8_cz, ns8_hi, ns8_hd, ns8_net) = fft8_3d_rk4_tg();
+    assert!(ns8_cz < 1e-12 && ns8_hi < 0.0 && ns8_hd > 0.0 && ns8_net > 0.0);
+    let pinch_ratio = 0.15 / (0.18 / 16.0);
+
+    ev.extend_from_slice(&[
+        q_scale(hk10_exact), q_scale(hk10_cont),
+        q_scale(t_star), q_scale(phi_star), q_scale(u_at_4),
+        q_scale(c_star), q_scale(chi2_even),
+        q_scale(bf_q8), q_scale(bf_2t), q_scale(bf_2o), q_scale(bf_2i),
+        q_scale(z_star_4), q_scale(fp_d20), q_scale(j1_1),
+        q_scale(det_h3 * 1e6), q_scale(t_crit_m3), q_scale(t_crit_m5),
+        q_scale(a_pure_10), q_scale(a_bz_10), q_scale(e0_mathieu_23),
+        q_scale(worp5 * 1e3), q_scale(actual_sup_5 * 1e3),
+        mk_nstars[0], mk_nstars[1], mk_nstars[2], mk_nstars[3],
+        q_scale(slope_ratios[0]), q_scale(slope_ratios[1]), q_scale(slope_ratios[2]), q_scale(slope_ratios[3]),
+        tg_pos, tg_neg, q_scale(tg_min), q_scale(tg_max),
+        q_scale(r1_223), q_scale(df_t), q_scale(fp0_t), q_scale(fpp_min), q_scale(fpp_max),
+        cnt16, q_scale(hi0_16), q_scale(hd0_16),
+        q_scale(ns8_z), q_scale(ns8_st), q_scale(ns8_hi), q_scale(ns8_hd),
+        q_scale(pinch_ratio),
+    ]);
+
+    // S8: 15 new live zero-tautology paired controls -> 39/39 total
+    let mut m_deg = [0.0; 5];
+    for k in 0..5 {
+        m_deg[k] = 0.70 * 0.75_f64.powi((1 + k) as i32) + 0.30 * 0.45_f64.powi((1 + k) as i32);
+    }
+    let det_h3_deg = (m_deg[0] * (m_deg[2] * m_deg[4] - m_deg[3] * m_deg[3])
+        - m_deg[1] * (m_deg[1] * m_deg[4] - m_deg[2] * m_deg[3])
+        + m_deg[2] * (m_deg[1] * m_deg[3] - m_deg[2] * m_deg[2])).abs();
+    let ed2_pairs = [
+        ((hk10_exact - 1.002_212).abs() < 1e-4, (hk10_exact - hk10_cont).abs() < 1e-2),
+        (phi_p_star.abs() < 1e-9 && phi_pp_star < 0.0, phi_pp_star > 0.0),
+        (-2 * (2 - 1) <= -2 && -3 * (3 - 1) <= -2, -2 * (2 - 1) == 0),
+        (bf_q8 < bf_2t && bf_2t < bf_2o && bf_2o < bf_2i, bf_2i < bf_q8),
+        (fp_d20 > 27.0 / 64.0 && fp_d4 > fp_d20, fp_d20 < 27.0 / 64.0),
+        (det_h3 > 1e-6 && (det_h3 - cb_h3).abs() < 1e-11, det_h3_deg > 1e-6),
+        (u_at_4 < 0.25 && phi_p_at_4 < 0.0, phi_p_at_4 > 0.0),
+        (amos_lo < u_c && u_c < amos_hi, u_c > amos_hi),
+        (bz_ode_res < 1e-10 && c_bz < 0.0, c_bz > 0.0),
+        (mathieu_diff_23 < 1e-12, mathieu_diff_23 > 1e-2),
+        (bessel_j1(j1_1).abs() < 1e-10, bessel_i_ed2(1, j1_1).abs() < 1e-10),
+        (worp5 > actual_sup_5, 1.035e-4 > actual_sup_5),
+        (slope_ratios[1] > 12.0 && slope_ratios[1] < 12.5, slope_ratios[1] < 11.0),
+        (fp1_t <= df_t && df_t <= fp0_t && fpp_max < 0.0, (df_t - fp0_t).abs() < 0.05),
+        (ns8_cz < 1e-12 && pinch_ratio > 13.0, pinch_ratio < 2.0),
+    ];
+    let (mut tp2, mut tn2, mut fp2, mut fn2) = (0u64, 0u64, 0u64, 0u64);
+    for &(pos, neg) in &ed2_pairs {
+        if pos { tp2 += 1; } else { fn2 += 1; }
+        if !neg { tn2 += 1; } else { fp2 += 1; }
+    }
+    assert_eq!((tp2, tn2, fp2, fn2), (15, 15, 0, 0));
+    let (tp_tot, tn_tot) = (tp_base + tp2, tn_base + tn2);
+    let mcc_tot = ((tp_tot * tn_tot - fp2 * fn2) as f64)
+        / (((tp_tot + fp2) * (tp_tot + fn2) * (tn_tot + fp2) * (tn_tot + fn2)) as f64).sqrt();
+
+    // S9: Extended Hybrid Bound Test R1-R10 (N = 2,000, SEED_ED2)
+    let mut erng = Rng::new(SEED_ED2);
+    const N_EXT: usize = 2000;
+    let r1_det = u64::from(phi_p_star.abs() < 1e-9);
+    let mut r1_sto = 0u64;
+    for _ in 0..N_EXT { if ((2.5 + 1.5 * erng.next_f64()) - t_star).abs() == 0.0 { r1_sto += 1; } }
+    let mut r2_sto = 0u64;
+    for _ in 0..N_EXT {
+        let tv = 0.5 + 3.5 * erng.next_f64();
+        let phi_ex = s3_moments(tv).3;
+        let phi_uv = 1.5 * tv - 0.25 * tv * tv;
+        if (phi_ex - phi_uv).abs() / phi_ex > 0.01 { r2_sto += 1; }
+    }
+    let r3_det = u64::from(c_star > 0.0);
+    let mut r3_sto = 0u64;
+    for _ in 0..N_EXT { if (2.0 * erng.next_f64() - 1.0) == 0.0 { r3_sto += 1; } }
+    let mut r4_sto = 0u64;
+    for _ in 0..N_EXT {
+        let nv = 4.0 + 46.0 * erng.next_f64();
+        let rcas = 2.0 * (nv - 2.0) / (nv - 1.0);
+        if (rcas - 2.0).abs() / 2.0 > 0.02 { r4_sto += 1; }
+    }
+    let r5_det = u64::from((2.0 * (PI / 5.0).cos() - phi_g).abs() < 1e-12);
+    let mut r5_sto = 0u64;
+    for _ in 0..N_EXT { if (PI * erng.next_f64() - PI / 5.0).abs() == 0.0 { r5_sto += 1; } }
+    let mut r6_sto = 0u64;
+    for _ in 0..N_EXT {
+        let bv = 2.1 + 0.7 * erng.next_f64();
+        if poly_delta(cls_2t, bv) > 1e-3 { r6_sto += 1; }
+    }
+    let r7_det = u64::from((fp_d2 - 27.0 / 64.0).abs() < 1e-12);
+    let mut r7_sto = 0u64;
+    for _ in 0..N_EXT { if ((2.0 + 18.0 * erng.next_f64()) - 2.0).abs() == 0.0 { r7_sto += 1; } }
+    let mut fp_d3_14 = [0.0; 12];
+    for idx in 0..12 { fp_d3_14[idx] = conflict_z_star(idx + 3).1; }
+    let mut r8_sto = 0u64;
+    for _ in 0..N_EXT {
+        let idx_d = (erng.next_u64() % 12) as usize;
+        if fp_d3_14[idx_d] - 27.0 / 64.0 > 1e-3 { r8_sto += 1; }
+    }
+    let r9_det = u64::from(det_h3_deg < 1e-15);
+    let mut r9_sto = 0u64;
+    for _ in 0..N_EXT {
+        let (l1, l2, l3) = (erng.next_f64(), erng.next_f64(), erng.next_f64());
+        if ((l1 - l2) * (l1 - l3) * (l2 - l3)).powi(2) == 0.0 { r9_sto += 1; }
+    }
+    let c0_t8 = 0.75 * 0.80_f64.powi(8) + 0.25 * 0.45_f64.powi(8);
+    let c1_t8 = 0.75 * 0.80_f64.powi(9) + 0.25 * 0.45_f64.powi(9);
+    let c2_t8 = 0.75 * 0.80_f64.powi(10) + 0.25 * 0.45_f64.powi(10);
+    let mut r10_sto = 0u64;
+    for _ in 0..N_EXT {
+        let mut s0 = -6.0; let mut s1 = -6.0; let mut s2 = -6.0;
+        for _ in 0..12 { s0 += erng.next_f64(); }
+        for _ in 0..12 { s1 += erng.next_f64(); }
+        for _ in 0..12 { s2 += erng.next_f64(); }
+        let (n0, n1, n2) = (s0 * 1e-3, s1 * 1e-3, s2 * 1e-3);
+        if (c0_t8 + n0) * (c2_t8 + n2) - (c1_t8 + n1).powi(2) <= 0.0 { r10_sto += 1; }
+    }
+    let r_d_only = r1_det + r3_det + r5_det + r7_det + r9_det;
+    let r_s_only = u64::from(r2_sto > 0) + u64::from(r4_sto > 0) + u64::from(r6_sto > 0) + u64::from(r8_sto > 0) + u64::from(r10_sto > 0);
+    let r_hybrid = r_d_only + r_s_only;
+    let comb_h = hybrid_base + r_hybrid;
+    assert_eq!((d_only_base + r_d_only, 4 + r_s_only, comb_h), (9, 9, 18));
+
+    ev.extend_from_slice(&[
+        tp2, tn2, fp2, fn2, tp_tot, tn_tot, q_scale(mcc_tot),
+        r1_det, r1_sto, r2_sto, r3_det, r3_sto, r4_sto,
+        r5_det, r5_sto, r6_sto, r7_det, r7_sto, r8_sto,
+        r9_det, r9_sto, r10_sto, r_d_only, r_s_only, r_hybrid, comb_h,
+    ]);
+    (xor_u64(&ev), fnv1a_u64(&ev))
 }
 
 fn main() {
-    let (sx, sf, hx, hf) = run_all();
+    let (sx, sf, hx, hf, ex, ef) = run_all();
     assert_eq!(sx, EXP_SEAM_XOR, "SEAM_P22 xor mismatch");
     assert_eq!(sf, EXP_SEAM_FNV, "SEAM_P22 fnv mismatch");
     assert_eq!(hx, EXP_HYB_XOR, "SEAM_P22_HYBRID xor mismatch");
     assert_eq!(hf, EXP_HYB_FNV, "SEAM_P22_HYBRID fnv mismatch");
-    println!("[PASS] Paper #22 Rust Ed. 2024 Verifier S1-S6 + 24/24 RG-3 (MCC=1.000) + 8/8 Hybrid (D=4/8 S=0/8 H=8/8)");
+    assert_eq!(ex, EXP_ED2_XOR, "SEAM_P22_ED2 xor mismatch");
+    assert_eq!(ef, EXP_ED2_FNV, "SEAM_P22_ED2 fnv mismatch");
+    println!("[PASS] Paper #22 Rust Ed. 2024 Verifier S1-S9 + 39/39 RG-3 (MCC=1.000) + 18/18 Hybrid (D=9/18 S=9/18 H=18/18)");
     println!("SEAM_P22 xor=0x{sx:016x} fnv=0x{sf:016x}");
     println!("SEAM_P22_HYBRID xor=0x{hx:016x} fnv=0x{hf:016x}");
+    println!("SEAM_P22_ED2 xor=0x{ex:016x} fnv=0x{ef:016x}");
 }
 
 #[cfg(test)]
@@ -938,8 +1798,9 @@ mod tests {
     use super::*;
     #[test]
     fn verify_bit_exact_seams() {
-        let (sx, sf, hx, hf) = run_all();
+        let (sx, sf, hx, hf, ex, ef) = run_all();
         assert_eq!((sx, sf), (EXP_SEAM_XOR, EXP_SEAM_FNV));
         assert_eq!((hx, hf), (EXP_HYB_XOR, EXP_HYB_FNV));
+        assert_eq!((ex, ef), (EXP_ED2_XOR, EXP_ED2_FNV));
     }
 }

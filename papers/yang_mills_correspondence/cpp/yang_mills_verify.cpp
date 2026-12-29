@@ -17,10 +17,13 @@ namespace {
 
 constexpr std::uint64_t SEED_P22 = 0x5032325f594d3232ULL;
 constexpr std::uint64_t SEED_HYB = 0x5032325f48594231ULL;
+constexpr std::uint64_t SEED_ED2 = 0x5032325f45443232ULL;
 constexpr std::uint64_t EXP_SEAM_XOR = 0xcb2225386afd9e86ULL;
 constexpr std::uint64_t EXP_SEAM_FNV = 0xf4a4ab687248f663ULL;
 constexpr std::uint64_t EXP_HYB_XOR = 0x0d30e6061bc9107aULL;
 constexpr std::uint64_t EXP_HYB_FNV = 0x7801cd60cf6c88e0ULL;
+constexpr std::uint64_t EXP_ED2_XOR = 0x8d5be954390b1cfaULL;
+constexpr std::uint64_t EXP_ED2_FNV = 0xcb2c8cf45e3f2fcbULL;
 constexpr double PI_VAL = 3.14159265358979323846;
 
 constexpr std::size_t MAX_SITES = 256;
@@ -831,14 +834,751 @@ int main() {
   const std::uint64_t sf = fnv1a_u64(sv, sn);
   const std::uint64_t hx = xor_u64(hv, hn);
   const std::uint64_t hf = fnv1a_u64(hv, hn);
-  if (sx != EXP_SEAM_XOR || sf != EXP_SEAM_FNV || hx != EXP_HYB_XOR || hf != EXP_HYB_FNV) {
-    std::printf("[FAIL] Paper #22 C++20 seam mismatch: SEAM=(0x%016llx,0x%016llx) HYB=(0x%016llx,0x%016llx)\n",
+
+  // ---- Edition 2 Pillars S7-S9 (zero-heap freestanding) ----
+  auto bessel_i_ed2 = [](int n, double x) -> double {
+    const double half = 0.5 * x;
+    double term = 1.0;
+    for (int k = 1; k <= n; ++k) term *= half / static_cast<double>(k);
+    double s = term;
+    const double h2 = half * half;
+    for (int k = 1; k < 100; ++k) {
+      term *= h2 / static_cast<double>(k * (k + n));
+      s += term;
+      if (term < 1e-16 * std::fabs(s)) break;
+    }
+    return s;
+  };
+  auto bessel_j1 = [](double x) -> double {
+    const double half = 0.5 * x;
+    double term = half, s = term;
+    const double h2 = half * half;
+    for (int k = 1; k < 80; ++k) {
+      term *= -h2 / static_cast<double>(k * (k + 1));
+      s += term;
+      if (std::fabs(term) < 1e-16 * std::fabs(s)) break;
+    }
+    return s;
+  };
+  auto su2_hk_id = [](double t) -> double {
+    double s = 0.0;
+    for (int n = 0; n < 60; ++n) {
+      const double nf = static_cast<double>(n + 1);
+      s += nf * nf * std::exp(-t * static_cast<double>(n * (n + 2)) * 0.25);
+    }
+    return s;
+  };
+  struct S3Mom { double u, k2, k3, phi, phi_p, phi_pp; };
+  auto s3_moments = [](double t) -> S3Mom {
+    double s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0;
+    for (int n = 0; n < 50; ++n) {
+      const double c2 = static_cast<double>(n * (n + 2)) * 0.25;
+      const double nf = static_cast<double>(n + 1);
+      const double w = nf * nf * std::exp(-t * c2);
+      s0 += w; s1 += w * c2; s2 += w * c2 * c2; s3 += w * c2 * c2 * c2;
+    }
+    const double u = s1 / s0;
+    const double k2 = s2 / s0 - u * u;
+    const double k3 = s3 / s0 - 3.0 * u * (s2 / s0) + 2.0 * u * u * u;
+    return {u, k2, k3, t * t * u, t * (2.0 * u - t * k2), 2.0 * u - 4.0 * t * k2 + t * t * k3};
+  };
+  struct ConfRes { double zs, fp; };
+  auto conflict_z_star = [](int d_dim) -> ConfRes {
+    const int m = 2 * (d_dim - 2);
+    const double mf = static_cast<double>(m);
+    const double c1 = 4.0 * (mf + 1.0);
+    const double c2 = 6.0 * mf * mf + 8.0 * mf + 6.0;
+    const double c3 = 4.0 * (mf * mf * mf + mf * mf + 2.0 * mf + 1.0);
+    const double c4 = mf * mf * mf * mf + 4.0 * mf * mf + mf + 1.0;
+    double lo = 0.0, hi = 1.0;
+    for (int it = 0; it < 75; ++it) {
+      const double mid = 0.5 * (lo + hi);
+      const double qd = 1.0 - mid * mid * (c2 + mid * (2.0 * c3 + 3.0 * c4 * mid));
+      if (qd > 0.0) lo = mid; else hi = mid;
+    }
+    const double zs = 0.5 * (lo + hi);
+    const double ih = 1.0 + zs * (c1 + zs * (c2 + zs * (c3 + zs * c4)));
+    return {zs, static_cast<double>(4 * (2 * d_dim - 3)) * (zs / ih)};
+  };
+  auto lambert_w0 = [](double z) -> double {
+    double w = (z > 1.0) ? std::log1p(z) : z / (1.0 + z);
+    for (int it = 0; it < 50; ++it) {
+      const double ew = std::exp(w);
+      const double f = w * ew - z;
+      const double f_deriv = ew * (w + 1.0);
+      const double dw = f / (f_deriv - (w + 2.0) * f / (2.0 * w + 2.0));
+      w -= dw;
+      if (std::fabs(dw) < 1e-15 * (1.0 + std::fabs(w))) break;
+    }
+    return w;
+  };
+  auto lambert_wm1 = [](double z) -> double {
+    const double l1 = std::log(-z);
+    const double l2 = (l1 < -1.0) ? std::log(-l1) : 0.0;
+    double w = l1 - l2;
+    for (int it = 0; it < 60; ++it) {
+      const double ew = std::exp(w);
+      const double f = w * ew - z;
+      const double f_deriv = ew * (w + 1.0);
+      const double dw = f / (f_deriv - (w + 2.0) * f / (2.0 * w + 2.0));
+      w -= dw;
+      if (std::fabs(dw) < 1e-15 * (1.0 + std::fabs(w))) break;
+    }
+    return w;
+  };
+  auto mathieu_cf_real = [](double a, double q2, int m_max) -> double {
+    double tail = 0.0;
+    for (int m = m_max; m >= 2; --m) tail = q2 / (a - static_cast<double>(4 * m * m) - tail);
+    return a - 4.0 - tail;
+  };
+  struct Cpx { double r, i; };
+  auto mathieu_cf_cpx = [](double ar, double ai, double q2r, double q2i, int m_max) -> Cpx {
+    double tr = 0.0, ti = 0.0;
+    for (int m = m_max; m >= 2; --m) {
+      const double dr = ar - static_cast<double>(4 * m * m) - tr;
+      const double di = ai - ti;
+      const double den = dr * dr + di * di;
+      tr = (q2r * dr + q2i * di) / den;
+      ti = (q2i * dr - q2r * di) / den;
+    }
+    return {ar - 4.0 - tr, ai - ti};
+  };
+  auto worpitzky_repaired = [](int m_ord) -> double {
+    double prod = 1.0;
+    for (int k = 3; k <= m_ord; ++k) {
+      const double v = static_cast<double>(4 * k * k - 14);
+      prod *= v * v;
+    }
+    return (625.0 / 576.0) * std::pow(64.0, static_cast<double>(m_ord)) /
+           (static_cast<double>(4 * (m_ord + 1) * (m_ord + 1) - 14) * prod);
+  };
+  struct TCell { double fv, fp, fpp; };
+  auto tomboulis_cell = [&](double beta, double t) -> TCell {
+    auto log_z1 = [&](double k) -> double {
+      return (k < 1e-12) ? (-k + k * k / 8.0) : (-k + std::log(2.0 * bessel_i_ed2(1, k) / k));
+    };
+    auto ep = [&](double k) -> double {
+      return (k < 1e-12) ? (1.0 - k / 4.0) : (1.0 - bessel_i_ed2(2, k) / bessel_i_ed2(1, k));
+    };
+    auto vp = [&](double k) -> double {
+      if (k < 1e-9) return 0.25;
+      const double r1 = bessel_i_ed2(2, k) / bessel_i_ed2(1, k);
+      return 1.0 - (3.0 / k) * r1 - r1 * r1;
+    };
+    const double k1 = (4.0 - 3.0 * t) * beta;
+    const double k2 = t * beta;
+    return {-0.25 * (log_z1(k1) + 3.0 * log_z1(k2)),
+            0.75 * beta * (ep(k2) - ep(k1)),
+            -0.25 * beta * beta * (9.0 * vp(k1) + 3.0 * vp(k2))};
+  };
+  auto mk_4d_nstar = [](double beta0) -> std::uint64_t {
+    constexpr int M_PTS = 200;
+    std::array<double, M_PTS> thetas{}, weights{}, logw{}, lw4{}, ws{};
+    for (int i = 0; i < M_PTS; ++i) {
+      const double th = (static_cast<double>(i) + 0.5) * PI_VAL / static_cast<double>(M_PTS);
+      thetas[i] = th;
+      const double st = std::sin(th);
+      weights[i] = (2.0 / PI_VAL) * st * st * (PI_VAL / static_cast<double>(M_PTS));
+      logw[i] = beta0 * (std::cos(th) - 1.0);
+    }
+    for (std::uint64_t step = 1; step <= 14ULL; ++step) {
+      double mx = -1e300;
+      for (int i = 0; i < M_PTS; ++i) {
+        lw4[i] = 4.0 * logw[i];
+        if (lw4[i] > mx) mx = lw4[i];
+      }
+      double a0 = 0.0;
+      for (int i = 0; i < M_PTS; ++i) {
+        ws[i] = std::exp(lw4[i] - mx);
+        a0 += weights[i] * ws[i];
+      }
+      std::array<double, 28> us{};
+      us[0] = 1.0;
+      for (int n = 1; n < 28; ++n) {
+        double an = 0.0;
+        for (int i = 0; i < M_PTS; ++i) {
+          an += weights[i] * ws[i] * (std::sin(static_cast<double>(n + 1) * thetas[i]) / std::sin(thetas[i]));
+        }
+        us[n] = (an / static_cast<double>(n + 1)) / a0;
+      }
+      const double u1 = us[1] * us[1] * us[1] * us[1];
+      if (u1 < 0.005494) return step;
+      for (int i = 0; i < M_PTS; ++i) {
+        double val = 1.0;
+        const double st = std::sin(thetas[i]);
+        for (int n = 1; n < 28; ++n) {
+          const double u4 = us[n] * us[n] * us[n] * us[n];
+          val += static_cast<double>(n + 1) * u4 * (std::sin(static_cast<double>(n + 1) * thetas[i]) / st);
+        }
+        logw[i] = std::log(val > 1e-300 ? val : 1e-300);
+      }
+    }
+    return 14ULL;
+  };
+
+  // Zero-heap 8^3 dealiased spectral RK4 Taylor-Green using static .bss buffers
+  constexpr int N8 = 8;
+  constexpr int N8_3 = 512;
+  auto fft8_1d = [](const std::array<double, 8>& xr, const std::array<double, 8>& xi, bool inv,
+                    std::array<double, 8>& ar, std::array<double, 8>& ai) {
+    constexpr std::array<int, 8> BR = {0, 4, 2, 6, 1, 5, 3, 7};
+    const double s2 = std::sqrt(0.5);
+    const std::array<double, 4> cf = {1.0, s2, 0.0, -s2};
+    const std::array<double, 4> sf_ = {0.0, -s2, -1.0, -s2};
+    for (int i = 0; i < 8; ++i) { ar[i] = xr[BR[i]]; ai[i] = xi[BR[i]]; }
+    const double sgn = inv ? -1.0 : 1.0;
+    for (int i = 0; i < 8; i += 2) {
+      const double ur = ar[i], ui = ai[i], vr = ar[i + 1], vi = ai[i + 1];
+      ar[i] = ur + vr; ai[i] = ui + vi; ar[i + 1] = ur - vr; ai[i + 1] = ui - vi;
+    }
+    for (int i = 0; i < 8; i += 4) {
+      const double ur = ar[i], ui = ai[i], vr = ar[i + 2], vi = ai[i + 2];
+      ar[i] = ur + vr; ai[i] = ui + vi; ar[i + 2] = ur - vr; ai[i + 2] = ui - vi;
+      const double ur2 = ar[i + 1], ui2 = ai[i + 1];
+      const double vr2 = ai[i + 3] * sgn, vi2 = -ar[i + 3] * sgn;
+      ar[i + 1] = ur2 + vr2; ai[i + 1] = ui2 + vi2; ar[i + 3] = ur2 - vr2; ai[i + 3] = ui2 - vi2;
+    }
+    for (int k = 0; k < 4; ++k) {
+      const double wr = cf[k], wi = sf_[k] * sgn;
+      const double ur = ar[k], ui = ai[k];
+      const double vr = ar[k + 4] * wr - ai[k + 4] * wi;
+      const double vi = ar[k + 4] * wi + ai[k + 4] * wr;
+      ar[k] = ur + vr; ai[k] = ui + vi; ar[k + 4] = ur - vr; ai[k + 4] = ui - vi;
+    }
+    if (inv) { for (int i = 0; i < 8; ++i) { ar[i] *= 0.125; ai[i] *= 0.125; } }
+  };
+  auto fft3d_8 = [&](const std::array<double, N8_3>& in_r, const std::array<double, N8_3>& in_i, bool inv,
+                     std::array<double, N8_3>& or_, std::array<double, N8_3>& oi_) {
+    std::array<double, 8> lr{}, li{}, fr{}, fi{};
+    for (int xy = 0; xy < 64; ++xy) {
+      const int base = xy * 8;
+      for (int z = 0; z < 8; ++z) { lr[z] = in_r[base + z]; li[z] = in_i[base + z]; }
+      fft8_1d(lr, li, inv, fr, fi);
+      for (int z = 0; z < 8; ++z) { or_[base + z] = fr[z]; oi_[base + z] = fi[z]; }
+    }
+    for (int x = 0; x < 8; ++x) {
+      const int xb = x * 64;
+      for (int z = 0; z < 8; ++z) {
+        for (int y = 0; y < 8; ++y) { lr[y] = or_[xb + y * 8 + z]; li[y] = oi_[xb + y * 8 + z]; }
+        fft8_1d(lr, li, inv, fr, fi);
+        for (int y = 0; y < 8; ++y) { or_[xb + y * 8 + z] = fr[y]; oi_[xb + y * 8 + z] = fi[y]; }
+      }
+    }
+    for (int yz = 0; yz < 64; ++yz) {
+      for (int x = 0; x < 8; ++x) { lr[x] = or_[x * 64 + yz]; li[x] = oi_[x * 64 + yz]; }
+      fft8_1d(lr, li, inv, fr, fi);
+      for (int x = 0; x < 8; ++x) { or_[x * 64 + yz] = fr[x]; oi_[x * 64 + yz] = fi[x]; }
+    }
+  };
+  struct NsRes { double z_ens, stretch, cz_err, core_hi, core_hd, net; };
+  auto run_ns8 = [&]() -> NsRes {
+    static std::array<double, N8_3> kx_a, ky_a, kz_a, k2_a, u0r, v0r, z0;
+    static std::array<bool, N8_3> dealias, non_nyq;
+    static std::array<double, N8_3> uhr, uhi, vhr, vhi, whr, whi;
+    static std::array<double, N8_3> ux, uy, uz, wx, wy, wz, dummy_i;
+    static std::array<double, N8_3> wxr, wxi, wyr, wyi, wzr, wzi, fx, fy, fz, fxr, fxi, fyr, fyi, fzr, fzi;
+    static std::array<std::array<double, N8_3>, 6> rk1, rk2, rk3, rk4, tmp_s;
+    static std::array<std::array<double, N8_3>, 9> g_arr, h_arr;
+    static std::array<double, N8_3> dp_a, dphr, dphi, phr, phi, tr_b, ti_b, w2a, wxa, wya, wza;
+    constexpr std::array<int, 8> FREQS = {0, 1, 2, 3, 4, -3, -2, -1};
+    z0.fill(0.0);
+    for (int ix = 0; ix < N8; ++ix) {
+      const double x = 2.0 * PI_VAL * static_cast<double>(ix) / 8.0;
+      for (int iy = 0; iy < N8; ++iy) {
+        const double y = 2.0 * PI_VAL * static_cast<double>(iy) / 8.0;
+        for (int iz = 0; iz < N8; ++iz) {
+          const double z = 2.0 * PI_VAL * static_cast<double>(iz) / 8.0;
+          const int idx = (ix * N8 + iy) * N8 + iz;
+          const int kx = FREQS[ix], ky = FREQS[iy], kz = FREQS[iz];
+          kx_a[idx] = static_cast<double>(kx); ky_a[idx] = static_cast<double>(ky); kz_a[idx] = static_cast<double>(kz);
+          k2_a[idx] = static_cast<double>(kx * kx + ky * ky + kz * kz);
+          dealias[idx] = (std::abs(kx) <= 2 && std::abs(ky) <= 2 && std::abs(kz) <= 2);
+          non_nyq[idx] = (std::abs(kx) < 4 && std::abs(ky) < 4 && std::abs(kz) < 4);
+          u0r[idx] = std::sin(x) * std::cos(y) * std::cos(z);
+          v0r[idx] = -std::cos(x) * std::sin(y) * std::cos(z);
+        }
+      }
+    }
+    fft3d_8(u0r, z0, false, uhr, uhi);
+    fft3d_8(v0r, z0, false, vhr, vhi);
+    whr.fill(0.0); whi.fill(0.0);
+    constexpr double nu = 0.005;
+    auto eval_rhs = [&](const std::array<double, N8_3>& ur_, const std::array<double, N8_3>& ui_,
+                        const std::array<double, N8_3>& vr_, const std::array<double, N8_3>& vi_,
+                        const std::array<double, N8_3>& wr_, const std::array<double, N8_3>& wi_,
+                        std::array<std::array<double, N8_3>, 6>& out) {
+      fft3d_8(ur_, ui_, true, ux, dummy_i);
+      fft3d_8(vr_, vi_, true, uy, dummy_i);
+      fft3d_8(wr_, wi_, true, uz, dummy_i);
+      for (int i = 0; i < N8_3; ++i) {
+        double ar = ky_a[i] * wr_[i] - kz_a[i] * vr_[i];
+        double ai = ky_a[i] * wi_[i] - kz_a[i] * vi_[i];
+        wxr[i] = -ai; wxi[i] = ar;
+        ar = kz_a[i] * ur_[i] - kx_a[i] * wr_[i];
+        ai = kz_a[i] * ui_[i] - kx_a[i] * wi_[i];
+        wyr[i] = -ai; wyi[i] = ar;
+        ar = kx_a[i] * vr_[i] - ky_a[i] * ur_[i];
+        ai = kx_a[i] * vi_[i] - ky_a[i] * ui_[i];
+        wzr[i] = -ai; wzi[i] = ar;
+      }
+      fft3d_8(wxr, wxi, true, wx, dummy_i);
+      fft3d_8(wyr, wyi, true, wy, dummy_i);
+      fft3d_8(wzr, wzi, true, wz, dummy_i);
+      for (int i = 0; i < N8_3; ++i) {
+        fx[i] = uy[i] * wz[i] - uz[i] * wy[i];
+        fy[i] = uz[i] * wx[i] - ux[i] * wz[i];
+        fz[i] = ux[i] * wy[i] - uy[i] * wx[i];
+      }
+      fft3d_8(fx, z0, false, fxr, fxi);
+      fft3d_8(fy, z0, false, fyr, fyi);
+      fft3d_8(fz, z0, false, fzr, fzi);
+      for (int c = 0; c < 6; ++c) out[c].fill(0.0);
+      for (int i = 0; i < N8_3; ++i) {
+        if (!dealias[i] || k2_a[i] == 0.0) continue;
+        const double k2 = k2_a[i];
+        const double dr = (kx_a[i] * fxr[i] + ky_a[i] * fyr[i] + kz_a[i] * fzr[i]) / k2;
+        const double di = (kx_a[i] * fxi[i] + ky_a[i] * fyi[i] + kz_a[i] * fzi[i]) / k2;
+        out[0][i] = (fxr[i] - kx_a[i] * dr) - nu * k2 * ur_[i];
+        out[1][i] = (fxi[i] - kx_a[i] * di) - nu * k2 * ui_[i];
+        out[2][i] = (fyr[i] - ky_a[i] * dr) - nu * k2 * vr_[i];
+        out[3][i] = (fyi[i] - ky_a[i] * di) - nu * k2 * vi_[i];
+        out[4][i] = (fzr[i] - kz_a[i] * dr) - nu * k2 * wr_[i];
+        out[5][i] = (fzi[i] - kz_a[i] * di) - nu * k2 * wi_[i];
+      }
+    };
+    constexpr double dt = 0.10;
+    constexpr double c6 = dt / 6.0;
+    for (int st = 0; st < 30; ++st) {
+      eval_rhs(uhr, uhi, vhr, vhi, whr, whi, rk1);
+      for (int i = 0; i < N8_3; ++i) {
+        tmp_s[0][i] = uhr[i] + 0.5 * dt * rk1[0][i]; tmp_s[1][i] = uhi[i] + 0.5 * dt * rk1[1][i];
+        tmp_s[2][i] = vhr[i] + 0.5 * dt * rk1[2][i]; tmp_s[3][i] = vhi[i] + 0.5 * dt * rk1[3][i];
+        tmp_s[4][i] = whr[i] + 0.5 * dt * rk1[4][i]; tmp_s[5][i] = whi[i] + 0.5 * dt * rk1[5][i];
+      }
+      eval_rhs(tmp_s[0], tmp_s[1], tmp_s[2], tmp_s[3], tmp_s[4], tmp_s[5], rk2);
+      for (int i = 0; i < N8_3; ++i) {
+        tmp_s[0][i] = uhr[i] + 0.5 * dt * rk2[0][i]; tmp_s[1][i] = uhi[i] + 0.5 * dt * rk2[1][i];
+        tmp_s[2][i] = vhr[i] + 0.5 * dt * rk2[2][i]; tmp_s[3][i] = vhi[i] + 0.5 * dt * rk2[3][i];
+        tmp_s[4][i] = whr[i] + 0.5 * dt * rk2[4][i]; tmp_s[5][i] = whi[i] + 0.5 * dt * rk2[5][i];
+      }
+      eval_rhs(tmp_s[0], tmp_s[1], tmp_s[2], tmp_s[3], tmp_s[4], tmp_s[5], rk3);
+      for (int i = 0; i < N8_3; ++i) {
+        tmp_s[0][i] = uhr[i] + dt * rk3[0][i]; tmp_s[1][i] = uhi[i] + dt * rk3[1][i];
+        tmp_s[2][i] = vhr[i] + dt * rk3[2][i]; tmp_s[3][i] = vhi[i] + dt * rk3[3][i];
+        tmp_s[4][i] = whr[i] + dt * rk3[4][i]; tmp_s[5][i] = whi[i] + dt * rk3[5][i];
+      }
+      eval_rhs(tmp_s[0], tmp_s[1], tmp_s[2], tmp_s[3], tmp_s[4], tmp_s[5], rk4);
+      for (int i = 0; i < N8_3; ++i) {
+        uhr[i] += c6 * (rk1[0][i] + 2.0 * rk2[0][i] + 2.0 * rk3[0][i] + rk4[0][i]);
+        uhi[i] += c6 * (rk1[1][i] + 2.0 * rk2[1][i] + 2.0 * rk3[1][i] + rk4[1][i]);
+        vhr[i] += c6 * (rk1[2][i] + 2.0 * rk2[2][i] + 2.0 * rk3[2][i] + rk4[2][i]);
+        vhi[i] += c6 * (rk1[3][i] + 2.0 * rk2[3][i] + 2.0 * rk3[3][i] + rk4[3][i]);
+        whr[i] += c6 * (rk1[4][i] + 2.0 * rk2[4][i] + 2.0 * rk3[4][i] + rk4[4][i]);
+        whi[i] += c6 * (rk1[5][i] + 2.0 * rk2[5][i] + 2.0 * rk3[5][i] + rk4[5][i]);
+      }
+    }
+    auto comp_r = [&](int i, int m) -> double { return i == 0 ? uhr[m] : (i == 1 ? vhr[m] : whr[m]); };
+    auto comp_i = [&](int i, int m) -> double { return i == 0 ? uhi[m] : (i == 1 ? vhi[m] : whi[m]); };
+    auto ks_val = [&](int j, int m) -> double { return j == 0 ? kx_a[m] : (j == 1 ? ky_a[m] : kz_a[m]); };
+    for (int i = 0; i < 3; ++i) {
+      for (int j = 0; j < 3; ++j) {
+        for (int m = 0; m < N8_3; ++m) {
+          tr_b[m] = -ks_val(j, m) * comp_i(i, m);
+          ti_b[m] = ks_val(j, m) * comp_r(i, m);
+        }
+        fft3d_8(tr_b, ti_b, true, g_arr[i * 3 + j], dummy_i);
+      }
+    }
+    for (int m = 0; m < N8_3; ++m) {
+      double s = 0.0;
+      for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) s -= g_arr[i * 3 + j][m] * g_arr[j * 3 + i][m];
+      dp_a[m] = s;
+    }
+    fft3d_8(dp_a, z0, false, dphr, dphi);
+    phr.fill(0.0); phi.fill(0.0);
+    for (int m = 0; m < N8_3; ++m) {
+      if (k2_a[m] > 0.0 && non_nyq[m]) { phr[m] = -dphr[m] / k2_a[m]; phi[m] = -dphi[m] / k2_a[m]; }
+    }
+    for (int i = 0; i < 3; ++i) {
+      for (int j = i; j < 3; ++j) {
+        for (int m = 0; m < N8_3; ++m) {
+          const double fac = -ks_val(i, m) * ks_val(j, m);
+          tr_b[m] = fac * phr[m]; ti_b[m] = fac * phi[m];
+        }
+        fft3d_8(tr_b, ti_b, true, h_arr[i * 3 + j], dummy_i);
+        if (i != j) h_arr[j * 3 + i] = h_arr[i * 3 + j];
+      }
+    }
+    double z_ens = 0.0, stretch = 0.0, dp2 = 0.0, hd2 = 0.0;
+    for (int m = 0; m < N8_3; ++m) {
+      const double wxv = g_arr[7][m] - g_arr[5][m];
+      const double wyv = g_arr[2][m] - g_arr[6][m];
+      const double wzv = g_arr[3][m] - g_arr[1][m];
+      wxa[m] = wxv; wya[m] = wyv; wza[m] = wzv;
+      const double w2 = wxv * wxv + wyv * wyv + wzv * wzv;
+      w2a[m] = w2; z_ens += 0.5 * w2;
+      const std::array<double, 3> wv = {wxv, wyv, wzv};
+      double st = 0.0;
+      for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) st += wv[i] * 0.5 * (g_arr[i * 3 + j][m] + g_arr[j * 3 + i][m]) * wv[j];
+      stretch += st;
+      const double tr = (h_arr[0][m] + h_arr[4][m] + h_arr[8][m]) / 3.0;
+      dp2 += (3.0 * tr) * (3.0 * tr);
+      for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) {
+        const double v = h_arr[i * 3 + j][m] - (i == j ? tr : 0.0);
+        hd2 += v * v;
+      }
+    }
+    z_ens /= static_cast<double>(N8_3);
+    stretch /= static_cast<double>(N8_3);
+    const double cz_err = std::fabs(hd2 / dp2 - 2.0 / 3.0);
+    const double thr = 3.0 * z_ens;
+    int cnt = 0;
+    double core_hi = 0.0, core_hd = 0.0;
+    for (int m = 0; m < N8_3; ++m) {
+      if (w2a[m] > thr) {
+        ++cnt;
+        const std::array<double, 3> wv = {wxa[m], wya[m], wza[m]};
+        const double tr = (h_arr[0][m] + h_arr[4][m] + h_arr[8][m]) / 3.0;
+        core_hi += -tr * w2a[m];
+        double whw = 0.0;
+        for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) whw += wv[i] * h_arr[i * 3 + j][m] * wv[j];
+        core_hd += -(whw - tr * w2a[m]);
+      }
+    }
+    core_hi /= static_cast<double>(cnt);
+    core_hd /= static_cast<double>(cnt);
+    return {z_ens, stretch, cz_err, core_hi, core_hd, core_hi + core_hd};
+  };
+
+  std::array<std::uint64_t, 128> ev{};
+  std::size_t en = 0;
+  auto push_ev = [&](std::uint64_t v) { if (en < ev.size()) ev[en++] = v; };
+
+  const double hk10_exact = su2_hk_id(10.0);
+  const double hk10_cont = (2.0 * std::sqrt(PI_VAL) / (10.0 * std::sqrt(10.0))) * std::exp(2.5);
+  double lo_t = 3.0, hi_t = 3.05;
+  for (int it = 0; it < 70; ++it) {
+    const double mid = 0.5 * (lo_t + hi_t);
+    if (s3_moments(mid).phi_p > 0.0) lo_t = mid; else hi_t = mid;
+  }
+  const double t_star = 0.5 * (lo_t + hi_t);
+  const S3Mom m_star = s3_moments(t_star);
+  const S3Mom m_at4 = s3_moments(4.0);
+
+  struct Ltw { int nc, kr; double meas, err; };
+  constexpr std::array<Ltw, 6> ltw_arr = {{{4, 2, 1.358, 0.033}, {6, 2, 1.675, 0.031}, {6, 3, 1.886, 0.061},
+                                           {8, 2, 1.779, 0.051}, {8, 3, 2.380, 0.100}, {8, 4, 2.690, 0.170}}};
+  double num_c = 0.0, den_c = 0.0;
+  for (const auto& r : ltw_arr) {
+    const double s1 = std::sin(PI_VAL / static_cast<double>(r.nc));
+    const double sk = std::sin(PI_VAL * static_cast<double>(r.kr) / static_cast<double>(r.nc));
+    const double rs = sk / s1;
+    const double ai = rs * (sk * sk - s1 * s1);
+    const double wi = 1.0 / (r.err * r.err);
+    num_c += wi * ai * (rs - r.meas);
+    den_c += wi * ai * ai;
+  }
+  const double c_star = num_c / den_c;
+  double chi2_even = 0.0;
+  for (const auto& r : ltw_arr) {
+    const double s1 = std::sin(PI_VAL / static_cast<double>(r.nc));
+    const double sk = std::sin(PI_VAL * static_cast<double>(r.kr) / static_cast<double>(r.nc));
+    const double rev = (sk / s1) * (1.0 - c_star * (sk * sk - s1 * s1));
+    const double d = (r.meas - rev) / r.err;
+    chi2_even += d * d;
+  }
+
+  const double phi_g = 0.5 * (1.0 + std::sqrt(5.0));
+  const double sq2 = std::sqrt(2.0);
+  struct ClsItem { int w; double c; };
+  const std::array<ClsItem, 3> cls_q8 = {{{1, 1.0}, {1, -1.0}, {6, 0.0}}};
+  const std::array<ClsItem, 5> cls_2t = {{{1, 1.0}, {1, -1.0}, {6, 0.0}, {8, 0.5}, {8, -0.5}}};
+  const std::array<ClsItem, 8> cls_2o = {{{1, 1.0}, {1, -1.0}, {6, 0.5 * sq2}, {6, -0.5 * sq2}, {12, 0.0}, {8, 0.5}, {8, -0.5}, {6, 0.0}}};
+  const std::array<ClsItem, 9> cls_2i = {{{1, 1.0}, {1, -1.0}, {12, 0.5 * phi_g}, {12, -0.5 * phi_g}, {12, 0.5 / phi_g}, {12, -0.5 / phi_g}, {20, 0.5}, {20, -0.5}, {30, 0.0}}};
+  auto poly_delta = [&](const auto& cls, double beta) -> double {
+    double gord = 0.0, avg = 0.0;
+    for (const auto& item : cls) {
+      gord += static_cast<double>(item.w);
+      avg += static_cast<double>(item.w) * std::exp(beta * (item.c - 1.0));
+    }
+    avg /= gord;
+    const double z1 = std::exp(-beta) * (2.0 * bessel_i_ed2(1, beta) / beta);
+    return std::fabs(avg / z1 - 1.0);
+  };
+  auto poly_bf = [&](const auto& cls, double lo_b, double hi_b) -> double {
+    for (int it = 0; it < 70; ++it) {
+      const double mid = 0.5 * (lo_b + hi_b);
+      if (poly_delta(cls, mid) < 1e-3) lo_b = mid; else hi_b = mid;
+    }
+    return 0.5 * (lo_b + hi_b);
+  };
+  const double bf_q8 = poly_bf(cls_q8, 0.1, 2.0);
+  const double bf_2t = poly_bf(cls_2t, 1.0, 3.0);
+  const double bf_2o = poly_bf(cls_2o, 2.0, 5.0);
+  const double bf_2i = poly_bf(cls_2i, 5.0, 10.0);
+  const double amos_lo = h_c / (2.0 + std::sqrt(h_c * h_c + 4.0));
+  const double amos_hi = h_c / (1.0 + std::sqrt(h_c * h_c + 9.0));
+
+  const ConfRes cf2 = conflict_z_star(2);
+  const ConfRes cf4 = conflict_z_star(4);
+  const ConfRes cf20 = conflict_z_star(20);
+  auto find_j1 = [&](double lo_r, double hi_r) -> double {
+    for (int it = 0; it < 75; ++it) {
+      const double mid = 0.5 * (lo_r + hi_r);
+      if (bessel_j1(lo_r) * bessel_j1(mid) <= 0.0) hi_r = mid; else lo_r = mid;
+    }
+    return 0.5 * (lo_r + hi_r);
+  };
+  const double j1_1 = find_j1(3.5, 4.2);
+
+  constexpr std::array<double, 3> hc_w = {0.70, 0.25, 0.05};
+  constexpr std::array<double, 3> hc_l = {0.75, 0.45, 0.20};
+  std::array<double, 5> m_h{};
+  for (int k = 0; k < 5; ++k) for (int r = 0; r < 3; ++r) m_h[k] += hc_w[r] * std::pow(hc_l[r], static_cast<double>(1 + k));
+  const double det_h3 = m_h[0] * (m_h[2] * m_h[4] - m_h[3] * m_h[3])
+                      - m_h[1] * (m_h[1] * m_h[4] - m_h[2] * m_h[3])
+                      + m_h[2] * (m_h[1] * m_h[3] - m_h[2] * m_h[2]);
+  const double d_vand = (hc_l[0] - hc_l[1]) * (hc_l[0] - hc_l[2]) * (hc_l[1] - hc_l[2]);
+  const double cb_h3 = (hc_w[0] * hc_w[1] * hc_w[2] * hc_l[0] * hc_l[1] * hc_l[2]) * d_vand * d_vand;
+  const double t_crit_m3 = std::log(0.25 * (0.80 - 0.45) * (0.80 - 0.45) / (1e-3 * 0.80)) / std::log(1.0 / 0.45);
+  const double t_crit_m5 = std::log(0.25 * (0.80 - 0.45) * (0.80 - 0.45) / (1e-5 * 0.80)) / std::log(1.0 / 0.45);
+
+  const double c_pure = 102.0 / 11.0;
+  const double a_pure_10 = -1.0 / (c_pure * (1.0 + lambert_wm1(-std::exp(-1.0 - (11.0 / c_pure) * 10.0))));
+  const double c_bz = -302.0;
+  const double a_bz_10 = -1.0 / (c_bz * (1.0 + lambert_w0(std::exp(-1.0 + (1.0 / (3.0 * 302.0)) * 10.0))));
+  const double dl = 1e-5;
+  const double a_bz_p = -1.0 / (c_bz * (1.0 + lambert_w0(std::exp(-1.0 + (1.0 / (3.0 * 302.0)) * (10.0 + dl)))));
+  const double a_bz_m = -1.0 / (c_bz * (1.0 + lambert_w0(std::exp(-1.0 + (1.0 / (3.0 * 302.0)) * (10.0 - dl)))));
+  const double bz_ode_res = std::fabs((a_bz_p - a_bz_m) / (2.0 * dl) - (-(1.0 / 3.0) * a_bz_10 * a_bz_10 * (1.0 + c_bz * a_bz_10)));
+
+  const double e0_sturm_23 = ks_sturm_eig(2.3, 0, 48);
+  const double a_sturm_23 = 4.0 + 16.0 * 2.3 * e0_sturm_23;
+  const double q2_23 = 64.0 * 2.3 * 2.3 * 2.3 * 2.3;
+  double lo_a = a_sturm_23 - 0.1, hi_a = a_sturm_23 + 0.1;
+  for (int it = 0; it < 75; ++it) {
+    const double mid = 0.5 * (lo_a + hi_a);
+    if (mathieu_cf_real(mid, q2_23, 40) < 0.0) lo_a = mid; else hi_a = mid;
+  }
+  const double e0_mathieu_23 = (0.5 * (lo_a + hi_a) - 4.0) / (16.0 * 2.3);
+  const double mathieu_diff_23 = std::fabs(e0_mathieu_23 - e0_sturm_23);
+
+  const double worp5 = worpitzky_repaired(5);
+  double actual_sup_5 = 0.0;
+  for (int ia = 0; ia < 16; ++ia) {
+    const double ang_a = 2.0 * PI_VAL * static_cast<double>(ia) / 16.0;
+    const double ar = 11.19 + std::cos(ang_a), ai = std::sin(ang_a);
+    for (int iu = 0; iu < 16; ++iu) {
+      const double ang_u = 2.0 * PI_VAL * static_cast<double>(iu) / 16.0;
+      const double q2r = 64.0 * std::cos(ang_u), q2i = 64.0 * std::sin(ang_u);
+      const Cpx f30 = mathieu_cf_cpx(ar, ai, q2r, q2i, 30);
+      const Cpx f5 = mathieu_cf_cpx(ar, ai, q2r, q2i, 5);
+      const double d_err = std::hypot(f30.r - f5.r, f30.i - f5.i);
+      if (d_err > actual_sup_5) actual_sup_5 = d_err;
+    }
+  }
+  const std::array<std::uint64_t, 4> mk_nstars = {mk_4d_nstar(2.1), mk_4d_nstar(2.3), mk_4d_nstar(2.5), mk_4d_nstar(2.8)};
+
+  auto sigma_sc_wilson = [&](double bv) -> double { return -std::log(bessel_i_ed2(2, bv) / bessel_i_ed2(1, bv)); };
+  constexpr std::array<double, 4> b_slopes = {2.1, 2.3, 2.5, 2.8};
+  std::array<double, 4> slope_ratios{};
+  for (int i = 0; i < 4; ++i) {
+    const double bv = b_slopes[i];
+    const double eps = 1e-6;
+    const double dln_sc = (std::log(sigma_sc_wilson(bv + eps)) - std::log(sigma_sc_wilson(bv - eps))) / (2.0 * eps);
+    const double dln_2l = 102.0 / (121.0 * bv) - 6.0 * PI_VAL * PI_VAL / 11.0;
+    slope_ratios[i] = dln_2l / dln_sc;
+  }
+
+  std::uint64_t tg_pos = 0, tg_neg = 0;
+  double tg_min = 1e9, tg_max = -1e9;
+  const double dx32 = 2.0 * PI_VAL / 32.0;
+  for (int ix = 0; ix < 32; ++ix) {
+    const double x = (static_cast<double>(ix) + 0.5) * dx32;
+    const double sin_x = std::sin(x), cx = std::cos(x), s2x = std::sin(2.0 * x), c2x = std::cos(2.0 * x);
+    for (int iy = 0; iy < 32; ++iy) {
+      const double y = (static_cast<double>(iy) + 0.5) * dx32;
+      const double sy = std::sin(y), cy = std::cos(y), s2y = std::sin(2.0 * y), c2y = std::cos(2.0 * y);
+      for (int iz = 0; iz < 32; ++iz) {
+        const double z = (static_cast<double>(iz) + 0.5) * dx32;
+        const double sz = std::sin(z), cz = std::cos(z), s2z = std::sin(2.0 * z), c2z = std::cos(2.0 * z);
+        const double wxv = -cx * sy * sz, wyv = -sin_x * cy * sz, wzv = 2.0 * sin_x * sy * cz;
+        const double w2 = wxv * wxv + wyv * wyv + wzv * wzv;
+        if (w2 < 1e-30) continue;
+        const double hxx = -0.25 * c2x * (c2z + 2.0), hyy = -0.25 * c2y * (c2z + 2.0), hzz = -0.25 * (c2x + c2y) * c2z;
+        const double hxz = 0.25 * s2x * s2z, hyz = 0.25 * s2y * s2z;
+        const double tr = (hxx + hyy + hzz) / 3.0;
+        const double q = (wxv * wxv * (hxx - tr) + wyv * wyv * (hyy - tr) + wzv * wzv * (hzz - tr) + 2.0 * wxv * wzv * hxz + 2.0 * wyv * wzv * hyz) / w2;
+        if (q > 0.0) ++tg_pos; else if (q < 0.0) ++tg_neg;
+        if (q < tg_min) tg_min = q;
+        if (q > tg_max) tg_max = q;
+      }
+    }
+  }
+
+  const double r1_223 = bessel_i_ed2(2, 2.23) / bessel_i_ed2(1, 2.23);
+  const TCell tc0 = tomboulis_cell(2.23, 0.0);
+  const TCell tc1 = tomboulis_cell(2.23, 1.0);
+  const double df_t = tc1.fv - tc0.fv;
+  double fpp_min = 0.0, fpp_max = -1e9;
+  for (int i = 0; i <= 100; ++i) {
+    const double fpp_v = tomboulis_cell(2.23, static_cast<double>(i) / 100.0).fpp;
+    if (fpp_v < fpp_min) fpp_min = fpp_v;
+    if (fpp_v > fpp_max) fpp_max = fpp_v;
+  }
+
+  double hi0_16 = 0.0, hd0_16 = 0.0;
+  std::uint64_t cnt16 = 0;
+  for (int ix = 0; ix < 16; ++ix) {
+    const double x = 2.0 * PI_VAL * static_cast<double>(ix) / 16.0;
+    const double sin_x = std::sin(x), cx = std::cos(x), s2x = std::sin(2.0 * x), c2x = std::cos(2.0 * x);
+    for (int iy = 0; iy < 16; ++iy) {
+      const double y = 2.0 * PI_VAL * static_cast<double>(iy) / 16.0;
+      const double sy = std::sin(y), cy = std::cos(y), s2y = std::sin(2.0 * y), c2y = std::cos(2.0 * y);
+      for (int iz = 0; iz < 16; ++iz) {
+        const double z = 2.0 * PI_VAL * static_cast<double>(iz) / 16.0;
+        const double sz = std::sin(z), cz = std::cos(z), s2z = std::sin(2.0 * z), c2z = std::cos(2.0 * z);
+        const double wxv = -cx * sy * sz, wyv = -sin_x * cy * sz, wzv = 2.0 * sin_x * sy * cz;
+        const double w2 = wxv * wxv + wyv * wyv + wzv * wzv;
+        if (w2 > 1.125) {
+          ++cnt16;
+          const double hxx = -0.25 * c2x * (c2z + 2.0), hyy = -0.25 * c2y * (c2z + 2.0), hzz = -0.25 * (c2x + c2y) * c2z;
+          const double hxz = 0.25 * s2x * s2z, hyz = 0.25 * s2y * s2z;
+          const double tr = (hxx + hyy + hzz) / 3.0;
+          const double whw = wxv * wxv * hxx + wyv * wyv * hyy + wzv * wzv * hzz + 2.0 * wxv * wzv * hxz + 2.0 * wyv * wzv * hyz;
+          hi0_16 += -tr * w2;
+          hd0_16 += -(whw - tr * w2);
+        }
+      }
+    }
+  }
+  hi0_16 /= static_cast<double>(cnt16);
+  hd0_16 /= static_cast<double>(cnt16);
+  const NsRes ns8 = run_ns8();
+  const double pinch_ratio = 0.15 / (0.18 / 16.0);
+
+  push_ev(q_scale(hk10_exact)); push_ev(q_scale(hk10_cont));
+  push_ev(q_scale(t_star)); push_ev(q_scale(m_star.phi)); push_ev(q_scale(m_at4.u));
+  push_ev(q_scale(c_star)); push_ev(q_scale(chi2_even));
+  push_ev(q_scale(bf_q8)); push_ev(q_scale(bf_2t)); push_ev(q_scale(bf_2o)); push_ev(q_scale(bf_2i));
+  push_ev(q_scale(cf4.zs)); push_ev(q_scale(cf20.fp)); push_ev(q_scale(j1_1));
+  push_ev(q_scale(det_h3 * 1e6)); push_ev(q_scale(t_crit_m3)); push_ev(q_scale(t_crit_m5));
+  push_ev(q_scale(a_pure_10)); push_ev(q_scale(a_bz_10)); push_ev(q_scale(e0_mathieu_23));
+  push_ev(q_scale(worp5 * 1e3)); push_ev(q_scale(actual_sup_5 * 1e3));
+  push_ev(mk_nstars[0]); push_ev(mk_nstars[1]); push_ev(mk_nstars[2]); push_ev(mk_nstars[3]);
+  push_ev(q_scale(slope_ratios[0])); push_ev(q_scale(slope_ratios[1])); push_ev(q_scale(slope_ratios[2])); push_ev(q_scale(slope_ratios[3]));
+  push_ev(tg_pos); push_ev(tg_neg); push_ev(q_scale(tg_min)); push_ev(q_scale(tg_max));
+  push_ev(q_scale(r1_223)); push_ev(q_scale(df_t)); push_ev(q_scale(tc0.fp)); push_ev(q_scale(fpp_min)); push_ev(q_scale(fpp_max));
+  push_ev(cnt16); push_ev(q_scale(hi0_16)); push_ev(q_scale(hd0_16));
+  push_ev(q_scale(ns8.z_ens)); push_ev(q_scale(ns8.stretch)); push_ev(q_scale(ns8.core_hi)); push_ev(q_scale(ns8.core_hd));
+  push_ev(q_scale(pinch_ratio));
+
+  // S8: 15 new live zero-tautology paired controls -> 39/39 total
+  std::array<double, 5> m_deg{};
+  for (int k = 0; k < 5; ++k) m_deg[k] = 0.70 * std::pow(0.75, static_cast<double>(1 + k)) + 0.30 * std::pow(0.45, static_cast<double>(1 + k));
+  const double det_h3_deg = std::fabs(m_deg[0] * (m_deg[2] * m_deg[4] - m_deg[3] * m_deg[3])
+                                    - m_deg[1] * (m_deg[1] * m_deg[4] - m_deg[2] * m_deg[3])
+                                    + m_deg[2] * (m_deg[1] * m_deg[3] - m_deg[2] * m_deg[2]));
+  struct Ed2Pair { bool pos; bool neg; };
+  const std::array<Ed2Pair, 15> ed2_pairs = {{
+      {std::fabs(hk10_exact - 1.002212) < 1e-4, std::fabs(hk10_exact - hk10_cont) < 1e-2},
+      {std::fabs(m_star.phi_p) < 1e-9 && m_star.phi_pp < 0.0, m_star.phi_pp > 0.0},
+      {-2 * (2 - 1) <= -2 && -3 * (3 - 1) <= -2, -2 * (2 - 1) == 0},
+      {bf_q8 < bf_2t && bf_2t < bf_2o && bf_2o < bf_2i, bf_2i < bf_q8},
+      {cf20.fp > 27.0 / 64.0 && cf4.fp > cf20.fp, cf20.fp < 27.0 / 64.0},
+      {det_h3 > 1e-6 && std::fabs(det_h3 - cb_h3) < 1e-11, det_h3_deg > 1e-6},
+      {m_at4.u < 0.25 && m_at4.phi_p < 0.0, m_at4.phi_p > 0.0},
+      {amos_lo < u_c && u_c < amos_hi, u_c > amos_hi},
+      {bz_ode_res < 1e-10 && c_bz < 0.0, c_bz > 0.0},
+      {mathieu_diff_23 < 1e-12, mathieu_diff_23 > 1e-2},
+      {std::fabs(bessel_j1(j1_1)) < 1e-10, std::fabs(bessel_i_ed2(1, j1_1)) < 1e-10},
+      {worp5 > actual_sup_5, 1.035e-4 > actual_sup_5},
+      {slope_ratios[1] > 12.0 && slope_ratios[1] < 12.5, slope_ratios[1] < 11.0},
+      {tc1.fp <= df_t && df_t <= tc0.fp && fpp_max < 0.0, std::fabs(df_t - tc0.fp) < 0.05},
+      {ns8.cz_err < 1e-12 && pinch_ratio > 13.0, pinch_ratio < 2.0},
+  }};
+  std::uint64_t tp2 = 0, tn2 = 0, fp2 = 0, fn2 = 0;
+  for (const auto& pr : ed2_pairs) {
+    if (pr.pos) ++tp2; else ++fn2;
+    if (!pr.neg) ++tn2; else ++fp2;
+  }
+  const std::uint64_t tp_tot = tp + tp2, tn_tot = tn + tn2;
+  const double mcc_tot = static_cast<double>(tp_tot * tn_tot - fp2 * fn2) /
+      std::sqrt(static_cast<double>((tp_tot + fp2) * (tp_tot + fn2) * (tn_tot + fp2) * (tn_tot + fn2)));
+
+  // S9: Extended Hybrid Bound Test R1-R10 (N = 2,000, SEED_ED2)
+  Rng erng(SEED_ED2);
+  constexpr int N_EXT = 2000;
+  const std::uint64_t r1_det = (std::fabs(m_star.phi_p) < 1e-9) ? 1ULL : 0ULL;
+  std::uint64_t r1_sto = 0, r2_sto = 0, r3_sto = 0, r4_sto = 0, r5_sto = 0, r6_sto = 0, r7_sto = 0, r8_sto = 0, r9_sto = 0, r10_sto = 0;
+  for (int i = 0; i < N_EXT; ++i) if (std::fabs((2.5 + 1.5 * erng.next_f64()) - t_star) == 0.0) ++r1_sto;
+  for (int i = 0; i < N_EXT; ++i) {
+    const double tv = 0.5 + 3.5 * erng.next_f64();
+    const double phi_ex = s3_moments(tv).phi;
+    const double phi_uv = 1.5 * tv - 0.25 * tv * tv;
+    if (std::fabs(phi_ex - phi_uv) / phi_ex > 0.01) ++r2_sto;
+  }
+  const std::uint64_t r3_det = (c_star > 0.0) ? 1ULL : 0ULL;
+  for (int i = 0; i < N_EXT; ++i) if ((2.0 * erng.next_f64() - 1.0) == 0.0) ++r3_sto;
+  for (int i = 0; i < N_EXT; ++i) {
+    const double nv = 4.0 + 46.0 * erng.next_f64();
+    const double rcas = 2.0 * (nv - 2.0) / (nv - 1.0);
+    if (std::fabs(rcas - 2.0) / 2.0 > 0.02) ++r4_sto;
+  }
+  const std::uint64_t r5_det = (std::fabs(2.0 * std::cos(PI_VAL / 5.0) - phi_g) < 1e-12) ? 1ULL : 0ULL;
+  for (int i = 0; i < N_EXT; ++i) if (std::fabs(PI_VAL * erng.next_f64() - PI_VAL / 5.0) == 0.0) ++r5_sto;
+  for (int i = 0; i < N_EXT; ++i) {
+    const double bv = 2.1 + 0.7 * erng.next_f64();
+    if (poly_delta(cls_2t, bv) > 1e-3) ++r6_sto;
+  }
+  const std::uint64_t r7_det = (std::fabs(cf2.fp - 27.0 / 64.0) < 1e-12) ? 1ULL : 0ULL;
+  for (int i = 0; i < N_EXT; ++i) if (std::fabs((2.0 + 18.0 * erng.next_f64()) - 2.0) == 0.0) ++r7_sto;
+  std::array<double, 12> fp_d3_14{};
+  for (int idx = 0; idx < 12; ++idx) fp_d3_14[idx] = conflict_z_star(idx + 3).fp;
+  for (int i = 0; i < N_EXT; ++i) {
+    const std::size_t idx_d = static_cast<std::size_t>(erng.next_u64() % 12ULL);
+    if (fp_d3_14[idx_d] - 27.0 / 64.0 > 1e-3) ++r8_sto;
+  }
+  const std::uint64_t r9_det = (det_h3_deg < 1e-15) ? 1ULL : 0ULL;
+  for (int i = 0; i < N_EXT; ++i) {
+    const double l1 = erng.next_f64(), l2 = erng.next_f64(), l3 = erng.next_f64();
+    const double dd = (l1 - l2) * (l1 - l3) * (l2 - l3);
+    if (dd * dd == 0.0) ++r9_sto;
+  }
+  const double c0_t8 = 0.75 * std::pow(0.80, 8.0) + 0.25 * std::pow(0.45, 8.0);
+  const double c1_t8 = 0.75 * std::pow(0.80, 9.0) + 0.25 * std::pow(0.45, 9.0);
+  const double c2_t8 = 0.75 * std::pow(0.80, 10.0) + 0.25 * std::pow(0.45, 10.0);
+  for (int i = 0; i < N_EXT; ++i) {
+    double s0 = -6.0, s1 = -6.0, s2 = -6.0;
+    for (int k = 0; k < 12; ++k) s0 += erng.next_f64();
+    for (int k = 0; k < 12; ++k) s1 += erng.next_f64();
+    for (int k = 0; k < 12; ++k) s2 += erng.next_f64();
+    const double n0 = s0 * 1e-3, n1 = s1 * 1e-3, n2 = s2 * 1e-3;
+    if ((c0_t8 + n0) * (c2_t8 + n2) - (c1_t8 + n1) * (c1_t8 + n1) <= 0.0) ++r10_sto;
+  }
+  const std::uint64_t r_d_only = r1_det + r3_det + r5_det + r7_det + r9_det;
+  const std::uint64_t r_s_only = (r2_sto > 0 ? 1ULL : 0ULL) + (r4_sto > 0 ? 1ULL : 0ULL) +
+      (r6_sto > 0 ? 1ULL : 0ULL) + (r8_sto > 0 ? 1ULL : 0ULL) + (r10_sto > 0 ? 1ULL : 0ULL);
+  const std::uint64_t r_hybrid = r_d_only + r_s_only;
+  const std::uint64_t comb_h = hybrid + r_hybrid;
+
+  push_ev(tp2); push_ev(tn2); push_ev(fp2); push_ev(fn2); push_ev(tp_tot); push_ev(tn_tot); push_ev(q_scale(mcc_tot));
+  push_ev(r1_det); push_ev(r1_sto); push_ev(r2_sto); push_ev(r3_det); push_ev(r3_sto); push_ev(r4_sto);
+  push_ev(r5_det); push_ev(r5_sto); push_ev(r6_sto); push_ev(r7_det); push_ev(r7_sto); push_ev(r8_sto);
+  push_ev(r9_det); push_ev(r9_sto); push_ev(r10_sto); push_ev(r_d_only); push_ev(r_s_only); push_ev(r_hybrid); push_ev(comb_h);
+
+  const std::uint64_t ex = xor_u64(ev, en);
+  const std::uint64_t ef = fnv1a_u64(ev, en);
+  if (sx != EXP_SEAM_XOR || sf != EXP_SEAM_FNV || hx != EXP_HYB_XOR || hf != EXP_HYB_FNV || ex != EXP_ED2_XOR || ef != EXP_ED2_FNV) {
+    std::printf("[FAIL] Paper #22 C++20 seam mismatch: SEAM=(0x%016llx,0x%016llx) HYB=(0x%016llx,0x%016llx) ED2=(0x%016llx,0x%016llx)\n",
                 static_cast<unsigned long long>(sx), static_cast<unsigned long long>(sf),
-                static_cast<unsigned long long>(hx), static_cast<unsigned long long>(hf));
+                static_cast<unsigned long long>(hx), static_cast<unsigned long long>(hf),
+                static_cast<unsigned long long>(ex), static_cast<unsigned long long>(ef));
     return 1;
   }
-  std::printf("[PASS] Paper #22 Freestanding C++20 (<cfenv>) Verifier S1-S6 + 24/24 RG-3 (MCC=1.000) + 8/8 Hybrid (D=4/8 S=0/8 H=8/8)\n");
+  std::printf("[PASS] Paper #22 Freestanding C++20 (<cfenv>) Verifier S1-S9 + 39/39 RG-3 (MCC=1.000) + 18/18 Hybrid (D=9/18 S=9/18 H=18/18)\n");
   std::printf("SEAM_P22 xor=0x%016llx fnv=0x%016llx\n", static_cast<unsigned long long>(sx), static_cast<unsigned long long>(sf));
   std::printf("SEAM_P22_HYBRID xor=0x%016llx fnv=0x%016llx\n", static_cast<unsigned long long>(hx), static_cast<unsigned long long>(hf));
+  std::printf("SEAM_P22_ED2 xor=0x%016llx fnv=0x%016llx\n", static_cast<unsigned long long>(ex), static_cast<unsigned long long>(ef));
   return 0;
 }

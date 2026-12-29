@@ -1055,7 +1055,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("Paper #21 spectral localization / interlacing / tree-walk / OP1-OP3 / Ed3 SEAM_P21 + SEAM_P21_OP + SEAM_P21_ED3 seam failed")
     checks += 1
 
-    # 7i. Paper #22 (v1.28.0) Yang-Mills Correspondence, RG-6 Dimensional Scaling, 24/24 Paired Controls & 8/8 Hybrid Seams
+    # 7i. Paper #22 (v1.28.0 -> Ed. 2) Yang-Mills Correspondence, RG-6 Dimensional Scaling, 39/39 Paired Controls, 18/18 Hybrid & SEAM_P22_ED2
     p22_s1 = p22.get("s1_arithmetic", {})
     p22_s2 = p22.get("s2_spectral", {})
     p22_s3 = p22.get("s3_geometry_harmonic_benchmarks", {})
@@ -1063,13 +1063,20 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
     p22_s5 = p22.get("s5_lattice_mc", {})
     p22_pc = p22.get("paired_controls", {})
     p22_hb = p22.get("hybrid_bound_test", {})
+    p22_ed2 = p22.get("edition2", {})
+    p22_s7 = p22_ed2.get("s7_invariants", {})
+    p22_s8 = p22_ed2.get("s8_paired_controls_combined", {})
+    p22_s9 = p22_ed2.get("s9_hybrid_extended", {})
     if not (
         p22.get("seam_p22_xor_hex") == "0xcb2225386afd9e86"
         and p22.get("seam_p22_fnv_hex") == "0xf4a4ab687248f663"
         and p22.get("seam_p22_hybrid_xor_hex") == "0x0d30e6061bc9107a"
         and p22.get("seam_p22_hybrid_fnv_hex") == "0x7801cd60cf6c88e0"
+        and p22.get("seam_p22_ed2_xor_hex") == "0x8d5be954390b1cfa"
+        and p22.get("seam_p22_ed2_fnv_hex") == "0xcb2c8cf45e3f2fcb"
         and p22.get("seed_p22_hex") == "0x5032325f594d3232"
         and p22.get("seed_hybrid_hex") == "0x5032325f48594231"
+        and p22.get("seed_ed2_hex") == "0x5032325f45443232"
         and p22_s1.get("binary_icosahedral_design_ok") == 11
         and math.isclose(p22_s1.get("binary_icosahedral_j6_exact", 0.0), 1.0, rel_tol=0.0, abs_tol=1e-12)
         and p22_s1.get("su3_weyl_triality_ok") == 121
@@ -1093,8 +1100,21 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p22_hb.get("d_only_score") == 4
         and p22_hb.get("s_only_score") == 0
         and p22_hb.get("hybrid_score") == 8
+        and p22_s7.get("mk_4d_28mode_nstars") == [8, 9, 9, 11]
+        and p22_s7.get("tg_32_cell_centered", {}).get("pos") == 2112
+        and p22_s7.get("tg_32_cell_centered", {}).get("neg") == 30656
+        and p22_s7.get("ns_tg_8_rk4_t3", {}).get("cz_err", 1.0) < 1e-12
+        and p22_s8.get("total_pairs") == 39
+        and p22_s8.get("tp") == 39
+        and p22_s8.get("tn") == 39
+        and p22_s8.get("fp") == 0
+        and p22_s8.get("fn") == 0
+        and math.isclose(p22_s8.get("mcc", 0.0), 1.0, rel_tol=0.0, abs_tol=1e-6)
+        and p22_s9.get("combined_d_only") == 9
+        and p22_s9.get("combined_s_only") == 9
+        and p22_s9.get("combined_hybrid") == 18
     ):
-        errors.append("Paper #22 Yang-Mills correspondence / RG-6 / 24-pair CM / 8/8 Hybrid SEAM_P22 + SEAM_P22_HYBRID seam failed")
+        errors.append("Paper #22 Yang-Mills correspondence / RG-6 / 39-pair CM / 18/18 Hybrid SEAM_P22 + SEAM_P22_HYBRID + SEAM_P22_ED2 seam failed")
     checks += 1
 
     # 8. Lean 4.36.0 #print axioms coverage guard across all Lean projects (core + Mathlib4 companions)
