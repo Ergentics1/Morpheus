@@ -39,6 +39,7 @@ import pathlib
 import re
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -65,6 +66,35 @@ ZENODO_ENDPOINTS: Dict[str, str] = {
     "sandbox": "https://sandbox.zenodo.org/api",
     "production": "https://zenodo.org/api",
 }
+TRANSIENT_HTTP_CODES = frozenset({429, 500, 502, 503, 504})
+ZENODO_USER_AGENT = "Morpheus-Zenodo-Publisher/1.0 (+https://github.com/Ergentics1/Morpheus)"
+
+
+def sanitize_zenodo_text(text: str, secret_token: str = "", max_len: int = 450) -> str:
+    """Redact any API token, query parameters, and control characters for safe logging."""
+    cleaned = str(text)
+    if secret_token:
+        cleaned = cleaned.replace(secret_token, "[REDACTED]")
+    cleaned = re.sub(r"access_token=[^&\s\"']+", "access_token=[REDACTED]", cleaned)
+    cleaned = re.sub(r"Bearer\s+[A-Za-z0-9._-]+", "Bearer [REDACTED]", cleaned)
+    cleaned = re.sub(r"\?[^\s\"')]+", "", cleaned)
+    cleaned = re.sub(r"[\r\n\t]+", " ", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip()
+    if len(cleaned) > max_len:
+        cleaned = cleaned[: max_len - 3] + "..."
+    return cleaned
+
+
+def emit_gh_annotation(level: str, title: str, message: str, secret_token: str = "") -> None:
+    """Emit a single-line secret-redacted GitHub Actions annotation when running in CI."""
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    if level not in ("notice", "warning", "error"):
+        raise ValueError(f"Unsupported annotation level: {level!r}")
+    safe_title = sanitize_zenodo_text(title, secret_token, max_len=120).replace("::", ":")
+    safe_msg = sanitize_zenodo_text(message, secret_token, max_len=450)
+    print(f"::{level} title={safe_title}::{safe_msg}", flush=True)
+
 
 AI_AUTHOR_RX = re.compile(r"\b(Gemini|Grok|Claude|ChatGPT|GPT-?\d|Copilot)\b", re.I)
 DOI_RX = re.compile(r"^10\.\d{4,9}/[-._;()/:A-Za-z0-9]+$")
@@ -529,8 +559,13 @@ class ZenodoClient:
         json_body: Optional[Dict[str, Any]] = None,
         raw_bytes: Optional[bytes] = None,
         content_type: Optional[str] = None,
+        max_attempts: Optional[int] = None,
     ) -> Tuple[int, Any]:
-        headers = {"Authorization": f"Bearer {self._token}"}
+        headers = {
+            "Authorization": f"Bearer {self._token}",
+            "User-Agent": ZENODO_USER_AGENT,
+            "Accept": "application/json",
+        }
         data: Optional[bytes] = None
         if json_body is not None:
             data = json.dumps(json_body, ensure_ascii=False).encode("utf-8")
@@ -540,15 +575,44 @@ class ZenodoClient:
             headers["Content-Type"] = content_type or "application/octet-stream"
         if not url.startswith(("https://zenodo.org/", "https://sandbox.zenodo.org/")):
             raise ValueError(f"Untrusted Zenodo URL: {url}")
-        req = urllib.request.Request(url, data=data, headers=headers, method=method)  # noqa: S310
-        try:
-            with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
-                body = resp.read()
-                parsed = json.loads(body.decode("utf-8")) if body else {}
-                return resp.status, parsed
-        except urllib.error.HTTPError as exc:
-            err_body = exc.read().decode("utf-8", errors="replace")[:500]
-            raise RuntimeError(f"Zenodo API {method} {url} failed (HTTP {exc.code}): {err_body}") from exc
+        attempts = max_attempts if max_attempts is not None else (4 if method in ("GET", "PUT", "DELETE") else 2)
+        safe_url = sanitize_zenodo_text(url, self._token, max_len=240)
+        for attempt in range(1, attempts + 1):
+            req = urllib.request.Request(url, data=data, headers=headers, method=method)  # noqa: S310
+            try:
+                with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
+                    body = resp.read()
+                    parsed = json.loads(body.decode("utf-8")) if body else {}
+                    return resp.status, parsed
+            except urllib.error.HTTPError as exc:
+                err_body = sanitize_zenodo_text(
+                    exc.read().decode("utf-8", errors="replace"), self._token, max_len=360
+                )
+                retryable = exc.code in TRANSIENT_HTTP_CODES and (method != "POST" or exc.code in (429, 502, 503, 504))
+                if retryable and attempt < attempts:
+                    retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                    delay = float(min(30, int(retry_after))) if retry_after and retry_after.isdigit() else float(2 ** attempt)
+                    print(
+                        f"[RETRY {attempt}/{attempts}] Zenodo {method} {safe_url} -> HTTP {exc.code}; sleeping {delay:.0f}s",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                    time.sleep(delay)
+                    continue
+                raise RuntimeError(f"Zenodo API {method} {safe_url} failed (HTTP {exc.code}): {err_body}") from exc
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                err_msg = sanitize_zenodo_text(str(exc), self._token, max_len=300)
+                if attempt < attempts:
+                    delay = float(2 ** attempt)
+                    print(
+                        f"[RETRY {attempt}/{attempts}] Zenodo {method} {safe_url} -> {type(exc).__name__}: {err_msg}; sleeping {delay:.0f}s",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                    time.sleep(delay)
+                    continue
+                raise RuntimeError(f"Zenodo API {method} {safe_url} failed ({type(exc).__name__}): {err_msg}") from exc
+        raise RuntimeError(f"Zenodo API {method} {safe_url} exhausted retries")
 
     def create_or_newversion(self, existing_dep_id: Optional[int]) -> Dict[str, Any]:
         if existing_dep_id is None:
@@ -570,6 +634,9 @@ class ZenodoClient:
                 self._request("DELETE", f"{self.base}/deposit/depositions/{dep['id']}/files/{fid}")
         return dep
 
+    def delete_draft(self, dep_id: int) -> None:
+        self._request("DELETE", f"{self.base}/deposit/depositions/{dep_id}", max_attempts=2)
+
     def upload_bucket_file(self, bucket_url: str, file_path: pathlib.Path) -> Dict[str, Any]:
         raw = file_path.read_bytes()
         expected_md5 = hashlib.md5(raw, usedforsecurity=False).hexdigest()
@@ -587,7 +654,7 @@ class ZenodoClient:
         return res
 
     def publish(self, dep_id: int) -> Dict[str, Any]:
-        _, res = self._request("POST", f"{self.base}/deposit/depositions/{dep_id}/actions/publish")
+        _, res = self._request("POST", f"{self.base}/deposit/depositions/{dep_id}/actions/publish", max_attempts=1)
         return res
 
 
@@ -686,6 +753,24 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
         if errs:
             raise ValueError("; ".join(errs))
 
+    def _trap_bad_annotation_level() -> None:
+        prev = os.environ.get("GITHUB_ACTIONS")
+        os.environ["GITHUB_ACTIONS"] = "true"
+        try:
+            emit_gh_annotation("debug", "bad", "msg")
+        finally:
+            if prev is None:
+                os.environ.pop("GITHUB_ACTIONS", None)
+            else:
+                os.environ["GITHUB_ACTIONS"] = prev
+
+    redacted = sanitize_zenodo_text(
+        "Bearer tok_secret_123 https://zenodo.org/api/deposit?access_token=tok_secret_123\nline2",
+        "tok_secret_123",
+    )
+    if "tok_secret_123" in redacted or "access_token=" in redacted or "\n" in redacted:
+        return False, f"Z5 FAIL: sanitize_zenodo_text leaked sensitive content: {redacted!r}"
+
     for fn in (
         lambda: build_zenodo_metadata(bad_ai, repo_meta),
         lambda: build_zenodo_metadata(bad_macro, repo_meta),
@@ -696,13 +781,14 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
         lambda: build_zenodo_metadata(papers[0], bad_repo),
         lambda: ZenodoClient("production", ""),
         _trap_dirty_pdf,
+        _trap_bad_annotation_level,
     ):
         try:
             fn()
         except ValueError:
             faults_caught += 1
-    if faults_caught != 9:
-        return False, f"Z5 FAIL: caught only {faults_caught}/9 adversarial faults"
+    if faults_caught != 10:
+        return False, f"Z5 FAIL: caught only {faults_caught}/10 adversarial faults"
 
     xor_digest = 0
     for h in payload_hashes_1:
@@ -713,7 +799,7 @@ def run_self_test(registry_path: pathlib.Path = DEFAULT_REGISTRY) -> Tuple[bool,
     return (
         True,
         f"6/6 gates PASS ({len(papers)}/{len(papers)} standalone Preprint payloads & 3-file clean bundles verified, "
-        f"0 SVG/active PDF objects, isSupplementedBy->{repo_meta['version_doi']}, 9/9 negative traps caught, payload_xor=0x{xor_digest:016x})",
+        f"0 SVG/active PDF objects, isSupplementedBy->{repo_meta['version_doi']}, 10/10 negative traps caught, payload_xor=0x{xor_digest:016x})",
     )
 
 
@@ -764,17 +850,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         selected = list(papers)
 
     client: Optional[ZenodoClient] = None
+    active_token = ""
     if args.mode in ("draft", "publish"):
         env_var = "ZENODO_SANDBOX_TOKEN" if args.env == "sandbox" else "ZENODO_TOKEN"
         token = os.environ.get(env_var, "")
         if not token:
-            print(
-                f"[ERROR] Mode '{args.mode}' on '{args.env}' requires environment variable {env_var}. "
-                f"Add it in GitHub Repo Settings -> Secrets -> Actions (never commit tokens).",
-                file=sys.stderr,
+            msg = (
+                f"Mode '{args.mode}' on '{args.env}' requires environment variable {env_var}. "
+                f"Add it in GitHub Repo Settings -> Secrets -> Actions (never commit tokens)."
             )
+            emit_gh_annotation("error", "Missing Zenodo Token", msg)
+            print(f"[ERROR] {msg}", file=sys.stderr)
             return 3
-        client = ZenodoClient(args.env, token)
+        active_token = token.strip()
+        client = ZenodoClient(args.env, active_token)
 
     out_dir = args.out_dir or pathlib.Path(tempfile.mkdtemp(prefix="morpheus-zenodo-out-"))
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -813,35 +902,66 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         assert client is not None
         existing_id = entry.get("zenodo_deposition_id") if args.env == "production" else None
-        dep = client.create_or_newversion(existing_id)
-        dep_id = int(dep["id"])
-        bucket_url = dep["links"]["bucket"]
-        for fpath in files:
-            client.upload_bucket_file(bucket_url, fpath)
-        dep = client.set_metadata(dep_id, payload)
+        created_fresh = existing_id is None
+        dep_id: Optional[int] = None
+        try:
+            dep = client.create_or_newversion(existing_id)
+            dep_id = int(dep["id"])
+            bucket_url = dep["links"]["bucket"]
+            initial_prereserved = dep.get("metadata", {}).get("prereserve_doi", {}).get("doi")
+            # Validate metadata first so any HTTP 400 fails immediately without uploading multi-MB files.
+            dep = client.set_metadata(dep_id, payload)
+            bucket_url = dep.get("links", {}).get("bucket") or bucket_url
+            for fpath in files:
+                client.upload_bucket_file(bucket_url, fpath)
 
-        if args.mode == "publish":
-            dep = client.publish(dep_id)
-            vdoi = dep.get("doi")
-            cdoi = dep.get("conceptdoi")
-            status = f"published_{args.env}"
-            zurl = f"{web_base}/records/{dep_id}"
-            if args.env == "production":
-                by_slug[slug]["zenodo_concept_doi"] = cdoi
-                by_slug[slug]["zenodo_version_doi"] = vdoi
-                by_slug[slug]["zenodo_deposition_id"] = dep_id
-                by_slug[slug]["zenodo_status"] = "published"
-            print(f"[PUBLISHED:{args.env}] {slug}: version_doi={vdoi} concept_doi={cdoi} id={dep_id} url={zurl}")
-        else:
-            prereserved = dep.get("metadata", {}).get("prereserve_doi", {}).get("doi")
-            vdoi = prereserved
-            cdoi = dep.get("conceptdoi")
-            status = f"draft_{args.env}"
-            zurl = f"{web_base}/uploads/{dep_id}"
-            if args.env == "production":
-                by_slug[slug]["zenodo_deposition_id"] = dep_id
-                by_slug[slug]["zenodo_status"] = "draft"
-            print(f"[DRAFT:{args.env}] {slug}: prereserved_doi={prereserved} id={dep_id} url={zurl} (review & publish in Zenodo UI)")
+            if args.mode == "publish":
+                dep = client.publish(dep_id)
+                vdoi = dep.get("doi")
+                cdoi = dep.get("conceptdoi")
+                status = f"published_{args.env}"
+                zurl = f"{web_base}/records/{dep_id}"
+                if args.env == "production":
+                    by_slug[slug]["zenodo_concept_doi"] = cdoi
+                    by_slug[slug]["zenodo_version_doi"] = vdoi
+                    by_slug[slug]["zenodo_deposition_id"] = dep_id
+                    by_slug[slug]["zenodo_status"] = "published"
+                print(f"[PUBLISHED:{args.env}] {slug}: version_doi={vdoi} concept_doi={cdoi} id={dep_id} url={zurl}")
+                emit_gh_annotation(
+                    "notice",
+                    f"Zenodo Published ({slug})",
+                    f"slug={slug} version={entry['version']} dep_id={dep_id} version_doi={vdoi} concept_doi={cdoi} url={zurl}",
+                    active_token,
+                )
+            else:
+                prereserved = dep.get("metadata", {}).get("prereserve_doi", {}).get("doi") or initial_prereserved
+                vdoi = prereserved
+                cdoi = dep.get("conceptdoi")
+                status = f"draft_{args.env}"
+                zurl = f"{web_base}/uploads/{dep_id}"
+                if args.env == "production":
+                    by_slug[slug]["zenodo_deposition_id"] = dep_id
+                    by_slug[slug]["zenodo_status"] = "draft"
+                print(f"[DRAFT:{args.env}] {slug}: prereserved_doi={prereserved} id={dep_id} url={zurl} (review & publish in Zenodo UI)")
+                emit_gh_annotation(
+                    "notice",
+                    f"Zenodo Draft Ready ({slug})",
+                    f"slug={slug} version={entry['version']} dep_id={dep_id} prereserved_doi={prereserved} concept_doi={cdoi} url={zurl}",
+                    active_token,
+                )
+        except (RuntimeError, ValueError, OSError) as exc:
+            err_msg = sanitize_zenodo_text(f"{slug}: {exc}", active_token, max_len=450)
+            if created_fresh and dep_id is not None:
+                try:
+                    client.delete_draft(dep_id)
+                except (RuntimeError, ValueError, OSError) as cleanup_exc:
+                    print(
+                        f"[WARN] Cleanup of partial draft {dep_id} failed: {sanitize_zenodo_text(str(cleanup_exc), active_token)}",
+                        file=sys.stderr,
+                    )
+            emit_gh_annotation("error", f"Zenodo API Failure ({slug})", err_msg, active_token)
+            print(f"[ERROR] {err_msg}", file=sys.stderr)
+            return 1
 
         results.append(
             {
