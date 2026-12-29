@@ -102,7 +102,7 @@ abstract: >-
   Edition 3, PRISMA-Math v1.5, hexagon:2612.08538, by Ashton Wilson, Ergentics,
   LLC), Paper #21 (Sharp Eigenvalue Localization, Rank-One Interlacing, and
   Universal-Cover Spectral Obstructions, Edition 3, PRISMA-Math v1.6,
-  hexagon:2612.10018, by Ashton Wilson, Ergentics, LLC), and Paper #22
+  hexagon:2612.10018v2, by Ashton Wilson, Ergentics, LLC), and Paper #22
   (Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice
   Verification, PRISMA-Math v1.6, hexagon:2612.10506, by Ashton Wilson,
   Ergentics, LLC). Individual papers carry their own standalone Preprint DOIs
@@ -181,8 +181,8 @@ identifiers:
     value: "https://hexagonmath.org/2612.08538"
     description: "Paper #20 (Intersection-First Primal-Dual Flatness, Time-Reversal Symmetry, and Rank-Barrier Geometry, Ed. 3) preprint on Hexagon Math"
   - type: url
-    value: "https://hexagonmath.org/2612.10018"
-    description: "Paper #21 (Sharp Eigenvalue Localization, Rank-One Interlacing, and Universal-Cover Spectral Obstructions, Ed. 3) preprint on Hexagon Math"
+    value: "https://hexagonmath.org/2612.10018v2"
+    description: "Paper #21 (Sharp Eigenvalue Localization, Rank-One Interlacing, and Universal-Cover Spectral Obstructions, Ed. 3) published preprint on Hexagon Math"
   - type: url
     value: "https://hexagonmath.org/2612.10506"
     description: "Paper #22 (Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification) preprint on Hexagon Math"

@@ -94,7 +94,7 @@ Every point of the December 28, 2026 Hexagon Math external moderation note on `h
 
 ## 5. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
 
-- **Hexagon Preprint Receipt:** [`hexagon:2612.10018`](https://hexagonmath.org/2612.10018) (`Hex 1.0`, Edition 3 Release `v1.30.0` confirmed received by Hexagon, `spectral-graph-interlacing-tauceti-hexagon.zip` SHA-256 `4488e28d111523cdc00e2337e00c49fef0f1feb038b75b97d0880820870bedec`; Edition 2 `v1.27.0` prior receipt SHA-256 `2593c4f8f0d27edbe58394123458813f4d5807ec22bb9574a99b88393698f787`)
+- **Hexagon Preprint (Published):** [`hexagon:2612.10018v2`](https://hexagonmath.org/2612.10018v2) (`Hex 1.0`, Edition 3 Release `v1.30.0` **published** on Hexagon Math, `spectral-graph-interlacing-tauceti-hexagon.zip` SHA-256 `4488e28d111523cdc00e2337e00c49fef0f1feb038b75b97d0880820870bedec`; Edition 2 `v1.27.0` prior `v1` receipt SHA-256 `2593c4f8f0d27edbe58394123458813f4d5807ec22bb9574a99b88393698f787`)
 - **Primary Subject:** `math.SP`
 - **Cross-List Subjects:** `math.CO`, `math.CA`, `math.NA`, `math.LO` (`4/8`, disjoint from primary)
 - **MSC 2020 Classifications:** `15A42`, `05C50`, `15A18`, `26C10`, `60B20`, `68V15`

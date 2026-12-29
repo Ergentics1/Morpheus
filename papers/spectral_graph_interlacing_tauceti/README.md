@@ -1,7 +1,7 @@
 # Paper #21 — Sharp Eigenvalue Localization, Rank-One Interlacing, and Universal-Cover Spectral Obstructions
 
 **Author:** Ashton Wilson (Ergentics, LLC)  
-**Edition:** Edition 3 (`v1.30.0`, December 29, 2026) · **Hexagon Preprint:** [`hexagon:2612.10018`](https://hexagonmath.org/2612.10018) (`Hex 1.0`)  
+**Edition:** Edition 3 (`v1.30.0`, December 29, 2026) · **Hexagon Preprint (Published):** [`hexagon:2612.10018v2`](https://hexagonmath.org/2612.10018v2) (`Hex 1.0`)  
 **Copyright:** Copyright (c) 2026 Ergentics, LLC. All rights reserved.  
 **Code License:** Apache License 2.0 (`LICENSE-APACHE`)  
 **Upstream `Tau Ceti` Lineage (Hexagon Section `04 Formalization` — Immutable 40-Hex `main` Commit URLs, `NEG-E57`):** Unifies and extends all four LIVE merged `TauCetiProject/TauCeti` Lean 4 pull requests (`#54991` [`0b83c4658b6c`](https://github.com/TauCetiProject/TauCeti/commit/0b83c4658b6c5caf8ca2ab35223a1020d2526e81), `#59188` [`44fb815a9b4d`](https://github.com/TauCetiProject/TauCeti/commit/44fb815a9b4dcb234c1e71c1f8566b295de58592), `#59228` [`449f36297135`](https://github.com/TauCetiProject/TauCeti/commit/449f362971357bbac1563c23703c4be768978693), `#59222` [`9e10a3ff2bef`](https://github.com/TauCetiProject/TauCeti/commit/9e10a3ff2bef794409eaffe069213100d8d0b8f3)); optional `Palomar` package remains staged/unregistered (`palomar_id: null`, `review.status: "self-assessed"`).

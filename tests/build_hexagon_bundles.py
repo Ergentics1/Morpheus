@@ -910,9 +910,9 @@ def run_self_test() -> Tuple[bool, str]:
         if (
             "Host 4    : Tau Ceti" not in pkt_p21
             or "TauCeti/commit/9e10a3ff2bef794409eaffe069213100d8d0b8f3" not in pkt_p21
-            or "hexagon:2612.10018" not in pkt_p21
+            or "hexagon:2612.10018v2" not in pkt_p21
         ):
-            return False, "p21 packet missing locked hexagon:2612.10018 or immutable 40-hex Tau Ceti commit entries in [04 FORMALIZATION]"
+            return False, "p21 packet missing locked hexagon:2612.10018v2 or immutable 40-hex Tau Ceti commit entries in [04 FORMALIZATION]"
 
     return (
         True,
