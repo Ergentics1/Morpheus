@@ -8,7 +8,7 @@
 //!
 //! Measures and enforces Speed (wall-clock ms vs hard budget ceilings + <85% headroom guard),
 //! Consistency (2-run 0-byte stdout determinism + bit-exact SplitMix64 xor receipts),
-//! Precision (354/354 adversarial traps across all 20 bot/integrity/soundness/domain/megatheorem/zfc-fuzz/dimension/mph-intake/zenodo engines in 6 languages), and
+//! Precision (356/356 adversarial traps across all 20 bot/integrity/soundness/domain/megatheorem/zfc-fuzz/dimension/mph-intake/zenodo engines in 6 languages), and
 //! Cross-Bot Rule Consistency (RC1-RC18 across AGENTS.md, MORPHEUS.md, PRISMA-M.md v1.7, CALIBRATIONS.md, Rust/C++20/Lean/Swift bots, Morpheus .mph Auto-Prover v0.5 & DataCite DC01-DC13, Zenodo 3-language parity, workflows, env hygiene, and live cross-plane parity).
 
 use std::collections::BTreeMap;
@@ -719,9 +719,9 @@ fn run_self_test() -> Result<String, String> {
         ),
         (
             "H12_FLEET_FLOOR_REGRESSION_REJECT",
-            !check_fleet_floor(19, 336, 20, 354)
-                && !check_fleet_floor(20, 353, 20, 354)
-                && check_fleet_floor(20, 354, 20, 354),
+            !check_fleet_floor(19, 336, 20, 356)
+                && !check_fleet_floor(20, 355, 20, 356)
+                && check_fleet_floor(20, 356, 20, 356),
         ),
     ];
 
@@ -1173,9 +1173,9 @@ fn run_fleet_telemetry(root: &Path, use_cache: bool) -> Result<String, String> {
             root,
             "mph_intake_assistant_rust",
             "Rust Ed. 2024",
-            20,
+            22,
             500,
-            "xor=0xe50ccfd1543e07b7",
+            "xor=0x85f62f3b69615e95",
             &mph_bin_s,
             &["--intake-self-test", "--json"],
         )?,
@@ -1431,7 +1431,7 @@ fn run_fleet_telemetry(root: &Path, use_cache: bool) -> Result<String, String> {
         && prisma_md.contains("§13")
         && calib_md.contains("RCAL-01")
         && calib_md.contains("RCAL-12")
-        && mph_toml.contains("0.5.0")
+        && mph_toml.contains("0.5.1")
         && root
             .join("morpheus/proofs/spectral_graph_p21_frontier_targets.mph")
             .is_file();
@@ -1439,7 +1439,7 @@ fn run_fleet_telemetry(root: &Path, use_cache: bool) -> Result<String, String> {
     let total_traps: usize = metrics.iter().map(|m| m.traps).sum();
     let engine_count = metrics.len();
     let min_engines = 16 + usize::from(has_lean) + 3 * usize::from(has_swift);
-    let min_traps = 278 + 30 * usize::from(has_lean) + 46 * usize::from(has_swift);
+    let min_traps = 280 + 30 * usize::from(has_lean) + 46 * usize::from(has_swift);
     if !check_fleet_floor(engine_count, total_traps, min_engines, min_traps) {
         return Err(format!(
             "RC18_PRISMA_V17_ZERO_TRUST_AND_BOT_BUDGET_HEADROOM failed: fleet floor regression ({engine_count}/{min_engines} engines, {total_traps}/{min_traps} traps)"

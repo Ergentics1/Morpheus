@@ -1050,13 +1050,55 @@ def check_paper22_manuscript_m12(tex_text: str) -> List[str]:
 
 
 def check_paper22_verifiers_m12(verifier_sources: List[Tuple[str, str]]) -> List[str]:
-    """M12 Paper #22 verifier anti-tautology & live-evaluation guard (RG-2 across Py/Rust/C++20/Swift)."""
+    """M12 Paper #22 verifier anti-tautology & live-evaluation guard (RG-2/MPH-I7 across Py/Rust/C++20/Swift)."""
     errs: List[str] = []
     for name, src in verifier_sources:
-        if re.search(r"\b(?:paired_tp|paired_tn)\s*=\s*24\b|\bint\s+traps_p22\s*=\s*24\s*;", src):
+        if re.search(r"\b(?:paired_tp|paired_tn)\s*=\s*(?:24|39)\b|\bint\s+traps_p22\s*=\s*(?:24|39)\s*;", src):
             errs.append(f"M12 ({name}): directly assigned paired-control total detected (RG-2)")
         if re.search(r"!\(\s*0\s*==\s*1\s*\)|!\(\s*2\s*==\s*3\s*\)|!\(\s*3\s*==\s*2\s*\)|!\(\s*1\s*==\s*2\s*\)", src):
             errs.append(f"M12 ({name}): literal integer tautology detected in verifier control (RG-2)")
+        if re.search(r"\band\s+False\b|\bor\s+True\b|&&\s*false\b|\|\|\s*true\b", src):
+            errs.append(f"M12 ({name}): hardcoded constant-boolean conjunction/disjunction (`and False`/`or True`) detected in verifier control (RG-2 / MPH-I7)")
+        # Scan paired-control blocks for literal boolean entries like `{true, false}` or `(..., false),`
+        in_pairs = False
+        depth = 0
+        for raw_line in src.splitlines():
+            code = raw_line.split("#")[0] if name.endswith("python") or name.endswith(".py") else raw_line.split("//")[0]
+            s = code.strip()
+            if not s:
+                continue
+            if not in_pairs:
+                if (
+                    s.startswith("pairs = [")
+                    or s.startswith("let pairs = [")
+                    or s.startswith("let pairs:")
+                    or "pairs{{" in s
+                ) and ("[" in s or "{{" in s):
+                    in_pairs = True
+                    depth = code.count("[") + code.count("{") - code.count("]") - code.count("}")
+                    if depth <= 0:
+                        in_pairs = False
+                continue
+            compact = re.sub(r"\s+", "", s)
+            if any(
+                tok in compact
+                for tok in (
+                    "{true,false}",
+                    "(true,false)",
+                    "(True,False)",
+                    ",false),",
+                    ",false},",
+                    ",False),",
+                    "(true,",
+                    "{true,",
+                    "(True,",
+                )
+            ):
+                errs.append(f"M12 ({name}): literal boolean slot inside paired-control array detected (RG-2 / MPH-I7)")
+                break
+            depth += code.count("[") + code.count("{") - code.count("]") - code.count("}")
+            if depth <= 0:
+                in_pairs = False
     return errs
 
 
@@ -1215,6 +1257,10 @@ def run_self_test() -> Tuple[bool, str]:
         return False, "M12 padded 106 choice-free negative control failed to trigger"
     if not check_paper22_verifiers_m12([("bad_v22", "paired_tn = 24; assert(!(1 == 2));")]):
         return False, "M12 verifier assigned-counter/tautology negative control failed to trigger"
+    if not check_paper22_verifiers_m12([("bad_v22_py", "pairs = [\n    (3 * 3 == 9, 1 + 8 == 9 and False),\n]\n")]):
+        return False, "M12 verifier `and False` negative control failed to trigger"
+    if not check_paper22_verifiers_m12([("bad_v22_cpp", "const std::array<std::array<bool, 2>, 1> pairs{{\n    {true, false},\n}};\n")]):
+        return False, "M12 verifier `{true, false}` negative control failed to trigger"
 
     return True, "M1-M12 first-principles laws + 1+32 synthetic math/abstract/TeX/verifier/dimensional controls OK"
 

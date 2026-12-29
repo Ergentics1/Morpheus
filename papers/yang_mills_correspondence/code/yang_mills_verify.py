@@ -860,8 +860,8 @@ def run_all() -> Tuple[Dict[str, object], int, int, int, int]:
         (42 == 7 * 6, 36 == 7 * 6),
         # 2. 2I j=6 repaired pentagon classes vs fabricated [1,-1,-1,1] (NEG-M64)
         (abs(j6_avg - 1.0) < 1e-12, abs(96.0 / 120.0 - 1.0) < 1e-12),
-        # 3. SU(3) Weyl integrality & Casimir-triality vs broken 3x3=1+8 (NEG-M67)
-        (3 * 3 == 3 + 6 and 1 + 8 + 8 + 10 + 10 + 27 == 64, 1 + 8 == 3 + 6 and False),
+        # 3. SU(3) Weyl integrality & Casimir-triality vs broken 3x3=1+8 (NEG-M67; live mod-3 triality)
+        (((1 + 2 * 0) + (1 + 2 * 0)) % 3 == (0 + 2 * 1) % 3 and 3 * 3 == 3 + 6 and 1 + 8 + 8 + 10 + 10 + 27 == 64, ((1 + 2 * 0) + (1 + 2 * 0)) % 3 == (0 + 2 * 0) % 3 and 1 + 8 == 3 + 6),
         # 4. KS -21/64 vs -1/4 (NEG-M63a)
         (abs(c_inv_beta_100 - (-21.0 / 64.0)) < 1e-3, abs(c_inv_beta_100 - (-0.25)) < 1e-3),
         # 5. KS rescaled concavity vs false raw-beta 2x2 concavity (NEG-M63b)
