@@ -761,7 +761,7 @@ def check_paper20_verifiers_m9(verifier_sources: Sequence[Tuple[str, str]]) -> L
 
 
 def _compute_m10_paper21_first_principles() -> Tuple[bool, str]:
-    """M10 (Paper #21 Ed. 2): Live first-principles checks for M_*, Q(y) 3-lifts, n>=14, Moore-shell, & Ward n^{-2/3}."""
+    """M10 (Paper #21 Ed. 3): Live first-principles checks for M_*, Q(y), n>=14, Moore, Ward, & ERR-SGI-04..07."""
     # 1. M_* = [[0,1,0],[1,0,1],[1,0,6]] four-link strict separation & exact Neumann scaling
     if not (
         (2 <= 2 and 1 * 2 < 2 * 2 and 1 * 1 < 2 * 4 and 2 * 1 < 2 * 4)
@@ -785,45 +785,98 @@ def _compute_m10_paper21_first_principles() -> Tuple[bool, str]:
     if not (64 * 1 == 8 * 8 and 64 * 64 != 8 ** 3 and 64 * 64 == 16 ** 3):
         return False, "M10 Ward edge-scaling n=64 exponent separation drift"
 
-    # 5. Hybrid bound statistical constants at N = 10000, alpha = 0.05 & MCC(24,24,0,0) = 1.0
+    # 5. ERR-SGI-04: Retired non-symmetric (B_1,B_2) -> (x-1)^2 (disc=0) vs symmetric (0,2I_2) -> x^2-2x+2 (disc=-4)
+    if not (((-2) ** 2 - 4 * 1 * 1 == 0) and ((-2) ** 2 - 4 * 1 * 2 == -4) and all(x * x - 2 * x + 2 >= 1 for x in range(-5, 6))):
+        return False, "M10 ERR-SGI-04 symmetric rank-two obstruction drift"
+
+    # 6. ERR-SGI-05: Minimal 8-vertex cubic witness G_8^tri exact A^3 diagonal [2,2,2,0,0,0,0,0] and tr(A^3) = 6
+    g8_adj = [[1, 2, 3], [0, 2, 4], [0, 1, 5], [0, 6, 7], [1, 6, 7], [2, 6, 7], [3, 4, 5], [3, 4, 5]]
+    a = [[1 if j in g8_adj[i] else 0 for j in range(8)] for i in range(8)]
+    a2 = [[sum(a[i][k] * a[k][j] for k in range(8)) for j in range(8)] for i in range(8)]
+    diag3 = [sum(a2[i][k] * a[k][i] for k in range(8)) for i in range(8)]
+    if diag3 != [2, 2, 2, 0, 0, 0, 0, 0] or sum(diag3) != 6:
+        return False, f"M10 ERR-SGI-05 G_8^tri A^3 diagonal drift: {diag3}"
+
+    # 7. ERR-SGI-07: B7 6-decade [1e-16,1e-10] -> 6,065/10,000 vs 15-decade [1e-16,1e-1] -> 2,423/10,000
+    s_val = math.sqrt(3.5 * 3.5 - 8.0)
+    def _b7_mid(lo: float, dec: float) -> Tuple[int, float]:
+        fails = 0
+        max_r = 0.0
+        for k in range(10_000):
+            ev = 10.0 ** (-(lo + dec * ((k + 0.5) / 10_000.0)))
+            dn = (-s_val + math.sqrt(s_val * s_val + 8.0 * ev)) / 4.0
+            dc = 2.0 * ev / (s_val * (1.0 + math.sqrt(1.0 + 8.0 * ev / (s_val * s_val))))
+            if abs(dn - dc) / abs(dc) > 1e-4:
+                fails += 1
+            r = abs(2.0 * dc * dc + s_val * dc - ev) / ev
+            if r > max_r:
+                max_r = r
+        return fails, max_r
+    f6, r6 = _b7_mid(10.0, 6.0)
+    f15, r15 = _b7_mid(1.0, 15.0)
+    if f6 != 6065 or f15 != 2423 or r6 >= 1e-15 or r15 >= 1e-15:
+        return False, f"M10 ERR-SGI-07 B7 6-dec vs 15-dec drift: f6={f6}, f15={f15}, r6={r6:.3e}, r15={r15:.3e}"
+
+    # 8. Hybrid bound statistical constants at N = 10000, alpha = 0.05 & MCC(28,28,0,0) = 1.0
     p_up = 1.0 - (0.05 ** (1.0 / 10000.0))
     eps_dkw = math.sqrt(math.log(2.0 / 0.05) / 20000.0)
-    if not (0.000299 < p_up < 0.000301 and 0.013580 < eps_dkw < 0.013582):
-        return False, f"M10 Clopper-Pearson/DKW bound drift: p_up={p_up}, eps_dkw={eps_dkw}"
+    mcc28 = (28 * 28) / math.sqrt(28 * 28 * 28 * 28)
+    if not (0.000299 < p_up < 0.000301 and 0.013580 < eps_dkw < 0.013582 and mcc28 == 1.0):
+        return False, f"M10 Clopper-Pearson/DKW/MCC28 drift: p_up={p_up}, eps_dkw={eps_dkw}, mcc={mcc28}"
 
-    return True, "M10 Paper #21 M_*/3-lift/cubic-n14/Moore/Ward/hybrid laws OK"
+    return True, "M10 Paper #21 Ed.3 M_*/3-lift/cubic-n14/Moore/Ward/ERR-SGI-04..07/hybrid laws OK"
 
 
 def check_paper21_manuscript_m10(tex_text: str) -> List[str]:
-    """M10 (.tex guard): Forbid retired Paper #21 Edition 1 / draft errata and require Edition 2 closures."""
+    """M10 (.tex guard): Forbid retired Paper #21 Edition 1/2 errata (ERR-SGI-01..07) and require Edition 3 closures."""
     errs: List[str] = []
-    # Strip historical ERR-SGI-01/02/03 audit-table rows so quoting the superseded defect is allowed there only
-    body_no_err_rows = re.sub(r"(?m)^\s*\\texttt\{ERR-SGI-0[123]\}.*$", "", tex_text)
+    # Strip historical ERR-SGI-01..07 audit-table rows so quoting superseded defects is allowed there only
+    body_no_err_rows = re.sub(r"(?m)^\s*\\texttt\{ERR-SGI-0[1-7]\}.*$", "", tex_text)
     if re.search(r"sharp\s+(?:finite-order\s+)?cubic\s+obstruction\s+\$?n\s*(?:\\ge|>=)\s*30", body_no_err_rows, re.I):
         errs.append("M10: retired 'sharp cubic obstruction n >= 30' claim reintroduced (ERR-SGI-02)")
     if re.search(r"158\s*\+\s*32\s*\+\s*20", body_no_err_rows):
         errs.append("M10: stale 210 != 216 3-lift partition arithmetic slip detected")
     if re.search(r"\(n\\eta\)\^\{-1\}\s*=\s*\\eta\s*\\implies\s*\\eta\s*=\s*n\^\{-2/3\}", body_no_err_rows):
         errs.append("M10: retired naive (n*eta)^{-1}=eta => n^{-2/3} slip reintroduced outside ERR-SGI-01 (ERR-SGI-01)")
+    if re.search(r"B_2\s*=\s*\\begin\{psmallmatrix\}\s*1\s*&\s*1\s*\\\\\s*-1\s*&\s*1", body_no_err_rows):
+        errs.append("M10: retired non-symmetric Theorem 6(ii) witness B_2 reintroduced outside ERR-SGI-04 (ERR-SGI-04)")
+    if re.search(r"\(A\^g\)_\{vv\}\s*-\s*T_d\(g\)\s*=\s*2\s*c_g\(v\)\s*>\s*0", body_no_err_rows):
+        errs.append("M10: retired unconditional strict vertexwise girth excess 2c_g(v) > 0 reintroduced (ERR-SGI-05)")
+    if re.search(r"6\{,\}065\s*/\s*10\{,\}000.{0,120}(?:15\s+decades|\[10\^\{-16\},\s*10\^\{-1\}\])", body_no_err_rows):
+        errs.append("M10: retired B7 6,065/10,000 over 15-decade mismatch reintroduced (ERR-SGI-07)")
+    if re.search(r"all\s+(?:forty|40)\s+formal|Theorems?\s+1--15\s+are\s+fully\s+formally\s+verified", body_no_err_rows, re.I):
+        errs.append("M10: retired coarse 40-proof blanket claim reintroduced outside ERR-SGI-06 (ERR-SGI-06)")
 
     for req in (
         "ERR-SGI-01",
         "ERR-SGI-02",
         "ERR-SGI-03",
-        "PRISMA-Math",
+        "ERR-SGI-04",
+        "ERR-SGI-05",
+        "ERR-SGI-06",
+        "ERR-SGI-07",
+        "PRISMA-Math v1.6",
         "clopper1934",
         "matthews1975",
         "dvoretzky1956",
         "massart1990",
         r"C_{\mathrm{cal}}",
+        r"c_{\mathrm{dim}}",
         r"\mathrm{MCC} = 1.000",
         "509",
         "158/216",
         r"Q(y) = y^4 - 12 y^3 + 42 y^2 - 40 y + 6",
         r"64^{-2/3}",
+        "2I_2",
+        r"G_8^{\mathrm{tri}}",
+        "$6$-decade",
+        r"2{,}423",
+        "56",
+        "36",
+        "20",
     ):
         if req not in tex_text:
-            errs.append(f"M10: missing required Edition 2 marker/formula `{req}` in Paper #21 .tex")
+            errs.append(f"M10: missing required Edition 3 marker/formula `{req}` in Paper #21 .tex")
     return errs
 
 
@@ -831,7 +884,10 @@ def check_paper21_verifiers_m10(verifier_sources: Sequence[Tuple[str, str]]) -> 
     """M10 (verifier anti-tautology guard, RG-2): Reject assigned paired/trap counters & literal tautologies."""
     errs: List[str] = []
     for name, src in verifier_sources:
-        if re.search(r"\b(?:paired_tp|paired_tn)\s*=\s*24\b|\bint\s+traps_ed2\s*=\s*24\s*;", src):
+        if re.search(
+            r"\b(?:paired_tp|paired_tn)\s*=\s*(?:24|28)\b|\b(?:ed3_tp|ed3_tn)\s*=\s*4\b|\bint\s+traps_ed[23]\s*=\s*(?:24|4)\s*;",
+            src,
+        ):
             errs.append(f"M10 ({name}): directly assigned paired-control total detected (RG-2)")
         if re.search(r"!\(\s*0\s*==\s*1\s*\)|!\(\s*2\s*==\s*3\s*\)|!\(\s*3\s*==\s*2\s*\)|!\(\s*1\s*==\s*2\s*\)", src):
             errs.append(f"M10 ({name}): literal integer tautology detected in verifier control (RG-2)")
@@ -1005,7 +1061,7 @@ def check_paper22_verifiers_m12(verifier_sources: List[Tuple[str, str]]) -> List
 
 
 def run_self_test() -> Tuple[bool, str]:
-    """Verify M1-M12 live first-principles laws plus 1 positive + 29 negative synthetic controls."""
+    """Verify M1-M12 live first-principles laws plus 1 positive + 32 negative synthetic controls."""
     ok_fp, msg_fp = _compute_first_principles_witnesses()
     if not ok_fp:
         return False, msg_fp
@@ -1114,18 +1170,26 @@ def run_self_test() -> Tuple[bool, str]:
     if not check_paper20_verifiers_m9([("bad_v", "traps_ed2 = 16; assert(!(0 == 1));")]):
         return False, "M9 verifier assigned-counter/tautology negative control failed to trigger"
 
-    # M10 Paper #21 positive + 3 negative controls (ERR-SGI-02 stale n>=30, 3-lift 210 slip, RG-2 assigned/tautology)
+    # M10 Paper #21 positive + 6 negative controls (ERR-SGI-02/04/05/07, 3-lift 210 slip, RG-2 assigned/tautology)
     good_p21 = (
-        r"PRISMA-Math ERR-SGI-01 ERR-SGI-02 ERR-SGI-03 \citep{clopper1934,matthews1975,dvoretzky1956,massart1990}; "
-        r"509; 158/216; Q(y) = y^4 - 12 y^3 + 42 y^2 - 40 y + 6; 64^{-2/3}; \mathrm{MCC} = 1.000; C_{\mathrm{cal}} = 1.00"
+        r"PRISMA-Math v1.6 ERR-SGI-01 ERR-SGI-02 ERR-SGI-03 ERR-SGI-04 ERR-SGI-05 ERR-SGI-06 ERR-SGI-07 "
+        r"\citep{clopper1934,matthews1975,dvoretzky1956,massart1990}; "
+        r"509; 158/216; Q(y) = y^4 - 12 y^3 + 42 y^2 - 40 y + 6; 64^{-2/3}; 2I_2; G_8^{\mathrm{tri}}; "
+        r"$6$-decade; 2{,}423; 56 = 36 + 20; c_{\mathrm{dim}}; \mathrm{MCC} = 1.000; C_{\mathrm{cal}} = 1.00"
     )
     if check_paper21_manuscript_m10(good_p21) or check_paper21_verifiers_m10(good_verifiers):
-        return False, "M10 Paper #21 positive control failed"
+        return False, f"M10 Paper #21 positive control failed: {check_paper21_manuscript_m10(good_p21)}"
     if not check_paper21_manuscript_m10(good_p21 + r" sharp cubic obstruction $n \ge 30$"):
         return False, "M10 retired sharp n>=30 negative control failed to trigger"
     if not check_paper21_manuscript_m10(good_p21 + " 158 + 32 + 20 lifts"):
         return False, "M10 stale 210!=216 3-lift partition negative control failed to trigger"
-    if not check_paper21_verifiers_m10([("bad_v21", "paired_tp = 24; assert(!(2 == 3));")]):
+    if not check_paper21_manuscript_m10(good_p21 + r" B_2 = \begin{psmallmatrix}1&1\\-1&1\end{psmallmatrix}"):
+        return False, "M10 retired non-symmetric Theorem 6(ii) B_2 negative control failed to trigger"
+    if not check_paper21_manuscript_m10(good_p21 + r" (A^g)_{vv} - T_d(g) = 2 c_g(v) > 0"):
+        return False, "M10 retired strict vertexwise 2c_g(v)>0 negative control failed to trigger"
+    if not check_paper21_manuscript_m10(good_p21 + r" fails 6{,}065/10{,}000 draws across 15 decades"):
+        return False, "M10 retired B7 6,065 over 15-decade negative control failed to trigger"
+    if not check_paper21_verifiers_m10([("bad_v21", "paired_tp = 28; assert(!(2 == 3));")]):
         return False, "M10 verifier assigned-counter/tautology negative control failed to trigger"
 
     # M11 PRISMA-Math v1.6 RG-6 dimensional positive + 3 negative controls
@@ -1152,7 +1216,7 @@ def run_self_test() -> Tuple[bool, str]:
     if not check_paper22_verifiers_m12([("bad_v22", "paired_tn = 24; assert(!(1 == 2));")]):
         return False, "M12 verifier assigned-counter/tautology negative control failed to trigger"
 
-    return True, "M1-M12 first-principles laws + 1+29 synthetic math/abstract/TeX/verifier/dimensional controls OK"
+    return True, "M1-M12 first-principles laws + 1+32 synthetic math/abstract/TeX/verifier/dimensional controls OK"
 
 
 def verify_math_pillar_coherence() -> Tuple[bool, str]:
@@ -1205,6 +1269,7 @@ def verify_math_pillar_coherence() -> Tuple[bool, str]:
         ("p21_rust_main", ROOT / "papers/spectral_graph_interlacing_tauceti/rust/src/main.rs"),
         ("p21_rust_ed2", ROOT / "papers/spectral_graph_interlacing_tauceti/rust/src/ed2.rs"),
         ("p21_rust_hybrid", ROOT / "papers/spectral_graph_interlacing_tauceti/rust/src/hybrid.rs"),
+        ("p21_rust_ed3", ROOT / "papers/spectral_graph_interlacing_tauceti/rust/src/ed3.rs"),
         ("p21_cpp", ROOT / "papers/spectral_graph_interlacing_tauceti/cpp/spectral_interlacing_oracle.cpp"),
         ("p21_java", ROOT / "papers/spectral_graph_interlacing_tauceti/java/src/main/java/com/ergentics/morpheus/SpectralInterlacingVerify.java"),
         ("p21_python", ROOT / "papers/spectral_graph_interlacing_tauceti/code/spectral_interlacing_verify.py"),
@@ -1260,7 +1325,7 @@ def verify_math_pillar_coherence() -> Tuple[bool, str]:
 
     if errs:
         return False, "; ".join(errs[:5])
-    return True, f"12/12 Math & Claims Coherence checks (M1-M12 + {len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} Abstract/TeX + 1+29 controls)"
+    return True, f"12/12 Math & Claims Coherence checks (M1-M12 + {len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} Abstract/TeX + 1+32 controls)"
 
 
 if __name__ == "__main__":
