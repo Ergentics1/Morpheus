@@ -160,7 +160,7 @@ fn run_cli() -> Result<(), String> {
         for line in &report {
             println!("{line}");
         }
-        println!("[PASS] morpheus-lang self-test: 42/42 adversarial traps (incl. Universal Prover, RatFunc Div-Zero/Sign, Model Allowlist, FOL/PA/ZFC, APA 7th/PRISMA 2020/Author, Prompt-Injection, Fast ZFC Red/Blue Fuzz, Errata Closed-Forms & White-Box LCF Forgery) + NIST SHA-256 OK");
+        println!("[PASS] morpheus-lang self-test: 46/46 adversarial traps (incl. Universal Prover, IdealEq/Putinar SOS, RatFunc Div-Zero/Sign/Circular, RationalTelescoping, Model Allowlist, FOL/PA/ZFC, APA 7th/PRISMA 2020/Author, Prompt-Injection, Fast ZFC Red/Blue Fuzz, Errata Closed-Forms & White-Box LCF Forgery) + NIST SHA-256 OK");
     }
 
     if let Some(rounds) = zfc_fuzz_rounds {

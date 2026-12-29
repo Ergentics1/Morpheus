@@ -13,6 +13,7 @@ use crate::kernel::{CounterexampleProp, ModuleCert, ProofCert, ProofWitness};
 use crate::lang::{BinOp, Domain, Expr, RelOp};
 use crate::math::{BigInt, BigRat, Interval, MPoly, Poly, RatMatrix};
 use crate::prover::farkas::FarkasCert;
+use crate::prover::ideal::IdealEqCert;
 use crate::prover::induction::{ModDivCert, SumInductionCert, SumInductionKind};
 use crate::prover::number_theory::{BezoutCert, IrrationalSqrtCert};
 use crate::prover::rat_func::{ClearedGoalCert, RatFuncCert, StrictPosProof};
@@ -28,9 +29,11 @@ use std::path::{Path, PathBuf};
 
 const LEAN_COPYRIGHT_HEADER: &str = "\
 /-
-Copyright (c) 2026 Morpheus Proof Language Contributors. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Morpheus-AutoProver-v0.3
+Copyright (c) 2026 Ergentics LLC. All rights reserved.
+Author: Ashton Wilson (Ergentics, LLC)
+Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+SPDX-License-Identifier: Apache-2.0
+Authors: Ashton Wilson, Morpheus-AutoProver-v0.4
 -/
 module
 ";
@@ -400,6 +403,38 @@ public theorem nonneg_of_pos_mul_eq {k g rhs : Int} (hk : 0 < k) (heq : k * g = 
 /-- Direct strict SOS/Farkas closure proving `0 < g` from `0 < k`, `k * g = rhs`, and `0 < rhs`. -/
 public theorem pos_of_pos_mul_eq {k g rhs : Int} (hk : 0 < k) (heq : k * g = rhs) (hrhs : 0 < rhs) : 0 < g :=
   pos_of_pos_mul hk (heq.symm ▸ hrhs)
+
+/-- Cancel a strictly positive left integer multiplier from `d * x = 0`. -/
+public theorem eq_zero_of_pos_mul {d x : Int} (hd : 0 < d) (h : d * x = 0) : x = 0 := by
+  cases Int.mul_eq_zero.mp h with
+  | inl hd0 => rw [hd0] at hd; exact False.elim (Int.lt_irrefl 0 hd)
+  | inr hx0 => exact hx0
+
+/-- Direct IdealEq closure proving `g = 0` from `0 < k`, `k * g = rhs`, and `rhs = 0`. -/
+public theorem eq_zero_of_pos_mul_eq {k g rhs : Int} (hk : 0 < k) (heq : k * g = rhs) (hrhs : rhs = 0) : g = 0 :=
+  eq_zero_of_pos_mul hk (heq.trans hrhs)
+
+/-- Cancel a strictly positive left integer multiplier from `d * a = d * b`. -/
+public theorem eq_of_pos_mul_eq {d a b : Int} (hd : 0 < d) (h : d * a = d * b) : a = b := by
+  have hsub : d * (a - b) = 0 := by
+    rw [Int.mul_sub, h, Int.sub_self]
+  exact Int.sub_eq_zero.mp (eq_zero_of_pos_mul hd hsub)
+
+/-- Multiply an equality-to-zero hypothesis on the left: `h = 0 → c * h = 0`. -/
+public theorem mul_eq_zero_right {c h : Int} (hh : h = 0) : c * h = 0 := by
+  rw [hh, Int.mul_zero]
+
+/-- Sum of two zero integer expressions equals zero. -/
+public theorem add_eq_zero_both {a b : Int} (ha : a = 0) (hb : b = 0) : a + b = 0 := by
+  rw [ha, hb, Int.add_zero]
+
+/-- Adding a zero left summand preserves non-negativity. -/
+public theorem nonneg_add_of_left_zero {a b : Int} (ha : a = 0) (hb : 0 ≤ b) : 0 ≤ a + b := by
+  rw [ha, Int.zero_add]; exact hb
+
+/-- Adding a zero left summand preserves strict positivity. -/
+public theorem pos_add_of_left_zero {a b : Int} (ha : a = 0) (hb : 0 < b) : 0 < a + b := by
+  rw [ha, Int.zero_add]; exact hb
 
 /-- An integer with zero square equals zero. -/
 public theorem eq_zero_of_sq_eq_zero {x : Int} (h : x * x = 0) : x = 0 := by
@@ -1590,6 +1625,187 @@ fn q_pow_pos_proof(hq_ident: &str, rem_q: u32) -> String {
     }
 }
 
+fn build_cleared_ideal_sum(
+    eq_cofactors: &[(usize, MPoly)],
+    vnames: &[String],
+    hyp_exprs: &[(String, String, String, Option<String>)],
+    hyp_scales: &[BigInt],
+    hyp_degs: &[u32],
+    total_d: &BigInt,
+    homog: Option<HomogSpec<'_>>,
+) -> (String, String) {
+    let mut term_mps = Vec::new();
+    let mut term_zps = Vec::new();
+    for (hi, cof) in eq_cofactors {
+        if cof.is_zero() {
+            continue;
+        }
+        let cof_scale = total_d
+            .div_exact(&hyp_scales[*hi])
+            .unwrap_or_else(|_| BigInt::one());
+        let cof_deg = cof.total_degree();
+        let cof_eff = if homog.is_some() {
+            homogenize_own_degree(cof)
+        } else {
+            cof.clone()
+        };
+        let cof_terms = scale_mpoly_to_int_terms(&cof_eff, &cof_scale);
+        let (_, cof_mp) = mpoly_int_to_lean_and_mp(&cof_terms, vnames);
+        let cof_q_mp = if let Some(hs) = homog {
+            let rem_q = hs.target_deg.saturating_sub(cof_deg + hyp_degs[*hi]);
+            wrap_mp_with_q_pow(&cof_mp, hs.q_var_idx, rem_q)
+        } else {
+            cof_mp
+        };
+        let (_hl, hm, h_ident, _) = &hyp_exprs[*hi];
+        term_mps.push(format!("(MorpheusPrelude.MPExpr.mul {cof_q_mp} {hm})"));
+        term_zps.push(format!("(MorpheusPrelude.mul_eq_zero_right {h_ident})"));
+    }
+    if term_mps.is_empty() {
+        return (
+            "(MorpheusPrelude.MPExpr.const (0 : Int))".to_string(),
+            "rfl".to_string(),
+        );
+    }
+    let mut acc_mp = term_mps[0].clone();
+    let mut acc_zp = term_zps[0].clone();
+    for k in 1..term_mps.len() {
+        acc_mp = format!("(MorpheusPrelude.MPExpr.add {acc_mp} {})", term_mps[k]);
+        acc_zp = format!("(MorpheusPrelude.add_eq_zero_both {acc_zp} {})", term_zps[k]);
+    }
+    (acc_mp, acc_zp)
+}
+
+fn emit_ideal_eq_theorem(out: &mut String, name: &str, cert: &IdealEqCert) {
+    let do_homog = needs_rat_homogenization(cert.domain, &cert.goal_poly, &cert.hyps);
+    let n = cert.vars.len();
+    let mut vnames: Vec<String> = cert
+        .vars
+        .iter()
+        .enumerate()
+        .map(|(i, v)| sanitize_lean_var(v, i))
+        .collect();
+    if do_homog {
+        vnames.push("v_q".to_string());
+    }
+    let binders = vnames.join(" ");
+    let env_fn = env_lambda_from_names(&vnames);
+
+    let g_deg = cert.goal_poly.total_degree();
+    let g_poly_eff = if do_homog {
+        homogenize_own_degree(&cert.goal_poly)
+    } else {
+        cert.goal_poly.clone()
+    };
+    let g_den = mpoly_denom_lcm(&g_poly_eff);
+    let g_terms = scale_mpoly_to_int_terms(&g_poly_eff, &g_den);
+    let (g_lean, g_mp) = mpoly_int_to_lean_and_mp(&g_terms, &vnames);
+
+    let mut used_hyps = vec![false; cert.hyps.len()];
+    for (hi, cof) in &cert.cofactors {
+        if !cof.is_zero() && *hi < used_hyps.len() {
+            used_hyps[*hi] = true;
+        }
+    }
+    let mut hyp_scales = Vec::with_capacity(cert.hyps.len());
+    let mut hyp_degs = Vec::with_capacity(cert.hyps.len());
+    let mut hyp_exprs = Vec::with_capacity(cert.hyps.len());
+    let mut hyp_binders = String::new();
+    if do_homog {
+        let _ = write!(hyp_binders, " (hq : (0 : Int) < v_q)");
+    }
+    for (idx, (hp, is_eq, is_strict)) in cert.hyps.iter().enumerate() {
+        let hd_deg = hp.total_degree();
+        let hp_eff = if do_homog {
+            homogenize_own_degree(hp)
+        } else {
+            hp.clone()
+        };
+        let hd = mpoly_denom_lcm(&hp_eff);
+        let h_terms = scale_mpoly_to_int_terms(&hp_eff, &hd);
+        let (hl, hm) = mpoly_int_to_lean_and_mp(&h_terms, &vnames);
+        let hname = if used_hyps[idx] {
+            format!("h_{idx}")
+        } else {
+            format!("_h_{idx}")
+        };
+        let rel = if *is_eq {
+            format!("{hl} = (0 : Int)")
+        } else if *is_strict {
+            format!("(0 : Int) < {hl}")
+        } else {
+            format!("(0 : Int) ≤ {hl}")
+        };
+        let _ = write!(hyp_binders, " ({hname} : {rel})");
+        hyp_scales.push(hd);
+        hyp_degs.push(hd_deg);
+        hyp_exprs.push((hl, hm, hname, None));
+    }
+
+    let mut total_d = g_den.clone();
+    let mut target_deg = g_deg;
+    for (hi, cof) in &cert.cofactors {
+        if cof.is_zero() {
+            continue;
+        }
+        let cd = mpoly_denom_lcm(cof);
+        total_d = lcm_bigint(&total_d, &cd.mul(&hyp_scales[*hi]));
+        target_deg = target_deg.max(cof.total_degree() + hyp_degs[*hi]);
+    }
+    let homog = if do_homog {
+        Some(HomogSpec {
+            target_deg,
+            q_var_idx: n,
+            q_pos_ident: "hq",
+        })
+    } else {
+        None
+    };
+
+    let (rhs_mp, rhs_zero_pf) = build_cleared_ideal_sum(
+        &cert.cofactors,
+        &vnames,
+        &hyp_exprs,
+        &hyp_scales,
+        &hyp_degs,
+        &total_d,
+        homog,
+    );
+    let k_mult = total_d
+        .div_exact(&g_den)
+        .unwrap_or_else(|_| BigInt::one());
+    let lhs_rem_q = homog.map_or(0, |h| h.target_deg.saturating_sub(g_deg));
+    let g_q_mp = wrap_mp_with_q_pow(&g_mp, n, lhs_rem_q);
+    let lhs_mp = format!(
+        "(MorpheusPrelude.MPExpr.mul (MorpheusPrelude.MPExpr.const {}) {g_q_mp})",
+        lean_int(&k_mult)
+    );
+    let _ = writeln!(
+        out,
+        "public theorem {name} ({binders} : Int){hyp_binders} :\n    {g_lean} = (0 : Int) := by"
+    );
+    if do_homog && lhs_rem_q == 0 {
+        let _ = writeln!(out, "  have _ := hq");
+    }
+    let k_pos = int_pos_proof(&k_mult);
+    let eq_pf = format!(
+        "(MorpheusPrelude.mp_eq_of_norm {env_fn}\n    {lhs_mp}\n    {rhs_mp}\n    (by rfl))"
+    );
+    let inner = format!(
+        "MorpheusPrelude.eq_zero_of_pos_mul_eq (k := {}) {k_pos}\n    {eq_pf}\n    {rhs_zero_pf}",
+        lean_int(&k_mult)
+    );
+    if lhs_rem_q == 0 {
+        let _ = writeln!(out, "  exact {inner}\n");
+    } else {
+        let _ = writeln!(
+            out,
+            "  exact MorpheusPrelude.eq_zero_of_pos_mul {}\n    ({inner})\n",
+            q_pow_pos_proof("hq", lhs_rem_q)
+        );
+    }
+}
+
 fn emit_sos_theorem(
     out: &mut String,
     name: &str,
@@ -1752,6 +1968,177 @@ fn emit_sos_theorem(
                     "MorpheusPrelude.nonneg_of_pos_mul_eq (k := {}) {k_pos}\n    {eq_pf}\n    {}",
                     lean_int(&k_mult),
                     cleared.nonneg_proof
+                );
+                if lhs_rem_q == 0 {
+                    let _ = writeln!(out, "  exact {inner}\n");
+                } else {
+                    let _ = writeln!(
+                        out,
+                        "  exact MorpheusPrelude.nonneg_of_pos_mul {}\n    ({inner})\n",
+                        q_pow_pos_proof("hq", lhs_rem_q)
+                    );
+                }
+            }
+        }
+        SosCertKind::IdealDirect {
+            eq_cofactors,
+            terms,
+        } => {
+            let mut used_hyps = vec![false; hyps.len()];
+            for (hi, cof) in eq_cofactors {
+                if !cof.is_zero() && *hi < used_hyps.len() {
+                    used_hyps[*hi] = true;
+                }
+            }
+            for t in terms {
+                for &hi in &t.hyp_mask {
+                    if hi < used_hyps.len() {
+                        used_hyps[hi] = true;
+                    }
+                }
+            }
+            let mut hyp_scales = Vec::with_capacity(hyps.len());
+            let mut hyp_degs = Vec::with_capacity(hyps.len());
+            let mut hyp_exprs = Vec::with_capacity(hyps.len());
+            let mut hyp_binders = String::new();
+            if do_homog {
+                let _ = write!(hyp_binders, " (hq : (0 : Int) < v_q)");
+            }
+            for (idx, (hp, is_eq, is_strict)) in hyps.iter().enumerate() {
+                let hd_deg = hp.total_degree();
+                let hp_eff = if do_homog {
+                    homogenize_own_degree(hp)
+                } else {
+                    hp.clone()
+                };
+                let hd = mpoly_denom_lcm(&hp_eff);
+                let h_terms = scale_mpoly_to_int_terms(&hp_eff, &hd);
+                let (hl, hm) = mpoly_int_to_lean_and_mp(&h_terms, &vnames);
+                let hname = if used_hyps[idx] {
+                    format!("h_{idx}")
+                } else {
+                    format!("_h_{idx}")
+                };
+                let rel = if *is_eq {
+                    format!("{hl} = (0 : Int)")
+                } else if *is_strict {
+                    format!("(0 : Int) < {hl}")
+                } else {
+                    format!("(0 : Int) ≤ {hl}")
+                };
+                let _ = write!(hyp_binders, " ({hname} : {rel})");
+                let h_nn = if !*is_eq && *is_strict {
+                    format!("(Int.le_of_lt {hname})")
+                } else {
+                    hname.clone()
+                };
+                let h_pos = if !*is_eq && *is_strict {
+                    Some(hname.clone())
+                } else {
+                    None
+                };
+                hyp_scales.push(hd);
+                hyp_degs.push(hd_deg);
+                hyp_exprs.push((hl, hm, h_nn, h_pos));
+            }
+            let mut base_d = g_den.clone();
+            let mut target_deg = g_deg;
+            for (hi, cof) in eq_cofactors {
+                if cof.is_zero() {
+                    continue;
+                }
+                let cd = mpoly_denom_lcm(cof);
+                base_d = lcm_bigint(&base_d, &cd.mul(&hyp_scales[*hi]));
+                target_deg = target_deg.max(cof.total_degree() + hyp_degs[*hi]);
+            }
+            for t in terms {
+                let hd_sum: u32 = t.hyp_mask.iter().map(|&hi| hyp_degs[hi]).sum();
+                target_deg = target_deg.max(2 * t.poly.total_degree() + hd_sum);
+            }
+            let homog = if do_homog {
+                Some(HomogSpec {
+                    target_deg,
+                    q_var_idx: n,
+                    q_pos_ident: "hq",
+                })
+            } else {
+                None
+            };
+            let cleared = build_cleared_sos_sum(
+                terms,
+                &vnames,
+                &hyp_exprs,
+                &hyp_scales,
+                &hyp_degs,
+                &base_d,
+                homog,
+                "q",
+            );
+            let (eq_mp, eq_zero_pf) = build_cleared_ideal_sum(
+                eq_cofactors,
+                &vnames,
+                &hyp_exprs,
+                &hyp_scales,
+                &hyp_degs,
+                &cleared.scale_d,
+                homog,
+            );
+            let combined_rhs_mp = format!("(MorpheusPrelude.MPExpr.add {eq_mp} {})", cleared.rhs_mp);
+            let k_mult = cleared
+                .scale_d
+                .div_exact(&g_den)
+                .unwrap_or_else(|_| BigInt::one());
+            let lhs_rem_q = homog.map_or(0, |h| h.target_deg.saturating_sub(g_deg));
+            let g_q_mp = wrap_mp_with_q_pow(&g_mp, n, lhs_rem_q);
+            let lhs_mp = format!(
+                "(MorpheusPrelude.MPExpr.mul (MorpheusPrelude.MPExpr.const {}) {g_q_mp})",
+                lean_int(&k_mult)
+            );
+            let goal_rel = if cert.goal_strict {
+                format!("(0 : Int) < {g_lean}")
+            } else {
+                format!("(0 : Int) ≤ {g_lean}")
+            };
+            let _ = writeln!(
+                out,
+                "public theorem {name} ({binders} : Int){hyp_binders} :\n    {goal_rel} := by"
+            );
+            if do_homog && lhs_rem_q == 0 {
+                let _ = writeln!(out, "  have _ := hq");
+            }
+            for decl in &cleared.let_decls {
+                let _ = writeln!(out, "  {decl}");
+            }
+            let k_pos = int_pos_proof(&k_mult);
+            let eq_pf = format!(
+                "(MorpheusPrelude.mp_eq_of_norm {env_fn}\n    {lhs_mp}\n    {combined_rhs_mp}\n    (by rfl))"
+            );
+            if cert.goal_strict {
+                let pos_pf = cleared
+                    .pos_proof
+                    .unwrap_or_else(|| cleared.nonneg_proof.clone());
+                let comb_pos = format!("(MorpheusPrelude.pos_add_of_left_zero {eq_zero_pf} {pos_pf})");
+                let inner = format!(
+                    "MorpheusPrelude.pos_of_pos_mul_eq (k := {}) {k_pos}\n    {eq_pf}\n    {comb_pos}",
+                    lean_int(&k_mult)
+                );
+                if lhs_rem_q == 0 {
+                    let _ = writeln!(out, "  exact {inner}\n");
+                } else {
+                    let _ = writeln!(
+                        out,
+                        "  exact MorpheusPrelude.pos_of_pos_mul {}\n    ({inner})\n",
+                        q_pow_pos_proof("hq", lhs_rem_q)
+                    );
+                }
+            } else {
+                let comb_nn = format!(
+                    "(MorpheusPrelude.nonneg_add_of_left_zero {eq_zero_pf} {})",
+                    cleared.nonneg_proof
+                );
+                let inner = format!(
+                    "MorpheusPrelude.nonneg_of_pos_mul_eq (k := {}) {k_pos}\n    {eq_pf}\n    {comb_nn}",
+                    lean_int(&k_mult)
                 );
                 if lhs_rem_q == 0 {
                     let _ = writeln!(out, "  exact {inner}\n");
@@ -2409,6 +2796,53 @@ fn emit_farkas_theorem(
     }
 }
 
+/// Emits a pure-kernel Lean 4 proof of `(0 : Int) < P(x)` where `P` is a univariate
+/// integer polynomial with non-negative coefficients and strictly positive constant term,
+/// evaluated at `x = (k : Int)` (`hx_nn : (0 : Int) ≤ x`).
+fn emit_univar_nat_pos_proof(terms: &[(Vec<u32>, BigInt)], hx_nn: &str) -> String {
+    let one = BigInt::one();
+    let mut pos_acc: Option<String> = None;
+    let mut nn_acc: Option<String> = None;
+    for (exp, coeff) in terms {
+        let e = exp.first().copied().unwrap_or(0);
+        let (t_nn, t_pos) = if e == 0 {
+            (int_nonneg_proof(coeff), Some(int_pos_proof(coeff)))
+        } else {
+            let mon_nn = if e == 1 {
+                hx_nn.to_string()
+            } else {
+                format!("(MorpheusPrelude.pow_nonneg {hx_nn} {e})")
+            };
+            if *coeff == one {
+                (mon_nn, None)
+            } else {
+                (
+                    format!("(Int.mul_nonneg {} {mon_nn})", int_nonneg_proof(coeff)),
+                    None,
+                )
+            }
+        };
+        match (&pos_acc, &nn_acc) {
+            (None, None) => {
+                pos_acc = t_pos;
+                nn_acc = Some(t_nn);
+            }
+            (Some(p), Some(nn)) => {
+                pos_acc = Some(format!("(Int.add_pos_of_pos_of_nonneg {p} {t_nn})"));
+                nn_acc = Some(format!("(Int.add_nonneg {nn} {t_nn})"));
+            }
+            (None, Some(nn)) => {
+                if let Some(tp) = t_pos {
+                    pos_acc = Some(format!("(Int.add_pos_of_nonneg_of_pos {nn} {tp})"));
+                }
+                nn_acc = Some(format!("(Int.add_nonneg {nn} {t_nn})"));
+            }
+            (Some(_), None) => unreachable!(),
+        }
+    }
+    pos_acc.unwrap_or_else(|| "(by decide)".to_string())
+}
+
 fn emit_sum_induction_theorem(out: &mut String, name: &str, cert: &SumInductionCert) {
     let fn_name = format!("sum_{name}");
     match &cert.kind {
@@ -2484,6 +2918,130 @@ fn emit_sum_induction_theorem(out: &mut String, name: &str, cert: &SumInductionC
                 "    exact MorpheusPrelude.mp_eq_of_norm (fun _ => x)\n      {lhs_step_m}\n      {rk1_m}\n      (by rfl)\n"
             );
         }
+        SumInductionKind::RationalTelescoping {
+            scale,
+            lo,
+            body_num,
+            body_den,
+            rhs_num,
+            rhs_den,
+            ..
+        } => {
+            let b_lcm = lcm_bigint(&mpoly_denom_lcm(body_num), &mpoly_denom_lcm(body_den));
+            let r_lcm = lcm_bigint(&mpoly_denom_lcm(rhs_num), &mpoly_denom_lcm(rhs_den));
+            let p_terms = scale_mpoly_to_int_terms(body_num, &b_lcm);
+            let q_terms = scale_mpoly_to_int_terms(body_den, &b_lcm);
+            let r_terms = scale_mpoly_to_int_terms(rhs_num, &r_lcm);
+            let s_terms = scale_mpoly_to_int_terms(rhs_den, &r_lcm);
+            let sc_a = lean_int(scale.num());
+            let sc_b = lean_int(scale.den());
+
+            let n_var = vec!["(n : Int)".to_string()];
+            let (r_n, _) = mpoly_int_to_lean_and_mp(&r_terms, &n_var);
+            let (s_n, _) = mpoly_int_to_lean_and_mp(&s_terms, &n_var);
+
+            let _ = writeln!(out, "/-- Exact cross-multiplied rational prefix sum `(num, den)` for `{name}`. -/");
+            let _ = writeln!(out, "@[expose] public def {fn_name} : Nat → Int × Int");
+            if *lo == 0 {
+                let (p0, _) = mpoly_int_to_lean_and_mp(&p_terms, &["(0 : Int)".to_string()]);
+                let (q0, _) = mpoly_int_to_lean_and_mp(&q_terms, &["(0 : Int)".to_string()]);
+                let _ = writeln!(out, "  | 0 => ({p0}, {q0})");
+            } else {
+                let _ = writeln!(out, "  | 0 => ((0 : Int), (1 : Int))");
+            }
+            let kp1_var = vec!["((k + 1 : Nat) : Int)".to_string()];
+            let (pk1, _) = mpoly_int_to_lean_and_mp(&p_terms, &kp1_var);
+            let (qk1, _) = mpoly_int_to_lean_and_mp(&q_terms, &kp1_var);
+            let _ = writeln!(
+                out,
+                "  | k + 1 =>\n      let prev := {fn_name} k\n      (prev.fst * {qk1} + prev.snd * {pk1}, prev.snd * {qk1})\n"
+            );
+
+            let _ = writeln!(
+                out,
+                "/-- Closed-form rational telescoping sum identity for `{name}` (exact cross-multiplied form). -/"
+            );
+            let _ = writeln!(
+                out,
+                "public theorem {name} : ∀ n : Nat,\n    {sc_a} * ({fn_name} n).fst * {s_n} = {sc_b} * ({fn_name} n).snd * {r_n} := by"
+            );
+            let _ = writeln!(out, "  intro n");
+            let _ = writeln!(out, "  induction n with");
+            let _ = writeln!(out, "  | zero => decide");
+            let _ = writeln!(out, "  | succ k ih =>");
+            let _ = writeln!(out, "    dsimp only [{fn_name}]");
+            let _ = writeln!(
+                out,
+                "    have hcast : ((k + 1 : Nat) : Int) = (k : Int) + 1 := Int.natCast_succ k"
+            );
+            let _ = writeln!(out, "    rw [hcast]");
+            let _ = writeln!(out, "    let x : Int := (k : Int)");
+            let _ = writeln!(out, "    let u : Int := ({fn_name} k).fst");
+            let _ = writeln!(out, "    let v : Int := ({fn_name} k).snd");
+            let _ = writeln!(out, "    have hx_nn : (0 : Int) ≤ x := Int.natCast_nonneg k");
+
+            let x_lean = vec!["x".to_string()];
+            let x_mp = vec!["(MorpheusPrelude.MPExpr.var 0)".to_string()];
+            let xp1_lean = vec!["(x + 1)".to_string()];
+            let xp1_mp = vec![
+                "(MorpheusPrelude.MPExpr.add (MorpheusPrelude.MPExpr.var 0) (MorpheusPrelude.MPExpr.const 1))"
+                    .to_string(),
+            ];
+            let (sk_l, sk_m) = mpoly_int_to_lean_and_mp_subst(&s_terms, &x_lean, &x_mp);
+            let (_, rk_m) = mpoly_int_to_lean_and_mp_subst(&r_terms, &x_lean, &x_mp);
+            let (_, pk1_m) = mpoly_int_to_lean_and_mp_subst(&p_terms, &xp1_lean, &xp1_mp);
+            let (_, qk1_m) = mpoly_int_to_lean_and_mp_subst(&q_terms, &xp1_lean, &xp1_mp);
+            let (_, rk1_m) = mpoly_int_to_lean_and_mp_subst(&r_terms, &xp1_lean, &xp1_mp);
+            let (_, sk1_m) = mpoly_int_to_lean_and_mp_subst(&s_terms, &xp1_lean, &xp1_mp);
+
+            let s_pos_pf = emit_univar_nat_pos_proof(&s_terms, "hx_nn");
+            let _ = writeln!(out, "    have hS_pos : (0 : Int) < {sk_l} := {s_pos_pf}");
+            let _ = writeln!(out, "    apply MorpheusPrelude.eq_of_pos_mul_eq hS_pos");
+
+            // env: 0 => x, 1 => u, 2 => v
+            let env3 = "(fun i => match i with | 0 => x | 1 => u | _ => v)";
+            let mp_a = format!("(MorpheusPrelude.MPExpr.const {sc_a})");
+            let mp_b = format!("(MorpheusPrelude.MPExpr.const {sc_b})");
+            let mp_u = "(MorpheusPrelude.MPExpr.var 1)";
+            let mp_v = "(MorpheusPrelude.MPExpr.var 2)";
+
+            let lhs_scaled = format!(
+                "(MorpheusPrelude.MPExpr.mul {sk_m} (MorpheusPrelude.MPExpr.mul (MorpheusPrelude.MPExpr.mul {mp_a} (MorpheusPrelude.MPExpr.add (MorpheusPrelude.MPExpr.mul {mp_u} {qk1_m}) (MorpheusPrelude.MPExpr.mul {mp_v} {pk1_m}))) {sk1_m}))"
+            );
+            let ih_lhs_mp = format!(
+                "(MorpheusPrelude.MPExpr.mul (MorpheusPrelude.MPExpr.mul {mp_a} {mp_u}) {sk_m})"
+            );
+            let ih_rhs_mp = format!(
+                "(MorpheusPrelude.MPExpr.mul (MorpheusPrelude.MPExpr.mul {mp_b} {mp_v}) {rk_m})"
+            );
+            let qk1_sk1 = format!("(MorpheusPrelude.MPExpr.mul {qk1_m} {sk1_m})");
+            let rem_mp = format!(
+                "(MorpheusPrelude.MPExpr.mul (MorpheusPrelude.MPExpr.mul (MorpheusPrelude.MPExpr.mul (MorpheusPrelude.MPExpr.mul {mp_a} {mp_v}) {pk1_m}) {sk_m}) {sk1_m})"
+            );
+            let mid_lhs_mp = format!(
+                "(MorpheusPrelude.MPExpr.add (MorpheusPrelude.MPExpr.mul {ih_lhs_mp} {qk1_sk1}) {rem_mp})"
+            );
+            let mid_rhs_mp = format!(
+                "(MorpheusPrelude.MPExpr.add (MorpheusPrelude.MPExpr.mul {ih_rhs_mp} {qk1_sk1}) {rem_mp})"
+            );
+            let rhs_scaled = format!(
+                "(MorpheusPrelude.MPExpr.mul {sk_m} (MorpheusPrelude.MPExpr.mul (MorpheusPrelude.MPExpr.mul {mp_b} (MorpheusPrelude.MPExpr.mul {mp_v} {qk1_m})) {rk1_m}))"
+            );
+
+            let _ = writeln!(
+                out,
+                "    have h1 := MorpheusPrelude.mp_eq_of_norm {env3}\n      {lhs_scaled}\n      {mid_lhs_mp}\n      (by rfl)"
+            );
+            let _ = writeln!(
+                out,
+                "    have h2 := MorpheusPrelude.mp_eq_of_norm {env3}\n      {mid_rhs_mp}\n      {rhs_scaled}\n      (by rfl)"
+            );
+            let _ = writeln!(
+                out,
+                "    have hmid : MorpheusPrelude.evalMP {env3} {mid_lhs_mp} = MorpheusPrelude.evalMP {env3} {mid_rhs_mp} :=\n      congrArg (fun t => t * MorpheusPrelude.evalMP {env3} {qk1_sk1} + MorpheusPrelude.evalMP {env3} {rem_mp}) ih"
+            );
+            let _ = writeln!(out, "    exact h1.trans (hmid.trans h2)\n");
+        }
         SumInductionKind::Geometric { base } => {
             let r_s = lean_int(base);
             let rm1 = lean_int(&base.sub(&BigInt::one()));
@@ -2513,6 +3071,90 @@ fn emit_sum_induction_theorem(out: &mut String, name: &str, cert: &SumInductionC
             let _ = writeln!(
                 out,
                 "    exact MorpheusPrelude.mp_eq_of_norm (fun _ => p)\n      (MorpheusPrelude.MPExpr.add (MorpheusPrelude.MPExpr.sub (MorpheusPrelude.MPExpr.var 0) (MorpheusPrelude.MPExpr.const 1)) (MorpheusPrelude.MPExpr.mul (MorpheusPrelude.MPExpr.const {rm1}) (MorpheusPrelude.MPExpr.var 0)))\n      (MorpheusPrelude.MPExpr.sub (MorpheusPrelude.MPExpr.mul (MorpheusPrelude.MPExpr.var 0) (MorpheusPrelude.MPExpr.const {r_s})) (MorpheusPrelude.MPExpr.const 1))\n      (by rfl)\n"
+            );
+        }
+        SumInductionKind::RationalGeometric {
+            num,
+            den,
+            one_minus,
+        } => {
+            let p_s = lean_int(num);
+            let q_s = lean_int(den);
+            let diff_int = if *one_minus {
+                den.sub(num)
+            } else {
+                num.sub(den)
+            };
+            let diff_s = lean_int(&diff_int);
+            let _ = writeln!(
+                out,
+                "/-- Cleared-denominator rational geometric prefix sum `q^n * sum_{{k=0}}^n (p/q)^k` for `{name}`. -/"
+            );
+            let _ = writeln!(out, "@[expose] public def {fn_name} : Nat → Int");
+            let _ = writeln!(out, "  | 0 => 1");
+            let _ = writeln!(
+                out,
+                "  | k + 1 => {fn_name} k * {q_s} + ({p_s} ^ (k + 1))\n"
+            );
+            let rhs_stmt = if *one_minus {
+                format!("{q_s} ^ (n + 1) - {p_s} ^ (n + 1)")
+            } else {
+                format!("{p_s} ^ (n + 1) - {q_s} ^ (n + 1)")
+            };
+            let _ = writeln!(
+                out,
+                "/-- Closed-form rational geometric series identity for `{name}` (cleared by `q^(n+1)`). -/"
+            );
+            let _ = writeln!(
+                out,
+                "public theorem {name} : ∀ n : Nat, {diff_s} * {fn_name} n = {rhs_stmt} := by"
+            );
+            let _ = writeln!(out, "  intro n");
+            let _ = writeln!(out, "  induction n with");
+            let _ = writeln!(out, "  | zero => decide");
+            let _ = writeln!(out, "  | succ k ih =>");
+            let _ = writeln!(
+                out,
+                "    rw [{fn_name}, Int.mul_add, ← Int.mul_assoc, ih]"
+            );
+            let _ = writeln!(
+                out,
+                "    have hpow_q : {q_s} ^ (k + 1 + 1) = ({q_s} ^ (k + 1)) * {q_s} := Int.pow_succ {q_s} (k + 1)"
+            );
+            let _ = writeln!(
+                out,
+                "    have hpow_p : {p_s} ^ (k + 1 + 1) = ({p_s} ^ (k + 1)) * {p_s} := Int.pow_succ {p_s} (k + 1)"
+            );
+            let _ = writeln!(out, "    rw [hpow_q, hpow_p]");
+            let _ = writeln!(out, "    let vq : Int := {q_s} ^ (k + 1)");
+            let _ = writeln!(out, "    let vp : Int := {p_s} ^ (k + 1)");
+            let env2 = "(fun i => match i with | 0 => vq | _ => vp)";
+            let mp_vq = "(MorpheusPrelude.MPExpr.var 0)";
+            let mp_vp = "(MorpheusPrelude.MPExpr.var 1)";
+            let mp_q = format!("(MorpheusPrelude.MPExpr.const {q_s})");
+            let mp_p = format!("(MorpheusPrelude.MPExpr.const {p_s})");
+            let mp_d = format!("(MorpheusPrelude.MPExpr.const {diff_s})");
+            let (ih_diff_mp, target_mp) = if *one_minus {
+                (
+                    format!("(MorpheusPrelude.MPExpr.sub {mp_vq} {mp_vp})"),
+                    format!(
+                        "(MorpheusPrelude.MPExpr.sub (MorpheusPrelude.MPExpr.mul {mp_vq} {mp_q}) (MorpheusPrelude.MPExpr.mul {mp_vp} {mp_p}))"
+                    ),
+                )
+            } else {
+                (
+                    format!("(MorpheusPrelude.MPExpr.sub {mp_vp} {mp_vq})"),
+                    format!(
+                        "(MorpheusPrelude.MPExpr.sub (MorpheusPrelude.MPExpr.mul {mp_vp} {mp_p}) (MorpheusPrelude.MPExpr.mul {mp_vq} {mp_q}))"
+                    ),
+                )
+            };
+            let lhs_mp = format!(
+                "(MorpheusPrelude.MPExpr.add (MorpheusPrelude.MPExpr.mul {ih_diff_mp} {mp_q}) (MorpheusPrelude.MPExpr.mul {mp_d} {mp_vp}))"
+            );
+            let _ = writeln!(
+                out,
+                "    exact MorpheusPrelude.mp_eq_of_norm {env2}\n      {lhs_mp}\n      {target_mp}\n      (by rfl)\n"
             );
         }
     }
@@ -2978,12 +3620,24 @@ fn emit_rat_func_theorem(out: &mut String, cert: &ProofCert, rfc: &RatFuncCert) 
         let mut sub_buf = String::new();
         match &dc.proof {
             StrictPosProof::Farkas(fc) => {
+                let den_hyps: Vec<(MPoly, bool, bool)> = rfc
+                    .hyps
+                    .iter()
+                    .enumerate()
+                    .map(|(i, h)| {
+                        if fc.multipliers.get(i).is_some_and(|m| !m.is_zero()) {
+                            h.clone()
+                        } else {
+                            (MPoly::zero(rfc.vars.len()), false, false)
+                        }
+                    })
+                    .collect();
                 emit_farkas_theorem(
                     &mut sub_buf,
                     &sub_name,
                     &rfc.vars,
                     rfc.domain,
-                    &rfc.hyps,
+                    &den_hyps,
                     &signed_poly,
                     std::slice::from_ref(fc),
                 );
@@ -3056,6 +3710,18 @@ fn emit_rat_func_theorem(out: &mut String, cert: &ProofCert, rfc: &RatFuncCert) 
                 &rfc.cleared_poly,
                 fcs,
             );
+            if let Some(pos) = goal_buf.find(":= by\n") {
+                let split_at = pos + ":= by\n".len();
+                out.push_str(&goal_buf[..split_at]);
+                out.push_str(&dep_lines);
+                out.push_str(&goal_buf[split_at..]);
+            } else {
+                out.push_str(&goal_buf);
+            }
+        }
+        ClearedGoalCert::Ideal(ic) => {
+            let mut goal_buf = String::new();
+            emit_ideal_eq_theorem(&mut goal_buf, name, ic);
             if let Some(pos) = goal_buf.find(":= by\n") {
                 let split_at = pos + ":= by\n".len();
                 out.push_str(&goal_buf[..split_at]);
@@ -3325,6 +3991,9 @@ fn emit_cert_theorem(out: &mut String, cert: &ProofCert) {
         } => {
             emit_poly_identity_theorem(out, &cert.name, vars, lhs, rhs, lhs_expr, rhs_expr);
         }
+        ProofWitness::IdealEq { cert: ic } => {
+            emit_ideal_eq_theorem(out, &cert.name, ic);
+        }
         ProofWitness::SosCert {
             vars,
             domain,
@@ -3394,6 +4063,7 @@ fn needs_universal_prelude(certs: &[ProofCert]) -> bool {
         matches!(
             c.witness,
             ProofWitness::PolyIdentity { .. }
+                | ProofWitness::IdealEq { .. }
                 | ProofWitness::SosCert { .. }
                 | ProofWitness::FarkasLinear { .. }
                 | ProofWitness::SumInduction { .. }

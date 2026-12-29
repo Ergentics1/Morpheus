@@ -14,12 +14,13 @@
 //!   Sylvester PD, `LDL^T`, Hermite `H(f)`), and certified rational `Interval`.
 //! - `lang`: strict pure-ASCII `.mph` lexer/parser/evaluator banning floats,
 //!   Trojan-Source bidi/tag Unicode, prompt-injection directives, and escape keywords.
-//! - `prover`: untrusted first-party `Morpheus-AutoProver-v0.3` synthesis portfolio
-//!   (Farkas linear arithmetic, Rational SOS / Positivstellensatz / Artin Hilbert-17th,
-//!   summation & modular periodicity induction, Bezout coprimality, irrational sqrt descent).
+//! - `prover`: untrusted first-party `Morpheus-AutoProver-v0.4` synthesis portfolio
+//!   (Farkas linear arithmetic, Ideal elimination, Putinar Ideal-Modulo SOS / Positivstellensatz /
+//!   Artin Hilbert-17th, non-circular rational function clearing, rational telescoping/geometric
+//!   & modular periodicity induction, Bezout coprimality, irrational sqrt descent).
 //! - `fol`: deep-embedded de Bruijn Hilbert FOL kernel for `PA`, `ZFC - Inf`, and `ZFC`,
 //!   Ackermann bijection (`Nat <-> HF`), and standalone Lean 4.36.0 soundness emitter.
-//! - `kernel`: small LCF-style proof verifier, deterministic receipts, `42/42` traps.
+//! - `kernel`: small LCF-style proof verifier, deterministic receipts, `46/46` traps.
 //! - `zfc_fuzz`: fast ZFC (`ZFC - Inf`) Ackermann HF & pure-math Red/Blue dual fuzzer.
 //! - `lean_emit`: standalone zero-`sorry`, zero-Mathlib Lean 4.36.0 exporter.
 

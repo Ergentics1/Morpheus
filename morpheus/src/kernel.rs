@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Small trusted LCF-style proof kernel for Morpheus (.mph),
 //! deterministic SplitMix64 + FNV-1a64 + FIPS 180-4 SHA-256 receipts,
-//! and 42/42 adversarial negative control, provenance, prompt-injection,
+//! and 46/46 adversarial negative control, provenance, prompt-injection,
 //! ZFC Red/Blue dual-fuzz, & white-box forgery traps.
 
 use crate::agent::{FIRST_PARTY_PROVER_MODEL, is_allowed_model, synthesize_plan};
@@ -15,11 +15,15 @@ use crate::lang::{
 use crate::math::{BigInt, BigRat, HermiteCert, Interval, LdlCert, MPoly, Poly, RatMatrix, SturmCert};
 use crate::prover::AutoPlan;
 use crate::prover::farkas::FarkasCert;
-use crate::prover::induction::{ModDivCert, SumInductionCert, SumInductionKind, analyze_mod_expr, eval_expr_mod, pow_mod_bigint};
+use crate::prover::ideal::IdealEqCert;
+use crate::prover::induction::{
+    ModDivCert, SumInductionCert, SumInductionKind, analyze_mod_expr, eval_expr_mod,
+    is_univariate_pos_from, pow_mod_bigint,
+};
 use crate::prover::number_theory::{BezoutCert, IrrationalSqrtCert};
 use crate::prover::rat_func::{
-    ClearedGoalCert, RatFuncCert, StrictPosProof, lower_expr_to_rat_func,
-    reconstruct_den_from_factors, sign_from_factors,
+    ClearedGoalCert, RatFuncCert, StrictPosProof, clear_pending_rat_hyps, lower_expr_to_rat_func,
+    lower_hyps_and_goal_rat_func, reconstruct_den_from_factors, sign_from_factors,
 };
 use crate::prover::sos::{SosCert, SosCertKind, SosStrategy, SosTerm, lower_poly_hyp_or_goal};
 use std::collections::BTreeSet;
@@ -127,6 +131,9 @@ pub enum ProofWitness {
         rhs: MPoly,
         lhs_expr: Expr,
         rhs_expr: Expr,
+    },
+    IdealEq {
+        cert: IdealEqCert,
     },
     SosCert {
         vars: Vec<String>,
@@ -791,6 +798,7 @@ pub fn verify_prop(
             Ok((witness, summary))
         }
         Tactic::PolyIdentity
+        | Tactic::IdealEq
         | Tactic::SosCert
         | Tactic::FarkasLinear
         | Tactic::SumInduction
@@ -922,6 +930,34 @@ fn verify_farkas_cert_kernel(
     Ok(())
 }
 
+fn verify_ideal_cofactors_kernel(
+    name: &str,
+    nvars: usize,
+    k_hyps: &[(MPoly, bool, bool)],
+    cofactors: &[(usize, MPoly)],
+) -> Result<MPoly, String> {
+    let mut acc = MPoly::zero(nvars);
+    for (idx, cof) in cofactors {
+        let Some((hp, is_eq, _)) = k_hyps.get(*idx) else {
+            return Err(format!(
+                "{name}: kernel rejected ideal cofactor index {idx} out of bounds"
+            ));
+        };
+        if !*is_eq {
+            return Err(format!(
+                "{name}: kernel rejected ideal cofactor on non-equality hypothesis {idx}"
+            ));
+        }
+        if cof.nvars() != nvars {
+            return Err(format!(
+                "{name}: kernel rejected ideal cofactor variable arity mismatch"
+            ));
+        }
+        acc = acc.add(&cof.mul(hp));
+    }
+    Ok(acc)
+}
+
 fn verify_direct_sos_terms_kernel(
     name: &str,
     nvars: usize,
@@ -948,6 +984,42 @@ fn verify_direct_sos_terms_kernel(
         if !has_strict_term {
             return Err(format!(
                 "{name}: kernel rejected strict SOS without strictly positive cone term"
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn verify_ideal_direct_sos_kernel(
+    name: &str,
+    nvars: usize,
+    k_hyps: &[(MPoly, bool, bool)],
+    k_goal: &MPoly,
+    k_strict: bool,
+    eq_cofactors: &[(usize, MPoly)],
+    terms: &[SosTerm],
+) -> Result<(), String> {
+    let eq_sum = verify_ideal_cofactors_kernel(name, nvars, k_hyps, eq_cofactors)?;
+    let sos_sum = verify_sos_terms_sum(nvars, terms, k_hyps, false)?;
+    if eq_sum.add(&sos_sum) != *k_goal {
+        return Err(format!(
+            "{name}: kernel rejected Putinar ideal SOS identity (ideal + SOS != goal)"
+        ));
+    }
+    if k_strict {
+        let has_strict_term = terms.iter().any(|t| {
+            t.coeff.is_pos()
+                && t.poly.is_constant()
+                && !t.poly.const_term().is_zero()
+                && t.hyp_mask.iter().all(|&idx| {
+                    k_hyps
+                        .get(idx)
+                        .is_some_and(|(_, is_eq, is_strict)| !*is_eq && *is_strict)
+                })
+        });
+        if !has_strict_term {
+            return Err(format!(
+                "{name}: kernel rejected strict Putinar ideal SOS without strictly positive cone term"
             ));
         }
     }
@@ -1156,6 +1228,45 @@ pub fn verify_auto_plan(
                 summary,
             ))
         }
+        AutoPlan::IdealEq(cert) => {
+            if refuted {
+                return Err(format!("{name}: ideal_eq cannot certify refute"));
+            }
+            let PropExpr::Forall {
+                vars: pvars,
+                domain: pdomain,
+                hyps: phyps,
+                body,
+            } = prop
+            else {
+                return Err(format!("{name}: ideal_eq requires forall"));
+            };
+            if *pvars != cert.vars || *pdomain != cert.domain || !has_distinct_vars(pvars) {
+                return Err(format!("{name}: ideal_eq variable or domain mismatch"));
+            }
+            let mut k_hyps = Vec::with_capacity(phyps.len());
+            for h in phyps {
+                k_hyps.push(lower_poly_hyp_or_goal(h, pvars, env)?);
+            }
+            let (k_goal, k_is_eq, k_strict) = lower_poly_hyp_or_goal(body, pvars, env)?;
+            if !k_is_eq || k_strict || k_goal != cert.goal_poly || k_hyps != cert.hyps {
+                return Err(format!("{name}: kernel rejected ideal_eq proposition mismatch"));
+            }
+            let recon = verify_ideal_cofactors_kernel(name, pvars.len(), &k_hyps, &cert.cofactors)?;
+            if recon != k_goal {
+                return Err(format!(
+                    "{name}: kernel rejected ideal_eq identity (sum c_i h_i != goal)"
+                ));
+            }
+            let summary = format!(
+                "forall ({} vars: {}), deg={} exact ideal membership ({} cofactors)",
+                pvars.len(),
+                pdomain.as_str(),
+                k_goal.total_degree(),
+                cert.cofactors.len()
+            );
+            Ok((Tactic::IdealEq, ProofWitness::IdealEq { cert }, summary))
+        }
         AutoPlan::Sos {
             vars,
             domain,
@@ -1190,6 +1301,20 @@ pub fn verify_auto_plan(
             match &cert.kind {
                 SosCertKind::Direct { terms } => {
                     verify_direct_sos_terms_kernel(name, nvars, &k_hyps, &k_goal, k_strict, terms)?;
+                }
+                SosCertKind::IdealDirect {
+                    eq_cofactors,
+                    terms,
+                } => {
+                    verify_ideal_direct_sos_kernel(
+                        name,
+                        nvars,
+                        &k_hyps,
+                        &k_goal,
+                        k_strict,
+                        eq_cofactors,
+                        terms,
+                    )?;
                 }
                 SosCertKind::SymmetricOrder {
                     nonneg_hyp_indices,
@@ -1297,6 +1422,7 @@ pub fn verify_auto_plan(
             }
             let n_terms = match &cert.kind {
                 SosCertKind::Direct { terms }
+                | SosCertKind::IdealDirect { terms, .. }
                 | SosCertKind::ArtinMultiplier { terms, .. } => terms.len(),
                 SosCertKind::SymmetricOrder {
                     terms_in_diffs,
@@ -1429,9 +1555,8 @@ pub fn verify_auto_plan(
                 return Err(format!("{name}: rat_func operator mismatch"));
             }
             let nvars = pvars.len();
-            let mut k_obligations = Vec::new();
-            let kl = lower_expr_to_rat_func(lhs_e, pvars, env, &mut k_obligations)?;
-            let kr = lower_expr_to_rat_func(rhs_e, pvars, env, &mut k_obligations)?;
+            let (kl, kr, k_obligations, base_hyps, pending_rat_hyps) =
+                lower_hyps_and_goal_rat_func(pvars, *pdomain, phyps, lhs_e, rhs_e, env)?;
             if k_obligations.is_empty()
                 || k_obligations.len() != cert.den_certs.len()
                 || kl.num != cert.lhs_num
@@ -1450,18 +1575,17 @@ pub fn verify_auto_plan(
             if recon_l_den != kl.den || recon_r_den != kr.den {
                 return Err(format!("{name}: kernel rejected rat_func denominator factorization"));
             }
-            let mut k_hyps = Vec::with_capacity(phyps.len() + nvars);
-            for h in phyps {
-                k_hyps.push(lower_poly_hyp_or_goal(h, pvars, env)?);
-            }
-            if *pdomain == Domain::Nat {
-                for v in 0..nvars {
-                    k_hyps.push((MPoly::var(nvars, v)?, false, false));
+            for p in &pending_rat_hyps {
+                if reconstruct_den_from_factors(nvars, &k_obligations, &p.lhs.factors)? != p.lhs.den
+                    || reconstruct_den_from_factors(nvars, &k_obligations, &p.rhs.factors)? != p.rhs.den
+                {
+                    return Err(format!(
+                        "{name}: kernel rejected rat_func hypothesis denominator factorization"
+                    ));
                 }
             }
-            if k_hyps != cert.hyps {
-                return Err(format!("{name}: kernel rejected rat_func hypotheses mismatch"));
-            }
+            // Non-circular soundness lock: EVERY denominator sign obligation MUST be proved strictly
+            // from pure-polynomial `base_hyps` (NEVER from cleared rational hypotheses!).
             for (ob, dc) in k_obligations.iter().zip(cert.den_certs.iter()) {
                 if *ob != dc.poly {
                     return Err(format!(
@@ -1476,7 +1600,7 @@ pub fn verify_auto_plan(
                                 "{name}: kernel rejected non-strict denominator Farkas cert"
                             ));
                         }
-                        verify_farkas_cert_kernel(name, nvars, &k_hyps, fc, &signed_ob, true)?;
+                        verify_farkas_cert_kernel(name, nvars, &base_hyps, fc, &signed_ob, true)?;
                     }
                     StrictPosProof::Sos(sc) => {
                         if sc.nvars != nvars || !sc.goal_strict {
@@ -1484,16 +1608,38 @@ pub fn verify_auto_plan(
                                 "{name}: kernel rejected non-strict denominator SOS cert"
                             ));
                         }
-                        let SosCertKind::Direct { terms } = &sc.kind else {
-                            return Err(format!(
-                                "{name}: denominator SOS cert must be Direct strict SOS"
-                            ));
-                        };
-                        verify_direct_sos_terms_kernel(
-                            name, nvars, &k_hyps, &signed_ob, true, terms,
-                        )?;
+                        match &sc.kind {
+                            SosCertKind::Direct { terms } => {
+                                verify_direct_sos_terms_kernel(
+                                    name, nvars, &base_hyps, &signed_ob, true, terms,
+                                )?;
+                            }
+                            SosCertKind::IdealDirect {
+                                eq_cofactors,
+                                terms,
+                            } => {
+                                verify_ideal_direct_sos_kernel(
+                                    name,
+                                    nvars,
+                                    &base_hyps,
+                                    &signed_ob,
+                                    true,
+                                    eq_cofactors,
+                                    terms,
+                                )?;
+                            }
+                            _ => {
+                                return Err(format!(
+                                    "{name}: denominator SOS cert must be Direct or IdealDirect strict SOS"
+                                ));
+                            }
+                        }
                     }
                 }
+            }
+            let k_hyps = clear_pending_rat_hyps(&base_hyps, &pending_rat_hyps, &cert.den_certs)?;
+            if k_hyps != cert.hyps {
+                return Err(format!("{name}: kernel rejected rat_func cleared hypotheses mismatch"));
             }
             let sign_l = sign_from_factors(&kl.factors, &cert.den_certs)?;
             let sign_r = sign_from_factors(&kr.factors, &cert.den_certs)?;
@@ -1510,6 +1656,18 @@ pub fn verify_auto_plan(
                     SosCertKind::Direct { terms } => {
                         verify_direct_sos_terms_kernel(name, nvars, &k_hyps, target, strict, terms)
                     }
+                    SosCertKind::IdealDirect {
+                        eq_cofactors,
+                        terms,
+                    } => verify_ideal_direct_sos_kernel(
+                        name,
+                        nvars,
+                        &k_hyps,
+                        target,
+                        strict,
+                        eq_cofactors,
+                        terms,
+                    ),
                     SosCertKind::SymmetricOrder {
                         nonneg_hyp_indices,
                         terms_in_diffs,
@@ -1620,6 +1778,24 @@ pub fn verify_auto_plan(
                             verify_farkas_cert_kernel(name, nvars, &k_hyps, &fcs[0], &raw_diff, false)?;
                             verify_farkas_cert_kernel(name, nvars, &k_hyps, &fcs[1], &raw_diff.neg(), false)?;
                         }
+                        ClearedGoalCert::Ideal(ic) => {
+                            if ic.vars != cert.vars
+                                || ic.domain != cert.domain
+                                || ic.hyps != k_hyps
+                                || ic.goal_poly != raw_diff
+                            {
+                                return Err(format!(
+                                    "{name}: kernel rejected rat_func Ideal certificate target mismatch"
+                                ));
+                            }
+                            let recon =
+                                verify_ideal_cofactors_kernel(name, nvars, &k_hyps, &ic.cofactors)?;
+                            if recon != raw_diff {
+                                return Err(format!(
+                                    "{name}: kernel rejected rat_func Ideal cofactor sum"
+                                ));
+                            }
+                        }
                         ClearedGoalCert::Sos(_) => {
                             return Err(format!("{name}: SOS cannot certify equality goal in rat_func"));
                         }
@@ -1649,8 +1825,8 @@ pub fn verify_auto_plan(
                         ClearedGoalCert::Sos(sc) => {
                             check_cleared_sos(&cert.cleared_poly, true, sc)?;
                         }
-                        ClearedGoalCert::ZeroIdentity { .. } => {
-                            return Err(format!("{name}: ZeroIdentity cannot certify '!=' in rat_func"));
+                        ClearedGoalCert::ZeroIdentity { .. } | ClearedGoalCert::Ideal(_) => {
+                            return Err(format!("{name}: equality cert cannot certify '!=' in rat_func"));
                         }
                     }
                 }
@@ -1677,8 +1853,8 @@ pub fn verify_auto_plan(
                         ClearedGoalCert::Sos(sc) => {
                             check_cleared_sos(&exp_poly, exp_strict, sc)?;
                         }
-                        ClearedGoalCert::ZeroIdentity { .. } => {
-                            return Err(format!("{name}: ZeroIdentity cannot certify inequality in rat_func"));
+                        ClearedGoalCert::ZeroIdentity { .. } | ClearedGoalCert::Ideal(_) => {
+                            return Err(format!("{name}: equality cert cannot certify inequality in rat_func"));
                         }
                     }
                 }
@@ -1775,6 +1951,82 @@ pub fn verify_auto_plan(
                     );
                     Ok((Tactic::SumInduction, ProofWitness::SumInduction { cert }, summary))
                 }
+                SumInductionKind::RationalTelescoping {
+                    scale,
+                    sum_var,
+                    lo,
+                    body_num,
+                    body_den,
+                    rhs_num,
+                    rhs_den,
+                } => {
+                    if *scale != k_scale || sum_var != k_sum_var || *lo != k_lo {
+                        return Err(format!(
+                            "{name}: kernel rejected rational sum_induction header mismatch"
+                        ));
+                    }
+                    let mut ob_b = Vec::new();
+                    let lb = lower_expr_to_rat_func(k_sum_body, &[k_sum_var.to_string()], env, &mut ob_b)?;
+                    let mut ob_r = Vec::new();
+                    let lr = lower_expr_to_rat_func(k_rhs_e, &[cert.var_name.clone()], env, &mut ob_r)?;
+                    if lb.num != *body_num
+                        || lb.den != *body_den
+                        || lr.num != *rhs_num
+                        || lr.den != *rhs_den
+                    {
+                        return Err(format!(
+                            "{name}: kernel rejected rational sum_induction fraction mismatch vs prop"
+                        ));
+                    }
+                    if !is_univariate_pos_from(&lb.den, k_lo)
+                        || !ob_b.iter().all(|ob| {
+                            is_univariate_pos_from(ob, k_lo)
+                                || is_univariate_pos_from(&ob.neg(), k_lo)
+                        })
+                    {
+                        return Err(format!(
+                            "{name}: kernel rejected rational sum_induction uncertified summand denominator"
+                        ));
+                    }
+                    if !is_univariate_pos_from(&lr.den, 0)
+                        || !ob_r.iter().all(|ob| {
+                            is_univariate_pos_from(ob, 0) || is_univariate_pos_from(&ob.neg(), 0)
+                        })
+                    {
+                        return Err(format!(
+                            "{name}: kernel rejected rational sum_induction uncertified RHS denominator"
+                        ));
+                    }
+                    let lhs0 = if k_lo == 0 {
+                        let b0 = lb.num.eval(&[BigRat::zero()])?.div(&lb.den.eval(&[BigRat::zero()])?)?;
+                        k_scale.mul(&b0)
+                    } else {
+                        BigRat::zero()
+                    };
+                    let rhs0 = lr.num.eval(&[BigRat::zero()])?.div(&lr.den.eval(&[BigRat::zero()])?)?;
+                    if lhs0 != rhs0 || lhs0 != cert.base_val {
+                        return Err(format!(
+                            "{name}: kernel rejected rational sum_induction base case n=0"
+                        ));
+                    }
+                    let n1 = MPoly::var(1, 0)?.add(&MPoly::one(1));
+                    let rn1 = lr.num.substitute(&[n1.clone()], 1)?;
+                    let sn1 = lr.den.substitute(&[n1.clone()], 1)?;
+                    let pn1 = lb.num.substitute(&[n1.clone()], 1)?;
+                    let qn1 = lb.den.substitute(&[n1], 1)?;
+                    let lhs_step = qn1.mul(&rn1.mul(&lr.den).sub(&lr.num.mul(&sn1)));
+                    let rhs_step = pn1.scale(&k_scale).mul(&lr.den).mul(&sn1);
+                    if lhs_step != rhs_step {
+                        return Err(format!(
+                            "{name}: kernel rejected rational sum_induction cleared step identity"
+                        ));
+                    }
+                    let summary = format!(
+                        "Nat rational telescoping induction on {} (lo={k_lo}, base={lhs0})",
+                        cert.var_name
+                    );
+                    Ok((Tactic::SumInduction, ProofWitness::SumInduction { cert }, summary))
+                }
                 SumInductionKind::Geometric { base } => {
                     if k_lo != 0 {
                         return Err(format!("{name}: kernel rejected geometric sum lower bound {k_lo} != 0"));
@@ -1811,6 +2063,80 @@ pub fn verify_auto_plan(
                         return Err(format!("{name}: kernel rejected geometric sum RHS exponent != n + 1"));
                     }
                     let summary = format!("Nat geometric series induction (base r={base})");
+                    Ok((Tactic::SumInduction, ProofWitness::SumInduction { cert }, summary))
+                }
+                SumInductionKind::RationalGeometric {
+                    num,
+                    den,
+                    one_minus,
+                } => {
+                    if k_lo != 0 || *den <= BigInt::one() || *num == *den || !num.abs().gcd(den).is_one() {
+                        return Err(format!(
+                            "{name}: kernel rejected rational geometric sum parameters"
+                        ));
+                    }
+                    let r_rat = BigRat::new(num.clone(), den.clone())?;
+                    let Expr::Bin(BinOp::Pow, b_e, exp_e) = k_sum_body else {
+                        return Err(format!(
+                            "{name}: kernel rejected rational geometric summand shape"
+                        ));
+                    };
+                    let Expr::Var(ek) = exp_e.as_ref() else {
+                        return Err(format!(
+                            "{name}: kernel rejected rational geometric exponent variable"
+                        ));
+                    };
+                    let k_base = eval_expr(b_e, env)?.as_rat()?;
+                    if ek != k_sum_var || k_base != r_rat {
+                        return Err(format!(
+                            "{name}: kernel rejected rational geometric base/var mismatch"
+                        ));
+                    }
+                    let expected_scale = if *one_minus {
+                        BigRat::one().sub(&r_rat)
+                    } else {
+                        r_rat.sub(&BigRat::one())
+                    };
+                    if k_scale != expected_scale || cert.base_val != expected_scale {
+                        return Err(format!(
+                            "{name}: kernel rejected rational geometric scale ({k_scale} != {expected_scale})"
+                        ));
+                    }
+                    let Expr::Bin(BinOp::Sub, sub_l, sub_r) = k_rhs_e else {
+                        return Err(format!(
+                            "{name}: kernel rejected rational geometric RHS shape"
+                        ));
+                    };
+                    let (one_e, pow_e) = if *one_minus {
+                        (sub_l.as_ref(), sub_r.as_ref())
+                    } else {
+                        (sub_r.as_ref(), sub_l.as_ref())
+                    };
+                    if eval_expr(one_e, env)?.as_rat()? != BigRat::one() {
+                        return Err(format!(
+                            "{name}: kernel rejected rational geometric RHS constant != 1"
+                        ));
+                    }
+                    let Expr::Bin(BinOp::Pow, rb, re) = pow_e else {
+                        return Err(format!(
+                            "{name}: kernel rejected rational geometric RHS power shape"
+                        ));
+                    };
+                    if eval_expr(rb, env)?.as_rat()? != r_rat {
+                        return Err(format!(
+                            "{name}: kernel rejected rational geometric RHS base mismatch"
+                        ));
+                    }
+                    let re_poly = expr_to_mpoly(re, &[cert.var_name.clone()], env)?;
+                    let n_plus_1 = MPoly::var(1, 0)?.add(&MPoly::one(1));
+                    if re_poly != n_plus_1 {
+                        return Err(format!(
+                            "{name}: kernel rejected rational geometric RHS exponent != n + 1"
+                        ));
+                    }
+                    let summary = format!(
+                        "Nat rational geometric series induction (r={r_rat}, one_minus={one_minus})"
+                    );
                     Ok((Tactic::SumInduction, ProofWitness::SumInduction { cert }, summary))
                 }
             }
@@ -3354,6 +3680,165 @@ theorem t : 1 == 1 by exact_rat_eq
             "[TRAP PASS] T42_ERRATA_CUMULANT_SLIP_GUARD: rejected -2338/16200, certified -2171/16200 ({e})"
         )),
         _ => return Err("SELF-TEST FAILURE: T42 errata cumulant guard failed!".to_string()),
+    }
+
+    // T43: Forged IdealEq using an inequality hypothesis (`x >= 0`) as an equality ideal cofactor.
+    let p_t43 = PropExpr::Forall {
+        vars: vec!["x".to_string()],
+        domain: Domain::Rat,
+        hyps: vec![PropExpr::Rel(
+            RelOp::Ge,
+            Expr::Var("x".to_string()),
+            Expr::IntLit(BigInt::zero()),
+        )],
+        body: Box::new(PropExpr::Rel(
+            RelOp::Eq,
+            Expr::Var("x".to_string()),
+            Expr::IntLit(BigInt::zero()),
+        )),
+    };
+    let forged_t43 = AutoPlan::IdealEq(IdealEqCert {
+        vars: vec!["x".to_string()],
+        domain: Domain::Rat,
+        hyps: vec![(x_var.clone(), false, false)],
+        goal_poly: x_var.clone(),
+        cofactors: vec![(0, MPoly::one(1))],
+    });
+    match verify_auto_plan("T43", &p_t43, forged_t43, false, &empty_env) {
+        Ok(_) => return Err("SELF-TEST FAILURE: T43 forged IdealEq on inequality hyp accepted!".to_string()),
+        Err(e) => report.push(format!("[TRAP PASS] T43_FORGED_IDEAL_EQ_NON_EQ_HYP: rejected ({e})")),
+    }
+
+    // T44: Forged Putinar IdealDirect SOS smuggling an inequality hyp (`x >= 0`) with cofactor `-1` to prove `-x >= 0`.
+    let p_t44 = PropExpr::Forall {
+        vars: vec!["x".to_string()],
+        domain: Domain::Rat,
+        hyps: vec![PropExpr::Rel(
+            RelOp::Ge,
+            Expr::Var("x".to_string()),
+            Expr::IntLit(BigInt::zero()),
+        )],
+        body: Box::new(PropExpr::Rel(
+            RelOp::Ge,
+            Expr::Neg(Box::new(Expr::Var("x".to_string()))),
+            Expr::IntLit(BigInt::zero()),
+        )),
+    };
+    let forged_t44 = AutoPlan::Sos {
+        vars: vec!["x".to_string()],
+        domain: Domain::Rat,
+        hyps: vec![(x_var.clone(), false, false)],
+        goal_poly: x_var.neg(),
+        cert: SosCert {
+            nvars: 1,
+            goal_strict: false,
+            strategy: SosStrategy::PutinarIdealSos,
+            kind: SosCertKind::IdealDirect {
+                eq_cofactors: vec![(0, MPoly::constant(1, BigRat::from_i64(-1)))],
+                terms: vec![],
+            },
+        },
+    };
+    match verify_auto_plan("T44", &p_t44, forged_t44, false, &empty_env) {
+        Ok(_) => return Err("SELF-TEST FAILURE: T44 forged Putinar IdealDirect on inequality hyp accepted!".to_string()),
+        Err(e) => report.push(format!("[TRAP PASS] T44_FORGED_IDEAL_DIRECT_SOS_NON_EQ_HYP: rejected ({e})")),
+    }
+
+    // T45: Forged RationalTelescoping with zero-vanishing denominator `k - 1` at `k = 1`.
+    let p_t45 = PropExpr::Forall {
+        vars: vec!["n".to_string()],
+        domain: Domain::Nat,
+        hyps: vec![],
+        body: Box::new(PropExpr::Rel(
+            RelOp::Eq,
+            Expr::Sum {
+                var: "k".to_string(),
+                lo: Box::new(Expr::IntLit(BigInt::one())),
+                hi: Box::new(Expr::Var("n".to_string())),
+                body: Box::new(Expr::Bin(
+                    BinOp::Div,
+                    Box::new(Expr::IntLit(BigInt::zero())),
+                    Box::new(Expr::Bin(
+                        BinOp::Sub,
+                        Box::new(Expr::Var("k".to_string())),
+                        Box::new(Expr::IntLit(BigInt::one())),
+                    )),
+                )),
+            },
+            Expr::IntLit(BigInt::zero()),
+        )),
+    };
+    let k_minus_1 = MPoly::var(1, 0)?.sub(&MPoly::one(1));
+    let forged_t45 = AutoPlan::SumInd(SumInductionCert {
+        var_name: "n".to_string(),
+        kind: SumInductionKind::RationalTelescoping {
+            scale: BigRat::one(),
+            sum_var: "k".to_string(),
+            lo: 1,
+            body_num: MPoly::zero(1),
+            body_den: k_minus_1,
+            rhs_num: MPoly::zero(1),
+            rhs_den: MPoly::one(1),
+        },
+        base_val: BigRat::zero(),
+    });
+    match verify_auto_plan("T45", &p_t45, forged_t45, false, &empty_env) {
+        Ok(_) => return Err("SELF-TEST FAILURE: T45 forged RationalTelescoping with zero denom accepted!".to_string()),
+        Err(e) => report.push(format!("[TRAP PASS] T45_FORGED_RATIONAL_TELESCOPING_ZERO_DENOM: rejected ({e})")),
+    }
+
+    // T46: Forged RatFunc circularly using a rational hypothesis `1/x > 0` to certify its own denominator `x > 0`.
+    let inv_x = Expr::Bin(
+        BinOp::Div,
+        Box::new(Expr::IntLit(BigInt::one())),
+        Box::new(Expr::Var("x".to_string())),
+    );
+    let p_t46 = PropExpr::Forall {
+        vars: vec!["x".to_string()],
+        domain: Domain::Rat,
+        hyps: vec![PropExpr::Rel(
+            RelOp::Gt,
+            inv_x.clone(),
+            Expr::IntLit(BigInt::zero()),
+        )],
+        body: Box::new(PropExpr::Rel(
+            RelOp::Gt,
+            inv_x,
+            Expr::IntLit(BigInt::zero()),
+        )),
+    };
+    let forged_t46 = AutoPlan::RatFunc(RatFuncCert {
+        vars: vec!["x".to_string()],
+        domain: Domain::Rat,
+        hyps: vec![(MPoly::one(1), false, true)],
+        op: RelOp::Gt,
+        lhs_num: MPoly::one(1),
+        lhs_den: x_var.clone(),
+        lhs_factors: vec![(0, 1)],
+        rhs_num: MPoly::zero(1),
+        rhs_den: MPoly::one(1),
+        rhs_factors: vec![],
+        den_certs: vec![crate::prover::rat_func::DenSignCert {
+            poly: x_var.clone(),
+            positive: true,
+            proof: StrictPosProof::Farkas(FarkasCert {
+                multipliers: vec![BigRat::one()],
+                const_slack: BigRat::zero(),
+                goal_strict: true,
+            }),
+        }],
+        cleared_poly: MPoly::one(1),
+        cleared_is_eq: false,
+        cleared_is_strict: true,
+        goal_cert: ClearedGoalCert::Farkas(vec![FarkasCert {
+            multipliers: vec![BigRat::one()],
+            const_slack: BigRat::zero(),
+            goal_strict: true,
+        }]),
+    });
+    match verify_auto_plan("T46", &p_t46, forged_t46, false, &empty_env) {
+        Ok(_) => return Err("SELF-TEST FAILURE: T46 forged circular RatFunc hyp denominator accepted!".to_string()),
+        Err(e) => report.push(format!("[TRAP PASS] T46_FORGED_RAT_FUNC_CIRCULAR_HYP_DENOM: rejected ({e})")),
     }
 
     // Verify NIST FIPS 180-4 SHA-256("abc")

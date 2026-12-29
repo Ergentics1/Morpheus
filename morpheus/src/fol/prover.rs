@@ -1,4 +1,8 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 // SPDX-License-Identifier: Apache-2.0
+
 //! Untrusted first-order proof synthesis (`fol_auto`) and Deduction Theorem
 //! compiler for the Morpheus de Bruijn Hilbert kernel (`PA`, `ZFC - Inf`, `ZFC`).
 //!

@@ -1,4 +1,8 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 // SPDX-License-Identifier: Apache-2.0
+
 //! Tier-2 Mathlib4 `v4.36.0` canonical `ZFSet` / `ZFSet.omega` bridge emitter
 //! for the Morpheus deep-embedded FOL (`PA`, `ZFC - Inf`, `ZFC`) kernel.
 //!
@@ -12,6 +16,12 @@
 /// directly to canonical `Mathlib.SetTheory.ZFC.Basic` (`ZFSet`, `ZFSet.omega`).
 pub fn emit_fol_mathlib_bridge_lean() -> String {
     concat!(
+        "/-\n",
+        "Copyright (c) 2026 Ergentics LLC. All rights reserved.\n",
+        "Author: Ashton Wilson (Ergentics, LLC)\n",
+        "Released under Apache License 2.0 as described in the file LICENSE-APACHE.\n",
+        "SPDX-License-Identifier: Apache-2.0\n",
+        "-/\n",
         "module\n\n",
         "public import Mathlib.SetTheory.ZFC.Basic\n\n",
         "/-!\n",

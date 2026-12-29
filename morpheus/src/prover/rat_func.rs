@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
 // Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 // SPDX-License-Identifier: Apache-2.0
 
-//! Universal Rational-Function Cleared-Denominator Synthesis (`RatFunc`) for `Morpheus-AutoProver`.
+//! Universal Rational-Function Cleared-Denominator Synthesis (`RatFunc`) for `Morpheus-AutoProver-v0.4`.
 //!
 //! Lowers universally quantified rational-function propositions
 //!   `forall (vars : Domain), H_1, ..., H_m => P(x)/Q(x) op U(x)/V(x)`
@@ -17,6 +18,7 @@
 use crate::lang::{BinOp, Domain, Env, Expr, PropExpr, RelOp, Value, eval_expr};
 use crate::math::{BigInt, BigRat, MPoly};
 use crate::prover::farkas::{FarkasCert, FarkasOutcome, LinearConstraint, mpoly_to_linear, prove_or_refute_linear};
+use crate::prover::ideal::{IdealEqCert, solve_ideal_membership};
 use crate::prover::sos::{SosCert, SosCertKind, SosOutcome, lower_poly_hyp_or_goal, prove_or_refute_poly_ineq};
 
 #[derive(Clone, Debug)]
@@ -43,7 +45,9 @@ pub enum ClearedGoalCert {
     },
     /// Exact Farkas linear entailment (`2` certs for `== 0`, `1` cert for `>= 0` or `> 0`).
     Farkas(Vec<FarkasCert>),
-    /// Exact Direct/Order/Positivstellensatz/Artin SOS certificate for `cleared_poly >= 0` or `> 0`.
+    /// Exact polynomial ideal membership certificate for cleared equality `raw_diff == sum c_k h_k`.
+    Ideal(IdealEqCert),
+    /// Exact Direct/IdealDirect/Order/Positivstellensatz/Artin SOS certificate for `cleared_poly >= 0` or `> 0`.
     Sos(SosCert),
 }
 
@@ -51,7 +55,8 @@ pub enum ClearedGoalCert {
 pub struct RatFuncCert {
     pub vars: Vec<String>,
     pub domain: Domain,
-    /// Lowered polynomial hypotheses `(H_j, is_eq, is_strict)` (including `x_v >= 0` on `Nat`).
+    /// Lowered polynomial hypotheses `(H_j, is_eq, is_strict)` (including denominator-cleared
+    /// rational hypotheses and `x_v >= 0` on `Nat`).
     pub hyps: Vec<(MPoly, bool, bool)>,
     pub op: RelOp,
     pub lhs_num: MPoly,
@@ -475,7 +480,11 @@ fn try_prove_strict_pos(
     if let Ok(SosOutcome::Proved(sc)) =
         prove_or_refute_poly_ineq(vars, domain, hyps, target, true, false)
     {
-        if matches!(sc.kind, SosCertKind::Direct { .. }) && sc.goal_strict {
+        if matches!(
+            sc.kind,
+            SosCertKind::Direct { .. } | SosCertKind::IdealDirect { .. }
+        ) && sc.goal_strict
+        {
             return Some(StrictPosProof::Sos(sc));
         }
     }
@@ -587,8 +596,118 @@ fn find_rat_func_counterexample(
     None
 }
 
+/// Lowered rational hypothesis pending denominator sign certification.
+#[derive(Clone, Debug)]
+pub struct PendingRatHyp {
+    pub slot: usize,
+    pub op: RelOp,
+    pub lhs: LoweredRatExpr,
+    pub rhs: LoweredRatExpr,
+}
+
+/// Lowers `raw_hyps` (both pure-polynomial and rational-function hypotheses) and
+/// goal `(lhs_e, rhs_e)` into a shared non-circular denominator-obligation pool.
+/// Returns `(goal_lhs, goal_rhs, obligations, base_poly_hyps, pending_rat_hyps)`.
+/// `base_poly_hyps` places `(0, false, false)` at rational-hypothesis slots so
+/// denominator certificates can NEVER depend circularly on rational hypotheses.
+pub fn lower_hyps_and_goal_rat_func(
+    vars: &[String],
+    domain: Domain,
+    raw_hyps: &[PropExpr],
+    lhs_e: &Expr,
+    rhs_e: &Expr,
+    env: &Env,
+) -> Result<
+    (
+        LoweredRatExpr,
+        LoweredRatExpr,
+        Vec<MPoly>,
+        Vec<(MPoly, bool, bool)>,
+        Vec<PendingRatHyp>,
+    ),
+    String,
+> {
+    let nvars = vars.len();
+    let mut obligations = Vec::new();
+    // Lower goal first to preserve exact obligation ordering when all hypotheses are polynomial.
+    let l = lower_expr_to_rat_func(lhs_e, vars, env, &mut obligations)?;
+    let r = lower_expr_to_rat_func(rhs_e, vars, env, &mut obligations)?;
+
+    let mut base_hyps = Vec::with_capacity(raw_hyps.len() + nvars);
+    let mut pending_rat_hyps = Vec::new();
+    for (slot, h) in raw_hyps.iter().enumerate() {
+        if let Ok(ph) = lower_poly_hyp_or_goal(h, vars, env) {
+            base_hyps.push(ph);
+        } else if let PropExpr::Rel(hop, hl_e, hr_e) = h {
+            if *hop == RelOp::Neq {
+                return Err("rat_func does not support '!=' rational hypotheses".to_string());
+            }
+            let hl = lower_expr_to_rat_func(hl_e, vars, env, &mut obligations)?;
+            let hr = lower_expr_to_rat_func(hr_e, vars, env, &mut obligations)?;
+            base_hyps.push((MPoly::zero(nvars), false, false));
+            pending_rat_hyps.push(PendingRatHyp {
+                slot,
+                op: *hop,
+                lhs: hl,
+                rhs: hr,
+            });
+        } else {
+            return Err("rat_func requires relational polynomial or rational hypotheses".to_string());
+        }
+    }
+    if domain == Domain::Nat {
+        for v in 0..nvars {
+            base_hyps.push((MPoly::var(nvars, v)?, false, false));
+        }
+    }
+    Ok((l, r, obligations, base_hyps, pending_rat_hyps))
+}
+
+/// Applies certified denominator signs to clear every pending rational hypothesis
+/// into its exact equivalent polynomial hypothesis `(poly, is_eq, is_strict)`.
+pub fn clear_pending_rat_hyps(
+    base_hyps: &[(MPoly, bool, bool)],
+    pending: &[PendingRatHyp],
+    den_certs: &[DenSignCert],
+) -> Result<Vec<(MPoly, bool, bool)>, String> {
+    let mut full = base_hyps.to_vec();
+    for p in pending {
+        let sl = sign_from_factors(&p.lhs.factors, den_certs)?;
+        let sr = sign_from_factors(&p.rhs.factors, den_certs)?;
+        let sigma = sl * sr;
+        let diff = p.lhs.num.mul(&p.rhs.den).sub(&p.rhs.num.mul(&p.lhs.den));
+        let cleared = match p.op {
+            RelOp::Eq => (diff, true, false),
+            RelOp::Ge => (if sigma >= 0 { diff } else { diff.neg() }, false, false),
+            RelOp::Gt => (if sigma >= 0 { diff } else { diff.neg() }, false, true),
+            RelOp::Le => (if sigma >= 0 { diff.neg() } else { diff }, false, false),
+            RelOp::Lt => (if sigma >= 0 { diff.neg() } else { diff }, false, true),
+            RelOp::Neq => return Err("rat_func does not support '!=' rational hypotheses".to_string()),
+        };
+        full[p.slot] = cleared;
+    }
+    Ok(full)
+}
+
+fn build_linear_hyps(hyps: &[(MPoly, bool, bool)]) -> Result<Option<Vec<LinearConstraint>>, String> {
+    if !hyps.iter().all(|(hp, _, _)| hp.total_degree() <= 1) {
+        return Ok(None);
+    }
+    let mut out = Vec::with_capacity(hyps.len());
+    for (hp, is_eq, is_strict) in hyps {
+        let (a, b) = mpoly_to_linear(hp)?;
+        out.push(LinearConstraint {
+            a,
+            b,
+            is_eq: *is_eq,
+            is_strict: *is_strict,
+        });
+    }
+    Ok(Some(out))
+}
+
 /// Attempts to prove or refute a universally quantified rational-function proposition
-/// `forall (vars : domain), raw_hyps => lhs_e op rhs_e`.
+/// `forall (vars : domain), raw_hyps => lhs_e op rhs_e` (including rational hypotheses).
 pub fn prove_or_refute_rat_func(
     vars: &[String],
     domain: Domain,
@@ -607,50 +726,26 @@ pub fn prove_or_refute_rat_func(
         }
     }
 
-    let mut obligations = Vec::new();
-    let l = lower_expr_to_rat_func(lhs_e, vars, env, &mut obligations)?;
-    let r = lower_expr_to_rat_func(rhs_e, vars, env, &mut obligations)?;
+    let (l, r, obligations, base_hyps, pending_rat_hyps) =
+        lower_hyps_and_goal_rat_func(vars, domain, raw_hyps, lhs_e, rhs_e, env)?;
     if obligations.is_empty() {
         return Err("rat_func invoked on pure polynomial expression without non-constant denominators".to_string());
     }
 
-    let mut hyps = Vec::with_capacity(raw_hyps.len() + vars.len());
-    for h in raw_hyps {
-        hyps.push(lower_poly_hyp_or_goal(h, vars, env)?);
-    }
-    if domain == Domain::Nat {
-        for v in 0..vars.len() {
-            hyps.push((MPoly::var(vars.len(), v)?, false, false));
-        }
-    }
+    let base_lin_hyps = build_linear_hyps(&base_hyps)?;
 
-    let lin_hyps: Option<Vec<LinearConstraint>> = if hyps.iter().all(|(hp, _, _)| hp.total_degree() <= 1) {
-        let mut out = Vec::with_capacity(hyps.len());
-        for (hp, is_eq, is_strict) in &hyps {
-            let (a, b) = mpoly_to_linear(hp)?;
-            out.push(LinearConstraint {
-                a,
-                b,
-                is_eq: *is_eq,
-                is_strict: *is_strict,
-            });
-        }
-        Some(out)
-    } else {
-        None
-    };
-
-    // 1. Certify strict positivity (`D_i > 0`) or strict negativity (`-D_i > 0`) for EVERY syntactic obligation!
+    // 1. Certify strict positivity (`D_i > 0`) or strict negativity (`-D_i > 0`) for EVERY syntactic
+    //    obligation strictly from polynomial `base_hyps` (zero circularity on rational hypotheses!).
     let mut den_certs = Vec::with_capacity(obligations.len());
     for ob in &obligations {
-        if let Some(pf) = try_prove_strict_pos(vars, domain, &hyps, lin_hyps.as_deref(), ob) {
+        if let Some(pf) = try_prove_strict_pos(vars, domain, &base_hyps, base_lin_hyps.as_deref(), ob) {
             den_certs.push(DenSignCert {
                 poly: ob.clone(),
                 positive: true,
                 proof: pf,
             });
         } else if let Some(pf) =
-            try_prove_strict_pos(vars, domain, &hyps, lin_hyps.as_deref(), &ob.neg())
+            try_prove_strict_pos(vars, domain, &base_hyps, base_lin_hyps.as_deref(), &ob.neg())
         {
             den_certs.push(DenSignCert {
                 poly: ob.clone(),
@@ -664,7 +759,10 @@ pub fn prove_or_refute_rat_func(
         }
     }
 
-    // 2. Compute exact sign `sigma = sign(lhs_den * rhs_den) in {+1, -1}` and clear denominators!
+    // 2. Clear rational hypotheses using the certified denominator signs, then clear goal denominators!
+    let hyps = clear_pending_rat_hyps(&base_hyps, &pending_rat_hyps, &den_certs)?;
+    let lin_hyps = build_linear_hyps(&hyps)?;
+
     let sign_l = sign_from_factors(&l.factors, &den_certs)?;
     let sign_r = sign_from_factors(&r.factors, &den_certs)?;
     let sigma = sign_l * sign_r;
@@ -741,6 +839,35 @@ pub fn prove_or_refute_rat_func(
                         }));
                     }
                 }
+            }
+            if let Some(cofactors) = solve_ideal_membership(&raw_diff, &hyps)? {
+                if refuted {
+                    return Err("cannot refute: rational equality holds via polynomial ideal membership".to_string());
+                }
+                let ideal_cert = IdealEqCert {
+                    vars: vars.to_vec(),
+                    domain,
+                    hyps: hyps.clone(),
+                    goal_poly: raw_diff.clone(),
+                    cofactors,
+                };
+                return Ok(RatFuncOutcome::Proved(RatFuncCert {
+                    vars: vars.to_vec(),
+                    domain,
+                    hyps,
+                    op: *op,
+                    lhs_num: l.num,
+                    lhs_den: l.den,
+                    lhs_factors: l.factors,
+                    rhs_num: r.num,
+                    rhs_den: r.den,
+                    rhs_factors: r.factors,
+                    den_certs,
+                    cleared_poly: raw_diff,
+                    cleared_is_eq: true,
+                    cleared_is_strict: false,
+                    goal_cert: ClearedGoalCert::Ideal(ideal_cert),
+                }));
             }
             if !refuted {
                 if let Some(pt) = find_rat_func_counterexample(vars, domain, raw_hyps, raw_body, env) {

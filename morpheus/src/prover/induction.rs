@@ -1,9 +1,16 @@
-//! Universal mathematical induction engines for Morpheus-AutoProver-v0.2:
-//! 1. Finite summation induction (`SumInduction`: Faulhaber sums, telescoping, geometric series).
-//! 2. Modular exponential & polynomial periodicity induction (`ModDivInduction`: IMO/miniF2F divisibility).
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
+
+//! Universal mathematical induction engines for `Morpheus-AutoProver-v0.4`:
+//! 1. Finite summation induction (`SumInduction`: Faulhaber polynomial sums,
+//!    exact rational telescoping sums, integer & rational geometric series).
+//! 2. Modular exponential & polynomial periodicity induction (`ModDivInduction`).
 
 use crate::lang::{BinOp, Env, Expr, PropExpr, RelOp, Value, eval_expr, expr_to_mpoly};
 use crate::math::{BigInt, BigRat, MPoly};
+use crate::prover::rat_func::lower_expr_to_rat_func;
 
 /// Certified finite summation induction proof for `forall n : Nat, scale * sum(k, lo, n, body(k)) == rhs(n)`.
 #[derive(Clone, Debug)]
@@ -17,9 +24,30 @@ pub enum SumInductionKind {
         body_poly: MPoly,
         rhs_poly: MPoly,
     },
+    /// Exact rational telescoping sum:
+    /// `scale * sum(k, lo, n, body_num(k) / body_den(k)) == rhs_num(n) / rhs_den(n)`
+    /// with `body_den(k) > 0` for all `k >= lo`, `rhs_den(n) > 0` for all `n >= 0`,
+    /// base case at `n = 0`, and cleared polynomial step identity.
+    RationalTelescoping {
+        scale: BigRat,
+        sum_var: String,
+        lo: i64,
+        body_num: MPoly,
+        body_den: MPoly,
+        rhs_num: MPoly,
+        rhs_den: MPoly,
+    },
     /// Geometric series `(r - 1) * sum(k, 0, n, r^k) == r^(n + 1) - 1` (exact integer base `r`).
     Geometric {
         base: BigInt,
+    },
+    /// Rational geometric series `(1 - p/q) * sum(k, 0, n, (p/q)^k) == 1 - (p/q)^(n + 1)`
+    /// (when `one_minus = true`) or `(p/q - 1) * sum(...) == (p/q)^(n + 1) - 1` (`one_minus = false`),
+    /// with `q > 1`, `p != q`.
+    RationalGeometric {
+        num: BigInt,
+        den: BigInt,
+        one_minus: bool,
     },
 }
 
@@ -55,6 +83,27 @@ pub enum ModDivOutcome {
     Counterexample(u64),
 }
 
+/// Certifies that a 1-variable polynomial `p(k)` is strictly positive for every `k >= lo` (`k : Nat`)
+/// by shifting `k = u + lo` and verifying every coefficient of `p(u + lo)` is `>= 0` with `p(lo) > 0`.
+pub fn is_univariate_pos_from(p: &MPoly, lo: i64) -> bool {
+    if p.nvars() != 1 || p.is_zero() {
+        return false;
+    }
+    let Ok(u) = MPoly::var(1, 0) else {
+        return false;
+    };
+    let shifted = if lo == 0 {
+        p.clone()
+    } else {
+        let shift = u.add(&MPoly::constant(1, BigRat::from_i64(lo)));
+        let Ok(sp) = p.substitute(&[shift], 1) else {
+            return false;
+        };
+        sp
+    };
+    shifted.const_term().is_pos() && shifted.terms().values().all(|c| !c.is_neg())
+}
+
 // ---------------------------------------------------------------------------
 // 1. Finite Summation Induction (`SumInduction`)
 // ---------------------------------------------------------------------------
@@ -83,8 +132,8 @@ fn extract_scaled_sum<'a>(
     }
 }
 
-/// Checks whether `body` is `r ^ k` for constant integer `r` and summation variable `k`,
-/// and `rhs` is `r ^ (n + 1) - 1` with `scale == r - 1`.
+/// Checks whether `body` is `r ^ k` for constant integer or rational `r` and summation variable `k`,
+/// matching `(r - 1) * sum(k, 0, n, r^k) == r^(n + 1) - 1` or `(1 - r) * sum(k, 0, n, r^k) == 1 - r^(n + 1)`.
 fn try_geometric_sum(
     n_var: &str,
     sum_var: &str,
@@ -106,37 +155,173 @@ fn try_geometric_sum(
     if ek != sum_var {
         return None;
     }
-    let r = eval_expr(base_e, env).ok()?.as_int().ok()?;
-    let expected_scale = BigRat::from_int(r.sub(&BigInt::one()));
-    if *scale != expected_scale {
-        return None;
-    }
-    // Check `rhs` matches `r^(n + 1) - 1` structurally or by exact matching on `BinOp::Sub(Pow(r, n+1), 1)`.
-    let Expr::Bin(BinOp::Sub, r_pow, r_one) = rhs else {
-        return None;
-    };
-    if eval_expr(r_one, env).ok()?.as_int().ok()? != BigInt::one() {
-        return None;
-    }
-    let Expr::Bin(BinOp::Pow, rb, re) = r_pow.as_ref() else {
-        return None;
-    };
-    if eval_expr(rb, env).ok()?.as_int().ok()? != r {
-        return None;
-    }
-    // Check exponent `re` equals `n + 1` as a 1-variable polynomial!
-    let re_poly = expr_to_mpoly(re, &[n_var.to_string()], env).ok()?;
+    let r_rat = eval_expr(base_e, env).ok()?.as_rat().ok()?;
     let n_plus_1 = MPoly::var(1, 0).ok()?.add(&MPoly::one(1));
-    if re_poly != n_plus_1 {
+
+    // Case A: `(r - 1) * sum(k, 0, n, r^k) == r^(n + 1) - 1`
+    let Expr::Bin(BinOp::Sub, sub_l, sub_r) = rhs else {
+        return None;
+    };
+    if let Ok(one_r) = eval_expr(sub_r, env).and_then(|v| v.as_rat()) {
+        if one_r == BigRat::one() {
+            if let Expr::Bin(BinOp::Pow, rb, re) = sub_l.as_ref() {
+                if eval_expr(rb, env).ok()?.as_rat().ok()? == r_rat
+                    && expr_to_mpoly(re, &[n_var.to_string()], env).ok()? == n_plus_1
+                {
+                    let expected_scale = r_rat.sub(&BigRat::one());
+                    if *scale == expected_scale {
+                        if r_rat.den().is_one() {
+                            return Some(SumInductionCert {
+                                var_name: n_var.to_string(),
+                                kind: SumInductionKind::Geometric {
+                                    base: r_rat.num().clone(),
+                                },
+                                base_val: expected_scale,
+                            });
+                        }
+                        return Some(SumInductionCert {
+                            var_name: n_var.to_string(),
+                            kind: SumInductionKind::RationalGeometric {
+                                num: r_rat.num().clone(),
+                                den: r_rat.den().clone(),
+                                one_minus: false,
+                            },
+                            base_val: expected_scale,
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    // Case B: `(1 - r) * sum(k, 0, n, r^k) == 1 - r^(n + 1)` (exact rational `r = p/q`, `q > 1`)
+    if let Ok(one_l) = eval_expr(sub_l, env).and_then(|v| v.as_rat()) {
+        if one_l == BigRat::one() && !r_rat.den().is_one() {
+            if let Expr::Bin(BinOp::Pow, rb, re) = sub_r.as_ref() {
+                if eval_expr(rb, env).ok()?.as_rat().ok()? == r_rat
+                    && expr_to_mpoly(re, &[n_var.to_string()], env).ok()? == n_plus_1
+                {
+                    let expected_scale = BigRat::one().sub(&r_rat);
+                    if *scale == expected_scale {
+                        return Some(SumInductionCert {
+                            var_name: n_var.to_string(),
+                            kind: SumInductionKind::RationalGeometric {
+                                num: r_rat.num().clone(),
+                                den: r_rat.den().clone(),
+                                one_minus: true,
+                            },
+                            base_val: expected_scale,
+                        });
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Exact rational telescoping induction:
+/// `forall n : Nat, scale * sum(k, lo, n, P(k) / Q(k)) == R(n) / S(n)`.
+fn try_rational_telescoping_sum(
+    n_var: &str,
+    sum_var: &str,
+    lo_val: i64,
+    scale: &BigRat,
+    sum_body: &Expr,
+    rhs_e: &Expr,
+    env: &Env,
+) -> Result<SumInductionCert, String> {
+    let mut ob_b = Vec::new();
+    let lb = lower_expr_to_rat_func(sum_body, &[sum_var.to_string()], env, &mut ob_b)?;
+    let mut ob_r = Vec::new();
+    let lr = lower_expr_to_rat_func(rhs_e, &[n_var.to_string()], env, &mut ob_r)?;
+
+    if !is_univariate_pos_from(&lb.den, lo_val)
+        || !ob_b
+            .iter()
+            .all(|ob| is_univariate_pos_from(ob, lo_val) || is_univariate_pos_from(&ob.neg(), lo_val))
+    {
+        return Err(format!(
+            "sum_induction soundness guard: summand denominator ({}) not certified non-zero for k >= {lo_val}",
+            lb.den
+        ));
+    }
+    if !is_univariate_pos_from(&lr.den, 0)
+        || !ob_r
+            .iter()
+            .all(|ob| is_univariate_pos_from(ob, 0) || is_univariate_pos_from(&ob.neg(), 0))
+    {
+        return Err(format!(
+            "sum_induction soundness guard: RHS denominator ({}) not certified non-zero for n >= 0",
+            lr.den
+        ));
+    }
+
+    // 1. Base case n = 0
+    let lhs_base = if lo_val == 0 {
+        let b0 = lb.num.eval(&[BigRat::zero()])?.div(&lb.den.eval(&[BigRat::zero()])?)?;
+        scale.mul(&b0)
+    } else {
+        BigRat::zero()
+    };
+    let rhs_base = lr.num.eval(&[BigRat::zero()])?.div(&lr.den.eval(&[BigRat::zero()])?)?;
+    if lhs_base != rhs_base {
+        return Err(format!(
+            "rational sum_induction base case n=0 failed ({lhs_base} != {rhs_base})"
+        ));
+    }
+
+    // 2. Inductive step: Q(n+1) * (R(n+1)*S(n) - R(n)*S(n+1)) == scale * P(n+1) * S(n) * S(n+1)
+    let n1 = MPoly::var(1, 0)?.add(&MPoly::one(1));
+    let rn1 = lr.num.substitute(&[n1.clone()], 1)?;
+    let sn1 = lr.den.substitute(&[n1.clone()], 1)?;
+    let pn1 = lb.num.substitute(&[n1.clone()], 1)?;
+    let qn1 = lb.den.substitute(&[n1], 1)?;
+
+    let lhs_step = qn1.mul(&rn1.mul(&lr.den).sub(&lr.num.mul(&sn1)));
+    let rhs_step = pn1.scale(scale).mul(&lr.den).mul(&sn1);
+    if lhs_step != rhs_step {
+        return Err(format!(
+            "rational sum_induction step failed: residual = {}",
+            lhs_step.sub(&rhs_step)
+        ));
+    }
+
+    Ok(SumInductionCert {
+        var_name: n_var.to_string(),
+        kind: SumInductionKind::RationalTelescoping {
+            scale: scale.clone(),
+            sum_var: sum_var.to_string(),
+            lo: lo_val,
+            body_num: lb.num,
+            body_den: lb.den,
+            rhs_num: lr.num,
+            rhs_den: lr.den,
+        },
+        base_val: lhs_base,
+    })
+}
+
+/// Finds a concrete `n : Nat` counterexample (`0..=8`) refuting a false summation identity.
+pub fn find_sum_counterexample(vars: &[String], body_prop: &PropExpr, env: &Env) -> Option<u64> {
+    if vars.len() != 1 {
         return None;
     }
-    // Base case at n = 0: `(r - 1) * r^0 == r^1 - 1`
-    let base_val = BigRat::from_int(r.sub(&BigInt::one()));
-    Some(SumInductionCert {
-        var_name: n_var.to_string(),
-        kind: SumInductionKind::Geometric { base: r },
-        base_val,
-    })
+    let PropExpr::Rel(RelOp::Eq, lhs, rhs) = body_prop else {
+        return None;
+    };
+    for n in 0..=8u64 {
+        let local = env.with_local(&vars[0], Value::Int(BigInt::from_u64(n)));
+        if let (Ok(lv), Ok(rv)) = (
+            eval_expr(lhs, &local).and_then(|v| v.as_rat()),
+            eval_expr(rhs, &local).and_then(|v| v.as_rat()),
+        ) {
+            if lv != rv {
+                return Some(n);
+            }
+        }
+    }
+    None
 }
 
 pub fn synthesize_sum_induction(
@@ -173,16 +358,22 @@ pub fn synthesize_sum_induction(
         return Err("sum_induction supports lower bound 0 or 1".to_string());
     }
 
-    // Try geometric series first if body has non-polynomial exponent
+    // 1. Try integer or rational geometric series first
     if let Some(geo) = try_geometric_sum(n_var, sum_var, lo_val, &scale, sum_body, rhs_e, env) {
         return Ok(geo);
     }
 
-    // Polynomial summation induction!
+    // 2. If summand or RHS contains non-constant division, use exact RationalTelescoping induction!
+    if expr_to_mpoly(sum_body, &[sum_var.to_string()], env).is_err()
+        || expr_to_mpoly(rhs_e, &[n_var.to_string()], env).is_err()
+    {
+        return try_rational_telescoping_sum(n_var, sum_var, lo_val, &scale, sum_body, rhs_e, env);
+    }
+
+    // 3. Polynomial summation induction
     let body_poly = expr_to_mpoly(sum_body, &[sum_var.to_string()], env)?;
     let rhs_poly = expr_to_mpoly(rhs_e, &[n_var.to_string()], env)?;
 
-    // 1. Base case at n = 0
     let lhs_base = if lo_val == 0 {
         scale.mul(&body_poly.eval(&[BigRat::zero()])?)
     } else {
@@ -195,7 +386,6 @@ pub fn synthesize_sum_induction(
         ));
     }
 
-    // 2. Inductive step: `rhs(n + 1) - rhs(n) == scale * body(n + 1)` as exact polynomials in Q[n]
     let n_plus_1 = MPoly::var(1, 0)?.add(&MPoly::one(1));
     let rhs_next = rhs_poly.substitute(&[n_plus_1.clone()], 1)?;
     let diff = rhs_next.sub(&rhs_poly);
