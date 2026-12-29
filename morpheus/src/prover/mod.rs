@@ -19,6 +19,7 @@ pub mod farkas;
 pub mod ideal;
 pub mod induction;
 pub mod number_theory;
+pub mod power_ind;
 pub mod rat_func;
 pub mod sos;
 
@@ -33,6 +34,10 @@ use induction::{
 use number_theory::{
     BezoutCert, IrrationalSqrtCert, IrrationalSqrtOutcome, synthesize_ground_bezout,
     synthesize_poly_bezout, try_irrational_sqrt,
+};
+use power_ind::{
+    PowerIndCert, PowerIndOutcome, prove_or_refute_power_ind, split_multi_binders,
+    try_involution_sum,
 };
 use rat_func::{RatFuncCert, RatFuncOutcome, prove_or_refute_rat_func};
 use sos::{SosCert, SosOutcome, lower_poly_hyp_or_goal, prove_or_refute_poly_ineq};
@@ -57,7 +62,7 @@ pub enum AutoPlan {
     },
     /// Universal polynomial equality proved via exact ideal cofactors `g(x) == sum_i c_i(x) * h_i(x)`.
     IdealEq(IdealEqCert),
-    /// Universal polynomial inequality proved by exact SOS / Putinar Ideal / Order Cone / Artin.
+    /// Universal polynomial inequality proved by exact SOS / Putinar Ideal / PosMult / Order Cone / Artin.
     Sos {
         vars: Vec<String>,
         domain: Domain,
@@ -76,6 +81,8 @@ pub enum AutoPlan {
     },
     /// Universal finite summation induction over Nat (polynomial, rational telescoping, geometric).
     SumInd(SumInductionCert),
+    /// Universal arbitrary-exponent power induction & finite-ensemble involution sums (`v0.5`).
+    PowerInd(PowerIndCert),
     /// Universal modular periodicity divisibility induction over Nat.
     ModDiv(ModDivCert),
     /// Integer or universal polynomial Bezout coprimality `u*a + v*b == 1`.
@@ -201,6 +208,43 @@ pub fn synthesize_plan(prop: &PropExpr, env: &Env, refuted: bool) -> Result<Auto
             hyps,
             body,
         } => synthesize_forall(vars, *domain, hyps, body, env, refuted),
+        PropExpr::MultiForall {
+            binders,
+            hyps,
+            body,
+        } => {
+            let (nat_vars, val_vars, val_domain) = split_multi_binders(binders)?;
+            match prove_or_refute_power_ind(
+                &nat_vars,
+                &val_vars,
+                val_domain,
+                hyps,
+                body,
+                env,
+                refuted,
+            )? {
+                PowerIndOutcome::Proved(cert) => {
+                    if refuted {
+                        Err("cannot refute: universal power/involution theorem holds universally".to_string())
+                    } else {
+                        Ok(AutoPlan::PowerInd(cert))
+                    }
+                }
+                PowerIndOutcome::Counterexample { all_vars, point } => {
+                    if refuted {
+                        Ok(AutoPlan::Counterexample {
+                            vars: all_vars,
+                            domain: val_domain,
+                            point,
+                        })
+                    } else {
+                        Err(format!(
+                            "universal power/involution theorem is FALSE (counterexample {point:?})"
+                        ))
+                    }
+                }
+            }
+        }
         PropExpr::Dvd(a_e, _) => match eval_expr(a_e, env)? {
             Value::Poly(_) => Ok(AutoPlan::Ground(Tactic::PolyDvd)),
             _ => Ok(AutoPlan::Ground(Tactic::ExactIntDvd)),
@@ -343,6 +387,9 @@ fn synthesize_forall(
             return match synthesize_sum_induction(vars, body, env) {
                 Ok(cert) => Ok(AutoPlan::SumInd(cert)),
                 Err(e) => {
+                    if let Some(pcert) = try_involution_sum(vars, &[], Domain::Rat, hyps, body, env) {
+                        return Ok(AutoPlan::PowerInd(pcert));
+                    }
                     if let Some(n) = find_sum_counterexample(vars, body, env) {
                         Err(format!(
                             "universal summation identity is FALSE (counterexample {}={n})",
@@ -380,6 +427,40 @@ fn synthesize_forall(
                 }
             }
         };
+    }
+
+    // 4a. Single-domain Nat arbitrary-exponent power goals (e.g., `(1 - (1/3)^(2*p + 2)) / 2 < 1 / 2`)
+    if domain == Domain::Nat {
+        if let PropExpr::Rel(_, lhs_e, rhs_e) = body {
+            if expr_to_mpoly(lhs_e, vars, env).is_err() || expr_to_mpoly(rhs_e, vars, env).is_err() {
+                if let Ok(outcome) =
+                    prove_or_refute_power_ind(vars, &[], Domain::Rat, hyps, body, env, refuted)
+                {
+                    return match outcome {
+                        PowerIndOutcome::Proved(cert) => {
+                            if refuted {
+                                Err("cannot refute: universal power inequality holds for all Nat".to_string())
+                            } else {
+                                Ok(AutoPlan::PowerInd(cert))
+                            }
+                        }
+                        PowerIndOutcome::Counterexample { all_vars, point } => {
+                            if refuted {
+                                Ok(AutoPlan::Counterexample {
+                                    vars: all_vars,
+                                    domain,
+                                    point,
+                                })
+                            } else {
+                                Err(format!(
+                                    "universal power inequality is FALSE (counterexample {point:?})"
+                                ))
+                            }
+                        }
+                    };
+                }
+            }
+        }
     }
 
     // 4b. Universal Rational-Function Identity / Inequality (`P(x)/Q(x) op U(x)/V(x)` or rational hypotheses)

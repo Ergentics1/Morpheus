@@ -16,6 +16,7 @@ use crate::prover::farkas::FarkasCert;
 use crate::prover::ideal::IdealEqCert;
 use crate::prover::induction::{ModDivCert, SumInductionCert, SumInductionKind};
 use crate::prover::number_theory::{BezoutCert, IrrationalSqrtCert};
+use crate::prover::power_ind::{PowerIndCert, PowerIndKind};
 use crate::prover::rat_func::{ClearedGoalCert, RatFuncCert, StrictPosProof};
 use crate::prover::sos::{SosCert, SosCertKind, SosTerm};
 use std::fmt::Write as _;
@@ -33,7 +34,7 @@ Copyright (c) 2026 Ergentics LLC. All rights reserved.
 Author: Ashton Wilson (Ergentics, LLC)
 Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 SPDX-License-Identifier: Apache-2.0
-Authors: Ashton Wilson, Morpheus-AutoProver-v0.4
+Authors: Ashton Wilson, Morpheus-AutoProver-v0.5
 -/
 module
 ";
@@ -886,6 +887,255 @@ public theorem dvd_of_periodic_mod_zero (f : Nat → Int) (m : Int) (t0 P : Nat)
         exact ih (n - P) hlt_n
   intro n
   exact Int.dvd_of_emod_eq_zero (hrem n)
+
+/-- Nonnegativity of natural powers of a nonnegative integer. -/
+public theorem int_pow_nonneg {a : Int} (ha : 0 ≤ a) : ∀ k : Nat, 0 ≤ a ^ k
+  | 0 => by rw [Int.pow_zero]; exact Int.le_of_lt (int_pos_of_succ 0)
+  | k + 1 => by
+    rw [Int.pow_succ]
+    exact Int.mul_nonneg (int_pow_nonneg ha k) ha
+
+/-- Strict positivity of natural powers of a strictly positive integer. -/
+public theorem int_pow_pos {a : Int} (ha : 0 < a) : ∀ k : Nat, 0 < a ^ k
+  | 0 => by rw [Int.pow_zero]; exact int_pos_of_succ 0
+  | k + 1 => by
+    rw [Int.pow_succ]
+    exact Int.mul_pos (int_pow_pos ha k) ha
+
+/-- Monotonicity of natural powers on nonnegative integers. -/
+public theorem int_pow_le_pow {a b : Int} (ha : 0 ≤ a) (hab : a ≤ b) : ∀ k : Nat, a ^ k ≤ b ^ k
+  | 0 => by rw [Int.pow_zero, Int.pow_zero]; exact Int.le_refl 1
+  | k + 1 => by
+    rw [Int.pow_succ a k, Int.pow_succ b k]
+    have hb : 0 ≤ b := Int.le_trans ha hab
+    exact Int.le_trans
+      (Int.mul_le_mul_of_nonneg_right (int_pow_le_pow ha hab k) ha)
+      (Int.mul_le_mul_of_nonneg_left hab (int_pow_nonneg hb k))
+
+/-- Strict monotonicity of positive natural powers on strictly positive integers. -/
+public theorem int_pow_lt_pow {a b : Int} (ha : 0 < a) (hab : a < b) :
+    ∀ k : Nat, 0 < k → a ^ k < b ^ k
+  | 0, hk => nomatch hk
+  | 1, _ => by simpa only [Int.pow_one] using hab
+  | k + 2, _ => by
+    rw [Int.pow_succ a (k + 1), Int.pow_succ b (k + 1)]
+    have hb : 0 < b := Int.lt_trans ha hab
+    have hprev : a ^ (k + 1) < b ^ (k + 1) := int_pow_lt_pow ha hab (k + 1) (Nat.succ_pos k)
+    exact Int.lt_trans
+      (Int.mul_lt_mul_of_pos_right hprev ha)
+      (Int.mul_lt_mul_of_pos_left hab (int_pow_pos hb (k + 1)))
+
+/-- Universal arbitrary-exponent power-splitting Young inequality. -/
+public theorem int_power_split_young (m r : Nat) {x y : Int} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    x ^ m * y ^ r ≤ x ^ (m + r) + y ^ (m + r) := by
+  cases Int.le_total x y with
+  | inl hxy =>
+    have h1 : x ^ m * y ^ r ≤ y ^ m * y ^ r :=
+      Int.mul_le_mul_of_nonneg_right (int_pow_le_pow hx hxy m) (int_pow_nonneg hy r)
+    rw [← Int.pow_add] at h1
+    have h2 : y ^ (m + r) ≤ x ^ (m + r) + y ^ (m + r) := by
+      have h0 : 0 ≤ x ^ (m + r) := int_pow_nonneg hx (m + r)
+      have hadd := Int.add_le_add_right h0 (y ^ (m + r))
+      rwa [Int.zero_add] at hadd
+    exact Int.le_trans h1 h2
+  | inr hyx =>
+    have h1 : x ^ m * y ^ r ≤ x ^ m * x ^ r :=
+      Int.mul_le_mul_of_nonneg_left (int_pow_le_pow hy hyx r) (int_pow_nonneg hx m)
+    rw [← Int.pow_add] at h1
+    have h2 : x ^ (m + r) ≤ x ^ (m + r) + y ^ (m + r) := by
+      have h0 : 0 ≤ y ^ (m + r) := int_pow_nonneg hy (m + r)
+      have hadd := Int.add_le_add_left h0 (x ^ (m + r))
+      rwa [Int.add_zero] at hadd
+    exact Int.le_trans h1 h2
+
+private theorem int_cross_nonneg {a b c d : Int} (h : 0 ≤ (b - a) * (d - c)) :
+    a * d + b * c ≤ a * c + b * d := by
+  have heq : (b - a) * (d - c) = (a * c + b * d) - (a * d + b * c) :=
+    mp_eq_of_norm (fun i => match i with | 0 => a | 1 => b | 2 => c | _ => d)
+      (MPExpr.mul (MPExpr.add (MPExpr.var 1) (MPExpr.neg (MPExpr.var 0)))
+        (MPExpr.add (MPExpr.var 3) (MPExpr.neg (MPExpr.var 2))))
+      (MPExpr.add
+        (MPExpr.add (MPExpr.mul (MPExpr.var 0) (MPExpr.var 2)) (MPExpr.mul (MPExpr.var 1) (MPExpr.var 3)))
+        (MPExpr.neg (MPExpr.add (MPExpr.mul (MPExpr.var 0) (MPExpr.var 3)) (MPExpr.mul (MPExpr.var 1) (MPExpr.var 2)))))
+      (by rfl)
+  rw [heq] at h
+  exact Int.sub_nonneg.mp h
+
+private theorem int_monotone_pow_cross (n : Nat) {x y : Int} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    x * y ^ n + y * x ^ n ≤ x ^ (n + 1) + y ^ (n + 1) := by
+  have hprod : 0 ≤ (y - x) * (y ^ n - x ^ n) := by
+    cases Int.le_total x y with
+    | inl hxy =>
+      exact Int.mul_nonneg (Int.sub_nonneg.mpr hxy) (Int.sub_nonneg.mpr (int_pow_le_pow hx hxy n))
+    | inr hyx =>
+      have h1 : 0 ≤ (x - y) * (x ^ n - y ^ n) :=
+        Int.mul_nonneg (Int.sub_nonneg.mpr hyx) (Int.sub_nonneg.mpr (int_pow_le_pow hy hyx n))
+      have heq : (y - x) * (y ^ n - x ^ n) = (x - y) * (x ^ n - y ^ n) :=
+        mp_eq_of_norm (fun i => match i with | 0 => x | 1 => y | 2 => x ^ n | _ => y ^ n)
+          (MPExpr.mul (MPExpr.add (MPExpr.var 1) (MPExpr.neg (MPExpr.var 0)))
+            (MPExpr.add (MPExpr.var 3) (MPExpr.neg (MPExpr.var 2))))
+          (MPExpr.mul (MPExpr.add (MPExpr.var 0) (MPExpr.neg (MPExpr.var 1)))
+            (MPExpr.add (MPExpr.var 2) (MPExpr.neg (MPExpr.var 3))))
+          (by rfl)
+      rw [heq]; exact h1
+  have hc := int_cross_nonneg hprod
+  rw [Int.pow_succ, Int.pow_succ, Int.mul_comm (x ^ n) x, Int.mul_comm (y ^ n) y]
+  exact hc
+
+/-- Universal arbitrary-exponent weighted polynomial Young inequality (`p = k + 2 >= 2`). -/
+public theorem int_weighted_poly_young (k : Nat) {x y : Int} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    ((k + 2 : Nat) : Int) * x * y ^ (k + 1) ≤ x ^ (k + 2) + ((k + 1 : Nat) : Int) * y ^ (k + 2) := by
+  induction k with
+  | zero =>
+    have hsq : 0 ≤ (x - y) * (x - y) := sq_nonneg (x - y)
+    have heq : (x - y) * (x - y) = (x ^ 2 + ((1 : Nat) : Int) * y ^ 2) - (((2 : Nat) : Int) * x * y ^ 1) :=
+      mp_eq_of_norm (fun i => match i with | 0 => x | _ => y)
+        (MPExpr.sq (MPExpr.add (MPExpr.var 0) (MPExpr.neg (MPExpr.var 1))))
+        (MPExpr.add (MPExpr.add (MPExpr.varPow 0 2) (MPExpr.mul (MPExpr.const 1) (MPExpr.varPow 1 2)))
+          (MPExpr.neg (MPExpr.mul (MPExpr.mul (MPExpr.const 2) (MPExpr.var 0)) (MPExpr.varPow 1 1))))
+        (by rfl)
+    rw [heq] at hsq
+    exact Int.sub_nonneg.mp hsq
+  | succ k ih =>
+    have h1 := Int.mul_le_mul_of_nonneg_right ih hy
+    have h2 := Int.add_le_add_left h1 (x * y ^ (k + 2))
+    have hcr := Int.add_le_add_right (int_monotone_pow_cross (k + 2) hx hy) (((k + 1 : Nat) : Int) * y ^ (k + 3))
+    have hlhs : ((k + 3 : Nat) : Int) * x * y ^ (k + 2) =
+        x * y ^ (k + 2) + (((k + 2 : Nat) : Int) * x * y ^ (k + 1)) * y := by
+      have hcast : ((k + 3 : Nat) : Int) = ((k + 2 : Nat) : Int) + 1 := Int.natCast_succ (k + 2)
+      rw [hcast, Int.pow_succ y (k + 1)]
+      exact mp_eq_of_norm (fun i => match i with | 0 => ((k + 2 : Nat) : Int) | 1 => x | 2 => y | _ => y ^ (k + 1))
+        (MPExpr.mul (MPExpr.mul (MPExpr.add (MPExpr.var 0) (MPExpr.const 1)) (MPExpr.var 1))
+          (MPExpr.mul (MPExpr.var 3) (MPExpr.var 2)))
+        (MPExpr.add (MPExpr.mul (MPExpr.var 1) (MPExpr.mul (MPExpr.var 3) (MPExpr.var 2)))
+          (MPExpr.mul (MPExpr.mul (MPExpr.mul (MPExpr.var 0) (MPExpr.var 1)) (MPExpr.var 3)) (MPExpr.var 2)))
+        (by rfl)
+    have hmid : x * y ^ (k + 2) + (x ^ (k + 2) + ((k + 1 : Nat) : Int) * y ^ (k + 2)) * y =
+        (x * y ^ (k + 2) + y * x ^ (k + 2)) + ((k + 1 : Nat) : Int) * y ^ (k + 3) := by
+      rw [Int.pow_succ y (k + 2)]
+      exact mp_eq_of_norm (fun i => match i with | 0 => ((k + 1 : Nat) : Int) | 1 => x | 2 => y | 3 => x ^ (k + 2) | _ => y ^ (k + 2))
+        (MPExpr.add (MPExpr.mul (MPExpr.var 1) (MPExpr.var 4))
+          (MPExpr.mul (MPExpr.add (MPExpr.var 3) (MPExpr.mul (MPExpr.var 0) (MPExpr.var 4))) (MPExpr.var 2)))
+        (MPExpr.add (MPExpr.add (MPExpr.mul (MPExpr.var 1) (MPExpr.var 4)) (MPExpr.mul (MPExpr.var 2) (MPExpr.var 3)))
+          (MPExpr.mul (MPExpr.var 0) (MPExpr.mul (MPExpr.var 4) (MPExpr.var 2))))
+        (by rfl)
+    have hrhs : (x ^ (k + 3) + y ^ (k + 3)) + ((k + 1 : Nat) : Int) * y ^ (k + 3) =
+        x ^ (k + 3) + ((k + 2 : Nat) : Int) * y ^ (k + 3) := by
+      have hcast : ((k + 2 : Nat) : Int) = ((k + 1 : Nat) : Int) + 1 := Int.natCast_succ (k + 1)
+      rw [hcast]
+      exact mp_eq_of_norm (fun i => match i with | 0 => ((k + 1 : Nat) : Int) | 1 => x ^ (k + 3) | _ => y ^ (k + 3))
+        (MPExpr.add (MPExpr.add (MPExpr.var 1) (MPExpr.var 2)) (MPExpr.mul (MPExpr.var 0) (MPExpr.var 2)))
+        (MPExpr.add (MPExpr.var 1) (MPExpr.mul (MPExpr.add (MPExpr.var 0) (MPExpr.const 1)) (MPExpr.var 2)))
+        (by rfl)
+    rw [hlhs]
+    exact Int.le_trans h2 (by rw [hmid, ← hrhs]; exact hcr)
+
+/-- Universal arbitrary-exponent Huang-Yau self-bounding loop-error closure. -/
+public theorem int_loop_self_bounding (e : Nat) {a b m l : Int}
+    (ha : 0 < a) (hab : a < b) (hm : 0 ≤ m) (hl : 0 ≤ l)
+    (hbd : 2 * b ^ e * m ≤ (b ^ e - a ^ e) * (m + l)) : m ≤ l := by
+  have hb : 0 < b := Int.lt_trans ha hab
+  have hbe : 0 < b ^ e := int_pow_pos hb e
+  have hae : 0 < a ^ e := int_pow_pos ha e
+  have hsub : b ^ e - a ^ e ≤ b ^ e := by
+    have h0 := Int.add_le_add_left (Int.neg_nonpos_of_nonneg (Int.le_of_lt hae)) (b ^ e)
+    simpa only [Int.add_zero, ← Int.sub_eq_add_neg] using h0
+  have h1 : 2 * b ^ e * m ≤ b ^ e * (m + l) :=
+    Int.le_trans hbd (Int.mul_le_mul_of_nonneg_right hsub (Int.add_nonneg hm hl))
+  have hdiff : 0 ≤ b ^ e * (l - m) := by
+    have heq : b ^ e * (l - m) = b ^ e * (m + l) - 2 * b ^ e * m :=
+      mp_eq_of_norm (fun i => match i with | 0 => b ^ e | 1 => m | _ => l)
+        (MPExpr.mul (MPExpr.var 0) (MPExpr.add (MPExpr.var 2) (MPExpr.neg (MPExpr.var 1))))
+        (MPExpr.add (MPExpr.mul (MPExpr.var 0) (MPExpr.add (MPExpr.var 1) (MPExpr.var 2)))
+          (MPExpr.neg (MPExpr.mul (MPExpr.mul (MPExpr.const 2) (MPExpr.var 0)) (MPExpr.var 1))))
+        (by rfl)
+    rw [heq]
+    exact Int.sub_nonneg.mpr h1
+  exact Int.sub_nonneg.mp (nonneg_of_pos_mul hbe hdiff)
+
+/-- Universal arbitrary-exponent Markov stochastic domination transfer. -/
+public theorem int_markov_dom (e : Nat) {vp ve vm vl q : Int}
+    (hq : 0 < q) (h1 : vp * ve ^ (e + 1) ≤ vm * q ^ (e + 1)) (h2 : vm * q ^ e ≤ vl ^ (e + 1)) :
+    vp * ve ^ (e + 1) ≤ vl ^ (e + 1) * q := by
+  have h3 : vm * q ^ (e + 1) ≤ vl ^ (e + 1) * q := by
+    rw [Int.pow_succ, ← Int.mul_assoc]
+    exact Int.mul_le_mul_of_nonneg_right h2 (Int.le_of_lt hq)
+  exact Int.le_trans h1 h3
+
+/-- Universal arbitrary-exponent Markov exponential tail contraction. -/
+public theorem int_markov_tail_contract (d b : Nat) {vl ve : Int}
+    (hvl : 0 ≤ vl) (hlt : vl < ve) : vl ^ (d + b) ≤ ve ^ d * vl ^ b := by
+  rw [Int.pow_add]
+  exact Int.mul_le_mul_of_nonneg_right (int_pow_le_pow hvl (Int.le_of_lt hlt) d) (int_pow_nonneg hvl b)
+
+/-- Universal arbitrary-exponent Markov strict step decay. -/
+public theorem int_markov_strict_step (e s : Nat) (hs : 0 < s) {vl ve : Int}
+    (hvl : 0 < vl) (hlt : vl < ve) : vl ^ (e + s) < ve ^ s * vl ^ e := by
+  rw [Int.pow_add, Int.mul_comm (vl ^ e) (vl ^ s)]
+  exact Int.mul_lt_mul_of_pos_right (int_pow_lt_pow hvl hlt s hs) (int_pow_pos hvl e)
+
+/-- Inclusive finite prefix sum `sum_{k=0}^{m} f(k)` over `Nat`. -/
+@[expose] public def sumNat (f : Nat → Int) : Nat → Int
+  | 0 => f 0
+  | m + 1 => sumNat f m + f (m + 1)
+
+/-- Pointwise congruence for finite prefix sums on `0..=m`. -/
+public theorem sumNat_congr (m : Nat) {f g : Nat → Int} (h : ∀ k, k ≤ m → f k = g k) :
+    sumNat f m = sumNat g m := by
+  induction m with
+  | zero => exact h 0 (Nat.le_refl 0)
+  | succ m ih =>
+    rw [sumNat, sumNat, ih (fun k hk => h k (Nat.le_succ_of_le hk)), h (m + 1) (Nat.le_refl (m + 1))]
+
+private theorem sumNat_add (m : Nat) (f g : Nat → Int) :
+    sumNat (fun k => f k + g k) m = sumNat f m + sumNat g m := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    rw [sumNat, sumNat, sumNat, ih]
+    exact mp_eq_of_norm (fun i => match i with | 0 => sumNat f m | 1 => sumNat g m | 2 => f (m + 1) | _ => g (m + 1))
+      (MPExpr.add (MPExpr.add (MPExpr.var 0) (MPExpr.var 1)) (MPExpr.add (MPExpr.var 2) (MPExpr.var 3)))
+      (MPExpr.add (MPExpr.add (MPExpr.var 0) (MPExpr.var 2)) (MPExpr.add (MPExpr.var 1) (MPExpr.var 3)))
+      (by rfl)
+
+private theorem sumNat_shift (m : Nat) (f : Nat → Int) :
+    sumNat f (m + 1) = f 0 + sumNat (fun k => f (k + 1)) m := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    rw [sumNat, ih, sumNat, Int.add_assoc]
+
+/-- Universal finite-ensemble involution reversal identity `sum_{k=0}^{m} f(m - k) = sum_{k=0}^{m} f(k)`. -/
+public theorem sumNat_rev (m : Nat) (f : Nat → Int) :
+    sumNat (fun k => f (m - k)) m = sumNat f m := by
+  induction m generalizing f with
+  | zero => rfl
+  | succ m ih =>
+    rw [sumNat, Nat.sub_self, sumNat_shift m f, Int.add_comm (f 0)]
+    have hstep : sumNat (fun k => f (m + 1 - k)) m = sumNat (fun k => f (m - k + 1)) m := by
+      refine sumNat_congr m fun k hk => ?_
+      have hsub : m + 1 - k = m - k + 1 := Nat.succ_sub hk
+      rw [hsub]
+    rw [hstep, ih (fun k => f (k + 1))]
+
+private theorem sumNat_zero : ∀ n : Nat, sumNat (fun _ => (0 : Int)) n = 0
+  | 0 => rfl
+  | k + 1 => by rw [sumNat, sumNat_zero k, Int.add_zero]
+
+/-- Universal finite-ensemble involution zero-drift antisymmetry theorem. -/
+public theorem sumNat_antisymm_zero (m : Nat) (g : Nat → Int)
+    (h : ∀ k, k ≤ m → g k + g (m - k) = 0) : sumNat g m = 0 := by
+  have hsum0 : sumNat (fun k => g k + g (m - k)) m = 0 := by
+    rw [sumNat_congr m h, sumNat_zero m]
+  have h2 : sumNat g m + sumNat g m = 0 := by
+    calc sumNat g m + sumNat g m
+      _ = sumNat g m + sumNat (fun k => g (m - k)) m := by rw [sumNat_rev m g]
+      _ = sumNat (fun k => g k + g (m - k)) m := (sumNat_add m g (fun k => g (m - k))).symm
+      _ = 0 := hsum0
+  have hmul : (2 : Int) * sumNat g m = 0 := by
+    rw [Int.two_mul]
+    exact h2
+  exact eq_zero_of_pos_mul (int_pos_of_succ 1) hmul
 
 /-- Nonnegative difference-of-squares cancellation with a strictly positive multiplier:
     if `m > 0`, `a ≥ 0`, `b ≥ 0`, `kg > 0`, `kd > 0`, `kg * g = kd * (a - b)`, and
@@ -4409,15 +4659,426 @@ fn emit_rat_func_theorem(out: &mut String, cert: &ProofCert, rfc: &RatFuncCert) 
     }
 }
 
+fn emit_power_induction_theorem(out: &mut String, cert: &ProofCert, pic: &PowerIndCert) {
+    let name = &cert.name;
+    let nat_names: Vec<String> = pic
+        .nat_vars
+        .iter()
+        .enumerate()
+        .map(|(i, v)| sanitize_lean_var(v, i))
+        .collect();
+    let nat_binders = nat_names.join(" ");
+    let val_names: Vec<String> = pic
+        .val_vars
+        .iter()
+        .enumerate()
+        .map(|(i, v)| sanitize_lean_var(v, pic.nat_vars.len() + i))
+        .collect();
+
+    let emit_doc = |buf: &mut String| {
+        let doc_summary = cert.summary.trim_end_matches('.');
+        let _ = writeln!(
+            buf,
+            "/-- {} [{}] via `{}`: {}. -/",
+            cert.kind.as_str(),
+            cert.tag.as_deref().unwrap_or("verified"),
+            cert.tactic.as_str(),
+            doc_summary
+        );
+    };
+
+    match &pic.kind {
+        PowerIndKind::PowerSplitYoung {
+            e1,
+            e2,
+            x_var,
+            y_var,
+            swapped_rhs,
+            ..
+        } => {
+            emit_doc(out);
+            let e1_l = e1.to_lean_nat(&nat_names);
+            let e2_l = e2.to_lean_nat(&nat_names);
+            let vx = &val_names[*x_var];
+            let vy = &val_names[*y_var];
+            let rhs = if *swapped_rhs {
+                format!("{vy} ^ ({e1_l} + {e2_l}) + {vx} ^ ({e1_l} + {e2_l})")
+            } else {
+                format!("{vx} ^ ({e1_l} + {e2_l}) + {vy} ^ ({e1_l} + {e2_l})")
+            };
+            let _ = writeln!(
+                out,
+                "public theorem {name} ({nat_binders} : Nat) ({vx} {vy} : Int) (hx : (0 : Int) ≤ {vx}) (hy : (0 : Int) ≤ {vy}) :\n    {vx} ^ {e1_l} * {vy} ^ {e2_l} ≤ {rhs} := by"
+            );
+            if *swapped_rhs {
+                let _ = writeln!(
+                    out,
+                    "  rw [Int.add_comm ({vy} ^ ({e1_l} + {e2_l})) ({vx} ^ ({e1_l} + {e2_l}))]"
+                );
+            }
+            let _ = writeln!(
+                out,
+                "  exact MorpheusPrelude.int_power_split_young {e1_l} {e2_l} hx hy\n"
+            );
+        }
+        PowerIndKind::WeightedPolyYoung {
+            exp, x_var, y_var, ..
+        } => {
+            emit_doc(out);
+            let k_exp = exp.sub_const(2).unwrap_or_else(|| exp.clone());
+            let k_l = k_exp.to_lean_nat(&nat_names);
+            let vx = &val_names[*x_var];
+            let vy = &val_names[*y_var];
+            let _ = writeln!(
+                out,
+                "public theorem {name} ({nat_binders} : Nat) ({vx} {vy} : Int) (hx : (0 : Int) ≤ {vx}) (hy : (0 : Int) ≤ {vy}) :\n    (({k_l} + 2 : Nat) : Int) * {vx} * {vy} ^ ({k_l} + 1) ≤ {vx} ^ ({k_l} + 2) + (({k_l} + 1 : Nat) : Int) * {vy} ^ ({k_l} + 2) :=\n  MorpheusPrelude.int_weighted_poly_young {k_l} hx hy\n"
+            );
+        }
+        PowerIndKind::LoopGeoTail { exp, num, den, .. } => {
+            emit_doc(out);
+            let e_l = exp.to_lean_nat(&nat_names);
+            let num_l = lean_int(num);
+            let den_l = lean_int(den);
+            let num_pos = int_pos_proof(num);
+            let _ = writeln!(
+                out,
+                "public theorem {name} ({nat_binders} : Nat) :\n    {den_l} ^ {e_l} - {num_l} ^ {e_l} < {den_l} ^ {e_l} := by"
+            );
+            let _ = writeln!(
+                out,
+                "  have hae : (0 : Int) < {num_l} ^ {e_l} := MorpheusPrelude.int_pow_pos {num_pos} {e_l}"
+            );
+            let _ = writeln!(out, "  omega\n");
+        }
+        PowerIndKind::LoopSelfBounding {
+            exp,
+            num,
+            den,
+            m_var,
+            lam_var,
+            ..
+        } => {
+            emit_doc(out);
+            let e_l = exp.to_lean_nat(&nat_names);
+            let num_l = lean_int(num);
+            let den_l = lean_int(den);
+            let num_pos = int_pos_proof(num);
+            let vm = &val_names[*m_var];
+            let vl = &val_names[*lam_var];
+            let _ = writeln!(
+                out,
+                "public theorem {name} ({nat_binders} : Nat) ({vm} {vl} qm ql : Int) (hqm : (0 : Int) < qm) (hql : (0 : Int) < ql) (hm : (0 : Int) ≤ {vm}) (hl : (0 : Int) ≤ {vl})\n    (hbd : (2 : Int) * {den_l} ^ {e_l} * ({vm} * ql ^ {e_l}) ≤ ({den_l} ^ {e_l} - {num_l} ^ {e_l}) * ({vm} * ql ^ {e_l} + qm * {vl} ^ {e_l})) :\n    {vm} * ql ^ {e_l} ≤ qm * {vl} ^ {e_l} :=\n  MorpheusPrelude.int_loop_self_bounding {e_l} {num_pos} (by decide)\n    (Int.mul_nonneg hm (MorpheusPrelude.int_pow_nonneg (Int.le_of_lt hql) {e_l}))\n    (Int.mul_nonneg (Int.le_of_lt hqm) (MorpheusPrelude.int_pow_nonneg hl {e_l}))\n    hbd\n"
+            );
+        }
+        PowerIndKind::MarkovMomentDom {
+            exp,
+            prob_var,
+            eps_var,
+            mom_var,
+            lam_var,
+            ..
+        } => {
+            emit_doc(out);
+            let em1 = exp.sub_const(1).unwrap_or_else(|| exp.clone());
+            let em1_l = em1.to_lean_nat(&nat_names);
+            let vp = &val_names[*prob_var];
+            let ve = &val_names[*eps_var];
+            let vm = &val_names[*mom_var];
+            let vl = &val_names[*lam_var];
+            let _ = writeln!(
+                out,
+                "public theorem {name} ({nat_binders} : Nat) ({vp} {ve} {vm} {vl} q : Int) (hq : (0 : Int) < q)\n    (h1 : {vp} * {ve} ^ ({em1_l} + 1) ≤ {vm} * q ^ ({em1_l} + 1))\n    (h2 : {vm} * q ^ {em1_l} ≤ {vl} ^ ({em1_l} + 1)) :\n    {vp} * {ve} ^ ({em1_l} + 1) ≤ {vl} ^ ({em1_l} + 1) * q :=\n  MorpheusPrelude.int_markov_dom {em1_l} hq h1 h2\n"
+            );
+        }
+        PowerIndKind::MarkovTailContract {
+            exp,
+            base_exp,
+            lam_var,
+            eps_var,
+            ..
+        } => {
+            emit_doc(out);
+            let d_exp = exp.sub_const(*base_exp).unwrap_or_else(|| exp.clone());
+            let d_l = d_exp.to_lean_nat(&nat_names);
+            let vl = &val_names[*lam_var];
+            let ve = &val_names[*eps_var];
+            let _ = writeln!(
+                out,
+                "public theorem {name} ({nat_binders} : Nat) ({vl} {ve} : Int) (hvl : (0 : Int) ≤ {vl}) (hlt : {vl} < {ve}) :\n    {vl} ^ ({d_l} + {base_exp}) ≤ {ve} ^ {d_l} * {vl} ^ {base_exp} :=\n  MorpheusPrelude.int_markov_tail_contract {d_l} {base_exp} hvl hlt\n"
+            );
+        }
+        PowerIndKind::MarkovStrictStepDecay {
+            exp,
+            step,
+            lam_var,
+            eps_var,
+            ..
+        } => {
+            emit_doc(out);
+            let e_l = exp.to_lean_nat(&nat_names);
+            let vl = &val_names[*lam_var];
+            let ve = &val_names[*eps_var];
+            let _ = writeln!(
+                out,
+                "public theorem {name} ({nat_binders} : Nat) ({vl} {ve} : Int) (hvl : (0 : Int) < {vl}) (hlt : {vl} < {ve}) :\n    {vl} ^ ({e_l} + {step}) < {ve} ^ {step} * {vl} ^ {e_l} :=\n  MorpheusPrelude.int_markov_strict_step {e_l} {step} (Nat.succ_pos {}) hvl hlt\n",
+                step.saturating_sub(1)
+            );
+        }
+        PowerIndKind::SymbolicRatioScaling {
+            exp,
+            base_poly,
+            n_var,
+            ..
+        } => {
+            emit_doc(out);
+            let em1 = exp.sub_const(1).unwrap_or_else(|| exp.clone());
+            let em1_l = em1.to_lean_nat(&nat_names);
+            let bd = mpoly_denom_lcm(base_poly);
+            let b_terms = scale_mpoly_to_int_terms(base_poly, &bd);
+            let (c_lean, _) = mpoly_int_to_lean_and_mp(&b_terms, &val_names);
+            let vn = &val_names[*n_var];
+            let vbind = val_names.join(" ");
+            let _ = writeln!(
+                out,
+                "public theorem {name} ({nat_binders} : Nat) ({vbind} : Int) :\n    ({c_lean} ^ ({em1_l} + 1) * {vn} ^ {em1_l}) * {vn} = {c_lean} ^ ({em1_l} + 1) * {vn} ^ ({em1_l} + 1) := by\n  rw [Int.mul_assoc, ← Int.pow_succ]\n"
+            );
+        }
+        PowerIndKind::SymbolicMonotoneDecay {
+            exp,
+            base_poly,
+            base_pos_terms,
+            n1_var,
+            n2_var,
+            n2_gt_n1_hyp,
+            rat_hyps,
+            ..
+        } => {
+            let sub_name = format!("_pd_base_{name}");
+            let sc = SosCert {
+                strategy: crate::prover::sos::SosStrategy::PositivstellensatzCone,
+                nvars: pic.val_vars.len(),
+                goal_strict: true,
+                kind: SosCertKind::Direct {
+                    terms: base_pos_terms.clone(),
+                },
+            };
+            let mut sub_buf = String::new();
+            emit_sos_theorem(
+                &mut sub_buf,
+                &sub_name,
+                &pic.val_vars,
+                pic.val_domain,
+                rat_hyps,
+                base_poly,
+                &sc,
+            );
+            let priv_buf = sub_buf.replacen("public theorem ", "private theorem ", 1);
+            out.push_str(&priv_buf);
+
+            emit_doc(out);
+            let e_l = exp.to_lean_nat(&nat_names);
+            let do_homog = pic.val_domain == Domain::Rat;
+            let mut vnames_h: Vec<String> = pic
+                .val_vars
+                .iter()
+                .enumerate()
+                .map(|(i, v)| sanitize_lean_var(v, i))
+                .collect();
+            if do_homog {
+                vnames_h.push("v_q".to_string());
+            }
+            let b_eff = if do_homog {
+                homogenize_own_degree(base_poly)
+            } else {
+                base_poly.clone()
+            };
+            let bd = mpoly_denom_lcm(&b_eff);
+            let b_terms = scale_mpoly_to_int_terms(&b_eff, &bd);
+            let (c_lean, _) = mpoly_int_to_lean_and_mp(&b_terms, &vnames_h);
+
+            let mut hyp_binders = String::new();
+            let mut hyp_args = Vec::new();
+            if do_homog {
+                let _ = write!(hyp_binders, " (hq : (0 : Int) < v_q)");
+                hyp_args.push("hq".to_string());
+            }
+            for (idx, (hp, is_eq, is_strict)) in rat_hyps.iter().enumerate() {
+                let hp_eff = if do_homog {
+                    homogenize_own_degree(hp)
+                } else {
+                    hp.clone()
+                };
+                let hd = mpoly_denom_lcm(&hp_eff);
+                let h_terms = scale_mpoly_to_int_terms(&hp_eff, &hd);
+                let (hl, _) = mpoly_int_to_lean_and_mp(&h_terms, &vnames_h);
+                let hname = format!("h_{idx}");
+                let rel = if *is_eq {
+                    format!("{hl} = (0 : Int)")
+                } else if *is_strict {
+                    format!("(0 : Int) < {hl}")
+                } else {
+                    format!("(0 : Int) ≤ {hl}")
+                };
+                let _ = write!(hyp_binders, " ({hname} : {rel})");
+                hyp_args.push(hname);
+            }
+            let vn1 = &vnames_h[*n1_var];
+            let vn2 = &vnames_h[*n2_var];
+            let vbind = vnames_h.join(" ");
+            let call_args = format!("{} {}", vnames_h.join(" "), hyp_args.join(" "));
+            let _ = writeln!(
+                out,
+                "public theorem {name} ({nat_binders} : Nat) ({vbind} : Int){hyp_binders} :\n    {c_lean} ^ {e_l} * {vn1} < {c_lean} ^ {e_l} * {vn2} := by"
+            );
+            let _ = writeln!(out, "  have hc : (0 : Int) < {c_lean} := {sub_name} {call_args}");
+            let _ = writeln!(
+                out,
+                "  have hlt : {vn1} < {vn2} := Int.sub_pos.mp (by simpa only [← Int.sub_eq_add_neg, Int.add_comm] using h_{n2_gt_n1_hyp})"
+            );
+            let _ = writeln!(
+                out,
+                "  exact Int.mul_lt_mul_of_pos_left hlt (MorpheusPrelude.int_pow_pos hc {e_l})\n"
+            );
+        }
+        PowerIndKind::InvolutionSumReversal {
+            rhs_body, lhs_body, ..
+        } => {
+            emit_doc(out);
+            let m_l = &nat_names[0];
+            let d = lcm_bigint(&mpoly_denom_lcm(lhs_body), &mpoly_denom_lcm(rhs_body));
+            let l_terms = scale_mpoly_to_int_terms(lhs_body, &d);
+            let r_terms = scale_mpoly_to_int_terms(rhs_body, &d);
+
+            let mut vnames_k = val_names.clone();
+            vnames_k.push("(k : Int)".to_string());
+            vnames_k.push(format!("({m_l} : Int)"));
+            let (l_lean, _) = mpoly_int_to_lean_and_mp(&l_terms, &vnames_k);
+            let (r_lean, _) = mpoly_int_to_lean_and_mp(&r_terms, &vnames_k);
+
+            let mut vnames_rev = val_names.clone();
+            vnames_rev.push(format!("(({m_l} - k : Nat) : Int)"));
+            vnames_rev.push(format!("({m_l} : Int)"));
+            let (r_rev_lean, _) = mpoly_int_to_lean_and_mp(&r_terms, &vnames_rev);
+
+            let total = val_names.len() + 2;
+            let k_idx = val_names.len();
+            let m_idx = val_names.len() + 1;
+            let mut subst_mp: Vec<String> = (0..val_names.len())
+                .map(|i| format!("(MorpheusPrelude.MPExpr.var {i})"))
+                .collect();
+            subst_mp.push(format!("(MorpheusPrelude.MPExpr.var {k_idx})"));
+            subst_mp.push(format!("(MorpheusPrelude.MPExpr.var {m_idx})"));
+            let mut subst_rev_mp = subst_mp.clone();
+            subst_rev_mp[k_idx] = format!(
+                "(MorpheusPrelude.MPExpr.add (MorpheusPrelude.MPExpr.var {m_idx}) (MorpheusPrelude.MPExpr.neg (MorpheusPrelude.MPExpr.var {k_idx})))"
+            );
+            let mut subst_lean = val_names.clone();
+            subst_lean.push("(k : Int)".to_string());
+            subst_lean.push(format!("({m_l} : Int)"));
+            let mut subst_rev_lean = subst_lean.clone();
+            subst_rev_lean[k_idx] = format!("(({m_l} : Int) - (k : Int))");
+
+            let (_, l_mp) = mpoly_int_to_lean_and_mp_subst(&l_terms, &subst_lean, &subst_mp);
+            let (_, r_rev_mp) =
+                mpoly_int_to_lean_and_mp_subst(&r_terms, &subst_rev_lean, &subst_rev_mp);
+            let env_fn = env_lambda_from_names(&subst_lean);
+            let val_binder_str = if val_names.is_empty() {
+                String::new()
+            } else {
+                format!(" ({} : Int)", val_names.join(" "))
+            };
+            let _ = total;
+            let _ = writeln!(
+                out,
+                "public theorem {name} ({m_l} : Nat){val_binder_str} :\n    MorpheusPrelude.sumNat (fun k => {l_lean}) {m_l} = MorpheusPrelude.sumNat (fun k => {r_lean}) {m_l} := by"
+            );
+            let _ = writeln!(
+                out,
+                "  have hcongr : MorpheusPrelude.sumNat (fun k => {l_lean}) {m_l} = MorpheusPrelude.sumNat (fun k => {r_rev_lean}) {m_l} := by"
+            );
+            let _ = writeln!(out, "    refine MorpheusPrelude.sumNat_congr {m_l} fun k hk => ?_");
+            let _ = writeln!(
+                out,
+                "    have hsub : (({m_l} - k : Nat) : Int) = ({m_l} : Int) - (k : Int) := Int.ofNat_sub hk"
+            );
+            let _ = writeln!(out, "    rw [hsub]");
+            let _ = writeln!(
+                out,
+                "    exact MorpheusPrelude.mp_eq_of_norm {env_fn}\n      {l_mp}\n      {r_rev_mp}\n      (by rfl)"
+            );
+            let _ = writeln!(
+                out,
+                "  rw [hcongr]\n  exact MorpheusPrelude.sumNat_rev {m_l} (fun k => {r_lean})\n"
+            );
+        }
+        PowerIndKind::InvolutionAntisymmZero { body, .. } => {
+            emit_doc(out);
+            let m_l = &nat_names[0];
+            let d = mpoly_denom_lcm(body);
+            let g_terms = scale_mpoly_to_int_terms(body, &d);
+
+            let mut vnames_k = val_names.clone();
+            vnames_k.push("(k : Int)".to_string());
+            vnames_k.push(format!("({m_l} : Int)"));
+            let (g_lean, _) = mpoly_int_to_lean_and_mp(&g_terms, &vnames_k);
+
+            let k_idx = val_names.len();
+            let m_idx = val_names.len() + 1;
+            let mut subst_mp: Vec<String> = (0..val_names.len())
+                .map(|i| format!("(MorpheusPrelude.MPExpr.var {i})"))
+                .collect();
+            subst_mp.push(format!("(MorpheusPrelude.MPExpr.var {k_idx})"));
+            subst_mp.push(format!("(MorpheusPrelude.MPExpr.var {m_idx})"));
+            let mut subst_rev_mp = subst_mp.clone();
+            subst_rev_mp[k_idx] = format!(
+                "(MorpheusPrelude.MPExpr.add (MorpheusPrelude.MPExpr.var {m_idx}) (MorpheusPrelude.MPExpr.neg (MorpheusPrelude.MPExpr.var {k_idx})))"
+            );
+            let mut subst_lean = val_names.clone();
+            subst_lean.push("(k : Int)".to_string());
+            subst_lean.push(format!("({m_l} : Int)"));
+            let mut subst_rev_lean = subst_lean.clone();
+            subst_rev_lean[k_idx] = format!("(({m_l} : Int) - (k : Int))");
+
+            let (_, g_mp) = mpoly_int_to_lean_and_mp_subst(&g_terms, &subst_lean, &subst_mp);
+            let (_, g_rev_mp) =
+                mpoly_int_to_lean_and_mp_subst(&g_terms, &subst_rev_lean, &subst_rev_mp);
+            let env_fn = env_lambda_from_names(&subst_lean);
+            let val_binder_str = if val_names.is_empty() {
+                String::new()
+            } else {
+                format!(" ({} : Int)", val_names.join(" "))
+            };
+            let _ = writeln!(
+                out,
+                "public theorem {name} ({m_l} : Nat){val_binder_str} :\n    MorpheusPrelude.sumNat (fun k => {g_lean}) {m_l} = (0 : Int) := by"
+            );
+            let _ = writeln!(
+                out,
+                "  refine MorpheusPrelude.sumNat_antisymm_zero {m_l} (fun k => {g_lean}) fun k hk => ?_"
+            );
+            let _ = writeln!(
+                out,
+                "  have hsub : (({m_l} - k : Nat) : Int) = ({m_l} : Int) - (k : Int) := Int.ofNat_sub hk"
+            );
+            let _ = writeln!(out, "  rw [hsub]");
+            let _ = writeln!(
+                out,
+                "  exact MorpheusPrelude.mp_eq_of_norm {env_fn}\n    (MorpheusPrelude.MPExpr.add {g_mp} {g_rev_mp})\n    (MorpheusPrelude.MPExpr.const 0)\n    (by rfl)\n"
+            );
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Per-Certificate Emitter
 // ---------------------------------------------------------------------------
 
 fn emit_cert_theorem(out: &mut String, cert: &ProofCert) {
-    // SumInduction, ModDivInduction, and RatFunc emit helper declarations before the public theorem.
+    // SumInduction, PowerInduction, ModDivInduction, and RatFunc emit helper declarations before the public theorem.
     if !matches!(
         cert.witness,
         ProofWitness::SumInduction { .. }
+            | ProofWitness::PowerInduction { .. }
             | ProofWitness::ModDivInduction { .. }
             | ProofWitness::RatFunc { .. }
     ) {
@@ -4670,6 +5331,9 @@ fn emit_cert_theorem(out: &mut String, cert: &ProofCert) {
         ProofWitness::SumInduction { cert: sic } => {
             emit_sum_induction_theorem(out, &cert.name, sic);
         }
+        ProofWitness::PowerInduction { cert: pic } => {
+            emit_power_induction_theorem(out, cert, pic);
+        }
         ProofWitness::ModDivInduction { cert: mdc } => {
             emit_mod_div_theorem(out, &cert.name, mdc);
         }
@@ -4722,6 +5386,7 @@ fn needs_universal_prelude(certs: &[ProofCert]) -> bool {
                 | ProofWitness::SosCert { .. }
                 | ProofWitness::FarkasLinear { .. }
                 | ProofWitness::SumInduction { .. }
+                | ProofWitness::PowerInduction { .. }
                 | ProofWitness::ModDivInduction { .. }
                 | ProofWitness::BezoutCoprime { .. }
                 | ProofWitness::IrrationalSqrt { .. }

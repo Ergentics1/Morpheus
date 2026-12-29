@@ -123,13 +123,14 @@ fn test_interval_sqrt_certified_bounds() {
 
 #[test]
 fn test_adversarial_self_test_traps() {
-    let report = run_self_test().expect("all 47 adversarial & white-box forgery traps must pass");
-    assert_eq!(report.len(), 48);
+    let report = run_self_test().expect("all 50 adversarial & white-box forgery traps must pass");
+    assert_eq!(report.len(), 51);
     assert!(morpheus_lang::agent::is_allowed_model("Gemini 4 Neon"));
     assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.1"));
     assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.2"));
     assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.3"));
     assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.4"));
+    assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.5"));
     assert!(!morpheus_lang::agent::is_allowed_model("ExternalThirdParty"));
     assert!(!morpheus_lang::agent::is_allowed_model(""));
 }
@@ -148,6 +149,7 @@ fn test_all_five_proof_modules_and_lean_export() {
         ("cycle_domination_p19.mph", 22usize),
         ("discrete_time_flatness_p20.mph", 16usize),
         ("spectral_graph_interlacing_p21.mph", 80usize),
+        ("spectral_graph_p21_frontier_targets.mph", 38usize),
         ("yang_mills_correspondence_p22.mph", 16usize),
         ("morpheus_autoprover_benchmark.mph", 9usize),
     ];
@@ -164,7 +166,7 @@ fn test_all_five_proof_modules_and_lean_export() {
     }
 
     // Verify deterministic replay of source check
-    let sample = "module Replay\nmodel \"Morpheus-AutoProver-v0.4\"\ndef x = 361 / 39\ntheorem t : x > 9 by auto\n";
+    let sample = "module Replay\nmodel \"Morpheus-AutoProver-v0.5\"\ndef x = 361 / 39\ntheorem t : x > 9 by auto\n";
     let c1 = check_source(sample).expect("replay 1");
     let c2 = check_source(sample).expect("replay 2");
     assert_eq!(c1.sha256_hex, c2.sha256_hex);
@@ -366,8 +368,8 @@ fn test_all_morpheus_rust_files_have_immutable_ergentics_header() {
     collect_rs(&manifest_dir.join("tests"), &mut rs_files);
     rs_files.sort();
     assert!(
-        rs_files.len() >= 34,
-        "expected >= 34 .rs files in morpheus/, found {}",
+        rs_files.len() >= 35,
+        "expected >= 35 .rs files in morpheus/, found {}",
         rs_files.len()
     );
     for path in rs_files {

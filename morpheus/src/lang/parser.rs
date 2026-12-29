@@ -330,6 +330,70 @@ impl Parser {
         if self.peek().kind == TokenKind::Forall {
             let line = self.line();
             self.advance();
+            if self.peek().kind == TokenKind::LParen {
+                let mut binders: Vec<(Vec<String>, Domain)> = Vec::new();
+                let mut seen: Vec<String> = Vec::new();
+                while self.peek().kind == TokenKind::LParen {
+                    self.advance();
+                    let mut gvars = Vec::new();
+                    while let TokenKind::Ident(_) = self.peek().kind {
+                        let v = self.expect_ident()?;
+                        if seen.contains(&v) {
+                            return Err(format!("line {line}: duplicate quantified variable '{v}'"));
+                        }
+                        seen.push(v.clone());
+                        gvars.push(v);
+                    }
+                    if gvars.is_empty() {
+                        return Err(format!(
+                            "line {line}: forall binder group requires at least one variable"
+                        ));
+                    }
+                    self.expect(TokenKind::Colon)?;
+                    let dom_name = self.expect_ident()?;
+                    let dom = match dom_name.as_str() {
+                        "Rat" => Domain::Rat,
+                        "Int" => Domain::Int,
+                        "Nat" => Domain::Nat,
+                        other => {
+                            return Err(format!(
+                                "line {line}: unknown domain '{other}' (expected Rat, Int, or Nat)"
+                            ));
+                        }
+                    };
+                    self.expect(TokenKind::RParen)?;
+                    binders.push((gvars, dom));
+                }
+                self.expect(TokenKind::Comma)?;
+                let first = self.parse_atomic_prop()?;
+                let (hyps, body) =
+                    if matches!(self.peek().kind, TokenKind::Comma | TokenKind::FatArrow) {
+                        let mut hyps = vec![first];
+                        while self.peek().kind == TokenKind::Comma {
+                            self.advance();
+                            hyps.push(self.parse_atomic_prop()?);
+                        }
+                        self.expect(TokenKind::FatArrow)?;
+                        let body = self.parse_atomic_prop()?;
+                        (hyps, body)
+                    } else {
+                        (Vec::new(), first)
+                    };
+                if binders.len() == 1 {
+                    let (vars, domain) = binders.into_iter().next().unwrap();
+                    return Ok(PropExpr::Forall {
+                        vars,
+                        domain,
+                        hyps,
+                        body: Box::new(body),
+                    });
+                }
+                return Ok(PropExpr::MultiForall {
+                    binders,
+                    hyps,
+                    body: Box::new(body),
+                });
+            }
             let mut vars = Vec::new();
             while let TokenKind::Ident(_) = self.peek().kind {
                 let v = self.expect_ident()?;

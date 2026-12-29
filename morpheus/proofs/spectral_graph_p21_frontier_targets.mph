@@ -1,0 +1,228 @@
+-- Copyright (c) 2026 Ergentics LLC. All rights reserved.
+-- Author: Ashton Wilson (Ergentics, LLC)
+-- Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+-- SPDX-License-Identifier: Apache-2.0
+--
+-- Universal Frontier Spectral-Graph, Arbitrary-2p Loop-Error Closure,
+-- Bollobas-McKay / McKay-Wormald Conditioning, Ward-to-Citardauq Bootstrap,
+-- Arbitrary-2p Markov Domination, and Finite-Ensemble Involution Switching-IBP
+-- Targets (`L4_Sealed`, Morpheus-AutoProver-v0.5).
+
+module SpectralGraphP21FrontierTargets
+paper "spectral-graph-interlacing-tauceti"
+author "Ashton Wilson"
+model "Morpheus-AutoProver-v0.5"
+level L4_Sealed
+prisma identified=84 screened=64 eligible=48 included=46
+source apa2020 apa "American Psychological Association. (2020). Publication manual of the American Psychological Association (7th ed.). American Psychological Association." doi "10.1037/0000165-000"
+source page2021 apa "Page, M. J., McKenzie, J. E., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & Moher, D. (2021). The PRISMA 2020 statement: An updated guideline for reporting systematic reviews. BMJ, 372, n71." doi "10.1136/bmj.n71"
+source page2021ee apa "Page, M. J., Moher, D., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & McKenzie, J. E. (2021). PRISMA 2020 explanation and elaboration: Updated guidance and exemplars for reporting systematic reviews. BMJ, 372, n160." doi "10.1136/bmj.n160"
+source wilson2026prismam apa "Wilson, A. (2026). PRISMA-Math v1.6: Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification (Morpheus Extension). Ergentics, LLC." doi "10.5281/zenodo.24727553"
+source brauer1947 apa "Brauer, A. (1947). Limits for the characteristic roots of a matrix. II. Duke Mathematical Journal, 14(1), 21-26." doi "10.1215/S0012-7094-47-01403-8"
+source marcus2015interlacing1 apa "Marcus, A. W., Spielman, D. A., & Srivastava, N. (2015). Interlacing families I: Bipartite Ramanujan graphs of all degrees. Annals of Mathematics, 182(1), 307-325." doi "10.4007/annals.2015.182.1.7"
+source mckay1981 apa "McKay, B. D. (1981). The expected eigenvalue distribution of a large regular graph. Linear Algebra and its Applications, 40, 203-216." doi "10.1016/0024-3795(81)90150-6"
+
+-- 1. Brauer Strict & Weak Contrapositive (Positive-Multiplier Positivstellensatz)
+theorem p21_f01_brauer_strict_contrapositive :
+    forall d1 d2 r1 r2 : Rat, r1 >= 0, r2 > 0, d1 > r1, d1 * d2 <= r1 * r2 => d2 < r2
+    by auto
+
+theorem p21_f01_brauer_weak_contrapositive :
+    forall d1 d2 r1 r2 : Rat, r1 >= 0, r2 >= 0, d1 > r1, d1 * d2 <= r1 * r2 => d2 <= r2
+    by auto
+
+refute p21_f01_brauer_strict_sharpness tag "P21-SHARP-BRAUER-R2" :
+    forall d1 d2 r1 r2 : Rat, r1 >= 0, r2 >= 0, d1 > r1, d1 * d2 <= r1 * r2 => d2 < r2
+    by auto
+
+-- 2. 2x2 MSS Rank-One Expected Characteristic Polynomial Discriminant SOS (6-var unconditional)
+theorem p21_f02_mss_2x2_discriminant_sos :
+    forall a d u1 u2 v1 v2 : Rat,
+        (a + d + u1^2 + v1^2 + u2^2 + v2^2)^2
+            - 4 * (a * d + a * (u2^2 + v2^2) + d * (u1^2 + v1^2) + (u1 * v2 - u2 * v1)^2) >= 0
+    by auto
+
+theorem p21_f02_mss_2x2_discriminant_identity :
+    forall a d u1 u2 v1 v2 : Rat,
+        (a + d + u1^2 + v1^2 + u2^2 + v2^2)^2
+            - 4 * (a * d + a * (u2^2 + v2^2) + d * (u1^2 + v1^2) + (u1 * v2 - u2 * v1)^2)
+            == (a - d + u1^2 + v1^2 - u2^2 - v2^2)^2 + 4 * (u1 * u2 + v1 * v2)^2
+    by auto
+
+-- 3. Cubic Tier-2 Quartic Obstruction (`Q(x) = x^4 - 4 x^2`, `n >= 16`)
+theorem p21_f03_cubic_tier2_quartic_poly_nonpos :
+    forall x : Rat, x^2 <= 4 => x^4 - 4 * x^2 <= 0
+    by auto
+
+theorem p21_f03_cubic_tier2_quartic_trace_floor :
+    forall n c4 lam2 : Rat, n >= 16, c4 >= 0, 3 * (n - 3) * lam2 >= 15 * n + 8 * c4 - 81 => lam2 > 4
+    by auto
+
+theorem p21_f03_cubic_tier2_quartic_rational_floor :
+    forall n c4 : Rat, n >= 16, c4 >= 0 => (15 * n + 8 * c4 - 81) / (3 * (n - 3)) > 4
+    by auto
+
+refute p21_f03_cubic_tier2_sharpness_n14 tag "P21-SHARP-CUBIC-TIER2-N14" :
+    forall n c4 : Rat, n >= 14, c4 >= 0 => (15 * n + 8 * c4 - 81) / (3 * (n - 3)) > 4
+    by auto
+
+-- 4. Cavity Defect & Citardauq Rationalization (Unperturbed & Perturbed General-d)
+theorem p21_f04_stieltjes_citardauq_rationalization :
+    forall z r : Rat, r^2 == z^2 - 4, z + r > 0 => (r - z) / 2 == -2 / (z + r)
+    by auto
+
+theorem p21_f04_cavity_defect_citardauq_root :
+    forall d s r e : Rat, d >= 2, s > 0, r >= 0, e >= 0, r^2 == s^2 - 4 * (d - 1) * e =>
+        (d - 1) * (2 * e / (s + r))^2 - s * (2 * e / (s + r)) + e == 0
+    by auto
+
+theorem p21_f04_cavity_defect_citardauq_bound :
+    forall d s r e : Rat, d >= 2, s > 0, r >= 0, e >= 0, r^2 == s^2 - 4 * (d - 1) * e =>
+        2 * e / (s + r) <= 2 * e / s
+    by auto
+
+-- 5. Repaired Ward Edge Crossover (`n^2 * eta_edge^3 = 1` vs `n * eta_bulk^2 = 1`)
+theorem p21_f05_repaired_ward_edge_crossover :
+    forall n e_edge e_bulk : Rat,
+        n > 1, e_edge > 0, e_bulk > 0, n^2 * e_edge^3 == 1, n * e_bulk^2 == 1 => e_edge < e_bulk
+    by auto
+
+theorem p21_f05_ward_critical_edge_identity :
+    forall n sigma : Rat, n > 0, sigma > 0, n * sigma^3 == 1 => 1 / (n * sigma) == sigma^2
+    by auto
+
+refute p21_f05_ward_crossover_n1_sharpness tag "P21-SHARP-WARD-N1" :
+    forall n e_edge e_bulk : Rat,
+        n >= 1, e_edge > 0, e_bulk > 0, n^2 * e_edge^3 == 1, n * e_bulk^2 == 1 => e_edge < e_bulk
+    by auto
+
+-- 6. Universal Arbitrary-p>=2 Polynomial Young & Arbitrary-2p Huang-Yau Loop-Error Closure
+theorem p21_f06_universal_power_split_young :
+    forall (m r : Nat) (x lam : Rat), x >= 0, lam >= 0 => x^m * lam^r <= x^(m + r) + lam^(m + r)
+    by auto
+
+theorem p21_f06_universal_weighted_poly_young :
+    forall (k : Nat) (x y : Rat), x >= 0, y >= 0 =>
+        (k + 2) * x * y^(k + 1) <= x^(k + 2) + (k + 1) * y^(k + 2)
+    by auto
+
+theorem p21_f06_universal_even_2p_weighted_young :
+    forall (p : Nat) (x y : Rat), x >= 0, y >= 0 =>
+        (2 * p + 2) * x * y^(2 * p + 1) <= x^(2 * p + 2) + (2 * p + 1) * y^(2 * p + 2)
+    by auto
+
+theorem p21_f06_huang_yau_arbitrary_2p_geo_tail :
+    forall p : Nat, (1 - (1 / 3)^(2 * p + 2)) / 2 < 1 / 2
+    by auto
+
+theorem p21_f06_huang_yau_arbitrary_2p_loop_closure :
+    forall (p : Nat) (m_top lam : Rat),
+        m_top >= 0, lam >= 0, m_top <= ((1 - (1 / 3)^(2 * p + 2)) / 2) * (m_top + lam^(2 * p + 2))
+        => m_top <= lam^(2 * p + 2)
+    by auto
+
+refute p21_f06_young_missing_nonneg_sharpness tag "P21-SHARP-YOUNG-NONNEG" :
+    forall (k : Nat) (x y : Rat), y >= 0 =>
+        (k + 2) * x * y^(k + 1) <= x^(k + 2) + (k + 1) * y^(k + 2)
+    by auto
+
+-- 7. Symbolic (n, d, l) Bollobas-McKay Configuration-Model Short-Cycle O_d(n^-1) Decay
+theorem p21_f07_bollobas_mckay_arbitrary_l_scaling :
+    forall (l : Nat) (n d : Rat), n > 0 =>
+        ((2 * (d - 1)) / n)^(l + 3) * n^(l + 2) == (2 * (d - 1))^(l + 3) / n
+    by auto
+
+theorem p21_f07_bollobas_mckay_arbitrary_l_decay :
+    forall (l : Nat) (n1 n2 d : Rat), d >= 3, n1 > 0, n2 > n1 =>
+        (2 * (d - 1))^(l + 3) / n2 < (2 * (d - 1))^(l + 3) / n1
+    by auto
+
+theorem p21_f07_bollobas_mckay_triangle_symbolic_decay :
+    forall n1 n2 d : Rat, d >= 3, n1 > 0, n2 > n1 =>
+        ((d - 1)^3 / 6) / n2 < ((d - 1)^3 / 6) / n1
+    by auto
+
+-- 8. McKay-Wormald Simple-Graph Conditioning Transfer & Certified Cubic Constant e^-2 > 1/8
+theorem p21_f08_mckay_wormald_conditioning_transfer :
+    forall p_inter p_cm p_simp c_mw : Rat,
+        p_simp >= c_mw, c_mw > 0, p_inter >= 0, p_inter <= p_cm => p_inter / p_simp <= p_cm / c_mw
+    by auto
+
+theorem p21_f08_mckay_wormald_n_inv_transfer :
+    forall p_inter c_cycle c_mw n p_simp : Rat,
+        n > 0, c_cycle >= 0, c_mw > 0, p_simp >= c_mw, p_inter >= 0, p_inter <= c_cycle / n
+        => p_inter / p_simp <= (c_cycle / c_mw) / n
+    by auto
+
+theorem p21_f08_mckay_wormald_cubic_exp_lower :
+    exp_iv(-2, 10) > 1 / 8
+    by auto
+
+-- 9. Symbolic (n, d, s, eta) Ward-to-Citardauq Edge Bootstrap above n * eta^(3/2) >= 16(d - 1)
+theorem p21_f09_ward_to_citardauq_discriminant_bootstrap :
+    forall n d s sigma eta psi e : Rat,
+        n > 0, d >= 2, sigma > 0, eta == sigma^2, s >= sigma,
+        n * sigma^3 > 16 * (d - 1), psi >= 0, psi^2 <= 4 / (n * sigma), e >= 0, e <= psi^2
+        => 4 * (d - 1) * e < s^2
+    by auto
+
+theorem p21_f09_ward_to_citardauq_delta_contraction :
+    forall n d s sigma eta psi e delta : Rat,
+        n > 0, d >= 2, sigma > 0, eta == sigma^2, s >= sigma,
+        n * sigma^3 >= 16 * (d - 1), psi >= 0, psi^2 <= 4 / (n * sigma), e >= 0, e <= psi^2,
+        delta >= 0, 2 * (d - 1) * delta <= s, delta * (s - (d - 1) * delta) <= e
+        => delta <= sigma / (2 * (d - 1))
+    by auto
+
+refute p21_f09_ward_bootstrap_threshold_sharpness tag "P21-SHARP-WARD-16" :
+    forall n d s sigma eta psi e : Rat,
+        n > 0, d >= 2, sigma > 0, eta == sigma^2, s >= sigma,
+        n * sigma^3 >= 8 * (d - 1), psi >= 0, psi^2 <= 4 / (n * sigma), e >= 0, e <= psi^2
+        => 4 * (d - 1) * e <= s^2
+    by auto
+
+-- 10. Arbitrary-2p Markov Stochastic Domination & Exponential Tail Decay
+theorem p21_f10_arbitrary_2p_markov_domination :
+    forall (p : Nat) (prob eps m_mom lam : Rat),
+        eps > 0, prob >= 0, lam >= 0, prob * eps^(2 * p + 2) <= m_mom, m_mom <= lam^(2 * p + 2)
+        => prob <= (lam / eps)^(2 * p + 2)
+    by auto
+
+theorem p21_f10_arbitrary_2p_markov_tail_contract :
+    forall (p : Nat) (lam eps : Rat),
+        eps > 0, lam >= 0, lam < eps => (lam / eps)^(2 * p + 2) <= (lam / eps)^2
+    by auto
+
+theorem p21_f10_arbitrary_2p_markov_strict_step_decay :
+    forall (p : Nat) (lam eps : Rat),
+        eps > 0, lam > 0, lam < eps => (lam / eps)^(2 * p + 4) < (lam / eps)^(2 * p + 2)
+    by auto
+
+refute p21_f10_markov_decay_sharpness tag "P21-SHARP-MARKOV-RATIO" :
+    forall (p : Nat) (lam eps : Rat),
+        eps > 0, lam > 0 => (lam / eps)^(2 * p + 4) < (lam / eps)^(2 * p + 2)
+    by auto
+
+-- 11. Universal Finite-Ensemble Involution Switching IBP (Reversal, Zero-Drift, & Exact Balance)
+theorem p21_f11_finite_ensemble_involution_reversal :
+    forall (m : Nat) (a b c : Rat),
+        sum(k, 0, m, a * (m - k)^2 + b * (m - k) + c) == sum(k, 0, m, a * k^2 + b * k + c)
+    by auto
+
+theorem p21_f11_finite_ensemble_involution_zero_drift :
+    forall (m : Nat) (a b : Rat),
+        sum(k, 0, m, (a * k^3 + b * k) - (a * (m - k)^3 + b * (m - k))) == 0
+    by auto
+
+theorem p21_f11_finite_ensemble_switching_ibp_balance :
+    forall n d s_adm s_sw s_f s_df d_def e_edge : Rat,
+        n > 0, d >= 3, n * d * e_edge == s_adm + d_def * e_edge, s_adm == s_sw, s_sw == s_f + s_df
+        => e_edge == (s_f + s_df) / (n * d) + (d_def * e_edge) / (n * d)
+    by auto
+
+theorem p21_f11_finite_ensemble_switching_ibp_defect_bound :
+    forall n d e_edge s_f s_df d_def c_def : Rat,
+        n > 0, d >= 3, d_def >= 0, d_def <= c_def, e_edge >= 0,
+        n * d * e_edge == s_f + s_df + d_def * e_edge
+        => e_edge - (s_f + s_df) / (n * d) <= (c_def * e_edge) / (n * d)
+    by auto

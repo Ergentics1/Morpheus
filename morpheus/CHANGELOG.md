@@ -4,6 +4,24 @@ All notable changes to the first-party Apache-2.0 Morpheus proof language, `Morp
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and tracks crate semver in [`Cargo.toml`](Cargo.toml) synchronized mechanically with `FIRST_PARTY_PROVER_MODEL` (`src/agent.rs`) and DataCite drift rule `DC07` (`src/datacite.rs`).
 
+## [0.5.0] - 2026-12-29
+
+### Added
+- **Multi-Domain Universal Quantifiers & `power_induction` Tactic (`src/lang/ast.rs`, `src/lang/parser.rs`, `src/prover/power_ind.rs`):**
+  - Extended `.mph` with parenthesized multi-domain binders `forall (p : Nat) (x y : Rat), H_1, ..., H_m => G` (lowering single-group binders cleanly to `PropExpr::Forall` for `100%` backward compatibility).
+  - Added the **`PowerInduction`** universal prover (`src/prover/power_ind.rs`) with `11` kernel-checked parametric induction & involution families: `PowerSplitYoung`, `WeightedPolyYoung`, `LoopGeoTail`, `LoopSelfBounding`, `MarkovMomentDom`, `MarkovTailContract`, `MarkovStrictStepDecay`, `SymbolicRatioScaling`, `SymbolicMonotoneDecay`, `InvolutionSumReversal`, and `InvolutionAntisymmZero`, plus parametric exact counterexample falsification (`find_power_counterexample`).
+- **Positive-Multiplier & Nonnegative Difference-of-Squares Positivstellensatz + Exact Conic Monomial Pruning (`src/prover/sos.rs`):**
+  - Added `SosStrategy::PosMultPositivstellensatz`, `SosCertKind::PosMult` (including Strategy B geometric power-difference ideal lifting for symbolic crossover laws such as $n^2 e_{\mathrm{edge}}^3 = 1, n e_{\mathrm{bulk}}^2 = 1 \implies e_{\mathrm{edge}} < e_{\mathrm{bulk}}$), and `SosCertKind::DiffSqPosMult` ($A \ge 0, B \ge 0, M > 0, M(A+B)(A-B) \ge 0 \implies A \ge B$) closing exact boundary contractions at $s = \sigma$.
+  - Added exact fixed-point nonnegative-cone deductive monomial pruning before RREF/Simplex in `try_conic_hyp_combination`, degree-5/6 square-free monomial-weighted conic products, and equality-eliminated active-face rational counterexample search (`find_active_face_counterexample`).
+- **White-Box LCF Kernel Forgery Traps `T47`–`T50` & Choice-Free Lean `4.36.0` Compilation (`src/kernel.rs`, `src/lean_emit.rs`):**
+  - Independent zero-trust kernel verifiers for `PosMult`, `DiffSqPosMult`, and all `11` `PowerIndKind` families, backed by white-box forgery traps `T47`–`T50` (`50/50` kernel traps total).
+  - Zero-Mathlib choice-free Lean `4.36.0` emitters and `MorpheusPrelude` theorems (`int_pow_nonneg`, `int_pow_pos`, `int_pow_le_pow`, `int_pow_lt_pow`, `int_power_split_young`, `int_weighted_poly_young`, `int_loop_self_bounding`, `int_markov_dom`, `int_markov_tail_contract`, `int_markov_strict_step`, `sumNat_rev`, `sumNat_antisymm_zero`, `nonneg_of_diff_sq_pos_mult`; `0 sorryAx`, `0 Classical.choice`, `0 Lean.ofReduceBool`).
+- **11 Universal Frontier Targets Module (`proofs/spectral_graph_p21_frontier_targets.mph`, `L4_Sealed`, `38` Proofs):**
+  - Certifies `33` universal theorems + `5` paired sharpness refutations (`13/13` proof modules, `319` internal + `112` external = **`431` total TauCeti theorems**) covering: (1) Brauer strict contrapositive, (2) 6-var unconditional $2\times 2$ MSS rank-one discriminant SOS, (3) cubic Tier-2 quartic trace obstruction ($n \ge 16$) & $n=14$ sharpness, (4) cavity defect & general-$d$ Citardauq rationalization, (5) repaired Ward edge crossover ($n > 1$) & $n=1$ sharpness, (6) arbitrary-$p \ge 2$ polynomial Young & arbitrary-$2p$ Huang–Yau loop-error closure, (7) symbolic $(n,d,\ell)$ Bollobás–McKay configuration-model short-cycle $O_d(n^{-1})$ decay, (8) McKay–Wormald simple-graph conditioning transfer & certified $e^{-2} > 1/8$, (9) symbolic $(n,d,s,\eta)$ Ward-to-Citardauq edge bootstrap above $n\eta^{3/2} \ge 16(d-1)$ & $8(d-1)$ sharpness, (10) arbitrary-$2p$ Markov stochastic domination & tail decay, and (11) universal finite-ensemble involution switching IBP (reversal, zero-drift antisymmetry, balance equation, & defect residual bound).
+
+### Fixed
+- Forwarded exact `FarkasOutcome::Counterexample` and `SosOutcome::Counterexample` witnesses through `rat_func.rs` with strict domain and non-zero-denominator validation (`is_valid_rat_func_cex`), enabling exact off-grid rational refutations (such as $n = 14$ cubic sharpness and $8(d-1)$ Ward threshold sharpness).
+
 ## [0.4.1] - 2026-12-29
 
 ### Added

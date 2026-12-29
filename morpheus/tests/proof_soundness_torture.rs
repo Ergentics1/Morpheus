@@ -2006,38 +2006,58 @@ fn test_autoprover_v04_real_vs_fake_soundness() {
 }
 
 #[test]
-fn test_posmult_diffsq_real_vs_fake_soundness() {
-    // 1. Real PosMult + DiffSqPosMult + Conic Monomial Pruning targets — ALL MUST PASS!
-    let real_posmult = [
-        "theorem pm_brauer_contra : forall d1 d2 r1 r2 : Rat, d1 > 0, r1 > 0, d2 >= 0, r2 > 0, d1 * d2 <= r1 * r2, d1 > r1 => d2 < r2 by auto",
-        "theorem pm_ward_cross : forall n e_edge e_bulk : Rat, n > 1, e_edge > 0, e_bulk > 0, n^2 * e_edge^3 == 1, n * e_bulk^2 == 1 => e_edge < e_bulk by auto",
-        "theorem pm_ward_disc : forall n d s sigma eta psi e : Rat, n > 0, d >= 2, sigma > 0, eta == sigma^2, s >= sigma, n * sigma^3 > 16 * (d - 1), psi >= 0, psi^2 <= 4 / (n * sigma), e >= 0, e <= psi^2 => 4 * (d - 1) * e < s^2 by auto",
-        "theorem pm_ward_delta : forall n d s sigma eta psi e delta : Rat, n > 0, d >= 2, sigma > 0, eta == sigma^2, s >= sigma, n * sigma^3 >= 16 * (d - 1), psi >= 0, psi^2 <= 4 / (n * sigma), e >= 0, e <= psi^2, delta >= 0, 2 * (d - 1) * delta <= s, delta * (s - (d - 1) * delta) <= e => delta <= sigma / (2 * (d - 1)) by auto",
+fn test_autoprover_v05_real_vs_fake_soundness() {
+    // 1. Real v0.5 universal frontier targets (PosMult, DiffSqPosMult, PowerInduction, InvolutionSum) — ALL MUST PASS!
+    let real_v05 = [
+        // PosMult: Brauer strict contrapositive (requires r2 > 0!) & repaired Ward edge crossover
+        "theorem v05_brauer_contra : forall d1 d2 r1 r2 : Rat, d1 > 0, r1 > 0, d2 >= 0, r2 > 0, d1 * d2 <= r1 * r2, d1 > r1 => d2 < r2 by auto",
+        "theorem v05_ward_cross : forall n e_edge e_bulk : Rat, n > 1, e_edge > 0, e_bulk > 0, n^2 * e_edge^3 == 1, n * e_bulk^2 == 1 => e_edge < e_bulk by auto",
+        // PosMult + DiffSqPosMult: Ward-to-Citardauq edge bootstrap & sharp boundary contraction
+        "theorem v05_ward_disc : forall n d s sigma eta psi e : Rat, n > 0, d >= 2, sigma > 0, eta == sigma^2, s >= sigma, n * sigma^3 > 16 * (d - 1), psi >= 0, psi^2 <= 4 / (n * sigma), e >= 0, e <= psi^2 => 4 * (d - 1) * e < s^2 by auto",
+        "theorem v05_ward_delta : forall n d s sigma eta psi e delta : Rat, n > 0, d >= 2, sigma > 0, eta == sigma^2, s >= sigma, n * sigma^3 >= 16 * (d - 1), psi >= 0, psi^2 <= 4 / (n * sigma), e >= 0, e <= psi^2, delta >= 0, 2 * (d - 1) * delta <= s, delta * (s - (d - 1) * delta) <= e => delta <= sigma / (2 * (d - 1)) by auto",
+        // PowerInduction: arbitrary-p Young, arbitrary-2p Huang-Yau closure, symbolic Bollobas-McKay decay, arbitrary-2p Markov
+        "theorem v05_young_p : forall (p : Nat) (x y : Rat), x >= 0, y >= 0 => (p + 2) * x * y^(p + 1) <= x^(p + 2) + (p + 1) * y^(p + 2) by auto",
+        "theorem v05_hy_close : forall (p : Nat) (m_top lam : Rat), m_top >= 0, lam >= 0, m_top <= ((1 - (1 / 3)^(2 * p + 2)) / 2) * (m_top + lam^(2 * p + 2)) => m_top <= lam^(2 * p + 2) by auto",
+        "theorem v05_bm_decay : forall (l : Nat) (n d : Rat), n > 0 => ((2 * (d - 1)) / n)^(l + 3) * n^(l + 2) == (2 * (d - 1))^(l + 3) / n by auto",
+        "theorem v05_markov_dom : forall (p : Nat) (prob eps m_mom lam : Rat), eps > 0, prob >= 0, lam >= 0, prob * eps^(2 * p + 2) <= m_mom, m_mom <= lam^(2 * p + 2) => prob <= (lam / eps)^(2 * p + 2) by auto",
+        "theorem v05_markov_step : forall (p : Nat) (lam eps : Rat), eps > 0, lam > 0, lam < eps => (lam / eps)^(2 * p + 4) < (lam / eps)^(2 * p + 2) by auto",
+        // Finite-ensemble involution switching IBP reversal & zero-drift antisymmetry
+        "theorem v05_inv_rev : forall (m : Nat) (a b c : Rat), sum(k, 0, m, a * (m - k)^2 + b * (m - k) + c) == sum(k, 0, m, a * k^2 + b * k + c) by auto",
+        "theorem v05_inv_zero : forall (m : Nat) (a b : Rat), sum(k, 0, m, (a * k^3 + b * k) - (a * (m - k)^3 + b * (m - k))) == 0 by auto",
     ];
-    for (idx, body) in real_posmult.iter().enumerate() {
+    for (idx, body) in real_v05.iter().enumerate() {
         let src = wrap_mph(body);
         assert!(
             check_source(&src).is_ok(),
-            "REAL PosMult/DiffSq case #{idx} failed: {body} -> {:?}",
+            "REAL v0.5 case #{idx} failed: {body} -> {:?}",
             check_source(&src).err()
         );
     }
 
-    // 2. Paired razor-thin FAKE claims (Active-Face + RatFunc counterexamples) — EVERY ONE MUST BE REJECTED!
-    let fake_posmult = [
-        "theorem fake_pm_brauer_r2zero : forall d1 d2 r1 r2 : Rat, d1 > 0, r1 > 0, d2 >= 0, r2 >= 0, d1 * d2 <= r1 * r2, d1 > r1 => d2 < r2 by auto",
-        "theorem fake_pm_ward_n1 : forall n e_edge e_bulk : Rat, n >= 1, e_edge > 0, e_bulk > 0, n^2 * e_edge^3 == 1, n * e_bulk^2 == 1 => e_edge < e_bulk by auto",
-        "theorem fake_pm_ward_8 : forall n d s sigma eta psi e : Rat, n > 0, d >= 2, sigma > 0, eta == sigma^2, s >= sigma, n * sigma^3 >= 8 * (d - 1), psi >= 0, psi^2 <= 4 / (n * sigma), e >= 0, e <= psi^2 => 4 * (d - 1) * e <= s^2 by auto",
+    // 2. Paired razor-thin FAKE v0.5 claims — EVERY ONE MUST BE REJECTED!
+    let fake_v05 = [
+        // Brauer strict contrapositive fails at r2 = 0 (d2 = 0 == r2!)
+        "theorem fake_v05_brauer_r2zero : forall d1 d2 r1 r2 : Rat, d1 > 0, r1 > 0, d2 >= 0, r2 >= 0, d1 * d2 <= r1 * r2, d1 > r1 => d2 < r2 by auto",
+        // Ward crossover fails at n = 1 (e_edge = e_bulk = 1)
+        "theorem fake_v05_ward_n1 : forall n e_edge e_bulk : Rat, n >= 1, e_edge > 0, e_bulk > 0, n^2 * e_edge^3 == 1, n * e_bulk^2 == 1 => e_edge < e_bulk by auto",
+        // Ward threshold 8(d-1) fails discriminant bound
+        "theorem fake_v05_ward_8 : forall n d s sigma eta psi e : Rat, n > 0, d >= 2, sigma > 0, eta == sigma^2, s >= sigma, n * sigma^3 >= 8 * (d - 1), psi >= 0, psi^2 <= 4 / (n * sigma), e >= 0, e <= psi^2 => 4 * (d - 1) * e <= s^2 by auto",
+        // Arbitrary-p Young missing x >= 0 fails at p=0, x=-1, y=1 or p=1, x=-2, y=1
+        "theorem fake_v05_young_sign : forall (p : Nat) (x y : Rat), y >= 0 => (p + 2) * x * y^(p + 1) <= x^(p + 2) + (p + 1) * y^(p + 2) by auto",
+        // Arbitrary-2p Markov strict step decay missing lam < eps fails at lam = eps
+        "theorem fake_v05_markov_eq : forall (p : Nat) (lam eps : Rat), eps > 0, lam > 0 => (lam / eps)^(2 * p + 4) < (lam / eps)^(2 * p + 2) by auto",
+        // Non-antisymmetric involution sum (`+` instead of `-`) is NOT identically zero!
+        "theorem fake_v05_inv_sym : forall (m : Nat) (a b : Rat), sum(k, 0, m, (a * k^2 + b * k) + (a * (m - k)^2 + b * (m - k))) == 0 by auto",
     ];
-    for (idx, body) in fake_posmult.iter().enumerate() {
+    for (idx, body) in fake_v05.iter().enumerate() {
         let src = wrap_mph(body);
         assert!(
             check_source(&src).is_err(),
-            "SOUNDNESS VIOLATION: FAKE PosMult/DiffSq case #{idx} WAS ACCEPTED: {body}"
+            "SOUNDNESS VIOLATION: FAKE v0.5 case #{idx} WAS ACCEPTED: {body}"
         );
     }
 
-    // 3. White-box LCF kernel forgery trap for DiffSqPosMult (strict > rejected)
+    // 3. White-box LCF kernel forgery traps for DiffSqPosMult (strict > rejected, wrong A - B rejected)
     let a_e = Expr::Var("a".to_string());
     let b_e = Expr::Var("b".to_string());
     let zero_e = Expr::IntLit(BigInt::zero());
