@@ -4,6 +4,19 @@ All notable changes to the first-party Apache-2.0 Morpheus proof language, `Morp
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and tracks crate semver in [`Cargo.toml`](Cargo.toml) synchronized mechanically with `FIRST_PARTY_PROVER_MODEL` (`src/agent.rs`) and DataCite drift rule `DC07` (`src/datacite.rs`).
 
+## [0.5.1] - 2026-12-29
+
+### Added
+- **Multigraded Reznick Pruning, Shifted-Taylor Putinar SOS, & Hypothesis-Residual SOS (`src/prover/sos.rs`):**
+  - Added multigraded Reznick Newton-Polytope group-homogeneity pruning in `build_gram_basis` to keep exact Gram bases compact on coupled multivariable polynomials.
+  - Added Stage 2b `try_univariate_shifted_taylor_sos` (exact Euclidean `div_rem` expansion along any linear inequality hypothesis `h(x) >= 0` yielding exact Putinar SOS, discharging Worpitzky all-$m \ge 5$ contraction `(4m^2-14)(4(m+1)^2-14) > 174*64`, RK3 stability `6 - 6h + 3h^2 - h^3 > 0`, and Bender–Wu `Δ_3`/`Δ_4`).
+  - Added Stage 5a' `try_hyp_residual_sos` (`g = SOS + c*h_i` and `g = SOS + c*h_i*h_j`, discharging Kato–Fujita / Lei–Lin quadratic contraction collapse `4*b*(a + b*y^2 - D*y) > 0`).
+- **Cross-Language Paired-Control Anti-Tautology Guard `MPH-I7` & Controls `MA21`–`MA22` (`src/intake.rs`):**
+  - Added `scan_verifier_paired_control_tautologies` and `audit_paper_verifiers_antitautology` wired into `audit_paper_workspace`, rejecting literal boolean tautologies (`and False`, `or True`, `&& false`, `|| true`, `{true, false}`, `(true, false)`, `(_, false)`) inside paired-control tables across Python, Rust, C++20, and Swift.
+  - Expanded zero-trust intake self-test from `20/20` to **`22/22` paired controls** (`MA01`–`MA22`, `TP=17, TN=5, FP=0, FN=0, MCC=1.000`, `xor=0x85f62f3b69615e95`, `fnv=0xe068ad39e09c0a15`).
+- **Paper `#22` (`yang_mills_correspondence_p22.mph`) `16 -> 44` `L4_Sealed` Proof Expansion (`459` Cumulative TauCeti Theorems):**
+  - Expanded [`proofs/yang_mills_correspondence_p22.mph`](proofs/yang_mills_correspondence_p22.mph) from `16` to **`44` kernel-checked choice-free proofs** (`40` universal theorems + `4` paired sharpness/counterexample refutations including `E=0` Derrick vanishing, `diag(1,-1,0)` zero cubic trace, `SU(4)` quartic witness, `Z_2` frustration sign flip, Worpitzky `174*64`, Tomboulis Cauchy–Schwarz, Betchov, and Calderón–Zygmund `2/3:1/3`; `347` internal + `112` external = **`459` cumulative TauCeti Lean `4.36.0` theorems**).
+
 ## [0.5.0] - 2026-12-29
 
 ### Added

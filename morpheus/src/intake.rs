@@ -188,6 +188,130 @@ pub fn scan_mph_zero_trust_prose(src: &str, path_label: &str) -> Vec<IntakeFindi
     findings
 }
 
+/// Scans a paper verifier source file (Python, Rust, C++20, or Swift) for hardcoded boolean
+/// tautologies inside paired positive/negative control tables (`MPH-I7`, `RG-2` / `RG-3`).
+/// Catches inline constant conjunction/disjunction sabotages (`and False`, `or True`,
+/// `&& false`, `|| true`) and literal boolean pair entries (`{true, false}`, `(true, false)`,
+/// `(_, false)`, `(_, False)`) inside paired-control arrays (`pairs = [`, `let pairs`, `pairs{{`).
+pub fn scan_verifier_paired_control_tautologies(src: &str, path_label: &str) -> Vec<IntakeFinding> {
+    let mut findings = Vec::new();
+    let mut in_pairs_block = false;
+    let mut brace_depth: i32 = 0;
+
+    for (idx, raw_line) in src.lines().enumerate() {
+        let line_no = idx + 1;
+        let code = if path_label.ends_with(".py") {
+            raw_line.split('#').next().unwrap_or("")
+        } else {
+            raw_line.split("//").next().unwrap_or("")
+        };
+        let trimmed = code.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+
+        // 1. Direct constant-boolean sabotage conjunctions/disjunctions anywhere in verifier predicates.
+        for &(pat, desc) in &[
+            (" and False", "hardcoded `and False` tautological negative-control rejection"),
+            (" or True", "hardcoded `or True` tautological positive-control acceptance"),
+            (" && false", "hardcoded `&& false` tautological negative-control rejection"),
+            (" || true", "hardcoded `|| true` tautological positive-control acceptance"),
+        ] {
+            if code.contains(pat) {
+                findings.push(IntakeFinding {
+                    check_id: "MPH-I7",
+                    path: path_label.to_string(),
+                    line: line_no,
+                    message: format!("{desc} detected in verifier control (RG-2 / MPH-I7)"),
+                });
+            }
+        }
+
+        // 2. Track paired-control array blocks (`pairs = [`, `let pairs = [`, `let pairs: ... = [`, `pairs{{`).
+        if !in_pairs_block {
+            let starts_pairs = (trimmed.starts_with("pairs = [")
+                || trimmed.starts_with("let pairs = [")
+                || trimmed.starts_with("let pairs:")
+                || trimmed.contains("pairs{{"))
+                && (trimmed.contains('[') || trimmed.contains("{{"));
+            if starts_pairs {
+                in_pairs_block = true;
+                brace_depth = 0;
+                for ch in code.chars() {
+                    match ch {
+                        '[' | '{' => brace_depth += 1,
+                        ']' | '}' => brace_depth -= 1,
+                        _ => {}
+                    }
+                }
+                if brace_depth <= 0 {
+                    in_pairs_block = false;
+                }
+                continue;
+            }
+        } else {
+            let compact: String = trimmed.chars().filter(|c| !c.is_whitespace()).collect();
+            let has_lit_pair = compact.contains("{true,false}")
+                || compact.contains("(true,false)")
+                || compact.contains("(True,False)")
+                || compact.contains(",false),")
+                || compact.contains(",false},")
+                || compact.contains(",False),")
+                || compact.contains("(true,")
+                || compact.contains("{true,")
+                || compact.contains("(True,");
+            if has_lit_pair {
+                findings.push(IntakeFinding {
+                    check_id: "MPH-I7",
+                    path: path_label.to_string(),
+                    line: line_no,
+                    message: "literal boolean (`true`/`false`) slot inside paired-control array — evaluate a live governing-equation predicate instead (RG-2 / MPH-I7)".to_string(),
+                });
+            }
+            for ch in code.chars() {
+                match ch {
+                    '[' | '{' => brace_depth += 1,
+                    ']' | '}' => brace_depth -= 1,
+                    _ => {}
+                }
+            }
+            if brace_depth <= 0 {
+                in_pairs_block = false;
+            }
+        }
+    }
+    findings
+}
+
+fn audit_paper_verifiers_antitautology(root: &Path, paper_dir: &Path) -> Vec<IntakeFinding> {
+    let mut findings = Vec::new();
+    let subdirs = [
+        ("code", ".py"),
+        ("rust/src", ".rs"),
+        ("cpp", ".cpp"),
+        ("swift", ".swift"),
+    ];
+    for (sub, ext) in subdirs {
+        let dir = paper_dir.join(sub);
+        let Ok(rd) = fs::read_dir(&dir) else {
+            continue;
+        };
+        let mut paths: Vec<PathBuf> = rd
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.is_file() && p.to_string_lossy().ends_with(ext))
+            .collect();
+        paths.sort();
+        for p in paths {
+            if let Ok(src) = fs::read_to_string(&p) {
+                let rel = rel_posix(root, &p);
+                findings.extend(scan_verifier_paired_control_tautologies(&src, &rel));
+            }
+        }
+    }
+    findings
+}
+
 /// Parses BibTeX entry keys and normalized DOIs / eprints / URLs / titles from `paper/references.bib`.
 pub fn parse_bib_keys_and_dois(bib_src: &str) -> (BTreeSet<String>, BTreeSet<String>) {
     let mut keys = BTreeSet::new();
@@ -540,7 +664,7 @@ pub fn audit_paper_intake(root: &Path, paper_dir: &Path) -> PaperMphReport {
     let paper_rel = rel_posix(root, paper_dir);
     let audit_md = fs::read_to_string(paper_dir.join("AUDIT_INTAKE.md")).ok();
     let bib_src = fs::read_to_string(paper_dir.join("paper/references.bib")).ok();
-    let mut findings = Vec::new();
+    let mut findings = audit_paper_verifiers_antitautology(root, paper_dir);
     let mut notes = Vec::new();
 
     let datacite_reg = load_datacite_registry(root).ok();
@@ -1257,11 +1381,38 @@ pub fn run_intake_self_test() -> Result<IntakeSelfTestReport, String> {
     let bad_rel_json = dc_payload_a.replace("IsIdenticalTo", "InventedBogusRelation");
     let ma20_caught = validate_datacite_json_payload(&bad_rel_json).is_err();
 
+    // MA21: Positive MPH-I7 clean multi-language paired controls + AutoProver v0.5.1 shifted-Taylor/hyp-residual SOS.
+    let clean_py_ver = "pairs = [\n    (((1 + 2 * 0) + (1 + 2 * 0)) % 3 == (0 + 2 * 1) % 3, ((1 + 2 * 0) + (1 + 2 * 0)) % 3 == (0 + 2 * 0) % 3),\n]\n";
+    let clean_cpp_ver = "const std::array<std::array<bool, 2>, 1> pairs{{\n    {42 == 7 * 6, 36 == 7 * 6},\n}};\n";
+    let ma21_worp = matches!(
+        assist_goal("forall m : Rat, m >= 5 => (4*m^2 - 14) * (4*(m + 1)^2 - 14) > 174 * 64"),
+        AssistOutcome::Proved { .. }
+    );
+    let ma21_leilin = matches!(
+        assist_goal("forall a b D y : Rat, 4*a*b > D^2, b > 0 => 4*b*(a + b*y^2 - D*y) > 0"),
+        AssistOutcome::Proved { .. }
+    );
+    let ma21_ok = scan_verifier_paired_control_tautologies(clean_py_ver, "code/verify.py").is_empty()
+        && scan_verifier_paired_control_tautologies(clean_cpp_ver, "cpp/verify.cpp").is_empty()
+        && ma21_worp
+        && ma21_leilin;
+
+    // MA22: Negative MPH-I7 catches Python `and False`, Rust `(_, false)`, C++20 `{true, false}`, and Swift `(true, false)`.
+    let bad_py = "pairs = [\n    (3 * 3 == 9, 1 + 8 == 9 and False),\n]\n";
+    let bad_rs = "let pairs = [\n    (3 * 3 == 9, false),\n];\n";
+    let bad_cpp = "const std::array<std::array<bool, 2>, 1> pairs{{\n    {true, false},\n}};\n";
+    let bad_swift = "let pairs: [(Bool, Bool)] = [\n    (true, false),\n]\n";
+    let ma22_caught = !scan_verifier_paired_control_tautologies(bad_py, "code/v.py").is_empty()
+        && !scan_verifier_paired_control_tautologies(bad_rs, "rust/src/main.rs").is_empty()
+        && !scan_verifier_paired_control_tautologies(bad_cpp, "cpp/v.cpp").is_empty()
+        && !scan_verifier_paired_control_tautologies(bad_swift, "swift/v.swift").is_empty();
+
     let pos_cases = [
         ("MA01_ASSIST_PROVE_P21_GENERAL_D_CITARDAUQ_AND_LEAN", ma01_ok),
         ("MA02_ASSIST_REFUTE_FALSE_POLY_COUNTEREXAMPLE", ma02_ok),
         ("MA03_CLEAN_L4_SEALED_INTAKE_CROSS_LOCK", ma03_ok),
         ("MA13_CLEAN_DATACITE_45_REGISTRY_AND_EMIT", ma13_ok),
+        ("MA21_MPH_I7_CLEAN_CONTROLS_AND_SHIFTED_TAYLOR_SOS", ma21_ok),
     ];
     let neg_cases = [
         ("MA04_MPH_I1_PRISMA_VS_BIB_MISMATCH_REJECT", ma04_caught),
@@ -1280,6 +1431,7 @@ pub fn run_intake_self_test() -> Result<IntakeSelfTestReport, String> {
         ("MA18_DC10_DATACITE_URL_AND_TAUCETI_HYGIENE_REJECT", ma18_caught),
         ("MA19_DC11_MPH_VS_BIB_DOI_YEAR_AND_DUP_REJECT", ma19_caught),
         ("MA20_DC12_DATACITE_45_VOCABULARY_REJECT", ma20_caught),
+        ("MA22_MPH_I7_VERIFIER_PAIRED_CONTROL_TAUTOLOGY_REJECT", ma22_caught),
     ];
 
     let mut tp = 0usize;
@@ -1340,12 +1492,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_mph_intake_20_paired_controls_mcc_one() {
-        let rep = run_intake_self_test().expect("all 20 .mph intake & DataCite controls must pass");
-        assert_eq!(rep.passed, 20);
-        assert_eq!(rep.total, 20);
-        assert_eq!(rep.tp, 16);
-        assert_eq!(rep.tn, 4);
+    fn test_mph_intake_22_paired_controls_mcc_one() {
+        let rep = run_intake_self_test().expect("all 22 .mph intake & DataCite controls must pass");
+        assert_eq!(rep.passed, 22);
+        assert_eq!(rep.total, 22);
+        assert_eq!(rep.tp, 17);
+        assert_eq!(rep.tn, 5);
         assert_eq!(rep.fp, 0);
         assert_eq!(rep.fn_count, 0);
     }

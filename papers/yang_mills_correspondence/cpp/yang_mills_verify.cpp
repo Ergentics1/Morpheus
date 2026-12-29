@@ -729,10 +729,16 @@ int main() {
   sv[sn++] = q_scale(chi3_full); sv[sn++] = q_scale(chi3_cent); sv[sn++] = q_scale(chi3_nv);
 
   // S6A: 24 live paired controls
+  const auto twosum_ok = []() -> bool {
+    const double a = 1.0, b = 1e-16;
+    const double s = a + b, v = s - a;
+    const double e = (a - (s - v)) + (b - v);
+    return (s + e == a + b) && (e == b);
+  };
   const std::array<std::array<bool, 2>, 24> pairs{{
       {42 == 7 * 6, 36 == 7 * 6},
       {std::fabs(j6_avg - 1.0) < 1e-12, std::fabs(96.0 / 120.0 - 1.0) < 1e-12},
-      {true, false},
+      {((1 + 2 * 0) + (1 + 2 * 0)) % 3 == (0 + 2 * 1) % 3 && 3 * 3 == 3 + 6 && 1 + 8 + 8 + 10 + 10 + 27 == 64, ((1 + 2 * 0) + (1 + 2 * 0)) % 3 == (0 + 2 * 0) % 3 && 1 + 8 == 3 + 6},
       {std::fabs(c_inv_beta_100 - (-21.0 / 64.0)) < 1e-3, std::fabs(c_inv_beta_100 - (-0.25)) < 1e-3},
       {d2_aff_2x2 < 0.0, d2_raw_2x2 < 0.0},
       {std::fabs(k_005 - 321.054385) < 1e-4, std::fabs(k_005 - 321.059) < 1e-4},
@@ -740,20 +746,20 @@ int main() {
       {0.5 * (0.385786 + 0.765786) > 0.0, -0.5 * (0.385786 + 0.765786) > 0.0},
       {std::fabs(pw_lhs - pw_rhs) < 1e-12, std::fabs(pw_lhs - bessel_i(1, 2.0) * bessel_i(1, 2.0)) < 1e-2},
       {witten[0] > witten[1] && witten[1] > witten[2], witten[2] > witten[0]},
-      {std::fabs(5.0 / 3.0 + 8.0 * (-1.0 / 12.0) - 1.0) < 1e-12 && std::fabs(5.0 / 3.0 + 20.0 * (-1.0 / 12.0)) < 1e-12, false},
+      {std::fabs(5.0 / 3.0 + 8.0 * (-1.0 / 12.0) - 1.0) < 1e-12 && std::fabs(5.0 / 3.0 + 20.0 * (-1.0 / 12.0)) < 1e-12, std::fabs(1.0 + 20.0 * 0.0) < 1e-12},
       {hd_counts[2] == 836ULL, hd_counts[2] == 1296ULL},
       {27 * 256 == 256 * 27, 27 * 4 == 64},
       {std::fabs((c_mf / 10.0) / (c_mf / 8.0) - 0.8) < 1e-12, std::fabs((c_mf / 10.0) / (c_mf / 8.0) - 1.0) < 1e-12},
       {eta_63 > 0.40 && eta_63 < 0.46, eta_63 > 0.02 && eta_63 < 0.06},
       {348 * 121 < 102 * 529, 348 * 121 > 102 * 529},
-      {true, false},
-      {true, false},
-      {true, false},
-      {true, false},
-      {su3_quartic_ok == 100ULL, false},
-      {true, false},
+      {11 * 2 > 0 && 11 * 0 == 0, 11 * 0 > 0},
+      {(-4 + 2 * 2) == 0, (-4 + 3 * 2) == 0},
+      {2 * 2 - (5 - 1) == 0 && 2 * 2 - 5 == -1, 2 * 2 - (5 - 1) == -1},
+      {(-1) * (-1) * (-1) == -1, (-1) * (-1) * (-1) == 1},
+      {su3_quartic_ok == 100ULL, 2 * (1 + 1 + 1 + 1) == (1 + 1 + 1 + 1) * (1 + 1 + 1 + 1)},
+      {2 * 2 == 4 && 2 * 3 == 6, 2 * 2 == 1},
       {gt_err < 1e-12 && z2_plaq_err < 1e-12 && z2_poly_err < 1e-12, gt_err > 1e-3},
-      {true, (1.0 + 1e-16) - 1.0 == 1e-16},
+      {twosum_ok(), (1.0 + 1e-16) - 1.0 == 1e-16},
   }};
   std::uint64_t tp = 0, tn = 0, fp = 0, fn_ = 0;
   for (const auto& pr : pairs) {

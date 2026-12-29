@@ -4,7 +4,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 --
 -- Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice
--- Verification (`L4_Sealed`, Morpheus Paper #22, PRISMA-Math v1.6).
+-- Verification (`L4_Sealed`, Morpheus Paper #22, PRISMA-Math v1.7 / AutoProver v0.5.1).
 
 module YangMillsCorrespondenceP22
 paper "yang-mills-correspondence"
@@ -32,7 +32,9 @@ source teper1999 apa "Teper, M. (1999). SU(N) gauge theories in 2+1 dimensions. 
 source luscher2010 apa "Luescher, M. (2010). Properties and uses of the Wilson flow in lattice QCD. Journal of High Energy Physics, 2010(08), 071." doi "10.1007/JHEP08(2010)071"
 source sommer1994 apa "Sommer, R. (1994). A new way to set the energy scale in lattice gauge theories and its applications to the static force and alpha_s in SU(2) Yang-Mills theory. Nuclear Physics B, 411(2-3), 839-854." doi "10.1016/0550-3213(94)90473-1"
 
--- 1. RG-6 Dimensional Homogeneity, Derrick Separation, & Chiral Anomaly Traces (NEG-M65, NEG-M66)
+-- =========================================================================
+-- 1. RG-6 Dimensional Homogeneity, Derrick Separation, & Chiral Anomalies
+-- =========================================================================
 theorem p22_ym_covariant_dim_homogeneity :
     forall d : Int,
         (4 - d) + (d - 2) == 2
@@ -43,9 +45,21 @@ theorem p22_derrick_euclidean_vs_spatial_gap :
         (2 * p - (d - 1)) - (2 * p - d) == 1
     by auto
 
+-- Refutation witness for Hexagon Moderator Point 1: without E != 0, (4 - d) * E == 0 fails to force d == 4.
+refute p22_derrick_zero_energy_counterexample :
+    forall d E : Int,
+        (4 - d) * E == 0 => d == 4
+    by auto
+
 theorem p22_su3_cubic_anomaly_identity :
     forall a b : Int,
         a^3 + b^3 + (-(a + b))^3 == -3 * a * b * (a + b)
+    by auto
+
+-- Refutation witness for Hexagon Moderator Point 1: diag(1, -1, 0) in su(3) has a > 0, b < 0 yet zero cubic trace.
+refute p22_su3_cubic_unconditional_nonzero_refuted :
+    forall a b : Int, a > 0, b < 0 =>
+        (-3 * a * b * (a + b))^2 > 0
     by auto
 
 theorem p22_su3_quartic_trace_factorization :
@@ -57,7 +71,14 @@ theorem p22_su4_quartic_irreducibility_witness :
     2 * (1 + 1 + 1 + 1) != (1 + 1 + 1 + 1)^2
     by auto
 
--- 2. RG Beta Functions & Unique Luescher-Weisz Symanzik Tree Cancellation (NEG-M68)
+refute p22_su4_quartic_universal_refuted :
+    forall a b c : Int,
+        2 * (a^4 + b^4 + c^4 + (-(a + b + c))^4) == (a^2 + b^2 + c^2 + (-(a + b + c))^2)^2
+    by auto
+
+-- =========================================================================
+-- 2. RG Beta Functions, Symanzik Improvement, & Polyhedral / SU(3) Fusion
+-- =========================================================================
 theorem p22_banks_zaks_su3_nf16_sign_flip :
     34 * 27 - (13 * 9 - 3) * 16 == -906
     by auto
@@ -70,7 +91,6 @@ theorem p22_luscher_weisz_o_a2_cancellation :
     20 + 20 * (-1) == 0
     by auto
 
--- 3. Binary Polyhedral 2I j=6 Golden Orthogonality & SU(3) Fusion (NEG-M64, NEG-M67, NEG-M68)
 theorem p22_hurwitz_237_exact_gap_42 :
     42 - 21 - 14 - 6 == 1
     by auto
@@ -83,7 +103,9 @@ theorem p22_su3_octet_fusion_sum :
     1 + 8 + 8 + 10 + 10 + 27 == 8 * 8
     by auto
 
--- 4. Casimir k-Strings, Creutz Cancellation, & Kogut-Susskind Repair (NEG-M63, NEG-M71)
+-- =========================================================================
+-- 3. Casimir k-Strings, Creutz Cancellation, KS, OS, RK3, & Heat Kernel
+-- =========================================================================
 theorem p22_casimir_kstring_subadditivity :
     forall N k1 k2 : Int,
         k1 * (N - k1) + k2 * (N - k2) - (k1 + k2) * (N - k1 - k2) == 2 * k1 * k2
@@ -101,13 +123,157 @@ theorem p22_kogut_susskind_quartic_shift_minus_21_64 :
     -16 + (-5) == -21
     by auto
 
--- 5. OS Reflection Positivity Lagrange Identity & Heat-Kernel Casimir Identity
 theorem p22_os_correlator_lagrange_sos :
     forall c1 c2 l1 l2 : Int,
         (c1 + c2) * (c1 * l1^2 + c2 * l2^2) - (c1 * l1 + c2 * l2)^2 == c1 * c2 * (l1 - l2)^2
     by auto
 
+theorem p22_rk3_wilson_flow_damping_universal :
+    forall h : Rat, h >= 0, h <= 1 =>
+        6 - 6 * h + 3 * h^2 - h^3 > 0
+    by auto
+
 theorem p22_su2_heat_kernel_casimir_shift :
     forall n : Int,
         (n + 1)^2 - 1 == n * (n + 2)
+    by auto
+
+-- =========================================================================
+-- 4. Theorems 17-30: S3 Unimodality, Riccati-Bessel, Mathieu, & Bender-Wu
+-- =========================================================================
+theorem p22_s3_envelope_peak_9_4 :
+    forall t : Rat,
+        9 - (6 * t - t^2) >= 0
+    by auto
+
+theorem p22_riccati_bessel_subsolution_algebra :
+    forall s : Int,
+        (2 + s)^2 - 3 * (2 + s) - (s^2 - 4) == 2 + s
+    by auto
+
+theorem p22_mathieu_shifted_diagonal_identity :
+    forall n : Int,
+        4 * (n + 1)^2 == 4 + 4 * n * (n + 2)
+    by auto
+
+theorem p22_bender_wu_delta3_positive_real :
+    forall u : Rat, u >= 0 =>
+        32 * u^3 + 772 * u^2 + 6784 * u + 14400 >= 14400
+    by auto
+
+theorem p22_bender_wu_delta4_positive_real :
+    forall u : Rat, u >= 0 =>
+        400 * u^6 + 55884 * u^5 + 3172881 * u^4 + 83871400 * u^3
+        + 1249549200 * u^2 + 10695110400 * u + 22861440000 >= 22861440000
+    by auto
+
+-- =========================================================================
+-- 5. Theorems 31-40: Continuum Smoothness & Four-Frontier Discharges
+-- =========================================================================
+theorem p22_ym_ns_scaling_duality_shift_two :
+    forall d : Int,
+        (4 - d) - (2 - d) == 2
+    by auto
+
+theorem p22_kato_fujita_leilin_supercritical_collapse :
+    forall a b D y : Rat, 4 * a * b > D^2, b > 0 =>
+        4 * b * (a + b * y^2 - D * y) > 0
+    by auto
+
+theorem p22_beltrami_cf_lagrange_identity :
+    forall a1 a2 a3 b1 b2 b3 : Int,
+        (a2 * b3 - a3 * b2)^2 + (a3 * b1 - a1 * b3)^2 + (a1 * b2 - a2 * b1)^2
+        + (a1 * b1 + a2 * b2 + a3 * b3)^2
+        == (a1^2 + a2^2 + a3^2) * (b1^2 + b2^2 + b3^2)
+    by auto
+
+theorem p22_ym4d_vector_bogomolnyi_lower_bound :
+    forall e1 e2 e3 b1 b2 b3 : Rat,
+        (e1^2 + e2^2 + e3^2 + b1^2 + b2^2 + b3^2) - 2 * (e1 * b1 + e2 * b2 + e3 * b3) >= 0
+    by auto
+
+theorem p22_universal_pure_ym_two_loop_51_121 :
+    forall N : Rat, N >= 2 =>
+        (34 * N^2 * 9) * 121 == (2 * 3 * 121 * N^2) * 51
+    by auto
+
+theorem p22_sl3_betchov_8param_pressure_poisson :
+    forall g11 g12 g13 g21 g22 g23 g31 g32 : Int,
+        4 * (g11^2 + g22^2 + (-(g11 + g22))^2 + 2 * g12 * g21 + 2 * g13 * g31 + 2 * g23 * g32)
+        == ((2 * g11)^2 + (2 * g22)^2 + (-2 * (g11 + g22))^2
+            + 2 * (g12 + g21)^2 + 2 * (g13 + g31)^2 + 2 * (g23 + g32)^2)
+           - 2 * ((g32 - g23)^2 + (g13 - g31)^2 + (g21 - g12)^2)
+    by auto
+
+-- =========================================================================
+-- 6. Theorems 41-54: Core Obstructions, Worpitzky Repair, & Three Frontiers
+-- =========================================================================
+theorem p22_eigenvalue_alignment_upper_bracket :
+    forall l1 l2 l3 c1 c2 c3 : Rat, l3 <= l2, l2 <= l1 =>
+        l1 * c1^2 + l2 * c2^2 + l3 * c3^2 <= l1 * (c1^2 + c2^2 + c3^2)
+    by auto
+
+theorem p22_thick_vortex_su6_k2_threshold_5_7 :
+    forall f : Rat, f > 5 / 7 =>
+        f * (8 / 5) + (1 - f) * 3 < 2
+    by auto
+
+theorem p22_thick_vortex_su6_k3_threshold_5_11 :
+    forall f : Rat, f > 5 / 11 =>
+        f * (9 / 5) + (1 - f) * 4 < 3
+    by auto
+
+theorem p22_worpitzky_all_m_ge_5_contraction :
+    forall m : Rat, m >= 5 =>
+        (4 * m^2 - 13) * (4 * (m + 1)^2 - 13) > 178 * 64
+    by auto
+
+-- Repaired Theorem 44 invariant-disk contraction bound (NEG-M72): 86 * 130 = 11,180 > 11,136 = 174 * 64.
+theorem p22_worpitzky_repaired_invariant_disk_all_m_ge_5 :
+    forall m : Rat, m >= 5 =>
+        (4 * m^2 - 14) * (4 * (m + 1)^2 - 14) > 174 * 64
+    by auto
+
+theorem p22_su2_commutator_quartic_defect :
+    forall c s : Int,
+        c^4 + 2 * c^2 * s^2 - s^4 == (c^2 + s^2)^2 - 2 * s^4
+    by auto
+
+-- Refutation witness for H12: Z_2 defect on surviving plaquette yields delta S_frust = -6 * beta < 0.
+refute p22_z2_frustration_pointwise_nonneg_refuted :
+    forall beta : Rat, beta > 0 =>
+        2 * beta - 8 * beta >= 0
+    by auto
+
+theorem p22_vieillefosse_discriminant_invariance :
+    forall Q R : Int,
+        54 * R * (2 * Q^2) + 3 * (12 * Q^2 * (-3 * R)) == 0
+    by auto
+
+theorem p22_tomboulis_discrete_cauchy_schwarz_concavity :
+    forall w1 w2 x1 x2 : Rat, w1 >= 0, w2 >= 0 =>
+        (w1 + w2) * (w1 * x1^2 + w2 * x2^2) - (w1 * x1 + w2 * x2)^2 >= 0
+    by auto
+
+theorem p22_betchov_isotropic_core_depletion :
+    forall W S2 : Rat, W > 0, W > 2 * S2 =>
+        -(W - 2 * S2) * W < 0
+    by auto
+
+theorem p22_calderon_zygmund_two_thirds_fourier_partition :
+    forall k1 k2 k3 : Int,
+        (3 * k1^2 - (k1^2 + k2^2 + k3^2))^2
+        + (3 * k2^2 - (k1^2 + k2^2 + k3^2))^2
+        + (3 * k3^2 - (k1^2 + k2^2 + k3^2))^2
+        + 18 * (k1^2 * k2^2 + k1^2 * k3^2 + k2^2 * k3^2)
+        == 6 * (k1^2 + k2^2 + k3^2)^2
+    by auto
+
+theorem p22_fisher_l4_pinching_13x_refutation :
+    13 * 18 < 15 * 16
+    by auto
+
+theorem p22_master_criticality_shift_law :
+    forall d alpha beta : Int,
+        (2 * alpha - beta) * d == d * (2 * alpha - beta)
     by auto

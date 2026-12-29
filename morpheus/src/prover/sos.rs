@@ -1019,6 +1019,43 @@ fn build_gram_basis(poly: &MPoly) -> Vec<Vec<u32>> {
         .map(|&m| if m == u32::MAX { 0 } else { m.div_ceil(2) })
         .collect();
 
+    // Multigraded Reznick Newton-Polytope hyperplanes: partition active variables by `max_per_var`;
+    // whenever every term of `poly` has constant even total degree `2 * g_half` on a group `vs`,
+    // every PSD Gram basis monomial `m` MUST satisfy `sum_{v in vs} m[v] == g_half`.
+    let mut group_eqs: Vec<(Vec<usize>, u32)> = Vec::new();
+    if !poly.terms().is_empty() {
+        let mut by_max: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
+        for (v, &m) in max_per_var.iter().enumerate() {
+            if m > 0 {
+                by_max.entry(m).or_default().push(v);
+            }
+        }
+        if by_max.len() >= 2 {
+            for vs in by_max.into_values() {
+                let mut first_sum: Option<u32> = None;
+                let mut uniform = true;
+                for exp in poly.terms().keys() {
+                    let s: u32 = vs.iter().map(|&v| exp[v]).sum();
+                    match first_sum {
+                        None => first_sum = Some(s),
+                        Some(fs) if fs == s => {}
+                        Some(_) => {
+                            uniform = false;
+                            break;
+                        }
+                    }
+                }
+                if uniform {
+                    if let Some(s) = first_sum {
+                        if s % 2 == 0 {
+                            group_eqs.push((vs, s / 2));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     let mut basis = Vec::new();
     let mut cur = vec![0u32; nvars];
     fn rec(
@@ -1028,11 +1065,27 @@ fn build_gram_basis(poly: &MPoly) -> Vec<Vec<u32>> {
         homog: bool,
         min_half: &[u32],
         max_half: &[u32],
+        group_eqs: &[(Vec<usize>, u32)],
         cur: &mut [u32],
         out: &mut Vec<Vec<u32>>,
     ) {
         if out.len() >= 36 {
             return;
+        }
+        // Early multigraded pruning: reject partial prefixes that overshoot or cannot reach a group target.
+        for (vs, target) in group_eqs {
+            let mut sum_so_far = 0u32;
+            let mut max_rem = 0u32;
+            for &gv in vs {
+                if gv < v {
+                    sum_so_far += cur[gv];
+                } else {
+                    max_rem += max_half[gv];
+                }
+            }
+            if sum_so_far > *target || sum_so_far + max_rem < *target {
+                return;
+            }
         }
         if v == nvars {
             if !homog || rem_deg == 0 {
@@ -1044,11 +1097,31 @@ fn build_gram_basis(poly: &MPoly) -> Vec<Vec<u32>> {
         let hi = max_half[v].min(rem_deg);
         for d in lo..=hi {
             cur[v] = d;
-            rec(v + 1, nvars, rem_deg - d, homog, min_half, max_half, cur, out);
+            rec(
+                v + 1,
+                nvars,
+                rem_deg - d,
+                homog,
+                min_half,
+                max_half,
+                group_eqs,
+                cur,
+                out,
+            );
         }
         cur[v] = 0;
     }
-    rec(0, nvars, half_deg, homog, &min_half, &max_half, &mut cur, &mut basis);
+    rec(
+        0,
+        nvars,
+        half_deg,
+        homog,
+        &min_half,
+        &max_half,
+        &group_eqs,
+        &mut cur,
+        &mut basis,
+    );
 
     // Reznick's Newton Polytope Theorem: `m` can only appear in a PSD Gram basis if `2*m` lies in
     // `conv(supp(poly))`, so for every linear functional `c . e`, `min_{e in supp} c.e <= 2*(c.m) <= max_{e in supp} c.e`!
@@ -1492,6 +1565,165 @@ fn try_univariate_sos(poly: &MPoly) -> Result<Option<Vec<SosTerm>>, String> {
         });
     }
     Ok(Some(out))
+}
+
+/// Stage 2b (`v0.5.1`): Univariate Endpoint-Shifted Taylor Putinar SOS.
+///
+/// For any univariate polynomial `g(x)` and linear inequality hypothesis `h(x) >= 0` (or `> 0`)
+/// of degree `1`, repeated exact Euclidean division `g(x) = sum_{k=0}^d alpha_k * h(x)^k`
+/// yields an immediate LCF-checkable Putinar SOS whenever every shifted Taylor coefficient
+/// `alpha_k >= 0`: `sum alpha_{2j} (h^j)^2 + h * sum alpha_{2j+1} (h^j)^2`.
+fn try_univariate_shifted_taylor_sos(
+    poly: &MPoly,
+    hyps: &[(MPoly, bool, bool)],
+) -> Result<Option<Vec<SosTerm>>, String> {
+    if poly.nvars() != 1 || poly.is_zero() {
+        return Ok(None);
+    }
+    let g_uni = poly.to_univariate()?;
+    for (h_idx, (hp, is_eq, _is_strict)) in hyps.iter().enumerate() {
+        if *is_eq || hp.total_degree() != 1 {
+            continue;
+        }
+        let h_uni = hp.to_univariate()?;
+        if h_uni.degree() != 1 {
+            continue;
+        }
+        let mut cur = g_uni.clone();
+        let mut coeffs: Vec<BigRat> = Vec::with_capacity(g_uni.degree() + 1);
+        let mut all_nonneg = true;
+        while !cur.is_zero() {
+            let (q, rem) = cur.div_rem(&h_uni)?;
+            let c = rem.coeff(0);
+            if c.is_neg() {
+                all_nonneg = false;
+                break;
+            }
+            coeffs.push(c);
+            cur = q;
+        }
+        if !all_nonneg || coeffs.is_empty() {
+            continue;
+        }
+        let mut terms = Vec::new();
+        let mut h_pow = MPoly::one(1);
+        for (k, c) in coeffs.into_iter().enumerate() {
+            if !c.is_zero() {
+                let mask = if k % 2 == 1 { vec![h_idx] } else { Vec::new() };
+                terms.push(SosTerm {
+                    coeff: c,
+                    hyp_mask: mask,
+                    poly: h_pow.clone(),
+                });
+            }
+            if k % 2 == 1 {
+                h_pow = h_pow.mul(hp);
+            }
+        }
+        if !terms.is_empty() {
+            return Ok(Some(terms));
+        }
+    }
+    Ok(None)
+}
+
+/// Stage 5a' (`v0.5.1`): Direct Hypothesis-Residual Gram SOS (`g = SOS + c * h_i` or `SOS + c * h_i * h_j`).
+///
+/// Handles shifted-discriminant Putinar inequalities (e.g. Kato-Fujita / Lei-Lin
+/// `4b(a + by^2 - Dy) = (2by - D)^2 + (4ab - D^2) > 0`) where subtracting a positive multiple
+/// of a linear or nonlinear inequality hypothesis leaves an exact Gram SOS residual.
+fn try_hyp_residual_sos(
+    poly: &MPoly,
+    hyps: &[(MPoly, bool, bool)],
+    goal_strict: bool,
+) -> Result<Option<Vec<SosTerm>>, String> {
+    let nvars = poly.nvars();
+    let ineq_hyps: Vec<(usize, &MPoly, bool)> = hyps
+        .iter()
+        .enumerate()
+        .filter_map(|(i, (hp, is_eq, is_strict))| {
+            if !*is_eq && !hp.is_zero() {
+                Some((i, hp, *is_strict))
+            } else {
+                None
+            }
+        })
+        .collect();
+    if ineq_hyps.is_empty() {
+        return Ok(None);
+    }
+
+    let try_sub = |target: &MPoly,
+                   mask: Vec<usize>,
+                   h_prod: &MPoly,
+                   c: BigRat|
+     -> Result<Option<Vec<SosTerm>>, String> {
+        if !c.is_pos() {
+            return Ok(None);
+        }
+        let rem = target.sub(&h_prod.scale(&c));
+        if rem.is_zero() {
+            return Ok(Some(vec![SosTerm {
+                coeff: c,
+                hyp_mask: mask,
+                poly: MPoly::one(nvars),
+            }]));
+        }
+        if let Some(mut sos_terms) = find_gram_sos(&rem)? {
+            sos_terms.push(SosTerm {
+                coeff: c,
+                hyp_mask: mask,
+                poly: MPoly::one(nvars),
+            });
+            return Ok(Some(sos_terms));
+        }
+        Ok(None)
+    };
+
+    for &(i, hp, is_strict) in &ineq_hyps {
+        if goal_strict && !is_strict && !poly.const_term().is_pos() {
+            // Still allow if `rem` provides a positive constant term, handled by caller's `check_strict_ok`.
+        }
+        let mut scales: Vec<BigRat> = vec![BigRat::one()];
+        // Infer natural scale from matching monomials present in both `poly` and `hp`.
+        for (exp, hc) in hp.terms() {
+            let gc = poly.coeff(exp);
+            if !gc.is_zero() && !hc.is_zero() {
+                if let Ok(ratio) = gc.div(hc) {
+                    if ratio.is_pos() && !scales.contains(&ratio) && scales.len() < 6 {
+                        scales.push(ratio);
+                    }
+                }
+            }
+        }
+        for c in scales {
+            if let Some(terms) = try_sub(poly, vec![i], hp, c)? {
+                if !goal_strict || is_strict || terms.iter().any(|t| t.coeff.is_pos() && t.poly.is_constant() && !t.poly.const_term().is_zero() && t.hyp_mask.is_empty()) {
+                    return Ok(Some(terms));
+                }
+            }
+        }
+    }
+
+    // Pairwise product residual `g - c * h_i * h_j = SOS`
+    if ineq_hyps.len() <= 8 {
+        for a in 0..ineq_hyps.len() {
+            for b in (a + 1)..ineq_hyps.len() {
+                let (i, hi, si) = ineq_hyps[a];
+                let (j, hj, sj) = ineq_hyps[b];
+                let prod = hi.mul(hj);
+                if prod.total_degree() > poly.total_degree() {
+                    continue;
+                }
+                if let Some(terms) = try_sub(poly, vec![i, j], &prod, BigRat::one())? {
+                    if !goal_strict || (si && sj) {
+                        return Ok(Some(terms));
+                    }
+                }
+            }
+        }
+    }
+    Ok(None)
 }
 
 // ---------------------------------------------------------------------------
@@ -3893,6 +4125,17 @@ pub fn prove_or_refute_poly_ineq(
                 }));
             }
         }
+        // Stage 2b: Univariate Endpoint-Shifted Taylor Putinar SOS (v0.5.1)
+        if let Some(terms) = try_univariate_shifted_taylor_sos(goal_poly, hyps)? {
+            if check_strict_ok(&terms) {
+                return Ok(SosOutcome::Proved(SosCert {
+                    strategy: SosStrategy::PositivstellensatzCone,
+                    nvars,
+                    goal_strict,
+                    kind: SosCertKind::Direct { terms },
+                }));
+            }
+        }
     }
 
     // Stage 3: Unconstrained Multivariate Gram-Matrix SOS (Cauchy-Schwarz, 4-var AM-GM, Vasile Cirtoaje, Putnam!)
@@ -3919,6 +4162,21 @@ pub fn prove_or_refute_poly_ineq(
 
     // Stage 5: Positivstellensatz Quadratic Module `s_0 + sum_i h_i * s_i`
     if let Some(terms) = try_positivstellensatz_linear_hyps(goal_poly, hyps)? {
+        if check_strict_ok(&terms) {
+            return Ok(SosOutcome::Proved(SosCert {
+                strategy: SosStrategy::PositivstellensatzCone,
+                nvars,
+                goal_strict,
+                kind: SosCertKind::Direct { terms },
+            }));
+        }
+    }
+
+    // Stage 5a': Direct Hypothesis-Residual Gram SOS (`g = SOS + c * h_i`, v0.5.1)
+    if let Some(mut terms) = try_hyp_residual_sos(goal_poly, hyps, goal_strict)? {
+        if goal_strict && !check_strict_ok(&terms) {
+            promote_strict_monomial_squares(&mut terms, hyps, &nonneg_vars);
+        }
         if check_strict_ok(&terms) {
             return Ok(SosOutcome::Proved(SosCert {
                 strategy: SosStrategy::PositivstellensatzCone,
