@@ -533,6 +533,7 @@
       "label": "Shell / Workflows / Makefile (Bash 5.2 + GNU Make)",
       "enforcement_flag": "set -euo pipefail + bash -n",
       "workflow_files": [
+        ".github/workflows/cache-cleanup.yml",
         ".github/workflows/continuous-testing.yml",
         ".github/workflows/mathlib-formalization.yml",
         ".github/workflows/pr-gatekeeper.yml",
