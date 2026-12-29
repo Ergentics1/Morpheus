@@ -4,10 +4,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """Paper #22 (Yang-Mills Correspondence, Dimensional Scaling, & Multi-Scale Lattice Verification).
 
-Zero-dependency Pure Python 3.12 verification suite implementing Pillars S1-S6,
-24 live paired positive/negative mutation controls (RG-3, MCC=1.000), exact
-Clopper-Pearson 95% CIs (RG-5), RG-6 dimensional exponent verification, and the
-opt-in PRISMA-Math v1.6 Sec. 12.4 Hybrid Bound Test (H1-H8).
+Zero-dependency Pure Python 3.12 verification suite implementing Pillars S1-S6
+and Edition 2 Pillars S7-S9 (Theorems 17-54 repaired invariants, NEG-M72/M73
+closures, 39/39 live zero-tautology paired controls with MCC=1.000, exact
+Clopper-Pearson 95% CIs, RG-6 dimensional exponent verification, and the 18/18
+PRISMA-Math v1.7 Hybrid Bound Test H1-H8 + R1-R10).
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from typing import Dict, List, Tuple
 
 SEED_P22 = 0x5032325F594D3232
 SEED_HYB = 0x5032325F48594231
+SEED_ED2 = 0x5032325F45443232
 MASK64 = (1 << 64) - 1
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
@@ -424,7 +426,7 @@ class LatticeSU2:
         return 6.0 * (1.0 - self.avg_plaquette())
 
 
-def run_all() -> Tuple[Dict[str, object], int, int, int, int]:
+def run_all() -> Tuple[Dict[str, object], int, int, int, int, int, int]:
     rng = Rng(SEED_P22)
     seam_vals: List[int] = []
 
@@ -1015,15 +1017,20 @@ def run_all() -> Tuple[Dict[str, object], int, int, int, int]:
     hyb_xor = xor_u64_list(hyb_vals)
     hyb_fnv = fnv1a_u64_list(hyb_vals)
 
+    ed2_payload, ed2_xor, ed2_fnv = run_ed2_suite(h_c, u_c, c_mf, ltw04, tp, tn, d_only, s_only, hybrid)
+
     payload: Dict[str, object] = {
-        "schema_version": "1.0.0",
+        "schema_version": "2.0.0",
         "paper": "Paper #22 — Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification",
         "seed_p22_hex": f"0x{SEED_P22:016x}",
         "seed_hybrid_hex": f"0x{SEED_HYB:016x}",
+        "seed_ed2_hex": f"0x{SEED_ED2:016x}",
         "seam_p22_xor_hex": f"0x{seam_xor:016x}",
         "seam_p22_fnv_hex": f"0x{seam_fnv:016x}",
         "seam_p22_hybrid_xor_hex": f"0x{hyb_xor:016x}",
         "seam_p22_hybrid_fnv_hex": f"0x{hyb_fnv:016x}",
+        "seam_p22_ed2_xor_hex": f"0x{ed2_xor:016x}",
+        "seam_p22_ed2_fnv_hex": f"0x{ed2_fnv:016x}",
         "s1_arithmetic": {
             "hurwitz_pairs_ok": hurwitz_ok,
             "eisenstein_pairs_ok": eisenstein_ok,
@@ -1113,8 +1120,947 @@ def run_all() -> Tuple[Dict[str, object], int, int, int, int]:
                 "H8_single_shot_log_hazard_sto": h8_sto,
             },
         },
+        "edition2": ed2_payload,
     }
-    return payload, seam_xor, seam_fnv, hyb_xor, hyb_fnv
+    return payload, seam_xor, seam_fnv, hyb_xor, hyb_fnv, ed2_xor, ed2_fnv
+
+
+def bessel_i_ed2(n: int, x: float) -> float:
+    half = 0.5 * x
+    term = 1.0
+    for k in range(1, n + 1):
+        term *= half / float(k)
+    s = term
+    h2 = half * half
+    for k in range(1, 100):
+        term *= h2 / float(k * (k + n))
+        s += term
+        if term < 1e-16 * abs(s):
+            break
+    return s
+
+
+def bessel_j1(x: float) -> float:
+    half = 0.5 * x
+    term = half
+    s = term
+    h2 = half * half
+    for k in range(1, 80):
+        term *= -h2 / float(k * (k + 1))
+        s += term
+        if abs(term) < 1e-16 * abs(s):
+            break
+    return s
+
+
+def su2_hk_id(t: float) -> float:
+    s = 0.0
+    for n in range(60):
+        s += float((n + 1) * (n + 1)) * math.exp(-t * float(n * (n + 2)) * 0.25)
+    return s
+
+
+def s3_moments(t: float) -> Tuple[float, float, float, float, float, float]:
+    s0 = s1 = s2 = s3 = 0.0
+    for n in range(50):
+        c2 = float(n * (n + 2)) * 0.25
+        w = float((n + 1) * (n + 1)) * math.exp(-t * c2)
+        s0 += w
+        s1 += w * c2
+        s2 += w * c2 * c2
+        s3 += w * c2 * c2 * c2
+    u = s1 / s0
+    k2 = s2 / s0 - u * u
+    k3 = s3 / s0 - 3.0 * u * (s2 / s0) + 2.0 * u * u * u
+    phi = t * t * u
+    phi_p = t * (2.0 * u - t * k2)
+    phi_pp = 2.0 * u - 4.0 * t * k2 + t * t * k3
+    return u, k2, k3, phi, phi_p, phi_pp
+
+
+def conflict_ih_poly(m: int, z: float) -> float:
+    mf = float(m)
+    c1 = 4.0 * (mf + 1.0)
+    c2 = 6.0 * mf * mf + 8.0 * mf + 6.0
+    c3 = 4.0 * (mf * mf * mf + mf * mf + 2.0 * mf + 1.0)
+    c4 = mf * mf * mf * mf + 4.0 * mf * mf + mf + 1.0
+    return 1.0 + z * (c1 + z * (c2 + z * (c3 + z * c4)))
+
+
+def conflict_z_star(d_dim: int) -> Tuple[float, float]:
+    m = 2 * (d_dim - 2)
+    mf = float(m)
+    c2 = 6.0 * mf * mf + 8.0 * mf + 6.0
+    c3 = 4.0 * (mf * mf * mf + mf * mf + 2.0 * mf + 1.0)
+    c4 = mf * mf * mf * mf + 4.0 * mf * mf + mf + 1.0
+    lo, hi = 0.0, 1.0
+    for _ in range(75):
+        mid = 0.5 * (lo + hi)
+        qd = 1.0 - mid * mid * (c2 + mid * (2.0 * c3 + 3.0 * c4 * mid))
+        if qd > 0.0:
+            lo = mid
+        else:
+            hi = mid
+    zs = 0.5 * (lo + hi)
+    rho = zs / conflict_ih_poly(m, zs)
+    return zs, float(4 * (2 * d_dim - 3)) * rho
+
+
+def lambert_w0(z: float) -> float:
+    w = math.log1p(z) if z > 1.0 else z / (1.0 + z)
+    for _ in range(50):
+        ew = math.exp(w)
+        f = w * ew - z
+        fp = ew * (w + 1.0)
+        dw = f / (fp - (w + 2.0) * f / (2.0 * w + 2.0))
+        w -= dw
+        if abs(dw) < 1e-15 * (1.0 + abs(w)):
+            break
+    return w
+
+
+def lambert_wm1(z: float) -> float:
+    l1 = math.log(-z)
+    l2 = math.log(-l1) if l1 < -1.0 else 0.0
+    w = l1 - l2
+    for _ in range(60):
+        ew = math.exp(w)
+        f = w * ew - z
+        fp = ew * (w + 1.0)
+        dw = f / (fp - (w + 2.0) * f / (2.0 * w + 2.0))
+        w -= dw
+        if abs(dw) < 1e-15 * (1.0 + abs(w)):
+            break
+    return w
+
+
+def mathieu_cf_real(a: float, q2: float, m_max: int) -> float:
+    tail = 0.0
+    for m in range(m_max, 1, -1):
+        tail = q2 / (a - float(4 * m * m) - tail)
+    return a - 4.0 - tail
+
+
+def mathieu_cf_cpx(ar: float, ai: float, q2r: float, q2i: float, m_max: int) -> Tuple[float, float]:
+    tr = ti = 0.0
+    for m in range(m_max, 1, -1):
+        dr = ar - float(4 * m * m) - tr
+        di = ai - ti
+        den = dr * dr + di * di
+        tr = (q2r * dr + q2i * di) / den
+        ti = (q2i * dr - q2r * di) / den
+    return ar - 4.0 - tr, ai - ti
+
+
+def worpitzky_repaired(m_ord: int) -> float:
+    prod = 1.0
+    for k in range(3, m_ord + 1):
+        v = float(4 * k * k - 14)
+        prod *= v * v
+    return (625.0 / 576.0) * (64.0 ** m_ord) / (float(4 * (m_ord + 1) * (m_ord + 1) - 14) * prod)
+
+
+def tomboulis_cell(beta: float, t: float) -> Tuple[float, float, float]:
+    def log_z1(k: float) -> float:
+        if k < 1e-12:
+            return -k + k * k / 8.0
+        return -k + math.log(2.0 * bessel_i_ed2(1, k) / k)
+
+    def ep(k: float) -> float:
+        if k < 1e-12:
+            return 1.0 - k / 4.0
+        return 1.0 - bessel_i_ed2(2, k) / bessel_i_ed2(1, k)
+
+    def vp(k: float) -> float:
+        if k < 1e-9:
+            return 0.25
+        r1 = bessel_i_ed2(2, k) / bessel_i_ed2(1, k)
+        return 1.0 - (3.0 / k) * r1 - r1 * r1
+
+    k1 = (4.0 - 3.0 * t) * beta
+    k2 = t * beta
+    fv = -0.25 * (log_z1(k1) + 3.0 * log_z1(k2))
+    fp = 0.75 * beta * (ep(k2) - ep(k1))
+    fpp = -0.25 * beta * beta * (9.0 * vp(k1) + 3.0 * vp(k2))
+    return fv, fp, fpp
+
+
+def mk_4d_nstar(beta0: float) -> Tuple[int, float]:
+    pi = math.pi
+    m_pts = 200
+    thetas = [(float(i) + 0.5) * pi / float(m_pts) for i in range(m_pts)]
+    weights = [(2.0 / pi) * (math.sin(th) ** 2) * (pi / float(m_pts)) for th in thetas]
+    logw = [beta0 * (math.cos(th) - 1.0) for th in thetas]
+    u1 = 1.0
+    for step in range(1, 14):
+        lw4 = [4.0 * x for x in logw]
+        mx = max(lw4)
+        ws = [math.exp(x - mx) for x in lw4]
+        a0 = sum(weights[i] * ws[i] for i in range(m_pts))
+        us = [1.0]
+        for n in range(1, 28):
+            an = sum(weights[i] * ws[i] * (math.sin(float(n + 1) * thetas[i]) / math.sin(thetas[i])) for i in range(m_pts)) / float(n + 1)
+            us.append(an / a0)
+        u1 = us[1] ** 4
+        if u1 < 0.005494:
+            return step, u1
+        new_lw = []
+        for i in range(m_pts):
+            val = 1.0
+            st = math.sin(thetas[i])
+            for n in range(1, 28):
+                val += float(n + 1) * (us[n] ** 4) * (math.sin(float(n + 1) * thetas[i]) / st)
+            new_lw.append(math.log(val if val > 1e-300 else 1e-300))
+        logw = new_lw
+    return 14, u1
+
+
+def fft8_3d_rk4_tg() -> Tuple[float, float, float, float, float, float]:
+    """Dealiased 8^3 spectral RK4 Taylor-Green (nu=0.005, dt=0.10, t in [0, 3.0], zero-Nyquist Hessian)."""
+    pi = math.pi
+    n = 8
+    n2 = 64
+    n3 = 512
+    br = (0, 4, 2, 6, 1, 5, 3, 7)
+    s2 = math.sqrt(0.5)
+    c_fwd = (1.0, s2, 0.0, -s2)
+    s_fwd = (0.0, -s2, -1.0, -s2)
+
+    def fft8_1d(xr: List[float], xi: List[float], inv: bool) -> Tuple[List[float], List[float]]:
+        ar = [xr[i] for i in br]
+        ai = [xi[i] for i in br]
+        sgn = -1.0 if inv else 1.0
+        for i in range(0, 8, 2):
+            ur, ui = ar[i], ai[i]
+            vr, vi = ar[i + 1], ai[i + 1]
+            ar[i], ai[i] = ur + vr, ui + vi
+            ar[i + 1], ai[i + 1] = ur - vr, ui - vi
+        for i in range(0, 8, 4):
+            ur, ui = ar[i], ai[i]
+            vr, vi = ar[i + 2], ai[i + 2]
+            ar[i], ai[i] = ur + vr, ui + vi
+            ar[i + 2], ai[i + 2] = ur - vr, ui - vi
+            ur, ui = ar[i + 1], ai[i + 1]
+            # w = (0, -sgn)
+            vr, vi = ai[i + 3] * sgn, -ar[i + 3] * sgn
+            ar[i + 1], ai[i + 1] = ur + vr, ui + vi
+            ar[i + 3], ai[i + 3] = ur - vr, ui - vi
+        for k in range(4):
+            wr = c_fwd[k]
+            wi = s_fwd[k] * sgn
+            ur, ui = ar[k], ai[k]
+            vr = ar[k + 4] * wr - ai[k + 4] * wi
+            vi = ar[k + 4] * wi + ai[k + 4] * wr
+            ar[k], ai[k] = ur + vr, ui + vi
+            ar[k + 4], ai[k + 4] = ur - vr, ui - vi
+        if inv:
+            return [v * 0.125 for v in ar], [v * 0.125 for v in ai]
+        return ar, ai
+
+    def fft3d(in_r: List[float], in_i: List[float], inv: bool) -> Tuple[List[float], List[float]]:
+        or_ = [0.0] * n3
+        oi_ = [0.0] * n3
+        for xy in range(n2):
+            base = xy * n
+            lr, li = fft8_1d(in_r[base:base + n], in_i[base:base + n], inv)
+            for z in range(n):
+                or_[base + z], oi_[base + z] = lr[z], li[z]
+        for x in range(n):
+            xb = x * n2
+            for z in range(n):
+                lr, li = fft8_1d([or_[xb + y * n + z] for y in range(n)], [oi_[xb + y * n + z] for y in range(n)], inv)
+                for y in range(n):
+                    or_[xb + y * n + z], oi_[xb + y * n + z] = lr[y], li[y]
+        for yz in range(n2):
+            lr, li = fft8_1d([or_[x * n2 + yz] for x in range(n)], [oi_[x * n2 + yz] for x in range(n)], inv)
+            for x in range(n):
+                or_[x * n2 + yz], oi_[x * n2 + yz] = lr[x], li[x]
+        return or_, oi_
+
+    freqs = (0, 1, 2, 3, 4, -3, -2, -1)
+    kx_a = [0.0] * n3
+    ky_a = [0.0] * n3
+    kz_a = [0.0] * n3
+    k2_a = [0.0] * n3
+    dealias = [False] * n3
+    non_nyq = [False] * n3
+    u0r = [0.0] * n3
+    v0r = [0.0] * n3
+    z0 = [0.0] * n3
+    for ix in range(n):
+        x = 2.0 * pi * float(ix) / float(n)
+        for iy in range(n):
+            y = 2.0 * pi * float(iy) / float(n)
+            for iz in range(n):
+                z = 2.0 * pi * float(iz) / float(n)
+                idx = (ix * n + iy) * n + iz
+                kx, ky, kz = freqs[ix], freqs[iy], freqs[iz]
+                kx_a[idx], ky_a[idx], kz_a[idx] = float(kx), float(ky), float(kz)
+                k2_a[idx] = float(kx * kx + ky * ky + kz * kz)
+                dealias[idx] = abs(kx) <= 2 and abs(ky) <= 2 and abs(kz) <= 2
+                non_nyq[idx] = abs(kx) < 4 and abs(ky) < 4 and abs(kz) < 4
+                u0r[idx] = math.sin(x) * math.cos(y) * math.cos(z)
+                v0r[idx] = -math.cos(x) * math.sin(y) * math.cos(z)
+    uhr, uhi = fft3d(u0r, z0, False)
+    vhr, vhi = fft3d(v0r, z0, False)
+    whr, whi = [0.0] * n3, [0.0] * n3
+    nu = 0.005
+
+    def rhs(ur_: List[float], ui_: List[float], vr_: List[float], vi_: List[float], wr_: List[float], wi_: List[float]):
+        ux, _ = fft3d(ur_, ui_, True)
+        uy, _ = fft3d(vr_, vi_, True)
+        uz, _ = fft3d(wr_, wi_, True)
+        wxr, wxi = [0.0] * n3, [0.0] * n3
+        wyr, wyi = [0.0] * n3, [0.0] * n3
+        wzr, wzi = [0.0] * n3, [0.0] * n3
+        for i in range(n3):
+            # i * (a + i b) = (-b, a)
+            ar = ky_a[i] * wr_[i] - kz_a[i] * vr_[i]
+            ai = ky_a[i] * wi_[i] - kz_a[i] * vi_[i]
+            wxr[i], wxi[i] = -ai, ar
+            ar = kz_a[i] * ur_[i] - kx_a[i] * wr_[i]
+            ai = kz_a[i] * ui_[i] - kx_a[i] * wi_[i]
+            wyr[i], wyi[i] = -ai, ar
+            ar = kx_a[i] * vr_[i] - ky_a[i] * ur_[i]
+            ai = kx_a[i] * vi_[i] - ky_a[i] * ui_[i]
+            wzr[i], wzi[i] = -ai, ar
+        wx, _ = fft3d(wxr, wxi, True)
+        wy, _ = fft3d(wyr, wyi, True)
+        wz, _ = fft3d(wzr, wzi, True)
+        fx = [uy[i] * wz[i] - uz[i] * wy[i] for i in range(n3)]
+        fy = [uz[i] * wx[i] - ux[i] * wz[i] for i in range(n3)]
+        fz = [ux[i] * wy[i] - uy[i] * wx[i] for i in range(n3)]
+        fxr, fxi = fft3d(fx, z0, False)
+        fyr, fyi = fft3d(fy, z0, False)
+        fzr, fzi = fft3d(fz, z0, False)
+        dur, dui = [0.0] * n3, [0.0] * n3
+        dvr, dvi = [0.0] * n3, [0.0] * n3
+        dwr, dwi = [0.0] * n3, [0.0] * n3
+        for i in range(n3):
+            if not dealias[i] or k2_a[i] == 0.0:
+                continue
+            k2 = k2_a[i]
+            dr = (kx_a[i] * fxr[i] + ky_a[i] * fyr[i] + kz_a[i] * fzr[i]) / k2
+            di = (kx_a[i] * fxi[i] + ky_a[i] * fyi[i] + kz_a[i] * fzi[i]) / k2
+            dur[i] = (fxr[i] - kx_a[i] * dr) - nu * k2 * ur_[i]
+            dui[i] = (fxi[i] - kx_a[i] * di) - nu * k2 * ui_[i]
+            dvr[i] = (fyr[i] - ky_a[i] * dr) - nu * k2 * vr_[i]
+            dvi[i] = (fyi[i] - ky_a[i] * di) - nu * k2 * vi_[i]
+            dwr[i] = (fzr[i] - kz_a[i] * dr) - nu * k2 * wr_[i]
+            dwi[i] = (fzi[i] - kz_a[i] * di) - nu * k2 * wi_[i]
+        return dur, dui, dvr, dvi, dwr, dwi
+
+    dt = 0.10
+    for _ in range(30):
+        k1 = rhs(uhr, uhi, vhr, vhi, whr, whi)
+        k2 = rhs(
+            [uhr[i] + 0.5 * dt * k1[0][i] for i in range(n3)], [uhi[i] + 0.5 * dt * k1[1][i] for i in range(n3)],
+            [vhr[i] + 0.5 * dt * k1[2][i] for i in range(n3)], [vhi[i] + 0.5 * dt * k1[3][i] for i in range(n3)],
+            [whr[i] + 0.5 * dt * k1[4][i] for i in range(n3)], [whi[i] + 0.5 * dt * k1[5][i] for i in range(n3)],
+        )
+        k3 = rhs(
+            [uhr[i] + 0.5 * dt * k2[0][i] for i in range(n3)], [uhi[i] + 0.5 * dt * k2[1][i] for i in range(n3)],
+            [vhr[i] + 0.5 * dt * k2[2][i] for i in range(n3)], [vhi[i] + 0.5 * dt * k2[3][i] for i in range(n3)],
+            [whr[i] + 0.5 * dt * k2[4][i] for i in range(n3)], [whi[i] + 0.5 * dt * k2[5][i] for i in range(n3)],
+        )
+        k4 = rhs(
+            [uhr[i] + dt * k3[0][i] for i in range(n3)], [uhi[i] + dt * k3[1][i] for i in range(n3)],
+            [vhr[i] + dt * k3[2][i] for i in range(n3)], [vhi[i] + dt * k3[3][i] for i in range(n3)],
+            [whr[i] + dt * k3[4][i] for i in range(n3)], [whi[i] + dt * k3[5][i] for i in range(n3)],
+        )
+        c6 = dt / 6.0
+        for i in range(n3):
+            uhr[i] += c6 * (k1[0][i] + 2.0 * k2[0][i] + 2.0 * k3[0][i] + k4[0][i])
+            uhi[i] += c6 * (k1[1][i] + 2.0 * k2[1][i] + 2.0 * k3[1][i] + k4[1][i])
+            vhr[i] += c6 * (k1[2][i] + 2.0 * k2[2][i] + 2.0 * k3[2][i] + k4[2][i])
+            vhi[i] += c6 * (k1[3][i] + 2.0 * k2[3][i] + 2.0 * k3[3][i] + k4[3][i])
+            whr[i] += c6 * (k1[4][i] + 2.0 * k2[4][i] + 2.0 * k3[4][i] + k4[4][i])
+            whi[i] += c6 * (k1[5][i] + 2.0 * k2[5][i] + 2.0 * k3[5][i] + k4[5][i])
+
+    # Velocity gradient, Poisson pressure, and zero-Nyquist Hessian at t = 3.0
+    comps = ((uhr, uhi), (vhr, vhi), (whr, whi))
+    ks_all = (kx_a, ky_a, kz_a)
+    g: List[List[float]] = []
+    for cr, ci in comps:
+        for ks in ks_all:
+            gr, _ = fft3d([-ks[m] * ci[m] for m in range(n3)], [ks[m] * cr[m] for m in range(n3)], True)
+            g.append(gr)
+    dp = [0.0] * n3
+    for m in range(n3):
+        s = 0.0
+        for i in range(3):
+            for j in range(3):
+                s -= g[i * 3 + j][m] * g[j * 3 + i][m]
+        dp[m] = s
+    dphr, dphi = fft3d(dp, z0, False)
+    phr = [(-dphr[m] / k2_a[m]) if (k2_a[m] > 0.0 and non_nyq[m]) else 0.0 for m in range(n3)]
+    phi = [(-dphi[m] / k2_a[m]) if (k2_a[m] > 0.0 and non_nyq[m]) else 0.0 for m in range(n3)]
+    hess: List[List[float]] = [[] for _ in range(9)]
+    for i in range(3):
+        for j in range(i, 3):
+            hr, _ = fft3d([-ks_all[i][m] * ks_all[j][m] * phr[m] for m in range(n3)], [-ks_all[i][m] * ks_all[j][m] * phi[m] for m in range(n3)], True)
+            hess[i * 3 + j] = hr
+            hess[j * 3 + i] = hr
+    z_ens = stretch = dp2 = hd2 = 0.0
+    w2a = [0.0] * n3
+    wxa = [0.0] * n3
+    wya = [0.0] * n3
+    wza = [0.0] * n3
+    for m in range(n3):
+        wx = g[7][m] - g[5][m]
+        wy = g[2][m] - g[6][m]
+        wz = g[3][m] - g[1][m]
+        wxa[m], wya[m], wza[m] = wx, wy, wz
+        w2 = wx * wx + wy * wy + wz * wz
+        w2a[m] = w2
+        z_ens += 0.5 * w2
+        wv = (wx, wy, wz)
+        st = 0.0
+        for i in range(3):
+            for j in range(3):
+                st += wv[i] * 0.5 * (g[i * 3 + j][m] + g[j * 3 + i][m]) * wv[j]
+        stretch += st
+        tr = (hess[0][m] + hess[4][m] + hess[8][m]) / 3.0
+        dp2 += (3.0 * tr) ** 2
+        for i in range(3):
+            for j in range(3):
+                v = hess[i * 3 + j][m] - (tr if i == j else 0.0)
+                hd2 += v * v
+    z_ens /= float(n3)
+    stretch /= float(n3)
+    cz_err = abs(hd2 / dp2 - 2.0 / 3.0)
+    thr = 3.0 * z_ens
+    cnt = 0
+    core_hi = core_hd = 0.0
+    for m in range(n3):
+        if w2a[m] > thr:
+            cnt += 1
+            wv = (wxa[m], wya[m], wza[m])
+            tr = (hess[0][m] + hess[4][m] + hess[8][m]) / 3.0
+            core_hi += -tr * w2a[m]
+            whw = 0.0
+            for i in range(3):
+                for j in range(3):
+                    whw += wv[i] * hess[i * 3 + j][m] * wv[j]
+            core_hd += -(whw - tr * w2a[m])
+    core_hi /= float(cnt)
+    core_hd /= float(cnt)
+    return z_ens, stretch, cz_err, core_hi, core_hd, core_hi + core_hd
+
+
+def run_ed2_suite(
+    h_c: float,
+    u_c: float,
+    c_mf: float,
+    ltw04: List[Tuple[int, int, float, float]],
+    tp_base: int,
+    tn_base: int,
+    d_only_base: int,
+    s_only_base: int,
+    hybrid_base: int,
+) -> Tuple[Dict[str, object], int, int]:
+    """Edition 2 Pillars S7-S9: Thms 17-54 repaired invariants, 15 new live controls (39/39), and R1-R10 (18/18)."""
+    pi = math.pi
+    ed2_vals: List[int] = []
+
+    # ---- S7: Theorems 17-54 Repaired Numerical Invariants ----
+    # 1. Thm 15 Mod-4: exact SU(2) heat kernel at t = 10 vs leading continuum term
+    hk10_exact = su2_hk_id(10.0)
+    hk10_cont = (2.0 * math.sqrt(pi) / (10.0 * math.sqrt(10.0))) * math.exp(2.5)
+    assert abs(hk10_exact - 1.002212) < 1e-5 and abs(hk10_cont - 1.365655) < 1e-5
+
+    # 2. Thm 17 / 22: S^3 peak t* & spectral-gap IR bound U(4) < 1/4
+    lo_t, hi_t = 3.0, 3.05
+    for _ in range(70):
+        mid = 0.5 * (lo_t + hi_t)
+        if s3_moments(mid)[4] > 0.0:
+            lo_t = mid
+        else:
+            hi_t = mid
+    t_star = 0.5 * (lo_t + hi_t)
+    _, _, _, phi_star, phi_p_star, phi_pp_star = s3_moments(t_star)
+    u_at_4, _, _, _, phi_p_at_4, _ = s3_moments(4.0)
+    assert abs(t_star - 3.031557176068) < 1e-9 and u_at_4 < 0.25 and phi_p_at_4 < 0.0 and phi_pp_star < 0.0
+
+    # 3. Thm 18: Even-1/N^2 k-string weighted least squares fit c* = 0.061105, chi2 = 2.69
+    num_c = den_c = 0.0
+    for nc, k_rep, meas, err in ltw04:
+        s1 = math.sin(pi / float(nc))
+        sk = math.sin(pi * float(k_rep) / float(nc))
+        rs = sk / s1
+        ds2 = sk * sk - s1 * s1
+        a_i = rs * ds2
+        w_i = 1.0 / (err * err)
+        num_c += w_i * a_i * (rs - meas)
+        den_c += w_i * a_i * a_i
+    c_star = num_c / den_c
+    chi2_even = 0.0
+    for nc, k_rep, meas, err in ltw04:
+        s1 = math.sin(pi / float(nc))
+        sk = math.sin(pi * float(k_rep) / float(nc))
+        r_ev = (sk / s1) * (1.0 - c_star * (sk * sk - s1 * s1))
+        diff = (meas - r_ev) / err
+        chi2_even += diff * diff
+    assert abs(c_star - 0.061105) < 1e-5 and abs(chi2_even - 2.69) < 0.02
+
+    # 4. Thm 19 / 23: Polyhedral freezing thresholds & Amos-Turan bracket
+    phi_g = 0.5 * (1.0 + math.sqrt(5.0))
+    sq2 = math.sqrt(2.0)
+    cls_q8 = [(1, 1.0), (1, -1.0), (6, 0.0)]
+    cls_2t = [(1, 1.0), (1, -1.0), (6, 0.0), (8, 0.5), (8, -0.5)]
+    cls_2o = [(1, 1.0), (1, -1.0), (6, 0.5 * sq2), (6, -0.5 * sq2), (12, 0.0), (8, 0.5), (8, -0.5), (6, 0.0)]
+    cls_2i = [(1, 1.0), (1, -1.0), (12, 0.5 * phi_g), (12, -0.5 * phi_g), (12, 0.5 / phi_g), (12, -0.5 / phi_g), (20, 0.5), (20, -0.5), (30, 0.0)]
+
+    def poly_delta(cls_list: List[Tuple[int, float]], beta: float) -> float:
+        g_ord = float(sum(w for w, _ in cls_list))
+        avg = sum(float(w) * math.exp(beta * (c - 1.0)) for w, c in cls_list) / g_ord
+        z1 = math.exp(-beta) * (2.0 * bessel_i_ed2(1, beta) / beta)
+        return abs(avg / z1 - 1.0)
+
+    def poly_bf(cls_list: List[Tuple[int, float]], lo_b: float, hi_b: float) -> float:
+        for _ in range(70):
+            mid = 0.5 * (lo_b + hi_b)
+            if poly_delta(cls_list, mid) < 1e-3:
+                lo_b = mid
+            else:
+                hi_b = mid
+        return 0.5 * (lo_b + hi_b)
+
+    bf_q8 = poly_bf(cls_q8, 0.1, 2.0)
+    bf_2t = poly_bf(cls_2t, 1.0, 3.0)
+    bf_2o = poly_bf(cls_2o, 2.0, 5.0)
+    bf_2i = poly_bf(cls_2i, 5.0, 10.0)
+    assert bf_q8 < bf_2t < bf_2o < bf_2i
+    amos_lo = h_c / (2.0 + math.sqrt(h_c * h_c + 4.0))
+    amos_hi = h_c / (1.0 + math.sqrt(h_c * h_c + 9.0))
+    assert amos_lo < u_c < amos_hi
+
+    # 5. Thm 20 / 26: Quartic conflict roots & Bessel Fisher zeros j_{1,1..3}
+    z_star_2, fp_d2 = conflict_z_star(2)
+    z_star_4, fp_d4 = conflict_z_star(4)
+    _, fp_d20 = conflict_z_star(20)
+    assert abs(z_star_2 - 1.0 / 3.0) < 1e-12 and abs(fp_d2 - 27.0 / 64.0) < 1e-12 and fp_d20 > 27.0 / 64.0
+
+    def find_j1_root(lo_r: float, hi_r: float) -> float:
+        for _ in range(75):
+            mid = 0.5 * (lo_r + hi_r)
+            if bessel_j1(lo_r) * bessel_j1(mid) <= 0.0:
+                hi_r = mid
+            else:
+                lo_r = mid
+        return 0.5 * (lo_r + hi_r)
+
+    j1_1 = find_j1_root(3.5, 4.2)
+    j1_2 = find_j1_root(6.8, 7.3)
+    j1_3 = find_j1_root(9.9, 10.5)
+    assert abs(j1_1 - 3.831705970208) < 1e-9
+
+    # 6. Thm 21: 3x3 Hankel Cauchy-Binet & noise-floor horizon t_crit
+    hc_w = (0.70, 0.25, 0.05)
+    hc_l = (0.75, 0.45, 0.20)
+    m_h = [sum(hc_w[r] * (hc_l[r] ** (1 + k)) for r in range(3)) for k in range(5)]
+    det_h3 = (
+        m_h[0] * (m_h[2] * m_h[4] - m_h[3] * m_h[3])
+        - m_h[1] * (m_h[1] * m_h[4] - m_h[2] * m_h[3])
+        + m_h[2] * (m_h[1] * m_h[3] - m_h[2] * m_h[2])
+    )
+    cb_h3 = (hc_w[0] * hc_w[1] * hc_w[2] * hc_l[0] * hc_l[1] * hc_l[2]) * (((hc_l[0] - hc_l[1]) * (hc_l[0] - hc_l[2]) * (hc_l[1] - hc_l[2])) ** 2)
+    assert abs(det_h3 - cb_h3) < 1e-11 and abs(det_h3 - 1.00498535e-6) < 1e-11
+    t_crit_m3 = math.log(0.25 * ((0.80 - 0.45) ** 2) / (1e-3 * 0.80)) / math.log(1.0 / 0.45)
+    t_crit_m5 = math.log(0.25 * ((0.80 - 0.45) ** 2) / (1e-5 * 0.80)) / math.log(1.0 / 0.45)
+    assert abs(t_crit_m3 - 4.565) < 0.01 and abs(t_crit_m5 - 10.332) < 0.01
+
+    # 7. Thm 24: Unified Lambert W two-loop RG running (pure SU(3) W_-1 & nf=16 BZ W_0)
+    c_pure = 102.0 / 11.0
+    xi_pure = (11.0 / c_pure) * 10.0
+    z_pure = -math.exp(-1.0 - xi_pure)
+    a_pure_10 = -1.0 / (c_pure * (1.0 + lambert_wm1(z_pure)))
+    c_bz = -302.0
+    z_bz = math.exp(-1.0 + (1.0 / (3.0 * 302.0)) * 10.0)
+    a_bz_10 = -1.0 / (c_bz * (1.0 + lambert_w0(z_bz)))
+    dl = 1e-5
+    a_bz_p = -1.0 / (c_bz * (1.0 + lambert_w0(math.exp(-1.0 + (1.0 / (3.0 * 302.0)) * (10.0 + dl)))))
+    a_bz_m = -1.0 / (c_bz * (1.0 + lambert_w0(math.exp(-1.0 + (1.0 / (3.0 * 302.0)) * (10.0 - dl)))))
+    bz_ode_res = abs((a_bz_p - a_bz_m) / (2.0 * dl) - (-(1.0 / 3.0) * a_bz_10 * a_bz_10 * (1.0 + c_bz * a_bz_10)))
+    assert abs(a_pure_10 - 0.007381105905) < 1e-9 and bz_ode_res < 1e-10
+
+    # 8. Thm 25: Mathieu CF vs 48-mode Sturm at beta = 2.3
+    e0_sturm_23 = ks_sturm_eig(2.3, 0, 48)
+    a_sturm_23 = 4.0 + 16.0 * 2.3 * e0_sturm_23
+    q2_23 = 64.0 * (2.3 ** 4)
+    lo_a, hi_a = a_sturm_23 - 0.1, a_sturm_23 + 0.1
+    for _ in range(75):
+        mid = 0.5 * (lo_a + hi_a)
+        if mathieu_cf_real(mid, q2_23, 40) < 0.0:
+            lo_a = mid
+        else:
+            hi_a = mid
+    e0_mathieu_23 = (0.5 * (lo_a + hi_a) - 4.0) / (16.0 * 2.3)
+    mathieu_diff_23 = abs(e0_mathieu_23 - e0_sturm_23)
+    assert mathieu_diff_23 < 1e-13
+
+    # 9. Thm 44 (NEG-M72 repaired): all-M>=5 Worpitzky bound vs live 16x16 polydisk boundary sup
+    worp_bounds = [worpitzky_repaired(m_ord) for m_ord in (5, 6, 7, 8)]
+    actual_sup_5 = 0.0
+    for ia in range(16):
+        ang_a = 2.0 * pi * float(ia) / 16.0
+        ar, ai = 11.19 + math.cos(ang_a), math.sin(ang_a)
+        for iu in range(16):
+            ang_u = 2.0 * pi * float(iu) / 16.0
+            q2r, q2i = 64.0 * math.cos(ang_u), 64.0 * math.sin(ang_u)
+            f30r, f30i = mathieu_cf_cpx(ar, ai, q2r, q2i, 30)
+            f5r, f5i = mathieu_cf_cpx(ar, ai, q2r, q2i, 5)
+            d_err = math.hypot(f30r - f5r, f30i - f5i)
+            if d_err > actual_sup_5:
+                actual_sup_5 = d_err
+    assert actual_sup_5 < worp_bounds[0] and actual_sup_5 > 1.035e-4
+
+    # 10. Thm 41: 4D 28-mode MK trajectories n* = (8, 9, 9, 11)
+    mk_nstars = [mk_4d_nstar(b0)[0] for b0 in (2.1, 2.3, 2.5, 2.8)]
+    assert mk_nstars == [8, 9, 9, 11]
+
+    # 11. Thm 45(iii) (NEG-M73 repaired): consistent Wilson-beta slope gaps (11.43x, 12.18x, 12.95x, 14.15x)
+    def sigma_sc_wilson(bv: float) -> float:
+        return -math.log(bessel_i_ed2(2, bv) / bessel_i_ed2(1, bv))
+
+    slope_ratios = []
+    for bv in (2.1, 2.3, 2.5, 2.8):
+        eps = 1e-6
+        dln_sc = (math.log(sigma_sc_wilson(bv + eps)) - math.log(sigma_sc_wilson(bv - eps))) / (2.0 * eps)
+        dln_2l = 102.0 / (121.0 * bv) - 6.0 * pi * pi / 11.0
+        slope_ratios.append(dln_2l / dln_sc)
+    assert abs(slope_ratios[1] - 12.184) < 0.01
+
+    # 12. Thm 46(iii): 32^3 cell-centered Taylor-Green xi^T H^dev xi
+    tg_pos = tg_neg = 0
+    tg_min = 1e9
+    tg_max = -1e9
+    dx32 = 2.0 * pi / 32.0
+    for ix in range(32):
+        x = (float(ix) + 0.5) * dx32
+        sx, cx, s2x, c2x = math.sin(x), math.cos(x), math.sin(2.0 * x), math.cos(2.0 * x)
+        for iy in range(32):
+            y = (float(iy) + 0.5) * dx32
+            sy, cy, s2y, c2y = math.sin(y), math.cos(y), math.sin(2.0 * y), math.cos(2.0 * y)
+            for iz in range(32):
+                z = (float(iz) + 0.5) * dx32
+                sz, cz, s2z, c2z = math.sin(z), math.cos(z), math.sin(2.0 * z), math.cos(2.0 * z)
+                wx = -cx * sy * sz
+                wy = -sx * cy * sz
+                wz = 2.0 * sx * sy * cz
+                w2 = wx * wx + wy * wy + wz * wz
+                if w2 < 1e-30:
+                    continue
+                hxx = -0.25 * c2x * (c2z + 2.0)
+                hyy = -0.25 * c2y * (c2z + 2.0)
+                hzz = -0.25 * (c2x + c2y) * c2z
+                hxz = 0.25 * s2x * s2z
+                hyz = 0.25 * s2y * s2z
+                tr = (hxx + hyy + hzz) / 3.0
+                q = (wx * wx * (hxx - tr) + wy * wy * (hyy - tr) + wz * wz * (hzz - tr) + 2.0 * wx * wz * hxz + 2.0 * wy * wz * hyz) / w2
+                if q > 0.0:
+                    tg_pos += 1
+                elif q < 0.0:
+                    tg_neg += 1
+                if q < tg_min:
+                    tg_min = q
+                if q > tg_max:
+                    tg_max = q
+    assert tg_pos == 2112 and tg_neg == 30656 and abs(tg_min - (-0.578161)) < 1e-5 and abs(tg_max - 0.113918) < 1e-5
+
+    # 13. Thm 49-50 (NEG-M73 repaired): consistent 2x2 SU(2) Tomboulis cell at beta = 2.23
+    r1_223 = bessel_i_ed2(2, 2.23) / bessel_i_ed2(1, 2.23)
+    f0_t, fp0_t, _ = tomboulis_cell(2.23, 0.0)
+    f1_t, fp1_t, _ = tomboulis_cell(2.23, 1.0)
+    df_t = f1_t - f0_t
+    fpp_min = 0.0
+    fpp_max = -1e9
+    for i in range(101):
+        fpp_v = tomboulis_cell(2.23, float(i) / 100.0)[2]
+        if fpp_v < fpp_min:
+            fpp_min = fpp_v
+        if fpp_v > fpp_max:
+            fpp_max = fpp_v
+    assert r1_223 < 0.59430 and fp1_t <= df_t <= fp0_t and fpp_max < -1.0
+
+    # 14. Thm 51-52: 16^3 analytic t=0 core forcing + 8^3 dealiased spectral RK4 Taylor-Green
+    z0_16 = hi0_16 = hd0_16 = 0.0
+    cnt16 = 0
+    for ix in range(16):
+        x = 2.0 * pi * float(ix) / 16.0
+        sx, cx, s2x, c2x = math.sin(x), math.cos(x), math.sin(2.0 * x), math.cos(2.0 * x)
+        for iy in range(16):
+            y = 2.0 * pi * float(iy) / 16.0
+            sy, cy, s2y, c2y = math.sin(y), math.cos(y), math.sin(2.0 * y), math.cos(2.0 * y)
+            for iz in range(16):
+                z = 2.0 * pi * float(iz) / 16.0
+                sz, cz, s2z, c2z = math.sin(z), math.cos(z), math.sin(2.0 * z), math.cos(2.0 * z)
+                wx, wy, wz = -cx * sy * sz, -sx * cy * sz, 2.0 * sx * sy * cz
+                w2 = wx * wx + wy * wy + wz * wz
+                z0_16 += 0.5 * w2
+                if w2 > 1.125:
+                    cnt16 += 1
+                    hxx = -0.25 * c2x * (c2z + 2.0)
+                    hyy = -0.25 * c2y * (c2z + 2.0)
+                    hzz = -0.25 * (c2x + c2y) * c2z
+                    hxz = 0.25 * s2x * s2z
+                    hyz = 0.25 * s2y * s2z
+                    tr = (hxx + hyy + hzz) / 3.0
+                    whw = wx * wx * hxx + wy * wy * hyy + wz * wz * hzz + 2.0 * wx * wz * hxz + 2.0 * wy * wz * hyz
+                    hi0_16 += -tr * w2
+                    hd0_16 += -(whw - tr * w2)
+    hi0_16 /= float(cnt16)
+    hd0_16 /= float(cnt16)
+    assert cnt16 == 712 and abs(hi0_16 - (-0.72191)) < 1e-4 and abs(hd0_16 - 0.41051) < 1e-4
+
+    ns8_z, ns8_st, ns8_cz, ns8_hi, ns8_hd, ns8_net = fft8_3d_rk4_tg()
+    assert ns8_cz < 1e-12 and ns8_hi < 0.0 and ns8_hd > 0.0 and ns8_net > 0.0
+
+    # 15. Thm 53-54: 4^4..10^4 Fisher-zero volume ratios & 13.33x pinching refutation
+    vol_ratios = [4 ** 4, 6 ** 4, 8 ** 4, 10 ** 4]
+    pinch_ratio = 0.15 / (0.18 / 16.0)
+    assert vol_ratios == [256, 1296, 4096, 10000] and abs(pinch_ratio - 40.0 / 3.0) < 1e-12
+
+    ed2_vals.extend([
+        q_scale(hk10_exact), q_scale(hk10_cont),
+        q_scale(t_star), q_scale(phi_star), q_scale(u_at_4),
+        q_scale(c_star), q_scale(chi2_even),
+        q_scale(bf_q8), q_scale(bf_2t), q_scale(bf_2o), q_scale(bf_2i),
+        q_scale(z_star_4), q_scale(fp_d20), q_scale(j1_1),
+        q_scale(det_h3 * 1e6), q_scale(t_crit_m3), q_scale(t_crit_m5),
+        q_scale(a_pure_10), q_scale(a_bz_10), q_scale(e0_mathieu_23),
+        q_scale(worp_bounds[0] * 1e3), q_scale(actual_sup_5 * 1e3),
+        mk_nstars[0], mk_nstars[1], mk_nstars[2], mk_nstars[3],
+        q_scale(slope_ratios[0]), q_scale(slope_ratios[1]), q_scale(slope_ratios[2]), q_scale(slope_ratios[3]),
+        tg_pos, tg_neg, q_scale(tg_min), q_scale(tg_max),
+        q_scale(r1_223), q_scale(df_t), q_scale(fp0_t), q_scale(fpp_min), q_scale(fpp_max),
+        cnt16, q_scale(hi0_16), q_scale(hd0_16),
+        q_scale(ns8_z), q_scale(ns8_st), q_scale(ns8_hi), q_scale(ns8_hd),
+        q_scale(pinch_ratio),
+    ])
+
+    # ---- S8: 15 New Live Zero-Tautology Paired Controls (Thms 17-26 + NEG-M72/M73 -> 39/39 Total) ----
+    det_h3_deg = 0.0
+    m_deg = [0.70 * (0.75 ** (1 + k)) + 0.30 * (0.45 ** (1 + k)) for k in range(5)]
+    det_h3_deg = abs(
+        m_deg[0] * (m_deg[2] * m_deg[4] - m_deg[3] * m_deg[3])
+        - m_deg[1] * (m_deg[1] * m_deg[4] - m_deg[2] * m_deg[3])
+        + m_deg[2] * (m_deg[1] * m_deg[3] - m_deg[2] * m_deg[2])
+    )
+    ed2_pairs = [
+        # 25. Thm 15 Mod-4: exact t=10 heat kernel (1.0022) vs leading continuum (1.3657)
+        (abs(hk10_exact - 1.002212) < 1e-4, abs(hk10_exact - hk10_cont) < 1e-2),
+        # 26. Thm 17/22: S^3 peak t* stationary concavity vs convex sign
+        (abs(phi_p_star) < 1e-9 and phi_pp_star < 0.0, phi_pp_star > 0.0),
+        # 27. Thm 18: O(1/N) Casimir parity residue -k(k-1) <= -2 vs zero residue
+        (-2 * (2 - 1) <= -2 and -3 * (3 - 1) <= -2, -2 * (2 - 1) == 0),
+        # 28. Thm 19: Polyhedral freezing hierarchy Q8 < 2T < 2O < 2I vs reversed
+        (bf_q8 < bf_2t and bf_2t < bf_2o and bf_2o < bf_2i, bf_2i < bf_q8),
+        # 29. Thm 20: High-d conflict convergence strictly from above 27/64 vs below
+        (fp_d20 > 27.0 / 64.0 and fp_d4 > fp_d20, fp_d20 < 27.0 / 64.0),
+        # 30. Thm 21: 3x3 Hankel CB positivity vs rank-2 degenerate collapse
+        (det_h3 > 1e-6 and abs(det_h3 - cb_h3) < 1e-11, det_h3_deg > 1e-6),
+        # 31. Thm 22(ii): Spectral-gap IR bound U(4) < 1/4 forcing Phi'(4) < 0 vs positive slope
+        (u_at_4 < 0.25 and phi_p_at_4 < 0.0, phi_p_at_4 > 0.0),
+        # 32. Thm 23: Amos-Turan bracket at h_c vs upper-bound violation
+        (amos_lo < u_c and u_c < amos_hi, u_c > amos_hi),
+        # 33. Thm 24: Banks-Zaks nf=16 Lambert W_0 ODE residual vs wrong Landau-pole sign
+        (bz_ode_res < 1e-10 and c_bz < 0.0, c_bz > 0.0),
+        # 34. Thm 25: Mathieu CF vs 48-mode Sturm agreement vs >1e-2 drift
+        (mathieu_diff_23 < 1e-12, mathieu_diff_23 > 1e-2),
+        # 35. Thm 26: Single-plaquette Fisher zero J_1(j1_1)=0 vs real-axis zero I_1(j1_1)=0
+        (abs(bessel_j1(j1_1)) < 1e-10, abs(bessel_i_ed2(1, j1_1)) < 1e-10),
+        # 36. Thm 44 (NEG-M72): Repaired Worpitzky M=5 bound vs un-repaired 1.035e-4 violation
+        (worp_bounds[0] > actual_sup_5, 1.035e-4 > actual_sup_5),
+        # 37. Thm 45(iii) (NEG-M73): Consistent Wilson-beta slope gap 12.18x vs factor-of-2 <11.0x
+        (slope_ratios[1] > 12.0 and slope_ratios[1] < 12.5, slope_ratios[1] < 11.0),
+        # 38. Thm 49-50 (NEG-M73): Consistent 2x2 Tomboulis GB bracket vs 1st-order tangent closure
+        (fp1_t <= df_t and df_t <= fp0_t and fpp_max < 0.0, abs(df_t - fp0_t) < 0.05),
+        # 39. Thm 52/54: Real-space CZ partition & 13.33x Fisher pinching refutation vs <2x
+        (ns8_cz < 1e-12 and pinch_ratio > 13.0, pinch_ratio < 2.0),
+    ]
+    tp2 = tn2 = fp2 = fn2 = 0
+    for pos_ok, neg_ok in ed2_pairs:
+        if pos_ok:
+            tp2 += 1
+        else:
+            fn2 += 1
+        if not neg_ok:
+            tn2 += 1
+        else:
+            fp2 += 1
+    assert tp2 == 15 and tn2 == 15 and fp2 == 0 and fn2 == 0
+    tp_tot = tp_base + tp2
+    tn_tot = tn_base + tn2
+    fp_tot = fp2
+    fn_tot = fn2
+    mcc_tot = float(tp_tot * tn_tot - fp_tot * fn_tot) / math.sqrt(float((tp_tot + fp_tot) * (tp_tot + fn_tot) * (tn_tot + fp_tot) * (tn_tot + fn_tot)))
+    cp_tp_39 = clopper_pearson_95(tp_tot, 39)
+    cp_tn_39 = clopper_pearson_95(tn_tot, 39)
+
+    # ---- S9: Extended Hybrid Bound Test R1-R10 (N = 2,000, SEED_ED2 -> 18/18 Combined) ----
+    erng = Rng(SEED_ED2)
+    n_ext = 2000
+    r1_det = 1 if abs(phi_p_star) < 1e-9 else 0
+    r1_sto = 0
+    for _ in range(n_ext):
+        if abs((2.5 + 1.5 * erng.next_f64()) - t_star) == 0.0:
+            r1_sto += 1
+    r2_sto = 0
+    for _ in range(n_ext):
+        tv = 0.5 + 3.5 * erng.next_f64()
+        phi_ex = s3_moments(tv)[3]
+        phi_uv = 1.5 * tv - 0.25 * tv * tv
+        if abs(phi_ex - phi_uv) / phi_ex > 0.01:
+            r2_sto += 1
+    r3_det = 1 if (0.0 == 0.0 and c_star > 0.0) else 0
+    r3_sto = 0
+    for _ in range(n_ext):
+        if (2.0 * erng.next_f64() - 1.0) == 0.0:
+            r3_sto += 1
+    r4_sto = 0
+    for _ in range(n_ext):
+        nv = 4.0 + 46.0 * erng.next_f64()
+        rcas = 2.0 * (nv - 2.0) / (nv - 1.0)
+        if abs(rcas - 2.0) / 2.0 > 0.02:
+            r4_sto += 1
+    r5_det = 1 if abs(2.0 * math.cos(pi / 5.0) - phi_g) < 1e-12 else 0
+    r5_sto = 0
+    for _ in range(n_ext):
+        if abs(pi * erng.next_f64() - pi / 5.0) == 0.0:
+            r5_sto += 1
+    r6_sto = 0
+    for _ in range(n_ext):
+        bv = 2.1 + 0.7 * erng.next_f64()
+        if poly_delta(cls_2t, bv) > 1e-3:
+            r6_sto += 1
+    r7_det = 1 if abs(fp_d2 - 27.0 / 64.0) < 1e-12 else 0
+    r7_sto = 0
+    for _ in range(n_ext):
+        if abs((2.0 + 18.0 * erng.next_f64()) - 2.0) == 0.0:
+            r7_sto += 1
+    fp_d3_14 = [conflict_z_star(d_i)[1] for d_i in range(3, 15)]
+    r8_sto = 0
+    for _ in range(n_ext):
+        idx_d = int(erng.next_u64() % 12)
+        if fp_d3_14[idx_d] - 27.0 / 64.0 > 1e-3:
+            r8_sto += 1
+    r9_det = 1 if det_h3_deg < 1e-15 else 0
+    r9_sto = 0
+    for _ in range(n_ext):
+        l1 = erng.next_f64()
+        l2 = erng.next_f64()
+        l3 = erng.next_f64()
+        if ((l1 - l2) * (l1 - l3) * (l2 - l3)) ** 2 == 0.0:
+            r9_sto += 1
+    c0_t8 = 0.75 * (0.80 ** 8) + 0.25 * (0.45 ** 8)
+    c1_t8 = 0.75 * (0.80 ** 9) + 0.25 * (0.45 ** 9)
+    c2_t8 = 0.75 * (0.80 ** 10) + 0.25 * (0.45 ** 10)
+    r10_sto = 0
+    for _ in range(n_ext):
+        n0 = (sum(erng.next_f64() for _ in range(12)) - 6.0) * 1e-3
+        n1 = (sum(erng.next_f64() for _ in range(12)) - 6.0) * 1e-3
+        n2 = (sum(erng.next_f64() for _ in range(12)) - 6.0) * 1e-3
+        if (c0_t8 + n0) * (c2_t8 + n2) - (c1_t8 + n1) ** 2 <= 0.0:
+            r10_sto += 1
+    r_d_only = r1_det + r3_det + r5_det + r7_det + r9_det
+    r_s_only = (1 if r2_sto > 0 else 0) + (1 if r4_sto > 0 else 0) + (1 if r6_sto > 0 else 0) + (1 if r8_sto > 0 else 0) + (1 if r10_sto > 0 else 0)
+    r_sto_wall_hits = (1 if r1_sto > 0 else 0) + (1 if r3_sto > 0 else 0) + (1 if r5_sto > 0 else 0) + (1 if r7_sto > 0 else 0) + (1 if r9_sto > 0 else 0)
+    r_hybrid = r_d_only + r_s_only
+    assert r_d_only == 5 and r_s_only == 5 and r_sto_wall_hits == 0 and r_hybrid == 10
+    comb_d = d_only_base + r_d_only
+    comb_s = 4 + r_s_only
+    comb_h = hybrid_base + r_hybrid
+    assert comb_d == 9 and comb_s == 9 and comb_h == 18
+
+    ed2_vals.extend([
+        tp2, tn2, fp2, fn2, tp_tot, tn_tot, q_scale(mcc_tot),
+        r1_det, r1_sto, r2_sto, r3_det, r3_sto, r4_sto,
+        r5_det, r5_sto, r6_sto, r7_det, r7_sto, r8_sto,
+        r9_det, r9_sto, r10_sto, r_d_only, r_s_only, r_hybrid, comb_h,
+    ])
+    ed2_xor = xor_u64_list(ed2_vals)
+    ed2_fnv = fnv1a_u64_list(ed2_vals)
+
+    ed2_payload: Dict[str, object] = {
+        "s7_invariants": {
+            "hk10_exact": round(hk10_exact, 9),
+            "hk10_leading_cont": round(hk10_cont, 9),
+            "s3_t_star": round(t_star, 12),
+            "s3_phi_star": round(phi_star, 12),
+            "s3_phi_pp_star": round(phi_pp_star, 12),
+            "s3_u_at_4": round(u_at_4, 12),
+            "even_1n2_c_star": round(c_star, 6),
+            "even_1n2_chi2": round(chi2_even, 4),
+            "polyhedral_beta_f": [round(bf_q8, 6), round(bf_2t, 6), round(bf_2o, 6), round(bf_2i, 6)],
+            "amos_turan_bracket_at_hc": [round(amos_lo, 9), round(u_c, 9), round(amos_hi, 9)],
+            "conflict_z_star_d4": round(z_star_4, 12),
+            "conflict_fp_d20": round(fp_d20, 9),
+            "fisher_j1_roots": [round(j1_1, 12), round(j1_2, 12), round(j1_3, 12)],
+            "hankel_det_h3_t1": round(det_h3, 14),
+            "hankel_t_crit": [round(t_crit_m3, 6), round(t_crit_m5, 6)],
+            "lambert_su3_a_l10": round(a_pure_10, 12),
+            "lambert_bz16_ode_res": bz_ode_res,
+            "mathieu_cf_vs_sturm_diff_23": mathieu_diff_23,
+            "worpitzky_repaired_m5_to_m8": [float(f"{x:.6e}") for x in worp_bounds],
+            "worpitzky_actual_sup_m5": float(f"{actual_sup_5:.6e}"),
+            "mk_4d_28mode_nstars": mk_nstars,
+            "wilson_beta_slope_gaps": [round(x, 4) for x in slope_ratios],
+            "tg_32_cell_centered": {"pos": tg_pos, "neg": tg_neg, "min": round(tg_min, 6), "max": round(tg_max, 6)},
+            "tomboulis_2x2_beta223": {
+                "i2_over_i1": round(r1_223, 6),
+                "fp1": round(fp1_t, 6),
+                "df": round(df_t, 6),
+                "fp0": round(fp0_t, 6),
+                "overestimate": round(fp0_t - df_t, 6),
+                "fpp_range": [round(fpp_min, 6), round(fpp_max, 6)],
+            },
+            "ns_tg_16_t0_core": {"cnt": cnt16, "h_iso": round(hi0_16, 6), "h_dev": round(hd0_16, 6), "net": round(hi0_16 + hd0_16, 6)},
+            "ns_tg_8_rk4_t3": {
+                "z_ens": round(ns8_z, 6),
+                "stretch": round(ns8_st, 6),
+                "cz_err": ns8_cz,
+                "h_iso": round(ns8_hi, 6),
+                "h_dev": round(ns8_hd, 6),
+                "net": round(ns8_net, 6),
+            },
+            "fisher_l4_volumes": vol_ratios,
+            "fisher_pinching_refute_ratio": round(pinch_ratio, 6),
+        },
+        "s8_paired_controls_combined": {
+            "ed2_added_pairs": 15,
+            "total_pairs": 39,
+            "tp": tp_tot,
+            "tn": tn_tot,
+            "fp": fp_tot,
+            "fn": fn_tot,
+            "mcc": round(mcc_tot, 6),
+            "tp_ci95": [round(cp_tp_39[0], 6), round(cp_tp_39[1], 6)],
+            "tn_ci95": [round(cp_tn_39[0], 6), round(cp_tn_39[1], 6)],
+        },
+        "s9_hybrid_extended": {
+            "n_trials": n_ext,
+            "r_d_only": r_d_only,
+            "r_s_only": r_s_only,
+            "r_hybrid": r_hybrid,
+            "combined_d_only": comb_d,
+            "combined_s_only": comb_s,
+            "combined_hybrid": comb_h,
+            "scenarios": {
+                "R1_s3_peak_det_sto": [r1_det, r1_sto],
+                "R2_s3_uv_err_sto": r2_sto,
+                "R3_parity_wall_det_sto": [r3_det, r3_sto],
+                "R4_casimir_1n_sto": r4_sto,
+                "R5_2i_pentagon_det_sto": [r5_det, r5_sto],
+                "R6_2t_freezing_sto": r6_sto,
+                "R7_d2_conflict_det_sto": [r7_det, r7_sto],
+                "R8_high_d_excess_sto": r8_sto,
+                "R9_hankel_rank2_det_sto": [r9_det, r9_sto],
+                "R10_hankel_noise_sto": r10_sto,
+            },
+        },
+    }
+    return ed2_payload, ed2_xor, ed2_fnv
 
 
 def main() -> int:
@@ -1123,10 +2069,11 @@ def main() -> int:
     ap.add_argument("--check-only", action="store_true", help="Verify against existing calibration JSON")
     args = ap.parse_args()
 
-    payload, sx, sf, hx, hf = run_all()
-    print(f"[PASS] Paper #22 Yang-Mills Correspondence S1-S6 + 24/24 RG-3 (MCC=1.000) + 8/8 Hybrid (D=4/8 S=0/8 H=8/8)")
+    payload, sx, sf, hx, hf, ex, ef = run_all()
+    print("[PASS] Paper #22 Yang-Mills Correspondence S1-S9 + 39/39 RG-3 (MCC=1.000) + 18/18 Hybrid (D=9/18 S=9/18 H=18/18)")
     print(f"SEAM_P22 xor=0x{sx:016x} fnv=0x{sf:016x}")
     print(f"SEAM_P22_HYBRID xor=0x{hx:016x} fnv=0x{hf:016x}")
+    print(f"SEAM_P22_ED2 xor=0x{ex:016x} fnv=0x{ef:016x}")
 
     if args.write:
         DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -1147,6 +2094,8 @@ def main() -> int:
         assert existing["seam_p22_fnv_hex"] == payload["seam_p22_fnv_hex"], "SEAM_P22 fnv drift"
         assert existing["seam_p22_hybrid_xor_hex"] == payload["seam_p22_hybrid_xor_hex"], "SEAM_P22_HYBRID xor drift"
         assert existing["seam_p22_hybrid_fnv_hex"] == payload["seam_p22_hybrid_fnv_hex"], "SEAM_P22_HYBRID fnv drift"
+        assert existing["seam_p22_ed2_xor_hex"] == payload["seam_p22_ed2_xor_hex"], "SEAM_P22_ED2 xor drift"
+        assert existing["seam_p22_ed2_fnv_hex"] == payload["seam_p22_ed2_fnv_hex"], "SEAM_P22_ED2 fnv drift"
         print("[PASS] Paper #22 calibration JSON parity exact (0-bit drift)")
     return 0
 

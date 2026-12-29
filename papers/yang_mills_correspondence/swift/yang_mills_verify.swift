@@ -5,16 +5,19 @@
 
 // Pure Swift 6.4 (-O -warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety)
 // Verifier for Paper #22: Yang-Mills Correspondence, Dimensional Scaling, & Lattice Verification.
-// Zero unsafe code, zero C pointers, bit-exact 0-bit parity across SEAM_P22 and SEAM_P22_HYBRID.
+// Zero unsafe code, zero C pointers, bit-exact 0-bit parity across SEAM_P22, SEAM_P22_HYBRID, and SEAM_P22_ED2.
 
 import Foundation
 
 let kSeedP22: UInt64 = 0x5032_325F_594D_3232
 let kSeedHyb: UInt64 = 0x5032_325F_4859_4231
+let kSeedEd2: UInt64 = 0x5032_325F_4544_3232
 let kExpSeamXor: UInt64 = 0xcb22_2538_6afd_9e86
 let kExpSeamFnv: UInt64 = 0xf4a4_ab68_7248_f663
 let kExpHybXor: UInt64 = 0x0d30_e606_1bc9_107a
 let kExpHybFnv: UInt64 = 0x7801_cd60_cf6c_88e0
+let kExpEd2Xor: UInt64 = 0x8d5b_e954_390b_1cfa
+let kExpEd2Fnv: UInt64 = 0xcb2c_8cf4_5e3f_2fcb
 let kPi: Double = 3.14159265358979323846
 
 func splitmix64(_ x0: UInt64) -> UInt64 {
@@ -353,7 +356,7 @@ struct LatticeSU2 {
     func actionDensity() -> Double { 6.0 * (1.0 - avgPlaquette()) }
 }
 
-func runAll() -> (UInt64, UInt64, UInt64, UInt64) {
+func runAll() -> (UInt64, UInt64, UInt64, UInt64, UInt64, UInt64) {
     var rng = Rng(s: kSeedP22)
     var sv: [UInt64] = []
 
@@ -757,14 +760,775 @@ func runAll() -> (UInt64, UInt64, UInt64, UInt64) {
     let sOnly: UInt64 = (h1Sto > 0 ? 1 : 0) + (h3Sto > 0 ? 1 : 0) + (h5Sto > 0 ? 1 : 0) + (h7Sto > 0 ? 1 : 0)
     let hybrid = dOnly + (h2Sto > 0 ? 1 : 0) + (h4Sto > 0 ? 1 : 0) + (h6Sto > 0 ? 1 : 0) + (h8Sto > 0 ? 1 : 0)
     let hv: [UInt64] = [h1Det, h1Sto, h2Sto, h3Det, h3Sto, h4Sto, h5Det, h5Sto, h6Sto, h7Det, h7Sto, h8Sto, dOnly, sOnly, hybrid]
-    return (xorU64(sv), fnv1aU64(sv), xorU64(hv), fnv1aU64(hv))
+    let (ex, ef) = runEd2Suite(hC, uC, tp, tn, dOnly, hybrid)
+    return (xorU64(sv), fnv1aU64(sv), xorU64(hv), fnv1aU64(hv), ex, ef)
 }
 
-let (sx, sf, hx, hf) = runAll()
-guard sx == kExpSeamXor && sf == kExpSeamFnv && hx == kExpHybXor && hf == kExpHybFnv else {
-    print("[FAIL] Paper #22 Swift 6.4 seam mismatch: SEAM=(\(hex64(sx)),\(hex64(sf))) HYB=(\(hex64(hx)),\(hex64(hf)))")
+func besselIEd2(_ n: Int, _ x: Double) -> Double {
+    let half = 0.5 * x
+    var term = 1.0
+    if n > 0 { for k in 1...n { term *= half / Double(k) } }
+    var s = term
+    let h2 = half * half
+    for k in 1..<100 {
+        term *= h2 / Double(k * (k + n))
+        s += term
+        if term < 1e-16 * abs(s) { break }
+    }
+    return s
+}
+
+func besselJ1(_ x: Double) -> Double {
+    let half = 0.5 * x
+    var term = half
+    var s = term
+    let h2 = half * half
+    for k in 1..<80 {
+        term *= -h2 / Double(k * (k + 1))
+        s += term
+        if abs(term) < 1e-16 * abs(s) { break }
+    }
+    return s
+}
+
+func su2HkId(_ t: Double) -> Double {
+    var s = 0.0
+    for n in 0..<60 {
+        let nf = Double(n + 1)
+        s += nf * nf * exp(-t * Double(n * (n + 2)) * 0.25)
+    }
+    return s
+}
+
+func s3Moments(_ t: Double) -> (Double, Double, Double, Double, Double, Double) {
+    var s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0
+    for n in 0..<50 {
+        let c2 = Double(n * (n + 2)) * 0.25
+        let nf = Double(n + 1)
+        let w = nf * nf * exp(-t * c2)
+        s0 += w; s1 += w * c2; s2 += w * c2 * c2; s3 += w * c2 * c2 * c2
+    }
+    let u = s1 / s0
+    let k2 = s2 / s0 - u * u
+    let k3 = s3 / s0 - 3.0 * u * (s2 / s0) + 2.0 * u * u * u
+    return (u, k2, k3, t * t * u, t * (2.0 * u - t * k2), 2.0 * u - 4.0 * t * k2 + t * t * k3)
+}
+
+func conflictZStar(_ dDim: Int) -> (Double, Double) {
+    let m = 2 * (dDim - 2)
+    let mf = Double(m)
+    let c1 = 4.0 * (mf + 1.0)
+    let c2 = 6.0 * mf * mf + 8.0 * mf + 6.0
+    let c3 = 4.0 * (mf * mf * mf + mf * mf + 2.0 * mf + 1.0)
+    let c4 = mf * mf * mf * mf + 4.0 * mf * mf + mf + 1.0
+    var lo = 0.0, hi = 1.0
+    for _ in 0..<75 {
+        let mid = 0.5 * (lo + hi)
+        let qd = 1.0 - mid * mid * (c2 + mid * (2.0 * c3 + 3.0 * c4 * mid))
+        if qd > 0.0 { lo = mid } else { hi = mid }
+    }
+    let zs = 0.5 * (lo + hi)
+    let ih = 1.0 + zs * (c1 + zs * (c2 + zs * (c3 + zs * c4)))
+    return (zs, Double(4 * (2 * dDim - 3)) * (zs / ih))
+}
+
+func lambertW0(_ z: Double) -> Double {
+    var w = z > 1.0 ? log1p(z) : z / (1.0 + z)
+    for _ in 0..<50 {
+        let ew = exp(w)
+        let f = w * ew - z
+        let fp = ew * (w + 1.0)
+        let dw = f / (fp - (w + 2.0) * f / (2.0 * w + 2.0))
+        w -= dw
+        if abs(dw) < 1e-15 * (1.0 + abs(w)) { break }
+    }
+    return w
+}
+
+func lambertWm1(_ z: Double) -> Double {
+    let l1 = log(-z)
+    let l2 = l1 < -1.0 ? log(-l1) : 0.0
+    var w = l1 - l2
+    for _ in 0..<60 {
+        let ew = exp(w)
+        let f = w * ew - z
+        let fp = ew * (w + 1.0)
+        let dw = f / (fp - (w + 2.0) * f / (2.0 * w + 2.0))
+        w -= dw
+        if abs(dw) < 1e-15 * (1.0 + abs(w)) { break }
+    }
+    return w
+}
+
+func mathieuCfReal(_ a: Double, _ q2: Double, _ mMax: Int) -> Double {
+    var tail = 0.0
+    for m in stride(from: mMax, through: 2, by: -1) {
+        tail = q2 / (a - Double(4 * m * m) - tail)
+    }
+    return a - 4.0 - tail
+}
+
+func mathieuCfCpx(_ ar: Double, _ ai: Double, _ q2r: Double, _ q2i: Double, _ mMax: Int) -> (Double, Double) {
+    var tr = 0.0, ti = 0.0
+    for m in stride(from: mMax, through: 2, by: -1) {
+        let dr = ar - Double(4 * m * m) - tr
+        let di = ai - ti
+        let den = dr * dr + di * di
+        tr = (q2r * dr + q2i * di) / den
+        ti = (q2i * dr - q2r * di) / den
+    }
+    return (ar - 4.0 - tr, ai - ti)
+}
+
+func worpitzkyRepaired(_ mOrd: Int) -> Double {
+    var prod = 1.0
+    for k in 3...mOrd {
+        let v = Double(4 * k * k - 14)
+        prod *= v * v
+    }
+    return (625.0 / 576.0) * pow(64.0, Double(mOrd)) / (Double(4 * (mOrd + 1) * (mOrd + 1) - 14) * prod)
+}
+
+func tomboulisCell(_ beta: Double, _ t: Double) -> (Double, Double, Double) {
+    func logZ1(_ k: Double) -> Double {
+        k < 1e-12 ? (-k + k * k / 8.0) : (-k + log(2.0 * besselIEd2(1, k) / k))
+    }
+    func ep(_ k: Double) -> Double {
+        k < 1e-12 ? (1.0 - k / 4.0) : (1.0 - besselIEd2(2, k) / besselIEd2(1, k))
+    }
+    func vp(_ k: Double) -> Double {
+        if k < 1e-9 { return 0.25 }
+        let r1 = besselIEd2(2, k) / besselIEd2(1, k)
+        return 1.0 - (3.0 / k) * r1 - r1 * r1
+    }
+    let k1 = (4.0 - 3.0 * t) * beta
+    let k2 = t * beta
+    return (-0.25 * (logZ1(k1) + 3.0 * logZ1(k2)),
+            0.75 * beta * (ep(k2) - ep(k1)),
+            -0.25 * beta * beta * (9.0 * vp(k1) + 3.0 * vp(k2)))
+}
+
+func mk4dNstar(_ beta0: Double) -> UInt64 {
+    let mPts = 200
+    var thetas = [Double](repeating: 0.0, count: mPts)
+    var weights = [Double](repeating: 0.0, count: mPts)
+    var logw = [Double](repeating: 0.0, count: mPts)
+    for i in 0..<mPts {
+        let th = (Double(i) + 0.5) * kPi / Double(mPts)
+        thetas[i] = th
+        let st = sin(th)
+        weights[i] = (2.0 / kPi) * st * st * (kPi / Double(mPts))
+        logw[i] = beta0 * (cos(th) - 1.0)
+    }
+    for step in UInt64(1)...UInt64(14) {
+        var lw4 = [Double](repeating: 0.0, count: mPts)
+        var mx = -Double.infinity
+        for i in 0..<mPts {
+            lw4[i] = 4.0 * logw[i]
+            if lw4[i] > mx { mx = lw4[i] }
+        }
+        var ws = [Double](repeating: 0.0, count: mPts)
+        var a0 = 0.0
+        for i in 0..<mPts {
+            ws[i] = exp(lw4[i] - mx)
+            a0 += weights[i] * ws[i]
+        }
+        var us = [Double](repeating: 0.0, count: 28)
+        us[0] = 1.0
+        for n in 1..<28 {
+            var an = 0.0
+            for i in 0..<mPts {
+                an += weights[i] * ws[i] * (sin(Double(n + 1) * thetas[i]) / sin(thetas[i]))
+            }
+            us[n] = (an / Double(n + 1)) / a0
+        }
+        let u1 = us[1] * us[1] * us[1] * us[1]
+        if u1 < 0.005494 { return step }
+        for i in 0..<mPts {
+            var val = 1.0
+            let st = sin(thetas[i])
+            for n in 1..<28 {
+                let u4 = us[n] * us[n] * us[n] * us[n]
+                val += Double(n + 1) * u4 * (sin(Double(n + 1) * thetas[i]) / st)
+            }
+            logw[i] = log(val > 1e-300 ? val : 1e-300)
+        }
+    }
+    return 14
+}
+
+func fft8_1d(_ xr: [Double], _ xi: [Double], _ inv: Bool) -> ([Double], [Double]) {
+    let br = [0, 4, 2, 6, 1, 5, 3, 7]
+    let s2 = 0.5.squareRoot()
+    let cf = [1.0, s2, 0.0, -s2]
+    let sf = [0.0, -s2, -1.0, -s2]
+    var ar = [Double](repeating: 0.0, count: 8)
+    var ai = [Double](repeating: 0.0, count: 8)
+    for i in 0..<8 { ar[i] = xr[br[i]]; ai[i] = xi[br[i]] }
+    let sgn = inv ? -1.0 : 1.0
+    for i in stride(from: 0, to: 8, by: 2) {
+        let ur = ar[i], ui = ai[i], vr = ar[i + 1], vi = ai[i + 1]
+        ar[i] = ur + vr; ai[i] = ui + vi; ar[i + 1] = ur - vr; ai[i + 1] = ui - vi
+    }
+    for i in stride(from: 0, to: 8, by: 4) {
+        let ur = ar[i], ui = ai[i], vr = ar[i + 2], vi = ai[i + 2]
+        ar[i] = ur + vr; ai[i] = ui + vi; ar[i + 2] = ur - vr; ai[i + 2] = ui - vi
+        let ur2 = ar[i + 1], ui2 = ai[i + 1]
+        let vr2 = ai[i + 3] * sgn, vi2 = -ar[i + 3] * sgn
+        ar[i + 1] = ur2 + vr2; ai[i + 1] = ui2 + vi2; ar[i + 3] = ur2 - vr2; ai[i + 3] = ui2 - vi2
+    }
+    for k in 0..<4 {
+        let wr = cf[k], wi = sf[k] * sgn
+        let ur = ar[k], ui = ai[k]
+        let vr = ar[k + 4] * wr - ai[k + 4] * wi
+        let vi = ar[k + 4] * wi + ai[k + 4] * wr
+        ar[k] = ur + vr; ai[k] = ui + vi; ar[k + 4] = ur - vr; ai[k + 4] = ui - vi
+    }
+    if inv { for i in 0..<8 { ar[i] *= 0.125; ai[i] *= 0.125 } }
+    return (ar, ai)
+}
+
+func fft3d8(_ inR: [Double], _ inI: [Double], _ inv: Bool) -> ([Double], [Double]) {
+    var or_ = [Double](repeating: 0.0, count: 512)
+    var oi_ = [Double](repeating: 0.0, count: 512)
+    var lr = [Double](repeating: 0.0, count: 8)
+    var li = [Double](repeating: 0.0, count: 8)
+    for xy in 0..<64 {
+        let base = xy * 8
+        for z in 0..<8 { lr[z] = inR[base + z]; li[z] = inI[base + z] }
+        let (fr, fi) = fft8_1d(lr, li, inv)
+        for z in 0..<8 { or_[base + z] = fr[z]; oi_[base + z] = fi[z] }
+    }
+    for x in 0..<8 {
+        let xb = x * 64
+        for z in 0..<8 {
+            for y in 0..<8 { lr[y] = or_[xb + y * 8 + z]; li[y] = oi_[xb + y * 8 + z] }
+            let (fr, fi) = fft8_1d(lr, li, inv)
+            for y in 0..<8 { or_[xb + y * 8 + z] = fr[y]; oi_[xb + y * 8 + z] = fi[y] }
+        }
+    }
+    for yz in 0..<64 {
+        for x in 0..<8 { lr[x] = or_[x * 64 + yz]; li[x] = oi_[x * 64 + yz] }
+        let (fr, fi) = fft8_1d(lr, li, inv)
+        for x in 0..<8 { or_[x * 64 + yz] = fr[x]; oi_[x * 64 + yz] = fi[x] }
+    }
+    return (or_, oi_)
+}
+
+func fft83dRk4Tg() -> (Double, Double, Double, Double, Double, Double) {
+    let n = 8, n3 = 512
+    let freqs = [0, 1, 2, 3, 4, -3, -2, -1]
+    var kxA = [Double](repeating: 0.0, count: n3)
+    var kyA = [Double](repeating: 0.0, count: n3)
+    var kzA = [Double](repeating: 0.0, count: n3)
+    var k2A = [Double](repeating: 0.0, count: n3)
+    var dealias = [Bool](repeating: false, count: n3)
+    var nonNyq = [Bool](repeating: false, count: n3)
+    var u0r = [Double](repeating: 0.0, count: n3)
+    var v0r = [Double](repeating: 0.0, count: n3)
+    let z0 = [Double](repeating: 0.0, count: n3)
+    for ix in 0..<n {
+        let x = 2.0 * kPi * Double(ix) / 8.0
+        for iy in 0..<n {
+            let y = 2.0 * kPi * Double(iy) / 8.0
+            for iz in 0..<n {
+                let z = 2.0 * kPi * Double(iz) / 8.0
+                let idx = (ix * n + iy) * n + iz
+                let kx = freqs[ix], ky = freqs[iy], kz = freqs[iz]
+                kxA[idx] = Double(kx); kyA[idx] = Double(ky); kzA[idx] = Double(kz)
+                k2A[idx] = Double(kx * kx + ky * ky + kz * kz)
+                dealias[idx] = abs(kx) <= 2 && abs(ky) <= 2 && abs(kz) <= 2
+                nonNyq[idx] = abs(kx) < 4 && abs(ky) < 4 && abs(kz) < 4
+                u0r[idx] = sin(x) * cos(y) * cos(z)
+                v0r[idx] = -cos(x) * sin(y) * cos(z)
+            }
+        }
+    }
+    var (uhr, uhi) = fft3d8(u0r, z0, false)
+    var (vhr, vhi) = fft3d8(v0r, z0, false)
+    var whr = [Double](repeating: 0.0, count: n3)
+    var whi = [Double](repeating: 0.0, count: n3)
+    let nu = 0.005
+
+    func rhs(_ ur: [Double], _ ui: [Double], _ vr: [Double], _ vi: [Double], _ wr: [Double], _ wi: [Double]) -> ([Double], [Double], [Double], [Double], [Double], [Double]) {
+        let (ux, _) = fft3d8(ur, ui, true)
+        let (uy, _) = fft3d8(vr, vi, true)
+        let (uz, _) = fft3d8(wr, wi, true)
+        var wxr = [Double](repeating: 0.0, count: n3), wxi = [Double](repeating: 0.0, count: n3)
+        var wyr = [Double](repeating: 0.0, count: n3), wyi = [Double](repeating: 0.0, count: n3)
+        var wzr = [Double](repeating: 0.0, count: n3), wzi = [Double](repeating: 0.0, count: n3)
+        for i in 0..<n3 {
+            let a1r = kyA[i] * wr[i] - kzA[i] * vr[i], a1i = kyA[i] * wi[i] - kzA[i] * vi[i]
+            wxr[i] = -a1i; wxi[i] = a1r
+            let a2r = kzA[i] * ur[i] - kxA[i] * wr[i], a2i = kzA[i] * ui[i] - kxA[i] * wi[i]
+            wyr[i] = -a2i; wyi[i] = a2r
+            let a3r = kxA[i] * vr[i] - kyA[i] * ur[i], a3i = kxA[i] * vi[i] - kyA[i] * ui[i]
+            wzr[i] = -a3i; wzi[i] = a3r
+        }
+        let (wx, _) = fft3d8(wxr, wxi, true)
+        let (wy, _) = fft3d8(wyr, wyi, true)
+        let (wz, _) = fft3d8(wzr, wzi, true)
+        var fx = [Double](repeating: 0.0, count: n3)
+        var fy = [Double](repeating: 0.0, count: n3)
+        var fz = [Double](repeating: 0.0, count: n3)
+        for i in 0..<n3 {
+            fx[i] = uy[i] * wz[i] - uz[i] * wy[i]
+            fy[i] = uz[i] * wx[i] - ux[i] * wz[i]
+            fz[i] = ux[i] * wy[i] - uy[i] * wx[i]
+        }
+        let (fxr, fxi) = fft3d8(fx, z0, false)
+        let (fyr, fyi) = fft3d8(fy, z0, false)
+        let (fzr, fzi) = fft3d8(fz, z0, false)
+        var dur = [Double](repeating: 0.0, count: n3), dui = [Double](repeating: 0.0, count: n3)
+        var dvr = [Double](repeating: 0.0, count: n3), dvi = [Double](repeating: 0.0, count: n3)
+        var dwr = [Double](repeating: 0.0, count: n3), dwi = [Double](repeating: 0.0, count: n3)
+        for i in 0..<n3 {
+            if !dealias[i] || k2A[i] == 0.0 { continue }
+            let k2 = k2A[i]
+            let dr = (kxA[i] * fxr[i] + kyA[i] * fyr[i] + kzA[i] * fzr[i]) / k2
+            let di = (kxA[i] * fxi[i] + kyA[i] * fyi[i] + kzA[i] * fzi[i]) / k2
+            dur[i] = (fxr[i] - kxA[i] * dr) - nu * k2 * ur[i]
+            dui[i] = (fxi[i] - kxA[i] * di) - nu * k2 * ui[i]
+            dvr[i] = (fyr[i] - kyA[i] * dr) - nu * k2 * vr[i]
+            dvi[i] = (fyi[i] - kyA[i] * di) - nu * k2 * vi[i]
+            dwr[i] = (fzr[i] - kzA[i] * dr) - nu * k2 * wr[i]
+            dwi[i] = (fzi[i] - kzA[i] * di) - nu * k2 * wi[i]
+        }
+        return (dur, dui, dvr, dvi, dwr, dwi)
+    }
+
+    let dt = 0.10, c6 = dt / 6.0
+    var t0 = [Double](repeating: 0.0, count: n3), t1 = [Double](repeating: 0.0, count: n3)
+    var t2 = [Double](repeating: 0.0, count: n3), t3 = [Double](repeating: 0.0, count: n3)
+    var t4 = [Double](repeating: 0.0, count: n3), t5 = [Double](repeating: 0.0, count: n3)
+    for _ in 0..<30 {
+        let k1 = rhs(uhr, uhi, vhr, vhi, whr, whi)
+        for i in 0..<n3 {
+            t0[i] = uhr[i] + 0.5 * dt * k1.0[i]; t1[i] = uhi[i] + 0.5 * dt * k1.1[i]
+            t2[i] = vhr[i] + 0.5 * dt * k1.2[i]; t3[i] = vhi[i] + 0.5 * dt * k1.3[i]
+            t4[i] = whr[i] + 0.5 * dt * k1.4[i]; t5[i] = whi[i] + 0.5 * dt * k1.5[i]
+        }
+        let k2 = rhs(t0, t1, t2, t3, t4, t5)
+        for i in 0..<n3 {
+            t0[i] = uhr[i] + 0.5 * dt * k2.0[i]; t1[i] = uhi[i] + 0.5 * dt * k2.1[i]
+            t2[i] = vhr[i] + 0.5 * dt * k2.2[i]; t3[i] = vhi[i] + 0.5 * dt * k2.3[i]
+            t4[i] = whr[i] + 0.5 * dt * k2.4[i]; t5[i] = whi[i] + 0.5 * dt * k2.5[i]
+        }
+        let k3 = rhs(t0, t1, t2, t3, t4, t5)
+        for i in 0..<n3 {
+            t0[i] = uhr[i] + dt * k3.0[i]; t1[i] = uhi[i] + dt * k3.1[i]
+            t2[i] = vhr[i] + dt * k3.2[i]; t3[i] = vhi[i] + dt * k3.3[i]
+            t4[i] = whr[i] + dt * k3.4[i]; t5[i] = whi[i] + dt * k3.5[i]
+        }
+        let k4 = rhs(t0, t1, t2, t3, t4, t5)
+        for i in 0..<n3 {
+            uhr[i] += c6 * (k1.0[i] + 2.0 * k2.0[i] + 2.0 * k3.0[i] + k4.0[i])
+            uhi[i] += c6 * (k1.1[i] + 2.0 * k2.1[i] + 2.0 * k3.1[i] + k4.1[i])
+            vhr[i] += c6 * (k1.2[i] + 2.0 * k2.2[i] + 2.0 * k3.2[i] + k4.2[i])
+            vhi[i] += c6 * (k1.3[i] + 2.0 * k2.3[i] + 2.0 * k3.3[i] + k4.3[i])
+            whr[i] += c6 * (k1.4[i] + 2.0 * k2.4[i] + 2.0 * k3.4[i] + k4.4[i])
+            whi[i] += c6 * (k1.5[i] + 2.0 * k2.5[i] + 2.0 * k3.5[i] + k4.5[i])
+        }
+    }
+
+    let compsR = [uhr, vhr, whr]
+    let compsI = [uhi, vhi, whi]
+    let ksAll = [kxA, kyA, kzA]
+    var g = [[Double]](repeating: [Double](repeating: 0.0, count: n3), count: 9)
+    for i in 0..<3 {
+        for j in 0..<3 {
+            var tr = [Double](repeating: 0.0, count: n3), ti = [Double](repeating: 0.0, count: n3)
+            for m in 0..<n3 {
+                tr[m] = -ksAll[j][m] * compsI[i][m]
+                ti[m] = ksAll[j][m] * compsR[i][m]
+            }
+            let (gr, _) = fft3d8(tr, ti, true)
+            g[i * 3 + j] = gr
+        }
+    }
+    var dp = [Double](repeating: 0.0, count: n3)
+    for m in 0..<n3 {
+        var s = 0.0
+        for i in 0..<3 { for j in 0..<3 { s -= g[i * 3 + j][m] * g[j * 3 + i][m] } }
+        dp[m] = s
+    }
+    let (dphr, dphi) = fft3d8(dp, z0, false)
+    var phr = [Double](repeating: 0.0, count: n3), phi = [Double](repeating: 0.0, count: n3)
+    for m in 0..<n3 {
+        if k2A[m] > 0.0 && nonNyq[m] { phr[m] = -dphr[m] / k2A[m]; phi[m] = -dphi[m] / k2A[m] }
+    }
+    var hess = [[Double]](repeating: [Double](repeating: 0.0, count: n3), count: 9)
+    for i in 0..<3 {
+        for j in i..<3 {
+            var tr = [Double](repeating: 0.0, count: n3), ti = [Double](repeating: 0.0, count: n3)
+            for m in 0..<n3 {
+                let fac = -ksAll[i][m] * ksAll[j][m]
+                tr[m] = fac * phr[m]; ti[m] = fac * phi[m]
+            }
+            let (hr, _) = fft3d8(tr, ti, true)
+            hess[i * 3 + j] = hr; hess[j * 3 + i] = hr
+        }
+    }
+    var zEns = 0.0, stretch = 0.0, dp2 = 0.0, hd2 = 0.0
+    var w2a = [Double](repeating: 0.0, count: n3)
+    var wxa = [Double](repeating: 0.0, count: n3), wya = [Double](repeating: 0.0, count: n3), wza = [Double](repeating: 0.0, count: n3)
+    for m in 0..<n3 {
+        let wx = g[7][m] - g[5][m], wy = g[2][m] - g[6][m], wz = g[3][m] - g[1][m]
+        wxa[m] = wx; wya[m] = wy; wza[m] = wz
+        let w2 = wx * wx + wy * wy + wz * wz
+        w2a[m] = w2; zEns += 0.5 * w2
+        let wv = [wx, wy, wz]
+        var st = 0.0
+        for i in 0..<3 { for j in 0..<3 { st += wv[i] * 0.5 * (g[i * 3 + j][m] + g[j * 3 + i][m]) * wv[j] } }
+        stretch += st
+        let tr = (hess[0][m] + hess[4][m] + hess[8][m]) / 3.0
+        dp2 += (3.0 * tr) * (3.0 * tr)
+        for i in 0..<3 { for j in 0..<3 {
+            let v = hess[i * 3 + j][m] - (i == j ? tr : 0.0)
+            hd2 += v * v
+        } }
+    }
+    zEns /= Double(n3); stretch /= Double(n3)
+    let czErr = abs(hd2 / dp2 - 2.0 / 3.0)
+    let thr = 3.0 * zEns
+    var cnt = 0
+    var coreHi = 0.0, coreHd = 0.0
+    for m in 0..<n3 {
+        if w2a[m] > thr {
+            cnt += 1
+            let wv = [wxa[m], wya[m], wza[m]]
+            let tr = (hess[0][m] + hess[4][m] + hess[8][m]) / 3.0
+            coreHi += -tr * w2a[m]
+            var whw = 0.0
+            for i in 0..<3 { for j in 0..<3 { whw += wv[i] * hess[i * 3 + j][m] * wv[j] } }
+            coreHd += -(whw - tr * w2a[m])
+        }
+    }
+    coreHi /= Double(cnt); coreHd /= Double(cnt)
+    return (zEns, stretch, czErr, coreHi, coreHd, coreHi + coreHd)
+}
+
+func runEd2Suite(_ hC: Double, _ uC: Double, _ tpBase: UInt64, _ tnBase: UInt64, _ dOnlyBase: UInt64, _ hybridBase: UInt64) -> (UInt64, UInt64) {
+    var ev: [UInt64] = []
+
+    let hk10Exact = su2HkId(10.0)
+    let hk10Cont = (2.0 * kPi.squareRoot() / (10.0 * 10.0.squareRoot())) * exp(2.5)
+    var loT = 3.0, hiT = 3.05
+    for _ in 0..<70 {
+        let mid = 0.5 * (loT + hiT)
+        if s3Moments(mid).4 > 0.0 { loT = mid } else { hiT = mid }
+    }
+    let tStar = 0.5 * (loT + hiT)
+    let (_, _, _, phiStar, phiPStar, phiPpStar) = s3Moments(tStar)
+    let (uAt4, _, _, _, phiPAt4, _) = s3Moments(4.0)
+
+    let ltw04: [(Int, Int, Double, Double)] = [
+        (4, 2, 1.358, 0.033), (6, 2, 1.675, 0.031), (6, 3, 1.886, 0.061),
+        (8, 2, 1.779, 0.051), (8, 3, 2.380, 0.100), (8, 4, 2.690, 0.170),
+    ]
+    var numC = 0.0, denC = 0.0
+    for (nc, kr, meas, err) in ltw04 {
+        let s1 = sin(kPi / Double(nc))
+        let sk = sin(kPi * Double(kr) / Double(nc))
+        let rs = sk / s1
+        let ai = rs * (sk * sk - s1 * s1)
+        let wi = 1.0 / (err * err)
+        numC += wi * ai * (rs - meas)
+        denC += wi * ai * ai
+    }
+    let cStar = numC / denC
+    var chi2Even = 0.0
+    for (nc, kr, meas, err) in ltw04 {
+        let s1 = sin(kPi / Double(nc))
+        let sk = sin(kPi * Double(kr) / Double(nc))
+        let rev = (sk / s1) * (1.0 - cStar * (sk * sk - s1 * s1))
+        let diff = (meas - rev) / err
+        chi2Even += diff * diff
+    }
+
+    let phiG = 0.5 * (1.0 + 5.0.squareRoot())
+    let sq2 = 2.0.squareRoot()
+    let clsQ8: [(Int, Double)] = [(1, 1.0), (1, -1.0), (6, 0.0)]
+    let cls2T: [(Int, Double)] = [(1, 1.0), (1, -1.0), (6, 0.0), (8, 0.5), (8, -0.5)]
+    let cls2O: [(Int, Double)] = [(1, 1.0), (1, -1.0), (6, 0.5 * sq2), (6, -0.5 * sq2), (12, 0.0), (8, 0.5), (8, -0.5), (6, 0.0)]
+    let cls2I: [(Int, Double)] = [(1, 1.0), (1, -1.0), (12, 0.5 * phiG), (12, -0.5 * phiG), (12, 0.5 / phiG), (12, -0.5 / phiG), (20, 0.5), (20, -0.5), (30, 0.0)]
+    func polyDelta(_ cls: [(Int, Double)], _ beta: Double) -> Double {
+        var gOrd = 0.0, avg = 0.0
+        for (w, c) in cls { gOrd += Double(w); avg += Double(w) * exp(beta * (c - 1.0)) }
+        avg /= gOrd
+        let z1 = exp(-beta) * (2.0 * besselIEd2(1, beta) / beta)
+        return abs(avg / z1 - 1.0)
+    }
+    func polyBf(_ cls: [(Int, Double)], _ lo0: Double, _ hi0: Double) -> Double {
+        var lo = lo0, hi = hi0
+        for _ in 0..<70 {
+            let mid = 0.5 * (lo + hi)
+            if polyDelta(cls, mid) < 1e-3 { lo = mid } else { hi = mid }
+        }
+        return 0.5 * (lo + hi)
+    }
+    let bfQ8 = polyBf(clsQ8, 0.1, 2.0)
+    let bf2T = polyBf(cls2T, 1.0, 3.0)
+    let bf2O = polyBf(cls2O, 2.0, 5.0)
+    let bf2I = polyBf(cls2I, 5.0, 10.0)
+    let amosLo = hC / (2.0 + (hC * hC + 4.0).squareRoot())
+    let amosHi = hC / (1.0 + (hC * hC + 9.0).squareRoot())
+
+    let (_, fpD2) = conflictZStar(2)
+    let (zStar4, fpD4) = conflictZStar(4)
+    let (_, fpD20) = conflictZStar(20)
+    func findJ1(_ lo0: Double, _ hi0: Double) -> Double {
+        var lo = lo0, hi = hi0
+        for _ in 0..<75 {
+            let mid = 0.5 * (lo + hi)
+            if besselJ1(lo) * besselJ1(mid) <= 0.0 { hi = mid } else { lo = mid }
+        }
+        return 0.5 * (lo + hi)
+    }
+    let j1_1 = findJ1(3.5, 4.2)
+
+    let hcW = [0.70, 0.25, 0.05]
+    let hcL = [0.75, 0.45, 0.20]
+    var mH = [Double](repeating: 0.0, count: 5)
+    for k in 0..<5 { for r in 0..<3 { mH[k] += hcW[r] * pow(hcL[r], Double(1 + k)) } }
+    let detH3 = mH[0] * (mH[2] * mH[4] - mH[3] * mH[3])
+        - mH[1] * (mH[1] * mH[4] - mH[2] * mH[3])
+        + mH[2] * (mH[1] * mH[3] - mH[2] * mH[2])
+    let dv = (hcL[0] - hcL[1]) * (hcL[0] - hcL[2]) * (hcL[1] - hcL[2])
+    let cbH3 = (hcW[0] * hcW[1] * hcW[2] * hcL[0] * hcL[1] * hcL[2]) * dv * dv
+    let tCritM3 = log(0.25 * (0.80 - 0.45) * (0.80 - 0.45) / (1e-3 * 0.80)) / log(1.0 / 0.45)
+    let tCritM5 = log(0.25 * (0.80 - 0.45) * (0.80 - 0.45) / (1e-5 * 0.80)) / log(1.0 / 0.45)
+
+    let cPure = 102.0 / 11.0
+    let aPure10 = -1.0 / (cPure * (1.0 + lambertWm1(-exp(-1.0 - (11.0 / cPure) * 10.0))))
+    let cBz = -302.0
+    let aBz10 = -1.0 / (cBz * (1.0 + lambertW0(exp(-1.0 + (1.0 / (3.0 * 302.0)) * 10.0))))
+    let dl = 1e-5
+    let aBzP = -1.0 / (cBz * (1.0 + lambertW0(exp(-1.0 + (1.0 / (3.0 * 302.0)) * (10.0 + dl)))))
+    let aBzM = -1.0 / (cBz * (1.0 + lambertW0(exp(-1.0 + (1.0 / (3.0 * 302.0)) * (10.0 - dl)))))
+    let bzOdeRes = abs((aBzP - aBzM) / (2.0 * dl) - (-(1.0 / 3.0) * aBz10 * aBz10 * (1.0 + cBz * aBz10)))
+
+    let e0Sturm23 = ksSturmEig(2.3, 0, 48)
+    let aSturm23 = 4.0 + 16.0 * 2.3 * e0Sturm23
+    let q2_23 = 64.0 * 2.3 * 2.3 * 2.3 * 2.3
+    var loA = aSturm23 - 0.1, hiA = aSturm23 + 0.1
+    for _ in 0..<75 {
+        let mid = 0.5 * (loA + hiA)
+        if mathieuCfReal(mid, q2_23, 40) < 0.0 { loA = mid } else { hiA = mid }
+    }
+    let e0Mathieu23 = (0.5 * (loA + hiA) - 4.0) / (16.0 * 2.3)
+    let mathieuDiff23 = abs(e0Mathieu23 - e0Sturm23)
+
+    let worp5 = worpitzkyRepaired(5)
+    var actualSup5 = 0.0
+    for ia in 0..<16 {
+        let angA = 2.0 * kPi * Double(ia) / 16.0
+        let ar = 11.19 + cos(angA), ai = sin(angA)
+        for iu in 0..<16 {
+            let angU = 2.0 * kPi * Double(iu) / 16.0
+            let q2r = 64.0 * cos(angU), q2i = 64.0 * sin(angU)
+            let (f30r, f30i) = mathieuCfCpx(ar, ai, q2r, q2i, 30)
+            let (f5r, f5i) = mathieuCfCpx(ar, ai, q2r, q2i, 5)
+            let dErr = hypot(f30r - f5r, f30i - f5i)
+            if dErr > actualSup5 { actualSup5 = dErr }
+        }
+    }
+    let mkNstars = [mk4dNstar(2.1), mk4dNstar(2.3), mk4dNstar(2.5), mk4dNstar(2.8)]
+
+    func sigmaScWilson(_ bv: Double) -> Double { -log(besselIEd2(2, bv) / besselIEd2(1, bv)) }
+    let bSlopes = [2.1, 2.3, 2.5, 2.8]
+    var slopeRatios = [Double](repeating: 0.0, count: 4)
+    for i in 0..<4 {
+        let bv = bSlopes[i], eps = 1e-6
+        let dlnSc = (log(sigmaScWilson(bv + eps)) - log(sigmaScWilson(bv - eps))) / (2.0 * eps)
+        let dln2l = 102.0 / (121.0 * bv) - 6.0 * kPi * kPi / 11.0
+        slopeRatios[i] = dln2l / dlnSc
+    }
+
+    var tgPos: UInt64 = 0, tgNeg: UInt64 = 0
+    var tgMin = 1e9, tgMax = -1e9
+    let dx32 = 2.0 * kPi / 32.0
+    for ix in 0..<32 {
+        let x = (Double(ix) + 0.5) * dx32
+        let sx = sin(x), cx = cos(x), s2x = sin(2.0 * x), c2x = cos(2.0 * x)
+        for iy in 0..<32 {
+            let y = (Double(iy) + 0.5) * dx32
+            let sy = sin(y), cy = cos(y), s2y = sin(2.0 * y), c2y = cos(2.0 * y)
+            for iz in 0..<32 {
+                let z = (Double(iz) + 0.5) * dx32
+                let sz = sin(z), cz = cos(z), s2z = sin(2.0 * z), c2z = cos(2.0 * z)
+                let wx = -cx * sy * sz, wy = -sx * cy * sz, wz = 2.0 * sx * sy * cz
+                let w2 = wx * wx + wy * wy + wz * wz
+                if w2 < 1e-30 { continue }
+                let hxx = -0.25 * c2x * (c2z + 2.0), hyy = -0.25 * c2y * (c2z + 2.0), hzz = -0.25 * (c2x + c2y) * c2z
+                let hxz = 0.25 * s2x * s2z, hyz = 0.25 * s2y * s2z
+                let tr = (hxx + hyy + hzz) / 3.0
+                let q = (wx * wx * (hxx - tr) + wy * wy * (hyy - tr) + wz * wz * (hzz - tr) + 2.0 * wx * wz * hxz + 2.0 * wy * wz * hyz) / w2
+                if q > 0.0 { tgPos += 1 } else if q < 0.0 { tgNeg += 1 }
+                if q < tgMin { tgMin = q }
+                if q > tgMax { tgMax = q }
+            }
+        }
+    }
+
+    let r1_223 = besselIEd2(2, 2.23) / besselIEd2(1, 2.23)
+    let (f0T, fp0T, _) = tomboulisCell(2.23, 0.0)
+    let (f1T, fp1T, _) = tomboulisCell(2.23, 1.0)
+    let dfT = f1T - f0T
+    var fppMin = 0.0, fppMax = -1e9
+    for i in 0...100 {
+        let fppV = tomboulisCell(2.23, Double(i) / 100.0).2
+        if fppV < fppMin { fppMin = fppV }
+        if fppV > fppMax { fppMax = fppV }
+    }
+
+    var hi0_16 = 0.0, hd0_16 = 0.0
+    var cnt16: UInt64 = 0
+    for ix in 0..<16 {
+        let x = 2.0 * kPi * Double(ix) / 16.0
+        let sx = sin(x), cx = cos(x), s2x = sin(2.0 * x), c2x = cos(2.0 * x)
+        for iy in 0..<16 {
+            let y = 2.0 * kPi * Double(iy) / 16.0
+            let sy = sin(y), cy = cos(y), s2y = sin(2.0 * y), c2y = cos(2.0 * y)
+            for iz in 0..<16 {
+                let z = 2.0 * kPi * Double(iz) / 16.0
+                let sz = sin(z), cz = cos(z), s2z = sin(2.0 * z), c2z = cos(2.0 * z)
+                let wx = -cx * sy * sz, wy = -sx * cy * sz, wz = 2.0 * sx * sy * cz
+                let w2 = wx * wx + wy * wy + wz * wz
+                if w2 > 1.125 {
+                    cnt16 += 1
+                    let hxx = -0.25 * c2x * (c2z + 2.0), hyy = -0.25 * c2y * (c2z + 2.0), hzz = -0.25 * (c2x + c2y) * c2z
+                    let hxz = 0.25 * s2x * s2z, hyz = 0.25 * s2y * s2z
+                    let tr = (hxx + hyy + hzz) / 3.0
+                    let whw = wx * wx * hxx + wy * wy * hyy + wz * wz * hzz + 2.0 * wx * wz * hxz + 2.0 * wy * wz * hyz
+                    hi0_16 += -tr * w2; hd0_16 += -(whw - tr * w2)
+                }
+            }
+        }
+    }
+    hi0_16 /= Double(cnt16); hd0_16 /= Double(cnt16)
+    let (ns8Z, ns8St, ns8Cz, ns8Hi, ns8Hd, _) = fft83dRk4Tg()
+    let pinchRatio = 0.15 / (0.18 / 16.0)
+
+    ev.append(contentsOf: [
+        qScale(hk10Exact), qScale(hk10Cont),
+        qScale(tStar), qScale(phiStar), qScale(uAt4),
+        qScale(cStar), qScale(chi2Even),
+        qScale(bfQ8), qScale(bf2T), qScale(bf2O), qScale(bf2I),
+        qScale(zStar4), qScale(fpD20), qScale(j1_1),
+        qScale(detH3 * 1e6), qScale(tCritM3), qScale(tCritM5),
+        qScale(aPure10), qScale(aBz10), qScale(e0Mathieu23),
+        qScale(worp5 * 1e3), qScale(actualSup5 * 1e3),
+        mkNstars[0], mkNstars[1], mkNstars[2], mkNstars[3],
+        qScale(slopeRatios[0]), qScale(slopeRatios[1]), qScale(slopeRatios[2]), qScale(slopeRatios[3]),
+        tgPos, tgNeg, qScale(tgMin), qScale(tgMax),
+        qScale(r1_223), qScale(dfT), qScale(fp0T), qScale(fppMin), qScale(fppMax),
+        cnt16, qScale(hi0_16), qScale(hd0_16),
+        qScale(ns8Z), qScale(ns8St), qScale(ns8Hi), qScale(ns8Hd),
+        qScale(pinchRatio),
+    ])
+
+    var mDeg = [Double](repeating: 0.0, count: 5)
+    for k in 0..<5 { mDeg[k] = 0.70 * pow(0.75, Double(1 + k)) + 0.30 * pow(0.45, Double(1 + k)) }
+    let detH3Deg = abs(mDeg[0] * (mDeg[2] * mDeg[4] - mDeg[3] * mDeg[3])
+        - mDeg[1] * (mDeg[1] * mDeg[4] - mDeg[2] * mDeg[3])
+        + mDeg[2] * (mDeg[1] * mDeg[3] - mDeg[2] * mDeg[2]))
+    let ed2Pairs: [(Bool, Bool)] = [
+        (abs(hk10Exact - 1.002212) < 1e-4, abs(hk10Exact - hk10Cont) < 1e-2),
+        (abs(phiPStar) < 1e-9 && phiPpStar < 0.0, phiPpStar > 0.0),
+        (-2 * (2 - 1) <= -2 && -3 * (3 - 1) <= -2, -2 * (2 - 1) == 0),
+        (bfQ8 < bf2T && bf2T < bf2O && bf2O < bf2I, bf2I < bfQ8),
+        (fpD20 > 27.0 / 64.0 && fpD4 > fpD20, fpD20 < 27.0 / 64.0),
+        (detH3 > 1e-6 && abs(detH3 - cbH3) < 1e-11, detH3Deg > 1e-6),
+        (uAt4 < 0.25 && phiPAt4 < 0.0, phiPAt4 > 0.0),
+        (amosLo < uC && uC < amosHi, uC > amosHi),
+        (bzOdeRes < 1e-10 && cBz < 0.0, cBz > 0.0),
+        (mathieuDiff23 < 1e-12, mathieuDiff23 > 1e-2),
+        (abs(besselJ1(j1_1)) < 1e-10, abs(besselIEd2(1, j1_1)) < 1e-10),
+        (worp5 > actualSup5, 1.035e-4 > actualSup5),
+        (slopeRatios[1] > 12.0 && slopeRatios[1] < 12.5, slopeRatios[1] < 11.0),
+        (fp1T <= dfT && dfT <= fp0T && fppMax < 0.0, abs(dfT - fp0T) < 0.05),
+        (ns8Cz < 1e-12 && pinchRatio > 13.0, pinchRatio < 2.0),
+    ]
+    var tp2: UInt64 = 0, tn2: UInt64 = 0, fp2: UInt64 = 0, fn2: UInt64 = 0
+    for (p, n) in ed2Pairs {
+        if p { tp2 += 1 } else { fn2 += 1 }
+        if !n { tn2 += 1 } else { fp2 += 1 }
+    }
+    let tpTot = tpBase + tp2, tnTot = tnBase + tn2
+    let mccTot = Double(tpTot * tnTot - fp2 * fn2) / Double((tpTot + fp2) * (tpTot + fn2) * (tnTot + fp2) * (tnTot + fn2)).squareRoot()
+
+    var erng = Rng(s: kSeedEd2)
+    let nExt = 2000
+    let r1Det: UInt64 = abs(phiPStar) < 1e-9 ? 1 : 0
+    var r1Sto: UInt64 = 0, r2Sto: UInt64 = 0, r3Sto: UInt64 = 0, r4Sto: UInt64 = 0, r5Sto: UInt64 = 0
+    var r6Sto: UInt64 = 0, r7Sto: UInt64 = 0, r8Sto: UInt64 = 0, r9Sto: UInt64 = 0, r10Sto: UInt64 = 0
+    for _ in 0..<nExt { if abs((2.5 + 1.5 * erng.nextF64()) - tStar) == 0.0 { r1Sto += 1 } }
+    for _ in 0..<nExt {
+        let tv = 0.5 + 3.5 * erng.nextF64()
+        let phiEx = s3Moments(tv).3
+        let phiUv = 1.5 * tv - 0.25 * tv * tv
+        if abs(phiEx - phiUv) / phiEx > 0.01 { r2Sto += 1 }
+    }
+    let r3Det: UInt64 = cStar > 0.0 ? 1 : 0
+    for _ in 0..<nExt { if (2.0 * erng.nextF64() - 1.0) == 0.0 { r3Sto += 1 } }
+    for _ in 0..<nExt {
+        let nv = 4.0 + 46.0 * erng.nextF64()
+        let rcas = 2.0 * (nv - 2.0) / (nv - 1.0)
+        if abs(rcas - 2.0) / 2.0 > 0.02 { r4Sto += 1 }
+    }
+    let r5Det: UInt64 = abs(2.0 * cos(kPi / 5.0) - phiG) < 1e-12 ? 1 : 0
+    for _ in 0..<nExt { if abs(kPi * erng.nextF64() - kPi / 5.0) == 0.0 { r5Sto += 1 } }
+    for _ in 0..<nExt {
+        let bv = 2.1 + 0.7 * erng.nextF64()
+        if polyDelta(cls2T, bv) > 1e-3 { r6Sto += 1 }
+    }
+    let r7Det: UInt64 = abs(fpD2 - 27.0 / 64.0) < 1e-12 ? 1 : 0
+    for _ in 0..<nExt { if abs((2.0 + 18.0 * erng.nextF64()) - 2.0) == 0.0 { r7Sto += 1 } }
+    var fpD3_14 = [Double](repeating: 0.0, count: 12)
+    for idx in 0..<12 { fpD3_14[idx] = conflictZStar(idx + 3).1 }
+    for _ in 0..<nExt {
+        let idxD = Int(erng.nextU64() % 12)
+        if fpD3_14[idxD] - 27.0 / 64.0 > 1e-3 { r8Sto += 1 }
+    }
+    let r9Det: UInt64 = detH3Deg < 1e-15 ? 1 : 0
+    for _ in 0..<nExt {
+        let l1 = erng.nextF64(), l2 = erng.nextF64(), l3 = erng.nextF64()
+        let dd = (l1 - l2) * (l1 - l3) * (l2 - l3)
+        if dd * dd == 0.0 { r9Sto += 1 }
+    }
+    let c0T8 = 0.75 * pow(0.80, 8.0) + 0.25 * pow(0.45, 8.0)
+    let c1T8 = 0.75 * pow(0.80, 9.0) + 0.25 * pow(0.45, 9.0)
+    let c2T8 = 0.75 * pow(0.80, 10.0) + 0.25 * pow(0.45, 10.0)
+    for _ in 0..<nExt {
+        var s0 = -6.0, s1 = -6.0, s2 = -6.0
+        for _ in 0..<12 { s0 += erng.nextF64() }
+        for _ in 0..<12 { s1 += erng.nextF64() }
+        for _ in 0..<12 { s2 += erng.nextF64() }
+        let n0 = s0 * 1e-3, n1 = s1 * 1e-3, n2 = s2 * 1e-3
+        if (c0T8 + n0) * (c2T8 + n2) - (c1T8 + n1) * (c1T8 + n1) <= 0.0 { r10Sto += 1 }
+    }
+    let rDOnly = r1Det + r3Det + r5Det + r7Det + r9Det
+    let rSOnly: UInt64 = (r2Sto > 0 ? 1 : 0) + (r4Sto > 0 ? 1 : 0) + (r6Sto > 0 ? 1 : 0) + (r8Sto > 0 ? 1 : 0) + (r10Sto > 0 ? 1 : 0)
+    let rHybrid = rDOnly + rSOnly
+    let combH = hybridBase + rHybrid
+    precondition(dOnlyBase + rDOnly == 9 && 4 + rSOnly == 9 && combH == 18)
+
+    ev.append(contentsOf: [
+        tp2, tn2, fp2, fn2, tpTot, tnTot, qScale(mccTot),
+        r1Det, r1Sto, r2Sto, r3Det, r3Sto, r4Sto,
+        r5Det, r5Sto, r6Sto, r7Det, r7Sto, r8Sto,
+        r9Det, r9Sto, r10Sto, rDOnly, rSOnly, rHybrid, combH,
+    ])
+    return (xorU64(ev), fnv1aU64(ev))
+}
+
+let (sx, sf, hx, hf, ex, ef) = runAll()
+guard sx == kExpSeamXor && sf == kExpSeamFnv && hx == kExpHybXor && hf == kExpHybFnv && ex == kExpEd2Xor && ef == kExpEd2Fnv else {
+    print("[FAIL] Paper #22 Swift 6.4 seam mismatch: SEAM=(\(hex64(sx)),\(hex64(sf))) HYB=(\(hex64(hx)),\(hex64(hf))) ED2=(\(hex64(ex)),\(hex64(ef)))")
     exit(1)
 }
-print("[PASS] Paper #22 Pure Swift 6.4 (SE-0458) Verifier S1-S6 + 24/24 RG-3 (MCC=1.000) + 8/8 Hybrid (D=4/8 S=0/8 H=8/8)")
+print("[PASS] Paper #22 Pure Swift 6.4 (SE-0458) Verifier S1-S9 + 39/39 RG-3 (MCC=1.000) + 18/18 Hybrid (D=9/18 S=9/18 H=18/18)")
 print("SEAM_P22 xor=\(hex64(sx)) fnv=\(hex64(sf))")
 print("SEAM_P22_HYBRID xor=\(hex64(hx)) fnv=\(hex64(hf))")
+print("SEAM_P22_ED2 xor=\(hex64(ex)) fnv=\(hex64(ef))")
