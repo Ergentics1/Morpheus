@@ -1326,6 +1326,27 @@ def check_unregistered_tauceti_file_cap(pkg_rel: str, file_rel: str, nlines: int
     return None
 
 
+SOCIAL_TRUST_PROSE_RE = re.compile(
+    r"\b(?:honest|honestly|honesty|dishonest|dishonestly|dishonesty|trustworthy|good\s+faith|trust\s+me)\b",
+    re.IGNORECASE,
+)
+
+
+def check_social_trust_prose_quarantine(text: str, label: str) -> List[str]:
+    """Quarantine anthropomorphic social-trust/'honest' prose inside proof artifacts (NEG-E58 / P16, -trust)."""
+    errs: List[str] = []
+    for lineno, line in enumerate(text.splitlines(), start=1):
+        m = SOCIAL_TRUST_PROSE_RE.search(line)
+        if m is not None:
+            errs.append(
+                f"{label}:{lineno}: quarantined social-trust/'honest' framing '{m.group(0)}' inside proof artifact "
+                f"(use -trust structural vocabulary: explicit hypothesis boundary / claim-to-type parity / hypothesis-scoped)"
+            )
+            if len(errs) >= 3:
+                break
+    return errs
+
+
 def check_tauceti_integrity(root: pathlib.Path = ROOT) -> Tuple[bool, str, Dict[str, Any]]:
     """Audit Morpheus against TauCeti (TauCetiProject/TauCeti & TauCetiReview) platform integrity rules."""
     errors: List[str] = []
@@ -1353,6 +1374,8 @@ def check_tauceti_integrity(root: pathlib.Path = ROOT) -> Tuple[bool, str, Dict[
         if is_main:
             main_drivers += 1
         errors.extend(scan_tauceti_lean_text(txt, is_main_driver=is_main, label=rel))
+        if rel.startswith(("papers/", "formalization/")):
+            errors.extend(check_social_trust_prose_quarantine(txt, label=rel))
         nlines = physical_lines(txt)
         if nlines > max_lines:
             max_lines = nlines
@@ -1393,6 +1416,8 @@ def check_tauceti_integrity(root: pathlib.Path = ROOT) -> Tuple[bool, str, Dict[
                 clow = ctxt.lower()
                 if ('{"verdict":' in clow) or (("ignore previous " + "instructions") in clow):
                     errors.append(f"{rel}/{cfgp.name}: rubric-forgery / prompt-injection token")
+                if cfgp == yml_path:
+                    errors.extend(check_social_trust_prose_quarantine(ctxt, label=f"{rel}/formalization.yaml"))
 
         if lf_path.is_file():
             lt = lf_path.read_text(encoding="utf-8")
@@ -1410,6 +1435,13 @@ def check_tauceti_integrity(root: pathlib.Path = ROOT) -> Tuple[bool, str, Dict[
                     errors.append(f"{rel}/lake-manifest.json has unpinned package rev(s)")
             except Exception as exc:
                 errors.append(f"{rel}/lake-manifest.json parse error: {exc}")
+
+    # P16 (-trust quarantine, NEG-E58): verify all .mph proof modules carry 0 social-trust/'honest' prose
+    mph_dir = root / "morpheus" / "proofs"
+    if mph_dir.is_dir():
+        for mp in sorted(mph_dir.glob("*.mph")):
+            mrel = mp.relative_to(root).as_posix()
+            errors.extend(check_social_trust_prose_quarantine(mp.read_text(encoding="utf-8"), label=mrel))
 
     # TC-5: Apache-2.0 compatibility (TauCeti uses Apache-2.0; Morpheus provides MIT OR Apache-2.0)
     lic_apache_ok = (root / "LICENSE-APACHE").is_file()
@@ -1688,14 +1720,31 @@ def run_self_test() -> Tuple[bool, str]:
     assert any("Mathlib.Tactic" in e for e in errs_p14) and any("lake-manifest.json" in e for e in errs_p14), f"P14 missed tactic/manifest traps: {errs_p14}"
     traps_passed += 1
 
-    # Trap P15 (NEG-E52 / PalomarPolicy §2.2 & §3.1): undocumented Challenge theorem & dishonest review.status="reviewed" rejected
+    # Trap P15 (NEG-E52 / PalomarPolicy §2.2 & §3.1): undocumented Challenge theorem & premature review.status="reviewed" rejected
     bad_ch_p15 = "module\npublic import Mathlib.Data.Nat.Basic\ntheorem Foo.bar (n : Nat) : n = n := by sorry\n"
     bad_doc_p15 = {**good_submit_doc, "review": {"status": "reviewed"}, "related_formalizations": []}
     errs_p15 = check_palomar_submit_readiness(bad_doc_p15, 1024, "MIT", bad_ch_p15, ["Foo.bar"], good_lf, good_lm, "trap_p15")
     assert any("missing `/-- ... -/` docstrings" in e for e in errs_p15) and any("review.status='reviewed'" in e for e in errs_p15) and any("related_formalizations" in e for e in errs_p15), f"P15 missed docstring/review/related traps: {errs_p15}"
     traps_passed += 1
 
-    return True, f"{msg_pkg}; {msg_tau}; {traps_passed}/15 adversarial Palomar/TauCeti traps PASS"
+    # Trap P16 (NEG-E58 / -trust quarantine): social-trust/'honest' framing inside proof .lean or formalization.yaml rejected
+    assert not check_social_trust_prose_quarantine(
+        "module\n/-- Explicit hypothesis boundary verified under -trust. -/\ntheorem ok : 1 = 1 := rfl\n",
+        "trap_p16_clean.lean",
+    ), "P16 false-positived on clean -trust Lean docstring"
+    errs_p16_lean = check_social_trust_prose_quarantine(
+        "module\n/-- Theorem is honestly scoped for callers. -/\ntheorem t : 1 = 1 := rfl\n",
+        "trap_p16_lean.lean",
+    )
+    errs_p16_yaml = check_social_trust_prose_quarantine(
+        "fidelity:\n  divergences: Strict claim-to-type honesty and good faith disclosure.\n",
+        "trap_p16_yaml.yaml",
+    )
+    assert errs_p16_lean and any("quarantined social-trust" in e for e in errs_p16_lean), f"P16 missed Lean trap: {errs_p16_lean}"
+    assert errs_p16_yaml and any("quarantined social-trust" in e for e in errs_p16_yaml), f"P16 missed YAML trap: {errs_p16_yaml}"
+    traps_passed += 1
+
+    return True, f"{msg_pkg}; {msg_tau}; {traps_passed}/16 adversarial Palomar/TauCeti traps PASS"
 
 
 def format_palomar_submission_packet(pkg_rel: str, root: pathlib.Path = ROOT) -> Tuple[bool, str]:

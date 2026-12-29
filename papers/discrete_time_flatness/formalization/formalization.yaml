@@ -52,7 +52,7 @@ sources:
       Release v1.26.0, PRISMA-Math v1.5, received by Hexagon Math as
       hexagon:2612.08538 under Hex 1.0, SHA-256
       0a6105a815a3943329beb4025ec872c1b4e4f8dd02026397fdde266732cde56c). While
-      the frozen v1.26.0 submission PDF honestly documented the Edition 3
+      the frozen v1.26.0 submission PDF explicitly documented the Edition 3
       10/14 proved + 4/14 partial Mathlib4 state, this companion formalization
       subsequently discharged all 4 former-partial declarations to 14/14 proved
       (0 partial) paired with 40 choice-free Pure Lean 4.36.0 theorems in

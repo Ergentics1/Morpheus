@@ -348,7 +348,7 @@ automation:
         formalization of Horizon Synthesis Piece I (4/7 canonical AMS
         statements completely proved; 3/7 partial with exact Lean-vs-external
         boundaries) under strict NEG-W29, NEG-W31, NEG-W32, NEG-E17, NEG-E19,
-        NEG-E20, NEG-E21, and NEG-E22 claim-to-type honesty and perturbed
+        NEG-E20, NEG-E21, and NEG-E22 claim-to-type parity and perturbed
         three-body dynamical error-bound standards.
   spend_usd: "not tracked"
   notes: >-
@@ -360,7 +360,7 @@ automation:
 fidelity:
   divergences: >-
     Strict NEG-W29 / NEG-W31 / NEG-W32 / NEG-E17 / NEG-E19 / NEG-E20 / NEG-E21 /
-    NEG-E22 scope honesty (4/7 canonical statements completely proved in Lean,
+    NEG-E22 explicit scope boundary (4/7 canonical statements completely proved in Lean,
     3/7 partial) and explicit prior-literature positioning:
     (1) Prior-literature positioning (NEG-E21): the equal-mass planar shape-sphere
     reduction, zero-angular-momentum Hopf connection, and reduced kinetic metric

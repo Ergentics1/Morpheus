@@ -309,7 +309,7 @@ automation:
         Directed to build and refine a self-contained Tier F1 Mathlib4 +
         3-kernel Palomar formalization covering all 15/15 canonical statements
         of Paper #08 (PC-II) under strict NEG-W29, NEG-E16, and NEG-E17
-        claim-to-type honesty standards (zero sorry, zero native_decide, zero
+        claim-to-type parity standards (zero sorry, zero native_decide, zero
         custom axioms, canonical Mathlib4 types only in Challenge.lean).
   spend_usd: "not tracked"
   notes: >-
@@ -320,7 +320,7 @@ automation:
 
 fidelity:
   divergences: >-
-    Strict NEG-W29, NEG-E16, and NEG-E17 scope honesty: all universal
+    Strict NEG-W29, NEG-E16, and NEG-E17 explicit scope boundary: all universal
     algebraic, group-theoretic (incl. explicit parity MonoidHom kernel),
     spectral, complete WeierstrassCurve (ZMod 2) IsElliptic / VariableChange
     5-class classification, textbook Baker-Norine divisorial gonality upper
