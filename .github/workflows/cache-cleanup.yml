@@ -1,0 +1,79 @@
+name: GitHub Actions Cache Hygiene & Budget Guard
+
+on:
+  pull_request:
+    types: [closed]
+  workflow_run:
+    workflows:
+      - "Continuous Testing & Content Integrity"
+      - "Mathlib4 & Palomar 3-Kernel Verification"
+    types: [completed]
+  schedule:
+    - cron: "0 10 * * 0"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Plan cache cleanup without deleting entries"
+        required: false
+        default: false
+        type: boolean
+      max_gib:
+        description: "Loud failure budget ceiling in GiB"
+        required: false
+        default: "8.0"
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  cache-hygiene:
+    name: Prune Stale Caches & Enforce 8.0 GiB Budget
+    if: >-
+      (github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main') &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout main (trusted cache-hygiene engine)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Run Cache Hygiene Self-Test, Prune Dead Caches, & Enforce 8.0 GiB Ceiling
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          MAX_GIB: ${{ inputs.max_gib || '8.0' }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 -W error tests/cache_hygiene.py --self-test
+          if [[ "$EVENT_NAME" == "pull_request" && -n "$PR_NUMBER" ]]; then
+            python3 -W error tests/cache_hygiene.py \
+              --repo "$REPO" \
+              --ref "refs/pull/${PR_NUMBER}/merge" \
+              --prune \
+              --max-gib 8.0
+          elif [[ "$DRY_RUN" == "true" ]]; then
+            python3 -W error tests/cache_hygiene.py \
+              --repo "$REPO" \
+              --plan \
+              --check-budget \
+              --max-gib "$MAX_GIB"
+          else
+            python3 -W error tests/cache_hygiene.py \
+              --repo "$REPO" \
+              --prune \
+              --min-age-minutes 15 \
+              --max-gib "$MAX_GIB"
+          fi

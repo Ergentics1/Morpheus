@@ -1351,6 +1351,8 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
         errors.append("continuous-testing.yml missing Pure Java 21 / Apache Maven CorrespondenceVerify.java check")
     if "python3 -W error tests/unsafe_audit.py --self-test" not in ct_text:
         errors.append("continuous-testing.yml missing unsafe_audit.py --self-test (with -W error)")
+    if "python3 -W error tests/cache_hygiene.py --self-test" not in ct_text:
+        errors.append("continuous-testing.yml missing cache_hygiene.py --self-test (with -W error)")
     if "tests/safety_cpp/safety_oracle.cpp" not in ct_text:
         errors.append("continuous-testing.yml missing freestanding C++20 safety_oracle.cpp check")
     if "lattice/Cargo.toml" not in ct_text:
@@ -1363,6 +1365,22 @@ def gate_ci13_workflow_release_sync() -> Tuple[bool, str]:
         errors.append("continuous-testing.yml missing C++20 ASan+UBSan (-fsanitize=address,undefined -fno-sanitize-recover=all) lock")
     if "--audit-elf" not in ct_text:
         errors.append("continuous-testing.yml missing lattice --audit-elf ELF64 PIE/NX/Full-RELRO lock")
+
+    cc_wf = wf_dir / "cache-cleanup.yml"
+    if not cc_wf.is_file():
+        errors.append("Missing dedicated .github/workflows/cache-cleanup.yml")
+    else:
+        cc_text = cc_wf.read_text(encoding="utf-8")
+        if "python3 -W error tests/cache_hygiene.py" not in cc_text:
+            errors.append("cache-cleanup.yml missing python3 -W error tests/cache_hygiene.py invocation")
+        if "types: [closed]" not in cc_text:
+            errors.append("cache-cleanup.yml missing pull_request types: [closed] trigger")
+        if "workflow_run:" not in cc_text or "schedule:" not in cc_text:
+            errors.append("cache-cleanup.yml missing workflow_run or schedule cleanup trigger")
+        if "--max-gib 8.0" not in cc_text or "default: \"8.0\"" not in cc_text:
+            errors.append("cache-cleanup.yml missing 8.0 GiB loud budget ceiling guard")
+        if "actions: write" not in cc_text:
+            errors.append("cache-cleanup.yml missing scoped actions: write permission for cache deletion")
 
     if mf_text:
         if "python3 -W error tests/palomar_audit.py" not in mf_text or "--plan-ci-matrix" not in mf_text:
