@@ -9,6 +9,7 @@
 mod ed2;
 mod ed3;
 mod hybrid;
+mod of1;
 mod op123;
 
 const SEED_P21: u64 = 0x5032_315f_5350_4543;
@@ -633,6 +634,29 @@ fn main() {
         ed3.seam_xor,
         ed3.seam_fnv
     );
+    let of1 = of1::run_of1_suite();
+    println!(
+        "[PASS] Paper #21 OP3 Ensemble Derivation (OF-1) Rust Suite: G63={} (K33={}, Prism={}) adm_quads={} max_def={} top_init={}/70 max_res=(schur={:.2e},vrem={:.2e},born={:.2e},quad={:.2e},tr={:.2e},ibp={:.2e},mom={:.2e}) paired=TP:{}/TN:{}/FP:{}/FN:{} SEAM_P21_OF1 xor=0x{:016x} fnv=0x{:016x}",
+        of1.total_g63,
+        of1.k33_count,
+        of1.prism_count,
+        of1.adm_quads_total,
+        of1.max_defect,
+        of1.top_init_ok,
+        of1.max_schur_res,
+        of1.max_vrem_res,
+        of1.max_born_res,
+        of1.max_quad_res,
+        of1.max_transfer_res,
+        of1.max_ibp_res,
+        of1.max_mom_ibp_res,
+        of1.paired_tp,
+        of1.paired_tn,
+        of1.paired_fp,
+        of1.paired_fn,
+        of1.seam_xor,
+        of1.seam_fnv
+    );
 }
 
 #[cfg(test)]
@@ -674,5 +698,14 @@ mod tests {
         assert_eq!((e3.g8_tr3, e3.g8_pos_verts, e3.g8_zero_verts, e3.n_le6_checked), (6, 3, 5, 3));
         assert_eq!(e3.mred_cycles, 0);
         assert_eq!((e3.paired_tp, e3.paired_tn, e3.paired_fp, e3.paired_fn), (4, 4, 0, 0));
+    }
+
+    #[test]
+    fn test_of1_suite() {
+        let o = of1::run_of1_suite();
+        assert_eq!((o.total_g63, o.k33_count, o.prism_count), (70, 10, 60));
+        assert_eq!(o.top_init_ok, 70);
+        assert_eq!((o.paired_tp, o.paired_tn, o.paired_fp, o.paired_fn), (4, 4, 0, 0));
+        assert!(o.max_ibp_res < 1.0e-13 && o.max_mom_ibp_res < 1.0e-13);
     }
 }
