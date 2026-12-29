@@ -56,6 +56,15 @@ DEPRECATED_SPELLING_RULES: Tuple[Tuple[str, re.Pattern[str], str], ...] = (
     ),
 )
 
+PRISMA_ZERO_TRUST_FORBIDDEN_RX = re.compile(
+    r"\b(?:"
+    r"honest(?:ly|y)?|dishonest(?:ly|y)?|truthful(?:ly)?|sincer(?:e|ely|ity)|candid(?:ly)?|"
+    r"good\s+faith|trust\s+me|trustworth(?:y|iness)|"
+    r"blindspots?|blind\s+to|blindly|blind\s+acceptance"
+    r")\b",
+    re.IGNORECASE,
+)
+
 PATH_PREFIXES: Tuple[str, ...] = (
     ".github/",
     "cleanroom/",
@@ -219,6 +228,20 @@ def check_doc_lexical_consistency(rel: str, text: str) -> List[str]:
     return findings
 
 
+def check_prisma_math_zero_trust_lexicon(rel: str, text: str) -> List[str]:
+    """Enforce zero-exemption -trust discipline on PRISMA-M.md (no social-trust/perceptual traps)."""
+    if rel != "PRISMA-M.md":
+        return []
+    findings: List[str] = []
+    for lineno, line in enumerate(text.splitlines(), start=1):
+        for m in PRISMA_ZERO_TRUST_FORBIDDEN_RX.finditer(line):
+            findings.append(
+                f"{rel}:{lineno}: forbidden social-trust/perceptual false trap `{m.group(0)}` "
+                "(use explicit kernel-auditable -trust wording)"
+            )
+    return findings
+
+
 def audit_all_docs() -> Tuple[bool, str]:
     live = collect_live_counts()
     findings: List[str] = []
@@ -234,6 +257,8 @@ def audit_all_docs() -> Tuple[bool, str]:
         findings.extend(check_doc_inline_paths(rel, text, ROOT))
         if rel in ("LEGION.md", "MORPHEUS.md", "SKILLS.md", "tests/README.md"):
             findings.extend(check_doc_counts(rel, text, live))
+        if rel == "PRISMA-M.md":
+            findings.extend(check_prisma_math_zero_trust_lexicon(rel, text))
     for rel in LEXICAL_DOC_FILES:
         path = ROOT / rel
         if path.exists():
@@ -245,7 +270,7 @@ def audit_all_docs() -> Tuple[bool, str]:
     return (
         True,
         f"{len(DOC_FILES)} governance docs + README.md clean ({checked_paths} inline paths, "
-        f"canonical sources + lexical rules OK, "
+        f"canonical sources + lexical + PRISMA-Math -trust rules OK, "
         f"live={live['rust_crates']}c/{live['rust_files']}rs/{live['lean_projects']}L/{live['lean_files']}ln/"
         f"{live['java_files']}j/{live['py_maintained']}py/{live['manifests']}m/"
         f"{live['neg_ids']}neg/{live['hexagon_locked']}/{live['papers']}hex/{live['sh_files']}sh)",
@@ -276,8 +301,23 @@ def run_self_test() -> Tuple[bool, str]:
         check_doc_inline_paths("t.md", clean, ROOT)
         or check_doc_counts("t.md", clean, fake_live)
         or check_doc_lexical_consistency("t.md", clean)
+        or check_prisma_math_zero_trust_lexicon("t.md", clean)
     ):
         return False, "clean control failed"
+
+    # Blue positive control (0% FPR): clean PRISMA-M.md -trust terms + valid mathematical lexicon.
+    clean_prisma = (
+        "Verification-Scope Stratification and Formal-Scope Parity enforce explicit V1/V2/V3 tiers, "
+        "detection gaps with zero detection probability on measure-zero strata, colorblind-safe Okabe-Ito palettes, "
+        "Scott's Trick, a naive bound, a faithful functor, a system that admits a unique solution, "
+        "v lies in R, pure-imaginary eigenvalues, a greedy algorithm, and a forget plot.\n"
+    )
+    if check_prisma_math_zero_trust_lexicon("PRISMA-M.md", clean_prisma):
+        return False, "clean PRISMA-M.md math-allowlist control triggered false positive"
+
+    # Scope-isolation positive control: non-PRISMA-M.md docs are not governed by this rule.
+    if check_prisma_math_zero_trust_lexicon("t.md", "Legacy note mentions honest disclosure.\n"):
+        return False, "scope-isolation control triggered outside PRISMA-M.md"
 
     bad_path = "See `tests/ramanujan_java/` for legacy notes.\n"
     if not any("tests/ramanujan_java/" in f for f in check_doc_inline_paths("t.md", bad_path, ROOT)):
@@ -299,12 +339,21 @@ def run_self_test() -> Tuple[bool, str]:
     if len(l_errs) != 7:
         return False, f"expected 7 lexical drift catches, got {l_errs}"
 
-    return True, "1+13 doc-drift & lexical controls OK"
+    # Red negative controls (100% TPR): 8 social-trust / perceptual false-trap injections in PRISMA-M.md.
+    bad_prisma = (
+        "Formal-Scope Honesty requires honestly scoped proofs truthfully reported in good faith.\n"
+        "A trustworthy verifier avoids blindspots, is never blind to strata, and never calls to blindly accept notes.\n"
+    )
+    p_errs = check_prisma_math_zero_trust_lexicon("PRISMA-M.md", bad_prisma)
+    if len(p_errs) != 8:
+        return False, f"expected 8 PRISMA-Math -trust catches, got {p_errs}"
+
+    return True, "3+22 doc-drift, lexical, & PRISMA-Math -trust controls OK"
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Audit governance doc inline paths and live counts.")
-    parser.add_argument("--self-test", action="store_true", help="Run 1 positive + 2 negative controls.")
+    parser.add_argument("--self-test", action="store_true", help="Run 3 positive + 22 negative controls.")
     args = parser.parse_args(argv)
 
     ok = True
