@@ -622,7 +622,8 @@ pub fn inspect_pdf_cleanliness(payload: &[u8], name: &str, max_dup_keys: usize) 
                 }
             }
             b'f' => {
-                if payload[i..].starts_with(b"file:///") {
+                let tail = &payload[i..];
+                if tail.starts_with(b"file:") && tail.get(5..8) == Some(b"///") {
                     return Err(format!("Local filesystem path metadata leak in {name}"));
                 }
             }
