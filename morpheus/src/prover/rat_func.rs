@@ -509,6 +509,44 @@ fn eval_ground_prop_safe(prop: &PropExpr, env: &Env) -> Option<bool> {
     }
 }
 
+fn is_valid_rat_func_cex(
+    vars: &[String],
+    domain: Domain,
+    raw_hyps: &[PropExpr],
+    raw_body: &PropExpr,
+    env: &Env,
+    pt: &[BigRat],
+) -> bool {
+    if pt.len() != vars.len() {
+        return false;
+    }
+    let mut local = env.clone();
+    for (v, val) in vars.iter().zip(pt.iter()) {
+        let v_val = match domain {
+            Domain::Nat => {
+                if !val.is_integer() || val.is_neg() {
+                    return false;
+                }
+                Value::Int(val.num().clone())
+            }
+            Domain::Int => {
+                if !val.is_integer() {
+                    return false;
+                }
+                Value::Int(val.num().clone())
+            }
+            Domain::Rat => Value::Rat(val.clone()),
+        };
+        local = local.with_local(v, v_val);
+    }
+    for h in raw_hyps {
+        if eval_ground_prop_safe(h, &local) != Some(true) {
+            return false;
+        }
+    }
+    eval_ground_prop_safe(raw_body, &local) == Some(false)
+}
+
 fn find_rat_func_counterexample(
     vars: &[String],
     domain: Domain,
@@ -549,20 +587,7 @@ fn find_rat_func_counterexample(
     };
 
     let test_pt = |pt: &[BigRat]| -> bool {
-        let mut local = env.clone();
-        for (v, val) in vars.iter().zip(pt.iter()) {
-            let v_val = match domain {
-                Domain::Nat | Domain::Int => Value::Int(val.num().clone()),
-                Domain::Rat => Value::Rat(val.clone()),
-            };
-            local = local.with_local(v, v_val);
-        }
-        for h in raw_hyps {
-            if eval_ground_prop_safe(h, &local) != Some(true) {
-                return false;
-            }
-        }
-        eval_ground_prop_safe(raw_body, &local) == Some(false)
+        is_valid_rat_func_cex(vars, domain, raw_hyps, raw_body, env, pt)
     };
 
     let n = vars.len();
@@ -869,10 +894,11 @@ pub fn prove_or_refute_rat_func(
                     goal_cert: ClearedGoalCert::Ideal(ideal_cert),
                 }));
             }
-            if !refuted {
-                if let Some(pt) = find_rat_func_counterexample(vars, domain, raw_hyps, raw_body, env) {
-                    return Err(format!("rational function equality is FALSE (counterexample {pt:?})"));
+            if let Some(pt) = find_rat_func_counterexample(vars, domain, raw_hyps, raw_body, env) {
+                if refuted {
+                    return Ok(RatFuncOutcome::Counterexample(pt));
                 }
+                return Err(format!("rational function equality is FALSE (counterexample {pt:?})"));
             }
             Err(format!("rat_func equality failed: cleared residual = {raw_diff}"))
         }
@@ -924,53 +950,77 @@ pub fn prove_or_refute_rat_func(
                         is_eq: false,
                         is_strict,
                     };
-                    if let Ok(FarkasOutcome::Proved(fc)) = prove_or_refute_linear(vars.len(), lh, &gl) {
-                        if refuted {
-                            return Err("cannot refute: rational inequality holds universally".to_string());
+                    match prove_or_refute_linear(vars.len(), lh, &gl) {
+                        Ok(FarkasOutcome::Proved(fc)) => {
+                            if refuted {
+                                return Err("cannot refute: rational inequality holds universally".to_string());
+                            }
+                            return Ok(RatFuncOutcome::Proved(RatFuncCert {
+                                vars: vars.to_vec(),
+                                domain,
+                                hyps,
+                                op: *op,
+                                lhs_num: l.num,
+                                lhs_den: l.den,
+                                lhs_factors: l.factors,
+                                rhs_num: r.num,
+                                rhs_den: r.den,
+                                rhs_factors: r.factors,
+                                den_certs,
+                                cleared_poly,
+                                cleared_is_eq: false,
+                                cleared_is_strict: is_strict,
+                                goal_cert: ClearedGoalCert::Farkas(vec![fc]),
+                            }));
                         }
-                        return Ok(RatFuncOutcome::Proved(RatFuncCert {
-                            vars: vars.to_vec(),
-                            domain,
-                            hyps,
-                            op: *op,
-                            lhs_num: l.num,
-                            lhs_den: l.den,
-                            lhs_factors: l.factors,
-                            rhs_num: r.num,
-                            rhs_den: r.den,
-                            rhs_factors: r.factors,
-                            den_certs,
-                            cleared_poly,
-                            cleared_is_eq: false,
-                            cleared_is_strict: is_strict,
-                            goal_cert: ClearedGoalCert::Farkas(vec![fc]),
-                        }));
+                        Ok(FarkasOutcome::Counterexample(pt))
+                            if is_valid_rat_func_cex(vars, domain, raw_hyps, raw_body, env, &pt) =>
+                        {
+                            if refuted {
+                                return Ok(RatFuncOutcome::Counterexample(pt));
+                            }
+                            return Err(format!(
+                                "rational function inequality is FALSE (counterexample {pt:?})"
+                            ));
+                        }
+                        _ => {}
                     }
                 }
             }
-            if let Ok(SosOutcome::Proved(sc)) =
-                prove_or_refute_poly_ineq(vars, domain, &hyps, &cleared_poly, is_strict, false)
-            {
-                if refuted {
-                    return Err("cannot refute: rational inequality holds universally".to_string());
+            match prove_or_refute_poly_ineq(vars, domain, &hyps, &cleared_poly, is_strict, refuted) {
+                Ok(SosOutcome::Proved(sc)) => {
+                    if refuted {
+                        return Err("cannot refute: rational inequality holds universally".to_string());
+                    }
+                    return Ok(RatFuncOutcome::Proved(RatFuncCert {
+                        vars: vars.to_vec(),
+                        domain,
+                        hyps,
+                        op: *op,
+                        lhs_num: l.num,
+                        lhs_den: l.den,
+                        lhs_factors: l.factors,
+                        rhs_num: r.num,
+                        rhs_den: r.den,
+                        rhs_factors: r.factors,
+                        den_certs,
+                        cleared_poly,
+                        cleared_is_eq: false,
+                        cleared_is_strict: is_strict,
+                        goal_cert: ClearedGoalCert::Sos(sc),
+                    }));
                 }
-                return Ok(RatFuncOutcome::Proved(RatFuncCert {
-                    vars: vars.to_vec(),
-                    domain,
-                    hyps,
-                    op: *op,
-                    lhs_num: l.num,
-                    lhs_den: l.den,
-                    lhs_factors: l.factors,
-                    rhs_num: r.num,
-                    rhs_den: r.den,
-                    rhs_factors: r.factors,
-                    den_certs,
-                    cleared_poly,
-                    cleared_is_eq: false,
-                    cleared_is_strict: is_strict,
-                    goal_cert: ClearedGoalCert::Sos(sc),
-                }));
+                Ok(SosOutcome::Counterexample(pt))
+                    if is_valid_rat_func_cex(vars, domain, raw_hyps, raw_body, env, &pt) =>
+                {
+                    if refuted {
+                        return Ok(RatFuncOutcome::Counterexample(pt));
+                    }
+                    return Err(format!(
+                        "rational function inequality is FALSE (counterexample {pt:?})"
+                    ));
+                }
+                _ => {}
             }
             if let Some(pt) = find_rat_func_counterexample(vars, domain, raw_hyps, raw_body, env) {
                 if refuted {

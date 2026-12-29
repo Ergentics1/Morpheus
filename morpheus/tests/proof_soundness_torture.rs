@@ -2005,3 +2005,100 @@ fn test_autoprover_v04_real_vs_fake_soundness() {
     }
 }
 
+#[test]
+fn test_posmult_diffsq_real_vs_fake_soundness() {
+    // 1. Real PosMult + DiffSqPosMult + Conic Monomial Pruning targets — ALL MUST PASS!
+    let real_posmult = [
+        "theorem pm_brauer_contra : forall d1 d2 r1 r2 : Rat, d1 > 0, r1 > 0, d2 >= 0, r2 > 0, d1 * d2 <= r1 * r2, d1 > r1 => d2 < r2 by auto",
+        "theorem pm_ward_cross : forall n e_edge e_bulk : Rat, n > 1, e_edge > 0, e_bulk > 0, n^2 * e_edge^3 == 1, n * e_bulk^2 == 1 => e_edge < e_bulk by auto",
+        "theorem pm_ward_disc : forall n d s sigma eta psi e : Rat, n > 0, d >= 2, sigma > 0, eta == sigma^2, s >= sigma, n * sigma^3 > 16 * (d - 1), psi >= 0, psi^2 <= 4 / (n * sigma), e >= 0, e <= psi^2 => 4 * (d - 1) * e < s^2 by auto",
+        "theorem pm_ward_delta : forall n d s sigma eta psi e delta : Rat, n > 0, d >= 2, sigma > 0, eta == sigma^2, s >= sigma, n * sigma^3 >= 16 * (d - 1), psi >= 0, psi^2 <= 4 / (n * sigma), e >= 0, e <= psi^2, delta >= 0, 2 * (d - 1) * delta <= s, delta * (s - (d - 1) * delta) <= e => delta <= sigma / (2 * (d - 1)) by auto",
+    ];
+    for (idx, body) in real_posmult.iter().enumerate() {
+        let src = wrap_mph(body);
+        assert!(
+            check_source(&src).is_ok(),
+            "REAL PosMult/DiffSq case #{idx} failed: {body} -> {:?}",
+            check_source(&src).err()
+        );
+    }
+
+    // 2. Paired razor-thin FAKE claims (Active-Face + RatFunc counterexamples) — EVERY ONE MUST BE REJECTED!
+    let fake_posmult = [
+        "theorem fake_pm_brauer_r2zero : forall d1 d2 r1 r2 : Rat, d1 > 0, r1 > 0, d2 >= 0, r2 >= 0, d1 * d2 <= r1 * r2, d1 > r1 => d2 < r2 by auto",
+        "theorem fake_pm_ward_n1 : forall n e_edge e_bulk : Rat, n >= 1, e_edge > 0, e_bulk > 0, n^2 * e_edge^3 == 1, n * e_bulk^2 == 1 => e_edge < e_bulk by auto",
+        "theorem fake_pm_ward_8 : forall n d s sigma eta psi e : Rat, n > 0, d >= 2, sigma > 0, eta == sigma^2, s >= sigma, n * sigma^3 >= 8 * (d - 1), psi >= 0, psi^2 <= 4 / (n * sigma), e >= 0, e <= psi^2 => 4 * (d - 1) * e <= s^2 by auto",
+    ];
+    for (idx, body) in fake_posmult.iter().enumerate() {
+        let src = wrap_mph(body);
+        assert!(
+            check_source(&src).is_err(),
+            "SOUNDNESS VIOLATION: FAKE PosMult/DiffSq case #{idx} WAS ACCEPTED: {body}"
+        );
+    }
+
+    // 3. White-box LCF kernel forgery trap for DiffSqPosMult (strict > rejected)
+    let a_e = Expr::Var("a".to_string());
+    let b_e = Expr::Var("b".to_string());
+    let zero_e = Expr::IntLit(BigInt::zero());
+    let a2 = MPoly::var(2, 0).expect("a");
+    let b2 = MPoly::var(2, 1).expect("b");
+    let strict_diff_prop = PropExpr::Forall {
+        vars: vec!["a".to_string(), "b".to_string()],
+        domain: Domain::Rat,
+        hyps: vec![
+            PropExpr::Rel(RelOp::Ge, a_e.clone(), zero_e.clone()),
+            PropExpr::Rel(RelOp::Ge, b_e.clone(), zero_e.clone()),
+            PropExpr::Rel(
+                RelOp::Ge,
+                Expr::Bin(
+                    BinOp::Sub,
+                    Box::new(Expr::Bin(BinOp::Mul, Box::new(a_e.clone()), Box::new(a_e.clone()))),
+                    Box::new(Expr::Bin(BinOp::Mul, Box::new(b_e.clone()), Box::new(b_e.clone()))),
+                ),
+                zero_e.clone(),
+            ),
+        ],
+        body: Box::new(PropExpr::Rel(RelOp::Gt, a_e, b_e)),
+    };
+    let hyps_ab = vec![
+        (a2.clone(), false, false),
+        (b2.clone(), false, false),
+        (a2.mul(&a2).sub(&b2.mul(&b2)), false, false),
+    ];
+    assert_forged_rejected(
+        "W22_DIFF_SQ_POS_MULT_STRICT_ESCAPE",
+        &strict_diff_prop,
+        AutoPlan::Sos {
+            vars: vec!["a".to_string(), "b".to_string()],
+            domain: Domain::Rat,
+            hyps: hyps_ab,
+            goal_poly: a2.sub(&b2),
+            cert: SosCert {
+                strategy: SosStrategy::PosMultPositivstellensatz,
+                nvars: 2,
+                goal_strict: true,
+                kind: SosCertKind::DiffSqPosMult {
+                    idx_a: 0,
+                    idx_b: 1,
+                    scale: BigRat::one(),
+                    mult_poly: MPoly::one(2),
+                    mult_terms: vec![SosTerm {
+                        coeff: BigRat::one(),
+                        hyp_mask: vec![],
+                        poly: MPoly::one(2),
+                    }],
+                    eq_cofactors: vec![],
+                    prod_terms: vec![SosTerm {
+                        coeff: BigRat::one(),
+                        hyp_mask: vec![2],
+                        poly: MPoly::one(2),
+                    }],
+                },
+            },
+        },
+        false,
+    );
+}
+
+

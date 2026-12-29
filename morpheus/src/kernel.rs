@@ -1026,6 +1026,90 @@ fn verify_ideal_direct_sos_kernel(
     Ok(())
 }
 
+fn verify_pos_mult_sos_kernel(
+    name: &str,
+    nvars: usize,
+    k_hyps: &[(MPoly, bool, bool)],
+    k_goal: &MPoly,
+    k_strict: bool,
+    mult_poly: &MPoly,
+    mult_terms: &[SosTerm],
+    eq_cofactors: &[(usize, MPoly)],
+    prod_terms: &[SosTerm],
+) -> Result<(), String> {
+    if mult_poly.is_zero() || mult_terms.is_empty() {
+        return Err(format!("{name}: kernel rejected empty/zero PosMult multiplier"));
+    }
+    verify_direct_sos_terms_kernel(name, nvars, k_hyps, mult_poly, true, mult_terms)?;
+    let lifted = mult_poly.mul(k_goal);
+    verify_ideal_direct_sos_kernel(
+        name,
+        nvars,
+        k_hyps,
+        &lifted,
+        k_strict,
+        eq_cofactors,
+        prod_terms,
+    )
+}
+
+/// Independent zero-trust kernel verifier for `SosCertKind::DiffSqPosMult` (`v0.5`):
+/// requires non-strict goal (`!k_strict`), non-equality hypotheses `A = hyps[idx_a] >= 0`,
+/// `B = hyps[idx_b] >= 0`, `scale > 0`, `scale * (A - B) == k_goal`, strictly positive
+/// `mult_poly > 0`, and `mult_poly * (A + B) * k_goal == sum_k eq_k * h_k + sum prod_terms >= 0`.
+#[allow(clippy::too_many_arguments)]
+fn verify_diff_sq_pos_mult_sos_kernel(
+    name: &str,
+    nvars: usize,
+    k_hyps: &[(MPoly, bool, bool)],
+    k_goal: &MPoly,
+    k_strict: bool,
+    idx_a: usize,
+    idx_b: usize,
+    scale: &BigRat,
+    mult_poly: &MPoly,
+    mult_terms: &[SosTerm],
+    eq_cofactors: &[(usize, MPoly)],
+    prod_terms: &[SosTerm],
+) -> Result<(), String> {
+    if k_strict {
+        return Err(format!(
+            "{name}: kernel rejected DiffSqPosMult on strict inequality (boundary A = B = 0 allows equality)"
+        ));
+    }
+    if idx_a == idx_b || !scale.is_pos() {
+        return Err(format!("{name}: kernel rejected invalid DiffSqPosMult indices/scale"));
+    }
+    let Some((ha, a_eq, _)) = k_hyps.get(idx_a) else {
+        return Err(format!("{name}: kernel rejected out-of-bounds DiffSqPosMult idx_a={idx_a}"));
+    };
+    let Some((hb, b_eq, _)) = k_hyps.get(idx_b) else {
+        return Err(format!("{name}: kernel rejected out-of-bounds DiffSqPosMult idx_b={idx_b}"));
+    };
+    if *a_eq || *b_eq {
+        return Err(format!("{name}: kernel rejected DiffSqPosMult referencing equality hypothesis"));
+    }
+    if ha.sub(hb).scale(scale) != *k_goal {
+        return Err(format!(
+            "{name}: kernel rejected DiffSqPosMult goal mismatch (scale * (A - B) != goal)"
+        ));
+    }
+    if mult_poly.is_zero() || mult_terms.is_empty() {
+        return Err(format!("{name}: kernel rejected empty/zero DiffSqPosMult multiplier"));
+    }
+    verify_direct_sos_terms_kernel(name, nvars, k_hyps, mult_poly, true, mult_terms)?;
+    let lifted = mult_poly.mul(&ha.add(hb)).mul(k_goal);
+    verify_ideal_direct_sos_kernel(
+        name,
+        nvars,
+        k_hyps,
+        &lifted,
+        false,
+        eq_cofactors,
+        prod_terms,
+    )
+}
+
 /// Kernel-local exact interval evaluator matching `sqrt_iv`/`pi_iv`/`exp_iv` refinement up to `min_iters`.
 fn kernel_eval_with_sqrt_iters(expr: &Expr, env: &Env, min_iters: usize) -> Result<Value, String> {
     if min_iters > 16 {
@@ -1316,6 +1400,48 @@ pub fn verify_auto_plan(
                         terms,
                     )?;
                 }
+                SosCertKind::PosMult {
+                    mult_poly,
+                    mult_terms,
+                    eq_cofactors,
+                    prod_terms,
+                } => {
+                    verify_pos_mult_sos_kernel(
+                        name,
+                        nvars,
+                        &k_hyps,
+                        &k_goal,
+                        k_strict,
+                        mult_poly,
+                        mult_terms,
+                        eq_cofactors,
+                        prod_terms,
+                    )?;
+                }
+                SosCertKind::DiffSqPosMult {
+                    idx_a,
+                    idx_b,
+                    scale,
+                    mult_poly,
+                    mult_terms,
+                    eq_cofactors,
+                    prod_terms,
+                } => {
+                    verify_diff_sq_pos_mult_sos_kernel(
+                        name,
+                        nvars,
+                        &k_hyps,
+                        &k_goal,
+                        k_strict,
+                        *idx_a,
+                        *idx_b,
+                        scale,
+                        mult_poly,
+                        mult_terms,
+                        eq_cofactors,
+                        prod_terms,
+                    )?;
+                }
                 SosCertKind::SymmetricOrder {
                     nonneg_hyp_indices,
                     terms_in_diffs,
@@ -1424,6 +1550,16 @@ pub fn verify_auto_plan(
                 SosCertKind::Direct { terms }
                 | SosCertKind::IdealDirect { terms, .. }
                 | SosCertKind::ArtinMultiplier { terms, .. } => terms.len(),
+                SosCertKind::PosMult {
+                    mult_terms,
+                    prod_terms,
+                    ..
+                }
+                | SosCertKind::DiffSqPosMult {
+                    mult_terms,
+                    prod_terms,
+                    ..
+                } => mult_terms.len() + prod_terms.len(),
                 SosCertKind::SymmetricOrder {
                     terms_in_diffs,
                     terms_in_diffs_alt,
@@ -1667,6 +1803,44 @@ pub fn verify_auto_plan(
                         strict,
                         eq_cofactors,
                         terms,
+                    ),
+                    SosCertKind::PosMult {
+                        mult_poly,
+                        mult_terms,
+                        eq_cofactors,
+                        prod_terms,
+                    } => verify_pos_mult_sos_kernel(
+                        name,
+                        nvars,
+                        &k_hyps,
+                        target,
+                        strict,
+                        mult_poly,
+                        mult_terms,
+                        eq_cofactors,
+                        prod_terms,
+                    ),
+                    SosCertKind::DiffSqPosMult {
+                        idx_a,
+                        idx_b,
+                        scale,
+                        mult_poly,
+                        mult_terms,
+                        eq_cofactors,
+                        prod_terms,
+                    } => verify_diff_sq_pos_mult_sos_kernel(
+                        name,
+                        nvars,
+                        &k_hyps,
+                        target,
+                        strict,
+                        *idx_a,
+                        *idx_b,
+                        scale,
+                        mult_poly,
+                        mult_terms,
+                        eq_cofactors,
+                        prod_terms,
                     ),
                     SosCertKind::SymmetricOrder {
                         nonneg_hyp_indices,
@@ -3839,6 +4013,63 @@ theorem t : 1 == 1 by exact_rat_eq
     match verify_auto_plan("T46", &p_t46, forged_t46, false, &empty_env) {
         Ok(_) => return Err("SELF-TEST FAILURE: T46 forged circular RatFunc hyp denominator accepted!".to_string()),
         Err(e) => report.push(format!("[TRAP PASS] T46_FORGED_RAT_FUNC_CIRCULAR_HYP_DENOM: rejected ({e})")),
+    }
+
+    // T47: Forged PosMult using non-strict multiplier `x^2 >= 0` (vanishes at x=0) to "prove" `x^2 * y >= 0 => y >= 0` (FALSE at x=0, y=-1!).
+    let x2_var = MPoly::var(2, 0)?;
+    let y2_var = MPoly::var(2, 1)?;
+    let x2_sq = x2_var.mul(&x2_var);
+    let x2_sq_y = x2_sq.mul(&y2_var);
+    let p_t47 = PropExpr::Forall {
+        vars: vec!["x".to_string(), "y".to_string()],
+        domain: Domain::Rat,
+        hyps: vec![PropExpr::Rel(
+            RelOp::Ge,
+            Expr::Bin(
+                BinOp::Mul,
+                Box::new(Expr::Bin(
+                    BinOp::Pow,
+                    Box::new(Expr::Var("x".to_string())),
+                    Box::new(Expr::IntLit(BigInt::from_i64(2))),
+                )),
+                Box::new(Expr::Var("y".to_string())),
+            ),
+            Expr::IntLit(BigInt::zero()),
+        )],
+        body: Box::new(PropExpr::Rel(
+            RelOp::Ge,
+            Expr::Var("y".to_string()),
+            Expr::IntLit(BigInt::zero()),
+        )),
+    };
+    let forged_t47 = AutoPlan::Sos {
+        vars: vec!["x".to_string(), "y".to_string()],
+        domain: Domain::Rat,
+        hyps: vec![(x2_sq_y, false, false)],
+        goal_poly: y2_var.clone(),
+        cert: SosCert {
+            strategy: SosStrategy::PosMultPositivstellensatz,
+            nvars: 2,
+            goal_strict: false,
+            kind: SosCertKind::PosMult {
+                mult_poly: x2_sq,
+                mult_terms: vec![SosTerm {
+                    coeff: BigRat::one(),
+                    hyp_mask: vec![],
+                    poly: x2_var,
+                }],
+                eq_cofactors: vec![],
+                prod_terms: vec![SosTerm {
+                    coeff: BigRat::one(),
+                    hyp_mask: vec![0],
+                    poly: MPoly::one(2),
+                }],
+            },
+        },
+    };
+    match verify_auto_plan("T47", &p_t47, forged_t47, false, &empty_env) {
+        Ok(_) => return Err("SELF-TEST FAILURE: T47 forged PosMult non-strict multiplier x^2 accepted!".to_string()),
+        Err(e) => report.push(format!("[TRAP PASS] T47_FORGED_POS_MULT_NONSTRICT_MULTIPLIER: rejected ({e})")),
     }
 
     // Verify NIST FIPS 180-4 SHA-256("abc")
