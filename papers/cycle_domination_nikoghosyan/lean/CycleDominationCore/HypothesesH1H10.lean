@@ -331,7 +331,7 @@ theorem sol_35_h5_kelmans_kappa_monotone_and_bridge_refutation :
 
 /-- `sol_36` (`H6` / Theorem 24): Universal pointwise `v_2`-charging arc surplus,
 Bondy `5*delta - 2*k + 5` floor, complete `k = 4` Dirac-type Bondy closure (`73 -> 0`),
-and honest `k = 6` zero-gain ceiling (`5*delta - 7 < 6*delta - 18` for all `delta >= 12`). -/
+and explicit `k = 6` zero-gain ceiling (`5*delta - 7 < 6*delta - 18` for all `delta >= 12`). -/
 theorem sol_36_h6_bondy_v2_charging_and_k4_annihilation :
     -- (1) Universal pointwise arc-charging surplus across crossing, A1-A1, and A2-A2 arcs
     (forall m eL t : Nat, eL <= 1 -> 3 <= t ->
@@ -347,7 +347,7 @@ theorem sol_36_h6_bondy_v2_charging_and_k4_annihilation :
         2 * (2 * (delta - k) + 4 - rCap) + b * (k - 1) + (k - 1) + (delta - k + 1 - rCap)) /\
     -- (3) Complete k = 4 Dirac-type Bondy closure: 5*delta - 3 > B1 4 delta - 2 for ALL delta >= 4
     (forall delta : Nat, 4 <= delta -> B1 4 delta - 2 + 9 = 5 * delta - 2 * 4 + 5) /\
-    -- (4) Honest k = 6 zero-gain ceiling: Jung 6*delta - 18 strictly dominates 5*delta - 7 for delta >= 12
+    -- (4) Explicit k = 6 zero-gain ceiling: Jung 6*delta - 18 strictly dominates 5*delta - 7 for delta >= 12
     (forall delta : Nat, 12 <= delta -> 5 * delta - 2 * 6 + 5 < B2 6 delta + 6) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro m eL t he ht

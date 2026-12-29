@@ -381,7 +381,7 @@ automation:
 
 fidelity:
   divergences: >-
-    Strict NEG-W29 / NEG-E15 scope honesty: all five core algebraic number
+    Strict NEG-W29 / NEG-E15 explicit scope boundary: all five core algebraic number
     theory pillars — Sylvester's Criterion & Hermite's Real-Root Theorem
     (1856), Minkowski's Ball Theorem & Hunter's Theorem (1957) on totally real
     number fields, Dedekind-Frobenius Mod-p Galois Divisibility (1880) + Rabin

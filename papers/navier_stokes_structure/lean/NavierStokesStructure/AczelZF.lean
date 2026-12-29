@@ -1,3 +1,9 @@
+/-
+Copyright (c) 2026 Ergentics LLC. All rights reserved.
+Author: Ashton Wilson (Ergentics, LLC)
+Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+SPDX-License-Identifier: Apache-2.0
+-/
 module
 
 /-!
@@ -9,7 +15,7 @@ only), proving:
   - Theorem 15 (`nsA213`): Aczel (1978) MLTT witness-family Strong Collection,
     isolated choice hierarchy `AC -> DC -> AC_omega -> AC_fin`, and unconditional
     ZF-only Finite Choice (`NEG-NS1` repair).
-  - Theorem 16 (`nsA232`, honestly scoped per `NEG-NS9`): Choice-free Bounded
+  - Theorem 16 (`nsA232`, hypothesis-scoped per `NEG-NS9`): Choice-free Bounded
     Collection / Separation given a bounding stage `S : PSet`, plus the explicit
     rank-1 non-collapse witness `xEmpty = {empty}, Rtop = True` yielding `Y = {empty}`
     with `V_1 ∉ Y`.
@@ -170,7 +176,7 @@ theorem ns_aczel_mltt_strong_collection_and_choice_hierarchy :
   · intro _
     exact zf_finite_choice_unconditional
 
-/-- Theorem 16 (Thm 8.2(1b) / `nsA232`, honestly scoped per `NEG-NS9`):
+/-- Theorem 16 (Thm 8.2(1b) / `nsA232`, hypothesis-scoped per `NEG-NS9`):
 Choice-free Bounded Collection / Separation given a bounding stage `S : PSet`,
 plus the explicit rank-1 non-collapse witness on `xEmpty = {empty}, Rtop = True`
 showing `Y = {empty}` and `V_1 ∉ Y`. -/

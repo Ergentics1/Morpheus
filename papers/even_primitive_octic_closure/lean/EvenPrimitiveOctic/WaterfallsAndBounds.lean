@@ -1,3 +1,9 @@
+/-
+Copyright (c) 2026 Ergentics LLC. All rights reserved.
+Author: Ashton Wilson (Ergentics, LLC)
+Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+SPDX-License-Identifier: Apache-2.0
+-/
 module
 
 /-
@@ -7,7 +13,6 @@ module
   53 Pure-Poitou Triples, World-Record Zero-GRH Floors, Optimal Tail-Guard Calculus,
   NEG-M44 Dual Barrier, and 13-Paper Portfolio Accounting (47/50 Groups, 86 Negatives).
   Zero Mathlib, zero sorry, zero axiom, zero native_decide.
-  License: MIT.
 -/
 
 @[expose] public section
@@ -104,7 +109,7 @@ theorem thm16_pure_poitou_16_pairs_and_53_triples :
     Certifies all three new Zero-GRH floors (General 883,130,516, A_8 883,133,187,
     AGL_3(2) 883,136,904), exact gains over Remark 7 / Addendum B / WP 092,
     new open width 6,876,858, branch domination (11/13 > R7, 10/13 > WP092), and
-    the honest boundary (all three floors remain strictly below 29718^2 and 29719^2). -/
+    the verified domain boundary (all three floors remain strictly below 29718^2 and 29719^2). -/
 theorem thm17_record_zero_grh_floors_and_13_branches :
     883130516 - 883114509 = 16007 ∧
     883130516 - 883121796 = 8720 ∧
