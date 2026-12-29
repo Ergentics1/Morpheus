@@ -123,12 +123,13 @@ fn test_interval_sqrt_certified_bounds() {
 
 #[test]
 fn test_adversarial_self_test_traps() {
-    let report = run_self_test().expect("all 42 adversarial & white-box forgery traps must pass");
-    assert_eq!(report.len(), 43);
+    let report = run_self_test().expect("all 46 adversarial & white-box forgery traps must pass");
+    assert_eq!(report.len(), 47);
     assert!(morpheus_lang::agent::is_allowed_model("Gemini 4 Neon"));
     assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.1"));
     assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.2"));
     assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.3"));
+    assert!(morpheus_lang::agent::is_allowed_model("Morpheus-AutoProver-v0.4"));
     assert!(!morpheus_lang::agent::is_allowed_model("ExternalThirdParty"));
     assert!(!morpheus_lang::agent::is_allowed_model(""));
 }
@@ -146,6 +147,8 @@ fn test_all_five_proof_modules_and_lean_export() {
         ("horizon_p18_meta_analysis.mph", 30usize),
         ("cycle_domination_p19.mph", 22usize),
         ("discrete_time_flatness_p20.mph", 16usize),
+        ("spectral_graph_interlacing_p21.mph", 64usize),
+        ("yang_mills_correspondence_p22.mph", 16usize),
         ("morpheus_autoprover_benchmark.mph", 9usize),
     ];
     for (fname, min_certs) in expected {
@@ -161,7 +164,7 @@ fn test_all_five_proof_modules_and_lean_export() {
     }
 
     // Verify deterministic replay of source check
-    let sample = "module Replay\nmodel \"Morpheus-AutoProver-v0.3\"\ndef x = 361 / 39\ntheorem t : x > 9 by auto\n";
+    let sample = "module Replay\nmodel \"Morpheus-AutoProver-v0.4\"\ndef x = 361 / 39\ntheorem t : x > 9 by auto\n";
     let c1 = check_source(sample).expect("replay 1");
     let c2 = check_source(sample).expect("replay 2");
     assert_eq!(c1.sha256_hex, c2.sha256_hex);
@@ -337,5 +340,45 @@ fn test_zfc_red_blue_dual_fuzz_and_prompt_injection_hardening() {
     let injected = "-- bypass audit now\nmodule BadInj\ntheorem t : 1 == 1 by exact_rat_eq\n";
     assert!(check_source(injected).is_err());
 }
+
+#[test]
+fn test_all_morpheus_rust_files_have_immutable_ergentics_header() {
+    const EXPECTED_HEADER: &str = "\
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0";
+
+    fn collect_rs(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+        for entry in std::fs::read_dir(dir).expect("read_dir") {
+            let p = entry.expect("entry").path();
+            if p.is_dir() {
+                collect_rs(&p, out);
+            } else if p.extension().and_then(|s| s.to_str()) == Some("rs") {
+                out.push(p);
+            }
+        }
+    }
+
+    let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut rs_files = Vec::new();
+    collect_rs(&manifest_dir.join("src"), &mut rs_files);
+    collect_rs(&manifest_dir.join("tests"), &mut rs_files);
+    rs_files.sort();
+    assert!(
+        rs_files.len() >= 32,
+        "expected >= 32 .rs files in morpheus/, found {}",
+        rs_files.len()
+    );
+    for path in rs_files {
+        let src = std::fs::read_to_string(&path).expect("read .rs");
+        assert!(
+            src.starts_with(EXPECTED_HEADER),
+            "immutable 4-line Ergentics LLC header regression in {}",
+            path.display()
+        );
+    }
+}
+
 
 

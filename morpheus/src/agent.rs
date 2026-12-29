@@ -1,5 +1,10 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
+
 //! First-party Apache-2.0 Morpheus Model Allowlist & Deterministic Auto-Prover
-//! (`Morpheus-AutoProver-v0.3`).
+//! (`Morpheus-AutoProver-v0.4`).
 //!
 //! Enforces the repository Active Model Allowlist (`Gemini*` and first-party
 //! `Morpheus*` models ONLY) and exposes the untrusted, deterministic multi-strategy
@@ -9,7 +14,7 @@
 use crate::lang::{Env, PropExpr};
 use crate::prover::{AutoPlan, synthesize_plan as prover_synthesize_plan};
 
-pub const FIRST_PARTY_PROVER_MODEL: &str = "Morpheus-AutoProver-v0.3";
+pub const FIRST_PARTY_PROVER_MODEL: &str = "Morpheus-AutoProver-v0.4";
 pub const ALLOWED_MODEL_PREFIXES: &[&str] = &["Gemini", "Morpheus"];
 
 /// Strictly enforces the Morpheus Active Model Allowlist:
@@ -33,7 +38,7 @@ pub fn is_allowed_model(model: &str) -> bool {
     })
 }
 
-/// Deterministic first-party LCF proof synthesizer (`Morpheus-AutoProver-v0.3`).
+/// Deterministic first-party LCF proof synthesizer (`Morpheus-AutoProver-v0.4`).
 /// Produces a concrete, checkable mathematical certificate plan for `by auto` goals;
 /// soundness rests strictly on the downstream small trusted kernel (`kernel.rs`).
 pub fn synthesize_plan(prop: &PropExpr, env: &Env, refuted: bool) -> Result<AutoPlan, String> {

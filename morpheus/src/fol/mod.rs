@@ -1,4 +1,8 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 // SPDX-License-Identifier: Apache-2.0
+
 //! Deep-embedded de Bruijn First-Order Logic (FOL) kernel for Peano Arithmetic
 //! (`PA`), finite set theory (`ZFC - Inf`), and full `ZFC`, together with the
 //! Ackermann bijection (`Nat <-> HF`) separating `ZFC - Inf` from `ZFC` and a

@@ -1,5 +1,10 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
+
 //! Exact canonical sparse multivariate polynomials Q[x_0, ..., x_{k-1}].
-//! Used by the auto-prover (PolyIdentity, SOS, Positivstellensatz, Farkas, Induction)
+//! Used by the auto-prover (PolyIdentity, IdealEq, SOS, Positivstellensatz, Farkas, Induction)
 //! and independently verified by the small trusted LCF proof kernel.
 
 use super::bigint::BigInt;

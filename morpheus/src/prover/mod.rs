@@ -1,13 +1,22 @@
-//! First-party Apache-2.0 Morpheus-AutoProver-v0.2 multi-strategy synthesis portfolio.
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
+
+//! First-party Apache-2.0 `Morpheus-AutoProver-v0.4` multi-strategy synthesis portfolio.
 //!
-//! Coordinates Farkas linear arithmetic, Rational SOS / Positivstellensatz / Artin Hilbert-17th,
-//! Finite Summation & Modular Periodicity Induction, Bezout Coprimality, Universal sqrt(d)
-//! Irrationality Descent, Adaptive Interval Refinement, and Counterexample-Guided Falsification.
+//! Coordinates Farkas linear arithmetic, Exact Polynomial Ideal Membership (`ideal.rs`),
+//! Rational SOS / Putinar Ideal Positivstellensatz / Symmetric Order Cone / Artin Hilbert-17th,
+//! Universal Rational-Function Clearing (incl. rational hypotheses), Polynomial / Rational
+//! Telescoping / Rational Geometric Summation & Modular Periodicity Induction, Bezout
+//! Coprimality, Universal `sqrt(d)` Irrationality Descent, Adaptive Interval Refinement,
+//! and Counterexample-Guided Falsification.
 //!
-//! Soundness guarantee (LCF architecture): every `CandidatePlan` emitted here is strictly
-//! untrusted until independently re-verified by the small trusted kernel (`kernel.rs`).
+//! Soundness guarantee (zero-trust LCF architecture): every `AutoPlan` emitted here is
+//! strictly untrusted until independently re-verified by the small trusted kernel (`kernel.rs`).
 
 pub mod farkas;
+pub mod ideal;
 pub mod induction;
 pub mod number_theory;
 pub mod rat_func;
@@ -16,7 +25,11 @@ pub mod sos;
 use crate::lang::{Domain, Env, Expr, PropExpr, RelOp, Tactic, Value, eval_expr, expr_to_mpoly};
 use crate::math::{BigRat, Interval, MPoly};
 use farkas::{FarkasCert, FarkasOutcome, LinearConstraint, mpoly_to_linear, prove_or_refute_linear};
-use induction::{ModDivCert, ModDivOutcome, SumInductionCert, prove_or_refute_mod_div, synthesize_sum_induction};
+use ideal::{IdealEqCert, IdealEqOutcome, prove_or_refute_ideal_eq};
+use induction::{
+    ModDivCert, ModDivOutcome, SumInductionCert, find_sum_counterexample, prove_or_refute_mod_div,
+    synthesize_sum_induction,
+};
 use number_theory::{
     BezoutCert, IrrationalSqrtCert, IrrationalSqrtOutcome, synthesize_ground_bezout,
     synthesize_poly_bezout, try_irrational_sqrt,
@@ -42,7 +55,9 @@ pub enum AutoPlan {
         lhs: MPoly,
         rhs: MPoly,
     },
-    /// Universal polynomial inequality proved by exact SOS / Order Cone / Positivstellensatz / Artin.
+    /// Universal polynomial equality proved via exact ideal cofactors `g(x) == sum_i c_i(x) * h_i(x)`.
+    IdealEq(IdealEqCert),
+    /// Universal polynomial inequality proved by exact SOS / Putinar Ideal / Order Cone / Artin.
     Sos {
         vars: Vec<String>,
         domain: Domain,
@@ -59,7 +74,7 @@ pub enum AutoPlan {
         /// For equality goals `g == 0`, holds two Farkas certs (`g >= 0` and `-g >= 0`).
         certs: Vec<FarkasCert>,
     },
-    /// Universal finite summation induction over Nat.
+    /// Universal finite summation induction over Nat (polynomial, rational telescoping, geometric).
     SumInd(SumInductionCert),
     /// Universal modular periodicity divisibility induction over Nat.
     ModDiv(ModDivCert),
@@ -171,7 +186,7 @@ fn negate_rel(op: RelOp) -> RelOp {
     }
 }
 
-/// Primary multi-strategy auto-prover portfolio (`Morpheus-AutoProver-v0.3`).
+/// Primary multi-strategy auto-prover portfolio (`Morpheus-AutoProver-v0.4`).
 pub fn synthesize_plan(prop: &PropExpr, env: &Env, refuted: bool) -> Result<AutoPlan, String> {
     match prop {
         PropExpr::Coprime(a_e, b_e) => {
@@ -303,13 +318,41 @@ fn synthesize_forall(
         };
     }
 
-    // 3. Finite summation induction (`sum(k, lo, n, ...)`)
+    // 3. Finite summation induction (`sum(k, lo, n, ...)`, including rational telescoping & geometric)
     if let PropExpr::Rel(RelOp::Eq, l, r) = body {
         if contains_sum_expr(l) || contains_sum_expr(r) {
-            if domain != Domain::Nat || !hyps.is_empty() || refuted {
-                return Err("sum_induction requires positive unconstrained 'forall n : Nat'".to_string());
+            if domain != Domain::Nat || !hyps.is_empty() {
+                return Err("sum_induction requires unconstrained 'forall n : Nat'".to_string());
             }
-            return Ok(AutoPlan::SumInd(synthesize_sum_induction(vars, body, env)?));
+            if refuted {
+                if let Some(n) = find_sum_counterexample(vars, body, env) {
+                    return Ok(AutoPlan::Counterexample {
+                        vars: vars.to_vec(),
+                        domain,
+                        point: vec![BigRat::from_i64(n as i64)],
+                    });
+                }
+                if synthesize_sum_induction(vars, body, env).is_ok() {
+                    return Err(
+                        "cannot refute: universal finite summation identity holds for all n : Nat"
+                            .to_string(),
+                    );
+                }
+                return Err("sum_induction refute: no finite counterexample found in n <= 8".to_string());
+            }
+            return match synthesize_sum_induction(vars, body, env) {
+                Ok(cert) => Ok(AutoPlan::SumInd(cert)),
+                Err(e) => {
+                    if let Some(n) = find_sum_counterexample(vars, body, env) {
+                        Err(format!(
+                            "universal summation identity is FALSE (counterexample {}={n})",
+                            vars[0]
+                        ))
+                    } else {
+                        Err(e)
+                    }
+                }
+            };
         }
     }
 
@@ -339,9 +382,17 @@ fn synthesize_forall(
         };
     }
 
-    // 4b. Universal Rational-Function Identity / Inequality (`P(x)/Q(x) op U(x)/V(x)`)
+    // 4b. Universal Rational-Function Identity / Inequality (`P(x)/Q(x) op U(x)/V(x)` or rational hypotheses)
     if let PropExpr::Rel(_, lhs_e, rhs_e) = body {
-        if expr_to_mpoly(lhs_e, vars, env).is_err() || expr_to_mpoly(rhs_e, vars, env).is_err() {
+        let body_is_rat =
+            expr_to_mpoly(lhs_e, vars, env).is_err() || expr_to_mpoly(rhs_e, vars, env).is_err();
+        let hyp_is_rat = hyps.iter().any(|h| match h {
+            PropExpr::Rel(_, hl, hr) => {
+                expr_to_mpoly(hl, vars, env).is_err() || expr_to_mpoly(hr, vars, env).is_err()
+            }
+            _ => false,
+        });
+        if body_is_rat || hyp_is_rat {
             return match prove_or_refute_rat_func(vars, domain, hyps, body, env, refuted)? {
                 RatFuncOutcome::Proved(cert) => Ok(AutoPlan::RatFunc(cert)),
                 RatFuncOutcome::Counterexample(pt) => Ok(AutoPlan::Counterexample {
@@ -497,7 +548,7 @@ fn synthesize_forall(
     }
 
     // 6b. Polynomial Inequality Portfolio (OrthantCone -> UnivariateSOS -> MultivariateSOS ->
-    //     SymmetricOrderCone -> PositivstellensatzCone -> ArtinHilbert17 + Counterexample Falsifier)
+    //     SymmetricOrderCone -> PositivstellensatzCone -> PutinarIdealSos -> ArtinHilbert17 + Counterexample Falsifier)
     if !goal_is_eq {
         return match prove_or_refute_poly_ineq(
             vars,
@@ -539,7 +590,29 @@ fn synthesize_forall(
         };
     }
 
-    Err("auto-prover portfolio could not discharge universal goal".to_string())
+    // 6c. Nonlinear Polynomial Equality under Hypotheses (Exact Ideal Membership `g = sum c_i * h_i`)
+    match prove_or_refute_ideal_eq(vars, domain, &lowered_hyps, &goal_poly, refuted)? {
+        IdealEqOutcome::Proved(cert) => {
+            if refuted {
+                Err("cannot refute: universal polynomial ideal equality holds identically".to_string())
+            } else {
+                Ok(AutoPlan::IdealEq(cert))
+            }
+        }
+        IdealEqOutcome::Counterexample(pt) => {
+            if refuted {
+                Ok(AutoPlan::Counterexample {
+                    vars: vars.to_vec(),
+                    domain,
+                    point: pt,
+                })
+            } else {
+                Err(format!(
+                    "universal polynomial equality is FALSE (counterexample {pt:?})"
+                ))
+            }
+        }
+    }
 }
 
 fn find_nonzero_point(diff: &MPoly, nvars: usize, domain: Domain) -> Option<Vec<BigRat>> {

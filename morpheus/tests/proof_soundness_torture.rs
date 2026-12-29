@@ -1,3 +1,7 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
 #![forbid(unsafe_code)]
 #![forbid(deprecated)]
 #![forbid(non_ascii_idents)]
@@ -1941,3 +1945,55 @@ fn test_rat_func_and_transcendental_real_vs_fake_soundness() {
         );
     }
 }
+
+#[test]
+fn test_autoprover_v04_real_vs_fake_soundness() {
+    // 1. Real v0.4 theorems (IdealEq, Homogeneous Variety SOS, 3-Factor Conic, Varga Closing Arc,
+    //    General-d Citardauq, RationalTelescoping, RationalGeometric) — ALL MUST PASS!
+    let real_v04 = [
+        "theorem ideal_cavity : forall q m z e : Rat, q^2 + z * q + 1 == e, m^2 + z * m + 1 == 0 => (q - m)^2 + (2 * m + z) * (q - m) == e by auto",
+        "theorem s1_quartic_ceil : forall c s : Rat, c^2 + s^2 == 1 => c^4 + s^4 <= 1 by auto",
+        "theorem s1_quartic_floor : forall c s : Rat, c^2 + s^2 == 1 => c^4 + s^4 >= 1 / 2 by auto",
+        "theorem s2_xy_bound : forall x y z : Rat, x^2 + y^2 + z^2 == 1 => x * y + y * z + z * x <= 1 by auto",
+        "theorem brualdi_3cycle : forall d0 d1 d2 r0 r1 r2 : Rat, r0 >= 0, r1 >= 0, r2 >= 0, d0 > r0, d1 > r1, d2 > r2 => d0 * d1 * d2 > r0 * r1 * r2 by auto",
+        "theorem varga_3cycle : forall d0 d1 d2 r0 r1 r2 t : Rat, d0 > 0, d1 > 0, d2 > 0, r0 > 0, r1 > 0, r2 > 0, t > 1, t^3 * r0 * r1 * r2 == d0 * d1 * d2 => (r2 * t^2 * r0 * r1) / (d0 * d1) < d2 by auto",
+        "theorem secular_pole_d1 : forall d1 d2 d3 a1 : Rat, d1 < d2, d2 < d3, a1 > 0 => -a1 * (d1 - d2) * (d1 - d3) < 0 by auto",
+        "theorem citardauq_gen_d : forall d s delta eps : Rat, d >= 2, s > 0, delta >= 0, 2 * (d - 1) * delta <= s, delta * (s - (d - 1) * delta) <= eps => delta <= 2 * eps / s by auto",
+        "theorem rat_tele_harmonic : forall n : Nat, sum(k, 1, n, 1 / (k * (k + 1))) == n / (n + 1) by auto",
+        "theorem rat_geom_third : forall n : Nat, (2 / 3) * sum(k, 0, n, (1 / 3)^k) == 1 - (1 / 3)^(n + 1) by auto",
+    ];
+    for (idx, body) in real_v04.iter().enumerate() {
+        let src = wrap_mph(body);
+        assert!(
+            check_source(&src).is_ok(),
+            "REAL v0.4 case #{idx} failed: {body} -> {:?}",
+            check_source(&src).err()
+        );
+    }
+
+    // 2. Paired razor-thin FAKE v0.4 claims — EVERY ONE MUST BE REJECTED!
+    let fake_v04 = [
+        // Weakened sphere bound (false at (3/5, 4/5): 337/625 < 3/4)
+        "theorem fake_s1_tight : forall c s : Rat, c^2 + s^2 == 1 => c^4 + s^4 >= 3 / 4 by auto",
+        // Missing nonnegativity in Brualdi product (d0=1 > r0=-2, d1=1 > r1=-2, d2=1 > r2=0 => 1 > 0, try r2=-1: 1 > -4 ok, try d0=-1 > r0=-2, d1=-1 > r1=-2, d2=1 > r2=0 => 1 > 0 vs r2=-1: 1 > -4, try d0=0 > r0=-1, d1=0 > r1=-1, d2=1 > r2=0 => 0 > 0 FALSE!)
+        "theorem fake_brualdi_unsigned : forall d0 d1 d2 r0 r1 r2 : Rat, d0 > r0, d1 > r1, d2 > r2 => d0 * d1 * d2 > r0 * r1 * r2 by auto",
+        // Non-strict t >= 1 breaks strict Varga closing arc (`t = 1` gives equality)
+        "theorem fake_varga_t1 : forall d0 d1 d2 r0 r1 r2 t : Rat, d0 > 0, d1 > 0, d2 > 0, r0 > 0, r1 > 0, r2 > 0, t >= 1, t^3 * r0 * r1 * r2 == d0 * d1 * d2 => (r2 * t^2 * r0 * r1) / (d0 * d1) < d2 by auto",
+        // Wrong sign in secular pole d2 (`< 0` instead of `> 0`)
+        "theorem fake_secular_d2 : forall d1 d2 d3 a2 : Rat, d1 < d2, d2 < d3, a2 > 0 => -a2 * (d2 - d1) * (d2 - d3) < 0 by auto",
+        // Non-strict Citardauq gap (`4*e <= s^2` allows `2*d == s`)
+        "theorem fake_citardauq_eq : forall s d e : Rat, 4 * e <= s^2, d * (s - d) <= e => (2 * d - s)^2 > 0 by auto",
+        // Zero denominator at k = 0 in RationalTelescoping
+        "theorem fake_tele_div0 : forall n : Nat, sum(k, 0, n, 1 / (k * (k + 1))) == n / (n + 1) by auto",
+        // Wrong coefficient in RationalGeometric (`1/2` instead of `2/3`)
+        "theorem fake_geom_coeff : forall n : Nat, (1 / 2) * sum(k, 0, n, (1 / 3)^k) == 1 - (1 / 3)^(n + 1) by auto",
+    ];
+    for (idx, body) in fake_v04.iter().enumerate() {
+        let src = wrap_mph(body);
+        assert!(
+            check_source(&src).is_err(),
+            "SOUNDNESS VIOLATION: FAKE v0.4 case #{idx} WAS ACCEPTED: {body}"
+        );
+    }
+}
+

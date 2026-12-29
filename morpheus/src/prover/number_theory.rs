@@ -1,4 +1,9 @@
-//! Universal number-theory certificate synthesizers for Morpheus-AutoProver-v0.2:
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
+
+//! Universal number-theory certificate synthesizers for `Morpheus-AutoProver-v0.4`:
 //! 1. Integer & universal polynomial Bezout coprimality (e.g., IMO 1959 P1: coprime(21n+4, 14n+3)).
 //! 2. Universal irrationality of sqrt(d) via squarefree odd-prime infinite descent (Wiedijk #1).
 

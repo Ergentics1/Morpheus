@@ -29,7 +29,7 @@ source borcea2009leeyang apa "Borcea, J., & Branden, P. (2009). The Lee-Yang and
 source serre1980 apa "Serre, J.-P. (1980). Trees. Springer." doi "10.1007/978-3-642-61856-7"
 source nilli1991 apa "Nilli, A. (1991). On the second eigenvalue of a graph. Discrete Mathematics, 91(2), 207-210." doi "10.1016/0012-365X(91)90112-F"
 source bass1992 apa "Bass, H. (1992). The Ihara-Selberg zeta function of a tree lattice. International Journal of Mathematics, 3(6), 717-797." doi "10.1142/S0129167X92000357"
-source kesten1959 apa "Kesten, H. (1959). Symmetric random walks on groups. Transactions of the American Mathematical Society, 92(2), 336-354." doi "10.1090/S0002-9947-1959-0109367-6"
+source kesten1959 apa "Kesten, H. (1959). Symmetric random walks on groups. Transactions of the American Mathematical Society, 92(2), 336-354." doi "10.2307/1993160"
 source mckay1981 apa "McKay, B. D. (1981). The expected eigenvalue distribution of a large regular graph. Linear Algebra and its Applications, 40, 203-216." doi "10.1016/0024-3795(81)90150-6"
 source hoffmansingleton1960 apa "Hoffman, A. J., & Singleton, R. R. (1960). On Moore graphs with diameters 2 and 3. IBM Journal of Research and Development, 4(5), 497-504." doi "10.1147/rd.45.0497"
 
@@ -165,3 +165,176 @@ theorem p21_ed3_err_sgi_05_g8tri_trace_vs_zero_vertex :
 theorem p21_ed3_err_sgi_07_b7_six_decade_incompatibility :
     363 * 100 < 6065 * 6
     by auto
+
+-- 7. MORPHEUS.md Section 5.1 OF-1 Derivation Spine (M-R1..M-R6: McKay Defect, Cavity Shift, Citardauq, Ward/Born)
+theorem p21_of1_mr1_mckay_defect_ratio :
+    forall n d df : Rat, n > 0, d > 0, df <= 2 * d^2 + 4 * d => df / (n * d) <= (2 * d + 4) / n
+    by auto
+
+theorem p21_of1_mr2_born_contraction_geometric :
+    forall n : Nat, (1 / 2) * sum(k, 0, n, (1 / 2)^k) == 1 - (1 / 2)^(n + 1)
+    by auto
+
+theorem p21_of1_mr3_cavity_shift_ideal :
+    forall q m z e : Rat,
+        q^2 + z * q + 1 == e, m^2 + z * m + 1 == 0
+        => (q - m)^2 + (2 * m + z) * (q - m) == e
+    by auto
+
+theorem p21_of1_mr4_ward_tail_geometric :
+    forall n : Nat, (2 / 3) * sum(k, 0, n, (1 / 3)^k) == 1 - (1 / 3)^(n + 1)
+    by auto
+
+theorem p21_of1_mr5_citardauq_gap_barrier :
+    forall s d e : Rat, 4 * e < s^2, d * (s - d) <= e => (2 * d - s)^2 > 0
+    by auto
+
+theorem p21_of1_mr6_citardauq_linear_stability :
+    forall s d e : Rat, s > 0, d >= 0, d <= s / 2, d * (s - d) <= e => d <= 2 * e / s
+    by auto
+
+-- 8. Universal Paper #21 Theorems (Thms 1-15) & Open-Problem Frontiers (OP1-OP3) via Morpheus-AutoProver-v0.4
+theorem p21_thm1_brauer_universal_product :
+    forall d1 d2 r1 r2 : Rat, r1 >= 0, r2 >= 0, d1 > r1, d2 > r2 => d1 * d2 > r1 * r2
+    by auto
+
+theorem p21_thm2_brualdi_3cycle_product :
+    forall d0 d1 d2 r0 r1 r2 : Rat,
+        r0 >= 0, r1 >= 0, r2 >= 0, d0 > r0, d1 > r1, d2 > r2
+        => d0 * d1 * d2 > r0 * r1 * r2
+    by auto
+
+theorem p21_thm3_varga_3cycle_closing_arc :
+    forall d0 d1 d2 r0 r1 r2 t : Rat,
+        d0 > 0, d1 > 0, d2 > 0, r0 > 0, r1 > 0, r2 > 0, t > 1,
+        t^3 * r0 * r1 * r2 == d0 * d1 * d2
+        => (r2 * t^2 * r0 * r1) / (d0 * d1) < d2
+    by auto
+
+theorem p21_thm5_2scc_adaptive_scaling :
+    forall a eps : Rat, a > 0, eps > 0, eps < 2 / a => 1 + a * eps < 3
+    by auto
+
+theorem p21_thm6_mss2x2_disc_nonneg :
+    forall a d s1 s2 c : Rat,
+        s1 * s2 >= c
+        => (a + d + s1 + s2)^2 - 4 * (a * d + a * s2 + d * s1 + c) >= 0
+    by auto
+
+theorem p21_thm6_mss2x2_rank2_zero_real_roots :
+    sturm_total_real(poly [2, -2, 1]) == 0
+    by auto
+
+theorem p21_thm7_cauchy_2x2_disc_nonneg :
+    forall d1 d2 v1 v2 : Rat,
+        (d1 + d2 + v1^2 + v2^2)^2 - 4 * (d1 * d2 + d1 * v2^2 + d2 * v1^2) >= 0
+    by auto
+
+theorem p21_thm8_secular_pole_d1_neg :
+    forall d1 d2 d3 a1 : Rat, d1 < d2, d2 < d3, a1 > 0 => -a1 * (d1 - d2) * (d1 - d3) < 0
+    by auto
+
+theorem p21_thm8_secular_pole_d2_pos :
+    forall d1 d2 d3 a2 : Rat, d1 < d2, d2 < d3, a2 > 0 => -a2 * (d2 - d1) * (d2 - d3) > 0
+    by auto
+
+theorem p21_thm8_secular_pole_d3_neg :
+    forall d1 d2 d3 a3 : Rat, d1 < d2, d2 < d3, a3 > 0 => -a3 * (d3 - d1) * (d3 - d2) < 0
+    by auto
+
+theorem p21_thm9_rayleigh_mobius_imag_nonneg :
+    forall a b c d x2 y2 : Rat,
+        a > 0, y2 > 0, b * c >= a * d
+        => ((b * c - a * d) * y2) / ((a * x2 + b)^2 + (a * y2)^2) >= 0
+    by auto
+
+def q_k4_3lift = poly [6, -40, 42, -12, 1]
+
+theorem p21_thm10_k4_3lift_quartic_totally_real :
+    totally_real(q_k4_3lift)
+    by auto
+
+theorem p21_thm10_k4_3lift_all_four_roots_in_0_7 :
+    sturm_count(q_k4_3lift, 0, 7) == 4
+    by auto
+
+theorem p21_thm12_alon_boppana_trace_floor :
+    forall n td dpow lam : Rat,
+        n > 1, dpow + (n - 1) * lam >= n * td
+        => lam >= (n * td - dpow) / (n - 1)
+    by auto
+
+theorem p21_thm12_cubic_tier2_n16_universal :
+    forall n c4 : Rat, n >= 16, c4 >= 0 => 3 * n + 8 * c4 > 45
+    by auto
+
+theorem p21_thm13_moore_shell0_residual_zero :
+    forall d nu : Rat, nu^2 + nu == d - 1 => d * (nu - (d - 1)) - nu * (-d * nu) == 0
+    by auto
+
+theorem p21_thm13_moore_shell1_residual_zero :
+    forall d nu : Rat, nu^2 + nu == d - 1 => (-d * nu) + (d - 1) - nu * (nu - (d - 1)) == 0
+    by auto
+
+theorem p21_thm13_moore_shell2_strict_excess :
+    forall nu kout fnorm2 : Rat, fnorm2 > 0, kout > 0 => nu - kout / fnorm2 < nu
+    by auto
+
+theorem p21_thm14_ihara_functional_invariance :
+    forall d mu u : Rat,
+        d > 1, u > 0
+        => (1 - mu / ((d - 1) * u) + (d - 1) / ((d - 1) * u)^2) * ((d - 1) * u^2)
+            == (d - 1) * u^2 - mu * u + 1
+    by auto
+
+theorem p21_thm14_ramanujan_strictly_below_degree :
+    forall d : Rat, d >= 3 => 4 * (d - 1) < d^2
+    by auto
+
+theorem p21_thm15_general_d_citardauq_gap_barrier :
+    forall d s delta eps : Rat,
+        d >= 2, 4 * (d - 1) * eps < s^2, delta * (s - (d - 1) * delta) <= eps
+        => (2 * (d - 1) * delta - s)^2 > 0
+    by auto
+
+theorem p21_thm15_general_d_citardauq_linear_stability :
+    forall d s delta eps : Rat,
+        d >= 2, s > 0, delta >= 0, 2 * (d - 1) * delta <= s,
+        delta * (s - (d - 1) * delta) <= eps
+        => delta <= 2 * eps / s
+    by auto
+
+theorem p21_thm15_ward_crossover_universal :
+    forall m : Rat, m > 1 => 1 / m^4 < 1 / m^3
+    by auto
+
+theorem p21_op1_twisted_k4_discriminant_pos :
+    forall c : Rat, c >= -1, c < 1 => 592 - 160 * c - 432 * c^2 > 0
+    by auto
+
+theorem p21_op1_r4_twist_all_roots_ramanujan :
+    sturm_count(poly [1, -5, -1, 1], -14 / 5, 14 / 5) == 3
+    by auto
+
+theorem p21_op1_r6_twist_exceeds_ramanujan :
+    sturm_count(poly [-1, -5, -1, 1], 14 / 5, 3) == 1
+    by auto
+
+-- Paired Sharpness Refutations (verifying exact boundary necessity across Paper #21)
+refute p21_refute_citardauq_no_gap tag "P21-SHARP-OF1" :
+    forall s d e : Rat, 4 * e <= s^2, d * (s - d) <= e => (2 * d - s)^2 > 0
+    by auto
+
+refute p21_refute_op1_r6_boundary_degenerate tag "P21-SHARP-OP1" :
+    forall c : Rat, c >= -1, c <= 1 => 592 - 160 * c - 432 * c^2 > 0
+    by auto
+
+refute p21_refute_2scc_fixed_eps_fails tag "P21-SHARP-2SCC" :
+    forall a : Rat, a > 0 => 1 + a * (1 / 20) < 3
+    by auto
+
+refute p21_refute_rayleigh_neg_det tag "P21-SHARP-RAYLEIGH" :
+    forall a b c d : Rat, a >= 0, b >= 0, c >= 0, d >= 0 => b * c - a * d >= 0
+    by auto
+
+

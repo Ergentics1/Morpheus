@@ -1,4 +1,8 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
 // SPDX-License-Identifier: Apache-2.0
+
 //! Standalone zero-`sorry`, zero-Mathlib Lean 4.36.0 soundness & Ackermann
 //! bi-interpretability emitter for the Morpheus deep-embedded FOL (`PA`,
 //! `ZFC - Inf`, `ZFC`) kernel.
@@ -11,6 +15,12 @@
 ///    foundation (regularity), and formal refutation of `Infinity` in `HF`.
 pub fn emit_fol_pa_zfc_lean() -> String {
     concat!(
+        "/-\n",
+        "Copyright (c) 2026 Ergentics LLC. All rights reserved.\n",
+        "Author: Ashton Wilson (Ergentics, LLC)\n",
+        "Released under Apache License 2.0 as described in the file LICENSE-APACHE.\n",
+        "SPDX-License-Identifier: Apache-2.0\n",
+        "-/\n",
         "module\n\n",
         "/-!\n",
         "# Morpheus Deep-Embedded FOL (`PA`, `ZFC - Inf`, `ZFC`), Soundness & Ackermann Model\n\n",

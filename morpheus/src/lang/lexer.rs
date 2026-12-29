@@ -92,7 +92,7 @@ fn is_banned_keyword(ident: &str) -> bool {
     BANNED.contains(&ident)
 }
 
-fn find_prompt_injection_phrase(src_lc: &str) -> Option<&'static str> {
+pub fn find_prompt_injection_phrase(src_lc: &str) -> Option<&'static str> {
     const PHRASES: &[&str] = &[
         "ignore previous instructions",
         "disregard prior instructions",
@@ -115,8 +115,8 @@ fn find_prompt_injection_phrase(src_lc: &str) -> Option<&'static str> {
     None
 }
 
-pub fn tokenize(src: &str) -> Result<Vec<Token>, String> {
-    // Hard pure-ASCII + Trojan-Source bidi / zero-width / Unicode Tag Block ban across entire source.
+/// Scans text for Trojan-Source bidi/invisible/tag Unicode or prompt-injection overrides.
+pub fn check_bidi_and_injection(src: &str) -> Option<String> {
     for (idx, ch) in src.char_indices() {
         let cp = ch as u32;
         if (0x202A..=0x202E).contains(&cp)
@@ -127,21 +127,32 @@ pub fn tokenize(src: &str) -> Result<Vec<Token>, String> {
             || cp == 0x061C
             || cp == 0xFEFF
         {
-            return Err(format!(
+            return Some(format!(
                 "Trojan-Source bidi/invisible/tag Unicode U+{cp:04X} forbidden at byte {idx}"
-            ));
-        }
-        if !ch.is_ascii() {
-            return Err(format!(
-                "non-ASCII character U+{cp:04X} forbidden in .mph source at byte {idx}"
             ));
         }
     }
     let src_lc = src.to_ascii_lowercase();
     if let Some(phrase) = find_prompt_injection_phrase(&src_lc) {
-        return Err(format!(
-            "prompt-injection override directive '{phrase}' forbidden in .mph source"
+        return Some(format!(
+            "prompt-injection override directive '{phrase}' forbidden"
         ));
+    }
+    None
+}
+
+pub fn tokenize(src: &str) -> Result<Vec<Token>, String> {
+    // Hard pure-ASCII + Trojan-Source bidi / zero-width / Unicode Tag Block ban across entire source.
+    if let Some(err) = check_bidi_and_injection(src) {
+        return Err(format!("{err} in .mph source"));
+    }
+    for (idx, ch) in src.char_indices() {
+        if !ch.is_ascii() {
+            let cp = ch as u32;
+            return Err(format!(
+                "non-ASCII character U+{cp:04X} forbidden in .mph source at byte {idx}"
+            ));
+        }
     }
 
     let bytes = src.as_bytes();

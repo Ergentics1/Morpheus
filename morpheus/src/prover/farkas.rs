@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Ergentics LLC. All rights reserved.
+// Author: Ashton Wilson (Ergentics, LLC)
+// Released under Apache License 2.0 as described in the file LICENSE-APACHE.
+// SPDX-License-Identifier: Apache-2.0
+
 //! Exact rational Farkas Lemma / Phase-I Simplex linear arithmetic entailment prover
 //! (SMT-LIB QF_LRA) with Bland's anti-cycling rule and exact primal counterexample extraction.
 //! Zero floating-point arithmetic, zero external crates, 100% exact BigRat.
