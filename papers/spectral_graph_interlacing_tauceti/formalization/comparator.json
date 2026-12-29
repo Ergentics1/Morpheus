@@ -23,7 +23,8 @@
     "MorpheusSGI21Challenge.op3_hermitian_resolvent_ward_and_edge_exclusion",
     "MorpheusSGI21Challenge.op3_probabilistic_loop_hierarchy_edge_rigidity",
     "MorpheusSGI21Challenge.op3_mckay_switching_schur_cavity_and_ibp",
-    "MorpheusSGI21Challenge.op3_ward_young_closure_bootstrap_and_regular_ensemble_rigidity"
+    "MorpheusSGI21Challenge.op3_ward_young_closure_bootstrap_and_regular_ensemble_rigidity",
+    "MorpheusSGI21Challenge.op3_of1b_mckay_subgraph_short_cycle_cm_and_switching_forest"
   ],
   "permitted_axioms": [
     "propext",

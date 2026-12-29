@@ -442,3 +442,130 @@ fn find_feasible_point(nvars: usize, hyps: &[LinearConstraint]) -> Result<Option
         Phase1Result::Infeasible(_) => Ok(None),
     }
 }
+
+/// Exact Phase-I Simplex solver for conic polynomial combinations:
+///   find `w` (`w[c]` unconstrained if `is_eq_col[c]`, `w[c] >= 0` otherwise)
+///   such that `mat * w = rhs` and, when `require_strict` is true,
+///   `sum_{c: is_strict_col[c]} w[c] > 0`.
+/// Decision-complete over the supplied finite generator cone using Bland's anti-cycling rule.
+pub fn solve_conic_exact(
+    mat: &[Vec<BigRat>],
+    rhs: &[BigRat],
+    is_eq_col: &[bool],
+    is_strict_col: &[bool],
+    require_strict: bool,
+) -> Result<Option<Vec<BigRat>>, String> {
+    let nrows = mat.len();
+    if nrows == 0 || rhs.len() != nrows {
+        return Ok(None);
+    }
+    let ncols = mat[0].len();
+    if ncols == 0 || is_eq_col.len() != ncols || is_strict_col.len() != ncols {
+        return Ok(None);
+    }
+    if require_strict && !is_strict_col.iter().any(|&st| st) {
+        return Ok(None);
+    }
+
+    // Expand equality columns `c` into `(c, +1)` and `(c, -1)` non-negative variables.
+    let mut col_map: Vec<(usize, i64, bool)> = Vec::with_capacity(ncols + 8);
+    for c in 0..ncols {
+        col_map.push((c, 1, !is_eq_col[c] && is_strict_col[c]));
+        if is_eq_col[c] {
+            col_map.push((c, -1, false));
+        }
+    }
+    let exp_cols = col_map.len();
+
+    let (a_mat, rhs_aug) = if !require_strict {
+        let mut a = vec![vec![BigRat::zero(); exp_cols]; nrows];
+        for r in 0..nrows {
+            for (ec, &(orig_c, sign, _)) in col_map.iter().enumerate() {
+                a[r][ec] = if sign > 0 {
+                    mat[r][orig_c].clone()
+                } else {
+                    mat[r][orig_c].neg()
+                };
+            }
+        }
+        (a, rhs.to_vec())
+    } else {
+        // Positive-scaling homogenization: `M * y = (1 + t_extra) * rhs` (`t_extra >= 0`)
+        // and `sum_{strict} y_ec - s = 1` (`s >= 0`), then divide recovered `w` by `1 + t_extra`.
+        let total_cols = exp_cols + 2;
+        let mut a = vec![vec![BigRat::zero(); total_cols]; nrows + 1];
+        let mut r_aug = vec![BigRat::zero(); nrows + 1];
+        for r in 0..nrows {
+            for (ec, &(orig_c, sign, _)) in col_map.iter().enumerate() {
+                a[r][ec] = if sign > 0 {
+                    mat[r][orig_c].clone()
+                } else {
+                    mat[r][orig_c].neg()
+                };
+            }
+            a[r][exp_cols] = rhs[r].neg();
+            r_aug[r] = rhs[r].clone();
+        }
+        for (ec, &(_, _, st)) in col_map.iter().enumerate() {
+            if st {
+                a[nrows][ec] = BigRat::one();
+            }
+        }
+        a[nrows][exp_cols + 1] = BigRat::from_i64(-1);
+        r_aug[nrows] = BigRat::one();
+        (a, r_aug)
+    };
+
+    match solve_phase1_exact(&a_mat, &rhs_aug)? {
+        Phase1Result::Feasible(y) => {
+            let scale = if require_strict {
+                BigRat::one().add(&y[exp_cols])
+            } else {
+                BigRat::one()
+            };
+            if !scale.is_pos() {
+                return Ok(None);
+            }
+            let mut w = vec![BigRat::zero(); ncols];
+            for (ec, &(orig_c, sign, _)) in col_map.iter().enumerate() {
+                if y[ec].is_zero() {
+                    continue;
+                }
+                let contrib = y[ec].div(&scale)?;
+                if sign > 0 {
+                    w[orig_c] = w[orig_c].add(&contrib);
+                } else {
+                    w[orig_c] = w[orig_c].sub(&contrib);
+                }
+            }
+            // Independent zero-trust check on recovered weights and linear equations.
+            for c in 0..ncols {
+                if !is_eq_col[c] && w[c].is_neg() {
+                    return Ok(None);
+                }
+            }
+            if require_strict
+                && !is_strict_col
+                    .iter()
+                    .enumerate()
+                    .any(|(c, &st)| st && w[c].is_pos())
+            {
+                return Ok(None);
+            }
+            for r in 0..nrows {
+                let mut acc = BigRat::zero();
+                for c in 0..ncols {
+                    if !w[c].is_zero() && !mat[r][c].is_zero() {
+                        acc = acc.add(&mat[r][c].mul(&w[c]));
+                    }
+                }
+                if acc != rhs[r] {
+                    return Ok(None);
+                }
+            }
+            Ok(Some(w))
+        }
+        Phase1Result::Infeasible(_) => Ok(None),
+    }
+}
+

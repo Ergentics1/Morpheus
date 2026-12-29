@@ -1961,6 +1961,11 @@ fn test_autoprover_v04_real_vs_fake_soundness() {
         "theorem citardauq_gen_d : forall d s delta eps : Rat, d >= 2, s > 0, delta >= 0, 2 * (d - 1) * delta <= s, delta * (s - (d - 1) * delta) <= eps => delta <= 2 * eps / s by auto",
         "theorem rat_tele_harmonic : forall n : Nat, sum(k, 1, n, 1 / (k * (k + 1))) == n / (n + 1) by auto",
         "theorem rat_geom_third : forall n : Nat, (2 / 3) * sum(k, 0, n, (1 / 3)^k) == 1 - (1 / 3)^(n + 1) by auto",
+        // v0.4.1 Phase-I Simplex shifted-conic & square-weighted OF-1B symbolic n-dependent bounds
+        "theorem of1b_mckay_den : forall n d k : Rat, d >= 3, k >= 0, n * d > 2 * d^2 + 4 * d + 2 * k => n * d - d^2 - 4 * d - 2 * k > 0 by auto",
+        "theorem of1b_mckay_mono : forall n d j k : Rat, d >= 3, j >= 0, k >= j, n * d > 2 * d^2 + 4 * d + 2 * k => d^2 / (n * d - d^2 - 4 * d - 2 * j) <= d^2 / (n * d - d^2 - 4 * d - 2 * k) by auto",
+        "theorem of1b_mckay_2d_n : forall n d l : Rat, n > 0, d >= 3, l >= 3, n * d >= 2 * (d^2 + 4 * d + 2 * l) => d^2 / (n * d - d^2 - 4 * d - 2 * l) <= 2 * d / n by auto",
+        "theorem of1b_cm_factor : forall n d j : Rat, n > 0, d >= 3, j >= 0, n * d >= 4 * j + 2 => (d * (d - 1)) / (n * d - 1 - 2 * j) <= (2 * (d - 1)) / n by auto",
     ];
     for (idx, body) in real_v04.iter().enumerate() {
         let src = wrap_mph(body);
@@ -1987,6 +1992,9 @@ fn test_autoprover_v04_real_vs_fake_soundness() {
         "theorem fake_tele_div0 : forall n : Nat, sum(k, 0, n, 1 / (k * (k + 1))) == n / (n + 1) by auto",
         // Wrong coefficient in RationalGeometric (`1/2` instead of `2/3`)
         "theorem fake_geom_coeff : forall n : Nat, (1 / 2) * sum(k, 0, n, (1 / 3)^k) == 1 - (1 / 3)^(n + 1) by auto",
+        // v0.4.1 fake OF-1B claims (dropped switching-defect threshold & weakened CM factor margin)
+        "theorem fake_of1b_mckay_den : forall n d k : Rat, d >= 3, k >= 0, n * d >= 2 * k => n * d - d^2 - 4 * d - 2 * k > 0 by auto",
+        "theorem fake_of1b_cm_factor : forall n d j : Rat, n > 0, d >= 3, j >= 0, n * d >= 2 * j + 2 => 1 / (n * d - 1 - 2 * j) <= 2 / (n * d) by auto",
     ];
     for (idx, body) in fake_v04.iter().enumerate() {
         let src = wrap_mph(body);

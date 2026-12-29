@@ -4,6 +4,15 @@ All notable changes to the first-party Apache-2.0 Morpheus proof language, `Morp
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and tracks crate semver in [`Cargo.toml`](Cargo.toml) synchronized mechanically with `FIRST_PARTY_PROVER_MODEL` (`src/agent.rs`) and DataCite drift rule `DC07` (`src/datacite.rs`).
 
+## [0.4.1] - 2026-12-29
+
+### Added
+- **Decision-Complete Phase-I Simplex Conic Polynomial Solver (`src/prover/farkas.rs`, `src/prover/sos.rs`):**
+  - Added exact zero-float `farkas::solve_conic_exact` (Bland anti-cycling Phase-I Simplex over nonnegative inequality weights + unconstrained equality columns with positive-scaling strict-positivity homogenization) as a complete conic fallback inside `sos::try_conic_hyp_combination`.
+  - Expanded the conic generator basis in `try_conic_hyp_combination` with the strictly positive constant `+1` cone element (`hyp_mask = []`), single-variable squares `x_v^2`, and square-weighted inequality hypotheses `x_v^2 * h_i`, automatically discharging symbolic $n$-dependent shifted-orthant denominators and monotone rational bounds (`n*d - d^2 - 4*d - 2*k > 0`, McKay conditional edge monotonicity, $2 d / n$ short-cycle envelopes, and Bollobás–McKay configuration-model pairing factors) without modifying the trusted LCF kernel or Lean 4.36.0 certificate format.
+- **Paper `#21` `OF-1B` Symbolic $n$-Dependent & Exact $\mathcal{G}_{8,3}$ Expansion (`proofs/spectral_graph_interlacing_p21.mph`):** Expanded Paper `#21` from `64` to **`80` LCF-verified choice-free proofs** (`74` theorems + `6` paired sharpness refutations; `393` total emitted TauCeti theorems across `17` modules) covering McKay conditional subgraph denominators, $2 d / n$ short-cycle factors, configuration-model double-factorial & Bollobás–McKay factors, exact `19,355`-graph `6`-class $\mathcal{G}_{8,3}$ census identities, local $R=1$ tree-ball monotonicity ($\mathcal{G}_{6,3} \to \mathcal{G}_{8,3}$), and paired sharpness refutations (`P21-SHARP-OF1B-DEN`, `P21-SHARP-OF1B-CM`).
+- **Real-vs-Fake Torture Tests (`tests/proof_soundness_torture.rs`):** Added paired positive/negative soundness tests for the `v0.4.1` shifted-conic `OF-1B` solver.
+
 ## [0.4.0] - 2026-12-29
 
 ### Added

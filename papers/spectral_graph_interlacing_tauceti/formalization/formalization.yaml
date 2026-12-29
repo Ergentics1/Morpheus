@@ -6,23 +6,26 @@
 version: "v0.4"
 
 project:
-  name: "Morpheus Paper #21 Edition 3 + OP3 Ensemble Derivation (Sharp Eigenvalue Localization, Rank-One Interlacing, Universal-Cover Spectral Obstructions, and Uniform Regular-Ensemble Loop Hierarchy) Mathlib4 Formalization — 22/22 Modular Spectral Suite"
+  name: "Morpheus Paper #21 Edition 3 + OP3 Ensemble & OF-1B Derivation (Sharp Eigenvalue Localization, Rank-One Interlacing, Universal-Cover Spectral Obstructions, and Uniform Regular-Ensemble Loop Hierarchy) Mathlib4 Formalization — 23/23 Modular Spectral Suite"
   description: >-
-    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 22 standalone universally
+    Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 23 standalone universally
     quantified matrix-localization, interlacing-polynomial, K_4 lift-census,
     universal SimpleGraph tree-walk/Alon-Boppana/Moore-shell, Ihara-Bass zeta,
     unconditional Kesten-McKay cavity/Citardauq stability, probabilistic
-    loop-hierarchy, and uniform random d-regular ensemble McKay switching-IBP /
-    Schur / Born / Ward / Young / Citardauq bootstrap theorems over canonical
-    Mathlib4 Complex, Real, Real[X], Finset, SimpleGraph, Matrix.IsHermitian,
-    and MeasureTheory.IsProbabilityMeasure types backing Morpheus Paper #21
-    Edition 3 (v1.30.0, Targets 1-20) plus post-submission Open Problem 3
-    ensemble derivation (Targets 21-22), unifying all four merged upstream
-    TauCetiProject/TauCeti pull requests (#54991, #59188, #59228, #59222) atop
-    thirteen modular reusable API libraries (MorpheusSGI21.API.{MatrixLocalization,
-    InterlacingTheory, K4LiftCensus, RegularGraphWalks, IharaLoop, ResolventWard,
-    LoopHierarchy, GraphSpectrum, RegularEnsemble, CavitySchur, SwitchingIBP,
-    HighMomentLoop, StochasticBootstrap}).
+    loop-hierarchy, uniform random d-regular ensemble McKay switching-IBP /
+    Schur / Born / Ward / Young / Citardauq bootstrap, and symbolic n-dependent
+    McKay subgraph/short-cycle/R-ball local tree-defect, configuration-model
+    Bollobas-McKay cycle, and binomial switching-forest sub-Gaussian L^{2p}
+    closure theorems over canonical Mathlib4 Complex, Real, Real[X], Finset,
+    SimpleGraph, Matrix.IsHermitian, and MeasureTheory.IsProbabilityMeasure
+    types backing Morpheus Paper #21 Edition 3 (v1.30.0, Targets 1-20) plus
+    post-submission Open Problem 3 ensemble & OF-1B derivations (Targets 21-23),
+    unifying all four merged upstream TauCetiProject/TauCeti pull requests
+    (#54991, #59188, #59228, #59222) atop fifteen modular reusable API
+    libraries (MorpheusSGI21.API.{MatrixLocalization, InterlacingTheory,
+    K4LiftCensus, RegularGraphWalks, IharaLoop, ResolventWard, LoopHierarchy,
+    GraphSpectrum, RegularEnsemble, CavitySchur, SwitchingIBP, HighMomentLoop,
+    StochasticBootstrap, SubgraphSwitching, SwitchingForest}).
   authors:
     - "Ashton Wilson"
   license: "MIT"
@@ -49,19 +52,22 @@ sources:
       Open Problems 1-3 closures (Targets 1-20) and post-submission Open
       Problem 3 uniform d-regular ensemble McKay switching-IBP, Schur/Born,
       Ward edge trichotomy, Young/sub-Gaussian L^{2p} master closure, IVT
-      downward Citardauq bootstrap, and (G_{n,d}, P_{n,d}) rigidity closures
-      (Targets 21-22). All 22/22 Mathlib4 declarations are proved completely
+      downward Citardauq bootstrap, symbolic n-dependent McKay subgraph /
+      short-cycle / R-ball tree-defect decay, Bollobas-McKay configuration-model
+      cycle bounds, binomial switching-forest closure, and G_{8,3} non-vacuity
+      (Targets 21-23). All 23/23 Mathlib4 declarations are proved completely
       (0 partial, 0 sorryAx) alongside 36 choice-free Pure Lean 4.36.0 theorems
       in papers/spectral_graph_interlacing_tauceti/lean/. Classical external
       theorems invoked in prose (Perron-Frobenius existence in Theorem 5(i),
       Bass's general 2|E|x2|E| determinant factorization in Theorem 14),
       exhaustive computational enumerations (509 connected 14-vertex cubic
       graphs and Hoffman-Singleton H_1..H_5 in Theorem 13; 3,200 empirical
-      samples and B1-B8 hybrid probes in Theorem 16), and the remaining
-      asymptotic n -> infty combinatorial Feynman-diagram census OF-1B
-      verifying C_r <= (C_0 p)^r on tree-like events Omega_tree(R) for the
-      full Huang-Yau (2026) / Bourgade-Huang (2026) edge universality theorem
-      are explicitly separated from the 22 deductive Lean declarations below.
+      samples and B1-B8 hybrid probes in Theorem 16; exact 70-graph G_{6,3}
+      and 19,355-graph G_{8,3} ensemble verifications), and the remaining
+      asymptotic n -> infty Feynman-diagram tree-census cancellation proving
+      unconditional C_r <= (C_0 p)^r on Omega_tree(R) for the full Huang-Yau
+      (2026) / Bourgade-Huang (2026) edge universality theorem are explicitly
+      separated from the 23 deductive Lean declarations below.
     author_endorsement: "participated"
   - title: >-
       Limits for the characteristic roots of a matrix. II
@@ -139,20 +145,24 @@ related_formalizations:
 
 status:
   scope: >-
-    Proves all 22/22 standalone universally quantified Mathlib4 declarations in
+    Proves all 23/23 standalone universally quantified Mathlib4 declarations in
     Challenge.lean / Solution.lean (audited via #print axioms in Audit.lean)
     over canonical Mathlib4 v4.36.0 types (0 partial, 0 sorryAx), structured
-    atop thirteen modular API libraries (MatrixLocalization, InterlacingTheory,
+    atop fifteen modular API libraries (MatrixLocalization, InterlacingTheory,
     K4LiftCensus, RegularGraphWalks, IharaLoop, ResolventWard, LoopHierarchy,
     GraphSpectrum, RegularEnsemble, CavitySchur, SwitchingIBP, HighMomentLoop,
-    StochasticBootstrap). Targets 1-20 back Paper #21 Edition 3 (v1.30.0) and
-    Targets 21-22 discharge Milestones M-R1 through M-R6 of Section 7 Open
-    Problem 3 directly on (RegularGraph n d, uniformRegularProb n d),
-    explicitly isolating the remaining asymptotic n -> infty Feynman-diagram
-    enumeration bound OF-1B (C_r <= (C_0 p)^r on Omega_tree(R)). Complements
-    the 36 choice-free Pure Lean 4.36.0 theorems in
-    papers/spectral_graph_interlacing_tauceti/lean/ and unifies all four merged
-    upstream TauCetiProject/TauCeti commits.
+    StochasticBootstrap, SubgraphSwitching, SwitchingForest). Targets 1-20 back
+    Paper #21 Edition 3 (v1.30.0), Targets 21-22 discharge Milestones M-R1
+    through M-R6 of Section 7 Open Problem 3 directly on (RegularGraph n d,
+    uniformRegularProb n d), and Target 23 discharges symbolic n-dependent
+    OF-1B McKay subgraph / short-cycle / R-ball local tree-defect decay
+    (O(C(d,R)/n) -> 0), configuration-model Bollobas-McKay cycle envelopes,
+    binomial switching-forest sub-Gaussian L^{2p} closure, and G_{8,3}
+    non-vacuity, isolating only the remaining asymptotic n -> infty
+    Feynman-diagram tree-census cancellation proving unconditional
+    C_r <= (C_0 p)^r on Omega_tree(R). Complements the 36 choice-free Pure Lean
+    4.36.0 theorems in papers/spectral_graph_interlacing_tauceti/lean/ and
+    unifies all four merged upstream TauCetiProject/TauCeti commits.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -270,6 +280,11 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
+    - declaration: "MorpheusSGI21Challenge.op3_of1b_mckay_subgraph_short_cycle_cm_and_switching_forest"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
 
 automation:
   methods:
@@ -277,44 +292,48 @@ automation:
       notes: "Human mathematical problem formulation, zero-trust moderation audit, open-problem frontier design, and editorial review by Ashton Wilson (Ergentics, LLC)."
     - method: "agent"
       model: "Gemini 4 Neon"
-      notes: "Authored and verified 22/22 complete Mathlib4 v4.36.0 theorems atop thirteen modular reusable API libraries under sole human direction."
+      notes: "Authored and verified 23/23 complete Mathlib4 v4.36.0 theorems atop fifteen modular reusable API libraries under sole human direction."
     - method: "autonomous"
-      model: "Morpheus-AutoProver-v0.3"
-      notes: "Cross-checked native Morpheus deterministic Rust/C++20/Java/Python SEAM_P21, SEAM_P21_ED2, SEAM_P21_HYBRID, SEAM_P21_OP, SEAM_P21_ED3, and SEAM_P21_OF1 parity."
+      model: "Morpheus-AutoProver-v0.4.1"
+      notes: "Cross-checked 80 choice-free Paper #21 LCF proofs (74 theorems + 6 refutations) and deterministic Rust/C++20/Java/Python SEAM_P21, SEAM_P21_ED2, SEAM_P21_HYBRID, SEAM_P21_OP, SEAM_P21_ED3, SEAM_P21_OF1, and SEAM_P21_OF1B parity."
 
 fidelity:
   statement_alignment: "exact"
   definition_fidelity: "exact"
   divergences: >-
-    All 22/22 declared Lean 4 theorems are proved completely (0 sorryAx, 0
+    All 23/23 declared Lean 4 theorems are proved completely (0 sorryAx, 0
     partial) over canonical Mathlib4 v4.36.0 types, closing every Edition 2
-    formalization gap (Targets 1-20) and proving the finite-n regular-ensemble
+    formalization gap (Targets 1-20), proving the finite-n regular-ensemble
     McKay switching involution, O(d/n) boundary-defect bound, universal Schur /
     vertex-removal / arbitrary-M Born expansion, exact finite-n switching-IBP
     and cavity quadratic loop identities, Ward edge trichotomy, unconditional
     Young/sub-Gaussian L^{2p} master closure, IVT downward Citardauq bootstrap,
-    and direct (G_{n,d}, P_{n,d}) rigidity instantiation (Targets 21-22).
-    Explicit external boundaries not formalized inside Lean 4: (a) existence of
-    a positive Perron-Frobenius eigenvector for general irreducible z in
-    partial G^R(A) in Theorem 5(i) (invokes Varga 1965 / Perron-Frobenius;
-    phase alignment given u > 0 and concrete M_b/B witness are proved);
-    (b) general 2|E|x2|E| Bass and weighted irregular determinant factorizations
-    in Theorem 14 (classical Bass 1992; n-factor functional equation, Ramanujan
-    circle iff, 2x2 Schur block, and K_4/K_4-e traces are proved); (c)
-    exhaustive completeness over all 509 connected 14-vertex cubic graphs and
-    Hoffman-Singleton H_1..H_5 cut counts in Theorem 13 (verified by exact
-    multi-language computational enumeration; universal Moore-shell bound and
-    exact n=12 TT & n=14 G_14* spectra are proved); (d) empirical 3,200-sample
-    random-graph sweeps and B1-B8 hybrid probes in Theorem 16 (computational
-    calibration, separate from deductive Lean proofs); and (e) the asymptotic
-    n -> infty combinatorial Feynman-diagram enumeration bound OF-1B verifying
-    the sub-Gaussian recursion coefficients C_r <= (C_0 p)^r uniformly on the
-    tree-like event Omega_tree(R) as n -> infty for full Huang-Yau (2026) /
-    Bourgade-Huang (2026) edge universality (explicitly isolated as input hrec
-    of Target 22 while verified exhaustively at finite n = 6 over all 70 graphs
-    in G_{6,3} via SEAM_P21_OF1).
+    and direct (G_{n,d}, P_{n,d}) rigidity instantiation (Targets 21-22), and
+    proving symbolic n-dependent OF-1B McKay subgraph / short-cycle / R-ball
+    local tree-defect decay (O(C(d,R)/n) -> 0), configuration-model k-edge &
+    Bollobas-McKay L-cycle envelopes, binomial switching-forest sub-Gaussian
+    L^{2p} closure, and G_{8,3} non-vacuity (Target 23). Explicit external
+    boundaries not formalized inside Lean 4: (a) existence of a positive
+    Perron-Frobenius eigenvector for general irreducible z in partial G^R(A) in
+    Theorem 5(i) (invokes Varga 1965 / Perron-Frobenius; phase alignment given
+    u > 0 and concrete M_b/B witness are proved); (b) general 2|E|x2|E| Bass
+    and weighted irregular determinant factorizations in Theorem 14 (classical
+    Bass 1992; n-factor functional equation, Ramanujan circle iff, 2x2 Schur
+    block, and K_4/K_4-e traces are proved); (c) exhaustive completeness over
+    all 509 connected 14-vertex cubic graphs and Hoffman-Singleton H_1..H_5 cut
+    counts in Theorem 13 (verified by exact multi-language computational
+    enumeration; universal Moore-shell bound and exact n=12 TT & n=14 G_14*
+    spectra are proved); (d) empirical 3,200-sample random-graph sweeps and
+    B1-B8 hybrid probes in Theorem 16 (computational calibration, separate from
+    deductive Lean proofs); and (e) the remaining asymptotic n -> infty
+    Feynman-diagram tree-census cancellation step verifying unconditional
+    C_r <= (C_0 p)^r on the tree-like event Omega_tree(R) as n -> infty for
+    full Huang-Yau (2026) / Bourgade-Huang (2026) edge universality (explicitly
+    isolated as input hrec of Targets 22-23 while verified exhaustively at
+    finite n = 6 over all 70 graphs in G_{6,3} via SEAM_P21_OF1 and at n = 8
+    over all 19,355 graphs in G_{8,3} via SEAM_P21_OF1B).
   notes: >-
-    All 22 theorem statements carry explicit non-vacuous universal parameters
+    All 23 theorem statements carry explicit non-vacuous universal parameters
     over canonical Mathlib4 v4.36.0 definitions, minimal Challenge.lean imports,
     complete declaration docstrings, every Lean file under 1,250 lines, and
     byte-identical definitions between Challenge.lean and Solution.lean.
@@ -334,11 +353,12 @@ review:
 alignment:
   namespace: "MorpheusSGI21Challenge"
   summary: >-
-    All 22/22 theorems (100% universally quantified, 0 partial, 0 sorryAx) align
+    All 23/23 theorems (100% universally quantified, 0 partial, 0 sorryAx) align
     directly with canonical Mathlib4 v4.36.0 definitions, Morpheus Paper #21
     Edition 3 (Theorems 1-15 + Section 7 Open Problems 1-3, Targets 1-20),
-    post-submission Open Problem 3 ensemble derivation (Targets 21-22), and
-    merged upstream TauCetiProject/TauCeti commits (#54991, #59188, #59228, #59222).
+    post-submission Open Problem 3 ensemble & OF-1B derivations (Targets 21-23),
+    and merged upstream TauCetiProject/TauCeti commits (#54991, #59188, #59228,
+    #59222).
   statements:
     - source_statement: "Paper #21 Thm 1 (V1, Complete): Universal Brauer-in-Gersgorin containment K(A) subseteq G(A) and strict witness M_1 at z = 5"
       lean: "MorpheusSGI21Challenge.brauer_oval_subset_gersgorin_and_strict_sharpening"
@@ -426,6 +446,10 @@ alignment:
       status: "proved"
     - source_statement: "Paper #21 Sec. 7 OP3 Ensemble Derivation Part B (V1, Scoped on asymptotic diagram census OF-1B, M-R4..M-R6): Ward edge trichotomy at eta = N^(-2/3+eps), unconditional Young/sub-Gaussian L^m recursive moment closure, unconditional IVT downward Citardauq bootstrap, and end-to-end spectral-edge rigidity directly on (RegularGraph n d, uniformRegularProb n d) with zero AEMeasurable hypothesis"
       lean: "MorpheusSGI21Challenge.op3_ward_young_closure_bootstrap_and_regular_ensemble_rigidity"
+      module: "Solution"
+      status: "proved"
+    - source_statement: "Paper #21 Sec. 7 OP3 OF-1B Symbolic n-Dependent Subgraph/Short-Cycle/Tree-Defect, Configuration-Model, & Switching-Forest Closure (V1, Scoped on asymptotic Feynman-diagram tree-census cancellation): direct uniform McKay edge & labeled L-cycle expectation bounds, R-ball non-tree defect decay O(C(d,R)/n) -> 0 on (G_{n,d}, P_{n,d}), configuration-model k-edge & Bollobas-McKay L-cycle envelopes, binomial switching-forest sub-Gaussian L^{2p} closure, and 4 <= |G_{8,3}|"
+      lean: "MorpheusSGI21Challenge.op3_of1b_mckay_subgraph_short_cycle_cm_and_switching_forest"
       module: "Solution"
       status: "proved"
 

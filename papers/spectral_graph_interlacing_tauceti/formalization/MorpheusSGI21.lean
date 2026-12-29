@@ -18,4 +18,6 @@ public import MorpheusSGI21.API.CavitySchur
 public import MorpheusSGI21.API.SwitchingIBP
 public import MorpheusSGI21.API.HighMomentLoop
 public import MorpheusSGI21.API.StochasticBootstrap
+public import MorpheusSGI21.API.SubgraphSwitching
+public import MorpheusSGI21.API.SwitchingForest
 public import MorpheusSGI21.OpenProblems12Closures

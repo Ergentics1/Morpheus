@@ -10,6 +10,7 @@ mod ed2;
 mod ed3;
 mod hybrid;
 mod of1;
+mod of1b;
 mod op123;
 
 const SEED_P21: u64 = 0x5032_315f_5350_4543;
@@ -657,6 +658,39 @@ fn main() {
         of1.seam_xor,
         of1.seam_fnv
     );
+
+    let of1b = of1b::run_of1b_suite();
+    println!(
+        "[PASS] Paper #21 OP3 OF-1B G_{{8,3}} Exact Suite: |G_{{8,3}}|={} (classes={:?} e01={} c3={} c4={} c5={} treeR1={}), adm_quads={}, max_defect={}/30, P_e01={}, top_init={}/19355, schur={:.2e} vrem={:.2e} born={:.2e} quad={:.2e} xfer={:.2e} ibp={:.2e} mom_ibp={:.2e}, Ecav_L2p=[{:.5e},{:.5e},{:.5e},{:.5e}], paired=TP:{}/TN:{}/FP:{}/FN:{}, SEAM_P21_OF1B xor=0x{:016x} fnv=0x{:016x}",
+        of1b.total_g83,
+        of1b.class_counts,
+        of1b.has_e01,
+        of1b.sum_c3,
+        of1b.sum_c4,
+        of1b.sum_c5,
+        of1b.tree_r1_v0,
+        of1b.adm_quads_total,
+        of1b.max_defect,
+        of1b.p_count_e01,
+        of1b.top_init_ok,
+        of1b.max_schur_res,
+        of1b.max_vrem_res,
+        of1b.max_born_res,
+        of1b.max_quad_res,
+        of1b.max_transfer_res,
+        of1b.max_ibp_res,
+        of1b.max_mom_ibp_res,
+        of1b.ecav_l2p[0],
+        of1b.ecav_l2p[1],
+        of1b.ecav_l2p[2],
+        of1b.ecav_l2p[3],
+        of1b.paired_tp,
+        of1b.paired_tn,
+        of1b.paired_fp,
+        of1b.paired_fn,
+        of1b.seam_xor,
+        of1b.seam_fnv
+    );
 }
 
 #[cfg(test)]
@@ -707,5 +741,16 @@ mod tests {
         assert_eq!(o.top_init_ok, 70);
         assert_eq!((o.paired_tp, o.paired_tn, o.paired_fp, o.paired_fn), (4, 4, 0, 0));
         assert!(o.max_ibp_res < 1.0e-13 && o.max_mom_ibp_res < 1.0e-13);
+    }
+
+    #[test]
+    fn test_of1b_g83_suite() {
+        let ob = of1b::run_of1b_suite();
+        assert_eq!(ob.total_g83, 19_355);
+        assert_eq!(ob.class_counts, [2520, 840, 3360, 10080, 2520, 35]);
+        assert_eq!((ob.has_e01, ob.sum_c3, ob.sum_c4, ob.sum_c5, ob.tree_r1_v0), (8295, 33880, 50610, 80640, 7980));
+        assert_eq!(ob.top_init_ok, 19_355);
+        assert_eq!((ob.paired_tp, ob.paired_tn, ob.paired_fp, ob.paired_fn), (4, 4, 0, 0));
+        assert!(ob.max_ibp_res < 1.0e-12 && ob.max_mom_ibp_res < 1.0e-12);
     }
 }

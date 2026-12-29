@@ -22,19 +22,16 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Data.Set.Card
 public import Mathlib.MeasureTheory.Measure.Count
+public import Mathlib.Data.Nat.Factorial.Basic
 
 /-!
-# Palomar Challenge Surface (`Challenge`) — Morpheus Paper #21 Edition 3 + OP3 Ensemble Derivation (22/22 Suite)
+# Palomar Challenge Surface (`Challenge`) — Morpheus Paper #21 Edition 3 + OP3 `OF-1`/`OF-1B` (23/23 Suite)
 
-Pure term-mode definitions and 22 standalone universally quantified theorems over
-canonical Mathlib4 `v4.36.0` matrix localization, two-summand and arbitrary-dimension
-interlacing families, arbitrary-degree Pólya–Schur preservation, kernel-checked `64`-signing
-and `216`-lift `K_4` censuses, universal `SimpleGraph` closed-walk / Alon–Boppana / girth-`≥ 5`
-Moore-shell obstructions (plus minimal `8`-vertex `ERR-SGI-05` witness and `n = 12, 14` sharp
-extremizers), full `n`-eigenvalue Ihara–Bass / Hashimoto traces, unconditional algebraic
-Kesten–McKay principal branch, Open Problems 1–3 closures (Targets 1–20), and the post-submission
-Open Problem 3 uniform `d`-regular ensemble McKay switching-IBP / Ward / Young / Citardauq
-bootstrap / rigidity derivation (Targets 21–22).
+Pure term-mode definitions and 23 standalone universally quantified theorems over canonical Mathlib4
+`v4.36.0` types backing Morpheus Paper #21 Edition 3 (Targets 1–20), the uniform `d`-regular
+ensemble McKay switching-IBP / Ward / Young / Citardauq bootstrap derivation (Targets 21–22), and
+the `OF-1B` symbolic `n`-dependent McKay subgraph/short-cycle/`R`-ball tree-defect, configuration-model
+Bollobás–McKay, switching-forest sub-Gaussian closure, and `𝒢_{8,3}` witness suite (Target 23).
 -/
 
 namespace MorpheusSGI21Challenge
@@ -862,111 +859,121 @@ theorem op3_probabilistic_loop_hierarchy_edge_rigidity :
       Tendsto (fun N : ℕ => c / (N : ℝ) ^ ((2 * (p : ℝ)) * α)) atTop (nhds 0)) := by
   sorry
 
-/-- Target 21 (OP3 Ensemble Derivation Part A, `M-R1`–`M-R3`): Non-vacuous `𝒢_{4,3}, 𝒢_{6,3}`
-    ensemble (`2 ≤ |𝒢_{6,3}|`), universal McKay 2-edge switching involution & `O(d/n)`
-    switching-boundary defect bound, universal Hermitian Schur-complement cavity identity,
-    vertex-removal identity, arbitrary-`M` telescoping Born/Woodbury switching expansion, and
-    exact finite-`n` McKay switching integration-by-parts identity on `(𝒢_{n,d}, ℙ_{n,d})`. -/
+/-- Target 21 (OP3 Part A, `M-R1`–`M-R3`): Non-vacuous `𝒢_{4,3}, 𝒢_{6,3}` (`2 ≤ |𝒢_{6,3}|`), McKay
+    2-edge switching involution & `O(d/n)` defect bound, universal Hermitian Schur/vertex-removal/Born
+    identities, and exact finite-`n` McKay switching integration-by-parts on `(𝒢_{n,d}, ℙ_{n,d})`. -/
 theorem op3_mckay_switching_schur_cavity_and_ibp :
     (Nonempty (RegularGraph 4 3) ∧ Nonempty (RegularGraph 6 3) ∧ 2 ≤ Nat.card (RegularGraph 6 3))
-    ∧ (∀ (n d : ℕ) (G : RegularGraph n d) (u₁ v₁ u₂ v₂ : Fin n),
-      SwitchAdmissible G.1 u₁ v₁ u₂ v₂ →
-      ∃ G' : RegularGraph n d,
-        (∀ x y, G'.1.Adj x y ↔ mckaySwitchAdj G.1 u₁ v₁ u₂ v₂ x y)
-          ∧ SwitchAdmissible G'.1 u₁ u₂ v₁ v₂
-          ∧ (∀ x y, mckaySwitchAdj G'.1 u₁ u₂ v₁ v₂ x y ↔ G.1.Adj x y))
-    ∧ (∀ (n d : ℕ), 1 ≤ n → 1 ≤ d → ∀ (G : RegularGraph n d) (u₁ v₁ : Fin n),
-      G.1.Adj u₁ v₁ →
+    ∧ (∀ (n d : ℕ) (G : RegularGraph n d) (u₁ v₁ u₂ v₂ : Fin n), SwitchAdmissible G.1 u₁ v₁ u₂ v₂ →
+      ∃ G' : RegularGraph n d, (∀ x y, G'.1.Adj x y ↔ mckaySwitchAdj G.1 u₁ v₁ u₂ v₂ x y)
+        ∧ SwitchAdmissible G'.1 u₁ u₂ v₁ v₂ ∧ (∀ x y, mckaySwitchAdj G'.1 u₁ u₂ v₁ v₂ x y ↔ G.1.Adj x y))
+    ∧ (∀ (n d : ℕ), 1 ≤ n → 1 ≤ d → ∀ (G : RegularGraph n d) (u₁ v₁ : Fin n), G.1.Adj u₁ v₁ →
       switchDefect G u₁ v₁ ≤ 2 * d ^ 2 + 4 * d
         ∧ (switchDefect G u₁ v₁ : ℝ) / ((n * d : ℕ) : ℝ) ≤ (2 * (d : ℝ) + 4) / (n : ℝ))
-    ∧ (∀ (n : Type) [Fintype n] [DecidableEq n] {H : Matrix n n ℂ} (hH : H.IsHermitian)
-      {z : ℂ}, z.im ≠ 0 → ∀ (i : n) (hHi : (deletedMatrix H {i}).IsHermitian),
-      (hermitianResolvent hH z i i *
-          (H i i - z - ∑ j : {x : n // x ∉ ({i} : Finset n)},
-            ∑ k : {x : n // x ∉ ({i} : Finset n)},
-              H i j.1 * hermitianResolvent hHi z j k * H k.1 i) = 1
+    ∧ (∀ (n : Type) [Fintype n] [DecidableEq n] {H : Matrix n n ℂ} (hH : H.IsHermitian) {z : ℂ},
+      z.im ≠ 0 → ∀ (i : n) (hHi : (deletedMatrix H {i}).IsHermitian),
+      (hermitianResolvent hH z i i * (H i i - z - ∑ j : {x : n // x ∉ ({i} : Finset n)},
+          ∑ k : {x : n // x ∉ ({i} : Finset n)}, H i j.1 * hermitianResolvent hHi z j k * H k.1 i) = 1
         ∧ hermitianResolvent hH z i i ≠ 0)
       ∧ (∀ j k : {x : n // x ∉ ({i} : Finset n)},
         hermitianResolvent hH z j.1 k.1 - hermitianResolvent hHi z j k =
-          hermitianResolvent hH z j.1 i * hermitianResolvent hH z i k.1 /
-            hermitianResolvent hH z i i))
-    ∧ (∀ (n : Type) [Fintype n] [DecidableEq n] {H H' : Matrix n n ℂ}
-      (hH : H.IsHermitian) (hH' : H'.IsHermitian) {z : ℂ}, z.im ≠ 0 → ∀ M : ℕ,
-      let G := hermitianResolvent hH z
-      let G' := hermitianResolvent hH' z
-      let K := G * (H' - H)
-      G' - G =
-        (∑ r ∈ Finset.range M, ((-1 : ℂ) ^ (r + 1)) • (K ^ (r + 1) * G))
-          + ((-1 : ℂ) ^ (M + 1)) • (K ^ (M + 1) * G'))
-    ∧ (∀ (n d : ℕ), 1 ≤ n → 1 ≤ d → ∀ (u₁ v₁ : Fin n)
-      (T : Fin n → Fin n → RegularGraph n d → RegularGraph n d),
+          hermitianResolvent hH z j.1 i * hermitianResolvent hH z i k.1 / hermitianResolvent hH z i i))
+    ∧ (∀ (n : Type) [Fintype n] [DecidableEq n] {H H' : Matrix n n ℂ} (hH : H.IsHermitian)
+      (hH' : H'.IsHermitian) {z : ℂ}, z.im ≠ 0 → ∀ M : ℕ,
+      let G := hermitianResolvent hH z; let G' := hermitianResolvent hH' z; let K := G * (H' - H)
+      G' - G = (∑ r ∈ Finset.range M, ((-1 : ℂ) ^ (r + 1)) • (K ^ (r + 1) * G))
+        + ((-1 : ℂ) ^ (M + 1)) • (K ^ (M + 1) * G'))
+    ∧ (∀ (n d : ℕ), 1 ≤ n → 1 ≤ d → ∀ (u₁ v₁ : Fin n) (T : Fin n → Fin n → RegularGraph n d → RegularGraph n d),
       (∀ u₂ v₂ G, SwitchAdmissible G.1 u₁ u₂ v₁ v₂ →
         ∀ x y, (T u₂ v₂ G).1.Adj x y ↔ mckaySwitchAdj G.1 u₁ u₂ v₁ v₂ x y) →
       ∀ (F : RegularGraph n d → ℂ),
       uniformRegularExpectComplexTsum (fun G => adjMatrixComplex G.1 u₁ v₁ * F G) =
-        (((n * d : ℕ) : ℂ))⁻¹ *
-          (∑ u₂ : Fin n, ∑ v₂ : Fin n,
-            uniformRegularExpectComplexTsum (fun G =>
-              open Classical in
-              (if SwitchAdmissible G.1 u₁ u₂ v₁ v₂ then (1 : ℂ) else 0) *
-                (F G + (F (T u₂ v₂ G) - F G))))
-        + (((n * d : ℕ) : ℂ))⁻¹ *
-            uniformRegularExpectComplexTsum (fun G =>
-              (switchDefect G u₁ v₁ : ℂ) * adjMatrixComplex G.1 u₁ v₁ * F G)) := by
+        (((n * d : ℕ) : ℂ))⁻¹ * (∑ u₂ : Fin n, ∑ v₂ : Fin n, uniformRegularExpectComplexTsum (fun G =>
+          open Classical in (if SwitchAdmissible G.1 u₁ u₂ v₁ v₂ then (1 : ℂ) else 0) * (F G + (F (T u₂ v₂ G) - F G))))
+        + (((n * d : ℕ) : ℂ))⁻¹ * uniformRegularExpectComplexTsum (fun G =>
+          (switchDefect G u₁ v₁ : ℂ) * adjMatrixComplex G.1 u₁ v₁ * F G)) := by
   sorry
 
-/-- Target 22 (OP3 Ensemble Derivation Part B, `M-R4`–`M-R6`): Ward edge critical-scaling
-    trichotomy at `η = N^{-2/3+ε}`, unconditional Young/sub-Gaussian `L^m` recursive moment
-    closure, unconditional IVT downward Citardauq continuity-in-`η` bootstrap, and end-to-end
-    spectral-edge rigidity directly on `(RegularGraph n d, uniformRegularProb n d)` with
-    `H(G) = scaledAdj d G.1` and zero `AEMeasurable` hypothesis. -/
+/-- Target 22 (OP3 Part B, `M-R4`–`M-R6`): Ward edge critical-scaling trichotomy at `η = N^{-2/3+ε}`,
+    unconditional Young/sub-Gaussian `L^m` recursive closure, IVT downward Citardauq bootstrap, and
+    end-to-end spectral-edge rigidity directly on `(RegularGraph n d, uniformRegularProb n d)`. -/
 theorem op3_ward_young_closure_bootstrap_and_regular_ensemble_rigidity :
-    ((∀ (N : ℝ), 0 < N → ∀ ε : ℝ,
-      let η := N ^ (-(2 / 3 : ℝ) + ε)
-      wardScaleReal N η (Real.sqrt η) / Real.sqrt η =
-        N ^ (-(3 / 4 : ℝ) * ε) + N ^ (-(3 / 2 : ℝ) * ε))
-      ∧ (∀ (N : ℝ), 0 < N →
-        wardScaleReal N (N ^ (-(2 / 3 : ℝ))) (Real.sqrt (N ^ (-(2 / 3 : ℝ)))) /
+    ((∀ (N : ℝ), 0 < N → ∀ ε : ℝ, let η := N ^ (-(2 / 3 : ℝ) + ε)
+      wardScaleReal N η (Real.sqrt η) / Real.sqrt η = N ^ (-(3 / 4 : ℝ) * ε) + N ^ (-(3 / 2 : ℝ) * ε))
+      ∧ (∀ (N : ℝ), 0 < N → wardScaleReal N (N ^ (-(2 / 3 : ℝ))) (Real.sqrt (N ^ (-(2 / 3 : ℝ)))) /
           Real.sqrt (N ^ (-(2 / 3 : ℝ))) = 2)
-      ∧ (∀ ε : ℝ, 0 < ε →
-        Tendsto (fun N : ℕ =>
-          let η := (N : ℝ) ^ (-(2 / 3 : ℝ) + ε)
+      ∧ (∀ ε : ℝ, 0 < ε → Tendsto (fun N : ℕ => let η := (N : ℝ) ^ (-(2 / 3 : ℝ) + ε)
           wardScaleReal (N : ℝ) η (Real.sqrt η) / Real.sqrt η) atTop (nhds 0)))
-    ∧ (∀ (Ω : Type) [Fintype Ω] [Nonempty Ω] (X : Ω → ℝ),
-      (∀ ω, 0 ≤ X ω) → ∀ (m : ℕ), 1 ≤ m → ∀ (B Ψ : ℝ), 0 ≤ B → 0 ≤ Ψ →
-      ∀ (C : ℕ → ℝ), (∀ r, 0 ≤ C r) → (∀ r ∈ Finset.Icc 1 m, C r ≤ B ^ r) →
+    ∧ (∀ (Ω : Type) [Fintype Ω] [Nonempty Ω] (X : Ω → ℝ), (∀ ω, 0 ≤ X ω) → ∀ (m : ℕ), 1 ≤ m →
+      ∀ (B Ψ : ℝ), 0 ≤ B → 0 ≤ Ψ → ∀ (C : ℕ → ℝ), (∀ r, 0 ≤ C r) → (∀ r ∈ Finset.Icc 1 m, C r ≤ B ^ r) →
       ((Fintype.card Ω : ℝ)⁻¹ * ∑ ω : Ω, X ω ^ m ≤
-        ∑ r ∈ Finset.Icc 1 m,
-          C r * Ψ ^ r * ((Fintype.card Ω : ℝ)⁻¹ * ∑ ω : Ω, X ω ^ (m - r))) →
+        ∑ r ∈ Finset.Icc 1 m, C r * Ψ ^ r * ((Fintype.card Ω : ℝ)⁻¹ * ∑ ω : Ω, X ω ^ (m - r))) →
       (Fintype.card Ω : ℝ)⁻¹ * ∑ ω : Ω, X ω ^ m ≤ (3 * B * Ψ) ^ m)
     ∧ (∀ (η_min η_max : ℝ), η_min ≤ η_max → ∀ (z m q E : ℝ → ℂ),
-      ContinuousOn z (Set.Icc η_min η_max) → ContinuousOn m (Set.Icc η_min η_max) →
-      ContinuousOn q (Set.Icc η_min η_max) →
+      ContinuousOn z (Set.Icc η_min η_max) → ContinuousOn m (Set.Icc η_min η_max) → ContinuousOn q (Set.Icc η_min η_max) →
       (∀ η ∈ Set.Icc η_min η_max, m η ^ 2 + z η * m η + 1 = 0) →
       (∀ η ∈ Set.Icc η_min η_max, q η ^ 2 + z η * q η + 1 = E η) →
       (∀ η ∈ Set.Icc η_min η_max, 2 * m η + z η ≠ 0) →
       (∀ η ∈ Set.Icc η_min η_max, 4 * ‖E η‖ < ‖2 * m η + z η‖ ^ 2) →
       ‖q η_max - m η_max‖ ≤ ‖2 * m η_max + z η_max‖ / 2 →
-      ∀ η ∈ Set.Icc η_min η_max,
-        ‖q η - m η‖ < ‖2 * m η + z η‖ / 2 ∧ ‖q η - m η‖ ≤ 2 * ‖E η‖ / ‖2 * m η + z η‖)
+      ∀ η ∈ Set.Icc η_min η_max, ‖q η - m η‖ < ‖2 * m η + z η‖ / 2 ∧ ‖q η - m η‖ ≤ 2 * ‖E η‖ / ‖2 * m η + z η‖)
     ∧ (∀ (n d : ℕ) (G : RegularGraph n d), (scaledAdj d G.1).IsHermitian)
     ∧ (∀ (n d p : ℕ) [NeZero n] [Nonempty (RegularGraph n d)], 1 ≤ p →
-      ∀ (hH : ∀ G : RegularGraph n d, (scaledAdj d G.1).IsHermitian)
-        (E₀ η s_norm ε B Ψ : ℝ), 0 < η → 0 < s_norm → 0 < ε → 0 ≤ B → 0 ≤ Ψ →
-      ∀ (m_ref : ℂ) (E_loop : RegularGraph n d → ℂ) (Ω_good : Set (RegularGraph n d))
-        (C : ℕ → ℝ), (∀ r, 0 ≤ C r) → (∀ r ∈ Finset.Icc 1 (2 * p), C r ≤ B ^ r) →
-      m_ref.im + ε < 1 / (2 * (n : ℝ) * η) →
-      (∀ G ∈ Ω_good,
-        ‖normalizedStieltjes (hH G) (E₀ + η * Complex.I) - m_ref‖ ≤ (2 / s_norm) * ‖E_loop G‖) →
-      (open Classical in
-        let X : RegularGraph n d → ℝ := fun G => if G ∈ Ω_good then ‖E_loop G‖ else 0
+      ∀ (hH : ∀ G : RegularGraph n d, (scaledAdj d G.1).IsHermitian) (E₀ η s_norm ε B Ψ : ℝ),
+      0 < η → 0 < s_norm → 0 < ε → 0 ≤ B → 0 ≤ Ψ →
+      ∀ (m_ref : ℂ) (E_loop : RegularGraph n d → ℂ) (Ω_good : Set (RegularGraph n d)) (C : ℕ → ℝ),
+      (∀ r, 0 ≤ C r) → (∀ r ∈ Finset.Icc 1 (2 * p), C r ≤ B ^ r) → m_ref.im + ε < 1 / (2 * (n : ℝ) * η) →
+      (∀ G ∈ Ω_good, ‖normalizedStieltjes (hH G) (E₀ + η * Complex.I) - m_ref‖ ≤ (2 / s_norm) * ‖E_loop G‖) →
+      (open Classical in let X : RegularGraph n d → ℝ := fun G => if G ∈ Ω_good then ‖E_loop G‖ else 0
         uniformRegularExpectTsum (fun G => X G ^ (2 * p)) ≤
-          ∑ r ∈ Finset.Icc 1 (2 * p),
-            C r * Ψ ^ r * uniformRegularExpectTsum (fun G => X G ^ (2 * p - r))) →
-      uniformRegularProb n d
-          {G : RegularGraph n d | ∃ k : Fin n, |(hH G).eigenvalues k - E₀| ≤ η} ≤
-        uniformRegularProb n d Ω_goodᶜ
-          + ENNReal.ofReal ((6 * B * Ψ / (s_norm * ε)) ^ (2 * p))) := by
+          ∑ r ∈ Finset.Icc 1 (2 * p), C r * Ψ ^ r * uniformRegularExpectTsum (fun G => X G ^ (2 * p - r))) →
+      uniformRegularProb n d {G : RegularGraph n d | ∃ k : Fin n, |(hH G).eigenvalues k - E₀| ≤ η} ≤
+        uniformRegularProb n d Ω_goodᶜ + ENNReal.ofReal ((6 * B * Ψ / (s_norm * ε)) ^ (2 * p))) := by
+  sorry
+
+/-- Target 23 (`OF-1B` Symbolic `n`-Dependent Subgraph/Short-Cycle/Tree-Defect, Configuration-Model,
+    Switching-Forest Sub-Gaussian Closure, & `𝒢_{8,3}` Non-Vacuity): direct uniform McKay edge and
+    short-cycle bounds on `(𝒢_{n,d}, ℙ_{n,d})`, `R`-ball local tree-defect `O(C(d,R)/n) → 0` decay,
+    configuration-model `k`-edge & Bollobás–McKay `L`-cycle envelopes, binomial switching-forest
+    sub-Gaussian `L^{2p}` closure, and `4 ≤ |𝒢_{8,3}|`. -/
+theorem op3_of1b_mckay_subgraph_short_cycle_cm_and_switching_forest :
+    (∀ (n d : ℕ) [Nonempty (RegularGraph n d)] (u₁ v₁ : Fin n), u₁ ≠ v₁ → 2 * d ^ 2 + 4 * d < n * d →
+      uniformRegularProb n d {G : RegularGraph n d | G.1.Adj u₁ v₁} ≤
+        ENNReal.ofReal ((d : ℝ) ^ 2 / ((n : ℝ) * (d : ℝ) - (d : ℝ) ^ 2 - 4 * (d : ℝ))))
+    ∧ (∀ (n d L : ℕ) [Nonempty (RegularGraph n d)] (hL : 3 ≤ L), 2 * d ^ 2 + 4 * d + 2 * L < n * d →
+      uniformRegularExpectTsum (fun G : RegularGraph n d => open Classical in
+        ((Finset.univ.filter fun c : Fin L ↪ Fin n =>
+          ∀ i : Fin L, G.1.Adj (c i)
+            (c ⟨(i.1 + 1) % L, Nat.mod_lt _ (Nat.lt_of_lt_of_le (Nat.succ_pos 2) hL)⟩)).card : ℝ)) ≤
+        (n : ℝ) ^ L * ((d : ℝ) ^ 2 / ((n : ℝ) * (d : ℝ) - (d : ℝ) ^ 2 - 4 * (d : ℝ) - 2 * (L : ℝ))) ^ L)
+    ∧ (∀ (d R : ℕ), 1 ≤ d → ∃ C : ℝ, 0 ≤ C ∧ Tendsto (fun n : ℕ => C / (n : ℝ)) atTop (nhds 0) ∧
+      ∀ (n : ℕ) [Nonempty (RegularGraph n d)] (v₀ : Fin n), 1 ≤ n →
+        2 * (d ^ 2 + 4 * d + 2 * (2 * R + 1)) ≤ n * d →
+        uniformRegularProb n d {G : RegularGraph n d |
+          ∃ s ∈ Finset.range (R + 1), ∃ L, ∃ hL : L ∈ Finset.Icc 3 (2 * R + 1 - 2 * s),
+          ∃ (w : Fin (s + L) ↪ Fin n),
+            let hLpos : 0 < L := Nat.lt_of_lt_of_le (Nat.succ_pos 2) (Finset.mem_Icc.mp hL).1
+            w ⟨0, Nat.lt_of_lt_of_le hLpos (Nat.le_add_left L s)⟩ = v₀ ∧
+            (∀ j : Fin s, G.1.Adj (w ⟨j.1, Nat.lt_of_lt_of_le j.2 (Nat.le_add_right s L)⟩)
+              (w ⟨j.1 + 1, Nat.add_lt_add_of_lt_of_le j.2 (Nat.succ_le_of_lt hLpos)⟩)) ∧
+            (∀ k : Fin L, G.1.Adj (w ⟨s + k.1, Nat.add_lt_add_left k.2 s⟩)
+              (w ⟨s + (k.1 + 1) % L, Nat.add_lt_add_left (Nat.mod_lt (k.1 + 1) hLpos) s⟩))} ≤
+          ENNReal.ofReal (C / (n : ℝ)))
+    ∧ ((∀ (n d k : ℕ), 1 ≤ n → 1 ≤ d → 4 * k ≤ n * d →
+        (∏ j ∈ Finset.range k, (((n * d - 1 - 2 * j : ℕ) : ℝ))⁻¹) ≤ (2 / ((n : ℝ) * (d : ℝ))) ^ k)
+      ∧ (∀ (n d L : ℕ), 1 ≤ n → 2 ≤ d → 3 ≤ L → 4 * L ≤ n * d →
+        (2 * (L : ℝ))⁻¹ * (Nat.descFactorial n L : ℝ) * ((d * (d - 1) : ℕ) : ℝ) ^ L *
+          (∏ j ∈ Finset.range L, (((n * d - 1 - 2 * j : ℕ) : ℝ))⁻¹) ≤ (2 * ((d - 1 : ℕ) : ℝ)) ^ L / (2 * (L : ℝ))))
+    ∧ ((∀ (n d p : ℕ) [Nonempty (RegularGraph n d)], 1 ≤ p →
+        ∀ (E : RegularGraph n d → ℂ) (Ω_good : Set (RegularGraph n d)) (C_sw Ψ : ℝ),
+        0 ≤ C_sw → 0 ≤ Ψ → ∀ (C : ℕ → ℝ), (∀ r, 0 ≤ C r) →
+        (∀ r ∈ Finset.Icc 1 (2 * p), C r ≤ (Nat.choose (2 * p) r : ℝ) * C_sw ^ r) →
+        (open Classical in let X : RegularGraph n d → ℝ := fun G => if G ∈ Ω_good then ‖E G‖ else 0
+          uniformRegularExpectTsum (fun G => X G ^ (2 * p)) ≤
+            ∑ r ∈ Finset.Icc 1 (2 * p), C r * Ψ ^ r * uniformRegularExpectTsum (fun G => X G ^ (2 * p - r))) →
+        (open Classical in uniformRegularExpectTsum (fun G => (if G ∈ Ω_good then ‖E G‖ else 0) ^ (2 * p)) ≤
+          (6 * (p : ℝ) * C_sw * Ψ) ^ (2 * p)))
+      ∧ 4 ≤ Nat.card (RegularGraph 8 3)) := by
   sorry
 
 end
