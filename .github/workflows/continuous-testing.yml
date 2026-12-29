@@ -588,7 +588,12 @@ jobs:
           assert p21_of1_py == p21_of1_rs == p21_of1_cpp == ("0x525a07f2183152e8", "0x4a60c23637457dd5"), (
               f"Paper #21 OF-1 seam mismatch: py={p21_of1_py} rust={p21_of1_rs} cpp={p21_of1_cpp}"
           )
-          print(f"  [PASS] Paper #21 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) <-> Java 21 sextuple seams exact: SEAM_P21={p21_rs} SEAM_P21_ED2={p21_ed2_rs} SEAM_P21_HYBRID={p21_hyb_java} SEAM_P21_OP={p21_op_rs} SEAM_P21_ED3={p21_ed3_rs} SEAM_P21_OF1={p21_of1_rs}")
+          p21_of1b_rs = extract_seam_p21_key(p21_rs_txt, "SEAM_P21_OF1B", "p21_rust")
+          p21_of1b_cpp = extract_seam_p21_key(p21_cpp_txt, "SEAM_P21_OF1B", "p21_gxx")
+          assert p21_of1b_rs == p21_of1b_cpp == ("0x1173482bf60e9c7d", "0x6bec3d8ddd7d1c4f"), (
+              f"Paper #21 OF-1B seam mismatch: rust={p21_of1b_rs} cpp={p21_of1b_cpp}"
+          )
+          print(f"  [PASS] Paper #21 live Python <-> Rust <-> C++20(g++ & clang++ & ASan+UBSan) <-> Java 21 septuple seams exact: SEAM_P21={p21_rs} SEAM_P21_ED2={p21_ed2_rs} SEAM_P21_HYBRID={p21_hyb_java} SEAM_P21_OP={p21_op_rs} SEAM_P21_ED3={p21_ed3_rs} SEAM_P21_OF1={p21_of1_rs} SEAM_P21_OF1B={p21_of1b_rs}")
 
           p22_obj = json.loads(pathlib.Path("papers/yang_mills_correspondence/data/yang_mills_correspondence_calibration.json").read_text(encoding="utf-8"))
           p22_json = (p22_obj["seam_p22_xor_hex"].lower(), p22_obj["seam_p22_fnv_hex"].lower())
@@ -903,7 +908,7 @@ jobs:
           python3 -W error tests/formalization_audit.py --self-test --live-lean --core-only
           ./tests/formalization_rust/target/release/morpheus-formalization-audit --self-test --live-lean --core-only
 
-      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 377 theorems, 265 internal + 112 external benchmarks)
+      - name: Cross-verify Morpheus Proof Language (.mph -> Lean 4.36.0 TauCeti lake build --iofail, 393 theorems, 281 internal + 112 external benchmarks)
         run: |
           set -euo pipefail
           export RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings"
@@ -919,11 +924,11 @@ jobs:
           done
           echo "=== Lean 4.36.0 TauCeti lake build --iofail (shared MorpheusPrelude + 17 modules) ==="
           lake -d /tmp/morpheus-tauceti-ci build --iofail
-          echo "=== Lean 4.36.0 AxiomAudit.lean (377 theorems) ==="
+          echo "=== Lean 4.36.0 AxiomAudit.lean (393 theorems) ==="
           lake -d /tmp/morpheus-tauceti-ci env lean -DwarningAsError=true -DautoImplicit=false /tmp/morpheus-tauceti-ci/AxiomAudit.lean | tee /tmp/morpheus-tauceti-ci/axioms.txt
           ax_count=$(grep -c "^'" /tmp/morpheus-tauceti-ci/axioms.txt)
-          if (( ax_count != 377 )); then
-            echo "::error::Expected 377 audited theorems in AxiomAudit.lean, got $ax_count"
+          if (( ax_count != 393 )); then
+            echo "::error::Expected 393 audited theorems in AxiomAudit.lean, got $ax_count"
             exit 1
           fi
           if grep -E "sorryAx|Lean\.ofReduceBool" /tmp/morpheus-tauceti-ci/axioms.txt; then

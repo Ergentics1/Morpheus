@@ -3135,6 +3135,896 @@ int run_of1_suite(std::uint64_t& out_xor, std::uint64_t& out_fnv) {
   return 0;
 }
 
+constexpr std::size_t OF1B_N = 8U;
+constexpr std::size_t OF1B_PAIRS = 28U;
+constexpr std::size_t OF1B_CARD = 19355U;
+
+constexpr std::array<std::array<std::uint8_t, 2>, OF1B_PAIRS> OF1B_EDGE_PAIRS = {{
+    {0U, 1U}, {0U, 2U}, {0U, 3U}, {0U, 4U}, {0U, 5U}, {0U, 6U}, {0U, 7U},
+    {1U, 2U}, {1U, 3U}, {1U, 4U}, {1U, 5U}, {1U, 6U}, {1U, 7U},
+    {2U, 3U}, {2U, 4U}, {2U, 5U}, {2U, 6U}, {2U, 7U},
+    {3U, 4U}, {3U, 5U}, {3U, 6U}, {3U, 7U},
+    {4U, 5U}, {4U, 6U}, {4U, 7U},
+    {5U, 6U}, {5U, 7U},
+    {6U, 7U},
+}};
+
+void of1b_enum_rec(
+    std::size_t bit_idx,
+    std::uint32_t cur_mask,
+    std::uint8_t edges_chosen,
+    std::array<std::uint8_t, OF1B_N>& deg,
+    std::array<std::uint8_t, OF1B_N>& rem,
+    std::array<std::uint32_t, OF1B_CARD>& out,
+    std::size_t& out_len) {
+  const std::size_t u = OF1B_EDGE_PAIRS[bit_idx][0U];
+  const std::size_t v = OF1B_EDGE_PAIRS[bit_idx][1U];
+  rem[u] -= 1U;
+  rem[v] -= 1U;
+
+  if (deg[u] + rem[u] >= 3U && deg[v] + rem[v] >= 3U &&
+      static_cast<std::size_t>(edges_chosen) + bit_idx >= 12U) {
+    if (bit_idx == 0U) {
+      if (edges_chosen == 12U) {
+        bool all3 = true;
+        for (std::size_t k = 0U; k < OF1B_N; ++k) {
+          if (deg[k] != 3U) {
+            all3 = false;
+            break;
+          }
+        }
+        if (all3 && out_len < OF1B_CARD) {
+          out[out_len++] = cur_mask;
+        }
+      }
+    } else {
+      of1b_enum_rec(bit_idx - 1U, cur_mask, edges_chosen, deg, rem, out, out_len);
+    }
+  }
+
+  if (deg[u] < 3U && deg[v] < 3U && edges_chosen < 12U) {
+    deg[u] += 1U;
+    deg[v] += 1U;
+    const std::uint32_t next_mask = cur_mask | (1U << bit_idx);
+    if (deg[u] + rem[u] >= 3U && deg[v] + rem[v] >= 3U) {
+      if (bit_idx == 0U) {
+        if (edges_chosen + 1U == 12U) {
+          bool all3 = true;
+          for (std::size_t k = 0U; k < OF1B_N; ++k) {
+            if (deg[k] != 3U) {
+              all3 = false;
+              break;
+            }
+          }
+          if (all3 && out_len < OF1B_CARD) {
+            out[out_len++] = next_mask;
+          }
+        }
+      } else {
+        of1b_enum_rec(bit_idx - 1U, next_mask, static_cast<std::uint8_t>(edges_chosen + 1U),
+                      deg, rem, out, out_len);
+      }
+    }
+    deg[u] -= 1U;
+    deg[v] -= 1U;
+  }
+
+  rem[u] += 1U;
+  rem[v] += 1U;
+}
+
+std::size_t of1b_find_idx(const std::array<std::uint32_t, OF1B_CARD>& graphs, std::uint32_t mask) {
+  std::size_t lo = 0U;
+  std::size_t hi = OF1B_CARD;
+  while (lo < hi) {
+    const std::size_t mid = lo + (hi - lo) / 2U;
+    if (graphs[mid] == mask) {
+      return mid;
+    }
+    if (graphs[mid] < mask) {
+      lo = mid + 1U;
+    } else {
+      hi = mid;
+    }
+  }
+  return OF1B_CARD;
+}
+
+bool of1b_is_3reg_8(std::uint32_t mask) {
+  std::uint32_t edges = 0U;
+  std::array<std::uint8_t, OF1B_N> deg{};
+  for (std::size_t idx = 0U; idx < OF1B_PAIRS; ++idx) {
+    if (((mask >> idx) & 1U) != 0U) {
+      edges += 1U;
+      deg[OF1B_EDGE_PAIRS[idx][0U]] += 1U;
+      deg[OF1B_EDGE_PAIRS[idx][1U]] += 1U;
+    }
+  }
+  if (edges != 12U) {
+    return false;
+  }
+  for (std::size_t k = 0U; k < OF1B_N; ++k) {
+    if (deg[k] != 3U) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool of1b_switch_adm(const std::array<std::uint8_t, OF1B_N>& adj,
+                     std::size_t u1, std::size_t v1, std::size_t u2, std::size_t v2) {
+  return u1 != v1 && u1 != u2 && u1 != v2 && v1 != u2 && v1 != v2 && u2 != v2 &&
+         ((adj[u1] & (1U << v1)) != 0U) &&
+         ((adj[u2] & (1U << v2)) != 0U) &&
+         ((adj[u1] & (1U << u2)) == 0U) &&
+         ((adj[v1] & (1U << v2)) == 0U);
+}
+
+std::uint32_t of1b_mckay_switch(
+    std::uint32_t mask,
+    const std::array<std::array<std::uint8_t, OF1B_N>, OF1B_N>& pair_idx,
+    std::size_t u1, std::size_t v1, std::size_t u2, std::size_t v2) {
+  const std::uint32_t b1 = 1U << pair_idx[u1][v1];
+  const std::uint32_t b2 = 1U << pair_idx[u2][v2];
+  const std::uint32_t a1 = 1U << pair_idx[u1][u2];
+  const std::uint32_t a2 = 1U << pair_idx[v1][v2];
+  return (mask ^ b1 ^ b2) | a1 | a2;
+}
+
+template <std::size_t K>
+bool of1b_inv_c(std::array<std::array<C64, K>, K> a, std::array<std::array<C64, K>, K>& inv) {
+  for (std::size_t i = 0U; i < K; ++i) {
+    for (std::size_t j = 0U; j < K; ++j) {
+      inv[i][j] = (i == j) ? C64{1.0, 0.0} : C64{0.0, 0.0};
+    }
+  }
+  for (std::size_t col = 0U; col < K; ++col) {
+    std::size_t piv = col;
+    double best = a[col][col].re * a[col][col].re + a[col][col].im * a[col][col].im;
+    for (std::size_t r = col + 1U; r < K; ++r) {
+      const double v = a[r][col].re * a[r][col].re + a[r][col].im * a[r][col].im;
+      if (v > best) {
+        best = v;
+        piv = r;
+      }
+    }
+    if (best <= 1.0e-28) {
+      return false;
+    }
+    if (piv != col) {
+      const auto tmp_a = a[col];
+      a[col] = a[piv];
+      a[piv] = tmp_a;
+      const auto tmp_i = inv[col];
+      inv[col] = inv[piv];
+      inv[piv] = tmp_i;
+    }
+    const C64 diag = a[col][col];
+    for (std::size_t c = 0U; c < K; ++c) {
+      a[col][c] = a[col][c].div(diag);
+      inv[col][c] = inv[col][c].div(diag);
+    }
+    for (std::size_t r = 0U; r < K; ++r) {
+      if (r == col) {
+        continue;
+      }
+      const C64 f = a[r][col];
+      for (std::size_t c = 0U; c < K; ++c) {
+        a[r][c] = a[r][c].sub(f.mul(a[col][c]));
+        inv[r][c] = inv[r][c].sub(f.mul(inv[col][c]));
+      }
+    }
+  }
+  return true;
+}
+
+bool of1b_resolvent8(const std::array<std::uint8_t, OF1B_N>& adj, C64 z,
+                     std::array<std::array<C64, OF1B_N>, OF1B_N>& out) {
+  const double w = 1.0 / std::sqrt(2.0);
+  std::array<std::array<C64, OF1B_N>, OF1B_N> m{};
+  for (std::size_t i = 0U; i < OF1B_N; ++i) {
+    m[i][i] = C64{-z.re, -z.im};
+    for (std::size_t j = 0U; j < OF1B_N; ++j) {
+      if (i != j && ((adj[i] & (1U << j)) != 0U)) {
+        m[i][j] = C64{w, 0.0};
+      }
+    }
+  }
+  return of1b_inv_c<OF1B_N>(m, out);
+}
+
+bool of1b_resolvent7(const std::array<std::uint8_t, OF1B_N>& adj, std::size_t del, C64 z,
+                     std::array<std::size_t, 7>& idx, std::array<std::array<C64, 7>, 7>& out) {
+  const double w = 1.0 / std::sqrt(2.0);
+  std::size_t pos = 0U;
+  for (std::size_t v = 0U; v < OF1B_N; ++v) {
+    if (v != del) {
+      idx[pos++] = v;
+    }
+  }
+  std::array<std::array<C64, 7>, 7> m{};
+  for (std::size_t a = 0U; a < 7U; ++a) {
+    m[a][a] = C64{-z.re, -z.im};
+    for (std::size_t b = 0U; b < 7U; ++b) {
+      if (a != b && ((adj[idx[a]] & (1U << idx[b])) != 0U)) {
+        m[a][b] = C64{w, 0.0};
+      }
+    }
+  }
+  return of1b_inv_c<7U>(m, out);
+}
+
+std::array<std::array<C64, OF1B_N>, OF1B_N> of1b_mul8(
+    const std::array<std::array<C64, OF1B_N>, OF1B_N>& a,
+    const std::array<std::array<C64, OF1B_N>, OF1B_N>& b) {
+  std::array<std::array<C64, OF1B_N>, OF1B_N> out{};
+  for (std::size_t i = 0U; i < OF1B_N; ++i) {
+    for (std::size_t j = 0U; j < OF1B_N; ++j) {
+      C64 s{0.0, 0.0};
+      for (std::size_t k = 0U; k < OF1B_N; ++k) {
+        s = s.add(a[i][k].mul(b[k][j]));
+      }
+      out[i][j] = s;
+    }
+  }
+  return out;
+}
+
+int run_of1b_g83_suite(std::uint64_t& out_xor, std::uint64_t& out_fnv) {
+  SeamAccumulator seam;
+
+  std::array<std::array<std::uint8_t, OF1B_N>, OF1B_N> pair_idx{};
+  for (std::size_t i = 0U; i < OF1B_N; ++i) {
+    for (std::size_t j = 0U; j < OF1B_N; ++j) {
+      pair_idx[i][j] = 255U;
+    }
+  }
+  for (std::size_t idx = 0U; idx < OF1B_PAIRS; ++idx) {
+    const std::size_t u = OF1B_EDGE_PAIRS[idx][0U];
+    const std::size_t v = OF1B_EDGE_PAIRS[idx][1U];
+    pair_idx[u][v] = static_cast<std::uint8_t>(idx);
+    pair_idx[v][u] = static_cast<std::uint8_t>(idx);
+  }
+
+  static std::array<std::uint32_t, OF1B_CARD> graphs{};
+  static std::array<std::array<std::uint8_t, OF1B_N>, OF1B_CARD> adj_all{};
+  static std::array<std::array<std::array<std::uint8_t, 3>, OF1B_N>, OF1B_CARD> nbr_all{};
+  static std::array<std::array<std::array<std::uint8_t, 3>, OF1B_N>, OF1B_CARD> defect_edge{};
+  static std::array<C64, OF1B_CARD> r01_all{};
+  static std::array<C64, OF1B_CARD> ecav_all{};
+  static std::array<std::array<std::array<C64, 3>, OF1B_N>, OF1B_CARD> phi_cav_all{};
+  static std::array<std::array<C64, 4>, OF1B_CARD> w_all{};
+
+  std::size_t g_len = 0U;
+  std::array<std::uint8_t, OF1B_N> deg{};
+  std::array<std::uint8_t, OF1B_N> rem = {7U, 7U, 7U, 7U, 7U, 7U, 7U, 7U};
+  of1b_enum_rec(OF1B_PAIRS - 1U, 0U, 0U, deg, rem, graphs, g_len);
+  if (g_len != OF1B_CARD) {
+    return 90;
+  }
+  for (std::size_t i = 1U; i < OF1B_CARD; ++i) {
+    if (!(graphs[i - 1U] < graphs[i])) {
+      return 91;
+    }
+  }
+
+  std::array<std::uint64_t, 6> class_counts{};
+  std::array<std::size_t, 6> class_rep = {OF1B_CARD, OF1B_CARD, OF1B_CARD, OF1B_CARD, OF1B_CARD, OF1B_CARD};
+  std::uint64_t has_e01 = 0ULL;
+  std::uint64_t sum_c3 = 0ULL;
+  std::uint64_t sum_c4 = 0ULL;
+  std::uint64_t sum_c5 = 0ULL;
+  std::uint64_t tree_r1_v0 = 0ULL;
+
+  for (std::size_t gi = 0U; gi < OF1B_CARD; ++gi) {
+    const std::uint32_t mask = graphs[gi];
+    std::array<std::uint8_t, OF1B_N> adj{};
+    std::array<std::array<std::uint8_t, 3>, OF1B_N> nbr{};
+    std::array<std::uint8_t, OF1B_N> pos{};
+    for (std::size_t idx = 0U; idx < OF1B_PAIRS; ++idx) {
+      if (((mask >> idx) & 1U) != 0U) {
+        const std::uint8_t u = OF1B_EDGE_PAIRS[idx][0U];
+        const std::uint8_t v = OF1B_EDGE_PAIRS[idx][1U];
+        adj[u] |= static_cast<std::uint8_t>(1U << v);
+        adj[v] |= static_cast<std::uint8_t>(1U << u);
+        nbr[u][pos[u]++] = v;
+        nbr[v][pos[v]++] = u;
+      }
+    }
+    adj_all[gi] = adj;
+    nbr_all[gi] = nbr;
+
+    std::uint8_t seen = 0U;
+    std::uint8_t comps = 0U;
+    for (std::size_t s = 0U; s < OF1B_N; ++s) {
+      if ((seen & (1U << s)) != 0U) {
+        continue;
+      }
+      comps += 1U;
+      std::uint8_t front = static_cast<std::uint8_t>(1U << s);
+      seen |= front;
+      while (front != 0U) {
+        std::uint8_t next = 0U;
+        for (std::size_t v = 0U; v < OF1B_N; ++v) {
+          if ((front & (1U << v)) != 0U) {
+            next |= static_cast<std::uint8_t>(adj[v] & static_cast<std::uint8_t>(~seen));
+          }
+        }
+        seen |= next;
+        front = next;
+      }
+    }
+
+    std::uint64_t c3 = 0ULL;
+    for (std::size_t u = 0U; u < OF1B_N; ++u) {
+      for (std::size_t v = u + 1U; v < OF1B_N; ++v) {
+        if ((adj[u] & (1U << v)) == 0U) {
+          continue;
+        }
+        const std::uint8_t common = static_cast<std::uint8_t>(adj[u] & adj[v]);
+        for (std::size_t w = v + 1U; w < OF1B_N; ++w) {
+          if ((common & (1U << w)) != 0U) {
+            c3 += 1ULL;
+          }
+        }
+      }
+    }
+    std::uint64_t c4_twice = 0ULL;
+    for (std::size_t u = 0U; u < OF1B_N; ++u) {
+      for (std::size_t v = u + 1U; v < OF1B_N; ++v) {
+        std::uint8_t m = static_cast<std::uint8_t>(adj[u] & adj[v]);
+        std::uint64_t k = 0ULL;
+        while (m != 0U) {
+          k += (m & 1U);
+          m >>= 1U;
+        }
+        c4_twice += (k > 0ULL) ? (k * (k - 1ULL) / 2ULL) : 0ULL;
+      }
+    }
+    const std::uint64_t c4 = c4_twice / 2ULL;
+
+    std::uint64_t c5_ten = 0ULL;
+    for (std::size_t u = 0U; u < OF1B_N; ++u) {
+      for (std::size_t ia = 0U; ia < 3U; ++ia) {
+        const std::size_t a = nbr[u][ia];
+        for (std::size_t ib = 0U; ib < 3U; ++ib) {
+          const std::size_t b = nbr[a][ib];
+          if (b == u) {
+            continue;
+          }
+          for (std::size_t ic = 0U; ic < 3U; ++ic) {
+            const std::size_t c = nbr[b][ic];
+            if (c == u || c == a) {
+              continue;
+            }
+            for (std::size_t id = 0U; id < 3U; ++id) {
+              const std::size_t d = nbr[c][id];
+              if (d != u && d != a && d != b && ((adj[d] & (1U << u)) != 0U)) {
+                c5_ten += 1ULL;
+              }
+            }
+          }
+        }
+      }
+    }
+    const std::uint64_t c5 = c5_ten / 10ULL;
+
+    std::size_t cls = 6U;
+    if (comps == 1U && c3 == 0ULL && c4 == 4ULL) {
+      cls = 0U;
+    } else if (comps == 1U && c3 == 0ULL && c4 == 6ULL) {
+      cls = 1U;
+    } else if (comps == 1U && c3 == 1ULL && c4 == 3ULL) {
+      cls = 2U;
+    } else if (comps == 1U && c3 == 2ULL && c4 == 2ULL) {
+      cls = 3U;
+    } else if (comps == 1U && c3 == 4ULL && c4 == 2ULL) {
+      cls = 4U;
+    } else if (comps == 2U && c3 == 8ULL && c4 == 6ULL) {
+      cls = 5U;
+    } else {
+      return 92;
+    }
+    class_counts[cls] += 1ULL;
+    if (class_rep[cls] == OF1B_CARD) {
+      class_rep[cls] = gi;
+    }
+    if ((adj[0U] & (1U << 1U)) != 0U) {
+      has_e01 += 1ULL;
+    }
+    sum_c3 += c3;
+    sum_c4 += c4;
+    sum_c5 += c5;
+    const std::size_t a0 = nbr[0U][0U];
+    const std::size_t b0 = nbr[0U][1U];
+    const std::size_t c0 = nbr[0U][2U];
+    if (((adj[a0] & (1U << b0)) == 0U) && ((adj[a0] & (1U << c0)) == 0U) &&
+        ((adj[b0] & (1U << c0)) == 0U)) {
+      tree_r1_v0 += 1ULL;
+    }
+  }
+
+  if (class_counts[0U] != 2520ULL || class_counts[1U] != 840ULL || class_counts[2U] != 3360ULL ||
+      class_counts[3U] != 10080ULL || class_counts[4U] != 2520ULL || class_counts[5U] != 35ULL ||
+      has_e01 != 8295ULL || sum_c3 != 33880ULL || sum_c4 != 50610ULL || sum_c5 != 80640ULL ||
+      tree_r1_v0 != 7980ULL) {
+    return 93;
+  }
+
+  seam.mix(0x0F1B0001ULL, static_cast<std::uint64_t>(OF1B_CARD) ^ (has_e01 << 20U) ^ (tree_r1_v0 << 40U));
+  seam.mix(0x0F1B0002ULL, sum_c3 ^ (sum_c4 << 20U) ^ (sum_c5 << 40U));
+  seam.mix(0x0F1B0003ULL,
+           class_counts[0U] ^ (class_counts[1U] << 12U) ^ (class_counts[2U] << 24U) ^
+               (class_counts[3U] << 36U) ^ (class_counts[4U] << 48U) ^ (class_counts[5U] << 56U));
+
+  std::uint64_t adm_quads_total = 0ULL;
+  std::uint64_t max_defect = 0ULL;
+  std::uint64_t p_count_e01 = 0ULL;
+  for (std::size_t gi = 0U; gi < OF1B_CARD; ++gi) {
+    const std::uint32_t mask = graphs[gi];
+    const auto& adj = adj_all[gi];
+    const auto& nbr = nbr_all[gi];
+    for (std::size_t u1 = 0U; u1 < OF1B_N; ++u1) {
+      for (std::size_t idx1 = 0U; idx1 < 3U; ++idx1) {
+        const std::size_t v1 = nbr[u1][idx1];
+        std::uint64_t adm_uv = 0ULL;
+        for (std::size_t u2 = 0U; u2 < OF1B_N; ++u2) {
+          for (std::size_t idx2 = 0U; idx2 < 3U; ++idx2) {
+            const std::size_t v2 = nbr[u2][idx2];
+            if (of1b_switch_adm(adj, u1, v1, u2, v2)) {
+              adm_uv += 1ULL;
+              const std::uint32_t sw = of1b_mckay_switch(mask, pair_idx, u1, v1, u2, v2);
+              const std::uint32_t back = of1b_mckay_switch(sw, pair_idx, u1, u2, v1, v2);
+              if (back != mask || of1b_find_idx(graphs, sw) == OF1B_CARD) {
+                return 94;
+              }
+            }
+          }
+        }
+        adm_quads_total += adm_uv;
+        const std::uint64_t def = 24ULL - adm_uv;
+        if (def > max_defect) {
+          max_defect = def;
+        }
+        defect_edge[gi][u1][idx1] = static_cast<std::uint8_t>(def);
+        if (u1 == 0U && v1 == 1U) {
+          p_count_e01 += adm_uv;
+        }
+      }
+    }
+  }
+  const std::uint64_t s0_e01 = static_cast<std::uint64_t>(OF1B_CARD) - has_e01;
+  if (max_defect > 30ULL || p_count_e01 > s0_e01 * 9ULL) {
+    return 95;
+  }
+  seam.mix(0x0F1B0004ULL, adm_quads_total ^ (max_defect << 48U));
+  seam.mix(0x0F1B0005ULL, p_count_e01 ^ (s0_e01 << 32U));
+
+  const C64 z{2.0, 0.5};
+  const C64 m_sc = of1_semicircle_principal(z);
+  const C64 denom_km = C64{-z.re, -z.im}.sub(m_sc.mul(C64{1.5, 0.0}));
+  const C64 m_km = C64{1.0, 0.0}.div(denom_km);
+
+  const C64 z_top{2.0, 6.0};
+  const C64 m_top = of1_semicircle_principal(z_top);
+  const double s_top_half = m_top.mul(C64{2.0, 0.0}).add(z_top).norm() * 0.5;
+
+  double max_schur_res = 0.0;
+  double max_vrem_res = 0.0;
+  double max_quad_res = 0.0;
+  double max_transfer_res = 0.0;
+  double max_mut_quad = 0.0;
+  double max_mut_schur = 0.0;
+  std::uint64_t top_init_ok = 0ULL;
+
+  for (std::size_t cls = 0U; cls < 6U; ++cls) {
+    const auto& adj = adj_all[class_rep[cls]];
+    std::array<std::array<C64, OF1B_N>, OF1B_N> r{};
+    if (!of1b_resolvent8(adj, z, r)) {
+      return 96;
+    }
+    for (std::size_t i = 0U; i < OF1B_N; ++i) {
+      std::array<std::size_t, 7> idx1{};
+      std::array<std::array<C64, 7>, 7> r1{};
+      if (!of1b_resolvent7(adj, i, z, idx1, r1)) {
+        return 97;
+      }
+      for (std::size_t a = 0U; a < 7U; ++a) {
+        for (std::size_t b = 0U; b < 7U; ++b) {
+          const C64 lhs = r[idx1[a]][idx1[b]].sub(r1[a][b]);
+          const C64 rhs = r[idx1[a]][i].mul(r[i][idx1[b]]).div(r[i][i]);
+          const double err = lhs.sub(rhs).norm();
+          if (err > max_vrem_res) {
+            max_vrem_res = err;
+          }
+        }
+      }
+      C64 sum_kl{0.0, 0.0};
+      C64 sum_diag{0.0, 0.0};
+      for (std::size_t a = 0U; a < 7U; ++a) {
+        if ((adj[i] & (1U << idx1[a])) == 0U) {
+          continue;
+        }
+        sum_diag = sum_diag.add(r1[a][a]);
+        for (std::size_t b = 0U; b < 7U; ++b) {
+          if ((adj[i] & (1U << idx1[b])) != 0U) {
+            sum_kl = sum_kl.add(r1[a][b]);
+          }
+        }
+      }
+      const double serr = r[i][i].mul(C64{-z.re, -z.im}.sub(sum_kl.mul(C64{0.5, 0.0}))).sub(C64{1.0, 0.0}).norm();
+      if (serr > max_schur_res) {
+        max_schur_res = serr;
+      }
+      const double merr = r[i][i].mul(C64{-z.re, -z.im}.sub(sum_diag.mul(C64{0.5, 0.0}))).sub(C64{1.0, 0.0}).norm();
+      if (merr > max_mut_schur) {
+        max_mut_schur = merr;
+      }
+    }
+  }
+
+  for (std::size_t gi = 0U; gi < OF1B_CARD; ++gi) {
+    const auto& adj = adj_all[gi];
+    const auto& nbr = nbr_all[gi];
+    std::array<std::array<C64, OF1B_N>, OF1B_N> r{};
+    if (!of1b_resolvent8(adj, z, r)) {
+      return 98;
+    }
+    r01_all[gi] = r[0U][1U];
+
+    C64 tr_r{0.0, 0.0};
+    for (std::size_t i = 0U; i < OF1B_N; ++i) {
+      tr_r = tr_r.add(r[i][i]);
+    }
+    const C64 m_g = tr_r.mul(C64{1.0 / 8.0, 0.0});
+
+    std::array<std::array<C64, 3>, OF1B_N> r_cav_diag{};
+    C64 q_sum{0.0, 0.0};
+    for (std::size_t i = 0U; i < OF1B_N; ++i) {
+      const C64 inv_rii = C64{1.0, 0.0}.div(r[i][i]);
+      for (std::size_t idx_j = 0U; idx_j < 3U; ++idx_j) {
+        const std::size_t j = nbr[i][idx_j];
+        const C64 r1_jj = r[j][j].sub(r[j][i].mul(r[i][j]).mul(inv_rii));
+        r_cav_diag[i][idx_j] = r1_jj;
+        q_sum = q_sum.add(r1_jj);
+      }
+    }
+    const C64 q_g = q_sum.mul(C64{1.0 / 24.0, 0.0});
+
+    C64 ecav_sum{0.0, 0.0};
+    C64 ecav_mut_sum{0.0, 0.0};
+    for (std::size_t i = 0U; i < OF1B_N; ++i) {
+      const C64 inv_rii = C64{1.0, 0.0}.div(r[i][i]);
+      for (std::size_t idx_j = 0U; idx_j < 3U; ++idx_j) {
+        const std::size_t j = nbr[i][idx_j];
+        const C64 r1_jj = r_cav_diag[i][idx_j];
+        const C64 inv_r1jj = C64{1.0, 0.0}.div(r1_jj);
+        std::array<std::size_t, 2> rem_n{};
+        std::size_t rp = 0U;
+        for (std::size_t iw = 0U; iw < 3U; ++iw) {
+          if (nbr[j][iw] != i) {
+            rem_n[rp++] = nbr[j][iw];
+          }
+        }
+        C64 delta_diag{0.0, 0.0};
+        for (std::size_t ik = 0U; ik < 2U; ++ik) {
+          const std::size_t k = rem_n[ik];
+          const C64 r1_kk = r[k][k].sub(r[k][i].mul(r[i][k]).mul(inv_rii));
+          const C64 r1_kj = r[k][j].sub(r[k][i].mul(r[i][j]).mul(inv_rii));
+          const C64 r1_jk = r[j][k].sub(r[j][i].mul(r[i][k]).mul(inv_rii));
+          const C64 r2_kk = r1_kk.sub(r1_kj.mul(r1_jk).mul(inv_r1jj));
+          delta_diag = delta_diag.add(r2_kk.sub(q_g));
+        }
+        const std::size_t k0 = rem_n[0U];
+        const std::size_t k1 = rem_n[1U];
+        const C64 r1_01 = r[k0][k1].sub(r[k0][i].mul(r[i][k1]).mul(inv_rii));
+        const C64 r1_0j = r[k0][j].sub(r[k0][i].mul(r[i][j]).mul(inv_rii));
+        const C64 r1_j1 = r[j][k1].sub(r[j][i].mul(r[i][k1]).mul(inv_rii));
+        const C64 r2_01 = r1_01.sub(r1_0j.mul(r1_j1).mul(inv_r1jj));
+        const C64 r1_10 = r[k1][k0].sub(r[k1][i].mul(r[i][k0]).mul(inv_rii));
+        const C64 r1_1j = r[k1][j].sub(r[k1][i].mul(r[i][j]).mul(inv_rii));
+        const C64 r1_j0 = r[j][k0].sub(r[j][i].mul(r[i][k0]).mul(inv_rii));
+        const C64 r2_10 = r1_10.sub(r1_1j.mul(r1_j0).mul(inv_r1jj));
+        const C64 delta_off = r2_01.add(r2_10);
+
+        const C64 delta_ij = delta_diag.add(delta_off).mul(C64{0.5, 0.0});
+        const C64 delta_mut = delta_diag.mul(C64{0.5, 0.0});
+        const C64 phi_ij = C64{0.0, 0.0}.sub(r1_jj.mul(delta_ij));
+        phi_cav_all[gi][i][idx_j] = phi_ij;
+        ecav_sum = ecav_sum.add(phi_ij);
+        ecav_mut_sum = ecav_mut_sum.sub(r1_jj.mul(delta_mut));
+      }
+    }
+    const C64 ecav = ecav_sum.mul(C64{1.0 / 24.0, 0.0});
+    const C64 ecav_mut = ecav_mut_sum.mul(C64{1.0 / 24.0, 0.0});
+    ecav_all[gi] = ecav;
+
+    const C64 qlhs = q_g.mul(q_g).add(z.mul(q_g)).add(C64{1.0, 0.0});
+    const double qerr = qlhs.sub(ecav).norm();
+    if (qerr > max_quad_res) {
+      max_quad_res = qerr;
+    }
+    const double qmerr = qlhs.sub(ecav_mut).norm();
+    if (qmerr > max_mut_quad) {
+      max_mut_quad = qmerr;
+    }
+
+    C64 evert_sum{0.0, 0.0};
+    for (std::size_t i = 0U; i < OF1B_N; ++i) {
+      const C64 inv_rii = C64{1.0, 0.0}.div(r[i][i]);
+      C64 s_diag{0.0, 0.0};
+      C64 s_off{0.0, 0.0};
+      for (std::size_t a = 0U; a < 3U; ++a) {
+        const std::size_t ka = nbr[i][a];
+        const C64 r1_aa = r[ka][ka].sub(r[ka][i].mul(r[i][ka]).mul(inv_rii));
+        s_diag = s_diag.add(r1_aa.sub(q_g));
+        for (std::size_t b = 0U; b < 3U; ++b) {
+          if (a != b) {
+            const std::size_t kb = nbr[i][b];
+            const C64 r1_ab = r[ka][kb].sub(r[ka][i].mul(r[i][kb]).mul(inv_rii));
+            s_off = s_off.add(r1_ab);
+          }
+        }
+      }
+      const C64 dv = s_diag.add(s_off).mul(C64{0.5, 0.0});
+      evert_sum = evert_sum.add(r[i][i].mul(dv));
+    }
+    const C64 evert = evert_sum.mul(C64{1.0 / 8.0, 0.0});
+    const C64 tlhs = denom_km.mul(m_g.sub(m_km));
+    const C64 trhs = C64{1.5, 0.0}.mul(q_g.sub(m_sc)).mul(m_g).add(evert);
+    const double terr = tlhs.sub(trhs).norm();
+    if (terr > max_transfer_res) {
+      max_transfer_res = terr;
+    }
+
+    std::array<std::array<C64, OF1B_N>, OF1B_N> r_top{};
+    if (!of1b_resolvent8(adj, z_top, r_top)) {
+      return 99;
+    }
+    C64 q_top_sum{0.0, 0.0};
+    for (std::size_t i = 0U; i < OF1B_N; ++i) {
+      const C64 inv_rii = C64{1.0, 0.0}.div(r_top[i][i]);
+      for (std::size_t idx_j = 0U; idx_j < 3U; ++idx_j) {
+        const std::size_t j = nbr[i][idx_j];
+        const C64 r1_jj = r_top[j][j].sub(r_top[j][i].mul(r_top[i][j]).mul(inv_rii));
+        q_top_sum = q_top_sum.add(r1_jj);
+      }
+    }
+    const C64 q_top = q_top_sum.mul(C64{1.0 / 24.0, 0.0});
+    if (q_top.sub(m_top).norm() < s_top_half) {
+      top_init_ok += 1ULL;
+    }
+  }
+  if (top_init_ok != OF1B_CARD) {
+    return 100;
+  }
+
+  std::uint32_t q3_mask = 0U;
+  for (std::size_t idx = 0U; idx < OF1B_PAIRS; ++idx) {
+    const std::uint8_t x = static_cast<std::uint8_t>(OF1B_EDGE_PAIRS[idx][0U] ^ OF1B_EDGE_PAIRS[idx][1U]);
+    if (x == 1U || x == 2U || x == 4U) {
+      q3_mask |= (1U << idx);
+    }
+  }
+  const std::size_t q3_idx = of1b_find_idx(graphs, q3_mask);
+  if (q3_idx == OF1B_CARD || !of1b_switch_adm(adj_all[q3_idx], 0U, 1U, 6U, 2U)) {
+    return 101;
+  }
+  const std::uint32_t q3_sw_mask = of1b_mckay_switch(q3_mask, pair_idx, 0U, 1U, 6U, 2U);
+  const std::size_t q3_sw_idx = of1b_find_idx(graphs, q3_sw_mask);
+  if (q3_sw_idx == OF1B_CARD) {
+    return 102;
+  }
+  std::array<std::array<C64, OF1B_N>, OF1B_N> r_q3{};
+  std::array<std::array<C64, OF1B_N>, OF1B_N> r_q3_sw{};
+  if (!of1b_resolvent8(adj_all[q3_idx], z, r_q3) || !of1b_resolvent8(adj_all[q3_sw_idx], z, r_q3_sw)) {
+    return 103;
+  }
+  const double inv_sqrt2 = 1.0 / std::sqrt(2.0);
+  std::array<std::array<C64, OF1B_N>, OF1B_N> delta_h{};
+  double max_r_entry = 0.0;
+  for (std::size_t i = 0U; i < OF1B_N; ++i) {
+    for (std::size_t j = 0U; j < OF1B_N; ++j) {
+      const double h1 = ((adj_all[q3_idx][i] & (1U << j)) != 0U) ? inv_sqrt2 : 0.0;
+      const double h2 = ((adj_all[q3_sw_idx][i] & (1U << j)) != 0U) ? inv_sqrt2 : 0.0;
+      delta_h[i][j] = C64{h2 - h1, 0.0};
+      const double v = r_q3[i][j].norm();
+      if (v > max_r_entry) {
+        max_r_entry = v;
+      }
+    }
+  }
+  const auto k_mat = of1b_mul8(r_q3, delta_h);
+  double max_born_res = 0.0;
+  bool born_forest_ok = true;
+  for (std::size_t m_ord = 1U; m_ord <= 3U; ++m_ord) {
+    std::array<std::array<C64, OF1B_N>, OF1B_N> acc{};
+    auto k_pow = k_mat;
+    for (std::size_t r_step = 0U; r_step < m_ord; ++r_step) {
+      const auto term = of1b_mul8(k_pow, r_q3);
+      const double sgn = ((r_step + 1U) % 2U == 1U) ? -1.0 : 1.0;
+      const double bound = std::pow(8.0 * max_r_entry * inv_sqrt2, static_cast<double>(r_step + 1U)) * max_r_entry;
+      for (std::size_t i = 0U; i < OF1B_N; ++i) {
+        for (std::size_t j = 0U; j < OF1B_N; ++j) {
+          if (term[i][j].norm() > bound + 1.0e-12) {
+            born_forest_ok = false;
+          }
+          acc[i][j] = acc[i][j].add(term[i][j].mul(C64{sgn, 0.0}));
+        }
+      }
+      k_pow = of1b_mul8(k_pow, k_mat);
+    }
+    const auto rem_term = of1b_mul8(k_pow, r_q3_sw);
+    const double rem_sgn = ((m_ord + 1U) % 2U == 1U) ? -1.0 : 1.0;
+    for (std::size_t i = 0U; i < OF1B_N; ++i) {
+      for (std::size_t j = 0U; j < OF1B_N; ++j) {
+        const C64 rhs = acc[i][j].add(rem_term[i][j].mul(C64{rem_sgn, 0.0}));
+        const double err = r_q3_sw[i][j].sub(r_q3[i][j]).sub(rhs).norm();
+        if (err > max_born_res) {
+          max_born_res = err;
+        }
+      }
+    }
+  }
+
+  C64 ibp_lhs{0.0, 0.0};
+  C64 ibp_main{0.0, 0.0};
+  C64 ibp_def{0.0, 0.0};
+  for (std::size_t gi = 0U; gi < OF1B_CARD; ++gi) {
+    const std::uint32_t mask = graphs[gi];
+    const auto& adj = adj_all[gi];
+    const auto& nbr = nbr_all[gi];
+    if ((adj[0U] & (1U << 1U)) != 0U) {
+      ibp_lhs = ibp_lhs.add(r01_all[gi]);
+      std::uint8_t d01 = 0U;
+      for (std::size_t idx1 = 0U; idx1 < 3U; ++idx1) {
+        if (nbr[0U][idx1] == 1U) {
+          d01 = defect_edge[gi][0U][idx1];
+          break;
+        }
+      }
+      ibp_def = ibp_def.add(r01_all[gi].mul(C64{static_cast<double>(d01), 0.0}));
+    }
+    for (std::size_t iu = 0U; iu < 3U; ++iu) {
+      const std::size_t u2 = nbr[0U][iu];
+      for (std::size_t iv = 0U; iv < 3U; ++iv) {
+        const std::size_t v2 = nbr[1U][iv];
+        if (of1b_switch_adm(adj, 0U, u2, 1U, v2)) {
+          const std::uint32_t sw = of1b_mckay_switch(mask, pair_idx, 0U, u2, 1U, v2);
+          const std::size_t si = of1b_find_idx(graphs, sw);
+          if (si == OF1B_CARD) {
+            return 104;
+          }
+          ibp_main = ibp_main.add(r01_all[si]);
+        }
+      }
+    }
+  }
+  const C64 inv_n{1.0 / static_cast<double>(OF1B_CARD), 0.0};
+  const C64 inv_nd{1.0 / 24.0, 0.0};
+  const C64 ibp_lhs_e = ibp_lhs.mul(inv_n);
+  const C64 ibp_main_e = ibp_main.mul(inv_n).mul(inv_nd);
+  const C64 ibp_def_e = ibp_def.mul(inv_n).mul(inv_nd);
+  const double max_ibp_res = ibp_lhs_e.sub(ibp_main_e.add(ibp_def_e)).norm();
+  const double mut_ibp_res = ibp_lhs_e.sub(ibp_main_e).norm();
+
+  std::array<double, 4> lhs_mom{};
+  for (std::size_t gi = 0U; gi < OF1B_CARD; ++gi) {
+    const C64 e = ecav_all[gi];
+    const double en = e.norm();
+    const double en2 = en * en;
+    double p_pow = 1.0;
+    for (std::size_t pi = 0U; pi < 4U; ++pi) {
+      lhs_mom[pi] += p_pow * en2;
+      w_all[gi][pi] = C64{e.re, -e.im}.mul(C64{p_pow, 0.0});
+      p_pow *= en2;
+    }
+  }
+  for (std::size_t pi = 0U; pi < 4U; ++pi) {
+    lhs_mom[pi] /= static_cast<double>(OF1B_CARD);
+  }
+
+  std::array<C64, 4> rhs_main{};
+  std::array<C64, 4> rhs_def{};
+  for (std::size_t gi = 0U; gi < OF1B_CARD; ++gi) {
+    const std::uint32_t mask = graphs[gi];
+    const auto& adj = adj_all[gi];
+    const auto& nbr = nbr_all[gi];
+    for (std::size_t u1 = 0U; u1 < OF1B_N; ++u1) {
+      for (std::size_t idx1 = 0U; idx1 < 3U; ++idx1) {
+        const double d_uv = static_cast<double>(defect_edge[gi][u1][idx1]);
+        const C64 phi = phi_cav_all[gi][u1][idx1].mul(C64{d_uv, 0.0});
+        for (std::size_t pi = 0U; pi < 4U; ++pi) {
+          rhs_def[pi] = rhs_def[pi].add(phi.mul(w_all[gi][pi]));
+        }
+      }
+    }
+    for (std::size_t u1 = 0U; u1 < OF1B_N; ++u1) {
+      for (std::size_t iu = 0U; iu < 3U; ++iu) {
+        const std::size_t u2 = nbr[u1][iu];
+        for (std::size_t v1 = 0U; v1 < OF1B_N; ++v1) {
+          if (v1 == u1 || v1 == u2 || ((adj[u1] & (1U << v1)) != 0U)) {
+            continue;
+          }
+          for (std::size_t iv = 0U; iv < 3U; ++iv) {
+            const std::size_t v2 = nbr[v1][iv];
+            if (of1b_switch_adm(adj, u1, u2, v1, v2)) {
+              const std::uint32_t sw = of1b_mckay_switch(mask, pair_idx, u1, u2, v1, v2);
+              const std::size_t si = of1b_find_idx(graphs, sw);
+              if (si == OF1B_CARD) {
+                return 105;
+              }
+              std::size_t idx_v1 = 2U;
+              if (nbr_all[si][u1][0U] == v1) {
+                idx_v1 = 0U;
+              } else if (nbr_all[si][u1][1U] == v1) {
+                idx_v1 = 1U;
+              }
+              const C64 phi_sw = phi_cav_all[si][u1][idx_v1];
+              for (std::size_t pi = 0U; pi < 4U; ++pi) {
+                rhs_main[pi] = rhs_main[pi].add(phi_sw.mul(w_all[si][pi]));
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  double max_mom_ibp_res = 0.0;
+  for (std::size_t pi = 0U; pi < 4U; ++pi) {
+    const C64 rhs_p = rhs_main[pi].add(rhs_def[pi]).mul(inv_n).mul(inv_nd).mul(inv_nd);
+    const double err = rhs_p.sub(C64{lhs_mom[pi], 0.0}).norm();
+    if (err > max_mom_ibp_res) {
+      max_mom_ibp_res = err;
+    }
+  }
+
+  if (max_schur_res >= 1.0e-13 || max_vrem_res >= 1.0e-13 || max_born_res >= 1.0e-13 ||
+      max_quad_res >= 1.0e-13 || max_transfer_res >= 1.0e-13 || max_ibp_res >= 1.0e-12 ||
+      max_mom_ibp_res >= 1.0e-12 || !born_forest_ok) {
+    return 106;
+  }
+
+  std::uint32_t bad_q3 = q3_mask;
+  for (std::size_t v = 1U; v < OF1B_N; ++v) {
+    if ((adj_all[q3_idx][0U] & (1U << v)) == 0U) {
+      bad_q3 |= (1U << pair_idx[0U][v]);
+      break;
+    }
+  }
+  const std::array<std::array<bool, 2>, 4> controls = {{
+      {max_ibp_res < 1.0e-12 && max_mom_ibp_res < 1.0e-12, mut_ibp_res > 1.0e-2},
+      {max_quad_res < 1.0e-13 && max_transfer_res < 1.0e-13, max_mut_quad > 1.0e-2},
+      {max_schur_res < 1.0e-13 && max_vrem_res < 1.0e-13 && max_born_res < 1.0e-13 && born_forest_ok,
+       max_mut_schur > 1.0e-2},
+      {top_init_ok == OF1B_CARD && p_count_e01 <= s0_e01 * 9ULL, !of1b_is_3reg_8(bad_q3)},
+  }};
+  std::uint64_t tp = 0ULL;
+  std::uint64_t tn = 0ULL;
+  std::uint64_t fp = 0ULL;
+  std::uint64_t fn_cnt = 0ULL;
+  for (std::size_t idx = 0U; idx < 4U; ++idx) {
+    if (controls[idx][0U]) {
+      tp += 1ULL;
+    } else {
+      fn_cnt += 1ULL;
+    }
+    if (controls[idx][1U]) {
+      tn += 1ULL;
+    } else {
+      fp += 1ULL;
+    }
+  }
+  if (tp != 4ULL || tn != 4ULL || fp != 0ULL || fn_cnt != 0ULL) {
+    return 107;
+  }
+
+  seam.mix(0x0F1B0006ULL, (top_init_ok << 32U) ^ (tp << 24U) ^ (tn << 16U) ^ (fp << 8U) ^ fn_cnt);
+  out_xor = seam.xor_digest;
+  out_fnv = seam.fnv_digest;
+  return 0;
+}
+
 }  // namespace
 
 int main() {
@@ -3384,12 +4274,19 @@ int main() {
     return of1_rc;
   }
 
+  std::uint64_t of1b_xor = 0ULL;
+  std::uint64_t of1b_fnv = 0ULL;
+  const int of1b_rc = run_of1b_g83_suite(of1b_xor, of1b_fnv);
+  if (of1b_rc != 0) {
+    return of1b_rc;
+  }
+
   std::printf(
       "[PASS] Paper #21 Freestanding C++20 Oracle: bankA=64 (strict_BK=%llu strict_KG=%llu viol=0), "
       "bankB=32/32 real-rooted, bankC=32/32 Serre-OK, cfenv=8/8, traps=%llu/8, "
       "SEAM_P21 xor=0x%016llx fnv=0x%016llx | SEAM_P21_ED2 xor=0x%016llx fnv=0x%016llx | "
       "SEAM_P21_OP xor=0x%016llx fnv=0x%016llx | SEAM_P21_ED3 xor=0x%016llx fnv=0x%016llx | "
-      "SEAM_P21_OF1 xor=0x%016llx fnv=0x%016llx\n",
+      "SEAM_P21_OF1 xor=0x%016llx fnv=0x%016llx | SEAM_P21_OF1B xor=0x%016llx fnv=0x%016llx\n",
       static_cast<unsigned long long>(bank_a_strict_bk),
       static_cast<unsigned long long>(bank_a_strict_kg),
       static_cast<unsigned long long>(traps_caught),
@@ -3402,6 +4299,8 @@ int main() {
       static_cast<unsigned long long>(ed3_xor),
       static_cast<unsigned long long>(ed3_fnv),
       static_cast<unsigned long long>(of1_xor),
-      static_cast<unsigned long long>(of1_fnv));
+      static_cast<unsigned long long>(of1_fnv),
+      static_cast<unsigned long long>(of1b_xor),
+      static_cast<unsigned long long>(of1b_fnv));
   return 0;
 }

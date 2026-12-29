@@ -1572,11 +1572,11 @@ fn try_positivstellensatz_linear_hyps_normalized(
 // 6b. Exact Nonlinear Conic Combination & Putinar Ideal + Pairwise SOS (v0.4)
 // ---------------------------------------------------------------------------
 
-/// Exact rational conic combination over arbitrary-degree hypotheses, pairwise
-/// inequality products `h_i * h_j`, and equality hypotheses `h_k == 0`.
-/// Handles strict inequalities (`goal_strict = true`) even when `const_term == 0`
-/// (e.g. Citardauq gap barrier `4*e < s^2, d*(s - d) <= e => (2*d - s)^2 > 0` and
-/// Citardauq stability `s > 0, d >= 0, d <= s/2, d*(s - d) <= e => 2*e - s*d >= 0`).
+/// Exact rational conic combination over constant `+1`, variable squares `x_v^2`,
+/// square-weighted hypotheses `x_v^2 * h_i`, arbitrary-degree hypotheses, pairwise
+/// inequality products `h_i * h_j`, triple inequality products `h_i * h_j * h_k`,
+/// and equality hypotheses `h_k == 0`, backed by exact Phase-I Simplex (`farkas::solve_conic_exact`)
+/// for decision-complete nonnegative cone search when generators are linearly dependent.
 fn try_conic_hyp_combination(
     poly: &MPoly,
     hyps: &[(MPoly, bool, bool)],
@@ -1593,14 +1593,38 @@ fn try_conic_hyp_combination(
         .max()
         .unwrap_or(0);
     // Permit degree-canceling conic combinations (e.g., degree-3 cavity/Citardauq hypotheses
-    // whose leading nonlinear terms cancel into a degree-2 goal).
+    // and symbolic n-dependent McKay/configuration-model denominators).
     let gen_deg = deg.max(max_hyp_deg).min(6).max(deg);
 
-    // Build candidate generators: `(is_eq, hyp_mask, generator_poly)`.
-    let mut gens: Vec<(bool, Vec<usize>, MPoly)> = Vec::new();
+    // Candidate generators: `(is_eq, hyp_mask, base_sq_poly, gen_poly)` where
+    // `gen_poly == base_sq_poly^2 * prod_{idx in hyp_mask} hyps[idx]` for inequalities.
+    let one = MPoly::one(nvars);
+    let mut gens: Vec<(bool, Vec<usize>, MPoly, MPoly)> = Vec::new();
+    // Constant `+1` generator (empty hyp_mask, strictly positive cone element).
+    gens.push((false, Vec::new(), one.clone(), one.clone()));
     for (i, (hp, is_eq, _)) in hyps.iter().enumerate() {
         if !hp.is_zero() && hp.total_degree() <= gen_deg {
-            gens.push((*is_eq, vec![i], hp.clone()));
+            gens.push((*is_eq, vec![i], one.clone(), hp.clone()));
+        }
+    }
+    // Include single-variable squares `x_v^2` and square-weighted inequality hypotheses `x_v^2 * h_i`
+    // (discharges e.g. `n*d - d^2 - 4*d - 2*k = h_nd + d^2` and `2*d^2*(k - j)` without extra hyps).
+    if gen_deg >= 2 {
+        let max_sq_vars = nvars.min(10);
+        let mut sq_hyp_count = 0usize;
+        for v in 0..max_sq_vars {
+            let xv = MPoly::var(nvars, v)?;
+            let xv2 = xv.mul(&xv);
+            gens.push((false, Vec::new(), xv.clone(), xv2.clone()));
+            for (i, (hp, is_eq, _)) in hyps.iter().enumerate() {
+                if *is_eq || hp.is_zero() || sq_hyp_count >= 32 {
+                    continue;
+                }
+                if 2 + hp.total_degree() <= gen_deg {
+                    gens.push((false, vec![i], xv.clone(), xv2.mul(hp)));
+                    sq_hyp_count += 1;
+                }
+            }
         }
     }
     // Include pairwise inequality products `h_i * h_j` (`i <= j`, `deg(h_i) + deg(h_j) <= gen_deg`).
@@ -1614,14 +1638,14 @@ fn try_conic_hyp_combination(
                 continue;
             }
             if hyps[i].0.total_degree() + hyps[j].0.total_degree() <= gen_deg {
-                gens.push((false, vec![i, j], hyps[i].0.mul(&hyps[j].0)));
+                gens.push((false, vec![i, j], one.clone(), hyps[i].0.mul(&hyps[j].0)));
                 pair_count += 1;
-                if pair_count >= 36 {
+                if pair_count >= 48 {
                     break;
                 }
             }
         }
-        if pair_count >= 36 {
+        if pair_count >= 48 {
             break;
         }
     }
@@ -1654,7 +1678,7 @@ fn try_conic_hyp_combination(
                     if dk == 0 || di + dj + dk > gen_deg {
                         continue;
                     }
-                    gens.push((false, vec![i, j, k], hij.mul(&hyps[k].0)));
+                    gens.push((false, vec![i, j, k], one.clone(), hij.mul(&hyps[k].0)));
                     triple_count += 1;
                     if triple_count >= 64 {
                         break;
@@ -1679,7 +1703,7 @@ fn try_conic_hyp_combination(
         let next = row_map.len();
         row_map.entry(exp.clone()).or_insert(next);
     }
-    for (_, _, gp) in &gens {
+    for (_, _, _, gp) in &gens {
         for exp in gp.terms().keys() {
             let next = row_map.len();
             row_map.entry(exp.clone()).or_insert(next);
@@ -1692,7 +1716,16 @@ fn try_conic_hyp_combination(
     }
 
     let mut mat = vec![vec![BigRat::zero(); ncols]; nrows];
-    for (c_idx, (_, _, gp)) in gens.iter().enumerate() {
+    let mut is_eq_col = vec![false; ncols];
+    let mut is_strict_col = vec![false; ncols];
+    for (c_idx, (is_eq, mask, base_p, gp)) in gens.iter().enumerate() {
+        is_eq_col[c_idx] = *is_eq;
+        is_strict_col[c_idx] = !*is_eq
+            && base_p.is_constant()
+            && !base_p.const_term().is_zero()
+            && mask
+                .iter()
+                .all(|&idx| hyps.get(idx).is_some_and(|(_, eq, st)| !*eq && *st));
         for (exp, coeff) in gp.terms() {
             if let Some(&r_idx) = row_map.get(exp) {
                 mat[r_idx][c_idx] = mat[r_idx][c_idx].add(coeff);
@@ -1706,7 +1739,43 @@ fn try_conic_hyp_combination(
         }
     }
 
-    let Some(sol) = crate::prover::ideal::solve_exact_linear_system(&mat, &rhs) else {
+    // Fast path: exact RREF solution when unique/directly nonnegative; fall back to
+    // decision-complete Phase-I Simplex conic search whenever RREF hits a negative weight,
+    // misses strictness under linear dependence, or fails.
+    let valid_solution = |w: &[BigRat]| -> bool {
+        let mut strict_ok = !goal_strict;
+        for (c, wc) in w.iter().enumerate() {
+            if !is_eq_col[c] && wc.is_neg() {
+                return false;
+            }
+            if is_strict_col[c] && wc.is_pos() {
+                strict_ok = true;
+            }
+        }
+        strict_ok
+    };
+
+    let mut chosen: Option<Vec<BigRat>> = None;
+    if let Some(sol) = crate::prover::ideal::solve_exact_linear_system(&mat, &rhs) {
+        if valid_solution(&sol) {
+            chosen = Some(sol);
+        }
+    }
+    if chosen.is_none() && nrows <= 96 && ncols <= 160 {
+        if let Some(sol) = crate::prover::farkas::solve_conic_exact(
+            &mat,
+            &rhs,
+            &is_eq_col,
+            &is_strict_col,
+            goal_strict,
+        )? {
+            if valid_solution(&sol) {
+                chosen = Some(sol);
+            }
+        }
+    }
+
+    let Some(sol) = chosen else {
         return Ok(None);
     };
 
@@ -1715,7 +1784,7 @@ fn try_conic_hyp_combination(
     let mut has_strict = false;
     let mut recon = MPoly::zero(nvars);
 
-    for ((is_eq, mask, gp), w) in gens.into_iter().zip(sol.into_iter()) {
+    for ((is_eq, mask, base_p, gp), w) in gens.into_iter().zip(sol.into_iter()) {
         if w.is_zero() {
             continue;
         }
@@ -1728,9 +1797,11 @@ fn try_conic_hyp_combination(
             if w.is_neg() {
                 return Ok(None);
             }
-            let all_strict = mask
-                .iter()
-                .all(|&idx| hyps.get(idx).is_some_and(|(_, eq, st)| !*eq && *st));
+            let all_strict = base_p.is_constant()
+                && !base_p.const_term().is_zero()
+                && mask
+                    .iter()
+                    .all(|&idx| hyps.get(idx).is_some_and(|(_, eq, st)| !*eq && *st));
             if all_strict {
                 has_strict = true;
             }
@@ -1738,7 +1809,7 @@ fn try_conic_hyp_combination(
             terms.push(SosTerm {
                 coeff: w,
                 hyp_mask: mask,
-                poly: MPoly::one(nvars),
+                poly: base_p,
             });
         }
     }

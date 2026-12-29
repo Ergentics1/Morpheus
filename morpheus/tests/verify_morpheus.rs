@@ -147,7 +147,7 @@ fn test_all_five_proof_modules_and_lean_export() {
         ("horizon_p18_meta_analysis.mph", 30usize),
         ("cycle_domination_p19.mph", 22usize),
         ("discrete_time_flatness_p20.mph", 16usize),
-        ("spectral_graph_interlacing_p21.mph", 64usize),
+        ("spectral_graph_interlacing_p21.mph", 80usize),
         ("yang_mills_correspondence_p22.mph", 16usize),
         ("morpheus_autoprover_benchmark.mph", 9usize),
     ];
@@ -406,8 +406,8 @@ fn test_datacite_dc01_dc13_and_paper21_first_live_intake() {
         "Paper #21 live intake findings: {:?}",
         p21_rep.findings
     );
-    assert_eq!(p21_rep.theorems_verified, 60);
-    assert_eq!(p21_rep.refutations_verified, 4);
+    assert_eq!(p21_rep.theorems_verified, 74);
+    assert_eq!(p21_rep.refutations_verified, 6);
 
     // Deterministic DataCite Schema 4.5 emission with live LCF kernel seal on Paper #21.
     let p21_rec = reg

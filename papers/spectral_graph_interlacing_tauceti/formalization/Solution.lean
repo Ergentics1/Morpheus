@@ -22,6 +22,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Data.Set.Card
 public import Mathlib.MeasureTheory.Measure.Count
+public import Mathlib.Data.Nat.Factorial.Basic
 public import MorpheusSGI21
 
 namespace MorpheusSGI21Challenge
@@ -1093,6 +1094,144 @@ theorem op3_ward_young_closure_bootstrap_and_regular_ensemble_rigidity :
     simpa only [uniformRegularExpectTsum_eq_api] using hrec
   exact MorpheusSGI21.API.regular_ensemble_edge_rigidity_end_to_end
     n d p hp E₀ η s_norm ε B Ψ hη hs hε hB hΨ m_ref E_loop Ω_good C hC hCB hgap hstab hrec'
+
+private lemma edgeListDistinct_ne {n : ℕ} :
+    ∀ (es : List (Fin n × Fin n)), MorpheusSGI21.API.EdgeListDistinct es →
+      ∀ e ∈ es, e.1 ≠ e.2
+  | [], _, _, h => by cases h
+  | (_, _) :: rest, ⟨hne, _, hrest⟩, e, he => by
+      rcases List.mem_cons.mp he with rfl | hmem
+      · exact hne
+      · exact edgeListDistinct_ne rest hrest e hmem
+
+private lemma graphOfEdges_le_iff_mem {n : ℕ} (G : SimpleGraph (Fin n)) :
+    ∀ (es : List (Fin n × Fin n)), (∀ e ∈ es, e.1 ≠ e.2) →
+      (MorpheusSGI21.API.graphOfEdges es ≤ G ↔ ∀ e ∈ es, G.Adj e.1 e.2)
+  | [], _ => by simp [MorpheusSGI21.API.graphOfEdges]
+  | (u, v) :: rest, hne => by
+      rw [MorpheusSGI21.API.graphOfEdges,
+        MorpheusSGI21.API.insertEdge_le_iff (hne (u, v) (List.mem_cons_self ..)),
+        graphOfEdges_le_iff_mem G rest (fun e he => hne e (List.mem_cons_of_mem _ he))]
+      simp [and_comm]
+
+theorem op3_of1b_mckay_subgraph_short_cycle_cm_and_switching_forest :
+    (∀ (n d : ℕ) [Nonempty (RegularGraph n d)] (u₁ v₁ : Fin n), u₁ ≠ v₁ → 2 * d ^ 2 + 4 * d < n * d →
+      uniformRegularProb n d {G : RegularGraph n d | G.1.Adj u₁ v₁} ≤
+        ENNReal.ofReal ((d : ℝ) ^ 2 / ((n : ℝ) * (d : ℝ) - (d : ℝ) ^ 2 - 4 * (d : ℝ))))
+    ∧ (∀ (n d L : ℕ) [Nonempty (RegularGraph n d)] (hL : 3 ≤ L), 2 * d ^ 2 + 4 * d + 2 * L < n * d →
+      uniformRegularExpectTsum (fun G : RegularGraph n d => open Classical in
+        ((Finset.univ.filter fun c : Fin L ↪ Fin n =>
+          ∀ i : Fin L, G.1.Adj (c i)
+            (c ⟨(i.1 + 1) % L, Nat.mod_lt _ (Nat.lt_of_lt_of_le (Nat.succ_pos 2) hL)⟩)).card : ℝ)) ≤
+        (n : ℝ) ^ L * ((d : ℝ) ^ 2 / ((n : ℝ) * (d : ℝ) - (d : ℝ) ^ 2 - 4 * (d : ℝ) - 2 * (L : ℝ))) ^ L)
+    ∧ (∀ (d R : ℕ), 1 ≤ d → ∃ C : ℝ, 0 ≤ C ∧ Tendsto (fun n : ℕ => C / (n : ℝ)) atTop (nhds 0) ∧
+      ∀ (n : ℕ) [Nonempty (RegularGraph n d)] (v₀ : Fin n), 1 ≤ n →
+        2 * (d ^ 2 + 4 * d + 2 * (2 * R + 1)) ≤ n * d →
+        uniformRegularProb n d {G : RegularGraph n d |
+          ∃ s ∈ Finset.range (R + 1), ∃ L, ∃ hL : L ∈ Finset.Icc 3 (2 * R + 1 - 2 * s),
+          ∃ (w : Fin (s + L) ↪ Fin n),
+            let hLpos : 0 < L := Nat.lt_of_lt_of_le (Nat.succ_pos 2) (Finset.mem_Icc.mp hL).1
+            w ⟨0, Nat.lt_of_lt_of_le hLpos (Nat.le_add_left L s)⟩ = v₀ ∧
+            (∀ j : Fin s, G.1.Adj (w ⟨j.1, Nat.lt_of_lt_of_le j.2 (Nat.le_add_right s L)⟩)
+              (w ⟨j.1 + 1, Nat.add_lt_add_of_lt_of_le j.2 (Nat.succ_le_of_lt hLpos)⟩)) ∧
+            (∀ k : Fin L, G.1.Adj (w ⟨s + k.1, Nat.add_lt_add_left k.2 s⟩)
+              (w ⟨s + (k.1 + 1) % L, Nat.add_lt_add_left (Nat.mod_lt (k.1 + 1) hLpos) s⟩))} ≤
+          ENNReal.ofReal (C / (n : ℝ)))
+    ∧ ((∀ (n d k : ℕ), 1 ≤ n → 1 ≤ d → 4 * k ≤ n * d →
+        (∏ j ∈ Finset.range k, (((n * d - 1 - 2 * j : ℕ) : ℝ))⁻¹) ≤ (2 / ((n : ℝ) * (d : ℝ))) ^ k)
+      ∧ (∀ (n d L : ℕ), 1 ≤ n → 2 ≤ d → 3 ≤ L → 4 * L ≤ n * d →
+        (2 * (L : ℝ))⁻¹ * (Nat.descFactorial n L : ℝ) * ((d * (d - 1) : ℕ) : ℝ) ^ L *
+          (∏ j ∈ Finset.range L, (((n * d - 1 - 2 * j : ℕ) : ℝ))⁻¹) ≤ (2 * ((d - 1 : ℕ) : ℝ)) ^ L / (2 * (L : ℝ))))
+    ∧ ((∀ (n d p : ℕ) [Nonempty (RegularGraph n d)], 1 ≤ p →
+        ∀ (E : RegularGraph n d → ℂ) (Ω_good : Set (RegularGraph n d)) (C_sw Ψ : ℝ),
+        0 ≤ C_sw → 0 ≤ Ψ → ∀ (C : ℕ → ℝ), (∀ r, 0 ≤ C r) →
+        (∀ r ∈ Finset.Icc 1 (2 * p), C r ≤ (Nat.choose (2 * p) r : ℝ) * C_sw ^ r) →
+        (open Classical in let X : RegularGraph n d → ℝ := fun G => if G ∈ Ω_good then ‖E G‖ else 0
+          uniformRegularExpectTsum (fun G => X G ^ (2 * p)) ≤
+            ∑ r ∈ Finset.Icc 1 (2 * p), C r * Ψ ^ r * uniformRegularExpectTsum (fun G => X G ^ (2 * p - r))) →
+        (open Classical in uniformRegularExpectTsum (fun G => (if G ∈ Ω_good then ‖E G‖ else 0) ^ (2 * p)) ≤
+          (6 * (p : ℝ) * C_sw * Ψ) ^ (2 * p)))
+      ∧ 4 ≤ Nat.card (RegularGraph 8 3)) := by
+  refine ⟨?_, ?_, ?_, ⟨fun _ _ _ hn hd hnd => MorpheusSGI21.API.config_model_k_edge_prob_bound hn hd hnd,
+    fun _ _ _ hn hd hL hnd => MorpheusSGI21.API.bollobas_mckay_cycle_expect_bound hn hd hL hnd⟩, ?_, ?_⟩
+  · intro n d _ u₁ v₁ huv hnd
+    rw [uniformRegularProb_eq_api]
+    exact MorpheusSGI21.API.mckay_edge_prob_bound n d huv hnd
+  · intro n d L _ hL hnd
+    rw [uniformRegularExpectTsum_eq_api]
+    have hfun : (fun G : RegularGraph n d => open Classical in
+        ((Finset.univ.filter fun c : Fin L ↪ Fin n =>
+          ∀ i : Fin L, G.1.Adj (c i)
+            (c ⟨(i.1 + 1) % L, Nat.mod_lt _ (Nat.lt_of_lt_of_le (Nat.succ_pos 2) hL)⟩)).card : ℝ)) =
+        (fun G : RegularGraph n d => (MorpheusSGI21.API.labeledCycleCount L hL G : ℝ)) := by
+      funext G; classical
+      simp only [MorpheusSGI21.API.labeledCycleCount]
+      congr 2; ext c
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      have heq := graphOfEdges_le_iff_mem G.1 (MorpheusSGI21.API.cycleEdges L hL c)
+        (edgeListDistinct_ne _ (MorpheusSGI21.API.cycleEdges_distinct L hL c))
+      simpa only [MorpheusSGI21.API.cycleEdges, List.mem_map, List.mem_finRange, true_and,
+        forall_exists_index, forall_apply_eq_imp_iff] using heq.symm
+    rw [hfun]
+    exact MorpheusSGI21.API.short_cycle_expectation_bound n d L hL hnd
+  · intro d R hd
+    refine ⟨MorpheusSGI21.API.treeDefectConst d R,
+      Finset.sum_nonneg fun s _ => Finset.sum_nonneg fun L _ => by positivity,
+      MorpheusSGI21.API.tree_ball_defect_tendsto_zero d R, ?_⟩
+    intro n _ v₀ hn hnd
+    rw [uniformRegularProb_eq_api]
+    have hset : {G : RegularGraph n d |
+          ∃ s ∈ Finset.range (R + 1), ∃ L, ∃ hL : L ∈ Finset.Icc 3 (2 * R + 1 - 2 * s),
+          ∃ (w : Fin (s + L) ↪ Fin n),
+            let hLpos : 0 < L := Nat.lt_of_lt_of_le (Nat.succ_pos 2) (Finset.mem_Icc.mp hL).1
+            w ⟨0, Nat.lt_of_lt_of_le hLpos (Nat.le_add_left L s)⟩ = v₀ ∧
+            (∀ j : Fin s, G.1.Adj (w ⟨j.1, Nat.lt_of_lt_of_le j.2 (Nat.le_add_right s L)⟩)
+              (w ⟨j.1 + 1, Nat.add_lt_add_of_lt_of_le j.2 (Nat.succ_le_of_lt hLpos)⟩)) ∧
+            (∀ k : Fin L, G.1.Adj (w ⟨s + k.1, Nat.add_lt_add_left k.2 s⟩)
+              (w ⟨s + (k.1 + 1) % L, Nat.add_lt_add_left (Nat.mod_lt (k.1 + 1) hLpos) s⟩))} =
+        MorpheusSGI21.API.nonTreeBallEvent n d v₀ R := by
+      ext G
+      simp only [Set.mem_ofPred_eq, MorpheusSGI21.API.nonTreeBallEvent]
+      constructor
+      · rintro ⟨s, hs, L, hL, w, hw0, hpath, hcyc⟩
+        have hL3 : 3 ≤ L := (Finset.mem_Icc.mp hL).1
+        refine ⟨s, hs, L, hL, hL3, w, hw0, ?_⟩
+        rw [graphOfEdges_le_iff_mem G.1 _ (edgeListDistinct_ne _ (MorpheusSGI21.API.lassoEdges_distinct s L hL3 w))]
+        simp only [MorpheusSGI21.API.lassoEdges, List.mem_append, List.mem_map, List.mem_finRange, true_and]
+        rintro e (⟨j, rfl⟩ | ⟨k, rfl⟩)
+        · exact hpath j
+        · exact hcyc k
+      · rintro ⟨s, hs, L, hL, hL3, w, hw0, hle⟩
+        rw [graphOfEdges_le_iff_mem G.1 _ (edgeListDistinct_ne _ (MorpheusSGI21.API.lassoEdges_distinct s L hL3 w))] at hle
+        simp only [MorpheusSGI21.API.lassoEdges, List.mem_append, List.mem_map, List.mem_finRange, true_and] at hle
+        exact ⟨s, hs, L, hL, w, hw0, fun j => hle _ (Or.inl ⟨j, rfl⟩), fun k => hle _ (Or.inr ⟨k, rfl⟩)⟩
+    rw [hset]
+    exact MorpheusSGI21.API.tree_ball_defect_prob_bound n d hn hd v₀ R hnd
+  · intro n d p _ hp E Ω_good C_sw Ψ hCsw hΨ C hC hbin hrec
+    classical
+    let X : RegularGraph n d → ℝ := fun G => if G ∈ Ω_good then ‖E G‖ else 0
+    have hX : ∀ G, 0 ≤ X G := fun G => by dsimp only [X]; split_ifs <;> positivity
+    have hrec' : (Fintype.card (RegularGraph n d) : ℝ)⁻¹ * ∑ G : RegularGraph n d, X G ^ (2 * p) ≤
+        ∑ r ∈ Finset.Icc 1 (2 * p),
+          C r * Ψ ^ r * ((Fintype.card (RegularGraph n d) : ℝ)⁻¹ * ∑ G : RegularGraph n d, X G ^ (2 * p - r)) := by
+      simpa only [uniformRegularExpectTsum_eq_api, MorpheusSGI21.API.uniformRegularExpectReal] using hrec
+    have hCB : ∀ r ∈ Finset.Icc 1 (2 * p), C r ≤ (2 * (p : ℝ) * C_sw) ^ r := fun r hr => by
+      have hch : (Nat.choose (2 * p) r : ℝ) ≤ (2 * (p : ℝ)) ^ r := by
+        have hnat : Nat.choose (2 * p) r ≤ (2 * p) ^ r := by
+          rw [Nat.choose_eq_descFactorial_div_factorial]
+          exact (Nat.div_le_self _ _).trans (Nat.descFactorial_le_pow (2 * p) r)
+        exact_mod_cast hnat
+      calc
+        C r ≤ (Nat.choose (2 * p) r : ℝ) * C_sw ^ r := hbin r hr
+        _ ≤ (2 * (p : ℝ)) ^ r * C_sw ^ r := mul_le_mul_of_nonneg_right hch (pow_nonneg hCsw r)
+        _ = (2 * (p : ℝ) * C_sw) ^ r := (mul_pow _ _ _).symm
+    have hcl := MorpheusSGI21.API.subgaussian_recursive_moment_closure_finset
+      X hX (2 * p) (by omega) (2 * (p : ℝ) * C_sw) Ψ (by positivity) hΨ C hC hCB hrec'
+    rw [uniformRegularExpectTsum_eq_api]
+    have h6 : 3 * (2 * (p : ℝ) * C_sw) * Ψ = 6 * (p : ℝ) * C_sw * Ψ := by ring
+    simpa only [MorpheusSGI21.API.uniformRegularExpectReal, X, h6] using hcl
+  · rw [Nat.card_eq_fintype_card]
+    exact MorpheusSGI21.API.g83_concrete_witnesses.2.2.2.2.2.2
 
 end
 
