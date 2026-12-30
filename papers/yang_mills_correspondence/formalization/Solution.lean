@@ -48,6 +48,9 @@ public def ymSuperficialDiv (d L E : ℝ) : ℝ := (d - 4) * L + 4 - E
 public def cartanDiag {n : ℕ} (v : Fin n → ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   Matrix.diagonal v
 
+/-- Pure term-mode `SU(3)` nonzero traceless Cartan witness `diag(1, -1, 0)` with vanishing cubic trace. -/
+public def su3ZeroCubicWitnessVec : Fin 3 → ℝ := ![1, -1, 0]
+
 /-- Pure term-mode `SU(4)` traceless Cartan witness `diag(1, 1, -1, -1)`. -/
 public def su4QuarticWitnessVec : Fin 4 → ℝ := ![1, 1, -1, -1]
 
@@ -84,7 +87,7 @@ public def osCorrelator {m : ℕ} (c l : Fin m → ℝ) (t : ℕ) : ℝ :=
 /-- Pure term-mode Lüscher RK3 Wilson-flow stability polynomial `R(-h) = 1 - h + h^2/2 - h^3/6`. -/
 public noncomputable def rk3StabilityPoly (h : ℝ) : ℝ := 1 - h + h ^ 2 / 2 - h ^ 3 / 6
 
-/-- Pure term-mode `PRISMA-Math v1.6` six-axis calibration metric `(∏_i c_i)^{1/6}`. -/
+/-- Pure term-mode `PRISMA-Math v1.7` six-axis calibration metric `(∏_i c_i)^{1/6}`. -/
 public noncomputable def prismaSixAxisCal (c : Fin 6 → ℝ) : ℝ :=
   (∏ i : Fin 6, c i) ^ ((1 : ℝ) / 6)
 
@@ -107,12 +110,13 @@ theorem derrick_scale_variation_euclidean_vs_static_spatial :
     ∀ (d p E : ℝ),
       HasDerivAt (fun lam : ℝ => lam ^ (2 * p - d) * E) ((2 * p - d) * E) 1
       ∧ HasDerivAt (fun lam : ℝ => lam ^ (2 * p - (d - 1)) * E) ((2 * p - (d - 1)) * E) 1
-      ∧ ((2 * (2 : ℝ) - d = 0) ↔ d = 4)
-      ∧ ((2 * (2 : ℝ) - (d - 1) = 0) ↔ d = 5)
+      ∧ (E ≠ 0 → (((2 * (2 : ℝ) - d) * E = 0) ↔ d = 4))
+      ∧ (E ≠ 0 → (((2 * (2 : ℝ) - (d - 1)) * E = 0) ↔ d = 5))
+      ∧ ((2 * p - d) * (0 : ℝ) = 0)
       ∧ (2 * (2 : ℝ) - 6 = -2 ∧ 2 * (2 : ℝ) - (6 - 1) = -1) := by
   intro d p E
   have h := MorpheusYM22.API.derrick_euclidean_vs_spatial_critical d p E
-  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2⟩
+  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2⟩
 
 /-- Target 3 (`NEG-M66` `Tr(F^3)` Odd-Parity Indefiniteness & 6D Derivative-Shift Power Counting). -/
 theorem trF3_odd_parity_indefiniteness_and_6d_power_counting :
@@ -132,14 +136,19 @@ theorem su2_su3_cubic_anomaly_separation_and_quartic_factorization :
       ∧ 2 * Matrix.trace ((cartanDiag v) ^ 4) = (Matrix.trace ((cartanDiag v) ^ 2)) ^ 2)
     ∧ (∀ (v : Fin 3 → ℝ), Matrix.trace (cartanDiag v) = 0 →
       Matrix.trace ((cartanDiag v) ^ 3) = -3 * v 0 * v 1 * (v 0 + v 1)
+      ∧ (Matrix.trace ((cartanDiag v) ^ 3) ≠ 0 ↔ v 0 * v 1 * (v 0 + v 1) ≠ 0)
       ∧ 2 * Matrix.trace ((cartanDiag v) ^ 4) = (Matrix.trace ((cartanDiag v) ^ 2)) ^ 2)
+    ∧ (Matrix.trace (cartanDiag su3ZeroCubicWitnessVec) = 0
+      ∧ Matrix.trace ((cartanDiag su3ZeroCubicWitnessVec) ^ 3) = 0)
     ∧ (Matrix.trace (cartanDiag su4QuarticWitnessVec) = 0
       ∧ 2 * Matrix.trace ((cartanDiag su4QuarticWitnessVec) ^ 4) ≠
           (Matrix.trace ((cartanDiag su4QuarticWitnessVec) ^ 2)) ^ 2) := by
   refine ⟨fun v hv => ⟨MorpheusYM22.API.su2_cartan_trace_cube_zero v hv,
                       MorpheusYM22.API.su2_cartan_quartic_factorization v hv⟩,
           fun v hv => ⟨MorpheusYM22.API.su3_cartan_trace_cube v hv,
+                      MorpheusYM22.API.su3_cartan_trace_cube_ne_zero_iff v hv,
                       MorpheusYM22.API.su3_cartan_quartic_factorization v hv⟩,
+          MorpheusYM22.API.su3_cartan_zero_cubic_witness,
           MorpheusYM22.API.su4_cartan_quartic_irreducible⟩
 
 /-- Target 5 (One-Loop Asymptotic Freedom & Two-Loop Banks–Zaks Conformal Window Sign Flip). -/

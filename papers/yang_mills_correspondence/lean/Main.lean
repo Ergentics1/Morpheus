@@ -8,6 +8,7 @@ module
 
 import YangMillsCore
 
+-- Module 1: DimensionalAndAnomalyAlgebra (12 paper propositions)
 #print axioms YangMillsCore.ym_action_dim_and_coupling_exponent
 #print axioms YangMillsCore.ym_superficial_divergence_power_counting
 #print axioms YangMillsCore.derrick_euclidean_vs_static_spatial_scaling
@@ -20,6 +21,8 @@ import YangMillsCore
 #print axioms YangMillsCore.one_loop_beta_asymptotic_freedom_bound
 #print axioms YangMillsCore.two_loop_banks_zaks_fixed_point_positivity
 #print axioms YangMillsCore.luscher_weisz_dual_tree_cancellation_unique
+
+-- Module 2: GaugeGroupsAndCasimirScaling (10 paper propositions)
 #print axioms YangMillsCore.binary_polyhedral_orders_and_hurwitz_gap
 #print axioms YangMillsCore.binary_icosahedral_j6_golden_orthogonality_exact
 #print axioms YangMillsCore.su3_triality_conservation_and_fusion_rules
@@ -30,6 +33,8 @@ import YangMillsCore
 #print axioms YangMillsCore.wilson_plaquette_character_orthogonality_bound
 #print axioms YangMillsCore.creutz_ratio_perimeter_corner_cancellation
 #print axioms YangMillsCore.center_symmetry_polyakov_zN_invariance
+
+-- Module 3: SpectralLatticeAndTransferBounds (10 paper propositions)
 #print axioms YangMillsCore.kogut_susskind_quartic_shift_correction_exact
 #print axioms YangMillsCore.kogut_susskind_2x2_raw_convexity_refutation
 #print axioms YangMillsCore.kogut_susskind_affine_rescaling_concavity_universal
@@ -41,5 +46,119 @@ import YangMillsCore
 #print axioms YangMillsCore.mcc_perfect_paired_control_algebraic_identity
 #print axioms YangMillsCore.prisma_math_v16_six_axis_cal_bounds
 
+-- Module 4: TranscendentalAndSpectralClosures (22 paper propositions + 1 algebraic helper)
+#print axioms YangMillsCore.discrete_lagrange_variance_identity
+#print axioms YangMillsCore.s3_discrete_cauchy_schwarz_variance_nonneg
+#print axioms YangMillsCore.s3_heat_flow_quadratic_envelope
+#print axioms YangMillsCore.largeN_casimir_one_over_N_residue
+#print axioms YangMillsCore.largeN_even_parity_casimir_obstruction
+#print axioms YangMillsCore.polyhedral_q8_design_order_3_and_break_2
+#print axioms YangMillsCore.polyhedral_2t_design_order_5_and_break_3
+#print axioms YangMillsCore.polyhedral_2o_design_order_7_and_break_4_zsqrt2
+#print axioms YangMillsCore.polyhedral_2i_design_order_11_and_break_6_zphi
+#print axioms YangMillsCore.conflict_independence_poly_eval_one
+#print axioms YangMillsCore.conflict_exact_d2_limit_27_over_64
+#print axioms YangMillsCore.conflict_quarter_scaling_factor
+#print axioms YangMillsCore.hankel3_vandermonde_symbolic_identity
+#print axioms YangMillsCore.hankel3_strict_positivity_distinct_modes
+#print axioms YangMillsCore.hankel3_ghost_negative_det_witness
+#print axioms YangMillsCore.s3_unimodality_casimir_square_lower_bound
+#print axioms YangMillsCore.s3_unimodality_ir_inequality
+#print axioms YangMillsCore.riccati_bessel_subsolution_identity
+#print axioms YangMillsCore.riccati_turan_cleared_rational_ordering
+#print axioms YangMillsCore.lambert_w_su3_caswell_coefficients
+#print axioms YangMillsCore.lambert_w_cleared_ode_core
+#print axioms YangMillsCore.mathieu_diagonal_casimir_shift_exact
+#print axioms YangMillsCore.fisher_quartic_extremum_and_slope
+
+-- Module 5: RationalConcavityLieAndSturmClosures (30 paper propositions + 2 RPoly helpers)
+#print axioms YangMillsCore.rpoly_eq_of_sub_zero
+#print axioms YangMillsCore.rexpr_eq
+#print axioms YangMillsCore.s3_third_cumulant_numerator_identity
+#print axioms YangMillsCore.s3_60_subinterval_concavity_and_maximizer_bracket
+#print axioms YangMillsCore.su2_nondiag_sq_cubic_quartic_universal
+#print axioms YangMillsCore.sl3_nondiag_cayley_hamilton_universal
+#print axioms YangMillsCore.sl3_nondiag_cubic_trace_eq_three_det_universal
+#print axioms YangMillsCore.sl3_nondiag_quartic_trace_factorization_universal
+#print axioms YangMillsCore.su4_quartic_obstruction_diag_3_m1_m1_m1
+#print axioms YangMillsCore.binary_icosahedral_complete_11_spin_zphi_design
+#print axioms YangMillsCore.binary_polyhedral_design_hierarchy_q8_2t_2o_2i
+#print axioms YangMillsCore.os_arbitrary_order_quadratic_positivity
+#print axioms YangMillsCore.os_arbitrary_order_log_convexity
+#print axioms YangMillsCore.os_arbitrary_order_transfer_decay
+#print axioms YangMillsCore.hankel4_positivity_and_rank3_collapse
+#print axioms YangMillsCore.ks_sturm_mass_gap_beta1_exact
+#print axioms YangMillsCore.ks_sturm_mass_gap_beta2_and_growth_exact
+#print axioms YangMillsCore.bender_wu_delta3_positivity_and_sign_flip
+#print axioms YangMillsCore.bender_wu_delta4_positivity_and_sign_flip
+#print axioms YangMillsCore.bessel_j1_fisher_zero_leibniz_bracket_exact
+#print axioms YangMillsCore.su3_banks_zaks_window_choice_free_iff
+#print axioms YangMillsCore.luscher_weisz_symanzik_uniqueness_choice_free
+#print axioms YangMillsCore.refinement_thm2_derrick_nonzero_energy_iff
+#print axioms YangMillsCore.refinement_thm8_su3_triality_and_pair3_rejection
+#print axioms YangMillsCore.refinement_thm9_casimir_strict_subadditivity_cf
+#print axioms YangMillsCore.refinement_thm11_creutz_cancellation_cf
+#print axioms YangMillsCore.refinement_thm12_ks_strong_coupling_bessel_gap_cf
+#print axioms YangMillsCore.refinement_thm14_rk3_schur_contraction_cf
+#print axioms YangMillsCore.refinement_thm18_casimir_one_over_n_obstruction_cf
+#print axioms YangMillsCore.refinement_thm20_conflict_27_over_64_excess_cf
+#print axioms YangMillsCore.refinement_thm23_turan_nonvacuous_witness_cf
+#print axioms YangMillsCore.refinement_thm25_sturm_mathieu_interlacing_and_bw2_cf
+
+-- Module 6: ContinuumSmoothnessAndFourFrontiers (27 paper propositions)
+#print axioms YangMillsCore.vortex_stretching_3d_nondiag_universal
+#print axioms YangMillsCore.prodi_serrin_critical_locus_and_ym_ns_duality
+#print axioms YangMillsCore.ckn_epsilon_regularity_geometric_decay
+#print axioms YangMillsCore.kato_fujita_lei_lin_contraction_bifurcation
+#print axioms YangMillsCore.ns_2d_enstrophy_decay_and_3d_riccati_horizon
+#print axioms YangMillsCore.tao_dyadic_work_telescoping_and_blowup_barrier
+#print axioms YangMillsCore.beltrami_lamb_vanishing_and_cf_lagrange_depletion
+#print axioms YangMillsCore.ym4d_vector_bogomolnyi_saturation_universal
+#print axioms YangMillsCore.smoothness_ten_hypotheses_witness_soundness
+#print axioms YangMillsCore.fr1_os_transfer_exponential_decay_universal
+#print axioms YangMillsCore.fr1_pure_sun_universal_two_loop_exponent_51_121
+#print axioms YangMillsCore.fr1_strong_coupling_tube_bound_u1_quartic
+#print axioms YangMillsCore.fr2_sl3_betchov_eight_param_ring_identity
+#print axioms YangMillsCore.fr2_leray_blowup_exponents_cleared_rational
+#print axioms YangMillsCore.fr3_thin_vortex_superadditivity_nogo_su6_and_general
+#print axioms YangMillsCore.fr3_z2_dmcg_tension_ordering_universal
+#print axioms YangMillsCore.fr4_bender_wu_delta5_positivity_and_brackets
+#print axioms YangMillsCore.fr4_cooperative_fisher_real_part_positivity
+#print axioms YangMillsCore.four_frontiers_unified_calibration_summary
+#print axioms YangMillsCore.ob41_four_plaquette_decimation_contraction
+#print axioms YangMillsCore.ob42_eigenvalue_alignment_bracket_universal
+#print axioms YangMillsCore.ob42_strain_3_1_m4_depletion_witness
+#print axioms YangMillsCore.ob42_global_enstrophy_depletion_threshold
+#print axioms YangMillsCore.ob43_thick_vortex_subadditivity_threshold_iff
+#print axioms YangMillsCore.ob43_dmcg_gribov_copy_lipschitz_bound
+#print axioms YangMillsCore.ob44_all_m_worpitzky_contraction_repaired_neg_m79
+#print axioms YangMillsCore.ob44_finite_m_worpitzky_tail_decay_repaired_neg_m79
+
+-- Module 7: ObstructionExperimentsAndThreeFrontiers (24 paper propositions)
+#print axioms YangMillsCore.e2e_su2_commutator_quartic_defect_universal
+#print axioms YangMillsCore.e2e_z2_frustration_sign_flip_refutation
+#print axioms YangMillsCore.e2e_wilson_beta_slope_gap_repaired_neg_m80
+#print axioms YangMillsCore.e2e_vieillefosse_discriminant_conservation_and_cusp
+#print axioms YangMillsCore.e2e_strain_3_1_m4_eigenframe_self_damping
+#print axioms YangMillsCore.e2e_taylor_green_pressure_hessian_sign_flip
+#print axioms YangMillsCore.e2e_finite_p_fisher_real_axis_positivity
+#print axioms YangMillsCore.e2e_master_criticality_unification_identity
+#print axioms YangMillsCore.e2e_cf_foundation_thm1_thm5_dim_and_caswell
+#print axioms YangMillsCore.e2e_cf_foundation_thm13_thm14_os_and_rk3
+#print axioms YangMillsCore.e2e_cf_foundation_thm15_thm24_heat_and_lambert
+#print axioms YangMillsCore.e2e_cross_edition_monotonic_consistency_counts
+#print axioms YangMillsCore.tf49_tomboulis_discrete_concavity_nonneg_var
+#print axioms YangMillsCore.tf49_gibbs_bogoliubov_two_sided_bracket
+#print axioms YangMillsCore.tf50_strict_variance_refutes_first_order_closure
+#print axioms YangMillsCore.tf50_z2_defect_pair_variance_64_beta_sq
+#print axioms YangMillsCore.tf51_betchov_isotropic_deviatoric_split_and_depletion
+#print axioms YangMillsCore.tf51_opposing_role_refutation_witness
+#print axioms YangMillsCore.tf52_calderon_zygmund_two_thirds_one_third_partition
+#print axioms YangMillsCore.tf52_net_depletion_threshold_iff
+#print axioms YangMillsCore.tf53_multi_volume_l4_l2_scaling_ratios
+#print axioms YangMillsCore.tf53_finite_l_real_axis_positivity_and_conjugate_symmetry
+#print axioms YangMillsCore.tf54_l4_pinching_refutation_denbleyker_margin
+#print axioms YangMillsCore.edition2_three_frontier_unified_closure_bundle
+
 public def main : IO Unit := do
-  IO.println "YangMillsCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 32/32 audited theorems verified."
+  IO.println "YangMillsCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 135/135 audited paper propositions (+ 3 algebraic helper lemmas) verified."

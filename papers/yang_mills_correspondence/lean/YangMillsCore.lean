@@ -9,3 +9,7 @@ module
 public import YangMillsCore.DimensionalAndAnomalyAlgebra
 public import YangMillsCore.GaugeGroupsAndCasimirScaling
 public import YangMillsCore.SpectralLatticeAndTransferBounds
+public import YangMillsCore.TranscendentalAndSpectralClosures
+public import YangMillsCore.RationalConcavityLieAndSturmClosures
+public import YangMillsCore.ContinuumSmoothnessAndFourFrontiers
+public import YangMillsCore.ObstructionExperimentsAndThreeFrontiers

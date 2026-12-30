@@ -99,20 +99,36 @@ public theorem ym_superficial_divergence_power_counting (d L E : Int) :
   omega
 
 /-- Theorem 3 (Derrick Euclidean Instanton vs. Static Spatial Soliton Separation, NEG-M66 / RG-6):
-    For every spacetime dimension `d` and curvature power `p`, static spatial scaling exceeds Euclidean
-    spacetime scaling by `+1`. For Yang-Mills (`p = 2`), Euclidean criticality holds uniquely at `d = 4`
-    whereas static spatial criticality holds uniquely at `d = 5` (`d_s = 4`). -/
-public theorem derrick_euclidean_vs_static_spatial_scaling (d p : Int) :
+    For every spacetime dimension `d`, curvature power `p`, and finite energy `E`, static spatial
+    scaling exceeds Euclidean spacetime scaling by `+1`. For Yang-Mills (`p = 2`), when `E ≠ 0`
+    Euclidean stationarity `(2p - d) * E = 0` holds iff `d = 4` and static spatial stationarity
+    `(2p - (d - 1)) * E = 0` holds iff `d = 5`, while at `E = 0` both derivatives vanish identically
+    in every dimension. -/
+public theorem derrick_euclidean_vs_static_spatial_scaling (d p E : Int) :
     (derrickStaticSpatialExp d p - derrickEuclideanExp d p = 1)
-    ∧ (derrickEuclideanExp d 2 = 0 ↔ d = 4)
-    ∧ (derrickStaticSpatialExp d 2 = 0 ↔ d = 5)
+    ∧ (E ≠ 0 → (derrickEuclideanExp d 2 * E = 0 ↔ d = 4))
+    ∧ (E ≠ 0 → (derrickStaticSpatialExp d 2 * E = 0 ↔ d = 5))
+    ∧ (derrickEuclideanExp d p * 0 = 0 ∧ derrickStaticSpatialExp d p * 0 = 0)
     ∧ (derrickEuclideanExp 6 2 = -2)
     ∧ (derrickStaticSpatialExp 6 2 = -1)
     ∧ (derrickEuclideanExp 6 3 = 0)
     ∧ (derrickStaticSpatialExp 6 3 = 1) := by
   simp only [derrickEuclideanExp, derrickStaticSpatialExp]
-  refine ⟨by omega, ⟨fun h => by omega, fun h => by omega⟩,
-          ⟨fun h => by omega, fun h => by omega⟩, by omega, by omega, by omega, by omega⟩
+  refine ⟨by omega, ?_, ?_, ⟨Int.mul_zero _, Int.mul_zero _⟩, by omega, by omega, by omega, by omega⟩
+  · intro hE
+    constructor
+    · intro h
+      rcases Int.mul_eq_zero.mp h with h1 | h2
+      · omega
+      · exact absurd h2 hE
+    · intro hd; subst hd; simp
+  · intro hE
+    constructor
+    · intro h
+      rcases Int.mul_eq_zero.mp h with h1 | h2
+      · omega
+      · exact absurd h2 hE
+    · intro hd; subst hd; simp
 
 /-- Theorem 4 (`Tr(F^3)` Parity Sign Reversal & 6D Derivative Shift, NEG-M66):
     (1) Under curvature sign reversal `F ↦ -F`, any cubic invariant `c = Tr(F^3)` maps to `-c`
@@ -151,14 +167,16 @@ public theorem su2_cubic_trace_vanishes_universal (a : Int) :
   rw [h2]
   omega
 
-/-- Theorem 7 (Universal `SU(3)` Cubic Anomaly Identity & Non-Vanishing Separation, NEG-M65):
+/-- Theorem 7 (Universal `SU(3)` Cubic Anomaly Identity, Non-Vanishing Locus, & `diag(1,-1,0)` Witness, NEG-M65):
     For every traceless diagonal `su(3)` Cartan element `diag(a, b, -(a+b))`,
-    `Tr(X^3) = -3 * a * b * (a + b)`, which evaluates to `-6 ≠ 0` at `diag(1, 1, -2)`. -/
+    `Tr(X^3) = -3 * a * b * (a + b)`, which is nonzero iff `a * b * (a + b) ≠ 0`
+    (yielding `-6 ≠ 0` at `diag(1, 1, -2)` and `0` at nonzero traceless `diag(1, -1, 0)`). -/
 public theorem su3_cubic_trace_nonvanishing_universal (a b : Int) :
     let c := -(a + b)
     (a * a * a + b * b * b + c * c * c = -3 * a * b * (a + b))
-    ∧ ((1 : Int) * 1 * 1 + 1 * 1 * 1 + (-2) * (-2) * (-2) = -6) := by
-  refine ⟨?_, by decide⟩
+    ∧ ((1 : Int) * 1 * 1 + 1 * 1 * 1 + (-2) * (-2) * (-2) = -6)
+    ∧ ((1 : Int) + (-1) + 0 = 0 ∧ (1 : Int) * 1 * 1 + (-1) * (-1) * (-1) + 0 * 0 * 0 = 0) := by
+  refine ⟨?_, by decide, by decide⟩
   have hsq : (-(a + b)) * (-(a + b)) = (a + b) * (a + b) := Int.neg_mul_neg (a + b) (a + b)
   have hcu : (-(a + b)) * (-(a + b)) * (-(a + b)) = -((a + b) * (a + b) * (a + b)) := by
     rw [hsq, Int.mul_neg]
