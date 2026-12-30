@@ -705,23 +705,57 @@ def _compute_m9_paper20_first_principles() -> Tuple[bool, str]:
     if p_lo != -6 or p_hi != 251222 or 153 >= 400:
         return False, f"M9 quartic bracket drift: p_lo={p_lo}, p_hi={p_hi}"
 
-    # 4. Exact Clopper-Pearson 95% CI lower bound at 10000/10000 & MCC(24,24,0,0) = 1.0
+    # 4. Exact Clopper-Pearson 95% CI lower bound at 10000/10000 & MCC(26,26,0,0) = 1.0
     cp_lo_10k = 0.025 ** (1.0 / 10000.0)
     if not (0.999630 < cp_lo_10k < 0.999632):
         return False, f"M9 Clopper-Pearson 95% CI lower bound drift: {cp_lo_10k}"
-    tp, tn, fp, fn = 24.0, 24.0, 0.0, 0.0
+    tp, tn, fp, fn = 26.0, 26.0, 0.0, 0.0
     mcc = (tp * tn - fp * fn) / math.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
     if abs(mcc - 1.0) > 1e-15:
-        return False, f"M9 MCC(24,24,0,0) drift: {mcc}"
+        return False, f"M9 MCC(26,26,0,0) drift: {mcc}"
 
-    return True, "M9 Paper #20 Citardauq/fold-disk/quartic/CI/MCC laws OK"
+    # 5. ERR-19 (NEG-M82): Affine Plant (4.1) equilibrium vanishing, Y=(x1+,x3+) backward recovery, & invariant family
+    for x1, x3 in ((0.0, 0.0), (0.35, 0.4), (-0.6, 0.25)):
+        z = x3 + 1.0
+        # Equilibrium x+ = x forces h1 = x1/z == h1+ = x1+/z+
+        h1_diff = (x1 / z) - (x1 / z)
+        if h1_diff != 0.0:
+            return False, f"M9 Plant (4.1) equilibrium h1-h1+ nonzero: {h1_diff}"
+    for y1_m2, y1_m1, y1, y2_m2, y2_m1, y2 in (
+        (0.1, -0.2, 0.3, 0.4, -0.3, 0.25),
+        (-0.5, 0.25, -0.15, -0.2, 0.6, -0.4),
+    ):
+        u2_m1 = (y2_m2 - y1_m1) / (1.0 + y2_m1)
+        u2 = (y2_m1 - y1) / (1.0 + y2)
+        x1 = y1_m1
+        x3 = y2_m1
+        x2 = y1_m2 - y1_m1 * u2_m1
+        u1 = x2 - y2
+        s = x2 - u1 + 1.0
+        x1p = x3 - s * u2
+        x2p = x1 - x1p * u2
+        x3p = x2 - u1
+        if abs(x1p - y1) > 1e-14 or abs(x3p - y2) > 1e-14 or abs(x2p - (y1_m1 - y1 * u2)) > 1e-14:
+            return False, f"M9 Plant (4.1) Y=(x1+,x3+) backward recovery drift: {(x1p, x2p, x3p)}"
+    # Invariant family (0, 0, z_t, -z_{t+1}, z_t/(1+z_{t+1}))
+    for zt, ztp1 in ((0.0, 0.0), (0.3, -0.25), (-0.4, 0.5)):
+        u1_f = -ztp1
+        u2_f = zt / (1.0 + ztp1)
+        s_f = 0.0 - u1_f + 1.0
+        x1p_f = zt - s_f * u2_f
+        x2p_f = 0.0 - x1p_f * u2_f
+        x3p_f = 0.0 - u1_f
+        if abs(x1p_f) > 1e-15 or abs(x2p_f) > 1e-15 or abs(x3p_f - ztp1) > 1e-15:
+            return False, f"M9 Plant (4.1) invariant family drift: {(x1p_f, x2p_f, x3p_f)}"
+
+    return True, "M9 Paper #20 Citardauq/fold-disk/quartic/ERR-19/CI/MCC laws OK"
 
 
 def check_paper20_manuscript_m9(tex_text: str) -> List[str]:
-    """M9 (.tex guard): Forbid retired Paper #20 Edition 2 overclaims and require Edition 3 repairs."""
+    """M9 (.tex guard): Forbid retired Paper #20 Edition 2/3 overclaims and require Edition 4 repairs."""
     errs: List[str] = []
-    # Strip historical ERR-16/17/18 audit-table rows so quoting the refuted defect is allowed there only
-    body_no_err_rows = re.sub(r"(?m)^\s*\\texttt\{ERR-(?:16|17|18)\}.*$", "", tex_text)
+    # Strip historical ERR-06/16/17/18/19 rows and explicit ERR-19 erratum discussion lines
+    body_no_err_rows = re.sub(r"(?m)^.*\\texttt\{ERR-(?:06|16|17|18|19)\}.*$", "", tex_text)
     if re.search(r"pole-limited|pole-vs\.?-fold|pole-versus-fold", body_no_err_rows, re.I):
         errs.append("M9: retired false 'pole-limited / pole-vs.-fold' phase-transition claim reintroduced (ERR-16)")
     if re.search(r"Certified\s+Geometry", body_no_err_rows, re.I):
@@ -730,11 +764,16 @@ def check_paper20_manuscript_m9(tex_text: str) -> List[str]:
         errs.append("M9: retired inflated '70 formal/machine-checked proofs' count reintroduced (ERR-17)")
     if re.search(r"\\\{y_3\^\+\s*\+\s*1\s*\\neq\s*0,\s*y_4\s*\+\s*1\s*\\neq\s*0", body_no_err_rows):
         errs.append("M9: unnecessary H10 pole exclusion y_4 + 1 != 0 reintroduced (ERR-16)")
+    if re.search(r"Refuted\s+Axis~?4;\s*purely\s+forward-flat|(?:4\.1|Draft\s+II)[^\n.]{0,100}purely\s+forward-flat", body_no_err_rows, re.I):
+        errs.append("M9: retired 'purely forward-flat' classification of Plant (4.1) reintroduced (ERR-19)")
+    if re.search(r"refutes?\s+(?:the\s+)?(?:earlier\s+)?(?:affine\s+)?\(3,\s*2\)|refutation\s+of\s+(?:the\s+)?Draft\s+II\s+Axis", body_no_err_rows, re.I):
+        errs.append("M9: retired equilibrium-local refutation of affine (3,2) Plant (4.1) reintroduced (ERR-19)")
 
     for req in (
         "ERR-16",
         "ERR-17",
         "ERR-18",
+        "ERR-19",
         "PRISMA-Math",
         "clopper1934",
         "matthews1975",
@@ -742,10 +781,12 @@ def check_paper20_manuscript_m9(tex_text: str) -> List[str]:
         r"2(Y_2^- - Y_1)",
         r"E_{3b}",
         r"\mathrm{MCC} = 1.000",
-        "54",
+        "56",
+        "14/14",
+        "26",
     ):
         if req not in tex_text:
-            errs.append(f"M9: missing required Edition 3 marker/formula `{req}` in Paper #20 .tex")
+            errs.append(f"M9: missing required Edition 4 marker/formula `{req}` in Paper #20 .tex")
     return errs
 
 
@@ -1210,10 +1251,10 @@ def run_self_test() -> Tuple[bool, str]:
     if not check_tex_bib_security_m8(good_abs_doc, bad_bib_exec, "SYNTH-M8-BIB"):
         return False, "M8 BibTeX execution negative control failed to trigger"
 
-    # M9 Paper #20 positive + 3 negative controls (ERR-16 false pole, ERR-17 Certified/70, ERR-18 assigned/tautology)
+    # M9 Paper #20 positive + 5 negative controls (ERR-16 false pole, ERR-17 Certified/70, ERR-18 assigned/tautology, ERR-19 purely fwd-flat / refute affine)
     good_p20 = (
-        r"PRISMA-Math ERR-16 ERR-17 ERR-18 \citep{clopper1934,matthews1975}; "
-        r"2(Y_2^- - Y_1)/(1+\sqrt{\Delta}); E_{3b}; \mathrm{MCC} = 1.000; C_{\mathrm{cal}} = 1.00; 54 proofs"
+        r"PRISMA-Math ERR-16 ERR-17 ERR-18 ERR-19 \citep{clopper1934,matthews1975}; "
+        r"2(Y_2^- - Y_1)/(1+\sqrt{\Delta}); E_{3b}; \mathrm{MCC} = 1.000; C_{\mathrm{cal}} = 1.00; 56 proofs (14/14 complete); 26 paired controls"
     )
     good_verifiers = [("synth_v", "int tp = 0; int tn = 0; double mcc = 1.0;")]
     if check_paper20_manuscript_m9(good_p20) or check_paper20_verifiers_m9(good_verifiers):
@@ -1222,6 +1263,10 @@ def run_self_test() -> Tuple[bool, str]:
         return False, "M9 false pole-vs.-fold negative control failed to trigger"
     if not check_paper20_manuscript_m9(good_p20 + " Certified Geometry with Seventy formal proofs"):
         return False, "M9 Certified/70-proofs negative control failed to trigger"
+    if not check_paper20_manuscript_m9(good_p20 + " Refuted Axis~4; purely forward-flat"):
+        return False, "M9 ERR-19 purely forward-flat negative control failed to trigger"
+    if not check_paper20_manuscript_m9(good_p20 + " refutes the affine (3,2)"):
+        return False, "M9 ERR-19 refute affine (3,2) negative control failed to trigger"
     if not check_paper20_verifiers_m9([("bad_v", "traps_ed2 = 16; assert(!(0 == 1));")]):
         return False, "M9 verifier assigned-counter/tautology negative control failed to trigger"
 

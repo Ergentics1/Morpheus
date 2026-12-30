@@ -4,7 +4,7 @@ message: "To cite the Morpheus repository (code, formal proofs, and multi-paper 
 title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#22)"
 authors:
   - name: "Ergentics"
-version: "1.31.1"
+version: "1.32.0"
 date-released: "2026-12-30"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"
@@ -50,7 +50,7 @@ abstract: >-
   exact finite-sample Clopper-Pearson confidence intervals, paired
   positive/negative mutation controls (MCC), and source-backed end-to-end
   pure-vector graphical fidelity & zero-clipping pagination (§6.2-§6.3,
-  PRISMA-M.md), preserved negative-result ledgers (173 logged negatives),
+  PRISMA-M.md), preserved negative-result ledgers (174 logged negatives),
   six-language Correspondence Principle error-bound verification (CI-15),
   fault-isolated 4-lane content-integrity and first-principles mathematical
   coherence verification (CI-1 through CI-16, M1-M12), seven-language
