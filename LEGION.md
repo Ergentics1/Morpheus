@@ -32,7 +32,7 @@ Unlike single-language guard scripts, Morpheus distributes independent enforceme
 | **Lean 4.36.0** (`S2_LEAN`) | [`tests/safety_lean/`](tests/safety_lean/), [`tests/palomar_bot_lean/`](tests/palomar_bot_lean/) (`39` Lean 4.36.0 projects, `264` `.lean` files) | `-DwarningAsError=true -DautoImplicit=false`, zero `sorryAx`/`Lean.ofReduceBool`/`IO.Process`/`#eval`/`loadDynlib`, 3-kernel `lake comparator` inside `bwrap` |
 | **Pure Swift 6.4** (`S5_SWIFT`) | `swiftpp/` (`19` pure Swift + `4` quarantined ABI files) | `-warnings-as-errors -strict-memory-safety -Werror StrictMemorySafety` (`SE-0458`), zero dynamic symbol lookup |
 | **Pure Java 21** (`S6_JAVA`) | [`tests/ramanujan_bot_java/`](tests/ramanujan_bot_java/) (`7` Pure Java 21 files across `tests/` & `papers/`) | `javac --release 21 -Xlint:all -Werror`, zero `Unsafe`/JNI/FFI/`Class.forName`/`defineClass` |
-| **Python 3.12+ & Shell** (`S3_PYTHON`, `S7_SHELL`) | [`tests/unsafe_audit.py`](tests/unsafe_audit.py) (`56` maintained `.py`, `0` `.sh` files) | `python3 -W error`, AST + mirrored Rust token/AST sabotage defense (aliased imports, non-`False` `shell=`, builtin/dunder reflection, `sys.*` hook hijacks, silent/bare `except`, `.pth`/`sitecustomize` startup hooks), `set -euo pipefail + bash -n`, tokenized recursive-`rm` home/root target guard |
+| **Python 3.12+ & Shell** (`S3_PYTHON`, `S7_SHELL`) | [`tests/unsafe_audit.py`](tests/unsafe_audit.py) (`57` maintained `.py`, `0` `.sh` files) | `python3 -W error`, AST + mirrored Rust token/AST sabotage defense (aliased imports, non-`False` `shell=`, builtin/dunder reflection, `sys.*` hook hijacks, silent/bare `except`, `.pth`/`sitecustomize` startup hooks), `set -euo pipefail + bash -n`, tokenized recursive-`rm` home/root target guard |
 
 ---
 

@@ -98,7 +98,7 @@ Following **PRISMA-Math v1.8** (Wilson, 2026, `10.5281/zenodo.24727553`), **PRIS
 - **Primary Subject:** `math.MP`
 - **Cross-List Subjects:** `math.DG`, `math.GR`, `math.SP`, `math.CO` (`4/8`, disjoint from primary)
 - **MSC 2020 Classifications:** `81T13`, `81T25`, `22E70`, `58J35`, `82B20`, `68V15`
-- **Hexagon Math Identifier:** [`hexagon:2612.10506`](https://hexagonmath.org/2612.10506) (Edition 1 `v1.28.0` received `SHA-256: 2e48b82363adfe9e0a59a733e4ef03b2e4850fd822ade10abb4a2a6a73674376`; Edition 2 `v1.31.1` prepared for resubmission under `hexagon:2612.10506` with zero `longtable` / TeX Live 2025 `NEG-E59` fix)
+- **Hexagon Math Identifier:** [`hexagon:2612.10506`](https://hexagonmath.org/2612.10506) (Edition 1 `v1.28.0` received `SHA-256: 2e48b82363adfe9e0a59a733e4ef03b2e4850fd822ade10abb4a2a6a73674376`; Edition 2 `v1.31.1` received `2026-12-30` UTC `SHA-256: 3a831e9e6b645fb6582d6f027b6a0370c4613ef034aa5d9672544e36a764810c`, `2,878,935` B, `24` files, zero `longtable` / TeX Live 2025 `NEG-E59` safe; awaiting review)
 - **Two-Phase Optional Registration (`I47`):** `palomar_id: null` (Hexagon Section `04 Formalization` remains empty until an external registry assigns a verified ID)
 - **Cross-Links:**
   - Companion Papers: `horizon-dynamics-meta-analysis` ([`hexagon:2612.04851v1`](https://hexagonmath.org/2612.04851v1)), `piece3-nullcone-tuft-hagedorn` ([`hexagon:2612.04789v1`](https://hexagonmath.org/2612.04789v1)), `navier-stokes-structure` ([`hexagon:2612.01910v2`](https://hexagonmath.org/2612.01910v2)), `spectral-graph-interlacing-tauceti` ([`hexagon:2612.10018v2`](https://hexagonmath.org/2612.10018v2))
