@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Ergentics, LLC. All rights reserved.
-// Deterministic pure-ASCII Typst companion for Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification (v1.31.0, Edition 2)
+// Deterministic pure-ASCII Typst companion for Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification (v1.31.1, Edition 2)
 #set document(
   title: "Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification",
   author: "Ashton Wilson",
