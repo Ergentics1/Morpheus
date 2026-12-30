@@ -265,7 +265,7 @@
     {
       "slug": "triadic-3adic-frontier",
       "paper_id": "Paper #09 (PC-III)",
-      "title": "The 3-Adic Dicyclic Companion, Exact Level 3P_5 and Level (3) Congruence on Nauru, and the Real-Quadratic Lamé Shimura Curve Atlas",
+      "title": "The 3-Adic Dicyclic Companion, Exact Level 3P_5 and Level (3) Congruence on Nauru, and the Real-Quadratic Lam\u00e9 Shimura Curve Atlas",
       "author": "Ergentics",
       "version": "0.8.0",
       "publication_date": "2026-11-27",
@@ -313,7 +313,7 @@
     {
       "slug": "arithmetic-frontiers-closure",
       "paper_id": "Paper #10 (PC-IV)",
-      "title": "Closing All Four Open Arithmetic Frontiers: Cubic Lamé Non-Congruence, Level (4) Full Congruence on Q(sqrt(33)), Complete 9-Curve Genus-25 Brandt Spectra, and Degree-8 Explicit-Formula Closure",
+      "title": "Closing All Four Open Arithmetic Frontiers: Cubic Lam\u00e9 Non-Congruence, Level (4) Full Congruence on Q(sqrt(33)), Complete 9-Curve Genus-25 Brandt Spectra, and Degree-8 Explicit-Formula Closure",
       "author": "Ergentics",
       "version": "0.9.0",
       "publication_date": "2026-11-27",
@@ -361,7 +361,7 @@
     {
       "slug": "realquad-x02116-deg8",
       "paper_id": "Paper #11 (PC-V)",
-      "title": "Complete Real-Quadratic 3-Adic Dic_6 Atlas, Ultra-Ramanujan X_0^21(16) Anatomy, and Degree-8 Fejér-Riesz Squeeze",
+      "title": "Complete Real-Quadratic 3-Adic Dic_6 Atlas, Ultra-Ramanujan X_0^21(16) Anatomy, and Degree-8 Fej\u00e9r-Riesz Squeeze",
       "author": "Ergentics",
       "version": "1.0.0",
       "publication_date": "2026-11-28",
@@ -457,7 +457,7 @@
     {
       "slug": "even-primitive-octic-closure",
       "paper_id": "Paper #13 (PC-VII)",
-      "title": "Even-Primitive Octic Closure, Fejér-Modulated Zero-Tail Bochner Compression, and a Thirteen-Paper Portfolio Synthesis of the Morpheus Program",
+      "title": "Even-Primitive Octic Closure, Fej\u00e9r-Modulated Zero-Tail Bochner Compression, and a Thirteen-Paper Portfolio Synthesis of the Morpheus Program",
       "author": "Ergentics",
       "version": "1.3.0",
       "publication_date": "2026-11-30",
@@ -504,7 +504,7 @@
     {
       "slug": "euler-mascheroni-frontier",
       "paper_id": "Paper #14",
-      "title": "The Euler-Mascheroni Constant γ: Four-Plane 5,020-Digit Certification, Universal Sondow Prime-Log Obstructions, 10^220 Colossally Abundant RH Envelopes, Open-Problem Epistemology, and Theoretical Frameworks",
+      "title": "The Euler-Mascheroni Constant \u03b3: Four-Plane 5,020-Digit Certification, Universal Sondow Prime-Log Obstructions, 10^220 Colossally Abundant RH Envelopes, Open-Problem Epistemology, and Theoretical Frameworks",
       "author": "Ergentics",
       "version": "1.4.0",
       "publication_date": "2026-12-01",
@@ -821,7 +821,7 @@
       "repo_subpath": "papers/discrete_time_flatness",
       "hexagon_id": "hexagon:2612.08538",
       "hexagon_url": "https://hexagonmath.org/2612.08538",
-      "hexagon_sha256": "d84832435281cb0bbbbad906801cb1771c876d6eac70c1551a369df5aa36ff1b",
+      "hexagon_sha256": "a285c2df2b37f83862a7779a17ebc084f188077f6e4f96e60da611ac312419bf",
       "hexagon_receipt_sha256": "0a6105a815a3943329beb4025ec872c1b4e4f8dd02026397fdde266732cde56c",
       "palomar_id": null,
       "palomar_url": null,
