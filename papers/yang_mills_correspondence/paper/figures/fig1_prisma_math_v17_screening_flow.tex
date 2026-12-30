@@ -1,0 +1,71 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,positioning}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize, >=Stealth]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colPurple}{RGB}{135,40,125}
+  \definecolor{colGreen}{RGB}{30,130,65}
+  \definecolor{colRed}{RGB}{185,45,35}
+
+  % ===== LEFT PANEL: PRISMA-Math v1.7 Four-Stage Funnel (160 -> 89) =====
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.10, 5.86) {(a) PRISMA-Math v1.7 Funnel ($160 \to 89$)};
+
+    \node[draw=colBlue, thick, fill=colBlue!12, rounded corners=2pt, text width=3.80cm, align=center, inner sep=3pt, font=\tiny] (s1) at (1.96, 5.08)
+      {\textbf{1.\ Identification ($n = 160$)}\\Gauge theory, lattice QCD, fluid\\smoothness, \& PRISMA/APA records};
+    \node[draw=colTeal, thick, fill=colTeal!12, rounded corners=2pt, text width=3.80cm, align=center, inner sep=3pt, font=\tiny] (s2) at (1.96, 3.66)
+      {\textbf{2.\ Screening ($n = 116$)}\\Deduplicated archival primaries\\with verified DOIs / ISBNs};
+    \node[draw=colOrange, thick, fill=colOrange!14, rounded corners=2pt, text width=3.80cm, align=center, inner sep=3pt, font=\tiny] (s3) at (1.96, 2.24)
+      {\textbf{3.\ Eligibility ($n = 94$)}\\Full-text derivation, scaling,\\\& primary-dataset verification};
+    \node[draw=colPurple, thick, fill=colPurple!14, rounded corners=2pt, text width=3.80cm, align=center, inner sep=3pt, font=\tiny] (s4) at (1.96, 0.82)
+      {\textbf{4.\ Included ($n = 89$)}\\$100\%$ cited academic primaries\\($1836$--$2026$; $54$ theorems)};
+
+    \draw[->, thick, black] (s1.south) -- (s2.north);
+    \draw[->, thick, black] (s2.south) -- (s3.north);
+    \draw[->, thick, black] (s3.south) -- (s4.north);
+
+    \node[draw=gray!65, fill=gray!8, rounded corners=2pt, text width=2.45cm, align=flush left, inner sep=3pt, font=\tiny] (e1) at (5.68, 4.37)
+      {$-44$ duplicate preprints, non-archival notes, \& non-primary lists};
+    \node[draw=gray!65, fill=gray!8, rounded corners=2pt, text width=2.45cm, align=flush left, inner sep=3pt, font=\tiny] (e2) at (5.68, 2.95)
+      {$-22$ secondary surveys \& superseded compilations};
+    \node[draw=colRed!70, fill=colRed!8, rounded corners=2pt, text width=2.45cm, align=flush left, inner sep=3pt, font=\tiny] (e3) at (5.68, 1.53)
+      {$-5$ excluded records; $17$ errata (\texttt{ERR-YM-01}--\texttt{17}) reconciled};
+
+    \draw[->, gray!75] (1.96, 4.37) -- (e1.west);
+    \draw[->, gray!75] (1.96, 2.95) -- (e2.west);
+    \draw[->, colRed!75] (1.96, 1.53) -- (e3.west);
+  \end{scope}
+
+  % ===== RIGHT PANEL: Six-Axis Qualified Consistency Summary =====
+  \begin{scope}[xshift=7.75cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.05, 5.86) {(b) Six-Axis Qualified Consistency Summary ($C_{\mathrm{cal}}$)};
+
+    \foreach \idx/\lbl/\desc/\col/\yy in {
+      1/{Scope ($c_{\mathrm{scope}}$)}/{$151$ Lean~4 ($135$ choice-free $+ 16$ real; $19$ full / $35$ narrower)}/colBlue/5.26,
+      2/{Deterministic ($c_{\mathrm{det}}$)}/{$39/39$ live paired controls (Thms.~1--54; $\mathrm{MCC}=1.000$)}/colTeal/4.42,
+      3/{Statistical ($c_{\mathrm{stat}}$)}/{$95\%$ Clopper--Pearson $[0.910,1.000]$ \& DKW $\varepsilon=0.0304$}/colOrange/3.58,
+      4/{Realizability ($c_{\mathrm{real}}$)}/{$18/18$ Hybrid ($9$ D-only / $9$ S-only), $32$ hyps, $7$ datasets}/colPurple/2.74,
+      5/{Dimensional ($c_{\mathrm{dim}}$)}/{RG-6: Derrick ($E\neq 0$), $d/2{+}1$ anomalies, consistent Wilson $\beta$}/colGreen/1.90,
+      6/{Lexical ($c_{\mathrm{lex}}$)}/{APA~7th, $89/89$ refs, $17/17$ errata reconciled}/colRed/1.06
+    } {
+      \node[font=\tiny\bfseries, anchor=west] at (0.0, \yy) {\lbl};
+      \fill[\col!82] (0.0, \yy-0.42) rectangle (7.45, \yy-0.12);
+      \draw[\col, thick] (0.0, \yy-0.42) rectangle (7.45, \yy-0.12);
+      \node[white, font=\tiny\bfseries, anchor=west] at (0.10, \yy-0.27) {\desc};
+      \node[\col, font=\tiny\bfseries, anchor=west] at (7.55, \yy-0.27) {$1.00$};
+    }
+    \node[draw=colBlue, thick, fill=colBlue!8, rounded corners=2pt, text width=7.95cm, align=center, inner sep=3.5pt, font=\tiny] at (4.05, 0.14)
+      {Qualified internal consistency index $C_{\mathrm{cal}} = (\prod_{i=1}^6 c_i)^{1/6} = 1.000$\\[-1pt](distinct from external physical completeness)};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

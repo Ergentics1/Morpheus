@@ -1,0 +1,102 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+  \definecolor{colPurple}{RGB}{135,40,125}
+
+  \begin{groupplot}[
+    group style={group size=2 by 2, horizontal sep=2.05cm, vertical sep=1.70cm},
+    width=6.6cm, height=4.4cm,
+    tick label style={font=\tiny},
+    label style={font=\tiny},
+    title style={font=\scriptsize\bfseries, yshift=-2pt},
+    legend style={font=\tiny, draw=gray!50, fill=white, inner sep=2pt, cells={anchor=west}},
+    grid=both, grid style={gray!18, very thin}
+  ]
+
+  % (a) Multi-Volume Fisher-Zero Plateau vs L^-2 and Refuted L^-4 Pinching
+  \nextgroupplot[
+    title={(a) $4\mathrm{D}$ $\mathrm{SU}(2)$ $\operatorname{Im}\beta_1(L)$ Scaling (\textup{H29}--\textup{H32})},
+    xlabel={Lattice Extent $L$ ($L^4$ Volume)}, ylabel={Leading Zero $\operatorname{Im}\beta_1(L)$},
+    xmin=3.6, xmax=10.4, ymin=0.0, ymax=0.22,
+    xtick={4,6,8,10},
+    legend pos=south west
+  ]
+    \addplot[colBlue, very thick, mark=*, mark size=1.8pt] coordinates {
+      (4,0.180) (6,0.168) (8,0.163) (10,0.161)
+    }; \addlegendentry{Archival $4^4$--$10^4$ plateau}
+    \addplot[colOrange, thick, dashed, mark=square*, mark size=1.3pt] coordinates {
+      (4,0.180) (6,0.080) (8,0.045) (10,0.0288)
+    }; \addlegendentry{Gaussian $L^{-2}$ scaling}
+    \addplot[colRed, very thick, dotted, mark=triangle*, mark size=1.4pt] coordinates {
+      (4,0.180) (6,0.0356) (8,0.01125) (10,0.00461)
+    }; \addlegendentry{Refuted $1$st-order $L^{-4}$}
+    \addplot[colTeal, thick, domain=3.6:10.4] {0.15};
+    \node[colTeal, font=\tiny\bfseries, anchor=north east, fill=white, inner sep=1pt] at (axis cs:10.2,0.145) {Strip floor $0.15$};
+
+  % (b) Conjugate-Symmetric 4^4 Fisher Zeros Outside |Im beta| < 0.15
+  \nextgroupplot[
+    title={(b) Complex $\beta$-Plane Zero-Free Strip (\textup{H30})},
+    xlabel={$\operatorname{Re}\beta$}, ylabel={$\operatorname{Im}\beta$},
+    xmin=2.05, xmax=2.34, ymin=-0.39, ymax=0.28,
+    legend style={at={(0.50,0.03)}, anchor=south, legend columns=2, /tikz/every even column/.append style={column sep=4pt}}
+  ]
+    \addplot[fill=colTeal!12, draw=none, forget plot] coordinates {(2.05,-0.15) (2.34,-0.15) (2.34,0.15) (2.05,0.15)} \closedcycle;
+    \addplot[colTeal, dashed, thin, domain=2.05:2.34, forget plot] {0.15};
+    \addplot[colTeal, dashed, thin, domain=2.05:2.34, forget plot] {-0.15};
+    \addplot[black, thin, domain=2.05:2.34, forget plot] {0.0};
+    \addplot[only marks, mark=*, mark size=2.2pt, colBlue] coordinates {
+      (2.18,0.18) (2.18,-0.18) (2.18,0.22) (2.18,-0.22)
+    }; \addlegendentry{$4^4$ zeros}
+    \addplot[only marks, mark=diamond*, mark size=2.2pt, colPurple] coordinates {
+      (2.23,0.155) (2.23,-0.155)
+    }; \addlegendentry{Falcioni ($2.23{\pm}0.155i$)}
+    \node[colTeal, font=\tiny\bfseries, fill=colTeal!12, inner sep=1pt] at (axis cs:2.195,0.05) {Zero-free strip $|\operatorname{Im}\beta| < 0.15$};
+
+  % (c) Extrapolation vs 10^3 / L^4
+  \nextgroupplot[
+    title={(c) Infinite-Volume Scaling vs.\ $10^3 / L^4$ (\textup{H32})},
+    xlabel={Inverse Volume $10^3 / L^4$}, ylabel={$\operatorname{Im}\beta_1(L)$},
+    xmin=-0.15, xmax=4.2, ymin=0.0, ymax=0.22,
+    legend pos=south east
+  ]
+    \addplot[colBlue, very thick, mark=*, mark size=1.8pt] coordinates {
+      (3.906,0.180) (0.772,0.168) (0.244,0.163) (0.100,0.161)
+    }; \addlegendentry{$4^4$--$10^4$ data}
+    \addplot[colRed, very thick, dashed] coordinates {
+      (3.906,0.180) (0.772,0.0356) (0.244,0.01125) (0.100,0.00461) (0.0,0.0)
+    }; \addlegendentry{$L^{-4} \rightarrow 0$ (refuted)}
+    \addplot[colTeal, dotted, thick, domain=-0.15:4.2] {0.15};
+
+  % (d) Exact 13.33x Refutation Margin at L=8 (H31)
+  \nextgroupplot[
+    title={(d) Exact $13.33\times$ Refutation Margin at $L = 8$ (\textup{H31})},
+    ybar, bar width=22pt, bar shift=0pt,
+    ylabel={$\operatorname{Im}\beta_1(8)$},
+    ymin=0.0, ymax=0.215,
+    xmin=0.4, xmax=3.6,
+    xtick={1,2,3},
+    xticklabels={{Observed\\($8^4$ data)}, {Strip Floor\\($0.150$)}, {$L^{-4}$ Pred.\\($0.01125$)}},
+    xticklabel style={align=center, font=\tiny},
+    nodes near coords, nodes near coords style={font=\tiny\bfseries, /pgf/number format/fixed, /pgf/number format/precision=4}
+  ]
+    \addplot[fill=colBlue!80, draw=colBlue] coordinates {(1,0.1630)};
+    \addplot[fill=colTeal!80, draw=colTeal] coordinates {(2,0.1500)};
+    \addplot[fill=colRed!80, draw=colRed] coordinates {(3,0.01125)};
+  \end{groupplot}
+\end{tikzpicture}
+\end{document}

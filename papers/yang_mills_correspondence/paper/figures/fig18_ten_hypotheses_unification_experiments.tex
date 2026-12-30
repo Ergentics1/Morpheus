@@ -1,0 +1,95 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+  \definecolor{colPurple}{RGB}{135,40,125}
+
+  \begin{groupplot}[
+    group style={group size=2 by 2, horizontal sep=2.05cm, vertical sep=1.70cm},
+    width=6.6cm, height=4.4cm,
+    tick label style={font=\tiny},
+    label style={font=\tiny},
+    title style={font=\scriptsize\bfseries, yshift=-2pt},
+    legend style={font=\tiny, draw=gray!50, fill=white, inner sep=2pt, cells={anchor=west}},
+    grid=both, grid style={gray!18, very thin}
+  ]
+
+  % (a) Consistent Wilson beta 1-plaquette vs 4D 2-loop logarithmic slope (12.18x at beta=2.3)
+  \nextgroupplot[
+    title={(a) $1$-Plaquette vs.\ $4\mathrm{D}$ Two-Loop Slope (\textup{H13})},
+    xlabel={Wilson Coupling $\beta$}, ylabel={Logarithmic Slope $|d\ln\sigma / d\beta|$},
+    xmin=1.0, xmax=3.0, ymin=0.0, ymax=6.4,
+    legend pos=south west
+  ]
+    \addplot[colRed, very thick, mark=*, mark size=1.3pt] coordinates {
+      (1.0,4.5404) (1.5,4.8214) (2.1,4.9820) (2.3,5.0169) (2.5,5.0462) (2.8,5.0824) (3.0,5.1024)
+    }; \addlegendentry{$4\mathrm{D}$ two-loop $|d\ln\sigma_{\mathrm{2L}}/d\beta|$}
+    \addplot[colBlue, very thick, dashed, mark=square*, mark size=1.2pt] coordinates {
+      (1.0,0.6472) (1.5,0.5265) (2.1,0.4360) (2.3,0.4118) (2.5,0.3895) (2.8,0.3593) (3.0,0.3409)
+    }; \addlegendentry{$1$-plaquette $|d\ln\sigma_{\mathrm{sc}}/d\beta|$}
+    \draw[<->, colOrange, thick] (axis cs:2.3,0.50) -- (axis cs:2.3,4.92);
+    \node[colOrange, font=\tiny\bfseries, align=left, fill=white, inner sep=1pt, anchor=west] at (axis cs:2.35,2.75) {$12.18\times$ gap\\at $\beta=2.3$};
+
+  % (b) Restricted Euler Vieillefosse Blowup Cusp 27 R^2 + 4 Q^3 = 0 (H14)
+  \nextgroupplot[
+    title={(b) Vieillefosse Cusp $27R^2 + 4Q^3 = 0$ (\textup{H14})},
+    xlabel={Invariant $Q$}, ylabel={Invariant $R$},
+    xmin=-14.0, xmax=0.5, ymin=-1.0, ymax=19.0,
+    legend pos=south west
+  ]
+    \addplot[colBlue, very thick, domain=1.0:2.05, samples=40] ({-3*x*x}, {2*x*x*x});
+    \addlegendentry{Exact cusp ($t_*=1$)}
+    \addplot[only marks, mark=*, mark size=2.2pt, colRed] coordinates {(-3.0,2.0) (-12.0,16.0)};
+    \addlegendentry{RK4 at $t=0,\,0.5$}
+    \node[colBlue, font=\tiny, anchor=south west, fill=white, inner sep=1pt] at (axis cs:-6.2,5.0) {$t=0:(-3,2)$};
+    \node[colRed, font=\tiny\bfseries, anchor=west, fill=white, inner sep=1pt] at (axis cs:-11.4,16.0) {$t=0.5:(-12,16)$};
+
+  % (c) 32^3 Cell-Centered Taylor-Green xi^T H^dev xi Distribution (H16 Refuted)
+  \nextgroupplot[
+    title={(c) $32^3$ Taylor--Green $\xi^\top H^{\mathrm{dev}}\xi$ (\textup{H16} Refuted)},
+    xlabel={Deviatoric Alignment $\xi^\top H^{\mathrm{dev}}\xi$}, ylabel={Cell Count ($\times 10^3$)},
+    ybar, bar width=8.5pt, bar shift=0pt,
+    xmin=-0.62, xmax=0.20, ymin=0, ymax=12.4,
+    legend pos=north west
+  ]
+    \addplot[fill=colRed!75, draw=colRed] coordinates {
+      (-0.56,0.384) (-0.48,0.960) (-0.40,4.032) (-0.32,6.784) (-0.24,8.384) (-0.16,5.760) (-0.08,2.816) (-0.02,1.536)
+    }; \addlegendentry{Negative: $30{,}656$ ($93.6\%$)}
+    \addplot[fill=colTeal!80, draw=colTeal] coordinates {
+      (0.04,0.768) (0.10,1.344)
+    }; \addlegendentry{Positive: $2{,}112$ ($6.4\%$)}
+    \draw[black, dashed, thick] (axis cs:0,0) -- (axis cs:0,11.8);
+    \node[colRed, font=\tiny, anchor=north west, fill=white, inner sep=1pt] at (axis cs:-0.60,7.2) {$\min=-0.578$};
+
+  % (d) Cooperative P-Plaquette Fisher-Zero Pinching (H17)
+  \nextgroupplot[
+    title={(d) Cooperative Fisher Pinching ($P = 3\dots 48$; \textup{H17})},
+    xlabel={Plaquette Count $P$}, ylabel={Scaled Zero Coordinates},
+    xmin=2, xmax=50, ymin=0, ymax=3.55,
+    legend pos=south east
+  ]
+    \addplot[colPurple, very thick, mark=*, mark size=1.4pt] coordinates {
+      (3,1.6367) (6,2.3811) (12,2.7670) (24,2.9568) (48,3.0500)
+    }; \addlegendentry{$P\cdot\operatorname{Im}\rho_1(P) \rightarrow \pi$}
+    \addplot[colBlue, very thick, dashed, mark=square*, mark size=1.3pt] coordinates {
+      (3,0.3150) (6,0.6874) (12,0.8605) (24,0.9358) (48,0.9695)
+    }; \addlegendentry{$\operatorname{Re}\rho_1(P) \rightarrow 1$}
+    \addplot[colPurple, dotted, thick, domain=2:50] {3.14159};
+    \addplot[colBlue, dotted, thick, domain=2:50] {1.0};
+  \end{groupplot}
+\end{tikzpicture}
+\end{document}

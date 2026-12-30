@@ -1,0 +1,108 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+  \definecolor{colPurple}{RGB}{135,40,125}
+  \definecolor{colGreen}{RGB}{30,130,65}
+
+  \begin{groupplot}[
+    group style={group size=2 by 2, horizontal sep=2.05cm, vertical sep=1.70cm},
+    width=6.6cm, height=4.4cm,
+    tick label style={font=\tiny},
+    label style={font=\tiny},
+    title style={font=\scriptsize\bfseries, yshift=-2pt},
+    legend style={font=\tiny, draw=gray!50, fill=white, inner sep=2pt, cells={anchor=west}},
+    grid=both, grid style={gray!18, very thin}
+  ]
+
+  % (a) 4D 28-mode Migdal-Kadanoff (b=2) Decimation Trajectories
+  \nextgroupplot[
+    title={(a) $4\mathrm{D}$ MK ($b=2$) Flow Into $\rho_{\mathrm{FP}}(4)$},
+    xlabel={RG Decimation Step $n$}, ylabel={Fundamental Ratio $u_1^{(n)}$},
+    ymode=log, xmin=0, xmax=11.3, ymin=5e-7, ymax=1.2,
+    legend pos=south west
+  ]
+    \addplot[colBlue, thick, mark=*, mark size=1.2pt] coordinates {
+      (0,0.449099) (1,0.468899) (2,0.423911) (3,0.364661) (4,0.292783) (5,0.206195) (6,0.106216) (7,0.018896) (8,3.2e-5)
+    }; \addlegendentry{$\beta_0=2.1$ ($n_*=8$)}
+    \addplot[colTeal, thick, mark=square*, mark size=1.1pt] coordinates {
+      (0,0.479279) (1,0.502522) (2,0.463273) (3,0.411738) (4,0.349584) (5,0.274530) (6,0.184486) (7,0.083239) (8,0.008600) (9,1.39e-6)
+    }; \addlegendentry{$\beta_0=2.3$ ($n_*=9$)}
+    \addplot[colOrange, thick, mark=triangle*, mark size=1.3pt] coordinates {
+      (0,0.507195) (1,0.532364) (2,0.497878) (3,0.452781) (4,0.398818) (5,0.333986) (6,0.255697) (7,0.162334) (8,0.061492) (9,0.002980)
+    }; \addlegendentry{$\beta_0=2.5$ ($n_*=9$)}
+    \addplot[colPurple, thick, mark=diamond*, mark size=1.3pt] coordinates {
+      (0,0.545099) (1,0.571227) (2,0.542468) (3,0.505110) (4,0.460963) (5,0.408557) (6,0.345720) (7,0.269861) (8,0.178967) (9,0.077637) (10,0.006786) (11,1.0e-6)
+    }; \addlegendentry{$\beta_0=2.8$ ($n_*=11$)}
+    \addplot[colRed, thick, dashed, domain=0:11.3] {0.005494};
+    \node[colRed, font=\tiny\bfseries, anchor=south west, fill=white, inner sep=1pt] at (axis cs:0.25,0.0068) {$u_1(\rho_{\mathrm{FP}}(4))=0.00549$};
+
+  % (b) 3:1:-4 Strain Eigenvalue Alignment vs JHTDB DNS
+  \nextgroupplot[
+    title={(b) Vortex Stretching vs.\ $3:1:-4$ Alignment},
+    ybar, bar width=18pt, bar shift=0pt,
+    ylabel={Normalized $|\omega^\top S\omega|/(\|S\|_F\|\omega\|^2)$},
+    ymin=0, ymax=1.02,
+    xmin=0.4, xmax=4.6,
+    xtick={1,2,3,4},
+    xticklabels={{$\sqrt{2/3}$\\(Thm~31)}, {$\xi\parallel e_1$\\($3/\sqrt{26}$)}, {JHTDB\\($R_\lambda{=}433$)}, {$\xi\parallel e_2$\\($1/\sqrt{26}$)}},
+    xticklabel style={align=center, font=\tiny},
+    nodes near coords, nodes near coords style={font=\tiny\bfseries, /pgf/number format/fixed, /pgf/number format/precision=3}
+  ]
+    \addplot[fill=colBlue!75, draw=colBlue] coordinates {(1,0.8165)};
+    \addplot[fill=colOrange!75, draw=colOrange] coordinates {(2,0.5883)};
+    \addplot[fill=colTeal!80, draw=colTeal] coordinates {(3,0.2258)};
+    \addplot[fill=colGreen!80, draw=colGreen] coordinates {(4,0.1961)};
+
+  % (c) Thick-Vortex Subadditive k-String Discharge (Thm 43)
+  \nextgroupplot[
+    title={(c) Thick-Vortex Core Fraction $f > f_*(N,k)$},
+    xlabel={Thick-Core Fraction $f \in [0, 1]$}, ylabel={String Ratio $R_{\mathrm{thick}}(N, k; f)$},
+    xmin=0, xmax=1.02, ymin=1.4, ymax=4.25,
+    legend pos=north east
+  ]
+    \addplot[colBlue, very thick, domain=0:1] {3.0 - 1.4*x};
+    \addlegendentry{$\mathrm{SU}(6),\, k=2$ ($f_*=5/7$)}
+    \addplot[colPurple, very thick, domain=0:1] {4.0 - 2.2*x};
+    \addlegendentry{$\mathrm{SU}(6),\, k=3$ ($f_*=5/11$)}
+    \addplot[colBlue, dashed, thin, domain=0:1] {2.0};
+    \addplot[colPurple, dashed, thin, domain=0:1] {3.0};
+    \addplot[only marks, mark=*, mark size=2pt, colBlue] coordinates {(0.714286,2.0) (0.9464,1.675)};
+    \addplot[only marks, mark=square*, mark size=2pt, colPurple] coordinates {(0.454545,3.0) (0.9609,1.886)};
+    \node[colBlue, font=\tiny\bfseries, anchor=north east, fill=white, inner sep=1pt] at (axis cs:0.68,1.93) {$f_*=5/7$};
+    \node[colPurple, font=\tiny\bfseries, anchor=south west, fill=white, inner sep=1pt] at (axis cs:0.06,3.07) {$f_*=5/11$};
+
+  % (d) Repaired All-M>=5 Worpitzky Invariant-Disk Envelope vs Actual Polydisk Sup & Blanch-Clemm
+  \nextgroupplot[
+    title={(d) Repaired All-$M \ge 5$ Worpitzky ($\rho_m < 1/174$)},
+    xlabel={Truncation Order $M$}, ylabel={Error / Uniform Bound},
+    ymode=log, xmin=4.7, xmax=8.3, ymin=1e-13, ymax=1e-2,
+    xtick={5,6,7,8},
+    legend pos=south west
+  ]
+    \addplot[colRed, very thick, mark=triangle*, mark size=1.8pt] coordinates {
+      (5,1.0015e-3) (6,2.7089e-6) (7,3.9363e-9) (8,3.3581e-12)
+    }; \addlegendentry{Proved bound (Thm.~44)}
+    \addplot[colBlue, thick, dashed, mark=*, mark size=1.6pt] coordinates {
+      (5,8.4796e-4) (6,2.2558e-6) (7,3.2329e-9) (8,2.7001e-12)
+    }; \addlegendentry{Actual $\sup_{\mathcal{D}} |F_\infty - F_M|$}
+    \addplot[colTeal, thick, mark=square*, mark size=1.6pt] coordinates {
+      (5,5.50e-7) (6,1.02e-9) (7,5.3e-11) (8,5.3e-11)
+    }; \addlegendentry{$|u_{\mathrm{BW},M} - u_{\mathrm{BW},\infty}|$}
+  \end{groupplot}
+\end{tikzpicture}
+\end{document}
