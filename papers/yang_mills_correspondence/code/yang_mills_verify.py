@@ -5,7 +5,7 @@
 """Paper #22 (Yang-Mills Correspondence, Dimensional Scaling, & Multi-Scale Lattice Verification).
 
 Zero-dependency Pure Python 3.12 verification suite implementing Pillars S1-S6
-and Edition 2 Pillars S7-S9 (Theorems 17-54 repaired invariants, NEG-M72/M73
+and Edition 2 Pillars S7-S9 (Theorems 17-54 repaired invariants, NEG-M79/M80
 closures, 39/39 live zero-tautology paired controls with MCC=1.000, exact
 Clopper-Pearson 95% CIs, RG-6 dimensional exponent verification, and the 18/18
 PRISMA-Math v1.7 Hybrid Bound Test H1-H8 + R1-R10).
@@ -1699,7 +1699,7 @@ def run_ed2_suite(
     mathieu_diff_23 = abs(e0_mathieu_23 - e0_sturm_23)
     assert mathieu_diff_23 < 1e-13
 
-    # 9. Thm 44 (NEG-M72 repaired): all-M>=5 Worpitzky bound vs live 16x16 polydisk boundary sup
+    # 9. Thm 44 (NEG-M79 repaired): all-M>=5 Worpitzky bound vs live 16x16 polydisk boundary sup
     worp_bounds = [worpitzky_repaired(m_ord) for m_ord in (5, 6, 7, 8)]
     actual_sup_5 = 0.0
     for ia in range(16):
@@ -1719,7 +1719,7 @@ def run_ed2_suite(
     mk_nstars = [mk_4d_nstar(b0)[0] for b0 in (2.1, 2.3, 2.5, 2.8)]
     assert mk_nstars == [8, 9, 9, 11]
 
-    # 11. Thm 45(iii) (NEG-M73 repaired): consistent Wilson-beta slope gaps (11.43x, 12.18x, 12.95x, 14.15x)
+    # 11. Thm 45(iii) (NEG-M80 repaired): consistent Wilson-beta slope gaps (11.43x, 12.18x, 12.95x, 14.15x)
     def sigma_sc_wilson(bv: float) -> float:
         return -math.log(bessel_i_ed2(2, bv) / bessel_i_ed2(1, bv))
 
@@ -1768,7 +1768,7 @@ def run_ed2_suite(
                     tg_max = q
     assert tg_pos == 2112 and tg_neg == 30656 and abs(tg_min - (-0.578161)) < 1e-5 and abs(tg_max - 0.113918) < 1e-5
 
-    # 13. Thm 49-50 (NEG-M73 repaired): consistent 2x2 SU(2) Tomboulis cell at beta = 2.23
+    # 13. Thm 49-50 (NEG-M80 repaired): consistent 2x2 SU(2) Tomboulis cell at beta = 2.23
     r1_223 = bessel_i_ed2(2, 2.23) / bessel_i_ed2(1, 2.23)
     f0_t, fp0_t, _ = tomboulis_cell(2.23, 0.0)
     f1_t, fp1_t, _ = tomboulis_cell(2.23, 1.0)
@@ -1839,7 +1839,7 @@ def run_ed2_suite(
         q_scale(pinch_ratio),
     ])
 
-    # ---- S8: 15 New Live Zero-Tautology Paired Controls (Thms 17-26 + NEG-M72/M73 -> 39/39 Total) ----
+    # ---- S8: 15 New Live Zero-Tautology Paired Controls (Thms 17-26 + NEG-M79/M80 -> 39/39 Total) ----
     det_h3_deg = 0.0
     m_deg = [0.70 * (0.75 ** (1 + k)) + 0.30 * (0.45 ** (1 + k)) for k in range(5)]
     det_h3_deg = abs(
@@ -1870,11 +1870,11 @@ def run_ed2_suite(
         (mathieu_diff_23 < 1e-12, mathieu_diff_23 > 1e-2),
         # 35. Thm 26: Single-plaquette Fisher zero J_1(j1_1)=0 vs real-axis zero I_1(j1_1)=0
         (abs(bessel_j1(j1_1)) < 1e-10, abs(bessel_i_ed2(1, j1_1)) < 1e-10),
-        # 36. Thm 44 (NEG-M72): Repaired Worpitzky M=5 bound vs un-repaired 1.035e-4 violation
+        # 36. Thm 44 (NEG-M79): Repaired Worpitzky M=5 bound vs un-repaired 1.035e-4 violation
         (worp_bounds[0] > actual_sup_5, 1.035e-4 > actual_sup_5),
-        # 37. Thm 45(iii) (NEG-M73): Consistent Wilson-beta slope gap 12.18x vs factor-of-2 <11.0x
+        # 37. Thm 45(iii) (NEG-M80): Consistent Wilson-beta slope gap 12.18x vs factor-of-2 <11.0x
         (slope_ratios[1] > 12.0 and slope_ratios[1] < 12.5, slope_ratios[1] < 11.0),
-        # 38. Thm 49-50 (NEG-M73): Consistent 2x2 Tomboulis GB bracket vs 1st-order tangent closure
+        # 38. Thm 49-50 (NEG-M80): Consistent 2x2 Tomboulis GB bracket vs 1st-order tangent closure
         (fp1_t <= df_t and df_t <= fp0_t and fpp_max < 0.0, abs(df_t - fp0_t) < 0.05),
         # 39. Thm 52/54: Real-space CZ partition & 13.33x Fisher pinching refutation vs <2x
         (ns8_cz < 1e-12 and pinch_ratio > 13.0, pinch_ratio < 2.0),

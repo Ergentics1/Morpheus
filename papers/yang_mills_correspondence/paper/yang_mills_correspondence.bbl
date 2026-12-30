@@ -1,5 +1,12 @@
 \begin{thebibliography}{}
 
+\bibitem[Abramowitz and Stegun, 1964]{abramowitzstegun1964}
+Abramowitz, M. and Stegun, I.~A., editors (1964).
+\newblock {\em Handbook of Mathematical Functions with Formulas, Graphs, and
+  Mathematical Tables}, volume~55 of {\em National Bureau of Standards Applied
+  Mathematics Series}.
+\newblock U.S. Government Printing Office.
+
 \bibitem[Adler, 1969]{adler1969}
 Adler, S.~L. (1969).
 \newblock Axial-vector vertex in spinor electrodynamics.
@@ -15,11 +22,40 @@ Alvarez-Gaum{\'e}, L. and Witten, E. (1984).
 \newblock {\em Publication Manual of the {American Psychological Association}}.
 \newblock American Psychological Association, Washington, DC, 7th edition.
 
+\bibitem[Amos, 1974]{amos1974}
+Amos, D.~E. (1974).
+\newblock Computation of modified {Bessel} functions and their ratios.
+\newblock {\em Mathematics of Computation}, 28(125):239--251.
+
+\bibitem[Ashurst et~al., 1987]{ashurst1987}
+Ashurst, W.~T., Kerstein, A.~R., Kerr, R.~M., and Gibson, C.~H. (1987).
+\newblock Alignment of vorticity and scalar gradient with strain rate in
+  simulated {Navier--Stokes} turbulence.
+\newblock {\em Physics of Fluids}, 30(8):2343--2353.
+
 \bibitem[Athenodorou and Teper, 2021]{athenodorouteper2021}
 Athenodorou, A. and Teper, M. (2021).
 \newblock {SU(N)} gauge theories in $3+1$ dimensions: Glueball spectrum, string
   tensions and topology.
 \newblock {\em Journal of High Energy Physics}, 2021(12):082.
+
+\bibitem[Balaban, 1989]{balaban1989}
+Balaban, T. (1989).
+\newblock Large field renormalization. {II}. {Localization}, exponentiation,
+  and bounds for the {R} operation.
+\newblock {\em Communications in Mathematical Physics}, 122(3):355--392.
+
+\bibitem[Banks and Zaks, 1982]{bankszaks1982}
+Banks, T. and Zaks, A. (1982).
+\newblock On the phase structure of vector-like gauge theories with massless
+  fermions.
+\newblock {\em Nuclear Physics B}, 196(2):189--204.
+
+\bibitem[Beale et~al., 1984]{bkm1984}
+Beale, J.~T., Kato, T., and Majda, A. (1984).
+\newblock Remarks on the breakdown of smooth solutions for the {3-D} {Euler}
+  equations.
+\newblock {\em Communications in Mathematical Physics}, 94(1):61--66.
 
 \bibitem[Belavin et~al., 1975]{belavin1975}
 Belavin, A.~A., Polyakov, A.~M., Schwartz, A.~S., and Tyupkin, Y.~S. (1975).
@@ -31,11 +67,55 @@ Bell, J.~S. and Jackiw, R. (1969).
 \newblock A {PCAC} puzzle: $\pi^0 \to \gamma\gamma$ in the $\sigma$-model.
 \newblock {\em Il Nuovo Cimento A}, 60(1):47--61.
 
+\bibitem[Bender and Wu, 1969]{benderwu1969}
+Bender, C.~M. and Wu, T.~T. (1969).
+\newblock Anharmonic oscillator.
+\newblock {\em Physical Review}, 184(5):1231--1260.
+
+\bibitem[Betchov, 1956]{betchov1956}
+Betchov, R. (1956).
+\newblock An inequality concerning the production of vorticity in isotropic
+  turbulence.
+\newblock {\em Journal of Fluid Mechanics}, 1(5):497--504.
+
+\bibitem[Bhanot and Creutz, 1981]{bhanotcreutz1981}
+Bhanot, G. and Creutz, M. (1981).
+\newblock Variant actions and phase structure in lattice gauge theory.
+\newblock {\em Physical Review D}, 24(12):3212--3217.
+
+\bibitem[Blanch and Clemm, 1969]{blanchclemm1969}
+Blanch, G. and Clemm, D.~S. (1969).
+\newblock The double points of {Mathieu}'s differential equation.
+\newblock {\em Mathematics of Computation}, 23(105):97--108.
+
+\bibitem[Buaria and Pumir, 2023]{buariapumir2023}
+Buaria, D. and Pumir, A. (2023).
+\newblock Role of pressure in the dynamics of intense velocity gradients in
+  turbulent flows.
+\newblock {\em Journal of Fluid Mechanics}, 973:A23.
+
+\bibitem[Buaria et~al., 2020]{buaria2020}
+Buaria, D., Pumir, A., and Bodenschatz, E. (2020).
+\newblock Self-attenuation of extreme events in {Navier--Stokes} turbulence.
+\newblock {\em Nature Communications}, 11:5852.
+
 \bibitem[Buckingham, 1914]{buckingham1914}
 Buckingham, E. (1914).
 \newblock On physically similar systems; illustrations of the use of
   dimensional equations.
 \newblock {\em Physical Review}, 4(4):345--376.
+
+\bibitem[Caffarelli et~al., 1982]{ckn1982}
+Caffarelli, L., Kohn, R., and Nirenberg, L. (1982).
+\newblock Partial regularity of suitable weak solutions of the {Navier--Stokes}
+  equations.
+\newblock {\em Communications on Pure and Applied Mathematics}, 35(6):771--831.
+
+\bibitem[Cantwell, 1992]{cantwell1992}
+Cantwell, B.~J. (1992).
+\newblock Exact solution of a restricted {Euler} equation for the velocity
+  gradient tensor.
+\newblock {\em Physics of Fluids A: Fluid Dynamics}, 4(4):782--793.
 
 \bibitem[Caswell, 1974]{caswell1974}
 Caswell, W.~E. (1974).
@@ -54,6 +134,18 @@ Clopper, C.~J. and Pearson, E.~S. (1934).
   the binomial.
 \newblock {\em Biometrika}, 26(4):404--413.
 
+\bibitem[Constantin and Fefferman, 1993]{cf1993}
+Constantin, P. and Fefferman, C. (1993).
+\newblock Direction of vorticity and the problem of global regularity for the
+  {Navier--Stokes} equations.
+\newblock {\em Indiana University Mathematics Journal}, 42(3):775--789.
+
+\bibitem[Corless et~al., 1996]{corless1996}
+Corless, R.~M., Gonnet, G.~H., Hare, D. E.~G., Jeffrey, D.~J., and Knuth, D.~E.
+  (1996).
+\newblock On the {Lambert} {$W$} function.
+\newblock {\em Advances in Computational Mathematics}, 5(1):329--359.
+
 \bibitem[Creutz, 1979]{creutz1979}
 Creutz, M. (1979).
 \newblock Confinement and the critical dimensionality of space-time.
@@ -69,6 +161,18 @@ Del~Debbio, L., Faber, M., Giedt, J., Greensite, J., and Olejn{\'i}k, {\v S}.
   (1998).
 \newblock Detection of center vortices in the lattice {Y}ang--{M}ills vacuum.
 \newblock {\em Physical Review D}, 58(9):094501.
+
+\bibitem[Denbleyker et~al., 2008]{denbleyker2008}
+Denbleyker, A., Du, D., Liu, Y., Meurice, Y., and Velytsky, A. (2008).
+\newblock Series expansions of the density of states in {SU(2)} lattice gauge
+  theory.
+\newblock {\em Physical Review D}, 78(5):054503.
+
+\bibitem[Denbleyker et~al., 2010]{denbleyker2010}
+Denbleyker, A., Du, D., Liu, Y., Meurice, Y., and Zou, H. (2010).
+\newblock {Fisher}'s zeros as the boundary of renormalization group flows in
+  complex coupling spaces.
+\newblock {\em Physical Review Letters}, 104(25):251601.
 
 \bibitem[Derrick, 1964]{derrick1964}
 Derrick, G.~H. (1964).
@@ -87,21 +191,67 @@ Dvoretzky, A., Kiefer, J., and Wolfowitz, J. (1956).
   of the classical multinomial estimator.
 \newblock {\em The Annals of Mathematical Statistics}, 27(3):642--669.
 
+\bibitem[Escauriaza et~al., 2003]{ess2003}
+Escauriaza, L., Seregin, G.~A., and {\v S}ver{\'a}k, V. (2003).
+\newblock {$L_{3,\infty}$}-solutions of the {Navier--Stokes} equations and
+  backward uniqueness.
+\newblock {\em Russian Mathematical Surveys}, 58(2):211--250.
+
+\bibitem[Falcioni et~al., 1982]{falcioni1982}
+Falcioni, M., Marinari, E., Paciello, M.~L., Parisi, G., and Taglienti, B.
+  (1982).
+\newblock Complex zeros in the partition function of the four-dimensional
+  {SU(2)} lattice gauge model.
+\newblock {\em Physics Letters B}, 108(4--5):331--332.
+
+\bibitem[Fern{\'a}ndez and Procacci, 2007]{fernandezprocacci2007}
+Fern{\'a}ndez, R. and Procacci, A. (2007).
+\newblock Cluster expansion for abstract polymer models: New bounds from an old
+  approach.
+\newblock {\em Communications in Mathematical Physics}, 274(1):123--140.
+
+\bibitem[Fujita and Kato, 1964]{fujitakato1964}
+Fujita, H. and Kato, T. (1964).
+\newblock On the {Navier--Stokes} initial value problem. {I}.
+\newblock {\em Archive for Rational Mechanics and Analysis}, 16(4):269--315.
+
 \bibitem[Glimm and Jaffe, 1987]{glimmjaffe1987}
 Glimm, J. and Jaffe, A. (1987).
 \newblock {\em Quantum Physics: A Functional Integral Point of View}.
 \newblock Springer, New York, 2nd edition.
+
+\bibitem[Greensite, 2003]{greensite2003}
+Greensite, J. (2003).
+\newblock The confinement problem in lattice gauge theory.
+\newblock {\em Progress in Particle and Nuclear Physics}, 51(1):1--83.
 
 \bibitem[Gross and Wilczek, 1973]{grosswilczek1973}
 Gross, D.~J. and Wilczek, F. (1973).
 \newblock Ultraviolet behavior of non-{A}belian gauge theories.
 \newblock {\em Physical Review Letters}, 30(26):1343--1346.
 
+\bibitem[Ishihara et~al., 2009]{ishihara2009}
+Ishihara, T., Gotoh, T., and Kaneda, Y. (2009).
+\newblock Study of high-{Reynolds} number isotropic turbulence by direct
+  numerical simulation.
+\newblock {\em Annual Review of Fluid Mechanics}, 41:165--180.
+
+\bibitem[Jones and Thron, 1980]{jonesthron1980}
+Jones, W.~B. and Thron, W.~J. (1980).
+\newblock {\em Continued Fractions: Analytic Theory and Applications}.
+\newblock Addison-Wesley.
+
 \bibitem[Karabali et~al., 1998]{karabalikimnair1998}
 Karabali, D., Kim, C., and Nair, V.~P. (1998).
 \newblock On the vacuum wave function and string tension of {Y}ang--{M}ills
   theories in $(2+1)$ dimensions.
 \newblock {\em Physics Letters B}, 434(1--2):103--109.
+
+\bibitem[Katz and Pavlovi{\'c}, 2005]{kp2005}
+Katz, N.~H. and Pavlovi{\'c}, N. (2005).
+\newblock Finite time blow-up for a dyadic model of the {Euler} equations.
+\newblock {\em Transactions of the American Mathematical Society},
+  357(2):695--708.
 
 \bibitem[Knuth, 1969]{knuth1969}
 Knuth, D.~E. (1969).
@@ -113,6 +263,40 @@ Knuth, D.~E. (1969).
 Kogut, J. and Susskind, L. (1975).
 \newblock Hamiltonian formulation of {W}ilson's lattice gauge theories.
 \newblock {\em Physical Review D}, 11(2):395--408.
+
+\bibitem[Lawson and Dawson, 2015]{lawsondawson2015}
+Lawson, J.~M. and Dawson, J.~R. (2015).
+\newblock On velocity gradient dynamics and turbulent structure.
+\newblock {\em Journal of Fluid Mechanics}, 780:60--98.
+
+\bibitem[Lee and Yang, 1952]{leeyang1952}
+Lee, T.~D. and Yang, C.~N. (1952).
+\newblock Statistical theory of equations of state and phase transitions. {II}.
+  {Lattice} gas and {Ising} model.
+\newblock {\em Physical Review}, 87(3):410--419.
+
+\bibitem[Lei and Lin, 2011]{leilin2011}
+Lei, Z. and Lin, F. (2011).
+\newblock Global mild solutions of {Navier--Stokes} equations.
+\newblock {\em Communications on Pure and Applied Mathematics},
+  64(9):1297--1304.
+
+\bibitem[Leray, 1934]{leray1934}
+Leray, J. (1934).
+\newblock Sur le mouvement d'un liquide visqueux emplissant l'espace.
+\newblock {\em Acta Mathematica}, 63(1):193--248.
+
+\bibitem[Li et~al., 2008]{li2008jhtdb}
+Li, Y., Perlman, E., Wan, M., Yang, Y., Meneveau, C., Burns, R., Chen, S.,
+  Szalay, A., and Eyink, G. (2008).
+\newblock A public turbulence database cluster and applications to study
+  {Lagrangian} evolution of velocity increments in turbulence.
+\newblock {\em Journal of Turbulence}, 9:N31.
+
+\bibitem[Lin, 1991]{lin1991}
+Lin, J. (1991).
+\newblock Divergence measures based on the {Shannon} entropy.
+\newblock {\em IEEE Transactions on Information Theory}, 37(1):145--151.
 
 \bibitem[Lucini et~al., 2004]{luciniteperwenger2004}
 Lucini, B., Teper, M., and Wenger, U. (2004).
@@ -156,10 +340,10 @@ McKay, J. (1980).
   {\em Proceedings of Symposia in Pure Mathematics}, pages 183--186. American
   Mathematical Society, Providence, RI.
 
-\bibitem[Navas et~al., 2024]{navaspdg2024}
-Navas, S. et~al. (2024).
-\newblock Review of particle physics.
-\newblock {\em Physical Review D}, 110(3):030001.
+\bibitem[Migdal, 1975]{migdal1975}
+Migdal, A.~A. (1975).
+\newblock Recursion equations in gauge field theories.
+\newblock {\em Soviet Physics JETP}, 42(3):413--418.
 
 \bibitem[Necco and Sommer, 2002]{neccosomm2002}
 Necco, S. and Sommer, R. (2002).
@@ -194,6 +378,11 @@ Page, M.~J., Moher, D., Bossuyt, P.~M., Boutron, I., Hoffmann, T.~C., Mulrow,
   exemplars for reporting systematic reviews.
 \newblock {\em BMJ}, 372:n160.
 
+\bibitem[{Particle Data Group}, 2024]{navaspdg2024}
+{Particle Data Group} (2024).
+\newblock Review of particle physics.
+\newblock {\em Physical Review D}, 110(3):030001.
+
 \bibitem[Peter and Weyl, 1927]{peterweyl1927}
 Peter, F. and Weyl, H. (1927).
 \newblock Die {V}ollst{\"a}ndigkeit der primitiven {D}arstellungen einer
@@ -205,11 +394,27 @@ Politzer, H.~D. (1973).
 \newblock Reliable perturbative results for strong interactions?
 \newblock {\em Physical Review Letters}, 30(26):1346--1349.
 
+\bibitem[Prodi, 1959]{prodi1959}
+Prodi, G. (1959).
+\newblock Un teorema di unicit{\`a} per le equazioni di {Navier--Stokes}.
+\newblock {\em Annali di Matematica Pura ed Applicata}, 48:173--182.
+
+\bibitem[Rebbi, 1980]{rebbi1980}
+Rebbi, C. (1980).
+\newblock Monte {Carlo} simulations of lattice gauge theories.
+\newblock {\em Physical Review D}, 21(12):3350--3359.
+
 \bibitem[Seiler, 1982]{seiler1982}
 Seiler, E. (1982).
 \newblock {\em Gauge Theories as a Problem of Constructive Quantum Field Theory
   and Statistical Mechanics}, volume 159 of {\em Lecture Notes in Physics}.
 \newblock Springer, Berlin, Heidelberg.
+
+\bibitem[Serrin, 1962]{serrin1962}
+Serrin, J. (1962).
+\newblock On the interior regularity of weak solutions of the {Navier--Stokes}
+  equations.
+\newblock {\em Archive for Rational Mechanics and Analysis}, 9(1):187--195.
 
 \bibitem[Sommer, 1994]{sommer1994}
 Sommer, R. (1994).
@@ -235,15 +440,44 @@ Svetitsky, B. and Yaffe, L.~G. (1982).
 \newblock A planar diagram theory for strong interactions.
 \newblock {\em Nuclear Physics B}, 72(3):461--473.
 
+\bibitem[Tao, 2016]{tao2016}
+Tao, T. (2016).
+\newblock Finite time blowup for an averaged three-dimensional {Navier--Stokes}
+  equation.
+\newblock {\em Journal of the American Mathematical Society}, 29(3):601--674.
+
+\bibitem[Taylor and Green, 1937]{taylorgreen1937}
+Taylor, G.~I. and Green, A.~E. (1937).
+\newblock Mechanism of the production of small eddies from large ones.
+\newblock {\em Proceedings of the Royal Society of London. Series A,
+  Mathematical and Physical Sciences}, 158(895):499--521.
+
 \bibitem[Teper, 1999]{teper1999}
 Teper, M.~J. (1999).
 \newblock {SU(N)} gauge theories in $2+1$ dimensions.
 \newblock {\em Physical Review D}, 59(1):014512.
 
+\bibitem[Tomboulis, 1983]{tomboulis1983}
+Tomboulis, E.~T. (1983).
+\newblock Permanent confinement in four-dimensional non-{Abelian} lattice gauge
+  theory.
+\newblock {\em Physical Review Letters}, 50(12):885--888.
+
+\bibitem[Uhlenbeck, 1982]{uhlenbeck1982}
+Uhlenbeck, K.~K. (1982).
+\newblock Connections with {$L^p$} bounds on curvature.
+\newblock {\em Communications in Mathematical Physics}, 83(1):31--42.
+
 \bibitem[Veneziano, 1979]{veneziano1979}
 Veneziano, G. (1979).
 \newblock {U(1)} without instantons.
 \newblock {\em Nuclear Physics B}, 159(1--2):213--224.
+
+\bibitem[Vieillefosse, 1982]{vieillefosse1982}
+Vieillefosse, P. (1982).
+\newblock Local interaction between vorticity and shear in a perfect
+  incompressible fluid.
+\newblock {\em Journal de Physique}, 43(6):837--842.
 
 \bibitem[Wigner, 1959]{wigner1959}
 Wigner, E.~P. (1959).

@@ -3,7 +3,7 @@
 > **Auto-generated from live zero-crate Rust Ed. 2024 enforcement telemetry** by [`tests/intake_bot_rust/src/main.rs`](tests/intake_bot_rust/src/main.rs) (`I27`, `I30`, `I39`, `I40`). Exists specifically to eliminate false-"clean" framing (`G14` / `NEG-E41`): every legacy opt-out, un-graduated workspace, and shallow-depth ceiling is quantified openly here and locked by non-expanding ratchets. Do not hand-edit — regenerate via `morpheus-intake-bot --write-depth-ledger` and verify byte-exact parity in `--audit-all` / CI.
 
 - **Keyed SplitMix64 Ledger Seed:** `0x44455054484c4544`
-- **Deterministic Ledger Seal:** `xor=0xd6fb8ec994e50b9a`, `fnv=0x25d6ec13761a0eaf`
+- **Deterministic Ledger Seal:** `xor=0x1f03acd7cf5d843a`, `fnv=0x3b55eb38545c9282`
 - **Tracked Public Upstream Scholarly Registry Links (`data/zenodo/paper_dois.json`):** `8` public URLs consolidated into repository source-of-truth (zero durable state stranded solely in ephemeral cloud-VM `/brain` artifacts; `G15`).
 
 ## 1. Honest Enforcement Coverage Summary (Zero False-"Clean" Framing)
@@ -43,7 +43,7 @@
 | `papers/wp033_halo_tag_guidance` | `ARCHIVED-WP` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `0` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` |
 | `papers/wp034_null_cone_gravity` | `ARCHIVED-WP` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `0` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` |
 | `papers/wp035_tuft_hagedorn_repair` | `ARCHIVED-WP` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` | `0` | `cleanroom-only` | `cleanroom-only` | `cleanroom-only` |
-| `papers/yang_mills_correspondence` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `48 == 48` | `16` | **PASS** | **PASS** | **`10/10`** |
+| `papers/yang_mills_correspondence` | `STRICT-APA+PRISMA` | `YES` | `YES` | `4/4` | `89 == 89` | `17` | **PASS** | **PASS** | **`10/10`** |
 
 ## 3. Non-Expanding Legacy Opt-In Ratchets (`I40` / `NEG-E41`)
 

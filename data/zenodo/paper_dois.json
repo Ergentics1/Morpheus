@@ -6,7 +6,7 @@
   "morpheus_repo_archive": {
     "github_repo": "Ergentics1/Morpheus",
     "github_url": "https://github.com/Ergentics1/Morpheus",
-    "latest_release_tag": "v1.30.0",
+    "latest_release_tag": "v1.31.0",
     "version_doi": "10.5281/zenodo.24727553",
     "concept_doi": null,
     "resource_type": "software",
@@ -908,8 +908,8 @@
       "paper_id": "Paper #22",
       "title": "Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification",
       "author": "Ashton Wilson",
-      "version": "1.28.0",
-      "publication_date": "2026-12-28",
+      "version": "1.31.0",
+      "publication_date": "2026-12-29",
       "msc_2020": "Primary 81T13, 81T25; Secondary 22E70, 58J35, 82B20, 68V15",
       "keywords": [
         "Yang-Mills gauge theory",
@@ -917,10 +917,10 @@
         "Derrick scaling",
         "chiral anomaly",
         "Kogut-Susskind Hamiltonian",
-        "binary icosahedral group",
+        "Mathieu equation",
+        "Fisher zeros",
         "k-string tension",
         "Wilson flow",
-        "center vortices",
         "Lean 4"
       ],
       "tex_path": "papers/yang_mills_correspondence/paper/yang_mills_correspondence.tex",

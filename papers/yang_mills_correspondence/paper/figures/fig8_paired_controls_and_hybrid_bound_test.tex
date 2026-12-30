@@ -15,86 +15,84 @@
   \definecolor{colOrange}{RGB}{210,110,15}
   \definecolor{colRed}{RGB}{185,45,35}
 
-  % ===== LEFT PANEL: 24/24 Live Paired Confusion Matrix =====
+  % ===== LEFT PANEL: 39/39 Evaluated Paired Confusion Matrix =====
   \begin{scope}[xshift=0cm, yshift=0cm]
-    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.15, 4.35) {(a) Paired Controls Across Pillars S1--S6 ($24$ Pairs)};
+    \node[font=\scriptsize\bfseries, anchor=south] at (3.55, 4.42) {(a) Evaluated Paired Controls (Thms.~1--26; $39$ Pairs)};
 
-    % 2x2 confusion matrix grid (wide cells for zero CI edge touch)
-    \node[font=\tiny\bfseries] at (2.28, 3.92) {Predicted Valid};
-    \node[font=\tiny\bfseries] at (4.96, 3.92) {Predicted Defect};
-    \node[font=\tiny\bfseries, rotate=90] at (0.58, 3.04) {True Valid};
-    \node[font=\tiny\bfseries, rotate=90] at (0.58, 1.54) {True Defect};
+    \node[font=\tiny\bfseries] at (2.28, 3.98) {Predicted Valid};
+    \node[font=\tiny\bfseries] at (4.96, 3.98) {Predicted Defect};
+    \node[font=\tiny\bfseries, rotate=90] at (0.58, 3.10) {True Valid};
+    \node[font=\tiny\bfseries, rotate=90] at (0.58, 1.60) {True Defect};
 
-    \fill[colTeal!22] (1.00, 2.42) rectangle (3.56, 3.66);
-    \draw[colTeal, thick] (1.00, 2.42) rectangle (3.56, 3.66);
-    \node[colTeal, font=\small\bfseries] at (2.28, 3.18) {$\mathrm{TP} = 24$};
-    \node[colTeal, font=\tiny] at (2.28, 2.74) {$95\%$ CI $[0.858, 1.000]$};
+    \fill[colTeal!22] (1.00, 2.48) rectangle (3.56, 3.72);
+    \draw[colTeal, thick] (1.00, 2.48) rectangle (3.56, 3.72);
+    \node[colTeal, font=\small\bfseries] at (2.28, 3.24) {$\mathrm{TP} = 39$};
+    \node[colTeal, font=\tiny] at (2.28, 2.80) {$95\%$ CI $[0.910, 1.000]$};
 
-    \fill[gray!10] (3.68, 2.42) rectangle (6.24, 3.66);
-    \draw[gray!60] (3.68, 2.42) rectangle (6.24, 3.66);
-    \node[gray, font=\small\bfseries] at (4.96, 3.04) {$\mathrm{FN} = 0$};
+    \fill[gray!10] (3.68, 2.48) rectangle (6.24, 3.72);
+    \draw[gray!60] (3.68, 2.48) rectangle (6.24, 3.72);
+    \node[gray, font=\small\bfseries] at (4.96, 3.10) {$\mathrm{FN} = 0$};
 
-    \fill[gray!10] (1.00, 0.92) rectangle (3.56, 2.16);
-    \draw[gray!60] (1.00, 0.92) rectangle (3.56, 2.16);
-    \node[gray, font=\small\bfseries] at (2.28, 1.54) {$\mathrm{FP} = 0$};
+    \fill[gray!10] (1.00, 0.98) rectangle (3.56, 2.22);
+    \draw[gray!60] (1.00, 0.98) rectangle (3.56, 2.22);
+    \node[gray, font=\small\bfseries] at (2.28, 1.60) {$\mathrm{FP} = 0$};
 
-    \fill[colBlue!22] (3.68, 0.92) rectangle (6.24, 2.16);
-    \draw[colBlue, thick] (3.68, 0.92) rectangle (6.24, 2.16);
-    \node[colBlue, font=\small\bfseries] at (4.96, 1.68) {$\mathrm{TN} = 24$};
-    \node[colBlue, font=\tiny] at (4.96, 1.24) {$95\%$ CI $[0.858, 1.000]$};
+    \fill[colBlue!22] (3.68, 0.98) rectangle (6.24, 2.22);
+    \draw[colBlue, thick] (3.68, 0.98) rectangle (6.24, 2.22);
+    \node[colBlue, font=\small\bfseries] at (4.96, 1.74) {$\mathrm{TN} = 39$};
+    \node[colBlue, font=\tiny] at (4.96, 1.30) {$95\%$ CI $[0.910, 1.000]$};
 
-    \node[draw=colBlue, fill=colBlue!6, rounded corners=2pt, text width=5.20cm, align=center, inner sep=3pt, font=\tiny] at (3.62, 0.34)
-      {$\mathrm{MCC} = 1.000$ (all $24$ adversarial mutations\\independently detected with zero false outcomes)};
+    \node[draw=colBlue, fill=colBlue!6, rounded corners=2pt, text width=5.50cm, align=center, inner sep=3pt, font=\tiny] at (3.62, 0.36)
+      {$\mathrm{MCC} = 1.000$: all $39$ paired controls directly evaluated\\(Pair~3 evaluated via modulo-$3$ triality congruence)};
   \end{scope}
 
-  % ===== RIGHT PANEL: 3-Arm Hybrid Bound Test Matrix H1-H8 (N=2,000) =====
-  \begin{scope}[xshift=7.75cm, yshift=0cm]
-    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.15, 4.35) {(b) Hybrid Bound Test Detection (H1--H8, $N{=}2{,}000$)};
+  % ===== RIGHT PANEL: 3-Arm Hybrid Bound Test Matrix H1-H8 & R1-R10 (18 Regimes) =====
+  \begin{scope}[xshift=7.90cm, yshift=0cm]
+    \node[font=\scriptsize\bfseries, anchor=south] at (3.65, 4.42) {(b) Hybrid Bound Test (H1--H8 \& R1--R10; $N{=}2{,}000$)};
 
-    \node[font=\tiny\bfseries] at (2.42, 3.92) {D-only};
-    \node[font=\tiny\bfseries] at (3.80, 3.92) {S-only};
-    \node[font=\tiny\bfseries] at (5.12, 3.92) {Hybrid};
-    \node[font=\tiny\bfseries] at (6.48, 3.92) {Stoch.\ Hits};
+    \node[font=\tiny\bfseries] at (2.68, 3.98) {D-only};
+    \node[font=\tiny\bfseries] at (3.92, 3.98) {S-only};
+    \node[font=\tiny\bfseries] at (5.16, 3.98) {Hybrid};
+    \node[font=\tiny\bfseries] at (6.52, 3.98) {Stoch.\ Hits};
 
     \foreach \i/\lbl/\d/\hits in {
-      1/{H1: Weyl wall}/1/{$0/2000$},
-      2/{H2: KS trunc.}/0/{$163/200$},
-      3/{H3: Derrick crit.}/1/{$0/2000$},
-      4/{H4: TwoSum loss}/0/{$1813/2000$},
-      5/{H5: $\mathrm{SU}(3)$ $d_4$}/1/{$0/2000$},
-      6/{H6: Twist cancel}/0/{$1208/2000$},
-      7/{H7: Dashen cusp}/1/{$0/2000$},
-      8/{H8: Log hazard}/0/{$588/2000$}%
+      1/{H1,H3,H5,H7 (walls)}/1/{$0/2000$},
+      2/{H2,H4,H6,H8 (stoch.)}/0/{$29$--$91\%$},
+      3/{R1,R3,R5 (exact loci)}/1/{$0/2000$},
+      4/{R2: Small-$t$ UV $>1\%$}/0/{$261/2000$},
+      5/{R4,R6,R8 (bounds)}/0/{$2000/2000$},
+      6/{R7,R9 (exact walls)}/1/{$0/2000$},
+      7/{R10: Hankel collapse}/0/{$964/2000$}%
     } {
-      \pgfmathsetmacro{\yy}{3.90 - \i*0.36}
-      \node[font=\tiny, anchor=east] at (1.84, \yy) {\lbl};
+      \pgfmathsetmacro{\yy}{3.92 - \i*0.40}
+      \node[font=\tiny, anchor=east] at (2.14, \yy) {\lbl};
       \ifnum\d=1
-        \fill[colTeal!25] (1.99, \yy-0.13) rectangle (2.85, \yy+0.13);
-        \draw[colTeal] (1.99, \yy-0.13) rectangle (2.85, \yy+0.13);
-        \node[colTeal, font=\tiny\bfseries] at (2.42, \yy) {PASS};
-        \fill[colRed!18] (3.37, \yy-0.13) rectangle (4.23, \yy+0.13);
-        \draw[colRed] (3.37, \yy-0.13) rectangle (4.23, \yy+0.13);
-        \node[colRed, font=\tiny] at (3.80, \yy) {MISS};
+        \fill[colTeal!25] (2.28, \yy-0.14) rectangle (3.08, \yy+0.14);
+        \draw[colTeal] (2.28, \yy-0.14) rectangle (3.08, \yy+0.14);
+        \node[colTeal, font=\tiny\bfseries] at (2.68, \yy) {PASS};
+        \fill[colRed!18] (3.52, \yy-0.14) rectangle (4.32, \yy+0.14);
+        \draw[colRed] (3.52, \yy-0.14) rectangle (4.32, \yy+0.14);
+        \node[colRed, font=\tiny] at (3.92, \yy) {MISS};
       \else
-        \fill[colRed!18] (1.99, \yy-0.13) rectangle (2.85, \yy+0.13);
-        \draw[colRed] (1.99, \yy-0.13) rectangle (2.85, \yy+0.13);
-        \node[colRed, font=\tiny] at (2.42, \yy) {MISS};
-        \fill[colOrange!25] (3.37, \yy-0.13) rectangle (4.23, \yy+0.13);
-        \draw[colOrange] (3.37, \yy-0.13) rectangle (4.23, \yy+0.13);
-        \node[colOrange, font=\tiny\bfseries] at (3.80, \yy) {PASS};
+        \fill[colRed!18] (2.28, \yy-0.14) rectangle (3.08, \yy+0.14);
+        \draw[colRed] (2.28, \yy-0.14) rectangle (3.08, \yy+0.14);
+        \node[colRed, font=\tiny] at (2.68, \yy) {MISS};
+        \fill[colOrange!25] (3.52, \yy-0.14) rectangle (4.32, \yy+0.14);
+        \draw[colOrange] (3.52, \yy-0.14) rectangle (4.32, \yy+0.14);
+        \node[colOrange, font=\tiny\bfseries] at (3.92, \yy) {PASS};
       \fi
-      \fill[colBlue!22] (4.69, \yy-0.13) rectangle (5.55, \yy+0.13);
-      \draw[colBlue, thick] (4.69, \yy-0.13) rectangle (5.55, \yy+0.13);
-      \node[colBlue, font=\tiny\bfseries] at (5.12, \yy) {PASS};
-      \node[font=\tiny] at (6.48, \yy) {\hits};
+      \fill[colBlue!22] (4.76, \yy-0.14) rectangle (5.56, \yy+0.14);
+      \draw[colBlue, thick] (4.76, \yy-0.14) rectangle (5.56, \yy+0.14);
+      \node[colBlue, font=\tiny\bfseries] at (5.16, \yy) {PASS};
+      \node[font=\tiny] at (6.52, \yy) {\hits};
     }
 
-    \draw[black, thick] (0.08, 0.78) -- (7.12, 0.78);
-    \node[font=\tiny\bfseries, anchor=east] at (1.84, 0.44) {Detected:};
-    \node[colOrange, font=\tiny\bfseries, align=center] at (2.42, 0.42) {4/8\\(0/4 stoch.)};
-    \node[colRed, font=\tiny\bfseries, align=center] at (3.80, 0.42) {4/8\\(0/4 walls)};
-    \node[colBlue, font=\tiny\bfseries, align=center] at (5.12, 0.42) {8/8\\(100\%)};
-    \node[font=\tiny, gray, align=center] at (6.48, 0.42) {DKW $\varepsilon_{95}$\\$0.0304$};
+    \draw[black, thick] (0.08, 0.84) -- (7.22, 0.84);
+    \node[font=\tiny\bfseries, anchor=east] at (2.14, 0.44) {Total ($18$):};
+    \node[colOrange, font=\tiny\bfseries, align=center] at (2.68, 0.42) {9/18\\(walls)};
+    \node[colRed, font=\tiny\bfseries, align=center] at (3.92, 0.42) {9/18\\(stoch.)};
+    \node[colBlue, font=\tiny\bfseries, align=center] at (5.16, 0.42) {18/18\\(100\%)};
+    \node[font=\tiny, gray, align=center] at (6.52, 0.42) {DKW $\varepsilon_{95}$\\$0.0304$};
   \end{scope}
 \end{tikzpicture}
 \end{document}

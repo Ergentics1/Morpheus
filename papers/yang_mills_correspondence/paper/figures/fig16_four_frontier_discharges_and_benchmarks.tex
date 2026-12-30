@@ -1,0 +1,95 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+  \definecolor{colPurple}{RGB}{135,40,125}
+  \definecolor{colGreen}{RGB}{30,130,65}
+  \definecolor{colGray}{RGB}{115,125,135}
+  \begin{groupplot}[
+    group style={group size=2 by 2, horizontal sep=2.15cm, vertical sep=1.75cm},
+    width=6.6cm, height=4.4cm,
+    tick label style={font=\tiny},
+    label style={font=\tiny},
+    title style={font=\scriptsize\bfseries, yshift=-2pt},
+    legend style={font=\tiny, draw=gray!50, fill=white, inner sep=2pt, cells={anchor=west}},
+    grid=both, grid style={gray!18, very thin}
+  ]
+
+  % (a) 4D Strong-Coupling Gap vs Scaling Window
+  \nextgroupplot[
+    title={(a) $4\mathrm{D}$ Strong-Coupling Gap vs.\ Scaling Window},
+    xlabel={Coupling $\beta$}, ylabel={Gap $-4\ln u_1(\beta)$},
+    xmin=0, xmax=2.84, ymin=0, ymax=25.5,
+    xtick={0.0,1.0,2.0,2.8}, ytick={0,10,20}
+  ]
+    \fill[colBlue!12] (axis cs:2.1, 0) rectangle (axis cs:2.8, 25.5);
+    \draw[colGreen, dashed, very thick] (axis cs:0.022, 0) -- (axis cs:0.022, 25.5);
+    \addplot[colBlue, very thick] coordinates {(0.022,20.8121) (0.050,17.5285) (0.100,14.7572) (0.250,11.1007) (0.500,8.3590) (0.750,6.7875) (1.000,5.7052) (1.500,4.2668) (2.000,3.3469) (2.300,2.9419) (2.800,2.4272)};
+    \addplot[only marks, mark=*, mark size=1.8pt, colGreen] coordinates {(0.022,20.8121)};
+    \addplot[only marks, mark=*, mark size=1.8pt, colBlue] coordinates {(1.0,5.7052)};
+    \addplot[only marks, mark=*, mark size=1.8pt, colRed] coordinates {(2.3,2.9419)};
+    \node[colGreen!85!black, font=\tiny, align=left, anchor=north west, fill=white, inner sep=1.5pt] at (axis cs:0.12, 24.6) {\textbf{Cluster $\rho_{\mathrm{FP}}(4)=0.022$}\\($95\times$--$127\times$ below window)};
+    \node[black, font=\tiny, align=left, anchor=west, fill=white, inner sep=1.5pt] at (axis cs:0.75, 13.8) {\textbf{2-loop} $b_1/(2b_0^2)=51/121$\\$a(2.5)/a(2.3)=0.6046$};
+    \node[colBlue, font=\tiny\bfseries, align=center, anchor=south] at (axis cs:2.45, 4.6) {Scaling\\window\\$[2.1,2.8]$};
+
+  % (b) 3D Blowup Rate gamma(q) & JHTDB Depletion
+  \nextgroupplot[
+    title={(b) $3\mathrm{D}$ Blowup Rate $\gamma(q)$ \& JHTDB Depletion},
+    xlabel={Inverse Integrability $3/q$}, ylabel={Exponent $\gamma(q)$},
+    xmin=0, xmax=1.0, ymin=0, ymax=0.58,
+    xtick={0.0,0.5,1.0}, ytick={0.00,0.25,0.50}
+  ]
+    \draw[colRed, dotted, thick] (axis cs:0, 0.5) -- (axis cs:1.0, 0.5);
+    \addplot[colTeal, very thick, domain=0:1] {0.5*(1-x)};
+    \addplot[only marks, mark=*, mark size=1.8pt, colRed] coordinates {(0,0.5)};
+    \addplot[only marks, mark=*, mark size=1.8pt, colTeal] coordinates {(0.5,0.25) (0.75,0.125) (1.0,0.0)};
+    \node[colRed, font=\tiny\bfseries, anchor=south west] at (axis cs:0.04, 0.508) {Leray $L^\infty$: $\gamma = 1/2$};
+    \node[colTeal, font=\tiny\bfseries, anchor=north east] at (axis cs:0.48, 0.245) {$L^6$ ($1/4$)};
+    \node[colTeal, font=\tiny\bfseries, anchor=south west] at (axis cs:0.76, 0.135) {$L^4$ ($1/8$)};
+    \node[colGreen!85!black, font=\tiny\bfseries, anchor=north east] at (axis cs:0.96, 0.085) {ESS $L^3$ ($\gamma=0$)};
+    \node[draw=colBlue!70, rounded corners=2pt, fill=colBlue!5, font=\tiny, align=left, anchor=north east, inner sep=2pt] at (axis cs:0.97, 0.465) {\textbf{Betchov--JHTDB} ($R_\lambda{\approx}433$):\\DNS: $0.2258$ ($27.7\%$)\\\textcolor{colRed}{Thm.~31: $\sqrt{2/3}=0.8165$}};
+
+  % (c) Thin-Vortex No-Go vs LTW04 k-Strings
+  \nextgroupplot[
+    title={(c) Thin-Vortex No-Go vs.\ LTW04 $k$-Strings},
+    xlabel={Channel $(N, k)$}, ylabel={Ratio $\sigma_k / \sigma_1$},
+    xmin=0.5, xmax=6.5, ymin=0.0, ymax=7.85,
+    xtick={1,2,3,4,5,6},
+    xticklabels={(4,2),(6,2),(6,3),(8,2),(8,3),(8,4)},
+    ytick={0.0,2.0,4.0,6.0},
+    legend pos=north west
+  ]
+    \addplot[colRed, very thick, dashed, mark=*, mark size=1.4pt] coordinates {(1,2.0000) (2,3.0000) (3,4.0000) (4,3.4142) (5,5.8284) (6,6.8284)};
+    \addlegendentry{Thin-vortex $R_{\mathrm{thin}} > k$}
+    \addplot[colOrange, very thick, dotted] coordinates {(1,2.0) (2,2.0) (3,3.0) (4,2.0) (5,3.0) (6,4.0)};
+    \addlegendentry{Subadditive $k\sigma_1$}
+    \addplot[colBlue, very thick, mark=*, mark size=1.4pt] coordinates {(1,1.3580) (2,1.6750) (3,1.8860) (4,1.7790) (5,2.3800) (6,2.6900)};
+    \addlegendentry{LTW04 $4\mathrm{D}$ data}
+
+  % (d) Bender-Wu Tower vs Blanch-Clemm (1969)
+  \nextgroupplot[
+    title={(d) Bender--Wu Tower vs.\ Blanch--Clemm (1969)},
+    xlabel={Kogut--Susskind Truncation Order $M$}, ylabel={$\log_{10} |u_{\mathrm{BW},M} - u_\infty|$},
+    xmin=2, xmax=8, ymin=-10.8, ymax=0.2,
+    xtick={2,3,4,5,6,7,8}, ytick={0,-3,-6,-9}
+  ]
+    \addplot[colPurple, very thick, mark=*, mark size=1.6pt] coordinates {(2,-0.1246) (3,-1.3622) (4,-3.3873) (5,-5.7825) (6,-8.5154) (7,-9.7893) (8,-9.7984)};
+    \node[black, font=\tiny, align=left, anchor=north east, fill=white, inner sep=1.5pt] at (axis cs:7.8, -0.3) {\textbf{Blanch--Clemm (1969):}\\$u_\infty = q_*^2/16 = -3.0006508779$};
+    \node[colGreen!85!black, font=\tiny, align=left, anchor=south west, fill=white, inner sep=1.5pt] at (axis cs:2.15, -8.5) {\textbf{Proved $M=5$ ($\Delta_5$):}\\$(-3.0007, -3.0006)$};
+  \end{groupplot}
+\end{tikzpicture}
+\end{document}

@@ -17,9 +17,9 @@
   \definecolor{colGreen}{RGB}{30,130,65}
   \definecolor{colRed}{RGB}{185,45,35}
 
-  % ===== LEFT PANEL: PRISMA-Math v1.7 Four-Stage Funnel (160 -> 89) =====
+  % ===== LEFT PANEL: PRISMA-Math v1.8 Four-Stage Funnel (160 -> 89) =====
   \begin{scope}[xshift=0cm, yshift=0cm]
-    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.10, 5.86) {(a) PRISMA-Math v1.7 Funnel ($160 \to 89$)};
+    \node[font=\scriptsize\bfseries, anchor=south west] at (-0.10, 5.86) {(a) PRISMA-Math v1.8 Funnel ($160 \to 89$)};
 
     \node[draw=colBlue, thick, fill=colBlue!12, rounded corners=2pt, text width=3.80cm, align=center, inner sep=3pt, font=\tiny] (s1) at (1.96, 5.08)
       {\textbf{1.\ Identification ($n = 160$)}\\Gauge theory, lattice QCD, fluid\\smoothness, \& PRISMA/APA records};
@@ -52,11 +52,11 @@
 
     \foreach \idx/\lbl/\desc/\col/\yy in {
       1/{Scope ($c_{\mathrm{scope}}$)}/{$151$ Lean~4 ($135$ choice-free $+ 16$ real; $19$ full / $35$ narrower)}/colBlue/5.26,
-      2/{Deterministic ($c_{\mathrm{det}}$)}/{$39/39$ live paired controls (Thms.~1--54; $\mathrm{MCC}=1.000$)}/colTeal/4.42,
+      2/{Deterministic ($c_{\mathrm{det}}$)}/{$39/39$ evaluated paired controls (Thms.~1--26; $\mathrm{MCC}=1.000$)}/colTeal/4.42,
       3/{Statistical ($c_{\mathrm{stat}}$)}/{$95\%$ Clopper--Pearson $[0.910,1.000]$ \& DKW $\varepsilon=0.0304$}/colOrange/3.58,
       4/{Realizability ($c_{\mathrm{real}}$)}/{$18/18$ Hybrid ($9$ D-only / $9$ S-only), $32$ hyps, $7$ datasets}/colPurple/2.74,
       5/{Dimensional ($c_{\mathrm{dim}}$)}/{RG-6: Derrick ($E\neq 0$), $d/2{+}1$ anomalies, consistent Wilson $\beta$}/colGreen/1.90,
-      6/{Lexical ($c_{\mathrm{lex}}$)}/{APA~7th, $89/89$ refs, $17/17$ errata reconciled}/colRed/1.06
+      6/{Lexical ($c_{\mathrm{lex}}$)}/{APA~7th, $22/22$ TikZ plates, $89/89$ refs, $17/17$ errata}/colRed/1.06
     } {
       \node[font=\tiny\bfseries, anchor=west] at (0.0, \yy) {\lbl};
       \fill[\col!82] (0.0, \yy-0.42) rectangle (7.45, \yy-0.12);

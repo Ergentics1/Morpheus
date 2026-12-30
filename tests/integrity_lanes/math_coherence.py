@@ -1015,11 +1015,11 @@ def _compute_m12_paper22_first_principles() -> Tuple[bool, str]:
 
 
 def check_paper22_manuscript_m12(tex_text: str) -> List[str]:
-    """M12 Paper #22 .tex regression guard: ERR-YM-01..09 disclosures, exact laws, & zero stale regressions."""
+    """M12 Paper #22 .tex regression guard: ERR-YM-01..17 disclosures, exact laws, & zero stale regressions."""
     errs: List[str] = []
-    # Strip historical ERR-YM-01..09 audit-table rows and explicit refutation clauses citing ERR-YM-01..09
+    # Strip historical ERR-YM-01..17 audit-table rows and explicit refutation clauses citing ERR-YM-01..17
     body_no_err_rows = re.sub(
-        r"(?m)^(?:\s*\\texttt\{ERR-YM-0[1-9]\}|.*refuting.*\\texttt\{ERR-YM-0[1-9]\}).*$",
+        r"(?m)^(?:\s*\\texttt\{ERR-YM-(?:0[1-9]|1[0-7])\}|.*refuting.*\\texttt\{ERR-YM-(?:0[1-9]|1[0-7])\}).*$",
         "",
         tex_text,
     )
@@ -1029,10 +1029,17 @@ def check_paper22_manuscript_m12(tex_text: str) -> List[str]:
         errs.append("M12: regressed to padded 106/325 proof count (ERR-YM-07 / RG-4)")
     if re.search(r"large-\$?N\$?\s+glueball\s+ratio\s+(?:of\s+)?3\.307\b", body_no_err_rows):
         errs.append("M12: regressed to misquoted Athenodorou-Teper 3.307 ratio instead of 3.072(14) (ERR-YM-09)")
+    if re.search(r"8\.75\\times\s*10\^\{-5\}|\b1/178\b", body_no_err_rows):
+        errs.append("M12: regressed to pre-repair Theorem 44 Worpitzky 8.75e-5 or 1/178 bound (NEG-M79 / ERR-YM-17)")
+    if re.search(r"10\.74\\times|I_2\(4\.46\)/I_1\(4\.46\)|\b1\.42247\b|\b1\.53397\b", body_no_err_rows):
+        errs.append("M12: regressed to inconsistent 2*beta single-plaquette Bessel convention (NEG-M80 / ERR-YM-17)")
+    if re.search(r"264\s*/\s*2\{,\}000|973\s*/\s*2\{,\}000", body_no_err_rows):
+        errs.append("M12: regressed to stale hybrid R2/R10 counts 264/973 instead of 261/964 (NEG-M81 / ERR-YM-17)")
     for req in (
-        "PRISMA-Math v1.6",
+        "PRISMA-Math v1.8",
         "ERR-YM-01",
         "ERR-YM-09",
+        "ERR-YM-17",
         "clopper1934",
         "matthews1975",
         "dvoretzky1956",
@@ -1041,6 +1048,12 @@ def check_paper22_manuscript_m12(tex_text: str) -> List[str]:
         "0.430",
         "3.072(14)",
         "91.1880(20)",
+        "1/174",
+        "12.18",
+        "0.77384",
+        "1.40018",
+        "0.46904",
+        "135",
         r"\mathrm{MCC} = 1.000",
         r"C_{\mathrm{cal}} = 1.00",
     ):
@@ -1103,7 +1116,7 @@ def check_paper22_verifiers_m12(verifier_sources: List[Tuple[str, str]]) -> List
 
 
 def run_self_test() -> Tuple[bool, str]:
-    """Verify M1-M12 live first-principles laws plus 1 positive + 32 negative synthetic controls."""
+    """Verify M1-M12 live first-principles laws plus 1 positive + 37 negative synthetic controls."""
     ok_fp, msg_fp = _compute_first_principles_witnesses()
     if not ok_fp:
         return False, msg_fp
@@ -1244,17 +1257,24 @@ def run_self_test() -> Tuple[bool, str]:
     if not check_dimensional_claim_m11(4, 3, False, 2, 0, 3.0, 1.0, 3):
         return False, "M11 Wilson/KS 2N_c normalization negative control failed to trigger"
 
-    # M12 Paper #22 positive + 3 negative controls (ERR-YM-09 stale 0.04, ERR-YM-07 106-padding, RG-2 assigned/tautology)
+    # M12 Paper #22 positive + 8 negative controls (ERR-YM-09/07, NEG-M79/M80/M81, RG-2 assigned/tautology/and False)
     good_p22 = (
-        r"PRISMA-Math v1.6 ERR-YM-01 ERR-YM-09 \citep{clopper1934,matthews1975,dvoretzky1956,massart1990}; "
-        r"-21/64; 0.430; 3.072(14); 91.1880(20); \mathrm{MCC} = 1.000; C_{\mathrm{cal}} = 1.00"
+        r"PRISMA-Math v1.8 ERR-YM-01 ERR-YM-09 ERR-YM-17 \citep{clopper1934,matthews1975,dvoretzky1956,massart1990}; "
+        r"-21/64; 0.430; 3.072(14); 91.1880(20); 1/174; 12.18; 0.77384; 1.40018; 0.46904; 135; "
+        r"\mathrm{MCC} = 1.000; C_{\mathrm{cal}} = 1.00"
     )
     if check_paper22_manuscript_m12(good_p22) or check_paper22_verifiers_m12(good_verifiers):
-        return False, "M12 Paper #22 positive control failed"
+        return False, f"M12 Paper #22 positive control failed: {check_paper22_manuscript_m12(good_p22)}"
     if not check_paper22_manuscript_m12(good_p22 + r" gives $\eta_{6,3} = 0.04$"):
         return False, "M12 misquoted LTW04 eta_{6,3}=0.04 negative control failed to trigger"
     if not check_paper22_manuscript_m12(good_p22 + " proves 106 choice-free lemmas"):
         return False, "M12 padded 106 choice-free negative control failed to trigger"
+    if not check_paper22_manuscript_m12(good_p22 + r" gives $8.75\times 10^{-5}$ with $1/178$"):
+        return False, "M12 NEG-M79 stale Worpitzky 8.75e-5/1/178 negative control failed to trigger"
+    if not check_paper22_manuscript_m12(good_p22 + r" gives $10.74\times$ and $I_2(4.46)/I_1(4.46)$"):
+        return False, "M12 NEG-M80 stale 2*beta Bessel convention negative control failed to trigger"
+    if not check_paper22_manuscript_m12(good_p22 + r" gives $264 / 2{,}000$ and $973 / 2{,}000$"):
+        return False, "M12 NEG-M81 stale R2/R10 264/973 negative control failed to trigger"
     if not check_paper22_verifiers_m12([("bad_v22", "paired_tn = 24; assert(!(1 == 2));")]):
         return False, "M12 verifier assigned-counter/tautology negative control failed to trigger"
     if not check_paper22_verifiers_m12([("bad_v22_py", "pairs = [\n    (3 * 3 == 9, 1 + 8 == 9 and False),\n]\n")]):
@@ -1262,7 +1282,7 @@ def run_self_test() -> Tuple[bool, str]:
     if not check_paper22_verifiers_m12([("bad_v22_cpp", "const std::array<std::array<bool, 2>, 1> pairs{{\n    {true, false},\n}};\n")]):
         return False, "M12 verifier `{true, false}` negative control failed to trigger"
 
-    return True, "M1-M12 first-principles laws + 1+32 synthetic math/abstract/TeX/verifier/dimensional controls OK"
+    return True, "M1-M12 first-principles laws + 1+37 synthetic math/abstract/TeX/verifier/dimensional controls OK"
 
 
 def verify_math_pillar_coherence() -> Tuple[bool, str]:
@@ -1372,7 +1392,7 @@ def verify_math_pillar_coherence() -> Tuple[bool, str]:
 
     if errs:
         return False, "; ".join(errs[:5])
-    return True, f"12/12 Math & Claims Coherence checks (M1-M12 + {len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} Abstract/TeX + 1+32 controls)"
+    return True, f"12/12 Math & Claims Coherence checks (M1-M12 + {len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} Abstract/TeX + 1+37 controls)"
 
 
 if __name__ == "__main__":
