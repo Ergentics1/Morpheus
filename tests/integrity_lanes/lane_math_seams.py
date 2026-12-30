@@ -860,6 +860,7 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
     p19_ed6 = p19.get("edition6_bridges_e11", {})
     p19_ed8 = p19.get("edition8_realizability_e12", {})
     p19_ed9 = p19.get("edition9_closures_e13", {})
+    p19_ed10 = p19.get("edition10_closures_e14", {})
     p19_bc = p19_ed4.get("bondy_cascade_k4_to_k10", {})
     p19_km = p19_ed4.get("kelmans_multistep_witnesses", {})
     if not (
@@ -869,17 +870,18 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p19.get("seam_p19_ed6") == "0xa0e884a60b002e25"
         and p19.get("seam_p19_ed8") == "0xda641bc9a43230e5"
         and p19.get("seam_p19_ed9") == "0x2b4b1fcb2628d730"
+        and p19.get("seam_p19_ed10") == "0x96856b81006fb82b"
         and p19.get("upstream_merge_commit") == "1109232f8451"
-        and p19_l1.get("theorems") == 78
+        and p19_l1.get("theorems") == 82
         and p19_l1.get("classical_choice_count") == 0
         and p19_l1.get("sorry_count") == 0
         and p19_l2.get("theorems") == 22
         and p19_l2.get("sorry_count") == 0
-        and p19_l3.get("total_lean4_theorems") == 170
+        and p19_l3.get("total_lean4_theorems") == 174
         and p19_mph.get("module") == "CycleDominationP19"
-        and p19_mph.get("theorems") == 22
-        and p19_mph.get("seam_xor") == "0x214dc9b980624bf7"
-        and p19_mph.get("seam_fnv") == "0x33984519ef23509e"
+        and p19_mph.get("theorems") == 24
+        and p19_mph.get("seam_xor") == "0xf4d16586d07deb9f"
+        and p19_mph.get("seam_fnv") == "0x3a692cc1160736b3"
         and p19_bank.get("random_graphs") == 128
         and p19_bank.get("thm1_instances") == 150
         and p19_bank.get("thm2_instances") == 102
@@ -888,7 +890,8 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p19_bank.get("ed6_traps") == "2/2"
         and p19_bank.get("ed8_traps") == "3/3"
         and p19_bank.get("ed9_traps") == "3/3"
-        and p19_bank.get("total_traps") == "28/28"
+        and p19_bank.get("ed10_traps") == "2/2"
+        and p19_bank.get("total_traps") == "30/30"
         and p19_bank.get("violations") == 0
         and p19_bc.get("k4", {}).get("after_h6") == 0
         and p19_bc.get("k5", {}).get("after_h6") == 150
@@ -941,13 +944,28 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p19_ed9.get("f5_join_g4_lower_bound") == 7
         and p19_ed9.get("partial_theorems_remaining") == 0
         and p19_ed9.get("v1_simplegraph_bridges_added") == 3
+        and p19_ed10.get("jung_closed") == 12
+        and p19_ed10.get("jung_min_barriers") == [[7, 5], [8, 3], [10, 2], [14, 1]]
+        and p19_ed10.get("jung_min_barrier_count") == 4
+        and p19_ed10.get("tag_total") == 9837
+        and p19_ed10.get("tag_fail_2s2") == 6137
+        and p19_ed10.get("tag_fail_indicator") == 5899
+        and p19_ed10.get("tag_fail_both_pos") == 5128
+        and p19_ed10.get("tag_lucas_diff") == 238
+        and p19_ed10.get("lem53_chord_no_c5") == 6
+        and p19_ed10.get("lem53_sat_total") == 16
+        and p19_ed10.get("lem53_sat_no_c5") == 3
+        and p19_ed10.get("lem53_sat_masks") == [8, 10, 24]
+        and p19_ed10.get("k_kplus1_checked") == 3
+        and p19_ed10.get("c5_nonadj_orig_mask") == 18
+        and p19_ed10.get("ed10_traps") == "2/2"
         and p19_km.get("G12_dbl", {}).get("c_seq") == [12, 7, 6]
         and p19_km.get("G16_tri", {}).get("c_seq") == [16, 11, 8, 6]
         and p19_w.get("twoK4", {}).get("n") == 7
         and p19_w.get("twoK4", {}).get("kappa") == 1
         and p19_w.get("kelmans_fin6", {}).get("delta_tau") == 4
     ):
-        errors.append("Paper #19 cycle-domination / Kelmans / Ed.9 SEAM_P19..ED9 seam failed")
+        errors.append("Paper #19 cycle-domination / Kelmans / Ed.10 SEAM_P19..ED10 seam failed")
     checks += 1
 
     # 7g. Paper #20 (v1.15.0 -> Ed.4 Equilibrium-Local Backward-Flatness, 26 Paired Controls, & 56 Lean 4 Proofs) Triple Seams

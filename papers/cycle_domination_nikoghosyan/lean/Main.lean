@@ -98,5 +98,11 @@ import CycleDominationCore
 #print axioms CycleDominationCore.sol_64_cycle_extraction_weight_conservation
 #print axioms CycleDominationCore.sol_65_ed9_discrepancy_and_trap_identities
 
+-- Edition-10 4/4 Choice-Free Round-4 Moderation Closures (sol_66 .. sol_69, NEG-M83)
+#print axioms CycleDominationCore.sol_66_jung_four_minimal_barriers_complete
+#print axioms CycleDominationCore.sol_67_smith_complete_bipartite_k_kplus1_scope
+#print axioms CycleDominationCore.sol_68_tag_sequence_6137_vs_5899_exact
+#print axioms CycleDominationCore.sol_69_lemma53_chord_6_of_32_vs_saturated_3_of_16
+
 public def main : IO Unit := do
-  IO.println "CycleDominationCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 78/78 audited theorems verified."
+  IO.println "CycleDominationCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 82/82 audited theorems verified."

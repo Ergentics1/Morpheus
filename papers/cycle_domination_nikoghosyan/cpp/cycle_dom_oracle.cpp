@@ -2197,6 +2197,139 @@ int main() {
     const Ed9Report ed9 = run_ed9_verification();
     if (!ed9.ok) return 18;
 
+    // Edition-10 Round-4 Moderation Closures: E14 & T29-T30 (SEAM_P19_ED10)
+    constexpr std::uint64_t SEED_P19_ED10 = 0x5031395f45443130ULL;
+    std::uint64_t h10 = fnv_mix(FNV_OFFSET, SEED_P19_ED10);
+    std::uint64_t ed10_jung_closed = 0, ed10_jung_min_barriers = 0;
+    std::array<std::pair<std::uint64_t, std::uint64_t>, 4> ed10_barriers{};
+    for (std::uint64_t k = 7; k <= 30; ++k) {
+        for (std::uint64_t q = 1; q <= 30; ++q) {
+            if ((k - 5) * q <= 8) {
+                ++ed10_jung_closed;
+            } else {
+                const bool dom_k = (k > 7) && ((k - 6) * q > 8);
+                const bool dom_q = (q > 1) && ((k - 5) * (q - 1) > 8);
+                if (!dom_k && !dom_q) {
+                    if (ed10_jung_min_barriers >= 4ULL) return 19;
+                    ed10_barriers[static_cast<std::size_t>(ed10_jung_min_barriers)] = {k, q};
+                    ++ed10_jung_min_barriers;
+                    h10 = fnv_mix(h10, k * 64ULL + q);
+                }
+            }
+        }
+    }
+    if (ed10_jung_closed != 12ULL || ed10_jung_min_barriers != 4ULL ||
+        ed10_barriers[0] != std::pair<std::uint64_t, std::uint64_t>{7, 5} ||
+        ed10_barriers[1] != std::pair<std::uint64_t, std::uint64_t>{8, 3} ||
+        ed10_barriers[2] != std::pair<std::uint64_t, std::uint64_t>{10, 2} ||
+        ed10_barriers[3] != std::pair<std::uint64_t, std::uint64_t>{14, 1}) {
+        return 19;
+    }
+    h10 = fnv_mix(h10, ed10_jung_closed);
+    h10 = fnv_mix(h10, ed10_jung_min_barriers);
+
+    std::uint64_t ed10_tag_total = 0, ed10_tag_fail_2s2 = 0, ed10_tag_fail_ind = 0, ed10_tag_fail_both = 0;
+    for (std::size_t len = 2; len <= 8; ++len) {
+        std::size_t total_seqs = 1;
+        for (std::size_t i = 0; i < len; ++i) total_seqs *= 3;
+        for (std::size_t code = 0; code < total_seqs; ++code) {
+            std::size_t tmp = code;
+            std::array<std::uint8_t, 8> seq{};
+            std::size_t n1 = 0, n2 = 0, s = 0;
+            for (std::size_t pos = 0; pos < len; ++pos) {
+                const auto tg = static_cast<std::uint8_t>(tmp % 3);
+                tmp /= 3;
+                seq[pos] = tg;
+                if (tg == 0) ++n1;
+                else if (tg == 1) ++n2;
+                else ++s;
+            }
+            std::size_t cross = 0;
+            for (std::size_t pos = 0; pos < len; ++pos) {
+                const std::size_t nxt = (pos + 1 < len) ? (pos + 1) : 0;
+                if (seq[pos] == 2 || seq[nxt] == 2 || seq[pos] != seq[nxt]) ++cross;
+            }
+            const bool both = (n1 > 0 && n2 > 0);
+            if (cross < 2 * s + 2) {
+                ++ed10_tag_fail_2s2;
+                if (both) ++ed10_tag_fail_both;
+            }
+            const std::size_t ind_rhs = 2 * s + (both ? 2 : 0);
+            if (cross < ind_rhs) ++ed10_tag_fail_ind;
+            ++ed10_tag_total;
+        }
+    }
+    const std::uint64_t ed10_tag_lucas_diff = ed10_tag_fail_2s2 - ed10_tag_fail_ind;
+    if (ed10_tag_total != 9837ULL || ed10_tag_fail_2s2 != 6137ULL || ed10_tag_fail_ind != 5899ULL ||
+        ed10_tag_fail_both != 5128ULL || ed10_tag_lucas_diff != 238ULL) {
+        return 20;
+    }
+    h10 = fnv_mix(h10, ed10_tag_total);
+    h10 = fnv_mix(h10, ed10_tag_fail_2s2);
+    h10 = fnv_mix(h10, ed10_tag_fail_ind);
+    h10 = fnv_mix(h10, ed10_tag_fail_both);
+    h10 = fnv_mix(h10, ed10_tag_lucas_diff);
+
+    std::uint64_t ed10_lem53_chord = 0, ed10_lem53_sat_tot = 0, ed10_lem53_sat_nc5 = 0;
+    for (std::uint32_t mask = 0; mask < 32U; ++mask) {
+        const bool is_sat = (mask & 8U) != 0U;
+        const bool no_c5 = !has_c5_on_5(mask);
+        if (no_c5) ++ed10_lem53_chord;
+        if (is_sat) {
+            ++ed10_lem53_sat_tot;
+            if (no_c5) {
+                ++ed10_lem53_sat_nc5;
+                h10 = fnv_mix(h10, static_cast<std::uint64_t>(mask));
+            }
+        }
+    }
+    if (ed10_lem53_chord != 6ULL || ed10_lem53_sat_tot != 16ULL || ed10_lem53_sat_nc5 != 3ULL) {
+        return 21;
+    }
+    h10 = fnv_mix(h10, ed10_lem53_chord);
+    h10 = fnv_mix(h10, ed10_lem53_sat_tot);
+    h10 = fnv_mix(h10, ed10_lem53_sat_nc5);
+
+    std::uint64_t ed10_kk1_checked = 0;
+    for (std::size_t k = 2; k <= 4; ++k) {
+        BitGraph kb = BitGraph::empty(2 * k + 1);
+        for (std::size_t i = 0; i < k; ++i) {
+            for (std::size_t j = 0; j < k + 1; ++j) kb.add_edge(i, k + j);
+        }
+        const std::uint32_t kappa = kb.vertex_connectivity();
+        const auto [c, res_p] = kb.exact_circumference_and_residual();
+        if (kappa != static_cast<std::uint32_t>(k) || c != static_cast<std::uint32_t>(2 * k) ||
+            !(c < static_cast<std::uint32_t>(4 * k)) || res_p != 1U) {
+            return 22;
+        }
+        ++ed10_kk1_checked;
+        h10 = fnv_mix(h10, static_cast<std::uint64_t>(k) * 256ULL + static_cast<std::uint64_t>(c) * 16ULL + static_cast<std::uint64_t>(res_p));
+    }
+    BitGraph c5_ed10 = BitGraph::empty(5);
+    for (std::size_t i = 0; i < 5; ++i) c5_ed10.add_edge(i, (i + 1) % 5);
+    const std::uint32_t c5_orig_m10 = path_len_bitmask(c5_ed10, 0, 4);
+    const BitGraph c5_sh10 = kelmans_shift(c5_ed10, 1, 3).shifted;
+    const std::uint32_t c5_sh_m10 = path_len_bitmask(c5_sh10, 0, 4);
+    if (c5_orig_m10 != ((1U << 1U) | (1U << 4U)) || ((c5_sh_m10 >> 2U) & 1U) != 1U ||
+        ((c5_orig_m10 >> 2U) & 3U) != 0U) {
+        return 23;
+    }
+    h10 = fnv_mix(h10, static_cast<std::uint64_t>(c5_orig_m10));
+    h10 = fnv_mix(h10, static_cast<std::uint64_t>(c5_sh_m10));
+
+    std::uint32_t ed10_traps = 0;
+    if (ed10_jung_min_barriers == 4ULL &&
+        ed10_barriers[2] == std::pair<std::uint64_t, std::uint64_t>{10, 2} &&
+        ed10_tag_fail_2s2 == 6137ULL && ed10_tag_fail_ind == 5899ULL &&
+        ed10_tag_lucas_diff == 238ULL && ed10_lem53_chord == 6ULL && ed10_lem53_sat_nc5 == 3ULL) {
+        ++ed10_traps;
+    }
+    if (ed10_kk1_checked == 3ULL && ((c5_sh_m10 >> 2U) & 1U) == 1U && ((c5_orig_m10 >> 2U) & 3U) == 0U) {
+        ++ed10_traps;
+    }
+    if (ed10_traps != 2U) return 24;
+    h10 = fnv_mix(h10, static_cast<std::uint64_t>(ed10_traps));
+
     std::printf("PLANE=cpp20_freestanding_zero_heap\n");
     std::printf("SEAM_P19=0x%016llx\n", static_cast<unsigned long long>(h));
     std::printf("SEAM_P19_ED4=0x%016llx\n", static_cast<unsigned long long>(ed4.seam_p19_ed4));
@@ -2204,6 +2337,7 @@ int main() {
     std::printf("SEAM_P19_ED6=0x%016llx\n", static_cast<unsigned long long>(ed6.seam_p19_ed6));
     std::printf("SEAM_P19_ED8=0x%016llx\n", static_cast<unsigned long long>(ed8.seam_p19_ed8));
     std::printf("SEAM_P19_ED9=0x%016llx\n", static_cast<unsigned long long>(ed9.seam_p19_ed9));
+    std::printf("SEAM_P19_ED10=0x%016llx\n", static_cast<unsigned long long>(h10));
     std::printf("THM1_INSTANCES=%llu\n", static_cast<unsigned long long>(thm1_checked));
     std::printf("THM2_INSTANCES=%llu\n", static_cast<unsigned long long>(thm2_checked));
     std::printf("WOODALL_LINING_INSTANCES=%llu\n", static_cast<unsigned long long>(lining_checked));
@@ -2245,13 +2379,25 @@ int main() {
     std::printf("ED9_NONADJ_EQ_FAILS=%llu\n", static_cast<unsigned long long>(ed9.nonadj_eq_fails));
     std::printf("ED9_PATH5_NO_C5_COUNT=%llu\n", static_cast<unsigned long long>(ed9.path5_no_c5_count));
     std::printf("ED9_OP3_CHECKS=%llu\n", static_cast<unsigned long long>(ed9.op3_checks));
+    std::printf("ED10_JUNG_CLOSED=%llu\n", static_cast<unsigned long long>(ed10_jung_closed));
+    std::printf("ED10_JUNG_MIN_BARRIERS=%llu\n", static_cast<unsigned long long>(ed10_jung_min_barriers));
+    std::printf("ED10_TAG_TOTAL=%llu\n", static_cast<unsigned long long>(ed10_tag_total));
+    std::printf("ED10_TAG_FAIL_2S2=%llu\n", static_cast<unsigned long long>(ed10_tag_fail_2s2));
+    std::printf("ED10_TAG_FAIL_INDICATOR=%llu\n", static_cast<unsigned long long>(ed10_tag_fail_ind));
+    std::printf("ED10_TAG_FAIL_BOTH_POS=%llu\n", static_cast<unsigned long long>(ed10_tag_fail_both));
+    std::printf("ED10_TAG_LUCAS_DIFF=%llu\n", static_cast<unsigned long long>(ed10_tag_lucas_diff));
+    std::printf("ED10_LEM53_CHORD_NO_C5=%llu\n", static_cast<unsigned long long>(ed10_lem53_chord));
+    std::printf("ED10_LEM53_SAT_TOTAL=%llu\n", static_cast<unsigned long long>(ed10_lem53_sat_tot));
+    std::printf("ED10_LEM53_SAT_NO_C5=%llu\n", static_cast<unsigned long long>(ed10_lem53_sat_nc5));
+    std::printf("ED10_K_KPLUS1_CHECKED=%llu\n", static_cast<unsigned long long>(ed10_kk1_checked));
     std::printf("ADVERSARIAL_TRAPS=%u/8\n", traps_passed);
     std::printf("ED4_TRAPS=%u/8\n", ed4.ed4_traps_passed);
     std::printf("ED5_TRAPS=%u/4\n", ed5.ed5_traps_passed);
     std::printf("ED6_TRAPS=%u/2\n", ed6.ed6_traps_passed);
     std::printf("ED8_TRAPS=%u/3\n", ed8.ed8_traps_passed);
     std::printf("ED9_TRAPS=%u/3\n", ed9.ed9_traps_passed);
-    std::printf("TOTAL_TRAPS=%u/28\n", traps_passed + ed4.ed4_traps_passed + ed5.ed5_traps_passed + ed6.ed6_traps_passed + ed8.ed8_traps_passed + ed9.ed9_traps_passed);
+    std::printf("ED10_TRAPS=%u/2\n", ed10_traps);
+    std::printf("TOTAL_TRAPS=%u/30\n", traps_passed + ed4.ed4_traps_passed + ed5.ed5_traps_passed + ed6.ed6_traps_passed + ed8.ed8_traps_passed + ed9.ed9_traps_passed + ed10_traps);
     std::printf("STATUS=PASS\n");
     return 0;
 }

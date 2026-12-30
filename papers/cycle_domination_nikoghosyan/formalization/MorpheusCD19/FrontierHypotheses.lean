@@ -299,8 +299,11 @@ theorem jung_shifted_hyperbola_and_minimal_barriers :
      13 * (1 + 2) ≤ 4 * 1 + 2 * 13 + 8 + 1) ∧
     (4 * 3 + 2 * 8 + 8 + 3 = 39 ∧ 8 * (3 + 2) = 40 ∧
      4 * 5 + 2 * 7 + 8 + 5 = 47 ∧ 7 * (5 + 2) = 49 ∧
-     4 * 1 + 2 * 14 + 8 + 1 = 41 ∧ 14 * (1 + 2) = 42) := by
-  refine ⟨?_, ?_, ?_, by norm_num, by norm_num⟩
+     4 * 2 + 2 * 10 + 8 + 2 = 38 ∧ 10 * (2 + 2) = 40 ∧
+     4 * 1 + 2 * 14 + 8 + 1 = 41 ∧ 14 * (1 + 2) = 42 ∧
+     ∀ k q : ℕ, 7 ≤ k → 1 ≤ q →
+       (8 < (k - 5) * q ↔ (7 ≤ k ∧ 5 ≤ q) ∨ (8 ≤ k ∧ 3 ≤ q) ∨ (10 ≤ k ∧ 2 ≤ q) ∨ (14 ≤ k ∧ 1 ≤ q))) := by
+  refine ⟨?_, ?_, ?_, by norm_num, ?_⟩
   · intro x y tail k t q e hk hkt h1 h2 hv2
     have htel := cyclic_list_telescoping_v2 x y tail t (by omega)
     by_cases hA1 : ∃ u1 ∈ x :: y :: tail, maskIsA1 u1 = true
@@ -335,6 +338,34 @@ theorem jung_shifted_hyperbola_and_minimal_barriers :
       zify [hk]; ring
     rw [hexp]; omega
   · intro k q e; ring
+  · refine ⟨by norm_num, by norm_num, by norm_num, by norm_num,
+            by norm_num, by norm_num, by norm_num, by norm_num, ?_⟩
+    intro k q hk hq
+    constructor
+    · intro h
+      by_cases hk14 : 14 ≤ k
+      · exact Or.inr (Or.inr (Or.inr ⟨hk14, hq⟩))
+      · by_cases hk10 : 10 ≤ k
+        · refine Or.inr (Or.inr (Or.inl ⟨hk10, ?_⟩))
+          by_contra hlt
+          have hq1 : q = 1 := by omega
+          subst hq1
+          omega
+        · by_cases hk8 : 8 ≤ k
+          · refine Or.inr (Or.inl ⟨hk8, ?_⟩)
+            by_contra hlt
+            have hqle : q ≤ 2 := by omega
+            have hkle : k - 5 ≤ 4 := by omega
+            have hmul : (k - 5) * q ≤ 4 * 2 := Nat.mul_le_mul hkle hqle
+            omega
+          · have hk7 : k = 7 := by omega
+            subst hk7
+            exact Or.inl ⟨le_rfl, by omega⟩
+    · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩)
+      · have hmul : 2 * 5 ≤ (k - 5) * q := Nat.mul_le_mul (by omega) h2; omega
+      · have hmul : 3 * 3 ≤ (k - 5) * q := Nat.mul_le_mul (by omega) h2; omega
+      · have hmul : 5 * 2 ≤ (k - 5) * q := Nat.mul_le_mul (by omega) h2; omega
+      · have hmul : 9 * 1 ≤ (k - 5) * q := Nat.mul_le_mul (by omega) h2; omega
 
 /-! ### Theorem 12 (`MC-2` Repaired): V1 Counterexamples, `r_2` Witness Separation, & Master `g`-Hyperbola -/
 

@@ -612,7 +612,10 @@ theorem jung_shifted_hyperbola_and_minimal_barriers :
      13 * (1 + 2) ≤ 4 * 1 + 2 * 13 + 8 + 1) ∧
     (4 * 3 + 2 * 8 + 8 + 3 = 39 ∧ 8 * (3 + 2) = 40 ∧
      4 * 5 + 2 * 7 + 8 + 5 = 47 ∧ 7 * (5 + 2) = 49 ∧
-     4 * 1 + 2 * 14 + 8 + 1 = 41 ∧ 14 * (1 + 2) = 42) :=
+     4 * 2 + 2 * 10 + 8 + 2 = 38 ∧ 10 * (2 + 2) = 40 ∧
+     4 * 1 + 2 * 14 + 8 + 1 = 41 ∧ 14 * (1 + 2) = 42 ∧
+     ∀ k q : ℕ, 7 ≤ k → 1 ≤ q →
+       (8 < (k - 5) * q ↔ (7 ≤ k ∧ 5 ≤ q) ∨ (8 ≤ k ∧ 3 ≤ q) ∨ (10 ≤ k ∧ 2 ≤ q) ∨ (14 ≤ k ∧ 1 ≤ q))) :=
   MorpheusCD19.jung_shifted_hyperbola_and_minimal_barriers
 
 theorem shifted_master_g_hyperbola_and_lam5_wall :

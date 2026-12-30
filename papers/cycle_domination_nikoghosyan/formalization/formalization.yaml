@@ -326,7 +326,7 @@ automation:
       notes: "Authored and verified 22/22 Mathlib4 v4.36.0 V1/V2/V3 proofs including universal unit-band Kelmans path lifting, n <= 5 2-connected minimality, complete cyclic-order mask extraction from SimpleCycle G c, end-to-end Bondy/Jung/Master-g/Smith/Lemma 5.4 composition, and Open Problem 3 closures under sole human direction."
     - method: "autonomous"
       model: "Morpheus-AutoProver-v0.3"
-      notes: "Cross-checked native Morpheus deterministic 4-plane SEAM_P19, SEAM_P19_ED4, SEAM_P19_ED5, SEAM_P19_ED6, SEAM_P19_ED8, and SEAM_P19_ED9 verifier parity."
+      notes: "Cross-checked native Morpheus deterministic 4-plane SEAM_P19, SEAM_P19_ED4, SEAM_P19_ED5, SEAM_P19_ED6, SEAM_P19_ED8, SEAM_P19_ED9, and SEAM_P19_ED10 verifier parity."
 
 fidelity:
   statement_alignment: "exact"
@@ -420,11 +420,11 @@ alignment:
       module: "Solution"
       status: "proved"
       note: "Complete proof of the List (Fin 7) 1-bit telescoping Lemma 5.1 and k = 4/6 arithmetic; cyclic-order mask extraction and end-to-end SimpleGraph V composition are discharged in Theorem 21."
-    - source_statement: "Paper #19 Thm 25 Charging Component (V2/V3): Universal List (Fin 7) two-branch Jung charging with explicit e = d_ext(v_2), shifted hyperbola 8 - (k-5)q - e, and barriers (8,3)/(7,5)/(14,1) (composed end-to-end in Thm 21)"
+    - source_statement: "Paper #19 Thm 25 Charging Component (V2/V3): Universal List (Fin 7) two-branch Jung charging with explicit e = d_ext(v_2), shifted hyperbola 8 - (k-5)q - e, and universal 4 minimal barriers (7,5)/(8,3)/(10,2)/(14,1) (composed end-to-end in Thm 21)"
       lean: "MorpheusCD19Challenge.jung_shifted_hyperbola_and_minimal_barriers"
       module: "Solution"
       status: "proved"
-      note: "Complete proof of the List (Fin 7) two-branch Jung charging law and shifted hyperbola; cyclic-order mask extraction on SimpleGraph V is discharged in Theorem 21."
+      note: "Complete proof of the List (Fin 7) two-branch Jung charging law, shifted hyperbola, and universal 4-barrier characterization; cyclic-order mask extraction on SimpleGraph V is discharged in Theorem 21."
     - source_statement: "Paper #19 Thm 26 Witnesses & Charging Component (V1/V2): V1 H(5, 4) r_2 = 1 vs K_{q+4} vee (q+5) P_4 r = r_2 = e = 0 (+10 wall) and K_{q+3} vee (q+4) P_3 (+4), plus V2 Master g-hyperbola (composed in Thm 21 & upgraded in Thm 22)"
       lean: "MorpheusCD19Challenge.shifted_master_g_hyperbola_and_lam5_wall"
       module: "Solution"

@@ -4,6 +4,11 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
+- **Paper `#19` Edition 10 Part 1 (`NEG-M83` Round-4 Moderation Closures, `174` Lean `4.36.0` Proofs, `24` `.mph` Certs [`463` TauCeti], & Four-Language `SEAM_P19_ED10=0x96856b81006fb82b`):**
+  - Logged permanent negative **`NEG-M83`** in [`NEGATIVES.md`](NEGATIVES.md) (`175` unique `NEG-*` IDs) recording all December 28, 2026 Round-4 Hexagon moderation closures (`ERR-CD-30`–`ERR-CD-32`, `MQ = 8/8`).
+  - Upgraded Mathlib4 `v4.36.0` `jung_shifted_hyperbola_and_minimal_barriers` (`Challenge.lean` `995L <= 1,000L`, `22/22` complete `ACCEPTED` across 3-kernel `lake comparator` + Gate `F8`) to prove the universal 4-barrier Pareto frontier `(7,5), (8,3), (10,2), (14,1)`, added choice-free Pure Lean `4.36.0` [`Edition10Closures.lean`](papers/cycle_domination_nikoghosyan/lean/CycleDominationCore/Edition10Closures.lean) (`sol_66`–`sol_69`, **`82/82` choice-free**, `0 Classical.choice`, `0 sorryAx`, **`174` Lean 4 theorems total**), and expanded [`morpheus/proofs/cycle_domination_p19.mph`](morpheus/proofs/cycle_domination_p19.mph) to **`24` `L4_Sealed` certs** (`463` cumulative TauCeti theorems).
+  - Added four-language `0`-bit `SEAM_P19_ED10=0x96856b81006fb82b` (`E14` + `T29`–`T30` -> **`30/30` paired boundary controls**, `MCC = 1.000`) across Python 3.12, Zero-Crate Rust Ed. 2024, Dual-Compiler Freestanding C++20, and Pure Java 21 while preserving `SEAM_P19`..`SEAM_P19_ED9`.
+
 ## [1.32.0] - 2026-12-30
 
 ### Discharged, Audited & Released — Paper `#20` Edition 4 `v1.32.0` (*Intersection-First Primal–Dual Flatness, Time-Reversal Symmetry, and Rank-Barrier Geometry in Discrete-Time Control*, `hexagon:2612.08538`; Canonical APA 7th Professional Title Page & Frontmatter, `PRISMA-Math v1.8`, `10/10` End-to-End Pure-TikZ + Dual `150/300 DPI` QA, `31 pp` Zero-Warning Monograph, Round-2 Moderation Closure `MC-3` / `ERR-19` / `NEG-M82`, `56` Lean `4.36.0` Proofs [`14/14` Complete `V1` Mathlib4 `0` Partial + `42` Choice-Free], `18` `.mph` Certs [`461` TauCeti], Four-Language `SEAM_P20_ED4=0x118b7cbc294aa827`, `26/26` Paired Controls `MCC=1.000`, `8/8` Hybrid Bound Test, & Hardened `M9` Guard; `Ashton Wilson`, `Ergentics, LLC`)

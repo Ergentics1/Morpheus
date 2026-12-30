@@ -150,3 +150,13 @@ theorem p19_ed9_g4_plus7_and_lemma53_sum :
     forall q : Int,
         (2 * (q + 2) + 2 * (q + 2) + (q + 1) + 8) - 5 * (q + 2) == 7
     by auto
+
+-- 8. Edition-10 Round-4 Moderation Closures: 4th Jung Barrier (10, 2) & K_{k,k+1} Smith Scope (2k < 4k)
+theorem p19_ed10_jung_fourth_barrier_10_2 :
+    (4 * 2 + 2 * 10 + 8 + 2) - 10 * (2 + 2) == -2
+    by auto
+
+theorem p19_ed10_smith_k_kplus1_2k_lt_4k :
+    forall k : Rat, k >= 2 =>
+        4 * k - 2 * k >= 4
+    by auto
