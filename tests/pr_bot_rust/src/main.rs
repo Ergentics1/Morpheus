@@ -646,6 +646,17 @@ const RESEARCH_VS_ENGINEERING_JARGON_PHRASES: &[&str] = &[
     "list (fin",
     "\\mathrm{list}\\;\\mathrm{fin}",
     "staged (unregistered)",
+    "engineering jargon",
+    "testing jargon",
+    "engineering and testing",
+    "computational-testing",
+    "verbatim code",
+    "code expression",
+    "zero-tautology",
+    "unit test",
+    "hardcoded",
+    "bug fix",
+    "software-engineering",
 ];
 
 const PRISMA_SPEC_FORBIDDEN_ENGINEERING_TOKENS: &[&str] = &[
@@ -3014,6 +3025,9 @@ fn run_self_test_core(repo_root: &Path) -> Result<(String, usize, u64), String> 
                 let bad_tex_syntax = format!(
                     "{base_hdr}We mechanize over SimpleGraph (Fin 6) and List (Fin 7) from pull request #38.\n\\end{{document}}\n"
                 );
+                let bad_tex_errata = format!(
+                    "{base_hdr}ERR-X & Legacy figures & replaced engineering and testing jargon, computational-testing labels, and verbatim code expression.\n\\end{{document}}\n"
+                );
                 let bad_fig = concat!(
                     "% Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n",
                     "\\documentclass[tikz,border=4pt]{standalone}\n",
@@ -3031,6 +3045,12 @@ fn run_self_test_core(repo_root: &Path) -> Result<(String, usize, u64), String> 
                 let e_syn = validate_file_content(
                     "papers/demo/paper/demo.tex",
                     bad_tex_syntax.as_bytes(),
+                    true,
+                    false,
+                );
+                let e_errata = validate_file_content(
+                    "papers/demo/paper/demo.tex",
+                    bad_tex_errata.as_bytes(),
                     true,
                     false,
                 );
@@ -3060,12 +3080,13 @@ fn run_self_test_core(repo_root: &Path) -> Result<(String, usize, u64), String> 
                 );
                 let ok_spec = validate_file_content(
                     "PRISMA-M.md",
-                    b"# PRISMA-Math v1.4\nTool-agnostic scholarly reporting standard separating Layer A research from Layer B engineering.\n",
+                    b"# PRISMA-Math v1.8\nTool-agnostic scholarly reporting standard separating Layer A research from Layer B engineering.\n",
                     false,
                     false,
                 );
                 e_eng.iter().any(|e| e.contains("(B27)"))
                     && e_syn.iter().any(|e| e.contains("(B27)"))
+                    && e_errata.iter().any(|e| e.contains("(B27)"))
                     && e_fig.iter().any(|e| e.contains("(B27)"))
                     && bad_spec.iter().any(|e| e.contains("(B27)"))
                     && ok_tex.is_empty()

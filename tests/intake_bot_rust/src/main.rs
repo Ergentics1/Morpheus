@@ -4091,11 +4091,15 @@ fn check_apa_editorial_float_barrier_lexical_and_prisma_parity(
 ///   4. Enforces pure-vector graphical fidelity inside active `PRISMA-M` / `STRICT-APA+PRISMA` `.tex`
 ///      manuscripts: forbids raster/SVG chart embeds (`.svg`, `.png`, `.jpg`, `.jpeg`) in
 ///      `\includegraphics` directives (requiring pure-vector `%PDF-1.4` figures).
+///   5. On `PRISMA-Math v1.8+` manuscripts (`§6.2`), requires every included figure PDF
+///      (`figures/<stem>.pdf`) to have a paired reproducible pure-vector `.tex` source
+///      (`paper/figures/<stem>.tex`), rejecting opaque externally rendered binary-only figure PDFs.
 fn check_prisma_m_standard_and_graphical_fidelity(
     tex: &str,
     bib: &str,
     prisma_m_spec: Option<&str>,
     strict_graphical_active: bool,
+    fig_tex_stems: Option<&BTreeSet<String>>,
     label: &str,
 ) -> Vec<String> {
     let mut errs = Vec::new();
@@ -4153,6 +4157,7 @@ fn check_prisma_m_standard_and_graphical_fidelity(
         }
     }
 
+    let require_source_backed_tikz = active_tex.contains("PRISMA-Math v1.8");
     if strict_graphical_active || active_tex.contains("PRISMA-Math") || active_tex.contains("PRISMA-M") {
         let bytes = active_tex.as_bytes();
         let needle = b"\\includegraphics";
@@ -4173,12 +4178,27 @@ fn check_prisma_m_standard_and_graphical_fidelity(
             }
             if p < bytes.len() && bytes[p] == b'{' {
                 if let Some(ce) = active_tex[p + 1..].find('}') {
-                    let arg = active_tex[p + 1..p + 1 + ce].trim().to_ascii_lowercase();
+                    let raw_arg = active_tex[p + 1..p + 1 + ce].trim();
+                    let arg = raw_arg.to_ascii_lowercase();
                     for bad_ext in [".svg", ".png", ".jpg", ".jpeg"] {
                         if arg.ends_with(bad_ext) {
                             errs.push(format!(
                                 "{label}.tex: \\includegraphics{{{arg}}} uses non-vector/forbidden `{bad_ext}` asset; PRISMA-M graphical fidelity requires pure-vector `%PDF-1.4` figures (I44)."
                             ));
+                        }
+                    }
+                    if require_source_backed_tikz {
+                        if let Some(stems) = fig_tex_stems {
+                            if arg.ends_with(".pdf") {
+                                let normalized = raw_arg.strip_prefix("./").unwrap_or(raw_arg);
+                                let fname = normalized.rsplit('/').next().unwrap_or(normalized);
+                                let stem = fname.strip_suffix(".pdf").unwrap_or(fname);
+                                if !stem.is_empty() && !stems.contains(stem) {
+                                    errs.push(format!(
+                                        "{label}.tex: \\includegraphics{{{raw_arg}}} lacks paired pure-vector `.tex` source `paper/figures/{stem}.tex`; PRISMA-Math v1.8 §6.2 forbids opaque binary-only figure PDFs (I44)."
+                                    ));
+                                }
+                            }
                         }
                     }
                     pos = p + 1 + ce + 1;
@@ -4919,6 +4939,17 @@ const RESEARCH_VS_ENGINEERING_JARGON_PHRASES: &[&str] = &[
     "list (fin",
     "\\mathrm{list}\\;\\mathrm{fin}",
     "staged (unregistered)",
+    "engineering jargon",
+    "testing jargon",
+    "engineering and testing",
+    "computational-testing",
+    "verbatim code",
+    "code expression",
+    "zero-tautology",
+    "unit test",
+    "hardcoded",
+    "bug fix",
+    "software-engineering",
 ];
 
 /// Software-engineering, CI/bot-gate, and repository-internal tokens forbidden inside
@@ -4954,13 +4985,14 @@ const PRISMA_SPEC_FORBIDDEN_ENGINEERING_TOKENS: &[&str] = &[
     "b27",
 ];
 
-/// Rule `I48` (PRISMA-Math v1.4 §11 Research-vs-Engineering Hygiene & Zero Tooling-Jargon
-/// Bundling — `G26` / `NEG-E53`):
+/// Rule `I48` (PRISMA-Math v1.4–v1.8 §11–§11.2 Research-vs-Engineering Hygiene, Zero
+/// Tooling-Jargon Bundling, & Errata-Ledger Anti-Contamination — `G26` / `NEG-E53`):
 ///   1. Verifies root `PRISMA-M.md` defines `PRISMA-Math v1.4` Section 11 (`Layer A` vs. `Layer B`
-///      separation), keeps Section 7 clean of PRNG/hash/checker directives, and itself contains
+///      separation) and `PRISMA-Math v1.8` Section `11.2 Errata-Ledger Anti-Contamination`,
+///      keeps Section 7 clean of PRNG/hash/checker directives, and itself contains
 ///      zero Morpheus repo paths, CI/bot gate IDs, or software-engineering tooling tokens.
 ///   2. On every active non-exempt `.tex` manuscript and standalone vector figure (`strict_i48_active`),
-///      rejects software-engineering, DevOps, sandbox, PRNG-hash, and Lean-syntax jargon.
+///      rejects software-engineering, DevOps, sandbox, PRNG-hash, Lean-syntax, and errata-laundering jargon.
 fn check_research_vs_engineering_hygiene(
     prisma_spec: Option<&str>,
     tex: &str,
@@ -4972,14 +5004,16 @@ fn check_research_vs_engineering_hygiene(
     if let Some(spec) = prisma_spec {
         for req in [
             "PRISMA-Math v1.4",
+            "PRISMA-Math v1.8",
             "Research-vs-Engineering Hygiene",
             "Zero Tooling-Jargon Bundling",
+            "11.2 Errata-Ledger Anti-Contamination",
             "Layer A",
             "Layer B",
         ] {
             if !spec.contains(req) {
                 errs.push(format!(
-                    "PRISMA-M.md: Section 11 missing required PRISMA-Math v1.4 clause `{req}` (I48)."
+                    "PRISMA-M.md: Section 11 missing required PRISMA-Math v1.4–v1.8 clause `{req}` (I48)."
                 ));
             }
         }
@@ -5589,11 +5623,23 @@ fn audit_paper_dir_with_shared(
             strict_i43_active,
             &rel,
         ));
+        let mut fig_tex_stems = BTreeSet::new();
+        if let Ok(rd) = fs::read_dir(paper_sub.join("figures")) {
+            for e in rd.flatten() {
+                let p = e.path();
+                if p.is_file() && p.extension().and_then(|s| s.to_str()) == Some("tex") {
+                    if let Some(stem) = p.file_stem().and_then(|s| s.to_str()) {
+                        fig_tex_stems.insert(stem.to_string());
+                    }
+                }
+            }
+        }
         errs.extend(check_prisma_m_standard_and_graphical_fidelity(
             &tex_text,
             &combined_bib_text,
             None,
             strict_i43_active,
+            Some(&fig_tex_stems),
             &rel,
         ));
         errs.extend(check_moderation_triage_and_verification_scope(
@@ -6727,6 +6773,12 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     "We adopt PRISMA-M v1.0 \\citep{page2021,wilson2026prismam}.\n",
                     "\\includegraphics[width=\\linewidth]{figures/fig1.pdf}\n",
                 );
+                let good_v18_tex = concat!(
+                    "We adopt PRISMA-Math v1.8 \\citep{page2021,wilson2026prismam}.\n",
+                    "\\includegraphics[width=\\linewidth]{figures/fig1.pdf}\n",
+                );
+                let good_stems: BTreeSet<String> = ["fig1".to_string()].into_iter().collect();
+                let empty_stems: BTreeSet<String> = BTreeSet::new();
                 let good_bib = "@article{page2021, year={2021}}\n@misc{wilson2026prismam, year={2026}}\n";
                 let bad_spell = good_tex.replace("PRISMA-M", "PRISM-M");
                 let bad_no_pm_cite = good_tex.replace(",wilson2026prismam", "");
@@ -6735,35 +6787,43 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                 let bad_svg = good_tex.replace("fig1.pdf", "fig1.svg");
                 let bad_png = good_tex.replace("fig1.pdf", "fig1.png");
                 check_prisma_m_standard_and_graphical_fidelity(
-                    good_tex, good_bib, Some(good_spec), true, "t",
+                    good_tex, good_bib, Some(good_spec), true, Some(&empty_stems), "t",
                 )
                 .is_empty()
-                    && !check_prisma_m_standard_and_graphical_fidelity(
-                        good_tex, good_bib, Some(bad_spec), true, "t",
+                    && check_prisma_m_standard_and_graphical_fidelity(
+                        good_v18_tex, good_bib, Some(good_spec), true, Some(&good_stems), "t",
                     )
                     .is_empty()
                     && !check_prisma_m_standard_and_graphical_fidelity(
-                        &bad_spell, good_bib, Some(good_spec), true, "t",
+                        good_v18_tex, good_bib, Some(good_spec), true, Some(&empty_stems), "t",
                     )
                     .is_empty()
                     && !check_prisma_m_standard_and_graphical_fidelity(
-                        &bad_no_pm_cite, good_bib, Some(good_spec), true, "t",
+                        good_tex, good_bib, Some(bad_spec), true, None, "t",
                     )
                     .is_empty()
                     && !check_prisma_m_standard_and_graphical_fidelity(
-                        &bad_no_page_cite, good_bib, Some(good_spec), true, "t",
+                        &bad_spell, good_bib, Some(good_spec), true, None, "t",
                     )
                     .is_empty()
                     && !check_prisma_m_standard_and_graphical_fidelity(
-                        good_tex, bad_no_pm_bib, Some(good_spec), true, "t",
+                        &bad_no_pm_cite, good_bib, Some(good_spec), true, None, "t",
                     )
                     .is_empty()
                     && !check_prisma_m_standard_and_graphical_fidelity(
-                        &bad_svg, good_bib, Some(good_spec), true, "t",
+                        &bad_no_page_cite, good_bib, Some(good_spec), true, None, "t",
                     )
                     .is_empty()
                     && !check_prisma_m_standard_and_graphical_fidelity(
-                        &bad_png, good_bib, Some(good_spec), true, "t",
+                        good_tex, bad_no_pm_bib, Some(good_spec), true, None, "t",
+                    )
+                    .is_empty()
+                    && !check_prisma_m_standard_and_graphical_fidelity(
+                        &bad_svg, good_bib, Some(good_spec), true, None, "t",
+                    )
+                    .is_empty()
+                    && !check_prisma_m_standard_and_graphical_fidelity(
+                        &bad_png, good_bib, Some(good_spec), true, None, "t",
                     )
                     .is_empty()
             },
@@ -7044,6 +7104,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     "## 8. External Moderation\n",
                     "## 11. Research-vs-Engineering Hygiene & Zero Tooling-Jargon Bundling (PRISMA-Math v1.4)\n",
                     "Layer A vs Layer B separation.\n",
+                    "### 11.2 Errata-Ledger Anti-Contamination Rule (PRISMA-Math v1.8)\n",
                 );
                 let bad_s11_missing = "## 7. Acknowledgments\nClean.\n## 8. External Moderation\nPRISMA-Math v1.4\n";
                 let bad_s7_jargon = concat!(
@@ -7051,17 +7112,20 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     "## 8. External Moderation\n",
                     "## 11. Research-vs-Engineering Hygiene & Zero Tooling-Jargon Bundling (PRISMA-Math v1.4)\n",
                     "Layer A vs Layer B.\n",
+                    "### 11.2 Errata-Ledger Anti-Contamination Rule (PRISMA-Math v1.8)\n",
                 );
                 let bad_spec_bundled = concat!(
                     "## 7. Acknowledgments\nClean.\n",
                     "## 8. External Moderation\n",
                     "## 11. Research-vs-Engineering Hygiene & Zero Tooling-Jargon Bundling (PRISMA-Math v1.4)\n",
                     "Layer A vs Layer B enforced by tests/intake_bot_rust (I48) and bwrap.\n",
+                    "### 11.2 Errata-Ledger Anti-Contamination Rule (PRISMA-Math v1.8)\n",
                 );
                 let clean_tex = "\\section{Proof}\nAll theorems are proved directly from first principles and formally checked in Lean 4 using propext and Quot.sound.\n";
                 let bad_tex_plane = "\\section{Verification}\nVerified across six-plane compiled verifiers in an isolated sandbox using bwrap and lake comparator (nanoda, con-ron).\n";
                 let bad_tex_syntax = "\\section{Formalization}\nProved over SimpleGraph (Fin 6) and List (Fin 7) from pull request #38.\n";
                 let bad_tex_hash = "\\section*{Acknowledgments}\nKeyed SplitMix64 and FNV-1a seam hashes certify zero drift.\n";
+                let bad_tex_errata = "\\texttt{ERR-X} & Legacy labels & Replaced engineering and testing jargon, computational-testing terminology, and verbatim code expression. \\\\\n";
                 let clean_figs = vec![("fig1".to_string(), "\\begin{tikzpicture}\\node {$f(x) = x^2$};\\end{tikzpicture}\n".to_string())];
                 let bad_figs = vec![("fig1".to_string(), "\\begin{tikzpicture}\\node {Zero-Trust 6-Plane Sandbox};\\end{tikzpicture}\n".to_string())];
                 PRE_I48_PUBLISHED_EXEMPT.len() <= 2
@@ -7072,6 +7136,7 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     && !check_research_vs_engineering_hygiene(None, bad_tex_plane, &clean_figs, true, "t").is_empty()
                     && !check_research_vs_engineering_hygiene(None, bad_tex_syntax, &clean_figs, true, "t").is_empty()
                     && !check_research_vs_engineering_hygiene(None, bad_tex_hash, &clean_figs, true, "t").is_empty()
+                    && !check_research_vs_engineering_hygiene(None, bad_tex_errata, &clean_figs, true, "t").is_empty()
                     && !check_research_vs_engineering_hygiene(None, clean_tex, &bad_figs, true, "t").is_empty()
             },
         ),
@@ -7257,6 +7322,7 @@ fn main() -> ExitCode {
                     "",
                     Some(&spec),
                     false,
+                    None,
                     "PRISMA-M",
                 ));
                 all_errs.extend(check_moderation_triage_and_verification_scope(
