@@ -23,6 +23,7 @@ mod edition5_repairs;
 mod edition6_bridges;
 mod edition8_realizability;
 mod edition9_closures;
+mod edition10_closures;
 mod hypotheses_h1_h10;
 
 const MAX_N: usize = 32;
@@ -835,6 +836,7 @@ fn main() {
     let ed6 = edition6_bridges::run_ed6_verification();
     let ed8 = edition8_realizability::run_ed8_verification();
     let ed9 = edition9_closures::run_ed9_verification();
+    let ed10 = edition10_closures::run_ed10_verification();
     println!("PLANE=rust_ed2024_zero_crate");
     println!("SEAM_P19=0x{:016x}", r.seam_digest);
     println!("SEAM_P19_ED4=0x{:016x}", ed4.seam_p19_ed4);
@@ -842,6 +844,7 @@ fn main() {
     println!("SEAM_P19_ED6=0x{:016x}", ed6.seam_p19_ed6);
     println!("SEAM_P19_ED8=0x{:016x}", ed8.seam_p19_ed8);
     println!("SEAM_P19_ED9=0x{:016x}", ed9.seam_p19_ed9);
+    println!("SEAM_P19_ED10=0x{:016x}", ed10.seam_p19_ed10);
     println!("THM1_INSTANCES={}", r.thm1_checked);
     println!("THM2_INSTANCES={}", r.thm2_checked);
     println!("WOODALL_LINING_INSTANCES={}", r.lining_checked);
@@ -883,20 +886,33 @@ fn main() {
     println!("ED9_NONADJ_EQ_FAILS={}", ed9.nonadj_eq_fails);
     println!("ED9_PATH5_NO_C5_COUNT={}", ed9.path5_no_c5_count);
     println!("ED9_OP3_CHECKS={}", ed9.op3_checks);
+    println!("ED10_JUNG_CLOSED={}", ed10.jung_closed);
+    println!("ED10_JUNG_MIN_BARRIERS={}", ed10.jung_min_barriers);
+    println!("ED10_TAG_TOTAL={}", ed10.tag_total);
+    println!("ED10_TAG_FAIL_2S2={}", ed10.tag_fail_2s2);
+    println!("ED10_TAG_FAIL_INDICATOR={}", ed10.tag_fail_indicator);
+    println!("ED10_TAG_FAIL_BOTH_POS={}", ed10.tag_fail_both_pos);
+    println!("ED10_TAG_LUCAS_DIFF={}", ed10.tag_lucas_diff);
+    println!("ED10_LEM53_CHORD_NO_C5={}", ed10.lem53_chord_no_c5);
+    println!("ED10_LEM53_SAT_TOTAL={}", ed10.lem53_sat_total);
+    println!("ED10_LEM53_SAT_NO_C5={}", ed10.lem53_sat_no_c5);
+    println!("ED10_K_KPLUS1_CHECKED={}", ed10.k_kplus1_checked);
     println!("ADVERSARIAL_TRAPS={}/8", r.traps_passed);
     println!("ED4_TRAPS={}/8", ed4.ed4_traps_passed);
     println!("ED5_TRAPS={}/4", ed5.ed5_traps_passed);
     println!("ED6_TRAPS={}/2", ed6.ed6_traps_passed);
     println!("ED8_TRAPS={}/3", ed8.ed8_traps_passed);
     println!("ED9_TRAPS={}/3", ed9.ed9_traps_passed);
+    println!("ED10_TRAPS={}/2", ed10.ed10_traps_passed);
     println!(
-        "TOTAL_TRAPS={}/28",
+        "TOTAL_TRAPS={}/30",
         r.traps_passed
             + ed4.ed4_traps_passed
             + ed5.ed5_traps_passed
             + ed6.ed6_traps_passed
             + ed8.ed8_traps_passed
             + ed9.ed9_traps_passed
+            + ed10.ed10_traps_passed
     );
     println!("STATUS=PASS");
 }
@@ -956,6 +972,19 @@ mod tests {
         assert_eq!(ed9.path5_no_c5_count, 6);
         assert_eq!(ed9.op3_checks, 14);
         assert_eq!(ed9.ed9_traps_passed, 3);
+        let ed10 = edition10_closures::run_ed10_verification();
+        assert_eq!(ed10.jung_closed, 12);
+        assert_eq!(ed10.jung_min_barriers, 4);
+        assert_eq!(ed10.tag_total, 9837);
+        assert_eq!(ed10.tag_fail_2s2, 6137);
+        assert_eq!(ed10.tag_fail_indicator, 5899);
+        assert_eq!(ed10.tag_fail_both_pos, 5128);
+        assert_eq!(ed10.tag_lucas_diff, 238);
+        assert_eq!(ed10.lem53_chord_no_c5, 6);
+        assert_eq!(ed10.lem53_sat_total, 16);
+        assert_eq!(ed10.lem53_sat_no_c5, 3);
+        assert_eq!(ed10.k_kplus1_checked, 3);
+        assert_eq!(ed10.ed10_traps_passed, 2);
     }
 
     #[test]

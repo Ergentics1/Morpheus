@@ -146,7 +146,7 @@ fn test_all_five_proof_modules_and_lean_export() {
         ("hexagon_2612_00613_horizon_hs1.mph", 14usize),
         ("horizon_hs3_nullcone_hagedorn.mph", 40usize),
         ("horizon_p18_meta_analysis.mph", 30usize),
-        ("cycle_domination_p19.mph", 22usize),
+        ("cycle_domination_p19.mph", 24usize),
         ("discrete_time_flatness_p20.mph", 18usize),
         ("spectral_graph_interlacing_p21.mph", 80usize),
         ("spectral_graph_p21_frontier_targets.mph", 38usize),

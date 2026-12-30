@@ -620,9 +620,9 @@ theorem bondy_v2_charging_and_k4_dirac_annihilation :
     (3 * (27 * 28 / 2) + 21 * (2 * 21 + 2 - 1) = 2037) := by
   sorry
 
-/-- Theorem 11 (`V2`/`V3` cyclic-list model / `partial` to graph-level Jung, Paper #19 Thm 25):
-Two-branch `List (Fin 7)` Jung charging with explicit external degree `e = d_ext(v_2)`, exact
-shifted hyperbola `M_Jung = 8 - (k - 5)q - e`, and minimal refutation barriers `(8,3), (7,5), (14,1)`. -/
+/-- Theorem 11 (`V2`/`V3` cyclic-list model, Paper #19 Thm 25): Two-branch `List (Fin 7)` Jung
+charging with explicit external degree `e = d_ext(v_2)`, exact shifted hyperbola `8 - (k - 5)q - e`,
+and universal characterization of all four minimal barriers `(7,5), (8,3), (10,2), (14,1)`. -/
 theorem jung_shifted_hyperbola_and_minimal_barriers :
     (∀ (x y : Fin 7) (tail : List (Fin 7)) (k t q e : ℕ),
       5 ≤ k → k - 1 ≤ t →
@@ -634,13 +634,14 @@ theorem jung_shifted_hyperbola_and_minimal_barriers :
     (∀ k q : ℕ, 5 ≤ k →
       (k * (q + 2) ≤ 4 * q + 2 * k + 8 + q ↔ (k - 5) * q ≤ 8)) ∧
     (∀ k q e : ℝ, (4 * q + 2 * k + 8 + q - e) - k * (q + 2) = 8 - (k - 5) * q - e) ∧
-    (7 * (3 + 2) ≤ 4 * 3 + 2 * 7 + 8 + 3 ∧
-     7 * (4 + 2) ≤ 4 * 4 + 2 * 7 + 8 + 4 ∧
-     9 * (2 + 2) ≤ 4 * 2 + 2 * 9 + 8 + 2 ∧
-     13 * (1 + 2) ≤ 4 * 1 + 2 * 13 + 8 + 1) ∧
+    (7 * (3 + 2) ≤ 4 * 3 + 2 * 7 + 8 + 3 ∧ 7 * (4 + 2) ≤ 4 * 4 + 2 * 7 + 8 + 4 ∧
+     9 * (2 + 2) ≤ 4 * 2 + 2 * 9 + 8 + 2 ∧ 13 * (1 + 2) ≤ 4 * 1 + 2 * 13 + 8 + 1) ∧
     (4 * 3 + 2 * 8 + 8 + 3 = 39 ∧ 8 * (3 + 2) = 40 ∧
      4 * 5 + 2 * 7 + 8 + 5 = 47 ∧ 7 * (5 + 2) = 49 ∧
-     4 * 1 + 2 * 14 + 8 + 1 = 41 ∧ 14 * (1 + 2) = 42) := by
+     4 * 2 + 2 * 10 + 8 + 2 = 38 ∧ 10 * (2 + 2) = 40 ∧
+     4 * 1 + 2 * 14 + 8 + 1 = 41 ∧ 14 * (1 + 2) = 42 ∧
+     ∀ k q : ℕ, 7 ≤ k → 1 ≤ q →
+       (8 < (k - 5) * q ↔ (7 ≤ k ∧ 5 ≤ q) ∨ (8 ≤ k ∧ 3 ≤ q) ∨ (10 ≤ k ∧ 2 ≤ q) ∨ (14 ≤ k ∧ 1 ≤ q))) := by
   sorry
 
 /-- Theorem 12 (`V1` `SimpleGraph` witnesses + `V2` Master-`g` law / `partial` to graph-level

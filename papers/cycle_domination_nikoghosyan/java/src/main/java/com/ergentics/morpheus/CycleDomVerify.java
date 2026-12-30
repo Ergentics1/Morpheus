@@ -1630,6 +1630,126 @@ public final class CycleDomVerify {
         check(ed9Traps == 3, "ed9 traps 26..28");
         h9 = fnvMix(h9, ed9Traps);
 
+        // Edition-10 Closures: E14 & T29-T30 (SEAM_P19_ED10)
+        long h10 = fnvMix(FNV_OFFSET, 0x5031395f45443130L);
+        long ed10JungClosed = 0L;
+        long ed10JungMinBarriers = 0L;
+        long[][] ed10Barriers = new long[4][2];
+        for (long k = 7L; k <= 30L; k++) {
+            for (long q = 1L; q <= 30L; q++) {
+                if ((k - 5L) * q <= 8L) {
+                    ed10JungClosed++;
+                } else {
+                    boolean domK = k > 7L && (k - 6L) * q > 8L;
+                    boolean domQ = q > 1L && (k - 5L) * (q - 1L) > 8L;
+                    if (!domK && !domQ) {
+                        check(ed10JungMinBarriers < 4L, "jung barrier overflow");
+                        ed10Barriers[(int) ed10JungMinBarriers][0] = k;
+                        ed10Barriers[(int) ed10JungMinBarriers][1] = q;
+                        ed10JungMinBarriers++;
+                        h10 = fnvMix(h10, k * 64L + q);
+                    }
+                }
+            }
+        }
+        check(ed10JungClosed == 12L && ed10JungMinBarriers == 4L
+            && ed10Barriers[0][0] == 7L && ed10Barriers[0][1] == 5L
+            && ed10Barriers[1][0] == 8L && ed10Barriers[1][1] == 3L
+            && ed10Barriers[2][0] == 10L && ed10Barriers[2][1] == 2L
+            && ed10Barriers[3][0] == 14L && ed10Barriers[3][1] == 1L, "jung 4 barriers");
+        h10 = fnvMix(h10, ed10JungClosed);
+        h10 = fnvMix(h10, ed10JungMinBarriers);
+
+        long ed10TagTotal = 0L, ed10TagFail2s2 = 0L, ed10TagFailInd = 0L, ed10TagFailBoth = 0L;
+        for (int len = 2; len <= 8; len++) {
+            int totalSeqs = 1;
+            for (int i = 0; i < len; i++) totalSeqs *= 3;
+            int[] ed10Seq = new int[len];
+            for (int code = 0; code < totalSeqs; code++) {
+                int tmp = code, n1 = 0, n2 = 0, s = 0;
+                for (int pos = 0; pos < len; pos++) {
+                    int tg = tmp % 3;
+                    tmp /= 3;
+                    ed10Seq[pos] = tg;
+                    if (tg == 0) n1++;
+                    else if (tg == 1) n2++;
+                    else s++;
+                }
+                int cross = 0;
+                for (int pos = 0; pos < len; pos++) {
+                    int nxt = (pos + 1 < len) ? (pos + 1) : 0;
+                    if (ed10Seq[pos] == 2 || ed10Seq[nxt] == 2 || ed10Seq[pos] != ed10Seq[nxt]) cross++;
+                }
+                boolean both = (n1 > 0 && n2 > 0);
+                if (cross < 2 * s + 2) {
+                    ed10TagFail2s2++;
+                    if (both) ed10TagFailBoth++;
+                }
+                int indRhs = 2 * s + (both ? 2 : 0);
+                if (cross < indRhs) ed10TagFailInd++;
+                ed10TagTotal++;
+            }
+        }
+        long ed10TagLucasDiff = ed10TagFail2s2 - ed10TagFailInd;
+        check(ed10TagTotal == 9837L && ed10TagFail2s2 == 6137L && ed10TagFailInd == 5899L
+            && ed10TagFailBoth == 5128L && ed10TagLucasDiff == 238L, "ed10 tag counts");
+        h10 = fnvMix(h10, ed10TagTotal);
+        h10 = fnvMix(h10, ed10TagFail2s2);
+        h10 = fnvMix(h10, ed10TagFailInd);
+        h10 = fnvMix(h10, ed10TagFailBoth);
+        h10 = fnvMix(h10, ed10TagLucasDiff);
+
+        long ed10Lem53Chord = 0L, ed10Lem53SatTot = 0L, ed10Lem53SatNc5 = 0L;
+        for (int mask = 0; mask < 32; mask++) {
+            boolean isSat = (mask & 8) != 0;
+            boolean noC5 = !hasC5On5(mask);
+            if (noC5) ed10Lem53Chord++;
+            if (isSat) {
+                ed10Lem53SatTot++;
+                if (noC5) {
+                    ed10Lem53SatNc5++;
+                    h10 = fnvMix(h10, mask);
+                }
+            }
+        }
+        check(ed10Lem53Chord == 6L && ed10Lem53SatTot == 16L && ed10Lem53SatNc5 == 3L, "lem53 separation");
+        h10 = fnvMix(h10, ed10Lem53Chord);
+        h10 = fnvMix(h10, ed10Lem53SatTot);
+        h10 = fnvMix(h10, ed10Lem53SatNc5);
+
+        long ed10Kk1Checked = 0L;
+        for (int k = 2; k <= 4; k++) {
+            BitGraph kb = new BitGraph(2 * k + 1);
+            for (int i = 0; i < k; i++) {
+                for (int j = 0; j < k + 1; j++) kb.addEdge(i, k + j);
+            }
+            int kappa = kb.vertexConnectivity();
+            int[] cr = kb.exactCircumferenceAndResidual();
+            check(kappa == k && cr[0] == 2 * k && cr[0] < 4 * k && cr[1] == 1, "K_{k,k+1} smith scope");
+            ed10Kk1Checked++;
+            h10 = fnvMix(h10, (long) k * 256L + (long) cr[0] * 16L + (long) cr[1]);
+        }
+        BitGraph c5Ed10 = new BitGraph(5);
+        for (int i = 0; i < 5; i++) c5Ed10.addEdge(i, (i + 1) % 5);
+        int c5OrigM10 = pathLenBitmask(c5Ed10, 0, 4);
+        int c5ShM10 = pathLenBitmask(kelmansShift(c5Ed10, 1, 3).shifted(), 0, 4);
+        check(c5OrigM10 == ((1 << 1) | (1 << 4))
+            && ((c5ShM10 >>> 2) & 1) == 1 && ((c5OrigM10 >>> 2) & 3) == 0, "C5 nonadj unit-band");
+        h10 = fnvMix(h10, c5OrigM10);
+        h10 = fnvMix(h10, c5ShM10);
+
+        int ed10Traps = 0;
+        if (ed10JungMinBarriers == 4L && ed10Barriers[2][0] == 10L && ed10Barriers[2][1] == 2L
+            && ed10TagFail2s2 == 6137L && ed10TagFailInd == 5899L && ed10TagLucasDiff == 238L
+            && ed10Lem53Chord == 6L && ed10Lem53SatNc5 == 3L) {
+            ed10Traps++;
+        }
+        if (ed10Kk1Checked == 3L && ((c5ShM10 >>> 2) & 1) == 1 && ((c5OrigM10 >>> 2) & 3) == 0) {
+            ed10Traps++;
+        }
+        check(ed10Traps == 2, "ed10 traps 29..30");
+        h10 = fnvMix(h10, ed10Traps);
+
         System.out.println("PLANE=java21_pure_zero_unsafe");
         System.out.printf("SEAM_P19=0x%016x%n", h);
         System.out.printf("SEAM_P19_ED4=0x%016x%n", h4);
@@ -1637,6 +1757,7 @@ public final class CycleDomVerify {
         System.out.printf("SEAM_P19_ED6=0x%016x%n", h6);
         System.out.printf("SEAM_P19_ED8=0x%016x%n", h8);
         System.out.printf("SEAM_P19_ED9=0x%016x%n", h9);
+        System.out.printf("SEAM_P19_ED10=0x%016x%n", h10);
         System.out.println("THM1_INSTANCES=" + thm1Checked);
         System.out.println("THM2_INSTANCES=" + thm2Checked);
         System.out.println("WOODALL_LINING_INSTANCES=" + liningChecked);
@@ -1678,13 +1799,25 @@ public final class CycleDomVerify {
         System.out.println("ED9_NONADJ_EQ_FAILS=" + nonadjEqFails);
         System.out.println("ED9_PATH5_NO_C5_COUNT=" + path5NoC5Count);
         System.out.println("ED9_OP3_CHECKS=" + op3Checks);
+        System.out.println("ED10_JUNG_CLOSED=" + ed10JungClosed);
+        System.out.println("ED10_JUNG_MIN_BARRIERS=" + ed10JungMinBarriers);
+        System.out.println("ED10_TAG_TOTAL=" + ed10TagTotal);
+        System.out.println("ED10_TAG_FAIL_2S2=" + ed10TagFail2s2);
+        System.out.println("ED10_TAG_FAIL_INDICATOR=" + ed10TagFailInd);
+        System.out.println("ED10_TAG_FAIL_BOTH_POS=" + ed10TagFailBoth);
+        System.out.println("ED10_TAG_LUCAS_DIFF=" + ed10TagLucasDiff);
+        System.out.println("ED10_LEM53_CHORD_NO_C5=" + ed10Lem53Chord);
+        System.out.println("ED10_LEM53_SAT_TOTAL=" + ed10Lem53SatTot);
+        System.out.println("ED10_LEM53_SAT_NO_C5=" + ed10Lem53SatNc5);
+        System.out.println("ED10_K_KPLUS1_CHECKED=" + ed10Kk1Checked);
         System.out.println("ADVERSARIAL_TRAPS=" + trapsPassed + "/8");
         System.out.println("ED4_TRAPS=" + ed4Traps + "/8");
         System.out.println("ED5_TRAPS=" + ed5Traps + "/4");
         System.out.println("ED6_TRAPS=" + ed6Traps + "/2");
         System.out.println("ED8_TRAPS=" + ed8Traps + "/3");
         System.out.println("ED9_TRAPS=" + ed9Traps + "/3");
-        System.out.println("TOTAL_TRAPS=" + (trapsPassed + ed4Traps + ed5Traps + ed6Traps + ed8Traps + ed9Traps) + "/28");
+        System.out.println("ED10_TRAPS=" + ed10Traps + "/2");
+        System.out.println("TOTAL_TRAPS=" + (trapsPassed + ed4Traps + ed5Traps + ed6Traps + ed8Traps + ed9Traps + ed10Traps) + "/30");
         System.out.println("STATUS=PASS");
     }
 

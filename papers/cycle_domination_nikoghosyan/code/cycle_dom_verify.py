@@ -524,6 +524,7 @@ def run_verification() -> dict:
     ed6 = run_ed6_verification()
     ed8 = run_ed8_verification()
     ed9 = run_ed9_verification()
+    ed10 = run_ed10_verification()
 
     return {
         "plane": "python312_stdlib_differential",
@@ -533,6 +534,7 @@ def run_verification() -> dict:
         "seam_p19_ed6": ed6["seam_p19_ed6"],
         "seam_p19_ed8": ed8["seam_p19_ed8"],
         "seam_p19_ed9": ed9["seam_p19_ed9"],
+        "seam_p19_ed10": ed10["seam_p19_ed10"],
         "thm1_instances": thm1_checked,
         "thm2_instances": thm2_checked,
         "woodall_lining_instances": lining_checked,
@@ -574,13 +576,25 @@ def run_verification() -> dict:
         "ed9_nonadj_eq_fails": ed9["nonadj_eq_fails"],
         "ed9_path5_no_c5_count": ed9["path5_no_c5_count"],
         "ed9_op3_checks": ed9["op3_checks"],
+        "ed10_jung_closed": ed10["jung_closed"],
+        "ed10_jung_min_barriers": ed10["jung_min_barriers"],
+        "ed10_tag_total": ed10["tag_total"],
+        "ed10_tag_fail_2s2": ed10["tag_fail_2s2"],
+        "ed10_tag_fail_indicator": ed10["tag_fail_indicator"],
+        "ed10_tag_fail_both_pos": ed10["tag_fail_both_pos"],
+        "ed10_tag_lucas_diff": ed10["tag_lucas_diff"],
+        "ed10_lem53_chord_no_c5": ed10["lem53_chord_no_c5"],
+        "ed10_lem53_sat_total": ed10["lem53_sat_total"],
+        "ed10_lem53_sat_no_c5": ed10["lem53_sat_no_c5"],
+        "ed10_k_kplus1_checked": ed10["k_kplus1_checked"],
         "adversarial_traps": f"{traps_passed}/8",
         "ed4_traps": f"{ed4['ed4_traps']}/8",
         "ed5_traps": f"{ed5['ed5_traps']}/4",
         "ed6_traps": f"{ed6['ed6_traps']}/2",
         "ed8_traps": f"{ed8['ed8_traps']}/3",
         "ed9_traps": f"{ed9['ed9_traps']}/3",
-        "total_traps": f"{traps_passed + ed4['ed4_traps'] + ed5['ed5_traps'] + ed6['ed6_traps'] + ed8['ed8_traps'] + ed9['ed9_traps']}/28",
+        "ed10_traps": f"{ed10['ed10_traps']}/2",
+        "total_traps": f"{traps_passed + ed4['ed4_traps'] + ed5['ed5_traps'] + ed6['ed6_traps'] + ed8['ed8_traps'] + ed9['ed9_traps'] + ed10['ed10_traps']}/30",
         "status": "PASS",
     }
 
@@ -1932,6 +1946,156 @@ def run_ed9_verification() -> dict:
     }
 
 
+SEED_P19_ED10 = 0x5031395F45443130
+
+
+def _build_complete_bipartite(a: int, b: int) -> BitGraph:
+    g = BitGraph(a + b)
+    for i in range(a):
+        for j in range(b):
+            g.add_edge(i, a + j)
+    return g
+
+
+def run_ed10_verification() -> dict:
+    h10 = fnv_mix(FNV_OFFSET, SEED_P19_ED10)
+
+    # 1. Exact Pareto frontier of minimal Jung barriers for k in 7..30, q in 1..30
+    jung_closed = 0
+    barriers: List[Tuple[int, int]] = []
+    for k in range(7, 31):
+        for q in range(1, 31):
+            if (k - 5) * q <= 8:
+                jung_closed += 1
+            else:
+                dom_k = k > 7 and (k - 6) * q > 8
+                dom_q = q > 1 and (k - 5) * (q - 1) > 8
+                if not dom_k and not dom_q:
+                    barriers.append((k, q))
+                    h10 = fnv_mix(h10, k * 64 + q)
+    jung_min_barriers = len(barriers)
+    assert jung_closed == 12
+    assert jung_min_barriers == 4 and barriers == [(7, 5), (8, 3), (10, 2), (14, 1)]
+    h10 = fnv_mix(h10, jung_closed)
+    h10 = fnv_mix(h10, jung_min_barriers)
+
+    # 2. Exact 9,837 cyclic tag sequences (L = 2..8): 6,137 (2s+2) vs 5,899 (indicator)
+    tag_total = 0
+    tag_fail_2s2 = 0
+    tag_fail_indicator = 0
+    tag_fail_both_pos = 0
+    for length in range(2, 9):
+        total_seqs = 3 ** length
+        for code in range(total_seqs):
+            tmp = code
+            seq = [0] * length
+            n1 = n2 = s = 0
+            for pos in range(length):
+                tg = tmp % 3
+                tmp //= 3
+                seq[pos] = tg
+                if tg == 0:
+                    n1 += 1
+                elif tg == 1:
+                    n2 += 1
+                else:
+                    s += 1
+            cross = 0
+            for pos in range(length):
+                nxt = pos + 1 if pos + 1 < length else 0
+                if seq[pos] == 2 or seq[nxt] == 2 or seq[pos] != seq[nxt]:
+                    cross += 1
+            both = n1 > 0 and n2 > 0
+            if cross < 2 * s + 2:
+                tag_fail_2s2 += 1
+                if both:
+                    tag_fail_both_pos += 1
+            ind_rhs = 2 * s + (2 if both else 0)
+            if cross < ind_rhs:
+                tag_fail_indicator += 1
+            tag_total += 1
+    tag_lucas_diff = tag_fail_2s2 - tag_fail_indicator
+    assert (tag_total, tag_fail_2s2, tag_fail_indicator, tag_fail_both_pos, tag_lucas_diff) == (
+        9837, 6137, 5899, 5128, 238
+    )
+    assert tag_lucas_diff == 2 * (3 + 4 + 7 + 11 + 18 + 29 + 47)
+    for val in (tag_total, tag_fail_2s2, tag_fail_indicator, tag_fail_both_pos, tag_lucas_diff):
+        h10 = fnv_mix(h10, val)
+
+    # 3. Exact Lemma 5.3 separation: 6/32 (v_2 v_5 alone) vs 3/16 (full v_2 saturation)
+    lem53_chord_no_c5 = 0
+    lem53_sat_total = 0
+    lem53_sat_no_c5 = 0
+    for mask in range(32):
+        is_sat = (mask & 8) != 0
+        no_c5 = not _has_c5_on_5(mask)
+        if no_c5:
+            lem53_chord_no_c5 += 1
+        if is_sat:
+            lem53_sat_total += 1
+            if no_c5:
+                lem53_sat_no_c5 += 1
+                h10 = fnv_mix(h10, mask)
+    assert (lem53_chord_no_c5, lem53_sat_total, lem53_sat_no_c5) == (6, 16, 3)
+    for val in (lem53_chord_no_c5, lem53_sat_total, lem53_sat_no_c5):
+        h10 = fnv_mix(h10, val)
+
+    # 4. Complete bipartite K_{k, k+1} Smith scope (k = 2, 3, 4) & C_5 non-adjacent obstruction
+    k_kplus1_checked = 0
+    for k in range(2, 5):
+        g = _build_complete_bipartite(k, k + 1)
+        kappa = g.vertex_connectivity()
+        c, res_path = g.exact_circumference_and_residual()
+        assert kappa == k and c == 2 * k and c < 4 * k and res_path == 1
+        k_kplus1_checked += 1
+        h10 = fnv_mix(h10, k * 256 + c * 16 + res_path)
+    assert k_kplus1_checked == 3
+
+    c5 = BitGraph(5)
+    for i in range(5):
+        c5.add_edge(i, (i + 1) % 5)
+    c5_orig_mask = _path_len_bitmask(c5, 0, 4)
+    c5_shift_graph, _, _ = c5.kelmans_shift(1, 3)
+    c5_shift_mask = _path_len_bitmask(c5_shift_graph, 0, 4)
+    assert c5_orig_mask == ((1 << 1) | (1 << 4))
+    assert ((c5_shift_mask >> 2) & 1) == 1 and ((c5_orig_mask >> 2) & 3) == 0
+    h10 = fnv_mix(h10, c5_orig_mask)
+    h10 = fnv_mix(h10, c5_shift_mask)
+
+    # 5. Edition-10 paired falsifying boundary controls T29 & T30
+    ed10_traps = 0
+    if (
+        jung_min_barriers == 4
+        and barriers[2] == (10, 2)
+        and tag_fail_2s2 == 6137
+        and tag_fail_indicator == 5899
+        and tag_lucas_diff == 238
+        and lem53_chord_no_c5 == 6
+        and lem53_sat_no_c5 == 3
+    ):
+        ed10_traps += 1
+    if k_kplus1_checked == 3 and ((c5_shift_mask >> 2) & 1) == 1 and ((c5_orig_mask >> 2) & 3) == 0:
+        ed10_traps += 1
+    assert ed10_traps == 2
+    h10 = fnv_mix(h10, ed10_traps)
+
+    return {
+        "seam_p19_ed10": f"0x{h10:016x}",
+        "jung_closed": jung_closed,
+        "jung_min_barriers": jung_min_barriers,
+        "tag_total": tag_total,
+        "tag_fail_2s2": tag_fail_2s2,
+        "tag_fail_indicator": tag_fail_indicator,
+        "tag_fail_both_pos": tag_fail_both_pos,
+        "tag_lucas_diff": tag_lucas_diff,
+        "lem53_chord_no_c5": lem53_chord_no_c5,
+        "lem53_sat_total": lem53_sat_total,
+        "lem53_sat_no_c5": lem53_sat_no_c5,
+        "k_kplus1_checked": k_kplus1_checked,
+        "ed10_traps": ed10_traps,
+    }
+
+
 def main(argv: List[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Paper #19 Cycle Domination Pure Python 3.12 Oracle")
     parser.add_argument("--check-only", action="store_true", help="Verify against data/cycle_domination_calibration.json if present")
@@ -1964,6 +2128,10 @@ def main(argv: List[str] | None = None) -> int:
                 assert cal["seam_p19_ed9"] == result["seam_p19_ed9"], (
                     f"SEAM_P19_ED9 drift: {cal['seam_p19_ed9']} != {result['seam_p19_ed9']}"
                 )
+            if "seam_p19_ed10" in cal:
+                assert cal["seam_p19_ed10"] == result["seam_p19_ed10"], (
+                    f"SEAM_P19_ED10 drift: {cal['seam_p19_ed10']} != {result['seam_p19_ed10']}"
+                )
 
     if args.json:
         print(json.dumps(result, indent=2))
@@ -1975,6 +2143,7 @@ def main(argv: List[str] | None = None) -> int:
         print(f"SEAM_P19_ED6={result['seam_p19_ed6']}")
         print(f"SEAM_P19_ED8={result['seam_p19_ed8']}")
         print(f"SEAM_P19_ED9={result['seam_p19_ed9']}")
+        print(f"SEAM_P19_ED10={result['seam_p19_ed10']}")
         print(f"THM1_INSTANCES={result['thm1_instances']}")
         print(f"THM2_INSTANCES={result['thm2_instances']}")
         print(f"WOODALL_LINING_INSTANCES={result['woodall_lining_instances']}")
@@ -2016,12 +2185,24 @@ def main(argv: List[str] | None = None) -> int:
         print(f"ED9_NONADJ_EQ_FAILS={result['ed9_nonadj_eq_fails']}")
         print(f"ED9_PATH5_NO_C5_COUNT={result['ed9_path5_no_c5_count']}")
         print(f"ED9_OP3_CHECKS={result['ed9_op3_checks']}")
+        print(f"ED10_JUNG_CLOSED={result['ed10_jung_closed']}")
+        print(f"ED10_JUNG_MIN_BARRIERS={result['ed10_jung_min_barriers']}")
+        print(f"ED10_TAG_TOTAL={result['ed10_tag_total']}")
+        print(f"ED10_TAG_FAIL_2S2={result['ed10_tag_fail_2s2']}")
+        print(f"ED10_TAG_FAIL_INDICATOR={result['ed10_tag_fail_indicator']}")
+        print(f"ED10_TAG_FAIL_BOTH_POS={result['ed10_tag_fail_both_pos']}")
+        print(f"ED10_TAG_LUCAS_DIFF={result['ed10_tag_lucas_diff']}")
+        print(f"ED10_LEM53_CHORD_NO_C5={result['ed10_lem53_chord_no_c5']}")
+        print(f"ED10_LEM53_SAT_TOTAL={result['ed10_lem53_sat_total']}")
+        print(f"ED10_LEM53_SAT_NO_C5={result['ed10_lem53_sat_no_c5']}")
+        print(f"ED10_K_KPLUS1_CHECKED={result['ed10_k_kplus1_checked']}")
         print(f"ADVERSARIAL_TRAPS={result['adversarial_traps']}")
         print(f"ED4_TRAPS={result['ed4_traps']}")
         print(f"ED5_TRAPS={result['ed5_traps']}")
         print(f"ED6_TRAPS={result['ed6_traps']}")
         print(f"ED8_TRAPS={result['ed8_traps']}")
         print(f"ED9_TRAPS={result['ed9_traps']}")
+        print(f"ED10_TRAPS={result['ed10_traps']}")
         print(f"TOTAL_TRAPS={result['total_traps']}")
         print(f"STATUS={result['status']}")
     return 0

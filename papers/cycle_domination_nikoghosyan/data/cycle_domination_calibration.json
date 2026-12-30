@@ -17,6 +17,8 @@
   "seam_p19_ed8": "0xda641bc9a43230e5",
   "seed_p19_ed9": "0x5031395f45443900",
   "seam_p19_ed9": "0x2b4b1fcb2628d730",
+  "seed_p19_ed10": "0x5031395f45443130",
+  "seam_p19_ed10": "0x96856b81006fb82b",
   "planes_cross_locked": [
     "rust_ed2024_zero_crate",
     "cpp20_freestanding_gpp_asan_ubsan",
@@ -27,7 +29,7 @@
   "formal_planes": {
     "pure_lean4_zero_mathlib": {
       "toolchain": "leanprover/lean4:v4.36.0",
-      "theorems": 78,
+      "theorems": 82,
       "axioms": ["propext", "Quot.sound"],
       "classical_choice_count": 0,
       "sorry_count": 0
@@ -42,16 +44,16 @@
     "mathlib4_upstream_libraries": {
       "kelmans_theorems": 30,
       "join_theorems": 40,
-      "total_lean4_theorems": 170,
+      "total_lean4_theorems": 174,
       "sorry_count": 0
     },
     "morpheus_l4_sealed_mph": {
       "module": "CycleDominationP19",
       "level": "L4_Sealed",
-      "theorems": 22,
+      "theorems": 24,
       "prisma_included": 48,
-      "seam_xor": "0x214dc9b980624bf7",
-      "seam_fnv": "0x33984519ef23509e"
+      "seam_xor": "0xf4d16586d07deb9f",
+      "seam_fnv": "0x3a692cc1160736b3"
     }
   },
   "rct_correspondence_bank": {
@@ -68,7 +70,8 @@
     "ed6_traps": "2/2",
     "ed8_traps": "3/3",
     "ed9_traps": "3/3",
-    "total_traps": "28/28",
+    "ed10_traps": "2/2",
+    "total_traps": "30/30",
     "violations": 0
   },
   "edition4_hypotheses_h1_h10": {
@@ -151,6 +154,23 @@
     "f5_join_g4_lower_bound": 7,
     "partial_theorems_remaining": 0,
     "v1_simplegraph_bridges_added": 3
+  },
+  "edition10_closures_e14": {
+    "jung_closed": 12,
+    "jung_min_barriers": [[7, 5], [8, 3], [10, 2], [14, 1]],
+    "jung_min_barrier_count": 4,
+    "tag_total": 9837,
+    "tag_fail_2s2": 6137,
+    "tag_fail_indicator": 5899,
+    "tag_fail_both_pos": 5128,
+    "tag_lucas_diff": 238,
+    "lem53_chord_no_c5": 6,
+    "lem53_sat_total": 16,
+    "lem53_sat_no_c5": 3,
+    "lem53_sat_masks": [8, 10, 24],
+    "k_kplus1_checked": 3,
+    "c5_nonadj_orig_mask": 18,
+    "ed10_traps": "2/2"
   },
   "sharpness_witnesses": {
     "twoK4": {"n": 7, "kappa": 1, "delta": 3, "circumference": 4, "cbar_long": 3},
