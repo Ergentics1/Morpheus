@@ -26,8 +26,13 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tikz_pipeline  # noqa: E402
 
 SLUG_RE = re.compile(r"^[a-z][a-z0-9_]{2,48}$")
 MSC_RE = re.compile(r"^[0-9]{2}[A-Z][0-9]{2}(?:,\s*[0-9]{2}[A-Z][0-9]{2})*$")
@@ -61,7 +66,7 @@ CANONICAL_PRIMARY_SOURCES = (
             "  doi       = {10.1037/0000165-000}\n"
             "}\n"
         ),
-        "short_role": "APA 7th citation, table note, and scholarly presentation standard",
+        "short_role": "APA 7th title page, citation, heading, and table/figure presentation standard",
     },
     {
         "key": "page2021",
@@ -133,20 +138,20 @@ CANONICAL_PRIMARY_SOURCES = (
         "key": "wilson2026prismam",
         "doi": "10.5281/zenodo.24727553",
         "apa_ascii": (
-            "Wilson, A. (2026). PRISMA-M v1.0: Preferred Reporting Items for Systematic "
-            "Mathematical Audits, Multi-Plane Formalization, and Falsifiable Experimentation "
-            "(Morpheus Research Framework). Ergentics, LLC."
+            "Wilson, A. (2026). PRISMA-Math: Preferred Reporting Items for Systematic Reviews, "
+            "Errata Reconciliations, and Meta-Analyses in Deductive Mathematics and Formal Verification "
+            "(Morpheus Extension; pilot PRISMA-M v1.0). Ergentics, LLC."
         ),
         "bib": (
             "@misc{wilson2026prismam,\n"
             "  author       = {Wilson, Ashton},\n"
-            "  title        = {{PRISMA-M} v1.0: Preferred Reporting Items for Systematic Mathematical Audits, Multi-Plane Formalization, and Falsifiable Experimentation},\n"
-            "  howpublished = {Morpheus Research Framework Specification, Ergentics, LLC},\n"
+            "  title        = {{PRISMA-Math}: Preferred Reporting Items for Systematic Reviews, Errata Reconciliations, and Meta-Analyses in Deductive Mathematics and Formal Verification ({Morpheus} Extension; pilot {PRISMA-M} v1.0)},\n"
+            "  howpublished = {Ergentics, LLC},\n"
             "  year         = {2026},\n"
             "  doi          = {10.5281/zenodo.24727553}\n"
             "}\n"
         ),
-        "short_role": "PRISMA-M v1.0 mathematical reporting standard, Terms of Use, and mandatory dual citation",
+        "short_role": "PRISMA-Math v1.8 mathematical reporting standard, Terms of Use, and mandatory dual citation",
     },
     {
         "key": "mathlib2020",
@@ -177,6 +182,8 @@ FORBIDDEN_TEX_PATTERNS = (
     r"\write18",
     r"\openout",
     r"\input|",
+    r"\usepackage{longtable}",
+    r"\begin{longtable}",
 )
 
 LICENSE_BLEED_PATTERNS = (
@@ -342,50 +349,162 @@ def render_workspace_files(
     spdx_dash = "".join(f"-- {line}\n" for line in APACHE_HEADER_LINES)
     spdx_lean = "/-\n" + "\n".join(APACHE_HEADER_LINES) + "\n-/\n"
 
+    rh_raw = title.strip()
+    if len(rh_raw) <= 48:
+        running_head = rh_raw
+    else:
+        cut = rh_raw[:48].rsplit(" ", 1)[0]
+        running_head = (cut if len(cut) >= 12 else rh_raw[:48]).rstrip(" ,;:-")
+
     tex_content = (
         "% Copyright (c) 2026 Ergentics, LLC. All rights reserved.\n"
         "\\ifdefined\\pdfminorversion\\pdfminorversion=4\\fi\n"
         "\\ifdefined\\pdfobjcompresslevel\\pdfobjcompresslevel=0\\fi\n"
-        "\\documentclass[11pt,reqno]{amsart}\n"
+        "\\documentclass[11pt,letterpaper]{article}\n"
         "\\usepackage[T1]{fontenc}\n"
         "\\usepackage{lmodern}\n"
-        "\\usepackage[margin=1in]{geometry}\n"
-        "\\usepackage{amsmath,amssymb,amsthm,booktabs,array}\n"
+        "\\usepackage[margin=1in,headheight=14pt,headsep=0.35in]{geometry}\n"
+        "\\usepackage{mathtools,amssymb,amsthm,graphicx,booktabs,array,enumitem}\n"
         "\\usepackage[section]{placeins}\n"
+        "\\usepackage{fancyhdr}\n"
+        "\\usepackage{titlesec}\n"
+        "\\usepackage[labelfont=bf,textfont=it,labelsep=newline,singlelinecheck=false,justification=raggedright,skip=4pt]{caption}\n"
         "\\usepackage[expansion=false]{microtype}\n"
         "\\usepackage[round,authoryear]{natbib}\n"
+        "\\setlength{\\bibsep}{0.15em plus 0.1em}\n"
         "\\usepackage[hidelinks,pdfstartview=]{hyperref}\n"
         "\n"
+        "% APA 7th Professional Frontmatter & Heading Layout (Pure LaTeX2e, Zero Forbidden Primitives)\n"
+        "\\newcommand{\\mpRunningHead}{}\n"
+        "\\newcommand{\\mpFullTitle}{}\n"
+        "\\newcommand{\\mpAuthorName}{}\n"
+        "\\newcommand{\\mpAffiliation}{}\n"
+        "\\newcommand{\\mpDateText}{}\n"
+        "\\newcommand{\\mpSubjClass}{}\n"
+        "\\newcommand{\\mpKeywords}{}\n"
+        "\\newcommand{\\mpRightsNote}{}\n"
+        "\\newcommand{\\mpAuthorNoteBody}{}\n"
+        "\\renewcommand{\\title}[2][]{\\renewcommand{\\mpRunningHead}{#1}\\renewcommand{\\mpFullTitle}{#2}}\n"
+        "\\renewcommand{\\author}[1]{\\renewcommand{\\mpAuthorName}{#1}}\n"
+        "\\newcommand{\\address}[1]{\\renewcommand{\\mpAffiliation}{#1}}\n"
+        "\\renewcommand{\\date}[1]{\\renewcommand{\\mpDateText}{#1}}\n"
+        "\\newcommand{\\subjclass}[2][2020]{\\renewcommand{\\mpSubjClass}{#2}}\n"
+        "\\newcommand{\\keywords}[1]{\\renewcommand{\\mpKeywords}{#1}}\n"
+        "\\renewcommand{\\thanks}[1]{\\renewcommand{\\mpRightsNote}{#1}}\n"
+        "\\newcommand{\\authornote}[1]{\\renewcommand{\\mpAuthorNoteBody}{#1}}\n"
+        "\n"
+        "% APA 7th Sections 2.8 & 2.18: uppercase running head flush top-left + page number flush top-right on every page\n"
+        "\\pagestyle{fancy}\n"
+        "\\fancyhf{}\n"
+        "\\fancyhead[L]{\\footnotesize\\MakeUppercase{\\mpRunningHead}}\n"
+        "\\fancyhead[R]{\\footnotesize\\thepage}\n"
+        "\\renewcommand{\\headrulewidth}{0pt}\n"
+        "\\renewcommand{\\footrulewidth}{0pt}\n"
+        "\n"
+        "% APA 7th Section 2.27: Level 1 Centered Bold Title Case; Level 2 Flush-Left Bold; Level 3 Flush-Left Bold Italic\n"
+        "\\titleformat{\\section}{\\centering\\large\\bfseries}{\\thesection.}{0.5em}{}\n"
+        "\\titlespacing*{\\section}{0pt}{1.4em plus 0.3em minus 0.2em}{0.6em plus 0.15em}\n"
+        "\\titleformat{\\subsection}{\\raggedright\\normalsize\\bfseries}{\\thesubsection.}{0.5em}{}\n"
+        "\\titlespacing*{\\subsection}{0pt}{1.1em plus 0.2em minus 0.15em}{0.4em plus 0.1em}\n"
+        "\\titleformat{\\subsubsection}{\\raggedright\\normalsize\\bfseries\\itshape}{\\thesubsubsection.}{0.5em}{}\n"
+        "\\titlespacing*{\\subsubsection}{0pt}{0.9em plus 0.15em minus 0.1em}{0.3em plus 0.1em}\n"
+        "\n"
+        "% APA 7th Section 2.9 Abstract environment: bold centered heading, unindented single-block body\n"
+        "\\renewenvironment{abstract}{%\n"
+        "  \\begin{center}\\textbf{Abstract}\\end{center}\\vspace{0.25em}\\par\\noindent\\ignorespaces\n"
+        "}{\\par}\n"
+        "\n"
+        "% APA 7th Sections 2.3-2.7 Professional Title Page (Page 1)\n"
+        "\\newcommand{\\makeapatitlepage}{%\n"
+        "  \\begin{titlepage}\n"
+        "    \\thispagestyle{fancy}\n"
+        "    \\linespread{1.15}\\selectfont\n"
+        "    \\vspace*{2.1cm}\n"
+        "    \\begin{center}\n"
+        "      {\\Large\\bfseries \\mpFullTitle\\par}\n"
+        "      \\vspace{1.6em}\n"
+        "      {\\normalsize \\mpAuthorName\\par}\n"
+        "      \\vspace{0.35em}\n"
+        "      {\\normalsize \\mpAffiliation\\par}\n"
+        "      \\vspace{0.8em}\n"
+        "      {\\normalsize \\mpDateText\\par}\n"
+        "    \\end{center}\n"
+        "    \\vfill\n"
+        "    \\begin{center}\n"
+        "      {\\normalsize\\bfseries Author Note\\par}\n"
+        "    \\end{center}\n"
+        "    \\vspace{0.4em}\n"
+        "    \\begingroup\n"
+        "      \\setlength{\\parindent}{0.5in}\n"
+        "      \\setlength{\\parskip}{0.45em}\n"
+        "      \\small\n"
+        "      \\par \\mpAuthorName, \\mpAffiliation. \\mpRightsNote\\par\n"
+        "      \\par \\emph{2020 Mathematics Subject Classification:} \\mpSubjClass.\\par\n"
+        "      \\par \\mpAuthorNoteBody\\par\n"
+        "    \\endgroup\n"
+        "    \\vspace*{0.8cm}\n"
+        "  \\end{titlepage}%\n"
+        "  \\setcounter{page}{2}%\n"
+        "}\n"
+        "\n"
+        "% APA 7th Section 2.10 Keywords block beneath Abstract (Page 2), cleanly opening Page 3\n"
+        "\\newcommand{\\makeapakeywords}{%\n"
+        "  \\vspace{0.9em}\n"
+        "  \\par\\noindent\\hspace*{0.5in}\\emph{Keywords:} \\mpKeywords.\\par\n"
+        "  \\vspace{0.45em}\n"
+        "  \\par\\noindent\\hspace*{0.5in}\\emph{2020 Mathematics Subject Classification:} \\mpSubjClass.\\par\n"
+        "  \\clearpage\n"
+        "}\n"
+        "\n"
+        "% APA 7th Section 2.11 Full title repeated bold & centered at top of Page 3 (Body Start)\n"
+        "\\newcommand{\\makeapabodytitle}{%\n"
+        "  \\begin{center}\n"
+        "    {\\Large\\bfseries \\mpFullTitle\\par}\n"
+        "  \\end{center}\n"
+        "  \\vspace{0.8em}\n"
+        "}\n"
+        "\n"
+        "\\numberwithin{equation}{section}\n"
+        "\\theoremstyle{plain}\n"
         "\\newtheorem{theorem}{Theorem}[section]\n"
         "\\newtheorem{proposition}[theorem]{Proposition}\n"
         "\\newtheorem{lemma}[theorem]{Lemma}\n"
         "\\newtheorem{corollary}[theorem]{Corollary}\n"
         "\\theoremstyle{remark}\n"
         "\\newtheorem{remark}[theorem]{Remark}\n"
+        "\\emergencystretch=3em\n"
+        "\\raggedbottom\n"
         "\n"
-        f"\\title{{{title}}}\n"
+        f"\\title[{running_head}]{{{title}}}\n"
         f"\\author{{{author}}}\n"
         "\\address{Ergentics, LLC}\n"
         "\\thanks{\\textcopyright\\ 2026 Ergentics, LLC. All rights reserved.}\n"
         f"\\date{{{date_str}}}\n"
         f"\\subjclass[2020]{{{msc}}}\n"
-        "\\keywords{closed-form derivations, governing equations, systematic review, author-year citation}\n"
+        "\\keywords{closed-form derivations, governing equations, systematic review, pure-vector TikZ, author-year citation}\n"
+        f"\\authornote{{This monograph follows APA~7th edition formatting and PRISMA-Math v1.8 reporting. "
+        "All mathematical claims, derivations, counterexamples, and scope boundaries are governed strictly by explicit equations "
+        "and machine-checked formal certificates. The author reports no competing interests. "
+        f"Correspondence should be addressed to {author}, Ergentics, LLC.}}\n"
         "\n"
         "\\begin{document}\n"
+        "\\makeapatitlepage\n"
         "\n"
         "\\begin{abstract}\n"
-        f"Working manuscript draft for {paper_id}. "
+        f"Working manuscript draft for {paper_id.replace('#', r'\#')} conducted under PRISMA-Math v1.8 ($5 \\to 5 \\to 5 \\to 5$). "
         "Replace this summary with a self-contained statement of the problem, governing equations, "
-        "main theorems, quantitative bounds, and open frontiers (at most 250 words, no custom macros).\n"
+        "main theorems, quantitative bounds, formal verification scope, and open frontiers "
+        "(at most 250 words, plain mathematical notation, and zero custom preamble macros).\n"
         "\\end{abstract}\n"
+        "\\makeapakeywords\n"
         "\n"
-        "\\maketitle\n"
+        "\\makeapabodytitle\n"
         "\n"
         "\\section{Introduction}\\label{sec:intro}\n"
         "State the exact mathematical problem, historical context, and main results here. "
-        "Manuscript presentation, author--year citations, and table notes follow the APA 7th "
+        "Manuscript presentation, title-page structure, author--year citations, and table/figure notes follow the APA~7th "
         "publication manual \\citep{apa2020}. Literature curation and transparent mathematical evidence "
-        "reporting follow PRISMA-M v1.0 \\citep{wilson2026prismam}, building upon the upstream PRISMA 2020 "
+        "reporting follow PRISMA-Math v1.8 \\citep{wilson2026prismam}, building upon the upstream PRISMA~2020 "
         "statement and elaboration \\citep{page2021,page2021ee}, while formal proof mechanization builds "
         "on the Lean mathematical library \\citep{mathlib2020}.\n"
         "\n"
@@ -393,9 +512,17 @@ def render_workspace_files(
         "Replace with the canonical theorem statement proved directly from the governing equations.\n"
         "\\end{theorem}\n"
         "\n"
-        "\\begin{table}[ht]\n"
+        "\\begin{figure}[htbp]\n"
+        "\\caption{PRISMA-Math v1.8 Evidence Screening Flow and Six-Axis Consistency Overview}\\label{fig:prisma_flow}\n"
         "\\centering\n"
+        "\\includegraphics[width=0.94\\textwidth]{figures/fig1_prisma_math_flow.pdf}\n"
+        "\\vspace{3pt}\\par\n"
+        "{\\raggedright\\footnotesize\\emph{Note.} Standalone pure-vector TikZ figure compiled end-to-end from source with uniform typography \\citep{page2021,wilson2026prismam}.\\par}\n"
+        "\\end{figure}\n"
+        "\n"
+        "\\begin{table}[htbp]\n"
         "\\caption{Baseline Methodological References}\\label{tab:standards}\n"
+        "\\centering\n"
         "{\\small\n"
         "\\begin{tabular}{@{}>{\\raggedright\\arraybackslash}p{0.37\\textwidth}"
         ">{\\raggedright\\arraybackslash}p{0.29\\textwidth}"
@@ -406,25 +533,39 @@ def render_workspace_files(
         "\\citet{apa2020} & \\texttt{10.1037/0000165-000} & Style and citation manual \\\\\n"
         "\\citet{page2021} & \\texttt{10.1136/bmj.n71} & Systematic-review statement \\\\\n"
         "\\citet{page2021ee} & \\texttt{10.1136/bmj.n160} & Guidance and exemplars \\\\\n"
-        "\\citet{wilson2026prismam} & \\texttt{10.5281/zenodo.24727553} & PRISMA-M v1.0 standard \\\\\n"
+        "\\citet{wilson2026prismam} & \\texttt{10.5281/zenodo.24727553} & PRISMA-Math v1.8 standard \\\\\n"
         "\\citet{mathlib2020} & \\texttt{10.1145/3372885.3373824} & Formal proof library \\\\\n"
         "\\bottomrule\n"
         "\\end{tabular}}\n"
-        "\\vspace{0.4em}\n"
-        "\\parbox{0.92\\textwidth}{\\footnotesize\\emph{Note.} Expand this table with "
-        "domain-specific primary sources spanning classical foundations through 2026 \\citep{apa2020}.}\n"
+        "\\vspace{4pt}\\par\n"
+        "{\\raggedright\\footnotesize\\emph{Note.} Expand this table with "
+        "domain-specific primary sources spanning classical foundations through 2026 \\citep{apa2020}.\\par}\n"
         "\\end{table}\n"
         "\n"
         "\\FloatBarrier\n"
-        "\\subsection*{Acknowledgments and Disclosure}\n"
+        "\\section*{Acknowledgments, Protocol, and Disclosure}\n"
         f"Sole human author: {author} (Ergentics, LLC). "
         "\\textcopyright\\ 2026 Ergentics, LLC. All rights reserved. "
-        f"Mathematical synthesis, independent formal verification, and editorial preparation were assisted by {model}.\n"
+        "Every mathematical claim, erratum, refutation, and scope boundary in this monograph is governed strictly "
+        "by its explicit governing equations, deductive proofs, counterexamples, and machine-checked formal certificates. "
+        f"Mathematical synthesis, independent formal verification, and editorial preparation were assisted by {model}. "
+        "Reporting adheres to \\citet{apa2020}, \\citet{page2021,page2021ee}, and \\citet{wilson2026prismam}. "
+        "The author reports no competing interests.\n"
         "\n"
         "\\FloatBarrier\n"
         "\\bibliographystyle{apalike}\n"
         "\\bibliography{references}\n"
         "\\end{document}\n"
+    )
+
+    fig1_tikz_tex = tikz_pipeline.render_prisma_math_flow_tex(
+        identified=len(CANONICAL_PRIMARY_SOURCES),
+        screened=len(CANONICAL_PRIMARY_SOURCES),
+        eligible=len(CANONICAL_PRIMARY_SOURCES),
+        included=len(CANONICAL_PRIMARY_SOURCES),
+        version_tag="PRISMA-Math v1.8",
+        id_note=r"APA~7th, PRISMA~2020, PRISMA-Math, \& Mathlib4",
+        inc_note=r"$100\%$ cited baseline primaries",
     )
 
     bib_content = "\n".join(src["bib"] for src in CANONICAL_PRIMARY_SOURCES)
@@ -627,7 +768,7 @@ def render_workspace_files(
         "paper:\n"
         f'  id: "{paper_id}"\n'
         f'  title: "{title}"\n'
-        '  author: "Ergentics"\n'
+        f'  author: "{author}"\n'
         f'  date: "{date_str}"\n'
     )
 
@@ -641,7 +782,7 @@ def render_workspace_files(
         f"module {pascal}Scaffold\n"
         f'paper "{paper_id}"\n'
         f'author "{author}"\n'
-        'model "Morpheus-AutoProver-v0.3"\n'
+        'model "Morpheus-AutoProver-v0.5.1"\n'
         "level L4_Sealed\n"
         f"prisma identified={len(CANONICAL_PRIMARY_SOURCES)} "
         f"screened={len(CANONICAL_PRIMARY_SOURCES)} "
@@ -666,16 +807,16 @@ def render_workspace_files(
     audit_intake_md = (
         f"# {paper_id} Intake & Audit Ledger — *{title}*\n\n"
         f"**Date:** `{date_str}` · **Author:** `{author} (Ergentics, LLC)` · **Model:** `{model}` · **Workspace:** `papers/{slug}/`\n\n"
-        "## 1. PRISMA-M v1.0 & PRISMA 2020 Systematic Literature Flow (`I27`, `I42`, `I44`)\n\n"
+        "## 1. PRISMA-Math v1.8 & PRISMA 2020 Systematic Literature Flow (`I27`, `I42`, `I44`)\n\n"
         "Template initialized with the five mandatory foundational primary sources "
         "(`apa2020`, `page2021`, `page2021ee`, `wilson2026prismam`, `mathlib2020`). Update all counts as "
         "domain-specific peer-reviewed literature through **2026** is screened and added.\n\n"
         "| PRISMA 2020 Stage | Count | Exclusion / Filtering Criteria & Audit Record |\n"
         "| :--- | :---: | :--- |\n"
-        "| **1. Identification** | `5` | Foundational APA 7th, PRISMA 2020 Statement & E&E, PRISMA-M v1.0, and Mathlib4 primary sources (`0` duplicates removed) |\n"
+        "| **1. Identification** | `5` | Foundational APA 7th, PRISMA 2020 Statement & E&E, PRISMA-Math v1.8, and Mathlib4 primary sources (`0` duplicates removed) |\n"
         "| **2. Screening** | `5` | Title, author list, publication venue, and DOI verified (`0` records excluded at screening) |\n"
         "| **3. Eligibility** | `5` | Full-text citation integrity, zero placeholders, pure-ASCII BibTeX/MPH compatibility (`0` excluded at eligibility) |\n"
-        "| **4. Included** | `5` | Synchronized across `paper/references.bib` and `proofs/"
+        "| **4. Included** | `5` | Synchronized across `paper/references.bib`, `paper/figures/fig1_prisma_math_flow.tex`, and `proofs/"
         + slug
         + ".mph` (`level L4_Sealed`) |\n\n"
         "### Canonical Baseline Primary Sources (APA 7th)\n\n"
@@ -700,15 +841,16 @@ def render_workspace_files(
         "- **Cross-Links:**\n"
         "  - Companion Papers: Add resolved `slug` and `hexagon:*` links matching `data/zenodo/paper_dois.json`\n"
         f"  - Repository Workspace: [`https://github.com/Ergentics1/Morpheus/tree/main/papers/{slug}`](https://github.com/Ergentics1/Morpheus/tree/main/papers/{slug})\n\n"
-        "## 5. External Moderation Triage & Quality Assessment (`PRISMA-M v1.1` §8 / `I45`, Optional — Populated Only Upon External Review)\n\n"
+        "## 5. External Moderation Triage & Quality Assessment (`PRISMA-Math v1.8` §8 / `I45`, Optional — Populated Only Upon External Review)\n\n"
         "- **Moderation Status:** `draft / pre-submission` (zero external moderation rounds received yet; populate six-verdict triage + `MQ-1`–`MQ-4` scores upon any external review).\n"
     )
 
     readme_md = (
         f"# {paper_id}: *{title}*\n\n"
         f"- **Morpheus PRISMA & Derivation Audit:** [`AUDIT_INTAKE.md`](AUDIT_INTAKE.md)\n"
-        f"- **Canonical APA TeX (`%PDF-1.4`, zero waivers):** [`paper/{slug}.tex`](paper/{slug}.tex)\n"
-        f"- **Primary-Source Bibliography (`apa2020`, `page2021`, `page2021ee`, `mathlib2020`):** [`paper/references.bib`](paper/references.bib)\n"
+        f"- **Canonical APA 7th Title-Page TeX (`%PDF-1.4`, zero waivers):** [`paper/{slug}.tex`](paper/{slug}.tex)\n"
+        "- **End-to-End Pure-TikZ Figure Sources (`tests/tikz_pipeline.py`):** [`paper/figures/fig1_prisma_math_flow.tex`](paper/figures/fig1_prisma_math_flow.tex)\n"
+        f"- **Primary-Source Bibliography (`apa2020`, `page2021`, `page2021ee`, `wilson2026prismam`, `mathlib2020`):** [`paper/references.bib`](paper/references.bib)\n"
         f"- **Deterministic Typst Companion:** [`paper/{slug}.typ`](paper/{slug}.typ)\n"
         f"- **Python Verifier:** [`code/verify_{slug}.py`](code/verify_{slug}.py)\n"
         f"- **Rust Edition 2024 Crate (`Apache-2.0`):** [`rust/`](rust/)\n"
@@ -722,6 +864,7 @@ def render_workspace_files(
         "README.md": readme_md,
         "AUDIT_INTAKE.md": audit_intake_md,
         f"paper/{slug}.tex": tex_content,
+        "paper/figures/fig1_prisma_math_flow.tex": fig1_tikz_tex,
         "paper/references.bib": bib_content,
         f"paper/{slug}.typ": typ_content,
         f"code/verify_{slug}.py": py_content,
@@ -771,6 +914,16 @@ def audit_generated_workspace(dest_dir: Path, slug: str) -> list[str]:
         errs.append("missing APA author-year natbib + apalike bibliography setup in .tex")
     if "\\FloatBarrier" not in tex_text:
         errs.append("missing \\FloatBarrier float-containment guard in .tex (I43)")
+    for apa_tok in (
+        "\\makeapatitlepage",
+        "\\begin{titlepage}",
+        "Author Note",
+        "\\usepackage{fancyhdr}",
+        "\\makeapakeywords",
+        "\\makeapabodytitle",
+    ):
+        if apa_tok not in tex_text:
+            errs.append(f"missing APA 7th Title Page / frontmatter element {apa_tok!r} in .tex (I43c)")
     if "github.com" in tex_text.lower():
         errs.append("github.com URL bleed found in generated .tex manuscript")
     if "Ergentics, LLC" not in tex_text or "All rights reserved" not in tex_text:
@@ -785,6 +938,17 @@ def audit_generated_workspace(dest_dir: Path, slug: str) -> list[str]:
     for pat in LICENSE_BLEED_PATTERNS:
         if pat in tex_text:
             errs.append(f"license bleed pattern {pat!r} found in generated .tex (I29)")
+
+    fig1_path = dest_dir / "paper/figures/fig1_prisma_math_flow.tex"
+    if not fig1_path.is_file():
+        errs.append("missing Day-1 end-to-end pure-TikZ source paper/figures/fig1_prisma_math_flow.tex (I44)")
+    else:
+        errs.extend(
+            tikz_pipeline.audit_tikz_source(
+                fig1_path.read_text(encoding="utf-8"),
+                "paper/figures/fig1_prisma_math_flow.tex",
+            )
+        )
 
     typ_text = (dest_dir / f"paper/{slug}.typ").read_text(encoding="utf-8")
     for pat in LICENSE_BLEED_PATTERNS:
@@ -905,8 +1069,8 @@ def run_self_test() -> int:
             title="Day-One Zero-Unsafe Demo Paper",
             msc="11F11, 68V15",
             model="Gemini 4 Neon",
-            paper_id="Paper #22",
-            date_str="2026-12-22",
+            paper_id="Paper #23",
+            date_str="2026-12-30",
             author="Ashton Wilson",
             primary_subject="math.NT",
             cross_list="math.CO, math.LO",
@@ -985,16 +1149,122 @@ def run_self_test() -> int:
             print("[FAIL] N13_MISSING_FLOAT_BARRIER: expected audit error", file=sys.stderr)
             return 1
 
+        # Trap N14: detect missing APA 7th Title Page / Author Note frontmatter
+        d_n14 = base / "n14"
+        files_n14 = dict(files)
+        files_n14[f"paper/{slug}.tex"] = files_n14[f"paper/{slug}.tex"].replace("Author Note", "Notes")
+        write_workspace(d_n14, files_n14, force=False)
+        if not any("APA 7th Title Page" in e for e in audit_generated_workspace(d_n14, slug)):
+            print("[FAIL] N14_MISSING_APA7_TITLE_PAGE: expected audit error", file=sys.stderr)
+            return 1
+
+        # Trap N15: detect TL2025 longtable regression (NEG-E59)
+        d_n15 = base / "n15"
+        files_n15 = dict(files)
+        files_n15[f"paper/{slug}.tex"] = files_n15[f"paper/{slug}.tex"].replace(
+            "\\begin{document}", "\\usepackage{longtable}\n\\begin{document}"
+        )
+        write_workspace(d_n15, files_n15, force=False)
+        if not any("longtable" in e for e in audit_generated_workspace(d_n15, slug)):
+            print("[FAIL] N15_TL2025_LONGTABLE_REJECTED: expected audit error", file=sys.stderr)
+            return 1
+
+        # Trap N16: detect nested \includegraphics wrapper inside TikZ starter figure
+        d_n16 = base / "n16"
+        files_n16 = dict(files)
+        files_n16["paper/figures/fig1_prisma_math_flow.tex"] = files_n16[
+            "paper/figures/fig1_prisma_math_flow.tex"
+        ].replace(r"\end{tikzpicture}", r"\node{\includegraphics{opaque.png}};\end{tikzpicture}")
+        write_workspace(d_n16, files_n16, force=False)
+        if not any("nested_includegraphics" in e for e in audit_generated_workspace(d_n16, slug)):
+            print("[FAIL] N16_NESTED_TIKZ_WRAPPER_REJECTED: expected audit error", file=sys.stderr)
+            return 1
+
+        # Trap N17: detect missing Day-1 pure-TikZ starter figure source
+        d_n17 = base / "n17"
+        files_n17 = {k: v for k, v in files.items() if k != "paper/figures/fig1_prisma_math_flow.tex"}
+        write_workspace(d_n17, files_n17, force=False)
+        if not any("fig1_prisma_math_flow.tex" in e for e in audit_generated_workspace(d_n17, slug)):
+            print("[FAIL] N17_MISSING_STARTER_TIKZ_SOURCE: expected audit error", file=sys.stderr)
+            return 1
+
+        # Live end-to-end compile test when pdflatex & bibtex are installed (TikZ -> PDF -> APA 7th PDF).
+        live_note = "live pdflatex skipped (not installed)"
+        if shutil.which("pdflatex") is not None and shutil.which("bibtex") is not None:
+            fig_tex = d1 / "paper/figures/fig1_prisma_math_flow.tex"
+            fig_pdf = d1 / "paper/figures/fig1_prisma_math_flow.pdf"
+            ok_f, _fb, f_errs = tikz_pipeline.compile_single_tikz(fig_tex, out_pdf=fig_pdf)
+            if not ok_f:
+                print(f"[FAIL] live scaffold TikZ compile failed: {f_errs}", file=sys.stderr)
+                return 1
+            paper_dir = d1 / "paper"
+            for cmd in (
+                ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{slug}.tex"],
+                ["bibtex", slug],
+                ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{slug}.tex"],
+                ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{slug}.tex"],
+            ):
+                proc = subprocess.run(
+                    cmd,
+                    cwd=str(paper_dir),
+                    shell=False,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=60,
+                )
+                if proc.returncode != 0:
+                    print(f"[FAIL] live scaffold compile {cmd} failed rc={proc.returncode}", file=sys.stderr)
+                    return 1
+            log_txt = (paper_dir / f"{slug}.log").read_text(encoding="utf-8", errors="replace")
+            bad_log = [
+                ln.strip()
+                for ln in log_txt.splitlines()
+                if any(
+                    tok in ln
+                    for tok in (
+                        "Overfull \\hbox",
+                        "Overfull \\vbox",
+                        "Float too large",
+                        "ignored error:",
+                        "Infinite glue shrinkage",
+                        "LaTeX Warning:",
+                        "Package natbib Warning:",
+                    )
+                )
+            ]
+            if bad_log:
+                print(f"[FAIL] live scaffold compile log issues: {bad_log[:5]}", file=sys.stderr)
+                return 1
+            pdf_bytes = (paper_dir / f"{slug}.pdf").read_bytes()
+            if not pdf_bytes.startswith(b"%PDF-1.4") or b"/ObjStm" in pdf_bytes or b"/Subtype /Image" in pdf_bytes:
+                print("[FAIL] live scaffold PDF failed %PDF-1.4 / 0-ObjStm / pure-vector check", file=sys.stderr)
+                return 1
+            rast = tikz_pipeline.detect_rasterizer()
+            if rast is not None:
+                ok_d1, _s1, e_d1 = tikz_pipeline.run_dual_dpi_qa_pdf(
+                    paper_dir / f"{slug}.pdf", pages=(1, 2, 3), rasterizer=rast
+                )
+                ok_d2, _s2, e_d2 = tikz_pipeline.run_dual_dpi_qa_pdf(
+                    fig_pdf, pages=(1,), rasterizer=rast
+                )
+                if not ok_d1 or not ok_d2:
+                    print(f"[FAIL] live scaffold 150/300 DPI QA failed: {e_d1 + e_d2}", file=sys.stderr)
+                    return 1
+                live_note = f"live APA 7th + pure-TikZ pdflatex/bibtex + 150/300 DPI QA OK ({rast})"
+            else:
+                live_note = "live APA 7th + pure-TikZ pdflatex/bibtex OK (0 warnings, %PDF-1.4)"
+
     print(
-        f"[PASS] new_paper_scaffold self-test: 13/13 traps caught, {len(files)} files verified, "
-        f"xor=0x{xor1:016x} fnv=0x{fnv1:016x}"
+        f"[PASS] new_paper_scaffold self-test: 17/17 traps caught, {len(files)} files verified, "
+        f"{live_note}, xor=0x{xor1:016x} fnv=0x{fnv1:016x}"
     )
     return 0
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Morpheus Day-1 Zero-Unsafe APA/PRISMA Paper Scaffolder")
-    ap.add_argument("--self-test", action="store_true", help="Run deterministic self-test & 10 traps")
+    ap = argparse.ArgumentParser(description="Morpheus Day-1 Zero-Unsafe APA 7th Title Page + PRISMA-Math v1.8 + Pure-TikZ Paper Scaffolder")
+    ap.add_argument("--self-test", action="store_true", help="Run deterministic self-test & 17 traps (+ live pdflatex when present)")
     ap.add_argument("--slug", default="", help="Snake_case workspace slug (e.g. pc_ix_frontier)")
     ap.add_argument("--title", default="", help="Paper title")
     ap.add_argument("--msc", default="11F11, 68V15", help="MSC 2020 code list")

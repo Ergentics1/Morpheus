@@ -105,9 +105,16 @@ verify-ci:
 	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/celestial_spectral_rust/Cargo.toml -- --ab-neural --audit-horizon
 	RUSTFLAGS="-F unsafe_code -F deprecated -F deprecated-in-future -F non-ascii-idents -D warnings" cargo run --release --manifest-path tests/spectral_wave_lum_rust/Cargo.toml -- --audit-hs1
 	$(PY) -W error tests/new_paper_scaffold.py --self-test
+	$(PY) -W error tests/tikz_pipeline.py --self-test
 	$(PY) -W error tests/cve_watchdog.py --self-test
 	$(PY) -W error tests/build_hexagon_bundles.py --self-test
 	$(PY) -W error tests/zenodo_paper_publisher.py --self-test
+
+# End-to-end pure-TikZ & dual 150/300 DPI QA for a paper workspace.
+# Usage: make tikz-dpi-qa PAPER_DIR=papers/yang_mills_correspondence
+tikz-dpi-qa:
+	$(PY) -W error tests/tikz_pipeline.py --verify "$(PAPER_DIR)"
+	$(PY) -W error tests/tikz_pipeline.py --dpi-qa "$(PAPER_DIR)" --pages 1-3
 
 # Read-only pre-submission preflight for a paper workspace (Code Model only; zero Data Model mutation).
 # Usage: make paper-preflight PAPER_DIR=papers/horizon_synthesis/piece1_propulsion_hardware

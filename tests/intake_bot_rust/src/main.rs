@@ -174,6 +174,9 @@ fn extract_capsule_ids(text: &str) -> BTreeSet<String> {
 
 fn check_tex_silent_traps(tex: &str, label: &str) -> Vec<String> {
     let mut errs = Vec::new();
+    let has_apa_frontmatter =
+        tex.contains("\\makeapatitlepage") || tex.contains("\\begin{titlepage}");
+    let mut in_body = !has_apa_frontmatter;
     for (idx, raw) in tex.lines().enumerate() {
         let trimmed = raw.trim_start();
         if trimmed.starts_with('%') {
@@ -181,10 +184,17 @@ fn check_tex_silent_traps(tex: &str, label: &str) -> Vec<String> {
         }
         // Strip trailing unescaped LaTeX comment before scanning commands on this line.
         let active = strip_tex_comment(raw);
+        if contains_tex_cmd(active, "\\section")
+            || contains_tex_cmd(active, "\\makeapabodytitle")
+        {
+            in_body = true;
+        }
         // I16a: mid-body \clearpage or \newpage causes nearly-blank sparse spillover pages.
-        if contains_tex_cmd(active, "\\clearpage") || contains_tex_cmd(active, "\\newpage") {
+        if in_body
+            && (contains_tex_cmd(active, "\\clearpage") || contains_tex_cmd(active, "\\newpage"))
+        {
             errs.push(format!(
-                "{label}:L{}: hardcoded \\clearpage/\\newpage forbidden in reconciled .tex (causes nearly-blank spillover pages; let TeX float naturally).",
+                "{label}:L{}: hardcoded \\clearpage/\\newpage forbidden in reconciled .tex body (causes nearly-blank spillover pages; let TeX float naturally).",
                 idx + 1
             ));
         }
@@ -368,6 +378,12 @@ fn check_tikz_figure_hygiene(tikz: &str, label: &str) -> Vec<String> {
         }
         let active = strip_tex_comment(raw);
         active_lines.push(active.to_string());
+        if contains_tex_cmd(active, "\\includegraphics") {
+            errs.push(format!(
+                "{label}:L{}: standalone pure-TikZ figure must draw directly in vector primitives and MUST NOT nest `\\includegraphics` (blocks opaque raster/PDF wrappers; I21/I44).",
+                idx + 1
+            ));
+        }
         if active.contains("\\draw[")
             && active.contains("rounded corners")
             && active.contains("rectangle")
@@ -896,6 +912,15 @@ fn extract_pdf_page_stream_lengths(pdf: &[u8]) -> Vec<usize> {
 /// I16b: Reject nearly-blank interior PDF pages (`< 1200` stream bytes, e.g. 2-line `\clearpage` orphans)
 /// and nearly-empty 2-3 line final spillover pages (`< 850` stream bytes).
 fn check_pdf_page_density(pdf: &[u8], require_uncompressed_pages: bool, label: &str) -> Vec<String> {
+    check_pdf_page_density_with_frontmatter(pdf, require_uncompressed_pages, false, label)
+}
+
+fn check_pdf_page_density_with_frontmatter(
+    pdf: &[u8],
+    require_uncompressed_pages: bool,
+    has_apa_title_page: bool,
+    label: &str,
+) -> Vec<String> {
     let mut errs = Vec::new();
     let lens = extract_pdf_page_stream_lengths(pdf);
     if lens.is_empty() {
@@ -910,9 +935,16 @@ fn check_pdf_page_density(pdf: &[u8], require_uncompressed_pages: bool, label: &
     for (idx, &bytes) in lens.iter().enumerate() {
         let page_no = idx + 1;
         let is_last = page_no == n;
-        if !is_last && bytes < 1200 {
+        let interior_floor = if has_apa_title_page && page_no == 1 {
+            700
+        } else if has_apa_title_page && page_no == 2 {
+            800
+        } else {
+            1200
+        };
+        if !is_last && bytes < interior_floor {
             errs.push(format!(
-                "{label}: interior PDF page {page_no}/{n} is nearly blank ({bytes} stream bytes < 1200 floor; check for `\\clearpage` or oversized float barriers)."
+                "{label}: interior PDF page {page_no}/{n} is nearly blank ({bytes} stream bytes < {interior_floor} floor; check for `\\clearpage` or oversized float barriers)."
             ));
         } else if is_last && n >= 2 && bytes < 850 {
             errs.push(format!(
@@ -924,18 +956,35 @@ fn check_pdf_page_density(pdf: &[u8], require_uncompressed_pages: bool, label: &
 }
 
 fn extract_tex_title(tex: &str) -> Option<String> {
-    let idx = tex.find("\\title")?;
-    let rest = &tex[idx + 6..];
-    let after_opt = if rest.starts_with('[') {
-        let close = rest.find(']')?;
-        &rest[close + 1..]
-    } else {
-        rest
-    };
-    let open = after_opt.find('{')?;
-    let body = &after_opt[open + 1..];
-    let close = body.find('}')?;
-    Some(body[..close].replace('~', " ").trim().to_string())
+    let bytes = tex.as_bytes();
+    let mut scan = 0usize;
+    while let Some(rel) = tex[scan..].find("\\title") {
+        let idx = scan + rel;
+        let after = idx + 6;
+        scan = after;
+        // Skip macros with longer prefixes such as `\titleformat`, `\titlespacing`, `\titlepage`.
+        if after < bytes.len() && bytes[after].is_ascii_alphabetic() {
+            continue;
+        }
+        // Skip macro definitions such as `\renewcommand{\title}[2][]{...}`.
+        let prev_non_ws = tex[..idx].trim_end();
+        if prev_non_ws.ends_with('{') {
+            continue;
+        }
+        let rest = tex[after..].trim_start();
+        let after_opt = if rest.starts_with('[') {
+            let Some(close) = rest.find(']') else {
+                continue;
+            };
+            rest[close + 1..].trim_start()
+        } else {
+            rest
+        };
+        if let Some((body, _)) = extract_balanced_braces(after_opt, 0) {
+            return Some(body.replace('~', " ").trim().to_string());
+        }
+    }
+    None
 }
 
 fn check_reconciled_tex_hexagon_ready(tex: &str, label: &str) -> Vec<String> {
@@ -4008,7 +4057,8 @@ fn check_apa_editorial_float_barrier_lexical_and_prisma_parity(
         }
     }
 
-    // I43c. APA 7th Table/Figure notes, running head <= 50 chars, and zero prose exclamation marks.
+    // I43c. APA 7th Table/Figure notes, running head <= 50 chars, APA 7th Title Page structure
+    // (when opting into dedicated titlepage/\makeapatitlepage), and zero prose exclamation marks.
     if let Some(rh) = extract_tex_running_head(&active_tex)
         && rh.chars().count() > 50
     {
@@ -4016,6 +4066,33 @@ fn check_apa_editorial_float_barrier_lexical_and_prisma_parity(
             "{label}.tex: APA 7th running head `\\title[{rh}]` has {} chars (> 50-char APA 7th §2.8 ceiling) (I43c).",
             rh.chars().count()
         ));
+    }
+    if active_tex.contains("\\makeapatitlepage") || active_tex.contains("\\begin{titlepage}") {
+        if !active_tex.contains("Author Note") {
+            errs.push(format!(
+                "{label}.tex: APA 7th Title Page missing centered `Author Note` section (APA 7th §2.7; I43c)."
+            ));
+        }
+        if !active_tex.contains("fancyhdr") {
+            errs.push(format!(
+                "{label}.tex: APA 7th Title Page missing `fancyhdr` uniform top-left running head / top-right page number (APA 7th §§2.8, 2.18; I43c)."
+            ));
+        }
+        if !active_tex.contains("\\makeapakeywords") && !active_tex.contains("\\emph{Keywords:}") {
+            errs.push(format!(
+                "{label}.tex: APA 7th Abstract Page missing indented `Keywords:` block (APA 7th §2.10; I43c)."
+            ));
+        }
+        if !active_tex.contains("\\makeapabodytitle") {
+            errs.push(format!(
+                "{label}.tex: APA 7th Body Start missing repeated bold centered full title (`\\makeapabodytitle`, APA 7th §2.11; I43c)."
+            ));
+        }
+        if active_tex.contains("\\MakeUppercase{\\mpFullTitle}") {
+            errs.push(format!(
+                "{label}.tex: APA 7th Title Page must render the full title in Title Case, never `\\MakeUppercase` (APA 7th §2.4; I43c)."
+            ));
+        }
     }
     for env in ["table", "figure"] {
         let open_tag = format!("\\begin{{{env}}}");
@@ -5721,6 +5798,8 @@ fn audit_paper_dir_with_shared(
         errs.extend(submit_errs);
     }
 
+    let has_apa_title_page =
+        tex_text.contains("\\makeapatitlepage") || tex_text.contains("\\begin{titlepage}");
     for pf in &pdf_files {
         if let Ok(pdf_bytes) = fs::read(pf) {
             let plabel = pf
@@ -5730,7 +5809,12 @@ fn audit_paper_dir_with_shared(
                 .replace('\\', "/");
             let dict = strip_pdf_streams(&pdf_bytes);
             let dict_lower = String::from_utf8_lossy(&dict).to_ascii_lowercase();
-            errs.extend(check_pdf_page_density(&dict, is_zero_objstm_edition, &rel));
+            errs.extend(check_pdf_page_density_with_frontmatter(
+                &dict,
+                is_zero_objstm_edition,
+                has_apa_title_page,
+                &rel,
+            ));
             let (st, z_errs) = zfc_sweep_pdf_dict_with_stats(&dict, &dict_lower, &plabel);
             zfc_row.record_pdf(&st);
             errs.extend(z_errs);
@@ -6107,7 +6191,17 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
             "I16_NEARLY_BLANK_PDF_PAGE_OR_MIDBODY_CLEARPAGE_REJECTED",
             !check_pdf_page_density(&blank_interior_pdf, true, "t").is_empty()
                 && !check_pdf_page_density(&sparse_final_pdf, true, "t").is_empty()
-                && !check_tex_silent_traps("\\section{Intro}\n\\clearpage\n", "t").is_empty(),
+                && !check_tex_silent_traps("\\section{Intro}\n\\clearpage\n", "t").is_empty()
+                && check_tex_silent_traps(
+                    "\\makeapatitlepage\n\\clearpage\n\\section{Intro}\nBody.\n",
+                    "t",
+                )
+                .is_empty()
+                && !check_tex_silent_traps(
+                    "\\makeapatitlepage\n\\section{Intro}\n\\clearpage\n",
+                    "t",
+                )
+                .is_empty(),
         ),
         (
             "I17_ABSTRACT_SELF_REFERENTIAL_JARGON_REJECTED",
@@ -6141,7 +6235,12 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
         (
             "I21_TIKZ_HARDCODED_TEXT_RECT_AND_WIDE_CAPTION_REJECTED",
             !check_tikz_figure_hygiene(bad_tikz_rect, "t").is_empty()
-                && !check_tikz_figure_hygiene(bad_tikz_caption, "t").is_empty(),
+                && !check_tikz_figure_hygiene(bad_tikz_caption, "t").is_empty()
+                && !check_tikz_figure_hygiene(
+                    "\\pdfminorversion=4\n\\pdfobjcompresslevel=0\n\\begin{tikzpicture}\n\\node{\\includegraphics{opaque.png}};\n\\end{tikzpicture}\n",
+                    "t",
+                )
+                .is_empty(),
         ),
         (
             "I22_HEXAGON_ABSTRACT_WORD_CAP_AND_CUSTOM_MACRO_REJECTED",
@@ -6762,6 +6861,25 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                         &bad_prisma, counts, true, "t",
                     )
                     .is_empty()
+                    && {
+                        let good_apa_tp = format!(
+                            "\\usepackage{{fancyhdr}}\n\\makeapatitlepage\nAuthor Note\n\\makeapakeywords\n\\makeapabodytitle\n{good_tex}"
+                        );
+                        let bad_tp_no_note = good_apa_tp.replace("Author Note", "Notes");
+                        let bad_tp_caps = format!("{good_apa_tp}\\MakeUppercase{{\\mpFullTitle}}\n");
+                        check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+                            &good_apa_tp, counts, true, "t",
+                        )
+                        .is_empty()
+                            && !check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+                                &bad_tp_no_note, counts, true, "t",
+                            )
+                            .is_empty()
+                            && !check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+                                &bad_tp_caps, counts, true, "t",
+                            )
+                            .is_empty()
+                    }
             },
         ),
         (

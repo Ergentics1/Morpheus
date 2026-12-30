@@ -930,6 +930,8 @@
       "repo_subpath": "papers/yang_mills_correspondence",
       "hexagon_id": "hexagon:2612.10506",
       "hexagon_url": "https://hexagonmath.org/2612.10506",
+      "hexagon_sha256": "3a831e9e6b645fb6582d6f027b6a0370c4613ef034aa5d9672544e36a764810c",
+      "hexagon_receipt_sha256": "3a831e9e6b645fb6582d6f027b6a0370c4613ef034aa5d9672544e36a764810c",
       "palomar_id": null,
       "palomar_url": null,
       "zenodo_concept_doi": null,
