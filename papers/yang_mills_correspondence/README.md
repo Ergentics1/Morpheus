@@ -11,7 +11,7 @@
 | `paper/` | Reconciled `64 pp` APA 7th + `PRISMA-Math v1.8` `%PDF-1.4` monograph (`yang_mills_correspondence.{tex,pdf,bbl,typ}`, `89`-entry `references.bib`, `22/22` paired pure-TikZ `%PDF-1.4` `figures/*.{tex,pdf}`) | Publication |
 | `arxiv/` | Neutral `0/0` deterministic arXiv AutoTeX tarball (`yang-mills-correspondence-arxiv.tar.gz`, `25` members incl. precompiled `.bbl` and `22` vector PDFs) | Publication |
 | `yang_mills_correspondence.md` | GitHub-Flavored Markdown companion mirror of the reconciled `v1.31.0` monograph | Publication |
-| `cleanroom/` | Verbatim frozen Rule-5 intake (`ym_correspondence_omnibus_v22.typ`, `references.bib`; Edition 2 verbatim `.tex`/`.bib` intake archived in follow-up PR Part 2C) | Frozen Intake |
+| `cleanroom/` | Verbatim frozen Rule-5 intakes (Edition 1: `ym_correspondence_omnibus_v22.typ`, `references.bib`; Edition 2: `yang_mills_correspondence_v10_intake.tex`, `references_v10_intake.bib`) | Frozen Intake |
 | `AUDIT_INTAKE.md` | `PRISMA-Math v1.8` zero-trust audit ledger (`160 -> 116 -> 94 -> 89`, `G-01`–`G-17`, `NEG-M63`–`NEG-M71`, `NEG-M79`–`NEG-M81`, `MC-1`–`MC-4` moderation triage, `I39` subjects/cross-links, seams) | Governance |
 | `code/yang_mills_verify.py` | Zero-dependency Python `3.12 -W error` verifier (`S1`–`S9`, `39/39` `RG-3`, `18/18` hybrid `H1`–`H8`+`R1`–`R10`) | Code Model (`Apache-2.0`) |
 | `rust/` | Zero-crate Rust Edition 2024 verifier (`#![forbid(unsafe_code, deprecated, ...)]`) | Code Model (`Apache-2.0`) |

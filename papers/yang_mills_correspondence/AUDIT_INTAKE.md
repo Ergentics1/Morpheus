@@ -6,12 +6,14 @@ Independent **`PRISMA-Math v1.8`** systematic review & zero-trust cleanroom audi
 
 ## 1. Verbatim Rule-5 Cleanroom Intake Quarantine
 
-Edition 1 source archive `ym-correspondence-omnibus-v22.zip` (`3,465,842` bytes, SHA-256 `39ac647887174822461d00bb25144ad93b5d1f04619a153aee3dccfe27bc975d`) was extracted in isolation and its two canonical source artifacts remain frozen verbatim in `cleanroom/` under `AGENTS.md` Rule 5 (the unverified 2.5 MB Typst PDF `50c58a3195fe79677a967146688c4e3722e52c02b09b1524f722eb8e6c6f3f62` is excluded from git). Edition 2 internal audit/expansion archive `yang-mills-correspondence-hexagon-v10-full.zip` (SHA-256 `2ab1e75bb529877c02b7bd2a278888f09f21f634434a1e87ad516a53fc777302`) was audited claim-by-claim under zero trust (`NEG-M79`–`NEG-M81` -> `ERR-YM-17`), reconciled at full strength into `paper/yang_mills_correspondence.tex` (`v1.31.0`), and its verbatim `.tex`/`.bib` cleanroom snapshot is archived in follow-up PR Part 2C after `ERR-YM-01`–`ERR-YM-17` land on `main` (`I12` lossless errata monotonicity):
+Edition 1 source archive `ym-correspondence-omnibus-v22.zip` (`3,465,842` bytes, SHA-256 `39ac647887174822461d00bb25144ad93b5d1f04619a153aee3dccfe27bc975d`) was extracted in isolation and its two canonical source artifacts remain frozen verbatim in `cleanroom/` under `AGENTS.md` Rule 5 (the unverified 2.5 MB Typst PDF `50c58a3195fe79677a967146688c4e3722e52c02b09b1524f722eb8e6c6f3f62` is excluded from git). Edition 2 internal audit/expansion archive `yang-mills-correspondence-hexagon-v10-full.zip` (SHA-256 `2ab1e75bb529877c02b7bd2a278888f09f21f634434a1e87ad516a53fc777302`) was audited claim-by-claim under zero trust (`NEG-M79`–`NEG-M81` -> `ERR-YM-17`), reconciled at full strength into `paper/yang_mills_correspondence.tex` (`v1.31.0`), and its verbatim `.tex`/`.bib` cleanroom intake is archived frozen below under `AGENTS.md` Rule 5:
 
 | Verbatim Cleanroom Artifact | Bytes | SHA-256 |
 | :--- | ---: | :--- |
 | `cleanroom/ym_correspondence_omnibus_v22.typ` | `197,188` | `b00e73c94e62d048f2f688c8be1abf988ffd209d439165f69b805eea8b9f7b49` |
 | `cleanroom/references.bib` | `30,161` | `092d4048debd196bbc67db91d06216eaade107fc0c7cdd420dc99180cc954109` |
+| `cleanroom/yang_mills_correspondence_v10_intake.tex` | `292,624` | `c5f63d241b1c90f8cbd2af7e0ec4696f66873ff11f29c0ff83a1f038ad3172a0` |
+| `cleanroom/references_v10_intake.bib` | `29,726` | `0249d0b377ac4c5cd97311785570225588874db3bf5501a3fb333210001159a9` |
 
 ---
 
