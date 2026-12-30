@@ -69,19 +69,21 @@
   \node[teal!75!black,font=\scriptsize\bfseries,right] at ({(7-6)*\kx + 0.12}, 4.02*\qy) {$(7,4)$};
   \node[teal!75!black,font=\scriptsize\bfseries,below left,fill=white,inner sep=0.8pt]
     at ({(7-6)*\kx - 0.06}, 2.94*\qy) {$(7,3)$};
-  \node[teal!75!black,font=\scriptsize\bfseries,above right] at ({(9-6)*\kx + 0.04}, 2.04*\qy) {$(9,2)$};
+  \node[teal!75!black,font=\scriptsize\bfseries,below left,fill=white,inner sep=0.8pt]
+    at ({(9-6)*\kx - 0.05}, 1.90*\qy) {$(9,2)$};
   \node[teal!75!black,font=\scriptsize\bfseries,above] at ({(13-6)*\kx}, 1.18*\qy) {$(13,1)$};
 
-  \node[red!80!black,font=\scriptsize\bfseries,above] at ({(7-6)*\kx + 0.35}, 5.18*\qy) {$(7,5)$ barrier};
+  \node[red!80!black,font=\scriptsize\bfseries,anchor=south west] at ({(7-6)*\kx - 0.06}, 5.58*\qy) {$(7,5)$ barrier};
   \node[red!80!black,font=\scriptsize\bfseries,above right] at ({(8-6)*\kx + 0.06}, 3.04*\qy) {$(8,3)$ barrier};
+  \node[red!80!black,font=\scriptsize\bfseries,above right] at ({(10-6)*\kx + 0.06}, 2.04*\qy) {$(10,2)$ barrier};
   \node[red!80!black,font=\scriptsize\bfseries,above] at ({(14-6)*\kx + 0.18}, 1.18*\qy) {$(14,1)$};
 
   % Legend box cleanly positioned in upper right
   \node[draw=black!35,rounded corners=2pt,fill=white,font=\scriptsize,align=left,inner sep=3.0pt,anchor=east]
     at ({(15.25-6)*\kx}, 4.82*\qy)
     {\textcolor{blue!75!black}{$\bullet$} Ed.\ 3: $(k{-}4)q \le 8$ ($8$ pts)\\
-     \textcolor{teal!80!black}{$\bullet$} \textbf{Ed.\ 6 ($H_7, e{=}0$):} $+4$ pts ($12$)\\
-     \textcolor{red!80!black}{$\blacklozenge$} Barriers $(k{-}5)q{+}e > 8$\\
+     \textcolor{teal!80!black}{$\bullet$} \textbf{Ed.\ 10 ($H_7, e{=}0$):} $+4$ pts ($12$)\\
+     \textcolor{red!80!black}{$\blacklozenge$} $4$ Barriers $(k{-}5)q{+}e > 8$\\
      {\tiny Non-split branch: $|C| \ge B_2 + k$}};
 \end{scope}
 
@@ -116,6 +118,7 @@
   \fill[teal!75!black]   ({(9-6)*\mx},  8*\my) circle (2.5pt);
   \fill[red!75!black]    ({(7-6)*\mx},  8*\my) circle (2.5pt);
   \node[red!80!black,font=\scriptsize] at ({(14-6)*\mx}, 7*\my) {$\blacklozenge$};
+  \node[red!80!black,font=\scriptsize] at ({(10-6)*\mx}, 6*\my) {$\blacklozenge$};
   \node[red!80!black,font=\scriptsize] at ({(8-6)*\mx},  7*\my) {$\blacklozenge$};
   \node[red!80!black,font=\scriptsize] at ({(7-6)*\mx},  6*\my) {$\blacklozenge$};
 
@@ -130,7 +133,7 @@
   }
 
   \node[blue!75!black,font=\scriptsize,fill=white,inner sep=1pt]   at (7.5*\mx, 10.6*\my) {$q{=}1$};
-  \node[teal!75!black,font=\scriptsize,fill=white,inner sep=1pt]   at (5.2*\mx, 4.9*\my)  {$q{=}2$};
+  \node[teal!75!black,font=\scriptsize,fill=white,inner sep=1pt]   at (5.45*\mx, 4.4*\my) {$q{=}2$};
   \node[orange!80!black,font=\scriptsize,fill=white,inner sep=1pt] at (3.2*\mx, 3.0*\my)  {$q{=}3$};
   \node[red!75!black,font=\scriptsize,fill=white,inner sep=1pt]    at (1.9*\mx, 1.5*\my)  {$q{=}4$};
   \node[black!65,font=\scriptsize,fill=white,inner sep=1pt]        at (0.75*\mx, 3.3*\my) {$q{=}5$};

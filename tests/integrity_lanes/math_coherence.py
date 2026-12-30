@@ -516,6 +516,7 @@ def _compute_m6_paper19_first_principles() -> Tuple[bool, str]:
         {(0, 2), (2, 4), (1, 4), (1, 3), (0, 3)},
     ]
     no_c5_count = 0
+    no_c5_sat_count = 0
     for mask in range(32):
         es = set(base5)
         for i in range(5):
@@ -524,14 +525,77 @@ def _compute_m6_paper19_first_principles() -> Tuple[bool, str]:
         if any(cyc <= es for cyc in c5_cycles):
             continue
         no_c5_count += 1
+        if (mask >> 3) & 1:
+            no_c5_sat_count += 1
         d0 = sum(1 for a, b in es if 0 in (a, b))
         d4 = sum(1 for a, b in es if 4 in (a, b))
         if d0 > 2 or d4 > 3 or d0 + d4 > 4:
             return False, f"M6 Lemma 5.3 violation at mask={mask}: d0={d0}, d4={d4}"
-    if no_c5_count != 6:
-        return False, f"M6 Lemma 5.3 survivor count drift: {no_c5_count} != 6"
+    if no_c5_count != 6 or no_c5_sat_count != 3:
+        return (
+            False,
+            f"M6 Lemma 5.3 survivor count drift: chord={no_c5_count}/32, sat={no_c5_sat_count}/16",
+        )
 
-    return True, "M6 Paper #19 first-principles graph/telescoping/K3/Master-g/Ed8/Ed9 laws OK"
+    # 12. Edition 10 ERR-CD-32a: Universal 4-barrier Jung Pareto antichain on k >= 7, q >= 1: {(7,5),(8,3),(10,2),(14,1)}
+    jung_fail = [(k, q) for k in range(7, 20) for q in range(1, 12) if (k - 5) * q > 8]
+    jung_min = sorted(
+        (k, q)
+        for (k, q) in jung_fail
+        if not any(k2 <= k and q2 <= q and (k2, q2) != (k, q) for (k2, q2) in jung_fail)
+    )
+    if jung_min != [(7, 5), (8, 3), (10, 2), (14, 1)]:
+        return False, f"M6 ERR-CD-32a Jung Pareto antichain drift: {jung_min}"
+    if [8 - (k - 5) * q for (k, q) in jung_min] != [-2, -1, -2, -1]:
+        return False, "M6 ERR-CD-32a Jung barrier margin drift"
+
+    # 13. Edition 10 ERR-CD-31: K_{k,k+1} Smith scope witness (k-connected, 1-vertex exterior, c = 2k < 4k)
+    for k in range(2, 9):
+        n_kk, c_kk, ext_kk, inter_kk = 2 * k + 1, 2 * k, 1, 2 * k - 1
+        if not (n_kk - c_kk == ext_kk == 1 and c_kk < 4 * k and inter_kk >= k):
+            return False, f"M6 ERR-CD-31 K_{{k,k+1}} scope check failed at k={k}"
+
+    # 14. Edition 10 ERR-CD-32b: Exact 6,137 vs 5,899 cyclic tag discrepancy = 238 = 2 * sum_{L=2}^8 L_L
+    tag_total = 0
+    fail_2s2 = 0
+    fail_ind = 0
+    for length in range(2, 9):
+        limit = 3 ** length
+        for code in range(limit):
+            tmp = code
+            seq = [0] * length
+            n1 = n2 = s = 0
+            for idx in range(length):
+                t = tmp % 3
+                tmp //= 3
+                seq[idx] = t
+                if t == 0:
+                    n1 += 1
+                elif t == 1:
+                    n2 += 1
+                else:
+                    s += 1
+            cross = 0
+            for idx in range(length):
+                nxt = idx + 1 if idx + 1 < length else 0
+                if seq[idx] == 2 or seq[nxt] == 2 or seq[idx] != seq[nxt]:
+                    cross += 1
+            if cross < 2 * s + 2:
+                fail_2s2 += 1
+            if cross < 2 * s + (2 if (n1 > 0 and n2 > 0) else 0):
+                fail_ind += 1
+            tag_total += 1
+    lucas_diff = fail_2s2 - fail_ind
+    if (tag_total, fail_2s2, fail_ind, lucas_diff) != (9837, 6137, 5899, 238):
+        return (
+            False,
+            f"M6 ERR-CD-32b cyclic tag drift: total={tag_total}, 2s+2={fail_2s2}, ind={fail_ind}, diff={lucas_diff}",
+        )
+    if lucas_diff != 2 * (3 + 4 + 7 + 11 + 18 + 29 + 47):
+        return False, f"M6 ERR-CD-32b Lucas discrepancy drift: {lucas_diff}"
+
+    return True, "M6 Paper #19 first-principles graph/telescoping/K3/Master-g/Ed8/Ed9/Ed10 laws OK"
+
 
 
 def check_abstract_claims_consistency(
@@ -598,9 +662,9 @@ def check_tex_bib_security_m8(tex_text: str, bib_text: str, label: str) -> List[
 
 
 def check_paper19_manuscript_m6(tex_text: str) -> List[str]:
-    """M6 (.tex guard): Forbid retired Paper #19 Edition 5/7/8 errata and require Edition 6/8/9 repairs."""
+    """M6 (.tex guard): Forbid retired Paper #19 Edition 5/7/8/9 errata and require Edition 6/8/9/10 repairs."""
     errs: List[str] = []
-    body_no_err_rows = re.sub(r"(?m)^\s*\\texttt\{ERR-CD-(?:27|28|29)\}.*$", "", tex_text)
+    body_no_err_rows = re.sub(r"(?m)^\s*\\texttt\{ERR-CD-(?:27|28|29|30|31|32)\}.*$", "", tex_text)
     if re.search(r"xa,\s*xu,\s*xv,\s*ya,\s*yb,\s*ua,\s*vb,\s*ab", tex_text):
         errs.append("M6: retired 8-edge witness {xa, xu, xv, ya, yb, ua, vb, ab} reintroduced (ERR-CD-20)")
     if re.search(r"\(\\lambda\s*-\s*4\)\s*\(\s*q\s*-\s*r\s*\)", tex_text):
@@ -629,6 +693,18 @@ def check_paper19_manuscript_m6(tex_text: str) -> List[str]:
         errs.append("M6: stale Master-g 813 closed-point count reintroduced (ERR-CD-29)")
     if re.search(r"15/19\s+proved\s*\+\s*4/19\s+partial|4/19\s+partial\s+Mathlib4", body_no_err_rows, re.I):
         errs.append("M6: stale 4/19 partial Mathlib4 formalization scope reintroduced (ERR-CD-29)")
+    if re.search(
+        r"Smith(?:\s+\$t\s*\\le\s*3\$)?\s+closure\s*\(\s*\$?c\s*\\ge\s*4k\$?\s*\)",
+        body_no_err_rows,
+        re.I,
+    ):
+        errs.append("M6: unqualified one-sided Smith c>=4k claim reintroduced (ERR-CD-31)")
+    if re.search(
+        r"three\s+minimal\s+(?:Jung\s+)?barriers|these\s+three\s+barriers|\$3\$\s+barriers",
+        body_no_err_rows,
+        re.I,
+    ):
+        errs.append("M6: stale 3-barrier Jung count omitting (10,2) reintroduced (ERR-CD-32)")
     for req in (
         "ERR-CD-20",
         "ERR-CD-21",
@@ -640,6 +716,9 @@ def check_paper19_manuscript_m6(tex_text: str) -> List[str]:
         "ERR-CD-27",
         "ERR-CD-28",
         "ERR-CD-29",
+        "ERR-CD-30",
+        "ERR-CD-31",
+        "ERR-CD-32",
         "PRISMA-Math",
         "lem:path4_no_c4",
         "lem:path5_no_c5",
@@ -650,14 +729,19 @@ def check_paper19_manuscript_m6(tex_text: str) -> List[str]:
         r"\min\{q+8, 10\}",
         r"2{,}184",
         "736",
-        "170",
+        "174",
+        r"(10, 2)",
+        r"K_{k,k+1}",
+        r"5{,}899",
+        "238",
+        "3/16",
         r"H_{\mathrm{Paw}}",
         "F_5",
         "gutierrez2026",
         "csikvari2011",
     ):
         if req not in tex_text:
-            errs.append(f"M6: missing required Edition 6/8/9 marker/formula `{req}` in Paper #19 .tex")
+            errs.append(f"M6: missing required Edition 6/8/9/10 marker/formula `{req}` in Paper #19 .tex")
     return errs
 
 
@@ -1199,12 +1283,13 @@ def run_self_test() -> Tuple[bool, str]:
         if not check_manuscript_math_coherence(bad_tex, bad_cpp):
             return False, f"Negative control {label} failed to trigger"
 
-    # M6 Paper #19 .tex positive + 8 negative controls (Ed.5/7/8 errata: ERR-CD-20,22,23,25,26,27,29)
+    # M6 Paper #19 .tex positive + 11 negative controls (Ed.5/7/8/9 errata: ERR-CD-20,22,23,25,26,27,29,31,32)
     good_p19 = (
         r"PRISMA-Math ERR-CD-20 ERR-CD-21 ERR-CD-22 ERR-CD-23 ERR-CD-24 ERR-CD-25 ERR-CD-26 "
-        r"ERR-CD-27 ERR-CD-28 ERR-CD-29; "
+        r"ERR-CD-27 ERR-CD-28 ERR-CD-29 ERR-CD-30 ERR-CD-31 ERR-CD-32; "
         r"\label{lem:path4_no_c4}; \label{lem:path5_no_c5}; \label{lem:kappa_boost}; "
-        r"n \ge 5\delta - 1; \min\{q+8, 10\}; H_{\mathrm{Paw}}; F_5; 2{,}184; 736; 170; "
+        r"n \ge 5\delta - 1; \min\{q+8, 10\}; H_{\mathrm{Paw}}; F_5; 2{,}184; 736; 174; "
+        r"(10, 2); K_{k,k+1}; 5{,}899; 238; 3/16; "
         r"\citet{gutierrez2026} \citet{csikvari2011}; "
         r"(\lambda - 4)q < 4(\lambda - g) + 4r; "
         r"S_g = 5(\lambda - g) - 2 + 4r + r_2 - (\lambda - 5)q - e"
@@ -1227,6 +1312,12 @@ def run_self_test() -> Tuple[bool, str]:
         return False, "M6 stale Master-g 813 closed count negative control failed to trigger"
     if not check_paper19_manuscript_m6(good_p19 + " 15/19 proved + 4/19 partial"):
         return False, "M6 stale 4/19 partial Mathlib4 scope negative control failed to trigger"
+    if not check_paper19_manuscript_m6(good_p19 + r" Smith closure ($c \ge 4k$)"):
+        return False, "M6 ERR-CD-31 unqualified Smith c>=4k negative control failed to trigger"
+    if not check_paper19_manuscript_m6(good_p19 + " three minimal barriers"):
+        return False, "M6 ERR-CD-32 stale 3 minimal Jung barriers negative control failed to trigger"
+    if not check_paper19_manuscript_m6(good_p19 + r" $3$ barriers"):
+        return False, "M6 ERR-CD-32 stale $3$ barriers negative control failed to trigger"
 
     # M7 positive + 2 negative controls (PRISMA count drift & Tier A/B count contradiction)
     good_abs_doc = (
@@ -1327,7 +1418,7 @@ def run_self_test() -> Tuple[bool, str]:
     if not check_paper22_verifiers_m12([("bad_v22_cpp", "const std::array<std::array<bool, 2>, 1> pairs{{\n    {true, false},\n}};\n")]):
         return False, "M12 verifier `{true, false}` negative control failed to trigger"
 
-    return True, "M1-M12 first-principles laws + 1+37 synthetic math/abstract/TeX/verifier/dimensional controls OK"
+    return True, "M1-M12 first-principles laws + 1+40 synthetic math/abstract/TeX/verifier/dimensional controls OK"
 
 
 def verify_math_pillar_coherence() -> Tuple[bool, str]:
@@ -1437,7 +1528,7 @@ def verify_math_pillar_coherence() -> Tuple[bool, str]:
 
     if errs:
         return False, "; ".join(errs[:5])
-    return True, f"12/12 Math & Claims Coherence checks (M1-M12 + {len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} Abstract/TeX + 1+37 controls)"
+    return True, f"12/12 Math & Claims Coherence checks (M1-M12 + {len(CANONICAL_PAPERS)}/{len(CANONICAL_PAPERS)} Abstract/TeX + 1+40 controls)"
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 % Copyright (c) 2026 Ergentics, LLC. All rights reserved.
 \ifdefined\pdfminorversion\pdfminorversion=4\fi
 \ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\ifdefined\pdfcompresslevel\pdfcompresslevel=0\fi
 \documentclass[tikz,border=8pt]{standalone}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -26,7 +27,7 @@
   \node[font=\scriptsize\bfseries,blue!75!black] at (1.65, 5.36) {Case 1: $K_1$ ($t = 1$)};
   \node[vdot,fill=blue!22,draw=blue!75!black] at (1.65, 4.58) {};
   \node[font=\scriptsize,align=center] at (1.65, 3.70)
-    {$|C| \ge 2k$ (Dirac)\\$2s \ge 2k \implies \mathbf{s \ge k}$};
+    {$|C| \ge 2k$ (sharp: $K_{k,k+1}$)\\$2s \ge 2k \implies \mathbf{s \ge k}$};
 
   % Card 2: K2 (t = 2)
   \node[draw=teal!65!black,rounded corners=3pt,fill=teal!6,minimum width=3.30cm,minimum height=2.55cm] at (5.20, 4.375) {};
@@ -56,7 +57,7 @@
   \node[vdot,fill=teal!24,draw=teal!75!black] (t3) at (5.82, 1.48) {};
   \draw[very thick,teal!75!black] (t1)--(t2)--(t3)--(t1);
   \node[font=\scriptsize,align=center] at (5.20, 0.80)
-    {$|C| \ge 4k$ (3-singleton)\\$4s \ge 4k \implies \mathbf{s \ge k}$};
+    {$|C| \ge 4k$ ($K_3$ only)\\$4s \ge 4k \implies \mathbf{s \ge k}$};
 
   % Bottom frontier banner (zero hyphenation)
   \node[draw=red!70!black,rounded corners=2.5pt,fill=red!7,font=\scriptsize,align=center,inner sep=3.5pt]
@@ -125,8 +126,8 @@
     at (7.15*\kx, 37.5*\dy) {Quadratic $(k^2{+}k{-}2)/2$};
   \node[teal!75!black,font=\scriptsize\bfseries,rotate=12,anchor=south]
     at (7.70*\kx, 20.5*\dy) {Linear $2k{-}2$ (Thm.\ 17)};
-  \node[black!70,font=\scriptsize,anchor=west]
-    at (8.10*\kx, 10.6*\dy) {$\delta = k$};
+  \node[black!70,font=\scriptsize,anchor=west,fill=white,inner sep=0.8pt]
+    at (7.95*\kx, 12.2*\dy) {$\delta = k$};
 
   % Legend / status box top-left (strictly clear of y-axis, Grötschel, and quadratic curve)
   \node[draw=teal!75!black,rounded corners=2pt,fill=white,font=\scriptsize,align=left,inner sep=3.5pt,anchor=north west]

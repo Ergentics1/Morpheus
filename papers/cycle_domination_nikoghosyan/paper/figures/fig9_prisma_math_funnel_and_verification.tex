@@ -17,17 +17,17 @@
   pbox/.style={draw=teal!75!black,thick,rounded corners=3pt,fill=teal!7,minimum width=8.75cm,minimum height=0.88cm,align=left,font=\scriptsize,inner sep=4.5pt}
 ]
 
-% ================= PANEL (a): PRISMA-Math v1.6 FOUR-STAGE FUNNEL =================
+% ================= PANEL (a): PRISMA-Math v1.8 FOUR-STAGE FUNNEL =================
 \begin{scope}[xshift=0cm]
   \node[font=\small\bfseries,anchor=west] at (-3.28, 6.25)
-    {(a) PRISMA-Math v1.6 Systematic Funnel ($122 \to 48$)};
+    {(a) PRISMA-Math v1.8 Systematic Funnel ($122 \to 48$)};
 
   \node[fbox] (s1) at (0, 5.15)
     {\textbf{1.\ Identification (1927--2026)}\\$n = 122$ archival graph-theory \& formal records};
   \node[fbox] (s2) at (0, 3.55)
     {\textbf{2.\ Screening (Deduplicated)}\\$n = 102$ simple-graph \& deductive proof works};
   \node[fbox] (s3) at (0, 1.95)
-    {\textbf{3.\ Eligibility, Errata \& Triage}\\$n = 66$ primary audits (ERR-CD-01--29)};
+    {\textbf{3.\ Eligibility, Errata \& Triage}\\$n = 66$ primary audits (ERR-CD-01--32)};
   \node[fbox,draw=teal!75!black,fill=teal!11] (s4) at (0, 0.35)
     {\textbf{4.\ Included Verified Corpus}\\$\mathbf{n = 48}$ ($42$ graph, $4$ PRISMA-Math/APA, $2$ Lean)};
 
@@ -48,8 +48,8 @@
 
   \node[draw=black!35,rounded corners=2pt,fill=white,font=\scriptsize,minimum width=10.10cm,align=center,inner sep=4.5pt]
     at (1.78, -1.05)
-    {\textbf{PRISMA-Math v1.6} (Wilson, 2026) $+$ PRISMA (Page et al., 2021)\\
-     Moderation Triage ($MQ = 6/8,\, 8/8,\, 8/8$), $V_1/V_2/V_3$ Tiers, \& Hygiene};
+    {\textbf{PRISMA-Math v1.8} (Wilson, 2026) $+$ PRISMA (Page et al., 2021)\\
+     Moderation Triage ($MQ = 6/8,\, 8/8,\, 8/8,\, 8/8$), $V_1/V_2/V_3$ Tiers, \& Hygiene};
 \end{scope}
 
 % ================= PANEL (b): DEDUCTIVE PROOF & VERIFICATION HIERARCHY =================
@@ -58,11 +58,11 @@
     {(b) Deductive Proof \& Exact Verification Hierarchy};
 
   \node[pbox,draw=blue!70!black,fill=blue!7] (p1) at (0, 5.20)
-    {\textbf{1.\ Exact Finite-Graph Combinatorial Enumeration}\\$128{+}248$ graphs, $E_1$--$E_{13}$ ($58.8\text{k}$ masks, $126.5\text{k}$ $K_3$, $14.4\text{k}$ lifts)};
+    {\textbf{1.\ Exact Finite-Graph Combinatorial Enumeration}\\$128{+}248$ graphs, $E_1$--$E_{14}$ ($58.8\text{k}$ masks, $126.5\text{k}$ $K_3$, $14.4\text{k}$ lifts)};
   \node[pbox,draw=blue!70!black,fill=blue!7] (p2) at (0, 3.92)
-    {\textbf{2.\ Independent Exact-Integer \& Big-Integer Checks}\\Four independent calculations agreeing on $28/28$ boundary controls};
+    {\textbf{2.\ Independent Exact-Integer \& Big-Integer Checks}\\Four independent calculations agreeing on $30/30$ boundary controls};
   \node[pbox,draw=teal!75!black,fill=teal!9] (p3) at (0, 2.64)
-    {\textbf{3.\ Choice-Free Constructive Formal Core (Lean~4)}\\$\mathbf{78}$ theorems ($4$ empty, $74$ \texttt{propext, Quot.sound}), $0$ \texttt{sorry}};
+    {\textbf{3.\ Choice-Free Constructive Formal Core (Lean~4)}\\$\mathbf{82}$ theorems ($6$ empty, $76$ \texttt{propext, Quot.sound}), $0$ \texttt{sorry}};
   \node[pbox,draw=teal!75!black,fill=teal!9] (p4) at (0, 1.36)
     {\textbf{4.\ Manuscript Formal Ledger ($V_1/V_2$ in Mathlib4)}\\$\mathbf{22}$ complete ($0$ partial; \texttt{propext, Classical.choice, Quot.sound})};
   \node[pbox,draw=orange!80!black,fill=orange!9] (p5) at (0, 0.08)
@@ -75,8 +75,8 @@
 
   \node[draw=teal!75!black,rounded corners=2pt,fill=teal!8,font=\scriptsize,minimum width=8.75cm,align=center,inner sep=4.5pt]
     at (0, -1.05)
-    {\textbf{Machine-Checked Surface:} $\mathbf{170}$ Lean~4 theorems ($78$ choice-free $+$ $92$ Mathlib4)\\
-     Cross-checked against $28/28$ falsifying boundary controls ($0$ discrepancies)};
+    {\textbf{Machine-Checked Surface:} $\mathbf{174}$ Lean~4 theorems ($82$ choice-free $+$ $92$ Mathlib4)\\
+     Cross-checked against $30/30$ falsifying boundary controls ($0$ discrepancies)};
 \end{scope}
 
 \end{tikzpicture}
