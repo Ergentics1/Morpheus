@@ -4,8 +4,8 @@ message: "To cite the Morpheus repository (code, formal proofs, and multi-paper 
 title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#22)"
 authors:
   - name: "Ergentics"
-version: "1.31.0"
-date-released: "2026-12-29"
+version: "1.31.1"
+date-released: "2026-12-30"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"
 url: "https://github.com/Ergentics1/Morpheus"
@@ -50,7 +50,7 @@ abstract: >-
   exact finite-sample Clopper-Pearson confidence intervals, paired
   positive/negative mutation controls (MCC), and source-backed end-to-end
   pure-vector graphical fidelity & zero-clipping pagination (§6.2-§6.3,
-  PRISMA-M.md), preserved negative-result ledgers (172 logged negatives),
+  PRISMA-M.md), preserved negative-result ledgers (173 logged negatives),
   six-language Correspondence Principle error-bound verification (CI-15),
   fault-isolated 4-lane content-integrity and first-principles mathematical
   coherence verification (CI-1 through CI-16, M1-M12), seven-language
@@ -84,7 +84,7 @@ abstract: >-
   Multi-Scale Lattice Verification Edition 2 (151 Lean 4 propositions:
   135/135 strictly choice-free Pure Lean across 7 modules + 16/16 complete
   Mathlib4 atop 3 reusable API modules; 22/22 pure-TikZ figures; 0 sorryAx).
-  Through Release v1.31.0, Morpheus spans 22 papers (19 canonical AMS/APA
+  Through Release v1.31.1, Morpheus spans 22 papers (19 canonical AMS/APA
   LaTeX monographs): Prime Cadences (Paper #01, hexagon:2611.01373v1),
   Horizon Synthesis Pieces I-III (WP 030-WP 035; Piece I
   hexagon:2612.00613v1 / 10.5281/zenodo.24955001, Piece II
@@ -119,8 +119,8 @@ identifiers:
     value: "10.5281/zenodo.24727553"
     description: "Morpheus repository archive (Code, Data, and Formal Proofs)"
   - type: url
-    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.31.0"
-    description: "Immutable GitHub Release v1.31.0"
+    value: "https://github.com/Ergentics1/Morpheus/releases/tag/v1.31.1"
+    description: "Immutable GitHub Release v1.31.1"
   - type: url
     value: "https://hexagonmath.org/2611.01373v1"
     description: "Paper #01 (Prime Cadences) published preprint on Hexagon Math"

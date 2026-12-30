@@ -1,10 +1,10 @@
 # Yang–Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification
 
 **Author:** Ashton Wilson (Ergentics, LLC)  
-**Date:** December 29, 2026 (`v1.31.0`, Edition 2)  
+**Date:** December 29, 2026 (`v1.31.1`, Edition 2)  
 **Copyright:** Copyright (c) 2026 Ergentics, LLC. All rights reserved.  
 **MSC 2020:** Primary 81T13, 81T25; Secondary 22E70, 58J35, 82B20, 68V15  
-**Canonical LaTeX & PDF:** [`paper/yang_mills_correspondence.tex`](paper/yang_mills_correspondence.tex) · [`paper/yang_mills_correspondence.pdf`](paper/yang_mills_correspondence.pdf) (`64 pp`, `22/22` end-to-end pure-TikZ figures, `89/89` primary references)  
+**Canonical LaTeX & PDF:** [`paper/yang_mills_correspondence.tex`](paper/yang_mills_correspondence.tex) · [`paper/yang_mills_correspondence.pdf`](paper/yang_mills_correspondence.pdf) (`65 pp`, `22/22` end-to-end pure-TikZ figures, `89/89` primary references)  
 **PRISMA-Math v1.8 Systematic Review & Audit Ledger:** [`AUDIT_INTAKE.md`](AUDIT_INTAKE.md)
 
 ---

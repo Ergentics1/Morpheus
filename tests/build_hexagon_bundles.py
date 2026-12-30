@@ -183,6 +183,7 @@ _TEX_HYPERREF_RX = re.compile(r"\\usepackage(?:\[[^\]]*\])?\{[^}]*\bhyperref\b")
 _TEX_MICROTYPE_OPT_RX = re.compile(r"\\usepackage\[([^\]]*)\]\{[^}]*\bmicrotype\b")
 _TEX_MICROTYPE_BARE_RX = re.compile(r"\\usepackage\{[^}]*\bmicrotype\b")
 _TEX_FANCYHDR_RX = re.compile(r"\\usepackage(?:\[[^\]]*\])?\{[^}]*\bfancyhdr\b")
+_TEX_LONGTABLE_RX = re.compile(r"\\usepackage(?:\[[^\]]*\])?\{[^}]*\blongtable\b|\\begin\{longtable\}")
 _TEX_INLINE_MATH_RX = re.compile(r"(?<!\\)\$([^$\n]+)\$")
 
 
@@ -384,6 +385,12 @@ def inspect_tex_cleanliness(
                 errs.append(f"Figure #{fig_idx} in {name} missing \\caption{{...}} (stripped-caption defect)")
         if _TEX_FANCYHDR_RX.search(stripped) and "headheight" not in stripped:
             errs.append(f"fancyhdr loaded without explicit \\headheight in {name}")
+        if _TEX_LONGTABLE_RX.search(stripped):
+            errs.append(
+                f"longtable triggers TeX Live 2025 (LaTeX2e 2025-11-01, latex3/latex2e#1907) "
+                f"'ignored error: Infinite glue shrinkage found in box being split' (NEG-E59); "
+                f"partition multi-page tables into clean single-page tabular floats in {name}"
+            )
         if TEX_MATH_THOUSANDS_COMMA_RX.search(stripped):
             for m_math in _TEX_INLINE_MATH_RX.finditer(stripped):
                 if TEX_MATH_THOUSANDS_COMMA_RX.search(m_math.group(1)):
@@ -928,6 +935,7 @@ def run_self_test() -> Tuple[bool, str]:
             ("BibTeX raw TeX execution payload in note rejected", {**base_files, "references.bib": b"@article{a,author={X},title={T},note={\\immediate\\write18{id}},year={2026}}\n"}, b""),
             ("Stripped figure caption in strict .tex rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\begin{document}\\begin{figure}\\includegraphics{figures/f.pdf}\\end{figure}\\bibliography{references}\\end{document}\n", "figures/f.pdf": b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n"}, b""),
             ("Unbraced math-mode thousands comma rejected", {**base_files, "main.tex": b"\\documentclass{amsart}\\begin{document}$N=2,037$\\bibliography{references}\\end{document}\n"}, b""),
+            ("TL2025 longtable infinite-shrinkage vector rejected (NEG-E59)", {**base_files, "main.tex": b"\\documentclass{amsart}\\usepackage{longtable}\\begin{document}Hi\\bibliography{references}\\end{document}\n"}, b""),
         ]
         for idx, (desc, payload_map, extra_bytes) in enumerate(neg_cases):
             nz = tdir / f"neg_{idx}.zip"
@@ -1022,7 +1030,7 @@ def run_self_test() -> Tuple[bool, str]:
         ):
             return False, "p21 packet missing locked hexagon:2612.10018v2 or immutable 40-hex Tau Ceti commit entries in [04 FORMALIZATION]"
 
-        # PRISMA-Math v1.8 §6.3 zero-clipping control (reject Float too large for page on strict builds)
+        # PRISMA-Math v1.8 §6.3 zero-clipping & NEG-E59 TL2025 ignored-error controls
         if check_compile_log_zero_clipping("Output written on demo.pdf (12 pages).\n", False) is not None:
             return False, "Zero-clipping positive control failed unexpectedly"
         if check_compile_log_zero_clipping(
@@ -1035,13 +1043,18 @@ def run_self_test() -> Tuple[bool, str]:
             True,
         ) is not None:
             return False, "Zero-clipping legacy waiver opt-out failed unexpectedly"
+        if check_compile_log_zero_clipping(
+            "paper.tex:112: ignored error: Infinite glue shrinkage found in box being split [2]\n",
+            False,
+        ) is None:
+            return False, "NEG-E59 compile-log control FAILED to reject TL2025 ignored error / Infinite glue shrinkage"
 
     return (
         True,
         f"{len(res_a)}/{len(CANONICAL_PAPERS)} Hexagon ZIPs built & verified (bit-exact deterministic, "
         f"0 .bbl, 0 .svg, 0 .lean, 0 active PDF objects, 0 dup PDF keys, 0-waiver HS-I + {len(LEGACY_PAPER_FORMAT_WAIVERS)} locked legacy ceilings, "
         f"{len(neg_cases)}/{len(neg_cases)} ZIP negative + {len(meta_neg_cases)}/{len(meta_neg_cases)} subject/cross-link negative + "
-        f"1/1 anc/ + 1/1 MathJax + 3/3 Section-04/Subject/Cross-Link + 2/2 v1.8 zero-clipping controls PASS)",
+        f"1/1 anc/ + 1/1 MathJax + 3/3 Section-04/Subject/Cross-Link + 3/3 v1.8 zero-clipping/TL2025 controls PASS)",
     )
 
 
@@ -1453,14 +1466,23 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
 
 
 def check_compile_log_zero_clipping(log_text: str, allow_float_too_large: bool = False) -> Optional[str]:
-    """Enforce PRISMA-Math v1.8 §6.3: reject `LaTeX Warning: Float too large for page` clipping on strict builds."""
+    """Enforce PRISMA-Math v1.8 §6.3 & NEG-E59: reject TL2025 `ignored error:` / infinite-glue-shrinkage and `Float too large for page` clipping."""
+    tl25_matches = re.findall(
+        r"(?:ignored error:[^\n]*|Infinite glue shrinkage found in box being split[^\n]*)",
+        log_text,
+    )
+    if tl25_matches:
+        return (
+            f"NEG-E59 TeX Live 2025 ignored-error / infinite-glue-shrinkage detected ({len(tl25_matches)} occurrences, e.g. "
+            f"{tl25_matches[0]!r}); partition multi-page tables into clean single-page tabular floats without longtable"
+        )
     if allow_float_too_large:
         return None
     matches = re.findall(r"LaTeX Warning:\s*Float too large for page[^\n]*", log_text)
     if matches:
         return (
             f"PRISMA-Math v1.8 §6.3 float clipping detected ({len(matches)} occurrences, e.g. "
-            f"{matches[0]!r}); convert multi-page tables to longtable"
+            f"{matches[0]!r}); partition multi-page tables into clean single-page tabular floats (avoiding longtable per NEG-E59)"
         )
     return None
 
