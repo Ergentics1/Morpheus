@@ -48,6 +48,8 @@ import DiscreteTimeFlatCore
 #print axioms DiscreteTimeFlatCore.prolongation_2step_sfl_on_42
 #print axioms DiscreteTimeFlatCore.infinite_parallel_chain_prolongation_scaling
 #print axioms DiscreteTimeFlatCore.orthogonal_kalman_invariance_and_shear_frobenius_bound
+#print axioms DiscreteTimeFlatCore.draft2_backward_flat_and_invariant_family_cleared
+#print axioms DiscreteTimeFlatCore.draft2_forward_reconstruction_tangent_vanish_choice_free
 
 public def main : IO Unit := do
-  IO.println "DiscreteTimeFlatCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 40/40 audited theorems verified."
+  IO.println "DiscreteTimeFlatCore (Pure Lean 4.36.0, 0 Mathlib, 0 Classical.choice): 42/42 audited theorems verified."

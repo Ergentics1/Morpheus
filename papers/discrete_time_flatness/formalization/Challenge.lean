@@ -455,8 +455,13 @@ theorem sfl_cubic_input_intersection_first_duality
           - Module.finrank ℝ (Submodule.dualAnnihilator E)) := by
   sorry
 
-/-- Global Fréchet refutation of Draft II plant (4.1) via projectable lift `w_0` and forward-flat inversion. -/
-theorem refute_draft2_axis4_plant_forward_flat
+/-- Plant (4.1) dichotomy: global `HasFDerivAt` & Step-0 projectable `w_0` (disproving `D_0 = 0`),
+    generic non-equilibrium forward-flatness on `{h_1 ≠ h_1^+, z^+ ≠ 0}`, exact vanishing of
+    `h_1 - h_1^+` at every equilibrium, smooth equilibrium-local backward-flat inversion with
+    `Y = (x_1^+, x_3^+)` near the origin (`1 + Y_2 ≠ 0`), exact invariant-family tangent relation
+    `dx_2(t + 1) = dx_1(t) - u_2(t) * dx_1(t + 1)`, and universal arbitrary-horizon vanishing of
+    every smooth forward-reconstruction derivative along the family. -/
+theorem draft2_axis4_plant_generic_vs_equilibrium_local
     (x : Fin 3 → ℝ) (u : Fin 2 → ℝ)
     (h1 h1p h2 z zp : ℝ) (hzp : zp ≠ 0) (hh : h1 ≠ h1p) :
     HasFDerivAt (Function.uncurry draft2F) (draft2DF x u) (x, u)
@@ -466,7 +471,36 @@ theorem refute_draft2_axis4_plant_forward_flat
     ∧ (let xv : Fin 3 → ℝ := ![h1 * z, h2 + h1 ^ 2 * z, z - 1]
        let uv : Fin 2 → ℝ := ![h2 + h1 ^ 2 * z - (zp - 1), (z - 1 - h1p * zp) / zp]
        let h2p := draft2F xv uv 1 - h1p ^ 2 * zp
-       h2p = (h1 - h1p) * z + h1p ∧ (h2p - h1p) / (h1 - h1p) = z) := by
+       h2p = (h1 - h1p) * z + h1p ∧ (h2p - h1p) / (h1 - h1p) = z)
+    ∧ (∀ xe : Fin 3 → ℝ, ∀ ue : Fin 2 → ℝ,
+        draft2F xe ue = xe → xe 2 + 1 ≠ 0 →
+        xe 0 / (xe 2 + 1) - draft2F xe ue 0 / (draft2F xe ue 2 + 1) = 0)
+    ∧ (∀ Y1 Y2 : ℕ → ℝ, (∀ k : ℕ, 1 + Y2 k ≠ 0) → ∀ t : ℕ,
+        let u2 := fun k => (Y2 (k + 1) - Y1 (k + 2)) / (1 + Y2 (k + 2))
+        let xSeq := fun k =>
+          ![Y1 (k + 1),
+            Y1 k - Y1 (k + 1) * ((Y2 k - Y1 (k + 1)) / (1 + Y2 (k + 1))),
+            Y2 (k + 1)]
+        let uSeq := fun k => ![xSeq k 1 - Y2 (k + 2), u2 k]
+        draft2F (xSeq t) (uSeq t) = xSeq (t + 1)
+        ∧ draft2F (xSeq t) (uSeq t) 0 = Y1 (t + 2)
+        ∧ draft2F (xSeq t) (uSeq t) 2 = Y2 (t + 2))
+    ∧ (∀ zSeq : ℕ → ℝ, (∀ k : ℕ, 1 + zSeq (k + 1) ≠ 0) →
+        ∀ t : ℕ, ∀ dx : Fin 3 → ℝ, ∀ du : Fin 2 → ℝ,
+          let u2t := zSeq t / (1 + zSeq (t + 1))
+          draft2F ![0, 0, zSeq t] ![-zSeq (t + 1), u2t] = ![0, 0, zSeq (t + 1)]
+          ∧ draft2DF ![0, 0, zSeq t] ![-zSeq (t + 1), u2t] (dx, du) 1
+              = dx 0 - u2t * draft2DF ![0, 0, zSeq t] ![-zSeq (t + 1), u2t] (dx, du) 0)
+    ∧ (∀ (R : ℕ) (ε : ℝ), 0 < ε → ε < 1 →
+        ∀ (A B : (ℕ → ℝ) → Fin (R + 1) → (Fin 2 → ℝ)),
+          (∀ zSeq : ℕ → ℝ, (∀ k, |zSeq k| < ε) →
+            B (fun k => zSeq (k + 1)) (Fin.last R)
+              = -(zSeq 0 / (1 + zSeq 1)) • A (fun k => zSeq (k + 1)) (Fin.last R)) →
+          (∀ zSeq : ℕ → ℝ, (∀ k, |zSeq k| < ε) → ∀ j : Fin R,
+            B (fun k => zSeq (k + 1)) j.castSucc
+              = A zSeq j.succ
+                  - (zSeq 0 / (1 + zSeq 1)) • A (fun k => zSeq (k + 1)) j.castSucc) →
+          ∀ w : ℕ → ℝ, (∀ k, |w k| < ε) → ∀ j : Fin (R + 1), A w j = 0 ∧ B w j = 0) := by
   sorry
 
 /-- Parametric curved Axis 4 witness `f_λ`, global inverse `g_λ`, kernel basis, quartic barrier

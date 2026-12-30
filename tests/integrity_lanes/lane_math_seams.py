@@ -950,14 +950,16 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         errors.append("Paper #19 cycle-domination / Kelmans / Ed.9 SEAM_P19..ED9 seam failed")
     checks += 1
 
-    # 7g. Paper #20 (v1.15.0 -> Ed.3 Citardauq Smooth Crossing, 24 Paired Controls, & 54 Lean 4 Proofs) Dual Seams
+    # 7g. Paper #20 (v1.15.0 -> Ed.4 Equilibrium-Local Backward-Flatness, 26 Paired Controls, & 56 Lean 4 Proofs) Triple Seams
     p20_fp = p20.get("formal_planes", {})
     p20_pc = p20.get("paired_controls", {})
     if not (
         p20.get("seam_p20") == "0x66b6f489d9ee080c"
         and p20.get("seam_p20_ed3") == "0x27daf2d4ec446bc2"
+        and p20.get("seam_p20_ed4") == "0x118b7cbc294aa827"
         and p20.get("seed") == "0x5032305f464c4154"
         and p20.get("seed_ed3") == "0x5032305f45443200"
+        and p20.get("seed_ed4") == "0x5032305f45443400"
         and p20.get("seed_cross") == "0x5032305f43524f53"
         and p20.get("lti_bank") == 128
         and p20.get("brunovsky_flat") == 64
@@ -970,6 +972,13 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p20.get("e1_inv_total") == 163
         and p20.get("e1_inv_sym_ok") == 163
         and p20.get("e2_trials") == 100000
+        and p20.get("e2b_eq_trials") == 25000
+        and p20.get("e2b_fam_trials") == 25000
+        and p20.get("e2b_eq_div_trials") == 1000
+        and p20.get("e2b_eq_max_res", 1.0) < 1e-13
+        and p20.get("e2b_fam_max_res", 1.0) < 1e-13
+        and p20.get("e2b_tan_max_res", 1.0) < 1e-13
+        and p20.get("e2b_eq_div_max", 1.0) < 1e-13
         and math.isclose(p20.get("e3_t_star", 0.0), 0.253724958, rel_tol=0.0, abs_tol=1e-8)
         and math.isclose(p20.get("e3_r_max", 0.0), 0.437308625, rel_tol=0.0, abs_tol=1e-8)
         and math.isclose(p20.get("e3_rho_traj", 0.0), 0.112372436, rel_tol=0.0, abs_tol=1e-8)
@@ -982,24 +991,24 @@ def gate_ci11_cross_paper_seam_parity() -> Tuple[bool, str]:
         and p20.get("e4b_trials") == 50000
         and p20.get("e5_shear_fails") == 5
         and p20.get("e5_ortho_fails") == 0
-        and p20_pc.get("total_pairs") == 24
-        and p20_pc.get("tp") == 24
-        and p20_pc.get("tn") == 24
+        and p20_pc.get("total_pairs") == 26
+        and p20_pc.get("tp") == 26
+        and p20_pc.get("tn") == 26
         and p20_pc.get("fp") == 0
         and p20_pc.get("fn") == 0
         and math.isclose(p20_pc.get("mcc", 0.0), 1.0, rel_tol=0.0, abs_tol=1e-6)
         and p20.get("violations") == 0
-        and p20_fp.get("pure_lean4_zero_mathlib", {}).get("theorems") == 40
+        and p20_fp.get("pure_lean4_zero_mathlib", {}).get("theorems") == 42
         and p20_fp.get("pure_lean4_zero_mathlib", {}).get("classical_choice_count") == 0
         and p20_fp.get("mathlib4_palomar_3kernel", {}).get("theorems") == 14
         and p20_fp.get("mathlib4_palomar_3kernel", {}).get("proved_count") == 14
         and p20_fp.get("mathlib4_palomar_3kernel", {}).get("partial_count") == 0
         and p20_fp.get("morpheus_l4_sealed_mph", {}).get("module") == "DiscreteTimeFlatnessP20"
-        and p20_fp.get("morpheus_l4_sealed_mph", {}).get("theorems") == 16
-        and p20_fp.get("morpheus_l4_sealed_mph", {}).get("seam_xor") == "0xafd4e6e2abb7bab6"
-        and p20_fp.get("morpheus_l4_sealed_mph", {}).get("seam_fnv") == "0x7ea73cb5dda84991"
+        and p20_fp.get("morpheus_l4_sealed_mph", {}).get("theorems") == 18
+        and p20_fp.get("morpheus_l4_sealed_mph", {}).get("seam_xor") == "0xb4d08650e3390b74"
+        and p20_fp.get("morpheus_l4_sealed_mph", {}).get("seam_fnv") == "0x59b5817f6cadda75"
     ):
-        errors.append("Paper #20 Ed.3 discrete-time flatness / Citardauq E3b / 24-pair CM / SEAM_P20 + SEAM_P20_ED3 seam failed")
+        errors.append("Paper #20 Ed.4 discrete-time flatness / E2b equilibrium / 26-pair CM / SEAM_P20..ED4 seam failed")
     checks += 1
 
     # 7h. Paper #21 (v1.16.0 -> Ed.2 + OP1-OP3 + Ed.3) Spectral Graph Localization, Interlacing, Tree Walks & SEAM_P21/OP/ED3

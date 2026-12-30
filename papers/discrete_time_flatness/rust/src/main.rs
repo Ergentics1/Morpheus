@@ -835,14 +835,15 @@ fn main() {
     assert_eq!(cm_base.fn_cnt, 0);
 
     let ed3 = ed2_suite::run_ed3_suite();
+    let ed4 = ed2_suite::run_ed4_suite();
     let total_cm = PairedConfusion {
-        tp: cm_base.tp + ed3.tp_ed3,
-        tn: cm_base.tn + ed3.tn_ed3,
-        fp: cm_base.fp + ed3.fp_ed3,
-        fn_cnt: cm_base.fn_cnt + ed3.fn_ed3,
+        tp: cm_base.tp + ed3.tp_ed3 + ed4.tp_ed4,
+        tn: cm_base.tn + ed3.tn_ed3 + ed4.tn_ed4,
+        fp: cm_base.fp + ed3.fp_ed3 + ed4.fp_ed4,
+        fn_cnt: cm_base.fn_cnt + ed3.fn_ed3 + ed4.fn_ed4,
     };
-    assert_eq!(total_cm.tp, 24);
-    assert_eq!(total_cm.tn, 24);
+    assert_eq!(total_cm.tp, 26);
+    assert_eq!(total_cm.tn, 26);
     assert_eq!(total_cm.fp, 0);
     assert_eq!(total_cm.fn_cnt, 0);
     let mcc = total_cm.mcc();
@@ -850,8 +851,9 @@ fn main() {
 
     if json_mode {
         println!(
-            "{{\"paper\":\"paper20_discrete_time_flatness\",\"plane\":\"rust_ed2024\",\"seed\":\"0x{SEED_P20:016x}\",\"seed_ed3\":\"0x{:016x}\",\"lti_bank\":{total_lti},\"brunovsky_flat\":{brunovsky_flat},\"random_flat\":{random_flat},\"random_nonflat\":{random_nonflat},\"max_kbar\":{max_kbar_seen},\"nonlinear_witnesses\":{witnesses},\"traps_caught\":{},\"e1_total\":{},\"e1_ceil_hits\":{},\"e1_inv_total\":{},\"e1_inv_sym_ok\":{},\"e2_trials\":{},\"e2b_max_w0_res\":{:.3e},\"e2b_max_fwd_res\":{:.3e},\"e2c_max_inv_res\":{:.3e},\"e2c_max_bwd_res\":{:.3e},\"e3_t_star\":{:.9},\"e3_r_max\":{:.9},\"e3_rho_traj\":{:.9},\"e3_surv\":{:?},\"e3_cross_surv\":{},\"e3_cross_steps_neg\":{},\"e3_cross_exact_m1\":{},\"e3_cross_max_res\":{:.3e},\"e4a_trials\":{},\"e4a_max_res\":{:.3e},\"e4a_eps_max_res\":{:.3e},\"e4b_trials\":{},\"e4b_max_res\":{:.3e},\"e5_shear_fails\":{},\"e5_ortho_fails\":{},\"e5_kf_p1\":{:.6},\"e5_kf_p12\":{:.6e},\"e5_max_ortho_res\":{:.3e},\"paired_controls_tp\":{},\"paired_controls_tn\":{},\"paired_controls_fp\":{},\"paired_controls_fn\":{},\"paired_controls_mcc\":{:.6},\"violations\":0,\"seam_p20\":\"0x{seam:016x}\",\"seam_p20_ed3\":\"0x{:016x}\"}}",
+            "{{\"paper\":\"paper20_discrete_time_flatness\",\"plane\":\"rust_ed2024\",\"seed\":\"0x{SEED_P20:016x}\",\"seed_ed3\":\"0x{:016x}\",\"seed_ed4\":\"0x{:016x}\",\"lti_bank\":{total_lti},\"brunovsky_flat\":{brunovsky_flat},\"random_flat\":{random_flat},\"random_nonflat\":{random_nonflat},\"max_kbar\":{max_kbar_seen},\"nonlinear_witnesses\":{witnesses},\"traps_caught\":{},\"e1_total\":{},\"e1_ceil_hits\":{},\"e1_inv_total\":{},\"e1_inv_sym_ok\":{},\"e2_trials\":{},\"e2b_max_w0_res\":{:.3e},\"e2b_max_fwd_res\":{:.3e},\"e2b_eq_trials\":{},\"e2b_eq_max_res\":{:.3e},\"e2b_fam_trials\":{},\"e2b_fam_max_res\":{:.3e},\"e2b_tan_max_res\":{:.3e},\"e2b_eq_div_trials\":{},\"e2b_eq_div_max\":{:.3e},\"e2c_max_inv_res\":{:.3e},\"e2c_max_bwd_res\":{:.3e},\"e3_t_star\":{:.9},\"e3_r_max\":{:.9},\"e3_rho_traj\":{:.9},\"e3_surv\":{:?},\"e3_cross_surv\":{},\"e3_cross_steps_neg\":{},\"e3_cross_exact_m1\":{},\"e3_cross_max_res\":{:.3e},\"e4a_trials\":{},\"e4a_max_res\":{:.3e},\"e4a_eps_max_res\":{:.3e},\"e4b_trials\":{},\"e4b_max_res\":{:.3e},\"e5_shear_fails\":{},\"e5_ortho_fails\":{},\"e5_kf_p1\":{:.6},\"e5_kf_p12\":{:.6e},\"e5_max_ortho_res\":{:.3e},\"paired_controls_tp\":{},\"paired_controls_tn\":{},\"paired_controls_fp\":{},\"paired_controls_fn\":{},\"paired_controls_mcc\":{:.6},\"violations\":0,\"seam_p20\":\"0x{seam:016x}\",\"seam_p20_ed3\":\"0x{:016x}\",\"seam_p20_ed4\":\"0x{:016x}\"}}",
             ed2_suite::SEED_P20_ED2,
+            ed2_suite::SEED_P20_ED4,
             cm_base.tn,
             ed3.e1_total,
             ed3.e1_ceil_hits,
@@ -860,6 +862,13 @@ fn main() {
             ed3.e2a_trials + ed3.e2b_trials + ed3.e2c_trials,
             ed3.e2b_max_w0_res,
             ed3.e2b_max_fwd_res,
+            ed4.e2b_eq_trials,
+            ed4.e2b_eq_max_res,
+            ed4.e2b_fam_trials,
+            ed4.e2b_fam_max_res,
+            ed4.e2b_tan_max_res,
+            ed4.e2b_eq_div_trials,
+            ed4.e2b_eq_div_max,
             ed3.e2c_max_inv_res,
             ed3.e2c_max_bwd_res,
             ed3.e3_t_star,
@@ -885,15 +894,18 @@ fn main() {
             total_cm.fp,
             total_cm.fn_cnt,
             mcc,
-            ed3.seam_ed3
+            ed3.seam_ed3,
+            ed4.seam_ed4
         );
     } else {
         println!(
-            "PAPER20_RUST_OK lti={total_lti} brunovsky_flat={brunovsky_flat} random_flat={random_flat} random_nonflat={random_nonflat} max_kbar={max_kbar_seen} witnesses={witnesses}/6 e1={}/512(ceil={},inv={}/{}) e2=100000 e3_rmax={:.9} e3_rho={:.9} e3_cross={}/10000(neg={},m1={}) e4=100000 e5_shear_fails={}/12 e5_ortho_fails={}/12 paired_cm=TP:{}/TN:{}/FP:{}/FN:{}/MCC:{:.3} violations=0 SEAM_P20=0x{seam:016x} SEAM_P20_ED3=0x{:016x}",
+            "PAPER20_RUST_OK lti={total_lti} brunovsky_flat={brunovsky_flat} random_flat={random_flat} random_nonflat={random_nonflat} max_kbar={max_kbar_seen} witnesses={witnesses}/6 e1={}/512(ceil={},inv={}/{}) e2=100000 e2b_eq={}/{} e3_rmax={:.9} e3_rho={:.9} e3_cross={}/10000(neg={},m1={}) e4=100000 e5_shear_fails={}/12 e5_ortho_fails={}/12 paired_cm=TP:{}/TN:{}/FP:{}/FN:{}/MCC:{:.3} violations=0 SEAM_P20=0x{seam:016x} SEAM_P20_ED3=0x{:016x} SEAM_P20_ED4=0x{:016x}",
             ed3.e1_total,
             ed3.e1_ceil_hits,
             ed3.e1_inv_sym_ok,
             ed3.e1_inv_total,
+            ed4.e2b_eq_trials,
+            ed4.e2b_fam_trials,
             ed3.e3_r_max,
             ed3.e3_rho_traj,
             ed3.e3_cross_surv,
@@ -906,7 +918,8 @@ fn main() {
             total_cm.fp,
             total_cm.fn_cnt,
             mcc,
-            ed3.seam_ed3
+            ed3.seam_ed3,
+            ed4.seam_ed4
         );
     }
 }
@@ -944,7 +957,7 @@ mod tests {
     }
 
     #[test]
-    fn test_ed3_suite_zero_violations() {
+    fn test_ed3_and_ed4_suites_zero_violations() {
         let ed3 = ed2_suite::run_ed3_suite();
         assert_eq!(ed3.e1_total, 512);
         assert_eq!(ed3.e1_inv_sym_ok, ed3.e1_inv_total);
@@ -957,6 +970,12 @@ mod tests {
         assert_eq!((ed3.tp_ed3, ed3.tn_ed3, ed3.fp_ed3, ed3.fn_ed3), (16, 16, 0, 0));
         assert!((ed3.e3_r_max - 0.437_308_625).abs() < 1e-6);
         assert!((ed3.e3_rho_traj - 0.112_372_436).abs() < 1e-6);
+
+        let ed4 = ed2_suite::run_ed4_suite();
+        assert_eq!(ed4.e2b_eq_trials, 25_000);
+        assert_eq!(ed4.e2b_fam_trials, 25_000);
+        assert_eq!(ed4.e2b_eq_div_trials, 1_000);
+        assert_eq!((ed4.tp_ed4, ed4.tn_ed4, ed4.fp_ed4, ed4.fn_ed4), (2, 2, 0, 0));
     }
 
     #[test]

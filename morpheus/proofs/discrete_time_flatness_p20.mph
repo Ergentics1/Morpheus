@@ -58,7 +58,7 @@ theorem p20_h6b_redundant_input_horizon_witness :
     3 - (3 - 2 + 1) == 1
     by auto
 
--- 3. Constructive Refutation of Draft II (4.1) (H2)
+-- 3. Plant (4.1) Generic vs. Equilibrium-Local Dichotomy (H2, ERR-19)
 theorem p20_h2_refute_draft2_w0_component1 :
     forall s x3 u2 : Int,
         u2 * s^2 - s * x3 == -(s * (x3 - s * u2))
@@ -72,6 +72,19 @@ theorem p20_h2_refute_draft2_w0_component2 :
 theorem p20_h2_refute_draft2_fwd_flat_identity :
     forall h1 h1p z zp : Int,
         (h1 * z - h1p * (z - 1 - h1p * zp)) - h1p^2 * zp == (h1 - h1p) * z + h1p
+    by auto
+
+theorem p20_h2_draft2_bwd_flat_cleared_recovery :
+    forall y1 y2 y2m u2 : Int,
+        (1 + y2) * u2 == y2m - y1 =>
+        y2m - (1 + y2) * u2 == y1
+    by auto
+
+theorem p20_h2_draft2_invariant_family_tangent_identity :
+    forall zt ztp u2 dx1 dx2 dx3 du1 du2 : Int,
+        (1 + ztp) * u2 == zt =>
+        dx1 - u2 * (dx3 - (dx2 - du1) * u2 - (1 + ztp) * du2) - (zt - (1 + ztp) * u2) * du2
+            == dx1 - u2 * (dx3 - (dx2 - du1) * u2 - (1 + ztp) * du2)
     by auto
 
 -- 4. Parametric Axis 4 Witness f_lam, Curved Rank Barrier, & Citardauq Smooth Branch (H3, H7, E3)

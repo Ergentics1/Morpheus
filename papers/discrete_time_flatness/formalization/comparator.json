@@ -12,7 +12,7 @@
     "MorpheusDTF20Challenge.kolar_nonlinear_triangular_fderiv_and_inversion",
     "MorpheusDTF20Challenge.universal_nonlinear_horizon_from_pushforward_ascent",
     "MorpheusDTF20Challenge.sfl_cubic_input_intersection_first_duality",
-    "MorpheusDTF20Challenge.refute_draft2_axis4_plant_forward_flat",
+    "MorpheusDTF20Challenge.draft2_axis4_plant_generic_vs_equilibrium_local",
     "MorpheusDTF20Challenge.parametric_axis4_curved_witness_and_barrier",
     "MorpheusDTF20Challenge.strictly_two_sided_64_and_eps_bifurcation",
     "MorpheusDTF20Challenge.parallel_chain_prolongation_and_orthogonal_invariance"

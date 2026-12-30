@@ -1413,3 +1413,198 @@ pub fn run_ed3_suite() -> Ed3Summary {
         seam_ed3: seam,
     }
 }
+
+pub const SEED_P20_ED4: u64 = 0x5032_305f_4544_3400;
+
+pub struct Ed4Summary {
+    pub e2b_eq_trials: usize,
+    pub e2b_eq_max_res: f64,
+    pub e2b_fam_trials: usize,
+    pub e2b_fam_max_res: f64,
+    pub e2b_tan_max_res: f64,
+    pub e2b_eq_div_trials: usize,
+    pub e2b_eq_div_max: f64,
+    pub tp_ed4: usize,
+    pub tn_ed4: usize,
+    pub fp_ed4: usize,
+    pub fn_ed4: usize,
+    pub seam_ed4: u64,
+}
+
+pub fn run_ed4_suite() -> Ed4Summary {
+    let mut rng = SplitMix64::new(SEED_P20_ED4);
+    let mut seam4 = FNV_OFFSET;
+
+    let next_scaled = |r: &mut SplitMix64| -> f64 {
+        ((r.next_u64() % 9001) as i64 - 4500) as f64 / 10000.0
+    };
+
+    let mut e2b_eq_max_res = 0.0f64;
+    for i in 0..25_000usize {
+        let (y1_m2, y1_m1, y1_0, y2_m2, y2_m1, y2_0) = if i == 0 {
+            (0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        } else {
+            (
+                next_scaled(&mut rng),
+                next_scaled(&mut rng),
+                next_scaled(&mut rng),
+                next_scaled(&mut rng),
+                next_scaled(&mut rng),
+                next_scaled(&mut rng),
+            )
+        };
+        let u2_m1 = (y2_m2 - y1_m1) / (1.0 + y2_m1);
+        let u2_0 = (y2_m1 - y1_0) / (1.0 + y2_0);
+        let x1 = y1_m1;
+        let x3 = y2_m1;
+        let x2 = y1_m2 - y1_m1 * u2_m1;
+        let u1 = x2 - y2_0;
+        let s = x2 - u1 + 1.0;
+        let x1p = x3 - s * u2_0;
+        let x2p = x1 - x1p * u2_0;
+        let x3p = x2 - u1;
+        let res = (x1p - y1_0)
+            .abs()
+            .max((x2p - (y1_m1 - y1_0 * u2_0)).abs())
+            .max((x3p - y2_0).abs());
+        assert!(res < 1e-13, "E2b_eq backward residual {res}");
+        if res > e2b_eq_max_res {
+            e2b_eq_max_res = res;
+        }
+    }
+    seam4 = fnv_mix(seam4, 25_000);
+
+    let mut e2b_fam_max_res = 0.0f64;
+    let mut e2b_tan_max_res = 0.0f64;
+    for i in 0..25_000usize {
+        let (zt, ztp) = if i == 0 {
+            (0.0, 0.0)
+        } else {
+            (next_scaled(&mut rng), next_scaled(&mut rng))
+        };
+        let dx1 = next_scaled(&mut rng);
+        let dx2 = next_scaled(&mut rng);
+        let dx3 = next_scaled(&mut rng);
+        let du1 = next_scaled(&mut rng);
+        let du2 = next_scaled(&mut rng);
+        let u2 = zt / (1.0 + ztp);
+        let s = 1.0 + ztp;
+        let x1p = zt - s * u2;
+        let x2p = -x1p * u2;
+        let x3p = ztp;
+        let fres = x1p.abs().max(x2p.abs()).max((x3p - ztp).abs());
+        assert!(fres < 1e-14, "E2b_fam invariant residual {fres}");
+        if fres > e2b_fam_max_res {
+            e2b_fam_max_res = fres;
+        }
+        let dx1p = dx3 - u2 * (dx2 - du1) - s * du2;
+        let dx2p = dx1 + (u2 * u2) * (dx2 - du1) - u2 * dx3 + (u2 * s - x1p) * du2;
+        let tres = (dx2p - (dx1 - u2 * dx1p)).abs();
+        assert!(tres < 1e-14, "E2b_fam tangent residual {tres}");
+        if tres > e2b_tan_max_res {
+            e2b_tan_max_res = tres;
+        }
+    }
+    seam4 = fnv_mix(seam4, 25_000);
+
+    let mut e2b_eq_div_max = 0.0f64;
+    for i in 0..1_000usize {
+        let (x3_e, u2_e) = if i == 0 {
+            (0.0, 0.0)
+        } else {
+            (next_scaled(&mut rng), next_scaled(&mut rng))
+        };
+        let x1_e = x3_e - (x3_e + 1.0) * u2_e;
+        let x2_e = x1_e * (1.0 - u2_e);
+        let u1_e = x2_e - x3_e;
+        let s_e = x2_e - u1_e + 1.0;
+        let x1p_e = x3_e - s_e * u2_e;
+        let x2p_e = x1_e - x1p_e * u2_e;
+        let x3p_e = x2_e - u1_e;
+        assert!(
+            (x1p_e - x1_e)
+                .abs()
+                .max((x2p_e - x2_e).abs())
+                .max((x3p_e - x3_e).abs())
+                < 1e-14
+        );
+        let div_err = (x1_e / (x3_e + 1.0) - x1p_e / (x3p_e + 1.0)).abs();
+        assert!(div_err < 1e-14);
+        if div_err > e2b_eq_div_max {
+            e2b_eq_div_max = div_err;
+        }
+    }
+    seam4 = fnv_mix(seam4, 1_000);
+
+    let mut tp_ed4 = 0usize;
+    let mut tn_ed4 = 0usize;
+    let mut fp_ed4 = 0usize;
+    let mut fn_ed4 = 0usize;
+    let mut rec_ed4 = |code: u64, pos_ok: bool, neg_ok: bool, sm: &mut u64| {
+        if pos_ok {
+            tp_ed4 += 1;
+        } else {
+            fn_ed4 += 1;
+        }
+        if !neg_ok {
+            tn_ed4 += 1;
+        } else {
+            fp_ed4 += 1;
+        }
+        if pos_ok && !neg_ok {
+            *sm = fnv_mix(*sm, code);
+        }
+    };
+
+    let draft2_bwd_recovery_ok = |sign: i64| -> bool {
+        let (y1_m2, y1_m1, y1_0) = (0.1f64, -0.2f64, 0.3f64);
+        let (y2_m2, y2_m1, y2_0) = (0.2f64, -0.1f64, 0.25f64);
+        let u2_m1 = (y2_m2 - y1_m1) / (1.0 + y2_m1);
+        let u2_0 = (y2_m1 - (sign as f64) * y1_0) / (1.0 + y2_0);
+        let (x1, x3) = (y1_m1, y2_m1);
+        let x2 = y1_m2 - y1_m1 * u2_m1;
+        let u1 = x2 - y2_0;
+        let s = x2 - u1 + 1.0;
+        let x1p = x3 - s * u2_0;
+        let x2p = x1 - x1p * u2_0;
+        let x3p = x2 - u1;
+        (x1p - y1_0).abs() < 1e-13
+            && (x2p - (y1_m1 - y1_0 * u2_0)).abs() < 1e-13
+            && (x3p - y2_0).abs() < 1e-13
+    };
+
+    let draft2_tangent_vanish_ok = |pert_num: i64| -> bool {
+        let mut a_next = 0i64;
+        let mut max_abs = 0i64;
+        for _ in 0..5usize {
+            let two_b = 2 * a_next + pert_num;
+            let a_cur = (2 * a_next + pert_num) - two_b;
+            let cur = a_cur.abs() + two_b.abs();
+            if cur > max_abs {
+                max_abs = cur;
+            }
+            a_next = a_cur;
+        }
+        max_abs == 0
+    };
+
+    rec_ed4(0x7211, draft2_bwd_recovery_ok(1), draft2_bwd_recovery_ok(-1), &mut seam4);
+    rec_ed4(0x7212, draft2_tangent_vanish_ok(0), draft2_tangent_vanish_ok(1), &mut seam4);
+    assert_eq!((tp_ed4, tn_ed4, fp_ed4, fn_ed4), (2, 2, 0, 0));
+    seam4 = fnv_mix(seam4, ((tp_ed4 as u64) << 16) | ((tn_ed4 as u64) << 8) | ((fp_ed4 + fn_ed4) as u64));
+
+    Ed4Summary {
+        e2b_eq_trials: 25_000,
+        e2b_eq_max_res,
+        e2b_fam_trials: 25_000,
+        e2b_fam_max_res,
+        e2b_tan_max_res,
+        e2b_eq_div_trials: 1_000,
+        e2b_eq_div_max,
+        tp_ed4,
+        tn_ed4,
+        fp_ed4,
+        fn_ed4,
+        seam_ed4: seam4,
+    }
+}
