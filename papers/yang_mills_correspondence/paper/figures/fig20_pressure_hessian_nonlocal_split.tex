@@ -1,0 +1,93 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+  \definecolor{colPurple}{RGB}{135,40,125}
+
+  \begin{groupplot}[
+    group style={group size=2 by 2, horizontal sep=2.05cm, vertical sep=1.70cm},
+    width=6.6cm, height=4.4cm,
+    tick label style={font=\tiny},
+    label style={font=\tiny},
+    title style={font=\scriptsize\bfseries, yshift=-2pt},
+    legend style={font=\tiny, draw=gray!50, fill=white, inner sep=2pt, cells={anchor=west}},
+    grid=both, grid style={gray!18, very thin}
+  ]
+
+  % (a) 16^3 Spectral RK4 Taylor-Green Enstrophy & Stretching
+  \nextgroupplot[
+    title={(a) $16^3$ Taylor--Green Roll-Up ($\nu=0.005$)},
+    xlabel={Time $t$}, ylabel={Enstrophy $Z(t)$ / Stretching},
+    xmin=0, xmax=3.05, ymin=-0.03, ymax=0.75,
+    legend pos=north west
+  ]
+    \addplot[colBlue, very thick, mark=*, mark size=1.2pt] coordinates {
+      (0.0,0.37500) (0.3,0.37510) (0.6,0.38205) (0.9,0.39605) (1.2,0.41743) (1.5,0.44634) (1.8,0.48239) (2.1,0.52453) (2.4,0.57134) (2.7,0.62130) (3.0,0.67304)
+    }; \addlegendentry{Enstrophy $Z(t)$}
+    \addplot[colOrange, very thick, dashed, mark=square*, mark size=1.1pt] coordinates {
+      (0.0,0.00000) (0.3,0.02329) (0.6,0.04739) (0.9,0.07355) (1.2,0.10214) (1.5,0.13226) (1.8,0.16198) (2.1,0.18945) (2.4,0.21376) (2.7,0.23486) (3.0,0.25303)
+    }; \addlegendentry{Stretching $\langle\omega^\top S\omega\rangle$}
+
+  % (b) Opposing H^I vs H^dev Core Forcing (H26, H27, H28)
+  \nextgroupplot[
+    title={(b) Opposing Core Forcing $H^{\mathrm{I}}$ vs.\ $H^{\mathrm{dev}}$ (\textup{H26}--\textup{H28})},
+    xlabel={Time $t$}, ylabel={Core Average $-\langle\omega^\top H^{(\cdot)}\omega\rangle$},
+    xmin=0, xmax=3.05, ymin=-1.35, ymax=1.78,
+    legend pos=north west
+  ]
+    \addplot[colRed, very thick, mark=triangle*, mark size=1.3pt] coordinates {
+      (0.0,0.41051) (0.3,0.37951) (0.6,0.31047) (0.9,0.23640) (1.2,0.19430) (1.5,0.22765) (1.8,0.37073) (2.1,0.50244) (2.4,0.70262) (2.7,0.89852) (3.0,1.21625)
+    }; \addlegendentry{Nonlocal $H^{\mathrm{dev}}$ ($>0$)}
+    \addplot[colBlue, very thick, mark=*, mark size=1.2pt] coordinates {
+      (0.0,-0.72191) (0.3,-0.63650) (0.6,-0.52949) (0.9,-0.42456) (1.2,-0.32520) (1.5,-0.25004) (1.8,-0.29243) (2.1,-0.41486) (2.4,-0.61073) (2.7,-0.84928) (3.0,-1.13077)
+    }; \addlegendentry{Isotropic $H^{\mathrm{I}}$ ($<0$)}
+    \addplot[colTeal, very thick, dashed] coordinates {
+      (0.0,-0.31140) (0.3,-0.25698) (0.6,-0.21903) (0.9,-0.18816) (1.2,-0.13090) (1.5,-0.02238) (1.8,0.07830) (2.1,0.08758) (2.4,0.09189) (2.7,0.04924) (3.0,0.08548)
+    }; \addlegendentry{Net $H^{\mathrm{I}} + H^{\mathrm{dev}}$}
+    \addplot[black, dotted, thin, domain=0:3.05] {0};
+
+  % (c) Exact 2/3 : 1/3 Calderon-Zygmund L^2 Energy Partition (H25)
+  \nextgroupplot[
+    title={(c) Exact $2/3 : 1/3$ Calder\'on--Zygmund (\textup{H25})},
+    xlabel={Time $t$}, ylabel={Normalized $L^2$ Energy Fraction},
+    xmin=0, xmax=3.05, ymin=0.0, ymax=1.08,
+    legend style={at={(0.97,0.06)}, anchor=south east}
+  ]
+    \addplot[colPurple, very thick, domain=0:3.0] {0.666667};
+    \addlegendentry{$\|H^{\mathrm{dev}}\|_2^2 / \|\Delta p\|_2^2 = 2/3$}
+    \addplot[colTeal, very thick, dashed, domain=0:3.0] {0.333333};
+    \addlegendentry{$\|H^{\mathrm{I}}\|_2^2 / \|\Delta p\|_2^2 = 1/3$}
+    \addplot[only marks, mark=*, mark size=1.4pt, colPurple] coordinates {(0,0.6667) (0.6,0.6667) (1.2,0.6667) (1.8,0.6667) (2.4,0.6667) (3.0,0.6667)};
+    \addplot[only marks, mark=square*, mark size=1.3pt, colTeal] coordinates {(0,0.3333) (0.6,0.3333) (1.2,0.3333) (1.8,0.3333) (2.4,0.3333) (3.0,0.3333)};
+    \node[colPurple, font=\tiny\bfseries, fill=white, inner sep=1pt] at (axis cs:1.52,0.86) {Parseval identity (err $\le 6.2\times 10^{-15}$)};
+
+  % (d) High-R_lambda DNS Campaign Scale Separation (Buaria-Pumir 2020-2023)
+  \nextgroupplot[
+    title={(d) High-$R_\lambda$ DNS Scale Separation (\textup{H28})},
+    xlabel={Taylor Reynolds Number $R_\lambda$}, ylabel={Scale Ratio $T_E / \tau_K$},
+    xmode=log, xmin=100, xmax=1800, ymin=15, ymax=46,
+    xtick={140,240,390,650,1300}, xticklabels={140,240,390,650,1300},
+    legend pos=south east
+  ]
+    \addplot[colBlue, very thick, mark=*, mark size=2pt] coordinates {
+      (140,20) (240,25) (390,30) (650,35) (1300,40)
+    }; \addlegendentry{Buaria--Pumir DNS ($512^3$--$12288^3$)}
+    \node[colBlue, font=\tiny, anchor=south east, fill=white, inner sep=1pt] at (axis cs:148,21.5) {$512^3$};
+    \node[colBlue, font=\tiny, anchor=south east, fill=white, inner sep=1pt] at (axis cs:1250,41.0) {$12288^3$};
+  \end{groupplot}
+\end{tikzpicture}
+\end{document}

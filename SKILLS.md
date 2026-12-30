@@ -18,7 +18,7 @@ Canonical repository-tracked skillbook turning **Morpheus**'s real historical re
 
 ## 1. Root-Cause Gap Taxonomy & Enforcement Status
 
-Every row below traces to a real failure mode verified in [`NEGATIVES.md`](NEGATIVES.md) (`169` unique `NEG-*` IDs), [`LEGION.md`](LEGION.md), or live repository audits — never hypothetical filler.
+Every row below traces to a real failure mode verified in [`NEGATIVES.md`](NEGATIVES.md) (`172` unique `NEG-*` IDs), [`LEGION.md`](LEGION.md), or live repository audits — never hypothetical filler.
 
 | Gap ID | Recurring Failure Mode | Evidence / Trigger | Live Gate Status | Mandatory Skill |
 | :--- | :--- | :--- | :---: | :---: |
@@ -174,7 +174,7 @@ Measured against `main` + `v1.30.0` (`2026-12-29`):
 | Formal Soundness (Gate `F8` + 3-Kernel) | `12/12` Mathlib4 Palomar packages (`96/96` live MetaM traps + `16/16` static Palomar/TauCeti traps incl. `P16` `-trust` proof-prose quarantine + `--palomar-packet`) + `3/3` choice-free Horizon Pure Lean `Lean.collectAxioms` suites (`30/30` on `P18`, `17/17` on `MorpheusP18`, `78/78` on `P19`, `22/22` complete `V1` proved (`0` partial) on `MorpheusCD19`, `40/40` on `P20`, `14/14` proved on `MorpheusDTF20`, `36/36` on `P21`, `22/22` complete `V1` proved atop `13` modular APIs on `MorpheusSGI21`, `135/135` strictly choice-free on `P22`, `16/16` complete `V1` proved on `MorpheusYM22`), `Lean 4.36.0 + nanoda_bin + con-ron` inside `bwrap`, dual-language Python + Rust `F8` | **Yes** (`continuous-testing.yml`) |
 | `.mph` Proof Language & Auto-Prover `v0.5.1` (`morpheus/`) | `50/50` LCF kernel traps (`T01`–`T50` incl. IdealEq/Putinar SOS, PosMult/DiffSqPosMult, PowerInduction/InvolutionSum, non-circular RatFunc, RationalTelescoping) + `22/22` zero-trust intake, anti-tautology (`MPH-I7`) & DataCite Schema 4.5 (`DC01`–`DC13`) controls (`MA01`–`MA22`, `MCC=1.000`, `xor=0x85f62f3b69615e95`) + `459` TauCeti-verified choice-free Lean `4.36.0` theorems (`347` internal incl. `44`-proof Paper `#22` + `80`-proof Paper `#21` + `38`-proof 11-target frontier module + `112` benchmarks) | **Yes** (`continuous-testing.yml`, `paper-intake-bot.yml`) |
 | PR Gatekeeper (`pr-gatekeeper.yml`) | `Track:`/`Model:`/`Scope-Guard:`/`Q1`–`Q5` + diff-scoped header/copyright/author-rights, ZFC `E0`–`E7`, coding-jargon firewall (`B21`), prompt-injection defense (`B22`), `L4_Sealed` author (`B24`), open-problem/proof-scope/figure-mode guard (`B25`), Morpheus PRISMA zero-`N/A`/zero-clinical guard (`B26`), & Research-vs-Engineering zero tooling-jargon guard (`B27`) (`27/27` `B01`–`B27`) | **Yes** (`pr-gatekeeper.yml`) |
-| Permanent Negative Registry | `169` unique `NEG-*` IDs in [`NEGATIVES.md`](NEGATIVES.md) | **Yes** (`CI-8` uniqueness) |
+| Permanent Negative Registry | `172` unique `NEG-*` IDs in [`NEGATIVES.md`](NEGATIVES.md) | **Yes** (`CI-8` uniqueness) |
 | Hexagon Portfolio & Waivers | `14/19` papers with Hexagon IDs (`19/19` `math.*` primary/cross-list + cross-links locked; `P19` Ed. 9 `v1.29.0` `hexagon:2612.08120`; `P21` Ed. 3 `v1.30.0` **published** `hexagon:2612.10018v2` w/ `4` immutable `Tau Ceti` commit URLs `NEG-E57`; `P22` `hexagon:2612.10506`) · `5` backlog (`PC-III`–`VII`) · `8` zero-`/ObjStm` & `11` APA/PRISMA opt-out ceilings (`2` pre-`I43` published exempt; `2` pre-`I48` published exempt) | **Partial** (non-expanding `I40`/`I43`/`I48` ratchets enforced) |
 | External Workspace Skills | `morpheus-pr-ci-preflight`, `morpheus-paper-intake-hexagon`, `morpheus-cosmos-lens` | **No** (outside git; manual sync) |
 
