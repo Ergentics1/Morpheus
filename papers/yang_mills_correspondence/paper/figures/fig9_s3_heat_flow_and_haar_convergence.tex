@@ -1,0 +1,60 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+  \definecolor{colPurple}{RGB}{135,40,125}
+  \definecolor{colGreen}{RGB}{30,130,65}
+  \definecolor{colGray}{RGB}{115,125,135}
+  \begin{groupplot}[
+    group style={group size=2 by 1, horizontal sep=2.10cm},
+    width=6.8cm, height=4.5cm,
+    tick label style={font=\tiny},
+    label style={font=\tiny},
+    title style={font=\scriptsize\bfseries, yshift=-1pt},
+    legend style={font=\tiny, draw=gray!40, fill=white, inner sep=2pt, cells={anchor=west}, at={(0.5,-0.25)}, anchor=north, legend columns=-1, /tikz/every even column/.append style={column sep=6pt}},
+    grid=both, grid style={gray!18, very thin}
+  ]
+
+  % (a) Compact S^3 Heat-Flow Scale Function Phi(t) = t^2 U(t)
+  \nextgroupplot[
+    title={(a) $S^3$ Heat-Flow Scale Function $\Phi(t) = t^2 U(t)$},
+    xlabel={Flow Time $t$}, ylabel={$\Phi(t) = t^2 U(t)$},
+    xmin=0, xmax=10, ymin=0, ymax=2.62,
+    ytick={0,0.5,1.0,1.5,2.0,2.5}
+  ]
+    \addplot[colBlue, very thick] coordinates {(0.100,0.14750) (0.250,0.35937) (0.500,0.68750) (0.750,0.98437) (1.000,1.25000) (1.250,1.48438) (1.500,1.68750) (1.750,1.85938) (2.000,2.00001) (2.250,2.10944) (2.500,2.18781) (2.750,2.23556) (3.000,2.25355) (3.250,2.24329) (3.500,2.20701) (3.750,2.14760) (4.000,2.06849) (4.250,1.97344) (4.500,1.86627) (4.750,1.75073) (5.000,1.63025) (5.250,1.50785) (5.500,1.38611) (5.750,1.26711) (6.000,1.15248) (6.250,1.04341) (6.500,0.94072) (6.750,0.84491) (7.000,0.75624) (7.250,0.67473) (7.500,0.60026) (7.750,0.53258) (8.000,0.47138) (8.250,0.41626) (8.500,0.36681) (8.750,0.32261) (9.000,0.28322) (9.250,0.24822) (9.500,0.21719) (9.750,0.18976) (10.000,0.16556)};
+    \addlegendentry{Exact $\Phi(t)$ on $S^3$}
+    \addplot[colGray, very thick, dashed] coordinates {(0.00,0.00000) (0.20,0.29000) (0.40,0.56000) (0.60,0.81000) (0.80,1.04000) (1.00,1.25000) (1.20,1.44000) (1.40,1.61000) (1.60,1.76000) (1.80,1.89000) (2.00,2.00000) (2.20,2.09000) (2.40,2.16000) (2.60,2.21000) (2.80,2.24000) (3.00,2.25000) (3.20,2.24000) (3.40,2.21000) (3.60,2.16000) (3.80,2.09000) (4.00,2.00000) (4.20,1.89000) (4.40,1.76000) (4.60,1.61000) (4.80,1.44000) (5.00,1.25000) (5.20,1.04000) (5.40,0.81000) (5.60,0.56000) (5.80,0.29000) (6.00,0.00000)};
+    \addlegendentry{Small-$t$: $\frac{3}{2}t - \frac{1}{4}t^2$}
+    \addplot[only marks, mark=*, mark size=2.1pt, colRed] coordinates {(3.031557, 2.253773)};
+    \node[colRed, font=\tiny\bfseries, anchor=west, fill=white, inner sep=1pt] at (axis cs:3.35, 2.34) {Peak: $t^* = 3.03$, $\Phi(t^*) = 2.25$};
+
+  % (b) Bounded Convergence to Haar Measure
+  \nextgroupplot[
+    title={(b) Bounded Convergence to Haar Measure},
+    xlabel={Flow Time $t$}, ylabel={Bounded Divergence ($\log_{10}$)},
+    ymode=log, xmin=0, xmax=10, ymin=1e-4, ymax=1.5
+  ]
+    \addplot[colGray, very thick, dashed] coordinates {(0.25,1.609466e+00) (0.50,9.423046e-01) (0.75,6.722270e-01) (1.00,5.163248e-01) (1.50,3.332095e-01) (2.00,2.248179e-01) (2.50,1.536877e-01) (3.00,1.054648e-01) (3.50,7.245267e-02) (4.00,4.978961e-02) (4.50,3.421862e-02) (5.00,2.351784e-02) (5.50,1.616351e-02) (6.00,1.110900e-02) (7.00,5.247519e-03) (8.00,2.478752e-03) (9.00,1.170880e-03) (10.00,5.530844e-04)};
+    \addlegendentry{$\frac{1}{2}\sqrt{K_{2t}-1}$}
+    \addplot[colTeal, very thick] coordinates {(0.25,7.916872e-01) (0.50,6.294974e-01) (0.75,5.075356e-01) (1.00,4.131498e-01) (1.50,2.785932e-01) (2.00,1.901018e-01) (2.50,1.303254e-01) (3.00,8.949638e-02) (3.50,6.149606e-02) (4.00,4.226116e-02) (4.50,2.904576e-02) (5.00,1.996285e-02) (5.50,1.372026e-02) (6.00,9.429787e-03) (7.00,4.454316e-03) (8.00,2.104070e-03) (9.00,9.938922e-04) (10.00,4.694814e-04)};
+    \addlegendentry{Exact $\mathrm{TV}$}
+    \addplot[colOrange, very thick] coordinates {(0.25,4.352731e-01) (0.50,2.857317e-01) (0.75,1.905625e-01) (1.00,1.276922e-01) (1.50,5.762789e-02) (2.00,2.627163e-02) (2.50,1.212216e-02) (3.00,5.646600e-03) (3.50,2.646457e-03) (4.00,1.244849e-03) (4.50,5.867370e-04) (5.00,2.768456e-04) (5.50,1.306995e-04)};
+    \addlegendentry{Exact $\mathrm{JS}$}
+  \end{groupplot}
+\end{tikzpicture}
+\end{document}

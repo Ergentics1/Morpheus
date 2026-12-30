@@ -1,0 +1,64 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+  \definecolor{colPurple}{RGB}{135,40,125}
+  \definecolor{colGreen}{RGB}{30,130,65}
+  \definecolor{colGray}{RGB}{115,125,135}
+  \begin{groupplot}[
+    group style={group size=2 by 1, horizontal sep=2.10cm},
+    width=6.8cm, height=4.5cm,
+    tick label style={font=\tiny},
+    label style={font=\tiny},
+    title style={font=\scriptsize\bfseries, yshift=-1pt},
+    legend style={font=\tiny, draw=gray!40, fill=white, inner sep=2pt, cells={anchor=west}, at={(0.5,-0.25)}, anchor=north, legend columns=-1, /tikz/every even column/.append style={column sep=6pt}},
+    grid=both, grid style={gray!18, very thin}
+  ]
+
+  % (a) Conflict Contraction Convergence to 27/64
+  \nextgroupplot[
+    title={(a) Conflict Contraction Convergence to $27/64$},
+    xlabel={Spacetime Dimension $d$}, ylabel={$4(2d-3)\rho_{\mathrm{FP}}(d)$},
+    xmin=2, xmax=14, ymin=0.415, ymax=0.458,
+    ytick={0.415,0.425,0.435,0.445,0.455},
+    yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=3}
+  ]
+    \addplot[colBlue, very thick, mark=*, mark size=1.3pt] coordinates {(2,0.421875) (3,0.446417) (4,0.439530) (5,0.435282) (6,0.432622) (7,0.430827) (8,0.429539) (9,0.428573) (10,0.427822) (11,0.427222) (12,0.426731) (13,0.426323) (14,0.425978)};
+    \addlegendentry{Exact}
+    \addplot[colOrange, very thick, dashed] coordinates {(4,0.448242) (5,0.439453) (6,0.435059) (7,0.432422) (8,0.430664) (9,0.429408) (10,0.428467) (11,0.427734) (12,0.427148) (13,0.426669) (14,0.426270)};
+    \addlegendentry{$\frac{27}{64} + \frac{27}{256m}$}
+    \addplot[colGray, thick, dotted, domain=2:14] {0.421875};
+    \addlegendentry{$27/64$}
+
+  % (b) Hankel Positivity Survival & Horizon t_crit
+  \nextgroupplot[
+    title={(b) Hankel Positivity Survival \& Horizon $t_{\mathrm{crit}}$},
+    xlabel={Euclidean Separation $t$}, ylabel={$P(\det \hat{H}_2(t) > 0)$},
+    xmin=0, xmax=12, ymin=0.0, ymax=1.05,
+    ytick={0.0,0.25,0.50,0.75,1.00},
+    yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2}
+  ]
+    \draw[colGray, dotted, thick] (axis cs:0, 0.5) -- (axis cs:12, 0.5);
+    \draw[colRed, dashed, thick] (axis cs:4.565, 0.0) -- (axis cs:4.565, 1.05);
+    \draw[colTeal, dashed, thick] (axis cs:10.332, 0.0) -- (axis cs:10.332, 1.05);
+    \addplot[colRed, very thick, mark=*, mark size=1.2pt] coordinates {(0,1.0000) (1,1.0000) (2,1.0000) (3,0.9940) (4,0.8825) (5,0.7130) (6,0.5900) (7,0.5330) (8,0.4975) (9,0.5165) (10,0.5070) (11,0.4845) (12,0.4830)};
+    \addlegendentry{$\sigma=10^{-3}$ ($t_{\mathrm{crit}}=4.56$)}
+    \addplot[colTeal, very thick, mark=square*, mark size=1.1pt] coordinates {(0,1.0000) (1,1.0000) (2,1.0000) (3,1.0000) (4,1.0000) (5,1.0000) (6,1.0000) (7,1.0000) (8,1.0000) (9,0.9895) (10,0.8540) (11,0.6605) (12,0.5780)};
+    \addlegendentry{$\sigma=10^{-5}$ ($t_{\mathrm{crit}}=10.33$)}
+  \end{groupplot}
+\end{tikzpicture}
+\end{document}

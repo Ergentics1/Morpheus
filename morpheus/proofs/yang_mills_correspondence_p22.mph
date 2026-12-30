@@ -4,18 +4,18 @@
 -- SPDX-License-Identifier: Apache-2.0
 --
 -- Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice
--- Verification (`L4_Sealed`, Morpheus Paper #22, PRISMA-Math v1.7 / AutoProver v0.5.1).
+-- Verification (`L4_Sealed`, Morpheus Paper #22, PRISMA-Math v1.8 / AutoProver v0.5.1).
 
 module YangMillsCorrespondenceP22
 paper "yang-mills-correspondence"
 author "Ashton Wilson"
 model "Gemini 4 Neon"
 level L4_Sealed
-prisma identified=111 screened=72 eligible=50 included=48
+prisma identified=160 screened=116 eligible=94 included=89
 source apa2020 apa "American Psychological Association. (2020). Publication manual of the American Psychological Association (7th ed.). American Psychological Association." doi "10.1037/0000165-000"
 source page2021 apa "Page, M. J., McKenzie, J. E., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & Moher, D. (2021). The PRISMA 2020 statement: An updated guideline for reporting systematic reviews. BMJ, 372, n71." doi "10.1136/bmj.n71"
 source page2021ee apa "Page, M. J., Moher, D., Bossuyt, P. M., Boutron, I., Hoffmann, T. C., Mulrow, C. D., Shamseer, L., Tetzlaff, J. M., Akl, E. A., Brennan, S. E., Chou, R., Glanville, J., Grimshaw, J. M., Hrobjartsson, A., Lalu, M. M., Li, T., Loder, E. W., Mayo-Wilson, E., McDonald, S., McGuinness, L. A., Stewart, L. A., Thomas, J., Tricco, A. C., Welch, V. A., Whiting, P., & McKenzie, J. E. (2021). PRISMA 2020 explanation and elaboration: Updated guidance and exemplars for reporting systematic reviews. BMJ, 372, n160." doi "10.1136/bmj.n160"
-source wilson2026prismam apa "Wilson, A. (2026). PRISMA-Math v1.6: Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification (Morpheus Extension). Ergentics, LLC." doi "10.5281/zenodo.24727553"
+source wilson2026prismam apa "Wilson, A. (2026). PRISMA-Math v1.8: Preferred Reporting Items for Systematic Reviews and Meta-Analyses in Mathematics and Formal Verification (Morpheus Extension). Ergentics, LLC." doi "10.5281/zenodo.24727553"
 source clopper1934 apa "Clopper, C. J., & Pearson, E. S. (1934). The use of confidence or fiducial limits illustrated in the case of the binomial. Biometrika, 26(4), 404-413." doi "10.1093/biomet/26.4.404"
 source matthews1975 apa "Matthews, B. W. (1975). Comparison of the predicted and observed secondary structure of T4 phage lysozyme. Biochimica et Biophysica Acta (BBA) - Protein Structure, 405(2), 442-451." doi "10.1016/0005-2795(75)90109-9"
 source dvoretzky1956 apa "Dvoretzky, A., Kiefer, J., & Wolfowitz, J. (1956). Asymptotic minimax character of the sample distribution function and of the classical multinomial estimator. Annals of Mathematical Statistics, 27(3), 642-669." doi "10.1214/aoms/1177728174"
@@ -228,7 +228,7 @@ theorem p22_worpitzky_all_m_ge_5_contraction :
         (4 * m^2 - 13) * (4 * (m + 1)^2 - 13) > 178 * 64
     by auto
 
--- Repaired Theorem 44 invariant-disk contraction bound (NEG-M72): 86 * 130 = 11,180 > 11,136 = 174 * 64.
+-- Repaired Theorem 44 invariant-disk contraction bound (NEG-M79): 86 * 130 = 11,180 > 11,136 = 174 * 64.
 theorem p22_worpitzky_repaired_invariant_disk_all_m_ge_5 :
     forall m : Rat, m >= 5 =>
         (4 * m^2 - 14) * (4 * (m + 1)^2 - 14) > 174 * 64

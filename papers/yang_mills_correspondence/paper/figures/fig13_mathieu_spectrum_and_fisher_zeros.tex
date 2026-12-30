@@ -1,0 +1,63 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+  \definecolor{colPurple}{RGB}{135,40,125}
+  \definecolor{colGreen}{RGB}{30,130,65}
+  \definecolor{colGray}{RGB}{115,125,135}
+  \begin{groupplot}[
+    group style={group size=2 by 1, horizontal sep=2.10cm},
+    width=6.8cm, height=4.5cm,
+    tick label style={font=\tiny},
+    label style={font=\tiny},
+    title style={font=\scriptsize\bfseries, yshift=-1pt},
+    legend style={font=\tiny, draw=gray!40, fill=white, inner sep=2pt, cells={anchor=west}, at={(0.5,-0.25)}, anchor=north, legend columns=-1, /tikz/every even column/.append style={column sep=6pt}},
+    grid=both, grid style={gray!18, very thin}
+  ]
+
+  % (a) Mathieu Continued Fraction vs Sturm E_0(beta)
+  \nextgroupplot[
+    title={(a) Mathieu Continued Fraction vs.\ Sturm $E_0(\beta)$},
+    xlabel={Coupling Parameter $\beta$}, ylabel={Ground-State Energy $E_0(\beta)$},
+    xmin=0, xmax=5.2, ymin=-4.35, ymax=0.25
+  ]
+    \addplot[colBlue, very thick] coordinates {(0.20,-0.00267) (0.35,-0.01423) (0.50,-0.04097) (0.65,-0.08746) (0.80,-0.15510) (0.95,-0.24185) (1.10,-0.34371) (1.25,-0.45665) (1.40,-0.57751) (1.55,-0.70408) (1.70,-0.83485) (1.85,-0.96878) (2.00,-1.10516) (2.15,-1.24346) (2.30,-1.38331) (2.45,-1.52441) (2.60,-1.66655) (2.75,-1.80955) (2.90,-1.95329) (3.05,-2.09764) (3.20,-2.24253) (3.35,-2.38788) (3.50,-2.53363) (3.65,-2.67973) (3.80,-2.82615) (3.95,-2.97283) (4.10,-3.11976) (4.25,-3.26691) (4.40,-3.41425) (4.55,-3.56177) (4.70,-3.70945) (4.85,-3.85727) (5.00,-4.00523)};
+    \addlegendentry{Sturm $E_0(\beta)$}
+    \addplot[only marks, mark=*, mark size=1.9pt, colRed] coordinates {(0.25,-0.00520) (1.00,-0.27434) (2.30,-1.38331) (3.50,-2.53363) (5.00,-4.00523)};
+    \addlegendentry{Mathieu $(b_2(-8\beta^2)-4)/(16\beta)$}
+    \node[draw=colBlue, fill=white, inner sep=2pt, font=\tiny, anchor=west] at (axis cs:0.20, -3.55) {$\max |E_0 - E_{\mathrm{Mathieu}}| < 4.5 \times 10^{-16}$};
+
+  % (b) Complex-beta Fisher Zeros & Analyticity Disk
+  \nextgroupplot[
+    title={(b) Complex-$\beta$ Fisher Zeros \& Analyticity Disk},
+    xlabel={$\mathrm{Re}(\beta)$}, ylabel={$\mathrm{Im}(\beta)$},
+    xmin=-13.5, xmax=13.5, ymin=-12.2, ymax=12.2,
+    xtick={-10,-5,0,5,10}, ytick={-10,-5,0,5,10}
+  ]
+    \draw[black, thin] (axis cs:-13.5, 0) -- (axis cs:13.5, 0);
+    \draw[black, thin] (axis cs:0, -12.2) -- (axis cs:0, 12.2);
+    \addplot[colBlue, thick, dashed, fill=colBlue!14] coordinates {(3.8317,0.0000) (3.8171,0.3340) (3.7735,0.6654) (3.7011,0.9917) (3.6006,1.3105) (3.4727,1.6193) (3.3184,1.9159) (3.1387,2.1978) (2.9353,2.4630) (2.7094,2.7094) (2.4630,2.9353) (2.1978,3.1387) (1.9159,3.3184) (1.6193,3.4727) (1.3105,3.6006) (0.9917,3.7011) (0.6654,3.7735) (0.3340,3.8171) (0.0000,3.8317) (-0.3340,3.8171) (-0.6654,3.7735) (-0.9917,3.7011) (-1.3105,3.6006) (-1.6193,3.4727) (-1.9159,3.3184) (-2.1978,3.1387) (-2.4630,2.9353) (-2.7094,2.7094) (-2.9353,2.4630) (-3.1387,2.1978) (-3.3184,1.9159) (-3.4727,1.6193) (-3.6006,1.3105) (-3.7011,0.9917) (-3.7735,0.6654) (-3.8171,0.3340) (-3.8317,0.0000) (-3.8171,-0.3340) (-3.7735,-0.6654) (-3.7011,-0.9917) (-3.6006,-1.3105) (-3.4727,-1.6193) (-3.3184,-1.9159) (-3.1387,-2.1978) (-2.9353,-2.4630) (-2.7094,-2.7094) (-2.4630,-2.9353) (-2.1978,-3.1387) (-1.9159,-3.3184) (-1.6193,-3.4727) (-1.3105,-3.6006) (-0.9917,-3.7011) (-0.6654,-3.7735) (-0.3340,-3.8171) (-0.0000,-3.8317) (0.3340,-3.8171) (0.6654,-3.7735) (0.9917,-3.7011) (1.3105,-3.6006) (1.6193,-3.4727) (1.9159,-3.3184) (2.1978,-3.1387) (2.4630,-2.9353) (2.7094,-2.7094) (2.9353,-2.4630) (3.1387,-2.1978) (3.3184,-1.9159) (3.4727,-1.6193) (3.6006,-1.3105) (3.7011,-0.9917) (3.7735,-0.6654) (3.8171,-0.3340) (3.8317,-0.0000)};
+    \addlegendentry{Analytic disk $|\beta| < j_{1,1}$}
+    \addplot[only marks, mark=*, mark size=1.9pt, colRed] coordinates {(0,3.8317) (0,7.0156) (0,10.1735) (0,-3.8317) (0,-7.0156) (0,-10.1735)};
+    \addlegendentry{Fisher zeros $\pm i j_{1,k}$}
+    \node[colRed, font=\tiny\bfseries, anchor=west] at (axis cs:0.9, 3.832) {$+i j_{1,1} = +3.83i$};
+    \node[colRed, font=\tiny\bfseries, anchor=west] at (axis cs:0.9, 7.016) {$+i j_{1,2} = +7.02i$};
+    \node[colRed, font=\tiny\bfseries, anchor=west] at (axis cs:0.9, 10.173) {$+i j_{1,3} = +10.17i$};
+    \node[colBlue, font=\tiny\bfseries, anchor=east] at (axis cs:-4.3, -1.6) {$|\beta| < 3.832$};
+  \end{groupplot}
+\end{tikzpicture}
+\end{document}

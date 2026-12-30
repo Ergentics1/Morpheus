@@ -1,0 +1,65 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+  \definecolor{colPurple}{RGB}{135,40,125}
+  \definecolor{colGreen}{RGB}{30,130,65}
+  \definecolor{colGray}{RGB}{115,125,135}
+  \begin{groupplot}[
+    group style={group size=2 by 1, horizontal sep=2.20cm},
+    width=6.8cm, height=4.5cm,
+    tick label style={font=\tiny},
+    label style={font=\tiny},
+    title style={font=\scriptsize\bfseries, yshift=-1pt},
+    legend style={font=\tiny, draw=gray!40, fill=white, inner sep=2pt, cells={anchor=west}, at={(0.5,-0.25)}, anchor=north, legend columns=-1, /tikz/every even column/.append style={column sep=6pt}},
+    grid=both, grid style={gray!18, very thin}
+  ]
+
+  % (a) S^3 Derivatives & Rational Concavity Band
+  \nextgroupplot[
+    title={(a) $S^3$ Derivatives \& Rational Concavity Band},
+    xlabel={Flow Time $t$}, ylabel={$\Phi'(t),\; \Phi''(t)$},
+    xmin=0, xmax=8, ymin=-1.05, ymax=1.58
+  ]
+    \fill[colOrange!16] (axis cs:2.5, -1.05) rectangle (axis cs:4.0, 1.58);
+    \fill[colBlue!20] (axis cs:3.0, -1.05) rectangle (axis cs:3.05, 1.58);
+    \draw[black, thin] (axis cs:0, 0) -- (axis cs:8, 0);
+    \addplot[colBlue, very thick] coordinates {(0.10,1.45000) (0.20,1.40000) (0.40,1.30000) (0.60,1.20000) (0.80,1.10000) (1.00,1.00000) (1.20,0.90000) (1.40,0.80000) (1.60,0.70000) (1.80,0.60001) (2.00,0.50007) (2.20,0.40032) (2.40,0.30108) (2.60,0.20298) (2.80,0.10694) (3.00,0.01423) (3.20,-0.07372) (3.40,-0.15543) (3.60,-0.22954) (3.80,-0.29495) (4.00,-0.35090) (4.20,-0.39701) (4.40,-0.43327) (4.60,-0.46004) (4.80,-0.47789) (5.00,-0.48764) (5.20,-0.49020) (5.40,-0.48655) (5.60,-0.47769) (5.80,-0.46456) (6.00,-0.44807) (6.20,-0.42903) (6.40,-0.40815) (6.60,-0.38607) (6.80,-0.36332) (7.00,-0.34034) (7.20,-0.31749) (7.40,-0.29508) (7.60,-0.27331) (7.80,-0.25237) (8.00,-0.23238)};
+    \addlegendentry{$\Phi'(t)$ ($t^*=3.032$)}
+    \addplot[colRed, very thick, dashed] coordinates {(0.10,-0.50000) (0.20,-0.50000) (0.40,-0.50000) (0.60,-0.50000) (0.80,-0.50000) (1.00,-0.50000) (1.20,-0.50000) (1.40,-0.50000) (1.60,-0.49999) (1.80,-0.49988) (2.00,-0.49940) (2.20,-0.49785) (2.40,-0.49401) (2.60,-0.48627) (2.80,-0.47300) (3.00,-0.45290) (3.20,-0.42537) (3.40,-0.39060) (3.60,-0.34959) (3.80,-0.30386) (4.00,-0.25529) (4.20,-0.20580) (4.40,-0.15718) (4.60,-0.11095) (4.80,-0.06828) (5.00,-0.02996) (5.20,0.00356) (5.40,0.03210) (5.60,0.05575) (5.80,0.07475) (6.00,0.08948) (6.20,0.10036) (6.40,0.10787) (6.60,0.11249) (6.80,0.11467) (7.00,0.11483) (7.20,0.11337) (7.40,0.11062) (7.60,0.10688) (7.80,0.10242) (8.00,0.09745)};
+    \addlegendentry{$\Phi''(t)<0$ on $[5/2,4]$}
+    \addplot[only marks, mark=*, mark size=2.0pt, colBlue, draw=white] coordinates {(3.031557, 0.0)};
+    \node[colOrange!90!black, font=\tiny\bfseries, anchor=north, fill=white, inner sep=1pt] at (axis cs:3.25, 1.50) {$60$-subint.\ $\Phi''<0$};
+    \node[colBlue, font=\tiny\bfseries, anchor=south west, fill=white, inner sep=1pt] at (axis cs:3.22, 0.16) {$t^* \in (3, 3.05)$};
+
+  % (b) Two-Loop RG Running via Lambert W
+  \nextgroupplot[
+    title={(b) Two-Loop RG Running via Lambert $W$},
+    xlabel={RG Coordinate $\xi = (b_0/|c|)\ln(\mu^2/\Lambda^2)$}, ylabel={Coupling $\alpha(\mu)$},
+    xmin=-4, xmax=16, ymin=0.0, ymax=0.305,
+    xtick={-4,0,4,8,12,16}
+  ]
+    \draw[colRed, dotted, thick] (axis cs:0, 0.0) -- (axis cs:0, 0.305);
+    \addplot[colRed, very thick] coordinates {(3.00,0.28536) (3.40,0.25916) (3.80,0.23765) (4.20,0.21965) (4.60,0.20433) (5.00,0.19112) (5.40,0.17961) (5.80,0.16947) (6.20,0.16046) (6.60,0.15241) (7.00,0.14516) (7.40,0.13860) (7.80,0.13264) (8.20,0.12718) (8.60,0.12217) (9.00,0.11756) (9.40,0.11329) (9.80,0.10934) (10.20,0.10566) (10.60,0.10222) (11.00,0.09901) (11.40,0.09601) (11.80,0.09318) (12.20,0.09052) (12.60,0.08802) (13.00,0.08565) (13.40,0.08341) (13.80,0.08129) (14.20,0.07927) (14.60,0.07736) (15.00,0.07553) (15.40,0.07380) (15.80,0.07214)};
+    \addlegendentry{$n_f=0$ ($W_{-1}$)}
+    \addplot[colBlue, very thick] coordinates {(-4.00,0.14185) (-3.50,0.14125) (-3.00,0.14028) (-2.50,0.13873) (-2.00,0.13633) (-1.50,0.13270) (-1.00,0.12750) (-0.50,0.12047) (0.00,0.11170) (0.50,0.10166) (1.00,0.09112) (1.50,0.08085) (2.00,0.07140) (2.50,0.06305) (3.00,0.05584) (3.50,0.04971) (4.00,0.04451) (4.50,0.04011) (5.00,0.03637) (5.50,0.03317) (6.00,0.03043) (6.50,0.02805) (7.00,0.02598) (7.50,0.02417) (8.00,0.02257) (8.50,0.02115) (9.00,0.01989) (9.50,0.01876) (10.00,0.01774) (10.50,0.01683) (11.00,0.01599) (11.50,0.01523) (12.00,0.01454) (12.50,0.01390) (13.00,0.01331) (13.50,0.01277) (14.00,0.01227) (14.50,0.01181) (15.00,0.01138) (15.50,0.01097) (16.00,0.01060)};
+    \addlegendentry{$n_f=15$ ($W_0$)}
+    \addplot[colTeal, very thick] coordinates {(-4.00,0.04133) (-3.50,0.04116) (-3.00,0.04088) (-2.50,0.04043) (-2.00,0.03972) (-1.50,0.03867) (-1.00,0.03715) (-0.50,0.03510) (0.00,0.03255) (0.50,0.02962) (1.00,0.02655) (1.50,0.02356) (2.00,0.02081) (2.50,0.01837) (3.00,0.01627) (3.50,0.01449) (4.00,0.01297) (4.50,0.01169) (5.00,0.01060) (5.50,0.00967) (6.00,0.00887) (6.50,0.00817) (7.00,0.00757) (7.50,0.00704) (8.00,0.00658) (8.50,0.00616) (9.00,0.00580) (9.50,0.00547) (10.00,0.00517) (10.50,0.00490) (11.00,0.00466) (11.50,0.00444) (12.00,0.00424) (12.50,0.00405) (13.00,0.00388) (13.50,0.00372) (14.00,0.00358) (14.50,0.00344) (15.00,0.00331) (15.50,0.00320) (16.00,0.00309)};
+    \addlegendentry{$n_f=16$ ($W_0$)}
+  \end{groupplot}
+\end{tikzpicture}
+\end{document}

@@ -15,10 +15,9 @@
   \definecolor{colOrange}{RGB}{210,110,15}
   \definecolor{colRed}{RGB}{185,45,35}
 
-  % ===== LEFT PANEL: SU(2) ~ S^3 Heat Kernel K(t) vs Flat Asymptotic =====
+  % ===== LEFT PANEL: SU(2) ~ S^3 Heat Kernel K(t) vs Small-t Continuum Approx =====
   \begin{scope}[xshift=0cm, yshift=0cm]
     \node[font=\scriptsize\bfseries, anchor=south west] at (-0.30, 5.28) {(a) $\mathrm{SU}(2)\cong S^3$ Heat Kernel $K(t)$ ($t \in [0.05, 0.80]$)};
-    % x: t in [0, 0.85] -> t*6.2, y: log10(K(t)) in [0.5, 2.7] -> (y - 0.5)*1.75 + 0.55
     \draw[gray!55, thin, ->] (0.0, 0.55) -- (5.60, 0.55) node[right, black] {$t$};
     \draw[gray!55, thin, ->] (0.0, 0.55) -- (0.0, 4.65) node[above=1pt, black] {$\log_{10} K(t)$};
 
@@ -33,11 +32,9 @@
       \draw[gray!18, very thin] (0.06, \yy) -- (5.40, \yy);
     }
 
-    % Exact K(t): (0.05, 321.054 -> log10=2.5066), (0.10, 114.95 -> 2.0605), (0.20, 41.67 -> 1.6198), (0.40, 15.51 -> 1.1906), (0.80, 6.051 -> 0.7818)
     \draw[colBlue, very thick, smooth] plot coordinates {
       (0.31, 4.062) (0.62, 3.281) (1.24, 2.510) (2.48, 1.759) (4.96, 1.043)
     };
-    % Flat 2*sqrt(pi)*t^(-3/2): (0.05, 317.066 -> 2.5012), (0.10, 112.10 -> 2.0496), (0.20, 39.63 -> 1.5981), (0.40, 14.01 -> 1.1465), (0.80, 4.95 -> 0.6950)
     \draw[colOrange, thick, dashed, smooth] plot coordinates {
       (0.31, 4.052) (0.62, 3.262) (1.24, 2.472) (2.48, 1.681) (4.96, 0.891)
     };
@@ -46,15 +43,16 @@
     }
 
     \node[draw=colBlue, fill=white, rounded corners=2pt, font=\tiny, align=left, inner sep=3pt, anchor=north east] at (5.38, 4.42) {
-      \textbf{At $t = 0.05$:}\\
-      $K_{\mathrm{exact}} = \mathbf{321.054385}$\\
-      $K_{\mathrm{flat}} = \mathbf{317.066184}$\\
-      $K_{\mathrm{exact}} / (K_{\mathrm{flat}} e^{t/4}) = 1.000000$
+      \textbf{Small-$t$ ($t=0.05$):}\\
+      $K_{\mathrm{exact}} = \mathbf{321.0544}$, $K_{\mathrm{flat}} = \mathbf{317.0662}$\\
+      $K_{\mathrm{exact}} / (K_{\mathrm{flat}} e^{t/4}) = 1.000000$\\[2pt]
+      \textcolor{colRed}{\textbf{Large-$t$ ($t=10$, winding):}}\\
+      \textcolor{colRed}{$K_{\mathrm{exact}} = 1.0022$ vs.\ $K_{\mathrm{flat}} e^{t/4} = 1.3657$}
     };
 
     \node[draw=gray!50, fill=white, rounded corners=2pt, font=\tiny, align=left, inner sep=2.5pt, anchor=south west] at (0.16, 0.68) {
-      \textcolor{colBlue}{\rule{0.35cm}{1.2pt}} Exact $K(t)$ (curvature $e^{t/4}$)\\
-      \textcolor{colOrange}{\rule{0.14cm}{1.2pt}\hspace{0.06cm}\rule{0.14cm}{1.2pt}} Flat $2\sqrt{\pi}\,t^{-3/2}$
+      \textcolor{colBlue}{\rule{0.35cm}{1.2pt}} Exact $K(t)$ (per-shell $e^{t/4}$)\\
+      \textcolor{colOrange}{\rule{0.14cm}{1.2pt}\hspace{0.06cm}\rule{0.14cm}{1.2pt}} Leading small-$t$: $2\sqrt{\pi}\,t^{-3/2}$
     };
   \end{scope}
 
@@ -62,7 +60,6 @@
   \begin{scope}[xshift=7.35cm, yshift=0cm]
     \node[font=\scriptsize\bfseries, anchor=south west] at (-0.10, 5.28) {(b) Binary Icosahedral $2I$ ($j{=}6$) Character Sum};
 
-    % Exact class contributions table
     \node[font=\tiny\bfseries] at (0.82, 4.58) {Class $|C|$};
     \node[font=\tiny\bfseries] at (2.32, 4.58) {Exact $\chi_6$};
     \node[font=\tiny\bfseries] at (3.92, 4.58) {Contribution};
@@ -86,7 +83,6 @@
     \node[font=\tiny\bfseries, colTeal] at (3.65, 1.84) {$96{+}24(\phi{-}\phi^{-1}) = \mathbf{120}$};
     \node[font=\tiny\bfseries, colRed] at (6.05, 1.84) {$96 \neq 120$};
 
-    % Bottom bar chart comparing 1.000 vs 0.800 (proportional width 5.40 vs 4.32)
     \fill[colTeal!80] (0.15, 1.06) rectangle (5.55, 1.42);
     \draw[colTeal, thick] (0.15, 1.06) rectangle (5.55, 1.42);
     \node[white, font=\tiny\bfseries, anchor=west] at (0.25, 1.24) {Exact $\mathbb{Z}[\phi]$ multiplicity: $120 / 120$};

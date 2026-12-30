@@ -70,21 +70,21 @@
       \textbf{1.\ Weak-Coupling $O(\beta^{-1})$ Ground-State Coefficient:}\\[1pt]
       $E_0(\beta) = -\beta + \frac{3}{2\sqrt{2}} + \frac{c_{-1}}{\beta} + O(\beta^{-2})$\\[1pt]
       $\bullet$ Exact (harmonic $-\frac{1}{4}$ $+$ quartic $-\frac{5}{64}$): $c_{-1} = -\frac{21}{64} = \mathbf{-0.328125}$\\
-      $\bullet$ Live $N{=}120$ matrix at $\beta{=}100$: $\hat{c}_{-1} = \mathbf{-0.328187}$ (err $6.2{\times}10^{-5}$)\\
-      $\bullet$ \textcolor{colRed}{Refuted draft value}: $-\frac{1}{4} = -0.250000$ (omits quartic $-\frac{5}{64}$)
+      $\bullet$ Truncated $N{=}120$ eigenvalue at $\beta{=}100$: $\hat{c}_{-1} = \mathbf{-0.328187}$ (err $6.2{\times}10^{-5}$)\\
+      $\bullet$ \textcolor{colRed}{Superseded value}: $-\frac{1}{4} = -0.250000$ (omits quartic $-\frac{5}{64}$)
     };
 
-    % Bottom bar contrast: Raw-beta 2x2 Convexity (+0.0360) vs Affine Concavity (-0.00184)
+    % Bottom bar contrast: Unrescaled 2x2 Convexity (+0.0360) vs Affine Concavity (-0.00184)
     \node[font=\tiny\bfseries, anchor=west] at (0.0, 2.52) {2.\ $2{\times}2$ Block Curvature at $\beta = 2.30$ ($\lambda = \beta^2 = 5.29$):};
 
     % Zero line at x = 3.25
     \draw[black, thick] (3.25, 0.72) -- (3.25, 2.26);
     \node[font=\tiny, anchor=north] at (3.25, 0.68) {$0$};
 
-    % Raw-beta bar (+0.036024 -> +2.35 cm right)
+    % Unrescaled bar (+0.036024 -> +2.35 cm right)
     \fill[colRed!75] (3.25, 1.68) rectangle (5.60, 2.08);
     \draw[colRed, thick] (3.25, 1.68) rectangle (5.60, 2.08);
-    \node[font=\tiny, anchor=east, align=right] at (3.15, 1.88) {Raw $E_0^{(2)\prime\prime}(\beta)$\\(convex!)};
+    \node[font=\tiny, anchor=east, align=right] at (3.15, 1.88) {Unrescaled $E_0^{(2)\prime\prime}(\beta)$\\(strictly convex)};
     \node[colRed, font=\tiny\bfseries, anchor=west] at (5.68, 1.88) {$+0.0360$};
 
     % Rescaled affine bar (-0.001844 -> shown cleanly with explicit scale label)

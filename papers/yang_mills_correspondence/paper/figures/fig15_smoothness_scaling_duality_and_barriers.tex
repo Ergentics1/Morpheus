@@ -1,0 +1,105 @@
+% Copyright (c) 2026 Ergentics, LLC. All rights reserved.
+% Author: Ashton Wilson (Ergentics, LLC)
+\ifdefined\pdfminorversion\pdfminorversion=4\fi
+\ifdefined\pdfobjcompresslevel\pdfobjcompresslevel=0\fi
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize]
+  \definecolor{colBlue}{RGB}{25,95,175}
+  \definecolor{colTeal}{RGB}{15,135,125}
+  \definecolor{colOrange}{RGB}{210,110,15}
+  \definecolor{colRed}{RGB}{185,45,35}
+  \definecolor{colPurple}{RGB}{135,40,125}
+  \definecolor{colGreen}{RGB}{30,130,65}
+  \definecolor{colGray}{RGB}{115,125,135}
+  \begin{groupplot}[
+    group style={group size=2 by 2, horizontal sep=2.15cm, vertical sep=1.75cm},
+    width=6.6cm, height=4.4cm,
+    tick label style={font=\tiny},
+    label style={font=\tiny},
+    title style={font=\scriptsize\bfseries, yshift=-2pt},
+    legend style={font=\tiny, draw=gray!50, fill=white, inner sep=2pt, cells={anchor=west}},
+    grid=both, grid style={gray!18, very thin}
+  ]
+
+  % (a) YM-NS Scaling Duality
+  \nextgroupplot[
+    title={(a) YM--NS Scaling Duality $\alpha_{\mathrm{YM}}(d) - \alpha_{\mathrm{NS}}(d) = 2$},
+    xlabel={Dimension $d$}, ylabel={Scaling Exponent $\alpha(d)$},
+    xmin=2, xmax=6, ymin=-4.2, ymax=2.45,
+    xtick={2,3,4,5,6}, ytick={-4,-2,-1,0,2},
+    legend pos=north east
+  ]
+    \fill[colRed!7] (axis cs:2, -4.2) rectangle (axis cs:6, 0);
+    \draw[black, thin] (axis cs:2, 0) -- (axis cs:6, 0);
+    \addplot[colBlue, very thick, domain=2:6] {4 - x};
+    \addlegendentry{$\alpha_{\mathrm{YM}} = 4 - d$}
+    \addplot[colRed, very thick, dashed, domain=2:6] {2 - x};
+    \addlegendentry{$\alpha_{\mathrm{NS}} = 2 - d$}
+    \draw[colGreen, dotted, very thick] (axis cs:2, 0) -- (axis cs:4, 0);
+    \draw[colOrange, dotted, very thick] (axis cs:3, -1) -- (axis cs:5, -1);
+    \addplot[only marks, mark=*, mark size=1.8pt, colGreen] coordinates {(2,0) (4,0)};
+    \addplot[only marks, mark=*, mark size=1.8pt, colOrange] coordinates {(3,-1) (5,-1)};
+    \node[colGreen!85!black, font=\tiny\bfseries, anchor=west, fill=white, inner sep=1pt] at (axis cs:2.12, -0.42) {Critical $\alpha=0$: $2\mathrm{D}$ NS $\leftrightarrow 4\mathrm{D}$ YM};
+    \node[colOrange!90!black, font=\tiny\bfseries, anchor=south west, fill=white, inner sep=1pt] at (axis cs:2.08, -3.98) {Supercritical $\alpha=-1$: $3\mathrm{D}$ NS $\leftrightarrow 5\mathrm{D}$ YM};
+
+  % (b) 3D Prodi-Serrin Critical Line 2/p + 3/q = 1
+  \nextgroupplot[
+    title={(b) $3\mathrm{D}$ Prodi--Serrin Critical Line $2/p + 3/q = 1$},
+    xlabel={Temporal Exponent $1/p$}, ylabel={Spatial Exponent $1/q$},
+    xmin=0, xmax=0.6, ymin=0, ymax=0.62,
+    xtick={0.0,0.2,0.4,0.6}, ytick={0.0,0.2,0.4,0.6}
+  ]
+    \fill[colGreen!14] (axis cs:0, 0) -- (axis cs:0.5, 0) -- (axis cs:0, 0.3333) -- cycle;
+    \addplot[colGreen, very thick, domain=0:0.5] {(1 - 2*x)/3};
+    \addplot[only marks, mark=*, mark size=1.8pt, colGreen] coordinates {(0,0.3333) (0.2,0.2) (0.25,0.1667) (0.5,0)};
+    \addplot[only marks, mark=*, mark size=1.8pt, colRed] coordinates {(0,0.5) (0.25,0.25) (0.5,0.5)};
+    \node[colRed, font=\tiny\bfseries, anchor=west] at (axis cs:0.025, 0.545) {Leray--Hopf $L^\infty_t L^2_x$ ($3/2>1$)};
+    \node[colRed, font=\tiny, anchor=north] at (axis cs:0.49, 0.465) {$L^2_t L^2_x$ ($5/2$)};
+    \node[colRed, font=\tiny, anchor=west] at (axis cs:0.275, 0.27) {$L^4_t L^4_x$ ($5/4>1$)};
+    \node[colGreen!85!black, font=\tiny\bfseries, anchor=south west] at (axis cs:0.025, 0.355) {ESS $L^\infty_t L^3_x$};
+    \node[colGreen!85!black, font=\tiny, anchor=south west] at (axis cs:0.275, 0.145) {$(5,5), (4,6)$};
+    \node[colGreen!85!black, font=\tiny\bfseries, align=left, anchor=south west] at (axis cs:0.02, 0.015) {Subcritical / Regular\\$2/p + 3/q \le 1$};
+
+  % (c) Contraction Bifurcation f(y) = a + b y^2 - D y
+  \nextgroupplot[
+    title={(c) Contraction Bifurcation $f(y) = a + by^2 - Dy$},
+    xlabel={Normalized Radius $by/D$}, ylabel={Defect $f(y)/D^2$},
+    xmin=0, xmax=1.0, ymin=-0.16, ymax=0.39,
+    xtick={0.0,0.5,1.0}, ytick={-0.15,0.00,0.15,0.30}
+  ]
+    \fill[colGreen!12] (axis cs:0.0, -0.16) rectangle (axis cs:0.5, 0.0);
+    \draw[black, thin] (axis cs:0, 0) -- (axis cs:1, 0);
+    \addplot[colRed, very thick, dashed] coordinates {(0.00,0.3375) (0.05,0.2900) (0.10,0.2475) (0.15,0.2100) (0.20,0.1775) (0.25,0.1500) (0.30,0.1275) (0.35,0.1100) (0.40,0.0975) (0.45,0.0900) (0.50,0.0875) (0.55,0.0900) (0.60,0.0975) (0.65,0.1100) (0.70,0.1275) (0.75,0.1500) (0.80,0.1775) (0.85,0.2100) (0.90,0.2475) (0.95,0.2900) (1.00,0.3375)};
+    \addplot[colOrange, very thick, dotted] coordinates {(0.00,0.2500) (0.05,0.2025) (0.10,0.1600) (0.15,0.1225) (0.20,0.0900) (0.25,0.0625) (0.30,0.0400) (0.35,0.0225) (0.40,0.0100) (0.45,0.0025) (0.50,0.0000) (0.55,0.0025) (0.60,0.0100) (0.65,0.0225) (0.70,0.0400) (0.75,0.0625) (0.80,0.0900) (0.85,0.1225) (0.90,0.1600) (0.95,0.2025) (1.00,0.2500)};
+    \addplot[colGreen, very thick] coordinates {(0.00,0.1625) (0.05,0.1150) (0.10,0.0725) (0.15,0.0350) (0.20,0.0025) (0.25,-0.0250) (0.30,-0.0475) (0.35,-0.0650) (0.40,-0.0775) (0.45,-0.0850) (0.50,-0.0875) (0.55,-0.0850) (0.60,-0.0775) (0.65,-0.0650) (0.70,-0.0475) (0.75,-0.0250) (0.80,0.0025) (0.85,0.0350) (0.90,0.0725) (0.95,0.1150) (1.00,0.1625)};
+    \addplot[only marks, mark=*, mark size=1.8pt, colGreen] coordinates {(0.2042,0.0)};
+    \addplot[only marks, mark=*, mark size=1.8pt, colOrange] coordinates {(0.5,0.0)};
+    \node[colRed, font=\tiny\bfseries, anchor=north, fill=white, inner sep=1pt] at (axis cs:0.50, 0.375) {Supercritical $4ab > D^2$: $f(y) > 0\;\forall y$};
+    \node[colGreen!85!black, font=\tiny\bfseries, anchor=south west] at (axis cs:0.02, -0.15) {Contraction ball ($4ab < D^2$)};
+
+  % (d) Riccati Wall vs Tao Cascade (T < 2 tau_0)
+  \nextgroupplot[
+    title={(d) Riccati Wall vs.\ Tao Cascade ($T < 2\tau_0$)},
+    xlabel={Shell Index $N$ / Horizon Time $t$ ($T^* = 8$)}, ylabel={$T_N/\tau_0$ and $1 - t/T^*$},
+    xmin=0, xmax=8, ymin=0.0, ymax=2.20,
+    xtick={0,2,4,6,8}, ytick={0.0,1.0,2.0}
+  ]
+    \draw[colRed, dotted, thick] (axis cs:0, 2.0) -- (axis cs:8, 2.0);
+    \addplot[colPurple, very thick] coordinates {(0,0.00000) (1,1.00000) (2,1.50000) (3,1.75000) (4,1.87500) (5,1.93750) (6,1.96875) (7,1.98438) (8,1.99219)};
+    \addplot[colTeal, very thick, dashed] coordinates {(0,1.0000) (1,0.8750) (2,0.7500) (3,0.6250) (4,0.5000) (5,0.3750) (6,0.2500) (7,0.1250) (8,0.0000)};
+    \addplot[only marks, mark=*, mark size=1.8pt, colPurple] coordinates {(8,1.99219)};
+    \addplot[only marks, mark=*, mark size=1.8pt, colTeal] coordinates {(7,0.125)};
+    \addplot[only marks, mark=*, mark size=1.8pt, colRed] coordinates {(8,0.0)};
+    \node[colPurple, font=\tiny\bfseries, anchor=north east, fill=white, inner sep=1pt] at (axis cs:7.75, 1.68) {Tao dyadic cascade: $T_8 = 255/128 < 2$};
+    \node[colTeal, font=\tiny\bfseries, anchor=south west, fill=white, inner sep=1pt] at (axis cs:0.20, 0.14) {Riccati $1-t/T^*$ ($t=7$: $+1/8$; $t=8$: wall)};
+  \end{groupplot}
+\end{tikzpicture}
+\end{document}
