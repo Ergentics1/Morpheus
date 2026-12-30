@@ -4,7 +4,8 @@ All notable changes to **Morpheus** are documented here. Manuscript updates cut 
 
 ## [Unreleased]
 
-*(No unreleased changes.)*
+- **Hexagon Math Resubmission Receipts Locked (December 30, 2026; zero manuscript edits, `v1.33.0` remains latest release per Rule 11):**
+  - Locked Paper `#20` Edition 4 (`v1.32.0`, [`hexagon:2612.08538`](https://hexagonmath.org/2612.08538)) Hexagon Math receipt SHA-256 (`a285c2df2b37f83862a7779a17ebc084f188077f6e4f96e60da611ac312419bf`, `2,080,685` B) and Paper `#19` Edition 10 (`v1.33.0`, [`hexagon:2612.08120`](https://hexagonmath.org/2612.08120)) Hexagon Math receipt SHA-256 (`15b62c8a1db4ad15df70f0da60c6d8d5455404ed26f610fafcd7b1753ce26ba1`, `1,800,446` B) in [`data/zenodo/paper_dois.json`](data/zenodo/paper_dois.json), [`data/zenodo/MANIFEST.sha256`](data/zenodo/MANIFEST.sha256), [`papers/discrete_time_flatness/{AUDIT_INTAKE.md,README.md}`](papers/discrete_time_flatness/AUDIT_INTAKE.md), and [`papers/cycle_domination_nikoghosyan/{AUDIT_INTAKE.md,README.md}`](papers/cycle_domination_nikoghosyan/AUDIT_INTAKE.md).
 
 ## [1.33.0] - 2026-12-30
 
