@@ -21,7 +21,7 @@ Pure term-mode definitions and 16 standalone universally quantified theorems ove
 canonical Mathlib4 `v4.36.0` types (`ℝ`, `HasDerivAt`, `Matrix.trace`, `Real.sqrt`,
 `Real.sin`, `Real.log`, `Real.exp`, `Real.rpow`, `Finset.prod`) backing Morpheus
 Paper #22 (*Yang–Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice
-Verification*, `PRISMA-Math v1.6`, `RG-1`–`RG-6`, `NEG-M63`–`NEG-M71`).
+Verification*, `PRISMA-Math v1.7`, `RG-1`–`RG-7`, `NEG-M63`–`NEG-M74`).
 -/
 
 namespace MorpheusYM22Challenge
@@ -45,6 +45,9 @@ public def ymSuperficialDiv (d L E : ℝ) : ℝ := (d - 4) * L + 4 - E
 /-- Pure term-mode real diagonal Cartan matrix `diag(v)`. -/
 public def cartanDiag {n : ℕ} (v : Fin n → ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   Matrix.diagonal v
+
+/-- Pure term-mode `SU(3)` nonzero traceless Cartan witness `diag(1, -1, 0)` with vanishing cubic trace. -/
+public def su3ZeroCubicWitnessVec : Fin 3 → ℝ := ![1, -1, 0]
 
 /-- Pure term-mode `SU(4)` traceless Cartan witness `diag(1, 1, -1, -1)`. -/
 public def su4QuarticWitnessVec : Fin 4 → ℝ := ![1, 1, -1, -1]
@@ -82,7 +85,7 @@ public def osCorrelator {m : ℕ} (c l : Fin m → ℝ) (t : ℕ) : ℝ :=
 /-- Pure term-mode Lüscher RK3 Wilson-flow stability polynomial `R(-h) = 1 - h + h^2/2 - h^3/6`. -/
 public noncomputable def rk3StabilityPoly (h : ℝ) : ℝ := 1 - h + h ^ 2 / 2 - h ^ 3 / 6
 
-/-- Pure term-mode `PRISMA-Math v1.6` six-axis calibration metric `(∏_i c_i)^{1/6}`. -/
+/-- Pure term-mode `PRISMA-Math v1.7` six-axis calibration metric `(∏_i c_i)^{1/6}`. -/
 public noncomputable def prismaSixAxisCal (c : Fin 6 → ℝ) : ℝ :=
   (∏ i : Fin 6, c i) ^ ((1 : ℝ) / 6)
 
@@ -101,14 +104,16 @@ theorem ym_dimensional_homogeneity_and_4d_marginality :
 
 /-- Target 2 (`NEG-M66` / `RG-6` Derrick `HasDerivAt` Euclidean vs. Static Spatial Separation):
     Exact scale-variation derivatives at `λ = 1` separate `d`-dimensional Euclidean instantons
-    (`2p - d`, marginal at `d = 4` for `p = 2`) from `(d - 1)`-dimensional static spatial solitons
-    (`2p - (d - 1)`, marginal at `d = 5` for `p = 2`), yielding `-2` vs. `-1` at `(d, p) = (6, 2)`. -/
+    (`2p - d`, stationary for `E ≠ 0` at `p = 2` iff `d = 4`) from `(d - 1)`-dimensional static spatial
+    solitons (`2p - (d - 1)`, stationary for `E ≠ 0` at `p = 2` iff `d = 5`), while explicitly recording
+    that `(2p - d) * 0 = 0` vanishes identically when `E = 0` and `(d, p) = (6, 2)` yields `-2` vs. `-1`. -/
 theorem derrick_scale_variation_euclidean_vs_static_spatial :
     ∀ (d p E : ℝ),
       HasDerivAt (fun lam : ℝ => lam ^ (2 * p - d) * E) ((2 * p - d) * E) 1
       ∧ HasDerivAt (fun lam : ℝ => lam ^ (2 * p - (d - 1)) * E) ((2 * p - (d - 1)) * E) 1
-      ∧ ((2 * (2 : ℝ) - d = 0) ↔ d = 4)
-      ∧ ((2 * (2 : ℝ) - (d - 1) = 0) ↔ d = 5)
+      ∧ (E ≠ 0 → (((2 * (2 : ℝ) - d) * E = 0) ↔ d = 4))
+      ∧ (E ≠ 0 → (((2 * (2 : ℝ) - (d - 1)) * E = 0) ↔ d = 5))
+      ∧ ((2 * p - d) * (0 : ℝ) = 0)
       ∧ (2 * (2 : ℝ) - 6 = -2 ∧ 2 * (2 : ℝ) - (6 - 1) = -1) := by
   sorry
 
@@ -127,7 +132,8 @@ theorem trF3_odd_parity_indefiniteness_and_6d_power_counting :
 /-- Target 4 (`NEG-M65` / `RG-6` Universal `SU(2)`/`SU(3)` Cubic Anomaly Separation & Quartic Box Factorization):
     Using canonical `Matrix.trace` on diagonal Cartan matrices:
     (1) Every traceless `su(2)` diagonal matrix satisfies `Tr(X^3) = 0` and `2 Tr(X^4) = (Tr(X^2))^2`;
-    (2) Every traceless `su(3)` diagonal matrix satisfies `Tr(X^3) = -3 v_0 v_1 (v_0 + v_1)`
+    (2) Every traceless `su(3)` diagonal matrix satisfies `Tr(X^3) = -3 v_0 v_1 (v_0 + v_1)` (non-vanishing
+        iff `v_0 v_1 (v_0 + v_1) ≠ 0`, with explicit zero-cubic witness `diag(1, -1, 0)`)
         AND `2 Tr(X^4) = (Tr(X^2))^2` identically (proving the 6D quartic box anomaly cannot separate `SU(2)` from `SU(3)`);
     (3) On `su(4)` traceless witness `diag(1, 1, -1, -1)`, `2 Tr(X^4) ≠ (Tr(X^2))^2`. -/
 theorem su2_su3_cubic_anomaly_separation_and_quartic_factorization :
@@ -136,7 +142,10 @@ theorem su2_su3_cubic_anomaly_separation_and_quartic_factorization :
       ∧ 2 * Matrix.trace ((cartanDiag v) ^ 4) = (Matrix.trace ((cartanDiag v) ^ 2)) ^ 2)
     ∧ (∀ (v : Fin 3 → ℝ), Matrix.trace (cartanDiag v) = 0 →
       Matrix.trace ((cartanDiag v) ^ 3) = -3 * v 0 * v 1 * (v 0 + v 1)
+      ∧ (Matrix.trace ((cartanDiag v) ^ 3) ≠ 0 ↔ v 0 * v 1 * (v 0 + v 1) ≠ 0)
       ∧ 2 * Matrix.trace ((cartanDiag v) ^ 4) = (Matrix.trace ((cartanDiag v) ^ 2)) ^ 2)
+    ∧ (Matrix.trace (cartanDiag su3ZeroCubicWitnessVec) = 0
+      ∧ Matrix.trace ((cartanDiag su3ZeroCubicWitnessVec) ^ 3) = 0)
     ∧ (Matrix.trace (cartanDiag su4QuarticWitnessVec) = 0
       ∧ 2 * Matrix.trace ((cartanDiag su4QuarticWitnessVec) ^ 4) ≠
           (Matrix.trace ((cartanDiag su4QuarticWitnessVec) ^ 2)) ^ 2) := by

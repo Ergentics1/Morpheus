@@ -6,17 +6,18 @@
 version: "v0.4"
 
 project:
-  name: "Morpheus Paper #22 (Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification) Mathlib4 Formalization — 16/16 PRISMA-Math v1.6 Suite"
+  name: "Morpheus Paper #22 (Yang-Mills Correspondence, Dimensional Scaling, and Multi-Scale Lattice Verification) Mathlib4 Formalization — 16/16 PRISMA-Math v1.7 Suite"
   description: >-
     Lean 4.36.0 + Mathlib4 (v4.36.0) formalization of 16 standalone universally
-    quantified dimensional-scaling, Derrick-variation, Cartan anomaly-trace,
+    quantified dimensional-scaling, Derrick-variation (E != 0 & E = 0 witness),
+    Cartan anomaly-trace (incl. SU(3) diag(1,-1,0) zero-cubic witness),
     gauge-representation, k-string Casimir/sine-law, Kogut-Susskind variational
     concavity, arbitrary-channel Osterwalder-Schrader reflection-positivity,
     Luescher-Weisz Symanzik improvement, RK3 Wilson-flow contraction, SU(2)
-    heat-kernel, and PRISMA-Math v1.6 six-axis calibration theorems over
-    canonical Mathlib4 Real, HasDerivAt, Matrix.trace, Real.sqrt, Real.sin,
-    Real.log, Real.exp, Real.rpow, and Finset.prod types backing Morpheus Paper
-    #22, structured atop three reusable polymorphic API modules
+    heat-kernel per-shell shift, and PRISMA-Math v1.7 six-axis calibration
+    theorems over canonical Mathlib4 Real, HasDerivAt, Matrix.trace, Real.sqrt,
+    Real.sin, Real.log, Real.exp, Real.rpow, and Finset.prod types backing
+    Morpheus Paper #22, structured atop three reusable polymorphic API modules
     (MorpheusYM22.API.DimensionalAlgebra, MorpheusYM22.API.GaugeRepresentations,
     MorpheusYM22.API.LatticeSpectralBounds).
   authors:
@@ -40,10 +41,11 @@ sources:
     location: "https://github.com/Ergentics1/Morpheus/tree/main/papers/yang_mills_correspondence"
     relationship: "formalizes"
     note: >-
-      Primary Morpheus Paper #22 monograph (Ergentics, LLC, PRISMA-Math v1.6).
-      All 16/16 Mathlib4 theorems are proved completely (0 partial, 0 sorryAx)
-      over canonical Mathlib4 v4.36.0 types alongside 32 choice-free Pure Lean
-      4.36.0 theorems in papers/yang_mills_correspondence/lean/.
+      Primary Morpheus Paper #22 monograph (Ergentics, LLC, PRISMA-Math v1.7,
+      hexagon:2612.10506). All 16/16 Mathlib4 theorems are proved completely
+      (0 partial, 0 sorryAx) over canonical Mathlib4 v4.36.0 types alongside
+      135 strictly choice-free Pure Lean 4.36.0 theorems in
+      papers/yang_mills_correspondence/lean/ (151 total Lean 4 propositions).
     author_endorsement: "participated"
   - title: >-
       Confinement of quarks
@@ -103,13 +105,13 @@ related_formalizations:
   - id: "https://github.com/Ergentics1/Morpheus/tree/main/papers/yang_mills_correspondence/lean"
     relationship: "builds-on"
     note: >-
-      Builds on the zero-Mathlib Pure Lean 4.36.0 constructive companion
-      (papers/yang_mills_correspondence/lean, 32/32 choice-free audited
-      theorems: 7 [], 2 [propext], 23 [propext, Quot.sound], 0 Classical.choice,
-      0 sorryAx); this isolated Mathlib4 v4.36.0 package lifts all 16
-      universally quantified theorems onto canonical Mathlib4 Real, HasDerivAt,
-      Matrix.trace, Real.sqrt, Real.sin, Real.log, Real.exp, Real.rpow, and
-      Finset.prod types atop three reusable API modules.
+      Complements the zero-Mathlib Pure Lean 4.36.0 constructive companion
+      (papers/yang_mills_correspondence/lean, 135/135 strictly choice-free
+      audited theorems, 0 Classical.choice, 0 sorryAx); this isolated
+      Mathlib4 v4.36.0 package lifts all 16 foundational real-analytic
+      theorems onto canonical Mathlib4 Real, HasDerivAt, Matrix.trace,
+      Real.sqrt, Real.sin, Real.log, Real.exp, Real.rpow, and Finset.prod
+      types atop three reusable API modules (151 total Lean 4 propositions).
 
 status:
   scope: >-
@@ -118,9 +120,10 @@ status:
     over canonical Mathlib4 v4.36.0 types (0 partial, 0 sorryAx), structured
     atop three reusable API modules (MorpheusYM22.API.DimensionalAlgebra,
     MorpheusYM22.API.GaugeRepresentations, MorpheusYM22.API.LatticeSpectralBounds).
-    Complements the 32 choice-free Pure Lean 4.36.0 theorems in
-    papers/yang_mills_correspondence/lean/ and the 4-language bit-exact
-    lattice/spectral verifiers (SEAM_P22, SEAM_P22_HYBRID).
+    Complements the 135 strictly choice-free Pure Lean 4.36.0 theorems in
+    papers/yang_mills_correspondence/lean/ (151 total Lean 4 propositions),
+    the 44 L4_Sealed .mph proofs, and the 4-language bit-exact verifiers
+    (SEAM_P22, SEAM_P22_HYBRID, SEAM_P22_ED2: 39/39 live controls, 18/18 hybrid).
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -212,26 +215,31 @@ status:
 automation:
   methods:
     - method: "manual"
-      notes: "Human mathematical problem formulation, zero-trust cleanroom audit (NEG-M63 through NEG-M71), and editorial review by Ashton Wilson (Ergentics, LLC)."
+      notes: "Human mathematical problem formulation, zero-trust cleanroom audit (NEG-M63 through NEG-M74), and editorial review by Ashton Wilson (Ergentics, LLC)."
     - method: "agent"
       model: "Gemini 4 Neon"
       notes: "Authored and verified 16/16 complete Mathlib4 v4.36.0 Yang-Mills correspondence, dimensional-scaling, Cartan-trace, variational-concavity, and OS reflection-positivity theorems atop three reusable API modules under sole human direction."
     - method: "autonomous"
-      model: "Morpheus-AutoProver-v0.3"
-      notes: "Cross-checked native Morpheus deterministic Python/Rust/C++20/Swift SEAM_P22 and SEAM_P22_HYBRID parity."
+      model: "Morpheus-AutoProver-v0.5"
+      notes: "Sealed 44 L4_Sealed choice-free .mph proofs and cross-checked native Morpheus deterministic Python/Rust/C++20/Swift SEAM_P22, SEAM_P22_HYBRID, and SEAM_P22_ED2 parity."
 
 fidelity:
   statement_alignment: "exact"
   definition_fidelity: "exact"
   divergences: >-
-    None on the 16 formalized analytic, algebraic, representation-theoretic,
-    variational, and calibration theorems: all 16/16 declarations are proved
-    completely (0 partial, 0 sorryAx) over canonical Mathlib4 v4.36.0 types.
-    Finite-lattice SU(2) Monte Carlo simulations (4D 4^4, 2x4^3 thermal,
-    5D 3^5, 6D 2^6, 3D 4^3 DMCG), RK3 Wilson-flow runs, and 2,000-trial §12.4
-    Hybrid Bound tests are verified separately across four compiled/oracle
-    languages at 0-bit parity (SEAM_P22, SEAM_P22_HYBRID) and kept strictly
-    distinguished from the universal formal theorems.
+    All 16/16 standalone Mathlib4 declarations are proved completely (0 partial,
+    0 sorryAx) over canonical Mathlib4 v4.36.0 types. Where a printed paper
+    theorem also includes continuum functional-integral, Poisson-summation, or
+    empirical scope beyond its formal algebraic/analytic core (Theorems 2, 4,
+    7, 8, 12, 15, and 16(iii)), that boundary is stated verbatim in Table
+    tab:formal_scope (e.g., Target 2 checks real-power derivatives with E != 0
+    stationarity & E = 0 witness; Target 4 checks diagonal Cartan traces incl.
+    diag(1,-1,0) -> 0 while full 8-parameter sl_3 Cayley-Hamilton lives in
+    YangMillsCore; Target 15 checks the exact per-shell Casimir shift exp(t/4)
+    distinct from the large-t winding deviation 1.002 vs 1.366 at t = 10).
+    Finite-lattice MC, spectral RK4, and 39/39 live paired controls + 18/18
+    Hybrid Bound regimes are verified separately at 0-bit parity (SEAM_P22,
+    SEAM_P22_HYBRID, SEAM_P22_ED2).
   notes: >-
     All 16 theorem statements carry explicit non-vacuous universal parameters
     over canonical Mathlib4 v4.36.0 definitions, minimal Challenge.lean imports,
@@ -253,15 +261,16 @@ review:
 alignment:
   namespace: "MorpheusYM22Challenge"
   summary: >-
-    All 16/16 theorems (100% universally quantified, 0 partial, 0 sorryAx) align
-    directly with canonical Mathlib4 v4.36.0 definitions and Morpheus Paper #22
-    (PRISMA-Math v1.6, NEG-M63 through NEG-M71).
+    All 16/16 Mathlib4 declarations (100% universally quantified, 0 partial,
+    0 sorryAx) align with canonical Mathlib4 v4.36.0 definitions and Morpheus
+    Paper #22 Edition 2 (PRISMA-Math v1.7, NEG-M63 through NEG-M74), paired
+    with 135 choice-free Pure Lean 4.36.0 theorems in lean/.
   statements:
     - source_statement: "Paper #22 Thm 1 (V1, RG-6): Yang-Mills dimensional homogeneity, 4D unique marginality, and 1PI superficial divergence power-counting"
       lean: "MorpheusYM22Challenge.ym_dimensional_homogeneity_and_4d_marginality"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #22 Thm 2 (V1, NEG-M66): Exact HasDerivAt Derrick scale variation separating Euclidean instanton (2p-d) vs. static spatial soliton (2p-(d-1)) criticality"
+    - source_statement: "Paper #22 Thm 2 (V1 narrower core, NEG-M66): Exact HasDerivAt Derrick scale variation separating Euclidean (2p-d) vs. static spatial (2p-(d-1)) criticality with explicit E != 0 stationarity and E = 0 vanishing witness"
       lean: "MorpheusYM22Challenge.derrick_scale_variation_euclidean_vs_static_spatial"
       module: "Solution"
       status: "proved"
@@ -269,7 +278,7 @@ alignment:
       lean: "MorpheusYM22Challenge.trF3_odd_parity_indefiniteness_and_6d_power_counting"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #22 Thm 4 (V1, NEG-M65): Universal SU(2)/SU(3) cubic anomaly separation, universal SU(2)/SU(3) quartic trace factorization, and SU(4) irreducibility witness"
+    - source_statement: "Paper #22 Thm 4 (V1 narrower diagonal Cartan core, NEG-M65): Universal SU(2)/SU(3) cubic anomaly separation (iff v0*v1*(v0+v1) != 0 and diag(1,-1,0) -> 0 witness), universal SU(2)/SU(3) quartic trace factorization, and SU(4) irreducibility witness"
       lean: "MorpheusYM22Challenge.su2_su3_cubic_anomaly_separation_and_quartic_factorization"
       module: "Solution"
       status: "proved"
@@ -281,11 +290,11 @@ alignment:
       lean: "MorpheusYM22Challenge.luscher_weisz_symanzik_tree_uniqueness_real"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #22 Thm 7 (V1, NEG-M64): Exact real golden-ratio 2I spin j=6 character orthogonality (120/120 = 1) vs. cleanroom 96/120 refutation"
+    - source_statement: "Paper #22 Thm 7 (V1 narrower j=6 core, NEG-M64): Exact real golden-ratio 2I spin j=6 character orthogonality (120/120 = 1) vs. cleanroom 96/120 refutation"
       lean: "MorpheusYM22Challenge.binary_icosahedral_j6_real_golden_orthogonality"
       module: "Solution"
       status: "proved"
-    - source_statement: "Paper #22 Thm 8 (V1, NEG-M67): Universal SU(3) Z/3Z triality conservation and exact Clebsch-Gordan fusion dimensions"
+    - source_statement: "Paper #22 Thm 8 (V1 narrower core, NEG-M67): Universal SU(3) Z/3Z triality conservation and exact Clebsch-Gordan fusion dimensions"
       lean: "MorpheusYM22Challenge.su3_triality_additivity_and_fusion_dimensions"
       module: "Solution"
       status: "proved"

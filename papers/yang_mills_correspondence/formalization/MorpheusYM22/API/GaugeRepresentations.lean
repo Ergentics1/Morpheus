@@ -80,6 +80,29 @@ theorem su3_cartan_trace_cube (v : Fin 3 → ℝ) (htr : Matrix.trace (cartanDia
   rw [hv2]
   ring
 
+/-- Exact `SU(3)` non-vanishing characterization: for every traceless diagonal `3 × 3` matrix,
+    `Tr(X^3) ≠ 0` holds if and only if `v 0 * v 1 * (v 0 + v 1) ≠ 0`. -/
+theorem su3_cartan_trace_cube_ne_zero_iff (v : Fin 3 → ℝ) (htr : Matrix.trace (cartanDiag v) = 0) :
+    Matrix.trace ((cartanDiag v) ^ 3) ≠ 0 ↔ v 0 * v 1 * (v 0 + v 1) ≠ 0 := by
+  rw [su3_cartan_trace_cube v htr]
+  have hmul : -3 * v 0 * v 1 * (v 0 + v 1) = (-3 : ℝ) * (v 0 * v 1 * (v 0 + v 1)) := by ring
+  rw [hmul, ne_eq, mul_eq_zero]
+  have h3 : (-3 : ℝ) ≠ 0 := by norm_num
+  simp [h3]
+
+/-- Explicit nonzero traceless `su(3)` Cartan generator `diag(1, -1, 0)` whose cubic trace vanishes. -/
+def su3ZeroCubicWitnessVec : Fin 3 → ℝ := ![1, -1, 0]
+
+/-- `SU(3)` zero-cubic locus witness: `X = diag(1, -1, 0)` is traceless yet satisfies `Tr(X^3) = 0`. -/
+theorem su3_cartan_zero_cubic_witness :
+    Matrix.trace (cartanDiag su3ZeroCubicWitnessVec) = 0
+    ∧ Matrix.trace ((cartanDiag su3ZeroCubicWitnessVec) ^ 3) = 0 := by
+  constructor
+  · simp [cartanDiag, Matrix.trace_diagonal, su3ZeroCubicWitnessVec, Fin.sum_univ_three]
+  · rw [trace_cartanDiag_pow]
+    simp [su3ZeroCubicWitnessVec, Fin.sum_univ_three]
+    norm_num
+
 /-- Universal `SU(2)` quartic trace factorization `2 * Tr(X^4) = (Tr(X^2))^2`. -/
 theorem su2_cartan_quartic_factorization (v : Fin 2 → ℝ) (htr : Matrix.trace (cartanDiag v) = 0) :
     2 * Matrix.trace ((cartanDiag v) ^ 4) = (Matrix.trace ((cartanDiag v) ^ 2)) ^ 2 := by

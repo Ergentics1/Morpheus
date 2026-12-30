@@ -83,19 +83,34 @@ theorem derrick_hasDerivAt_one (α E : ℝ) :
     h1.mul_const E
   simpa using h2
 
-/-- Derrick Euclidean (`2p - d`) vs. static spatial (`2p - (d - 1)`) criticality separation (`NEG-M66`). -/
+/-- Derrick Euclidean (`2p - d`) vs. static spatial (`2p - (d - 1)`) criticality separation (`NEG-M66`),
+    with explicit non-triviality hypothesis `E ≠ 0` for the stationarity equivalences and an explicit
+    `E = 0` vanishing witness (`(2*p - d) * 0 = 0` in every dimension). -/
 theorem derrick_euclidean_vs_spatial_critical (d p E : ℝ) :
     HasDerivAt (fun lam : ℝ => lam ^ (2 * p - d) * E) ((2 * p - d) * E) 1
     ∧ HasDerivAt (fun lam : ℝ => lam ^ (2 * p - (d - 1)) * E) ((2 * p - (d - 1)) * E) 1
-    ∧ ((2 * (2 : ℝ) - d = 0) ↔ d = 4)
-    ∧ ((2 * (2 : ℝ) - (d - 1) = 0) ↔ d = 5)
+    ∧ (E ≠ 0 → (((2 * (2 : ℝ) - d) * E = 0) ↔ d = 4))
+    ∧ (E ≠ 0 → (((2 * (2 : ℝ) - (d - 1)) * E = 0) ↔ d = 5))
+    ∧ ((2 * p - d) * (0 : ℝ) = 0)
     ∧ (2 * (2 : ℝ) - 6 = -2)
     ∧ (2 * (2 : ℝ) - (6 - 1) = -1) := by
   refine ⟨derrick_hasDerivAt_one (2 * p - d) E,
           derrick_hasDerivAt_one (2 * p - (d - 1)) E,
-          ⟨fun h => by linarith, fun h => by linarith⟩,
-          ⟨fun h => by linarith, fun h => by linarith⟩,
-          by norm_num, by norm_num⟩
+          ?_, ?_, mul_zero _, by norm_num, by norm_num⟩
+  · intro hE
+    rw [mul_eq_zero]
+    constructor
+    · rintro (h | h)
+      · linarith
+      · exact absurd h hE
+    · intro hd; left; linarith
+  · intro hE
+    rw [mul_eq_zero]
+    constructor
+    · rintro (h | h)
+      · linarith
+      · exact absurd h hE
+    · intro hd; left; linarith
 
 /-- One-loop Yang–Mills beta numerator `b0_num(N, nf) = 11*N - 2*nf` and two-loop Caswell–Jones
     numerator `3*N*b1 = 34*N^3 - (13*N^2 - 3)*nf`. -/
