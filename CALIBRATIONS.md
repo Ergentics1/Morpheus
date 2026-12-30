@@ -94,18 +94,18 @@ Calibration runs emit immutable JSON records (CC BY 4.0) tracked in `data/MANIFE
 
 ---
 
-## 5. `PRISMA-Math v1.7` Rational-Contraction & Anti-Over-Correction Calibration Ledger (`RCAL-01`–`RCAL-12`)
+## 5. `PRISMA-Math v1.7`–`v1.8` Rational-Contraction & Anti-Over-Correction Calibration Ledger (`RCAL-01`–`RCAL-13`)
 
-This durable ledger records every calibrated rational-contraction decision in [`PRISMA-M.md`](PRISMA-M.md) (`v1.6 -> v1.7`) alongside its anti-over-correction assessment, keeping all `C-1`–`C-17` correspondence rows in Section 1 untouched.
+This durable ledger records every calibrated rational-contraction decision in [`PRISMA-M.md`](PRISMA-M.md) (`v1.6 -> v1.8`) alongside its anti-over-correction assessment, keeping all `C-1`–`C-17` correspondence rows in Section 1 untouched.
 
 ### 5.1 Two-Sided Calibration Balance Objective (`Under-Correction` vs. `Over-Correction`)
 
-Rational contraction under `PRISMA-Math v1.7` §11.1 minimizes two-sided calibration error:
+Rational contraction under `PRISMA-Math v1.7`–`v1.8` §11.1–§11.2 minimizes two-sided calibration error:
 
-- **Under-Correction (`FN`):** Retaining unverifiable social-trust or speaker-virtue framing (`honest`, `Honesty`, `truthfully`, `in good faith`) on formal-scope definitions, calibration axes, or verification schemas instead of decidable kernel/witness criteria.
-- **Over-Correction (`FP`):** Mechanically censoring or rewriting statements that **already supply explicit mathematical values or formal witnesses** (measure-zero strata, exact failure probabilities, Clopper–Pearson $p_{\mathrm{upper}}(0, N; \alpha)$, DKW $\varepsilon_{\mathrm{DKW}}$, `0`–`8` composite `MQ` scores, atomic `MC-1..MC-k` six-verdict triage, `MCC`, or typed `V1`/`V2`/`V3` scope tiers), or flagging standard mathematical vocabulary (*Scott's Trick*, *naive set theory*, *faithful functor*, *admits*, *lies in*, *pure-imaginary*, *greedy*, *colorblind-safe*, *double-blind*) or frozen historical records.
+- **Under-Correction (`FN`):** Retaining unverifiable social-trust or speaker-virtue framing (`honest`, `Honesty`, `truthfully`, `in good faith`) on formal-scope definitions, calibration axes, or verification schemas instead of decidable kernel/witness criteria, or laundering removed software/testing jargon back into Layer-A manuscript errata tables (`§11.2`).
+- **Over-Correction (`FP`):** Mechanically censoring or rewriting statements that **already supply explicit mathematical values or formal witnesses** (measure-zero strata, exact failure probabilities, Clopper–Pearson $p_{\mathrm{upper}}(0, N; \alpha)$, DKW $\varepsilon_{\mathrm{DKW}}$, `0`–`8` composite `MQ` scores, atomic `MC-1..MC-k` six-verdict triage, `MCC`, or typed `V1`/`V2`/`V3` scope tiers), or flagging standard mathematical vocabulary (*Scott's Trick*, *naive set theory*, *faithful functor*, *admits*, *lies in*, *pure-imaginary*, *greedy*, *colorblind-safe*, *double-blind*), literal logical axioms (`Lean 4`, `Mathlib4`, `propext`, `Quot.sound`, `Classical.choice`, zero `sorry`), or frozen historical records.
 
-### 5.2 Itemized Rational-Contraction & Anti-Over-Correction Table (`RCAL-01`–`RCAL-12`)
+### 5.2 Itemized Rational-Contraction & Anti-Over-Correction Table (`RCAL-01`–`RCAL-13`)
 
 | ID | Artifact & Locus | Original Expression | Math Values Already Present? | Tier & Verdict | Contracted / Preserved Form | Witness Core | Over-Correction Assessment |
 | :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
@@ -121,10 +121,12 @@ Rational contraction under `PRISMA-Math v1.7` §11.1 minimizes two-sided calibra
 | **`RCAL-10`** | `PRISMA-M.md` §12.2 `$c_{\mathrm{scope}}$` | `$c_{\mathrm{scope}}$ (Formal-Scope Honesty)` | No — metric axis named `"Honesty"` | **Tier 1 — Contracted** | `$c_{\mathrm{scope}}$ (Formal-Scope Parity & Zero-Trust Prover Invariance)` | `V1`/`V2`/`V3` parity + `RG-7` minimal-kernel replay | Eliminates virtue label on quantitative $[0,1]$ axis |
 | **`RCAL-11`** | `PRISMA-M.md` §12.4 | `complementary blindspots`, `Deterministic-Only (D) Blindspots`, `Uniform Stochastic-Only (S) Blindspots`, `mathematically blind to measure-zero algebraic strata` | **Yes** — `measure-zero`, `zero detections`, $p_{\mathrm{upper}}(0,N;\alpha)$, $\varepsilon_{\mathrm{DKW}}$ | **Tier 2 — Preserved** | Preserved verbatim across §12.4 | Exact Clopper–Pearson + DKW + measure-zero proof | **Anti-Over-Correction:** exact probabilistic values already govern the prose |
 | **`RCAL-12`** | `PRISMA-M.md` §12.1 `RG-7` & §13 | New `PRISMA-Math v1.7` Zero-Trust (`0-trust`) FPA & Metadata Contract | **Yes** — `Z-1`–`Z-6`, monotonic `L0`–`L4`, Prover-Identity Invariance, DataCite cross-lock | **New Standard (`v1.7`)** | Added `RG-7` & §13 (strict zero-trust / `0-trust` epistemic framing, 100% pure Layer A) | `Morpheus-AutoProver-v0.5`: `50/50` LCF traps, `20/20` intake/DataCite controls (`MCC = 1.000`), `431` Lean `4.36.0` theorems | Pure Layer A tool-agnostic spec; Layer B enforcement mapped in `MORPHEUS.md` §2.6 |
+| **`RCAL-13`** | `PRISMA-M.md` §6.2–§6.3, §11.2, §12.1 (`RG-2`/`RG-6`) | Errata-ledger meta-jargon laundering (`"computational-testing"`, `"verbatim code"`, `"engineering and testing"`, `"zero-tautology"`), opaque binary-only figure PDFs, and `Float too large` table clipping | **Yes** — `0` false positives across `19/19` repo papers; paired `.tex` <-> `.pdf` TikZ parity; strict `0` float clipping; $\sup < \text{bound}$ truncation & special-function normalization | **New Standard (`v1.8`)** | Added §6.2 source-backed vector parity, §6.3 zero-clipping `longtable`/`\leavevmode`, §11.2 Errata-Ledger Anti-Contamination (`11` meta-jargon phrases in `I48`/`B27`), `RG-2` boundary-supremum check, and `RG-6` special-function/Nyquist parity | `I44` `v1.8` TikZ parity, `I48`/`B27` `+11` errata-laundering traps (`0` FP across `19/19` papers), `--compile-check` `Float too large` fail-loud | **Anti-Over-Correction:** preserves literal Lean 4 logical axioms (`propext`, `Quot.sound`, `Classical.choice`, zero `sorry`), standard statistical terms, and pre-`v1.8` frozen editions |
 
-### 5.3 Live Calibrated Verification Summary (`PRISMA-Math v1.7` / `RG-7`)
+### 5.3 Live Calibrated Verification Summary (`PRISMA-Math v1.7`–`v1.8` / `RG-1`–`RG-7`)
 
-- **Prover & Kernel Calibration (`Morpheus-AutoProver-v0.5`):** `50/50` adversarial & white-box LCF kernel traps (`T01`–`T50`), `13/13` `.mph` proof modules (`319` proofs incl. `38` universal frontier targets = `33` theorems + `5` paired sharpness refutations), `5/5` external benchmarks (`112/112` at `0`-bit drift `xor=0x3c97bdba95a91d99`), and `431/431` choice-free TauCeti Lean `4.36.0` certificates (`0 sorryAx`, `0 Lean.ofReduceBool`).
-- **Intake & DataCite Calibration (`MPH-I1`–`MPH-I6`, `DC01`–`DC13`):** `20/20` paired controls (`TP = 16`, `TN = 4`, `FP = 0`, `FN = 0`, `TPR = 1.000`, `TNR = 1.000`, `MCC = 1.000`, `xor=0xe50ccfd1543e07b7`), `19/19` canonical papers, `24/24` workspaces.
-- **Fleet & Correspondence Calibration (`CI-15` + `morpheus-bot-health`):** `19/19` `C-1`–`C-17` correspondence IDs preserved byte-for-byte (`8/8` kernels `K1`–`K8`, `7/7` correspondence traps, `xor=0x07dbeeae37a54b3e`), `18/18` bots (`318/318` traps, `16/16` invariants `RC1`–`RC16`, `100%` 2-run determinism).
+- **Prover & Kernel Calibration (`Morpheus-AutoProver-v0.5.1`):** `50/50` adversarial & white-box LCF kernel traps (`T01`–`T50`), `13/13` `.mph` proof modules (`363` proofs incl. `44` Paper `#22` proofs and `38` Paper `#21` universal frontier targets), `5/5` external benchmarks (`112/112` at `0`-bit drift `xor=0x3c97bdba95a91d99`), and `459/459` choice-free TauCeti Lean `4.36.0` certificates (`0 sorryAx`, `0 Lean.ofReduceBool`).
+- **Intake & DataCite Calibration (`MPH-I1`–`MPH-I7`, `DC01`–`DC13`):** `22/22` paired controls (`MCC = 1.000`, `xor=0x85f62f3b69615e95`), `19/19` canonical papers, `24/24` workspaces.
+- **Fleet & Correspondence Calibration (`CI-15` + `morpheus-bot-health`):** `19/19` `C-1`–`C-17` correspondence IDs preserved byte-for-byte (`8/8` kernels `K1`–`K8`, `7/7` correspondence traps, `xor=0x07dbeeae37a54b3e`), `20/20` bots (`356/356` traps, `18/18` invariants `RC1`–`RC18`, `100%` 2-run determinism).
+
 

@@ -1022,12 +1022,26 @@ def run_self_test() -> Tuple[bool, str]:
         ):
             return False, "p21 packet missing locked hexagon:2612.10018v2 or immutable 40-hex Tau Ceti commit entries in [04 FORMALIZATION]"
 
+        # PRISMA-Math v1.8 §6.3 zero-clipping control (reject Float too large for page on strict builds)
+        if check_compile_log_zero_clipping("Output written on demo.pdf (12 pages).\n", False) is not None:
+            return False, "Zero-clipping positive control failed unexpectedly"
+        if check_compile_log_zero_clipping(
+            "LaTeX Warning: Float too large for page by 1209.61142pt on input line 111.\n",
+            False,
+        ) is None:
+            return False, "Zero-clipping negative control FAILED to reject Float too large for page"
+        if check_compile_log_zero_clipping(
+            "LaTeX Warning: Float too large for page by 1209.61142pt on input line 111.\n",
+            True,
+        ) is not None:
+            return False, "Zero-clipping legacy waiver opt-out failed unexpectedly"
+
     return (
         True,
         f"{len(res_a)}/{len(CANONICAL_PAPERS)} Hexagon ZIPs built & verified (bit-exact deterministic, "
         f"0 .bbl, 0 .svg, 0 .lean, 0 active PDF objects, 0 dup PDF keys, 0-waiver HS-I + {len(LEGACY_PAPER_FORMAT_WAIVERS)} locked legacy ceilings, "
         f"{len(neg_cases)}/{len(neg_cases)} ZIP negative + {len(meta_neg_cases)}/{len(meta_neg_cases)} subject/cross-link negative + "
-        f"1/1 anc/ + 1/1 MathJax + 3/3 Section-04/Subject/Cross-Link controls PASS)",
+        f"1/1 anc/ + 1/1 MathJax + 3/3 Section-04/Subject/Cross-Link + 2/2 v1.8 zero-clipping controls PASS)",
     )
 
 
@@ -1438,6 +1452,19 @@ def generate_hexagon_packet(slug_filter: str) -> Tuple[bool, str]:
     return True, "\n".join(lines).rstrip()
 
 
+def check_compile_log_zero_clipping(log_text: str, allow_float_too_large: bool = False) -> Optional[str]:
+    """Enforce PRISMA-Math v1.8 §6.3: reject `LaTeX Warning: Float too large for page` clipping on strict builds."""
+    if allow_float_too_large:
+        return None
+    matches = re.findall(r"LaTeX Warning:\s*Float too large for page[^\n]*", log_text)
+    if matches:
+        return (
+            f"PRISMA-Math v1.8 §6.3 float clipping detected ({len(matches)} occurrences, e.g. "
+            f"{matches[0]!r}); convert multi-page tables to longtable"
+        )
+    return None
+
+
 def run_compile_check() -> Tuple[bool, str]:
     """Extract all canonical *-hexagon.zip bundles and compile from scratch via pdflatex+bibtex (plus lualatex on strict)."""
     if shutil.which("pdflatex") is None or shutil.which("bibtex") is None:
@@ -1488,6 +1515,12 @@ def run_compile_check() -> Tuple[bool, str]:
                 return False, f"{zpath.name} has undefined citations after BibTeX pass"
             if "Reference `" in log_text and "undefined" in log_text:
                 return False, f"{zpath.name} has undefined references after BibTeX pass"
+
+            clip_err = check_compile_log_zero_clipping(
+                log_text, allow_float_too_large=bool(int(ceiling["compiled_warns"]) > 0)
+            )
+            if clip_err is not None:
+                return False, f"{zpath.name}: {clip_err}"
 
             overfull = log_text.count("Overfull \\hbox")
             underfull = log_text.count("Underfull \\hbox")

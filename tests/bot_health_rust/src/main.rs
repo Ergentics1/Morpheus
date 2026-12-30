@@ -1426,11 +1426,14 @@ fn run_fleet_telemetry(root: &Path, use_cache: bool) -> Result<String, String> {
     let calib_md = fs::read_to_string(root.join("CALIBRATIONS.md")).unwrap_or_default();
     let mph_toml = fs::read_to_string(root.join("morpheus/Cargo.toml")).unwrap_or_default();
     let prisma_v17_ok = prisma_md.contains("PRISMA-Math v1.7")
+        && prisma_md.contains("PRISMA-Math v1.8")
         && prisma_md.contains("RG-7")
         && prisma_md.contains("§11.1")
+        && prisma_md.contains("11.2 Errata-Ledger Anti-Contamination")
         && prisma_md.contains("§13")
         && calib_md.contains("RCAL-01")
         && calib_md.contains("RCAL-12")
+        && calib_md.contains("RCAL-13")
         && mph_toml.contains("0.5.1")
         && root
             .join("morpheus/proofs/spectral_graph_p21_frontier_targets.mph")
@@ -1456,7 +1459,7 @@ fn run_fleet_telemetry(root: &Path, use_cache: bool) -> Result<String, String> {
     }
     if !prisma_v17_ok {
         return Err(
-            "RC18_PRISMA_V17_ZERO_TRUST_AND_BOT_BUDGET_HEADROOM failed: PRISMA-Math v1.7 / CALIBRATIONS.md / morpheus v0.5.0 parity missing"
+            "RC18_PRISMA_V17_ZERO_TRUST_AND_BOT_BUDGET_HEADROOM failed: PRISMA-Math v1.7/v1.8 / CALIBRATIONS.md (RCAL-13) / morpheus v0.5.1 parity missing"
                 .to_string(),
         );
     }
