@@ -417,24 +417,44 @@ fn strip_typ_comments(text: &str) -> String {
 }
 
 fn extract_braced_cmd(active_tex: &str, cmd: &str) -> Option<String> {
-    let pos = active_tex.find(cmd)?;
-    let mut rest = &active_tex[pos + cmd.len()..];
-    if rest.starts_with('[') {
-        let close_br = rest.find(']')?;
-        rest = &rest[close_br + 1..];
-    }
-    let after_open = rest.strip_prefix('{')?;
-    let mut depth = 1usize;
-    for (idx, ch) in after_open.char_indices() {
-        match ch {
-            '{' => depth += 1,
-            '}' => {
-                depth -= 1;
-                if depth == 0 {
-                    return Some(after_open[..idx].trim().to_string());
+    let mut offset = 0usize;
+    while let Some(rel) = active_tex[offset..].find(cmd) {
+        let pos = offset + rel;
+        let next_start = pos + cmd.len();
+        offset = next_start;
+        let prefix = active_tex[..pos].trim_end();
+        if prefix.ends_with("\\renewcommand")
+            || prefix.ends_with("\\newcommand")
+            || prefix.ends_with("\\providecommand")
+            || prefix.ends_with("\\def")
+        {
+            continue;
+        }
+        let mut rest = &active_tex[next_start..];
+        if rest.as_bytes().first().is_some_and(u8::is_ascii_alphabetic) {
+            continue;
+        }
+        if rest.starts_with('[') {
+            let Some(close_br) = rest.find(']') else {
+                continue;
+            };
+            rest = &rest[close_br + 1..];
+        }
+        let Some(after_open) = rest.strip_prefix('{') else {
+            continue;
+        };
+        let mut depth = 1usize;
+        for (idx, ch) in after_open.char_indices() {
+            match ch {
+                '{' => depth += 1,
+                '}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return Some(after_open[..idx].trim().to_string());
+                    }
                 }
+                _ => {}
             }
-            _ => {}
         }
     }
     None

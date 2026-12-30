@@ -176,6 +176,8 @@ fn check_tex_silent_traps(tex: &str, label: &str) -> Vec<String> {
     let mut errs = Vec::new();
     let has_apa_frontmatter =
         tex.contains("\\makeapatitlepage") || tex.contains("\\begin{titlepage}");
+    let has_begin_doc = tex.contains("\\begin{document}");
+    let mut in_doc = !has_begin_doc;
     let mut in_body = !has_apa_frontmatter;
     for (idx, raw) in tex.lines().enumerate() {
         let trimmed = raw.trim_start();
@@ -184,8 +186,12 @@ fn check_tex_silent_traps(tex: &str, label: &str) -> Vec<String> {
         }
         // Strip trailing unescaped LaTeX comment before scanning commands on this line.
         let active = strip_tex_comment(raw);
-        if contains_tex_cmd(active, "\\section")
-            || contains_tex_cmd(active, "\\makeapabodytitle")
+        if active.contains("\\begin{document}") {
+            in_doc = true;
+        }
+        if in_doc
+            && (contains_tex_cmd(active, "\\section")
+                || contains_tex_cmd(active, "\\makeapabodytitle"))
         {
             in_body = true;
         }
@@ -4093,6 +4099,64 @@ fn check_apa_editorial_float_barrier_lexical_and_prisma_parity(
                 "{label}.tex: APA 7th Title Page must render the full title in Title Case, never `\\MakeUppercase` (APA 7th §2.4; I43c)."
             ));
         }
+        // I43c Title Page / Author Note Purity: Page 1 must stay timeless, non-redundant,
+        // and free of AI model strings or process/workflow/edition meta-jargon.
+        let mut tp_surface = String::new();
+        if let Some(tp_start) = active_tex.find("\\begin{titlepage}")
+            && let Some(tp_rel_end) = active_tex[tp_start..].find("\\end{titlepage}")
+        {
+            let tp_block = &active_tex[tp_start..tp_start + tp_rel_end];
+            if tp_block.contains("Mathematics Subject Classification") {
+                errs.push(format!(
+                    "{label}.tex: APA 7th Title Page duplicates `Mathematics Subject Classification` inside titlepage (keep MSC once on Page 2 beneath Keywords; I43c)."
+                ));
+            }
+            tp_surface.push_str(tp_block);
+            tp_surface.push('\n');
+        }
+        if let Some(an_pos) = active_tex.find("\\authornote{") {
+            let tail = &active_tex[an_pos + "\\authornote{".len()..];
+            let mut depth = 1usize;
+            let mut close_rel = None;
+            for (bi, b) in tail.bytes().enumerate() {
+                if b == b'{' {
+                    depth += 1;
+                } else if b == b'}' {
+                    depth = depth.saturating_sub(1);
+                    if depth == 0 {
+                        close_rel = Some(bi);
+                        break;
+                    }
+                }
+            }
+            if let Some(end_i) = close_rel {
+                tp_surface.push_str(&tail[..end_i]);
+            }
+        }
+        if !tp_surface.is_empty() {
+            let tp_lower = tp_surface.to_ascii_lowercase();
+            for bad in [
+                "gemini",
+                "claude",
+                "gpt-",
+                "llama",
+                "morpheus-autoprover",
+                "prisma-math",
+                "apa 7th",
+                "apa~7th",
+                "formalization-registry",
+                "at the time of writing",
+                "machine-checked",
+                "edition ",
+                "edition~",
+            ] {
+                if tp_lower.contains(bad) {
+                    errs.push(format!(
+                        "{label}.tex: APA 7th Title Page / Author Note contains non-timeless meta-jargon or AI model string `{bad}` (keep Page 1 clean and timeless; move process/AI disclosures to Acknowledgments; I43c)."
+                    ));
+                }
+            }
+        }
     }
     for env in ["table", "figure"] {
         let open_tag = format!("\\begin{{{env}}}");
@@ -6863,10 +6927,18 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                     .is_empty()
                     && {
                         let good_apa_tp = format!(
-                            "\\usepackage{{fancyhdr}}\n\\makeapatitlepage\nAuthor Note\n\\makeapakeywords\n\\makeapabodytitle\n{good_tex}"
+                            "\\usepackage{{fancyhdr}}\n\\begin{{titlepage}}Author Note\\end{{titlepage}}\n\\authornote{{The author has no conflicts of interest to disclose.}}\n\\makeapatitlepage\n\\makeapakeywords\n\\makeapabodytitle\n{good_tex}"
                         );
                         let bad_tp_no_note = good_apa_tp.replace("Author Note", "Notes");
                         let bad_tp_caps = format!("{good_apa_tp}\\MakeUppercase{{\\mpFullTitle}}\n");
+                        let bad_tp_model = good_apa_tp.replace(
+                            "The author has no conflicts of interest to disclose.",
+                            "Assistance from Gemini 4 Neon under PRISMA-Math v1.8.",
+                        );
+                        let bad_tp_msc = good_apa_tp.replace(
+                            "Author Note\\end{titlepage}",
+                            "Author Note 2020 Mathematics Subject Classification\\end{titlepage}",
+                        );
                         check_apa_editorial_float_barrier_lexical_and_prisma_parity(
                             &good_apa_tp, counts, true, "t",
                         )
@@ -6877,6 +6949,14 @@ fn run_self_test_core() -> Result<(String, usize, u64), String> {
                             .is_empty()
                             && !check_apa_editorial_float_barrier_lexical_and_prisma_parity(
                                 &bad_tp_caps, counts, true, "t",
+                            )
+                            .is_empty()
+                            && !check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+                                &bad_tp_model, counts, true, "t",
+                            )
+                            .is_empty()
+                            && !check_apa_editorial_float_barrier_lexical_and_prisma_parity(
+                                &bad_tp_msc, counts, true, "t",
                             )
                             .is_empty()
                     }

@@ -438,8 +438,6 @@ def render_workspace_files(
         "      \\setlength{\\parindent}{0.5in}\n"
         "      \\setlength{\\parskip}{0.45em}\n"
         "      \\small\n"
-        "      \\par \\mpAuthorName, \\mpAffiliation. \\mpRightsNote\\par\n"
-        "      \\par \\emph{2020 Mathematics Subject Classification:} \\mpSubjClass.\\par\n"
         "      \\par \\mpAuthorNoteBody\\par\n"
         "    \\endgroup\n"
         "    \\vspace*{0.8cm}\n"
@@ -482,10 +480,11 @@ def render_workspace_files(
         f"\\date{{{date_str}}}\n"
         f"\\subjclass[2020]{{{msc}}}\n"
         "\\keywords{closed-form derivations, governing equations, systematic review, pure-vector TikZ, author-year citation}\n"
-        f"\\authornote{{This monograph follows APA~7th edition formatting and PRISMA-Math v1.8 reporting. "
-        "All mathematical claims, derivations, counterexamples, and scope boundaries are governed strictly by explicit equations "
-        "and machine-checked formal certificates. The author reports no competing interests. "
-        f"Correspondence should be addressed to {author}, Ergentics, LLC.}}\n"
+        f"\\authornote{{{author}, ORCID: 0009-0001-7062-6581, Ergentics, LLC. "
+        "This research was conducted independently and supported internally by Ergentics, LLC. "
+        "The author declares no competing financial or nonfinancial interests. "
+        f"Correspondence concerning this monograph should be addressed to {author}, Ergentics, LLC. "
+        "\\textcopyright\\ 2026 Ergentics, LLC. All rights reserved.}\n"
         "\n"
         "\\begin{document}\n"
         "\\makeapatitlepage\n"
@@ -924,6 +923,33 @@ def audit_generated_workspace(dest_dir: Path, slug: str) -> list[str]:
     ):
         if apa_tok not in tex_text:
             errs.append(f"missing APA 7th Title Page / frontmatter element {apa_tok!r} in .tex (I43c)")
+    tp_match = re.search(r"\\begin\{titlepage\}(.*?)\\end\{titlepage\}", tex_text, re.S)
+    an_match = re.search(r"\\authornote\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}", tex_text, re.S)
+    tp_parts: list[str] = []
+    if tp_match:
+        if "Mathematics Subject Classification" in tp_match.group(1):
+            errs.append("APA 7th Title Page duplicates Mathematics Subject Classification inside titlepage (I43c)")
+        tp_parts.append(tp_match.group(1))
+    if an_match:
+        tp_parts.append(an_match.group(1))
+    tp_lower = "\n".join(tp_parts).lower()
+    for bad_tp in (
+        "gemini",
+        "claude",
+        "gpt-",
+        "llama",
+        "morpheus-autoprover",
+        "prisma-math",
+        "apa 7th",
+        "apa~7th",
+        "formalization-registry",
+        "at the time of writing",
+        "machine-checked",
+        "edition ",
+        "edition~",
+    ):
+        if bad_tp in tp_lower:
+            errs.append(f"APA 7th Title Page / Author Note contains non-timeless meta-jargon or model string {bad_tp!r} (I43c)")
     if "github.com" in tex_text.lower():
         errs.append("github.com URL bleed found in generated .tex manuscript")
     if "Ergentics, LLC" not in tex_text or "All rights reserved" not in tex_text:
@@ -1188,6 +1214,21 @@ def run_self_test() -> int:
             print("[FAIL] N17_MISSING_STARTER_TIKZ_SOURCE: expected audit error", file=sys.stderr)
             return 1
 
+        # Trap N18: detect AI model strings, process meta-jargon, or duplicate MSC on Page 1 Title Page / Author Note
+        d_n18 = base / "n18"
+        files_n18 = dict(files)
+        files_n18[f"paper/{slug}.tex"] = re.sub(
+            r"\\authornote\{[^}]*\}",
+            r"\\authornote{This Edition~4 monograph uses PRISMA-Math v1.8 with Gemini 4 Neon assistance.}",
+            files_n18[f"paper/{slug}.tex"],
+            count=1,
+        )
+        write_workspace(d_n18, files_n18, force=False)
+        n18_errs = audit_generated_workspace(d_n18, slug)
+        if not any("gemini" in e and "Author Note" in e for e in n18_errs) or not any("prisma-math" in e for e in n18_errs):
+            print(f"[FAIL] N18_TITLEPAGE_META_OR_MODEL_REJECTED: expected model & meta-jargon errors, got {n18_errs}", file=sys.stderr)
+            return 1
+
         # Live end-to-end compile test when pdflatex & bibtex are installed (TikZ -> PDF -> APA 7th PDF).
         live_note = "live pdflatex skipped (not installed)"
         if shutil.which("pdflatex") is not None and shutil.which("bibtex") is not None:
@@ -1256,7 +1297,7 @@ def run_self_test() -> int:
                 live_note = "live APA 7th + pure-TikZ pdflatex/bibtex OK (0 warnings, %PDF-1.4)"
 
     print(
-        f"[PASS] new_paper_scaffold self-test: 17/17 traps caught, {len(files)} files verified, "
+        f"[PASS] new_paper_scaffold self-test: 18/18 traps caught, {len(files)} files verified, "
         f"{live_note}, xor=0x{xor1:016x} fnv=0x{fnv1:016x}"
     )
     return 0
@@ -1264,7 +1305,7 @@ def run_self_test() -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Morpheus Day-1 Zero-Unsafe APA 7th Title Page + PRISMA-Math v1.8 + Pure-TikZ Paper Scaffolder")
-    ap.add_argument("--self-test", action="store_true", help="Run deterministic self-test & 17 traps (+ live pdflatex when present)")
+    ap.add_argument("--self-test", action="store_true", help="Run deterministic self-test & 18 traps (+ live pdflatex when present)")
     ap.add_argument("--slug", default="", help="Snake_case workspace slug (e.g. pc_ix_frontier)")
     ap.add_argument("--title", default="", help="Paper title")
     ap.add_argument("--msc", default="11F11, 68V15", help="MSC 2020 code list")
