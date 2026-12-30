@@ -93,7 +93,7 @@ Following **PRISMA-Math v1.8** (`wilson2026prismam`, `10.5281/zenodo.24727553`),
 
 ## 5. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
 
-- **Hexagon Math Preprint:** [`hexagon:2612.08538`](https://hexagonmath.org/2612.08538) (`Hex 1.0`, Edition 3 `v1.26.0` received Dec 28, 2026 UTC, receipt ZIP SHA-256 `0a6105a815a3943329beb4025ec872c1b4e4f8dd02026397fdde266732cde56c`; Edition 4 `v1.32.0` prepared for resubmission under the same identifier)
+- **Hexagon Math Preprint:** [`hexagon:2612.08538`](https://hexagonmath.org/2612.08538) (`Hex 1.0`; Edition 4 `v1.32.0` resubmission ZIP received by Hexagon Math on **December 30, 2026**, `SHA-256: a285c2df2b37f83862a7779a17ebc084f188077f6e4f96e60da611ac312419bf`, resolving Round-2 Moderation `MC-3` / `ERR-19` / `NEG-M82`; prior Edition 3 `v1.26.0` Dec 28 receipt `SHA-256: 0a6105a815a3943329beb4025ec872c1b4e4f8dd02026397fdde266732cde56c` preserved)
 - **Primary Subject:** `math.OC`
 - **Cross-List Subjects:** `math.DS`, `math.DG`, `math.LO` (`3/8`, disjoint from primary)
 - **MSC 2020 Classifications:** `93B27`, `93C55`, `93B05`, `93B18`, `68V15`

@@ -145,7 +145,7 @@ All 27 mathematical items of [`PRISMA-M.md`](../../PRISMA-M.md) (`PRISMA-Math v1
 
 ## 6. Primary Subject, Cross-List Subjects, & Cross-Links (`I39`)
 
-- **Hexagon Math Preprint:** [`hexagon:2612.08120`](https://hexagonmath.org/2612.08120) (`Hex 1.0`, `v1.33.0` Edition 10 resubmission ZIP SHA-256 `15b62c8a1db4ad15df70f0da60c6d8d5455404ed26f610fafcd7b1753ce26ba1` ready closing Round 4 `MC-1`–`MC-3` / `ERR-CD-30`–`ERR-CD-32` / `NEG-M83`; prior Edition 9 `v1.29.0` receipt SHA-256 `ecb26afca6b327beb93c1c736a8732768bbdd16bcd39ee7e3b42d80b40e9e6f4` and Edition 8 `v1.25.0` receipt SHA-256 `c444fcd2d1842ae8e969239bf8daabef353a065e83a97e569f3e217cfb1b49cc` preserved)
+- **Hexagon Math Preprint:** [`hexagon:2612.08120`](https://hexagonmath.org/2612.08120) (`Hex 1.0`, `v1.33.0` Edition 10 resubmission ZIP SHA-256 `15b62c8a1db4ad15df70f0da60c6d8d5455404ed26f610fafcd7b1753ce26ba1` received by Hexagon Math on December 30, 2026, closing Round 4 `MC-1`–`MC-3` / `ERR-CD-30`–`ERR-CD-32` / `NEG-M83`; prior Edition 9 `v1.29.0` receipt SHA-256 `ecb26afca6b327beb93c1c736a8732768bbdd16bcd39ee7e3b42d80b40e9e6f4` and Edition 8 `v1.25.0` receipt SHA-256 `c444fcd2d1842ae8e969239bf8daabef353a065e83a97e569f3e217cfb1b49cc` preserved)
 - **Primary Subject:** `math.CO`
 - **Cross-List Subjects:** `math.LO`, `math.GM` (`2/8`, disjoint from primary)
 - **MSC 2020 Classifications:** `05C38`, `05C45`, `05C35`, `05C40`, `68V20`
@@ -251,4 +251,4 @@ Following **PRISMA-Math v1.8 Section 8** ([`PRISMA-M.md`](../../PRISMA-M.md)), t
 - **`MQ-3 = 2` (Citation Verifiability, `2/2`):** Confirmed all prior attributions (`M(r, m)`, Gutiérrez, Csikvári, Hu–Liu) as settled with zero spurious citation claims.
 - **`MQ-4 = 2` (Scope & Attribution Accuracy, `2/2`):** Precisely separated theorem-level formal proofs from finite enumerations and scoped all three requested repairs cleanly.
 - **Composite Moderation Quality Score:** **`MQ = 8 / 8`** (`MQ-1=2`, `MQ-2=2`, `MQ-3=2`, `MQ-4=2`).
-- **Edition 10 Resubmission Package (`hexagon:2612.08120`, Release `v1.33.0`, Canonical APA 7th + `PRISMA-Math v1.8`):** `cycle-domination-nikoghosyan-hexagon.zip` (`1,800,446` bytes, `12` files, SHA-256 `15b62c8a1db4ad15df70f0da60c6d8d5455404ed26f610fafcd7b1753ce26ba1`, `Hex 1.0`, `41 pp`, `0` warnings, `10/10` end-to-end pure-TikZ + `13/13` dual `150/300 DPI` QA clean, Abstract `243 <= 250` words).
+- **Edition 10 Resubmission Receipt (`hexagon:2612.08120`, Release `v1.33.0`, Canonical APA 7th + `PRISMA-Math v1.8`):** Received by Hexagon Math on **December 30, 2026** (`cycle-domination-nikoghosyan-hexagon.zip`, `1,800,446` bytes, `12` files, SHA-256 `15b62c8a1db4ad15df70f0da60c6d8d5455404ed26f610fafcd7b1753ce26ba1`, `Hex 1.0`, `41 pp`, `0` warnings, `10/10` end-to-end pure-TikZ + `13/13` dual `150/300 DPI` QA clean, Abstract `243 <= 250` words).
