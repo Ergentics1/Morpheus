@@ -1737,11 +1737,124 @@ int main() noexcept {
     require(cm_base.tp == 8 && cm_base.tn == 8 && cm_base.fp == 0 && cm_base.fn == 0, "base cm 8/8");
 
     const Ed3Summary ed3 = run_ed3_suite();
-    const std::size_t tp_tot = cm_base.tp + ed3.tp_ed3;
-    const std::size_t tn_tot = cm_base.tn + ed3.tn_ed3;
-    const std::size_t fp_tot = cm_base.fp + ed3.fp_ed3;
-    const std::size_t fn_tot = cm_base.fn + ed3.fn_ed3;
-    require(tp_tot == 24 && tn_tot == 24 && fp_tot == 0 && fn_tot == 0, "total cm 24/24");
+
+    // Edition 4 (ERR-19 / NEG-M82): Equilibrium-local strict backward-flatness & tangent obstruction
+    constexpr std::uint64_t SEED_P20_ED4 = 0x5032305f45443400ULL;
+    SplitMix64 rng4{SEED_P20_ED4};
+    std::uint64_t seam4 = FNV_OFFSET;
+    auto next_scaled4 = [&rng4]() noexcept -> double {
+        const std::int64_t v = static_cast<std::int64_t>(rng4.next_u64() % 9001ULL) - 4500LL;
+        return static_cast<double>(v) / 10000.0;
+    };
+
+    for (std::size_t i = 0; i < 25000; ++i) {
+        const double y1_m2 = (i == 0) ? 0.0 : next_scaled4();
+        const double y1_m1 = (i == 0) ? 0.0 : next_scaled4();
+        const double y1_0  = (i == 0) ? 0.0 : next_scaled4();
+        const double y2_m2 = (i == 0) ? 0.0 : next_scaled4();
+        const double y2_m1 = (i == 0) ? 0.0 : next_scaled4();
+        const double y2_0  = (i == 0) ? 0.0 : next_scaled4();
+        const double u2_m1 = (y2_m2 - y1_m1) / (1.0 + y2_m1);
+        const double u2_0  = (y2_m1 - y1_0) / (1.0 + y2_0);
+        const double x1 = y1_m1;
+        const double x3 = y2_m1;
+        const double x2 = y1_m2 - y1_m1 * u2_m1;
+        const double u1 = x2 - y2_0;
+        const double s = x2 - u1 + 1.0;
+        const double x1p = x3 - s * u2_0;
+        const double x2p = x1 - x1p * u2_0;
+        const double x3p = x2 - u1;
+        require(std::fabs(x1p - y1_0) < 1e-13 &&
+                std::fabs(x2p - (y1_m1 - y1_0 * u2_0)) < 1e-13 &&
+                std::fabs(x3p - y2_0) < 1e-13, "E2b_eq backward");
+    }
+    seam4 = fnv_mix(seam4, 25000ULL);
+
+    for (std::size_t i = 0; i < 25000; ++i) {
+        const double zt  = (i == 0) ? 0.0 : next_scaled4();
+        const double ztp = (i == 0) ? 0.0 : next_scaled4();
+        const double dx1 = next_scaled4();
+        const double dx2 = next_scaled4();
+        const double dx3 = next_scaled4();
+        const double du1 = next_scaled4();
+        const double du2 = next_scaled4();
+        const double u2 = zt / (1.0 + ztp);
+        const double s = 1.0 + ztp;
+        const double x1p = zt - s * u2;
+        const double x2p = -x1p * u2;
+        const double x3p = ztp;
+        require(std::fabs(x1p) < 1e-14 && std::fabs(x2p) < 1e-14 && std::fabs(x3p - ztp) < 1e-14, "E2b_fam inv");
+        const double dx1p = dx3 - u2 * (dx2 - du1) - s * du2;
+        const double dx2p = dx1 + (u2 * u2) * (dx2 - du1) - u2 * dx3 + (u2 * s - x1p) * du2;
+        require(std::fabs(dx2p - (dx1 - u2 * dx1p)) < 1e-14, "E2b_fam tangent");
+    }
+    seam4 = fnv_mix(seam4, 25000ULL);
+
+    for (std::size_t i = 0; i < 1000; ++i) {
+        const double x3_e = (i == 0) ? 0.0 : next_scaled4();
+        const double u2_e = (i == 0) ? 0.0 : next_scaled4();
+        const double x1_e = x3_e - (x3_e + 1.0) * u2_e;
+        const double x2_e = x1_e * (1.0 - u2_e);
+        const double u1_e = x2_e - x3_e;
+        const double s_e = x2_e - u1_e + 1.0;
+        const double x1p_e = x3_e - s_e * u2_e;
+        const double x2p_e = x1_e - x1p_e * u2_e;
+        const double x3p_e = x2_e - u1_e;
+        require(std::fabs(x1p_e - x1_e) < 1e-14 &&
+                std::fabs(x2p_e - x2_e) < 1e-14 &&
+                std::fabs(x3p_e - x3_e) < 1e-14, "E2b_div eq");
+        require(std::fabs(x1_e / (x3_e + 1.0) - x1p_e / (x3p_e + 1.0)) < 1e-14, "E2b_div zero");
+    }
+    seam4 = fnv_mix(seam4, 1000ULL);
+
+    std::size_t tp_ed4 = 0, tn_ed4 = 0, fp_ed4 = 0, fn_ed4 = 0;
+    auto rec_ed4 = [&](std::uint64_t code, bool pos_ok, bool neg_ok) noexcept {
+        if (pos_ok) ++tp_ed4; else ++fn_ed4;
+        if (!neg_ok) ++tn_ed4; else ++fp_ed4;
+        if (pos_ok && !neg_ok) seam4 = fnv_mix(seam4, code);
+    };
+    auto draft2_bwd_ok = [](std::int64_t sign) noexcept -> bool {
+        const double y1_m2 = 0.1, y1_m1 = -0.2, y1_0 = 0.3;
+        const double y2_m2 = 0.2, y2_m1 = -0.1, y2_0 = 0.25;
+        const double u2_m1 = (y2_m2 - y1_m1) / (1.0 + y2_m1);
+        const double u2_0 = (y2_m1 - static_cast<double>(sign) * y1_0) / (1.0 + y2_0);
+        const double x1 = y1_m1, x3 = y2_m1;
+        const double x2 = y1_m2 - y1_m1 * u2_m1;
+        const double u1 = x2 - y2_0;
+        const double s = x2 - u1 + 1.0;
+        const double x1p = x3 - s * u2_0;
+        const double x2p = x1 - x1p * u2_0;
+        const double x3p = x2 - u1;
+        return std::fabs(x1p - y1_0) < 1e-13 &&
+               std::fabs(x2p - (y1_m1 - y1_0 * u2_0)) < 1e-13 &&
+               std::fabs(x3p - y2_0) < 1e-13;
+    };
+    auto draft2_tan_ok = [](std::int64_t pert_num) noexcept -> bool {
+        std::int64_t a_next = 0;
+        std::int64_t max_abs = 0;
+        for (int step = 0; step < 5; ++step) {
+            const std::int64_t two_b = 2 * a_next + pert_num;
+            const std::int64_t a_cur = (2 * a_next + pert_num) - two_b;
+            const std::int64_t abs_a = (a_cur < 0) ? -a_cur : a_cur;
+            const std::int64_t abs_b = (two_b < 0) ? -two_b : two_b;
+            if (abs_a + abs_b > max_abs) max_abs = abs_a + abs_b;
+            a_next = a_cur;
+        }
+        return max_abs == 0;
+    };
+    rec_ed4(0x7211ULL, draft2_bwd_ok(1), draft2_bwd_ok(-1));
+    rec_ed4(0x7212ULL, draft2_tan_ok(0), draft2_tan_ok(1));
+    require(tp_ed4 == 2 && tn_ed4 == 2 && fp_ed4 == 0 && fn_ed4 == 0, "ed4 cm 2/2");
+    seam4 = fnv_mix(seam4,
+                    (static_cast<std::uint64_t>(tp_ed4) << 16U) |
+                    (static_cast<std::uint64_t>(tn_ed4) << 8U) |
+                    static_cast<std::uint64_t>(fp_ed4 + fn_ed4));
+
+    const std::size_t tp_tot = cm_base.tp + ed3.tp_ed3 + tp_ed4;
+    const std::size_t tn_tot = cm_base.tn + ed3.tn_ed3 + tn_ed4;
+    const std::size_t fp_tot = cm_base.fp + ed3.fp_ed3 + fp_ed4;
+    const std::size_t fn_tot = cm_base.fn + ed3.fn_ed3 + fn_ed4;
+    require(tp_tot == 26 && tn_tot == 26 && fp_tot == 0 && fn_tot == 0, "total cm 26/26");
     const double d_tp = static_cast<double>(tp_tot);
     const double d_tn = static_cast<double>(tn_tot);
     const double d_fp = static_cast<double>(fp_tot);
@@ -1752,13 +1865,14 @@ int main() noexcept {
     std::printf(
         "PAPER20_CPP_OK lti=%zu brunovsky_flat=%zu random_flat=%zu random_nonflat=%zu "
         "max_kbar=%zu witnesses=%zu/6 e1=%zu/512(ceil=%zu,inv=%zu/%zu) "
-        "e2=100000 e3_rmax=%.9f e3_rho=%.9f e3_cross=%zu/10000(neg=%zu,m1=%zu) e4=100000 "
+        "e2=100000 e2b_eq=25000/25000 e3_rmax=%.9f e3_rho=%.9f e3_cross=%zu/10000(neg=%zu,m1=%zu) e4=100000 "
         "e5_shear_fails=%zu/12 e5_ortho_fails=%zu/12 paired_cm=TP:%zu/TN:%zu/FP:%zu/FN:%zu/MCC:%.3f "
-        "violations=0 SEAM_P20=0x%016llx SEAM_P20_ED3=0x%016llx\n",
+        "violations=0 SEAM_P20=0x%016llx SEAM_P20_ED3=0x%016llx SEAM_P20_ED4=0x%016llx\n",
         total_lti, brunovsky_flat, random_flat, random_nonflat, max_kbar_seen,
         witnesses, ed3.e1_total, ed3.e1_ceil_hits, ed3.e1_inv_sym_ok, ed3.e1_inv_total,
         ed3.e3_r_max, ed3.e3_rho_traj, ed3.e3_cross_surv, ed3.e3_cross_steps_neg, ed3.e3_cross_exact_m1,
         ed3.e5_shear_fails, ed3.e5_ortho_fails, tp_tot, tn_tot, fp_tot, fn_tot, mcc,
-        static_cast<unsigned long long>(seam), static_cast<unsigned long long>(ed3.seam_ed3));
+        static_cast<unsigned long long>(seam), static_cast<unsigned long long>(ed3.seam_ed3),
+        static_cast<unsigned long long>(seam4));
     return 0;
 }

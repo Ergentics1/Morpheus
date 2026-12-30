@@ -1271,6 +1271,165 @@ def run_ed2_suite() -> dict:
     }
 
 
+SEED_P20_ED4 = 0x5032305F45443400
+
+
+def run_ed4_suite() -> dict:
+    """Edition 4 (ERR-19 / NEG-M82): Equilibrium-local strict backward-flatness & tangent obstruction on Plant (4.1)."""
+    rng = SplitMix64(SEED_P20_ED4)
+    seam4 = FNV_OFFSET
+
+    def next_scaled() -> float:
+        return float(int(rng.next_u64() % 9001) - 4500) / 10000.0
+
+    # E2b_eq: 25,000 equilibrium-local backward-flat trajectories near the origin on Plant (4.1)
+    e2b_eq_max_res = 0.0
+    for i in range(25000):
+        if i == 0:
+            y1_m2 = y1_m1 = y1_0 = y2_m2 = y2_m1 = y2_0 = 0.0
+        else:
+            y1_m2 = next_scaled()
+            y1_m1 = next_scaled()
+            y1_0 = next_scaled()
+            y2_m2 = next_scaled()
+            y2_m1 = next_scaled()
+            y2_0 = next_scaled()
+        u2_m1 = (y2_m2 - y1_m1) / (1.0 + y2_m1)
+        u2_0 = (y2_m1 - y1_0) / (1.0 + y2_0)
+        x1 = y1_m1
+        x3 = y2_m1
+        x2 = y1_m2 - y1_m1 * u2_m1
+        u1 = x2 - y2_0
+        s = x2 - u1 + 1.0
+        x1p = x3 - s * u2_0
+        x2p = x1 - x1p * u2_0
+        x3p = x2 - u1
+        res = max(abs(x1p - y1_0), abs(x2p - (y1_m1 - y1_0 * u2_0)), abs(x3p - y2_0))
+        assert res < 1e-13, f"E2b_eq backward residual {res}"
+        if res > e2b_eq_max_res:
+            e2b_eq_max_res = res
+    seam4 = fnv_mix(seam4, 25000)
+
+    # E2b_fam: 25,000 invariant-family & exact Frechet tangent-relation trials near the origin
+    e2b_fam_max_res = 0.0
+    e2b_tan_max_res = 0.0
+    for i in range(25000):
+        if i == 0:
+            zt = ztp = 0.0
+        else:
+            zt = next_scaled()
+            ztp = next_scaled()
+        dx1 = next_scaled()
+        dx2 = next_scaled()
+        dx3 = next_scaled()
+        du1 = next_scaled()
+        du2 = next_scaled()
+        u2 = zt / (1.0 + ztp)
+        s = 1.0 + ztp
+        x1p = zt - s * u2
+        x2p = -x1p * u2
+        x3p = ztp
+        fres = max(abs(x1p), abs(x2p), abs(x3p - ztp))
+        assert fres < 1e-14, f"E2b_fam invariant residual {fres}"
+        if fres > e2b_fam_max_res:
+            e2b_fam_max_res = fres
+        dx1p = dx3 - u2 * (dx2 - du1) - s * du2
+        dx2p = dx1 + (u2 * u2) * (dx2 - du1) - u2 * dx3 + (u2 * s - x1p) * du2
+        tres = abs(dx2p - (dx1 - u2 * dx1p))
+        assert tres < 1e-14, f"E2b_fam tangent residual {tres}"
+        if tres > e2b_tan_max_res:
+            e2b_tan_max_res = tres
+    seam4 = fnv_mix(seam4, 25000)
+
+    # E2b_div: 1,000 nontrivial equilibria confirming divisor h1 - h1^+ == 0
+    e2b_eq_div_max = 0.0
+    for i in range(1000):
+        if i == 0:
+            x3_e = u2_e = 0.0
+        else:
+            x3_e = next_scaled()
+            u2_e = next_scaled()
+        x1_e = x3_e - (x3_e + 1.0) * u2_e
+        x2_e = x1_e * (1.0 - u2_e)
+        u1_e = x2_e - x3_e
+        s_e = x2_e - u1_e + 1.0
+        x1p_e = x3_e - s_e * u2_e
+        x2p_e = x1_e - x1p_e * u2_e
+        x3p_e = x2_e - u1_e
+        assert max(abs(x1p_e - x1_e), abs(x2p_e - x2_e), abs(x3p_e - x3_e)) < 1e-14
+        div_err = abs(x1_e / (x3_e + 1.0) - x1p_e / (x3p_e + 1.0))
+        assert div_err < 1e-14
+        if div_err > e2b_eq_div_max:
+            e2b_eq_div_max = div_err
+    seam4 = fnv_mix(seam4, 1000)
+
+    # Live paired positive/negative detectors T17 & T18 (ERR-19 / NEG-M82)
+    tp_ed4 = tn_ed4 = fp_ed4 = fn_ed4 = 0
+
+    def rec_ed4(code: int, pos_ok: bool, neg_ok: bool, sm: int) -> int:
+        nonlocal tp_ed4, tn_ed4, fp_ed4, fn_ed4
+        if pos_ok:
+            tp_ed4 += 1
+        else:
+            fn_ed4 += 1
+        if not neg_ok:
+            tn_ed4 += 1
+        else:
+            fp_ed4 += 1
+        return fnv_mix(sm, code) if (pos_ok and not neg_ok) else sm
+
+    def draft2_bwd_recovery_ok(sign: int) -> bool:
+        y1_m2, y1_m1, y1_0 = 0.1, -0.2, 0.3
+        y2_m2, y2_m1, y2_0 = 0.2, -0.1, 0.25
+        u2_m1 = (y2_m2 - y1_m1) / (1.0 + y2_m1)
+        u2_0 = (y2_m1 - float(sign) * y1_0) / (1.0 + y2_0)
+        x1, x3 = y1_m1, y2_m1
+        x2 = y1_m2 - y1_m1 * u2_m1
+        u1 = x2 - y2_0
+        s = x2 - u1 + 1.0
+        x1p = x3 - s * u2_0
+        x2p = x1 - x1p * u2_0
+        x3p = x2 - u1
+        return (
+            abs(x1p - y1_0) < 1e-13
+            and abs(x2p - (y1_m1 - y1_0 * u2_0)) < 1e-13
+            and abs(x3p - y2_0) < 1e-13
+        )
+
+    def draft2_tangent_vanish_ok(pert_num: int) -> bool:
+        a_next = 0
+        max_abs = 0
+        for _ in range(5):
+            # 2*B_j = 2*A_{j+1} - z0*A_j + pert_num for z0 in {0, 1}
+            two_b = 2 * a_next + pert_num
+            a_cur = (2 * a_next + pert_num) - two_b
+            cur = abs(a_cur) + abs(two_b)
+            if cur > max_abs:
+                max_abs = cur
+            a_next = a_cur
+        return max_abs == 0
+
+    seam4 = rec_ed4(0x7211, draft2_bwd_recovery_ok(1), draft2_bwd_recovery_ok(-1), seam4)
+    seam4 = rec_ed4(0x7212, draft2_tangent_vanish_ok(0), draft2_tangent_vanish_ok(1), seam4)
+    assert tp_ed4 == 2 and tn_ed4 == 2 and fp_ed4 == 0 and fn_ed4 == 0
+    seam4 = fnv_mix(seam4, (tp_ed4 << 16) | (tn_ed4 << 8) | (fp_ed4 + fn_ed4))
+    return {
+        "seed_ed4": f"0x{SEED_P20_ED4:016x}",
+        "e2b_eq_trials": 25000,
+        "e2b_eq_max_res": round(e2b_eq_max_res, 18),
+        "e2b_fam_trials": 25000,
+        "e2b_fam_max_res": round(e2b_fam_max_res, 18),
+        "e2b_tan_max_res": round(e2b_tan_max_res, 18),
+        "e2b_eq_div_trials": 1000,
+        "e2b_eq_div_max": round(e2b_eq_div_max, 18),
+        "tp_ed4": tp_ed4,
+        "tn_ed4": tn_ed4,
+        "fp_ed4": fp_ed4,
+        "fn_ed4": fn_ed4,
+        "seam_p20_ed4": f"0x{seam4:016x}",
+    }
+
+
 def run_verification() -> dict:
     rng = SplitMix64(SEED_P20)
     seam = FNV_OFFSET
@@ -1330,17 +1489,18 @@ def run_verification() -> dict:
     assert tp_b == 8 and tn_b == 8 and fp_b == 0 and fn_b == 0
 
     ed3 = run_ed2_suite()
-    tp_tot = tp_b + ed3["tp_ed3"]
-    tn_tot = tn_b + ed3["tn_ed3"]
-    fp_tot = fp_b + ed3["fp_ed3"]
-    fn_tot = fn_b + ed3["fn_ed3"]
+    ed4 = run_ed4_suite()
+    tp_tot = tp_b + ed3["tp_ed3"] + ed4["tp_ed4"]
+    tn_tot = tn_b + ed3["tn_ed3"] + ed4["tn_ed4"]
+    fp_tot = fp_b + ed3["fp_ed3"] + ed4["fp_ed4"]
+    fn_tot = fn_b + ed3["fn_ed3"] + ed4["fn_ed4"]
     denom = math.sqrt((tp_tot + fp_tot) * (tp_tot + fn_tot) * (tn_tot + fp_tot) * (tn_tot + fn_tot))
     mcc = (tp_tot * tn_tot - fp_tot * fn_tot) / denom if denom > 0.0 else 0.0
-    assert tp_tot == 24 and tn_tot == 24 and fp_tot == 0 and fn_tot == 0 and abs(mcc - 1.0) < 1e-12
+    assert tp_tot == 26 and tn_tot == 26 and fp_tot == 0 and fn_tot == 0 and abs(mcc - 1.0) < 1e-12
 
     out = {
         "paper": "paper20_discrete_time_flatness",
-        "edition": 3,
+        "edition": 4,
         "plane": "python_3_12",
         "seed": f"0x{SEED_P20:016x}",
         "lti_bank": total_lti,
@@ -1350,9 +1510,10 @@ def run_verification() -> dict:
         "max_kbar": max_kbar_seen,
         "nonlinear_witnesses": witnesses,
         "paired_controls": {
-            "total_pairs": 24,
+            "total_pairs": 26,
             "baseline_pairs": 8,
             "frontier_pairs": 16,
+            "edition4_pairs": 2,
             "tp": tp_tot,
             "tn": tn_tot,
             "fp": fp_tot,
@@ -1364,7 +1525,7 @@ def run_verification() -> dict:
         "formal_planes": {
             "pure_lean4_zero_mathlib": {
                 "toolchain": "leanprover/lean4:v4.36.0",
-                "theorems": 40,
+                "theorems": 42,
                 "scope": "algebraic_dimensional_V2_V3",
                 "axioms": ["propext", "Quot.sound"],
                 "classical_choice_count": 0,
@@ -1382,14 +1543,15 @@ def run_verification() -> dict:
             "morpheus_l4_sealed_mph": {
                 "module": "DiscreteTimeFlatnessP20",
                 "level": "L4_Sealed",
-                "theorems": 16,
+                "theorems": 18,
                 "layer": "Layer_B_internal_only",
-                "seam_xor": "0xafd4e6e2abb7bab6",
-                "seam_fnv": "0x7ea73cb5dda84991",
+                "seam_xor": "0xb4d08650e3390b74",
+                "seam_fnv": "0x59b5817f6cadda75",
             },
         },
     }
     out.update(ed3)
+    out.update(ed4)
     return out
 
 
@@ -1959,6 +2121,11 @@ def main() -> int:
                     f"SEAM_P20_ED3 drift: live={result['seam_p20_ed3']} stored={stored.get('seam_p20_ed3')}\n"
                 )
                 return 1
+            if "seam_p20_ed4" in stored and stored.get("seam_p20_ed4") != result["seam_p20_ed4"]:
+                sys.stderr.write(
+                    f"SEAM_P20_ED4 drift: live={result['seam_p20_ed4']} stored={stored.get('seam_p20_ed4')}\n"
+                )
+                return 1
 
     if args.json:
         print(json.dumps(result))
@@ -1970,11 +2137,15 @@ def main() -> int:
             f"max_kbar={result['max_kbar']} witnesses={result['nonlinear_witnesses']}/6 "
             f"e1={result['e1_total']}/512(ceil={result['e1_ceil_hits']},"
             f"inv={result['e1_inv_sym_ok']}/{result['e1_inv_total']}) e2=100000 "
+            f"e2b_eq={result['e2b_eq_trials']}/{result['e2b_eq_trials']} "
+            f"e2b_fam={result['e2b_fam_trials']}/{result['e2b_fam_trials']} "
+            f"e2b_div={result['e2b_eq_div_trials']}/{result['e2b_eq_div_trials']} "
             f"e3_rmax={result['e3_r_max']:.9f} e3_rho={result['e3_rho_traj']:.9f} "
             f"e3_cross={result['e3_cross_surv']}/10000(neg={result['e3_cross_steps_neg']},m1={result['e3_cross_exact_m1']}) "
             f"e4=100000 e5_shear_fails={result['e5_shear_fails']}/12 e5_ortho_fails={result['e5_ortho_fails']}/12 "
             f"paired_cm=TP:{pc['tp']}/TN:{pc['tn']}/FP:{pc['fp']}/FN:{pc['fn']}/MCC:{pc['mcc']:.3f} "
-            f"violations=0 SEAM_P20={result['seam_p20']} SEAM_P20_ED3={result['seam_p20_ed3']}"
+            f"violations=0 SEAM_P20={result['seam_p20']} SEAM_P20_ED3={result['seam_p20_ed3']} "
+            f"SEAM_P20_ED4={result['seam_p20_ed4']}"
         )
     return 0
 

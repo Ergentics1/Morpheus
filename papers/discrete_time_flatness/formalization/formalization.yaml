@@ -184,7 +184,7 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
-    - declaration: "MorpheusDTF20Challenge.refute_draft2_axis4_plant_forward_flat"
+    - declaration: "MorpheusDTF20Challenge.draft2_axis4_plant_generic_vs_equilibrium_local"
       file: "Solution.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -311,11 +311,11 @@ alignment:
       module: "Solution"
       status: "proved"
       note: "Defines the general Cartan Lie derivative lieDeriv1Form w omega z := fderiv R omega z (w z) + (omega z).comp (fderiv R w z) and proves literally as ContinuousLinearMap equalities that L_w(dx_1) = 6u du (nonzero on (0, ![1]) for u != 0) while dx_2(w) = 0 and L_w(dx_2) = 0."
-    - source_statement: "Paper #20 Thm 7 (V1): Global Fréchet refutation of Draft II (4.1) via projectable w_0 and forward-flat rational inversion"
-      lean: "MorpheusDTF20Challenge.refute_draft2_axis4_plant_forward_flat"
+    - source_statement: "Paper #20 Thm 7 (V1, Edition 4 repaired): Plant (4.1) dichotomy — Step-0 projectable w_0 (disproving D_0 = 0), generic non-equilibrium forward-flatness on {h_1 != h_1^+, z^+ != 0}, equilibrium divisor vanishing h_1 - h_1^+ = 0, equilibrium-local smooth backward-flat inversion Y = (x_1^+, x_3^+) near 0, invariant-family Fréchet tangent equation, and universal arbitrary-horizon forward-reconstruction derivative vanishing"
+      lean: "MorpheusDTF20Challenge.draft2_axis4_plant_generic_vs_equilibrium_local"
       module: "Solution"
       status: "proved"
-      note: "Complete HasFDerivAt, pushforward w_0, and explicit forward-flat inversion proof."
+      note: "Complete HasFDerivAt, pushforward w_0, generic forward-flatness, equilibrium divisor vanishing, smooth backward-flatness near origin, invariant-family Fréchet tangent equation dx_2(t+1) = dx_1(t) - u_2(t) dx_1(t+1), and universal arbitrary-horizon (R in N) backward-induction vanishing of all smooth forward-reconstruction derivatives."
     - source_statement: "Paper #20 Thms 8-9 (V1, Edition 3 repaired): Parametric f_lambda HasFDerivAt, global inverse, kernel, barrier F(1/4) < 1/2, unrestricted rho >= 0 positivity, smooth Citardauq branch across Y_2 = -1, and positive-fiber chart crossing at lambda_c = 1/16"
       lean: "MorpheusDTF20Challenge.parametric_axis4_curved_witness_and_barrier"
       module: "Solution"

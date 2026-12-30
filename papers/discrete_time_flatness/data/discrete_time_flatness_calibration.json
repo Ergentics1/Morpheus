@@ -1,6 +1,6 @@
 {
   "paper": "paper20_discrete_time_flatness",
-  "edition": 3,
+  "edition": 4,
   "plane": "python_3_12",
   "seed": "0x5032305f464c4154",
   "lti_bank": 128,
@@ -10,11 +10,12 @@
   "max_kbar": 6,
   "nonlinear_witnesses": 6,
   "paired_controls": {
-    "total_pairs": 24,
+    "total_pairs": 26,
     "baseline_pairs": 8,
     "frontier_pairs": 16,
-    "tp": 24,
-    "tn": 24,
+    "edition4_pairs": 2,
+    "tp": 26,
+    "tn": 26,
     "fp": 0,
     "fn": 0,
     "mcc": 1.0
@@ -24,7 +25,7 @@
   "formal_planes": {
     "pure_lean4_zero_mathlib": {
       "toolchain": "leanprover/lean4:v4.36.0",
-      "theorems": 40,
+      "theorems": 42,
       "scope": "algebraic_dimensional_V2_V3",
       "axioms": [
         "propext",
@@ -53,10 +54,10 @@
     "morpheus_l4_sealed_mph": {
       "module": "DiscreteTimeFlatnessP20",
       "level": "L4_Sealed",
-      "theorems": 16,
+      "theorems": 18,
       "layer": "Layer_B_internal_only",
-      "seam_xor": "0xafd4e6e2abb7bab6",
-      "seam_fnv": "0x7ea73cb5dda84991"
+      "seam_xor": "0xb4d08650e3390b74",
+      "seam_fnv": "0x59b5817f6cadda75"
     }
   },
   "seed_ed3": "0x5032305f45443200",
@@ -151,5 +152,18 @@
   "tn_ed3": 16,
   "fp_ed3": 0,
   "fn_ed3": 0,
-  "seam_p20_ed3": "0x27daf2d4ec446bc2"
+  "seam_p20_ed3": "0x27daf2d4ec446bc2",
+  "seed_ed4": "0x5032305f45443400",
+  "e2b_eq_trials": 25000,
+  "e2b_eq_max_res": 3.33e-16,
+  "e2b_fam_trials": 25000,
+  "e2b_fam_max_res": 5.6e-17,
+  "e2b_tan_max_res": 2.22e-16,
+  "e2b_eq_div_trials": 1000,
+  "e2b_eq_div_max": 1.11e-16,
+  "tp_ed4": 2,
+  "tn_ed4": 2,
+  "fp_ed4": 0,
+  "fn_ed4": 0,
+  "seam_p20_ed4": "0x118b7cbc294aa827"
 }

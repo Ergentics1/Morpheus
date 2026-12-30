@@ -367,6 +367,107 @@ public theorem parametric_citardauq_smooth_branch_and_chart_crossing
   rw [h2per]
   constructor <;> intro h <;> omega
 
+/-- Theorem 41 (Plant (4.1) Cleared-Denominator Equilibrium-Local Backward-Flatness & Invariant Family):
+    With `Y = (x_1^+, x_3^+)` and `s = 1 + y2`, cleared-denominator `s * u2 = y2m - y1` yields
+    exact backward recovery `(x_1^+, x_2^+, x_3^+) = (y1, y1m - y1 * u2, y2)` and along
+    `x1 = x2 = 0, x3 = zt, u1 = -ztp, (1 + ztp) * u2 = zt`, the plant preserves `x1^+ = x2^+ = 0,
+    x3^+ = ztp` with exact cleared tangent relation `dx2_next = dx1 - u2 * dx1_next`. -/
+public theorem draft2_backward_flat_and_invariant_family_cleared
+    (y1 y2 y1m y2m u2 zt ztp u2f dx1 dx2 dx3 du1 du2 : Int)
+    (hu2 : (1 + y2) * u2 = y2m - y1)
+    (hu2f : (1 + ztp) * u2f = zt) :
+    let x1 := y1m
+    let x3 := y2m
+    let x1p := x3 - (1 + y2) * u2
+    let x2p := x1 - x1p * u2
+    let x1p_fam := zt - (1 + ztp) * u2f
+    let dx1_next := dx3 - (dx2 - du1) * u2f - (1 + ztp) * du2
+    let dx2_next := dx1 - u2f * dx1_next - x1p_fam * du2
+    (x1p = y1)
+    ∧ (x2p = y1m - y1 * u2)
+    ∧ (x1p_fam = 0)
+    ∧ (0 - x1p_fam * u2f = 0)
+    ∧ (dx2_next = dx1 - u2f * dx1_next) := by
+  dsimp only
+  have hx1p : y2m - (1 + y2) * u2 = y1 := by omega
+  have hfam : zt - (1 + ztp) * u2f = 0 := by omega
+  refine ⟨hx1p, ?_, hfam, ?_, ?_⟩
+  · rw [hx1p]
+  · rw [hfam, Int.zero_mul]; omega
+  · rw [hfam, Int.zero_mul]; omega
+
+/-- Prepend a single integer sample `c` to a trajectory sequence `w : Nat -> Int`. -/
+private def prependInt (c : Int) (w : Nat → Int) : Nat → Int
+  | 0 => c
+  | k + 1 => w k
+
+/-- Theorem 42 (Choice-Free Universal Arbitrary-Horizon Forward-Reconstruction Vanishing on Plant (4.1)):
+    For ANY finite forward horizon `R : Nat` and ANY forward-causal differential sequences
+    `A B : (Nat -> Int) -> Nat -> Int` satisfying the cleared tangent recursion along the invariant
+    family (`1 + z_{t+1} = d ≠ 0`, `d * B(shift z, R) = -z_0 * A(shift z, R)` and
+    `d * B(shift z, j) = d * A(z, j + 1) - z_0 * A(shift z, j)` for all `j < R`, over binary small
+    samples `z_k ∈ {0, 1}`), backward induction forces `A w j = 0 ∧ B w j = 0` for EVERY binary
+    sequence `w` and EVERY `j ≤ R` — strictly choice-free (`0 Classical.choice`). -/
+public theorem draft2_forward_reconstruction_tangent_vanish_choice_free
+    (R : Nat) (d : Int) (hd : d ≠ 0)
+    (A B : (Nat → Int) → Nat → Int)
+    (hlast : ∀ z : Nat → Int, (∀ k, z k = 0 ∨ z k = 1) →
+      d * B (fun k => z (k + 1)) R = -(z 0) * A (fun k => z (k + 1)) R)
+    (hstep : ∀ z : Nat → Int, (∀ k, z k = 0 ∨ z k = 1) → ∀ j : Nat, j < R →
+      d * B (fun k => z (k + 1)) j = d * A z (j + 1) - z 0 * A (fun k => z (k + 1)) j) :
+    ∀ w : Nat → Int, (∀ k, w k = 0 ∨ w k = 1) → ∀ j : Nat, j ≤ R →
+      A w j = 0 ∧ B w j = 0 := by
+  have hprep : ∀ (c : Int) (w : Nat → Int),
+      (c = 0 ∨ c = 1) → (∀ k, w k = 0 ∨ w k = 1) → ∀ k, prependInt c w k = 0 ∨ prependInt c w k = 1 := by
+    intro c w hc hw k
+    cases k with
+    | zero => exact hc
+    | succ k' => exact hw k'
+  have hvan : ∀ a b : Int,
+      (∀ c : Int, (c = 0 ∨ c = 1) → d * b = -c * a) → a = 0 ∧ b = 0 := by
+    intro a b hrel
+    have h0 : d * b = 0 := by
+      have := hrel 0 (Or.inl rfl)
+      omega
+    have hb : b = 0 := by
+      rcases Int.mul_eq_zero.mp h0 with hd0 | hb0
+      · exact False.elim (hd hd0)
+      · exact hb0
+    have h1 := hrel 1 (Or.inr rfl)
+    rw [hb, Int.mul_zero] at h1
+    exact ⟨by omega, hb⟩
+  have hdown : ∀ m : Nat, m ≤ R →
+      ∀ w : Nat → Int, (∀ k, w k = 0 ∨ w k = 1) →
+        A w (R - m) = 0 ∧ B w (R - m) = 0 := by
+    intro m
+    induction m with
+    | zero =>
+      intro _ w hw
+      have hsub : R - 0 = R := Nat.sub_zero R
+      rw [hsub]
+      exact hvan (A w R) (B w R) fun c hc =>
+        hlast (prependInt c w) (hprep c w hc hw)
+    | succ m ih =>
+      intro hm w hw
+      have hprev := ih (by omega)
+      have hjlt : R - (m + 1) < R := by omega
+      have hjsucc : R - (m + 1) + 1 = R - m := by omega
+      exact hvan (A w (R - (m + 1))) (B w (R - (m + 1))) fun c hc => by
+        have hrec := hstep (prependInt c w) (hprep c w hc hw) (R - (m + 1)) hjlt
+        have hAprev : A (prependInt c w) (R - (m + 1) + 1) = 0 := by
+          rw [hjsucc]
+          exact (hprev (prependInt c w) (hprep c w hc hw)).1
+        rw [hAprev, Int.mul_zero] at hrec
+        have hneg : -(c * A w (R - (m + 1))) = -c * A w (R - (m + 1)) :=
+          (Int.neg_mul c (A w (R - (m + 1)))).symm
+        change d * B w (R - (m + 1)) = 0 - c * A w (R - (m + 1)) at hrec
+        omega
+  intro w hw j hj
+  have hmj : R - j ≤ R := Nat.sub_le R j
+  have hback : R - (R - j) = j := by omega
+  have hres := hdown (R - j) hmj w hw
+  rwa [hback] at hres
+
 end
 
 end DiscreteTimeFlatCore

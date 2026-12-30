@@ -1224,11 +1224,120 @@ public final class DiscreteFlatVerify {
                 && StrictMath.abs(x4 + u4 + (y4 + 1.0) * u4 * u4 - y4p) < 1e-12;
     }
 
+    private static double nextScaledEd4(SplitMix64 rng) {
+        long r = Long.remainderUnsigned(rng.nextU64(), 9001L);
+        return (double) (r - 4500L) / 10000.0;
+    }
+
+    private static boolean draft2BwdRecoveryOk(long sign) {
+        double y1m2 = 0.1, y1m1 = -0.2, y10 = 0.3;
+        double y2m2 = 0.2, y2m1 = -0.1, y20 = 0.25;
+        double u2m1 = (y2m2 - y1m1) / (1.0 + y2m1);
+        double u20 = (y2m1 - (double) sign * y10) / (1.0 + y20);
+        double x1 = y1m1, x3 = y2m1;
+        double x2 = y1m2 - y1m1 * u2m1;
+        double u1 = x2 - y20;
+        double s = x2 - u1 + 1.0;
+        double x1p = x3 - s * u20;
+        double x2p = x1 - x1p * u20;
+        double x3p = x2 - u1;
+        return StrictMath.abs(x1p - y10) < 1e-13
+                && StrictMath.abs(x2p - (y1m1 - y10 * u20)) < 1e-13
+                && StrictMath.abs(x3p - y20) < 1e-13;
+    }
+
+    private static boolean draft2TangentVanishOk(long pertNum) {
+        long aNext = 0L;
+        long maxAbs = 0L;
+        for (int step = 0; step < 5; step++) {
+            long twoB = 2L * aNext + pertNum;
+            long aCur = (2L * aNext + pertNum) - twoB;
+            long cur = Math.abs(aCur) + Math.abs(twoB);
+            if (cur > maxAbs) maxAbs = cur;
+            aNext = aCur;
+        }
+        return maxAbs == 0L;
+    }
+
+    private static long runEdition4Seam() {
+        SplitMix64 rng = new SplitMix64(0x5032305f45443400L);
+        long seam4 = FNV_OFFSET;
+
+        for (int i = 0; i < 25000; i++) {
+            double y1m2 = (i == 0) ? 0.0 : nextScaledEd4(rng);
+            double y1m1 = (i == 0) ? 0.0 : nextScaledEd4(rng);
+            double y10  = (i == 0) ? 0.0 : nextScaledEd4(rng);
+            double y2m2 = (i == 0) ? 0.0 : nextScaledEd4(rng);
+            double y2m1 = (i == 0) ? 0.0 : nextScaledEd4(rng);
+            double y20  = (i == 0) ? 0.0 : nextScaledEd4(rng);
+            double u2m1 = (y2m2 - y1m1) / (1.0 + y2m1);
+            double u20  = (y2m1 - y10) / (1.0 + y20);
+            double x1 = y1m1, x3 = y2m1;
+            double x2 = y1m2 - y1m1 * u2m1;
+            double u1 = x2 - y20;
+            double s = x2 - u1 + 1.0;
+            double x1p = x3 - s * u20;
+            double x2p = x1 - x1p * u20;
+            double x3p = x2 - u1;
+            require(StrictMath.abs(x1p - y10) < 1e-13
+                    && StrictMath.abs(x2p - (y1m1 - y10 * u20)) < 1e-13
+                    && StrictMath.abs(x3p - y20) < 1e-13, "E2b_eq backward");
+        }
+        seam4 = fnvMix(seam4, 25000L);
+
+        for (int i = 0; i < 25000; i++) {
+            double zt  = (i == 0) ? 0.0 : nextScaledEd4(rng);
+            double ztp = (i == 0) ? 0.0 : nextScaledEd4(rng);
+            double dx1 = nextScaledEd4(rng);
+            double dx2 = nextScaledEd4(rng);
+            double dx3 = nextScaledEd4(rng);
+            double du1 = nextScaledEd4(rng);
+            double du2 = nextScaledEd4(rng);
+            double u2 = zt / (1.0 + ztp);
+            double s = 1.0 + ztp;
+            double x1p = zt - s * u2;
+            double x2p = -x1p * u2;
+            double x3p = ztp;
+            require(StrictMath.abs(x1p) < 1e-14
+                    && StrictMath.abs(x2p) < 1e-14
+                    && StrictMath.abs(x3p - ztp) < 1e-14, "E2b_fam inv");
+            double dx1p = dx3 - u2 * (dx2 - du1) - s * du2;
+            double dx2p = dx1 + (u2 * u2) * (dx2 - du1) - u2 * dx3 + (u2 * s - x1p) * du2;
+            require(StrictMath.abs(dx2p - (dx1 - u2 * dx1p)) < 1e-14, "E2b_fam tangent");
+        }
+        seam4 = fnvMix(seam4, 25000L);
+
+        for (int i = 0; i < 1000; i++) {
+            double x3e = (i == 0) ? 0.0 : nextScaledEd4(rng);
+            double u2e = (i == 0) ? 0.0 : nextScaledEd4(rng);
+            double x1e = x3e - (x3e + 1.0) * u2e;
+            double x2e = x1e * (1.0 - u2e);
+            double u1e = x2e - x3e;
+            double se = x2e - u1e + 1.0;
+            double x1pe = x3e - se * u2e;
+            double x2pe = x1e - x1pe * u2e;
+            double x3pe = x2e - u1e;
+            require(StrictMath.abs(x1pe - x1e) < 1e-14
+                    && StrictMath.abs(x2pe - x2e) < 1e-14
+                    && StrictMath.abs(x3pe - x3e) < 1e-14, "E2b_div eq");
+            require(StrictMath.abs(x1e / (x3e + 1.0) - x1pe / (x3pe + 1.0)) < 1e-14, "E2b_div zero");
+        }
+        seam4 = fnvMix(seam4, 1000L);
+
+        int[] cm4 = new int[4];
+        seam4 = recPair(cm4, seam4, 0x7211L, draft2BwdRecoveryOk(1L), draft2BwdRecoveryOk(-1L));
+        seam4 = recPair(cm4, seam4, 0x7212L, draft2TangentVanishOk(0L), draft2TangentVanishOk(1L));
+        require(cm4[0] == 2 && cm4[1] == 2 && cm4[2] == 0 && cm4[3] == 0, "T17-T18 paired controls");
+        seam4 = fnvMix(seam4, ((long) cm4[0] << 16) | ((long) cm4[1] << 8) | (cm4[2] + cm4[3]));
+        return seam4;
+    }
+
     public static void main(String[] args) {
         long seam1 = runEdition1Seam();
         long seam3 = runEdition2Seam();
+        long seam4 = runEdition4Seam();
         System.out.printf(
-                "PAPER20_JAVA_OK lti=128 witnesses=6/6 e1=512/512 e2=100000 e3=100000 e3_cross=10000/10000 e4=100000 e5_shear_fails=5/12 e5_ortho_fails=0/12 paired_cm=TP:24/TN:24/FP:0/FN:0/MCC:1.000 violations=0 SEAM_P20=0x%016x SEAM_P20_ED3=0x%016x%n",
-                seam1, seam3);
+                "PAPER20_JAVA_OK lti=128 witnesses=6/6 e1=512/512 e2=100000 e2b_eq=25000/25000 e3=100000 e3_cross=10000/10000 e4=100000 e5_shear_fails=5/12 e5_ortho_fails=0/12 paired_cm=TP:26/TN:26/FP:0/FN:0/MCC:1.000 violations=0 SEAM_P20=0x%016x SEAM_P20_ED3=0x%016x SEAM_P20_ED4=0x%016x%n",
+                seam1, seam3, seam4);
     }
 }

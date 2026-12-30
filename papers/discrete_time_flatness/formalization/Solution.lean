@@ -442,7 +442,7 @@ theorem sfl_cubic_input_intersection_first_duality
           - Module.finrank ℝ (Submodule.dualAnnihilator E)) :=
   MorpheusDTF20.sfl_cubic_input_intersection_first_duality x u E D hDE
 
-theorem refute_draft2_axis4_plant_forward_flat
+theorem draft2_axis4_plant_generic_vs_equilibrium_local
     (x : Fin 3 → ℝ) (u : Fin 2 → ℝ)
     (h1 h1p h2 z zp : ℝ) (hzp : zp ≠ 0) (hh : h1 ≠ h1p) :
     HasFDerivAt (Function.uncurry draft2F) (draft2DF x u) (x, u)
@@ -452,8 +452,37 @@ theorem refute_draft2_axis4_plant_forward_flat
     ∧ (let xv : Fin 3 → ℝ := ![h1 * z, h2 + h1 ^ 2 * z, z - 1]
        let uv : Fin 2 → ℝ := ![h2 + h1 ^ 2 * z - (zp - 1), (z - 1 - h1p * zp) / zp]
        let h2p := draft2F xv uv 1 - h1p ^ 2 * zp
-       h2p = (h1 - h1p) * z + h1p ∧ (h2p - h1p) / (h1 - h1p) = z) :=
-  MorpheusDTF20.refute_draft2_axis4_plant_forward_flat x u h1 h1p h2 z zp hzp hh
+       h2p = (h1 - h1p) * z + h1p ∧ (h2p - h1p) / (h1 - h1p) = z)
+    ∧ (∀ xe : Fin 3 → ℝ, ∀ ue : Fin 2 → ℝ,
+        draft2F xe ue = xe → xe 2 + 1 ≠ 0 →
+        xe 0 / (xe 2 + 1) - draft2F xe ue 0 / (draft2F xe ue 2 + 1) = 0)
+    ∧ (∀ Y1 Y2 : ℕ → ℝ, (∀ k : ℕ, 1 + Y2 k ≠ 0) → ∀ t : ℕ,
+        let u2 := fun k => (Y2 (k + 1) - Y1 (k + 2)) / (1 + Y2 (k + 2))
+        let xSeq := fun k =>
+          ![Y1 (k + 1),
+            Y1 k - Y1 (k + 1) * ((Y2 k - Y1 (k + 1)) / (1 + Y2 (k + 1))),
+            Y2 (k + 1)]
+        let uSeq := fun k => ![xSeq k 1 - Y2 (k + 2), u2 k]
+        draft2F (xSeq t) (uSeq t) = xSeq (t + 1)
+        ∧ draft2F (xSeq t) (uSeq t) 0 = Y1 (t + 2)
+        ∧ draft2F (xSeq t) (uSeq t) 2 = Y2 (t + 2))
+    ∧ (∀ zSeq : ℕ → ℝ, (∀ k : ℕ, 1 + zSeq (k + 1) ≠ 0) →
+        ∀ t : ℕ, ∀ dx : Fin 3 → ℝ, ∀ du : Fin 2 → ℝ,
+          let u2t := zSeq t / (1 + zSeq (t + 1))
+          draft2F ![0, 0, zSeq t] ![-zSeq (t + 1), u2t] = ![0, 0, zSeq (t + 1)]
+          ∧ draft2DF ![0, 0, zSeq t] ![-zSeq (t + 1), u2t] (dx, du) 1
+              = dx 0 - u2t * draft2DF ![0, 0, zSeq t] ![-zSeq (t + 1), u2t] (dx, du) 0)
+    ∧ (∀ (R : ℕ) (ε : ℝ), 0 < ε → ε < 1 →
+        ∀ (A B : (ℕ → ℝ) → Fin (R + 1) → (Fin 2 → ℝ)),
+          (∀ zSeq : ℕ → ℝ, (∀ k, |zSeq k| < ε) →
+            B (fun k => zSeq (k + 1)) (Fin.last R)
+              = -(zSeq 0 / (1 + zSeq 1)) • A (fun k => zSeq (k + 1)) (Fin.last R)) →
+          (∀ zSeq : ℕ → ℝ, (∀ k, |zSeq k| < ε) → ∀ j : Fin R,
+            B (fun k => zSeq (k + 1)) j.castSucc
+              = A zSeq j.succ
+                  - (zSeq 0 / (1 + zSeq 1)) • A (fun k => zSeq (k + 1)) j.castSucc) →
+          ∀ w : ℕ → ℝ, (∀ k, |w k| < ε) → ∀ j : Fin (R + 1), A w j = 0 ∧ B w j = 0) :=
+  MorpheusDTF20.draft2_axis4_plant_generic_vs_equilibrium_local x u h1 h1p h2 z zp hzp hh
 
 theorem parametric_axis4_curved_witness_and_barrier
     (lam : ℝ) (x z : Fin 3 → ℝ) (u : Fin 2 → ℝ) (ρ a1 a2 b2 : ℝ) :
