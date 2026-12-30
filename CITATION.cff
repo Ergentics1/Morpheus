@@ -4,7 +4,7 @@ message: "To cite the Morpheus repository (code, formal proofs, and multi-paper 
 title: "Morpheus: Open-Sourced Multi-Plane Verified Research Program (Papers #01-#22)"
 authors:
   - name: "Ergentics"
-version: "1.32.0"
+version: "1.33.0"
 date-released: "2026-12-30"
 doi: "10.5281/zenodo.24727553"
 repository-code: "https://github.com/Ergentics1/Morpheus"

@@ -4,8 +4,8 @@
 
 - **Formal Model:** `ZFC - Inf` Ackermann Hereditarily-Finite (`u64`) defect bitset `D <= 2^8 - 1`; a document or workspace is clean iff `D = 0` (empty set by Extensionality).
 - **Keyed SplitMix64 Ledger Seed:** `0x5a46434547524531`
-- **Deterministic Ledger Seal:** `xor=0x22b92f47a13af2c4`, `fnv=0x52f63790a38e962c`
-- **Portfolio Sweep Totals:** `24/24` paper workspaces clean · `139` PDFs (`98` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `113` TeX/Typst sources · `2470/2470` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
+- **Deterministic Ledger Seal:** `xor=0x1ca14dd8f2a52469`, `fnv=0xa63d87df123b9c3c`
+- **Portfolio Sweep Totals:** `24/24` paper workspaces clean · `139` PDFs (`98` uncompressed `%PDF-1.4` full font-object audit + `41` frozen `/ObjStm` baseline dictionary-egress audit) · `113` TeX/Typst sources · `2465/2465` inspected PDF font objects embedded (`0` unembedded, `0` `/Type3`) · `0` active PDF egress tokens · `11/11` external `/URI` links on scholarly HTTPS allowlist (`0` unallowlisted) · aggregate HF defect set `0x00`.
 
 ## 1. ZFC (`ZFC - Inf`) Finite-Set Defect Atoms (`E0`–`E7`)
 
@@ -26,7 +26,7 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `papers/arithmetic_frontiers_closure` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/complete_deg8_nauru_closure` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
-| `papers/cycle_domination_nikoghosyan` | `11` (`11 / 0`) | `335/335` | `0` | `0` | `0/0` | `12` | `0x00` | **PASS** |
+| `papers/cycle_domination_nikoghosyan` | `11` (`11 / 0`) | `330/330` | `0` | `0` | `0/0` | `12` | `0x00` | **PASS** |
 | `papers/discrete_time_flatness` | `11` (`11 / 0`) | `348/348` | `0` | `0` | `0/0` | `12` | `0x00` | **PASS** |
 | `papers/euler_mascheroni_frontier` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
 | `papers/even_primitive_octic_closure` | `5` (`0 / 5`) | *(ObjStm)* | `0` | `0` | `0/0` | `1` | `0x00` | **PASS** |
