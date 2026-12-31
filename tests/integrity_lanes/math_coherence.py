@@ -1176,7 +1176,7 @@ def check_paper22_manuscript_m12(tex_text: str) -> List[str]:
         "1/174",
         "12.18",
         "0.77384",
-        "1.40018",
+        "0.24858",
         "0.46904",
         "135",
         r"\mathrm{MCC} = 1.000",
@@ -1396,7 +1396,7 @@ def run_self_test() -> Tuple[bool, str]:
     # M12 Paper #22 positive + 8 negative controls (ERR-YM-09/07, NEG-M79/M80/M81, RG-2 assigned/tautology/and False)
     good_p22 = (
         r"PRISMA-Math v1.8 ERR-YM-01 ERR-YM-09 ERR-YM-17 \citep{clopper1934,matthews1975,dvoretzky1956,massart1990}; "
-        r"-21/64; 0.430; 3.072(14); 91.1880(20); 1/174; 12.18; 0.77384; 1.40018; 0.46904; 135; "
+        r"-21/64; 0.430; 3.072(14); 91.1880(20); 1/174; 12.18; 0.77384; 0.24858; 0.46904; 135; "
         r"\mathrm{MCC} = 1.000; C_{\mathrm{cal}} = 1.00"
     )
     if check_paper22_manuscript_m12(good_p22) or check_paper22_verifiers_m12(good_verifiers):

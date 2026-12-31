@@ -156,6 +156,11 @@ Creutz, M. (1980).
 \newblock Monte {C}arlo study of quantized {SU(2)} gauge theory.
 \newblock {\em Physical Review D}, 21(8):2308--2315.
 
+\bibitem[Del~Debbio and Diakonov, 2002]{deldebbiodiakonov2002}
+Del~Debbio, L. and Diakonov, D. (2002).
+\newblock Center vortices and $k$-strings.
+\newblock {\em Physics Letters B}, 544(1--2):202--206.
+
 \bibitem[Del~Debbio et~al., 1998]{deldebbio1998}
 Del~Debbio, L., Faber, M., Giedt, J., Greensite, J., and Olejn{\'i}k, {\v S}.
   (1998).
@@ -292,6 +297,12 @@ Li, Y., Perlman, E., Wan, M., Yang, Y., Meneveau, C., Burns, R., Chen, S.,
 \newblock A public turbulence database cluster and applications to study
   {Lagrangian} evolution of velocity increments in turbulence.
 \newblock {\em Journal of Turbulence}, 9:N31.
+
+\bibitem[Ligterink et~al., 2000]{ligterink2000}
+Ligterink, N.~E., Walet, N.~R., and Bishop, R.~F. (2000).
+\newblock Towards a many-body treatment of hamiltonian lattice {SU($N$)} gauge
+  theory.
+\newblock {\em Annals of Physics}, 284(2):215--262.
 
 \bibitem[Lin, 1991]{lin1991}
 Lin, J. (1991).

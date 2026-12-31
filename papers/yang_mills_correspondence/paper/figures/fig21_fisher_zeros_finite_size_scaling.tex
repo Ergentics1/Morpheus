@@ -28,7 +28,7 @@
     grid=both, grid style={gray!18, very thin}
   ]
 
-  % (a) Multi-Volume Fisher-Zero Plateau vs L^-2 and Refuted L^-4 Pinching
+  % (a) Finite-Volume Fisher-Zero Comparison vs L^-2 and L^-4 Scaling
   \nextgroupplot[
     title={(a) $4\mathrm{D}$ $\mathrm{SU}(2)$ $\operatorname{Im}\beta_1(L)$ Scaling (\textup{H29}--\textup{H32})},
     xlabel={Lattice Extent $L$ ($L^4$ Volume)}, ylabel={Leading Zero $\operatorname{Im}\beta_1(L)$},
@@ -37,16 +37,16 @@
     legend pos=south west
   ]
     \addplot[colBlue, very thick, mark=*, mark size=1.8pt] coordinates {
-      (4,0.180) (6,0.168) (8,0.163) (10,0.161)
-    }; \addlegendentry{Archival $4^4$--$10^4$ plateau}
+      (4,0.180) (6,0.168)
+    }; \addlegendentry{Archival $4^4, 6^4$ $\mathrm{SU}(2)$}
     \addplot[colOrange, thick, dashed, mark=square*, mark size=1.3pt] coordinates {
       (4,0.180) (6,0.080) (8,0.045) (10,0.0288)
     }; \addlegendentry{Gaussian $L^{-2}$ scaling}
     \addplot[colRed, very thick, dotted, mark=triangle*, mark size=1.4pt] coordinates {
       (4,0.180) (6,0.0356) (8,0.01125) (10,0.00461)
-    }; \addlegendentry{Refuted $1$st-order $L^{-4}$}
+    }; \addlegendentry{Naive $L^{-4}$ from $4^4$}
     \addplot[colTeal, thick, domain=3.6:10.4] {0.15};
-    \node[colTeal, font=\tiny\bfseries, anchor=north east, fill=white, inner sep=1pt] at (axis cs:10.2,0.145) {Strip floor $0.15$};
+    \node[colTeal, font=\tiny\bfseries, anchor=north east, fill=white, inner sep=1pt] at (axis cs:10.2,0.145) {Reference $0.15$};
 
   % (b) Conjugate-Symmetric 4^4 Fisher Zeros Outside |Im beta| < 0.15
   \nextgroupplot[
@@ -65,38 +65,38 @@
     \addplot[only marks, mark=diamond*, mark size=2.2pt, colPurple] coordinates {
       (2.23,0.155) (2.23,-0.155)
     }; \addlegendentry{Falcioni ($2.23{\pm}0.155i$)}
-    \node[colTeal, font=\tiny\bfseries, fill=colTeal!12, inner sep=1pt] at (axis cs:2.195,0.05) {Zero-free strip $|\operatorname{Im}\beta| < 0.15$};
+    \node[colTeal, font=\tiny\bfseries, fill=colTeal!12, inner sep=1pt] at (axis cs:2.195,0.05) {Reference strip $|\operatorname{Im}\beta| < 0.15$};
 
-  % (c) Extrapolation vs 10^3 / L^4
+  % (c) Finite-Volume Scaling vs 10^3 / L^4
   \nextgroupplot[
-    title={(c) Infinite-Volume Scaling vs.\ $10^3 / L^4$ (\textup{H32})},
+    title={(c) Finite-Volume Scaling vs.\ $10^3 / L^4$ (\textup{H32})},
     xlabel={Inverse Volume $10^3 / L^4$}, ylabel={$\operatorname{Im}\beta_1(L)$},
     xmin=-0.15, xmax=4.2, ymin=0.0, ymax=0.22,
     legend pos=south east
   ]
     \addplot[colBlue, very thick, mark=*, mark size=1.8pt] coordinates {
-      (3.906,0.180) (0.772,0.168) (0.244,0.163) (0.100,0.161)
-    }; \addlegendentry{$4^4$--$10^4$ data}
+      (3.906,0.180) (0.772,0.168)
+    }; \addlegendentry{$4^4, 6^4$ $\mathrm{SU}(2)$ data}
     \addplot[colRed, very thick, dashed] coordinates {
       (3.906,0.180) (0.772,0.0356) (0.244,0.01125) (0.100,0.00461) (0.0,0.0)
-    }; \addlegendentry{$L^{-4} \rightarrow 0$ (refuted)}
+    }; \addlegendentry{Naive $L^{-4} \rightarrow 0$}
     \addplot[colTeal, dotted, thick, domain=-0.15:4.2] {0.15};
 
-  % (d) Exact 13.33x Refutation Margin at L=8 (H31)
+  % (d) Finite-Volume Comparison at L=6 (H31)
   \nextgroupplot[
-    title={(d) Exact $13.33\times$ Refutation Margin at $L = 8$ (\textup{H31})},
+    title={(d) Finite-Volume Comparison at $L = 6$ (\textup{H31})},
     ybar, bar width=22pt, bar shift=0pt,
-    ylabel={$\operatorname{Im}\beta_1(8)$},
+    ylabel={$\operatorname{Im}\beta_1(6)$},
     ymin=0.0, ymax=0.215,
     xmin=0.4, xmax=3.6,
     xtick={1,2,3},
-    xticklabels={{Observed\\($8^4$ data)}, {Strip Floor\\($0.150$)}, {$L^{-4}$ Pred.\\($0.01125$)}},
+    xticklabels={{Archival\\($6^4$ data)}, {Gaussian $L^{-2}$\\($0.0800$)}, {Naive $L^{-4}$\\($0.0356$)}},
     xticklabel style={align=center, font=\tiny},
     nodes near coords, nodes near coords style={font=\tiny\bfseries, /pgf/number format/fixed, /pgf/number format/precision=4}
   ]
-    \addplot[fill=colBlue!80, draw=colBlue] coordinates {(1,0.1630)};
-    \addplot[fill=colTeal!80, draw=colTeal] coordinates {(2,0.1500)};
-    \addplot[fill=colRed!80, draw=colRed] coordinates {(3,0.01125)};
+    \addplot[fill=colBlue!80, draw=colBlue] coordinates {(1,0.1680)};
+    \addplot[fill=colOrange!80, draw=colOrange] coordinates {(2,0.0800)};
+    \addplot[fill=colRed!80, draw=colRed] coordinates {(3,0.0356)};
   \end{groupplot}
 \end{tikzpicture}
 \end{document}
