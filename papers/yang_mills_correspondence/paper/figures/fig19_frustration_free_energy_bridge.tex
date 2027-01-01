@@ -63,32 +63,33 @@
   \nextgroupplot[
     title={(c) Tomboulis $\Delta f(t)$ at $\beta=2.23$ (\textup{H21}/\textup{H23})},
     xlabel={Interpolation Parameter $t \in [0, 1]$}, ylabel={Free-Energy Shift $\Delta f(t)$},
-    xmin=0.0, xmax=1.04, ymin=0.0, ymax=1.55,
+    xmin=0.0, xmax=1.04, ymin=0.0, ymax=0.92,
     legend pos=north west
   ]
     \addplot[colBlue, very thick, mark=*, mark size=1.2pt] coordinates {
-      (0.0,0.00000) (0.1,0.13433) (0.2,0.25711) (0.3,0.36812) (0.4,0.46712) (0.5,0.55380) (0.6,0.62770) (0.7,0.68811) (0.8,0.73390) (0.9,0.76332) (1.0,0.77384)
+      (0.0,0.00000) (0.1,0.07664) (0.2,0.14208) (0.3,0.19598) (0.4,0.23812) (0.5,0.26842) (0.6,0.28693) (0.7,0.29385) (0.8,0.28948) (0.9,0.27423) (1.0,0.24858)
     }; \addlegendentry{Exact $\Delta f(t)$}
-    \addplot[colRed, very thick, dashed, domain=0:1] {1.40018*x};
+    \addplot[colRed, very thick, dashed, domain=0:1] {0.82093*x};
     \addlegendentry{Tangent $t\,f'(0)$}
-    \draw[<->, colOrange, thick] (axis cs:1.0,0.79) -- (axis cs:1.0,1.38);
-    \node[colOrange, font=\tiny\bfseries, align=right, anchor=east, fill=white, inner sep=1pt] at (axis cs:0.96,0.99) {$+0.6263$\\excess};
+    \draw[<->, colOrange, thick] (axis cs:1.0,0.26) -- (axis cs:1.0,0.805);
+    \node[colOrange, font=\tiny\bfseries, align=right, anchor=east, fill=white, inner sep=1pt] at (axis cs:0.96,0.52) {$+0.5724$\\excess};
 
   % (d) Two-Sided Gibbs-Bogoliubov Bracket Across beta in [0.022, 2.8] (H22)
   \nextgroupplot[
     title={(d) Gibbs--Bogoliubov Bracket Across $\beta$ (\textup{H22})},
     xlabel={Wilson Coupling $\beta$}, ylabel={Integrated Frustration $\Delta f$},
-    xmin=0.0, xmax=2.95, ymin=-0.05, ymax=2.05,
-    legend pos=north west
+    xmin=0.0, xmax=2.95, ymin=-0.95, ymax=1.05,
+    legend pos=south west
   ]
     \addplot[colRed, thick, dashed, mark=triangle*, mark size=1.2pt] coordinates {
-      (0.022,0.00036) (0.5,0.16242) (1.0,0.49354) (1.5,0.85807) (2.0,1.22887) (2.23,1.40018) (2.5,1.60160) (2.8,1.82567)
+      (0.022,0.01585) (0.5,0.34818) (1.0,0.62920) (1.5,0.79837) (2.0,0.84146) (2.23,0.82093) (2.5,0.76772) (2.8,0.67578)
     }; \addlegendentry{Upper $f'(0) = \frac{1}{V}\langle\delta S\rangle_{\mathrm{MK}}$}
     \addplot[colBlue, very thick, mark=*, mark size=1.3pt] coordinates {
-      (0.022,0.00018) (0.5,0.08494) (1.0,0.27377) (1.5,0.48528) (2.0,0.68708) (2.23,0.77384) (2.5,0.87038) (2.8,0.97104)
+      (0.022,0.01582) (0.5,0.33203) (1.0,0.54226) (1.5,0.55634) (2.0,0.37847) (2.23,0.24858) (2.5,0.06929) (2.8,-0.15456)
     }; \addlegendentry{Exact $f_{\mathrm{W}} - f_{\mathrm{MK}}$}
-    \addplot[colTeal, thick, dotted, domain=0.022:2.8] {0.0};
-    \addlegendentry{Lower $f'(1) = 0$}
+    \addplot[colTeal, thick, dotted, mark=square*, mark size=1.1pt] coordinates {
+      (0.022,0.01580) (0.5,0.31447) (1.0,0.44295) (1.5,0.28641) (2.0,-0.09403) (2.23,-0.30670) (2.5,-0.56882) (2.8,-0.86688)
+    }; \addlegendentry{Lower $f'(1) = \frac{1}{V}\langle\delta S\rangle_{\mathrm{W}}$}
   \end{groupplot}
 \end{tikzpicture}
 \end{document}
